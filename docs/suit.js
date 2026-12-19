@@ -241,6 +241,13 @@ void main(){
     surf=mix(surf,top,smoothstep(-.024,.009,P.y));
   }
   surf=mix(surf,globe*(1.-.64*dusk),eye*.87);
+  if(dusk>.42){
+    vec3 cameraFill=paint*vec3(.95,1.,1.06)*(.18+.78*front);
+    cameraFill+=vec3(.53,.78,.89)*polish*(.074+.21*fres+.24*pow(front,24.));
+    float boost=cameraPosition.y<0.?.79:.54;
+    boost*=1.-.42*skin;
+    surf+=lamp(P)*cameraFill*occlusion*boost;
+  }
   gl_FragColor=vec4(fogMix(surf,P),1.);
 }`
 

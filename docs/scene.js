@@ -137,7 +137,7 @@ function rig(world) {
   const { scene, sea, dive: d } = world,
     r = (world.lineGroup = group(scene, 0, 0, -0.49))
   const glow = sea.u.dusk.value > 0.8
-  const cream = sea.mat(glow ? 0x64ffd6 : 0xeff8e1, 0.4, glow ? 1.18 : 0.41, 2),
+  const cream = sea.mat(glow ? 0xaed0c4 : 0xeff8e1, 0.4, glow ? 0.12 : 0.41, 2),
     black = sea.mat(0x0d1520),
     orange = sea.mat(0xff5527, 0.35, 0.76),
     metal = sea.mat(0x8ca1a4, 1, 0.19)
@@ -284,7 +284,7 @@ export function plankton(world) {
   const mat = new T.ShaderMaterial({
     uniforms: world.sea.u,
     vertexShader: `
- uniform float t;varying float opacity;
+ uniform float t,dusk;varying float opacity;
  void main(){
    vec3 p=position;
    p.y+=t*.054;
@@ -295,6 +295,11 @@ export function plankton(world) {
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp(11./max(.2,-view.z),1.15,11.);
    opacity=(1.-smoothstep(3.,11.,length(p)))*(.23+.18*sin(t*1.1+position.z));
+   if(dusk>.51){
+     float beam=smoothstep(.82,.97,-normalize(view.xyz).z);
+     float sparkle=.58+.42*pow(abs(sin(.68*t+position.y)),10.);
+     opacity*=mix(1.,.15+1.78*beam*sparkle,smoothstep(.51,.92,dusk));
+   }
  }`,
     fragmentShader: `varying float opacity;void main(){
    float a=1.-smoothstep(.04,.49,length(gl_PointCoord-.5));

@@ -69,6 +69,24 @@ vec3 deep(vec3 rd){
  return (abyss+tint*(.08+.18*rd.y+sun*.54))*(1.-.77*fade);
 }
 uniform sampler2D sky;
+// Camera-mounted video light. Model the pool of light and the haze
+// separately so objects at the back of the scene still fall away.
+float beam(vec3 direction){
+ vec3 axis=mat3(viewMatrix)*direction;
+ float cone=dot(axis,vec3(.044,.041,-.9982));
+ return (.58*smoothstep(.78,.968,cone)+.42*smoothstep(.903,.998,cone))*smoothstep(.42,.94,dusk);
+}
+float lamp(vec3 p) {
+ if(dusk<.42 || mirrorPass>.5) return 0.;
+ vec3 travel=p-cameraPosition;
+ float r=length(travel);
+ return beam(travel/max(.0001,r))*(1.-smoothstep(6.,13.,r))/(.84+.017*r*r);
+}
+vec3 scatterLight(vec3 direction,float extent){
+ if(dusk<.42 || cameraPosition.y>0.) return vec3(.0);
+ float veil=1.-exp(-extent*min(.5,fog+.069));
+ return vec3(.032,.095,.114)*beam(direction)*veil;
+}
 vec3 underwater(vec3 rd){
  vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(clamp(rd.y,-1.,1.))/1.38+.512);
  vec2 at=clamp(uv,.003,.997);
@@ -92,6 +110,7 @@ vec3 underwater(vec3 rd){
  col+=tint*beams*max(.01,.55+rd.y)*max(.0,-rd.x)*(1.-.72*sandyShelf);
  col=mix(col,col*vec3(.92,.48,.49)+vec3(.15,.05,.065)*smoothstep(.02,.65,rd.y)*light,clamp(dusk*1.8,0.,1.));
  col=mix(col,col*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
+ col+=scatterLight(rd,12.);
  return col;
 }
 vec3 fogMix(vec3 c,vec3 p){
@@ -105,7 +124,9 @@ vec3 fogMix(vec3 c,vec3 p){
  span=max(.0,span);
  // Contrast falls off more rapidly just past the near field on the shelf.
  float atten=1.-exp(-pow(span*fog,mix(1.48,2.08,sandyShelf)));
- return mix(c,deep(normalize(r))*(1.-dusk*.82),min(.99,atten));
+ vec3 dir=normalize(r);
+ if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));
+ return mix(c,deep(dir)*(1.-dusk*.82),min(.99,atten))+scatterLight(dir,length(r));
 }
 `
 // Build a tileable light field by refracting an even sheet of rays through waves.

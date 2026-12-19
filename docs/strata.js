@@ -148,7 +148,7 @@ void main(){
  float cone=1.-smoothstep(.13,.61,radius);
  float fill=cameraFollow*shade*(1.-smoothstep(4.7,9.5,dist))*(.57+.58*cone);
  c*=mix(vec3(1.),vec3(.48,.59,.64),below);
- c+=fill*(vec3(.019,.039,.049)+c*1.17);
+ c+=fill*(vec3(.019,.039,.049)+c*1.17)*(1.-.82*dusk);
  c=mix(c,fog,cover*reach);
  // Very little downwelling daylight reaches below the sulfur layer.
  c+=vec3(.016,.053,.051)*shade*max(.0,dir.y);

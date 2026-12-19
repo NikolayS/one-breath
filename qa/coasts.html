@@ -112,6 +112,7 @@
           if (config.get('views')) state.view = i % 3
           if (config.get('broadcast')) state.view = 3
           if (config.get('lighting')) state.lighting = ['Day', 'Dusk', 'Low light'][Math.floor(i / 3) % 3]
+          if (config.has('night')) state.lighting = 'Low light'
           const world = new DiveScene(host, d, state),
             r = world.renderer
           const plate = film.film.find((k) => k[6] === 1 || k[6] === 2)?.[0] / 1000 || film.time * 0.5

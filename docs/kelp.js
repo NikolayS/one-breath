@@ -81,6 +81,7 @@ const frond =
     #endif
     col+=vec3(.69,.92,.84)*shine*.24*surface;
     col*=1.-.7*dusk;
+    if(dusk>.42) col+=lamp(P)*leaf*(.67+.33*abs(dot(n,v)));
     // Thin fronds catch the backlight much farther out than opaque rock.
     float path=max(0.,length(cameraPosition-P)-1.);
     float fogAmount=1.-exp(-pow(path*fog*.67,1.63));

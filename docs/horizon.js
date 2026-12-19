@@ -213,8 +213,67 @@ vec3 originalSky(vec3 ray){
  return c;
 }
 
+// Distant lights are in angular space. Sample them in the same direction
+// as the coast so they remain fixed when reflected in water or mask glass.
+vec3 windows(vec2 p,float spacing,float probability,float spread){
+ vec2 g=p/spacing;
+ vec2 cell=floor(g);
+ float kind=hash(cell);
+ if(kind>=probability)return vec3(.0);
+ vec2 bulb=vec2(hash(cell+7.),hash(cell+31.));
+ vec2 v=(fract(g)-.5-.52*(bulb-.5))*vec2(1.,spread);
+ float r2=dot(v,v);
+ float power=.76*exp(-r2*235.)+.247*exp(-r2*49.)+.071*exp(-r2*12.);
+ return mix(vec3(1.,.64,.29),vec3(.61,.85,1.),smoothstep(.76,.87,bulb.x))*power*(.29+bulb.y);
+}
+vec3 nightCoast(vec3 ray){
+ if(dusk<.37 || ray.y<-.004 || enclosed>.5 || forest>.5)return vec3(.0);
+ float lon=atan(ray.x,-ray.z)-north;
+ lon=mod(lon+3.14159265,6.2831853)-3.14159265;
+ float lat=asin(clamp(ray.y,-1.,1.));
+ vec3 glow=vec3(.0);
+ if(pacific>.5 && lat<.18){
+   bool cove=nearShore.x<.6,casa=nearShore.x>2.;
+   float edge=cove?-.66:casa?-.73:.68;
+   float u=(lon-edge+.103)/(cove?2.23:casa?1.5:1.29);
+   float pier=1.+(lon-edge-.065)/(cove?1.25:casa?.90:1.57);
+   float crest=(cove?.12:.062)*smoothstep(.055,.29,u)*(1.-smoothstep(.62,.88,u));
+   float clearing=cove?smoothstep(.33,.47,abs(lon)):casa?smoothstep(.16,.29,abs(lon)):1.;
+   float town=smoothstep(.04,.23,u)*(1.-smoothstep(.74,.96,u));
+   glow+=vec3(.091,.067,.059)*town*exp(-abs(lat-.03)*22.)*clearing;
+   if(u>.08 && u<.87 && lat>.011 && lat<crest)
+      glow+=windows(vec2(lon,lat),.017,.54,1.)*clearing;
+   if(pier>.14&&pier<.97&&lat<.055){
+     float street=.019+.016*smoothstep(.38,.64,pier);
+     float city=smoothstep(.4,.58,pier)*(1.-smoothstep(.76,.93,pier));
+     glow+=windows(vec2(lon,lat-street+.008),.016,.72,1.2)*city*(1.-smoothstep(.007,.021,abs(lat-street)));
+     float y=.019+.006*(pier-.15);
+     if(pier<.46 && abs(lat-y)<.007){
+       vec2 dx=vec2((fract((pier-.14)*22.)-.5)*.042,lat-y);
+       glow+=vec3(.84,.777,.542)*(.67*exp(-dot(dx,dx)*625000.)+.132*exp(-dot(dx,dx)*94000.));
+     }
+   }
+ }else if(sinai>.5 && abs(lon)<1.33 && lat>.003 && lat<.095){
+   float street=.028+.006*sin(lon*28.);
+   float h=nearShore.x<.1?.038:nearShore.x<2.?.024:.059;
+   float district=1.-smoothstep(.9,1.31,abs(lon));
+   glow+=vec3(.121,.071,.042)*district*exp(-abs(lat-street)*27.);
+   glow+=windows(vec2(lon,lat),.023,.64,.86)*district*(1.-smoothstep(h*.52,h,abs(lat-street)));
+ }
+ if(ray.y>.32 && forecast.x<.6){
+   vec2 g=ray.xz/(ray.y+.21)*49.;
+   vec2 star=floor(g);
+   float brightness=hash(star+3.56);
+   if(brightness>.943){
+     vec2 delta=fract(g)-.18-.64*vec2(hash(star+7.),hash(star+12.));
+     glow+=vec3(.69,.83,.98)*exp(-dot(delta,delta)*219.)*smoothstep(.943,1.,brightness)
+       *smoothstep(.32,.54,ray.y)*smoothstep(.68,.95,dusk)*(1.-forecast.x);
+   }
+ }
+ return glow*smoothstep(.38,.84,dusk);
+}
 vec3 panorama(vec3 ray){
- vec3 c=originalSky(ray);
+ vec3 c=originalSky(ray)+nightCoast(ray);
  if(forecast.x<=.01&&forecast.y<=.01)return c;
  float shadow=dot(c,vec3(.21,.72,.07));
  float high=smoothstep(.02,.31,ray.y);
