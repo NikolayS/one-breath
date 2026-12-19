@@ -1,5 +1,6 @@
 // Local-only saves. Trim replay data first if a browser sets a low quota.
 // Do not change the in-memory log when storage is entirely blocked.
+// Keep the original storage key so existing players retain their logbooks and kits.
 export const key = 'abyss.game.v1'
 export function saveProfile(profile, write) {
   const attempts = [

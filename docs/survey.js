@@ -265,6 +265,7 @@ class CameraReef {
     canvas.remove()
   }
 }
+// Keep the original storage key so existing players retain their photos.
 const keyFor = (id) => 'abyss.survey.v1.' + id
 const current = {}
 export function readPhoto(id) {

@@ -1,6 +1,6 @@
 # One Breath · Freediving simulator
 
-[**Play in your browser**](https://nikolays.github.io/abyss-freedive/) · [**Browse the field guide**](https://nikolays.github.io/abyss-freedive/guide/)
+[**Play in your browser**](https://nikolays.github.io/one-breath/) · [**Browse the field guide**](https://nikolays.github.io/one-breath/guide/) · [Source on GitHub](https://github.com/NikolayS/one-breath)
 
 Dive at 69 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife at four free-swim sites. Upgrade your equipment with in-game credits. The field guide covers the sites, 568 athletes, 103 equipment brands and 15 disciplines.
 
@@ -14,11 +14,11 @@ Select **Start dive** to join the safety swimmer at the surface. Drag in any cam
 
 The camera follows the diver back through the waterline. The game uses one simplified [AIDA-style sequence](https://aida-deutschland.de/wettkaempfe-in-deutschland/pool-wettkaempfe-im-apnoetauchen-die-wichtigsten-regeln/) for every discipline. Press **1** for mask removal, **2** for the hand signal and **3** for the spoken confirmation within the 15-second game window. The result and replay preserve the timing of your inputs, even when the animations need a moment to finish. The line is captioned. Audio uses an English voice when the device provides one locally. No microphone is used.
 
-[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.3#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5.3#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
+[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/one-breath/?v=5.3#surface-0) or [start at Dahab](https://nikolays.github.io/one-breath/?v=5.3#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/one-breath/?v=5#surface).
 
 ## Watch a broadcast
 
-[Watch Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-0) · [Dahab](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-16) · [Pool race](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-4)
+[Watch Dean’s Blue Hole](https://nikolays.github.io/one-breath/?v=5.3#broadcast-0) · [Dahab](https://nikolays.github.io/one-breath/?v=5.3#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/one-breath/?v=5.3#broadcast-16) · [Pool race](https://nikolays.github.io/one-breath/?v=5.3#broadcast-4)
 
 **Watch broadcast** on the home screen starts a demonstration at the selected venue with a loaner PRO Monofin 4X. This leaves your equipment, credits and logbook untouched. Press **B** or tap the broadcast icon to switch cameras on your own dive, a demonstration or a saved replay. You can also set **Broadcast** as your starting view in Settings.
 
@@ -41,7 +41,7 @@ Select the four-corner **Photo mode** icon or press **H** in preparation or a re
 
 ## Monofin close-up
 
-[Inspect the PRO Monofin 4X](https://nikolays.github.io/abyss-freedive/#monofin) or open **Gear shop → Monofins**. Drag to rotate the model, choose **Flex** to see the blade bend, or select **Watch a dive** to preview it at Dean’s Blue Hole without spending credits. **Fin** toggles a tracking close-up during monofin replays. Return to the full view to see the line and lanyard.
+[Inspect the PRO Monofin 4X](https://nikolays.github.io/one-breath/#monofin) or open **Gear shop → Monofins**. Drag to rotate the model, choose **Flex** to see the blade bend, or select **Watch a dive** to preview it at Dean’s Blue Hole without spending credits. **Fin** toggles a tracking close-up during monofin replays. Return to the full view to see the line and lanyard.
 
 The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](https://www.molchanovs.com/products/pro-monofin-4x-carbon). Its 70 cm width, 73 cm length and 30° pockets represent one configuration. Other cuts and the simulated blade stiffness are illustrative. The model is original game artwork.
 
@@ -100,7 +100,7 @@ In Gear shop → Tune kit, drag the animated swimmer to rotate. Toggle between y
 
 ## Explore
 
-[Free swim at La Jolla Shores](https://nikolays.github.io/abyss-freedive/?v=5.3#swim-31) · [Watch the 10 m dive](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-31)
+[Free swim at La Jolla Shores](https://nikolays.github.io/one-breath/?v=5.3#swim-31) · [Watch the 10 m dive](https://nikolays.github.io/one-breath/?v=5.3#broadcast-31)
 
 La Jolla Shores opens on a sandy shelf in green water. The game sets visibility to about 6 m and places deeper lines off the canyon edge. Look for leopard sharks cruising low over the sand, a bat ray and a California halibut. Market squid visit briefly and are optional. La Jolla Cove keeps its separate kelp forest. The scenes draw on [local dive descriptions](https://xray-mag.com/content/my-favorite-shore-dive-contributors-picks), [Birch Aquarium's shark guide](https://aquarium.ucsd.edu/newsroom/southern-californian-sharks-rays-birch-aquarium) and [UC San Diego’s observations of market squid](https://jaffeweb.ucsd.edu/blog/2011/12/12/market-squid-runs-off-la-jolla-shores-beach/). Bottom contours, visibility, timing and animal paths are simulated.
 
@@ -146,7 +146,7 @@ Run `npm run guide` to create a separate searchable, printable **One-Breath-Fiel
 
 ## Publishing
 
-GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and [guide](https://nikolays.github.io/abyss-freedive/guide/) share the same data and artwork. Push the tested source to `main` to update both. The standalone files are optional local exports and are excluded from Git.
+GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and [guide](https://nikolays.github.io/one-breath/guide/) share the same data and artwork. Push the tested source to `main` to update both. The standalone files are optional local exports and are excluded from Git.
 
 ## Development checks
 

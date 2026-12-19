@@ -1,5 +1,10 @@
 {
-  "name": "one-breath-freediving",
+  "name": "one-breath",
+  "homepage": "https://nikolays.github.io/one-breath/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NikolayS/one-breath.git"
+  },
   "version": "5.3.0",
   "private": true,
   "type": "module",
