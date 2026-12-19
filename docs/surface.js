@@ -1,11 +1,12 @@
-import { smooth } from './engine.js'
+import { smooth, rulesFor } from './engine.js'
 
 // All action stamps are seconds remaining on the game clock. Key presses
 // count immediately. Overlapping gestures play in order on the animation clock.
-export function signals(maskAt, signalAt, voiceAt) {
-  const mask = Math.max(0.18, 15 - (maskAt ?? -Infinity))
-  const sign = Math.max(mask + 0.9, 15 - (signalAt ?? -Infinity))
-  const voice = Math.max(sign + 0.51, 15 - (voiceAt ?? -Infinity))
+export function signals(maskAt, signalAt, voiceAt, rules = rulesFor()) {
+  const at = stamp => rules.seconds - (stamp ?? -Infinity)
+  const mask = rules.handOnly ? Infinity : Math.max(0.18, at(maskAt))
+  const sign = Math.max(rules.handOnly ? 0.18 : mask + 0.9, at(signalAt))
+  const voice = rules.handOnly ? Infinity : Math.max(sign + 0.51, at(voiceAt))
   return { mask, sign, voice }
 }
 

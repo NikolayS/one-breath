@@ -21,6 +21,7 @@ export class Race {
     this.bonus = pb ? 125 : this.name === 'Club' ? 75 : 150
     this.ghost = new Dive({
       code,
+      system: d.rules.name,
       target,
       site,
       perks: { ...ref.kit, suit: 0xfc5948, suitModel: 3, fin: 0xffce62, watch: 0xffce62, mask: 0xff8554 },
@@ -30,7 +31,7 @@ export class Race {
   at(sec) {
     const g = this.ghost
     inspect(g, this.frames, Math.min(sec, this.time) * this.ratio)
-    g.deadline = 15 - Math.max(0, sec - this.time)
+    g.deadline = g.rules.seconds - Math.max(0, sec - this.time)
     const start = g.laps * 50,
       end = Math.min(start + 50, g.target)
     g.wallTime = g.phase === 'wall' ? Math.max(0.01, sec - (this.wallAt ?? sec)) : 0

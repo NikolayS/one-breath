@@ -1,7 +1,7 @@
 import { clipRecorder } from './record.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
-import { Dive, clamp, mix, smooth, clock } from './engine.js'
+import { Dive, clamp, mix, smooth, clock, rulesFor } from './engine.js'
 import { sites } from './world.js'
 import { icon } from './icons.js'
 import { DiveScene } from './scene.js'
@@ -67,8 +67,8 @@ export function inspect(s, frames, second) {
   s.turnAt = f[9] / 100
   s.tag = !!f[10]
 }
-export function demo(code, site, target, perks) {
-  const d = new Dive({ site: sites[site], target, code, assist: false, perks })
+export function demo(code, site, target, perks, system) {
+  const d = new Dive({ site: sites[site], target, code, assist: false, perks, system })
   const film = new Film()
   d.start()
   let phase = 0,
@@ -90,7 +90,7 @@ export function demo(code, site, target, perks) {
     if (d.t) phase = d.cycle
     film.take(d, phase)
   }
-  return { code, site, target, kit: perks, film: film.frames, time: d.t, demo: true }
+  return { code, site, target, system: d.rules.name, kit: perks, film: film.frames, time: d.t, demo: true }
 }
 // Keep race time separate from the preparation and post-dive sequences.
 // Older saves have no signal timestamps. Never award them imaginary gestures.
@@ -98,17 +98,24 @@ export function timeline(log) {
   const finish = log.film.at(-1)[0] / 1000
   const hasSurface = log.film.at(-1)[6] === 6 && !log.tryFin
   const start = log.tryFin ? 0 : log.mode && log.mode !== 'Training' ? -5 : -3
-  const stamps = hasSurface ? (log.demo ? { mask: 13.98, hand: 12.59, voice: 11.02 } : log.surface) : null
-  const action = signals(stamps?.mask, stamps?.hand, stamps?.voice)
+  const rules = rulesFor(log.system)
+  const { seconds, handOnly } = rules
+  const demoFinish = handOnly ? { hand: 18.53 } : { mask: 13.98, hand: 12.59, voice: 11.02 }
+  const stamps = hasSurface ? (log.demo ? demoFinish : log.surface) : null
+  const action = signals(stamps?.mask, stamps?.hand, stamps?.voice, rules)
   const spoken = Number.isFinite(action.voice)
-  const stop = spoken ? 15 - stamps.voice : stamps ? clamp(15 - (stamps.end ?? 0), 0, 15) : 0
-  const end = finish + (spoken ? action.voice + 1.31 : stamps ? stop : hasSurface ? 0.69 : 0)
+  const lastAction = handOnly ? action.sign : action.voice
+  const completed = Number.isFinite(lastAction)
+  const stamp = completed ? (handOnly ? stamps.hand : stamps.voice) : stamps?.end
+  const stop = stamps ? clamp(seconds - (stamp ?? 0), 0, seconds) : 0
+  const end = finish + (completed ? lastAction + 1.31 : stamps ? stop : hasSurface ? 0.69 : 0)
   function sample(d, now) {
+    d.rules = rules
     inspect(d, log.film, clamp(now, 0, finish))
     const last = log.film.at(-1)
     const early = hasSurface && d.pool && (d.sta ? finish : last[1] / 100) + 0.01 < d.target
     d.exitBlend = early ? smooth(1 - (finish - now) / 0.95) : 0
-    d.deadline = 15
+    d.deadline = seconds
     d.presentation = d.protocol = 0
     d.maskAt = d.signalAt = undefined
     d.count = 0
@@ -122,14 +129,14 @@ export function timeline(log) {
     if (now < finish || !hasSurface) return ''
     const elapsed = now - finish
     d.phase = 'protocol'
-    d.deadline = 15 - Math.min(elapsed, stop)
+    d.deadline = seconds - Math.min(elapsed, stop)
     d.presentation = Math.max(0, elapsed - stop)
     if (stamps) {
-      if (stamps.mask != null && elapsed >= 15 - stamps.mask) {
+      if (!handOnly && stamps.mask != null && elapsed >= seconds - stamps.mask) {
         d.protocol = 1
         d.maskAt = stamps.mask
       }
-      if (stamps.hand != null && elapsed >= 15 - stamps.hand) {
+      if (stamps.hand != null && elapsed >= seconds - stamps.hand) {
         d.protocol = 2
         d.signalAt = stamps.hand
       }
@@ -149,7 +156,7 @@ export function timeline(log) {
 }
 
 export function playFilm(host, state, log, done) {
-  const s = new Dive({ code: log.code, target: log.target, site: sites[log.site], perks: log.kit })
+  const s = new Dive({ code: log.code, target: log.target, site: sites[log.site], perks: log.kit, system: log.system })
   const copy = { ...state, lighting: log.lighting || state.lighting, view: log.broadcast ? 3 : 0 }
   const { start, finish, end: duration, sample, hasSurface } = timeline(log)
   let rate = s.sta ? 8 : log.preview ? 1.5 : 1,
@@ -410,7 +417,7 @@ export function playFilm(host, state, log, done) {
       now < 0
         ? 'Top in ' + Math.ceil(-now) + ' s'
         : s.phase === 'protocol' && (log.surface || log.demo)
-          ? (15 - s.deadline).toFixed(1) + ' s at surface'
+          ? s.rules.name + ' · ' + s.surfaceTime.toFixed(1) + ' s at surface'
           : log.coast && now >= log.coast.start && now < log.coast.end
             ? 'Gliding · ' + (now - log.coast.start).toFixed(1) + ' s'
             : Math.round(s.energy) + '% reserve',

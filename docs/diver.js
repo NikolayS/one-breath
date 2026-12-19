@@ -129,10 +129,10 @@ export class Athlete {
 // timed surface protocol. Sampling an earlier frame does not carry residual state.
 export function strokePose(d, cycle, time) {
   const { ready, surface, air, depart } = waterline(d)
-  const since = 15 - d.deadline + (d.presentation || 0)
+  const since = d.surfaceTime + (d.presentation || 0)
   const up = d.up || (surface && !d.pool),
     turn = d.t - d.turnAt
-  const { mask: maskTime, sign: handTime, voice: voiceTime } = signals(d.maskAt, d.signalAt, d.deadline)
+  const { mask: maskTime, sign: handTime, voice: voiceTime } = signals(d.maskAt, d.signalAt, d.deadline, d.rules)
   const remove = d.protocol > 0 ? Math.max(0, (since - maskTime) / 1.11) : 0
   const voice = d.protocol === 3 ? Math.max(0, since - voiceTime) : 0
   const final = d.phase === 'count' ? smooth(1 - d.count / 2.56) : 0

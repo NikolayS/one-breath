@@ -296,6 +296,7 @@ export function fresh() {
     code: 'CWTB',
     target: 30,
     mode: 'Training',
+    system: 'AIDA',
     tour: -1,
     completed: [],
     logs: [],

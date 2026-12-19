@@ -19,6 +19,10 @@ const up = V(0, 1, 0),
 const tubeRadius = V(0.524, 0, 0.241).normalize()
 const tubeCentre = tubeRadius.clone().multiplyScalar(0.465).setY(0.014)
 const gripRoll = new T.Quaternion().setFromAxisAngle(V().crossVectors(up, tubeRadius), 0.75)
+// Approach the shoulder of the tube from behind it. The fingers then
+// point forward over the float and the elbow can open out to the side.
+const aroundTube = new T.Quaternion().setFromAxisAngle(up, 1.0)
+const restingFrame = aroundTube.clone().multiply(gripRoll)
 const tabTilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.12)
 const plateOffset = -0.959
 const tabHeight = plateOffset + 0.064
@@ -41,7 +45,7 @@ function carryTag(tag, body, elapsed) {
     tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion), 0.038 * sin(PI * fold))
   } else tag.position.copy(wrist)
 }
-const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre)
+const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre).applyQuaternion(aroundTube)
 let renderer
 export function sharedRenderer() {
   if (!renderer)
@@ -107,7 +111,7 @@ function poolMotion(d, root, lane, t, ready) {
     d.sta || ready
       ? 1
       : finish
-        ? smooth(Math.max(0, 15 - d.deadline) / 0.82)
+        ? smooth(Math.max(0, d.surfaceTime) / 0.82)
         : d.recover
           ? smooth(d.wallTime / 0.82)
           : 0
@@ -117,7 +121,7 @@ function poolMotion(d, root, lane, t, ready) {
   root.position.set(lane + 0.06 * sin(t), y, z)
   root.rotation.order = 'YXZ'
   root.rotation.set(
-    PI / 2 + 0.075 * d.drive * sin(d.cycle * PI * 2),
+    PI / 2 + (d.e.style === 'mono' ? 0.012 : 0.075) * d.drive * sin(d.cycle * PI * 2),
     d.laps * PI - PI * (1 - smooth(since / 0.94)),
     0,
   )
@@ -348,7 +352,7 @@ export function fishSchool(world, offshore = false) {
   const feature = world.dive.site.feature,
     tank = world.dive.site.design?.style === 'aquarium',
     mass = feature === 'sardines' || feature === 'jacks' || offshore
-  const shelf = feature === 'canyon',
+  const shelf = feature === 'canyon' || feature === 'casa',
     kelp = world.dive.site.water === 'kelp'
   const N = offshore ? (world.low ? 64 : 130) : kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
   const pos = [],
@@ -620,7 +624,7 @@ export class DiveScene {
       root.position.y = mix(root.position.y, -0.492 + 0.014 * sin(t * 2.25) + 0.028 * pose.breath, laneTilt)
       this.sea.u.laneA.value.copy(root.position)
       if (this.rival) {
-        const g = d.race.at(d.t + (surface ? 15 - d.deadline : 0))
+        const g = d.race.at(d.t + (surface ? d.surfaceTime : 0))
         poolMotion(g, this.rival.root, -2.5, t + 3, ready)
         const rival = this.rival.root
         const rAir = waterline(g).air
@@ -639,7 +643,7 @@ export class DiveScene {
       }
     } else {
       const down = -0.072 + (PI + 0.072) * smooth(d.t / 1.88)
-      tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.146 : 0.051)
+      tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.018 : 0.051)
       roll = PI * u
       this.buoy.position.y = 0.011 + 0.011 * sin(2.1 * t + 0.39)
       this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
@@ -647,12 +651,12 @@ export class DiveScene {
       // attitude into the first part of the turn.
       tilt = mix(tilt, PI - 0.057, pose.reach * (1 - smooth(u / 0.25)))
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
-      lateral = air * 1.067 + turn * 0.33
+      lateral = air * 1.19 + turn * 0.33
       const headroom = -0.498 + 0.012 * sin(t * 2.12) + 0.033 * pose.breath
       root.position.set(
         lateral,
         mix(diveY + sway, headroom, air) - 0.04 * sin(PI * air),
-        mix(0.026 * sin(t * 0.64) - (d.e.style === 'pull' ? 0.044 : 0), -0.347, air),
+        mix(0.026 * sin(t * 0.64) - (d.e.style === 'pull' ? 0.044 : 0), -1.01, air),
       )
       root.rotation.order = 'XYZ'
       root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.012, air), 0.024 * sin(t * 0.76))
@@ -667,7 +671,7 @@ export class DiveScene {
     if (!pool && air > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.
       pose.anchor = root.worldToLocal(this.buoy.localToWorld(gripPoint.clone()))
-      pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion).multiply(gripRoll)
+      pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion).multiply(restingFrame)
     }
     if (d.e.style === 'pull') {
       const inverse = root.quaternion.clone().invert()
@@ -899,17 +903,17 @@ export class DiveScene {
       this.arrivalTime != null && !finish && !this.state.view ? 1 - smooth(this.arrivalTime / 3.56) : 0
     const follow = finish ? air ** 1.45 : air ** 3.35
     const center = V(
-      anchor.x - (d.pool ? 0 : finish ? (wide ? 0 : 0.042) : wide ? 0.505 : 0.158) * follow,
+      anchor.x - (d.pool ? 0 : finish ? (wide ? 0.17 : 0.21) : wide ? 0.48 : 0.244) * follow,
       mix(anchor.y, 0.134 + bob + 0.173 * arrival, follow),
       anchor.z,
     )
     const chase = this.state.view === 1 && !finish
     const dist =
-      (chase ? 2.72 : finish ? (wide ? 1.55 : 1.76) : 1.96 + 0.98 * arrival) *
+      (chase ? 2.72 : finish ? (wide ? 1.78 : 2.05) : 2.07 + 0.98 * arrival) *
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
       clamp(this.distance, 0.75, 1.86)
     const orbit =
-      (d.pool ? this.player.root.rotation.y : finish ? 0.31 : chase ? -0.68 : 0.19) +
+      (d.pool ? this.player.root.rotation.y : finish ? 0.03 : chase ? -0.68 : 0.015) +
       this.yaw -
       0.346 * arrival
     const above = V(

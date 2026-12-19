@@ -324,6 +324,24 @@ const entries = [
   ],
   ...destinations,
   ...newPools,
+  // Append to preserve saved site IDs and all previous pool stamps.
+  [
+    'Children’s Pool',
+    'La Jolla, San Diego, California, USA',
+    'open',
+    10, 17, 7, 0.09,
+    'Look back toward the curved seawall, Casa Beach and its lifeguard tower. This short fictional line lies offshore, away from the seals on the sand.',
+    'https://www.sandiego.gov/lifeguards/beaches/pool',
+    {
+      feature: 'casa',
+      aliases: 'La Jolla childrens pool Casa Beach Seal Rock seawall',
+      extra: [
+        'The breakwater',
+        'A curved wall shelters this pocket beach south of La Jolla Cove. Harbor seals use the sand as a haul-out. The Cove, the Shores and Children’s Pool are three different San Diego places. Check the city’s current access restrictions.',
+        'https://www.sandiego.gov/lifeguards/beaches/pool',
+      ],
+    },
+  ],
 ]
 export const sites = entries.map(
   ([name, place, water, max, temp, vis, current, note, source = travel, details = {}], id) => ({
@@ -343,7 +361,7 @@ export const sites = entries.map(
     fresh: ['cenote', 'pool', 'lake', 'shaft', 'sunken'].includes(water),
     limit: id === 2 ? 25 : ['shaft', 'sunken'].includes(water) ? max - 1.75 : max,
     pool: water === 'pool',
-    hero: { 0: 'deans', 31: 'shores', 48: 'cygnus', 52: 'temple' }[id] || water,
+    hero: { 0: 'deans', 31: 'shores', 48: 'cygnus', 52: 'temple', 70: 'la-jolla' }[id] || water,
   }),
 )
 export const tour = [
@@ -425,7 +443,7 @@ export const guide = [
   ],
   [
     'Surface protocol',
-    'AIDA requires the athlete to remove facial equipment, give one visible OK and say “I’m OK” or “I am OK” in that order within 15 seconds. The game applies that sequence across events for consistency.',
+    'Choose a finish in Dive setup. AIDA style gives 15 seconds to remove the mask, show OK and say “I’m OK” in order. CMAS style gives 20 seconds to show the judge the OK hand sign. Both are simplified for play. The same game scoring and event choices apply to both.',
   ],
   [
     'Turn versus pull',

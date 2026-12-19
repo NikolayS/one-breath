@@ -279,6 +279,32 @@ export function landmarks(w) {
   if (!f) return
   const rng = randGen(613 * site.id)
   if (f === 'forest') kelp(w, rng)
+  if (f === 'casa') {
+    shoreBed(w, w.dive.target)
+    // Layered sandstone shelves along a low, broken ridge. Batch the
+    // scattered slabs so the shore adds just one draw over the sand.
+    const count = w.low ? 48 : 108
+    const rock = new T.DodecahedronGeometry(1, 1)
+    const vertices = rock.attributes.position
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i)
+      const r = 1 + 0.086 * sin(5*x+z) * cos(6*z+y)
+      vertices.setXYZ(i, x*r, Math.sign(y)*Math.abs(y)**0.6*r, z*r)
+    }
+    rock.computeVertexNormals()
+    const slabs = new T.InstancedMesh(rock, w.sea.mat(0x85735a, .12, .46), count)
+    const o = new T.Object3D()
+    for (let i = 0; i < count; i++) {
+      const a = rng()*PI*2, r = 4.5+rng()*8.3
+      const size = (.28+1.5*rng()) * (i < 22 ? 1.7 : .76)
+      o.position.set(r*cos(a), -w.dive.target-1.94+.36*size, r*sin(a))
+      o.rotation.set(.29*rng(), a*.25, -.16+.28*rng())
+      o.scale.set(size, (.35+.31*rng())*size, size*.71)
+      o.updateMatrix()
+      slabs.setMatrixAt(i,o.matrix)
+    }
+    w.scene.add(slabs)
+  }
   if (f === 'canyon') {
     shoreBed(w, w.dive.target)
     w.animalPass = shoreAnimals(w)

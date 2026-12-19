@@ -5,7 +5,7 @@ import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, saveProfile } from './profile.js'
 import { asset } from './media.js'
 import { icon, hydrate } from './icons.js'
-import { events, clock, raceClock, range, pretty, clamp, smooth, Dive } from './engine.js'
+import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor } from './engine.js'
 import { sites, tour, guide, links, wisdom } from './world.js'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './equipment.js'
@@ -53,6 +53,7 @@ try {
   Object.assign(state, JSON.parse(localStorage.getItem(key) || '{}'))
 } catch {}
 extendKit(state)
+state.system = rulesFor(state.system).name
 state.race ??= 'Club pace'
 let screen = 'home',
   modal = '',
@@ -128,10 +129,11 @@ function menuView() {
       link.as = 'image'
       document.head.append(link)
     }
-    link.href = asset('assets/coast' + Math.floor(s.id / 4) + '.webp')
+    link.href = asset([30, 31, 70].includes(s.id) ? 'assets/la-jolla.webp' : 'assets/coast' + Math.floor(s.id / 4) + '.webp')
   }
   pageOf('home', '')
   photo.style.backgroundImage = 'url(' + asset('assets/' + s.hero + '.webp') + ')'
+  photo.classList.toggle('casa', s.feature === 'casa')
   $('#place').textContent = s.place
   $('#archLink').hidden = s.id !== 1
   const lines = titleLines(s.name)
@@ -177,10 +179,12 @@ function menuView() {
     )
   $('#hero [data-do="start"]').innerHTML = icon('play') + (state.tour >= 0 ? 'Start stage' : 'Start dive')
   $('#hero [data-do="start"]').title =
-    state.mode + ' • ' + state.code + ' • ' + pretty(state.code, state.target)
+    state.mode + ' • ' + state.system + ' • ' + state.code + ' • ' + pretty(state.code, state.target)
   save()
 }
 function bg(s) {
+  if (s.feature === 'casa')
+    return 'background:url(' + asset('assets/la-jolla.webp') + ') 56% 100% / auto 334% no-repeat'
   if (s.hero === 'shores')
     return 'background:url(' + asset('assets/shores.webp') + ') 68% 50% / cover no-repeat'
   if (s.id >= 66) {
@@ -417,6 +421,7 @@ function setup(first = true) {
   if (first)
     config = {
       code: state.code,
+      system: state.system,
       target: state.target,
       site: state.site,
       mode: state.tour >= 0 ? 'Competition' : state.mode,
@@ -455,6 +460,14 @@ function setup(first = true) {
       '<p class="sub">' +
       e.desc +
       '</p>' +
+      '<fieldset class="ruleChoice"><legend>Surface protocol</legend>' +
+      ['AIDA', 'CMAS'].map(name => {
+        const system = rulesFor(name)
+        return '<label><input type="radio" name="system" value="' + name + '"' +
+          (name === c.system ? ' checked' : '') + '><span>' + name + ' · ' + system.seconds +
+          ' s</span><small>' + (system.handOnly ? 'Hand signal' : 'Mask, hand, voice') + '</small></label>'
+      }).join('') +
+      '</fieldset>' +
       (!e.pool && !s.indoor
         ? '<label class="spread fieldLight">Light conditions' +
           select('light', ['Daylight', 'Dusk', 'Low light'], c.lighting, 'Light conditions') +
@@ -502,6 +515,8 @@ function setup(first = true) {
       btn('applystart', icon('play', 18) + 'Start dive', 'primary full') +
       '</div></div>',
   )
+  for (const radio of sheet.querySelectorAll('input[name=system]'))
+    radio.onchange = () => (c.system = radio.value)
   $('#venue').onchange = (ev) => {
     c.site = +ev.target.value
     const v = sites[c.site]
@@ -689,7 +704,7 @@ function action(raw) {
     close()
     menuView()
     if (a === 'applystart') start()
-    else notify(state.mode + ' • ' + state.code + ' • ' + pretty(state.code, state.target))
+    else notify(state.mode + ' • ' + state.system + ' • ' + state.code + ' • ' + pretty(state.code, state.target))
     return
   }
   if (a === 'site') return selectSite(+b)
@@ -704,6 +719,7 @@ function action(raw) {
     const [lo, hi, , defaultTarget] = range(code, s.limit)
     config = {
       site: s.id,
+      system: state.system,
       mode: state.tour >= 0 ? 'Competition' : state.mode,
       code,
       target: different ? defaultTarget : clamp(state.target, lo, hi),
@@ -789,7 +805,7 @@ const controls = [
   ],
   [
     '1 2 3',
-    'For the AIDA-style finish, remove the mask, give the OK sign, then say “I’m OK” within 15 seconds.',
+    'Choose a surface protocol in Dive setup. AIDA uses 1, 2, 3 for mask, OK sign and “I’m OK” within 15 seconds. CMAS uses 1 for the OK sign within 20 seconds.',
   ],
   [
     'C',
@@ -893,6 +909,7 @@ async function start() {
     site,
     perks: loadout(state, e).perks,
     mode: state.mode,
+    system: state.system,
     assist: state.assist,
   })
   dive.strokes = strokeControl(dive)
@@ -940,7 +957,7 @@ async function start() {
       '</strong><small id="location">' +
       site.place +
       '</small><small class="underInfo">' +
-      state.mode +
+      (state.mode === 'Competition' ? state.system : state.mode) +
       ' · ' +
       code +
       ' · ' +
@@ -1034,19 +1051,18 @@ function loop(ts) {
     dive.turn()
     powerUp()
   }
-  if (dive.finished && dive.protocol === 3) {
-    // Keep the scored time fixed. Finish the finger and speech motion even if
-    // the three keys were pressed faster than the avatar can perform them.
-    const { sign, voice } = signals(dive.maskAt, dive.signalAt, dive.deadline)
-    const wait = voice - (15 - dive.deadline)
+  if (dive.finished && dive.surfaceAccepted) {
+    // Keep the scored time fixed while the avatar finishes the gesture.
+    const { sign, voice } = signals(dive.maskAt, dive.signalAt, dive.deadline, dive.rules)
+    const wait = (dive.rules.handOnly ? sign : voice) - dive.surfaceTime
     dive.presentation = (dive.presentation || 0) + dt
     if (dive.presentation < wait + 1.31) {
-      const speak = dive.presentation >= wait
+      const speak = !dive.rules.handOnly && dive.presentation >= wait
       $('#surfaceSignals').hidden = true
       $('#hud').classList.add('presenting')
       const caption = speak
         ? '“I’m OK”'
-        : 15 - dive.deadline + dive.presentation < sign
+        : !dive.rules.handOnly && dive.surfaceTime + dive.presentation < sign
           ? 'Mask off'
           : 'OK signal'
       if (caption !== lastPrompt) {
@@ -1058,7 +1074,7 @@ function loop(ts) {
       return
     }
   }
-  if (dive.phase !== 'ready') acc += dive.phase === 'protocol' ? Math.min(16, elapsed) : dt * pace
+  if (dive.phase !== 'ready') acc += dive.phase === 'protocol' ? Math.min(dive.rules.seconds + 1, elapsed) : dt * pace
   while (acc >= 1 / 90 && !dive.finished) {
     const before = dive.phase
     dive.playRate = pace
@@ -1260,13 +1276,14 @@ function drawHud() {
     title = d.count > 2.56 ? 'Surface preparation' : 'Final breath'
     hint = 'Breathe normally. Only your diver holds their breath.'
   } else if (protocol) {
-    title = 'Surface protocol'
-    hint = ['Remove your diver’s mask.', 'Give the OK hand signal.', 'Confirm with “I’m OK”.'][d.protocol]
+    title = d.rules.name + ' · Surface protocol'
+    hint = d.rules.handOnly ? 'Show the judge the OK hand signal.' :
+      ['Remove your diver’s mask.', 'Give the OK hand signal.', 'Confirm with “I’m OK”.'][d.protocol]
     $('#surfaceSignals').hidden = false
     if (!$('#signalTime'))
       $('#surfaceSignals').innerHTML =
         '<strong id="signalTime"></strong><div class="signalButtons">' +
-        ['Remove mask', 'Show OK', 'Say “I’m OK”']
+        (d.rules.handOnly ? ['Show OK'] : ['Remove mask', 'Show OK', 'Say “I’m OK”'])
           .map((x, i) => btn('signal.' + i, keycap(i + 1) + x, 'secondary'))
           .join('') +
         '</div>'
@@ -1301,6 +1318,9 @@ function drawHud() {
     hint = eqStop
       ? 'Tap E now. Automatic turn in ' + Math.ceil((4.5 - d.stress) / simRate) + ' s.'
       : 'Press E before the gauge fills.'
+  } else if (d.drifted) {
+    title = 'Floating back up'
+    hint = 'The descent lost momentum. Your diver is returning to the buoy.'
   } else if (d.energy < 16) {
     title = 'Low reserve'
     hint = pool ? 'Press T to surface.' : d.up ? 'Keep moving toward the surface.' : 'Press T to turn early.'
@@ -1314,7 +1334,7 @@ function drawHud() {
   } else if (d.opts.mode === 'Training') {
     if (d.up && d.d < 2.6) {
       title = 'Surfacing'
-      hint = 'The three surface signals come next.'
+      hint = d.rules.name + ' surface protocol comes next.'
     } else if (d.strokes && d.strokes.distance > 0.05) {
       const g = d.strokes
       title = d.up ? 'Gliding up' : pool ? 'Gliding' : d.b > 0.08 ? 'Freefall' : 'Gliding down'
@@ -1324,7 +1344,7 @@ function drawHud() {
       hint = 'See how far your momentum takes you.'
     } else if (d.up && d.d < 12) {
       title = 'Final ascent'
-      hint = 'Get ready for the three surface signals.'
+      hint = 'Get ready for the ' + d.rules.name + ' surface protocol.'
     } else if (d.up) {
       title = 'Swim to the surface'
       hint = 'Hold Space to ' + e.action.toLowerCase() + '.'
@@ -1570,6 +1590,7 @@ function recordDive() {
         : null,
     kit: d.gear,
     code: d.code,
+    system: d.rules.name,
     target: d.target,
     site: d.site.id,
     card: d.card,
@@ -1639,20 +1660,22 @@ function graph(l) {
 }
 function protocolSummary(l) {
   if (!l.surface) return ''
-  const parts = [
+  const rules = rulesFor(l.system)
+  const parts = rules.handOnly ? [['Hand OK', l.surface.hand]] : [
     ['Mask off', l.surface.mask],
     ['Hand OK', l.surface.hand],
     ['“I’m OK”', l.surface.voice],
   ]
   return (
-    '<div class="surfaceRecap"><div class="spread"><b>Surface protocol</b><small>AIDA style · 15 s</small></div><ol>' +
+    '<div class="surfaceRecap"><div class="spread"><b>Surface protocol</b><small>' +
+    rules.name + ' style · ' + rules.seconds + ' s</small></div><ol>' +
     parts
       .map(
         ([name, left]) =>
           '<li><span>' +
           name +
           '</span><b>' +
-          (Number.isFinite(left) ? (15 - left).toFixed(2) + ' s' : '—') +
+          (Number.isFinite(left) ? (rules.seconds - left).toFixed(2) + ' s' : '—') +
           '</b></li>',
       )
       .join('') +
@@ -1725,6 +1748,7 @@ function resultBody(l, just = false) {
     '<small>' +
     [
       l.mode,
+      rulesFor(l.system).name,
       l.points + ' points',
       l.eq ? l.eq + ' EQs' + (l.assist ? ' (auto)' : '') : '',
       l.glide ? l.glide + ' s glide' : '',
@@ -2140,6 +2164,7 @@ function more(a, b) {
   if (a === 'discipline' || a === 'cup') {
     config = {
       code: b,
+      system: state.system,
       site: events[b].pool ? 4 : sites[state.site].pool ? 0 : state.site,
       target: range(b, events[b].pool || sites[state.site].pool ? 150 : sites[state.site].limit)[3],
       mode: a === 'cup' ? 'Competition' : 'Training',
@@ -2366,7 +2391,7 @@ function field(t) {
     html +=
       '<div class="playGrid"><div class="panel stack"><h3>Controls</h3>' +
       instructions() +
-      '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 30 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the three surface prompts in order.</p>' +
+      '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 30 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the surface prompts for your selected system.</p>' +
       btn('setup', icon('sliders', 19) + 'Dive setup', 'secondary') +
       '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, change flex, trim and suit thickness and compare your times in two water temperatures.</p>' +
       btn('shop', 'Gear shop', 'secondary') +
@@ -2474,7 +2499,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
           ? previewTarget(place)
           : state.target
     const kit = broadcast ? withItem(gear.find((g) => g.id === '1-7')) : fin ? withItem(fin) : state
-    const item = log || demo(code, siteId, target, loadout(kit, events[code]).perks)
+    const item = log || demo(code, siteId, target, loadout(kit, events[code]).perks, state.system)
     if (broadcast) item.broadcast = true
     if (fin) item.tryFin = fin.name
     if (previewSite) item.preview = true

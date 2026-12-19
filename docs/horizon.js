@@ -49,22 +49,32 @@ function facing(row, level) {
   }
 }
 export function shoreViews(id) {
+  // Offsets in the three-view San Diego panorama. The projection consumes
+  // quarter-atlas units, so a fractional strip preserves the native pixels.
+  const shore = { 30: [0, 282], 31: [337, 550], 70: [614, 833] }[id]
+  if (shore) {
+    const [y, base] = shore
+    return [
+      { path: 'assets/la-jolla.webp', strip: (4 * y) / 887, horizon: (base - y) / 315, pad: 0.015 },
+      facing(72, reverseHeight[2]),
+    ]
+  }
   const back = reverse[id]
   return [facing(id, horizons[id]), facing(back, reverseHeight[back - 70])]
 }
 
 export const skyCode = `
 uniform sampler2D coast,outlook;
-uniform float offshore,loaded,north,enclosed;
+uniform float offshore,loaded,north,enclosed,pacific;
 uniform vec3 nearShore,farShore;
 // Cylindrical projection with denser sampling near the two main sightlines.
 // The sampling window stays within one atlas row even at the zenith.
-vec2 shoreline(vec3 row,float lon,float lat,float curve){
- float u=.5+.28717*lon+curve*sin(2.*lon);
- float h=row.y-.011-lat*3.76+1.53*max(0.,lat-.056);
+vec2 shoreline(vec3 row,float lon,float lat,float curve,float local){
+ float u=.5+mix(.28717,.314,local)*lon+curve*sin(2.*lon);
+ float h=row.y-.011-lat*mix(3.76,3.03,local)+mix(1.53,.65,local)*max(0.,lat-.056);
  float shoulder=.26+row.z;
  if(h<shoulder)h=row.z+.26*exp((h-shoulder)/.26);
- return vec2(clamp(u,.004,.996),1.-(row.x+clamp(h,row.z,.973))*.25);
+ return vec2(clamp(u,.004,.996),1.-(row.x+clamp(h,row.z,min(.975,row.y+.114))*mix(1.,315.*4./887.,local))*.25);
 }
 // Above the angular range of the shoreline, intersect a horizontal layer.
 // Both the camera and the mirror lenses see the same patterns in world space.
@@ -101,22 +111,38 @@ vec3 panorama(vec3 ray){
  longitude=mod(longitude+3.14159265,6.2831853)-3.14159265;
  float lat=atan(ray.y,length(ray.xz));
  float angle=abs(longitude);
- float curve=mix(.057,.025,enclosed);
+ float curve=mix(mix(.057,.025,enclosed),.08,pacific);
  float blend=mix(.127,.046,enclosed);
  float side=smoothstep(1.570796-blend,1.570796+blend,angle);
+ // Keep the land in one intact exposure. Join over open sky and water.
+ if(pacific>.5)side=smoothstep(1.535,1.74,angle);
  vec3 c;
  if(loaded<.5)c=mix(vec3(.64,.83,.93),vec3(.22,.56,.86),clamp(lat*3.,0.,1.));
- else if(side<1.||offshore<.5)c=texture2D(coast,shoreline(nearShore,longitude,lat,curve)).rgb;
+ else if(side<1.||offshore<.5){
+   // Taper the final metres of headland into the water. Keep sky at
+   // native height to avoid pulling clouds into a vertical streak.
+   float endCap=step(.6,nearShore.x)*(1.-step(2.,nearShore.x))*step(.0,longitude);
+   float taper=pacific*endCap*smoothstep(1.46,1.573,angle);
+   float height=lat+taper*.013*(1.-smoothstep(.012,.10,lat));
+   c=texture2D(coast,shoreline(nearShore,longitude,height,curve,pacific)).rgb;
+ }
  else c=vec3(0.);
  if(offshore>.5&&side>0.) {
    float back=longitude-sign(longitude)*3.14159265;
-   vec3 other=texture2D(outlook,shoreline(farShore,back,lat,curve)).rgb;
+   vec2 seaUV=shoreline(farShore,back,lat,curve,0.);
+   if(pacific>.5){
+     // Row 72 also contains a rocky coast at its western edge. Only
+     // its open-water interval [0.50, 0.99] belongs beyond these capes.
+     seaUV=shoreline(farShore,back,lat*.62,0.,0.);
+     seaUV.x=.743+.15*back+.04*sin(2.*back);
+   }
+   vec3 other=texture2D(outlook,seaUV).rgb;
    c=mix(c,other,side);
  }
  if(lat>.167){
    float high=mix(nearShore.y-nearShore.z,farShore.y-farShore.z,side);
    // Finish the transition before the atlas runs out of vertical detail.
-   float edge=clamp(.088+.271*high,.221,.34);
+   float edge=clamp(.088+.271*high,.221,.34)+pacific*(1.-side)*.084;
    float line=edge-lat;
    float trees=(1.-smoothstep(.02,.19,c.b-c.g))*(1.-enclosed);
    float ridge=.019*noise(ray.xz*58.)+.009*noise(ray.xz*172.);
@@ -266,7 +292,7 @@ void main(){
    occlusion=clamp(occlusion*nearFade,0.,.74);
    bleed*=nearFade;
  }
- slope*=1.-.63*smoothstep(3.,19.,dist);
+ slope*=1.-.83*smoothstep(3.,16.,dist);
  vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 bounce=reflect(ray,normal);
  bounce.y=max(.001,bounce.y);
@@ -333,7 +359,8 @@ export class Horizon {
       outlook: { value: this.outlook },
       loaded: { value: 0 },
       offshore: { value: 0 },
-      north: { value: world.swimmer ? -Math.PI / 2 : 0 },
+      pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
+      north: { value: world.swimmer ? -Math.PI / 2 : { 30: 0.32, 31: 0.49, 70: -0.32 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       nearShore: row(front),
       farShore: row(back),

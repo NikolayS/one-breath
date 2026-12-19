@@ -234,6 +234,10 @@ small {
 .img8 {
   background-image: url(../assets/places8.webp);
 }
+.img10 {
+  background-image: url(../assets/la-jolla.webp);
+  background-size: auto 334% !important;
+}
 .play {
   float: right;
   margin-top: 4px;

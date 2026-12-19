@@ -41,6 +41,7 @@ export function limb(body, index, arm) {
     limb.span = index[0].start.clone().sub(pinky[0].start).normalize()
     limb.palm = middle[0].start.clone().sub(lo.start).normalize()
     limb.bind = frame(limb.palm, limb.span).invert()
+    limb.hinge = hi.unit.clone().cross(mid.unit).normalize()
     limb.mount = group(body.root)
   } else {
     limb.toes = b[suffix + 'ToeBase']
@@ -61,7 +62,9 @@ function lowerBody(body, p) {
   const sweep = bare ? power * pulse(f, 0.5, 0.64, 0.69, 0.83) : 0
   const rest = style === 'static' ? 1 : 0.19
   const hips = body.suit.bones.Hips
-  const center = V()
+  // The hips ride across the swimming axis while the upper chest stays
+  // comparatively quiet. Translate both legs and the waist together.
+  const center = V(0, 0, 0.119 * p.wave * sin(phi + 1.10))
   const H = hips.start.clone().applyQuaternion(hips.q).add(center)
   hips.set(H, hips.q)
   for (let i = 0; i < 2; i++) {
@@ -72,7 +75,7 @@ function lowerBody(body, p) {
     const cycle = phi + (mono ? 0 : i * PI)
     const ph = cycle + (mono ? 0.16 : 0.105) * sin(cycle - 0.63)
     const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58)
-    const travel = (mono ? 0.274 : 0.347) * sin(ph - 0.43) + 0.077
+    const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 : 0.347 * sin(ph - 0.43) + 0.077
     const hip =
       fin * travel +
       recovery * 0.59 +
@@ -83,13 +86,13 @@ function lowerBody(body, p) {
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
     const knee =
       0.094 +
-      fin * (0.205 + 0.202 * sin(ph + 0.65)) +
+      fin * (mono ? 0.274 + 0.253 * sin(ph + 0.50) : 0.205 + 0.202 * sin(ph + 0.65)) +
       1.53 * recovery +
       0.71 * pose +
       0.83 * turn +
       0.24 * entry
     const spread = (mono ? -0.055 : -0.015) + sweep * 0.39 + (mono ? 0 : 0.062 * pose + 0.028 * turn)
-    const hipPos = hi.start.clone().applyQuaternion(hips.q)
+    const hipPos = hi.start.clone().applyQuaternion(hips.q).add(center)
     const d = V(s * sin(spread), -cos(hip) * cos(spread), sin(hip) * cos(spread))
     const thigh = align(hi.unit, d)
     hi.set(hipPos, thigh)
@@ -101,7 +104,7 @@ function lowerBody(body, p) {
     const pitch =
       -(hip - knee) -
       0.056 -
-      fin * (mono ? 0.195 : 0.165) * sin(ph - 1.88) +
+      fin * (mono ? 0.221 : 0.165) * sin(ph - 1.88) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
     const yaw = mono ? 0 : s * (0.03 + 0.95 * sweep)
     const ankle = xyz(pitch + 1.025 - 0.84 * recovery - 0.58 * pose, yaw, s * (mono ? 0 : 0.21 * sweep))
@@ -143,16 +146,18 @@ function lowerBody(body, p) {
 function upperBody(body, p) {
   const { mono, phi, power, turn, pose, entry, time, eq, reach, pool, pull, bare, f, signal } = p
   const { Hips, Spine, Spine1, Spine2, Neck, Head } = body.suit.bones
-  const wave = mono ? power * (1 - 0.68 * turn) : 0
+  const wave = p.wave
   const rock = (pull ? 0.157 : mono || bare ? 0 : 0.063) * sin(phi - 0.46) * power
   const arch = (bare ? 0.084 * sin(TAU * f) * power : 0) + 0.47 * entry + 0.24 * turn
-  const pitch = (lag, gain) => arch + wave * gain * sin(phi + lag) - 0.043 * pose
+  // These are absolute bone orientations, not additive local rotations.
+  // A travelling curvature leads the pelvis by progressively larger angles.
+  const pitch = (lag, gain) => arch - wave * gain * sin(phi + lag) - 0.043 * pose
   const yaw = rock + 0.016 * sin(time * 0.67)
-  Hips.q.copy(xyz(-0.076 * wave * sin(phi) + entry * 0.18, mono ? 0 : -0.045 * rock))
+  Hips.q.copy(xyz(-0.267 * wave * sin(phi + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
-  Spine.child(Hips, xyz(pitch(0.72, 0.131) * 0.78, yaw * 0.25))
-  Spine1.child(Spine, xyz(pitch(1.46, 0.155), yaw * 0.7))
-  Spine2.child(Spine1, xyz(pitch(2.41, 0.137), yaw, -0.036 * power * sin(phi) * (pull ? 1 : 0)))
+  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78, yaw * 0.25))
+  Spine1.child(Spine, xyz(pitch(1.46, 0.315), yaw * 0.7))
+  Spine2.child(Spine1, xyz(pitch(2.31, 0.122), yaw, -0.036 * power * sin(phi) * (pull ? 1 : 0)))
   const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.21 * signal + p.glance
   const nod =
     0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98) + 0.131 * pulse(p.acknowledge, 0.59, 0.87, 0.89, 1.27)
@@ -255,12 +260,12 @@ function stroke(arm, p) {
           0.582 - p.breath * 0.022,
           0.185 + 0.171 * smooth((remove - 0.81) / 0.43),
         )
-      : V(s * (0.405 + 0.052 * scull), 0.364 + 0.051 * sin(time * 1.72), 0.299 + 0.064 * scull)
+      : V(s * (0.372 + 0.057 * scull), 0.263 + 0.031 * sin(time * 1.72), 0.286 + 0.055 * scull)
   hand.lerp(restingHand, smooth(pose))
   stretch *= 1 - smooth(pose)
   // Ignore the pull or sled grip until the hand has left the float.
   grip *= 1 - smooth(pose)
-  open += pose * 0.63
+  open += pose * 0.39
   return { hand, stretch, grip, open, sweep }
 }
 
@@ -310,7 +315,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const support = s < 0 && !pool && !p.safety ? pose * (1 - release) : 0
   if (support > 0) {
     if (p.anchor) target.lerp(p.anchor, smooth((pose - 0.62) / 0.35) * (1 - release))
-    pole.lerp(V(-0.16, -0.47, 1), smooth((pose - 0.32) / 0.68) * (1 - release))
+    pole.lerp(V(-0.55, -1, -0.60), smooth((pose - 0.32) / 0.68) * (1 - release))
     pole.y -= 0.63 * sin(PI * pose) * (1 - release)
     pole.x -= 0.41 * sin(PI * pose) * (1 - release)
   }
@@ -353,6 +358,15 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const fore = wrist.clone().sub(elbow).normalize()
   const sideAxis = V(s, 0, 0)
   const humerus = align(sideAxis, d).multiply(align(hi.unit, sideAxis))
+  // Point the elbow hinge perpendicular to the actual bend plane. Merely
+  // aiming the upper arm leaves the sleeve free to rotate inside out.
+  const supportHinge = p.gripFrame && s < 0 ? smooth((pose - 0.70) / 0.28) * (1-release) : 0
+  if (supportHinge > 0) {
+    const normal = d.clone().cross(fore).normalize()
+    const current = arm.hinge.clone().applyQuaternion(humerus)
+    const correction = atan2(d.dot(current.clone().cross(normal)),current.dot(normal))
+    humerus.premultiply(around(d, correction * supportHinge))
+  }
   hi.set(origin, humerus)
   // Let go of the float while the forearm still points toward it.
   const resting = smooth((pose - 0.64) / 0.33) * (1 - release) * (s < 0 && !pool && !p.safety ? 1 : 0)
@@ -538,6 +552,7 @@ export function articulate(body, params) {
     entry,
     breath,
     mono: style === 'mono',
+    wave: style === 'mono' ? power * (1 - 0.86 * turn) * (1 - pose) * (1 - entry) * (1 - reach) : 0,
     bare: style === 'bare',
     pull: style === 'pull',
   }

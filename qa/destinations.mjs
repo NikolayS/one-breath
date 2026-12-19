@@ -11,7 +11,7 @@ import { chamber } from '../docs/architecture.js'
 import { shoreDepth } from '../docs/habitat.js'
 import { Sea, waterTexture } from '../docs/ocean.js'
 const real = sites.filter((x) => !x.pool)
-assert.equal(real.length, 69)
+assert.equal(real.length, 70)
 assert.equal(findIndoor().length, 26)
 function findIndoor() {
   return sites.filter((s) => s.indoor)
@@ -32,7 +32,7 @@ assert.deepEqual(
 const find = (q) => sites.filter((s) => matchesSite(s, q))
 assert.deepEqual(
   shortcuts.map((q) => find(q).length),
-  [2, 1, 3, 2, 3, 2],
+  [2, 1, 3, 3, 3, 2],
 )
 assert.deepEqual(
   find("Dean's blue hole").map((s) => s.id),
@@ -52,7 +52,7 @@ assert.deepEqual(
 )
 assert.deepEqual(
   find('San Diego').map((s) => s.id),
-  [30, 31],
+  [30, 31, 70],
 )
 assert.deepEqual(
   find('FlorÍda').map((s) => s.id),
@@ -63,7 +63,7 @@ let meshes = 0,
   previews = 0
 for (const s of sites) {
   assert.equal(sites[s.id], s)
-  const bg = s.id < 4 ? 'locations' : 'places' + (1 + Math.floor(tileIndex(s.id) / 9))
+  const bg = s.id === 70 ? 'la-jolla' : s.id < 4 ? 'locations' : 'places' + (1 + Math.floor(tileIndex(s.id) / 9))
   assert(existsSync(new URL('../docs/assets/' + bg + '.webp', import.meta.url)), bg)
   assert.match(s.source, /^https:\/\//)
   const code = s.pool ? 'DYNB' : 'CWTB',

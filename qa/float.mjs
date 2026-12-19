@@ -37,6 +37,7 @@ for (const phase of ['ready', 'count', 'protocol'])
     const elbow = w.player.root.localToWorld(arm.b.clone())
     const flex = (arm.c.clone().sub(arm.b).angleTo(arm.fingers[2][0].pos.clone().sub(arm.c)) * 180) / Math.PI
     if (phase !== 'protocol' || t < 1) {
+      assert(arm.hi.q.angleTo(arm.mid.q) < 1.7, 'Excessive twist across the support elbow')
       min = Math.min(min, elbow.y)
       max = Math.max(max, elbow.y)
       kink = Math.max(kink, flex)

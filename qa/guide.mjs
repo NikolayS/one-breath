@@ -5,8 +5,8 @@ import { recordNotes } from '../docs/records.js'
 
 // Inline the same page and data served on Pages so the guide also works on file://.
 const playable = data['All sites'].map((site) => site.venue)
-assert.equal(new Set(playable).size, 69)
-assert(playable.every((i) => Number.isInteger(i) && i >= 0 && i <= 69 && i !== 4))
+assert.equal(new Set(playable).size, 70)
+assert(playable.every((i) => Number.isInteger(i) && i >= 0 && i <= 70 && i !== 4))
 assert(data['Deep pools'].every((s) => playable.includes(s.venue)))
 const root = new URL('../docs/guide/', import.meta.url)
 const read = (name) => readFileSync(new URL(name, root), 'utf8')

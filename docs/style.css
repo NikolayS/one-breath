@@ -114,6 +114,10 @@ p {
   background: url(assets/deans.webp) 50% 50% / cover no-repeat;
   transform: scale(1.003);
 }
+#world #photo.casa {
+  background-size: auto 334%;
+  background-position: 60% 100%;
+}
 #world:after {
   content: '';
   background:
@@ -1958,6 +1962,55 @@ kbd {
 }
 .setupFields .fieldLight select {
   height: 38px;
+}
+.ruleChoice {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  min-width: 0;
+}
+.ruleChoice legend {
+  padding: 0 0 7px;
+  color: #cce1ec;
+  font-weight: 700;
+  font-size: 14px;
+}
+.ruleChoice label {
+  cursor: pointer;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 750;
+  background: #092337;
+  border: 1px solid #416075;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  padding: 9px 12px;
+  gap: 2px 8px;
+  align-items: center;
+}
+.ruleChoice input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--aqua);
+  cursor: pointer;
+}
+.ruleChoice small {
+  grid-column: 2;
+  font-size: 12px;
+  font-weight: 550;
+}
+.ruleChoice label:has(input:checked) {
+  background: #124147;
+  border-color: var(--aqua);
+  color: var(--aqua);
+}
+@media (max-width: 420px) {
+  .ruleChoice label {padding: 7px 8px; font-size: 13px}
+  .ruleChoice small {grid-column: 1/-1; font-size: 11px}
 }
 .siteTile,
 .miniPhoto {

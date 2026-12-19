@@ -173,6 +173,11 @@ export function range(code, max = 160) {
   ]
 }
 export const pretty = (code, goal) => (code === 'STA' ? clock(goal) : goal + ' m')
+// These profiles change the surface sequence. Discipline availability and
+// scoring remain game rules, including for exhibition and tour events.
+const aida = { name: 'AIDA', seconds: 15, handOnly: false }
+const cmas = { name: 'CMAS', seconds: 20, handOnly: true }
+export const rulesFor = system => system === 'CMAS' ? cmas : aida
 const acceleration = (old, v, dt, tau) => mix(old, v, 1 - Math.exp(-dt / tau))
 // Input scoring and hand animation use different clocks. A quick repeat
 // extends a pinch from the position already reached rather than resetting it.
@@ -186,7 +191,8 @@ export function pinchAmount(d) {
 export class Dive {
   constructor(options) {
     const { code, target, site = {}, perks = {}, mode = 'Training', assist = false } = options
-    this.opts = { code, target, site, mode, perks, assist }
+    this.rules = rulesFor(options.system)
+    this.opts = { code, target, site, mode, perks, assist, system: this.rules.name }
     this.e = events[code]
     this.code = code
     this.target = target
@@ -220,7 +226,7 @@ export class Dive {
     this.trace = [[0, 0, 100]]
     this.count = mode === 'Training' ? 3 : 5
     this.protocol = 0
-    this.deadline = 15
+    this.deadline = this.rules.seconds
     this.focus = 0.49
     this.laps = 0
     this.wallTime = 0
@@ -344,16 +350,27 @@ export class Dive {
     this.cue('surface')
     this.trace.push([this.t, this.d, this.energy])
   }
+  get surfaceTime() {
+    return this.rules.seconds - this.deadline
+  }
+  get surfaceAccepted() {
+    return this.protocol === (this.rules.handOnly ? 2 : 3)
+  }
   signal(i) {
     if (this.phase !== 'protocol') return
+    // Only the first button exists in the hand-only profile. Ignore keys
+    // bound to absent controls. Protocol numbers describe the visual pose.
+    if (this.rules.handOnly && i !== 0) return
     if (i !== this.protocol) {
       this.finish('red', 'The surface signals were out of order.')
       return
     }
     this.cue('good')
+    if (this.rules.handOnly) this.protocol = 1
     if (this.protocol === 0) this.maskAt = this.deadline
     if (this.protocol === 1) this.signalAt = this.deadline
-    if (++this.protocol === 3) {
+    this.protocol++
+    if (this.surfaceAccepted) {
       if (this.progress + 0.001 < this.target || (!this.pool && !this.tag))
         this.finish('yellow', this.pool ? 'Surfaced before the target.' : 'Early turn • no tag returned.')
       else if (this.faults > 0)
@@ -406,7 +423,10 @@ export class Dive {
     }
     if (this.phase === 'protocol') {
       this.deadline -= dt
-      if (this.deadline <= 0) this.finish('red', 'The 15-second surface window expired.')
+      if (this.deadline <= 1e-9) {
+        this.deadline = 0
+        this.finish('red', 'The ' + this.rules.seconds + '-second surface window expired.')
+      }
       return
     }
     this.t += dt
@@ -506,7 +526,13 @@ export class Dive {
           return
         }
       }
-      if (this.v < 0 && this.d < 1) this.v = 0
+      // A missed start used to pin the athlete upside down at one metre.
+      // Give a new stroke time to catch, then carry the drift into a turn.
+      if (this.v < 0 && this.t > 2.25 && (this.d < 1.66 || (this.v < -0.24 && this.d < 2.55 && this.drive < 0.1))) {
+        this.drifted = true
+        this.turn()
+        return
+      }
     }
     this.d += dt * this.v
     if (this.phase === 'swim') {

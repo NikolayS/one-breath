@@ -319,3 +319,15 @@ Turn away from shore to see the opposite bank, pool deck or open sea. Some offsh
 > Row 3. Cabo Pulmo in Baja California, offshore in the Sea of Cortez. Low brown distant mountains at extreme right. Wide open blue water with a tiny distant white dive panga and bright clear light, scattered cirrus over the horizon.
 >
 > Row 4. Larnaca off the coast of Cyprus looking into the Mediterranean, infinite azure sea fading to misty silver at the horizon under blue sky. Very distant dark merchant ship, small sailboat in the haze, no land.
+
+### [la-jolla.webp](../docs/assets/la-jolla.webp)
+
+Built-in image generator, three coastal views for La Jolla Cove, La Jolla Shores and Children's Pool. The views are artistic reconstructions.
+
+> Create one extremely photorealistic natural coastal landscape photography atlas, wide landscape 2:1 canvas. EXACTLY THREE edge-to-edge horizontal panoramas, one above the other in a single column. Each strip 1/3 canvas height, very wide 6:1 panoramic photo, no gaps, no line, no writing, no watermark. These are 180 degree wide field panoramic photos of three distinct La Jolla destinations by a professional marine photographer shooting at sunrise plus 3 hours, camera 30 cm ABOVE the water looking landward, level horizon exactly 78% down in each strip. Crisp coastal daylight, warm sun on pale stone, blue California sky with a little coastal haze, soft Pacific teal water with small natural ripples at bottom. Each row MUST have open sky and open ocean at both the far left and far right edges. Keep land silhouettes entirely contained within each row, no clipped trees or buildings. No people, no divers, no boats. Realistic scale. No aerial view. No foreground rocks.
+>
+> Top strip: La Jolla Cove, San Diego, California. Seen from water just offshore looking straight at the little pocket of beach flanked by eroded, hollowed-out honey sandstone rock cliffs with dramatic undercuts and dark wet rocks. The narrow cove steps lead up to green Scripps Park with its windswept tall Monterey cypress trees, a couple palm trees and white mid rise village buildings back on hillside, a few tiny sunbathing sea lions on the low rocks. Clear detailed geological strata.
+>
+> Middle strip: La Jolla Shores looking toward Scripps Pier, seen at long distance from the ocean with the long, slender concrete oceanographic pier stretching from the center inland bluffs toward the left into the sea. Behind it and to the right are the stratified golden Torrey Pines sandstone bluffs, eucalyptus groves, scattered houses on low hills, long sandy beach and faint white breaking surf. Coherent straight lines and evenly spaced vertical piers, with the small white research building on the pier's end.
+>
+> Bottom strip: Children's Pool in La Jolla, California seen just offshore of the rocky point looking inland. Iconic single curved concrete breakwater with dark steel handrail reaching out across right side of a tiny beach covered in resting harbor seals, long low tan sandstone tidepool shelf left, the rounded modern lifeguard tower above the sand, a few tall palm trees, hillside houses behind, pale blue sky, foam brushing the sea wall.

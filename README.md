@@ -2,7 +2,7 @@
 
 [**Play in your browser**](https://nikolays.github.io/one-breath/) · [**Browse the field guide**](https://nikolays.github.io/one-breath/guide/) · [Source on GitHub](https://github.com/NikolayS/one-breath)
 
-Dive at 69 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife at four free-swim sites. Upgrade your equipment with in-game credits. The field guide covers the sites, 568 athletes, 103 equipment brands and 15 disciplines.
+Dive at 70 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife at four free-swim sites. Upgrade your equipment with in-game credits. The field guide covers the sites, 568 athletes, 103 equipment brands and 15 disciplines.
 
 A single-player Three.js freediving game for WebGL 2 browsers. The default is a 30 m training dive at Dean’s Blue Hole with manual equalization. Choose **How to play → Watch demo** for an orbiting replay. For a gentle first attempt, enable **Automatic equalization** in Dive setup.
 
@@ -12,7 +12,12 @@ Breathe normally while playing. The game clock, reserve, pressure warnings, buoy
 
 Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.
 
-The camera follows the diver back through the waterline. The game uses one simplified [AIDA-style sequence](https://aida-deutschland.de/wettkaempfe-in-deutschland/pool-wettkaempfe-im-apnoetauchen-die-wichtigsten-regeln/) for every discipline. Press **1** for mask removal, **2** for the hand signal and **3** for the spoken confirmation within the 15-second game window. The result and replay preserve the timing of your inputs, even when the animations need a moment to finish. The line is captioned. Audio uses an English voice when the device provides one locally. No microphone is used.
+The camera follows the diver back through the waterline. Choose the discipline and **Surface protocol** separately in **Dive setup**. These are simplified game profiles. They share the same 15 events and in-game scoring, including exhibitions.
+
+- **AIDA** uses a 15-second window. Press **1** to remove the mask, **2** for the hand signal and **3** for the spoken confirmation in that order. The avatar’s line is captioned and uses a local English voice if available. No microphone is used. See [AIDA competition rules, section 4.1.13](https://bajaufreediving.com/wp-content/uploads/2026/06/World_Apnea_Rules_Regulations_2025_V17_8_25_05_2026.pdf#page=12).
+- **CMAS** uses a 20-second window. Press **1** to show the hand signal to the judge. The avatar keeps the mask on. See the [CMAS depth rules](https://comitedeportivo.fmas.org.mx/wp-content/uploads/2024/07/CMAS_FreedivingInternationalRules_DepthCompetitions_2024_EN.pdf#page=8) and [pool rules](https://freediveranking.com/assets/CMASPoolRules2025.pdf#page=9), section 1.4.2.
+
+Scoring uses the time of your input. The animation plays to completion even if you press the buttons quickly. Replays use the profile saved with that dive. Older logbook entries default to AIDA.
 
 [Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/one-breath/?v=5.3#surface-0) or [start at Dahab](https://nikolays.github.io/one-breath/?v=5.3#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/one-breath/?v=5#surface).
 
@@ -66,7 +71,7 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 | Space       | Start the final breath. Tap for a stroke or hold to swim.     |
 | E           | Equalize at the gold gauge or respond to a static judge check. |
 | T           | Take the tag and turn, push off the wall, or end a swim early. |
-| 1, 2, 3     | Remove mask, show OK and give the verbal signal in order.      |
+| 1, 2, 3     | AIDA uses all three keys in order. CMAS uses 1 for OK.        |
 | C           | Cycle through tracking, chase, first-person and broadcast.     |
 | B           | Switch to or from broadcast during play or a replay.           |
 | R           | Start or stop a clip during broadcast playback.                |
@@ -76,7 +81,7 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 | P or Escape | Pause or resume.                                               |
 | M           | Toggle audio while playing.                                    |
 
-Touch controls follow the phase of the dive. The speed control changes the game clock. The surface protocol lasts 15 real seconds while active. Use the replay scrubber and playback controls to review the dive, jump to the turn or midpoint, or watch the surface signals again. Older logbook entries without signal times end at the waterline.
+Touch controls follow the phase of the dive. The speed control changes the game clock. The surface protocol always runs at real speed while active. Use the replay scrubber and playback controls to review the dive, jump to the turn or midpoint, or watch the surface signals again. Older logbook entries without signal times end at the waterline.
 
 ## Destinations
 
@@ -142,7 +147,7 @@ Each location has a [generated panoramic waterline](qa/surface-art.md). The two 
 
 ## Scope and sources
 
-The game includes 69 real-world destinations and one fictional competition pool. These are artistic interpretations with generated scenery, shared underwater environments and procedural 3D geometry. Each venue has a shore or deck view and a reverse angle. Some nearby sites share an open-water horizon. See [the surface art and generation prompts](qa/surface-art.md). Water conditions and line limits are game settings. The presence of a location in the game does not establish real-world access or permission to dive there. The avatar, pacer, safety swimmer, tour and jokes are fictional. Real athlete names appear in the text archive. There is no endorsement by any brand, athlete or federation.
+The game includes 70 real-world destinations and one fictional competition pool. These are artistic interpretations with generated scenery, shared underwater environments and procedural 3D geometry. Each venue has a shore or deck view and a reverse angle. Some nearby sites share an open-water horizon. See [the surface art and generation prompts](qa/surface-art.md). Water conditions and line limits are game settings. The presence of a location in the game does not establish real-world access or permission to dive there. The avatar, pacer, safety swimmer, tour and jokes are fictional. Real athlete names appear in the text archive. There is no endorsement by any brand, athlete or federation.
 
 The Field guide and Records screens contain per-entry links. The records snapshot includes selected senior AIDA and CMAS results reported through 8 December 2026. Unconfirmed ratification is flagged. The athlete and brand directories are curated. No automatic feeds are used.
 

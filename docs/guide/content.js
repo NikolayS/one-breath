@@ -9,6 +9,7 @@ import { events } from '../engine.js'
 import { watchlist } from '../pools.js'
 
 function photo(id) {
+  if (id === 70) return [10, 1, 56, 100]
   if (id === 31) return [9, 1, 68, 50]
   const n = id < 4 || id >= 66 ? 2 : 3
   const i = id >= 66 ? id - 66 : tileIndex(id) % (n * n)
@@ -126,7 +127,7 @@ export function mountGuide(db, recordNotes) {
     'Deep pools':
       'Sorted by published pool depth. Line limits are game values. The 50 m race pool is fictional and appears only in the simulator.',
     'All sites':
-      '69 dive sites. Conditions, access and line lengths are simulated. Use the original sources to research the real venues.',
+      db['All sites'].length + ' dive sites. Conditions, access and line lengths are simulated. Use the original sources to research the real venues.',
     Athletes:
       'Featured results and selected career or competition notes. INT indicates an independent entry. Some federation sources open as PDF or ZIP files.',
     Brands:
@@ -183,7 +184,7 @@ export function mountGuide(db, recordNotes) {
       (Number.isInteger(a.venue) && game
         ? '<a class="surface" href="' +
           esc(game) +
-          '?v=5.3#surface-' +
+          '?v=5.6#surface-' +
           a.venue +
           '" aria-label="Start at the surface at ' +
           esc(a.name) +
