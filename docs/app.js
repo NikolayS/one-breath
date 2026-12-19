@@ -3,7 +3,7 @@ import { outdoor, sceneSite, snapshot } from './conditions.js'
 import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
 import { communities } from './communities.js'
-import { address, route, athleteSlug, recordAddress } from './routes.js'
+import { address, route, athleteSlug, recordAddress, setupAddress } from './routes.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { layerName } from './layers.js'
@@ -105,6 +105,7 @@ function setAddress(hash,replace=false){
 }
 const copyAction = () => btn('copyAddress',icon('link',18)+'Copy link','chip directLink')
 async function copyAddress(){
+  if (modal === 'setup') setAddress(setupAddress(config), true)
   const hash=location.hash
   const url=location.protocol==='file:'?'https://nikolays.github.io/one-breath/'+hash:location.href
   const b=(sheet.open ? sheet : page).querySelector('.directLink')
@@ -129,7 +130,7 @@ async function copyAddress(){
   }
 }
 function show(type, title, body, wide = false, lock = false) {
-  if (['sites','setup','settings','help'].includes(type)) share(type)
+  if (['sites','settings','help'].includes(type)) share(type)
   modal = type
   sheet.className = wide ? 'wide' : ''
   sheet.innerHTML =
@@ -500,6 +501,11 @@ function setup(first = true) {
     e = events[c.code],
     s = sites[c.site],
     [min, max, step] = range(c.code, s.limit)
+  const syncSetup = () => {
+    sheet.querySelector('.manualLink')?.remove()
+    setAddress(setupAddress(c), true)
+  }
+  setAddress(setupAddress(c), modal === 'setup')
   show(
     'setup',
     'Dive setup',
@@ -584,8 +590,9 @@ function setup(first = true) {
       '<div class="buttons">' +
       btn('apply', 'Save setup', 'secondary') +
       btn('applystart', icon('play', 18) + 'Start dive', 'primary full') +
-      '</div></div>',
+      '</div><div class="spread wrapRow"><small>Share this dive setup</small>' + copyAction() + '</div></div>',
   )
+  sheet.querySelector('.setupFields').addEventListener('change', syncSetup)
   const chart = sheet.querySelector('.mapReveal')
   const updateStation = () => {
     if(chart?.open)drawMap(chart.querySelector('.seafloor'),c.site,c.target)
@@ -635,6 +642,7 @@ function setup(first = true) {
   if ($('#target'))
     $('#target').oninput = (ev) => {
       $('#aim').textContent = pretty(c.code, (c.target = +ev.target.value))
+      syncSetup()
       updateStation()
       if ($('#race')) raceHint()
     }
@@ -2346,7 +2354,14 @@ async function product(id) {
       if (!host.isConnected || !sheet.open) return
       studioView = inspectFin(host, loadout(test, events.CWT).perks)
     } catch (err) {
-      host.querySelector('small').textContent = '3D preview needs WebGL 2'
+      if (!host.isConnected || !sheet.open) return
+      const retry = document.createElement('button')
+      retry.className = 'secondary'
+      retry.textContent = 'Reload preview'
+      retry.onclick = () => location.reload()
+      host.replaceChildren(document.createTextNode('3D preview unavailable.'), retry)
+      host.classList.add('previewUnavailable')
+      host.nextElementSibling.hidden = true
       console.error(err)
     }
   }
@@ -2741,7 +2756,10 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
       page.scrollTop = scroll
     } else if (previewSite) {
       page.scrollTop = scroll
-      if (returnToDetail) directory.info(siteId)
+      if (returnToDetail) {
+        share('info',siteId,true)
+        directory.info(siteId)
+      }
     } else menuView()
   }
   try {
@@ -3161,7 +3179,7 @@ async function followLink() {
   if(page==='athlete'&&!athletesByName.has(option))return restore('Unknown athlete.')
   const item=page==='gear'&&gear.find(g=>g.id===option)
   if(page==='gear'&&!item)return restore('Unknown equipment.')
-  if (inplay && dive.phase !== 'ready')
+  if (inplay && dive.phase !== 'ready' && !scoreSaved)
     return restore('Finish or exit this dive before switching pages.')
   if (reviewing && !stopBroadcast)
     return restore('Wait for the scene to open before switching pages.')
@@ -3172,6 +3190,10 @@ async function followLink() {
     close()
     lastLink = hash
     if (page === 'home') return menuView()
+    if (page === 'setup' && option) {
+      config = option
+      return setup(false)
+    }
     if (page==='records') return resultsPage(option,target.filters)
     if (page==='athlete') {
       resultsPage('Athletes')

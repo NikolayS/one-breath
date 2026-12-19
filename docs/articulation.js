@@ -212,6 +212,7 @@ function upperBody(body, p) {
   body.neck.quaternion.copy(Neck.q)
   body.suit.uniforms.inhale.value = 0.01 * Math.sin(time * 1.6) + p.breath
   body.suit.uniforms.mouth.value = p.mouth
+  body.suit.uniforms.rounded.value = p.rounded
   body.suit.uniforms.relief.value = smooth((p.voice - 0.62) / 0.44)
 }
 
@@ -641,6 +642,7 @@ export function articulate(body, params) {
     voice: params.voice || 0,
     safety: body.safety,
     mouth: params.mouth || 0,
+    rounded: params.rounded || 0,
     phi: TAU * cycle,
     f: cycle - Math.floor(cycle),
     time,

@@ -72,3 +72,35 @@ assert.equal(route('#records?__proto__=test&section=bad', 0, sites).filters.q, u
 for (const invalid of ['#gear/__proto__', '#athlete/a?b', '#athlete/../records', '#gear/1-9-9'])
   assert.equal(route(invalid, 0, sites), null)
 console.log('PASS ·', slugs.size, 'unique athlete profiles,', gear.length, 'items and filtered results')
+
+import { setupAddress } from '../docs/routes.js'
+import { events, range } from '../docs/engine.js'
+let setups = 0
+for (const site of sites) {
+  for (const [code, event] of Object.entries(events)) {
+    if (!!event.pool !== !!site.pool) continue
+    for (const target of range(code, site.limit).slice(0, 2)) {
+      const config = {
+        code,
+        target,
+        site: site.id,
+        system: 'CMAS',
+        mode: 'Competition',
+        lighting: 'Low light',
+        assist: !event.pool,
+        race: event.pool ? 'Pro pace' : 'Solo',
+      }
+      assert.deepEqual(route(setupAddress(config), 0, sites), { page: 'setup', option: config })
+      setups++
+    }
+  }
+}
+for (const invalid of [
+  'site=70&code=CWT&target=90',
+  'site=1&code=DYN&target=75',
+  'site=2&code=CWT&target=22',
+  'site=4&code=FOO&target=25',
+  'site=1&code=CWT&target=NaN',
+])
+  assert.equal(route('#setup?' + invalid, 0, sites), null)
+console.log('PASS · ' + setups + ' shared setup limits and public settings')

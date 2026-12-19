@@ -45,4 +45,18 @@ for (const system of ['CMAS', 'AIDA']) {
     assert.equal(pose.voice > 0, !hand && t === movie.end)
   }
 }
-console.log('AIDA & CMAS · missed starts, last moment signals, deadlines and reverse replay passed')
+// A fast sequence of inputs must still leave the mouth shut on the
+// bilabial in the clip. Seek out of order to catch stale expression state.
+const voiceTest = new Dive({ code: 'CWT', target: 10, site: sites[2] })
+voiceTest.surface()
+for (const i of [0, 1, 2]) voiceTest.signal(i)
+const faceAt = (second) => {
+  voiceTest.presentation = 0.18 + 0.9 + 0.51 + second
+  return strokePose(voiceTest, 0, second)
+}
+assert(faceAt(0.09).mouth > 0.5)
+assert(faceAt(0.56).rounded < -0.52)
+assert(faceAt(0.19).mouth < 0.035)
+assert(faceAt(0.28).rounded > 0.96)
+assert(faceAt(0.92).mouth < 0.001)
+console.log('AIDA & CMAS · missed starts, last moment signals, deadlines, speech and reverse replay passed')

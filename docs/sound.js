@@ -95,12 +95,46 @@ export class AudioSea {
   confirm() {
     if (!this.c || !this.voice) return
     const c = this.c,
-      src = c.createBufferSource()
+      src = c.createBufferSource(),
+      now = c.currentTime
+    const site = this.dive?.site
+    const room = !!(site?.indoor || this.dive?.pool)
+    const wall = site?.water === 'cenote'
     src.buffer = this.voice
-    src.playbackRate.value = 0.986 + 0.028 * Math.random()
-    src.connect(this.master)
-    src.start()
-    this.wash(0.064, 1600, 620, 0.36, 0.09)
+    src.playbackRate.value = 0.995 + 0.01 * Math.random()
+    // Keep the direct voice intelligible over the wash. A short, dull
+    // reflection follows the water, with a later return from pool walls
+    // or the cenote rim. No long feedback loop or full-room convolution.
+    const ray = (lag, cutoff, volume, pan) => {
+      const level = c.createGain()
+      const filter = c.createBiquadFilter()
+      level.gain.value = volume
+      filter.type = 'lowpass'
+      filter.frequency.value = cutoff
+      filter.Q.value = 0.53
+      if (lag) {
+        const delay = c.createDelay(0.2)
+        delay.delayTime.value = lag
+        src.connect(delay)
+        delay.connect(filter)
+      } else src.connect(filter)
+      filter.connect(level)
+      if (pan && c.createStereoPanner) {
+        const stereo = c.createStereoPanner()
+        stereo.pan.value = pan
+        level.connect(stereo)
+        stereo.connect(this.master)
+      } else level.connect(this.master)
+    }
+    ray(0, 7240, 0.84, 0)
+    ray(0.0047, 1920, 0.129, -0.21)
+    if (room || wall) {
+      ray(room ? 0.029 : 0.061, 2950, room ? 0.15 : 0.092, 0.47)
+      ray(room ? 0.054 : 0.089, 1600, room ? 0.09 : 0.055, -0.63)
+    }
+    src.start(now)
+    this.wash(0.071, 1600, 620, 0.35, 0.09)
+    this.wash(0.086, 2040, 520, 0.51, 0, 0.57)
   }
   inhale() {
     if (!this.c) return
@@ -142,9 +176,9 @@ export class AudioSea {
     o.start(t)
     o.stop(t + len + 0.05)
   }
-  wash(volume, from, to, len, pan = 0) {
+  wash(volume, from, to, len, pan = 0, delay = 0) {
     const c = this.c,
-      t = c.currentTime
+      t = c.currentTime + delay
     const src = c.createBufferSource(),
       f = c.createBiquadFilter(),
       gain = c.createGain()

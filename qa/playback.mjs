@@ -62,6 +62,12 @@ for (const [code, e] of Object.entries(events)) {
     movie.end,
   ]
   const poses = times.map(snapshot)
+  if (movie.hasSurface) {
+    movie.sample(d, movie.finish - 0.00001)
+    assert.notEqual(d.phase, 'protocol', 'Premature first-person camera handoff')
+    movie.sample(d, movie.finish)
+    assert.equal(d.phase, 'protocol')
+  }
   for (let i = times.length - 1; i >= 0; i--) assert.deepEqual(snapshot(times[i]), poses[i])
   for (let t = movie.start, prev = 1; t < movie.end; t += 1 / 60) {
     movie.sample(d, t)

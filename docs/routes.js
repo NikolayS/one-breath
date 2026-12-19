@@ -1,6 +1,7 @@
 // Stable public fragments. Display text may change independently of links.
 // Personal logs, purchases and competition results never enter the address.
 import { slots } from './equipment.js'
+import { events, range } from './engine.js'
 const sections = {
   records: { '': 'Leading marks', history: 'Record history', athletes: 'Athletes' },
   logbook: { '': 'Recent', bests: 'Personal bests', cups: 'Cups', tour: 'World tour', passport: 'Passport' },
@@ -33,6 +34,38 @@ export function athleteSlug(name) {
     .replace(/^-+|-+$/g, '')
 }
 const fields = ['q', 'discipline', 'federation', 'division', 'group']
+export function setupAddress({ site, code, target, system, mode, lighting, assist, race }) {
+  const query = new URLSearchParams({ site, code, target, system })
+  if (mode === 'Competition') query.set('mode', mode)
+  if (lighting && lighting !== 'Daylight') query.set('light', lighting)
+  if (!events[code].pool && assist) query.set('auto', '1')
+  if (events[code].pool && ['Club pace', 'Pro pace'].includes(race)) query.set('lane', race)
+  return '#setup?' + query
+}
+function sharedSetup(params, sites) {
+  const site = Number(params.get('site'))
+  const code = params.get('code')?.toUpperCase()
+  const target = Number(params.get('target'))
+  if (!params.get('site') || !sites[site] || !Object.hasOwn(events, code)) return null
+  if (!!events[code].pool !== !!sites[site].pool) return null
+  const [lo, hi, step] = range(code, sites[site].limit)
+  if (!Number.isInteger(target) || target < lo || target > hi || (target - lo) % step) return null
+  const light = params.get('light')
+  const lane = params.get('lane')
+  return {
+    page: 'setup',
+    option: {
+      site,
+      code,
+      target,
+      system: params.get('system') === 'CMAS' ? 'CMAS' : 'AIDA',
+      mode: params.get('mode') === 'Competition' ? 'Competition' : 'Training',
+      lighting: ['Dusk', 'Low light'].includes(light) ? light : 'Daylight',
+      assist: !events[code].pool && params.get('auto') === '1',
+      race: events[code].pool && ['Club pace', 'Pro pace'].includes(lane) ? lane : 'Solo',
+    },
+  }
+}
 export function recordAddress(section, filters) {
   const query = new URLSearchParams()
   for (const key of fields) {
@@ -58,8 +91,9 @@ export function route(hash, current, sites) {
   const [base, ...tail] = hash.slice(1).split('?')
   const key = base.toLowerCase()
   if (tail.length) {
-    if (!/^records(?:\/(history|athletes))?$/.test(key)) return null
     const params = new URLSearchParams(tail.join('?').slice(0, 1000))
+    if (key === 'setup') return sharedSetup(params, sites)
+    if (!/^records(?:\/(history|athletes))?$/.test(key)) return null
     const filters = Object.fromEntries(
       fields.filter((k) => params.has(k)).map((k) => [k, params.get(k).slice(0, 96)]),
     )

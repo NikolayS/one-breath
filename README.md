@@ -10,6 +10,8 @@ Breathe normally while playing. The game clock, reserve, pressure warnings, buoy
 
 ## Share a link
 
+Open [Angelita at 40 m with a monofin](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA) or [a 75 m CMAS dynamic](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=75&system=CMAS). Change the site, discipline, light, mode or protocol and choose **Copy link** at the bottom of Dive setup. The recipient can review the attempt before starting. Their equipment and local weather choices stay their own. Personal pacer replays open as solo attempts on shared links.
+
 Choose **Copy link** on a record list, athlete profile or piece of equipment. The address includes the current search and filters. For example, open [women’s AIDA constant weight](https://nikolays.github.io/one-breath/#records?discipline=CWT&federation=AIDA&division=F), [Alexey Molchanov](https://nikolays.github.io/one-breath/#athlete/alexey-molchanov) or [a monofin](https://nikolays.github.io/one-breath/#monofin).
 
 Copy the address as you navigate. Try [Records](https://nikolays.github.io/one-breath/#records), [Athletes](https://nikolays.github.io/one-breath/#records/athletes), [Gear shop](https://nikolays.github.io/one-breath/#shop), [your equipped gear](https://nikolays.github.io/one-breath/#shop/equipped), [Dive shops and communities](https://nikolays.github.io/one-breath/#guide/communities) or [Deep pools](https://nikolays.github.io/one-breath/#guide/pools). Links open the same section on another device. Your credits, selected kit and logbook stay in your browser.
@@ -139,7 +141,7 @@ Choose the place label above the title to see the location source, conditions an
 
 The 26 indoor depth pools include the 2026 launches in Hainan, Shenzhen and Shanghai. The November C-41 event and the Shanghai trial operations are identified as such. Jiande’s X·Water appears with its September 2025 launch. The game uses nominal depths, including the 42 m headline figure in the [Hangzhou account](https://www.ehangzhou.gov.cn/2025-09/11/c_294981.htm) and the Brussels operator’s [33 m designation](https://www.nemo33.be/home3.asp?ClubID=677&LG=EN). Numbers in other publications can differ. The two unconfirmed projects at the bottom of the list do not count toward the passport.
 
-A first white card at a real location earns a stamp in **Logbook → Passport**. The passport shows your best depth there, including white cards saved by earlier versions. The fictional competition pool is separate. Free swimming is available at the three photography reefs and La Jolla Shores. Other venues use line or pool events.
+A first white card at a real location earns a stamp in **Logbook → Passport**. The passport shows your best depth there, including white cards saved by earlier versions. The fictional competition pool is separate. Every venue allows untimed surface swimming. The three photography reefs and La Jolla Shores also have underwater wildlife missions.
 
 ## Game modes
 
@@ -205,6 +207,8 @@ Run `npm run guide` to create a separate searchable, printable **One-Breath-Fiel
 GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and [guide](https://nikolays.github.io/one-breath/guide/) share the same data and artwork. Push the tested source to `main` to update both. The standalone files are optional local exports and are excluded from Git.
 
 ## Development checks
+
+See the [December playtest](qa/realism.md) for specific scenes to try, reviewer findings, repeated measurements and limitations.
 
 - `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.

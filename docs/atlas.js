@@ -97,7 +97,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
   function info(id) {
     const s = sites[id],
       data = fieldNote(s),
-      mark = passport().get(id)
+      mark = passport().get(s.parent ?? id)
     const water = s.pool ? 'Race pool' : s.indoor ? 'Deep pool' : s.fresh ? 'Fresh water' : 'Sea water'
     const drift =
       s.current >= 0.12 ? 'Strong' : s.current >= 0.07 ? 'Moderate' : s.current ? 'Light' : 'Still'
@@ -129,6 +129,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
         '<div class="spread wrapRow">' +
         label(esc(s.place)) +
         poolLabel(s) +
+        copyAction() +
         '</div><p>' +
         esc(s.note) +
         ' ' +

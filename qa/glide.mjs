@@ -73,3 +73,29 @@ d.phase = 'wall'
 stroke.tick(d, 1 / 90, false)
 assert.equal(stroke.until, 0, 'A wall turn cancels pending effort')
 console.log('PASS · stroke taps, 30/90/120 Hz glides, highlights, credits and event exclusions')
+
+// Taps during the transition from a partially completed stroke to the
+// parked pose must still deliver thrust after the hands come forward.
+let restarts = 0
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
+  const hz = 90
+  for (let hold = 10; hold <= 18; hold += 0.25) {
+    for (let gap = 130; gap <= 195; gap += 5) {
+      const d = new Dive({ code, target: 35, site: sites[31], assist: true })
+      const control = strokeControl(d)
+      d.phase = 'down'
+      d.v = 1.15
+      control.press(d)
+      for (let i = 0; i < Math.round((hold + gap / 100) * hz); i++) control.tick(d, 1 / hz, i < hold * hz)
+      control.press(d)
+      let peak = 0
+      for (let i = 0; i < 3 * hz; i++) {
+        control.tick(d, 1 / hz, i === 0)
+        peak = Math.max(peak, d.drive)
+      }
+      assert(peak > 0.94, code + ' lost tap after ' + hold + 's + ' + gap / 100 + 's')
+      restarts++
+    }
+  }
+}
+console.log('PASS · ' + restarts + ' queued single taps during freefall recovery')

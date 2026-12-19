@@ -3045,6 +3045,13 @@ kbd {
   height: clamp(265px, 51dvh, 420px);
   background: #59717e;
 }
+.finStage.previewUnavailable {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+}
 .finStage canvas {
   display: block;
   width: 100%;

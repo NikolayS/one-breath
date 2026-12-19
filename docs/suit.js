@@ -11,7 +11,7 @@ attribute vec3 correction,normalFix;
 uniform vec2 reach;
 uniform vec4 torsoQ;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief,cheek;
+uniform float inhale,mouth,relief,cheek,rounded;
 attribute vec2 portraitUV;
 attribute vec3 smile;
 varying vec2 faceUV;
@@ -46,6 +46,13 @@ void main(){
   p+=smile*relief;
   p.y-=chin*.012*mouth;
   p.z-=chin*.003*mouth;
+  if(local.y>.635 && local.y<.702 && local.z>.112){
+    vec2 uv=(local.xy-vec2(0.,.67))/vec2(.032,.013);
+    float lips=exp(-dot(uv,uv))*smoothstep(.112,.146,local.z);
+    p.x-=lips*rounded*.39*local.x;
+    p.z+=lips*(.0046*rounded+.0012*mouth);
+    p.y+=lips*mouth*.0011*sign(local.y-.67);
+  }
   float lift=position.x<0.?reach.x:reach.y;
   P=(modelMatrix*vec4(rotateBy(p,r)+t+lift*rotateBy(correction,torsoQ),1.)).xyz;
   N=mat3(modelMatrix)*(rotateBy(normal,r)+lift*rotateBy(normalFix,torsoQ));
@@ -60,7 +67,7 @@ uniform vec3 neoprene,piping;
 varying vec2 faceUV;
 uniform sampler2D portrait;
 uniform float hasPortrait;
-uniform float livery,firstPerson,masked,mouth,rescue,relief;
+uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
 float edge(float v,float w){
   float aa=max(.00012,fwidth(v));
   return 1.-smoothstep(w-aa,w+aa,abs(v));
@@ -145,12 +152,17 @@ void main(){
     float pore=hash(floor(organic*1530.))-.5;
     float stubble=(1.-smoothstep(.622,.655+.65*x,y));
     flesh*=1.+pore*.064-stubble*.20+pore*.26*stubble;
-    float corners=.002*smoothstep(.012,.03,x);
-    float slit=1.-smoothstep(.016,.028,x);
-    float inside=edge(y-.6698+corners,.00045+.0027*mouth*slit)*slit;
-    flesh=mix(flesh,vec3(.087,.034,.036),inside);
-    float teeth=inside*smoothstep(.42,.83,mouth)*smoothstep(.66985,.67112,y)*(1.-smoothstep(.01,.018,x));
-    flesh=mix(flesh,vec3(.58,.489,.425),.86*teeth);
+    float corners=.0018*smoothstep(.012,.03,x);
+    float width=.026-.009*max(.0,rounded)-.002*rounded;
+    float slit=1.-smoothstep(.48,1.,x/width);
+    float line=y-.6698+corners+.0004*sin(local.x*130.);
+    float cavity=.00036+.0032*mouth*slit;
+    float inside=edge(line,cavity)*slit;
+    float lowerLip=edge(line+cavity+.0014,.00063)*slit;
+    flesh+=vec3(.12,.068,.063)*lowerLip*(.5+.5*sin(390.*local.x));
+    flesh=mix(flesh,vec3(.103,.041,.043),inside);
+    float teeth=inside*smoothstep(.25,.58,mouth)*smoothstep(.0002,.0011,line)*(1.-smoothstep(.009,.017,x));
+    flesh=mix(flesh,vec3(.633,.575,.50),teeth*(.86-.56*max(rounded,.0)));
     float lidPhase=fract(.238*t+.4+.1*rescue+.052*sin(t*1.6));
     float blink=1.-smoothstep(.005,.026,abs(lidPhase-.52));
     float eyex=(x-.0315)/.0157;
@@ -406,6 +418,7 @@ export class Suit {
       cheek: { value: 0 },
       relief: { value: 0 },
       mouth: { value: 0 },
+      rounded: { value: 0 },
       masked: { value: 1 },
       firstPerson: { value: 0 },
       neoprene: { value: vec(safety ? 0x192130 : paint[kit.suitModel] || paint[0]) },

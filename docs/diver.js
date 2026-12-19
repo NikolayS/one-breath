@@ -146,14 +146,19 @@ export function strokePose(d, cycle, time) {
   const rest = 0.12 + (0.36 + .037*Math.sin(.54*time)) * Math.sin(rhythm + .14*Math.sin(rhythm))
   const restMouth = 0.1 + 0.11 * Math.cos(rhythm)
   const breath = surface ? 0.28 + 0.47 * Math.sin(5.3 * since) : air * (rest * (1 - filled) + filled * 1.23)
-  // Brief vowel closures followed by a release of tension around the eyes.
+  // Match the local recording. Seal the lips on /m/, round and
+  // advance them on /oʊ/, then widen through the last diphthong.
   const vowel = (peak, width) => Math.exp(-(((voice - peak) / width) ** 2))
-  const speech = 0.69 * vowel(0.093, 0.065) + 0.88 * vowel(0.276, 0.062) + 0.74 * vowel(0.521, 0.094)
+  const rounded = voice > 0 ? vowel(0.283, 0.076) - 0.59 * vowel(0.571, 0.127) : 0
+  const speech = (0.57 * vowel(0.088, 0.064) + 0.52 * vowel(0.283, 0.059) +
+    0.13 * vowel(0.422, 0.043) + 0.64 * vowel(0.523, 0.089) + 0.16 * vowel(0.639, 0.072)) *
+    (1 - vowel(0.193, 0.029))
+  const breathing = 0.25 + 0.245 * Math.sin(5.3 * since)
   const mouth =
     voice > 0
-      ? speech + 0.24 * (1 - smooth(voice / 0.09))
+      ? breathing + (speech - breathing) * smooth(voice / 0.052)
       : surface
-        ? 0.26 + 0.26 * Math.sin(5.3 * since)
+        ? breathing
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   return {
     style: d.e.style,
@@ -177,6 +182,7 @@ export function strokePose(d, cycle, time) {
     up,
     breath,
     mouth,
+    rounded,
     voice,
     entry: duck
       ? duck.fold * duck.blend
