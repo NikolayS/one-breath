@@ -289,6 +289,36 @@ export function plankton(world) {
   obj.frustumCulled = false
   world.scene.add(obj)
 }
+// Garibaldi hold small territories among the kelp. Space their paths between
+// the canopy and the seabed, with each heading tangent to its own patrol.
+function garibaldi(school, seeds, bottom, span) {
+  const fish = new T.Object3D()
+  school.name = 'Garibaldi'
+  const territories = seeds.map(([a, b, c, e, f], i) => ({
+    x: -2.1 - 1.1 * a,
+    y: -1.35 - ((bottom - 2.6) * i) / (school.count - 1),
+    z: -2.65 + (i % 3) * 1.95,
+    rx: 0.42 + 0.28 * b,
+    rz: 0.55 + 0.35 * c,
+    pace: 0.23 + 0.19 * a,
+    bob: e * 6,
+    // The tail extends past the body. Scale the complete mesh in metres.
+    scale: (0.2 + 0.1 * f) / span,
+  }))
+  return (t) => {
+    for (let i = 0; i < school.count; i++) {
+      const { x, y, z, rx, rz, pace, bob, scale } = territories[i]
+      const phase = 2.4 * i + pace * t, lift = phase * 1.7 + bob
+      fish.position.set(x + rx * cos(phase), y + 0.17 * sin(lift), z + rz * sin(phase))
+      fish.rotation.set(0, Math.atan2(rz * cos(phase), rx * sin(phase)), -0.21 * cos(lift))
+      fish.scale.setScalar(scale)
+      fish.updateMatrix()
+      school.setMatrixAt(i, fish.matrix)
+    }
+    school.instanceMatrix.needsUpdate = true
+  }
+}
+
 // Tapered body, forked tail, paired fins. Each fish bends along the local axis.
 export function fishSchool(world) {
   const { sea, scene } = world,
@@ -296,51 +326,37 @@ export function fishSchool(world) {
   const feature = world.dive.site.feature,
     tank = world.dive.site.design?.style === 'aquarium',
     mass = feature === 'sardines' || feature === 'jacks'
-  const shelf = feature === 'canyon'
-  const N = shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
+  const shelf = feature === 'canyon',
+    kelp = world.dive.site.water === 'kelp'
+  const N = kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
   const pos = [],
     uv = [],
     indices = []
   for (let j = 0; j < 18; j++) {
     const a = j / 17,
       x = a - 0.43,
-      r = 0.14 * Math.pow(Math.max(0.001, sin(PI * a)), 0.6) * (1.52 - a)
+      profile = Math.pow(Math.max(0.001, sin(PI * a)), 0.6),
+      r = kelp ? 0.25 * profile * (1.2 - 0.43 * a) : 0.14 * profile * (1.52 - a)
     for (let i = 0; i < 12; i++) {
       const f = (i * PI) / 6
       pos.push(x, sin(f) * r, r * 0.42 * cos(f))
-      uv.push(a, i / 12)
+      uv.push(a, sin(f) * r)
       const k = j * 12 + i,
         l = j * 12 + ((i + 1) % 12)
       if (j) indices.push(k - 12, l - 12, k, l - 12, l, k)
     }
   }
-  for (let s of [-1, 1]) {
-    let k = pos.length / 3
-    pos.push(
-      0.49,
-      0,
-      0,
-      0.76,
-      0.19 * s,
-      0,
-      0.662,
-      0.04 * s,
-      0,
-      0.59,
-      0,
-      0,
-      0.1,
-      0.06 * s,
-      0,
-      0.28,
-      0.213 * s,
-      0,
-      0.015,
-      0.1 * s,
-      0,
-    )
+  // Side profiles of the tail and dorsal fin, mirrored below the spine.
+  const fins = kelp
+    ? [[0.49, 0], [0.76, 0.19], [0.73, 0.04], [0.72, 0], [-0.12, 0.21], [0.28, 0.286], [0.48, 0.1]]
+    : [[0.49, 0], [0.76, 0.19], [0.662, 0.04], [0.59, 0], [0.1, 0.06], [0.28, 0.213], [0.015, 0.1]]
+  for (const s of [-1, 1]) {
+    const k = pos.length / 3
+    for (const [x, y] of fins) {
+      pos.push(x, y * s, 0)
+      uv.push(x + 0.43, y * s)
+    }
     indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 4, k + 5, k + 6)
-    for (let j = 0; j < 7; j++) uv.push(0.5, 0)
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
@@ -353,13 +369,13 @@ export function fishSchool(world) {
         ? 0x88947f
         : tank
           ? 0xf7cc47
-          : world.dive.site.water === 'kelp'
+          : kelp
             ? 0xff6a19
             : world.dive.site.water === 'dahab'
               ? 0xe5ae66
               : 0x8bb5c3,
-      0.97,
-      world.dive.site.water === 'kelp' ? 0.34 : 0.09,
+      kelp ? 0.39 : 0.97,
+      kelp ? 0.59 : 0.09,
     )
     .clone()
   Object.assign(mat.uniforms, sea.u)
@@ -374,6 +390,16 @@ export function fishSchool(world) {
   school.frustumCulled = false
   scene.add(school)
   const seeds = Array.from({ length: N }, () => [rng(), rng(), rng(), rng(), rng()])
+  if (kelp) {
+    mat.fragmentShader = mat.fragmentShader.replace(
+      'vec3 paint=base;',
+      `float eye = distance(vUv,vec2(.145,.067));
+       vec3 paint=mix(vec3(.035,.023,.016),base,smoothstep(.029,.043,eye));`,
+    )
+    geo.computeBoundingBox()
+    world.school = garibaldi(school, seeds, world.dive.site.max, geo.boundingBox.getSize(V()).x)
+    return
+  }
   const dummy = new T.Object3D()
   world.school = (t, d) => {
     school.visible = d < (shelf ? 17 : mass ? 35 : 63)

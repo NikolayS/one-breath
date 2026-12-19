@@ -290,15 +290,17 @@ const surfaceFragment =
    }
    gl_FragColor=vec4(reflection*(1.-blend*.94*dusk),1.);
  }`
+// The menu's kelp close-up includes a foreground fish. The distant environment
+// needs an empty forest so that only the instanced fish appear during dives.
+export function waterTexture(water) {
+  if (water === 'kelp') return 'kelp-forest'
+  return ['reef', 'med', 'blue', 'shaft'].includes(water) ? 'open' : water
+}
 export class Sea {
   constructor(scene, site) {
     const forest = site.water === 'cenote' || site.water === 'lake',
       pool = site.pool
-    const tex = new T.TextureLoader().load(
-      asset(
-        'assets/' + (['reef', 'med', 'blue', 'shaft'].includes(site.water) ? 'open' : site.water) + '.webp',
-      ),
-    )
+    const tex = new T.TextureLoader().load(asset('assets/' + waterTexture(site.water) + '.webp'))
     this.scene = scene
     this.tex = tex
     lightField ||= lightMap()

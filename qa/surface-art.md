@@ -4,6 +4,12 @@ The built-in image generation tool made these original, location-inspired backgr
 
 The first 70 rows follow the site's numeric ID. The next two rows provide the outward view at Dean’s Blue Hole and Dahab. The artwork approximates the settings and is unsuitable for navigation. Dimensions, depth limits and access conditions should always be checked with an operator.
 
+## Underwater kelp
+
+The built-in image generation tool edited the [menu photograph](../docs/assets/kelp.webp) to make [docs/assets/kelp-forest.webp](../docs/assets/kelp-forest.webp). La Jolla Cove and Casino Point use the clean image behind the animated fish. The game models [garibaldi](https://www.aquariumofpacific.org/onlinelearningcenter/species/garabaldi/) at 20–30 cm from nose to tail.
+
+> Remove the orange fish from this underwater photo. Fill its outline naturally with the distant kelp and teal water behind it. Preserve the framing, light rays, kelp blades, colors and wide composition. No animals or other additions.
+
 ## Prompt set
 
 Each image used this shared instruction, followed by its four row descriptions. The files are saved under `docs/assets/` as WebP.

@@ -9,7 +9,7 @@ import { landmarks } from '../docs/landmarks.js'
 import { fishSchool, releaseTree } from '../docs/scene.js'
 import { chamber } from '../docs/architecture.js'
 import { shoreDepth } from '../docs/habitat.js'
-import { Sea } from '../docs/ocean.js'
+import { Sea, waterTexture } from '../docs/ocean.js'
 const real = sites.filter((x) => !x.pool)
 assert.equal(real.length, 69)
 assert.equal(findIndoor().length, 26)
@@ -97,6 +97,27 @@ for (const s of sites) {
       assert(s.limit + 1.5 < s.max)
     } else landmarks(w)
     fishSchool(w)
+    if (s.water === 'kelp') {
+      const backdrop = waterTexture(s.water)
+      assert.notEqual(backdrop, s.hero, 'The menu close-up has a fish baked in')
+      assert(existsSync(new URL('../docs/assets/' + backdrop + '.webp', import.meta.url)))
+      const fish = scene.getObjectByName('Garibaldi')
+      assert(fish?.isInstancedMesh && fish.count > 0)
+      const matrix = new T.Matrix4()
+      const bounds = new T.Box3().setFromBufferAttribute(fish.geometry.attributes.position)
+      const span = bounds.max.x - bounds.min.x
+      for (const t of [0, 7.5, 20.1, 48]) {
+        w.school(t, s.max)
+        for (let i = 0; i < fish.count; i++) {
+          fish.getMatrixAt(i, matrix)
+          const length = span * new T.Vector3().setFromMatrixColumn(matrix, 0).length()
+          assert(length >= 0.2 && length <= 0.3, s.name + ' garibaldi length ' + length)
+          const [x, y, z] = new T.Vector3().setFromMatrixPosition(matrix).toArray()
+          assert(Math.hypot(x, z + 0.49) > 1.4, 'Garibaldi too close to the line')
+          assert(y < 0 && y > -s.max, 'Fish above surface or below the dive site')
+        }
+      }
+    }
     if (s.id === 31) {
       assert.equal(s.water, 'open')
       assert.equal(s.vis, 6)
