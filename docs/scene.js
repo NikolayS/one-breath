@@ -572,7 +572,8 @@ export class DiveScene {
       const wrist = body.arms[0].end.getWorldPosition(V())
       this.ring.position.y = clamp(wrist.y + 0.17, -d.target + 0.12, -0.32)
       connect(this.cord, wrist, V(0, this.ring.position.y, -0.49))
-      this.cord.visible = true
+      // The equipment close-up omits the foreground line and its fittings.
+      this.lineGroup.visible = this.cord.visible = !this.followFin
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
       this.returnTag.rotation.x = 0.38 + 0.23 * sin(t * 5.5)
@@ -599,7 +600,25 @@ export class DiveScene {
     const portrait = this.w < this.h,
       aspect = this.w / this.h
     const target = root.position.clone()
-    if (first) {
+    if (this.followFin && body.monoRoot.visible) {
+      // Track the rigid bridge rather than chasing a flexing tip at every kick.
+      body.mono.root.localToWorld(target.set(0, 0.36, 0))
+      if (cam.fov !== 52) {
+        cam.fov = 52
+        cam.updateProjectionMatrix()
+      }
+      const distance = 1.43 * this.distance * Math.max(1, 0.87 / aspect)
+      const az = (pool ? 0.88 : -PI / 2) + this.yaw,
+        elev = this.pitch * 0.83 + (pool ? 0.76 : 0)
+      target.y -= distance * 0.067
+      cam.up.set(0, 1, 0)
+      cam.position
+        .set(distance * cos(az) * cos(elev), distance * sin(elev), distance * sin(az) * cos(elev))
+        .add(target)
+      cam.position.y = Math.min(-0.075, cam.position.y)
+      if (pool) cam.position.y = Math.max(-2.36, cam.position.y)
+      cam.lookAt(target)
+    } else if (first) {
       const dir = V(0, 1, 0).applyQuaternion(root.quaternion),
         ahead = V(0, 0, 1).applyQuaternion(root.quaternion)
       const eye = body.head.getWorldPosition(V()).addScaledVector(dir, 0.115).addScaledVector(ahead, 0.145)

@@ -1579,6 +1579,7 @@ function logbook(which) {
   pageOf('log', html)
 }
 const productPhoto = (g) => {
+  if (g.s === 1) return '<div class="productPhoto finTile" data-fin="' + g.id + '"></div>'
   const i = g.model
   const file = g.s > 8 ? 'expedition' : ['shop', 'sport', 'pro', 'elite', 'shop', 'sport', 'elite', 'pro'][i]
   const hue = g.s > 8 ? 0 : [0, 0, 0, 0, 41, 71, -13, -18][i] + Math.floor(+g.id.split('-')[1] / 8) * 23
@@ -1714,6 +1715,11 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
           )
         })
         .join('') || '<p class="blank">No matching gear. Try another filter.</p>'
+    const fins = list.filter((g) => g.s === 1)
+    if (fins.length) {
+      const host = $('.shopGrid')
+      import('./fin-view.js').then(({ catalogue }) => catalogue(host, fins)).catch(() => {})
+    }
   }
   if (s !== -1) {
     $('#gearQuery').oninput = (ev) => {
@@ -1727,21 +1733,34 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
   }
   refresh()
 }
-function product(id) {
+function withItem(g) {
+  const test = { ...state, equipped: [...state.equipped], owned: [...state.owned, g.id] }
+  test.equipped[g.s] = g.id
+  return test
+}
+const finInspector = `<div class="finShowroom"><div id="finStage" class="finStage"><small>Drag to rotate</small></div>
+  <div class="finAngles" role="group" aria-label="Monofin views">
+   <button data-angle="front" aria-pressed="true">Front</button>
+   <button data-angle="side" aria-pressed="false">Side</button>
+   <button data-angle="back" aria-pressed="false">Back</button>
+   <button data-flex aria-pressed="false">Flex</button>
+  </div></div>`
+async function product(id) {
   const g = gear.find((a) => a.id === id),
     owned = state.owned.includes(id),
     equipped = state.equipped[g.s] === id
   const current = gear.find((x) => x.id === state.equipped[g.s])
-  const test = { ...state, equipped: [...state.equipped], owned: [...state.owned, id] }
-  test.equipped[g.s] = id
+  const test = withItem(g)
+  const mono = g.s === 1
   const ev = events[state.code]
   const diff = kitEffects(loadout(test, ev).perks, loadout(state, ev).perks)
   const compare = applies(g.s, ev) ? diff || 'No change in stats' : 'Inactive in this event'
   show(
     'item',
     g.name,
-    '<div class="stack">' +
-      productPhoto(g) +
+    (mono ? '<div class="finDetail">' + finInspector : '') +
+      '<div class="stack">' +
+      (mono ? '' : productPhoto(g)) +
       label(g.brand + ' · ' + g.slot) +
       '<div class="spread wrapRow"><h3>' +
       description(g) +
@@ -1760,6 +1779,7 @@ function product(id) {
           compare +
           '</p>') +
       (g.ref ? '<p>' + esc(g.ref.note) + ' ' + link(g.ref.source, 'Reference') + '</p>' : '') +
+      (mono ? btn('tryFin.' + g.id, icon('play', 18) + 'Watch a dive', 'secondary') : '') +
       (brandDetails[g.brand]
         ? '<details class="gearFacts"><summary>More about ' +
           esc(g.brand) +
@@ -1779,8 +1799,21 @@ function product(id) {
           : state.credits >= g.price
             ? btn('buy.' + id, 'Buy & equip  ' + coins(g.price), 'primary')
             : btn('close', 'Earn ' + n(g.price - state.credits) + ' more credits', 'secondary')) +
-      '</div>',
+      '</div>' +
+      (mono ? '</div>' : ''),
+    mono,
   )
+  if (mono) {
+    const host = $('#finStage')
+    try {
+      const { inspectFin } = await import('./fin-view.js')
+      if (!host.isConnected || !sheet.open) return
+      studioView = inspectFin(host, loadout(test, events.CWT).perks)
+    } catch (err) {
+      host.querySelector('small').textContent = '3D preview needs WebGL 2'
+      console.error(err)
+    }
+  }
 }
 function navigate(a, b) {
   if (a === 'shop') return shop()
@@ -1801,6 +1834,13 @@ function more(a, b) {
     return shop(-2, brands[+b].name)
   }
   if (a === 'item') product(b)
+  if (a === 'tryFin')
+    return review(
+      null,
+      false,
+      0,
+      gear.find((g) => g.id === b),
+    )
   if (a === 'buy') {
     const keep = page.scrollTop
     if (buy(state, b)) {
@@ -2097,7 +2137,7 @@ function field(t) {
   if (t === 'Surface interval') showJoke()
 }
 
-async function review(log, previewSite = false, siteId = state.site) {
+async function review(log, previewSite = false, siteId = state.site, fin = null) {
   const returnToDetail = previewSite && modal === 'siteInfo'
   if (reviewing) return
   if (inplay) leave()
@@ -2114,7 +2154,10 @@ async function review(log, previewSite = false, siteId = state.site) {
     game.hidden = true
     menu.hidden = false
     $('#world').hidden = false
-    if (log) {
+    if (fin) {
+      page.scrollTop = scroll
+      product(fin.id)
+    } else if (log) {
       logbook(returnTo === 'log' ? tab : 'Recent')
       page.scrollTop = scroll
     } else if (previewSite) {
@@ -2125,9 +2168,10 @@ async function review(log, previewSite = false, siteId = state.site) {
   try {
     const { playFilm, demo } = await import('./film.js')
     const place = sites[siteId]
-    const code = previewSite ? (place.pool ? 'DYNB' : 'CWTB') : state.code
-    const target = previewSite ? previewTarget(place) : state.target
-    const item = log || demo(code, siteId, target, loadout(state, events[code]).perks)
+    const code = fin ? 'CWT' : previewSite ? (place.pool ? 'DYNB' : 'CWTB') : state.code
+    const target = fin ? 25 : previewSite ? previewTarget(place) : state.target
+    const item = log || demo(code, siteId, target, loadout(fin ? withItem(fin) : state, events[code]).perks)
+    if (fin) item.tryFin = fin.name
     if (previewSite) item.preview = true
     playFilm(game, state, item, back)
   } catch (err) {
@@ -2457,4 +2501,10 @@ function cupBoard() {
       .join('') +
     '</div><p class="sub">The Pool Cup awards half a point per metre and one point for every five seconds in static. Select any event to enter or improve a result.</p>'
   )
+}
+
+// A direct link to the 4X viewer. It only selects a shop item for inspection.
+if (location.hash === '#monofin') {
+  shop(1)
+  product('1-7')
 }

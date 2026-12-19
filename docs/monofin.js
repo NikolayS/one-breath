@@ -1,0 +1,259 @@
+import * as T from './assets/three.module.min.js'
+
+// Model space in metres. +y runs from the heel loop to the trailing edge,
+// +z faces the instep. Reference dimensions and views for the regular 4X
+// https://www.molchanovs.com/products/pro-monofin-4x-carbon
+const { sin, cos, PI } = Math
+const mix = (a, b, t) => a + (b - a) * t
+function ramp(a, b, t) {
+  const u = Math.max(0, Math.min(1, (t - a) / (b - a)))
+  return u * u * (3 - 2 * u)
+}
+const bezier = (a, b, c, d, t) =>
+  (1 - t) ** 3 * a + 3 * t * (1 - t) ** 2 * b + 3 * t * t * (1 - t) * c + t ** 3 * d
+
+// The centre of the trailing edge is about 18 mm shorter than the outer
+// lobes. The last 15 cm of sidewall is almost parallel to the centreline.
+export function planform(u, v) {
+  const t = Math.min(1, v / 0.72)
+  const x = u * (bezier(0.109, 0.244, 0.35, 0.35, t) - 0.005 * ramp(0.9, 1, v))
+  const edge =
+    0.7115 +
+    0.0185 * ramp(0.005, 0.285, Math.abs(x)) -
+    0.015 * Math.max(0, (Math.abs(x) - 0.288) / 0.057) ** 2
+  const y = v <= 0.72 ? bezier(0.206, 0.337, 0.424, 0.58, t) : mix(0.58, edge, (v - 0.72) / 0.28)
+  return [x, y]
+}
+
+function patch(root, material, rows, cols, at) {
+  const geometry = new T.BufferGeometry()
+  const p = [],
+    uv = [],
+    idx = []
+  for (let i = 0; i <= rows; i++) {
+    for (let j = 0; j <= cols; j++) {
+      const [x, y, z] = at(i / rows, j / cols)
+      p.push(x, y, z)
+      uv.push(x, y)
+      if (!i || !j) continue
+      const n = i * (cols + 1) + j
+      idx.push(n - cols - 2, n - cols - 1, n, n - cols - 2, n, n - 1)
+    }
+  }
+  geometry.setIndex(idx)
+  geometry.setAttribute('position', new T.Float32BufferAttribute(p, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.computeVertexNormals()
+  const m = new T.Mesh(geometry, material)
+  root.add(m)
+  return m
+}
+
+// A moulded open heel and hollow upper. The pocket and both tapered
+// buttresses stay rigid while the exposed blade beyond them bends.
+export const ankleY = 0.045,
+  ankleZ = -0.061
+function pocket(root, side, mat, worn) {
+  const cx = side * 0.067
+  const rubber = mat(0x15181d, 0.71, 0.045),
+    lining = mat(0x090b10, 0.18, 0.01)
+  const bond = mat(0x2c3038, 0.37, 0.035)
+  // The foot rises at 30 degrees relative to the laminate.
+  const rise = (y) => -0.092 + y * Math.tan(PI / 6)
+  function upper(t, u, inside = 0) {
+    const a = 2 * PI * u
+    const y = 0.063 + 0.201 * t + (0.003 * cos(a) - 0.009 * sin(a) ** 2) * (1 - t) ** 4
+    const width = 0.044 + 0.016 * ramp(0.06, 0.56, t)
+    const h = 0.04 + 0.012 * ramp(0, 0.35, t) - 0.01 * t
+    const tip = Math.sqrt(Math.max(0.0001, 1 - ramp(0.64, 1, t)))
+    const z = mix(rise(y), 0.009, ramp(0.46, 1, t))
+    return [cx + sin(a) * (width - inside) * tip, y, z + cos(a) * (h - inside) * tip]
+  }
+  patch(root, rubber, 26, 32, upper)
+  patch(root, lining, 12, 32, (t, u) => upper(t, u, 0.005))
+  patch(root, bond, 1, 32, (t, u) => upper(0, u, 0.005 * t))
+  // Rounded rectangular strap section around the rear, open through the sole.
+  patch(root, bond, 40, 12, (t, u) => {
+    const a = PI * (t - 0.5),
+      b = 2 * PI * u
+    const flat = (n) => Math.sign(n) * Math.abs(n) ** 0.42
+    const w = 0.031 + 0.009 * sin(a) ** 2 + (0.011 - 0.0065 * sin(a) ** 2) * flat(cos(b))
+    const y = 0.042 - w * cos(a) + 0.034 * Math.abs(sin(a)) ** 6
+    const dz = (0.021 + 0.009 * sin(a) ** 2) * flat(sin(b))
+    return [cx + w * sin(a), y + 0.007 * (1 - t * 2) ** 2 * flat(sin(b)), rise(y) + dz]
+  })
+  // Solid taper from the toe box to the upper and lower blade skins.
+  patch(root, bond, 29, 32, (t, u) => {
+    const y = 0.158 + 0.221 * t,
+      a = PI * 2 * u
+    const w = (0.043 + 0.005 * sin(t * PI)) * (1 - 0.9999 * t ** 2) ** 0.65
+    const h = (0.029 + 0.002 * sin(t * PI)) * (1 - t ** 1.25)
+    return [cx + sin(a) * w, y, cos(a) * h + 0.001]
+  })
+  if (worn) {
+    patch(root, lining, 15, 22, (t, u) => {
+      const angle = 2 * PI * u,
+        r = 0.037 * Math.sqrt(1 - (2 * t - 1) ** 2)
+      const y = 0.005 + 0.099 * t
+      return [cx + r * sin(angle), y, rise(y) + r * cos(angle)]
+    })
+  }
+}
+
+// Width and length variations for other gear are illustrative. The last
+// four alternate brands share performance tiers with earlier inventory.
+const shades = [
+  0x243545, 0x927433, 0x2e303b, 0x81929d, 0x263246, 0x25353a, 0x203345, 0x313135, 0x1a2024, 0x383f47,
+  0x182029, 0x363b4a,
+]
+const sizes = [
+  [0.96, 0.98],
+  [0.91, 0.93],
+  [1, 0.98],
+  [0.9, 0.94],
+  [0.99, 1.02],
+  [1.02, 1],
+  [0.97, 1],
+  [1, 1],
+  [0.98, 1.01],
+  [0.94, 1.01],
+  [1.02, 0.98],
+  [0.98, 0.967],
+]
+export class Monofin {
+  constructor(parent, materials, kit, worn = true) {
+    const model = kit.finModel || 0
+    const variant = kit.finVariant ?? model
+    const [width, length] = sizes[variant] || sizes[0]
+    this.model = model
+    this.stiffness = kit.flex || 0
+    const root = (this.root = new T.Group())
+    parent.add(root)
+    const mat = (...args) => materials.mat(...args)
+    const blade =
+      materials.laminate?.(
+        shades[variant],
+        kit.livery || (model === 7 ? 0xf6bd54 : kit.fin || 0x70dbdb),
+        model === 7,
+      ) || mat(shades[model], 0.72, 0.07, 1)
+    const rim = mat(0x111821, 0.68, 0.047)
+    const wrap = mat(0x30333a, 0.44, 0.025)
+    const skin = (u, v, side = 1) => {
+      const [x, y] = planform(u, v)
+      return [
+        x * mix(1, width, ramp(0.208, 0.57, y)),
+        y + (length - 1) * ramp(0.275, 0.715, y) * 0.52,
+        side * mix(0.0035, 0.00085, ramp(0.22, 0.695, y)),
+      ]
+    }
+    this.flexible = []
+    const lamina = (material, rows, cols, sample) => {
+      const m = patch(root, material, rows, cols, sample)
+      m.frustumCulled = false
+      const p = m.geometry.attributes.position
+      p.setUsage(T.DynamicDrawUsage)
+      this.flexible.push({ geometry: m.geometry, rest: p.array.slice() })
+      return m
+    }
+    for (const side of [1, -1]) {
+      const sheet = lamina(blade, 50, 36, (t, u) => skin(2 * u - 1, t, side))
+      if (side === 1) this.object = sheet
+      else {
+        this.reverse = sheet
+        for (let i = 0; i < sheet.geometry.attributes.uv.count; i++)
+          sheet.geometry.attributes.uv.setY(i, -sheet.geometry.attributes.uv.getY(i))
+      }
+      lamina(rim, 50, 1, (t, u) => skin(side, t, 2 * u - 1))
+      lamina(rim, 1, 36, (t, u) => skin(2 * u - 1, side === 1 ? 1 : 0, 2 * t - 1))
+      // Swept shoulder reinforcement and the rounded lip at its leading edge.
+      for (const face of [1, -1]) {
+        lamina(wrap, 32, 6, (t, u) => {
+          const [x, y, z] = skin(side, 0.665 * t, face)
+          const w = (1 - ramp(0.6, 1, t)) * 0.066 * u
+          return [x - side * w, y + w * (0.72 - 0.45 * t), z + face * (0.001 + 0.005 * (1 - u) * (1 - t))]
+        })
+      }
+      lamina(rim, 40, 14, (t, u) => {
+        const [x, y] = skin(side, 0.724 * t)
+        const a = u * 2 * PI,
+          r = 0.011 * (1 - ramp(0.37, 1, t)) + 0.002
+        return [x - side * (r + 0.0002) * (1 - cos(a)), y, 1.07 * r * sin(a)]
+      })
+      pocket(root, side, mat, worn)
+    }
+    patch(root, rim, 9, 20, (t, u) => [
+      (t - 0.5) * 0.138,
+      0.25 + 0.043 * cos(u * 2 * PI),
+      0.012 * sin(u * 2 * PI),
+    ])
+    // Keep a full interpolation interval beyond the tip, including the
+    // longer blades. Use the same material units for the wave on all cuts.
+    this.object.geometry.computeBoundingBox()
+    this.step = (this.object.geometry.boundingBox.max.y - 0.34) / 63
+    this.spine = new Float32Array(65 * 4)
+  }
+
+  // Integrate tangent angle along the material, keeping the length of each
+  // strip constant. Each skin, stripe and side rail samples the same curve.
+  flex(phase, force, turn = 0) {
+    const curve = this.spine,
+      ds = this.step
+    const amplitude = force * (0.99 - 0.018 * this.model - 0.19 * this.stiffness)
+    let y = 0.34,
+      z = 0,
+      last = 0
+    for (let i = 0; i <= 64; i++) {
+      const t = i / 64
+      const angle = t * (amplitude * sin(phase - 1.82 * t) + 0.42 * turn)
+      if (i) {
+        y += ds * cos((last + angle) * 0.5)
+        z += ds * sin((last + angle) * 0.5)
+      }
+      last = angle
+      const k = i * 4
+      curve[k] = y
+      curve[k + 1] = z
+      curve[k + 2] = -sin(angle)
+      curve[k + 3] = cos(angle)
+    }
+    for (const { geometry, rest } of this.flexible) {
+      const p = geometry.attributes.position,
+        out = p.array
+      for (let j = 0; j < out.length; j += 3) {
+        const d = rest[j + 1] - 0.34
+        if (d <= 0) continue
+        const a = d / ds,
+          i = Math.floor(a),
+          f = a - i,
+          k = 4 * i,
+          h = rest[j + 2]
+        out[j + 1] = mix(curve[k], curve[k + 4], f) + h * mix(curve[k + 2], curve[k + 6], f)
+        out[j + 2] = mix(curve[k + 1], curve[k + 5], f) + h * mix(curve[k + 3], curve[k + 7], f)
+      }
+      p.needsUpdate = true
+      geometry.computeVertexNormals()
+    }
+  }
+}
+
+// Metre-space UVs are constant during deformation, so neither the weave nor
+// the livery slides. Filter the twill out when the blade is only a few pixels.
+export const layup = `
+uniform vec3 stripe;
+uniform float race;
+vec3 laminatePaint(vec2 xy,vec3 carbon) {
+  vec2 tow = xy*322.;
+  float filterWidth = max(fwidth(tow.x),fwidth(tow.y));
+  vec2 thread = sin(3.14159*tow);
+  float weave = thread.x*thread.y*(1.-smoothstep(.34,1.35,filterWidth));
+  float x=abs(xy.x),y=xy.y;
+  float sweep = max(0.,(.549-y)/.14);
+  float line = x - (.156+.057*sweep*sweep+.008*(.72-y));
+  float aa = clamp(.56*fwidth(line),.0004,.012);
+  float band = 1.-smoothstep(.013-aa,.013+aa,abs(line));
+  float pin = 1.-smoothstep(.006-aa,.006+aa,abs(line-.031));
+  float clipY = .411+.83*(x-.207);
+  float print = smoothstep(clipY-aa,clipY+aa,y)*max(band,pin*race);
+  return mix(carbon*(.99+.52*weave),stripe,print);
+}
+`

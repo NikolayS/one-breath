@@ -1,3 +1,4 @@
+import { Monofin, ankleY, ankleZ } from './monofin.js'
 import * as T from './assets/three.module.min.js'
 import { V, group, mesh, ell, cyl, cube, line } from './ocean.js'
 import { clamp, smooth, mix } from './engine.js'
@@ -57,9 +58,7 @@ function shell(parent, mat, rows, crease = false) {
   rings.forEach(([y, rx, rz, z], i) => {
     for (let j = 0; j < cols; j++) {
       const a = (j * TAU) / (cols - 1)
-      let fold = crease
-        ? 0.0027 * sin(y * 145 + sin(4 * a) * 1.4) * Math.exp(-((y - 0.19) ** 2) / 0.012)
-        : 0
+      let fold = crease ? 0.0027 * sin(y * 145 + sin(4 * a) * 1.4) * Math.exp(-((y - 0.19) ** 2) / 0.012) : 0
       let cleft = crease ? 0.01 * Math.exp(-(sin(a) ** 2 * 45)) * Math.exp(-((y - 0.43) ** 2) / 0.025) : 0
       p.setXYZ(i * cols + j, (rx + fold) * sin(a), y, z + (rz + fold - cleft) * cos(a))
     }
@@ -156,23 +155,13 @@ class Limb {
     this.end.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z))
   }
 }
-class Blade {
-  constructor(body, foot, mono) {
-    this.mono = mono
+class Bifin {
+  constructor(body, foot) {
     this.geo = grid(33, 17)
     this.model = body.kit.finModel || 0
     this.stiffness = body.kit.flex || 0
-    const color = [
-      0x0b2539,
-      mono ? 0xe89e1b : 0x151f2b,
-      0x171522,
-      0x9dbac7,
-      0x0c2342,
-      0x192427,
-      0x305163,
-      0x15141e,
-    ][this.model]
-    this.rail = body.kit.livery ? (mono ? 0.032 : 0.015) : 0.005
+    const color = [0x0b2539, 0x151f2b, 0x171522, 0x9dbac7, 0x0c2342, 0x192427, 0x305163, 0x15141e][this.model]
+    this.rail = body.kit.livery ? 0.015 : 0.005
     this.object = mesh(foot, this.geo, body.sea.mat(color, 0.8, 0.067, 1))
     this.object.frustumCulled = false
     this.stripes = [-1, 1].map(() => {
@@ -182,8 +171,7 @@ class Blade {
     })
   }
   flex(phase, force, turn) {
-    const mono = this.mono,
-      L = (mono ? 0.63 : 0.745) * (1 + (this.model % 4) * 0.022)
+    const L = 0.745 * (1 + (this.model % 4) * 0.022)
     let y = 0.084,
       z = -0.019
     for (let j = 0; j <= 32; j++) {
@@ -195,12 +183,10 @@ class Blade {
         turn * t * 0.48
       y += (L / 32) * cos(bend)
       z += (L / 32) * sin(bend)
-      const w = mono
-        ? 0.155 + 0.31 * smooth((t + 0.12) / 0.96) - 0.024 * t ** 8
-        : 0.048 + 0.057 * smooth(t * 3) + 0.006 * sin(t * PI)
+      const w = 0.048 + 0.057 * smooth(t * 3) + 0.006 * sin(t * PI)
       for (let col = 0; col <= 16; col++) {
         const a = col / 8 - 1
-        const dy = t ** 9 * (mono ? -0.072 * (1 - a * a) : -0.032 * (1 - Math.abs(a)))
+        const dy = t ** 9 * (-0.032 * (1 - Math.abs(a)))
         const x = w * a,
           py = y + dy,
           pz = z + 0.011 * a * a
@@ -425,10 +411,10 @@ export class Athlete {
         [side * 0.048, 0.119, -0.028],
         [side * 0.052, 0.18, -0.018],
       ])
-      leg.blade = new Blade(this, boot, false)
+      leg.blade = new Bifin(this, boot)
     }
     this.monoRoot = group(this.root)
-    this.mono = new Blade(this, this.monoRoot, true)
+    this.mono = null
     this.wrist = V()
   }
   animate({
@@ -471,7 +457,7 @@ export class Athlete {
       const fold = bare ? power * (0.5 - 0.5 * cos(TAU * clamp((f - 0.45) / 0.46))) : 0
       const hip = (0.3 * sin(ph) + 0.076) * flutter + 0.26 * fold + 0.28 * pose + 0.55 * turn
       const knee = (0.245 + 0.26 * sin(ph - 1.02)) * flutter + fold * 1.28 + 0.52 * pose + 0.5 * turn
-      const spread = 0.024 + fold * 0.49 + (mono ? -0.026 : 0)
+      const spread = mono ? -0.019 : 0.024 + fold * 0.49
       const pelvis = V(sign * 0.084, 0.011, -0.023)
       const joint = V(
         pelvis.x + sign * 0.444 * sin(spread),
@@ -479,12 +465,13 @@ export class Athlete {
         pelvis.z + 0.444 * sin(hip),
       )
       const ankle = V(
-        joint.x + sign * (mono ? 0.0 : 0.017 + 0.025 * fold),
+        mono ? sign * 0.067 : joint.x + sign * (0.017 + 0.025 * fold),
         joint.y - 0.435 * cos(hip - knee),
         joint.z + 0.435 * sin(hip - knee),
       )
       leg.bend(pelvis, joint, ankle)
       leg.end.rotateX(0.06 + 0.13 * flutter * sin(ph - 1.9) + 0.47 * fold)
+      leg.end.visible = !mono
       const show = style === 'bi'
       leg.blade.object.visible = show
       leg.blade.stripes.forEach((m) => (m.visible = show))
@@ -560,8 +547,16 @@ export class Athlete {
     this.monoRoot.visible = mono
     if (mono) {
       this.monoRoot.position.copy(this.legs[0].c).lerp(this.legs[1].c, 0.5)
-      this.monoRoot.quaternion.copy(this.legs[0].end.quaternion)
-      this.mono.flex(phi - 0.95, power, turn)
+      if (!this.mono) {
+        this.mono = new Monofin(this.monoRoot, this.sea, this.kit)
+        this.mono.root.position.set(0, -ankleY, -ankleZ)
+      }
+      // Match the common ankle axis. A single boot's orientation also
+      // carries a roll around the shin, which twists a shared blade.
+      const { b, c } = this.legs[0]
+      const pitch = -Math.atan2(c.z - b.z, b.y - c.y) - 0.055 - 0.175 * power * sin(phi - 1.9)
+      this.monoRoot.rotation.set(pitch, 0, PI)
+      this.mono.flex(phi - 1.95, power, turn)
     }
   }
 }

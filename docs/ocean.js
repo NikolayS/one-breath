@@ -1,3 +1,4 @@
+import { layup } from './monofin.js'
 import { asset } from './media.js'
 import * as T from './assets/three.module.min.js'
 import { clamp, mix } from './engine.js'
@@ -159,6 +160,9 @@ export const vertex = `
  }`
 const bodyFragment =
   common +
+  `\n#ifdef FIN_LAMINATE\n` +
+  layup +
+  `\n#endif\n` +
   `
  varying vec3 P,N;varying vec2 vUv;
  uniform float shine,glow,pattern;
@@ -174,6 +178,9 @@ const bodyFragment =
    float ripple=caustic(P),surface=exp(-depth*.05);
    float ambient=.32+.16*n.y;
    vec3 paint=base;
+   #ifdef FIN_LAMINATE
+     paint=laminatePaint(vUv,base);
+   #endif
    if(pattern>0.5 && pattern<1.5){
      vec2 tile=vUv*vec2(50.,130.);
      paint*=.84+.16*fract((floor(tile.x)+floor(tile.y))*.5);
@@ -349,6 +356,30 @@ export class Sea {
     this.back.position.copy(camera.position)
     this.top.position.set(camera.position.x, 0.065, camera.position.z)
     this.top.visible = d < 74
+  }
+  laminate(color, stripe, race) {
+    const key = 'fin-' + [color, stripe, race].join('-')
+    if (!this.mats.has(key)) {
+      this.mats.set(
+        key,
+        new T.ShaderMaterial({
+          side: T.DoubleSide,
+          defines: { FIN_LAMINATE: 1 },
+          vertexShader: vertex,
+          fragmentShader: bodyFragment,
+          uniforms: {
+            ...this.u,
+            base: { value: vec(color) },
+            stripe: { value: vec(stripe) },
+            race: { value: +race },
+            shine: { value: 0.55 },
+            glow: { value: 0.33 },
+            pattern: { value: 0 },
+          },
+        }),
+      )
+    }
+    return this.mats.get(key)
   }
   mat(color, shine = 0.44, glow = 0, pattern = 0) {
     const key = [color, shine, glow, pattern].join('-')

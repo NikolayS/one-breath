@@ -15,6 +15,12 @@ Breathe normally while playing. The game clock, reserve, pressure warnings, buoy
 - If frame rate drops, choose Balanced or Low in Settings. Use the sound control to enable synthesized cues, water and a configurable depth alarm.
 - Saves belong to the browser and origin. The hosted game, local server and standalone file may have independent saves. Some browsers limit file storage or clear private sessions. Up to 15 films and 100 charts are kept. When storage runs low, replay data is discarded first.
 
+## Monofin close-up
+
+[Inspect the PRO Monofin 4X](https://nikolays.github.io/abyss-freedive/#monofin) or open **Gear shop → Monofins**. Drag to rotate the model, choose **Flex** to see the blade bend, or select **Watch a dive** to preview it at Dean’s Blue Hole without spending credits. **Fin** toggles a tracking close-up during monofin replays. Return to the full view to see the line and lanyard.
+
+The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](https://www.molchanovs.com/products/pro-monofin-4x-carbon). Its 70 cm width, 73 cm length and 30° pockets represent one configuration. Other cuts and the simulated blade stiffness are illustrative. The model is original game artwork.
+
 ## Controls
 
 | Control     | Action                                                         |
@@ -106,7 +112,7 @@ GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and 
 
 ## Development checks
 
-- `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts.
+- `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
 - `node qa/check.mjs --matrix` prints the gear and pacing comparison.
 - `node qa/season.mjs 3450 /tmp/abyss-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.

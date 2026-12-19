@@ -37,7 +37,12 @@ const products = [
     ['WaterWay', 'Freediving Glide'],
     ['Leaderfins', 'Hyper Carbon'],
     ['CETMA Composites', 'Taras'],
-    ['Molchanovs', 'PRO Monofin 4X'],
+    [
+      'Molchanovs',
+      'PRO Monofin 4X',
+      'https://www.molchanovs.com/products/pro-monofin-4x-carbon',
+      'Carbon · Regular. The 70 cm blade and 30° open-heel pockets follow the competition model. The game uses a 73 cm overall length.',
+    ],
   ],
   [
     ['OMER', 'Alien'],
@@ -183,13 +188,13 @@ const alternatives = [
 ]
 const palette = [0x48e0e0, 0xf7c647, 0xf2704f, 0xebeff6, 0x6896fc, 0x96ff99, 0x94faff, 0xff8257]
 export const gear = slots.flatMap(([slot, base, stat, top], s) =>
-  [['Abyss', base], ...products[s], ...(alternatives[s] || [])].map(([brand, name, source], i) => {
+  [['Abyss', base], ...products[s], ...(alternatives[s] || [])].map(([brand, name, source, note], i) => {
     const alt = i > products[s].length,
       model = i === 0 ? 0 : 1 + ((i - 1) % 7)
     const r = alt ? (3 + ((i * 7 + s * 13) % 17)) / 20 : i / products[s].length
     const price = i ? Math.round((200 + 1800 * r * r) / 25) * 25 : 0
     const ref = source
-      ? { source, note: 'See the manufacturer’s specifications for this item.' }
+      ? { source, note: note || 'See the manufacturer’s specifications for this item.' }
       : brands.find((x) => x.name === brand)
     // Alternative cuts trade a little specialization for an additional perk.
     const extra = !alt
@@ -251,6 +256,7 @@ export function loadout(state, ev) {
     eff: Math.min(0.1, state.completed.length * 0.01),
     suitModel: set[3].model,
     finModel: set[+(ev.style === 'mono')].model,
+    finVariant: ev.style === 'mono' ? Number(set[1].id.split('-')[1]) : null,
     buoy: [0xff5527, 0xffdf12, 0xff163d][set[10].model],
     suit: set[3].color,
     watch: set[4].price ? set[4].color : 0xffc435,

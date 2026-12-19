@@ -14,12 +14,7 @@ export class Film {
     const prev = this.frames.at(-1),
       p = phases.indexOf(d.phase),
       time = Math.round(d.t * 1000)
-    if (
-      prev &&
-      prev[6] === p &&
-      prev[8] === Math.round(d.lastEq * 100) &&
-      (time - prev[0] < 195 || p === 6)
-    )
+    if (prev && prev[6] === p && prev[8] === Math.round(d.lastEq * 100) && (time - prev[0] < 195 || p === 6))
       return
     this.frames.push([
       time,
@@ -93,7 +88,7 @@ export function playFilm(host, state, log, done) {
   const copy = { ...state, lighting: log.lighting || state.lighting, view: 0 }
   const duration = log.film.at(-1)[0] / 1000
   let rate = s.sta ? 8 : log.preview ? 1.5 : 1,
-    now = 0,
+    now = log.tryFin ? 4.2 : 0,
     running = true,
     animation = 0,
     last = performance.now(),
@@ -104,18 +99,26 @@ export function playFilm(host, state, log, done) {
     const plate = log.film.find((x) => x[6] === 1 || x[6] === 2)
     if (plate) atTime = plate[0] / 1000
   }
-  inspect(s, log.film, 0)
+  inspect(s, log.film, now)
   const scene = new DiveScene(host, s, copy)
   if (log.preview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div class="film"><div class="diveHead"><div><div class="label">' +
-      (log.preview ? 'Site preview' : log.demo ? 'Demonstration' : 'Dive replay') +
+      (log.tryFin
+        ? 'Gear preview'
+        : log.preview
+          ? 'Site preview'
+          : log.demo
+            ? 'Demonstration'
+            : 'Dive replay') +
       '</div><strong>' +
-      s.site.name +
-      ' · ' +
-      s.code +
-      '</strong></div><div class="row"><button id="orbit" class="chip selected">Orbit</button><button title="Camera" class="icon" id="filmCam">' +
+      (log.tryFin || s.site.name + ' · ' + s.code) +
+      '</strong></div><div class="row">' +
+      (s.e.style === 'mono'
+        ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
+        : '') +
+      '<button id="orbit" class="chip selected">Orbit</button><button title="Camera" class="icon" id="filmCam">' +
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
       icon('close') +
@@ -150,7 +153,19 @@ export function playFilm(host, state, log, done) {
     get('#orbit').classList.toggle('selected', on)
     if (on) copy.view = 0
   }
+  function follow(enabled) {
+    const button = get('#bladeView')
+    if (!button) return
+    scene.followFin = enabled
+    button.classList.toggle('selected', enabled)
+    button.setAttribute('aria-pressed', String(enabled))
+    copy.view = 0
+    scene.reset()
+  }
+  if (get('#bladeView')) get('#bladeView').onclick = () => follow(!scene.followFin)
+  if (log.tryFin) follow(true)
   function view() {
+    if (scene.followFin) follow(false)
     orbit(false)
     copy.view = (copy.view + 1) % 3
     scene.reset()
@@ -215,7 +230,7 @@ export function playFilm(host, state, log, done) {
     }
     inspect(s, log.film, now)
     if (cinematic) {
-      scene.yaw = Math.sin(now * 0.156) * 0.81 - 0.24
+      scene.yaw = scene.followFin ? Math.sin((now - 4.2) * 0.48) * 1.1 : Math.sin(now * 0.156) * 0.81 - 0.24
       scene.pitch = Math.sin(now * 0.186) * 0.19
       scene.distance = 0.99 + 0.067 * Math.cos(now * 0.15)
     }
