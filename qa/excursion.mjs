@@ -4,7 +4,16 @@ import { forestBank } from '../docs/bank.js'
 import { Dive } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { reefGarden } from '../docs/architecture.js'
-import { Group, Matrix4, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
+import {
+  DoubleSide,
+  Group,
+  Matrix4,
+  MeshBasicMaterial,
+  Raycaster,
+  ShaderMaterial,
+} from '../docs/assets/three.module.min.js'
+import { rootCurtain } from '../docs/deadwood.js'
+import { landmarks } from '../docs/landmarks.js'
 import { cameraScene } from './camera-scene.mjs'
 import { cliff } from '../docs/scene.js'
 import { V } from '../docs/ocean.js'
@@ -408,3 +417,51 @@ for (const id of forestSites) {
   assert(w.bank.visible, 'Missing bank on resurfacing at ' + id)
 }
 console.log('Four dry bank and underwater cliff transitions passed.')
+
+// The water plane hides the tops of the roots from the dive camera. The
+// open forest bank hides them for swimmers, but enclosed caves have no bank.
+for (const site of sites.filter((s) => s.water === 'cenote')) {
+  for (const low of [true, false]) {
+    const mesh = rootCurtain({ scene: new Group(), low, sea: { u: {} }, dive: { site } })
+    const pos = mesh.geometry.attributes.position
+    let top = -Infinity,
+      shallowRadius = Infinity
+    for (let i = 0; i < pos.count; i++) {
+      const v = V().fromBufferAttribute(pos, i)
+      top = Math.max(top, v.y)
+      if (v.y > -0.48) shallowRadius = Math.min(shallowRadius, Math.hypot(v.x, v.z))
+    }
+    if (forestSites.includes(site.id)) {
+      assert(top > 0.065 && shallowRadius > bankRadius - 0.45, site.name + ' roots in open water')
+    } else assert(top < 0, site.name + ' roots protrude into air')
+  }
+}
+
+// Probe the real, displaced triangles. A point buried in solid limestone
+// has an odd number of crossings on the way out of the torus.
+let bases = 0
+for (const site of sites.filter((s) => ['bells', 'pit', 'kinha', 'belize'].includes(s.feature))) {
+  for (const low of [true, false]) {
+    const scene = new Group()
+    const mat = () => new ShaderMaterial({ side: DoubleSide })
+    landmarks({ scene, low, sea: { u: {}, mat, reefMaterial: mat }, dive: { site } })
+    scene.updateMatrixWorld(true)
+    const calcite = scene.children.find((o) => o.isInstancedMesh && o.geometry.type === 'LatheGeometry')
+    const ledge = scene.children.find((o) => o.geometry.type === 'TorusGeometry')
+    const matrix = new Matrix4(),
+      ray = new Raycaster()
+    ray.ray.direction.set(0, 1, 0)
+    const { position, uv } = calcite.geometry.attributes
+    for (let i = 0; i < calcite.count; i++) {
+      calcite.getMatrixAt(i, matrix)
+      matrix.premultiply(calcite.matrixWorld)
+      for (let j = 0; j < position.count; j++) {
+        if (uv.getY(j) !== 0) continue
+        ray.ray.origin.fromBufferAttribute(position, j).applyMatrix4(matrix)
+        assert(ray.intersectObject(ledge, false).length % 2, site.name + ' exposed calcite base ' + i)
+      }
+      bases++
+    }
+  }
+}
+console.log('Root clearance and ' + bases + ' embedded calcite bases passed.')

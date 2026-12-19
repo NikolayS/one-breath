@@ -129,10 +129,14 @@ function shaft(w, rng, feature) {
       ob = new T.Object3D()
     const offsets = { kinha: 12, bells: 26, pit: 9, belize: 34 }
     const ledgeRadius = belize ? 10 : pit ? 10.5 : 6.6
+    // World bearing is measured from +Z. The torus starts at +X, then
+    // rotates in its own plane before it tips over into the horizontal.
+    const twist = 0.33 * PI
+    const relief = (a, z) => 0.85 * sin(5 * a) + 0.22 + 0.19 * cos(a * 31 + 3 * z)
     for (let i = 0; i < count; i++) {
       const a = PI * 0.89 + (tau * (i + rng() * 0.51)) / count,
-        r = ledgeRadius - 1.03 + rng() * 0.65
-      const h = offsets[feature] + 1.04 * sin(a * 5) + rng() * 1.17,
+        r = ledgeRadius - 0.23 + rng() * 0.42
+      const h = offsets[feature] - relief(a - PI / 2 - twist, 0) + 0.18 + rng() * 0.28,
         k = 0.54 + rng() ** 1.2 * 1.2
       ob.position.set(sin(a) * r, -h, cos(a) * r)
       ob.rotation.set(0.11 * cos(a), a, 0.09 * sin(a))
@@ -147,17 +151,10 @@ function shaft(w, rng, feature) {
       const x = p2.getX(i),
         y = p2.getY(i)
       const a = Math.atan2(y, x)
-      p2.setZ(
-        i,
-        p2.getZ(i) +
-          0.85 * sin(5 * a) +
-          0.22 +
-          0.19 * cos(a * 31 + 3 * p2.getZ(i)) +
-          0.08 * sin(x * 7 + y * 9),
-      )
+      p2.setZ(i, p2.getZ(i) + relief(a, p2.getZ(i)) + 0.08 * sin(x * 7 + y * 9))
     }
     closedRows(ledge, 116)
-    mesh(scene, ledge, hard, 0, -offsets[feature], 0).rotation.set(-PI / 2, 0, 0.33 * PI)
+    mesh(scene, ledge, hard, 0, -offsets[feature], 0).rotation.set(-PI / 2, 0, twist)
   }
   if (feature === 'skylight' || feature === 'platform' || feature === 'lilies') {
     const y = -w.dive.site.max - 2.2

@@ -2,6 +2,7 @@
 // transported frame so the bark follows the grain through each fork.
 import * as T from './assets/three.module.min.js'
 import { common, mesh, randGen, V, vertex } from './ocean.js'
+import { bankRadius, forestSites } from './drift.js'
 const { sin, cos, PI } = Math
 function stand(parent, sea, low, rng) {
   const indices = [],
@@ -108,6 +109,10 @@ function stand(parent, sea, low, rng) {
 export function rootCurtain({ scene, sea, low, dive }) {
   const rng = randGen(3687 + dive.site.id * 29)
   const { grow, finish } = stand(scene, sea, low, rng)
+  // Start in the dry bank for open basins. In enclosed caves the roof
+  // and shaft hide the base below the water, outside the rough wall.
+  const forest = forestSites.includes(dive.site.id)
+  const radius = forest ? bankRadius + 0.64 : 7.74
   for (const a of [-2.36, -0.73, -1.37, 0.036]) {
     const count = low ? 3 : 6
     const size = 2 + 3.5 * rng()
@@ -116,9 +121,9 @@ export function rootCurtain({ scene, sea, low, dive }) {
       const x = sin(direction),
         z = cos(direction)
       grow(
-        V(x * 5.1, -0.11 - rng() * 0.55, z * 5.1),
-        V(-0.5 * x, -0.75, -0.46 * z),
-        size * (0.34 + 0.66 * rng()),
+        V(x * radius, (forest ? 0.17 : -0.22) + rng() * 0.016, z * radius),
+        V(-0.92 * x, -0.74, -0.88 * z),
+        size * (0.34 + 0.66 * rng()) * (forest ? 1.25 : 1),
         j ? 0.013 + rng() * 0.022 : 0.071,
         j ? 1 : 2,
         true,

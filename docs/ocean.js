@@ -277,7 +277,7 @@ export const surfaceLight = `
    }
    return a;
  }
- vec3 surfaceLight(vec3 P){
+ vec3 surfaceLight(vec3 P,vec3 env){
    vec3 ray=normalize(P-cameraPosition);
    float range=length(P-cameraPosition);
    vec2 a=swell(P.xz+t*vec2(.064,-.021));
@@ -296,7 +296,6 @@ export const surfaceLight = `
    vec3 col=mix(deep(ray),c,exp(-max(0.,range-2.)*fog*.9));
    float blend=smoothstep(.28,.96,ray.y);
    blend=max(blend,isPool*.65);
-   vec3 env=underwater(ray);
    float detail=smoothstep(.15,.42,ray.y)*(1.-fade);
    vec3 reflection=mix(env,col,clamp(blend+detail*.135,0.,1.));
    reflection+=vec3(.5,.9,1.)*(glint*.53+(.03*a.x+.026*a.y)*detail)*detailAtten;
@@ -325,15 +324,18 @@ export const surfaceLight = `
    return mix(reflection*(1.-blend*.94*dusk),env,max(horizon,smoothstep(52.,74.,depth)));
  }
  vec3 openRay(vec3 ray){
+   // Sample both sides of the horizon together. Implicit texture
+   // derivatives inside divergent branches left a hairline on ascent.
+   vec3 env=underwater(ray);
    return ray.y>.001 && cameraPosition.y<0. ?
-        surfaceLight(cameraPosition+ray*((.065-cameraPosition.y)/ray.y)) : underwater(ray);
+        surfaceLight(cameraPosition+ray*((.065-cameraPosition.y)/ray.y),env) : env;
  }`
 const surfaceFragment = common + surfaceLight + `
  varying vec3 P;
  uniform float lensCrest;
  void main(){
    if(lensCrest<.5 && cameraPosition.y+.115*normalize(P-cameraPosition).y>lensCrest+.004) discard;
-   gl_FragColor=vec4(surfaceLight(P),1.);
+   gl_FragColor=vec4(surfaceLight(P,underwater(normalize(P-cameraPosition))),1.);
  }`
 // The menu's kelp close-up includes a foreground fish. The distant environment
 // needs an empty forest so that only the instanced fish appear during dives.
