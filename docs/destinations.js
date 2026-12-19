@@ -12,7 +12,7 @@ export const destinations = [
     0.06,
     'Giant kelp frames a short Pacific line. Watch the amber blades drift across the sun and look for orange garibaldi between the stalks.',
     'https://www.sandiego.org/article/kelp-forest-diving-in-san-diego',
-    { feature: 'forest', layer: 9, drop: -4, aliases: 'California kelp forest' },
+    { feature: 'forest', layer: 9, drop: -4, aliases: 'California kelp forest Children’s Pool childrens pool Casa Beach Seal Rock' },
   ],
   [
     'La Jolla Shores',

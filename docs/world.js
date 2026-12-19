@@ -326,7 +326,7 @@ const entries = [
   ...newPools,
   // Append to preserve saved site IDs and all previous pool stamps.
   [
-    'Children’s Pool',
+    'Children’s Pool · Offshore',
     'La Jolla, San Diego, California, USA',
     'open',
     10, 17, 7, 0.09,
@@ -334,6 +334,7 @@ const entries = [
     'https://www.sandiego.gov/lifeguards/beaches/pool',
     {
       feature: 'casa',
+      parent: 30,
       aliases: 'La Jolla childrens pool Casa Beach Seal Rock seawall',
       extra: [
         'The breakwater',

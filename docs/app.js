@@ -1,3 +1,5 @@
+import { communities } from './communities.js'
+import { address, route } from './routes.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { strokeControl } from './glide.js'
@@ -81,7 +83,18 @@ function notify(msg) {
   toastTimer = setTimeout(() => ($('#toast').hidden = true), 3200)
 }
 const closer = btn('close', icon('close'), 'icon close', 'aria-label="Close"')
+let linking = true, currentPage = '', lastLink = location.hash
+function share(page, option, replace = false) {
+  const hash = address(page,option)
+  if (!hash || linking || hash === location.hash) return
+  // pushState changes the address without invoking the hashchange reader.
+  try {
+    history[replace?'replaceState':'pushState'](null,'',hash)
+    lastLink = hash
+  } catch { /* Some browsers restrict history changes on offline files. */ }
+}
 function show(type, title, body, wide = false, lock = false) {
+  if (['sites','setup','settings','help'].includes(type)) share(type)
   modal = type
   sheet.className = wide ? 'wide' : ''
   sheet.innerHTML =
@@ -102,7 +115,9 @@ function close() {
   modal = ''
   sheet.close()
 }
-function pageOf(id, body) {
+function pageOf(id, body, section) {
+  currentPage = [id,section]
+  share(id,section)
   screen = id
   page.hidden = id === 'home'
   home.hidden = !page.hidden
@@ -129,13 +144,17 @@ function menuView() {
       link.as = 'image'
       document.head.append(link)
     }
-    link.href = asset([30, 31, 70].includes(s.id) ? 'assets/la-jolla.webp' : 'assets/coast' + Math.floor(s.id / 4) + '.webp')
+    link.href = asset([1,9,24].includes(s.id) ? 'assets/sinai.webp' : [30, 31, 70].includes(s.id) ? 'assets/la-jolla.webp' : 'assets/coast' + Math.floor(s.id / 4) + '.webp')
   }
-  pageOf('home', '')
+  pageOf('home', '', s.id)
   photo.style.backgroundImage = 'url(' + asset('assets/' + s.hero + '.webp') + ')'
   photo.classList.toggle('casa', s.feature === 'casa')
   $('#place').textContent = s.place
   $('#archLink').hidden = s.id !== 1
+  const coast = $('#coveLink')
+  coast.hidden = s.id!==30 && s.id!==70
+  coast.dataset.do = s.id===70 ? 'site.30' : 'site.70'
+  coast.textContent = s.id===70 ? 'La Jolla Cove' : 'Children’s Pool · Offshore'
   const lines = titleLines(s.name)
   $('#name').classList.toggle('long', Math.max(...lines.map((x) => x.length)) > 9)
   $('#name').innerHTML = lines.map(esc).join('<br>')
@@ -177,6 +196,14 @@ function menuView() {
       icon('globe') + '<span>All sites</span>',
       'allSites ' + (s.id > 4 && !s.indoor ? 'active' : ''),
     )
+  const event = events[state.code]
+  const gearIndex = event.style === 'mono' ? 1 : event.style === 'bi' ? 0 : 3
+  const item = loadout(state,event).set[gearIndex]
+  const kitName = (item.price ? item.brand + ' ' : '') + item.name
+  const profile = state.system + ' · ' + state.code + ' · ' + pretty(state.code,state.target)
+  $('#kitLine').innerHTML = btn('setup', '<span>' + esc(profile) + '</span>', 'kitEvent') +
+    btn('slot.-1',icon('fin',17)+'<span>'+esc(kitName)+'</span>'+icon('down',14),'kitGear',
+      'title="View equipped gear" aria-label="Equipped gear · '+esc(kitName)+'"')
   $('#hero [data-do="start"]').innerHTML = icon('play') + (state.tour >= 0 ? 'Start stage' : 'Start dive')
   $('#hero [data-do="start"]').title =
     state.mode + ' • ' + state.system + ' • ' + state.code + ' • ' + pretty(state.code, state.target)
@@ -252,8 +279,9 @@ function passport() {
   const stamps = new Map()
   for (const l of state.logs)
     if (l.card === 'white' && sites[l.site] && !sites[l.site].pool) {
-      const best = stamps.get(l.site)
-      if (!best || best.result < l.result) stamps.set(l.site, l)
+      const id = sites[l.site].parent ?? l.site
+      const best = stamps.get(id)
+      if (!best || best.result < l.result) stamps.set(id,l)
     }
   return stamps
 }
@@ -280,7 +308,7 @@ function siteCardHTML(s, mark) {
 }
 function passportBoard() {
   const stamps = passport(),
-    venues = sites.filter((s) => !s.pool)
+    venues = sites.filter((s) => !s.pool && s.parent == null)
   return (
     '<div class="spread wrapRow"><div class="row aqua">' +
     icon('globe', 22) +
@@ -301,7 +329,7 @@ function passportBoard() {
 function allSites() {
   const stamps = passport()
   const featured = [0, 1, 2, 48, 66, 49, 50, 51, 16, 52, 30, 32, 37, 31, 33, 38, 34, 35, 36, 9, 3, 4]
-  const order = [...featured.map((i) => sites[i]), ...sites.filter((s) => !featured.includes(s.id))]
+  const order = [...featured.map((i) => sites[i]), ...sites.filter((s) => s.parent == null && !featured.includes(s.id))]
   show(
     'sites',
     'Dive sites',
@@ -332,7 +360,7 @@ function allSites() {
       btn('guide.Deep pools', 'Compare pools', 'passportLink') +
       btn(
         'log.Passport',
-        icon('globe', 15) + 'Passport · ' + stamps.size + ' / ' + (sites.length - 1),
+        icon('globe', 15) + 'Passport · ' + stamps.size + ' / ' + (order.length - 1),
         'passportLink',
       ) +
       '</div><div class="siteGrid">' +
@@ -444,7 +472,7 @@ function setup(first = true) {
       '<label class="field">Dive site' +
       select(
         'venue',
-        sites.map((a) => [a.id, a.name + ' · ' + a.place]),
+        sites.filter(a=>a.parent==null || a.id===c.site).map((a) => [a.id, a.name + ' · ' + a.place]),
         s.id,
         'Dive site',
       ) +
@@ -682,6 +710,7 @@ function action(raw) {
   const [a, b] = raw.split('.')
   if (a === 'close') {
     if (inplay && paused) return pause(false)
+    if (!inplay && !reviewing && currentPage) share(...currentPage,true)
     return close()
   }
   if (a === 'sound') return audioSwitch()
@@ -710,7 +739,11 @@ function action(raw) {
   if (a === 'site') return selectSite(+b)
   if (a === 'setup') return setup()
   if (a === 'sites') return allSites()
-  if (a === 'siteInfo') return directory.info(b === undefined ? state.site : +b)
+  if (a === 'siteInfo') {
+    const id=b === undefined ? state.site : +b
+    share('info',id)
+    return directory.info(id)
+  }
   if (a === 'person') return directory.person(+b)
   if (a === 'configure') {
     const s = sites[+b],
@@ -892,6 +925,7 @@ function setCamera(next = (state.view + 1) % views.length) {
 async function start() {
   if (inplay) return
   close()
+  share('surface',state.site)
   activateAudio()
   inplay = true
   paused = false
@@ -1444,9 +1478,7 @@ function leave(switchingSite = false) {
   cameraControls?.close()
   cameraControls = onAir = null
   scene?.dispose()
-  if (!switchingSite && location.hash.startsWith('#surface') && location.protocol !== 'file:') {
-    history.replaceState(history.state, '', location.pathname + location.search)
-  }
+  if (!switchingSite) share('home',state.site,true)
   scene = null
   dive = null
   soundscape?.mute()
@@ -1611,7 +1643,7 @@ function recordDive() {
     bonus,
     assist: d.assist,
   }
-  if (ok && !d.pool && !passport().has(d.site.id)) l.stamp = true
+  if (ok && !d.pool && !passport().has(d.site.parent ?? d.site.id)) l.stamp = true
   state.logs.unshift(l)
   cupReward(state, l)
   save()
@@ -1882,7 +1914,7 @@ function logbook(which) {
         btn('tour', icon('trophy', 19) + 'Explore the world tour', 'secondary') +
         '</div>'
   }
-  pageOf('log', html)
+  pageOf('log', html,tab)
 }
 const productPhoto = (g) => {
   if (g.s === 1) return '<div class="productPhoto finTile" data-fin="' + g.id + '"></div>'
@@ -1941,6 +1973,7 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
     btn('slot.-1', 'Equipped', s === -1 ? 'selected' : '') +
     btn('slot.-2', 'All gear', s === -2 ? 'selected' : '') +
     btn('guide.Brands', icon('book', 16) + 'Brands') +
+    btn('guide.Communities', icon('pin', 16) + 'Dive shops') +
     slots.map(([name], i) => btn('slot.' + i, name, s === i ? 'selected' : '')).join('') +
     '</div>' +
     '<div class="spread wrapRow gearInfo"><p class="sub">' +
@@ -1965,7 +1998,7 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
         ) +
         '<b class="aqua" id="gearCount"></b></div>') +
     '<div class="shopGrid"></div><p class="sub">Illustrative equipment artwork. Prices, colors and performance bonuses are game values. No purchases with real money or endorsements.</p>'
-  pageOf('shop', html)
+  pageOf('shop', html,s)
   function refresh() {
     const q = folded(shopQuery).trim(),
       all = s === -2 || q
@@ -2122,7 +2155,7 @@ async function product(id) {
   }
 }
 function navigate(a, b) {
-  if (a === 'shop') return shop()
+  if (a === 'shop') return shop(b===undefined?-2:b)
   if (a === 'log' || a === 'tour') return logbook(a === 'tour' ? 'World tour' : b)
   if (a === 'records') return resultsPage(b || 'Leading marks')
   if (a === 'guide') return field(b || 'Play')
@@ -2192,7 +2225,7 @@ function resultsPage(t) {
     'records',
     pageTop('Records', btn('guide.Disciplines', 'Discipline guide', 'secondary')) +
       tabs('records', ['Leading marks', 'Record history', 'Athletes'], t) +
-      '<div id="catalog"></div>',
+      '<div id="catalog"></div>',t,
   )
   catalog(t === 'Athletes' ? 'athlete' : 'record')
 }
@@ -2382,6 +2415,7 @@ function field(t) {
         'Dive sites',
         'Deep pools',
         'Brands',
+        'Communities',
         'Surface interval',
         'Sources',
       ],
@@ -2426,6 +2460,10 @@ function field(t) {
         .join('') +
       '</div>'
   if (t === 'Dive sites' || t === 'Deep pools') html += '<div id="atlas"></div>'
+  if (t === 'Communities') html += '<div class="filters"><input type="search" id="communityQuery" aria-label="Find a community" placeholder="Find a shop, group or city">' +
+    select('communityKind',['All groups','Shop','School','Training','Community','Rentals','Tours'],'All groups','Type of group') +
+    '<b class="aqua" id="communityCount" aria-live="polite"></b></div>' +
+    '<p class="sub">Independent shops, schools and groups. Site buttons open a nearby game scene. They do not indicate an affiliation or a group’s itinerary.</p><div id="groups" class="grid"></div>'
   if (t === 'Brands') html += '<div id="catalog"></div>'
   if (t === 'Surface interval') html += '<div id="jokes"></div>'
   if (t === 'Sources')
@@ -2438,8 +2476,22 @@ function field(t) {
       link('assets/three.LICENSE.txt', 'Three.js license') +
       link('assets/OFL.txt', 'Manrope font license') +
       '</article></div>'
-  pageOf('guide', html)
+  pageOf('guide', html,t)
   if (t === 'Deep pools' || t === 'Dive sites') directory.cards(t === 'Deep pools')
+  if (t === 'Communities') {
+    const refresh = () => {
+      const q = folded($('#communityQuery').value.trim())
+      const type = $('#communityKind').value
+      const results = communities.filter(([title,place,kind,id,desc]) =>
+        (type === 'All groups' || kind.includes(type)) && folded([title,place,kind,desc,sites[id].name].join(' ')).includes(q))
+      $('#communityCount').textContent = results.length+' / '+communities.length
+      $('#groups').innerHTML = results.map(([name,city,kind,id,desc,url]) =>
+        '<article class="panel stack community">' + label(kind) + '<h3>'+esc(name)+'</h3><b>'+esc(city)+'</b><p>'+esc(desc)+'</p><div class="row wrapRow">'+
+        link(url,'Official site')+btn('siteInfo.'+id,icon('pin',15)+esc(sites[id].name),'chip')+'</div></article>').join('') || '<p>No matches. Try a city or clear the filters.</p>'
+    }
+    $('#communityQuery').oninput = $('#communityKind').onchange = refresh
+    refresh()
+  }
   if (t === 'Brands') catalog('brand')
   if (t === 'Surface interval') showJoke()
 }
@@ -2449,6 +2501,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
   if (reviewing) return
   if (inplay) leave()
   else close()
+  if (broadcast || previewSite) share(broadcast ? 'broadcast':'preview',siteId)
   const returnTo = screen,
     scroll = page.scrollTop
   reviewing = true
@@ -2459,11 +2512,11 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
   function back(switching = false) {
     reviewing = false
     stopBroadcast = null
-    if (!switching && location.hash.startsWith('#broadcast') && location.protocol !== 'file:')
-      history.replaceState(history.state, '', location.pathname + location.search)
+    if (!switching && currentPage) share(...currentPage,true)
     game.hidden = true
     menu.hidden = false
     $('#world').hidden = false
+    if (switching) return
     if (fin) {
       page.scrollTop = scroll
       product(fin.id)
@@ -2504,7 +2557,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
     if (fin) item.tryFin = fin.name
     if (previewSite) item.preview = true
     const stop = playFilm(game, state, item, back)
-    if (broadcast) stopBroadcast = stop
+    stopBroadcast = stop
   } catch (err) {
     console.error(err)
     back()
@@ -2513,9 +2566,11 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
 }
 
 let surveyTools, reserves
+let exploreGeneration = 0
 async function exploration(section = 'Free swim') {
+  const generation = ++exploreGeneration
   const id = 'explore'
-  pageOf(id, pageTop('Explore') + '<p>Preparing the water…</p>')
+  pageOf(id, pageTop('Explore') + '<p>Preparing the water…</p>', section)
   try {
     const [lib, water] = await Promise.all([import('./survey.js'), import('./wildlife.js')])
     surveyTools = lib
@@ -2526,7 +2581,7 @@ async function exploration(section = 'Free swim') {
     menuView()
     return
   }
-  if (screen !== id) return
+  if (screen !== id || generation !== exploreGeneration) return
   const marks = state.surveys || {},
     total = Object.values(marks).reduce((t, x) => t + x.stars, 0)
   let html =
@@ -2606,7 +2661,7 @@ async function exploration(section = 'Free swim') {
         .join('') +
       '</div><div class="surveyGuide panel"><div><h3>Photograph marine life</h3><p>Frame the animal at a comfortable distance. Side views and sharp framing earn up to three stars. Each new star pays 90 credits. These are fictional wildlife encounters.</p></div><div><h3>Movement</h3><p>Drag to steer. Hold W or Swim to move, S to reverse, Q to rise or E to dive. Press C for chase view or R to surface and recover reserve.</p></div><div><h3>Photography</h3><p>Press T to track, N to change subject, Z to zoom and F for a photo. Your best shots stay in this browser. Breathe normally while playing.</p></div></div>'
   }
-  pageOf(id, html)
+  pageOf(id, html,section)
 }
 function viewPhoto(key) {
   const src = surveyTools.readPhoto(key)
@@ -2645,12 +2700,13 @@ async function archTrip() {
   game.hidden = false
   menu.hidden = true
   $('#world').hidden = true
+  share('arch')
   game.innerHTML = '<div class="loading">Dahab · The Arch</div>'
   function back() {
     soundscape?.mute()
     reviewing = false
-    if (location.hash === '#arch' && location.protocol !== 'file:')
-      history.replaceState(history.state, '', location.pathname + location.search)
+    stopBroadcast = null
+    if (currentPage) share(...currentPage,true)
     game.replaceChildren()
     game.hidden = true
     menu.hidden = false
@@ -2661,7 +2717,7 @@ async function archTrip() {
     const [{ exploreArch }] = await Promise.all([import('./arch-swim.js'), activateAudio()])
     const event = events[state.code].style === 'mono' ? events.CWT : events.CWTB
     game.replaceChildren()
-    exploreArch(game, state, loadout(state, event).perks, event.style, save, back, state.sound ? soundscape : null)
+    stopBroadcast = exploreArch(game, state, loadout(state, event).perks, event.style, save, back, state.sound ? soundscape : null)
   } catch (error) {
     console.error(error)
     back()
@@ -2670,6 +2726,7 @@ async function archTrip() {
 }
 async function expedition(zone) {
   if (reviewing || !surveyTools) return
+  share('swim', reserves[zone].site)
   reviewing = true
   game.hidden = false
   menu.hidden = true
@@ -2679,15 +2736,15 @@ async function expedition(zone) {
   function back() {
     soundscape?.mute()
     reviewing = false
-    if (location.hash.startsWith('#swim-') && location.protocol !== 'file:')
-      history.replaceState(history.state, '', location.pathname + location.search)
+    stopBroadcast = null
+    share('explore','Free swim',true)
     game.hidden = true
     menu.hidden = false
     $('#world').hidden = false
     exploration()
   }
   try {
-    surveyTools.explore(
+    stopBroadcast = surveyTools.explore(
       game,
       state,
       zone,
@@ -2873,43 +2930,56 @@ function cupBoard() {
   )
 }
 
-// A venue link opens the same untimed preparation as Start dive. The
-// countdown and any scoring still require the player's first input.
-async function surfaceLink() {
-  if (location.hash === '#arch') return archTrip()
-  const destination = /^#(surface|broadcast|swim)(?:-(\d{1,2}))?$/.exec(location.hash)
-  if (!destination) return
-  const id = destination[2] === undefined ? state.site : Number(destination[2])
-  if (!sites[id]) return
-  const watch = destination[1] === 'broadcast'
-  const swim = destination[1] === 'swim'
-  if (reviewing && !stopBroadcast?.()) return
-  if (inplay) {
-    if (!watch && !swim && dive.site.id === id) return
-    if (dive.phase !== 'ready') {
-      if (location.protocol !== 'file:') history.replaceState(history.state, '', '#surface-' + dive.site.id)
-      notify('Finish or exit this dive before switching sites.')
+// Parse from a fixed list of public destinations. Browser Back can dismiss
+// a sheet, leave preparation or close a replay without aborting a scored dive.
+async function followLink() {
+  const hash = location.hash
+  const target = route(hash, state.site, sites)
+  const restore = (message) => {
+    history.replaceState(null,'',lastLink || location.pathname+location.search)
+    notify(message)
+  }
+  if (!target) return restore('Unknown link. Try the site directory.')
+  const {page,option} = target
+  if (inplay && dive.phase !== 'ready')
+    return restore('Finish or exit this dive before switching pages.')
+  if (reviewing && !stopBroadcast)
+    return restore('Wait for the scene to open before switching pages.')
+  linking = true
+  try {
+    if (reviewing && !stopBroadcast(true)) return restore('Finish recording first.')
+    if (inplay) leave(true)
+    close()
+    lastLink = hash
+    if (page === 'home') return menuView()
+    if (page === 'site') return selectSite(option)
+    if (page === 'info') return directory.info(option)
+    if (page === 'preview') return review(null,true,option)
+    if (page === 'surface') {
+      if (option !== state.site) selectSite(option)
+      return start()
+    }
+    if (page === 'broadcast') return review(null,false,option,null,true)
+    if (page === 'arch') return archTrip()
+    if (page === 'swim') {
+      await exploration()
+      if (hash !== location.hash || screen !== 'explore' || !reserves || inplay) return
+      const zone = reserves.findIndex(r => r.site === option)
+      if (zone >= 0) return expedition(zone)
+      notify('Wildlife photography is available at the featured sites.')
       return
     }
-    leave(true)
+    if (page === 'monofin') {
+      shop(1)
+      return product('1-7')
+    }
+    if (page === 'explore') return exploration(option)
+    if (['settings','sites','setup','help'].includes(page)) return action(page)
+    return navigate(page,option)
+  } finally {
+    linking = false
   }
-  if (watch) return review(null, false, id, null, true)
-  if (swim) {
-    const hash = location.hash
-    await exploration()
-    if (hash !== location.hash || screen !== 'explore' || !reserves || inplay) return
-    const zone = reserves.findIndex((r) => r.site === id)
-    if (zone >= 0) return expedition(zone)
-    return
-  }
-  if (id !== state.site) selectSite(id)
-  start()
 }
-window.addEventListener('hashchange', surfaceLink)
-surfaceLink()
-
-// A direct link to the 4X viewer. It only selects a shop item for inspection.
-if (location.hash === '#monofin') {
-  shop(1)
-  product('1-7')
-}
+linking = false
+window.addEventListener('hashchange', followLink)
+if (location.hash) followLink()

@@ -17,7 +17,7 @@ for (const site of sites) {
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
     assert(bytes.length > 40000)
     assert(
-      (path.endsWith('la-jolla.webp') ? strip + (horizon * 315 * 4) / 887 < 4 : Number.isInteger(strip)) &&
+      (/la-jolla|sinai/.test(path) ? strip + (horizon * 315 * 4) / 887 < 4 : Number.isInteger(strip)) &&
         strip >= 0 &&
         strip <= 3,
     )

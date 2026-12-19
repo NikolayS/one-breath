@@ -1,4 +1,5 @@
 const paths = {
+  bag: '<path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/>',
   play: '<path fill="currentColor" stroke="none" d="M6 4.7Q6 2 8.5 3.6L21 11q1.6 1 0 2L8.5 20.4Q6 22 6 19.3Z"/>',
   pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.65"/>',
   depth: '<path d="M2 5q2-2 5 0t5 0 5 0 5 0M12 9v12m-5-5 5 5 5-5"/>',

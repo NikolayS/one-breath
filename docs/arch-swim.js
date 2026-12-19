@@ -463,4 +463,8 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     frame = requestAnimationFrame(tick)
   }
   frame = requestAnimationFrame(tick)
+  return () => {
+    exitSwim()
+    return true
+  }
 }

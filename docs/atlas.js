@@ -137,6 +137,9 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport }) 
         readings.map(([l, v]) => '<div><b>' + v + '</b><small>' + l + '</small></div>').join('') +
         '</div>' +
         stamp(mark) +
+        (id===30?btn('site.70',icon('water',17)+'Children’s Pool · Offshore','secondary'):'') +
+        (id===70?btn('site.30',icon('water',17)+'La Jolla Cove','secondary'):'') +
+        ([30,31,70,1,9,2,8,32,33,41].includes(id) ? btn('guide.Communities',icon('pin',17)+'Shops & communities','chip') : '') +
         (s.id === 1 ? btn('arch', icon('water', 17) + 'Swim the Arch', 'secondary') : '') +
         '<div class="buttons">' +
         btn('locationFilm.' + id, icon('camera', 17) + 'Preview · ' + previewTarget(s) + ' m', 'secondary') +
@@ -265,7 +268,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport }) 
             Number(!!b.launch) - Number(!!a.launch) ||
             (a.launch && b.launch ? [48, 66, 49, 50].indexOf(a.id) - [48, 66, 49, 50].indexOf(b.id) : 0),
         )
-      : sites
+      : sites.filter(s=>s.parent == null)
     function refresh() {
       const q = input.value
       const results = list.filter((s) => {

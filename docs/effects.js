@@ -58,7 +58,7 @@ export function entryCloud(world) {
   return (d) => {
     const atSurface = d.phase === 'protocol'
     const atWall = d.pool && d.laps > 0
-    const time = atSurface ? 15 - d.deadline : atWall ? d.t - d.turnAt : d.t
+    const time = atSurface ? d.surfaceTime : atWall ? d.t - d.turnAt : d.t
     plume.visible = world.state.motion && !d.sta && time > 0 && time < 3.32
     if (!plume.visible) return
     uniforms.age.value = time
@@ -127,7 +127,7 @@ export function surfaceSpray(world) {
   return (d, depart, surface) => {
     const returning = d.up || surface || d.exitBlend > 0
     const time = surface
-      ? 15 - d.deadline + (d.presentation || 0) + 0.18
+      ? d.surfaceTime + (d.presentation || 0) + 0.18
       : returning
         ? 0.18 - d.d
         : depart - (d.pool ? 0.18 : 0.27)

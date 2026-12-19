@@ -651,4 +651,8 @@ export function explore(host, state, zone, kit, save, done, audio) {
     scheduled = requestAnimationFrame(frame)
   }
   scheduled = requestAnimationFrame(frame)
+  return () => {
+    stop()
+    return true
+  }
 }

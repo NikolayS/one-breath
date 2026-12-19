@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <base href="../docs/" />
+    <title>One Breath · Visual review</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 10px;
+        background: #05131b;
+        color: #d0e4ea;
+        font: 14px system-ui;
+      }
+      form {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      select,
+      input,
+      button {
+        font: inherit;
+        background: #0e2938;
+        color: white;
+        border: 1px solid #21516a;
+        padding: 5px;
+        border-radius: 5px;
+      }
+      button {
+        background: #9df1d4;
+        color: #07271b;
+        font-weight: 650;
+      }
+      input {
+        width: 62px;
+      }
+      output {
+        color: #9df1d4;
+        display: block;
+        margin: 10px 0;
+      }
+      article {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        max-width: 1600px;
+      }
+      figure {
+        position: relative;
+        margin: 0;
+        cursor: zoom-in;
+      }
+      figure:focus {
+        outline: 2px solid #9df1d4;
+      }
+      figcaption {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        background: #020d19c7;
+        font: 12px monospace;
+        padding: 3px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      #studio {
+        position: fixed;
+        left: -3000px;
+        top: 0;
+        pointer-events: none;
+      }
+      dialog {
+        border: none;
+        background: #061820;
+        padding: 0;
+        color: white;
+        max-width: 95vw;
+        cursor: zoom-out;
+      }
+      dialog canvas {
+        width: auto;
+        max-width: 95vw;
+        max-height: 91vh;
+      }
+      dialog::backdrop {
+        background: #000b;
+      }
+    </style>
+  </head>
+  <body>
+    <form action="../qa/critique.html" method="get">
+      <select aria-label="Site" name="site"></select>
+      <select aria-label="Sequence" name="mode"></select>
+      <select aria-label="Event" name="code"></select>
+      <select aria-label="Protocol" name="system">
+        <option>AIDA</option>
+        <option>CMAS</option>
+      </select>
+      <label>Target <input name="target" type="number" min="5" max="720" /></label>
+      <label>Yaw ° <input name="yaw" type="number" step="any" value="0" /></label>
+      <label
+        >View
+        <select name="view">
+          <option value="0">Normal</option>
+          <option value="1">Chase</option>
+          <option value="2">Eyes</option>
+          <option value="3">Broadcast</option>
+        </select></label
+      >
+      <label>Phone <input type="checkbox" name="phone" value="1" style="width: auto" /></label>
+      <label>Isolate diver <input type="checkbox" name="side" value="1" style="width: auto" /></label>
+      <button>Render</button>
+    </form>
+    <output aria-live="polite">Loading scene…</output>
+    <article></article>
+    <div id="studio"></div>
+    <dialog></dialog>
+    <script type="module">
+      import { DefaultLoadingManager, OrthographicCamera, Vector3 } from './assets/three.module.min.js'
+      import { Dive, events, range } from './engine.js'
+      import { sites } from './world.js'
+      import { DiveScene } from './scene.js'
+      import { fresh, loadout } from './equipment.js'
+      import { demo, timeline } from './film.js'
+
+      const controls = document.forms[0].elements
+      const status = document.querySelector('output')
+      const studio = document.querySelector('#studio')
+      const grid = document.querySelector('article')
+      const dialog = document.querySelector('dialog')
+      const params = new URLSearchParams(location.search)
+      for (const site of sites) controls.site.add(new Option(site.name, site.id))
+      for (const code of Object.keys(events)) controls.code.add(new Option(code, code))
+      const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Kick', 'Plate', 'Finish', 'Voice', 'Depth', 'Rise']
+      for (const mode of modes) controls.mode.add(new Option(mode, mode))
+      const select = (key, fallback) => {
+        controls[key].value = params.get(key) ?? fallback
+        if (controls[key].selectedIndex < 0) controls[key].value = fallback
+        return controls[key].value
+      }
+      const site = sites[+select('site', 9)]
+      const mode = select('mode', 'Coast')
+      let code = select('code', site.pool ? 'DYN' : 'CWT')
+      if (!!events[code].pool !== !!site.pool) controls.code.value = code = site.pool ? 'DYN' : 'CWT'
+      const event = events[code]
+      const system = select('system', 'AIDA')
+      const [min, max, , goal] = range(code, site.limit)
+      const target = +(controls.target.value = Math.min(
+        max,
+        Math.max(min, Number(params.get('target')) || goal),
+      ))
+      const yaw = +(controls.yaw.value = Number(params.get('yaw')) || 0)
+      const phone = (controls.phone.checked = params.get('phone') === '1')
+      const panorama = mode === 'Coast' || mode === 'Joins'
+      const side = (controls.side.checked = !panorama && params.get('side') === '1')
+      const view = +select('view', 0)
+      const state = {
+        ...fresh(),
+        quality: 'Balanced',
+        showFPS: false,
+        view: panorama || side ? 0 : view,
+        motion: true,
+      }
+      Object.assign(studio.style, { width: phone ? '390px' : '800px', height: phone ? '679px' : '450px' })
+      if (phone) grid.style.maxWidth = '900px'
+      const perks = loadout(state, event).perks
+      const dive = new Dive({ code, site, target, perks, system })
+      const log = demo(code, site.id, target, perks, system)
+      const movie = timeline(log)
+      const plate =
+        (log.film.find((row) => row[6] === 1 || row[6] === 2 || row[6] === 4)?.[0] ?? movie.finish * 1000) /
+        1000
+      const samples = {
+        Coast: (i) => [0, 45, 90, 135, 180, 225, 270, 315, 360][i],
+        Joins: (i) => [-110, -92, -75, 75, 92, 110, -180, -1, 180][i],
+        Arm: (i) => [0, 25, 52, 78, 105, 155, 205, -65, -27][i],
+        Entry: (i) => [0, 0.25, 0.48, 0.68, 0.86, 1.09, 1.35, 1.65, 2.04][i],
+        Kick: (i) => 3.5 + (event.period * i) / 8,
+        Plate: (i) => plate - 0.85 + i * 0.42,
+        Finish: (i) => movie.finish + [0, 1.05, 1.4, 1.73, 2.22, 2.67, 3.05, 3.99, 4.69][i],
+        Voice: (i) => movie.finish + 3.9 + i * 0.145,
+        Rise: (i) => movie.finish - 2.8 + 0.35 * i,
+        Depth: (i) => Math.min(target, [3, 8, 15, 20, 24, 26, 28, 30, 35][i]),
+      }
+      function enlarge(canvas) {
+        const copy = canvas.cloneNode()
+        copy.getContext('2d').drawImage(canvas, 0, 0)
+        dialog.replaceChildren(copy)
+        dialog.showModal()
+      }
+      dialog.onclick = () => dialog.close()
+      async function render() {
+        const loaded = new Promise((resolve, reject) => {
+          DefaultLoadingManager.onLoad = resolve
+          DefaultLoadingManager.onError = (url) => reject(Error('Failed to load ' + url))
+        })
+        const world = new DiveScene(studio, dive, state)
+        try {
+          await loaded
+          // A fixed side elevation distinguishes actual articulation from camera motion.
+          const height = phone ? 5.7 : 3.6
+          const width = height * world.camera.aspect
+          const camera = new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.01, 20)
+          camera.layers.set(6)
+          if (panorama) {
+            // Render exactly the in-game water and environment with no foreground occlusion.
+            world.scene.visible = false
+            const angle = world.horizon.texture.north.value
+            world.surfaceCamera = () => {
+              const cam = world.camera
+              cam.position.set(0, 0.36, 0)
+              cam.rotation.set(0.075, -angle - world.yaw, 0, 'YXZ')
+              cam.fov = 39
+              cam.updateProjectionMatrix()
+            }
+          }
+          for (let i = 0; i < 9; i++) {
+            const sample = samples[mode](i)
+            const pose = panorama || mode === 'Arm'
+            const time = pose
+              ? -3
+              : mode === 'Depth'
+                ? log.film.find((r) => r[1] >= sample * 100)?.[0] / 1000 || plate
+                : sample
+            movie.sample(dive, time)
+            if (pose) dive.phase = 'ready'
+            world.time = pose ? 4 : 3 + time
+            world.yaw = ((yaw + (pose ? sample : 0)) * Math.PI) / 180
+            world.render(0)
+            const pivot = world.player.root.position
+            if (side) {
+              world.player.root.traverse((part) => part.layers.enable(6))
+              camera.position.set(
+                pivot.x + 2.2 * Math.cos(world.yaw),
+                pivot.y,
+                pivot.z + 2.2 * Math.sin(world.yaw),
+              )
+              camera.lookAt(pivot)
+              world.renderer.setClearColor(0x276173, 1)
+              world.renderer.render(world.scene, camera)
+            }
+            const frame = world.renderer.domElement
+            const tile = document.createElement('canvas')
+            tile.width = frame.width
+            tile.height = frame.height
+            const ctx = tile.getContext('2d')
+            ctx.drawImage(frame, 0, 0)
+            if (side) {
+              ctx.fillStyle = '#b2fff8'
+              ctx.fillRect(0, tile.height * (0.5 + pivot.y / height), tile.width, 2)
+            }
+            const card = document.createElement('figure')
+            const caption = document.createElement('figcaption')
+            caption.textContent = pose
+              ? yaw + sample + '°'
+              : (time > movie.finish ? '+' : '') +
+                (time > movie.finish ? time - movie.finish : time).toFixed(2) +
+                's · ' +
+                dive.d.toFixed(1) +
+                'm'
+            if (side && world.player.monoRoot.visible) {
+              const blade = world.player.mono.object
+              const vertices = blade.geometry.attributes.position
+              const v = new Vector3()
+              let top = -Infinity
+              for (let j = 0; j < vertices.count; j++) {
+                top = Math.max(top, v.fromBufferAttribute(vertices, j).applyMatrix4(blade.matrixWorld).y)
+              }
+              caption.textContent += ' · blade ' + top.toFixed(2) + 'm'
+            }
+            card.tabIndex = 0
+            card.onclick = () => enlarge(tile)
+            card.onkeydown = (e) => {
+              if (e.key === 'Enter') enlarge(tile)
+            }
+            card.append(tile, caption)
+            grid.append(card)
+            await new Promise(requestAnimationFrame)
+          }
+          status.textContent = site.name + ' · ' + code + ' · ' + mode + ' · 9 frames · Click to enlarge'
+        } finally {
+          world.dispose()
+        }
+      }
+      render().catch((err) => {
+        status.textContent = err.message
+        console.error(err)
+      })
+    </script>
+  </body>
+</html>

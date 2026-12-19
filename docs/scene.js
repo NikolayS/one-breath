@@ -1,7 +1,7 @@
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.js'
 import { flotation } from './buoy.js'
 import { waterline } from './surface.js'
-import { Horizon } from './horizon.js'
+import { Horizon, pacificSwell } from './horizon.js'
 import { FrameBudget } from './performance.js'
 import * as T from './assets/three.module.min.js'
 import { Sea, V, group, mesh, cyl, ell, cube, line, connect, randGen } from './ocean.js'
@@ -645,14 +645,17 @@ export class DiveScene {
       const down = -0.072 + (PI + 0.072) * smooth(d.t / 1.88)
       tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.018 : 0.051)
       roll = PI * u
-      this.buoy.position.y = 0.011 + 0.011 * sin(2.1 * t + 0.39)
+      const swell = (x,z) => pacificSwell(d.site.id,x,z,t)
+      this.buoy.position.y = swell(0,-0.49) + 0.011 + 0.011 * sin(2.1 * t + 0.39)
       this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
+      this.buoy.rotation.x += swell(0,-.99) - swell(0,.01)
+      this.buoy.rotation.z += swell(.5,-.49) - swell(-.5,-.49)
       // Settle into the plate reach over the last metre and carry that
       // attitude into the first part of the turn.
       tilt = mix(tilt, PI - 0.057, pose.reach * (1 - smooth(u / 0.25)))
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
       lateral = air * 1.19 + turn * 0.33
-      const headroom = -0.498 + 0.012 * sin(t * 2.12) + 0.033 * pose.breath
+      const headroom = swell(lateral,-1.01) - 0.498 + 0.012 * sin(t * 2.12) + 0.033 * pose.breath
       root.position.set(
         lateral,
         mix(diveY + sway, headroom, air) - 0.04 * sin(PI * air),
@@ -725,7 +728,7 @@ export class DiveScene {
         const coming = smooth((meeting + 5 - depth) / 7)
         const tread = up ? air : 1
         s.root.position.set(-0.92, -depth - 0.15 + (1 - coming) * 8, mix(-0.72 + 0.07 * cos(t), -0.97, tread))
-        s.root.position.y = mix(s.root.position.y, -0.486 + 0.019 * sin(t * 1.9), tread)
+        s.root.position.y = mix(s.root.position.y, -0.486 + pacificSwell(d.site.id,-.92,-.97,t) + 0.019 * sin(t * 1.9), tread)
         s.root.rotation.set(0.036, 1.08, 0.04)
         s.animate({
           cycle: t * 0.68,
@@ -898,7 +901,8 @@ export class DiveScene {
     const anchor = this.player.root.position
     const finish = d.phase === 'protocol' || d.finished || d.up
     const wide = this.w > this.h
-    const bob = this.state.motion ? 0.012 * Math.sin(t * 0.94) : 0
+    const bob = (this.state.motion ? 0.012 * Math.sin(t * 0.94) : 0) +
+      0.42*pacificSwell(d.site.id,anchor.x,anchor.z,t)
     const arrival =
       this.arrivalTime != null && !finish && !this.state.view ? 1 - smooth(this.arrivalTime / 3.56) : 0
     const follow = finish ? air ** 1.45 : air ** 3.35

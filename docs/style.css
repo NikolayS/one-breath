@@ -4035,3 +4035,63 @@ kbd {
 @media (max-height: 475px) and (max-width: 690px) {
   .archTrail {display: none}
 }
+
+/* Keep the currently selected event and compatible equipment in view. */
+#hero .conditions { margin-bottom: clamp(12px,2.6vh,30px) }
+#kitLine { display:flex; align-items:center; gap:13px; margin-bottom:clamp(14px,2.4vh,26px) }
+#hero #kitLine button {
+  font-size:clamp(13px,1vw,17px); height:34px; min-height:0; padding:0; gap:6px;
+  font-weight:750; text-shadow:0 1px 6px #001b30; white-space:nowrap;
+}
+#kitLine button span { overflow:hidden; text-overflow:ellipsis }
+#hero #kitLine .kitGear { border-left:1px solid #defcff55; padding-left:13px; min-width:0; color:var(--aqua); max-width:270px }
+#hero #kitLine .kitGear svg { flex:none }
+#hero #kitLine .kitGear svg:last-child { width:13px; transform:rotate(-90deg) }
+#kitLine button:hover { text-decoration:underline }
+.shopLabel { display:none }
+header nav [data-do="shop"] { color:var(--aqua) }
+@media(max-width:960px){
+  .shopLabel { display:inline-flex; gap:6px; align-items:center; color:var(--aqua) }
+  header .cash { background:#073441cc; padding:7px 10px; border-radius:10px; border:1px solid #6affdd59; gap:6px }
+  header .cash svg { width:18px; height:18px }
+  #hero #kitLine button { font-size:13px }
+}
+@media(max-width:540px){
+  header .cash > svg, header .cash > i, header .cash #balance { display:none }
+  header .cash { padding:8px; font-size:13px }
+  #kitLine { gap:9px; margin-bottom:12px }
+  #hero #kitLine .kitGear { padding-left:9px }
+  #hero #kitLine .kitEvent { flex-shrink:0 }
+  #hero #kitLine button { font-size:12px; gap:4px }
+  #hero .conditions { margin-bottom:9px }
+}
+@media(max-width:405px){
+  header .logo { font-size:16px; gap:5px }
+  header .tools { gap:4px }
+  header .shopLabel { gap:4px }
+  header .tools .icon { width:28px }
+  header .logo img { width:28px; height:28px }
+}
+@media(max-width:359px){ header .logo span { display:none } }
+@media(max-height:540px) and (orientation:landscape){
+  #hero #kitLine button { height:24px }
+  #kitLine { margin-bottom:6px }
+  #hero .conditions { margin:8px 0 4px }
+}
+.community p { flex:1 }
+.community .row { gap:14px; justify-content:space-between }
+#coveLink { color:var(--aqua); font-weight:800 }
+#hints:has(#coveLink:not([hidden])) .watchLive { display:none }
+@media (max-width:1150px) and (orientation:landscape){
+  #bottom #hints { display:grid; grid-template-columns:1fr auto; gap:4px 10px; font-size:13px; width:auto }
+  #bottom #hints :is(.watchLive,#coveLink,#archLink) { grid-column:1/-1; justify-content:flex-start }
+  #bottom #hints:has(#archLink:not([hidden])) .watchLive { display:none }
+  #bottom #hints button { min-height:25px; height:auto }
+}
+@media (max-height:540px) and (max-width:740px) and (orientation:landscape){
+  #bottom #destinations { display:flex; gap:6px; width:auto }
+  #bottom #destinations .thumb:nth-child(4),#bottom #destinations .thumb:nth-child(5) {display:none}
+}
+@media(max-width:390px) and (orientation:portrait){
+  #bottom #hints:has(#coveLink:not([hidden])) { font-size:11px; gap:5px }
+}

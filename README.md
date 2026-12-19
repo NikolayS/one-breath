@@ -8,6 +8,12 @@ A single-player Three.js freediving game for WebGL 2 browsers. The default is a 
 
 Breathe normally while playing. The game clock, reserve, pressure warnings, buoyancy, stamina, equipment benefits and judging are simplified for play. Never use the game as a dive plan, breath-hold timer or training program. [DAN freediving safety](https://world.dan.org/alert-diver/article/freediving-safety-awareness/)
 
+## Share a link
+
+Copy the address as you navigate. Try [Records](https://nikolays.github.io/one-breath/#records), [Athletes](https://nikolays.github.io/one-breath/#records/athletes), [Gear shop](https://nikolays.github.io/one-breath/#shop), [your equipped gear](https://nikolays.github.io/one-breath/#shop/equipped), [Dive shops and communities](https://nikolays.github.io/one-breath/#guide/communities) or [Deep pools](https://nikolays.github.io/one-breath/#guide/pools). Links open the same section on another device. Your credits, selected kit and logbook stay in your browser.
+
+[La Jolla Cove](https://nikolays.github.io/one-breath/#site-30) includes a second [offshore viewpoint toward Children’s Pool](https://nikolays.github.io/one-breath/#site-70). Both count as one passport stamp. The [City of San Diego](https://www.sandiego.gov/lifeguards/beaches/pool) describes the separate beach and its seasonal access restrictions.
+
 ## A full dive
 
 Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.
