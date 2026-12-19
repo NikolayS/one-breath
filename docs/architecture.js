@@ -109,7 +109,9 @@ export function reefGarden(world) {
     if (position.x < -10 || position.x > 5.4 || position.y < -32 || position.y > -1.35) continue
     const base = V(rand() * 0.83 - 0.415, 0.36 + rand() * 0.47, -0.83)
     base.applyQuaternion(axis.invert()).normalize().multiplyScalar(0.79).applyMatrix4(pivot)
-    if (base.y > -1.14 || base.z > 6.45 || base.z < 3.26) continue
+    // At the lip even a planted fan can look airborne when the rock
+    // blends into sunlit water. Stay below the translucent part.
+    if (base.y > -3.75 || base.z > 6.45 || base.z < 3.26) continue
     mounts.push({ base, rock: i })
   }
   const count = Math.min(world.low ? 43 : 108, mounts.length)

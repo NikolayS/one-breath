@@ -7,36 +7,38 @@ import { Group, Matrix4, MeshBasicMaterial } from '../docs/assets/three.module.m
 import { cameraScene } from './camera-scene.mjs'
 import { cliff } from '../docs/scene.js'
 import { V } from '../docs/ocean.js'
-for (const low of [true, false]) {
-  const scene = new Group()
-  const world = {
-    scene,
-    low,
-    dive: new Dive({ code: 'CWT', site: sites[1], target: 30 }),
-    sea: { mat: () => new MeshBasicMaterial(), reefMaterial: () => new MeshBasicMaterial() },
-  }
-  cliff(world)
-  const { anchors, bushes } = reefGarden(world)
-  assert(anchors.length > 18)
-  const matrix = new Matrix4()
-  let top = -10
-  for (const { base, rock, part, first } of anchors) {
-    bushes[part].getMatrixAt(first, matrix)
-    const planted = V(0, -0.5, 0).applyMatrix4(matrix)
-    assert(planted.distanceTo(base) < 0.00001, 'Detached stem')
-    world.reefRocks.getMatrixAt(rock, matrix)
-    assert(planted.applyMatrix4(matrix.invert()).length() < 0.83, 'Coral hovering above rock')
-  }
-  for (const bush of bushes) {
-    const position = bush.geometry.attributes.position
-    for (let i = 0; i < bush.count; i++) {
-      bush.getMatrixAt(i, matrix)
-      for (let j = 0; j < position.count; j++)
-        top = Math.max(top, V().fromBufferAttribute(position, j).applyMatrix4(matrix).y)
+for (const site of sites.filter((s) => ['reef', 'dahab'].includes(s.water)))
+  for (const low of [true, false]) {
+    const scene = new Group()
+    const world = {
+      scene,
+      low,
+      dive: new Dive({ code: 'CWT', site, target: Math.min(30, site.max) }),
+      sea: { mat: () => new MeshBasicMaterial(), reefMaterial: () => new MeshBasicMaterial() },
     }
+    cliff(world)
+    const { anchors, bushes } = reefGarden(world)
+    assert(anchors.length > 18)
+    const matrix = new Matrix4()
+    let top = -10
+    for (const { base, rock, part, first } of anchors) {
+      assert(base.y <= -3.75, site.name + ' root is in translucent limestone')
+      bushes[part].getMatrixAt(first, matrix)
+      const planted = V(0, -0.5, 0).applyMatrix4(matrix)
+      assert(planted.distanceTo(base) < 0.00001, 'Detached stem')
+      world.reefRocks.getMatrixAt(rock, matrix)
+      assert(planted.applyMatrix4(matrix.invert()).length() < 0.83, 'Coral hovering above rock')
+    }
+    for (const bush of bushes) {
+      const position = bush.geometry.attributes.position
+      for (let i = 0; i < bush.count; i++) {
+        bush.getMatrixAt(i, matrix)
+        for (let j = 0; j < position.count; j++)
+          top = Math.max(top, V().fromBufferAttribute(position, j).applyMatrix4(matrix).y)
+      }
+    }
+    assert(top < -0.57, 'Coral breaches the surface in the above-water camera')
   }
-  assert(top < -0.57, 'Coral breaches the surface in the above-water camera')
-}
 for (const site of sites) {
   const d = new Dive({ site, target: site.pool ? 50 : 10, code: site.pool ? 'DYN' : 'CWT' })
   const s = (d.drift = new SurfaceSwim(d))

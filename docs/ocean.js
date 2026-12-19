@@ -488,7 +488,11 @@ export class Sea {
      col=mix((.54+albedo)*col*vec3(.79,1.16,.98),sugar,ledge);
      #endif
      vec3 rock=fogMix(col*(1.-.86*fade),P);
-     #ifndef SAND_BANK
+     #ifdef SAND_BANK
+     // The chamber widens beyond visibility. Match the surrounding water
+     // before the last row of the bank leaves the view frustum.
+     if(P.y < -17.) rock=mix(rock,openRay(normalize(P-cameraPosition)),smoothstep(17.,29.,-P.y));
+     #else
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.
      if(P.y>-5.2){

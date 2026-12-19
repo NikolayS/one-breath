@@ -164,12 +164,23 @@ function upperBody(body, p) {
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
   const pitch = (lag, gain) => arch - wave * gain * sin(phi + lag) - 0.043 * pose
-  const yaw = rock + 0.016 * sin(time * 0.67)
+  // Let the rib cage follow a glance toward the safety diver. The
+  // shoulder stays mobile while the far hand supports the torso.
+  const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) : 0
+  const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
+  const yaw = rock + 0.016 * sin(time * 0.67) + orient
   Hips.q.copy(xyz(-0.267 * wave * sin(phi + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
   Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78, yaw * 0.25))
   Spine1.child(Spine, xyz(pitch(1.46, 0.315), yaw * 0.7))
-  Spine2.child(Spine1, xyz(pitch(2.31, 0.122), yaw, -0.036 * power * sin(phi) * (pull ? 1 : 0)))
+  Spine2.child(
+    Spine1,
+    xyz(
+      pitch(2.31, 0.122),
+      yaw,
+      -0.036 * power * sin(phi) * (pull ? 1 : 0) - support * (0.048 - 0.104 * p.breath),
+    ),
+  )
   const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance
   const nod =
     0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98) + 0.131 * pulse(p.acknowledge, 0.59, 0.87, 0.89, 1.27)
@@ -380,7 +391,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const support = s < 0 && !pool && !p.safety ? pose * (1 - release) : 0
   if (support > 0) {
     if (p.anchor) target.lerp(p.anchor, smooth((pose - 0.62) / 0.35) * (1 - release))
-    pole.lerp(V(-0.55, -1, -0.6), smooth((pose - 0.32) / 0.68) * (1 - release))
+    pole.lerp(V(-0.55, -1, -0.46), smooth((pose - 0.32) / 0.68) * (1 - release))
     pole.y -= 0.63 * sin(PI * pose) * (1 - release)
     pole.x -= 0.41 * sin(PI * pose) * (1 - release)
     if (p.rest) pole.applyAxisAngle(X, 1.19 * p.rest)
@@ -557,12 +568,18 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact) {
       if (thumb) {
         desired.set(0.41 - 0.212 * k + 0.28 * open, 1, -s * (0.41 - 0.12 * high))
         desired.lerp(V(0.24 - 0.48 * k, 0.84, -s * (0.92 - 0.26 * k)), curl)
-        desired.z -= 0.232 * contact
+        desired.z -= 0.176 * contact
         desired.lerp(V([0.85, 0.67, 0.04][k], [0.36, 0.68, 0.96][k], -s * [0.39, 0.33, 0.21][k]), ok)
       } else if (index) {
         desired.lerp(V([0.7, 0.9, 0.39][k], [0.64, -0.07, -0.84][k], -s * [0.31, 0.38, 0.34][k]), ok)
       } else {
         desired.lerp(V((3 - i) * 0.15, 1, -s * 0.08), ok)
+      }
+      // The buoy is a curved support. Settle the long middle digits over
+      // its crown and let the little finger rest on the near shoulder.
+      if (!thumb && contact > 0) {
+        const close = [0, 0.014, 0.078, 0.051, -0.021][i] * contact * [0.5, 1.4, 1.53][k]
+        desired.applyAxisAngle(X, close)
       }
       desired.normalize().applyQuaternion(palm)
       if (pinch > 0)

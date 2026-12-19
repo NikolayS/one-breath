@@ -142,8 +142,9 @@ export function strokePose(d, cycle, time) {
   const voice = d.protocol === 3 ? Math.max(0, since - voiceTime) : 0
   const final = d.phase === 'count' ? smooth(1 - d.count / 2.56) : 0
   const filled = ready ? final : !up && !surface ? 1 - smooth(depart / 1.05) : 0
-  const rest = 0.12 + 0.36 * Math.sin(time * 1.19)
-  const restMouth = 0.1 + 0.11 * Math.cos(time * 1.19)
+  const rhythm = time * 1.19 + .31*Math.sin(.68*time) + .47*Math.sin(.35*time)
+  const rest = 0.12 + (0.36 + .037*Math.sin(.54*time)) * Math.sin(rhythm + .14*Math.sin(rhythm))
+  const restMouth = 0.1 + 0.11 * Math.cos(rhythm)
   const breath = surface ? 0.28 + 0.47 * Math.sin(5.3 * since) : air * (rest * (1 - filled) + filled * 1.23)
   // Brief vowel closures followed by a release of tension around the eyes.
   const vowel = (peak, width) => Math.exp(-(((voice - peak) / width) ** 2))
@@ -163,7 +164,7 @@ export function strokePose(d, cycle, time) {
         : Math.sqrt(d.mouthfill) * smooth((d.t - d.fillTime) / 0.39) * (up ? 1 - smooth(turn / 0.8) : 1),
     duck,
     // The athlete looks toward the safety swimmer before facing the line.
-    glance: ready ? -0.42 * (1 - final) * smooth((Math.sin(time * 0.94 - 0.94) - 0.34) / 0.61) : 0,
+    glance: ready ? -0.37 * (1 - final) * smooth((Math.sin(time * 0.86 - 0.94 + .62*Math.sin(time*.43)) - 0.34) / 0.61) : 0,
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
     handRelease: d.protocol >= 2 ? smooth((since - handTime - 0.88) / 0.67) : 0,
     signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
