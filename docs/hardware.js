@@ -50,7 +50,7 @@ void main(){
    result+=vec3(.21,.86,.94)*(.12+.72*max(0.,r.y)+water*.4)+light*glint*.52;
    result+=vec3(.77,.49,.19)*pow(max(dot(r,normalize(vec3(.4,.53,.93))),0.),16.)*.74;
    if (loaded>.5 && P.y>-.015){
-     vec3 land=panorama(r);
+     vec3 land=panorama(forestRay(P,r));
      vec3 sea=mix(vec3(.038,.217,.255),vec3(.68,.906,.93),.15+water*.59+glint*.26);
      vec3 env=mix(sea,land,smoothstep(-.016,.012,r.y));
      vec3 metal=vec3(.43,.83,.92)+vec3(.43,.17,.03)*edge;

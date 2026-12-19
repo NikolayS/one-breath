@@ -1595,11 +1595,19 @@ function drawHud() {
   }
   if (away) {
     setText('act','Swim')
-    title = away.returning ? 'Returning' : away.nearSteve ? 'Steve is sleeping' : 'Free swim'
-    const lead = away.angelita && !away.nearSteve && away.age < 7 ? 'Look for Steve on the log ahead.' : 'Drag to steer.'
-    hint = away.returning ? '' : away.nearSteve ? 'A quiet corner of Angelita' :
+    const steve = away.nearSteve && away.logDistance < 1.84
+    const steer = touchHints.matches ? 'Drag' : 'Drag or use A and D'
+    const lead = away.angelita && away.age < 7 && Math.abs(away.gaze) < .33
+      ? 'Look for Steve on the log ahead.' : steer + ' to steer.'
+    title = away.returning ? 'Returning' : steve ? 'Steve is sleeping' : away.atBank ? 'Jungle edge' : 'Free swim'
+    hint = away.returning ? '' : steve ? steer + ' to follow the shore.' :
+      away.atBank ? steer + ' to turn along the bank.' :
       (touchHints.matches ? 'Hold Swim. ' : 'Hold Space or W. ') + lead
-    setText('location',away.distance.toFixed(1) + (pool ? ' m from start' : ' m from buoy'))
+    const metres = away.distance.toFixed(1)
+    setText('location', away.forest && !away.returning
+      ? (away.nearSteve ? 'Log ' + away.logDistance.toFixed(1) : 'Shore ' + away.bankDistance.toFixed(1)) +
+        ' m · Buoy ' + metres + ' m'
+      : metres + (pool ? ' m from start' : ' m from buoy'))
   }
   const message = title ? '<b>' + title + '</b><small>' + hint + '</small>' : ''
   if (message !== lastPrompt) {

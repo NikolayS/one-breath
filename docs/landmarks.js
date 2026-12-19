@@ -8,6 +8,8 @@ import { passingAnimal, shoreAnimals } from './wildlife.js'
 import { coastalTraffic } from './pacific-surface.js'
 import { harborSeal } from './sea-lion.js'
 import { sandstoneLedges } from './shore-life.js'
+import { forestSites, bankRadius } from './drift.js'
+import { smooth } from './engine.js'
 const { PI, sin, cos, abs } = Math
 const tau = 2 * PI
 
@@ -55,7 +57,11 @@ function shaft(w, rng, feature) {
       0.21 * cos(19 * a - d * 0.63) +
       0.15 * sin(d * 2.77 + 11 * a) +
       rng() * 0.2
-    pos.setXYZ(i, x * radius, -d, z * radius)
+    // Meet the surface shelf outside the swimming area, then narrow
+    // gradually into the original cave neck.
+    const lip = forestSites.includes(w.dive.site.id)
+      ? (bankRadius + .71 - radius) * smooth((4.4 - d) / 3.21) : 0
+    pos.setXYZ(i, x * (radius+lip), -d, z * (radius+lip))
   }
   closedRows(wall, wall.parameters.radialSegments)
   mesh(scene, wall, hard)

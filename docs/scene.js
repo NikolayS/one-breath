@@ -4,7 +4,8 @@ import { rootCurtain } from './deadwood.js'
 import { Strata } from './strata.js'
 import { waterColumn } from './layers.js'
 import { restingCroc } from './steve.js'
-import {driftPose,driftCamera} from './drift.js'
+import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './drift.js'
+import { forestBank } from './bank.js'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.js'
 import { flotation } from './buoy.js'
 import { lanyard } from './lanyard.js'
@@ -217,6 +218,7 @@ export function cliff(world) {
       0.33 * rng()
     x += rng() * 0.18
     y += rng() * 0.18
+    if (forestSites.includes(dive.site.id)) z += (bankRadius-4.4)*smooth((y+5)/3.8)
     pos.setXYZ(i, x, y, z)
   }
   geo.computeVertexNormals()
@@ -524,6 +526,7 @@ export class DiveScene {
         cliff(this)
         this.silversides = shoal(this)
         if (dive.site.id === 2) this.steve = restingCroc(this)
+        if (forestSites.includes(dive.site.id)) this.bank = forestBank(this)
         landmarks(this)
         const layers = waterColumn(dive.site.id)
         if (layers) this.strata = new Strata(this, layers)
@@ -709,6 +712,7 @@ export class DiveScene {
     this.alpha = d.drift?.cycle ?? d.filmPhase ?? d.cycle
     pose.cycle = this.alpha
     body.animate(pose)
+    if (d.drift) floatHead(body, pose, pacificSwell(d.site, root.position.x, root.position.z, t))
     // Hold the swimmer's viewpoint until the airways clear the water.
     // The protocol then cuts to the judge, who needs to see the face and hands.
     const first = this.state.view === 2 && !surface && !d.drift
@@ -737,6 +741,7 @@ export class DiveScene {
         this.bag.position.y = -d.d + 1.5
       }
       this.steve?.(t,depth)
+      if (this.bank) this.bank.visible = depth < 8
       this.school?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
       this.animalPass?.(t, depth)
@@ -985,8 +990,8 @@ export class DiveScene {
     // Keep the curved seawall and the tower in the same portrait shot.
     const coastAngle = d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
-      (d.pool ? this.player.root.rotation.y : finish ? 0.19 : chase ? -0.68 : coastAngle) +
-      (d.drift ? d.drift.gaze : this.yaw) + 0.74*rest -
+      (d.pool ? (d.drift ? 0 : this.player.root.rotation.y) : finish ? 0.19 : chase ? -0.68 : coastAngle) +
+      (d.drift ? 0 : this.yaw) + 0.74*rest -
       0.346 * arrival
     const above = V(
       center.x + sin(orbit) * dist,

@@ -39,6 +39,8 @@ Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up*
 
 Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim**, **W** or **Space**. Drag to steer, or use **A** and **D**. Use **Back to buoy** or **T** to return. You can take photographs along the way. Time, reserve and points stay unchanged. In [Cenote Angelita](https://nikolays.github.io/one-breath/#float-2), look on the fallen tree for Steve, a fictional sleeping crocodile.
 
+At Angelita, [El Pit](https://nikolays.github.io/one-breath/#float-35), [Carwash](https://nikolays.github.io/one-breath/#float-36) and [Zapote](https://nikolays.github.io/one-breath/#float-37), the jungle edge has a 3D shoreline. Watch the distance to shore under the site name. At Angelita, swim straight ahead to see Steve or turn to either side of the log to explore the roots. Release **Swim** to glide and tread water. The banks and distances are built for the game and approximate the scenery.
+
 ## A full dive
 
 Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.

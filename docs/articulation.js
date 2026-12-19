@@ -54,12 +54,14 @@ export function limb(body, index, arm) {
 // knee, heel and blade peaks, and independent scissoring for separate fins.
 function lowerBody(body, p) {
   const { phi, mono, bare, power, turn, pose, style, entry, time, f } = p
+  const kicking = p.drift && !mono && style !== 'bi'
   const legPower = power * (mono || style === 'bi' ? 1 : 0)
   const coast = p.flow * (1 - power) * (1 - entry) * (1 - turn)
   const tuck = turn * 0.82 + (p.duck ? 0 : entry * 0.94)
-  const sink = pose * (0.47 - 0.32 * p.drift * power) * (1 - p.rest * 0.72)
-  const recovery = bare ? power * pulse(f, 0.37, 0.605, 0.632, 0.82) : 0
-  const sweep = bare ? power * pulse(f, 0.5, 0.64, 0.69, 0.83) : 0
+  const floating = pose * (1 - p.trim)
+  const sink = floating * 0.47 * (1 - p.rest * 0.72)
+  const recovery = bare || kicking ? power * pulse(f, 0.37, 0.605, 0.632, 0.82) : 0
+  const sweep = bare || kicking ? power * pulse(f, 0.5, 0.64, 0.69, 0.83) : 0
   const rest = style === 'static' ? 1 : 0.19
   const hips = body.suit.bones.Hips
   // The hips ride across the swimming axis while the upper chest stays
@@ -72,9 +74,11 @@ function lowerBody(body, p) {
       { side: s, hi, mid, lo } = leg
     // The extension is quicker than the recovery. Both ankles stay locked
     // together in a monofin, while each bifin trails its own leg.
-    const cycle = phi + (mono ? 0 : i * PI)
+    const cycle = phi * (p.drift && !mono ? 2 : 1) + (mono ? 0 : i * PI)
+    const tread = p.drift * (1 - p.trim)
+    const paddle = time * 2.4 + (mono ? 0 : i * PI)
     const ph = cycle + (mono ? 0.16 : 0.105) * sin(cycle - 0.63)
-    const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58)
+    const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 : 0.347 * sin(ph - 0.43) + 0.077
     // A hand turn can reverse simulated velocity in one step. The feet
     // remain crossed under their own momentum until the knees tuck.
@@ -82,9 +86,10 @@ function lowerBody(body, p) {
     const hip =
       trail * (0.043 + s * 0.103) +
       fin * travel +
-      recovery * 0.59 +
+      recovery * (0.59 + 0.26 * p.drift) +
       0.056 +
       sink +
+      tread * (0.067 * sin(paddle) - 0.068) +
       coast * 0.027 * sin(1.72 * time + 0.25) +
       tuck * 0.93 +
       (p.duck ? p.duck.hip * p.duck.blend : 0) +
@@ -93,7 +98,8 @@ function lowerBody(body, p) {
       0.094 +
       fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) : 0.205 + 0.202 * sin(ph + 0.65)) +
       1.53 * recovery +
-      0.71 * pose * (1 - p.drift * power) * (1 - 0.74 * p.rest) +
+      0.71 * floating * (1 - 0.74 * p.rest) +
+      0.124 * tread * sin(paddle + 0.94) +
       0.83 * turn +
       (p.duck ? 0.026 : 0.24) * entry
     const spread =
@@ -116,7 +122,7 @@ function lowerBody(body, p) {
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
     const yaw = mono ? 0 : s * (0.03 + 0.95 * sweep)
     const ankle = xyz(
-      pitch + 1.025 - 0.84 * recovery - 0.58 * pose * (1 - p.rest),
+      pitch + 1.025 - 0.84 * recovery - 0.58 * floating * (1 - p.rest),
       yaw,
       s * (mono ? 0 : 0.21 * sweep),
     )
@@ -159,7 +165,7 @@ function upperBody(body, p) {
   const { mono, phi, power, turn, pose, entry, time, eq, reach, pool, pull, bare, f, signal } = p
   const { Hips, Spine, Spine1, Spine2, Neck, Head } = body.suit.bones
   const wave = p.wave
-  const rock = (pull ? 0.157 : mono || bare ? 0 : 0.063) * sin(phi - 0.46) * power
+  const rock = (pull ? 0.157 : mono || bare ? 0 : 0.063) * sin(phi - 0.46) * power * (1 - p.drift)
   const arch = (bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry + 0.24 * turn
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
@@ -168,25 +174,27 @@ function upperBody(body, p) {
   // shoulder stays mobile while the far hand supports the torso.
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) : 0
   const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
-  const yaw = rock + 0.016 * sin(time * 0.67) + orient + 0.265 * p.drift * power * sin(phi - 0.76)
+  const yaw =
+    rock + 0.016 * sin(time * 0.67) + orient + 0.052 * p.drift * power * sin(phi - 0.76) - 0.145 * p.bank
   Hips.q.copy(xyz(-0.267 * wave * sin(phi + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
-  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78, yaw * 0.25))
-  Spine1.child(Spine, xyz(pitch(1.46, 0.315), yaw * 0.7))
+  const lift = p.trim * (0.3 - 0.046 * p.flow * cos(phi))
+  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29, yaw * 0.25))
+  Spine1.child(Spine, xyz(pitch(1.46, 0.315) - lift * 0.65, yaw * 0.7))
   Spine2.child(
     Spine1,
     xyz(
-      pitch(2.31, 0.122),
+      pitch(2.31, 0.122) - lift,
       yaw,
       -0.036 * power * sin(phi) * (pull ? 1 : 0) - support * (0.048 - 0.104 * p.breath),
     ),
   )
-  const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance
+  const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank
   const nod =
     0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98) + 0.131 * pulse(p.acknowledge, 0.59, 0.87, 0.89, 1.27)
   const chin =
     nod -
-    0.7 * p.drift * power +
+    1.27 * p.trim +
     0.061 +
     0.29 * entry +
     0.27 * turn +
@@ -195,13 +203,13 @@ function upperBody(body, p) {
     0.135 * reach -
     0.13 * p.breath -
     0.072 * p.rest
-  Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw + look * 0.5))
+  Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw + look * 0.5, -0.17 * p.bank * p.trim))
   Head.child(
     Neck,
     xyz(
       chin + 0.055 * wave * sin(phi + 3.31),
       yaw + look + 0.05 * sin(time * 0.76),
-      0.038 * sin(time * 0.51) - 0.079 * eq,
+      0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim,
     ),
   )
   body.head.position.copy(Head.pos)
@@ -316,20 +324,28 @@ function stroke(arm, p) {
         )
       : V(s * (0.372 + 0.057 * scull), 0.263 + 0.031 * sin(time * 1.72), 0.286 + 0.055 * scull)
   if (p.drift) {
-    const beat = phi + (s < 0 ? PI : 0)
-    restingHand.lerp(
-      V(
-        s * (0.33 + 0.09 * sin(beat) + 0.082 * power),
-        0.21 + 0.05 * cos(beat) + power * (0.17 + 0.41 * sin(beat)),
-        0.35 + (0.083 + 0.14 * power) * cos(beat),
-      ),
-      p.drift,
-    )
+    // Head-up breaststroke with a quiet glide. Sweep out below the
+    // surface, gather under the chin, then slip both hands forward.
+    const beat = phi + 0.055 * s - 0.39 * sin(phi)
+    const catchWater = sin(beat),
+      glide = cos(beat)
+    const width = 0.265 + 0.163 * catchWater - 0.095 * cos(2 * beat)
+    const reach = 0.815 + 0.209 * glide - 0.038 * sin(2 * beat)
+    const cup = 0.334 + 0.013 * catchWater + 0.004 * glide
+    const idle = V(s * (0.389 + 0.093 * scull), 0.298 + 0.022 * cos(time * 2.2 + s), 0.327 - 0.041 * scull)
+    idle.lerp(V(s * width, reach, cup), p.trim)
+    // Folding from a long reach into the vertical tread takes the wrists
+    // down around the chin. A straight interpolation lifts them into air.
+    const fold = sin(PI * p.trim)
+    idle.y -= 0.106 * fold
+    idle.z += 0.076 * fold
+    restingHand.lerp(idle, p.drift)
   }
   if (p.rest && s > 0)
     restingHand.lerp(V(0.41 + 0.059 * scull, 0.023, 0.075 + 0.028 * sin(time * 1.71)), p.rest)
   hand.lerp(restingHand, smooth(pose))
   stretch *= 1 - smooth(pose)
+  if (p.drift) stretch += p.trim * 0.32 * smooth((hand.y - 0.806) / 0.2)
   if (p.duck && p.duck.release > 0 && !bare) {
     // Hands enter ahead of the crown. One palm slips off the float
     // slightly later, then both lengthen into the vertical streamline.
@@ -375,6 +391,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const origin = shoulder.to
   const target = Spine2.point(hand)
   const pole = V(s * (1.06 + 0.35 * sweep), -0.39 - 0.31 * pinch, -0.21 + 0.38 * pinch - 0.49 * sweep)
+  if (p.drift) pole.lerp(V(s * 0.72, -0.79, 0.04).applyQuaternion(Spine2.q), p.drift)
   const hold = p.pull
     ? (p.duck ? smooth((p.duck.time - 2.09) / 0.68) : 1) *
       grip *
@@ -475,6 +492,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
       0.96 * carrying,
   )
   const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), high * 0.78)
+  if (p.drift) point.lerp(V(s * 0.18 * sin(2.83 * time), -0.072, 1), 0.39 * (1 - p.trim) * p.drift)
+  if (p.trim) point.lerp(V(-s * 0.18, 0.93, 0.33).applyQuaternion(Spine2.q), 0.47 * p.trim)
   if (hold > 0) point.lerp(V(-s * 0.694, 0.054, 0.718), hold)
   if (pinch > 0) point.lerp(V(-s * 0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
   if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), 0.79 * doff)
@@ -489,6 +508,10 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, -s * 1.51, hold)
   twist = mix(twist, -s * 2.93, pinch)
   twist = mix(twist, -0.87, doff) - 0.54 * carrying - 0.21 * ok
+  if (p.drift) {
+    const feather = mix(0.31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)), 0.26 * sin(p.phi - 0.41), p.trim)
+    twist += s * feather * p.drift
+  }
   // Change the reference meridian near the face. This avoids the
   // antipodal direction as the wrist rolls back to unseal the mask.
   const ref = V(0, pose * 0.89, 1).normalize()
@@ -630,6 +653,8 @@ export function articulate(body, params) {
     style,
     duck: params.duck,
     drift: params.drift || 0,
+    trim: params.trim || 0,
+    bank: params.bank || 0,
     rest: params.rest || 0,
     freefall: params.freefall || 0,
     pinchSide: params.pinchSide || 1,
@@ -660,7 +685,10 @@ export function articulate(body, params) {
     entry,
     breath,
     mono: style === 'mono',
-    wave: style === 'mono' ? power * (1 - 0.86 * turn) * (1 - pose) * (1 - entry) * (1 - reach) : 0,
+    wave:
+      style === 'mono'
+        ? power * (1 - 0.86 * turn) * (1 - pose + 0.49 * (params.trim || 0)) * (1 - entry) * (1 - reach)
+        : 0,
     bare: style === 'bare',
     pull: style === 'pull',
   }

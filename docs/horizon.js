@@ -2,6 +2,7 @@ import * as T from './assets/three.module.min.js'
 import { asset } from './media.js'
 import { pacificSky, pacificWaves, windSea } from './pacific.js'
 import { V, valueNoise } from './ocean.js'
+import { bankRadius, forestSites } from './drift.js'
 
 import { seaState, displacement } from './swell.js'
 export { displacement as pacificSwell }
@@ -84,6 +85,16 @@ export const skyCode = `
 uniform sampler2D coast,outlook;
 uniform sampler2D leaves;
 uniform float forest;
+// Project from the actual eye (or reflection point) onto a finite dome
+// just beyond the roots. At the centre the atlas mapping is unchanged.
+vec3 forestRay(vec3 origin,vec3 ray){
+ if(forest<.5) return ray;
+ const float radius=${(bankRadius+1.6).toFixed(2)};
+ vec3 d=normalize(ray);
+ float b=dot(origin,d);
+ float tHit=sqrt(max(0.,b*b+radius*radius-dot(origin,origin)))-b;
+ return normalize(origin+d*max(.0,tHit));
+}
 uniform vec2 forecast;
 uniform float offshore,loaded,north,enclosed,pacific;
 uniform vec3 nearShore,farShore;
@@ -314,6 +325,7 @@ uniform mat4 mirrorView;
 uniform vec3 eye,tint,channel;
 uniform vec2 origin,escort;
 uniform vec3 handL,handR;
+uniform vec4 swimming;
 uniform vec4 contact;
 uniform float buoy,bodyNear,escortNear;
 uniform vec3 fabric;
@@ -331,7 +343,7 @@ float linearZ(vec2 uv){
 }
 vec3 air(vec2 uv,vec3 ray,float range){
  vec3 b=texture2D(colorImage,uv).rgb;
- return range<farClip*.99?b:panorama(ray);
+ return range<farClip*.99?b:panorama(forestRay(eye,ray));
 }
 // Analytic directional waves and slope derivatives. Their summed displacement
 // sets the contact line against the athlete, the lane lines and the float.
@@ -390,7 +402,9 @@ void main(){
  // Suppress runaway magnification if the crest momentarily rises
  // above the camera's optical centre.
  float hor=max(.022,eye.y)/max(.0001,-ray.y);
- if(ray.y>=-.0005||hor>96.){
+ // A downward ray can hit the trees before it hits water. In that case
+ // no water exists at the hypothetical intersection behind the shore.
+ if(ray.y>=-.0005||hor>96.||(forest>.5&&length(eye.xz+ray.xz*hor)>${(bankRadius+1.55).toFixed(2)})){
    gl_FragColor=vec4(air(at,ray,sceneZ),1.);
    return;
  }
@@ -429,6 +443,26 @@ void main(){
    float b=length(here-escort);
    occlusion=.40*bodyNear*(1.-smoothstep(.126,.391,a))+.28*escortNear*(1.-smoothstep(.121,.343,b));
    slope+=(wake(here,handL)+wake(here,handR))*nearFade;
+   if(swimming.z>.002){
+     // Shoulder bow wave curls out on each side and decays behind the
+     // fins. Travel in metres keeps the ripples in the water on a glide.
+     vec2 axis=swimming.xy;
+     vec2 across=vec2(axis.y,-axis.x);
+     vec2 d=here-origin;
+     float trail=.64-dot(d,axis);
+     float x=dot(d,across);
+     float gap=abs(x)-(.125+.24*trail);
+     float width=.12+.09*max(trail,0.);
+     float energy=swimming.z*nearFade*smoothstep(-.19,.36,trail)*(1.-smoothstep(.62,3.,trail));
+     float band=exp(-abs(gap)/width);
+     float rolls=sin(55.*gap-4.7*t+wave.x*45.);
+     slope+=energy*band*(across*sign(x)+.24*axis)*rolls*.128;
+     float kick=exp(-abs(trail-1.81)*2.8-abs(x)*3.7)*(.67+.33*cos(13.*trail-swimming.w));
+     slope+=energy*capillary(here*1.53+vec2(t*.02))*(2.4*band+5.1*kick);
+     crest+=energy*(band*.45+kick*.6)*smoothstep(.28,.81,texture2D(lightField,here*1.18+t*.093).g);
+     occlusion+=.26*energy*exp(-abs(x)*5.)*smoothstep(.0,.38,trail);
+   }
+   if(forest>.5)occlusion+=.62*smoothstep(7.75,9.53,length(here));
    if(buoy>.5){
      vec2 radial=here+vec2(0.,.49);
      float r=length(radial);
@@ -454,7 +488,7 @@ void main(){
  vec3 bounce=reflect(ray,normal);
  float returnAngle=bounce.y;
  bounce.y=max(.001,bounce.y);
- vec3 reflected=panorama(bounce);
+ vec3 reflected=panorama(forestRay(spot,bounce));
  // Filter distant mirror highlights as the angular size of a ripple
  // approaches a pixel. The land itself remains sharp above the waterline.
  {
@@ -502,7 +536,7 @@ void main(){
  c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),min(1.,crest*.73));
  c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-enclosed)*1.68;
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
- if(dist>17.)c=mix(c,panorama(ray),smoothstep(17.,82.,dist));
+ if(dist>17.)c=mix(c,panorama(forestRay(eye,ray)),smoothstep(17.,82.,dist));
  gl_FragColor=vec4(c,1.);
 }`
 
@@ -526,7 +560,7 @@ export class Horizon {
     }
     this.image = loadStrip(front, 'loaded')
     this.outlook = loadStrip(back, 'offshore')
-    if ([2,35,36,37].includes(id)) {
+    if (forestSites.includes(id)) {
       this.canopy = loadStrip({ path: 'assets/canopy.webp' }, 'forest')
       this.canopy.generateMipmaps = true
       this.canopy.minFilter = T.LinearMipmapLinearFilter
@@ -584,6 +618,7 @@ export class Horizon {
       escort: { value: new T.Vector2() },
       handL: { value: V() },
       handR: { value: V() },
+      swimming: { value: new T.Vector4() },
       buoy: { value: 0 },
       bodyNear: { value: 0 },
       escortNear: { value: 0 },
@@ -633,6 +668,10 @@ export class Horizon {
     if (escort) u.escort.value.set(escort.root.position.x, escort.root.position.z)
     u.buoy.value = world.buoy && world.lineGroup.visible ? 1 : 0
     u.bodyNear.value = nearby(player)
+    const swim = world.dive.drift
+    if (swim) u.swimming.value.set(Math.sin(swim.heading), Math.cos(swim.heading),
+      swim.speed * swim.away, 2 * Math.PI * swim.cycle)
+    else u.swimming.value.z = 0
     u.escortNear.value = nearby(escort)
     player.arms[0].end.getWorldPosition(u.handL.value)
     player.arms[1].end.getWorldPosition(u.handR.value)

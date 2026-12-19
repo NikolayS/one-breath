@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { SurfaceSwim } from '../docs/drift.js'
+import { SurfaceSwim, forestSites, bankRadius, logAt } from '../docs/drift.js'
+import { forestBank } from '../docs/bank.js'
 import { Dive } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { reefGarden } from '../docs/architecture.js'
@@ -118,3 +119,109 @@ for (const angle of [-1.9, -0.7, 1.88, 3.13, -3.13, 0, 4.75]) {
   )
   assert(s.done && speed < 1.56 && peak < 12 && posePeak < 12)
 }
+
+// Compare the real wrist and heel trajectories with the local waterline.
+// The neck is the tracking point through the transition to a vertical tread.
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
+  const w = cameraScene(0)
+  w.time = 0
+  const d = (w.dive = new Dive({ code, site: sites[2], target: 10 }))
+  const s = (d.drift = new SurfaceSwim(d))
+  const { root, suit, arms, legs } = w.player
+  const point = (p) => root.localToWorld(p.clone())
+  let high = -Infinity,
+    slip = 0,
+    wide = 0,
+    narrow = 10,
+    last,
+    fastest = 0,
+    lowest = 0,
+    kick = 0
+  for (let i = 0; i < 520; i++) {
+    s.step(1 / 60, i < 240, 0)
+    w.render(1 / 60)
+    const jaw = point(suit.bones.Head.point(V(0, 0.648, 0.11)))
+    high = Math.max(high, jaw.z)
+    slip = Math.max(slip, high - jaw.z)
+    assert(jaw.y > 0.03, code + ' submerged face')
+    if (i < 110 || i >= 240) continue
+    const [a, b] = arms.map((arm) => point(arm.fingers[2][2].pos))
+    const [left, right] = legs.map((leg) => point(leg.c))
+    const hip = point(suit.bones.Hips.pos)
+    assert(jaw.z - hip.z > 0.52 && hip.y > -0.25, code + ' vertical torso')
+    assert(Math.max(a.y, b.y) < 0.025 && Math.min(a.y, b.y) > -0.32, code + ' hand depth')
+    wide = Math.max(wide, b.x - a.x)
+    narrow = Math.min(narrow, b.x - a.x)
+    if (last) fastest = Math.max(fastest, a.distanceTo(last) * 60)
+    last = a
+    lowest = Math.min(lowest, left.y, right.y)
+    kick = Math.max(kick, Math.abs(left.y - right.y))
+  }
+  assert(wide > 0.88 && narrow > 0.045 && narrow < 0.2 && fastest < 3, code + ' uneven sweep')
+  assert(lowest > -0.55 && lowest < -0.21, code + ' trailing feet')
+  if (code === 'CWT') assert(kick < 0.015, 'Monofin feet separated')
+  if (code === 'CWTB') assert(kick > 0.14, 'Bifins moving together')
+  assert(slip < 0.025 && s.speed < 0.001 && s.trim < 0.02, code + ' sliding backward on release')
+}
+
+for (const id of forestSites) {
+  const d = new Dive({ code: 'CWTB', site: sites[id], target: 10 })
+  for (const low of [false, true]) {
+    const bank = forestBank({ scene: new Group(), dive: d, low, sea: { u: {} } })
+    assert(bank.layers.isEnabled(1), 'Missing shore reflection')
+    const g = bank.geometry
+    for (const attribute of Object.values(g.attributes)) assert(attribute.array.every(Number.isFinite))
+    assert(g.index.count / 3 < (low ? 65000 : 125000))
+    bank.geometry.dispose()
+    bank.material.dispose()
+  }
+  for (let i = 0; i < 36; i++) {
+    const s = (d.drift = new SurfaceSwim(d))
+    const angle = (i * Math.PI) / 18
+    for (let j = 0; j < 1100; j++) {
+      s.step(1 / 60, true, angle)
+      assert(s.bankDistance >= bankRadius - s.limit - 0.00001)
+      if (id === 2) assert(Math.hypot(Math.max(0, Math.abs(s.x - logAt.x) - 1.37), s.z - logAt.z) > 1.159)
+    }
+    assert(s.atBank || (id === 2 && s.logDistance < 2.22), 'Stuck before reaching the bank')
+    assert(s.speed < 0.01 && s.trim < 0.035, 'Stroke continued into a stationary obstacle')
+    const oldX = s.x,
+      oldZ = s.z
+    for (let j = 0; j < 210; j++) s.step(1 / 60, true, angle + Math.PI)
+    assert(Math.hypot(s.x - oldX, s.z - oldZ) > 1.6, 'Unable to swim away from the shore')
+    s.returnHome()
+    for (let j = 0; j < 850 && !s.done; j++) s.step(1 / 60, false, 0)
+    assert(s.done && s.distance < 0.001)
+  }
+}
+console.log('Surface glide, kicks, sculling and 144 shore approaches passed.')
+
+// Reproduce the portrait view, including steering during the initial
+// orbit and looking back from an obstacle before pressing Return.
+for (const id of [2, 4, 31]) {
+  const w = cameraScene(0)
+  const d = (w.dive = new Dive({ site: sites[id], code: id === 4 ? 'DYN' : 'CWT', target: 10 }))
+  w.camera.aspect = 390 / 679
+  w.w = w.host.clientWidth = 390
+  w.h = w.host.clientHeight = 679
+  for (let i = -18; i < 18; i++) {
+    w.time = 0
+    w.reset()
+    const s = (d.drift = new SurfaceSwim(d))
+    let lastView, lastPose
+    for (let j = 0; j < 1700 && !s.done; j++) {
+      if (j === 774) s.returnHome()
+      w.yaw = (i * Math.PI) / 18 + (Math.max(0, j - 600) / 60) * 1.28
+      s.step(1 / 60, true, w.yaw)
+      w.render(1 / 60)
+      if (lastView) {
+        assert(lastView.angleTo(w.camera.quaternion) < Math.PI / 18, 'Abrupt camera turn')
+        assert(lastPose.angleTo(w.player.root.quaternion) < Math.PI / 18, 'Abrupt body turn')
+      }
+      lastView = w.camera.quaternion.clone()
+      lastPose = w.player.root.quaternion.clone()
+    }
+    assert(s.done)
+  }
+}
+console.log('108 portrait camera paths passed.')

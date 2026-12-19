@@ -129,6 +129,7 @@
       import { Dive, events, range } from './engine.js'
       import { sites } from './world.js'
       import { DiveScene } from './scene.js'
+      import { SurfaceSwim } from './drift.js'
       import { fresh, loadout } from './equipment.js'
       import { demo, timeline } from './film.js'
 
@@ -141,7 +142,8 @@
       for (const site of sites) controls.site.add(new Option(site.name, site.id))
       for (const code of Object.keys(events)) controls.code.add(new Option(code, code))
       const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Kick', 'Plate', 'Finish', 'Voice', 'Depth', 'Rise']
-      for (const mode of modes) controls.mode.add(new Option(mode, mode))
+      const swimming = ['Swim', 'Bank', 'Rim', 'Reverse', 'Tread']
+      for (const mode of [...modes, ...swimming]) controls.mode.add(new Option(mode, mode))
       const select = (key, fallback) => {
         controls[key].value = params.get(key) ?? fallback
         if (controls[key].selectedIndex < 0) controls[key].value = fallback
@@ -181,6 +183,11 @@
         (log.film.find((row) => row[6] === 1 || row[6] === 2 || row[6] === 4)?.[0] ?? movie.finish * 1000) /
         1000
       const samples = {
+        Swim: (i) => 2 + i * 0.21,
+        Bank: (i) => 0.92 + i * 1.1,
+        Rim: () => 13,
+        Reverse: () => 13,
+        Tread: (i) => 3 + i * .35,
         Coast: (i) => [0, 45, 90, 135, 180, 225, 270, 315, 360][i],
         Joins: (i) => [-110, -92, -75, 75, 92, 110, -180, -1, 180][i],
         Arm: (i) => [0, 25, 52, 78, 105, 155, 205, -65, -27][i],
@@ -209,7 +216,7 @@
         try {
           await loaded
           // A fixed side elevation distinguishes actual articulation from camera motion.
-          const height = phone ? 5.7 : 3.6
+          const height = mode === 'Swim' ? 2.1 : phone ? 5.7 : 3.6
           const width = height * world.camera.aspect
           const camera = new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.01, 20)
           camera.layers.set(6)
@@ -233,10 +240,17 @@
               : mode === 'Depth'
                 ? log.film.find((r) => r[1] >= sample * 100)?.[0] / 1000 || plate
                 : sample
-            movie.sample(dive, time)
+            if (swimming.includes(mode)) {
+              const s = dive.drift = new SurfaceSwim(dive)
+              const heading = (yaw + (mode === 'Rim' || mode === 'Reverse' ? i * 40 : 0)) * Math.PI / 180
+              for (let j = 0; j < Math.round(60 * time); j++)
+                s.step(1 / 60, mode !== 'Tread' || j < 180, heading)
+              if (mode === 'Reverse')
+                for (let j = 0; j < 180; j++) s.step(1/60, false, heading+Math.PI)
+            } else movie.sample(dive, time)
             if (pose) dive.phase = 'ready'
             world.time = pose ? 4 : 3 + time
-            world.yaw = ((yaw + (pose ? sample : 0)) * Math.PI) / 180
+            world.yaw = dive.drift?.gaze ?? ((yaw + (pose ? sample : 0)) * Math.PI) / 180
             world.render(0)
             const pivot = world.player.root.position
             if (side) {
@@ -262,7 +276,7 @@
             }
             const card = document.createElement('figure')
             const caption = document.createElement('figcaption')
-            caption.textContent = pose
+            caption.textContent = dive.drift ? time.toFixed(2) + ' s · ' + dive.drift.distance.toFixed(2) + ' m' : pose
               ? yaw + sample + '°'
               : (time > movie.finish ? '+' : '') +
                 (time > movie.finish ? time - movie.finish : time).toFixed(2) +
