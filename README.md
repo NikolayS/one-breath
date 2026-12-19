@@ -14,7 +14,7 @@ Select **Start dive** to join the safety swimmer at the surface. Drag in any cam
 
 The camera follows the diver back through the waterline. The game uses one simplified [AIDA-style sequence](https://aida-deutschland.de/wettkaempfe-in-deutschland/pool-wettkaempfe-im-apnoetauchen-die-wichtigsten-regeln/) for every discipline. Press **1** for mask removal, **2** for the hand signal and **3** for the spoken confirmation within the 15-second game window. The result and replay preserve the timing of your inputs, even when the animations need a moment to finish. The line is captioned. Audio uses an English voice when the device provides one locally. No microphone is used.
 
-[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.1#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5.1#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
+[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.1.1#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5.1.1#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
 
 ## Above the water
 

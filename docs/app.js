@@ -867,6 +867,8 @@ async function start() {
     mode: state.mode,
     assist: state.assist,
   })
+  // A second venue link can arrive while the scene modules are loading.
+  const session = dive
   game.innerHTML =
     '<div class="loading"><img src="' +
     asset('assets/mark.svg') +
@@ -875,15 +877,17 @@ async function start() {
     '…</div>'
   try {
     const [{ DiveScene }, { Film }] = await Promise.all([import('./scene.js'), import('./film.js')])
+    if (session !== dive) return
     film = new Film()
-    if (!inplay) return
     if (dive.pool && !dive.sta && state.race !== 'Solo') {
       const { Race } = await import('./race.js')
+      if (session !== dive) return
       dive.race = new Race(dive, state.race, state.logs)
     }
     scene = new DiveScene(game, dive, state)
     if (state.motion && state.view === 0) scene.arrivalTime = 0
   } catch (err) {
+    if (session !== dive) return
     console.error(err)
     leave()
     show(
@@ -1333,7 +1337,7 @@ function pause(value = true) {
     frame = requestAnimationFrame(loop)
   }
 }
-function leave() {
+function leave(switchingSite = false) {
   inplay = false
   cancelAnimationFrame(frame)
   powerUp()
@@ -1341,7 +1345,7 @@ function leave() {
   cameraControls?.close()
   cameraControls = null
   scene?.dispose()
-  if (location.hash.startsWith('#surface') && location.protocol !== 'file:') {
+  if (!switchingSite && location.hash.startsWith('#surface') && location.protocol !== 'file:') {
     history.replaceState(history.state, '', location.pathname + location.search)
   }
   scene = null
@@ -1352,7 +1356,7 @@ function leave() {
   game.innerHTML = ''
   menu.hidden = false
   $('#world').hidden = false
-  menuView()
+  if (!switchingSite) menuView()
 }
 function gameAction(a, b) {
   if (!scene || !dive) return
@@ -2668,9 +2672,18 @@ function cupBoard() {
 // countdown and any scoring still require the player's first input.
 function surfaceLink() {
   const destination = /^#surface(?:-(\d{1,2}))?$/.exec(location.hash)
-  if (!destination || inplay || reviewing) return
+  if (!destination || reviewing) return
   const id = destination[1] === undefined ? state.site : Number(destination[1])
   if (!sites[id]) return
+  if (inplay) {
+    if (dive.site.id === id) return
+    if (dive.phase !== 'ready') {
+      if (location.protocol !== 'file:') history.replaceState(history.state, '', '#surface-' + dive.site.id)
+      notify('Finish or exit this dive before switching sites.')
+      return
+    }
+    leave(true)
+  }
   if (id !== state.site) selectSite(id)
   start()
 }
