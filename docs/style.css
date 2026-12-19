@@ -2269,14 +2269,17 @@ kbd {
   border: 1px solid;
   border-radius: 50%;
 }
-#photoCaption {
+.surveyDeck {
   position: absolute;
-  left: 50%;
-  bottom: calc(5.75vh + 75px);
-  transform: translateX(-50%);
+  left: var(--g);
+  right: var(--g);
+  bottom: 5.75vh;
+  display: grid;
+  gap: 19px;
+}
+#photoCaption {
   text-align: center;
   font-weight: 700;
-  width: 86%;
 }
 #photoCaption b {
   display: block;
@@ -2286,10 +2289,6 @@ kbd {
   line-height: 1.74;
 }
 .surveyActions {
-  position: absolute;
-  bottom: 5.75vh;
-  left: var(--g);
-  right: var(--g);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -2348,11 +2347,14 @@ kbd {
   }
 }
 @media (max-width: 715px) {
+  .surveyDeck {
+    bottom: max(24px, env(safe-area-inset-bottom));
+    gap: 12px;
+  }
   .surveyActions {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    bottom: max(24px, env(safe-area-inset-bottom));
     gap: 8px;
   }
   .surveyActions .row:first-child {
@@ -2365,7 +2367,6 @@ kbd {
     height: 45px;
   }
   #photoCaption {
-    bottom: calc(max(24px, env(safe-area-inset-bottom)) + 114px);
     font-size: 14px;
   }
   .surveyStatus,
@@ -2389,16 +2390,23 @@ kbd {
     width: 17px;
   }
 }
+@media (max-width: 370px) {
+  .surveyDeck {left: 10px; right: 10px}
+  .surveyActions button {padding-inline: 9px; font-size: 13px}
+}
 @media (max-height: 560px) and (orientation: landscape) {
   .surveyStatus,
   .subject {
     top: 25%;
     font-size: 13px;
   }
+  .surveyDeck {
+    bottom: 3vh;
+    gap: 5px;
+  }
   .surveyActions {
     display: flex;
     justify-content: space-between;
-    bottom: 3vh;
   }
   .surveyActions button {
     font-size: 12px;
@@ -2410,7 +2418,6 @@ kbd {
     width: auto;
   }
   #photoCaption {
-    bottom: calc(3vh + 47px);
     font-size: 13px;
   }
   #photoCaption b {
@@ -4150,6 +4157,20 @@ header nav [data-do="shop"].active:after { content:none }
 #hud.drifting [data-do="rate"],
 #hud.drifting .feed {display:none}
 #hud.drifting #trainer small:empty {display:none}
+#swimProgress {display:none}
+#hud.drifting #swimProgress {
+  display:block;
+  white-space:nowrap;
+  font-size:clamp(11px, 1vw, 14px);
+  font-weight:700;
+  color:#99fff0;
+}
+#hud.drifting #cruise {min-width: 82px}
+#hud.drifting #cruise[aria-pressed=true] {
+  background: #054a4dec;
+  color: var(--aqua);
+  border-color: var(--aqua);
+}
 #hud.drifting #thrust {position:relative; min-width:106px}
 #hud.drifting #thrust::before, #hud.drifting #thrust::after {
   content:'';position:absolute;top:calc(50% - 4px);height:7px;width:7px;
@@ -4171,6 +4192,11 @@ header nav [data-do="shop"].active:after { content:none }
   #hud.ready .command button {padding-inline:14px; font-size:14px; white-space:nowrap}
   #hud.ready .command kbd {display:none}
   #hud.ready .command {gap:7px}
+}
+@media (max-width: 374px) {
+  #hud.drifting.ready .command button {padding-inline:9px;font-size:13px}
+  #hud.drifting #thrust {min-width:93px}
+  #hud.drifting #cruise {min-width:65px}
 }
 
 /* The mouthfill charge takes the glide meter's place during a deep descent. */

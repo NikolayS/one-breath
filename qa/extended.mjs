@@ -60,6 +60,7 @@ for (let z = 0; z < reserves.length; z++) {
     const target = animalAt(z, subject, s.t)
     assert(target.y < 0 && target.y > -bottom(target.x, target.z, z))
     if (i === 5000) s.energy = 0
+    const from = s.pos.clone()
     s.tick(1 / 45, {
       swim: i < 4900 || i > 6000,
       back: 0,
@@ -73,6 +74,7 @@ for (let z = 0; z < reserves.length; z++) {
       subject,
     })
     assert(Math.hypot(s.pos.x, s.pos.z) <= 24.00001)
+    assert(Math.abs(s.speed - s.pos.distanceTo(from) * 45) < 1e-6)
     assert(s.pos.y >= -bottom(s.pos.x, s.pos.z, z) + 1.819 && s.pos.y < 0)
     assert(s.energy >= 0 && s.energy <= 100)
     assert(Math.abs(s.forward.length() - 1) < 1e-7)

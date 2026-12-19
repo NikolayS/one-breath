@@ -9,6 +9,7 @@ import { clamp, smooth, mix } from './engine.js'
 import { sites } from './world.js'
 import { FrameBudget } from './performance.js'
 import { watchPlay } from './play-focus.js'
+import { SwimInput } from './swim-input.js'
 import { icon } from './icons.js'
 
 const { sin, cos, atan2, hypot, PI } = Math
@@ -288,9 +289,9 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     info = find('#aInfo'),
     bar = find('.archLine i')
   const labels = Array.from(host.querySelectorAll('.archTrail span'))
-  const keys = new Set()
-  let manual = null,
-    drag = null,
+  const input = new SwimInput()
+  const { keys } = input
+  let drag = null,
     paused = false,
     closed = false,
     prev = 0,
@@ -303,8 +304,8 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     until = s.t + seconds
   }
   function stopInput() {
-    manual = drag = null
-    keys.clear()
+    drag = null
+    input.reset()
   }
   function exitSwim() {
     if (closed) return
@@ -381,18 +382,13 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
   on(canvas, 'lostpointercapture', (e) => {
     if (drag?.id === e.pointerId) drag = null
   })
-  on(swim, 'pointerdown', (e) => {
-    if (paused || manual !== null) return
-    e.preventDefault()
-    swim.setPointerCapture(e.pointerId)
-    manual = e.pointerId
-    s.cruise = 0
-    audio?.wake()
+  input.bind(swim, {
+    enabled: () => !paused,
+    press() {
+      s.cruise = 0
+      audio?.wake()
+    },
   })
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    on(swim, event, (e) => {
-      if (e.pointerId === manual) manual = null
-    })
   const shortcuts = { KeyC: changeView, KeyR: reverse, KeyF: photo, KeyG: toggle }
   const held = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
   on(document, 'keydown', (e) => {
@@ -405,7 +401,7 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     if (paused) return
     if (shortcuts[k] && !e.repeat) shortcuts[k]()
     if (held.includes(k)) {
-      if (k === 'Space' && e.target.tagName === 'BUTTON' && e.target !== swim) return
+      if (k === 'Space' && e.target !== swim && e.target.matches?.('button:focus-visible')) return
       e.preventDefault()
       keys.add(k)
       s.cruise = 0
@@ -449,7 +445,7 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     const yaw = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft')
     const pitch = key('ArrowUp') - key('ArrowDown')
     if (yaw || pitch) s.steer(1.52 * yaw * dt, 1.02 * pitch * dt)
-    const drive = (manual !== null ? 1 : key('KeyW', 'Space')) - key('KeyS')
+    const drive = Number(input.forward) - key('KeyS')
     const milestone = s.step(dt, drive)
     if (milestone === 'sea') {
       const credits = discoverArch(state)

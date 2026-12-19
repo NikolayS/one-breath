@@ -205,6 +205,51 @@ for (const id of forestSites) {
 }
 console.log('Surface glide, kicks, sculling and 144 shore approaches passed.')
 
+// Long holds used to leave the player at rest against an invisible wall.
+let routes = 0
+for (const id of [2, 4, 16, 31, 35, 38]) {
+  const d = new Dive({ site: sites[id], target: 10, code: id === 4 ? 'DYN' : 'CWT' })
+  for (const hz of [30, 60, 120]) {
+    for (let deg = 0; deg < 360; deg += 30) {
+      const s = new SurfaceSwim(d)
+      s.cruise = s.pool || s.forest || deg % 60 !== 0
+      let yaw = (deg * Math.PI) / 180,
+        length = 0
+      for (let i = 0; i < 90 * hz; i++) {
+        const x = s.x,
+          z = s.z
+        yaw = s.advance(1 / hz, !s.cruise, yaw)
+        length += Math.hypot(s.x - x, s.z - z)
+        if (i > 2 * hz) assert(s.speed > 0.08, 'Stalled swim ' + id + ' at ' + deg + '° ' + hz + ' Hz')
+        if (s.forest) assert(s.bankDistance >= 1.149)
+        if (s.angelita) assert(Math.hypot(Math.max(0, Math.abs(s.x - logAt.x) - 1.37), s.z - logAt.z) > 1.159)
+      }
+      assert(length > 95)
+      assert(Math.abs(s.metres - length) < 1e-6)
+      s.returnHome()
+      assert(!s.cruise)
+      for (let j = 0; j < 36 * hz && !s.done; j++) s.advance(1 / hz, false, yaw)
+      assert(s.done && s.distance < 0.001)
+      routes++
+    }
+  }
+}
+console.log(routes + ' long swims and returns across 30, 60 and 120 Hz passed.')
+
+for (const id of [2, 4]) {
+  const d = new Dive({ site: sites[id], code: id === 4 ? 'DYN' : 'CWT', target: 10 })
+  const s = new SurfaceSwim(d)
+  let yaw = 0
+  for (let i = 0; i < 600; i++) yaw = s.advance(1 / 60, true, i === 360 && s.pool ? Math.PI / 2 : yaw)
+  assert(s.pool ? s.atLaneLine : s.atLog)
+  s.cruise = true
+  for (let i = 0; i < 260; i++) yaw = s.advance(1 / 60, false, yaw)
+  assert(s.speed > 0.85 && !s.atLog && !s.atLaneLine)
+  s.cruise = false
+  for (let i = 0; i < 220; i++) yaw = s.advance(1 / 60, false, yaw)
+  assert(s.speed < 0.01 && s.pace < 0.05)
+}
+
 // Reproduce the portrait view, including steering during the initial
 // orbit and looking back from an obstacle before pressing Return.
 for (const id of [2, 4, 31]) {

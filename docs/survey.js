@@ -1,6 +1,7 @@
 import { Horizon } from './horizon.js'
 import { FrameBudget } from './performance.js'
 import { watchPlay } from './play-focus.js'
+import { SwimInput } from './swim-input.js'
 import * as T from './assets/three.module.min.js'
 import { V, Sea } from './ocean.js'
 import { Athlete } from './diver.js'
@@ -34,6 +35,7 @@ export class Swim {
     this.kit = kit
     this.pos = V(1.85, -3.18, 0)
     this.v = V()
+    this.speed = 0
     this.yaw = -PI / 2
     this.pitch = zone === 3 ? -0.62 : -0.18
     this.bearing = this.yaw
@@ -89,6 +91,7 @@ export class Swim {
       3.35,
       dt,
     )
+    const x0 = p.x, y0 = p.y, z0 = p.z
     p.addScaledVector(this.v, dt)
     const radius = hypot(p.x, p.z)
     this.escaped = radius > 23.5
@@ -98,6 +101,8 @@ export class Swim {
     }
     const bed = bottom(p.x, p.z, this.zone)
     p.y = clamp(p.y, -bed + 1.82, -0.46)
+    // Only count distance actually covered along the edge or sea floor.
+    this.speed = dt > 0 ? hypot(p.x - x0, p.y - y0, p.z - z0) / dt : 0
     this.surface = p.y >= -0.69
     if (this.surface) this.ascending = false
     this.energy = clamp(
@@ -258,6 +263,7 @@ class CameraReef {
     const canvas = this.renderer.domElement
     canvas.onpointerdown =
       canvas.onpointerup =
+      canvas.onpointercancel =
       canvas.onlostpointercapture =
       canvas.onwheel =
       canvas.onpointermove =
@@ -342,8 +348,8 @@ export function explore(host, state, zone, kit, save, done, audio) {
   const text = (id, v) => {
     if ($(id).textContent !== v) $(id).textContent = v
   }
+  const input = new SwimInput()
   let drag = null,
-    swimPointer = null,
     scheduled = 0,
     stamp = performance.now(),
     paused = false,
@@ -367,7 +373,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
       '<div class="surveyStatus"><b id="sDepth"></b><small id="sSpeed"></small><div class="spread"><span>Reserve</span><b id="sReserve"></b></div><div class="bar"><i id="sCharge"></i></div></div>' +
       '<div class="subject"><small id="sCount"></small><strong id="sAnimal"></strong><span id="sRange"></span></div>' +
       '<div id="finder"><i></i><i></i><i></i><i></i><b></b></div>' +
-      '<div id="photoCaption"><b id="grade"></b><span id="tip"></span></div>' +
+      '<div class="surveyDeck"><div id="photoCaption"><b id="grade"></b><span id="tip"></span></div>' +
       '<div class="surveyActions"><div class="row">' +
       make('sTrack', 'Track', 'chip selected') +
       make('sNext', 'Next subject') +
@@ -379,7 +385,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
       '<div class="row">' +
       make('sRise', 'Surface') +
       make('sSwim', 'Swim', 'secondary') +
-      '</div></div>' +
+      '</div></div></div>' +
       '<div id="sPause" hidden><div class="panel stack"><h2>Free swim</h2><p>Drag to look and steer. Hold Swim or W to move. Use S to back up, A and D to turn, Q to rise and E to dive. Use C to change view.</p><p>Track keeps a subject centered. N selects another animal. Press F to take a photo, Z to zoom and R to return to the surface. Breathe normally.</p>' +
       make('resumeSwim', 'Resume', 'primary') +
       make('quitSwim', 'Return to Explore', 'secondary') +
@@ -396,8 +402,8 @@ export function explore(host, state, zone, kit, save, done, audio) {
     el.addEventListener(event, fn, { signal: abort.signal })
   }
   function reset() {
-    for (const name of Object.values(keymap)) controls[name] = 0
-    swimPointer = null
+    input.reset()
+    readInput()
     drag = null
   }
   function stop() {
@@ -453,9 +459,10 @@ export function explore(host, state, zone, kit, save, done, audio) {
     setTrack(false)
     s.aim = 0.14
   }
-  function hold(name, value) {
-    controls[name] = value
-    if (value && ['left', 'right', 'lookUp', 'lookDown'].includes(name)) setTrack(false)
+  function readInput() {
+    for (const name of Object.values(keymap)) controls[name] = 0
+    for (const code of input.keys) controls[keymap[code]] = 1
+    controls.swim = Number(input.forward)
   }
   const actions = {
     sNext: shift,
@@ -475,33 +482,23 @@ export function explore(host, state, zone, kit, save, done, audio) {
     perspective,
   }
   for (const [id, fn] of Object.entries(actions)) $(id).onclick = fn
-  $('sSwim').onpointerdown = (e) => {
-    e.preventDefault()
-    if (paused || swimPointer !== null) return
-    $('sSwim').setPointerCapture(e.pointerId)
-    swimPointer = e.pointerId
-    hold('swim', 1)
-  }
-  $('sSwim').onlostpointercapture =
-    $('sSwim').onpointerup =
-    $('sSwim').onpointercancel =
-      (e) => {
-        if (e.pointerId !== swimPointer) return
-        swimPointer = null
-        hold('swim', 0)
-      }
+  input.bind($('sSwim'), { enabled: () => !paused, press: readInput, release: readInput })
   canvas.onpointerdown = (e) => {
+    if (paused || drag) return
     canvas.setPointerCapture(e.pointerId)
-    drag = [e.clientX, e.clientY]
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
   }
   canvas.onpointermove = (e) => {
-    if (!drag || paused) return
+    if (drag?.id !== e.pointerId || paused) return
     setTrack(false)
-    s.bearing += 0.004 * (e.clientX - drag[0])
-    s.aim -= 0.004 * (e.clientY - drag[1])
-    drag = [e.clientX, e.clientY]
+    s.bearing += 0.004 * (e.clientX - drag.x)
+    s.aim -= 0.004 * (e.clientY - drag.y)
+    drag.x = e.clientX
+    drag.y = e.clientY
   }
-  canvas.onpointerup = canvas.onlostpointercapture = () => (drag = null)
+  canvas.onpointerup = canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+    if (drag?.id === e.pointerId) drag = null
+  }
   canvas.onwheel = (e) => {
     view.trail = false
     view.zoom = Math.round(clamp(view.zoom - e.deltaY * 0.002, 1, 2.25) * 100) / 100
@@ -517,7 +514,11 @@ export function explore(host, state, zone, kit, save, done, audio) {
     if (paused) return
     if (keymap[e.code]) {
       e.preventDefault()
-      hold(keymap[e.code], 1)
+      if (!input.keys.has(e.code)) {
+        input.keys.add(e.code)
+        if (['left', 'right', 'lookUp', 'lookDown'].includes(keymap[e.code])) setTrack(false)
+        readInput()
+      }
     }
     const fn = {
       KeyC: perspective,
@@ -533,7 +534,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
     }
   })
   on(window, 'keyup', (e) => {
-    if (keymap[e.code]) hold(keymap[e.code], 0)
+    if (input.keys.delete(e.code)) readInput()
   })
   function capture(best) {
     shot = false
@@ -599,7 +600,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
       current.distance.toFixed(1) + ' m · ' + starText(state.surveys[entry(current.i)]?.stars || 0),
     )
     text('sDepth', (s.surface ? 0 : -s.pos.y).toFixed(1) + ' m')
-    text('sSpeed', s.v.length().toFixed(2) + ' m/s')
+    text('sSpeed', s.speed.toFixed(2) + ' m/s')
     text('sRise', s.surface && !s.recovering ? 'Dive' : 'Surface')
     text('sReserve', Math.round(s.energy) + '%')
     $('sCharge').style.width = s.energy + '%'
@@ -613,7 +614,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
         : s.ascending
           ? 'Returning to surface'
           : s.escaped
-            ? 'Turn back toward the dive site'
+            ? controls.track ? 'Swim back toward the subject' : 'Edge of swim area · Tap Track to turn back'
             : s.surface
               ? s.energy < 100
                 ? 'Surface · recovering'
@@ -661,8 +662,8 @@ export function explore(host, state, zone, kit, save, done, audio) {
     active: () => !paused,
     pause,
     releaseKeys() {
-      for (const name of Object.values(keymap)) controls[name] = 0
-      if (swimPointer !== null) controls.swim = 1
+      input.keys.clear()
+      readInput()
     },
   })
   return () => {

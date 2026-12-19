@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { watchPlay } from '../docs/play-focus.js'
+import { SwimInput } from '../docs/swim-input.js'
 
 const win = new EventTarget()
 const doc = (win.document = new EventTarget())
@@ -72,3 +73,52 @@ visibility(false)
 assert.deepEqual(race.changes, [[true, false]], 'Timed event must wait for Resume')
 race.leave()
 console.log('PASS · Visible swims, hidden tabs, manual pauses, navigation and timed dive protection')
+
+// Replay combinations that used to lose a held stroke on the first release.
+const input = new SwimInput()
+const button = {
+  setPointerCapture(id) {
+    this.capture = id
+  },
+}
+const pointer = (pointerId, clientX = 120) => ({ pointerId, clientX, button: 0, preventDefault() {} })
+let steering = 0,
+  presses = 0,
+  releases = 0
+input.bind(button, {
+  enabled: () => true,
+  press: () => presses++,
+  steer: (dx) => {
+    steering = dx
+  },
+  release: () => releases++,
+})
+input.keys.add('KeyW')
+input.keys.add('Space')
+input.keys.delete('Space')
+assert(input.forward)
+button.onpointerdown(pointer(1))
+button.onpointerdown(pointer(2))
+button.onpointermove(pointer(1, 144))
+button.onpointermove(pointer(2, 22))
+button.onpointercancel(pointer(2))
+input.keys.clear()
+assert(input.forward && steering === 24 && button.capture === 1)
+input.keys.add('Space')
+button.onpointerup(pointer(1))
+button.onlostpointercapture(pointer(1))
+assert(input.forward && presses === 1 && releases === 1)
+input.keys.delete('Space')
+assert(!input.forward)
+input.keys.add('KeyD')
+input.keys.add('KeyA')
+input.keys.delete('KeyA')
+assert.equal(input.turn, -1)
+button.onpointerdown(pointer(3))
+input.reset()
+button.onpointerdown(pointer(4))
+button.onlostpointercapture(pointer(3))
+assert(input.forward && input.turn === 0)
+button.onpointercancel(pointer(4))
+assert(!input.forward && releases === 2)
+console.log('PASS · Concurrent keys, steering, secondary fingers and stale pointer releases')

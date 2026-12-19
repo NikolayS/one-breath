@@ -19,6 +19,7 @@ export class SurfaceSwim {
     this.limit = this.forest ? bankRadius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
     this.thrust = this.trim = this.lean = this.glance = 0
+    this.metres = this.pace = 0
     this.view = world?.state.view ?? 0
     this.eyes = this.view === 2
     if (world?.time > 0) {
@@ -35,6 +36,9 @@ export class SurfaceSwim {
       }
     }
     this.rudder = 0
+    this.cruise = false
+    this.guiding = false
+    this.lane = 0
   }
   // A small dead zone keeps a stationary thumb from starting a turn.
   steer(dx) {
@@ -52,6 +56,59 @@ export class SurfaceSwim {
   }
   get atBank() {
     return this.forest && this.bankDistance < 1.38
+  }
+  get atLog() {
+    return this.angelita && trunk(this.x, this.z) < 1.34
+  }
+  get atLaneLine() {
+    return this.pool && this.x * sin(this.heading) > 0.59 && Math.abs(this.x) > 0.62
+  }
+  get atWall() {
+    if (this.pool) return Math.abs(this.z) > 22.9 && this.z * cos(this.heading) > 0
+    return !this.forest && this.limit - hypot(this.x, this.z) < 0.26
+  }
+  // At open sites there is no visible wall at the edge of the scenery.
+  // Ease onto a tangent before reaching it. A deliberate turn always wins.
+  // In a jungle basin manual swimmers can still stop by a root or the log.
+  advance(dt, held, yaw) {
+    const drive = held || this.cruise
+    const manual = this.turn || this.rudder
+    this.guiding = false
+    if (manual || !drive || this.returning) {
+      this.lane = 0
+      if (!this.returning) yaw += manual * dt * 1.68
+    } else if (this.pool) {
+      if (this.cruise) {
+        if (this.z > 21.8) this.lane = -1
+        else if (this.z < -21.8) this.lane = 1
+        else this.lane ||= cos(yaw) >= 0 ? 1 : -1
+        const desired = atan2(-this.x * 0.43, this.lane)
+        const amount = wrap(desired - yaw)
+        this.guiding = Math.abs(amount) > 0.7
+        yaw += clamp(amount * 3.1, -1.54, 1.54) * dt
+      } else this.lane = 0
+    } else if (this.cruise || !this.forest) {
+      let gap = this.limit - hypot(this.x, this.z)
+      let outward = atan2(this.x, this.z)
+      if (this.angelita) {
+        const toLog = trunk(this.x, this.z) - 1.16
+        if (toLog < gap) {
+          gap = toLog
+          const nearest = clamp(this.x, logAt.x - 1.37, logAt.x + 1.37)
+          outward = atan2(nearest - this.x, logAt.z - this.z)
+        }
+      }
+      const margin = Math.min(3.75, this.limit * 0.48)
+      if (gap < margin) {
+        const offset = wrap(yaw - outward)
+        const angle = Math.max(0, PI / 2 + 0.11 - Math.abs(offset))
+        const rate = Math.min(1.08, angle * 2.4) * smooth((margin - gap) / (0.52 * margin))
+        this.guiding = rate > 0.02
+        yaw += (offset < 0 ? -1 : 1) * dt * rate
+      }
+    }
+    this.step(dt, drive, yaw)
+    return yaw
   }
   get distance() {
     return hypot(this.x - this.homeX, this.z - this.homeZ)
@@ -93,6 +150,7 @@ export class SurfaceSwim {
   }
   returnHome() {
     if (this.returning) return
+    this.cruise = false
     this.returning = true
     this.rudder = 0
     this.from = {
@@ -227,7 +285,10 @@ export class SurfaceSwim {
     }
     // A blocked swimmer stops stroking. The legs float up a little after
     // the catch and sink back more slowly than forward speed dies away.
-    const moving = clamp(hypot(this.x - px, this.z - pz) / (dt * 1.1))
+    const travelled = hypot(this.x - px, this.z - pz)
+    this.metres += travelled
+    this.pace = mix(this.pace, travelled / dt, 1 - Math.exp(-dt * 4.2))
+    const moving = clamp(travelled / (dt * 1.1))
     this.speed = mix(this.speed, moving, 1 - Math.exp(-dt * 7.4))
     const turnRate = wrap(this.heading - lastHeading) / dt
     const limit = Math.min(this.trimLimit(this.heading), this.trimLimit(this.heading + turnRate * 0.18))

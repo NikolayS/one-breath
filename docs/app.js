@@ -1,5 +1,6 @@
 import { SurfaceSwim } from './drift.js'
 import { watchPlay } from './play-focus.js'
+import { SwimInput } from './swim-input.js'
 import { outdoor, sceneSite, snapshot } from './conditions.js'
 import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
@@ -909,7 +910,7 @@ const controls = [
   ['R', 'Recline at the buoy. Press again to sit up, or take one breath to return upright and start the dive.'],
   [
     'Swim',
-    'Leave the buoy to explore. Hold Swim and slide left or right to steer, or use W with A and D. Press C for a view through the mask. Press T to return.',
+    'Hold Swim and slide left or right, or use W with A and D. Tap Cruise or press G to keep swimming hands-free. Press C for mask view and T to return.',
   ],
   [
     'Space',
@@ -979,10 +980,9 @@ let frame = 0,
   cameraControls = null,
   onAir = null,
   scoreSaved = false,
-  playHeld = false,
   simRate = 2,
-  focusBindings,
-  swimPointer = null
+  focusBindings
+const input = new SwimInput()
 function setText(id, value) {
   const e = document.getElementById(id)
   if (e && e.textContent !== String(value)) e.textContent = value
@@ -1007,7 +1007,7 @@ function freeSwim() {
   drawHud()
 }
 function powerDown() {
-  if (!inplay || paused || dive.finished) return
+  if (!inplay || paused || dive.finished || held) return
   if (dive.drift) return setHold(!dive.drift.returning)
   const starting=dive.phase==='ready'
   if (dive.phase === 'ready') {
@@ -1019,9 +1019,12 @@ function powerDown() {
   setHold(true)
 }
 function powerUp() {
-  setHold(false)
-  playHeld = false
-  swimPointer = null
+  input.reset()
+  if (dive?.drift) dive.drift.turn = 0
+  releasePointer()
+}
+function releasePointer() {
+  setHold(input.forward)
   if (dive?.drift) dive.drift.steer(0)
   $('#thrust')?.removeAttribute('data-steer')
 }
@@ -1118,7 +1121,7 @@ async function start(floating = false) {
       site.name +
       '</strong><small id="location">' +
       site.place +
-      '</small><small class="underInfo">' +
+      '</small><small id="swimProgress"></small><small class="underInfo">' +
       (state.mode === 'Competition' ? state.system : state.mode) +
       ' · ' +
       code +
@@ -1146,6 +1149,7 @@ async function start(floating = false) {
       '<div id="prepState"><span></span>Surface preparation <time>00:00</time></div>' +
       '<div id="trainer" aria-live="polite"></div><div id="inhale" hidden><i></i></div><div class="command">' +
       btn('thrust', keycap('Space') + '<span id="act"></span>', 'primary', 'id="thrust"') +
+      btn('cruise', keycap('G') + '<span id="cruiseLabel">Cruise</span>', 'secondary', 'id="cruise" aria-keyshortcuts="G" hidden') +
       btn('rest', '<span id="restLabel"></span>', 'secondary', 'id="rest" aria-keyshortcuts="R" hidden') +
       btn('detach', '<span id="floatLabel"></span>', 'secondary', 'id="detach" hidden') +
       btn('eq', keycap('E') + '<span id="eqLabel"></span>', 'secondary', 'id="eq"') +
@@ -1154,32 +1158,24 @@ async function start(floating = false) {
       '<div id="surfaceSignals" hidden></div></div>',
   )
   const thrust = $('#thrust')
-  thrust.onpointerdown = (ev) => {
-    ev.preventDefault()
-    if (swimPointer) return
-    thrust.setPointerCapture(ev.pointerId)
-    swimPointer = { id: ev.pointerId, x: ev.clientX }
-    powerDown()
-  }
-  thrust.onpointermove = (ev) => {
-    if (swimPointer?.id !== ev.pointerId || !dive?.drift || dive.drift.returning) return
-    dive.drift.steer(ev.clientX - swimPointer.x)
-    const dir = dive.drift.rudder
-    const direction = dir > 0.02 ? 'left' : dir < -0.02 ? 'right' : ''
-    if (thrust.dataset.steer !== direction) thrust.dataset.steer = direction
-  }
-  thrust.onlostpointercapture = thrust.onpointerup = thrust.onpointercancel = (ev) => {
-    if (ev.pointerId === swimPointer?.id) powerUp()
-  }
+  input.bind(thrust, {
+    enabled: () => !paused && !dive.finished && !dive.drift?.returning && !scene.framing,
+    press: powerDown,
+    release: releasePointer,
+    steer(dx) {
+      if (!dive.drift) return
+      dive.drift.steer(dx)
+      const dir = dive.drift.rudder
+      const direction = dir > 0.02 ? 'left' : dir < -0.02 ? 'right' : ''
+      if (thrust.dataset.steer !== direction) thrust.dataset.steer = direction
+    },
+  })
   onAir = broadcastDisplay(scene)
   game.querySelector('.broadcastSwitch').onclick = () =>
     setCamera(state.view === 3 ? scene.previousView || 0 : 3)
   cameraControls = bindCamera(scene, {
     freeze: () => {
-      if (dive.drift) {
-        dive.drift.turn = 0
-        powerUp()
-      }
+      if (dive.drift) powerUp()
     },
     canMove: () => !!dive.drift || state.view === 0 || (state.view !== 3 && dive.phase === 'ready'),
     canShoot: () => dive.phase === 'ready' && !paused,
@@ -1209,8 +1205,8 @@ async function start(floating = false) {
     releaseKeys() {
       if (dive.drift) dive.drift.turn = 0
       // A captured thumb still owns the stroke during a focus change.
-      playHeld = false
-      if (!swimPointer || !thrust.hasPointerCapture(swimPointer.id)) powerUp()
+      input.keys.clear()
+      if (input.pointer === null || !thrust.hasPointerCapture(input.pointer)) powerUp()
     },
   })
 }
@@ -1225,8 +1221,7 @@ function loop(ts) {
   }
   if (dive.drift && dt > 0 && !scene.framing) {
     const s = dive.drift
-    scene.yaw += (s.turn || s.rudder) * dt * 1.68
-    s.step(dt, held, scene.yaw)
+    scene.yaw = s.advance(dt, held, scene.yaw)
     if (s.done) {
       dive.drift = null
       powerUp()
@@ -1500,6 +1495,12 @@ function drawHud() {
   }
   lens.hidden = !!away?.returning
   $('#detach').hidden = !ready
+  const cruise = $('#cruise')
+  cruise.hidden = !away || away.returning
+  if (!cruise.hidden) {
+    cruise.setAttribute('aria-pressed', String(away.cruise))
+    setText('cruiseLabel', away.cruise ? 'Stop' : 'Cruise')
+  }
   $('#rest').hidden = !ready || !!away || pool
   $('#rest').setAttribute('aria-pressed', String(!!d.reclining))
   setText('restLabel', d.reclining ? 'Sit up' : 'Recline')
@@ -1658,12 +1659,27 @@ function drawHud() {
     const steer = touchHints.matches ? 'Drag' : 'Drag or use A and D'
     const towardLog = away.logAhead && away.age < 7
     const lead = towardLog ? 'Look for Steve on the log ahead.' : steer + ' to steer.'
-    title = away.returning ? 'Returning' : steve ? 'Steve is sleeping' : away.atBank ? 'Jungle edge' : 'Free swim'
-    hint = away.returning ? '' : steve ? steer + ' to follow the shore.' :
-      away.atBank ? steer + ' to turn along the bank.' :
-      touchHints.matches && !towardLog ? 'Hold Swim and slide left or right to steer.' :
-      (touchHints.matches ? 'Hold Swim. ' : 'Hold Space or W. ') + lead
+    if (away.returning) {
+      title = away.distance < 0.35 ? (pool ? 'At the start' : 'At the buoy') :
+        away.distance.toFixed(1) + (pool ? ' m to start' : ' m to buoy')
+      hint = ''
+    } else if (away.cruise) {
+      title = away.guiding && pool ? 'Turning' : 'Cruising'
+      hint = pool ? 'Automatic turns at both walls.' : steer + ' to change course.'
+    } else if (away.atLaneLine || away.atWall || away.guiding) {
+      title = away.atLaneLine ? 'Lane line' : pool ? 'Pool wall' :
+        away.guiding ? 'Following the edge' : 'Edge of swim area'
+      hint = pool ? 'Turn or tap Cruise to follow the lane.' : steer + ' to turn back toward the buoy.'
+    } else if (steve || away.atLog || away.atBank) {
+      title = steve ? 'Steve is sleeping' : away.atLog ? 'Fallen tree' : 'Jungle edge'
+      hint = 'Turn or tap Cruise to follow the shore.'
+    } else {
+      title = 'Free swim'
+      hint = touchHints.matches && !towardLog ? 'Hold Swim and slide left or right to steer.' :
+        (touchHints.matches ? 'Hold Swim. ' : 'Hold Space or W. ') + lead
+    }
     const metres = away.distance.toFixed(1)
+    setText('swimProgress', away.metres.toFixed(1) + ' m swum · ' + away.pace.toFixed(1) + ' m/s')
     setText('location', away.forest && !away.returning
       ? (away.logAhead || away.nearSteve ? 'Log ' + away.logDistance.toFixed(1) : 'Shore ' + away.shoreAhead.toFixed(1)) +
         ' m · Buoy ' + metres + ' m'
@@ -1687,7 +1703,6 @@ function absFocus(d) {
 function pause(value = true, background = false) {
   if (!inplay || !scene || dive.finished || value === paused) return
   paused = value
-  if (dive.drift) dive.drift.turn = 0
   scene.budget.suspend()
   powerUp()
   cancelAnimationFrame(frame)
@@ -1761,6 +1776,12 @@ function gameAction(a, b) {
   }
   if (paused || dive.finished) return
   if (a === 'detach') return freeSwim()
+  if (a === 'cruise' && dive.drift && !dive.drift.returning) {
+    dive.drift.cruise = !dive.drift.cruise
+    dive.drift.lane = 0
+    drawHud()
+    return
+  }
   if (a === 'rest' && dive.phase === 'ready' && !dive.drift && !dive.pool) {
     dive.reclining = !dive.reclining
     drawHud()
@@ -1801,17 +1822,21 @@ document.addEventListener('keydown', (e) => {
   }
   if (paused) return
   if (['Space', 'KeyE', 'KeyT', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'KeyM'].includes(k)) e.preventDefault()
-  if (e.repeat) return
   if (dive.drift && ['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(k)) {
     e.preventDefault()
-    dive.drift.turn = ['KeyA','ArrowLeft'].includes(k) ? 1 : -1
+    input.keys.add(k)
+    dive.drift.turn = input.turn
     return
   }
   if (k === 'Space' || (k === 'KeyW' && dive.drift) || (k === 'Enter' && e.target.id === 'thrust')) {
     e.preventDefault()
-    playHeld = true
+    if ((e.repeat && !dive.drift) || dive.drift?.returning || input.keys.has(k)) return
+    input.keys.add(k)
     powerDown()
+    return
   }
+  if (e.repeat) return
+  if (k === 'KeyG' && dive.drift) gameAction('cruise')
   if (k === 'KeyE') dive.equalize()
   if (k === 'KeyQ') dive.chargeFill()
   if (k === 'KeyR') gameAction('rest')
@@ -1822,11 +1847,10 @@ document.addEventListener('keydown', (e) => {
   if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
 })
 document.addEventListener('keyup', (e) => {
-  if (dive?.drift && ['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)) dive.drift.turn = 0
-  if (e.code === 'Space' || (e.code === 'KeyW' && dive?.drift) || (e.code === 'Enter' && playHeld)) {
-    powerUp()
-    if (inplay) e.preventDefault()
-  }
+  if (!input.keys.delete(e.code)) return
+  if (dive?.drift) dive.drift.turn = input.turn
+  if (!input.forward) setHold(false)
+  if (inplay) e.preventDefault()
 })
 
 const tabs = (a, opts, cur) =>
