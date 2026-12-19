@@ -204,7 +204,7 @@ export function playFilm(host, state, log, done) {
   })
   const copy = { ...state, lighting: log.lighting || state.lighting, view: log.broadcast ? 3 : 0 }
   const { start, finish, end: duration, sample, hasSurface } = timeline(log)
-  let rate = s.sta ? 8 : log.preview ? 1.5 : 1,
+  let rate = 1,
     now = log.tryFin ? 4.2 : log.highlight ? Math.max(0, log.coast.start - 1.6) : start,
     running = true,
     animation = 0,

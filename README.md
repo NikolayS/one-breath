@@ -126,7 +126,9 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 | P or Escape | Pause or resume.                                               |
 | M           | Toggle audio while playing.                                    |
 
-Touch controls follow the phase of the dive. The speed control changes the game clock. The surface protocol always runs at real speed while active. Use the replay scrubber and playback controls to review the dive, jump to the turn or midpoint, or watch the surface signals again. Older logbook entries without signal times end at the waterline.
+Every discipline defaults to **1× real time**. Tap the multiplier for a single attempt or use **Settings → Game speed** to save a different default. Countdowns and the surface protocol always run in real time.
+
+Touch controls follow the phase of the dive. Site previews and replays start at 1×. Use the replay scrubber and playback controls to review the dive, jump to the turn or midpoint, or watch the surface signals again. Older logbook entries without signal times end at the waterline.
 
 ## Destinations
 

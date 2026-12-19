@@ -1,5 +1,5 @@
 import { fresh, buy } from '../docs/equipment.js'
-import { saveProfile, key } from '../docs/profile.js'
+import { restoreProfile, saveProfile, key } from '../docs/profile.js'
 import assert from 'node:assert/strict'
 const make = () => {
   const p = fresh()
@@ -32,6 +32,23 @@ for (const quota of [30, 8, 4, 1, 0]) {
   assert.equal(data.logs[144].time, 144)
 }
 const session = make()
+assert.equal(fresh().rate, 1)
+const oldSave = { ...session, rate: 2 }
+const upgraded = restoreProfile(fresh(), oldSave)
+assert.equal(upgraded.rate, 1)
+assert.deepEqual(upgraded.logs, session.logs)
+assert.deepEqual(upgraded.equipped, session.equipped)
+for (const rate of [1, 3, 4]) assert.equal(restoreProfile(fresh(), { rate }).rate, rate)
+upgraded.rate = 2
+upgraded.rateChosen = true
+let stored
+assert(
+  saveProfile(upgraded, (_, json) => {
+    stored = JSON.parse(json)
+  }),
+)
+assert.equal(restoreProfile(fresh(), stored).rate, 2)
+console.log('PASS · Real-time default, legacy saves and explicit speed preferences')
 assert.equal(
   saveProfile(session, () => {
     throw new Error('denied')

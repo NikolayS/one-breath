@@ -11,7 +11,7 @@ import { signals, waterline } from './surface.js'
 import { layerName } from './layers.js'
 import { strokeControl } from './glide.js'
 import { cups, medals, pots, standings, cupReward } from './cups.js'
-import { key, saveProfile } from './profile.js'
+import { key, restoreProfile, saveProfile } from './profile.js'
 import { asset } from './media.js'
 import { icon, hydrate } from './icons.js'
 import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor } from './engine.js'
@@ -59,7 +59,7 @@ const coins = (x) => icon('credits', 20) + ' ' + n(x)
 const label = (t) => '<div class="label">' + t + '</div>'
 const state = fresh()
 try {
-  Object.assign(state, JSON.parse(localStorage.getItem(key) || '{}'))
+  restoreProfile(state, JSON.parse(localStorage.getItem(key) || '{}'))
 } catch {}
 extendKit(state)
 state.system = rulesFor(state.system).name
@@ -681,7 +681,7 @@ function settings() {
       '<label class="spread">Graphics' +
       select('quality', ['Auto', 'High', 'Balanced', 'Low'], state.quality, 'Graphics') +
       '</label>' +
-      '<label class="spread">Swim speed' +
+      '<label class="spread">Game speed' +
       select(
         'speed',
         [
@@ -691,7 +691,7 @@ function settings() {
           [4, '4×'],
         ],
         state.rate,
-        'Swim speed',
+        'Game speed',
       ) +
       '</label>' +
       '<label class="spread">Camera' +
@@ -707,7 +707,7 @@ function settings() {
         'Camera',
       ) +
       '</label>' +
-      '<p class="sub">Surface signals always run in real time. Static events use a shorter game clock. Drag to look around during preparation or to orbit in tracking view.</p>' +
+      '<p class="sub">Dives start at your selected speed. Tap the multiplier during a dive to change it for that attempt. Countdowns and surface signals always run in real time.</p>' +
       safety +
       btn('close', 'Done', 'primary') +
       '</div>',
@@ -731,6 +731,7 @@ function settings() {
   }
   $('#speed').onchange = (ev) => {
     state.rate = +ev.target.value
+    state.rateChosen = true
     save()
   }
   $('#view').onchange = (ev) => {
@@ -980,7 +981,7 @@ let frame = 0,
   cameraControls = null,
   onAir = null,
   scoreSaved = false,
-  simRate = 2,
+  simRate = state.rate,
   focusBindings
 const input = new SwimInput()
 function setText(id, value) {
@@ -1112,6 +1113,7 @@ async function start(floating = false) {
     return
   }
   game.querySelector('.loading').remove()
+  simRate = state.rate
   game.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div id="hud">' +
@@ -1131,7 +1133,7 @@ async function start(floating = false) {
       '<div class="row tools">' +
       photoButton +
       broadcastButton +
-      btn('rate', '<span id="rate">2×</span>', 'icon', 'title="Time scale"') +
+      btn('rate', '<span id="rate">' + simRate + '×</span>', 'icon', 'title="Game speed for this dive"') +
       btn('view', icon('camera'), 'icon', 'title="Camera (C)" aria-label="Change camera"') +
       btn('audioGame', icon(state.sound ? 'sound' : 'mute'), 'icon', 'title="Audio" aria-label="Sound"') +
       btn('pause', icon('pause'), 'icon', 'title="Pause (P)" aria-label="Pause"') +
@@ -1184,7 +1186,6 @@ async function start(floating = false) {
   lastFrame = performance.now()
   lastPrompt = '!!'
   hudPhase = hudPrep = ''
-  simRate = dive.sta ? 8 : dive.sprint ? Math.max(2, state.rate) : state.rate
   for (let i = 0; i <= 10; i++)
     $('#ruler').insertAdjacentHTML(
       'beforeend',
@@ -1423,6 +1424,8 @@ function drawHud() {
     )
   }
   setText('rate', (protocol || count ? 1 : simRate) + '×')
+  const rateButton = $('#rate').parentElement
+  if (rateButton.disabled !== (protocol || count)) rateButton.disabled = protocol || count
   const value = sta ? clock(d.t) : d.d.toFixed(1) + '<small> m</small>'
   if ($('#value').innerHTML !== value) $('#value').innerHTML = value
   setText('energy', Math.ceil(d.energy) + '%')
@@ -1793,7 +1796,7 @@ function gameAction(a, b) {
   if (a === 'fill') dive.chargeFill()
   if (a === 'view') setCamera()
   if (a === 'rate') {
-    const rates = dive.sta ? [4, 8, 12] : [1, 2, 3, 4]
+    const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
     simRate = rates[(rates.indexOf(simRate) + 1) % rates.length]
   }
   if (a === 'audioGame') {
