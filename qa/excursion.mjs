@@ -225,3 +225,186 @@ for (const id of [2, 4, 31]) {
   }
 }
 console.log('108 portrait camera paths passed.')
+
+// Include the two frames that are outside SurfaceSwim itself. They exposed
+// jumps between the saved surface camera and the orbit, particularly when
+// cancelling a turn halfway through releasing the float.
+for (const id of [2, 4, 31]) {
+  for (const view of [0, 1, 2, 3]) {
+    const w = cameraScene(view)
+    const d = (w.dive = new Dive({ site: sites[id], code: id === 4 ? 'DYN' : 'CWTB', target: 10 }))
+    w.camera.aspect = 390 / 679
+    w.w = w.host.clientWidth = 390
+    w.h = w.host.clientHeight = 679
+    for (const [yaw, pitch, back, turn] of [
+      [Math.PI, 0, 56, 1],
+      [-1.96, 0.4, 36, 1],
+      [-1.37, -0.15, 121, 1],
+      [-2.88, 0.45, 111, -1],
+      [0, 0, 111, 0],
+    ]) {
+      w.time = 5
+      w.yaw = yaw
+      w.pitch = pitch
+      w.distance = 1.55
+      d.rest = yaw === Math.PI && !d.pool ? 1 : 0
+      w.render(0)
+      const s = (d.drift = new SurfaceSwim(d, w))
+      const dt = 1 / 60
+      w.reset()
+      for (let i = 0; i < 850 && !s.done; i++) {
+        const q = w.camera.quaternion.clone()
+        const pos = w.camera.position.clone()
+        const root = w.player.root
+        const body = root.quaternion.clone()
+        const palms = () => w.player.arms.map((a) => root.localToWorld(a.fingers[2][2].pos.clone()))
+        const old = palms()
+        if (i === back) s.returnHome()
+        if (i === 80) {
+          w.pitch = 0.95
+          w.distance = 1.65
+        }
+        d.rest = Math.max(0, d.rest - dt / 0.92)
+        w.yaw = turn * Math.min(i * dt * 1.68, back === 56 ? 1.27 : 1.57)
+        s.step(dt, true, w.yaw)
+        if (s.done) {
+          d.drift = null
+          w.reset()
+        }
+        w.render(dt)
+        const message = [id, view, yaw, back, i].join(' / ')
+        if (i !== 80) assert(q.angleTo(w.camera.quaternion) < Math.PI / 18, 'Camera discontinuity ' + message)
+        if (i === 0 || s.done)
+          assert(pos.distanceTo(w.camera.position) < 0.1, 'Abrupt camera handoff ' + message)
+        assert(body.angleTo(root.quaternion) < Math.PI / 18, 'Body discontinuity ' + message)
+        assert(
+          palms().every((p, j) => p.distanceTo(old[j]) < 0.09),
+          'Palm discontinuity ' + message,
+        )
+      }
+      assert(s.done)
+    }
+  }
+}
+console.log('60 complete camera handoffs and interrupted releases passed.')
+
+{
+  const w = cameraScene(0),
+    d = (w.dive = new Dive({ site: sites[2], code: 'CWT', target: 10 }))
+  w.time = 0
+  const s = (d.drift = new SurfaceSwim(d, w))
+  for (const [distance, direction] of [
+    [-100, 1],
+    [-8, 0],
+    [0, 0],
+    [7, 0],
+    [95, -1],
+  ]) {
+    s.steer(distance)
+    assert(s.rudder === direction)
+  }
+  s.steer(0)
+  let last = s.shoreAhead
+  for (let i = 0; i < 540; i++) {
+    s.step(1 / 60, true, 0)
+    assert(s.shoreAhead <= last + 1e-6)
+    last = s.shoreAhead
+    if (i < 85) continue
+    s.eyes = true
+    w.render(1 / 60)
+    assert(!w.player.head.visible && w.camera.position.y > 0.09)
+    assert(w.camera.position.distanceTo(w.player.head.localToWorld(V(0, 0.096, 0.155))) < 0.001)
+  }
+  assert(s.nearSteve)
+  s.eyes = false
+  w.render(0)
+  assert(w.player.head.visible)
+  const view = w.camera.quaternion.clone(),
+    gaze = s.gaze
+  w.framing = { orbit: 1.55, zoom: 1, free: false }
+  w.render(0)
+  assert(view.angleTo(w.camera.quaternion) > 1)
+  w.framing = null
+  w.render(0)
+  assert(s.gaze === gaze && view.angleTo(w.camera.quaternion) < 1e-5)
+}
+console.log('Steering, distance ahead, first-person and paused orbit passed.')
+
+// A moving neck can stay clear while a long blade passes through the
+// shoreline. Test the flexed vertices at full extension through a U-turn.
+for (const code of ['CWT', 'CWTB']) {
+  const w = cameraScene(0),
+    d = (w.dive = new Dive({ site: sites[2], code, target: 10 }))
+  const p = V()
+  for (const back of [false, true])
+    for (const degrees of [0, 80, 170, 200, 250, 310]) {
+      const s = (d.drift = new SurfaceSwim(d, w))
+      w.time = 0
+      const yaw = (degrees * Math.PI) / 180
+      for (let i = 0; i < 720; i++) s.step(1 / 60, true, yaw)
+      if (back) s.returnHome()
+      for (let i = 0; i < 196; i++) {
+        s.step(1 / 60, true, yaw + Math.PI)
+        w.render(1 / 60)
+        const meshes = code === 'CWT' ? [w.player.mono.object] : w.player.legs.map((l) => l.blade.object)
+        for (const mesh of meshes) {
+          const a = mesh.geometry.attributes.position
+          for (let j = 0; j < a.count; j += 4) {
+            p.fromBufferAttribute(a, j).applyMatrix4(mesh.matrixWorld)
+            if (p.y < -0.48) continue
+            assert(Math.hypot(p.x, p.z) < bankRadius, code + ' blade in shore at ' + degrees + '°')
+          }
+        }
+      }
+    }
+}
+console.log('24 turn and return blade checks passed.')
+
+// At a 5-degree offset the old first-person view showed an empty log
+// beneath the "Steve is sleeping" prompt. Check the snout and the face.
+for (const degrees of [-8, -6, -5, -3, 0, 4, 8]) {
+  const w = cameraScene(0)
+  const d = (w.dive = new Dive({ site: sites[2], code: 'CWTB', target: 10 }))
+  w.camera.aspect = 390 / 679
+  w.w = w.host.clientWidth = 390
+  w.h = w.host.clientHeight = 679
+  w.time = 0
+  const s = (d.drift = new SurfaceSwim(d, w))
+  for (let i = 0; i < 750; i++) s.step(1 / 60, true, (degrees * Math.PI) / 180)
+  assert(s.nearSteve)
+  for (const eyes of [false, true]) {
+    s.eyes = eyes
+    w.render(0)
+    w.camera.updateMatrixWorld()
+    const onScreen = (p) => Math.abs(p.project(w.camera).x) < 0.91 && Math.abs(p.y) < 0.88
+    assert(onScreen(V(logAt.x + 0.36, 0.24, logAt.z - 0.126)), 'Cropped eye at ' + degrees)
+    assert(
+      onScreen(eyes ? V(logAt.x + 0.61, 0.17, logAt.z - 0.12) : w.player.head.localToWorld(V(0, 0.085, 0))),
+      'Cropped portrait at ' + degrees,
+    )
+  }
+}
+console.log('14 angled portrait approaches to the log passed.')
+
+// The near trees have a short limestone skirt for the refracted air view.
+// Keep it out of the dive pass where the continuous underwater cliff lives.
+for (const id of forestSites) {
+  const w = cameraScene(0)
+  const d = (w.dive = new Dive({ site: sites[id], code: 'CWT', target: 10 }))
+  w.bank = new Group()
+  w.time = 0
+  w.render(0)
+  assert(w.bank.visible)
+  d.phase = 'down'
+  d.t = 5
+  d.d = 4
+  w.render(1 / 60)
+  assert(w.camera.position.y < -1 && !w.bank.visible, 'Dry bank blocking underwater light at ' + id)
+  d.phase = 'protocol'
+  d.t = 20
+  d.d = 0
+  d.exitBlend = 1
+  w.render(1 / 60)
+  assert(w.bank.visible, 'Missing bank on resurfacing at ' + id)
+}
+console.log('Four dry bank and underwater cliff transitions passed.')

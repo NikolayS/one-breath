@@ -242,6 +242,7 @@
                 : sample
             if (swimming.includes(mode)) {
               const s = dive.drift = new SurfaceSwim(dive)
+              s.eyes = view === 2
               const heading = (yaw + (mode === 'Rim' || mode === 'Reverse' ? i * 40 : 0)) * Math.PI / 180
               for (let j = 0; j < Math.round(60 * time); j++)
                 s.step(1 / 60, mode !== 'Tread' || j < 180, heading)

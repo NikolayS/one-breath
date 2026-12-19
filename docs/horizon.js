@@ -86,10 +86,11 @@ uniform sampler2D coast,outlook;
 uniform sampler2D leaves;
 uniform float forest;
 // Project from the actual eye (or reflection point) onto a finite dome
-// just beyond the roots. At the centre the atlas mapping is unchanged.
+// behind the near grove. The low bank moves faster than the distant
+// crowns, so approaching a root doesn't enlarge the background with it.
 vec3 forestRay(vec3 origin,vec3 ray){
  if(forest<.5) return ray;
- const float radius=${(bankRadius+1.6).toFixed(2)};
+ const float radius=${(bankRadius+13).toFixed(2)};
  vec3 d=normalize(ray);
  float b=dot(origin,d);
  float tHit=sqrt(max(0.,b*b+radius*radius-dot(origin,origin)))-b;
@@ -456,10 +457,10 @@ void main(){
      float energy=swimming.z*nearFade*smoothstep(-.19,.36,trail)*(1.-smoothstep(.62,3.,trail));
      float band=exp(-abs(gap)/width);
      float rolls=sin(55.*gap-4.7*t+wave.x*45.);
-     slope+=energy*band*(across*sign(x)+.24*axis)*rolls*.128;
+     slope+=energy*band*(across*sign(x)+.24*axis)*rolls*.175;
      float kick=exp(-abs(trail-1.81)*2.8-abs(x)*3.7)*(.67+.33*cos(13.*trail-swimming.w));
      slope+=energy*capillary(here*1.53+vec2(t*.02))*(2.4*band+5.1*kick);
-     crest+=energy*(band*.45+kick*.6)*smoothstep(.28,.81,texture2D(lightField,here*1.18+t*.093).g);
+     crest+=energy*(band*.57+kick*.64)*smoothstep(.22,.79,texture2D(lightField,here*1.18+t*.093).g);
      occlusion+=.26*energy*exp(-abs(x)*5.)*smoothstep(.0,.38,trail);
    }
    if(forest>.5)occlusion+=.62*smoothstep(7.75,9.53,length(here));
@@ -516,7 +517,13 @@ void main(){
  vec3 transmitted=texture2D(colorImage,rf).rgb;
  vec3 sea=mix(channel,tint,.53+.19*normal.z);
  if(pacific>.5)sea=mix(sea*vec3(.82,.93,.75),vec3(.086,.24,.22),.38);
- else sea=mix(sea,panorama(vec3(ray.x,-.023,ray.z)),.25);
+ else if(forest>.5){
+   // In deep water the transmitted colour comes from below. Sampling
+   // the coast at the viewing azimuth smeared trees into radial streaks.
+   float light=texture2D(lightField,spot.xz*.055+wave.yz*.018).r;
+   sea=mix(sea,vec3(.056,.264,.213),.35)*(.93+.22*light);
+   sea*=1.-.21*smoothstep(6.8,9.55,length(spot.xz));
+ } else sea=mix(sea,panorama(vec3(ray.x,-.023,ray.z)),.25);
  sea*=1.-.71*dusk;
  transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
  transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));

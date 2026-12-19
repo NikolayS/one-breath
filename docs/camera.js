@@ -104,7 +104,8 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
     sequence = 0
   const pointers = new Map()
   const refresh = () => wake?.()
-  const blank = () => ({ yaw: 0, pitch: 0, zoom: 1, free: scene.state.view >= 2 })
+  const fixed = () => (dive.drift ? dive.drift.eyes : scene.state.view >= 2)
+  const blank = () => ({ yaw: 0, pitch: 0, orbit: 0, zoom: 1, free: fixed() })
   function message(text) {
     hint.textContent = text
     hint.hidden = false
@@ -157,7 +158,7 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
       f.zoom = clamp(f.zoom * factor, 0.65, 3)
       dial.textContent = +f.zoom.toFixed(1) + '×'
     } else {
-      if (!canMove() || scene.state.view === 2) return
+      if (!canMove() || (dive.drift ? dive.drift.eyes : scene.state.view === 2)) return
       onMove?.()
       scene.distance = clamp(scene.distance / factor, 0.57, 1.65)
     }
@@ -168,6 +169,11 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
     if (f?.free) {
       f.yaw += (dx * 0.0038) / f.zoom
       f.pitch = clamp(f.pitch + (dy * 0.0038) / f.zoom, -1.2, 1.2)
+    } else if (f && dive.drift) {
+      // Photo mode pauses the swim. Orbit the frozen swimmer without
+      // feeding changes into the heading that will resume on close.
+      f.orbit += (dx * 0.006) / f.zoom
+      scene.rotate(0, dy / f.zoom)
     } else scene.rotate(dx / (f?.zoom || 1), dy / (f?.zoom || 1))
     refresh()
   }
@@ -211,7 +217,7 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
   }
   get('#aimLens').onclick = () => {
     const f = scene.framing
-    if (scene.state.view >= 2) {
+    if (fixed()) {
       message('Drag to look around from the camera position')
       return
     }

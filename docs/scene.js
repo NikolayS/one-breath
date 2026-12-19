@@ -715,7 +715,7 @@ export class DiveScene {
     if (d.drift) floatHead(body, pose, pacificSwell(d.site, root.position.x, root.position.z, t))
     // Hold the swimmer's viewpoint until the airways clear the water.
     // The protocol then cuts to the judge, who needs to see the face and hands.
-    const first = this.state.view === 2 && !surface && !d.drift
+    const first = d.drift ? d.drift.eyes : this.state.view === 2 && !surface
     root.visible = true
     body.firstPerson(first)
     root.updateMatrixWorld()
@@ -773,10 +773,12 @@ export class DiveScene {
       aspect = this.w / this.h
     const target = root.position.clone()
     const airing = this.state.view === 3 && !this.followFin && !d.drift
+    const deck = this.state.view === 3 && d.drift && !first && d.drift.away < 1
     const path = !pool && (this.drone || airing) ? pilot(d, this.chamber, this.state.motion, t) : null
     this.feed = ''
-    if (airing) {
+    if (airing || deck) {
       broadcastShot(this, path, water)
+      if (deck) this.feed = ''
     } else if (this.followFin && body.monoRoot.visible) {
       // Track the rigid bridge rather than chasing a flexing tip at every kick.
       body.mono.root.localToWorld(target.set(0, 0.36, 0))
@@ -830,11 +832,13 @@ export class DiveScene {
         // During the pike the neck counter-rotates against the folding
         // torso. Start tracking the descending line before immersion.
         const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
-        const yaw = pool ? root.rotation.y : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
+        const yaw = pool ? (d.drift ? 0 : root.rotation.y) : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
         const pitch = pool ? -0.08 - 0.25 * sin(PI * air) : -0.108 - 1.796 * entry
         aimPitch(cam, mix(yaw,0,rest), pitch + rest*1.37)
-        cam.rotateY(this.yaw * air)
-        cam.rotateX(-clamp(this.pitch, -0.36, 0.64) * air)
+        if (!d.drift) {
+          cam.rotateY(this.yaw * air)
+          cam.rotateX(-clamp(this.pitch, -0.36, 0.64) * air)
+        }
         // Match the moving head at the end of the fold, including its roll.
         cam.quaternion.slerp(swim, pool ? 1 - air : smooth((depart - 1.34) / 0.6))
       }
@@ -912,7 +916,7 @@ export class DiveScene {
       cam.position.copy(camAt)
       cam.lookAt(target)
     }
-    if (shot > 0 && !this.followFin && !first && !airing) this.surfaceCamera(shot, t, air, target,rest)
+    if (shot > 0 && !this.followFin && !first && !airing && !deck) this.surfaceCamera(shot, t, air, target,rest)
     if (d.drift) driftCamera(this)
     if (this.drone) runPod(this.drone, path, cam, airing)
     const framing = this.framing
@@ -933,7 +937,9 @@ export class DiveScene {
     this.particles.visible = this.state.motion && cam.position.y < 0
     this.bubbles(d)
     this.spray(d, depart, surface)
-    if (cam.position.y > -0.147) this.horizon.render(this)
+    const splitView = cam.position.y > -0.147
+    if (this.bank) this.bank.visible = splitView
+    if (splitView) this.horizon.render(this)
     else if(this.strata?.active(-cam.position.y))this.strata.render(this)
     else this.renderer.render(this.scene, cam)
     if (this.opening) {
@@ -986,7 +992,7 @@ export class DiveScene {
     const dist =
       (chase ? 2.72 : finish ? (wide ? 1.78 : 2.05) : 2.07 + 0.98 * arrival) *
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
-      clamp(this.distance, 0.75, 1.86)
+      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86))
     // Keep the curved seawall and the tower in the same portrait shot.
     const coastAngle = d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
@@ -995,7 +1001,7 @@ export class DiveScene {
       0.346 * arrival
     const above = V(
       center.x + sin(orbit) * dist,
-      clamp((chase ? 0.78 : 0.355) + 0.52*rest + 0.196 * arrival + bob * 2 + this.pitch * 0.61, 0.12, 1.27),
+      clamp((chase ? 0.78 : 0.355) + 0.52*rest + 0.196 * arrival + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
     const aim = target.lerp(center, shot)

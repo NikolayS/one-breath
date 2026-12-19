@@ -7,11 +7,31 @@ const TAU = PI * 2
 const vertex = `
 attribute vec3 pigment;
 attribute vec3 surface;
+#ifdef COMPUTER
+uniform float depth;
+// Seven segments, clockwise from the top, with the centre bar last.
+float segment(float id){
+ float metres=clamp(floor(depth+.5),0.,999.);
+ float place=floor(id/7.);
+ if(place>1.5 && metres<100.)return 0.;
+ float n=mod(floor(metres/pow(10.,place)+.0001),10.);
+ float mask=n<.5?63.:n<1.5?6.:n<2.5?91.:n<3.5?79.:n<4.5?102.:
+   n<5.5?109.:n<6.5?125.:n<7.5?7.:n<8.5?127.:111.;
+ return mod(floor(mask/exp2(mod(id,7.))),2.);
+}
+#endif
 varying vec3 P,N,paint,finish;
 void main(){
  P=(modelMatrix*vec4(position,1.)).xyz;
  N=mat3(modelMatrix)*normal;
  finish=surface; paint=pigment;
+ #ifdef COMPUTER
+ if(surface.z>=10.){
+   float activeBar=segment(surface.z-10.);
+   paint=mix(vec3(.045,.071,.08),vec3(.72,1.,.93),activeBar);
+   finish=vec3(.02,.67*activeBar,0.);
+ }
+ #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
 const fragment =
@@ -71,9 +91,12 @@ void main(){
      float shadow=1.-smoothstep(.21,.75,length(vec2(P.x-1.16,4.2*(P.z-7.8))));
      result*=1.-shadow*.55;
    #else
-     vec2 cell=fract(uv*vec2(73.,94.))-.5;
-     float seam=smoothstep(.26,.49,length(cell));
-     result*=dapple*(.92-.16*seam+.37*noise(uv*63.));
+     vec2 row=uv*vec2(79.,113.)+.39*vec2(noise(uv*72.),noise(uv.yx*49.));
+     row.x+=.5*mod(floor(row.y),2.);
+     vec2 cell=fract(row)-.5;
+     float seam=smoothstep(.35,.49,length(cell));
+     float band=noise(vec2(uv.x*11.+.54*noise(uv*19.),uv.y*3.));
+     result*=dapple*(.78-.13*seam+.32*noise(uv*69.)+.33*band);
      result+=.055*vec3(.91,.78,.22)*smoothstep(.48,.73,noise(uv*24.));
    #endif
  #endif
@@ -97,6 +120,7 @@ export function batch(carrier, sea, select = () => true) {
   for (const key of attributes) dst.setAttribute(key, new T.BufferAttribute(new Float32Array(3 * count), 3))
   const indices = []
   let glass = false
+  let computer = false
   let offset = 0
   const v = V()
   for (const part of parts) {
@@ -106,6 +130,8 @@ export function batch(carrier, sea, select = () => true) {
     const u = part.material.uniforms,
       c = u.base.value
     glass ||= u.pattern.value > 2.5
+    const bar = part.userData.segment
+    computer ||= bar != null
     const index = part.geometry.index
     for (let i = 0; i < position.count; i++) {
       const k = offset + i
@@ -114,7 +140,7 @@ export function batch(carrier, sea, select = () => true) {
       v.fromBufferAttribute(normal, i).applyMatrix3(nm).normalize()
       dst.attributes.normal.setXYZ(k, v.x, v.y, v.z)
       dst.attributes.pigment.setXYZ(k, c.r, c.g, c.b)
-      dst.attributes.surface.setXYZ(k, u.shine.value, u.glow.value, u.pattern.value)
+      dst.attributes.surface.setXYZ(k, u.shine.value, u.glow.value, bar == null ? u.pattern.value : 10 + bar)
     }
     if (index) for (let j = 0; j < index.count; j++) indices.push(offset + index.getX(j))
     else for (let j = 0; j < position.count; j++) indices.push(offset + j)
@@ -125,7 +151,7 @@ export function batch(carrier, sea, select = () => true) {
   dst.setIndex(indices)
   const m = new T.ShaderMaterial({
     uniforms: { ...sea.u },
-    defines: glass ? { GLASS: 1 } : {},
+    defines: glass ? { GLASS: 1 } : computer ? { COMPUTER: 1 } : {},
     side: T.DoubleSide,
     vertexShader: vertex,
     fragmentShader: fragment,
@@ -221,7 +247,7 @@ function optical(body, side) {
         0.06 - 0.114 * sin(a),
       ])
     }
-    line(g, skirt, 0.004, pts, 25, 6).userData.elastic=true
+    line(g, skirt, 0.004, pts, 25, 6).userData.elastic = true
   }
 }
 // A soft, hollow skirt is narrow at the bridge and flares over the
@@ -324,9 +350,9 @@ function headgear(body) {
     ])
   }
   if (!body.safety) {
-    const elastic=o=>o.userData.elastic
-    const combined=batch(shell,sea,elastic)
-    body.moveStrap=strapMotion(combined?[combined]:shell.children.filter(elastic),origin)
+    const elastic = (o) => o.userData.elastic
+    const combined = batch(shell, sea, elastic)
+    body.moveStrap = strapMotion(combined ? [combined] : shell.children.filter(elastic), origin)
   }
   batch(shell, sea)
   shell.position.copy(origin).negate()
@@ -365,7 +391,7 @@ function instruments(body) {
   for (const arm of body.arms) {
     const carrier = arm.mount
     // Mount the screen on the back of the wrist. The screen has a raised
-    // bezel, three buttons and a four-stroke luminous depth readout.
+    // bezel, three buttons and a live, luminous depth readout.
     const cuff = cyl(
       carrier,
       arm.side < 0 ? sea.mat(kit.strap || 0x274153, 0.21, 0.035) : rubber,
@@ -401,11 +427,29 @@ function instruments(body) {
           0.007,
           0.008,
         )
-      for (const side of [-1, 1]) {
-        for (let j = 0; j < 3; j++)
-          cube(pod, paint, 0.006 * side, 0.007 * (j - 1), 0.011, 0.008, 0.001, 0.001)
-        for (let j = 0; j < 2; j++)
-          cube(pod, paint, 0.006 * side + 0.004 * side * (j * 2 - 1), 0, 0.011, 0.001, 0.013, 0.001)
+      const bars = [
+        [0, 2],
+        [1, 1],
+        [1, -1],
+        [0, -2],
+        [-1, -1],
+        [-1, 1],
+        [0, 0],
+      ]
+      for (let digit = 0; digit < 3; digit++) {
+        for (const [index, [x, y]] of bars.entries()) {
+          const part = cube(
+            pod,
+            paint,
+            0.009 * (1 - digit) + 0.003 * x,
+            0.003 * y,
+            0.011,
+            x ? 0.001 : 0.0057,
+            x ? 0.0057 : 0.001,
+            0.001,
+          )
+          part.userData.segment = digit * 7 + index
+        }
       }
     } else {
       // Rolled neoprene edges, a doubled webbing keeper and the small

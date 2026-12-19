@@ -4144,10 +4144,19 @@ header nav [data-do="shop"].active:after { content:none }
 #hud.ready .command button {padding-inline: clamp(14px, 2vw, 30px)}
 #hud.drifting.ready #prepState,
 #hud.drifting .broadcastSwitch,
-#hud.drifting [data-do="view"],
 #hud.drifting [data-do="rate"],
 #hud.drifting .feed {display:none}
 #hud.drifting #trainer small:empty {display:none}
+#hud.drifting #thrust {position:relative; min-width:106px}
+#hud.drifting #thrust::before, #hud.drifting #thrust::after {
+  content:'';position:absolute;top:calc(50% - 4px);height:7px;width:7px;
+  border-left:2px solid currentColor;border-bottom:2px solid currentColor;opacity:.36
+}
+#hud.drifting #thrust::before {left:12px;transform:rotate(45deg)}
+#hud.drifting #thrust::after {right:12px;transform:rotate(-135deg)}
+#hud.drifting #thrust[data-steer=left]::before {opacity:1;transform:rotate(45deg) scale(1.35)}
+#hud.drifting #thrust[data-steer=right]::after {opacity:1;transform:rotate(-135deg) scale(1.35)}
+@media (min-width:566px) {#hud.drifting #thrust {padding-inline:32px}}
 #hud.ready #rest[aria-pressed=true] {border-color:var(--aqua);color:var(--aqua)}
 @media (max-width:404px) {
   #hud.ready .command:has(#rest:not([hidden])) button {padding-inline:8px;font-size:13px}

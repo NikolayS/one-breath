@@ -10,7 +10,7 @@ export const bankRadius = 9.45
 // Signed clearance from the fallen trunk, including its submerged ends.
 const trunk = (x, z) => hypot(Math.max(0, Math.abs(x - logAt.x) - 1.37), z - logAt.z)
 export class SurfaceSwim {
-  constructor(d) {
+  constructor(d, world) {
     this.pool = d.pool
     this.angelita = d.site.id === 2
     this.forest = forestSites.includes(d.site.id)
@@ -18,10 +18,37 @@ export class SurfaceSwim {
     this.homeZ = this.z = this.pool ? (d.sta ? 0 : -23.1) : -1.01
     this.limit = this.forest ? bankRadius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
-    this.thrust = this.trim = this.lean = 0
+    this.thrust = this.trim = this.lean = this.glance = 0
+    this.view = world?.state.view ?? 0
+    this.eyes = this.view === 2
+    if (world?.time > 0) {
+      const cam = world.camera,
+        base = world.player.root.position
+      const delta = cam.position.clone().sub(base)
+      this.launch = {
+        radius: hypot(delta.x, delta.z),
+        angle: atan2(-delta.x, -delta.z),
+        y: cam.position.y,
+        aim: cam.getWorldDirection(base.clone()).multiplyScalar(delta.length()).add(delta),
+        rotation: cam.quaternion.clone(),
+        fov: cam.fov,
+      }
+    }
+    this.rudder = 0
+  }
+  // A small dead zone keeps a stationary thumb from starting a turn.
+  steer(dx) {
+    this.rudder = -Math.sign(dx) * smooth((Math.abs(dx) - 9) / 58)
   }
   get bankDistance() {
     return bankRadius - hypot(this.x, this.z)
+  }
+  get shoreAhead() {
+    const along = this.x * sin(this.gaze) + this.z * cos(this.gaze)
+    return Math.sqrt(along * along + bankRadius ** 2 - this.x ** 2 - this.z ** 2) - along
+  }
+  get logAhead() {
+    return this.angelita && Math.abs(wrap(atan2(logAt.x - this.x, logAt.z - this.z) - this.gaze)) < 0.36
   }
   get atBank() {
     return this.forest && this.bankDistance < 1.38
@@ -39,9 +66,35 @@ export class SurfaceSwim {
   get logDistance() {
     return hypot(this.x - logAt.x, this.z - logAt.z)
   }
+  // Estimate clearance along the swimmer's back. At a turn the feet need
+  // to sink before the long blades sweep around behind the hips.
+  trimLimit(angle) {
+    if (this.pool) return 1
+    const dx = sin(angle),
+      dz = cos(angle)
+    let limit = 1
+    if (this.forest && hypot(this.x, this.z) > 6) {
+      const along = this.x * dx + this.z * dz
+      const room = along + Math.sqrt(along * along + (bankRadius - 0.28) ** 2 - this.x ** 2 - this.z ** 2)
+      limit = Math.min(1, (room - 0.38) * 0.325 + 0.32 * smooth((room - 2.17) / 0.62))
+    }
+    // Float and windfall are shallow. Slip the blades under them.
+    const under = (x, z, width) => {
+      const back = clamp((this.x - x) * dx + (this.z - z) * dz, 0, 2.42)
+      const gap = hypot(this.x - x - dx * back, this.z - z - dz * back)
+      return 1 - 0.26 * smooth((width + 0.35 - gap) / 0.39)
+    }
+    if (hypot(this.x, this.z + 0.49) < 3.65) limit = Math.min(limit, under(0, -0.49, 0.81))
+    if (this.angelita && this.logDistance < 4.5) {
+      for (const offset of [-1.26, -0.63, 0, 0.63, 1.26])
+        limit = Math.min(limit, under(logAt.x + offset, logAt.z, 0.46))
+    }
+    return limit
+  }
   returnHome() {
     if (this.returning) return
     this.returning = true
+    this.rudder = 0
     this.from = {
       x: this.x,
       z: this.z,
@@ -104,7 +157,9 @@ export class SurfaceSwim {
         const requested = atan2(this.x - px, this.z - pz)
         this.heading += clamp(wrap(requested - this.heading), -dt * 3.05, dt * 3.05) * (1 - settle)
       }
-      this.heading = wrap(this.heading)
+      // During an interrupted launch the body is still blending out of
+      // the resting pose. Wrapping a partial angle flips both shoulders.
+      if (f.away === 1 && !settle) this.heading = wrap(this.heading)
       // Follow the turn, then drift back into the original view of the
       // buoy. Once the orbit is complete, use a single fixed landing arc.
       const follow = smooth(this.elapsed / Math.min(this.duration - 0.88, 0.77 + f.wait))
@@ -174,12 +229,23 @@ export class SurfaceSwim {
     // the catch and sink back more slowly than forward speed dies away.
     const moving = clamp(hypot(this.x - px, this.z - pz) / (dt * 1.1))
     this.speed = mix(this.speed, moving, 1 - Math.exp(-dt * 7.4))
-    this.trim = mix(
-      this.trim,
-      Math.sqrt(this.speed) * smooth(this.speed / 0.084),
-      1 - Math.exp(-dt * (moving > this.trim ? 4.2 : 2.35)),
-    )
-    this.lean = mix(this.lean, clamp(wrap(this.heading - lastHeading) / dt, -1, 1), 1 - Math.exp(-dt * 5))
+    const turnRate = wrap(this.heading - lastHeading) / dt
+    const limit = Math.min(this.trimLimit(this.heading), this.trimLimit(this.heading + turnRate * 0.18))
+    const desired = Math.min(limit, Math.sqrt(this.speed) * smooth(this.speed / 0.084))
+    const response = limit < this.trim ? 9 : desired > this.trim ? 4.2 : 2.35
+    this.trim = mix(this.trim, desired, 1 - Math.exp(-dt * response))
+    this.lean = mix(this.lean, clamp(turnRate, -1, 1), 1 - Math.exp(-dt * 5))
+    if (this.angelita) {
+      // Follow Steve with the head as the body comes to rest. Keep the
+      // swimming direction independent, and let a deliberate turn lead.
+      const bearing = wrap(atan2(logAt.x + 0.32 - this.x, logAt.z - 0.12 - this.z) - this.gaze)
+      const attention = this.returning
+        ? 0
+        : smooth((2.65 - this.logDistance) / 1.05) *
+          smooth((cos(bearing) + 0.1) / 0.5) *
+          (1 - 0.68 * Math.abs(this.lean))
+      this.glance = mix(this.glance, clamp(bearing * 0.82, -0.78, 0.85) * attention, 1 - Math.exp(-dt * 4.5))
+    }
     if (this.done) this.speed = this.trim = 0
     this.cycle += dt * (0.24 + 0.31 * this.speed)
   }
@@ -191,7 +257,7 @@ export function driftPose(world, pose, root, t, swell) {
     drive = s.speed * k
   pose.drift = k
   pose.duck = null
-  pose.glance *= 1 - k
+  pose.glance = mix(pose.glance, s.glance * 0.72, k)
   pose.power = drive * 0.66
   pose.flow = drive
   pose.cycle = s.cycle
@@ -205,9 +271,12 @@ export function driftPose(world, pose, root, t, swell) {
   root.position.z = mix(root.position.z, s.z - trail * cos(s.heading), k)
   root.position.y = mix(root.position.y, -0.493 + 0.014 * sin(t * 2.25) + 0.026 * pose.breath + swell, k)
   root.rotation.order = 'YXZ'
+  // Square the chest to the float before reaching for the grip. Otherwise
+  // the wrist has to cross the whole body as the final turn unwinds.
+  const facing = s.returning && s.from.away ? k * mix(0.12, 1, k / s.from.away) : k
   root.rotation.set(
     pitch,
-    mix(root.rotation.y, s.heading, k),
+    mix(root.rotation.y, s.heading, facing),
     0.024 * sin(0.76 * t) + 0.022 * drive * sin(s.cycle * 2 * PI),
   )
 }
@@ -222,17 +291,56 @@ export function floatHead(body, pose, swell) {
 export function driftCamera(world) {
   const { camera: cam, dive: d, player, pitch } = world
   const s = d.drift,
-    home = player.root.position
-  const k = s.away
+    home = player.root.position,
+    k = s.away
+  const launch = s.launch
+  const retain = !launch ? 0 : s.returning ? (s.from.away < 1 ? 1 - smooth(s.elapsed / s.duration) : 0) : 1
+  if (s.eyes) {
+    // The lens rides the actual mask. Let the swimmer look slightly into
+    // turns while keeping the horizon stable through the arm sweep.
+    const yaw = s.gaze + sin(s.heading - s.gaze) * 0.14 + s.glance
+    // Interpolate toward a fixed orientation. Steering a moving target
+    // across the opposite meridian would reverse the shortest arc.
+    const basis = s.from?.away === 1 ? (s.from.landing ?? s.gaze) : 0
+    const tilt = clamp(-0.146 + pitch * 0.83, -1.12, 0.75)
+    const before = cam.quaternion.clone()
+    cam.position.copy(player.head.localToWorld(home.clone().set(0, 0.096, 0.155)))
+    cam.up.set(0, 1, 0)
+    cam.lookAt(
+      cam.position.x + sin(basis) * cos(tilt),
+      cam.position.y + sin(tilt),
+      cam.position.z + cos(basis) * cos(tilt),
+    )
+    if (s.returning && s.from.away < 1 && s.lastLook) {
+      // A return during the release starts at the last rendered pose.
+      // Reversing the two concurrent camera rotations can cross opposite
+      // hemispheres and turn a 1° change into a half-turn.
+      cam.quaternion.copy(s.lastLook).slerp(before, smooth(s.elapsed / s.duration))
+    } else {
+      cam.quaternion.slerp(retain && s.view === 2 ? launch.rotation : before, 1 - k)
+      cam.rotateOnWorldAxis(cam.up, wrap(yaw - basis) * k)
+      if (!s.returning && k < 1) s.lastLook = (s.lastLook ?? before).copy(cam.quaternion)
+    }
+    cam.fov = mix(65, cam.aspect < 0.78 ? 86 : 72, k)
+    cam.updateProjectionMatrix()
+    return
+  }
   const anchor = home.clone().lerp(home.clone().set(s.x, home.y, s.z), k)
   // Interpolate the radius and orbit angle separately. A straight blend
   // from in front to behind can pass straight through the swimmer.
   const dx0 = home.x - cam.position.x,
     dz0 = home.z - cam.position.z
-  const start = wrap(atan2(dx0, dz0) + PI) - PI
+  let start = wrap(atan2(dx0, dz0) + PI) - PI
+  if (retain) {
+    // Pick the return arc once. A perfectly reversed pool camera is on
+    // the branch cut, where even roundoff can alternate between ±π.
+    if (s.returning) s.from.orbitStart ??= launch.angle + wrap(start - launch.angle)
+    const ref = s.from?.orbitStart ?? launch.angle
+    start = mix(launch.angle, ref + wrap(start - ref), 1 - retain)
+  }
   const landing = s.from?.landing
   const end = landing != null && s.from.away === 1 ? wrap(landing + PI) - PI : s.gaze
-  const a = mix(start, end, k),
+  const a = mix(start, end, k) + (world.framing?.orbit || 0),
     dx = sin(a),
     dz = cos(a)
   const toLog = atan2(logAt.x - s.x, logAt.z - s.z)
@@ -241,17 +349,21 @@ export function driftCamera(world) {
       smooth((cos(a - toLog) - 0.29) / 0.55)
     : 0
   const approach = s.forest ? 1 - smooth((s.bankDistance - 1.3) / 3.7) : 0
+  const shift = (logAt.x + 0.34 - anchor.x) * dz - (logAt.z - anchor.z) * dx
+  const widen = smooth((0.89 - cam.aspect) / 0.32) * smooth((shift - 0.41) / 1.13) * close
   const reach =
-    Math.min(2.68, (2.34 - 0.89 * close - 0.38 * approach) * Math.max(1, 0.68 / cam.aspect)) *
+    (Math.min(2.68, (2.34 - 0.89 * close - 0.38 * approach) * Math.max(1, 0.68 / cam.aspect)) +
+      widen * 1.29) *
     clamp(world.distance, 0.7, 1.28)
   // Shorten the boom along the line of sight, rather than letting the
   // camera cross through the foliage when turning away from shore.
   const back = anchor.x * dx + anchor.z * dz
   const room = s.forest
-    ? back + Math.sqrt(Math.max(0, back * back + (bankRadius - 0.06) ** 2 - anchor.x ** 2 - anchor.z ** 2))
+    ? back + Math.sqrt(Math.max(0, back * back + (bankRadius - 0.81) ** 2 - anchor.x ** 2 - anchor.z ** 2))
     : 100
   const tight = 1 - smooth((room - reach + 0.49) / 0.99)
-  const r = mix(hypot(dx0, dz0), Math.min(reach + 0.26 * s.trim, room) - 0.105 * tight * (1 - tight), k)
+  const radius = retain ? mix(hypot(dx0, dz0), launch.radius, retain) : hypot(dx0, dz0)
+  const r = mix(radius, Math.min(reach + 0.26 * s.trim, room) - 0.105 * tight * (1 - tight), k)
   const offset = k * (d.pool ? 0.12 : (0.21 + 0.35 * close + 0.11 * approach) * (1 - tight))
   const x = anchor.x - r * dx + dz * offset,
     z = anchor.z - r * dz - dx * offset
@@ -264,16 +376,21 @@ export function driftCamera(world) {
     .getWorldDirection(home.clone())
     .multiplyScalar(cam.position.distanceTo(home))
     .add(cam.position)
+  if (retain) {
+    aim.lerp(launch.aim.clone().add(home), retain)
+    cam.position.y = mix(cam.position.y, launch.y, retain)
+    cam.fov = mix(cam.fov, launch.fov, retain)
+  }
   cam.position.set(
-    d.pool ? clamp(x, -2.48, 2.48) : x,
+    d.pool ? mix(x, clamp(x, -2.48, 2.48), k) : x,
     mix(cam.position.y, y, k),
-    d.pool ? clamp(z, -24.69, 24.69) : z,
+    d.pool ? mix(z, clamp(z, -24.69, 24.69), k) : z,
   )
   cam.fov = mix(cam.fov, cam.aspect < 0.75 ? 59 : 48, k)
   cam.updateProjectionMatrix()
 
-  const lead = 0.83 + 0.38 * close
-  const side = (0.26 - 0.122 * close) * (1 - tight)
+  const lead = mix(0.83 + 0.38 * close, 0.49, tight)
+  const side = (0.26 + close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.36 * widen) * (1 - tight)
   cam.lookAt(
     aim.lerp(
       home

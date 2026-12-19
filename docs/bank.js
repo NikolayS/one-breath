@@ -35,8 +35,14 @@ const frag =
   `
 varying vec3 P,N;
 varying vec2 leaf,kind;
+uniform float lensCrest;
 void main(){
   vec3 n=normalize(N), v=normalize(cameraPosition-P);
+  // Match the wet half of the split-level lens. The submerged cliff
+  // continues below the tree roots. Showing the dry bank there too
+  // cuts a solid ring across the skylight just after a duck dive.
+  if(mirrorPass<.5 && cameraPosition.y-.115*v.y<lensCrest+.002)discard;
+  if(kind.x>2.5 && distance(cameraPosition,P)<.35)discard;
   if(dot(n,v)<0.)n=-n;
   vec3 sun=normalize(vec3(-.55,.76,.25));
   vec2 q=P.xz+vec2(.27,1.27)*P.y;
@@ -54,11 +60,11 @@ void main(){
       paint=mix(vec3(.119,.109,.078),vec3(.446,.372,.278),smoothstep(.46,1.6,crag+.4*ledge));
       paint*=.46+.52*ledge+.29*speck;
     }else{
-      float grain=noise(vec2(leaf.x*29.,leaf.y*12.)+.33*crag);
+      float grain=noise(vec2(leaf.x*29.,leaf.y*12.+P.y*2.)+.33*crag);
       paint=mix(vec3(.152,.101,.073),vec3(.479,.383,.265),.12+.8*kind.y);
       paint*=.32+.97*grain+.31*speck;
     }
-    float moss=smoothstep(.86,1.14,green+.24*n.y)*smoothstep(.0,.191,P.y);
+    float moss=smoothstep(.86,1.14,green+.24*n.y)*smoothstep(.0,.191,P.y)*(1.-smoothstep(.3,2.3,P.y));
     paint=mix(paint,mix(vec3(.083,.132,.035),vec3(.363,.442,.081),speck)*crag,moss);
     float wet=1.-smoothstep(.0,.105,P.y+.045*crag);
     paint*=(.46+.22*n.y+key*(.38+shaft*.73))*(1.-.49*wet);
@@ -77,10 +83,14 @@ void main(){
     float sheen=pow(max(.0,dot(reflect(-v,n),sun)),12.);
     paint+=vec3(.75,.97,.72)*(.057*rim+.18*sheen+.045*rib);
   }
+  float grove=smoothstep(9.9,13.6,length(P.xz));
   paint*=mix(vec3(.79,.9,.95),vec3(1.13,1.04,.83),shaft);
+  paint*=1.-grove*(.42-.3*smoothstep(.6,3.5,P.y));
   paint*=1.-.78*dusk;
   paint=mix(paint,vec3(.049,.101,.082)*(1.-.69*dusk),smoothstep(4.,18.,length(cameraPosition-P))*.45);
-  gl_FragColor=vec4(fogMix(paint,P),1.);
+  // The upper half is still in air even when the centre of the lens
+  // dips a few millimetres below the waterline.
+  gl_FragColor=vec4(P.y>-.18 && mirrorPass<.5 ? paint : fogMix(paint,P),1.);
 }`
 
 // A single indexed mesh for porous limestone, buttress roots, fronds
@@ -114,6 +124,8 @@ export function forestBank({ scene, dive, sea, low }) {
     [0.32, 0.93],
     [0.81, 1],
     [1.47, 1.34],
+    [2.83, 2.3],
+    [4.7, 2.65],
   ]
   for (let i = 0; i <= segments; i++) {
     const angle = (i * tau) / segments
@@ -128,8 +140,8 @@ export function forestBank({ scene, dive, sea, low }) {
       }
     }
   }
-  function root(path, width, hue) {
-    const sides = low ? 5 : 7
+  function root(path, width, hue, taper = 0.88) {
+    const sides = width < 0.041 ? 4 : low ? 5 : 7
     const axis = V(),
       first = V(0.024, 1, 0.05),
       second = V()
@@ -140,7 +152,7 @@ export function forestBank({ scene, dive, sea, low }) {
       second.crossVectors(axis, first)
       for (let i = 0; i <= sides; i++) {
         const a = (i * tau) / sides + 0.39 * fraction
-        const r = width * (1 - 0.88 * fraction) * (0.97 + 0.12 * cos(4 * a + fraction * 9))
+        const r = width * (1 - taper * fraction) * (0.97 + 0.12 * cos(4 * a + fraction * 9))
         const p = path[n]
           .clone()
           .addScaledVector(first, r * cos(a))
@@ -157,19 +169,20 @@ export function forestBank({ scene, dive, sea, low }) {
     const across = V(cos(heading), 0, -sin(heading))
     const dir = point(heading, 1, 0)
     const roll = (rand() - 0.5) * 0.64
-    const steps = type === fallen || width < 0.032 ? 3 : low ? 4 : 6
+    const blade = type === foliage && width < 0.032
+    const steps = type === fallen || blade ? 3 : low ? 4 : 5
     for (let j = 0; j <= steps; j++) {
       const f = j / steps
       const mid = p.clone().addScaledVector(dir, span * f)
       mid.y += pitch * f + bend * f * (1 - f)
       const w = width * (0.014 + pow(sin(PI * f), 0.7) * (1.23 - 0.57 * f))
-      for (let side = -1; side <= 1; side++) {
+      for (let side = -1; side <= 1; side += blade ? 2 : 1) {
         const v = mid.clone().addScaledVector(across, w * side)
         v.y += w * (side * roll - 0.38 * Math.abs(side))
         emit(v, side, f, type, hue)
         if (j && side !== -1) {
           const k = position.length / 3 - 2
-          quad(k - 3, k)
+          quad(k - (blade ? 2 : 3), k)
         }
       }
     }
@@ -194,16 +207,13 @@ export function forestBank({ scene, dive, sea, low }) {
       if (j % 2 === 0) {
         const v = route[5]
         const x = a + swing * 0.72
-        root(
-          [
-            v,
-            point(x, line(x) - 0.22, v.y + 0.019),
-            point(x + 0.018, line(x) - 0.33, 0.072),
-            point(x + 0.013, line(x) - 0.31, -0.27),
-          ],
-          0.031,
-          hue,
-        )
+        const path = new T.CatmullRomCurve3([
+          v,
+          point(x, line(x) - 0.153, v.y - 0.01),
+          point(x + 0.009, line(x) - 0.252, 0.43 * v.y),
+          point(x + 0.013, line(x) - 0.31, -0.19),
+        ])
+        root(path.getPoints(7), 0.039, hue, 0.91)
       }
     }
   }
@@ -269,9 +279,75 @@ export function forestBank({ scene, dive, sea, low }) {
   }
   for (let i = 0; i < (low ? 140 : 245); i++) {
     const a = rand() * tau
-    const r = 2.43 + 6.68 * (1 - rand() ** 2.65)
+    const r = 4.25 + 4.86 * (1 - rand() ** 2.65)
     const len = 0.039 + 0.088 * rand()
     leaf(point(a, r, 0.009), rand() * tau, len, 0, 0.012, 0.272 * len, rand(), fallen)
+  }
+  // A second stand grows on the sloping shelf. The buttresses and the
+  // taller trunks share a base, with an irregular line of saplings behind.
+  const trees = low ? 35 : 53
+  for (let i = 0; i < trees; i++) {
+    const a = ((i + 0.9 * rand()) * tau) / trees
+    const r = line(a) + 0.92 + rand() ** 1.5 * 2.42
+    const base = point(a, r, height(a) * 0.58 - 0.11)
+    const hue = 0.15 + 0.65 * rand()
+    const width = 0.069 + 0.236 * rand() ** 1.5
+    const lean = point(a + 2.25 * rand() - 1.125, rand() * 1.38 - 0.73, 0)
+    const trunk = [base]
+    const size = 5.24 + 3.71 * rand()
+    for (const y of [0.38, 0.76, 1.53, 2.54, 4.12, size * 0.9, size]) {
+      const p = base.clone().addScaledVector(lean, y * 0.36)
+      p.y += y
+      p.x += 0.091 * sin(y * 1.77 + i)
+      p.z += 0.103 * cos(y * 1.13 - i)
+      trunk.push(p)
+    }
+    root(trunk, width, hue, 0.63)
+    for (const side of [-1, 1]) {
+      const toe = point(a + side * 0.052, r - 0.48, 0.52 * height(a))
+      root([trunk[2], trunk[1].clone().lerp(toe, 0.31), toe], width * 0.72, hue)
+    }
+    // A low fork, often carrying a cluster of epiphytes. Leaflets are
+    // thin strips in the distance to leave more detail at water level.
+    const fork = trunk[2 + (i % 3)]
+    const dir = a + PI + (rand() - 0.5) * 2.4
+    const elbow = point(dir, 0.41 + rand() * 0.41, rand() * 0.49 + 0.32).add(fork)
+    const tip = point(dir + 0.46, rand() * 0.77 + 0.38, 1.1 + rand()).add(elbow)
+    root([fork, elbow, tip], width * 0.48, hue)
+    const centre = i % 2 ? elbow : fork
+    for (let j = 0; j < (low ? 6 : 10); j++) {
+      const length = 0.38 + rand() * 0.76
+      leaf(
+        centre,
+        dir + 4.34 * (rand() - 0.5),
+        length,
+        (rand() - 0.62) * length,
+        1.61 * length,
+        0.021 + rand() * 0.08,
+        0.18 + 0.7 * rand(),
+      )
+    }
+    if (i % 3 === 0) {
+      const x = elbow.x,
+        z = elbow.z
+      const line = []
+      for (let j = 0; j <= 8; j++) {
+        const f = j / 8
+        const here = V(x + 0.13 * sin(7 * f), elbow.y * (1 - 0.93 * f), z + 0.085 * sin(13 * f))
+        line.push(here)
+        if (j > 0)
+          leaf(
+            here,
+            dir + 1.16 * (j % 2 ? 1 : -1),
+            0.17 + rand() * 0.24,
+            -0.21,
+            0.27,
+            0.054,
+            0.36 + rand() * 0.5,
+          )
+      }
+      root(line, 0.016, hue, 0.64)
+    }
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))

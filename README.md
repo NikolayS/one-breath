@@ -37,9 +37,11 @@ The time of each public reading is shown in UTC. An estimate displays the time y
 
 Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
 
-Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim**, **W** or **Space**. Drag to steer, or use **A** and **D**. Use **Back to buoy** or **T** to return. You can take photographs along the way. Time, reserve and points stay unchanged. In [Cenote Angelita](https://nikolays.github.io/one-breath/#float-2), look on the fallen tree for Steve, a fictional sleeping crocodile.
+Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim** and slide your thumb left or right to steer. You can also drag across the water. On a keyboard, hold **W** or **Space** and steer with **A** and **D**. Use **Back to buoy** or **T** to return. The dive clock, reserve and points stay unchanged.
 
-At Angelita, [El Pit](https://nikolays.github.io/one-breath/#float-35), [Carwash](https://nikolays.github.io/one-breath/#float-36) and [Zapote](https://nikolays.github.io/one-breath/#float-37), the jungle edge has a 3D shoreline. Watch the distance to shore under the site name. At Angelita, swim straight ahead to see Steve or turn to either side of the log to explore the roots. Release **Swim** to glide and tread water. The banks and distances are built for the game and approximate the scenery.
+Tap the eye or press **C** to see through the mask at water level. Tap the camera or press **C** again to follow the swimmer. Open **Photo mode** to orbit the swimmer or look around through the mask. Closing photo mode restores the swim heading. In [Cenote Angelita](https://nikolays.github.io/one-breath/#float-2), look on the fallen tree for Steve, a fictional sleeping crocodile.
+
+At Angelita, [El Pit](https://nikolays.github.io/one-breath/#float-35), [Carwash](https://nikolays.github.io/one-breath/#float-36) and [Zapote](https://nikolays.github.io/one-breath/#float-37), the jungle edge has a 3D shoreline. Under the site name you’ll see the distance to the bank ahead or to Steve’s log. At Angelita, swim straight ahead to see Steve or turn to either side of the log to explore the roots. Release **Swim** to glide and tread water. The banks and distances are built for the game and approximate the scenery.
 
 ## A full dive
 

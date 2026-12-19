@@ -152,27 +152,36 @@ export function restingCroc(world) {
       const [X, Y, Z, W, H] = rows[i].map((v, k) => v + ((next[k] - v) * a) / n)
       for (const side of [-1, 1]) {
         if (X < 0.28) {
+          const size = 0.76 + 0.29 * rand()
           const bump = ell(
             g,
             a % 3 === 0 ? dark : scales,
             X,
             Y + H * 0.93,
             Z + side * W * 0.36,
-            0.021,
-            0.012 + H * 0.087,
-            0.18 * W,
+            0.022 * size,
+            (0.007 + H * 0.088) * size,
+            0.21 * W,
             6,
           )
-          bump.rotation.z = 0.39
+          // A swept ridge rising from each armour plate, tapering aft.
+          const ridge = bump.geometry.attributes.position
+          for (let v = 0; v < ridge.count; v++) {
+            const h = Math.max(0, ridge.getY(v))
+            ridge.setX(v, ridge.getX(v) - 0.46 * h * h)
+            ridge.setZ(v, ridge.getZ(v) * (1 - 0.51 * h))
+          }
+          bump.geometry.computeVertexNormals()
+          bump.rotation.z = 0.06 + rand() * 0.21
           ell(
             g,
             (i + a) % 3 === 1 ? dark : scales,
             X,
             Y + H * 0.52,
             Z + side * W * 0.835,
-            0.014,
-            0.009,
-            0.012,
+            0.018 * size,
+            0.007 * size,
+            0.008 * size,
             5,
           )
         }
@@ -213,29 +222,41 @@ export function restingCroc(world) {
     )
     for (const hind of [-1, 1]) {
       const x = hind === 1 ? 0.186 : -0.215
-      line(
-        g,
-        hide,
-        0.028,
-        [
-          [x, 0.072, side * 0.044],
-          [x - hind * 0.047, 0.049, side * 0.113],
-          [x - hind * 0.041, 0.009, side * 0.148],
-          [x + hind * 0.03, -0.039, side * 0.151],
-        ],
-        12,
-        7,
-      )
-      for (let i = -2; i <= 2; i++) {
-        const base = x + hind * 0.029
+      const joints = [
+        [x, 0.072, side * 0.044],
+        [x - hind * 0.047, 0.049, side * 0.113],
+        [x - hind * 0.041, 0.009, side * 0.148],
+        [x + hind * 0.031, -0.039, side * 0.152],
+      ]
+      const limb = line(g, hide, 0.028, joints, 12, 7)
+      const verts = limb.geometry.attributes.position
+      const center = new T.Vector3(),
+        point = new T.Vector3()
+      for (let j = 0; j <= 12; j++) {
+        const f = j / 12
+        limb.geometry.parameters.path.getPointAt(f, center)
+        const taper = (hind === 1 ? 0.94 : 1.15) * (1 - 0.57 * f * f + 0.14 * sin(2 * PI * f))
+        for (let i = 0; i <= 7; i++) {
+          const k = j * 8 + i
+          point.fromBufferAttribute(verts, k).lerp(center, 1 - taper)
+          verts.setXYZ(k, point.x, point.y, point.z)
+        }
+      }
+      limb.geometry.computeVertexNormals()
+      ell(g, hide, x + hind * 0.046, -0.044, side * 0.153, 0.026, 0.011, 0.021, 9).rotation.z = -hind * 0.32
+      const toes = hind === 1 ? 5 : 4
+      for (let digit = 0; digit < toes; digit++) {
+        const i = digit - (toes - 1) / 2
+        const base = x + hind * 0.048
+        const reach = (0.054 - 0.006 * i * i) * hind
         line(
           g,
           scales,
-          0.0055,
+          0.004,
           [
-            [base, -0.034, side * 0.15],
-            [base + 0.03 * hind, -0.052, side * (0.15 + i * 0.011)],
-            [base + 0.061 * hind, -0.057, side * (0.15 + i * 0.018)],
+            [base, -0.044, side * (0.153 + i * 0.006)],
+            [base + reach * 0.58, -0.053, side * (0.153 + i * 0.012)],
+            [base + reach, -0.065, side * (0.153 + i * 0.018)],
           ],
           4,
           4,

@@ -872,6 +872,7 @@ function action(raw) {
     return menuView()
   }
   if (a === 'start') return start()
+  if (a === 'retryFloat') return start(true)
   if (a === 'help') return help()
   if (a === 'glideReplay') {
     const log = state.logs[+b]
@@ -905,6 +906,10 @@ const views = ['Track', 'Chase', 'First person', 'Broadcast']
 const keycap = (x) => '<kbd>' + x + '</kbd>'
 const controls = [
   ['R', 'Recline at the buoy. Press again to sit up, or take one breath to return upright and start the dive.'],
+  [
+    'Swim',
+    'Leave the buoy to explore. Hold Swim and slide left or right to steer, or use W with A and D. Press C for a view through the mask. Press T to return.',
+  ],
   [
     'Space',
     'Start the diver’s final breath. Tap for one stroke or hold to swim continuously. Release to glide.',
@@ -975,7 +980,7 @@ let frame = 0,
   scoreSaved = false,
   playHeld = false,
   simRate = 2,
-  touchHold = false
+  swimPointer = null
 function setText(id, value) {
   const e = document.getElementById(id)
   if (e && e.textContent !== String(value)) e.textContent = value
@@ -991,7 +996,7 @@ function freeSwim() {
     dive.drift.returnHome()
   } else {
     if (state.sound) soundscape?.wake()
-    dive.drift = new SurfaceSwim(dive)
+    dive.drift = new SurfaceSwim(dive, scene)
     dive.reclining = false
     scene.reset()
     share('float',dive.site.id)
@@ -1014,7 +1019,9 @@ function powerDown() {
 function powerUp() {
   setHold(false)
   playHeld = false
-  touchHold = false
+  swimPointer = null
+  if (dive?.drift) dive.drift.steer(0)
+  $('#thrust')?.removeAttribute('data-steer')
 }
 function turnDive() {
   if (dive.drift) return freeSwim()
@@ -1024,7 +1031,17 @@ function turnDive() {
   } else dive.turn()
 }
 function setCamera(next = (state.view + 1) % views.length) {
-  if (dive?.drift) return
+  if (dive?.drift) {
+    const swim = dive.drift
+    if (swim.returning) return
+    swim.eyes = !swim.eyes
+    state.view = swim.eyes ? 2 : swim.view === 2 ? 0 : swim.view
+    save()
+    scene.pitch = 0
+    notify(swim.eyes ? 'Swimmer’s view' : 'Follow camera')
+    drawHud()
+    return
+  }
   if (state.view !== 3) scene.previousView = state.view
   state.view = next
   scene.reset()
@@ -1082,10 +1099,10 @@ async function start(floating = false) {
     show(
       'compat',
       '3D view unavailable',
-      '<p>WebGL 2 is required. Use a current browser with hardware acceleration enabled.</p><p class="sub">' +
+      '<p>Couldn’t load the dive. Check your connection and try again. This view needs WebGL 2.</p><p class="sub">' +
         esc(err.message) +
         '</p>' +
-        btn('start', 'Retry', 'primary'),
+        btn(floating === true ? 'retryFloat' : 'start', 'Retry', 'primary'),
     )
     return
   }
@@ -1137,15 +1154,31 @@ async function start(floating = false) {
   const thrust = $('#thrust')
   thrust.onpointerdown = (ev) => {
     ev.preventDefault()
+    if (swimPointer) return
     thrust.setPointerCapture(ev.pointerId)
-    touchHold = true
+    swimPointer = { id: ev.pointerId, x: ev.clientX }
     powerDown()
   }
-  thrust.onlostpointercapture = thrust.onpointerup = thrust.onpointercancel = powerUp
+  thrust.onpointermove = (ev) => {
+    if (swimPointer?.id !== ev.pointerId || !dive?.drift || dive.drift.returning) return
+    dive.drift.steer(ev.clientX - swimPointer.x)
+    const dir = dive.drift.rudder
+    const direction = dir > 0.02 ? 'left' : dir < -0.02 ? 'right' : ''
+    if (thrust.dataset.steer !== direction) thrust.dataset.steer = direction
+  }
+  thrust.onlostpointercapture = thrust.onpointerup = thrust.onpointercancel = (ev) => {
+    if (ev.pointerId === swimPointer?.id) powerUp()
+  }
   onAir = broadcastDisplay(scene)
   game.querySelector('.broadcastSwitch').onclick = () =>
     setCamera(state.view === 3 ? scene.previousView || 0 : 3)
   cameraControls = bindCamera(scene, {
+    freeze: () => {
+      if (dive.drift) {
+        dive.drift.turn = 0
+        powerUp()
+      }
+    },
     canMove: () => !!dive.drift || state.view === 0 || (state.view !== 3 && dive.phase === 'ready'),
     canShoot: () => dive.phase === 'ready' && !paused,
   })
@@ -1177,8 +1210,8 @@ function loop(ts) {
   }
   if (dive.drift && dt > 0 && !scene.framing) {
     const s = dive.drift
-    scene.yaw += s.turn * dt * 1.68
-    s.step(dt,held,scene.yaw)
+    scene.yaw += (s.turn || s.rudder) * dt * 1.68
+    s.step(dt, held, scene.yaw)
     if (s.done) {
       dive.drift = null
       powerUp()
@@ -1276,7 +1309,9 @@ function loop(ts) {
     soundscape?.update(dive, state.alarm ?? 10, scene.time)
   }
   dive.events.length = 0
-  scene.render(dt)
+  // Freeze the water, shoulder motion and light as well as the swim
+  // path. A photograph should match the instant the player framed.
+  scene.render(scene.framing && dive.drift ? 0 : dt)
   onAir()
   if (!dive.drift) film.take(dive, scene.alpha)
   if (dive.finished) {
@@ -1422,23 +1457,33 @@ function drawHud() {
     push = $('#thrust')
   const stroking = d.strokes && d.cycle < d.strokes.until && d.phase === d.strokes.leg
   push.classList.toggle('stroking', !!stroking)
+  const away = d.drift
   setText(
     'act',
-    ready
-      ? 'Take one breath'
-      : count
-        ? 'Official top in ' + Math.ceil(d.count)
-        : d.automatic
-          ? 'Glide'
-          : e.action,
+    away
+      ? 'Swim'
+      : ready
+        ? 'Take one breath'
+        : count
+          ? 'Official top in ' + Math.ceil(d.count)
+          : d.automatic
+            ? 'Glide'
+            : e.action,
   )
   setText('eqLabel', sta ? 'Respond' : 'Equalize')
   setText(
     'turnLabel',
     wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' : plate ? 'Tag & turn' : d.turnPending ? 'Turn queued' : 'Turn early',
   )
-  const away = d.drift
   $('#hud').classList.toggle('drifting',!!away)
+  const lens = $('#hud [data-do=view]')
+  const lensLabel = away ? (away.eyes ? 'Follow swimmer' : 'Swimmer’s view') : 'Change camera'
+  if (lens.getAttribute('aria-label') !== lensLabel) {
+    lens.setAttribute('aria-label', lensLabel)
+    lens.title = lensLabel + ' (C)'
+    lens.innerHTML = icon(away && !away.eyes ? 'eye' : 'camera')
+  }
+  lens.hidden = !!away?.returning
   $('#detach').hidden = !ready
   $('#rest').hidden = !ready || !!away || pool
   $('#rest').setAttribute('aria-pressed', String(!!d.reclining))
@@ -1594,18 +1639,18 @@ function drawHud() {
         (d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
   if (away) {
-    setText('act','Swim')
     const steve = away.nearSteve && away.logDistance < 1.84
     const steer = touchHints.matches ? 'Drag' : 'Drag or use A and D'
-    const lead = away.angelita && away.age < 7 && Math.abs(away.gaze) < .33
-      ? 'Look for Steve on the log ahead.' : steer + ' to steer.'
+    const towardLog = away.logAhead && away.age < 7
+    const lead = towardLog ? 'Look for Steve on the log ahead.' : steer + ' to steer.'
     title = away.returning ? 'Returning' : steve ? 'Steve is sleeping' : away.atBank ? 'Jungle edge' : 'Free swim'
     hint = away.returning ? '' : steve ? steer + ' to follow the shore.' :
       away.atBank ? steer + ' to turn along the bank.' :
+      touchHints.matches && !towardLog ? 'Hold Swim and slide left or right to steer.' :
       (touchHints.matches ? 'Hold Swim. ' : 'Hold Space or W. ') + lead
     const metres = away.distance.toFixed(1)
     setText('location', away.forest && !away.returning
-      ? (away.nearSteve ? 'Log ' + away.logDistance.toFixed(1) : 'Shore ' + away.bankDistance.toFixed(1)) +
+      ? (away.logAhead || away.nearSteve ? 'Log ' + away.logDistance.toFixed(1) : 'Shore ' + away.shoreAhead.toFixed(1)) +
         ' m · Buoy ' + metres + ' m'
       : metres + (pool ? ' m from start' : ' m from buoy'))
   }
@@ -1755,7 +1800,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'KeyR') gameAction('rest')
   if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()
-  if (k === 'KeyB') setCamera(state.view === 3 ? scene.previousView || 0 : 3)
+  if (k === 'KeyB' && !dive.drift) setCamera(state.view === 3 ? scene.previousView || 0 : 3)
   if (k === 'KeyM') gameAction('audioGame')
   if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
 })
@@ -2964,7 +3009,7 @@ async function archTrip() {
   } catch (error) {
     console.error(error)
     back()
-    notify('The Arch could not open. Check WebGL 2 support and reload.')
+    notify('Couldn’t open the Arch. Check the connection and reload.')
   }
 }
 async function expedition(zone) {
@@ -2999,7 +3044,7 @@ async function expedition(zone) {
   } catch (e) {
     console.error(e)
     back()
-    notify('Free swim requires WebGL 2.')
+    notify('Couldn’t open free swim. Check the connection and reload.')
   }
 }
 

@@ -67,12 +67,16 @@ function shaft(w, rng, feature) {
   mesh(scene, wall, hard)
   const roof = feature === 'skylight' || feature === 'kinha' || pit
   if (roof) {
-    const lip = new T.RingGeometry(pit ? 2.9 : 2.15, 11, 96, 11)
+    // Keep the overhang attached to the rock wall. A horizontal sheet
+    // across the camera's ascent path cut triangles out of the swimmer.
+    const inner = pit ? bankRadius - .48 : 5.87
+    const lip = new T.RingGeometry(inner, pit ? bankRadius + 1.85 : 8, 96, 11)
     const p = lip.attributes.position
     for (let i = 0; i < p.count; i++) {
       const a = Math.atan2(p.getX(i), p.getY(i))
-      const size = 1 + 0.09 * cos(4 * a) + 0.12 * sin(3 * a)
-      p.setXYZ(i, p.getX(i) * size, p.getY(i) * size, -0.24 - 0.52 * rng())
+      const size = 1 + 0.026 * cos(4 * a) + 0.028 * sin(3 * a)
+      const shelf = (Math.hypot(p.getX(i),p.getY(i))-inner)/(lip.parameters.outerRadius-inner)
+      p.setXYZ(i, p.getX(i) * size, p.getY(i) * size, -0.39 - 0.68 * shelf - 0.24 * rng())
     }
     closedRows(lip, 96)
     mesh(scene, lip, hard, 0, 0, 0).rotation.x = -PI / 2

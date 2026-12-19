@@ -49,7 +49,11 @@ uniform sampler2D printTex;
 void main(){
  vec3 n=normalize(N),v=normalize(cameraPosition-P),l=normalize(vec3(-.42,.83,.43));
  vec2 p=vec2(vUv.x*4.,vUv.y);
- float ink=texture2D(printTex,vec2(-p.x,1.-p.y)).r;
+ // Shift the lettering on the grip panel clear of the rubber patch.
+ // Keep webbing, stitching and the other three panels registered.
+ float u=fract(-p.x);
+ if(p.x>3. && p.y>.84 && u>.066 && u<.94)u=max(.065,u-.204);
+ float ink=texture2D(printTex,vec2(u,1.-p.y)).r;
  vec2 fil=vUv*vec2(1792.,448.);
  float close=1.-smoothstep(.21,.73,length(fwidth(fil)));
  float weave=sin(6.28318*fil.x)*sin(6.28318*fil.y);
@@ -65,8 +69,8 @@ void main(){
  // Contact shadow from the palm and forearm on the woven cover.
  vec3 arm=watch-palm;
  vec3 delta=P-palm;
- float u=clamp(dot(delta,arm)/max(.0001,dot(arm,arm)),0.,1.);
- vec3 offset=delta-u*arm;
+ float alongArm=clamp(dot(delta,arm)/max(.0001,dot(arm,arm)),0.,1.);
+ vec3 offset=delta-alongArm*arm;
  offset.y*=.69;
  float shadow=exp(-dot(offset,offset)*226.);
  float seam=1.-smoothstep(.015,.072,P.y);
