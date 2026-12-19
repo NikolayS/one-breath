@@ -9,6 +9,7 @@ import { landmarks } from '../docs/landmarks.js'
 import { fishSchool, releaseTree } from '../docs/scene.js'
 import { chamber } from '../docs/architecture.js'
 import { shoreDepth } from '../docs/habitat.js'
+import { coastalDepth } from '../docs/bathymetry.js'
 import { Sea, waterTexture } from '../docs/ocean.js'
 const real = sites.filter((x) => !x.pool)
 assert.equal(real.length, 70)
@@ -127,7 +128,11 @@ for (const s of sites) {
       const reefDepths = [10, 15, 20, 30, 65]
       for (const line of reefDepths) {
         assert(shoreDepth(0, -0.49, line) > line + 1.4, 'Buried the plate')
-        if (line >= 20) assert(shoreDepth(-8, 0, line) < 16, 'Canyon ledge moved too deep')
+        assert(shoreDepth(0, -16, line) < shoreDepth(0, 16, line), 'Shore and offshore reversed')
+        for (const z of [-14, -6, 0, 7, 15]) {
+          const relief = shoreDepth(-8, z, line) - coastalDepth(31, line, -8, z)
+          assert(Math.abs(relief) < 1.55, 'Local relief departed from the survey')
+        }
       }
       for (let second = 0; second < 147; second++) {
         w.animalPass(second, 10)

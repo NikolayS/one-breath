@@ -58,14 +58,26 @@ export function pilot(d, chamber, motion, time) {
   const location = V(Math.cos(az) * distance, y, Math.sin(az) * distance)
   const turn = d.up ? smooth((d.t - d.turnAt) / 1.8) : 0
   const aim = V(0.36 * (1 - full), -Math.max(1.19, d.d) + mix(0.21, -0.287, turn), -0.16 - 0.18 * rise)
+  // Frame the actual hip pivot during the duck dive. The plate depth
+  // readout is ahead of the pelvis when the legs are still above water.
+  const fold = d.sled ? 0 : (1 - smooth((d.t - 1.55) / 1.11)) * (1 - turn)
+  aim.x += 0.72 * fold
+  aim.y += 1.14 * fold
+  location.y += 0.51 * fold
   // Tip the lens toward the shelf during the final metres at the Shores.
   const shelf = d.site?.feature === 'canyon' && d.target <= 15 ? approach : 0
   location.y += 0.97 * shelf
   aim.y -= 0.42 * shelf
   const height =
-    4.21 + 0.96 * shelf + 0.31 * rise + 0.19 * approach + 0.41 * (1 - full) + (chamber ? 0.17 : 0)
+    4.21 +
+    2.28 * fold +
+    0.96 * shelf +
+    0.31 * rise +
+    0.19 * approach +
+    0.41 * (1 - full) +
+    (chamber ? 0.17 : 0)
   // Widen before the turn to keep the boot and fin arc on a phone.
-  const width = 2.98 + 1.08 * Math.max(approach, Math.sin(Math.PI * turn))
+  const width = 2.98 + 2.31 * fold + 1.08 * Math.max(approach, Math.sin(Math.PI * turn))
   return { location, aim, height, width }
 }
 

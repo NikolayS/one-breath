@@ -58,6 +58,24 @@ void main(){
    }
  }
  #endif
+ #if defined(WINDFALL) || defined(SCUTES)
+   vec2 uv=P.xy+vec2(.32,.73)*P.z;
+   float canopy=noise(uv*5.1+.027*t)+.39*noise(uv*22.6);
+   float dapple=.73+.46*smoothstep(.55,.87,canopy);
+   #ifdef WINDFALL
+     float grain=noise(uv*vec2(11.,158.));
+     float moss=noise(uv*73.)+.44*noise(uv*193.);
+     result*=dapple*(.41+.68*grain+.47*moss);
+     result+=.09*smoothstep(.82,1.39,moss)*vec3(.64,.83,.27)*max(.0,n.y);
+     float shadow=1.-smoothstep(.21,.75,length(vec2(P.x-1.16,4.2*(P.z-7.8))));
+     result*=1.-shadow*.55;
+   #else
+     vec2 cell=fract(uv*vec2(73.,94.))-.5;
+     float seam=smoothstep(.26,.49,length(cell));
+     result*=dapple*(.92-.16*seam+.37*noise(uv*63.));
+     result+=.055*vec3(.91,.78,.22)*smoothstep(.48,.73,noise(uv*24.));
+   #endif
+ #endif
  result*= (1.-.48*fade)*(1.-.44*dusk);
  gl_FragColor=vec4(fogMix(result,P),1.);
 }`

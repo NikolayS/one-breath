@@ -1,3 +1,5 @@
+import { restingCroc } from './steve.js'
+import {driftPose,driftCamera} from './drift.js'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.js'
 import { flotation } from './buoy.js'
 import { waterline } from './surface.js'
@@ -354,7 +356,7 @@ export function fishSchool(world, offshore = false) {
     mass = feature === 'sardines' || feature === 'jacks' || offshore
   const shelf = feature === 'canyon' || feature === 'casa',
     kelp = world.dive.site.water === 'kelp'
-  const N = offshore ? (world.low ? 64 : 130) : kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
+  const N = feature==='casa'? 9 : offshore ? (world.low ? 64 : 130) : kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
   const pos = [],
     uv = [],
     indices = []
@@ -401,7 +403,7 @@ export function fishSchool(world, offshore = false) {
               ? 0xe5ae66
               : 0x8bb5c3,
       kelp ? 0.39 : 0.97,
-      kelp ? 0.59 : 0.09,
+      kelp ? 0.84 : feature === 'casa' ? .27 : 0.09,
     )
     .clone()
   Object.assign(mat.uniforms, sea.u)
@@ -466,6 +468,15 @@ export function fishSchool(world, offshore = false) {
         )
         dummy.rotation.set(0.05 * sin(t + b), Math.atan2(5.6 * cos(arc), 1.42 * sin(arc)), 0.03 * cos(t + e))
         dummy.scale.setScalar(0.17 + 0.17 * f)
+      }
+      if (feature==='casa') {
+        // A scattered school along the outer reef stays away from the line.
+        const arc=t*.24+g*1.84+.64*a
+        const x=.08+1.76*cos(arc)+.32*c, z=-2.47+.38*sin(arc)-.63*f
+        const floor=world.shoreFloor?.(x,z) ?? 13.5
+        dummy.position.set(x,-Math.min(8.72+g*.61,floor-1.08)+.167*sin(2.2*arc),z)
+        dummy.rotation.set(.07*sin(t+a),Math.atan2(.38*cos(arc),1.76*sin(arc)),.09*sin(t+e))
+        dummy.scale.setScalar(.173+.124*e)
       }
       if (tank) {
         const angle = phase + t * 0.082 + a * 0.95 + g * 0.7,
@@ -540,6 +551,7 @@ export class DiveScene {
         if (dive.site.design.style === 'aquarium') fishSchool(this)
       } else {
         cliff(this)
+        if (dive.site.id === 2) this.steve = restingCroc(this)
         landmarks(this)
         fishSchool(this)
         if (['reef', 'dahab'].includes(dive.site.water)) reefGarden(this)
@@ -642,7 +654,8 @@ export class DiveScene {
         })
       }
     } else {
-      const down = -0.072 + (PI + 0.072) * smooth(d.t / 1.88)
+      const duck = pose.duck
+      const down = duck ? duck.pitch : -0.072 + (PI + 0.072) * smooth(d.t / 1.88)
       tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.018 : 0.051)
       roll = PI * u
       const swell = (x,z) => pacificSwell(d.site.id,x,z,t)
@@ -661,8 +674,21 @@ export class DiveScene {
         mix(diveY + sway, headroom, air) - 0.04 * sin(PI * air),
         mix(0.026 * sin(t * 0.64) - (d.e.style === 'pull' ? 0.044 : 0), -1.01, air),
       )
+      if (duck) {
+        // Keep the blade clear of the float. Only move onto the line once
+        // the whole athlete has pivoted through the surface.
+        const joint = duck.blend
+        root.position.x = mix(root.position.x, duck.x, joint)
+        root.position.z = mix(root.position.z, duck.z + .026*sin(t*.64)*duck.exit, joint)
+        root.position.y = mix(root.position.y, headroom+duck.lift,(1-duck.exit)*joint)
+      }
       root.rotation.order = 'XYZ'
       root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.012, air), 0.024 * sin(t * 0.76))
+    }
+    if (d.drift) {
+      const s = d.drift
+      driftPose(this,pose,root,t,pacificSwell(d.site.id,s.x,s.z,t))
+      if(pool) this.sea.u.laneA.value.copy(root.position)
     }
     if (!pool && pose.reach > 0) {
       // Approach with the fingers just above the orange tab. Stay registered
@@ -671,7 +697,7 @@ export class DiveScene {
       contact.add(V(0, 0.055, 0).applyQuaternion(tabTilt))
       pose.tab = root.worldToLocal(contact)
     }
-    if (!pool && air > 0.62) {
+    if (!pool && pose.pose > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.
       pose.anchor = root.worldToLocal(this.buoy.localToWorld(gripPoint.clone()))
       pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion).multiply(restingFrame)
@@ -683,16 +709,16 @@ export class DiveScene {
         pose.rope = {
           axis,
           point: V(-root.position.x, 0, -0.49 - root.position.z).applyQuaternion(inverse),
-          grip: smooth((abs(axis.y) - 0.56) / 0.42),
+          grip: smooth((abs(axis.y) - 0.56) / 0.42) * (1 - smooth((Math.abs(root.position.x)-.09)/.38)),
         }
       }
     }
-    this.alpha = d.filmPhase ?? d.cycle
+    this.alpha = d.drift?.cycle ?? d.filmPhase ?? d.cycle
     pose.cycle = this.alpha
     body.animate(pose)
     // Hold the swimmer's viewpoint until the airways clear the water.
     // The protocol then cuts to the judge, who needs to see the face and hands.
-    const first = this.state.view === 2 && !surface
+    const first = this.state.view === 2 && !surface && !d.drift
     root.visible = true
     body.firstPerson(first)
     root.updateMatrixWorld()
@@ -703,7 +729,8 @@ export class DiveScene {
       this.ring.position.y = clamp(wrist.y + 0.17, -d.target + 0.12, -0.32)
       connect(this.cord, wrist, V(0, this.ring.position.y, -0.49))
       // The equipment close-up omits the foreground line and its fittings.
-      this.lineGroup.visible = this.cord.visible = !this.followFin
+      this.lineGroup.visible = !this.followFin
+      this.cord.visible = this.ring.visible = !this.followFin && !d.drift
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
       if (d.tag) carryTag(this.returnTag, body, atTurn)
@@ -716,6 +743,7 @@ export class DiveScene {
         this.bag.visible = up
         this.bag.position.y = -d.d + 1.5
       }
+      this.steve?.(t,depth)
       this.school?.(t, depth)
       this.animalPass?.(t, depth)
       this.shadows?.[3].copy(root.position)
@@ -745,7 +773,7 @@ export class DiveScene {
     const portrait = this.w < this.h,
       aspect = this.w / this.h
     const target = root.position.clone()
-    const airing = this.state.view === 3 && !this.followFin
+    const airing = this.state.view === 3 && !this.followFin && !d.drift
     const path = !pool && (this.drone || airing) ? pilot(d, this.chamber, this.state.motion, t) : null
     this.feed = ''
     if (airing) {
@@ -823,9 +851,10 @@ export class DiveScene {
         ? pool
           ? 0.14
           : mix(0.81, -0.81, u)
-        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + 0.28 * approach
+        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       target.z -= pool ? 0 : 0.11
+      if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach
       const distance =
         (pool ? 3.77 : 3.48 + 1.52 * slipped - 0.31 * approach) *
         this.distance *
@@ -856,6 +885,7 @@ export class DiveScene {
       cam.lookAt(target)
     }
     if (shot > 0 && !this.followFin && !first && !airing) this.surfaceCamera(shot, t, air, target)
+    if (d.drift) driftCamera(this)
     if (this.drone) runPod(this.drone, path, cam, airing)
     const framing = this.framing
     const zoom = framing?.zoom ?? 1
@@ -907,7 +937,7 @@ export class DiveScene {
       this.arrivalTime != null && !finish && !this.state.view ? 1 - smooth(this.arrivalTime / 3.56) : 0
     const follow = finish ? air ** 1.45 : air ** 3.35
     const center = V(
-      anchor.x - (d.pool ? 0 : finish ? (wide ? 0.17 : 0.21) : wide ? 0.48 : 0.244) * follow,
+      anchor.x - (d.pool ? 0 : finish ? (wide ? 0.14 : 0.056) : wide ? 0.48 : 0.244) * follow,
       mix(anchor.y, 0.134 + bob + 0.173 * arrival, follow),
       anchor.z,
     )
@@ -928,6 +958,15 @@ export class DiveScene {
     const aim = target.lerp(center, shot)
     const arc = 4 * shot * (1 - shot)
     cam.position.lerp(above, shot)
+    // Follow the hands below the surface just ahead of the hips. Looking
+    // almost horizontally through the interface briefly hides the whole body.
+    if (!finish && !d.pool && !d.sled) {
+      const fold = smooth((d.t - 0.21) / 0.52) * (1 - smooth((d.t - 0.91) / 0.74))
+      cam.position.x += 0.83 * fold
+      cam.position.z += 0.52 * fold
+      cam.position.y -= 0.23 * fold
+      aim.y -= 0.245 * fold
+    }
     cam.up.set(0, 1, 0)
     // Widen through the pike to keep the tucked head and folded legs
     // within the frame, then ease into the tighter surface portrait.

@@ -444,7 +444,10 @@ export class Dive {
       0,
       1,
     )
-    this.cycle += (dt * (0.16 + 0.84 * power)) / this.e.period
+    // Queue a held/tapped first stroke through entry. The stroke clock
+    // starts only when the blade is back in the water.
+    const entryRate = !this.pool && !this.sled && this.phase==='down' ? smooth((this.t-1.75)/.48) : 1
+    this.cycle += (dt * (0.16 + 0.84 * power)*entryRate) / this.e.period
     if (this.sta) {
       this.focus = clamp(this.focus + dt * ((held ? 0.17 : -0.093) + 0.046 * Math.sin(this.t * 0.33)))
       const good = Math.abs(this.focus - 0.5) < 0.19

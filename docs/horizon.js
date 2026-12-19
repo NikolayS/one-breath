@@ -1,5 +1,6 @@
 import * as T from './assets/three.module.min.js'
 import { asset } from './media.js'
+import { pacificSky, pacificWaves, windSea } from './pacific.js'
 import { V, valueNoise } from './ocean.js'
 
 // Keep the simulation and optical surface in phase. The two wave trains
@@ -70,7 +71,12 @@ export function shoreViews(id) {
     const [y, base] = shore
     return [
       { path: 'assets/la-jolla.webp', strip: (4 * y) / 887, horizon: (base - y) / 315, pad: 0.015 },
-      facing(72, reverseHeight[2]),
+      {
+        path:'assets/la-jolla-coast.webp',
+        strip:id === 31 ? 0 : 2,
+        horizon:(id === 31 ? 300 : 293)/362,
+        pad:0.02
+      },
     ]
   }
   const sinai = {9:[0,244], 1:[295,555], 24:[592,828]}[id]
@@ -129,11 +135,13 @@ vec3 overhead(vec3 ray,float lat){
  sky=mix(sky,mix(vec3(.85,.92,1.),vec3(.98,.99,1.),shade),.87*vapor);
  return sky+vec3(1.,.93,.72)*(smoothstep(.9998,.99992,solar)+.72*pow(solar,460.));
 }
+${pacificSky}
 vec3 panorama(vec3 ray){
  float longitude=atan(ray.x,-ray.z)-north;
  longitude=mod(longitude+3.14159265,6.2831853)-3.14159265;
  float lat=atan(ray.y,length(ray.xz));
  float angle=abs(longitude);
+ if(pacific>.5)return pacificSky(ray,longitude,lat);
  // Separate the near coast from the distant horizon. The image edges
  // correspond to the two tips of the headland, matched to sea level.
  if(sinai>.5 && loaded>.5){
@@ -159,12 +167,12 @@ vec3 panorama(vec3 ray){
    c=mix(c,c*vec3(1.13,.698,.498)+vec3(.072,.021,.04),smoothstep(0.,.57,dusk));
    return mix(c,c*vec3(.071,.20,.358)+vec3(.005,.022,.073),smoothstep(.56,1.,dusk));
  }
- float curve=mix(mix(.057,.025,enclosed),.08,pacific);
+ float curve=mix(.057,.025,enclosed);
  float blend=mix(.127,.046,enclosed);
  // At open coasts the two exposures meet along a receding point of
  // land. A vertical crossfade turns the last buildings into ghosts.
  float side=smoothstep(1.570796-blend,1.570796+blend,angle);
- if(headland>.5 && pacific<.5){
+ if(headland>.5){
     float fringe=smoothstep(1.09,1.78,angle);
     float ridge=.344*(1.-fringe);
     float cut=(noise(ray.xz*39.)-.5)*.023+(noise(ray.xz*134.)-.5)*.008;
@@ -175,35 +183,20 @@ vec3 panorama(vec3 ray){
     float edge=mix(overlap*profile,1.,end);
     side=edge;
  }
- // Keep the land in one intact exposure. Join over open sky and water.
- if(pacific>.5)side=smoothstep(1.535,1.74,angle);
  vec3 c;
  if(loaded<.5)c=mix(vec3(.64,.83,.93),vec3(.22,.56,.86),clamp(lat*3.,0.,1.));
- else if(side<1.||offshore<.5){
-   // Taper the final metres of headland into the water. Keep sky at
-   // native height to avoid pulling clouds into a vertical streak.
-   float endCap=step(.6,nearShore.x)*(1.-step(2.,nearShore.x))*step(.0,longitude);
-   float taper=pacific*endCap*smoothstep(1.46,1.573,angle);
-   float height=lat+taper*.013*(1.-smoothstep(.012,.10,lat));
-   c=texture2D(coast,shoreline(nearShore,longitude,height,curve,pacific)).rgb;
- }
+ else if(side<1.||offshore<.5)c=texture2D(coast,shoreline(nearShore,longitude,lat,curve,0.)).rgb;
  else c=vec3(0.);
  if(offshore>.5&&side>0.) {
    float back=longitude-sign(longitude)*3.14159265;
    vec2 seaUV=shoreline(farShore,back,lat,curve,0.);
-   if(pacific>.5){
-     // Row 72 also contains a rocky coast at its western edge. Only
-     // its open-water interval [0.50, 0.99] belongs beyond these capes.
-     seaUV=shoreline(farShore,back,lat*.62,0.,0.);
-     seaUV.x=.743+.15*back+.04*sin(2.*back);
-   }
    vec3 other=texture2D(outlook,seaUV).rgb;
    c=mix(c,other,side);
  }
  if(lat>.167){
    float high=mix(nearShore.y-nearShore.z,farShore.y-farShore.z,side);
    // Finish the transition before the atlas runs out of vertical detail.
-   float edge=clamp(.088+.271*high,.221,.34)+pacific*(1.-side)*.084;
+   float edge=clamp(.088+.271*high,.221,.34);
    float line=edge-lat;
    float trees=(1.-smoothstep(.02,.19,c.b-c.g))*(1.-enclosed);
    float ridge=.019*noise(ray.xz*58.)+.009*noise(ray.xz*172.);
@@ -244,6 +237,7 @@ uniform float nearClip,farClip,swell,mirrorOn;
 uniform float swellExposure;
 varying vec3 eyeRay;
 varying vec2 at;
+${windSea}
 
 float linearZ(vec2 uv){
  float d=texture2D(distances,uv).r;
@@ -260,10 +254,7 @@ vec3 component(vec2 p,vec2 k,float phase,float h){
  return vec3(h*sin(x),h*cos(x)*k);
 }
 vec3 heightField(vec2 p){
- vec3 wave=component(p,vec2(2.8,4.1),1.59*t,.012)+
-           component(p,vec2(-3.1,8.7),2.25*t,.0062)+
-           component(p,vec2(10.7,9.3),-2.31*t,.0042)+
-           component(p,vec2(21.1,-5.7),-3.41*t,.0027);
+ vec3 wave=windSea(p);
  vec2 d=p-origin;
  float r=length(d);
  float rp=31.*r-4.9*t;
@@ -315,7 +306,7 @@ void main(){
    return;
  }
  vec2 xz=eye.xz+ray.xz*hor;
- float distant=smoothstep(2.,13.,hor);
+ float distant=pacific>.5?smoothstep(4.,28.,hor):smoothstep(2.,13.,hor);
  vec3 wave=heightField(xz);
  float height=wave.x*(1.-distant);
  float dist=max(.063,(max(eye.y,.03)-height)/max(.00001,-ray.y));
@@ -327,8 +318,8 @@ void main(){
    return;
  }
  vec3 spot=eye+dist*ray;
- vec2 slope=wave.yz+capillary(spot.xz)*swell;
- slope+=vec2(.036*sin(spot.x*29.+spot.z*33.+4.*t),.039*sin(spot.x*44.-spot.z*16.-3.4*t))*swell;
+ vec2 slope=wave.yz;
+ slope+=windRipple(spot.xz)*swell;
  float occlusion=0., bleed=0., crest=0.;
  if(dist<6.){
    vec2 here=spot.xz;
@@ -358,11 +349,19 @@ void main(){
    occlusion=clamp(occlusion*nearFade,0.,.74);
    bleed*=nearFade;
  }
- slope*=1.-.83*smoothstep(3.,16.,dist);
+ slope*=pacific>.5?1.-.68*smoothstep(5.,32.,dist):1.-.83*smoothstep(3.,16.,dist);
  vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 bounce=reflect(ray,normal);
+ float returnAngle=bounce.y;
  bounce.y=max(.001,bounce.y);
  vec3 reflected=panorama(bounce);
+ // Filter distant mirror highlights as the angular size of a ripple
+ // approaches a pixel. The land itself remains sharp above the waterline.
+ {
+   vec3 seaGlare=mix(vec3(.28,.431,.503),tint,.13)*(1.-.78*dusk);
+   reflected=mix(reflected,seaGlare,.52*smoothstep(4.,21.,dist));
+   reflected=mix(reflected,seaGlare*vec3(.65,.82,.86),.86*(1.-smoothstep(-.11,.024,returnAngle)));
+ }
  if(mirrorOn>0.){
    vec4 projected=mirrorView*vec4(spot,1.);
    vec2 uv=.5+.5*projected.xy/projected.w;
@@ -382,7 +381,8 @@ void main(){
  float water=max(0.,behind*rayLength-dist);
  vec3 transmitted=texture2D(colorImage,rf).rgb;
  vec3 sea=mix(channel,tint,.53+.19*normal.z);
- sea=mix(sea,panorama(vec3(ray.x,-.023,ray.z)),.25);
+ if(pacific>.5)sea=mix(sea*vec3(.82,.93,.75),vec3(.086,.24,.22),.38);
+ else sea=mix(sea,panorama(vec3(ray.x,-.023,ray.z)),.25);
  sea*=1.-.71*dusk;
  transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
  transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));
@@ -390,10 +390,19 @@ void main(){
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
- c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),crest*.73);
+ if(pacific>.5&&dist>8.)c=offshoreWave(c,ray,dist);
+ if(pacific>.5&&dist>1.7&&dist<38.) {
+   vec4 foam=sampleWind((xz+t*vec2(-.148,1.596))/13.25);
+   float cap=.58+.42*smoothstep(-.033,.073,wave.x/swellExposure);
+   float froth=smoothstep(1.16,1.97,.59*foam.a+.41*foam.r);
+   float fleck=texture2D(lightField,spot.xz*.65+vec2(-.035,.277)*t).b;
+   crest+=smoothstep(1.7,4.,dist)*(1.-smoothstep(20.,38.,dist))
+       *(.79+.95*fleck)*froth*cap*swellExposure;
+ }
+ c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),min(1.,crest*.73));
  c+=vec3(1.,.94,.78)*sparkle*(1.-dusk)*(1.-enclosed)*1.68;
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
- c=mix(c,panorama(ray),smoothstep(17.,82.,dist));
+ if(dist>17.)c=mix(c,panorama(ray),smoothstep(17.,82.,dist));
  gl_FragColor=vec4(c,1.);
 }`
 
@@ -417,6 +426,7 @@ export class Horizon {
     }
     this.image = loadStrip(front, 'loaded')
     this.outlook = loadStrip(back, 'offshore')
+    this.windField = pacificWaves()
     const u = world.sea.u
     const site = world.dive.site
     const row = ({ strip, horizon, pad }) => ({ value: new T.Vector3(strip, horizon, pad) })
@@ -426,7 +436,7 @@ export class Horizon {
       loaded: { value: 0 },
       offshore: { value: 0 },
       pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
-      north: { value: world.swimmer ? -Math.PI / 2 : { 30: 0.32, 31: 0.49, 70: -0.32 }[id] || 0 },
+      north: { value: world.swimmer ? -Math.PI / 2 : { 30: 0.13, 31: 0.375, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
       headland: { value: [70,71,73,74,75,76,78,79,118,119].includes(reverse[id]) ? 1 : 0 },
@@ -470,6 +480,7 @@ export class Horizon {
       escortNear: { value: 0 },
       contact: { value: new T.Vector4(0, 0, 0, 0) },
       swellExposure: { value: exposure[id] || 0 },
+      windField: { value: this.windField },
       fabric: { value: new T.Color(world.dive.gear?.buoy || 0xff5527).convertLinearToSRGB() },
       swell: {
         value:
@@ -549,6 +560,7 @@ export class Horizon {
     this.disposed = true
     this.image.dispose()
     this.outlook?.dispose()
+    this.windField?.dispose()
     this.mirror.dispose()
     this.cols.dispose()
     this.sheet.material.dispose()

@@ -95,7 +95,9 @@ export function reefGarden(world) {
     twig(to, h * (0.68 + rand() * 0.1), a - 0.15 + rand() * 0.2, -1, part, depth - 1)
     twig(to, h * (0.6 + rand() * 0.32), a + left * (0.34 + rand() * 0.4), 1, part, depth - 1)
   }
-  for (let i = 0; i < 74; i++)
+  for (let i = 0; i < 74; i++) {
+    const stems = chunks[i % 5],
+      first = stems.length
     twig(
       V(-8 + rand() * 9, -1 - rand() * 29, 3.92 + rand() * 0.9),
       0.29 + rand() * 0.46,
@@ -104,6 +106,15 @@ export function reefGarden(world) {
       i % 5,
       world.low ? 3 : 5,
     )
+    // The branching recursion can rise several metres. Move the entire
+    // colony together, retaining the shape even with a lower detail budget.
+    let top = -0.58
+    for (let j = first; j < stems.length; j++) {
+      const m = stems[j].elements
+      top = Math.max(top, m[13] + 0.5 * Math.abs(m[5]) + Math.hypot(m[1], m[9]))
+    }
+    for (let j = first; j < stems.length; j++) stems[j].elements[13] -= top + 0.58
+  }
   chunks.forEach((c, i) => {
     const bush = new T.InstancedMesh(new T.CylinderGeometry(0.65, 1, 1, 5), mats[i], c.length)
     c.forEach((m, j) => bush.setMatrixAt(j, m))

@@ -1,6 +1,8 @@
 import * as T from './assets/three.module.min.js'
 import { mesh, common, vertex } from './ocean.js'
 import { smooth } from './engine.js'
+import { coastalDepth } from './bathymetry.js'
+import { seaLion } from './sea-lion.js'
 
 const { PI, sin, cos, pow, hypot } = Math
 const tau = 2 * PI
@@ -18,6 +20,9 @@ const surge =
     `
   hue=blade.y;
   float freeEnd=blade.x*blade.x;
+  #ifdef LA_JOLLA
+    if(hue<0.) freeEnd*=.12;
+  #endif
   float surge=.73*t+p.z*.22+.32*p.y;
   float drag=.44*sin(surge)+.21*sin(.49*t+.15*p.x-p.y*.31);
   float crossFlow=.24*sin(.55*t+p.y*.38+p.x*.31);
@@ -26,6 +31,9 @@ const surge =
   p.x+=drag*height+freeEnd*(.17*sin(surge)+.05*bend);
   p.z+=crossFlow*height+freeEnd*(.13*cos(surge)+.055*bend);
   p.y+=freeEnd*(.105*bend+.19*cos(surge)+.045*uv.y*sin(5.3*t+p.z*4.));
+  #ifdef LA_JOLLA
+    p.y=min(p.y,-.111+.018*cos(t+position.x));
+  #endif
   n.y-=.16*height*cos(surge)*n.x;
   n.x+=freeEnd*.34*bend*n.y;
   P=(modelMatrix*p).xyz;`,
@@ -57,6 +65,20 @@ const frond =
     float light=surface*(.36+.45*wrap+.47*caustics);
     vec3 col=leaf*(vec3(.35,.57,.51)+vec3(.86,1.04,.88)*light);
     col+=surface*vec3(.57,.39,.065)*transmission*(.49+.53*tissue+.3*margin);
+    #ifdef LA_JOLLA
+      // Corrugated golden blades, brighter air bladders and the olive
+      // understorey all belong to a single batch.
+      if(hue<0.) col=vec3(.19,.27,.078)*(.74+tissue*.48+.48*light);
+      else if(hue>1.) col=vec3(.86,.55,.093)*(.51+.82*light+.19*wrap);
+      else {
+        float ribs=sin(45.*vUv.y+7.*vUv.x+3.9*tissue);
+        float pale=smoothstep(.84,.97,noise(vec2(189.*vUv.x,24.*vUv.y)));
+        float sunward=smoothstep(.21,.97,dot(-v,sun));
+        col*=.94+.073*ribs;
+        col+=vec3(.32,.34,.23)*pale*(1.-smoothstep(1.,5.5,length(cameraPosition-P)));
+        col+=vec3(.81,.63,.16)*sunward*surface*(.34+.47*tissue+.15*ribs);
+      }
+    #endif
     col+=vec3(.69,.92,.84)*shine*.24*surface;
     col*=1.-.7*dusk;
     // Thin fronds catch the backlight much farther out than opaque rock.
@@ -68,18 +90,29 @@ const frond =
 
 // Broken ledges slope down toward the blue. Keep the plate clear and place
 // each rock on the same terrain sampled by the ground vertices.
-function reef({ scene, sea, low }, rng, bottom) {
+function reef({ scene, sea, low, dive }, rng, bottom) {
   const mat = sea.reefMaterial()
+  const cove = dive.site.id === 30
+  if (cove)
+    mat.fragmentShader = mat.fragmentShader.replace(
+      'vec3 rock=fogMix(',
+      `
+     float algal=clamp(.54*noise(P.xz*.94)+.46*noise(P.xy*4.)+.14*n.y,0.,1.);
+     float red=smoothstep(.58,.79,algal);
+     vec3 moss=mix(vec3(.21,.34,.14),vec3(.41,.143,.16),red);
+     col=mix(col,moss*(.57+albedo.g+.45*caustic(P)),smoothstep(.29,.63,algal)*.59);
+     vec3 rock=fogMix(`,
+    )
   function height(x, z) {
     const r = hypot(x, z)
     const bank = smooth((r - 2.5) / 4)
     return (
-      -bottom +
+      (cove ? -coastalDepth(30, dive.target, x, z) : -bottom) +
       0.26 +
       0.18 * sin(x * 1.75 + z) +
       0.07 * cos(3.7 * z - x) +
       bank * (0.91 + 0.87 * cos(z * 0.92 + x * 0.51) + 0.42 * sin(x * 1.83 + z * 2.2)) -
-      5 * smooth((r - 9) / 8)
+      (cove ? 0 : 5 * smooth((r - 9) / 8))
     )
   }
   const count = low ? 76 : 132
@@ -121,14 +154,18 @@ export function kelp(w, rng) {
   const { sea, scene, low } = w
   const bottom = w.dive.site.max + 3
   const ground = reef(w, rng, bottom)
+  const cove = w.dive.site.id === 30
+  if (cove) {
+    w.shoreFloor = (x, z) => -ground(x, z)
+    w.animalPass = seaLion(w)
+  }
   const positions = [],
     uv = [],
     blade = [],
     indices = []
   // Each blade has a rolled edge and a raised central vein. The primary
   // stipe has a triangular cross section to keep it visible from the side.
-  function strip(steps, hue, stipe, path) {
-    const cols = stipe ? 4 : low ? 2 : 3
+  function strip(steps, hue, stipe, path, cols = stipe ? 4 : low ? 2 : 3) {
     let i = positions.length / 3
     for (let j = 0; j <= steps; j++) {
       const a = j / steps
@@ -141,53 +178,119 @@ export function kelp(w, rng) {
       }
     }
   }
+  const anchors = []
   for (let j = 0; j < (low ? 16 : 28); j++) {
     const az = j * 2.39996 + 0.53
     const radius = 4.85 + rng() * 6.5
-    const x = -1.5 - Math.abs(cos(az)) * radius,
+    let x = -1.5 - Math.abs(cos(az)) * radius,
       z = sin(az) * radius
+    if (cove) {
+      // Neighbouring stipes emerge in groups from a common rocky patch.
+      if (j % 3 === 2) {
+        x = anchors[j - 1][0] + 0.17 * cos(az)
+        z = anchors[j - 1][1] + 0.19 * sin(az)
+      } else if (j % 5 === 0) {
+        x = -4.08 - 0.95 * rng()
+        z = (rng() - 0.5) * 9
+      }
+      if (Math.abs(z) < 3.2) x = Math.min(-4.15, x)
+      anchors.push([x, z])
+    }
     const root = ground(x, z) - 0.41
     const phase = rng() * tau
-    const height = -root * (j % 4 === 0 ? 0.38 + 0.36 * rng() : 0.8 + 0.2 * rng())
-    const lean = 0.45 + 1.5 * rng()
+    const height =
+      cove && j % 3 === 1 ? -root - 0.15 : -root * (j % 4 === 0 ? 0.38 + 0.36 * rng() : 0.8 + 0.2 * rng())
+    const lean = cove ? -0.93 + 2.42 * rng() : 0.45 + 1.5 * rng()
+    const close = cove && hypot(x, z) < (low ? 6.1 : 8)
+    const sway = cove ? 0.84 + 1.47 * rng() : 0.34
     const stem = (a) => [
-      x + 0.36 * sin(height * a * 0.66 + phase) + a * lean,
+      x + 0.36 * (sin(height * a * 0.66 + phase) - (cove ? sin(phase) : 0)) + a * lean,
       root + height * a,
-      z + 0.43 * cos(height * a * 0.44 + phase) + a * 0.34 * sin(phase),
+      z + 0.43 * (cos(height * a * 0.44 + phase) - (cove ? cos(phase) : 0)) + a * sway * sin(phase),
     ]
-    strip(48, 0.31, true, (a, k) => {
+    strip(cove ? 36 : 48, cove ? 0.69 : 0.31, true, (a, k) => {
       const [X, Y, Z] = stem(a)
-      return [X + 0.018 * cos(k * PI), Y, Z + 0.018 * sin(k * PI)]
+      const r = cove ? 0.012 : 0.018
+      return [X + r * cos(k * PI), Y, Z + r * sin(k * PI)]
     })
     let angle = phase
-    for (let h = 0.17; h < height; h += 0.19 + 0.19 * rng()) {
+    for (let h = 0.17; h < height; h += cove ? 0.127 + 0.176 * rng() : 0.19 + 0.19 * rng()) {
       const [X, Y, Z] = stem(h / height)
-      angle += 2.14 + 0.72 * rng()
-      const width = 0.044 + 0.069 * rng(),
-        span = 0.5 + 1.13 * rng(),
+      angle += cove ? 2.49 + 1.17 * rng() : 2.14 + 0.72 * rng()
+      const width = cove ? 0.054 + 0.091 * rng() : 0.044 + 0.069 * rng(),
+        span = cove ? 0.46 + 0.58 * rng() : 0.5 + 1.13 * rng(),
         twist = 2.07 * rng() - 1
       const towards = cos(angle),
         across = sin(angle)
       const hue = 0.17 + 0.65 * rng()
-      strip(low ? 8 : 14, hue, false, (a, k) => {
-        const rib = pow(Math.max(0.001, sin(PI * pow(a, 0.83))), 0.7)
-        const edge = k * width * rib * (1 + 0.14 * sin(a * 43 + phase))
-        const roll = twist + a * 1.74 + sin(5 * a + angle) * 0.71
-        const axis = a * span * (0.59 - 0.24 * a + 0.25 * sin(a * 2.2))
-        const wide = edge * cos(roll)
-        return [
-          X + towards * axis + across * wide + 0.53 * span * a * a,
-          Math.min(
-            -0.028,
-            Y +
-              span * a * (0.9 - 0.63 * a) +
-              edge * sin(roll) +
-              0.052 * a * sin(12 * a + phase) -
-              0.026 * rib * k * k,
-          ),
-          Z + across * axis - towards * wide + twist * a * a * 0.52,
-        ]
-      })
+      // Each lateral blade has a tiny pear-shaped gas bladder at its base.
+      // Merge it with the frond, and elide the geometry on distant plants.
+      if (close)
+        strip(low ? 3 : 4, 1.12, true, (a, k) => {
+          const r = 0.006 + 0.017 * sin(PI * pow(a, 1.36))
+          return [
+            X + 0.054 * a * towards + r * cos(PI * k),
+            Y + 0.084 * a,
+            Z + 0.054 * a * across + r * sin(PI * k),
+          ]
+        })
+      const lift = cove ? 0.19 + 0.57 * rng() : 0.63
+      const bend = cove ? 0.65 + rng() * 1.7 : 1
+      const steps = cove ? (close ? (low ? 7 : 11) : 6) : low ? 8 : 14
+      strip(
+        steps,
+        hue,
+        false,
+        (a, k) => {
+          const rib = pow(Math.max(0.001, sin(PI * pow(a, 0.83))), 0.7)
+          const edge = k * width * rib * (1 + 0.14 * sin(a * 43 + phase))
+          const roll = twist + a * 1.74 * bend + sin(5 * a + angle) * 0.71
+          const axis = a * span * (0.59 - 0.24 * a + 0.25 * sin(a * 2.2)) + (close ? 0.054 : 0)
+          const wide = edge * cos(roll)
+          return [
+            X + towards * axis + across * wide + (cove ? 0.31 : 0.53) * span * a * a,
+            Math.min(
+              -0.028,
+              Y +
+                (close ? 0.084 : 0) +
+                span * a * (0.9 - lift * a) +
+                edge * sin(roll) +
+                0.052 * a * sin(12 * a + phase) -
+                0.026 * rib * k * k,
+            ),
+            Z + across * axis - towards * wide + twist * a * a * (cove ? 0.32 : 0.52),
+          ]
+        },
+        cove && !close ? 2 : undefined,
+      )
+    }
+  }
+  if (cove) {
+    // Short blades on the irregular reef, separate from the tall canopy.
+    for (let j = 0; j < (low ? 54 : 112); j++) {
+      const az = rng() * tau,
+        r = 2.1 + 6.7 * rng()
+      const x = r * cos(az),
+        z = r * sin(az)
+      const y = ground(x, z) - 0.037
+      for (let i = 0; i < 6; i++) {
+        const direction = tau * rng(),
+          h = 0.17 + 0.39 * rng()
+        strip(
+          4,
+          -0.14,
+          false,
+          (a, k) => {
+            const side = 0.026 * k * (1 - 0.77 * a)
+            return [
+              x + h * a * cos(direction) * 0.54 + side * sin(direction) + a * a * 0.13,
+              y + h * a * (1 - 0.37 * a),
+              z + h * a * sin(direction) * 0.61 - side * cos(direction),
+            ]
+          },
+          2,
+        )
+      }
     }
   }
   const geo = new T.BufferGeometry()
@@ -199,7 +302,7 @@ export function kelp(w, rng) {
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
     uniforms: sea.u,
-    defines: { BOTTOM: bottom.toFixed(1) },
+    defines: { BOTTOM: bottom.toFixed(1), ...(cove ? { LA_JOLLA: 1 } : {}) },
     vertexShader: surge,
     fragmentShader: frond,
   })

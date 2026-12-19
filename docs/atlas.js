@@ -1,3 +1,4 @@
+import {depthPanel, drawMap} from './bathymetry.js'
 import {
   fieldNote,
   deepPools,
@@ -147,6 +148,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport }) 
         '</div>' +
         '<small>Conditions and lines are simulated. Check with the operator for actual access and restrictions.</small></div>' +
         '<div class="stack guideAside">' +
+        depthPanel(id,previewTarget(s)) +
         note +
         (people.length
           ? '<div>' +
@@ -182,6 +184,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport }) 
         '</div></div>',
       true,
     )
+    drawMap($?.('#sheet .seafloor'),id,previewTarget(s))
   }
   function cards(deep) {
     const stamps = passport(),

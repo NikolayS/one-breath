@@ -289,7 +289,7 @@ const surfaceFragment =
 // needs an empty forest so that only the instanced fish appear during dives.
 export function waterTexture(water) {
   if (water === 'kelp') return 'kelp-forest'
-  return ['reef', 'med', 'blue', 'shaft'].includes(water) ? 'open' : water
+  return ['reef', 'dahab', 'med', 'blue', 'shaft'].includes(water) ? 'open' : water
 }
 export class Sea {
   constructor(scene, site) {

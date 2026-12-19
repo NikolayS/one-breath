@@ -16,16 +16,14 @@ for (const site of sites) {
     const bytes = readFileSync(new URL('../docs/' + path, import.meta.url))
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
     assert(bytes.length > 40000)
-    assert(
-      (/la-jolla|sinai/.test(path) ? strip + (horizon * 315 * 4) / 887 < 4 : Number.isInteger(strip)) &&
-        strip >= 0 &&
-        strip <= 3,
-    )
+    const rowsHigh = path.endsWith('/la-jolla-coast.webp') ? 2 : /la-jolla|sinai/.test(path) ? 315*4/887 : 1
+    assert(strip >= 0 && strip <= 3 && strip + horizon*rowsHigh < 4)
+    if (rowsHigh === 1) assert(Number.isInteger(strip))
     assert(horizon > 0.5 && horizon < 0.93 && pad >= 0.01 && pad < 0.2)
     rows.add(path + '/' + strip)
   }
 }
-assert.equal(rows.size, 121)
+assert.equal(rows.size, 123)
 let frames = 0
 for (const [code, e] of Object.entries(events)) {
   const site = e.pool ? 4 : 0

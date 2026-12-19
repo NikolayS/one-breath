@@ -1,3 +1,5 @@
+import { SurfaceSwim } from './drift.js'
+import {depthPanel, drawMap} from './bathymetry.js'
 import { communities } from './communities.js'
 import { address, route } from './routes.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
@@ -522,6 +524,8 @@ function setup(first = true) {
           pretty(c.code, max) +
           '</span></div>') +
       '</div>' +
+      (s.id===30||s.id===31||s.id===70?
+        '<details class="mapReveal"><summary>Seafloor & line position</summary>'+depthPanel(c.site,c.target)+'</details>':'') +
       (!e.pool
         ? '<label class="spread">Automatic equalization<input type="checkbox" id="assist" ' +
           (c.assist ? 'checked' : '') +
@@ -543,6 +547,11 @@ function setup(first = true) {
       btn('applystart', icon('play', 18) + 'Start dive', 'primary full') +
       '</div></div>',
   )
+  const chart = sheet.querySelector('.mapReveal')
+  const updateStation = () => {
+    if(chart?.open)drawMap(chart.querySelector('.seafloor'),c.site,c.target)
+  }
+  if(chart)chart.ontoggle=updateStation
   for (const radio of sheet.querySelectorAll('input[name=system]'))
     radio.onchange = () => (c.system = radio.value)
   $('#venue').onchange = (ev) => {
@@ -587,6 +596,7 @@ function setup(first = true) {
   if ($('#target'))
     $('#target').oninput = (ev) => {
       $('#aim').textContent = pretty(c.code, (c.target = +ev.target.value))
+      updateStation()
       if ($('#race')) raceHint()
     }
   if ($('#light')) $('#light').onchange = (ev) => (c.lighting = ev.target.value)
@@ -894,8 +904,23 @@ function setHold(value) {
   held = value
   if (inplay) $('#thrust')?.classList.toggle('pressed', held)
 }
+function freeSwim() {
+  if (!scene || dive.phase !== 'ready') return
+  powerUp()
+  if (dive.drift) {
+    dive.drift.returnHome()
+  } else {
+    if (state.sound) soundscape?.wake()
+    dive.drift = new SurfaceSwim(dive)
+    scene.reset()
+    share('float',dive.site.id)
+  }
+  hudPrep = ''
+  drawHud()
+}
 function powerDown() {
   if (!inplay || paused || dive.finished) return
+  if (dive.drift) return setHold(!dive.drift.returning)
   if (dive.phase === 'ready') {
     if (state.sound) soundscape?.wake()
     dive.start()
@@ -910,22 +935,24 @@ function powerUp() {
   touchHold = false
 }
 function turnDive() {
+  if (dive.drift) return freeSwim()
   if (dive.phase === 'swim' || dive.phase === 'static') {
     if (dive.emerging == null) dive.emerging = 0
     powerUp()
   } else dive.turn()
 }
 function setCamera(next = (state.view + 1) % views.length) {
+  if (dive?.drift) return
   if (state.view !== 3) scene.previousView = state.view
   state.view = next
   scene.reset()
   notify(views[state.view] + ' camera')
   save()
 }
-async function start() {
+async function start(floating = false) {
   if (inplay) return
   close()
-  share('surface',state.site)
+  share(floating === true ? 'float' : 'surface',state.site)
   activateAudio()
   inplay = true
   paused = false
@@ -1017,6 +1044,7 @@ async function start() {
       '<div id="prepState"><span></span>Surface preparation <time>00:00</time></div>' +
       '<div id="trainer" aria-live="polite"></div><div id="inhale" hidden><i></i></div><div class="command">' +
       btn('thrust', keycap('Space') + '<span id="act"></span>', 'primary', 'id="thrust"') +
+      btn('detach', '<span id="floatLabel"></span>', 'secondary', 'id="detach" hidden') +
       btn('eq', keycap('E') + '<span id="eqLabel"></span>', 'secondary', 'id="eq"') +
       btn('turn', keycap('T') + '<span id="turnLabel"></span>', 'secondary', 'id="turn"') +
       '</div>' +
@@ -1034,7 +1062,7 @@ async function start() {
   game.querySelector('.broadcastSwitch').onclick = () =>
     setCamera(state.view === 3 ? scene.previousView || 0 : 3)
   cameraControls = bindCamera(scene, {
-    canMove: () => state.view === 0 || (state.view !== 3 && dive.phase === 'ready'),
+    canMove: () => !!dive.drift || state.view === 0 || (state.view !== 3 && dive.phase === 'ready'),
     canShoot: () => dive.phase === 'ready' && !paused,
   })
   acc = 0
@@ -1051,6 +1079,7 @@ async function start() {
         (i % 2 ? '' : dive.sta ? clock((dive.target * i) / 10) : Math.round((dive.target * i) / 10)) +
         '</span>',
     )
+  if (floating === true) freeSwim()
   frame = requestAnimationFrame(loop)
 }
 function loop(ts) {
@@ -1058,6 +1087,18 @@ function loop(ts) {
   const elapsed = Math.max(0, (ts - lastFrame) / 1000),
     dt = Math.min(0.16, elapsed)
   lastFrame = ts
+  if (dive.drift && dt > 0 && !scene.framing) {
+    const s = dive.drift
+    scene.yaw += s.turn * dt * 1.68
+    s.step(dt,held,scene.yaw)
+    if (s.done) {
+      dive.drift = null
+      powerUp()
+      scene.reset()
+      hudPrep = ''
+      share('surface',dive.site.id,true)
+    }
+  }
   const atSurface = dive.phase === 'ready' || dive.phase === 'count' || dive.phase === 'protocol'
   const { shot, rising } = waterline(dive)
   const entry = !dive.finished && shot > 0
@@ -1069,7 +1110,8 @@ function loop(ts) {
   ) {
     if (dive.phase !== 'protocol' && !dive.finished) scene.recenter(dt)
   }
-  const pace = atSurface || entry ? 1 : simRate
+  const ramp = !dive.pool && !dive.up && !dive.sled ? smooth((dive.t-3.35)/1.6) : 1
+  const pace = atSurface || entry ? 1 : 1+(simRate-1)*ramp
   if (dive.emerging != null) {
     // Finish the rise before starting the independent judging clock.
     dive.emerging += dt
@@ -1132,7 +1174,7 @@ function loop(ts) {
   dive.events.length = 0
   scene.render(dt)
   onAir()
-  film.take(dive, scene.alpha)
+  if (!dive.drift) film.take(dive, scene.alpha)
   if (dive.finished) {
     if (!scoreSaved) recordDive()
     return
@@ -1140,7 +1182,7 @@ function loop(ts) {
   // The camera and mesh follow the display clock. The instruments can skip a
   // redundant repaint on fast displays. Never delay a phase or judge input.
   if (dive.phase === 'ready') {
-    const stamp = Math.floor(scene.time) + '/' + simRate + '/' + touchHints.matches
+    const stamp = Math.floor(scene.time * (dive.drift ? 8 : 1)) + '/' + simRate + '/' + touchHints.matches
     if (stamp !== hudPrep) {
       drawHud()
       hudPrep = stamp
@@ -1279,7 +1321,12 @@ function drawHud() {
     'turnLabel',
     wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' : plate ? 'Tag & turn' : 'Turn early',
   )
-  push.hidden = d.automatic || plate || wall || protocol
+  const away = d.drift
+  $('#hud').classList.toggle('drifting',!!away)
+  $('#detach').hidden = !ready
+  $('#detach').disabled = !!away?.returning
+  setText('floatLabel', away ? (away.returning ? 'Returning…' : pool ? 'Back to start' : 'Back to buoy') : pool ? 'Free swim' : 'Leave buoy')
+  push.hidden = away ? !!away.returning : (d.automatic && !ready) || plate || wall || protocol
   const inhale = $('#inhale')
   inhale.hidden = !count
   if (count) inhale.firstElementChild.style.transform = 'scaleX(' + clamp(1 - d.count / 2.56) + ')'
@@ -1423,6 +1470,14 @@ function drawHud() {
         (d.sprint ? 'Hold Sprint to swim.' : 'Tap for one stroke or hold to swim.') +
         (d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
+  if (away) {
+    setText('act','Swim')
+    title = away.returning ? 'Returning' : away.nearSteve ? 'Steve is sleeping' : 'Free swim'
+    const lead = away.angelita && !away.nearSteve && away.age < 7 ? 'Look for Steve on the log ahead.' : 'Drag to steer.'
+    hint = away.returning ? '' : away.nearSteve ? 'A quiet corner of Angelita' :
+      (touchHints.matches ? 'Hold Swim. ' : 'Hold Space or W. ') + lead
+    setText('location',away.distance.toFixed(1) + (pool ? ' m from start' : ' m from buoy'))
+  }
   const message = title ? '<b>' + title + '</b><small>' + hint + '</small>' : ''
   if (message !== lastPrompt) {
     $('#trainer').innerHTML = message
@@ -1433,7 +1488,7 @@ function drawHud() {
   $('#hud').classList.toggle('ready', ready)
   $('#hud').classList.toggle('count', count)
   game.classList.toggle('above', ready || count || protocol)
-  if (ready || count || protocol) setText('location', d.site.place)
+  if (!away && (ready || count || protocol)) setText('location', d.site.place)
 }
 function absFocus(d) {
   return Math.abs(d.focus - 0.5) < 0.19
@@ -1441,6 +1496,7 @@ function absFocus(d) {
 function pause(value = true) {
   if (!inplay || !scene || dive.finished || value === paused) return
   paused = value
+  if (dive.drift) dive.drift.turn = 0
   scene.budget.suspend()
   powerUp()
   cancelAnimationFrame(frame)
@@ -1511,6 +1567,7 @@ function gameAction(a, b) {
     return navigate('log')
   }
   if (paused || dive.finished) return
+  if (a === 'detach') return freeSwim()
   if (a === 'signal') dive.signal(+b)
   if (a === 'turn') turnDive()
   if (a === 'eq') dive.equalize()
@@ -1546,7 +1603,12 @@ document.addEventListener('keydown', (e) => {
   if (paused) return
   if (['Space', 'KeyE', 'KeyT', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'KeyM'].includes(k)) e.preventDefault()
   if (e.repeat) return
-  if (k === 'Space' || (k === 'Enter' && e.target.id === 'thrust')) {
+  if (dive.drift && ['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(k)) {
+    e.preventDefault()
+    dive.drift.turn = ['KeyA','ArrowLeft'].includes(k) ? 1 : -1
+    return
+  }
+  if (k === 'Space' || (k === 'KeyW' && dive.drift) || (k === 'Enter' && e.target.id === 'thrust')) {
     e.preventDefault()
     playHeld = true
     powerDown()
@@ -1559,7 +1621,8 @@ document.addEventListener('keydown', (e) => {
   if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
 })
 document.addEventListener('keyup', (e) => {
-  if (e.code === 'Space' || (e.code === 'Enter' && playHeld)) {
+  if (dive?.drift && ['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(e.code)) dive.drift.turn = 0
+  if (e.code === 'Space' || (e.code === 'KeyW' && dive?.drift) || (e.code === 'Enter' && playHeld)) {
     powerUp()
     if (inplay) e.preventDefault()
   }
@@ -2955,9 +3018,9 @@ async function followLink() {
     if (page === 'site') return selectSite(option)
     if (page === 'info') return directory.info(option)
     if (page === 'preview') return review(null,true,option)
-    if (page === 'surface') {
+    if (page === 'surface' || page === 'float') {
       if (option !== state.site) selectSite(option)
-      return start()
+      return start(page === 'float')
     }
     if (page === 'broadcast') return review(null,false,option,null,true)
     if (page === 'arch') return archTrip()

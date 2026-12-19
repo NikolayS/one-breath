@@ -1,6 +1,8 @@
 import * as T from './assets/three.module.min.js'
-import { V, mesh, vertex, common, randGen, connect } from './ocean.js'
+import { V, mesh, vertex, common, randGen, connect, vec } from './ocean.js'
 import { asset } from './media.js'
+import { coastalDepth } from './bathymetry.js'
+import { canyonFans, sandDollars, waterColumn } from './shore-life.js'
 import { clamp, smooth } from './engine.js'
 const { sin, cos, abs, PI, exp } = Math
 
@@ -290,23 +292,44 @@ export function habitat(world) {
   formation(world)
 }
 
-// Offshore lines move out over the canyon. Keep the bottom below the
-// plate and drop the sandy ledge on the landward (-X) side of a deep line.
-export function shoreDepth(x, z, target = 0) {
+// The survey gives the large-scale shape. Add small drifts on the shelf,
+// then incised clay benches on the canyon wall. Keep their mean level
+// close to the survey and preserve clearance around the drop line.
+export function shoreDepth(x, z, target = 0, siteId = 31) {
   const crest = 0.042 * sin(1.13 * x + 0.4 * z) + 0.034 * cos(1.4 * z + 0.66 * x)
   const swell = 0.11 * sin(0.54 * z + 0.22 * x) + 0.1 * cos(0.72 * x + 0.32 * z)
   if (!target) return 5.75 - 0.064 * x + crest + swell + 0.24 * sin(0.23 * z)
-  const shelf = Math.min(15.9, target + 1.92)
-  const rise = smooth((x + 5.65 + 0.39 * sin(z * 1.55)) / 5.2)
-  return shelf + (target + 1.92 - shelf) * rise + 0.07 * x + crest + swell
+  const chart = coastalDepth(siteId, target, x, z)
+  const bed = chart + crest + swell
+  if (siteId !== 31 || chart < 15) return bed
+  const incised = smooth((chart - 15) / 6) * smooth((Math.hypot(x, z + 0.49) - 1.8) / 2.4)
+  const seam = chart + 0.22 * sin(x * 0.71 + z * 0.24) + 0.14 * cos(z * 0.48 - x * 0.99)
+  const phase = seam / 3.86 + 0.19 * sin(seam * 0.305)
+  const row = phase - Math.floor(phase)
+  const bench = 3.86 * (smooth((row - 0.28) / 0.44) - row)
+  return bed + incised * (bench + 0.07 * sin(seam * 2.4 + 0.42 * x))
 }
 export function shoreBed(w, target = 0) {
+  const site = w.dive?.site?.id === 70 ? 70 : 31
+  const floor = (x, z) => shoreDepth(x, z, target, site)
+  if (site === 31) {
+    waterColumn(w.sea, 0)
+    if (!target) sandDollars(w, floor)
+    if (target >= 20) canyonFans(w, floor)
+  } else {
+    // Outside Casa Beach the broken shelf still has Pacific water. Match
+    // distant reef silhouettes to the fog instead of a blue-ocean photo.
+    w.sea.shelf = true
+    if (w.sea.u.sandyShelf) w.sea.u.sandyShelf.value = 1
+    w.sea.u.tint?.value.copy(vec(0x64c9ae))
+    w.sea.u.abyss?.value.copy(vec(0x0e4750))
+  }
   const span = target ? 48 : 78
   const n = (w.low ? 70 : 128) * (target ? 1 : 1.5)
   const surface = new T.PlaneGeometry(span, span, n, n)
   surface.rotateX(-PI / 2)
   const p = surface.attributes.position
-  for (let i = 0; i < p.count; i++) p.setY(i, -shoreDepth(p.getX(i), p.getZ(i), target))
+  for (let i = 0; i < p.count; i++) p.setY(i, -floor(p.getX(i), p.getZ(i)))
   surface.computeVertexNormals()
   w.shadows ??= Array.from({ length: 4 }, () => V(0, 85, 0))
   const grit = typeof document === 'undefined' ? null : new T.TextureLoader().load(asset('assets/sand.webp'))
@@ -319,6 +342,7 @@ export function shoreBed(w, target = 0) {
     uniforms: {
       ...w.sea.u,
       grit: { value: grit },
+      canyon: { value: target && site === 31 ? 1 : 0 },
       swimmers: { value: w.shadows },
       bearing: { value: w.sandHeading },
     },
@@ -328,17 +352,30 @@ export function shoreBed(w, target = 0) {
       `
     varying vec3 P,N;
     uniform sampler2D grit; uniform vec3 swimmers[4]; uniform vec2 bearing[4];
+    uniform float canyon;
     void main(){
       vec2 q=P.xz;
       vec2 s=q+vec2(noise(q*.72),noise(q.yx*.64))*.17;
       float phase=15.1*s.x+4.3*s.y+noise(q*.97)*1.86;
+      float clay=canyon*smoothstep(14.,21.,-P.y)*smoothstep(.03,.38,1.-N.y);
       float wave=sin(phase)+.36*sin(2.*phase-.52);
-      float ripple=wave*(.36+.58*noise(q*.61));
+      float ripple=wave*(.36+.58*noise(q*.61))*(1.-.85*clay);
       vec3 n=normalize(N+vec3(-.14*ripple,0.,-.036*ripple));
       float grain=texture2D(grit,s*.28).g*.74+texture2D(grit,s.yx*.79).r*.4;
       float chips=noise(q*82.);
       vec3 sand=mix(vec3(.39,.34,.235),vec3(.87,.84,.67),grain);
       sand+=.16*smoothstep(.76,.96,chips)-.13*(1.-smoothstep(.02,.21,chips));
+      if(canyon>.5){
+        float drift=noise(s*vec2(.42,1.79));
+        float shell=smoothstep(.8,.94,chips)*smoothstep(.36,.67,drift);
+        sand*=vec3(.92,.952,.997)*(.81+.32*drift);
+        sand+=vec3(.28,.24,.21)*shell;
+        if(clay>.0){
+          float level=14.75*P.y+1.8*noise(s*.51);
+          float strata=cos(level)*.12+sin(level*3.1+.83)*.09+cos(level*5.28)*.052;
+          sand=mix(sand,vec3(.42,.381,.333)*(.68+.59*grain+strata),clay);
+        }
+      }
       float shade=.796+.159*noise(q*.94)+.164*ripple+.25*grain;
       for(int i=0;i<4;i++){
         vec3 a=swimmers[i];
@@ -351,10 +388,14 @@ export function shoreBed(w, target = 0) {
       float sun=max(0.,dot(n,normalize(vec3(.53,1.,.33))));
       float flash=caustic(P);
       vec3 lit=sand*vec3(.85,1.,.81)*(.421+.51*sun+.47*flash*sun)*shade;
-      lit*=exp(.036*P.y)*(1.-.81*dusk);
+      // The pale sand and exposed clay keep their contrast against the
+      // blue-green water as the view adapts to lower ambient light.
+      float exposure=mix(exp(.036*P.y),.21+1.03*exp(.023*P.y),canyon);
+      lit*=exposure*(1.-.81*dusk);
+      lit*=mix(vec3(1.),vec3(.54,.87,1.),canyon*smoothstep(9.,32.,-P.y));
       gl_FragColor=vec4(fogMix(lit,P),1.);
     }`,
   })
   w.bed = mesh(w.scene, surface, sand)
-  if (target) w.shoreFloor = (x, z) => shoreDepth(x, z, target)
+  if (target) w.shoreFloor = floor
 }

@@ -14,13 +14,19 @@ Copy the address as you navigate. Try [Records](https://nikolays.github.io/one-b
 
 [La Jolla Cove](https://nikolays.github.io/one-breath/#site-30) includes a second [offshore viewpoint toward Children’s Pool](https://nikolays.github.io/one-breath/#site-70). Both count as one passport stamp. The [City of San Diego](https://www.sandiego.gov/lifeguards/beaches/pool) describes the separate beach and its seasonal access restrictions.
 
+The local seafloor chart in Dive setup and [Shores site details](https://nikolays.github.io/one-breath/#info-31) uses the [NOAA San Diego coastal elevation model](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3A3542). The game samples a historical grid about 10 metres apart. Deeper targets move the simulated line from the shelf toward the canyon. These are approximate game positions with invented smaller features. Never use them to navigate.
+
+## Swim at the surface
+
+Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim**, **W** or **Space**. Drag to steer, or use **A** and **D**. Use **Back to buoy** or **T** to return. You can take photographs along the way. Time, reserve and points stay unchanged. In [Cenote Angelita](https://nikolays.github.io/one-breath/#float-2), look on the fallen tree for Steve, a fictional sleeping crocodile.
+
 ## A full dive
 
 Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.
 
 The camera follows the diver back through the waterline. Choose the discipline and **Surface protocol** separately in **Dive setup**. These are simplified game profiles. They share the same 15 events and in-game scoring, including exhibitions.
 
-- **AIDA** uses a 15-second window. Press **1** to remove the mask, **2** for the hand signal and **3** for the spoken confirmation in that order. The avatar’s line is captioned and uses a local English voice if available. No microphone is used. See [AIDA competition rules, section 4.1.13](https://bajaufreediving.com/wp-content/uploads/2026/06/World_Apnea_Rules_Regulations_2025_V17_8_25_05_2026.pdf#page=12).
+- **AIDA** uses a 15-second window. Press **1** to remove the mask, **2** for the hand signal and **3** for the spoken confirmation in that order. The avatar’s line is captioned and uses a bundled synthetic English line generated locally with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) via [ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX). No microphone is used. See [AIDA competition rules, section 4.1.13](https://bajaufreediving.com/wp-content/uploads/2026/06/World_Apnea_Rules_Regulations_2025_V17_8_25_05_2026.pdf#page=12).
 - **CMAS** uses a 20-second window. Press **1** to show the hand signal to the judge. The avatar keeps the mask on. See the [CMAS depth rules](https://comitedeportivo.fmas.org.mx/wp-content/uploads/2024/07/CMAS_FreedivingInternationalRules_DepthCompetitions_2024_EN.pdf#page=8) and [pool rules](https://freediveranking.com/assets/CMASPoolRules2025.pdf#page=9), section 1.4.2.
 
 Scoring uses the time of your input. The animation plays to completion even if you press the buttons quickly. Replays use the profile saved with that dive. Older logbook entries default to AIDA.

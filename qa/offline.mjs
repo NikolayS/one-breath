@@ -8,6 +8,7 @@ const path = (name) => new URL(name, root)
 const read = (name) => readFileSync(path(name), 'utf8')
 const serialize = (v) => JSON.stringify(v).replace(/</g, '\\u003c')
 const types = {
+  '.wav': 'audio/wav',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain;charset=utf-8',

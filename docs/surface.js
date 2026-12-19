@@ -3,7 +3,7 @@ import { smooth, rulesFor } from './engine.js'
 // All action stamps are seconds remaining on the game clock. Key presses
 // count immediately. Overlapping gestures play in order on the animation clock.
 export function signals(maskAt, signalAt, voiceAt, rules = rulesFor()) {
-  const at = stamp => rules.seconds - (stamp ?? -Infinity)
+  const at = (stamp) => rules.seconds - (stamp ?? -Infinity)
   const mask = rules.handOnly ? Infinity : Math.max(0.18, at(maskAt))
   const sign = Math.max(rules.handOnly ? 0.18 : mask + 0.9, at(signalAt))
   const voice = rules.handOnly ? Infinity : Math.max(sign + 0.51, at(voiceAt))
@@ -39,4 +39,55 @@ export function waterline(d) {
           d.exitBlend ?? 0,
         )
   return { ready, surface, prep, rising, shot, air: Math.max(prep, rising), depart }
+}
+
+// The descending torso, folded pelvis and legs have different paths.
+// Rows give elapsed seconds, pitch, relative hip depth, fore-aft movement,
+// outward distance from the line, and the bend at the top of the leg.
+// Depth is an offset from the starting waterline until the line takes over.
+const duck = [
+  [0, -0.072, 0, -1.01, 1.19, 0],
+  [0.22, 0.265, 0.075, -0.98, 1.2, -0.09],
+  [0.53, 1.23, 0.238, -0.79, 1.22, -0.17],
+  [0.78, 1.735, 0.305, -0.48, 1.22, 0.11],
+  [1.03, 2.27, 0.25, -0.19, 1.2, 0.56],
+  [1.23, 2.61, 0.075, -0.055, 1.17, 0.54],
+  [1.47, 2.924, -0.253, 0.01, 1.12, 0.22],
+  [1.79, 3.106, -0.827, 0.028, 1.01, 0.025],
+  [2.06, Math.PI, -1.39, 0.015, 0.78, 0],
+  [2.48, Math.PI, -2.25, 0, 0.25, 0],
+  [2.94, Math.PI, -3.05, 0, 0, 0],
+]
+const derivative = (i, k) => {
+  if (i === 0 || i === duck.length - 1) return 0
+  return (duck[i + 1][k] - duck[i - 1][k]) / (duck[i + 1][0] - duck[i - 1][0])
+}
+export function duckDive(d) {
+  if (d.pool || d.sled || d.phase === 'protocol' || d.finished || d.t >= 2.94) return null
+  const t = Math.max(0, d.t)
+  const i = duck.findIndex((row) => row[0] > t) - 1
+  const a = duck[i],
+    b = duck[i + 1]
+  const span = b[0] - a[0],
+    u = (t - a[0]) / span
+  const value = (k) =>
+    a[k] +
+    (b[k] - a[k]) * smooth(u) +
+    span * u * (1 - u) * ((1 - u) * derivative(i, k) - u * derivative(i + 1, k))
+  const blend = d.up ? 1 - smooth((d.t - d.turnAt) / 0.59) : 1
+  const fold = smooth((t - 0.55) / 0.51) * (1 - smooth((t - 1.06) / 0.51))
+  return {
+    time: t,
+    pitch: value(1),
+    lift: value(2),
+    z: value(3),
+    x: value(4),
+    hip: value(5),
+    fold,
+    blend,
+    exit: smooth((t - 1.67) / 1.27),
+    kick: smooth((t - 1.91) / 0.67),
+    release: smooth((t - 0.08) / 0.6),
+    flex: smooth((t - 0.84) / 0.38) * (1 - smooth((t - 1.27) / 0.49)),
+  }
 }

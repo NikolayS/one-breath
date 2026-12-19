@@ -1,3 +1,5 @@
+import { asset } from './media.js'
+
 // Local synthesized water, transients, regulator-free underwater ambience.
 export class AudioSea {
   constructor() {
@@ -15,6 +17,15 @@ export class AudioSea {
       samples[i] = y
     }
     this.data = data
+    // Pre-rendered locally so pitch, phrasing and mouth timing are consistent
+    // on phones, without requesting a microphone or an online voice.
+    fetch(asset('assets/okay.wav'))
+      .then((response) => response.arrayBuffer())
+      .then((bytes) => c.decodeAudioData(bytes))
+      .then((buffer) => {
+        this.voice = buffer
+      })
+      .catch(() => {}) // the caption and gesture still play with audio disabled
     const water = c.createBufferSource()
     water.buffer = data
     water.loop = true
@@ -40,16 +51,14 @@ export class AudioSea {
     if (this.c) this.master.gain.setTargetAtTime(0, this.c.currentTime, 0.055)
   }
   confirm() {
-    const speaker = globalThis.speechSynthesis
-    // Only a local speech voice. The same phrase is captioned on every device.
-    if (!speaker || !globalThis.SpeechSynthesisUtterance) return
-    const voice = speaker.getVoices().find((v) => v.localService && /^en[-_]/i.test(v.lang))
-    if (!voice || speaker.speaking) return
-    const words = new SpeechSynthesisUtterance("I'm okay.")
-    words.voice = voice
-    words.volume = 0.63
-    words.rate = 1.05
-    speaker.speak(words)
+    if (!this.c || !this.voice) return
+    const c = this.c,
+      src = c.createBufferSource()
+    src.buffer = this.voice
+    src.playbackRate.value = 0.986 + 0.028 * Math.random()
+    src.connect(this.master)
+    src.start()
+    this.wash(0.064, 1600, 620, 0.36, 0.09)
   }
   inhale() {
     if (!this.c) return
@@ -148,7 +157,6 @@ export class AudioSea {
       this.beat = -1
       this.swept = this.breath = false
       this.signal = 0
-      globalThis.speechSynthesis?.getVoices()
     }
     if (!this.breath && d.phase === 'count' && d.count <= 2.42) {
       this.breath = true

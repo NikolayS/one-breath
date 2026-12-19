@@ -1,4 +1,4 @@
-import { waterline, signals } from './surface.js'
+import { waterline, signals, duckDive } from './surface.js'
 import { Suit } from './suit.js'
 import { articulate, limb } from './articulation.js'
 import { accessories, finBoot } from './hardware.js'
@@ -129,10 +129,15 @@ export class Athlete {
 // timed surface protocol. Sampling an earlier frame does not carry residual state.
 export function strokePose(d, cycle, time) {
   const { ready, surface, air, depart } = waterline(d)
+  const duck = duckDive(d)
   const since = d.surfaceTime + (d.presentation || 0)
   const up = d.up || (surface && !d.pool),
     turn = d.t - d.turnAt
-  const { mask: maskTime, sign: handTime, voice: voiceTime } = signals(d.maskAt, d.signalAt, d.deadline, d.rules)
+  const {
+    mask: maskTime,
+    sign: handTime,
+    voice: voiceTime,
+  } = signals(d.maskAt, d.signalAt, d.deadline, d.rules)
   const remove = d.protocol > 0 ? Math.max(0, (since - maskTime) / 1.11) : 0
   const voice = d.protocol === 3 ? Math.max(0, since - voiceTime) : 0
   const final = d.phase === 'count' ? smooth(1 - d.count / 2.56) : 0
@@ -142,7 +147,7 @@ export function strokePose(d, cycle, time) {
   const breath = surface ? 0.28 + 0.47 * Math.sin(5.3 * since) : air * (rest * (1 - filled) + filled * 1.23)
   // Brief vowel closures followed by a release of tension around the eyes.
   const vowel = (peak, width) => Math.exp(-(((voice - peak) / width) ** 2))
-  const speech = 0.67 * vowel(0.124, 0.071) + 0.88 * vowel(0.446, 0.096) + 0.68 * vowel(0.736, 0.107)
+  const speech = 0.69 * vowel(0.093, 0.065) + 0.88 * vowel(0.276, 0.062) + 0.74 * vowel(0.521, 0.094)
   const mouth =
     voice > 0
       ? speech + 0.24 * (1 - smooth(voice / 0.09))
@@ -151,22 +156,30 @@ export function strokePose(d, cycle, time) {
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   return {
     style: d.e.style,
+    duck,
     // The athlete looks toward the safety swimmer before facing the line.
     glance: ready ? -0.42 * (1 - final) * smooth((Math.sin(time * 0.94 - 0.94) - 0.34) / 0.61) : 0,
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
+    handRelease: d.protocol >= 2 ? smooth((since - handTime - 0.88) / 0.67) : 0,
     signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
     cycle,
-    power: surface ? (d.finalDrive ?? 0) * (1 - smooth(since / 0.88)) : d.drive,
+    power: surface
+      ? (d.finalDrive ?? 0) * (1 - smooth(since / 0.88))
+      : d.drive * (duck ? 1 - duck.blend * (1 - duck.kick) : 1),
     flow: smooth(Math.abs(d.v) / 1.2) * (1 - air),
     time,
     up,
     breath,
     mouth,
     voice,
-    entry: !ready && !surface && !up ? sin(PI * smooth(depart / (d.pool ? 1.26 : 1.82))) : 0,
+    entry: duck
+      ? duck.fold * duck.blend
+      : !ready && !surface && !up
+        ? sin(PI * smooth(depart / (d.pool ? 1.26 : 1.82)))
+        : 0,
     eq: d.pool || surface ? 0 : pinchAmount(d),
     turn: sin(PI * smooth(turn / (d.pool ? 1.11 : 1.73))),
-    pose: air,
+    pose: duck ? air + (1 - duck.release - air) * duck.blend : air,
     reach: d.pool ? 0 : smooth((d.d - d.target + 1.65) / 1.65) * (up ? 1 - smooth(turn / 0.69) : 1),
     pool: d.pool,
     mask: remove < 0.86,

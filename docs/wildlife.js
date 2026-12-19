@@ -1,6 +1,7 @@
 import * as T from './assets/three.module.min.js'
 import { V, group, mesh, ell, line, common, vertex } from './ocean.js'
 import { bottom, shoreDepth } from './habitat.js'
+import { waterColumn } from './shore-life.js'
 import { clamp, smooth } from './engine.js'
 const { sin, cos, PI, abs, pow, sqrt } = Math
 const tau = 2 * PI
@@ -655,24 +656,36 @@ function squidRun(w, target) {
 export function shoreAnimals(w) {
   const target = w.dive.target
   const squid = squidRun(w, target)
-  // A line beyond the lip is in deeper water. Confine the sharks to
-  // the sand on the shelf, even when the competition plate is much deeper.
-  const offshore = target > 15
+  // The deeper line stations are out over the canyon. Keep the leopards
+  // over shallow sand rather than moving them down with the plate.
+  if (target > 15) return (t,d) => {
+    waterColumn(w.sea,d)
+    squid(t)
+  }
+  const sharkFog = { value: 0 }
   const row = [0, 1].map((i) => {
     const root = group(w.scene)
+    root.name = 'Leopard shark'
     const swim = shark(w, root, false, true)
+    // Dark saddles remain legible against sunlit sand a little farther
+    // than low-contrast shell grit. The visibility cycle still applies.
+    root.traverse((part) => {
+      if (part.material?.uniforms.kind?.value === 8) part.material.uniforms.fog = sharkFog
+    })
     if (i) root.scale.multiplyScalar(0.84)
     return { root, swim }
   })
   const at = (t, i, p) => {
-    const a = t * (i ? 0.112 : 0.236) + (i ? 2.17 : -1.31)
-    const x = offshore ? -7.63 + 1.12 * cos(a) : (i ? 3.87 : 1.68) * cos(a)
+    const a = t * (i ? 0.112 : 0.236) + (i ? 2.17 : 2.29 - 0.19 * (target - 10))
+    const x = (i ? 3.87 : 1.68) * cos(a)
     const z = -0.46 + (i ? 4.02 : 1.57) * sin(a)
     return p.set(x, -shoreDepth(x, z, target) + 0.39 + 0.083 * sin(a * 2.7), z)
   }
   const delta = V()
   return (t, d) => {
+    waterColumn(w.sea,d)
     squid(t)
+    sharkFog.value = (w.sea.u.fog?.value ?? .24)*.78
     row.forEach(({ root, swim }, i) => {
       const p = at(t, i, root.position)
       root.visible = abs(d + p.y) < 10
