@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
+import { Group, Vector3, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
 import { Athlete, strokePose } from '../docs/diver.js'
 import { events, Dive } from '../docs/engine.js'
 const mat = new MeshBasicMaterial(),
@@ -25,12 +25,18 @@ for (const [code, e] of Object.entries(events)) {
       d.tick(1 / 60, false)
       a.animate(strokePose(d, i / 7 + j / 600, j / 60))
       const tips = [...a.arms, ...a.legs].map((x) => x.c.clone())
-      if (prev)
-        for (let n = 0; n < tips.length; n++) peak = Math.max(peak, prev[n].distanceTo(tips[n]) * 60)
+      if (prev) for (let n = 0; n < tips.length; n++) peak = Math.max(peak, prev[n].distanceTo(tips[n]) * 60)
       prev = tips
       count++
     }
     assert.equal(a.facegear.visible, false)
+    assert.equal(a.heldMask.visible, true)
+    const [thumb, index] = a.arms[1].fingers
+    const gap = thumb.at(-1).to.distanceTo(index.at(-1).to)
+    assert(gap < 0.009, 'OK fingertips too far apart')
+    assert(thumb[1].pos.distanceTo(index[1].pos) > 0.042, 'OK circle is closed')
+    const at = a.heldMask.localToWorld(new Vector3(0.032, 0.092, -0.048))
+    assert(at.distanceTo(a.arms[0].fingers[1][1].pos) < 0.001, 'The strap must stay in the hand')
   }
 }
 console.log(count, 'poses across surface transitions, max limb speed', peak.toFixed(3))

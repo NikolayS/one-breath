@@ -42,7 +42,7 @@ export function randGen(seed = 2983) {
   }
 }
 export const common = `
-uniform float t, depth, fog, fade, isPool, dusk;
+uniform float t, depth, fog, fade, isPool, dusk, mirrorPass;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
 float hash(vec2 p){
@@ -84,7 +84,9 @@ vec3 underwater(vec3 rd){
  return col;
 }
 vec3 fogMix(vec3 c,vec3 p){
+ if(mirrorPass>.5&&p.y<-.01) discard;
  vec3 r=p-cameraPosition;
+ if(cameraPosition.y>0.||mirrorPass>.5) return c;
  float atten=1.-exp(-pow(max(length(r)-1.,.0)*fog,1.48));
  return mix(c,deep(normalize(r))*(1.-dusk*.82),min(.99,atten));
 }
@@ -197,6 +199,10 @@ const bodyFragment =
    vec3 c=(lit+wet*1.2+caust*1.38)*(1.-fade*.41)*(1.-dusk*.52)+paint*glow;
    c+=tint*(pow(1.-max(0.,dot(n,v)),2.)*.15+.038)*shine;
    c+=rim*tint*(.06+.12*fade);
+   if(cameraPosition.y>0.||mirrorPass>.5){
+     vec3 sunny=paint*(.71+nl*.46)+paint*glow*.36+vec3(.79,.89,1.)*(spec*.85+rim*.32)*shine;
+     c=mix(c,sunny*(1.-.48*dusk),smoothstep(-.018,.012,P.y));
+   }
    gl_FragColor=vec4(fogMix(c,P),1.);
  }`
 const skyFragment =
@@ -256,6 +262,11 @@ const surfaceFragment =
    float detail=smoothstep(.15,.42,ray.y)*(1.-fade);
    vec3 reflection=mix(env,col,clamp(blend+detail*.135,0.,1.));
    reflection+=vec3(.5,.9,1.)*(glint*.53+(.03*a.x+.026*a.y)*detail);
+   if(isPool<.5){
+     float shore=exp(-range*.12)*(1.-window)*.36*(1.-fade);
+     vec3 bounce=underwater(reflect(ray,n));
+     reflection=mix(reflection,bounce*(.73+.28*caustic(P))+.06*tint*a.y,shore);
+   }
    if(isPool>.5) {
      // Snell's window shows the skylight grid, with stretched reflections beyond it.
      vec3 refracted=refract(ray,-n, .74);
@@ -314,6 +325,7 @@ export class Sea {
     this.u = {
       t: { value: 0 },
       dusk: { value: 0 },
+      mirrorPass: { value: 0 },
       depth: { value: 0 },
       fade: { value: 0 },
       fog: { value: 1.96 / site.vis },
@@ -422,7 +434,16 @@ export class Sea {
      float diffuse=.66+.39*n.y+.21*n.x;
      vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
      vec3 col=albedo*paint*(.79+caustic(P)*1.48*exp(-depth*.045))*diffuse;
-     gl_FragColor=vec4(fogMix(col*(1.-.86*fade),P),1.);
+     vec3 rock=fogMix(col*(1.-.86*fade),P);
+     // The reef falls away into sunlit water at the lip. The surface and
+     // cliff use the same environment there, avoiding a straight cut.
+     if(P.y>-5.2){
+       vec3 ray=normalize(P-cameraPosition);
+       float margin=.62+noise(P.xz*.72)*1.61;
+       float opacity=smoothstep(margin-.36,margin+2.7,-P.y);
+       rock=mix(underwater(ray),rock,opacity);
+     }
+     gl_FragColor=vec4(rock,1.);
    }`,
     })
   }

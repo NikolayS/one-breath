@@ -17,7 +17,7 @@ for (const item of gear) {
   assert(buy(pro, item.id))
   assert.equal(pro.credits, money - item.price)
   assert.equal(pro.equipped[item.s], item.id)
-  if (item.brand !== 'Abyss') assert(item.ref, item.brand)
+  if (item.brand !== 'One Breath') assert(item.ref, item.brand)
 }
 const older = fresh()
 older.equipped.length = older.owned.length = 9

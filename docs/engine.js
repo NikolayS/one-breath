@@ -1,4 +1,4 @@
-// Abyss · deterministic game simulation. Metres, seconds and relative game resources.
+// One Breath · deterministic game simulation. Metres, seconds and relative game resources.
 // The reserve, equalization windows and fatigue are intentionally fictional.
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
@@ -174,6 +174,15 @@ export function range(code, max = 160) {
 }
 export const pretty = (code, goal) => (code === 'STA' ? clock(goal) : goal + ' m')
 const acceleration = (old, v, dt, tau) => mix(old, v, 1 - Math.exp(-dt / tau))
+// Input scoring and hand animation use different clocks. A quick repeat
+// extends a pinch from the position already reached rather than resetting it.
+export function pinchAmount(d) {
+  const t = d.t - d.lastEq
+  if (t < 0 || t >= 1.5) return 0
+  const start = d.pinchFrom || 0
+  const activation = mix(start, 1, smooth(t / 0.71)) * (1 - smooth((t - 0.79) / 0.71))
+  return activation * (d.up ? 1 - smooth((d.t - d.turnAt) / 0.52) : 1)
+}
 export class Dive {
   constructor(options) {
     const { code, target, site = {}, perks = {}, mode = 'Training', assist = false } = options
@@ -201,6 +210,7 @@ export class Dive {
     this.stress = 0
     this.equalized = 0
     this.lastEq = -8
+    this.pinchFrom = 0
     this.ears = 0
     this.eqCount = 0
     this.faults = 0
@@ -208,7 +218,7 @@ export class Dive {
     this.tag = false
     this.glide = 0
     this.trace = [[0, 0, 100]]
-    this.count = mode === 'Training' ? 2 : 5
+    this.count = mode === 'Training' ? 3 : 5
     this.protocol = 0
     this.deadline = 15
     this.focus = 0.49
@@ -300,6 +310,7 @@ export class Dive {
     if (this.phase !== 'down' || this.t - this.lastEq < 0.45) return
     this.equalized = Math.log(this.pressure)
     this.ears = 0
+    this.pinchFrom = pinchAmount(this)
     this.lastEq = this.t
     this.eqCount++
     this.stress = 0
@@ -472,6 +483,11 @@ export class Dive {
       this.v * Math.abs(this.v) * (1 - (this.gear.glide || 0)) * (this.pool ? 0.92 : 1 - 0.23 * (1 - power))
     const flow = (this.site.current || 0) * 0.37
     let dv = (dir * (force - flow) + this.b - drag) * 0.74
+    // Carry entry momentum through the pike, including a tap-only start.
+    if (this.phase === 'down' && !this.automatic && this.t < 1.8) {
+      const impulse = 1 - smooth((this.t - 1.05) / 0.75)
+      dv = mix(dv, (1.31 - this.v) * 2.9, impulse)
+    }
     if (this.automatic) dv = (1.93 - this.v) * 2.7
     if (this.code === 'NLT' && this.up) dv = (-1.94 * power - this.v) * 2
     if (this.code === 'SKA' && this.up) dv = (-1.53 * power - this.v) * 2

@@ -1,0 +1,485 @@
+import * as T from './assets/three.module.min.js'
+import { V, group } from './ocean.js'
+import { clamp, smooth, mix } from './engine.js'
+import { ankleY, ankleZ, Monofin } from './monofin.js'
+const { cos, sin, PI, sqrt, atan2 } = Math,
+  TAU = PI * 2
+const X = V(1, 0, 0),
+  Y = V(0, 1, 0),
+  Z = V(0, 0, 1)
+const q = () => new T.Quaternion()
+const xyz = (x = 0, y = 0, z = 0) => q().setFromEuler(new T.Euler(x, y, z, 'YXZ'))
+const around = (v, angle) => q().setFromAxisAngle(v, angle)
+const align = (a, b) => q().setFromUnitVectors(a, b)
+const flex = (v, base, peak) => smooth((v - base) / (peak - base))
+const pulse = (t, a, b, c, d) => flex(t, a, b) * (1 - flex(t, c, d))
+
+// Local X is across the palm toward the thumb. Y goes through the knuckles.
+// The same basis builds both the hand and the watch frame.
+const basis = new T.Matrix4()
+function frame(along, across) {
+  const z = V().crossVectors(across, along).normalize()
+  const x = V().crossVectors(along, z)
+  return q().setFromRotationMatrix(basis.makeBasis(x, along, z))
+}
+
+export function limb(body, index, arm) {
+  const s = index ? 1 : -1,
+    suffix = index ? 'Left' : 'Right',
+    b = body.suit.bones
+  const hi = b[suffix + (arm ? 'Arm' : 'UpLeg')],
+    mid = b[suffix + (arm ? 'ForeArm' : 'Leg')],
+    lo = b[suffix + (arm ? 'Hand' : 'Foot')]
+  const end = group(body.root)
+  const limb = { side: s, hi, mid, lo, a: hi.pos, b: mid.pos, c: lo.pos, end }
+  if (arm) {
+    limb.shoulder = b[suffix + 'Shoulder']
+    limb.fingers = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].map((digit) =>
+      [1, 2, 3].map((i) => b[suffix + 'Hand' + digit + i]),
+    )
+    const [thumb, index, middle, ring, pinky] = limb.fingers
+    limb.span = index[0].start.clone().sub(pinky[0].start).normalize()
+    limb.palm = middle[0].start.clone().sub(lo.start).normalize()
+    limb.bind = frame(limb.palm, limb.span).invert()
+    limb.mount = group(body.root)
+  } else {
+    limb.toes = b[suffix + 'ToeBase']
+  }
+  return limb
+}
+
+// Axis through the pelvis stays level across both pockets of a monofin.
+// The spine changes curvature ahead of the hips, with progressively delayed
+// knee, heel and blade peaks, and independent scissoring for separate fins.
+function lowerBody(body, p) {
+  const { phi, mono, bare, power, turn, pose, style, entry, time, f } = p
+  const legPower = power * (mono || style === 'bi' ? 1 : 0)
+  const tuck = turn * 0.82 + entry * 0.94
+  const sink = pose * 0.47
+  const recovery = bare ? power * pulse(f, 0.37, 0.605, 0.632, 0.82) : 0
+  const sweep = bare ? power * pulse(f, 0.5, 0.64, 0.69, 0.83) : 0
+  const rest = style === 'static' ? 1 : 0.19
+  const hips = body.suit.bones.Hips
+  const center = V()
+  const H = hips.start.clone().applyQuaternion(hips.q).add(center)
+  hips.set(H, hips.q)
+  for (let i = 0; i < 2; i++) {
+    const leg = body.legs[i],
+      { side: s, hi, mid, lo } = leg
+    const ph = phi + (mono ? 0 : i * PI)
+    const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58)
+    const travel = (mono ? 0.274 : 0.347) * sin(ph - 0.43) + 0.077
+    const hip =
+      fin * travel +
+      recovery * 0.59 +
+      0.056 +
+      sink +
+      tuck * 0.93 +
+      (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
+    const knee =
+      0.094 +
+      fin * (0.205 + 0.202 * sin(ph + 0.65)) +
+      1.53 * recovery +
+      0.71 * pose +
+      0.83 * turn +
+      0.24 * entry
+    const spread = (mono ? -0.055 : -0.015) + sweep * 0.39 + (mono ? 0 : 0.062 * pose + 0.028 * turn)
+    const hipPos = hi.start.clone().applyQuaternion(hips.q)
+    const d = V(s * sin(spread), -cos(hip) * cos(spread), sin(hip) * cos(spread))
+    const thigh = align(hi.unit, d)
+    hi.set(hipPos, thigh)
+    const drift = mono ? (s * 0.067 - hi.to.x) / mid.length : s * (-0.046 + 0.03 * pose + 0.27 * sweep)
+    const c = sqrt(1 - drift * drift)
+    const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
+    mid.set(hi.to, align(mid.unit, shin))
+    // The boot axis and the foot axis differ by the pocket rake.
+    const pitch = -(hip - knee) - 0.056 - fin * (mono ? 0.195 : 0.165) * sin(ph - 1.88)
+    const yaw = mono ? 0 : s * (0.03 + 0.95 * sweep)
+    const ankle = xyz(pitch + 1.025 - 0.84 * recovery - 0.58 * pose, yaw, s * (mono ? 0 : 0.21 * sweep))
+    lo.set(mid.to, ankle)
+    leg.toes.child(lo)
+    leg.end.position.copy(lo.pos)
+    leg.end.rotation.set(pitch, yaw, PI, 'YXZ')
+    leg.end.visible = !mono
+    const show = style === 'bi'
+    leg.blade.object.visible = show
+    leg.boot.visible = show
+    for (const edge of leg.blade.stripes) edge.visible = show
+    if (show) leg.blade.flex(ph - 1.82, fin, turn)
+    leg.pitch = pitch
+  }
+  body.monoRoot.visible = mono
+  if (mono) {
+    if (!body.mono) {
+      body.mono = new Monofin(body.monoRoot, body.sea, body.kit)
+      body.mono.root.position.set(0, -ankleY, -ankleZ)
+    }
+    body.monoRoot.position.copy(body.legs[0].c).lerp(body.legs[1].c, 0.5)
+    body.monoRoot.rotation.set(body.legs[0].pitch, 0, PI)
+    body.mono.flex(phi - 1.95, legPower * (1 - turn * 0.73), turn)
+  }
+}
+
+function upperBody(body, p) {
+  const { mono, phi, power, turn, pose, entry, time, eq, reach, pool, pull, bare, f, signal } = p
+  const { Hips, Spine, Spine1, Spine2, Neck, Head } = body.suit.bones
+  const wave = mono ? power * (1 - 0.68 * turn) : 0
+  const rock = (pull ? 0.157 : mono || bare ? 0 : 0.063) * sin(phi - 0.46) * power
+  const arch = (bare ? 0.084 * sin(TAU * f) * power : 0) + 0.47 * entry + 0.24 * turn
+  const pitch = (lag, gain) => arch + wave * gain * sin(phi + lag) - 0.043 * pose
+  const yaw = rock + 0.016 * sin(time * 0.67)
+  Hips.q.copy(xyz(-0.076 * wave * sin(phi) + entry * 0.18, mono ? 0 : -0.045 * rock))
+  lowerBody(body, p)
+  Spine.child(Hips, xyz(pitch(0.72, 0.131) * 0.78, yaw * 0.25))
+  Spine1.child(Spine, xyz(pitch(1.46, 0.155), yaw * 0.7))
+  Spine2.child(Spine1, xyz(pitch(2.41, 0.137), yaw, -0.036 * power * sin(phi) * (pull ? 1 : 0)))
+  const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.21 * signal
+  const nod = 0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98)
+  const chin =
+    nod + 0.061 + 0.29 * entry + 0.27 * turn + 0.086 * power - 0.064 * pose - 0.135 * reach - 0.13 * p.breath
+  Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw + look * 0.5))
+  Head.child(
+    Neck,
+    xyz(
+      chin + 0.055 * wave * sin(phi + 3.31),
+      yaw + look + 0.05 * sin(time * 0.76),
+      0.038 * sin(time * 0.51) - 0.079 * eq,
+    ),
+  )
+  body.head.position.copy(Head.pos)
+  body.head.quaternion.copy(Head.q)
+  body.waist.position.copy(Spine.point(body.beltAt))
+  body.waist.quaternion.copy(Spine.q)
+  body.neck.position.copy(Neck.pos)
+  body.neck.quaternion.copy(Neck.q)
+  body.suit.uniforms.inhale.value = 0.01 * Math.sin(time * 1.6) + p.breath
+  body.suit.uniforms.mouth.value = p.mouth
+  body.suit.uniforms.relief.value = smooth((p.voice - 0.62) / 0.44)
+}
+
+// Split the breaststroke into outsweep, pull, folded recovery and a long
+// extension. Defining a continuous wrist path before IK keeps length fixed.
+function stroke(arm, p) {
+  const { side: s } = arm
+  const {
+    phi,
+    power,
+    pool,
+    pose,
+    style,
+    bare,
+    pull,
+    mono,
+    rideBlend: ride,
+    eq,
+    turn,
+    reach,
+    signal,
+    remove,
+    entry,
+    time,
+    f,
+    up,
+  } = p
+  const resting = V(s * 0.216, -0.043, 0.128)
+  const high = V(s * 0.021, 1.14, 0.103 + s * 0.023)
+  const hand = resting.clone()
+  let stretch = pool || mono || s < 0 ? 1 : 0,
+    grip = 0,
+    open = 0,
+    sweep = 0
+  if (style === 'static') {
+    hand.set(s * (0.77 + 0.025 * sin(time * 0.6)), 0.602 + 0.049 * sin(time * 0.45), 0.164)
+    stretch = 0.47
+    open = 0.55
+  } else if (pull) {
+    const a = phi + (s > 0 ? PI : 0)
+    const pulling = 0.5 + 0.5 * cos(a)
+    const recovery = Math.max(0, -sin(a))
+    grip = smooth(1.29 * (sin(a) + 0.52))
+    hand.set(s * (0.026 + 0.207 * recovery), 0.54 + 0.363 * power * cos(a), 0.363 - 0.143 * recovery)
+    stretch = pulling * 0.92
+  } else if (bare) {
+    const pullAngle = PI * flex(f, 0.034, 0.357)
+    const recover = flex(f, 0.414, 0.752)
+    const arc = sin(PI * recover)
+    const path = V(
+      s * (0.064 + 0.144 * 0.5 * (1 - cos(pullAngle)) + 0.514 * sin(pullAngle)),
+      0.522 + 0.624 * cos(pullAngle),
+      0.129 + 0.157 * sin(pullAngle),
+    )
+    path.lerp(high, recover)
+    path.z += 0.23 * arc
+    path.x -= s * 0.064 * arc
+    hand.copy(high).lerp(path, power)
+    stretch = 1 - power * (1 - recover) * (0.5 - 0.5 * cos(pullAngle))
+    // Keep a re-started stroke in front of the shoulders.
+    hand.z += 0.38 * sin(power * PI) * (1 - recover) * (0.5 - 0.5 * cos(pullAngle))
+    sweep = sin(pullAngle) * power
+    open = 0.31 * power * arc
+  } else hand.lerp(high, stretch)
+  if (ride > 0) {
+    hand.lerp(V(s * 0.18, 0.25, 0.462), ride)
+    stretch *= 1 - ride
+    grip = mix(grip, 1, ride)
+  }
+  const tuck = turn * (s < 0 ? 0.74 : 1)
+  hand.lerp(V(s * 0.23, 0.49, 0.45), tuck)
+  stretch *= 1 - 0.77 * tuck
+  const scull = sin(time * 2.83 + (s > 0 ? 1.5 : 0))
+  const restingHand =
+    s < 0 && !pool && !p.safety
+      ? V(
+          -0.402 + 0.095 * smooth((remove - 0.81) / 0.42),
+          0.701 - p.breath * 0.032,
+          0.128 + 0.13 * smooth((remove - 0.81) / 0.42),
+        )
+      : V(s * (0.405 + 0.052 * scull), 0.364 + 0.051 * sin(time * 1.72), 0.299 + 0.064 * scull)
+  hand.lerp(restingHand, smooth(pose))
+  stretch *= 1 - smooth(pose)
+  open += pose * 0.63
+  return { hand, stretch, grip, open, sweep }
+}
+
+// Transport shoulder landmarks with the ribcage. The scapula upwardly
+// rotates and elevates during reach, before solving the humerus and radius.
+function arms(body, arm, p) {
+  const { side: s, hi, mid, lo, shoulder } = arm
+  const { Head, Spine2 } = body.suit.bones
+  const { pose, remove, signal, eq, turn, reach, time, pool, entry } = p
+  const { hand, stretch, grip, open, sweep } = stroke(arm, p)
+  const pinch = s > 0 ? eq : 0
+  const ok = s > 0 ? signal : 0
+  const lift = smooth((remove - 0.39) / 0.46)
+  const doff = s < 0 ? pulse(remove, 0, 0.435, 0.84, 1.18) : 0
+  const tag = s < 0 ? reach : 0
+  const high = stretch * (1 - pinch) * (1 - doff) * (1 - ok)
+  body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
+  const shrug = around(Z, s * (0.879 * high + 0.085 * tag))
+  shoulder.child(Spine2, Spine2.q.clone().multiply(shrug))
+  const shift = V(-s * 0.068, -0.022, 0.017)
+    .applyQuaternion(Spine2.q)
+    .multiplyScalar(high)
+  shoulder.pos.addScaledVector(shift, 0.48)
+  shoulder.to.add(shift)
+  const origin = shoulder.to
+  const target = Spine2.point(hand)
+  const pole = V(s * (1.06 + 0.35 * sweep), -0.39 - 0.31 * pinch, -0.21 + 0.38 * pinch - 0.49 * sweep)
+  const hold = p.pull ? grip * (1 - pose) * (1 - pinch) * (1 - tag) * (1 - turn) : 0
+  if (hold > 0 && p.rope) {
+    // Intersect the moving wrist plane with the fixed line. Leave the palm
+    // length between the wrist and rope for a grip at the proximal knuckles.
+    const { point, axis } = p.rope
+    const offset = (target.y - point.y) / axis.y
+    target.x = mix(target.x, point.x + axis.x * offset + s * 0.036, hold * p.rope.grip)
+    target.z = mix(target.z, point.z + axis.z * offset - 0.107, hold * p.rope.grip)
+  }
+  const support = s < 0 && !pool && !p.safety ? pose * (1 - doff) : 0
+  if (support > 0) {
+    pole.lerp(V(0.42, -0.16, 1), smooth((support - 0.32) / 0.68))
+    pole.y -= 0.63 * sin(PI * support)
+    pole.x -= 0.41 * sin(PI * support)
+  }
+  if (tag > 0) {
+    target.lerp(V(-0.018, 0.833, 0.268), tag)
+    pole.lerp(V(-0.77, 0.09, 0.46), tag)
+  }
+  if (pinch > 0) {
+    target.lerp(Head.point(V(0.079, 0.605, 0.251)), pinch)
+    target.z += 0.153 * sin(PI * pinch)
+  }
+  if (doff > 0) {
+    target.lerp(Head.point(V(-0.122 - 0.16 * lift, 0.68 + 0.112 * lift, 0.225 + 0.16 * lift)), doff)
+    target.z += 0.092 * sin(PI * doff)
+  }
+  if (ok > 0) target.lerp(V(0.322, 0.622, 0.373), ok)
+  // Smoothly saturate the reach and leave a few degrees of elbow flex.
+  const u = target.sub(origin)
+  const A = hi.length,
+    B = mid.length,
+    L = A + B - 0.0009
+  const len = Math.max(0.085, L - 0.015 * Math.log1p(Math.exp((L - u.length()) / 0.015)))
+  u.normalize()
+  const wrist = origin.clone().addScaledVector(u, len)
+  pole.addScaledVector(u, -pole.dot(u)).normalize()
+  const along = (A * A - B * B + len * len) / (2 * len)
+  const elbow = origin
+    .clone()
+    .addScaledVector(u, along)
+    .addScaledVector(pole, sqrt(Math.max(0, A * A - along * along)))
+  const d = elbow.clone().sub(origin).normalize()
+  const fore = wrist.clone().sub(elbow).normalize()
+  const sideAxis = V(s, 0, 0)
+  const humerus = align(sideAxis, d).multiply(align(hi.unit, sideAxis))
+  hi.set(origin, humerus)
+  // Let go of the float while the forearm still points toward it.
+  const resting =
+    smooth((pose - 0.64) / 0.33) * (1 - smooth(doff / 0.68)) * (s < 0 && !pool && !p.safety ? 1 : 0)
+  const curl = clamp(grip * 0.96 + pinch * 0.83 + doff * 0.68 + tag * 0.18 + 0.42 * resting)
+  const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), high * 0.78)
+  if (hold > 0) point.lerp(V(-s * 0.166, 0.054, 0.985), hold)
+  if (pinch > 0) point.lerp(V(-0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
+  if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), doff)
+  if (ok > 0) point.lerp(V(0.13, 0.986, -0.1), ok)
+  if (tag > 0) point.lerp(V(0.09, 0.99, -0.09), tag)
+  if (resting > 0) point.lerp(V(-0.84, -0.03, -0.44), resting)
+  point.normalize()
+  // Parallel transport from a forward palm instead of projecting an arbitrary
+  // pole onto the wrist. The projection could flip through 180° in recovery.
+  let twist = -s * (1 - high) * (1 - pose) * (p.bare ? 0.5 : p.pull ? 1.12 : 1.3)
+  twist = mix(twist, -s * 1.51, hold)
+  twist = mix(twist, -s * 2.93, pinch)
+  twist = mix(twist, 0.86, doff) - 1.02 * resting - 0.21 * ok
+  // Change the reference meridian near the face. This avoids the
+  // antipodal direction as the wrist rolls back to unseal the mask.
+  const ref = V(0, pose * 0.89, 1).normalize()
+  const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
+  const palm = frame(point, radial)
+  const handQ = palm.clone().multiply(arm.bind)
+  const pronation = align(mid.unit.clone().applyQuaternion(handQ), fore).multiply(handQ)
+  mid.set(elbow, pronation)
+  lo.set(wrist, handQ)
+  arm.end.position.copy(wrist)
+  arm.end.quaternion.copy(palm)
+  arm.mount.position.copy(wrist).addScaledVector(fore, -0.048)
+  arm.mount.quaternion.copy(frame(fore, radial))
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q)
+}
+
+// Art-direct the distal phalanges in palm space. Tip-to-tip contact
+// between thumb and index is solved separately from a rope grip.
+const pinchShape = [
+  [
+    [0.05, 0.82, -0.56],
+    [-0.33, 0.51, -0.8],
+    [-0.74, -0.22, -0.62],
+  ],
+  [
+    [-0.81, 0.49, -0.31],
+    [-0.79, -0.21, -0.59],
+    [-0.012, -0.66, -0.76],
+  ],
+  [
+    [-0.79, 0.23, -0.48],
+    [-0.84, -0.41, -0.36],
+    [0.15, -0.89, -0.032],
+  ],
+  [
+    [-0.81, 0.09, -0.38],
+    [-0.73, -0.51, -0.26],
+    [0.12, -0.8, -0.15],
+  ],
+  [
+    [-0.85, 0.21, -0.17],
+    [-0.87, -0.32, -0.32],
+    [0.12, -0.86, -0.31],
+  ],
+]
+function fingers(arm, palm, open, curl, pinch, ok, high, head) {
+  const s = arm.side
+  for (let i = 0; i < 5; i++) {
+    const chain = arm.fingers[i]
+    const thumb = i === 0,
+      index = i === 1
+    let parent = arm.lo
+    for (let k = 0; k < 3; k++) {
+      const bone = chain[k]
+      const angle = (0.135 - 0.103 * high + 0.043 * open) * (k + 1) + curl * [0.84, 1.64, 2.16][k]
+      const desired = V((i - 2.2) * (0.06 - 0.121 * open), cos(angle), -s * sin(angle))
+      if (thumb) {
+        desired.set(0.41 - 0.212 * k + 0.28 * open, 1, -s * (0.41 - 0.12 * high))
+        desired.lerp(V(0.24 - 0.48 * k, 0.84, -s * (0.92 - 0.26 * k)), curl)
+        desired.lerp(V([0.85, 0.67, 0.04][k], [0.36, 0.68, 0.96][k], -s * [0.39, 0.33, 0.21][k]), ok)
+      } else if (index) {
+        desired.lerp(V([0.7, 0.9, 0.39][k], [0.64, -0.07, -0.84][k], -s * [0.31, 0.38, 0.34][k]), ok)
+      } else {
+        desired.lerp(V((3 - i) * 0.15, 1, -s * 0.08), ok)
+      }
+      desired.normalize().applyQuaternion(palm)
+      if (pinch > 0)
+        desired
+          .lerp(
+            V(...pinchShape[i][k])
+              .normalize()
+              .applyQuaternion(head),
+            pinch,
+          )
+          .normalize()
+      const worldAxis = bone.unit.clone().applyQuaternion(arm.lo.q)
+      const quat = align(worldAxis, desired).multiply(arm.lo.q)
+      bone.child(parent, quat)
+      parent = bone
+    }
+  }
+}
+
+export function articulate(body, params) {
+  const {
+    style = 'bi',
+    cycle = 0,
+    time = 0,
+    power = 0,
+    turn = 0,
+    pose = 0,
+    eq = 0,
+    reach = 0,
+    mask = true,
+    pool = false,
+    up = false,
+    remove = 0,
+    signal = 0,
+    rideBlend = 0,
+    entry = 0,
+    breath = 0,
+  } = params
+  const p = {
+    style,
+    rope: params.rope,
+    voice: params.voice || 0,
+    safety: body.safety,
+    mouth: params.mouth || 0,
+    phi: TAU * cycle,
+    f: cycle - Math.floor(cycle),
+    time,
+    power,
+    turn,
+    pose,
+    eq,
+    reach,
+    pool,
+    up,
+    remove,
+    signal,
+    rideBlend: style === 'sled' || style === 'stone' ? 1 : rideBlend,
+    entry,
+    breath,
+    mono: style === 'mono',
+    bare: style === 'bare',
+    pull: style === 'pull',
+  }
+  upperBody(body, p)
+  const lift = smooth((remove - 0.39) / 0.46)
+  body.facegear.visible = mask
+  body.suit.uniforms.masked.value = mask ? 1 - lift : 0
+  body.facegear.position.set(-0.163 * lift, 0.112 * lift, 0.167 * lift)
+  body.facegear.rotation.y = -0.51 * lift
+  for (const arm of body.arms) arms(body, arm, p)
+  if (body.heldMask) {
+    const held = body.heldMask
+    held.visible = !mask && remove >= 0.86
+    if (held.visible) {
+      const arm = body.arms[0],
+        release = smooth((remove - 0.86) / 0.36)
+      // Match the exact transform on the transfer frame. Settle the strap
+      // over the thumb while returning the hand toward the float.
+      held.position.copy(body.facegear.position).applyQuaternion(body.head.quaternion).add(body.head.position)
+      const swing = xyz(1.23 + 0.084 * sin(time * 2.1), 0.46, 0.23 + 0.043 * cos(time * 2.67))
+      const gripPoint = arm.fingers[1][1].pos
+      const strapAnchor = V(0.032, 0.092, -0.048).applyQuaternion(swing)
+      held.position.lerp(gripPoint.clone().sub(strapAnchor), release)
+      held.quaternion.multiplyQuaternions(body.head.quaternion, body.facegear.quaternion)
+      held.quaternion.slerp(swing, release)
+    }
+  }
+  body.suit.upload()
+}

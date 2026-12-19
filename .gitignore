@@ -1,5 +1,7 @@
 node_modules/
 .DS_Store
 *.ndjson
+/One-Breath.html
+/One-Breath-Field-Guide.html
 /Abyss.html
 /Abyss-Field-Guide.html

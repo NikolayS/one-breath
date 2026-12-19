@@ -81,9 +81,9 @@ const products = [
     ['Apneautic', 'Nose Clip Pro'],
   ],
   [
-    ['Abyss', 'Reef buckle'],
-    ['Abyss', 'Streamline belt'],
-    ['Abyss', 'Race belt'],
+    ['One Breath', 'Reef buckle'],
+    ['One Breath', 'Streamline belt'],
+    ['One Breath', 'Race belt'],
   ],
   [
     ['Deep Dive Xtasy', 'DDX'],
@@ -188,7 +188,7 @@ const alternatives = [
 ]
 const palette = [0x48e0e0, 0xf7c647, 0xf2704f, 0xebeff6, 0x6896fc, 0x96ff99, 0x94faff, 0xff8257]
 export const gear = slots.flatMap(([slot, base, stat, top], s) =>
-  [['Abyss', base], ...products[s], ...(alternatives[s] || [])].map(([brand, name, source, note], i) => {
+  [['One Breath', base], ...products[s], ...(alternatives[s] || [])].map(([brand, name, source, note], i) => {
     const alt = i > products[s].length,
       model = i === 0 ? 0 : 1 + ((i - 1) % 7)
     const r = alt ? (3 + ((i * 7 + s * 13) % 17)) / 20 : i / products[s].length
@@ -302,6 +302,7 @@ export function fresh() {
     sound: false,
     rate: 2,
     quality: 'Auto',
+    showFPS: true,
     assist: false,
     lighting: 'Daylight',
     contrast: false,

@@ -1,3 +1,5 @@
+import { Horizon } from './horizon.js'
+import { FrameBudget } from './performance.js'
 import * as T from './assets/three.module.min.js'
 import { V, Sea } from './ocean.js'
 import { Athlete } from './diver.js'
@@ -41,6 +43,7 @@ export class Swim {
     this.cycle = 0
     this.energy = 100
     this.home = false
+    this.descending = 0
     this.ascending = false
     this.surface = false
     this.recovering = false
@@ -50,6 +53,7 @@ export class Swim {
   }
   tick(dt, u) {
     this.t += dt
+    this.descending = Math.max(0, this.descending - dt)
     const { pos: p } = this
     const target = animalAt(this.zone, u.subject, this.t, this.next)
     const look = target.sub(p)
@@ -76,7 +80,11 @@ export class Swim {
     this.v.z = ease(this.v.z, this.forward.z * speed + current * cos(this.t * 0.21), drag, dt)
     this.v.y = ease(
       this.v.y,
-      this.ascending || this.recovering ? 1.48 : this.forward.y * speed + vertical * 1.16,
+      this.ascending || this.recovering
+        ? 1.48
+        : this.descending > 0
+          ? -1.15
+          : this.forward.y * speed + vertical * 1.16,
       3.35,
       dt,
     )
@@ -118,33 +126,23 @@ class CameraReef {
     this.renderer.domElement.ondblclick = null
     this.sea.u.abyss.value.setRGB(0.014, 0.225 + zone * 0.009, 0.365 + zone * 0.028)
     this.sea.u.fog.value = 1.73 / this.dive.site.vis
-    this.actor = new Athlete(this.scene, this.sea, kit)
+    this.actor = this.player = new Athlete(this.scene, this.sea, kit)
     this.swimmer = new Swim(zone, kit)
     this.trail = false
     this.zoom = 1
-    this.scale = 1
-    this.late = 0
-    this.steps = 0
+    this.budget = new FrameBudget(host, state)
     habitat(this)
     wildlife(this)
     plankton(this)
     fishSchool(this)
+    this.horizon = new Horizon(this)
     this.resize()
   }
   resize() {
     const w = (this.w = this.host.clientWidth || innerWidth),
       h = (this.h = this.host.clientHeight || innerHeight)
     this.camera.aspect = w / h
-    this.renderer.setPixelRatio(
-      this.scale *
-        (this.low
-          ? 0.83
-          : Math.min(
-              devicePixelRatio,
-              this.state.quality === 'High' ? 2 : 1.36,
-              Math.sqrt(2450000 / (w * h)),
-            )),
-    )
+    this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
     this.renderer.setSize(w, h, false)
   }
   render(dt) {
@@ -158,6 +156,9 @@ class CameraReef {
     this.school(t, -p.y)
     this.shadows[3].copy(p)
     a.root.visible = this.trail
+    const air = smooth((p.y + 1.85) / 1.16)
+    const swell = this.state.motion ? 0.016 * sin(t * 2.2) : 0
+    a.root.position.copy(p)
     const dir = s.forward
     const side = V().crossVectors(dir, up).normalize()
     const lift = V().crossVectors(side, dir).normalize()
@@ -167,13 +168,23 @@ class CameraReef {
       .addScaledVector(side, s.turn * 0.057)
       .normalize()
     if (this.trail) {
-      a.root.position.copy(p)
+      a.root.position.y = mix(p.y, -0.481 + swell, air)
       a.root.quaternion.setFromRotationMatrix(
         new T.Matrix4().makeBasis(side.clone().negate(), dir, lift.clone().negate()),
       )
       a.root.rotateY(s.turn * 0.27)
       a.root.rotateX(0.048 * sin(t * 3) * s.power)
-      a.animate({ style: 'bi', cycle: s.cycle, power: s.power, time: t, pool: true })
+      if (air > 0) a.root.quaternion.slerp(new T.Quaternion().setFromAxisAngle(up, PI - s.yaw), air)
+      a.animate({
+        style: 'bi',
+        cycle: s.cycle,
+        power: s.power * (1 - air),
+        time: t,
+        pool: true,
+        pose: air,
+        breath: air * (0.23 + 0.31 * sin(t * 1.22)),
+        mouth: air * (0.12 + 0.17 * sin(t * 1.22)),
+      })
       c.position.copy(p).addScaledVector(dir, -3.48).addScaledVector(lift, 1.26).addScaledVector(side, 0.77)
       aim.copy(p).addScaledVector(dir, 1.12)
     } else {
@@ -181,23 +192,33 @@ class CameraReef {
       if (this.state.motion) c.position.y += 0.026 * sin(t * 2.2)
     }
     c.position.y = clamp(c.position.y, -bottom(c.position.x, c.position.z, this.zone) + 1.36, -0.22)
-    const fov = (this.trail ? 69 : 61 / this.zoom) + Math.max(0, 1 - c.aspect) * 31
+    if (air === 0) this.horizon.uniforms.north.value = s.yaw
+    if (air > 0) {
+      const flat = V(sin(s.yaw), 0, -cos(s.yaw))
+      const pt = V(p.x, 0.182 + swell, p.z)
+      const waterEye = this.trail
+        ? pt.clone().addScaledVector(flat, -2.64).addScaledVector(side, 0.62)
+        : pt.clone()
+      if (this.trail) waterEye.y += 0.29
+      pt.addScaledVector(flat, this.trail ? 0.45 : 5)
+      pt.y += this.trail ? -0.088 : Math.tan(clamp(s.pitch - 0.22, -0.45, 0.13)) * 5
+      c.position.lerp(waterEye, air)
+      c.up.lerp(up, air).normalize()
+      aim.lerp(pt, air)
+    }
+    const fov = mix(
+      (this.trail ? 69 : 61 / this.zoom) + Math.max(0, 1 - c.aspect) * 31,
+      this.trail ? 39 : 42 / this.zoom,
+      air,
+    )
     if (fov !== c.fov) c.fov = fov
     c.updateProjectionMatrix()
     c.lookAt(aim)
     this.sea.update(t, -p.y, c)
-    this.particles.visible = this.state.motion
-    this.renderer.render(this.scene, c)
-    if (this.state.quality === 'Auto') {
-      if (dt > 0.045) this.late++
-      if (++this.steps > 96) {
-        if (this.late > 47 && this.scale > 0.63) {
-          this.scale *= 0.83
-          this.resize()
-        }
-        this.steps = this.late = 0
-      }
-    }
+    this.particles.visible = this.state.motion && c.position.y < 0
+    if (c.position.y > -0.147) this.horizon.render(this)
+    else this.renderer.render(this.scene, c)
+    if (this.budget.sample(performance.now())) this.resize()
   }
   inspect(i) {
     const target = this.animals[i],
@@ -209,9 +230,8 @@ class CameraReef {
       V(1, 0, 0).applyQuaternion(target.root.quaternion).dot(cam.position.clone().sub(pos).normalize()),
     )
     const width =
-      target.length /
-      (Math.max(distance, 0.1) * 2 * Math.tan((cam.fov * PI) / 360) * Math.min(1, cam.aspect))
-    let clear = true
+      target.length / (Math.max(distance, 0.1) * 2 * Math.tan((cam.fov * PI) / 360) * Math.min(1, cam.aspect))
+    let clear = cam.position.y < 0
     for (let j = 1; j < 13; j++) {
       const p = cam.position.clone().lerp(pos, j / 13)
       if (p.y < -bottom(p.x, p.z, this.zone) + 0.15) {
@@ -230,6 +250,8 @@ class CameraReef {
     }
   }
   destroy() {
+    this.horizon.dispose()
+    this.budget.dispose()
     releaseTree(this.scene)
     this.renderer.renderLists.dispose()
     const canvas = this.renderer.domElement
@@ -390,6 +412,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
     $('sPause').hidden = !paused
     if (value) {
       cancelAnimationFrame(scheduled)
+      view.budget.suspend()
       audio?.mute()
     } else {
       stamp = performance.now()
@@ -422,9 +445,10 @@ export function explore(host, state, zone, kit, save, done, audio) {
     }
   }
   function rise() {
+    s.descending = 0
     s.ascending = true
     setTrack(false)
-    s.aim = 0.27
+    s.aim = 0.14
   }
   function hold(name, value) {
     controls[name] = value
@@ -435,7 +459,12 @@ export function explore(host, state, zone, kit, save, done, audio) {
     sTrack: () => setTrack(!controls.track),
     sZoom: zoom,
     sSnap: snap,
-    sRise: rise,
+    sRise: () => {
+      if (!s.surface || s.recovering) return rise()
+      s.aim = -0.19
+      s.ascending = false
+      s.descending = 1.93
+    },
     pauseSwim: () => pause(),
     resumeSwim: () => pause(false),
     exitSwim: stop,
@@ -564,13 +593,14 @@ export function explore(host, state, zone, kit, save, done, audio) {
       'sRange',
       current.distance.toFixed(1) + ' m · ' + starText(state.surveys[entry(current.i)]?.stars || 0),
     )
-    text('sDepth', (-s.pos.y).toFixed(1) + ' m')
+    text('sDepth', (s.surface ? 0 : -s.pos.y).toFixed(1) + ' m')
     text('sSpeed', s.v.length().toFixed(2) + ' m/s')
+    text('sRise', s.surface && !s.recovering ? 'Dive' : 'Surface')
     text('sReserve', Math.round(s.energy) + '%')
     $('sCharge').style.width = s.energy + '%'
     $('sCharge').style.background = s.energy < 23 ? '#ffad7a' : ''
     const show = notice && s.t < until
-    text('grade', view.trail ? 'Chase view' : starText(best.stars))
+    text('grade', s.surface ? 'Surface' : view.trail ? 'Chase view' : starText(best.stars))
     text(
       'tip',
       show
@@ -582,7 +612,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
             : s.surface
               ? s.energy < 100
                 ? 'Surface · recovering'
-                : 'Full reserve · dive when ready'
+                : 'Full reserve · use Dive or E to descend'
               : s.energy < 22
                 ? 'Low reserve · surface to recover'
                 : view.trail
@@ -601,13 +631,14 @@ export function explore(host, state, zone, kit, save, done, audio) {
                               ? 'Wait for a side view'
                               : 'Center the animal',
     )
-    $('finder').hidden = view.trail
+    $('finder').hidden = view.trail || s.surface
     $('finder').classList.toggle('locked', best.stars > 0)
     $('sSwim').classList.toggle('pressed', !!controls.swim)
     if (audio)
       audio.update(
         Object.assign(soundState, {
           t: s.t,
+          phase: s.surface ? 'ready' : 'swim',
           cycle: s.cycle,
           drive: s.power,
           depth: -s.pos.y,

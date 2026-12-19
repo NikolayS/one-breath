@@ -28,6 +28,7 @@ const venues = [...deepPools, ...sites.filter((s) => !s.pool && !s.indoor)].map(
   const type = s.indoor ? 'Deep pool' : s.fresh ? 'Fresh water' : 'Sea water'
   return {
     name: s.name,
+    venue: s.id,
     place: s.place,
     photo: photo(s.id),
     feature: s.launch,
@@ -105,7 +106,8 @@ export function mountGuide(db, recordNotes) {
   const $ = (id) => document.getElementById(id),
     search = $('q'),
     view = $('guide'),
-    tags = $('types')
+    tags = $('types'),
+    game = document.querySelector('a.play')?.href
   const esc = (x) =>
     String(x ?? '')
       .replaceAll('&', '&amp;')
@@ -176,6 +178,15 @@ export function mountGuide(db, recordNotes) {
           '</summary>' +
           a.more.map(story).join('') +
           '</details>'
+        : '') +
+      (Number.isInteger(a.venue) && game
+        ? '<a class="surface" href="' +
+          esc(game) +
+          '?v=5#surface-' +
+          a.venue +
+          '" aria-label="Start at the surface at ' +
+          esc(a.name) +
+          '">Start at the surface <span aria-hidden="true">→</span></a>'
         : '') +
       '</section></article>'
     )

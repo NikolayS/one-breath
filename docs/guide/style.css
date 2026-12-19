@@ -248,3 +248,28 @@ small {
     display: none;
   }
 }
+
+.surface {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 14px;
+  margin-top: 12px;
+  background: #78ebd61c;
+  color: #92fbe3;
+  border: 1px solid #78ebd659;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.surface:hover,
+.surface:focus-visible {
+  color: #052634;
+  background: #89f5df;
+}
+@media print {
+  .surface {
+    display: none;
+  }
+}

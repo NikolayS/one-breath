@@ -152,7 +152,9 @@ export class Monofin {
       m.frustumCulled = false
       const p = m.geometry.attributes.position
       p.setUsage(T.DynamicDrawUsage)
-      this.flexible.push({ geometry: m.geometry, rest: p.array.slice() })
+      const normals = m.geometry.attributes.normal
+      normals.setUsage(T.DynamicDrawUsage)
+      this.flexible.push({ geometry: m.geometry, rest: p.array.slice(), normals: normals.array.slice() })
       return m
     }
     for (const side of [1, -1]) {
@@ -191,11 +193,31 @@ export class Monofin {
     this.object.geometry.computeBoundingBox()
     this.step = (this.object.geometry.boundingBox.max.y - 0.34) / 63
     this.spine = new Float32Array(65 * 4)
+    // Lookup from blade stations to the arc. Only the pocket is rigid.
+    for (const piece of this.flexible) {
+      const { rest } = piece
+      const indices = [],
+        weights = []
+      for (let j = 0; j < rest.length; j += 3) {
+        const station = (rest[j + 1] - 0.34) / this.step
+        if (station <= 0) continue
+        const i = Math.floor(station)
+        indices.push(j, 4 * i)
+        weights.push(station - i)
+      }
+      piece.indices = Uint16Array.from(indices)
+      piece.weights = Float32Array.from(weights)
+    }
   }
 
   // Integrate tangent angle along the material, keeping the length of each
   // strip constant. Each skin, stripe and side rail samples the same curve.
   flex(phase, force, turn = 0) {
+    if (this.phase === phase && this.force === force && this.turn === turn) return
+    if (this.force === 0 && this.turn === 0 && force === 0 && turn === 0) return
+    this.phase = phase
+    this.force = force
+    this.turn = turn
     const curve = this.spine,
       ds = this.step
     const amplitude = force * (0.99 - 0.018 * this.model - 0.19 * this.stiffness)
@@ -216,22 +238,26 @@ export class Monofin {
       curve[k + 2] = -sin(angle)
       curve[k + 3] = cos(angle)
     }
-    for (const { geometry, rest } of this.flexible) {
-      const p = geometry.attributes.position,
-        out = p.array
-      for (let j = 0; j < out.length; j += 3) {
-        const d = rest[j + 1] - 0.34
-        if (d <= 0) continue
-        const a = d / ds,
-          i = Math.floor(a),
-          f = a - i,
-          k = 4 * i,
+    for (const { geometry, rest, normals, indices, weights } of this.flexible) {
+      const { position, normal } = geometry.attributes
+      const out = position.array,
+        n = normal.array
+      // The local frame is a rotation around the spanwise axis. Transporting
+      // the original smooth normals with it avoids rebuilding triangles and
+      // preserves exactly the same finish at both sides of every seam.
+      for (let i = 0; i < weights.length; i++) {
+        const j = indices[2 * i],
+          k = indices[2 * i + 1],
+          f = weights[i],
           h = rest[j + 2]
-        out[j + 1] = mix(curve[k], curve[k + 4], f) + h * mix(curve[k + 2], curve[k + 6], f)
-        out[j + 2] = mix(curve[k + 1], curve[k + 5], f) + h * mix(curve[k + 3], curve[k + 7], f)
+        const ny = mix(curve[k + 2], curve[k + 6], f)
+        const nz = mix(curve[k + 3], curve[k + 7], f)
+        out[j + 1] = mix(curve[k], curve[k + 4], f) + h * ny
+        out[j + 2] = mix(curve[k + 1], curve[k + 5], f) + h * nz
+        n[j + 1] = normals[j + 1] * nz + normals[j + 2] * ny
+        n[j + 2] = normals[j + 2] * nz - normals[j + 1] * ny
       }
-      p.needsUpdate = true
-      geometry.computeVertexNormals()
+      position.needsUpdate = normal.needsUpdate = true
     }
   }
 }

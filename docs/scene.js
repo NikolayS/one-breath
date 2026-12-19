@@ -1,3 +1,7 @@
+import { flotation } from './buoy.js'
+import { waterline } from './surface.js'
+import { Horizon } from './horizon.js'
+import { FrameBudget } from './performance.js'
 import * as T from './assets/three.module.min.js'
 import { Sea, V, group, mesh, cyl, ell, cube, line, connect, randGen } from './ocean.js'
 import { entryCloud } from './effects.js'
@@ -97,30 +101,29 @@ function rig(world) {
     orange = sea.mat(0xff5527, 0.35, 0.76),
     metal = sea.mat(0x8ca1a4, 1, 0.19)
   cyl(r, cream, 0, -d.target * 0.5 - 0.414, 0, 0.0105, d.target + 0.89, 0.0105, 10)
-  const buoy = mesh(
-    r,
-    new T.TorusGeometry(0.465, 0.154, 20, 64),
-    sea.mat(d.gear.buoy || 0xff5527, 0.35, 0.76),
-    0,
-    0.014,
-    0,
-  )
-  buoy.rotation.x = PI / 2
-  for (let i = 0; i < 4; i++) {
-    const a = i * PI * 0.5
-    const w = group(r, cos(a) * 0.46, 0, sin(a) * 0.46)
-    w.rotation.y = -a
-    cube(w, black, 0, 0, 0, 0.31, 0.3, 0.055)
-    connect(cyl(r, black, 0, 0, 0, 0.012, 1), w.position, V(0, -0.52, 0))
-  }
+  flotation(r, world, black, metal)
   cyl(r, metal, 0, -0.5, 0, 0.033, 0.078)
+  // Render all tape of each colour in one draw. Keep the printed
+  // numbers separate so only the two nearest ones need to be visible.
+  const small = [],
+    major = []
   for (let i = 1; i < d.target; i++) {
-    cyl(r, i % 5 === 0 ? orange : black, 0, -i, 0, 0.012, i % 5 === 0 ? 0.14 : 0.03, 0.012, 10)
     if (i % 5 === 0) {
-      cyl(r, cream, 0, -i, 0, 0.0121, 0.024)
+      major.push(i)
       world.labels.push(drawLabel(r, i + ' m', 0, -i, -0.108))
-    }
+    } else small.push(i)
   }
+  function tape(stations, material, radius, height) {
+    if (!stations.length) return
+    const shape = new T.CylinderGeometry(radius, radius, height, 10)
+    const marks = new T.InstancedMesh(shape, material, stations.length)
+    const transform = new T.Matrix4()
+    stations.forEach((depth, i) => marks.setMatrixAt(i, transform.makeTranslation(0, -depth, 0)))
+    r.add(marks)
+  }
+  tape(small, black, 0.012, 0.03)
+  tape(major, orange, 0.012, 0.14)
+  tape(major, cream, 0.0121, 0.024)
   const stripe = []
   for (let k = 0; k <= 88; k++)
     stripe.push([0.011 * cos((k * PI) / 4), -d.target - 0.84 + (2.62 * k) / 88, 0.011 * sin((k * PI) / 4)])
@@ -185,7 +188,7 @@ function cliff(world) {
   const pos = geo.attributes.position
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i),
-      y = pos.getY(i) - span / 2 + 0.15
+      y = pos.getY(i) - span / 2 - 0.36
     let neck = dive.site.id === 0 ? smooth((-y - 10) / 15) * 8 : 0
     let z =
       5.8 +
@@ -220,6 +223,7 @@ function cliff(world) {
     ob.rotation.set(rng(), rng(), rng())
     const k = rng() ** 1.8 + 0.24
     ob.scale.set(k * 1.28, k * 0.87, k * 0.95)
+    ob.position.y = Math.min(ob.position.y, -0.23 - k * 1.51)
     ob.updateMatrix()
     rocks.setMatrixAt(i, ob.matrix)
   }
@@ -442,10 +446,7 @@ export class DiveScene {
     this.pitch = 0
     this.distance = 1
     this.alpha = 0
-    this.frameCount = 0
-    this.mult = 1
-    this.slow = 0
-    this.last = 0
+    this.budget = new FrameBudget(host, state)
     if (dive.pool) {
       poolScene(this)
       if (dive.race) this.rival = new Athlete(this.scene, this.sea, dive.race.ghost.gear)
@@ -466,17 +467,18 @@ export class DiveScene {
     this.player = new Athlete(this.scene, this.sea, dive.gear)
     if (!dive.pool) {
       this.returnTag = cube(
-        this.player.arms[0].end,
+        this.player.arms[0].mount,
         this.tag.material,
-        0.004,
-        0.117,
-        0.016,
+        0.002,
+        -0.056,
+        0.041,
         0.064,
         0.123,
         0.005,
       )
       this.returnTag.rotation.x = 0.23
     }
+    this.horizon = new Horizon(this)
     this.bubbles = entryCloud(this)
     this.resize()
     this.render(0)
@@ -488,17 +490,18 @@ export class DiveScene {
     this.h = h
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
-    const dpr = this.low
-      ? 0.86
-      : this.state.quality === 'High'
-        ? Math.min(devicePixelRatio, 2)
-        : Math.min(devicePixelRatio, 1.4, Math.sqrt(2250000 / (w * h)))
-    this.renderer.setPixelRatio(dpr * this.mult)
+    this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
     this.renderer.setSize(w, h, false)
   }
   rotate(dx, dy) {
     this.yaw += dx * 0.006
     this.pitch = clamp(this.pitch + dy * 0.005, -1.1, 0.95)
+  }
+  recenter(dt) {
+    const retain = Math.exp(-dt * 4.3)
+    this.pitch *= retain
+    this.yaw = Math.atan2(sin(this.yaw), cos(this.yaw)) * retain
+    this.distance = 1 + (this.distance - 1) * retain
   }
   reset() {
     this.pitch = this.yaw = 0
@@ -513,16 +516,14 @@ export class DiveScene {
     this.time += dt
     const t = this.time,
       depth = d.depth,
-      pool = d.pool,
-      ready = d.phase === 'ready' || d.phase === 'count',
-      surface = d.phase === 'protocol' || d.finished
-    const slipped = smooth(d.t / 1.9),
+      pool = d.pool
+    const { ready, surface, rising, air, shot } = waterline(d)
+    const slipped = smooth(d.t / 2.13),
       up = d.up || (surface && !pool)
     const atTurn = d.t - d.turnAt,
       u = up ? smooth(atTurn / 1.68) : 0
     const turn = sin(PI * smooth(atTurn / 1.73))
-    const surfaced = surface ? 1 : d.up ? smooth(1 - d.d / 1.7) : 0
-    const shallow = 1 - smooth(d.d / 3)
+    const pose = strokePose(d, 0, t)
     const sway = 0.043 * sin(t * 0.87)
     let tilt = 0,
       roll = 0,
@@ -530,43 +531,63 @@ export class DiveScene {
     const lap = d.laps % 2 ? -1 : 1
     if (pool) {
       poolMotion(d, root, 0, t, ready)
+      const laneTilt = air
+      root.rotation.x = mix(root.rotation.x, -0.068, laneTilt)
+      root.position.y = mix(root.position.y, -0.492 + 0.014 * sin(t * 2.25) + 0.028 * pose.breath, laneTilt)
       this.sea.u.laneA.value.copy(root.position)
       if (this.rival) {
         const g = d.race.at(d.t + (surface ? 15 - d.deadline : 0))
         poolMotion(g, this.rival.root, -2.5, t + 3, ready)
-        this.sea.u.laneB.value.copy(this.rival.root.position)
+        const rival = this.rival.root
+        const rAir = waterline(g).air
+        rival.rotation.x = mix(rival.rotation.x, -0.09, rAir)
+        rival.position.y = mix(rival.position.y, -0.51 + 0.015 * cos(t * 1.9), rAir)
+        this.sea.u.laneB.value.copy(rival.position)
         this.rival.animate({
           style: g.e.style,
           cycle: g.filmPhase,
           power: g.drive,
           time: t,
           turn: sin(PI * smooth((g.t - g.turnAt) / 1.73)),
-          pose: ready ? 0.22 : g.phase === 'protocol' ? smooth(15 - g.deadline) : 0,
+          pose: rAir,
           pool: true,
         })
       }
     } else {
-      const down = PI * 0.54 + PI * 0.46 * slipped
+      const down = -0.072 + (PI + 0.072) * smooth(d.t / 1.88)
       tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.146 : 0.051)
       roll = PI * u
+      this.buoy.position.y = 0.011 + 0.011 * sin(2.1 * t + 0.39)
+      this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
       if (d.phase === 'plate') tilt = PI - 0.057
-      const diveY = -d.d - 0.53 * shallow * (1 - surfaced) + 0.058 * smooth((d.d - d.target + 1.5) / 1.5)
-      lateral = (1 - slipped) * 0.68 + turn * 0.39
+      const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
+      lateral = air * 0.91 + turn * 0.33
+      const headroom = -0.498 + 0.012 * sin(t * 2.12) + 0.033 * pose.breath
       root.position.set(
         lateral,
-        diveY + sway - 0.65 * surfaced,
-        0.044 * sin(t * 0.64) + 0.06 * shallow - 0.68 * (1 - slipped),
+        mix(diveY + sway, headroom, air) - 0.04 * sin(PI * air),
+        mix(0.026 * sin(t * 0.64) - (d.e.style === 'pull' ? 0.044 : 0), -0.347, air),
       )
       root.rotation.order = 'XYZ'
-      root.rotation.set(tilt, roll, 0.046 * sin(t * 0.76))
+      root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.18, air), 0.024 * sin(t * 0.76))
     }
-    this.alpha =
-      d.filmPhase ??
-      this.alpha + (dt * (0.1 + 0.9 * d.drive) * Math.sqrt(d.playRate || this.state.rate)) / d.e.period
-    body.animate(strokePose(d, this.alpha, t))
-    const first = this.state.view === 2 && !surface && !ready
+    if (d.e.style === 'pull') {
+      const inverse = root.quaternion.clone().invert()
+      const axis = V(0, 1, 0).applyQuaternion(inverse)
+      if (abs(axis.y) > 0.56) {
+        pose.rope = {
+          axis,
+          point: V(-root.position.x, 0, -0.49 - root.position.z).applyQuaternion(inverse),
+          grip: smooth((abs(axis.y) - 0.56) / 0.42),
+        }
+      }
+    }
+    this.alpha = d.filmPhase ?? d.cycle
+    pose.cycle = this.alpha
+    body.animate(pose)
+    const first = this.state.view === 2 && !surface && (!up || shot < 0.015)
     root.visible = true
-    body.head.visible = !first
+    body.firstPerson(first)
     root.updateMatrixWorld()
     if (!pool) {
       const wrist = body.arms[0].end.getWorldPosition(V())
@@ -576,7 +597,7 @@ export class DiveScene {
       this.lineGroup.visible = this.cord.visible = !this.followFin
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
-      this.returnTag.rotation.x = 0.38 + 0.23 * sin(t * 5.5)
+      this.returnTag.rotation.x = -0.29 + 0.11 * sin(t * 5.5)
       this.plate.visible = depth > d.target - 13
       for (let l of this.labels) l.visible = abs(depth + l.position.y) < 6
       if (this.sled)
@@ -589,12 +610,24 @@ export class DiveScene {
       this.school?.(t, depth)
       this.animalPass?.(t, depth)
       const s = this.safety
-      s.root.visible = up && depth < Math.min(23, d.target * 0.72) && !surface
+      const meeting = Math.min(23, d.target * 0.72)
+      // Keep the safety swimmer at the buoy through the descent. Meet
+      // the ascending diver progressively from above the camera frustum.
+      s.root.visible = !up ? depth < 10 : depth < meeting + 5 || surface
       if (s.root.visible) {
-        const coming = smooth((Math.min(23, d.target * 0.72) - depth) / 5)
-        s.root.position.set(-1.5, -depth + 0.08 + (1 - coming) * 5, 1.34 + 0.08 * cos(t))
-        s.root.rotation.set(0.05, 2.7, 0.12)
-        s.animate({ cycle: t * 0.72, power: 0.78, time: t, up: true })
+        const coming = smooth((meeting + 5 - depth) / 7)
+        const tread = up ? air : 1
+        s.root.position.set(-0.92, -depth - 0.15 + (1 - coming) * 8, mix(-0.72 + 0.07 * cos(t), -0.97, tread))
+        s.root.position.y = mix(s.root.position.y, -0.486 + 0.019 * sin(t * 1.9), tread)
+        s.root.rotation.set(0.036, 1.08, 0.04)
+        s.animate({
+          cycle: t * 0.68,
+          power: 0.69 * (1 - tread),
+          time: t + 0.7,
+          up: true,
+          pose: tread,
+          breath: 0.34 * tread * sin(t * 1.28),
+        })
       }
     }
     const portrait = this.w < this.h,
@@ -618,6 +651,30 @@ export class DiveScene {
       cam.position.y = Math.min(-0.075, cam.position.y)
       if (pool) cam.position.y = Math.max(-2.36, cam.position.y)
       cam.lookAt(target)
+    } else if (first && shot > 0.013 && !up) {
+      // From the swimmer's eyes, look across the water to the safety diver,
+      // then roll forward with the pike instead of cutting to a deep camera.
+      const dir = V(0, 1, 0).applyQuaternion(root.quaternion)
+      const forward = V(0, 0, 1).applyQuaternion(root.quaternion)
+      const eye = body.head.getWorldPosition(V()).addScaledVector(dir, 0.106).addScaledVector(forward, 0.153)
+      cam.position.copy(eye)
+      const look = pool ? V(0, -0.08, lap) : V(-0.79, -0.108, -0.614)
+      const aim = dir
+        .clone()
+        .multiplyScalar(1.8)
+        .addScaledVector(forward, pool ? 0.23 : 0.62)
+        .normalize()
+      if (pool) look.z = lap
+      look.lerp(aim, 1 - shot).normalize()
+      cam.up
+        .copy(upAxis())
+        .lerp(forward.negate(), 1 - shot)
+        .normalize()
+      cam.fov = mix(83, 61, shot)
+      cam.updateProjectionMatrix()
+      cam.lookAt(eye.add(look))
+      cam.rotateY(this.yaw * shot)
+      cam.rotateX(-clamp(this.pitch, -0.36, 0.64) * shot)
     } else if (first) {
       const dir = V(0, 1, 0).applyQuaternion(root.quaternion),
         ahead = V(0, 0, 1).applyQuaternion(root.quaternion)
@@ -684,22 +741,50 @@ export class DiveScene {
       cam.position.copy(camAt)
       cam.lookAt(target)
     }
+    if (shot > 0 && !this.followFin && !first) this.surfaceCamera(shot, t, air, target)
     this.sea.update(t, depth, cam)
-    this.particles.visible = this.state.motion
+    this.particles.visible = this.state.motion && cam.position.y < 0
     this.bubbles(d)
-    this.renderer.render(this.scene, cam)
-    if (this.state.quality === 'Auto' && dt) {
-      if (dt > 0.031) this.slow++
-      if (++this.frameCount >= 110) {
-        if (this.slow > 62 && this.mult > 0.66) {
-          this.mult *= 0.82
-          this.resize()
-        }
-        this.frameCount = this.slow = 0
-      }
-    }
+    if (cam.position.y > -0.147) this.horizon.render(this)
+    else this.renderer.render(this.scene, cam)
+    if (this.budget.sample(performance.now())) this.resize()
+  }
+  surfaceCamera(shot, t, air, target) {
+    const { camera: cam, dive: d } = this
+    const anchor = this.player.root.position
+    const finish = d.phase === 'protocol' || d.finished || d.up
+    const wide = this.w > this.h
+    const bob = this.state.motion ? 0.012 * Math.sin(t * 0.94) : 0
+    const follow = finish ? air ** 1.45 : air ** 3.35
+    const center = V(
+      anchor.x - (d.pool || finish ? 0 : wide ? 0.431 : 0.103) * follow,
+      mix(anchor.y, 0.134 + bob, follow),
+      anchor.z,
+    )
+    const chase = this.state.view === 1 && !finish
+    const dist =
+      (chase ? 2.72 : finish ? 1.55 : 1.96) *
+      (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
+      clamp(this.distance, 0.75, 1.86)
+    const orbit = (d.pool ? this.player.root.rotation.y : finish ? 0.31 : chase ? -0.68 : 0.19) + this.yaw
+    const above = V(
+      center.x + sin(orbit) * dist,
+      clamp((chase ? 0.78 : 0.355) + bob * 2 + this.pitch * 0.61, 0.12, 1.05),
+      center.z + cos(orbit) * dist,
+    )
+    const aim = target.lerp(center, shot)
+    const arc = 4 * shot * (1 - shot)
+    cam.position.lerp(above, shot)
+    cam.up.set(0, 1, 0)
+    // Widen through the pike to keep the tucked head and folded legs
+    // within the frame, then ease into the tighter surface portrait.
+    cam.fov = mix(cam.fov, wide ? 36 : 39, shot) + 10 * arc
+    cam.updateProjectionMatrix()
+    cam.lookAt(aim)
   }
   dispose() {
+    this.horizon.dispose()
+    this.budget.dispose()
     releaseTree(this.scene)
     this.renderer.renderLists.dispose()
     const c = this.renderer.domElement

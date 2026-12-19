@@ -1,4 +1,5 @@
-import { Group, MeshBasicMaterial, Vector3 } from '../docs/assets/three.module.min.js'
+import { skin } from './skin.mjs'
+import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
 import { Athlete, strokePose } from '../docs/diver.js'
 import assert from 'node:assert/strict'
 import { events } from '../docs/engine.js'
@@ -18,7 +19,16 @@ for (const [code, e] of Object.entries(events)) {
   const site = e.pool ? 4 : 0
   const s = new Dive({ code, site: sites[site], target }),
     log = demo(code, site, target, {})
-  const points = new Map()
+  const indices = Array.from(
+    { length: athlete.suit.mesh.geometry.attributes.position.count },
+    (_, i) => i,
+  ).filter((i) => i % Number(process.argv[3] || 14) === 0)
+  const last = new Float32Array(indices.length * 3)
+  const coords = last.slice()
+  const bones = athlete.suit.list
+  const prev = bones.map((b) => b.q.clone())
+  let largestAngle = 0,
+    location = ''
   let max = 0,
     stamp = 0,
     bone = '',
@@ -42,27 +52,31 @@ for (const [code, e] of Object.entries(events)) {
       const len = l.a.distanceTo(l.b) + l.b.distanceTo(l.c)
       if (name.includes('Arm')) maxL = Math.max(maxL, len)
       assert(Number.isFinite(len) && len < 1)
-      const coords = l.geo.attributes.position.array
-      const id = name + 'Mesh'
-      if (!points.has(id)) points.set(id, new Float32Array(coords))
-      const last = points.get(id)
+      assert(Math.abs(len - l.hi.length - l.mid.length) < 1e-5)
+    }
+    skin(athlete.suit, indices, coords)
+    for (let k = 0; k < bones.length; k++) {
+      const joint = bones[k]
+      const delta = prev[k].angleTo(joint.q)
+      if (i && delta > largestAngle) {
+        largestAngle = delta
+        location = joint.name + ' @ ' + t.toFixed(2)
+      }
+      prev[k].copy(joint.q)
+    }
+    if (i)
       for (let j = 0; j < coords.length; j += 3) {
         const speed =
-          FPS *
-          Math.sqrt(
-            (coords[j] - last[j]) ** 2 +
-              (coords[j + 1] - last[j + 1]) ** 2 +
-              (coords[j + 2] - last[j + 2]) ** 2,
-          )
+          FPS * Math.hypot(coords[j] - last[j], coords[j + 1] - last[j + 1], coords[j + 2] - last[j + 2])
         assert(Number.isFinite(speed))
         if (speed > max) {
           max = speed
-          bone = name
           stamp = t
+          const id = indices[j / 3]
+          bone = bones[athlete.suit.mesh.geometry.attributes.joints.getX(id)].name + ' #' + id
         }
       }
-      last.set(coords)
-    }
+    last.set(coords)
   }
   worst = Math.max(worst, max)
   console.log(
@@ -77,6 +91,7 @@ for (const [code, e] of Object.entries(events)) {
     stamp.toFixed(2),
     's, max arm',
     maxL.toFixed(3),
+    ((largestAngle * 180) / Math.PI).toFixed(1) + '° ' + location,
   )
 }
 console.log('Peak', worst.toFixed(2))

@@ -1,4 +1,4 @@
-# ABYSS · Freediving simulator
+# One Breath · Freediving simulator
 
 [**Play in your browser**](https://nikolays.github.io/abyss-freedive/) · [**Browse the field guide**](https://nikolays.github.io/abyss-freedive/guide/)
 
@@ -8,11 +8,19 @@ A single-player Three.js freediving game for WebGL 2 browsers. The default is a 
 
 Breathe normally while playing. The game clock, reserve, pressure warnings, buoyancy, stamina, equipment benefits and judging are simplified for play. Never use the game as a dive plan, breath-hold timer or training program. [DAN freediving safety](https://world.dan.org/alert-diver/article/freediving-safety-awareness/)
 
+## A full dive
+
+Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.
+
+The camera follows the diver back through the waterline. The game uses one simplified [AIDA-style sequence](https://aida-deutschland.de/wettkaempfe-in-deutschland/pool-wettkaempfe-im-apnoetauchen-die-wichtigsten-regeln/) for every discipline. Press **1** for mask removal, **2** for the hand signal and **3** for the spoken confirmation within the 15-second game window. The result and replay preserve the timing of your inputs, even when the animations need a moment to finish. The line is captioned. Audio uses an English voice when the device provides one locally. No microphone is used.
+
+[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
+
 ## Play
 
 - Play online with no installation or sign-in. To run the game locally, use `npm run dev` from this directory using Python 3 and Node.js. Open [the local game](http://127.0.0.1:5088/). There are no npm runtime dependencies.
-- To host a copy, serve `docs/` as static files with UTF-8 and JavaScript module support. The modular version needs HTTP. To regenerate **Abyss.html** in the repository root, run `npm run offline`. To set another path, run `node qa/offline.mjs /path/to/Abyss.html`.
-- If frame rate drops, choose Balanced or Low in Settings. Use the sound control to enable synthesized cues, water and a configurable depth alarm.
+- To host a copy, serve `docs/` as static files with UTF-8 and JavaScript module support. The modular version needs HTTP. To regenerate **One-Breath.html** in the repository root, run `npm run offline`. To set another path, run `node qa/offline.mjs /path/to/One-Breath.html`.
+- Auto adjusts the resolution of the 3D scene to keep play smooth. High, Balanced and Low are fixed alternatives. Settings also lets you hide the small FPS counter in the bottom left. Use the sound control to enable synthesized cues, water and a configurable depth alarm.
 - Saves belong to the browser and origin. The hosted game, local server and standalone file may have independent saves. Some browsers limit file storage or clear private sessions. Up to 15 films and 100 charts are kept. When storage runs low, replay data is discarded first.
 
 ## Monofin close-up
@@ -25,7 +33,7 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 
 | Control     | Action                                                         |
 | ----------- | -------------------------------------------------------------- |
-| Hold Space  | Begin, then kick, pull, stroke or focus. Release to coast.     |
+| Space       | Start the final breath. Hold for effort and release to glide.  |
 | E           | Equalize at the gold gauge or respond to a static judge check. |
 | T           | Take the tag and turn, push off the wall, or end a swim early. |
 | 1, 2, 3     | Remove mask, show OK and give the verbal signal in order.      |
@@ -34,7 +42,7 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 | P or Escape | Pause or resume.                                               |
 | M           | Toggle audio while playing.                                    |
 
-Touch controls follow the phase of the dive. The speed control changes the game clock. The surface protocol lasts 15 real seconds while active. The controls for each replay include a scrubber, playback speed, camera switch and jump to the turn or midpoint.
+Touch controls follow the phase of the dive. The speed control changes the game clock. The surface protocol lasts 15 real seconds while active. Use the replay scrubber and playback controls to review the dive, jump to the turn or midpoint, or watch the surface signals again. Older logbook entries without signal times end at the waterline.
 
 ## Destinations
 
@@ -88,9 +96,15 @@ Choose one of three reef environments. Photograph nine subjects for up to 27 sta
 
 Encounters, reef geometry and wildlife routes are fictional. Explore is a game mode and does not predict sightings or actual conditions.
 
+## Animation and environment
+
+The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](docs/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `docs/assets/swimmer.js`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc.
+
+Each location has a [generated panoramic waterline](qa/surface-art.md). The two swimmers, competition gear, waves, reflections and underwater scenery are rendered with Three.js and custom shaders. Dean’s Blue Hole and Dahab also have a separate seaward view. The other environments reuse the landscape around the back of the panorama. These scenes approximate their locations. They are not full photographic scans.
+
 ## Scope and sources
 
-The game includes 69 real-world destinations and one fictional competition pool. These are artistic interpretations with generated scenery, shared environments and procedural 3D geometry. Water conditions and line limits are game settings. The presence of a location in the game does not establish real-world access or permission to dive there. The avatar, pacer, safety swimmer, tour and jokes are fictional. Real athlete names appear in the text archive. There is no endorsement by any brand, athlete or federation.
+The game includes 69 real-world destinations and one fictional competition pool. These are artistic interpretations with generated scenery, shared underwater environments and procedural 3D geometry. Each venue has a shore or deck view and a reverse angle. Some nearby sites share an open-water horizon. See [the surface art and generation prompts](qa/surface-art.md). Water conditions and line limits are game settings. The presence of a location in the game does not establish real-world access or permission to dive there. The avatar, pacer, safety swimmer, tour and jokes are fictional. Real athlete names appear in the text archive. There is no endorsement by any brand, athlete or federation.
 
 The Field guide and Records screens contain per-entry links. The records snapshot includes selected senior AIDA and CMAS results reported through 8 December 2026. Unconfirmed ratification is flagged. The athlete and brand directories are curated. No automatic feeds are used.
 
@@ -98,7 +112,7 @@ In **Field guide → Dive sites**, search site descriptions, stories and local n
 
 In **Records → Athletes**, each of 568 entries includes a linked mark and a career or event note. Some notes draw on multiple performances in one results file. Record holders have linked history, including provisional and earlier marks. In **Field guide → Brands**, 103 brands have two sourced notes and a link to their in-game gear. Model references can include archival gear.
 
-Run `npm run guide` to create a separate searchable, printable **Abyss-Field-Guide.html** alongside the offline game. This file works without WebGL and does not read saved progress. Both standalone files work locally. External reference links need a connection.
+Run `npm run guide` to create a separate searchable, printable **One-Breath-Field-Guide.html** alongside the offline game. This file works without WebGL and does not read saved progress. Both standalone files work locally. External reference links need a connection.
 
 - [CMAS results](https://www.cmas.org/freediving/results.html)
 - [CMAS rules](https://www.cmas.org/freediving/how-to-regulations.html)
@@ -115,5 +129,7 @@ GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and 
 - `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
 - `node qa/check.mjs --matrix` prints the gear and pacing comparison.
-- `node qa/season.mjs 3450 /tmp/abyss-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
-- `node qa/circuit.mjs 3605 /tmp/abyss-circuit.ndjson` runs a separate real-time tour and progression test. It exercises the 3D rig at varied frame rates, upgrades gear, saves the simulated profile in memory and measures replay error. The long tests do not access player saves.
+- `node qa/season.mjs 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
+- `node qa/circuit.mjs 3605 /tmp/one-breath-circuit.ndjson` runs a separate real-time tour and progression test. It exercises the 3D rig at varied frame rates, upgrades gear, saves the simulated profile in memory and measures replay error. The long tests do not access player saves.
+- `node qa/transitions.mjs 16 1` samples all vertices under different stroke and input timings. The fast check uses `node qa/transitions.mjs`.
+- `python3 qa/preview.py` starts an uncached local server. Use [the pose inspector](http://127.0.0.1:5091/qa/pose.html), [the waterline inspector](http://127.0.0.1:5091/qa/shore.html), [the frame benchmark](http://127.0.0.1:5091/qa/render.html) or [the 70-venue run](http://127.0.0.1:5091/qa/coasts.html). The last one checks the position of the mouth and camera, texture loading, WebGL errors, frame intervals and disposal. Use [the orbit test](http://127.0.0.1:5091/qa/coasts.html?orbit=1&seconds=8) to check both views at every venue. Leave the benchmark in the foreground.

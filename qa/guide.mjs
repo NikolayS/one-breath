@@ -4,6 +4,10 @@ import { data, mountGuide } from '../docs/guide/content.js'
 import { recordNotes } from '../docs/records.js'
 
 // Inline the same page and data served on Pages so the guide also works on file://.
+const playable = data['All sites'].map((site) => site.venue)
+assert.equal(new Set(playable).size, 69)
+assert(playable.every((i) => Number.isInteger(i) && i >= 0 && i <= 69 && i !== 4))
+assert(data['Deep pools'].every((s) => playable.includes(s.venue)))
 const root = new URL('../docs/guide/', import.meta.url)
 const read = (name) => readFileSync(new URL(name, root), 'utf8')
 const json = (value) => JSON.stringify(value).replaceAll('<', '\\u003c')
@@ -23,7 +27,7 @@ assert(
     html.includes('data:image/webp') &&
     html.includes(mountGuide.toString()),
 )
-writeFileSync(process.argv[2] || new URL('../Abyss-Field-Guide.html', import.meta.url), html)
+writeFileSync(process.argv[2] || new URL('../One-Breath-Field-Guide.html', import.meta.url), html)
 console.log(
   'Standalone field guide · ' +
     Object.entries(data)

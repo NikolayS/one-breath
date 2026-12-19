@@ -1,8 +1,9 @@
+import { signals, waterline } from './surface.js'
 import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, saveProfile } from './profile.js'
 import { asset } from './media.js'
 import { icon, hydrate } from './icons.js'
-import { events, clock, raceClock, range, pretty, clamp, Dive } from './engine.js'
+import { events, clock, raceClock, range, pretty, clamp, smooth, Dive } from './engine.js'
 import { sites, tour, guide, links, wisdom } from './world.js'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './equipment.js'
@@ -114,6 +115,19 @@ const safety =
 function menuView() {
   if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 30 })
   const s = sites[state.site]
+  // Begin the matching waterline request while the player studies the site.
+  // Keep a single prefetch and respect a browser's data-saving preference.
+  if (!navigator.connection?.saveData && !globalThis.oneBreathFiles) {
+    let link = document.getElementById('upcomingCoast')
+    if (!link) {
+      link = document.createElement('link')
+      link.id = 'upcomingCoast'
+      link.rel = 'prefetch'
+      link.as = 'image'
+      document.head.append(link)
+    }
+    link.href = asset('assets/coast' + Math.floor(s.id / 4) + '.webp')
+  }
   pageOf('home', '')
   photo.style.backgroundImage = 'url(' + asset('assets/' + s.hero + '.webp') + ')'
   $('#place').textContent = s.place
@@ -472,8 +486,8 @@ function setup(first = true) {
         : '') +
       '<p class="sub">' +
       (c.mode === 'Training'
-        ? 'Two-second start with live prompts.'
-        : 'Five-second official top and 40% more base credits.') +
+        ? 'Three-second final breath with live prompts.'
+        : 'Five-second countdown and 40% more base credits.') +
       (e.show ? ' Exhibition scoring.' : '') +
       '</p>' +
       '<div class="buttons">' +
@@ -552,6 +566,9 @@ function settings() {
       '<label class="spread">Water particles<input type="checkbox" id="motion" ' +
       (state.motion ? 'checked' : '') +
       '></label>' +
+      '<label class="spread">Show FPS<input type="checkbox" id="showFPS" ' +
+      (state.showFPS ? 'checked' : '') +
+      '></label>' +
       '<label class="spread">Graphics' +
       select('quality', ['Auto', 'High', 'Balanced', 'Low'], state.quality, 'Graphics') +
       '</label>' +
@@ -580,7 +597,7 @@ function settings() {
         'Camera',
       ) +
       '</label>' +
-      '<p class="sub">Surface signals always run in real time. Static events use a shorter game clock. Camera drag is available in tracking view.</p>' +
+      '<p class="sub">Surface signals always run in real time. Static events use a shorter game clock. Drag to look around during preparation or to orbit in tracking view.</p>' +
       safety +
       btn('close', 'Done', 'primary') +
       '</div>',
@@ -592,6 +609,10 @@ function settings() {
   }
   $('#motion').onchange = (ev) => {
     state.motion = ev.target.checked
+    save()
+  }
+  $('#showFPS').onchange = (ev) => {
+    state.showFPS = ev.target.checked
     save()
   }
   $('#quality').onchange = (ev) => {
@@ -739,14 +760,20 @@ floaters()
 const views = ['Track', 'Chase', 'First person']
 const keycap = (x) => '<kbd>' + x + '</kbd>'
 const controls = [
-  ['Space', 'Hold to move. Release to glide. At greater depth, watch your speed as buoyancy changes.'],
+  ['Space', 'Start the diver’s final breath. Hold to swim after the countdown, then release to glide.'],
   ['E', 'Equalize when the pressure bar turns gold. In static apnea, answer the judge’s check.'],
   [
     'T',
     'Take the tag and turn at the plate. In a pool, turn at the wall. Pressing early ends the attempt short.',
   ],
-  ['1 2 3', 'Complete the three surface signals in order within 15 seconds.'],
-  ['C', 'Cycle tracking, chase and first-person cameras. Drag to orbit and scroll to zoom in tracking view.'],
+  [
+    '1 2 3',
+    'For the AIDA-style finish, remove the mask, give the OK sign, then say “I’m OK” within 15 seconds.',
+  ],
+  [
+    'C',
+    'Cycle tracking, chase and first-person cameras. Drag to look around during preparation or orbit in tracking view. Scroll to zoom.',
+  ],
   ['P', 'Pause or resume. On mobile, tap the controls directly.'],
 ]
 function instructions() {
@@ -770,6 +797,10 @@ function help() {
 }
 let film = null,
   reviewing = false
+const touchHints = matchMedia('(pointer:coarse), (max-width:700px)')
+let hudPhase = '',
+  hudStamp = 0,
+  hudPrep = ''
 let frame = 0,
   lastFrame = 0,
   acc = 0,
@@ -790,6 +821,7 @@ function setHold(value) {
 function powerDown() {
   if (!inplay || paused || dive.finished) return
   if (dive.phase === 'ready') {
+    if (state.sound) soundscape?.wake()
     dive.start()
     soundscape?.cue('tick')
   }
@@ -799,6 +831,12 @@ function powerUp() {
   setHold(false)
   playHeld = false
   touchHold = false
+}
+function turnDive() {
+  if (dive.phase === 'swim' || dive.phase === 'static') {
+    if (dive.emerging == null) dive.emerging = 0
+    powerUp()
+  } else dive.turn()
 }
 function setCamera() {
   state.view = (state.view + 1) % 3
@@ -814,6 +852,7 @@ async function start() {
   paused = false
   scoreSaved = false
   game.hidden = false
+  game.classList.remove('above')
   menu.hidden = true
   $('#world').hidden = true
   const code = state.code,
@@ -861,9 +900,11 @@ async function start() {
     '<div class="shade"></div><div id="hud">' +
       '<div class="diveHead"><div class="row"><img src="' +
       asset('assets/mark.svg') +
-      '" width="38" alt="Abyss"><div><strong>' +
+      '" width="38" alt="One Breath"><div><strong>' +
       site.name +
-      '</strong><small>' +
+      '</strong><small id="location">' +
+      site.place +
+      '</small><small class="underInfo">' +
       state.mode +
       ' · ' +
       code +
@@ -884,7 +925,8 @@ async function start() {
       '<div class="resource"><div class="spread"><b>Reserve</b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
       '<div id="ruler"><div id="index"></div></div>' +
-      '<div id="trainer" aria-live="polite"></div><div class="command">' +
+      '<div id="prepState"><span></span>Surface preparation <time>00:00</time></div>' +
+      '<div id="trainer" aria-live="polite"></div><div id="inhale" hidden><i></i></div><div class="command">' +
       btn('thrust', keycap('Space') + '<span id="act"></span>', 'primary', 'id="thrust"') +
       btn('eq', keycap('E') + '<span id="eqLabel"></span>', 'secondary', 'id="eq"') +
       btn('turn', keycap('T') + '<span id="turnLabel"></span>', 'secondary', 'id="turn"') +
@@ -901,7 +943,7 @@ async function start() {
   thrust.onlostpointercapture = thrust.onpointerup = thrust.onpointercancel = powerUp
   const can = game.querySelector('canvas')
   can.onpointerdown = (ev) => {
-    if (state.view !== 0) return
+    if (state.view !== 0 && dive.phase !== 'ready') return
     can.setPointerCapture(ev.pointerId)
     orbit = [ev.clientX, ev.clientY]
   }
@@ -918,6 +960,7 @@ async function start() {
   acc = 0
   lastFrame = performance.now()
   lastPrompt = '!!'
+  hudPhase = hudPrep = ''
   simRate = dive.sta ? 8 : dive.sprint ? Math.max(2, state.rate) : state.rate
   for (let i = 0; i <= 10; i++)
     $('#ruler').insertAdjacentHTML(
@@ -935,12 +978,68 @@ function loop(ts) {
   const elapsed = Math.max(0, (ts - lastFrame) / 1000),
     dt = Math.min(0.16, elapsed)
   lastFrame = ts
-  acc += dive.phase === 'protocol' ? Math.min(16, elapsed) : dt * (dive.phase === 'count' ? 1 : simRate)
+  const atSurface = dive.phase === 'ready' || dive.phase === 'count' || dive.phase === 'protocol'
+  const { shot, rising } = waterline(dive)
+  const entry = !dive.finished && shot > 0
+  // Ease back from a look around before the duck dive or the judge's close-up.
+  if (
+    (dive.phase === 'count' && state.view !== 0) ||
+    (rising > 0 && !dive.recover) ||
+    dive.emerging != null
+  ) {
+    if (dive.phase !== 'protocol' && !dive.finished) scene.recenter(dt)
+  }
+  const pace = atSurface || entry ? 1 : simRate
+  if (dive.emerging != null) {
+    // Finish the rise before starting the independent judging clock.
+    dive.emerging += dt
+    dive.exitBlend = smooth(dive.emerging / 0.95)
+    if (dive.exitBlend < 1) {
+      $('#trainer').textContent = 'Surfacing'
+      scene.render(dt)
+      frame = requestAnimationFrame(loop)
+      return
+    }
+    dive.emerging = null
+    acc = 0
+    dive.turn()
+    powerUp()
+  }
+  if (dive.finished && dive.protocol === 3) {
+    // Keep the scored time fixed. Finish the finger and speech motion even if
+    // the three keys were pressed faster than the avatar can perform them.
+    const { sign, voice } = signals(dive.maskAt, dive.signalAt, dive.deadline)
+    const wait = voice - (15 - dive.deadline)
+    dive.presentation = (dive.presentation || 0) + dt
+    if (dive.presentation < wait + 1.31) {
+      const speak = dive.presentation >= wait
+      $('#surfaceSignals').hidden = true
+      $('#hud').classList.add('presenting')
+      const caption = speak
+        ? '“I’m OK”'
+        : 15 - dive.deadline + dive.presentation < sign
+          ? 'Mask off'
+          : 'OK signal'
+      if (caption !== lastPrompt) {
+        $('#trainer').textContent = lastPrompt = caption
+        if (speak && state.sound) soundscape?.confirm()
+      }
+      scene.render(dt)
+      frame = requestAnimationFrame(loop)
+      return
+    }
+  }
+  if (dive.phase !== 'ready') acc += dive.phase === 'protocol' ? Math.min(16, elapsed) : dt * pace
   while (acc >= 1 / 90 && !dive.finished) {
     const before = dive.phase
-    dive.playRate = simRate
+    dive.playRate = pace
     dive.tick(1 / 90, held)
     acc -= 1 / 90
+    if (before === 'count' && dive.phase !== 'count') {
+      // A click starts a complete duck dive. The player can hold for a
+      // continuous kick, or choose when to resume after the initial glide.
+      acc = 0
+    }
     if (dive.phase === 'protocol' && before !== dive.phase) {
       powerUp()
       acc = 0
@@ -957,7 +1056,19 @@ function loop(ts) {
     if (!scoreSaved) recordDive()
     return
   }
-  drawHud()
+  // The camera and mesh follow the display clock. The instruments can skip a
+  // redundant repaint on fast displays. Never delay a phase or judge input.
+  if (dive.phase === 'ready') {
+    const stamp = Math.floor(scene.time) + '/' + simRate + '/' + touchHints.matches
+    if (stamp !== hudPrep) {
+      drawHud()
+      hudPrep = stamp
+    }
+  } else if (dive.phase !== hudPhase || ts - hudStamp >= 15 || dive.phase === 'protocol') {
+    drawHud()
+    hudStamp = ts
+  }
+  hudPhase = dive.phase
   frame = requestAnimationFrame(loop)
 }
 function drawHud() {
@@ -1015,7 +1126,7 @@ function drawHud() {
             : Math.abs(delta).toFixed(1) + ' m ' + (delta > 0 ? 'ahead' : 'behind'),
     )
   }
-  setText('rate', (protocol || count ? 1 : simRate) + '×')
+  setText('rate', (protocol || count ? 1 : ready ? simRate : d.playRate || 1) + '×')
   const value = sta ? clock(d.t) : d.d.toFixed(1) + '<small> m</small>'
   if ($('#value').innerHTML !== value) $('#value').innerHTML = value
   setText('energy', Math.ceil(d.energy) + '%')
@@ -1047,13 +1158,25 @@ function drawHud() {
   const eq = $('#eq'),
     turn = $('#turn'),
     push = $('#thrust')
-  setText('act', ready ? 'Begin' : d.automatic ? 'Glide' : e.action)
+  setText(
+    'act',
+    ready
+      ? 'Take one breath'
+      : count
+        ? 'Official top in ' + Math.ceil(d.count)
+        : d.automatic
+          ? 'Glide'
+          : e.action,
+  )
   setText('eqLabel', sta ? 'Respond' : 'Equalize')
   setText(
     'turnLabel',
     wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' : plate ? 'Tag & turn' : 'Turn early',
   )
   push.hidden = d.automatic || plate || wall || protocol
+  const inhale = $('#inhale')
+  inhale.hidden = !count
+  if (count) inhale.firstElementChild.style.transform = 'scaleX(' + clamp(1 - d.count / 2.56) + ')'
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
   turn.hidden = protocol || ready || count || d.up || (!pool && d.d < 0.8)
   eq.classList.toggle('alert', eqWarn || d.check > 0)
@@ -1061,6 +1184,9 @@ function drawHud() {
   let title = '',
     hint = ''
   if (ready) {
+    const counter = $('#prepState time'),
+      elapsed = clock(scene.time)
+    if (counter.textContent !== elapsed) counter.textContent = elapsed
     title = e.name + ' · ' + pretty(d.code, d.target)
     hint = sta
       ? 'Hold focus near the middle. Breathe normally.'
@@ -1078,11 +1204,11 @@ function drawHud() {
             '. Release to glide.' +
             (d.assist ? '' : ' Tap E to equalize.')
   } else if (count) {
-    title = 'Official top in ' + Math.ceil(d.count)
-    hint = 'Breathe normally while playing.'
+    title = d.count > 2.56 ? 'Surface preparation' : 'Final breath'
+    hint = 'Breathe normally. Only your diver holds their breath.'
   } else if (protocol) {
     title = 'Surface protocol'
-    hint = 'Complete all three signals in order.'
+    hint = ['Remove your diver’s mask.', 'Give the OK hand signal.', 'Confirm with “I’m OK”.'][d.protocol]
     $('#surfaceSignals').hidden = false
     if (!$('#signalTime'))
       $('#surfaceSignals').innerHTML =
@@ -1147,7 +1273,7 @@ function drawHud() {
       hint = d.target <= (d.laps + 1) * 50 ? 'The surface signals come next.' : 'Press T only at the wall.'
     }
   }
-  if (matchMedia('(pointer:coarse), (max-width:700px)').matches) {
+  if (touchHints.matches) {
     const touchText = (v) =>
       v
         .replace(/Hold Space to (kick|pull|stroke|sprint|swim|lift|haul)/i, 'Hold ' + e.action)
@@ -1177,6 +1303,9 @@ function drawHud() {
   $('#trainer').classList.toggle('urgent', (eqWarn && !d.assist) || d.check > 0)
   $('#hud').classList.toggle('protocol', protocol)
   $('#hud').classList.toggle('ready', ready)
+  $('#hud').classList.toggle('count', count)
+  game.classList.toggle('above', ready || count || protocol)
+  if (ready || count || protocol) setText('location', d.site.place)
 }
 function absFocus(d) {
   return Math.abs(d.focus - 0.5) < 0.19
@@ -1184,6 +1313,7 @@ function absFocus(d) {
 function pause(value = true) {
   if (!inplay || !scene || dive.finished || value === paused) return
   paused = value
+  scene.budget.suspend()
   powerUp()
   cancelAnimationFrame(frame)
   if (paused) {
@@ -1217,10 +1347,14 @@ function leave() {
   powerUp()
   close()
   scene?.dispose()
+  if (location.hash.startsWith('#surface') && location.protocol !== 'file:') {
+    history.replaceState(history.state, '', location.pathname + location.search)
+  }
   scene = null
   dive = null
   soundscape?.mute()
   game.hidden = true
+  game.classList.remove('above')
   game.innerHTML = ''
   menu.hidden = false
   $('#world').hidden = false
@@ -1249,7 +1383,7 @@ function gameAction(a, b) {
   }
   if (paused || dive.finished) return
   if (a === 'signal') dive.signal(+b)
-  if (a === 'turn') dive.turn()
+  if (a === 'turn') turnDive()
   if (a === 'eq') dive.equalize()
   if (a === 'view') setCamera()
   if (a === 'rate') {
@@ -1288,7 +1422,7 @@ document.addEventListener('keydown', (e) => {
     powerDown()
   }
   if (k === 'KeyE') dive.equalize()
-  if (k === 'KeyT') dive.turn()
+  if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()
   if (k === 'KeyM') gameAction('audioGame')
   if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
@@ -1340,6 +1474,15 @@ function recordDive() {
     firstPool,
     lighting: state.lighting,
     film: film.frames,
+    surface:
+      film.frames.at(-1)?.[6] === 6
+        ? {
+            mask: d.maskAt,
+            hand: d.signalAt,
+            voice: d.protocol === 3 ? d.deadline : null,
+            end: d.deadline,
+          }
+        : null,
     kit: d.gear,
     code: d.code,
     target: d.target,
@@ -1408,6 +1551,28 @@ function graph(l) {
     '</small></div></div>'
   )
 }
+function protocolSummary(l) {
+  if (!l.surface) return ''
+  const parts = [
+    ['Mask off', l.surface.mask],
+    ['Hand OK', l.surface.hand],
+    ['“I’m OK”', l.surface.voice],
+  ]
+  return (
+    '<div class="surfaceRecap"><div class="spread"><b>Surface protocol</b><small>AIDA style · 15 s</small></div><ol>' +
+    parts
+      .map(
+        ([name, left]) =>
+          '<li><span>' +
+          name +
+          '</span><b>' +
+          (Number.isFinite(left) ? (15 - left).toFixed(2) + ' s' : '—') +
+          '</b></li>',
+      )
+      .join('') +
+    '</ol></div>'
+  )
+}
 function resultBody(l, just = false) {
   return (
     '<div class="stack"><div class="row wrapRow">' +
@@ -1436,6 +1601,7 @@ function resultBody(l, just = false) {
         esc(sites[l.site].name) +
         '</small>'
       : '') +
+    protocolSummary(l) +
     graph(l) +
     (l.film?.length
       ? btn('replay.' + state.logs.indexOf(l), icon('play', 17) + 'Watch 3D replay', 'secondary full')
@@ -2125,7 +2291,7 @@ function field(t) {
     html +=
       '<div class="grid"><article class="panel stack"><h3>Sport and venues</h3>' +
       links.map(([t, u]) => link(u, t)).join('') +
-      '</article><article class="panel stack"><h3>About Abyss</h3><p>A Three.js simulation with a fictional diver and an original world tour. The visuals combine 3D models, animated lighting and generated scenery. Each directory entry links to a public reference. Coverage is selective and does not update live.</p>' +
+      '</article><article class="panel stack"><h3>About One Breath</h3><p>A Three.js simulation with a fictional diver and an original world tour. The visuals combine 3D models, animated lighting and generated scenery. Each directory entry links to a public reference. Coverage is selective and does not update live.</p>' +
       safety +
       '</article><article class="panel stack"><h3>Credits and storage</h3><p>Results, upgrades and settings stay in this browser on this device. Equipment artwork is illustrative. The brands and federations named here do not sponsor this game.</p>' +
       link('assets/three.LICENSE.txt', 'Three.js license') +
@@ -2290,7 +2456,7 @@ function viewPhoto(key) {
       entry.depth +
       ' m</span><b class="gold">' +
       surveyTools.starText(entry.stars) +
-      '</b></div><div class="buttons"><a class="download" download="Abyss-' +
+      '</b></div><div class="buttons"><a class="download" download="One-Breath-' +
       name.replaceAll(' ', '-') +
       '.jpg" href="' +
       src +
@@ -2502,6 +2668,19 @@ function cupBoard() {
     '</div><p class="sub">The Pool Cup awards half a point per metre and one point for every five seconds in static. Select any event to enter or improve a result.</p>'
   )
 }
+
+// A venue link opens the same untimed preparation as Start dive. The
+// countdown and any scoring still require the player's first input.
+function surfaceLink() {
+  const destination = /^#surface(?:-(\d{1,2}))?$/.exec(location.hash)
+  if (!destination || inplay || reviewing) return
+  const id = destination[1] === undefined ? state.site : Number(destination[1])
+  if (!sites[id]) return
+  if (id !== state.site) selectSite(id)
+  start()
+}
+window.addEventListener('hashchange', surfaceLink)
+surfaceLink()
 
 // A direct link to the 4X viewer. It only selects a shop item for inspection.
 if (location.hash === '#monofin') {

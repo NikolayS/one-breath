@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>One Breath · Render check</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="../docs/" />
+    <style>
+      body {
+        margin: 0;
+        background: #081826;
+        color: #e9fbfd;
+        font:
+          14px/1.4 ui-monospace,
+          monospace;
+      }
+      canvas,
+      main {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      aside {
+        position: fixed;
+        bottom: 1rem;
+        left: 1rem;
+        background: #001327ce;
+        padding: 10px;
+        border-radius: 12px;
+        max-width: 90vw;
+      }
+      pre {
+        margin: 0;
+        font: inherit;
+        white-space: pre-wrap;
+      }
+      button {
+        font: inherit;
+        color: #04283b;
+        background: #82eedd;
+        border: 0;
+        border-radius: 7px;
+        padding: 5px 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <aside>
+      <strong>One Breath · Render check</strong> <button>Run again</button>
+      <pre>Loading scenes…</pre>
+    </aside>
+    <script type="module">
+      import { DiveScene } from './scene.js'
+      import { demo, inspect } from './film.js'
+      import { events, Dive } from './engine.js'
+      import { sites } from './world.js'
+      import { fresh, loadout } from './equipment.js'
+      import { Race } from './race.js'
+
+      const host = document.querySelector('main'),
+        text = document.querySelector('pre'),
+        button = document.querySelector('button')
+      const params = new URLSearchParams(location.search)
+      const quality = params.get('quality') || 'Balanced'
+      const duration = Math.max(4, Math.min(90, Number(params.get('duration')) || 12))
+      const combos = [
+        ['CWTB', 0, 35],
+        ['CWT', 48, 25],
+        ['DYN', 4, 100],
+        ['CNF', 2, 25],
+        ['FIM', 1, 25],
+      ]
+      const waitForFrame = () => new Promise(requestAnimationFrame)
+      async function run() {
+        button.disabled = true
+        let results = []
+        for (let [code, id, distance] of combos) {
+          if (document.hidden)
+            await new Promise((resolve) =>
+              document.addEventListener('visibilitychange', resolve, { once: true }),
+            )
+          const state = { ...fresh(), quality, view: 0 }
+          if (code === 'CWT') {
+            state.owned.push('1-7')
+            state.equipped[1] = '1-7'
+          }
+          const perks = loadout(state, events[code]).perks
+          const d = new Dive({ code, site: sites[id], target: distance, perks })
+          if (d.pool) d.race = new Race(d, 'Club pace', [])
+          const reel = demo(code, id, distance, perks)
+          const world = new DiveScene(host, d, state),
+            r = world.renderer
+          const label = code + ' · ' + sites[id].name
+          let last = await waitForFrame(),
+            elapsed = 0,
+            intervals = [],
+            cost = [],
+            calls = 0,
+            tri = 0,
+            stalls = 0
+          let header =
+            quality + ' · ' + r.domElement.width + '×' + r.domElement.height + ' · ' + duration + ' s each'
+          let report = 0
+          while (elapsed < duration + 2) {
+            const now = await waitForFrame(),
+              delta = now - last
+            last = now
+            if (document.hidden || delta <= 0 || delta > 1500) continue
+            elapsed += delta / 1000
+            let t = 4 + ((elapsed - 2) / duration) * (reel.time - 6)
+            if (elapsed < 2) t = 3 + elapsed * 0.5
+            inspect(d, reel.film, t)
+            world.time = t
+            world.yaw = 0.85 * Math.sin(t * 0.158) - 0.3
+            world.pitch = 0.12 * Math.cos(t * 0.22)
+            const ts = performance.now()
+            world.render(0)
+            if (elapsed > 2) {
+              cost.push(performance.now() - ts)
+              intervals.push(delta)
+              calls += r.info.render.calls
+              tri += r.info.render.triangles
+              if (delta > 50) stalls++
+            }
+            if (elapsed > report) {
+              text.textContent = [
+                header,
+                ...results,
+                label + ' · ' + Math.max(0, elapsed - 2).toFixed(1) + ' s',
+              ].join('\n')
+              report = elapsed + 0.45
+            }
+          }
+          const n = intervals.length
+          const avg = (a) => a.reduce((s, v) => s + v, 0) / n
+          const tail = (a) => a.slice().sort((a, b) => a - b)[Math.floor(n * 0.95)]
+          results.push(
+            code +
+              ' ' +
+              (1000 / avg(intervals)).toFixed(1) +
+              ' fps · ' +
+              tail(intervals).toFixed(1) +
+              ' ms p95 · ' +
+              avg(cost).toFixed(2) +
+              ' ms JS · ' +
+              Math.round(calls / n) +
+              ' draws · ' +
+              Math.round(tri / (1000 * n)) +
+              'k tris · ' +
+              stalls +
+              ' stalls',
+          )
+          world.dispose()
+          text.textContent = [header, ...results].join('\n')
+        }
+        text.textContent += '\nComplete'
+        button.disabled = false
+      }
+      button.onclick = run
+      run().catch((err) => {
+        text.textContent = err.stack
+      })
+    </script>
+  </body>
+</html>

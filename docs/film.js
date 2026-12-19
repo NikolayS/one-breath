@@ -1,4 +1,5 @@
-import { Dive, clamp, mix, events, clock } from './engine.js'
+import { signals, waterline } from './surface.js'
+import { Dive, clamp, mix, smooth, clock } from './engine.js'
 import { sites } from './world.js'
 import { icon } from './icons.js'
 import { DiveScene } from './scene.js'
@@ -21,7 +22,7 @@ export class Film {
       Math.round(d.d * 100),
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
-      Math.round(d.drive * 100),
+      Math.round((d.phase === 'protocol' ? d.finalDrive : d.drive) * 100),
       Math.round(phase * 100),
       p,
       d.laps,
@@ -29,6 +30,7 @@ export class Film {
       Math.round(d.turnAt * 100),
       +d.tag,
       Math.round(d.best * 100),
+      Math.round((d.pinchFrom || 0) * 100),
     ])
   }
 }
@@ -49,12 +51,17 @@ export function inspect(s, frames, second) {
   s.d = at(1) / 100
   s.v = at(2) / 100
   s.energy = at(3) / 10
-  s.drive = at(4) / 100
+  // A surface keyframe in older saves reset drive to zero in a single
+  // sample. Preserve the incoming momentum for the last stroke.
+  s.drive = (b[6] === 6 && b[4] === 0 ? a[4] : at(4)) / 100
+  s.finalDrive = s.drive
   s.cycle = s.filmPhase = at(5) / 100
   s.phase = phases[f[6]]
   s.laps = f[7]
   s.best = f.length > 11 ? at(11) / 100 : f[10] ? s.target : s.d
-  s.lastEq = (b[8] <= second * 100 ? b[8] : a[8]) / 100
+  const pinchFrame = b[8] <= second * 100 ? b : a
+  s.lastEq = pinchFrame[8] / 100
+  s.pinchFrom = (pinchFrame[12] || 0) / 100
   s.turnAt = f[9] / 100
   s.tag = !!f[10]
 }
@@ -78,28 +85,84 @@ export function demo(code, site, target, perks) {
           ? d.d > 5 || d.v > -0.44
           : d.d < 17 || d.v < 0.41
     d.tick(1 / 90, press)
-    if (d.t) phase += ((1 / 90) * (0.1 + 0.9 * d.drive)) / d.e.period
+    if (d.t) phase = d.cycle
     film.take(d, phase)
   }
   return { code, site, target, kit: perks, film: film.frames, time: d.t, demo: true }
 }
+// Keep race time separate from the preparation and post-dive sequences.
+// Older saves have no signal timestamps. Never award them imaginary gestures.
+export function timeline(log) {
+  const finish = log.film.at(-1)[0] / 1000
+  const hasSurface = log.film.at(-1)[6] === 6 && !log.tryFin
+  const start = log.tryFin ? 0 : log.mode && log.mode !== 'Training' ? -5 : -3
+  const stamps = hasSurface ? (log.demo ? { mask: 13.98, hand: 12.59, voice: 11.02 } : log.surface) : null
+  const action = signals(stamps?.mask, stamps?.hand, stamps?.voice)
+  const spoken = Number.isFinite(action.voice)
+  const stop = spoken ? 15 - stamps.voice : stamps ? clamp(15 - (stamps.end ?? 0), 0, 15) : 0
+  const end = finish + (spoken ? action.voice + 1.31 : stamps ? stop : hasSurface ? 0.69 : 0)
+  function sample(d, now) {
+    inspect(d, log.film, clamp(now, 0, finish))
+    const last = log.film.at(-1)
+    const early = hasSurface && d.pool && (d.sta ? finish : last[1] / 100) + 0.01 < d.target
+    d.exitBlend = early ? smooth(1 - (finish - now) / 0.95) : 0
+    d.deadline = 15
+    d.presentation = d.protocol = 0
+    d.maskAt = d.signalAt = undefined
+    d.count = 0
+    if (now < 0) {
+      d.t = d.d = d.v = d.drive = d.cycle = d.filmPhase = d.best = 0
+      d.energy = 100
+      d.phase = 'count'
+      d.count = -now
+      return d.count > 2.56 ? 'Preparation' : 'Final breath'
+    }
+    if (now < finish || !hasSurface) return ''
+    const elapsed = now - finish
+    d.phase = 'protocol'
+    d.deadline = 15 - Math.min(elapsed, stop)
+    d.presentation = Math.max(0, elapsed - stop)
+    if (stamps) {
+      if (stamps.mask != null && elapsed >= 15 - stamps.mask) {
+        d.protocol = 1
+        d.maskAt = stamps.mask
+      }
+      if (stamps.hand != null && elapsed >= 15 - stamps.hand) {
+        d.protocol = 2
+        d.signalAt = stamps.hand
+      }
+      if (spoken && elapsed >= stop) d.protocol = 3
+    }
+    return elapsed >= action.voice
+      ? '“I’m OK”'
+      : elapsed >= action.sign
+        ? 'OK signal'
+        : elapsed >= action.mask
+          ? 'Mask off'
+          : stamps
+            ? 'Surface protocol'
+            : 'Surface'
+  }
+  return { start, finish, end, sample, hasSurface }
+}
+
 export function playFilm(host, state, log, done) {
   const s = new Dive({ code: log.code, target: log.target, site: sites[log.site], perks: log.kit })
   const copy = { ...state, lighting: log.lighting || state.lighting, view: 0 }
-  const duration = log.film.at(-1)[0] / 1000
+  const { start, finish, end: duration, sample, hasSurface } = timeline(log)
   let rate = s.sta ? 8 : log.preview ? 1.5 : 1,
-    now = log.tryFin ? 4.2 : 0,
+    now = log.tryFin ? 4.2 : start,
     running = true,
     animation = 0,
     last = performance.now(),
     drag = null,
     cinematic = !log.preview
-  let atTime = Math.max(0, duration / 2)
+  let atTime = Math.max(0, finish / 2)
   if (!s.pool) {
     const plate = log.film.find((x) => x[6] === 1 || x[6] === 2)
     if (plate) atTime = plate[0] / 1000
   }
-  inspect(s, log.film, now)
+  sample(s, now)
   const scene = new DiveScene(host, s, copy)
   if (log.preview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
@@ -122,33 +185,53 @@ export function playFilm(host, state, log, done) {
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
       icon('close') +
-      '</button></div></div><div class="scrub"><div class="spread"><strong id="readout"></strong><small id="filmStat"></small></div><input aria-label="Replay position" type="range" min="0" max="' +
+      '</button></div></div><div class="scrub"><div class="spread"><strong id="readout"></strong><small id="filmStat"></small></div><input aria-label="Replay position" type="range" min="' +
+      start +
+      '" max="' +
       duration +
-      '" value="0" step="0.01"><div class="spread"><div class="row"><button aria-label="Pause replay" class="icon" id="run">' +
+      '" value="' +
+      now +
+      '" step="0.01"><div class="spread"><div class="row"><button aria-label="Pause replay" class="icon" id="run">' +
       icon('pause') +
       '</button><button class="chip" id="filmSpeed">' +
       rate +
       '×</button><button id="keyframe" class="chip">' +
       (s.pool ? 'Midpoint' : 'Turn') +
-      '</button></div><div id="stamp"></div></div></div></div>',
+      '</button>' +
+      (hasSurface ? '<button class="chip" id="surfaceAt">Surface</button>' : '') +
+      '</div><div id="stamp"></div></div></div></div>',
   )
   const get = (x) => host.querySelector(x),
     slider = get('input'),
     can = get('canvas')
+  // Nothing moves on a paused frame. Redraw it only after input, resize or
+  // completion of the background texture request, including while scrubbing.
+  let alive = true
+  function wake() {
+    if (!alive || animation) return
+    last = performance.now()
+    animation = requestAnimationFrame(frame)
+  }
+  const resize = new ResizeObserver(wake)
+  resize.observe(host)
+  scene.horizon.onLoad = wake
   function play(value) {
+    wake()
+    if (!value) scene.budget.suspend()
     running = value
     get('#run').innerHTML = icon(running ? 'pause' : 'play')
     get('#run').setAttribute('aria-label', running ? 'Pause replay' : 'Play replay')
   }
   function toggle() {
-    if (now >= duration) now = 0
+    if (now >= duration) now = start
     play(!running)
   }
   function seek(v) {
-    now = clamp(v, 0, duration)
+    now = clamp(v, start, duration)
     play(false)
   }
   function orbit(on) {
+    wake()
     cinematic = on
     get('#orbit').classList.toggle('selected', on)
     if (on) copy.view = 0
@@ -156,6 +239,7 @@ export function playFilm(host, state, log, done) {
   function follow(enabled) {
     const button = get('#bladeView')
     if (!button) return
+    wake()
     scene.followFin = enabled
     button.classList.toggle('selected', enabled)
     button.setAttribute('aria-pressed', String(enabled))
@@ -186,6 +270,8 @@ export function playFilm(host, state, log, done) {
     }
   }
   function stop() {
+    alive = false
+    resize.disconnect()
     cancelAnimationFrame(animation)
     window.removeEventListener('keydown', key)
     scene.dispose()
@@ -193,6 +279,7 @@ export function playFilm(host, state, log, done) {
     done()
   }
   get('#run').onclick = toggle
+  if (hasSurface) get('#surfaceAt').onclick = () => seek(finish)
   get('#keyframe').onclick = () => seek(atTime)
   orbit(cinematic)
   get('#orbit').onclick = () => orbit(!cinematic)
@@ -212,6 +299,7 @@ export function playFilm(host, state, log, done) {
   }
   can.onpointermove = (e) => {
     if (!drag) return
+    wake()
     scene.rotate(e.clientX - drag[0], e.clientY - drag[1])
     drag = [e.clientX, e.clientY]
   }
@@ -222,27 +310,44 @@ export function playFilm(host, state, log, done) {
   }
   window.addEventListener('keydown', key)
   function frame(ts) {
+    animation = 0
     const dt = clamp((ts - last) / 1000, 0, 0.12)
     last = ts
-    if (running) {
-      now = Math.min(duration, now + dt * rate)
-      if (now === duration) play(false)
-    }
-    inspect(s, log.film, now)
+    const pace = waterline(s).shot > 0.02 ? Math.min(1, rate) : rate
+    if (running) now = Math.min(duration, now + dt * pace)
+    const phase = sample(s, now)
     if (cinematic) {
-      scene.yaw = scene.followFin ? Math.sin((now - 4.2) * 0.48) * 1.1 : Math.sin(now * 0.156) * 0.81 - 0.24
-      scene.pitch = Math.sin(now * 0.186) * 0.19
+      // Ease back around to the front of the face for the surface sequence.
+      const away = 1 - waterline(s).shot
+      scene.yaw = scene.followFin
+        ? Math.sin((now - 4.2) * 0.48) * 1.1
+        : (Math.sin(now * 0.156) * 0.81 - 0.24) * away + (1 - away) * Math.sin(now * 0.47) * 0.088
+      scene.pitch = Math.sin(now * 0.186) * 0.19 * away
       scene.distance = 0.99 + 0.067 * Math.cos(now * 0.15)
     }
-    scene.time = now
+    scene.time = now - start
     scene.render(0)
-    get('#readout').textContent = s.sta
-      ? 'Static'
-      : s.d.toFixed(1) + ' m · ' + Math.abs(s.v).toFixed(2) + ' m/s'
-    get('#filmStat').textContent = Math.round(s.energy) + '% reserve'
-    get('#stamp').textContent = clock(now) + ' / ' + clock(duration)
+    host.classList.toggle('above', !!phase)
+    const update = (id, text) => {
+      const element = get(id)
+      if (element.textContent !== text) element.textContent = text
+    }
+    update(
+      '#readout',
+      phase || (s.sta ? 'Static' : s.d.toFixed(1) + ' m · ' + Math.abs(s.v).toFixed(2) + ' m/s'),
+    )
+    update(
+      '#filmStat',
+      now < 0
+        ? 'Top in ' + Math.ceil(-now) + ' s'
+        : s.phase === 'protocol' && (log.surface || log.demo)
+          ? (15 - s.deadline).toFixed(1) + ' s at surface'
+          : Math.round(s.energy) + '% reserve',
+    )
+    update('#stamp', clock(now - start) + ' / ' + clock(duration - start))
     slider.value = now
-    animation = requestAnimationFrame(frame)
+    if (now >= duration && running) play(false)
+    if (running) animation = requestAnimationFrame(frame)
   }
-  animation = requestAnimationFrame(frame)
+  wake()
 }

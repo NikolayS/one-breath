@@ -40,7 +40,7 @@ function visit(name) {
 visit('app.js')
 function bootstrap(images, source, styles) {
   const make = (data, type) => URL.createObjectURL(new Blob([data], { type }))
-  const files = (globalThis.abyssFiles = {})
+  const files = (globalThis.oneBreathFiles = {})
   for (const [name, [type, text]] of Object.entries(images)) {
     const raw = atob(text)
     const bytes = new Uint8Array(raw.length)
@@ -60,7 +60,7 @@ function bootstrap(images, source, styles) {
   }
   import(graph['app.js']).catch((err) => {
     const p = document.createElement('p')
-    p.textContent = 'Abyss needs a current browser with WebGL 2. ' + err.message
+    p.textContent = 'One Breath needs a current browser with WebGL 2. ' + err.message
     document.getElementById('home').replaceChildren(p)
   })
 }
@@ -77,7 +77,7 @@ for (const file of readdirSync(root).filter((name) => name.endsWith('.js'))) {
   assert(modules[file], 'Unlinked offline module ' + file)
 }
 assert(Object.keys(modules).some((f) => f.endsWith('three.core.min.js')))
-writeFileSync(process.argv[2] || new URL('../Abyss.html', import.meta.url), html)
+writeFileSync(process.argv[2] || new URL('../One-Breath.html', import.meta.url), html)
 console.log(
   'Standalone game · ' +
     Object.keys(art).length +

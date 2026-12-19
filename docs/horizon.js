@@ -1,0 +1,358 @@
+import * as T from './assets/three.module.min.js'
+import { asset } from './media.js'
+import { V } from './ocean.js'
+
+// Position of each shoreline in its 4-row panoramic atlas. The four strips
+// share a file request. Only the two active atlases are resident on the GPU.
+const horizons = [
+  0.833, 0.79, 0.796, 0.7, 0.796, 0.806, 0.72, 0.69, 0.735, 0.763, 0.711, 0.663, 0.896, 0.71, 0.775, 0.773,
+  0.808, 0.72, 0.78, 0.74, 0.683, 0.78, 0.73, 0.681, 0.79, 0.715, 0.85, 0.8, 0.828, 0.763, 0.818, 0.731,
+  0.827, 0.837, 0.711, 0.75, 0.855, 0.89, 0.818, 0.771, 0.763, 0.76, 0.579, 0.744, 0.838, 0.689, 0.664, 0.7,
+  0.664, 0.8, 0.772, 0.69, 0.86, 0.805, 0.737, 0.68, 0.874, 0.813, 0.781, 0.74, 0.866, 0.817, 0.817, 0.827,
+  0.782, 0.823, 0.78, 0.76, 0.798, 0.74,
+]
+
+// Looking away from the line should reveal the other side of the venue.
+// Entries index the strips in coast0…29 (four strips per texture). Open
+// water venues in the same region can share a seaward horizon.
+const reverse = [
+  70, 71, 84, 75, 91, 73, 75, 73, 74, 71, 74, 119, 82, 75, 74, 92, 93, 94, 95, 80, 81, 83, 73, 119, 71, 75,
+  77, 119, 76, 74, 72, 72, 90, 89, 78, 85, 86, 87, 88, 72, 79, 79, 75, 76, 74, 71, 74, 118, 96, 97, 98, 99,
+  100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117,
+]
+const reverseHeight = [
+  0.694, 0.694, 0.699, 0.766, 0.67, 0.622, 0.779, 0.766, 0.655, 0.67, 0.845, 0.689, 0.72, 0.777, 0.76, 0.8,
+  0.752, 0.79, 0.77, 0.766, 0.801, 0.78, 0.856, 0.773, 0.742, 0.774, 0.76, 0.802, 0.794, 0.784, 0.811, 0.733,
+  0.725, 0.773, 0.852, 0.846, 0.798, 0.782, 0.835, 0.786, 0.786, 0.799, 0.865, 0.852, 0.834, 0.835, 0.75,
+  0.753, 0.655, 0.64,
+]
+const topMargin = {
+  37: 0.089,
+  38: 0.113,
+  39: 0.072,
+  61: 0.095,
+  62: 0.1,
+  63: 0.155,
+  105: 0.113,
+  106: 0.113,
+  107: 0.133,
+  113: 0.15,
+  114: 0.15,
+  115: 0.15,
+}
+function facing(row, level) {
+  return {
+    path: 'assets/coast' + Math.floor(row / 4) + '.webp',
+    strip: row % 4,
+    horizon: level,
+    pad: topMargin[row] || 0.024,
+  }
+}
+export function shoreViews(id) {
+  const back = reverse[id]
+  return [facing(id, horizons[id]), facing(back, reverseHeight[back - 70])]
+}
+
+const skyCode = `
+uniform sampler2D coast,outlook;
+uniform float offshore,loaded,north,dusk,enclosed;
+uniform vec3 nearShore,farShore;
+// Cylindrical projection with denser sampling near the two main sightlines.
+// The sampling window stays within one atlas row even at the zenith.
+vec2 shoreline(vec3 row,float lon,float lat,float curve){
+ float u=.5+.28717*lon+curve*sin(2.*lon);
+ float h=row.y-.011-lat*3.76+1.53*max(0.,lat-.056);
+ float shoulder=.26+row.z;
+ if(h<shoulder)h=row.z+.26*exp((h-shoulder)/.26);
+ return vec2(clamp(u,.004,.996),1.-(row.x+clamp(h,row.z,.973))*.25);
+}
+vec3 panorama(vec3 ray){
+ float longitude=atan(ray.x,-ray.z)-north;
+ longitude=mod(longitude+3.14159265,6.2831853)-3.14159265;
+ float lat=atan(ray.y,length(ray.xz));
+ float angle=abs(longitude);
+ float curve=mix(.057,.025,enclosed);
+ float blend=mix(.127,.046,enclosed);
+ float side=smoothstep(1.570796-blend,1.570796+blend,angle);
+ vec3 c;
+ if(loaded<.5)c=mix(vec3(.64,.83,.93),vec3(.22,.56,.86),clamp(lat*3.,0.,1.));
+ else if(side<1.||offshore<.5)c=texture2D(coast,shoreline(nearShore,longitude,lat,curve)).rgb;
+ else c=vec3(0.);
+ if(offshore>.5&&side>0.) {
+   float back=longitude-sign(longitude)*3.14159265;
+   vec3 other=texture2D(outlook,shoreline(farShore,back,lat,curve)).rgb;
+   c=mix(c,other,side);
+ }
+ float az=clamp((lat-.24)*2.4,0.,1.);
+ vec3 high=mix(vec3(.27,.63,.93),vec3(.082,.305,.611),az);
+ c=mix(c,high,(1.-enclosed)*.69*smoothstep(.4,.9,lat));
+ float warm=smoothstep(0.,.57,dusk);
+ c=mix(c,c*vec3(1.13,.698,.498)+vec3(.072,.021,.04),warm);
+ c=mix(c,c*vec3(.071,.20,.358)+vec3(.005,.022,.073),smoothstep(.56,1.,dusk));
+ return c;
+}
+`
+const vert = `
+varying vec2 at;
+varying vec3 eyeRay;
+uniform mat4 unproject;
+void main(){
+ at=uv;
+ vec4 v=unproject*vec4(position.xy,1.,1.);
+ eyeRay=v.xyz;
+ gl_Position=vec4(position.xy,.99999,1.);
+}`
+
+const frag =
+  skyCode +
+  `
+uniform sampler2D colorImage,distances,reflection,lightField;
+uniform mat4 mirrorView;
+uniform vec3 eye,tint,channel;
+uniform vec2 origin;
+uniform float t,nearClip,farClip,swell,mirrorOn;
+varying vec3 eyeRay;
+varying vec2 at;
+
+float linearZ(vec2 uv){
+ float d=texture2D(distances,uv).r;
+ return nearClip*farClip/(farClip-d*(farClip-nearClip));
+}
+vec3 air(vec2 uv,vec3 ray,float range){
+ vec3 b=texture2D(colorImage,uv).rgb;
+ return range<farClip*.99?b:panorama(ray);
+}
+// Analytic directional waves and slope derivatives. Their summed displacement
+// sets the contact line against the athlete, the lane lines and the float.
+vec3 component(vec2 p,vec2 k,float phase,float h){
+ float x=dot(p,k)+phase;
+ return vec3(h*sin(x),h*cos(x)*k);
+}
+vec3 heightField(vec2 p){
+ vec3 wave=component(p,vec2(2.8,4.1),1.59*t,.012)+
+           component(p,vec2(-3.1,8.7),2.25*t,.0062)+
+           component(p,vec2(10.7,9.3),-2.31*t,.0042)+
+           component(p,vec2(21.1,-5.7),-3.41*t,.0027);
+ vec2 d=p-origin;
+ float r=length(d);
+ float rp=31.*r-4.9*t;
+ wave+=vec3(sin(rp),cos(rp)*31.*d/(.02+r))*.0036*exp(-r*1.54);
+ return wave*swell;
+}
+vec2 capillary(vec2 p){
+ vec2 a=texture2D(lightField,p*.22+vec2(.047,.014)*t).rg;
+ vec2 b=texture2D(lightField,p*vec2(.63,.85)-t*vec2(.019,.066)+a*.021).rg;
+ return (a-.18)*.12+(b-.18)*.063;
+}
+void main(){
+ vec3 ray=normalize(eyeRay);
+ float sceneZ=linearZ(at);
+ float rayLength=length(eyeRay);
+ float along=sceneZ*rayLength;
+ // A wet dome crosses the boundary over roughly 24 cm of camera
+ // travel. Both sides sample the same moving diver and depth buffer.
+ // The sea background is drawn behind the objects during this pass.
+ if(eye.y<.16){
+   vec3 swellAtLens=heightField(eye.xz+.116*ray.xz);
+   float edgeWave=sin(at.x*14.+t*3.2)*.0024+sin(at.x*66.-t*7.)*.00037;
+   float line=eye.y+.115*ray.y-swellAtLens.x+edgeWave;
+   if(line<.0016){
+     float rim=exp(-abs(line)*286.);
+     vec2 warped=at+vec2(-swellAtLens.y*.018,.019+.017*swellAtLens.z)*rim;
+     vec3 waterImage=texture2D(colorImage,clamp(warped,.001,.999)).rgb;
+     vec3 flash=vec3(.19,.23,.21)*pow(max(0.,rim),4.1)*(1.-.84*dusk);
+     vec3 lens=mix(waterImage,waterImage*vec3(.59,.84,.93)+.12*tint,rim);
+     gl_FragColor=vec4(lens+flash,1.);
+     return;
+   }
+ }
+ // Suppress runaway magnification if the crest momentarily rises
+ // above the camera's optical centre.
+ float hor=max(.022,eye.y)/max(.0001,-ray.y);
+ if(ray.y>=-.0005||hor>96.){
+   gl_FragColor=vec4(air(at,ray,sceneZ),1.);
+   return;
+ }
+ vec2 xz=eye.xz+ray.xz*hor;
+ float distant=smoothstep(2.,13.,hor);
+ vec3 wave=heightField(xz);
+ float height=wave.x*(1.-distant);
+ float dist=max(.063,(max(eye.y,.03)-height)/max(.00001,-ray.y));
+ xz=eye.xz+ray.xz*dist;
+ wave=heightField(xz);
+ dist=mix(dist,max(.063,(max(eye.y,.03)-wave.x)/max(.00001,-ray.y)),.63*(1.-distant));
+ if(along<dist-.002) {
+   gl_FragColor=vec4(texture2D(colorImage,at).rgb,1.);
+   return;
+ }
+ vec3 spot=eye+dist*ray;
+ vec2 slope=wave.yz+capillary(spot.xz)*swell;
+ slope+=vec2(.036*sin(spot.x*29.+spot.z*33.+4.*t),.039*sin(spot.x*44.-spot.z*16.-3.4*t))*swell;
+ slope*=1.-.63*smoothstep(3.,19.,dist);
+ vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
+ vec3 bounce=reflect(ray,normal);
+ bounce.y=max(.001,bounce.y);
+ vec3 reflected=panorama(bounce);
+ if(mirrorOn>0.){
+   vec4 projected=mirrorView*vec4(spot,1.);
+   vec2 uv=.5+.5*projected.xy/projected.w;
+   uv+=slope*vec2(.24,.34)*min(1.,dist);
+   if(min(uv.x,uv.y)>0.&&max(uv.x,uv.y)<1.){
+     vec4 creature=texture2D(reflection,uv);
+     reflected=mix(reflected,creature.rgb,creature.a);
+   }
+ }
+ float facing=clamp(dot(-ray,normal),0.,1.);
+ float fresnel=.019+.981*pow(1.-facing,5.);
+ float thickness=max(.0,along-dist);
+ vec2 warp=slope*vec2(.183,.215)*clamp(thickness*4.,.09,1.)/max(1.,dist*.7);
+ vec2 rf=clamp(at+warp,.001,.999);
+ float behind=linearZ(rf);
+ if(behind*rayLength<dist){rf=at;behind=sceneZ;}
+ float water=max(0.,behind*rayLength-dist);
+ vec3 transmitted=texture2D(colorImage,rf).rgb;
+ vec3 sea=mix(channel,tint,.53+.19*normal.z);
+ sea=mix(sea,panorama(vec3(ray.x,-.023,ray.z)),.25);
+ sea*=1.-.71*dusk;
+ transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
+ transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));
+ float sparkle=pow(max(0.,dot(bounce,normalize(vec3(-.62,.49,-.62)))),427.);
+ vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
+ c+=vec3(1.,.94,.78)*sparkle*(1.-dusk)*(1.-enclosed)*1.68;
+ c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
+ c=mix(c,panorama(ray),smoothstep(17.,82.,dist));
+ gl_FragColor=vec4(c,1.);
+}`
+
+// Only while the lens is crossing or above the waterline. Read the opaque depth for refraction,
+// and reflect just the two swimmers, rig and float into a smaller target.
+// Below water the normal scene goes straight to the back buffer.
+export class Horizon {
+  constructor(world) {
+    const id = world.dive.site.id
+    const [front, back] = shoreViews(id)
+    const loader = new T.TextureLoader()
+    const loadStrip = (row, flag) => {
+      const map = loader.load(asset(row.path), () => {
+        if (this.disposed) return
+        this.texture[flag].value = 1
+        this.onLoad?.()
+      })
+      map.minFilter = T.LinearFilter
+      map.generateMipmaps = false
+      return map
+    }
+    this.image = loadStrip(front, 'loaded')
+    this.outlook = loadStrip(back, 'offshore')
+    const u = world.sea.u
+    const site = world.dive.site
+    const row = ({ strip, horizon, pad }) => ({ value: new T.Vector3(strip, horizon, pad) })
+    this.texture = {
+      coast: { value: this.image },
+      outlook: { value: this.outlook },
+      loaded: { value: 0 },
+      offshore: { value: 0 },
+      north: { value: world.swimmer ? -Math.PI / 2 : 0 },
+      enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
+      nearShore: row(front),
+      farShore: row(back),
+    }
+    // Only the surface composite samples this atlas.
+    this.cols = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
+    this.mirror = new T.WebGLRenderTarget(1, 1)
+    this.cam = new T.PerspectiveCamera()
+    this.cam.layers.set(1)
+    this.scene = new T.Scene()
+    this.ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+    for (const root of [world.player?.root, world.safety?.root, world.rival?.root, world.buoy]) {
+      root?.traverse((o) => o.layers.enable(1))
+    }
+    const unis = (this.uniforms = {
+      ...this.texture,
+      t: u.t,
+      dusk: u.dusk,
+      tint: u.tint,
+      channel: u.abyss,
+      lightField: u.lightField,
+      nearClip: { value: world.camera.near },
+      farClip: { value: world.camera.far },
+      colorImage: { value: this.cols.texture },
+      distances: { value: this.cols.depthTexture },
+      reflection: { value: this.mirror.texture },
+      unproject: { value: new T.Matrix4() },
+      mirrorView: { value: new T.Matrix4() },
+      eye: { value: world.camera.position },
+      origin: { value: new T.Vector2() },
+      swell: {
+        value:
+          site.pool || site.indoor
+            ? 0.43
+            : site.water === 'cenote'
+              ? 0.54
+              : site.water === 'open'
+                ? 1.17
+                : 0.92,
+      },
+      mirrorOn: { value: world.low ? 0 : 1 },
+    })
+    this.sheet = new T.Mesh(
+      new T.PlaneGeometry(2, 2),
+      new T.ShaderMaterial({
+        uniforms: unis,
+        vertexShader: vert,
+        fragmentShader: frag,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    )
+    this.sheet.frustumCulled = false
+    this.scene.add(this.sheet)
+  }
+  render(world) {
+    const { renderer: r, scene, camera: c, sea, player } = world
+    const u = this.uniforms
+    const w = r.domElement.width,
+      h = r.domElement.height
+    if (this.cols.width !== w || this.cols.height !== h) {
+      this.cols.setSize(w, h)
+      this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
+    }
+    u.origin.value.set(player.root.position.x, player.root.position.z)
+    c.updateMatrixWorld()
+    u.unproject.value.copy(c.matrixWorld).setPosition(0, 0, 0).multiply(c.projectionMatrixInverse)
+    sea.top.visible = false
+    sea.back.visible = c.position.y < 0.16
+    if (u.mirrorOn.value) {
+      const m = this.cam
+      m.position.copy(c.position)
+      m.position.y *= -1
+      const axis = c.getWorldDirection(V())
+      axis.y *= -1
+      m.up.set(0, -1, 0)
+      m.lookAt(axis.add(m.position))
+      m.projectionMatrix.copy(c.projectionMatrix)
+      m.updateMatrixWorld()
+      u.mirrorView.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse)
+      r.setRenderTarget(this.mirror)
+      sea.u.mirrorPass.value = 1
+      r.setClearColor(0, 0)
+      r.render(scene, m)
+      sea.u.mirrorPass.value = 0
+      r.setClearColor(0, 1)
+    }
+    r.setRenderTarget(this.cols)
+    r.render(scene, c)
+    r.setRenderTarget(null)
+    r.render(this.scene, this.ortho)
+    sea.top.visible = sea.back.visible = true
+  }
+  dispose() {
+    this.disposed = true
+    this.image.dispose()
+    this.outlook?.dispose()
+    this.mirror.dispose()
+    this.cols.dispose()
+    this.sheet.material.dispose()
+    this.sheet.geometry.dispose()
+  }
+}

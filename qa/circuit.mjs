@@ -5,7 +5,8 @@ import { appendFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
 import { sites, tour } from '../docs/world.js'
-import { Film, inspect } from '../docs/film.js'
+import { waterline } from '../docs/surface.js'
+import { Film, inspect, timeline } from '../docs/film.js'
 import { randGen } from '../docs/ocean.js'
 import { saveProfile } from '../docs/profile.js'
 import { fresh } from '../docs/equipment.js'
@@ -94,7 +95,7 @@ for (let n = 0; seconds() < duration; n++) {
     const now = performance.now(),
       dt = Math.max(0.001, Math.min(0.16, (now - last) / 1000))
     last = now
-    acc += dt * (d.phase === 'protocol' || d.phase === 'count' ? 1 : rate)
+    acc += dt * (waterline(d).shot > 0 ? 1 : rate)
     while (acc >= 1 / 90 && !d.finished) {
       if (phase !== d.phase) {
         phase = d.phase
@@ -135,8 +136,8 @@ for (let n = 0; seconds() < duration; n++) {
     if (d.t && !d.finished) {
       const t0 = performance.now(),
         eq = d.t - d.lastEq
-      cycle += (dt * (0.1 + 0.9 * d.drive) * Math.sqrt(rate)) / e.period
-      actor.animate(strokePose(d, cycle, d.t))
+      cycle = d.cycle
+      actor.animate(strokePose(d, cycle, seconds()))
       totalMs += performance.now() - t0
       for (let i = 0; i < limbs.length; i++) {
         const tip = limbs[i].c,
@@ -165,6 +166,23 @@ for (let n = 0; seconds() < duration; n++) {
     energyErr = Math.max(energyErr, Math.abs(copy.energy - energy))
   }
   if (d.finished) {
+    const surface = {
+      mask: d.maskAt,
+      hand: d.signalAt,
+      voice: d.protocol === 3 ? d.deadline : null,
+      end: d.deadline,
+    }
+    if (d.protocol === 3) {
+      const movie = timeline({ film: film.frames, surface, mode: d.opts.mode })
+      assert.equal(movie.sample(copy, movie.end), '“I’m OK”')
+      assert.equal(copy.protocol, 3)
+      assert.equal(copy.tag, d.tag)
+      actor.animate(strokePose(copy, copy.cycle, movie.end))
+      assert(actor.heldMask.visible && !actor.facegear.visible)
+      movie.sample(copy, movie.start)
+      actor.animate(strokePose(copy, copy.cycle, movie.start))
+      assert(!actor.heldMask.visible && actor.facegear.visible)
+    }
     if (d.card === 'white' && stage) state.completed.push(stage.id)
     state.credits +=
       Math.round(d.coins * (1 + (kit.perks.pace || 0))) + (stage && d.card === 'white' ? stage.bonus : 0)
@@ -177,6 +195,7 @@ for (let n = 0; seconds() < duration; n++) {
       trace: d.trace,
       splits: d.splits,
       film: film.frames,
+      surface,
     })
     let recovered
     assert(

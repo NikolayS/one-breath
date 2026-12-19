@@ -1,0 +1,353 @@
+import * as T from './assets/three.module.min.js'
+import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.js'
+const { PI, sin, cos } = Math
+const TAU = PI * 2
+const vertex = `
+attribute vec3 pigment;
+attribute vec3 surface;
+varying vec3 P,N,paint,finish;
+void main(){
+ P=(modelMatrix*vec4(position,1.)).xyz;
+ N=mat3(modelMatrix)*normal;
+ finish=surface; paint=pigment;
+ gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+}`
+const fragment =
+  common +
+  `
+varying vec3 P,N,paint,finish;
+void main(){
+ vec3 n=normalize(N),v=normalize(cameraPosition-P);
+ if(dot(n,v)<0.)n=-n;
+ vec3 L=normalize(vec3(-.49,1.,.24)),r=reflect(-v,n);
+ float nl=max(0.,dot(n,L));
+ float edge=pow(1.-max(0.,dot(v,n)),3.);
+ float focus=pow(max(0.,dot(r,L)),43.);
+ float atSurface=exp(-depth*.046);
+ vec3 light=mix(vec3(.64,.89,1.),tint,.24);
+ vec3 result=paint*((.54+.22*n.y+.63*nl)*light+finish.y);
+ result+=light*finish.x*(focus*.74+.32*edge+.154*max(0.,r.y));
+ result+=light*caustic(P)*(.18+.45*nl)*atSurface*.82;
+ if(finish.z>2.5){
+   // Mirrored diving glass. Reflection changes with the view, even in the
+   // fitting room. Low-elevation light reads the bevel against the skirt.
+   vec2 uv=r.xz*.87+.3;
+   float water=texture2D(lightField,uv*1.45+t*.008).g;
+   float glint=exp(-abs(r.y-.33)*18.);
+   result*=.63;
+   result+=vec3(.21,.86,.94)*(.12+.72*max(0.,r.y)+water*.4)+light*glint*.52;
+   result+=vec3(.77,.49,.19)*pow(max(dot(r,normalize(vec3(.4,.53,.93))),0.),16.)*.74;
+ }
+ result*= (1.-.48*fade)*(1.-.44*dusk);
+ gl_FragColor=vec4(fogMix(result,P),1.);
+}`
+
+// Merge static attachments in the coordinate system of their carrier into
+// one indexed mesh. Normals are inverse-transpose transformed for oval parts.
+export function batch(carrier, sea, select = () => true) {
+  const parts = []
+  carrier.updateWorldMatrix(true, true)
+  carrier.traverse((o) => {
+    if (o.isMesh && o.material.uniforms?.base && select(o)) parts.push(o)
+  })
+  if (parts.length === 0) return
+  const invert = carrier.matrixWorld.clone().invert()
+  const count = parts.reduce((v, o) => v + o.geometry.attributes.position.count, 0)
+  const dst = new T.BufferGeometry()
+  const attributes = ['position', 'normal', 'pigment', 'surface']
+  for (const key of attributes) dst.setAttribute(key, new T.BufferAttribute(new Float32Array(3 * count), 3))
+  const indices = []
+  let offset = 0
+  const v = V()
+  for (const part of parts) {
+    const { position, normal } = part.geometry.attributes,
+      m = new T.Matrix4().multiplyMatrices(invert, part.matrixWorld)
+    const nm = new T.Matrix3().getNormalMatrix(m)
+    const u = part.material.uniforms,
+      c = u.base.value
+    const index = part.geometry.index
+    for (let i = 0; i < position.count; i++) {
+      const k = offset + i
+      v.fromBufferAttribute(position, i).applyMatrix4(m)
+      dst.attributes.position.setXYZ(k, v.x, v.y, v.z)
+      v.fromBufferAttribute(normal, i).applyMatrix3(nm).normalize()
+      dst.attributes.normal.setXYZ(k, v.x, v.y, v.z)
+      dst.attributes.pigment.setXYZ(k, c.r, c.g, c.b)
+      dst.attributes.surface.setXYZ(k, u.shine.value, u.glow.value, u.pattern.value)
+    }
+    if (index) for (let j = 0; j < index.count; j++) indices.push(offset + index.getX(j))
+    else for (let j = 0; j < position.count; j++) indices.push(offset + j)
+    offset += position.count
+    part.removeFromParent()
+    part.geometry.dispose()
+  }
+  dst.setIndex(indices)
+  const m = new T.ShaderMaterial({
+    uniforms: { ...sea.u },
+    side: T.DoubleSide,
+    vertexShader: vertex,
+    fragmentShader: fragment,
+  })
+  return mesh(carrier, dst, m)
+}
+
+function optical(body, side) {
+  const { facegear: g, sea, kit } = body
+  const clip = kit.clip
+  // Closed, swept frame with a flat brow and generous inward cut around
+  // the nose pocket. Lens, silicone skirt and keeper share a common outline.
+  const outline = new T.CatmullRomCurve3(
+    [
+      [0.009, 0.009],
+      [0.016, 0.022],
+      [0.037, 0.025],
+      [0.059, 0.022],
+      [0.068, 0.012],
+      [0.067, -0.007],
+      [0.053, -0.02],
+      [0.033, -0.026],
+      [0.022, -0.024],
+      [0.018, -0.013],
+    ].map(([x, y]) => V(side * x, y, 0)),
+    true,
+  )
+  const center = V(side * 0.038, 0.74, 0.182)
+  function lensPoint(t, scale, z) {
+    const w = outline.getPoint(t)
+    const x = (w.x - center.x) * scale + center.x
+    const curve = x * x * 4.55
+    return V(x, center.y + w.y * scale, center.z - curve + z)
+  }
+  function sweep(material, shape) {
+    const pos = [],
+      indices = [],
+      n = 36
+    for (let j = 0; j < shape.length; j++) {
+      for (let i = 0; i < n; i++) {
+        pos.push(...lensPoint(i / n, ...shape[j]).toArray())
+        if (j === 0) continue
+        const k = n * j + i,
+          next = n * j + ((i + 1) % n)
+        indices.push(k - n, k, next, next, next - n, k - n)
+      }
+    }
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    mesh(g, geo, material)
+  }
+  const skirt = sea.mat(0x0b131a, 0.45),
+    plastic = sea.mat(0x202e38, 0.66, 0.035)
+  const glass = sea.mat(0x0c4b60, 1, 0.12, 3)
+  sweep(skirt, [
+    [0.92, -0.038],
+    [1.21, -0.03],
+    [1.18, -0.021],
+    [1.11, 0.003],
+    [1.02, 0.01],
+    [0.94, 0.01],
+  ])
+  sweep(plastic, [
+    [1.12, 0],
+    [1.1, 0.007],
+    [1.05, 0.012],
+    [0.97, 0.013],
+    [0.93, 0.011],
+    [0.91, 0.006],
+  ])
+  sweep(sea.mat(kit.mask || 0x5aebf2, 0.83, 0.37), [
+    [1.075, 0.01],
+    [1.031, 0.0124],
+  ])
+  sweep(glass, [
+    [0.94, 0.008],
+    [0.79, 0.0097],
+    [0.53, 0.011],
+    [0.15, 0.0118],
+    [0, 0.0119],
+  ])
+  cube(g, skirt, side * 0.073, 0.738, 0.139, 0.012, 0.021, 0.035)
+  cube(g, plastic, side * 0.079, 0.739, 0.139, 0.006, 0.013, 0.028)
+  for (const bit of [-1, 1]) {
+    let pts = []
+    for (let i = 0; i <= 18; i++) {
+      const a = -0.96 + (2.53 * i) / 18
+      pts.push([
+        side * (0.09 * cos(a) + 0.024 * Math.max(0, -sin(a))),
+        0.737 + 0.009 * sin(a) + bit * (0.006 + (0.012 * i) / 18),
+        0.06 - 0.114 * sin(a),
+      ])
+    }
+    line(g, skirt, 0.004, pts, 25, 6)
+  }
+}
+function headgear(body) {
+  const { sea, kit } = body
+  const head = body.head,
+    origin = body.suit.bones.Head.start
+  body.facegear = group(head)
+  const shell = group(body.facegear)
+  body.facegear = shell
+  optical(body, -1)
+  optical(body, 1)
+  const dark = sea.mat(0x101923, 0.5)
+  const hard = sea.mat(0x212f3d, 0.63)
+  const trim = sea.mat(kit.mask || 0x42dad7, 0.65, 0.27)
+  cube(shell, dark, 0, 0.747, 0.182, 0.023, 0.025, 0.017)
+  cube(shell, hard, 0, 0.75, 0.191, 0.022, 0.013, 0.004)
+  // Pliable pinch pocket tapers from the flared base up to the bridge.
+  const nose = cyl(shell, dark, 0, 0.716, 0.171, 0.012, 0.056, 0.026, 28)
+  nose.rotation.x = -0.216
+  nose.scale.z = 1.08
+  ell(shell, dark, 0, 0.692, 0.176, 0.025, 0.009, 0.027)
+  cube(shell, trim, 0, 0.751, 0.194, 0.011, 0.002, 0.0017)
+  if (kit.clip) {
+    line(shell, sea.mat(kit.clip, 0.76, 0.47), 0.0037, [
+      [-0.022, 0.701, 0.182],
+      [-0.021, 0.702, 0.204],
+      [0, 0.707, 0.207],
+      [0.022, 0.702, 0.205],
+      [0.022, 0.701, 0.182],
+    ])
+  }
+  batch(shell, sea)
+  shell.position.copy(origin).negate()
+  body.facegear = shell.parent
+  // Worn and hand-held versions share their material and geometry.
+  if (!body.safety) {
+    body.heldMask = body.facegear.clone()
+    body.heldMask.visible = false
+    body.root.add(body.heldMask)
+  }
+}
+function belt(body) {
+  const { waist: g, kit, sea } = body
+  const strap = sea.mat(kit.belt || 0x101820, 0.4, 0.045)
+  const steel = sea.mat(0xcbd1cc, 1, 0.27)
+  const lead = sea.mat(0x27323d, 0.59)
+  const band = cyl(g, strap, 0, 0, 0, 0.158, 0.046, 0.167, 40)
+  band.scale.z = 0.691
+  for (let i = 0; i < 4; i++) {
+    const a = (i - 1.5) * 0.776
+    const mount = group(g, 0.158 * sin(a), 0, -0.111 * cos(a))
+    mount.rotation.y = -a
+    cube(mount, lead, 0, 0, 0, 0.065, 0.052, 0.028)
+    for (const s of [-1, 1]) cube(mount, strap, s * 0.022, 0, -0.014, 0.006, 0.046, 0.003)
+  }
+  cube(g, steel, 0.011, 0, 0.114, 0.071, 0.041, 0.009)
+  cube(g, lead, 0.01, 0, 0.119, 0.048, 0.025, 0.003)
+  cube(g, steel, -0.017, 0, 0.121, 0.007, 0.038, 0.006)
+  for (let i = 0; i < 4; i++) ell(g, lead, -0.049 - i * 0.012, 0, 0.111 - 0.003 * i, 0.003, 0.003, 0.003, 8)
+  batch(g, sea)
+}
+function instruments(body) {
+  const { sea, kit } = body
+  const rubber = sea.mat(0x0a1018, 0.51),
+    edge = sea.mat(0x516474, 0.93, 0.12)
+  for (const arm of body.arms) {
+    const carrier = arm.mount
+    // Mount the screen on the back of the wrist. The screen has a raised
+    // bezel, three buttons and a four-stroke luminous depth readout.
+    const cuff = cyl(
+      carrier,
+      arm.side < 0 ? sea.mat(kit.strap || 0x274153, 0.47, 0.18) : rubber,
+      0,
+      0,
+      0,
+      0.043,
+      arm.side < 0 ? 0.043 : 0.025,
+      0.041,
+      24,
+    )
+    cuff.scale.z = 0.87
+    if (arm.side > 0) {
+      const paint = sea.mat(kit.watch || 0xffc334, 0.76, 0.61)
+      const pod = group(carrier, 0.006, 0, 0.036)
+      for (const [mat, z, r, h] of [
+        [edge, 0, 0.026, 0.014],
+        [paint, 0.008, 0.024, 0.003],
+        [rubber, 0.009, 0.021, 0.003],
+      ]) {
+        cyl(pod, mat, 0, 0, z, r, h, r, 24).rotation.x = PI / 2
+      }
+      for (let i = 0; i < 12; i++)
+        cube(pod, paint, 0.018 * sin((i * PI) / 6), 0.018 * cos((i * PI) / 6), 0.011, 0.0015, 0.002, 0.001)
+      for (let i = 0; i < 3; i++)
+        cube(
+          pod,
+          edge,
+          i < 2 ? -0.025 : 0.025,
+          i === 0 ? 0.009 : i === 1 ? -0.009 : 0,
+          0,
+          0.004,
+          0.007,
+          0.008,
+        )
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 3; j++)
+          cube(pod, paint, 0.006 * side, 0.007 * (j - 1), 0.011, 0.008, 0.001, 0.001)
+        for (let j = 0; j < 2; j++)
+          cube(pod, paint, 0.006 * side + 0.004 * side * (j * 2 - 1), 0, 0.011, 0.001, 0.013, 0.001)
+      }
+    } else {
+      const eye = mesh(carrier, new T.TorusGeometry(0.019, 0.003, 6, 14), edge, -0.04, 0, 0)
+      eye.rotation.x = PI / 2
+    }
+    batch(carrier, sea)
+  }
+}
+export function accessories(body) {
+  const { sea, kit } = body
+  body.head = group(body.root)
+  headgear(body)
+  body.beltAt = V(0, 0.091, 0.042)
+  body.waist = group(body.root)
+  body.neck = group(body.root)
+  belt(body)
+  instruments(body)
+  if (kit.collar) {
+    const c = mesh(
+      body.neck,
+      new T.TorusGeometry(0.09, 0.019, 10, 32),
+      sea.mat(kit.collar, 0.55, 0.16),
+      0,
+      -0.036,
+      0.021,
+    )
+    c.rotation.x = PI / 2
+    c.scale.x = 1.22
+  }
+}
+export function finBoot(leg, body) {
+  const { sea, kit } = body,
+    g = (leg.boot = group(leg.end))
+  const black = sea.mat(0x101820, 0.63)
+  const rib = sea.mat(0x242f36, 0.49)
+  const pin = sea.mat(kit.fin || 0x4be7ea, 0.58, 0.18)
+  const pocket = ell(g, black, 0, 0.126, 0.036, 0.056, 0.136, 0.039)
+  pocket.rotation.x = 0.237
+  ell(g, black, 0, 0.004, -0.012, 0.049, 0.068, 0.045)
+  line(g, rib, 0.007, [
+    [0.044, 0.048, 0.004],
+    [0.04, 0.012, -0.023],
+    [0, -0.011, -0.022],
+    [-0.04, 0.012, -0.023],
+    [-0.044, 0.048, 0.004],
+  ])
+  for (const s of [-1, 1]) {
+    line(g, rib, 0.006, [
+      [s * 0.039, 0.035, -0.007],
+      [s * 0.054, 0.128, 0.016],
+      [s * 0.048, 0.216, 0.018],
+      [s * 0.039, 0.248, 0.024],
+    ])
+    line(g, pin, 0.0026, [
+      [s * 0.036, 0.023, 0.016],
+      [s * 0.051, 0.09, 0.039],
+      [s * 0.054, 0.164, 0.049],
+      [s * 0.052, 0.206, 0.045],
+    ])
+  }
+  batch(g, sea)
+}

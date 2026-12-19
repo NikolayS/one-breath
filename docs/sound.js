@@ -39,6 +39,42 @@ export class AudioSea {
   mute() {
     if (this.c) this.master.gain.setTargetAtTime(0, this.c.currentTime, 0.055)
   }
+  confirm() {
+    const speaker = globalThis.speechSynthesis
+    // Only a local speech voice. The same phrase is captioned on every device.
+    if (!speaker || !globalThis.SpeechSynthesisUtterance) return
+    const voice = speaker.getVoices().find((v) => v.localService && /^en[-_]/i.test(v.lang))
+    if (!voice || speaker.speaking) return
+    const words = new SpeechSynthesisUtterance("I'm okay.")
+    words.voice = voice
+    words.volume = 0.63
+    words.rate = 1.05
+    speaker.speak(words)
+  }
+  inhale() {
+    if (!this.c) return
+    const c = this.c,
+      src = c.createBufferSource(),
+      gain = c.createGain(),
+      f = c.createBiquadFilter()
+    const t = c.currentTime
+    src.buffer = this.fine
+    src.loop = true
+    f.type = 'bandpass'
+    f.frequency.setValueAtTime(650, t)
+    f.frequency.linearRampToValueAtTime(1330, t + 1.85)
+    f.Q.value = 0.75
+    gain.gain.value = 0.0001
+    gain.gain.linearRampToValueAtTime(0.22, t + 0.31)
+    gain.gain.linearRampToValueAtTime(0.115, t + 1.13)
+    gain.gain.linearRampToValueAtTime(0.13, t + 1.66)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.23)
+    src.connect(f)
+    f.connect(gain)
+    gain.connect(this.master)
+    src.start(t)
+    src.stop(t + 2.25)
+  }
   tone(freq = 0.5, to = 60, len = 0.1, volume = 0.13, delay = 0) {
     const c = this.c
     if (!c) return
@@ -93,19 +129,29 @@ export class AudioSea {
       for (let i = 0; i < 4; i++)
         this.tone([330, 493, 659, 988][i], [330, 493, 659, 988][i], 1.1, 0.09, i * 0.102)
     if (['red', 'yellow', 'warning'].includes(id)) this.tone(290, 110, 0.78)
-    if (['plate', 'tag', 'turn', 'good'].includes(id))
-      this.tone(id === 'plate' ? 620 : 825, 990, 0.43, 0.13)
+    if (['plate', 'tag', 'turn', 'good'].includes(id)) this.tone(id === 'plate' ? 620 : 825, 990, 0.43, 0.13)
   }
   update(d, alarm) {
     if (!this.c) return
     const c = this.c,
       t = c.currentTime
-    this.filter.frequency.setTargetAtTime(120 + 530 * Math.exp(-d.depth * 0.19), t, 0.4)
+    const air = d.phase === 'ready' || d.phase === 'count' || d.phase === 'protocol'
+    this.filter.frequency.setTargetAtTime(air ? 3250 : 120 + 530 * Math.exp(-d.depth * 0.19), t, 0.4)
     if (this.dive !== d) {
       this.dive = d
       this.zone = null
       this.beat = -1
-      this.swept = false
+      this.swept = this.breath = false
+      this.signal = 0
+      globalThis.speechSynthesis?.getVoices()
+    }
+    if (!this.breath && d.phase === 'count' && d.count <= 2.42) {
+      this.breath = true
+      this.inhale()
+    }
+    if (this.signal !== d.protocol) {
+      this.signal = d.protocol
+      if (d.protocol === 1) this.wash(0.31, 3900, 1100, 0.47, 0.22)
     }
     if (d.t && !this.swept && !d.sta) {
       this.wash(0.42, 1950, 150, 1.18)
