@@ -1,3 +1,4 @@
+import { archReef } from './arch.js'
 import * as T from './assets/three.module.min.js'
 import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.js'
 import { kelp } from './kelp.js'
@@ -273,7 +274,8 @@ function cliffEdge({ scene, sea }, rng) {
 export function landmarks(w) {
   const { site } = w.dive,
     f = site.feature
-  if (site.id === 0 || site.id === 1) blueHole(w)
+  if (site.id === 0) blueHole(w)
+  if (site.id === 1) archReef(w, PI * (1.15 * 0.395 - 0.09))
   if (!f) return
   const rng = randGen(613 * site.id)
   if (f === 'forest') kelp(w, rng)
@@ -334,10 +336,9 @@ function lightShaft({ scene, sea, low }, rng, f) {
 }
 // Additional rock faces behind the line. The openings are visual landmarks,
 // outside the playable trajectory of the vertical line.
-function blueHole({ scene, sea, low, dive }) {
-  const dahab = dive.site.id === 1
-  const rng = randGen(dahab ? 88 : 172)
-  const height = dahab ? 102 : 42
+function blueHole({ scene, sea, low }) {
+  const rng = randGen(172)
+  const height = 42
   const face = new T.CylinderGeometry(
     1,
     1,
@@ -348,62 +349,16 @@ function blueHole({ scene, sea, low, dive }) {
     PI * 0.91,
     PI * 1.15,
   )
-  const p = face.attributes.position,
-    uv = face.attributes.uv
+  const p = face.attributes.position
   const material = sea.reefMaterial()
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i),
       d = height * 0.5 - p.getY(i),
       a = Math.atan2(x, z)
-    const width = dahab ? 14.5 + 0.77 * sin(2 * a + d * 0.17) : 10 + 23 / (1 + Math.exp(-(d - 18) * 0.4))
+    const width = 10 + 23 / (1 + Math.exp(-(d - 18) * 0.4))
     const r = width + 0.78 * cos(5 * a - d * 0.23) + 0.39 * sin(15 * a + d * 0.41) + 0.67 * rng()
     p.setXYZ(i, x * r, -d, z * r)
-  }
-  if (dahab) {
-    const before = face.index.array,
-      after = []
-    for (let k = 0; k < before.length; k += 3) {
-      const i = before[k]
-      const side = (uv.getX(i) - 0.395) * 49
-      const d = -p.getY(i),
-        edge = 55 + side * side * 0.115 + 0.35 * sin(side * 1.8) + 0.37 * rng()
-      if (d > edge && Math.abs(side) < 7.9 + 0.73 * cos(0.8 * d) && d < 83) continue
-      after.push(before[k], before[k + 1], before[k + 2])
-    }
-    face.setIndex(after)
-    // Recessed wall thickness at the edge of the blue opening.
-    const c = PI * (0.91 + 1.15 * 0.395)
-    const tunnel = group(scene)
-    tunnel.rotation.y = c
-    // Blue light reaching the cutout from the offshore side. Set it beyond
-    // the tunnel so the mineral rim remains in silhouette from any angle.
-    const beyond = new T.ShaderMaterial({
-      uniforms: sea.u,
-      side: T.DoubleSide,
-      vertexShader: vertex,
-      fragmentShader: `
-       varying vec2 vUv;
-       uniform float t,dusk;
-       void main(){
-         float q=smoothstep(.08,.89,vUv.y);
-         float fleck=sin(32.*vUv.x+.45*t)*sin(44.*vUv.x+.18*t);
-         vec3 c=mix(vec3(.003,.024,.067),vec3(.04,.34,.57),q*q);
-         gl_FragColor=vec4(c*(.93+.07*fleck)*(1.-dusk*.84),1.);
-       }`,
-    })
-    mesh(tunnel, new T.PlaneGeometry(36, 47), beyond, 0, -68, 31)
-    material.fragmentShader = material.fragmentShader.replace(
-      'gl_FragColor=vec4(fogMix(col',
-      'col+=vec3(.02,.09,.14)*exp(-abs(P.y+61.)*.16);gl_FragColor=vec4(fogMix(col',
-    )
-    const arch = new T.CylinderGeometry(7, 6.1, 13, low ? 42 : 80, 10, true, -PI * 0.5, PI)
-    const b = arch.attributes.position
-    for (let i = 0; i < b.count; i++)
-      b.setXYZ(i, b.getX(i) + 0.44 * rng(), b.getY(i), b.getZ(i) + 0.51 * rng())
-    arch.computeVertexNormals()
-    mesh(tunnel, arch, material, 0, -62.5, 18.2).rotation.x = -PI / 2
-    for (const side of [-1, 1]) cube(tunnel, material, side * 7.3, -72, 18.5, 1.28, 19, 13)
   }
   face.computeVertexNormals()
   mesh(scene, face, material)

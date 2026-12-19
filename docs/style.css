@@ -3894,3 +3894,91 @@ kbd {
     bottom: calc(21% - 41px);
   }
 }
+
+/* Keep the middle of the Arch view clear in both orientations. */
+#archLink {
+  color: var(--aqua);
+}
+.archTrail,
+.archDeck {
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  width: min(400px, 90%);
+}
+.archTrail {
+  top: calc(4vh + 7px);
+  font-size: 13px;
+  font-weight: 700;
+}
+.archTrail > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  color: #cde6ef;
+}
+.archTrail .current {
+  color: var(--aqua);
+}
+.archLine {
+  height: 3px;
+  background: #e2f5ff4f;
+  margin: 10px 3px 0;
+  border-radius: 6px;
+}
+.archLine i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--aqua);
+  transform-origin: left;
+  box-shadow: 0 0 10px #61f5e270;
+}
+.archDeck {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  bottom: max(5vh, 30px, env(safe-area-inset-bottom));
+}
+.archDeck .command {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+#aInfo {
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  color: #edf9ff;
+  text-shadow: 0 1px 6px #001426;
+}
+#aCruise {
+  min-width: 102px;
+}
+#aSwim {
+  min-width: 150px;
+}
+@media (max-width: 1000px) {
+  .archTrail {
+    top: calc(4vh + 65px);
+    width: min(340px, 86%);
+  }
+}
+@media (max-width: 560px) {
+  .archTrail {
+    font-size: 12px;
+  }
+  #aSwim {min-width: 120px}
+  #aCruise {min-width: 86px}
+  .archDeck .command {gap: 8px}
+  .archDeck .command button {padding-inline: 13px}
+  #aInfo {font-size: 13px}
+  #hints:has(#archLink:not([hidden])) .watchLive {display: none}
+}
+@media (max-height: 475px) {
+  .archTrail {top: 4vh; width: 30%; font-size: 11px}
+  .archDeck {bottom: 4vh; gap: 5px}
+  #aInfo {font-size: 12px}
+}
+@media (max-height: 475px) and (max-width: 690px) {
+  .archTrail {display: none}
+}

@@ -342,15 +342,15 @@ function garibaldi(school, seeds, bottom, span) {
 }
 
 // Tapered body, forked tail, paired fins. Each fish bends along the local axis.
-export function fishSchool(world) {
+export function fishSchool(world, offshore = false) {
   const { sea, scene } = world,
     rng = randGen(122 + world.dive.site.id)
   const feature = world.dive.site.feature,
     tank = world.dive.site.design?.style === 'aquarium',
-    mass = feature === 'sardines' || feature === 'jacks'
+    mass = feature === 'sardines' || feature === 'jacks' || offshore
   const shelf = feature === 'canyon',
     kelp = world.dive.site.water === 'kelp'
-  const N = kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
+  const N = offshore ? (world.low ? 64 : 130) : kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
   const pos = [],
     uv = [],
     indices = []
@@ -409,6 +409,7 @@ export function fishSchool(world) {
  p=instanceMatrix*p;`,
     )
   const school = new T.InstancedMesh(geo, mat, N)
+  if (offshore) school.position.set(5, -54, -53)
   school.frustumCulled = false
   scene.add(school)
   const seeds = Array.from({ length: N }, () => [rng(), rng(), rng(), rng(), rng()])
@@ -424,7 +425,7 @@ export function fishSchool(world) {
   }
   const dummy = new T.Object3D()
   world.school = (t, d) => {
-    school.visible = d < (shelf ? 17 : mass ? 35 : 63)
+    school.visible = offshore || d < (shelf ? 17 : mass ? 35 : 63)
     if (!school.visible) return
     for (let i = 0; i < N; i++) {
       const [a, b, c, e, f] = seeds[i],
@@ -448,7 +449,7 @@ export function fishSchool(world) {
           -3.8 + r * sin(a0),
         )
         dummy.rotation.set(0.19 * cos(a0), PI / 2 + a0, -0.38 * cos(a0 + 1.3 * c + 0.12 * t))
-        const length = (feature === 'jacks' ? 0.45 : 0.245) * (0.64 + 0.66 * e)
+        const length = (feature === 'jacks' ? 0.45 : offshore ? 0.3 : 0.245) * (0.64 + 0.66 * e)
         dummy.scale.set(length, length * (feature === 'jacks' ? 1 : 0.64), length)
       }
       if (shelf) {

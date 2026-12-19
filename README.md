@@ -22,6 +22,14 @@ Try the [15 m La Jolla Cove dive](https://nikolays.github.io/one-breath/?v=5.4#s
 
 Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.
 
+## Dahab · The Arch
+
+[**Swim the Arch**](https://nikolays.github.io/one-breath/?v=5.5#arch) opens an untimed, fictional swim. You can also choose **Explore → The Arch** or open it from Dahab’s site details. The competition line stays in the Blue Hole and overlooks the same 3D passage.
+
+Hold **Swim** or **W**, drag to steer or use the arrow keys, and press **S** to reverse. **Cruise** guides the swimmer until you take over. The first crossing earns 120 gear credits. **Return** brings you back. Use **R** to turn around, **C** for chase, first-person and side cameras, and **F** to save a clean JPEG. Select a monofin event in Dive setup to bring your equipped monofin.
+
+The approximate scale draws on [DeeperBlue’s description of the Arch](https://www.deeperblue.com/DIVING-DAHAB-BLUE-HOLE-ARCH/) and the coral detail on [SSI’s description of the reef](https://www.divessi.com/en/blog/technical-red-sea-dive-sites-7278.html). The shape, lighting, wildlife and controls are artistic choices. This scene has no breath timer, navigation data or real-world route guidance.
+
 ## Watch a broadcast
 
 [Watch Dean’s Blue Hole](https://nikolays.github.io/one-breath/?v=5.3#broadcast-0) · [Dahab](https://nikolays.github.io/one-breath/?v=5.3#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/one-breath/?v=5.3#broadcast-16) · [Pool race](https://nikolays.github.io/one-breath/?v=5.3#broadcast-4)

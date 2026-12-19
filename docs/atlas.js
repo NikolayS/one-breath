@@ -137,6 +137,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport }) 
         readings.map(([l, v]) => '<div><b>' + v + '</b><small>' + l + '</small></div>').join('') +
         '</div>' +
         stamp(mark) +
+        (s.id === 1 ? btn('arch', icon('water', 17) + 'Swim the Arch', 'secondary') : '') +
         '<div class="buttons">' +
         btn('locationFilm.' + id, icon('camera', 17) + 'Preview · ' + previewTarget(s) + ' m', 'secondary') +
         btn('configure.' + id, 'Dive setup', 'primary full') +

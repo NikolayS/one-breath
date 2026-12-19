@@ -133,6 +133,7 @@ function menuView() {
   pageOf('home', '')
   photo.style.backgroundImage = 'url(' + asset('assets/' + s.hero + '.webp') + ')'
   $('#place').textContent = s.place
+  $('#archLink').hidden = s.id !== 1
   const lines = titleLines(s.name)
   $('#name').classList.toggle('long', Math.max(...lines.map((x) => x.length)) > 9)
   $('#name').innerHTML = lines.map(esc).join('<br>')
@@ -669,6 +670,7 @@ function action(raw) {
     return close()
   }
   if (a === 'sound') return audioSwitch()
+  if (a === 'arch') return archTrip()
   if (a === 'fullscreen') {
     if (document.fullscreenElement) document.exitFullscreen()
     else if (document.documentElement.requestFullscreen)
@@ -2542,6 +2544,13 @@ async function exploration(section = 'Free swim') {
   } else {
     html +=
       '<div class="grid journeys">' +
+      '<article class="panel tourStage"><div class="surveyPhoto" style="' +
+      bg(sites[1]) +
+      '"></div><div class="stack"><div class="spread">' + label(sites[1].place) +
+      '<span class="gold">' + (state.archVisited ? 'Crossed ' + icon('check', 16) : coins(120)) +
+      '</span></div><h3>The Arch</h3><p>Leave the Blue Hole through a vaulted passage. Look back from the Red Sea.</p>' +
+      '<small>Virtual swim · No timer or breath meter</small>' +
+      btn('arch', icon('water', 20) + 'Swim the Arch', 'primary') + '</div></article>' +
       reserves
         .map((r, z) => {
           const s = sites[r.site],
@@ -2603,6 +2612,36 @@ function viewPhoto(key) {
       '</div></div>',
     true,
   )
+}
+async function archTrip() {
+  if (reviewing || inplay) return
+  close()
+  reviewing = true
+  game.hidden = false
+  menu.hidden = true
+  $('#world').hidden = true
+  game.innerHTML = '<div class="loading">Dahab · The Arch</div>'
+  function back() {
+    soundscape?.mute()
+    reviewing = false
+    if (location.hash === '#arch' && location.protocol !== 'file:')
+      history.replaceState(history.state, '', location.pathname + location.search)
+    game.replaceChildren()
+    game.hidden = true
+    menu.hidden = false
+    $('#world').hidden = false
+    if (screen === 'explore') exploration()
+  }
+  try {
+    const [{ exploreArch }] = await Promise.all([import('./arch-swim.js'), activateAudio()])
+    const event = events[state.code].style === 'mono' ? events.CWT : events.CWTB
+    game.replaceChildren()
+    exploreArch(game, state, loadout(state, event).perks, event.style, save, back, state.sound ? soundscape : null)
+  } catch (error) {
+    console.error(error)
+    back()
+    notify('The Arch could not open. Check WebGL 2 support and reload.')
+  }
 }
 async function expedition(zone) {
   if (reviewing || !surveyTools) return
@@ -2812,6 +2851,7 @@ function cupBoard() {
 // A venue link opens the same untimed preparation as Start dive. The
 // countdown and any scoring still require the player's first input.
 async function surfaceLink() {
+  if (location.hash === '#arch') return archTrip()
   const destination = /^#(surface|broadcast|swim)(?:-(\d{1,2}))?$/.exec(location.hash)
   if (!destination) return
   const id = destination[2] === undefined ? state.site : Number(destination[2])
