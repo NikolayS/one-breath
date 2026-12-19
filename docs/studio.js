@@ -87,7 +87,9 @@ export function preview(host, motion) {
     set(result) {
       if (actor) {
         scene.remove(actor.root)
-        actor.root.traverse((m) => m.geometry?.dispose())
+        // Keep the colour library and skin texture for the new rig. Release
+        // the old geometry, packed uniforms, joint data and shader programs.
+        releaseTree(actor.root, new Set(sea.mats.values()))
       }
       actor = new Athlete(scene, sea, result.kit.perks)
       style = result.style

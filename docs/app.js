@@ -1,3 +1,4 @@
+import { bindCamera, photoButton } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, saveProfile } from './profile.js'
@@ -772,7 +773,7 @@ const controls = [
   ],
   [
     'C',
-    'Cycle tracking, chase and first-person cameras. Drag to look around during preparation or orbit in tracking view. Scroll to zoom.',
+    'Cycle tracking, chase and first-person cameras. Drag to look around during preparation or orbit in tracking view. Scroll or pinch to zoom. Press H during preparation or replay to frame a photo. F saves a PNG.',
   ],
   ['P', 'Pause or resume. On mobile, tap the controls directly.'],
 ]
@@ -805,7 +806,7 @@ let frame = 0,
   lastFrame = 0,
   acc = 0,
   lastPrompt = '',
-  orbit = null,
+  cameraControls = null,
   scoreSaved = false,
   playHeld = false,
   simRate = 2,
@@ -881,6 +882,7 @@ async function start() {
       dive.race = new Race(dive, state.race, state.logs)
     }
     scene = new DiveScene(game, dive, state)
+    if (state.motion && state.view === 0) scene.arrivalTime = 0
   } catch (err) {
     console.error(err)
     leave()
@@ -912,6 +914,7 @@ async function start() {
       pretty(code, state.target) +
       '</small></div></div>' +
       '<div class="row tools">' +
+      photoButton +
       btn('rate', '<span id="rate">2×</span>', 'icon', 'title="Time scale"') +
       btn('view', icon('camera'), 'icon', 'title="Camera (C)" aria-label="Change camera"') +
       btn('audioGame', icon(state.sound ? 'sound' : 'mute'), 'icon', 'title="Audio" aria-label="Sound"') +
@@ -941,22 +944,10 @@ async function start() {
     powerDown()
   }
   thrust.onlostpointercapture = thrust.onpointerup = thrust.onpointercancel = powerUp
-  const can = game.querySelector('canvas')
-  can.onpointerdown = (ev) => {
-    if (state.view !== 0 && dive.phase !== 'ready') return
-    can.setPointerCapture(ev.pointerId)
-    orbit = [ev.clientX, ev.clientY]
-  }
-  can.onpointermove = (ev) => {
-    if (!orbit) return
-    scene.rotate(ev.clientX - orbit[0], ev.clientY - orbit[1])
-    orbit = [ev.clientX, ev.clientY]
-  }
-  can.onpointerup = can.onlostpointercapture = () => (orbit = null)
-  can.onwheel = (ev) => {
-    if (!state.view) scene.distance = clamp(scene.distance + ev.deltaY * 0.001, 0.58, 1.55)
-  }
-  can.ondblclick = () => scene.reset()
+  cameraControls = bindCamera(scene, {
+    canMove: () => state.view === 0 || dive.phase === 'ready',
+    canShoot: () => dive.phase === 'ready' && !paused,
+  })
   acc = 0
   lastFrame = performance.now()
   lastPrompt = '!!'
@@ -1317,6 +1308,7 @@ function pause(value = true) {
   powerUp()
   cancelAnimationFrame(frame)
   if (paused) {
+    cameraControls?.close()
     soundscape?.mute()
     show(
       'pause',
@@ -1346,6 +1338,8 @@ function leave() {
   cancelAnimationFrame(frame)
   powerUp()
   close()
+  cameraControls?.close()
+  cameraControls = null
   scene?.dispose()
   if (location.hash.startsWith('#surface') && location.protocol !== 'file:') {
     history.replaceState(history.state, '', location.pathname + location.search)
@@ -1408,6 +1402,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (!scene || dive.finished) return
+  if (!paused && cameraControls?.key(e)) return
   if (k === 'KeyP' || k === 'Escape') {
     e.preventDefault()
     if (!e.repeat) pause(!paused)

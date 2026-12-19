@@ -41,10 +41,7 @@ export function randGen(seed = 2983) {
     return seed / 4294967296
   }
 }
-export const common = `
-uniform float t, depth, fog, fade, isPool, dusk, mirrorPass;
-uniform vec3 tint, abyss;
-uniform sampler2D lightField;
+export const valueNoise = `
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);
  p3+=dot(p3,p3.yzx+33.33);
@@ -54,6 +51,12 @@ float noise(vec2 p){
  vec2 q=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(q),hash(q+vec2(1,0)),f.x),mix(hash(q+vec2(0,1)),hash(q+1.),f.x),f.y);
 }
+`
+export const common = `
+uniform float t, depth, fog, fade, isPool, dusk, mirrorPass;
+uniform vec3 tint, abyss;
+uniform sampler2D lightField;
+${valueNoise}
 float caustic(vec3 P){
  vec2 uv=(P.xz+P.y*vec2(.37,.23))*.46;
  vec2 a=texture2D(lightField,uv+vec2(t*.033,t*.017)).rg;

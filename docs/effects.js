@@ -73,3 +73,89 @@ export function entryCloud(world) {
     plume.rotation.y = d.pool && d.laps % 2 === 0 ? Math.PI : 0
   }
 }
+
+// The surface plume has a much shorter lifetime than the entrained air.
+// Evaluate each ballistic trajectory from event time for reversible playback.
+export function surfaceSpray(world) {
+  const n = world.low ? 48 : 132,
+    rng = randGen(705)
+  const seed = new Float32Array(n * 3)
+  for (let i = 0; i < seed.length; i++) seed[i] = rng()
+  const geom = new T.BufferGeometry()
+  geom.setAttribute('position', new T.BufferAttribute(seed, 3))
+  const hit = (world.impact = new T.Vector4(0, 0, 0, 0))
+  const uniforms = {
+    age: { value: 0 },
+    scale: { value: 720 },
+    strength: { value: 1 },
+    light: { value: 1 - world.sea.u.dusk.value * 0.63 },
+  }
+  const material = new T.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      uniform float age,strength,scale;
+      varying float gloss;
+      void main(){
+        float theta=6.2831853*position.x;
+        float dt=age-.245*position.y;
+        float speed=position.z;
+        float r=.082+.113*position.y+dt*(.28+.69*speed);
+        float height=dt*(strength*(.56+1.17*speed)-4.905*dt);
+        vec3 p=vec3(r*cos(theta),height,r*sin(theta));
+        vec4 view=modelViewMatrix*vec4(p,1.);
+        gl_Position=projectionMatrix*view;
+        float s=fract(position.y*173.);
+        gloss=.32+.62*s;
+        gl_PointSize=clamp(scale*(.0026+.0066*s*s)/max(.33,-view.z),1.,8.);
+        if(dt<.0||height<.003||view.z>-.30)gl_Position=vec4(2.,2.,2.,1.);
+      }`,
+    fragmentShader: `
+      varying float gloss;
+      uniform float light;
+      void main(){
+        vec2 v=2.*gl_PointCoord-1.;
+        float r=dot(v,v);
+        if(r>.94)discard;
+        float shine=1.-smoothstep(.09,.56,length(v-vec2(-.26,-.33)));
+        vec3 c=vec3(.72,.92,1.)*(.22+.64*r+.49*gloss+.12*v.y);
+        gl_FragColor=vec4(light*(c+shine*.74),1.);
+      }`,
+  })
+  const drops = new T.Points(geom, material)
+  drops.frustumCulled = false
+  world.scene.add(drops)
+  return (d, depart, surface) => {
+    const returning = d.up || surface || d.exitBlend > 0
+    const time = surface
+      ? 15 - d.deadline + (d.presentation || 0) + 0.18
+      : returning
+        ? 0.18 - d.d
+        : depart - (d.pool ? 0.18 : 0.27)
+    const on = world.state.motion && world.camera.position.y > -0.15 && time >= 0 && time < 1.34
+    drops.visible = on && time < 0.614
+    hit.w = 0
+    if (!on) return
+    // World-space impact at the point of immersion. Do not follow the
+    // athlete once underwater or the wave travels with the hips.
+    const z = d.pool
+      ? d.sta
+        ? 0.42
+        : returning
+          ? world.player.root.position.z
+          : (d.laps % 2 ? -1 : 1) * -22.61
+      : returning
+        ? -0.29
+        : 0.149
+    drops.position.set(d.pool ? 0 : returning ? 0.91 : 0.935, 0, z)
+    const energy = d.sta ? 0.46 : returning ? 0.72 : 1
+    hit.set(
+      drops.position.x,
+      z,
+      time,
+      energy * T.MathUtils.smoothstep(time, 0, 0.125) * (1 - T.MathUtils.smoothstep(time, 0.32, 1.34)),
+    )
+    uniforms.age.value = time
+    uniforms.strength.value = energy
+    uniforms.scale.value = world.renderer.domElement.height
+  }
+}

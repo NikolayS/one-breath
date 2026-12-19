@@ -161,6 +161,31 @@
             if (!Number.isFinite(world.camera.position.length() + world.camera.quaternion.length())) {
               throw new Error('Nonfinite camera pose ' + name)
             }
+            // The surface view is a camera at the actual eye position. Sample
+            // through the pike, before the judge takes over on surfacing.
+            if (state.view === 2 && phase !== 'finish' && !error) {
+              const eye = world.player.head.localToWorld(V(0, 0.096, 0.155))
+              if (eye.distanceTo(world.camera.position) > 0.001) {
+                errors.push(name + ' detached eye camera')
+                error = true
+              }
+              if (!site.pool && pos > 1.06 && pos < 1.9 && world.camera.getWorldDirection(V()).y > -0.68) {
+                errors.push(name + ' looking away from descent')
+                error = true
+              }
+            }
+            if (phase === 'start' && world.buoy && !error) {
+              for (const finger of world.player.arms[0].fingers) {
+                const tip = world.player.root.localToWorld(finger.at(-1).to.clone())
+                const on = world.buoy.worldToLocal(tip)
+                const gap = Math.hypot(Math.hypot(on.x, on.z) - 0.465, on.y - 0.014) - 0.154
+                if (gap < -0.003 || gap > 0.024) {
+                  errors.push(name + ' fingertip gap ' + Math.round(gap * 1000) + ' mm')
+                  error = true
+                  break
+                }
+              }
+            }
             const head = world.player.head
             if (phase === 'start' || phase === 'finish') {
               const lip = head.localToWorld(V(0, 0.029, 0.146))

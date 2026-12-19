@@ -133,8 +133,9 @@ function upperBody(body, p) {
   Spine.child(Hips, xyz(pitch(0.72, 0.131) * 0.78, yaw * 0.25))
   Spine1.child(Spine, xyz(pitch(1.46, 0.155), yaw * 0.7))
   Spine2.child(Spine1, xyz(pitch(2.41, 0.137), yaw, -0.036 * power * sin(phi) * (pull ? 1 : 0)))
-  const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.21 * signal
-  const nod = 0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98)
+  const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.21 * signal + p.glance
+  const nod =
+    0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98) + 0.131 * pulse(p.acknowledge, 0.59, 0.87, 0.89, 1.27)
   const chin =
     nod + 0.061 + 0.29 * entry + 0.27 * turn + 0.086 * power - 0.064 * pose - 0.135 * reach - 0.13 * p.breath
   Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw + look * 0.5))
@@ -237,6 +238,8 @@ function stroke(arm, p) {
       : V(s * (0.405 + 0.052 * scull), 0.364 + 0.051 * sin(time * 1.72), 0.299 + 0.064 * scull)
   hand.lerp(restingHand, smooth(pose))
   stretch *= 1 - smooth(pose)
+  // Ignore the pull or sled grip until the hand has left the float.
+  grip *= 1 - smooth(pose)
   open += pose * 0.63
   return { hand, stretch, grip, open, sweep }
 }
@@ -276,6 +279,8 @@ function arms(body, arm, p) {
   }
   const support = s < 0 && !pool && !p.safety ? pose * (1 - doff) : 0
   if (support > 0) {
+    if (p.anchor)
+      target.lerp(p.anchor, smooth((support - 0.62) / 0.35) * (1 - smooth((remove - 0.15) / 0.24)))
     pole.lerp(V(0.42, -0.16, 1), smooth((support - 0.32) / 0.68))
     pole.y -= 0.63 * sin(PI * support)
     pole.x -= 0.41 * sin(PI * support)
@@ -315,14 +320,14 @@ function arms(body, arm, p) {
   // Let go of the float while the forearm still points toward it.
   const resting =
     smooth((pose - 0.64) / 0.33) * (1 - smooth(doff / 0.68)) * (s < 0 && !pool && !p.safety ? 1 : 0)
-  const curl = clamp(grip * 0.96 + pinch * 0.83 + doff * 0.68 + tag * 0.18 + 0.42 * resting)
+  const curl = clamp(grip * 0.96 + pinch * 0.83 + doff * 0.68 + tag * 0.18 + 0.112 * resting)
   const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), high * 0.78)
   if (hold > 0) point.lerp(V(-s * 0.166, 0.054, 0.985), hold)
   if (pinch > 0) point.lerp(V(-0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
   if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), doff)
   if (ok > 0) point.lerp(V(0.13, 0.986, -0.1), ok)
   if (tag > 0) point.lerp(V(0.09, 0.99, -0.09), tag)
-  if (resting > 0) point.lerp(V(-0.84, -0.03, -0.44), resting)
+  if (resting > 0) point.lerp(V(-0.84, 0.032, -0.44), resting)
   point.normalize()
   // Parallel transport from a forward palm instead of projecting an arbitrary
   // pole onto the wrist. The projection could flip through 180° in recovery.
@@ -335,6 +340,13 @@ function arms(body, arm, p) {
   const ref = V(0, pose * 0.89, 1).normalize()
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
+  const contactAmount = p.gripFrame ? resting * (1 - smooth((remove - 0.15) / 0.24)) : 0
+  if (contactAmount > 0) {
+    const direction = V(-0.956, -0.045, -0.29).normalize()
+    const radial = V(-0.29, 0.054, 0.956).normalize()
+    const contact = frame(direction, radial).premultiply(p.gripFrame)
+    palm.slerp(contact, contactAmount)
+  }
   const handQ = palm.clone().multiply(arm.bind)
   const pronation = align(mid.unit.clone().applyQuaternion(handQ), fore).multiply(handQ)
   mid.set(elbow, pronation)
@@ -343,7 +355,7 @@ function arms(body, arm, p) {
   arm.end.quaternion.copy(palm)
   arm.mount.position.copy(wrist).addScaledVector(fore, -0.048)
   arm.mount.quaternion.copy(frame(fore, radial))
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount)
 }
 
 // Art-direct the distal phalanges in palm space. Tip-to-tip contact
@@ -375,7 +387,7 @@ const pinchShape = [
     [0.12, -0.86, -0.31],
   ],
 ]
-function fingers(arm, palm, open, curl, pinch, ok, high, head) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -389,6 +401,7 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head) {
       if (thumb) {
         desired.set(0.41 - 0.212 * k + 0.28 * open, 1, -s * (0.41 - 0.12 * high))
         desired.lerp(V(0.24 - 0.48 * k, 0.84, -s * (0.92 - 0.26 * k)), curl)
+        desired.z -= 0.232 * contact
         desired.lerp(V([0.85, 0.67, 0.04][k], [0.36, 0.68, 0.96][k], -s * [0.39, 0.33, 0.21][k]), ok)
       } else if (index) {
         desired.lerp(V([0.7, 0.9, 0.39][k], [0.64, -0.07, -0.84][k], -s * [0.31, 0.38, 0.34][k]), ok)
@@ -435,6 +448,10 @@ export function articulate(body, params) {
   const p = {
     style,
     rope: params.rope,
+    glance: params.glance || 0,
+    acknowledge: params.acknowledge || 0,
+    anchor: params.anchor,
+    gripFrame: params.gripFrame,
     voice: params.voice || 0,
     safety: body.safety,
     mouth: params.mouth || 0,

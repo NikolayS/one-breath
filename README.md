@@ -14,7 +14,13 @@ Select **Start dive** to join the safety swimmer at the surface. Drag in any cam
 
 The camera follows the diver back through the waterline. The game uses one simplified [AIDA-style sequence](https://aida-deutschland.de/wettkaempfe-in-deutschland/pool-wettkaempfe-im-apnoetauchen-die-wichtigsten-regeln/) for every discipline. Press **1** for mask removal, **2** for the hand signal and **3** for the spoken confirmation within the 15-second game window. The result and replay preserve the timing of your inputs, even when the animations need a moment to finish. The line is captioned. Audio uses an English voice when the device provides one locally. No microphone is used.
 
-[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
+[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.1#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5.1#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
+
+## Above the water
+
+The tracking camera opens wide at the shore, then moves in to the buoy. In first person the camera follows the swimmer’s eye position through entry and ascent. The view switches to the judge for the surface signals. During preparation, the wrist and palm follow the rocking float.
+
+Select the four-corner **Photo mode** icon or press **H** in preparation or a replay. A replay holds the current pose while you compose. Switch between **Orbit** and **Look**, drag, and scroll or pinch to zoom. Tap the picture to hide or restore controls. **Save photo** or **F** exports a PNG of the 3D scene. **H** or **Escape** returns to the previous framing. An active timed dive has no photo pause.
 
 ## Play
 
@@ -38,7 +44,9 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 | T           | Take the tag and turn, push off the wall, or end a swim early. |
 | 1, 2, 3     | Remove mask, show OK and give the verbal signal in order.      |
 | C           | Switch between tracking, chase and first-person views.         |
-| Pointer     | Drag to orbit, scroll to zoom, double click to center.         |
+| Pointer     | Drag to orbit, scroll or pinch to zoom, double click to center. |
+| H           | Open or close photo mode during preparation and replay.        |
+| F, R        | Save a photo or reset the framing in photo mode.               |
 | P or Escape | Pause or resume.                                               |
 | M           | Toggle audio while playing.                                    |
 
@@ -98,9 +106,9 @@ Encounters, reef geometry and wildlife routes are fictional. Explore is a game m
 
 ## Animation and environment
 
-The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](docs/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `docs/assets/swimmer.js`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc.
+The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](docs/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `docs/assets/swimmer.js`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc. A [generated skin texture](qa/character-art.md) is fitted to the head. The moving jaw, eyelids, gaze, droplets and reflected scenery come from the animation and shading code.
 
-Each location has a [generated panoramic waterline](qa/surface-art.md). The two swimmers, competition gear, waves, reflections and underwater scenery are rendered with Three.js and custom shaders. Dean’s Blue Hole and Dahab also have a separate seaward view. The other environments reuse the landscape around the back of the panorama. These scenes approximate their locations. They are not full photographic scans.
+Each location has a [generated panoramic waterline](qa/surface-art.md). The two swimmers, competition gear, waves, reflections and underwater scenery are rendered with Three.js and custom shaders. A second viewing direction covers the far side of each location. The sky and overhead pool structures extend past the top of the panorama. These are artistic reconstructions.
 
 ## Scope and sources
 
@@ -128,6 +136,7 @@ GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and 
 
 - `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
+- `node qa/eyes.mjs` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
 - `node qa/check.mjs --matrix` prints the gear and pacing comparison.
 - `node qa/season.mjs 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
 - `node qa/circuit.mjs 3605 /tmp/one-breath-circuit.ndjson` runs a separate real-time tour and progression test. It exercises the 3D rig at varied frame rates, upgrades gear, saves the simulated profile in memory and measures replay error. The long tests do not access player saves.

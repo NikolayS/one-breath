@@ -4,7 +4,7 @@ import { Horizon } from './horizon.js'
 import { FrameBudget } from './performance.js'
 import * as T from './assets/three.module.min.js'
 import { Sea, V, group, mesh, cyl, ell, cube, line, connect, randGen } from './ocean.js'
-import { entryCloud } from './effects.js'
+import { entryCloud, surfaceSpray } from './effects.js'
 import { Athlete, strokePose } from './diver.js'
 import { chamber, reefGarden } from './architecture.js'
 import { landmarks } from './landmarks.js'
@@ -409,7 +409,7 @@ export function fishSchool(world) {
     school.instanceMatrix.needsUpdate = true
   }
 }
-export function releaseTree(scene) {
+export function releaseTree(scene, retained = null) {
   const geo = new Set(),
     mat = new Set(),
     tex = new Set()
@@ -419,9 +419,17 @@ export function releaseTree(scene) {
     if (m.isInstancedMesh) m.dispose()
   })
   for (let m of mat) {
+    if (retained?.has(m)) continue
     if (m.map) tex.add(m.map)
     for (const [k, u] of Object.entries(m.uniforms || {}))
-      if (u.value?.isTexture && k !== 'lightField') tex.add(u.value)
+      if (
+        u.value?.isTexture &&
+        k !== 'lightField' &&
+        k !== 'coast' &&
+        k !== 'outlook' &&
+        !(retained && k === 'portrait')
+      )
+        tex.add(u.value)
     m.dispose()
   }
   for (let g of geo) g.dispose()
@@ -479,7 +487,9 @@ export class DiveScene {
       this.returnTag.rotation.x = 0.23
     }
     this.horizon = new Horizon(this)
+    this.sea.portraitReady = () => this.horizon.onLoad?.()
     this.bubbles = entryCloud(this)
+    this.spray = surfaceSpray(this)
     this.resize()
     this.render(0)
   }
@@ -514,10 +524,11 @@ export class DiveScene {
       body = this.player,
       root = body.root
     this.time += dt
+    if (this.arrivalTime != null && !this.framing) this.arrivalTime = Math.min(3.56, this.arrivalTime + dt)
     const t = this.time,
       depth = d.depth,
       pool = d.pool
-    const { ready, surface, rising, air, shot } = waterline(d)
+    const { ready, surface, rising, air, shot, depart } = waterline(d)
     const slipped = smooth(d.t / 2.13),
       up = d.up || (surface && !pool)
     const atTurn = d.t - d.turnAt,
@@ -559,7 +570,9 @@ export class DiveScene {
       roll = PI * u
       this.buoy.position.y = 0.011 + 0.011 * sin(2.1 * t + 0.39)
       this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
-      if (d.phase === 'plate') tilt = PI - 0.057
+      // Settle into the plate reach over the last metre and carry that
+      // attitude into the first part of the turn.
+      tilt = mix(tilt, PI - 0.057, pose.reach * (1 - smooth(u / 0.25)))
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
       lateral = air * 0.91 + turn * 0.33
       const headroom = -0.498 + 0.012 * sin(t * 2.12) + 0.033 * pose.breath
@@ -570,6 +583,11 @@ export class DiveScene {
       )
       root.rotation.order = 'XYZ'
       root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.18, air), 0.024 * sin(t * 0.76))
+    }
+    if (!pool && air > 0.62) {
+      // Anchor the resting hand in float coordinates while both bodies bob.
+      pose.anchor = root.worldToLocal(this.buoy.localToWorld(V(0.524, 0.208, 0.241)))
+      pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion)
     }
     if (d.e.style === 'pull') {
       const inverse = root.quaternion.clone().invert()
@@ -585,12 +603,16 @@ export class DiveScene {
     this.alpha = d.filmPhase ?? d.cycle
     pose.cycle = this.alpha
     body.animate(pose)
-    const first = this.state.view === 2 && !surface && (!up || shot < 0.015)
+    // Hold the swimmer's viewpoint until the airways clear the water.
+    // The protocol then cuts to the judge, who needs to see the face and hands.
+    const first = this.state.view === 2 && !surface
     root.visible = true
     body.firstPerson(first)
     root.updateMatrixWorld()
     if (!pool) {
-      const wrist = body.arms[0].end.getWorldPosition(V())
+      const arm = body.arms[0]
+      const wrist = arm.end.getWorldPosition(this.watch)
+      root.localToWorld(this.palm.copy(arm.fingers[2][1].pos))
       this.ring.position.y = clamp(wrist.y + 0.17, -d.target + 0.12, -0.32)
       connect(this.cord, wrist, V(0, this.ring.position.y, -0.49))
       // The equipment close-up omits the foreground line and its fittings.
@@ -625,6 +647,8 @@ export class DiveScene {
           power: 0.69 * (1 - tread),
           time: t + 0.7,
           up: true,
+          glance: tread * (0.091 * sin(0.78 * t) + 0.057 * cos(t * 0.32)),
+          acknowledge: pose.voice,
           pose: tread,
           breath: 0.34 * tread * sin(t * 1.28),
         })
@@ -651,47 +675,43 @@ export class DiveScene {
       cam.position.y = Math.min(-0.075, cam.position.y)
       if (pool) cam.position.y = Math.max(-2.36, cam.position.y)
       cam.lookAt(target)
-    } else if (first && shot > 0.013 && !up) {
-      // From the swimmer's eyes, look across the water to the safety diver,
-      // then roll forward with the pike instead of cutting to a deep camera.
-      const dir = V(0, 1, 0).applyQuaternion(root.quaternion)
-      const forward = V(0, 0, 1).applyQuaternion(root.quaternion)
-      const eye = body.head.getWorldPosition(V()).addScaledVector(dir, 0.106).addScaledVector(forward, 0.153)
-      cam.position.copy(eye)
-      const look = pool ? V(0, -0.08, lap) : V(-0.79, -0.108, -0.614)
-      const aim = dir
-        .clone()
-        .multiplyScalar(1.8)
-        .addScaledVector(forward, pool ? 0.23 : 0.62)
-        .normalize()
-      if (pool) look.z = lap
-      look.lerp(aim, 1 - shot).normalize()
-      cam.up
-        .copy(upAxis())
-        .lerp(forward.negate(), 1 - shot)
-        .normalize()
-      cam.fov = mix(83, 61, shot)
-      cam.updateProjectionMatrix()
-      cam.lookAt(eye.add(look))
-      cam.rotateY(this.yaw * shot)
-      cam.rotateX(-clamp(this.pitch, -0.36, 0.64) * shot)
     } else if (first) {
-      const dir = V(0, 1, 0).applyQuaternion(root.quaternion),
-        ahead = V(0, 0, 1).applyQuaternion(root.quaternion)
-      const eye = body.head.getWorldPosition(V()).addScaledVector(dir, 0.115).addScaledVector(ahead, 0.145)
-      eye.y = Math.min(-0.2, eye.y)
-      cam.position.copy(eye)
+      const dir = V(0, 1, 0).applyQuaternion(root.quaternion)
+      const ahead = V(0, 0, 1).applyQuaternion(root.quaternion)
+      cam.position.copy(body.head.localToWorld(V(0, 0.096, 0.155)))
       cam.up.copy(ahead).negate()
-      const fixation = eye
+      const focus = cam.position
         .clone()
         .addScaledVector(dir, 1.8)
         .addScaledVector(ahead, pool ? 0.23 : 0.62)
-      if (!pool) fixation.lerp(V(0, -d.target - 0.92, -0.336), smooth((d.d - d.target + 1.9) / 1.9) * (1 - u))
-      if (cam.fov !== 83) {
-        cam.fov = 83
+      if (!pool) focus.lerp(V(0, -d.target - 0.92, -0.336), smooth((d.d - d.target + 1.9) / 1.9) * (1 - u))
+      cam.lookAt(focus)
+      const fov = mix(83, 65, air)
+      if (cam.fov !== fov) {
+        cam.fov = fov
         cam.updateProjectionMatrix()
       }
-      cam.lookAt(fixation)
+      if (!pool && up && air > 0) {
+        // The shoulders rotate almost 180 degrees while reaching for the
+        // buoy. Looking at the safety swimmer must take one consistent arc
+        // even when the shortest path between two head poses flips sign.
+        const swim = cam.quaternion.clone()
+        const swing = 1 - (1 - air) ** 1.45
+        aimPitch(cam, mix(-PI, -1.64, swing), mix(Math.atan2(1.8, 0.62), -0.108, air))
+        cam.quaternion.slerp(swim, 1 - smooth(air / 0.31))
+      } else if (air > 0 || (!pool && !up && depart < 1.94)) {
+        const swim = cam.quaternion.clone()
+        // During the pike the neck counter-rotates against the folding
+        // torso. Start tracking the descending line before immersion.
+        const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
+        const yaw = pool ? root.rotation.y : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
+        const pitch = pool ? -0.08 - 0.25 * sin(PI * air) : -0.108 - 1.796 * entry
+        aimPitch(cam, yaw, pitch)
+        cam.rotateY(this.yaw * air)
+        cam.rotateX(-clamp(this.pitch, -0.36, 0.64) * air)
+        // Match the moving head at the end of the fold, including its roll.
+        cam.quaternion.slerp(swim, pool ? 1 - air : smooth((depart - 1.34) / 0.6))
+      }
     } else {
       cam.up.set(0, 1, 0)
       if (cam.fov !== 52 && !this.chamber) {
@@ -742,12 +762,44 @@ export class DiveScene {
       cam.lookAt(target)
     }
     if (shot > 0 && !this.followFin && !first) this.surfaceCamera(shot, t, air, target)
+    const framing = this.framing
+    const zoom = framing?.zoom ?? 1
+    if (cam.zoom !== zoom) {
+      cam.zoom = zoom
+      cam.updateProjectionMatrix()
+    }
+    if (framing?.free) {
+      cam.rotateY(framing.yaw)
+      cam.rotateX(framing.pitch)
+    }
     this.sea.update(t, depth, cam)
     this.particles.visible = this.state.motion && cam.position.y < 0
     this.bubbles(d)
+    this.spray(d, depart, surface)
     if (cam.position.y > -0.147) this.horizon.render(this)
     else this.renderer.render(this.scene, cam)
-    if (this.budget.sample(performance.now())) this.resize()
+    if (!this.capturing && this.budget.sample(performance.now())) this.resize()
+  }
+  // Re-render at print resolution only for the exposure. toBlob snapshots
+  // immediately even on browsers that release WebGL's back buffer at paint.
+  photograph(ready) {
+    const r = this.renderer
+    const density = r.getPixelRatio()
+    const target = Math.min(2880 / Math.max(this.w, this.h), Math.sqrt(4700000 / (this.w * this.h)))
+    this.capturing = true
+    try {
+      r.setPixelRatio(Math.max(density, target))
+      this.render(0)
+      r.domElement.toBlob(ready, 'image/png')
+    } finally {
+      try {
+        r.setPixelRatio(density)
+        this.render(0)
+      } finally {
+        this.capturing = false
+        this.budget.clock.reset()
+      }
+    }
   }
   surfaceCamera(shot, t, air, target) {
     const { camera: cam, dive: d } = this
@@ -755,21 +807,26 @@ export class DiveScene {
     const finish = d.phase === 'protocol' || d.finished || d.up
     const wide = this.w > this.h
     const bob = this.state.motion ? 0.012 * Math.sin(t * 0.94) : 0
+    const arrival =
+      this.arrivalTime != null && !finish && !this.state.view ? 1 - smooth(this.arrivalTime / 3.56) : 0
     const follow = finish ? air ** 1.45 : air ** 3.35
     const center = V(
       anchor.x - (d.pool || finish ? 0 : wide ? 0.431 : 0.103) * follow,
-      mix(anchor.y, 0.134 + bob, follow),
+      mix(anchor.y, 0.134 + bob + 0.173 * arrival, follow),
       anchor.z,
     )
     const chase = this.state.view === 1 && !finish
     const dist =
-      (chase ? 2.72 : finish ? 1.55 : 1.96) *
+      (chase ? 2.72 : finish ? 1.55 : 1.96 + 0.98 * arrival) *
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
       clamp(this.distance, 0.75, 1.86)
-    const orbit = (d.pool ? this.player.root.rotation.y : finish ? 0.31 : chase ? -0.68 : 0.19) + this.yaw
+    const orbit =
+      (d.pool ? this.player.root.rotation.y : finish ? 0.31 : chase ? -0.68 : 0.19) +
+      this.yaw -
+      0.346 * arrival
     const above = V(
       center.x + sin(orbit) * dist,
-      clamp((chase ? 0.78 : 0.355) + bob * 2 + this.pitch * 0.61, 0.12, 1.05),
+      clamp((chase ? 0.78 : 0.355) + 0.196 * arrival + bob * 2 + this.pitch * 0.61, 0.12, 1.05),
       center.z + cos(orbit) * dist,
     )
     const aim = target.lerp(center, shot)
@@ -783,6 +840,7 @@ export class DiveScene {
     cam.lookAt(aim)
   }
   dispose() {
+    this.sea.portraitReady = null
     this.horizon.dispose()
     this.budget.dispose()
     releaseTree(this.scene)
@@ -791,6 +849,7 @@ export class DiveScene {
     c.onpointerdown =
       c.onpointerup =
       c.onpointermove =
+      c.onpointercancel =
       c.onlostpointercapture =
       c.ondblclick =
       c.onwheel =
@@ -798,6 +857,11 @@ export class DiveScene {
     c.remove()
   }
 }
-function upAxis() {
-  return V(0, 1, 0)
+// Pitch through vertical in a moving frame. lookAt with a fixed world up
+// would roll the picture by half a turn as the eyes sweep over the line.
+function aimPitch(cam, yaw, pitch) {
+  const x = sin(yaw),
+    z = cos(yaw)
+  cam.up.set(-x * sin(pitch), cos(pitch), -z * sin(pitch))
+  cam.lookAt(V(x * cos(pitch), sin(pitch), z * cos(pitch)).add(cam.position))
 }

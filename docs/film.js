@@ -1,3 +1,4 @@
+import { bindCamera, photoButton } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { Dive, clamp, mix, smooth, clock } from './engine.js'
 import { sites } from './world.js'
@@ -155,7 +156,8 @@ export function playFilm(host, state, log, done) {
     running = true,
     animation = 0,
     last = performance.now(),
-    drag = null,
+    resumeFilm = false,
+    resumeOrbit = false,
     cinematic = !log.preview
   let atTime = Math.max(0, finish / 2)
   if (!s.pool) {
@@ -181,6 +183,7 @@ export function playFilm(host, state, log, done) {
       (s.e.style === 'mono'
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
         : '') +
+      photoButton +
       '<button id="orbit" class="chip selected">Orbit</button><button title="Camera" class="icon" id="filmCam">' +
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
@@ -202,8 +205,7 @@ export function playFilm(host, state, log, done) {
       '</div><div id="stamp"></div></div></div></div>',
   )
   const get = (x) => host.querySelector(x),
-    slider = get('input'),
-    can = get('canvas')
+    slider = get('input')
   // Nothing moves on a paused frame. Redraw it only after input, resize or
   // completion of the background texture request, including while scrubbing.
   let alive = true
@@ -255,6 +257,7 @@ export function playFilm(host, state, log, done) {
     scene.reset()
   }
   function key(e) {
+    if (cameraControls.key(e)) return
     if (e.code === 'Escape') {
       e.preventDefault()
       stop()
@@ -270,6 +273,7 @@ export function playFilm(host, state, log, done) {
     }
   }
   function stop() {
+    cameraControls.close()
     alive = false
     resize.disconnect()
     cancelAnimationFrame(animation)
@@ -291,23 +295,25 @@ export function playFilm(host, state, log, done) {
     ev.currentTarget.textContent = rate + '×'
   }
   slider.oninput = () => seek(+slider.value)
-  can.onpointerdown = (e) => {
-    orbit(false)
-    copy.view = 0
-    drag = [e.clientX, e.clientY]
-    can.setPointerCapture(e.pointerId)
-  }
-  can.onpointermove = (e) => {
-    if (!drag) return
-    wake()
-    scene.rotate(e.clientX - drag[0], e.clientY - drag[1])
-    drag = [e.clientX, e.clientY]
-  }
-  can.onpointerup = can.onlostpointercapture = () => (drag = null)
-  can.onwheel = (e) => {
-    orbit(false)
-    scene.distance = clamp(scene.distance + e.deltaY * 0.001, 0.57, 1.65)
-  }
+  const cameraControls = bindCamera(scene, {
+    canMove: () => true,
+    canShoot: () => true,
+    wake,
+    onMove: () => {
+      orbit(false)
+      copy.view = 0
+    },
+    freeze: () => {
+      resumeFilm = running
+      resumeOrbit = cinematic
+      play(false)
+      orbit(false)
+    },
+    resume: () => {
+      orbit(resumeOrbit)
+      play(resumeFilm)
+    },
+  })
   window.addEventListener('keydown', key)
   function frame(ts) {
     animation = 0

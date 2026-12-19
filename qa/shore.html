@@ -81,6 +81,7 @@
         last = 0,
         num = 0,
         panning = false
+      if (query.has('pose')) slider.value = query.get('pose')
       for (const site of sites) venue.add(new Option(site.name, site.id))
       for (const key in events) event.add(new Option(key, key))
       venue.value = query.get('site') || '0'
@@ -100,6 +101,7 @@
         d = new Dive({ site, code, target: dist, perks })
         reel = demo(code, site.id, dist, perks)
         world = new DiveScene(host, d, state)
+        world.distance = +(query.get('zoom') || 1)
       }
       setup()
       venue.onchange = setup
@@ -163,7 +165,39 @@
           d.presentation = d.protocol === 3 ? t : 0
         }
         world.yaw = panning ? world.yaw + dt * 0.35 : +(query.get('yaw') || 0)
+        world.pitch = +(query.get('pitch') || 0)
+        if (query.has('look')) world.framing = { yaw: 0, pitch: +query.get('look'), zoom: 1, free: true }
         world.render(dt)
+        if (query.has('png') && !num && world.horizon.uniforms.loaded.value) {
+          const canvas = world.renderer.domElement,
+            w = canvas.width,
+            h = canvas.height
+          world.photograph(async (blob) => {
+            const picture = await createImageBitmap(blob)
+            const thumb = document.createElement('canvas')
+            thumb.width = 320
+            thumb.height = Math.round((thumb.width * picture.height) / picture.width)
+            Object.assign(thumb.style, { position: 'fixed', left: '8px', bottom: '8px' })
+            document.body.append(thumb)
+            thumb.getContext('2d').drawImage(picture, 0, 0, thumb.width, thumb.height)
+            const summary = document.createElement('span')
+            summary.style.bottom = '50px'
+            summary.textContent =
+              blob.type +
+              ' · ' +
+              picture.width +
+              ' × ' +
+              picture.height +
+              ' · ' +
+              blob.size +
+              ' bytes · restored ' +
+              (canvas.width === w && canvas.height === h)
+            document.body.append(summary)
+            picture.close()
+          })
+          num = 1
+        }
+        if (query.has('png') && !num) return
         if (!(num++ % 30))
           report.innerText =
             mode +

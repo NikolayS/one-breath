@@ -1,6 +1,6 @@
 import * as T from './assets/three.module.min.js'
 import { asset } from './media.js'
-import { V } from './ocean.js'
+import { V, valueNoise } from './ocean.js'
 
 // Position of each shoreline in its 4-row panoramic atlas. The four strips
 // share a file request. Only the two active atlases are resident on the GPU.
@@ -53,9 +53,9 @@ export function shoreViews(id) {
   return [facing(id, horizons[id]), facing(back, reverseHeight[back - 70])]
 }
 
-const skyCode = `
+export const skyCode = `
 uniform sampler2D coast,outlook;
-uniform float offshore,loaded,north,dusk,enclosed;
+uniform float offshore,loaded,north,enclosed;
 uniform vec3 nearShore,farShore;
 // Cylindrical projection with denser sampling near the two main sightlines.
 // The sampling window stays within one atlas row even at the zenith.
@@ -65,6 +65,36 @@ vec2 shoreline(vec3 row,float lon,float lat,float curve){
  float shoulder=.26+row.z;
  if(h<shoulder)h=row.z+.26*exp((h-shoulder)/.26);
  return vec2(clamp(u,.004,.996),1.-(row.x+clamp(h,row.z,.973))*.25);
+}
+// Above the angular range of the shoreline, intersect a horizontal layer.
+// Both the camera and the mirror lenses see the same patterns in world space.
+vec3 overhead(vec3 ray,float lat){
+ vec2 p=ray.xz/max(.105,ray.y);
+ if(enclosed>.5){
+   vec2 tile=p*vec2(2.1,1.5);
+   vec2 grid=abs(fract(tile)-.5);
+   vec2 sub=abs(fract(tile*vec2(4.,1.))-.5);
+   float bar=smoothstep(.468,.496,max(grid.x,grid.y));
+   float ribs=smoothstep(.45,.49,sub.x);
+   float arch=smoothstep(.472,.499,abs(fract(tile.y*.333)-.5));
+   // Pick up the actual roof colour and brightness of this venue.
+   float row=1.-(nearShore.x+nearShore.z+.063)*.25;
+   vec3 ceiling=(texture2D(coast,vec2(.31,row)).rgb+texture2D(coast,vec2(.57,row)).rgb+texture2D(coast,vec2(.72,row)).rgb)/3.;
+   vec3 roof=mix(vec3(.365,.551,.641),vec3(.8,.94,1.),.42+.31*hash(floor(tile))+.23*ray.y);
+   roof=mix(ceiling*vec3(.93,.97,1.)*(.78+.27*ray.y),roof,smoothstep(.07,.73,ceiling.g)*.86);
+   roof*=1.-max(.17*ribs,max(.68*bar,.78*arch));
+   vec2 light=abs(fract(tile*vec2(.5,.3333))-.5);
+   roof+=vec3(.83,.92,1.)*(1.-smoothstep(.72,1.,max(light.x*3.,light.y*19.)));
+   return roof;
+ }
+ vec2 cloud=p*vec2(1.7,2.6)+vec2(2.23+.012*t,5.23);
+ float shade=.52*noise(cloud)+.265*noise(cloud*2.4)+.142*noise(cloud*5.73)+.073*noise(cloud*14.37);
+ float vapor=smoothstep(.53,.71,shade);
+ vec3 sky=mix(vec3(.457,.711,.948),vec3(.101,.33,.661),smoothstep(.13,1.36,lat));
+ float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
+ sky+=vec3(.47,.389,.28)*pow(solar,19.);
+ sky=mix(sky,mix(vec3(.85,.92,1.),vec3(.98,.99,1.),shade),.87*vapor);
+ return sky+vec3(1.,.93,.72)*(smoothstep(.9998,.99992,solar)+.72*pow(solar,460.));
 }
 vec3 panorama(vec3 ray){
  float longitude=atan(ray.x,-ray.z)-north;
@@ -83,9 +113,16 @@ vec3 panorama(vec3 ray){
    vec3 other=texture2D(outlook,shoreline(farShore,back,lat,curve)).rgb;
    c=mix(c,other,side);
  }
- float az=clamp((lat-.24)*2.4,0.,1.);
- vec3 high=mix(vec3(.27,.63,.93),vec3(.082,.305,.611),az);
- c=mix(c,high,(1.-enclosed)*.69*smoothstep(.4,.9,lat));
+ if(lat>.167){
+   float high=mix(nearShore.y-nearShore.z,farShore.y-farShore.z,side);
+   // Finish the transition before the atlas runs out of vertical detail.
+   float edge=clamp(.088+.271*high,.221,.34);
+   float line=edge-lat;
+   float trees=(1.-smoothstep(.02,.19,c.b-c.g))*(1.-enclosed);
+   float ridge=.019*noise(ray.xz*58.)+.009*noise(ray.xz*172.);
+   float blending=mix(1.-smoothstep(-.035,.105,line),1.-smoothstep(.0,.039,line+ridge-.005),trees);
+   c=mix(c,overhead(ray,lat),blending*smoothstep(.167,.223,lat));
+ }
  float warm=smoothstep(0.,.57,dusk);
  c=mix(c,c*vec3(1.13,.698,.498)+vec3(.072,.021,.04),warm);
  c=mix(c,c*vec3(.071,.20,.358)+vec3(.005,.022,.073),smoothstep(.56,1.,dusk));
@@ -104,13 +141,19 @@ void main(){
 }`
 
 const frag =
+  'uniform float dusk,t;\n' +
+  valueNoise +
   skyCode +
   `
 uniform sampler2D colorImage,distances,reflection,lightField;
 uniform mat4 mirrorView;
 uniform vec3 eye,tint,channel;
-uniform vec2 origin;
-uniform float t,nearClip,farClip,swell,mirrorOn;
+uniform vec2 origin,escort;
+uniform vec3 handL,handR;
+uniform vec4 contact;
+uniform float buoy,bodyNear,escortNear;
+uniform vec3 fabric;
+uniform float nearClip,farClip,swell,mirrorOn;
 varying vec3 eyeRay;
 varying vec2 at;
 
@@ -143,6 +186,12 @@ vec2 capillary(vec2 p){
  vec2 a=texture2D(lightField,p*.22+vec2(.047,.014)*t).rg;
  vec2 b=texture2D(lightField,p*vec2(.63,.85)-t*vec2(.019,.066)+a*.021).rg;
  return (a-.18)*.12+(b-.18)*.063;
+}
+// Short, dispersive ripples created by the actual moving hands.
+vec2 wake(vec2 spot,vec3 hand){
+ vec2 d=spot-hand.xz;
+ float r=length(d);
+ return d/(r+.018)*(.145*cos(61.*r-9.2*t)*exp(-6.1*r-12.*abs(hand.y)));
 }
 void main(){
  vec3 ray=normalize(eyeRay);
@@ -188,6 +237,35 @@ void main(){
  vec3 spot=eye+dist*ray;
  vec2 slope=wave.yz+capillary(spot.xz)*swell;
  slope+=vec2(.036*sin(spot.x*29.+spot.z*33.+4.*t),.039*sin(spot.x*44.-spot.z*16.-3.4*t))*swell;
+ float occlusion=0., bleed=0., crest=0.;
+ if(dist<6.){
+   vec2 here=spot.xz;
+   float nearFade=1.-smoothstep(4.1,6.,dist);
+   // Keep the water in the shade of each body cooler and darker.
+   float a=length((here-origin-vec2(.026,.037))*vec2(.76,1.));
+   float b=length(here-escort);
+   occlusion=.40*bodyNear*(1.-smoothstep(.126,.391,a))+.28*escortNear*(1.-smoothstep(.121,.343,b));
+   slope+=(wake(here,handL)+wake(here,handR))*nearFade;
+   if(buoy>.5){
+     vec2 radial=here+vec2(0.,.49);
+     float r=length(radial);
+     float edge=max(0.,abs(r-.465)-.154);
+     bleed=exp(-edge*17.);
+     occlusion+=.54*exp(-edge*7.2);
+     slope+=radial/(r+.04)*(.061*cos(49.*edge-4.2*t)*exp(-edge*5.8))*nearFade;
+   }
+   if(contact.w>.0){
+     vec2 d=here-contact.xy;
+     float r=length(d);
+     float band=r-.116-contact.z*.60;
+     float strength=contact.w*exp(-5.5*abs(band));
+     float ripple=sin(57.*band+wave.x*54.);
+     slope+=strength*(d/(.03+r)*ripple*.32+capillary(here*2.6)*2.8);
+     crest=strength*smoothstep(.06,.63,texture2D(lightField,here*1.35+wave.y*.03).b)*(.57+.36*ripple);
+   }
+   occlusion=clamp(occlusion*nearFade,0.,.74);
+   bleed*=nearFade;
+ }
  slope*=1.-.63*smoothstep(3.,19.,dist);
  vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 bounce=reflect(ray,normal);
@@ -217,7 +295,10 @@ void main(){
  transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
  transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));
  float sparkle=pow(max(0.,dot(bounce,normalize(vec3(-.62,.49,-.62)))),427.);
+ transmitted*=1.-occlusion;
+ reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
+ c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),crest*.73);
  c+=vec3(1.,.94,.78)*sparkle*(1.-dusk)*(1.-enclosed)*1.68;
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
  c=mix(c,panorama(ray),smoothstep(17.,82.,dist));
@@ -257,7 +338,7 @@ export class Horizon {
       nearShore: row(front),
       farShore: row(back),
     }
-    // Only the surface composite samples this atlas.
+    // The composite and the divers’ mirrored lenses sample the same sky.
     this.cols = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
     this.mirror = new T.WebGLRenderTarget(1, 1)
     this.cam = new T.PerspectiveCamera()
@@ -265,7 +346,10 @@ export class Horizon {
     this.scene = new T.Scene()
     this.ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
     for (const root of [world.player?.root, world.safety?.root, world.rival?.root, world.buoy]) {
-      root?.traverse((o) => o.layers.enable(1))
+      root?.traverse((o) => {
+        o.layers.enable(1)
+        if (o.material?.userData?.optical) Object.assign(o.material.uniforms, this.texture)
+      })
     }
     const unis = (this.uniforms = {
       ...this.texture,
@@ -283,6 +367,14 @@ export class Horizon {
       mirrorView: { value: new T.Matrix4() },
       eye: { value: world.camera.position },
       origin: { value: new T.Vector2() },
+      escort: { value: new T.Vector2() },
+      handL: { value: V() },
+      handR: { value: V() },
+      buoy: { value: 0 },
+      bodyNear: { value: 0 },
+      escortNear: { value: 0 },
+      contact: { value: new T.Vector4(0, 0, 0, 0) },
+      fabric: { value: new T.Color(world.dive.gear?.buoy || 0xff5527).convertLinearToSRGB() },
       swell: {
         value:
           site.pool || site.indoor
@@ -318,6 +410,16 @@ export class Horizon {
       this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
     }
     u.origin.value.set(player.root.position.x, player.root.position.z)
+    const nearby = (actor) =>
+      actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
+    const escort = world.safety || world.rival
+    if (escort) u.escort.value.set(escort.root.position.x, escort.root.position.z)
+    u.buoy.value = world.buoy && world.lineGroup.visible ? 1 : 0
+    u.bodyNear.value = nearby(player)
+    u.escortNear.value = nearby(escort)
+    player.arms[0].end.getWorldPosition(u.handL.value)
+    player.arms[1].end.getWorldPosition(u.handR.value)
+    if (world.impact) u.contact.value.copy(world.impact)
     c.updateMatrixWorld()
     u.unproject.value.copy(c.matrixWorld).setPosition(0, 0, 0).multiply(c.projectionMatrixInverse)
     sea.top.visible = false
@@ -328,7 +430,8 @@ export class Horizon {
       m.position.y *= -1
       const axis = c.getWorldDirection(V())
       axis.y *= -1
-      m.up.set(0, -1, 0)
+      m.up.set(0, 1, 0).applyQuaternion(c.quaternion)
+      m.up.y *= -1
       m.lookAt(axis.add(m.position))
       m.projectionMatrix.copy(c.projectionMatrix)
       m.updateMatrixWorld()

@@ -149,12 +149,12 @@ header {
   font-size: clamp(17px, 1.45vw, 28px);
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: .055em;
+  letter-spacing: 0.055em;
   gap: 10px;
 }
 .logo b {
   font-weight: 500;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
 }
 .logo img {
   width: 1.98em;
@@ -3312,5 +3312,108 @@ kbd {
     font-weight: 550;
     border-left: 1px solid #b8d5e061;
     padding-left: 10px;
+  }
+}
+
+/* Frame the original 3D view. Only the WebGL canvas goes into the PNG. */
+#hud:not(.ready) .photoLaunch,
+#game.framing > :is(.film, .shade, .fps, #hud) {
+  display: none;
+}
+.viewfinder {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: max(4vh, env(safe-area-inset-bottom), 14px);
+}
+.viewfinder[hidden],
+.viewfinder.clear {
+  display: none;
+}
+.photoTools,
+.lensHint {
+  border-radius: 40px;
+  background: #031825de;
+  border: 1px solid #d7f9ff3b;
+  backdrop-filter: blur(16px);
+  color: #f3fcff;
+}
+.photoTools {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px;
+}
+.photoTools :is(.icon, .chip, .primary) {
+  border-radius: 30px;
+  height: 39px;
+  font-size: 13px;
+  gap: 8px;
+}
+.photoTools .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 13px;
+}
+.photoTools .primary {
+  padding: 0 18px;
+}
+.photoTools .icon {
+  width: 39px;
+}
+#photoZoom {
+  min-width: 55px;
+  font-variant-numeric: tabular-nums;
+}
+.lensHint {
+  max-width: 88vw;
+  padding: 9px 18px;
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width: 540px) {
+  .photoTools .chip,
+  .photoTools .primary {
+    padding: 0 10px;
+  }
+  .photoTools {
+    gap: 4px;
+  }
+  .photoTools #aimLens svg {
+    display: none;
+  }
+  .film .diveHead > .row {
+    gap: 4px;
+  }
+  .film .diveHead .chip {
+    padding: 6px 9px;
+  }
+  .diveHead > :first-child {
+    min-width: 0;
+  }
+  .diveHead :is(strong, small) {
+    overflow-wrap: anywhere;
+  }
+  .diveHead > .row:last-child {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 369px) {
+  .photoTools #shutter svg {
+    display: none;
+  }
+  .film .diveHead {
+    left: 2vw;
+    right: 2vw;
+  }
+  .film .diveHead strong {
+    font-size: 12px;
   }
 }

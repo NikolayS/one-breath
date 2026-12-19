@@ -1,3 +1,4 @@
+import { skyCode } from './horizon.js'
 import * as T from './assets/three.module.min.js'
 import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.js'
 const { PI, sin, cos } = Math
@@ -14,6 +15,9 @@ void main(){
 }`
 const fragment =
   common +
+  `\n#ifdef GLASS\n` +
+  skyCode +
+  `\n#endif\n` +
   `
 varying vec3 P,N,paint,finish;
 void main(){
@@ -28,6 +32,13 @@ void main(){
  vec3 result=paint*((.54+.22*n.y+.63*nl)*light+finish.y);
  result+=light*finish.x*(focus*.74+.32*edge+.154*max(0.,r.y));
  result+=light*caustic(P)*(.18+.45*nl)*atSurface*.82;
+ if (cameraPosition.y>0.||mirrorPass>.5){
+   float rim=pow(1.-max(0.,dot(v,n)),4.);
+   float disc=pow(max(0.,dot(r,normalize(vec3(-.55,.78,.53)))),81.);
+   result=paint*(vec3(.49,.56,.64)+.74*nl+.17*n.y+finish.y);
+   result+=vec3(.69,.87,1.)*(rim*.48+.15*smoothstep(.35,.93,r.y)+.64*disc)*finish.x;
+ }
+ #ifdef GLASS
  if(finish.z>2.5){
    // Mirrored diving glass. Reflection changes with the view, even in the
    // fitting room. Low-elevation light reads the bevel against the skirt.
@@ -37,7 +48,16 @@ void main(){
    result*=.63;
    result+=vec3(.21,.86,.94)*(.12+.72*max(0.,r.y)+water*.4)+light*glint*.52;
    result+=vec3(.77,.49,.19)*pow(max(dot(r,normalize(vec3(.4,.53,.93))),0.),16.)*.74;
+   if (loaded>.5 && P.y>-.015){
+     vec3 land=panorama(r);
+     vec3 sea=mix(vec3(.038,.217,.255),vec3(.68,.906,.93),.15+water*.59+glint*.26);
+     vec3 env=mix(sea,land,smoothstep(-.016,.012,r.y));
+     vec3 metal=vec3(.43,.83,.92)+vec3(.43,.17,.03)*edge;
+     result=env*metal*(.74+.18*edge)+vec3(.018,.07,.09)+.085*glint;
+     result+=vec3(.6,.86,1.)*pow(max(0.,dot(r,normalize(vec3(-.46,.71,.51)))),142.);
+   }
  }
+ #endif
  result*= (1.-.48*fade)*(1.-.44*dusk);
  gl_FragColor=vec4(fogMix(result,P),1.);
 }`
@@ -57,6 +77,7 @@ export function batch(carrier, sea, select = () => true) {
   const attributes = ['position', 'normal', 'pigment', 'surface']
   for (const key of attributes) dst.setAttribute(key, new T.BufferAttribute(new Float32Array(3 * count), 3))
   const indices = []
+  let glass = false
   let offset = 0
   const v = V()
   for (const part of parts) {
@@ -65,6 +86,7 @@ export function batch(carrier, sea, select = () => true) {
     const nm = new T.Matrix3().getNormalMatrix(m)
     const u = part.material.uniforms,
       c = u.base.value
+    glass ||= u.pattern.value > 2.5
     const index = part.geometry.index
     for (let i = 0; i < position.count; i++) {
       const k = offset + i
@@ -84,16 +106,17 @@ export function batch(carrier, sea, select = () => true) {
   dst.setIndex(indices)
   const m = new T.ShaderMaterial({
     uniforms: { ...sea.u },
+    defines: glass ? { GLASS: 1 } : {},
     side: T.DoubleSide,
     vertexShader: vertex,
     fragmentShader: fragment,
   })
+  m.userData.optical = glass
   return mesh(carrier, dst, m)
 }
 
 function optical(body, side) {
   const { facegear: g, sea, kit } = body
-  const clip = kit.clip
   // Closed, swept frame with a flat brow and generous inward cut around
   // the nose pocket. Lens, silicone skirt and keeper share a common outline.
   const outline = new T.CatmullRomCurve3(
@@ -111,7 +134,7 @@ function optical(body, side) {
     ].map(([x, y]) => V(side * x, y, 0)),
     true,
   )
-  const center = V(side * 0.038, 0.74, 0.182)
+  const center = V(side * 0.038, 0.74, 0.177)
   function lensPoint(t, scale, z) {
     const w = outline.getPoint(t)
     const x = (w.x - center.x) * scale + center.x
@@ -141,9 +164,9 @@ function optical(body, side) {
     plastic = sea.mat(0x202e38, 0.66, 0.035)
   const glass = sea.mat(0x0c4b60, 1, 0.12, 3)
   sweep(skirt, [
-    [0.92, -0.038],
-    [1.21, -0.03],
-    [1.18, -0.021],
+    [0.92, -0.032],
+    [1.18, -0.027],
+    [1.15, -0.018],
     [1.11, 0.003],
     [1.02, 0.01],
     [0.94, 0.01],
@@ -182,6 +205,57 @@ function optical(body, side) {
     line(g, skirt, 0.004, pts, 25, 6)
   }
 }
+// A soft, hollow skirt is narrow at the bridge and flares over the
+// nostrils. Each ring follows its own width, depth and fore-aft offset.
+function pocket(parent, material) {
+  const rows = [
+    // Height, half width, back and front
+    [687, 6, 157, 174],
+    [688, 14, 150, 184],
+    [690, 20, 148, 190],
+    [693, 22, 147, 194],
+    [698, 21, 146, 196],
+    [703, 19, 146, 197],
+    [708, 16, 146, 196],
+    [718, 14, 148, 193],
+    [728, 12.6, 150, 190],
+    [736, 12, 151, 189],
+    [743, 14.2, 152, 188],
+    [749, 15, 158, 188],
+    [752, 13, 162, 186],
+    [754, 11, 164, 183],
+    [755, 6, 168, 180],
+    [755.5, 0.3, 172, 173],
+  ]
+  const pts = [],
+    indices = [],
+    n = 32
+  for (let j = 0; j < rows.length; j++) {
+    const [h, w, rear, front] = rows[j]
+    const flare = Math.exp(-(((h - 696) / 8.7) ** 2))
+    for (let i = 0; i < n; i++) {
+      const a = (TAU * i) / n,
+        s = sin(a),
+        c = cos(a)
+      const trough = 3.2 * flare * s * s * Math.max(c, 0)
+      pts.push(
+        0.001 * w * s * (1 + flare * 0.14 * c),
+        0.001 * (h + flare * s * s * 1.8),
+        0.001 * ((front + rear) * 0.5 + c * (front - rear) * 0.5 - trough),
+      )
+      if (j > 0) {
+        const k = j * n + i,
+          l = j * n + ((i + 1) % n)
+        indices.push(k - n, l - n, k, k, l - n, l)
+      }
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  mesh(parent, geo, material)
+}
 function headgear(body) {
   const { sea, kit } = body
   const head = body.head,
@@ -194,14 +268,33 @@ function headgear(body) {
   const dark = sea.mat(0x101923, 0.5)
   const hard = sea.mat(0x212f3d, 0.63)
   const trim = sea.mat(kit.mask || 0x42dad7, 0.65, 0.27)
-  cube(shell, dark, 0, 0.747, 0.182, 0.023, 0.025, 0.017)
-  cube(shell, hard, 0, 0.75, 0.191, 0.022, 0.013, 0.004)
-  // Pliable pinch pocket tapers from the flared base up to the bridge.
-  const nose = cyl(shell, dark, 0, 0.716, 0.171, 0.012, 0.056, 0.026, 28)
-  nose.rotation.x = -0.216
-  nose.scale.z = 1.08
-  ell(shell, dark, 0, 0.692, 0.176, 0.025, 0.009, 0.027)
-  cube(shell, trim, 0, 0.751, 0.194, 0.011, 0.002, 0.0017)
+  pocket(shell, dark)
+  line(
+    shell,
+    hard,
+    0.0046,
+    [
+      [-0.017, 0.751, 0.182],
+      [-0.008, 0.75, 0.187],
+      [0, 0.748, 0.188],
+      [0.008, 0.75, 0.187],
+      [0.017, 0.751, 0.182],
+    ],
+    18,
+    9,
+  )
+  line(
+    shell,
+    trim,
+    0.00096,
+    [
+      [-0.012, 0.75, 0.191],
+      [0, 0.748, 0.192],
+      [0.012, 0.75, 0.191],
+    ],
+    12,
+    7,
+  )
   if (kit.clip) {
     line(shell, sea.mat(kit.clip, 0.76, 0.47), 0.0037, [
       [-0.022, 0.701, 0.182],

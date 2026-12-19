@@ -151,6 +151,8 @@ export function strokePose(d, cycle, time) {
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   return {
     style: d.e.style,
+    // The athlete looks toward the safety swimmer before facing the line.
+    glance: ready ? -0.42 * (1 - final) * smooth((Math.sin(time * 0.94 - 0.94) - 0.34) / 0.61) : 0,
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
     signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
     cycle,
