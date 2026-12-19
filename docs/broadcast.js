@@ -58,7 +58,12 @@ export function pilot(d, chamber, motion, time) {
   const location = V(Math.cos(az) * distance, y, Math.sin(az) * distance)
   const turn = d.up ? smooth((d.t - d.turnAt) / 1.8) : 0
   const aim = V(0.36 * (1 - full), -Math.max(1.19, d.d) + mix(0.21, -0.287, turn), -0.16 - 0.18 * rise)
-  const height = 4.21 + 0.31 * rise + 0.19 * approach + 0.41 * (1 - full) + (chamber ? 0.17 : 0)
+  // Tip the lens toward the shelf during the final metres at the Shores.
+  const shelf = d.site?.feature === 'canyon' && d.target <= 15 ? approach : 0
+  location.y += 0.97 * shelf
+  aim.y -= 0.42 * shelf
+  const height =
+    4.21 + 0.96 * shelf + 0.31 * rise + 0.19 * approach + 0.41 * (1 - full) + (chamber ? 0.17 : 0)
   // Widen before the turn to keep the boot and fin arc on a phone.
   const width = 2.98 + 1.08 * Math.max(approach, Math.sin(Math.PI * turn))
   return { location, aim, height, width }
@@ -92,10 +97,10 @@ export function broadcastShot(world, path, water) {
   if (above) {
     const push = ready && d.phase === 'count' ? smooth(1 - d.count / 3) : 0
     const end = finish && !d.recover
-    const x = pool ? pos.x : end ? 0.91 : 0.54
+    const x = pool || end ? pos.x : 0.68
     const z = pool ? pos.z : -0.32
     const a = pool ? player.root.rotation.y + 0.36 : end ? 0.26 : -0.22 + 0.32 * push
-    const dist = (end ? 1.76 : 2.66 - 0.38 * push) * Math.max(1, 0.75 / cam.aspect)
+    const dist = (end ? (narrow ? 1.95 : 1.76) : 2.66 - 0.38 * push) * Math.max(1, 0.75 / cam.aspect)
     focus.set(
       x + (end ? 0 : 0.09 * push),
       0.092 + bob - 0.2 * (!finish && !ready ? smooth(depart / 0.6) : 0),

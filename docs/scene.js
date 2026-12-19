@@ -13,6 +13,13 @@ import { clamp, mix, smooth } from './engine.js'
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
   forward = V(0, 0, 1)
+// The resting hand follows the sloping outside of the tube. Roll the entire
+// contact patch about the local tube tangent so the wrist, palm and fingertips
+// stay registered to one surface even as the buoy pitches under the arm.
+const tubeRadius = V(0.524, 0, 0.241).normalize()
+const tubeCentre = tubeRadius.clone().multiplyScalar(0.465).setY(0.014)
+const gripRoll = new T.Quaternion().setFromAxisAngle(V().crossVectors(up, tubeRadius), 0.75)
+const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre)
 let renderer
 export function sharedRenderer() {
   if (!renderer)
@@ -289,7 +296,8 @@ export function fishSchool(world) {
   const feature = world.dive.site.feature,
     tank = world.dive.site.design?.style === 'aquarium',
     mass = feature === 'sardines' || feature === 'jacks'
-  const N = mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
+  const shelf = feature === 'canyon'
+  const N = shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
   const pos = [],
     uv = [],
     indices = []
@@ -341,13 +349,15 @@ export function fishSchool(world) {
   geo.computeVertexNormals()
   const mat = sea
     .mat(
-      tank
-        ? 0xf7cc47
-        : world.dive.site.water === 'kelp'
-          ? 0xff6a19
-          : world.dive.site.water === 'dahab'
-            ? 0xe5ae66
-            : 0x8bb5c3,
+      shelf
+        ? 0x88947f
+        : tank
+          ? 0xf7cc47
+          : world.dive.site.water === 'kelp'
+            ? 0xff6a19
+            : world.dive.site.water === 'dahab'
+              ? 0xe5ae66
+              : 0x8bb5c3,
       0.97,
       world.dive.site.water === 'kelp' ? 0.34 : 0.09,
     )
@@ -366,7 +376,7 @@ export function fishSchool(world) {
   const seeds = Array.from({ length: N }, () => [rng(), rng(), rng(), rng(), rng()])
   const dummy = new T.Object3D()
   world.school = (t, d) => {
-    school.visible = d < (mass ? 35 : 63)
+    school.visible = d < (shelf ? 17 : mass ? 35 : 63)
     if (!school.visible) return
     for (let i = 0; i < N; i++) {
       const [a, b, c, e, f] = seeds[i],
@@ -392,6 +402,17 @@ export function fishSchool(world) {
         dummy.rotation.set(0.19 * cos(a0), PI / 2 + a0, -0.38 * cos(a0 + 1.3 * c + 0.12 * t))
         const length = (feature === 'jacks' ? 0.45 : 0.245) * (0.64 + 0.66 * e)
         dummy.scale.set(length, length * (feature === 'jacks' ? 1 : 0.64), length)
+      }
+      if (shelf) {
+        const arc = t * 0.145 + 3.2 * (i >> 1) + 0.14 * e
+        const depth = Math.min(3.8 + (i >> 1) * 3, (world.dive.target || 5) - 1.6)
+        dummy.position.set(
+          -3.8 + 1.42 * cos(arc) - 0.71 * b,
+          -depth + 0.54 * sin(arc + a) - 0.32 * c,
+          5.6 * sin(arc) + 0.76 * i,
+        )
+        dummy.rotation.set(0.05 * sin(t + b), Math.atan2(5.6 * cos(arc), 1.42 * sin(arc)), 0.03 * cos(t + e))
+        dummy.scale.setScalar(0.17 + 0.17 * f)
       }
       if (tank) {
         const angle = phase + t * 0.082 + a * 0.95 + g * 0.7,
@@ -577,7 +598,7 @@ export class DiveScene {
       // attitude into the first part of the turn.
       tilt = mix(tilt, PI - 0.057, pose.reach * (1 - smooth(u / 0.25)))
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
-      lateral = air * 0.91 + turn * 0.33
+      lateral = air * 1.067 + turn * 0.33
       const headroom = -0.498 + 0.012 * sin(t * 2.12) + 0.033 * pose.breath
       root.position.set(
         lateral,
@@ -585,12 +606,12 @@ export class DiveScene {
         mix(0.026 * sin(t * 0.64) - (d.e.style === 'pull' ? 0.044 : 0), -0.347, air),
       )
       root.rotation.order = 'XYZ'
-      root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.18, air), 0.024 * sin(t * 0.76))
+      root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.012, air), 0.024 * sin(t * 0.76))
     }
     if (!pool && air > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.
-      pose.anchor = root.worldToLocal(this.buoy.localToWorld(V(0.524, 0.208, 0.241)))
-      pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion)
+      pose.anchor = root.worldToLocal(this.buoy.localToWorld(gripPoint.clone()))
+      pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion).multiply(gripRoll)
     }
     if (d.e.style === 'pull') {
       const inverse = root.quaternion.clone().invert()
@@ -634,6 +655,7 @@ export class DiveScene {
       }
       this.school?.(t, depth)
       this.animalPass?.(t, depth)
+      this.shadows?.[3].copy(root.position)
       const s = this.safety
       const meeting = Math.min(23, d.target * 0.72)
       // Keep the safety swimmer at the buoy through the descent. Meet
@@ -766,6 +788,7 @@ export class DiveScene {
         cam.fov = (2 * Math.atan(Math.tan((26 * PI) / 180) / scale) * 180) / PI
         cam.updateProjectionMatrix()
       }
+      if (this.shoreFloor) camAt.y = Math.max(camAt.y, 0.57 - this.shoreFloor(camAt.x, camAt.z))
       cam.position.copy(camAt)
       cam.lookAt(target)
     }
@@ -820,13 +843,13 @@ export class DiveScene {
       this.arrivalTime != null && !finish && !this.state.view ? 1 - smooth(this.arrivalTime / 3.56) : 0
     const follow = finish ? air ** 1.45 : air ** 3.35
     const center = V(
-      anchor.x - (d.pool || finish ? 0 : wide ? 0.431 : 0.103) * follow,
+      anchor.x - (d.pool ? 0 : finish ? (wide ? 0 : 0.042) : wide ? 0.505 : 0.158) * follow,
       mix(anchor.y, 0.134 + bob + 0.173 * arrival, follow),
       anchor.z,
     )
     const chase = this.state.view === 1 && !finish
     const dist =
-      (chase ? 2.72 : finish ? 1.55 : 1.96 + 0.98 * arrival) *
+      (chase ? 2.72 : finish ? (wide ? 1.55 : 1.76) : 1.96 + 0.98 * arrival) *
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
       clamp(this.distance, 0.75, 1.86)
     const orbit =

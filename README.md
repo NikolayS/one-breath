@@ -2,7 +2,7 @@
 
 [**Play in your browser**](https://nikolays.github.io/abyss-freedive/) · [**Browse the field guide**](https://nikolays.github.io/abyss-freedive/guide/)
 
-Dive at 69 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife on three reefs. Upgrade your equipment with in-game credits. The field guide covers the sites, 568 athletes, 103 equipment brands and 15 disciplines.
+Dive at 69 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife at four free-swim sites. Upgrade your equipment with in-game credits. The field guide covers the sites, 568 athletes, 103 equipment brands and 15 disciplines.
 
 A single-player Three.js freediving game for WebGL 2 browsers. The default is a 30 m training dive at Dean’s Blue Hole with manual equalization. Choose **How to play → Watch demo** for an orbiting replay. For a gentle first attempt, enable **Automatic equalization** in Dive setup.
 
@@ -14,11 +14,11 @@ Select **Start dive** to join the safety swimmer at the surface. Drag in any cam
 
 The camera follows the diver back through the waterline. The game uses one simplified [AIDA-style sequence](https://aida-deutschland.de/wettkaempfe-in-deutschland/pool-wettkaempfe-im-apnoetauchen-die-wichtigsten-regeln/) for every discipline. Press **1** for mask removal, **2** for the hand signal and **3** for the spoken confirmation within the 15-second game window. The result and replay preserve the timing of your inputs, even when the animations need a moment to finish. The line is captioned. Audio uses an English voice when the device provides one locally. No microphone is used.
 
-[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.2#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5.2#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
+[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.3#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5.3#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
 
 ## Watch a broadcast
 
-[Watch Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.2#broadcast-0) · [Dahab](https://nikolays.github.io/abyss-freedive/?v=5.2#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/abyss-freedive/?v=5.2#broadcast-16) · [Pool race](https://nikolays.github.io/abyss-freedive/?v=5.2#broadcast-4)
+[Watch Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-0) · [Dahab](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-16) · [Pool race](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-4)
 
 **Watch broadcast** on the home screen starts a demonstration at the selected venue with a loaner PRO Monofin 4X. This leaves your equipment, credits and logbook untouched. Press **B** or tap the broadcast icon to switch cameras on your own dive, a demonstration or a saved replay. You can also set **Broadcast** as your starting view in Settings.
 
@@ -28,7 +28,7 @@ During broadcast playback, move the pointer or tap to reveal the controls. In br
 
 ## Above the water
 
-The tracking camera opens wide at the shore, then moves in to the buoy. In first person the camera follows the swimmer’s eye position through entry and ascent. The view switches to the judge for the surface signals. During preparation, the wrist and palm follow the rocking float.
+The tracking camera opens wide at the shore, then moves in to the buoy. In first person the camera follows the swimmer’s eye position through entry and ascent. The view switches to the judge for the surface signals. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
 
 Select the four-corner **Photo mode** icon or press **H** in preparation or a replay. A replay holds the current pose while you compose. Switch between **Orbit** and **Look**, drag, and scroll or pinch to zoom. Tap the picture to hide or restore controls. **Save photo** or **F** exports a PNG of the 3D scene. **H** or **Escape** returns to the previous framing. An active timed dive has no photo pause.
 
@@ -100,7 +100,11 @@ In Gear shop → Tune kit, drag the animated swimmer to rotate. Toggle between y
 
 ## Explore
 
-Choose one of three reef environments. Photograph nine subjects for up to 27 stars. Center the animal, give it space, and wait for a broadside view. A new star is worth 90 credits. The album keeps a JPEG for each subject in browser storage when available. Select a photo and use **Save JPEG** for a copy outside the game.
+[Free swim at La Jolla Shores](https://nikolays.github.io/abyss-freedive/?v=5.3#swim-31) · [Watch the 10 m dive](https://nikolays.github.io/abyss-freedive/?v=5.3#broadcast-31)
+
+La Jolla Shores opens on a sandy shelf in green water. The game sets visibility to about 6 m and places deeper lines off the canyon edge. Look for leopard sharks cruising low over the sand, a bat ray and a California halibut. Market squid visit briefly and are optional. La Jolla Cove keeps its separate kelp forest. The scenes draw on [local dive descriptions](https://xray-mag.com/content/my-favorite-shore-dive-contributors-picks), [Birch Aquarium's shark guide](https://aquarium.ucsd.edu/newsroom/southern-californian-sharks-rays-birch-aquarium) and [UC San Diego’s observations of market squid](https://jaffeweb.ucsd.edu/blog/2011/12/12/market-squid-runs-off-la-jolla-shores-beach/). Bottom contours, visibility, timing and animal paths are simulated.
+
+Choose one of four free-swim locations. Photograph twelve subjects for up to 36 stars. Center the animal, give it space, and wait for a broadside view. A new star is worth 90 credits. The album keeps a JPEG for each subject in browser storage when available. Select a photo and use **Save JPEG** for a copy outside the game.
 
 | Control        | Action                                         |
 | -------------- | ---------------------------------------------- |
@@ -149,6 +153,7 @@ GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and 
 - `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
 - `node qa/broadcast.mjs` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
+- `node qa/float.mjs` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
 - `node qa/eyes.mjs` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
 - `node qa/check.mjs --matrix` prints the gear and pacing comparison.
 - `node qa/season.mjs 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.

@@ -9,6 +9,7 @@ import { events } from '../engine.js'
 import { watchlist } from '../pools.js'
 
 function photo(id) {
+  if (id === 31) return [9, 1, 68, 50]
   const n = id < 4 || id >= 66 ? 2 : 3
   const i = id >= 66 ? id - 66 : tileIndex(id) % (n * n)
   return [
@@ -182,7 +183,7 @@ export function mountGuide(db, recordNotes) {
       (Number.isInteger(a.venue) && game
         ? '<a class="surface" href="' +
           esc(game) +
-          '?v=5.2#surface-' +
+          '?v=5.3#surface-' +
           a.venue +
           '" aria-label="Start at the surface at ' +
           esc(a.name) +

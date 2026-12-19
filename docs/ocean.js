@@ -53,7 +53,7 @@ float noise(vec2 p){
 }
 `
 export const common = `
-uniform float t, depth, fog, fade, isPool, dusk, mirrorPass;
+uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
 ${valueNoise}
@@ -72,7 +72,7 @@ vec3 underwater(vec3 rd){
  vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(rd.y)/1.38+.512);
  vec2 at=clamp(uv,.003,.997);
  vec3 pic=texture2D(sky,at).rgb;
- float coverage=smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y+.085);
+ float coverage=(1.-sandyShelf)*smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y+.085);
  float light=1.-smoothstep(1.,42.,depth);
  vec3 col=mix(deep(rd),pic,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
  // Angular width of wave-focused light shafts decreases with distance.
@@ -81,7 +81,7 @@ vec3 underwater(vec3 rd){
  beams+=.63*noise(vec2(slope*71.-.15*t,rd.y*.25+t*.12));
  beams+=.33*noise(vec2(slope*139.+t*.33,rd.y*.25-t*.21));
  beams=pow(max(0.,beams-.49),2.)*.17*light;
- col+=tint*beams*max(.01,.55+rd.y)*max(.0,-rd.x);
+ col+=tint*beams*max(.01,.55+rd.y)*max(.0,-rd.x)*(1.-.72*sandyShelf);
  col=mix(col,col*vec3(.92,.48,.49)+vec3(.15,.05,.065)*smoothstep(.02,.65,rd.y)*light,clamp(dusk*1.8,0.,1.));
  col=mix(col,col*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
  return col;
@@ -90,7 +90,9 @@ vec3 fogMix(vec3 c,vec3 p){
  if(mirrorPass>.5&&p.y<-.01) discard;
  vec3 r=p-cameraPosition;
  if(cameraPosition.y>0.||mirrorPass>.5) return c;
- float atten=1.-exp(-pow(max(length(r)-1.,.0)*fog,1.48));
+ float span=max(length(r)-1.,.0);
+ // Contrast falls off more rapidly just past the near field on the shelf.
+ float atten=1.-exp(-pow(span*fog,mix(1.48,2.08,sandyShelf)));
  return mix(c,deep(normalize(r))*(1.-dusk*.82),min(.99,atten));
 }
 `
@@ -300,6 +302,8 @@ export class Sea {
     this.scene = scene
     this.tex = tex
     lightField ||= lightMap()
+    this.shelf = site.feature === 'canyon'
+    this.visibility = site.vis
     const kelp = site.water === 'kelp'
     const spring = site.feature === 'platform' || site.feature === 'skylight'
     const shallow = kelp
@@ -333,8 +337,9 @@ export class Sea {
       fade: { value: 0 },
       fog: { value: 1.96 / site.vis },
       isPool: { value: pool || site.indoor ? 1 : 0 },
-      tint: { value: vec(shallow) },
-      abyss: { value: vec(deep) },
+      sandyShelf: { value: this.shelf ? 1 : 0 },
+      tint: { value: vec(this.shelf ? 0x80be94 : shallow) },
+      abyss: { value: vec(this.shelf ? 0x154931 : deep) },
       lightField: { value: lightField },
       sky: { value: tex },
     }
@@ -365,6 +370,9 @@ export class Sea {
   }
   update(t, d, camera) {
     this.u.t.value = t
+    if (this.shelf)
+      this.u.fog.value =
+        (1.45 + 0.107 * Math.sin(d * 0.78 + t * 0.13) + 0.14 * Math.cos(t * 0.22)) / this.visibility
     this.u.depth.value = d
     this.u.fade.value =
       1 - (1 - 0.5 * this.u.dusk.value) * Math.exp(-Math.max(0, d - 4) * (this.indoor ? 0.012 : 0.031))

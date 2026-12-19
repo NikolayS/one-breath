@@ -8,6 +8,7 @@ import { Dive, range } from '../docs/engine.js'
 import { landmarks } from '../docs/landmarks.js'
 import { fishSchool, releaseTree } from '../docs/scene.js'
 import { chamber } from '../docs/architecture.js'
+import { shoreDepth } from '../docs/habitat.js'
 import { Sea } from '../docs/ocean.js'
 const real = sites.filter((x) => !x.pool)
 assert.equal(real.length, 69)
@@ -96,6 +97,26 @@ for (const s of sites) {
       assert(s.limit + 1.5 < s.max)
     } else landmarks(w)
     fishSchool(w)
+    if (s.id === 31) {
+      assert.equal(s.water, 'open')
+      assert.equal(s.vis, 6)
+      assert.equal(target, 10)
+      assert(w.bed && !w.bed.material.uniforms.rock)
+      assert(sites[30].water === 'kelp', 'The Cove keeps its forest')
+      const reefDepths = [10, 15, 20, 30, 65]
+      for (const line of reefDepths) {
+        assert(shoreDepth(0, -0.49, line) > line + 1.4, 'Buried the plate')
+        if (line >= 20) assert(shoreDepth(-8, 0, line) < 16, 'Canyon ledge moved too deep')
+      }
+      for (let second = 0; second < 147; second++) {
+        w.animalPass(second, 10)
+        for (const p of w.shadows.slice(0, 2)) {
+          const clearance = p.y + shoreDepth(p.x, p.z, target)
+          assert(clearance > 0.3 && clearance < 0.5, 'Leopard shark left the bottom')
+          assert(Math.hypot(p.x, p.z + 0.49) > 1.5, 'Shark too close to the line')
+        }
+      }
+    }
     for (const t of [0, 7.5, 20.1]) {
       w.animalPass?.(t, 8)
       w.school(t, 9)

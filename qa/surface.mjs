@@ -35,8 +35,8 @@ for (const [code, e] of Object.entries(events)) {
     const gap = thumb.at(-1).to.distanceTo(index.at(-1).to)
     assert(gap < 0.009, 'OK fingertips too far apart')
     assert(thumb[1].pos.distanceTo(index[1].pos) > 0.042, 'OK circle is closed')
-    const at = a.heldMask.localToWorld(new Vector3(0.032, 0.092, -0.048))
-    assert(at.distanceTo(a.arms[0].fingers[1][1].pos) < 0.001, 'The strap must stay in the hand')
+    const at = a.heldMask.localToWorld(new Vector3(-0.049, 0.764, 0.179).sub(a.suit.bones.Head.start))
+    assert(at.distanceTo(a.arms[0].fingers[1][1].pos) < 0.001, 'The upper mask rim must stay in the hand')
   }
 }
 console.log(count, 'poses across surface transitions, max limb speed', peak.toFixed(3))

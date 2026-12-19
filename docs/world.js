@@ -343,7 +343,7 @@ export const sites = entries.map(
     fresh: ['cenote', 'pool', 'lake', 'shaft', 'sunken'].includes(water),
     limit: id === 2 ? 25 : ['shaft', 'sunken'].includes(water) ? max - 1.75 : max,
     pool: water === 'pool',
-    hero: { 0: 'deans', 48: 'cygnus', 52: 'temple' }[id] || water,
+    hero: { 0: 'deans', 31: 'shores', 48: 'cygnus', 52: 'temple' }[id] || water,
   }),
 )
 export const tour = [

@@ -97,7 +97,7 @@
         state.view = +(query.get('view') || 0)
         const code = event.value,
           perks = loadout(state, events[code]).perks
-        const dist = site.pool ? 50 : Math.min(site.limit, 30)
+        const dist = site.pool ? 50 : Math.min(site.limit, +(query.get('target') || 30))
         d = new Dive({ site, code, target: dist, perks })
         reel = demo(code, site.id, dist, perks)
         world = new DiveScene(host, d, state)

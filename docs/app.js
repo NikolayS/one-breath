@@ -179,6 +179,8 @@ function menuView() {
   save()
 }
 function bg(s) {
+  if (s.hero === 'shores')
+    return 'background:url(' + asset('assets/shores.webp') + ') 68% 50% / cover no-repeat'
   if (s.id >= 66) {
     const idx = tileIndex(s.id) - 63
     return (
@@ -216,12 +218,14 @@ function bg(s) {
 }
 function selectSite(id) {
   const s = sites[id]
+  const arriving = id !== state.site
   state.site = id
   if (!!events[state.code].pool !== !!s.pool) {
     state.code = s.pool ? 'DYNB' : 'CWTB'
     state.target = range(state.code, s.limit)[3]
   }
   const [lo, hi] = range(state.code, s.limit)
+  if (arriving && s.feature === 'canyon') state.target = previewTarget(s)
   state.target = Math.max(lo, Math.min(hi, state.target))
   if (state.tour >= 0) state.mode = 'Training'
   state.tour = -1
@@ -2268,8 +2272,8 @@ function field(t) {
       btn('setup', icon('sliders', 19) + 'Dive setup', 'secondary') +
       '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, change flex, trim and suit thickness and compare your times in two water temperatures.</p>' +
       btn('shop', 'Gear shop', 'secondary') +
-      '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore three reefs. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
-      btn('explore', 'Explore reefs', 'secondary') +
+      '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore three reefs and the sand flats at La Jolla Shores. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
+      btn('explore', 'Explore wildlife', 'secondary') +
       '</article><article class="panel stack"><h3>Chase a medal</h3><p>Each cup combines four events. Open any event in the standings, set your target and improve your best white card.</p>' +
       btn('log.Cups', 'Cup standings', 'secondary') +
       '</article></div></div>'
@@ -2388,14 +2392,14 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
 let surveyTools, reserves
 async function exploration(section = 'Free swim') {
   const id = 'explore'
-  pageOf(id, pageTop('Explore') + '<p>Preparing the reef…</p>')
+  pageOf(id, pageTop('Explore') + '<p>Preparing the water…</p>')
   try {
     const [lib, water] = await Promise.all([import('./survey.js'), import('./wildlife.js')])
     surveyTools = lib
     reserves = water.reserves
   } catch (err) {
     console.error(err)
-    notify('Could not load the reef.')
+    notify('Could not load the free swim.')
     menuView()
     return
   }
@@ -2403,7 +2407,7 @@ async function exploration(section = 'Free swim') {
   const marks = state.surveys || {},
     total = Object.values(marks).reduce((t, x) => t + x.stars, 0)
   let html =
-    pageTop('Explore', '<b class="gold">' + total + ' / 27 ★</b>') +
+    pageTop('Explore', '<b class="gold">' + total + ' / ' + reserves.length * 9 + ' ★</b>') +
     tabs('explore', ['Free swim', 'Photo album'], section)
   if (section === 'Photo album') {
     html += '<div class="grid album">'
@@ -2434,7 +2438,7 @@ async function exploration(section = 'Free swim') {
           '</h3><small>' +
           (m ? date(m.when) + ' · ' + m.depth + ' m' : 'Awaiting first photo') +
           '</small>' +
-          btn(picture ? 'photo.' + k : 'survey.' + z, picture ? 'View shot' : 'Visit reef', 'secondary') +
+          btn(picture ? 'photo.' + k : 'survey.' + z, picture ? 'View shot' : 'Visit site', 'secondary') +
           '</div></article>'
       }
     }
@@ -2470,7 +2474,7 @@ async function exploration(section = 'Free swim') {
           )
         })
         .join('') +
-      '</div><div class="surveyGuide panel"><div><h3>Photograph the reef</h3><p>Frame the animal at a comfortable distance. Side views and sharp framing earn up to three stars. Each new star pays 90 credits. These are fictional wildlife encounters.</p></div><div><h3>Movement</h3><p>Drag to steer. Hold W or Swim to move, S to reverse, Q to rise or E to dive. Press C for chase view or R to surface and recover reserve.</p></div><div><h3>Photography</h3><p>Press T to track, N to change subject, Z to zoom and F for a photo. Your best shots stay in this browser. Breathe normally while playing.</p></div></div>'
+      '</div><div class="surveyGuide panel"><div><h3>Photograph marine life</h3><p>Frame the animal at a comfortable distance. Side views and sharp framing earn up to three stars. Each new star pays 90 credits. These are fictional wildlife encounters.</p></div><div><h3>Movement</h3><p>Drag to steer. Hold W or Swim to move, S to reverse, Q to rise or E to dive. Press C for chase view or R to surface and recover reserve.</p></div><div><h3>Photography</h3><p>Press T to track, N to change subject, Z to zoom and F for a photo. Your best shots stay in this browser. Breathe normally while playing.</p></div></div>'
   }
   pageOf(id, html)
 }
@@ -2499,7 +2503,7 @@ function viewPhoto(key) {
       '.jpg" href="' +
       src +
       '">Save JPEG</a>' +
-      btn('survey.' + z, 'Visit reef', 'secondary') +
+      btn('survey.' + z, 'Visit site', 'secondary') +
       '</div></div>',
     true,
   )
@@ -2515,6 +2519,8 @@ async function expedition(zone) {
   function back() {
     soundscape?.mute()
     reviewing = false
+    if (location.hash.startsWith('#swim-') && location.protocol !== 'file:')
+      history.replaceState(history.state, '', location.pathname + location.search)
     game.hidden = true
     menu.hidden = false
     $('#world').hidden = false
@@ -2709,15 +2715,16 @@ function cupBoard() {
 
 // A venue link opens the same untimed preparation as Start dive. The
 // countdown and any scoring still require the player's first input.
-function surfaceLink() {
-  const destination = /^#(surface|broadcast)(?:-(\d{1,2}))?$/.exec(location.hash)
+async function surfaceLink() {
+  const destination = /^#(surface|broadcast|swim)(?:-(\d{1,2}))?$/.exec(location.hash)
   if (!destination) return
   const id = destination[2] === undefined ? state.site : Number(destination[2])
   if (!sites[id]) return
   const watch = destination[1] === 'broadcast'
+  const swim = destination[1] === 'swim'
   if (reviewing && !stopBroadcast?.()) return
   if (inplay) {
-    if (!watch && dive.site.id === id) return
+    if (!watch && !swim && dive.site.id === id) return
     if (dive.phase !== 'ready') {
       if (location.protocol !== 'file:') history.replaceState(history.state, '', '#surface-' + dive.site.id)
       notify('Finish or exit this dive before switching sites.')
@@ -2726,6 +2733,14 @@ function surfaceLink() {
     leave(true)
   }
   if (watch) return review(null, false, id, null, true)
+  if (swim) {
+    const hash = location.hash
+    await exploration()
+    if (hash !== location.hash || screen !== 'explore' || !reserves || inplay) return
+    const zone = reserves.findIndex((r) => r.site === id)
+    if (zone >= 0) return expedition(zone)
+    return
+  }
   if (id !== state.site) selectSite(id)
   start()
 }

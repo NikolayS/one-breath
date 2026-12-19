@@ -3586,6 +3586,18 @@ kbd {
   }
 }
 @media (max-width: 760px) {
+  #hud .diveHead {
+    gap: 8px;
+  }
+  #hud .diveHead > .row:first-child > div {
+    min-width: 0;
+  }
+  .above #location {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   #hud.airing .program {
     top: calc(3vh + 47px);
   }

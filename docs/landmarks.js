@@ -1,15 +1,16 @@
 import * as T from './assets/three.module.min.js'
 import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.js'
-import { passingAnimal } from './wildlife.js'
+import { shoreBed } from './habitat.js'
+import { passingAnimal, shoreAnimals } from './wildlife.js'
 const { PI, sin, cos, abs } = Math
 const tau = 2 * PI
 
 // A whole stand shares one indexed mesh. Stipes and blade roots use the same
 // displacement, while the thin tips flutter independently in the current.
-function kelp(w, rng, canyon) {
+function kelp(w, rng) {
   const { sea, scene, low } = w
-  const count = canyon ? 8 : low ? 13 : 28,
-    depth = canyon ? 12 : w.dive.site.max + 3
+  const count = low ? 13 : 28,
+    depth = w.dive.site.max + 3
   const verts = [],
     uv = [],
     indices = []
@@ -59,7 +60,7 @@ function kelp(w, rng, canyon) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
-  if (!canyon) {
+  {
     const reef = sea.reefMaterial()
     const ground = new T.PlaneGeometry(46, 46, 44, 44)
     ground.rotateX(-PI / 2)
@@ -341,15 +342,14 @@ function wreck({ scene, sea }, rng) {
   }
   ship.add(crust)
 }
-function cliffEdge({ scene, sea, dive }, rng) {
-  const canyon = dive.site.feature === 'canyon'
+function cliffEdge({ scene, sea }, rng) {
   const hard = sea.reefMaterial()
   const formation = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), hard, 216),
     ob = new T.Object3D()
   for (let j = 0; j < 216; j++) {
-    const y = rng() * (canyon ? 49 : 58)
-    const x = -(canyon ? 6 : 7) - rng() * (canyon ? 4 : 8) - (canyon ? 0.16 * y : 0)
-    ob.position.set(x, -y - (canyon ? 8 : 1), -17 + rng() * 25)
+    const y = rng() * 58
+    const x = -7 - rng() * 8
+    ob.position.set(x, -y - 1, -17 + rng() * 25)
     ob.scale.set(1.2 + rng(), 0.52 + 2.3 * rng(), 1.35 + rng() * 2)
     ob.rotation.set(rng(), rng(), rng())
     ob.updateMatrix()
@@ -363,8 +363,12 @@ export function landmarks(w) {
   if (site.id === 0 || site.id === 1) blueHole(w)
   if (!f) return
   const rng = randGen(613 * site.id)
-  if (f === 'forest' || f === 'canyon') kelp(w, rng, f === 'canyon')
-  if (f === 'canyon' || f === 'basalt') cliffEdge(w, rng)
+  if (f === 'forest') kelp(w, rng)
+  if (f === 'canyon') {
+    shoreBed(w, w.dive.target)
+    w.animalPass = shoreAnimals(w)
+  }
+  if (f === 'basalt') cliffEdge(w, rng)
   if (site.water === 'cenote' || f === 'belize') shaft(w, rng, f)
   if (site.water === 'cenote' && f !== 'lilies') lightShaft(w, rng, f)
   if (f === 'lilies') lilyPond(w, rng)

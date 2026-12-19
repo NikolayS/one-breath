@@ -231,9 +231,9 @@ function stroke(arm, p) {
   const restingHand =
     s < 0 && !pool && !p.safety
       ? V(
-          -0.402 + 0.095 * smooth((remove - 0.81) / 0.42),
-          0.701 - p.breath * 0.032,
-          0.128 + 0.13 * smooth((remove - 0.81) / 0.42),
+          -0.43 + 0.11 * smooth((remove - 0.8) / 0.44),
+          0.582 - p.breath * 0.022,
+          0.185 + 0.171 * smooth((remove - 0.81) / 0.43),
         )
       : V(s * (0.405 + 0.052 * scull), 0.364 + 0.051 * sin(time * 1.72), 0.299 + 0.064 * scull)
   hand.lerp(restingHand, smooth(pose))
@@ -244,9 +244,16 @@ function stroke(arm, p) {
   return { hand, stretch, grip, open, sweep }
 }
 
+// The upper edge of the lens in bind coordinates. The index finger keeps
+// the same hold on this lip as the mask moves from the face to the hand.
+const lensEdge = V(-0.049, 0.764, 0.179)
+function maskContact(body) {
+  return lensEdge.clone().sub(body.suit.bones.Head.start)
+}
+
 // Transport shoulder landmarks with the ribcage. The scapula upwardly
 // rotates and elevates during reach, before solving the humerus and radius.
-function arms(body, arm, p) {
+function arms(body, arm, p, correction = null, pass = 0) {
   const { side: s, hi, mid, lo, shoulder } = arm
   const { Head, Spine2 } = body.suit.bones
   const { pose, remove, signal, eq, turn, reach, time, pool, entry } = p
@@ -277,14 +284,16 @@ function arms(body, arm, p) {
     target.x = mix(target.x, point.x + axis.x * offset + s * 0.036, hold * p.rope.grip)
     target.z = mix(target.z, point.z + axis.z * offset - 0.107, hold * p.rope.grip)
   }
-  const support = s < 0 && !pool && !p.safety ? pose * (1 - doff) : 0
+  const release = smooth(remove / 0.4)
+  const carrying = s < 0 ? smooth((remove - 0.85) / 0.39) : 0
+  const support = s < 0 && !pool && !p.safety ? pose * (1 - release) : 0
   if (support > 0) {
-    if (p.anchor)
-      target.lerp(p.anchor, smooth((support - 0.62) / 0.35) * (1 - smooth((remove - 0.15) / 0.24)))
-    pole.lerp(V(0.42, -0.16, 1), smooth((support - 0.32) / 0.68))
-    pole.y -= 0.63 * sin(PI * support)
-    pole.x -= 0.41 * sin(PI * support)
+    if (p.anchor) target.lerp(p.anchor, smooth((pose - 0.62) / 0.35) * (1 - release))
+    pole.lerp(V(-0.16, -0.47, 1), smooth((pose - 0.32) / 0.68) * (1 - release))
+    pole.y -= 0.63 * sin(PI * pose) * (1 - release)
+    pole.x -= 0.41 * sin(PI * pose) * (1 - release)
   }
+  if (s < 0 && remove > 0) pole.lerp(V(-0.67, -1, 0.13), release)
   if (tag > 0) {
     target.lerp(V(-0.018, 0.833, 0.268), tag)
     pole.lerp(V(-0.77, 0.09, 0.46), tag)
@@ -294,7 +303,8 @@ function arms(body, arm, p) {
     target.z += 0.153 * sin(PI * pinch)
   }
   if (doff > 0) {
-    target.lerp(Head.point(V(-0.122 - 0.16 * lift, 0.68 + 0.112 * lift, 0.225 + 0.16 * lift)), doff)
+    target.lerp(Head.point(V(-0.104 - 0.2 * lift, 0.65 + 0.11 * lift, 0.23 + 0.14 * lift)), doff)
+    if (correction) target.add(correction)
     target.z += 0.092 * sin(PI * doff)
   }
   if (ok > 0) target.lerp(V(0.322, 0.622, 0.373), ok)
@@ -318,29 +328,30 @@ function arms(body, arm, p) {
   const humerus = align(sideAxis, d).multiply(align(hi.unit, sideAxis))
   hi.set(origin, humerus)
   // Let go of the float while the forearm still points toward it.
-  const resting =
-    smooth((pose - 0.64) / 0.33) * (1 - smooth(doff / 0.68)) * (s < 0 && !pool && !p.safety ? 1 : 0)
-  const curl = clamp(grip * 0.96 + pinch * 0.83 + doff * 0.68 + tag * 0.18 + 0.112 * resting)
+  const resting = smooth((pose - 0.64) / 0.33) * (1 - release) * (s < 0 && !pool && !p.safety ? 1 : 0)
+  const curl = clamp(
+    grip * 0.96 + pinch * 0.83 + doff * 0.68 + tag * 0.18 + 0.112 * resting + 0.66 * carrying,
+  )
   const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), high * 0.78)
   if (hold > 0) point.lerp(V(-s * 0.166, 0.054, 0.985), hold)
   if (pinch > 0) point.lerp(V(-0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
-  if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), doff)
+  if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), 0.79 * doff)
   if (ok > 0) point.lerp(V(0.13, 0.986, -0.1), ok)
   if (tag > 0) point.lerp(V(0.09, 0.99, -0.09), tag)
-  if (resting > 0) point.lerp(V(-0.84, 0.032, -0.44), resting)
+  if (carrying > 0) point.lerp(V(0.16, 0.77, 0.6), 0.41 * carrying)
   point.normalize()
   // Parallel transport from a forward palm instead of projecting an arbitrary
   // pole onto the wrist. The projection could flip through 180° in recovery.
   let twist = -s * (1 - high) * (1 - pose) * (p.bare ? 0.5 : p.pull ? 1.12 : 1.3)
   twist = mix(twist, -s * 1.51, hold)
   twist = mix(twist, -s * 2.93, pinch)
-  twist = mix(twist, 0.86, doff) - 1.02 * resting - 0.21 * ok
+  twist = mix(twist, -2.64, doff) - 1.77 * carrying - 0.21 * ok
   // Change the reference meridian near the face. This avoids the
   // antipodal direction as the wrist rolls back to unseal the mask.
   const ref = V(0, pose * 0.89, 1).normalize()
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
-  const contactAmount = p.gripFrame ? resting * (1 - smooth((remove - 0.15) / 0.24)) : 0
+  const contactAmount = p.gripFrame ? resting : 0
   if (contactAmount > 0) {
     const direction = V(-0.956, -0.045, -0.29).normalize()
     const radial = V(-0.29, 0.054, 0.956).normalize()
@@ -354,8 +365,20 @@ function arms(body, arm, p) {
   arm.end.position.copy(wrist)
   arm.end.quaternion.copy(palm)
   arm.mount.position.copy(wrist).addScaledVector(fore, -0.048)
-  arm.mount.quaternion.copy(frame(fore, radial))
+  arm.mount.quaternion.copy(frame(fore, X.clone().applyQuaternion(palm)))
   fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount)
+  // Re-solve for the curved finger, which moves as the wrist rolls.
+  // Only the mask gesture needs this correction.
+  if (doff > 0 && pass < 2) {
+    const fix = smooth((remove - 0.19) / 0.215) * (1 - smooth((remove - 0.86) / 0.26))
+    if (fix > 0) {
+      const edge = maskContact(body).applyQuaternion(body.facegear.quaternion).add(body.facegear.position)
+      edge.applyQuaternion(body.head.quaternion).add(body.head.position)
+      const offset = edge.sub(arm.fingers[1][1].pos).multiplyScalar(fix)
+      if (correction) offset.add(correction)
+      arms(body, arm, p, offset, pass + 1)
+    }
+  }
 }
 
 // Art-direct the distal phalanges in palm space. Tip-to-tip contact
@@ -487,15 +510,12 @@ export function articulate(body, params) {
     if (held.visible) {
       const arm = body.arms[0],
         release = smooth((remove - 0.86) / 0.36)
-      // Match the exact transform on the transfer frame. Settle the strap
-      // over the thumb while returning the hand toward the float.
-      held.position.copy(body.facegear.position).applyQuaternion(body.head.quaternion).add(body.head.position)
-      const swing = xyz(1.23 + 0.084 * sin(time * 2.1), 0.46, 0.23 + 0.043 * cos(time * 2.67))
+      // Pivot the loose strap down around the point held by the index finger.
+      const swing = xyz(-1.21 + 0.084 * sin(time * 2.1), 0.46, -0.31 + 0.043 * cos(time * 2.67))
       const gripPoint = arm.fingers[1][1].pos
-      const strapAnchor = V(0.032, 0.092, -0.048).applyQuaternion(swing)
-      held.position.lerp(gripPoint.clone().sub(strapAnchor), release)
       held.quaternion.multiplyQuaternions(body.head.quaternion, body.facegear.quaternion)
       held.quaternion.slerp(swing, release)
+      held.position.copy(gripPoint).sub(maskContact(body).applyQuaternion(held.quaternion))
     }
   }
   body.suit.upload()

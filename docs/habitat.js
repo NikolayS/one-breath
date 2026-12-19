@@ -5,8 +5,9 @@ import { clamp, smooth } from './engine.js'
 const { sin, cos, abs, PI, exp } = Math
 
 // World units are metres. Swim physics, projected shadows and habitat anchors
-// all sample the same surface. Three shallow survey areas, each with a sandy run.
+// all sample the same surface. The fourth survey area is the Pacific sand flat.
 export function bottom(x, z, zone = 0) {
+  if (zone === 3) return shoreDepth(x, z)
   const axis = z + 2.2 * sin(0.24 * x + zone)
   const width = zone === 1 ? 4.5 : zone === 2 ? 7.5 : 6
   const bank = smooth((abs(axis) - width * 0.55) / (width * 0.85))
@@ -284,6 +285,76 @@ export function habitat(world) {
     region: { value: world.zone },
   }
   world.shadows = u.swimmers.value
+  if (world.zone === 3) return shoreBed(world)
   sand(world, u)
   formation(world)
+}
+
+// Offshore lines move out over the canyon. Keep the bottom below the
+// plate and drop the sandy ledge on the landward (-X) side of a deep line.
+export function shoreDepth(x, z, target = 0) {
+  const crest = 0.042 * sin(1.13 * x + 0.4 * z) + 0.034 * cos(1.4 * z + 0.66 * x)
+  const swell = 0.11 * sin(0.54 * z + 0.22 * x) + 0.1 * cos(0.72 * x + 0.32 * z)
+  if (!target) return 5.75 - 0.064 * x + crest + swell + 0.24 * sin(0.23 * z)
+  const shelf = Math.min(15.9, target + 1.92)
+  const rise = smooth((x + 5.65 + 0.39 * sin(z * 1.55)) / 5.2)
+  return shelf + (target + 1.92 - shelf) * rise + 0.07 * x + crest + swell
+}
+export function shoreBed(w, target = 0) {
+  const span = target ? 48 : 78
+  const n = (w.low ? 70 : 128) * (target ? 1 : 1.5)
+  const surface = new T.PlaneGeometry(span, span, n, n)
+  surface.rotateX(-PI / 2)
+  const p = surface.attributes.position
+  for (let i = 0; i < p.count; i++) p.setY(i, -shoreDepth(p.getX(i), p.getZ(i), target))
+  surface.computeVertexNormals()
+  w.shadows ??= Array.from({ length: 4 }, () => V(0, 85, 0))
+  const grit = typeof document === 'undefined' ? null : new T.TextureLoader().load(asset('assets/sand.webp'))
+  if (grit) {
+    grit.wrapS = grit.wrapT = T.RepeatWrapping
+    grit.anisotropy = w.low ? 1 : 4
+  }
+  w.sandHeading = Array.from({ length: 4 }, () => new T.Vector2(1, 0))
+  const sand = new T.ShaderMaterial({
+    uniforms: {
+      ...w.sea.u,
+      grit: { value: grit },
+      swimmers: { value: w.shadows },
+      bearing: { value: w.sandHeading },
+    },
+    vertexShader: vertex,
+    fragmentShader:
+      common +
+      `
+    varying vec3 P,N;
+    uniform sampler2D grit; uniform vec3 swimmers[4]; uniform vec2 bearing[4];
+    void main(){
+      vec2 q=P.xz;
+      vec2 s=q+vec2(noise(q*.72),noise(q.yx*.64))*.17;
+      float phase=15.1*s.x+4.3*s.y+noise(q*.97)*1.86;
+      float wave=sin(phase)+.36*sin(2.*phase-.52);
+      float ripple=wave*(.36+.58*noise(q*.61));
+      vec3 n=normalize(N+vec3(-.14*ripple,0.,-.036*ripple));
+      float grain=texture2D(grit,s*.28).g*.74+texture2D(grit,s.yx*.79).r*.4;
+      float chips=noise(q*82.);
+      vec3 sand=mix(vec3(.39,.34,.235),vec3(.87,.84,.67),grain);
+      sand+=.16*smoothstep(.76,.96,chips)-.13*(1.-smoothstep(.02,.21,chips));
+      float shade=.796+.159*noise(q*.94)+.164*ripple+.25*grain;
+      for(int i=0;i<4;i++){
+        vec3 a=swimmers[i];
+        float h=a.y-P.y;
+        vec2 offset=q-a.xz-vec2(.33,.14)*h;
+        vec2 d=vec2(dot(offset,bearing[i]),dot(offset,vec2(-bearing[i].y,bearing[i].x)));
+        d/=vec2(.51,.135)+.21*max(0.,h);
+        shade*=1.-.64*exp(-dot(d,d))*exp(-.63*abs(h));
+      }
+      float sun=max(0.,dot(n,normalize(vec3(.53,1.,.33))));
+      float flash=caustic(P);
+      vec3 lit=sand*vec3(.85,1.,.81)*(.421+.51*sun+.47*flash*sun)*shade;
+      lit*=exp(.036*P.y)*(1.-.81*dusk);
+      gl_FragColor=vec4(fogMix(lit,P),1.);
+    }`,
+  })
+  w.bed = mesh(w.scene, surface, sand)
+  if (target) w.shoreFloor = (x, z) => shoreDepth(x, z, target)
 }

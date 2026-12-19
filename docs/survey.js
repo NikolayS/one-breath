@@ -34,7 +34,7 @@ export class Swim {
     this.pos = V(1.85, -3.18, 0)
     this.v = V()
     this.yaw = -PI / 2
-    this.pitch = -0.18
+    this.pitch = zone === 3 ? -0.62 : -0.18
     this.bearing = this.yaw
     this.aim = this.pitch
     this.turn = 0
@@ -124,7 +124,7 @@ class CameraReef {
     this.renderer = sharedRenderer()
     host.prepend(this.renderer.domElement)
     this.renderer.domElement.ondblclick = null
-    this.sea.u.abyss.value.setRGB(0.014, 0.225 + zone * 0.009, 0.365 + zone * 0.028)
+    if (!this.sea.shelf) this.sea.u.abyss.value.setRGB(0.014, 0.225 + zone * 0.009, 0.365 + zone * 0.028)
     this.sea.u.fog.value = 1.73 / this.dive.site.vis
     this.actor = this.player = new Athlete(this.scene, this.sea, kit)
     this.swimmer = new Swim(zone, kit)
@@ -231,7 +231,7 @@ class CameraReef {
     )
     const width =
       target.length / (Math.max(distance, 0.1) * 2 * Math.tan((cam.fov * PI) / 360) * Math.min(1, cam.aspect))
-    let clear = cam.position.y < 0
+    let clear = cam.position.y < 0 && (!this.sea.shelf || distance <= this.dive.site.vis)
     for (let j = 1; j < 13; j++) {
       const p = cam.position.clone().lerp(pos, j / 13)
       if (p.y < -bottom(p.x, p.z, this.zone) + 0.15) {
@@ -353,8 +353,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
       '<div class="diveHead"><div><div class="label">Free swim</div><strong>' +
       site.name +
       '</strong><small>' +
-      view.dive.site.name +
-      ' · ' +
+      (view.dive.site.name === site.name ? '' : view.dive.site.name + ' · ') +
       view.dive.site.place +
       '</small></div>' +
       '<div class="row tools">' +
@@ -577,7 +576,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
       curtain.isConnected &&
       ((view.sea.tex.image &&
         view.bed.material.uniforms.grit.value.image &&
-        view.bed.material.uniforms.rock.value.image) ||
+        (!view.bed.material.uniforms.rock || view.bed.material.uniforms.rock.value.image)) ||
         now - loadedAt > 5000)
     )
       curtain.remove()
@@ -608,7 +607,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
         : s.ascending
           ? 'Returning to surface'
           : s.escaped
-            ? 'Turn back toward the reef'
+            ? 'Turn back toward the dive site'
             : s.surface
               ? s.energy < 100
                 ? 'Surface · recovering'
@@ -620,7 +619,9 @@ export function explore(host, state, zone, kit, save, done, audio) {
                   : !controls.track && current.stars === 0
                     ? 'Drag to look · Track to find subject'
                     : !current.clear
-                      ? 'Move above the ridge'
+                      ? view.sea.shelf && current.distance > view.dive.site.vis
+                        ? 'Beyond visibility · swim closer'
+                        : 'Move above the ridge'
                       : current.distance < 1.6 || current.width > 0.95
                         ? 'Back up or zoom out'
                         : best.stars === 3
