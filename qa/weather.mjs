@@ -16,6 +16,17 @@ import { Dive } from '../docs/engine.js'
 const stamp = Date.parse('2026-12-19T17:26:00Z')
 const model = (current) => ({ utc_offset_seconds: 0, current: { time: stamp / 1000, ...current } })
 const observation = (row) => ({ metadata: { id: '9410230' }, data: [{ t: '2026-12-19 17:26', ...row }] })
+const site = sites[31],
+  original = JSON.stringify(site)
+const mapping = endpoints(site)
+const packet = (...rows) => ({
+  table: {
+    columnNames: mapping.buoy.split('?')[1].split('&')[0].split(','),
+    columnUnits: ['UTC', 'm', null, 's', null, 'degrees', null],
+    rows,
+  },
+})
+const goodBuoy = ['2026-12-19T17:00:00Z', 0.98, 1, 9.1, 1, 296.47, 1]
 const bodies = {
   air: model({
     temperature_2m: 17.8,
@@ -28,10 +39,22 @@ const bodies = {
   sea: model({ wave_height: 1.12, wave_period: 14.6, wave_direction: 270, sea_surface_temperature: 21.3 }),
   pier: observation({ v: '21.1', f: '0,0,0' }),
   breeze: observation({ s: '1.4', d: '5', f: '0,0' }),
+  buoy: packet(
+    ['2026-12-19T17:20:00Z', null, 2, null, 2, null, 2],
+    goodBuoy,
+    ['2026-12-19T16:30:00Z', 1.1, 1, 10.6, 1, 220, 1],
+    ['2026-12-19T17:05:00Z', 1.3, 1, 10.8, 3, 10, 1],
+  ),
 }
-const site = sites[31],
-  original = JSON.stringify(site)
-const mapping = endpoints(site)
+for (const i of [2, 4, 6]) {
+  const rejected = [...goodBuoy]
+  rejected[i] = 3
+  assert.equal(decode('buoy', packet(rejected), stamp), undefined)
+}
+const imperial = packet(goodBuoy)
+imperial.table.columnUnits[1] = 'ft'
+assert.equal(decode('buoy', imperial, stamp), undefined)
+assert.equal(endpoints(sites[9]).buoy, undefined)
 let requests = 0
 const load = async (url, opts) => {
   assert.equal(opts.credentials, 'omit')
@@ -42,9 +65,9 @@ const load = async (url, opts) => {
   return { ok: true, json: async () => bodies[key] }
 }
 const data = await fetchReadings(site, load, stamp)
-assert.equal(Object.keys(data).length, 4)
+assert.equal(Object.keys(data).length, 5)
 await fetchReadings(site, load, stamp + 14 * 60000)
-assert.equal(requests, 4)
+assert.equal(requests, 5)
 const sample = snapshot(site, data)
 assert.equal(sample.wind, 1.4)
 assert.equal(sample.bearing, 5)
@@ -55,10 +78,15 @@ assert.equal(s.vis, site.vis)
 assert.equal(new Dive({ code: 'CWT', target: 30, site: s }).temperature, 21.1)
 assert.equal(seaState(s).cover, 0.68)
 assert.ok(seaState(s).rain > 0)
-assert.ok(Math.abs(seaState(s).trains[0][2] * 14.6 - 2 * Math.PI) < 1e-6)
+assert.equal(sample.height, 0.98)
+assert.equal(sample.from, 296.47)
+assert.ok(Math.abs(seaState(s).trains[0][2] * 9.1 - 2 * Math.PI) < 1e-6)
+assert.equal(snapshot(site, { ...data, report: { height: 0.4, stamp } }).height, 0.4)
+applyConditions(site, data)
+assert.equal(snapshot(site, active(site, stamp + 100 * 60000)).period, 14.6)
 for (const source of Object.keys(bodies)) {
   assert.equal(decode(source, bodies[source], stamp + 7210000), undefined)
-  assert.equal(decode(source, bodies[source], stamp - 3600000), undefined)
+  assert.equal(decode(source, bodies[source], stamp - 4200000), undefined)
   for (const invalid of [
     null,
     {},
@@ -144,3 +172,27 @@ console.log(
     coasts +
     ' marine models, NOAA, report conversions, offline fallback, expiry and wave bounds',
 )
+
+import {waterSound,strokeSound} from '../docs/sound.js'
+const sound = new Dive({code:'CWT',target:55,site:s})
+const above = waterSound(sound,1)
+assert.ok(above.air && above.rain>0)
+assert.ok(above.gain > waterSound({...sound,site:sites[2]},1).gain)
+sound.drift = {speed:1}
+assert.ok(waterSound(sound,1).gain>above.gain)
+sound.phase='down'
+sound.d = 33
+assert.ok(waterSound(sound,1).cutoff<140 && waterSound(sound,1).rain===0)
+sound.drive = 1
+sound.cycle=.25
+const pressure=strokeSound(sound)
+sound.cycle=.75
+assert.ok(pressure.gain>strokeSound(sound).gain && pressure.pan===0)
+for (const code of ['CWTB','FIM']) {
+  const fin=new Dive({site:s,code,target:30})
+  fin.cycle=.25
+  const first=strokeSound(fin)
+  fin.cycle=.75
+  assert.ok(first.pan*strokeSound(fin).pan<0)
+}
+console.log('PASS · CDIP 201 sample flags, stereo water, immersion, rain and propulsion')

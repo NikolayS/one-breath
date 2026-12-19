@@ -1230,7 +1230,7 @@ function loop(ts) {
   }
   if (state.sound) {
     for (const evt of dive.events) soundscape?.cue(evt)
-    soundscape?.update(dive, state.alarm ?? 10)
+    soundscape?.update(dive, state.alarm ?? 10, scene.time)
   }
   dive.events.length = 0
   scene.render(dt)

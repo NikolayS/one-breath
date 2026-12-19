@@ -1,4 +1,44 @@
 import { asset } from './media.js'
+import { seaState } from './swell.js'
+
+// Acoustic perspective follows the same swell components as the camera.
+// Endpoints in the Arch and old replays sometimes have no site attached.
+export function waterSound(d, clock) {
+  const air = ['ready', 'count', 'protocol', 'done'].includes(d.phase)
+  if (!air) return { air, cutoff: 120 + 530 * Math.exp(-d.depth * 0.19), gain: 0.94, rain: 0 }
+  const site = d.site || {}
+  const { strength, trains, breeze, rain } = seaState(site)
+  let moving = 0
+  for (const [kx, kz, w, a] of trains)
+    moving += a * w * Math.cos(kx * (d.drift?.x ?? 1.19) + kz * (d.drift?.z ?? -1.01) - clock * w)
+  const sea = site.fresh || site.indoor || d.pool ? 0.08 : 0.35 + strength * 0.65
+  const surge = Math.min(1, Math.abs(moving) * 7 * sea)
+  const speed = d.drift?.speed || 0
+  const wash = Math.min(1, 0.12 + sea * (0.17 * breeze + 0.37 * surge) + speed * 0.28)
+  return {
+    air,
+    cutoff: 1550 + wash * 2400,
+    gain: 0.52 + 0.7 * wash,
+    rain: site.indoor || d.pool ? 0 : rain,
+    wash,
+    surge,
+  }
+}
+
+// A stroke starts loading water shortly after its catch. Both the return
+// and power sweeps of a monofin move water, at different levels.
+export function strokeSound(d) {
+  const style = d.e.style
+  const step = Math.floor(d.cycle * (style === 'bare' ? 1 : 2) - 0.16)
+  const left = step % 2 === 0
+  const mono = style === 'mono'
+  return {
+    step,
+    pan: mono || style === 'bare' ? 0 : left ? -0.28 : 0.28,
+    gain: d.drive * (mono ? (left ? 0.27 : 0.16) : style === 'pull' ? 0.14 : 0.2),
+    hz: mono ? 420 : style === 'bare' ? 890 : style === 'pull' ? 720 : 530,
+  }
+}
 
 // Local synthesized water, transients, regulator-free underwater ambience.
 export class AudioSea {
@@ -33,7 +73,9 @@ export class AudioSea {
     filter.type = 'lowpass'
     filter.frequency.value = 650
     water.connect(filter)
-    filter.connect(master)
+    const body = (this.body = c.createGain())
+    filter.connect(body)
+    body.connect(master)
     water.start()
     this.pulse = 0
     this.beat = -1
@@ -149,18 +191,52 @@ export class AudioSea {
     if (['red', 'yellow', 'warning'].includes(id)) this.tone(290, 110, 0.78)
     if (['plate', 'tag', 'turn', 'good'].includes(id)) this.tone(id === 'plate' ? 620 : 825, 990, 0.43, 0.13)
   }
-  update(d, alarm) {
+  update(d, alarm, clock = this.c?.currentTime) {
     if (!this.c) return
     const c = this.c,
       t = c.currentTime
-    const air = d.phase === 'ready' || d.phase === 'count' || d.phase === 'protocol'
-    this.filter.frequency.setTargetAtTime(air ? 3250 : 120 + 530 * Math.exp(-d.depth * 0.19), t, 0.4)
     if (this.dive !== d) {
       this.dive = d
       this.zone = null
       this.beat = -1
       this.swept = this.breath = false
       this.signal = 0
+      this.nextWash = this.nextRain = this.nextMix = this.freeBeat = -1
+      this.air = null
+    }
+    if (t >= this.nextMix || this.air !== d.phase) {
+      const mix = waterSound(d, clock)
+      this.air = d.phase
+      this.nextMix = t + 0.07
+      this.filter.frequency.setTargetAtTime(mix.cutoff, t, 0.18)
+      this.body.gain.setTargetAtTime(mix.gain, t, 0.24)
+      const pan = () => Math.random() * 1.72 - 0.86
+      if (mix.air && t > this.nextWash) {
+        this.wash(
+          0.022 + mix.wash * 0.14,
+          1200 + Math.random() * 2300,
+          340 + mix.surge * 580,
+          0.33 + Math.random() * 0.57,
+          pan(),
+        )
+        this.nextWash = t + (0.49 + Math.random() * 0.87) / (mix.wash + 0.36)
+      }
+      if (mix.rain && t > this.nextRain) {
+        this.wash(
+          0.013 + 0.046 * mix.rain,
+          5100 + Math.random() * 2300,
+          1150,
+          0.14 + Math.random() * 0.21,
+          pan(),
+        )
+        this.nextRain = t + (0.068 + Math.random() * 0.09) / (mix.rain + 0.12)
+      }
+    }
+    if (d.drift) {
+      const reach = Math.floor(2 * d.drift.cycle)
+      if (reach !== this.freeBeat && d.drift.speed > 0.12)
+        this.wash(0.14 * d.drift.speed, 2350, 290, 0.56, reach % 2 ? -0.46 : 0.46)
+      this.freeBeat = reach
     }
     if (!this.breath && d.phase === 'count' && d.count <= 2.42) {
       this.breath = true
@@ -180,12 +256,12 @@ export class AudioSea {
       if (d.up) this.tone(1180, 1180, 0.17, 0.08, 0.15)
     }
     this.zone = zone
-    const step = Math.floor(d.cycle * (d.e.style === 'bi' ? 2 : 1))
-    if (step !== this.beat && d.drive > 0.28 && !d.sta && !d.recover && !d.automatic) {
-      this.wash(0.22 * d.drive, d.e.style === 'bare' ? 890 : 530, 84, 0.57, (step % 2 ? 1 : -1) * 0.28)
+    const { step, gain, hz, pan } = strokeSound(d)
+    if (step >= 0 && step !== this.beat && d.drive > 0.28 && !d.sta && !d.recover && !d.automatic) {
+      this.wash(gain, hz, 84, 0.57, pan)
     }
     this.beat = step
-    if (t > this.pulse && d.t && d.phase !== 'protocol') {
+    if (t > this.pulse && d.t && d.phase !== 'protocol' && d.phase !== 'done') {
       this.tone(82, 38, 0.27, 0.2)
       this.tone(81, 43, 0.25, 0.115, 0.21)
       this.pulse = t + 1.16 - d.drive * 0.18 - (1 - d.energy / 100) * 0.35

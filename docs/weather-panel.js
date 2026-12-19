@@ -17,6 +17,7 @@ const wind = (v) => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(v / 
 const captions = {
   air: 'Weather model',
   sea: 'Marine model',
+  buoy: 'Scripps nearshore buoy',
   pier: 'Pier temperature',
   breeze: 'Pier wind',
   report: 'Your estimate',
@@ -122,7 +123,12 @@ export function weatherPanel({ site, show, link, esc, done }) {
         : 'Local weather affects the sky. No ocean swell is applied here. ') +
       (local
         ? link('https://tidesandcurrents.noaa.gov/stationhome.html?id=9410230', 'NOAA 9410230') +
-          ' pier observations replace modeled wind and temperature when available. '
+          ' pier observations replace modeled wind and temperature. ' +
+          link(
+            'https://erddap.cencoos.org/erddap/info/edu_ucsd_cdip_201/index.html',
+            'Scripps CDIP 201 (CeNCOOS / NOAA)',
+          ) +
+          ' provides significant wave height, mean period and direction when available. Waves at the buoy can differ from your site. '
         : '') +
       'Only the game venue is sent. Visibility uses the site default unless you enter an estimate. Weather affects daylight, surface texture and lighting. The game scales waves for the camera.</p></details>' +
       '<p class="wxWarning">For simulation only. Check real conditions separately.</p>' +
@@ -178,7 +184,13 @@ export function weatherPanel({ site, show, link, esc, done }) {
         ? meter(
             'Waves',
             snap?.height != null ? round(snap.height) + ' m' : '—',
-            data.report?.height != null ? 'Estimate' : snap?.height != null ? 'Model' : 'Default',
+            data.report?.height != null
+              ? 'Estimate'
+              : data.buoy
+                ? 'CDIP 201'
+                : snap?.height != null
+                  ? 'Model'
+                  : 'Default',
           )
         : meter(
             'Sky',
@@ -190,19 +202,26 @@ export function weatherPanel({ site, show, link, esc, done }) {
         ([k, v]) => '<div><small>' + captions[k] + ' · ' + time(v.stamp) + '</small>' + reading(v) + '</div>',
       )
       .join('')
-    const connected = data.air || data.sea || data.pier || data.breeze
+    const connected = data.air || data.sea || data.pier || data.breeze || data.buoy
     get('#wxCredit').innerHTML = [
-      (data.air || data.sea) && link('https://open-meteo.com/', 'Open-Meteo') + ' · ' +
-      link('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'),
-      (data.pier || data.breeze) && link('https://tidesandcurrents.noaa.gov/stationhome.html?id=9410230', 'NOAA 9410230'),
-    ].filter(Boolean).join(' · ')
+      (data.air || data.sea) &&
+        link('https://open-meteo.com/', 'Open-Meteo') +
+          ' · ' +
+          link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0'),
+      (data.pier || data.breeze) &&
+        link('https://tidesandcurrents.noaa.gov/stationhome.html?id=9410230', 'NOAA 9410230'),
+      data.buoy &&
+        link('https://erddap.cencoos.org/erddap/info/edu_ucsd_cdip_201/index.html', 'CDIP · CeNCOOS / NOAA'),
+    ]
+      .filter(Boolean)
+      .join(' · ')
     load.textContent = connected ? 'Refresh weather' : 'Use current weather'
     get('#wxReset').hidden = !snap
     status.textContent =
       message ||
       (connected
         ? 'Weather applied. Your estimates take priority.'
-        : 'Load regional data from Open-Meteo' + (local ? ' and NOAA' : '') + '.')
+        : 'Load regional data from Open-Meteo' + (local ? ', NOAA and CeNCOOS' : '') + '.')
   }
   load.onclick = async () => {
     load.disabled = true

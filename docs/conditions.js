@@ -69,6 +69,12 @@ function keep(values) {
     Object.entries(values).filter(([k, v]) => Object.hasOwn(fields, k) && good(v, ...fields[k])),
   )
 }
+const waves = [
+  ['height', 'sea_surface_wave_significant_height', 'm'],
+  ['period', 'sea_surface_wave_mean_period', 's'],
+  ['from', 'sea_surface_wave_from_direction', 'degrees'],
+]
+const buoyFields = ['time', ...waves.flatMap(([, field]) => [field, field + '_qc_agg'])]
 export function endpoints(site) {
   if (!outdoor(site)) return {}
   const [lat, lon] = regions[site.id]
@@ -85,6 +91,10 @@ export function endpoints(site) {
       query +
       'wave_height,wave_period,wave_direction,sea_surface_temperature&timeformat=unixtime'
   if (isLocal(site.id)) {
+    urls.buoy =
+      'https://erddap.cencoos.org/erddap/tabledap/edu_ucsd_cdip_201.json?' +
+      buoyFields.join(',') +
+      '&time%3E=now-3hours'
     for (const [name, product] of [
       ['pier', 'water_temperature'],
       ['breeze', 'wind'],
@@ -100,6 +110,35 @@ export function endpoints(site) {
 const current = (ts, now) => good(ts, now - 2 * hour, now + 5 * 60000)
 export function decode(key, body, now = Date.now()) {
   let stamp, values
+  if (key === 'buoy') {
+    const table = body?.table
+    if (
+      !Array.isArray(table?.rows) ||
+      !Array.isArray(table.columnNames) ||
+      !buoyFields.every((field, i) => table.columnNames[i] === field) ||
+      table.columnUnits?.[0] !== 'UTC'
+    )
+      return
+    // Current meter and wave samples interleave. Only pass through a coherent
+    // observation, including its period and direction, with three passing flags.
+    let latest
+    for (const row of table.rows) {
+      if (!Array.isArray(row) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(row[0])) continue
+      stamp = Date.parse(row[0])
+      if (!current(stamp, now) || stamp <= latest?.stamp) continue
+      if (
+        !waves.every(
+          ([k, , unit], i) =>
+            row[i * 2 + 2] === 1 &&
+            table.columnUnits[i * 2 + 1] === unit &&
+            good(row[i * 2 + 1], ...fields[k]),
+        )
+      )
+        continue
+      latest = { stamp, height: row[1], period: row[3], from: row[5] }
+    }
+    return latest
+  }
   if (key === 'pier' || key === 'breeze') {
     const row = body?.data?.[0]
     if (body?.metadata?.id !== '9410230' || !row || !/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(row.t)) return
@@ -177,7 +216,7 @@ const sessions = new Map()
 export function active(site, now = Date.now()) {
   const source = sessions.get(site.id) || {}
   const data = {}
-  for (const key of ['air', 'sea', 'pier', 'breeze', 'report']) {
+  for (const key of ['air', 'sea', 'buoy', 'pier', 'breeze', 'report']) {
     if (current(source[key]?.stamp, now)) data[key] = source[key]
   }
   return data
@@ -188,14 +227,14 @@ export function applyConditions(site, inputs) {
   sessions.set(site.id, inputs)
 }
 export function snapshot(site, data = active(site)) {
-  const { air, sea, pier, breeze, report } = data
-  const v = keep({ ...air, ...sea, ...pier, ...breeze, ...report })
+  const { air, sea, buoy, pier, breeze, report } = data
+  const v = keep({ ...air, ...sea, ...buoy, ...pier, ...breeze, ...report })
   if (!oceanSite(site)) {
     for (const k of ['height', 'period', 'from']) delete v[k]
   }
   if (!Object.keys(v).length) return
   const stamp = Math.max(...Object.values(data).map((d) => d.stamp))
-  return { ...v, stamp, manual: !!report, observed: !!(pier || breeze), model: !!(air || sea) }
+  return { ...v, stamp, manual: !!report, observed: !!(pier || breeze || buoy), model: !!(air || sea) }
 }
 export function sceneSite(site, sample) {
   if (!outdoor(site) || !sample) return site
