@@ -459,13 +459,14 @@ export class Sea {
       )
     return this.mats.get(key)
   }
-  reefMaterial() {
+  reefMaterial(sandBank = false) {
     const texture = new T.TextureLoader().load(asset('assets/stone.webp'))
     texture.wrapS = texture.wrapT = T.RepeatWrapping
     texture.anisotropy = 4
     return new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: { ...this.u, stone: { value: texture } },
+      defines: sandBank ? { SAND_BANK: 1 } : {},
       vertexShader: vertex,
       fragmentShader:
         common + surfaceLight +
@@ -480,7 +481,14 @@ export class Sea {
      float diffuse=.66+.39*n.y+.21*n.x;
      vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
      vec3 col=albedo*paint*(.79+caustic(P)*1.48*exp(-depth*.045))*diffuse;
+     #ifdef SAND_BANK
+     float ledge=1.-smoothstep(1.65,3.8,-P.y-.85*noise(P.xz*1.53));
+     float ribbon=sin(P.z*26.+sin(P.x*1.3+P.z)*2.1+noise(P.zx*.83)*5.);
+     vec3 sugar=vec3(.51,.76,.67)*(.92+.08*ribbon+(.58*caustic(P))) * (.81+.28*noise(P.xz*42.));
+     col=mix((.54+albedo)*col*vec3(.79,1.16,.98),sugar,ledge);
+     #endif
      vec3 rock=fogMix(col*(1.-.86*fade),P);
+     #ifndef SAND_BANK
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.
      if(P.y>-5.2){
@@ -489,6 +497,7 @@ export class Sea {
        float opacity=smoothstep(margin-.36,margin+2.7,-P.y);
        if(opacity<1.) rock=mix(openRay(ray),rock,opacity);
      }
+     #endif
      gl_FragColor=vec4(rock,1.);
    }`,
     })

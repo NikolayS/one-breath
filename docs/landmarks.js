@@ -1,4 +1,5 @@
 import { archReef } from './arch.js'
+import { sandfalls } from './sandfall.js'
 import * as T from './assets/three.module.min.js'
 import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.js'
 import { kelp } from './kelp.js'
@@ -277,7 +278,7 @@ function cliffEdge({ scene, sea }, rng) {
 export function landmarks(w) {
   const { site } = w.dive,
     f = site.feature
-  if (site.id === 0) blueHole(w)
+  if (site.id === 0) sandfalls(w)
   if (site.id === 1) archReef(w, PI * (1.15 * 0.395 - 0.09))
   if (!f) return
   const rng = randGen(613 * site.id)
@@ -342,33 +343,4 @@ function lightShaft({ scene, sea, low }, rng, f) {
     )
     s.rotation.z = -spread + 0.012 * rng()
   }
-}
-// Additional rock faces behind the line. The openings are visual landmarks,
-// outside the playable trajectory of the vertical line.
-function blueHole({ scene, sea, low }) {
-  const rng = randGen(172)
-  const height = 42
-  const face = new T.CylinderGeometry(
-    1,
-    1,
-    height,
-    low ? 54 : 98,
-    low ? 100 : 198,
-    true,
-    PI * 0.91,
-    PI * 1.15,
-  )
-  const p = face.attributes.position
-  const material = sea.reefMaterial()
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      z = p.getZ(i),
-      d = height * 0.5 - p.getY(i),
-      a = Math.atan2(x, z)
-    const width = 10 + 23 / (1 + Math.exp(-(d - 18) * 0.4))
-    const r = width + 0.78 * cos(5 * a - d * 0.23) + 0.39 * sin(15 * a + d * 0.41) + 0.67 * rng()
-    p.setXYZ(i, x * r, -d, z * r)
-  }
-  face.computeVertexNormals()
-  mesh(scene, face, material)
 }

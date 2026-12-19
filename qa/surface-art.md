@@ -362,3 +362,7 @@ The built-in image generator produced this fisheye texture. The sky shader proje
 The built-in image generator edited [the original background](../docs/assets/open.webp) to separate the sunbeams from the animated school. The game positions the new fish individually in the water.
 
 > Edit this underwater wide image. Remove the entire curved swarm of tiny silver fish on the upper right. Clean open pelagic ocean water, empty of fish and wildlife. Replace the school seamlessly with the same deep cerulean blue water and soft, dimming shafts of light from the disturbed sunlit water surface. Retain the same vibrant photorealistic colors, lighting and widescreen aspect ratio. Do not add any other elements.
+
+## Two different blue holes
+
+The [sandfalls at Dean’s Blue Hole](https://www.discoverwildlife.com/environment/deans-blue-hole) and [underwater photography](https://www.redbull.com/ru-ru/an-underwater-sand-fall-at-dean-s-blue-hole-in-bahamas) informed the pale sediment streamers, undercut sand shelf and darker chamber in the Bahamas. A separate scene on [Lighthouse Reef in Belize](https://dan.org/alert-diver/article/belize/) models a section of the overhang, with hanging calcite around the 33 m band. The radius, lighting, density, landmark spacing and line positions are artistic choices. The water and rock are rendered geometry. No photographed swimmer or filmed dive appears in the simulation.

@@ -174,7 +174,7 @@ export const destinations = [
     27,
     28,
     0.045,
-    'A ring of reef encircles the dark ocean sinkhole in Lighthouse Reef Atoll. In the game, limestone teeth project into the blue below the sunlit rim.',
+    'Far out on Lighthouse Reef Atoll, this ocean sinkhole is ringed by reef. Watch the edge of the overhang around 33 m in the game for giant hanging stalactites. Dean’s Blue Hole is a separate site in the Bahamas.',
     'https://www.travelbelize.org/attraction/blue-hole/',
     { feature: 'belize', aliases: 'Belize Blue Hole atoll' },
   ],

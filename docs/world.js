@@ -11,7 +11,7 @@ const entries = [
     27,
     30,
     0,
-    'A limestone sinkhole with a sheltered surface. The narrow neck opens into a larger chamber below the rim. The Vertical Blue competition made this line famous.',
+    'A sheltered limestone sinkhole on Long Island and the home of Vertical Blue. Look up during the first part of the descent to see sand pour over the rim. The narrow neck opens into a much wider, darker chamber.',
     'https://www.bahamas.com/natural-wonders/deans-blue-hole',
   ],
   [

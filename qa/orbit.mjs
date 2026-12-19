@@ -8,6 +8,7 @@ import { Dive } from '../docs/engine.js'
 import { demo, timeline } from '../docs/film.js'
 import { V } from '../docs/ocean.js'
 import { cliff } from '../docs/scene.js'
+import { landmarks } from '../docs/landmarks.js'
 import { sites } from '../docs/world.js'
 import { cameraScene } from './camera-scene.mjs'
 
@@ -32,7 +33,7 @@ const angles = [
   [-0.78, 0],
 ]
 let frames = 0
-for (const id of [2, 9, 1, 0, 35, 3, 24]) {
+for (const id of [2, 9, 1, 0, 35, 3, 24, 42]) {
   const site = sites[id]
   const target = previewTarget(site)
   const code = 'CWTB'
@@ -40,6 +41,7 @@ for (const id of [2, 9, 1, 0, 35, 3, 24]) {
   const movie = timeline(log)
   const plate = log.film.find((row) => row[6] === 1)[0] / 1000
   const samples = [plate, 5, 0.55 * plate, plate - 2, 0.5 * (plate + movie.finish), movie.finish - 4]
+  if (id === 42) samples.push(.79*plate,.88*plate,plate-1)
   for (const [width, height, low] of [[1512, 861, false], [390, 844, true]]) {
     const w = cameraScene(0)
     const { camera, player } = w
@@ -51,8 +53,11 @@ for (const id of [2, 9, 1, 0, 35, 3, 24]) {
     w.low = low
     w.scene = new Scene()
     const stone = new MeshBasicMaterial({ side: DoubleSide })
+    stone.fragmentShader = ''
     w.sea.reefMaterial = () => stone
+    w.sea.mat = () => stone
     cliff(w)
+    if (id === 42) landmarks(w)
     w.scene.updateMatrixWorld()
     // Ignore plants. Their thin branches can legitimately cross a sight line.
     const terrain = w.scene.children

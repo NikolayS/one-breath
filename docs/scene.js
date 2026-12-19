@@ -16,6 +16,7 @@ import { entryCloud, surfaceSpray } from './effects.js'
 import { Athlete, strokePose } from './diver.js'
 import { chamber, reefGarden } from './architecture.js'
 import { landmarks } from './landmarks.js'
+import { bahamas } from './sandfall.js'
 import { clamp, mix, smooth } from './engine.js'
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
@@ -222,9 +223,11 @@ export function cliff(world) {
   const lake = dive.site.water === 'lake',
     green = dive.site.water === 'cenote'
   if (!hasCliff(dive.site)) return
-  const material = sea.reefMaterial()
+  if (dive.site.feature==='belize') return
+  const material = sea.reefMaterial(dive.site.id===0)
+  if (dive.site.id===0) return bahamas(world,material)
   // A rough vertical cliff with a recessed neck, ledges and a ragged silhouette.
-  const span = Math.min(dive.target + 22, dive.site.id === 0 ? 46 : green ? 50 : 68),
+  const span = Math.min(dive.target + 22, green ? 50 : 68),
     cols = low ? 40 : 90,
     rows = Math.floor((low ? 2 : 4) * span)
   const geo = new T.PlaneGeometry(30, span, cols, rows)
@@ -232,10 +235,8 @@ export function cliff(world) {
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i),
       y = pos.getY(i) - span / 2 - 0.36
-    let neck = dive.site.id === 0 ? smooth((-y - 10) / 15) * 8 : 0
     let z =
       5.8 +
-      neck +
       1.05 * cos(x * 0.39 + y * 0.15) +
       0.46 * sin(x * 0.93 - y * 0.55) +
       0.28 * sin(x * 3.5 + y * 1.8) +
@@ -907,7 +908,12 @@ export class DiveScene {
         // portrait. Ease into the rail and compensate with a wider lens.
         const wall = (3.26 - target.z) / Math.max(0.001, camAt.z - target.z)
         const behind = d.site.id === 2 ? smooth((-camAt.x+0.49)/2.82) * smooth((-camAt.y-19.5)/3.2) : 0
-        const bank = mix(1, Math.min(1, 2.43 / distance), behind)
+        // Full circular rim at Dean's and the calcite ledge in Belize.
+        // Dolly in before the camera enters either bank, widening the lens
+        // to preserve framing at the user's requested zoom.
+        const radial = d.site.id === 0 || d.site.feature === 'belize'
+        const rail = radial ? (d.site.id === 0 ? 5.65 : 6.7) / distance : 1
+        const bank = Math.min(rail, mix(1, Math.min(1, 2.43 / distance), behind))
         const scale = Math.min(bank, Math.min(1, wall) - 0.045 * Math.max(0, 1 - Math.abs(wall - 1)/0.18)**2)
         if (scale < 1) {
           camAt.lerp(target,1-scale)
