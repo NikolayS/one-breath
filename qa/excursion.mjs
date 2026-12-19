@@ -49,12 +49,15 @@ for (const site of sites.filter((s) => ['reef', 'dahab'].includes(s.water)))
     }
     assert(top < -0.57, 'Coral breaches the surface in the above-water camera')
   }
+assert.equal(bankRadius(2), 15)
+assert.equal(bankRadius(35), 9.45)
 for (const site of sites) {
   const d = new Dive({ site, target: site.pool ? 50 : 10, code: site.pool ? 'DYN' : 'CWT' })
   const s = (d.drift = new SurfaceSwim(d))
   for (let j = 0; j < 1080; j++) {
-    s.step(1 / 60, true, j < 445 ? 0 : (j - 445) * 0.018)
-    if (site.id === 2 && j === 430) assert(s.nearSteve)
+    s.step(1 / 60, true, j < 760 ? 0 : (j - 760) * 0.018)
+    if (site.id === 2 && j === 420) assert(!s.nearSteve && !s.atBank && s.logDistance > 4)
+    if (site.id === 2 && j === 735) assert(s.nearSteve)
     if (d.pool) assert(Math.abs(s.x) < 0.85 && Math.abs(s.z) <= 23.1)
     else assert(Math.hypot(s.x, s.z + 0.49) > 1.22)
     assert(d.phase === 'ready' && d.t === 0 && d.energy === 100)
@@ -187,9 +190,9 @@ for (const id of forestSites) {
   for (let i = 0; i < 36; i++) {
     const s = (d.drift = new SurfaceSwim(d))
     const angle = (i * Math.PI) / 18
-    for (let j = 0; j < 1100; j++) {
+    for (let j = 0; j < 1390; j++) {
       s.step(1 / 60, true, angle)
-      assert(s.bankDistance >= bankRadius - s.limit - 0.00001)
+      assert(s.bankDistance >= bankRadius(id) - s.limit - 0.00001)
       if (id === 2) assert(Math.hypot(Math.max(0, Math.abs(s.x - logAt.x) - 1.37), s.z - logAt.z) > 1.159)
     }
     assert(s.atBank || (id === 2 && s.logDistance < 2.22), 'Stuck before reaching the bank')
@@ -270,7 +273,7 @@ for (const id of [2, 4]) {
   const d = new Dive({ site: sites[id], code: id === 4 ? 'DYN' : 'CWT', target: 10 })
   const s = new SurfaceSwim(d)
   let yaw = 0
-  for (let i = 0; i < 600; i++) yaw = s.advance(1 / 60, true, i === 360 && s.pool ? Math.PI / 2 : yaw)
+  for (let i = 0; i < 925; i++) yaw = s.advance(1 / 60, true, i === 360 && s.pool ? Math.PI / 2 : yaw)
   assert(s.pool ? s.atLaneLine : s.atLog)
   s.cruise = true
   for (let i = 0; i < 260; i++) yaw = s.advance(1 / 60, false, yaw)
@@ -389,7 +392,7 @@ console.log('60 complete camera handoffs and interrupted releases passed.')
   }
   s.steer(0)
   let last = s.shoreAhead
-  for (let i = 0; i < 540; i++) {
+  for (let i = 0; i < 940; i++) {
     s.step(1 / 60, true, 0)
     assert(s.shoreAhead <= last + 1e-6)
     last = s.shoreAhead
@@ -425,7 +428,7 @@ for (const code of ['CWT', 'CWTB']) {
       const s = (d.drift = new SurfaceSwim(d, w))
       w.time = 0
       const yaw = (degrees * Math.PI) / 180
-      for (let i = 0; i < 720; i++) s.step(1 / 60, true, yaw)
+      for (let i = 0; i < 1040; i++) s.step(1 / 60, true, yaw)
       if (back) s.returnHome()
       for (let i = 0; i < 196; i++) {
         s.step(1 / 60, true, yaw + Math.PI)
@@ -436,7 +439,7 @@ for (const code of ['CWT', 'CWTB']) {
           for (let j = 0; j < a.count; j += 4) {
             p.fromBufferAttribute(a, j).applyMatrix4(mesh.matrixWorld)
             if (p.y < -0.48) continue
-            assert(Math.hypot(p.x, p.z) < bankRadius, code + ' blade in shore at ' + degrees + '°')
+            assert(Math.hypot(p.x, p.z) < bankRadius(2), code + ' blade in shore at ' + degrees + '°')
           }
         }
       }
@@ -446,7 +449,7 @@ console.log('24 turn and return blade checks passed.')
 
 // At a 5-degree offset the old first-person view showed an empty log
 // beneath the "Steve is sleeping" prompt. Check the snout and the face.
-for (const degrees of [-8, -6, -5, -3, 0, 4, 8]) {
+for (const degrees of [-5, -4, -3, -2, 0, 2, 4]) {
   const w = cameraScene(0)
   const d = (w.dive = new Dive({ site: sites[2], code: 'CWTB', target: 10 }))
   w.camera.aspect = 390 / 679
@@ -454,7 +457,7 @@ for (const degrees of [-8, -6, -5, -3, 0, 4, 8]) {
   w.h = w.host.clientHeight = 679
   w.time = 0
   const s = (d.drift = new SurfaceSwim(d, w))
-  for (let i = 0; i < 750; i++) s.step(1 / 60, true, (degrees * Math.PI) / 180)
+  for (let i = 0; i < 1040; i++) s.step(1 / 60, true, (degrees * Math.PI) / 180)
   assert(s.nearSteve)
   for (const eyes of [false, true]) {
     s.eyes = eyes
@@ -507,7 +510,7 @@ for (const site of sites.filter((s) => s.water === 'cenote')) {
       if (v.y > -0.48) shallowRadius = Math.min(shallowRadius, Math.hypot(v.x, v.z))
     }
     if (forestSites.includes(site.id)) {
-      assert(top > 0.065 && shallowRadius > bankRadius - 0.45, site.name + ' roots in open water')
+      assert(top > 0.065 && shallowRadius > bankRadius(site.id) - 0.45, site.name + ' roots in open water')
     } else assert(top < 0, site.name + ' roots protrude into air')
   }
 }

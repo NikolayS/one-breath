@@ -13,9 +13,12 @@ const state = fresh()
 const mat = new MeshBasicMaterial()
 let tested = 0
 for (const code of ['CWTB', 'CWT']) {
-  for (const site of [0, 20]) {
+  for (const site of [0, 2, 20]) {
     const check = (settings) => trial(state, settings, code, site)
     const normal = check({})
+    assert.deepEqual(normal.lift.map((reading) => reading.depth), [5, 10, 15, 20])
+    assert(Math.abs(normal.lift[2].force) < 0.01)
+    assert(check({ trim: 1 }).lift[2].force < 0 && check({ neoprene: 1 }).lift[2].force > 0)
     assert(check({ flex: 1 }).time < normal.time)
     assert(check({ flex: -1 }).reserve > normal.reserve)
     assert(check({ neoprene: 1 }).reserve > normal.reserve === (site === 20))

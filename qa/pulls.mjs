@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.mjs'
-import { Dive } from '../docs/engine.js'
+import { Dive, pinchAmount } from '../docs/engine.js'
 import { strokeControl } from '../docs/glide.js'
 import { Film, inspect } from '../docs/film.js'
 import { sites } from '../docs/world.js'
@@ -53,7 +53,9 @@ for (let n = 0; n < 4; n++) {
   assert.equal(d.freefall, 1)
   for (let i = 0; i < 2; i++) {
     const hand = draw(d, i)
-    assert(hand.y > -d.d - 0.18, 'Both hands must settle at the thighs')
+    const pinch = d.pinchSide === w.player.arms[i].side ? pinchAmount(d) : 0
+    if (pinch > 0.9) assert(Math.abs(hand.y + d.d + 0.63) < 0.1, 'Equalizing hand must reach the face')
+    else assert(hand.y > -d.d - 0.18, 'Resting hands must settle at the thighs')
   }
   const side = Math.round(2 * d.cycle) % 2
   const phase = d.cycle

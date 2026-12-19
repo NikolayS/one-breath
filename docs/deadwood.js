@@ -112,7 +112,7 @@ export function rootCurtain({ scene, sea, low, dive }) {
   // Start in the dry bank for open basins. In enclosed caves the roof
   // and shaft hide the base below the water, outside the rough wall.
   const forest = forestSites.includes(dive.site.id)
-  const radius = forest ? bankRadius + 0.64 : 7.74
+  const radius = forest ? bankRadius(dive.site.id) + 0.64 : 7.74
   for (const a of [-2.36, -0.73, -1.37, 0.036]) {
     const count = low ? 3 : 6
     const size = 2 + 3.5 * rng()
@@ -121,7 +121,7 @@ export function rootCurtain({ scene, sea, low, dive }) {
       const x = sin(direction),
         z = cos(direction)
       grow(
-        V(x * radius, (forest ? 0.17 : -0.22) + rng() * 0.016, z * radius),
+        V(x * radius, (forest ? 0.046 : -0.22) + rng() * 0.016, z * radius),
         V(-0.92 * x, -0.74, -0.88 * z),
         size * (0.34 + 0.66 * rng()) * (forest ? 1.25 : 1),
         j ? 0.013 + rng() * 0.022 : 0.071,

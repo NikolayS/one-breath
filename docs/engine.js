@@ -1,6 +1,6 @@
 // One Breath · deterministic game simulation. Metres, seconds and relative game resources.
 // The reserve, equalization windows and fatigue are intentionally fictional.
-import { waterColumn } from './layers.js'
+import { thermalBand, waterColumn } from './layers.js'
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
 export const smooth = (t) => {
@@ -203,6 +203,11 @@ export class Dive {
     this.sled = ['SKA', 'VWT', 'NLT'].includes(code)
     this.gear = perks
     this.site = site
+    this.thermal = this.pool ? null : thermalBand(site)
+    // Fictional 77 kg avatar, balanced in the local surface water. Changing
+    // suit or trim keeps this same baseline, including below a halocline.
+    const reference = 15 * (site.fresh ? 0.097 : 0.1)
+    this.fixedVolume = 77 / (site.fresh ? 0.997 : 1.023) - 7.8 / (1 + reference) - 2.8 / (1 + 0.6 * reference)
     this.assist = assist
     this.phase = 'ready'
     this.v = 0
@@ -254,35 +259,55 @@ export class Dive {
     return waterColumn(this.site.id)?.salt ?? Infinity
   }
   get pressure() {
-    const fresh = this.site.fresh ? Math.min(this.depth, this.saltLine) : 0
-    return 1 + fresh * 0.097 + (this.depth - fresh) * 0.1
+    return this.pressureAt(this.depth)
   }
-  // Stylized water columns. Surface numbers and layer boundaries are game data.
+  pressureAt(depth) {
+    if (!this.site.fresh) return 1 + depth * 0.1
+    const layer = waterColumn(this.site.id)
+    if (!layer) return 1 + depth * 0.097
+    // Integrate the same smooth salinity transition used by buoyancy.
+    const half = layer.half ?? 0.94
+    const x = clamp((depth - layer.salt + half) / (2 * half))
+    const salt = Math.max(0, depth - layer.salt - half) + half * x ** 3 * (2 - x)
+    return 1 + depth * 0.097 + salt * 0.003
+  }
   get temperature() {
-    const { id, water, temp = 27, indoor } = this.site
-    if (this.pool || indoor) return temp
-    const layer =
-      this.site.layer ??
-      waterColumn(id)?.salt ??
-      (id === 21 ? 10 : water === 'lake' ? 14 : water === 'med' ? 20 : water === 'cenote' ? 24 : 30)
-    const change =
-      this.site.drop ??
-      (id === 21 ? 6 : water === 'lake' ? -8 : water === 'med' ? -7 : water === 'cenote' ? -1 : -3)
+    const temp = this.site.temp ?? 27
+    if (!this.thermal) return temp
+    const { top, bottom, change, cooling } = this.thermal
     return (
-      temp +
-      change * smooth((this.depth - layer + 2.5) / 5) -
+      temp - cooling * smooth(this.depth / top) +
+      change * smooth((this.depth - top) / (bottom - top)) -
       Math.min(4, Math.max(0, this.depth - 55) * 0.048)
     )
   }
-  get b() {
-    // Down is positive. The compressible volume falls with rising ambient pressure.
+  get inThermocline() {
+    return !!this.thermal && this.depth >= this.thermal.top && this.depth <= this.thermal.bottom
+  }
+  get buoyancy() {
+    return this.buoyancyAt(this.depth)
+  }
+  buoyancyAt(depth) {
+    // Net hydrostatic force in N, positive up. Water density acts on all
+    // displaced volume. Gas and suit foam compress at different rates.
     if (this.pool) return 0
-    const surface = this.site.fresh ? 0.83 + 0.17 * smooth((this.depth - this.saltLine + 0.45) / 0.9) : 1.0
-    return (
-      0.69 +
-      (this.gear.trim || 0) * 0.07 -
-      ((1.56 + 0.125 * (this.gear.neoprene || 0)) * surface) / this.pressure
-    )
+    const layer = waterColumn(this.site.id)
+    const half = layer?.half ?? 0.94
+    const salt = !this.site.fresh ? 1 : layer ? smooth((depth - layer.salt + half) / (2 * half)) : 0
+    const density = 0.997 + (this.site.id === 2 ? 0.022 : 0.026) * salt
+    const pressure = this.pressureAt(depth)
+    const gas = 7.8 / pressure
+    const suit = (2.8 + 0.9 * (this.gear.neoprene || 0)) / (1 + 0.6 * (pressure - 1))
+    return 9.81 * (density * (this.fixedVolume + gas + suit) - 77 - 0.55 * (this.gear.trim || 0))
+  }
+  get b() {
+    // The motor uses down-positive forces relative to drag at 1 m/s.
+    return -this.buoyancy / 54
+  }
+  get finalGlide() {
+    // Lift in the denser lower layer can reverse in fresh water above it.
+    const layer = waterColumn(this.site.id)
+    return this.up && (!layer || this.depth <= layer.salt - (layer.half ?? 0.94)) && this.buoyancy >= 0
   }
   get automatic() {
     return this.sled && this.phase === 'down'
@@ -619,8 +644,10 @@ export class Dive {
           ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
           : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
     const force = power * thrust * thrust * (1 + 0.24 * rhythm)
-    const drag =
-      this.v * Math.abs(this.v) * (1 - (this.gear.glide || 0)) * (this.pool ? 0.92 : 1 - 0.23 * (1 - power))
+    // Less frontal area in a glide. Quadratic drag still opposes motion,
+    // so the last stroke coasts through neutral and lift builds naturally.
+    const resistance = this.pool ? 0.92 : mix(0.48, 1, power)
+    const drag = this.v * Math.abs(this.v) * (1 - (this.gear.glide || 0)) * resistance
     const flow = (this.site.current || 0) * 0.37
     let dv = (dir * (force - flow) + this.b - drag) * 0.74
     // Carry entry momentum through the pike, including a tap-only start.
@@ -629,8 +656,10 @@ export class Dive {
       dv = mix(dv, (1.31 - this.v) * 2.9, impulse)
     }
     if (this.automatic) dv = (1.93 - this.v) * 2.7
-    if (this.code === 'NLT' && this.up) dv = (-1.94 * power - this.v) * 2
-    if (this.code === 'SKA' && this.up) dv = (-1.53 * power - this.v) * 2
+    if (this.up && (this.code === 'NLT' || this.code === 'SKA')) {
+      const rate = this.code === 'NLT' ? 1.94 : 1.53
+      dv = mix(dv, (-rate - this.v) * 2, power)
+    }
     if (this.pool) dv += drag * 0.37 * (1 - power)
     this.v = clamp(this.v + dt * dv, -2.6, 2.9)
     if (this.phase === 'down') {
@@ -677,6 +706,7 @@ export class Dive {
       }
     } else {
       this.d = clamp(this.d, 0, this.target)
+      if (this.up && this.d >= this.target && this.v > 0) this.v = 0
       if (this.phase === 'down' && this.d >= this.target) {
         this.v = 0
         this.phase = 'plate'

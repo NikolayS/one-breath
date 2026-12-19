@@ -72,7 +72,9 @@ Depth and distance training award 15 credits per mark on the longest continuous 
 
 Choose a depth target of 35 m or more for **Mouthfill**. In manual mode, two well-timed equalizations unlock a single charge. Tap it or press **Q** to slow the pressure gauge. Automatic equalization also uses the charge. The logbook records when you used it. Hitting zero reserve triggers a simulated blackout and a red card. These are fictional game mechanics. Breathe normally while playing.
 
-Try [Cenote Angelita](https://nikolays.github.io/one-breath/#site-2) at a 40 m game target. Look for dead branches above a drifting cloud around 27–30 m. The cloudy layer is associated with hydrogen sulfide. The change in salinity is called a halocline. The game models both phenomena separately, with approximate boundaries and artificial lighting below the cloud. See [Blue Life’s description of Angelita](https://bluelife.com/dive-site-talk-cenote-angelita/) and [Agua Clara](https://aguaclaradivingtulum.com/cenote-diving-cenote-angelita/).
+Try [Cenote Angelita](https://nikolays.github.io/one-breath/#site-2) at a 40 m game target. Its opening is about 30 m across. Look for branches above the cloudy hydrogen sulfide layer near 30 m. The fresh water cools gradually and then warms through the transition to denser, saltier water around 29.5–33.5 m. The game follows the shape of a [survey profile reported by Ritter (2019), §3.1.4 and §4.1.2.1](https://archiv.ub.uni-heidelberg.de/volltextserver/27813/). Temperatures, lighting and bank geometry are approximations.
+
+During a depth dive, the coloured band on the depth scale marks the thermocline. Amber means warmer water below, blue means cooler. Temperature, pressure and net buoyancy appear under the timer. A positive number in newtons (N) means upward lift. The arrow shows the direction of the force, so it can point up even while your diver is still moving down. Pressure changes the volume of the diver’s air and suit, and salinity changes the lift on the whole body. In the game, release the stroke control on ascent to feel how momentum and buoyancy interact. Your suit and trim affect where the lift changes sign.
 
 ## Dahab · The Arch
 
@@ -165,7 +167,7 @@ A first white card at a real location earns a stamp in **Logbook → Passport**.
 
 ## Tune kit
 
-In Gear shop → Tune kit, drag the animated swimmer to rotate. Toggle between your current fin sets. Test the simulated 25 m dive at Dean’s Blue Hole or Lake Taupō. Both comparisons use the same input sequence. Times and remaining reserve are compared with the same equipment at standard settings. Blade stiffness, suit thickness, trim and accent colors persist with **Save tuning**. Test location and event do not change your next dive.
+In Gear shop → Tune kit, drag the animated swimmer to rotate. Toggle between your current fin sets. Test a simulated 25 m dive at Dean’s Blue Hole, Cenote Angelita or Lake Taupō. The game compares your time and remaining reserve with the same equipment at standard settings using the same input sequence. The buoyancy row shows net force at 5, 10, 15 and 20 m as you change suit thickness and trim. Blade stiffness, suit thickness, trim and accent colors persist with **Save tuning**. Test location and event do not change your next dive.
 
 ## Explore
 

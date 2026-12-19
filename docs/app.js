@@ -1172,7 +1172,12 @@ async function start(floating = false) {
       icon('clock', 19) +
       '<b id="timer"></b></div><div class="data speedRow">' +
       icon('water', 19) +
-      '<b id="velocity"></b></div><div class="data"><span id="pressure"></span></div><div id="paceInfo"></div></div>' +
+      '<b id="velocity"></b></div>' +
+      (dive.pool
+        ? '<div class="data"><span id="pressure"></span></div>'
+        : '<div id="waterReadout"><div><b id="temperature"></b> · <span id="pressure"></span></div>' +
+          '<div>Buoyancy <b id="buoyancy"></b></div><strong id="thermocline" hidden>Thermocline</strong></div>') +
+      '<div id="paceInfo"></div></div>' +
       '<div class="resource"><div class="spread"><b>Reserve</b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
       btn('fill', '<span id="fillText"></span><i id="fillBar"></i>', 'secondary', 'id="mouthfill" hidden') +
@@ -1226,6 +1231,14 @@ async function start(floating = false) {
         (i % 2 ? '' : dive.sta ? clock((dive.target * i) / 10) : Math.round((dive.target * i) / 10)) +
         '</span>',
     )
+  const band = dive.thermal
+  if (band && band.top < dive.target) {
+    const mark = document.createElement('i')
+    mark.className = 'thermalBand' + (band.change > 0 ? ' warm' : '')
+    mark.style.top = (100 * band.top) / dive.target + '%'
+    mark.style.bottom = Math.max(0, 100 * (1 - band.bottom / dive.target)) + '%'
+    $('#ruler').append(mark)
+  }
   if (floating === true) freeSwim()
   frame = requestAnimationFrame(loop)
   focusBindings = new AbortController()
@@ -1400,6 +1413,10 @@ function glideMeter(d) {
     if (bars[i].style.getPropertyValue('--fill') !== width) bars[i].style.setProperty('--fill', width)
   }
 }
+function forceLabel(newtons) {
+  const lift = Math.round(newtons * 10) / 10
+  return (lift > 0 ? '+' : lift < 0 ? '−' : '') + Math.abs(lift).toFixed(1)
+}
 function drawHud() {
   const d = dive,
     phase = d.phase,
@@ -1414,6 +1431,8 @@ function drawHud() {
     eqWarn = d.ears > 0.61,
     eqStop = d.ears >= 1,
     speed = Number(Math.abs(d.v)).toFixed(2)
+  const lift = Math.round(d.buoyancy * 10) / 10
+  const rising = d.up && lift > 0 && d.drive < 0.18 && d.v < -0.05
   const phaseNames = {
     ready: pool ? 'At the wall' : 'On the line',
     count: 'Official top',
@@ -1425,7 +1444,7 @@ function drawHud() {
           ? 'Glide'
           : 'Descent',
     plate: 'Bottom plate',
-    up: d.tag ? 'Ascent · tag' : 'Ascent',
+    up: rising ? 'Buoyant glide' : d.tag ? 'Ascent · tag' : 'Ascent',
     swim: 'Length ' + (d.laps + 1),
     wall: d.sprint ? 'Recovery' : 'Wall turn',
     static: 'Static',
@@ -1441,9 +1460,17 @@ function drawHud() {
       ? sta
         ? 'Checks every 25 s'
         : 'Lap ' + (d.laps + 1) + ' of ' + Math.ceil(d.target / 50)
-      : d.pressure.toFixed(1) + ' bar · ' + d.temperature.toFixed(1) + ' °C',
+      : d.pressure.toFixed(1) + ' bar',
   )
-  if (!pool) setText('paceInfo', layerName(d.site, d.depth))
+  if (!pool) {
+    setText('temperature', d.temperature.toFixed(1) + ' °C')
+    setText('buoyancy', forceLabel(lift) + ' N' + (lift > 0 ? ' ↑' : lift < 0 ? ' ↓' : ''))
+    $('#buoyancy').classList.toggle('positive', lift > 0)
+    $('#buoyancy').classList.toggle('negative', lift < 0)
+    $('#thermocline').hidden = !d.inThermocline
+    $('#waterReadout').classList.toggle('warm', d.thermal?.change > 0)
+    setText('paceInfo', layerName(d.site, d.depth))
+  }
   if (d.race) {
     const delta = d.d - d.race.ghost.d
     setText(
@@ -1626,7 +1653,7 @@ function drawHud() {
   } else if (d.energy < 16) {
     title = 'Low reserve'
     hint = pool ? 'Press T to surface.' : d.up ? 'Keep moving toward the surface.' : 'Press T to turn early.'
-  } else if (!held && !stroking && !d.automatic && (d.up ? -d.v : d.v) < 0.3) {
+  } else if (!held && !stroking && !d.automatic && !rising && (d.up ? -d.v : d.v) < 0.3) {
     title = 'Hold Space to ' + e.action.toLowerCase()
     hint = pool
       ? 'Reach the end of the lane.'
@@ -1639,11 +1666,17 @@ function drawHud() {
       hint = d.rules.name + ' surface protocol comes next.'
     } else if (d.strokes && d.strokes.distance > 0.05) {
       const g = d.strokes
-      title = d.up ? 'Gliding up' : pool ? 'Gliding' : d.b > 0.08 ? 'Freefall' : 'Gliding down'
+      title = rising ? 'Floating up' : d.up ? 'Gliding up' : pool ? 'Gliding' : d.b > 0.08 ? 'Freefall' : 'Gliding down'
       hint = g.level === 3 ? 'All three glide marks reached' : 'Next glide mark at ' + g.marks[g.level] + ' m'
-    } else if (d.up && d.d < 8 && d.strokes && held && !stroking && d.v < -0.75) {
+    } else if (d.finalGlide && lift > 0 && held && !stroking && d.v < -0.45) {
       title = 'Release to glide'
-      hint = 'See how far your momentum takes you.'
+      hint = 'Positive buoyancy is lifting your diver.'
+    } else if (d.up && lift > 0 && !d.finalGlide) {
+      title = 'Lift in salt water'
+      hint = 'Buoyancy can change in the fresh water above.'
+    } else if (rising) {
+      title = 'Floating up'
+      hint = 'Your diver is rising without a stroke.'
     } else if (d.up && d.d < 12) {
       title = 'Final ascent'
       hint = 'Get ready for the ' + d.rules.name + ' surface protocol.'
@@ -2784,7 +2817,7 @@ function field(t) {
       instructions() +
       '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 30 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the surface prompts for your selected system.</p>' +
       btn('setup', icon('sliders', 19) + 'Dive setup', 'secondary') +
-      '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, change flex, trim and suit thickness and compare your times in two water temperatures.</p>' +
+      '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, change flex, trim and suit thickness and compare times and buoyancy at three sites. Positive buoyancy lifts your diver. Negative buoyancy pulls them down.</p>' +
       btn('shop', 'Gear shop', 'secondary') +
       '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore three reefs and the sand flats at La Jolla Shores. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
       btn('explore', 'Explore wildlife', 'secondary') +
@@ -3148,9 +3181,10 @@ async function workshop() {
       'Test site',
       [
         [0, 'Bahamas · 27 °C'],
+        [2, 'Angelita · 25 °C'],
         [20, 'Taupō · 15 °C'],
       ],
-      state.site === 20 ? 20 : 0,
+      [2, 20].includes(state.site) ? state.site : 0,
     ) +
     option('flex', 'Blade stiffness', [
       [-1, 'Soft'],
@@ -3218,7 +3252,15 @@ async function workshop() {
       result.reserve.toFixed(2) +
       '%</h3><small>' +
       delta(result.reserve - base.reserve, ' reserve pts') +
-      '</small></div></div>'
+      '</small></div></div>' +
+      '<div class="liftTest">' + label('Buoyancy · N') +
+      '<div class="spread">' +
+      result.lift.map(({ depth, force }) =>
+        '<div><small>' + depth + ' m</small><b class="' +
+        (force >= 0.05 ? 'positive' : force <= -0.05 ? 'negative' : '') +
+        '">' + forceLabel(force) + '</b></div>',
+      ).join('') +
+      '</div></div>'
   }
   $('.knobs').onchange = render
   $('#stockTune').onclick = () => {

@@ -60,7 +60,7 @@ function shaft(w, rng, feature) {
     // Meet the surface shelf outside the swimming area, then narrow
     // gradually into the original cave neck.
     const lip = forestSites.includes(w.dive.site.id)
-      ? (bankRadius + .71 - radius) * smooth((4.4 - d) / 3.21) : 0
+      ? (bankRadius(w.dive.site.id) + .71 - radius) * smooth((4.4 - d) / 3.21) : 0
     pos.setXYZ(i, x * (radius+lip), -d, z * (radius+lip))
   }
   closedRows(wall, wall.parameters.radialSegments)
@@ -69,8 +69,9 @@ function shaft(w, rng, feature) {
   if (roof) {
     // Keep the overhang attached to the rock wall. A horizontal sheet
     // across the camera's ascent path cut triangles out of the swimmer.
-    const inner = pit ? bankRadius - .48 : 5.87
-    const lip = new T.RingGeometry(inner, pit ? bankRadius + 1.85 : 8, 96, 11)
+    const rim = bankRadius(w.dive.site.id)
+    const inner = pit ? rim - .48 : 5.87
+    const lip = new T.RingGeometry(inner, pit ? rim + 1.85 : 8, 96, 11)
     const p = lip.attributes.position
     for (let i = 0; i < p.count; i++) {
       const a = Math.atan2(p.getX(i), p.getY(i))
@@ -198,7 +199,8 @@ function lilyPond({ scene, sea }, rng) {
     stem = sea.mat(0x748054, 0.22, 0.11)
   const disc = new T.CircleGeometry(1, 24, 0, 5.94)
   for (let i = 0; i < 46; i++) {
-    const x = -2 - 5 * rng(),
+    // Keep the full stem clear of the orbit rail through the bottom turn.
+    const x = -5.24 - 2.12 * rng(),
       z = -4 + 1.8 * cos(i) + rng() * 3
     const r = 0.09 + rng() * 0.18
     const leaf = mesh(scene, disc, pad, x, -0.081 - rng() * 0.23, z)

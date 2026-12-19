@@ -7,9 +7,9 @@ import { fallenTrees } from './deadwood.js'
 
 // A sloping bank of leaves, soil and broken wood. The changing centre of
 // each contour keeps the line in open water even below the cloud.
-function island({ scene, sea, low }) {
+function island({ scene, sea, low }, cloud) {
   const rnd = randGen(20107)
-  const bank = group(scene, -3.89, -26.74, -0.16)
+  const bank = group(scene, -3.89, -cloud + 0.66, -0.16)
   const edges = low ? 48 : 86,
     rings = low ? 36 : 74
   const shape = new T.PlaneGeometry(1, 1, edges, rings)
@@ -127,7 +127,14 @@ void main(){
  float nearLayer=1.-smoothstep(1.4,4.15,abs(start-salt));
  vec2 twirl=at*vec2(26.,57.);
  vec2 offset=vec2(noise(twirl+vec2(.31,-.43)*t),noise(twirl*vec2(1.51,.53)+.79*t))-.5;
- vec2 pixel=clamp(at+offset*vec2(.014,.0045)*transition*nearLayer,.001,.999);
+ // Looking along the mixed layer, refraction concentrates into undulating
+ // horizontal streaks. Reuse the cloud's flow to keep both effects aligned.
+ float sheet=dir.y+(salt-start)*.29+.04*(swell-.5)+.018*(eddy-.5);
+ float fringe=(1.-smoothstep(.0,.095,abs(sheet)))*nearLayer*smoothstep(.4,2.,dist);
+ float ripple=sin(218.*sheet+7.*offset.x+t*.75);
+ vec2 warp=offset*vec2(.014,.0045)*transition*nearLayer;
+ warp.y+=.0055*fringe*ripple;
+ vec2 pixel=clamp(at+warp,.001,.999);
  vec3 c=texture2D(sceneColor,pixel).rgb;
  // The salt side is clearer but loses most of its downwelling light.
  float below=smoothstep(cloud+.14,cloud+layers.z+.96,max(start,endZ));
@@ -150,6 +157,7 @@ void main(){
  c*=mix(vec3(1.),vec3(.48,.59,.64),below);
  c+=fill*(vec3(.019,.039,.049)+c*1.17)*(1.-.82*dusk);
  c=mix(c,fog,cover*reach);
+ c+=vec3(.021,.047,.043)*fringe*(.55+.45*ripple)*(1.-.8*dusk);
  // Very little downwelling daylight reaches below the sulfur layer.
  c+=vec3(.016,.053,.051)*shade*max(.0,dir.y);
  c+=vec3(.011,.044,.041)*cameraFollow*shade*cone*(1.-exp(-dist*.35));
@@ -159,7 +167,7 @@ void main(){
 export class Strata {
   constructor(world, layer) {
     this.layer = layer
-    if (world.dive.site.id === 2) this.bank = island(world)
+    if (world.dive.site.id === 2) this.bank = island(world, layer.cloud)
   }
   setup() {
     this.buffer = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })

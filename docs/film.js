@@ -122,7 +122,7 @@ export function demo(code, site, target, perks, system) {
       : d.pool
         ? d.sprint || d.v < d.maxSpeed * 0.94
         : d.up
-          ? d.d > 5 || d.v > -0.44
+          ? !d.finalGlide || d.v > -0.14
           : d.d < 17 || d.v < 0.41
     d.tick(1 / 90, press)
     if (d.t) phase = d.cycle

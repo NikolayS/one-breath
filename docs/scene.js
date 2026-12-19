@@ -49,7 +49,9 @@ function carryTag(tag, body, elapsed) {
   const wrist = V(0, -0.043, 0.043).applyQuaternion(arm.mount.quaternion).add(arm.mount.position)
   if (fold < 1) {
     const first = body.root.quaternion.clone().invert().multiply(tabTilt)
-    tag.quaternion.slerp(first, 1 - smooth(elapsed / 0.55))
+    // Complete the handoff before the rotating wrist passes the half-turn
+    // where shortest-path interpolation would swap directions.
+    tag.quaternion.slerp(first, 1 - smooth(elapsed / 0.36))
     tag.position.set(0, -0.055, 0).applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
     tag.position.lerp(wrist, fold)
     tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion), 0.038 * sin(PI * fold))
@@ -218,7 +220,17 @@ export function cliff(world) {
       0.33 * rng()
     x += rng() * 0.18
     y += rng() * 0.18
-    if (forestSites.includes(dive.site.id)) z += (bankRadius-4.4)*smooth((y+5)/3.8)
+    if (dive.site.id === 2) {
+      // A wide vertical limestone shaft opens out below the density break.
+      // The old flat wall cut back in just five metres below the surface.
+      const angle = pos.getX(i) * PI / 15
+      const join = smooth((15 - abs(pos.getX(i))) / 1.65)
+      const relief = (z - 5.8) * join * smooth(-y / 3.5)
+      const radius = bankRadius(2) + 0.48 + relief + 3.2 * smooth((-y - 29.5) / 14)
+      x = radius * sin(angle)
+      z = radius * cos(angle)
+      y = mix(pos.getY(i) - span / 2 + 0.08, y, join * smooth(-y / 2))
+    } else if (forestSites.includes(dive.site.id)) z += (bankRadius(dive.site.id)-4.4)*smooth((y+5)/3.8)
     pos.setXYZ(i, x, y, z)
   }
   geo.computeVertexNormals()
@@ -853,7 +865,8 @@ export class DiveScene {
       }
       const chase = this.state.view === 1 && !ready && !surface
       const approach = pool ? 0 : smooth((d.d - d.target + 3.5) / 3.5)
-      const island = d.site.id === 2 && !chase ? smooth((d.d-17)/6) * (1-smooth((d.d-24)/4.6)) : 0
+      const cloud = d.site.id === 2 ? waterColumn(d.site.id).cloud : 0
+      const island = cloud && !chase ? smooth((d.d - cloud + 10) / 6) * (1 - smooth((d.d - cloud + 3) / 4.6)) : 0
       const autoArc = this.state.motion && this.state.view === 0 ? 0.064 * sin(t * 0.21) + 0.085 * turn : 0
       const az = chase
         ? pool
@@ -885,13 +898,13 @@ export class DiveScene {
           camAt.y = Math.max(camAt.y, -d.site.max + .16)
         // Keep the camera in front of ledges at every zoom, including in
         // portrait. Ease into the rail and compensate with a wider lens.
-        const wall = (3.26 - target.z) / Math.max(0.001, camAt.z - target.z)
-        const behind = d.site.id === 2 ? smooth((-camAt.x+0.49)/2.82) * smooth((-camAt.y-19.5)/3.2) : 0
+        const wall = cloud ? Infinity : (3.26 - target.z) / Math.max(0.001, camAt.z - target.z)
+        const behind = cloud ? smooth((-camAt.x+0.49)/2.82) * smooth((-camAt.y-cloud+7.5)/3.2) : 0
         // Full circular rim at Dean's and the calcite ledge in Belize.
         // Dolly in before the camera enters either bank, widening the lens
         // to preserve framing at the user's requested zoom.
         const feature=d.site.feature
-        const radius=d.site.id===0?5.65:feature==='belize'?6.7
+        const radius=cloud?bankRadius(2)-3.5:d.site.id===0?5.65:feature==='belize'?6.7
           :d.site.water==='cenote' && feature?(['bells','kinha'].includes(feature)?3.7:4.46):Infinity
         const rail = radius / distance
         const bank = Math.min(rail, mix(1, Math.min(1, 2.43 / distance), behind))

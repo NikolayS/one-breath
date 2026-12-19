@@ -3,10 +3,10 @@
 import { clamp, smooth, mix } from './engine.js'
 const { atan2, sin, cos, hypot, PI } = Math
 const wrap = (x) => atan2(sin(x), cos(x))
-export const logAt = { x: 1.19, z: 7.8 }
 // Open jungle basins have a fixed waterline shared by navigation and scenery.
 export const forestSites = [2, 35, 36, 37]
-export const bankRadius = 9.45
+export const bankRadius = (id) => id === 2 ? 15 : 9.45
+export const logAt = { x: 1.19, z: bankRadius(2) - 1.65 }
 // Three pairs of small wakes left by the outward sweep and the recovery.
 // Keep the release positions in metres so they persist through a turn or stop.
 export const wakeCount = 6
@@ -36,7 +36,8 @@ export class SurfaceSwim {
     this.forest = forestSites.includes(d.site.id)
     this.homeX = this.x = this.pool ? 0 : 1.19
     this.homeZ = this.z = this.pool ? (d.sta ? 0 : -23.1) : -1.01
-    this.limit = this.forest ? bankRadius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
+    this.radius = bankRadius(d.site.id)
+    this.limit = this.forest ? this.radius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
     this.thrust = this.trim = this.trimRate = this.lean = this.glance = 0
     this.metres = this.pace = 0
@@ -68,11 +69,11 @@ export class SurfaceSwim {
     this.rudder = -Math.sign(dx) * smooth((Math.abs(dx) - 9) / 58)
   }
   get bankDistance() {
-    return bankRadius - hypot(this.x, this.z)
+    return this.radius - hypot(this.x, this.z)
   }
   get shoreAhead() {
     const along = this.x * sin(this.gaze) + this.z * cos(this.gaze)
-    return Math.sqrt(along * along + bankRadius ** 2 - this.x ** 2 - this.z ** 2) - along
+    return Math.sqrt(along * along + this.radius ** 2 - this.x ** 2 - this.z ** 2) - along
   }
   get logAhead() {
     return this.angelita && Math.abs(wrap(atan2(logAt.x - this.x, logAt.z - this.z) - this.gaze)) < 0.36
@@ -153,9 +154,9 @@ export class SurfaceSwim {
     const dx = sin(angle),
       dz = cos(angle)
     let limit = 1
-    if (this.forest && hypot(this.x, this.z) > 6) {
+    if (this.forest && hypot(this.x, this.z) > this.radius - 3.45) {
       const along = this.x * dx + this.z * dz
-      const room = along + Math.sqrt(along * along + (bankRadius - 0.28) ** 2 - this.x ** 2 - this.z ** 2)
+      const room = along + Math.sqrt(along * along + (this.radius - 0.28) ** 2 - this.x ** 2 - this.z ** 2)
       limit = Math.min(1, (room - 0.38) * 0.325 + 0.32 * smooth((room - 2.17) / 0.62))
     }
     // Float and windfall are shallow. Slip the blades under them.
@@ -475,7 +476,7 @@ export function driftCamera(world) {
   // camera cross through the foliage when turning away from shore.
   const back = anchor.x * dx + anchor.z * dz
   const room = s.forest
-    ? back + Math.sqrt(Math.max(0, back * back + (bankRadius - 0.81) ** 2 - anchor.x ** 2 - anchor.z ** 2))
+    ? back + Math.sqrt(Math.max(0, back * back + (s.radius - 0.81) ** 2 - anchor.x ** 2 - anchor.z ** 2))
     : 100
   const tight = 1 - smooth((room - reach + 0.49) / 0.99)
   const radius = retain ? mix(hypot(dx0, dz0), launch.radius, retain) : hypot(dx0, dz0)

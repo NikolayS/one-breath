@@ -33,7 +33,7 @@ const entries = [
     25,
     18,
     0,
-    'A submerged island of dead wood rises through a pale hydrogen sulfide cloud around 27–30 m. The halocline marks a change from fresh water above to darker salt water below. The simulation extends to 40 m.',
+    'A jungle rim surrounds a roughly 30 m opening. Near 30 m, pale sulfur haze drifts between submerged trees. The fresh water cools on the way down, then warms through the halocline into darker salt water. The simulation extends to 40 m.',
     'https://www.prodiveinternational.com/dive-site/angelita/',
   ],
   [

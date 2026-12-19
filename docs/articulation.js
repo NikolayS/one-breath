@@ -265,7 +265,7 @@ function stroke(arm, p) {
     const pulling = 0.5 + 0.5 * cos(a)
     const recovery = Math.max(0, -sin(a))
     const working = smooth((power - 0.08) / 0.83)
-    const close = pulse(pullPhase, 0, 0.065, 0.214, 0.336)
+    const close = pulse(pullPhase, 0, up ? 0.11 : 0.065, 0.214, 0.336)
     const travel = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : 0.55
     grip = close * smooth((travel - 0.047) / 0.218) * smooth((power - 0.19) / 0.5)
     // Fold the recovering elbow and feather the palm past the working

@@ -23,7 +23,8 @@ export function trial(state, tune, code, siteId) {
     if (d.phase === 'plate') d.turn()
     d.tick(1 / 90, true)
   }
-  return { time: d.t, reserve: d.energy, style: event.style, kit, complete: d.phase === 'protocol' }
+  const lift = [5, 10, 15, 20].map((depth) => ({ depth, force: d.buoyancyAt(depth) }))
+  return { time: d.t, reserve: d.energy, style: event.style, kit, lift, complete: d.phase === 'protocol' }
 }
 
 export function preview(host, motion) {

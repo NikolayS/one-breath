@@ -83,7 +83,7 @@ void main(){
     float sheen=pow(max(.0,dot(reflect(-v,n),sun)),12.);
     paint+=vec3(.75,.97,.72)*(.057*rim+.18*sheen+.045*rib);
   }
-  float grove=smoothstep(9.9,13.6,length(P.xz));
+  float grove=smoothstep(.45,4.15,length(P.xz)-shoreRadius);
   paint*=mix(vec3(.79,.9,.95),vec3(1.13,1.04,.83),shaft);
   paint*=1.-grove*(.42-.3*smoothstep(.6,3.5,P.y));
   paint*=1.-.78*dusk;
@@ -97,6 +97,7 @@ void main(){
 // and drifting leaves. UVs follow each branch and the midrib of each leaf.
 export function forestBank({ scene, dive, sea, low }) {
   const rand = randGen(6234 + 981 * dive.site.id)
+  const rim = bankRadius(dive.site.id)
   const position = [],
     uv = [],
     species = [],
@@ -110,7 +111,7 @@ export function forestBank({ scene, dive, sea, low }) {
     indices.push(a, a + 1, b, b, a + 1, b + 1)
   }
   const noise = rand() * 10
-  const line = (a) => bankRadius + 0.13 * sin(9 * a + noise) + 0.091 * cos(17 * a) + 0.061 * sin(31 * a)
+  const line = (a) => rim + 0.13 * sin(9 * a + noise) + 0.091 * cos(17 * a) + 0.061 * sin(31 * a)
   const height = (a) => 0.28 + 0.096 * sin(7 * a + noise) + 0.079 * cos(13 * a) + 0.048 * sin(33 * a)
   const point = (a, r, y) => V(r * sin(a), y, r * cos(a))
   const segments = low ? 256 : 480
@@ -133,7 +134,7 @@ export function forestBank({ scene, dive, sea, low }) {
       const [dr, h] = profile[j]
       const d = 0.044 * sin(155 * angle + 0.62 * j) + 0.031 * cos(67 * angle - 1.7 * j)
       const p = point(angle, line(angle) + dr + d, h < 0 ? h : h * height(angle) + 0.57 * d)
-      emit(p, angle * bankRadius, j, stone, 0)
+      emit(p, angle * rim, j, stone, 0)
       if (i > 0 && j > 0) {
         const k = position.length / 3 - 2
         quad(k - profile.length, k)
@@ -279,7 +280,7 @@ export function forestBank({ scene, dive, sea, low }) {
   }
   for (let i = 0; i < (low ? 140 : 245); i++) {
     const a = rand() * tau
-    const r = 4.25 + 4.86 * (1 - rand() ** 2.65)
+    const r = rim - 0.34 - 4.86 * rand() ** 2.65
     const len = 0.039 + 0.088 * rand()
     leaf(point(a, r, 0.009), rand() * tau, len, 0, 0.012, 0.272 * len, rand(), fallen)
   }
@@ -356,9 +357,9 @@ export function forestBank({ scene, dive, sea, low }) {
   geo.setIndex(indices)
   geo.computeVertexNormals()
   const mat = new T.ShaderMaterial({
-    uniforms: sea.u,
+    uniforms: { ...sea.u, shoreRadius: { value: rim } },
     vertexShader: vert,
-    fragmentShader: frag,
+    fragmentShader: 'uniform float shoreRadius;\n' + frag,
     side: T.DoubleSide,
   })
   const bank = mesh(scene, geo, mat)

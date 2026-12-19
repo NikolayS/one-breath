@@ -1,4 +1,5 @@
 import { skyCode } from './horizon.js'
+import { logAt } from './drift.js'
 import { strapMotion } from './strap.js'
 import * as T from './assets/three.module.min.js'
 import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.js'
@@ -88,7 +89,7 @@ void main(){
      float moss=noise(uv*73.)+.44*noise(uv*193.);
      result*=dapple*(.41+.68*grain+.47*moss);
      result+=.09*smoothstep(.82,1.39,moss)*vec3(.64,.83,.27)*max(.0,n.y);
-     float shadow=1.-smoothstep(.21,.75,length(vec2(P.x-1.16,4.2*(P.z-7.8))));
+     float shadow=1.-smoothstep(.21,.75,length(vec2(P.x-${logAt.x - 0.03},4.2*(P.z-${logAt.z}))));
      result*=1.-shadow*.55;
    #else
      vec2 row=uv*vec2(79.,113.)+.39*vec2(noise(uv*72.),noise(uv.yx*49.));

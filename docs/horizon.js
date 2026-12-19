@@ -85,12 +85,13 @@ export const skyCode = `
 uniform sampler2D coast,outlook;
 uniform sampler2D leaves;
 uniform float forest;
+uniform float shoreRadius;
 // Project from the actual eye (or reflection point) onto a finite dome
 // behind the near grove. The low bank moves faster than the distant
 // crowns, so approaching a root doesn't enlarge the background with it.
 vec3 forestRay(vec3 origin,vec3 ray){
  if(forest<.5) return ray;
- const float radius=${(bankRadius+13).toFixed(2)};
+ float radius=shoreRadius+13.;
  vec3 d=normalize(ray);
  float b=dot(origin,d);
  float tHit=sqrt(max(0.,b*b+radius*radius-dot(origin,origin)))-b;
@@ -410,7 +411,7 @@ void main(){
  float hor=max(.022,eye.y)/max(.0001,-ray.y);
  // A downward ray can hit the trees before it hits water. In that case
  // no water exists at the hypothetical intersection behind the shore.
- if(ray.y>=-.0005||hor>96.||(forest>.5&&length(eye.xz+ray.xz*hor)>${(bankRadius+1.55).toFixed(2)})){
+ if(ray.y>=-.0005||hor>96.||(forest>.5&&length(eye.xz+ray.xz*hor)>shoreRadius+1.55)){
    gl_FragColor=vec4(air(at,ray,sceneZ),1.);
    return;
  }
@@ -486,7 +487,7 @@ void main(){
        }
      }
    }
-   if(forest>.5)occlusion+=.62*smoothstep(7.75,9.53,length(here));
+   if(forest>.5)occlusion+=.62*smoothstep(shoreRadius-1.7,shoreRadius+.08,length(here));
    if(buoy>.5){
      vec2 radial=here+vec2(0.,.49);
      float r=length(radial);
@@ -545,7 +546,7 @@ void main(){
    // the coast at the viewing azimuth smeared trees into radial streaks.
    float light=texture2D(lightField,spot.xz*.055+wave.yz*.018).r;
    sea=mix(sea,vec3(.056,.264,.213),.35)*(.93+.22*light);
-   sea*=1.-.21*smoothstep(6.8,9.55,length(spot.xz));
+   sea*=1.-.21*smoothstep(shoreRadius-2.65,shoreRadius+.1,length(spot.xz));
  } else sea=mix(sea,panorama(vec3(ray.x,-.023,ray.z)),.25);
  sea*=1.-.71*dusk;
  transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
@@ -605,6 +606,7 @@ export class Horizon {
       outlook: { value: this.outlook },
       leaves: { value: this.canopy || this.image },
       forest: { value: 0 },
+      shoreRadius: { value: bankRadius(id) },
       forecast: { value: new T.Vector2(wx.cover, wx.rain) },
       loaded: { value: 0 },
       offshore: { value: 0 },
