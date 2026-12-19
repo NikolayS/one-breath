@@ -49,3 +49,26 @@ for (const [name, location, kind, id, desc, url] of communities) {
   assert.equal(new URL(url).protocol, 'https:')
 }
 console.log('PASS · shareable pages, all gear slots and venue links, unknown URLs and community references')
+import { recordAddress, athleteSlug } from '../docs/routes.js'
+import { roster } from '../docs/archive.js'
+import { gear } from '../docs/equipment.js'
+const slugs = new Set()
+for (const a of roster) {
+  const slug = athleteSlug(a.name)
+  assert.equal(route(address('athlete', slug), 0, sites)?.option, slug)
+  assert.equal(roster[a.idx].name, a.name)
+  slugs.add(slug)
+}
+assert.equal(slugs.size, roster.length)
+for (const g of gear) assert.equal(route(address('gear', g.id), 0, sites).option, g.id)
+const filters = { q: 'Nata / Ø + &', discipline: 'CWT', federation: 'AIDA', division: 'F' }
+assert.deepEqual(route(recordAddress('Record history', filters), 0, sites), {
+  page: 'records',
+  option: 'Record history',
+  filters,
+})
+assert.equal(recordAddress('Leading marks', {}), '#records')
+assert.equal(route('#records?__proto__=test&section=bad', 0, sites).filters.q, undefined)
+for (const invalid of ['#gear/__proto__', '#athlete/a?b', '#athlete/../records', '#gear/1-9-9'])
+  assert.equal(route(invalid, 0, sites), null)
+console.log('PASS ·', slugs.size, 'unique athlete profiles,', gear.length, 'items and filtered results')

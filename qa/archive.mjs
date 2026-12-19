@@ -57,6 +57,7 @@ const view = atlas({
   link: (s) => s,
   esc: (s) => s,
   label: (s) => s,
+  copyAction: () => 'Copy link',
   bg: () => '',
 })
 let near = 0
@@ -76,6 +77,7 @@ for (const s of sites) {
 }
 for (const p of roster) {
   view.person(p.idx)
+  assert(html.includes('Copy link'))
   assert(p.story[0].length > 25 && html.includes(p.story[0]) && html.includes(p.note), p.name)
   check(p.source)
   check(p.story[1])

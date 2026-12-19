@@ -982,8 +982,10 @@ export class DiveScene {
       (chase ? 2.72 : finish ? (wide ? 1.78 : 2.05) : 2.07 + 0.98 * arrival) *
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
       clamp(this.distance, 0.75, 1.86)
+    // Keep the curved seawall and the tower in the same portrait shot.
+    const coastAngle = d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
-      (d.pool ? this.player.root.rotation.y : finish ? 0.19 : chase ? -0.68 : 0.236) +
+      (d.pool ? this.player.root.rotation.y : finish ? 0.19 : chase ? -0.68 : coastAngle) +
       (d.drift ? d.drift.gaze : this.yaw) + 0.74*rest -
       0.346 * arrival
     const above = V(

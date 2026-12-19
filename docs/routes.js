@@ -24,7 +24,26 @@ const sections = {
 }
 const singles = ['setup', 'sites', 'settings', 'help', 'arch', 'monofin']
 const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'conditions']
+export function athleteSlug(name) {
+  return name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+const fields = ['q', 'discipline', 'federation', 'division', 'group']
+export function recordAddress(section, filters) {
+  const query = new URLSearchParams()
+  for (const key of fields) {
+    const value = filters[key]?.trim().slice(0, 96)
+    if (value) query.set(key, value)
+  }
+  const suffix = query.toString()
+  return address('records', section) + (suffix ? '?' + suffix : '')
+}
 export function address(page, option) {
+  if (page === 'athlete' || page === 'gear') return '#' + page + '/' + option
   if (page === 'home') return '#site-' + option
   if (venues.includes(page)) return '#' + page + '-' + option
   if (singles.includes(page)) return '#' + page
@@ -36,7 +55,18 @@ export function address(page, option) {
 }
 export function route(hash, current, sites) {
   if (!hash || hash === '#' || hash === '#home') return { page: 'home' }
-  const key = hash.slice(1).toLowerCase()
+  const [base, ...tail] = hash.slice(1).split('?')
+  const key = base.toLowerCase()
+  if (tail.length) {
+    if (!/^records(?:\/(history|athletes))?$/.test(key)) return null
+    const params = new URLSearchParams(tail.join('?').slice(0, 1000))
+    const filters = Object.fromEntries(
+      fields.filter((k) => params.has(k)).map((k) => [k, params.get(k).slice(0, 96)]),
+    )
+    return { ...route('#' + key, current, sites), filters }
+  }
+  if (/^athlete\/[a-z0-9][a-z0-9-]{0,100}$/.test(key)) return { page: 'athlete', option: key.slice(8) }
+  if (/^gear\/\d{1,2}-\d{1,3}$/.test(key)) return { page: 'gear', option: key.slice(5) }
   if (singles.includes(key)) return { page: key }
   const venue = /^([a-z]+)(?:-(\d{1,3}))?$/.exec(key)
   if (venue && venues.includes(venue[1])) {

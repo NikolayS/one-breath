@@ -16,7 +16,7 @@ import { matchesSite, previewTarget, searchKey } from './destinations.js'
 import { events } from './engine.js'
 import { icon } from './icons.js'
 
-export function atlas({ $, link, btn, esc, label, bg, show, select, passport }) {
+export function atlas({ $, link, btn, esc, label, bg, show, select, passport,copyAction }) {
   const thumb = (s, cls) => '<div class="' + cls + '" style="' + bg(s) + '"></div>'
   const personButton = (name) => btn('person.' + profileOf(name).idx, esc(name), 'profileLink')
   const stamp = (mark) =>
@@ -62,7 +62,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport }) 
       'person',
       esc(p.name),
       '<div class="stack">' +
-        label(esc(p.country + ' · ' + p.disc)) +
+        '<div class="spread wrapRow">'+label(esc(p.country + ' · ' + p.disc))+copyAction()+'</div>' +
         (extra ? '<p>' + esc(extra[0]) + ' ' + link(extra[1], 'Story') + '</p>' : '') +
         '<div class="featureMark"><small>Featured performance</small><p>' +
         esc(p.note) +

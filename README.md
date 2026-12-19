@@ -10,6 +10,8 @@ Breathe normally while playing. The game clock, reserve, pressure warnings, buoy
 
 ## Share a link
 
+Choose **Copy link** on a record list, athlete profile or piece of equipment. The address includes the current search and filters. For example, open [women’s AIDA constant weight](https://nikolays.github.io/one-breath/#records?discipline=CWT&federation=AIDA&division=F), [Alexey Molchanov](https://nikolays.github.io/one-breath/#athlete/alexey-molchanov) or [a monofin](https://nikolays.github.io/one-breath/#monofin).
+
 Copy the address as you navigate. Try [Records](https://nikolays.github.io/one-breath/#records), [Athletes](https://nikolays.github.io/one-breath/#records/athletes), [Gear shop](https://nikolays.github.io/one-breath/#shop), [your equipped gear](https://nikolays.github.io/one-breath/#shop/equipped), [Dive shops and communities](https://nikolays.github.io/one-breath/#guide/communities) or [Deep pools](https://nikolays.github.io/one-breath/#guide/pools). Links open the same section on another device. Your credits, selected kit and logbook stay in your browser.
 
 [La Jolla Cove](https://nikolays.github.io/one-breath/#site-30) includes a second [offshore viewpoint toward Children’s Pool](https://nikolays.github.io/one-breath/#site-70). Both count as one passport stamp. The [City of San Diego](https://www.sandiego.gov/lifeguards/beaches/pool) describes the separate beach and its seasonal access restrictions.

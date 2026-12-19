@@ -3,7 +3,7 @@ import { outdoor, sceneSite, snapshot } from './conditions.js'
 import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
 import { communities } from './communities.js'
-import { address, route } from './routes.js'
+import { address, route, athleteSlug, recordAddress } from './routes.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { layerName } from './layers.js'
@@ -89,14 +89,44 @@ function notify(msg) {
 }
 const closer = btn('close', icon('close'), 'icon close', 'aria-label="Close"')
 let linking = true, currentPage = '', lastLink = location.hash
+const athletesByName = new Map(roster.map(r=>[athleteSlug(r.name),r.idx]))
+let filtered=''
 function share(page, option, replace = false) {
-  const hash = address(page,option)
+  const hash = replace && page==='records' && filtered?filtered:address(page,option)
+  setAddress(hash,replace)
+}
+function setAddress(hash,replace=false){
   if (!hash || linking || hash === location.hash) return
   // pushState changes the address without invoking the hashchange reader.
   try {
     history[replace?'replaceState':'pushState'](null,'',hash)
     lastLink = hash
   } catch { /* Some browsers restrict history changes on offline files. */ }
+}
+const copyAction = () => btn('copyAddress',icon('link',18)+'Copy link','chip directLink')
+async function copyAddress(){
+  const hash=location.hash
+  const url=location.protocol==='file:'?'https://nikolays.github.io/one-breath/'+hash:location.href
+  const b=(sheet.open ? sheet : page).querySelector('.directLink')
+  if(!b)return
+  try {
+    await navigator.clipboard.writeText(url)
+    if(!b.isConnected)return
+    b.textContent='Link copied'
+    setTimeout(()=>{if(b.isConnected)b.innerHTML=icon('link',18)+'Copy link'},1800)
+  } catch {
+    let field=b.parentNode.querySelector('.manualLink')
+    if(!field){
+      field=document.createElement('input')
+      field.className='manualLink'
+      field.readOnly=true
+      field.setAttribute('aria-label','Select and copy this link')
+      b.after(field)
+    }
+    field.value=url
+    field.focus()
+    field.select()
+  }
 }
 function show(type, title, body, wide = false, lock = false) {
   if (['sites','setup','settings','help'].includes(type)) share(type)
@@ -121,6 +151,7 @@ function close() {
   sheet.close()
 }
 function pageOf(id, body, section) {
+  filtered=''
   currentPage = [id,section]
   share(id,section)
   screen = id
@@ -782,7 +813,11 @@ function action(raw) {
     share('info',id)
     return directory.info(id)
   }
-  if (a === 'person') return directory.person(+b)
+  if (a === 'copyAddress') return copyAddress()
+  if (a === 'person') {
+    share('athlete',athleteSlug(roster[+b].name))
+    return directory.person(+b)
+  }
   if (a === 'configure') {
     const s = sites[+b],
       different = s.pool !== !!events[state.code].pool
@@ -2246,6 +2281,7 @@ const finInspector = `<div class="finShowroom"><div id="finStage" class="finStag
    <button data-flex aria-pressed="false">Flex</button>
   </div></div>`
 async function product(id) {
+  share('gear',id)
   const g = gear.find((a) => a.id === id),
     owned = state.owned.includes(id),
     equipped = state.equipped[g.s] === id
@@ -2261,7 +2297,7 @@ async function product(id) {
     (mono ? '<div class="finDetail">' + finInspector : '') +
       '<div class="stack">' +
       (mono ? '' : productPhoto(g)) +
-      label(g.brand + ' · ' + g.slot) +
+      '<div class="spread wrapRow">'+label(g.brand + ' · ' + g.slot)+copyAction()+'</div>' +
       '<div class="spread wrapRow"><h3>' +
       description(g) +
       '</h3><small>' +
@@ -2371,7 +2407,7 @@ function more(a, b) {
   if (a === 'load') loadMore()
 }
 
-const directory = atlas({ $, link, btn, esc, label, bg, show, select, passport })
+const directory = atlas({ $, link, btn, esc, label, bg, show, select, passport, copyAction })
 let joke = Math.floor(Math.random() * wisdom.length),
   loadMore = () => {}
 function folded(s) {
@@ -2380,7 +2416,7 @@ function folded(s) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 }
-function resultsPage(t) {
+function resultsPage(t, filters) {
   listing = t
   pageOf(
     'records',
@@ -2388,13 +2424,13 @@ function resultsPage(t) {
       tabs('records', ['Leading marks', 'Record history', 'Athletes'], t) +
       '<div id="catalog"></div>',t,
   )
-  catalog(t === 'Athletes' ? 'athlete' : 'record')
+  catalog(t === 'Athletes' ? 'athlete' : 'record', filters)
 }
 function detailNote(brand) {
   const [info, url] = brandDetails[brand]
   return '<p>' + esc(info) + ' ' + link(url, 'Source') + '</p>'
 }
-function catalog(type) {
+function catalog(type, filters={}) {
   const isBrand = type === 'brand',
     isAthlete = type === 'athlete',
     isRecord = type === 'record'
@@ -2412,7 +2448,7 @@ function catalog(type) {
   $('#catalog').innerHTML =
     '<div class="filters"><input id="query" type="search" placeholder="' +
     (isBrand ? 'Find a brand or product' : 'Find an athlete, country or event') +
-    '" aria-label="Search">' +
+    '" aria-label="Search" maxlength="96">' +
     select('cat', [isBrand ? 'All categories' : 'All disciplines', ...categories], null, 'Category') +
     (isAthlete
       ? select('scope', ['All athletes', 'Record archive', 'C-41 showcase'], null, 'Athlete group')
@@ -2433,7 +2469,7 @@ function catalog(type) {
     '</div>' +
     '<div class="spread catalogNotes"><small>' +
     esc(description) +
-    '</small><b class="aqua" id="total"></b></div><div id="items" class="' +
+    '</small><div class="catalogCount"><b class="aqua" id="total"></b>'+ (isBrand?'':copyAction()) +'</div></div><div id="items" class="' +
     (isBrand ? 'grid' : 'rows') +
     '"></div><div id="more"></div>'
   let items = [],
@@ -2504,7 +2540,26 @@ function catalog(type) {
     displayed += next.length
     $('#more').innerHTML = displayed < items.length ? btn('load', 'Show more', 'secondary') : ''
   }
+  const fields = {query:'q',cat:'discipline',fed:'federation',gender:'division',scope:'group'}
+  const inputs=[...document.querySelectorAll('#catalog .filters input,#catalog .filters select')]
+  if(!isBrand)for(const el of inputs){
+    const value=filters[fields[el.id]]
+    if(value==null)continue
+    if(el.id==='query')el.value=value
+    else {
+      const choice=[...el.options].find(o=>folded(o.value)===folded(value))
+      if(choice)el.value=choice.value
+    }
+  }
   function filter() {
+    if (!isBrand) {
+      const active=Object.fromEntries(inputs.filter(el=>el.id==='query'||el.selectedIndex>0)
+        .map(el=>[fields[el.id],el.value]))
+      filtered=recordAddress(listing,active)
+      setAddress(filtered,true)
+      const manual=$('#catalog .manualLink')
+      if(manual) manual.remove()
+    }
     const keyword = folded($('#query').value)
         .trim()
         .replace(/(\d)x50/g, '$1×50'),
@@ -2549,7 +2604,7 @@ function catalog(type) {
       : '<p class="blank">No matches. Try a different name or discipline.</p>'
     loadMore()
   }
-  document.querySelectorAll('.filters input,.filters select').forEach((c) => (c.oninput = filter))
+  inputs.forEach((c) => (c.oninput = filter))
   filter()
 }
 function showJoke() {
@@ -3103,6 +3158,9 @@ async function followLink() {
   }
   if (!target) return restore('Unknown link. Try the site directory.')
   const {page,option} = target
+  if(page==='athlete'&&!athletesByName.has(option))return restore('Unknown athlete.')
+  const item=page==='gear'&&gear.find(g=>g.id===option)
+  if(page==='gear'&&!item)return restore('Unknown equipment.')
   if (inplay && dive.phase !== 'ready')
     return restore('Finish or exit this dive before switching pages.')
   if (reviewing && !stopBroadcast)
@@ -3114,6 +3172,15 @@ async function followLink() {
     close()
     lastLink = hash
     if (page === 'home') return menuView()
+    if (page==='records') return resultsPage(option,target.filters)
+    if (page==='athlete') {
+      resultsPage('Athletes')
+      return directory.person(athletesByName.get(option))
+    }
+    if(page==='gear'){
+      shop(item.s)
+      return product(item.id)
+    }
     if (page === 'site') return selectSite(option)
     if (page === 'info') return directory.info(option)
     if (page === 'conditions') {
