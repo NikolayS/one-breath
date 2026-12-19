@@ -1,3 +1,4 @@
+import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.js'
 import { flotation } from './buoy.js'
 import { waterline } from './surface.js'
 import { Horizon } from './horizon.js'
@@ -470,6 +471,7 @@ export class DiveScene {
         if (['reef', 'dahab'].includes(dive.site.water)) reefGarden(this)
       }
       this.safety = new Athlete(this.scene, this.sea, {}, true)
+      this.drone = cameraPod(this)
     }
     plankton(this)
     this.player = new Athlete(this.scene, this.sea, dive.gear)
@@ -528,7 +530,8 @@ export class DiveScene {
     const t = this.time,
       depth = d.depth,
       pool = d.pool
-    const { ready, surface, rising, air, shot, depart } = waterline(d)
+    const water = waterline(d)
+    const { ready, surface, rising, air, shot, depart } = water
     const slipped = smooth(d.t / 2.13),
       up = d.up || (surface && !pool)
     const atTurn = d.t - d.turnAt,
@@ -657,7 +660,12 @@ export class DiveScene {
     const portrait = this.w < this.h,
       aspect = this.w / this.h
     const target = root.position.clone()
-    if (this.followFin && body.monoRoot.visible) {
+    const airing = this.state.view === 3 && !this.followFin
+    const path = !pool && (this.drone || airing) ? pilot(d, this.chamber, this.state.motion, t) : null
+    this.feed = ''
+    if (airing) {
+      broadcastShot(this, path, water)
+    } else if (this.followFin && body.monoRoot.visible) {
       // Track the rigid bridge rather than chasing a flexing tip at every kick.
       body.mono.root.localToWorld(target.set(0, 0.36, 0))
       if (cam.fov !== 52) {
@@ -761,7 +769,8 @@ export class DiveScene {
       cam.position.copy(camAt)
       cam.lookAt(target)
     }
-    if (shot > 0 && !this.followFin && !first) this.surfaceCamera(shot, t, air, target)
+    if (shot > 0 && !this.followFin && !first && !airing) this.surfaceCamera(shot, t, air, target)
+    if (this.drone) runPod(this.drone, path, cam, airing)
     const framing = this.framing
     const zoom = framing?.zoom ?? 1
     if (cam.zoom !== zoom) {

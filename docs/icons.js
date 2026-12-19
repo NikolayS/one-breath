@@ -21,6 +21,8 @@ const paths = {
   check: '<path d="m4 12 5.5 5.5L20 6"/>',
   menu: '<path d="M2 6h20M2 12h20M2 18h20"/>',
   pause: '<path stroke-width="4" d="M8 5v14m8-14v14"/>',
+  broadcast:
+    '<circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M7 7a7 7 0 0 0 0 10M17 7a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16M20 4a11 11 0 0 1 0 16"/>',
   camera: '<path d="M2 8h4l2-3h8l2 3h4v12H2Z"/><circle cx="12" cy="13" r="4"/>',
   goal: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',
   search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/>',

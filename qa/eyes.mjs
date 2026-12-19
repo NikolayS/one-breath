@@ -1,47 +1,13 @@
-// Drive the live scene graph without a GL context. Only GPU draws, the
-// background and the second swimmer are omitted from this camera regression.
+import { cameraScene } from './camera-scene.mjs'
 import assert from 'node:assert/strict'
-import { Group, MeshBasicMaterial, PerspectiveCamera, Quaternion } from '../docs/assets/three.module.min.js'
+import { Quaternion } from '../docs/assets/three.module.min.js'
 import { V } from '../docs/ocean.js'
-import { DiveScene } from '../docs/scene.js'
 import { demo, timeline } from '../docs/film.js'
 import { Dive, events } from '../docs/engine.js'
-import { Athlete } from '../docs/diver.js'
 import { sites } from '../docs/world.js'
 
-const noop = () => {}
-const dummy = { render: noop }
-const material = new MeshBasicMaterial()
-const actor = new Athlete(new Group(), { mat: () => material })
-const scene = Object.assign(Object.create(DiveScene.prototype), {
-  camera: new PerspectiveCamera(52, 16 / 9, 0.022, 160),
-  w: 1280,
-  h: 720,
-  host: { clientWidth: 1280, clientHeight: 720 },
-  player: actor,
-  state: { view: 2, motion: true },
-  sea: { update: noop, u: { laneA: { value: V() } } },
-  ring: new Group(),
-  buoy: new Group(),
-  cord: new Group(),
-  lineGroup: new Group(),
-  labels: [],
-  watch: V(),
-  palm: V(),
-  tag: {},
-  returnTag: new Group(),
-  plate: {},
-  particles: {},
-  safety: { root: new Group(), animate: noop },
-  bubbles: noop,
-  spray: noop,
-  renderer: dummy,
-  horizon: dummy,
-  budget: { sample: noop },
-})
-scene.lineGroup.position.z = -0.49
-scene.lineGroup.add(scene.buoy)
-scene.reset()
+const scene = cameraScene(2)
+const actor = scene.player
 const cam = scene.camera
 let frames = 0,
   gapMin = Infinity,

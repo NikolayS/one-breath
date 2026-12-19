@@ -1,4 +1,5 @@
-import { bindCamera, photoButton } from './camera.js'
+import { clipRecorder } from './record.js'
+import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { Dive, clamp, mix, smooth, clock } from './engine.js'
 import { sites } from './world.js'
@@ -149,7 +150,7 @@ export function timeline(log) {
 
 export function playFilm(host, state, log, done) {
   const s = new Dive({ code: log.code, target: log.target, site: sites[log.site], perks: log.kit })
-  const copy = { ...state, lighting: log.lighting || state.lighting, view: 0 }
+  const copy = { ...state, lighting: log.lighting || state.lighting, view: log.broadcast ? 3 : 0 }
   const { start, finish, end: duration, sample, hasSurface } = timeline(log)
   let rate = s.sta ? 8 : log.preview ? 1.5 : 1,
     now = log.tryFin ? 4.2 : start,
@@ -158,7 +159,7 @@ export function playFilm(host, state, log, done) {
     last = performance.now(),
     resumeFilm = false,
     resumeOrbit = false,
-    cinematic = !log.preview
+    cinematic = !log.preview && !log.broadcast
   let atTime = Math.max(0, finish / 2)
   if (!s.pool) {
     const plate = log.film.find((x) => x[6] === 1 || x[6] === 2)
@@ -184,6 +185,7 @@ export function playFilm(host, state, log, done) {
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
         : '') +
       photoButton +
+      broadcastButton +
       '<button id="orbit" class="chip selected">Orbit</button><button title="Camera" class="icon" id="filmCam">' +
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
@@ -206,6 +208,16 @@ export function playFilm(host, state, log, done) {
   )
   const get = (x) => host.querySelector(x),
     slider = get('input')
+  const onAir = broadcastDisplay(scene, true)
+  const strip = get('.film')
+  let visibleUntil = performance.now() + 3200
+  const reveal = () => {
+    visibleUntil = performance.now() + 2800
+    strip.classList.remove('quiet')
+  }
+  host.addEventListener('pointermove', reveal)
+  host.addEventListener('pointerdown', reveal)
+  host.addEventListener('focusin', reveal)
   // Nothing moves on a paused frame. Redraw it only after input, resize or
   // completion of the background texture request, including while scrubbing.
   let alive = true
@@ -217,10 +229,18 @@ export function playFilm(host, state, log, done) {
   const resize = new ResizeObserver(wake)
   resize.observe(host)
   scene.horizon.onLoad = wake
+  const clip = clipRecorder(scene, play, () => {
+    if (now >= duration) now = start
+    play(true)
+  })
   function play(value) {
     wake()
-    if (!value) scene.budget.suspend()
+    if (!value) {
+      clip?.stop()
+      scene.budget.suspend()
+    }
     running = value
+    reveal()
     get('#run').innerHTML = icon(running ? 'pause' : 'play')
     get('#run').setAttribute('aria-label', running ? 'Pause replay' : 'Play replay')
   }
@@ -239,6 +259,10 @@ export function playFilm(host, state, log, done) {
     if (on) copy.view = 0
   }
   function follow(enabled) {
+    if (clip?.busy) {
+      play(false)
+      return
+    }
     const button = get('#bladeView')
     if (!button) return
     wake()
@@ -250,14 +274,38 @@ export function playFilm(host, state, log, done) {
   }
   if (get('#bladeView')) get('#bladeView').onclick = () => follow(!scene.followFin)
   if (log.tryFin) follow(true)
-  function view() {
+  function view(next = (copy.view + 1) % 4) {
+    if (clip?.busy) {
+      play(false)
+      return
+    }
     if (scene.followFin) follow(false)
+    if (copy.view !== 3) {
+      scene.previousView = copy.view
+      scene.previousOrbit = cinematic
+    }
     orbit(false)
-    copy.view = (copy.view + 1) % 3
+    copy.view = next
+    reveal()
     scene.reset()
   }
+  function broadcast() {
+    if (clip?.busy) {
+      play(false)
+      return
+    }
+    if (copy.view !== 3) view(3)
+    else {
+      view(scene.previousView || 0)
+      if (scene.previousOrbit) orbit(true)
+    }
+  }
   function key(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || clip?.previewing) return
+    reveal()
     if (cameraControls.key(e)) return
+    if (e.code === 'KeyR' && !e.repeat) clip?.toggle()
+    if (e.code === 'KeyB' && !e.repeat) broadcast()
     if (e.code === 'Escape') {
       e.preventDefault()
       stop()
@@ -272,23 +320,33 @@ export function playFilm(host, state, log, done) {
       seek(now + (e.code === 'ArrowLeft' ? -1 : 1) * 2)
     }
   }
-  function stop() {
+  function stop(switching = false) {
+    if (clip?.busy) {
+      if (!switching) play(false)
+      return false
+    }
+    clip?.dispose()
     cameraControls.close()
     alive = false
+    host.removeEventListener('pointermove', reveal)
+    host.removeEventListener('pointerdown', reveal)
+    host.removeEventListener('focusin', reveal)
     resize.disconnect()
     cancelAnimationFrame(animation)
     window.removeEventListener('keydown', key)
     scene.dispose()
     host.innerHTML = ''
-    done()
+    done(switching)
+    return true
   }
   get('#run').onclick = toggle
   if (hasSurface) get('#surfaceAt').onclick = () => seek(finish)
   get('#keyframe').onclick = () => seek(atTime)
   orbit(cinematic)
   get('#orbit').onclick = () => orbit(!cinematic)
-  get('#filmCam').onclick = view
-  get('#exitFilm').onclick = stop
+  get('#filmCam').onclick = () => view()
+  get('.broadcastSwitch').onclick = broadcast
+  get('#exitFilm').onclick = () => stop()
   get('#filmSpeed').onclick = (ev) => {
     const opts = [0.25, 0.5, 1, 1.5, 2, 4, 8]
     rate = opts[(opts.indexOf(rate) + 1) % opts.length]
@@ -296,8 +354,8 @@ export function playFilm(host, state, log, done) {
   }
   slider.oninput = () => seek(+slider.value)
   const cameraControls = bindCamera(scene, {
-    canMove: () => true,
-    canShoot: () => true,
+    canMove: () => copy.view !== 3,
+    canShoot: () => !clip?.busy,
     wake,
     onMove: () => {
       orbit(false)
@@ -333,6 +391,9 @@ export function playFilm(host, state, log, done) {
     }
     scene.time = now - start
     scene.render(0)
+    onAir()
+    clip?.frame(ts)
+    strip.classList.toggle('quiet', running && copy.view === 3 && ts > visibleUntil)
     host.classList.toggle('above', !!phase)
     const update = (id, text) => {
       const element = get(id)
@@ -356,4 +417,5 @@ export function playFilm(host, state, log, done) {
     if (running) animation = requestAnimationFrame(frame)
   }
   wake()
+  return () => stop(true)
 }

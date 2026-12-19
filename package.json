@@ -1,12 +1,12 @@
 {
   "name": "one-breath-freediving",
-  "version": "5.1.1",
+  "version": "5.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "python3 -m http.server 5088 --bind 127.0.0.1 --directory docs",
     "test": "node qa/check.mjs && node qa/races.mjs && node qa/storage.mjs && node qa/extended.mjs && node qa/destinations.mjs && node qa/archive.mjs && node qa/monofin.mjs && node qa/playback.mjs",
-    "motion": "node qa/animation.mjs 110 && node qa/surface.mjs && node qa/eyes.mjs",
+    "motion": "node qa/animation.mjs 110 && node qa/surface.mjs && node qa/eyes.mjs && node qa/broadcast.mjs",
     "guide": "node qa/guide.mjs",
     "offline": "node qa/offline.mjs"
   }

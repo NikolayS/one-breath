@@ -182,7 +182,7 @@ export function mountGuide(db, recordNotes) {
       (Number.isInteger(a.venue) && game
         ? '<a class="surface" href="' +
           esc(game) +
-          '?v=5.1.1#surface-' +
+          '?v=5.2#surface-' +
           a.venue +
           '" aria-label="Start at the surface at ' +
           esc(a.name) +

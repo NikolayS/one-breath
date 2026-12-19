@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict'
+import { cameraScene } from './camera-scene.mjs'
+import { V } from '../docs/ocean.js'
+import { pilot } from '../docs/broadcast.js'
+import { Dive, events } from '../docs/engine.js'
+import { demo, timeline } from '../docs/film.js'
+import { sites } from '../docs/world.js'
+import { loadout, fresh } from '../docs/equipment.js'
+import { previewTarget } from '../docs/destinations.js'
+const state = fresh()
+state.owned.push('1-7')
+state.equipped[1] = '1-7'
+let samples = 0
+const worst = {}
+function record(category, value, stamp) {
+  if (!worst[category] || worst[category].value < value) worst[category] = { value, stamp }
+}
+const fixtures = sites.map((site) => [
+  site,
+  site.pool ? 'DYN' : 'CWT',
+  site.pool ? 100 : Math.min(40, previewTarget(site)),
+])
+for (const [key, e] of Object.entries(events))
+  fixtures.push([sites[e.pool ? 4 : 0], key, e.pool ? (e.speedEvent || 2) * 50 : 25])
+const scene = cameraScene(3, loadout(state, events.CWT).perks)
+const { player: body, camera: cam } = scene
+for (const [index, [site, code, target]] of fixtures.entries()) {
+  const perks = loadout(state, events[code]).perks
+  const d = (scene.dive = new Dive({ site, code, target, perks }))
+  const movie = timeline(demo(code, site.id, target, perks))
+  assert(movie.hasSurface, code + ' ' + site.name)
+  scene.chamber = site.indoor ? site.design : null
+  const sources = new Set()
+  const render = (t) => {
+    movie.sample(d, t)
+    scene.time = t - movie.start
+    scene.render(0)
+    cam.updateMatrixWorld()
+    sources.add(scene.feed)
+    assert(Number.isFinite(cam.fov + cam.position.length()))
+  }
+  const step = index < sites.length ? 0.35 : 0.06
+  for (const aspect of [16 / 9, 0.48]) {
+    cam.aspect = aspect
+    cam.updateProjectionMatrix()
+    for (let t = movie.start; t < movie.end; t += step) {
+      render(t)
+      samples++
+      const stamp = [index, code, t.toFixed(2), d.phase, d.d.toFixed(1), aspect.toFixed(2)].join('/')
+      const point = (v, name) => {
+        v.project(cam)
+        record('x', Math.abs(v.x), stamp + ' ' + name)
+        record('top', v.y, stamp + ' ' + name)
+        record('bottom', -v.y, stamp + ' ' + name)
+      }
+      if (cam.position.y > 0) {
+        assert(['Surface cam', 'Jury cam', 'Deck cam'].includes(scene.feed))
+        if (d.phase === 'protocol' || t < 0) point(body.head.localToWorld(V(0, 0.065, 0.14)), 'mask')
+        continue
+      }
+      assert.equal(scene.feed, d.pool ? 'Lane cam' : 'Diveye')
+      if (!d.pool) {
+        const path = pilot(d, scene.chamber, scene.state.motion, scene.time)
+        assert(cam.position.distanceTo(path.location) < 1e-5)
+        if (site.indoor) assert(Math.hypot(cam.position.x, cam.position.z) < site.design.radius)
+      }
+      if (d.phase === 'plate') point(V(0, -target - 1.117, -0.49), 'plate')
+      if (
+        t < 1.45 ||
+        (!d.pool && d.up && d.d < 1.45) ||
+        (d.pool && (d.d > target - 2 || d.t - d.turnAt < 1.46))
+      )
+        continue
+      point(body.head.localToWorld(V(0, 0.14, 0)), 'head')
+      for (const arm of body.arms) point(body.root.localToWorld(arm.fingers[2].at(-1).to.clone()), 'finger')
+      const blades = body.monoRoot.visible
+        ? [body.mono.object]
+        : body.legs.map((l) => l.blade.object).filter((b) => b.visible)
+      for (const b of blades) {
+        const pos = b.geometry.attributes.position,
+          n = body.monoRoot.visible ? 37 : 17
+        for (let j = 0; j < n; j += 4)
+          point(
+            V()
+              .fromBufferAttribute(pos, pos.count - 1 - j)
+              .applyMatrix4(b.matrixWorld),
+            'fin',
+          )
+      }
+    }
+    const mark = movie.finish * 0.35
+    render(mark)
+    const a = cam.matrixWorld.clone()
+    render(movie.end)
+    render(movie.start)
+    render(mark)
+    assert(a.equals(cam.matrixWorld), 'A seek changed the shot')
+  }
+  assert(sources.has('Jury cam') && sources.has(d.pool ? 'Lane cam' : 'Diveye'))
+}
+console.log(samples, 'broadcast frames', worst)
+
+for (const [edge, probe] of Object.entries(worst))
+  assert(probe.value < 0.96, edge + ' cropped at ' + probe.stamp)

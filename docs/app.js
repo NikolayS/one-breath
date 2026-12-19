@@ -1,4 +1,4 @@
-import { bindCamera, photoButton } from './camera.js'
+import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, saveProfile } from './profile.js'
@@ -593,6 +593,7 @@ function settings() {
           [0, 'Track'],
           [1, 'Chase'],
           [2, 'First person'],
+          [3, 'Broadcast · Diveye'],
         ],
         state.view,
         'Camera',
@@ -705,6 +706,7 @@ function action(raw) {
     }
     return setup(false)
   }
+  if (a === 'broadcast') return review(null, false, state.site, null, true)
   if (a === 'locationFilm') return review(null, true, b === undefined ? state.site : +b)
   if (a === 'settings') return settings()
   if (a === 'sections')
@@ -758,7 +760,7 @@ soundUI()
 menuView()
 floaters()
 
-const views = ['Track', 'Chase', 'First person']
+const views = ['Track', 'Chase', 'First person', 'Broadcast']
 const keycap = (x) => '<kbd>' + x + '</kbd>'
 const controls = [
   ['Space', 'Start the diver’s final breath. Hold to swim after the countdown, then release to glide.'],
@@ -773,7 +775,11 @@ const controls = [
   ],
   [
     'C',
-    'Cycle tracking, chase and first-person cameras. Drag to look around during preparation or orbit in tracking view. Scroll or pinch to zoom. Press H during preparation or replay to frame a photo. F saves a PNG.',
+    'Cycle tracking, chase, first-person and broadcast cameras. Drag to look around during preparation or orbit in tracking view. Scroll or pinch to zoom. Press H during preparation or replay to frame a photo. F saves a PNG.',
+  ],
+  [
+    'B',
+    'Toggle the broadcast camera. Diveye follows depth attempts. A lane camera covers the pool. During broadcast playback, R starts and stops a silent clip in supported browsers.',
   ],
   ['P', 'Pause or resume. On mobile, tap the controls directly.'],
 ]
@@ -797,6 +803,7 @@ function help() {
   )
 }
 let film = null,
+  stopBroadcast = null,
   reviewing = false
 const touchHints = matchMedia('(pointer:coarse), (max-width:700px)')
 let hudPhase = '',
@@ -807,6 +814,7 @@ let frame = 0,
   acc = 0,
   lastPrompt = '',
   cameraControls = null,
+  onAir = null,
   scoreSaved = false,
   playHeld = false,
   simRate = 2,
@@ -839,8 +847,9 @@ function turnDive() {
     powerUp()
   } else dive.turn()
 }
-function setCamera() {
-  state.view = (state.view + 1) % 3
+function setCamera(next = (state.view + 1) % views.length) {
+  if (state.view !== 3) scene.previousView = state.view
+  state.view = next
   scene.reset()
   notify(views[state.view] + ' camera')
   save()
@@ -919,6 +928,7 @@ async function start() {
       '</small></div></div>' +
       '<div class="row tools">' +
       photoButton +
+      broadcastButton +
       btn('rate', '<span id="rate">2×</span>', 'icon', 'title="Time scale"') +
       btn('view', icon('camera'), 'icon', 'title="Camera (C)" aria-label="Change camera"') +
       btn('audioGame', icon(state.sound ? 'sound' : 'mute'), 'icon', 'title="Audio" aria-label="Sound"') +
@@ -948,8 +958,11 @@ async function start() {
     powerDown()
   }
   thrust.onlostpointercapture = thrust.onpointerup = thrust.onpointercancel = powerUp
+  onAir = broadcastDisplay(scene)
+  game.querySelector('.broadcastSwitch').onclick = () =>
+    setCamera(state.view === 3 ? scene.previousView || 0 : 3)
   cameraControls = bindCamera(scene, {
-    canMove: () => state.view === 0 || dive.phase === 'ready',
+    canMove: () => state.view === 0 || (state.view !== 3 && dive.phase === 'ready'),
     canShoot: () => dive.phase === 'ready' && !paused,
   })
   acc = 0
@@ -1046,6 +1059,7 @@ function loop(ts) {
   }
   dive.events.length = 0
   scene.render(dt)
+  onAir()
   film.take(dive, scene.alpha)
   if (dive.finished) {
     if (!scoreSaved) recordDive()
@@ -1343,7 +1357,7 @@ function leave(switchingSite = false) {
   powerUp()
   close()
   cameraControls?.close()
-  cameraControls = null
+  cameraControls = onAir = null
   scene?.dispose()
   if (!switchingSite && location.hash.startsWith('#surface') && location.protocol !== 'file:') {
     history.replaceState(history.state, '', location.pathname + location.search)
@@ -1423,6 +1437,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'KeyE') dive.equalize()
   if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()
+  if (k === 'KeyB') setCamera(state.view === 3 ? scene.previousView || 0 : 3)
   if (k === 'KeyM') gameAction('audioGame')
   if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
 })
@@ -2302,7 +2317,7 @@ function field(t) {
   if (t === 'Surface interval') showJoke()
 }
 
-async function review(log, previewSite = false, siteId = state.site, fin = null) {
+async function review(log, previewSite = false, siteId = state.site, fin = null, broadcast = false) {
   const returnToDetail = previewSite && modal === 'siteInfo'
   if (reviewing) return
   if (inplay) leave()
@@ -2314,8 +2329,11 @@ async function review(log, previewSite = false, siteId = state.site, fin = null)
   menu.hidden = true
   $('#world').hidden = true
   game.innerHTML = ''
-  function back() {
+  function back(switching = false) {
     reviewing = false
+    stopBroadcast = null
+    if (!switching && location.hash.startsWith('#broadcast') && location.protocol !== 'file:')
+      history.replaceState(history.state, '', location.pathname + location.search)
     game.hidden = true
     menu.hidden = false
     $('#world').hidden = false
@@ -2333,12 +2351,33 @@ async function review(log, previewSite = false, siteId = state.site, fin = null)
   try {
     const { playFilm, demo } = await import('./film.js')
     const place = sites[siteId]
-    const code = fin ? 'CWT' : previewSite ? (place.pool ? 'DYNB' : 'CWTB') : state.code
-    const target = fin ? 25 : previewSite ? previewTarget(place) : state.target
-    const item = log || demo(code, siteId, target, loadout(fin ? withItem(fin) : state, events[code]).perks)
+    const code = broadcast
+      ? place.pool
+        ? 'DYN'
+        : 'CWT'
+      : fin
+        ? 'CWT'
+        : previewSite
+          ? place.pool
+            ? 'DYNB'
+            : 'CWTB'
+          : state.code
+    const target = broadcast
+      ? place.pool
+        ? 100
+        : Math.min(40, previewTarget(place))
+      : fin
+        ? 25
+        : previewSite
+          ? previewTarget(place)
+          : state.target
+    const kit = broadcast ? withItem(gear.find((g) => g.id === '1-7')) : fin ? withItem(fin) : state
+    const item = log || demo(code, siteId, target, loadout(kit, events[code]).perks)
+    if (broadcast) item.broadcast = true
     if (fin) item.tryFin = fin.name
     if (previewSite) item.preview = true
-    playFilm(game, state, item, back)
+    const stop = playFilm(game, state, item, back)
+    if (broadcast) stopBroadcast = stop
   } catch (err) {
     console.error(err)
     back()
@@ -2671,12 +2710,14 @@ function cupBoard() {
 // A venue link opens the same untimed preparation as Start dive. The
 // countdown and any scoring still require the player's first input.
 function surfaceLink() {
-  const destination = /^#surface(?:-(\d{1,2}))?$/.exec(location.hash)
-  if (!destination || reviewing) return
-  const id = destination[1] === undefined ? state.site : Number(destination[1])
+  const destination = /^#(surface|broadcast)(?:-(\d{1,2}))?$/.exec(location.hash)
+  if (!destination) return
+  const id = destination[2] === undefined ? state.site : Number(destination[2])
   if (!sites[id]) return
+  const watch = destination[1] === 'broadcast'
+  if (reviewing && !stopBroadcast?.()) return
   if (inplay) {
-    if (dive.site.id === id) return
+    if (!watch && dive.site.id === id) return
     if (dive.phase !== 'ready') {
       if (location.protocol !== 'file:') history.replaceState(history.state, '', '#surface-' + dive.site.id)
       notify('Finish or exit this dive before switching sites.')
@@ -2684,6 +2725,7 @@ function surfaceLink() {
     }
     leave(true)
   }
+  if (watch) return review(null, false, id, null, true)
   if (id !== state.site) selectSite(id)
   start()
 }

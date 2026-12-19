@@ -104,6 +104,7 @@
             film = demo(code, i, target, perks)
           const movie = timeline(film)
           if (config.get('views')) state.view = i % 3
+          if (config.get('broadcast')) state.view = 3
           if (config.get('lighting')) state.lighting = ['Day', 'Dusk', 'Low light'][Math.floor(i / 3) % 3]
           const world = new DiveScene(host, d, state),
             r = world.renderer

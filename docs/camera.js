@@ -1,5 +1,68 @@
 import { icon } from './icons.js'
-import { clamp } from './engine.js'
+import { clamp, clock, pretty } from './engine.js'
+
+export const broadcastButton =
+  '<button class="icon broadcastSwitch" aria-label="Broadcast camera" aria-pressed="false" title="Broadcast camera (B)">' +
+  icon('broadcast') +
+  '</button>'
+
+// The scoreboard reads the same game clock as the controls, including
+// recorded actions in a replay. It is never drawn into a saved photograph.
+export function broadcastDisplay(scene, film = false) {
+  const area = scene.host.querySelector(film ? '.film' : '#hud')
+  const button = area.querySelector('.broadcastSwitch')
+  const panel = document.createElement('div')
+  panel.className = 'program'
+  panel.innerHTML =
+    '<div class="station"><b>One Breath</b><span></span></div>' +
+    '<div class="venueName"></div><div class="broadcastEvent"></div>' +
+    '<div class="telemetry"><div><small></small><strong></strong></div><div><small>Time</small><strong></strong></div></div>' +
+    '<div class="broadcastPhase"></div>'
+  area.append(panel)
+  const d = scene.dive
+  panel.querySelector('.venueName').textContent = d.site.name
+  panel.querySelector('.broadcastEvent').textContent =
+    d.code + '  /  ' + (d.sta ? 'Target ' : d.pool ? 'Distance ' : 'Announced ') + pretty(d.code, d.target)
+  const label = panel.querySelector('.station span')
+  const phase = panel.querySelector('.broadcastPhase')
+  const [distance, elapsed] = panel.querySelectorAll('.telemetry strong')
+  panel.querySelector('.telemetry small').textContent = d.sta ? 'Target' : d.pool ? 'Distance' : 'Depth'
+  let enabled
+  function write(node, value) {
+    if (node.textContent !== value) node.textContent = value
+  }
+  return function update() {
+    const active = !!scene.feed
+    if (active !== enabled) {
+      area.classList.toggle('airing', active)
+      button.setAttribute('aria-pressed', String(active))
+      enabled = active
+    }
+    if (!active) return
+    write(label, scene.feed)
+    if (!film) return
+    write(distance, d.sta ? clock(d.target) : d.d.toFixed(1) + ' m')
+    write(elapsed, clock(d.t))
+    const speed = Math.abs(d.v).toFixed(2) + ' m/s'
+    const status =
+      d.phase === 'count'
+        ? 'Official top in ' + Math.ceil(d.count)
+        : d.phase === 'protocol'
+          ? ['Surface protocol', 'Mask off', 'OK signal', '“I’m OK”'][d.protocol]
+          : d.phase === 'plate'
+            ? 'Bottom plate'
+            : d.phase === 'wall'
+              ? 'Wall'
+              : d.sta
+                ? 'Static apnea'
+                : d.pool
+                  ? 'Length ' + (d.laps + 1) + '  ·  ' + speed
+                  : (d.up ? 'Ascent' : d.b > 0.08 && d.drive < 0.16 && d.v > 0.2 ? 'Freefall' : 'Descent') +
+                    '  ·  ' +
+                    speed
+    write(phase, status)
+  }
+}
 
 export const photoButton =
   '<button class="icon photoLaunch" aria-label="Photo mode" title="Photo mode (H)">' +
@@ -41,7 +104,7 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
     sequence = 0
   const pointers = new Map()
   const refresh = () => wake?.()
-  const blank = () => ({ yaw: 0, pitch: 0, zoom: 1, free: scene.state.view === 2 })
+  const blank = () => ({ yaw: 0, pitch: 0, zoom: 1, free: scene.state.view >= 2 })
   function message(text) {
     hint.textContent = text
     hint.hidden = false
@@ -148,8 +211,8 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
   }
   get('#aimLens').onclick = () => {
     const f = scene.framing
-    if (scene.state.view === 2) {
-      message('First-person camera · Drag to look around')
+    if (scene.state.view >= 2) {
+      message('Drag to look around from the camera position')
       return
     }
     f.free = !f.free

@@ -14,7 +14,17 @@ Select **Start dive** to join the safety swimmer at the surface. Drag in any cam
 
 The camera follows the diver back through the waterline. The game uses one simplified [AIDA-style sequence](https://aida-deutschland.de/wettkaempfe-in-deutschland/pool-wettkaempfe-im-apnoetauchen-die-wichtigsten-regeln/) for every discipline. Press **1** for mask removal, **2** for the hand signal and **3** for the spoken confirmation within the 15-second game window. The result and replay preserve the timing of your inputs, even when the animations need a moment to finish. The line is captioned. Audio uses an English voice when the device provides one locally. No microphone is used.
 
-[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.1.1#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5.1.1#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
+[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.2#surface-0) or [start at Dahab](https://nikolays.github.io/abyss-freedive/?v=5.2#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/abyss-freedive/?v=5#surface).
+
+## Watch a broadcast
+
+[Watch Dean’s Blue Hole](https://nikolays.github.io/abyss-freedive/?v=5.2#broadcast-0) · [Dahab](https://nikolays.github.io/abyss-freedive/?v=5.2#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/abyss-freedive/?v=5.2#broadcast-16) · [Pool race](https://nikolays.github.io/abyss-freedive/?v=5.2#broadcast-4)
+
+**Watch broadcast** on the home screen starts a demonstration at the selected venue with a loaner PRO Monofin 4X. This leaves your equipment, credits and logbook untouched. Press **B** or tap the broadcast icon to switch cameras on your own dive, a demonstration or a saved replay. You can also set **Broadcast** as your starting view in Settings.
+
+The depth camera is inspired by [Diveye footage on AIDA’s channel](https://www.youtube.com/watch?v=WJ8QTEMxLrA) and [the operator-controlled underwater drone](https://www.deeperblue.com/new-era-deep-freediving-diveye-technology/). The 3D housing, flight path, camera cuts and score graphics are original game interpretations. Surface cameras cover the countdown and hand signals. The drone follows the line, changes distance for the turn, and widens for the safety swimmer. Horizontal pool events use a lane camera.
+
+During broadcast playback, move the pointer or tap to reveal the controls. In browsers with compatible video encoding, **Record** or **R** captures a silent clip from the current position, including the scoreboard. **Stop**, pausing, or the end of the replay opens a preview. Use **Save** to download an MP4 or WebM before closing it. Recording uses only the game's rendered scene. It sends nothing to YouTube.
 
 ## Above the water
 
@@ -43,7 +53,9 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 | E           | Equalize at the gold gauge or respond to a static judge check. |
 | T           | Take the tag and turn, push off the wall, or end a swim early. |
 | 1, 2, 3     | Remove mask, show OK and give the verbal signal in order.      |
-| C           | Switch between tracking, chase and first-person views.         |
+| C           | Cycle through tracking, chase, first-person and broadcast.     |
+| B           | Switch to or from broadcast during play or a replay.           |
+| R           | Start or stop a clip during broadcast playback.                |
 | Pointer     | Drag to orbit, scroll or pinch to zoom, double click to center. |
 | H           | Open or close photo mode during preparation and replay.        |
 | F, R        | Save a photo or reset the framing in photo mode.               |
@@ -136,6 +148,7 @@ GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and 
 
 - `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
+- `node qa/broadcast.mjs` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
 - `node qa/eyes.mjs` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
 - `node qa/check.mjs --matrix` prints the gear and pacing comparison.
 - `node qa/season.mjs 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
