@@ -173,7 +173,7 @@ console.log(
     ' marine models, NOAA, report conversions, offline fallback, expiry and wave bounds',
 )
 
-import { waterSound, strokeSound } from '../docs/sound.js'
+import { AudioSea, waterSound, strokeSound } from '../docs/sound.js'
 const sound = new Dive({ code: 'CWT', target: 55, site: s })
 const above = waterSound(sound, 1)
 assert.ok(above.air && above.rain > 0)
@@ -196,6 +196,32 @@ for (const code of ['CWTB', 'FIM']) {
   assert.ok(first.pan * strokeSound(fin).pan < 0)
 }
 console.log('PASS · CDIP 201 sample flags, stereo water, immersion, rain and propulsion')
+
+// Muting across the entry and two depth alarms must not queue those sounds.
+const cues = []
+const param = { setTargetAtTime() {}, cancelScheduledValues() {} }
+const mixer = Object.assign(Object.create(AudioSea.prototype), {
+  c: { state: 'running', currentTime: 1 },
+  filter: { frequency: param },
+  body: { gain: param },
+  master: { gain: param },
+  tone(hz) { cues.push(hz) },
+  wash(volume, hz) { cues.push(hz) },
+  pulse: Infinity,
+})
+const muted = new Dive({ code: 'CWT', target: 55, site: sites[2] })
+mixer.wake()
+mixer.update(muted, 10)
+mixer.mute()
+Object.assign(muted, { phase: 'down', t: 27, d: 25, drive: 1, cycle: 13 })
+mixer.wake()
+cues.length = 0
+mixer.update(muted, 10)
+assert.deepEqual(cues, [])
+muted.d = 31
+mixer.update(muted, 10)
+assert.deepEqual(cues, [714])
+console.log('PASS · Quiet unmute underwater followed by the next live depth alarm')
 for (const [text, expected] of [
   ['3 ft swell 15 ft viz, water 62F', { height: 0.9, vis: 4.6, water: 16.7 }],
   ['10-15 ft vis 5 ft swell 61F water', { vis: 3.8, height: 1.5, water: 16.1 }],

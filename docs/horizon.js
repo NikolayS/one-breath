@@ -1,8 +1,8 @@
 import * as T from './assets/three.module.min.js'
 import { asset } from './media.js'
-import { pacificSky, pacificWaves, windSea } from './pacific.js'
+import { coastalView, pacificSky, pacificWaves, windSea } from './pacific.js'
 import { V, valueNoise } from './ocean.js'
-import { bankRadius, forestSites } from './drift.js'
+import { bankRadius, forestSites, wakeCount } from './drift.js'
 
 import { seaState, displacement } from './swell.js'
 export { displacement as pacificSwell }
@@ -245,12 +245,15 @@ vec3 nightCoast(vec3 ray){
  float lat=asin(clamp(ray.y,-1.,1.));
  vec3 glow=vec3(.0);
  if(pacific>.5 && lat<.18){
+   vec4 sight=shoreAngles(ray,lon,lat);
+   lon=sight.z;
+   lat=sight.w;
    bool cove=nearShore.x<.6,casa=nearShore.x>2.;
    float edge=cove?-.66:casa?-.73:.68;
    float u=(lon-edge+.103)/(cove?2.23:casa?1.5:1.29);
    float pier=1.+(lon-edge-.065)/(cove?1.25:casa?.90:1.57);
    float crest=(cove?.12:.062)*smoothstep(.055,.29,u)*(1.-smoothstep(.62,.88,u));
-   float clearing=cove?smoothstep(.33,.47,abs(lon)):casa?smoothstep(.16,.29,abs(lon)):1.;
+   float clearing=cove?smoothstep(.33,.47,abs(sight.x)):casa?smoothstep(.16,.29,abs(sight.x)):1.;
    float town=smoothstep(.04,.23,u)*(1.-smoothstep(.74,.96,u));
    glow+=vec3(.091,.067,.059)*town*exp(-abs(lat-.03)*22.)*clearing;
    if(u>.08 && u<.87 && lat>.011 && lat<crest)
@@ -327,6 +330,8 @@ uniform vec3 eye,tint,channel;
 uniform vec2 origin,escort;
 uniform vec3 handL,handR;
 uniform vec4 swimming;
+uniform vec4 wakes[${wakeCount}];
+uniform float swimTime;
 uniform vec4 contact;
 uniform float buoy,bodyNear,escortNear;
 uniform vec3 fabric;
@@ -463,6 +468,24 @@ void main(){
      crest+=energy*(band*.57+kick*.64)*smoothstep(.22,.79,texture2D(lightField,here*1.18+t*.093).g);
      occlusion+=.26*energy*exp(-abs(x)*5.)*smoothstep(.0,.38,trail);
    }
+   if(swimTime>0.){
+     // A stroke sheds two wave packets. As they spread, rippled reflection
+     // outlasts the small patch of broken water at the centre of each one.
+     vec2 grain=texture2D(lightField,here*1.67+vec2(.09,-.025)*t).rg;
+     for(int i=0;i<${wakeCount};i++){
+       float age=swimTime-wakes[i].z;
+       vec2 v=here-wakes[i].xy;
+       float r2=dot(v,v);
+       if(age>=0. && age<2.16 && r2<1.){
+         float r=sqrt(r2+.0001);
+         float gap=r-.065-.33*age+.026*grain.r+.34*wave.x;
+         float power=wakes[i].w*nearFade*smoothstep(0.,.12,age)*(1.-smoothstep(.17,2.16,age));
+         float band=1.-smoothstep(.0,.135+.046*age,abs(gap));
+         slope+=power*band*(v/r)*(.147*cos(54.*gap+grain.g*1.9)+.054*(grain.r-.34));
+         crest+=power*(.15*band+.32*(1.-smoothstep(.0,.27,r)))*smoothstep(.19,.63,grain.g);
+       }
+     }
+   }
    if(forest>.5)occlusion+=.62*smoothstep(7.75,9.53,length(here));
    if(buoy>.5){
      vec2 radial=here+vec2(0.,.49);
@@ -586,6 +609,7 @@ export class Horizon {
       loaded: { value: 0 },
       offshore: { value: 0 },
       pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
+      coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       north: { value: world.swimmer ? -Math.PI / 2 : { 30: 0.13, 31: 0.375, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
@@ -626,6 +650,8 @@ export class Horizon {
       handL: { value: V() },
       handR: { value: V() },
       swimming: { value: new T.Vector4() },
+      wakes: { value: new Float32Array(wakeCount * 4) },
+      swimTime: { value: 0 },
       buoy: { value: 0 },
       bodyNear: { value: 0 },
       escortNear: { value: 0 },
@@ -669,6 +695,9 @@ export class Horizon {
       this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
     }
     u.origin.value.set(player.root.position.x, player.root.position.z)
+    // Share a single coastline across the main eye, mask glass and mirror.
+    // Using a distant ripple's position here would shear the reflection.
+    if (u.pacific.value) coastalView(u.coastalEye.value, world.dive.site.id, c.position)
     const nearby = (actor) =>
       actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
     const escort = world.safety || world.rival
@@ -676,6 +705,8 @@ export class Horizon {
     u.buoy.value = world.buoy && world.lineGroup.visible ? 1 : 0
     u.bodyNear.value = nearby(player)
     const swim = world.dive.drift
+    u.swimTime.value = swim && swim.age - swim.lastWake < 2.16 ? swim.age : 0
+    if (u.swimTime.value) u.wakes.value = swim.wakes
     if (swim) u.swimming.value.set(Math.sin(swim.heading), Math.cos(swim.heading),
       swim.speed * swim.away, 2 * Math.PI * swim.cycle)
     else u.swimming.value.z = 0

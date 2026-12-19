@@ -85,7 +85,10 @@ export class AudioSea {
     for (let i = 0; i < texture.length; i++) texture[i] = Math.random() * 2 - 1
     // A shared link can open before a browser grants audio playback. Retry
     // inside a real gesture, including a touch release after a held stroke.
-    c.onstatechange = () => this.listenForInput()
+    c.onstatechange = () => {
+      if (c.state !== 'running') this.resync = true
+      this.listenForInput()
+    }
   }
   listenForInput() {
     const waiting = this.active && ['suspended', 'interrupted'].includes(this.c.state)
@@ -103,6 +106,7 @@ export class AudioSea {
   wake() {
     const c = this.c
     if (this.active && c.state === 'running') return
+    this.resync = true
     this.active = true
     this.listenForInput()
     if (c.state !== 'running') c.resume().catch(() => {})
@@ -252,6 +256,10 @@ export class AudioSea {
   update(d, alarm, clock = this.c.currentTime, seek = false) {
     // A suspended clock must never accumulate a backlog of effects.
     if (!this.active || this.c.state !== 'running') return
+    // On unmute, initialize depth and stroke trackers from this frame.
+    // Only new movement should produce a splash or a depth alarm.
+    seek ||= this.resync
+    this.resync = false
     const c = this.c,
       t = c.currentTime
     if (this.dive !== d || seek) {
@@ -261,7 +269,8 @@ export class AudioSea {
       this.swept = seek && d.t > 0
       this.breath = seek && d.phase === 'count' && d.count <= 2.42
       this.signal = seek ? d.protocol : 0
-      this.nextWash = this.nextRain = this.nextMix = this.freeBeat = -1
+      this.nextWash = this.nextRain = this.nextMix = -1
+      this.freeBeat = seek && d.drift ? Math.floor(2 * d.drift.cycle) : -1
       this.air = null
     }
     if (t >= this.nextMix || this.air !== d.phase) {

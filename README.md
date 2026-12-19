@@ -37,7 +37,9 @@ The time of each public reading is shown in UTC. An estimate displays the time y
 
 Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
 
-Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim** and slide your thumb left or right to steer. You can also drag across the water. On a keyboard, hold **W** or **Space** and steer with **A** and **D**. Use **Back to buoy** or **T** to return. The dive clock, reserve and points stay unchanged.
+Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim** and slide your thumb left or right to steer. Dragging across the water turns the same way in both cameras. On a keyboard, hold **W** or **Space** and steer with **A** and **D**. Use **Back to buoy** or **T** to return. The dive clock, reserve and points stay unchanged.
+
+Watch the ripples left by your hands as you turn. The swimmer shortens the inside stroke and tucks the fins near the line. At La Jolla the near shore moves against the distant skyline as you change position. The coastline uses layers at estimated distances, so nearby features have limited depth.
 
 Tap **Cruise** or press **G** to swim hands-free. Tap **Stop** to coast. On the [La Jolla Shores surface swim](https://nikolays.github.io/one-breath/#float-31), a continuous swim curves along the edge of the playable area. You can steer through the turn. The readout under the site name shows distance from the buoy, total distance swum and speed. In the jungle basins, hold **Swim** to approach the bank or Steve’s log and stop there, or choose **Cruise** to follow the shoreline. In the competition pool, Cruise turns at both walls.
 

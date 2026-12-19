@@ -1,6 +1,7 @@
 import * as T from './assets/three.module.min.js'
 import { common, vertex, vec, mesh, cyl, group, line, ell, V, connect } from './ocean.js'
 import { batch } from './hardware.js'
+import { smooth } from './engine.js'
 
 // Printed detail is shared around the four panels of the cover. The weave
 // is filtered independently so it does not shimmer in the chase camera.
@@ -81,7 +82,7 @@ void main(){
 
 // The grippy section follows both curvatures of the tube. Thicker beneath
 // the palm, it tapers away just before the fingertips curl over the rim.
-function palmRest(fittings, black) {
+export function palmRestGeometry() {
   const g = new T.PlaneGeometry(1, 1, 28, 24)
   const p = g.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -90,12 +91,17 @@ function palmRest(fittings, black) {
     const a = 2.119 - u * 0.126 * (1 - 0.11 * v ** 4)
     const b = 0.808 + v * 0.372 * (1 - 0.14 * u ** 4)
     const edge = Math.max(0, 1 - (u ** 6 + v ** 6))
-    const r = 0.153 + 0.009 * Math.sqrt(edge) - 0.0011 * Math.cos(28 * v)
+    // Taper the ridges under the first knuckles and cut the thumb side
+    // back so the thumb can rest against the tube alongside the pad.
+    const support = smooth((v + 0.805) / 0.96)
+    const thumb = smooth((u - 0.38) / 0.39) * (1 - smooth((v + 0.25) / 0.52))
+    const ridge = 0.009 - 0.0011 * Math.cos(28 * v)
+    const r = 0.153 + ridge * Math.sqrt(edge) * support * (1 - thumb)
     const radius = 0.465 + r * Math.sin(b)
     p.setXYZ(i, radius * Math.sin(a), 0.014 + r * Math.cos(b), radius * Math.cos(a))
   }
   g.computeVertexNormals()
-  mesh(fittings, g, black)
+  return g
 }
 export function flotation(r, world, black, metal) {
   const { sea, dive: d } = world
@@ -116,7 +122,7 @@ export function flotation(r, world, black, metal) {
   const skin = mesh(float, new T.TorusGeometry(0.465, 0.154, 40, 96), cover, 0, 0.014, 0)
   skin.rotation.x = Math.PI / 2
   const fittings = group(float)
-  palmRest(fittings, black)
+  mesh(fittings, palmRestGeometry(), black)
   const lashings = group(r)
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI * 0.5

@@ -104,7 +104,7 @@ for (const system of ['AIDA', 'CMAS']) {
     movie.sample(d, to)
     movie.effects(track, from, to)
   }
-  for (const id of ['top', 'tag', 'surface']) assert.equal(cues.filter((c) => c === id).length, 1, id)
+  for (const id of ['top', 'plate', 'tag', 'surface']) assert.equal(cues.filter((c) => c === id).length, 1, id)
   assert.equal(cues.filter((c) => c === 'voice').length, system === 'AIDA' ? 1 : 0)
   assert(cues.includes('eq') && cues.includes('tick'))
   cues.length = 0
@@ -112,7 +112,11 @@ for (const system of ['AIDA', 'CMAS']) {
   movie.effects(track, movie.finish + 0.18, movie.finish + 0.2)
   assert.deepEqual(cues, [], 'Seek repeated a previous effect')
 }
-console.log('PASS · Replay sounds, AIDA voice, CMAS hand signal and quiet seeks')
+const lengths = timeline(demo('DYN', 4, 100, {}))
+const walls = []
+lengths.effects({ cue: id => walls.push(id) }, 0, lengths.finish)
+assert.deepEqual(walls, ['tag', 'turn', 'surface'])
+console.log('PASS · Replay sounds, plate and wall arrivals, AIDA voice, CMAS hand signal and quiet seeks')
 for (const fps of [15, 23.976, 30, 60, 90, 120, 144]) {
   const w = new FrameWindow()
   for (let i = 0; i < Math.ceil(fps * 12); i++) {

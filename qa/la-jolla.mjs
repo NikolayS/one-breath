@@ -10,6 +10,7 @@ import { habitat, shoreDepth } from '../docs/habitat.js'
 import { coastalDepth, lineStation } from '../docs/bathymetry.js'
 import { elevation } from '../docs/assets/san-diego-dem.js'
 import { pacificSwell, shoreViews } from '../docs/horizon.js'
+import { coastalView } from '../docs/pacific.js'
 import { releaseTree } from '../docs/scene.js'
 
 function fixture(id, target, low) {
@@ -280,7 +281,67 @@ for (const low of [true, false]) {
   releaseTree(flats.scene)
 }
 
+// Sweep the viewing cylinder across both joins and the back of the dome.
+// Compare the angle correction used by shoreAngles with an independent
+// ray hit in Cartesian coordinates. Horizontal motion must keep sea level
+// fixed and the atlas mapping must remain monotone at grazing angles.
+function checkView(id) {
+  const offsets = new T.Vector4()
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+  const north = { 30: 0.13, 31: 0.375, 70: -0.083 }[id]
+  for (const radius of [0, 1.7, 15, 19, 120, 1000]) {
+    for (let bearing = 0; bearing < 12; bearing++) {
+      const a = (bearing * Math.PI) / 6
+      coastalView(offsets, id, V(radius * Math.sin(a), 0.4, radius * Math.cos(a)))
+      const near = Math.hypot(offsets.x, offsets.y)
+      const far = Math.hypot(offsets.z, offsets.w)
+      assert(far <= near && near <= 0.2)
+      if (radius === 15) {
+        assert(near > 0.035, 'No visible shoreline movement')
+        if (id === 31) assert.equal(near, far, 'Pier separated from the cliffs')
+        else assert(near > 2 * far, 'Foreground and distant town move together')
+      }
+      for (const [x, z] of [
+        [offsets.x, offsets.y],
+        [offsets.z, offsets.w],
+      ]) {
+        let last
+        const step = Math.PI / 180
+        for (let i = -180; i <= 180; i++) {
+          const lon = i * step
+          const dx = Math.sin(lon + north),
+            dz = -Math.cos(lon + north)
+          const side = dx * z - dz * x
+          const range = Math.sqrt(1 - side * side) - (dx * x + dz * z)
+          const angle = lon + Math.asin(side)
+          const hitX = x + range * dx,
+            hitZ = z + range * dz
+          assert(Math.abs(Math.hypot(hitX, hitZ) - 1) < 1e-10)
+          assert(Math.abs(wrap(Math.atan2(hitX, -hitZ) - north - angle)) < 1e-10)
+          if (last != null) {
+            const delta = wrap(angle - last)
+            assert(delta > 0.79 * step && delta < 1.21 * step, 'Coast folded during pan')
+          }
+          last = angle
+          assert(range >= 0.7999 && range <= 1.2001)
+          // A fixed point on the shoreline must sample the same source
+          // latitude from every viewing position, including sea level.
+          for (const height of [-0.1, 0, 0.167]) {
+            const latitude = Math.atan2(height, range)
+            const source = Math.atan2(Math.sin(latitude) * range, Math.cos(latitude))
+            assert(Math.abs(source - Math.atan(height)) < 1e-10)
+          }
+          // The shader skips parallax outside the support of the atlas.
+          // Even the largest camera offset must miss the texture there.
+          if (Math.abs(lon) > 2.46) assert(Math.abs(wrap(angle)) > 2.05)
+          assert(Math.atan2(Math.sin(0.42) * range, Math.cos(0.42)) > 0.31)
+        }
+      }
+    }
+  }
+}
 for (const id of [30, 31, 70]) {
+  checkView(id)
   for (const { path } of shoreViews(id)) assert(existsSync(new URL('../docs/' + path, import.meta.url)))
   let max = 0,
     previous = 0
@@ -295,5 +356,5 @@ for (const id of [30, 31, 70]) {
 }
 assert.equal(pacificSwell(1, 0.4, -1, 23), 0)
 console.log(
-  'PASS · 15 La Jolla line stations at two quality levels, survey terrain, offshore swell, kelp, sandstone, seal, sea lion, leopard sharks, pelicans and kayak',
+  'PASS · 15 La Jolla line stations at two quality levels, 360° parallax, survey terrain, offshore swell, kelp, sandstone, seal, sea lion, leopard sharks, pelicans and kayak',
 )

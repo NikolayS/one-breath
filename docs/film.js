@@ -200,6 +200,10 @@ export function timeline(log) {
   for (const frame of log.film) {
     const t = frame[0] / 1000
     if (frame[8] > 0 && frame[8] !== previous?.[8]) cues.push([t, 'eq'])
+    if (frame[6] !== previous?.[6]) {
+      if (frame[6] === 1) cues.push([t, 'plate'])
+      if (frame[6] === 4) cues.push([t, 'tag'])
+    }
     if (frame[13] != null && previous?.[13] == null) cues.push([t, 'fill'])
     if (frame[9] > 0 && frame[9] !== previous?.[9]) cues.push([t, frame[10] ? 'tag' : 'turn'])
     previous = frame
@@ -395,9 +399,9 @@ export function playFilm(host, state, log, done, bindSound) {
     }
     if (e.code === 'Space') {
       e.preventDefault()
-      toggle()
+      if (!e.repeat) toggle()
     }
-    if (e.code === 'KeyC') view()
+    if (e.code === 'KeyC' && !e.repeat) view()
     if (['ArrowLeft', 'ArrowRight'].includes(e.code)) {
       e.preventDefault()
       seek(now + (e.code === 'ArrowLeft' ? -1 : 1) * 2)

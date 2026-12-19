@@ -6,7 +6,7 @@ import { outdoor, sceneSite, snapshot } from './conditions.js'
 import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
 import { communities } from './communities.js'
-import { address, route, athleteSlug, recordAddress, setupAddress } from './routes.js'
+import { GameHistory, address, route, athleteSlug, recordAddress, setupAddress } from './routes.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { layerName } from './layers.js'
@@ -91,26 +91,26 @@ function notify(msg) {
   toastTimer = setTimeout(() => ($('#toast').hidden = true), 3200)
 }
 const closer = btn('close', icon('close'), 'icon close', 'aria-label="Close"')
-let linking = true, currentPage = '', lastLink = location.hash
+let linking = true, currentPage = ''
+const linksHistory = new GameHistory(window)
 const athletesByName = new Map(roster.map(r=>[athleteSlug(r.name),r.idx]))
 let filtered=''
 function share(page, option, replace = false) {
   const hash = replace && page==='records' && filtered?filtered:address(page,option)
   setAddress(hash,replace)
 }
-function setAddress(hash,replace=false){
-  if (!hash || linking || hash === location.hash) return
-  // pushState changes the address without invoking the hashchange reader.
-  try {
-    history[replace?'replaceState':'pushState'](null,'',hash)
-    lastLink = hash
-  } catch { /* Some browsers restrict history changes on offline files. */ }
+function setAddress(hash, replace = false) {
+  if (!linking) linksHistory.write(hash, replace)
+}
+function returnToPage([page, section] = currentPage) {
+  if (linking) return
+  const target = page === 'records' && filtered ? filtered : address(page, section)
+  linksHistory.dismiss(target)
 }
 const copyAction = () => btn('copyAddress',icon('link',18)+'Copy link','chip directLink')
 async function copyAddress(){
   if (modal === 'setup') setAddress(setupAddress(config), true)
-  const hash=location.hash
-  const url=location.protocol==='file:'?'https://nikolays.github.io/one-breath/'+hash:location.href
+  const url = linksHistory.url
   const b=(sheet.open ? sheet : page).querySelector('.directLink')
   if(!b)return
   try {
@@ -798,11 +798,15 @@ function conditions(id) {
   exitWeather = () => {
     exitWeather = null
     close()
-    if (origin === 'setup') return setup(false)
+    if (origin === 'setup') {
+      if (!linking) linksHistory.dismiss(setupAddress(config))
+      return setup(false)
+    }
     if (origin === 'siteInfo') {
-      share('info',id,true)
+      returnToPage(['info', id])
       return directory.info(id)
     }
+    returnToPage(['home', id])
     if (state.site !== id) return selectSite(id)
     menuView()
   }
@@ -814,7 +818,7 @@ function action(raw) {
   if (a === 'close') {
     if (modal === 'conditions' && exitWeather) return exitWeather()
     if (inplay && paused) return pause(false)
-    if (!inplay && !reviewing && currentPage) share(...currentPage,true)
+    if (!inplay && !reviewing && currentPage) returnToPage()
     return close()
   }
   if (a === 'sound') return audioSwitch()
@@ -1026,7 +1030,7 @@ function freeSwim() {
     dive.drift = new SurfaceSwim(dive, scene)
     dive.reclining = false
     scene.reset()
-    share('float',dive.site.id)
+    share('float',dive.site.id,true)
   }
   hudPrep = ''
   drawHud()
@@ -1309,18 +1313,21 @@ function loop(ts) {
       return
     }
   }
-  if (dive.phase !== 'ready') acc += dive.phase === 'protocol' ? Math.min(dive.rules.seconds + 1, elapsed) : dt * pace
+  // The countdown and the judge clock use elapsed time even on a slow
+  // render frame. The entry starts at zero and never inherits overshoot.
+  if (dive.phase === 'count') {
+    const remaining = Math.min(dive.count, elapsed)
+    if (dive.strokes) dive.strokes.tick(dive, remaining, held)
+    else dive.tick(remaining, held)
+    acc = 0
+  } else if (dive.phase === 'protocol') acc += Math.min(dive.rules.seconds + 1, elapsed)
+  else if (dive.phase !== 'ready') acc += dt * pace
   while (acc >= 1 / 90 && !dive.finished) {
     const before = dive.phase
     dive.playRate = pace
     if (dive.strokes) dive.strokes.tick(dive, 1 / 90, held)
     else dive.tick(1 / 90, held)
     acc -= 1 / 90
-    if (before === 'count' && dive.phase !== 'count') {
-      // A click starts a complete duck dive. The player can hold for a
-      // continuous kick, or choose when to resume after the initial glide.
-      acc = 0
-    }
     if (dive.phase === 'protocol' && before !== dive.phase) {
       powerUp()
       acc = 0
@@ -1772,7 +1779,7 @@ function leave(switchingSite = false) {
   cameraControls?.close()
   cameraControls = onAir = null
   scene?.dispose()
-  if (!switchingSite) share('home',state.site,true)
+  if (!switchingSite) returnToPage(['home', state.site])
   scene = null
   dive = null
   soundscape?.mute()
@@ -1789,19 +1796,19 @@ function gameAction(a, b) {
   if (a === 'resume') return pause(false)
   if (a === 'end') return leave()
   if (a === 'restart') {
-    leave()
+    leave(true)
     return start()
   }
   if (a === 'next') {
-    leave()
+    leave(true)
     return startStage(+b)
   }
   if (a === 'resultShop') {
-    leave()
+    leave(true)
     return navigate('shop')
   }
   if (a === 'resultLog') {
-    leave()
+    leave(true)
     return navigate('log')
   }
   if (paused || dive.finished) return
@@ -2849,7 +2856,7 @@ function field(t) {
 async function review(log, previewSite = false, siteId = state.site, fin = null, broadcast = false) {
   const returnToDetail = previewSite && modal === 'siteInfo'
   if (reviewing) return
-  if (inplay) leave()
+  if (inplay) leave(true)
   else close()
   if (broadcast || previewSite) share(broadcast ? 'broadcast':'preview',siteId)
   const returnTo = screen,
@@ -2863,7 +2870,6 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
     soundscape?.mute()
     reviewing = false
     stopBroadcast = null
-    if (!switching && currentPage) share(...currentPage,true)
     game.hidden = true
     menu.hidden = false
     $('#world').hidden = false
@@ -2872,15 +2878,19 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
       page.scrollTop = scroll
       product(fin.id)
     } else if (log) {
+      returnToPage(['log', returnTo === 'log' ? tab : 'Recent'])
       logbook(returnTo === 'log' ? tab : 'Recent')
       page.scrollTop = scroll
     } else if (previewSite) {
       page.scrollTop = scroll
+      returnToPage(returnToDetail ? ['info', siteId] : currentPage)
       if (returnToDetail) {
-        share('info',siteId,true)
         directory.info(siteId)
       }
-    } else menuView()
+    } else {
+      returnToPage(['home', state.site])
+      menuView()
+    }
   }
   try {
     activateAudio()
@@ -3062,12 +3072,12 @@ async function archTrip() {
     soundscape?.mute()
     reviewing = false
     stopBroadcast = null
-    if (currentPage) share(...currentPage,true)
+    if (currentPage) returnToPage()
     game.replaceChildren()
     game.hidden = true
     menu.hidden = false
     $('#world').hidden = false
-    if (screen === 'explore') exploration()
+    if (!linking && screen === 'explore') exploration(currentPage[1])
   }
   try {
     activateAudio()
@@ -3094,11 +3104,12 @@ async function expedition(zone) {
     soundscape?.mute()
     reviewing = false
     stopBroadcast = null
-    share('explore','Free swim',true)
+    const section = screen === 'explore' ? currentPage[1] : 'Free swim'
+    returnToPage(['explore', section])
     game.hidden = true
     menu.hidden = false
     $('#world').hidden = false
-    exploration()
+    if (!linking) exploration(section)
   }
   try {
     stopBroadcast = surveyTools.explore(
@@ -3293,7 +3304,7 @@ async function followLink() {
   const hash = location.hash
   const target = route(hash, state.site, sites)
   const restore = (message) => {
-    history.replaceState(null,'',lastLink || location.pathname+location.search)
+    history.replaceState(null,'',linksHistory.current || location.pathname+location.search)
     notify(message)
   }
   if (!target) return restore('Unknown link. Try the site directory.')
@@ -3310,7 +3321,7 @@ async function followLink() {
     if (reviewing && !stopBroadcast(true)) return restore('Finish recording first.')
     if (inplay) leave(true)
     close()
-    lastLink = hash
+    linksHistory.current = hash
     if (page === 'home') return menuView()
     if (page === 'setup' && option) {
       config = option
@@ -3358,5 +3369,8 @@ async function followLink() {
   }
 }
 linking = false
-window.addEventListener('hashchange', followLink)
+window.addEventListener('hashchange', () => {
+  // Dismissing a sheet already restored its underlying view and scroll.
+  if (linksHistory.changed()) followLink()
+})
 if (location.hash) followLink()

@@ -13,13 +13,14 @@ const world = (point) => player.root.localToWorld(point.clone())
 let frames = 0,
   gap = 0,
   spin = 0,
+  deviation = 0,
+  flexion = 0,
   kink = 0,
   lift = 0,
   clearance = 1,
   stamp = ''
-for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
-  const target = 30,
-    d = (scene.dive = new Dive({ site: sites[1], code, target }))
+for (const target of [10, 15, 25, 30, 55]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
+  const d = (scene.dive = new Dive({ site: sites[1], code, target }))
   const log = demo(code, 1, target, {})
   const movie = timeline(log)
   const start = log.film.find((row) => row[6] === 1)[0] / 1000
@@ -33,6 +34,9 @@ for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
     scene.render(0)
     frames++
     const finger = world(arm.fingers[1][1].pos)
+    const forearm = arm.c.clone().sub(arm.b).normalize().applyQuaternion(arm.end.quaternion.clone().invert())
+    deviation = Math.max(deviation, Math.abs(Math.asin(forearm.x)) * 180 / Math.PI)
+    flexion = Math.max(flexion, Math.abs(Math.atan2(forearm.z, forearm.y)) * 180 / Math.PI)
     if (d.phase === 'plate' && t >= start && t < turn - 0.22) {
       gap = Math.max(gap, finger.distanceTo(contact))
       for (const branch of player.arms)
@@ -61,8 +65,9 @@ for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
   scene.render(0)
   assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
 }
-console.log({ frames, gap, clearance, spin, stamp, lift, kink })
+console.log({ frames, gap, clearance, spin, stamp, lift, kink, deviation, flexion })
 assert(gap < 0.004, 'Fingers lost the tab')
 assert(clearance > 0, 'Hand penetrated plate')
 assert(spin < 20 && lift < 0.09, 'Tag jumped from the plate')
 assert(kink < 16, 'Wrist flipped while picking up the tag')
+assert(deviation < 30 && flexion < 34, 'Tag hand bends too far from the forearm')

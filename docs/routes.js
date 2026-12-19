@@ -2,6 +2,52 @@
 // Personal logs, purchases and competition results never enter the address.
 import { slots } from './equipment.js'
 import { events, range } from './engine.js'
+
+// The browser emits hashchange asynchronously on Back. A screen can redraw
+// in the meantime (including after a dynamic import), so avoid pushing the
+// destination we just asked the browser to restore.
+export class GameHistory {
+  constructor(browser) {
+    this.browser = browser
+    this.current = browser.location.hash
+    this.returning = null
+  }
+  write(hash, replace = false) {
+    if (!hash || hash === this.returning) return
+    const { history, location } = this.browser
+    this.current = hash
+    if (hash === location.hash) return
+    try {
+      if (replace) history.replaceState(history.state, '', hash)
+      else history.pushState({ oneBreathParent: location.hash }, '', hash)
+    } catch {
+      // Keep the destination available to Copy link on read-only file URLs.
+    }
+  }
+  dismiss(target) {
+    if (!target || target === this.current || target === this.returning) return
+    const { history, location } = this.browser
+    const parent = history.state?.oneBreathParent
+    const home = target.startsWith('#site-') && (parent === '' || parent === '#home')
+    // Only pop a page opened from this destination by the game itself.
+    // A direct link must never send the player to an unrelated website.
+    if (location.hash !== parent && (parent === target || home)) {
+      this.returning = target
+      this.current = parent
+      history.back()
+    } else this.write(target, true)
+  }
+  changed() {
+    this.returning = null
+    return this.browser.location.hash !== this.current
+  }
+  get url() {
+    const { location } = this.browser
+    const base = location.protocol === 'file:' ? 'https://nikolays.github.io/one-breath/' : location.href.split('#')[0]
+    return base + this.current
+  }
+}
+
 const sections = {
   records: { '': 'Leading marks', history: 'Record history', athletes: 'Athletes' },
   logbook: { '': 'Recent', bests: 'Personal bests', cups: 'Cups', tour: 'World tour', passport: 'Passport' },

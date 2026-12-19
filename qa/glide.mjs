@@ -4,6 +4,25 @@ import { strokeControl } from '../docs/glide.js'
 import { sites } from '../docs/world.js'
 import { Film, timeline } from '../docs/film.js'
 
+for (const hz of [5, 24, 30, 60, 120]) {
+  for (const mode of ['Training', 'Competition']) {
+    const dive = new Dive({ site: sites[1], code: 'CWT', target: 20, mode })
+    const plan = strokeControl(dive)
+    dive.start()
+    plan.press(dive)
+    const seconds = mode === 'Training' ? 3 : 5
+    for (let i = 0; i < hz * seconds; i++) {
+      assert.equal(dive.phase, 'count')
+      plan.tick(dive, Math.min(dive.count, 1 / hz), false)
+    }
+    assert.equal(dive.phase, 'down')
+    assert.equal(dive.count, 0)
+    assert.equal(dive.t, 0)
+    assert(plan.until > 0)
+  }
+}
+console.log('PASS · Real-time countdown and queued stroke at 5–120 FPS')
+
 function attempt(code, target, mode = 'Training', hz = 90, fail = false) {
   const site = sites[events[code].pool ? 4 : 1]
   const d = new Dive({ code, target, site, mode, assist: true })

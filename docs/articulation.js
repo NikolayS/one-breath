@@ -326,11 +326,14 @@ function stroke(arm, p) {
   if (p.drift) {
     // Head-up breaststroke with a quiet glide. Sweep out below the
     // surface, gather under the chin, then slip both hands forward.
-    const beat = phi + 0.055 * s - 0.39 * sin(phi)
+    // The outside arm pulls a little longer. The inside hand starts
+    // gathering sooner and stays closer to the turning shoulder.
+    const inside = s * p.bank
+    const beat = phi + 0.055 * s - 0.39 * sin(phi) + inside * 0.13
     const catchWater = sin(beat),
       glide = cos(beat)
-    const width = 0.265 + 0.163 * catchWater - 0.095 * cos(2 * beat)
-    const reach = 0.815 + 0.209 * glide - 0.038 * sin(2 * beat)
+    const width = 0.265 + 0.163 * catchWater - 0.095 * cos(2 * beat) - 0.037 * inside * (0.5 + 0.5 * catchWater)
+    const reach = 0.815 + 0.209 * glide - 0.038 * sin(2 * beat) - 0.027 * inside * (0.5 + 0.5 * glide)
     const cup = 0.334 + 0.013 * catchWater + 0.004 * glide
     const idle = V(s * (0.389 + 0.093 * scull), 0.298 + 0.022 * cos(time * 2.2 + s), 0.327 - 0.041 * scull)
     idle.lerp(V(s * width, reach, cup), p.trim)
@@ -408,7 +411,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
     target.lerp(station, hold * p.rope.grip)
     pole.lerp(V(s * 0.71, -0.49, -0.42), hold)
   }
-  const slip = smooth(p.drift / 0.44)
+  // Release early, then decelerate before the torso turns away. A late
+  // release drags the wrist sharply across the chest on the return.
+  const slip = 1 - (1 - smooth(p.drift / 0.61)) ** 3
   const release = Math.max(smooth(remove / 0.4), slip)
   const carrying = s < 0 ? smooth((remove - 0.85) / 0.39) : 0
   const support = s < 0 && !pool && !p.safety ? pose * (1 - release) : 0
@@ -498,7 +503,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (pinch > 0) point.lerp(V(-s * 0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
   if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), 0.79 * doff)
   if (ok > 0) point.lerp(V(0.13, 0.986, -0.1), ok)
-  if (tag > 0) point.lerp(V(0.11, 0.96, 0.22), tag)
+  // Let the elbow carry the reach. A fixed palm direction forces the wrist
+  // sideways as the body turns past the tag, especially with a short pull.
+  if (tag > 0) point.lerp(fore.clone().lerp(V(0.11, 0.96, 0.22), 0.28), tag)
   if (brace > 0) point.lerp(V(-0.52, 0.2, 0.83), brace)
   if (carrying > 0) point.lerp(V(0.16, 0.77, 0.6), 0.27 * carrying)
   point.normalize()
@@ -532,13 +539,17 @@ function arms(body, arm, p, correction = null, pass = 0) {
   arm.end.quaternion.copy(palm)
   arm.mount.position.copy(wrist).addScaledVector(fore, -0.048)
   arm.mount.quaternion.copy(frame(fore, X.clone().applyQuaternion(palm)))
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount)
+  // Uncurl the fingers to clear the tube before drawing the hand in.
+  // The same motion runs in reverse when arriving back at the buoy.
+  const skim = s < 0 && !pool && !p.safety ? pulse(p.drift, 0, 0.16, 0.22, 0.58) : 0
+  const scoop = p.trim * (0.5 + 0.5 * sin(p.phi - 0.54))
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop)
   // Re-solve for the curved index finger as the wrist rolls into contact.
-  if (tag > 0.72 && p.tab && pass < 2) {
+  if (tag > 0.72 && p.tab && pass < 4) {
     const offset = p.tab
       .clone()
       .sub(arm.fingers[1][1].pos)
-      .multiplyScalar(smooth((tag - 0.72) / 0.28))
+      .multiplyScalar(0.74 * smooth((tag - 0.72) / 0.28))
     if (correction) offset.add(correction)
     arms(body, arm, p, offset, pass + 1)
   }
@@ -583,7 +594,7 @@ const pinchShape = [
     [0.12, -0.86, -0.31],
   ],
 ]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -592,10 +603,13 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact) {
     let parent = arm.lo
     for (let k = 0; k < 3; k++) {
       const bone = chain[k]
-      const angle = (0.135 - 0.103 * high + 0.043 * open) * (k + 1) + curl * [0.84, 1.64, 2.16][k]
+      const bend = (0.135 - 0.103 * high + 0.043 * open) * (k + 1) + curl * [0.84, 1.64, 2.16][k]
+      // The index leads the reach. The shorter digits keep more curl.
+      const angle = bend + (k + 1) * ((0.025 + i * 0.012) * scoop - (0.18 - i * 0.025) * skim)
       const desired = V((i - 2.2) * (0.06 - 0.121 * open), cos(angle), -s * sin(angle))
       if (thumb) {
         desired.set(0.41 - 0.212 * k + 0.28 * open, 1, -s * (0.41 - 0.12 * high))
+        desired.x += skim * 0.22
         desired.lerp(V(0.24 - 0.48 * k, 0.84, -s * (0.92 - 0.26 * k)), curl)
         desired.z -= 0.176 * contact
         desired.lerp(V([0.85, 0.67, 0.04][k], [0.36, 0.68, 0.96][k], -s * [0.39, 0.33, 0.21][k]), ok)

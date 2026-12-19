@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { route, address } from '../docs/routes.js'
+import { GameHistory, route, address } from '../docs/routes.js'
 import { sites } from '../docs/world.js'
 import { communities } from '../docs/communities.js'
 import { slots } from '../docs/equipment.js'
@@ -49,6 +49,61 @@ for (const [name, location, kind, id, desc, url] of communities) {
   assert.equal(new URL(url).protocol, 'https:')
 }
 console.log('PASS · shareable pages, all gear slots and venue links, unknown URLs and community references')
+
+// Redrawing a page on exit can run before the browser resolves Back.
+// Model that delay and ensure duplicate entries do not build up.
+for (const [home, child] of [
+  ['#site-2', '#surface-2'],
+  ['#site-31', '#preview-31'],
+  ['#site-30', '#settings'],
+  ['#explore', '#arch'],
+  ['#explore', '#swim-31'],
+  ['#setup?site=2&target=10&code=CWT', '#conditions-2'],
+  ['#records/athletes?q=alex', '#athlete/alex'],
+]) {
+  const location = new URL('https://example.com/play/?test=1' + home)
+  const entries = [home]
+  let pending = false
+  const history = {
+    state: null,
+    pushState(state, title, hash) {
+      this.state = state
+      entries.push(hash)
+      location.hash = hash
+    },
+    replaceState(state, title, hash) {
+      entries[entries.length - 1] = location.hash = hash
+    },
+    back() {
+      assert(!pending)
+      pending = true
+    },
+  }
+  const nav = new GameHistory({ history, location })
+  for (let i = 0; i < 4; i++) {
+    nav.write(child)
+    if (child === '#surface-2') {
+      nav.write('#float-2', true)
+      nav.write(child, true)
+    }
+    assert.equal(nav.url, 'https://example.com/play/?test=1' + child)
+    nav.dismiss(home)
+    nav.write(home)
+    assert(pending)
+    pending = false
+    entries.pop()
+    location.hash = entries.at(-1)
+    assert.equal(nav.changed(), false)
+    assert.deepEqual(entries, [home])
+  }
+  history.state = null
+  nav.dismiss('#site-0')
+  assert(!pending && location.hash === '#site-0')
+}
+const offline = new GameHistory({ location: new URL('file:///One-Breath.html'), history: {} })
+offline.write('#records')
+assert.equal(offline.url, 'https://nikolays.github.io/one-breath/#records')
+console.log('PASS · Repeated exits, delayed browser Back, direct entry and read-only offline sharing')
 import { recordAddress, athleteSlug } from '../docs/routes.js'
 import { roster } from '../docs/archive.js'
 import { gear } from '../docs/equipment.js'

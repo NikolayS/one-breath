@@ -236,6 +236,36 @@ for (const id of [2, 4, 16, 31, 35, 38]) {
 }
 console.log(routes + ' long swims and returns across 30, 60 and 120 Hz passed.')
 
+// Compare against screen right before the turn, since each camera uses a
+// different yaw convention. A stationary wake should stay where it was shed.
+for (const eyes of [true, false]) {
+  for (const side of [-1, 1]) {
+    const w = cameraScene(0)
+    w.time = 0
+    const d = (w.dive = new Dive({ site: sites[2], code: 'CWT', target: 10 }))
+    const s = (d.drift = new SurfaceSwim(d, w))
+    s.eyes = eyes
+    const swim = (frames, held) => {
+      for (let i = 0; i < frames; i++) w.yaw = s.advance(1 / 60, held, w.yaw)
+    }
+    swim(180, true)
+    w.render(1 / 60)
+    const right = V(1, 0, 0).applyQuaternion(w.camera.quaternion)
+    const start = V(s.x, 0, s.z)
+    const latest = ((s.nextWake + s.wakes.length / 4 - 2) * 4) % s.wakes.length
+    const pair = s.wakes.slice(latest, latest + 8)
+    assert(pair[3] > 0 && pair[7] > 0 && pair[2] === pair[6])
+    assert(Math.hypot(pair[0] - pair[4], pair[1] - pair[5]) > 0.45)
+    w.rotate(100 * side, 0)
+    swim(60, true)
+    assert(V(s.x, 0, s.z).sub(start).dot(right) * side > 0.25)
+    assert.deepEqual(s.wakes.slice(latest, latest + 8), pair)
+    swim(270, false)
+    assert(s.speed < 0.01 && s.age - s.lastWake > 2.16)
+  }
+}
+console.log('PASS · Screen-relative drag in both swim cameras and persistent, fading stroke wakes')
+
 for (const id of [2, 4]) {
   const d = new Dive({ site: sites[id], code: id === 4 ? 'DYN' : 'CWT', target: 10 })
   const s = new SurfaceSwim(d)

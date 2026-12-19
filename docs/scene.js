@@ -564,8 +564,11 @@ export class DiveScene {
     this.renderer.setSize(w, h, false)
   }
   rotate(dx, dy) {
-    this.yaw += dx * 0.006
-    this.pitch = clamp(this.pitch + dy * 0.005, -1.1, 0.95)
+    // A drag steers the swimmer in screen space. An orbit instead moves
+    // the camera around a fixed subject, including when composing a photo.
+    const swim = !this.framing && this.dive?.drift
+    this.yaw += (swim ? -dx : dx) * 0.006
+    this.pitch = clamp(this.pitch + (swim?.eyes ? -dy : dy) * 0.005, -1.1, 0.95)
   }
   recenter(dt) {
     const retain = Math.exp(-dt * 4.3)

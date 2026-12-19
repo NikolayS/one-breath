@@ -101,10 +101,41 @@ vec3 offshoreWave(vec3 c,vec3 ray,float range){
 }
 `
 
+// Horizontal eye offset in units of each virtual shoreline's radius.
+// The wet rocks and seawall read closer than the skyline. Shores uses a
+// single continuous plate for the pier and bluffs. These radii match the
+// apparent scale of the artwork, not the survey grid. The smooth limit also
+// keeps spectator cameras inside both cylinders at any zoom.
+export function coastalView(out, id, position) {
+  const { x, z } = position
+  const near = id === 30 ? 155 : id === 70 ? 248 : 365
+  const far = id === 31 ? near : id === 70 ? 810 : 655
+  const limit = 25 * (x * x + z * z)
+  const a = 1 / Math.sqrt(near * near + limit)
+  const b = 1 / Math.sqrt(far * far + limit)
+  return out.set(x * a, z * a, x * b, z * b)
+}
+
 // La Jolla. Treat each headland as a separate silhouette on a common sky.
-// Angular widths are art direction, not surveyed bearings. The old texture
-// coordinates remain useful for indexing the local cliff, pier and wall.
 export const pacificSky = `
+uniform vec4 coastalEye;
+// Intersect both unit cylinders in the horizontal plane. The perpendicular
+// offset is the sine of the azimuth correction. The remaining horizontal
+// distance controls angular height. A sea-level ray stays at sea level.
+vec4 shoreAngles(vec3 ray, float lon, float lat){
+  vec4 base=vec4(lon,lat,lon,lat);
+  if(abs(lat)>.42||abs(lon)>2.46)return base;
+  float horizontal=length(ray.xz);
+  vec2 forward=ray.xz/max(.0001,horizontal);
+  vec2 right=vec2(-forward.y,forward.x);
+  mat2 offsets=mat2(coastalEye.xy,coastalEye.zw);
+  vec2 side=right*offsets;
+  vec2 range=sqrt(max(vec2(.94),1.-side*side))-forward*offsets;
+  vec2 bearing=lon+asin(side);
+  vec2 elevation=atan(ray.y*range,vec2(horizontal));
+  return vec4(bearing.x,elevation.x,bearing.y,elevation.y);
+}
+
 vec3 coastalAir(vec3 ray, float lat) {
   float high=smoothstep(-.045,.258,lat);
   vec3 haze=mix(vec3(.643,.753,.857),vec3(.447,.658,.896),high);
@@ -145,6 +176,9 @@ vec3 breaker(vec3 c,float lon,float lat,float shore,float rock){
 vec3 pacificSky(vec3 ray,float lon,float lat){
   vec3 sky=coastalAir(ray,lat);
   vec3 c=sky;
+  vec4 sight=shoreAngles(ray,lon,lat);
+  lon=sight.z;
+  lat=sight.w;
   bool cove=nearShore.x<.6, casa=nearShore.x>2.;
   // Two overlapping views from offshore. The pier sits in front of the
   // sandstone bluffs. The low village continues towards the point.
@@ -182,7 +216,9 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
       coastMask=max(coastMask,cover*smoothstep(.48,.56,pier));
     }
   }
-  float rock=0.;
+  c=breaker(c,lon,lat,coastMask,0.);
+  lon=sight.x;
+  lat=sight.y;
   // Keep the cove close enough to read its stairway. The line outside
   // Children's Pool looks across open water to the arc of the breakwater.
   if(loaded>.5&&(cove||casa)&&lat<.31&&lat>-.04){
@@ -203,12 +239,10 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
       cover*=smoothstep(.0,12.,y-(casa?615.:1.)+noise(vec2(u*437.,h*.28))*5.);
       cover*=smoothstep(-.021,-.002,lat);
       frontPhoto=mix(frontPhoto,sky,casa?.13:.042);
-      c=mix(c,frontPhoto,cover);
-      coastMask=max(coastMask,cover);
-      rock=(casa?smoothstep(.39,.57,u):1.-smoothstep(.36,.46,u)*(1.-smoothstep(.58,.71,u)))*cover;
+      float rock=casa?smoothstep(.39,.57,u):1.-smoothstep(.36,.46,u)*(1.-smoothstep(.58,.71,u));
+      c=mix(c,breaker(frontPhoto,lon,lat,1.,rock),cover);
     }
   }
-  c=breaker(c,lon,lat,coastMask,rock);
   float warm=smoothstep(0.,.57,dusk);
   c=mix(c,c*vec3(1.13,.698,.498)+vec3(.072,.021,.04),warm);
   return mix(c,c*vec3(.071,.20,.358)+vec3(.005,.022,.073),smoothstep(.56,1.,dusk));

@@ -4,7 +4,8 @@ import { V } from '../docs/ocean.js'
 import { Dive } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { skin } from './skin.mjs'
-import { Matrix4 } from '../docs/assets/three.module.min.js'
+import { DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster } from '../docs/assets/three.module.min.js'
+import { palmRestGeometry } from '../docs/buoy.js'
 const w = cameraScene(0)
 const d = (w.dive = new Dive({ code: 'CWT', site: sites[1], target: 55 }))
 d.phase = 'ready'
@@ -24,6 +25,34 @@ let contactLow = Infinity,
   contactHigh = -Infinity
 const local = (x) => w.buoy.worldToLocal(w.player.root.localToWorld(x.clone()))
 const gap = (p) => Math.hypot(Math.hypot(p.x, p.z) - 0.465, p.y - 0.014) - 0.154
+
+// The raised rubber pad is a different mesh from the tube. Cast out
+// through the real pad triangles to catch thumb and little finger clips.
+const pad = new Mesh(palmRestGeometry(), new MeshBasicMaterial({ side: DoubleSide }))
+const ray = new Raycaster()
+const centre = V(),
+  normal = V()
+const hand = Array.from({ length: joints.count }, (_, i) => i).filter((i) =>
+  suit.list[joints.getX(i)].name.startsWith('RightHand'),
+)
+for (const t of [1, 3, 6, 8, 10]) {
+  w.time = t
+  w.render(0)
+  const vertices = skin(suit, hand)
+  let space = Infinity
+  for (let i = 0; i < vertices.length; i += 3) {
+    const p = local(point.fromArray(vertices, i))
+    if (gap(p) > 0.011) continue
+    centre.set(p.x, 0, p.z).setLength(0.465).setY(0.014)
+    normal.subVectors(p, centre)
+    const radius = normal.length()
+    ray.set(centre, normal.normalize())
+    const hit = ray.intersectObject(pad, false)[0]
+    if (hit?.distance > 0.154) space = Math.min(space, radius - hit.distance)
+  }
+  assert(space >= 0 && space < 0.0015, 'Hand to grip pad gap in mm ' + space * 1000)
+}
+console.log('PASS · Finger contact with the curved rubber grip')
 
 let clearance = Infinity,
   attachment = 0

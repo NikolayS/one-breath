@@ -7,6 +7,26 @@ export const logAt = { x: 1.19, z: 7.8 }
 // Open jungle basins have a fixed waterline shared by navigation and scenery.
 export const forestSites = [2, 35, 36, 37]
 export const bankRadius = 9.45
+// Three pairs of small wakes left by the outward sweep and the recovery.
+// Keep the release positions in metres so they persist through a turn or stop.
+export const wakeCount = 6
+function shedWater(s, beat) {
+  const reach = beat % 2 === 0
+  const spread = reach ? 0.423 : 0.237
+  const along = reach ? 0.095 : -0.16
+  const dx = sin(s.heading), dz = cos(s.heading)
+  const power = s.trim * s.away * s.speed
+  if (power < 0.09) return
+  for (const side of [-1, 1]) {
+    const i = s.nextWake * 4
+    s.wakes[i] = s.x + dx * along + dz * spread * side
+    s.wakes[i + 1] = s.z + dz * along - dx * spread * side
+    s.wakes[i + 2] = s.age
+    s.wakes[i + 3] = power * (reach ? 1 : 0.74) * (1 - side * s.lean * 0.23)
+    s.nextWake = (s.nextWake + 1) % wakeCount
+  }
+  s.lastWake = s.age
+}
 // Signed clearance from the fallen trunk, including its submerged ends.
 const trunk = (x, z) => hypot(Math.max(0, Math.abs(x - logAt.x) - 1.37), z - logAt.z)
 export class SurfaceSwim {
@@ -18,8 +38,11 @@ export class SurfaceSwim {
     this.homeZ = this.z = this.pool ? (d.sta ? 0 : -23.1) : -1.01
     this.limit = this.forest ? bankRadius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
-    this.thrust = this.trim = this.lean = this.glance = 0
+    this.thrust = this.trim = this.trimRate = this.lean = this.glance = 0
     this.metres = this.pace = 0
+    this.wakes = new Float32Array(4 * wakeCount)
+    this.nextWake = 0
+    this.lastWake = -Infinity
     this.view = world?.state.view ?? 0
     this.eyes = this.view === 2
     if (world?.time > 0) {
@@ -141,7 +164,26 @@ export class SurfaceSwim {
       const gap = hypot(this.x - x - dx * back, this.z - z - dz * back)
       return 1 - 0.26 * smooth((width + 0.35 - gap) / 0.39)
     }
-    if (hypot(this.x, this.z + 0.49) < 3.65) limit = Math.min(limit, under(0, -0.49, 0.81))
+    const radius = hypot(this.x, this.z + 0.49)
+    if (radius < 3.65) {
+      limit = Math.min(limit, under(0, -0.49, 0.81))
+      // The rope continues below the float. Tuck the fins toward the
+      // hips when the trailing blade is about to sweep across the line.
+      const back = (this.x * dx + (this.z + 0.49) * dz) / Math.max(0.01, radius)
+      const side = Math.abs(this.x * dz - (this.z + 0.49) * dx)
+      // Give a turning swimmer lateral room for the outside blade.
+      const overlap = this.returning ? 1 : smooth((1.18 - side + 0.39 * Math.abs(this.lean)) / 0.46)
+      const sweep = smooth((back - 0.14) / 0.66) * overlap
+      // The chest pivots back toward the handle during the last part of
+      // a return, even after the navigation heading has stopped changing.
+      const landing = this.returning
+        ? smooth((2.07 - (this.duration - this.elapsed)) / 0.98) * smooth(this.elapsed / 0.57)
+        : 0
+      const risk = Math.max(sweep, landing) * smooth((3.15 - radius) / 0.58)
+      // Envelope of the longer bifin at full stroke, plus clearance.
+      const tucked = clamp((radius - 0.805) * 0.325, 0.125, 0.615)
+      limit = Math.min(limit, mix(1, tucked, risk))
+    }
     if (this.angelita && this.logDistance < 4.5) {
       for (const offset of [-1.26, -0.63, 0, 0.63, 1.26])
         limit = Math.min(limit, under(logAt.x + offset, logAt.z, 0.46))
@@ -254,8 +296,10 @@ export class SurfaceSwim {
             this.z = z + cos(angle) * r
           }
         }
-        avoid(0, -0.49, 1.25)
         avoid(-0.92, -0.97, 0.81)
+        // Leave room for the outside hand at full reach when circling
+        // the buoy. Increase clearance gradually as the swimmer leaves.
+        avoid(0, -0.49, 1.25 + 0.18 * this.away * this.trim)
         // Decelerate only the component into the bank. The swimmer can
         // follow the edge or turn back out with the same steering controls.
         if (this.forest) {
@@ -294,7 +338,15 @@ export class SurfaceSwim {
     const limit = Math.min(this.trimLimit(this.heading), this.trimLimit(this.heading + turnRate * 0.18))
     const desired = Math.min(limit, Math.sqrt(this.speed) * smooth(this.speed / 0.084))
     const response = limit < this.trim ? 9 : desired > this.trim ? 4.2 : 2.35
-    this.trim = mix(this.trim, desired, 1 - Math.exp(-dt * response))
+    const nextTrim = mix(this.trim, desired, 1 - Math.exp(-dt * response))
+    let rate = (nextTrim - this.trim) / dt
+    if (!this.pool && hypot(this.x, this.z + 0.49) < 3.65) {
+      // Roll into the tuck and ease out of it, even on a hard reversal.
+      const change = (rate < 0 ? 19 : 17) * dt
+      rate = clamp(clamp(rate, -2.48, 2.1), this.trimRate - change, this.trimRate + change)
+      this.trim = clamp(this.trim + rate * dt)
+    } else this.trim = nextTrim
+    this.trimRate = rate
     this.lean = mix(this.lean, clamp(turnRate, -1, 1), 1 - Math.exp(-dt * 5))
     if (this.angelita) {
       // Follow Steve with the head as the body comes to rest. Keep the
@@ -308,7 +360,10 @@ export class SurfaceSwim {
       this.glance = mix(this.glance, clamp(bearing * 0.82, -0.78, 0.85) * attention, 1 - Math.exp(-dt * 4.5))
     }
     if (this.done) this.speed = this.trim = 0
+    const previous = Math.floor(this.cycle * 2 - 0.68)
     this.cycle += dt * (0.24 + 0.31 * this.speed)
+    const beat = Math.floor(this.cycle * 2 - 0.68)
+    if (previous !== beat) shedWater(this, beat)
   }
 }
 

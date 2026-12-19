@@ -461,7 +461,8 @@ export class Dive {
     if (this.phase === 'count') {
       const last = Math.ceil(this.count)
       this.count -= dt
-      if (this.count <= 0) {
+      if (this.count <= 1e-9) {
+        this.count = 0
         this.phase = this.sta ? 'static' : this.pool ? 'swim' : 'down'
         this.v = this.sta ? 0 : this.pool ? 2 : 1.15
         this.cue('top')
