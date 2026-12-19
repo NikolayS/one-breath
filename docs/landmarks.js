@@ -1,97 +1,10 @@
 import * as T from './assets/three.module.min.js'
 import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.js'
+import { kelp } from './kelp.js'
 import { shoreBed } from './habitat.js'
 import { passingAnimal, shoreAnimals } from './wildlife.js'
 const { PI, sin, cos, abs } = Math
 const tau = 2 * PI
-
-// A whole stand shares one indexed mesh. Stipes and blade roots use the same
-// displacement, while the thin tips flutter independently in the current.
-function kelp(w, rng) {
-  const { sea, scene, low } = w
-  const count = low ? 13 : 28,
-    depth = w.dive.site.max + 3
-  const verts = [],
-    uv = [],
-    indices = []
-  function strip(sections, path) {
-    let i = verts.length / 3
-    for (let j = 0; j <= sections; j++) {
-      const a = j / sections
-      for (const k of [-1, 1]) {
-        verts.push(...path(a, k))
-        uv.push(a, k)
-      }
-      if (j) indices.push(i - 2, i, i - 1, i - 1, i, i + 1)
-      i += 2
-    }
-  }
-  for (let j = 0; j < count; j++) {
-    const angle = (j + 0.8) * 2.4,
-      rad = 5.2 + 6.1 * rng()
-    const x = -6.8 + cos(angle) * rad * 0.62,
-      z = sin(angle) * rad - 1
-    if (Math.hypot(x, z) < 4.25) continue
-    const phase = rng() * tau
-    const stem = (y) => [x + 0.45 * sin(y * 0.54 + phase) + 0.08 * y, y, z + 0.25 * cos(y * 0.59 + phase)]
-    const height = depth * (0.7 + 0.32 * rng())
-    strip(56, (a, k) => {
-      const [X, Y, Z] = stem(a * height - depth)
-      return [X + k * 0.019, Y, Z - k * 0.014]
-    })
-    for (let h = 0.1; h < height; h += 0.14 + rng() * 0.2) {
-      const [X, Y, Z] = stem(h - depth),
-        az = h * 13 + j,
-        span = 0.48 + 1.02 * rng(),
-        size = 0.06 + 0.092 * rng()
-      strip(low ? 7 : 14, (a, k) => {
-        const breadth = k * size * Math.pow(Math.max(0, sin(a * PI)), 0.58) * (0.81 + 0.19 * sin(a * 41))
-        const axis = a * span * (0.55 + 0.19 * a)
-        return [
-          X + cos(az) * axis + sin(az) * breadth + 0.27 * a * a,
-          Y + a * span * (0.76 - 0.46 * a) + 0.047 * sin(a * 11) * a + cos(az + a * 7) * breadth,
-          Z + sin(az) * axis - cos(az) * breadth,
-        ]
-      })
-    }
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  {
-    const reef = sea.reefMaterial()
-    const ground = new T.PlaneGeometry(46, 46, 44, 44)
-    ground.rotateX(-PI / 2)
-    const p = ground.attributes.position
-    for (let j = 0; j < p.count; j++)
-      p.setY(j, 0.33 * sin(0.73 * p.getX(j)) + 0.17 * cos(p.getZ(j)) + 0.29 * rng())
-    ground.computeVertexNormals()
-    mesh(scene, ground, reef, 0, -depth + 0.28, 0)
-  }
-  const mat = sea.mat(0xbb9525, 0.24, 0.21)
-  mat.vertexShader =
-    'uniform float t;\n' +
-    vertex.replace(
-      'P=(modelMatrix*p).xyz;',
-      `
-   float sway=.42*sin(t*.81+p.y*.41+p.z*.17)+.23*sin(t*.49+.15*p.x-p.y*.32);
-   p.x+=sway;
-   p.z+=.21*sin(.5*t+p.y*.47+p.x*.12);
-   p.y+=.075*uv.x*uv.x*sin(t*2.65+6.*p.z+3.*p.y);
-   P=(modelMatrix*p).xyz;`,
-    )
-  mat.fragmentShader = mat.fragmentShader.replace(
-    'vec3 paint=base;',
-    `
-   float rib=1.-smoothstep(0.,.12,abs(vUv.y));
-   float veins=sin(vUv.x*103.-abs(vUv.y)*3.);
-   vec3 paint=base*vec3(1.29,1.12,.78)*(.83+.34*noise(P.xz*2.)+.16*rib+.06*veins);
-   paint+=vec3(.35,.26,.025)*smoothstep(.86,1.,abs(vUv.y));`,
-  )
-  mesh(scene, geo, mat)
-}
 
 // Rough limestone shaft, widening below the freshwater lens. Half-open so the
 // default camera can see the diver at any depth without crossing the rock.

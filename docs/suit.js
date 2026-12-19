@@ -199,6 +199,17 @@ void main(){
   surf+=paint*ink*.25;
   surf*=occlusion*(1.-.56*fade)*(1.-.53*dusk);
   surf+=tint*fres*.065;
+  // Soft light through the water outlines the neoprene as the athlete
+  // rolls. Keep the mask, skin and stitching out of the fabric highlights.
+  if(cameraPosition.y<=0. && mirrorPass<.5){
+    float sky=clamp(.58+.42*n.y,0.,1.);
+    float rolloff=pow(1.-front,1.72);
+    float transmission=(1.-.64*fade)*(1.-.78*dusk);
+    vec3 rim=mix(env,vec3(.63,1.,.94),kelpForest*.43);
+    surf+=transmission*occlusion*kit*(
+      rim*rolloff*(.115+.25*sky)+paint*(.16+.15*sky)+
+      env*(.062+.09*panel)*sky*polish+piping*ink*.29);
+  }
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));
     float key=max(0.,dot(n,sun)+.1*skin);

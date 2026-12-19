@@ -1,0 +1,73 @@
+// Only live swimmers need a button controller. Replays and opponents already
+// contain their stroke phase. A tap commits one stroke, a long press keeps
+// driving, and releasing after a full stroke starts a coast immediately.
+export function strokeControl(d) {
+  if (d.sta || d.sprint || d.sled) return null
+  return new StrokeControl(d)
+}
+
+class StrokeControl {
+  constructor(d) {
+    this.training = d.opts.mode === 'Training'
+    this.marks = d.pool
+      ? [1, 2.5, 4]
+      : d.target <= 20
+        ? [1, 2.5, 4.5]
+        : [2, 5, Math.min(30, Math.floor(d.target / 2) - 6)]
+    this.best = this.level = this.start = this.end = 0
+    this.reset()
+  }
+  reset() {
+    this.until = this.distance = 0
+    this.armed = false
+    this.leg = null
+  }
+  press(d) {
+    if (!['down', 'up', 'swim'].includes(d.phase)) return
+    if (this.leg !== d.phase) this.reset()
+    this.leg = d.phase
+    // Account for the stroke that continues under inertia after release.
+    if (d.cycle >= this.until) this.until = d.cycle + 1 - 0.28 / d.e.period
+  }
+  tick(d, dt, held) {
+    if (this.leg !== d.phase) this.reset()
+    const phase = (this.leg = d.phase)
+    const from = d.d
+    const active = held || d.cycle < this.until
+    d.tick(dt, active)
+    if (phase !== 'down' && phase !== 'up' && phase !== 'swim') return
+    if (active) {
+      this.distance = 0
+      if (d.drive > 0.64 && Math.abs(d.v) > 0.55) this.armed = true
+      return
+    }
+    if (!this.armed || d.drive > 0.5) return
+    const distance = (d.d - from) * (phase === 'up' ? -1 : 1)
+    // No credit for the automatic entry, drifting back, pressure stops,
+    // waiting on the plate, or counting the same glide across a wall.
+    if (distance < dt * 0.29 || d.ears >= 1) {
+      this.reset()
+      return
+    }
+    if (!this.distance) this.since = d.t - dt
+    this.distance += distance
+    if (this.distance <= this.best) return
+    this.best = this.distance
+    this.start = this.since
+    this.end = d.t
+    if (this.level < 3 && this.best >= this.marks[this.level]) {
+      this.level++
+      if (this.training) d.cue('glide' + this.level)
+    }
+  }
+  result(d) {
+    return {
+      metres: Math.floor(this.best * 100) / 100,
+      start: this.start,
+      end: this.end,
+      level: this.level,
+      marks: this.marks,
+      bonus: this.training && d.card === 'white' ? this.level * 15 : 0,
+    }
+  }
+}

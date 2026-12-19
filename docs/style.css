@@ -3800,3 +3800,97 @@ kbd {
     display: none;
   }
 }
+
+/* The glide instrument shares the left column on desktop and tucks under
+   the two gauges at the right on a phone. Keep the diver clear of text. */
+#glideMeter {
+  position: absolute;
+  left: var(--g);
+  bottom: calc(22% - 59px);
+  font-size: 14px;
+  width: clamp(170px, 16vw, 300px);
+  color: #dcf3ff;
+}
+#glideMeter > div,
+.glideSteps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+#glideValue {
+  font-weight: 700;
+}
+#glideMeter.coasting {
+  color: var(--aqua);
+}
+#glideMeter.complete {
+  color: #ffe292;
+}
+.glideBars {
+  margin-top: 6px;
+}
+.glideBars i {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, currentColor var(--fill, 0%), #c6ebff45 0%);
+}
+.glideResult {
+  padding: 14px;
+  background: #113441;
+  border-radius: 14px;
+  font-size: 14px;
+  display: grid;
+  gap: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.glideSteps span {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  border-top: 3px solid #658491;
+  padding-top: 5px;
+  color: #b0c9d3;
+  font-size: 13px;
+  font-weight: 700;
+}
+.glideSteps .earned {
+  border-color: var(--aqua);
+  color: var(--aqua);
+}
+.glideResult button {
+  min-height: 36px;
+  font-size: 14px;
+}
+#hud #thrust.stroking {
+  background: #bcfff6;
+  box-shadow:
+    inset 0 -4px 0 #21d7ca,
+    0 0 22px #0bf2d838;
+}
+@media (max-width: 960px) {
+  #glideMeter {
+    width: 160px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #glideMeter {
+    top: calc(12% + 87px);
+    bottom: auto;
+    width: 135px;
+    font-size: 12px;
+    left: auto;
+    right: var(--g);
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #glideMeter {
+    width: 140px;
+    font-size: 12px;
+    bottom: calc(21% - 41px);
+  }
+}

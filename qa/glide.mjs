@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict'
+import { Dive, events } from '../docs/engine.js'
+import { strokeControl } from '../docs/glide.js'
+import { sites } from '../docs/world.js'
+import { Film, timeline } from '../docs/film.js'
+
+function attempt(code, target, mode = 'Training', hz = 90, fail = false) {
+  const site = sites[events[code].pool ? 4 : 1]
+  const d = new Dive({ code, target, site, mode, assist: true })
+  const plan = strokeControl(d),
+    tape = new Film()
+  d.start()
+  for (let frame = 0; frame < 320 * hz && !d.finished; frame++) {
+    if (d.phase === 'protocol') {
+      d.signal(fail ? 1 : d.protocol)
+      continue
+    }
+    if (d.phase === 'plate' || d.phase === 'wall') d.turn()
+    const press = d.pool
+      ? d.v < 0.29
+      : d.up
+        ? d.d > 7.5 || d.v > -0.35
+        : d.d < Math.min(15, 0.68 * target) || d.v < 0.32
+    if (press && d.cycle >= plan.until) plan.press(d)
+    plan.tick(d, 1 / hz, false)
+    tape.take(d, d.cycle)
+  }
+  const coast = plan.result(d)
+  assert.equal(d.card, fail ? 'red' : 'white', code + ' ' + target + ' ' + d.reason)
+  assert.equal(coast.level, 3, code + ' ' + target + ' ' + coast.metres)
+  assert.equal(coast.bonus, fail || mode !== 'Training' ? 0 : 45)
+  assert(coast.start > 0 && coast.end <= d.t && coast.start < coast.end)
+  assert(coast.metres <= (d.pool ? 50 : target))
+  assert.deepEqual(
+    d.events.filter((e) => e.startsWith('glide')),
+    mode !== 'Training' ? [] : ['glide1', 'glide2', 'glide3'],
+  )
+  const movie = timeline({ code, site: site.id, target, mode, film: tape.frames, coast })
+  const s = new Dive(d.opts)
+  movie.sample(s, coast.start)
+  const from = s.d
+  movie.sample(s, coast.end)
+  assert(Math.abs(Math.abs(from - s.d) - coast.metres) < 0.06, 'Incorrect highlight time')
+}
+for (const code of Object.keys(events)) {
+  const d = new Dive({ code, target: 30 })
+  if (d.sled || d.sta || d.sprint) {
+    assert.equal(strokeControl(d), null)
+    continue
+  }
+  for (const target of d.pool ? [25, 75] : [10, 15, 20, 25, 30, 50]) {
+    for (const fps of [30, 90, 120]) attempt(code, target, 'Training', fps)
+  }
+  attempt(code, d.pool ? 50 : 20, 'Competition')
+  attempt(code, d.pool ? 50 : 20, 'Training', 90, true)
+}
+const d = new Dive({ code: 'DYN', site: sites[4], target: 100 })
+const stroke = strokeControl(d)
+d.start()
+for (let i = 0; i < 450; i++) stroke.tick(d, 1 / 90, false)
+assert.equal(stroke.best, 0, 'Free entry speed cannot earn marks')
+stroke.press(d)
+const at = d.cycle
+for (let i = 0; i < 90; i++) stroke.tick(d, 1 / 90, false)
+assert(d.drive > 0.9, 'A short tap must continue through the stroke')
+for (let i = 0; i < 180; i++) stroke.tick(d, 1 / 90, false)
+assert(d.drive < 0.07 && d.cycle - at > 1 && d.cycle - at < 1.5, 'A tap should lead into a glide')
+assert(stroke.distance > 0)
+stroke.press(d)
+stroke.tick(d, 1 / 90, false)
+assert.equal(stroke.distance, 0)
+d.phase = 'wall'
+stroke.tick(d, 1 / 90, false)
+assert.equal(stroke.until, 0, 'A wall turn cancels pending effort')
+console.log('PASS · stroke taps, 30/90/120 Hz glides, highlights, credits and event exclusions')

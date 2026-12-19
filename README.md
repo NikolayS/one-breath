@@ -16,6 +16,12 @@ The camera follows the diver back through the waterline. The game uses one simpl
 
 [Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/one-breath/?v=5.3#surface-0) or [start at Dahab](https://nikolays.github.io/one-breath/?v=5.3#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/one-breath/?v=5#surface).
 
+## Stroke and glide
+
+Try the [15 m La Jolla Cove dive](https://nikolays.github.io/one-breath/?v=5.4#surface-30). After the countdown, tap the swim control once for a stroke or hold it to keep moving. Release and watch the glide meter. Each fresh stroke starts a new attempt. A wall, a turn or a stall ends the current glide.
+
+Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.
+
 ## Watch a broadcast
 
 [Watch Dean’s Blue Hole](https://nikolays.github.io/one-breath/?v=5.3#broadcast-0) · [Dahab](https://nikolays.github.io/one-breath/?v=5.3#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/one-breath/?v=5.3#broadcast-16) · [Pool race](https://nikolays.github.io/one-breath/?v=5.3#broadcast-4)
@@ -49,7 +55,7 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 
 | Control     | Action                                                         |
 | ----------- | -------------------------------------------------------------- |
-| Space       | Start the final breath. Hold for effort and release to glide.  |
+| Space       | Start the final breath. Tap for a stroke or hold to swim.     |
 | E           | Equalize at the gold gauge or respond to a static judge check. |
 | T           | Take the tag and turn, push off the wall, or end a swim early. |
 | 1, 2, 3     | Remove mask, show OK and give the verbal signal in order.      |
@@ -83,7 +89,7 @@ Choose the place label above the title to see the location source, conditions an
 
 The 26 indoor depth pools include the 2026 launches in Hainan, Shenzhen and Shanghai. The November C-41 event and the Shanghai trial operations are identified as such. Jiande’s X·Water appears with its September 2025 launch. The game uses nominal depths, including the 42 m headline figure in the [Hangzhou account](https://www.ehangzhou.gov.cn/2025-09/11/c_294981.htm) and the Brussels operator’s [33 m designation](https://www.nemo33.be/home3.asp?ClubID=677&LG=EN). Numbers in other publications can differ. The two unconfirmed projects at the bottom of the list do not count toward the passport.
 
-A first white card at a real location earns a stamp in **Logbook → Passport**. The passport shows your best depth there, including white cards saved by earlier versions. The fictional competition pool is separate. Only the three photography reefs have free swimming. Other venues use line or pool events.
+A first white card at a real location earns a stamp in **Logbook → Passport**. The passport shows your best depth there, including white cards saved by earlier versions. The fictional competition pool is separate. Free swimming is available at the three photography reefs and La Jolla Shores. Other venues use line or pool events.
 
 ## Game modes
 

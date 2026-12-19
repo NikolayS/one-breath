@@ -118,6 +118,11 @@ export class AudioSea {
   cue(id) {
     if (!this.c) return
     if (id === 'eq') this.tone(220, 1130, 0.14, 0.12)
+    if (id.startsWith('glide')) {
+      const pitch = [0, 392, 494, 587][Number(id.at(-1))]
+      this.tone(pitch, pitch, 0.54, 0.062)
+      this.tone(pitch * 2, pitch * 2, 0.39, 0.029, 0.06)
+    }
     if (id === 'tick') this.tone(660, 660, 0.24)
     if (id === 'top') this.tone(988, 988, 0.68)
     if (id === 'surface') {

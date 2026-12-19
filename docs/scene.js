@@ -19,6 +19,28 @@ const up = V(0, 1, 0),
 const tubeRadius = V(0.524, 0, 0.241).normalize()
 const tubeCentre = tubeRadius.clone().multiplyScalar(0.465).setY(0.014)
 const gripRoll = new T.Quaternion().setFromAxisAngle(V().crossVectors(up, tubeRadius), 0.75)
+const tabTilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.12)
+const plateOffset = -0.959
+const tabHeight = plateOffset + 0.064
+const tabDepth = -0.49 + 0.227
+
+// Both meshes describe the same tab. At take-off pivot the loose end around
+// the knuckles, then let it lie flat against the wrist strap. All transforms
+// are derived from the current pose so that a backward seek is reversible.
+function carryTag(tag, body, elapsed) {
+  const arm = body.arms[0]
+  const fold = smooth((elapsed - 0.14) / 0.64)
+  tag.quaternion.copy(arm.mount.quaternion)
+  tag.rotateX(-0.16 + 0.075 * sin(7 * elapsed) + 0.28 * (1 - fold))
+  const wrist = V(0, -0.043, 0.043).applyQuaternion(arm.mount.quaternion).add(arm.mount.position)
+  if (fold < 1) {
+    const first = body.root.quaternion.clone().invert().multiply(tabTilt)
+    tag.quaternion.slerp(first, 1 - smooth(elapsed / 0.55))
+    tag.position.set(0, -0.055, 0).applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
+    tag.position.lerp(wrist, fold)
+    tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion), 0.038 * sin(PI * fold))
+  } else tag.position.copy(wrist)
+}
 const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre)
 let renderer
 export function sharedRenderer() {
@@ -137,7 +159,7 @@ function rig(world) {
     stripe.push([0.011 * cos((k * PI) / 4), -d.target - 0.84 + (2.62 * k) / 88, 0.011 * sin((k * PI) / 4)])
   line(r, orange, 0.0064, stripe, 168, 6)
   ell(r, orange, 0, -d.target + 0.056, 0, 0.059, 0.061, 0.059)
-  const plate = (world.plate = group(r, 0, -d.target - 0.959, 0))
+  const plate = (world.plate = group(r, 0, -d.target + plateOffset, 0))
   cyl(plate, sea.mat(0xfafae7, 0.25, 0.46), 0, 0, 0, 0.284, 0.023, 0.28, 64)
   cyl(plate, orange, 0, -0.02, 0, 0.282, 0.014, 0.272, 60)
   cyl(plate, black, 0, -0.164, 0, 0.087, 0.27, 0.07)
@@ -524,14 +546,14 @@ export class DiveScene {
     this.player = new Athlete(this.scene, this.sea, dive.gear)
     if (!dive.pool) {
       this.returnTag = cube(
-        this.player.arms[0].mount,
+        this.player.root,
         this.tag.material,
         0.002,
-        -0.056,
-        0.041,
-        0.064,
-        0.123,
-        0.005,
+        0,
+        0,
+        0.07,
+        0.14,
+        0.008,
       )
       this.returnTag.rotation.x = 0.23
     }
@@ -634,6 +656,13 @@ export class DiveScene {
       root.rotation.order = 'XYZ'
       root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.012, air), 0.024 * sin(t * 0.76))
     }
+    if (!pool && pose.reach > 0) {
+      // Approach with the fingers just above the orange tab. Stay registered
+      // to it during a wait at the plate, including the idle torso motion.
+      const contact = V(0, -d.d + tabHeight, tabDepth)
+      contact.add(V(0, 0.055, 0).applyQuaternion(tabTilt))
+      pose.tab = root.worldToLocal(contact)
+    }
     if (!pool && air > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.
       pose.anchor = root.worldToLocal(this.buoy.localToWorld(gripPoint.clone()))
@@ -669,7 +698,7 @@ export class DiveScene {
       this.lineGroup.visible = this.cord.visible = !this.followFin
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
-      this.returnTag.rotation.x = -0.29 + 0.11 * sin(t * 5.5)
+      if (d.tag) carryTag(this.returnTag, body, atTurn)
       this.plate.visible = depth > d.target - 13
       for (let l of this.labels) l.visible = abs(depth + l.position.y) < 6
       if (this.sled)

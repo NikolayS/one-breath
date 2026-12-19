@@ -1,5 +1,6 @@
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
+import { strokeControl } from './glide.js'
 import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, saveProfile } from './profile.js'
 import { asset } from './media.js'
@@ -740,6 +741,10 @@ function action(raw) {
   }
   if (a === 'start') return start()
   if (a === 'help') return help()
+  if (a === 'glideReplay') {
+    const log = state.logs[+b]
+    if (log?.coast && log.film?.length) return review({ ...log, highlight: true })
+  }
   if (a === 'replay' || a === 'demo') return review(a === 'demo' ? null : state.logs[+b])
   if (a === 'shop' || a === 'records' || a === 'guide' || a === 'log' || a === 'tour') {
     close()
@@ -767,7 +772,14 @@ floaters()
 const views = ['Track', 'Chase', 'First person', 'Broadcast']
 const keycap = (x) => '<kbd>' + x + '</kbd>'
 const controls = [
-  ['Space', 'Start the diver’s final breath. Hold to swim after the countdown, then release to glide.'],
+  [
+    'Space',
+    'Start the diver’s final breath. Tap for one stroke or hold to swim continuously. Release to glide.',
+  ],
+  [
+    'Glide',
+    'In depth and distance training, try to coast as far as you can after a stroke. Each mark on your longest glide earns 15 credits with a white card. Sled, speed and static events have their own controls.',
+  ],
   ['E', 'Equalize when the pressure bar turns gold. In static apnea, answer the judge’s check.'],
   [
     'T',
@@ -838,6 +850,7 @@ function powerDown() {
     dive.start()
     soundscape?.cue('tick')
   }
+  dive.strokes?.press(dive)
   setHold(true)
 }
 function powerUp() {
@@ -880,6 +893,7 @@ async function start() {
     mode: state.mode,
     assist: state.assist,
   })
+  dive.strokes = strokeControl(dive)
   // A second venue link can arrive while the scene modules are loading.
   const session = dive
   game.innerHTML =
@@ -945,6 +959,7 @@ async function start() {
       '<b id="velocity"></b></div><div class="data"><span id="pressure"></span></div><div id="paceInfo"></div></div>' +
       '<div class="resource"><div class="spread"><b>Reserve</b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
+      '<div id="glideMeter" hidden><div><strong id="glideLabel">Glide</strong><span id="glideValue"></span></div><div class="glideBars"><i></i><i></i><i></i></div></div>' +
       '<div id="ruler"><div id="index"></div></div>' +
       '<div id="prepState"><span></span>Surface preparation <time>00:00</time></div>' +
       '<div id="trainer" aria-live="polite"></div><div id="inhale" hidden><i></i></div><div class="command">' +
@@ -1045,7 +1060,8 @@ function loop(ts) {
   while (acc >= 1 / 90 && !dive.finished) {
     const before = dive.phase
     dive.playRate = pace
-    dive.tick(1 / 90, held)
+    if (dive.strokes) dive.strokes.tick(dive, 1 / 90, held)
+    else dive.tick(1 / 90, held)
     acc -= 1 / 90
     if (before === 'count' && dive.phase !== 'count') {
       // A click starts a complete duck dive. The player can hold for a
@@ -1084,6 +1100,28 @@ function loop(ts) {
   hudPhase = dive.phase
   frame = requestAnimationFrame(loop)
 }
+function glideMeter(d) {
+  const g = d.strokes
+  if (!g?.training) return
+  const meter = $('#glideMeter')
+  const show = ['up', 'down', 'swim'].includes(d.phase) && d.t > 2.2
+  meter.hidden = !show
+  if (!show) return
+  const moving = g.distance > 0
+  const reading = moving ? g.distance : g.best
+  const target = g.marks[g.level] ?? g.marks[2]
+  setText('glideLabel', moving ? 'Glide' : g.best ? 'Best glide' : 'Glide goal')
+  setText('glideValue', (reading ? (Math.floor(reading * 10) / 10).toFixed(1) : target) + ' m')
+  meter.classList.toggle('coasting', moving)
+  meter.classList.toggle('complete', g.level === 3)
+  const bars = meter.lastElementChild.children
+  for (let i = 0; i < 3; i++) {
+    const start = g.marks[i - 1] || 0
+    const amount = clamp((Math.max(reading, g.best) - start) / (g.marks[i] - start))
+    const width = Math.round(amount * 100) + '%'
+    if (bars[i].style.getPropertyValue('--fill') !== width) bars[i].style.setProperty('--fill', width)
+  }
+}
 function drawHud() {
   const d = dive,
     phase = d.phase,
@@ -1116,6 +1154,7 @@ function drawHud() {
     protocol: 'Surface',
   }
   setText('phase', phaseNames[phase])
+  glideMeter(d)
   setText('timer', d.sprint ? raceClock(d.t) : clock(d.t))
   setText('velocity', speed + ' m/s')
   setText(
@@ -1171,6 +1210,8 @@ function drawHud() {
   const eq = $('#eq'),
     turn = $('#turn'),
     push = $('#thrust')
+  const stroking = d.strokes && d.cycle < d.strokes.until && d.phase === d.strokes.leg
+  push.classList.toggle('stroking', !!stroking)
   setText(
     'act',
     ready
@@ -1212,10 +1253,7 @@ function drawHud() {
             (d.code === 'SKA' ? 'stone.' : 'sled.') +
             (d.assist ? '' : ' Tap E to equalize.') +
             ' Take the tag at the plate.'
-          : 'Hold Space to ' +
-            e.action.toLowerCase() +
-            '. Release to glide.' +
-            (d.assist ? '' : ' Tap E to equalize.')
+          : 'Tap for one stroke or hold to swim.' + (d.assist ? '' : ' Tap E to equalize.')
   } else if (count) {
     title = d.count > 2.56 ? 'Surface preparation' : 'Final breath'
     hint = 'Breathe normally. Only your diver holds their breath.'
@@ -1239,7 +1277,7 @@ function drawHud() {
       })
   } else if (plate) {
     title = 'Take the tag'
-    hint = 'Press T to turn and ascend.'
+    hint = touchHints.matches ? 'Tap the gold button to start your ascent.' : 'Press T to turn and ascend.'
   } else if (wall) {
     title = d.sprint ? 'Recover at the wall' : 'Wall turn'
     hint = d.sprint ? 'Press T to push off. The clock keeps running.' : 'Press T for the next length.'
@@ -1264,7 +1302,7 @@ function drawHud() {
   } else if (d.energy < 16) {
     title = 'Low reserve'
     hint = pool ? 'Press T to surface.' : d.up ? 'Keep moving toward the surface.' : 'Press T to turn early.'
-  } else if (!held && !d.automatic && Math.abs(d.v) < 0.3) {
+  } else if (!held && !stroking && !d.automatic && (d.up ? -d.v : d.v) < 0.3) {
     title = 'Hold Space to ' + e.action.toLowerCase()
     hint = pool
       ? 'Reach the end of the lane.'
@@ -1272,7 +1310,17 @@ function drawHud() {
         ? 'Return to the surface.'
         : 'Follow the competition line.'
   } else if (d.opts.mode === 'Training') {
-    if (d.up && d.d < 12) {
+    if (d.up && d.d < 2.6) {
+      title = 'Surfacing'
+      hint = 'The three surface signals come next.'
+    } else if (d.strokes && d.strokes.distance > 0.05) {
+      const g = d.strokes
+      title = d.up ? 'Gliding up' : pool ? 'Gliding' : d.b > 0.08 ? 'Freefall' : 'Gliding down'
+      hint = g.level === 3 ? 'All three glide marks reached' : 'Next glide mark at ' + g.marks[g.level] + ' m'
+    } else if (d.up && d.d < 8 && d.strokes && held && !stroking && d.v < -0.75) {
+      title = 'Release to glide'
+      hint = 'See how far your momentum takes you.'
+    } else if (d.up && d.d < 12) {
       title = 'Final ascent'
       hint = 'Get ready for the three surface signals.'
     } else if (d.up) {
@@ -1281,6 +1329,9 @@ function drawHud() {
     } else if (ears && d.b > 0.14 && !d.automatic) {
       title = d.drive < 0.18 ? 'Freefall' : 'Release to glide'
       hint = 'Let the water carry you down.'
+    } else if (d.strokes && held && !stroking && d.drive > 0.8 && d.v > 0.9 && (pool || d.b > -0.1)) {
+      title = 'Release to glide'
+      hint = 'Keep your momentum between strokes.'
     } else if (pool) {
       title = d.sprint ? 'Race the clock' : 'Swim the lane'
       hint = d.target <= (d.laps + 1) * 50 ? 'The surface signals come next.' : 'Press T only at the wall.'
@@ -1292,6 +1343,12 @@ function drawHud() {
         .replace(/Hold Space to (kick|pull|stroke|sprint|swim|lift|haul)/i, 'Hold ' + e.action)
         .replace('Hold Space to raise focus', 'Hold Focus to raise the gauge')
         .replace('Release Space', 'Release Focus')
+        .replace('Tap E to equalize.', 'Equalize when the gauge turns gold.')
+        .replace('Press E to respond.', 'Tap Respond.')
+        .replace('Press T only at the wall.', 'Turn at the wall.')
+        .replace('Press T to push off.', 'Tap Push off.')
+        .replace('Press T to surface.', 'Tap Surface.')
+        .replace('Press T to turn early.', 'Tap Turn early.')
         .replace(/(Tap|Press) E\b/g, sta ? 'Tap Respond' : 'Tap Equalize')
         .replace(
           /Press T\b/g,
@@ -1303,10 +1360,12 @@ function drawHud() {
                 ? 'Tap Surface'
                 : 'Tap Turn early',
         )
-        .replace('Press T only at the wall.', 'Turn at the wall.')
     title = touchText(title)
     hint = touchText(hint)
-    if (ready && pool && !sta) hint = 'Hold ' + e.action + ' to swim. Tap Turn at the wall.'
+    if (ready && pool && !sta)
+      hint =
+        (d.sprint ? 'Hold Sprint to swim.' : 'Tap for one stroke or hold to swim.') +
+        (d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
   const message = title ? '<b>' + title + '</b><small>' + hint + '</small>' : ''
   if (message !== lastPrompt) {
@@ -1485,7 +1544,13 @@ function recordDive() {
   if (bonus) state.completed.push(stage.id)
   const race = d.race?.score(d)
   const firstPool = poolAward(state.logs, d.site, ok)
-  const credits = firstPool + Math.round(d.coins * (1 + (d.gear.pace || 0))) + bonus + (race?.bonus || 0)
+  const coast = d.strokes?.result(d)
+  const credits =
+    firstPool +
+    Math.round(d.coins * (1 + (d.gear.pace || 0))) +
+    bonus +
+    (race?.bonus || 0) +
+    (coast?.bonus || 0)
   state.credits += credits
   const l = {
     race,
@@ -1513,6 +1578,7 @@ function recordDive() {
     time: Math.round(d.t * 100) / 100,
     energy: Math.round(d.energy),
     glide: Math.round(d.glide),
+    coast,
     eq: d.eqCount,
     trace: d.trace,
     splits: d.splits,
@@ -1591,6 +1657,35 @@ function protocolSummary(l) {
     '</ol></div>'
   )
 }
+function glideResult(l) {
+  const g = l.coast
+  if (!g || l.mode !== 'Training') return ''
+  const again = g.metres >= 0.5 && l.film?.length
+  return (
+    '<div class="glideResult"><div class="spread"><b>Longest glide · ' +
+    g.metres.toFixed(2) +
+    ' m</b>' +
+    (g.bonus ? '<span class="gold">+' + g.bonus + ' credits</span>' : '') +
+    '</div>' +
+    '<div class="glideSteps">' +
+    g.marks
+      .map(
+        (m, i) =>
+          '<span class="' +
+          (i < g.level ? 'earned' : '') +
+          '">' +
+          (i < g.level ? icon('check', 14) : '') +
+          m +
+          ' m</span>',
+      )
+      .join('') +
+    '</div>' +
+    (again
+      ? btn('glideReplay.' + state.logs.indexOf(l), icon('play', 15) + 'Replay glide', 'secondary full')
+      : '<small>Build speed and release the swim control. Coast without a stroke to reach the first mark.</small>') +
+    '</div>'
+  )
+}
 function resultBody(l, just = false) {
   return (
     '<div class="stack"><div class="row wrapRow">' +
@@ -1620,6 +1715,7 @@ function resultBody(l, just = false) {
         '</small>'
       : '') +
     protocolSummary(l) +
+    glideResult(l) +
     graph(l) +
     (l.film?.length
       ? btn('replay.' + state.logs.indexOf(l), icon('play', 17) + 'Watch 3D replay', 'secondary full')

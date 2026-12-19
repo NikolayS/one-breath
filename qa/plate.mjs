@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { cameraScene } from './camera-scene.mjs'
+import { V } from '../docs/ocean.js'
+import { Dive } from '../docs/engine.js'
+import { sites } from '../docs/world.js'
+import { demo, timeline } from '../docs/film.js'
+
+const scene = cameraScene(0)
+const { player, returnTag } = scene
+player.root.add(returnTag)
+const arm = player.arms[0]
+const world = (point) => player.root.localToWorld(point.clone())
+let frames = 0,
+  gap = 0,
+  spin = 0,
+  kink = 0,
+  lift = 0,
+  clearance = 1,
+  stamp = ''
+for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
+  const target = 30,
+    d = (scene.dive = new Dive({ site: sites[1], code, target }))
+  const log = demo(code, 1, target, {})
+  const movie = timeline(log)
+  const start = log.film.find((row) => row[6] === 1)[0] / 1000
+  const turn = log.film.find((row) => row[6] === 2)[0] / 1000
+  const contact = V(0, -target - 0.895 + 0.055 * Math.cos(0.12), -0.263 + 0.055 * Math.sin(0.12))
+  let rotation, last, hand
+  for (let i = -96; i <= 130; i++) {
+    const t = turn + i / 60
+    movie.sample(d, t)
+    scene.time = t
+    scene.render(0)
+    frames++
+    const finger = world(arm.fingers[1][1].pos)
+    if (d.phase === 'plate' && t >= start && t < turn - 0.22) {
+      gap = Math.max(gap, finger.distanceTo(contact))
+      for (const branch of player.arms)
+        for (const chain of branch.fingers) {
+          const tip = world(chain.at(-1).to)
+          clearance = Math.min(clearance, tip.y + target + 0.9475)
+        }
+    }
+    if (hand) kink = Math.max(kink, (hand.angleTo(arm.lo.q) * 180) / Math.PI)
+    hand = arm.lo.q.clone()
+    assert.equal(returnTag.visible, d.tag)
+    assert.equal(scene.tag.visible, !d.tag)
+    if (returnTag.visible) {
+      const q = returnTag.quaternion
+      if (rotation && (rotation.angleTo(q) * 180) / Math.PI > spin) {
+        spin = (rotation.angleTo(q) * 180) / Math.PI
+        stamp = code + ' ' + i
+      }
+      const center = world(returnTag.position)
+      if (last) lift = Math.max(lift, center.distanceTo(last))
+      last = center
+      rotation = q.clone()
+    }
+  }
+  movie.sample(d, start + 0.25)
+  scene.render(0)
+  assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
+}
+console.log({ frames, gap, clearance, spin, stamp, lift, kink })
+assert(gap < 0.004, 'Fingers lost the tab')
+assert(clearance > 0, 'Hand penetrated plate')
+assert(spin < 20 && lift < 0.09, 'Tag jumped from the plate')
+assert(kink < 16, 'Wrist flipped while picking up the tag')

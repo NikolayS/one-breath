@@ -153,7 +153,7 @@ export function playFilm(host, state, log, done) {
   const copy = { ...state, lighting: log.lighting || state.lighting, view: log.broadcast ? 3 : 0 }
   const { start, finish, end: duration, sample, hasSurface } = timeline(log)
   let rate = s.sta ? 8 : log.preview ? 1.5 : 1,
-    now = log.tryFin ? 4.2 : start,
+    now = log.tryFin ? 4.2 : log.highlight ? Math.max(0, log.coast.start - 1.6) : start,
     running = true,
     animation = 0,
     last = performance.now(),
@@ -177,7 +177,9 @@ export function playFilm(host, state, log, done) {
           ? 'Site preview'
           : log.demo
             ? 'Demonstration'
-            : 'Dive replay') +
+            : log.highlight
+              ? 'Glide · ' + log.coast.metres.toFixed(2) + '&nbsp;m'
+              : 'Dive replay') +
       '</div><strong>' +
       (log.tryFin || s.site.name + ' · ' + s.code) +
       '</strong></div><div class="row">' +
@@ -409,7 +411,9 @@ export function playFilm(host, state, log, done) {
         ? 'Top in ' + Math.ceil(-now) + ' s'
         : s.phase === 'protocol' && (log.surface || log.demo)
           ? (15 - s.deadline).toFixed(1) + ' s at surface'
-          : Math.round(s.energy) + '% reserve',
+          : log.coast && now >= log.coast.start && now < log.coast.end
+            ? 'Gliding · ' + (now - log.coast.start).toFixed(1) + ' s'
+            : Math.round(s.energy) + '% reserve',
     )
     update('#stamp', clock(now - start) + ' / ' + clock(duration - start))
     slider.value = now

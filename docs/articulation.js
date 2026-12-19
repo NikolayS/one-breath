@@ -54,6 +54,7 @@ export function limb(body, index, arm) {
 function lowerBody(body, p) {
   const { phi, mono, bare, power, turn, pose, style, entry, time, f } = p
   const legPower = power * (mono || style === 'bi' ? 1 : 0)
+  const coast = p.flow * (1 - power) * (1 - entry) * (1 - turn)
   const tuck = turn * 0.82 + entry * 0.94
   const sink = pose * 0.47
   const recovery = bare ? power * pulse(f, 0.37, 0.605, 0.632, 0.82) : 0
@@ -66,7 +67,10 @@ function lowerBody(body, p) {
   for (let i = 0; i < 2; i++) {
     const leg = body.legs[i],
       { side: s, hi, mid, lo } = leg
-    const ph = phi + (mono ? 0 : i * PI)
+    // The extension is quicker than the recovery. Both ankles stay locked
+    // together in a monofin, while each bifin trails its own leg.
+    const cycle = phi + (mono ? 0 : i * PI)
+    const ph = cycle + (mono ? 0.16 : 0.105) * sin(cycle - 0.63)
     const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58)
     const travel = (mono ? 0.274 : 0.347) * sin(ph - 0.43) + 0.077
     const hip =
@@ -74,6 +78,7 @@ function lowerBody(body, p) {
       recovery * 0.59 +
       0.056 +
       sink +
+      coast * 0.027 * sin(1.72 * time + 0.25) +
       tuck * 0.93 +
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
     const knee =
@@ -93,7 +98,11 @@ function lowerBody(body, p) {
     const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
     mid.set(hi.to, align(mid.unit, shin))
     // The boot axis and the foot axis differ by the pocket rake.
-    const pitch = -(hip - knee) - 0.056 - fin * (mono ? 0.195 : 0.165) * sin(ph - 1.88)
+    const pitch =
+      -(hip - knee) -
+      0.056 -
+      fin * (mono ? 0.195 : 0.165) * sin(ph - 1.88) +
+      coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
     const yaw = mono ? 0 : s * (0.03 + 0.95 * sweep)
     const ankle = xyz(pitch + 1.025 - 0.84 * recovery - 0.58 * pose, yaw, s * (mono ? 0 : 0.21 * sweep))
     lo.set(mid.to, ankle)
@@ -105,7 +114,14 @@ function lowerBody(body, p) {
     leg.blade.object.visible = show
     leg.boot.visible = show
     for (const edge of leg.blade.stripes) edge.visible = show
-    if (show) leg.blade.flex(ph - 1.82, fin, turn)
+    // The tip keeps bending briefly after the leg unloads, then follows
+    // the passing water. Compute from pose only so scrubbing stays exact.
+    if (show)
+      leg.blade.flex(
+        ph - 1.82,
+        fin * (1 + 0.56 * (1 - power)),
+        turn + coast * 0.085 * sin(1.72 * time - 1.83 + s * 0.31),
+      )
     leg.pitch = pitch
   }
   body.monoRoot.visible = mono
@@ -116,7 +132,11 @@ function lowerBody(body, p) {
     }
     body.monoRoot.position.copy(body.legs[0].c).lerp(body.legs[1].c, 0.5)
     body.monoRoot.rotation.set(body.legs[0].pitch, 0, PI)
-    body.mono.flex(phi - 1.95, legPower * (1 - turn * 0.73), turn)
+    body.mono.flex(
+      phi + 0.16 * sin(phi - 0.63) - 1.95,
+      legPower * (1 + 0.6 * (1 - power)) * (1 - turn * 0.73),
+      turn + coast * 0.106 * sin(1.72 * time - 1.83),
+    )
   }
 }
 
@@ -263,7 +283,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const lift = smooth((remove - 0.39) / 0.46)
   const doff = s < 0 ? pulse(remove, 0, 0.435, 0.84, 1.18) : 0
   const tag = s < 0 ? reach : 0
-  const high = stretch * (1 - pinch) * (1 - doff) * (1 - ok)
+  const brace = s > 0 ? reach * (1 - pinch) : 0
+  const high = mix(stretch, 0.63, tag) * (1 - brace) * (1 - pinch) * (1 - doff) * (1 - ok)
   body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
   const shrug = around(Z, s * (0.879 * high + 0.085 * tag))
   shoulder.child(Spine2, Spine2.q.clone().multiply(shrug))
@@ -295,8 +316,14 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
   if (s < 0 && remove > 0) pole.lerp(V(-0.67, -1, 0.13), release)
   if (tag > 0) {
-    target.lerp(V(-0.018, 0.833, 0.268), tag)
+    const goal = p.tab ? p.tab.clone().sub(V(0.04, 0.13, 0.02)) : V(-0.035, 0.74, 0.26)
+    target.lerp(goal, tag)
+    if (correction) target.add(correction)
     pole.lerp(V(-0.77, 0.09, 0.46), tag)
+  }
+  if (brace > 0) {
+    target.lerp(V(0.095, 0.391, 0.385), brace)
+    pole.lerp(V(0.97, -0.47, 0.12), brace)
   }
   if (pinch > 0) {
     target.lerp(Head.point(V(0.079, 0.605, 0.251)), pinch)
@@ -330,14 +357,21 @@ function arms(body, arm, p, correction = null, pass = 0) {
   // Let go of the float while the forearm still points toward it.
   const resting = smooth((pose - 0.64) / 0.33) * (1 - release) * (s < 0 && !pool && !p.safety ? 1 : 0)
   const curl = clamp(
-    grip * 0.96 + pinch * 0.83 + doff * 0.68 + tag * 0.18 + 0.112 * resting + 0.66 * carrying,
+    grip * 0.96 * (1 - reach) +
+      pinch * 0.83 +
+      doff * 0.68 +
+      tag * 0.53 +
+      brace * 0.76 +
+      0.112 * resting +
+      0.66 * carrying,
   )
   const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), high * 0.78)
   if (hold > 0) point.lerp(V(-s * 0.166, 0.054, 0.985), hold)
   if (pinch > 0) point.lerp(V(-0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
   if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), 0.79 * doff)
   if (ok > 0) point.lerp(V(0.13, 0.986, -0.1), ok)
-  if (tag > 0) point.lerp(V(0.09, 0.99, -0.09), tag)
+  if (tag > 0) point.lerp(V(0.11, 0.96, 0.22), tag)
+  if (brace > 0) point.lerp(V(-0.52, 0.2, 0.83), brace)
   if (carrying > 0) point.lerp(V(0.16, 0.77, 0.6), 0.41 * carrying)
   point.normalize()
   // Parallel transport from a forward palm instead of projecting an arbitrary
@@ -367,8 +401,15 @@ function arms(body, arm, p, correction = null, pass = 0) {
   arm.mount.position.copy(wrist).addScaledVector(fore, -0.048)
   arm.mount.quaternion.copy(frame(fore, X.clone().applyQuaternion(palm)))
   fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount)
-  // Re-solve for the curved finger, which moves as the wrist rolls.
-  // Only the mask gesture needs this correction.
+  // Re-solve for the curved index finger as the wrist rolls into contact.
+  if (tag > 0.72 && p.tab && pass < 2) {
+    const offset = p.tab
+      .clone()
+      .sub(arm.fingers[1][1].pos)
+      .multiplyScalar(smooth((tag - 0.72) / 0.28))
+    if (correction) offset.add(correction)
+    arms(body, arm, p, offset, pass + 1)
+  }
   if (doff > 0 && pass < 2) {
     const fix = smooth((remove - 0.19) / 0.215) * (1 - smooth((remove - 0.86) / 0.26))
     if (fix > 0) {
@@ -455,6 +496,7 @@ export function articulate(body, params) {
     cycle = 0,
     time = 0,
     power = 0,
+    flow = 0,
     turn = 0,
     pose = 0,
     eq = 0,
@@ -471,6 +513,7 @@ export function articulate(body, params) {
   const p = {
     style,
     rope: params.rope,
+    tab: params.tab,
     glance: params.glance || 0,
     acknowledge: params.acknowledge || 0,
     anchor: params.anchor,
@@ -482,6 +525,7 @@ export function articulate(body, params) {
     f: cycle - Math.floor(cycle),
     time,
     power,
+    flow,
     turn,
     pose,
     eq,

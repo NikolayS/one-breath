@@ -53,7 +53,7 @@ float noise(vec2 p){
 }
 `
 export const common = `
-uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf;
+uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
 ${valueNoise}
@@ -74,9 +74,16 @@ vec3 underwater(vec3 rd){
  vec3 pic=texture2D(sky,at).rgb;
  float coverage=(1.-sandyShelf)*smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y+.085);
  float light=1.-smoothstep(1.,42.,depth);
+ // The canopy recedes above the diver on the way down. Below it the
+ // background dissolves into open water behind the rooted geometry.
+ if(kelpForest>.5){
+   float elevation=rd.y-.023*depth;
+   coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
+   coverage*=1.-.63*smoothstep(3.,20.,depth);
+ }
  vec3 col=mix(deep(rd),pic,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
  // Angular width of wave-focused light shafts decreases with distance.
- float slope=(rd.z+.32)/max(.32,1.07-rd.y);
+ float slope=(rd.z+.32+.012*cameraPosition.z)/max(.32,1.07-rd.y);
  float beams=noise(vec2(slope*29.+.21*t,t*.098));
  beams+=.63*noise(vec2(slope*71.-.15*t,rd.y*.25+t*.12));
  beams+=.33*noise(vec2(slope*139.+t*.33,rd.y*.25-t*.21));
@@ -214,20 +221,8 @@ const skyFragment =
   common +
   `
  varying vec3 P;
- uniform float aspect;
  void main(){
    vec3 rd=normalize(P-cameraPosition);
-   vec2 uv=vec2(atan(rd.z,-rd.x)/1.83+.5,asin(rd.y)/1.13+.47);
-   uv.y+=min(depth*.016,.65);
-   vec2 at=clamp(uv,0.002,.998);
-   float vis=smoothstep(.0,.13,uv.x)*smoothstep(.0,.13,1.-uv.x);
-   vis*=1.-smoothstep(.65,1.,uv.y);
-   vec3 hdr=texture2D(sky,at).rgb;
-   float shaft=noise(vec2(rd.z*13./(.35+abs(rd.y-1.))+.15*t,rd.x*2.));
-   shaft+=.3*noise(vec2(rd.z*83.+sin(t*.62),rd.y));
-   vec3 back=deep(rd);
-   back=mix(back,hdr*(1.-fade*.5),vis*.92*(1.-smoothstep(3.,31.,depth))*(1.-isPool));
-   back+=tint*.092*(shaft-.33)*max(.0,rd.y+.6);
    gl_FragColor=vec4(underwater(rd),1.);
  }`
 const surfaceFragment =
@@ -340,6 +335,7 @@ export class Sea {
       fog: { value: 1.96 / site.vis },
       isPool: { value: pool || site.indoor ? 1 : 0 },
       sandyShelf: { value: this.shelf ? 1 : 0 },
+      kelpForest: { value: kelp ? 1 : 0 },
       tint: { value: vec(this.shelf ? 0x80be94 : shallow) },
       abyss: { value: vec(this.shelf ? 0x154931 : deep) },
       lightField: { value: lightField },
