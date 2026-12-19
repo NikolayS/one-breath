@@ -4,6 +4,7 @@ import { communities } from './communities.js'
 import { address, route } from './routes.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
+import { layerName } from './layers.js'
 import { strokeControl } from './glide.js'
 import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, saveProfile } from './profile.js'
@@ -838,6 +839,14 @@ const controls = [
     'Start the diver’s final breath. Tap for one stroke or hold to swim continuously. Release to glide.',
   ],
   [
+    'Q',
+    'Mouthfill is a game resource on depth targets from 35 m. Two well-timed equalizations unlock one charge. Use it to slow the gauge. Automatic equalization handles this for you.',
+  ],
+  [
+    'Reserve',
+    'The game ends the dive with a simulated blackout at zero reserve. These values are fictional. Breathe normally while playing.',
+  ],
+  [
     'Glide',
     'In depth and distance training, try to coast as far as you can after a stroke. Each mark on your longest glide earns 15 credits with a white card. Sled, speed and static events have their own controls.',
   ],
@@ -921,12 +930,13 @@ function freeSwim() {
 function powerDown() {
   if (!inplay || paused || dive.finished) return
   if (dive.drift) return setHold(!dive.drift.returning)
+  const starting=dive.phase==='ready'
   if (dive.phase === 'ready') {
     if (state.sound) soundscape?.wake()
     dive.start()
     soundscape?.cue('tick')
   }
-  dive.strokes?.press(dive)
+  if(!starting)dive.strokes?.press(dive)
   setHold(true)
 }
 function powerUp() {
@@ -1039,6 +1049,7 @@ async function start(floating = false) {
       '<b id="velocity"></b></div><div class="data"><span id="pressure"></span></div><div id="paceInfo"></div></div>' +
       '<div class="resource"><div class="spread"><b>Reserve</b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
+      btn('fill', '<span id="fillText"></span><i id="fillBar"></i>', 'secondary', 'id="mouthfill" hidden') +
       '<div id="glideMeter" hidden><div><strong id="glideLabel">Glide</strong><span id="glideValue"></span></div><div class="glideBars"><i></i><i></i><i></i></div></div>' +
       '<div id="ruler"><div id="index"></div></div>' +
       '<div id="prepState"><span></span>Surface preparation <time>00:00</time></div>' +
@@ -1167,6 +1178,22 @@ function loop(ts) {
       acc = 0
     }
   }
+  if (dive.blackout) {
+    if (dive.rescueAt == null) {
+      dive.rescueAt=ts
+      powerUp()
+      soundscape?.mute()
+      $('#hud').hidden=true
+      game.insertAdjacentHTML('beforeend','<div id="intervention" role="status"><div><b>Blackout</b><span>Safety team intervenes</span></div></div>')
+    }
+    const progress=(ts-dive.rescueAt)/2100
+    if(progress<1) {
+      frame=requestAnimationFrame(loop)
+      return
+    }
+    if(!scoreSaved) recordDive()
+    return
+  }
   if (state.sound) {
     for (const evt of dive.events) soundscape?.cue(evt)
     soundscape?.update(dive, state.alarm ?? 10)
@@ -1259,6 +1286,7 @@ function drawHud() {
         : 'Lap ' + (d.laps + 1) + ' of ' + Math.ceil(d.target / 50)
       : d.pressure.toFixed(1) + ' bar · ' + d.temperature.toFixed(1) + ' °C',
   )
+  if (!pool) setText('paceInfo', layerName(d.site, d.depth))
   if (d.race) {
     const delta = d.d - d.race.ghost.d
     setText(
@@ -1281,6 +1309,17 @@ function drawHud() {
   $('#index').style.top = clamp((sta ? d.t : d.d) / d.target) * 100 + '%'
   $('#secondaryGauge').hidden = protocol || ready || count
   const ears = phase === 'down'
+  const charge=$('#mouthfill')
+  charge.hidden= !d.deepEvent || !ears
+  if (!charge.hidden) {
+    const used=d.fillTime != null
+    charge.disabled=d.assist || !d.canFill
+    charge.classList.toggle('available',d.canFill&&!d.assist)
+    setText('fillText',used ? 'Mouthfill · '+Math.ceil(d.mouthfill*100)+'%' :
+      d.canFill ? (touchHints.matches?'Mouthfill':'Q · Mouthfill') :
+      d.assist ? 'Mouthfill · Auto' : 'Mouthfill · '+d.eqProgress+'/2')
+    $('#fillBar').style.width=(100*(used?d.mouthfill:d.eqProgress/2))+'%'
+  }
   setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Recovery' : 'Effort')
   const level = sta ? d.focus : ears ? d.ears : d.recover ? d.energy / 100 : d.load
   setText(
@@ -1352,10 +1391,10 @@ function drawHud() {
             (d.code === 'SKA' ? 'stone.' : 'sled.') +
             (d.assist ? '' : ' Tap E to equalize.') +
             ' Take the tag at the plate.'
-          : 'Tap for one stroke or hold to swim.' + (d.assist ? '' : ' Tap E to equalize.')
+          : 'After the countdown, tap or hold to swim.' + (d.assist ? '' : ' Tap E to equalize.')
   } else if (count) {
     title = d.count > 2.56 ? 'Surface preparation' : 'Final breath'
-    hint = 'Breathe normally. Only your diver holds their breath.'
+    hint = d.strokes?.queued ? 'First stroke queued' : 'Breathe normally. Only your diver holds their breath.'
   } else if (protocol) {
     title = d.rules.name + ' · Surface protocol'
     hint = d.rules.handOnly ? 'Show the judge the OK hand signal.' :
@@ -1399,6 +1438,9 @@ function drawHud() {
     hint = eqStop
       ? 'Tap E now. Automatic turn in ' + Math.ceil((4.5 - d.stress) / simRate) + ' s.'
       : 'Press E before the gauge fills.'
+  } else if (d.canFill && !d.assist && d.opts.mode === 'Training' && d.d < d.target*.8) {
+    title = 'Mouthfill ready'
+    hint = 'Tap Mouthfill once to slow the EQ gauge.'
   } else if (d.drifted) {
     title = 'Floating back up'
     hint = 'The descent lost momentum. Your diver is returning to the buoy.'
@@ -1467,7 +1509,7 @@ function drawHud() {
     hint = touchText(hint)
     if (ready && pool && !sta)
       hint =
-        (d.sprint ? 'Hold Sprint to swim.' : 'Tap for one stroke or hold to swim.') +
+        (d.sprint ? 'Hold Sprint to swim.' : 'After the countdown, tap or hold to swim.') +
         (d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
   if (away) {
@@ -1571,6 +1613,7 @@ function gameAction(a, b) {
   if (a === 'signal') dive.signal(+b)
   if (a === 'turn') turnDive()
   if (a === 'eq') dive.equalize()
+  if (a === 'fill') dive.chargeFill()
   if (a === 'view') setCamera()
   if (a === 'rate') {
     const rates = dive.sta ? [4, 8, 12] : [1, 2, 3, 4]
@@ -1614,6 +1657,7 @@ document.addEventListener('keydown', (e) => {
     powerDown()
   }
   if (k === 'KeyE') dive.equalize()
+  if (k === 'KeyQ') dive.chargeFill()
   if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()
   if (k === 'KeyB') setCamera(state.view === 3 ? scene.previousView || 0 : 3)
@@ -1698,6 +1742,8 @@ function recordDive() {
     glide: Math.round(d.glide),
     coast,
     eq: d.eqCount,
+    blackout: d.blackout,
+    mouthfill: d.fillTime,
     trace: d.trace,
     splits: d.splits,
     reason: d.reason,
@@ -1834,6 +1880,7 @@ function resultBody(l, just = false) {
         esc(sites[l.site].name) +
         '</small>'
       : '') +
+    (l.mouthfill != null ? '<small class="row aqua">Mouthfill used · '+clock(l.mouthfill)+' into the dive</small>' : '') +
     protocolSummary(l) +
     glideResult(l) +
     graph(l) +

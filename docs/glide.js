@@ -23,6 +23,10 @@ class StrokeControl {
     this.leg = null
   }
   press(d) {
+    if (d.phase === 'count') {
+      this.queued = true
+      return
+    }
     if (!['down', 'up', 'swim'].includes(d.phase)) return
     if (this.leg !== d.phase) this.reset()
     this.leg = d.phase
@@ -35,6 +39,10 @@ class StrokeControl {
     const from = d.d
     const active = held || d.cycle < this.until
     d.tick(dt, active)
+    if (phase === 'count' && d.phase !== 'count' && (held || this.queued)) {
+      this.queued = false
+      this.press(d)
+    }
     if (phase !== 'down' && phase !== 'up' && phase !== 'swim') return
     if (active) {
       this.distance = 0

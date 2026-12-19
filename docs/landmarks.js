@@ -4,6 +4,9 @@ import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.j
 import { kelp } from './kelp.js'
 import { shoreBed } from './habitat.js'
 import { passingAnimal, shoreAnimals } from './wildlife.js'
+import { coastalTraffic } from './pacific-surface.js'
+import { harborSeal } from './sea-lion.js'
+import { sandstoneLedges } from './shore-life.js'
 const { PI, sin, cos, abs } = Math
 const tau = 2 * PI
 
@@ -281,48 +284,14 @@ export function landmarks(w) {
   if (f === 'forest') kelp(w, rng)
   if (f === 'casa') {
     shoreBed(w, w.dive.target)
-    // Layered sandstone shelves along a low, broken ridge. Batch the
-    // scattered slabs so the shore adds just one draw over the sand.
-    const count = w.low ? 48 : 108
-    const rock = new T.DodecahedronGeometry(1, 1)
-    const vertices = rock.attributes.position
-    for (let i = 0; i < vertices.count; i++) {
-      const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i)
-      const r = 1 + 0.086 * sin(5*x+z) * cos(6*z+y)
-      vertices.setXYZ(i, x*r, Math.sign(y)*Math.abs(y)**0.6*r, z*r)
-    }
-    rock.computeVertexNormals()
-    const stone = w.sea.reefMaterial()
-    stone.fragmentShader = stone.fragmentShader.replace('vec3 rock=fogMix(',`
-      float tier=sin(24.*P.y+.73*noise(P.xz*1.93));
-      float turf=smoothstep(.33,.68,noise(P.xz*2.12)+.16*n.y);
-      vec3 sandstone=vec3(.51,.43,.299)*(.71+.56*albedo.g+.14*tier);
-      vec3 algae=mix(vec3(.17,.253,.11),vec3(.39,.154,.157),noise(P.xy*2.61));
-      col=mix(col,mix(sandstone,algae,turf),.58)*(.82+.26*n.y+.56*caustic(P));
-      vec3 rock=fogMix(`)
-    const slabs = new T.InstancedMesh(rock, stone, count)
-    slabs.name = 'Casa sandstone'
-    const outcrops = [
-      [.21,-2.95,1.54],[-.74,-2.66,1.12],[1.39,-2.53,.82],[1.9,-2.02,.61],
-      [2.6,-1.88,1.14],[1.21,-1.73,.42],[-2.36,.1,1.03],[-2.81,.42,1.41],
-      [-2.19,1.46,.86],[.7,-2.26,.68],[1.5,-1.71,.33],[.56,-1.89,.42],
-    ]
-    const o = new T.Object3D()
-    for (let i = 0; i < count; i++) {
-      const a = rng()*PI*2, r = 4.5+rng()*8.3
-      const [x,z,size]=outcrops[i] || [r*cos(a),r*sin(a),(.28+1.5*rng()) * (i < 30 ? 1.7 : .76)]
-      o.position.set(x,-w.shoreFloor(x,z)+(i<outcrops.length?.41:.36)*size,z)
-      o.rotation.set(.29*rng(), a*.25, -.16+.28*rng())
-      o.scale.set(size, (.35+.31*rng())*size, size*.71)
-      o.updateMatrix()
-      slabs.setMatrixAt(i,o.matrix)
-    }
-    w.scene.add(slabs)
+    w.animalPass = harborSeal(w)
+    sandstoneLedges(w, rng)
   }
   if (f === 'canyon') {
     shoreBed(w, w.dive.target)
     w.animalPass = shoreAnimals(w)
   }
+  if ([30,31,70].includes(site.id)) w.animalPass = coastalTraffic(w, w.animalPass)
   if (f === 'basalt') cliffEdge(w, rng)
   if (site.water === 'cenote' || f === 'belize') shaft(w, rng, f)
   if (site.water === 'cenote' && f !== 'lilies') lightShaft(w, rng, f)

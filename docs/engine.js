@@ -1,5 +1,6 @@
 // One Breath · deterministic game simulation. Metres, seconds and relative game resources.
 // The reserve, equalization windows and fatigue are intentionally fictional.
+import { waterColumn } from './layers.js'
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
 export const smooth = (t) => {
@@ -177,7 +178,7 @@ export const pretty = (code, goal) => (code === 'STA' ? clock(goal) : goal + ' m
 // scoring remain game rules, including for exhibition and tour events.
 const aida = { name: 'AIDA', seconds: 15, handOnly: false }
 const cmas = { name: 'CMAS', seconds: 20, handOnly: true }
-export const rulesFor = system => system === 'CMAS' ? cmas : aida
+export const rulesFor = (system) => (system === 'CMAS' ? cmas : aida)
 const acceleration = (old, v, dt, tau) => mix(old, v, 1 - Math.exp(-dt / tau))
 // Input scoring and hand animation use different clocks. A quick repeat
 // extends a pinch from the position already reached rather than resetting it.
@@ -219,6 +220,12 @@ export class Dive {
     this.pinchFrom = 0
     this.ears = 0
     this.eqCount = 0
+    this.eqProgress = 0
+    this.fillTime = null
+    this.fillDepth = null
+    this.fillPressure = 0
+    this.mouthfill = 0
+    this.blackout = false
     this.faults = 0
     this.cycle = 0
     this.tag = false
@@ -241,15 +248,19 @@ export class Dive {
   get depth() {
     return this.pool ? (this.sta ? 0 : 1.35) : this.d
   }
+  get saltLine() {
+    return waterColumn(this.site.id)?.salt ?? Infinity
+  }
   get pressure() {
-    return 1 + this.depth * (this.site.fresh ? 0.097 : 0.1)
+    const fresh = this.site.fresh ? Math.min(this.depth, this.saltLine) : 0
+    return 1 + fresh * 0.097 + (this.depth - fresh) * 0.1
   }
   // Stylized water columns. Surface numbers and layer boundaries are game data.
   get temperature() {
     const { id, water, temp = 27, indoor } = this.site
     if (this.pool || indoor) return temp
     const layer =
-      this.site.layer ??
+      this.site.layer ?? waterColumn(id)?.salt ??
       (id === 21 ? 10 : water === 'lake' ? 14 : water === 'med' ? 20 : water === 'cenote' ? 24 : 30)
     const change =
       this.site.drop ??
@@ -263,7 +274,7 @@ export class Dive {
   get b() {
     // Down is positive. The compressible volume falls with rising ambient pressure.
     if (this.pool) return 0
-    const surface = this.site.fresh ? 0.83 : 1.0
+    const surface = this.site.fresh ? 0.83 + 0.17 * smooth((this.depth - this.saltLine + 0.45) / 0.9) : 1.0
     return (
       0.69 +
       (this.gear.trim || 0) * 0.07 -
@@ -307,6 +318,25 @@ export class Dive {
   cue(sound) {
     this.events.push(sound)
   }
+  get deepEvent() {
+    return !this.pool && this.target >= 35
+  }
+  get canFill() {
+    // Fictional game unlock. Two scored EQ inputs earn one charge, with no
+    // real-world depth prescription. Stalling or repeated taps never farm it.
+    return this.deepEvent && this.phase === 'down' && this.fillTime == null && this.eqProgress >= 2
+  }
+  chargeFill() {
+    if (!this.canFill) return false
+    this.fillTime = this.t
+    this.fillDepth = this.d
+    this.fillPressure = Math.log(this.pressure)
+    this.mouthfill = 1
+    this.equalized = this.fillPressure
+    this.ears = this.stress = 0
+    this.cue('fill')
+    return true
+  }
   equalize() {
     if (this.phase === 'static' && this.check > 0) {
       this.check = 0
@@ -314,6 +344,7 @@ export class Dive {
       return
     }
     if (this.phase !== 'down' || this.t - this.lastEq < 0.45) return
+    if (this.ears >= 0.39) this.eqProgress++
     this.equalized = Math.log(this.pressure)
     this.ears = 0
     this.pinchFrom = pinchAmount(this)
@@ -446,8 +477,8 @@ export class Dive {
     )
     // Queue a held/tapped first stroke through entry. The stroke clock
     // starts only when the blade is back in the water.
-    const entryRate = !this.pool && !this.sled && this.phase==='down' ? smooth((this.t-1.75)/.48) : 1
-    this.cycle += (dt * (0.16 + 0.84 * power)*entryRate) / this.e.period
+    const entryRate = !this.pool && !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
+    this.cycle += (dt * (0.16 + 0.84 * power) * entryRate) / this.e.period
     if (this.sta) {
       this.focus = clamp(this.focus + dt * ((held ? 0.17 : -0.093) + 0.046 * Math.sin(this.t * 0.33)))
       const good = Math.abs(this.focus - 0.5) < 0.19
@@ -493,7 +524,9 @@ export class Dive {
     }
     if (this.energy <= 0) {
       this.energy = 0
-      this.finish('red', 'Reserve depleted. Safety team intervened.')
+      this.blackout = true
+      this.failurePhase = this.phase
+      this.finish('red', 'Simulated blackout. The safety team stopped the dive when the reserve ran out.')
     }
   }
   motion(dt, power) {
@@ -517,7 +550,13 @@ export class Dive {
     if (this.pool) dv += drag * 0.37 * (1 - power)
     this.v = clamp(this.v + dt * dv, -2.6, 2.9)
     if (this.phase === 'down') {
-      this.ears = Math.max(0, (Math.log(this.pressure) - this.equalized) / this.eqWindow)
+      if (this.assist && this.canFill) this.chargeFill()
+      const pressure = Math.log(this.pressure)
+      // A finite charge slows the meter as pressure builds. Depletion is
+      // continuous, and regular EQ stays available through the entire descent.
+      if (this.fillTime != null) this.mouthfill = clamp(1 - (pressure - this.fillPressure) * 0.834)
+      const relief = 1 + 0.95 * smooth(this.mouthfill / 0.33)
+      this.ears = Math.max(0, (pressure - this.equalized) / (this.eqWindow * relief))
       if (this.ears >= 0.76 && this.assist) this.equalize()
       if (this.ears >= 1) {
         this.v = Math.min(0.012, this.v)
@@ -531,7 +570,11 @@ export class Dive {
       }
       // A missed start used to pin the athlete upside down at one metre.
       // Give a new stroke time to catch, then carry the drift into a turn.
-      if (this.v < 0 && this.t > 2.25 && (this.d < 1.66 || (this.v < -0.24 && this.d < 2.55 && this.drive < 0.1))) {
+      if (
+        this.v < 0 &&
+        this.t > 2.25 &&
+        (this.d < 1.66 || (this.v < -0.24 && this.d < 2.55 && this.drive < 0.1))
+      ) {
         this.drifted = true
         this.turn()
         return

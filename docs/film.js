@@ -17,7 +17,13 @@ export class Film {
     const prev = this.frames.at(-1),
       p = phases.indexOf(d.phase),
       time = Math.round(d.t * 1000)
-    if (prev && prev[6] === p && prev[8] === Math.round(d.lastEq * 100) && (time - prev[0] < 195 || p === 6))
+    if (
+      prev &&
+      (prev[13] ?? null) === d.fillTime &&
+      prev[6] === p &&
+      prev[8] === Math.round(d.lastEq * 100) &&
+      (time - prev[0] < 195 || p === 6)
+    )
       return
     this.frames.push([
       time,
@@ -33,6 +39,7 @@ export class Film {
       +d.tag,
       Math.round(d.best * 100),
       Math.round((d.pinchFrom || 0) * 100),
+      ...(d.fillTime == null ? [] : [d.fillTime, Math.round(100 * d.mouthfill)]),
     ])
   }
 }
@@ -66,6 +73,8 @@ export function inspect(s, frames, second) {
   s.pinchFrom = (pinchFrame[12] || 0) / 100
   s.turnAt = f[9] / 100
   s.tag = !!f[10]
+  s.fillTime = f[13] ?? null
+  s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 export function demo(code, site, target, perks, system) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system })
@@ -74,6 +83,7 @@ export function demo(code, site, target, perks, system) {
   let phase = 0,
     inside = 0
   for (let i = 0; i < 105000 && !d.finished && d.phase !== 'protocol'; i++) {
+    if (d.canFill) d.chargeFill()
     if (d.ears > 0.71 || d.check > 1) d.equalize()
     if (d.phase === 'plate' || d.phase === 'wall') {
       inside += 1 / 90
@@ -156,7 +166,13 @@ export function timeline(log) {
 }
 
 export function playFilm(host, state, log, done) {
-  const s = new Dive({ code: log.code, target: log.target, site: sites[log.site], perks: log.kit, system: log.system })
+  const s = new Dive({
+    code: log.code,
+    target: log.target,
+    site: sites[log.site],
+    perks: log.kit,
+    system: log.system,
+  })
   const copy = { ...state, lighting: log.lighting || state.lighting, view: log.broadcast ? 3 : 0 }
   const { start, finish, end: duration, sample, hasSurface } = timeline(log)
   let rate = s.sta ? 8 : log.preview ? 1.5 : 1,
@@ -418,9 +434,13 @@ export function playFilm(host, state, log, done) {
         ? 'Top in ' + Math.ceil(-now) + ' s'
         : s.phase === 'protocol' && (log.surface || log.demo)
           ? s.rules.name + ' · ' + s.surfaceTime.toFixed(1) + ' s at surface'
-          : log.coast && now >= log.coast.start && now < log.coast.end
-            ? 'Gliding · ' + (now - log.coast.start).toFixed(1) + ' s'
-            : Math.round(s.energy) + '% reserve',
+          : log.blackout && now >= duration - 0.18
+            ? 'Blackout · safety intervention'
+            : s.fillTime != null && s.phase === 'down'
+              ? 'Mouthfill · ' + Math.round(s.mouthfill * 100) + '%'
+              : log.coast && now >= log.coast.start && now < log.coast.end
+                ? 'Gliding · ' + (now - log.coast.start).toFixed(1) + ' s'
+                : Math.round(s.energy) + '% reserve',
     )
     update('#stamp', clock(now - start) + ' / ' + clock(duration - start))
     slider.value = now

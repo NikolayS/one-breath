@@ -69,10 +69,10 @@ vec3 deep(vec3 rd){
 }
 uniform sampler2D sky;
 vec3 underwater(vec3 rd){
- vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(rd.y)/1.38+.512);
+ vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(clamp(rd.y,-1.,1.))/1.38+.512);
  vec2 at=clamp(uv,.003,.997);
  vec3 pic=texture2D(sky,at).rgb;
- float coverage=(1.-sandyShelf)*smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y+.085);
+ float coverage=(1.-sandyShelf)*smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y)*smoothstep(0.,.16,uv.y);
  float light=1.-smoothstep(1.,42.,depth);
  // The canopy recedes above the diver on the way down. Below it the
  // background dissolves into open water behind the rooted geometry.
@@ -230,11 +230,14 @@ const surfaceFragment =
   `
  varying vec3 P;
  vec2 swell(vec2 uv){
-   vec2 p=uv*vec2(1.9,3.1);
+   // Advect short ripples by a longer, non-periodic moving field. A
+   // regular lattice is particularly conspicuous from below a deep plate.
+   vec2 drift=vec2(noise(.27*uv+.071*t),noise(.38*uv.yx-.059*t));
+   vec2 p=(uv+.62*drift)*vec2(1.9,3.1);
    vec2 a=vec2(.0);
    float s=1.;
    for(int i=0;i<5;i++){
-     p=mat2(1.6,-1.0,1.0,1.6)*p;
+     p=mat2(1.56,-1.03,1.03,1.56)*p+drift.yx;
      vec2 f=sin(p*.83+sin(p.yx+float(i)+t*.41)+t*(.7+float(i)*.1));
      a+=s*f;
      s*=.54;
@@ -245,6 +248,8 @@ const surfaceFragment =
    vec3 ray=normalize(P-cameraPosition);
    float range=length(P-cameraPosition);
    vec2 a=swell(P.xz+t*vec2(.064,-.021));
+   float detailAtten=exp(-.058*max(.0,range-3.));
+   a*=mix(.18,.91,detailAtten);
    vec3 n=normalize(vec3(.23*a.x,1.,.23*a.y));
    float facing=max(.0,dot(n,ray));
    vec3 rd=normalize(vec3(ray.x-.275*a.x,ray.y,ray.z-.275*a.y));
@@ -261,7 +266,7 @@ const surfaceFragment =
    vec3 env=underwater(ray);
    float detail=smoothstep(.15,.42,ray.y)*(1.-fade);
    vec3 reflection=mix(env,col,clamp(blend+detail*.135,0.,1.));
-   reflection+=vec3(.5,.9,1.)*(glint*.53+(.03*a.x+.026*a.y)*detail);
+   reflection+=vec3(.5,.9,1.)*(glint*.53+(.03*a.x+.026*a.y)*detail)*detailAtten;
    if(isPool<.5){
      float shore=exp(-range*.12)*(1.-window)*.36*(1.-fade);
      vec3 bounce=underwater(reflect(ray,n));

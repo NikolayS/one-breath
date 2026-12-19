@@ -11,7 +11,7 @@ attribute vec3 correction,normalFix;
 uniform vec2 reach;
 uniform vec4 torsoQ;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief;
+uniform float inhale,mouth,relief,cheek;
 attribute vec2 portraitUV;
 attribute vec3 smile;
 varying vec2 faceUV;
@@ -38,6 +38,11 @@ void main(){
   float rib=smoothstep(.13,.36,position.y)*(1.-smoothstep(.43,.54,position.y))*(1.-detail.g);
   vec3 p=position+rib*inhale*vec3(position.x*.03,.003,(position.z-.03)*.061);
   float chin=smoothstep(.602,.632,local.y)*(1.-smoothstep(.666,.673,local.y))*smoothstep(.11,.16,local.z);
+  if(cheek>0. && local.y>.61 && local.y<.73) {
+    vec3 cheekCoord=(vec3(abs(local.x),local.y,local.z)-vec3(.044,.677,.128))/vec3(.026,.032,.044);
+    float fill=cheek*exp(-dot(cheekCoord,cheekCoord));
+    p+=vec3(.008*sign(local.x),-.0007,.006)*fill;
+  }
   p+=smile*relief;
   p.y-=chin*.012*mouth;
   p.z-=chin*.003*mouth;
@@ -391,6 +396,7 @@ export class Suit {
       reach: { value: new T.Vector2() },
       torsoQ: { value: this.bones.Spine2.q },
       inhale: { value: 0 },
+      cheek: { value: 0 },
       relief: { value: 0 },
       mouth: { value: 0 },
       masked: { value: 1 },

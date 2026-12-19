@@ -47,12 +47,13 @@ export function lineStation(id, target) {
   const yaw = id === 30 ? 0 : id === 31 ? Math.PI / 2 : 0.89
   return (stations[key] = { x, y, bottom: depth(x, y), cos: Math.cos(yaw), sin: Math.sin(yaw) })
 }
-// World -Z points inland. Project metre offsets into the survey's horizontal
-// east/south axes and interpolate the surrounding four model samples.
+// World -Z points inland and +X is right looking ashore. At the Shores
+// the diver faces east, so that right-hand axis points south. At the Cove
+// the diver faces south and +X points west. Raster indices grow east/south.
 export function coastalDepth(id, target, x, z) {
   const line = lineStation(id, target)
   if (!line) return target + 2
-  return depth(line.x + (x * line.cos - z * line.sin) / dx, line.y - (x * line.sin + z * line.cos) / dy)
+  return depth(line.x - (x * line.cos + z * line.sin) / dx, line.y + (x * line.sin - z * line.cos) / dy)
 }
 
 export function depthPanel(id, target) {
@@ -62,7 +63,7 @@ export function depthPanel(id, target) {
     '<section class="seafloor"><div class="spread"><h3>La Jolla seafloor</h3><small>NOAA · NAVD 88</small></div>' +
     '<canvas width="680" height="522" aria-label="Shaded depth map of La Jolla and the game line"></canvas>' +
     '<div class="scaleKey"><span>Shore</span><i></i><span>100 m+</span></div>' +
-    '<p class="mapReadout"></p><small>Simulated line over a historical <a target="_blank" rel="noreferrer" href="https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3A3542">NOAA elevation model</a>. For gameplay only.</small></section>'
+    '<p class="mapReadout"></p><small>Simulated line over the <a target="_blank" rel="noreferrer" href="https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3A3542">2012 NOAA elevation model</a>. For gameplay only.</small></section>'
   )
 }
 const palette = [
@@ -120,6 +121,20 @@ export function drawMap(panel, id, target) {
   caption('Cove', 262, 409)
   caption('Casa Beach', 117, 460)
   caption('↑ N', 597, 52)
+  const ruler = (500 * c.width) / (width * dx)
+  g.save()
+  g.beginPath()
+  g.moveTo(30, 34)
+  g.lineTo(30, 49)
+  g.lineTo(30 + ruler, 49)
+  g.lineTo(30 + ruler, 34)
+  g.lineWidth = 8
+  g.stroke()
+  g.lineWidth = 4
+  g.strokeStyle = '#fff'
+  g.stroke()
+  g.restore()
+  caption('500 m', 43 + ruler, 52)
   const x = ((line.x - left) * c.width) / width,
     y = ((line.y - top) * c.height) / height
   g.beginPath()

@@ -243,7 +243,7 @@ function stroke(arm, p) {
       0.522 + 0.624 * cos(pullAngle),
       0.129 + 0.157 * sin(pullAngle),
     )
-    path.lerp(high, recover)
+    path.lerp(high, Math.max(1 - flex(f, 0.034, 0.106), recover))
     path.z += 0.23 * arc
     path.x -= s * 0.064 * arc
     hand.copy(high).lerp(path, power)
@@ -601,6 +601,7 @@ export function articulate(body, params) {
     bare: style === 'bare',
     pull: style === 'pull',
   }
+  body.suit.uniforms.cheek.value = params.cheek || 0
   upperBody(body, p)
   const lift = smooth((remove - 0.39) / 0.46)
   body.facegear.visible = mask

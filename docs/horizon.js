@@ -93,6 +93,8 @@ export function shoreViews(id) {
 
 export const skyCode = `
 uniform sampler2D coast,outlook;
+uniform sampler2D leaves;
+uniform float forest;
 uniform float offshore,loaded,north,enclosed,pacific;
 uniform vec3 nearShore,farShore;
 uniform float sinai, headland;
@@ -108,6 +110,15 @@ vec2 shoreline(vec3 row,float lon,float lat,float curve,float local){
 // Above the angular range of the shoreline, intersect a horizontal layer.
 // Both the camera and the mirror lenses see the same patterns in world space.
 vec3 overhead(vec3 ray,float lat){
+ if(forest>.5){
+   // A fisheye lens centred on the zenith. The ring stays closed when
+   // the camera pans, even across the two waterline photos' joins.
+   float radius=(1.570796-lat)*.337;
+   vec2 axis=ray.xz/max(.00001,length(ray.xz));
+   vec2 uv=vec2(.5)+axis*radius;
+   vec3 foliage=texture2D(leaves,uv).rgb;
+   return foliage*mix(vec3(.53,.57,.67),vec3(.91,.98,.99),smoothstep(.108,.87,lat));
+ }
  vec2 p=ray.xz/max(.105,ray.y);
  if(enclosed>.5){
    vec2 tile=p*vec2(2.1,1.5);
@@ -193,7 +204,10 @@ vec3 panorama(vec3 ray){
    vec3 other=texture2D(outlook,seaUV).rgb;
    c=mix(c,other,side);
  }
- if(lat>.167){
+ if(forest>.5 && lat>.072){
+   float slope=lat+.068*(noise(ray.xz*22.)-.5)+.047*(noise(ray.xz*129.)-.5);
+   c=mix(c,overhead(ray,lat),smoothstep(.101,.221,slope));
+ }else if(lat>.167){
    float high=mix(nearShore.y-nearShore.z,farShore.y-farShore.z,side);
    // Finish the transition before the atlas runs out of vertical detail.
    float edge=clamp(.088+.271*high,.221,.34);
@@ -426,6 +440,11 @@ export class Horizon {
     }
     this.image = loadStrip(front, 'loaded')
     this.outlook = loadStrip(back, 'offshore')
+    if ([2,35,36,37].includes(id)) {
+      this.canopy = loadStrip({ path: 'assets/canopy.webp' }, 'forest')
+      this.canopy.generateMipmaps = true
+      this.canopy.minFilter = T.LinearMipmapLinearFilter
+    }
     this.windField = pacificWaves()
     const u = world.sea.u
     const site = world.dive.site
@@ -433,6 +452,8 @@ export class Horizon {
     this.texture = {
       coast: { value: this.image },
       outlook: { value: this.outlook },
+      leaves: { value: this.canopy || this.image },
+      forest: { value: 0 },
       loaded: { value: 0 },
       offshore: { value: 0 },
       pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
@@ -560,6 +581,7 @@ export class Horizon {
     this.disposed = true
     this.image.dispose()
     this.outlook?.dispose()
+    this.canopy?.dispose()
     this.windField?.dispose()
     this.mirror.dispose()
     this.cols.dispose()

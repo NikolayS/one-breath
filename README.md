@@ -39,6 +39,12 @@ Try the [15 m La Jolla Cove dive](https://nikolays.github.io/one-breath/?v=5.4#s
 
 Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.
 
+## Deep dives
+
+Choose a depth target of 35 m or more for **Mouthfill**. In manual mode, two well-timed equalizations unlock a single charge. Tap it or press **Q** to slow the pressure gauge. Automatic equalization also uses the charge. The logbook records when you used it. Hitting zero reserve triggers a simulated blackout and a red card. These are fictional game mechanics. Breathe normally while playing.
+
+Try [Cenote Angelita](https://nikolays.github.io/one-breath/#site-2) at a 40 m game target. Look for dead branches above a drifting cloud around 27–30 m. The cloudy layer is associated with hydrogen sulfide. The change in salinity is called a halocline. The game models both phenomena separately, with approximate boundaries and artificial lighting below the cloud. See [Blue Life’s description of Angelita](https://bluelife.com/dive-site-talk-cenote-angelita/) and [Agua Clara](https://aguaclaradivingtulum.com/cenote-diving-cenote-angelita/).
+
 ## Dahab · The Arch
 
 [**Swim the Arch**](https://nikolays.github.io/one-breath/?v=5.5#arch) opens an untimed, fictional swim. You can also choose **Explore → The Arch** or open it from Dahab’s site details. The competition line stays in the Blue Hole and overlooks the same 3D passage.

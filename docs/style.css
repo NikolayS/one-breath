@@ -3185,7 +3185,7 @@ kbd {
   border: 1px solid #a1ffeb73;
   color: #efffff;
   background: #001f32bd;
-  pointer-events: none;
+  pointer-events: auto;
 }
 #hud.count #thrust kbd {
   display: none;
@@ -4118,3 +4118,43 @@ header nav [data-do="shop"] { color:var(--aqua) }
   #hud.ready .command kbd {display:none}
   #hud.ready .command {gap:7px}
 }
+
+/* The mouthfill charge takes the glide meter's place during a deep descent. */
+#mouthfill {
+  position:absolute;
+  left:var(--g);
+  bottom:calc(22% - 57px);
+  width:clamp(170px,16vw,300px);
+  min-height:44px;
+  padding:8px 4px;
+  overflow:hidden;
+  border:1px solid #b3e0f24d;
+  font-size:14px;
+  font-weight:700;
+  opacity:1;
+  color:#ddf9ff;
+}
+#hud #mouthfill.available {
+  border-color:#6cf2dd;
+  background:#045257ef;
+  color:#caffe9;
+}
+#fillBar {position:absolute;left:0;bottom:0;height:3px;background:#6cf2dd}
+#mouthfill:not([hidden]) + #glideMeter {display:none}
+@media (max-width:960px) {#mouthfill {width:160px;font-size:13px}}
+@media (max-width:600px) and (orientation:portrait) {
+  #mouthfill {top:calc(12% + 86px);bottom:auto;left:auto;right:var(--g);width:135px;font-size:12px}
+  #hud:has(#mouthfill:not([hidden])) #ruler {top:max(34%,calc(12% + 147px))}
+}
+@media (max-height:580px) and (orientation:landscape) {
+  #mouthfill {width:140px;font-size:12px;bottom:calc(21% - 47px)}
+}
+#intervention {
+  position:absolute;inset:0;display:grid;place-items:center;background:#01070c;
+  text-align:center;animation:dimScene .68s ease-out both;
+}
+#intervention div {display:grid;gap:.65em;animation:dimScene .38s .53s both}
+#intervention b {font-size:clamp(24px,3vw,44px)}
+#intervention span {color:#acd8e4}
+@keyframes dimScene {from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce) {#intervention,#intervention div {animation:none}}

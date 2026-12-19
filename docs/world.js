@@ -33,7 +33,7 @@ const entries = [
     25,
     18,
     0,
-    'Forest light and submerged trees give way to a pale hydrogen sulfide cloud around 30 metres. The game line stays above the cloud.',
+    'A submerged island of dead wood rises through a pale hydrogen sulfide cloud around 27–30 m. The halocline marks a change from fresh water above to darker salt water below. The simulation extends to 40 m.',
     'https://www.prodiveinternational.com/dive-site/angelita/',
   ],
   [
@@ -360,7 +360,7 @@ export const sites = entries.map(
     source,
     indoor: ['shaft', 'sunken'].includes(water),
     fresh: ['cenote', 'pool', 'lake', 'shaft', 'sunken'].includes(water),
-    limit: id === 2 ? 25 : ['shaft', 'sunken'].includes(water) ? max - 1.75 : max,
+    limit: id === 2 ? 40 : ['shaft', 'sunken'].includes(water) ? max - 1.75 : max,
     pool: water === 'pool',
     hero: { 0: 'deans', 31: 'shores', 48: 'cygnus', 52: 'temple', 70: 'la-jolla' }[id] || water,
   }),

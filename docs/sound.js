@@ -126,6 +126,10 @@ export class AudioSea {
   }
   cue(id) {
     if (!this.c) return
+    if (id === 'fill') {
+      this.wash(0.19, 340, 1120, 0.32)
+      this.tone(312, 482, 0.27, 0.085)
+    }
     if (id === 'eq') this.tone(220, 1130, 0.14, 0.12)
     if (id.startsWith('glide')) {
       const pitch = [0, 392, 494, 587][Number(id.at(-1))]

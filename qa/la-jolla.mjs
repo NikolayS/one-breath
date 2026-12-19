@@ -7,7 +7,8 @@ import { sites } from '../docs/world.js'
 import { Sea, V } from '../docs/ocean.js'
 import { landmarks } from '../docs/landmarks.js'
 import { habitat, shoreDepth } from '../docs/habitat.js'
-import { coastalDepth } from '../docs/bathymetry.js'
+import { coastalDepth, lineStation } from '../docs/bathymetry.js'
+import { elevation } from '../docs/assets/san-diego-dem.js'
 import { pacificSwell, shoreViews } from '../docs/horizon.js'
 import { releaseTree } from '../docs/scene.js'
 
@@ -67,36 +68,129 @@ function survey(w) {
   }
 }
 
-function cove(w) {
-  const lion = w.scene.getObjectByName('California sea lion')
+// Check the projection against independent east/south samples, not a
+// round trip through coastalDepth. Raster rows run south from the NW corner.
+const pixels = Buffer.from(elevation, 'base64')
+function axisCheck(id, target) {
+  const line = lineStation(id, target)
+  const at = (x, y) => {
+    const b = pixels[(y - 90) * 340 + x - 80]
+    return b < 128 ? b / 4 : b - 96
+  }
+  const origin = Math.floor(line.x)
+  const f = line.x - origin
+  for (const [east, south] of [
+    [1, 0],
+    [0, 1],
+    [1, -1],
+    [-2, 1],
+    [0, 0],
+  ]) {
+    const a = at(origin + east, line.y + south)
+    const b = at(origin + east + 1, line.y + south)
+    const expected = a + (b - a) * f
+    const x = -9.36 * east * line.cos + 11.09 * south * line.sin
+    const z = -9.36 * east * line.sin - 11.09 * south * line.cos
+    assert(Math.abs(coastalDepth(id, target, x, z) - expected) < 1e-7, 'DEM axes mirrored')
+  }
+}
+
+function pinniped(w, seal) {
+  const animal = w.scene.getObjectByName(seal ? 'Pacific harbor seal' : 'California sea lion')
   const fronds = w.scene.getObjectByName('Giant kelp')
-  assert(lion?.isMesh && fronds?.isMesh)
-  const bounds = new T.Box3().setFromBufferAttribute(lion.geometry.attributes.position)
+  assert(animal?.isMesh)
+  assert.equal(!!fronds?.isMesh, !seal)
+  assert.equal(!!animal.material.defines.HARBOR_SEAL, seal)
+  const bounds = new T.Box3().setFromBufferAttribute(animal.geometry.attributes.position)
   const length = bounds.getSize(V()).x
-  assert(length > 1.6 && length < 1.95)
-  const fin = lion.geometry.attributes.flipper
+  assert(seal ? length > 1.4 && length < 1.7 : length > 1.7 && length < 1.95)
+  const fin = animal.geometry.attributes.flipper
   const controls = new Set()
   for (let i = 0; i < fin.count; i++) controls.add(fin.getX(i))
   assert.deepEqual(controls, new Set([-2, -1, 0, 1, 2]))
   let prior,
     nearest = Infinity
-  for (let frame = 0; frame <= 32 * 60; frame++) {
+  const duration = seal ? 36 : 32
+  for (let frame = 0; frame <= duration * 60; frame++) {
     const t = frame / 60
     w.animalPass(t, 8)
-    const p = lion.position
+    const p = animal.position
     const line = Math.hypot(p.x, p.z + 0.49)
     nearest = Math.min(nearest, line)
-    assert(line > 1.94 && p.y < -1 && p.y > -w.shoreFloor(p.x, p.z) + 1)
-    if (prior) assert(p.distanceTo(prior) * 60 < 2.8, 'sea lion speed discontinuity')
-    assert(lion.quaternion.toArray().every(Number.isFinite))
+    assert(line > (seal ? 2.24 : 1.94) && p.y < -1 && p.y > -w.shoreFloor(p.x, p.z) + (seal ? 3 : 1))
+    if (prior) assert(p.distanceTo(prior) * 60 < 2.8, animal.name + ' speed discontinuity')
+    assert(animal.quaternion.toArray().every(Number.isFinite))
     prior = p.clone()
   }
   assert(nearest < 3.5)
   w.animalPass(9.7, 8)
-  const sample = lion.position.clone()
+  const sample = animal.position.clone()
   w.animalPass(12.6, 8)
   w.animalPass(9.7, 8)
-  assert.deepEqual(sample.toArray(), lion.position.toArray(), 'rewind')
+  assert.deepEqual(sample.toArray(), animal.position.toArray(), 'rewind')
+}
+
+function casa(w) {
+  assert.equal(w.sea.u.sandyShelf.value, 1)
+  const slabs = w.scene.getObjectByName('Casa sandstone')
+  assert(slabs?.isInstancedMesh)
+  const pos = slabs.geometry.attributes.position,
+    transform = new T.Matrix4(),
+    p = V()
+  for (let j = 0; j < slabs.count; j++) {
+    slabs.getMatrixAt(j, transform)
+    let highest = -Infinity,
+      lowest = Infinity
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(transform)
+      const h = p.y + w.shoreFloor(p.x, p.z)
+      highest = Math.max(highest, h)
+      lowest = Math.min(lowest, h)
+      if (Math.hypot(p.x, p.z + 0.49) < 1.05) assert(-p.y > w.dive.target + 1.55)
+    }
+    assert(highest > 0 && lowest < 0, 'outcrop must intersect sand')
+  }
+  const uv = w.bed.geometry.attributes.uv
+  let contacts = 0
+  for (let i = 0; i < uv.count; i++) {
+    assert(uv.getX(i) > 0.32 && uv.getX(i) <= 1)
+    if (uv.getX(i) < 0.5) contacts++
+  }
+  assert(contacts > 20)
+  pinniped(w, true)
+}
+
+function surfaceTraffic(w) {
+  const { scene, dive } = w
+  const flock = scene.getObjectByName('Brown pelicans')
+  const tandem = scene.getObjectByName('Tandem kayak')
+  assert.equal(flock.count, 3)
+  assert.equal(!!tandem, dive.site.id !== 70)
+  const matrix = new T.Matrix4()
+  const previous = [],
+    point = V()
+  // A complete orbit, including the angular wrap. Stay outside the
+  // player's free-swim radius and keep the tips clear of the surface.
+  for (let i = 0; i <= 1200; i++) {
+    w.animalPass(i / 20, 0)
+    assert(flock.visible)
+    for (let j = 0; j < flock.count; j++) {
+      flock.getMatrixAt(j, matrix)
+      point.setFromMatrixPosition(matrix)
+      assert(point.y > 1.2 && Math.hypot(point.x, point.z) > 20)
+      if (previous[j]) {
+        const speed = previous[j].distanceTo(point) * 20
+        assert(speed > 6 && speed < 11)
+      } else previous[j] = V()
+      previous[j].copy(point)
+    }
+    if (tandem) {
+      assert(tandem.visible && Math.hypot(tandem.position.x, tandem.position.z) > 35)
+      assert(Math.abs(tandem.position.y) < 0.11)
+    }
+  }
+  w.animalPass(22, 4)
+  assert(!flock.visible && !tandem?.visible)
 }
 
 function shores(w) {
@@ -135,14 +229,13 @@ for (const low of [true, false]) {
   for (const id of [30, 31, 70])
     for (let line = 10; line <= sites[id].limit; line += 5) {
       const w = fixture(id, line, low)
+      axisCheck(id, line)
       geometry(w)
       survey(w)
-      if (id === 30) cove(w)
+      if (line === 10) surfaceTraffic(w)
+      if (id === 30) pinniped(w, false)
       if (id === 31) shores(w)
-      if (id === 70) {
-        assert.equal(w.sea.u.sandyShelf.value, 1)
-        assert(!w.scene.getObjectByName('Giant kelp'))
-      }
+      if (id === 70) casa(w)
       releaseTree(w.scene)
     }
   const flats = fixture(31, 0, low)
@@ -174,5 +267,5 @@ for (const id of [30, 31, 70]) {
 }
 assert.equal(pacificSwell(1, 0.4, -1, 23), 0)
 console.log(
-  'PASS · 15 La Jolla line stations at two quality levels, offshore swell, survey bed, sea lion and leopard sharks',
+  'PASS · 15 La Jolla line stations at two quality levels, survey terrain, offshore swell, kelp, sandstone, seal, sea lion, leopard sharks, pelicans and kayak',
 )

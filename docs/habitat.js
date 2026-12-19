@@ -339,6 +339,7 @@ export function shoreBed(w, target = 0) {
   }
   w.sandHeading = Array.from({ length: 4 }, () => new T.Vector2(1, 0))
   const sand = new T.ShaderMaterial({
+    defines: site === 70 ? { CASA_REEF: 1 } : {},
     uniforms: {
       ...w.sea.u,
       grit: { value: grit },
@@ -351,6 +352,7 @@ export function shoreBed(w, target = 0) {
       common +
       `
     varying vec3 P,N;
+    varying vec2 vUv;
     uniform sampler2D grit; uniform vec3 swimmers[4]; uniform vec2 bearing[4];
     uniform float canyon;
     void main(){
@@ -377,6 +379,11 @@ export function shoreBed(w, target = 0) {
         }
       }
       float shade=.796+.159*noise(q*.94)+.164*ripple+.25*grain;
+      #ifdef CASA_REEF
+        // Light lost near the base of each outcrop, baked on the CPU.
+        shade*=vUv.x;
+        sand=mix(sand,vec3(.41,.35,.28)*(.72+.51*chips),1.-vUv.x);
+      #endif
       for(int i=0;i<4;i++){
         vec3 a=swimmers[i];
         float h=a.y-P.y;

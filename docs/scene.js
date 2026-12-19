@@ -1,3 +1,5 @@
+import { Strata } from './strata.js'
+import { waterColumn } from './layers.js'
 import { restingCroc } from './steve.js'
 import {driftPose,driftCamera} from './drift.js'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.js'
@@ -276,11 +278,7 @@ function cliff(world) {
         [-2 + 3 * cos(a), -8 + 2 * sin(a), 2.5],
       ])
     }
-    if (dive.site.id === 2) {
-      const haze = sea.mat(0x82a49e, 0.15, 0.15)
-      for (let i = 0; i < 45; i++)
-        ell(scene, haze, rng() * 18 - 10, -30 + rng() * 1.5, rng() * 16 - 8, 3, 1, 3, 10)
-    }
+
   }
 }
 export function plankton(world) {
@@ -553,6 +551,8 @@ export class DiveScene {
         cliff(this)
         if (dive.site.id === 2) this.steve = restingCroc(this)
         landmarks(this)
+        const layers = waterColumn(dive.site.id)
+        if (layers) this.strata = new Strata(this, layers)
         fishSchool(this)
         if (['reef', 'dahab'].includes(dive.site.water)) reefGarden(this)
       }
@@ -679,8 +679,14 @@ export class DiveScene {
         // the whole athlete has pivoted through the surface.
         const joint = duck.blend
         root.position.x = mix(root.position.x, duck.x, joint)
-        root.position.z = mix(root.position.z, duck.z + .026*sin(t*.64)*duck.exit, joint)
+        root.position.z = mix(root.position.z, duck.z + (.026*sin(t*.64) - (d.e.style === 'pull' ? .044 : 0))*duck.exit, joint)
         root.position.y = mix(root.position.y, headroom+duck.lift,(1-duck.exit)*joint)
+      }
+      // Keep the monofin beside the line. The shoulder can still reach
+      // the tab while the full span of the moving blade clears the rope.
+      if (d.e.style === 'mono') {
+        const lane = (1-air)*(duck ? duck.exit : 1)
+        root.position.x += lane * (.435 - .22*turn)
       }
       root.rotation.order = 'XYZ'
       root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.012, air), 0.024 * sin(t * 0.76))
@@ -793,7 +799,12 @@ export class DiveScene {
       cam.position
         .set(distance * cos(az) * cos(elev), distance * sin(elev), distance * sin(az) * cos(elev))
         .add(target)
-      cam.position.y = Math.min(-0.075, cam.position.y)
+      // Follow the blade through the surface on entry. Clamping the lens
+      // below water here used to frame an air-borne fin as submerged.
+      if (!pool && d.phase === 'down' && d.t < 2.9) {
+        const breach = smooth((target.y + 0.55) / 0.59) * smooth((2.9 - d.t) / 0.55)
+        cam.position.y = mix(Math.min(-0.075, cam.position.y), Math.max(0.26, target.y + 0.16), breach)
+      } else cam.position.y = Math.min(-0.075, cam.position.y)
       if (pool) cam.position.y = Math.max(-2.36, cam.position.y)
       cam.lookAt(target)
     } else if (first) {
@@ -902,6 +913,7 @@ export class DiveScene {
     this.bubbles(d)
     this.spray(d, depart, surface)
     if (cam.position.y > -0.147) this.horizon.render(this)
+    else if(this.strata?.active(-cam.position.y))this.strata.render(this)
     else this.renderer.render(this.scene, cam)
     if (!this.capturing && this.budget.sample(performance.now())) this.resize()
   }
@@ -976,6 +988,7 @@ export class DiveScene {
   }
   dispose() {
     this.sea.portraitReady = null
+    this.strata?.dispose()
     this.horizon.dispose()
     this.budget.dispose()
     releaseTree(this.scene)

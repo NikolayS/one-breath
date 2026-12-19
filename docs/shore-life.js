@@ -173,3 +173,106 @@ export function canyonFans(w, floor) {
   colony.count = count
   w.scene.add(colony)
 }
+
+// Casa Beach, offshore. Large tabular outcrops are broken by narrow sand
+// channels. All the strata, chips and loose stones use one geometry and draw.
+export function sandstoneLedges(w, rng) {
+  const rock = new T.IcosahedronGeometry(1, w.low ? 1 : 2)
+  const vertices = rock.attributes.position
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      y = vertices.getY(i),
+      z = vertices.getZ(i)
+    // Stepped bedding planes, chipped caps and a harder lip above a notch.
+    const h = Math.sign(y) * Math.abs(y) ** 0.75
+    const cap = 0.89 * h + 0.069 * Math.round(3.54 * h)
+    const split = 0.15 * Math.exp(-((z + 0.25 * x - 0.38) ** 2) / 0.021)
+    const notch = 0.13 * Math.exp(-((y + 0.06) ** 2) / 0.034)
+    const r = 1.01 + 0.109 * sin(7.8 * x + z) * cos(5.42 * z + 2 * y) - notch - split
+    vertices.setXYZ(i, x * r + 0.123 * h, cap + 0.079 * sin(8 * z + 4 * x), z * r + 0.117 * x)
+  }
+  rock.computeVertexNormals()
+  const stone = w.sea.reefMaterial()
+  // Proper inverse scale for the compressed vertical axis of each slab.
+  stone.vertexShader = stone.vertexShader.replace(
+    'n=mat3(instanceMatrix)*n;',
+    `
+    mat3 m=mat3(instanceMatrix);
+    n=m*(n/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));`,
+  )
+  stone.fragmentShader = stone.fragmentShader.replace(
+    'vec3 rock=fogMix(',
+    `
+    float level=20.1*P.y+2.48*P.x-.88*P.z+1.36*noise(P.xz*1.93);
+    float tier=sin(level)+.41*cos(2.06*level);
+    float cleft=1.-smoothstep(.0,.43,abs(tier+.79));
+    float turf=smoothstep(.41,.76,noise(P.xz*2.12)+.15*n.y+.18*albedo.r);
+    vec3 sandstone=vec3(.54,.46,.319)*(.74+.55*albedo.g+.154*tier);
+    vec3 algae=mix(vec3(.165,.247,.093),vec3(.54,.232,.211),noise(P.xy*2.61));
+    vec3 cover=mix(sandstone,algae,turf)*(1.-.36*cleft);
+    col=mix(.81*col,cover,.68)*(.85+.24*n.y+.56*caustic(P));
+    vec3 rock=fogMix(`,
+  )
+
+  // A baked falloff around the bases costs a single interpolated value
+  // per fragment. This bed uses world-space textures, leaving UVs free.
+  const grid = w.bed.geometry
+  const { width, widthSegments: n } = grid.parameters
+  const { position, uv } = grid.attributes
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1)
+  const stride = width / n
+  const shade = (x, z, radius, heading) => {
+    const u = n / 2 + x / stride,
+      v = n / 2 + z / stride
+    const extent = Math.ceil((1.88 * radius) / stride)
+    const c = cos(heading),
+      s = sin(heading)
+    for (let j = Math.max(0, Math.ceil(v - extent)); j <= Math.min(n, v + extent); j++)
+      for (let k = Math.max(0, Math.ceil(u - extent)); k <= Math.min(n, u + extent); k++) {
+        const i = j * (n + 1) + k
+        const dx = (position.getX(i) - x) / radius,
+          dz = (position.getZ(i) - z) / radius
+        const d = (dx * c - dz * s) ** 2 + ((dz * c + dx * s) * 1.41) ** 2
+        uv.setX(i, Math.min(uv.getX(i), 0.33 + 0.67 * smooth((d - 0.51) / 1.64)))
+      }
+  }
+  const outcrops = [
+    [0.21, -2.95, 1.54],
+    [-0.74, -2.66, 1.12],
+    [1.39, -2.53, 0.82],
+    [1.9, -2.02, 0.61],
+    [2.6, -1.88, 1.14],
+    [1.21, -1.73, 0.42],
+    [-2.36, 0.1, 1.03],
+    [-2.81, 0.42, 1.41],
+    [-2.19, 1.46, 0.86],
+    [0.7, -2.26, 0.68],
+    [1.5, -1.71, 0.33],
+    [0.56, -1.89, 0.42],
+  ]
+  const count = w.low ? 62 : 136
+  const slabs = new T.InstancedMesh(rock, stone, count)
+  slabs.name = 'Casa sandstone'
+  const o = new T.Object3D()
+  for (let i = 0; i < count; i++) {
+    const a = rng() * tau,
+      r = 4.5 + rng() * 8.3
+    let [x, z, size] = outcrops[i] || [r * cos(a), r * sin(a), (0.28 + 1.5 * rng()) * (i < 30 ? 1.48 : 0.76)]
+    if (i > 29 && i % 2 === 0) {
+      const [ox, oz, k] = outcrops[(rng() * outcrops.length) | 0]
+      const distance = k * (0.76 + 0.67 * rng())
+      x = ox + cos(a) * distance
+      z = oz + sin(a) * distance
+      size = 0.058 + 0.21 * rng() ** 2
+    }
+    const heading = 0.29 + 0.175 * sin(a) + 0.39 * (rng() - 0.5)
+    const thick = 0.241 + 0.273 * rng()
+    o.position.set(x, -w.shoreFloor(x, z) + 0.617 * thick * size, z)
+    o.rotation.set(-0.13 + 0.16 * rng(), heading, -0.086 + 0.18 * rng(), 'YXZ')
+    o.scale.set(size, thick * size, size * (0.56 + 0.22 * rng()))
+    o.updateMatrix()
+    slabs.setMatrixAt(i, o.matrix)
+    shade(x, z, size, heading)
+  }
+  w.scene.add(slabs)
+}

@@ -156,6 +156,10 @@ export function strokePose(d, cycle, time) {
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   return {
     style: d.e.style,
+    cheek:
+      d.fillTime == null || surface
+        ? 0
+        : Math.sqrt(d.mouthfill) * smooth((d.t - d.fillTime) / 0.39) * (up ? 1 - smooth(turn / 0.8) : 1),
     duck,
     // The athlete looks toward the safety swimmer before facing the line.
     glance: ready ? -0.42 * (1 - final) * smooth((Math.sin(time * 0.94 - 0.94) - 0.34) / 0.61) : 0,

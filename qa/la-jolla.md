@@ -1,0 +1,42 @@
+# La Jolla in One Breath
+
+The three sites share one stretch of coast. The game changes the apparent size and overlap of its landmarks for each offshore viewpoint. The geology, vegetation, waves, wildlife and swim paths are interpretations. The athlete floats and camera angles are fictional. The game cannot show safe routes, real-time water clarity or wildlife access.
+
+## What to look for
+
+| In-game view | Local references and visual choices |
+| --- | --- |
+| [La Jolla Cove](https://nikolays.github.io/one-breath/#info-30) | A pocket beach, stairway between ochre cliffs, wet rocks, cypress and a village skyline behind the point. Offshore, swaying giant kelp grows in clusters, with golden blades catching light through the canopy. Look for a California sea lion near the edge of the forest. |
+| [La Jolla Shores](https://nikolays.github.io/one-breath/#info-31) | Scripps Pier against pale bluffs, sand and houses along the beach. Underwater, a green, hazy shelf with sand ripples, a few fish and occasional squid. The 10 and 15 m lines have leopard sharks close to the bottom. Deeper lines move toward the canyon, where the light turns cooler and the clay forms benches. The shallow wildlife survey includes clusters of tilted sand dollars. |
+| [Children’s Pool offshore](https://nikolays.github.io/one-breath/#info-70) | The curved wall and Casa Beach tower sit across open water. Incoming crests brighten over the rocks, with a lower band of returning foam. A Pacific harbor seal swims above broken sandstone reefs and sand channels offshore. The game line stays out of the pocket beach. |
+
+## Visual references
+
+The following links are study references. The game contains original procedural geometry and [generated coast artwork](surface-art.md#la-jolla-coastwebp). No video frames or third-party photographs are bundled in the game.
+
+- [La Jolla Cove Marine Life, underwater2web](https://www.youtube.com/watch?v=mmaCh1OT908) shows the shore at [00:17](https://www.youtube.com/watch?v=mmaCh1OT908&t=17s), the kelp at [02:43](https://www.youtube.com/watch?v=mmaCh1OT908&t=163s), the broken reef at [05:24](https://www.youtube.com/watch?v=mmaCh1OT908&t=324s) and the narrow face and whiskers of a sea lion at [24:14](https://www.youtube.com/watch?v=mmaCh1OT908&t=1454s).
+- [Ben Watson’s La Jolla footage](https://www.youtube.com/watch?v=xaIukkcB5cw) shows red kayaks on choppy water at the start, then blue-green haze behind the foreground kelp at [01:42](https://www.youtube.com/watch?v=xaIukkcB5cw&t=102s) and [05:08](https://www.youtube.com/watch?v=xaIukkcB5cw&t=308s).
+- [Ticknor Photography’s leopard shark footage](https://www.youtube.com/watch?v=yRxJ7xmcIPM) gives a useful comparison between low-contrast silhouettes at [01:38](https://www.youtube.com/watch?v=yRxJ7xmcIPM&t=98s) and the dark saddle pattern over the sand at [04:51](https://www.youtube.com/watch?v=yRxJ7xmcIPM&t=291s). Individual visibility and seasonal appearances vary.
+- [Above San Diego’s footage of the seawall](https://www.youtube.com/watch?v=meQEvu1NZcA&t=65s) shows outer whitewater, the dark sheltered side and scattered boulders. The default in-game surf is smaller than the rough conditions in that footage.
+- [Phil Colla’s aerial photograph](https://www.oceanlight.com/spotlight.php?img=37488), [San Diego Dive Sites’ waterline view](https://www.sddivesites.com/la-jolla-shores.html) and [the Scripps Pier cameras](https://scripps.ucsd.edu/piercam) informed the pier and cliffs. The [Scripps Institution](https://scripps.ucsd.edu/about/scripps-pier) lists the pier length as 1,084 ft. Angular scale is compressed for the game camera.
+- [Phil Colla’s kelp photographs](https://www.oceanlight.com/log/photographing-macrocystis-in-la-jollas-beautiful-forests-of-giant-kelp.html) show the backlit blades, textured edges and pear-shaped floats. [NOAA’s regional marine flora reference](https://repository.library.noaa.gov/view/noaa/39531/noaa_39531_DS1.pdf#page=54) describes the spiral distribution of blades on the stipe. The Cove depicts a patch of healthy kelp. The amount of kelp changes with location and season.
+
+## Habitat and movement
+
+- [California Department of Fish and Wildlife](https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scripps-Coastal-Matlahuayl) describes the mix of sandy and rocky habitats. The local [La Jolla Freedive Club guide](https://www.lajollafreediveclub.com/map) and [California Diving News canyon account](https://cadivingnews.com/dive-spots/beach-dive-bit-everything-%E2%80%A8la-jolla-submarine-canyon/) distinguish the sand-dollar beds and stepped walls. The [USGS canyon study](https://www.usgs.gov/publications/anatomy-la-jolla-submarine-canyon-system-offshore-southern-california) informed the sediment textures. [Museum records](https://zookeys.pensoft.net/article_preview.php?id=33597) informed the depth range of the sea fans.
+- [NOAA’s California sea lion profile](https://www.fisheries.noaa.gov/species/california-sea-lion) supports a slender female-sized animal with small ear flaps. Its paired foreflippers recover, pull and fold into a glide while the head and hind feet steer. The stroke timing is an artistic interpretation informed by [published kinematic observations](https://www.mdpi.com/2313-7673/9/9/522).
+- [NOAA’s harbor seal profile](https://www.fisheries.noaa.gov/species/harbor-seal) and its [comparison of seals and sea lions](https://www.fisheries.noaa.gov/feature-story/it-seal-or-sea-lion) informed the seal’s short front flippers, mottled gray coat and hind-flipper propulsion. Phil Colla’s local images of a [resting seal](https://www.oceanlight.com/spotlight.php?img=03016) and a [swimming seal](https://www.oceanlight.com/spotlight.php?img=00941) informed the rounded forehead, dark eyes and shoulder posture. Animal encounters in the game are scripted.
+- [Cornell Lab’s brown pelican guide](https://www.allaboutbirds.org/guide/Brown_Pelican/id) describes long, bowed wings, low glides and periodic active strokes. The flock and [tandem sea kayaking](https://www.everydaycalifornia.com/products/kayaking-tours) are distant ambient activity. The boats have no branded gear or real people.
+- The [City of San Diego](https://www.sandiego.gov/lifeguards/beaches/pool) describes Casa Beach, the offshore reefs and harbor seals. [California Diving News](https://cadivingnews.com/dive-spots/the-fish-cannon/) describes a local rock channel. The game uses a similar arrangement of outcrops at a fictional offshore station. Access restrictions are subject to change.
+
+## Depth and weather
+
+The numerical base is the [NOAA National Geophysical Data Center’s San Diego, California 1/3 arc-second NAVD 88 Coastal Digital Elevation Model](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3A3542), published 7 March 2012. The [conversion script](bathymetry.py) resamples and quantizes the relevant subset. The resulting spacing is about 9.36 m east to west and 11.09 m north to south. Both the map and the terrain sample the same grid. Small drift patterns, rocks and canyon ledges are synthetic. The model uses a historical vertical datum and the simulated line depth is independent of changing water levels. Keep this map for gameplay only.
+
+[Scripps Nearshore buoy 46254](https://www.ndbc.noaa.gov/station_page.php?station=46254) reports wave and near-surface temperature observations. [NOAA station 9410230](https://tidesandcurrents.noaa.gov/stationhome.html?id=9410230&units=metric) reports water levels, wind and pier temperature. Conditions at the game sites can differ from these stations. Neither provides a direct measurement of site-specific underwater visibility.
+
+## Repeatable checks
+
+Run `node qa/la-jolla.mjs`, `node qa/depth-map.mjs` and `node qa/destinations.mjs` from the project root. These cover the two geometry quality settings, 15 line configurations, orientation against independent DEM samples, plate clearance and animal paths.
+
+On a local HTTP server, use the [coastal endurance test](coasts.html?ids=30,31,70&seconds=8&orbit) for all three sites. Check the [Cove](critique.html?site=30&mode=Depth&target=15), [Shores](critique.html?site=31&mode=Plate&target=10) and [offshore wall](critique.html?site=70&mode=Arm&target=10) in both wide and portrait framing. Add `&phone=1` for the latter. The Coast and Joins modes isolate the environment and omit the foreground actors. Arm includes the moving birds, boat and swimmers.

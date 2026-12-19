@@ -5,7 +5,7 @@ const tau = 2 * PI
 
 // Local +X points to the nose, +Y is dorsal. The rings, whisker follicles,
 // ear flaps, eyes and flexible webbing share a single draw and skinning pass.
-function build(low) {
+function build(low, seal) {
   const points = [],
     skin = [],
     rig = [],
@@ -15,7 +15,12 @@ function build(low) {
       const start = points.length / 3
       for (let k = 0; k < sides; k++) {
         const [x, y, z, c] = point(j / rows, (tau * k) / sides, j)
-        points.push(x, y, z)
+        // Harbor seals have a rounded head and a short, broad muzzle.
+        if (seal) {
+          const muzzle = x < 0.615 ? x : 0.615 + 0.798 * (x - 0.615)
+          const face = 1 + 0.31 * Math.exp(-((x - 0.671) ** 2) / 0.017)
+          points.push(0.95 * muzzle, 1.07 * y * face, 1.07 * z * face)
+        } else points.push(x, y, z)
         skin.push(c.r, c.g, c.b)
         rig.push(fin, j / rows)
         const a = start + k,
@@ -24,11 +29,11 @@ function build(low) {
       }
     }
   }
-  const tawny = vec(0x7b5639),
-    chest = vec(0xc9a474),
-    belly = vec(0xa5855f),
+  const tawny = vec(seal ? 0x8b8880 : 0x7b5639),
+    chest = vec(seal ? 0xf2e8cb : 0xc9a474),
+    belly = vec(seal ? 0xdcd4bd : 0xa5855f),
     dark = vec(0x211d19)
-  const wing = vec(0x4b392b),
+  const wing = vec(seal ? 0x554f47 : 0x4b392b),
     iris = vec(0x100e0d),
     sparkle = vec(0xc2cdca)
   // Metres along the spine, centre height, lateral and vertical radii.
@@ -63,7 +68,8 @@ function build(low) {
     const [x, y, w, h] = outline[j]
     const pale = x > 0.65 ? chest : belly
     const c = tawny.clone().lerp(pale, Math.max(0, 0.18 - 0.59 * cos(a)))
-    return [x, y + h * cos(a), w * sin(a), c]
+    const neck = seal ? 1 + 0.138 * Math.exp(-((x - 0.381) ** 2) / 0.023) : 1
+    return [x, y + h * cos(a) * neck, w * sin(a) * neck, c]
   })
   function detail(x, y, z, a, b, c, dye, n = low ? 5 : 8) {
     rings(n, 2 * n, (u, t) => {
@@ -73,12 +79,19 @@ function build(low) {
   }
   detail(0.816, 0.019, 0, 0.019, 0.014, 0.034, dark)
   for (const side of [-1, 1]) {
+    if (seal) {
+      detail(0.702, 0.037, side * 0.068, 0.038, 0.027, 0.012, chest)
+      detail(0.706, 0.038, side * 0.074, 0.023, 0.018, 0.012, dark)
+      detail(0.604, 0.032, side * 0.087, 0.007, 0.011, 0.004, dark, 3)
+    }
     detail(0.708, 0.04, side * 0.071, 0.017, 0.016, 0.011, dark)
     detail(0.712, 0.039, side * 0.076, 0.013, 0.013, 0.009, iris)
     detail(0.716, 0.045, side * 0.083, 0.0027, 0.0027, 0.0027, sparkle, 3)
     detail(0.79, -0.004, side * 0.023, 0.034, 0.022, 0.026, chest)
-    detail(0.601, 0.033, side * 0.091, 0.029, 0.014, 0.011, wing)
-    detail(0.604, 0.037, side * 0.098, 0.018, 0.008, 0.006, dark)
+    if (!seal) {
+      detail(0.601, 0.033, side * 0.091, 0.029, 0.014, 0.011, wing)
+      detail(0.604, 0.037, side * 0.098, 0.018, 0.008, 0.006, dark)
+    }
     detail(0.769, -0.019, side * 0.042, 0.044, 0.0024, 0.0019, dark, 4)
     // Paired tapered vibrissae grow from the sides of the muzzle.
     for (let i = 0; i < (low ? 4 : 10); i++) {
@@ -93,13 +106,20 @@ function build(low) {
         ]
       })
     }
-    // The foreflipper starts fully spread. The vertex shader rotates its
-    // swept leading edge, then bends the trailing web during the catch.
+    // Sea lion foreflippers start spread. The seal has much shorter
+    // foreflippers tucked against the sides, used mainly for steering.
     rings(
       low ? 10 : 18,
       low ? 6 : 10,
       (u, t) => {
         const chord = 0.11 * (0.68 + 0.42 * sin(u * PI)) * (1 - 0.45 * u) * Math.pow(1.001 - u, 0.28)
+        if (seal)
+          return [
+            0.288 - 0.153 * u - 0.056 * u * u + 0.69 * chord * cos(t),
+            -0.042 - 0.161 * u + 0.42 * chord * cos(t) + 0.017 * sin(t),
+            side * (0.12 + 0.197 * u + 0.029 * (1 - 0.8 * u) * sin(t)),
+            wing.clone().lerp(belly, Math.max(0, 0.59 - 0.63 * u)),
+          ]
         const x = 0.192 - 0.154 * u * u + chord * cos(t)
         const y = -0.034 + 0.035 * (1 - 0.94 * u) * sin(t)
         const z = side * (0.121 + 0.527 * u)
@@ -116,6 +136,13 @@ function build(low) {
         const edge = Math.max(0, 1 - (1 - u) * 9)
         const toe = 0.021 * edge * cos(4 * PI * sin(t))
         const width = (0.042 + 0.038 * sin(PI * u * 0.73)) * (1 - 0.44 * edge)
+        if (seal)
+          return [
+            -0.549 - 0.346 * u + toe - 0.051 * edge * Math.abs(sin(t)),
+            (0.046 - 0.043 * u) * cos(t) + 0.122 * u * sin(t),
+            side * (0.039 + 0.047 * u) + width * 0.65 * sin(t),
+            wing,
+          ]
         return [
           -0.553 - 0.385 * u + toe,
           -0.008 + (0.056 - 0.055 * u) * cos(t) + 0.025 * u * u,
@@ -145,6 +172,27 @@ const stroke = `
     vec3 p=position,n=normal;
     float side=sign(flipper.x),span=flipper.y;
     float axis=abs(flipper.x);
+    #ifdef HARBOR_SEAL
+      // Alternating hind-flipper thrust and glides, with the motion
+      // travelling rearward through the flexible lower spine.
+      float kick=.18+.82*smoothstep(-.89,.2,sin(.83*t+.37));
+      float tail=smoothstep(-.02,.88,-p.x);
+      float wave=sin(t*5.74+3.28*p.x);
+      mat2 sweep=turn(kick*.47*wave*tail);
+      vec2 pivot=vec2(-.32,0.);
+      p.xz=pivot+sweep*(p.xz-pivot);
+      n.xz=sweep*n.xz;
+      p.y+=smoothstep(.28,.64,p.x)*(.051+.047*cos(t*1.23));
+      float glance=smoothstep(.28,.71,p.x);
+      p.z+=.116*glance*cos(.72*t);
+      if(axis>1.5) {
+        p.z+=side*.046*span*(.69+.31*cos(t*11.48));
+        p.y+=.077*side*span*wave;
+      } else if(axis>.5){
+        p.z+=.059*side*span*sin(.81*t+side*.72);
+        p.y-=.092*span*cos(1.35*t+side*.41);
+      }
+    #else
     if(axis>.5&&axis<1.5){
       float phase=fract(t*.392+.69-.036*span+.008*side);
       float recovery=smoothstep(.02,.274,phase);
@@ -173,6 +221,7 @@ const stroke = `
       p.y+=side*.042*sin(t*1.63-.8)*span;
       p.z+=side*.043*span*sin(t*1.21+span);
     }
+    #endif
     P=(modelMatrix*vec4(p,1.)).xyz;
     N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
     dye=coat;
@@ -191,6 +240,11 @@ const wetCoat =
     float sky=pow(max(0.,reflect(-v,n).y),5.);
     float fleck=caustic(P);
     vec3 c=dye*(.91+.21*hair)*(.72+.31*n.y);
+    #ifdef HARBOR_SEAL
+      vec2 pelage=vec2(local.x,local.y+.51*local.z)+.015*noise(local.xy*63.);
+      float spots=smoothstep(.61,.805,noise(pelage*41.)+.14*noise(pelage*84.));
+      c*=1.17-.86*spots*smoothstep(-.171,.052,local.y)*(1.-smoothstep(.491,.635,local.x));
+    #endif
     c*=vec3(.96,1.05,.97)*(.89+.50*fleck);
     c+=vec3(.34,.68,.70)*(.47*rim+.43*sky+.14*fleck);
     c*=1.-.69*dusk;
@@ -220,20 +274,51 @@ const track = new T.CatmullRomCurve3(
   ].map(([x, y, z]) => V(x, y, z)),
   true,
 )
-export function seaLion(w) {
+const reefPass = new T.CatmullRomCurve3(
+  [
+    [-10, -1.4, 3.2],
+    [-8.7, -2.47, 1.9],
+    [-6.25, -3.74, 1.5],
+    [-4.39, -4.95, -0.31],
+    [-2.92, -6.65, -2.53],
+    [-0.1, -7.46, -2.98],
+    [2.61, -7.67, -3.55],
+    [5.34, -6.01, -5.61],
+    [6.59, -4.81, -7.95],
+    [5.51, -4.18, -10.49],
+    [2.97, -3.95, -11.58],
+    [0.14, -3.47, -11.46],
+    [-2.59, -2.8, -10.36],
+    [-5.54, -2.43, -9.13],
+    [-7.96, -2.91, -7.31],
+    [-9.87, -3.65, -5.16],
+    [-11.46, -2.83, -2.63],
+    [-11.62, -1.53, 0.72],
+  ].map(([x, y, z]) => V(x, y, z)),
+  true,
+)
+export const seaLion = (w) => swim(w, false)
+export const harborSeal = (w) => swim(w, true)
+
+function swim(w, seal) {
   const animal = new T.Mesh(
-    build(w.low),
+    build(w.low, seal),
     new T.ShaderMaterial({
       uniforms: w.sea.u,
+      defines: seal ? { HARBOR_SEAL: 1 } : {},
       vertexShader: stroke,
       fragmentShader: wetCoat,
       side: T.DoubleSide,
     }),
   )
-  animal.name = 'California sea lion'
+  animal.name = seal ? 'Pacific harbor seal' : 'California sea lion'
   w.scene.add(animal)
   const forward = V()
   const step = (t, p) => {
+    if (seal) {
+      const u = (t - 0.15 * sin(0.83 * t)) / 36
+      return reefPass.getPoint(u - Math.floor(u), p)
+    }
     const u = (t - 0.083 * sin((t * 0.392 + 0.69) * tau)) / 32
     return track.getPoint(u - Math.floor(u), p)
   }
@@ -244,7 +329,7 @@ export function seaLion(w) {
       .sub(here)
       .normalize()
     animal.rotation.set(
-      0.17 * sin(t * 0.92) + 0.39 * cos(t * 0.41) - 0.46 * sin(t * 0.23),
+      (seal ? 0.56 : 1) * (0.17 * sin(t * 0.92) + 0.39 * cos(t * 0.41) - 0.46 * sin(t * 0.23)),
       Math.atan2(-forward.z, forward.x),
       Math.asin(forward.y),
       'YZX',
