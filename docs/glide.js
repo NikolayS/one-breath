@@ -32,7 +32,7 @@ class StrokeControl {
     this.leg = d.phase
     // Account for the stroke that continues under inertia after release.
     const stroke = d.e.style === 'pull' ? 0.5 : 1
-    const carry = d.e.style === 'pull' || d.e.style === 'bare' ? 0.46 : 0.28
+    const carry = !d.pool || d.e.style === 'bare' ? 0.46 : 0.28
     if (d.cycle >= this.until) this.until = d.cycle + stroke - carry / d.e.period
   }
   tick(d, dt, held) {

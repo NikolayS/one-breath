@@ -212,13 +212,15 @@ function rig(world) {
     if (d.code === 'NLT') world.bag = ell(r, orange, 0, 0, 0, 0.285, 0.49, 0.285)
   }
 }
-function cliff(world) {
+function hasCliff(site) {
+  return !site.indoor && !site.pool && ['lake', 'cenote', 'dahab', 'blue', 'reef', 'med'].includes(site.water)
+}
+export function cliff(world) {
   const { scene, sea, dive, low } = world,
     rng = randGen(127 + dive.site.id * 311)
   const lake = dive.site.water === 'lake',
-    green = dive.site.water === 'cenote',
-    coast = ['dahab', 'blue', 'reef', 'med'].includes(dive.site.water)
-  if (!coast && !green && !lake) return
+    green = dive.site.water === 'cenote'
+  if (!hasCliff(dive.site)) return
   const material = sea.reefMaterial()
   // A rough vertical cliff with a recessed neck, ledges and a ragged silhouette.
   const span = Math.min(dive.target + 22, dive.site.id === 0 ? 46 : green ? 50 : 68),
@@ -708,7 +710,7 @@ export class DiveScene {
         pose.rope = {
           axis,
           point: V(-root.position.x, 0, -0.49 - root.position.z).applyQuaternion(inverse),
-          offset: -(d.plantDepth ?? d.d) + (up ? 0.84 : -0.84) - root.position.y,
+          offset: -(d.plantDepth ?? d.d) + mix(-0.84, 0.84, u) - root.position.y,
           grip: smooth((abs(axis.y) - 0.56) / 0.42) * (1 - smooth((Math.abs(root.position.x)-.09)/.38)),
         }
       }
@@ -874,14 +876,18 @@ export class DiveScene {
         camAt.y = Math.max(-2.32, camAt.y)
         camAt.z = clamp(camAt.z, -24.7, 24.7)
       }
-      if (d.site.id === 2) {
-        // An orbit behind the central mound would otherwise put its bank
-        // between the lens and the diver. Dolly in while widening the lens.
-        const behind = smooth((-camAt.x+0.49)/2.82) * smooth((-camAt.y-19.5)/3.2)
-        const scale = mix(1, Math.min(1, 2.43 / distance), behind)
-        camAt.lerp(target,1-scale)
-        cam.fov = 360 / PI * Math.atan(Math.tan(26*PI/180)/scale)
-        cam.updateProjectionMatrix()
+      if (hasCliff(d.site)) {
+        // Keep the camera in front of ledges at every zoom, including in
+        // portrait. Ease into the rail and compensate with a wider lens.
+        const wall = (3.26 - target.z) / Math.max(0.001, camAt.z - target.z)
+        const behind = d.site.id === 2 ? smooth((-camAt.x+0.49)/2.82) * smooth((-camAt.y-19.5)/3.2) : 0
+        const bank = mix(1, Math.min(1, 2.43 / distance), behind)
+        const scale = Math.min(bank, Math.min(1, wall) - 0.045 * Math.max(0, 1 - Math.abs(wall - 1)/0.18)**2)
+        if (scale < 1) {
+          camAt.lerp(target,1-scale)
+          cam.fov = 360 / PI * Math.atan(Math.tan(26*PI/180)/scale)
+          cam.updateProjectionMatrix()
+        }
       }
       if (this.chamber) {
         camAt.y = Math.max(camAt.y, -d.site.max + 0.16)

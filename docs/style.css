@@ -3627,16 +3627,17 @@ kbd {
 .film.airing #orbit {
   display: none;
 }
-@media (min-width: 1000px) and (max-width: 1370px) {
+@media (min-width: 1000px) and (max-width: 1870px) {
   #hints {
     display: grid;
     grid-template-columns: auto auto;
-    gap: 6px 12px;
+    gap: 3px 12px;
   }
-  #hints .watchLive {
+  #hints :is(.watchLive, #archLink, #coveLink) {
     grid-column: 1/-1;
     justify-content: flex-start;
   }
+  #hints button { min-height: 29px; height:auto }
 }
 @media (max-width: 760px) {
   #hud .diveHead {

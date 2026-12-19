@@ -18,7 +18,7 @@ import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './d
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './equipment.js'
 import { brands, brandNotes } from './brands.js'
 import { atlas } from './atlas.js'
-import { profileOf, roster, poolAward } from './archive.js'
+import { profileOf, roster, poolAward, lineLimit } from './archive.js'
 import { brandDetails } from './research.js'
 import { athleteNotes } from './athletes.js'
 import { records, recordNotes } from './records.js'
@@ -169,8 +169,8 @@ function menuView() {
   const measurements = [
     [
       s.pool ? 'water' : 'depth',
-      s.max + ' m',
-      s.pool ? 'Length' : s.id === 0 || s.id === 2 || s.indoor ? 'Max depth' : 'Line depth',
+      (s.pool || s.indoor ? s.max : lineLimit(s)) + ' m',
+      s.pool ? 'Length' : s.indoor ? 'Max depth' : 'Line limit',
     ],
     ['thermo', Number(s.temp.toFixed(1)) + '°C', 'Water temp'],
     ['eye', s.vis + ' m', s.weather?.vis != null ? 'Your estimate' : 'Visibility'],
@@ -1385,7 +1385,7 @@ function drawHud() {
   setText('eqLabel', sta ? 'Respond' : 'Equalize')
   setText(
     'turnLabel',
-    wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' : plate ? 'Tag & turn' : 'Turn early',
+    wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' : plate ? 'Tag & turn' : d.turnPending ? 'Turn queued' : 'Turn early',
   )
   const away = d.drift
   $('#hud').classList.toggle('drifting',!!away)
@@ -1398,6 +1398,7 @@ function drawHud() {
   if (count) inhale.firstElementChild.style.transform = 'scaleX(' + clamp(1 - d.count / 2.56) + ')'
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
   turn.hidden = protocol || ready || count || d.up || (!pool && d.d < 0.8)
+  turn.disabled = !!d.turnPending
   eq.classList.toggle('alert', eqWarn || d.check > 0)
   turn.classList.toggle('alert', plate || wall)
   let title = '',

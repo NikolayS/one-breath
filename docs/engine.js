@@ -363,7 +363,14 @@ export class Dive {
     this.cue('eq')
   }
   turn() {
+    if (this.phase === 'down' && !this.sled && this.t < 2.34) {
+      // Honour the input as soon as the legs clear the buoy. Interrupting
+      // the hip pivot itself swings the broad edge of the blade through it.
+      this.turnPending = true
+      return
+    }
     if (this.phase === 'plate' || (this.phase === 'down' && this.d > 0.8)) {
+      this.turnPending = false
       this.tag = this.phase === 'plate'
       this.phase = 'up'
       this.turnAt = this.t
@@ -470,6 +477,7 @@ export class Dive {
       return
     }
     this.t += dt
+    if (this.turnPending && this.t >= 2.34) this.turn()
     if (this.t - this.trace.at(-1)[0] >= 1)
       this.trace.push([
         Math.round(this.t * 100) / 100,
@@ -488,24 +496,25 @@ export class Dive {
     if (active) this.settled = false
     this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 : 0.45)
     const power = this.drive
+    const entryRate = !this.pool && !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
+    const effortPower = power * entryRate
     this.load = clamp(
-      this.load + dt * (power * (0.026 + 0.006 * (this.gear.flex || 0)) - (1 - power) * 0.058),
+      this.load + dt * (effortPower * (0.026 + 0.006 * (this.gear.flex || 0)) - (1 - effortPower) * 0.058),
       0,
       1,
     )
     // Queue a held/tapped first stroke through entry. The stroke clock
     // starts only when the blade is back in the water.
-    const entryRate = !this.pool && !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
     const previousCycle = this.cycle
     const pull = this.e.style === 'pull'
-    const unassisted = pull || this.e.style === 'bare'
-    const rate = unassisted ? power : Math.min(power * 2, 0.16 + 0.84 * power)
+    const park = !this.pool || this.e.style === 'bare'
+    const rate = park ? power : Math.min(power * 2, 0.16 + 0.84 * power)
     if (!this.settled) this.cycle += (dt * rate * entryRate) / this.e.period
     if (!active && !this.settled && power < 0.025) {
       // At rest, park a breaststroke in extension or the next FIM hand at
       // the catch. A restart must not depend on how long the glide lasted.
       this.settled = true
-      if (unassisted) {
+      if (park) {
         const hands = pull ? 2 : 1
         this.cycle = Math.ceil(this.cycle * hands) / hands
       }
@@ -542,13 +551,13 @@ export class Dive {
         this.surface()
       }
     } else {
-      this.motion(dt, power)
+      this.motion(dt, effortPower)
       if (this.recover) {
         this.wallTime += dt
         this.energy = clamp(this.energy + dt * 4.2, 0, 100)
       } else {
         const lift = this.code === 'NLT' || this.code === 'SKA'
-        const effort = lift ? power * 0.15 : power
+        const effort = lift ? effortPower * 0.15 : effortPower
         const base = this.sprint ? 1.25 : 0.228
         const drain =
           base +

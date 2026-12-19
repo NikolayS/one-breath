@@ -76,7 +76,9 @@ function lowerBody(body, p) {
     const ph = cycle + (mono ? 0.16 : 0.105) * sin(cycle - 0.63)
     const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58)
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 : 0.347 * sin(ph - 0.43) + 0.077
-    const trail = p.pull ? (1 - turn) * (1 - pose) * (1 - entry) * p.flow : 0
+    // A hand turn can reverse simulated velocity in one step. The feet
+    // remain crossed under their own momentum until the knees tuck.
+    const trail = p.pull ? (1 - turn) * (1 - pose) * (1 - entry) * (1 - p.reach) * (0.96 + 0.04*p.flow) : 0
     const hip =
       trail * (0.043 + s * 0.103) +
       fin * travel +

@@ -21,7 +21,7 @@ function swimmer(code, hz) {
   while (d.d < 15) step(true)
   return { d, plan, step, tape }
 }
-for (const code of ['FIM', 'CNF'])
+for (const code of ['FIM', 'CNF', 'CWT', 'CWTB'])
   for (const hz of [30, 60, 90, 120]) {
     const { d, plan, step } = swimmer(code, hz)
     let last

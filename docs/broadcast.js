@@ -82,7 +82,7 @@ export function pilot(d, chamber, motion, time) {
     0.41 * (1 - full) +
     (chamber ? 0.17 : 0)
   // Widen before the turn to keep the boot and fin arc on a phone.
-  const width = 2.98 + 2.31 * fold + 1.08 * Math.max(approach, Math.sin(Math.PI * turn))
+  const width = 2.98 + 2.31 * fold + 1.38 * Math.max(approach, Math.sin(Math.PI * turn))
   return { location, aim, height, width }
 }
 
