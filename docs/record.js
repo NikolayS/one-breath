@@ -2,7 +2,7 @@ import { clock, pretty } from './engine.js'
 import { icon } from './icons.js'
 
 // Capture only the canvas we paint. No camera, microphone, desktop stream,
-// credentials or server are involved. Replays have no audio track.
+// credentials or server are involved. Exported clips have no audio track.
 function codec() {
   if (!globalThis.MediaRecorder?.isTypeSupported || !HTMLCanvasElement.prototype.captureStream) return
   return ['video/mp4;codecs=avc1.42E028', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find((type) =>

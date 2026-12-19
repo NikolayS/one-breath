@@ -94,6 +94,25 @@ for (const [code, e] of Object.entries(events)) {
   assert.equal(missed.end, missed.finish + 15)
 }
 assert(!Number.isFinite(signals(null, null, null).sign))
+for (const system of ['AIDA', 'CMAS']) {
+  const movie = timeline(demo('CWT', 31, 10, {}, system))
+  const d = new Dive({ code: 'CWT', site: sites[31], target: 10, system })
+  const cues = []
+  const track = { cue: (id) => cues.push(id), confirm: () => cues.push('voice') }
+  for (let from = movie.start; from < movie.end; from += 1 / 30) {
+    const to = from + 1 / 30
+    movie.sample(d, to)
+    movie.effects(track, from, to)
+  }
+  for (const id of ['top', 'tag', 'surface']) assert.equal(cues.filter((c) => c === id).length, 1, id)
+  assert.equal(cues.filter((c) => c === 'voice').length, system === 'AIDA' ? 1 : 0)
+  assert(cues.includes('eq') && cues.includes('tick'))
+  cues.length = 0
+  movie.sample(d, movie.finish + 0.2)
+  movie.effects(track, movie.finish + 0.18, movie.finish + 0.2)
+  assert.deepEqual(cues, [], 'Seek repeated a previous effect')
+}
+console.log('PASS · Replay sounds, AIDA voice, CMAS hand signal and quiet seeks')
 for (const fps of [15, 23.976, 30, 60, 90, 120, 144]) {
   const w = new FrameWindow()
   for (let i = 0; i < Math.ceil(fps * 12); i++) {

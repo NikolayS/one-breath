@@ -300,7 +300,7 @@ export function fresh() {
     tour: -1,
     completed: [],
     logs: [],
-    sound: false,
+    sound: true,
     rate: 1,
     quality: 'Auto',
     showFPS: true,

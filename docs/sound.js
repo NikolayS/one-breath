@@ -44,7 +44,7 @@ export function strokeSound(d) {
 export class AudioSea {
   constructor() {
     const C = window.AudioContext || window.webkitAudioContext
-    if (!C) return
+    if (!C) throw new Error('Web Audio unavailable')
     const c = (this.c = new C())
     const master = (this.master = c.createGain())
     master.gain.value = 0
@@ -83,17 +83,41 @@ export class AudioSea {
     const fine = (this.fine = c.createBuffer(1, c.sampleRate * 1.6, c.sampleRate))
     const texture = fine.getChannelData(0)
     for (let i = 0; i < texture.length; i++) texture[i] = Math.random() * 2 - 1
+    // A shared link can open before a browser grants audio playback. Retry
+    // inside a real gesture, including a touch release after a held stroke.
+    c.onstatechange = () => this.listenForInput()
+  }
+  listenForInput() {
+    const waiting = this.active && ['suspended', 'interrupted'].includes(this.c.state)
+    if (!waiting) {
+      this.unlock?.abort()
+      this.unlock = null
+    } else if (!this.unlock) {
+      this.unlock = new AbortController()
+      const options = { capture: true, passive: true, signal: this.unlock.signal }
+      const resume = () => this.c.resume().catch(() => {})
+      for (const type of ['pointerdown', 'touchend', 'keydown', 'click'])
+        document.addEventListener(type, resume, options)
+    }
   }
   wake() {
-    if (!this.c) return
-    this.c.resume().catch(() => {})
-    this.master.gain.setTargetAtTime(0.49, this.c.currentTime, 0.12)
+    const c = this.c
+    if (this.active && c.state === 'running') return
+    this.active = true
+    this.listenForInput()
+    if (c.state !== 'running') c.resume().catch(() => {})
+    this.master.gain.cancelScheduledValues(c.currentTime)
+    this.master.gain.setTargetAtTime(0.49, c.currentTime, 0.12)
   }
-  mute() {
-    if (this.c) this.master.gain.setTargetAtTime(0, this.c.currentTime, 0.055)
+  mute(after = 0) {
+    const t = this.c.currentTime
+    this.active = false
+    this.listenForInput()
+    this.master.gain.cancelScheduledValues(t)
+    this.master.gain.setTargetAtTime(0, t + after, 0.055)
   }
   confirm() {
-    if (!this.c || !this.voice) return
+    if (!this.active || this.c.state !== 'running' || !this.voice) return
     const c = this.c,
       src = c.createBufferSource(),
       now = c.currentTime
@@ -201,7 +225,7 @@ export class AudioSea {
     src.start(t, Math.random() * 0.26, len)
   }
   cue(id) {
-    if (!this.c) return
+    if (!this.active || this.c.state !== 'running') return
     if (id === 'fill') {
       this.wash(0.19, 340, 1120, 0.32)
       this.tone(312, 482, 0.27, 0.085)
@@ -225,16 +249,18 @@ export class AudioSea {
     if (['red', 'yellow', 'warning'].includes(id)) this.tone(290, 110, 0.78)
     if (['plate', 'tag', 'turn', 'good'].includes(id)) this.tone(id === 'plate' ? 620 : 825, 990, 0.43, 0.13)
   }
-  update(d, alarm, clock = this.c?.currentTime) {
-    if (!this.c) return
+  update(d, alarm, clock = this.c.currentTime, seek = false) {
+    // A suspended clock must never accumulate a backlog of effects.
+    if (!this.active || this.c.state !== 'running') return
     const c = this.c,
       t = c.currentTime
-    if (this.dive !== d) {
+    if (this.dive !== d || seek) {
       this.dive = d
       this.zone = null
-      this.beat = -1
-      this.swept = this.breath = false
-      this.signal = 0
+      this.beat = seek ? strokeSound(d).step : -1
+      this.swept = seek && d.t > 0
+      this.breath = seek && d.phase === 'count' && d.count <= 2.42
+      this.signal = seek ? d.protocol : 0
       this.nextWash = this.nextRain = this.nextMix = this.freeBeat = -1
       this.air = null
     }

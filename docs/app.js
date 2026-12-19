@@ -1,6 +1,7 @@
 import { SurfaceSwim } from './drift.js'
 import { watchPlay } from './play-focus.js'
 import { SwimInput } from './swim-input.js'
+import { AudioSea } from './sound.js'
 import { outdoor, sceneSite, snapshot } from './conditions.js'
 import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
@@ -741,29 +742,52 @@ function settings() {
 }
 function audioSwitch() {
   state.sound = !state.sound
+  state.soundChosen = true
+  if (!state.sound) soundscape?.mute()
+  else if (inplay && !paused && !dive.finished) activateAudio()
   soundUI()
   save()
-  if (state.sound) activateAudio()
-  else soundscape?.mute()
 }
 function soundUI() {
-  const b = $('[data-do=sound]')
-  b.innerHTML = icon(state.sound ? 'sound' : 'mute')
-  b.title = state.sound ? 'Mute' : 'Enable audio'
-  b.setAttribute('aria-pressed', state.sound)
+  for (const b of document.querySelectorAll('[data-do=sound], [data-do=audioGame], #playSound')) {
+    b.innerHTML = icon(state.sound ? 'sound' : 'mute')
+    b.title = state.sound ? 'Mute' : 'Enable audio'
+    b.setAttribute('aria-pressed', state.sound)
+  }
+  if ($('#audio')) $('#audio').checked = state.sound
 }
-async function activateAudio() {
-  if (!state.sound) return
+// Interactive previews, replays and exploration share one speaker setting.
+// Turning it on while paused must not restart the water until play resumes.
+function bindSound(playing) {
+  const button = $('#playSound')
+  button.setAttribute('aria-keyshortcuts', 'M')
+  const output = {
+    mixer: null,
+    sync() {
+      if (playing() && state.sound && !document.hidden) output.mixer = activateAudio()
+      else {
+        soundscape?.mute()
+        output.mixer = null
+      }
+    },
+  }
+  button.onclick = () => {
+    audioSwitch()
+    output.sync()
+  }
+  soundUI()
+  output.sync()
+  return output
+}
+// Create and resume the mixer within the input gesture, before loading the scene.
+function activateAudio() {
+  if (!state.sound || document.hidden) return
   try {
-    const { AudioSea } = await import('./sound.js')
-    if (!state.sound) return
     if (!soundscape) soundscape = new AudioSea()
     soundscape.wake()
+    return soundscape
   } catch {
-    state.sound = false
-    soundUI()
     notify('Audio unavailable in this browser.')
-    save()
   }
 }
 let exitWeather
@@ -1012,9 +1036,11 @@ function powerDown() {
   if (dive.drift) return setHold(!dive.drift.returning)
   const starting=dive.phase==='ready'
   if (dive.phase === 'ready') {
-    if (state.sound) soundscape?.wake()
     dive.start()
-    soundscape?.cue('tick')
+    if (state.sound) {
+      soundscape?.wake()
+      soundscape?.cue('tick')
+    }
   }
   if(!starting)dive.strokes?.press(dive)
   setHold(true)
@@ -1135,7 +1161,7 @@ async function start(floating = false) {
       broadcastButton +
       btn('rate', '<span id="rate">' + simRate + '×</span>', 'icon', 'title="Game speed for this dive"') +
       btn('view', icon('camera'), 'icon', 'title="Camera (C)" aria-label="Change camera"') +
-      btn('audioGame', icon(state.sound ? 'sound' : 'mute'), 'icon', 'title="Audio" aria-label="Sound"') +
+      btn('audioGame', '', 'icon', 'aria-label="Sound" aria-keyshortcuts="M"') +
       btn('pause', icon('pause'), 'icon', 'title="Pause (P)" aria-label="Pause"') +
       '</div></div>' +
       '<div class="instruments"><div id="phase" class="label"></div><div id="value"></div><div class="data">' +
@@ -1159,6 +1185,7 @@ async function start(floating = false) {
       '</div>' +
       '<div id="surfaceSignals" hidden></div></div>',
   )
+  soundUI()
   const thrust = $('#thrust')
   input.bind(thrust, {
     enabled: () => !paused && !dive.finished && !dive.drift?.returning && !scene.framing,
@@ -1799,15 +1826,15 @@ function gameAction(a, b) {
     const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
     simRate = rates[(rates.indexOf(simRate) + 1) % rates.length]
   }
-  if (a === 'audioGame') {
-    audioSwitch()
-    $('[data-do=audioGame]').innerHTML = icon(state.sound ? 'sound' : 'mute')
-  }
+  if (a === 'audioGame') audioSwitch()
 }
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.code
-  if (reviewing) return
+  if (reviewing) {
+    if (k === 'KeyM' && !e.repeat && !document.querySelector('dialog[open]')) $('#playSound')?.click()
+    return
+  }
   if (!inplay) {
     if (k === 'Escape' && !sheet.open && screen !== 'home') menuView()
     if (k === 'Space' && !sheet.open && screen === 'home' && e.target === document.body && !e.repeat) {
@@ -1866,6 +1893,8 @@ const badge = (card) => '<span class="cardBadge ' + card + '">' + upper(card) + 
 const date = (format) =>
   new Date(format).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })
 function recordDive() {
+  // Let the result chord finish, then fade out the water behind the scorecard.
+  if (state.sound && !dive.blackout) soundscape?.mute(1.4)
   scoreSaved = true
   const d = dive,
     achievement = d.sta ? Math.floor(d.t) : Math.floor(d.progress * 10) / 10,
@@ -2831,6 +2860,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
   $('#world').hidden = true
   game.innerHTML = ''
   function back(switching = false) {
+    soundscape?.mute()
     reviewing = false
     stopBroadcast = null
     if (!switching && currentPage) share(...currentPage,true)
@@ -2853,6 +2883,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
     } else menuView()
   }
   try {
+    activateAudio()
     const { playFilm, demo } = await import('./film.js')
     const place = sites[siteId]
     const code = broadcast
@@ -2881,7 +2912,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
     if (broadcast) item.broadcast = true
     if (fin) item.tryFin = fin.name
     if (previewSite) item.preview = true
-    const stop = playFilm(game, state, item, back)
+    const stop = playFilm(game, state, item, back, bindSound)
     stopBroadcast = stop
   } catch (err) {
     console.error(err)
@@ -3039,10 +3070,11 @@ async function archTrip() {
     if (screen === 'explore') exploration()
   }
   try {
-    const [{ exploreArch }] = await Promise.all([import('./arch-swim.js'), activateAudio()])
+    activateAudio()
+    const { exploreArch } = await import('./arch-swim.js')
     const event = events[state.code].style === 'mono' ? events.CWT : events.CWTB
     game.replaceChildren()
-    stopBroadcast = exploreArch(game, state, loadout(state, event).perks, event.style, save, back, state.sound ? soundscape : null)
+    stopBroadcast = exploreArch(game, state, loadout(state, event).perks, event.style, save, back, bindSound)
   } catch (error) {
     console.error(error)
     back()
@@ -3057,7 +3089,7 @@ async function expedition(zone) {
   menu.hidden = true
   $('#world').hidden = true
   game.innerHTML = ''
-  await activateAudio()
+  activateAudio()
   function back() {
     soundscape?.mute()
     reviewing = false
@@ -3076,7 +3108,7 @@ async function expedition(zone) {
       loadout(state, events.CWTB).perks,
       save,
       back,
-      state.sound ? soundscape : null,
+      bindSound,
     )
   } catch (e) {
     console.error(e)

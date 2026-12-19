@@ -7,6 +7,9 @@ export function restoreProfile(state, saved) {
   // Earlier saves wrote 2× on every save, even if Settings was never
   // opened. Preserve distinct choices and any newly selected 2×.
   if (![1, 2, 3, 4].includes(state.rate) || (state.rate === 2 && !state.rateChosen)) state.rate = 1
+  // The old default wrote false even when the speaker was never touched.
+  // Only an explicit mute in the new controls should persist.
+  state.sound = !(state.soundChosen && state.sound === false)
   return state
 }
 

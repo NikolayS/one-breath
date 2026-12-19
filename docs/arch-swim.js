@@ -226,7 +226,7 @@ class ArchView {
   }
 }
 
-export function exploreArch(host, state, kit, style, save, done, audio) {
+export function exploreArch(host, state, kit, style, save, done, bindSound) {
   const s = new ArchSwim(),
     view = new ArchView(host, state, kit, style)
   const canvas = view.renderer.domElement
@@ -254,6 +254,7 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
         <div class="tools">
           ${tool('aView', 'Change camera (C)', 'eye')}
           ${tool('aPhoto', 'Save photo (F)', 'camera')}
+          ${tool('playSound', 'Sound', 'sound')}
           ${tool('aPause', 'Pause (P)', 'pause')}
           ${tool('aExit', 'Exit swim', 'close')}
         </div>
@@ -296,6 +297,7 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     closed = false,
     prev = 0,
     frame
+  const output = bindSound(() => !paused)
   let notice = '',
     until = 0,
     leg = -1
@@ -312,7 +314,6 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     closed = true
     bindings.abort()
     cancelAnimationFrame(frame)
-    audio?.mute()
     view.destroy()
     host.replaceChildren()
     done()
@@ -320,16 +321,15 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
   function pause(value, background = false) {
     if (paused === value || closed) return
     paused = value
+    output.sync()
     stopInput()
     pausePanel.hidden = !paused || background
     hud.hidden = paused && !background
     if (paused) {
       cancelAnimationFrame(frame)
       view.budget.suspend()
-      audio?.mute()
       if (!background) find('#aResume').focus()
     } else {
-      audio?.wake()
       prev = 0
       frame = requestAnimationFrame(tick)
     }
@@ -386,7 +386,6 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     enabled: () => !paused,
     press() {
       s.cruise = 0
-      audio?.wake()
     },
   })
   const shortcuts = { KeyC: changeView, KeyR: reverse, KeyF: photo, KeyG: toggle }
@@ -408,9 +407,6 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     }
   })
   on(document, 'keyup', (e) => keys.delete(e.code))
-  on(host, 'pointerdown', () => {
-    if (!paused) audio?.wake()
-  })
   function updateHUD(driving) {
     const legNow = -s.pos.z < near ? 0 : -s.pos.z > far ? 2 : 1
     if (leg !== legNow) {
@@ -452,7 +448,7 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
       if (credits) save()
       say('Red Sea' + (credits ? ' · +' + credits + ' credits' : ' · Across the Arch'), 3.65)
     } else if (milestone === 'hole') say('Back in the Blue Hole', 3.3)
-    audio?.update(Object.assign(sound, { t: s.t, depth: -s.pos.y, drive: s.power, cycle: s.cycle }), 0)
+    output.mixer?.update(Object.assign(sound, { t: s.t, depth: -s.pos.y, drive: s.power, cycle: s.cycle }), 0)
     updateHUD(Boolean(drive))
     view.render(s)
     frame = requestAnimationFrame(tick)

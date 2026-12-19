@@ -310,7 +310,7 @@ const make = (id, body, cls = 'chip', label = '') =>
   '>' +
   body +
   '</button>'
-export function explore(host, state, zone, kit, save, done, audio) {
+export function explore(host, state, zone, kit, save, done, bindSound) {
   const soundState = { e: { style: 'bi' } }
   const site = reserves[zone],
     view = new CameraReef(host, state, zone, kit),
@@ -367,6 +367,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
       '</small></div>' +
       '<div class="row tools">' +
       make('perspective', icon('eye'), 'icon', 'Change view') +
+      make('playSound', icon('sound'), 'icon', 'Sound') +
       make('pauseSwim', icon('pause'), 'icon', 'Pause swim') +
       make('exitSwim', icon('close'), 'icon', 'Return to Explore') +
       '</div></div>' +
@@ -391,6 +392,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
       make('quitSwim', 'Return to Explore', 'secondary') +
       '</div></div></div>',
   )
+  const output = bindSound(() => !paused)
   const canvas = view.renderer.domElement
   const curtain = document.createElement('div')
   curtain.className = 'loading previewCover'
@@ -418,15 +420,14 @@ export function explore(host, state, zone, kit, save, done, audio) {
     if (value === paused) return
     reset()
     paused = value
+    output.sync()
     $('sPause').hidden = !paused || background
     if (value) {
       cancelAnimationFrame(scheduled)
       view.budget.suspend()
-      audio?.mute()
     } else {
       stamp = performance.now()
       scheduled = requestAnimationFrame(frame)
-      audio?.wake()
     }
   }
   function setTrack(v) {
@@ -565,7 +566,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
       ' · ' +
       best.target.name +
       (gain ? ' · +' + gain + ' credits' : '')
-    audio?.cue('good')
+    output.mixer?.cue('good')
     $('finder').animate(
       [
         { opacity: 0.1, transform: 'translate(-50%,-50%) scale(.89)' },
@@ -642,9 +643,10 @@ export function explore(host, state, zone, kit, save, done, audio) {
     $('finder').hidden = view.trail || s.surface
     $('finder').classList.toggle('locked', best.stars > 0)
     $('sSwim').classList.toggle('pressed', !!controls.swim)
-    if (audio)
-      audio.update(
+    if (output.mixer)
+      output.mixer.update(
         Object.assign(soundState, {
+          site: view.dive.site,
           t: s.t,
           phase: s.surface ? 'ready' : 'swim',
           cycle: s.cycle,

@@ -100,7 +100,8 @@ Select the four-corner **Photo mode** icon or press **H** in preparation or a re
 
 - Play online with no installation or sign-in. To run the game locally, use `npm run dev` from this directory using Python 3 and Node.js. Open [the local game](http://127.0.0.1:5088/). There are no npm runtime dependencies.
 - To host a copy, serve `docs/` as static files with UTF-8 and JavaScript module support. The modular version needs HTTP. To regenerate **One-Breath.html** in the repository root, run `npm run offline`. To set another path, run `node qa/offline.mjs /path/to/One-Breath.html`.
-- Auto adjusts the resolution of the 3D scene to keep play smooth. High, Balanced and Low are fixed alternatives. Settings also lets you hide the small FPS counter in the bottom left. Use the sound control to enable synthesized cues, water and a configurable depth alarm.
+- Auto adjusts the resolution of the 3D scene to keep play smooth. High, Balanced and Low are fixed alternatives. Settings also lets you hide the small FPS counter in the bottom left.
+- Sound is on by default. Dives and replays include water, breathing, strokes and event cues. A direct link may need a tap or keypress before the browser allows sound. Use the speaker or **M** to mute during a dive or replay. Your choice carries over to the next session. Set the depth alarm separately in **Settings**.
 - Saves belong to the browser and origin. The hosted game, local server and standalone file may have independent saves. Some browsers limit file storage or clear private sessions. Up to 15 films and 100 charts are kept. When storage runs low, replay data is discarded first.
 
 ## Monofin close-up
@@ -124,7 +125,7 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 | H           | Open or close photo mode during preparation and replay.        |
 | F, R        | Save a photo or reset the framing in photo mode.               |
 | P or Escape | Pause or resume.                                               |
-| M           | Toggle audio while playing.                                    |
+| M           | Toggle audio during a dive or replay.                          |
 
 Every discipline defaults to **1× real time**. Tap the multiplier for a single attempt or use **Settings → Game speed** to save a different default. Countdowns and the surface protocol always run in real time.
 

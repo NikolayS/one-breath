@@ -33,14 +33,20 @@ for (const quota of [30, 8, 4, 1, 0]) {
 }
 const session = make()
 assert.equal(fresh().rate, 1)
-const oldSave = { ...session, rate: 2 }
+assert.equal(fresh().sound, true)
+const oldSave = { ...session, rate: 2, sound: false, alarm: 0 }
 const upgraded = restoreProfile(fresh(), oldSave)
 assert.equal(upgraded.rate, 1)
+assert.equal(upgraded.sound, true)
+assert.equal(upgraded.alarm, 0)
+assert.equal(restoreProfile(fresh(), { sound: true }).sound, true)
 assert.deepEqual(upgraded.logs, session.logs)
 assert.deepEqual(upgraded.equipped, session.equipped)
 for (const rate of [1, 3, 4]) assert.equal(restoreProfile(fresh(), { rate }).rate, rate)
 upgraded.rate = 2
 upgraded.rateChosen = true
+upgraded.sound = false
+upgraded.soundChosen = true
 let stored
 assert(
   saveProfile(upgraded, (_, json) => {
@@ -48,7 +54,9 @@ assert(
   }),
 )
 assert.equal(restoreProfile(fresh(), stored).rate, 2)
-console.log('PASS · Real-time default, legacy saves and explicit speed preferences')
+assert.equal(restoreProfile(fresh(), stored).sound, false)
+assert.equal(restoreProfile(fresh(), { ...stored, sound: true }).sound, true)
+console.log('PASS · Sound and real-time defaults, legacy saves, explicit mute and speed preferences')
 assert.equal(
   saveProfile(session, () => {
     throw new Error('denied')

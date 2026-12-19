@@ -191,10 +191,34 @@ export function timeline(log) {
             ? 'Surface protocol'
             : 'Surface'
   }
-  return { start, finish, end, sample, hasSurface }
+  // Index cues by keyframe time. The saved turn timestamp is rounded and
+  // can fall just before the first frame that actually shows the tag.
+  const cues = []
+  for (let t = start + 1; t < 0; t++) cues.push([t, 'tick'])
+  cues.push([0, 'top'])
+  let previous
+  for (const frame of log.film) {
+    const t = frame[0] / 1000
+    if (frame[8] > 0 && frame[8] !== previous?.[8]) cues.push([t, 'eq'])
+    if (frame[13] != null && previous?.[13] == null) cues.push([t, 'fill'])
+    if (frame[9] > 0 && frame[9] !== previous?.[9]) cues.push([t, frame[10] ? 'tag' : 'turn'])
+    previous = frame
+  }
+  if (hasSurface) cues.push([finish, 'surface'])
+  if (spoken) cues.push([finish + action.voice, 'voice'])
+  function effects(audio, from, to) {
+    for (const [t, id] of cues) {
+      if (t > to) break
+      if (t > from) {
+        if (id === 'voice') audio.confirm()
+        else audio.cue(id)
+      }
+    }
+  }
+  return { start, finish, end, sample, hasSurface, effects }
 }
 
-export function playFilm(host, state, log, done) {
+export function playFilm(host, state, log, done, bindSound) {
   const s = new Dive({
     code: log.code,
     target: log.target,
@@ -203,7 +227,7 @@ export function playFilm(host, state, log, done) {
     system: log.system,
   })
   const copy = { ...state, lighting: log.lighting || state.lighting, view: log.broadcast ? 3 : 0 }
-  const { start, finish, end: duration, sample, hasSurface } = timeline(log)
+  const { start, finish, end: duration, sample, hasSurface, effects } = timeline(log)
   let rate = 1,
     now = log.tryFin ? 4.2 : log.highlight ? Math.max(0, log.coast.start - 1.6) : start,
     running = true,
@@ -240,7 +264,9 @@ export function playFilm(host, state, log, done) {
         : '') +
       photoButton +
       broadcastButton +
-      '<button id="orbit" class="chip selected">Orbit</button><button title="Camera" class="icon" id="filmCam">' +
+      '<button id="orbit" class="chip selected">Orbit</button>' +
+      '<button id="playSound" class="icon" aria-label="Sound" aria-keyshortcuts="M"></button>' +
+      '<button title="Camera" class="icon" id="filmCam">' +
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
       icon('close') +
@@ -264,6 +290,8 @@ export function playFilm(host, state, log, done) {
     slider = get('input')
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
+  const output = bindSound(() => running)
+  let lastHeard
   let visibleUntil = performance.now() + 3200
   const reveal = () => {
     visibleUntil = performance.now() + 2800
@@ -294,6 +322,7 @@ export function playFilm(host, state, log, done) {
       scene.budget.suspend()
     }
     running = value
+    output.sync()
     reveal()
     get('#run').innerHTML = icon(running ? 'pause' : 'play')
     get('#run').setAttribute('aria-label', running ? 'Pause replay' : 'Play replay')
@@ -388,6 +417,7 @@ export function playFilm(host, state, log, done) {
     resize.disconnect()
     cancelAnimationFrame(animation)
     window.removeEventListener('keydown', key)
+    document.removeEventListener('visibilitychange', output.sync)
     scene.dispose()
     host.innerHTML = ''
     done(switching)
@@ -430,13 +460,21 @@ export function playFilm(host, state, log, done) {
     },
   })
   window.addEventListener('keydown', key)
+  document.addEventListener('visibilitychange', output.sync)
   function frame(ts) {
     animation = 0
     const dt = clamp((ts - last) / 1000, 0, 0.12)
     last = ts
     const pace = waterline(s).shot > 0.02 ? Math.min(1, rate) : rate
+    const previous = now
     if (running) now = Math.min(duration, now + dt * pace)
     const phase = sample(s, now)
+    const audio = output.mixer
+    if (audio && running) {
+      audio.update(s, state.alarm ?? 10, now - start, lastHeard !== previous)
+      effects(audio, previous, now)
+      lastHeard = now
+    }
     if (cinematic) {
       // Ease back around to the front of the face for the surface sequence.
       const away = 1 - waterline(s).shot
