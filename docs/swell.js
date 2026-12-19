@@ -1,0 +1,59 @@
+// Near-camera scene scale. A distant wave-height forecast is not the height
+// at the marker. The camera, buoy and athlete use these same two displaced
+// surfaces and stay within the game's contact and portrait-framing limits.
+const exposure = { 30: 0.52, 31: 0.73, 70: 1 }
+const sets = [
+  [0.032, -0.207, 1.43, 0.071],
+  [-0.152, -0.389, 2.02, 0.027],
+]
+const limit = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+function spectrum(site) {
+  const { weather: w, id } = site
+  const near = exposure[id] || 0
+  const open = !site.fresh && !site.indoor && !site.pool
+  const shelter = near || (site.water === 'blue' ? 0.34 : site.water === 'open' ? 0.89 : 0.63)
+  const height = w?.height
+  const measured = height != null && open
+  const strength = measured ? limit(Math.sqrt(height) * shelter, 0.04, 1.16) : near
+  const direction = (((w?.bearing ?? 270) - 270) * Math.PI) / 180
+  const angle = (((w?.from ?? w?.bearing ?? 270) - 270) * Math.PI) / 180
+  const wind = w?.wind
+  const breeze = wind == null ? 1 : limit(0.54 + wind * 0.132, 0.48, 1.54)
+  let trains = sets
+  if (measured) {
+    const T = limit(w.period || 5.5, 2.6, 18)
+    trains = sets.map(([, , , a], i) => {
+      const omega = (2 * Math.PI) / (i ? limit(T * 0.53, 2.1, 5.8) : T)
+      const k = (omega * omega) / 9.81
+      const rad = angle + (i ? 0.42 : 0)
+      return [k * Math.sin(rad), -k * Math.cos(rad), omega, a]
+    })
+  }
+  const cover = (w?.cover ?? 0) / 100
+  const rain =
+    w?.code >= 51 && w.code !== 77
+      ? w.code >= 95
+        ? 0.92
+        : [55, 63, 65, 81, 82].includes(w.code)
+          ? 0.7
+          : 0.38
+      : 0
+  return { strength, trains, direction, breeze, cover, rain }
+}
+const cache = new WeakMap()
+const baselines = new Map()
+export function seaState(site) {
+  if (typeof site === 'number') {
+    if (!baselines.has(site)) baselines.set(site, spectrum({ id: site }))
+    return baselines.get(site)
+  }
+  if (!cache.has(site)) cache.set(site, spectrum(site))
+  return cache.get(site)
+}
+export function displacement(site, x, z, t) {
+  const { strength, trains } = seaState(site)
+  if (!strength) return 0
+  let h = 0
+  for (const [kx, kz, f, a] of trains) h += a * Math.sin(x * kx + z * kz - f * t)
+  return h * strength
+}

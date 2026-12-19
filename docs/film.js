@@ -3,6 +3,7 @@ import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './ca
 import { signals, waterline } from './surface.js'
 import { Dive, clamp, mix, smooth, clock, rulesFor } from './engine.js'
 import { sites } from './world.js'
+import { sceneSite } from './conditions.js'
 import { icon } from './icons.js'
 import { DiveScene } from './scene.js'
 const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
@@ -169,7 +170,7 @@ export function playFilm(host, state, log, done) {
   const s = new Dive({
     code: log.code,
     target: log.target,
-    site: sites[log.site],
+    site: sceneSite(sites[log.site], log.weather),
     perks: log.kit,
     system: log.system,
   })

@@ -40,3 +40,17 @@ The numerical base is the [NOAA National Geophysical Data Center’s San Diego, 
 Run `node qa/la-jolla.mjs`, `node qa/depth-map.mjs` and `node qa/destinations.mjs` from the project root. These cover the two geometry quality settings, 15 line configurations, orientation against independent DEM samples, plate clearance and animal paths.
 
 On a local HTTP server, use the [coastal endurance test](coasts.html?ids=30,31,70&seconds=8&orbit) for all three sites. Check the [Cove](critique.html?site=30&mode=Depth&target=15), [Shores](critique.html?site=31&mode=Plate&target=10) and [offshore wall](critique.html?site=70&mode=Arm&target=10) in both wide and portrait framing. Add `&phone=1` for the latter. The Coast and Joins modes isolate the environment and omit the foreground actors. Arm includes the moving birds, boat and swimmers.
+
+### Desktop check on 19 December 2026
+
+These measurements come from Chrome on the development Mac, using the local 5.9 build. Each three-site pass sampled eight seconds per site, including a full orbit, entry, plate, ascent and surface protocol. Long frames exceeded 50 ms. The test reported zero errors on all runs and zero residual geometry after disposal. One shared texture remained. Portrait previews tested composition only. Mobile performance still needs a physical device.
+
+| Camera and quality | Air fps | Underwater fps | Air / underwater p95 (ms) | Long frames |
+| --- | ---: | ---: | ---: | ---: |
+| Balanced | 99.8 | 98.9 | 10.3 / 17.1 | 17 |
+| Balanced, reversed site order | 119.6 | 105.8 | 9.8 / 10.1 | 10 |
+| Low, alternate views and lighting | 114.2 | 112.2 | 10.1 / 10.1 | 9 |
+| Balanced, broadcast | 110.5 | 115.9 | 10.2 / 10.0 | 3 |
+| Balanced, after the distant reef fade | 95.2 | 100.6 | 17.8 / 16.3 | 25 |
+
+The dedicated geometry test counts every instance of the local habitat, even when a camera hides it. The Cove is the heaviest habitat, with 148,794 triangles and about 4.05 MB of mesh buffers on Balanced, dropping to 53,510 triangles and 1.78 MB on Low. This excludes the diver, float, diving line, frame buffers and textures.

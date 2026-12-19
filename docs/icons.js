@@ -1,4 +1,5 @@
 const paths = {
+  weather: '<path d="M4 12a4 4 0 0 1 4-4 5.5 5.5 0 0 1 10 1.5 3.6 3.6 0 0 1 .8 7.1"/><path d="M2 16h10a2.4 2.4 0 1 0-2.2-3.4M5 19h9a2 2 0 1 1-1.8 2.8"/>',
   bag: '<path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/>',
   play: '<path fill="currentColor" stroke="none" d="M6 4.7Q6 2 8.5 3.6L21 11q1.6 1 0 2L8.5 20.4Q6 22 6 19.3Z"/>',
   pin: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.65"/>',

@@ -3,19 +3,8 @@ import { asset } from './media.js'
 import { pacificSky, pacificWaves, windSea } from './pacific.js'
 import { V, valueNoise } from './ocean.js'
 
-// Keep the simulation and optical surface in phase. The two wave trains
-// cross at an angle, giving the float both a long lift and a short roll.
-const exposure = { 30: 0.52, 31: 0.73, 70: 1 }
-const sets = [
-  [0.032, -0.207, 1.43, 0.071],
-  [-0.152, -0.389, 2.02, 0.027],
-]
-export function pacificSwell(siteId, x, z, t) {
-  if (!exposure[siteId]) return 0
-  let h = 0
-  for (const [kx, kz, f, a] of sets) h += a * Math.sin(x*kx + z*kz - f*t)
-  return h * exposure[siteId]
-}
+import { seaState, displacement } from './swell.js'
+export { displacement as pacificSwell }
 
 // Position of each shoreline in its 4-row panoramic atlas. The four strips
 // share a file request. Only the two active atlases are resident on the GPU.
@@ -95,6 +84,7 @@ export const skyCode = `
 uniform sampler2D coast,outlook;
 uniform sampler2D leaves;
 uniform float forest;
+uniform vec2 forecast;
 uniform float offshore,loaded,north,enclosed,pacific;
 uniform vec3 nearShore,farShore;
 uniform float sinai, headland;
@@ -147,7 +137,7 @@ vec3 overhead(vec3 ray,float lat){
  return sky+vec3(1.,.93,.72)*(smoothstep(.9998,.99992,solar)+.72*pow(solar,460.));
 }
 ${pacificSky}
-vec3 panorama(vec3 ray){
+vec3 originalSky(vec3 ray){
  float longitude=atan(ray.x,-ray.z)-north;
  longitude=mod(longitude+3.14159265,6.2831853)-3.14159265;
  float lat=atan(ray.y,length(ray.xz));
@@ -222,6 +212,27 @@ vec3 panorama(vec3 ray){
  c=mix(c,c*vec3(.071,.20,.358)+vec3(.005,.022,.073),smoothstep(.56,1.,dusk));
  return c;
 }
+
+vec3 panorama(vec3 ray){
+ vec3 c=originalSky(ray);
+ if(forecast.x<=.01&&forecast.y<=.01)return c;
+ float shadow=dot(c,vec3(.21,.72,.07));
+ float high=smoothstep(.02,.31,ray.y);
+ float blue=smoothstep(.006,.139,c.b-c.r)*smoothstep(.0,.32,max(c.b,c.g));
+ float sky=blue*max(.17,high);
+ // Preserve sharp leaves, cliffs and buildings. Only replace the bright
+ // sky, with the same layer in the mask, water reflection and distance.
+ float amount=max(forecast.x,forecast.y);
+ vec3 haze=vec3(.72,.8,.84)*(.99-.31*high)*(1.-.75*dusk);
+ c=mix(c,vec3(.73,.84,.92)*shadow,amount*.43);
+ if(sky>.01){
+   vec2 p=ray.xz/max(.12,ray.y)+vec2(.012*t,-.01*t);
+   float cloud=.61*noise(p*2.1)+.28*noise(p*4.6)+.11*noise(p*11.3);
+   float opacity=smoothstep(.03,.19,cloud+amount-.95);
+   c=mix(c,haze*(.75+.49*cloud),sky*opacity);
+ }
+ return mix(c,haze,.17*forecast.y)*(1.-.12*amount);
+}
 `
 const vert = `
 varying vec2 at;
@@ -249,6 +260,8 @@ uniform float buoy,bodyNear,escortNear;
 uniform vec3 fabric;
 uniform float nearClip,farClip,swell,mirrorOn;
 uniform float swellExposure;
+uniform vec4 swellA,swellB;
+uniform vec2 windAxis;
 varying vec3 eyeRay;
 varying vec2 at;
 ${windSea}
@@ -268,14 +281,17 @@ vec3 component(vec2 p,vec2 k,float phase,float h){
  return vec3(h*sin(x),h*cos(x)*k);
 }
 vec3 heightField(vec2 p){
- vec3 wave=windSea(p);
+ mat2 axis=mat2(windAxis.x,windAxis.y,-windAxis.y,windAxis.x);
+ vec3 wave=windSea(p*axis);
+ wave.yz=axis*wave.yz;
  vec2 d=p-origin;
  float r=length(d);
  float rp=31.*r-4.9*t;
  wave+=vec3(sin(rp),cos(rp)*31.*d/(.02+r))*.0036*exp(-r*1.54);
  wave*=swell;
  if(swellExposure>0.)wave+=swellExposure*(
-   ${sets.map(([kx,kz,f,a])=>'component(p,vec2('+kx+','+kz+'),-'+f+'*t,'+a+')').join('+')}
+   component(p,swellA.xy,-swellA.z*t,swellA.w)+
+   component(p,swellB.xy,-swellB.z*t,swellB.w)
  );
  return wave;
 }
@@ -333,7 +349,18 @@ void main(){
  }
  vec3 spot=eye+dist*ray;
  vec2 slope=wave.yz;
- slope+=windRipple(spot.xz)*swell;
+ mat2 windRot=mat2(windAxis.x,windAxis.y,-windAxis.y,windAxis.x);
+ slope+=windRot*windRipple(spot.xz*windRot)*swell;
+ if(forecast.y>.01 && dist<8.){
+   // A field of short-lived capillary rings around raindrop impacts.
+   vec2 grid=spot.xz*4.7;
+   float clock=t*2.45+hash(floor(grid))*12.;
+   vec2 center=vec2(hash(floor(grid)+floor(clock)),hash(-floor(grid)+floor(clock)));
+   vec2 dx=fract(grid)-.5-(center-.5)*.28;
+   float d=length(dx), life=fract(clock);
+   float ring=exp(-abs(d-life*.35)*66.)*(1.-life);
+   slope+=.21*forecast.y*ring*dx/(.001+d);
+ }
  float occlusion=0., bleed=0., crest=0.;
  if(dist<6.){
    vec2 here=spot.xz;
@@ -405,7 +432,7 @@ void main(){
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
  if(pacific>.5&&dist>8.)c=offshoreWave(c,ray,dist);
- if(pacific>.5&&dist>1.7&&dist<38.) {
+ if(swellExposure>.07&&dist>1.7&&dist<38.) {
    vec4 foam=sampleWind((xz+t*vec2(-.148,1.596))/13.25);
    float cap=.58+.42*smoothstep(-.033,.073,wave.x/swellExposure);
    float froth=smoothstep(1.16,1.97,.59*foam.a+.41*foam.r);
@@ -414,7 +441,7 @@ void main(){
        *(.79+.95*fleck)*froth*cap*swellExposure;
  }
  c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),min(1.,crest*.73));
- c+=vec3(1.,.94,.78)*sparkle*(1.-dusk)*(1.-enclosed)*1.68;
+ c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-enclosed)*1.68;
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
  if(dist>17.)c=mix(c,panorama(ray),smoothstep(17.,82.,dist));
  gl_FragColor=vec4(c,1.);
@@ -448,12 +475,14 @@ export class Horizon {
     this.windField = pacificWaves()
     const u = world.sea.u
     const site = world.dive.site
+    const wx = seaState(site)
     const row = ({ strip, horizon, pad }) => ({ value: new T.Vector3(strip, horizon, pad) })
     this.texture = {
       coast: { value: this.image },
       outlook: { value: this.outlook },
       leaves: { value: this.canopy || this.image },
       forest: { value: 0 },
+      forecast: { value: new T.Vector2(wx.cover, wx.rain) },
       loaded: { value: 0 },
       offshore: { value: 0 },
       pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
@@ -500,7 +529,10 @@ export class Horizon {
       bodyNear: { value: 0 },
       escortNear: { value: 0 },
       contact: { value: new T.Vector4(0, 0, 0, 0) },
-      swellExposure: { value: exposure[id] || 0 },
+      swellExposure: { value: wx.strength },
+      swellA: { value: new T.Vector4(...wx.trains[0]) },
+      swellB: { value: new T.Vector4(...wx.trains[1]) },
+      windAxis: { value: new T.Vector2(Math.cos(wx.direction),Math.sin(wx.direction)) },
       windField: { value: this.windField },
       fabric: { value: new T.Color(world.dive.gear?.buoy || 0xff5527).convertLinearToSRGB() },
       swell: {
@@ -509,9 +541,7 @@ export class Horizon {
             ? 0.43
             : site.water === 'cenote'
               ? 0.54
-              : site.water === 'open'
-                ? 1.17
-                : 0.92,
+              : wx.breeze * (site.water === 'open' ? 1.17 : 0.92),
       },
       mirrorOn: { value: world.low ? 0 : 1 },
     })

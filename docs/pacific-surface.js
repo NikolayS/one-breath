@@ -246,7 +246,7 @@ export function coastalTraffic(w, underwater) {
       const a = speed * t + (site === 30 ? -0.083 : -0.058)
       const x = 62 * sin(a),
         z = -56 + 17 * cos(a)
-      const lift = pacificSwell(site, x, z, t)
+      const lift = pacificSwell(w.dive.site, x, z, t)
       kayak.position.set(x, 0.026 + 0.43 * lift, z)
       kayak.rotation.set(
         0.068 * sin(2.3 * t),

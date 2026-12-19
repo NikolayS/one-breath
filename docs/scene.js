@@ -4,11 +4,12 @@ import { restingCroc } from './steve.js'
 import {driftPose,driftCamera} from './drift.js'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.js'
 import { flotation } from './buoy.js'
+import { lanyard } from './lanyard.js'
 import { waterline } from './surface.js'
 import { Horizon, pacificSwell } from './horizon.js'
 import { FrameBudget } from './performance.js'
 import * as T from './assets/three.module.min.js'
-import { Sea, V, group, mesh, cyl, ell, cube, line, connect, randGen } from './ocean.js'
+import { Sea, V, group, mesh, cyl, ell, cube, line, randGen } from './ocean.js'
 import { entryCloud, surfaceSpray } from './effects.js'
 import { Athlete, strokePose } from './diver.js'
 import { chamber, reefGarden } from './architecture.js'
@@ -191,7 +192,7 @@ function rig(world) {
   ell(plate, black, 0.205, 0.035, 0, 0.047, 0.044, 0.044)
   const ring = (world.ring = group(r))
   mesh(ring, new T.TorusGeometry(0.041, 0.006, 10, 25), metal).rotation.x = PI * 0.4
-  world.cord = cyl(scene, black, 0, 0, 0, 0.004, 1, 0.004, 8)
+  world.cord = lanyard(scene, black)
   if (d.sled) {
     const sled = (world.sled = group(r))
     if (d.code === 'SKA') {
@@ -531,7 +532,7 @@ export class DiveScene {
     host.prepend(renderer.domElement)
     this.sea = new Sea(this.scene, dive.site)
     if (!dive.pool && !dive.site.indoor)
-      this.sea.u.dusk.value = state.lighting === 'Low light' ? 1 : state.lighting === 'Dusk' ? 0.53 : 0
+      this.sea.u.dusk.value = state.lighting === 'Low light' ? 1 : state.lighting === 'Dusk' ? 0.53 : dive.site.weather?.day === 0 ? 0.91 : 0
     this.labels = []
     this.time = 0
     this.yaw = 0
@@ -658,7 +659,7 @@ export class DiveScene {
       const down = duck ? duck.pitch : -0.072 + (PI + 0.072) * smooth(d.t / 1.88)
       tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.018 : 0.051)
       roll = PI * u
-      const swell = (x,z) => pacificSwell(d.site.id,x,z,t)
+      const swell = (x,z) => pacificSwell(d.site,x,z,t)
       this.buoy.position.y = swell(0,-0.49) + 0.011 + 0.011 * sin(2.1 * t + 0.39)
       this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
       this.buoy.rotation.x += swell(0,-.99) - swell(0,.01)
@@ -667,7 +668,11 @@ export class DiveScene {
       // attitude into the first part of the turn.
       tilt = mix(tilt, PI - 0.057, pose.reach * (1 - smooth(u / 0.25)))
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
-      lateral = air * 1.19 + turn * 0.33
+      // Clear the side of the float before the hands and head surface.
+      // The support pose and the change to upright attitude follow later.
+      const approach = d.up ? smooth(1 - d.d / 4) * smooth((d.t - d.turnAt) / 1.1) : 0
+      const outside = Math.max(air, approach)
+      lateral = outside * 1.19 + turn * 0.33
       const headroom = swell(lateral,-1.01) - 0.498 + 0.012 * sin(t * 2.12) + 0.033 * pose.breath
       root.position.set(
         lateral,
@@ -685,7 +690,7 @@ export class DiveScene {
       // Keep the monofin beside the line. The shoulder can still reach
       // the tab while the full span of the moving blade clears the rope.
       if (d.e.style === 'mono') {
-        const lane = (1-air)*(duck ? duck.exit : 1)
+        const lane = (1-outside)*(duck ? duck.exit : 1)
         root.position.x += lane * (.435 - .22*turn)
       }
       root.rotation.order = 'XYZ'
@@ -693,7 +698,7 @@ export class DiveScene {
     }
     if (d.drift) {
       const s = d.drift
-      driftPose(this,pose,root,t,pacificSwell(d.site.id,s.x,s.z,t))
+      driftPose(this,pose,root,t,pacificSwell(d.site,s.x,s.z,t))
       if(pool) this.sea.u.laneA.value.copy(root.position)
     }
     if (!pool && pose.reach > 0) {
@@ -733,10 +738,10 @@ export class DiveScene {
       const wrist = arm.end.getWorldPosition(this.watch)
       root.localToWorld(this.palm.copy(arm.fingers[2][1].pos))
       this.ring.position.y = clamp(wrist.y + 0.17, -d.target + 0.12, -0.32)
-      connect(this.cord, wrist, V(0, this.ring.position.y, -0.49))
       // The equipment close-up omits the foreground line and its fittings.
       this.lineGroup.visible = !this.followFin
       this.cord.visible = this.ring.visible = !this.followFin && !d.drift
+      if (this.cord.visible) this.cord.follow(arm.mount, this.ring.position.y)
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
       if (d.tag) carryTag(this.returnTag, body, atTurn)
@@ -762,7 +767,7 @@ export class DiveScene {
         const coming = smooth((meeting + 5 - depth) / 7)
         const tread = up ? air : 1
         s.root.position.set(-0.92, -depth - 0.15 + (1 - coming) * 8, mix(-0.72 + 0.07 * cos(t), -0.97, tread))
-        s.root.position.y = mix(s.root.position.y, -0.486 + pacificSwell(d.site.id,-.92,-.97,t) + 0.019 * sin(t * 1.9), tread)
+        s.root.position.y = mix(s.root.position.y, -0.486 + pacificSwell(d.site,-.92,-.97,t) + 0.019 * sin(t * 1.9), tread)
         s.root.rotation.set(0.036, 1.08, 0.04)
         s.animate({
           cycle: t * 0.68,
@@ -802,7 +807,8 @@ export class DiveScene {
       // Follow the blade through the surface on entry. Clamping the lens
       // below water here used to frame an air-borne fin as submerged.
       if (!pool && d.phase === 'down' && d.t < 2.9) {
-        const breach = smooth((target.y + 0.55) / 0.59) * smooth((2.9 - d.t) / 0.55)
+        const entry = smooth((d.t - 0.9) / 0.26)
+        const breach = smooth((target.y + 0.55 + 0.1 * smooth((d.t - 1.5) / 0.3)) / 0.59) * entry
         cam.position.y = mix(Math.min(-0.075, cam.position.y), Math.max(0.26, target.y + 0.16), breach)
       } else cam.position.y = Math.min(-0.075, cam.position.y)
       if (pool) cam.position.y = Math.max(-2.36, cam.position.y)
@@ -909,6 +915,10 @@ export class DiveScene {
       cam.rotateX(framing.pitch)
     }
     this.sea.update(t, depth, cam)
+    if (this.sea.u.nearField) {
+      const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7)
+      this.sea.u.nearField.value = first ? 0 : Math.min(5.8,offset) * smooth((10 - d.site.vis) / 5)
+    }
     this.particles.visible = this.state.motion && cam.position.y < 0
     this.bubbles(d)
     this.spray(d, depart, surface)
@@ -944,7 +954,7 @@ export class DiveScene {
     const finish = d.phase === 'protocol' || d.finished || d.up
     const wide = this.w > this.h
     const bob = (this.state.motion ? 0.012 * Math.sin(t * 0.94) : 0) +
-      0.42*pacificSwell(d.site.id,anchor.x,anchor.z,t)
+      0.42*pacificSwell(d.site,anchor.x,anchor.z,t)
     const arrival =
       this.arrivalTime != null && !finish && !this.state.view ? 1 - smooth(this.arrivalTime / 3.56) : 0
     const follow = finish ? air ** 1.45 : air ** 3.35
@@ -959,7 +969,7 @@ export class DiveScene {
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
       clamp(this.distance, 0.75, 1.86)
     const orbit =
-      (d.pool ? this.player.root.rotation.y : finish ? 0.03 : chase ? -0.68 : 0.015) +
+      (d.pool ? this.player.root.rotation.y : finish ? 0.19 : chase ? -0.68 : 0.236) +
       this.yaw -
       0.346 * arrival
     const above = V(

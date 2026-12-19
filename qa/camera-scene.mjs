@@ -4,6 +4,7 @@ import { Group, MeshBasicMaterial, PerspectiveCamera } from '../docs/assets/thre
 import { V } from '../docs/ocean.js'
 import { DiveScene } from '../docs/scene.js'
 import { Athlete } from '../docs/diver.js'
+import { lanyard } from '../docs/lanyard.js'
 
 export function cameraScene(view, kit = {}) {
   const noop = () => {}
@@ -20,7 +21,7 @@ export function cameraScene(view, kit = {}) {
     sea: { update: noop, u: { laneA: { value: V() } } },
     ring: new Group(),
     buoy: new Group(),
-    cord: new Group(),
+    cord: lanyard(new Group(),material),
     lineGroup: new Group(),
     labels: [],
     watch: V(),

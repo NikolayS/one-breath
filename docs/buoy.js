@@ -75,6 +75,24 @@ void main(){
  gl_FragColor=vec4(fogMix(result*(1.-.47*dusk),P),1.);
 }`
 
+// The grippy section follows both curvatures of the tube. Thicker beneath
+// the palm, it tapers away just before the fingertips curl over the rim.
+function palmRest(fittings, black) {
+  const g = new T.PlaneGeometry(1, 1, 28, 24)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) * 2
+    const v = p.getY(i) * 2
+    const a = 2.119 - u * 0.126 * (1 - 0.11 * v ** 4)
+    const b = 0.808 + v * 0.372 * (1 - 0.14 * u ** 4)
+    const edge = Math.max(0, 1 - (u ** 6 + v ** 6))
+    const r = 0.153 + 0.009 * Math.sqrt(edge) - 0.0011 * Math.cos(28 * v)
+    const radius = 0.465 + r * Math.sin(b)
+    p.setXYZ(i, radius * Math.sin(a), 0.014 + r * Math.cos(b), radius * Math.cos(a))
+  }
+  g.computeVertexNormals()
+  mesh(fittings, g, black)
+}
 export function flotation(r, world, black, metal) {
   const { sea, dive: d } = world
   const float = (world.buoy = group(r))
@@ -94,6 +112,7 @@ export function flotation(r, world, black, metal) {
   const skin = mesh(float, new T.TorusGeometry(0.465, 0.154, 40, 96), cover, 0, 0.014, 0)
   skin.rotation.x = Math.PI / 2
   const fittings = group(float)
+  palmRest(fittings, black)
   const lashings = group(r)
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI * 0.5
@@ -101,8 +120,17 @@ export function flotation(r, world, black, metal) {
     w.rotation.y = -a
     const band = cyl(w, black, 0, 0.014, 0, 0.156, 0.043, 0.156, 40)
     band.rotation.x = Math.PI / 2
-    const ring = mesh(w, new T.TorusGeometry(0.023, 0.0038, 8, 24), metal, 0.105, 0.147, 0)
-    ring.rotation.y = Math.PI / 2
+    // Webbing holds the straight leg of the D-ring. Let the curved section
+    // lie down over the outside wall under its own weight.
+    const point = (b, z, r = 0.161) => [r * Math.sin(b), 0.014 + r * Math.cos(b), z]
+    const ring = [point(0.78, -0.023)]
+    for (let j = 0; j <= 12; j++) {
+      const phi = (Math.PI * j) / 12
+      ring.push(point(0.93 + 0.137 * Math.sin(phi), -0.023 * Math.cos(phi)))
+    }
+    ring.push(point(0.78, 0.023))
+    line(w, metal, 0.0035, ring, 22, 7)
+    line(w, black, 0.006, [point(0.78,-0.024), point(0.78,0), point(0.78,0.024)], 5, 7)
     connect(cyl(lashings, black, 0, 0, 0, 0.009, 1), w.position, V(0, -0.52, 0))
   }
   for (const side of [-1, 1]) {

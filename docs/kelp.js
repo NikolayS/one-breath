@@ -94,15 +94,28 @@ function reef({ scene, sea, low, dive }, rng, bottom) {
   const mat = sea.reefMaterial()
   const cove = dive.site.id === 30
   if (cove)
-    mat.fragmentShader = mat.fragmentShader.replace(
-      'vec3 rock=fogMix(',
-      `
+    mat.fragmentShader = mat.fragmentShader
+      .replace(
+        'vec3 rock=fogMix(',
+        `
      float algal=clamp(.54*noise(P.xz*.94)+.46*noise(P.xy*4.)+.14*n.y,0.,1.);
      float red=smoothstep(.58,.79,algal);
      vec3 moss=mix(vec3(.21,.34,.14),vec3(.41,.143,.16),red);
      col=mix(col,moss*(.57+albedo.g+.45*caustic(P)),smoothstep(.29,.63,algal)*.59);
      vec3 rock=fogMix(`,
-    )
+      )
+      .replace(
+        'gl_FragColor=vec4(rock,1.);',
+        `
+      // Let the far edge of the surveyed patch disappear into the
+      // same water as the backdrop, including its filtered light shafts.
+      float edge=max(length(P-cameraPosition),max(abs(P.x),abs(P.z)));
+      if(edge>7.5){
+        float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
+        rock=mix(rock,underwater(normalize(P-cameraPosition)),blend);
+      }
+      gl_FragColor=vec4(rock,1.);`,
+      )
   function height(x, z) {
     const r = hypot(x, z)
     const bank = smooth((r - 2.5) / 4)

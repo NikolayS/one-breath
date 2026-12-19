@@ -16,6 +16,18 @@ Copy the address as you navigate. Try [Records](https://nikolays.github.io/one-b
 
 The local seafloor chart in Dive setup and [Shores site details](https://nikolays.github.io/one-breath/#info-31) uses the [NOAA San Diego coastal elevation model](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3A3542). The game samples a historical grid about 10 metres apart. Deeper targets move the simulated line from the shelf toward the canyon. These are approximate game positions with invented smaller features. Never use them to navigate.
 
+## Weather, cameras and reports
+
+Open [Shores conditions](https://nikolays.github.io/one-breath/#conditions-31), [Dahab](https://nikolays.github.io/one-breath/#conditions-1) or [Catalina](https://nikolays.github.io/one-breath/#conditions-39). **Use current weather** requests public data for the selected venue. All 44 outdoor views have regional weather. The 33 marine views also request waves and water temperature. Indoor pools stay independent. The game sends the approximate venue coordinates, never your location or the text of a report.
+
+The sky and surface respond to cloud cover, rain, wind, wave direction and period. The camera and float move together on a scaled version of the swell. The regional models cannot resolve every cove, coral barrier or sheltered hole. The numbers are for gameplay. **Reset** restores the venue’s default scene. Fresh data can be reused for 15 minutes, expires after two hours and never changes a dive in progress. A replay keeps the numeric settings recorded at the start.
+
+- [Open-Meteo weather](https://open-meteo.com/en/docs) and [marine predictions](https://open-meteo.com/en/docs/marine-weather-api) use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Marine inputs include Copernicus Marine Service data. Values are adapted for rendering. This free game uses the [noncommercial service](https://open-meteo.com/en/terms).
+- At the three San Diego views, [NOAA La Jolla station 9410230](https://tidesandcurrents.noaa.gov/stationhome.html?id=9410230) supplies pier wind and water temperature when available. The [Scripps Pier underwater camera](https://coollab.ucsd.edu/pierviz/) has a [visual distance scale](https://coollab.ucsd.edu/pierdistances/). Choose a visible piling to set your own visibility estimate. Conditions at the pier may differ from the Cove and Shores.
+- **Local reports** links to public sources. Paste a recent observation or edit the fields directly, check the place, time and numbers, then choose **Apply estimate**. Measurements in feet and Fahrenheit are converted and the game uses the middle of a range. The text stays in the panel. Only the reviewed numbers override the model. Private feeds, automated social scraping and inferred visibility are excluded.
+
+The time of each public reading is shown in UTC. An estimate displays the time you entered it. Fragments like `#conditions-31` link to the venue, without private settings or submitted text. A failed connection leaves the game playable.
+
 ## Swim at the surface
 
 Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim**, **W** or **Space**. Drag to steer, or use **A** and **D**. Use **Back to buoy** or **T** to return. You can take photographs along the way. Time, reserve and points stay unchanged. In [Cenote Angelita](https://nikolays.github.io/one-breath/#float-2), look on the fallen tree for Steve, a fictional sleeping crocodile.

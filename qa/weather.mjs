@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import { sites } from '../docs/world.js'
+import {
+  active,
+  applyConditions,
+  decode,
+  endpoints,
+  fetchReadings,
+  outdoor,
+  sceneSite,
+  snapshot,
+} from '../docs/conditions.js'
+import { communityLinks, parseReport } from '../docs/reports.js'
+import { seaState, displacement } from '../docs/swell.js'
+import { Dive } from '../docs/engine.js'
+const stamp = Date.parse('2026-12-19T17:26:00Z')
+const model = (current) => ({ utc_offset_seconds: 0, current: { time: stamp / 1000, ...current } })
+const observation = (row) => ({ metadata: { id: '9410230' }, data: [{ t: '2026-12-19 17:26', ...row }] })
+const bodies = {
+  air: model({
+    temperature_2m: 17.8,
+    wind_speed_10m: 3,
+    wind_direction_10m: 120,
+    cloud_cover: 68,
+    is_day: 1,
+    weather_code: 61,
+  }),
+  sea: model({ wave_height: 1.12, wave_period: 14.6, wave_direction: 270, sea_surface_temperature: 21.3 }),
+  pier: observation({ v: '21.1', f: '0,0,0' }),
+  breeze: observation({ s: '1.4', d: '5', f: '0,0' }),
+}
+const site = sites[31],
+  original = JSON.stringify(site)
+const mapping = endpoints(site)
+let requests = 0
+const load = async (url, opts) => {
+  assert.equal(opts.credentials, 'omit')
+  assert.equal(opts.referrerPolicy, 'no-referrer')
+  const key = Object.keys(mapping).find((k) => mapping[k] === url)
+  assert.ok(key)
+  requests++
+  return { ok: true, json: async () => bodies[key] }
+}
+const data = await fetchReadings(site, load, stamp)
+assert.equal(Object.keys(data).length, 4)
+await fetchReadings(site, load, stamp + 14 * 60000)
+assert.equal(requests, 4)
+const sample = snapshot(site, data)
+assert.equal(sample.wind, 1.4)
+assert.equal(sample.bearing, 5)
+assert.equal(sample.water, 21.1)
+assert.equal(sample.vis, undefined)
+const s = sceneSite(site, sample)
+assert.equal(s.vis, site.vis)
+assert.equal(new Dive({ code: 'CWT', target: 30, site: s }).temperature, 21.1)
+assert.equal(seaState(s).cover, 0.68)
+assert.ok(seaState(s).rain > 0)
+assert.ok(Math.abs(seaState(s).trains[0][2] * 14.6 - 2 * Math.PI) < 1e-6)
+for (const source of Object.keys(bodies)) {
+  assert.equal(decode(source, bodies[source], stamp + 7210000), undefined)
+  assert.equal(decode(source, bodies[source], stamp - 3600000), undefined)
+  for (const invalid of [
+    null,
+    {},
+    'foo',
+    model({ wave_height: null }),
+    model({ water: 44, wind_speed_10m: -1 }),
+    observation({ v: '', d: null }),
+  ])
+    assert.equal(decode(source, invalid, stamp), undefined)
+}
+assert.equal(decode('pier', observation({ v: '19.6', f: '1,0,0' }), stamp), undefined)
+assert.equal(decode('pier', { ...bodies.pier, metadata: { id: 'wrong' } }, stamp), undefined)
+const partial = await fetchReadings(
+  sites[30],
+  async (url) => {
+    if (url.includes('marine')) throw new Error('Unavailable')
+    return url.includes('noaa') ? { ok: false } : { ok: true, json: async () => bodies.air }
+  },
+  stamp,
+)
+assert.deepEqual(Object.keys(partial), ['air'])
+assert.deepEqual(
+  await fetchReadings(
+    sites[30],
+    async () => {
+      throw Error('Offline')
+    },
+    stamp,
+  ),
+  {},
+)
+assert.deepEqual(parseReport('water 65°F, viz 10–15 ft. Swell 2 feet', site), {
+  water: 18.3,
+  vis: 3.8,
+  height: 0.6,
+})
+assert.deepEqual(parseReport('10 m of visibility. Sea temperature 24 C. Waves: 1.5 m', site), {
+  water: 24,
+  vis: 10,
+  height: 1.5,
+})
+assert.deepEqual(parseReport('air 68 F and 25 ft deep on Dec 17', site), {})
+assert.deepEqual(parseReport('vis 7m swell 2m', sites[2]), { vis: 7 })
+assert.deepEqual(parseReport('300m vis, water temp 42.1C', site), {})
+applyConditions(site, { ...data, report: { vis: 4.3, water: 16, stamp } })
+const w = snapshot(site, active(site, stamp))
+assert.equal(w.vis, 4.3)
+assert.equal(w.water, 16)
+assert.equal(sceneSite(site, w).vis, 4.3)
+assert.deepEqual(active(site, stamp + 7210000), {})
+assert.deepEqual(active(sites[30], stamp), {})
+applyConditions(site, null)
+assert.deepEqual(active(site, stamp), {})
+assert.equal(JSON.stringify(site), original)
+let total = 0,
+  coasts = 0
+for (const place of sites) {
+  const urls = endpoints(place)
+  if (place.pool || place.indoor) {
+    assert.deepEqual(urls, {})
+    assert.equal(sceneSite(place, w), place)
+    continue
+  }
+  total++
+  assert.ok(outdoor(place) && urls.air)
+  assert.equal(!!urls.sea, !place.fresh)
+  coasts += Boolean(urls.sea)
+  for (const url of [...Object.values(urls), ...communityLinks(place).map((it) => it[1])])
+    assert.equal(new URL(url).protocol, 'https:')
+  for (const height of [0, 0.1, 1.8, 12]) {
+    const surf = sceneSite(place, { ...w, height })
+    for (let i = 0; i < 80; i++) {
+      const y = displacement(surf, 0.16, -0.63, i * 0.19)
+      assert.ok(Math.abs(y) < 0.12)
+      if (place.fresh) assert.equal(y, 0)
+    }
+  }
+}
+console.log(
+  'PASS · ' +
+    total +
+    ' regional weather sites, ' +
+    coasts +
+    ' marine models, NOAA, report conversions, offline fallback, expiry and wave bounds',
+)

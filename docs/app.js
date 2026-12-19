@@ -1,4 +1,6 @@
 import { SurfaceSwim } from './drift.js'
+import { outdoor, sceneSite, snapshot } from './conditions.js'
+import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
 import { communities } from './communities.js'
 import { address, route } from './routes.js'
@@ -135,7 +137,10 @@ const safety =
   '</p>'
 function menuView() {
   if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 30 })
-  const s = sites[state.site]
+  const venue = sites[state.site]
+  const s = sceneSite(venue, snapshot(venue))
+  $('#wxButton').hidden = !outdoor(s)
+  $('#wxButton').classList.toggle('applied', !!s.weather)
   // Begin the matching waterline request while the player studies the site.
   // Keep a single prefetch and respect a browser's data-saving preference.
   if (!navigator.connection?.saveData && !globalThis.oneBreathFiles) {
@@ -167,8 +172,8 @@ function menuView() {
       s.max + ' m',
       s.pool ? 'Length' : s.id === 0 || s.id === 2 || s.indoor ? 'Max depth' : 'Line depth',
     ],
-    ['thermo', s.temp + '°C', 'Water temp'],
-    ['eye', s.vis + ' m', 'Visibility'],
+    ['thermo', Number(s.temp.toFixed(1)) + '°C', 'Water temp'],
+    ['eye', s.vis + ' m', s.weather?.vis != null ? 'Your estimate' : 'Visibility'],
   ]
   $('#conditions').innerHTML = measurements
     .map(
@@ -480,6 +485,8 @@ function setup(first = true) {
         'Dive site',
       ) +
       '</label>' +
+      (outdoor(s) ? btn('conditions.'+s.id, icon('weather',18)+
+        (snapshot(s)?'Conditions applied':'Weather, cameras and reports'), 'wxSetup') : '') +
       '<label class="field">Discipline' +
       select(
         'discipline',
@@ -717,9 +724,29 @@ async function activateAudio() {
     save()
   }
 }
+let exitWeather
+function conditions(id) {
+  const site = sites[id]
+  const origin = modal
+  share('conditions',id)
+  exitWeather = () => {
+    exitWeather = null
+    close()
+    if (origin === 'setup') return setup(false)
+    if (origin === 'siteInfo') {
+      share('info',id,true)
+      return directory.info(id)
+    }
+    if (state.site !== id) return selectSite(id)
+    menuView()
+  }
+  weatherPanel({site, show, link, esc, done:exitWeather})
+}
 function action(raw) {
   const [a, b] = raw.split('.')
+  if (a === 'conditions') return conditions(b === undefined ? state.site : +b)
   if (a === 'close') {
+    if (modal === 'conditions' && exitWeather) return exitWeather()
     if (inplay && paused) return pause(false)
     if (!inplay && !reviewing && currentPage) share(...currentPage,true)
     return close()
@@ -972,7 +999,7 @@ async function start(floating = false) {
   menu.hidden = true
   $('#world').hidden = true
   const code = state.code,
-    site = sites[state.site],
+    site = sceneSite(sites[state.site], snapshot(sites[state.site])),
     e = events[code]
   dive = new Dive({
     code,
@@ -1300,7 +1327,7 @@ function drawHud() {
             : Math.abs(delta).toFixed(1) + ' m ' + (delta > 0 ? 'ahead' : 'behind'),
     )
   }
-  setText('rate', (protocol || count ? 1 : ready ? simRate : d.playRate || 1) + '×')
+  setText('rate', (protocol || count ? 1 : simRate) + '×')
   const value = sta ? clock(d.t) : d.d.toFixed(1) + '<small> m</small>'
   if ($('#value').innerHTML !== value) $('#value').innerHTML = value
   setText('energy', Math.ceil(d.energy) + '%')
@@ -1718,6 +1745,7 @@ function recordDive() {
     firstPool,
     lighting: state.lighting,
     film: film.frames,
+    weather: d.site.weather,
     surface:
       film.frames.at(-1)?.[6] === 6
         ? {
@@ -1881,6 +1909,11 @@ function resultBody(l, just = false) {
         '</small>'
       : '') +
     (l.mouthfill != null ? '<small class="row aqua">Mouthfill used · '+clock(l.mouthfill)+' into the dive</small>' : '') +
+    (l.weather ? '<small class="row">'+icon('weather',16)+
+       esc([l.weather.manual ? 'Player estimate' : 'Regional conditions',
+          l.weather.water != null ? l.weather.water+' °C' : '',
+          l.weather.vis != null ? l.weather.vis+' m visibility' : '',
+          l.weather.height != null ? l.weather.height+' m waves' : ''].filter(Boolean).join(' · '))+'</small>' : '') +
     protocolSummary(l) +
     glideResult(l) +
     graph(l) +
@@ -1915,7 +1948,7 @@ function resultBody(l, just = false) {
         '</p>'
       : '') +
     (l.splits?.length ? '<small>Push-offs &nbsp; ' + l.splits.map(raceClock).join(' · ') + '</small>' : '') +
-    (just ? '<p class="sub">' + wisdom[(state.logs.length - 1) % wisdom.length][1] + '</p>' : '') +
+    (just && !l.blackout ? '<p class="sub">' + wisdom[(state.logs.length - 1) % wisdom.length][1] + '</p>' : '') +
     '</div>'
   )
 }
@@ -2663,6 +2696,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
           : state.target
     const kit = broadcast ? withItem(gear.find((g) => g.id === '1-7')) : fin ? withItem(fin) : state
     const item = log || demo(code, siteId, target, loadout(kit, events[code]).perks, state.system)
+    if (!log && !fin) item.weather = snapshot(place)
     if (broadcast) item.broadcast = true
     if (fin) item.tryFin = fin.name
     if (previewSite) item.preview = true
@@ -3064,6 +3098,10 @@ async function followLink() {
     if (page === 'home') return menuView()
     if (page === 'site') return selectSite(option)
     if (page === 'info') return directory.info(option)
+    if (page === 'conditions') {
+      if (state.site !== option) selectSite(option)
+      return conditions(option)
+    }
     if (page === 'preview') return review(null,true,option)
     if (page === 'surface' || page === 'float') {
       if (option !== state.site) selectSite(option)

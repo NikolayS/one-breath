@@ -33,20 +33,48 @@ function fixture(id, target, low) {
 }
 
 function geometry(w) {
+  let triangles = 0,
+    bytes = 0
   w.scene.traverse((o) => {
     if (!o.geometry) return
+    const g = o.geometry
+    triangles += ((g.index?.count ?? g.attributes.position.count) * (o.isInstancedMesh ? o.count : 1)) / 3
     for (const attr of Object.values(o.geometry.attributes)) {
       assert(attr.array.every(Number.isFinite), o.name + ' finite attributes')
+      bytes += attr.array.byteLength
     }
     if (o.geometry.index) {
+      bytes += o.geometry.index.array.byteLength
       const n = o.geometry.attributes.position.count
       assert(
         o.geometry.index.array.every((i) => i < n),
         o.name + ' face indices',
       )
     }
-    if (o.instanceMatrix) assert(o.instanceMatrix.array.every(Number.isFinite))
+    if (o.instanceMatrix) {
+      bytes += o.instanceMatrix.array.byteLength
+      assert(o.instanceMatrix.array.every(Number.isFinite))
+    }
   })
+  if (!w.dive.target) return
+  // Catch accidental multiplication of large meshes. This deliberately
+  // counts all instances, even those hidden on the current frame.
+  const limits = {
+    30: [
+      [175000, 5_000_000],
+      [65000, 2_100_000],
+    ],
+    31: [
+      [72000, 1_650_000],
+      [43000, 1_050_000],
+    ],
+    70: [
+      [80000, 1_200_000],
+      [25000, 450_000],
+    ],
+  }
+  const [tri, memory] = limits[w.dive.site.id][Number(w.low)]
+  assert(triangles <= tri && bytes <= memory, w.dive.site.name + ' geometry regression')
 }
 
 function survey(w) {

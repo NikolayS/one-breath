@@ -10,6 +10,8 @@ const arm = w.player.arms[0]
 const local = (x) => w.buoy.worldToLocal(w.player.root.localToWorld(x.clone()))
 const gap = (p) => Math.hypot(Math.hypot(p.x, p.z) - 0.465, p.y - 0.014) - 0.154
 
+let clearance = Infinity,
+  attachment = 0
 let min = 2,
   max = -2,
   kink = 0,
@@ -34,6 +36,15 @@ for (const phase of ['ready', 'count', 'protocol'])
       d.signalAt = 12.8
     }
     w.render(0)
+    const path = w.cord.geometry.attributes.position
+    for (let j = 0; j < path.count; j += 7)
+      clearance = Math.min(clearance, gap(w.buoy.worldToLocal(V().fromBufferAttribute(path, j))))
+    attachment = Math.max(
+      attachment,
+      V()
+        .fromBufferAttribute(path, 0)
+        .distanceTo(arm.mount.localToWorld(V(-0.059, 0, 0))),
+    )
     const elbow = w.player.root.localToWorld(arm.b.clone())
     const flex = (arm.c.clone().sub(arm.b).angleTo(arm.fingers[2][0].pos.clone().sub(arm.c)) * 180) / Math.PI
     if (phase !== 'protocol' || t < 1) {
@@ -72,3 +83,7 @@ assert(kink < 18, 'Resting wrist too far out of line with forearm')
 assert(held < 12, 'Mask must hang from a neutral wrist')
 assert(angular < 14, 'Hand snapped during mask transfer ' + spin)
 console.log('2250 frames of surface support passed')
+
+console.log('Tether clearance', clearance, 'eyelet gap', attachment)
+assert.ok(clearance > 0.003, 'Lanyard intersects float')
+assert.ok(attachment < 0.004, 'Lanyard detached from cuff')

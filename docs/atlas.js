@@ -177,7 +177,8 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport }) 
             water +
             (mark ? ' · Best ' + mark.result + ' m' : ' · No stamp yet') +
             '</p>' +
-            (s.indoor ? btn('guide.Deep pools', 'Compare deep pools', 'secondary') : '') +
+            (s.indoor ? btn('guide.Deep pools', 'Compare deep pools', 'secondary') :
+              btn('conditions.' + id, icon('weather',18) + 'Conditions and reports', 'secondary')) +
             btn('site.' + id, 'Select site', 'secondary') +
             '</div>'
           : '<p>Choose static, dynamic or speed in Dive setup.</p>') +

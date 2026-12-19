@@ -54,6 +54,7 @@ float noise(vec2 p){
 `
 export const common = `
 uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest;
+uniform float nearField;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
 ${valueNoise}
@@ -97,7 +98,11 @@ vec3 fogMix(vec3 c,vec3 p){
  if(mirrorPass>.5&&p.y<-.01) discard;
  vec3 r=p-cameraPosition;
  if(cameraPosition.y>0.||mirrorPass>.5) return c;
+ // In tracking views the camera may be outside the simulated visibility
+ // range. Keep the moving subject legible without clearing distant water.
  float span=max(length(r)-1.,.0);
+ span-=nearField*smoothstep(.0,1.0,span/max(.01,nearField));
+ span=max(.0,span);
  // Contrast falls off more rapidly just past the near field on the shelf.
  float atten=1.-exp(-pow(span*fog,mix(1.48,2.08,sandyShelf)));
  return mix(c,deep(normalize(r))*(1.-dusk*.82),min(.99,atten));
@@ -338,6 +343,7 @@ export class Sea {
       depth: { value: 0 },
       fade: { value: 0 },
       fog: { value: 1.96 / site.vis },
+      nearField: { value: 0 },
       isPool: { value: pool || site.indoor ? 1 : 0 },
       sandyShelf: { value: this.shelf ? 1 : 0 },
       kelpForest: { value: kelp ? 1 : 0 },

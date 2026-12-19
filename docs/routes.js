@@ -23,7 +23,7 @@ const sections = {
   },
 }
 const singles = ['setup', 'sites', 'settings', 'help', 'arch', 'monofin']
-const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview']
+const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'conditions']
 export function address(page, option) {
   if (page === 'home') return '#site-' + option
   if (venues.includes(page)) return '#' + page + '-' + option

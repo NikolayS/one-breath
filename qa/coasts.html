@@ -45,6 +45,7 @@
       import { DiveScene } from './scene.js'
       import { demo, timeline } from './film.js'
       import { V } from './ocean.js'
+      import { sceneSite } from './conditions.js'
 
       const config = new URLSearchParams(location.search),
         host = document.querySelector('main')
@@ -91,7 +92,12 @@
       }
       async function tour() {
         for (const i of selected) {
-          const site = sites[i],
+          const weather = config.has('weather') ? {
+            height: [0.18,1.7,4.6][i%3],period: [4.4,8.3,12.7][i%3],from: 23*i%360,
+            wind: i%2 ? 12 : 4,bearing:17*i%360, cover: i%2?100:38,code:i%2?63:2,
+            day:i%5?1:0,vis:[30,31,70].includes(i)?[1.2,3.4,4.3,9][i%4]:sites[i].vis
+          } : null
+          const site = sceneSite(sites[i],weather),
             code = site.pool ? 'DYN' : ['CWTB', 'CWT', 'FIM', 'CNF'][i % 4]
           const state = { ...fresh(), quality: config.get('quality') || 'Balanced', view: 0 }
           if (code === 'CWT') {
@@ -99,7 +105,7 @@
             state.equipped[1] = '1-7'
           }
           const perks = loadout(state, events[code]).perks,
-            target = site.pool ? 50 : Math.min(25, site.limit)
+            target = site.pool ? 50 : Math.min(site.id===2?40:25, site.limit)
           const d = new Dive({ site, code, target, perks }),
             film = demo(code, i, target, perks)
           const movie = timeline(film)
