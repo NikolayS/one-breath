@@ -391,7 +391,7 @@ export class Dive {
   surface() {
     if (this.phase === 'protocol' || this.finished) return
     this.phase = 'protocol'
-    this.finalDrive = this.drive
+    this.finalDrive = this.armDrive ?? this.drive
     this.v = 0
     this.drive = 0
     this.cue('surface')
@@ -495,6 +495,23 @@ export class Dive {
     const restart = this.settled && active
     if (active) this.settled = false
     this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 : 0.45)
+    // The shoulders cannot reverse direction at the instant a player
+    // re-presses during recovery. Keep the plant and speed in simulation
+    // time, but carry the motion of the hands through that change in load.
+    if (this.e.style === 'pull' || this.e.style === 'bare') {
+      // Both hands are parked by the thighs during freefall. Let the
+      // first catch after it load in time to meet the planted station.
+      if (this.freefall > 0.26) this.afterFall = 0.58
+      this.afterFall = Math.max(0, (this.afterFall || 0) - dt)
+      this.armMomentum = acceleration(
+        this.armMomentum ?? 0,
+        this.drive,
+        dt,
+        0.212 - 0.145 * smooth(this.afterFall / 0.19),
+      )
+      const contact = this.e.style === 'bare' ? smooth((this.armMomentum - 0.055) / 0.115) : 1
+      this.armDrive = this.armMomentum * contact
+    }
     const power = this.drive
     const entryRate = !this.pool && !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
     const effortPower = power * entryRate

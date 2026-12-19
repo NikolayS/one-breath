@@ -66,8 +66,8 @@ export function weatherPanel({ site, show, link, esc, done }) {
       [
         [1.2, 'Near right'],
         [3.4, 'Back right'],
-        [4.3, 'Back left'],
-        [9, 'Far left'],
+        [4.3, 'Left · 14 ft'],
+        [9.1, 'Distant · 30 ft'],
       ]
         .map(
           ([distance, name]) =>

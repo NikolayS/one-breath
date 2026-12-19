@@ -1,3 +1,4 @@
+import {drawLabel,plateTags} from './tags.js'
 import { shoal } from './shoal.js'
 import { rootCurtain } from './deadwood.js'
 import { Strata } from './strata.js'
@@ -59,25 +60,6 @@ export function sharedRenderer() {
   if (!renderer)
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
   return renderer
-}
-function drawLabel(root, text, x, y, z) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 100
-  const g = canvas.getContext('2d')
-  g.fillStyle = '#eefbff'
-  g.fillRect(0, 0, 256, 100)
-  g.fillStyle = '#09253c'
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.font = 'bold 68px Arial'
-  g.fillText(text, 128, 53)
-  const map = new T.CanvasTexture(canvas)
-  map.colorSpace = T.SRGBColorSpace
-  const m = new T.MeshBasicMaterial({ map, side: T.DoubleSide })
-  const flag = mesh(root, new T.PlaneGeometry(0.21, 0.082), m, x, y, z)
-  flag.rotation.y = PI / 2
-  return flag
 }
 function poolScene(world) {
   const { sea, scene } = world,
@@ -152,7 +134,7 @@ function rig(world) {
   for (let i = 1; i < d.target; i++) {
     if (i % 5 === 0) {
       major.push(i)
-      world.labels.push(drawLabel(r, i + ' m', 0, -i, -0.108))
+      world.labels.push(drawLabel(r, sea, i + ' m', 0, -i, -0.108))
     } else small.push(i)
   }
   function tape(stations, material, radius, height) {
@@ -176,18 +158,10 @@ function rig(world) {
   cyl(plate, orange, 0, -0.02, 0, 0.282, 0.014, 0.272, 60)
   cyl(plate, black, 0, -0.164, 0, 0.087, 0.27, 0.07)
   cyl(plate, black, 0, 0.045, 0, 0.034, 0.16)
+  const makeTag = plateTags(sea,d.target)
   for (let i = 0; i < 8; i++) {
     const a = (i * PI) / 4
-    const tag = cube(
-      plate,
-      i === 0 ? orange : cream,
-      sin(a) * 0.227,
-      0.064,
-      cos(a) * 0.227,
-      0.07,
-      0.14,
-      0.008,
-    )
+    const tag = makeTag(plate,i===0,sin(a)*.227,.064,cos(a)*.227)
     if (!i) world.tag = tag
     tag.rotation.set(0.12, a, 0.2 * sin(a))
     tag.rotation.order = 'YXZ'
@@ -562,16 +536,7 @@ export class DiveScene {
     plankton(this)
     this.player = new Athlete(this.scene, this.sea, dive.gear)
     if (!dive.pool) {
-      this.returnTag = cube(
-        this.player.root,
-        this.tag.material,
-        0.002,
-        0,
-        0,
-        0.07,
-        0.14,
-        0.008,
-      )
+      this.returnTag = mesh(this.player.root, this.tag.geometry, this.tag.material)
       this.returnTag.rotation.x = 0.23
     }
     this.horizon = new Horizon(this)
@@ -904,6 +869,8 @@ export class DiveScene {
         camAt.z = clamp(camAt.z, -24.7, 24.7)
       }
       if (hasCliff(d.site)) {
+        if (['platform','lilies','skylight'].includes(d.site.feature))
+          camAt.y = Math.max(camAt.y, -d.site.max + .16)
         // Keep the camera in front of ledges at every zoom, including in
         // portrait. Ease into the rail and compensate with a wider lens.
         const wall = (3.26 - target.z) / Math.max(0.001, camAt.z - target.z)
@@ -911,8 +878,10 @@ export class DiveScene {
         // Full circular rim at Dean's and the calcite ledge in Belize.
         // Dolly in before the camera enters either bank, widening the lens
         // to preserve framing at the user's requested zoom.
-        const radial = d.site.id === 0 || d.site.feature === 'belize'
-        const rail = radial ? (d.site.id === 0 ? 5.65 : 6.7) / distance : 1
+        const feature=d.site.feature
+        const radius=d.site.id===0?5.65:feature==='belize'?6.7
+          :d.site.water==='cenote' && feature?(['bells','kinha'].includes(feature)?3.7:4.46):Infinity
+        const rail = radius / distance
         const bank = Math.min(rail, mix(1, Math.min(1, 2.43 / distance), behind))
         const scale = Math.min(bank, Math.min(1, wall) - 0.045 * Math.max(0, 1 - Math.abs(wall - 1)/0.18)**2)
         if (scale < 1) {
@@ -1015,7 +984,7 @@ export class DiveScene {
       clamp(this.distance, 0.75, 1.86)
     const orbit =
       (d.pool ? this.player.root.rotation.y : finish ? 0.19 : chase ? -0.68 : 0.236) +
-      this.yaw + 0.74*rest -
+      (d.drift ? d.drift.gaze : this.yaw) + 0.74*rest -
       0.346 * arrival
     const above = V(
       center.x + sin(orbit) * dist,

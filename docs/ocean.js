@@ -116,7 +116,7 @@ vec3 underwater(vec3 rd){
 vec3 fogMix(vec3 c,vec3 p){
  if(mirrorPass>.5&&p.y<-.01) discard;
  vec3 r=p-cameraPosition;
- if(cameraPosition.y>0.||mirrorPass>.5) return c;
+ if((cameraPosition.y>0.&&p.y>-.18)||mirrorPass>.5) return c;
  // In tracking views the camera may be outside the simulated visibility
  // range. Keep the moving subject legible without clearing distant water.
  float span=max(length(r)-1.,.0);
@@ -320,7 +320,11 @@ export const surfaceLight = `
  }`
 const surfaceFragment = common + surfaceLight + `
  varying vec3 P;
- void main(){ gl_FragColor=vec4(surfaceLight(P),1.); }`
+ uniform float lensCrest;
+ void main(){
+   if(lensCrest<.5 && cameraPosition.y+.115*normalize(P-cameraPosition).y>lensCrest+.004) discard;
+   gl_FragColor=vec4(surfaceLight(P),1.);
+ }`
 // The menu's kelp close-up includes a foreground fish. The distant environment
 // needs an empty forest so that only the instanced fish appear during dives.
 export function waterTexture(water) {
@@ -364,6 +368,7 @@ export class Sea {
     this.indoor = site.indoor
     this.u = {
       t: { value: 0 },
+      lensCrest: {value:1},
       dusk: { value: 0 },
       mirrorPass: { value: 0 },
       depth: { value: 0 },

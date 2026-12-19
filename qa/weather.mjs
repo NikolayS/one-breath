@@ -173,26 +173,37 @@ console.log(
     ' marine models, NOAA, report conversions, offline fallback, expiry and wave bounds',
 )
 
-import {waterSound,strokeSound} from '../docs/sound.js'
-const sound = new Dive({code:'CWT',target:55,site:s})
-const above = waterSound(sound,1)
-assert.ok(above.air && above.rain>0)
-assert.ok(above.gain > waterSound({...sound,site:sites[2]},1).gain)
-sound.drift = {speed:1}
-assert.ok(waterSound(sound,1).gain>above.gain)
-sound.phase='down'
+import { waterSound, strokeSound } from '../docs/sound.js'
+const sound = new Dive({ code: 'CWT', target: 55, site: s })
+const above = waterSound(sound, 1)
+assert.ok(above.air && above.rain > 0)
+assert.ok(above.gain > waterSound({ ...sound, site: sites[2] }, 1).gain)
+sound.drift = { speed: 1 }
+assert.ok(waterSound(sound, 1).gain > above.gain)
+sound.phase = 'down'
 sound.d = 33
-assert.ok(waterSound(sound,1).cutoff<140 && waterSound(sound,1).rain===0)
+assert.ok(waterSound(sound, 1).cutoff < 140 && waterSound(sound, 1).rain === 0)
 sound.drive = 1
-sound.cycle=.25
-const pressure=strokeSound(sound)
-sound.cycle=.75
-assert.ok(pressure.gain>strokeSound(sound).gain && pressure.pan===0)
-for (const code of ['CWTB','FIM']) {
-  const fin=new Dive({site:s,code,target:30})
-  fin.cycle=.25
-  const first=strokeSound(fin)
-  fin.cycle=.75
-  assert.ok(first.pan*strokeSound(fin).pan<0)
+sound.cycle = 0.25
+const pressure = strokeSound(sound)
+sound.cycle = 0.75
+assert.ok(pressure.gain > strokeSound(sound).gain && pressure.pan === 0)
+for (const code of ['CWTB', 'FIM']) {
+  const fin = new Dive({ site: s, code, target: 30 })
+  fin.cycle = 0.25
+  const first = strokeSound(fin)
+  fin.cycle = 0.75
+  assert.ok(first.pan * strokeSound(fin).pan < 0)
 }
 console.log('PASS · CDIP 201 sample flags, stereo water, immersion, rain and propulsion')
+for (const [text, expected] of [
+  ['3 ft swell 15 ft viz, water 62F', { height: 0.9, vis: 4.6, water: 16.7 }],
+  ['10-15 ft vis 5 ft swell 61F water', { vis: 3.8, height: 1.5, water: 16.1 }],
+  ['swell 3 ft viz 15 ft water 62F', { height: 0.9, vis: 4.6, water: 16.7 }],
+  ['5m viz surf 2m sst 23C', { vis: 5, height: 2, water: 23 }],
+  ['vis 8m swell', { vis: 8 }],
+  ['surf 4 ft vis: 15 ft water: 64°F', { vis: 4.6, height: 1.2, water: 17.8 }],
+  ['3-5 ft swell 20-25 ft vis 66-67 F water', { height: 1.2, vis: 6.9, water: 19.2 }],
+])
+  assert.deepEqual(parseReport(text, site), expected, text)
+assert.deepEqual(parseReport('3m swell 12 m visibility', sites[2]), { vis: 12 })

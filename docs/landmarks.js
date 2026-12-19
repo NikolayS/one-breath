@@ -11,14 +11,28 @@ import { sandstoneLedges } from './shore-life.js'
 const { PI, sin, cos, abs } = Math
 const tau = 2 * PI
 
-// Rough limestone shaft, widening below the freshwater lens. Half-open so the
-// default camera can see the diver at any depth without crossing the rock.
+// The deformers displace even the duplicated edge vertices. Join the
+// ring before computing normals and average the two face fans there.
+function closedRows(g, segments) {
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i += segments + 1) p.setXYZ(i + segments, p.getX(i), p.getY(i), p.getZ(i))
+  g.computeVertexNormals()
+  const n = g.attributes.normal
+  for (let i = 0; i < n.count; i += segments + 1) {
+    const avg = V()
+      .fromBufferAttribute(n, i)
+      .add(V().fromBufferAttribute(n, i + segments))
+      .normalize()
+    for (const j of [i, i + segments]) n.setXYZ(j, avg.x, avg.y, avg.z)
+  }
+}
+// The camera stays inside the limestone rim, even in portrait orbit.
 function shaft(w, rng, feature) {
   const { scene, sea, low } = w
   const belize = feature === 'belize',
     pit = feature === 'pit',
     bells = feature === 'bells' || feature === 'kinha'
-  const height = belize ? 63 : w.dive.site.max + 5
+  const height = w.dive.site.max + (belize ? 20 : 7)
   const hard = sea.reefMaterial()
   hard.fragmentShader = hard.fragmentShader.replace(
     'vec3 col=albedo*paint*',
@@ -26,16 +40,7 @@ function shaft(w, rng, feature) {
    float shine=max(.0,dot(normalize(cameraPosition-P),n));
    vec3 col=vec3(.02,.095,.10)*(1.-fade*.57)+albedo*(paint+vec3(.09,.23,.2))*(1.25+.42*shine)*`,
   )
-  const wall = new T.CylinderGeometry(
-    1,
-    1,
-    height,
-    low ? 52 : 100,
-    low ? 62 : 150,
-    true,
-    PI * 0.83,
-    PI * 1.17,
-  )
+  const wall = new T.CylinderGeometry(1, 1, height, low ? 80 : 150, low ? 75 : 160, true, PI * 0.83, tau)
   const pos = wall.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
@@ -44,7 +49,7 @@ function shaft(w, rng, feature) {
       a = Math.atan2(x, z)
     const neck = 1 / (1 + Math.exp((d - (belize ? 30 : pit ? 4 : bells ? 10 : 6)) * -0.78))
     const radius =
-      (belize ? 14 : 5.6) +
+      (belize ? 14 + 20 / (1 + Math.exp(-(d - 49) * 0.48)) : 6.25) +
       (pit ? 6 : belize ? -4 : bells ? 1.55 : 2.6) * neck +
       0.49 * sin(a * 7 + d * 0.41) +
       0.21 * cos(19 * a - d * 0.63) +
@@ -52,7 +57,7 @@ function shaft(w, rng, feature) {
       rng() * 0.2
     pos.setXYZ(i, x * radius, -d, z * radius)
   }
-  wall.computeVertexNormals()
+  closedRows(wall, wall.parameters.radialSegments)
   mesh(scene, wall, hard)
   const roof = feature === 'skylight' || feature === 'kinha' || pit
   if (roof) {
@@ -63,7 +68,7 @@ function shaft(w, rng, feature) {
       const size = 1 + 0.09 * cos(4 * a) + 0.12 * sin(3 * a)
       p.setXYZ(i, p.getX(i) * size, p.getY(i) * size, -0.24 - 0.52 * rng())
     }
-    lip.computeVertexNormals()
+    closedRows(lip, 96)
     mesh(scene, lip, hard, 0, 0, 0).rotation.x = -PI / 2
   }
   if (bells || belize || feature === 'kinha' || pit) {
@@ -101,7 +106,7 @@ function shaft(w, rng, feature) {
       p.setXYZ(i, x * f, y + 0.048 * sin(9 * x + 5 * z) + 0.09 * cos(5 * z - 4 * x) * y, z * f)
     }
     lathe.computeVertexNormals()
-    const count = low ? 17 : 31
+    const count = low ? 28 : 54
     const calcite = sea.mat(0xb4af84, 0.19, 0.31)
     calcite.fragmentShader = calcite.fragmentShader.replace(
       'vec3 paint=base;',
@@ -115,7 +120,7 @@ function shaft(w, rng, feature) {
     const offsets = { kinha: 12, bells: 26, pit: 9, belize: 34 }
     const ledgeRadius = belize ? 10 : pit ? 10.5 : 6.6
     for (let i = 0; i < count; i++) {
-      const a = PI * (0.89 + (1.06 * i) / count),
+      const a = PI * 0.89 + (tau * (i + rng() * 0.51)) / count,
         r = ledgeRadius - 1.03 + rng() * 0.65
       const h = offsets[feature] + 1.04 * sin(a * 5) + rng() * 1.17,
         k = 0.54 + rng() ** 1.2 * 1.2
@@ -126,14 +131,22 @@ function shaft(w, rng, feature) {
       out.setMatrixAt(i, ob.matrix)
     }
     scene.add(out)
-    const ledge = new T.TorusGeometry(ledgeRadius + 0.3, 1.65, 14, 72, PI * 1.17)
+    const ledge = new T.TorusGeometry(ledgeRadius + 0.3, 1.65, 14, 116)
     const p2 = ledge.attributes.position
     for (let i = 0; i < p2.count; i++) {
       const x = p2.getX(i),
         y = p2.getY(i)
-      p2.setZ(i, p2.getZ(i) + 0.85 * sin(5 * Math.atan2(y, x)) + 0.45 * rng())
+      const a = Math.atan2(y, x)
+      p2.setZ(
+        i,
+        p2.getZ(i) +
+          0.85 * sin(5 * a) +
+          0.22 +
+          0.19 * cos(a * 31 + 3 * p2.getZ(i)) +
+          0.08 * sin(x * 7 + y * 9),
+      )
     }
-    ledge.computeVertexNormals()
+    closedRows(ledge, 116)
     mesh(scene, ledge, hard, 0, -offsets[feature], 0).rotation.set(-PI / 2, 0, 0.33 * PI)
   }
   if (feature === 'skylight' || feature === 'platform' || feature === 'lilies') {
@@ -292,7 +305,7 @@ export function landmarks(w) {
     shoreBed(w, w.dive.target)
     w.animalPass = shoreAnimals(w)
   }
-  if ([30,31,70].includes(site.id)) w.animalPass = coastalTraffic(w, w.animalPass)
+  if ([30, 31, 70].includes(site.id)) w.animalPass = coastalTraffic(w, w.animalPass)
   if (f === 'basalt') cliffEdge(w, rng)
   if (site.water === 'cenote' || f === 'belize') shaft(w, rng, f)
   if (site.water === 'cenote' && f !== 'lilies') lightShaft(w, rng, f)

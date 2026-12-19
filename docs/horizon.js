@@ -639,7 +639,13 @@ export class Horizon {
     if (world.impact) u.contact.value.copy(world.impact)
     c.updateMatrixWorld()
     u.unproject.value.copy(c.matrixWorld).setPosition(0, 0, 0).multiply(c.projectionMatrixInverse)
-    sea.top.visible = false
+    // During a split-level shot the submerged part of the dome still
+    // needs a water ceiling. Otherwise the whole float and the safety
+    // diver's uncovered face appear underwater until the camera cuts.
+    const crest=displacement(world.dive.site,c.position.x,c.position.z,world.time)
+    sea.u.lensCrest.value=crest
+    sea.top.visible = c.position.y < crest
+    sea.top.position.y = Math.max(.065,crest+.025)
     sea.back.visible = c.position.y < 0.16
     if (u.mirrorOn.value) {
       const m = this.cam
@@ -664,6 +670,7 @@ export class Horizon {
     r.render(scene, c)
     r.setRenderTarget(null)
     r.render(this.scene, this.ortho)
+    sea.u.lensCrest.value=1
     sea.top.visible = sea.back.visible = true
   }
   dispose() {

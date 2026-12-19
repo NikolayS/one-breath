@@ -32,7 +32,7 @@ export class Film {
       Math.round(d.d * 100),
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
-      Math.round((d.phase === 'protocol' ? d.finalDrive : d.drive) * 100),
+      Math.round((d.phase === 'protocol' ? d.finalDrive : d.armDrive ?? d.drive) * 100),
       Math.round(phase * 100),
       p,
       d.laps,
@@ -74,6 +74,7 @@ export function inspect(s, frames, second) {
   // A surface keyframe in older saves reset drive to zero in a single
   // sample. Preserve the incoming momentum for the last stroke.
   s.drive = (b[6] === 6 && b[4] === 0 ? a[4] : at(4)) / 100
+  s.armDrive = undefined
   s.finalDrive = s.drive
   s.cycle = s.filmPhase = at(5) / 100
   s.freefall = mix(a[15] || 0, b[15] || 0, frac) / 100
@@ -391,7 +392,10 @@ export function playFilm(host, state, log, done) {
     return true
   }
   get('#run').onclick = toggle
-  if (hasSurface) get('#surfaceAt').onclick = () => seek(finish)
+  if (hasSurface) get('#surfaceAt').onclick = () => {
+    if(scene.followFin) follow(false)
+    seek(finish)
+  }
   get('#keyframe').onclick = () => seek(atTime)
   orbit(cinematic)
   get('#orbit').onclick = () => orbit(!cinematic)

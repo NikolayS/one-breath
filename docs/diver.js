@@ -171,7 +171,7 @@ export function strokePose(d, cycle, time) {
     cycle,
     power: surface
       ? (d.finalDrive ?? 0) * (1 - smooth(since / 0.88))
-      : d.drive * (duck ? 1 - duck.blend * (1 - duck.kick) : 1),
+      : (d.armDrive ?? d.drive) * (duck ? 1 - duck.blend * (1 - duck.kick) : 1),
     flow: smooth(Math.abs(d.v) / 1.2) * (1 - air),
     time,
     up,

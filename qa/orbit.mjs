@@ -33,7 +33,7 @@ const angles = [
   [-0.78, 0],
 ]
 let frames = 0
-for (const id of [2, 9, 1, 0, 35, 3, 24, 42]) {
+for (const id of [2, 9, 1, 0, 35, 3, 24, 42, 37, 38, 33, 32, 36]) {
   const site = sites[id]
   const target = previewTarget(site)
   const code = 'CWTB'
@@ -41,8 +41,11 @@ for (const id of [2, 9, 1, 0, 35, 3, 24, 42]) {
   const movie = timeline(log)
   const plate = log.film.find((row) => row[6] === 1)[0] / 1000
   const samples = [plate, 5, 0.55 * plate, plate - 2, 0.5 * (plate + movie.finish), movie.finish - 4]
-  if (id === 42) samples.push(.79*plate,.88*plate,plate-1)
-  for (const [width, height, low] of [[1512, 861, false], [390, 844, true]]) {
+  if (id === 42) samples.push(0.79 * plate, 0.88 * plate, plate - 1)
+  for (const [width, height, low] of [
+    [1512, 861, false],
+    [390, 844, true],
+  ]) {
     const w = cameraScene(0)
     const { camera, player } = w
     w.host.clientWidth = w.w = width
@@ -57,14 +60,20 @@ for (const id of [2, 9, 1, 0, 35, 3, 24, 42]) {
     w.sea.reefMaterial = () => stone
     w.sea.mat = () => stone
     cliff(w)
-    if (id === 42) landmarks(w)
+    if ([35, 37, 38, 42, 33, 32, 36].includes(id)) landmarks(w)
     w.scene.updateMatrixWorld()
     // Ignore plants. Their thin branches can legitimately cross a sight line.
     const terrain = w.scene.children
       .filter((child) => child.material === stone)
       .map((mesh) => ({ mesh, bounds: new Box3().setFromObject(mesh) }))
-    assert(terrain.some(({ mesh }) => mesh.isInstancedMesh), site.name + ' missing boulders')
-    assert(terrain.some(({ mesh }) => !mesh.isInstancedMesh), site.name + ' missing wall')
+    assert(
+      terrain.some(({ mesh }) => mesh.isInstancedMesh),
+      site.name + ' missing boulders',
+    )
+    assert(
+      terrain.some(({ mesh }) => !mesh.isInstancedMesh),
+      site.name + ' missing wall',
+    )
     let blocked = 0
     for (const t of samples) {
       movie.sample(d, t)
@@ -91,9 +100,23 @@ for (const id of [2, 9, 1, 0, 35, 3, 24, 42]) {
               if (!hit) continue
               if (blocked === 0) {
                 failures.push(
-                  site.name + ' ' + width + 'px ' + t.toFixed(3) + 's ' +
-                  'yaw ' + yaw + ' pitch ' + pitch + ' distance ' + distance + ' · ' +
-                  (mesh.isInstancedMesh ? 'boulder' : 'wall') + ' at ' + hit.distance.toFixed(3) + 'm',
+                  site.name +
+                    ' ' +
+                    width +
+                    'px ' +
+                    t.toFixed(3) +
+                    's ' +
+                    'yaw ' +
+                    yaw +
+                    ' pitch ' +
+                    pitch +
+                    ' distance ' +
+                    distance +
+                    ' · ' +
+                    (mesh.isInstancedMesh ? 'boulder' : 'wall') +
+                    ' at ' +
+                    hit.distance.toFixed(3) +
+                    'm',
                 )
               }
               blocked++

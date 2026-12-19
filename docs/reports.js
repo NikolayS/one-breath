@@ -50,19 +50,51 @@ const patterns = {
 export const limits = { vis: [1, 80], height: [0, 12], water: [-2, 42] }
 const decimal = (v) => Number(v.replace(',', '.'))
 export function parseReport(text, site) {
-  const values = {}
   text = String(text).slice(0, 800)
-  for (const [name, [label, unit]] of Object.entries(patterns)) {
-    if (name === 'height' && !oceanSite(site)) continue
-    const after = new RegExp('\\b' + label + '\\b' + join + amount + '\\s*' + unit, 'i')
-    const before = new RegExp('(?:^|[^0-9.\\-])' + amount + '\\s*' + unit + join + label + '\\b', 'i')
-    const m = after.exec(text) || before.exec(text)
-    if (!m) continue
-    let n = (decimal(m[1]) + decimal(m[2] || m[1])) / 2
-    if (name === 'water') n = /f/i.test(m[3]) ? ((n - 32) * 5) / 9 : n
-    else if (!/^m/i.test(m[3])) n *= 0.3048
-    const [lo, hi] = limits[name]
-    if (n >= lo && n <= hi) values[name] = Math.round(n * 10) / 10
+  // Public reports often omit commas. Match both orders and give each
+  // measurement to one label, so “3 ft swell 15 ft viz” has two readings.
+  const readings = []
+  for (const [i, [name, [label, unit]]] of Object.entries(patterns).entries()) {
+    const tag = '\\b' + label + '\\b'
+    const quantity = amount + '\\s*' + unit
+    for (const first of [true, false]) {
+      const pattern = first ? tag + join + quantity : '(?:^|[^0-9.\\-])' + quantity + join + tag
+      for (const m of text.matchAll(new RegExp(pattern, 'gi'))) {
+        const start = m.index + (!first && !/^\d/.test(m[0]) ? 1 : 0)
+        let n = (decimal(m[1]) + decimal(m[2] || m[1])) / 2
+        if (name === 'water') n = /f/i.test(m[3]) ? ((n - 32) * 5) / 9 : n
+        else if (!/^m/i.test(m[3])) n *= 0.3048
+        const [lo, hi] = limits[name]
+        if (n >= lo && n <= hi)
+          readings.push({
+            name,
+            start,
+            end: m.index + m[0].length,
+            bit: 1 << i,
+            value: Math.round(n * 10) / 10,
+            explicit: first && /[:=]/.test(m[0]) ? 1 : 0,
+          })
+      }
+    }
   }
-  return values
+  // At most three fields, each once. Prefer explicit label separators,
+  // then retain the first complete interpretation in reading order.
+  readings.sort((a, b) => a.start - b.start || a.end - b.end)
+  let best = [],
+    score = 0
+  function visit(at, mask, selected, rank) {
+    if (rank > score) {
+      best = selected
+      score = rank
+    }
+    if (mask === 7) return
+    for (const r of readings) {
+      if (r.start < at || mask & r.bit) continue
+      visit(r.end, mask | r.bit, [...selected, r], rank + 4 + r.explicit)
+    }
+  }
+  visit(0, 0, [], 0)
+  return Object.fromEntries(
+    best.filter((r) => r.name !== 'height' || oceanSite(site)).map((r) => [r.name, r.value]),
+  )
 }

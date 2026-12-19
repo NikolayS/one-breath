@@ -1,4 +1,5 @@
 import { skyCode } from './horizon.js'
+import { strapMotion } from './strap.js'
 import * as T from './assets/three.module.min.js'
 import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.js'
 const { PI, sin, cos } = Math
@@ -220,7 +221,7 @@ function optical(body, side) {
         0.06 - 0.114 * sin(a),
       ])
     }
-    line(g, skirt, 0.004, pts, 25, 6)
+    line(g, skirt, 0.004, pts, 25, 6).userData.elastic=true
   }
 }
 // A soft, hollow skirt is narrow at the bridge and flares over the
@@ -321,6 +322,11 @@ function headgear(body) {
       [0.022, 0.702, 0.205],
       [0.022, 0.701, 0.182],
     ])
+  }
+  if (!body.safety) {
+    const elastic=o=>o.userData.elastic
+    const combined=batch(shell,sea,elastic)
+    body.moveStrap=strapMotion(combined?[combined]:shell.children.filter(elastic),origin)
   }
   batch(shell, sea)
   shell.position.copy(origin).negate()

@@ -85,3 +85,36 @@ for (const [id, code] of [
   assert.equal(d.phase, 'count')
 }
 console.log('Untimed swimming, steering, airway, return, reattachment and coral clearance passed.')
+for (const angle of [-1.9, -0.7, 1.88, 3.13, -3.13, 0, 4.75]) {
+  const w = cameraScene(0),
+    d = (w.dive = new Dive({ code: 'CWT', site: sites[31], target: 10 }))
+  const s = (d.drift = new SurfaceSwim(d))
+  w.time = 0
+  let previous,
+    peak = 0,
+    speed = 0,
+    posePeak = 0,
+    heading
+  for (let j = 0; j < 2300 && !s.done; j++) {
+    const dt = 1 / 90
+    if (j === 615) s.returnHome()
+    w.yaw = angle * Math.min(1, j / 60)
+    const x = s.x,
+      z = s.z
+    s.step(dt, true, w.yaw)
+    w.render(dt)
+    if (previous) {
+      peak = Math.max(peak, (previous.angleTo(w.camera.quaternion) * 180) / Math.PI)
+      posePeak = Math.max(posePeak, (heading.angleTo(w.player.root.quaternion) * 180) / Math.PI)
+    }
+    if (s.returning) speed = Math.max(speed, Math.hypot(x - s.x, z - s.z) / dt)
+    previous = w.camera.quaternion.clone()
+    heading = w.player.root.quaternion.clone()
+  }
+  console.log(
+    angle.toFixed(2),
+    'max camera turn, body turn, speed',
+    ...[peak, posePeak, speed].map((x) => x.toFixed(2)),
+  )
+  assert(s.done && speed < 1.56 && peak < 12 && posePeak < 12)
+}

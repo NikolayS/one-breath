@@ -168,7 +168,7 @@ function upperBody(body, p) {
   // shoulder stays mobile while the far hand supports the torso.
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) : 0
   const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
-  const yaw = rock + 0.016 * sin(time * 0.67) + orient
+  const yaw = rock + 0.016 * sin(time * 0.67) + orient + 0.265 * p.drift * power * sin(phi - 0.76)
   Hips.q.copy(xyz(-0.267 * wave * sin(phi + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
   Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78, yaw * 0.25))
@@ -315,9 +315,13 @@ function stroke(arm, p) {
         )
       : V(s * (0.372 + 0.057 * scull), 0.263 + 0.031 * sin(time * 1.72), 0.286 + 0.055 * scull)
   if (p.drift) {
-    const beat = time * 2.7
+    const beat = phi + (s < 0 ? PI : 0)
     restingHand.lerp(
-      V(s * (0.33 + 0.126 * sin(beat)), 0.21 + 0.05 * cos(beat) + 0.17 * power, 0.35 + 0.083 * cos(beat)),
+      V(
+        s * (0.33 + 0.09 * sin(beat) + 0.082 * power),
+        0.21 + 0.05 * cos(beat) + power * (0.17 + 0.41 * sin(beat)),
+        0.35 + (0.083 + 0.14 * power) * cos(beat),
+      ),
       p.drift,
     )
   }
@@ -386,7 +390,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
     target.lerp(station, hold * p.rope.grip)
     pole.lerp(V(s * 0.71, -0.49, -0.42), hold)
   }
-  const release = Math.max(smooth(remove / 0.4), p.drift)
+  const slip = smooth(p.drift / 0.44)
+  const release = Math.max(smooth(remove / 0.4), slip)
   const carrying = s < 0 ? smooth((remove - 0.85) / 0.39) : 0
   const support = s < 0 && !pool && !p.safety ? pose * (1 - release) : 0
   if (support > 0) {
@@ -449,7 +454,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const humerus = align(sideAxis, d).multiply(align(hi.unit, sideAxis))
   // Point the elbow hinge perpendicular to the actual bend plane. Merely
   // aiming the upper arm leaves the sleeve free to rotate inside out.
-  const supportHinge = p.gripFrame && s < 0 ? smooth((pose - 0.7) / 0.28) * (1 - p.drift) : 0
+  const supportHinge = p.gripFrame && s < 0 ? smooth((pose - 0.7) / 0.28) * (1 - slip) : 0
   if (supportHinge > 0) {
     const normal = d.clone().cross(fore).normalize()
     const current = arm.hinge.clone().applyQuaternion(humerus)
@@ -664,6 +669,7 @@ export function articulate(body, params) {
   body.suit.uniforms.masked.value = mask ? 1 - lift : 0
   body.facegear.position.set(-0.163 * lift, 0.112 * lift, 0.167 * lift)
   body.facegear.rotation.y = -0.51 * lift
+  body.moveStrap?.(lift)
   for (const arm of body.arms) arms(body, arm, p)
   if (body.heldMask) {
     const held = body.heldMask
