@@ -152,6 +152,7 @@ export function timeline(log) {
     d.exitBlend = early ? smooth(1 - (finish - now) / 0.95) : 0
     d.deadline = seconds
     d.presentation = d.protocol = 0
+    d.rest = log.rest || 0
     d.maskAt = d.signalAt = undefined
     d.count = 0
     if (now < 0) {

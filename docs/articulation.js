@@ -57,7 +57,7 @@ function lowerBody(body, p) {
   const legPower = power * (mono || style === 'bi' ? 1 : 0)
   const coast = p.flow * (1 - power) * (1 - entry) * (1 - turn)
   const tuck = turn * 0.82 + (p.duck ? 0 : entry * 0.94)
-  const sink = pose * (0.47 - 0.32 * p.drift * power)
+  const sink = pose * (0.47 - 0.32 * p.drift * power) * (1 - p.rest * 0.72)
   const recovery = bare ? power * pulse(f, 0.37, 0.605, 0.632, 0.82) : 0
   const sweep = bare ? power * pulse(f, 0.5, 0.64, 0.69, 0.83) : 0
   const rest = style === 'static' ? 1 : 0.19
@@ -78,7 +78,7 @@ function lowerBody(body, p) {
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 : 0.347 * sin(ph - 0.43) + 0.077
     // A hand turn can reverse simulated velocity in one step. The feet
     // remain crossed under their own momentum until the knees tuck.
-    const trail = p.pull ? (1 - turn) * (1 - pose) * (1 - entry) * (1 - p.reach) * (0.96 + 0.04*p.flow) : 0
+    const trail = p.pull ? (1 - turn) * (1 - pose) * (1 - entry) * (1 - p.reach) * (0.96 + 0.04 * p.flow) : 0
     const hip =
       trail * (0.043 + s * 0.103) +
       fin * travel +
@@ -93,7 +93,7 @@ function lowerBody(body, p) {
       0.094 +
       fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) : 0.205 + 0.202 * sin(ph + 0.65)) +
       1.53 * recovery +
-      0.71 * pose * (1 - p.drift * power) +
+      0.71 * pose * (1 - p.drift * power) * (1 - 0.74 * p.rest) +
       0.83 * turn +
       (p.duck ? 0.026 : 0.24) * entry
     const spread =
@@ -115,7 +115,11 @@ function lowerBody(body, p) {
       fin * (mono ? 0.221 : 0.165) * sin(ph - 1.88) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
     const yaw = mono ? 0 : s * (0.03 + 0.95 * sweep)
-    const ankle = xyz(pitch + 1.025 - 0.84 * recovery - 0.58 * pose, yaw, s * (mono ? 0 : 0.21 * sweep))
+    const ankle = xyz(
+      pitch + 1.025 - 0.84 * recovery - 0.58 * pose * (1 - p.rest),
+      yaw,
+      s * (mono ? 0 : 0.21 * sweep),
+    )
     lo.set(mid.to, ankle)
     leg.toes.child(lo)
     leg.end.position.copy(lo.pos)
@@ -178,7 +182,8 @@ function upperBody(body, p) {
     0.086 * power -
     0.064 * pose -
     0.135 * reach -
-    0.13 * p.breath
+    0.13 * p.breath -
+    0.072 * p.rest
   Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw + look * 0.5))
   Head.child(
     Neck,
@@ -305,6 +310,8 @@ function stroke(arm, p) {
       p.drift,
     )
   }
+  if (p.rest && s > 0)
+    restingHand.lerp(V(0.41 + 0.059 * scull, 0.023, 0.075 + 0.028 * sin(time * 1.71)), p.rest)
   hand.lerp(restingHand, smooth(pose))
   stretch *= 1 - smooth(pose)
   if (p.duck && p.duck.release > 0 && !bare) {
@@ -376,6 +383,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     pole.lerp(V(-0.55, -1, -0.6), smooth((pose - 0.32) / 0.68) * (1 - release))
     pole.y -= 0.63 * sin(PI * pose) * (1 - release)
     pole.x -= 0.41 * sin(PI * pose) * (1 - release)
+    if (p.rest) pole.applyAxisAngle(X, 1.19 * p.rest)
   }
   // Lead with the elbow, following an arc around the shoulder. Lerping
   // straight from the buoy through the shoulder made the elbow whip round.
@@ -599,6 +607,7 @@ export function articulate(body, params) {
     style,
     duck: params.duck,
     drift: params.drift || 0,
+    rest: params.rest || 0,
     freefall: params.freefall || 0,
     pinchSide: params.pinchSide || 1,
     rope: params.rope,

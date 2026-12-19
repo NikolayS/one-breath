@@ -30,6 +30,8 @@ The time of each public reading is shown in UTC. An estimate displays the time y
 
 ## Swim at the surface
 
+Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
+
 Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim**, **W** or **Space**. Drag to steer, or use **A** and **D**. Use **Back to buoy** or **T** to return. You can take photographs along the way. Time, reserve and points stay unchanged. In [Cenote Angelita](https://nikolays.github.io/one-breath/#float-2), look on the fallen tree for Steve, a fictional sleeping crocodile.
 
 ## A full dive

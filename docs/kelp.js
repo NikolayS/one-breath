@@ -112,7 +112,7 @@ function reef({ scene, sea, low, dive }, rng, bottom) {
       float edge=max(length(P-cameraPosition),max(abs(P.x),abs(P.z)));
       if(edge>7.5){
         float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
-        rock=mix(rock,underwater(normalize(P-cameraPosition)),blend);
+        rock=mix(rock,openRay(normalize(P-cameraPosition)),blend);
       }
       gl_FragColor=vec4(rock,1.);`,
       )

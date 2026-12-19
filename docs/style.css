@@ -1105,6 +1105,17 @@ input::placeholder {
 #game canvas {
   cursor: grab;
 }
+/* Conceal the temporary blue sky until both coast strips reach the GPU.
+   Always restore visibility on a slow network, even on a paused replay. */
+#game.awaitScenery::after {
+  content:'';
+  position:absolute;
+  pointer-events:none;
+  inset:0;
+  background:url('assets/mark.svg') center 47%/45px auto no-repeat,radial-gradient(#063954, #011320);
+  animation:venueReveal .16s 1.45s forwards;
+}
+@keyframes venueReveal { to {opacity:0} }
 #game canvas:active {
   cursor: grabbing;
 }
@@ -4114,6 +4125,13 @@ header nav [data-do="shop"] { color:var(--aqua) }
 #hud.drifting [data-do="rate"],
 #hud.drifting .feed {display:none}
 #hud.drifting #trainer small:empty {display:none}
+#hud.ready #rest[aria-pressed=true] {border-color:var(--aqua);color:var(--aqua)}
+@media (max-width:404px) {
+  #hud.ready .command:has(#rest:not([hidden])) button {padding-inline:8px;font-size:13px}
+}
+@media (max-width:354px) {
+  #hud.ready .command:has(#rest:not([hidden])) button {padding-inline:7px;font-size:12px}
+}
 @media (max-width: 565px) {
   #hud.ready .command button {padding-inline:14px; font-size:14px; white-space:nowrap}
   #hud.ready .command kbd {display:none}

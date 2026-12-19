@@ -230,10 +230,7 @@ const skyFragment =
    vec3 rd=normalize(P-cameraPosition);
    gl_FragColor=vec4(underwater(rd),1.);
  }`
-const surfaceFragment =
-  common +
-  `
- varying vec3 P;
+export const surfaceLight = `
  vec2 swell(vec2 uv){
    // Advect short ripples by a longer, non-periodic moving field. A
    // regular lattice is particularly conspicuous from below a deep plate.
@@ -249,7 +246,7 @@ const surfaceFragment =
    }
    return a;
  }
- void main(){
+ vec3 surfaceLight(vec3 P){
    vec3 ray=normalize(P-cameraPosition);
    float range=length(P-cameraPosition);
    vec2 a=swell(P.xz+t*vec2(.064,-.021));
@@ -293,13 +290,21 @@ const surfaceFragment =
      reflection=mix(bounce,roof*.93,window*.9)+.08*caustic(P);
      reflection=mix(deep(ray),reflection,exp(-.033*range));
    }
-   gl_FragColor=vec4(reflection*(1.-blend*.94*dusk),1.);
+   float horizon=smoothstep(59.,78.,length(P.xz-cameraPosition.xz));
+   return mix(reflection*(1.-blend*.94*dusk),env,max(horizon,smoothstep(52.,74.,depth)));
+ }
+ vec3 openRay(vec3 ray){
+   return ray.y>.001 && cameraPosition.y<0. ?
+        surfaceLight(cameraPosition+ray*((.065-cameraPosition.y)/ray.y)) : underwater(ray);
  }`
+const surfaceFragment = common + surfaceLight + `
+ varying vec3 P;
+ void main(){ gl_FragColor=vec4(surfaceLight(P),1.); }`
 // The menu's kelp close-up includes a foreground fish. The distant environment
 // needs an empty forest so that only the instanced fish appear during dives.
 export function waterTexture(water) {
   if (water === 'kelp') return 'kelp-forest'
-  return ['reef', 'dahab', 'med', 'blue', 'shaft'].includes(water) ? 'open' : water
+  return ['open','reef', 'dahab', 'med', 'blue', 'shaft'].includes(water) ? 'pelagic' : water
 }
 export class Sea {
   constructor(scene, site) {
@@ -442,7 +447,7 @@ export class Sea {
       uniforms: { ...this.u, stone: { value: texture } },
       vertexShader: vertex,
       fragmentShader:
-        common +
+        common + surfaceLight +
         `
    varying vec3 P,N;uniform sampler2D stone;
    void main(){
@@ -461,7 +466,7 @@ export class Sea {
        vec3 ray=normalize(P-cameraPosition);
        float margin=.62+noise(P.xz*.72)*1.61;
        float opacity=smoothstep(margin-.36,margin+2.7,-P.y);
-       rock=mix(underwater(ray),rock,opacity);
+       if(opacity<1.) rock=mix(openRay(ray),rock,opacity);
      }
      gl_FragColor=vec4(rock,1.);
    }`,

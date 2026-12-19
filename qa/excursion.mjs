@@ -5,13 +5,29 @@ import { sites } from '../docs/world.js'
 import { reefGarden } from '../docs/architecture.js'
 import { Group, Matrix4, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
 import { cameraScene } from './camera-scene.mjs'
+import { cliff } from '../docs/scene.js'
 import { V } from '../docs/ocean.js'
 for (const low of [true, false]) {
   const scene = new Group()
-  reefGarden({ scene, low, sea: { mat: () => new MeshBasicMaterial() } })
+  const world = {
+    scene,
+    low,
+    dive: new Dive({ code: 'CWT', site: sites[1], target: 30 }),
+    sea: { mat: () => new MeshBasicMaterial(), reefMaterial: () => new MeshBasicMaterial() },
+  }
+  cliff(world)
+  const { anchors, bushes } = reefGarden(world)
+  assert(anchors.length > 18)
   const matrix = new Matrix4()
   let top = -10
-  for (const bush of scene.children) {
+  for (const { base, rock, part, first } of anchors) {
+    bushes[part].getMatrixAt(first, matrix)
+    const planted = V(0, -0.5, 0).applyMatrix4(matrix)
+    assert(planted.distanceTo(base) < 0.00001, 'Detached stem')
+    world.reefRocks.getMatrixAt(rock, matrix)
+    assert(planted.applyMatrix4(matrix.invert()).length() < 0.83, 'Coral hovering above rock')
+  }
+  for (const bush of bushes) {
     const position = bush.geometry.attributes.position
     for (let i = 0; i < bush.count; i++) {
       bush.getMatrixAt(i, matrix)

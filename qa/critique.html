@@ -104,6 +104,9 @@
       </select>
       <label>Target <input name="target" type="number" min="5" max="720" /></label>
       <label>Yaw ° <input name="yaw" type="number" step="any" value="0" /></label>
+      <select aria-label="Lighting" name="light">
+        <option>Daylight</option><option>Dusk</option><option>Low light</option>
+      </select>
       <label
         >View
         <select name="view">
@@ -163,6 +166,7 @@
       const state = {
         ...fresh(),
         quality: 'Balanced',
+        lighting: select('light','Daylight'),
         showFPS: false,
         view: panorama || side ? 0 : view,
         motion: true,

@@ -1,7 +1,7 @@
 // A scenic reconstruction for the game. Only the approximate roof depth and
 // span use published figures. The cross sections, relief and currents are art.
 import * as T from './assets/three.module.min.js'
-import { V, group, mesh, common, vertex, randGen } from './ocean.js'
+import { V, group, mesh, common, surfaceLight, vertex, randGen } from './ocean.js'
 import { clamp, smooth } from './engine.js'
 const { PI, sin, cos, pow } = Math
 const near = 14,
@@ -91,6 +91,7 @@ const blue = `
 `
 const limestone =
   common +
+  surfaceLight +
   blue +
   `
   varying vec3 P,N;
@@ -131,7 +132,7 @@ const limestone =
     // Lift the foot of the tone curve to retain texture on the dark walls.
     color=mix(color,pow(max(color,vec3(.0)),vec3(.86,.80,.79)),smoothstep(30.,55.,-P.y));
     float waterline=smoothstep(.2,4.,-P.y);
-    if(P.y>-4.)color=mix(underwater(ray),color,waterline);
+    if(P.y>-4.)color=mix(openRay(ray),color,waterline);
     gl_FragColor=vec4(color,1.);
   }
 `

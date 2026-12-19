@@ -861,6 +861,7 @@ floaters()
 const views = ['Track', 'Chase', 'First person', 'Broadcast']
 const keycap = (x) => '<kbd>' + x + '</kbd>'
 const controls = [
+  ['R', 'Recline at the buoy. Press again to sit up, or take one breath to return upright and start the dive.'],
   [
     'Space',
     'Start the diver’s final breath. Tap for one stroke or hold to swim continuously. Release to glide.',
@@ -948,6 +949,7 @@ function freeSwim() {
   } else {
     if (state.sound) soundscape?.wake()
     dive.drift = new SurfaceSwim(dive)
+    dive.reclining = false
     scene.reset()
     share('float',dive.site.id)
   }
@@ -1082,6 +1084,7 @@ async function start(floating = false) {
       '<div id="prepState"><span></span>Surface preparation <time>00:00</time></div>' +
       '<div id="trainer" aria-live="polite"></div><div id="inhale" hidden><i></i></div><div class="command">' +
       btn('thrust', keycap('Space') + '<span id="act"></span>', 'primary', 'id="thrust"') +
+      btn('rest', '<span id="restLabel"></span>', 'secondary', 'id="rest" aria-keyshortcuts="R" hidden') +
       btn('detach', '<span id="floatLabel"></span>', 'secondary', 'id="detach" hidden') +
       btn('eq', keycap('E') + '<span id="eqLabel"></span>', 'secondary', 'id="eq"') +
       btn('turn', keycap('T') + '<span id="turnLabel"></span>', 'secondary', 'id="turn"') +
@@ -1125,6 +1128,10 @@ function loop(ts) {
   const elapsed = Math.max(0, (ts - lastFrame) / 1000),
     dt = Math.min(0.16, elapsed)
   lastFrame = ts
+  if (dive.phase === 'ready' && !scene.framing) {
+    const shift = dive.reclining ? dt / 2.13 : -dt / (dive.drift ? 0.92 : 1.52)
+    dive.rest = clamp((dive.rest || 0) + shift)
+  }
   if (dive.drift && dt > 0 && !scene.framing) {
     const s = dive.drift
     scene.yaw += s.turn * dt * 1.68
@@ -1390,6 +1397,9 @@ function drawHud() {
   const away = d.drift
   $('#hud').classList.toggle('drifting',!!away)
   $('#detach').hidden = !ready
+  $('#rest').hidden = !ready || !!away || pool
+  $('#rest').setAttribute('aria-pressed', String(!!d.reclining))
+  setText('restLabel', d.reclining ? 'Sit up' : 'Recline')
   $('#detach').disabled = !!away?.returning
   setText('floatLabel', away ? (away.returning ? 'Returning…' : pool ? 'Back to start' : 'Back to buoy') : pool ? 'Free swim' : 'Leave buoy')
   push.hidden = away ? !!away.returning : (d.automatic && !ready) || plate || wall || protocol
@@ -1638,6 +1648,11 @@ function gameAction(a, b) {
   }
   if (paused || dive.finished) return
   if (a === 'detach') return freeSwim()
+  if (a === 'rest' && dive.phase === 'ready' && !dive.drift && !dive.pool) {
+    dive.reclining = !dive.reclining
+    drawHud()
+    return
+  }
   if (a === 'signal') dive.signal(+b)
   if (a === 'turn') turnDive()
   if (a === 'eq') dive.equalize()
@@ -1686,6 +1701,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (k === 'KeyE') dive.equalize()
   if (k === 'KeyQ') dive.chargeFill()
+  if (k === 'KeyR') gameAction('rest')
   if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()
   if (k === 'KeyB') setCamera(state.view === 3 ? scene.previousView || 0 : 3)
@@ -1746,6 +1762,7 @@ function recordDive() {
     firstPool,
     lighting: state.lighting,
     film: film.frames,
+    rest: d.rest || undefined,
     weather: d.site.weather,
     surface:
       film.frames.at(-1)?.[6] === 6

@@ -77,7 +77,8 @@ export function chamber(world) {
   }
 }
 export function reefGarden(world) {
-  const { scene, sea } = world
+  const { scene, sea, reefRocks } = world
+  if (!reefRocks) return
   const colors = [0xd85e29, 0xe6973c, 0x966842, 0x827445, 0xcd7355]
   const mats = colors.map((c) => sea.mat(c, 0.09, 0.11))
   const chunks = mats.map(() => []),
@@ -85,8 +86,8 @@ export function reefGarden(world) {
   let seed = 405
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   function twig(base, h, a, left, part, depth) {
-    let to = V(base.x + h * Math.sin(a), base.y + h * Math.cos(a), base.z + h * 0.46 * (rand() - 0.94))
-    const size = 0.007 + depth * 0.006
+    const to = V(base.x + h * Math.sin(a), base.y + h * Math.cos(a), base.z - h * (0.41 + 0.51 * rand()))
+    const size = 0.005 + depth * 0.005
     ob.scale.set(size, 1, size)
     connect(ob, base, to)
     ob.updateMatrix()
@@ -95,29 +96,49 @@ export function reefGarden(world) {
     twig(to, h * (0.68 + rand() * 0.1), a - 0.15 + rand() * 0.2, -1, part, depth - 1)
     twig(to, h * (0.6 + rand() * 0.32), a + left * (0.34 + rand() * 0.4), 1, part, depth - 1)
   }
-  for (let i = 0; i < 74; i++) {
+  // Start each colony inside a real boulder. Its minimum deformed
+  // radius is .869. Work in local coordinates even for rotated rocks.
+  const mounts = []
+  const pivot = new T.Matrix4()
+  const axis = new T.Quaternion()
+  const scale = V(),
+    position = V()
+  for (let i = 0; i < reefRocks.count; i++) {
+    reefRocks.getMatrixAt(i, pivot)
+    pivot.decompose(position, axis, scale)
+    if (position.x < -10 || position.x > 5.4 || position.y < -32 || position.y > -1.35) continue
+    const base = V(rand() * 0.83 - 0.415, 0.36 + rand() * 0.47, -0.83)
+    base.applyQuaternion(axis.invert()).normalize().multiplyScalar(0.79).applyMatrix4(pivot)
+    if (base.y > -1.14 || base.z > 6.45 || base.z < 3.26) continue
+    mounts.push({ base, rock: i })
+  }
+  const count = Math.min(world.low ? 43 : 108, mounts.length)
+  const anchors = []
+  for (let i = 0; i < count; i++) {
     const stems = chunks[i % 5],
       first = stems.length
-    twig(
-      V(-8 + rand() * 9, -1 - rand() * 29, 3.92 + rand() * 0.9),
-      0.29 + rand() * 0.46,
-      rand() * 0.66 - 0.33,
-      i % 2 ? 1 : -1,
-      i % 5,
-      world.low ? 3 : 5,
-    )
-    // The branching recursion can rise several metres. Move the entire
-    // colony together, retaining the shape even with a lower detail budget.
+    const { base, rock } = mounts[i]
+    anchors.push({ base, rock, part: i % 5, first })
+    twig(base, 0.16 + rand() * 0.29, rand() * 0.66 - 0.33, i % 2 ? 1 : -1, i % 5, world.low ? 3 : 5)
+    // Shorten the entire fan about its root near the surface.
     let top = -0.58
     for (let j = first; j < stems.length; j++) {
       const m = stems[j].elements
       top = Math.max(top, m[13] + 0.5 * Math.abs(m[5]) + Math.hypot(m[1], m[9]))
     }
-    for (let j = first; j < stems.length; j++) stems[j].elements[13] -= top + 0.58
+    if (top > -0.58) {
+      const k = (-0.58 - base.y) / (top - base.y)
+      const resize = new T.Matrix4().makeScale(k, k, k).setPosition(base.clone().multiplyScalar(1 - k))
+      for (let j = first; j < stems.length; j++) stems[j].premultiply(resize)
+    }
   }
+  const bushes = []
   chunks.forEach((c, i) => {
+    if (!c.length) return
     const bush = new T.InstancedMesh(new T.CylinderGeometry(0.65, 1, 1, 5), mats[i], c.length)
     c.forEach((m, j) => bush.setMatrixAt(j, m))
     scene.add(bush)
+    bushes[i] = bush
   })
+  return { anchors, bushes }
 }

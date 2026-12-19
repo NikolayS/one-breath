@@ -362,13 +362,13 @@ function instruments(body) {
     // bezel, three buttons and a four-stroke luminous depth readout.
     const cuff = cyl(
       carrier,
-      arm.side < 0 ? sea.mat(kit.strap || 0x274153, 0.47, 0.18) : rubber,
+      arm.side < 0 ? sea.mat(kit.strap || 0x274153, 0.21, 0.035) : rubber,
       0,
       0,
       0,
-      0.043,
+      0.038,
       arm.side < 0 ? 0.043 : 0.025,
-      0.041,
+      0.04,
       24,
     )
     cuff.scale.z = 0.87
@@ -402,6 +402,17 @@ function instruments(body) {
           cube(pod, paint, 0.006 * side + 0.004 * side * (j * 2 - 1), 0, 0.011, 0.001, 0.013, 0.001)
       }
     } else {
+      // Rolled neoprene edges, a doubled webbing keeper and the small
+      // stainless eye. These all share the existing hardware draw call.
+      for (const s of [-1, 1]) {
+        const radius = 0.039 - 0.001 * s
+        const lip = cyl(carrier, rubber, 0, s * 0.0204, 0, radius + 0.0009, 0.004, radius + 0.0009)
+        lip.scale.z = 0.88
+        const welt = cyl(carrier, edge, 0, s * 0.015, 0, radius + 0.00044, 0.0015)
+        welt.scale.z = 0.873
+      }
+      cube(carrier, rubber, -0.038, 0, 0, 0.011, 0.036, 0.018)
+      cube(carrier, edge, -0.043, 0, 0, 0.006, 0.012, 0.024)
       const eye = mesh(carrier, new T.TorusGeometry(0.019, 0.003, 6, 14), edge, -0.04, 0, 0)
       eye.rotation.x = PI / 2
     }

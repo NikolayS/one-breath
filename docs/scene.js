@@ -1,3 +1,4 @@
+import { shoal } from './shoal.js'
 import { rootCurtain } from './deadwood.js'
 import { Strata } from './strata.js'
 import { waterColumn } from './layers.js'
@@ -270,6 +271,7 @@ export function cliff(world) {
     rocks.setMatrixAt(i, ob.matrix)
   }
   scene.add(rocks)
+  world.reefRocks = rocks
   if (green) rootCurtain(world)
 }
 export function plankton(world) {
@@ -540,6 +542,7 @@ export class DiveScene {
         if (dive.site.design.style === 'aquarium') fishSchool(this)
       } else {
         cliff(this)
+        this.silversides = shoal(this)
         if (dive.site.id === 2) this.steve = restingCroc(this)
         landmarks(this)
         const layers = waterColumn(dive.site.id)
@@ -566,6 +569,10 @@ export class DiveScene {
       this.returnTag.rotation.x = 0.23
     }
     this.horizon = new Horizon(this)
+    if (host.id === 'game') {
+      this.opening = true
+      host.classList.add('awaitScenery')
+    }
     this.sea.portraitReady = () => this.horizon.onLoad?.()
     this.bubbles = entryCloud(this)
     this.spray = surfaceSpray(this)
@@ -615,6 +622,8 @@ export class DiveScene {
       u = up ? smooth(atTurn / 1.68) : 0
     const turn = sin(PI * smooth(atTurn / 1.73))
     const pose = strokePose(d, 0, t)
+    const rest = ready && !pool ? smooth(d.rest || 0) * (d.phase === 'count' ? smooth((d.count - 1.31) / 1.66) : 1) : 0
+    pose.rest = rest
     const sway = 0.043 * sin(t * 0.87)
     let tilt = 0,
       roll = 0,
@@ -691,6 +700,17 @@ export class DiveScene {
       driftPose(this,pose,root,t,pacificSwell(d.site,s.x,s.z,t))
       if(pool) this.sea.u.laneA.value.copy(root.position)
     }
+    if (rest) {
+      // Lay back around the shoulder joint and keep the same grip on the
+      // tube. Let the pelvis trail behind the chin during the roll.
+      const angle = 1.26 * rest
+      const lift = 0.493 * (1 - cos(angle)) - 0.023*rest
+      const slide = 0.484 * sin(angle)
+      root.position.y += lift
+      root.position.z += slide*cos(root.rotation.y)
+      root.position.x += slide*sin(root.rotation.y)
+      root.rotation.x -= angle
+    }
     if (!pool && pose.reach > 0) {
       // Approach with the fingers just above the orange tab. Stay registered
       // to it during a wait at the plate, including the idle torso motion.
@@ -747,6 +767,7 @@ export class DiveScene {
       }
       this.steve?.(t,depth)
       this.school?.(t, depth)
+      if(this.silversides)this.silversides.visible=depth<38
       this.animalPass?.(t, depth)
       this.shadows?.[3].copy(root.position)
       const s = this.safety
@@ -835,7 +856,7 @@ export class DiveScene {
         const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
         const yaw = pool ? root.rotation.y : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
         const pitch = pool ? -0.08 - 0.25 * sin(PI * air) : -0.108 - 1.796 * entry
-        aimPitch(cam, yaw, pitch)
+        aimPitch(cam, mix(yaw,0,rest), pitch + rest*1.37)
         cam.rotateY(this.yaw * air)
         cam.rotateX(-clamp(this.pitch, -0.36, 0.64) * air)
         // Match the moving head at the end of the fold, including its roll.
@@ -906,7 +927,7 @@ export class DiveScene {
       cam.position.copy(camAt)
       cam.lookAt(target)
     }
-    if (shot > 0 && !this.followFin && !first && !airing) this.surfaceCamera(shot, t, air, target)
+    if (shot > 0 && !this.followFin && !first && !airing) this.surfaceCamera(shot, t, air, target,rest)
     if (d.drift) driftCamera(this)
     if (this.drone) runPod(this.drone, path, cam, airing)
     const framing = this.framing
@@ -930,6 +951,14 @@ export class DiveScene {
     if (cam.position.y > -0.147) this.horizon.render(this)
     else if(this.strata?.active(-cam.position.y))this.strata.render(this)
     else this.renderer.render(this.scene, cam)
+    if (this.opening) {
+      const {loaded, offshore, forest} = this.horizon.texture
+      if (cam.position.y < -0.147 || this.time > 1.6 ||
+        (loaded.value && offshore.value && (!this.horizon.canopy || forest.value))) {
+        this.host.classList.remove('awaitScenery')
+        this.opening = false
+      }
+    }
     if (!this.capturing && this.budget.sample(performance.now())) this.resize()
   }
   // Re-render at print resolution only for the exposure. toBlob snapshots
@@ -953,7 +982,7 @@ export class DiveScene {
       }
     }
   }
-  surfaceCamera(shot, t, air, target) {
+  surfaceCamera(shot, t, air, target, rest = 0) {
     const { camera: cam, dive: d } = this
     const anchor = this.player.root.position
     const finish = d.phase === 'protocol' || d.finished || d.up
@@ -965,8 +994,8 @@ export class DiveScene {
     const follow = finish ? air ** 1.45 : air ** 3.35
     const center = V(
       anchor.x - (d.pool ? 0 : finish ? (wide ? 0.14 : 0.056) : wide ? 0.48 : 0.244) * follow,
-      mix(anchor.y, 0.134 + bob + 0.173 * arrival, follow),
-      anchor.z,
+      mix(anchor.y, 0.134 + bob + 0.173 * arrival - 0.106*rest, follow),
+      anchor.z - 0.34*rest,
     )
     const chase = this.state.view === 1 && !finish
     const dist =
@@ -975,11 +1004,11 @@ export class DiveScene {
       clamp(this.distance, 0.75, 1.86)
     const orbit =
       (d.pool ? this.player.root.rotation.y : finish ? 0.19 : chase ? -0.68 : 0.236) +
-      this.yaw -
+      this.yaw + 0.74*rest -
       0.346 * arrival
     const above = V(
       center.x + sin(orbit) * dist,
-      clamp((chase ? 0.78 : 0.355) + 0.196 * arrival + bob * 2 + this.pitch * 0.61, 0.12, 1.05),
+      clamp((chase ? 0.78 : 0.355) + 0.52*rest + 0.196 * arrival + bob * 2 + this.pitch * 0.61, 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
     const aim = target.lerp(center, shot)
@@ -1003,6 +1032,7 @@ export class DiveScene {
   }
   dispose() {
     this.sea.portraitReady = null
+    if (this.opening) this.host.classList.remove('awaitScenery')
     this.strata?.dispose()
     this.horizon.dispose()
     this.budget.dispose()
