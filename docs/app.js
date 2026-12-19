@@ -1,4 +1,5 @@
 import { SurfaceSwim } from './drift.js'
+import { watchPlay } from './play-focus.js'
 import { outdoor, sceneSite, snapshot } from './conditions.js'
 import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
@@ -980,6 +981,7 @@ let frame = 0,
   scoreSaved = false,
   playHeld = false,
   simRate = 2,
+  focusBindings,
   swimPointer = null
 function setText(id, value) {
   const e = document.getElementById(id)
@@ -1198,6 +1200,19 @@ async function start(floating = false) {
     )
   if (floating === true) freeSwim()
   frame = requestAnimationFrame(loop)
+  focusBindings = new AbortController()
+  watchPlay({
+    signal: focusBindings.signal,
+    active: () => inplay && !paused && !dive.finished,
+    timed: () => dive.phase !== 'ready',
+    pause,
+    releaseKeys() {
+      if (dive.drift) dive.drift.turn = 0
+      // A captured thumb still owns the stroke during a focus change.
+      playHeld = false
+      if (!swimPointer || !thrust.hasPointerCapture(swimPointer.id)) powerUp()
+    },
+  })
 }
 function loop(ts) {
   if (!inplay || paused || !scene) return
@@ -1669,7 +1684,7 @@ function drawHud() {
 function absFocus(d) {
   return Math.abs(d.focus - 0.5) < 0.19
 }
-function pause(value = true) {
+function pause(value = true, background = false) {
   if (!inplay || !scene || dive.finished || value === paused) return
   paused = value
   if (dive.drift) dive.drift.turn = 0
@@ -1677,8 +1692,9 @@ function pause(value = true) {
   powerUp()
   cancelAnimationFrame(frame)
   if (paused) {
-    cameraControls?.close()
     soundscape?.mute()
+    if (background) return
+    cameraControls?.close()
     show(
       'pause',
       'Paused',
@@ -1696,7 +1712,7 @@ function pause(value = true) {
         '</div>',
     )
   } else {
-    close()
+    if (!background) close()
     activateAudio()
     lastFrame = performance.now()
     frame = requestAnimationFrame(loop)
@@ -1704,6 +1720,7 @@ function pause(value = true) {
 }
 function leave(switchingSite = false) {
   inplay = false
+  focusBindings?.abort()
   cancelAnimationFrame(frame)
   powerUp()
   close()
@@ -1810,13 +1827,6 @@ document.addEventListener('keyup', (e) => {
     powerUp()
     if (inplay) e.preventDefault()
   }
-})
-window.addEventListener('blur', () => {
-  powerUp()
-  if (inplay && !paused && scene && !dive.finished) pause()
-})
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && inplay) pause()
 })
 
 const tabs = (a, opts, cur) =>

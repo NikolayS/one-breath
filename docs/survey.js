@@ -1,5 +1,6 @@
 import { Horizon } from './horizon.js'
 import { FrameBudget } from './performance.js'
+import { watchPlay } from './play-focus.js'
 import * as T from './assets/three.module.min.js'
 import { V, Sea } from './ocean.js'
 import { Athlete } from './diver.js'
@@ -342,6 +343,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
     if ($(id).textContent !== v) $(id).textContent = v
   }
   let drag = null,
+    swimPointer = null,
     scheduled = 0,
     stamp = performance.now(),
     paused = false,
@@ -395,6 +397,7 @@ export function explore(host, state, zone, kit, save, done, audio) {
   }
   function reset() {
     for (const name of Object.values(keymap)) controls[name] = 0
+    swimPointer = null
     drag = null
   }
   function stop() {
@@ -405,11 +408,11 @@ export function explore(host, state, zone, kit, save, done, audio) {
     host.innerHTML = ''
     done()
   }
-  function pause(value = !paused) {
+  function pause(value = !paused, background = false) {
     if (value === paused) return
     reset()
     paused = value
-    $('sPause').hidden = !paused
+    $('sPause').hidden = !paused || background
     if (value) {
       cancelAnimationFrame(scheduled)
       view.budget.suspend()
@@ -474,13 +477,19 @@ export function explore(host, state, zone, kit, save, done, audio) {
   for (const [id, fn] of Object.entries(actions)) $(id).onclick = fn
   $('sSwim').onpointerdown = (e) => {
     e.preventDefault()
+    if (paused || swimPointer !== null) return
     $('sSwim').setPointerCapture(e.pointerId)
+    swimPointer = e.pointerId
     hold('swim', 1)
   }
   $('sSwim').onlostpointercapture =
     $('sSwim').onpointerup =
     $('sSwim').onpointercancel =
-      () => hold('swim', 0)
+      (e) => {
+        if (e.pointerId !== swimPointer) return
+        swimPointer = null
+        hold('swim', 0)
+      }
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId)
     drag = [e.clientX, e.clientY]
@@ -525,10 +534,6 @@ export function explore(host, state, zone, kit, save, done, audio) {
   })
   on(window, 'keyup', (e) => {
     if (keymap[e.code]) hold(keymap[e.code], 0)
-  })
-  on(window, 'blur', () => pause(true))
-  on(document, 'visibilitychange', () => {
-    if (document.hidden) pause(true)
   })
   function capture(best) {
     shot = false
@@ -651,6 +656,15 @@ export function explore(host, state, zone, kit, save, done, audio) {
     scheduled = requestAnimationFrame(frame)
   }
   scheduled = requestAnimationFrame(frame)
+  watchPlay({
+    signal: abort.signal,
+    active: () => !paused,
+    pause,
+    releaseKeys() {
+      for (const name of Object.values(keymap)) controls[name] = 0
+      if (swimPointer !== null) controls.swim = 1
+    },
+  })
   return () => {
     stop()
     return true

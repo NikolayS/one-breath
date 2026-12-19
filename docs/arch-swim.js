@@ -8,6 +8,7 @@ import { archReef, section, archSpan } from './arch.js'
 import { clamp, smooth, mix } from './engine.js'
 import { sites } from './world.js'
 import { FrameBudget } from './performance.js'
+import { watchPlay } from './play-focus.js'
 import { icon } from './icons.js'
 
 const { sin, cos, atan2, hypot, PI } = Math
@@ -315,17 +316,17 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     host.replaceChildren()
     done()
   }
-  function pause(value) {
+  function pause(value, background = false) {
     if (paused === value || closed) return
     paused = value
     stopInput()
-    pausePanel.hidden = !paused
-    hud.hidden = paused
+    pausePanel.hidden = !paused || background
+    hud.hidden = paused && !background
     if (paused) {
       cancelAnimationFrame(frame)
       view.budget.suspend()
       audio?.mute()
-      find('#aResume').focus()
+      if (!background) find('#aResume').focus()
     } else {
       audio?.wake()
       prev = 0
@@ -382,14 +383,16 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
   })
   on(swim, 'pointerdown', (e) => {
     if (paused || manual !== null) return
+    e.preventDefault()
     swim.setPointerCapture(e.pointerId)
     manual = e.pointerId
     s.cruise = 0
     audio?.wake()
   })
-  on(swim, 'lostpointercapture', (e) => {
-    if (e.pointerId === manual) manual = null
-  })
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    on(swim, event, (e) => {
+      if (e.pointerId === manual) manual = null
+    })
   const shortcuts = { KeyC: changeView, KeyR: reverse, KeyF: photo, KeyG: toggle }
   const held = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']
   on(document, 'keydown', (e) => {
@@ -409,10 +412,6 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     }
   })
   on(document, 'keyup', (e) => keys.delete(e.code))
-  on(window, 'blur', () => pause(true))
-  on(document, 'visibilitychange', () => {
-    if (document.hidden) pause(true)
-  })
   on(host, 'pointerdown', () => {
     if (!paused) audio?.wake()
   })
@@ -463,6 +462,12 @@ export function exploreArch(host, state, kit, style, save, done, audio) {
     frame = requestAnimationFrame(tick)
   }
   frame = requestAnimationFrame(tick)
+  watchPlay({
+    signal: bindings.signal,
+    active: () => !paused && !closed,
+    pause,
+    releaseKeys: () => keys.clear(),
+  })
   return () => {
     exitSwim()
     return true
