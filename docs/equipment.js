@@ -1,0 +1,316 @@
+import { brands } from './brands.js'
+export const slots = [
+  ['Bifins', 'Training bifins', 'speed', 12, 'CWTB, DYNB and VWT'],
+  ['Monofins', 'Club monofin', 'speed', 12, 'CWT, DYN and speed'],
+  ['Masks', 'Low-volume mask', 'eq', 16, 'Depth events'],
+  ['Wetsuits', 'Reef 3 mm', 'eff', 12, 'All events'],
+  ['Computers', 'Basic timer', 'pace', 20, 'All events'],
+  ['Lanyards', 'Wrist lanyard', 'glide', 5, 'Depth events'],
+  ['Nose clips', 'Standard clip', 'eff', 6, 'Pool events'],
+  ['Belts', 'Rubber belt', 'eff', 10, 'Depth events'],
+  ['Neck weights', 'Pool collar', 'glide', 10, 'Pool distance and speed'],
+  ['Fin bags', 'Long blade sleeve', 'pace', 8, 'All events'],
+  ['Buoys', 'Line float', 'pace', 10, 'Depth events'],
+  ['Snorkels', 'Open tube', 'pace', 5, 'Surface kit for all events'],
+]
+export const bonus = {
+  speed: 'propulsion',
+  eq: 'EQ window',
+  eff: 'efficiency',
+  pace: 'credit bonus',
+  glide: 'less drag',
+}
+const products = [
+  [
+    ['SEAC', 'Motus'],
+    ['C4 Carbon', 'UP'],
+    ['BlackTech', 'Ice'],
+    ['Breier', 'FD 820 C8'],
+    ['Pathos', 'Ultimate'],
+    ['Molchanovs', 'PRO Bifins 3'],
+    ['Alchemy', 'V3-30'],
+  ],
+  [
+    ['FINIS', 'Competitor'],
+    ['GoldFin', 'Hyper'],
+    ['Double K', 'Delfit'],
+    ['WaterWay', 'Freediving Glide'],
+    ['Leaderfins', 'Hyper Carbon'],
+    ['CETMA Composites', 'Taras'],
+    ['Molchanovs', 'PRO Monofin 4X'],
+  ],
+  [
+    ['OMER', 'Alien'],
+    ['Adreno', 'Poseidon'],
+    ['Cressi', 'Atom'],
+    ['GULL', 'Anelia'],
+    ['Epsealon', 'Freezone'],
+    ['Octopus Freediving', 'Fluid Goggles 2.0'],
+    ['Hektometer', '2.0'],
+  ],
+  [
+    ['Beuchat', 'Zento'],
+    ['Fourth Element', 'Surface'],
+    ['Apnea Greece', 'Spirit'],
+    ['Orca', 'Zen V2'],
+    ['BESTDIVE', 'Smooth-Skin Classic'],
+    ['Trudive', 'Glide Skin Classic'],
+    ['Oceaner', 'Comp'],
+  ],
+  [
+    ['Mares', 'Smart Apnea'],
+    ['Cressi', 'Nepto'],
+    ['Suunto', 'D4f'],
+    ['ATMOS', 'Mission One'],
+    ['Shearwater', 'Teric'],
+    ['Oceanic', 'Oceanic+ • Apple Watch Ultra'],
+    ['Garmin', 'Descent Mk3'],
+  ],
+  [
+    ['2bFree', 'Open Water'],
+    ['29/71', 'Series 2'],
+    ['Octopus Freediving', 'Competition'],
+  ],
+  [
+    ['Equalization Academy', 'EA'],
+    ['Apneautic', 'Nose Clip Pro'],
+  ],
+  [
+    ['Abyss', 'Reef buckle'],
+    ['Abyss', 'Streamline belt'],
+    ['Abyss', 'Race belt'],
+  ],
+  [
+    ['Deep Dive Xtasy', 'DDX'],
+    ['Lobster', 'Original'],
+  ],
+  [
+    ['Cressi', 'Piovra Dry', 'https://store.cressi.com/products/piovra-dry-backpack'],
+    ['Flipper', 'Wheeled hard case'],
+  ],
+  [
+    ['Subea', 'FRD 500 Deep 20'],
+    ['Molchanovs', 'CORE Buoy', 'https://www.molchanovs.com/products/core-freediving-buoy'],
+  ],
+  [
+    ['Mares', 'Dual', 'https://www.mares.com/en_US/product/dual-12'],
+    ['Cressi', 'Corsica', 'https://store.cressi.com/en-fr/products/psn0004'],
+  ],
+]
+// Preserve save IDs and the original upgrade scale as equipment is added.
+// A few entries use a material or workshop description in place of a model name.
+const alternatives = [
+  [
+    ['Carbonio GFT', 'Apnea90'],
+    ['Deep Apnea', 'Euros'],
+    ['DiveR', 'Handmade carbon'],
+    ['Freediver Shop', 'Full rail blades'],
+    ['H. Dessault', 'Fast HD'],
+    ['HammerHead', 'Kaudal'],
+    ['Iceberg', 'Pure Carbon'],
+    ['IST', 'Fathom Blue'],
+    ['M Technic', 'Soft carbon'],
+    ['Moana Waterman', 'Multi-axis carbon'],
+    ['Neptonics', 'Featherlite blades'],
+    ['Penetrator Fins', 'Ghost'],
+    ['Prussian Blue', 'PB-50'],
+    ['Saekodive', '2950 Tattoo'],
+    ['Spetton', 'Anniversary HT50'],
+    ['UltraFins', 'Carbon'],
+    ['Wettie', 'Replaceable blades'],
+  ],
+  [
+    ['Bondarev', 'Custom carbon'],
+    ['Powerfins', 'Carbon Performance'],
+    ['SpecialFins', 'Carbon monofin'],
+    ['SpeedFins', 'Hyper'],
+  ],
+  [
+    ['Aropec', 'M2-HF16'],
+    ['EVO', 'Flex'],
+    ['Evolve', 'FREEQ Deep'],
+    ['Imersion', 'Freediving Spirit'],
+    ['JBL Spearguns', 'Seeker'],
+    ['MAKO', 'Competitor'],
+    ['Ocean Hunter', 'Chameleon 2.0'],
+    ['Picasso', 'Infima'],
+    ['Problue', 'MS-249'],
+    ['RIFFE', 'Mantis'],
+    ['Rob Allen', 'Cubera'],
+    ['Scorpena', 'Apnea F1'],
+    ['Seasub', 'Sniper'],
+    ['Sigalsub', 'Sauron'],
+    ['Speardiver', 'Stealth'],
+    ['SpearPro', 'Deep'],
+    ['Sporasub', 'Mystic'],
+    ['Subea', 'FRD 120'],
+    ['Tilos', 'Titanica'],
+    ['TUSA', 'Lapis'],
+    ['XS Scuba', 'Ethos'],
+  ],
+  [
+    ['Abysse', 'Lotte'],
+    ['Elios Sub', 'Custom pool suit'],
+    ['MolaMola', 'Custom apnea suit'],
+    ['Polosub', 'Smooth skin'],
+    ['Seaquel', 'Signature'],
+    ['Waihana', 'Tropicam Black'],
+    ['Yamamoto', 'Custom suit · #45 PRO foam'],
+    ['Yazbeck', 'Freedive Training'],
+  ],
+  [
+    ['Aeris', 'F10'],
+    ['Amazfit', 'T-Rex Dual Solar'],
+    ['Aqualung', 'i200C'],
+    ['CREST', 'CR-F'],
+    ['Deep6', 'Excursion'],
+    ['Deepblu', 'COSMIQ+ Gen 5'],
+    ['DiveBud', 'Audible computer'],
+    ['Divesoft', 'Freedom+'],
+    ['Huawei', 'Watch Ultimate'],
+    ['North Edge', 'Aqua'],
+    ['Ratio', 'iDive'],
+    ['Salvimar', 'One Plus SensorPro'],
+    ['Scubapro', 'A2'],
+    ['SEAC', 'Driver'],
+  ],
+  [],
+  [],
+  [
+    ['Cressi', 'Marseille', 'https://store.cressi.com/products/pdb0007'],
+    ['Molchanovs', 'CORE Silicone', 'https://us.molchanovs.com/products/core-silicone-weight-belt'],
+  ],
+]
+const palette = [0x48e0e0, 0xf7c647, 0xf2704f, 0xebeff6, 0x6896fc, 0x96ff99, 0x94faff, 0xff8257]
+export const gear = slots.flatMap(([slot, base, stat, top], s) =>
+  [['Abyss', base], ...products[s], ...(alternatives[s] || [])].map(([brand, name, source], i) => {
+    const alt = i > products[s].length,
+      model = i === 0 ? 0 : 1 + ((i - 1) % 7)
+    const r = alt ? (3 + ((i * 7 + s * 13) % 17)) / 20 : i / products[s].length
+    const price = i ? Math.round((200 + 1800 * r * r) / 25) * 25 : 0
+    const ref = source
+      ? { source, note: 'See the manufacturer’s specifications for this item.' }
+      : brands.find((x) => x.name === brand)
+    // Alternative cuts trade a little specialization for an additional perk.
+    const extra = !alt
+      ? null
+      : s === 4
+        ? { stat: 'eff', val: 1 }
+        : s === 0 || s === 1
+          ? { stat: 'glide', val: 2 }
+          : { stat: 'pace', val: 3 }
+    return {
+      id: s + '-' + i,
+      s,
+      brand,
+      name,
+      slot,
+      stat,
+      val: Math.round(top * r),
+      price,
+      model,
+      art: s < 9 ? s : 3 * (s - 9) + i,
+      extra,
+      color: palette[model],
+      ref,
+    }
+  }),
+)
+export function applies(s, ev) {
+  return [
+    ev.style === 'bi',
+    ev.style === 'mono',
+    !ev.pool,
+    true,
+    true,
+    !ev.pool,
+    ev.pool,
+    !ev.pool,
+    ev.pool && ev.style !== 'static',
+    true,
+    !ev.pool,
+    true,
+  ][s]
+}
+export function extendKit(state) {
+  for (let i = 0; i < slots.length; i++) {
+    const id = i + '-0'
+    if (!state.owned.includes(id)) state.owned.push(id)
+    if (!gear.find((g) => g.id === state.equipped[i] && g.s === i && state.owned.includes(g.id)))
+      state.equipped[i] = id
+  }
+  return state
+}
+export function loadout(state, ev) {
+  const set = slots.map(
+    (_, i) =>
+      gear.find((g) => g.s === i && g.id === state.equipped[i] && state.owned.includes(g.id)) ||
+      gear.find((g) => g.s === i),
+  )
+  const perks = {
+    eff: Math.min(0.1, state.completed.length * 0.01),
+    suitModel: set[3].model,
+    finModel: set[+(ev.style === 'mono')].model,
+    buoy: [0xff5527, 0xffdf12, 0xff163d][set[10].model],
+    suit: set[3].color,
+    watch: set[4].price ? set[4].color : 0xffc435,
+    mask: set[2].color,
+    fin: set[+(ev.style === 'mono')].color,
+    strap: set[5].color,
+    collar: applies(8, ev) && set[8].price ? set[8].color : null,
+    belt: !ev.pool && set[7].price ? set[7].color : 0x070d12,
+    clip: ev.pool && set[6].price ? set[6].color : null,
+  }
+  for (const g of set) {
+    if (!applies(g.s, ev)) continue
+    for (const perk of [g, g.extra]) if (perk) perks[perk.stat] = (perks[perk.stat] || 0) + perk.val / 100
+  }
+  const tune = state.tune || {}
+  if (tune.color) {
+    const c = [0, 0x52f5e7, 0xff774a, 0xf6da56, 0xa8a6ff, 0xfefefe][tune.color]
+    if (c) perks.suit = perks.fin = perks.mask = perks.livery = c
+  }
+  const blade = ev.style === 'bi' || ev.style === 'mono'
+  perks.flex = blade ? tune.flex || 0 : 0
+  perks.neoprene = tune.neoprene || 0
+  perks.trim = !ev.pool ? tune.trim || 0 : 0
+  if (perks.flex) {
+    perks.speed = (perks.speed || 0) + 0.052 * perks.flex
+    perks.eff -= 0.042 * perks.flex
+  }
+  return { set, perks }
+}
+export function fresh() {
+  const kit = slots.map((_, i) => i + '-0')
+  return {
+    credits: 1250,
+    owned: [...kit],
+    equipped: kit,
+    site: 0,
+    code: 'CWTB',
+    target: 30,
+    mode: 'Training',
+    tour: -1,
+    completed: [],
+    logs: [],
+    sound: false,
+    rate: 2,
+    quality: 'Auto',
+    assist: false,
+    lighting: 'Daylight',
+    contrast: false,
+    view: 0,
+    motion: true,
+  }
+}
+export function buy(state, id) {
+  const g = gear.find((x) => x.id === id)
+  if (!g) return false
+  if (!state.owned.includes(id)) {
+    if (state.credits < g.price) return false
+    state.credits -= g.price
+    state.owned.push(id)
+  }
+  state.equipped[g.s] = id
+  return true
+}

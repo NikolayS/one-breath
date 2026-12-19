@@ -1,0 +1,699 @@
+import * as T from './assets/three.module.min.js'
+import { Sea, V, group, mesh, cyl, ell, cube, line, connect, randGen } from './ocean.js'
+import { entryCloud } from './effects.js'
+import { Athlete, strokePose } from './diver.js'
+import { chamber, reefGarden } from './architecture.js'
+import { landmarks } from './landmarks.js'
+import { clamp, mix, smooth } from './engine.js'
+const { PI, sin, cos, abs } = Math
+const up = V(0, 1, 0),
+  forward = V(0, 0, 1)
+let renderer
+export function sharedRenderer() {
+  if (!renderer)
+    renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
+  return renderer
+}
+function drawLabel(root, text, x, y, z) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 100
+  const g = canvas.getContext('2d')
+  g.fillStyle = '#eefbff'
+  g.fillRect(0, 0, 256, 100)
+  g.fillStyle = '#09253c'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = 'bold 68px Arial'
+  g.fillText(text, 128, 53)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const m = new T.MeshBasicMaterial({ map, side: T.DoubleSide })
+  const flag = mesh(root, new T.PlaneGeometry(0.21, 0.082), m, x, y, z)
+  flag.rotation.y = PI / 2
+  return flag
+}
+function poolScene(world) {
+  const { sea, scene } = world,
+    tiles = sea.poolMaterial()
+  cube(scene, tiles, 0, -2.56, 0, 28, 0.12, 50)
+  for (const s of [-1, 1]) cube(scene, tiles, 0, -1.25, s * 25.05, 28, 2.5, 0.1)
+  const yellow = sea.mat(0xffbd18, 0.25, 0.55),
+    red = sea.mat(0xff4027, 0.3, 0.57),
+    blue = sea.mat(0x097ac1, 0.52, 0.34)
+  const floats = [[], [], []],
+    m = new T.Object3D()
+  for (let i = -4; i <= 4; i++) {
+    for (let j = 0; j < 380; j++) {
+      const z = -25 + ((j + 0.5) * 50) / 380
+      m.position.set(i * 2.5 + 1.25, -0.025, z)
+      m.rotation.x = PI / 2
+      m.updateMatrix()
+      floats[abs(z) > 20 || j % 38 < 2 ? 1 : i < 0 ? 0 : 2].push(m.matrix.clone())
+    }
+  }
+  floats.forEach((a, i) => {
+    const obj = new T.InstancedMesh(
+      new T.CylinderGeometry(0.068, 0.068, 0.116, 12),
+      [yellow, red, blue][i],
+      a.length,
+    )
+    a.forEach((mt, j) => obj.setMatrixAt(j, mt))
+    scene.add(obj)
+  })
+}
+// Both lanes use the same continuous, metre-based turn and surface motion.
+function poolMotion(d, root, lane, t, ready) {
+  const finish = d.phase === 'protocol' || d.finished
+  const lap = d.laps % 2 ? -1 : 1,
+    along = clamp(d.d - d.laps * 50, 0, 50),
+    since = d.t - d.turnAt
+  const entering = smooth(Math.min(d.t, d.sprint ? since : Infinity) / 0.94)
+  const floating =
+    d.sta || ready
+      ? 1
+      : finish
+        ? smooth(Math.max(0, 15 - d.deadline) / 0.82)
+        : d.recover
+          ? smooth(d.wallTime / 0.82)
+          : 0
+  const bodyLift = Math.max(floating, 1 - entering)
+  const z = d.sta ? 0 : lap * (along * 0.948 - 23.7 + (d.laps ? 0 : 0.6 * (1 - smooth(along / 2))))
+  const y = mix(-1.23 + 0.055 * sin(d.cycle * PI * 2), -0.33 + 0.043 * sin(t * 0.87), bodyLift)
+  root.position.set(lane + 0.06 * sin(t), y, z)
+  root.rotation.order = 'YXZ'
+  root.rotation.set(
+    PI / 2 + 0.075 * d.drive * sin(d.cycle * PI * 2),
+    d.laps * PI - PI * (1 - smooth(since / 0.94)),
+    0,
+  )
+}
+function rig(world) {
+  const { scene, sea, dive: d } = world,
+    r = (world.lineGroup = group(scene, 0, 0, -0.49))
+  const glow = sea.u.dusk.value > 0.8
+  const cream = sea.mat(glow ? 0x64ffd6 : 0xeff8e1, 0.4, glow ? 1.18 : 0.41, 2),
+    black = sea.mat(0x0d1520),
+    orange = sea.mat(0xff5527, 0.35, 0.76),
+    metal = sea.mat(0x8ca1a4, 1, 0.19)
+  cyl(r, cream, 0, -d.target * 0.5 - 0.414, 0, 0.0105, d.target + 0.89, 0.0105, 10)
+  const buoy = mesh(
+    r,
+    new T.TorusGeometry(0.465, 0.154, 20, 64),
+    sea.mat(d.gear.buoy || 0xff5527, 0.35, 0.76),
+    0,
+    0.014,
+    0,
+  )
+  buoy.rotation.x = PI / 2
+  for (let i = 0; i < 4; i++) {
+    const a = i * PI * 0.5
+    const w = group(r, cos(a) * 0.46, 0, sin(a) * 0.46)
+    w.rotation.y = -a
+    cube(w, black, 0, 0, 0, 0.31, 0.3, 0.055)
+    connect(cyl(r, black, 0, 0, 0, 0.012, 1), w.position, V(0, -0.52, 0))
+  }
+  cyl(r, metal, 0, -0.5, 0, 0.033, 0.078)
+  for (let i = 1; i < d.target; i++) {
+    cyl(r, i % 5 === 0 ? orange : black, 0, -i, 0, 0.012, i % 5 === 0 ? 0.14 : 0.03, 0.012, 10)
+    if (i % 5 === 0) {
+      cyl(r, cream, 0, -i, 0, 0.0121, 0.024)
+      world.labels.push(drawLabel(r, i + ' m', 0, -i, -0.108))
+    }
+  }
+  const stripe = []
+  for (let k = 0; k <= 88; k++)
+    stripe.push([0.011 * cos((k * PI) / 4), -d.target - 0.84 + (2.62 * k) / 88, 0.011 * sin((k * PI) / 4)])
+  line(r, orange, 0.0064, stripe, 168, 6)
+  ell(r, orange, 0, -d.target + 0.056, 0, 0.059, 0.061, 0.059)
+  const plate = (world.plate = group(r, 0, -d.target - 0.959, 0))
+  cyl(plate, sea.mat(0xfafae7, 0.25, 0.46), 0, 0, 0, 0.284, 0.023, 0.28, 64)
+  cyl(plate, orange, 0, -0.02, 0, 0.282, 0.014, 0.272, 60)
+  cyl(plate, black, 0, -0.164, 0, 0.087, 0.27, 0.07)
+  cyl(plate, black, 0, 0.045, 0, 0.034, 0.16)
+  for (let i = 0; i < 8; i++) {
+    const a = (i * PI) / 4
+    const tag = cube(
+      plate,
+      i === 0 ? orange : cream,
+      sin(a) * 0.227,
+      0.064,
+      cos(a) * 0.227,
+      0.07,
+      0.14,
+      0.008,
+    )
+    if (!i) world.tag = tag
+    tag.rotation.set(0.12, a, 0.2 * sin(a))
+    tag.rotation.order = 'YXZ'
+  }
+  ell(plate, black, 0.205, 0.035, 0, 0.047, 0.044, 0.044)
+  const ring = (world.ring = group(r))
+  mesh(ring, new T.TorusGeometry(0.041, 0.006, 10, 25), metal).rotation.x = PI * 0.4
+  world.cord = cyl(scene, black, 0, 0, 0, 0.004, 1, 0.004, 8)
+  if (d.sled) {
+    const sled = (world.sled = group(r))
+    if (d.code === 'SKA') {
+      ell(sled, sea.mat(0xb7a795, 0.18), 0, 0, 0, 0.22, 0.054, 0.32)
+      cyl(sled, black, 0, 0, 0, 0.03, 0.134)
+    } else {
+      cyl(sled, metal, 0, 0, 0, 0.035, 0.64)
+      const h = cyl(sled, metal, 0, 0.22, 0, 0.022, 0.7)
+      h.rotation.z = PI / 2
+      for (let i of [-1, 1]) {
+        const grip = cyl(sled, black, i * 0.22, 0.22, 0, 0.025, 0.18)
+        grip.rotation.z = PI / 2
+      }
+      cyl(sled, orange, 0, -0.24, 0, 0.132, 0.22)
+    }
+    if (d.code === 'NLT') world.bag = ell(r, orange, 0, 0, 0, 0.285, 0.49, 0.285)
+  }
+}
+function cliff(world) {
+  const { scene, sea, dive, low } = world,
+    rng = randGen(127 + dive.site.id * 311)
+  const lake = dive.site.water === 'lake',
+    green = dive.site.water === 'cenote',
+    coast = ['dahab', 'blue', 'reef', 'med'].includes(dive.site.water)
+  if (!coast && !green && !lake) return
+  const material = sea.reefMaterial()
+  // A rough vertical cliff with a recessed neck, ledges and a ragged silhouette.
+  const span = Math.min(dive.target + 22, dive.site.id === 0 ? 46 : green ? 50 : 68),
+    cols = low ? 40 : 90,
+    rows = Math.floor((low ? 2 : 4) * span)
+  const geo = new T.PlaneGeometry(30, span, cols, rows)
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i),
+      y = pos.getY(i) - span / 2 + 0.15
+    let neck = dive.site.id === 0 ? smooth((-y - 10) / 15) * 8 : 0
+    let z =
+      5.8 +
+      neck +
+      1.05 * cos(x * 0.39 + y * 0.15) +
+      0.46 * sin(x * 0.93 - y * 0.55) +
+      0.28 * sin(x * 3.5 + y * 1.8) +
+      0.33 * rng()
+    x += rng() * 0.18
+    y += rng() * 0.18
+    pos.setXYZ(i, x, y, z)
+  }
+  geo.computeVertexNormals()
+  const wall = mesh(scene, geo, material)
+  if (green || lake) wall.rotation.y = -0.04
+  const boulder = new T.IcosahedronGeometry(1, 2),
+    p = boulder.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      scale = 1 + 0.131 * sin(x * 12 + y * 4 + z * 3) * cos(z * 13 - x * 2 + y * 18)
+    p.setXYZ(i, x * scale, y * scale, z * scale)
+  }
+  boulder.computeVertexNormals()
+  const ob = new T.Object3D(),
+    count = low ? 175 : 520,
+    rocks = new T.InstancedMesh(boulder, material, count)
+  for (let i = 0; i < count; i++) {
+    const j = (rng() * pos.count) | 0
+    ob.position.fromBufferAttribute(pos, j)
+    ob.rotation.set(rng(), rng(), rng())
+    const k = rng() ** 1.8 + 0.24
+    ob.scale.set(k * 1.28, k * 0.87, k * 0.95)
+    ob.updateMatrix()
+    rocks.setMatrixAt(i, ob.matrix)
+  }
+  scene.add(rocks)
+  if (green) {
+    const wood = sea.mat(0x35261d, 0.16)
+    for (let i = 0; i < 9; i++) {
+      const a = rng() * PI * 2
+      line(scene, wood, 0.033 + rng() * 0.07, [
+        [-4, -1, 4],
+        [-3 + cos(a), -3 - sin(a), 4],
+        [-2 + 2 * cos(a), -4 + cos(a), 2.8],
+        [-1 + 3 * cos(a), -6 - sin(a), 3],
+        [-2 + 3 * cos(a), -8 + 2 * sin(a), 2.5],
+      ])
+    }
+    if (dive.site.id === 2) {
+      const haze = sea.mat(0x82a49e, 0.15, 0.15)
+      for (let i = 0; i < 45; i++)
+        ell(scene, haze, rng() * 18 - 10, -30 + rng() * 1.5, rng() * 16 - 8, 3, 1, 3, 10)
+    }
+  }
+}
+export function plankton(world) {
+  const rnd = randGen(),
+    n = world.low ? 520 : 1850,
+    a = new Float32Array(n * 3)
+  for (let i = 0; i < a.length; i++) a[i] = rnd() * 22 - 11
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.BufferAttribute(a, 3))
+  const mat = new T.ShaderMaterial({
+    uniforms: world.sea.u,
+    vertexShader: `
+ uniform float t;varying float opacity;
+ void main(){
+   vec3 p=position;
+   p.y+=t*.054;
+   p.x+=sin(t*.35+position.y)*.085;
+   p.z+=cos(t*.26+p.x)*.12;
+   p=mod(p-cameraPosition+11.,22.)-11.;
+   vec4 view=viewMatrix*vec4(p+cameraPosition,1.);
+   gl_Position=projectionMatrix*view;
+   gl_PointSize=clamp(11./max(.2,-view.z),1.15,11.);
+   opacity=(1.-smoothstep(3.,11.,length(p)))*(.23+.18*sin(t*1.1+position.z));
+ }`,
+    fragmentShader: `varying float opacity;void main(){
+   float a=1.-smoothstep(.04,.49,length(gl_PointCoord-.5));
+   gl_FragColor=vec4(.72,.94,1.,a*opacity);
+ }`,
+    depthWrite: false,
+    transparent: true,
+    blending: T.AdditiveBlending,
+  })
+  const obj = (world.particles = new T.Points(geo, mat))
+  obj.frustumCulled = false
+  world.scene.add(obj)
+}
+// Tapered body, forked tail, paired fins. Each fish bends along the local axis.
+export function fishSchool(world) {
+  const { sea, scene } = world,
+    rng = randGen(122 + world.dive.site.id)
+  const feature = world.dive.site.feature,
+    tank = world.dive.site.design?.style === 'aquarium',
+    mass = feature === 'sardines' || feature === 'jacks'
+  const N = mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
+  const pos = [],
+    uv = [],
+    indices = []
+  for (let j = 0; j < 18; j++) {
+    const a = j / 17,
+      x = a - 0.43,
+      r = 0.14 * Math.pow(Math.max(0.001, sin(PI * a)), 0.6) * (1.52 - a)
+    for (let i = 0; i < 12; i++) {
+      const f = (i * PI) / 6
+      pos.push(x, sin(f) * r, r * 0.42 * cos(f))
+      uv.push(a, i / 12)
+      const k = j * 12 + i,
+        l = j * 12 + ((i + 1) % 12)
+      if (j) indices.push(k - 12, l - 12, k, l - 12, l, k)
+    }
+  }
+  for (let s of [-1, 1]) {
+    let k = pos.length / 3
+    pos.push(
+      0.49,
+      0,
+      0,
+      0.76,
+      0.19 * s,
+      0,
+      0.662,
+      0.04 * s,
+      0,
+      0.59,
+      0,
+      0,
+      0.1,
+      0.06 * s,
+      0,
+      0.28,
+      0.213 * s,
+      0,
+      0.015,
+      0.1 * s,
+      0,
+    )
+    indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 4, k + 5, k + 6)
+    for (let j = 0; j < 7; j++) uv.push(0.5, 0)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  const mat = sea
+    .mat(
+      tank
+        ? 0xf7cc47
+        : world.dive.site.water === 'kelp'
+          ? 0xff6a19
+          : world.dive.site.water === 'dahab'
+            ? 0xe5ae66
+            : 0x8bb5c3,
+      0.97,
+      world.dive.site.water === 'kelp' ? 0.34 : 0.09,
+    )
+    .clone()
+  Object.assign(mat.uniforms, sea.u)
+  mat.vertexShader =
+    'uniform float t;\n' +
+    mat.vertexShader.replace(
+      'p=instanceMatrix*p;',
+      `p.z+=.21*sin(t*5.+float(gl_InstanceID)*13.-p.x*4.3)*pow(max(.0,p.x+.18),2.);
+ p=instanceMatrix*p;`,
+    )
+  const school = new T.InstancedMesh(geo, mat, N)
+  school.frustumCulled = false
+  scene.add(school)
+  const seeds = Array.from({ length: N }, () => [rng(), rng(), rng(), rng(), rng()])
+  const dummy = new T.Object3D()
+  world.school = (t, d) => {
+    school.visible = d < (mass ? 35 : 63)
+    if (!school.visible) return
+    for (let i = 0; i < N; i++) {
+      const [a, b, c, e, f] = seeds[i],
+        g = i % 4,
+        phase = t * 0.074 + g * 1.55
+      const x = -5 - a * 6 + 3 * cos(phase + 0.6 * c),
+        z = 6 * sin(phase) + b * 4 - 1
+      dummy.position.set(
+        x,
+        -(g === 0 ? 2 : g === 1 ? 9 : g === 2 ? 17 : 33) - 0.2 * sin(0.8 * t + b * 6) - c * 2,
+        z,
+      )
+      dummy.rotation.set(0.12 * sin(phase + t), 1.68 + 0.68 * cos(phase) + e * 0.14, 0.07 * sin(t + a * 8))
+      dummy.scale.setScalar((g === 2 ? 0.75 : 0.32) * (0.6 + f * 0.8))
+      if (mass) {
+        const a0 = t * 0.34 + a * PI * 2 + 0.32 * e,
+          r = 1.85 + 1.25 * b + 0.44 * sin(c * 4 + t * 0.35)
+        dummy.position.set(
+          -6.1 + cos(a0) * r,
+          -7.4 + 3.9 * (c - 0.5) + 1.45 * sin(a0 + 1.3 * c + 0.12 * t),
+          -3.8 + r * sin(a0),
+        )
+        dummy.rotation.set(0.19 * cos(a0), PI / 2 + a0, -0.38 * cos(a0 + 1.3 * c + 0.12 * t))
+        const length = (feature === 'jacks' ? 0.45 : 0.245) * (0.64 + 0.66 * e)
+        dummy.scale.set(length, length * (feature === 'jacks' ? 1 : 0.64), length)
+      }
+      if (tank) {
+        const angle = phase + t * 0.082 + a * 0.95 + g * 0.7,
+          radius = 3.6 + 1.48 * b
+        dummy.position.set(
+          radius * cos(angle),
+          -1.95 - 1.4 * g - 1.1 * c + 0.42 * sin(t * 0.53 + a * 4),
+          radius * sin(angle),
+        )
+        dummy.rotation.set(0, Math.PI / 2 - angle, 0.09 * cos(c * 6 + t))
+        dummy.scale.setScalar(0.25 + e * 0.27)
+      }
+      dummy.updateMatrix()
+      school.setMatrixAt(i, dummy.matrix)
+    }
+    school.instanceMatrix.needsUpdate = true
+  }
+}
+export function releaseTree(scene) {
+  const geo = new Set(),
+    mat = new Set(),
+    tex = new Set()
+  scene.traverse((m) => {
+    if (m.geometry) geo.add(m.geometry)
+    if (m.material) mat.add(m.material)
+    if (m.isInstancedMesh) m.dispose()
+  })
+  for (let m of mat) {
+    if (m.map) tex.add(m.map)
+    for (const [k, u] of Object.entries(m.uniforms || {}))
+      if (u.value?.isTexture && k !== 'lightField') tex.add(u.value)
+    m.dispose()
+  }
+  for (let g of geo) g.dispose()
+  for (let t of tex) t.dispose()
+}
+export class DiveScene {
+  constructor(host, dive, state) {
+    this.dive = dive
+    this.state = state
+    this.host = host
+    this.low = state.quality === 'Low'
+    this.scene = new T.Scene()
+    this.camera = new T.PerspectiveCamera(52, 1, 0.022, 160)
+    this.renderer = sharedRenderer()
+    host.prepend(renderer.domElement)
+    this.sea = new Sea(this.scene, dive.site)
+    if (!dive.pool && !dive.site.indoor)
+      this.sea.u.dusk.value = state.lighting === 'Low light' ? 1 : state.lighting === 'Dusk' ? 0.53 : 0
+    this.labels = []
+    this.time = 0
+    this.yaw = 0
+    this.pitch = 0
+    this.distance = 1
+    this.alpha = 0
+    this.frameCount = 0
+    this.mult = 1
+    this.slow = 0
+    this.last = 0
+    if (dive.pool) {
+      poolScene(this)
+      if (dive.race) this.rival = new Athlete(this.scene, this.sea, dive.race.ghost.gear)
+    } else {
+      rig(this)
+      if (dive.site.indoor) {
+        chamber(this)
+        if (dive.site.design.style === 'aquarium') fishSchool(this)
+      } else {
+        cliff(this)
+        landmarks(this)
+        fishSchool(this)
+        if (['reef', 'dahab'].includes(dive.site.water)) reefGarden(this)
+      }
+      this.safety = new Athlete(this.scene, this.sea, {}, true)
+    }
+    plankton(this)
+    this.player = new Athlete(this.scene, this.sea, dive.gear)
+    if (!dive.pool) {
+      this.returnTag = cube(
+        this.player.arms[0].end,
+        this.tag.material,
+        0.004,
+        0.117,
+        0.016,
+        0.064,
+        0.123,
+        0.005,
+      )
+      this.returnTag.rotation.x = 0.23
+    }
+    this.bubbles = entryCloud(this)
+    this.resize()
+    this.render(0)
+  }
+  resize() {
+    const w = this.host.clientWidth || innerWidth,
+      h = this.host.clientHeight || innerHeight
+    this.w = w
+    this.h = h
+    this.camera.aspect = w / h
+    this.camera.updateProjectionMatrix()
+    const dpr = this.low
+      ? 0.86
+      : this.state.quality === 'High'
+        ? Math.min(devicePixelRatio, 2)
+        : Math.min(devicePixelRatio, 1.4, Math.sqrt(2250000 / (w * h)))
+    this.renderer.setPixelRatio(dpr * this.mult)
+    this.renderer.setSize(w, h, false)
+  }
+  rotate(dx, dy) {
+    this.yaw += dx * 0.006
+    this.pitch = clamp(this.pitch + dy * 0.005, -1.1, 0.95)
+  }
+  reset() {
+    this.pitch = this.yaw = 0
+    this.distance = 1
+  }
+  render(dt) {
+    if (this.w !== this.host.clientWidth || this.h !== this.host.clientHeight) this.resize()
+    const d = this.dive,
+      cam = this.camera,
+      body = this.player,
+      root = body.root
+    this.time += dt
+    const t = this.time,
+      depth = d.depth,
+      pool = d.pool,
+      ready = d.phase === 'ready' || d.phase === 'count',
+      surface = d.phase === 'protocol' || d.finished
+    const slipped = smooth(d.t / 1.9),
+      up = d.up || (surface && !pool)
+    const atTurn = d.t - d.turnAt,
+      u = up ? smooth(atTurn / 1.68) : 0
+    const turn = sin(PI * smooth(atTurn / 1.73))
+    const surfaced = surface ? 1 : d.up ? smooth(1 - d.d / 1.7) : 0
+    const shallow = 1 - smooth(d.d / 3)
+    const sway = 0.043 * sin(t * 0.87)
+    let tilt = 0,
+      roll = 0,
+      lateral = 0
+    const lap = d.laps % 2 ? -1 : 1
+    if (pool) {
+      poolMotion(d, root, 0, t, ready)
+      this.sea.u.laneA.value.copy(root.position)
+      if (this.rival) {
+        const g = d.race.at(d.t + (surface ? 15 - d.deadline : 0))
+        poolMotion(g, this.rival.root, -2.5, t + 3, ready)
+        this.sea.u.laneB.value.copy(this.rival.root.position)
+        this.rival.animate({
+          style: g.e.style,
+          cycle: g.filmPhase,
+          power: g.drive,
+          time: t,
+          turn: sin(PI * smooth((g.t - g.turnAt) / 1.73)),
+          pose: ready ? 0.22 : g.phase === 'protocol' ? smooth(15 - g.deadline) : 0,
+          pool: true,
+        })
+      }
+    } else {
+      const down = PI * 0.54 + PI * 0.46 * slipped
+      tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.146 : 0.051)
+      roll = PI * u
+      if (d.phase === 'plate') tilt = PI - 0.057
+      const diveY = -d.d - 0.53 * shallow * (1 - surfaced) + 0.058 * smooth((d.d - d.target + 1.5) / 1.5)
+      lateral = (1 - slipped) * 0.68 + turn * 0.39
+      root.position.set(
+        lateral,
+        diveY + sway - 0.65 * surfaced,
+        0.044 * sin(t * 0.64) + 0.06 * shallow - 0.68 * (1 - slipped),
+      )
+      root.rotation.order = 'XYZ'
+      root.rotation.set(tilt, roll, 0.046 * sin(t * 0.76))
+    }
+    this.alpha =
+      d.filmPhase ??
+      this.alpha + (dt * (0.1 + 0.9 * d.drive) * Math.sqrt(d.playRate || this.state.rate)) / d.e.period
+    body.animate(strokePose(d, this.alpha, t))
+    const first = this.state.view === 2 && !surface && !ready
+    root.visible = true
+    body.head.visible = !first
+    root.updateMatrixWorld()
+    if (!pool) {
+      const wrist = body.arms[0].end.getWorldPosition(V())
+      this.ring.position.y = clamp(wrist.y + 0.17, -d.target + 0.12, -0.32)
+      connect(this.cord, wrist, V(0, this.ring.position.y, -0.49))
+      this.cord.visible = true
+      this.tag.visible = !d.tag
+      this.returnTag.visible = d.tag
+      this.returnTag.rotation.x = 0.38 + 0.23 * sin(t * 5.5)
+      this.plate.visible = depth > d.target - 13
+      for (let l of this.labels) l.visible = abs(depth + l.position.y) < 6
+      if (this.sled)
+        this.sled.position.y =
+          -(d.code === 'VWT' && up ? d.best : d.d) - 0.46 + (d.code === 'VWT' ? 0 : 0.61 * u)
+      if (this.bag) {
+        this.bag.visible = up
+        this.bag.position.y = -d.d + 1.5
+      }
+      this.school?.(t, depth)
+      this.animalPass?.(t, depth)
+      const s = this.safety
+      s.root.visible = up && depth < Math.min(23, d.target * 0.72) && !surface
+      if (s.root.visible) {
+        const coming = smooth((Math.min(23, d.target * 0.72) - depth) / 5)
+        s.root.position.set(-1.5, -depth + 0.08 + (1 - coming) * 5, 1.34 + 0.08 * cos(t))
+        s.root.rotation.set(0.05, 2.7, 0.12)
+        s.animate({ cycle: t * 0.72, power: 0.78, time: t, up: true })
+      }
+    }
+    const portrait = this.w < this.h,
+      aspect = this.w / this.h
+    const target = root.position.clone()
+    if (first) {
+      const dir = V(0, 1, 0).applyQuaternion(root.quaternion),
+        ahead = V(0, 0, 1).applyQuaternion(root.quaternion)
+      const eye = body.head.getWorldPosition(V()).addScaledVector(dir, 0.115).addScaledVector(ahead, 0.145)
+      eye.y = Math.min(-0.2, eye.y)
+      cam.position.copy(eye)
+      cam.up.copy(ahead).negate()
+      const fixation = eye
+        .clone()
+        .addScaledVector(dir, 1.8)
+        .addScaledVector(ahead, pool ? 0.23 : 0.62)
+      if (!pool) fixation.lerp(V(0, -d.target - 0.92, -0.336), smooth((d.d - d.target + 1.9) / 1.9) * (1 - u))
+      if (cam.fov !== 83) {
+        cam.fov = 83
+        cam.updateProjectionMatrix()
+      }
+      cam.lookAt(fixation)
+    } else {
+      cam.up.set(0, 1, 0)
+      if (cam.fov !== 52 && !this.chamber) {
+        cam.fov = 52
+        cam.updateProjectionMatrix()
+      }
+      const chase = this.state.view === 1 && !ready && !surface
+      const approach = pool ? 0 : smooth((d.d - d.target + 3.5) / 3.5)
+      const autoArc = this.state.motion && this.state.view === 0 ? 0.064 * sin(t * 0.21) + 0.085 * turn : 0
+      const az = chase
+        ? pool
+          ? -lap * 1.44
+          : 0.87
+        : this.yaw + (pool ? 0.32 : 0.59 - 0.25 * (1 - slipped)) + 0.25 * approach + autoArc
+      const elev = chase
+        ? pool
+          ? 0.14
+          : mix(0.81, -0.81, u)
+        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + 0.28 * approach
+      target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
+      target.z -= pool ? 0 : 0.11
+      const distance =
+        (pool ? 3.77 : 3.48 + 1.52 * slipped - 0.31 * approach) *
+        this.distance *
+        (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
+      let camAt = V(distance * cos(az) * cos(elev), distance * sin(elev), distance * sin(az) * cos(elev)).add(
+        target,
+      )
+      camAt.y = Math.min(camAt.y, -0.23)
+      if (pool) {
+        camAt.y = Math.max(-2.32, camAt.y)
+        camAt.z = clamp(camAt.z, -24.7, 24.7)
+      }
+      if (this.chamber) {
+        camAt.y = Math.max(camAt.y, -d.site.max + 0.16)
+        const r = mix(
+          5.4,
+          this.chamber.radius - 0.34,
+          smooth((Math.max(depth, -camAt.y) - this.chamber.upper + 5.5) / 4),
+        )
+        const scale = Math.min(1, r / Math.max(0.01, Math.hypot(camAt.x, camAt.z)))
+        camAt.x *= scale
+        camAt.z *= scale
+        cam.fov = (2 * Math.atan(Math.tan((26 * PI) / 180) / scale) * 180) / PI
+        cam.updateProjectionMatrix()
+      }
+      cam.position.copy(camAt)
+      cam.lookAt(target)
+    }
+    this.sea.update(t, depth, cam)
+    this.particles.visible = this.state.motion
+    this.bubbles(d)
+    this.renderer.render(this.scene, cam)
+    if (this.state.quality === 'Auto' && dt) {
+      if (dt > 0.031) this.slow++
+      if (++this.frameCount >= 110) {
+        if (this.slow > 62 && this.mult > 0.66) {
+          this.mult *= 0.82
+          this.resize()
+        }
+        this.frameCount = this.slow = 0
+      }
+    }
+  }
+  dispose() {
+    releaseTree(this.scene)
+    this.renderer.renderLists.dispose()
+    const c = this.renderer.domElement
+    c.onpointerdown =
+      c.onpointerup =
+      c.onpointermove =
+      c.onlostpointercapture =
+      c.ondblclick =
+      c.onwheel =
+        null
+    c.remove()
+  }
+}
+function upAxis() {
+  return V(0, 1, 0)
+}

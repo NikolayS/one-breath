@@ -1,0 +1,2460 @@
+import { cups, medals, pots, standings, cupReward } from './cups.js'
+import { key, saveProfile } from './profile.js'
+import { asset } from './media.js'
+import { icon, hydrate } from './icons.js'
+import { events, clock, raceClock, range, pretty, clamp, Dive } from './engine.js'
+import { sites, tour, guide, links, wisdom } from './world.js'
+import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
+import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './equipment.js'
+import { brands, brandNotes } from './brands.js'
+import { atlas } from './atlas.js'
+import { profileOf, roster, poolAward } from './archive.js'
+import { brandDetails } from './research.js'
+import { athleteNotes } from './athletes.js'
+import { records, recordNotes } from './records.js'
+const $ = (q) => document.querySelector(q),
+  menu = $('#menu'),
+  home = $('#home'),
+  page = $('#page'),
+  photo = $('#photo'),
+  sheet = $('#sheet'),
+  game = $('#game')
+const esc = (s) =>
+  String(s ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+const link = (src, title = 'Source') =>
+  '<a href="' + esc(asset(src)) + '" target="_blank" rel="noopener noreferrer">' + esc(title) + '</a>'
+const btn = (doWhat, txt, cls = '', x = '') =>
+  '<button class="' + cls + '" data-do="' + doWhat + '" ' + x + '>' + txt + '</button>'
+const select = (id, list, sel, label) =>
+  '<select aria-label="' +
+  label +
+  '" id="' +
+  id +
+  '">' +
+  list
+    .map((x) => {
+      const [v, t] = Array.isArray(x) ? x : [x, x]
+      return '<option value="' + esc(v) + '" ' + (v == sel ? 'selected' : '') + '>' + esc(t) + '</option>'
+    })
+    .join('') +
+  '</select>'
+const n = (x) => Number(x).toLocaleString('en-US')
+const coins = (x) => icon('credits', 20) + ' ' + n(x)
+const label = (t) => '<div class="label">' + t + '</div>'
+const state = fresh()
+try {
+  Object.assign(state, JSON.parse(localStorage.getItem(key) || '{}'))
+} catch {}
+extendKit(state)
+state.race ??= 'Club pace'
+let screen = 'home',
+  modal = '',
+  toastTimer,
+  soundscape,
+  dive,
+  scene,
+  held = false,
+  paused = false,
+  inplay = false,
+  shopSlot = 0,
+  guideTab = 'Play',
+  listing = 'Records',
+  tab = 'Recent',
+  siteCard = -1
+const save = () => {
+  $('#balance').textContent = n(state.credits)
+  if (!saveProfile(state, (k, text) => localStorage.setItem(k, text)))
+    notify('Browser storage unavailable. This session is temporary.')
+}
+function notify(msg) {
+  $('#toast').textContent = msg
+  $('#toast').hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => ($('#toast').hidden = true), 3200)
+}
+const closer = btn('close', icon('close'), 'icon close', 'aria-label="Close"')
+function show(type, title, body, wide = false, lock = false) {
+  modal = type
+  sheet.className = wide ? 'wide' : ''
+  sheet.innerHTML =
+    '<div class="modal"><div class="spread"><h2>' +
+    title +
+    '</h2>' +
+    (lock ? '' : closer) +
+    '</div>' +
+    body +
+    '</div>'
+  if (!sheet.open) sheet.showModal()
+  sheet.scrollTop = 0
+}
+let studioView
+function close() {
+  studioView?.destroy()
+  studioView = null
+  modal = ''
+  sheet.close()
+}
+function pageOf(id, body) {
+  screen = id
+  page.hidden = id === 'home'
+  home.hidden = !page.hidden
+  document.body.classList.toggle('inner', !page.hidden)
+  page.innerHTML = '<div class="wrap">' + body + '</div>'
+  page.scrollTop = 0
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('active', b.dataset.do === id))
+}
+const safety =
+  '<p class="sub">Breathe normally while playing. The meters and time scale are fictional. Never practice breath-holding in water alone. ' +
+  link(links.find(([name]) => name.startsWith('DAN '))[1], 'DAN safety') +
+  '</p>'
+function menuView() {
+  if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 30 })
+  const s = sites[state.site]
+  pageOf('home', '')
+  photo.style.backgroundImage = 'url(' + asset('assets/' + s.hero + '.webp') + ')'
+  $('#place').textContent = s.place
+  const lines = titleLines(s.name)
+  $('#name').classList.toggle('long', Math.max(...lines.map((x) => x.length)) > 9)
+  $('#name').innerHTML = lines.map(esc).join('<br>')
+  const measurements = [
+    [
+      s.pool ? 'water' : 'depth',
+      s.max + ' m',
+      s.pool ? 'Length' : s.id === 0 || s.id === 2 || s.indoor ? 'Max depth' : 'Line depth',
+    ],
+    ['thermo', s.temp + '°C', 'Water temp'],
+    ['eye', s.vis + ' m', 'Visibility'],
+  ]
+  $('#conditions').innerHTML = measurements
+    .map(
+      ([ic, value, text]) =>
+        '<div class="stat">' + icon(ic) + '<div>' + value + '<small>' + text + '</small></div></div>',
+    )
+    .join('<span class="line"></span>')
+  $('#destinations').innerHTML =
+    sites
+      .slice(0, 5)
+      .map((v, i) =>
+        btn(
+          'site.' + i,
+          '<span>' + ['Bahamas', 'Egypt', 'Mexico', 'Honduras', 'Pool'][i] + '</span>',
+          'thumb ' + (s.id === i ? 'active' : ''),
+          'aria-label="' + v.name + '" aria-pressed="' + (s.id === i) + '" style="' + bg(v) + '"',
+        ),
+      )
+      .join('') +
+    btn(
+      'guide.Deep pools',
+      '<span>Deep pools</span>',
+      'thumb poolJump ' + (s.indoor ? 'active' : ''),
+      'style="' + bg(sites[48]) + '"',
+    ) +
+    btn(
+      'sites',
+      icon('globe') + '<span>All sites</span>',
+      'allSites ' + (s.id > 4 && !s.indoor ? 'active' : ''),
+    )
+  $('#hero [data-do="start"]').innerHTML = icon('play') + (state.tour >= 0 ? 'Start stage' : 'Start dive')
+  $('#hero [data-do="start"]').title =
+    state.mode + ' • ' + state.code + ' • ' + pretty(state.code, state.target)
+  save()
+}
+function bg(s) {
+  if (s.id >= 66) {
+    const idx = tileIndex(s.id) - 63
+    return (
+      'background-image:url(' +
+      asset('assets/places8.webp') +
+      ');background-size:202% 202%;background-position:' +
+      (idx % 2) * 100 +
+      '% ' +
+      Math.floor(idx / 2) * 100 +
+      '%'
+    )
+  }
+  if (s.id >= 4) {
+    const idx = tileIndex(s.id),
+      v = Math.floor(idx / 9) + 1
+    return (
+      'background-image:url(' +
+      asset('assets/places' + v + '.webp') +
+      ');background-size:303% 303%;background-position:' +
+      (idx % 3) * 50 +
+      '% ' +
+      Math.floor((idx % 9) / 3) * 50 +
+      '%'
+    )
+  }
+  return (
+    'background-image:url(' +
+    asset('assets/locations.webp') +
+    ');background-size:202% 202%;background-position:' +
+    (s.id % 2 ? 100 : 0) +
+    '% ' +
+    (s.id >= 2 ? 100 : 0) +
+    '%'
+  )
+}
+function selectSite(id) {
+  const s = sites[id]
+  state.site = id
+  if (!!events[state.code].pool !== !!s.pool) {
+    state.code = s.pool ? 'DYNB' : 'CWTB'
+    state.target = range(state.code, s.limit)[3]
+  }
+  const [lo, hi] = range(state.code, s.limit)
+  state.target = Math.max(lo, Math.min(hi, state.target))
+  if (state.tour >= 0) state.mode = 'Training'
+  state.tour = -1
+  close()
+  menuView()
+}
+function titleLines(name) {
+  const words = name.split(' ')
+  if (name.length < 11 || words.length === 1) return [name]
+  let best = [name, '']
+  for (let i = 1; i < words.length; i++) {
+    const pair = [words.slice(0, i).join(' '), words.slice(i).join(' ')]
+    if (Math.max(...pair.map((s) => s.length)) < Math.max(...best.map((s) => s.length))) best = pair
+  }
+  return best
+}
+function passport() {
+  const stamps = new Map()
+  for (const l of state.logs)
+    if (l.card === 'white' && sites[l.site] && !sites[l.site].pool) {
+      const best = stamps.get(l.site)
+      if (!best || best.result < l.result) stamps.set(l.site, l)
+    }
+  return stamps
+}
+function siteCardHTML(s, mark) {
+  const tag = s.pool
+    ? 'Pool'
+    : mark
+      ? icon('check', 13) + ' ' + mark.result + ' m'
+      : Math.floor(s.limit / 5) * 5 + ' m'
+  return btn(
+    'site.' + s.id,
+    '<span class="siteDepth ' +
+      (mark ? 'stamped' : '') +
+      '">' +
+      tag +
+      '</span><div><b>' +
+      esc(s.name) +
+      '</b><small>' +
+      esc(s.place) +
+      '</small></div>',
+    'siteTile ' + (s.id === state.site ? 'chosen' : ''),
+    'aria-label="' + esc(s.name + ' · ' + s.place) + '" style="' + bg(s) + '"',
+  )
+}
+function passportBoard() {
+  const stamps = passport(),
+    venues = sites.filter((s) => !s.pool)
+  return (
+    '<div class="spread wrapRow"><div class="row aqua">' +
+    icon('globe', 22) +
+    '<b>' +
+    stamps.size +
+    ' / ' +
+    venues.length +
+    ' destinations</b></div>' +
+    btn('sites', 'Find a site', 'secondary') +
+    '</div>' +
+    '<p class="sub">Earn a white card in any mode to stamp a location. A check shows your best depth there. Unvisited locations show the game line limit.</p><div class="siteGrid passportGrid">' +
+    [...venues.filter((s) => stamps.has(s.id)), ...venues.filter((s) => !stamps.has(s.id))]
+      .map((s) => siteCardHTML(s, stamps.get(s.id)))
+      .join('') +
+    '</div>'
+  )
+}
+function allSites() {
+  const stamps = passport()
+  const featured = [0, 1, 2, 48, 66, 49, 50, 51, 16, 52, 30, 32, 37, 31, 33, 38, 34, 35, 36, 9, 3, 4]
+  const order = [...featured.map((i) => sites[i]), ...sites.filter((s) => !featured.includes(s.id))]
+  show(
+    'sites',
+    'Dive sites',
+    '<div class="filters siteSearch"><input id="venueQuery" type="search" placeholder="Find a site, city or country" aria-label="Find a site or country">' +
+      select(
+        'locationType',
+        [
+          'All sites',
+          'Open water',
+          'Lakes & springs',
+          'Cenotes',
+          'Deep pools',
+          'Race pool',
+          'Unstamped',
+          'Stamped',
+        ],
+        'All sites',
+        'Site type',
+      ) +
+      '</div><div class="tabs siteRegions">' +
+      ['Deep pools', 'New pools', ...shortcuts]
+        .map(
+          (name, i) =>
+            '<button type="button" data-region="' + i + '" aria-pressed="false">' + name + '</button>',
+        )
+        .join('') +
+      '</div><div class="spread siteSummary"><small id="siteCount" aria-live="polite"></small>' +
+      btn('guide.Deep pools', 'Compare pools', 'passportLink') +
+      btn(
+        'log.Passport',
+        icon('globe', 15) + 'Passport · ' + stamps.size + ' / ' + (sites.length - 1),
+        'passportLink',
+      ) +
+      '</div><div class="siteGrid">' +
+      order.map((s) => siteCardHTML(s, stamps.get(s.id))).join('') +
+      '</div><p id="none" hidden>No matches. Try another place or clear the filters.</p><p class="sub" style="margin-top:18px">Depths show simulated line limits or your best white card. Conditions and access are fictional. See the Field guide for notes and sources.</p>',
+    true,
+  )
+  const input = $('#venueQuery'),
+    types = $('#locationType'),
+    chips = Array.from(sheet.querySelectorAll('[data-region]'))
+  const refreshSites = () => {
+    const query = input.value,
+      type = types.selectedIndex
+    let count = 0
+    sheet.querySelectorAll('.siteTile').forEach((button, i) => {
+      const s = order[i],
+        cenote = s.water === 'cenote' && s.place.includes('Mexico')
+      const filters = [
+        true,
+        !s.fresh,
+        s.fresh && !cenote && !s.indoor && !s.pool,
+        cenote,
+        s.indoor,
+        s.pool,
+        !s.pool && !stamps.has(s.id),
+        stamps.has(s.id),
+      ]
+      button.hidden = !(filters[type] && matchesSite(s, query))
+      if (!button.hidden) count++
+    })
+    chips.forEach((b) => {
+      const selected = searchKey(query) === searchKey(b.textContent)
+      b.setAttribute('aria-pressed', selected)
+      b.classList.toggle('selected', selected)
+    })
+    $('#none').hidden = !!count
+    $('#siteCount').textContent = count + ' ' + (count === 1 ? 'site' : 'sites')
+  }
+  chips.forEach(
+    (b) =>
+      (b.onclick = () => {
+        input.value = b.classList.contains('selected') ? '' : b.textContent
+        types.selectedIndex = 0
+        refreshSites()
+      }),
+  )
+  input.oninput = types.onchange = refreshSites
+  refreshSites()
+}
+function floaters() {
+  const c = $('#marine'),
+    g = c.getContext('2d')
+  const motes = Array.from({ length: 150 }, () => [
+    Math.random(),
+    Math.random(),
+    Math.random(),
+    Math.random() * 8,
+  ])
+  let t0 = 0
+  function frame(t) {
+    requestAnimationFrame(frame)
+    if (inplay || reviewing || screen !== 'home' || t - t0 < 33) return
+    t0 = t
+    if (c.width !== innerWidth || c.height !== innerHeight) {
+      c.width = innerWidth
+      c.height = innerHeight
+    }
+    const w = c.width,
+      h = c.height,
+      T = t * 0.001
+    g.clearRect(0, 0, w, h)
+    if (!state.motion || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    for (const [x, y, z, p] of motes) {
+      const a = (x * w + 9 * Math.sin(T * 0.26 + p) + T * z * 1.7) % w,
+        b = ((((y - T * 0.003 * z) % 1) + 1) % 1) * h
+      g.fillStyle = 'rgba(185,243,255,' + (0.04 + Math.abs(Math.cos(T * 0.69 + p)) * 0.33 * z) + ')'
+      g.beginPath()
+      g.arc(a, b, z * 1.25 + 0.24, 0, 7)
+      g.fill()
+    }
+  }
+  requestAnimationFrame(frame)
+}
+let config = {}
+function setup(first = true) {
+  if (first)
+    config = {
+      code: state.code,
+      target: state.target,
+      site: state.site,
+      mode: state.tour >= 0 ? 'Competition' : state.mode,
+      race: state.race,
+      assist: state.assist,
+      lighting: state.lighting,
+    }
+  const c = config,
+    e = events[c.code],
+    s = sites[c.site],
+    [min, max, step] = range(c.code, s.limit)
+  show(
+    'setup',
+    'Dive setup',
+    '<div class="stack setupFields">' +
+      '<div class="tabs compact">' +
+      ['Training', 'Competition'].map((x) => btn('mode.' + x, x, x === c.mode ? 'selected' : '')).join('') +
+      btn('tour', icon('trophy', 17) + 'World tour') +
+      '</div>' +
+      '<label class="field">Dive site' +
+      select(
+        'venue',
+        sites.map((a) => [a.id, a.name + ' · ' + a.place]),
+        s.id,
+        'Dive site',
+      ) +
+      '</label>' +
+      '<label class="field">Discipline' +
+      select(
+        'discipline',
+        Object.keys(events).map((code) => [code, code + '  ·  ' + events[code].name.split(' · ')[0]]),
+        c.code,
+        'Discipline',
+      ) +
+      '</label>' +
+      '<p class="sub">' +
+      e.desc +
+      '</p>' +
+      (!e.pool && !s.indoor
+        ? '<label class="spread fieldLight">Light conditions' +
+          select('light', ['Daylight', 'Dusk', 'Low light'], c.lighting, 'Light conditions') +
+          '</label>'
+        : '') +
+      '<div><div class="spread"><b>' +
+      (e.style === 'static' ? 'Target time' : e.pool ? 'Target distance' : 'Target depth') +
+      '</b><h3 class="aqua" id="aim">' +
+      pretty(c.code, c.target) +
+      '</h3></div>' +
+      (min === max
+        ? ''
+        : '<input aria-label="Target" type="range" id="target" min="' +
+          min +
+          '" max="' +
+          max +
+          '" step="' +
+          step +
+          '" value="' +
+          c.target +
+          '"><div class="spread sub"><span>' +
+          pretty(c.code, min) +
+          '</span><span>' +
+          pretty(c.code, max) +
+          '</span></div>') +
+      '</div>' +
+      (!e.pool
+        ? '<label class="spread">Automatic equalization<input type="checkbox" id="assist" ' +
+          (c.assist ? 'checked' : '') +
+          '></label>'
+        : '') +
+      (e.pool && c.code !== 'STA'
+        ? '<label class="spread fieldLight">Next lane' +
+          select('race', ['Solo', 'Club pace', 'Pro pace', 'My fastest replay'], c.race, 'Next lane') +
+          '</label><small id="raceHint"></small>'
+        : '') +
+      '<p class="sub">' +
+      (c.mode === 'Training'
+        ? 'Two-second start with live prompts.'
+        : 'Five-second official top and 40% more base credits.') +
+      (e.show ? ' Exhibition scoring.' : '') +
+      '</p>' +
+      '<div class="buttons">' +
+      btn('apply', 'Save setup', 'secondary') +
+      btn('applystart', icon('play', 18) + 'Start dive', 'primary full') +
+      '</div></div>',
+  )
+  $('#venue').onchange = (ev) => {
+    c.site = +ev.target.value
+    const v = sites[c.site]
+    if (v.pool !== !!e.pool) {
+      c.code = v.pool ? 'DYNB' : 'CWTB'
+      c.target = range(c.code, v.limit)[3]
+    }
+    const [lo, hi] = range(c.code, v.limit)
+    c.target = Math.max(lo, Math.min(c.target, hi))
+    setup(false)
+  }
+  $('#discipline').onchange = (ev) => {
+    c.code = ev.target.value
+    if (!!events[c.code].pool !== s.pool) c.site = s.pool ? 0 : 4
+    c.target = range(c.code, sites[c.site].limit)[3]
+    setup(false)
+  }
+  function raceHint() {
+    const best = state.logs
+      .filter((l) => l.code === c.code && l.target === c.target && l.card === 'white' && l.film?.length)
+      .sort((a, b) => a.time - b.time)[0]
+    setText(
+      'raceHint',
+      c.race === 'My fastest replay'
+        ? best
+          ? 'Beat ' + raceClock(best.time) + ' for 125 extra credits.'
+          : 'No matching replay yet. Club pace will fill in.'
+        : c.race === 'Solo'
+          ? 'Swim without a pacer.'
+          : 'Touch first for ' + (c.race === 'Pro pace' ? 150 : 75) + ' extra credits with a white card.',
+    )
+  }
+  if ($('#race')) {
+    $('#race').onchange = (ev) => {
+      c.race = ev.target.value
+      raceHint()
+    }
+    raceHint()
+  }
+  if ($('#target'))
+    $('#target').oninput = (ev) => {
+      $('#aim').textContent = pretty(c.code, (c.target = +ev.target.value))
+      if ($('#race')) raceHint()
+    }
+  if ($('#light')) $('#light').onchange = (ev) => (c.lighting = ev.target.value)
+  if ($('#assist')) $('#assist').onchange = (ev) => (c.assist = ev.target.checked)
+}
+function settings() {
+  show(
+    'settings',
+    'Settings',
+    '<div class="stack">' +
+      '<label class="spread">Sound effects<input type="checkbox" id="audio" ' +
+      (state.sound ? 'checked' : '') +
+      '></label>' +
+      '<label class="spread">Depth alarm' +
+      select(
+        'alarm',
+        [
+          [0, 'Off'],
+          [5, 'Every 5 m'],
+          [10, 'Every 10 m'],
+          [20, 'Every 20 m'],
+        ],
+        state.alarm ?? 10,
+        'Depth alarm',
+      ) +
+      '</label>' +
+      '<label class="spread">Water particles<input type="checkbox" id="motion" ' +
+      (state.motion ? 'checked' : '') +
+      '></label>' +
+      '<label class="spread">Graphics' +
+      select('quality', ['Auto', 'High', 'Balanced', 'Low'], state.quality, 'Graphics') +
+      '</label>' +
+      '<label class="spread">Swim speed' +
+      select(
+        'speed',
+        [
+          [1, 'Real time'],
+          [2, '2×'],
+          [3, '3×'],
+          [4, '4×'],
+        ],
+        state.rate,
+        'Swim speed',
+      ) +
+      '</label>' +
+      '<label class="spread">Camera' +
+      select(
+        'view',
+        [
+          [0, 'Track'],
+          [1, 'Chase'],
+          [2, 'First person'],
+        ],
+        state.view,
+        'Camera',
+      ) +
+      '</label>' +
+      '<p class="sub">Surface signals always run in real time. Static events use a shorter game clock. Camera drag is available in tracking view.</p>' +
+      safety +
+      btn('close', 'Done', 'primary') +
+      '</div>',
+  )
+  $('#audio').onchange = audioSwitch
+  $('#alarm').onchange = (ev) => {
+    state.alarm = Number(ev.target.value)
+    save()
+  }
+  $('#motion').onchange = (ev) => {
+    state.motion = ev.target.checked
+    save()
+  }
+  $('#quality').onchange = (ev) => {
+    state.quality = ev.target.value
+    save()
+  }
+  $('#speed').onchange = (ev) => {
+    state.rate = +ev.target.value
+    save()
+  }
+  $('#view').onchange = (ev) => {
+    state.view = +ev.target.value
+    save()
+  }
+}
+function audioSwitch() {
+  state.sound = !state.sound
+  soundUI()
+  save()
+  if (state.sound) activateAudio()
+  else soundscape?.mute()
+}
+function soundUI() {
+  const b = $('[data-do=sound]')
+  b.innerHTML = icon(state.sound ? 'sound' : 'mute')
+  b.title = state.sound ? 'Mute' : 'Enable audio'
+  b.setAttribute('aria-pressed', state.sound)
+}
+async function activateAudio() {
+  if (!state.sound) return
+  try {
+    const { AudioSea } = await import('./sound.js')
+    if (!state.sound) return
+    if (!soundscape) soundscape = new AudioSea()
+    soundscape.wake()
+  } catch {
+    state.sound = false
+    soundUI()
+    notify('Audio unavailable in this browser.')
+    save()
+  }
+}
+function action(raw) {
+  const [a, b] = raw.split('.')
+  if (a === 'close') {
+    if (inplay && paused) return pause(false)
+    return close()
+  }
+  if (a === 'sound') return audioSwitch()
+  if (a === 'fullscreen') {
+    if (document.fullscreenElement) document.exitFullscreen()
+    else if (document.documentElement.requestFullscreen)
+      document.documentElement
+        .requestFullscreen()
+        .catch(() => notify('Full screen unavailable in this browser.'))
+    else notify('Use your browser’s full-screen option.')
+    return
+  }
+  if (a === 'mode') {
+    config.mode = b
+    return setup(false)
+  }
+  if (a === 'apply' || a === 'applystart') {
+    Object.assign(state, config, { tour: -1 })
+    close()
+    menuView()
+    if (a === 'applystart') start()
+    else notify(state.mode + ' • ' + state.code + ' • ' + pretty(state.code, state.target))
+    return
+  }
+  if (a === 'site') return selectSite(+b)
+  if (a === 'setup') return setup()
+  if (a === 'sites') return allSites()
+  if (a === 'siteInfo') return directory.info(b === undefined ? state.site : +b)
+  if (a === 'person') return directory.person(+b)
+  if (a === 'configure') {
+    const s = sites[+b],
+      different = s.pool !== !!events[state.code].pool
+    const code = different ? (s.pool ? 'DYNB' : 'CWTB') : state.code
+    const [lo, hi, , defaultTarget] = range(code, s.limit)
+    config = {
+      site: s.id,
+      mode: state.tour >= 0 ? 'Competition' : state.mode,
+      code,
+      target: different ? defaultTarget : clamp(state.target, lo, hi),
+      assist: state.assist,
+      race: state.race,
+      lighting: state.lighting,
+    }
+    return setup(false)
+  }
+  if (a === 'locationFilm') return review(null, true, b === undefined ? state.site : +b)
+  if (a === 'settings') return settings()
+  if (a === 'sections')
+    return show(
+      'sections',
+      'Menu',
+      '<div class="stack">' +
+        Array.from(document.querySelectorAll('nav button'), (v) =>
+          btn(v.dataset.do, v.textContent, 'secondary'),
+        ).join('') +
+        '</div>',
+    )
+  if (a === 'explore') {
+    close()
+    return exploration(b)
+  }
+  if (a === 'survey') {
+    close()
+    return expedition(+b)
+  }
+  if (a === 'photo') {
+    return viewPhoto(b)
+  }
+  if (a === 'home') {
+    close()
+    return menuView()
+  }
+  if (a === 'start') return start()
+  if (a === 'help') return help()
+  if (a === 'replay' || a === 'demo') return review(a === 'demo' ? null : state.logs[+b])
+  if (a === 'shop' || a === 'records' || a === 'guide' || a === 'log' || a === 'tour') {
+    close()
+    return navigate(a, b)
+  }
+  if (inplay) return gameAction(a, b)
+  more(a, b)
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-do]')
+  if (b && !b.disabled) action(b.dataset.do)
+})
+sheet.addEventListener('cancel', (e) => {
+  e.preventDefault()
+  if (modal !== 'results') action('close')
+})
+sheet.addEventListener('click', (e) => {
+  if (e.target === sheet && modal !== 'results') action('close')
+})
+hydrate()
+soundUI()
+menuView()
+floaters()
+
+const views = ['Track', 'Chase', 'First person']
+const keycap = (x) => '<kbd>' + x + '</kbd>'
+const controls = [
+  ['Space', 'Hold to move. Release to glide. At greater depth, watch your speed as buoyancy changes.'],
+  ['E', 'Equalize when the pressure bar turns gold. In static apnea, answer the judge’s check.'],
+  [
+    'T',
+    'Take the tag and turn at the plate. In a pool, turn at the wall. Pressing early ends the attempt short.',
+  ],
+  ['1 2 3', 'Complete the three surface signals in order within 15 seconds.'],
+  ['C', 'Cycle tracking, chase and first-person cameras. Drag to orbit and scroll to zoom in tracking view.'],
+  ['P', 'Pause or resume. On mobile, tap the controls directly.'],
+]
+function instructions() {
+  return (
+    '<div class="stack">' +
+    controls.map(([a, b]) => '<div class="keyline">' + keycap(a) + '<p>' + b + '</p></div>').join('') +
+    safety +
+    '</div>'
+  )
+}
+function help() {
+  show(
+    'help',
+    'How to play',
+    instructions() +
+      '<div class="buttons" style="margin-top:20px">' +
+      btn('demo', icon('camera', 17) + 'Watch demo', 'secondary') +
+      btn('start', icon('play', 20) + 'Start dive', 'primary full') +
+      '</div>',
+  )
+}
+let film = null,
+  reviewing = false
+let frame = 0,
+  lastFrame = 0,
+  acc = 0,
+  lastPrompt = '',
+  orbit = null,
+  scoreSaved = false,
+  playHeld = false,
+  simRate = 2,
+  touchHold = false
+function setText(id, value) {
+  const e = document.getElementById(id)
+  if (e && e.textContent !== String(value)) e.textContent = value
+}
+function setHold(value) {
+  held = value
+  if (inplay) $('#thrust')?.classList.toggle('pressed', held)
+}
+function powerDown() {
+  if (!inplay || paused || dive.finished) return
+  if (dive.phase === 'ready') {
+    dive.start()
+    soundscape?.cue('tick')
+  }
+  setHold(true)
+}
+function powerUp() {
+  setHold(false)
+  playHeld = false
+  touchHold = false
+}
+function setCamera() {
+  state.view = (state.view + 1) % 3
+  scene.reset()
+  notify(views[state.view] + ' camera')
+  save()
+}
+async function start() {
+  if (inplay) return
+  close()
+  activateAudio()
+  inplay = true
+  paused = false
+  scoreSaved = false
+  game.hidden = false
+  menu.hidden = true
+  $('#world').hidden = true
+  const code = state.code,
+    site = sites[state.site],
+    e = events[code]
+  dive = new Dive({
+    code,
+    target: state.target,
+    site,
+    perks: loadout(state, e).perks,
+    mode: state.mode,
+    assist: state.assist,
+  })
+  game.innerHTML =
+    '<div class="loading"><img src="' +
+    asset('assets/mark.svg') +
+    '" alt="">Preparing ' +
+    site.name +
+    '…</div>'
+  try {
+    const [{ DiveScene }, { Film }] = await Promise.all([import('./scene.js'), import('./film.js')])
+    film = new Film()
+    if (!inplay) return
+    if (dive.pool && !dive.sta && state.race !== 'Solo') {
+      const { Race } = await import('./race.js')
+      dive.race = new Race(dive, state.race, state.logs)
+    }
+    scene = new DiveScene(game, dive, state)
+  } catch (err) {
+    console.error(err)
+    leave()
+    show(
+      'compat',
+      '3D view unavailable',
+      '<p>WebGL 2 is required. Use a current browser with hardware acceleration enabled.</p><p class="sub">' +
+        esc(err.message) +
+        '</p>' +
+        btn('start', 'Retry', 'primary'),
+    )
+    return
+  }
+  game.querySelector('.loading').remove()
+  game.insertAdjacentHTML(
+    'beforeend',
+    '<div class="shade"></div><div id="hud">' +
+      '<div class="diveHead"><div class="row"><img src="' +
+      asset('assets/mark.svg') +
+      '" width="38" alt="Abyss"><div><strong>' +
+      site.name +
+      '</strong><small>' +
+      state.mode +
+      ' · ' +
+      code +
+      ' · ' +
+      pretty(code, state.target) +
+      '</small></div></div>' +
+      '<div class="row tools">' +
+      btn('rate', '<span id="rate">2×</span>', 'icon', 'title="Time scale"') +
+      btn('view', icon('camera'), 'icon', 'title="Camera (C)" aria-label="Change camera"') +
+      btn('audioGame', icon(state.sound ? 'sound' : 'mute'), 'icon', 'title="Audio" aria-label="Sound"') +
+      btn('pause', icon('pause'), 'icon', 'title="Pause (P)" aria-label="Pause"') +
+      '</div></div>' +
+      '<div class="instruments"><div id="phase" class="label"></div><div id="value"></div><div class="data">' +
+      icon('clock', 19) +
+      '<b id="timer"></b></div><div class="data speedRow">' +
+      icon('water', 19) +
+      '<b id="velocity"></b></div><div class="data"><span id="pressure"></span></div><div id="paceInfo"></div></div>' +
+      '<div class="resource"><div class="spread"><b>Reserve</b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
+      '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
+      '<div id="ruler"><div id="index"></div></div>' +
+      '<div id="trainer" aria-live="polite"></div><div class="command">' +
+      btn('thrust', keycap('Space') + '<span id="act"></span>', 'primary', 'id="thrust"') +
+      btn('eq', keycap('E') + '<span id="eqLabel"></span>', 'secondary', 'id="eq"') +
+      btn('turn', keycap('T') + '<span id="turnLabel"></span>', 'secondary', 'id="turn"') +
+      '</div>' +
+      '<div id="surfaceSignals" hidden></div></div>',
+  )
+  const thrust = $('#thrust')
+  thrust.onpointerdown = (ev) => {
+    ev.preventDefault()
+    thrust.setPointerCapture(ev.pointerId)
+    touchHold = true
+    powerDown()
+  }
+  thrust.onlostpointercapture = thrust.onpointerup = thrust.onpointercancel = powerUp
+  const can = game.querySelector('canvas')
+  can.onpointerdown = (ev) => {
+    if (state.view !== 0) return
+    can.setPointerCapture(ev.pointerId)
+    orbit = [ev.clientX, ev.clientY]
+  }
+  can.onpointermove = (ev) => {
+    if (!orbit) return
+    scene.rotate(ev.clientX - orbit[0], ev.clientY - orbit[1])
+    orbit = [ev.clientX, ev.clientY]
+  }
+  can.onpointerup = can.onlostpointercapture = () => (orbit = null)
+  can.onwheel = (ev) => {
+    if (!state.view) scene.distance = clamp(scene.distance + ev.deltaY * 0.001, 0.58, 1.55)
+  }
+  can.ondblclick = () => scene.reset()
+  acc = 0
+  lastFrame = performance.now()
+  lastPrompt = '!!'
+  simRate = dive.sta ? 8 : dive.sprint ? Math.max(2, state.rate) : state.rate
+  for (let i = 0; i <= 10; i++)
+    $('#ruler').insertAdjacentHTML(
+      'beforeend',
+      '<span style="top:' +
+        i * 10 +
+        '%">' +
+        (i % 2 ? '' : dive.sta ? clock((dive.target * i) / 10) : Math.round((dive.target * i) / 10)) +
+        '</span>',
+    )
+  frame = requestAnimationFrame(loop)
+}
+function loop(ts) {
+  if (!inplay || paused || !scene) return
+  const elapsed = Math.max(0, (ts - lastFrame) / 1000),
+    dt = Math.min(0.16, elapsed)
+  lastFrame = ts
+  acc += dive.phase === 'protocol' ? Math.min(16, elapsed) : dt * (dive.phase === 'count' ? 1 : simRate)
+  while (acc >= 1 / 90 && !dive.finished) {
+    const before = dive.phase
+    dive.playRate = simRate
+    dive.tick(1 / 90, held)
+    acc -= 1 / 90
+    if (dive.phase === 'protocol' && before !== dive.phase) {
+      powerUp()
+      acc = 0
+    }
+  }
+  if (state.sound) {
+    for (const evt of dive.events) soundscape?.cue(evt)
+    soundscape?.update(dive, state.alarm ?? 10)
+  }
+  dive.events.length = 0
+  scene.render(dt)
+  film.take(dive, scene.alpha)
+  if (dive.finished) {
+    if (!scoreSaved) recordDive()
+    return
+  }
+  drawHud()
+  frame = requestAnimationFrame(loop)
+}
+function drawHud() {
+  const d = dive,
+    phase = d.phase,
+    sta = d.sta,
+    pool = d.pool,
+    wall = phase === 'wall',
+    plate = phase === 'plate',
+    ready = phase === 'ready',
+    count = phase === 'count',
+    protocol = phase === 'protocol'
+  const e = d.e,
+    eqWarn = d.ears > 0.61,
+    eqStop = d.ears >= 1,
+    speed = Number(Math.abs(d.v)).toFixed(2)
+  const phaseNames = {
+    ready: pool ? 'At the wall' : 'On the line',
+    count: 'Official top',
+    down: d.automatic
+      ? 'Sled descent'
+      : d.b > 0.08 && d.v > 0.4 && d.drive < 0.16
+        ? 'Freefall'
+        : d.drive < 0.2 && d.v > 0.2
+          ? 'Glide'
+          : 'Descent',
+    plate: 'Bottom plate',
+    up: d.tag ? 'Ascent · tag' : 'Ascent',
+    swim: 'Length ' + (d.laps + 1),
+    wall: d.sprint ? 'Recovery' : 'Wall turn',
+    static: 'Static',
+    protocol: 'Surface',
+  }
+  setText('phase', phaseNames[phase])
+  setText('timer', d.sprint ? raceClock(d.t) : clock(d.t))
+  setText('velocity', speed + ' m/s')
+  setText(
+    'pressure',
+    pool
+      ? sta
+        ? 'Checks every 25 s'
+        : 'Lap ' + (d.laps + 1) + ' of ' + Math.ceil(d.target / 50)
+      : d.pressure.toFixed(1) + ' bar · ' + d.temperature.toFixed(1) + ' °C',
+  )
+  if (d.race) {
+    const delta = d.d - d.race.ghost.d
+    setText(
+      'paceInfo',
+      ready || count || protocol
+        ? d.race.name + ' · ' + raceClock(d.race.time)
+        : d.t > d.race.time
+          ? 'Pacer finished'
+          : Math.abs(delta) < 0.1
+            ? 'Level with pacer'
+            : Math.abs(delta).toFixed(1) + ' m ' + (delta > 0 ? 'ahead' : 'behind'),
+    )
+  }
+  setText('rate', (protocol || count ? 1 : simRate) + '×')
+  const value = sta ? clock(d.t) : d.d.toFixed(1) + '<small> m</small>'
+  if ($('#value').innerHTML !== value) $('#value').innerHTML = value
+  setText('energy', Math.ceil(d.energy) + '%')
+  $('#gas').style.width = d.energy + '%'
+  $('#gas').style.background = d.energy < 18 ? '#ff9078' : d.energy < 32 ? '#ffda78' : ''
+  $('#index').style.top = clamp((sta ? d.t : d.d) / d.target) * 100 + '%'
+  $('#secondaryGauge').hidden = protocol || ready || count
+  const ears = phase === 'down'
+  setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Recovery' : 'Effort')
+  const level = sta ? d.focus : ears ? d.ears : d.recover ? d.energy / 100 : d.load
+  setText(
+    'barValue',
+    sta
+      ? d.check > 0
+        ? 'Check'
+        : absFocus(d)
+          ? 'Steady'
+          : 'Drift'
+      : ears
+        ? d.assist
+          ? 'Auto'
+          : eqWarn
+            ? 'EQ now'
+            : 'Clear'
+        : Math.floor(clamp(level) * 100) + '%',
+  )
+  $('#eqMeter').style.width = clamp(level) * 100 + '%'
+  $('#eqMeter').style.background = eqStop ? '#ff927c' : eqWarn || (sta && !absFocus(d)) ? '#ffcf69' : ''
+  const eq = $('#eq'),
+    turn = $('#turn'),
+    push = $('#thrust')
+  setText('act', ready ? 'Begin' : d.automatic ? 'Glide' : e.action)
+  setText('eqLabel', sta ? 'Respond' : 'Equalize')
+  setText(
+    'turnLabel',
+    wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' : plate ? 'Tag & turn' : 'Turn early',
+  )
+  push.hidden = d.automatic || plate || wall || protocol
+  eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
+  turn.hidden = protocol || ready || count || d.up || (!pool && d.d < 0.8)
+  eq.classList.toggle('alert', eqWarn || d.check > 0)
+  turn.classList.toggle('alert', plate || wall)
+  let title = '',
+    hint = ''
+  if (ready) {
+    title = e.name + ' · ' + pretty(d.code, d.target)
+    hint = sta
+      ? 'Hold focus near the middle. Breathe normally.'
+      : pool
+        ? d.target > 50
+          ? 'Hold Space to swim. Press T at the wall.'
+          : 'Hold Space to swim to the target.'
+        : d.sled
+          ? 'Ride the ' +
+            (d.code === 'SKA' ? 'stone.' : 'sled.') +
+            (d.assist ? '' : ' Tap E to equalize.') +
+            ' Take the tag at the plate.'
+          : 'Hold Space to ' +
+            e.action.toLowerCase() +
+            '. Release to glide.' +
+            (d.assist ? '' : ' Tap E to equalize.')
+  } else if (count) {
+    title = 'Official top in ' + Math.ceil(d.count)
+    hint = 'Breathe normally while playing.'
+  } else if (protocol) {
+    title = 'Surface protocol'
+    hint = 'Complete all three signals in order.'
+    $('#surfaceSignals').hidden = false
+    if (!$('#signalTime'))
+      $('#surfaceSignals').innerHTML =
+        '<strong id="signalTime"></strong><div class="signalButtons">' +
+        ['Remove mask', 'Show OK', 'Say “I’m OK”']
+          .map((x, i) => btn('signal.' + i, keycap(i + 1) + x, 'secondary'))
+          .join('') +
+        '</div>'
+    setText('signalTime', Math.max(0, d.deadline).toFixed(1) + ' s')
+    $('#surfaceSignals')
+      .querySelectorAll('button')
+      .forEach((b, i) => {
+        b.disabled = i < d.protocol
+        b.classList.toggle('alert', d.protocol === i)
+      })
+  } else if (plate) {
+    title = 'Take the tag'
+    hint = 'Press T to turn and ascend.'
+  } else if (wall) {
+    title = d.sprint ? 'Recover at the wall' : 'Wall turn'
+    hint = d.sprint ? 'Press T to push off. The clock keeps running.' : 'Press T for the next length.'
+  } else if (sta) {
+    title =
+      d.check > 0
+        ? 'Judge check · ' + Math.ceil((d.check / Math.max(1, simRate)) * 10) / 10 + ' s'
+        : 'Keep focus in the middle'
+    hint =
+      d.check > 0
+        ? 'Press E to respond.'
+        : d.focus < 0.42
+          ? 'Hold Space to raise focus.'
+          : d.focus > 0.58
+            ? 'Release Space to settle.'
+            : 'Keep using short presses.'
+  } else if (ears && eqWarn && !d.assist) {
+    title = eqStop ? 'Descent paused' : 'Equalize'
+    hint = eqStop
+      ? 'Tap E now. Automatic turn in ' + Math.ceil((4.5 - d.stress) / simRate) + ' s.'
+      : 'Press E before the gauge fills.'
+  } else if (d.energy < 16) {
+    title = 'Low reserve'
+    hint = pool ? 'Press T to surface.' : d.up ? 'Keep moving toward the surface.' : 'Press T to turn early.'
+  } else if (!held && !d.automatic && Math.abs(d.v) < 0.3) {
+    title = 'Hold Space to ' + e.action.toLowerCase()
+    hint = pool
+      ? 'Reach the end of the lane.'
+      : d.up
+        ? 'Return to the surface.'
+        : 'Follow the competition line.'
+  } else if (d.opts.mode === 'Training') {
+    if (d.up && d.d < 12) {
+      title = 'Final ascent'
+      hint = 'Get ready for the three surface signals.'
+    } else if (d.up) {
+      title = 'Swim to the surface'
+      hint = 'Hold Space to ' + e.action.toLowerCase() + '.'
+    } else if (ears && d.b > 0.14 && !d.automatic) {
+      title = d.drive < 0.18 ? 'Freefall' : 'Release to glide'
+      hint = 'Let the water carry you down.'
+    } else if (pool) {
+      title = d.sprint ? 'Race the clock' : 'Swim the lane'
+      hint = d.target <= (d.laps + 1) * 50 ? 'The surface signals come next.' : 'Press T only at the wall.'
+    }
+  }
+  if (matchMedia('(pointer:coarse), (max-width:700px)').matches) {
+    const touchText = (v) =>
+      v
+        .replace(/Hold Space to (kick|pull|stroke|sprint|swim|lift|haul)/i, 'Hold ' + e.action)
+        .replace('Hold Space to raise focus', 'Hold Focus to raise the gauge')
+        .replace('Release Space', 'Release Focus')
+        .replace(/(Tap|Press) E\b/g, sta ? 'Tap Respond' : 'Tap Equalize')
+        .replace(
+          /Press T\b/g,
+          plate
+            ? 'Tap Tag & turn'
+            : wall
+              ? 'Tap ' + (d.sprint ? 'Push off' : 'Turn')
+              : pool
+                ? 'Tap Surface'
+                : 'Tap Turn early',
+        )
+        .replace('Press T only at the wall.', 'Turn at the wall.')
+    title = touchText(title)
+    hint = touchText(hint)
+    if (ready && pool && !sta) hint = 'Hold ' + e.action + ' to swim. Tap Turn at the wall.'
+  }
+  const message = title ? '<b>' + title + '</b><small>' + hint + '</small>' : ''
+  if (message !== lastPrompt) {
+    $('#trainer').innerHTML = message
+    lastPrompt = message
+  }
+  $('#trainer').classList.toggle('urgent', (eqWarn && !d.assist) || d.check > 0)
+  $('#hud').classList.toggle('protocol', protocol)
+  $('#hud').classList.toggle('ready', ready)
+}
+function absFocus(d) {
+  return Math.abs(d.focus - 0.5) < 0.19
+}
+function pause(value = true) {
+  if (!inplay || !scene || dive.finished || value === paused) return
+  paused = value
+  powerUp()
+  cancelAnimationFrame(frame)
+  if (paused) {
+    soundscape?.mute()
+    show(
+      'pause',
+      'Paused',
+      '<div class="stack"><p>' +
+        dive.site.name +
+        ' · ' +
+        dive.code +
+        ' · ' +
+        pretty(dive.code, dive.target) +
+        '</p>' +
+        btn('resume', icon('play', 18) + 'Resume', 'primary') +
+        btn('restart', icon('rotate', 18) + 'Restart dive', 'secondary') +
+        btn('end', 'Return to dive sites', 'secondary') +
+        instructions() +
+        '</div>',
+    )
+  } else {
+    close()
+    activateAudio()
+    lastFrame = performance.now()
+    frame = requestAnimationFrame(loop)
+  }
+}
+function leave() {
+  inplay = false
+  cancelAnimationFrame(frame)
+  powerUp()
+  close()
+  scene?.dispose()
+  scene = null
+  dive = null
+  soundscape?.mute()
+  game.hidden = true
+  game.innerHTML = ''
+  menu.hidden = false
+  $('#world').hidden = false
+  menuView()
+}
+function gameAction(a, b) {
+  if (!scene || !dive) return
+  if (a === 'pause') return pause()
+  if (a === 'resume') return pause(false)
+  if (a === 'end') return leave()
+  if (a === 'restart') {
+    leave()
+    return start()
+  }
+  if (a === 'next') {
+    leave()
+    return startStage(+b)
+  }
+  if (a === 'resultShop') {
+    leave()
+    return navigate('shop')
+  }
+  if (a === 'resultLog') {
+    leave()
+    return navigate('log')
+  }
+  if (paused || dive.finished) return
+  if (a === 'signal') dive.signal(+b)
+  if (a === 'turn') dive.turn()
+  if (a === 'eq') dive.equalize()
+  if (a === 'view') setCamera()
+  if (a === 'rate') {
+    const rates = dive.sta ? [4, 8, 12] : [1, 2, 3, 4]
+    simRate = rates[(rates.indexOf(simRate) + 1) % rates.length]
+  }
+  if (a === 'audioGame') {
+    audioSwitch()
+    $('[data-do=audioGame]').innerHTML = icon(state.sound ? 'sound' : 'mute')
+  }
+}
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  const k = e.code
+  if (reviewing) return
+  if (!inplay) {
+    if (k === 'Escape' && !sheet.open && screen !== 'home') menuView()
+    if (k === 'Space' && !sheet.open && screen === 'home' && e.target === document.body && !e.repeat) {
+      e.preventDefault()
+      start()
+    }
+    return
+  }
+  if (!scene || dive.finished) return
+  if (k === 'KeyP' || k === 'Escape') {
+    e.preventDefault()
+    if (!e.repeat) pause(!paused)
+    return
+  }
+  if (paused) return
+  if (['Space', 'KeyE', 'KeyT', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'KeyM'].includes(k)) e.preventDefault()
+  if (e.repeat) return
+  if (k === 'Space' || (k === 'Enter' && e.target.id === 'thrust')) {
+    e.preventDefault()
+    playHeld = true
+    powerDown()
+  }
+  if (k === 'KeyE') dive.equalize()
+  if (k === 'KeyT') dive.turn()
+  if (k === 'KeyC') setCamera()
+  if (k === 'KeyM') gameAction('audioGame')
+  if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
+})
+document.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' || (e.code === 'Enter' && playHeld)) {
+    powerUp()
+    if (inplay) e.preventDefault()
+  }
+})
+window.addEventListener('blur', () => {
+  powerUp()
+  if (inplay && !paused && scene && !dive.finished) pause()
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && inplay) pause()
+})
+
+const tabs = (a, opts, cur) =>
+  '<div class="tabs">' +
+  opts.map((x) => btn(a + '.' + x, x, String(cur) === x ? 'selected' : '')).join('') +
+  '</div>'
+const pageTop = (title, right = '') => '<div class="spread"><h2>' + title + '</h2>' + right + '</div>'
+const upper = (s) => s[0].toUpperCase() + s.slice(1)
+const badge = (card) => '<span class="cardBadge ' + card + '">' + upper(card) + ' card</span>'
+const date = (format) =>
+  new Date(format).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })
+function recordDive() {
+  scoreSaved = true
+  const d = dive,
+    achievement = d.sta ? Math.floor(d.t) : Math.floor(d.progress * 10) / 10,
+    ok = d.card === 'white'
+  const prior = state.logs.filter((l) => l.code === d.code && l.card === 'white')
+  const pb =
+    ok &&
+    (!prior.length ||
+      (d.sprint
+        ? Math.round(d.t * 100) / 100 < Math.min(...prior.map((l) => l.time))
+        : achievement > Math.max(...prior.map((l) => l.result))))
+  const stage = state.tour >= 0 ? tour[state.tour] : null
+  const bonus = stage && ok && !state.completed.includes(stage.id) ? stage.bonus : 0
+  if (bonus) state.completed.push(stage.id)
+  const race = d.race?.score(d)
+  const firstPool = poolAward(state.logs, d.site, ok)
+  const credits = firstPool + Math.round(d.coins * (1 + (d.gear.pace || 0))) + bonus + (race?.bonus || 0)
+  state.credits += credits
+  const l = {
+    race,
+    firstPool,
+    lighting: state.lighting,
+    film: film.frames,
+    kit: d.gear,
+    code: d.code,
+    target: d.target,
+    site: d.site.id,
+    card: d.card,
+    points: d.points,
+    credits,
+    result: achievement,
+    when: Date.now(),
+    time: Math.round(d.t * 100) / 100,
+    energy: Math.round(d.energy),
+    glide: Math.round(d.glide),
+    eq: d.eqCount,
+    trace: d.trace,
+    splits: d.splits,
+    reason: d.reason,
+    mode: state.mode,
+    pb,
+    bonus,
+    assist: d.assist,
+  }
+  if (ok && !d.pool && !passport().has(d.site.id)) l.stamp = true
+  state.logs.unshift(l)
+  cupReward(state, l)
+  save()
+  show(
+    'results',
+    upper(l.card) + ' card',
+    resultBody(l, true) +
+      '<div class="resultButtons">' +
+      (stage && ok && tour[stage.id + 1]
+        ? btn('next.' + (stage.id + 1), 'Next stage', 'primary')
+        : btn('restart', icon('rotate', 19) + 'Dive again', 'primary')) +
+      btn('end', 'Dive sites', 'secondary') +
+      btn('resultShop', 'Gear shop', 'secondary') +
+      '</div>',
+    false,
+    true,
+  )
+}
+function graph(l) {
+  if (!l.trace?.length) return ''
+  const points = (fn) =>
+    l.trace
+      .map(([s, d, e]) => (5 + (s / Math.max(l.time, 1)) * 450).toFixed(1) + ',' + fn(s, d, e).toFixed(1))
+      .join(' ')
+  const profile = points((s, d) =>
+    l.code === 'STA'
+      ? 102 - (92 * s) / l.target
+      : events[l.code].pool
+        ? 102 - (92 * d) / l.target
+        : 8 + (90 * d) / l.target,
+  )
+  const reserve = points((s, d, e) => 103 - 0.95 * e)
+  return (
+    '<div class="graph"><div class="spread"><small class="aqua">' +
+    (l.code === 'STA' ? 'Time' : events[l.code].pool ? 'Distance' : 'Depth') +
+    '</small><small class="gold">Reserve</small></div><svg viewBox="0 0 460 110" width="100%" role="img" aria-label="Dive profile and reserve over time">' +
+    [8, 39, 70, 101].map((y) => '<path d="M4 ' + y + 'h452" stroke="#b7e9ff22"/>').join('') +
+    '<polyline stroke="#eece7f" points="' +
+    reserve +
+    '" stroke-width="2" fill="none"/><polyline stroke="#52f4dc" points="' +
+    profile +
+    '" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="spread"><small>00:00</small><small>' +
+    clock(l.time) +
+    '</small></div></div>'
+  )
+}
+function resultBody(l, just = false) {
+  return (
+    '<div class="stack"><div class="row wrapRow">' +
+    label(l.code + ' · ' + sites[l.site].name) +
+    (l.pb ? '<b class="gold">Personal best</b>' : '') +
+    '</div>' +
+    '<p>' +
+    l.reason +
+    '</p>' +
+    '<div class="readings">' +
+    [
+      ['Result', pretty(l.code, l.result)],
+      ['Dive time', l.race || events[l.code].speedEvent ? raceClock(l.time) : clock(l.time)],
+      ['Reserve', l.energy + '%'],
+      ['Credits', '+' + n(l.credits)],
+    ]
+      .map(([t, x]) => '<div><h3>' + x + '</h3><small>' + t + '</small></div>')
+      .join('') +
+    '</div>' +
+    (l.medal ? '<b class="row gold">' + icon('trophy', 18) + esc(l.medal) + '</b>' : '') +
+    (l.firstPool ? '<b class="gold">Indoor passport · +' + n(l.firstPool) + ' credits</b>' : '') +
+    (l.stamp
+      ? '<small class="row aqua">' +
+        icon('globe', 16) +
+        'Passport stamp · ' +
+        esc(sites[l.site].name) +
+        '</small>'
+      : '') +
+    graph(l) +
+    (l.film?.length
+      ? btn('replay.' + state.logs.indexOf(l), icon('play', 17) + 'Watch 3D replay', 'secondary full')
+      : '') +
+    '<small>' +
+    [
+      l.mode,
+      l.points + ' points',
+      l.eq ? l.eq + ' EQs' + (l.assist ? ' (auto)' : '') : '',
+      l.glide ? l.glide + ' s glide' : '',
+      l.bonus ? l.bonus + ' tour bonus' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ') +
+    '</small>' +
+    (l.race
+      ? '<p class="sub">' +
+        l.race.name +
+        ' · ' +
+        raceClock(l.race.time) +
+        ' · ' +
+        (l.card === 'white'
+          ? l.race.diff === 0
+            ? 'Tie'
+            : Math.abs(l.race.diff).toFixed(2) +
+              ' s ' +
+              (l.race.diff > 0 ? 'ahead · +' + l.race.bonus + ' credits' : 'behind')
+          : 'No race bonus') +
+        '</p>'
+      : '') +
+    (l.splits?.length ? '<small>Push-offs &nbsp; ' + l.splits.map(raceClock).join(' · ') + '</small>' : '') +
+    (just ? '<p class="sub">' + wisdom[(state.logs.length - 1) % wisdom.length][1] + '</p>' : '') +
+    '</div>'
+  )
+}
+function startStage(id) {
+  const a = tour[id]
+  Object.assign(state, { code: a.code, site: a.site, target: a.target, tour: id, mode: 'World tour' })
+  close()
+  menuView()
+  start()
+}
+function logbook(which) {
+  tab = which || 'Recent'
+  if (tab === 'Photo album') return exploration('Photo album')
+  let html =
+    pageTop('Logbook', btn('start', icon('play', 18) + 'Start dive', 'primary')) +
+    tabs('log', ['Recent', 'Personal bests', 'Cups', 'World tour', 'Passport', 'Photo album'], tab)
+  const white = state.logs.filter((l) => l.card === 'white')
+  if (tab === 'Passport') html += passportBoard()
+  else if (tab === 'Cups') html += cupBoard()
+  else if (tab === 'World tour') {
+    html +=
+      '<p class="sub">Earn a white card at each stop. Each first win earns bonus credits and 1% efficiency in all events. The circuit is fictional.</p><div class="spread tourHead"><h3>' +
+      state.completed.length +
+      ' of ' +
+      tour.length +
+      ' stages complete</h3></div><div class="grid">' +
+      tour
+        .map((a) => {
+          const s = sites[a.site],
+            done = state.completed.includes(a.id)
+          return (
+            '<article class="panel tourStage"><div class="miniPhoto" style="' +
+            bg(s) +
+            '"></div><div class="stack"><div class="spread">' +
+            label(a.code + ' · ' + pretty(a.code, a.target)) +
+            '<span class="gold">' +
+            (done ? 'Completed' : coins(a.bonus)) +
+            '</span></div><h3>' +
+            a.title +
+            '</h3><small>' +
+            s.name +
+            ' · ' +
+            s.place +
+            '</small><p>' +
+            a.brief +
+            '</p>' +
+            btn('stage.' + a.id, done ? 'Replay stage' : 'Enter stage', 'secondary') +
+            '</div></article>'
+          )
+        })
+        .join('') +
+      '</div>'
+  } else {
+    const deepest = Math.max(0, ...white.filter((l) => !events[l.code].pool).map((l) => l.result))
+    const bests = Object.keys(events)
+      .map(
+        (code) =>
+          white
+            .filter((l) => l.code === code)
+            .sort((a, b) => (events[code].speedEvent ? a.time - b.time : b.result - a.result))[0],
+      )
+      .filter(Boolean)
+    const items = tab === 'Recent' ? state.logs : bests
+    html +=
+      '<div class="panel readings">' +
+      [
+        ['Attempts', state.logs.length],
+        ['White cards', white.length],
+        ['Best depth', deepest + ' m'],
+        ['Credits', n(state.credits)],
+      ]
+        .map(([t, x]) => '<div><h3>' + x + '</h3><small>' + t + '</small></div>')
+        .join('') +
+      '</div>'
+    html += items.length
+      ? '<div class="rows">' +
+        items
+          .map((l) =>
+            btn(
+              'entry.' + state.logs.indexOf(l),
+              '<span>' +
+                badge(l.card) +
+                '</span><span><b>' +
+                l.code +
+                ' · ' +
+                pretty(l.code, l.result) +
+                '</b><small>' +
+                sites[l.site].name +
+                ' · ' +
+                date(l.when) +
+                '</small></span><span>' +
+                (events[l.code].speedEvent ? raceClock : clock)(l.time) +
+                '</span><span class="gold">+' +
+                coins(l.credits) +
+                '</span>',
+              'logRow',
+            ),
+          )
+          .join('') +
+        '</div><p class="sub">This browser keeps up to 15 replays and 100 dive profiles, depending on available storage.</p>'
+      : '<div class="blank">' +
+        icon('book', 44) +
+        '<h3>' +
+        (tab === 'Recent' ? 'Your logbook is ready' : 'No white cards yet') +
+        '</h3><p>Complete a dive to see the profile, score and judge’s card here.</p>' +
+        btn('tour', icon('trophy', 19) + 'Explore the world tour', 'secondary') +
+        '</div>'
+  }
+  pageOf('log', html)
+}
+const productPhoto = (g) => {
+  const i = g.model
+  const file = g.s > 8 ? 'expedition' : ['shop', 'sport', 'pro', 'elite', 'shop', 'sport', 'elite', 'pro'][i]
+  const hue = g.s > 8 ? 0 : [0, 0, 0, 0, 41, 71, -13, -18][i] + Math.floor(+g.id.split('-')[1] / 8) * 23
+  return (
+    '<div class="productPhoto" style="background-image:url(' +
+    asset('assets/' + file + '.webp') +
+    ');background-position:' +
+    (g.art % 3) * 50 +
+    '% ' +
+    Math.floor(g.art / 3) * 50 +
+    '%;filter:hue-rotate(' +
+    hue +
+    'deg);transform:scaleX(' +
+    (i > 3 ? -1 : 1) +
+    ')"></div>'
+  )
+}
+const description = (g) =>
+  g.val
+    ? [g, g.extra]
+        .filter(Boolean)
+        .map((p) => '+' + p.val + '% ' + bonus[p.stat])
+        .join(' · ')
+    : 'Standard issue'
+let shopQuery = '',
+  shopFilter = 'All items'
+const kitEffects = (perks, compare = null) =>
+  Object.keys(bonus)
+    .map((k) => {
+      const a = Math.round(100 * (perks[k] || 0)),
+        b = compare ? Math.round(100 * (compare[k] || 0)) : 0
+      return a === b
+        ? ''
+        : '<span class="' +
+            (a > b ? 'aqua' : 'loss') +
+            '">' +
+            (a > b ? '+' : '') +
+            (a - b) +
+            '% ' +
+            bonus[k] +
+            '</span>'
+    })
+    .filter(Boolean)
+    .join(' · ')
+function shop(s = shopSlot, query = '', filter = 'All items') {
+  shopSlot = s
+  shopQuery = query
+  shopFilter = filter
+  const { set: kit, perks } = loadout(state, events[state.code])
+  let html =
+    pageTop('Gear shop', btn('workshop', icon('sliders', 18) + 'Tune kit', 'primary')) +
+    '<div class="tabs shopTabs">' +
+    btn('slot.-1', 'Equipped', s === -1 ? 'selected' : '') +
+    btn('slot.-2', 'All gear', s === -2 ? 'selected' : '') +
+    btn('guide.Brands', icon('book', 16) + 'Brands') +
+    slots.map(([name], i) => btn('slot.' + i, name, s === i ? 'selected' : '')).join('') +
+    '</div>' +
+    '<div class="spread wrapRow gearInfo"><p class="sub">' +
+    (s === -1
+      ? state.code + ' · ' + (kitEffects(perks) || 'Standard kit') + '<br>Choose an item to see alternatives.'
+      : s === -2
+        ? 'Shop all 12 equipment categories.'
+        : slots[s][4] + ' · Equipped with ' + kit[s].brand + ' ' + kit[s].name) +
+    '</p><span class="row gold">' +
+    coins(state.credits) +
+    ' credits</span></div>' +
+    (s === -1
+      ? ''
+      : '<div class="filters"><input type="search" aria-label="Find gear" id="gearQuery" placeholder="Search all gear by brand or model" value="' +
+        esc(query) +
+        '">' +
+        select(
+          'gearFilter',
+          ['All items', 'Affordable', 'Owned', 'For ' + state.code],
+          filter,
+          'Shop filter',
+        ) +
+        '<b class="aqua" id="gearCount"></b></div>') +
+    '<div class="shopGrid"></div><p class="sub">Illustrative equipment artwork. Prices, colors and performance bonuses are game values. No purchases with real money or endorsements.</p>'
+  pageOf('shop', html)
+  function refresh() {
+    const q = folded(shopQuery).trim(),
+      all = s === -2 || q
+    const list =
+      s === -1
+        ? kit
+        : gear
+            .filter((g) => {
+              if (!all && g.s !== s) return false
+              if (shopFilter === 'Affordable' && (g.price > state.credits || state.owned.includes(g.id)))
+                return false
+              if (shopFilter === 'Owned' && !state.owned.includes(g.id)) return false
+              if (shopFilter.startsWith('For ') && !applies(g.s, events[state.code])) return false
+              return folded([g.slot, g.brand, g.name, description(g)].join(' ')).includes(q)
+            })
+            .sort((a, b) => a.s - b.s || a.price - b.price)
+    if (s !== -1) {
+      $('.gearInfo p').textContent = all
+        ? 'Shop all 12 equipment categories.'
+        : slots[s][4] + ' · Equipped with ' + kit[s].brand + ' ' + kit[s].name
+      setText('gearCount', list.length + (list.length === 1 ? ' item' : ' items'))
+      document
+        .querySelectorAll('.shopTabs button')
+        .forEach((b) => b.classList.toggle('selected', b.dataset.do === 'slot.' + (all ? -2 : s)))
+    }
+    $('.shopGrid').innerHTML =
+      list
+        .map((g) => {
+          const equipped = kit[g.s] === g
+          return btn(
+            s === -1 ? 'slot.' + g.s : 'item.' + g.id,
+            productPhoto(g) +
+              '<div class="productText">' +
+              label(g.brand) +
+              '<h3>' +
+              g.name +
+              '</h3><small>' +
+              description(g) +
+              '</small><div class="spread"><span class="' +
+              (equipped ? 'aqua' : 'gold') +
+              '">' +
+              (s === -1
+                ? g.slot
+                : equipped
+                  ? icon('check', 17) + ' Equipped'
+                  : state.owned.includes(g.id)
+                    ? 'Owned'
+                    : coins(g.price)) +
+              '</span><span>' +
+              (s === -1 ? 'Change' : 'Details') +
+              '</span></div></div>',
+            'product ' + (equipped ? 'equipped' : ''),
+          )
+        })
+        .join('') || '<p class="blank">No matching gear. Try another filter.</p>'
+  }
+  if (s !== -1) {
+    $('#gearQuery').oninput = (ev) => {
+      shopQuery = ev.target.value
+      refresh()
+    }
+    $('#gearFilter').onchange = (ev) => {
+      shopFilter = ev.target.value
+      refresh()
+    }
+  }
+  refresh()
+}
+function product(id) {
+  const g = gear.find((a) => a.id === id),
+    owned = state.owned.includes(id),
+    equipped = state.equipped[g.s] === id
+  const current = gear.find((x) => x.id === state.equipped[g.s])
+  const test = { ...state, equipped: [...state.equipped], owned: [...state.owned, id] }
+  test.equipped[g.s] = id
+  const ev = events[state.code]
+  const diff = kitEffects(loadout(test, ev).perks, loadout(state, ev).perks)
+  const compare = applies(g.s, ev) ? diff || 'No change in stats' : 'Inactive in this event'
+  show(
+    'item',
+    g.name,
+    '<div class="stack">' +
+      productPhoto(g) +
+      label(g.brand + ' · ' + g.slot) +
+      '<div class="spread wrapRow"><h3>' +
+      description(g) +
+      '</h3><small>' +
+      slots[g.s][4] +
+      '</small></div>' +
+      (equipped
+        ? ''
+        : '<p class="sub">Replacing ' +
+          current.brand +
+          ' ' +
+          current.name +
+          '<br>' +
+          state.code +
+          ' · ' +
+          compare +
+          '</p>') +
+      (g.ref ? '<p>' + esc(g.ref.note) + ' ' + link(g.ref.source, 'Reference') + '</p>' : '') +
+      (brandDetails[g.brand]
+        ? '<details class="gearFacts"><summary>More about ' +
+          esc(g.brand) +
+          '</summary>' +
+          detailNote(g.brand) +
+          '</details>'
+        : '') +
+      '<p class="sub">Balance ' +
+      n(state.credits) +
+      ' credits' +
+      (owned || state.credits < g.price ? '' : ' · After purchase ' + n(state.credits - g.price)) +
+      '</p>' +
+      (equipped
+        ? btn('close', icon('check', 19) + 'Equipped', 'secondary')
+        : owned
+          ? btn('buy.' + id, 'Equip', 'primary')
+          : state.credits >= g.price
+            ? btn('buy.' + id, 'Buy & equip  ' + coins(g.price), 'primary')
+            : btn('close', 'Earn ' + n(g.price - state.credits) + ' more credits', 'secondary')) +
+      '</div>',
+  )
+}
+function navigate(a, b) {
+  if (a === 'shop') return shop()
+  if (a === 'log' || a === 'tour') return logbook(a === 'tour' ? 'World tour' : b)
+  if (a === 'records') return resultsPage(b || 'Leading marks')
+  if (a === 'guide') return field(b || 'Play')
+}
+function more(a, b) {
+  if (a === 'workshop') return workshop()
+  if (a === 'stage') startStage(+b)
+  if (a === 'entry') {
+    const l = state.logs[+b]
+    show('entry', upper(l.card) + ' card', resultBody(l))
+  }
+  if (a === 'slot') shop(+b)
+  if (a === 'brand') {
+    close()
+    return shop(-2, brands[+b].name)
+  }
+  if (a === 'item') product(b)
+  if (a === 'buy') {
+    const keep = page.scrollTop
+    if (buy(state, b)) {
+      save()
+      close()
+      shop(shopSlot, shopQuery, shopFilter)
+      page.scrollTop = keep
+      notify(gear.find((g) => g.id === b).name + ' equipped')
+    }
+  }
+  if (a === 'joke') {
+    joke = (joke + 1) % wisdom.length
+    showJoke()
+  }
+  if (a === 'discipline' || a === 'cup') {
+    config = {
+      code: b,
+      site: events[b].pool ? 4 : sites[state.site].pool ? 0 : state.site,
+      target: range(b, events[b].pool || sites[state.site].pool ? 150 : sites[state.site].limit)[3],
+      mode: a === 'cup' ? 'Competition' : 'Training',
+      race: state.race,
+      assist: state.assist,
+      lighting: state.lighting,
+    }
+    setup(false)
+  }
+  if (a === 'load') loadMore()
+}
+
+const directory = atlas({ $, link, btn, esc, label, bg, show, select, passport })
+let joke = Math.floor(Math.random() * wisdom.length),
+  loadMore = () => {}
+function folded(s) {
+  return String(s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+function resultsPage(t) {
+  listing = t
+  pageOf(
+    'records',
+    pageTop('Records', btn('guide.Disciplines', 'Discipline guide', 'secondary')) +
+      tabs('records', ['Leading marks', 'Record history', 'Athletes'], t) +
+      '<div id="catalog"></div>',
+  )
+  catalog(t === 'Athletes' ? 'athlete' : 'record')
+}
+function detailNote(brand) {
+  const [info, url] = brandDetails[brand]
+  return '<p>' + esc(info) + ' ' + link(url, 'Source') + '</p>'
+}
+function catalog(type) {
+  const isBrand = type === 'brand',
+    isAthlete = type === 'athlete',
+    isRecord = type === 'record'
+  const data = isBrand
+    ? brands
+    : isAthlete
+      ? roster
+      : records
+          .filter((r) => !!r.history === (listing === 'Record history'))
+          .sort((a, b) => b.date.localeCompare(a.date))
+  const categories = [
+    ...new Set(data.flatMap((r) => (isBrand ? r.categories : isAthlete ? r.disc.split(', ') : r.disc))),
+  ].sort()
+  const description = isBrand ? brandNotes : isAthlete ? athleteNotes : recordNotes
+  $('#catalog').innerHTML =
+    '<div class="filters"><input id="query" type="search" placeholder="' +
+    (isBrand ? 'Find a brand or product' : 'Find an athlete, country or event') +
+    '" aria-label="Search">' +
+    select('cat', [isBrand ? 'All categories' : 'All disciplines', ...categories], null, 'Category') +
+    (isAthlete
+      ? select('scope', ['All athletes', 'Record archive', 'C-41 showcase'], null, 'Athlete group')
+      : '') +
+    (isRecord
+      ? select('fed', ['Both federations', 'AIDA', 'CMAS'], null, 'Federation') +
+        select(
+          'gender',
+          [
+            ['all', 'All divisions'],
+            ['F', 'Women'],
+            ['M', 'Men'],
+          ],
+          'all',
+          'Division',
+        )
+      : '') +
+    '</div>' +
+    '<div class="spread catalogNotes"><small>' +
+    esc(description) +
+    '</small><b class="aqua" id="total"></b></div><div id="items" class="' +
+    (isBrand ? 'grid' : 'rows') +
+    '"></div><div id="more"></div>'
+  let items = [],
+    displayed = 0
+  function render(r) {
+    if (isBrand)
+      return (
+        '<article class="panel stack maker"><div class="spread"><h3>' +
+        esc(r.name) +
+        '</h3>' +
+        link(r.source) +
+        '</div><small class="aqua">' +
+        r.categories.join(' · ') +
+        '</small><p>' +
+        esc(r.note) +
+        '</p>' +
+        detailNote(r.name) +
+        '<small>In the shop · ' +
+        gear
+          .filter((g) => g.brand === r.name)
+          .map((g) => esc(g.name))
+          .join(' · ') +
+        '</small>' +
+        btn('brand.' + brands.indexOf(r), 'View gear', 'secondary') +
+        '</article>'
+      )
+    if (isAthlete)
+      return (
+        '<div class="person"><div>' +
+        btn('person.' + r.idx, esc(r.name), 'profileLink') +
+        ' &nbsp; <small>' +
+        r.country +
+        '</small><small class="aqua">' +
+        esc(r.disc) +
+        '</small></div><p>' +
+        esc(r.note) +
+        '</p>' +
+        btn('person.' + r.idx, 'Profile', 'chip', 'aria-label="Profile for ' + esc(r.name) + '"') +
+        '</div>'
+      )
+    return (
+      '<div class="mark"><div><strong>' +
+      esc(r.disc) +
+      '</strong><small>' +
+      r.org +
+      ' · ' +
+      (r.sex === 'F' ? 'Women' : 'Men') +
+      '</small></div><div>' +
+      btn('person.' + profileOf(r.name).idx, esc(r.name), 'profileLink') +
+      '<small>' +
+      r.country +
+      '</small></div><div><strong class="aqua">' +
+      esc(r.mark) +
+      '</strong>' +
+      (r.pending ? '<small class="gold">Provisional</small>' : '') +
+      '</div><div><span>' +
+      r.date +
+      '</span><small>' +
+      esc(r.place) +
+      '</small></div>' +
+      link(r.source) +
+      '</div>'
+    )
+  }
+  loadMore = () => {
+    const next = items.slice(displayed, displayed + 40)
+    $('#items').insertAdjacentHTML('beforeend', next.map(render).join(''))
+    displayed += next.length
+    $('#more').innerHTML = displayed < items.length ? btn('load', 'Show more', 'secondary') : ''
+  }
+  function filter() {
+    const keyword = folded($('#query').value)
+        .trim()
+        .replace(/(\d)x50/g, '$1×50'),
+      cat = $('#cat')
+    items = data.filter((r) => {
+      if (
+        isAthlete &&
+        (($('#scope').selectedIndex === 1 && !r.marks.length) ||
+          ($('#scope').selectedIndex === 2 && !r.appearance))
+      )
+        return false
+      const extra = isBrand
+        ? [brandDetails[r.name][0], ...gear.filter((g) => g.brand === r.name).map((g) => g.name)]
+        : isAthlete
+          ? [r.story?.[0], r.alias, ...r.marks.flatMap((m) => [m.name, m.place, m.mark, m.date, m.org])]
+          : [profileOf(r.name).name]
+      const haystack = folded(
+        [r.name, r.note, r.disc, r.country, r.place, r.org, r.date, r.mark, r.categories, ...extra].join(' '),
+      )
+      if (!keyword.split(/\s+/).every((q) => haystack.includes(q))) return false
+      if (
+        cat.selectedIndex &&
+        !(isBrand ? r.categories : isAthlete ? r.disc.split(', ') : [r.disc]).includes(cat.value)
+      )
+        return false
+      if (
+        isRecord &&
+        (($('#fed').selectedIndex && r.org !== $('#fed').value) ||
+          ($('#gender').selectedIndex && r.sex !== $('#gender').value))
+      )
+        return false
+      return true
+    })
+    displayed = 0
+    $('#total').textContent =
+      items.length +
+      ' ' +
+      (isBrand ? 'brand' : isAthlete ? 'athlete' : 'mark') +
+      (items.length === 1 ? '' : 's')
+    $('#items').innerHTML = items.length
+      ? ''
+      : '<p class="blank">No matches. Try a different name or discipline.</p>'
+    loadMore()
+  }
+  document.querySelectorAll('.filters input,.filters select').forEach((c) => (c.oninput = filter))
+  filter()
+}
+function showJoke() {
+  const [title, phrase] = wisdom[joke]
+  $('#jokes').innerHTML =
+    '<div class="memeText"><div class="label">On the platform</div><h2>' +
+    title +
+    '</h2><p>' +
+    phrase +
+    '</p>' +
+    btn('joke', icon('rotate', 17) + 'Another one', 'primary') +
+    '</div>'
+}
+function field(t) {
+  guideTab = t
+  let html =
+    pageTop('Field guide', btn('tour', icon('trophy', 18) + 'World tour', 'secondary')) +
+    tabs(
+      'guide',
+      [
+        'Play',
+        'Disciplines',
+        'Competition',
+        'Dive sites',
+        'Deep pools',
+        'Brands',
+        'Surface interval',
+        'Sources',
+      ],
+      t,
+    )
+  if (t === 'Play')
+    html +=
+      '<div class="playGrid"><div class="panel stack"><h3>Controls</h3>' +
+      instructions() +
+      '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 30 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the three surface prompts in order.</p>' +
+      btn('setup', icon('sliders', 19) + 'Dive setup', 'secondary') +
+      '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, change flex, trim and suit thickness and compare your times in two water temperatures.</p>' +
+      btn('shop', 'Gear shop', 'secondary') +
+      '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore three reefs. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
+      btn('explore', 'Explore reefs', 'secondary') +
+      '</article><article class="panel stack"><h3>Chase a medal</h3><p>Each cup combines four events. Open any event in the standings, set your target and improve your best white card.</p>' +
+      btn('log.Cups', 'Cup standings', 'secondary') +
+      '</article></div></div>'
+  if (t === 'Disciplines')
+    html +=
+      '<div class="grid">' +
+      Object.entries(events)
+        .map(
+          ([code, e]) =>
+            '<article class="panel stack">' +
+            label((e.show ? 'Exhibition' : e.pool ? 'Pool' : 'Depth') + ' · ' + code) +
+            '<h3>' +
+            esc(e.name) +
+            '</h3><p>' +
+            e.desc +
+            '</p>' +
+            btn('discipline.' + code, 'Set up ' + code, 'secondary') +
+            '</article>',
+        )
+        .join('') +
+      '</div>'
+  if (t === 'Competition')
+    html +=
+      '<div class="grid">' +
+      guide
+        .map(([h, b]) => '<article class="panel stack"><h3>' + h + '</h3><p>' + b + '</p></article>')
+        .join('') +
+      '</div>'
+  if (t === 'Dive sites' || t === 'Deep pools') html += '<div id="atlas"></div>'
+  if (t === 'Brands') html += '<div id="catalog"></div>'
+  if (t === 'Surface interval') html += '<div id="jokes"></div>'
+  if (t === 'Sources')
+    html +=
+      '<div class="grid"><article class="panel stack"><h3>Sport and venues</h3>' +
+      links.map(([t, u]) => link(u, t)).join('') +
+      '</article><article class="panel stack"><h3>About Abyss</h3><p>A Three.js simulation with a fictional diver and an original world tour. The visuals combine 3D models, animated lighting and generated scenery. Each directory entry links to a public reference. Coverage is selective and does not update live.</p>' +
+      safety +
+      '</article><article class="panel stack"><h3>Credits and storage</h3><p>Results, upgrades and settings stay in this browser on this device. Equipment artwork is illustrative. The brands and federations named here do not sponsor this game.</p>' +
+      link('assets/three.LICENSE.txt', 'Three.js license') +
+      link('assets/OFL.txt', 'Manrope font license') +
+      '</article></div>'
+  pageOf('guide', html)
+  if (t === 'Deep pools' || t === 'Dive sites') directory.cards(t === 'Deep pools')
+  if (t === 'Brands') catalog('brand')
+  if (t === 'Surface interval') showJoke()
+}
+
+async function review(log, previewSite = false, siteId = state.site) {
+  const returnToDetail = previewSite && modal === 'siteInfo'
+  if (reviewing) return
+  if (inplay) leave()
+  else close()
+  const returnTo = screen,
+    scroll = page.scrollTop
+  reviewing = true
+  game.hidden = false
+  menu.hidden = true
+  $('#world').hidden = true
+  game.innerHTML = ''
+  function back() {
+    reviewing = false
+    game.hidden = true
+    menu.hidden = false
+    $('#world').hidden = false
+    if (log) {
+      logbook(returnTo === 'log' ? tab : 'Recent')
+      page.scrollTop = scroll
+    } else if (previewSite) {
+      page.scrollTop = scroll
+      if (returnToDetail) directory.info(siteId)
+    } else menuView()
+  }
+  try {
+    const { playFilm, demo } = await import('./film.js')
+    const place = sites[siteId]
+    const code = previewSite ? (place.pool ? 'DYNB' : 'CWTB') : state.code
+    const target = previewSite ? previewTarget(place) : state.target
+    const item = log || demo(code, siteId, target, loadout(state, events[code]).perks)
+    if (previewSite) item.preview = true
+    playFilm(game, state, item, back)
+  } catch (err) {
+    console.error(err)
+    back()
+    notify('Unable to open the 3D replay.')
+  }
+}
+
+let surveyTools, reserves
+async function exploration(section = 'Free swim') {
+  const id = 'explore'
+  pageOf(id, pageTop('Explore') + '<p>Preparing the reef…</p>')
+  try {
+    const [lib, water] = await Promise.all([import('./survey.js'), import('./wildlife.js')])
+    surveyTools = lib
+    reserves = water.reserves
+  } catch (err) {
+    console.error(err)
+    notify('Could not load the reef.')
+    menuView()
+    return
+  }
+  if (screen !== id) return
+  const marks = state.surveys || {},
+    total = Object.values(marks).reduce((t, x) => t + x.stars, 0)
+  let html =
+    pageTop('Explore', '<b class="gold">' + total + ' / 27 ★</b>') +
+    tabs('explore', ['Free swim', 'Photo album'], section)
+  if (section === 'Photo album') {
+    html += '<div class="grid album">'
+    for (const [z, r] of reserves.entries()) {
+      for (const [i, nm] of r.species.entries()) {
+        const k = z + '-' + i,
+          m = marks[k],
+          picture = surveyTools.readPhoto(k)
+        html +=
+          '<article class="panel tourStage">' +
+          (picture
+            ? '<button class="photoOpen" data-do="photo.' +
+              k +
+              '" aria-label="Open ' +
+              nm +
+              '"><img src="' +
+              picture +
+              '" alt="' +
+              nm +
+              '"></button>'
+            : '<div class="albumEmpty">' + icon('camera', 36) + '</div>') +
+          '<div class="stack"><div class="spread">' +
+          label(r.name) +
+          '<span class="gold">' +
+          surveyTools.starText(m?.stars || 0) +
+          '</span></div><h3>' +
+          nm +
+          '</h3><small>' +
+          (m ? date(m.when) + ' · ' + m.depth + ' m' : 'Awaiting first photo') +
+          '</small>' +
+          btn(picture ? 'photo.' + k : 'survey.' + z, picture ? 'View shot' : 'Visit reef', 'secondary') +
+          '</div></article>'
+      }
+    }
+    html += '</div>'
+  } else {
+    html +=
+      '<div class="grid journeys">' +
+      reserves
+        .map((r, z) => {
+          const s = sites[r.site],
+            stars = r.species.reduce((sum, n, i) => sum + (marks[z + '-' + i]?.stars || 0), 0)
+          return (
+            '<article class="panel tourStage"><div class="surveyPhoto" style="' +
+            bg(s) +
+            '"></div><div class="stack"><div class="spread">' +
+            label(s.place) +
+            '<span class="gold">' +
+            stars +
+            ' / 9 ★</span></div><h3>' +
+            r.name +
+            '</h3><p>' +
+            r.brief +
+            '</p><small>' +
+            r.species.join(' · ') +
+            '</small>' +
+            btn(
+              'survey.' + z,
+              icon('camera', 20) + 'Free swim',
+              'primary',
+              'aria-label="Swim at ' + r.name + '"',
+            ) +
+            '</div></article>'
+          )
+        })
+        .join('') +
+      '</div><div class="surveyGuide panel"><div><h3>Photograph the reef</h3><p>Frame the animal at a comfortable distance. Side views and sharp framing earn up to three stars. Each new star pays 90 credits. These are fictional wildlife encounters.</p></div><div><h3>Movement</h3><p>Drag to steer. Hold W or Swim to move, S to reverse, Q to rise or E to dive. Press C for chase view or R to surface and recover reserve.</p></div><div><h3>Photography</h3><p>Press T to track, N to change subject, Z to zoom and F for a photo. Your best shots stay in this browser. Breathe normally while playing.</p></div></div>'
+  }
+  pageOf(id, html)
+}
+function viewPhoto(key) {
+  const src = surveyTools.readPhoto(key)
+  const [z, i] = key.split('-').map(Number)
+  const r = reserves[z],
+    name = r.species[i],
+    entry = state.surveys[key]
+  if (!src || !entry) return
+  show(
+    'photo',
+    name,
+    '<div class="stack"><img class="fullShot" src="' +
+      src +
+      '" alt="' +
+      name +
+      '"><div class="spread"><span>' +
+      r.name +
+      ' · ' +
+      entry.depth +
+      ' m</span><b class="gold">' +
+      surveyTools.starText(entry.stars) +
+      '</b></div><div class="buttons"><a class="download" download="Abyss-' +
+      name.replaceAll(' ', '-') +
+      '.jpg" href="' +
+      src +
+      '">Save JPEG</a>' +
+      btn('survey.' + z, 'Visit reef', 'secondary') +
+      '</div></div>',
+    true,
+  )
+}
+async function expedition(zone) {
+  if (reviewing || !surveyTools) return
+  reviewing = true
+  game.hidden = false
+  menu.hidden = true
+  $('#world').hidden = true
+  game.innerHTML = ''
+  await activateAudio()
+  function back() {
+    soundscape?.mute()
+    reviewing = false
+    game.hidden = true
+    menu.hidden = false
+    $('#world').hidden = false
+    exploration()
+  }
+  try {
+    surveyTools.explore(
+      game,
+      state,
+      zone,
+      loadout(state, events.CWTB).perks,
+      save,
+      back,
+      state.sound ? soundscape : null,
+    )
+  } catch (e) {
+    console.error(e)
+    back()
+    notify('Free swim requires WebGL 2.')
+  }
+}
+
+async function workshop() {
+  const defaultTune = { flex: 0, neoprene: 0, trim: 0, color: 0 }
+  const draft = { ...defaultTune, ...state.tune }
+  const option = (id, title, choices, value = draft[id]) =>
+    '<label>' + label(title) + select(id, choices, value, title) + '</label>'
+  const controls =
+    option(
+      'blades',
+      'Test event',
+      [
+        ['CWTB', 'Bifins'],
+        ['CWT', 'Monofin'],
+      ],
+      events[state.code].style === 'mono' ? 'CWT' : 'CWTB',
+    ) +
+    option(
+      'waterTest',
+      'Test site',
+      [
+        [0, 'Bahamas · 27 °C'],
+        [20, 'Taupō · 15 °C'],
+      ],
+      state.site === 20 ? 20 : 0,
+    ) +
+    option('flex', 'Blade stiffness', [
+      [-1, 'Soft'],
+      [0, 'Medium'],
+      [1, 'Hard'],
+    ]) +
+    option('trim', 'Trim', [
+      [-1, 'Light'],
+      [0, 'Balanced'],
+      [1, 'Heavy'],
+    ]) +
+    option('neoprene', 'Suit thickness', [
+      [-1, 'Thin'],
+      [0, 'Standard'],
+      [1, 'Thick'],
+    ]) +
+    option('color', 'Accents', [
+      [0, 'Original'],
+      [1, 'Lagoon'],
+      [2, 'Coral'],
+      [3, 'Sunrise'],
+      [4, 'Lilac'],
+      [5, 'Polar'],
+    ])
+  show(
+    'workshop',
+    'Tune kit',
+    '<div class="studio"><div class="turntable" id="turntable"><small>Drag to rotate</small><strong id="fit"></strong></div><div class="stack"><div class="knobs">' +
+      controls +
+      '</div><div id="bench" aria-live="polite"></div><small>Hard blades trade reserve for speed. Heavy trim helps on descent and adds work on the way up. Thick suits conserve reserve in cold water.</small><div class="buttons">' +
+      btn('stockTune', 'Reset', 'secondary', 'id="stockTune"') +
+      btn('applyTune', icon('check', 18) + 'Save tuning', 'primary full', 'id="applyTune"') +
+      '</div></div></div>',
+    true,
+  )
+  const host = $('#turntable')
+  const { trial, preview } = await import('./studio.js')
+  if (!host.isConnected) return
+  try {
+    studioView = preview(host, state.motion)
+  } catch {
+    host.querySelector('small').textContent = '3D preview needs WebGL 2'
+  }
+  function render() {
+    const code = $('#blades').value,
+      site = +$('#waterTest').value
+    for (const key of Object.keys(defaultTune)) draft[key] = +$('#' + key).value
+    const result = trial(state, draft, code, site),
+      base = trial(state, defaultTune, code, site)
+    studioView?.set(result)
+    const fins = result.kit.set[+(code === 'CWT')],
+      suit = result.kit.set[3]
+    $('#fit').innerHTML = esc(fins.brand + ' ' + fins.name) + '<br>' + esc(suit.brand + ' ' + suit.name)
+    function delta(value, unit) {
+      const points = Math.round(value * 100) / 100
+      return (points > 0 ? '+' : '') + points.toFixed(2) + unit
+    }
+    $('#bench').innerHTML =
+      label('25 m depth · vs standard tuning') +
+      '<div class="spread"><div><h3>' +
+      result.time.toFixed(2) +
+      ' s</h3><small>' +
+      delta(result.time - base.time, ' s') +
+      '</small></div><div><h3>' +
+      result.reserve.toFixed(2) +
+      '%</h3><small>' +
+      delta(result.reserve - base.reserve, ' reserve pts') +
+      '</small></div></div>'
+  }
+  $('.knobs').onchange = render
+  $('#stockTune').onclick = () => {
+    for (const k of Object.keys(defaultTune)) $('#' + k).value = 0
+    render()
+  }
+  $('#applyTune').onclick = () => {
+    const keep = page.scrollTop
+    state.tune = { ...draft }
+    save()
+    close()
+    shop(shopSlot, shopQuery, shopFilter)
+    page.scrollTop = keep
+    notify('Tuning saved for compatible gear')
+  }
+  render()
+}
+
+function cupBoard() {
+  return (
+    '<p class="sub">Collect four white cards per cup in Competition or World tour. Only your best in each event counts. Earn a credit bonus for each new medal. These are in-game championships.</p><div class="grid cups">' +
+    cups
+      .map((cup) => {
+        const { best, total, completed, rank } = standings(cup, state.logs)
+        const format = (x) => (cup.unit === 'time' ? raceClock(x) : x + ' ' + cup.unit)
+        const rows = cup.codes
+          .map((code, i) => {
+            const l = best[i]
+            const mark = l ? (cup.unit === 'time' ? raceClock(l.time) : pretty(code, l.result)) : 'Enter'
+            return btn(
+              'cup.' + code,
+              '<b>' + code + '</b><span class="aqua">' + mark + ' ›</span>',
+              'spread round',
+              'aria-label="Compete in ' + code + '"',
+            )
+          })
+          .join('')
+        const tiers = cup.goals
+          .map(
+            (g, i) =>
+              '<div class="spread ' +
+              (rank > i ? 'gold' : '') +
+              '"><span>' +
+              medals[i] +
+              '</span><b>' +
+              format(g) +
+              '</b><span class="row">' +
+              (state.podium?.[cup.id] > i ? icon('check', 16) : coins(pots[i])) +
+              '</span></div>',
+          )
+          .join('')
+        return (
+          '<article class="panel stack cup"><div class="spread"><h3>' +
+          cup.name +
+          '</h3><span class="row gold">' +
+          icon('trophy', 19) +
+          (medals[rank - 1] || completed + ' / 4') +
+          '</span></div><div>' +
+          label(
+            cup.unit === 'time'
+              ? 'Combined time · lower wins'
+              : cup.unit === 'm'
+                ? 'Combined depth'
+                : 'Combined score',
+          ) +
+          '<h2>' +
+          format(total) +
+          '</h2></div><div class="rounds">' +
+          rows +
+          '</div>' +
+          tiers +
+          '</article>'
+        )
+      })
+      .join('') +
+    '</div><p class="sub">The Pool Cup awards half a point per metre and one point for every five seconds in static. Select any event to enter or improve a result.</p>'
+  )
+}

@@ -1,0 +1,516 @@
+// Abyss · deterministic game simulation. Metres, seconds and relative game resources.
+// The reserve, equalization windows and fatigue are intentionally fictional.
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+export const mix = (a, b, t) => a + (b - a) * t
+export const smooth = (t) => {
+  t = clamp(t)
+  return t * t * (3 - 2 * t)
+}
+export const clock = (s) =>
+  Math.floor(Math.max(0, s) / 60)
+    .toString()
+    .padStart(2, '0') +
+  ':' +
+  Math.floor(Math.max(0, s) % 60)
+    .toString()
+    .padStart(2, '0')
+export function raceClock(t) {
+  const ticks = Math.max(0, Math.round(t * 100))
+  return clock(Math.floor(ticks / 100)) + '.' + String(ticks % 100).padStart(2, '0')
+}
+export const events = {
+  CWTB: {
+    name: 'Constant weight bifins',
+    style: 'bi',
+    speed: 1.23,
+    cost: 1,
+    period: 1.48,
+    action: 'Kick',
+    desc: 'Use two separate blades and an alternating flutter kick. No pulling on the line to gain depth.',
+  },
+  CWT: {
+    name: 'Constant weight',
+    style: 'mono',
+    speed: 1.38,
+    cost: 0.98,
+    period: 1.72,
+    action: 'Kick',
+    desc: 'Swim with fixed ballast. This event uses a single blade and a wave that travels from the torso to the fin.',
+  },
+  FIM: {
+    name: 'Free immersion',
+    style: 'pull',
+    speed: 1.15,
+    cost: 0.88,
+    period: 2.15,
+    action: 'Pull',
+    desc: 'No fins. Travel hand over hand on the rope, gliding between pulls.',
+  },
+  CNF: {
+    name: 'Constant weight no fins',
+    style: 'bare',
+    speed: 1.07,
+    cost: 1.15,
+    period: 2.31,
+    action: 'Stroke',
+    desc: 'A breaststroke pull, a frog kick and a glide. No fins or propulsion from the line.',
+  },
+  VWT: {
+    name: 'Variable weight',
+    style: 'bi',
+    speed: 1.26,
+    cost: 1,
+    period: 1.6,
+    action: 'Kick',
+    desc: 'A weighted sled takes the diver down. Leave it at the plate and swim back. Special exhibition event.',
+    show: true,
+  },
+  NLT: {
+    name: 'No limits',
+    style: 'sled',
+    speed: 1.8,
+    cost: 0.89,
+    period: 1.7,
+    action: 'Lift',
+    desc: 'A historical exhibition. Ride a sled and use a lift bag on return. The game adds a manual release at the plate.',
+    show: true,
+  },
+  SKA: {
+    name: 'Skandalopetra',
+    style: 'stone',
+    speed: 1.48,
+    cost: 0.9,
+    period: 2,
+    action: 'Haul',
+    desc: 'Traditional Greek team event. A stone carries the diver down. On return, you control the teammate hauling the line.',
+    show: true,
+  },
+  DYNB: {
+    name: 'Dynamic bifins',
+    pool: true,
+    style: 'bi',
+    speed: 1.37,
+    cost: 0.93,
+    period: 1.57,
+    action: 'Kick',
+    desc: 'Alternating fin strokes down a marked lane. Turn at each wall to cover the target distance.',
+  },
+  DYN: {
+    name: 'Dynamic with fins',
+    pool: true,
+    style: 'mono',
+    speed: 1.52,
+    cost: 0.96,
+    period: 1.7,
+    action: 'Kick',
+    desc: 'Maximize horizontal distance with a monofin. A clean push-off buys a long glide.',
+  },
+  DNF: {
+    name: 'Dynamic no fins',
+    pool: true,
+    style: 'bare',
+    speed: 1.12,
+    cost: 1.06,
+    period: 2.5,
+    action: 'Stroke',
+    desc: 'An underwater breaststroke event. Coast out of turns before starting another pull.',
+  },
+  STA: {
+    name: 'Static apnea',
+    pool: true,
+    style: 'static',
+    speed: 0,
+    cost: 1,
+    period: 4,
+    action: 'Focus',
+    desc: 'A surface event for time. Keep the focus indicator centered with short presses and respond to the judge. Breathe normally while playing.',
+  },
+  '2×50': { name: 'Speed apnea', speedEvent: 2 },
+  '4×50': { name: 'Endurance apnea', speedEvent: 4 },
+  '8×50': { name: 'Endurance apnea', speedEvent: 8 },
+  '16×50': { name: 'Endurance apnea', speedEvent: 16 },
+}
+for (const [code, e] of Object.entries(events))
+  if (e.speedEvent)
+    Object.assign(e, {
+      name: e.name + ' · ' + code,
+      pool: true,
+      style: 'mono',
+      speed: 2.35,
+      cost: 1.6,
+      period: 0.98,
+      action: 'Sprint',
+      desc:
+        'Race the clock over ' +
+        e.speedEvent +
+        ' lengths. The timer runs through surface recoveries at each wall. Pick the moment to push off.',
+    })
+export function range(code, max = 160) {
+  const e = events[code]
+  if (e.speedEvent) return [50 * e.speedEvent, 50 * e.speedEvent, 50, 50 * e.speedEvent]
+  if (code === 'STA') return [30, 720, 15, 120]
+  if (e.pool) return [25, code === 'DNF' ? 275 : 350, 25, 75]
+  return [
+    max < 10 ? 5 : 10,
+    Math.floor(
+      Math.min(
+        max,
+        code === 'CNF'
+          ? 110
+          : code === 'SKA'
+            ? 90
+            : code === 'VWT'
+              ? 170
+              : code === 'NLT'
+                ? 200
+                : code === 'FIM'
+                  ? 140
+                  : 150,
+      ) / 5,
+    ) * 5,
+    5,
+    Math.min(30, Math.floor(max / 5) * 5),
+  ]
+}
+export const pretty = (code, goal) => (code === 'STA' ? clock(goal) : goal + ' m')
+const acceleration = (old, v, dt, tau) => mix(old, v, 1 - Math.exp(-dt / tau))
+export class Dive {
+  constructor(options) {
+    const { code, target, site = {}, perks = {}, mode = 'Training', assist = false } = options
+    this.opts = { code, target, site, mode, perks, assist }
+    this.e = events[code]
+    this.code = code
+    this.target = target
+    this.pool = !!this.e.pool
+    this.sta = code === 'STA'
+    this.sprint = this.e.speedEvent || 0
+    this.sled = ['SKA', 'VWT', 'NLT'].includes(code)
+    this.gear = perks
+    this.site = site
+    this.assist = assist
+    this.phase = 'ready'
+    this.v = 0
+    this.d = 0
+    this.best = 0
+    this.t = 0
+    this.elapsed = 0
+    this.turnAt = -100
+    this.energy = 100
+    this.drive = 0
+    this.load = 0
+    this.stress = 0
+    this.equalized = 0
+    this.lastEq = -8
+    this.ears = 0
+    this.eqCount = 0
+    this.faults = 0
+    this.cycle = 0
+    this.tag = false
+    this.glide = 0
+    this.trace = [[0, 0, 100]]
+    this.count = mode === 'Training' ? 2 : 5
+    this.protocol = 0
+    this.deadline = 15
+    this.focus = 0.49
+    this.laps = 0
+    this.wallTime = 0
+    this.splits = []
+    this.events = []
+    this.checkAt = 25
+    this.check = 0
+    this.quality = 0
+    this.recovery = 0
+    this.lastPower = 0
+  }
+  get depth() {
+    return this.pool ? (this.sta ? 0 : 1.35) : this.d
+  }
+  get pressure() {
+    return 1 + this.depth * (this.site.fresh ? 0.097 : 0.1)
+  }
+  // Stylized water columns. Surface numbers and layer boundaries are game data.
+  get temperature() {
+    const { id, water, temp = 27, indoor } = this.site
+    if (this.pool || indoor) return temp
+    const layer =
+      this.site.layer ??
+      (id === 21 ? 10 : water === 'lake' ? 14 : water === 'med' ? 20 : water === 'cenote' ? 24 : 30)
+    const change =
+      this.site.drop ??
+      (id === 21 ? 6 : water === 'lake' ? -8 : water === 'med' ? -7 : water === 'cenote' ? -1 : -3)
+    return (
+      temp +
+      change * smooth((this.depth - layer + 2.5) / 5) -
+      Math.min(4, Math.max(0, this.depth - 55) * 0.048)
+    )
+  }
+  get b() {
+    // Down is positive. The compressible volume falls with rising ambient pressure.
+    if (this.pool) return 0
+    const surface = this.site.fresh ? 0.83 : 1.0
+    return (
+      0.69 +
+      (this.gear.trim || 0) * 0.07 -
+      ((1.56 + 0.125 * (this.gear.neoprene || 0)) * surface) / this.pressure
+    )
+  }
+  get automatic() {
+    return this.sled && this.phase === 'down'
+  }
+  get up() {
+    return this.phase === 'up'
+  }
+  get finished() {
+    return this.phase === 'done'
+  }
+  get progress() {
+    return this.sta ? this.t : this.pool ? this.d : this.best
+  }
+  get stat() {
+    return this.progress
+  }
+  get recover() {
+    return this.sprint && this.phase === 'wall'
+  }
+  get maxSpeed() {
+    return (
+      this.e.speed *
+      (1 + (this.gear.speed || 0) - 0.022 * (this.gear.neoprene || 0)) *
+      (1 - 0.092 * this.load)
+    )
+  }
+  get eqWindow() {
+    return 0.38 * (1 + (this.gear.eq || 0)) * (this.sled ? 1.18 : 1)
+  }
+  get segments() {
+    return this.pool && this.sprint ? this.target / 50 : 0
+  }
+  start() {
+    if (this.phase === 'ready') this.phase = 'count'
+  }
+  cue(sound) {
+    this.events.push(sound)
+  }
+  equalize() {
+    if (this.phase === 'static' && this.check > 0) {
+      this.check = 0
+      this.cue('good')
+      return
+    }
+    if (this.phase !== 'down' || this.t - this.lastEq < 0.45) return
+    this.equalized = Math.log(this.pressure)
+    this.ears = 0
+    this.lastEq = this.t
+    this.eqCount++
+    this.stress = 0
+    this.cue('eq')
+  }
+  turn() {
+    if (this.phase === 'plate' || (this.phase === 'down' && this.d > 0.8)) {
+      this.tag = this.phase === 'plate'
+      this.phase = 'up'
+      this.turnAt = this.t
+      this.v = -0.62
+      this.ears = 0
+      this.stress = 0
+      this.cue(this.tag ? 'tag' : 'turn')
+    } else if (this.phase === 'wall') {
+      this.splits.push(Math.round(this.t * 100) / 100)
+      this.laps++
+      this.phase = 'swim'
+      this.turnAt = this.t
+      this.v = 2.55
+      this.wallTime = 0
+      this.cue('turn')
+    } else if (this.phase === 'swim' || this.phase === 'static') this.surface()
+  }
+  surface() {
+    if (this.phase === 'protocol' || this.finished) return
+    this.phase = 'protocol'
+    this.finalDrive = this.drive
+    this.v = 0
+    this.drive = 0
+    this.cue('surface')
+    this.trace.push([this.t, this.d, this.energy])
+  }
+  signal(i) {
+    if (this.phase !== 'protocol') return
+    if (i !== this.protocol) {
+      this.finish('red', 'The surface signals were out of order.')
+      return
+    }
+    this.cue('good')
+    if (this.protocol === 0) this.maskAt = this.deadline
+    if (this.protocol === 1) this.signalAt = this.deadline
+    if (++this.protocol === 3) {
+      if (this.progress + 0.001 < this.target || (!this.pool && !this.tag))
+        this.finish('yellow', this.pool ? 'Surfaced before the target.' : 'Early turn • no tag returned.')
+      else if (this.faults > 0)
+        this.finish(
+          'yellow',
+          this.sta ? 'Missed a judge check.' : 'Pressure limit exceeded in the simulation.',
+        )
+      else
+        this.finish(
+          'white',
+          this.pool
+            ? 'Target complete. All surface signals accepted.'
+            : 'Tag returned. All surface signals accepted.',
+        )
+    }
+  }
+  finish(card, reason) {
+    if (this.finished) return
+    this.phase = 'done'
+    this.card = card
+    this.reason = reason
+    this.v = 0
+    const units = this.sta ? 0.2 * this.t : this.pool ? 0.5 * this.d : this.best
+    const penalty =
+      card === 'yellow'
+        ? Math.max(1, Math.round((this.target - this.progress) * (this.pool ? 0.5 : 1))) + this.faults
+        : 0
+    this.points = card === 'red' ? 0 : Math.max(0, Math.floor((units - penalty) * 10) / 10)
+    this.coins =
+      card === 'white'
+        ? Math.round((120 + this.points * 3 + this.energy) * (this.opts.mode === 'Training' ? 1 : 1.4))
+        : card === 'yellow'
+          ? Math.min(95, Math.floor(this.points * 2))
+          : 0
+    this.trace.push([this.t, this.d, this.energy])
+    this.cue(card)
+  }
+  tick(dt, held) {
+    if (this.finished || this.phase === 'ready') return
+    this.elapsed += dt
+    if (this.phase === 'count') {
+      const last = Math.ceil(this.count)
+      this.count -= dt
+      if (this.count <= 0) {
+        this.phase = this.sta ? 'static' : this.pool ? 'swim' : 'down'
+        this.v = this.sta ? 0 : this.pool ? 2 : 1.15
+        this.cue('top')
+      } else if (Math.ceil(this.count) !== last) this.cue('tick')
+      return
+    }
+    if (this.phase === 'protocol') {
+      this.deadline -= dt
+      if (this.deadline <= 0) this.finish('red', 'The 15-second surface window expired.')
+      return
+    }
+    this.t += dt
+    if (this.t - this.trace.at(-1)[0] >= 1)
+      this.trace.push([
+        Math.round(this.t * 100) / 100,
+        Math.round(this.d * 100) / 100,
+        Math.round(this.energy),
+      ])
+    const active = held && !this.automatic && !['plate', 'wall'].includes(this.phase)
+    this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 : 0.45)
+    const power = this.drive
+    this.load = clamp(
+      this.load + dt * (power * (0.026 + 0.006 * (this.gear.flex || 0)) - (1 - power) * 0.058),
+      0,
+      1,
+    )
+    this.cycle += (dt * (0.16 + 0.84 * power)) / this.e.period
+    if (this.sta) {
+      this.focus = clamp(this.focus + dt * ((held ? 0.17 : -0.093) + 0.046 * Math.sin(this.t * 0.33)))
+      const good = Math.abs(this.focus - 0.5) < 0.19
+      if (good) this.quality += dt
+      if (this.t >= this.checkAt) {
+        this.checkAt += 25
+        this.check = 9
+        this.cue('eq')
+      }
+      if (this.check > 0) {
+        this.check -= dt
+        if (this.check <= 0) {
+          this.faults++
+          this.energy -= 6
+          this.cue('warning')
+        }
+      }
+      this.energy -= dt * (good ? 0.125 : 0.36) * (1 - (this.gear.eff || 0))
+      if (this.t >= this.target) {
+        this.t = this.target
+        this.surface()
+      }
+    } else {
+      this.motion(dt, power)
+      if (this.recover) {
+        this.wallTime += dt
+        this.energy = clamp(this.energy + dt * 4.2, 0, 100)
+      } else {
+        const lift = this.code === 'NLT' || this.code === 'SKA'
+        const effort = lift ? power * 0.15 : power
+        const base = this.sprint ? 1.25 : 0.228
+        const drain =
+          base +
+          (this.automatic
+            ? 0.04
+            : 0.245 * effort * this.e.cost * (1 + this.load * 0.55) + 0.044 * effort ** 2)
+        const cold = clamp((23 - this.temperature) / 8)
+        const thermal = (this.gear.neoprene || 0) * (0.015 - 0.1 * cold)
+        this.energy -=
+          dt * drain * (1 - (this.gear.eff || 0) + thermal) * (1 + (this.site.current || 0) * 0.25)
+        if (power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
+      }
+    }
+    if (this.energy <= 0) {
+      this.energy = 0
+      this.finish('red', 'Reserve depleted. Safety team intervened.')
+    }
+  }
+  motion(dt, power) {
+    if (this.phase === 'plate' || this.phase === 'wall') return
+    const thrust = this.maxSpeed,
+      dir = this.up ? -1 : 1
+    const rhythm = Math.sin(this.cycle * 2 * Math.PI * (this.e.style === 'bi' ? 2 : 1))
+    const force = power * thrust * thrust * (1 + 0.24 * rhythm)
+    const drag =
+      this.v * Math.abs(this.v) * (1 - (this.gear.glide || 0)) * (this.pool ? 0.92 : 1 - 0.23 * (1 - power))
+    const flow = (this.site.current || 0) * 0.37
+    let dv = (dir * (force - flow) + this.b - drag) * 0.74
+    if (this.automatic) dv = (1.93 - this.v) * 2.7
+    if (this.code === 'NLT' && this.up) dv = (-1.94 * power - this.v) * 2
+    if (this.code === 'SKA' && this.up) dv = (-1.53 * power - this.v) * 2
+    if (this.pool) dv += drag * 0.37 * (1 - power)
+    this.v = clamp(this.v + dt * dv, -2.6, 2.9)
+    if (this.phase === 'down') {
+      this.ears = Math.max(0, (Math.log(this.pressure) - this.equalized) / this.eqWindow)
+      if (this.ears >= 0.76 && this.assist) this.equalize()
+      if (this.ears >= 1) {
+        this.v = Math.min(0.012, this.v)
+        this.stress += dt
+        if (this.stress > 4.5) {
+          this.faults++
+          this.cue('warning')
+          this.turn()
+          return
+        }
+      }
+      if (this.v < 0 && this.d < 1) this.v = 0
+    }
+    this.d += dt * this.v
+    if (this.phase === 'swim') {
+      this.d = clamp(this.d, 0, this.target)
+      if (this.d >= this.target) {
+        this.surface()
+      } else if (this.d >= (this.laps + 1) * 50) {
+        this.d = (this.laps + 1) * 50
+        this.phase = 'wall'
+        this.v = 0
+        this.cue('tag')
+      }
+    } else {
+      this.d = clamp(this.d, 0, this.target)
+      if (this.phase === 'down' && this.d >= this.target) {
+        this.v = 0
+        this.phase = 'plate'
+        this.cue('plate')
+      } else if (this.up && this.d <= 0) this.surface()
+    }
+    this.best = Math.max(this.best, this.d)
+  }
+}

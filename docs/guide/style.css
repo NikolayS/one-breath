@@ -1,0 +1,250 @@
+@font-face {
+  font-family: Manrope;
+  src: url(../assets/manrope.woff2);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #041621;
+  color: #f4fbff;
+  font:
+    16px/1.55 Manrope,
+    system-ui,
+    sans-serif;
+}
+header {
+  padding: 42px max(5vw, calc(50% - 650px));
+  background:
+    linear-gradient(90deg, #061a27, #031c2a26),
+    url(../assets/temple.webp) center 53% / cover;
+}
+h1,
+h2 {
+  line-height: 1.06;
+  letter-spacing: -0.034em;
+}
+h1 {
+  font-size: clamp(40px, 5vw, 70px);
+  margin: 16px 0;
+}
+header p {
+  color: #c1d9e4;
+  margin: 0;
+}
+header small {
+  color: #86fbe6;
+  font-weight: 800;
+  letter-spacing: 0.23em;
+}
+main {
+  padding: 0 5vw 60px;
+  max-width: calc(1300px + 10vw);
+  margin: auto;
+}
+#types,
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  background: #041621;
+  padding-block: 12px;
+  z-index: 2;
+}
+button,
+input {
+  border: 1px solid #305366;
+  border-radius: 22px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 700;
+  background: #102b3c;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  font-size: 14px;
+}
+input {
+  flex: 1;
+  min-width: 96px;
+  font-weight: 500;
+  border-radius: 10px;
+}
+button[aria-pressed='true'],
+button:hover {
+  color: #032d37;
+  background: #76efd9;
+}
+input::placeholder {
+  color: #bed2dc;
+}
+#guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+article {
+  background: #0b2638;
+  border: 1px solid #284352;
+  overflow: hidden;
+  border-radius: 16px;
+}
+section {
+  padding: 20px 23px;
+}
+.image {
+  height: 175px;
+}
+h2 {
+  font-size: 26px;
+  margin: 6px 0 10px;
+}
+b {
+  color: #ffcc81;
+  font-size: 14px;
+}
+strong {
+  display: block;
+  color: #f1fbfb;
+  font-size: 15px;
+}
+p {
+  color: #c2d5df;
+  margin: 12px 0 0;
+}
+a,
+summary,
+.value {
+  color: #89f5df;
+  font-weight: 700;
+}
+a {
+  font-size: 14px;
+  text-underline-offset: 2px;
+}
+summary {
+  cursor: pointer;
+  font-size: 15px;
+}
+details {
+  margin-top: 14px;
+  border-top: 1px solid #375366;
+  padding-top: 13px;
+}
+small {
+  font-size: 14px;
+  color: #abc7da;
+}
+@media (max-width: 510px) {
+  header {
+    padding: 26px 5vw;
+  }
+  header p {
+    max-width: 68%;
+    font-size: 14px;
+  }
+  #types {
+    gap: 6px;
+  }
+  button {
+    padding: 8px 10px;
+  }
+  #count {
+    font-size: 13px;
+  }
+  #print {
+    display: none;
+  }
+  h1 {
+    max-width: 67%;
+  }
+}
+@media print {
+  header,
+  body,
+  article,
+  .bar {
+    background: white;
+    color: black;
+  }
+  main,
+  header {
+    padding: 0;
+  }
+  #guide {
+    display: block;
+  }
+  article {
+    break-inside: avoid;
+    margin: 8px 0;
+  }
+  p,
+  small,
+  strong,
+  a,
+  b,
+  div.value {
+    color: black;
+  }
+  .image,
+  .bar,
+  #types {
+    display: none;
+  }
+  h2 {
+    font-size: 20px;
+  }
+}
+.img0 {
+  background-image: url(../assets/locations.webp);
+}
+.img1 {
+  background-image: url(../assets/places1.webp);
+}
+.img2 {
+  background-image: url(../assets/places2.webp);
+}
+.img3 {
+  background-image: url(../assets/places3.webp);
+}
+.img4 {
+  background-image: url(../assets/places4.webp);
+}
+.img5 {
+  background-image: url(../assets/places5.webp);
+}
+.img6 {
+  background-image: url(../assets/places6.webp);
+}
+.img7 {
+  background-image: url(../assets/places7.webp);
+}
+.img8 {
+  background-image: url(../assets/places8.webp);
+}
+.play {
+  float: right;
+  margin-top: 4px;
+  padding: 9px 17px;
+  color: #052634;
+  background: #89f5df;
+  text-decoration: none;
+  border-radius: 26px;
+}
+.play:hover {
+  background: #c1fff2;
+}
+@media print {
+  .play {
+    display: none;
+  }
+}

@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict'
+import { sites } from '../docs/world.js'
+import {
+  roster,
+  fieldNote,
+  deepPools,
+  lineLimit,
+  profileOf,
+  poolAward,
+  localResults,
+  nearby,
+  relatedPeople,
+} from '../docs/archive.js'
+import { records } from '../docs/records.js'
+import { brandDetails } from '../docs/research.js'
+import { brands } from '../docs/brands.js'
+import { gear } from '../docs/equipment.js'
+import { atlas } from '../docs/atlas.js'
+import { guests, watchlist } from '../docs/pools.js'
+import { range } from '../docs/engine.js'
+import { matchesSite } from '../docs/destinations.js'
+const urls = new Set()
+function check(url) {
+  assert(!/undefined|\s/.test(url))
+  const u = new URL(url)
+  assert.equal(u.protocol, 'https:')
+  assert(u.hostname.includes('.'))
+  urls.add(url)
+}
+assert.equal(roster.length, 568)
+assert.equal(new Set(roster.map((a) => a.name)).size, roster.length)
+assert.equal(deepPools.length, 26)
+assert.equal(new Set(deepPools.map((p) => p.design.style)).size, 26)
+assert.equal(new Set(deepPools.filter((p) => p.launch).map((p) => p.id)).size, 4)
+assert.equal(deepPools.filter((p) => p.max >= 40).length, 6)
+assert.equal(deepPools.filter((s) => matchesSite(s, 'just diving')).length, 2)
+assert.deepEqual(
+  relatedPeople(sites[48]).map((p) => p.name),
+  guests,
+)
+assert.equal(sites.filter((s) => matchesSite(s, 'A30'))[0].id, 67)
+assert.equal(sites.filter((s) => matchesSite(s, '北京'))[0].id, 68)
+assert.equal(sites.filter((s) => matchesSite(s, '重庆'))[0].id, 69)
+assert.equal(sites.filter((s) => matchesSite(s, '深圳'))[0].id, 66)
+for (const plan of watchlist) {
+  check(plan.at(-1))
+  assert(!sites.some((s) => s.name === plan[0]))
+}
+let html = ''
+const view = atlas({
+  show: (_, t, body) => {
+    html = t + ' ' + body
+  },
+  select: () => '',
+  passport: () => new Map(),
+  btn: (a, t) => '[' + a + '] ' + t,
+  link: (s) => s,
+  esc: (s) => s,
+  label: (s) => s,
+  bg: () => '',
+})
+let near = 0
+for (const s of sites) {
+  view.info(s.id)
+  assert(html.includes(s.name) && html.includes('locationFilm.' + s.id))
+  check(s.source)
+  if (!s.pool) {
+    const [title, story, ref] = fieldNote(s)
+    assert(story.length >= 50 && title && html.includes(story), s.name)
+    check(ref)
+    for (const r of localResults(s)) {
+      assert.equal(nearby(r), s)
+      near++
+    }
+  }
+}
+for (const p of roster) {
+  view.person(p.idx)
+  assert(p.story[0].length > 25 && html.includes(p.story[0]) && html.includes(p.note), p.name)
+  check(p.source)
+  check(p.story[1])
+}
+for (const m of records) {
+  assert(profileOf(m.name).marks.includes(m))
+  check(m.source)
+}
+for (const b of brands) {
+  const [story, url] = brandDetails[b.name]
+  assert(story.length > 25 && story !== b.note)
+  assert.notEqual(b.source, url)
+  check(url)
+  check(b.source)
+  assert(gear.some((g) => g.brand === b.name))
+}
+const history = [
+  { card: 'white', site: 0 },
+  { card: 'white', site: 4 },
+]
+let awarded = 0
+for (const s of deepPools) {
+  const [lo, hi, , normal] = range('CWT', s.limit)
+  assert.equal(hi, lineLimit(s))
+  assert(lo <= normal && normal <= hi)
+  history.push({ card: 'yellow', site: s.id })
+  assert.equal(poolAward(history, s, false), 0)
+  const amt = poolAward(history, s, true)
+  assert.equal(amt, s === deepPools.at(-1) ? 1125 : 125)
+  awarded += amt
+  history.push({ card: 'white', site: s.id })
+  assert.equal(poolAward(history, s, true), 0)
+}
+assert.equal(awarded, 26 * 125 + 1000)
+assert.equal(poolAward([], sites[4], true), 0)
+assert.equal(poolAward([], sites[0], true), 0)
+console.log(
+  'PASS · ' +
+    roster.length +
+    ' profiles, ' +
+    near +
+    ' regional marks, ' +
+    brands.length +
+    ' brand profiles, ' +
+    urls.size +
+    ' unique reference URLs checked for syntax, ' +
+    awarded +
+    ' one-time pool credits',
+)

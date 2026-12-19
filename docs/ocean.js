@@ -1,0 +1,479 @@
+import { asset } from './media.js'
+import * as T from './assets/three.module.min.js'
+import { clamp, mix } from './engine.js'
+export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
+export const vec = (hex) => new T.Color(hex).convertLinearToSRGB()
+export function add(parent, object, x = 0, y = 0, z = 0) {
+  parent.add(object)
+  object.position.set(x, y, z)
+  return object
+}
+export const group = (parent, ...p) => add(parent, new T.Group(), ...p)
+export const mesh = (parent, geo, mat, ...p) => add(parent, new T.Mesh(geo, mat), ...p)
+export function ell(parent, mat, x, y, z, a, b, c, steps = 18) {
+  const m = mesh(parent, new T.SphereGeometry(1, steps, Math.max(8, (steps * 0.75) | 0)), mat, x, y, z)
+  m.scale.set(a, b, c)
+  return m
+}
+export function cube(parent, mat, x, y, z, a, b, c) {
+  return mesh(parent, new T.BoxGeometry(a, b, c), mat, x, y, z)
+}
+export const cyl = (parent, mat, x, y, z, r, h, r2 = r, n = 24) =>
+  mesh(parent, new T.CylinderGeometry(r, r2, h, n), mat, x, y, z)
+export function line(parent, mat, r, points, segments = 16, sides = 6) {
+  return mesh(
+    parent,
+    new T.TubeGeometry(new T.CatmullRomCurve3(points.map((p) => V(...p))), segments, r, sides, false),
+    mat,
+  )
+}
+export function connect(obj, a, b, stretch = true) {
+  const delta = V().subVectors(b, a)
+  obj.position.copy(a).lerp(b, 0.5)
+  if (stretch) obj.scale.y = delta.length()
+  obj.quaternion.setFromUnitVectors(V(0, 1, 0), delta.normalize())
+  return obj
+}
+export function randGen(seed = 2983) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+}
+export const common = `
+uniform float t, depth, fog, fade, isPool, dusk;
+uniform vec3 tint, abyss;
+uniform sampler2D lightField;
+float hash(vec2 p){
+ vec3 p3=fract(vec3(p.xyx)*.1031);
+ p3+=dot(p3,p3.yzx+33.33);
+ return fract((p3.x+p3.y)*p3.z);
+}
+float noise(vec2 p){
+ vec2 q=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(q),hash(q+vec2(1,0)),f.x),mix(hash(q+vec2(0,1)),hash(q+1.),f.x),f.y);
+}
+float caustic(vec3 P){
+ vec2 uv=(P.xz+P.y*vec2(.37,.23))*.46;
+ vec2 a=texture2D(lightField,uv+vec2(t*.033,t*.017)).rg;
+ vec2 b=texture2D(lightField,uv*1.4-vec2(t*.019,t*.028)+a*.034).rg;
+ return (texture2D(lightField,uv+b.gr*.049+vec2(-.013,.021)*t).r*.95+b.g*.65);
+}
+vec3 deep(vec3 rd){
+ float sun=pow(max(0.,dot(rd,normalize(vec3(-.28,1.,-.19)))),6.);
+ return (abyss+tint*(.08+.18*rd.y+sun*.54))*(1.-.77*fade);
+}
+uniform sampler2D sky;
+vec3 underwater(vec3 rd){
+ vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(rd.y)/1.38+.512);
+ vec2 at=clamp(uv,.003,.997);
+ vec3 pic=texture2D(sky,at).rgb;
+ float coverage=smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y+.085);
+ float light=1.-smoothstep(1.,42.,depth);
+ vec3 col=mix(deep(rd),pic,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
+ // Angular width of wave-focused light shafts decreases with distance.
+ float slope=(rd.z+.32)/max(.32,1.07-rd.y);
+ float beams=noise(vec2(slope*29.+.21*t,t*.098));
+ beams+=.63*noise(vec2(slope*71.-.15*t,rd.y*.25+t*.12));
+ beams+=.33*noise(vec2(slope*139.+t*.33,rd.y*.25-t*.21));
+ beams=pow(max(0.,beams-.49),2.)*.17*light;
+ col+=tint*beams*max(.01,.55+rd.y)*max(.0,-rd.x);
+ col=mix(col,col*vec3(.92,.48,.49)+vec3(.15,.05,.065)*smoothstep(.02,.65,rd.y)*light,clamp(dusk*1.8,0.,1.));
+ col=mix(col,col*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
+ return col;
+}
+vec3 fogMix(vec3 c,vec3 p){
+ vec3 r=p-cameraPosition;
+ float atten=1.-exp(-pow(max(length(r)-1.,.0)*fog,1.48));
+ return mix(c,deep(normalize(r))*(1.-dusk*.82),min(.99,atten));
+}
+`
+// Build a tileable light field by refracting an even sheet of rays through waves.
+// Concentrations near folds produce the curved caustic edges on the suit and reef.
+function lightMap() {
+  const n = 384,
+    k = 4,
+    dim = n * k,
+    rand = randGen(),
+    pixels = new Uint8Array(n * n * 4)
+  for (let chan = 0; chan < 2; chan++) {
+    const hits = new Float32Array(n * n),
+      dx = new Float32Array(dim),
+      dy = new Float32Array(dim)
+    const waves = []
+    for (let i = 0; i < 17; i++) {
+      let a = Math.round(rand() * 10 - 5),
+        b = Math.round(rand() * 10 - 5)
+      if (!a && !b) b = 2
+      const amp = (0.033 * n) / (a * a + b * b) ** 0.85,
+        phase = rand() * Math.PI * 2
+      const row = Float32Array.from(
+        { length: dim },
+        (_, x) => Math.sin((Math.PI * 2 * x) / dim + phase) * amp,
+      )
+      waves.push({ a, b, row })
+    }
+    for (let y = 0; y < dim; y++) {
+      dx.fill(0)
+      dy.fill(0)
+      for (const { a, b, row } of waves) {
+        let p = (y * b + dim * 10) % dim
+        for (let x = 0; x < dim; x++) {
+          dx[x] += a * row[p]
+          dy[x] += b * row[p]
+          p += a
+          if (p < 0) p += dim
+          else if (p >= dim) p -= dim
+        }
+      }
+      for (let x = 0; x < dim; x++) {
+        const i = ((x / k + dx[x] + n * 2) | 0) % n,
+          j = ((y / k + dy[x] + n * 2) | 0) % n
+        hits[j * n + i]++
+      }
+    }
+    for (let i = 0; i < hits.length; i++)
+      pixels[i * 4 + chan] = 255 * clamp((hits[i] / (k * k) - 0.42) * 0.23)
+  }
+  const tex = new T.DataTexture(pixels, n, n)
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.magFilter = T.LinearFilter
+  tex.minFilter = T.LinearMipmapLinearFilter
+  tex.generateMipmaps = true
+  tex.needsUpdate = true
+  return tex
+}
+let lightField
+export const vertex = `
+ varying vec3 P,N;varying vec2 vUv;
+ void main(){
+ vec4 p=vec4(position,1.); vec3 n=normal;
+ #ifdef USE_INSTANCING
+   p=instanceMatrix*p;
+   n=mat3(instanceMatrix)*n;
+ #endif
+ P=(modelMatrix*p).xyz;
+ N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
+ vUv=uv;
+ gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+ }`
+const bodyFragment =
+  common +
+  `
+ varying vec3 P,N;varying vec2 vUv;
+ uniform float shine,glow,pattern;
+ uniform vec3 base;
+ void main(){
+   vec3 n=normalize(N),v=normalize(cameraPosition-P);
+   if(dot(n,v)<0.)n=-n;
+   vec3 l=normalize(vec3(-.48,1.,.1)),h=normalize(v+l);
+   float rim=pow(1.-clamp(dot(v,n),0.,1.),3.25);
+   float nl=clamp(dot(n,l),0.,1.);
+   float spec=pow(max(dot(h,n),.0),58.);
+   float top=pow(max(reflect(-v,n).y,.0),6.);
+   float ripple=caustic(P),surface=exp(-depth*.05);
+   float ambient=.32+.16*n.y;
+   vec3 paint=base;
+   if(pattern>0.5 && pattern<1.5){
+     vec2 tile=vUv*vec2(50.,130.);
+     paint*=.84+.16*fract((floor(tile.x)+floor(tile.y))*.5);
+     if(vUv.x<.03||vUv.x>.97||vUv.y>.984)paint=mix(paint,tint,.55);
+   }
+   if(pattern>1.5){
+     float band=fract(vUv.y*28.+vUv.x*7.);
+     paint*=.78+.22*smoothstep(0.,.25,band);
+   }
+   vec3 lightColor=mix(vec3(.48,.87,1.),tint,.35);
+   vec3 lit=paint*(ambient+nl*.84)*lightColor;
+   vec3 wet=lightColor*(spec*.71+top*.38+rim*.42)*shine;
+   vec3 caust=vec3(.54,.91,1.)*ripple*(.12+.65*nl+.25*top)*surface*(.6+shine*.55);
+   vec3 c=(lit+wet*1.2+caust*1.38)*(1.-fade*.41)*(1.-dusk*.52)+paint*glow;
+   c+=tint*(pow(1.-max(0.,dot(n,v)),2.)*.15+.038)*shine;
+   c+=rim*tint*(.06+.12*fade);
+   gl_FragColor=vec4(fogMix(c,P),1.);
+ }`
+const skyFragment =
+  common +
+  `
+ varying vec3 P;
+ uniform float aspect;
+ void main(){
+   vec3 rd=normalize(P-cameraPosition);
+   vec2 uv=vec2(atan(rd.z,-rd.x)/1.83+.5,asin(rd.y)/1.13+.47);
+   uv.y+=min(depth*.016,.65);
+   vec2 at=clamp(uv,0.002,.998);
+   float vis=smoothstep(.0,.13,uv.x)*smoothstep(.0,.13,1.-uv.x);
+   vis*=1.-smoothstep(.65,1.,uv.y);
+   vec3 hdr=texture2D(sky,at).rgb;
+   float shaft=noise(vec2(rd.z*13./(.35+abs(rd.y-1.))+.15*t,rd.x*2.));
+   shaft+=.3*noise(vec2(rd.z*83.+sin(t*.62),rd.y));
+   vec3 back=deep(rd);
+   back=mix(back,hdr*(1.-fade*.5),vis*.92*(1.-smoothstep(3.,31.,depth))*(1.-isPool));
+   back+=tint*.092*(shaft-.33)*max(.0,rd.y+.6);
+   gl_FragColor=vec4(underwater(rd),1.);
+ }`
+const surfaceFragment =
+  common +
+  `
+ varying vec3 P;
+ vec2 swell(vec2 uv){
+   vec2 p=uv*vec2(1.9,3.1);
+   vec2 a=vec2(.0);
+   float s=1.;
+   for(int i=0;i<5;i++){
+     p=mat2(1.6,-1.0,1.0,1.6)*p;
+     vec2 f=sin(p*.83+sin(p.yx+float(i)+t*.41)+t*(.7+float(i)*.1));
+     a+=s*f;
+     s*=.54;
+   }
+   return a;
+ }
+ void main(){
+   vec3 ray=normalize(P-cameraPosition);
+   float range=length(P-cameraPosition);
+   vec2 a=swell(P.xz+t*vec2(.064,-.021));
+   vec3 n=normalize(vec3(.23*a.x,1.,.23*a.y));
+   float facing=max(.0,dot(n,ray));
+   vec3 rd=normalize(vec3(ray.x-.275*a.x,ray.y,ray.z-.275*a.y));
+   float sun=max(0.,dot(rd,normalize(vec3(-.41,1.,-.18))));
+   float glint=pow(sun,110.);
+   float window=smoothstep(.63,.7,facing);
+   float white=pow(sun,9.)*.52+glint*1.5;
+   vec3 c=deep(ray)*.74+tint*(.08*caustic(P)+.1*a.x+.2*sun);
+   c=mix(c,vec3(.48,.92,1.)*.83+white,window*.94);
+   c+=vec3(.86,.99,1.)*(glint+pow(sun,12.)*.33);
+   vec3 col=mix(deep(ray),c,exp(-max(0.,range-2.)*fog*.9));
+   float blend=smoothstep(.28,.96,ray.y);
+   blend=max(blend,isPool*.65);
+   vec3 env=underwater(ray);
+   float detail=smoothstep(.15,.42,ray.y)*(1.-fade);
+   vec3 reflection=mix(env,col,clamp(blend+detail*.135,0.,1.));
+   reflection+=vec3(.5,.9,1.)*(glint*.53+(.03*a.x+.026*a.y)*detail);
+   if(isPool>.5) {
+     // Snell's window shows the skylight grid, with stretched reflections beyond it.
+     vec3 refracted=refract(ray,-n, .74);
+     vec2 panel=(P.xz+refracted.xz*5./max(.24,refracted.y))*.39;
+     vec2 edge=abs(fract(panel)-.5);
+     float mullion=smoothstep(.43,.489,max(edge.x,edge.y));
+     float truss=smoothstep(.39,.47,abs(fract(panel.x*.33333)-.5));
+     vec3 roof=mix(vec3(.28,.61,.78),vec3(.77,.97,1.),.53+.36*hash(floor(panel)));
+     roof*=1.-max(mullion*.68,truss*.42);
+     vec2 light=abs(fract(panel*vec2(.5,.25))-.5);
+     float lamp=1.-smoothstep(.76,1.,max(light.x*3.,light.y*23.));
+     roof+=lamp*vec3(.94,1.,1.);
+     vec3 bounce=mix(abyss,tint,.28+.13*a.x+.14*caustic(P));
+     reflection=mix(bounce,roof*.93,window*.9)+.08*caustic(P);
+     reflection=mix(deep(ray),reflection,exp(-.033*range));
+   }
+   gl_FragColor=vec4(reflection*(1.-blend*.94*dusk),1.);
+ }`
+export class Sea {
+  constructor(scene, site) {
+    const forest = site.water === 'cenote' || site.water === 'lake',
+      pool = site.pool
+    const tex = new T.TextureLoader().load(
+      asset(
+        'assets/' + (['reef', 'med', 'blue', 'shaft'].includes(site.water) ? 'open' : site.water) + '.webp',
+      ),
+    )
+    this.scene = scene
+    this.tex = tex
+    lightField ||= lightMap()
+    const kelp = site.water === 'kelp'
+    const spring = site.feature === 'platform' || site.feature === 'skylight'
+    const shallow = kelp
+      ? 0x54c8ac
+      : spring
+        ? 0x53cbff
+        : pool
+          ? 0x49dcff
+          : forest
+            ? 0x4edace
+            : site.water === 'med'
+              ? 0x43a9ff
+              : 0x28bde9
+    const deep = kelp
+      ? 0x052a36
+      : spring
+        ? 0x012442
+        : pool
+          ? 0x086baa
+          : forest
+            ? 0x052f30
+            : site.water === 'med'
+              ? 0x01255b
+              : 0x002757
+    this.indoor = site.indoor
+    this.u = {
+      t: { value: 0 },
+      dusk: { value: 0 },
+      depth: { value: 0 },
+      fade: { value: 0 },
+      fog: { value: 1.96 / site.vis },
+      isPool: { value: pool || site.indoor ? 1 : 0 },
+      tint: { value: vec(shallow) },
+      abyss: { value: vec(deep) },
+      lightField: { value: lightField },
+      sky: { value: tex },
+    }
+    this.mats = new Map()
+    this.back = mesh(
+      scene,
+      new T.SphereGeometry(125, 40, 24),
+      new T.ShaderMaterial({
+        side: T.BackSide,
+        depthWrite: false,
+        uniforms: this.u,
+        vertexShader: vertex,
+        fragmentShader: skyFragment,
+      }),
+    )
+    this.back.renderOrder = -10
+    this.top = mesh(
+      scene,
+      new T.PlaneGeometry(160, 160),
+      new T.ShaderMaterial({
+        side: T.DoubleSide,
+        uniforms: this.u,
+        vertexShader: vertex,
+        fragmentShader: surfaceFragment,
+      }),
+    )
+    this.top.rotation.x = -Math.PI / 2
+  }
+  update(t, d, camera) {
+    this.u.t.value = t
+    this.u.depth.value = d
+    this.u.fade.value =
+      1 - (1 - 0.5 * this.u.dusk.value) * Math.exp(-Math.max(0, d - 4) * (this.indoor ? 0.012 : 0.031))
+    this.back.position.copy(camera.position)
+    this.top.position.set(camera.position.x, 0.065, camera.position.z)
+    this.top.visible = d < 74
+  }
+  mat(color, shine = 0.44, glow = 0, pattern = 0) {
+    const key = [color, shine, glow, pattern].join('-')
+    if (!this.mats.has(key))
+      this.mats.set(
+        key,
+        new T.ShaderMaterial({
+          uniforms: {
+            ...this.u,
+            base: { value: vec(color) },
+            shine: { value: shine },
+            glow: { value: glow },
+            pattern: { value: pattern },
+          },
+          side: T.DoubleSide,
+          vertexShader: vertex,
+          fragmentShader: bodyFragment,
+        }),
+      )
+    return this.mats.get(key)
+  }
+  reefMaterial() {
+    const texture = new T.TextureLoader().load(asset('assets/stone.webp'))
+    texture.wrapS = texture.wrapT = T.RepeatWrapping
+    texture.anisotropy = 4
+    return new T.ShaderMaterial({
+      side: T.DoubleSide,
+      uniforms: { ...this.u, stone: { value: texture } },
+      vertexShader: vertex,
+      fragmentShader:
+        common +
+        `
+   varying vec3 P,N;uniform sampler2D stone;
+   void main(){
+     vec3 n=normalize(N);
+     vec3 axis=pow(abs(n),vec3(3.));
+     axis/=max(dot(axis,vec3(1.)),.001);
+     vec3 albedo=texture2D(stone,P.zy*.38).rgb*axis.x+texture2D(stone,P.xz*.39).rgb*axis.y+texture2D(stone,P.xy*.41).rgb*axis.z;
+     albedo*=.83+texture2D(stone,P.xy*1.2+P.z*.5).r*1.4;
+     float diffuse=.66+.39*n.y+.21*n.x;
+     vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
+     vec3 col=albedo*paint*(.79+caustic(P)*1.48*exp(-depth*.045))*diffuse;
+     gl_FragColor=vec4(fogMix(col*(1.-.86*fade),P),1.);
+   }`,
+    })
+  }
+  chamberMaterial(city, design) {
+    return new T.ShaderMaterial({
+      side: T.DoubleSide,
+      uniforms: {
+        ...this.u,
+        city: { value: city ? 1 : 0 },
+        accent: { value: vec(design.accent) },
+        blue: { value: design.style === 'cobalt' ? 1 : 0 },
+        bands: { value: design.style === 'rings' ? 1 : 0 },
+      },
+      vertexShader: vertex,
+      fragmentShader:
+        common +
+        `
+   varying vec3 P,N;uniform float city, blue,bands; uniform vec3 accent;
+   // Stencilled seven-segment numerals on the curved wall, in metres.
+   float stencil(vec2 p,float n){
+     if(n<0.||n>9.)return 0.;
+     vec2 q=abs(p);
+     bool mid=n!=0.&&n!=1.&&n!=7.;
+     bool horiz=q.y>.25?(p.y>0.?n!=1.&&n!=4.:n!=1.&&n!=4.&&n!=7.):mid;
+     bool vert=p.x<0.?(p.y>0.?n!=1.&&n!=2.&&n!=3.&&n!=7.:n==0.||n==2.||n==6.||n==8.):(p.y>0.?n!=5.&&n!=6.:n!=2.);
+     float h=max(q.x-.23,min(abs(q.y-.49),q.y)-.054);
+     float v=max(abs(q.x-.222)-.052,abs(q.y-.245)-.208);
+     float d=min(horiz?h:1.,vert?v:1.);
+     return 1.-smoothstep(-.009,.01+min(.026,fwidth(p.x)),d);
+   }
+   void main(){
+     vec2 uv=vec2(atan(P.z,P.x)*7.63944,-P.y);
+     vec2 grid=abs(fract(uv*vec2(3.,4.))-.5);
+     vec3 blueTile=mix(vec3(.17,.59,.73),vec3(.48,.89,.91),noise(floor(uv*vec2(3.,4.))));
+     if(fract(uv.y/5.)<.036||fract(uv.x/6.)<.11)blueTile=vec3(.038,.22,.34);
+     float brick=hash(floor(uv*.8))*.2+noise(uv*6.)*.3;
+     vec3 base=mix(blueTile,vec3(.174,.34,.39)+brick*.45,city);
+     float seam=1.-smoothstep(.471,.498,max(grid.x,grid.y));
+     float light=.48+.22*cos(P.y*1.24)+.31*caustic(P);
+     vec3 paint=base*(.79+.21*seam)*(light+.13)*(1.-fade*.39);
+     paint=mix(paint, paint*vec3(.38,.55,1.),blue);
+     float lane=abs(fract(uv.x/8.+.125)-.5)*8.;
+     float strip=abs(fract(uv.y*.2+.5)-.5)*5.;
+     float halo=exp(-strip*3.2)*(.105+.21*bands)+exp(-strip*36.)*(.52+bands*.46);
+     paint+=accent*(halo+.13*exp(-lane*4.))*(1.-city*.92);
+     float mark=5.*floor((uv.y+2.5)/5.);
+     vec2 p=vec2((fract(uv.x/12.+.80)-.5)*12.*max(.36,length(P.xz)/7.64),mark-uv.y-.92);
+     float number=stencil(p-vec2(mark<10.?0.:.34,0.),mod(mark,10.));
+     if(mark>=10.) number=max(number,stencil(p+vec2(.34,0.),floor(mark*.1)));
+     if(mark>0.&&abs(N.y)<.5) paint=mix(paint,mix(vec3(.91,.99,1.),accent,.28),number*.87);
+     gl_FragColor=vec4(fogMix(paint,P),1.);
+   }`,
+    })
+  }
+  poolMaterial() {
+    this.u.laneA = { value: V(0, 20, 0) }
+    this.u.laneB = { value: V(0, 20, 0) }
+    return new T.ShaderMaterial({
+      side: T.DoubleSide,
+      uniforms: this.u,
+      vertexShader: vertex,
+      fragmentShader:
+        common +
+        `
+    varying vec3 P,N;
+    uniform vec3 laneA,laneB;
+    float shadow(vec3 swimmer){
+      float h=swimmer.y-P.y;
+      vec2 pv=(P.xz-swimmer.xz-vec2(.20,.11)*h)/vec2(.19+.095*h,1.1+.064*h);
+      return exp(-dot(pv,pv))*.46/(1.+.32*h);
+    }
+    void main(){
+     vec2 tile=fract(vec2(P.x+P.y,P.z+P.y)*vec2(5.,4.));
+     float grout=step(.02,min(tile.x,tile.y));
+     float lane=abs(fract(P.x/2.5+.5)-.5)*2.5;
+     float endLine=abs(abs(P.z)-23.);
+     bool floorTile=abs(N.y)>.7;
+     bool dark=floorTile?((lane<.13&&abs(P.z)<=23.)||(lane<.58&&endLine<.12)):(lane<.14||lane<.44&&abs(P.y+.66)<.11);
+     vec3 base=dark?vec3(.01,.11,.22):mix(vec3(.28,.56,.72),vec3(.50,.83,.94),grout);
+     if(floorTile)base*=1.-shadow(laneA)-shadow(laneB);
+     gl_FragColor=vec4(fogMix(base*(.69+.59*caustic(P)),P),1.);
+    }`,
+    })
+  }
+}

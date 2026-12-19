@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ABYSS · Freediving field guide</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="../assets/mark.svg" />
+  </head>
+  <body>
+    <header>
+      <a class="play" href="../">Play ABYSS</a><small>ABYSS</small>
+      <h1>Freediving field guide</h1>
+      <p>December 2026 edition · 69 sites · 568 athletes · 103 brands</p>
+    </header>
+    <main>
+      <nav id="types" aria-label="Sections"></nav>
+      <p id="info"></p>
+      <div class="bar">
+        <input id="q" type="search" aria-label="Search this section" /><span
+          id="count"
+          aria-live="polite"
+        ></span
+        ><button id="print">Print results</button>
+      </div>
+      <div id="guide"></div>
+      <p>
+        Compiled for the ABYSS simulator. The artwork is illustrative. Source links require an internet
+        connection. The guide is a snapshot and cannot establish real-world access or dive conditions.
+      </p>
+    </main>
+    <script type="module">
+      import { data, mountGuide } from './content.js'
+      import { recordNotes } from '../records.js'
+      mountGuide(data, recordNotes)
+    </script>
+  </body>
+</html>

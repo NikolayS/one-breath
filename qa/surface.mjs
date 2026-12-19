@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
+import { Athlete, strokePose } from '../docs/diver.js'
+import { events, Dive } from '../docs/engine.js'
+const mat = new MeshBasicMaterial(),
+  sea = { mat: () => mat },
+  a = new Athlete(new Group(), sea)
+let peak = 0,
+  count = 0
+for (const [code, e] of Object.entries(events)) {
+  if (e.speedEvent > 2) continue
+  const d = new Dive({ code, target: 50 })
+  for (let i = 0; i < 7; i++) {
+    d.t = 44
+    d.d = e.pool ? 50 : 0.001
+    d.phase = e.pool ? 'swim' : 'up'
+    d.drive = 1
+    d.turnAt = 20
+    d.deadline = 15
+    d.protocol = 0
+    d.surface()
+    let prev
+    for (let j = 0; j < 240; j++) {
+      if (j === 63 || j === 137) d.signal(d.protocol)
+      d.tick(1 / 60, false)
+      a.animate(strokePose(d, i / 7 + j / 600, j / 60))
+      const tips = [...a.arms, ...a.legs].map((x) => x.c.clone())
+      if (prev)
+        for (let n = 0; n < tips.length; n++) peak = Math.max(peak, prev[n].distanceTo(tips[n]) * 60)
+      prev = tips
+      count++
+    }
+    assert.equal(a.facegear.visible, false)
+  }
+}
+console.log(count, 'poses across surface transitions, max limb speed', peak.toFixed(3))
+assert(peak < 7)

@@ -1,0 +1,289 @@
+import * as T from './assets/three.module.min.js'
+import { V, mesh, vertex, common, randGen, connect } from './ocean.js'
+import { asset } from './media.js'
+import { clamp, smooth } from './engine.js'
+const { sin, cos, abs, PI, exp } = Math
+
+// World units are metres. Swim physics, projected shadows and habitat anchors
+// all sample the same surface. Three shallow survey areas, each with a sandy run.
+export function bottom(x, z, zone = 0) {
+  const axis = z + 2.2 * sin(0.24 * x + zone)
+  const width = zone === 1 ? 4.5 : zone === 2 ? 7.5 : 6
+  const bank = smooth((abs(axis) - width * 0.55) / (width * 0.85))
+  const reef = 1.65 + 0.8 * cos(0.73 * x + sin(z)) + 0.35 * sin(1.1 * z + 0.4 * x)
+  const swell = 0.49 * sin(0.34 * x + zone) + 0.47 * cos(0.42 * z) + 0.21 * sin(0.617 * x + 0.61 * z)
+  const base = [10, 12.8, 14.1][zone] + 0.055 * -x
+  return Math.max(
+    5,
+    base +
+      swell -
+      bank * (reef + [1.4, 4.4, 2.1][zone]) +
+      0.08 * cos(x * 2.1 - z * 0.5) +
+      0.05 * sin(3 * z + x),
+  )
+}
+function sand(w, uniforms) {
+  const count = w.low ? 100 : 190,
+    surface = new T.PlaneGeometry(98, 98, count, count)
+  surface.rotateX(-PI / 2)
+  const p = surface.attributes.position
+  for (let i = 0; i < p.count; i++) p.setY(i, -bottom(p.getX(i), p.getZ(i), w.zone))
+  surface.computeVertexNormals()
+  const load = (file) => {
+    const m = new T.TextureLoader().load(asset('assets/' + file + '.webp'))
+    m.wrapS = m.wrapT = T.RepeatWrapping
+    m.anisotropy = w.low ? 1 : 4
+    return { value: m }
+  }
+  const bottomMat = new T.ShaderMaterial({
+    vertexShader: vertex,
+    uniforms: { ...w.sea.u, ...uniforms, grit: load('sand'), rock: load('stone') },
+    fragmentShader:
+      common +
+      `
+ varying vec3 P,N; uniform sampler2D grit,rock;
+ uniform vec3 swimmers[4];uniform float region;
+ void main(){
+  vec2 coord=P.xz+vec2(noise(P.xz*.49),noise(P.zx*.52))*.46;
+  vec3 n=normalize(N);
+  float reef=smoothstep(2.7,6.7,abs(P.z+2.2*sin(.24*P.x+region))+(noise(P.zx*.56)-.5)*5.);
+  // Blend three projections to preserve detail on vertical channel walls.
+  vec3 axis=pow(abs(n),vec3(4.));
+  axis/=max(dot(axis,vec3(1.)),.001);
+  vec3 warped=P+vec3(noise(P.xy*.42),noise(P.zy*.51),noise(P.xz*.39))*.39;
+  vec3 coarse=texture2D(rock,warped.zy*.37).rgb*axis.x
+             +texture2D(rock,warped.xz*.32).rgb*axis.y
+             +texture2D(rock,warped.xy*.36).rgb*axis.z;
+  vec3 grain=texture2D(rock,warped.xy*.89+warped.z*.33).rgb;
+  float lichen=smoothstep(.35,.7,noise(warped.xy*1.9+P.z*.61)+.28*grain.g);
+  coarse*=(.72+grain*1.35)*mix(vec3(.92,.88,1.08),vec3(1.29,1.12,.9),lichen);
+  vec3 fine=texture2D(grit,coord*.31).rgb;
+  fine=mix(fine,fine*texture2D(grit,coord.yx*.72+vec2(.24,.58)).rgb*1.45,.33);
+  vec3 ground=mix(fine*vec3(.75,.99,1.14),coarse*vec3(.51,.79,.82),max(reef,1.-smoothstep(.52,.87,n.y)));
+  float flash=caustic(P),sky=dot(n,normalize(vec3(.25,1.,.44)));
+  float shade=1.-.34*reef*smoothstep(.41,.93,noise(warped.zy*.95+P.x*.53));
+  for(int i=0;i<4;i++){
+    vec3 a=swimmers[i];float d=a.y-P.y;
+    if(d<0.)continue;
+    vec2 ad=(P.xz-a.xz-vec2(.17,.14)*d)/vec2(.85+d*.05,.54+d*.08);
+    shade*=1.-.48*exp(-dot(ad,ad)*.8)*exp(-d*.12);
+  }
+  float illumination=(.51+.53*sky+.95*flash*sky)*shade;
+  vec3 c=ground*illumination*vec3(.54,1.04,1.12)*exp(P.y*.029);
+  c+=vec3(.01,.045,.057);
+  gl_FragColor=vec4(fogMix(c*(1.-.79*dusk),P),1.);
+ }`,
+  })
+  w.bed = mesh(w.scene, surface, bottomMat)
+}
+function formation(w) {
+  const { sea, scene, low, zone } = w
+  const rng = randGen(4438 + zone * 991)
+  const hard = sea.reefMaterial()
+  const mats = [0xce5735, 0xde8526, 0xebb774, 0x9e5267, 0xe2aba0, 0x577b46].map((c, i) =>
+    sea.mat(c, 0.13, 0.185),
+  )
+  const instances = mats.map(() => []),
+    stone = [],
+    plates = [],
+    grasses = [],
+    fans = []
+  const ob = new T.Object3D()
+  const lay = (store, x, y, z, sx, sy, sz, turn = 0, pitch = 0, bank = 0) => {
+    ob.position.set(x, y, z)
+    ob.rotation.set(pitch, turn, bank)
+    ob.scale.set(sx, sy, sz)
+    ob.updateMatrix()
+    store.push(ob.matrix.clone())
+  }
+  const twig = (p, a, b, len, depth, shade) => {
+    const tip = V(p.x + sin(a) * cos(b) * len, p.y + cos(a) * len, p.z + sin(a) * sin(b) * len)
+    const r = 0.006 + depth * 0.005
+    ob.scale.set(r, 1, r)
+    connect(ob, p, tip)
+    ob.updateMatrix()
+    instances[shade].push(ob.matrix.clone())
+    if (depth > 0)
+      for (let dir of [-1, 1])
+        twig(
+          tip,
+          a + dir * (0.19 + 0.37 * rng()),
+          b + 0.18 * (rng() - 0.5),
+          len * (0.6 + rng() * 0.38),
+          depth - 1,
+          shade,
+        )
+  }
+  for (let j = 0; j < (low ? 155 : 350); j++) {
+    const x = 70 * (rng() - 0.5),
+      z = (rng() < 0.5 ? -1 : 1) * (4.5 + 21 * rng()) - 2.1 * sin(x * 0.24 + zone)
+    const y = -bottom(x, z, zone)
+    const h = 0.28 + 1.28 * rng() ** 2
+    lay(
+      stone,
+      x,
+      y - 0.04,
+      z,
+      h * (0.86 + rng()),
+      h * 0.76,
+      h * (0.76 + rng()),
+      rng() * PI,
+      rng() * 0.42,
+      rng() * 0.26,
+    )
+    if (j % 5 === 0) {
+      for (let i = 0; i < 4; i++) {
+        const k = (0.18 + rng() * 0.4) * h
+        lay(
+          plates,
+          x + h * (rng() - 0.5),
+          y + 0.59 * h + i * 0.108,
+          z + h * (rng() - 0.5),
+          k,
+          0.037,
+          k * 0.83,
+          rng(),
+          rng() * 0.31 - 0.15,
+          rng() * 0.24,
+        )
+      }
+    } else if (j % 5 === 2) {
+      for (let i = 0; i < 7; i++) {
+        const a = rng() * 6.28,
+          k = 0.09 + rng() * 0.125
+        lay(
+          fans,
+          x + 0.29 * cos(a),
+          y + 0.65 * h,
+          z + 0.27 * sin(a),
+          k,
+          0.16 + rng() * 0.4,
+          k,
+          rng(),
+          0.39 * sin(a),
+          -0.46 * cos(a),
+        )
+      }
+    } else if (j % 2) {
+      const c = Math.floor(rng() * 5)
+      const angle = rng() * PI * 2
+      for (let dir = -2; dir <= 2; dir++) {
+        twig(V(x, y + 0.48 * h, z), dir * 0.35, angle, 0.18 + rng() * 0.22, low ? 3 : 4, c)
+      }
+    }
+  }
+  // Smaller colonies along the lip of the channel, catching the lateral sun.
+  const lip = [5.9, 4.96, 7.65][zone]
+  for (let j = 0; j < (low ? 42 : 124); j++) {
+    const x = (rng() - 0.5) * 33
+    const side = j % 2 ? 1 : -1
+    const z = side * (lip + (rng() - 0.55) * 2.68) - 2.2 * sin(x * 0.24 + zone)
+    const y = -bottom(x, z, zone)
+    const h = 0.26 + rng() * 0.61
+    lay(stone, x, y, z, h * 1.17, h * 0.84, h, rng() * PI, 0.22, 0)
+    const theta = rng() * PI
+    if (j % 3 === 0) {
+      const shade = Math.floor(rng() * 5)
+      for (let k = -2; k <= 2; k++)
+        twig(V(x, y + h * 0.57, z), k * 0.39, theta, 0.14 + rng() * 0.14, low ? 2 : 3, shade)
+    } else if (j % 3 === 1) {
+      for (let k = 0; k < 6; k++) {
+        const a = k * 2.4,
+          radius = h * (0.35 + 0.27 * rng())
+        lay(
+          plates,
+          x + h * 0.52 * cos(a),
+          y + h * 0.45 + k * 0.078,
+          z + h * 0.56 * sin(a) - side * 0.21,
+          radius,
+          0.034,
+          radius * 0.74,
+          a,
+          side * 0.27,
+          0.21 * sin(a),
+        )
+      }
+    } else {
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.26,
+          r = 0.036 + rng() * 0.081
+        lay(
+          fans,
+          x + h * 0.26 * cos(a),
+          y + h * 0.72,
+          z + h * 0.26 * sin(a),
+          r,
+          0.26 + rng() * 0.3,
+          r,
+          a,
+          0.25 * sin(a),
+          -0.42 * cos(a),
+        )
+      }
+    }
+  }
+  for (let i = 0; i < (low ? 78 : 185); i++) {
+    const x = (rng() - 0.5) * 49,
+      z = (rng() - 0.5) * 39
+    if (abs(z) < 2 && rng() < 0.86) continue
+    for (let j = 0; j < (low ? 23 : 56); j++) {
+      const ax = x + (rng() - 0.5) * 2.66,
+        az = z + (rng() - 0.5) * 2.31
+      lay(
+        grasses,
+        ax,
+        -bottom(ax, az, zone) + 0.07,
+        az,
+        0.015 + rng() * 0.022,
+        0.24 + rng() * 0.42,
+        0.13,
+        rng() * PI * 2,
+        0.18 * (rng() - 0.5),
+        0.53 * (rng() - 0.5),
+      )
+    }
+  }
+  const batch = (geo, mat, arr) => {
+    if (!arr.length) return
+    const obj = new T.InstancedMesh(geo, mat, arr.length)
+    arr.forEach((m, i) => obj.setMatrixAt(i, m))
+    obj.computeBoundingSphere()
+    scene.add(obj)
+  }
+  const rock = new T.IcosahedronGeometry(1, low ? 1 : 2),
+    p = rock.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      f = 0.96 + 0.14 * sin(x * 11 + z * 4) * cos(y * 15 + z * 7) + 0.07 * sin(x * 7 - y * 8)
+    p.setXYZ(i, x * f, y * f, z * f)
+  }
+  rock.computeVertexNormals()
+  batch(rock, hard, stone)
+  batch(new T.CylinderGeometry(1, 0.73, 1, 15), mats[2], plates)
+  batch(new T.CylinderGeometry(0.74, 1, 1, 12, 1, true), mats[0], fans)
+  const branch = new T.CylinderGeometry(0.56, 1, 1, 5)
+  instances.forEach((a, i) => batch(branch, mats[i], a))
+  const blade = new T.PlaneGeometry(1, 1, 1, 5).translate(0, 0.38, 0)
+  const grass = sea.mat(0x739942, 0.15, 0.06)
+  grass.vertexShader =
+    'uniform float t;\n' +
+    vertex.replace(
+      'p=instanceMatrix*p;',
+      `p=instanceMatrix*p;
+  p.z+=sin(p.x*1.33+p.z+.91*t)*.134*uv.y*uv.y;
+  p.x+=.13*uv.y*uv.y;
+  `,
+    )
+  batch(blade, grass, grasses)
+}
+export function habitat(world) {
+  const u = {
+    swimmers: { value: Array.from({ length: 4 }, () => V(0, 85, 0)) },
+    region: { value: world.zone },
+  }
+  world.shadows = u.swimmers.value
+  sand(world, u)
+  formation(world)
+}

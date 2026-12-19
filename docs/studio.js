@@ -1,0 +1,109 @@
+import * as T from './assets/three.module.min.js'
+import { sharedRenderer, releaseTree } from './scene.js'
+import { Sea } from './ocean.js'
+import { Athlete } from './diver.js'
+import { Dive, events } from './engine.js'
+import { sites } from './world.js'
+import { loadout } from './equipment.js'
+
+// Run both setups against the same fixed input so gear changes are comparable.
+export function trial(state, tune, code, siteId) {
+  const event = events[code],
+    kit = loadout({ ...state, tune }, event)
+  const d = new Dive({
+    code,
+    target: 25,
+    assist: true,
+    site: sites[siteId],
+    perks: kit.perks,
+    mode: 'Training',
+  })
+  d.start()
+  for (let i = 0; i < 90 * 180 && !d.finished && d.phase !== 'protocol'; i++) {
+    if (d.phase === 'plate') d.turn()
+    d.tick(1 / 90, true)
+  }
+  return { time: d.t, reserve: d.energy, style: event.style, kit, complete: d.phase === 'protocol' }
+}
+
+export function preview(host, motion) {
+  const renderer = sharedRenderer(),
+    canvas = renderer.domElement
+  const scene = new T.Scene(),
+    sea = new Sea(scene, { water: 'open', vis: 48 })
+  const camera = new T.PerspectiveCamera(45, 1, 0.03, 160)
+  camera.position.set(0.12, -5, 4.44)
+  camera.lookAt(0, -5, 0)
+  let actor,
+    style,
+    spin = 0.55,
+    grab = null,
+    width,
+    height,
+    frame,
+    last = 0,
+    t = 0
+  host.prepend(canvas)
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId)
+    grab = e.clientX
+  }
+  canvas.onpointermove = (e) => {
+    if (grab === null) return
+    spin += (e.clientX - grab) * 0.019
+    grab = e.clientX
+  }
+  canvas.onlostpointercapture =
+    canvas.onpointerup =
+    canvas.onpointercancel =
+      () => {
+        grab = null
+      }
+  function draw(now) {
+    frame = requestAnimationFrame(draw)
+    if (document.hidden || !actor) return
+    const dt = Math.min(0.05, (now - last) / 1000)
+    last = now
+    if (motion) {
+      t += dt
+      if (grab === null) spin += dt * 0.192
+    }
+    if (width !== host.clientWidth || height !== host.clientHeight) {
+      width = host.clientWidth
+      height = host.clientHeight
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1))
+      renderer.setSize(width, height, false)
+    }
+    actor.root.rotation.y = spin
+    actor.root.position.y = -4.63 + 0.027 * Math.sin(t * 1.2)
+    actor.animate({ style, cycle: t * 0.6, power: 0.66, time: t, pool: true })
+    sea.update(t, 5, camera)
+    renderer.render(scene, camera)
+  }
+  frame = requestAnimationFrame(draw)
+  return {
+    set(result) {
+      if (actor) {
+        scene.remove(actor.root)
+        actor.root.traverse((m) => m.geometry?.dispose())
+      }
+      actor = new Athlete(scene, sea, result.kit.perks)
+      style = result.style
+    },
+    destroy() {
+      cancelAnimationFrame(frame)
+      releaseTree(scene)
+      for (const mat of sea.mats.values()) mat.dispose()
+      renderer.renderLists.dispose()
+      canvas.onpointerdown =
+        canvas.onpointermove =
+        canvas.onlostpointercapture =
+        canvas.onpointerup =
+        canvas.onpointercancel =
+          null
+      canvas.remove()
+    },
+  }
+}

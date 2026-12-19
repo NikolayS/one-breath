@@ -1,0 +1,32 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { data, mountGuide } from '../docs/guide/content.js'
+import { recordNotes } from '../docs/records.js'
+
+// Inline the same page and data served on Pages so the guide also works on file://.
+const root = new URL('../docs/guide/', import.meta.url)
+const read = (name) => readFileSync(new URL(name, root), 'utf8')
+const json = (value) => JSON.stringify(value).replaceAll('<', '\\u003c')
+const styles = read('style.css').replace(/\.\.\/assets\/[\w.-]+/g, (path) => {
+  const mime = path.endsWith('.woff2') ? 'font/woff2' : 'image/webp'
+  return 'data:' + mime + ';base64,' + readFileSync(new URL(path, root)).toString('base64')
+})
+const script = '(' + mountGuide.toString() + ')(' + json(data) + ',' + json(recordNotes) + ')'
+const html = read('index.html')
+  .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + styles + '</style>')
+  .replace(/<link rel="icon"[^>]*>/, '')
+  .replace(/<a class="play"[^>]*>[\s\S]*?<\/a>/, '')
+  .replace(/<script type="module">[\s\S]*?<\/script>/, () => '<script>' + script + '</script>')
+assert(!html.includes('../assets/') && !html.includes('type="module"') && !html.includes('class="play"'))
+assert(
+  html.includes('data:font/woff2') &&
+    html.includes('data:image/webp') &&
+    html.includes(mountGuide.toString()),
+)
+writeFileSync(process.argv[2] || new URL('../Abyss-Field-Guide.html', import.meta.url), html)
+console.log(
+  'Standalone field guide · ' +
+    Object.entries(data)
+      .map(([name, v]) => name + ' ' + v.length)
+      .join(' · '),
+)
