@@ -5,6 +5,7 @@ import { V, Sea } from './ocean.js'
 import { Athlete } from './diver.js'
 import { sharedRenderer, releaseTree, plankton, fishSchool } from './scene.js'
 import { archReef, section, archSpan } from './arch.js'
+import { ArchLens } from './arch-optics.js'
 import { clamp, smooth, mix } from './engine.js'
 import { sites } from './world.js'
 import { FrameBudget } from './performance.js'
@@ -20,9 +21,14 @@ const bonus = 120
 const exit = far + 5
 const start = near - 11
 
+// Leave the full span of a flexing monofin visible in narrow split views.
+export function archFov(aspect) {
+  return 35.5 + clamp(1 - aspect) * 39 + Math.max(0, 0.36 - aspect) * 75
+}
+
 // Keep a wider margin for the whole athlete than for a point camera.
 // Widen the envelope once clear of the overhang on either side.
-export function confine(point, margin = 1.65) {
+export function confine(point, margin = 2.96) {
   const s = -point.z
   const { x, y, w, h } = section(s)
   const outside = Math.max(0, near - 4 - s, s - far - 4)
@@ -51,6 +57,16 @@ export class ArchSwim {
   power = 0
   crossed = false
   returned = false
+  // Wait broadside in the water, then pivot into the first stroke.
+  launchTime = null
+  stalled = 0
+  previous = V()
+  get launchAge() {
+    return this.launchTime == null ? 0 : this.t - this.launchTime
+  }
+  get readyAngle() {
+    return 0.95 * (1 - smooth(this.launchAge / 1.72))
+  }
   get progress() {
     return clamp((-this.pos.z - start) / (exit - start))
   }
@@ -87,19 +103,27 @@ export class ArchSwim {
       drive = smooth(cos(this.heading - this.yaw))
     }
     const diff = arc(this.heading - this.yaw)
+    if (this.launchTime == null && (drive || diff || this.incline)) this.launchTime = this.t - dt
     this.turn = mix(this.turn, clamp(diff * 2, -1, 1), 1 - Math.exp(-dt * 4))
     this.yaw = arc(this.yaw + clamp(diff * (1 - Math.exp(-dt * 5)), -dt * 2.38, dt * 2.38))
     this.pitch = mix(this.pitch, this.incline, 1 - Math.exp(-dt * 5))
     this.forward.set(sin(this.yaw) * cos(this.pitch), sin(this.pitch), -cos(this.yaw) * cos(this.pitch))
-    this.power = mix(this.power, Math.abs(drive), 1 - Math.exp(-dt * (drive ? 4.8 : 2.7)))
-    this.cycle += dt * (0.114 + 0.61 * this.power)
     const alpha = 1 - Math.exp(-dt * (drive ? 2.1 : 1.06))
     this.velocity
       .multiplyScalar(1 - alpha)
       .addScaledVector(this.forward, (drive < 0 ? 0.83 : 1.84) * drive * alpha)
+    this.previous.copy(p)
     p.addScaledVector(this.velocity, dt)
     p.z = clamp(p.z, -exit - 7, 3)
-    confine(p)
+    const edge = confine(p) > 1 || p.z === -exit - 7 || p.z === 3
+    // Only the surviving component can drive the wake, the fins and audio.
+    // Preserve tangential momentum on a glancing impact with the wall.
+    if (edge && dt) this.velocity.subVectors(p, this.previous).divideScalar(dt)
+    const speed = this.velocity.length()
+    const effort = Math.abs(drive) * (edge ? smooth(speed / 0.76) : 1)
+    this.stalled = edge && drive && speed < 0.22 ? this.stalled + dt : 0
+    this.power = mix(this.power, effort, 1 - Math.exp(-dt * (effort ? 4.8 : 2.7)))
+    this.cycle += dt * (0.114 + 0.61 * this.power)
     if (-p.z >= exit) {
       if (this.cruise > 0) this.cruise = 0
       if (!this.crossed) {
@@ -125,7 +149,7 @@ export function discoverArch(state) {
   return bonus
 }
 
-class ArchView {
+export class ArchView {
   constructor(host, state, kit, style) {
     this.host = host
     this.state = state
@@ -137,6 +161,7 @@ class ArchView {
     this.sea = new Sea(this.scene, this.dive.site)
     this.sea.u.dusk.value = state.lighting === 'Dusk' ? 0.37 : state.lighting === 'Low light' ? 0.57 : 0
     this.renderer = sharedRenderer()
+    this.lens = new ArchLens(this.low)
     const canvas = this.renderer.domElement
     host.prepend(canvas)
     canvas.onpointerdown =
@@ -150,7 +175,7 @@ class ArchView {
     this.actor = new Athlete(this.scene, this.sea, kit)
     this.mode = 0
     this.budget = new FrameBudget(host, state)
-    plankton(this)
+    plankton(this, true)
     fishSchool(this, true)
     this.resize()
   }
@@ -158,7 +183,7 @@ class ArchView {
     const w = (this.w = this.host.clientWidth || innerWidth),
       h = (this.h = this.host.clientHeight || innerHeight)
     this.camera.aspect = w / h
-    this.camera.fov = 51 + clamp(1 - w / h) * 48
+    this.camera.fov = this.restFov = archFov(this.camera.aspect)
     this.camera.updateProjectionMatrix()
     this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
     this.renderer.setSize(w, h, false)
@@ -177,15 +202,26 @@ class ArchView {
       new T.Matrix4().makeBasis(side.clone().negate(), dir, lift.clone().negate()),
     )
     a.root.rotateY(tilt * 0.39)
+    a.root.rotateZ(-s.readyAngle)
+    a.root.rotateX(s.readyAngle * 0.104)
     a.root.rotateX(0.039 * sin(t * 3) * s.power)
     a.animate({
       style: this.style,
       cycle: s.cycle,
-      power: s.power,
+      power:
+        s.power + (this.state.motion ? s.readyAngle * (0.118 + 0.037 * sin(t * 1.46)) * (1 - s.power) : 0),
       time: t,
       flow: clamp(s.velocity.length() / 1.45),
       pool: true,
     })
+    if (!this.shaded) {
+      // The monofin is built on the first pose. The dedicated swim has
+      // its own Sea instance, so this cannot dim regular depth attempts.
+      a.root.traverse(({ material }) => {
+        if (material?.isShaderMaterial) material.defines.ARCH_SWIM = 1
+      })
+      this.shaded = true
+    }
     c.up
       .copy(lift)
       .addScaledVector(side, tilt * 0.056)
@@ -194,32 +230,62 @@ class ArchView {
     const aim = p.clone()
     const portrait = smooth((1 - c.aspect) / 0.5)
     if (mode === 0) {
+      const sway = this.state.motion ? 0.072 * sin(0.73 * t) + 0.038 * sin(t * 1.47) : 0
+      const launched = smooth(s.launchAge / 4)
+      // Looking back through the return opening reverses the sight line.
+      // Stay closer to level on either approach, then dip under the fin
+      // once the far lip has cleared the swimmer's silhouette.
+      const approach = mix(1 - s.progress, s.progress, 0.5 - 0.5 * dir.z)
+      const through = smooth((approach - 0.14) / 0.44)
+      // Keep a three-quarter angle in a narrow frame, but point closer to
+      // the swimmer so the outside edge of a wide blade clears the screen.
+      const framing = 0.66 + launched * (through * (0.97 - 0.32 * portrait) - 0.13 - 0.13 * portrait) + sway
       c.position
-        .addScaledVector(dir, -4.44)
-        .addScaledVector(lift, 0.92)
-        .addScaledVector(side, 1.25 - 0.45 * portrait)
+        .addScaledVector(dir, -9.8 + 3.76 * launched)
+        .addScaledVector(lift, -1.32 + (0.55 - 0.89 * through) * launched + 0.5 * sway)
+        .addScaledVector(side, framing)
       aim
-        .addScaledVector(dir, 2.2)
-        .addScaledVector(side, 0.63 - 0.26 * portrait)
-        .addScaledVector(lift, 0.19)
+        .addScaledVector(dir, 3.8)
+        .addScaledVector(side, (launched * (0.17 - 0.4 * portrait) - 0.24) * framing)
+        .addScaledVector(lift, 0.02 + launched * (0.47 + 0.45 * through - 0.08 * portrait))
     } else if (mode === 1) {
-      aim.addScaledVector(dir, 5)
+      aim.addScaledVector(dir, 5).addScaledVector(lift, 0.39)
     } else {
-      const distance = Math.max(3.66, 1.98 / (c.aspect * Math.tan((c.fov * PI) / 360)))
-      c.position.addScaledVector(side, -distance).addScaledVector(dir, -0.85).addScaledVector(lift, 0.48)
-      aim.addScaledVector(dir, -0.26)
+      const distance = Math.max(4.48, 1.81 / (c.aspect * Math.tan((this.restFov * PI) / 360)))
+      const torso = dir.clone().applyAxisAngle(lift, s.readyAngle)
+      const flank = side.clone().applyAxisAngle(lift, s.readyAngle)
+      c.position.addScaledVector(flank, -distance).addScaledVector(torso, -1.85).addScaledVector(lift, -0.39)
+      aim.addScaledVector(torso, -0.26)
     }
-    confine(c.position, 0.22)
+    // A turn away from the wall shortens the camera arm. Ease back toward
+    // the athlete and fit the blade as the rock pushes the camera inward.
+    const desired = c.position.clone()
+    const limited = confine(c.position, 0.22) > 1
+    let fov = this.restFov
+    if (limited && mode !== 1) {
+      const room = c.position.distanceTo(p)
+      const squeeze = smooth((desired.distanceTo(p) - room) / 1.32)
+      aim.lerp(p, smooth(desired.distanceTo(c.position) / 1.32))
+      const radius = mode === 2 ? 1.9 : 1.78
+      const tangent =
+        radius / (Math.sqrt(Math.max(0.1, room * room - radius * radius)) * Math.min(c.aspect, 1))
+      fov = mix(fov, Math.max(fov, (Math.atan(tangent) * 360) / PI), squeeze)
+    }
+    if (c.fov !== fov) {
+      c.fov = fov
+      c.updateProjectionMatrix()
+    }
     c.lookAt(aim)
     this.sea.update(t, -p.y, c)
     this.sea.top.visible = false
     this.school(t, -p.y)
     this.particles.visible = this.state.motion
-    this.renderer.render(this.scene, c)
+    this.lens.render(this.renderer, this.scene, c, this.state.motion ? t : 0)
     if (this.budget.sample(performance.now())) this.resize()
   }
   destroy() {
     this.budget.dispose()
+    this.lens.dispose()
     releaseTree(this.scene)
     this.renderer.renderLists.dispose()
     this.renderer.domElement.remove()
@@ -422,15 +488,17 @@ export function exploreArch(host, state, kit, style, save, done, bindSound) {
         ? notice
         : s.cruise
           ? 'Cruising · Drag to take over'
-          : s.progress >= 1
-            ? 'Open water · Return to swim back'
-            : s.progress <= 0 && s.returned
-              ? 'Back in the Blue Hole'
-              : driving
-                ? 'Drag to steer'
-                : s.t < 5 && s.progress === 0
-                  ? 'Untimed swim · Hold Swim or tap Cruise'
-                  : 'Drag to steer · Hold Swim to move'
+          : s.stalled > 0.55
+            ? 'Turn around or change direction'
+            : s.progress >= 1
+              ? 'Open water · Return to swim back'
+              : s.progress <= 0 && s.returned
+                ? 'Back in the Blue Hole'
+                : driving
+                  ? 'Drag to steer'
+                  : s.t < 5 && s.progress === 0
+                    ? 'Untimed swim · Hold Swim or tap Cruise'
+                    : 'Drag to steer · Hold Swim to move'
     if (info.textContent !== hint) info.textContent = hint
   }
   function tick(now) {

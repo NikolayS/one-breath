@@ -301,7 +301,7 @@ export function landmarks(w) {
   const { site } = w.dive,
     f = site.feature
   if (site.id === 0) sandfalls(w)
-  if (site.id === 1) archReef(w, PI * (1.15 * 0.395 - 0.09))
+  if (site.id === 1) w.arch = archReef(w, PI * (1.15 * 0.395 - 0.09))
   if (!f) return
   const rng = randGen(613 * site.id)
   if (f === 'forest') kelp(w, rng)

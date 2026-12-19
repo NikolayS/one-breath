@@ -82,6 +82,8 @@ During a depth dive, the coloured band on the depth scale marks the thermocline.
 
 Hold **Swim** or **W**, drag to steer or use the arrow keys, and press **S** to reverse. **Cruise** guides the swimmer until you take over. The first crossing earns 120 gear credits. **Return** brings you back. Use **R** to turn around, **C** for chase, first-person and side cameras, and **F** to save a clean JPEG. Select a monofin event in Dive setup to bring your equipped monofin.
 
+The broken limestone ceiling, branching sea fans and blue light behind the swimmer draw on [Scuba Seekers’ underwater photograph](https://scubaseekers.com/wp-content/uploads/2017/03/hero-bg-archdivers.jpg). The reef is built in 3D so the ledges overlap and reveal different parts of the opening as you move. Turn sideways to see the rock texture, or look back from open water to see the darker entrance.
+
 The approximate scale draws on [DeeperBlue’s description of the Arch](https://www.deeperblue.com/DIVING-DAHAB-BLUE-HOLE-ARCH/) and the coral detail on [SSI’s description of the reef](https://www.divessi.com/en/blog/technical-red-sea-dive-sites-7278.html). The shape, lighting, wildlife and controls are artistic choices. This scene has no breath timer, navigation data or real-world route guidance.
 
 ## Watch a broadcast
@@ -225,6 +227,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 
 - `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
+- `node qa/arch.mjs` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
 - `node qa/broadcast.mjs` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
 - `node qa/float.mjs` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
 - `node qa/eyes.mjs` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.

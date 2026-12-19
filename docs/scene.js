@@ -263,15 +263,16 @@ export function cliff(world) {
   world.reefRocks = rocks
   if (green) rootCurtain(world)
 }
-export function plankton(world) {
+export function plankton(world, arch = false) {
   const rnd = randGen(),
-    n = world.low ? 520 : 1850,
+    n = arch ? (world.low ? 1260 : 4520) : world.low ? 520 : 1850,
     a = new Float32Array(n * 3)
   for (let i = 0; i < a.length; i++) a[i] = rnd() * 22 - 11
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(a, 3))
   const mat = new T.ShaderMaterial({
     uniforms: world.sea.u,
+    defines: arch ? { REEF_DRIFT: 1 } : {},
     vertexShader: `
  uniform float t,dusk;varying float opacity;
  void main(){
@@ -284,6 +285,14 @@ export function plankton(world) {
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp(11./max(.2,-view.z),1.15,11.);
    opacity=(1.-smoothstep(3.,11.,length(p)))*(.23+.18*sin(t*1.1+position.z));
+   #ifdef REEF_DRIFT
+     // Silt picks up light close to the reef mouths. Defocus near the lens.
+     float distanceToLens=length(p);
+     float glint=.39+.28*cos(position.y*4.+t*.66);
+     float rim=smoothstep(3.,14.,abs(cameraPosition.z+p.z+27.));
+     gl_PointSize*=.7+.37*glint+.43*(1.-smoothstep(.4,2.1,distanceToLens));
+     opacity*=glint*(.91+.84*rim)*smoothstep(.24,1.3,distanceToLens);
+   #endif
    if(dusk>.51){
      float beam=smoothstep(.82,.97,-normalize(view.xyz).z);
      float sparkle=.58+.42*pow(abs(sin(.68*t+position.y)),10.);
@@ -341,7 +350,7 @@ export function fishSchool(world, offshore = false) {
     mass = feature === 'sardines' || feature === 'jacks' || offshore
   const shelf = feature === 'canyon' || feature === 'casa',
     kelp = world.dive.site.water === 'kelp'
-  const N = feature==='casa'? 9 : offshore ? (world.low ? 64 : 130) : kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
+  const N = feature==='casa'? 9 : offshore ? (world.low ? 36 : 76) : kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
   const pos = [],
     uv = [],
     indices = []
@@ -400,7 +409,12 @@ export function fishSchool(world, offshore = false) {
  p=instanceMatrix*p;`,
     )
   const school = new T.InstancedMesh(geo, mat, N)
-  if (offshore) school.position.set(5, -54, -53)
+  if (offshore) {
+    // Scattered small fish schooling along the light at the outer rim.
+    // Seed each fish in metres, with a shallow heading change at each end.
+    mat.defines.ARCH_SWIM = 1
+    school.position.set(0, -58.5, -43)
+  }
   school.frustumCulled = false
   scene.add(school)
   const seeds = Array.from({ length: N }, () => [rng(), rng(), rng(), rng(), rng()])
@@ -416,7 +430,7 @@ export function fishSchool(world, offshore = false) {
   }
   const dummy = new T.Object3D()
   world.school = (t, d) => {
-    school.visible = offshore || d < (shelf ? 17 : mass ? 35 : 63)
+    school.visible = offshore ? d > 36 : d < (shelf ? 17 : mass ? 35 : 63)
     if (!school.visible) return
     for (let i = 0; i < N; i++) {
       const [a, b, c, e, f] = seeds[i],
@@ -431,7 +445,16 @@ export function fishSchool(world, offshore = false) {
       )
       dummy.rotation.set(0.12 * sin(phase + t), 1.68 + 0.68 * cos(phase) + e * 0.14, 0.07 * sin(t + a * 8))
       dummy.scale.setScalar((g === 2 ? 0.75 : 0.32) * (0.6 + f * 0.8))
-      if (mass) {
+      if (offshore) {
+        const run = t * (0.088 + 0.023 * e) + (a - 0.5) * 2.3 + (i % 3) * 1.1 - 1.2
+        dummy.position.set(
+          6.6 * sin(run),
+          1.14 * sin(1.48 * run + 0.47) + 2.65 * (b - 0.5) - (i % 3) * 0.61 + 0.09 * sin(t * 1.53 + c * 5),
+          2.4 * cos(run) + 3.2 * (c - 0.5),
+        )
+        dummy.rotation.set(0.08 * sin(t + a), Math.atan2(-2.4 * sin(run), -6.6 * cos(run)), 0.12 * cos(run + b))
+        dummy.scale.setScalar(0.093 + e * 0.157)
+      } else if (mass) {
         const a0 = t * 0.34 + a * PI * 2 + 0.32 * e,
           r = 1.85 + 1.25 * b + 0.44 * sin(c * 4 + t * 0.35)
         dummy.position.set(
@@ -440,7 +463,7 @@ export function fishSchool(world, offshore = false) {
           -3.8 + r * sin(a0),
         )
         dummy.rotation.set(0.19 * cos(a0), PI / 2 + a0, -0.38 * cos(a0 + 1.3 * c + 0.12 * t))
-        const length = (feature === 'jacks' ? 0.45 : offshore ? 0.3 : 0.245) * (0.64 + 0.66 * e)
+        const length = (feature === 'jacks' ? 0.45 : 0.245) * (0.64 + 0.66 * e)
         dummy.scale.set(length, length * (feature === 'jacks' ? 1 : 0.64), length)
       }
       if (shelf) {
@@ -543,6 +566,12 @@ export class DiveScene {
         const layers = waterColumn(dive.site.id)
         if (layers) this.strata = new Strata(this, layers)
         fishSchool(this)
+        if (this.arch) {
+          // The same shoal, viewed from much farther away on the line.
+          const mouth = { dive, sea: this.sea, scene: this.arch, low: true }
+          fishSchool(mouth, true)
+          this.reefSchool = mouth.school
+        }
         if (['reef', 'dahab'].includes(dive.site.water)) reefGarden(this)
       }
       this.safety = new Athlete(this.scene, this.sea, {}, true)
@@ -758,6 +787,7 @@ export class DiveScene {
       this.steve?.(t,depth)
       if (this.bank) this.bank.visible = depth < 8
       this.school?.(t, depth)
+      this.reefSchool?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
       this.animalPass?.(t, depth)
       this.shadows?.[3].copy(root.position)

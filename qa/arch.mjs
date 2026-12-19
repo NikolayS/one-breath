@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from '../docs/assets/three.module.min.js'
-import { ArchSwim, confine, discoverArch } from '../docs/arch-swim.js'
+import { Athlete } from '../docs/diver.js'
+import { ArchSwim, ArchView, archFov, confine, discoverArch } from '../docs/arch-swim.js'
 import { archReef, archSpan, section } from '../docs/arch.js'
 import { randGen, V } from '../docs/ocean.js'
 
@@ -33,7 +34,92 @@ for (const fps of [15, 30, 60, 90, 120, 144]) {
   manual.reverse()
   for (let i = 0; i < fps * 2; i++) manual.step(1 / fps)
   assert.ok(manual.forward.z > 0.95)
+  const stopped = new ArchSwim()
+  for (let i = 0; i < fps * 3; i++) stopped.step(1 / fps)
+  assert.equal(stopped.launchAge, 0)
+  for (let i = 0; i < fps * 33; i++) stopped.step(1 / fps, 1)
+  assert.equal(stopped.readyAngle, 0)
+  assert.ok(stopped.stalled > 2 && stopped.power < 0.01 && stopped.velocity.length() < 0.001)
+  stopped.toggleCruise()
+  for (let i = 0; i < fps * 4; i++) stopped.step(1 / fps)
+  assert.ok(stopped.velocity.length() > 1.7 && stopped.stalled === 0)
 }
+
+// Feed the same sharp turns to the rendered athlete as in the game. Test
+// the actual bent blades in screen space, not just the avatar's centre.
+function cameraTest(style, aspect) {
+  const noop = () => {}
+  const material = new T.MeshBasicMaterial()
+  const actor = new Athlete(new T.Group(), { mat: () => material })
+  const restFov = archFov(aspect)
+  const camera = new T.PerspectiveCamera(restFov, aspect, 0.035, 160)
+  const view = Object.assign(Object.create(ArchView.prototype), {
+    actor,
+    style,
+    restFov,
+    camera,
+    host: {},
+    state: { motion: true },
+    school: noop,
+    sea: { update: noop, top: {} },
+    particles: {},
+    lens: { render: noop },
+    budget: { sample: noop },
+  })
+  const point = V()
+  const frame = (swim, mode) => {
+    view.mode = mode
+    view.render(swim)
+    actor.root.updateMatrixWorld(true)
+    camera.updateMatrixWorld(true)
+    assert.ok(confine(camera.position.clone(), 0.22) <= 1.00001)
+    const blades = style === 'mono' ? [actor.mono.object] : actor.legs.map((leg) => leg.blade.object)
+    for (const blade of blades) {
+      const p = blade.geometry.attributes.position
+      for (let i = 0; i < p.count; i += 4) {
+        point.fromBufferAttribute(p, i).applyMatrix4(blade.matrixWorld).project(camera)
+        assert.ok(
+          Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) <= 1,
+          'blade cropped at ' + [style, aspect, mode, swim.t, point.x, point.y],
+        )
+      }
+    }
+    samples++
+  }
+  const cruise = new ArchSwim()
+  for (const goal of ['sea', 'hole']) {
+    cruise.toggleCruise()
+    let milestone = ''
+    for (let i = 0; i < 60 * 30 && !milestone; i++) {
+      milestone = cruise.step(1 / 60)
+      if (i % 12 === 0) frame(cruise, 0)
+    }
+    assert.equal(milestone, goal)
+  }
+  const swim = new ArchSwim()
+  for (let i = 0; i < 60 * 21; i++) {
+    if (i === 600) swim.steer(Math.PI / 2, 0)
+    if (i === 1000) swim.steer(-Math.PI, 0)
+    swim.step(1 / 60, 1)
+    if ((i < 130 && i % 8 === 0) || (i >= 980 && i % 5 === 0)) {
+      frame(swim, 0)
+      frame(swim, 2)
+    }
+  }
+  // A vertical turn just outside the mouth shifts the camera laterally
+  // without necessarily changing the distance to the athlete.
+  const erratic = new ArchSwim(),
+    rng = randGen(61423)
+  for (let i = 0; i < 14400; i++) {
+    if (i % 118 === 0) erratic.steer(2 * Math.PI * (rng() - 0.5), 4 * (rng() - 0.5))
+    erratic.step(1 / 60, 1)
+    if (i % 200 === 0 || (i > 14260 && i % 3 === 0)) frame(erratic, 0)
+    if (Math.abs(i - 4906) < 12) frame(erratic, 2)
+    if (Math.abs(i - 9484) < 18) frame(erratic, 0)
+  }
+}
+for (const style of ['bi', 'mono'])
+  for (const aspect of [0.3, 0.36, 0.46, 0.65, 1.78]) cameraTest(style, aspect)
 const state = { credits: 475 }
 assert.equal(discoverArch(state), 120)
 const saved = JSON.parse(JSON.stringify(state))
@@ -60,12 +146,37 @@ for (const low of [false, true]) {
   const reef = archReef({ scene, sea, low })
   const rock = reef.getObjectByName('Arch limestone')
   const fan = reef.getObjectByName('Sea fans')
-  for (const shape of [rock, fan]) {
+  const colonies = reef.getObjectByName('Encrusted reef'),
+    fringe = reef.getObjectByName('Rim hydroids')
+  for (const shape of [colonies, fringe]) {
+    assert.ok(shape.isInstancedMesh && shape.count > 100 && shape.instanceMatrix.array.every(Number.isFinite))
+    const matrix = new T.Matrix4()
+    const point = V()
+    for (let i = 0; i < shape.count; i++) {
+      shape.getMatrixAt(i, matrix)
+      const p = shape.geometry.attributes.position
+      for (let j = 0; j < p.count; j++) {
+        point.fromBufferAttribute(p, j).applyMatrix4(matrix)
+        assert.ok(confine(point, 0.22) > 1, 'reef growth inside camera envelope')
+      }
+      samples++
+    }
+  }
+  for (const shape of [rock, fan, colonies, fringe]) {
     const geometry = shape.geometry
     assert.ok(geometry.attributes.position.array.every(Number.isFinite))
     assert.ok(geometry.attributes.normal.array.every(Number.isFinite))
-    assert.ok(geometry.index.array.every((i) => i < geometry.attributes.position.count))
-    assert.ok(geometry.index.count < 200000)
+    const { lightAccess, position } = geometry.attributes
+    if (!shape.isInstancedMesh) {
+      const v = V()
+      for (let i = 0; i < position.count; i++) {
+        assert.ok(confine(v.fromBufferAttribute(position, i), 0.22) > 1, 'rock inside camera envelope')
+      }
+    }
+    assert.equal(lightAccess.count, position.count)
+    assert.ok(lightAccess.array.every((a) => a > 0 && a <= 1.2))
+    if (geometry.index) assert.ok(geometry.index.array.every((i) => i < position.count))
+    assert.ok((geometry.index?.count ?? position.count) < 200000)
   }
   const opening = new T.Raycaster(V(0, -63, 0), V(0, 0, -1), 0, 46)
   assert.equal(opening.intersectObject(reef).length, 0)

@@ -5,7 +5,7 @@
     "type": "git",
     "url": "git+https://github.com/NikolayS/one-breath.git"
   },
-  "version": "5.26.0",
+  "version": "5.27.0",
   "private": true,
   "type": "module",
   "scripts": {
