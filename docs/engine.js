@@ -488,10 +488,16 @@ export class Dive {
     const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
     // Re-form the streamline before powering out of an arms-down glide.
     // The stroke controller keeps a tap queued throughout the reach.
-    this.freefall = clamp(
-      this.freefall + (dropping && !request && this.drive < 0.25 ? dt / 1.53 : -dt / 0.89),
-    )
-    const active = request && this.freefall < 0.27
+    // A change of mind while the arms are folding must first arrest
+    // their momentum. The fully streamlined and parked poses already
+    // have zero hand velocity at the ends of the eased path.
+    const rateOfFold = dropping && !request && this.drive < 0.25 ? 1 / 1.53 : -1 / 0.89
+    this.foldSpeed = this.freefall === 0 || this.freefall === 1
+      ? rateOfFold
+      : acceleration(this.foldSpeed ?? 0, rateOfFold, dt, 0.084)
+    this.freefall = clamp(this.freefall + this.foldSpeed * dt)
+    const reloading = this.e.style === 'pull' && this.afterFall > 0
+    const active = request && this.freefall < (reloading ? 0.147 : 0.27)
     const restart = this.settled && active
     if (active) this.settled = false
     this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 : 0.45)
@@ -503,11 +509,16 @@ export class Dive {
       // first catch after it load in time to meet the planted station.
       if (this.freefall > 0.26) this.afterFall = 0.58
       this.afterFall = Math.max(0, (this.afterFall || 0) - dt)
+      // Unfold the next pulling arm on the approach to the rope. By
+      // the time the kick clock restarts, the palm is already moving.
+      const reaching = reloading && request && (this.settled || active)
+        ? 0.41 * smooth((0.86 - this.freefall) / 0.59)
+        : 0
       this.armMomentum = acceleration(
         this.armMomentum ?? 0,
-        this.drive,
+        Math.max(reaching, this.drive),
         dt,
-        0.212 - 0.145 * smooth(this.afterFall / 0.19),
+        0.212 - (reloading ? 0.145 * smooth(this.afterFall / 0.19) : 0),
       )
       const contact = this.e.style === 'bare' ? smooth((this.armMomentum - 0.055) / 0.115) : 1
       this.armDrive = this.armMomentum * contact

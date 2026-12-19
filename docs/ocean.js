@@ -126,6 +126,16 @@ vec3 fogMix(vec3 c,vec3 p){
  float atten=1.-exp(-pow(span*fog,mix(1.48,2.08,sandyShelf)));
  vec3 dir=normalize(r);
  if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));
+ #ifdef PACIFIC_BED
+ // At the edge of the surveyed patch the last illuminated grains and
+ // ledges must disappear into the same suspended light as open water.
+ // Using only deep() here cut the shafts off at the mesh silhouette.
+ float farBed=max(smoothstep(.46,.998,atten),smoothstep(11.,17.,length(r)));
+ if(farBed>0.){
+   vec3 local=mix(c,deep(dir)*(1.-dusk*.82),atten)+scatterLight(dir,length(r));
+   return mix(local,underwater(dir),farBed);
+ }
+ #endif
  return mix(c,deep(dir)*(1.-dusk*.82),min(.99,atten))+scatterLight(dir,length(r));
 }
 `

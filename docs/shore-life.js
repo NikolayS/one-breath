@@ -193,6 +193,7 @@ export function sandstoneLedges(w, rng) {
   }
   rock.computeVertexNormals()
   const stone = w.sea.reefMaterial()
+  stone.defines = { ...stone.defines, PACIFIC_BED: 1 }
   // Proper inverse scale for the compressed vertical axis of each slab.
   stone.vertexShader = stone.vertexShader.replace(
     'n=mat3(instanceMatrix)*n;',

@@ -17,9 +17,9 @@ function run(code, hold, pause, checkPark = false) {
   d.phase = 'down'
   d.v = 1.15
   const controller = strokeControl(d)
-  const restart = (hold + pause) * hz
+  const restart = Math.round((hold + pause) * hz)
   let prev, last, delta = 0, velocity = 0, angular = 0, at = 0
-  for (let i = 0; i < restart + hz * 1.1; i++) {
+  for (let i = 0; i < restart + hz * (hold > 9 ? 1.55 : 1.1); i++) {
     if (i === 0 || i === restart) controller.press(d)
     controller.tick(d, 1 / hz, i < hold * hz || i >= restart)
     w.time = i / hz
@@ -56,4 +56,11 @@ for (const code of ['FIM', 'CNF', 'CWT', 'CWTB'])
   for (const pause of [0.5, 2])
     for (const hold of [4, 4.5, 5]) run(code, hold, pause)
 run('CNF', 4.5, 2, true)
+// Start the next stroke midway through folding the arms down and
+// at the end of that recovery. The latter used to whip the FIM hand.
+run('CWT', 11, 1.7)
+run('CWTB', 12, 1.8)
+run('CNF', 13.75, 1.35)
+run('FIM', 13, 1.4)
+run('FIM', 13, 2.4)
 if (strict) assert.equal(failures.length, 0, failures.join('\n'))

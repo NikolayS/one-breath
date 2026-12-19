@@ -339,7 +339,7 @@ export function shoreBed(w, target = 0) {
   }
   w.sandHeading = Array.from({ length: 4 }, () => new T.Vector2(1, 0))
   const sand = new T.ShaderMaterial({
-    defines: site === 70 ? { CASA_REEF: 1 } : {},
+    defines: site === 70 ? { PACIFIC_BED: 1, CASA_REEF: 1 } : { PACIFIC_BED: 1 },
     uniforms: {
       ...w.sea.u,
       grit: { value: grit },
