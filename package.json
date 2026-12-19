@@ -5,13 +5,13 @@
     "type": "git",
     "url": "git+https://github.com/NikolayS/one-breath.git"
   },
-  "version": "5.10.0",
+  "version": "5.11.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "python3 -m http.server 5088 --bind 127.0.0.1 --directory docs",
     "test": "node qa/check.mjs && node qa/races.mjs && node qa/storage.mjs && node qa/extended.mjs && node qa/destinations.mjs && node qa/archive.mjs && node qa/monofin.mjs && node qa/playback.mjs && node qa/glide.mjs && node qa/plate.mjs && node qa/arch.mjs && node qa/protocol.mjs && node qa/routes.mjs && node qa/depth-map.mjs && node qa/la-jolla.mjs && node qa/excursion.mjs && node qa/deep.mjs && node qa/weather.mjs",
-    "motion": "node qa/animation.mjs 110 && node qa/surface.mjs && node qa/eyes.mjs && node qa/float.mjs && node qa/broadcast.mjs && node qa/entry.mjs && node qa/rig-audit.mjs --strict && node qa/rise.mjs",
+    "motion": "node qa/animation.mjs 110 && node qa/surface.mjs && node qa/eyes.mjs && node qa/float.mjs && node qa/broadcast.mjs && node qa/entry.mjs && node qa/rig-audit.mjs --strict && node qa/rise.mjs && node qa/pulls.mjs",
     "guide": "node qa/guide.mjs",
     "offline": "node qa/offline.mjs"
   }

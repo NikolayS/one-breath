@@ -43,11 +43,13 @@ The camera follows the diver back through the waterline. Choose the discipline a
 
 Scoring uses the time of your input. The animation plays to completion even if you press the buttons quickly. Replays use the profile saved with that dive. Older logbook entries default to AIDA.
 
-[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/one-breath/?v=5.3#surface-0) or [start at Dahab](https://nikolays.github.io/one-breath/?v=5.3#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/one-breath/?v=5#surface).
+[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0) or [start at Dahab](https://nikolays.github.io/one-breath/#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/one-breath/#surface).
 
 ## Stroke and glide
 
-Try the [15 m La Jolla Cove dive](https://nikolays.github.io/one-breath/?v=5.4#surface-30). After the countdown, tap the swim control once for a stroke or hold it to keep moving. Release and watch the glide meter. Each fresh stroke starts a new attempt. A wall, a turn or a stall ends the current glide.
+A free-immersion tap loads one hand on the line. Pause and the next tap changes hands. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
+
+Try the [15 m La Jolla Cove dive](https://nikolays.github.io/one-breath/#surface-30). After the countdown, tap the swim control once for a stroke or hold it to keep moving. Release and watch the glide meter. Each fresh stroke starts a new attempt. A wall, a turn or a stall ends the current glide.
 
 Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.
 
@@ -59,7 +61,7 @@ Try [Cenote Angelita](https://nikolays.github.io/one-breath/#site-2) at a 40 m g
 
 ## Dahab · The Arch
 
-[**Swim the Arch**](https://nikolays.github.io/one-breath/?v=5.5#arch) opens an untimed, fictional swim. You can also choose **Explore → The Arch** or open it from Dahab’s site details. The competition line stays in the Blue Hole and overlooks the same 3D passage.
+[**Swim the Arch**](https://nikolays.github.io/one-breath/#arch) opens an untimed, fictional swim. You can also choose **Explore → The Arch** or open it from Dahab’s site details. The competition line stays in the Blue Hole and overlooks the same 3D passage.
 
 Hold **Swim** or **W**, drag to steer or use the arrow keys, and press **S** to reverse. **Cruise** guides the swimmer until you take over. The first crossing earns 120 gear credits. **Return** brings you back. Use **R** to turn around, **C** for chase, first-person and side cameras, and **F** to save a clean JPEG. Select a monofin event in Dive setup to bring your equipped monofin.
 
@@ -67,7 +69,7 @@ The approximate scale draws on [DeeperBlue’s description of the Arch](https://
 
 ## Watch a broadcast
 
-[Watch Dean’s Blue Hole](https://nikolays.github.io/one-breath/?v=5.3#broadcast-0) · [Dahab](https://nikolays.github.io/one-breath/?v=5.3#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/one-breath/?v=5.3#broadcast-16) · [Pool race](https://nikolays.github.io/one-breath/?v=5.3#broadcast-4)
+[Watch Dean’s Blue Hole](https://nikolays.github.io/one-breath/#broadcast-0) · [Dahab](https://nikolays.github.io/one-breath/#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/one-breath/#broadcast-16) · [Pool race](https://nikolays.github.io/one-breath/#broadcast-4)
 
 **Watch broadcast** on the home screen starts a demonstration at the selected venue with a loaner PRO Monofin 4X. This leaves your equipment, credits and logbook untouched. Press **B** or tap the broadcast icon to switch cameras on your own dive, a demonstration or a saved replay. You can also set **Broadcast** as your starting view in Settings.
 
@@ -149,7 +151,7 @@ In Gear shop → Tune kit, drag the animated swimmer to rotate. Toggle between y
 
 ## Explore
 
-[Free swim at La Jolla Shores](https://nikolays.github.io/one-breath/?v=5.3#swim-31) · [Watch the 10 m dive](https://nikolays.github.io/one-breath/?v=5.3#broadcast-31)
+[Free swim at La Jolla Shores](https://nikolays.github.io/one-breath/#swim-31) · [Watch the 10 m dive](https://nikolays.github.io/one-breath/#broadcast-31)
 
 La Jolla Shores opens on a sandy shelf in green water. The game sets visibility to about 6 m and places deeper lines off the canyon edge. Look for leopard sharks cruising low over the sand, a bat ray and a California halibut. Market squid visit briefly and are optional. La Jolla Cove keeps its separate kelp forest. The scenes draw on [local dive descriptions](https://xray-mag.com/content/my-favorite-shore-dive-contributors-picks), [Birch Aquarium's shark guide](https://aquarium.ucsd.edu/newsroom/southern-californian-sharks-rays-birch-aquarium) and [UC San Diego’s observations of market squid](https://jaffeweb.ucsd.edu/blog/2011/12/12/market-squid-runs-off-la-jolla-shores-beach/). Bottom contours, visibility, timing and animal paths are simulated.
 

@@ -2,64 +2,69 @@
 // fragment, so branches can emerge from the layer and the line can disappear
 // into it. The upper and lower faces share one displacement field.
 import * as T from './assets/three.module.min.js'
-import { V, group, line, mesh, randGen, valueNoise } from './ocean.js'
-import { batch } from './hardware.js'
+import { V, group, mesh, randGen, valueNoise } from './ocean.js'
+import { fallenTrees } from './deadwood.js'
+
+// A sloping bank of leaves, soil and broken wood. The changing centre of
+// each contour keeps the line in open water even below the cloud.
 function island({ scene, sea, low }) {
   const rnd = randGen(20107)
-  const bank = group(scene, -3.37, -31.62, -0.05)
-  const cone = new T.CylinderGeometry(1.18, 5.6, 9.7, 46, 22)
-  const pos = cone.attributes.position
+  const bank = group(scene, -3.89, -26.74, -0.16)
+  const edges = low ? 48 : 86,
+    rings = low ? 36 : 74
+  const shape = new T.PlaneGeometry(1, 1, edges, rings)
+  const pos = shape.attributes.position
+  function slope(r, angle) {
+    const radius = r * (1 + 0.09 * Math.sin(3 * angle + r) + 0.047 * Math.sin(11 * angle - 0.17 * r))
+    const x = radius * Math.sin(angle),
+      z = radius * Math.cos(angle)
+    const offset =
+      0.12 * Math.sin(4.08 * x + 0.32 * z) * Math.sin(6.4 * z + 0.57 * x) +
+      0.054 * Math.cos(z * 12.3 + x * 3.6) +
+      0.061 * Math.sin(11.72 * x + 8.13 * z)
+    const y = -0.32 * r - 0.4 * r * r - 0.23 * x - 0.06 * z + offset
+    // Below the water divide the skirt retreats into darkness. Break
+    // up the side profile with undercuts between sediment shelves.
+    const flank = Math.sin(3.8 * r + z) * 0.11 + 0.19 * Math.sin(2.9 * z + r * 1.1)
+    return V(x - 0.29 * r - 0.196 * r * r + flank, y, z + 0.18 * r + r*r*.154)
+  }
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      y = pos.getY(i),
-      z = pos.getZ(i)
-    const r = 1 + 0.06 * Math.sin(5 * x + 1.34 * z) + 0.03 * Math.cos(y * 3 - 7 * z)
-    pos.setXYZ(
-      i,
-      x * r - 0.56 * (4.85 - y),
-      y - 0.32 * x - 0.27 * z + 0.095 * Math.sin(5.7 * z + 4 * x) + 0.055 * rnd(),
-      z * r,
+    const p = slope(
+      0.018 + Math.pow(Math.floor(i / (edges + 1)) / rings, 1.19) * 7.4,
+      ((i % (edges + 1)) * 2 * Math.PI) / edges,
     )
+    pos.setXYZ(i, p.x, p.y, p.z)
   }
-  cone.computeVertexNormals()
-  mesh(bank, cone, sea.reefMaterial())
-  const old = sea.mat(0x463623, 0.15, 0.04),
-    pale = sea.mat(0x756850, 0.17, 0.047)
-  function root(from, to, r, angle, life) {
-    const mid = from
-      .clone()
-      .lerp(to, 0.55)
-      .add(V(0.13 * rnd() - 0.061, 0.036, 0.052 * rnd()))
-    line(bank, life > 1 ? old : pale, r, [from.toArray(), mid.toArray(), to.toArray()], 7, 6)
-    if (life > 0)
-      for (let i = 0; i < 2; i++) {
-        const arm = angle + (-1 + 2 * i) * (0.49 + 0.56 * rnd())
-        const len = from.distanceTo(to) * (0.43 + 0.32 * rnd())
-        root(
-          to,
-          to.clone().add(V(len * Math.sin(arm), len * Math.cos(arm), 0.52 * len * (rnd() - 0.5))),
-          r * 0.55,
-          arm,
-          life - 1,
-        )
-      }
-  }
-  root(V(0.19, 3.77, -0.22), V(0.42, 6.47, -0.26), 0.119, 0.16, 3)
-  root(V(-0.18, 4.03, 0.32), V(-1.2, 6.11, 1.12), 0.093, -0.46, 3)
-  root(V(0.32, 4.25, -0.38), V(1.28, 5.62, -1.29), 0.083, 0.92, 2)
-  for (let i = 0; i < (low ? 9 : 23); i++) {
-    const a = i * 2.4,
-      d = 0.7 + rnd() * 0.97,
-      h = 4.12 + 0.63 * rnd()
-    root(
-      V(0.3 * Math.sin(a), h, 0.4 * Math.cos(a)),
-      V(d * Math.sin(a), h + 0.84 * rnd(), d * Math.cos(a)),
-      rnd() * 0.071 + 0.025,
-      Math.sin(a) * 1.73,
-      1,
+  shape.computeVertexNormals()
+  const mat = sea.reefMaterial()
+  mat.fragmentShader = mat.fragmentShader
+    .replace(
+      'vec3 paint=mix(vec3(.49,.89,.91),tint,.25);',
+      'vec3 paint=mix(vec3(.258,.215,.138),vec3(.56,.51,.296),noise(P.xz*6.8));',
     )
+    .replace(
+      'vec3 rock=fogMix(col*(1.-.86*fade),P);',
+      `vec3 delta=cameraPosition-P;
+     float beam=(1.-smoothstep(3.,10.5,length(delta)))*(.12+.83*max(0.,dot(n,normalize(delta))));
+     vec3 rock=fogMix(col*(1.-.76*fade)+albedo*paint*beam*vec3(.86,1.12,.97),P);`,
+    )
+  mesh(bank, shape, mat)
+  // Single draw for loose leaf litter, including the lip of the island.
+  const chip = new T.IcosahedronGeometry(1)
+  const bits = new T.InstancedMesh(chip, sea.mat(0x4a3c1e, 0.23, 0.012), low ? 145 : 480)
+  const pivot = new T.Object3D()
+  for (let i = 0; i < bits.count; i++) {
+    const radius = 3.4 * rnd() ** 0.81
+    pivot.position.copy(slope(radius, 2 * Math.PI * rnd()))
+    pivot.position.y += 0.015
+    pivot.rotation.set(rnd() * 1.35, Math.PI * rnd(), 0.33 + rnd() * 0.5)
+    const len = 0.042 + 0.122 * rnd()
+    pivot.scale.set(len, 0.18 * len, len * 0.39)
+    pivot.updateMatrix()
+    bits.setMatrixAt(i, pivot.matrix)
   }
-  batch(bank, sea)
+  bank.add(bits)
+  fallenTrees(bank, sea, low, rnd)
   return bank
 }
 
@@ -137,10 +142,17 @@ void main(){
  // loses contrast across the entire volume.
  float nearBody=cameraFollow*(1.-smoothstep(5.1,6.8,dist))*.42;
  float cover=(1.-exp(-max(.0,travel)*layers.w))*(1.-nearBody)*depthWeight;
+ // A restrained tracking light separates the hood and tab from the dark
+ // wall. The falloff uses camera distance and disappears in the eye view.
+ float radius=length((at-.5)*vec2(1.25,1.));
+ float cone=1.-smoothstep(.13,.61,radius);
+ float fill=cameraFollow*shade*(1.-smoothstep(4.7,9.5,dist))*(.57+.58*cone);
  c*=mix(vec3(1.),vec3(.48,.59,.64),below);
+ c+=fill*(vec3(.019,.039,.049)+c*1.17);
  c=mix(c,fog,cover*reach);
  // Very little downwelling daylight reaches below the sulfur layer.
  c+=vec3(.016,.053,.051)*shade*max(.0,dir.y);
+ c+=vec3(.011,.044,.041)*cameraFollow*shade*cone*(1.-exp(-dist*.35));
  c*=1.-.68*shade*smoothstep(7.,22.,dist);
  gl_FragColor=vec4(c,1.);
 }`

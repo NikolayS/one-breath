@@ -156,6 +156,7 @@ export function strokePose(d, cycle, time) {
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   return {
     style: d.e.style,
+    freefall: smooth(d.freefall || 0) * smooth((d.target - d.d - 1) / 1.25),
     cheek:
       d.fillTime == null || surface
         ? 0
@@ -182,6 +183,7 @@ export function strokePose(d, cycle, time) {
         ? sin(PI * smooth(depart / (d.pool ? 1.26 : 1.82)))
         : 0,
     eq: d.pool || surface ? 0 : pinchAmount(d),
+    pinchSide: d.pinchSide,
     turn: sin(PI * smooth(turn / (d.pool ? 1.11 : 1.73))),
     pose: duck ? air + (1 - duck.release - air) * duck.blend : air,
     reach: d.pool ? 0 : smooth((d.d - d.target + 1.65) / 1.65) * (up ? 1 - smooth(turn / 0.69) : 1),

@@ -1,0 +1,10 @@
+# Competition motion references
+
+The player uses original, procedural motion on the game's skinned diver. No broadcast clips, athlete likenesses or tracked bodies are distributed. These are specific dives, not a universal style.
+
+- [Free immersion at 1m08s](https://www.youtube.com/watch?v=AZ7YCiNH28A&t=68s) shows an elbow bending past the rope and the far arm reaching for the next catch. Around 1m18s both hands trail the thighs. The game now measures grip in world space, narrows the feet in flow and releases into a relaxed freefall. A tap advances one hand.
+- [Constant weight without fins at 1m05s](https://www.youtube.com/watch?v=vF4PN8-2YSk&t=65s) shows a wide outsweep, hands passing the ribs and legs closing into a long glide. In the game the arm and leg actions have separate thrust peaks and restart in order.
+- [Monofin at 55s](https://www.youtube.com/watch?v=4B2H9Fz5xyY&t=55s) shows the reversal moving through the torso, hips and flexible blade. The rig uses a series of phase offsets, plus separate hip and blade timing for the duck dive.
+- [Bifins at 1m02s](https://www.youtube.com/watch?v=wmrZm1yVcL8&t=62s) shows alternating kicks and a quieter trunk. Separate tips bend after each ankle. The player uses a two-arm streamline between EQ actions.
+
+Run `node qa/pulls.mjs` for tap restarts at four update rates, freefall and successive FIM catches through backwards replay seeks. It measures the middle knuckle during the loaded part of the grip only. Relaxed hands are free to slide, and an EQ or a turn can interrupt the contact. See also `qa/rig-audit.mjs` for full-cycle discontinuities and `qa/entry.mjs` for monofin clearance.

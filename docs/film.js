@@ -21,6 +21,7 @@ export class Film {
     if (
       prev &&
       (prev[13] ?? null) === d.fillTime &&
+      (prev[16] ?? null) === (d.plantDepth == null ? null : Math.round(d.plantDepth * 1000)) &&
       prev[6] === p &&
       prev[8] === Math.round(d.lastEq * 100) &&
       (time - prev[0] < 195 || p === 6)
@@ -39,8 +40,17 @@ export class Film {
       Math.round(d.turnAt * 100),
       +d.tag,
       Math.round(d.best * 100),
-      Math.round((d.pinchFrom || 0) * 100),
-      ...(d.fillTime == null ? [] : [d.fillTime, Math.round(100 * d.mouthfill)]),
+      // Older tapes always animate the right hand (0..100). A negative
+      // value stores the same blend for a left-hand FIM pinch.
+      d.pinchSide === -1 ? -1 - Math.round(d.pinchFrom * 100) : Math.round((d.pinchFrom || 0) * 100),
+      ...(d.fillTime == null && !d.freefall && d.plantDepth == null
+        ? []
+        : [
+            d.fillTime,
+            Math.round(100 * d.mouthfill),
+            Math.round(100 * d.freefall),
+            ...(d.plantDepth == null ? [] : [Math.round(d.plantDepth * 1000)]),
+          ]),
     ])
   }
 }
@@ -66,12 +76,26 @@ export function inspect(s, frames, second) {
   s.drive = (b[6] === 6 && b[4] === 0 ? a[4] : at(4)) / 100
   s.finalDrive = s.drive
   s.cycle = s.filmPhase = at(5) / 100
+  s.freefall = mix(a[15] || 0, b[15] || 0, frac) / 100
+  if (f[16] != null) s.plantDepth = f[16] / 1000
+  else if (s.e.style === 'pull') {
+    // Recover the exact same line station for every sample of this pull.
+    // Using only the tape also lets older saves seek backwards smoothly.
+    const catchPhase = Math.floor(2 * s.cycle) * 50
+    let frame = lo
+    while (frame > 0 && frames[frame][5] >= catchPhase) frame--
+    const from = frames[frame],
+      to = frames[frame + 1] || from
+    const a = clamp((catchPhase - from[5]) / Math.max(1, to[5] - from[5]))
+    s.plantDepth = mix(from[1], to[1], a) / 100
+  }
   s.phase = phases[f[6]]
   s.laps = f[7]
   s.best = f.length > 11 ? at(11) / 100 : f[10] ? s.target : s.d
   const pinchFrame = b[8] <= second * 100 ? b : a
   s.lastEq = pinchFrame[8] / 100
-  s.pinchFrom = (pinchFrame[12] || 0) / 100
+  s.pinchSide = pinchFrame[12] < 0 ? -1 : 1
+  s.pinchFrom = (s.pinchSide < 0 ? -1 - pinchFrame[12] : pinchFrame[12] || 0) / 100
   s.turnAt = f[9] / 100
   s.tag = !!f[10]
   s.fillTime = f[13] ?? null
@@ -131,7 +155,7 @@ export function timeline(log) {
     d.maskAt = d.signalAt = undefined
     d.count = 0
     if (now < 0) {
-      d.t = d.d = d.v = d.drive = d.cycle = d.filmPhase = d.best = 0
+      d.t = d.d = d.v = d.drive = d.cycle = d.filmPhase = d.best = d.freefall = 0
       d.energy = 100
       d.phase = 'count'
       d.count = -now

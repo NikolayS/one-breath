@@ -76,7 +76,9 @@ function lowerBody(body, p) {
     const ph = cycle + (mono ? 0.16 : 0.105) * sin(cycle - 0.63)
     const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58)
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 : 0.347 * sin(ph - 0.43) + 0.077
+    const trail = p.pull ? (1 - turn) * (1 - pose) * (1 - entry) * p.flow : 0
     const hip =
+      trail * (0.043 + s * 0.103) +
       fin * travel +
       recovery * 0.59 +
       0.056 +
@@ -92,12 +94,15 @@ function lowerBody(body, p) {
       0.71 * pose * (1 - p.drift * power) +
       0.83 * turn +
       (p.duck ? 0.026 : 0.24) * entry
-    const spread = (mono ? -0.055 : -0.015) + sweep * 0.39 + (mono ? 0 : 0.062 * pose + 0.028 * turn)
+    const spread =
+      (mono ? -0.055 : -0.015 - 0.064 * trail) + sweep * 0.39 + (mono ? 0 : 0.062 * pose + 0.028 * turn)
     const hipPos = hi.start.clone().applyQuaternion(hips.q).add(center)
     const d = V(s * sin(spread), -cos(hip) * cos(spread), sin(hip) * cos(spread))
     const thigh = align(hi.unit, d)
     hi.set(hipPos, thigh)
-    const drift = mono ? (s * 0.067 - hi.to.x) / mid.length : s * (-0.046 + 0.03 * pose + 0.27 * sweep)
+    const drift = mono
+      ? (s * 0.067 - hi.to.x) / mid.length
+      : s * (-0.046 - trail * 0.115 + 0.03 * pose + 0.27 * sweep)
     const c = sqrt(1 - drift * drift)
     const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
     mid.set(hi.to, align(mid.unit, shin))
@@ -219,7 +224,7 @@ function stroke(arm, p) {
   const resting = V(s * 0.216, -0.043, 0.128)
   const high = V(s * 0.021, 1.14, 0.103 + s * 0.023)
   const hand = resting.clone()
-  let stretch = pool || mono || s < 0 ? 1 : 0,
+  let stretch = pool || mono || style === 'bi' || s < 0 ? 1 : 0,
     grip = 0,
     open = 0,
     sweep = 0
@@ -228,12 +233,20 @@ function stroke(arm, p) {
     stretch = 0.47
     open = 0.55
   } else if (pull) {
-    const a = phi + (s > 0 ? PI : 0)
+    const pullPhase = (f + (s > 0 ? 0.5 : 0)) % 1
+    const a = PI * (pullPhase < 0.355 ? pullPhase / 0.355 : 1 + (pullPhase - 0.355) / 0.645)
     const pulling = 0.5 + 0.5 * cos(a)
     const recovery = Math.max(0, -sin(a))
-    grip = smooth(1.29 * (sin(a) + 0.52))
-    hand.set(s * (0.026 + 0.207 * recovery), 0.54 + 0.363 * power * cos(a), 0.363 - 0.143 * recovery)
-    stretch = pulling * 0.92
+    const working = smooth((power - 0.08) / 0.83)
+    const close = pulse(pullPhase, 0, 0.065, 0.214, 0.336)
+    const travel = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : 0.55
+    grip = close * smooth((travel - 0.047) / 0.218) * smooth((power - 0.19) / 0.5)
+    // Fold the recovering elbow and feather the palm past the working
+    // hand. Let one arm lengthen toward the next catch during the glide.
+    hand.copy(s < 0 ? high : resting)
+    hand.lerp(V(s * (0.081 + 0.191 * recovery), 0.498 + 0.364 * cos(a), 0.365 - 0.177 * recovery), working)
+    hand.z += 0.21 * sin(PI * working)
+    stretch = mix(s < 0 ? 1 : 0, pulling * 0.92, working)
   } else if (bare) {
     const pullAngle = PI * flex(f, 0.034, 0.357)
     const recover = flex(f, 0.414, 0.752)
@@ -253,6 +266,18 @@ function stroke(arm, p) {
     sweep = sin(pullAngle) * power
     open = 0.31 * power * arc
   } else hand.lerp(high, stretch)
+  if (p.freefall) {
+    const rest = p.freefall
+    // Fold in front of the ribs on the way down. The elbows follow the
+    // water once the hands arrive along the thighs.
+    const fold = sin(PI * rest) * stretch
+    hand.lerp(V(s * (0.228 + 0.012 * sin(time + s)), -0.057, 0.084), rest)
+    hand.x += s * 0.204 * fold
+    hand.z += 0.242 * fold
+    stretch *= 1 - rest
+    grip *= 1 - rest
+    open += 0.22 * rest
+  }
   if (ride > 0) {
     hand.lerp(V(s * 0.18, 0.25, 0.462), ride)
     stretch *= 1 - ride
@@ -307,7 +332,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const { Head, Spine2 } = body.suit.bones
   const { pose, remove, signal, eq, turn, reach, time, pool, entry } = p
   const { hand, stretch, grip, open, sweep } = stroke(arm, p)
-  const pinch = s > 0 ? eq : 0
+  const pinch = s === p.pinchSide ? eq * (s < 0 ? 1 - reach : 1) : 0
   const ok = s > 0 ? signal : 0
   const lift = smooth((remove - 0.39) / 0.46)
   const doff = s < 0 ? pulse(remove, 0, 0.435, 0.84, 1.18) : 0
@@ -334,12 +359,12 @@ function arms(body, arm, p, correction = null, pass = 0) {
       (1 - turn)
     : 0
   if (hold > 0 && p.rope) {
-    // Intersect the moving wrist plane with the fixed line. Leave the palm
-    // length between the wrist and rope for a grip at the proximal knuckles.
-    const { point, axis } = p.rope
-    const offset = (target.y - point.y) / axis.y
-    target.x = mix(target.x, point.x + axis.x * offset + s * 0.036, hold * p.rope.grip)
-    target.z = mix(target.z, point.z + axis.z * offset - 0.107, hold * p.rope.grip)
+    const { point, axis, offset } = p.rope
+    const station = point.clone().addScaledVector(axis, offset)
+    station.x += s * 0.078
+    station.z -= 0.076
+    target.lerp(station, hold * p.rope.grip)
+    pole.lerp(V(s * 0.71, -0.49, -0.42), hold)
   }
   const release = Math.max(smooth(remove / 0.4), p.drift)
   const carrying = s < 0 ? smooth((remove - 0.85) / 0.39) : 0
@@ -373,7 +398,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     pole.lerp(V(0.97, -0.47, 0.12), brace)
   }
   if (pinch > 0) {
-    target.lerp(Head.point(V(0.079, 0.605, 0.251)), pinch)
+    target.lerp(Head.point(V(s * 0.079, 0.605, 0.251)), pinch)
     target.z += 0.153 * sin(PI * pinch)
   }
   if (doff > 0) {
@@ -423,8 +448,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
       0.96 * carrying,
   )
   const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), high * 0.78)
-  if (hold > 0) point.lerp(V(-s * 0.166, 0.054, 0.985), hold)
-  if (pinch > 0) point.lerp(V(-0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
+  if (hold > 0) point.lerp(V(-s * 0.694, 0.054, 0.718), hold)
+  if (pinch > 0) point.lerp(V(-s * 0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
   if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), 0.79 * doff)
   if (ok > 0) point.lerp(V(0.13, 0.986, -0.1), ok)
   if (tag > 0) point.lerp(V(0.11, 0.96, 0.22), tag)
@@ -534,6 +559,7 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact) {
         desired
           .lerp(
             V(...pinchShape[i][k])
+              .multiply(V(s, 1, 1))
               .normalize()
               .applyQuaternion(head),
             pinch,
@@ -571,6 +597,8 @@ export function articulate(body, params) {
     style,
     duck: params.duck,
     drift: params.drift || 0,
+    freefall: params.freefall || 0,
+    pinchSide: params.pinchSide || 1,
     rope: params.rope,
     tab: params.tab,
     glance: params.glance || 0,

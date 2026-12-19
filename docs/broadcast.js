@@ -10,7 +10,7 @@ export function cameraPod(world) {
   const shell = group(root),
     lens = group(root, 0, -0.022, 0.066)
   const graphite = sea.mat(0x172534, 0.46, 0.11),
-    gold = sea.mat(0xffc521, 0.58, 0.7)
+    gold = sea.mat(0xffb614, 0.56, 0.19)
   const steel = sea.mat(0xa5bcc0, 1, 0.29),
     rubber = sea.mat(0x080e1c, 0.07, 0.1)
   const glass = sea.mat(0x154b71, 1.3, 0.48)
@@ -58,6 +58,10 @@ export function pilot(d, chamber, motion, time) {
   const location = V(Math.cos(az) * distance, y, Math.sin(az) * distance)
   const turn = d.up ? smooth((d.t - d.turnAt) / 1.8) : 0
   const aim = V(0.36 * (1 - full), -Math.max(1.19, d.d) + mix(0.21, -0.287, turn), -0.16 - 0.18 * rise)
+  // Lead the hands as the athlete moves around the float on ascent.
+  const exit = rise * smooth((4.2 - d.d) / 2.7)
+  aim.x += 0.36 * exit
+  aim.y += 0.135 * exit
   // Frame the actual hip pivot during the duck dive. The plate depth
   // readout is ahead of the pelvis when the legs are still above water.
   const fold = d.sled ? 0 : (1 - smooth((d.t - 1.55) / 1.11)) * (1 - turn)
@@ -72,6 +76,7 @@ export function pilot(d, chamber, motion, time) {
     4.21 +
     2.28 * fold +
     0.96 * shelf +
+    0.24 * exit +
     0.31 * rise +
     0.19 * approach +
     0.41 * (1 - full) +
@@ -85,7 +90,7 @@ export function runPod(pod, path, cam, onAir) {
   const { root, lens, cord } = pod
   const { location, aim } = path
   // Do not let the observer fly through the housing or look down its own port.
-  root.visible = cord.visible = !onAir && cam.position.distanceToSquared(location) > 0.57
+  root.visible = cord.visible = !onAir && cam.position.distanceToSquared(location) > 4
   if (!root.visible) return
   root.position.copy(location)
   root.rotation.y = Math.atan2(aim.x - location.x, aim.z - location.z)

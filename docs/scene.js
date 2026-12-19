@@ -1,3 +1,4 @@
+import { rootCurtain } from './deadwood.js'
 import { Strata } from './strata.js'
 import { waterColumn } from './layers.js'
 import { restingCroc } from './steve.js'
@@ -267,20 +268,7 @@ function cliff(world) {
     rocks.setMatrixAt(i, ob.matrix)
   }
   scene.add(rocks)
-  if (green) {
-    const wood = sea.mat(0x35261d, 0.16)
-    for (let i = 0; i < 9; i++) {
-      const a = rng() * PI * 2
-      line(scene, wood, 0.033 + rng() * 0.07, [
-        [-4, -1, 4],
-        [-3 + cos(a), -3 - sin(a), 4],
-        [-2 + 2 * cos(a), -4 + cos(a), 2.8],
-        [-1 + 3 * cos(a), -6 - sin(a), 3],
-        [-2 + 3 * cos(a), -8 + 2 * sin(a), 2.5],
-      ])
-    }
-
-  }
+  if (green) rootCurtain(world)
 }
 export function plankton(world) {
   const rnd = randGen(),
@@ -720,6 +708,7 @@ export class DiveScene {
         pose.rope = {
           axis,
           point: V(-root.position.x, 0, -0.49 - root.position.z).applyQuaternion(inverse),
+          offset: -(d.plantDepth ?? d.d) + (up ? 0.84 : -0.84) - root.position.y,
           grip: smooth((abs(axis.y) - 0.56) / 0.42) * (1 - smooth((Math.abs(root.position.x)-.09)/.38)),
         }
       }
@@ -858,6 +847,7 @@ export class DiveScene {
       }
       const chase = this.state.view === 1 && !ready && !surface
       const approach = pool ? 0 : smooth((d.d - d.target + 3.5) / 3.5)
+      const island = d.site.id === 2 && !chase ? smooth((d.d-17)/6) * (1-smooth((d.d-24)/4.6)) : 0
       const autoArc = this.state.motion && this.state.view === 0 ? 0.064 * sin(t * 0.21) + 0.085 * turn : 0
       const az = chase
         ? pool
@@ -868,7 +858,7 @@ export class DiveScene {
         ? pool
           ? 0.14
           : mix(0.81, -0.81, u)
-        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach
+        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       target.z -= pool ? 0 : 0.11
       if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach
@@ -883,6 +873,15 @@ export class DiveScene {
       if (pool) {
         camAt.y = Math.max(-2.32, camAt.y)
         camAt.z = clamp(camAt.z, -24.7, 24.7)
+      }
+      if (d.site.id === 2) {
+        // An orbit behind the central mound would otherwise put its bank
+        // between the lens and the diver. Dolly in while widening the lens.
+        const behind = smooth((-camAt.x+0.49)/2.82) * smooth((-camAt.y-19.5)/3.2)
+        const scale = mix(1, Math.min(1, 2.43 / distance), behind)
+        camAt.lerp(target,1-scale)
+        cam.fov = 360 / PI * Math.atan(Math.tan(26*PI/180)/scale)
+        cam.updateProjectionMatrix()
       }
       if (this.chamber) {
         camAt.y = Math.max(camAt.y, -d.site.max + 0.16)

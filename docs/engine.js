@@ -228,6 +228,8 @@ export class Dive {
     this.blackout = false
     this.faults = 0
     this.cycle = 0
+    this.settled = true
+    this.freefall = 0
     this.tag = false
     this.glide = 0
     this.trace = [[0, 0, 100]]
@@ -260,7 +262,8 @@ export class Dive {
     const { id, water, temp = 27, indoor } = this.site
     if (this.pool || indoor) return temp
     const layer =
-      this.site.layer ?? waterColumn(id)?.salt ??
+      this.site.layer ??
+      waterColumn(id)?.salt ??
       (id === 21 ? 10 : water === 'lake' ? 14 : water === 'med' ? 20 : water === 'cenote' ? 24 : 30)
     const change =
       this.site.drop ??
@@ -348,6 +351,12 @@ export class Dive {
     this.equalized = Math.log(this.pressure)
     this.ears = 0
     this.pinchFrom = pinchAmount(this)
+    if (this.e.style === 'pull' && this.pinchFrom === 0) {
+      // Leave the hand loading the line free to complete its pull. Keep
+      // the same signalling hand if an EQ gesture is extended mid-reach.
+      const atPinch = (this.cycle + (0.75 * this.drive) / this.e.period) % 1
+      this.pinchSide = this.target - this.d > 4 && atPinch >= 0.406 && atPinch < 0.906 ? -1 : 1
+    }
     this.lastEq = this.t
     this.eqCount++
     this.stress = 0
@@ -467,7 +476,16 @@ export class Dive {
         Math.round(this.d * 100) / 100,
         Math.round(this.energy),
       ])
-    const active = held && !this.automatic && !['plate', 'wall'].includes(this.phase)
+    const request = held && !this.automatic && !['plate', 'wall'].includes(this.phase)
+    const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
+    // Re-form the streamline before powering out of an arms-down glide.
+    // The stroke controller keeps a tap queued throughout the reach.
+    this.freefall = clamp(
+      this.freefall + (dropping && !request && this.drive < 0.25 ? dt / 1.53 : -dt / 0.89),
+    )
+    const active = request && this.freefall < 0.27
+    const restart = this.settled && active
+    if (active) this.settled = false
     this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 : 0.45)
     const power = this.drive
     this.load = clamp(
@@ -478,7 +496,29 @@ export class Dive {
     // Queue a held/tapped first stroke through entry. The stroke clock
     // starts only when the blade is back in the water.
     const entryRate = !this.pool && !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
-    this.cycle += (dt * (0.16 + 0.84 * power) * entryRate) / this.e.period
+    const previousCycle = this.cycle
+    const pull = this.e.style === 'pull'
+    const unassisted = pull || this.e.style === 'bare'
+    const rate = unassisted ? power : Math.min(power * 2, 0.16 + 0.84 * power)
+    if (!this.settled) this.cycle += (dt * rate * entryRate) / this.e.period
+    if (!active && !this.settled && power < 0.025) {
+      // At rest, park a breaststroke in extension or the next FIM hand at
+      // the catch. A restart must not depend on how long the glide lasted.
+      this.settled = true
+      if (unassisted) {
+        const hands = pull ? 2 : 1
+        this.cycle = Math.ceil(this.cycle * hands) / hands
+      }
+    }
+    if (
+      pull &&
+      !this.settled &&
+      (restart || previousCycle === 0 || Math.floor(2 * this.cycle) > Math.floor(2 * previousCycle))
+    ) {
+      // A new hand loads the line at each half-cycle. Keep its catch in
+      // metres, independent of changing body speed or pressure stops.
+      this.plantDepth = this.d
+    }
     if (this.sta) {
       this.focus = clamp(this.focus + dt * ((held ? 0.17 : -0.093) + 0.046 * Math.sin(this.t * 0.33)))
       const good = Math.abs(this.focus - 0.5) < 0.19
@@ -533,7 +573,13 @@ export class Dive {
     if (this.phase === 'plate' || this.phase === 'wall') return
     const thrust = this.maxSpeed,
       dir = this.up ? -1 : 1
-    const rhythm = Math.sin(this.cycle * 2 * Math.PI * (this.e.style === 'bi' ? 2 : 1))
+    const phi = this.cycle * 2 * Math.PI
+    const rhythm =
+      this.e.style === 'pull'
+        ? 1.47 * Math.cos(2 * (phi - 0.89))
+        : this.e.style === 'bare'
+          ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
+          : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
     const force = power * thrust * thrust * (1 + 0.24 * rhythm)
     const drag =
       this.v * Math.abs(this.v) * (1 - (this.gear.glide || 0)) * (this.pool ? 0.92 : 1 - 0.23 * (1 - power))
