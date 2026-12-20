@@ -2583,8 +2583,12 @@ kbd {
   z-index: 6;
 }
 
-.survey #sSwim {
+.survey #sSwim, .survey #sBack {
   touch-action: none;
+}
+.survey #sBack.pressed {
+  color: var(--ink);
+  background: var(--aqua);
 }
 .survey #sSwim.pressed {
   color: #032530;

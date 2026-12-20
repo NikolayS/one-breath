@@ -35,6 +35,26 @@ export const reserves = [
     species: ['Leopard shark', 'Bat ray', 'California halibut'],
   },
 ]
+// Full span for the finder, then furthest reach from the moving origin
+// in metres. The long tail of a ray or shark extends well past half its span.
+// qa/reef.mjs checks these bounds against the animated meshes.
+const dimensions = {
+  'Green turtle': [2.49, 1.42],
+  'Spotted eagle ray': [2.49, 1.78],
+  'Reef shark': [2.6, 1.7],
+  'Hawksbill turtle': [2.15, 1.23],
+  'Blue-spotted ray': [1.55, 1.12],
+  'Reef manta': [4.21, 3.01],
+  'Whale shark': [5.4, 3.5],
+  'Leopard shark': [1.6, 1.04],
+  'Bat ray': [1.41, 1.02],
+  'California halibut': [0.92, 0.55],
+}
+export function animalSize(name) {
+  const [length, reach] = dimensions[name]
+  return { length, reach }
+}
+
 // The survey is a fictional encounter. Motion paths are explicit functions of
 // game time so photography, audio and waypoint guides share exact world positions.
 export function animalAt(zone, i, t, p = V()) {
@@ -480,19 +500,7 @@ export function wildlife(w) {
               : name.includes('shark')
                 ? shark(w, root, name.startsWith('Whale'))
                 : ray(w, root, name.startsWith('Reef') ? 5 : name.startsWith('Blue') ? 4 : 3)
-    const length =
-      w.zone === 3
-        ? [1.6, 1.42, 0.92][i]
-        : name.startsWith('Whale')
-          ? 5.2
-          : name.includes('manta')
-            ? 4.2
-            : name.includes('turtle')
-              ? 1.65
-              : name.startsWith('Blue')
-                ? 1.26
-                : 2.45
-    return { name, root, length, swim, i }
+    return { name, root, ...animalSize(name), swim, i }
   })
   const tangent = V()
   const squid = w.zone === 3 ? squidRun(w, 0) : null

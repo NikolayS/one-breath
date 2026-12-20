@@ -6,7 +6,7 @@ import * as T from './assets/three.module.min.js'
 import { V, Sea } from './ocean.js'
 import { Athlete } from './diver.js'
 import { bottom, habitat } from './habitat.js'
-import { animalAt, reserves, wildlife } from './wildlife.js'
+import { animalAt, animalSize, reserves, wildlife } from './wildlife.js'
 import { sharedRenderer, releaseTree, plankton, fishSchool } from './scene.js'
 import { clamp, mix, smooth } from './engine.js'
 import { icon } from './icons.js'
@@ -15,6 +15,8 @@ const { sin, cos, PI, abs, hypot } = Math
 const arc = (a) => Math.atan2(sin(a), cos(a))
 const ease = (v, d, k, dt) => mix(v, d, 1 - Math.exp(-dt * k))
 const up = V(0, 1, 0)
+const lensFov = (aspect, zoom) => 61 / zoom + Math.max(0, 1 - aspect) * 31
+const frameSpan = (aspect, fov) => 2 * Math.tan(fov * PI / 360) * Math.min(1, aspect)
 export function starText(stars) {
   return '★'.repeat(stars) + '☆'.repeat(3 - stars)
 }
@@ -29,11 +31,56 @@ export function scorePicture(point, distance, size, viewFactor, clear = true) {
   if (offset < 0.36 && size > 0.14 && size < 0.79) return 2
   return 1
 }
+// A locked finder represents just the named subject. In manual mode the
+// name, range, stars and shutter all follow the same best-framed animal.
+export function photoSubject(view, subject, track) {
+  let best = view.inspect(subject)
+  if (!track) {
+    for (let i = 0; i < view.animals.length; i++) {
+      if (i === subject) continue
+      const other = view.inspect(i)
+      if (other.stars > best.stars) best = other
+    }
+  }
+  return best
+}
+// A long tail can leave the photo even when the body is perfectly centred.
+// Only examine animated vertices when the subject's bound touches the frame.
+const lens = new T.Matrix4(), localLens = new T.Matrix4(), frustum = new T.Frustum(), vertex = V()
+export function fitsFrame(target, cam) {
+  lens.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
+  frustum.setFromProjectionMatrix(lens)
+  if (frustum.planes.every(plane => plane.distanceToPoint(target.root.position) >= target.reach)) return true
+  let fits = true
+  target.root.traverseVisible(part => {
+    if (!fits || !part.geometry) return
+    localLens.multiplyMatrices(lens, part.matrixWorld)
+    const positions = part.geometry.attributes.position
+    for (let j = 0; j < positions.count; j++) {
+      vertex.fromBufferAttribute(positions, j).applyMatrix4(localLens)
+      if (abs(vertex.x) > 1 || abs(vertex.y) > 1 || abs(vertex.z) > 1) {
+        fits = false
+        return
+      }
+    }
+  })
+  return fits
+}
+
+function framingHint(photo, zoom) {
+  if (photo.blocked) return 'Wait for a clear view'
+  if (photo.cropped || photo.distance < 1.6 || photo.width > .95)
+    return zoom > 1 ? 'Hold Back up or zoom out' : 'Hold Back up for more room'
+  if (photo.stars === 3) return 'Take the shot'
+  if (photo.width < .21) return 'Swim closer or zoom in'
+  return photo.stars ? 'Wait for a side view' : 'Center the animal'
+}
+
 export class Swim {
   constructor(zone, kit) {
     this.zone = zone
     this.kit = kit
-    this.pos = V(1.85, -3.18, 0)
+    this.pos = V(zone === 2 ? 4.65 : 1.85, -3.18, 0)
     this.v = V()
     this.speed = 0
     this.yaw = -PI / 2
@@ -53,13 +100,48 @@ export class Swim {
     this.escaped = false
     this.next = V()
     this.forward = V(-1, 0, 0)
+    this.normal = V()
+    this.subjects = reserves[zone].species.map((name, i) => {
+      const { length, reach } = animalSize(name)
+      return { length, clearance: Math.max(1.72, reach + .38), pos: animalAt(zone, i, 0), velocity: V() }
+    })
+    this.resize(1)
+  }
+  resize(aspect) {
+    // Use the unzoomed lens. Zooming for detail must never move the diver.
+    const span = frameSpan(aspect, lensFov(aspect, 1))
+    for (const a of this.subjects)
+      a.range = Math.max(a.clearance + .54, a.length / (.58 * span))
+  }
+  keepClear(p, bedMargin, ceiling) {
+    // The terrain and animals can move the camera into each other's bounds.
+    // Recheck after sliding along a body, including in an untracked pass.
+    for (let pass = 0; pass < 4; pass++) {
+      p.y = clamp(p.y, -bottom(p.x, p.z, this.zone) + bedMargin, ceiling)
+      let moved = false
+      for (const a of this.subjects) {
+        const delta = this.normal.copy(p).sub(a.pos)
+        const d = delta.length()
+        if (d >= a.clearance - .00001) continue
+        if (d < .00001) delta.copy(up)
+        p.copy(a.pos).addScaledVector(delta.normalize(), a.clearance)
+        moved = true
+      }
+      if (!moved) return
+    }
+    p.y = clamp(p.y, -bottom(p.x, p.z, this.zone) + bedMargin, ceiling)
   }
   tick(dt, u) {
     this.t += dt
     this.descending = Math.max(0, this.descending - dt)
     const { pos: p } = this
-    const target = animalAt(this.zone, u.subject, this.t, this.next)
-    const look = target.sub(p)
+    for (const [i, a] of this.subjects.entries()) {
+      a.velocity.copy(a.pos)
+      animalAt(this.zone, i, this.t, a.pos)
+      a.velocity.sub(a.pos).multiplyScalar(dt > 0 ? -1 / dt : 0)
+    }
+    const target = this.subjects[u.subject]
+    const look = this.next.copy(target.pos).sub(p)
     const steer = u.right - u.left,
       vertical = u.up - u.down
     if (u.track) {
@@ -75,7 +157,15 @@ export class Swim {
     this.pitch = ease(this.pitch, this.aim, 4.9, dt)
     this.turn = ease(this.turn, clamp(slip, -0.69, 0.69), 4, dt)
     this.forward.set(sin(this.yaw) * cos(this.pitch), sin(this.pitch), -cos(this.yaw) * cos(this.pitch))
-    const speed = (1.62 + (this.kit.speed || 0) * 2) * (u.swim ? 1 : u.back ? -0.61 : 0)
+    const top = 1.62 + (this.kit.speed || 0) * 2
+    let speed = top * (u.back ? -.61 : u.swim ? 1 : 0)
+    if (u.track && u.swim && !u.back && !this.ascending && !this.recovering) {
+      // Match the subject's closing speed instead of chasing its centre.
+      // Ease off during a turn to a new subject, then glide into photo range.
+      const gap = look.length() - target.range
+      const closing = target.velocity.dot(look.normalize())
+      speed = clamp(gap * .85 + closing, -.72, top) * Math.max(0, this.forward.dot(look))
+    }
     this.power = ease(this.power, Math.min(1, abs(speed) + abs(vertical)), speed ? 3.2 : 2, dt)
     const current = 0.054 + 0.016 * this.zone
     const drag = u.swim || u.back ? 2.36 : 1.29 - (this.kit.glide || 0) * 3
@@ -91,6 +181,16 @@ export class Swim {
       3.35,
       dt,
     )
+    // Brake only the component closing on a moving animal. Tangential
+    // motion survives, so a manual swimmer can slide past a wing or tail.
+    for (const a of this.subjects) {
+      const normal = this.normal.copy(p).sub(a.pos)
+      const gap = normal.length() - a.clearance
+      if (gap > 2) continue
+      normal.normalize()
+      const limit = a.velocity.dot(normal) - 1.8 * gap
+      this.v.addScaledVector(normal, Math.max(0, limit - this.v.dot(normal)))
+    }
     const x0 = p.x, y0 = p.y, z0 = p.z
     p.addScaledVector(this.v, dt)
     const radius = hypot(p.x, p.z)
@@ -99,8 +199,7 @@ export class Swim {
       p.x *= 24 / radius
       p.z *= 24 / radius
     }
-    const bed = bottom(p.x, p.z, this.zone)
-    p.y = clamp(p.y, -bed + 1.82, -0.46)
+    this.keepClear(p, 1.82, -.46)
     // Only count distance actually covered along the edge or sea floor.
     this.speed = dt > 0 ? hypot(p.x - x0, p.y - y0, p.z - z0) / dt : 0
     this.surface = p.y >= -0.69
@@ -116,7 +215,7 @@ export class Swim {
     this.cycle += dt * (0.128 + 0.665 * this.power)
   }
 }
-class CameraReef {
+export class CameraReef {
   constructor(host, state, zone, kit) {
     this.zone = zone
     this.host = host
@@ -124,6 +223,7 @@ class CameraReef {
     this.low = state.quality === 'Low'
     this.scene = new T.Scene()
     this.camera = new T.PerspectiveCamera(61, 1, 0.035, 160)
+    this.sight = new T.Raycaster()
     this.dive = { site: sites[reserves[zone].site] }
     this.sea = new Sea(this.scene, { ...this.dive.site, water: 'open' })
     this.sea.u.dusk.value = state.lighting === 'Dusk' ? 0.37 : state.lighting === 'Low light' ? 0.57 : 0
@@ -148,6 +248,7 @@ class CameraReef {
     const w = (this.w = this.host.clientWidth || innerWidth),
       h = (this.h = this.host.clientHeight || innerHeight)
     this.camera.aspect = w / h
+    this.swimmer.resize(this.camera.aspect)
     this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
     this.renderer.setSize(w, h, false)
   }
@@ -212,8 +313,19 @@ class CameraReef {
       c.up.lerp(up, air).normalize()
       aim.lerp(pt, air)
     }
+    if (this.trail && air === 0) {
+      // Start from the last clear eye on a fast pan. Projecting each raw
+      // endpoint can flip the camera across a passing animal in one frame.
+      if (this.trailEye) c.position.lerp(this.trailEye, Math.exp(-dt * 14))
+      s.keepClear(c.position, 1.36, -.22)
+      this.trailEye ??= V()
+      this.trailEye.copy(c.position)
+    } else {
+      this.trailEye = null
+      if (this.trail) s.keepClear(c.position, 1.36, .6)
+    }
     const fov = mix(
-      (this.trail ? 69 : 61 / this.zoom) + Math.max(0, 1 - c.aspect) * 31,
+      this.trail ? 69 + Math.max(0, 1 - c.aspect) * 31 : lensFov(c.aspect, this.zoom),
       this.trail ? 39 : 42 / this.zoom,
       air,
     )
@@ -235,8 +347,7 @@ class CameraReef {
     const factor = Math.abs(
       V(1, 0, 0).applyQuaternion(target.root.quaternion).dot(cam.position.clone().sub(pos).normalize()),
     )
-    const width =
-      target.length / (Math.max(distance, 0.1) * 2 * Math.tan((cam.fov * PI) / 360) * Math.min(1, cam.aspect))
+    const width = target.length / (Math.max(distance, 0.1) * frameSpan(cam.aspect, cam.fov))
     let clear = cam.position.y < 0 && (!this.sea.shelf || distance <= this.dive.site.vis)
     for (let j = 1; j < 13; j++) {
       const p = cam.position.clone().lerp(pos, j / 13)
@@ -245,6 +356,23 @@ class CameraReef {
         break
       }
     }
+    // Test the actual wings and body only if a nearer animal crosses the
+    // sight line. A distant turtle shouldn't score through a passing manta.
+    let blocked = false
+    if (clear && point.z < 1 && hypot(point.x, point.y) <= .54) {
+      this.sight.set(cam.position, pos.clone().sub(cam.position).normalize())
+      this.sight.far = distance
+      for (const a of this.animals) {
+        if (a === target || this.sight.ray.distanceSqToPoint(a.root.position) > a.reach ** 2 ||
+            a.root.position.distanceTo(cam.position) > distance + a.reach) continue
+        if (this.sight.intersectObject(a.root, true).length) {
+          blocked = true
+          break
+        }
+      }
+    }
+    const stars = scorePicture(point, distance, width, Math.sqrt(Math.max(0, 1 - factor * factor)), clear && !blocked)
+    const cropped = stars > 0 && !fitsFrame(target, cam)
     return {
       i,
       target,
@@ -252,7 +380,9 @@ class CameraReef {
       width,
       distance,
       clear,
-      stars: scorePicture(point, distance, width, Math.sqrt(1 - factor * factor), clear),
+      blocked,
+      cropped,
+      stars: cropped ? 0 : stars,
     }
   }
   destroy() {
@@ -349,6 +479,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
     if ($(id).textContent !== v) $(id).textContent = v
   }
   const input = new SwimInput()
+  const reverse = new SwimInput()
   let drag = null,
     scheduled = 0,
     stamp = performance.now(),
@@ -378,6 +509,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
       '<div class="surveyActions"><div class="row">' +
       make('sTrack', 'Track', 'chip selected') +
       make('sNext', 'Next subject') +
+      make('sBack', 'Back up', 'chip', 'Back up') +
       '</div>' +
       '<div class="row">' +
       make('sZoom', '1×') +
@@ -387,7 +519,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
       make('sRise', 'Surface') +
       make('sSwim', 'Swim', 'secondary') +
       '</div></div></div>' +
-      '<div id="sPause" hidden><div class="panel stack"><h2>Free swim</h2><p>Drag to look and steer. Hold Swim or W to move. Use S to back up, A and D to turn, Q to rise and E to dive. Use C to change view.</p><p>Track keeps a subject centered. N selects another animal. Press F to take a photo, Z to zoom and R to return to the surface. Breathe normally.</p>' +
+      '<div id="sPause" hidden><div class="panel stack"><h2>Free swim</h2><p>Hold Swim or W to approach. Hold Back up or S to reverse. Drag to steer, use A and D to turn, Q to rise and E to dive. Use C to change view.</p><p>With Track on, Swim eases into photo range and follows the named animal. N selects another animal. Press F to take a photo, Z to zoom and R to return to the surface. Breathe normally.</p>' +
       make('resumeSwim', 'Resume', 'primary') +
       make('quitSwim', 'Return to Explore', 'secondary') +
       '</div></div></div>',
@@ -405,6 +537,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
   }
   function reset() {
     input.reset()
+    reverse.reset()
     readInput()
     drag = null
   }
@@ -440,6 +573,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
     setTrack(true)
     notice = ''
   }
+  setTrack(true)
   function zoom() {
     view.trail = false
     view.zoom = view.zoom === 1 ? 1.5 : view.zoom === 1.5 ? 2.25 : 1
@@ -463,7 +597,8 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
   function readInput() {
     for (const name of Object.values(keymap)) controls[name] = 0
     for (const code of input.keys) controls[keymap[code]] = 1
-    controls.swim = Number(input.forward)
+    controls.back = Number(reverse.forward || input.keys.has('KeyS'))
+    controls.swim = Number(input.forward && !controls.back)
   }
   const actions = {
     sNext: shift,
@@ -484,6 +619,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
   }
   for (const [id, fn] of Object.entries(actions)) $(id).onclick = fn
   input.bind($('sSwim'), { enabled: () => !paused, press: readInput, release: readInput })
+  reverse.bind($('sBack'), { enabled: () => !paused, press: readInput, release: readInput })
   canvas.onpointerdown = (e) => {
     if (paused || drag) return
     canvas.setPointerCapture(e.pointerId)
@@ -541,10 +677,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
     shot = false
     until = s.t + 2.45
     if (!best.stars) {
-      notice =
-        best.distance < 1.6 || best.width > 0.95
-          ? 'Give the animal more room'
-          : 'Center a subject and move closer'
+      notice = best.clear ? framingHint(best, view.zoom) : 'Find a clear view underwater'
       return
     }
     const id = entry(best.i),
@@ -588,17 +721,14 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
         now - loadedAt > 5000)
     )
       curtain.remove()
-    const current = view.inspect(controls.subject)
-    const best = [current, ...[0, 1, 2].filter((i) => i !== current.i).map((i) => view.inspect(i))].sort(
-      (a, b) => b.stars - a.stars,
-    )[0]
-    if (shot) capture(best)
+    const current = photoSubject(view, controls.subject, controls.track)
+    if (shot) capture(current)
     const stars = site.species.reduce((sum, _, i) => sum + (state.surveys[entry(i)]?.stars || 0), 0)
     text('sCount', stars + ' / 9 stars')
     text('sAnimal', current.target.name)
     text(
       'sRange',
-      current.distance.toFixed(1) + ' m · ' + starText(state.surveys[entry(current.i)]?.stars || 0),
+      current.distance.toFixed(1) + ' m · Best ' + starText(state.surveys[entry(current.i)]?.stars || 0),
     )
     text('sDepth', (s.surface ? 0 : -s.pos.y).toFixed(1) + ' m')
     text('sSpeed', s.speed.toFixed(2) + ' m/s')
@@ -607,7 +737,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
     $('sCharge').style.width = s.energy + '%'
     $('sCharge').style.background = s.energy < 23 ? '#ffad7a' : ''
     const show = notice && s.t < until
-    text('grade', s.surface ? 'Surface' : view.trail ? 'Chase view' : starText(best.stars))
+    text('grade', s.surface ? 'Surface' : view.trail ? 'Chase view' : starText(current.stars))
     text(
       'tip',
       show
@@ -624,25 +754,18 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
                 ? 'Low reserve · surface to recover'
                 : view.trail
                   ? 'Press Photo to use the lens'
-                  : !controls.track && current.stars === 0
+                  : !controls.track && current.stars === 0 && !current.cropped && current.width <= .95
                     ? 'Drag to look · Track to find subject'
                     : !current.clear
                       ? view.sea.shelf && current.distance > view.dive.site.vis
                         ? 'Beyond visibility · swim closer'
                         : 'Move above the ridge'
-                      : current.distance < 1.6 || current.width > 0.95
-                        ? 'Back up or zoom out'
-                        : best.stars === 3
-                          ? 'Take the shot'
-                          : current.width < 0.21
-                            ? 'Swim closer or zoom in'
-                            : best.stars
-                              ? 'Wait for a side view'
-                              : 'Center the animal',
+                      : framingHint(current, view.zoom),
     )
     $('finder').hidden = view.trail || s.surface
-    $('finder').classList.toggle('locked', best.stars > 0)
+    $('finder').classList.toggle('locked', current.stars > 0)
     $('sSwim').classList.toggle('pressed', !!controls.swim)
+    $('sBack').classList.toggle('pressed', !!controls.back)
     if (output.mixer)
       output.mixer.update(
         Object.assign(soundState, {

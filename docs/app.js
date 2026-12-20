@@ -3350,7 +3350,7 @@ async function exploration(section = 'Free swim') {
           )
         })
         .join('') +
-      '</div><div class="surveyGuide panel"><div><h3>Photograph marine life</h3><p>Frame the animal at a comfortable distance. Side views and sharp framing earn up to three stars. Each new star pays 90 credits. These are fictional wildlife encounters.</p></div><div><h3>Movement</h3><p>Drag to steer. Hold W or Swim to move, S to reverse, Q to rise or E to dive. Press C for chase view or R to surface and recover reserve.</p></div><div><h3>Photography</h3><p>Press T to track, N to change subject, Z to zoom and F for a photo. Your best shots stay in this browser. Breathe normally while playing.</p></div></div>'
+      '</div><div class="surveyGuide panel"><div><h3>Photograph marine life</h3><p>Fit the whole animal in the frame. A clear side view earns up to three stars. Each new star pays 90 credits. These are fictional wildlife encounters.</p></div><div><h3>Movement</h3><p>With Track on, hold Swim or W to follow at photo range. Hold Back up or S to reverse. Drag to steer freely. Use Q to rise, E to dive, C for chase view or R to surface.</p></div><div><h3>Photography</h3><p>Press T to track, N to change subject, Z to zoom and F for a photo. Your best shots stay in this browser. Breathe normally while playing.</p></div></div>'
   }
   pageOf(id, html,section)
 }

@@ -241,6 +241,8 @@ La Jolla Shores opens on a sandy shelf in green water. The game sets visibility 
 
 Choose one of four free-swim locations. Photograph twelve subjects for up to 36 stars. Center the animal, give it space, and wait for a broadside view. A new star is worth 90 credits. The album keeps a JPEG for each subject in browser storage when available. Select a photo and use **Save JPEG** for a copy outside the game.
 
+Try the [Blue Channel manta](https://nikolays.github.io/one-breath/#swim-8) in Panglao. With **Track** on, hold **Swim** to ease into photo range at 1×. Hold **Back up** to widen the shot. Zoom changes the lens only. The stars above **Photo** rate the current frame, and **Best** shows the album score. Drag to steer freely and the finder will pick the best-framed subject.
+
 | Control        | Action                                         |
 | -------------- | ---------------------------------------------- |
 | W or Space, S  | Swim forward or back up.                       |
@@ -248,7 +250,7 @@ Choose one of four free-swim locations. Photograph twelve subjects for up to 36 
 | Q or E         | Rise or descend.                               |
 | T or N         | Toggle tracking or switch to the next subject. |
 | Z or scroll    | Zoom the camera.                               |
-| F              | Photograph the best-framed subject.            |
+| F              | Photograph the animal named in the finder.    |
 | C              | Switch between the camera and a trailing view. |
 | R              | Return to the surface for a reserve refill.    |
 | P or Escape    | Pause or resume.                               |
