@@ -21,6 +21,12 @@ export function rigLabel(event, previous, icon) {
     '<b>' + fittings[event.lanyard] + '</b></div>'
 }
 const tags = ['Bifins', 'Monofin', 'No fins']
+const depthStyles = [['CWTB', 'Bifins'], ['CWT', 'Monofin'], ['CNF', 'No fins'], ['FIM', 'Line pull']]
+export function depthChoices(selected) {
+  return '<div class="finChoice depthChoice" role="group" aria-label="Depth disciplines">' +
+    depthStyles.map(([code, label]) => '<button data-style="' + code + '" aria-pressed="' + (code === selected) +
+      '"><b>' + code + '</b><small>' + label + '</small></button>').join('') + '</div>'
+}
 const barefoot = {
   CNF: 'Breaststroke and glide',
   FIM: 'Hand over hand on the line',
@@ -89,7 +95,7 @@ export class SurfacePlan {
     this.aim(this.targets.get(units(code)) ?? goal, false)
   }
   wear(slot) {
-    if (this.slot === slot || ![-1, 0, 1].includes(slot)) return
+    if (![-1, 0, 1].includes(slot)) return
     this.discipline((this.current.pool ? ['DYNB', 'DYN', 'DNF'] : ['CWTB', 'CWT', 'CNF'])[slot < 0 ? 2 : slot])
   }
   equip(id) {
@@ -142,9 +148,10 @@ export function planEditor(plan, ui, commit) {
     '<output for="lineLength" id="planAim"></output><button id="moreDepth" aria-label="Increase target">+</button></div></div>' +
     '<input type="range" id="lineLength" aria-labelledby="planUnits">' +
     '<div class="spread sub" id="planEnds"></div><div id="planGoal" aria-live="polite"></div></div>' +
-    '<div role="group" aria-label="Fin type" class="finChoice">' +
+    (d.pool ? '<div role="group" aria-label="Fin type" class="finChoice">' +
     tags.map((name, i) => '<button data-slot="' + (i === 2 ? -1 : i) + '">' + name + '</button>').join('') +
-    '</div><div id="planKit"></div><div id="planFace"></div><div class="planDetails" aria-live="polite">' +
+    '</div>' : depthChoices(plan.code)) +
+    '<div id="planKit"></div><div id="planFace"></div><div class="planDetails" aria-live="polite">' +
     '<div id="planRig"></div><div id="planNote"></div></div>' +
     '<button id="editBalance" aria-controls="planBalance">' + icon('sliders',18) +
     '<span>Suit & weights<small id="planFit"></small></span>' + icon('down',17) + '</button></div>' +
@@ -187,6 +194,8 @@ export function planEditor(plan, ui, commit) {
     q('planEnds').innerHTML = '<span>' + pretty(plan.code, lo) + '</span><span>' + pretty(plan.code, hi) + '</span>'
     for (const b of sheet.querySelectorAll('[data-slot]'))
       b.setAttribute('aria-pressed', String(+b.dataset.slot === plan.slot))
+    for (const b of sheet.querySelectorAll('[data-style]'))
+      b.setAttribute('aria-pressed', String(b.dataset.style === plan.code))
     const options = plan.available.filter(g => g.s === plan.slot)
     const item = plan.fins
     q('planKit').innerHTML = !item
@@ -253,6 +262,8 @@ export function planEditor(plan, ui, commit) {
   }
   for (const button of sheet.querySelectorAll('[data-slot]'))
     button.onclick = () => { plan.wear(+button.dataset.slot); refresh() }
+  for (const button of sheet.querySelectorAll('[data-style]'))
+    button.onclick = () => { plan.discipline(button.dataset.style); refresh() }
   q('planDiscipline').onchange = e => { plan.discipline(e.target.value); refresh() }
   const aim = value => { plan.aim(value); update() }
   slider.oninput = () => aim(slider.valueAsNumber)

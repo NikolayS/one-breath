@@ -35,7 +35,10 @@ class StrokeControl {
     // Account for the stroke that continues under inertia after release.
     const stroke = d.e.style === 'pull' ? 0.5 : 1
     const carry = !d.pool || d.e.style === 'bare' ? 0.46 : 0.28
-    if (d.cycle >= this.until) this.until = d.cycle + stroke - carry / d.e.period
+    // Re-indexing at the turn is part of the tuck. It must not
+    // consume a stroke the player queued before the legs opened.
+    const start = d.openingStroke ? d.catchCycle : d.cycle
+    if (d.cycle >= this.until) this.until = start + stroke - carry / d.e.period
   }
   tick(d, dt, held) {
     if (d.sled && !d.up) return d.tick(dt, held)

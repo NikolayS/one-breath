@@ -161,7 +161,7 @@ export function route(hash, current, sites) {
     if (key === 'ascent') {
       const setup = sharedSetup(params, sites)
       const plan = setup?.option
-      if (!plan || !['CWT', 'CWTB', 'VWT'].includes(plan.code)) return null
+      if (!plan || !['CWT', 'CWTB', 'CNF', 'FIM', 'VWT'].includes(plan.code)) return null
       const { site, code, target, system } = plan
       const delay = Number(params.get('delay'))
       if (!Number.isInteger(delay) || delay < 0 || delay > 7) return null

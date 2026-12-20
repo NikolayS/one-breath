@@ -91,3 +91,35 @@ console.log(
   ...[slip, miss, diff].map((v) => (1000 * v).toFixed(2)),
 )
 assert(slip < 0.014 && miss < 0.019 && diff < 0.014)
+
+// Finish a descent under power and tap immediately, during the pivot
+// or after it. A stroke spent while inverted never reaches the line.
+let grip = 0, travel = 0
+for (const hz of [30, 60, 90, 120]) for (const target of [20, 35])
+  for (const delay of [0, .5, 1.55]) {
+    const dive = new Dive({ code: 'FIM', site: sites[1], target, assist: true })
+    const control = strokeControl(dive)
+    dive.start()
+    while (!dive.finished && dive.phase !== 'plate') {
+      if (dive.fillDue) assert(dive.chargeFill())
+      dive.tick(1 / hz, true)
+    }
+    assert.equal(dive.phase, 'plate')
+    dive.turn()
+    const start = Math.ceil(dive.cycle * 2) / 2
+    let station, contact = 0
+    for (let i = 0; i < 6 * hz; i++) {
+      if (i === Math.ceil(hz * delay)) control.press(dive)
+      control.tick(dive, 1 / hz, false)
+      if (dive.cycle - start <= .125 || dive.cycle - start >= .205) continue
+      const point = draw(dive, start * 2 % 2)
+      station ??= point
+      grip = Math.max(grip, Math.hypot(point.x, point.z + .49))
+      travel = Math.max(travel, point.distanceTo(station))
+      contact += 1 / hz
+    }
+    assert(contact > .14, 'FIM lost the first catch')
+    assert.equal(dive.cycle, start + .5, 'One tap should move exactly one hand')
+  }
+console.log('FIM ascent · max line offset and slip during catch (mm)', (grip * 1000).toFixed(1), (travel * 1000).toFixed(1))
+assert(grip < .023 && travel < .018)

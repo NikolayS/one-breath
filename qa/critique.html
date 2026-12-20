@@ -229,7 +229,7 @@
       product.onchange()
       const perks = loadout(state, event).perks
       const delay = mode === 'Lanyard' && !event.pool ? 7 : 0
-      const log = ['Ascent', 'Lanyard'].includes(mode) && ['CWT', 'CWTB', 'VWT'].includes(code)
+      const log = ['Ascent', 'Lanyard'].includes(mode) && ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT'].includes(code)
         ? ascentDemo({ code, site: site.id, target, system, delay })
         : demo(code, site.id, target, perks, system, undefined, delay)
       const dive = new Dive({ code, site, target, perks: log.kit, breath: log.breath, system })

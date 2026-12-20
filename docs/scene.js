@@ -822,8 +822,10 @@ export class DiveScene {
     }
     this.alpha = d.drift?.cycle ?? d.filmPhase ?? d.cycle
     pose.cycle = this.alpha
-    if (d.tag && d.up && d.e.lanyard === 'waist')
+    if (d.tag && d.up && d.e.lanyard === 'waist') {
       pose.harnessClearance = smooth((d.d - d.target + 1.4) / .7)
+      pose.stopperClearance = smooth((d.d - d.target + .68) / .55)
+    }
     body.animate(pose)
     if (pool) {
       seatAtWall(body, pose)
@@ -1002,11 +1004,14 @@ export class DiveScene {
       // Keep the opening of the Dahab arch in the deep shot, just
       // off the line. Elsewhere show the full span between both hands.
       const acrossLine = d.e.style === 'mono' || d.e.style === 'bi'
-      const plateAngle = d.site.id === 1 && acrossLine ? mix(-.42, -.035, smooth((depth - 37) / 15))
+      // A side-on camera collapses both legs into one during the frog
+      // kick. Look past the hip so both heels clear the silhouette.
+      const noFins = d.code === 'CNF'
+      const plateAngle = noFins ? .79 : d.site.id === 1 && acrossLine ? mix(-.42, -.035, smooth((depth - 37) / 15))
         : acrossLine ? -.42 : .1
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
-        : mix((pool ? .32 : .59 - .25 * (1 - slipped)) + .25 * approach - profile,
+        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile,
           plateAngle, reveal) + autoArc
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
@@ -1041,7 +1046,7 @@ export class DiveScene {
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
       const distance =
-        (pool ? 3.77 : 3.48 + 1.52 * slipped - 0.31 * approach + 1.82 * slip) *
+        (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - 0.31 * approach + 1.82 * slip) *
         this.distance * (1 + .076 * sweep) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(

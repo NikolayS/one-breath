@@ -8,6 +8,8 @@ Check [Entry](critique.html?site=4&code=DYN&mode=Entry&target=100) and [Wall](cr
 
 ## Depth events
 
+The [SSI no-fins module](https://training.divessi.com/index.php?id=21586643) describes the inward arm sweep, heels drawing up, feet turning out and the change in glide duration as buoyancy changes. The game shortens the glide against negative buoyancy and extends it closer to neutral. The force curves and timings are game tuning. Run `node qa/cnf.mjs` to measure both leg and arm travel on the live rig, separate thrust peaks, tap timing and the glide. The FIM ascent checks in `qa/pulls.mjs` measure contact for immediate and delayed first pulls.
+
 The player uses original, procedural motion on the game's skinned diver. No broadcast clips, athlete likenesses or tracked bodies are distributed. These are specific dives, not a universal style.
 
 - [Free immersion at 1m08s](https://www.youtube.com/watch?v=AZ7YCiNH28A&t=68s) shows an elbow bending past the rope and the far arm reaching for the next catch. Around 1m18s both hands trail the thighs. The game now measures grip in world space, narrows the feet in flow and releases into a relaxed freefall. A tap advances one hand.

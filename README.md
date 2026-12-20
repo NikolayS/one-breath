@@ -78,6 +78,13 @@ Scoring uses the time of your input. The animation plays to completion even if y
 
 [Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0) or [start at Dahab](https://nikolays.github.io/one-breath/#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/one-breath/#surface).
 
+## No fins and free immersion
+
+In **Dive setup** or **Depth & gear** at the buoy, use the four discipline buttons to switch strokes while keeping your target depth. **Gear shop → Tune kit** also previews both no-fins events at an open-water site.
+
+- [CNF · No fins](https://nikolays.github.io/one-breath/#setup?site=0&code=CNF&target=10&system=AIDA) uses the waist harness. Tap **Stroke** for an arm pull and a frog kick. Release to finish the kick and coast, or hold to repeat. [Watch the 35 m turn](https://nikolays.github.io/one-breath/#ascent?site=0&code=CNF&target=35) to see the kick out of the tuck and the first full stroke.
+- [FIM · Free immersion](https://nikolays.github.io/one-breath/#setup?site=0&code=FIM&target=10&system=AIDA) moves the lanyard to the ankle. Tap **Pull** for a single hand or hold to alternate hands. A tap during the pivot queues the first catch. [Watch the 35 m rope ascent](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=35).
+
 ## Compare two depth dives
 
 Try [10 m at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=CMAS&auto=1). Complete the dive, then repeat it in **Training**. The gold tick shows the depth of your previous white-card diver at the same instant. Watch it reverse direction at the plate. Turn it off with **Settings → Last dive marker**.

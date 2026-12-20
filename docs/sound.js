@@ -34,6 +34,16 @@ export function waterSound(d, clock) {
 // and power sweeps of a monofin move water, at different levels.
 export function strokeSound(d) {
   const style = d.e.style
+  // No-fins has two separate washes. Ignore phase alignment during
+  // the turn and wait for the legs to drive out of the tuck.
+  if (d.code === 'CNF') {
+    const starting = d.up && d.t - d.turnAt < 1.2
+    const step = starting ? -1 : Math.floor(2 * d.cycle - .24)
+    const kick = step % 2 === 1
+    const load = (d.kickAccent || 0) * d.drive
+    return { step, pan: 0, gain: d.drive * (kick ? .19 : .145) * (1 + .29 * load),
+      hz: (kick ? 595 : 850) * (1 - .12 * load), duration: (kick ? .42 : .48) - .1 * load }
+  }
   const step = Math.floor(d.cycle * (style === 'bare' ? 1 : 2) - 0.16)
   const left = step % 2 === 0
   const mono = style === 'mono'

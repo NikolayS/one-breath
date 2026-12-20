@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Group, Box3, MeshBasicMaterial, Vector3 } from '../docs/assets/three.module.min.js'
-import { SurfacePlan } from '../docs/at-buoy.js'
+import { SurfacePlan, depthChoices } from '../docs/at-buoy.js'
 import { Dive, events, range } from '../docs/engine.js'
 import { fresh, loadout } from '../docs/equipment.js'
 import { sites } from '../docs/world.js'
@@ -74,6 +74,13 @@ const { next: bare } = plan.build()
 for (const key of ['rest','reclining','surfaceWork','bpm','breathOffset','heartPhase']) assert.equal(bare[key], ready[key])
 assert.equal(bare.gear.stowed.id, '0-0')
 const again = new SurfacePlan(bare, state)
+assert.equal(bare.e.lanyard, 'ankle')
+assert.equal(bare.target, 25)
+assert.match(depthChoices('FIM'), /data-style="FIM" aria-pressed="true"/)
+again.wear(-1)
+assert.equal(again.code, 'CNF')
+assert.equal(again.build().next.e.lanyard, 'waist')
+assert.equal(again.target, 25)
 again.wear(0)
 assert.equal(again.build().next.gear.stowed, undefined)
 state.owned.push('1-7')

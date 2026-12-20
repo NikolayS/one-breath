@@ -2184,7 +2184,10 @@ kbd {
 
 .setupFields {
   gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
 }
+.setupFields .field { grid-template-columns: minmax(0, 1fr); }
+.setupFields select { min-width: 0; }
 .setupFields .fieldLight {
   font-size: 15px;
   font-weight: 650;
@@ -3755,6 +3758,10 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 380px) {
+  #sheet:has(.setupFields) .modal { padding-inline: 13px; }
+  .setupFields .buttons button { padding-inline: 10px; }
+  .setupFields .wxSetup { font-size: 13px; padding-inline: 10px; }
+  .setupFields .fieldLight { flex-wrap: wrap; gap: 7px; }
   .surfaceRecap ol {
     gap: 4px;
   }
@@ -5015,6 +5022,19 @@ header nav [data-do="shop"].active:after { content:none }
 .finChoice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #011729; border-radius: 14px; }
 .finChoice button { height: 42px; border-radius: 11px; font-size: 15px; }
 .finChoice button[aria-pressed=true] { background: var(--aqua); color: var(--ink); }
+.depthChoice { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.depthChoice button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  height: 48px;
+  font-size: 14px;
+}
+.depthChoice small { font-size: 11px; font-weight: 550; color: inherit; }
+.setupFields .depthChoice { margin-block: -7px; }
 #planKit > div { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 700; }
 #planKit svg { color: var(--aqua); }
 #planFace { display: grid; gap: 7px; min-width: 0; grid-template-columns: minmax(0, 1fr); }

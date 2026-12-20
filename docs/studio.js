@@ -39,7 +39,7 @@ export function preview(host, motion) {
   camera.position.set(0.12, -5, 4.44)
   camera.lookAt(0, -5, 0)
   let actor,
-    style, lane,
+    style, lane, rope,
     spin = 0.55,
     grab = null,
     width,
@@ -94,7 +94,11 @@ export function preview(host, motion) {
       actor.root.position.set(0, -4.75 + 0.027 * Math.sin(t * 1.2), 0)
     }
     camera.lookAt(0, -5, 0)
-    actor.animate({ style, cycle: t * 0.6, power: lane ? 0.22 : 0.66, time: t, pool: !!lane })
+    const noFins = !lane && style === 'bare'
+    const cycle = rope ? t / events.FIM.period : noFins ? t / events.CNF.period : t * .6
+    if (rope) rope.offset = .84 - ((cycle * 2) % 1) * 1.05
+    actor.animate({ style, cycle, power: lane ? .22 : rope || noFins ? 1 : .66,
+      time: t, pool: !!lane, rope, up: !!rope })
     sea.update(t, 5, camera)
     renderer.render(scene, camera)
   }
@@ -109,6 +113,13 @@ export function preview(host, motion) {
       }
       actor = new Athlete(scene, sea, result.kit.perks)
       style = result.style
+      rope = null
+      if (style === 'pull') {
+        const line = new T.Mesh(new T.CylinderGeometry(.009, .009, 6, 8), new T.MeshBasicMaterial({ color: 0xd6eeef }))
+        line.position.z = .446
+        actor.root.add(line)
+        rope = { point: line.position, axis: new T.Vector3(0, 1, 0), grip: 1 }
+      }
       if (!!lane !== !!result.dive.lane) spin = result.dive.lane ? 0 : 0.55
       lane = result.dive.lane
     },

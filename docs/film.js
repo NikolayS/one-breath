@@ -322,7 +322,7 @@ export function playFilm(host, state, log, done, bindSound) {
   const scene = new DiveScene(host, s, copy)
   if (log.ascentPreview) {
     // A steady near-side view shows the whole blade through the pivot.
-    scene.yaw = log.delay || log.hold ? 0 : 0.42
+    scene.yaw = log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
     scene.distance = 1.01
   } else if (log.preview && !log.finishPreview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(

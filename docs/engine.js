@@ -7,6 +7,7 @@ import { referenceBreath } from './breath.js'
 import { updateVitals, updateExposure } from './vitals.js'
 import { bottomRig } from './tether.js'
 import { legacySwimKit } from './eyewear.js'
+import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.js'
 const bottomTimeout = 6
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
@@ -55,7 +56,7 @@ export const events = {
     cost: 0.88,
     period: 2.15,
     action: 'Pull',
-    desc: 'No fins. Travel hand over hand on the rope, gliding between pulls.',
+    desc: 'No fins. Tap Pull for one hand on the rope, or hold to alternate hands.',
   },
   CNF: {
     lanyard: 'waist',
@@ -65,7 +66,7 @@ export const events = {
     cost: 1.15,
     period: 2.31,
     action: 'Stroke',
-    desc: 'A breaststroke pull, a frog kick and a glide. No fins or propulsion from the line.',
+    desc: 'Tap Stroke for one arm pull and a frog kick. Hold to repeat, or release to glide. No pulling on the line.',
   },
   VWT: {
     lanyard: 'wrist',
@@ -382,6 +383,10 @@ export class Dive {
     // A delayed first input still gets a loaded kick. Ease off as
     // the plate falls away, regardless of time spent waiting beside it.
     const risen = this.best - this.d
+    if (this.code === 'CNF') {
+      const load = smooth((-this.buoyancy - 1) / 23)
+      return (.28 + .72 * load) * (1 - smooth((risen - 2.7) / 5.3))
+    }
     return this.finResistance(this.buoyancy) * mix(1, cruisingKick, smooth((risen - 3.5) / 8.5))
   }
   // Signed load supported by the spare arm at the tag. On a light rig
@@ -390,7 +395,8 @@ export class Dive {
     return this.sled || this.pool ? 0 : clamp(-this.buoyancy / 32, -1, 1)
   }
   get kickAccent() {
-    return this.kickLoad * unfoldKick(this.t - this.turnAt)
+    return this.kickLoad * (this.code === 'CNF' ? smooth((this.t - this.turnAt - .63) / .5)
+      : unfoldKick(this.t - this.turnAt))
   }
   get finalGlide() {
     // Lift in the denser lower layer can reverse in fresh water above it.
@@ -402,6 +408,9 @@ export class Dive {
   }
   get up() {
     return this.phase === 'up'
+  }
+  get openingStroke() {
+    return this.up && this.turnCycle != null && this.t - this.turnAt < (this.code === 'FIM' ? 1.36 : openAt)
   }
   get sinking() {
     return this.up && this.v > .05
@@ -559,6 +568,11 @@ export class Dive {
       this.stalled = 0
       this.turnAt = this.t
       this.turnDepth = this.d
+      if (this.code === 'CNF' || this.code === 'FIM') {
+        this.turnCycle = this.cycle
+        const hands = this.code === 'FIM' ? 2 : 1
+        this.catchCycle = Math.ceil(this.cycle * hands) / hands
+      }
       this.v = -0.62
       this.ears = 0
       this.stress = 0
@@ -684,7 +698,15 @@ export class Dive {
         Math.round(this.bpm),
         ...this.exposureSample(),
       ])
-    const request = held && !this.automatic && !['plate', 'wall'].includes(this.phase)
+    const elapsed = this.t - this.turnAt
+    const cnf = this.code === 'CNF'
+    const opening = this.openingStroke
+    const ropeTurn = opening && this.code === 'FIM'
+    const fraction = this.cycle % 1
+    // A real kick closes the feet after the pull, even if the button
+    // has just been released. Don't leave a leg bent through a glide.
+    const finishKick = cnf && !opening && !this.settled && fraction > 0 && fraction < kickEnd
+    const request = (held || finishKick) && !this.automatic && !['plate', 'wall'].includes(this.phase)
     const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
     // Re-form the streamline before powering out of an arms-down glide.
     // The stroke controller keeps a tap queued throughout the reach.
@@ -697,17 +719,16 @@ export class Dive {
       : acceleration(this.foldSpeed ?? 0, rateOfFold, dt, 0.084)
     this.freefall = clamp(this.freefall + this.foldSpeed * dt)
     const reloading = this.e.style === 'pull' && this.afterFall > 0
-    const active = request && this.freefall < (reloading ? 0.147 : 0.27)
+    const active = request && !ropeTurn && this.freefall < (reloading ? 0.147 : 0.27)
     const restart = this.settled && active
     if (active) this.settled = false
     // Unroll during the pivot and load the first sweep as the legs
     // extend. Keep the phase continuous even for a mid-stroke early turn.
-    const elapsed = this.t - this.turnAt
     const resistance = this.kickLoad
     const release = unfoldKick(elapsed)
-    const kick = resistance * release
-    const tempo = 1 + kick * (this.e.style === 'mono' ? 0.64 : 0.78)
-    const pivot = 1 - resistance * (1 - release) * smooth(elapsed / 0.42)
+    const kick = cnf ? this.kickAccent : resistance * release
+    const tempo = 1 + kick * (cnf ? .19 : this.e.style === 'mono' ? 0.64 : 0.78)
+    const pivot = cnf ? 1 : 1 - resistance * (1 - release) * smooth(elapsed / 0.42)
     // The coast lasts the same fraction of a cycle for a quick tap.
     this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 / Math.sqrt(tempo) : 0.45 / tempo)
     // The shoulders cannot reverse direction at the instant a player
@@ -737,8 +758,13 @@ export class Dive {
       : !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
     // The tuck carries momentum from the hand turn. Full fin thrust
     // arrives with the first visible sweep, after the knees open.
-    const motor = power * entryRate * (0.45 + 0.55 * pivot)
-    const effortPower = motor * (1 + 0.36 * kick)
+    const motor = ropeTurn ? 0 : power * entryRate * (0.45 + 0.55 * pivot)
+    let effortPower = motor * (1 + 0.36 * kick)
+    if (cnf) {
+      const exertion = opening ? .47 + .94 * turnKick(elapsed)
+        : .56 + .91 * cnfPull(fraction) + 1.24 * frogKick(fraction) + .36 * cnfRecovery(fraction)
+      effortPower *= exertion
+    }
     this.load = clamp(
       this.load + dt * (effortPower * (0.026 + 0.006 * (this.gear.flex || 0)) * (1 - 0.18 * this.technique) - (1 - motor) * 0.058),
       0,
@@ -750,20 +776,31 @@ export class Dive {
     const pull = this.e.style === 'pull'
     const park = !this.pool || this.e.style === 'bare'
     const rate = park ? power : Math.min(power * 2, 0.16 + 0.84 * power)
-    if (!this.settled) this.cycle += (dt * rate * entryRate * pivot * tempo) / this.e.period
+    if (opening) {
+      // Re-index while folded. Never spend the opening arm pull while
+      // the diver is still inverted or reaching for the tag.
+      this.cycle = mix(this.turnCycle, this.catchCycle, smooth((elapsed - .60) / .32))
+    } else if (!this.settled && cnf) {
+      const glide = smooth((fraction - kickEnd) / .052)
+      const opposed = opposingLoad(this.up ? this.b : -this.b)
+      const pace = (1 + .105 * opposed) * mix(1, glideRate(kick, opposed), glide)
+      const next = this.cycle + dt * rate * entryRate * tempo * pace / this.e.period
+      this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle))
+    } else if (!this.settled) this.cycle += (dt * rate * entryRate * pivot * tempo) / this.e.period
     if (!active && !this.settled && power < 0.025) {
       // At rest, park a breaststroke in extension or the next FIM hand at
       // the catch. A restart must not depend on how long the glide lasted.
       this.settled = true
-      if (park) {
+      if (park && !opening) {
         const hands = pull ? 2 : 1
         this.cycle = Math.ceil(this.cycle * hands) / hands
       }
     }
     if (
       pull &&
-      !this.settled &&
-      (restart || previousCycle === 0 || Math.floor(2 * this.cycle) > Math.floor(2 * previousCycle))
+      !this.settled && !ropeTurn &&
+      (restart || previousCycle === 0 || (this.up && previousCycle === this.catchCycle) ||
+        Math.floor(2 * this.cycle) > Math.floor(2 * previousCycle))
     ) {
       // A new hand loads the line at each half-cycle. Keep its catch in
       // metres, independent of changing body speed or pressure stops.
@@ -867,22 +904,42 @@ export class Dive {
     }
     const thrust = this.maxSpeed,
       dir = this.up ? -1 : 1
-    const phi = this.cycle * 2 * Math.PI
-    const rhythm =
-      this.e.style === 'pull'
-        ? 1.47 * Math.cos(2 * (phi - 0.89))
-        : this.e.style === 'bare'
-          ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
-          : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
-    // Sharpen the catch as the blade loads. Keep the mean thrust
-    // separate from the extra work charged to fatigue and reserve.
-    const sweep = kick ? -Math.cos(2 * phi) : 0
-    const pulse = 0.24 * rhythm + kick * (this.e.style === 'mono'
-      ? 0.22 * sweep : 0.34 * sweep - 0.17 * rhythm)
-    const force = power * thrust * thrust * (1 + kickThrust * kick) * (1 + pulse)
-    // Less frontal area in a glide. Quadratic drag still opposes motion,
-    // so the last stroke coasts through neutral and lift builds naturally.
-    const resistance = this.pool ? 0.92 * (1 + (this.lane?.penalty || 0)) : mix(0.48, 1, power)
+    let force, resistance
+    if (this.code === 'CNF' && power) {
+      const f = this.cycle % 1
+      const pivot = this.up && this.t - this.turnAt < 1.65
+      const catchForce = pivot ? 0 : cnfPull(f)
+      const legForce = pivot ? turnKick(this.t - this.turnAt) : frogKick(f)
+      // Two distinct accelerations, with no thrust at the hips or in
+      // streamline. The opening kick drives out of the tuck. Recovery
+      // presents a larger cross-section than either gliding posture.
+      // Shortening the glide must not multiply the average force that
+      // a diver can sustain against heavy ballast. Account for the time
+      // removed from each cycle. The launch is an independent impulse.
+      const rate = glideRate(kick, opposingLoad(this.up ? this.b : -this.b))
+      const duration = pivot ? 1 : .83 + .17 / rate
+      force = power * thrust ** 2 * duration * (2.43 * catchForce * (1 + .21 * kick) +
+        (pivot ? 3.52 : 4.03) * legForce * (1 + .42 * kick))
+      resistance = .48 + power * (pivot ? .53 :
+        .56 * catchForce + .51 * legForce + 1.09 * cnfRecovery(f))
+    } else {
+      const phi = this.cycle * 2 * Math.PI
+      const rhythm =
+        this.e.style === 'pull'
+          ? 1.47 * Math.cos(2 * (phi - 0.89))
+          : this.e.style === 'bare'
+            ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
+            : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
+      // Sharpen the catch as the blade loads. Keep the mean thrust
+      // separate from the extra work charged to fatigue and reserve.
+      const sweep = kick ? -Math.cos(2 * phi) : 0
+      const pulse = 0.24 * rhythm + kick * (this.e.style === 'mono'
+        ? 0.22 * sweep : 0.34 * sweep - 0.17 * rhythm)
+      force = power * thrust * thrust * (1 + kickThrust * kick) * (1 + pulse)
+      // Less frontal area in a glide. Quadratic drag still opposes motion,
+      // so the last stroke coasts through neutral and lift builds naturally.
+      resistance = this.pool ? 0.92 * (1 + (this.lane?.penalty || 0)) : mix(0.48, 1, power)
+    }
     // Use the actual velocity, including during a backslide. Merely
     // turning around cannot change the direction of the water's force.
     const relative = Math.sqrt(this.v * this.v + this.crossflowSquared)

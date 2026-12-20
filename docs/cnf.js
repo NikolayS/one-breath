@@ -1,0 +1,42 @@
+// One shared clock for the no-fins rig and the motor. The units here
+// are fractions of a stroke, except for the pivot (seconds since turn).
+const ease = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+const pulse = (x, start, full, end, stop) => ease(start, full, x) * (1 - ease(end, stop, x))
+export const openAt = 1.54
+export const kickEnd = .808
+export const turnKick = t => pulse(t, 1.13, 1.34, 1.42, 1.64)
+export const cnfPull = f => pulse(f, .056, .151, .24, .327)
+export const frogKick = f => pulse(f, .595, .665, .726, kickEnd)
+export const cnfRecovery = f => pulse(f, .39, .5, .59, .7)
+
+// Spend less time coasting into opposing buoyancy. Shortening that
+// interval also shortens the time over which to budget each impulse.
+export const opposingLoad = b => ease(.03, .51, b)
+export const glideRate = (kick, load) => .79 + 1.66 * Math.max(kick, load)
+
+// The feet are the last part to close. The knees come forward just
+// a little while the heels fold behind, then the insides of the feet
+// sweep out, drive back and finally snap together.
+export function frogPose(f, power, pivot, load) {
+  const starting = pivot != null
+  const turn = starting ? pulse(pivot, .56, 1.08, 1.13, 1.58) : 0
+  const push = starting ? pulse(pivot, .8, 1.23, 1.3, 1.65) : 0
+  const strength = power * (1 + .062 * load)
+  const gather = pulse(f, .39, .56, .586, .745)
+  const fold = pulse(f, .409, .585, .613, .785)
+  const fan = pulse(f, .507, .65, .681, .836)
+  const flex = pulse(f, .46, .59, .638, .784)
+  return {
+    lift: strength * (.48 * gather + .24 * turn),
+    heel: strength * (1.94 * fold + 1.14 * turn),
+    knee: power * (.224 * gather + .093 * fan + .18 * turn),
+    sweep: strength * (.65 * fan + .61 * push),
+    flex: power * (flex + .97 * turn),
+    toe: power * (pulse(f, .50, .61, .68, .82) + push),
+    drive: power * (frogKick(f) + (starting ? turnKick(pivot) : 0)),
+    pull: power * cnfPull(f),
+  }
+}

@@ -234,6 +234,7 @@ export function strokePose(d, cycle, time) {
     // Keep this clock in the replay so the first loaded stroke can start
     // immediately or several seconds after the diver has turned upright.
     pivot: up && d.tag && d.e.style === 'mono' && turn < 1.94 ? Math.max(0, turn) : null,
+    noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
     contraction,
     firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
     pressure: ready || surface ? 1 : d.pressure,

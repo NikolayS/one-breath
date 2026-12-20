@@ -3,7 +3,7 @@ import { settleTraining } from './training.js'
 import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult } from './training-view.js'
 import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.js'
 import { fitFields, forceLabel, balanceReport } from './balance-panel.js'
-import { SurfacePlan, planEditor, rigLabel } from './at-buoy.js'
+import { SurfacePlan, planEditor, rigLabel, depthChoices } from './at-buoy.js'
 import { SurfaceSwim } from './drift.js'
 import { prepareDiver, beatPhase, breathingRate, stateLabel, focusLabel, showExposure } from './vitals.js'
 import { watchPlay } from './play-focus.js'
@@ -550,6 +550,7 @@ function setup(first = true, previousTarget = null) {
         'Discipline',
       ) +
       '</label>' +
+      (e.pool ? '' : depthChoices(c.code)) +
       '<p class="sub">' +
       e.desc +
       '</p>' + rigLabel(e, null, icon) +
@@ -630,12 +631,22 @@ function setup(first = true, previousTarget = null) {
     c.target = Math.max(lo, Math.min(c.target, hi))
     setup(false)
   }
-  $('#discipline').onchange = (ev) => {
-    c.code = ev.target.value
+  function chooseDiscipline(code) {
+    if (code === c.code) return
+    c.code = code
     if (!!events[c.code].pool !== s.pool) c.site = s.pool ? 0 : 4
-    c.target = trainingGoal(state.training, c.code, sites[c.site])
+    if (!e.pool && !events[code].pool) {
+      const [lo, hi] = range(code, s.limit)
+      c.target = Math.max(lo, Math.min(c.target, hi))
+    } else c.target = trainingGoal(state.training, c.code, sites[c.site])
     setup(false)
   }
+  $('#discipline').onchange = ev => chooseDiscipline(ev.target.value)
+  for (const button of sheet.querySelectorAll('[data-style]'))
+    button.onclick = () => {
+      chooseDiscipline(button.dataset.style)
+      sheet.querySelector('[data-style][aria-pressed=true]')?.focus({ preventScroll: true })
+    }
   function raceHint() {
     const best = state.logs
       .filter((l) => l.code === c.code && l.target === c.target && l.card === 'white' && l.film?.length)
@@ -1794,7 +1805,9 @@ function drawHud() {
             (d.code === 'SKA' ? 'stone.' : 'sled.') +
             (d.assist ? '' : ' Tap E to equalize.') +
             ' Take the tag at the plate.'
-          : 'After the countdown, tap or hold to swim.' + (d.assist ? '' : ' Tap E to equalize.')
+          : (d.code === 'CNF' ? 'Tap Stroke for a pull and kick. Hold to repeat.' :
+            d.code === 'FIM' ? 'Tap Pull for one hand. Hold to alternate hands.' :
+            'After the countdown, tap or hold to swim.') + (d.assist ? '' : ' Tap E to equalize.')
   } else if (count) {
     title = d.count > 2.56 ? 'Surface preparation' : 'Final breath'
     hint = d.strokes?.queued ? 'First stroke queued' : 'Breathe normally. Only your diver holds their breath.'
@@ -1830,6 +1843,9 @@ function drawHud() {
     title = d.pushTime < 0 ? (d.laps && !d.sprint ? 'Tuck and pivot' : 'Set at the wall')
       : d.pushTime < .4 ? 'Push off' : 'Glide'
     hint = held || d.strokes?.until > d.cycle ? 'First stroke queued' : 'Let the push carry you into the lane.'
+  } else if (d.openingStroke && d.code === 'FIM') {
+    title = 'Turning to the line'
+    hint = held || d.strokes?.until > d.cycle ? 'First pull queued' : 'Tap Pull for the first catch.'
   } else if (sta) {
     title =
       d.check > 0
@@ -3573,8 +3589,8 @@ async function workshop() {
     option(
       'blades',
       'Stroke',
-      [['bi', 'Bifins'], ['mono', 'Monofin'], ['bare', 'No fins']],
-      ['mono', 'bare'].includes(events[state.code].style) ? events[state.code].style : 'bi',
+      [['bi', 'Bifins'], ['mono', 'Monofin'], ['bare', 'No fins'], ['pull', 'FIM · Line pull']],
+      ['mono', 'bare', 'pull'].includes(events[state.code].style) ? events[state.code].style : 'bi',
     ) +
     option(
       'waterTest',
@@ -3621,23 +3637,28 @@ async function workshop() {
     host.querySelector('small').textContent = '3D preview needs WebGL 2'
   }
   function render() {
-    const style = $('#blades').value
     const site = +$('#waterTest').value
     const pool = site === 4
-    const code = (pool ? { mono: 'DYN', bi: 'DYNB', bare: 'DNF' } : { mono: 'CWT', bi: 'CWTB', bare: 'CNF' })[style]
+    const stroke = $('#blades')
+    stroke.querySelector('[value="bare"]').textContent = pool ? 'DNF · No fins' : 'CNF · No fins'
+    if (pool && stroke.value === 'pull') stroke.value = 'bare'
+    stroke.querySelector('[value="pull"]').disabled = pool
+    const style = stroke.value
+    const code = (pool ? { mono: 'DYN', bi: 'DYNB', bare: 'DNF' } :
+      { mono: 'CWT', bi: 'CWTB', bare: 'CNF', pull: 'FIM' })[style]
     const controls = $('#studioFields')
     if (controls.dataset.site !== String(site)) {
       controls.innerHTML = fitFields(events[code], sites[site], draft, select)
       controls.dataset.site = site
     }
-    $('#flex').disabled = style === 'bare'
+    $('#flex').disabled = style === 'bare' || style === 'pull'
     for (const key of ['flex', 'color', ...fitKeys(events[code], sites[site])]) draft[key] = +$('#' + key).value
     const result = trial(state, draft, code, site),
       base = trial(state, stock, code, site)
     studioView?.set(result)
     const fins = result.kit.set[+(style === 'mono')],
       suit = result.kit.set[3]
-    $('#fit').innerHTML = (style === 'bare' ? 'No fins' : esc(fins.brand + ' ' + fins.name)) +
+    $('#fit').innerHTML = (style === 'pull' ? 'Free immersion' : style === 'bare' ? 'No fins' : esc(fins.brand + ' ' + fins.name)) +
       '<br>' + esc(suit.brand + ' ' + suit.name) + ' · ' + result.kit.perks.suitMm + ' mm'
     $('#fitHelp').textContent = (pool
       ? 'Waist and neck weights change lift and pitch. Holding the lane against either costs reserve.'
