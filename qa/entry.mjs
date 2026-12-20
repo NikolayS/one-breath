@@ -3,6 +3,8 @@ import { cameraScene } from './camera-scene.mjs'
 import { Dive } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { V } from '../docs/ocean.js'
+import { Athlete } from '../docs/diver.js'
+import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
 for (const [view, aspect] of [
   [0, 16 / 9],
   [0, 390 / 679],
@@ -32,11 +34,12 @@ for (const [view, aspect] of [
     w.time = d.t
     w.render(0)
     w.camera.updateMatrixWorld()
-    if (d.t > .17 && d.t < .75 && view === 0) {
-      for (const arm of body.arms) for (const finger of arm.fingers) {
-        const q = body.root.localToWorld(finger.at(-1).to.clone()).project(w.camera)
-        assert(Math.max(Math.abs(q.x), Math.abs(q.y)) < .98, 'Fingertip cropped at ' + d.t)
-      }
+    if (d.t > 0.17 && d.t < 0.75 && view === 0) {
+      for (const arm of body.arms)
+        for (const finger of arm.fingers) {
+          const q = body.root.localToWorld(finger.at(-1).to.clone()).project(w.camera)
+          assert(Math.max(Math.abs(q.x), Math.abs(q.y)) < 0.98, 'Fingertip cropped at ' + d.t)
+        }
     }
     if (d.t > 0.6 && d.t < 1.15 && view === 0) {
       for (const p of [body.head.position, body.arms[0].c, body.arms[1].c]) {
@@ -88,4 +91,79 @@ for (const [view, aspect] of [
   assert(peak > 0.45 && peak < 0.9 && ankle > 0 && head < -0.9, 'Legs should rise after the head goes under')
   assert(breach > 0.45 && breach < 1 && kick > 1.7 && topSpeed < 7, 'Pivot first, then drive')
   assert(frame < 0.95, 'Blade cropped at ' + maxTime)
+}
+
+// Sample the real joints and the flexible trailing edge. A faster stroke
+// must still reverse in sequence at the same places on the dive clock.
+for (const hz of [30, 60, 90, 120]) {
+  const w = cameraScene(0)
+  const material = new MeshBasicMaterial()
+  w.safety = new Athlete(new Group(), { mat: () => material }, {}, true)
+  const d = (w.dive = new Dive({ code: 'CWT', target: 30, site: sites[1], assist: true }))
+  d.phase = 'down'
+  d.v = 1.15
+  const actor = w.player,
+    b = actor.suit.bones
+  const probe = V()
+  const peaks = [0, 0, 0, 0].map(() => ({ time: 0, value: -Infinity }))
+  let lowest = 0,
+    firstChest,
+    firstHip,
+    last,
+    fastest = 0
+  for (let i = 0; i < 4.5 * hz; i++) {
+    d.tick(1 / hz, true)
+    w.time = d.t
+    w.render(0)
+    const support = w.safety
+    if (d.t >= 1.8 && d.t < 3.3) {
+      const head = support.root.localToWorld(support.head.position.clone())
+      assert.ok(head.y < -0.075, 'Safety swimmer is cut off by the surface')
+    }
+    if (d.t < 1.56 || d.t > 2.91) continue
+    const blade = actor.mono.object
+    const position = blade.geometry.attributes.position
+    const tip = actor.root.worldToLocal(
+      blade.localToWorld(probe.fromBufferAttribute(position, position.count - 1)),
+    )
+    if (b.Spine2.pos.z < -0.058 && !firstChest) firstChest = d.t
+    if (b.Hips.pos.z > 0.055 && !firstHip) firstHip = d.t
+    const z = [b.Hips.pos.z, b.LeftLeg.pos.z, b.LeftFoot.pos.z, tip.z]
+    lowest = Math.min(lowest, z[0])
+    for (const [j, value] of z.entries()) if (value > peaks[j].value) peaks[j] = { time: d.t, value }
+    if (last) fastest = Math.max(fastest, Math.abs(z[0] - last) * hz)
+    last = z[0]
+  }
+  assert.ok(firstHip - firstChest > 0.12 && firstHip - firstChest < 0.38, 'Chest should lead the hips')
+  assert.ok(peaks[0].value - lowest > 0.17 && fastest < 0.9, 'Abrupt or rigid torso')
+  for (let i = 1; i < peaks.length; i++)
+    assert.ok(peaks[i].time > peaks[i - 1].time, 'First wave changed order')
+  console.log(hz, 'Hz · hip, knee, ankle and fin tip peaks', peaks.map((p) => p.time.toFixed(2)).join(' '))
+}
+
+// A short dive on a long line used to teleport the escort directly
+// beside the player on the first frame after an early turn.
+for (const turnDepth of [3, 9.9, 10, 12, 15, 18, 20, 30, 55]) {
+  const w = cameraScene(0)
+  const d = (w.dive = new Dive({ code: 'CWT', target: 90, site: sites[1], assist: true }))
+  d.phase = 'down'
+  d.t = turnDepth + 2
+  d.best = d.d = turnDepth
+  d.turn()
+  let previous,
+    joined = false
+  for (let k = 0; k < turnDepth * 30; k++) {
+    d.t += 1 / 30
+    d.d = Math.max(0, turnDepth - k / 30)
+    w.time = d.t
+    w.render(0)
+    if (!w.safety.root.visible) continue
+    const p = w.safety.root.position
+    if (!previous)
+      assert.ok(p.y + d.d > Math.min(2, turnDepth - 0.9), 'Escort appeared mid-frame at ' + turnDepth)
+    if (previous) assert.ok(previous.distanceTo(p) < 0.11, 'Escort jumped after ' + turnDepth)
+    if (Math.abs(p.y + d.d) < 1) joined = true
+    previous = p.clone()
+  }
+  assert.ok(joined)
 }

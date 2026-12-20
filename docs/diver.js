@@ -240,6 +240,11 @@ export function strokePose(d, cycle, time) {
         ? 0
         : Math.sqrt(d.mouthfill) * smooth((d.t - d.fillTime) / 0.39) * (up ? 1 - smooth(turn / 0.8) : 1),
     duck,
+    // On the first downbeat, press the sternum before the feet start
+    // sweeping. The same input still controls the stroke and the glide.
+    preload: duck && d.e.style === 'mono'
+      ? d.drive * smooth((duck.time - 1.57) / .46) * (1 - duck.kick) * duck.blend
+      : 0,
     // The athlete looks toward the safety swimmer before facing the line.
     glance: ready ? -0.37 * (1 - final) * smooth((Math.sin(time * 0.86 - 0.94 + .62*Math.sin(time*.43)) - 0.34) / 0.61) : 0,
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,

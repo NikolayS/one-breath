@@ -836,19 +836,31 @@ export class DiveScene {
       this.animalPass?.(t, depth)
       this.shadows?.[3].copy(root.position)
       const s = this.safety
-      const meeting = Math.min(23, d.target * 0.72)
+      const meeting = Math.min(23, (up ? d.best : d.target) * .72)
       // Keep the safety swimmer at the buoy through the descent. Meet
       // the ascending diver progressively from above the camera frustum.
       s.root.visible = !up ? depth < 10 : depth < meeting + 5 || surface
       if (s.root.visible) {
         const coming = smooth((meeting + 5 - depth) / 7)
-        const tread = up ? air : 1
-        s.root.position.set(-0.92, -depth - 0.15 + (1 - coming) * 8, mix(-0.72 + 0.07 * cos(t), -0.97, tread))
-        s.root.position.y = mix(s.root.position.y, -0.486 + pacificSwell(d.site,-.92,-.97,t) + 0.019 * sin(t * 1.9), tread)
-        s.root.rotation.set(0.036, 1.08, 0.04)
+        // Roll the safety swimmer face-down alongside the tube, clear
+        // of the departing blade. Ease out if the player turns early.
+        const leaving = up && d.best <= meeting + 5
+          ? 1 - smooth(atTurn / (1.32 + d.best * .62))
+          : 0
+        const tread = up ? Math.max(air, leaving) : 1
+        const watch = !ready && !surface
+          ? smooth((d.t - .26) / 1.48) * (up ? leaving * (1 - air) : 1)
+          : 0
+        const side = -.92 - .33 * watch
+        const fore = mix(-.72 + .07 * cos(t), -.97, tread) - .82 * watch
+        const floatY = -.486 + pacificSwell(d.site, side, fore, t) + .019 * sin(t * 1.9)
+        s.root.position.set(side, mix(-depth - .15 + (1 - coming) * 8, floatY, tread) - .076 * watch, fore)
+        s.root.rotation.set(.036 + watch * (.77 + .035 * sin(t * 1.47)), 1.08 - .32 * watch,
+          .04 + watch * (.15 + .047 * sin(t * 1.08)), 'YXZ')
         s.animate({
           cycle: t * 0.68,
-          power: 0.69 * (1 - tread),
+          power: .69 * (1 - tread) + .16 * watch,
+          watch,
           time: t + 0.7,
           up: true,
           glance: tread * (0.091 * sin(0.78 * t) + 0.057 * cos(t * 0.32)),
@@ -944,9 +956,14 @@ export class DiveScene {
       const cloud = d.site.id === 2 ? waterColumn(d.site.id).cloud : 0
       const island = cloud && !chase ? smooth((d.d - cloud + 10) / 6) * (1 - smooth((d.d - cloud + 3) / 4.6)) : 0
       const autoArc = this.state.motion && this.state.view === 0 ? 0.064 * sin(t * 0.21) + 0.085 * turn : 0
+      // Keep the line out of the middle of the silhouette. At the plate
+      // reveal the length of the kick while the diver pivots beside it.
+      const profile = !pool && d.e.style === 'mono' && this.state.view === 0
+        ? slipped * (0.235 + 0.13 * approach) * (1 - air)
+        : 0
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
-        : (pool ? .32 : .59 - .25 * (1 - slipped)) + .25 * approach + autoArc
+        : (pool ? .32 : .59 - .25 * (1 - slipped)) + .25 * approach + autoArc - profile
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
       const approachView = water.approach

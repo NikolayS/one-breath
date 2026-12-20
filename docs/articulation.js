@@ -70,7 +70,7 @@ function lowerBody(body, p) {
   const hips = body.suit.bones.Hips
   // The hips ride across the swimming axis while the upper chest stays
   // comparatively quiet. Translate both legs and the waist together.
-  const center = V(0, 0, 0.119 * p.wave * sin(phi + 1.1))
+  const center = V(0, 0, 0.119 * p.pelvis * sin(p.trunkPhase + 1.1))
   const H = hips.start.clone().applyQuaternion(hips.q).add(center)
   hips.set(H, hips.q)
   for (let i = 0; i < 2; i++) {
@@ -83,7 +83,8 @@ function lowerBody(body, p) {
     const paddle = time * 2.4 + (mono ? 0 : i * PI)
     const ph = cycle + snap * sin(cycle - 0.63)
     const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
-    const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 : 0.347 * sin(ph - 0.43) + 0.077
+    const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 +
+      p.surge * (.033 * sin(ph - .42) + .022 * sin(2 * ph - 1.52)) : 0.347 * sin(ph - 0.43) + 0.077
     // A hand turn can reverse simulated velocity in one step. The feet
     // remain crossed under their own momentum until the knees tuck.
     const trail = p.pull ? (1 - turn) * (1 - pose) * (1 - entry) * (1 - p.reach) * (0.96 + 0.04 * p.flow) : 0
@@ -101,7 +102,8 @@ function lowerBody(body, p) {
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
     let knee =
       0.094 +
-      fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) : 0.205 + 0.202 * sin(ph + 0.65)) +
+      fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) +
+        p.surge * (.037 * sin(ph + .11) - .042 * cos(2 * ph + .89)) : 0.205 + 0.202 * sin(ph + 0.65)) +
       1.53 * recovery +
       0.71 * floating * (1 - 0.74 * p.rest) +
       0.124 * tread * sin(paddle + 0.94) +
@@ -178,7 +180,7 @@ function lowerBody(body, p) {
     body.monoRoot.rotation.set(body.legs[0].pitch, 0, PI)
     body.mono.flex(
       phi + snap * sin(phi - 0.63) - 1.95 - load * 0.093,
-      legPower * (1 + 0.6 * (1 - power) + load * 0.145) * (1 - turn * 0.73),
+      legPower * (1 + 0.6 * (1 - power) + load * 0.145) * (1 - turn * 0.73) * p.bladeLoad,
       turn + coast * 0.106 * sin(1.72 * time - 1.83) - (p.duck ? p.duck.flex * 0.84 * p.duck.blend : 0),
     )
   }
@@ -193,7 +195,7 @@ function upperBody(body, p) {
     0.24 * turn + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
-  const pitch = (lag, gain) => arch - wave * gain * sin(phi + lag) - 0.043 * pose
+  const pitch = (lag, gain) => arch - wave * gain * sin(p.trunkPhase + lag) - 0.043 * pose
   // Let the rib cage follow a glance toward the safety diver. The
   // shoulder stays mobile while the far hand supports the torso.
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) : 0
@@ -201,7 +203,7 @@ function upperBody(body, p) {
   const yaw =
     rock + 0.016 * sin(time * 0.67) + orient + 0.052 * p.drift * power * sin(phi - 0.76) -
     0.145 * p.bank + (p.lane?.shoulderTurn || 0)
-  Hips.q.copy(xyz(-0.267 * wave * sin(phi + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
+  Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
   const lift = p.trim * (0.3 - 0.046 * p.flow * cos(phi))
   // The abdominal tuck and opposing upper-back movement keep the
@@ -224,6 +226,7 @@ function upperBody(body, p) {
   const chin =
     nod -
     1.27 * p.trim +
+    .27 * p.watch +
     0.061 +
     0.29 * entry +
     0.27 * turn +
@@ -367,6 +370,13 @@ function stroke(arm, p) {
           0.185 + 0.171 * smooth((remove - 0.81) / 0.43) - 0.084 * settle,
         )
       : V(s * (0.372 + 0.057 * scull), 0.263 + 0.031 * sin(time * 1.72), 0.286 + 0.055 * scull)
+  if (p.watch) {
+    // One hand trails the suit while the other sculls below the mask.
+    const sweep = s > 0
+      ? V(.29 + .061 * scull, .33 + .039 * sin(time * 1.82), .53 - .056 * scull)
+      : V(-.29 - .057 * scull, -.034, .147 + .06 * sin(time * 1.7))
+    restingHand.lerp(sweep, p.watch)
+  }
   if (p.drift) {
     // Head-up breaststroke with a quiet glide. Sweep out below the
     // surface, gather under the chin, then slip both hands forward.
@@ -831,6 +841,7 @@ export function articulate(body, params) {
     gripFrame: params.gripFrame,
     voice: params.voice || 0,
     safety: body.safety,
+    watch: params.watch || 0,
     mouth: params.mouth || 0,
     rounded: params.rounded || 0,
     phi: TAU * cycle,
@@ -858,6 +869,17 @@ export function articulate(body, params) {
     bare: style === 'bare',
     pull: style === 'pull',
   }
+  // Open water dolphin kick. The chest starts the wave, the pelvis
+  // follows and only then does the carbon blade take the full load.
+  // Gate the first wave on input, so a passive entry stays quiet.
+  const swimming = p.mono && !pool && !p.drift && !p.safety
+  const anticipation = swimming ? params.preload || 0 : 0
+  const start = p.duck?.time ?? 3
+  p.surge = swimming ? (1 - pose) * (1 - reach) * (1 - turn) : 0
+  p.trunkPhase = p.phi + p.surge * (.135 * sin(p.phi + .61) - .36 * anticipation)
+  p.pelvis = p.wave * (1 + .15 * p.surge) + anticipation * .92 * flex(start, 1.71, 2.16)
+  p.wave = p.wave * (1 + .22 * p.surge) + anticipation * .99
+  p.bladeLoad = swimming && p.duck ? 1 - .58 * (1 - flex(start, 2.09, 2.53)) * p.duck.blend : 1
   body.suit.uniforms.cheek.value = params.cheek || 0
   upperBody(body, p)
   const lift = smooth((remove - 0.39) / 0.46)
