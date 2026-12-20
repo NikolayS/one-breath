@@ -48,7 +48,7 @@ export function broadcastDisplay(scene, film = false) {
       d.phase === 'count'
         ? 'Official top in ' + Math.ceil(d.count)
         : d.phase === 'protocol'
-          ? ['Surface protocol', 'Mask off', 'OK signal', '“I’m OK”'][d.protocol]
+          ? ['Surface protocol', d.gear?.clip ? 'Face clear' : 'Mask off', 'OK signal', '“I’m OK”'][d.protocol]
           : d.phase === 'plate'
             ? 'Bottom plate'
             : d.phase === 'wall'

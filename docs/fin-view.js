@@ -1,6 +1,8 @@
 import * as T from './assets/three.module.min.js'
 import { Monofin, layup } from './monofin.js'
 import { coreShell, coreFittings } from './buoy.js'
+import { faceShell, noseClip } from './hardware.js'
+import { facePreview } from './eyewear.js'
 import { sharedRenderer, releaseTree } from './scene.js'
 import { vec, vertex } from './ocean.js'
 import { clamp } from './engine.js'
@@ -58,7 +60,7 @@ function showroom(kit) {
     }
     return materials.get(key)
   }
-  const fin = kit.showFloat ? null : new Monofin(
+  const fin = kit.showFloat || kit.showFace || kit.showClip ? null : new Monofin(
     pivot,
     { mat: (c, p) => finish(c, p), laminate: (c, a, pro) => finish(c, 0.56, a, pro) },
     kit,
@@ -67,6 +69,19 @@ function showroom(kit) {
   if (fin) {
     fin.root.rotation.z = Math.PI
     fin.root.position.y = 0.365
+  } else if (kit.showFace || kit.showClip) {
+    const part = new T.Group()
+    const sea = { mat: (hex, polish) => finish(hex, polish) }
+    pivot.add(part)
+    if (kit.showClip) {
+      noseClip(part, sea, kit)
+      part.position.set(0, -.703, -.184)
+      pivot.scale.setScalar(11)
+    } else {
+      faceShell(part, sea, kit)
+      part.position.set(0, -.723, -.070)
+      pivot.scale.setScalar(2.86)
+    }
   } else {
     const shell = new T.Mesh(coreShell(),finish(0xff651c,.35))
     shell.rotation.x=Math.PI/2
@@ -135,9 +150,9 @@ export function catalogue(host, items) {
     const slot = host.querySelector('[data-fin="' + g.id + '"]')
     if (!slot) continue
     if (!photos.has(g.id) && !canvas.isConnected) {
-      const view = showroom({ showFloat:g.s===10, finModel: g.model, finVariant: Number(g.id.split('-')[1]), fin: g.color })
+      const view = showroom({ ...facePreview(g), showFloat:g.s===10, finModel: g.model, finVariant: Number(g.id.split('-')[1]), fin: g.color })
       try {
-        view.draw(448, 448, -0.22, g.s===10 ? .72 : 0.18, 0.095, undefined, 1)
+        view.draw(448, 448, g.s===2 ? -.61 : -.22, g.s===10 ? .72 : g.s===6 ? .60 : 0.18, 0.095, undefined, 1)
         photos.set(g.id, canvas.toDataURL('image/webp', 0.93))
       } finally {
         view.dispose()
@@ -151,8 +166,9 @@ export function inspectFin(host, kit) {
   const view = showroom(kit),
     canvas = sharedRenderer().domElement
   host.prepend(canvas)
+  const pitchFront = kit.showFloat ? .73 : kit.showClip ? .53 : kit.showFace ? .26 : 0
   let yaw = 0,
-    pitch = kit.showFloat ? .73 : 0,
+    pitch = pitchFront,
     grab,
     frame,
     flexing = false,
@@ -182,7 +198,7 @@ export function inspectFin(host, kit) {
     button.onclick = () => {
       const direction = button.dataset.angle
       yaw = kit.showFloat ? 0 : direction === 'side' ? -Math.PI * 0.48 : direction === 'back' ? Math.PI : 0
-      pitch = kit.showFloat ? (direction === 'front' ? .73 : direction === 'back' ? -1.22 : 0) : 0
+      pitch = direction === 'front' ? pitchFront : kit.showFloat && direction === 'back' ? -1.22 : 0
       select(direction)
       redraw(performance.now())
     }

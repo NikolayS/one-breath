@@ -132,7 +132,7 @@ for (const [code, e] of Object.entries(events)) {
   assert.equal(d.protocol, 3)
   assert(strokePose(d, 0, 0).voice > 1)
   const missed = timeline({ ...archive, surface: { mask: 13, hand: null, voice: null, end: 0 } })
-  assert.equal(missed.sample(d, missed.end), 'Mask off')
+  assert.equal(missed.sample(d, missed.end), e.pool ? 'Face clear' : 'Mask off')
   assert.equal(d.protocol, 1)
   assert.equal(missed.end, missed.finish + 15)
 }

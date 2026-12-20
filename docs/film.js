@@ -252,7 +252,7 @@ export function timeline(log) {
       : elapsed >= action.sign
         ? 'OK signal'
         : elapsed >= action.mask
-          ? 'Mask off'
+          ? (d.gear.clip ? 'Face clear' : 'Mask off')
           : stamps
             ? 'Surface protocol'
             : 'Surface'

@@ -3,10 +3,14 @@ import { fitKeys, kitLabel, stock, tuning } from './balance.js'
 import { fitFields, balanceReport } from './balance-panel.js'
 import { Dive, events, range, clamp, pretty } from './engine.js'
 import { gear, loadout } from './equipment.js'
+import { lensStyle } from './eyewear.js'
 import { strokeControl } from './glide.js'
 
 const finSlot = code => ({ bi: 0, mono: 1 }[events[code].style] ?? -1)
 const finName = item => item.brand + ' · ' + item.name
+const faceName = item => item.brand === 'One Breath' ? item.name :
+  item.id === '6-1' ? 'Equalization Academy clip' :
+  item.id === '2-6' ? 'Octopus Fluid Goggles 2.0' : item.brand + ' ' + item.name
 const fittings = { wrist: 'Wrist', ankle: 'Ankle', waist: 'Waist harness' }
 export function rigLabel(event, previous, icon) {
   if (!event.lanyard) return ''
@@ -39,6 +43,7 @@ export class SurfacePlan {
     this.initialTune = tuning(state.tune)
     this.tune = { ...this.initialTune }
     this.available = gear.filter(g => g.s < 2 && state.owned.includes(g.id))
+    this.faceGear = gear.filter(g => (g.s === 2 || g.s === 6) && state.owned.includes(g.id))
     this.disciplines = Object.keys(events).filter(k => !!events[k].pool === dive.pool)
     this.targets = new Map([[units(this.code), events[this.code].speedEvent ? undefined : this.target]])
   }
@@ -64,6 +69,7 @@ export class SurfacePlan {
   get changed() {
     const d = this.current
     return this.retuned || d.code !== this.code || d.target !== this.target ||
+      [2, 6].some(s => this.equipped[s] !== this.state.equipped[s]) ||
       (this.slot >= 0 && this.equipped[this.slot] !== this.state.equipped[this.slot])
   }
   get leaveTour() {
@@ -89,6 +95,10 @@ export class SurfacePlan {
   equip(id) {
     if (this.available.some(g => g.s === this.slot && g.id === id)) this.equipped[this.slot] = id
   }
+  face(id) {
+    const item = this.faceGear.find(g => g.id === id)
+    if (item) this.equipped[item.s] = id
+  }
   get stowed() {
     const d = this.current
     const oldSlot = finSlot(d.code)
@@ -104,6 +114,7 @@ export class SurfacePlan {
     if (d.phase !== 'ready' || d.drift || !this.changed) return null
     const equipped = [...this.state.equipped]
     if (this.slot >= 0) equipped[this.slot] = this.fins.id
+    for (const s of [2, 6]) equipped[s] = this.equipped[s]
     const changes = { code: this.code, target: this.target, equipped }
     if (this.leaveTour) Object.assign(changes, { tour: -1, mode: 'Training' })
     if (this.retuned) changes.tune = { ...this.tune }
@@ -133,7 +144,7 @@ export function planEditor(plan, ui, commit) {
     '<div class="spread sub" id="planEnds"></div><div id="planGoal" aria-live="polite"></div></div>' +
     '<div role="group" aria-label="Fin type" class="finChoice">' +
     tags.map((name, i) => '<button data-slot="' + (i === 2 ? -1 : i) + '">' + name + '</button>').join('') +
-    '</div><div id="planKit"></div><div class="planDetails" aria-live="polite">' +
+    '</div><div id="planKit"></div><div id="planFace"></div><div class="planDetails" aria-live="polite">' +
     '<div id="planRig"></div><div id="planNote"></div></div>' +
     '<button id="editBalance" aria-controls="planBalance">' + icon('sliders',18) +
     '<span>Suit & weights<small id="planFit"></small></span>' + icon('down',17) + '</button></div>' +
@@ -184,6 +195,26 @@ export function planEditor(plan, ui, commit) {
         ? '<div>' + icon('fin', 19) + '<span>' + esc(finName(item)) + '</span></div>'
         : select('planModel', options.map(g => [g.id, finName(g)]), item.id, 'Fin model')
     if (q('planModel')) q('planModel').onchange = e => { plan.equip(e.target.value); update() }
+    const depthMask = plan.equipped[2]
+    const eyes = plan.faceGear.filter(g => g.s === 2 && (!d.pool || lensStyle(g.id)))
+    const clips = plan.faceGear.filter(g => g.s === 6)
+    // A conventional mask in the bag corresponds to the default pool goggles.
+    const storedMask = plan.state.equipped[2]
+    const swim = !lensStyle(storedMask) ? storedMask : '2-0'
+    const eyeOptions = eyes.map(g => [g.id, faceName(g)])
+    if (d.pool) eyeOptions.unshift([swim, 'Swim goggles'])
+    q('planFace').innerHTML = '<label>Face gear' +
+      select('planOptics', eyeOptions, depthMask, 'Mask or goggles') + '</label>' +
+      (plan.perks.clip ? (clips.length > 1
+        ? select('planClip', clips.map(g => [g.id, faceName(g)]), plan.equipped[6], 'Nose clip')
+        : '<small>Standard nose clip fitted</small>') +
+        (d.pool ? '' : '<small>Hands free · Use Equalize as usual</small>') : '')
+    q('planOptics').onchange = e => {
+      plan.face(e.target.value)
+      refresh()
+      q('planOptics').focus({ preventScroll: true })
+    }
+    if (q('planClip')) q('planClip').onchange = e => { plan.face(e.target.value); update() }
     update()
   }
   function renderBalance() {

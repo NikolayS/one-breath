@@ -6,6 +6,7 @@ import { fitness } from './training.js'
 import { referenceBreath } from './breath.js'
 import { updateVitals, updateExposure } from './vitals.js'
 import { bottomRig } from './tether.js'
+import { legacySwimKit } from './eyewear.js'
 const bottomTimeout = 6
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
@@ -238,7 +239,8 @@ export class Dive {
     this.sta = code === 'STA'
     this.sprint = this.e.speedEvent || 0
     this.sled = ['SKA', 'VWT', 'NLT'].includes(code)
-    this.gear = perks
+    // Pool ghosts and recordings made before goggles were separate items.
+    this.gear = this.pool && !perks.optic ? legacySwimKit(perks) : perks
     this.site = site
     // The site stores a game penalty, not a measured vertical flow.
     // Match its old full-stroke resistance at 1 m/s. With a horizontal

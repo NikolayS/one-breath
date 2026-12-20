@@ -10,22 +10,24 @@ import { V } from '../docs/ocean.js'
 import { strapPoint } from '../docs/strap.js'
 import { sites } from '../docs/world.js'
 import { cameraScene } from './camera-scene.mjs'
+import { FLUID } from '../docs/eyewear.js'
 
-const world = cameraScene(0)
+const perks = process.argv.includes('--goggles') ? { optic: FLUID, clip: 0x48e0e0 } : {}
+const world = cameraScene(0, perks)
 const { player } = world
 const { head, facegear, heldMask, suit } = player
 const origin = suit.bones.Head.start
 const site = sites[2]
 const code = 'CWTB'
 const target = 30
-const dive = (world.dive = new Dive({ site, code, target, system: 'AIDA' }))
-const movie = timeline(demo(code, site.id, target, {}, 'AIDA'))
+const dive = (world.dive = new Dive({ site, code, target, system: 'AIDA', perks }))
+const movie = timeline(demo(code, site.id, target, perks, 'AIDA'))
 
 // The CPU scene retains the unbatched tubes. Sample their centerlines,
 // including the ends on the frame and the seam behind the head.
 const samples = []
-facegear.traverse(({ geometry }) => {
-  if (geometry?.type !== 'TubeGeometry' || geometry.parameters.radius !== 0.004) return
+facegear.traverse(({ geometry, userData }) => {
+  if (geometry?.type !== 'TubeGeometry' || !userData.elastic) return
   const { path, radius, tubularSegments, radialSegments } = geometry.parameters
   const { position } = geometry.attributes
   for (let i = 0; i <= 12; i++) {
@@ -88,7 +90,7 @@ for (let frame = 0; frame <= 60; frame++) {
       worst = gap
       when = elapsed
     }
-    // Allow partial embedding of the 4 mm rubber tube under tension.
+    // Allow partial embedding of the rubber tube under tension.
     if (gap < -sample.radius) hits++
   }
   frames++
@@ -101,7 +103,7 @@ for (const elapsed of [1.67, 0.5]) {
   checkVertices(facegear.position.y / 0.112)
 }
 console.log(
-  frames + ' mask frames · ' + samples.length + ' samples each · minimum centerline gap ' +
+  frames + (perks.optic ? ' goggle' : ' mask') + ' frames · ' + samples.length + ' samples each · minimum centerline gap ' +
     (worst * 1000).toFixed(1) + ' mm at +' + when.toFixed(3) + ' s · largest step ' +
     (jump * 1000).toFixed(1) + ' mm',
 )

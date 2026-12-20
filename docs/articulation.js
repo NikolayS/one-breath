@@ -438,8 +438,9 @@ function stroke(arm, p) {
 // The upper edge of the lens in bind coordinates. The index finger keeps
 // the same hold on this lip as the mask moves from the face to the hand.
 const lensEdge = V(-0.049, 0.764, 0.179)
+const goggleEdge = V(-0.043, 0.755, 0.177)
 function maskContact(body) {
-  return lensEdge.clone().sub(body.suit.bones.Head.start)
+  return (body.kit.optic ? goggleEdge : lensEdge).clone().sub(body.suit.bones.Head.start)
 }
 
 // Transport shoulder landmarks with the ribcage. The scapula upwardly

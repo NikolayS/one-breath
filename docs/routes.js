@@ -66,7 +66,7 @@ const sections = {
   shop: {
     '': -2,
     equipped: -1,
-    ...Object.fromEntries(slots.map(([name], i) => [name.toLowerCase().replaceAll(' ', '-'), i])),
+    ...Object.fromEntries(slots.map(([name], i) => [i === 2 ? 'masks' : name.toLowerCase().replaceAll(' ', '-'), i])),
   },
 }
 const singles = ['setup', 'sites', 'settings', 'help', 'arch', 'monofin']

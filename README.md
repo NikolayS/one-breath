@@ -49,6 +49,10 @@ The **Lanyard** row previews where the cable will attach. The game uses a wrist 
 
 During a surface swim you can plan a change and select **Return to buoy & apply**. The swimmer returns for the gear before the switch. In the competition pool, use **Dive & gear** for distance or time and collect gear at the wall.
 
+**Using a nose clip** — Open **Depth & gear → Face gear**, select the free [Club fluid goggles](https://nikolays.github.io/one-breath/#gear/2-29) and apply. The [standard clip](https://nikolays.github.io/one-breath/#gear/6-0) comes with it. You can also select an owned clip. The avatar keeps both hands free while you tap **Equalize**. Mouthfill and EQ limits still apply. Choose a mask to switch back to the hand pinch. The pool defaults to swim goggles and a clip.
+
+The game distinguishes a covered nose, [fluid goggles](https://www.octopusfreediving.com/products/clear-fluid-googles-1) and the [flat lens and membrane design](https://www.hektometer.com/faq). The 3D fittings are approximations. One AIDA action removes both goggles and clip. Clip bonuses apply only in the pool and EQ bonuses only at depth.
+
 Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
 
 Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim** and slide your thumb left or right to steer. Dragging across the water turns the same way in both cameras. On a keyboard, hold **W** or **Space** and steer with **A** and **D**. Use **Back to buoy** or **T** to return. The dive clock, reserve and points stay unchanged.

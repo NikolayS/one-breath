@@ -3,14 +3,15 @@ import { fitting, tuning } from './balance.js'
 import { sites } from './world.js'
 import { coreFloat } from './float-fit.js'
 import { brands } from './brands.js'
+import { clubGoggles, eyewear } from './eyewear.js'
 export const slots = [
   ['Bifins', 'Training bifins', 'speed', 12, 'CWTB, DYNB and VWT'],
   ['Monofins', 'Club monofin', 'speed', 12, 'CWT, DYN and speed'],
-  ['Masks', 'Low-volume mask', 'eq', 16, 'Depth events'],
+  ['Masks & goggles', 'Low-volume mask', 'eq', 16, 'EQ bonus in depth events'],
   ['Wetsuits', 'Reef', 'eff', 12, 'All events'],
   ['Computers', 'Basic timer', 'pace', 20, 'All events'],
   ['Lanyards', 'Training lanyard', 'glide', 5, 'Depth events'],
-  ['Nose clips', 'Standard clip', 'eff', 6, 'Pool events'],
+  ['Nose clips', 'Standard clip', 'eff', 6, 'With goggles · Pool bonus'],
   ['Belts', 'Rubber belt', 'eff', 10, 'Depth, pool distance and speed'],
   ['Neck weights', 'Pool collar', 'glide', 10, 'Pool distance and speed'],
   ['Fin bags', 'Long blade sleeve', 'pace', 8, 'All events'],
@@ -64,8 +65,10 @@ const products = [
     ['Cressi', 'Atom'],
     ['GULL', 'Anelia'],
     ['Epsealon', 'Freezone'],
-    ['Octopus Freediving', 'Fluid Goggles 2.0', 'https://www.octopusfreediving.com/products/clear-fluid-googles-1'],
-    ['Hektometer', '2.0', 'https://www.hektometer.com/products/p/hektometer-20'],
+    ['Octopus Freediving', 'Fluid Goggles 2.0', 'https://www.octopusfreediving.com/products/clear-fluid-googles-1',
+      'The Fluid Goggles use water-filled eye cups and leave the nose accessible for a clip.'],
+    ['Hektometer', '2.0', 'https://www.hektometer.com/faq',
+      'An expanding and folding membrane sits behind each flat lens. The nose stays clear for a clip.'],
   ],
   [
     ['Beuchat', 'Zento'],
@@ -93,7 +96,8 @@ const products = [
       'Coated stainless steel cable with a composite carabiner. The simulated tether adapts to the discipline.'],
   ],
   [
-    ['Equalization Academy', 'Freediving nose clip', 'https://www.equalizationacademy.com/shop'],
+    ['Equalization Academy', 'Freediving nose clip', 'https://www.equalizationacademy.com/shop',
+      'The original clip came with an adjustable cord. The equipment catalog includes discontinued items.'],
     ['Apneautic', 'Nose Clip Pro'],
   ],
   [
@@ -247,6 +251,8 @@ export const gear = slots.flatMap(([slot, base, stat, top], s) =>
     }
   }),
 )
+// A second free fit, without renumbering any previous product or changing its bonuses.
+gear.push({ ...gear.find(g => g.id === '2-0'), id: clubGoggles, name: 'Club fluid goggles', color: 0x89cedc })
 export function applies(s, ev) {
   return [
     ev.style === 'bi',
@@ -264,6 +270,7 @@ export function applies(s, ev) {
   ][s]
 }
 export function extendKit(state) {
+  if (!state.owned.includes(clubGoggles)) state.owned.push(clubGoggles)
   for (let i = 0; i < slots.length; i++) {
     const id = i + '-0'
     if (!state.owned.includes(id)) state.owned.push(id)
@@ -290,12 +297,11 @@ export function loadout(state, ev, site = sites[state.site] || sites[0]) {
     buoyModel: set[10].model,
     suit: set[3].color,
     watch: set[4].price ? set[4].color : 0xffc435,
-    mask: set[2].color,
+    ...eyewear(set[2], set[6], ev.pool),
     fin: set[+(ev.style === 'mono')].color,
     strap: set[5].color,
     collar: fit.neckKg ? (set[8].price ? set[8].color : 0x26333c) : null,
     belt: set[7].price ? set[7].color : 0x070d12,
-    clip: ev.pool && set[6].price ? set[6].color : null,
   }
   for (const g of set) {
     if (!applies(g.s, ev) || (g.s === 7 && !fit.beltKg) || (g.s === 8 && !fit.neckKg)) continue
@@ -317,7 +323,7 @@ export function fresh() {
   const kit = slots.map((_, i) => i + '-0')
   return {
     credits: 1250,
-    owned: [...kit],
+    owned: [...kit, clubGoggles],
     equipped: kit,
     site: 0,
     code: 'CWTB',

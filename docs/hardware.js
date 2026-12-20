@@ -1,6 +1,7 @@
 import { skyCode } from './horizon.js'
 import { logAt } from './drift.js'
 import { strapMotion } from './strap.js'
+import { FLUID, MEMBRANE } from './eyewear.js'
 import * as T from './assets/three.module.min.js'
 import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.js'
 const { PI, sin, cos } = Math
@@ -161,12 +162,16 @@ export function batch(carrier, sea, select = () => true) {
   return mesh(carrier, dst, m)
 }
 
-function optical(body, side) {
-  const { facegear: g, sea, kit } = body
+function optical(g, sea, kit, side) {
+  const compact = !!kit.optic
+  const fluid = kit.optic === FLUID
+  const membrane = kit.optic === MEMBRANE
   // Closed, swept frame with a flat brow and generous inward cut around
   // the nose pocket. Lens, silicone skirt and keeper share a common outline.
-  const outline = new T.CatmullRomCurve3(
-    [
+  const contour = compact ? [
+      [.013, .003], [.018, .014], [.035, .018], [.052, .015],
+      [.058, .007], [.057, -.006], [.046, -.015], [.030, -.017], [.017, -.011],
+    ] : [
       [0.009, 0.009],
       [0.016, 0.022],
       [0.037, 0.025],
@@ -177,14 +182,17 @@ function optical(body, side) {
       [0.033, -0.026],
       [0.022, -0.024],
       [0.018, -0.013],
-    ].map(([x, y]) => V(side * x, y, 0)),
+    ]
+  const outline = new T.CatmullRomCurve3(
+    contour.map(([x, y]) => V(side * (membrane ? .035 + (x - .035) * 1.1 : x),
+      y * (fluid ? 1.1 : 1), 0)),
     true,
   )
-  const center = V(side * 0.038, 0.74, 0.177)
+  const center = compact ? V(side * .035, .738, .173) : V(side * .038, .74, .177)
   function lensPoint(t, scale, z) {
     const w = outline.getPoint(t)
     const x = (w.x - center.x) * scale + center.x
-    const curve = x * x * 4.55
+    const curve = membrane && z >= .006 ? .004 : x * x * 4.55
     return V(x, center.y + w.y * scale, center.z - curve + z)
   }
   function sweep(material, shape) {
@@ -209,7 +217,11 @@ function optical(body, side) {
   const skirt = sea.mat(0x0b131a, 0.45),
     plastic = sea.mat(0x202e38, 0.66, 0.035)
   const glass = sea.mat(0x0c4b60, 1, 0.12, 3)
-  sweep(skirt, [
+  sweep(skirt, membrane ? [
+    [.92, -.032], [1.19, -.029], [1.21, -.023],
+    [1.01, -.019], [1.16, -.014], [1.02, -.009], [1.15, -.004],
+    [1.11, .003], [1.02, .01], [.94, .01],
+  ] : [
     [0.92, -0.032],
     [1.18, -0.027],
     [1.15, -0.018],
@@ -229,15 +241,22 @@ function optical(body, side) {
     [1.075, 0.01],
     [1.031, 0.0124],
   ])
-  sweep(glass, [
+  sweep(glass, fluid ? [
+    [.94, .008], [.81, .013], [.57, .017], [.31, .020], [0, .021],
+  ] : membrane ? [[.94, .009], [0, .009]] : [
     [0.94, 0.008],
     [0.79, 0.0097],
     [0.53, 0.011],
     [0.15, 0.0118],
     [0, 0.0119],
   ])
-  cube(g, skirt, side * 0.073, 0.738, 0.139, 0.012, 0.021, 0.035)
-  cube(g, plastic, side * 0.079, 0.739, 0.139, 0.006, 0.013, 0.028)
+  if (compact) {
+    ell(g, skirt, side * .065, .735, .152, .009, .013, .013)
+    cube(g, plastic, side * .071, .734, .151, .006, .018, .010)
+  } else {
+    cube(g, skirt, side * 0.073, 0.738, 0.139, 0.012, 0.021, 0.035)
+    cube(g, plastic, side * 0.079, 0.739, 0.139, 0.006, 0.013, 0.028)
+  }
   for (const bit of [-1, 1]) {
     let pts = []
     for (let i = 0; i <= 18; i++) {
@@ -248,7 +267,7 @@ function optical(body, side) {
         0.06 - 0.114 * sin(a),
       ])
     }
-    line(g, skirt, 0.004, pts, 25, 6).userData.elastic = true
+    line(g, skirt, compact ? .0024 : .004, pts, 25, 6).userData.elastic = true
   }
 }
 // A soft, hollow skirt is narrow at the bridge and flares over the
@@ -302,18 +321,66 @@ function pocket(parent, material) {
   geo.computeVertexNormals()
   mesh(parent, geo, material)
 }
-function headgear(body) {
-  const { sea, kit } = body
-  const head = body.head,
-    origin = body.suit.bones.Head.start
-  body.facegear = group(head)
-  const shell = group(body.facegear)
-  body.facegear = shell
-  optical(body, -1)
-  optical(body, 1)
+// The same geometry is used in the inspector and on the exposed nose.
+// The pad surfaces cant inwards to meet the sides of the sculpted nostrils.
+export function noseClip(parent, sea, kit) {
+  const clip = group(parent)
+  clip.name = 'Nose clip'
+  const pad = sea.mat(0x172330, .28)
+  const frame = sea.mat(kit.clip, .68, .065)
+  const metal = sea.mat(0x9baab2, .87)
+  const model = kit.clipModel
+  for (const s of [-1, 1]) {
+    const cushion = ell(clip, pad, s * .0185, .700, .171, .0045, .008, .008, 16)
+    cushion.rotation.y = -s * .48
+    ell(clip, frame, s * .0217, .700, .174, .0037, .0075, .0085, 14).rotation.y = -s * .48
+    if (model) {
+      line(clip, frame, .0035, [
+        [s * .022, .700, .174], [s * .023, .701, .183],
+        [s * .020, .703, .191], [s * .018, .703, .197],
+      ], 10, 9)
+      cube(clip, frame, s * .018, .703, .197, .009, .011, .009)
+      for (const i of [-1, 0, 1])
+        cube(clip, pad, s * .018, .703 + i * .0024, .2016, .006, .0007, .0008)
+    }
+  }
+  if (model === 2) {
+    for (const y of [.701, .705]) cyl(clip, metal, .003, y, .197, .0014, .061).rotation.z = PI / 2
+    ell(clip, frame, .033, .703, .197, .002, .005, .003)
+  } else if (model) {
+    cube(clip, pad, .004, .703, .197, .060, .005, .004)
+    for (let i = 0; i < 7; i++) cube(clip, metal, .024 + i * .0015, .7054, .197, .0006, .001, .004)
+  } else {
+    line(clip, frame, .0026, [
+      [-.022,.700,.174], [-.021,.703,.186], [-.014,.709,.192], [0,.712,.193],
+      [.014,.709,.192], [.021,.703,.186], [.022,.700,.174],
+    ], 26, 9)
+  }
+  return clip
+}
+
+export function faceShell(shell, sea, kit) {
+  optical(shell, sea, kit, -1)
+  optical(shell, sea, kit, 1)
   const dark = sea.mat(0x101923, 0.5)
   const hard = sea.mat(0x212f3d, 0.63)
   const trim = sea.mat(kit.mask || 0x42dad7, 0.65, 0.27)
+  if (kit.optic) {
+    line(shell, hard, .0027, [
+      [-.016,.742,.181], [-.008,.744,.184], [0,.744,.185],
+      [.008,.744,.184], [.016,.742,.181],
+    ], 14, 8)
+    if (kit.clip) {
+      noseClip(shell, sea, kit)
+      // Short keeper from the clip to the lower rim. Both leave the face
+      // together and the clip stays attached in the carrying hand.
+      line(shell, dark, .00084, [
+        [-.022, .700, .177], [-.032, .695, .174], [-.044, .699, .168],
+        [-.049, .710, .166], [-.048, .722, .166],
+      ], 18, 5)
+    }
+    return
+  }
   pocket(shell, dark)
   line(
     shell,
@@ -341,15 +408,14 @@ function headgear(body) {
     12,
     7,
   )
-  if (kit.clip) {
-    line(shell, sea.mat(kit.clip, 0.76, 0.47), 0.0037, [
-      [-0.022, 0.701, 0.182],
-      [-0.021, 0.702, 0.204],
-      [0, 0.707, 0.207],
-      [0.022, 0.702, 0.205],
-      [0.022, 0.701, 0.182],
-    ])
-  }
+}
+function headgear(body) {
+  const { sea, kit } = body
+  const head = body.head,
+    origin = body.suit.bones.Head.start
+  body.facegear = group(head)
+  const shell = group(body.facegear)
+  faceShell(shell, sea, kit)
   if (!body.safety) {
     const elastic = (o) => o.userData.elastic
     const combined = batch(shell, sea, elastic)
@@ -357,7 +423,6 @@ function headgear(body) {
   }
   batch(shell, sea)
   shell.position.copy(origin).negate()
-  body.facegear = shell.parent
   // Worn and hand-held versions share their material and geometry.
   if (!body.safety) {
     body.heldMask = body.facegear.clone()

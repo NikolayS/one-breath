@@ -28,6 +28,7 @@ import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor,
 import { sites, tour, guide, links, wisdom } from './world.js'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './equipment.js'
+import { faceItem, facePreview, lensStyle } from './eyewear.js'
 import { brands, brandNotes } from './brands.js'
 import { atlas, likeness } from './atlas.js'
 import { portraits } from './portraits.js'
@@ -556,7 +557,7 @@ function setup(first = true, previousTarget = null) {
         const system = rulesFor(name)
         return '<label><input type="radio" name="system" value="' + name + '"' +
           (name === c.system ? ' checked' : '') + '><span>' + name + ' · ' + system.seconds +
-          ' s</span><small>' + (system.handOnly ? 'Hand signal' : 'Mask, hand, voice') + '</small></label>'
+          ' s</span><small>' + (system.handOnly ? 'Hand signal' : 'Face gear, hand, voice') + '</small></label>'
       }).join('') +
       '</fieldset>' +
       (!e.pool && !s.indoor
@@ -1039,7 +1040,7 @@ const controls = [
   ],
   [
     '1 2 3',
-    'Choose a surface protocol in Dive setup. AIDA uses 1, 2, 3 for mask, OK sign and “I’m OK” within 15 seconds. CMAS uses 1 for the OK sign within 20 seconds.',
+    'Choose a surface protocol in Dive setup. AIDA uses 1, 2, 3 for removing face gear, the OK sign and “I’m OK” within 15 seconds. CMAS uses 1 for the OK sign within 20 seconds.',
   ],
   [
     'C',
@@ -1140,7 +1141,9 @@ async function applyAtSurface(plan) {
     const oldItem = before.gear.stowed?.id
     const item = gear.find(g => g.id === next.gear.stowed?.id && g.id !== oldItem)
     const target = next.code + ' · ' + pretty(next.code, next.target)
-    const fitting = before.e.lanyard !== next.e.lanyard ? ' · Lanyard at ' + next.e.lanyard : ''
+    const fitting = (before.e.lanyard !== next.e.lanyard ? ' · Lanyard at ' + next.e.lanyard : '') +
+      (next.gear.optic !== before.gear.optic || next.gear.clip !== before.gear.clip
+        ? next.gear.clip ? ' · Goggles & nose clip' : ' · Mask' : '')
     notify(plan.retuned ? kitLabel(next.gear, next.e) + fitting : item ? item.name + (next.pool ? ' left at the wall' : ' clipped to the buoy') + fitting :
       target + fitting + (plan.fins && oldItem === plan.fins.id ? ' · ' + plan.fins.name : ''))
   } catch (error) {
@@ -1459,7 +1462,7 @@ function loop(ts) {
       const caption = speak
         ? '“I’m OK”'
         : !dive.rules.handOnly && dive.surfaceTime + dive.presentation < sign
-          ? 'Mask off'
+          ? (dive.gear.clip ? 'Face clear' : 'Mask off')
           : 'OK signal'
       if (caption !== lastPrompt) {
         $('#trainer').textContent = lastPrompt = caption
@@ -1794,12 +1797,13 @@ function drawHud() {
   } else if (protocol) {
     title = d.rules.name + ' · Surface protocol'
     hint = d.rules.handOnly ? 'Show the judge the OK hand signal.' :
-      ['Remove your diver’s mask.', 'Give the OK hand signal.', 'Confirm with “I’m OK”.'][d.protocol]
+      [d.gear.clip ? 'Remove goggles and nose clip.' : 'Remove your diver’s mask.',
+        'Give the OK hand signal.', 'Confirm with “I’m OK”.'][d.protocol]
     $('#surfaceSignals').hidden = false
     if (!$('#signalTime'))
       $('#surfaceSignals').innerHTML =
         '<strong id="signalTime"></strong><div class="signalButtons">' +
-        (d.rules.handOnly ? ['Show OK'] : ['Remove mask', 'Show OK', 'Say “I’m OK”'])
+        (d.rules.handOnly ? ['Show OK'] : [d.gear.clip ? 'Remove both' : 'Remove mask', 'Show OK', 'Say “I’m OK”'])
           .map((x, i) => btn('signal.' + i, keycap(i + 1) + x, 'secondary'))
           .join('') +
         '</div>'
@@ -2328,7 +2332,7 @@ function protocolSummary(l) {
   if (!l.surface) return ''
   const rules = rulesFor(l.system)
   const parts = rules.handOnly ? [['Hand OK', l.surface.hand]] : [
-    ['Mask off', l.surface.mask],
+    [l.kit?.clip || events[l.code]?.pool ? 'Face clear' : 'Mask off', l.surface.mask],
     ['Hand OK', l.surface.hand],
     ['“I’m OK”', l.surface.voice],
   ]
@@ -2571,8 +2575,9 @@ function logbook(which) {
   }
   pageOf('log', html,tab)
 }
+const modelled = g => g.s === 1 || g.id === '10-2' || faceItem(g)
 const productPhoto = (g) => {
-  if (g.s === 1 || g.id === '10-2') return '<div class="productPhoto finTile" data-fin="' + g.id + '"></div>'
+  if (modelled(g)) return '<div class="productPhoto finTile" data-fin="' + g.id + '"></div>'
   const i = g.model
   const file = g.s > 8 ? 'expedition' : ['shop', 'sport', 'pro', 'elite', 'shop', 'sport', 'elite', 'pro'][i]
   const hue = g.s > 8 ? 0 : [0, 0, 0, 0, 41, 71, -13, -18][i] + Math.floor(+g.id.split('-')[1] / 8) * 23
@@ -2633,7 +2638,9 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
     '</div>' +
     '<div class="spread wrapRow gearInfo"><p class="sub">' +
     (s === -1
-      ? state.code + ' · ' + (kitEffects(perks) || 'Standard kit') + '<br>' + kitLabel(perks, events[state.code])
+      ? state.code + ' · ' + (kitEffects(perks) || 'Standard kit') + '<br>' + kitLabel(perks, events[state.code]) +
+        '<br>' + (events[state.code].pool && !lensStyle(kit[2].id) ? 'Swim goggles' : esc(kit[2].name)) +
+        (perks.clip ? ' · ' + esc(kit[6].name) : ' · Clip stowed')
       : s === -2
         ? 'Shop all 12 equipment categories.'
         : slots[s][4] + ' · Equipped with ' + kit[s].brand + ' ' + kit[s].name) +
@@ -2666,7 +2673,8 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
               if (shopFilter === 'Affordable' && (g.price > state.credits || state.owned.includes(g.id)))
                 return false
               if (shopFilter === 'Owned' && !state.owned.includes(g.id)) return false
-              if (shopFilter.startsWith('For ') && !applies(g.s, events[state.code])) return false
+              if (shopFilter.startsWith('For ') && !applies(g.s, events[state.code]) &&
+                g.s !== 6 && !lensStyle(g.id)) return false
               return folded([g.slot, g.brand, g.name, description(g)].join(' ')).includes(q)
             })
             .sort((a, b) => a.s - b.s || a.price - b.price)
@@ -2709,7 +2717,7 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
           )
         })
         .join('') || '<p class="blank">No matching gear. Try another filter.</p>'
-    const fins = list.filter((g) => g.s === 1 || g.id === '10-2')
+    const fins = list.filter(modelled)
     if (fins.length) {
       const host = $('.shopGrid')
       import('./fin-view.js').then(({ catalogue }) => catalogue(host, fins)).catch(() => {})
@@ -2732,12 +2740,12 @@ function withItem(g) {
   test.equipped[g.s] = g.id
   return test
 }
-const gearInspector = buoy => `<div class="finShowroom"><div id="finStage" class="finStage"><small>Drag to rotate</small></div>
+const gearInspector = (buoy, mono) => `<div class="finShowroom"><div id="finStage" class="finStage"><small>Drag to rotate</small></div>
   <div class="finAngles" role="group" aria-label="Equipment views">
    <button data-angle="front" aria-pressed="true">${buoy ? 'Top' : 'Front'}</button>
    <button data-angle="side" aria-pressed="false">Side</button>
    <button data-angle="back" aria-pressed="false">${buoy ? 'Base' : 'Back'}</button>
-   ${buoy ? '' : '<button data-flex aria-pressed="false">Flex</button>'}
+   ${mono ? '<button data-flex aria-pressed="false">Flex</button>' : ''}
   </div></div>`
 async function product(id) {
   share('gear',id)
@@ -2748,17 +2756,17 @@ async function product(id) {
   const test = withItem(g)
   const mono = g.s === 1
   const buoy = g.id === '10-2'
-  const model = mono || buoy
+  const model = modelled(g)
   const ev = events[state.code]
   const proposed = loadout(test, ev).perks
   const diff = kitEffects(proposed, loadout(state, ev).perks)
   const inactive = (g.s === 7 && !proposed.beltKg) || (g.s === 8 && !proposed.neckKg)
-  const compare = !applies(g.s, ev) ? 'Inactive in this event' : inactive
+  const compare = !applies(g.s, ev) ? 'No bonus in this event' : inactive
     ? 'Set a weight in Tune kit to use this item' : diff || 'No change in stats'
   show(
     'item',
     g.name,
-    (model ? '<div class="finDetail">' + gearInspector(buoy) : '') +
+    (model ? '<div class="finDetail">' + gearInspector(buoy, mono) : '') +
       '<div class="stack">' +
       (model ? '' : productPhoto(g)) +
       '<div class="spread wrapRow">'+label(g.brand + ' · ' + g.slot)+copyAction()+'</div>' +
@@ -2779,7 +2787,10 @@ async function product(id) {
           compare +
           '</p>') +
       (g.ref ? '<p>' + esc(g.ref.note) + ' ' + link(g.ref.source, 'Reference') + '</p>' : '') +
-      (model ? btn('tryGear.' + g.id, icon('play', 18) + (buoy ? 'See it on the water' : 'Watch a dive'), 'secondary') : '') +
+      (g.s === 6 ? '<p>Fitted automatically in the pool. For depth, choose Club fluid goggles under Face gear at the buoy. Keep using Equalize.</p>' :
+        lensStyle(g.id) ? '<p>Your diver wears these with the selected nose clip. Both hands stay free when you tap Equalize.</p>' :
+        g.s === 2 ? '<p>This mask covers the nose. Select goggles to use a clip instead.</p>' : '') +
+      (mono || buoy ? btn('tryGear.' + g.id, icon('play', 18) + (buoy ? 'See it on the water' : 'Watch a dive'), 'secondary') : '') +
       (brandDetails[g.brand]
         ? '<details class="gearFacts"><summary>More about ' +
           esc(g.brand) +
@@ -2808,7 +2819,7 @@ async function product(id) {
     try {
       const { inspectFin } = await import('./fin-view.js')
       if (!host.isConnected || !sheet.open) return
-      studioView = inspectFin(host, {...loadout(test, events.CWT).perks, showFloat:buoy})
+      studioView = inspectFin(host, {...loadout(test, events.CWT).perks, showFloat:buoy, ...facePreview(g)})
     } catch (err) {
       if (!host.isConnected || !sheet.open) return
       const retry = document.createElement('button')

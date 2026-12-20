@@ -34,8 +34,9 @@ const ropeRadius = 0.0105
 
 for (const [code, id, target] of cases) {
   if (codes.length && !codes.includes(code)) continue
-  const w = cameraScene(0)
-  const d = (w.dive = new Dive({ code, target, site: sites[id] }))
+  const d = new Dive({ code, target, site: sites[id] })
+  const w = cameraScene(0, d.gear)
+  w.dive = d
   const movie = timeline(demo(code, id, target, {}))
   const { suit } = w.player
   const { joints, weights } = suit.mesh.geometry.attributes
