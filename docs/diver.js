@@ -26,26 +26,43 @@ function grid(rows, cols) {
   geo.setIndex(ix)
   return geo
 }
-class Bifin {
+// Water and shop use the same cuts. Distances are metres. The first column
+// is the flexible section from our boot to the blade tips. The heel and
+// boot add about 10 cm. Blade widths and length conventions are in the catalog.
+const cuts = {
+  // reach, width, centre notch, blade colour, shoulder transition
+  6:  [.77, .19, .035, 0x1c222a, .29],
+  25: [.48, .20, .013, 0x2f8f9c, .55],
+  26: [.64, .19, .026, 0x788fa0, .37],
+  27: [.64, .19, .026, 0x1b2330, .37],
+  28: [.57, .20, .026, 0x19232b, .41],
+  29: [.77, .19, .035, 0x727e8e, .29],
+  30: [.73, .19, .019, 0x181d26, .42],
+  31: [.73, .19, .019, 0x647783, .42],
+}
+export class Bifin {
   constructor(body, foot) {
     this.geo = grid(33, 17)
+    const cut = cuts[body.kit.bifinVariant]
+    this.model = body.kit.finModel || 0
+    this.length = cut ? cut[0] : .745 * (1 + (this.model % 4) * .022)
     // Vertices in a row share a bending plane. Store the foot-to-tip cut,
     // centre notch and blade camber once, independently of the kick phase.
     this.cut = new Float32Array(33 * 17 * 4)
     for (let j = 0; j <= 32; j++) {
       const t = j / 32
-      const w = 0.048 + 0.057 * smooth(t * 3) + 0.006 * sin(t * PI)
+      const w = cut ? .048 + (cut[1] / 2 - .048) * smooth(t / cut[4]) :
+        .048 + .057 * smooth(t * 3) + .006 * sin(t * PI)
       for (let col = 0; col <= 16; col++) {
         const a = col / 8 - 1
         this.cut.set(
-          [w * a, -0.032 * t ** 9 * (1 - Math.abs(a)), 0.011 * a * a, (0.022 * a) / w],
+          [w * a, -(cut?.[2] ?? .032) * t ** 9 * (1 - Math.abs(a)), 0.011 * a * a, (0.022 * a) / w],
           4 * (17 * j + col),
         )
       }
     }
-    this.model = body.kit.finModel || 0
     this.stiffness = body.kit.flex || 0
-    const color = [0x0b2539, 0x151f2b, 0x171522, 0x9dbac7, 0x0c2342, 0x192427, 0x305163, 0x15141e][this.model]
+    const color = cut?.[3] ?? [0x0b2539, 0x151f2b, 0x171522, 0x9dbac7, 0x0c2342, 0x192427, 0x305163, 0x15141e][this.model]
     this.rail = body.kit.livery ? 0.015 : 0.005
     this.object = mesh(foot, this.geo, body.sea.mat(color, 0.8, 0.067, 1))
     this.object.frustumCulled = false
@@ -63,7 +80,7 @@ class Bifin {
     const { position, normal } = this.geo.attributes
     const left = this.stripes[0].geometry.attributes,
       right = this.stripes[1].geometry.attributes
-    const L = 0.745 * (1 + (this.model % 4) * 0.022)
+    const L = this.length
     let y = 0.084,
       z = -0.019
     for (let j = 0; j <= 32; j++) {

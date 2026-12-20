@@ -1,6 +1,6 @@
 // Stable public fragments. Display text may change independently of links.
 // Personal logs, purchases and competition results never enter the address.
-import { slots } from './equipment.js'
+import { gear, slots } from './equipment.js'
 import { events, range } from './engine.js'
 
 // The browser emits hashchange asynchronously on Back. A screen can redraw
@@ -126,6 +126,12 @@ export function recordAddress(section, filters) {
   const suffix = query.toString()
   return address('records', section) + (suffix ? '?' + suffix : '')
 }
+export function shopAddress(slot, brand, query) {
+  const params = new URLSearchParams()
+  if (brand) params.set('brand', brand)
+  if (query) params.set('q', query)
+  return address('shop', slot) + (params.size ? '?' + params : '')
+}
 export function address(page, option) {
   if (page === 'surface' && option?.code)
     return '#surface-' + option.site + '?' + new URLSearchParams({ code: option.code, target: option.target })
@@ -154,6 +160,12 @@ export function route(hash, current, sites) {
   const key = base.toLowerCase()
   if (tail.length) {
     const params = new URLSearchParams(tail.join('?').slice(0, 1000))
+    if (key === 'shop' || key.startsWith('shop/')) {
+      const target = route('#' + key, current, sites)
+      const brand = params.get('brand') || ''
+      if (!target || target.option === -1 || (brand && !gear.some(g => g.brand === brand))) return null
+      return { ...target, brand, query: (params.get('q') || '').slice(0, 96) }
+    }
     if (/^swim-\d{1,3}$/.test(key)) {
       const site = Number(key.slice(5)), subject = params.get('subject')
       if (!sites[site] || !/^[012]$/.test(subject)) return null

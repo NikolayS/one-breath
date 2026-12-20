@@ -14,7 +14,7 @@ import { outdoor, sceneSite, snapshot } from './conditions.js'
 import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
 import { communities } from './communities.js'
-import { GameHistory, address, route, athleteSlug, recordAddress, setupAddress } from './routes.js'
+import { GameHistory, address, route, athleteSlug, recordAddress, setupAddress, shopAddress } from './routes.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
 import { layerName } from './layers.js'
@@ -29,7 +29,7 @@ import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor,
 import { sites, tour, guide, links, wisdom } from './world.js'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies, studioTiles } from './equipment.js'
-import { faceItem, facePreview, lensStyle } from './eyewear.js'
+import { facePreview, lensStyle } from './eyewear.js'
 import { brands, brandNotes } from './brands.js'
 import { atlas, likeness } from './atlas.js'
 import { portraits } from './portraits.js'
@@ -117,7 +117,7 @@ function setAddress(hash, replace = false) {
 }
 function returnToPage([page, section] = currentPage) {
   if (linking) return
-  const target = page === 'records' && filtered ? filtered : address(page, section)
+  const target = (page === 'records' || page === 'shop') && filtered ? filtered : address(page, section)
   linksHistory.dismiss(target)
 }
 const copyAction = () => btn('copyAddress',icon('link',18)+'Copy link','chip directLink')
@@ -2685,12 +2685,12 @@ function logbook(which) {
   }
   pageOf('log', html,tab)
 }
-const modelled = g => g.s === 1 || g.id === '10-2' || faceItem(g)
+const modelled = g => studioTiles.includes(g.id)
 const productPhoto = (g) => {
   if (modelled(g)) {
     const tile = studioTiles.indexOf(g.id)
     return '<div class="productPhoto finTile" data-fin="' + g.id + '" style="background-position:' +
-      (tile % 4) * 100 / 3 + '% ' + Math.floor(tile / 4) * 25 + '%"></div>'
+      (tile % 4) * 100 / 3 + '% ' + Math.floor(tile / 4) * 100 / (studioTiles.length / 4 - 1) + '%"></div>'
   }
   const i = g.model
   const file = g.s > 8 ? 'expedition' : ['shop', 'sport', 'pro', 'elite', 'shop', 'sport', 'elite', 'pro'][i]
@@ -2716,7 +2716,9 @@ const description = (g) =>
         .map((p) => '+' + p.val + '% ' + bonus[p.stat])
         .join(' · ')
     : 'Standard issue'
-let shopQuery = '',
+const shopBrands = [...new Set(gear.map(g => g.brand))].sort((a, b) => a.localeCompare(b))
+let shopBrand = '',
+  shopQuery = '',
   shopFilter = 'All items'
 const kitEffects = (perks, compare = null) =>
   Object.keys(bonus)
@@ -2736,8 +2738,9 @@ const kitEffects = (perks, compare = null) =>
     })
     .filter(Boolean)
     .join(' · ')
-function shop(s = shopSlot, query = '', filter = 'All items') {
+function shop(s = shopSlot, query = '', filter = 'All items', brand = '') {
   shopSlot = s
+  shopBrand = brand
   shopQuery = query
   shopFilter = filter
   const { set: kit, perks } = loadout(state, events[state.code])
@@ -2758,22 +2761,23 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
       : s === -2
         ? 'Shop all 12 equipment categories.'
         : slots[s][4] + ' · Equipped with ' + kit[s].brand + ' ' + kit[s].name) +
-    '</p><span class="row gold">' +
+    '</p>' + (s === -1 ? '' : '<b class="aqua" id="gearCount"></b>') + '<span class="row gold">' +
     coins(state.credits) +
     ' credits</span></div>' +
     (s === -1
       ? ''
-      : '<div class="filters"><input type="search" aria-label="Find gear" id="gearQuery" placeholder="Search all gear by brand or model" value="' +
+      : '<div class="filters shopFilters"><input type="search" aria-label="Find gear" maxlength="96" id="gearQuery" placeholder="Search all gear by brand or model" value="' +
         esc(query) +
         '">' +
+        select('gearBrand', [['', 'All brands'], ...shopBrands], brand, 'Filter by brand') +
         select(
           'gearFilter',
           ['All items', 'Affordable', 'Owned', 'For ' + state.code],
           filter,
           'Shop filter',
         ) +
-        '<b class="aqua" id="gearCount"></b></div>') +
-    '<div class="shopGrid"></div><p class="sub">Illustrative equipment artwork. Prices, colors and performance bonuses are game values. No purchases with real money or endorsements.</p>'
+        '</div>') +
+    '<div class="shopGrid"></div><p class="sub">Credits only. Prices use a December 2026 snapshot of product listings, including past models and sale prices. Estimates use comparable gear. Artwork and bonuses are illustrative. No endorsements.</p>'
   pageOf('shop', html,s)
   function refresh() {
     const q = folded(shopQuery).trim(),
@@ -2784,6 +2788,7 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
         : gear
             .filter((g) => {
               if (!all && g.s !== s) return false
+              if (shopBrand && g.brand !== shopBrand) return false
               if (shopFilter === 'Affordable' && (g.price > state.credits || state.owned.includes(g.id)))
                 return false
               if (shopFilter === 'Owned' && !state.owned.includes(g.id)) return false
@@ -2793,6 +2798,8 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
             })
             .sort((a, b) => a.s - b.s || a.price - b.price)
     if (s !== -1) {
+      filtered = shopAddress(s, shopBrand, shopQuery)
+      setAddress(filtered, true)
       $('.gearInfo p').textContent = all
         ? 'Shop all 12 equipment categories.'
         : slots[s][4] + ' · Equipped with ' + kit[s].brand + ' ' + kit[s].name
@@ -2833,6 +2840,10 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
         .join('') || '<p class="blank">No matching gear. Try another filter.</p>'
   }
   if (s !== -1) {
+    $('#gearBrand').onchange = (ev) => {
+      shopBrand = ev.target.value
+      refresh()
+    }
     $('#gearQuery').oninput = (ev) => {
       shopQuery = ev.target.value
       refresh()
@@ -2844,17 +2855,28 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
   }
   refresh()
 }
+function priceReference({ listing, ref, price }) {
+  if (!listing) return ''
+  const { amount, currency, source, estimated, note } = listing
+  const value = amount.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })
+  const basis = estimated ? 'Comparable' : 'Reference'
+  const text = [ref?.note, note].filter(Boolean).map(esc).join(' ')
+  const spec = ref && ref.source !== source ? ' ' + link(ref.source, 'Model details') : ''
+  return '<div class="priceBasis"><div class="spread wrapRow"><span class="gold">' +
+    coins(price) + ' credits</span>' + link(source, basis + ' · ' + currency + ' ' + value) +
+    '</div>' + (text || spec ? '<small>' + text + spec + '</small>' : '') + '</div>'
+}
 function withItem(g) {
   const test = { ...state, equipped: [...state.equipped], owned: [...state.owned, g.id] }
   test.equipped[g.s] = g.id
   return test
 }
-const gearInspector = (buoy, mono) => `<div class="finShowroom"><div id="finStage" class="finStage"><small>Drag to rotate</small></div>
+const gearInspector = (buoy, fins) => `<div class="finShowroom"><div id="finStage" class="finStage"><small>Drag to rotate</small></div>
   <div class="finAngles" role="group" aria-label="Equipment views">
    <button data-angle="front" aria-pressed="true">${buoy ? 'Top' : 'Front'}</button>
    <button data-angle="side" aria-pressed="false">Side</button>
    <button data-angle="back" aria-pressed="false">${buoy ? 'Base' : 'Back'}</button>
-   ${mono ? '<button data-flex aria-pressed="false">Flex</button>' : ''}
+   ${fins ? '<button data-flex aria-pressed="false">Flex</button>' : ''}
   </div></div>`
 async function product(id) {
   share('gear',id)
@@ -2863,8 +2885,8 @@ async function product(id) {
     equipped = state.equipped[g.s] === id
   const current = gear.find((x) => x.id === state.equipped[g.s])
   const test = withItem(g)
-  const mono = g.s === 1
-  const buoy = g.id === '10-2'
+  const fins = g.s === 1 || (g.s === 0 && modelled(g))
+  const buoy = g.s === 10 && modelled(g)
   const model = modelled(g)
   const ev = events[state.code]
   const proposed = loadout(test, ev).perks
@@ -2875,7 +2897,7 @@ async function product(id) {
   show(
     'item',
     g.name,
-    (model ? '<div class="finDetail">' + gearInspector(buoy, mono) : '') +
+    (model ? '<div class="finDetail">' + gearInspector(buoy, fins) : '') +
       '<div class="stack">' +
       (model ? '' : productPhoto(g)) +
       '<div class="spread wrapRow">'+label(g.brand + ' · ' + g.slot)+copyAction()+'</div>' +
@@ -2895,11 +2917,11 @@ async function product(id) {
           ' · ' +
           compare +
           '</p>') +
-      (g.ref ? '<p>' + esc(g.ref.note) + ' ' + link(g.ref.source, 'Reference') + '</p>' : '') +
+      priceReference(g) +
       (g.s === 6 ? '<p>Fitted automatically in the pool. For depth, choose Club fluid goggles under Face gear at the buoy. Keep using Equalize.</p>' :
         lensStyle(g.id) ? '<p>Your diver wears these with the selected nose clip. Both hands stay free when you tap Equalize.</p>' :
         g.s === 2 ? '<p>This mask covers the nose. Select goggles to use a clip instead.</p>' : '') +
-      (mono || buoy ? btn('tryGear.' + g.id, icon('play', 18) + (buoy ? 'See it on the water' : 'Watch a dive'), 'secondary') : '') +
+      (fins || buoy ? btn('tryGear.' + g.id, icon('play', 18) + (buoy ? 'See it on the water' : 'Watch a dive'), 'secondary') : '') +
       (brandDetails[g.brand]
         ? '<details class="gearFacts"><summary>More about ' +
           esc(g.brand) +
@@ -2908,7 +2930,6 @@ async function product(id) {
           '</details>'
         : '') +
       '<p class="sub">' +
-      (g.price && (owned || state.credits < g.price) ? 'Shop price ' + n(g.price) + ' · ' : '') +
       'Balance ' + n(state.credits) +
       ' credits' +
       (owned || state.credits < g.price ? '' : ' · After purchase ' + n(state.credits - g.price)) +
@@ -2929,7 +2950,9 @@ async function product(id) {
     try {
       const { inspectFin } = await import('./fin-view.js')
       if (!host.isConnected || !sheet.open) return
-      studioView = inspectFin(host, {...loadout(test, events.CWT).perks, showFloat:buoy, ...facePreview(g)})
+      const showPair = g.s === 0
+      studioView = inspectFin(host, { ...loadout(test, showPair ? events.CWTB : events.CWT).perks,
+        showPair, showFloat: buoy, ...facePreview(g) })
     } catch (err) {
       if (!host.isConnected || !sheet.open) return
       const retry = document.createElement('button')
@@ -2966,10 +2989,10 @@ function more(a, b) {
     const l = state.logs[+b]
     show('entry', upper(l.card) + ' card', resultBody(l))
   }
-  if (a === 'slot') shop(+b)
+  if (a === 'slot') shop(+b, '', 'All items', +b === -1 ? '' : shopBrand)
   if (a === 'brand') {
     close()
-    return shop(-2, brands[+b].name)
+    return shop(-2, '', 'All items', brands[+b].name)
   }
   if (a === 'item') product(b)
   if (a === 'tryGear')
@@ -2984,7 +3007,7 @@ function more(a, b) {
     if (buy(state, b)) {
       save()
       close()
-      shop(shopSlot, shopQuery, shopFilter)
+      shop(shopSlot, shopQuery, shopFilter, shopBrand)
       page.scrollTop = keep
       notify(gear.find((g) => g.id === b).name + ' equipped')
     }
@@ -3411,7 +3434,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
         ? 'DYN'
         : 'CWT'
       : fin
-        ? 'CWT'
+        ? fin.s === 0 ? 'CWTB' : 'CWT'
         : previewSite
           ? place.pool
             ? 'DYNB'
@@ -3794,7 +3817,7 @@ async function workshop() {
     state.tune = { ...draft }
     save()
     close()
-    shop(shopSlot, shopQuery, shopFilter)
+    shop(shopSlot, shopQuery, shopFilter, shopBrand)
     page.scrollTop = keep
     notify('Tuning saved for compatible gear')
   }
@@ -3895,6 +3918,7 @@ async function followLink() {
       return setup(false, target.previousTarget)
     }
     if (page==='records') return resultsPage(option,target.filters)
+    if (page==='shop') return shop(option, target.query, 'All items', target.brand)
     if (page === 'progress') {
       resultsPage(result.history ? 'Record history' : 'Leading marks', {
         discipline: result.disc, federation: result.org, division: result.sex,
@@ -3906,7 +3930,14 @@ async function followLink() {
       return directory.person(athletesByName.get(option))
     }
     if(page==='gear'){
-      shop(item.s)
+      // Forward and reload can reopen a product from a filtered shelf.
+      // A shared product link starts on the item's own shelf.
+      const parent = history.state?.oneBreathParent
+      const shelf = typeof parent === 'string' && parent.startsWith('#shop') &&
+        route(parent, state.site, sites)
+      if (shelf?.page === 'shop' && shelf.option !== -1)
+        shop(shelf.option, shelf.query, 'All items', shelf.brand)
+      else shop(item.s)
       return product(item.id)
     }
     if (page === 'site') return selectSite(option)

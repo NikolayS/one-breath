@@ -2,7 +2,7 @@ import * as T from './assets/three.module.min.js'
 import { common, vertex, vec, mesh, cyl, group, line, ell, V, connect } from './ocean.js'
 import { batch } from './hardware.js'
 import { smooth } from './engine.js'
-import { compactFloat, coreFloat, coreSection } from './float-fit.js'
+import { floatCover, coreFloat, coreSection } from './float-fit.js'
 
 // Printed detail is shared around the four panels of the cover. The weave
 // is filtered independently so it does not shimmer in the chase camera.
@@ -116,13 +116,13 @@ export function palmRestGeometry() {
   g.computeVertexNormals()
   return g
 }
-export function coreShell() {
+export function coreShell(dimensions = coreFloat) {
   const g = new T.TorusGeometry(.30,.05,48,96)
   const {position:p,normal:n} = g.attributes
   for (let j=0;j<=48;j++){
     const b=j*Math.PI/24
-    const [r,h]=coreSection(b)
-    const [x1,y1]=coreSection(b-.001),[x2,y2]=coreSection(b+.001)
+    const [r,h]=coreSection(b, dimensions)
+    const [x1,y1]=coreSection(b-.001, dimensions),[x2,y2]=coreSection(b+.001, dimensions)
     const nv=V(y2-y1,x1-x2,0).normalize()
     for(let i=0;i<=96;i++){
       const a=i*Math.PI/48,k=j*97+i
@@ -133,15 +133,16 @@ export function coreShell() {
   return g
 }
 
-export function coreFittings(float, fittings, black, metal, sea) {
-  const {inner,handles,drains}=coreFloat
+export function coreFittings(float, fittings, black, metal, sea, dimensions = coreFloat) {
+  const {outer,inner,handles,drains}=dimensions
+  const centre = (outer + inner) / 4
   const polar = (a,r,y) => [r*Math.sin(a), y, r*Math.cos(a)]
   for(let i=0;i<handles;i++){
     // The palm lands on the clear segment between two handle roots.
     const a=2.125+(i+.5)*Math.PI*2/handles
     const grip=Array.from({length:13},(_,j)=>{
       const u=j/12
-      return polar(a+.36*(u-.5),.304,.111+.033*Math.sin(Math.PI*u)**.66)
+      return polar(a+(handles === 6 ? .54 : .36)*(u-.5),centre+.004,.111+.033*Math.sin(Math.PI*u)**.66)
     })
     line(fittings,black,.009,grip,14,7)
     for(const end of [grip[0],grip.at(-1)]){
@@ -150,7 +151,7 @@ export function coreFittings(float, fittings, black, metal, sea) {
   }
   for(let i=0;i<drains;i++){
     const a=i*2*Math.PI/drains
-    const hole=polar(a,.349,-.041)
+    const hole=polar(a,outer/2-.001,-.041)
     const grommet=mesh(fittings,new T.TorusGeometry(.007,.0017,5,10),metal,...hole)
     grommet.rotation.set(.13,a,0,'YXZ')
     ell(fittings,black,...hole,.0065,.0065,.002,8).quaternion.copy(grommet.quaternion)
@@ -175,11 +176,12 @@ export function coreFittings(float, fittings, black, metal, sea) {
   const bag=mesh(float,new T.CircleGeometry(inner/2+.003,64),net,0,.064,0)
   bag.rotation.x=-Math.PI/2
   mesh(fittings,new T.TorusGeometry(inner/2,.007,6,64),black,0,.064,0).rotation.x=Math.PI/2
-  line(fittings,black,.005,[[.181,.068,-.163],[.154,.069,-.145],[.149,.069,-.157]],6,6)
+  line(fittings,black,.005,[[.181,.068,-.163],[.154,.069,-.145],[.149,.069,-.157]]
+    .map(([x,y,z])=>[x*inner/.5,y,z*inner/.5]),6,6)
   line(fittings,metal,.004,[[-.023,-.082,0],[-.023,-.117,0],[0,-.128,0],[.023,-.117,0],[.023,-.082,0]],15,7)
   for(let i=0;i<4;i++) {
     const a=i*Math.PI/2
-    connect(cyl(fittings,black,0,0,0,.012,1,.012,6),V(...polar(a,.288,-.077)),V(0,-.09,0))
+    connect(cyl(fittings,black,0,0,0,.012,1,.012,6),V(...polar(a,centre-.012,-.077)),V(0,-.09,0))
   }
 }
 export function flotation(r, world, black, metal) {
@@ -187,7 +189,7 @@ export function flotation(r, world, black, metal) {
   const float = (world.buoy = group(r))
   const palm = (world.palm = V()),
     watch = (world.watch = V())
-  const compact = compactFloat(d.gear)
+  const compact = floatCover(d.gear)
   const cover = new T.ShaderMaterial({
     defines: compact ? {COMPACT:1} : {},
     uniforms: {
@@ -200,11 +202,11 @@ export function flotation(r, world, black, metal) {
     vertexShader: vertex,
     fragmentShader: nylon,
   })
-  const skin = mesh(float, compact ? coreShell() : new T.TorusGeometry(0.465, 0.154, 40, 96), cover, 0, 0.014, 0)
+  const skin = mesh(float, compact ? coreShell(compact) : new T.TorusGeometry(0.465, 0.154, 40, 96), cover, 0, 0.014, 0)
   skin.rotation.x = Math.PI / 2
   const fittings = group(float)
   if(compact){
-    coreFittings(float,fittings,black,metal,sea)
+    coreFittings(float,fittings,black,metal,sea,compact)
     batch(fittings,sea)
     return
   }

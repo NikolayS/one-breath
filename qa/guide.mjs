@@ -3,9 +3,13 @@ import assert from 'node:assert/strict'
 import { data, mountGuide } from '../docs/guide/content.js'
 import { records, recordNotes } from '../docs/records.js'
 import { lookupResult } from '../docs/progression.js'
+import { gear } from '../docs/equipment.js'
 
 // Inline the same page and data served on Pages so the guide also works on file://.
 const playable = data['All sites'].map((site) => site.venue)
+const listed = data.Brands.flatMap(b => b.more)
+assert.equal(listed.length, gear.filter(g => g.brand !== 'One Breath').length)
+assert(listed.every(([, description, source]) => description.includes(' credits') && source.startsWith('https://')))
 assert.equal(new Set(playable).size, 70)
 assert(playable.every((i) => Number.isInteger(i) && i >= 0 && i <= 70 && i !== 4))
 assert(data['Deep pools'].every((s) => playable.includes(s.venue)))

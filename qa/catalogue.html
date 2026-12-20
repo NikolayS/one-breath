@@ -7,8 +7,8 @@
   canvas {width: 100%; display: block; margin-top: 1rem}
 </style>
 <h1>Gear shop</h1>
-<a download="kit-studio.webp">Rendering the studio models…</a>
-<canvas width="1600" height="2000"></canvas>
+<a download="kit-studio-2.webp">Rendering the studio models…</a>
+<canvas width="1600" height="4000"></canvas>
 <script type="module">
   // Render once when the assets change. This page uses only the original
   // game geometry and the same WebGL materials as the interactive viewer.
@@ -21,11 +21,14 @@
   const ctx = canvas.getContext('2d', { alpha: false })
   const renderer = new WebGLRenderer({ antialias: true, alpha: true })
   const size = canvas.width / 4
+  canvas.height = size * Math.ceil(studioTiles.length / 4)
   ctx.imageSmoothingQuality = 'high'
   for (const [index, id] of studioTiles.entries()) {
     const item = gear.find(g => g.id === id)
     const view = showroom({
       ...facePreview(item), showFloat: item.s === 10, finModel: item.model,
+      buoy: item.id === '10-2' ? 0xff651c : item.color, buoyModel: item.model,
+      showPair: item.s === 0, bifinVariant: Number(id.split('-')[1]),
       finVariant: Number(id.split('-')[1]), fin: item.color,
     }, renderer, true)
     const yaw = item.s === 2 ? -.61 : -.255
@@ -53,6 +56,6 @@
   }
   renderer.dispose()
   const save = document.querySelector('a')
-  save.href = canvas.toDataURL('image/webp', .945)
-  save.textContent = 'Save kit-studio.webp'
+  save.href = canvas.toDataURL('image/webp', .90)
+  save.textContent = 'Save kit-studio-2.webp'
 </script>

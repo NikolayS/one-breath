@@ -46,7 +46,7 @@ state.credits = 100000
 const seen = new Set()
 for (const mask of gear.filter(g => g.s === 2)) {
   assert(buy(state, mask.id))
-  const style = mask.id === '2-7' ? MEMBRANE : ['2-6', clubGoggles].includes(mask.id) ? FLUID : MASK
+  const style = ['2-7', '2-10'].includes(mask.id) ? MEMBRANE : ['2-6', clubGoggles].includes(mask.id) ? FLUID : MASK
   for (const clip of gear.filter(g => g.s === 6)) {
     assert(buy(state, clip.id))
     for (const code of ['CWT', 'DYN']) {

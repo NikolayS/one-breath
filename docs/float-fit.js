@@ -5,10 +5,18 @@ export const coreFloat = {
   outer: .70, inner: .50, height: .20, handles: 8, drains: 8,
   shiftX: -.195, shiftZ: .099, gripY: -.0221,
 }
-export const compactFloat = gear => gear?.buoyModel === 2
-export const coreSection = t => {
+// Keep a common contact patch centred at the swimmer's palm. The 2bFree
+// outer diameter and top grip count are published, the inner cut is a fit.
+const covers = {
+  2: coreFloat,
+  3: { outer: .8, inner: .45, height: .2, handles: 6, drains: 8 },
+  4: { outer: .73, inner: .48, height: .2, handles: 8, drains: 8 },
+}
+export const floatCover = gear => covers[gear?.buoyModel]
+export const compactFloat = gear => !!floatCover(gear)
+export const coreSection = (t, dimensions = coreFloat) => {
   // The stiff fabric forms a round-shouldered, nearly vertical collar.
   const arc = x => Math.sign(x) * Math.abs(x) ** .59
-  const {outer, inner, height} = coreFloat
+  const {outer, inner, height} = dimensions
   return [(outer+inner)/4 + (outer-inner)/4*arc(Math.cos(t)), height/2*arc(Math.sin(t))]
 }

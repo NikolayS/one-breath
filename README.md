@@ -209,7 +209,7 @@ Select the four-corner **Photo mode** icon or press **H** in preparation or a re
 
 The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](https://www.molchanovs.com/products/pro-monofin-4x-carbon). Its 70 cm width, 73 cm length and 30° pockets represent one configuration. Compare the [Leaderfins Hyper Carbon](https://www.leaderfins.com/us/monofins/hyper-carbon-monofin-with-neoprene-socks.html) at approximately 72 × 68 cm with 22° pockets in XL.
 
-All twelve blades on the [monofin shelf](https://nikolays.github.io/one-breath/#shop/monofins) have different outlines. Compare the white rails on the [CETMA TARAS](https://nikolays.github.io/one-breath/#gear/1-6) with the raised ribs on the [Bondarev](https://nikolays.github.io/one-breath/#gear/1-8). Each card shows a studio render of the game's 3D gear. Open it to rotate the model and follow the blade through a kick. The [equipment study](qa/field-study.md#monofins) lists dimensions and visual assumptions. Stiffness, speed bonuses and prices are game values.
+All fifteen blades on the [monofin shelf](https://nikolays.github.io/one-breath/#shop/monofins) have different outlines. Compare the white rails on the [CETMA TARAS](https://nikolays.github.io/one-breath/#gear/1-6) with the raised ribs on the [Bondarev](https://nikolays.github.io/one-breath/#gear/1-8). Each card shows a studio render of the game's 3D gear. Open it to rotate the model and follow the blade through a kick. The [equipment study](qa/field-study.md#monofins) lists dimensions and visual assumptions. Stiffness, speed bonuses and prices are game values.
 
 ## Controls
 
@@ -265,7 +265,17 @@ A first white card at a real location earns a stamp in **Logbook → Passport**.
 - Logbook contains the 10-stage World tour. Each first clear pays a bonus and adds one percentage point of game efficiency up to 10%.
 - Three multi-event championships sit under Logbook → Cups. Earn a white card in each event in Competition or World tour. Depth and Pool count your best points, while Speed counts your fastest time in each event. Receive each medal bonus once, including any lower tiers you skipped.
 - The shop uses game credits only. Search for a model or brand, compare it with the current kit, and buy once to equip it. Equipment bonuses activate by event. Some cosmetic items reward additional credits. Product images are illustrative. Bonuses are game mechanics and make no claims about real product performance.
-- Prices follow the model and type of gear. The Molchanovs [PRO Monofin 4X Carbon](https://www.molchanovs.com/products/pro-monofin-4x-carbon) anchors the scale at 2,000 credits. Its $1,050 list price sets the proportion for the [PRO Bifins 3 Carbon](https://www.molchanovs.com/products/pro-bifins-3-carbon) ($800 → 1,525), [CORE Buoy](https://www.molchanovs.com/products/core-freediving-buoy) ($190 → 360) and [CORE Silicone belt](https://www.molchanovs.com/products/core-silicone-weight-belt) ($45 → 85), rounded to five credits. Other prices include estimates. The catalog does not track live prices or availability.
+- Prices follow the model and type of gear. The Molchanovs [PRO Monofin 4X Carbon](https://www.molchanovs.com/products/pro-monofin-4x-carbon) anchors the scale at 2,000 credits. Its $1,050 list price sets the proportion for the [PRO Bifins 3 Carbon](https://www.molchanovs.com/products/pro-bifins-3-carbon) ($800 → 1,525), [CORE Buoy](https://www.molchanovs.com/products/core-freediving-buoy) ($190 → 360) and [CORE Silicone belt](https://www.molchanovs.com/products/core-silicone-weight-belt) ($45 → 85), rounded to five credits. The catalog does not track live prices or availability.
+
+### Gear references
+
+Browse [Molchanovs](https://nikolays.github.io/one-breath/#shop?brand=Molchanovs), [Cressi](https://nikolays.github.io/one-breath/#shop?brand=Cressi), [Mares](https://nikolays.github.io/one-breath/#shop?brand=Mares) or [Octopus Freediving](https://nikolays.github.io/one-breath/#shop?brand=Octopus+Freediving). Selecting a brand, category or search term updates the link. Ownership and credit balance stay on the device.
+
+The December 2026 catalog has 195 items across 12 categories. The 13 starter items are free. Of 182 paid options, 174 use a specific price reference, including some historical, sale, base, blade-only or indicative prices. Open a product to see the currency, source and any configuration notes. A **Comparable** link identifies each estimate. Four older fin entries, the discontinued Equalization Academy clip and three fictional One Breath belts use similar products as price references.
+
+The game converts listings to US dollars at fixed December 18 rates from the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) and the [Central Bank of the Republic of China (Taiwan)](https://www.cbc.gov.tw/en/lp-700-2.html), then uses the same 4X scale for all paid equipment. This keeps prices stable offline. The [catalog](docs/gear-catalog.js) records the source for each item. Keep the item IDs stable when updating it so saved purchases, kits and links survive.
+
+The [Molchanovs bifins](https://nikolays.github.io/one-breath/#shop/bifins?brand=Molchanovs) include short training and longer competition cuts. **Flex** shows the blades in motion. **Watch a dive** previews bifins in CWTB and monofins in CWT. The 40 interactive equipment cards use studio renders from the game. Other cards use shared illustrations.
 
 ## Tune kit
 

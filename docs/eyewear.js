@@ -1,9 +1,9 @@
 // Numeric values keep the compact replay kit backwards-compatible.
 export const MASK = 0, SWIM = 1, FLUID = 2, MEMBRANE = 3
 export const clubGoggles = '2-29'
-const optics = { '2-6': FLUID, '2-7': MEMBRANE, [clubGoggles]: FLUID }
+const optics = { '2-6': FLUID, '2-7': MEMBRANE, '2-10': MEMBRANE, [clubGoggles]: FLUID }
 export const lensStyle = id => optics[id] ?? MASK
-export const faceItem = g => g.s === 6 || g.id === '2-0' || !!lensStyle(g.id)
+export const faceItem = g => g.s === 6 || ['2-0', '2-30', '2-31'].includes(g.id) || !!lensStyle(g.id)
 
 export function legacySwimKit(perks) {
   // Recordings used only the stock palette before clip models were saved.

@@ -106,6 +106,26 @@ const wings = {
       const w = bezier(.117, .299, .352, .35, v)
       return [u * w, .201 + .527 * v - .036 * ramp(.78, 1, Math.abs(u)) * v]
     } },
+  // CORE silicone. Rounded shoulders on a short web with four stiffening ribs.
+  12: { pocket: 0x15323d, wing: 0x166574, rail: 0x1a6b78, width: .027, reach: .96,
+    toe: .112, crown: .005,
+    cut(u, v) {
+      const w = bezier(.115, .205, .25, .25, Math.min(v / .9, 1)) - .01 * ramp(.92, 1, v)
+      return [u * w, .193 + .347 * v - .014 * ramp(.82, 1, Math.abs(u)) * v ** 3]
+    } },
+  // SPORT modular, medium. The web flares from two detachable 28° pockets.
+  13: { pocket: 0x191d22, wing: 0x171e27, rail: 0x242b32, width: .028, reach: .96,
+    toe: .155, angle: 28, crown: .005,
+    cut(u, v) {
+      const w = bezier(.114, .212, .35, .35, Math.min(v / .85, 1))
+      return [u * w, .208 + .417 * v - (.01 * ramp(.78, 1, Math.abs(u)) + .009 * (1 - ramp(0, .6, Math.abs(u)))) * v ** 6]
+    } },
+  // Small 4X fiberglass keeps the regular pocket spacing and the family tip.
+  14: { pocket: 0x16181e, wing: 0x2c323e, rail: 0x242832, width: .063, reach: .665,
+    cut(u, v) {
+      const [x, y] = planform(u, v)
+      return [x * (1 - ramp(.21, .55, y) / 35), y - .02 * ramp(.24, .7, y)]
+    } },
 }
 
 function patch(root, material, rows, cols, at) {
@@ -173,8 +193,7 @@ function combine(root, moving, front, back) {
 // buttresses stay rigid while the exposed blade beyond them bends.
 export const ankleY = 0.045,
   ankleZ = -0.061
-function pocket(root, side, mat, worn, variant) {
-  const cx = side * 0.067
+export function pocket(root, side, mat, worn, variant, cx = side * .067) {
   const rubber = mat(wings[variant]?.pocket ?? (variant === 1 ? 0xe56425 : 0x15181d), 0.71, 0.045),
     lining = mat(0x090b10, 0.18, 0.01)
   const bond = mat(0x2c3038, 0.37, 0.035)
@@ -233,7 +252,7 @@ function pocket(root, side, mat, worn, variant) {
 // Product indices are permanent save IDs, independent of performance tiers.
 const shades = [
   0x243545, 0x181c26, 0xb99355, 0x39383d, 0x151519, 0x26292e, 0x171c22, 0x313135, 0x1a2024, 0x242328,
-  0x182029, 0xc59552,
+  0x182029, 0xc59552, 0x34a8ae, 0x15191f, 0x687686,
 ]
 const sizes = { 3: [.9, .94], 4: [.99, 1.02], 11: [.98, .967] }
 export class Monofin {
@@ -247,11 +266,11 @@ export class Monofin {
     parent.add(root)
     const mat = (...args) => materials.mat(...args)
     const ink = shades[variant] ?? shades[model]
-    const accent = kit.livery || (variant === 7 ? 0xf6bd54 : variant === 0 ? kit.fin || 0x70dbdb : ink)
+    const accent = kit.livery || (variant === 7 ? 0xf6bd54 : [0, 13, 14].includes(variant) ? kit.fin || 0x70dbdb : ink)
     const wing = wings[variant]
-    const blade = variant === 1 || variant === 2 || variant === 11
+    const blade = variant === 1 || variant === 2 || variant === 11 || variant === 12
       ? mat(ink, .57, .024)
-      : materials.laminate?.(ink, accent, variant === 7) || mat(ink, 0.72, 0.07, 1)
+      : materials.laminate?.(ink, accent, variant === 7 || variant === 14) || mat(ink, 0.72, 0.07, 1)
     const rim = mat(wing?.rail ?? (variant === 1 ? 0x166ab0 : 0x111821), 0.68, 0.047)
     const wrap = mat(wing?.wing ?? (variant === 5 ? 0x191d22 : 0x30333a), 0.44, 0.025)
     const outline = wing?.cut ?? (variant === 5 ? hyperCarbon : variant === 1 ? competitor : planform)
@@ -298,6 +317,13 @@ export class Monofin {
           r = variant === 1 ? .0045 : .011 * (1 - ramp(0.37, 1, t)) + .002
         return [x - side * (r + 0.0002) * (1 - cos(a)), y, 1.07 * r * sin(a)]
       })
+      if (variant === 12) {
+        for (const u of [.37, .8]) lamina(wrap, 20, 6, (t, a) => {
+          const [x, y, z] = skin(side * u, .23 + .73 * t, 1)
+          const r = .004 * Math.sin(t * PI) ** .45
+          return [x + r * cos(a * PI), y, z + r * sin(a * PI)]
+        })
+      }
       if (variant === 11) {
         // The outer rails and centre rib must flex with the fiberglass.
         for (const station of side === 1 ? [0, .187] : [-.187]) {
@@ -431,6 +457,6 @@ vec3 laminatePaint(vec2 xy,vec3 carbon) {
   float pin = 1.-smoothstep(.006-aa,.006+aa,abs(line-.031));
   float clipY = .411+.83*(x-.207);
   float print = smoothstep(clipY-aa,clipY+aa,y)*max(band,pin*race)*step(.002,length(carbon-stripe));
-  return mix(carbon*(.99+.52*weave),stripe,print);
+  return mix(carbon*(.99+.52*weave*(1.-.88*smoothstep(.16,.3,carbon.r))),stripe,print);
 }
 `

@@ -1941,6 +1941,20 @@ kbd {
   gap: 16px;
   margin: 20px 0;
 }
+.shopFilters #gearQuery { flex: 1 1 240px; }
+.shopFilters select { max-width: 100%; }
+.priceBasis {
+  display: grid;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #061928;
+  border: 1px solid var(--border);
+  font-size: 14px;
+}
+.priceBasis .gold { font-weight: 700; }
+.priceBasis small { line-height: 1.45; }
+.priceBasis a { color: var(--aqua); }
 .product {
   background: #05192b;
   border: 1px solid var(--border);
@@ -1974,6 +1988,7 @@ kbd {
   margin: -10px auto 0;
 }
 .productText {
+  overflow-wrap: anywhere;
   padding: 16px 19px 17px;
   display: flex;
   flex: 1;
@@ -2071,6 +2086,7 @@ kbd {
   .filters input {
     flex-basis: 100%;
   }
+  .shopFilters #gearQuery { flex-basis: 100%; }
   .filters select {
     flex: 1;
     font-size: 15px;
@@ -3413,8 +3429,8 @@ kbd {
 }
 
 .finTile {
-  background: #203e50 url(assets/kit-studio.webp) no-repeat;
-  background-size: 400% 500%;
+  background: #203e50 url(assets/kit-studio-2.webp) no-repeat;
+  background-size: 400% 1000%;
 }
 .finDetail {
   display: grid;

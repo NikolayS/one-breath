@@ -119,8 +119,8 @@ export class SurfacePlan {
     const oldSlot = finSlot(d.code)
     const old = this.state.equipped[oldSlot]
     if (oldSlot >= 0 && this.fins?.id !== old) {
-      const { fin, finModel, finVariant, livery } = d.gear
-      return { id: old, mono: oldSlot === 1, fin, finModel, finVariant, livery }
+      const { fin, finModel, finVariant, bifinVariant, livery } = d.gear
+      return { id: old, mono: oldSlot === 1, fin, finModel, finVariant, bifinVariant, livery }
     }
     return d.gear.stowed?.id === this.fins?.id ? undefined : d.gear.stowed
   }

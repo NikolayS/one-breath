@@ -1,6 +1,8 @@
 import * as T from './assets/three.module.min.js'
-import { Monofin, layup } from './monofin.js'
+import { Monofin, layup, pocket } from './monofin.js'
+import { Bifin } from './diver.js'
 import { coreShell, coreFittings } from './buoy.js'
+import { floatCover } from './float-fit.js'
 import { faceShell, noseClip } from './hardware.js'
 import { sharedRenderer, releaseTree } from './scene.js'
 import { vec, vertex } from './ocean.js'
@@ -77,13 +79,27 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
     }
     return materials.get(key)
   }
-  const fin = kit.showFloat || kit.showFace || kit.showClip ? null : new Monofin(
+  const pair = []
+  const fin = kit.showFloat || kit.showFace || kit.showClip || kit.showPair ? null : new Monofin(
     pivot,
     { mat: (c, p) => finish(c, p), laminate: (c, a, pro) => finish(c, 0.56, a, pro) },
     kit,
     false,
   )
-  if (fin) {
+  if (kit.showPair) {
+    const mat = (c, p) => finish(c, p)
+    const body = { kit, sea: { mat }, finTrim: mat(kit.fin, .52) }
+    for (const side of [-1, 1]) {
+      const foot = new T.Group()
+      pivot.add(foot)
+      const blade = new Bifin(body, foot)
+      blade.flex(0, 0, 0)
+      pair.push(blade)
+      pocket(foot, side, mat, false, kit.bifinVariant === 25 ? 12 : 13, 0)
+      foot.position.set(side * .10, (blade.length + .10) * .5, 0)
+      foot.rotation.z = Math.PI + side * .04
+    }
+  } else if (fin) {
     fin.root.rotation.z = Math.PI
     fin.root.position.y = fin.object.geometry.boundingBox.max.y * .5
   } else if (kit.showFace || kit.showClip) {
@@ -100,7 +116,7 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
       pivot.scale.setScalar(2.86)
     }
   } else {
-    const shell = new T.Mesh(coreShell(),finish(0xff651c,.35))
+    const shell = new T.Mesh(coreShell(floatCover(kit)),finish(kit.buoy ?? 0xff651c,.35))
     shell.rotation.x=Math.PI/2
     shell.position.y=.014
     pivot.add(shell)
@@ -115,7 +131,7 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
           gl_FragColor=vec4((vec3(.061,.094,.119)+thread*.112)*(1.-.43*edge),1.);
         }`
     })
-    coreFittings(pivot,pivot,finish(0x101727,.22),finish(0xa5b6cc,.89),{studioNet})
+    coreFittings(pivot,pivot,finish(0x101727,.22),finish(0xa5b6cc,.89),{studioNet},floatCover(kit))
   }
   const back = new T.Mesh(
     new T.PlaneGeometry(8, 8),
@@ -136,7 +152,8 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
   back.visible = !cutout
   return {
     draw(width, height, yaw, pitch, roll, phase, ratio) {
-      const h = fin && !cutout ? frameHeight(width / height, yaw, pitch, phase != null) :
+      const h = kit.showPair ? .51 * Math.max(1, height / width) :
+        fin && !cutout ? frameHeight(width / height, yaw, pitch, phase != null) :
         .438 * Math.max(1, height / width)
       const w = (h * width) / height
       Object.assign(camera, { left: -w, right: w, top: h, bottom: -h })
@@ -149,6 +166,8 @@ export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
         renderer.setSize(width, height, false)
       pivot.rotation.set(pitch, yaw, roll, 'YXZ')
       if (fin && phase !== undefined) fin.flex(phase, phase === null ? 0 : 0.97)
+      if (pair.length && phase !== undefined)
+        pair.forEach((blade, i) => blade.flex((phase ?? 0) + i * Math.PI, phase === null ? 0 : .85, 0))
       renderer.render(scene, camera)
     },
     dispose() {

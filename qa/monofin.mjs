@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { Group, MeshBasicMaterial, Box3, Vector3 } from '../docs/assets/three.module.min.js'
 import { Monofin, ankleY, ankleZ, planform } from '../docs/monofin.js'
-import { Athlete } from '../docs/diver.js'
+import { Athlete, Bifin } from '../docs/diver.js'
 import { gear, fresh, buy, loadout, studioTiles } from '../docs/equipment.js'
 import { faceItem } from '../docs/eyewear.js'
 import { frameHeight } from '../docs/fin-view.js'
@@ -16,14 +16,15 @@ const materials = { mat(...rgb) {
 } }
 const near = (a, b, eps = 0.0001) => assert(Math.abs(a - b) < eps, a + ' vs ' + b)
 const all = gear.filter((g) => g.s === 1)
-const rendered = gear.filter(g => g.s === 1 || g.id === '10-2' || faceItem(g))
+const rendered = gear.filter(g => g.s === 1 || (g.s === 10 && g.model >= 2) || faceItem(g) ||
+  (g.s === 0 && g.brand === 'Molchanovs'))
 assert.deepEqual([...studioTiles].sort(), rendered.map(g => g.id).sort())
-const studio = readFileSync(new URL('../docs/assets/kit-studio.webp', import.meta.url))
+const studio = readFileSync(new URL('../docs/assets/kit-studio-2.webp', import.meta.url))
 assert.match(studio.toString('ascii', 8, 16), /^WEBPVP8[ X]$/)
 const extended = studio[15] === 88
 assert.equal(extended ? studio.readUIntLE(24, 3) + 1 : studio.readUInt16LE(26), 4 * 400)
-assert.equal(extended ? studio.readUIntLE(27, 3) + 1 : studio.readUInt16LE(28), 5 * 400)
-assert(studio.length < 450000)
+assert.equal(extended ? studio.readUIntLE(27, 3) + 1 : studio.readUInt16LE(28), studioTiles.length / 4 * 400)
+assert(studio.length < 550000)
 const outlines = new Set()
 let framingChecks = 0
 for (const item of all) {
@@ -48,6 +49,9 @@ for (const item of all) {
   assert(!outlines.has(signature), 'Repeated blade outline for ' + item.name)
   outlines.add(signature)
   if (item.id === '1-2') near(size.x, .71)
+  if (item.id === '1-12') { near(size.x, .50); near(size.y, .54) }
+  if (item.id === '1-13') { near(size.x, .70); near(size.y, .625) }
+  if (item.id === '1-14') { near(size.x, .68); near(size.y, .71) }
   if (item.id === '1-6') {
     near(size.x, .70)
     near(size.y, .70)
@@ -132,6 +136,27 @@ for (const item of all) {
     }
   }
   fin.root.traverse((m) => m.geometry?.dispose())
+}
+
+// Check the actual deformed fins worn by the athlete. Match the distance
+// between the outer rails and verify the short training fin fits its listing.
+for (const item of gear.filter(g => g.s === 0 && g.brand === 'Molchanovs')) {
+  const saved = fresh()
+  saved.credits = item.price
+  assert(buy(saved, item.id))
+  const { perks: kit } = loadout(saved, events.CWTB)
+  const blade = new Bifin({ kit, sea: materials, finTrim: materials.mat(kit.fin) }, new Group())
+  blade.flex(0, 0, 0)
+  const p = blade.geo.attributes.position
+  const width = p.getX(p.count - 1) - p.getX(p.count - 17)
+  near(width, ['0-25', '0-28'].includes(item.id) ? .20 : .19)
+  if (item.id === '0-25') near(p.getY(p.count - 1), .58, .005)
+  if (item.id === '0-28') near(blade.length, .57)
+  for (let i = 0; i < 12; i++) {
+    blade.flex(i * Math.PI / 6, 1, 0)
+    assert(p.array.every(Number.isFinite))
+    near(p.getX(p.count - 1) - p.getX(p.count - 17), width)
+  }
 }
 
 const state = fresh()

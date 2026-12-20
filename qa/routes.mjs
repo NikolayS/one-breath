@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { GameHistory, route, address } from '../docs/routes.js'
+import { GameHistory, route, address, shopAddress } from '../docs/routes.js'
 import { sites } from '../docs/world.js'
 import { communities } from '../docs/communities.js'
 import { slots } from '../docs/equipment.js'
@@ -166,6 +166,16 @@ console.log('PASS · Repeated exits, delayed browser Back, direct entry and read
 import { recordAddress, athleteSlug } from '../docs/routes.js'
 import { roster } from '../docs/archive.js'
 import { gear } from '../docs/equipment.js'
+for (const brand of new Set(gear.map(g => g.brand))) {
+  for (const slot of [-2, 0, 1, 10]) {
+    const query = 'Gara & 4X #1'
+    assert.deepEqual(route(shopAddress(slot, brand, query), 0, sites),
+      { page: 'shop', option: slot, brand, query })
+  }
+}
+assert.equal(shopAddress(1, 'Molchanovs', ''), '#shop/monofins?brand=Molchanovs')
+assert.equal(route('#shop?brand=unknown', 0, sites), null)
+assert.equal(route('#shop/equipped?brand=Molchanovs', 0, sites), null)
 const slugs = new Set()
 for (const a of roster) {
   const slug = athleteSlug(a.name)

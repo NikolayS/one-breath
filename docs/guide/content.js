@@ -72,7 +72,13 @@ export const data = {
       ['', b.note, b.source],
       ['', ...brandDetails[b.name]],
     ],
-    more: gear.filter((g) => g.brand === b.name).map((g) => [g.name, g.slot, g.ref.source]),
+    more: gear.filter(g => g.brand === b.name).map(g => [
+      g.name,
+      g.slot + ' · ' + g.price.toLocaleString('en-US') + ' credits · ' +
+        (g.listing.estimated ? 'Comparable ' : '') + g.listing.currency + ' ' + g.listing.amount +
+        (g.listing.note ? ' · ' + g.listing.note : ''),
+      g.listing.source,
+    ]),
   })),
   Records: [...records]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -138,7 +144,7 @@ export function mountGuide(db, recordNotes, images = {}, imageRoot = '..') {
     Athletes:
       'Featured results and selected career or competition notes. INT indicates an independent entry. Some federation sources open as PDF or ZIP files.',
     Brands:
-      'Equipment from the game shop. Product examples may include discontinued designs. Mentions do not imply sponsorship.',
+      'Game credits are based on a December 2026 snapshot of retail listings and historical prices. Estimates link to comparable products. Mentions do not imply sponsorship.',
     Records: recordNotes,
     Disciplines: 'In-game events and exhibitions. The mechanics use simplified competition rules.',
     Proposed: 'Planned projects with unconfirmed opening dates. These are outside the playable set.',
@@ -190,6 +196,9 @@ export function mountGuide(db, recordNotes, images = {}, imageRoot = '..') {
       (a.details ? '<div class="value">' + esc(a.details) + '</div>' : '') +
       a.stories.map(story).join('') +
       credit +
+      (tab === 'Brands' && game
+        ? '<a class="surface" href="' + esc(game + '#shop?' + new URLSearchParams({ brand: a.name })) + '">View in shop →</a>'
+        : '') +
       (a.result && game
         ? '<a class="surface" href="' + esc(game + '#progress/' + a.result) + '">View in Records →</a>'
         : '') +

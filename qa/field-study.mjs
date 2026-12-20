@@ -11,7 +11,7 @@ import { landmarks } from '../docs/landmarks.js'
 import { chamber } from '../docs/architecture.js'
 import { V, Sea } from '../docs/ocean.js'
 import { coreShell, coreFittings } from '../docs/buoy.js'
-import { coreFloat } from '../docs/float-fit.js'
+import { coreFloat, floatCover } from '../docs/float-fit.js'
 import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
 import { shoresView } from '../docs/bathymetry.js'
 import { saddleDepth } from '../docs/arch.js'
@@ -153,6 +153,19 @@ coreFittings(new Group(), group, mat, mat, {studioNet: mat})
 assert.equal(group.children.filter(c => c.geometry.type === 'TubeGeometry' && c.position.y === 0 &&
   c.geometry.attributes.position.getY(0) > .09).length, 8)
 assert.equal(coreFloat.drains, 8)
+for (const [id, diameter, handles] of [['10-3', .80, 6], ['10-4', .73, 8]]) {
+  const owned = fresh()
+  assert(buy(owned, id))
+  const { perks } = loadout(owned, events.CWT)
+  const cover = floatCover(perks)
+  const skin = coreShell(cover)
+  skin.computeBoundingBox()
+  close(skin.boundingBox.max.x - skin.boundingBox.min.x, diameter)
+  const fittings = new Group()
+  coreFittings(new Group(), fittings, mat, mat, { studioNet: mat }, cover)
+  assert.equal(fittings.children.filter(c => c.geometry.type === 'TubeGeometry' &&
+    c.geometry.attributes.position.getY(0) > .09).length, handles, id)
+}
 const state = fresh()
 state.credits = 3000
 assert(buy(state, '10-2'))

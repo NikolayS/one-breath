@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { buy, fresh, gear } from '../docs/equipment.js'
+import { buy, creditPrice, fresh, gear, slots } from '../docs/equipment.js'
 import { restoreProfile } from '../docs/profile.js'
 
 // Keep the four Molchanovs listings on the same scale, rounded to five credits.
@@ -16,13 +16,39 @@ for (const [id, name, usd] of [
 }
 
 const starter = fresh()
-const accessories = ['Buoys', 'Lanyards', 'Snorkels', 'Nose clips', 'Belts']
+// Simple independent cross-checks on currency direction and rounding.
+for (const [currency, amount, credits] of [
+  ['EUR', 109, 220], ['GBP', 229.99, 560], ['AUD', 669.99, 825],
+  ['NZD', 198, 200], ['CAD', 1300, 1715], ['JPY', 9900, 115],
+  ['TWD', 1050, 60], ['BRL', 260, 85],
+]) assert.equal(creditPrice({ currency, amount }), credits, currency)
+const estimates = new Set(['0-11', '0-16', '0-21', '0-22', '6-1', '7-1', '7-2', '7-3'])
+const models = new Set()
+for (const [slot, last] of [24, 11, 29, 15, 21, 3, 2, 5, 2, 2, 2, 2].entries()) {
+  const items = gear.filter(g => g.s === slot)
+  for (let i = 0; i <= last; i++) assert(items.some(g => g.id === slot + '-' + i), 'Missing saved product')
+  assert(items.length > last + 1, 'No expansion in ' + slots[slot][0])
+}
+const accessories = ['Lanyards', 'Snorkels', 'Nose clips', 'Belts']
 for (const item of gear) {
   const { id, price, slot } = item
+  const key = item.brand + ' ' + item.name
+  assert(!models.has(key), key)
+  models.add(key)
+  assert.equal(slot, slots[item.s][0])
+  assert(item.val >= 0 && item.val <= slots[item.s][3], id)
+  assert(item.art >= 0 && item.art <= 8, id)
   assert(Number.isSafeInteger(price) && price >= 0 && price % 5 === 0, id)
   assert.equal(price === 0, starter.owned.includes(id), id)
   if (!price) continue
+  const { amount, source, currency, note, estimated } = item.listing
+  assert(amount > 0 && Number.isFinite(amount) && /^[A-Z]{3}$/.test(currency), id)
+  assert.equal(new URL(source).protocol, 'https:', id)
+  assert.equal(estimated, estimates.has(id), id)
+  if (estimated) assert(note.length > 10)
+  assert.equal(price, creditPrice(item.listing))
   if (accessories.includes(slot)) assert(price < starter.credits / 2, item.name)
+  if (slot === 'Buoys') assert(price < starter.credits, item.name)
   const state = { ...fresh(), credits: price - 1 }
   const before = structuredClone(state)
   assert.equal(buy(state, id), false, id)
