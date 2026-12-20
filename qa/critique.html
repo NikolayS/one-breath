@@ -37,6 +37,10 @@
       input {
         width: 62px;
       }
+      details { max-width: 1060px; margin-top: 8px; line-height: 1.55 }
+      summary { cursor: pointer; color: #9df1d4 }
+      details a { color: #94e3f9; margin-right: 12px }
+      details p { margin: 6px 0 }
       output {
         color: #9df1d4;
         display: block;
@@ -117,9 +121,17 @@
         </select></label
       >
       <label>Phone <input type="checkbox" name="phone" value="1" style="width: auto" /></label>
+      <label>CORE buoy <input type="checkbox" name="core" value="1" style="width:auto" /></label>
       <label>Isolate diver <input type="checkbox" name="side" value="1" style="width: auto" /></label>
       <button>Render</button>
     </form>
+    <details>
+      <summary>Field study · References for these frames</summary>
+      <nav id="sources"></nav>
+      <p>Check horizon and scale in Coast, then rotate through Joins. Compare the bottom, water column and wildlife in Depth and Plate. Check hand contact in Arm, release in Entry and flex in Kick. Repeat on Phone.</p>
+      <label>Gear reference <select id="product"></select></label>
+      <div id="spec"></div>
+    </details>
     <output aria-live="polite">Loading scene…</output>
     <article></article>
     <div id="studio"></div>
@@ -131,7 +143,9 @@
       import { DiveScene } from './scene.js'
       import { ArchSwim, ArchView } from './arch-swim.js'
       import { SurfaceSwim } from './drift.js'
-      import { fresh, loadout } from './equipment.js'
+      import { fresh, loadout, gear } from './equipment.js'
+      import { studies } from './field-study.js'
+      import { fieldNote } from './archive.js'
       import { demo, timeline } from './film.js'
 
       const controls = document.forms[0].elements
@@ -180,6 +194,39 @@
       }
       Object.assign(studio.style, { width: phone ? '390px' : '800px', height: phone ? '679px' : '450px' })
       if (phone) grid.style.maxWidth = '900px'
+      controls.core.checked = params.get('core') === '1'
+      if (controls.core.checked) {
+        state.owned.push('10-2')
+        state.equipped[10]='10-2'
+      }
+      const sources = document.querySelector('#sources')
+      function reference(parent, title, url) {
+        if (!url) return
+        const link = document.createElement('a')
+        Object.assign(link, { textContent: title, href: url, target: '_blank', rel: 'noreferrer' })
+        parent.append(link)
+      }
+      sources.append(site.name + ' · ')
+      reference(sources, 'Site', site.source)
+      reference(sources, 'Story', fieldNote(site)?.[2])
+      for (const [title, text, url] of studies[site.id] || []) {
+        const p = document.createElement('p')
+        reference(p, title, url)
+        p.append(text)
+        sources.append(p)
+      }
+      const product = document.querySelector('#product')
+      for (const g of gear) product.add(new Option(g.slot + ' · ' + g.brand + ' ' + g.name, g.id))
+      product.value = controls.core.checked ? '10-2' : '1-7'
+      product.onchange = () => {
+        const g = gear.find(item => item.id === product.value)
+        const spec = document.querySelector('#spec')
+        spec.replaceChildren()
+        reference(spec, 'Inspect in shop', './#gear/' + g.id)
+        reference(spec, 'Product source', g.ref?.source)
+        spec.append(g.ref?.note || (g.ref ? '' : 'No product reference on file.'))
+      }
+      product.onchange()
       const perks = loadout(state, event).perks
       const dive = new Dive({ code, site, target, perks, system })
       const log = demo(code, site.id, target, perks, system)
@@ -219,6 +266,12 @@
           DefaultLoadingManager.onError = (url) => reject(Error('Failed to load ' + url))
         })
         const world = arch ? new ArchView(studio, state, perks, event.style) : new DiveScene(studio, dive, state)
+        // A failed material can still leave an apparently valid frame.
+        // Abort the sheet on a WebGL error instead of approving missing walls.
+        world.renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+          throw Error([gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex),
+            gl.getShaderInfoLog(fragment)].filter(Boolean).join(' ') || 'Shader compilation failed')
+        }
         const tour = arch && new ArchSwim()
         if (arch) {
           world.mode = side ? 2 : view === 2 ? 1 : 0

@@ -51,7 +51,7 @@ export function chamber(world) {
   }
   poolProps(world, { pale, steel, window, neon, trim, wall })
   for (let i = 0; i < 9; i++) {
-    if (!city && (i % 2 === 1 || upper < 6 || ['stage', 'skyline', 'glacier'].includes(design.style)))
+    if (!city && (i % 2 === 1 || upper < 6 || ['stage', 'skyline', 'glacier', 'thermal'].includes(design.style)))
       continue
     const theta = 0.698132 * i,
       balcony = group(scene, 8.74 * Math.sin(theta), -4.7 - (i % 3) * 0.28, 8.74 * Math.cos(theta))
@@ -99,6 +99,7 @@ export function reefGarden(world) {
   // Start each colony inside a real boulder. Its minimum deformed
   // radius is .869. Work in local coordinates even for rotated rocks.
   const mounts = []
+  const curved = world.dive.site.id === 1
   const pivot = new T.Matrix4()
   const axis = new T.Quaternion()
   const scale = V(),
@@ -106,15 +107,18 @@ export function reefGarden(world) {
   for (let i = 0; i < reefRocks.count; i++) {
     reefRocks.getMatrixAt(i, pivot)
     pivot.decompose(position, axis, scale)
-    if (position.x < -10 || position.x > 5.4 || position.y < -32 || position.y > -1.35) continue
+    if (position.y < (curved ? -14 : -32) || position.y > -1.35) continue
+    if (!curved && (position.x < -10 || position.x > 5.4)) continue
     const base = V(rand() * 0.83 - 0.415, 0.36 + rand() * 0.47, -0.83)
+    // On a concave wall, point from each boulder into the basin.
+    if (curved) base.applyAxisAngle(V(0, 1, 0), Math.atan2(position.x, position.z))
     base.applyQuaternion(axis.invert()).normalize().multiplyScalar(0.79).applyMatrix4(pivot)
     // At the lip even a planted fan can look airborne when the rock
     // blends into sunlit water. Stay below the translucent part.
-    if (base.y > -3.75 || base.z > 6.45 || base.z < 3.26) continue
+    if (base.y > -3.75 || (!curved && (base.z > 6.45 || base.z < 3.26))) continue
     mounts.push({ base, rock: i })
   }
-  const count = Math.min(world.low ? 43 : 108, mounts.length)
+  const count = Math.min(curved ? 24 : world.low ? 43 : 108, mounts.length)
   const anchors = []
   for (let i = 0; i < count; i++) {
     const stems = chunks[i % 5],
@@ -122,6 +126,12 @@ export function reefGarden(world) {
     const { base, rock } = mounts[i]
     anchors.push({ base, rock, part: i % 5, first })
     twig(base, 0.16 + rand() * 0.29, rand() * 0.66 - 0.33, i % 2 ? 1 : -1, i % 5, world.low ? 3 : 5)
+    if (curved) {
+      const facing = new T.Matrix4().makeRotationY(Math.atan2(base.x, base.z))
+      const offset = base.clone().sub(base.clone().applyMatrix4(facing))
+      facing.setPosition(offset)
+      for (let j = first; j < stems.length; j++) stems[j].premultiply(facing)
+    }
     // Shorten the entire fan about its root near the surface.
     let top = -0.58
     for (let j = first; j < stems.length; j++) {

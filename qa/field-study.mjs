@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import { cameraScene } from './camera-scene.mjs'
+import { skin } from './skin.mjs'
+import { sites } from '../docs/world.js'
+import { fieldNote } from '../docs/archive.js'
+import { studies } from '../docs/field-study.js'
+import { gear, fresh, loadout, buy } from '../docs/equipment.js'
+import { Dive, events } from '../docs/engine.js'
+import { deansSection } from '../docs/sandfall.js'
+import { landmarks } from '../docs/landmarks.js'
+import { chamber } from '../docs/architecture.js'
+import { V, Sea } from '../docs/ocean.js'
+import { coreShell, coreFittings } from '../docs/buoy.js'
+import { coreFloat } from '../docs/float-fit.js'
+import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
+import { shoresView } from '../docs/bathymetry.js'
+import { saddleDepth } from '../docs/arch.js'
+import { waterColumn, thermalBand } from '../docs/layers.js'
+
+const close = (actual, expected, eps = 1e-5) =>
+  assert(Math.abs(actual - expected) < eps, actual + ' vs ' + expected)
+const secure = url => assert.equal(new URL(url).protocol, 'https:')
+const venues = sites.filter(s => s.id !== 4)
+for (const site of venues) {
+  secure(site.source)
+  secure(fieldNote(site)[2])
+}
+for (const id of [0, 1, 2, 15, 30, 31, 37, 42, 70]) assert(studies[id]?.length >= 2)
+for (const [id, entries] of Object.entries(studies)) {
+  assert(venues.some(s => s.id === +id))
+  for (const [title, text, url] of entries) {
+    assert(title.trim() && text.trim())
+    secure(url)
+  }
+}
+for (const item of gear) {
+  if (item.ref) secure(item.ref.source)
+  else assert.equal(item.brand, 'One Breath', 'Missing reference for ' + item.name)
+}
+const inventory = [
+  ...venues.map(s => ['Site', s.id, s.name, studies[s.id] ? 'field notes' : 'site sources', s.source]),
+  ...gear.map(g => ['Gear', g.id, g.brand + ' ' + g.name, g.ref ? 'product link' : 'fictional', g.ref?.source]),
+]
+if (process.argv.includes('--inventory')) {
+  console.log('Type\tID\tName\tEvidence\tURL')
+  for (const row of inventory) console.log(row.join('\t'))
+}
+
+// Compare actual geometry at both levels of detail to the published envelope.
+for (const low of [true, false]) {
+  const scene = new Group()
+  const sea = Object.assign(Object.create(Sea.prototype), {mats: new Map(), u: {}})
+  sea.reefMaterial = () => sea.mat(0x212121)
+  const world = {scene, sea, low, dive: {site: sites[15]}}
+  chamber(world)
+  const pane = scene.getObjectByName('Y-40 tunnel')
+  pane.geometry.computeBoundingBox()
+  const dims = pane.geometry.boundingBox.getSize(V())
+  close(dims.x, 13)
+  close(dims.z, 1.6)
+  close(pane.position.y - dims.y/2, -5)
+  close(pane.position.y + dims.y/2, -2.5)
+  close(world.chamber.upper, 10)
+  close(world.chamber.radius, 3)
+  scene.clear()
+  world.dive.site = sites[42]
+  landmarks(world)
+  const wall = scene.children.find(o => o.geometry?.type === 'CylinderGeometry')
+  const rim = wall.geometry.attributes.position
+  const xs = Array.from({length: wall.geometry.parameters.radialSegments}, (_, i) => rim.getX(i))
+  close(Math.max(...xs) - Math.min(...xs), 300, 2)
+  close(Math.min(...xs), -14, 1.2)
+}
+for (const [d, x, z] of [[.31, 45, 55], [12, 25, 35], [31, 103, 103]]) {
+  const span = a => deansSection(a, d) + deansSection(a + Math.PI, d)
+  close(span(Math.PI/2), x, 2.5)
+  close(span(0), z, 2.5)
+}
+const shallow = shoresView(10), deep = shoresView(65)
+close(shallow.shore, 306, 2)
+close(deep.shore, 549, 2)
+assert(deep.base - deep.end < shallow.base - shallow.end)
+let last = shallow
+for (let depth = 10; depth <= 65; depth++) {
+  const next = shoresView(depth)
+  assert(next.range >= last.range && next.shore >= last.shore)
+  assert(next.end < next.base && next.base < 0)
+  last = next
+}
+for (let x = 14; x <= 40; x += .5) {
+  close(saddleDepth(0, x), 6.1, .55)
+  assert(saddleDepth(-10, x) < 1.5 && saddleDepth(10, x) < 1.5)
+}
+for (const [id, top, bottom, peak] of [[2, 29.5, 33.5, 30.4], [37, 36.7, 47, 35.9]]) {
+  const { salt, half, cloud, width } = waterColumn(id)
+  close(salt - half, top)
+  close(salt + half, bottom)
+  close(cloud + width / 2, peak)
+}
+assert(thermalBand(sites[37]).bottom < waterColumn(37).cloud)
+
+// Check the vertices and fittings delivered to both renderers.
+const shell = coreShell()
+const pos = shell.attributes.position
+const radii = Array.from({length: pos.count}, (_, i) => Math.hypot(pos.getX(i), pos.getY(i)))
+shell.computeBoundingBox()
+close(Math.max(...radii) * 2, .7)
+close(Math.min(...radii) * 2, .5)
+close(shell.boundingBox.max.z - shell.boundingBox.min.z, .2)
+const group = new Group(), mat = new MeshBasicMaterial()
+coreFittings(new Group(), group, mat, mat, {studioNet: mat})
+assert.equal(group.children.filter(c => c.geometry.type === 'TubeGeometry' && c.position.y === 0 &&
+  c.geometry.attributes.position.getY(0) > .09).length, 8)
+assert.equal(coreFloat.drains, 8)
+const state = fresh()
+state.credits = 3000
+assert(buy(state, '10-2'))
+const {perks} = loadout(state, events.CWT)
+assert.equal(perks.buoyModel, 2)
+const w = cameraScene(0, perks)
+w.dive = new Dive({code: 'CWT', site: sites[31], target: 20, perks})
+w.dive.phase = 'ready'
+const {root, suit} = w.player
+const {joints} = suit.mesh.geometry.attributes
+const hand = Array.from({length: joints.count}, (_,i) => i)
+  .filter(i => suit.list[joints.getX(i)].name.startsWith('RightHand'))
+for (let frame = 0; frame < 45; frame++) {
+  w.time = frame * .31
+  w.render(0)
+  const points = skin(suit, hand)
+  let min = Infinity
+  for (let i = 0; i < points.length; i += 3) {
+    const p = w.buoy.worldToLocal(root.localToWorld(V().fromArray(points, i)))
+    // Signed clearance in units of the short radius of the cover.
+    const r = Math.abs((Math.hypot(p.x, p.z) - .3) / .05)
+    const h = Math.abs((p.y - .014) / .1)
+    const gap = ((r ** (2/.59) + h ** (2/.59)) ** (.59/2) - 1) * .05
+    min = Math.min(min, gap)
+  }
+  assert(min > -.001 && min < .002, 'Palm clearance at frame ' + frame + ' was ' + min)
+}
+console.error('Verified pier, saddle, cenote layers, CORE geometry and hand fit. ' +
+  Object.keys(studies).length + ' site studies, ' + venues.length + ' sourced venues, ' +
+  gear.filter(g => g.ref).length + '/' + gear.length + ' gear references.')

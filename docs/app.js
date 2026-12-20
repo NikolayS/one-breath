@@ -2331,7 +2331,7 @@ function logbook(which) {
   pageOf('log', html,tab)
 }
 const productPhoto = (g) => {
-  if (g.s === 1) return '<div class="productPhoto finTile" data-fin="' + g.id + '"></div>'
+  if (g.s === 1 || g.id === '10-2') return '<div class="productPhoto finTile" data-fin="' + g.id + '"></div>'
   const i = g.model
   const file = g.s > 8 ? 'expedition' : ['shop', 'sport', 'pro', 'elite', 'shop', 'sport', 'elite', 'pro'][i]
   const hue = g.s > 8 ? 0 : [0, 0, 0, 0, 41, 71, -13, -18][i] + Math.floor(+g.id.split('-')[1] / 8) * 23
@@ -2468,7 +2468,7 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
           )
         })
         .join('') || '<p class="blank">No matching gear. Try another filter.</p>'
-    const fins = list.filter((g) => g.s === 1)
+    const fins = list.filter((g) => g.s === 1 || g.id === '10-2')
     if (fins.length) {
       const host = $('.shopGrid')
       import('./fin-view.js').then(({ catalogue }) => catalogue(host, fins)).catch(() => {})
@@ -2491,12 +2491,12 @@ function withItem(g) {
   test.equipped[g.s] = g.id
   return test
 }
-const finInspector = `<div class="finShowroom"><div id="finStage" class="finStage"><small>Drag to rotate</small></div>
-  <div class="finAngles" role="group" aria-label="Monofin views">
-   <button data-angle="front" aria-pressed="true">Front</button>
+const gearInspector = buoy => `<div class="finShowroom"><div id="finStage" class="finStage"><small>Drag to rotate</small></div>
+  <div class="finAngles" role="group" aria-label="Equipment views">
+   <button data-angle="front" aria-pressed="true">${buoy ? 'Top' : 'Front'}</button>
    <button data-angle="side" aria-pressed="false">Side</button>
-   <button data-angle="back" aria-pressed="false">Back</button>
-   <button data-flex aria-pressed="false">Flex</button>
+   <button data-angle="back" aria-pressed="false">${buoy ? 'Base' : 'Back'}</button>
+   ${buoy ? '' : '<button data-flex aria-pressed="false">Flex</button>'}
   </div></div>`
 async function product(id) {
   share('gear',id)
@@ -2506,15 +2506,17 @@ async function product(id) {
   const current = gear.find((x) => x.id === state.equipped[g.s])
   const test = withItem(g)
   const mono = g.s === 1
+  const buoy = g.id === '10-2'
+  const model = mono || buoy
   const ev = events[state.code]
   const diff = kitEffects(loadout(test, ev).perks, loadout(state, ev).perks)
   const compare = applies(g.s, ev) ? diff || 'No change in stats' : 'Inactive in this event'
   show(
     'item',
     g.name,
-    (mono ? '<div class="finDetail">' + finInspector : '') +
+    (model ? '<div class="finDetail">' + gearInspector(buoy) : '') +
       '<div class="stack">' +
-      (mono ? '' : productPhoto(g)) +
+      (model ? '' : productPhoto(g)) +
       '<div class="spread wrapRow">'+label(g.brand + ' · ' + g.slot)+copyAction()+'</div>' +
       '<div class="spread wrapRow"><h3>' +
       description(g) +
@@ -2533,7 +2535,7 @@ async function product(id) {
           compare +
           '</p>') +
       (g.ref ? '<p>' + esc(g.ref.note) + ' ' + link(g.ref.source, 'Reference') + '</p>' : '') +
-      (mono ? btn('tryFin.' + g.id, icon('play', 18) + 'Watch a dive', 'secondary') : '') +
+      (model ? btn('tryGear.' + g.id, icon('play', 18) + (buoy ? 'See it on the water' : 'Watch a dive'), 'secondary') : '') +
       (brandDetails[g.brand]
         ? '<details class="gearFacts"><summary>More about ' +
           esc(g.brand) +
@@ -2554,15 +2556,15 @@ async function product(id) {
             ? btn('buy.' + id, 'Buy & equip  ' + coins(g.price), 'primary')
             : btn('close', 'Earn ' + n(g.price - state.credits) + ' more credits', 'secondary')) +
       '</div>' +
-      (mono ? '</div>' : ''),
-    mono,
+      (model ? '</div>' : ''),
+    model,
   )
-  if (mono) {
+  if (model) {
     const host = $('#finStage')
     try {
       const { inspectFin } = await import('./fin-view.js')
       if (!host.isConnected || !sheet.open) return
-      studioView = inspectFin(host, loadout(test, events.CWT).perks)
+      studioView = inspectFin(host, {...loadout(test, events.CWT).perks, showFloat:buoy})
     } catch (err) {
       if (!host.isConnected || !sheet.open) return
       const retry = document.createElement('button')
@@ -2596,7 +2598,7 @@ function more(a, b) {
     return shop(-2, brands[+b].name)
   }
   if (a === 'item') product(b)
-  if (a === 'tryFin')
+  if (a === 'tryGear')
     return review(
       null,
       false,
@@ -3029,7 +3031,8 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
     const item = log || demo(code, siteId, target, loadout(kit, events[code]).perks, state.system)
     if (!log && !fin) item.weather = snapshot(place)
     if (broadcast) item.broadcast = true
-    if (fin) item.tryFin = fin.name
+    if (fin?.s === 10) item.tryFloat = fin.name
+    else if (fin) item.tryFin = fin.name
     if (previewSite) item.preview = true
     const stop = playFilm(game, state, item, back, bindSound)
     stopBroadcast = stop

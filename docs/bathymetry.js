@@ -56,6 +56,30 @@ export function coastalDepth(id, target, x, z) {
   return depth(line.x - (x * line.cos + z * line.sin) / dx, line.y + (x * line.sin - z * line.cos) / dy)
 }
 
+// Approximate east-facing sight lines from the simulated Shores station.
+// The first NOAA benchmark is near the head, the second at the approach.
+// See https://tidesandcurrents.noaa.gov/benchmarks/9410230.html
+const shoresViews = new Map()
+export function shoresView(target) {
+  if (shoresViews.has(target)) return shoresViews.get(target)
+  const station = lineStation(31, target)
+  const lon = -117.295 + (station.x + 0.5) / 10000
+  const lat = 32.876 - (station.y + 0.5) / 10000
+  const tipX = (-117.25714 - lon) * dx * 10000
+  const tipN = (32.86689 - lat) * dy * 10000
+  const axis = Math.atan2((32.86617 - 32.86689) * dy, (-117.25375 + 117.25714) * dx)
+  const pier = 1084 * 0.3048
+  const end = Math.atan2(-tipN, tipX)
+  const base = Math.atan2(-tipN - pier * Math.sin(axis), tipX + pier * Math.cos(axis))
+  // This grid is clipped at land. Locate the first near-zero cell, then
+  // carry the same offset into the panorama, mirror and night lighting.
+  let shore = 0
+  while (shore < 790 && coastalDepth(31, target, 0, -shore) > 0.35) shore++
+  const view = {end, base, shore, range: Math.hypot(tipN, tipX)}
+  shoresViews.set(target, view)
+  return view
+}
+
 export function depthPanel(id, target) {
   const info = lineStation(id, target)
   if (!info) return ''

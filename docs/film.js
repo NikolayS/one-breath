@@ -140,7 +140,7 @@ export function demo(code, site, target, perks, system) {
 export function timeline(log) {
   const finish = log.film.at(-1)[0] / 1000
   const hasSurface = log.film.at(-1)[6] === 6 && !log.tryFin
-  const start = log.tryFin ? 0 : log.mode && log.mode !== 'Training' ? -5 : -3
+  const start = log.tryFloat ? -12 : log.tryFin ? 0 : log.mode && log.mode !== 'Training' ? -5 : -3
   const rules = rulesFor(log.system)
   const { seconds, handOnly } = rules
   const demoFinish = handOnly ? { hand: 18.53 } : { mask: 13.98, hand: 12.59, voice: 11.02 }
@@ -268,7 +268,7 @@ export function playFilm(host, state, log, done, bindSound) {
   host.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div class="film"><div class="diveHead"><div><div class="label">' +
-      (log.tryFin
+      (log.tryFin || log.tryFloat
         ? 'Gear preview'
         : log.preview
           ? 'Site preview'
@@ -278,7 +278,7 @@ export function playFilm(host, state, log, done, bindSound) {
               ? 'Glide · ' + log.coast.metres.toFixed(2) + '&nbsp;m'
               : 'Dive replay') +
       '</div><strong>' +
-      (log.tryFin || s.site.name + ' · ' + s.code) +
+      (log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
       '</strong></div><div class="row">' +
       (s.e.style === 'mono'
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
@@ -504,6 +504,12 @@ export function playFilm(host, state, log, done, bindSound) {
         : (Math.sin(now * 0.156) * 0.81 - 0.24) * away + (1 - away) * Math.sin(now * 0.47) * 0.088
       scene.pitch = Math.sin(now * 0.186) * 0.19 * away
       scene.distance = 0.99 + 0.067 * Math.cos(now * 0.15)
+      if(log.tryFloat && now < -3) {
+        const tour = smooth((-now-3)/9)
+        scene.yaw -= .92*tour
+        scene.pitch += .78*tour
+        scene.distance += .09*tour
+      }
     }
     scene.time = now - start
     scene.render(0)

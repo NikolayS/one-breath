@@ -94,12 +94,21 @@ void main(){
  float endZ=start+delta*dist;
  float edge=start<mid?cloud:cloud+layers.z;
  float crossing=(edge-start)/(abs(delta)>.001?delta:.001);
- float contact=clamp(crossing,0.,min(dist,14.));
- if((start-cloud)*(start-cloud-layers.z)<0.)contact=min(dist*.46,3.6);
+ // Blend into the near field as the eye enters the cloud. A single
+ // intersection with a plane streaks badly at grazing angles.
+ float boundary=abs(start-mid)-.5*layers.z;
+ float contact=mix(min(dist*.46,3.6),clamp(crossing,0.,min(dist,14.)),
+                   smoothstep(-.45,.58,boundary));
  vec2 flow=vec2(.027,-.013)*t;
  vec2 p=eye.xz+dir.xz*contact;
- float swell=wind(p*.57+flow);
- float eddy=wind(p*2.41+vec2(.89,-.44)*(start+delta*contact-mid)+vec2(-.047,.022)*t+.58*swell);
+ // Sample vertical as well as horizontal structure around the lens.
+ // A horizontal texture alone stretches into streaks inside the cloud.
+ float levelAtEye=start+delta*contact-mid;
+ float inside=1.-smoothstep(-.28,.84,boundary);
+ vec2 side=vec2(.74*p.x-.67*p.y,levelAtEye*1.37);
+ float swell=mix(wind(p*.57+flow),wind(side*.69-flow),.61*inside);
+ float eddy=wind(p*1.82+vec2(.29,-.18)*levelAtEye+vec2(-.047,.022)*t+.58*swell);
+ eddy=mix(eddy,noise(vec2(side.x+.4*p.x,levelAtEye)*3.23+.82*swell+flow),.53*inside);
  // Integrate on a finite section of this ray. Weight distant scattering by
  // how far the light must travel through the clear water in front of it.
  float bound=layers.z*.5+.98;
@@ -141,9 +150,9 @@ void main(){
  float shade=smoothstep(mid-.35,mid+1.56,start);
  float reach=1.-smoothstep(8.,23.,max(0.,abs(start-mid)-1.));
  float dim=1.-.68*shade;
- vec3 fog=mix(vec3(.188,.293,.246),vec3(.79,.83,.66),.38*swell+.62*eddy);
+ vec3 fog=mix(vec3(.228,.314,.295),vec3(.79,.84,.75),smoothstep(.12,.86,.54*swell+.46*eddy));
  fog*=dim*(.89+.18*smoothstep(-.64,.75,dir.y))*(1.-.76*dusk);
- fog=mix(fog,vec3(.055,.179,.158)*dim,smoothstep(2.,12.,contact)*.61);
+ fog=mix(fog,vec3(.055,.179,.158)*dim,smoothstep(2.,12.,contact)*.49);
  float depthWeight=smoothstep(.18,1.,dist);
  // Keep a faint nearby silhouette in the tracking camera. The eye camera
  // loses contrast across the entire volume.

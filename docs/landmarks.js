@@ -28,7 +28,11 @@ function closedRows(g, segments) {
     for (const j of [i, i + segments]) n.setXYZ(j, avg.x, avg.y, avg.z)
   }
 }
-// The camera stays inside the limestone rim, even in portrait orbit.
+// Belize is about 300 m across. Put the line by one wall and spend
+// most of the angular samples on that wall. The opposite side is out
+// of sight. Keep the closed mesh so reflections never see a cut edge.
+const belizeOffset = 136
+const aroundRim = u => .27*u + (PI-.27)*u**7
 function shaft(w, rng, feature) {
   const { scene, sea, low } = w
   const belize = feature === 'belize',
@@ -48,10 +52,10 @@ function shaft(w, rng, feature) {
     const x = pos.getX(i),
       z = pos.getZ(i),
       d = height / 2 - pos.getY(i),
-      a = Math.atan2(x, z)
+      a = belize ? -PI/2 + aroundRim(2*wall.attributes.uv.getX(i)-1) : Math.atan2(x, z)
     const neck = 1 / (1 + Math.exp((d - (belize ? 30 : pit ? 4 : bells ? 10 : 6)) * -0.78))
     const radius =
-      (belize ? 14 + 20 / (1 + Math.exp(-(d - 49) * 0.48)) : 6.25) +
+      (belize ? 150 + 20 / (1 + Math.exp(-(d - 49) * 0.48)) : 6.25) +
       (pit ? 6 : belize ? -4 : bells ? 1.55 : 2.6) * neck +
       0.49 * sin(a * 7 + d * 0.41) +
       0.21 * cos(19 * a - d * 0.63) +
@@ -61,7 +65,8 @@ function shaft(w, rng, feature) {
     // gradually into the original cave neck.
     const lip = forestSites.includes(w.dive.site.id)
       ? (bankRadius(w.dive.site.id) + .71 - radius) * smooth((4.4 - d) / 3.21) : 0
-    pos.setXYZ(i, x * (radius+lip), -d, z * (radius+lip))
+    if (belize) pos.setXYZ(i, belizeOffset + sin(a)*radius, -d, cos(a)*radius)
+    else pos.setXYZ(i, x * (radius+lip), -d, z * (radius+lip))
   }
   closedRows(wall, wall.parameters.radialSegments)
   mesh(scene, wall, hard)
@@ -129,17 +134,18 @@ function shaft(w, rng, feature) {
     const out = new T.InstancedMesh(lathe, calcite, count),
       ob = new T.Object3D()
     const offsets = { kinha: 12, bells: 26, pit: 9, belize: 34 }
-    const ledgeRadius = belize ? 10 : pit ? 10.5 : 6.6
+    const ledgeRadius = belize ? 146 : pit ? 10.5 : 6.6
     // World bearing is measured from +Z. The torus starts at +X, then
     // rotates in its own plane before it tips over into the horizontal.
     const twist = 0.33 * PI
     const relief = (a, z) => 0.85 * sin(5 * a) + 0.22 + 0.19 * cos(a * 31 + 3 * z)
     for (let i = 0; i < count; i++) {
-      const a = PI * 0.89 + (tau * (i + rng() * 0.51)) / count,
+      const f = (i + rng() * .51) / count
+      const a = belize ? -PI/2 + (f - .5)*.36 : PI * .89 + tau*f,
         r = ledgeRadius - 0.23 + rng() * 0.42
       const h = offsets[feature] - relief(a - PI / 2 - twist, 0) + 0.18 + rng() * 0.28,
         k = 0.54 + rng() ** 1.2 * 1.2
-      ob.position.set(sin(a) * r, -h, cos(a) * r)
+      ob.position.set((belize ? belizeOffset : 0) + sin(a) * r, -h, cos(a) * r)
       ob.rotation.set(0.11 * cos(a), a, 0.09 * sin(a))
       ob.scale.set(1.2 * k, (bells ? 1.6 : belize ? 4.4 : 2.3) * k, 1.2 * k)
       ob.updateMatrix()
@@ -151,11 +157,16 @@ function shaft(w, rng, feature) {
     for (let i = 0; i < p2.count; i++) {
       const x = p2.getX(i),
         y = p2.getY(i)
-      const a = Math.atan2(y, x)
-      p2.setZ(i, p2.getZ(i) + relief(a, p2.getZ(i)) + 0.08 * sin(x * 7 + y * 9))
+      let a = Math.atan2(y, x)
+      if (belize) {
+        const r = Math.hypot(x, y)
+        a = PI - twist + aroundRim(2*ledge.attributes.uv.getX(i)-1)
+        p2.setXY(i, r*cos(a), r*sin(a))
+      }
+      p2.setZ(i, p2.getZ(i) + relief(a, p2.getZ(i)) + 0.08 * sin(p2.getX(i) * 7 + p2.getY(i) * 9))
     }
     closedRows(ledge, 116)
-    mesh(scene, ledge, hard, 0, -offsets[feature], 0).rotation.set(-PI / 2, 0, twist)
+    mesh(scene, ledge, hard, belize ? belizeOffset : 0, -offsets[feature], 0).rotation.set(-PI / 2, 0, twist)
   }
   if (feature === 'skylight' || feature === 'platform' || feature === 'lilies') {
     const y = -w.dive.site.max - 2.2

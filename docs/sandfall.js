@@ -1,20 +1,23 @@
-// Long Island, The Bahamas. A stylized cross-section with a sunlit sand
-// shelf breaking over a dark undercut. Dimensions are for the game camera.
-// https://www.discoverwildlife.com/environment/deans-blue-hole
+// Long Island, The Bahamas. Nominal axes and minimum chamber span from
+// https://verticalblue.net/deans-blue-hole. Orientation, lips and rock are art.
 import * as T from './assets/three.module.min.js'
 import { common, mesh, randGen, vertex } from './ocean.js'
 import { mix, smooth } from './engine.js'
 
 const { sin, cos, PI } = Math
-const rim = (a) => 10.4 + 0.68 * sin(4 * a) + 0.46 * cos(7 * a) - 0.21 * sin(13 * a)
-function section(a, d) {
+const ellipse = (a, x, z) => 1 / Math.hypot(sin(a) / x, cos(a) / z)
+const rim = (a) => ellipse(a, 12.5, 17.5)
+export function deansSection(a, d) {
   const ledge = smooth((d - 1.1) / 3.1)
-  const neck = 35 / (1 + Math.exp(-(d - 19) * 0.36))
+  const opening = ellipse(a, 22.5, 27.5)
+  const throat = rim(a)
+  // A wide sloping shelf, two balconies and the undercut below them.
+  const lip = .67 * smooth((d - .4) / 7.3) + .33 * smooth((d - 8.1) / 2.1)
+  const bowl = mix(mix(opening, throat, lip), 51.5, smooth((d - 14.5) / 12.5))
   const folds = 0.51 * sin(11 * a - 0.29 * d) + 0.28 * cos(26 * a + d * 0.56) + 0.18 * sin(d * 3.6 + 4 * a)
   return (
-    rim(a) +
-    neck +
-    4.1 * (1 - smooth((d - 0.34) / 1.55)) +
+    bowl +
+    .48 * sin(4 * a) + .33 * cos(7 * a) - .19 * sin(13 * a) +
     ledge * (0.2 + folds) +
     0.65 * sin(2 * a + d * 0.61)
   )
@@ -32,7 +35,7 @@ export function bahamas(world, material) {
     const d = 0.31 + 40 * (0.32 * v + 0.68 * v * v)
     const a = PI * (0.62 + 2 * u)
     const side = smooth((d - 1.15) / 2.1)
-    const r = section(a, d) + side * 0.28 * sin(57 * a + 1.4 * d) * cos(3 * d + 12 * a)
+    const r = deansSection(a, d) + side * 0.28 * sin(57 * a + 1.4 * d) * cos(3 * d + 12 * a)
     const edge = 0.08 * sin(11 * a + d) + 0.15 * side * sin(3 * d + a * 17)
     p.setXYZ(i, r * sin(a), -d + edge, r * cos(a))
   }
@@ -45,7 +48,7 @@ export function bahamas(world, material) {
   for (let i = 0; i < count; i++) {
     const a = 2 * PI * rng()
     const d = 2.25 + rng() ** 1.45 * 16
-    const r = section(a, d)
+    const r = deansSection(a, d)
     const k = 0.18 + rng() ** 2 * 0.81
     ob.position.set(r * sin(a), -d, r * cos(a))
     ob.rotation.set(0.24 * rng(), a, 0.08 + 0.22 * rng())
@@ -116,7 +119,8 @@ export function sandfalls({ scene, low, sea }) {
           const u = x / m
           const a = az + (u - 0.5) * width * (0.17 + 0.25 * v) + 0.067 * sin(d * 0.42 + az) + layer * 0.063
           const r =
-            mix(section(a, d) - 0.09, rim(a) - 2.35 - 0.06 * d, smooth((d - 0.65) / 2.45)) +
+            deansSection(a, Math.min(d, 14)) - .09 - 1.17 * smooth((d - .65) / 3.1) -
+            .065 * d +
             0.23 * cos(a * 28 + d * 0.39) +
             0.45 * layer +
             0.22 * sin(v * 17 + u * 8)

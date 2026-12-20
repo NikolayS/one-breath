@@ -3,7 +3,8 @@ const columns = {
   // Angelita, Ritter 2019 §4.1.2.1 table 1. One survey profile, not a live reading.
   2: { salt: 31.5, half: 2, cloud: 29.4, width: 2, density: 1.18 },
   35: { salt: 13.4, cloud: 28.1, width: 1.35, density: 0.63 },
-  37: { salt: 35.8, cloud: 36.9, width: 1.76, density: 0.49 },
+  // El Zapote in the same survey. The cloudy horizon starts above the halocline.
+  37: { salt: 41.85, half: 5.15, cloud: 35.3, width: 1.2, density: 0.49 },
 }
 export function waterColumn(id) {
   return columns[id] || null

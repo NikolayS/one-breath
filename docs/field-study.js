@@ -1,0 +1,85 @@
+// Observations, their in-game interpretation and the evidence behind them.
+// Reused in site details, the standalone guide and the visual review sheet.
+const ritter = 'https://archiv.ub.uni-heidelberg.de/volltextserver/27813/1/Ritter_2019_PhD_Hells_Bells.pdf#page='
+const habitat = 'https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scripps-Coastal-Matlahuayl'
+const y40 = 'https://www.y-40.com/en/y-40-studios-about/'
+export const studies = {
+  0: [
+    ['From sand to limestone',
+      'The opening measures about 45 by 55 m. A much narrower oval forms between 10 and 15 m. The game uses these dimensions to place the slope, rocky ledges and thin streams of falling sand.',
+      'https://verticalblue.net/deans-blue-hole'],
+    ['Where the walls disappear',
+      'Below the ledges the chamber spreads to at least 100 m across. The game lets the wall fade beyond visibility. The shape of the lower passages is unknown in the simulation.',
+      'https://verticalblue.net/deans-blue-hole'],
+  ],
+  1: [
+    ['Two openings in the reef',
+      'Look up from the first few metres for the Saddle, a shallow dip in the seaward rim at about 6 m. Far below, the roof of the Arch begins around 55 m. The game reconstructs the rock between them.',
+      'https://www.omneia.de/en/dive-sites/blue-hole?tab=routen'],
+    ['Light on the lip',
+      'The game concentrates warm coral colors near the sunlit rim. The inner wall is steeper and much barer. Individual coral heads and cracks are imagined.',
+      'https://www.sinaidivers.com/en/backpackers-dahab/dive-sites/'],
+  ],
+  2: [
+    ['A narrow entrance',
+      'The trees around the roughly 30 m opening are close to the buoy. The shaft widens below. The shoreline and placement of roots are reconstructed.',
+      ritter + '25'],
+    ['Wood above the cloud',
+      'Branches emerge from a mound of debris like an island. Watch the pale layer hide the base of the trunks as you approach.',
+      'https://www.thisiscolossal.com/2013/07/underwater-river/'],
+    ['Two overlapping layers',
+      'One survey recorded peak turbidity at 30.4 m and a salinity transition from 29.5 to 33.5 m. These set the cloud and refraction in the game. Temperature is estimated separately.',
+      ritter + '55'],
+  ],
+  15: [
+    ['A view through acrylic',
+      'The spectator tunnel is 13 m long and 1.6 m wide. It sits between 2.5 and 5 m below the surface. The game uses this envelope and approximates the frame and window layout.',
+      y40],
+    ['The deep shaft',
+      'Look for the transition at the 10 m level into a cylinder 6 m across. The pool floor is at 42.15 m. The game line stops at 40 m and the side caves are outside the playable route.',
+      y40],
+  ],
+  30: [
+    ['A pocket of sand',
+      'Look for a small strip of beach between rock faces. The game uses overlapping headlands to keep the distant buildings behind the cliffs as you swim.',
+      'https://www.sandiego.gov/lifeguards/beaches/cove'],
+    ['Kelp over rock',
+      'Kelp is clustered around rocky ground. Watch for small orange garibaldi holding their place among the fronds. The canopy changes in nature and the game fixes its extent.',
+      habitat],
+  ],
+  31: [
+    ['The pier as a ruler',
+      'Compare a 10 m line with a 65 m line. The deeper station is farther offshore, so the beach recedes and the pier shifts against the bluffs. The game uses a 1,084 ft pier and approximates the shoreline.',
+      'https://scripps.ucsd.edu/about/scripps-pier'],
+    ['View from the line',
+      'NOAA survey marks near the pier help set its bearing from each simulated station. The bluffs and buildings share a painted panorama.',
+      'https://tidesandcurrents.noaa.gov/benchmarks/9410230.html'],
+    ['A moving veil of sediment',
+      'Internal waves can stir fine sediment near the canyon. The game adds drifting flecks and a band of green haze around its simulated temperature change. Its timing and thickness are estimates.',
+      'https://scripps.ucsd.edu/news/delicate-detailed-and-chilling-dynamics-underwater-waves'],
+  ],
+  37: [
+    ['Hells Bells',
+      'Look for mineral formations that widen toward their open lower ends. The game approximates their spacing and scale.',
+      'https://bg.copernicus.org/articles/16/2285/2019/'],
+    ['Cloud before salt',
+      'A survey found peak turbidity at 35.9 m. The wider salinity transition ran from 36.7 to 47 m. The cloud is just below the 35 m game line, so look down near the plate.',
+      ritter + '55'],
+  ],
+  42: [
+    ['One side of a vast ring',
+      'The opening in Lighthouse Reef spans roughly 300 m. The game places the line close to one edge so only part of the wall is visible. Turn away from it to see open blue water.',
+      'https://eol.jsc.nasa.gov/Collections/EarthObservatory/articles/LighthouseReefandtheGreatBlueHole.htm'],
+    ['Stone from a dry cave',
+      'Look for hanging stalactites where the wall overhangs the line. Their shapes and spacing in the game are reconstructed.',
+      'https://www.travelbelize.org/attraction/blue-hole/'],
+  ],
+  70: [
+    ['On the ocean side',
+      'Look back at the curved wall and the sheltered beach. This fictional offshore line keeps the swimmer outside the pool. The seals use the sand as a resting place.',
+      'https://www.sandiego.gov/lifeguards/beaches/pool'],
+    ['Breaking water',
+      'The foam should gather on the exposed side of the wall. The in-game waves are gentler than the swell in this aerial footage.',
+      'https://www.youtube.com/watch?v=meQEvu1NZcA&t=65s'],
+  ],
+}

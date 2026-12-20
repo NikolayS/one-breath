@@ -32,6 +32,12 @@ for (const [view, aspect] of [
     w.time = d.t
     w.render(0)
     w.camera.updateMatrixWorld()
+    if (d.t > .17 && d.t < .75 && view === 0) {
+      for (const arm of body.arms) for (const finger of arm.fingers) {
+        const q = body.root.localToWorld(finger.at(-1).to.clone()).project(w.camera)
+        assert(Math.max(Math.abs(q.x), Math.abs(q.y)) < .98, 'Fingertip cropped at ' + d.t)
+      }
+    }
     if (d.t > 0.6 && d.t < 1.15 && view === 0) {
       for (const p of [body.head.position, body.arms[0].c, body.arms[1].c]) {
         const q = body.root.localToWorld(p.clone()).project(w.camera)

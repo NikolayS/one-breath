@@ -20,6 +20,14 @@ Copy the address as you navigate. Try [Records](https://nikolays.github.io/one-b
 
 The local seafloor chart in Dive setup and [Shores site details](https://nikolays.github.io/one-breath/#info-31) uses the [NOAA San Diego coastal elevation model](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3A3542). The game samples a historical grid about 10 metres apart. Deeper targets move the simulated line from the shelf toward the canyon. These are approximate game positions with invented smaller features. Never use them to navigate.
 
+## Field studies
+
+In site details, open **Field study · What to look for** to compare the scene with its sources. Try [La Jolla Shores](https://nikolays.github.io/one-breath/#info-31), [Angelita](https://nikolays.github.io/one-breath/#info-2), [Dahab](https://nikolays.github.io/one-breath/#info-1) or [Y-40](https://nikolays.github.io/one-breath/#info-15). The same observations are searchable in the [field guide](https://nikolays.github.io/one-breath/guide/).
+
+Compare the [Molchanovs CORE](https://nikolays.github.io/one-breath/#gear/10-2) from the top, side and base. Choose **See it on the water** to watch the same float with the swimmer before spending credits. The game uses the [published cover dimensions](https://www.molchanovs.com/products/core-freediving-buoy) with its own markings and simulated handling.
+
+The [field study checklist](qa/field-study.md) links to the review scenes and explains how to check scale, lighting, movement and gear contact. Run `npm run study` to list evidence by venue and item.
+
 ## Weather, cameras and reports
 
 Open [Shores conditions](https://nikolays.github.io/one-breath/#conditions-31), [Dahab](https://nikolays.github.io/one-breath/#conditions-1) or [Catalina](https://nikolays.github.io/one-breath/#conditions-39). **Use current weather** requests public data for the selected venue. All 44 outdoor views have regional weather. The 33 marine views also request waves and water temperature. Indoor pools stay independent. The game sends the approximate venue coordinates, never your location or the text of a report.

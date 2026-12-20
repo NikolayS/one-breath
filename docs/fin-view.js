@@ -1,5 +1,6 @@
 import * as T from './assets/three.module.min.js'
 import { Monofin, layup } from './monofin.js'
+import { coreShell, coreFittings } from './buoy.js'
 import { sharedRenderer, releaseTree } from './scene.js'
 import { vec, vertex } from './ocean.js'
 import { clamp } from './engine.js'
@@ -57,14 +58,33 @@ function showroom(kit) {
     }
     return materials.get(key)
   }
-  const fin = new Monofin(
+  const fin = kit.showFloat ? null : new Monofin(
     pivot,
     { mat: (c, p) => finish(c, p), laminate: (c, a, pro) => finish(c, 0.56, a, pro) },
     kit,
     false,
   )
-  fin.root.rotation.z = Math.PI
-  fin.root.position.y = 0.365
+  if (fin) {
+    fin.root.rotation.z = Math.PI
+    fin.root.position.y = 0.365
+  } else {
+    const shell = new T.Mesh(coreShell(),finish(0xff651c,.35))
+    shell.rotation.x=Math.PI/2
+    shell.position.y=.014
+    pivot.add(shell)
+    const studioNet = new T.ShaderMaterial({
+      vertexShader:vertex, side:T.DoubleSide,
+      fragmentShader:`varying vec2 vUv;
+        void main(){
+          vec2 cell=62.*vUv;
+          vec2 q=abs(fract(cell)-.5);
+          float thread=smoothstep(.28,.42,max(q.x,q.y))*(1.-smoothstep(.32,.88,length(fwidth(cell))));
+          float edge=smoothstep(.455,.47,length(vUv-.5));
+          gl_FragColor=vec4((vec3(.061,.094,.119)+thread*.112)*(1.-.43*edge),1.);
+        }`
+    })
+    coreFittings(pivot,pivot,finish(0x101727,.22),finish(0xa5b6cc,.89),{studioNet})
+  }
   const back = new T.Mesh(
     new T.PlaneGeometry(8, 8),
     new T.ShaderMaterial({
@@ -95,7 +115,7 @@ function showroom(kit) {
       )
         renderer.setSize(width, height, false)
       pivot.rotation.set(pitch, yaw, roll, 'YXZ')
-      if (phase !== undefined) fin.flex(phase, phase === null ? 0 : 0.97)
+      if (fin && phase !== undefined) fin.flex(phase, phase === null ? 0 : 0.97)
       renderer.render(scene, camera)
     },
     dispose() {
@@ -115,9 +135,9 @@ export function catalogue(host, items) {
     const slot = host.querySelector('[data-fin="' + g.id + '"]')
     if (!slot) continue
     if (!photos.has(g.id) && !canvas.isConnected) {
-      const view = showroom({ finModel: g.model, finVariant: Number(g.id.split('-')[1]), fin: g.color })
+      const view = showroom({ showFloat:g.s===10, finModel: g.model, finVariant: Number(g.id.split('-')[1]), fin: g.color })
       try {
-        view.draw(448, 448, -0.22, 0.18, 0.095, undefined, 1)
+        view.draw(448, 448, -0.22, g.s===10 ? .72 : 0.18, 0.095, undefined, 1)
         photos.set(g.id, canvas.toDataURL('image/webp', 0.93))
       } finally {
         view.dispose()
@@ -132,7 +152,7 @@ export function inspectFin(host, kit) {
     canvas = sharedRenderer().domElement
   host.prepend(canvas)
   let yaw = 0,
-    pitch = 0,
+    pitch = kit.showFloat ? .73 : 0,
     grab,
     frame,
     flexing = false,
@@ -161,14 +181,14 @@ export function inspectFin(host, kit) {
   for (const button of controls.querySelectorAll('button[data-angle]')) {
     button.onclick = () => {
       const direction = button.dataset.angle
-      yaw = direction === 'side' ? -Math.PI * 0.48 : direction === 'back' ? Math.PI : 0
-      pitch = 0
+      yaw = kit.showFloat ? 0 : direction === 'side' ? -Math.PI * 0.48 : direction === 'back' ? Math.PI : 0
+      pitch = kit.showFloat ? (direction === 'front' ? .73 : direction === 'back' ? -1.22 : 0) : 0
       select(direction)
       redraw(performance.now())
     }
   }
   const flex = controls.querySelector('[data-flex]')
-  flex.onclick = () => {
+  if (flex) flex.onclick = () => {
     flexing = !flexing
     flex.setAttribute('aria-pressed', String(flexing))
     cancelAnimationFrame(frame)

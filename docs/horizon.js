@@ -1,8 +1,10 @@
+import { waveOptics } from './wave-optics.js'
 import * as T from './assets/three.module.min.js'
 import { asset } from './media.js'
-import { coastalView, pacificSky, pacificWaves, windSea } from './pacific.js'
+import { coastalView, pacificSky, pacificWaves } from './pacific.js'
 import { V, valueNoise } from './ocean.js'
 import { bankRadius, forestSites, wakeCount } from './drift.js'
+import { shoresView } from './bathymetry.js'
 
 import { seaState, displacement } from './swell.js'
 export { displacement as pacificSwell }
@@ -328,7 +330,7 @@ const frag =
 uniform sampler2D colorImage,distances,reflection,lightField;
 uniform mat4 mirrorView;
 uniform vec3 eye,tint,channel;
-uniform vec2 origin,escort;
+uniform vec2 escort;
 uniform vec3 handL,handR;
 uniform vec4 swimming;
 uniform vec4 wakes[${wakeCount}];
@@ -336,13 +338,10 @@ uniform float swimTime;
 uniform vec4 contact;
 uniform float buoy,bodyNear,escortNear;
 uniform vec3 fabric;
-uniform float nearClip,farClip,swell,mirrorOn;
-uniform float swellExposure;
-uniform vec4 swellA,swellB;
-uniform vec2 windAxis;
+uniform float nearClip,farClip,mirrorOn;
 varying vec3 eyeRay;
 varying vec2 at;
-${windSea}
+${waveOptics}
 
 float linearZ(vec2 uv){
  float d=texture2D(distances,uv).r;
@@ -351,32 +350,6 @@ float linearZ(vec2 uv){
 vec3 air(vec2 uv,vec3 ray,float range){
  vec3 b=texture2D(colorImage,uv).rgb;
  return range<farClip*.99?b:panorama(forestRay(eye,ray));
-}
-// Analytic directional waves and slope derivatives. Their summed displacement
-// sets the contact line against the athlete, the lane lines and the float.
-vec3 component(vec2 p,vec2 k,float phase,float h){
- float x=dot(p,k)+phase;
- return vec3(h*sin(x),h*cos(x)*k);
-}
-vec3 heightField(vec2 p){
- mat2 axis=mat2(windAxis.x,windAxis.y,-windAxis.y,windAxis.x);
- vec3 wave=windSea(p*axis);
- wave.yz=axis*wave.yz;
- vec2 d=p-origin;
- float r=length(d);
- float rp=31.*r-4.9*t;
- wave+=vec3(sin(rp),cos(rp)*31.*d/(.02+r))*.0036*exp(-r*1.54);
- wave*=swell;
- if(swellExposure>0.)wave+=swellExposure*(
-   component(p,swellA.xy,-swellA.z*t,swellA.w)+
-   component(p,swellB.xy,-swellB.z*t,swellB.w)
- );
- return wave;
-}
-vec2 capillary(vec2 p){
- vec2 a=texture2D(lightField,p*.22+vec2(.047,.014)*t).rg;
- vec2 b=texture2D(lightField,p*vec2(.63,.85)-t*vec2(.019,.066)+a*.021).rg;
- return (a-.18)*.12+(b-.18)*.063;
 }
 // Short, dispersive ripples created by the actual moving hands.
 vec2 wake(vec2 spot,vec3 hand){
@@ -393,9 +366,8 @@ void main(){
  // travel. Both sides sample the same moving diver and depth buffer.
  // The sea background is drawn behind the objects during this pass.
  if(eye.y<.16){
-   vec3 swellAtLens=heightField(eye.xz+.116*ray.xz);
-   float edgeWave=sin(at.x*14.+t*3.2)*.0024+sin(at.x*66.-t*7.)*.00037;
-   float line=eye.y+.115*ray.y-swellAtLens.x+edgeWave;
+   vec3 swellAtLens;
+   float line=domeLine(eye,ray,at.x,swellAtLens);
    if(line<.0016){
      float rim=exp(-abs(line)*286.);
      vec2 warped=at+vec2(-swellAtLens.y*.018,.019+.017*swellAtLens.z)*rim;
@@ -599,6 +571,8 @@ export class Horizon {
     this.windField = pacificWaves()
     const u = world.sea.u
     const site = world.dive.site
+    const pier = id === 31 ? shoresView(world.dive.target || 10) : null
+    this.shoreDistance = pier?.shore
     const wx = seaState(site)
     const row = ({ strip, horizon, pad }) => ({ value: new T.Vector3(strip, horizon, pad) })
     this.texture = {
@@ -612,7 +586,8 @@ export class Horizon {
       offshore: { value: 0 },
       pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
-      north: { value: world.swimmer ? -Math.PI / 2 : { 30: 0.13, 31: 0.375, 70: -0.083 }[id] || 0 },
+      pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },
+      north: { value: world.swimmer ? -Math.PI / 2 : { 30: 0.13, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
       headland: { value: [70,71,73,74,75,76,78,79,118,119].includes(reverse[id]) ? 1 : 0 },
@@ -674,6 +649,11 @@ export class Horizon {
       },
       mirrorOn: { value: world.low ? 0 : 1 },
     })
+    const dome = world.sea.top.material
+    dome.defines.WET_DOME = 1
+    dome.uniforms = { ...dome.uniforms, domeWidth: {value: 1} }
+    for (const key of ['origin','windAxis','swellExposure','swell','swellA','swellB','windField'])
+      dome.uniforms[key] = unis[key]
     this.sheet = new T.Mesh(
       new T.PlaneGeometry(2, 2),
       new T.ShaderMaterial({
@@ -696,10 +676,11 @@ export class Horizon {
       this.cols.setSize(w, h)
       this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
     }
+    sea.top.material.uniforms.domeWidth.value = w
     u.origin.value.set(player.root.position.x, player.root.position.z)
     // Share a single coastline across the main eye, mask glass and mirror.
     // Using a distant ripple's position here would shear the reflection.
-    if (u.pacific.value) coastalView(u.coastalEye.value, world.dive.site.id, c.position)
+    if (u.pacific.value) coastalView(u.coastalEye.value, world.dive.site.id, c.position, this.shoreDistance)
     const nearby = (actor) =>
       actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
     const escort = world.safety || world.rival

@@ -1,3 +1,4 @@
+import { studies } from './field-study.js'
 import {depthPanel, drawMap} from './bathymetry.js'
 import {
   fieldNote,
@@ -139,6 +140,12 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
     ]
     const recent = localResults(s),
       people = relatedPeople(s)
+    const study = studies[id]
+      ? '<details class="gearFacts siteStory"><summary>Field study · What to look for</summary>' +
+        studies[id].map(([title, text, url]) =>
+          '<p><strong>' + esc(title) + '</strong><br>' + esc(text) + ' ' + link(url, 'Source') + '</p>',
+        ).join('') + '</details>'
+      : ''
     const note = data
       ? '<article class="siteStory"><h3>' +
         esc(data[0]) +
@@ -176,7 +183,8 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
         '</div>' +
         '<small>Conditions and lines are simulated. Check with the operator for actual access and restrictions.</small></div>' +
         '<div class="stack guideAside">' +
-        depthPanel(id,previewTarget(s)) +
+        depthPanel(id, previewTarget(s)) +
+        study +
         note +
         (people.length
           ? '<div>' +

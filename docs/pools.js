@@ -416,7 +416,7 @@ export const newPools = rows.map(
   ],
 )
 export const established = {
-  15: ['thermal', 12, 3, 0x98ffde, 'Y40 Padua thermal'],
+  15: ['thermal', 10, 3, 0x98ffde, 'Y40 Padua thermal'],
   16: ['city', 22, 7.6, 0xf0b976, 'United Arab Emirates Dubai sunken city DDD'],
   17: ['gallery', 17, 4.25, 0x88f9ff, 'Deep Spot Warsaw'],
   18: ['brussels', 10, 3.45, 0xffdc81, 'Nemo33 Bruxelles Uccle'],

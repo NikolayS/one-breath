@@ -1,3 +1,4 @@
+import { waveOptics } from './wave-optics.js'
 import { layup } from './monofin.js'
 import { asset } from './media.js'
 import * as T from './assets/three.module.min.js'
@@ -53,7 +54,7 @@ float noise(vec2 p){
 }
 `
 export const common = `
-uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest;
+uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest, siltDepth;
 uniform float nearField;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
@@ -108,6 +109,15 @@ vec3 underwater(vec3 rd){
  beams+=.33*noise(vec2(slope*139.+t*.33,rd.y*.25-t*.21));
  beams=pow(max(0.,beams-.49),2.)*.17*light;
  col+=tint*beams*max(.01,.55+rd.y)*max(.0,-rd.x)*(1.-.72*sandyShelf);
+ // Project the same moving shelf plume onto the backdrop and distant bed.
+ if(siltDepth>0.){
+   vec3 w=cameraPosition+rd*7.;
+   float roll=noise(w.xz*.19+vec2(.028,-.037)*t);
+   float strand=noise(vec2(.37*w.x+.23*w.z-t*.07,w.y*.74+roll));
+   float layer=1.-smoothstep(.38,3.85,abs(w.y+siltDepth+(roll-.5)*2.8));
+   float haze=(.044+.13*layer)*(.34*roll+.66*strand);
+   col=mix(col,vec3(.29,.52,.41),haze*(1.-.65*fade));
+ }
  col=mix(col,col*vec3(.92,.48,.49)+vec3(.15,.05,.065)*smoothstep(.02,.65,rd.y)*light,clamp(dusk*1.8,0.,1.));
  col=mix(col,col*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
  col+=scatterLight(rd,12.);
@@ -273,7 +283,7 @@ const skyFragment =
    gl_FragColor=vec4(underwater(rd),1.);
  }`
 export const surfaceLight = `
- vec2 swell(vec2 uv){
+ vec2 reflectedSwell(vec2 uv){
    // Advect short ripples by a longer, non-periodic moving field. A
    // regular lattice is particularly conspicuous from below a deep plate.
    vec2 drift=vec2(noise(.27*uv+.071*t),noise(.38*uv.yx-.059*t));
@@ -291,7 +301,7 @@ export const surfaceLight = `
  vec3 surfaceLight(vec3 P,vec3 env){
    vec3 ray=normalize(P-cameraPosition);
    float range=length(P-cameraPosition);
-   vec2 a=swell(P.xz+t*vec2(.064,-.021));
+   vec2 a=reflectedSwell(P.xz+t*vec2(.064,-.021));
    float detailAtten=exp(-.058*max(.0,range-3.));
    a*=mix(.18,.91,detailAtten);
    vec3 n=normalize(vec3(.23*a.x,1.,.23*a.y));
@@ -343,9 +353,18 @@ export const surfaceLight = `
  }`
 const surfaceFragment = common + surfaceLight + `
  varying vec3 P;
- uniform float lensCrest;
+ #ifdef WET_DOME
+   uniform float lensCrest,domeWidth;
+   ${waveOptics}
+ #endif
  void main(){
-   if(lensCrest<.5 && cameraPosition.y+.115*normalize(P-cameraPosition).y>lensCrest+.004) discard;
+   #ifdef WET_DOME
+   if(lensCrest<.5){
+     vec3 wave;
+     float line=domeLine(cameraPosition,normalize(P-cameraPosition),gl_FragCoord.x/domeWidth,wave);
+     if(line>=.0016) discard;
+   }
+   #endif
    gl_FragColor=vec4(surfaceLight(P,underwater(normalize(P-cameraPosition))),1.);
  }`
 // The menu's kelp close-up includes a foreground fish. The distant environment
@@ -400,6 +419,7 @@ export class Sea {
       nearField: { value: 0 },
       isPool: { value: pool || site.indoor ? 1 : 0 },
       sandyShelf: { value: this.shelf ? 1 : 0 },
+      siltDepth: { value: site.id === 31 ? site.layer : 0 },
       kelpForest: { value: kelp ? 1 : 0 },
       tint: { value: vec(this.shelf ? 0x80be94 : shallow) },
       abyss: { value: vec(this.shelf ? 0x154931 : deep) },
@@ -433,9 +453,14 @@ export class Sea {
   }
   update(t, d, camera) {
     this.u.t.value = t
-    if (this.shelf)
-      this.u.fog.value =
-        (1.45 + 0.107 * Math.sin(d * 0.78 + t * 0.13) + 0.14 * Math.cos(t * 0.22)) / this.visibility
+    if (this.shelf) {
+      const band = this.u.siltDepth.value
+      // Internal waves carry fine sediment across the shelf. The height,
+      // speed and extra attenuation are visual estimates for this session.
+      const center = band + .68 * Math.sin(t*.16 + camera.position.x*.22)
+      const plume = band ? .36 * Math.exp(-(((d - center) / 2.1) ** 2)) : 0
+      this.u.fog.value = (1.42 + plume + .07 * Math.sin(d*.78 + t*.13)) / this.visibility
+    }
     this.u.depth.value = d
     this.u.fade.value =
       1 - (1 - 0.5 * this.u.dusk.value) * Math.exp(-Math.max(0, d - 4) * (this.indoor ? 0.012 : 0.031))
@@ -543,12 +568,13 @@ export class Sea {
         accent: { value: vec(design.accent) },
         blue: { value: design.style === 'cobalt' ? 1 : 0 },
         bands: { value: design.style === 'rings' ? 1 : 0 },
+        thermal: { value: design.style === 'thermal' ? 1 : 0 },
       },
       vertexShader: vertex,
       fragmentShader:
         common +
         `
-   varying vec3 P,N;uniform float city, blue,bands; uniform vec3 accent;
+   varying vec3 P,N;uniform float city, blue,bands,thermal; uniform vec3 accent;
    // Stencilled seven-segment numerals on the curved wall, in metres.
    float stencil(vec2 p,float n){
      if(n<0.||n>9.)return 0.;
@@ -576,11 +602,22 @@ export class Sea {
      float strip=abs(fract(uv.y*.2+.5)-.5)*5.;
      float halo=exp(-strip*3.2)*(.105+.21*bands)+exp(-strip*36.)*(.52+bands*.46);
      paint+=accent*(halo+.13*exp(-lane*4.))*(1.-city*.92);
+     // The thermal shaft has a pale, continuous surface. Keep guide
+     // lines and markings at physical scale as its radius narrows.
+     if(thermal>.5){
+       float tileLight=.79+.056*noise(uv*2.8)+.12*caustic(P);
+       float panel=abs(fract(P.y+.5)-.5);
+       vec3 glaze=vec3(.47,.85,.85)*tileLight*(1.-.39*fade);
+       glaze*=.94+.06*smoothstep(.0,.022,panel);
+       float rule=1.-smoothstep(.014,.037,strip);
+       paint=mix(glaze,vec3(.04,.22,.28),rule*.75);
+     }
      float mark=5.*floor((uv.y+2.5)/5.);
      vec2 p=vec2((fract(uv.x/12.+.80)-.5)*12.*max(.36,length(P.xz)/7.64),mark-uv.y-.92);
+     if(thermal>.5)p=(p+vec2(0.,.49))*2.2;
      float number=stencil(p-vec2(mark<10.?0.:.34,0.),mod(mark,10.));
      if(mark>=10.) number=max(number,stencil(p+vec2(.34,0.),floor(mark*.1)));
-     if(mark>0.&&abs(N.y)<.5) paint=mix(paint,mix(vec3(.91,.99,1.),accent,.28),number*.87);
+     if(mark>0.&&abs(N.y)<.5) paint=mix(paint,mix(mix(vec3(.91,.99,1.),accent,.28),vec3(.026,.18,.24),thermal),number*.87);
      gl_FragColor=vec4(fogMix(paint,P),1.);
    }`,
     })

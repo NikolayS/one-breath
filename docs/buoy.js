@@ -2,36 +2,47 @@ import * as T from './assets/three.module.min.js'
 import { common, vertex, vec, mesh, cyl, group, line, ell, V, connect } from './ocean.js'
 import { batch } from './hardware.js'
 import { smooth } from './engine.js'
+import { compactFloat, coreFloat, coreSection } from './float-fit.js'
 
 // Printed detail is shared around the four panels of the cover. The weave
 // is filtered independently so it does not shimmer in the chase camera.
-function printing() {
+function printing(compact) {
   const canvas = document.createElement('canvas')
   canvas.width = 1024
   canvas.height = 512
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#fff'
   ctx.textAlign = 'center'
-  ctx.font = '900 italic 58px Arial, sans-serif'
-  ctx.fillText('ONE BREATH', 533, 480)
-  ctx.lineWidth = 7
-  ctx.strokeStyle = '#fff'
-  ctx.beginPath()
-  ctx.arc(278, 458, 23, 0.17 * Math.PI, 1.83 * Math.PI)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.moveTo(255, 459)
-  ctx.bezierCurveTo(271, 441, 286, 476, 303, 455)
-  ctx.stroke()
-  ctx.fillRect(0, 411, 1024, 4)
-  ctx.fillRect(0, 422, 1024, 1.6)
-  for (let j = 0; j < 1024; j += 16) ctx.fillRect(j, 416, 10, 1.2)
-  // Carrying webbing and double stitching where the grab line attaches.
-  for (const x of [0, 1024]) {
-    ctx.fillRect(x - 30, 0, 60, 512)
-    for (const s of [-1, 1]) {
-      ctx.fillRect(x + 35 * s, 0, 2, 512)
-      for (let j = 0; j < 512; j += 8) ctx.fillRect(x + 43 * s, j, 1.6, 5)
+  ctx.font = compact ? 'bold 43px Arial, sans-serif' : '900 italic 58px Arial, sans-serif'
+  if (compact) {
+    // On the smaller cover, leave the outer face clear except for seam
+    // tape and the two rows of stitching. Use original game markings.
+    ctx.fillText('ONE BREATH', 512, 494)
+    for (const y of [22, 468]) {
+      ctx.fillRect(0, y, 1024, 3)
+      for (let x=0;x<1024;x+=14) ctx.fillRect(x,y+5,9,1)
+    }
+  } else {
+    ctx.fillText('ONE BREATH', 533, 480)
+    ctx.lineWidth = 7
+    ctx.strokeStyle = '#fff'
+    ctx.beginPath()
+    ctx.arc(278, 458, 23, 0.17 * Math.PI, 1.83 * Math.PI)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(255, 459)
+    ctx.bezierCurveTo(271, 441, 286, 476, 303, 455)
+    ctx.stroke()
+    ctx.fillRect(0, 411, 1024, 4)
+    ctx.fillRect(0, 422, 1024, 1.6)
+    for (let j = 0; j < 1024; j += 16) ctx.fillRect(j, 416, 10, 1.2)
+    // Carrying webbing and double stitching where the grab line attaches.
+    for (const x of [0, 1024]) {
+      ctx.fillRect(x - 30, 0, 60, 512)
+      for (const s of [-1, 1]) {
+        ctx.fillRect(x + 35 * s, 0, 2, 512)
+        for (let j = 0; j < 512; j += 8) ctx.fillRect(x + 43 * s, j, 1.6, 5)
+      }
     }
   }
   const print = new T.CanvasTexture(canvas)
@@ -53,7 +64,9 @@ void main(){
  // Shift the lettering on the grip panel clear of the rubber patch.
  // Keep webbing, stitching and the other three panels registered.
  float u=fract(-p.x);
+ #ifndef COMPACT
  if(p.x>3. && p.y>.84 && u>.066 && u<.94)u=max(.065,u-.204);
+ #endif
  float ink=texture2D(printTex,vec2(u,1.-p.y)).r;
  vec2 fil=vUv*vec2(1792.,448.);
  float close=1.-smoothstep(.21,.73,length(fwidth(fil)));
@@ -103,25 +116,98 @@ export function palmRestGeometry() {
   g.computeVertexNormals()
   return g
 }
+export function coreShell() {
+  const g = new T.TorusGeometry(.30,.05,48,96)
+  const {position:p,normal:n} = g.attributes
+  for (let j=0;j<=48;j++){
+    const b=j*Math.PI/24
+    const [r,h]=coreSection(b)
+    const [x1,y1]=coreSection(b-.001),[x2,y2]=coreSection(b+.001)
+    const nv=V(y2-y1,x1-x2,0).normalize()
+    for(let i=0;i<=96;i++){
+      const a=i*Math.PI/48,k=j*97+i
+      p.setXYZ(k,r*Math.cos(a),r*Math.sin(a),h)
+      n.setXYZ(k,nv.x*Math.cos(a),nv.x*Math.sin(a),nv.y)
+    }
+  }
+  return g
+}
+
+export function coreFittings(float, fittings, black, metal, sea) {
+  const {inner,handles,drains}=coreFloat
+  const polar = (a,r,y) => [r*Math.sin(a), y, r*Math.cos(a)]
+  for(let i=0;i<handles;i++){
+    // The palm lands on the clear segment between two handle roots.
+    const a=2.125+(i+.5)*Math.PI*2/handles
+    const grip=Array.from({length:13},(_,j)=>{
+      const u=j/12
+      return polar(a+.36*(u-.5),.304,.111+.033*Math.sin(Math.PI*u)**.66)
+    })
+    line(fittings,black,.009,grip,14,7)
+    for(const end of [grip[0],grip.at(-1)]){
+      ell(fittings,black,...end,.021,.007,.017,10)
+    }
+  }
+  for(let i=0;i<drains;i++){
+    const a=i*2*Math.PI/drains
+    const hole=polar(a,.349,-.041)
+    const grommet=mesh(fittings,new T.TorusGeometry(.007,.0017,5,10),metal,...hole)
+    grommet.rotation.set(.13,a,0,'YXZ')
+    ell(fittings,black,...hole,.0065,.0065,.002,8).quaternion.copy(grommet.quaternion)
+  }
+  // Radius-dependent antialiasing keeps the woven compartment from
+  // shimmering when the swimmer moves several metres away.
+  const net=sea.studioNet || new T.ShaderMaterial({
+    uniforms:sea.u, vertexShader:vertex,side:T.DoubleSide,
+    fragmentShader: common + `
+      varying vec3 P;
+      varying vec2 vUv;
+      void main(){
+        vec2 cell=(vUv-.5)*106.;
+        vec2 grid=abs(fract(cell)-.5);
+        float detail=1.-smoothstep(.2,.67,length(fwidth(cell)));
+        if(detail>.5 && max(grid.x,grid.y)<.265)discard;
+        float thread=detail*smoothstep(.24,.44,max(grid.x,grid.y));
+        vec3 c=vec3(.044,.073,.089)*(.76+.4*thread+.55*noise(cell*.12));
+        gl_FragColor=vec4(fogMix(c*(1.-.56*dusk),P),1.);
+      }`,
+  })
+  const bag=mesh(float,new T.CircleGeometry(inner/2+.003,64),net,0,.064,0)
+  bag.rotation.x=-Math.PI/2
+  mesh(fittings,new T.TorusGeometry(inner/2,.007,6,64),black,0,.064,0).rotation.x=Math.PI/2
+  line(fittings,black,.005,[[.181,.068,-.163],[.154,.069,-.145],[.149,.069,-.157]],6,6)
+  line(fittings,metal,.004,[[-.023,-.082,0],[-.023,-.117,0],[0,-.128,0],[.023,-.117,0],[.023,-.082,0]],15,7)
+  for(let i=0;i<4;i++) {
+    const a=i*Math.PI/2
+    connect(cyl(fittings,black,0,0,0,.012,1,.012,6),V(...polar(a,.288,-.077)),V(0,-.09,0))
+  }
+}
 export function flotation(r, world, black, metal) {
   const { sea, dive: d } = world
   const float = (world.buoy = group(r))
   const palm = (world.palm = V()),
     watch = (world.watch = V())
+  const compact = compactFloat(d.gear)
   const cover = new T.ShaderMaterial({
+    defines: compact ? {COMPACT:1} : {},
     uniforms: {
       ...sea.u,
       palm: { value: palm },
       watch: { value: watch },
       colour: { value: vec(d.gear.buoy || 0xff5527) },
-      printTex: { value: printing() },
+      printTex: { value: printing(compact) },
     },
     vertexShader: vertex,
     fragmentShader: nylon,
   })
-  const skin = mesh(float, new T.TorusGeometry(0.465, 0.154, 40, 96), cover, 0, 0.014, 0)
+  const skin = mesh(float, compact ? coreShell() : new T.TorusGeometry(0.465, 0.154, 40, 96), cover, 0, 0.014, 0)
   skin.rotation.x = Math.PI / 2
   const fittings = group(float)
+  if(compact){
+    coreFittings(float,fittings,black,metal,sea)
+    batch(fittings,sea)
+    return
+  }
   mesh(fittings, palmRestGeometry(), black)
   const lashings = group(r)
   for (let i = 0; i < 4; i++) {

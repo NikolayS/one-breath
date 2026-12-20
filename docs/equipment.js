@@ -1,3 +1,4 @@
+import { coreFloat } from './float-fit.js'
 import { brands } from './brands.js'
 export const slots = [
   ['Bifins', 'Training bifins', 'speed', 12, 'CWTB, DYNB and VWT'],
@@ -95,7 +96,8 @@ const products = [
   ],
   [
     ['Subea', 'FRD 500 Deep 20'],
-    ['Molchanovs', 'CORE Buoy', 'https://www.molchanovs.com/products/core-freediving-buoy'],
+    ['Molchanovs', 'CORE Buoy', coreFloat.source,
+      'Orange 500D tarpaulin, eight handles and a mesh compartment. The game models a 70 cm outer diameter, 50 cm opening and 20 cm high cover. The real buoy stores up to 30 m of line. Longer game lines are fictional.'],
   ],
   [
     ['Mares', 'Dual', 'https://www.mares.com/en_US/product/dual-12'],
@@ -257,7 +259,8 @@ export function loadout(state, ev) {
     suitModel: set[3].model,
     finModel: set[+(ev.style === 'mono')].model,
     finVariant: ev.style === 'mono' ? Number(set[1].id.split('-')[1]) : null,
-    buoy: [0xff5527, 0xffdf12, 0xff163d][set[10].model],
+    buoy: [0xff5527, 0xffdf12, 0xff651c][set[10].model],
+    buoyModel: set[10].model,
     suit: set[3].color,
     watch: set[4].price ? set[4].color : 0xffc435,
     mask: set[2].color,

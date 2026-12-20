@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import { mesh, group, ell, cube, cyl, connect, V, line } from './ocean.js'
+import { mesh, group, ell, cube, cyl, connect, V, line, common, vertex } from './ocean.js'
 
 // Props are placed outside the swimmer's corridor. Bake stationary objects into
 // one indexed mesh per material so that arches and railings share draw calls.
@@ -172,7 +172,37 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
         style === 'stage' ? 3.3 : 2.3,
       )
   }
-  if (['gallery', 'thermal'].includes(style)) {
+  if (style === 'thermal') {
+    // Y-40 Studios gives the clear tunnel as 13 x 1.6 m, suspended
+    // between 2.5 and 5 m. Its orientation in the room is approximate.
+    const tunnel = stage(.17, 5.36, -5)
+    cube(tunnel, pale, 0, .045, 0, 13, .09, 1.6)
+    for (const side of [-1, 1]) {
+      const z = side * .77
+      for (const y of [.13, 2.46]) cube(tunnel, steel, 0, y, z, 13, .068, .052)
+      cube(tunnel, neon, 0, .19, z, 12.97, .026, .054)
+      for (let i = -3; i <= 3; i++)
+        cube(tunnel, steel, 2.15*i, 1.25, z, .033, 2.5, .046)
+    }
+    const acrylic = new T.ShaderMaterial({
+      uniforms: sea.u, vertexShader: vertex, transparent: true, depthWrite: false,
+      fragmentShader: common + `
+        varying vec3 P,N;
+        void main(){
+          vec3 v=normalize(cameraPosition-P);
+          float angle=clamp(dot(normalize(N),v),0.,1.);
+          float rim=pow(1.-angle,3.);
+          float stripe=smoothstep(.955,1.,sin((P.y+.41*v.y)*14.3+P.z*.07));
+          vec3 c=vec3(.44,.77,.78)*(.73+.48*caustic(P)+.28*stripe);
+          gl_FragColor=vec4(fogMix(c,P),.14+.6*rim+.13*stripe);
+        }`,
+    })
+    // A separate transparent draw keeps glass out of the opaque batch.
+    const pane = cube(scene, acrylic, tunnel.position.x, -3.75, tunnel.position.z, 13, 2.5, 1.6)
+    pane.rotation.copy(tunnel.rotation)
+    pane.name = 'Y-40 tunnel'
+  }
+  if (style === 'gallery') {
     const tunnel = stage(-0.29, 6.45, -6)
     for (const z of [-1, 1]) for (const y of [0, 2.15]) cube(tunnel, pale, 0, y, z, 9, 0.18, 0.16)
     for (let i = -4; i <= 4; i++) for (let z of [-1, 1]) cube(tunnel, steel, i, 1, z, 0.064, 2.2, 0.065)

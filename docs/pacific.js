@@ -64,51 +64,14 @@ export function pacificWaves() {
   return map
 }
 
-export const windSea = `
-uniform sampler2D windField;
-vec4 sampleWind(vec2 p){
-  return (texture2D(windField,p)-.5)*vec4(8.,402.124,402.124,8.);
-}
-vec3 windSea(vec2 p) {
-  mat2 turn=mat2(.8415,.5403,-.5403,.8415);
-  vec3 broad=sampleWind((p+t*vec2(-.148,1.596))/13.25).rgb;
-  vec3 shortWave=sampleWind((turn*p+t*vec2(.092,.918))/4.69).rgb;
-  broad.yz/=13.25;
-  shortWave.yz=shortWave.yz*turn/4.69;
-  float wind=.59+.46*swellExposure;
-  return (.023*broad+.0058*shortWave)*wind;
-}
-vec2 windRipple(vec2 p) {
-  mat2 wind=mat2(.693,-.721,.721,.693);
-  vec4 fine=sampleWind((wind*p+t*vec2(-.065,.51))/1.51);
-  return (fine.yz*wind)*.00172*(.73+.37*swellExposure);
-}
-// At a grazing angle the texture footprint becomes so long that the waves
-// would dissolve into a flat stripe. Keep the colouring of the last few
-// crests by evaluating broader, advected packets in angular space.
-vec3 offshoreWave(vec3 c,vec3 ray,float range){
-  float fadeIn=smoothstep(8.,19.,range);
-  float fadeOut=1.-smoothstep(48.,96.,range);
-  vec2 p=ray.xz*(10.+32.*(1.-exp(-range*.028)));
-  vec4 band=texture2D(windField,(p+vec2(.17,1.81)*t)/22.,-.85);
-  vec4 crossSea=texture2D(windField,(p.yx+vec2(.73,-.16)*t)/17.,-.65);
-  float lift=(band.r-.5)*1.47+(crossSea.r-.5)*.54;
-  float spray=smoothstep(.246,.392,lift)*(.21+.49*crossSea.a);
-  float shade=(band.b-.5)*1.51+(crossSea.g-.5)*.64;
-  vec3 sea=vec3(.195,.348,.401)*(1.+shade);
-  sea=mix(sea,vec3(.824,.912,.96),spray*swellExposure);
-  return mix(c,sea*(1.-.74*dusk),fadeIn*fadeOut*.77);
-}
-`
-
 // Horizontal eye offset in units of each virtual shoreline's radius.
 // The wet rocks and seawall read closer than the skyline. Shores uses a
 // single continuous plate for the pier and bluffs. These radii match the
 // apparent scale of the artwork, not the survey grid. The smooth limit also
 // keeps spectator cameras inside both cylinders at any zoom.
-export function coastalView(out, id, position) {
+export function coastalView(out, id, position, distance = 365) {
   const { x, z } = position
-  const near = id === 30 ? 155 : id === 70 ? 248 : 365
+  const near = id === 30 ? 155 : id === 70 ? 248 : distance
   const far = id === 31 ? near : id === 70 ? 810 : 655
   const limit = 25 * (x * x + z * z)
   const a = 1 / Math.sqrt(near * near + limit)
@@ -119,6 +82,7 @@ export function coastalView(out, id, position) {
 // La Jolla. Treat each headland as a separate silhouette on a common sky.
 export const pacificSky = `
 uniform vec4 coastalEye;
+uniform vec4 pierView;
 // Intersect both unit cylinders in the horizontal plane. The perpendicular
 // offset is the sine of the azimuth correction. The remaining horizontal
 // distance controls angular height. A sea-level ray stays at sea level.
@@ -133,6 +97,28 @@ vec4 shoreAngles(vec3 ray, float lon, float lat){
   vec2 range=sqrt(max(vec2(.94),1.-side*side))-forward*offsets;
   vec2 bearing=lon+asin(side);
   vec2 elevation=atan(ray.y*range,vec2(horizontal));
+  if(pierView.z>0.){
+    // Register both ends of the research pier (pixels 154 and 1138).
+    // The pier is over a kilometre away. Foreground sand and bluff move
+    // faster during a swim. Preserve the common sea-level datum.
+    float tip=pierView.x, base=pierView.y;
+    float u=smoothstep(base-.065,base+.90,bearing.y);
+    float scale=mix(pierView.z,1.,u);
+    float a=lon+asin(side.y*scale);
+    float span=base-tip;
+    float k=(a-tip)/span;
+    float photo=mix(.071,.524,k);
+    if(a>base){
+      float x=(a-base)/(.62-base);
+      // Ease from the perspective of the receding pier onto the beach.
+      photo=.524+.397*x+.11*x*(1.-x)+.044*(1.-exp(-17.*x))*(1.-x);
+    }
+    float coord=.745+(photo-1.)*1.57;
+    if(a>.62)coord=.621+(a-.62)*1.20;
+    float aspect=mix(.00254*pierView.w/pierView.z,1.+(pierView.w-306.)*.00165,u);
+    float h=atan(ray.y*mix(1.,range.y,scale)*aspect,horizontal);
+    return vec4(bearing.x,elevation.x,coord,h);
+  }
   return vec4(bearing.x,elevation.x,bearing.y,elevation.y);
 }
 

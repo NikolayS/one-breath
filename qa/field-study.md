@@ -1,0 +1,42 @@
+# Field studies for One Breath
+
+Use the same comparison when building or changing a location, a piece of equipment or a movement. These are remote studies of published observations. A photograph establishes an appearance from one viewpoint. A measured cross section can establish scale. Neither guarantees today's conditions.
+
+## Review a change
+
+1. Find the closest available water-level and underwater views of the same place, or an operator drawing and manufacturer dimensions for indoor venues and gear. Record the URL and the specific detail it supports. Check units, model year, camera bearing and whether an image shows the inside or outside of a feature.
+2. Identify what should stay constant. Examples include the ends of a pier, the height of a reef lip, the depth of a ledge or the span of a blade. Label assumptions about locations, lighting, current, tide, vegetation and season. Keep weather readings separate from survey measurements.
+3. Use metres in the scene. Share the geometry between shop and water when possible. Check the athlete's fit, the moving camera, reflections, the game's line limits and the collision boundary together.
+4. Compare the same frames before and after. Use the visual review sheet below, daylight and low light, a wide screen and portrait, shallow and deep targets. Inspect shore joins through a full turn. Check hand release, the first stroke, a turn and reattachment in motion. A measurement can pass while a pose still looks wrong.
+5. Add repeatable checks for the dimensions and failure cases. Put concise player-facing observations, source links and the limits of the reconstruction in [field-study.js](../docs/field-study.js) or the [equipment catalog](../docs/equipment.js). Run the checks below and verify both the game and the standalone guide.
+
+## Tools
+
+Run these in the project root.
+
+```sh
+npm run --silent study > /tmp/one-breath-study.tsv
+python3 qa/preview.py 5099
+```
+
+Open the [review sheet](http://127.0.0.1:5099/qa/critique.html?site=31&mode=Arm&target=10&core=1). Choose a site, target, sequence and lighting, then press **Render**. Expand **Field study** for the sources behind the current frames. The gear selector looks up a reference. The **CORE buoy** checkbox changes the rendered equipment. Click any frame to enlarge it.
+
+The inventory covers all real-world locations and every gear entry. A site source or product link is only a starting point. Rows marked **field notes** also have an explicit observation and interpretation in the game. One Breath equipment and the competition pool are fictional. The checks validate link format, not the continued availability of third-party sites.
+
+| Scene | What to compare | What remains approximate |
+| --- | --- | --- |
+| [La Jolla Shores](http://127.0.0.1:5099/qa/critique.html?site=31&mode=Arm&target=65) | Compare 10 and 65 m. The [NOAA marks](https://tidesandcurrents.noaa.gov/benchmarks/9410230.html) and [pier length](https://scripps.ucsd.edu/about/scripps-pier) set bearings from the game stations. Check sand, green haze and visibility in Depth. | Station placement, sky, skyline and the [sediment plume](https://scripps.ucsd.edu/news/delicate-detailed-and-chilling-dynamics-underwater-waves) are game choices. |
+| [Cove](http://127.0.0.1:5099/qa/critique.html?site=30&mode=Depth&target=15) and [Casa](http://127.0.0.1:5099/qa/critique.html?site=70&mode=Coast&target=10) | Compare the cliff and kelp with the offshore view toward the curved wall. See the [coast photo and film notes](la-jolla.md). | Kelp extent, seal positions, foam, swell and distances to buildings. |
+| [Dahab](http://127.0.0.1:5099/qa/critique.html?site=1&mode=Depth&target=60) | Look for the [Saddle](https://www.omneia.de/en/dive-sites/blue-hole?tab=routen) at roughly 6 m. Switch to Plate to find the Arch below. | Wall shape and the route through the rock are reconstructions. |
+| [Angelita](http://127.0.0.1:5099/qa/critique.html?site=2&mode=Depth&target=40) and [Zapote](http://127.0.0.1:5099/qa/critique.html?site=37&mode=Plate&target=35) | Compare the peaks of the cloudy layers and the salinity bands with [Ritter, 2019, table 1](https://archiv.ub.uni-heidelberg.de/volltextserver/27813/1/Ritter_2019_PhD_Hells_Bells.pdf#page=55). Check the tree silhouettes, refraction and loss of light. | One survey profile per site. Color, temperature, drift and the exact cloud boundaries vary. |
+| [Dean’s](http://127.0.0.1:5099/qa/critique.html?site=0&mode=Depth&target=40) and [Belize](http://127.0.0.1:5099/qa/critique.html?site=42&mode=Depth&target=45) | Compare the [oval neck](https://verticalblue.net/deans-blue-hole) in the Bahamas with one wall of the [300 m opening](https://eol.jsc.nasa.gov/Collections/EarthObservatory/articles/LighthouseReefandtheGreatBlueHole.htm) in Belize. | Local relief, sand trails, calcite distribution and line placement. |
+| [Y-40](http://127.0.0.1:5099/qa/critique.html?site=15&mode=Depth&target=40) | Check the [tunnel and shaft dimensions](https://www.y-40.com/en/y-40-studios-about/) and the 10 m transition. | The upper basin, lighting, wall finish and viewing frames are stylized. |
+| [CORE](http://127.0.0.1:5099/qa/critique.html?site=31&mode=Entry&target=25&core=1&phone=1) | Compare [outer and inner diameters, height and handles](https://www.molchanovs.com/products/core-freediving-buoy). Rotate in the shop, then compare Arm, Entry and Finish with the same model in the water. | The cover carries game markings. Fit, fabric, fittings, movement and the credit bonus are simulated. The physical capacity does not extend to every virtual line. |
+
+## Checks
+
+- `npm test` includes mesh measurements, source coverage, salinity ranges, line placement, hand contact, monofin geometry and attached reef life.
+- `npm run motion` checks entry framing, orbit clearance, stroke continuity, surface recovery and replays.
+- `npm run guide` and `npm run offline` build the standalone versions.
+
+The scenes are entertainment. They cannot establish a route, an access right, current conditions or a safe depth.

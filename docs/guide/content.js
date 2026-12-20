@@ -1,3 +1,4 @@
+import { studies } from '../field-study.js'
 import { sites } from '../world.js'
 import { roster, profileOf, deepPools, fieldNote, localResults, lineLimit } from '../archive.js?v=44'
 import { records } from '../records.js'
@@ -40,6 +41,7 @@ const venues = [...deepPools, ...sites.filter((s) => !s.pool && !s.indoor)].map(
     stories: [
       ['', s.note, s.source],
       [heading, text, link],
+      ...(studies[s.id] || []),
     ],
     more: localResults(s).map(archiveMark),
   }

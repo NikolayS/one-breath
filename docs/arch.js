@@ -1,4 +1,4 @@
-// A scenic reconstruction for the game. Only the approximate roof depth and
+// A scenic reconstruction for the game. The approximate saddle, roof depth and
 // span use published figures. The cross sections, relief and currents are art.
 import * as T from './assets/three.module.min.js'
 import { V, group, mesh, common, surfaceLight, randGen } from './ocean.js'
@@ -8,6 +8,14 @@ const near = 14,
   far = 40
 export const archSpan = { near, far }
 const tau = PI * 2
+// The reef has two distinct connections. The shallow saddle is a notch
+// in its crest, well above the deep arch. Only the nominal depth is sourced.
+export function saddleDepth(x, along) {
+  const trough = x - 1.6 * sin(.22 * along) - .64 * sin(.49 * along)
+  const shoulder = smooth((Math.abs(trough) - 1.5) / 6.8)
+  const lumps = .25*fault(x*.81,along*.61)+.09*fault(x*2.2,along*2.7)
+  return mix(6.1 + .13*cos(along*.47),.85,shoulder) + lumps
+}
 // A common centreline for the rock and the swimmer. The local forward
 // direction is -Z. The competition view rotates the entire reef toward the sea.
 export function section(s) {
@@ -80,7 +88,33 @@ function formation(s, a, skirt, lip, outside, jitter) {
     const pit = fault(0.93 * X + 0.3 * fold, 1.42 * Y - 0.23 * X)
     Z += lip * (curve + 1.34 * shelf + 0.68 * fold + 0.42 * pit + 0.48 * jitter)
   }
-  return V(X, Y, -Z)
+  return V(X, Y > -7 ? Math.min(Y, -saddleDepth(X,Z)) : Y, -Z)
+}
+
+// A rough-capped spur between the faces. Give the shoreward edge a
+// worn, stepped profile so the saddle reads in silhouette from the line.
+function reefCrest(low, rock) {
+  const nx=low ? 64 : 112, nz=low ? 40 : 81
+  const g=new T.PlaneGeometry(1,1,nx,nz)
+  const p=g.attributes.position
+  const ao=new Float32Array(p.count)
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i)*32
+    const v=p.getY(i)+.5
+    const edge=9.6-.024*x*x+1.22*fault(x*.45,2)+.44*fault(x*2.54,3)
+    const s=mix(edge,44+x*x*.023,smooth(v))
+    const lip=1-smooth(v/.19)
+    const front=lip*(1.25+.74*fault(x*.68,v*22))
+    const end=smooth((v-.87)/.13)
+    const d=saddleDepth(x,s)+9*lip**3+front+8*end**3
+    p.setXYZ(i,x,-d,-s+.22*lip*sin(x*5+v*53))
+    ao[i]=.75+.14*fault(x*2.6,s*2)+.09*cos(x*2.4)
+  }
+  g.setAttribute('lightAccess',new T.BufferAttribute(ao,1))
+  g.computeVertexNormals()
+  const top=new T.Mesh(g,rock)
+  top.name='Saddle'
+  return top
 }
 
 // Non-uniform spacing keeps most of the vertex budget in the overhang.
@@ -366,7 +400,20 @@ const limestone =
     vec3 color=mix(fogColor,lit,trans);
     color+=vec3(.001,.003,.009)*day;
     color+=lamp(P)*(albedo*.56+vec3(.009,.012,.016));
-    if(P.y>-4.)color=mix(openRay(ray),color,smoothstep(.2,4.,-P.y));
+    // The inner wall is relatively bare. Reserve warm coral colour for
+    // shallow ridges and let the sunlit water show through the cut.
+    if(P.y>-32.){
+      float upper=1.-smoothstep(5.,32.,-P.y);
+      float reef=1.-smoothstep(5.7,11.8,-P.y);
+      float mottle=noise(P.xz*.87+.35*P.y)+.21*noise(P.xy*7.3);
+      vec3 ochre=mix(vec3(.31,.53,.42),vec3(.88,.49,.23),smoothstep(.49,.69,mottle));
+      float shaft=.47+.49*up+.75*caustic(P);
+      vec3 shelf=(albedo+.14)*ochre*shaft*access*day;
+      color+=shelf*sqrt(trans)*reef*1.25;
+      vec3 veil=deep(ray)*(.69+.13*up)*day;
+      color=mix(color,veil,upper*(1.-exp(-.047*range)));
+    }
+    if(P.y>-1.)color=mix(openRay(ray),color,smoothstep(.16,.97,-P.y));
     gl_FragColor=vec4(color,1.);
   }
 `
@@ -465,6 +512,7 @@ export function archReef(w, angle = 0) {
   })
   const { geometry, anchor } = rockSurface(low)
   mesh(reef, geometry, rock).name = 'Arch limestone'
+  if(w.dive?.site?.id===1) reef.add(reefCrest(low,rock))
   reef.add(colonies(low, anchor, rock))
   reef.add(fringe(low, anchor, gorgonian))
   mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'

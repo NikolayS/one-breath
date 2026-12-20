@@ -1,6 +1,7 @@
 // Surface excursions deliberately don't advance the competition clock, film,
 // reserve or records. X/Z are in metres in the same space as the float.
 import { clamp, smooth, mix } from './engine.js'
+import { compactFloat, coreFloat } from './float-fit.js'
 const { atan2, sin, cos, hypot, PI } = Math
 const wrap = (x) => atan2(sin(x), cos(x))
 // Open jungle basins have a fixed waterline shared by navigation and scenery.
@@ -34,8 +35,9 @@ export class SurfaceSwim {
     this.pool = d.pool
     this.angelita = d.site.id === 2
     this.forest = forestSites.includes(d.site.id)
-    this.homeX = this.x = this.pool ? 0 : 1.19
-    this.homeZ = this.z = this.pool ? (d.sta ? 0 : -23.1) : -1.01
+    this.compact = !this.pool && compactFloat(d.gear)
+    this.homeX = this.x = this.pool ? 0 : 1.19 + (this.compact ? coreFloat.shiftX : 0)
+    this.homeZ = this.z = this.pool ? (d.sta ? 0 : -23.1) : -1.01 + (this.compact ? coreFloat.shiftZ : 0)
     this.radius = bankRadius(d.site.id)
     this.limit = this.forest ? this.radius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
@@ -300,7 +302,7 @@ export class SurfaceSwim {
         avoid(-0.92, -0.97, 0.81)
         // Leave room for the outside hand at full reach when circling
         // the buoy. Increase clearance gradually as the swimmer leaves.
-        avoid(0, -0.49, 1.25 + 0.18 * this.away * this.trim)
+        avoid(0, -0.49, (this.compact ? 1.03 : 1.25) + 0.18 * this.away * this.trim)
         // Decelerate only the component into the bank. The swimmer can
         // follow the edge or turn back out with the same steering controls.
         if (this.forest) {

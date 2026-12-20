@@ -98,6 +98,9 @@ function stand(parent, sea, low, rng) {
         vec3 lit=wood*mix(vec3(.25,.61,.57),vec3(.79,.95,.82),shallow);
         lit*=.58+.37*silt+.43*grain+.22*bark+.88*shallow*caustic(P);
         lit*=1.-.46*fade;
+        // Soft light from the pale suspension under the broken crown.
+        float mist=smoothstep(21.,28.,-P.y)*(1.-smoothstep(30.,32.,-P.y));
+        lit+=vec3(.12,.165,.135)*mist*(.4+.6*grain)*(.78-.43*n.y)*(1.-dusk);
         gl_FragColor=vec4(fogMix(lit,P),1.);
       }`,
       }),
@@ -136,6 +139,7 @@ export function fallenTrees(parent, sea, low, rng) {
   const { grow, finish } = stand(parent, sea, low, rng)
   // A broken trunk with a bare crown, a fallen fork and snapped saplings.
   grow(V(-0.74, -1.39, 0.05), V(0.23, 1, 0.18), 4.72, 0.196, 3, false)
+  grow(V(-0.43, -0.08, 0.17), V(0.49, 0.8, 0.16), 3.84, 0.126, 3, false)
   grow(V(0.37, -0.62, 0.14), V(-0.56, 0.63, -0.32), 3.78, 0.145, 3, false)
   grow(V(0.31, -0.74, -0.18), V(0.69, 0.25, -0.45), 2.33, 0.135, 2, false)
   grow(V(-1.12, -1.09, 0.15), V(-0.41, 0.62, 0.96), 3.61, 0.118, 2, false)

@@ -3,11 +3,13 @@ import { shoal } from './shoal.js'
 import { rootCurtain } from './deadwood.js'
 import { Strata } from './strata.js'
 import { waterColumn } from './layers.js'
+import { shoresView } from './bathymetry.js'
 import { restingCroc } from './steve.js'
 import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './drift.js'
 import { forestBank } from './bank.js'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.js'
 import { flotation } from './buoy.js'
+import { compactFloat, coreFloat } from './float-fit.js'
 import { lanyard } from './lanyard.js'
 import { waterline } from './surface.js'
 import { Horizon, pacificSwell } from './horizon.js'
@@ -58,6 +60,8 @@ function carryTag(tag, body, elapsed) {
   } else tag.position.copy(wrist)
 }
 const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre).applyQuaternion(aroundTube)
+const compactGrip = gripPoint.clone().add(V(coreFloat.shiftX,coreFloat.gripY,coreFloat.shiftZ))
+const compactFrame = new T.Quaternion().setFromAxisAngle(V(-.522,0,-.853).normalize(),-.10).multiply(restingFrame)
 let renderer
 export function sharedRenderer() {
   if (!renderer)
@@ -220,7 +224,14 @@ export function cliff(world) {
       0.33 * rng()
     x += rng() * 0.18
     y += rng() * 0.18
-    if (dive.site.id === 2) {
+    if (dive.site.id === 1) {
+      // Match the concave landward side of the sinkhole. Leave a clear
+      // sector for the separate saddle and the arch on the seaward side.
+      const theta = .36425 * PI + pos.getX(i) * .113
+      const radius = 20.5 + (z - 5.8)*1.41 + 3*smooth((-y-14)/44)
+      x = radius * sin(theta)
+      z = radius * cos(theta)
+    } else if (dive.site.id === 2) {
       // A wide vertical limestone shaft opens out below the density break.
       // The old flat wall cut back in just five metres below the surface.
       const angle = pos.getX(i) * PI / 15
@@ -264,20 +275,33 @@ export function cliff(world) {
   if (green) rootCurtain(world)
 }
 export function plankton(world, arch = false) {
-  const rnd = randGen(),
-    n = arch ? (world.low ? 1260 : 4520) : world.low ? 520 : 1850,
+  const site = world.dive?.site,
+    pacific = [30, 31, 70].includes(site?.id),
+    basin = site?.water === 'cenote',
+    rnd = randGen(),
+    n = arch ? (world.low ? 1260 : 4520) :
+      pacific ? (world.low ? 960 : 3680) : world.low ? 520 : 1850,
     a = new Float32Array(n * 3)
   for (let i = 0; i < a.length; i++) a[i] = rnd() * 22 - 11
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(a, 3))
   const mat = new T.ShaderMaterial({
     uniforms: world.sea.u,
-    defines: arch ? { REEF_DRIFT: 1 } : {},
+    defines: arch ? { REEF_DRIFT: 1 } :
+      pacific ? { PACIFIC_DRIFT: 1 } : basin ? { BASIN_DRIFT: 1 } : {},
     vertexShader: `
  uniform float t,dusk;varying float opacity;
  void main(){
    vec3 p=position;
-   p.y+=t*.054;
+   #if defined(PACIFIC_DRIFT) || defined(BASIN_DRIFT)
+     float grain = fract(position.x*49.15+position.z*3.32);
+     p.y-=t*(.005+.037*grain*grain);
+     #ifdef PACIFIC_DRIFT
+       p.z+=.28*sin(t*.38+position.y*.42)+t*(.064+.028*grain);
+     #endif
+   #else
+     p.y+=t*.054;
+   #endif
    p.x+=sin(t*.35+position.y)*.085;
    p.z+=cos(t*.26+p.x)*.12;
    p=mod(p-cameraPosition+11.,22.)-11.;
@@ -285,6 +309,13 @@ export function plankton(world, arch = false) {
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp(11./max(.2,-view.z),1.15,11.);
    opacity=(1.-smoothstep(3.,11.,length(p)))*(.23+.18*sin(t*1.1+position.z));
+   #if defined(PACIFIC_DRIFT) || defined(BASIN_DRIFT)
+     gl_PointSize*=.53+.56*grain*grain;
+     opacity*=smoothstep(.21,.97,length(p))*(.38+.69*grain);
+     #ifdef BASIN_DRIFT
+       opacity*=1.-.74*smoothstep(12.,32.,-cameraPosition.y);
+     #endif
+   #endif
    #ifdef REEF_DRIFT
      // Silt picks up light close to the reef mouths. Defocus near the lens.
      float distanceToLens=length(p);
@@ -704,6 +735,11 @@ export class DiveScene {
         root.position.z = mix(root.position.z, duck.z + (.026*sin(t*.64) - (d.e.style === 'pull' ? .044 : 0))*duck.exit, joint)
         root.position.y = mix(root.position.y, headroom+duck.lift,(1-duck.exit)*joint)
       }
+      if (compactFloat(d.gear)) {
+        const contact = duck ? mix(outside, 1 - smooth((duck.time - .25) / 1.35), duck.blend) : outside
+        root.position.x += coreFloat.shiftX * contact
+        root.position.z += coreFloat.shiftZ * contact
+      }
       // Keep the monofin beside the line. The shoulder can still reach
       // the tab while the full span of the moving blade clears the rope.
       if (d.e.style === 'mono') {
@@ -738,8 +774,10 @@ export class DiveScene {
     }
     if (!pool && pose.pose > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.
-      pose.anchor = root.worldToLocal(this.buoy.localToWorld(gripPoint.clone()))
-      pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion).multiply(restingFrame)
+      const grip = compactFloat(d.gear) ? compactGrip : gripPoint
+      pose.anchor = root.worldToLocal(this.buoy.localToWorld(grip.clone()))
+      pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion)
+        .multiply(compactFloat(d.gear) ? compactFrame : restingFrame)
     }
     if (d.e.style === 'pull') {
       const inverse = root.quaternion.clone().invert()
@@ -928,13 +966,13 @@ export class DiveScene {
           camAt.y = Math.max(camAt.y, -d.site.max + .16)
         // Keep the camera in front of ledges at every zoom, including in
         // portrait. Ease into the rail and compensate with a wider lens.
-        const wall = cloud ? Infinity : (3.26 - target.z) / Math.max(0.001, camAt.z - target.z)
+        const wall = cloud || d.site.id === 1 ? Infinity : (3.26 - target.z) / Math.max(0.001, camAt.z - target.z)
         const behind = cloud ? smooth((-camAt.x+0.49)/2.82) * smooth((-camAt.y-cloud+7.5)/3.2) : 0
         // Full circular rim at Dean's and the calcite ledge in Belize.
         // Dolly in before the camera enters either bank, widening the lens
         // to preserve framing at the user's requested zoom.
         const feature=d.site.feature
-        const radius=cloud?bankRadius(2)-3.5:d.site.id===0?5.65:feature==='belize'?6.7
+        const radius=cloud?bankRadius(2)-3.5:d.site.id===1?6.6:d.site.id===0?5.65:feature==='belize'?6.7
           :d.site.water==='cenote' && feature?(['bells','kinha'].includes(feature)?3.7:4.46):Infinity
         const rail = radius / distance
         const bank = Math.min(rail, mix(1, Math.min(1, 2.43 / distance), behind))
@@ -948,7 +986,7 @@ export class DiveScene {
       if (this.chamber) {
         camAt.y = Math.max(camAt.y, -d.site.max + 0.16)
         const r = mix(
-          5.4,
+          d.site.design?.style === 'thermal' ? 4.32 : 5.4,
           this.chamber.radius - 0.34,
           smooth((Math.max(depth, -camAt.y) - this.chamber.upper + 5.5) / 4),
         )
@@ -1040,7 +1078,8 @@ export class DiveScene {
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
       (d.drift ? 1 : clamp(this.distance, 0.75, 1.86))
     // Keep the curved seawall and the tower in the same portrait shot.
-    const coastAngle = d.site.id === 70 && !wide ? 0.026 : 0.236
+    const coastAngle = d.site.id === 31 ? -shoresView(d.target).base - (wide ? .28 : .06) :
+      d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
       (d.pool ? (d.drift ? 0 : this.player.root.rotation.y) : finish ? 0.19 : chase ? -0.68 : coastAngle) +
       (d.drift ? 0 : this.yaw) + 0.74*rest -
@@ -1066,6 +1105,15 @@ export class DiveScene {
     // Widen through the pike to keep the tucked head and folded legs
     // within the frame, then ease into the tighter surface portrait.
     cam.fov = mix(cam.fov, wide ? 36 : 39, shot) + 10 * arc
+    // Make space for the fingertips before the pike. The hands extend
+    // furthest at 0.42 s, well before the blade breaks the water.
+    if (!wide && !finish && !d.pool && !d.sled) {
+      const reach = smooth(d.t / .49) * (1 - smooth((d.t - .5) / .79))
+      const pull = d.site.id === 31 ? .33 : .20
+      cam.position.x += (cam.position.x - aim.x) * pull * reach
+      cam.position.z += (cam.position.z - aim.z) * pull * reach
+      cam.fov += 6 * reach
+    }
     cam.updateProjectionMatrix()
     cam.lookAt(aim)
   }
