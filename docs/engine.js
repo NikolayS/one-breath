@@ -240,6 +240,11 @@ export class Dive {
     this.sled = ['SKA', 'VWT', 'NLT'].includes(code)
     this.gear = perks
     this.site = site
+    // The site stores a game penalty, not a measured vertical flow.
+    // Match its old full-stroke resistance at 1 m/s. With a horizontal
+    // current u, projected quadratic drag scales as v * sqrt(v² + u²).
+    const penalty = this.pool ? 0 : Math.max(0, site.current || 0) * .37
+    this.crossflowSquared = penalty * (2 + penalty)
     this.thermal = this.pool ? null : thermalBand(site)
     // Each stock rig retains its reference point. Absolute mass and
     // thickness then vary independently of the water column below it.
@@ -427,10 +432,10 @@ export class Dive {
     return this.e.speed * (1 + (this.gear.speed || 0) - 0.022 * (this.gear.neoprene || 0)) *
       (1 - 0.092 * load)
   }
-  // Compare against the mean stroke at full fatigue, including the
-  // current. The gear screen samples this across the actual water column.
+  // At a stall the vertical component of drag vanishes, even in a
+  // cross-current. The gear screen compares thrust against static lift.
   get sustainedForce() {
-    return 54 * (this.speedAtLoad(1) ** 2 - (this.site.current || 0) * 0.37)
+    return 54 * this.speedAtLoad(1) ** 2
   }
   ascentForce(lift) {
     return this.sustainedForce + 54 * this.speedAtLoad(1) ** 2 * kickThrust * cruisingKick * this.finResistance(lift)
@@ -839,9 +844,11 @@ export class Dive {
     // Less frontal area in a glide. Quadratic drag still opposes motion,
     // so the last stroke coasts through neutral and lift builds naturally.
     const resistance = this.pool ? 0.92 * (1 + (this.lane?.penalty || 0)) : mix(0.48, 1, power)
-    const drag = this.v * Math.abs(this.v) * (1 - (this.gear.glide || 0)) * resistance
-    const flow = (this.site.current || 0) * 0.37
-    let dv = (dir * (force - flow) + this.b - drag) * 0.74
+    // Use the actual velocity, including during a backslide. Merely
+    // turning around cannot change the direction of the water's force.
+    const relative = Math.sqrt(this.v * this.v + this.crossflowSquared)
+    const drag = this.v * relative * (1 - (this.gear.glide || 0)) * resistance
+    let dv = (dir * force + this.b - drag) * 0.74
     // Carry entry momentum through the pike, including a tap-only start.
     if (this.phase === 'down' && !this.automatic && this.t < 1.8) {
       const impulse = 1 - smooth((this.t - 1.05) / 0.75)

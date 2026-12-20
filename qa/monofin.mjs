@@ -15,6 +15,17 @@ for (const item of all) {
   const { perks } = loadout(state, events.CWT)
   const fin = new Monofin(new Group(), materials, perks, false)
   const pos = fin.object.geometry.attributes.position
+  if (item.id === '1-5') {
+    const size = new Box3().setFromObject(fin.root, true).getSize(new Vector3())
+    near(size.x, .72)
+    near(size.y, .68)
+    // Measure the centre of two transverse sections before tapering at the toe.
+    const upper = fin.root.children.find(m => m.geometry.attributes.position.count === 27 * 33)
+    const p = upper.geometry.attributes.position
+    const section = (row, get) => (get(row * 33 + 8) + get(row * 33 + 24)) / 2
+    const delta = get => section(11, get) - section(3, get)
+    near(Math.atan2(delta(i => p.getZ(i)), delta(i => p.getY(i))) * 180 / Math.PI, 22, .01)
+  }
   if (item.id === '1-7') {
     const size = new Box3().setFromObject(fin.root, true).getSize(new Vector3())
     near(size.y, 0.73)
@@ -86,5 +97,5 @@ for (const code of ['CWT', 'DYN', '2×50']) {
 console.log(
   'PASS · ' +
     all.length +
-    ' monofins, 4X dimensions, blade arc length, dual ankle alignment, replay reset and bifin switch',
+    ' monofins, 4X and Hyper Carbon geometry, blade arc length, dual ankle alignment, replay reset and bifin switch',
 )

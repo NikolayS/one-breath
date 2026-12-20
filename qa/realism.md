@@ -16,6 +16,10 @@
 
 These are regression checks against the game rig and timing. They do not validate human physiology.
 
+- [Blue Corner](deep.mjs) checks 12 releases at the first positive glide prompt, after tagging 55 m. It covers CWT, CWTB, CNF and FIM with 30, 90 and 120 simulation steps per second. A separate reversal check holds speed fixed and changes only the phase. At neutral buoyancy a stationary diver must stay still.
+- Run the preview server and open [Window at Angelita](critique.html?site=2&mode=Window) and [Window at Dahab](critique.html?site=1&mode=Window). Each sheet shows three depths looking vertically up, near the critical angle and beyond it. Check the canopy, wave distortion and transitions at the reef.
+- [Monofin geometry](monofin.mjs) measures the 4X and Hyper Carbon bounds, samples the Hyper Carbon pocket angle, then flexes all 12 models. [Product checks](field-study.mjs) pin specific references to stable save IDs.
+
 - The [buoy test](float.mjs) ran 2,250 frames. The largest support wrist angle was 8.14°. Sampled fingertip skin cleared the float by 0.16–0.36 mm. The [mask test](strap.mjs) checks 52 points on the strap over 61 poses including reverse playback. At close range it can still flatten over the hood.
 - A reviewer reproduced a hand snap by interrupting a constant-weight glide after 1.7 seconds. The largest change in hand displacement fell from 49.5 to 6.2 mm per frame at 90 Hz. A free-immersion restart after 2.4 seconds reached 4.66 m/s, down from 8.29. The [pull test](pulls.mjs) measured 0.26 mm of knuckle drift while loaded. [Restart cases](restart.mjs) cover the glide and re-press.
 - A separate tap test found that parking the old stroke could consume the queued one. [All 1,848 timing combinations](glide.mjs) retained their new stroke after the fix. The independent review also checked 1,904 short taps at four update rates.

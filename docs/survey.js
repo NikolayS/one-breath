@@ -340,7 +340,7 @@ export class CameraReef {
       }
     }
     c.position.y = clamp(c.position.y, -bottom(c.position.x, c.position.z, this.zone) + 1.36, -0.22)
-    if (air === 0) this.horizon.uniforms.north.value = s.yaw
+    // Shore bearings stay in world space as the swimmer turns underwater.
     if (air > 0) {
       const flat = V(sin(s.yaw), 0, -cos(s.yaw))
       const pt = V(p.x, 0.182 + swell, p.z)

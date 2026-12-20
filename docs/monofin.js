@@ -25,6 +25,44 @@ export function planform(u, v) {
   return [x, y]
 }
 
+// Individual cuts in metres, measured from the back of the open heel.
+// The perimeter between the reference dimensions is an artist's fit.
+// https://www.leaderfins.com/us/monofins/hyper-carbon-monofin-with-neoprene-socks.html
+function hyperCarbon(u, v) {
+  const t = Math.min(1, v / .84)
+  const w = bezier(.105, .242, .36, .36, t) - .009 * ramp(.9, 1, v)
+  const y = bezier(.211, .303, .432, .68, v)
+  return [u * w, y - .027 * ramp(.76, 1, Math.abs(u)) * ramp(.83, 1, v)]
+}
+// https://www.finisswim.com/documents/TechSheets/Competitor_TechSheet.pdf
+function competitor(u, v) {
+  const w = bezier(.124, .283, .336, .323, v)
+  return [u * w, .197 + .496 * v + .018 * u * u * (1 - v) - .013 * ramp(.91, 1, Math.abs(u)) * v]
+}
+
+// The long wing on the Glide, the narrower Delfit yoke, and the
+// chamfered tips on the Hyper Dive come from the linked catalog views.
+// These three sets of control points are scaled photo studies.
+const wings = {
+  3: { pocket: 0xb93538, wing: 0xbc3636, rail: 0x9c282e, width: .049, reach: .65,
+    cut(u, v) {
+      const t = Math.min(1, v / .69)
+      return [u * bezier(.115, .194, .362, .365, t),
+        .193 + .537 * v - .012 * ramp(.86, 1, Math.abs(u)) * v]
+    } },
+  4: { pocket: 0xb63229, wing: 0xffe4a2, rail: 0xa72c2b, width: .083, reach: .84,
+    cut(u, v) {
+      const t = Math.min(1, v / .74)
+      return [u * bezier(.104, .19, .357, .36, t),
+        .202 + .52 * v - .01 * ramp(.62, 1, Math.abs(u)) * v]
+    } },
+  11: { pocket: 0x95213e, wing: 0x972642, rail: 0x832038, width: .081, reach: .9,
+    cut(u, v) {
+      const w = bezier(.117, .299, .352, .35, v)
+      return [u * w, .201 + .527 * v - .036 * ramp(.78, 1, Math.abs(u)) * v]
+    } },
+}
+
 function patch(root, material, rows, cols, at) {
   const geometry = new T.BufferGeometry()
   const p = [],
@@ -53,13 +91,15 @@ function patch(root, material, rows, cols, at) {
 // buttresses stay rigid while the exposed blade beyond them bends.
 export const ankleY = 0.045,
   ankleZ = -0.061
-function pocket(root, side, mat, worn) {
+function pocket(root, side, mat, worn, variant) {
   const cx = side * 0.067
-  const rubber = mat(0x15181d, 0.71, 0.045),
+  const rubber = mat(wings[variant]?.pocket ?? (variant === 1 ? 0xe56425 : 0x15181d), 0.71, 0.045),
     lining = mat(0x090b10, 0.18, 0.01)
   const bond = mat(0x2c3038, 0.37, 0.035)
-  // The foot rises at 30 degrees relative to the laminate.
-  const rise = (y) => -0.092 + y * Math.tan(PI / 6)
+  // Rotate about the same ankle centre. The rig uses that point to
+  // keep both feet seated through the oscillation and the bottom turn.
+  const slope = Math.tan((variant === 5 ? 22 : 30) * PI / 180)
+  const rise = (y) => -0.092 + ankleY * Math.tan(PI / 6) + (y - ankleY) * slope
   function upper(t, u, inside = 0) {
     const a = 2 * PI * u
     const y = 0.063 + 0.201 * t + (0.003 * cos(a) - 0.009 * sin(a) ** 2) * (1 - t) ** 4
@@ -73,7 +113,7 @@ function pocket(root, side, mat, worn) {
   patch(root, lining, 12, 32, (t, u) => upper(t, u, 0.005))
   patch(root, bond, 1, 32, (t, u) => upper(0, u, 0.005 * t))
   // Rounded rectangular strap section around the rear, open through the sole.
-  patch(root, bond, 40, 12, (t, u) => {
+  patch(root, variant === 1 || wings[variant] ? rubber : bond, 40, 12, (t, u) => {
     const a = PI * (t - 0.5),
       b = 2 * PI * u
     const flat = (n) => Math.sign(n) * Math.abs(n) ** 0.42
@@ -83,10 +123,10 @@ function pocket(root, side, mat, worn) {
     return [cx + w * sin(a), y + 0.007 * (1 - t * 2) ** 2 * flat(sin(b)), rise(y) + dz]
   })
   // Solid taper from the toe box to the upper and lower blade skins.
-  patch(root, bond, 29, 32, (t, u) => {
-    const y = 0.158 + 0.221 * t,
+  patch(root, variant === 1 || variant === 5 || wings[variant] ? rubber : bond, 29, 32, (t, u) => {
+    const y = 0.158 + (variant === 5 ? .181 : variant === 1 ? .135 : .221) * t,
       a = PI * 2 * u
-    const w = (0.043 + 0.005 * sin(t * PI)) * (1 - 0.9999 * t ** 2) ** 0.65
+    const w = (variant === 5 ? .058 - .022 * t : .043 + .005 * sin(t * PI)) * (1 - .9999 * t ** 2) ** .65
     const h = (0.029 + 0.002 * sin(t * PI)) * (1 - t ** 1.25)
     return [cx + sin(a) * w, y, cos(a) * h + 0.001]
   })
@@ -103,16 +143,16 @@ function pocket(root, side, mat, worn) {
 // Width and length variations for other gear are illustrative. The last
 // four alternate brands share performance tiers with earlier inventory.
 const shades = [
-  0x243545, 0x927433, 0x2e303b, 0x81929d, 0x263246, 0x25353a, 0x203345, 0x313135, 0x1a2024, 0x383f47,
-  0x182029, 0x363b4a,
+  0x243545, 0x181c26, 0x2e303b, 0x39383d, 0x151519, 0x26292e, 0x203345, 0x313135, 0x1a2024, 0x383f47,
+  0x182029, 0xc59552,
 ]
 const sizes = [
   [0.96, 0.98],
-  [0.91, 0.93],
+  [1, 1], // Competitor
   [1, 0.98],
   [0.9, 0.94],
   [0.99, 1.02],
-  [1.02, 1],
+  [1, 1], // Hyper Carbon XL
   [0.97, 1],
   [1, 1],
   [0.98, 1.01],
@@ -130,16 +170,17 @@ export class Monofin {
     const root = (this.root = new T.Group())
     parent.add(root)
     const mat = (...args) => materials.mat(...args)
-    const blade =
-      materials.laminate?.(
-        shades[variant],
-        kit.livery || (model === 7 ? 0xf6bd54 : kit.fin || 0x70dbdb),
-        model === 7,
-      ) || mat(shades[model], 0.72, 0.07, 1)
-    const rim = mat(0x111821, 0.68, 0.047)
-    const wrap = mat(0x30333a, 0.44, 0.025)
+    const ink = shades[variant] ?? shades[model]
+    const accent = kit.livery || (variant === 7 ? 0xf6bd54 : variant === 0 ? kit.fin || 0x70dbdb : ink)
+    const wing = wings[variant]
+    const blade = variant === 1 || variant === 11
+      ? mat(ink, .57, .024)
+      : materials.laminate?.(ink, accent, variant === 7) || mat(ink, 0.72, 0.07, 1)
+    const rim = mat(wing?.rail ?? (variant === 1 ? 0x166ab0 : 0x111821), 0.68, 0.047)
+    const wrap = mat(wing?.wing ?? (variant === 5 ? 0x191d22 : 0x30333a), 0.44, 0.025)
+    const outline = wing?.cut ?? (variant === 5 ? hyperCarbon : variant === 1 ? competitor : planform)
     const skin = (u, v, side = 1) => {
-      const [x, y] = planform(u, v)
+      const [x, y] = outline(u, v)
       return [
         x * mix(1, width, ramp(0.208, 0.57, y)),
         y + (length - 1) * ramp(0.275, 0.715, y) * 0.52,
@@ -168,22 +209,32 @@ export class Monofin {
       lamina(rim, 50, 1, (t, u) => skin(side, t, 2 * u - 1))
       lamina(rim, 1, 36, (t, u) => skin(2 * u - 1, side === 1 ? 1 : 0, 2 * t - 1))
       // Swept shoulder reinforcement and the rounded lip at its leading edge.
-      for (const face of [1, -1]) {
+      if (variant !== 1) for (const face of [1, -1]) {
         lamina(wrap, 32, 6, (t, u) => {
-          const [x, y, z] = skin(side, 0.665 * t, face)
-          const w = (1 - ramp(0.6, 1, t)) * 0.066 * u
-          return [x - side * w, y + w * (0.72 - 0.45 * t), z + face * (0.001 + 0.005 * (1 - u) * (1 - t))]
+          const [x, y, z] = skin(side, (wing?.reach ?? (variant === 5 ? .81 : .665)) * t, face)
+          const w = (1 - ramp(0.6, 1, t)) * (wing?.width ?? (variant === 5 ? .084 : .066)) * u
+          const inset = variant === 5 || wing ? 1.04 - .78 * t : .72 - .45 * t
+          return [x - side * w, y + w * inset, z + face * (0.001 + 0.005 * (1 - u) * (1 - t))]
         })
       }
       lamina(rim, 40, 14, (t, u) => {
-        const [x, y] = skin(side, 0.724 * t)
+        const [x, y] = skin(side, (wing?.reach ?? (variant === 1 ? 1 : .724)) * t)
         const a = u * 2 * PI,
-          r = 0.011 * (1 - ramp(0.37, 1, t)) + 0.002
+          r = variant === 1 ? .0045 : .011 * (1 - ramp(0.37, 1, t)) + .002
         return [x - side * (r + 0.0002) * (1 - cos(a)), y, 1.07 * r * sin(a)]
       })
-      pocket(root, side, mat, worn)
+      if (variant === 11) {
+        // The outer rails and centre rib must flex with the fiberglass.
+        for (const station of side === 1 ? [0, .187] : [-.187]) {
+          lamina(mat(0xe2bb82, .51), 24, 6, (t, u) => {
+            const r = .0036 * (1 - ramp(.8, 1, t))
+            return [station + r * cos(2 * PI * u), .359 + .272 * t, .002 + r * sin(2 * PI * u)]
+          })
+        }
+      }
+      pocket(root, side, mat, worn, variant)
     }
-    patch(root, rim, 9, 20, (t, u) => [
+    if (variant !== 1 && variant !== 5) patch(root, wing ? wrap : rim, 9, 20, (t, u) => [
       (t - 0.5) * 0.138,
       0.25 + 0.043 * cos(u * 2 * PI),
       0.012 * sin(u * 2 * PI),
@@ -279,7 +330,7 @@ vec3 laminatePaint(vec2 xy,vec3 carbon) {
   float band = 1.-smoothstep(.013-aa,.013+aa,abs(line));
   float pin = 1.-smoothstep(.006-aa,.006+aa,abs(line-.031));
   float clipY = .411+.83*(x-.207);
-  float print = smoothstep(clipY-aa,clipY+aa,y)*max(band,pin*race);
+  float print = smoothstep(clipY-aa,clipY+aa,y)*max(band,pin*race)*step(.002,length(carbon-stripe));
   return mix(carbon*(.99+.52*weave),stripe,print);
 }
 `

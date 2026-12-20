@@ -288,6 +288,47 @@ assert(light.buoyancy < 0 && !light.finalGlide)
 light.d = 14
 assert(light.finalGlide)
 console.log('PASS · 56 passive finishes from 40 m, inverse thermocline and trim limits')
+// Blue Corner used to drive the avatar all the way back to the stopper
+// after release at the first rounded positive reading on the HUD.
+for (const code of ['CWT','CWTB','CNF','FIM']) {
+  for (const hz of [30, 90, 120]) {
+    const site = sites[46], profile = fresh()
+    profile.tune = {saltKg: 1}
+    const run = new Dive({code, site, training: eliteProfile(code), assist: true,
+      target: 55, perks: loadout(profile, events[code], site).perks})
+    const control = strokeControl(run)
+    run.start()
+    let release = null
+    for (let frame = 0; frame < hz * 210 && !run.finished && run.phase !== 'protocol'; frame++) {
+      if (run.fillDue) assert(run.chargeFill())
+      if (run.phase === 'plate') run.turn()
+      if (frame % (hz / 10) === 0 && run.finalGlide && Math.round(run.buoyancy * 10) > 0 && run.v < -.45)
+        release ??= run.d
+      control.tick(run, 1 / hz, release == null)
+      if (release && run.up) assert(run.v < 0, code + ' reversed on the way up from ' + release.toFixed(2))
+    }
+    assert(release > 30 && run.phase === 'protocol' && run.tag)
+  }
+}
+console.log('PASS · 12 unpowered returns after the first Blue Corner glide prompt')
+// A horizontal current cannot create vertical propulsion. The same
+// unpowered motion on either side of a turn must produce the same drag.
+for (const speed of [-1, -.2, 0, .2, 1]) {
+  const flowTrial = (current, phase) => {
+    const s = new Dive({code:'CWT', site: {...sites[46],current}, target:55})
+    s.phase = phase
+    s.v = speed
+    s.d = 15
+    s.t = 20
+    s.equalized = Math.log(s.pressure)
+    s.motion(dt, 0)
+    return s.v
+  }
+  const a = flowTrial(.18, 'up'), b = flowTrial(.18, 'down')
+  assert(Math.abs(a - b) < 1e-10)
+  if (speed === 0) assert(Math.abs(a) < 1e-10)
+  else assert(Math.abs(a) < Math.abs(flowTrial(0,'up')) && speed * a > 0)
+}
 const attempt = dive('CWT', 10, true)
 for (let j = 0; j < 60000 && !attempt.finished; j++) attempt.tick(dt, true)
 assert(attempt.blackout && attempt.card === 'red' && !attempt.coins && !attempt.points)

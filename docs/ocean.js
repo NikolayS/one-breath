@@ -1,4 +1,3 @@
-import { waveOptics } from './wave-optics.js'
 import { layup } from './monofin.js'
 import { asset } from './media.js'
 import * as T from './assets/three.module.min.js'
@@ -341,7 +340,7 @@ export const surfaceLight = `
    }
    if(isPool>.5) {
      // Snell's window shows the skylight grid, with stretched reflections beyond it.
-     vec3 refracted=refract(ray,-n, .74);
+     vec3 refracted=refract(ray,-n,1.333);
      vec2 panel=(P.xz+refracted.xz*5./max(.24,refracted.y))*.39;
      vec2 edge=abs(fract(panel)-.5);
      float mullion=smoothstep(.43,.489,max(edge.x,edge.y));
@@ -367,18 +366,7 @@ export const surfaceLight = `
  }`
 const surfaceFragment = common + surfaceLight + `
  varying vec3 P;
- #ifdef WET_DOME
-   uniform float lensCrest,domeWidth;
-   ${waveOptics}
- #endif
  void main(){
-   #ifdef WET_DOME
-   if(lensCrest<.5){
-     vec3 wave;
-     float line=domeLine(cameraPosition,normalize(P-cameraPosition),gl_FragCoord.x/domeWidth,wave);
-     if(line>=.0016) discard;
-   }
-   #endif
    gl_FragColor=vec4(surfaceLight(P,underwater(normalize(P-cameraPosition))),1.);
  }`
 // The menu's kelp close-up includes a foreground fish. The distant environment
@@ -441,6 +429,7 @@ export class Sea {
       sky: { value: tex },
     }
     this.mats = new Map()
+    this.rimMaterials = new Set()
     this.back = mesh(
       scene,
       new T.SphereGeometry(125, 40, 24),
@@ -467,6 +456,7 @@ export class Sea {
   }
   update(t, d, camera) {
     this.u.t.value = t
+    this.updateShore?.(camera.position)
     if (this.shelf) {
       const band = this.u.siltDepth.value
       // Internal waves carry fine sediment across the shelf. The height,
@@ -480,6 +470,8 @@ export class Sea {
       1 - (1 - 0.5 * this.u.dusk.value) * Math.exp(-Math.max(0, d - 4) * (this.indoor ? 0.012 : 0.031))
     this.back.position.copy(camera.position)
     this.top.position.set(camera.position.x, 0.065, camera.position.z)
+    const plane = this.top.material.uniforms.planeHeight
+    if (plane) plane.value = this.top.position.y
     this.top.visible = d < 74
   }
   laminate(color, stripe, race) {
@@ -530,7 +522,7 @@ export class Sea {
     const texture = new T.TextureLoader().load(asset('assets/stone.webp'))
     texture.wrapS = texture.wrapT = T.RepeatWrapping
     texture.anisotropy = 4
-    return new T.ShaderMaterial({
+    const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: { ...this.u, stone: { value: texture } },
       defines: sandBank ? { SAND_BANK: 1 } : {},
@@ -572,6 +564,8 @@ export class Sea {
      gl_FragColor=vec4(rock,1.);
    }`,
     })
+    this.rimMaterials?.add(material)
+    return material
   }
   chamberMaterial(city, design) {
     return new T.ShaderMaterial({

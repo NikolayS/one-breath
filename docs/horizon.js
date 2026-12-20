@@ -1,8 +1,9 @@
 import { waveOptics } from './wave-optics.js'
+import { surfaceIndex, windowOptics, windowMain } from './window-optics.js'
 import * as T from './assets/three.module.min.js'
 import { asset } from './media.js'
 import { coastalView, pacificSky, pacificWaves } from './pacific.js'
-import { V, valueNoise } from './ocean.js'
+import { V, valueNoise, common, surfaceLight } from './ocean.js'
 import { bankRadius, forestSites, wakeCount } from './drift.js'
 import { shoresView } from './bathymetry.js'
 
@@ -654,10 +655,21 @@ export class Horizon {
       mirrorOn: { value: world.low ? 0 : 1 },
     })
     const dome = world.sea.top.material
-    dome.defines.WET_DOME = 1
-    dome.uniforms = { ...dome.uniforms, domeWidth: {value: 1} }
+    // One view of the location from both sides of the moving surface.
+    // Reuse the existing wave field and atlases without another camera pass.
+    const windowCode = skyCode + waveOptics + windowOptics
+    const throughWater = { ...this.texture, waterIndex: {value: surfaceIndex(site)},
+      planeHeight: {value: .065} }
     for (const key of ['origin','windAxis','swellExposure','swell','swellA','swellB','windField'])
-      dome.uniforms[key] = unis[key]
+      throughWater[key] = unis[key]
+    dome.fragmentShader = common + windowCode + windowMain
+    dome.uniforms = { ...dome.uniforms, ...throughWater, domeWidth: {value: 1} }
+    for (const material of world.sea.rimMaterials) {
+      material.fragmentShader = material.fragmentShader.replace(surfaceLight, windowCode)
+      Object.assign(material.uniforms, throughWater)
+    }
+    if (this.texture.pacific.value) world.sea.updateShore = pos =>
+      coastalView(this.texture.coastalEye.value, id, pos, this.shoreDistance)
     this.sheet = new T.Mesh(
       new T.PlaneGeometry(2, 2),
       new T.ShaderMaterial({
@@ -682,9 +694,6 @@ export class Horizon {
     }
     sea.top.material.uniforms.domeWidth.value = w
     u.origin.value.set(player.root.position.x, player.root.position.z)
-    // Share a single coastline across the main eye, mask glass and mirror.
-    // Using a distant ripple's position here would shear the reflection.
-    if (u.pacific.value) coastalView(u.coastalEye.value, world.dive.site.id, c.position, this.shoreDistance)
     const nearby = (actor) =>
       actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
     const escort = world.safety || world.rival
@@ -710,6 +719,7 @@ export class Horizon {
     sea.u.lensCrest.value=crest
     sea.top.visible = c.position.y < crest
     sea.top.position.y = Math.max(.065,crest+.025)
+    sea.top.material.uniforms.planeHeight.value = sea.top.position.y
     sea.back.visible = c.position.y < 0.16
     if (u.mirrorOn.value) {
       const m = this.cam

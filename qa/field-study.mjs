@@ -16,11 +16,16 @@ import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
 import { shoresView } from '../docs/bathymetry.js'
 import { saddleDepth } from '../docs/arch.js'
 import { waterColumn, thermalBand } from '../docs/layers.js'
+import { surfaceIndex } from '../docs/window-optics.js'
 
 const close = (actual, expected, eps = 1e-5) =>
   assert(Math.abs(actual - expected) < eps, actual + ' vs ' + expected)
 const secure = url => assert.equal(new URL(url).protocol, 'https:')
 const venues = sites.filter(s => s.id !== 4)
+const criticalAngle = site => 180 / Math.PI * Math.asin(1 / surfaceIndex(site))
+close(criticalAngle(sites[2]), 48.607, .01)
+close(criticalAngle(sites.find(s => s.pool)), 48.607, .01)
+close(criticalAngle(sites[1]), 48.268, .01)
 for (const site of venues) {
   secure(site.source)
   secure(fieldNote(site)[2])
@@ -36,6 +41,27 @@ for (const [id, entries] of Object.entries(studies)) {
 for (const item of gear) {
   if (item.ref) secure(item.ref.source)
   else assert.equal(item.brand, 'One Breath', 'Missing reference for ' + item.name)
+}
+// Avoid sending a customer to another line from the same brand (a
+// computer manual for fins, a mask for a buoy, or goggles for a tether).
+for (const [id, name, urlPart] of [
+  ['0-1', 'Motus', '#page=168'],
+  ['0-2', 'UP Black', 'fins-umberto-pelizzari'],
+  ['0-6', 'PRO Bifins 3 Carbon', 'pro-bifins-3-carbon'],
+  ['0-13', 'Kaudal Complete Fins', 'kaudal-fins-complete'],
+  ['0-18', 'Plastic Freediving Fins', 'neptonics-freediving-fins'],
+  ['0-24', 'Ultimate Freediving Fins', 'wettie-ultimate-freedive'],
+  ['1-1', 'Competitor', 'Competitor_TechSheet'],
+  ['1-5', 'Hyper Carbon', 'hyper-carbon-monofin'],
+  ['1-7', 'PRO Monofin 4X Carbon', 'pro-monofin-4x-carbon'],
+  ['1-11', 'Hyper Dive', 'monofin-hyper-dive'],
+  ['5-3', 'Competition 120 cm', 'competition-lanyard-120cm'],
+  ['6-1', 'Freediving nose clip', 'equalizationacademy.com/shop'],
+  ['10-1', 'FRD 500 Deep 20', 'frd-500-deep-20'],
+]) {
+  const item = gear.find(g => g.id === id)
+  assert.equal(item.name, name)
+  assert(item.ref.source.includes(urlPart), id)
 }
 const inventory = [
   ...venues.map(s => ['Site', s.id, s.name, studies[s.id] ? 'field notes' : 'site sources', s.source]),

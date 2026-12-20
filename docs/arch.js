@@ -290,7 +290,7 @@ function fringe(low, anchor, material) {
 // photograph or light shafts drawn in screen space.
 const blue = `
   uniform vec3 outward;
-  vec3 offshore(vec3 ray){
+  vec3 archOffshore(vec3 ray){
     float s=dot(cameraPosition,outward);
     float axial=dot(ray,outward);
     float across=dot(ray,cross(outward,vec3(0.,1.,0.)));
@@ -510,6 +510,7 @@ export function archReef(w, angle = 0) {
     uniforms: { ...uniforms, fan: { value: 1 } },
     side: T.DoubleSide,
   })
+  sea.rimMaterials?.add(gorgonian)
   const { geometry, anchor } = rockSurface(low)
   mesh(reef, geometry, rock).name = 'Arch limestone'
   if(w.dive?.site?.id===1) reef.add(reefCrest(low,rock))
@@ -526,7 +527,7 @@ export function archReef(w, angle = 0) {
       varying vec3 P;
       void main(){
         vec3 ray=normalize(P-cameraPosition);
-        gl_FragColor=vec4(mix(underwater(ray),offshore(ray),smoothstep(38.,56.,depth)),1.);
+        gl_FragColor=vec4(mix(underwater(ray),archOffshore(ray),smoothstep(38.,56.,depth)),1.);
       }`
   }
   return reef

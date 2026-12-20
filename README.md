@@ -84,6 +84,8 @@ For a completed CWT, CWTB, FIM or CNF dive with a tag, **Dive splits** shows the
 
 ## Stroke and glide
 
+At [Blue Corner](https://nikolays.github.io/one-breath/#surface-46), a cross-current slows a glide. Release the controls when the diver has positive lift and watch the ascent continue. We project [quadratic drag](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/) onto the dive line. Its vertical component varies with `v × √(v² + u²)`, where `v` is signed vertical speed. The horizontal component `u` is tuned from the site's game difficulty. It does not represent a measured current. At rest, the cross-current contributes zero vertical force.
+
 A free-immersion tap loads one hand on the line. Pause and the next tap changes hands. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
 
 At the deep turn, **Kick** starts a stronger sweep as the knees extend. Negative buoyancy sets the pace. The first few strokes accelerate the swimmer, move the blade through a wider arc and draw more reserve. The rhythm eases as the plate recedes and lift returns. Variable weight also accepts one-tap kicks after the sled release.
@@ -157,6 +159,8 @@ During broadcast playback, move the pointer or tap to reveal the controls. In br
 
 ## Above the water
 
+Look up from below to see the same canopy, sky or pool roof through a moving circle of light. The model uses [Snell’s law and Fresnel reflection](https://www.oceanopticsbook.info/view/surfaces/level-2/fresnel-equations-for-polarization) with representative indices of 1.333 for fresh water and 1.340 for seawater. The window edges follow the local wave slope. Outside the window, reflection uses the underwater environment. It omits individual moving objects and approximates absorption along the viewing path.
+
 Watch the final seconds at [Cenote Angelita](https://nikolays.github.io/one-breath/#finish-2) or in the [100 m pool event](https://nikolays.github.io/one-breath/#finish-4). The `#finish-` link works with any site number. It uses the broadcast demonstration kit and leaves your equipment unchanged.
 
 The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. In first person the camera follows the swimmer’s eye position through entry and ascent. The view switches to the judge for the surface signals. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
@@ -176,7 +180,9 @@ Select the four-corner **Photo mode** icon or press **H** in preparation or a re
 
 [Inspect the PRO Monofin 4X](https://nikolays.github.io/one-breath/#monofin) or open **Gear shop → Monofins**. Drag to rotate the model, choose **Flex** to see the blade bend, or select **Watch a dive** to preview it at Dean’s Blue Hole without spending credits. **Fin** toggles a tracking close-up during monofin replays. Return to the full view to see the line and lanyard.
 
-The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](https://www.molchanovs.com/products/pro-monofin-4x-carbon). Its 70 cm width, 73 cm length and 30° pockets represent one configuration. Other cuts and the simulated blade stiffness are illustrative. The model is original game artwork.
+The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](https://www.molchanovs.com/products/pro-monofin-4x-carbon). Its 70 cm width, 73 cm length and 30° pockets represent one configuration. Compare the [Leaderfins Hyper Carbon](https://www.leaderfins.com/us/monofins/hyper-carbon-monofin-with-neoprene-socks.html) at approximately 72 × 68 cm with 22° pockets in XL.
+
+The [monofin shelf](https://nikolays.github.io/one-breath/#shop/monofins) also includes individual cuts based on [FINIS Competitor](https://www.finisswim.com/documents/TechSheets/Competitor_TechSheet.pdf), [Double K Delfit](https://divingkk.net/product/double-k-delfit-monofin/2480/), [WaterWay Glide](https://www.waterwayfins.eu/product/waterway-freediving-glide-fin) and [SpeedFins Hyper Dive](https://speedfins.net/freediving/freediving-monofins/monofin-hyper-dive). The contours are original interpretations of catalog views. Other models share illustrative geometry. Stiffness, speed bonuses and prices are game values.
 
 ## Controls
 
