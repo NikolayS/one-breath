@@ -66,7 +66,7 @@ for (let n = 0; seconds() < duration; n++) {
     .filter((g) => g.s === slot && g.val > existing.val && g.price <= state.credits)
     .sort((a, b) => b.val - a.val || a.price - b.price)[0]
   if (wanted) assert(buy(state, wanted.id))
-  const kit = loadout(state, e)
+  const kit = loadout(state, e, site)
   const actor = new Athlete(scene, sea, kit.perks)
   const options = { code, site, target: goal, perks: kit.perks, mode: 'Competition', assist: n % 4 === 1 }
   const d = new Dive(options),

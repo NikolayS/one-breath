@@ -1,14 +1,16 @@
+import { fitting, tuning } from './balance.js'
+import { sites } from './world.js'
 import { coreFloat } from './float-fit.js'
 import { brands } from './brands.js'
 export const slots = [
   ['Bifins', 'Training bifins', 'speed', 12, 'CWTB, DYNB and VWT'],
   ['Monofins', 'Club monofin', 'speed', 12, 'CWT, DYN and speed'],
   ['Masks', 'Low-volume mask', 'eq', 16, 'Depth events'],
-  ['Wetsuits', 'Reef 3 mm', 'eff', 12, 'All events'],
+  ['Wetsuits', 'Reef', 'eff', 12, 'All events'],
   ['Computers', 'Basic timer', 'pace', 20, 'All events'],
   ['Lanyards', 'Training lanyard', 'glide', 5, 'Depth events'],
   ['Nose clips', 'Standard clip', 'eff', 6, 'Pool events'],
-  ['Belts', 'Rubber belt', 'eff', 10, 'Depth events'],
+  ['Belts', 'Rubber belt', 'eff', 10, 'Depth, pool distance and speed'],
   ['Neck weights', 'Pool collar', 'glide', 10, 'Pool distance and speed'],
   ['Fin bags', 'Long blade sleeve', 'pace', 8, 'All events'],
   ['Buoys', 'Line float', 'pace', 10, 'Depth events'],
@@ -232,7 +234,7 @@ export function applies(s, ev) {
     true,
     !ev.pool,
     ev.pool,
-    !ev.pool,
+    ev.style !== 'static',
     ev.pool && ev.style !== 'static',
     true,
     !ev.pool,
@@ -248,13 +250,16 @@ export function extendKit(state) {
   }
   return state
 }
-export function loadout(state, ev) {
+export function loadout(state, ev, site = sites[state.site] || sites[0]) {
   const set = slots.map(
     (_, i) =>
       gear.find((g) => g.s === i && g.id === state.equipped[i] && state.owned.includes(g.id)) ||
       gear.find((g) => g.s === i),
   )
+  const tune = tuning(state.tune)
+  const fit = fitting(tune, ev, site)
   const perks = {
+    ...fit,
     eff: Math.min(0.1, state.completed.length * 0.01),
     suitModel: set[3].model,
     finModel: set[+(ev.style === 'mono')].model,
@@ -266,23 +271,20 @@ export function loadout(state, ev) {
     mask: set[2].color,
     fin: set[+(ev.style === 'mono')].color,
     strap: set[5].color,
-    collar: applies(8, ev) && set[8].price ? set[8].color : null,
-    belt: !ev.pool && set[7].price ? set[7].color : 0x070d12,
+    collar: fit.neckKg ? (set[8].price ? set[8].color : 0x26333c) : null,
+    belt: set[7].price ? set[7].color : 0x070d12,
     clip: ev.pool && set[6].price ? set[6].color : null,
   }
   for (const g of set) {
-    if (!applies(g.s, ev)) continue
+    if (!applies(g.s, ev) || (g.s === 7 && !fit.beltKg) || (g.s === 8 && !fit.neckKg)) continue
     for (const perk of [g, g.extra]) if (perk) perks[perk.stat] = (perks[perk.stat] || 0) + perk.val / 100
   }
-  const tune = state.tune || {}
   if (tune.color) {
     const c = [0, 0x52f5e7, 0xff774a, 0xf6da56, 0xa8a6ff, 0xfefefe][tune.color]
     if (c) perks.suit = perks.fin = perks.mask = perks.livery = c
   }
   const blade = ev.style === 'bi' || ev.style === 'mono'
   perks.flex = blade ? tune.flex || 0 : 0
-  perks.neoprene = tune.neoprene || 0
-  perks.trim = !ev.pool ? tune.trim || 0 : 0
   if (perks.flex) {
     perks.speed = (perks.speed || 0) + 0.052 * perks.flex
     perks.eff -= 0.042 * perks.flex

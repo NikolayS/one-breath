@@ -56,7 +56,7 @@ export function run(
   scenario = '',
   hz = 90,
 ) {
-  const opts = { code, target, site, perks: loadout(kit, events[code]).perks, mode: 'Competition', assist }
+  const opts = { code, target, site, perks: loadout(kit, events[code], site).perks, mode: 'Competition', assist }
   const d = new Dive(opts)
   d.start()
   for (let i = 0; i < 1250 * hz && !d.finished; i++) {

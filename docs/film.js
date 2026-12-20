@@ -133,7 +133,7 @@ export function demo(code, site, target, perks, system) {
     if (d.t) phase = d.cycle
     film.take(d, phase)
   }
-  return { code, site, target, system: d.rules.name, kit: perks, film: film.frames, trace: d.trace, time: d.t, demo: true }
+  return { code, site, target, system: d.rules.name, kit: perks, intervention: d.intervention, film: film.frames, trace: d.trace, time: d.t, demo: true }
 }
 // Keep race time separate from the preparation and post-dive sequences.
 // Older saves have no signal timestamps. Never award them imaginary gestures.
@@ -536,8 +536,8 @@ export function playFilm(host, state, log, done, bindSound) {
         ? 'Top in ' + Math.ceil(-now) + ' s'
         : s.phase === 'protocol' && (log.surface || log.demo)
           ? s.rules.name + ' · ' + s.surfaceTime.toFixed(1) + ' s at surface'
-          : log.blackout && now >= duration - 0.18
-            ? 'Blackout · safety intervention'
+          : (log.blackout || log.intervention) && now >= duration - 0.18
+            ? (log.blackout ? 'Blackout' : 'Dive stopped') + ' · safety intervention'
             : s.fillTime != null && s.phase === 'down'
               ? 'Mouthfill · ' + Math.round(s.mouthfill * 100) + '%'
               : log.coast && now >= log.coast.start && now < log.coast.end

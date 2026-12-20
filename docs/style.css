@@ -2084,6 +2084,14 @@ kbd {
   }
 }
 
+#laneTrim:not(:empty) {
+  color: #def2fa;
+  font-weight: 650;
+  font-size: clamp(12px, 1.05vw, 16px);
+  font-variant-numeric: tabular-nums;
+  margin-top: 5px;
+}
+#laneTrim:not(:empty) + #paceInfo {margin-top: 3px;}
 #paceInfo {
   margin-top: 8px;
   color: var(--aqua);
@@ -4731,7 +4739,59 @@ header nav [data-do="shop"].active:after { content:none }
 .rigLabel span { font-weight: 500; }
 .setupFields .rigLabel { margin-top: -12px; padding: 0; }
 #planNote { font-size: 14px; line-height: 1.45; color: var(--muted); }
-#setPlan { min-height: 48px; font-size: 16px; }
+#setPlan { width: 100%; min-height: 48px; font-size: 16px; margin-top: 14px; }
+#editBalance {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  background: #103548;
+  border: 1px solid #41687a;
+  border-radius: 14px;
+  padding: 10px 13px;
+  font-weight: 700;
+  font-size: 15px;
+}
+#editBalance small { display: block; margin-top: 3px; color: #b9d7e5; font-weight: 500; font-size: 13px; }
+#editBalance svg { flex: none; color: var(--aqua); }
+#editBalance svg:last-child { margin-left: auto; transform: rotate(-90deg); }
+#planBalance { display: grid; gap: 14px; }
+#planBalance button { font-size: 14px; color: var(--aqua); min-height: 34px; }
+#backToPlan { display: flex; gap: 5px; align-items: center; }
+#backToPlan svg { transform: rotate(90deg); }
+#balanceNote { color: #b9d3df; font-size: 14px; line-height: 1.45; }
+.fitFields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.fitFields:has(label:nth-child(3)) { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.fitFields label { color: #c3dce6; font-size: 13px; font-weight: 650; }
+.fitFields select {
+  display: block;
+  margin-top: 6px;
+  padding: 9px 5px;
+  width: 100%;
+  min-height: 43px;
+  font-size: 16px;
+  font-weight: 650;
+  color: white;
+}
+.balanceGraph {
+  background: #001829a8;
+  border: 1px solid #7bb9e02e;
+  border-radius: 14px;
+  padding: 13px;
+  color: #b9d7e5;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.balanceGraph b { color: white; font-size: 15px; }
+.balanceGraph .fitWarning { display: block; margin-top: 6px; color: #ffcb81; font-size: 14px; }
+.balanceGraph svg { display: block; width: 100%; max-height: 102px; margin: 8px 0; }
+.balanceGraph strong { display: block; color: var(--aqua); font-size: 17px; margin-top: 9px; }
+#bench .balanceGraph { border: none; border-top: 1px solid #7bb9e02e; border-radius: 0; background: none; margin-top: 12px; padding: 12px 0 0; }
+@media (max-width: 380px) {
+  .fitFields label {font-size: 12px;}
+  .fitFields:has(label:nth-child(3)) label:first-child {grid-column: 1 / -1;}
+  .fitFields:has(label:nth-child(3)) {grid-template-columns: repeat(2, minmax(0,1fr));}
+}
 #setPlan:disabled { background: #335567; color: #c5e1ea; opacity: .82; }
 @media (max-width: 380px) {
   #trainer .planButton { font-size: 14px; gap: 6px; padding-inline: 9px; }
@@ -4745,7 +4805,20 @@ header nav [data-do="shop"].active:after { content:none }
   .atBuoy { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
   .planTarget { grid-column: 1; grid-row: 2 / 4; }
   .finChoice { align-self: end; }
-  #setPlan { grid-column: 1 / -1; }
+  .atBuoy { gap: 7px 18px; }
+  .atBuoy label { font-size: 0; }
+  .atBuoy label select { margin: 0; }
+  .atBuoy select, .finChoice button { min-height: 37px; height: 37px; padding-block: 5px; }
+  .atBuoy .planDetails { grid-row: 3 / 5; grid-column: 2; align-self: start; margin: 0; }
+  .planTarget .row button { width: 35px; height: 35px; }
+  #planNote { font-size: 13px; line-height: 1.3; }
+  #lineLength {height: 31px;}
+  #editBalance { grid-row: 4; grid-column: 1; padding: 6px 10px; }
+  #planBalance { grid-template-columns: 1fr 1fr; gap: 7px 15px; }
+  #balancePreview { grid-column: 2; grid-row: 1 / 4; }
+  #setPlan { margin-top: 9px; min-height: 41px; }
+  #planBalance .balanceGraph { padding: 10px 12px; }
+  #planBalance .balanceGraph svg { max-height: 84px; }
   .surfacePlan .modal { padding: 12px 18px; }
   .surfacePlan .modal > div:first-child { margin-bottom: 4px; }
 }

@@ -30,7 +30,7 @@ for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'SKA', 'NLT']) {
       const items = gear.filter((g) => g.s === slot)
       buy(state, items[(n * 3 + slot) % items.length].id)
     }
-    const perks = loadout(state, events[code]).perks
+    const perks = loadout(state, events[code], sites[n % 3]).perks
     const actor = new Athlete(scene, { mat: () => mat }, perks)
     const d = new Dive({ code, target: 23 + 2 * n, site: sites[n % 3], assist: n % 4 === 0, perks })
     const bones = actor.suit.list,

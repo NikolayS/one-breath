@@ -22,10 +22,15 @@ const fixtures = sites.map((site) => [
 ])
 for (const [key, e] of Object.entries(events))
   fixtures.push([sites[e.pool ? 4 : 0], key, e.pool ? (e.speedEvent || 2) * 50 : 25])
+// In a tight shaft the return stroke can now hit full extension just
+// as the pilot changes sides. Exercise that timing and two lane extremes.
+fixtures.push([sites[15], 'CWT', 30, { freshKg: 3 }],
+  [sites[4], 'DYN', 75, { neckKg: 0, poolBeltKg: 0, poolMm: 7 }],
+  [sites[4], 'DNF', 75, { neckKg: 5, poolBeltKg: 5, poolMm: 1 }])
 const scene = cameraScene(3, loadout(state, events.CWT).perks)
 const { player: body, camera: cam } = scene
-for (const [index, [site, code, target]] of fixtures.entries()) {
-  const perks = loadout(state, events[code]).perks
+for (const [index, [site, code, target, tune]] of fixtures.entries()) {
+  const perks = loadout({ ...state, tune }, events[code], site).perks
   const d = (scene.dive = new Dive({ site, code, target, perks }))
   const movie = timeline(demo(code, site.id, target, perks))
   assert(movie.hasSurface, code + ' ' + site.name)

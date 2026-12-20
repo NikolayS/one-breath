@@ -173,7 +173,11 @@ export class Athlete {
   }
   animate(pose) {
     articulate(this, pose)
-    this.waist.visible = !pose.pool
+    if (this.kit.suitMm != null) {
+      const compression = 1 + 0.6 * ((pose.pressure || 1) - 1)
+      this.suit.uniforms.foamOffset.value = (this.kit.suitMm / compression - 3) / 1000
+    }
+    this.waist.visible = !pose.pool || this.kit.beltKg > 0
     fitLanyard(this, pose.lanyard)
   }
   firstPerson(enabled) {
@@ -219,6 +223,7 @@ export function strokePose(d, cycle, time) {
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   return {
     style: d.e.style,
+    pressure: ready || surface ? 1 : d.pressure,
     lanyard: d.drift ? undefined : d.e.lanyard,
     freefall: smooth(d.freefall || 0) * smooth((d.target - d.d - 1) / 1.25),
     cheek:

@@ -1,5 +1,6 @@
 // One Breath · deterministic game simulation. Metres, seconds and relative game resources.
 // The reserve, equalization windows and fatigue are intentionally fictional.
+import { stock, submergedKg, laneBalance, laneDepth } from './balance.js'
 import { thermalBand, waterColumn } from './layers.js'
 import { updateVitals } from './vitals.js'
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -212,10 +213,20 @@ export class Dive {
     this.gear = perks
     this.site = site
     this.thermal = this.pool ? null : thermalBand(site)
-    // Fictional 77 kg avatar, balanced in the local surface water. Changing
-    // suit or trim keeps this same baseline, including below a halocline.
-    const reference = 15 * (site.fresh ? 0.097 : 0.1)
-    this.fixedVolume = 77 / (site.fresh ? 0.997 : 1.023) - 7.8 / (1 + reference) - 2.8 / (1 + 0.6 * reference)
+    // Each stock rig retains its reference point. Absolute mass and
+    // thickness then vary independently of the water column below it.
+    const fresh = this.pool || site.fresh
+    const reference = (this.pool ? laneDepth : 15) * (fresh ? 0.097 : 0.1)
+    const baseSuit = this.pool ? stock.poolMm : stock.suitMm
+    const baseKg = this.pool ? stock.neckKg : fresh ? stock.freshKg : stock.saltKg
+    this.suitVolume = 0.1 + 0.9 * (perks.suitMm ?? (baseSuit + (perks.neoprene || 0)))
+    this.fixedVolume = 77 / (fresh ? 0.997 : 1.023) - 7.8 / (1 + reference) -
+      (0.1 + 0.9 * baseSuit) / (1 + 0.6 * reference)
+    // Older films only recorded the three-position trim switch.
+    this.ballast = perks.beltKg == null ? 0.55 * (perks.trim || 0)
+      : submergedKg * (perks.beltKg + (perks.neckKg || 0) - baseKg)
+    this.lane = this.pool && !this.sta && perks.neckKg != null
+      ? laneBalance(perks, this.e.style, this.buoyancyAt(laneDepth)) : null
     this.assist = assist
     this.phase = 'ready'
     this.v = 0
@@ -241,7 +252,8 @@ export class Dive {
     this.fillDepth = null
     this.fillPressure = 0
     this.mouthfill = 0
-    this.blackout = false
+    this.blackout = this.intervention = false
+    this.stalled = 0
     this.faults = 0
     this.cycle = 0
     this.settled = true
@@ -264,7 +276,7 @@ export class Dive {
     this.lastPower = 0
   }
   get depth() {
-    return this.pool ? (this.sta ? 0 : 1.35) : this.d
+    return this.pool ? (this.sta ? 0 : laneDepth) : this.d
   }
   get saltLine() {
     return waterColumn(this.site.id)?.salt ?? Infinity
@@ -273,7 +285,7 @@ export class Dive {
     return this.pressureAt(this.depth)
   }
   pressureAt(depth) {
-    if (!this.site.fresh) return 1 + depth * 0.1
+    if (!this.pool && !this.site.fresh) return 1 + depth * 0.1
     const layer = waterColumn(this.site.id)
     if (!layer) return 1 + depth * 0.097
     // Integrate the same smooth salinity transition used by buoyancy.
@@ -301,19 +313,19 @@ export class Dive {
   buoyancyAt(depth) {
     // Net hydrostatic force in N, positive up. Water density acts on all
     // displaced volume. Gas and suit foam compress at different rates.
-    if (this.pool) return 0
+    if (this.sta || (this.pool && this.gear.neckKg == null)) return 0
     const layer = waterColumn(this.site.id)
     const half = layer?.half ?? 0.94
-    const salt = !this.site.fresh ? 1 : layer ? smooth((depth - layer.salt + half) / (2 * half)) : 0
+    const salt = !this.pool && !this.site.fresh ? 1 : layer ? smooth((depth - layer.salt + half) / (2 * half)) : 0
     const density = 0.997 + (this.site.id === 2 ? 0.022 : 0.026) * salt
     const pressure = this.pressureAt(depth)
     const gas = 7.8 / pressure
-    const suit = (2.8 + 0.9 * (this.gear.neoprene || 0)) / (1 + 0.6 * (pressure - 1))
-    return 9.81 * (density * (this.fixedVolume + gas + suit) - 77 - 0.55 * (this.gear.trim || 0))
+    const suit = this.suitVolume / (1 + 0.6 * (pressure - 1))
+    return 9.81 * (density * (this.fixedVolume + gas + suit) - 77 - this.ballast)
   }
   get b() {
     // The motor uses down-positive forces relative to drag at 1 m/s.
-    return -this.buoyancy / 54
+    return this.pool ? 0 : -this.buoyancy / 54
   }
   get finalGlide() {
     // Lift in the denser lower layer can reverse in fresh water above it.
@@ -339,11 +351,16 @@ export class Dive {
     return this.sprint && this.phase === 'wall'
   }
   get maxSpeed() {
-    return (
-      this.e.speed *
-      (1 + (this.gear.speed || 0) - 0.022 * (this.gear.neoprene || 0)) *
-      (1 - 0.092 * this.load)
-    )
+    return this.speedAtLoad(this.load)
+  }
+  speedAtLoad(load) {
+    return this.e.speed * (1 + (this.gear.speed || 0) - 0.022 * (this.gear.neoprene || 0)) *
+      (1 - 0.092 * load)
+  }
+  // Compare against the mean stroke at full fatigue, including the
+  // current. The gear screen samples this across the actual water column.
+  get sustainedForce() {
+    return 54 * (this.speedAtLoad(1) ** 2 - (this.site.current || 0) * 0.37)
   }
   get eqWindow() {
     return 0.38 * (1 + (this.gear.eq || 0)) * (this.sled ? 1.18 : 1)
@@ -409,6 +426,7 @@ export class Dive {
       this.turnPending = false
       this.tag = this.phase === 'plate'
       this.phase = 'up'
+      this.stalled = 0
       this.turnAt = this.t
       this.v = -0.62
       this.ears = 0
@@ -646,7 +664,7 @@ export class Dive {
         const strain = 0.12 * this.tension
         this.strainCost += dt * strain
         if (!this.automatic) this.strokeCost += dt * (drain - base) * scale
-        this.burn = drain * scale + strain
+        this.burn = drain * scale + strain + 0.22 * (this.lane?.penalty || 0)
         this.energy -= dt * this.burn
         if (power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
       }
@@ -672,7 +690,7 @@ export class Dive {
     const force = power * thrust * thrust * (1 + 0.24 * rhythm)
     // Less frontal area in a glide. Quadratic drag still opposes motion,
     // so the last stroke coasts through neutral and lift builds naturally.
-    const resistance = this.pool ? 0.92 : mix(0.48, 1, power)
+    const resistance = this.pool ? 0.92 * (1 + (this.lane?.penalty || 0)) : mix(0.48, 1, power)
     const drag = this.v * Math.abs(this.v) * (1 - (this.gear.glide || 0)) * resistance
     const flow = (this.site.current || 0) * 0.37
     let dv = (dir * (force - flow) + this.b - drag) * 0.74
@@ -740,5 +758,25 @@ export class Dive {
       } else if (this.up && this.d <= 0) this.surface()
     }
     this.best = Math.max(this.best, this.d)
+    // A badly mismatched rig can pin a swimmer at a force equilibrium.
+    // Detect lack of net progress over multiple full strokes, never a
+    // pause, a pressure stop, a turn, or an intentional glide.
+    if (this.pool || this.sled || power < 0.85 || this.t - this.turnAt < 1.2 ||
+        this.ears >= 1 || (this.phase !== 'down' && !this.up)) {
+      this.stalled = 0
+    } else {
+      const progress = dir * this.d
+      if (!this.stalled || progress >= this.lastAdvance + 0.35) {
+        this.lastAdvance = progress
+        this.stalled = 0
+      }
+      this.stalled += dt
+      if (this.stalled >= 6) {
+        this.intervention = true
+        this.failurePhase = this.phase
+        this.finish('red', 'Safety team intervention. The diver stopped advancing under full effort on the ' +
+          (this.up ? 'ascent' : 'descent') + '. Review Suit & weights before retrying.')
+      }
+    }
   }
 }

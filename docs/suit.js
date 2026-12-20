@@ -11,7 +11,7 @@ attribute vec3 correction,normalFix;
 uniform vec2 reach;
 uniform vec4 torsoQ;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief,cheek,rounded;
+uniform float inhale,mouth,relief,cheek,rounded,foamOffset;
 attribute vec2 portraitUV;
 attribute vec3 smile;
 varying vec2 faceUV;
@@ -37,6 +37,12 @@ void main(){
   fabric=detail;
   float rib=smoothstep(.13,.36,position.y)*(1.-smoothstep(.43,.54,position.y))*(1.-detail.g);
   vec3 p=position+rib*inhale*vec3(position.x*.03,.003,(position.z-.03)*.061);
+  // Offset the 3 mm rest mesh only where there is foam. Ease back
+  // to the fitted cuff, boot, hood and belt so hardware stays seated.
+  float sleeve=dot(vec3(abs(local.x),local.yz)-vec3(.515,.151,.227),vec3(.503,-.485,.716));
+  float foam=(1.-detail.a)*(1.-smoothstep(.47,.55,local.y));
+  foam*=mix(smoothstep(.027,.081,abs(local.y-.09)),1.-smoothstep(-.13,-.055,sleeve),detail.g);
+  p+=normal*(foamOffset*foam);
   float chin=smoothstep(.602,.632,local.y)*(1.-smoothstep(.666,.673,local.y))*smoothstep(.11,.16,local.z);
   if(cheek>0. && local.y>.61 && local.y<.73) {
     vec3 cheekCoord=(vec3(abs(local.x),local.y,local.z)-vec3(.044,.677,.128))/vec3(.026,.032,.044);
@@ -415,6 +421,7 @@ export class Suit {
       reach: { value: new T.Vector2() },
       torsoQ: { value: this.bones.Spine2.q },
       inhale: { value: 0 },
+      foamOffset: { value: 0 },
       cheek: { value: 0 },
       relief: { value: 0 },
       mouth: { value: 0 },

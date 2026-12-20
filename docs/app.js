@@ -1,3 +1,5 @@
+import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.js'
+import { fitFields, forceLabel, balanceReport } from './balance-panel.js'
 import { SurfacePlan, planEditor, rigLabel } from './at-buoy.js'
 import { SurfaceSwim } from './drift.js'
 import { prepareDiver, beatPhase, breathingRate, stateLabel } from './vitals.js'
@@ -1074,7 +1076,7 @@ async function applyAtSurface(plan) {
     const item = gear.find(g => g.id === next.gear.stowed?.id && g.id !== oldItem)
     const target = next.code + ' · ' + pretty(next.code, next.target)
     const fitting = before.e.lanyard !== next.e.lanyard ? ' · Lanyard at ' + next.e.lanyard : ''
-    notify(item ? item.name + (next.pool ? ' left at the wall' : ' clipped to the buoy') + fitting :
+    notify(plan.retuned ? kitLabel(next.gear, next.e) + fitting : item ? item.name + (next.pool ? ' left at the wall' : ' clipped to the buoy') + fitting :
       target + fitting + (plan.fins && oldItem === plan.fins.id ? ' · ' + plan.fins.name : ''))
   } catch (error) {
     console.error(error)
@@ -1241,7 +1243,7 @@ async function start(floating = false) {
       icon('water', 19) +
       '<b id="velocity"></b></div>' +
       (dive.pool
-        ? '<div class="data"><span id="pressure"></span></div>'
+        ? '<div class="data"><span id="pressure"></span></div><div id="laneTrim"></div>'
         : '<div id="waterReadout"><div><b id="temperature"></b> · <span id="pressure"></span></div>' +
           '<div>Buoyancy <b id="buoyancy"></b></div><strong id="thermocline" hidden>Thermocline</strong></div>') +
       '<div id="paceInfo"></div></div>' +
@@ -1412,13 +1414,15 @@ function loop(ts) {
       acc = 0
     }
   }
-  if (dive.blackout) {
+  if (dive.blackout || dive.intervention) {
     if (dive.rescueAt == null) {
       dive.rescueAt=ts
       powerUp()
       soundscape?.mute()
       $('#hud').hidden=true
-      game.insertAdjacentHTML('beforeend','<div id="intervention" role="status"><div><b>Blackout</b><span>Safety team intervenes</span></div></div>')
+      const message = dive.blackout ? 'Blackout' : 'Dive stopped'
+      game.insertAdjacentHTML('beforeend','<div id="intervention" role="status"><div><b>' +
+        message + '</b><span>Safety team intervenes</span></div></div>')
     }
     const progress=(ts-dive.rescueAt)/2100
     if(progress<1) {
@@ -1480,10 +1484,6 @@ function glideMeter(d) {
     const width = Math.round(amount * 100) + '%'
     if (bars[i].style.getPropertyValue('--fill') !== width) bars[i].style.setProperty('--fill', width)
   }
-}
-function forceLabel(newtons) {
-  const lift = Math.round(newtons * 10) / 10
-  return (lift > 0 ? '+' : lift < 0 ? '−' : '') + Math.abs(lift).toFixed(1)
 }
 function drawVitals(d) {
   const breaths = breathingRate(d, scene.time)
@@ -1557,6 +1557,8 @@ function drawHud() {
     $('#waterReadout').classList.toggle('warm', d.thermal?.change > 0)
     setText('paceInfo', layerName(d.site, d.depth))
   }
+  if (pool) setText('laneTrim', d.lane && d.phase === 'swim'
+    ? pitchLabel(d.lane.pitch) + ' · ' + forceLabel(lift) + ' N' : '')
   if (d.race) {
     const delta = d.d - d.race.ghost.d
     setText(
@@ -1736,6 +1738,9 @@ function drawHud() {
   } else if (d.drifted) {
     title = 'Floating back up'
     hint = 'The descent lost momentum. Your diver is returning to the buoy.'
+  } else if (d.stalled > 2.5) {
+    title = d.up ? 'Ascent stalled' : 'Descent stalled'
+    hint = 'Full effort with no progress. Safety team standing by.'
   } else if (d.energy < 16) {
     title = 'Low reserve'
     hint = pool ? 'Press T to surface.' : d.up ? 'Keep moving toward the surface.' : 'Press T to turn early.'
@@ -1842,7 +1847,7 @@ function drawHud() {
       : metres + (pool ? ' m from start' : ' m from buoy'))
   }
   const edit = ready && !away?.returning && !d.changing
-  const planLabel = pool ? 'Dive & fins' : 'Depth & fins'
+  const planLabel = pool ? 'Dive & gear' : 'Depth & gear'
   const plan = edit ? btn('surfacePlan',
     icon('sliders', 17) + '<span>' + planLabel + '</span><b>' + d.code + ' · ' + pretty(d.code, d.target) +
       '</b>' + icon('down', 16), 'planButton', 'aria-haspopup="dialog"' + (away ? '' : ' aria-keyshortcuts="D"')) : ''
@@ -2086,6 +2091,7 @@ function recordDive() {
     coast,
     eq: d.eqCount,
     blackout: d.blackout,
+    intervention: d.intervention,
     mouthfill: d.fillTime,
     trace: d.trace,
     cost: { work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime },
@@ -2243,6 +2249,7 @@ function resultBody(l, just = false) {
         esc(sites[l.site].name) +
         '</small>'
       : '') +
+    (l.kit?.suitMm ? '<small class="row">' + icon('sliders',16) + esc(kitLabel(l.kit, events[l.code])) + '</small>' : '') +
     (l.mouthfill != null ? '<small class="row aqua">Mouthfill used · '+clock(l.mouthfill)+' into the dive</small>' : '') +
     (l.weather ? '<small class="row">'+icon('weather',16)+
        esc([l.weather.manual ? 'Player estimate' : 'Regional conditions',
@@ -2283,7 +2290,7 @@ function resultBody(l, just = false) {
         '</p>'
       : '') +
     (l.splits?.length ? '<small>Push-offs &nbsp; ' + l.splits.map(raceClock).join(' · ') + '</small>' : '') +
-    (just && !l.blackout ? '<p class="sub">' + wisdom[(state.logs.length - 1) % wisdom.length][1] + '</p>' : '') +
+    (just && !l.blackout && !l.intervention ? '<p class="sub">' + wisdom[(state.logs.length - 1) % wisdom.length][1] + '</p>' : '') +
     '</div>'
   )
 }
@@ -2456,7 +2463,7 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
     '</div>' +
     '<div class="spread wrapRow gearInfo"><p class="sub">' +
     (s === -1
-      ? state.code + ' · ' + (kitEffects(perks) || 'Standard kit') + '<br>Choose an item to see alternatives.'
+      ? state.code + ' · ' + (kitEffects(perks) || 'Standard kit') + '<br>' + kitLabel(perks, events[state.code])
       : s === -2
         ? 'Shop all 12 equipment categories.'
         : slots[s][4] + ' · Equipped with ' + kit[s].brand + ' ' + kit[s].name) +
@@ -2573,8 +2580,11 @@ async function product(id) {
   const buoy = g.id === '10-2'
   const model = mono || buoy
   const ev = events[state.code]
-  const diff = kitEffects(loadout(test, ev).perks, loadout(state, ev).perks)
-  const compare = applies(g.s, ev) ? diff || 'No change in stats' : 'Inactive in this event'
+  const proposed = loadout(test, ev).perks
+  const diff = kitEffects(proposed, loadout(state, ev).perks)
+  const inactive = (g.s === 7 && !proposed.beltKg) || (g.s === 8 && !proposed.neckKg)
+  const compare = !applies(g.s, ev) ? 'Inactive in this event' : inactive
+    ? 'Set a weight in Tune kit to use this item' : diff || 'No change in stats'
   show(
     'item',
     g.name,
@@ -2959,7 +2969,7 @@ function field(t) {
       instructions() +
       '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 30 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the surface prompts for your selected system.</p>' +
       btn('setup', icon('sliders', 19) + 'Dive setup', 'secondary') +
-      '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, change flex, trim and suit thickness and compare times and buoyancy at three sites. Positive buoyancy lifts your diver. Negative buoyancy pulls them down.</p>' +
+      '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, test suit thickness and belt weight at three depth sites. In the pool, split the load between the waist and neck to change trim. You can also adjust your setup at the surface before a dive. Positive buoyancy lifts your diver. Negative buoyancy pulls them down.</p>' +
       btn('shop', 'Gear shop', 'secondary') +
       '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore three reefs and the sand flats at La Jolla Shores. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
       btn('explore', 'Explore wildlife', 'secondary') +
@@ -3094,7 +3104,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
           ? previewTarget(place)
           : state.target
     const kit = loaner ? withItem(gear.find((g) => g.id === '1-7')) : fin ? withItem(fin) : state
-    const item = log || demo(code, siteId, target, loadout(kit, events[code]).perks, state.system)
+    const item = log || demo(code, siteId, target, loadout(kit, events[code], place).perks, state.system)
     if (!log && !fin) item.weather = snapshot(place)
     if (broadcast) item.broadcast = true
     if (fin?.s === 10) item.tryFloat = fin.name
@@ -3263,7 +3273,7 @@ async function archTrip() {
     const { exploreArch } = await import('./arch-swim.js')
     const event = events[state.code].style === 'mono' ? events.CWT : events.CWTB
     game.replaceChildren()
-    stopBroadcast = exploreArch(game, state, loadout(state, event).perks, event.style, save, back, bindSound)
+    stopBroadcast = exploreArch(game, state, loadout(state, event, sites[1]).perks, event.style, save, back, bindSound)
   } catch (error) {
     console.error(error)
     back()
@@ -3295,7 +3305,7 @@ async function expedition(zone) {
       game,
       state,
       zone,
-      loadout(state, events.CWTB).perks,
+      loadout(state, events.CWTB, sites[reserves[zone].site]).perks,
       save,
       back,
       bindSound,
@@ -3308,19 +3318,15 @@ async function expedition(zone) {
 }
 
 async function workshop() {
-  const defaultTune = { flex: 0, neoprene: 0, trim: 0, color: 0 }
-  const draft = { ...defaultTune, ...state.tune }
+  const draft = tuning(state.tune)
   const option = (id, title, choices, value = draft[id]) =>
     '<label>' + label(title) + select(id, choices, value, title) + '</label>'
   const controls =
     option(
       'blades',
-      'Test event',
-      [
-        ['CWTB', 'Bifins'],
-        ['CWT', 'Monofin'],
-      ],
-      events[state.code].style === 'mono' ? 'CWT' : 'CWTB',
+      'Stroke',
+      [['bi', 'Bifins'], ['mono', 'Monofin'], ['bare', 'No fins']],
+      ['mono', 'bare'].includes(events[state.code].style) ? events[state.code].style : 'bi',
     ) +
     option(
       'waterTest',
@@ -3329,23 +3335,14 @@ async function workshop() {
         [0, 'Bahamas · 27 °C'],
         [2, 'Angelita · 25 °C'],
         [20, 'Taupō · 15 °C'],
+        [4, 'Pool · 27 °C'],
       ],
-      [2, 20].includes(state.site) ? state.site : 0,
+      events[state.code].pool ? 4 : [2, 20].includes(state.site) ? state.site : sites[state.site].fresh ? 2 : 0,
     ) +
     option('flex', 'Blade stiffness', [
       [-1, 'Soft'],
       [0, 'Medium'],
       [1, 'Hard'],
-    ]) +
-    option('trim', 'Trim', [
-      [-1, 'Light'],
-      [0, 'Balanced'],
-      [1, 'Heavy'],
-    ]) +
-    option('neoprene', 'Suit thickness', [
-      [-1, 'Thin'],
-      [0, 'Standard'],
-      [1, 'Thick'],
     ]) +
     option('color', 'Accents', [
       [0, 'Original'],
@@ -3360,7 +3357,8 @@ async function workshop() {
     'Tune kit',
     '<div class="studio"><div class="turntable" id="turntable"><small>Drag to rotate</small><strong id="fit"></strong></div><div class="stack"><div class="knobs">' +
       controls +
-      '</div><div id="bench" aria-live="polite"></div><small>Hard blades trade reserve for speed. Heavy trim helps on descent and adds work on the way up. Thick suits conserve reserve in cold water.</small><div class="buttons">' +
+      '</div><div class="fitFields" id="studioFields"></div><div id="bench" aria-live="polite"></div>' +
+      '<small id="fitHelp"></small><div class="buttons">' +
       btn('stockTune', 'Reset', 'secondary', 'id="stockTune"') +
       btn('applyTune', icon('check', 18) + 'Save tuning', 'primary full', 'id="applyTune"') +
       '</div></div></div>',
@@ -3375,42 +3373,62 @@ async function workshop() {
     host.querySelector('small').textContent = '3D preview needs WebGL 2'
   }
   function render() {
-    const code = $('#blades').value,
-      site = +$('#waterTest').value
-    for (const key of Object.keys(defaultTune)) draft[key] = +$('#' + key).value
+    const style = $('#blades').value
+    const site = +$('#waterTest').value
+    const pool = site === 4
+    const code = (pool ? { mono: 'DYN', bi: 'DYNB', bare: 'DNF' } : { mono: 'CWT', bi: 'CWTB', bare: 'CNF' })[style]
+    const controls = $('#studioFields')
+    if (controls.dataset.site !== String(site)) {
+      controls.innerHTML = fitFields(events[code], sites[site], draft, select)
+      controls.dataset.site = site
+    }
+    $('#flex').disabled = style === 'bare'
+    for (const key of ['flex', 'color', ...fitKeys(events[code], sites[site])]) draft[key] = +$('#' + key).value
     const result = trial(state, draft, code, site),
-      base = trial(state, defaultTune, code, site)
+      base = trial(state, stock, code, site)
     studioView?.set(result)
-    const fins = result.kit.set[+(code === 'CWT')],
+    const fins = result.kit.set[+(style === 'mono')],
       suit = result.kit.set[3]
-    $('#fit').innerHTML = esc(fins.brand + ' ' + fins.name) + '<br>' + esc(suit.brand + ' ' + suit.name)
+    $('#fit').innerHTML = (style === 'bare' ? 'No fins' : esc(fins.brand + ' ' + fins.name)) +
+      '<br>' + esc(suit.brand + ' ' + suit.name) + ' · ' + result.kit.perks.suitMm + ' mm'
+    $('#fitHelp').textContent = (pool
+      ? 'Waist and neck weights change lift and pitch. Holding the lane against either costs reserve.'
+      : 'A thicker suit adds lift and saves reserve in cold water. More belt weight helps descent and adds work on ascent.') +
+      ' Game values only.'
     function delta(value, unit) {
       const points = Math.round(value * 100) / 100
       return (points > 0 ? '+' : '') + points.toFixed(2) + unit
     }
     $('#bench').innerHTML =
-      label('25 m depth · vs standard tuning') +
-      '<div class="spread"><div><h3>' +
-      result.time.toFixed(2) +
-      ' s</h3><small>' +
-      delta(result.time - base.time, ' s') +
-      '</small></div><div><h3>' +
-      result.reserve.toFixed(2) +
-      '%</h3><small>' +
-      delta(result.reserve - base.reserve, ' reserve pts') +
-      '</small></div></div>' +
-      '<div class="liftTest">' + label('Buoyancy · N') +
+      label(code + (result.complete ? ' · 25 m vs standard tuning' : ' · Trial ended early')) +
+      (!result.complete
+        ? '<div class="loss">' + (result.dive.progress >= 25
+          ? 'Reached 25 m but missed the return'
+          : 'Reached ' + result.dive.progress.toFixed(1) + ' m of 25 m') + '</div>'
+        : '<div class="spread"><div><h3>' +
+          result.time.toFixed(2) +
+          ' s</h3><small>' +
+          delta(result.time - base.time, ' s') +
+          '</small></div><div><h3>' +
+          result.reserve.toFixed(2) +
+          '%</h3><small>' +
+          delta(result.reserve - base.reserve, ' reserve pts') +
+          '</small></div></div>') +
+      (pool ? balanceReport(result.dive) : '<div class="liftTest">' + label('Buoyancy · N') +
       '<div class="spread">' +
       result.lift.map(({ depth, force }) =>
         '<div><small>' + depth + ' m</small><b class="' +
         (force >= 0.05 ? 'positive' : force <= -0.05 ? 'negative' : '') +
         '">' + forceLabel(force) + '</b></div>',
       ).join('') +
-      '</div></div>'
+      '</div></div>')
   }
-  $('.knobs').onchange = render
+  $('.knobs').onchange = $('#studioFields').onchange = render
   $('#stockTune').onclick = () => {
-    for (const k of Object.keys(defaultTune)) $('#' + k).value = 0
+    const site = sites[+$('#waterTest').value]
+    for (const key of ['flex', 'color', ...fitKeys(events[site.pool ? 'DYN' : 'CWT'], site)]) {
+      $('#' + key).value = stock[key]
+    }
     render()
   }
   $('#applyTune').onclick = () => {

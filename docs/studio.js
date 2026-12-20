@@ -9,7 +9,7 @@ import { loadout } from './equipment.js'
 // Run both setups against the same fixed input so gear changes are comparable.
 export function trial(state, tune, code, siteId) {
   const event = events[code],
-    kit = loadout({ ...state, tune }, event)
+    kit = loadout({ ...state, tune }, event, sites[siteId])
   const d = new Dive({
     code,
     target: 25,
@@ -24,7 +24,8 @@ export function trial(state, tune, code, siteId) {
     d.tick(1 / 90, true)
   }
   const lift = [5, 10, 15, 20].map((depth) => ({ depth, force: d.buoyancyAt(depth) }))
-  return { time: d.t, reserve: d.energy, style: event.style, kit, lift, complete: d.phase === 'protocol' }
+  return { dive: d, time: d.t, reserve: d.energy, style: event.style, kit, lift,
+    complete: d.phase === 'protocol' && d.progress >= d.target }
 }
 
 export function preview(host, motion) {
@@ -36,7 +37,7 @@ export function preview(host, motion) {
   camera.position.set(0.12, -5, 4.44)
   camera.lookAt(0, -5, 0)
   let actor,
-    style,
+    style, lane,
     spin = 0.55,
     grab = null,
     width,
@@ -67,7 +68,7 @@ export function preview(host, motion) {
     last = now
     if (motion) {
       t += dt
-      if (grab === null) spin += dt * 0.192
+      if (grab === null && !lane) spin += dt * 0.192
     }
     if (width !== host.clientWidth || height !== host.clientHeight) {
       width = host.clientWidth
@@ -77,9 +78,21 @@ export function preview(host, motion) {
       renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1))
       renderer.setSize(width, height, false)
     }
-    actor.root.rotation.y = spin
-    actor.root.position.y = -4.63 + 0.027 * Math.sin(t * 1.2)
-    actor.animate({ style, cycle: t * 0.6, power: 0.66, time: t, pool: true })
+    // Show the passive angle in profile when testing the pool. Keep
+    // the blade tips framed even on a tall, narrow preview canvas.
+    if (lane) {
+      camera.position.z = Math.max(3.35, 4.16 / camera.aspect)
+      actor.root.rotation.set(Math.PI / 2 + lane.pitch, Math.PI / 2 + spin + 0.16 * Math.sin(t * 0.64), 0, 'YXZ')
+      actor.root.position.set(0, -4.9 + lane.offset, 0)
+      // The long blades extend farther from the hips than the hands.
+      actor.root.translateY(style === 'bare' ? -0.06 : 0.21)
+    } else {
+      camera.position.z = 4.44
+      actor.root.rotation.set(0, spin, 0, 'YXZ')
+      actor.root.position.set(0, -4.75 + 0.027 * Math.sin(t * 1.2), 0)
+    }
+    camera.lookAt(0, -5, 0)
+    actor.animate({ style, cycle: t * 0.6, power: lane ? 0.22 : 0.66, time: t, pool: !!lane })
     sea.update(t, 5, camera)
     renderer.render(scene, camera)
   }
@@ -94,6 +107,8 @@ export function preview(host, motion) {
       }
       actor = new Athlete(scene, sea, result.kit.perks)
       style = result.style
+      if (!!lane !== !!result.dive.lane) spin = result.dive.lane ? 0 : 0.55
+      lane = result.dive.lane
     },
     destroy() {
       cancelAnimationFrame(frame)

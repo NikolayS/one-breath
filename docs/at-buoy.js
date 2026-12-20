@@ -1,3 +1,5 @@
+import { fitKeys, kitLabel, stock, tuning } from './balance.js'
+import { fitFields, balanceReport } from './balance-panel.js'
 import { Dive, events, range, clamp, pretty } from './engine.js'
 import { gear, loadout } from './equipment.js'
 import { strokeControl } from './glide.js'
@@ -33,6 +35,8 @@ export class SurfacePlan {
     this.code = dive.code
     this.target = dive.target
     this.equipped = [...state.equipped]
+    this.initialTune = tuning(state.tune)
+    this.tune = { ...this.initialTune }
     this.available = gear.filter(g => g.s < 2 && state.owned.includes(g.id))
     this.disciplines = Object.keys(events).filter(k => !!events[k].pool === dive.pool)
     this.targets = new Map([[units(this.code), events[this.code].speedEvent ? undefined : this.target]])
@@ -46,9 +50,19 @@ export class SurfacePlan {
   get fins() {
     return this.available.find(g => g.s === this.slot && g.id === this.equipped[this.slot])
   }
+  get retuned() {
+    return Object.keys(stock).some(key => this.tune[key] !== this.initialTune[key])
+  }
+  get perks() {
+    return loadout({ ...this.state, equipped: this.equipped, tune: this.tune },
+      events[this.code], this.current.site).perks
+  }
+  preview() {
+    return new Dive({ ...this.current.opts, code: this.code, target: this.target, perks: this.perks })
+  }
   get changed() {
     const d = this.current
-    return d.code !== this.code || d.target !== this.target ||
+    return this.retuned || d.code !== this.code || d.target !== this.target ||
       (this.slot >= 0 && this.equipped[this.slot] !== this.state.equipped[this.slot])
   }
   get leaveTour() {
@@ -90,7 +104,8 @@ export class SurfacePlan {
     if (this.slot >= 0) equipped[this.slot] = this.fins.id
     const changes = { code: this.code, target: this.target, equipped }
     if (this.leaveTour) Object.assign(changes, { tour: -1, mode: 'Training' })
-    const { perks } = loadout({ ...this.state, equipped }, events[this.code])
+    if (this.retuned) changes.tune = { ...this.tune }
+    const perks = this.perks
     const stowed = this.stowed
     if (stowed) perks.stowed = stowed
     const next = new Dive({ ...d.opts, ...changes, perks })
@@ -106,7 +121,7 @@ export function planEditor(plan, ui, commit) {
   const d = plan.current
   const mount = d.pool ? 'wall' : 'buoy'
   show('surfacePlan', 'Next dive',
-    '<div class="atBuoy">' +
+    '<div class="atBuoy" id="planBasics">' +
     '<label>Discipline' + select('planDiscipline', plan.disciplines.map(code =>
       [code, code + ' · ' + events[code].name.split(' · ')[0]]), plan.code, 'Discipline') + '</label>' +
     '<div class="planTarget"><div class="spread"><strong id="planUnits"></strong>' +
@@ -118,7 +133,13 @@ export function planEditor(plan, ui, commit) {
     tags.map((name, i) => '<button data-slot="' + (i === 2 ? -1 : i) + '">' + name + '</button>').join('') +
     '</div><div id="planKit"></div><div class="planDetails" aria-live="polite">' +
     '<div id="planRig"></div><div id="planNote"></div></div>' +
-    '<button id="setPlan" class="primary full"></button></div>')
+    '<button id="editBalance" aria-controls="planBalance">' + icon('sliders',18) +
+    '<span>Suit & weights<small id="planFit"></small></span>' + icon('down',17) + '</button></div>' +
+    '<div id="planBalance" hidden><div class="spread"><button id="backToPlan">' +
+    icon('down',17) + 'Dive plan</button><button id="resetFit">Reset</button></div>' +
+    '<div id="balanceFields" class="fitFields"></div><div id="balancePreview" aria-live="polite"></div>' +
+    '<small id="balanceNote"></small></div>' +
+    '<button id="setPlan" class="primary full"></button>')
   sheet.classList.add('surfacePlan')
   const q = id => sheet.querySelector('#' + id)
   const slider = q('lineLength')
@@ -137,6 +158,7 @@ export function planEditor(plan, ui, commit) {
       ? parked.name + (d.pool ? ' · At the pool wall' : ' · Clipped to the buoy')
       : events[plan.code].desc
     q('planNote').textContent = plan.leaveTour ? 'This changes a World tour stage. The new dive will count as training.' : note
+    q('planFit').textContent = kitLabel(plan.perks, events[plan.code])
     submit.disabled = !plan.changed
     submit.textContent = d.drift ? 'Return to ' + mount + ' & apply' :
       plan.leaveTour ? 'Switch to training' : 'Apply · ' + plan.code + ' · ' + goal
@@ -160,6 +182,40 @@ export function planEditor(plan, ui, commit) {
         : select('planModel', options.map(g => [g.id, finName(g)]), item.id, 'Fin model')
     if (q('planModel')) q('planModel').onchange = e => { plan.equip(e.target.value); update() }
     update()
+  }
+  function renderBalance() {
+    const preview = plan.preview()
+    q('balancePreview').innerHTML = balanceReport(preview)
+    const info = preview.sta ? '' : preview.pool
+      ? 'Total weight changes lift. Moving weight from belt to neck tips the head down.'
+      : 'Thicker suits add warmth and lift. The belt changes where your diver can glide.'
+    q('balanceNote').textContent = (info ? info + ' ' : '') + 'Game values only.'
+    q('resetFit').disabled = fitKeys(preview.e, d.site).every(key => plan.tune[key] === stock[key])
+    update()
+  }
+  function openBalance(open) {
+    q('planBasics').hidden = open
+    q('planBalance').hidden = !open
+    sheet.querySelector('h2').textContent = open ? 'Suit & weights' : 'Next dive'
+    if (open) {
+      q('balanceFields').innerHTML = fitFields(events[plan.code], d.site, plan.tune, select)
+      renderBalance()
+    }
+    sheet.scrollTop = 0
+    q(open ? 'backToPlan' : 'editBalance').focus({ preventScroll: true })
+  }
+  q('editBalance').onclick = () => openBalance(true)
+  q('backToPlan').onclick = () => openBalance(false)
+  q('resetFit').onclick = () => {
+    for (const key of fitKeys(events[plan.code], d.site)) {
+      plan.tune[key] = stock[key]
+      q(key).value = stock[key]
+    }
+    renderBalance()
+  }
+  q('balanceFields').onchange = e => {
+    plan.tune[e.target.id] = +e.target.value
+    renderBalance()
   }
   for (const button of sheet.querySelectorAll('[data-slot]'))
     button.onclick = () => { plan.wear(+button.dataset.slot); refresh() }

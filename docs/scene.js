@@ -120,11 +120,16 @@ function poolMotion(d, root, lane, t, ready) {
           : 0
   const bodyLift = Math.max(floating, 1 - entering)
   const z = d.sta ? -23.1 : lap * (along * 0.948 - 23.7 + (d.laps ? 0 : 0.6 * (1 - smooth(along / 2))))
-  const y = mix(-1.23 + 0.055 * sin(d.cycle * PI * 2), -0.33 + 0.043 * sin(t * 0.87), bodyLift)
+  // Fins and sculling counter some of the pitch while driving. Let the
+  // rig settle into its passive trim on a glide, clear of the wall turn.
+  const passive = (1 - 0.42 * d.drive) * smooth(Math.abs(since) / 1.3) * smooth((50 - along) / 1.3)
+  const pitch = (d.lane?.pitch || 0) * passive * (1 - bodyLift)
+  const offset = (d.lane?.offset || 0) * passive
+  const y = mix(-1.23 + offset + 0.055 * sin(d.cycle * PI * 2), -0.33 + 0.043 * sin(t * 0.87), bodyLift)
   root.position.set(lane + 0.06 * sin(t), y, z)
   root.rotation.order = 'YXZ'
   root.rotation.set(
-    PI / 2 + (d.e.style === 'mono' ? 0.012 : 0.075) * d.drive * sin(d.cycle * PI * 2),
+    PI / 2 + pitch + (d.e.style === 'mono' ? 0.012 : 0.075) * d.drive * sin(d.cycle * PI * 2),
     d.laps * PI - PI * (1 - smooth(since / 0.94)),
     0,
   )

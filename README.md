@@ -43,11 +43,11 @@ The time of each public reading is shown in UTC. An estimate displays the time y
 
 ## Swim at the surface
 
-[Join the buoy at Cenote Angelita](https://nikolays.github.io/one-breath/#surface-2). Before **Take one breath**, tap **Depth & fins** or press **D** to change the target or discipline. You can stay reclined. Choose bifins, a monofin or no fins, then pick a model you own. Removing fins clips them to the buoy. The dive line, plate, stroke and equipment update together. A different target or discipline on a World tour stage starts a training dive.
+[Join the buoy at Cenote Angelita](https://nikolays.github.io/one-breath/#surface-2). Before **Take one breath**, tap **Depth & gear** or press **D** to change the target or discipline. You can stay reclined. Choose bifins, a monofin or no fins, then pick a model you own. Removing fins clips them to the buoy. The dive line, plate, stroke and equipment update together. A different target or discipline on a World tour stage starts a training dive.
 
 The **Lanyard** row previews where the cable will attach. The game uses a wrist cuff for CWT and CWTB, an ankle cuff for FIM and a separate waist harness for CNF. These choices draw on the [Molchanovs equipment guide](https://oceansailing.meder.hu/wp-content/uploads/2025/09/szabadtudos_merules.pdf#page=107) and [Octopus CNF harness](https://www.octopusfreediving.com/products/red-cnf-lanyard-100cm). Exhibition dives keep the wrist cuff. Pool events and detached swims have no line connection. The cable animation is visual and does not model real equipment loads.
 
-During a surface swim you can plan a change and select **Return to buoy & apply**. The swimmer returns for the gear before the switch. In the competition pool, use **Dive & fins** for distance or time and collect gear at the wall.
+During a surface swim you can plan a change and select **Return to buoy & apply**. The swimmer returns for the gear before the switch. In the competition pool, use **Dive & gear** for distance or time and collect gear at the wall.
 
 Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
 
@@ -190,7 +190,13 @@ A first white card at a real location earns a stamp in **Logbook → Passport**.
 
 ## Tune kit
 
-In Gear shop → Tune kit, drag the animated swimmer to rotate. Toggle between your current fin sets. Test a simulated 25 m dive at Dean’s Blue Hole, Cenote Angelita or Lake Taupō. The game compares your time and remaining reserve with the same equipment at standard settings using the same input sequence. The buoyancy row shows net force at 5, 10, 15 and 20 m as you change suit thickness and trim. Blade stiffness, suit thickness, trim and accent colors persist with **Save tuning**. Test location and event do not change your next dive.
+Open **Suit & weights** under [Depth & gear at Angelita](https://nikolays.github.io/one-breath/#surface-2) or [Dive & gear at the pool wall](https://nikolays.github.io/one-breath/#surface-4). Adjust the suit in millimetres and weights in quarter-kilogram steps. **Apply** saves the setup for future sessions. Closing the panel discards the draft. Changes to weights alone keep a World tour stage active.
+
+- **Depth** uses one suit setting with separate freshwater and saltwater belts. The graph shows lift along the selected line. Each dot marks a change of direction, including reversals through the salt layer at Angelita. More foam increases surface lift and reduces the cold-water reserve cost. The simulated foam compresses as pressure rises, drawing on [DAN’s explanation of closed-cell neoprene](https://dan.org/alert-diver/article/drysuit-buoyancy/). The game flags setups that may stall. If full effort stops producing progress for six seconds the simulated safety team intervenes.
+- **Pool** remembers a separate suit, belt and neck weight. Move the same mass between neck and waist to see pitch change while the lift reading stays steady. The trim graphic shows the angle of a passive glide and the added drag from correcting tilt or vertical drift. Static apnea leaves both weights at the wall. The collar’s shape draws on [Lobster’s modular design](https://lobsterweight.com/lobster-weight/).
+- **Gear shop → Tune kit** compares a 25 m trial with the same equipment at standard settings. Test a monofin, bifins or no fins at Dean’s Blue Hole, Cenote Angelita, Lake Taupō or the competition pool. Drag the swimmer to rotate. **Save tuning** keeps the adjustments without changing the selected dive site or discipline. The logbook records which setup the diver wore.
+
+Weight, trim, cold tolerance and force values are fictional game parameters for a single avatar. Never use these settings to choose real equipment or plan a dive.
 
 ## Explore
 

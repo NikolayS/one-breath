@@ -11,7 +11,7 @@ import { SurfaceSwim } from '../docs/drift.js'
 function prepare(site, state = fresh()) {
   const code = site.pool ? 'DYNB' : 'CWTB'
   return new Dive({ site, code, target: range(code, site.limit)[3], system: 'CMAS',
-    assist: true, mode: state.mode, perks: loadout(state, events[code]).perks })
+    assist: true, mode: state.mode, perks: loadout(state, events[code], site).perks })
 }
 let trials = 0
 for (const site of sites) {

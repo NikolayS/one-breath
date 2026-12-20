@@ -85,7 +85,9 @@ export function pilot(d, chamber, motion, time) {
     0.31 * rise +
     0.19 * approach +
     0.41 * (1 - full) +
-    (chamber ? 0.17 + .82 * turn + .83 * pivot : 0)
+    // A change in ballast alters the stroke phase at the turn.
+    // Allow space for fully extended fingertips in a narrow shaft.
+    (chamber ? 0.32 + .91 * turn + .83 * pivot : 0)
   // Widen before the turn to keep the boot and fin arc on a phone.
   const width = 2.98 + 2.31 * fold + 1.38 * Math.max(approach, pivot) + (chamber ? 1.1 * pivot + .2 * turn : 0)
   return { location, aim, height, width }

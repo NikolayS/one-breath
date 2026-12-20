@@ -367,15 +367,19 @@ function headgear(body) {
 }
 function belt(body) {
   const { waist: g, kit, sea } = body
+  if (kit.beltKg === 0) return // the CNF harness still uses the waist joint
   const strap = sea.mat(kit.belt || 0x101820, 0.4, 0.045)
   const steel = sea.mat(0xcbd1cc, 1, 0.27)
   const lead = sea.mat(0x27323d, 0.59)
   const band = cyl(g, strap, 0, 0, 0, 0.158, 0.046, 0.167, 40)
   band.scale.z = 0.691
-  for (let i = 0; i < 4; i++) {
-    const a = (i - 1.5) * 0.776
+  const kg = kit.beltKg ?? 2
+  const blocks = Math.min(6, Math.ceil(kg / 0.5))
+  for (let i = 0; i < blocks; i++) {
+    const a = (i - (blocks - 1) / 2) * Math.min(0.776, 3.55 / blocks)
     const mount = group(g, 0.158 * sin(a), 0, -0.111 * cos(a))
     mount.rotation.y = -a
+    mount.scale.z = 0.55 + 0.9 * kg / blocks
     cube(mount, lead, 0, 0, 0, 0.065, 0.052, 0.028)
     for (const s of [-1, 1]) cube(mount, strap, s * 0.022, 0, -0.014, 0.006, 0.046, 0.003)
   }
@@ -534,16 +538,28 @@ export function accessories(body) {
   body.lineFittings = { wrist: { mount, eye: group(mount, -.059, 0, 0) } }
   mount.visible = false
   if (kit.collar) {
-    const c = mesh(
-      body.neck,
-      new T.TorusGeometry(0.09, 0.019, 10, 32),
-      sea.mat(kit.collar, 0.55, 0.16),
-      0,
-      -0.036,
-      0.021,
-    )
-    c.rotation.x = PI / 2
-    c.scale.x = 1.22
+    const kg = kit.neckKg ?? 2
+    const rubber = sea.mat(kit.collar, 0.55, 0.16)
+    const trim = sea.mat(0x101d27, 0.3)
+    // A padded open yoke. The weights taper down the back from the nape.
+    const radius = 0.012 + 0.010 * Math.sqrt(kg / 5)
+    const arc = new T.TorusGeometry(0.094, radius, 10, 38, 1.64 * PI)
+    arc.rotateZ(0.68 * PI)
+    arc.rotateX(PI / 2)
+    const c = mesh(body.neck, arc, rubber, 0, -0.047, 0.009)
+    c.scale.x = 1.21
+    for (const side of [-1, 1]) {
+      ell(body.neck, rubber, side * .061, -.047, .088, radius, radius, radius, 12)
+    }
+    const links = Math.ceil(kg / 0.75)
+    for (let i = 0; i < links; i++) {
+      const w = .053 - .003 * i
+      const y = -.053 - .027 * i
+      const z = -.085 - .031 * (1 - Math.exp(-i * .55))
+      ell(body.neck, trim, 0, y, z, w, .018, radius, 12)
+      ell(body.neck, rubber, 0, y, z - .008, w * .9, .013, radius, 12)
+    }
+    batch(body.neck, sea)
   }
 }
 export function finBoot(leg, body) {
