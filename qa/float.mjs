@@ -145,3 +145,27 @@ console.log('2250 frames of surface support passed')
 console.log('Tether clearance', clearance, 'eyelet gap', attachment)
 assert.ok(clearance > 0.003, 'Lanyard intersects float')
 assert.ok(attachment < 0.004, 'Lanyard detached from cuff')
+
+// During the first part of the duck dive the hand unweights in the
+// float frame. World coordinates would conflate wrist slip with swell.
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
+  const entry = w.dive = new Dive({ code, site: sites[1], target: 30 })
+  entry.phase = 'down'
+  let start, nearest
+  for (let i = 0; i <= 18; i++) {
+    entry.t = i / 90
+    w.time = 3 + entry.t
+    w.render(0)
+    const z = local(arm.c).z
+    if (!i) start = z
+    assert(z > start - .002, code + ' wrist slides backward on release')
+    intoTube.copy(w.buoy.matrixWorld).invert().multiply(root.matrixWorld)
+    const mesh = skin(suit, hand)
+    nearest = Infinity
+    for (let j = 0; j < mesh.length; j += 3)
+      nearest = Math.min(nearest, gap(point.fromArray(mesh, j).applyMatrix4(intoTube)))
+    assert(nearest >= 0, code + ' palm penetrates float on release ' + i)
+  }
+  assert(nearest > .014, code + ' grip still stuck at 200 ms')
+}
+console.log('PASS · Buoy release across all four depth strokes')

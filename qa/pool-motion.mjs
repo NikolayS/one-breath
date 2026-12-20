@@ -73,6 +73,33 @@ for (const code of [...codes, 'STA']) {
   sample(-1)
   assert(gap(root.position) < .4 && gap(tip(1)) < 0 && tip(1).y > .087, code + ' missing ledge')
   assert(handAngle(1) < 45, code + ' bent wrist at start')
+  // Sample the visible fingertips, not just the skeletal endpoints. A hand
+  // can still look detached with its wrist at the right height and angle.
+  const { suit } = body
+  const { joints } = suit.mesh.geometry.attributes
+  const pads = ['Right', 'Left'].map(side => ['Index', 'Middle', 'Ring', 'Pinky'].map(name => {
+    const prefix = side + 'Hand' + name
+    return Array.from({ length: joints.count }, (_, i) => i)
+      .filter(i => suit.list[joints.getX(i)].name.startsWith(prefix))
+  }))
+  for (const t of [-2.8, -1, -.1, movie.finish, movie.finish + .35]) {
+    sample(t)
+    root.updateMatrixWorld(true)
+    const side = Number(root.position.z < 0)
+    const { a, b, c, hi, mid, hinge } = body.arms[side]
+    const axis = b.clone().sub(a).cross(c.clone().sub(b)).normalize()
+    assert(axis.angleTo(hinge.clone().applyQuaternion(hi.q)) < .02, code + ' reversed elbow at ' + t)
+    assert(hi.q.angleTo(mid.q) < 1.78, code + ' twisted support arm at ' + t)
+    for (const idx of pads[side]) {
+      const mesh = skin(suit, idx)
+      let y = Infinity
+      for (let i = 0; i < mesh.length; i += 3) {
+        point.fromArray(mesh, i).applyMatrix4(root.matrixWorld)
+        if (gap(point) <= 0) y = Math.min(y, point.y)
+      }
+      assert(y > .0885 && y < .0905, code + ' finger to rim gap in mm ' + (y - .089) * 1000)
+    }
+  }
   if (d.sta) {
     sample(4)
     assert(d.d === 0 && d.v === 0 && gap(root.position) < 1.3)
@@ -154,5 +181,11 @@ for (const code of [...codes, 'STA']) {
   }
   assert(touched && gap(tip(endHand)) < 0 && tip(endHand).y > .085)
   assert(handAngle(endHand) < 48, code + ' bent wrist on finish')
+  for (let i = -18; i <= 105; i++) {
+    sample(movie.finish + i / 30)
+    const { b, c, end } = body.arms[endHand]
+    const fore = c.clone().sub(b).normalize().applyQuaternion(end.quaternion.clone().invert())
+    assert(Math.abs(fore.x) < .46, code + ' wrist folded sideways on recovery ' + i)
+  }
 }
 console.log(frames, 'pool frames,', turns, 'wall changes, peak hip speed', maxSpeed.toFixed(2), 'm/s')

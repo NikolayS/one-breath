@@ -4,6 +4,9 @@ import { V } from './ocean.js'
 const { PI, sin, cos, abs } = Math
 const ramp = (v, a, b) => smooth((v - a) / (b - a))
 export const wallHeading = 1.08
+const finishHeading = .84
+const startInset = .369
+const finishInset = .394
 // One common clock for motion, recorded races and backward replay seeks.
 // Local +Y runs from pelvis to head, local +Z points out of the chest.
 // A roll about Y takes both pockets with the hips, even at full tuck.
@@ -18,6 +21,7 @@ export function laneMotion(d, root, pose, lane, t, water) {
   const phase = clamp(age / setup)
   const lift = d.sta ? water.air : water.rising
   const first = start && !d.sta ? 1 - ramp(age, .03, .92) : 0
+  const home = !d.laps && left > 25
   const side = dir * (left < 25 && !d.sta ? -1 : 1)
   const finish = !d.sta && (d.sprint || d.target <= (d.laps + 1) * 50)
   const approach = d.sta || finish ? 0 : ramp(left, 2.4, .12)
@@ -42,11 +46,17 @@ export function laneMotion(d, root, pose, lane, t, water) {
   pose.pose = surface
   pose.glance *= .28
   const rotation = d.laps * PI - PI * (1 - turn)
-  const heading = rotation + dir * (first * (d.laps && d.sprint ? PI - .72 : wallHeading) + lift * (d.sta ? wallHeading : .72))
+  // Let the shoulders turn toward the officials without sweeping the
+  // blade sideways. Retrace this stance on a sprint restart.
+  const restart = d.laps && d.sprint
+  const shoulderTurn = dir * .56 * (landing * lift - (restart ? first : 0))
+  const heading = rotation + dir * (first * (restart ? PI - finishHeading : wallHeading) +
+    lift * (d.sta ? wallHeading : mix(.72, finishHeading, landing)))
   const roll = .61 * reach + 1.27 * (1 - reach) * fold * (1 - ramp(phase, .59, .95))
   const trim = (1 - .42 * d.drive) * (1 - surface) * (1 - poised) * (1 - approach)
   const pitch = (d.lane?.pitch || 0) * trim +
-    (d.e.style === 'mono' ? .012 : .075) * pose.power * sin(d.cycle * PI * 2)
+    (d.e.style === 'mono' ? .012 : .075) * pose.power * sin(d.cycle * PI * 2) *
+      (finish ? ramp(left, 1.96, 4.6) : 1)
   const level = d.sta ? -.33 : -1.23 + (d.lane?.offset || 0) * trim +
     .048 * sin(d.cycle * PI * 2) * pose.power + .14 * fold
   const y = mix(level, -.492 + .014 * sin(t * 2.25) + .028 * pose.breath, surface)
@@ -56,35 +66,36 @@ export function laneMotion(d, root, pose, lane, t, water) {
   // hand to the actual wall as the distance counter reaches the next 50.
   const exit = d.e.style === 'bi' ? 1.48 : d.e.style === 'mono' ? 1.35 : .91
   const trailing = mix(.60, exit, ramp(push, -.10, .62)) * (1 - ramp(along, 1, 9))
-  const lead = mix(1.228, .369, lift)
+  const lead = mix(1.228, finishInset, lift)
   let z = along - 25 + trailing - lead * ramp(left, 8, 1.3)
-  if (finish) z = mix(z, 24.631 - .52 * left, ramp(left, 4.6, .96))
-  if (start) z = mix(z, -24.631, first)
+  if (finish) z = mix(z, 25 - finishInset - .52 * left, ramp(left, 4.6, .96))
+  if (start) z = mix(z, -25 + (d.laps ? finishInset : startInset), first)
   else z += (1 - ramp(phase, 0, .64)) * .744
-  if (d.sta) z = -25 + mix(1.24, .369, surface)
+  if (d.sta) z = -25 + mix(1.24, startInset, surface)
   const x = lane + .042 * sin(t) * (1 - poised) * (1 - surface) * (1 - approach)
     - dir * .165 * sin(turn * PI)
   root.position.set(x, y, dir * z)
-  root.rotation.set(angle, heading, 0, 'YXZ')
+  // Keep the pelvis by the wall. A small lean away from the rim gives
+  // the support shoulder room to rise with the incoming breath.
+  root.rotation.set(angle, heading, home ? side * .046 * deck * surface : 0, 'YXZ')
   if (roll) root.rotateY(roll)
   // Keep hold with the free hand until that hand has a job to do.
   const release = side < 0 ? ramp(pose.remove || 0, 0, .38) : ramp(pose.signal || 0, 0, .8)
   const brace = deck * (1 - release) * (1 - ramp(away, 0, .63))
   const edge = -side * 25
   const distance = abs(root.position.z - edge)
-  const wristY = mix(.132, -.23, climb) + .149 * sin(PI * climb)
-  const pad = .128 + .099 * ramp(climb, 0, .32)
+  const wristY = mix(.1184, -.23, climb) + .149 * sin(PI * climb)
+  const pad = .034 + .176 * ramp(climb, 0, .32)
   const inverse = distance < 1 || brace ? root.quaternion.clone().invert() : null
-  const home = !d.laps && left > 25
   pose.lane = {
-    phase, dir, side, brace, draw, reach, fold, load, first, push, climb, static: d.sta,
-    start, pivot, approach, left, along, heading, edge,
-    wrist: brace ? root.worldToLocal(V(lane + (home ? .298 : .238), wristY, edge + side * pad)) : null,
+    phase, dir, side, brace, draw, reach, fold, load, first, push, climb, landing, static: d.sta,
+    start, pivot, approach, left, along, heading, edge, shoulderTurn,
+    wrist: brace ? root.worldToLocal(V(lane + mix(home ? .536 : .435, .238, climb), wristY, edge + side * pad)) : null,
     // Use the wall normal and the level rim, independent of breathing.
     distance,
     outward: inverse && V(0, 0, -side).applyQuaternion(inverse),
     rail: brace ? V(1, 0, 0).applyQuaternion(inverse) : null,
-    grip: (1 - climb) * (home ? .34 : .67),
+    grip: (1 - climb) * 1.08,
   }
 }
 
@@ -116,6 +127,16 @@ export function seatAtWall(body, pose) {
   const side = Math.sign(root.position.z)
   let inset = 25 - side * root.position.z
   const feet = finExtent(body, side)
+  if (a.landing && a.climb) {
+    // Reach the vertical timing pad first. Carry the body through the
+    // last few centimetres of the touch, then unload as the hand rises.
+    const arm = body.arms[a.side > 0 ? 1 : 0]
+    const axis = V(0, 0, side).applyQuaternion(root.quaternion.clone().invert())
+    let tip = -Infinity
+    for (const digit of arm.fingers) tip = Math.max(tip, axis.dot(digit[2].to))
+    const press = ramp(a.left, 1.14, .98) * ramp(a.climb, .66, .98)
+    inset += clamp(tip + .004 - inset, -.058, .058) * press
+  }
   if (a.reach) {
     const tip = body.arms[0].fingers[2][2].to.clone().applyQuaternion(root.quaternion)
     const spacing = a.approach ? a.left : 0

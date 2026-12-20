@@ -199,7 +199,8 @@ function upperBody(body, p) {
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) : 0
   const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
   const yaw =
-    rock + 0.016 * sin(time * 0.67) + orient + 0.052 * p.drift * power * sin(phi - 0.76) - 0.145 * p.bank
+    rock + 0.016 * sin(time * 0.67) + orient + 0.052 * p.drift * power * sin(phi - 0.76) -
+    0.145 * p.bank + (p.lane?.shoulderTurn || 0)
   Hips.q.copy(xyz(-0.267 * wave * sin(phi + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
   const lift = p.trim * (0.3 - 0.046 * p.flow * cos(phi))
@@ -455,10 +456,12 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const lift = smooth((remove - 0.39) / 0.46)
   const doff = s < 0 ? pulse(remove, 0, 0.435, 0.84, 1.18) : 0
   const tag = s < 0 ? reach : 0
+  const deck = p.lane?.side === s ? p.lane.brace : 0
+  const rim = deck ? flex(deck, .48, 1) * (1 - flex(p.lane.climb, 0, .38)) : 0
   const brace = s > 0 ? reach * (1 - pinch) : 0
   const high = mix(stretch, 0.63, tag) * (1 - brace) * (1 - pinch) * (1 - doff) * (1 - ok)
   body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
-  const shrug = around(Z, s * (0.879 * high + 0.085 * tag))
+  const shrug = around(Z, s * (0.879 * high + 0.085 * tag + .215 * rim))
   shoulder.child(Spine2, Spine2.q.clone().multiply(shrug))
   const shift = V(-s * 0.068, -0.022, 0.017)
     .applyQuaternion(Spine2.q)
@@ -506,7 +509,16 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const blend = smooth((a - 0.079) / 0.115) * (1 - smooth((a - 0.58) / 0.27)) * p.duck.blend
     const axis = 1.701 * lift
     const path = V(-0.393 * cos(axis), 0.052 + 0.47 * sin(axis), 0.074 + 0.114 * sin(lift * PI) + 0.04 * lift)
-    target.lerp(path.add(origin), blend)
+    path.add(origin)
+    // Roll off the tube with the water, then follow the moving shoulder.
+    // Starting in shoulder space alone pulls the fingers back through the
+    // rubber as the torso hinges, especially when a wave lifts the float.
+    if (p.anchor && a < .235) {
+      const unweight = 1 - flex(a, .096, .235)
+      const outward = V(.035, .032, .026)
+      path.lerp(outward.add(p.anchor), unweight)
+    }
+    target.lerp(path, blend)
     pole.lerp(V(-0.45 - 0.59 * sin(axis), -cos(axis) - 0.24, -0.49), blend)
   }
   if (s < 0 && remove > 0) pole.lerp(V(-0.67, -1, 0.13), release)
@@ -531,7 +543,6 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
   if (ok > 0) pole.lerp(V(0.24, -1, 0.23), ok)
   if (ok > 0) target.lerp(V(0.267 + 0.011 * sin(time * 2), 0.628 - 0.012 * cos(time * 2.4), 0.251), ok)
-  const deck = p.lane?.side === s ? p.lane.brace : 0
   if (p.lane?.outward && !p.lane.pivot) {
     // Keep the lowered arm and the signalling hand on the pool side.
     const { outward, distance } = p.lane
@@ -539,17 +550,16 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const intrusion = target.dot(outward) + .221 - distance
     target.addScaledVector(outward, -near * .037 * Math.log1p(Math.exp(intrusion / .037)))
     const wall = near * (1 - flex(distance, .38, .86))
-    target.z += wall * (p.lane.side === s ? .22 : .05) * sin(PI * doff)
+    target.z += wall * .045 * sin(PI * doff)
     pole.lerp(V(s * .58, -1, .07), wall)
   }
   if (deck) {
     target.lerp(p.lane.wrist, deck)
     // Lift the fingertips clear of the gutter before the elbow drops.
-    target.y += .168 * sin(PI * deck) * (1 - p.drift) * (1 - .6 * doff)
-    target.z += .146 * sin(PI * deck) * (1 - doff)
+    target.y += .128 * sin(PI * deck) * (1 - p.drift) * (1 - .68 * doff)
+    target.z += .047 * sin(PI * deck) * (1 - doff)
     target.addScaledVector(p.lane.outward, -.05 * sin(PI * deck))
-    const elbowGuide = p.lane.outward.clone().negate().addScaledVector(p.lane.rail, .43)
-    elbowGuide.y -= .07
+    const elbowGuide = V(0, -1, 0).addScaledVector(p.lane.outward, .09).addScaledVector(p.lane.rail, .08)
     // Below the rim, lead the reach with a dropped elbow. Let it
     // float clear of the wall only once the hand is on the gutter.
     elbowGuide.lerp(V(s * .33, -.95, .29), flex(p.lane.climb, .04, .92))
@@ -575,7 +585,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const humerus = align(sideAxis, d).multiply(align(hi.unit, sideAxis))
   // Point the elbow hinge perpendicular to the actual bend plane. Merely
   // aiming the upper arm leaves the sleeve free to rotate inside out.
-  const supportHinge = p.gripFrame && s < 0 ? smooth((pose - 0.7) / 0.28) * (1 - slip) : 0
+  const supportHinge = p.gripFrame && s < 0 ? smooth((pose - 0.7) / 0.28) * (1 - slip) : rim
   if (supportHinge > 0) {
     const normal = d.clone().cross(fore).normalize()
     const current = arm.hinge.clone().applyQuaternion(humerus)
@@ -638,7 +648,22 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // can choose opposite arcs on consecutive frames as the elbow drops.
     const openHand = frame(V(s * .82, .38, .42).normalize(), V(-s * .3, .68, .66))
     palm.slerp(openHand, flex(deck, 0, .55))
-    palm.slerp(frame(toward, across), flex(deck, .55, 1))
+    const onLedge = frame(toward, across).multiply(around(X, s * .11 * rim))
+    palm.slerp(onLedge, flex(deck, .55, 1))
+  }
+  if (deck || (pool && (doff || ok))) {
+    // Let the fingers slide up the timing pad without folding the hand
+    // back on itself. Soften side bend separately as the elbow leads
+    // away from the rim toward the mask or OK signal.
+    const influence = flex(Math.max(deck, doff, ok), 0, .1)
+    const local = fore.clone().applyQuaternion(palm.clone().invert())
+    const bend = atan2(local.x, local.y)
+    const spare = Math.max(0, Math.abs(bend) - .22)
+    const excess = Math.sign(bend) * (spare - .166 * Math.tanh(spare / .166))
+    palm.multiply(around(Z, -excess * influence))
+    const fold = atan2(local.z, local.y * cos(excess * influence) + local.x * sin(excess * influence))
+    const extra = Math.max(0, Math.abs(fold) - .57)
+    if (extra > 0) palm.multiply(around(X, Math.sign(fold) * (extra - .15 * Math.tanh(extra / .15)) * influence))
   }
   if (contactAmount > 0) {
     const direction = V(-0.956, -0.045, -0.29).normalize()
@@ -656,9 +681,10 @@ function arms(body, arm, p, correction = null, pass = 0) {
   arm.mount.quaternion.copy(frame(fore, X.clone().applyQuaternion(palm)))
   // Uncurl the fingers to clear the tube before drawing the hand in.
   // The same motion runs in reverse when arriving back at the buoy.
-  const skim = s < 0 && !pool && !p.safety ? pulse(p.drift, 0, 0.16, 0.22, 0.58) : 0
+  const skim = s < 0 && !pool && !p.safety ? Math.max(pulse(p.drift, 0, 0.16, 0.22, 0.58),
+    p.duck ? .38 * pulse(p.duck.time, .088, .19, .24, .41) : 0) : 0
   const scoop = p.trim * (0.5 + 0.5 * sin(p.phi - 0.54))
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim)
   // Re-solve for the curved index finger as the wrist rolls into contact.
   if (tag > 0.72 && p.tab && pass < 4) {
     const offset = p.tab
@@ -709,7 +735,7 @@ const pinchShape = [
     [0.12, -0.86, -0.31],
   ],
 ]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -738,6 +764,10 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
       if (!thumb && contact > 0) {
         const close = [0, 0.014, 0.078, 0.051, -0.021][i] * contact * [0.5, 1.4, 1.53][k]
         desired.applyAxisAngle(X, close)
+      }
+      if (rim && !thumb) {
+        const bend = [.225, .496, .802][k] + [0, .010, .049, .069, .126][i]
+        desired.lerp(V((i - 2.2) * .033, cos(bend), -s * sin(bend)), rim)
       }
       desired.normalize().applyQuaternion(palm)
       if (pinch > 0)
