@@ -499,6 +499,9 @@ export class Sea {
       }),
     )
     this.top.rotation.x = -Math.PI / 2
+    // Refraction uses the full above-water environment. Draw the
+    // ceiling after the underwater walls so they can hide that work.
+    this.top.renderOrder = 9
   }
   update(t, d, camera) {
     this.u.t.value = t

@@ -83,10 +83,16 @@ function formation(s, a, skirt, lip, outside, jitter) {
   const curve = outside < 0 ? -Math.min(19, 1.35 + X * X * 0.03) : 1.32 + 0.023 * X * X
   let Z = s + 0.32 * (sin(7 * a + Y * 0.44) + jitter * 0.7)
   if (lip > 0) {
+    // Outside the mouth, bedding runs across the cliff. Fade out
+    // the angular displacement of the tunnel before it forms spokes.
+    const exposed = smooth((skirt - .008) / .126)
+    Z = mix(Z, s, exposed)
     const shelf = fault(0.19 * X + end * 9, 0.28 * Y + 0.07 * X)
     const fold = fault(0.32 * X - 0.17 * Y, 0.93 * Y + 0.12 * X + 0.45 * shelf)
     const pit = fault(0.93 * X + 0.3 * fold, 1.42 * Y - 0.23 * X)
-    Z += lip * (curve + 1.34 * shelf + 0.68 * fold + 0.42 * pit + 0.48 * jitter)
+    const terrace = fault(.104 * X + .024 * Y, .47 * Y + .052 * X + .23 * shelf)
+    Z += lip * (curve + 1.34 * shelf + .68 * fold + .42 * pit + .48 * jitter +
+      exposed * (.82 * terrace - .24 * jitter))
   }
   return V(X, Y > -7 ? Math.min(Y, -saddleDepth(X,Z)) : Y, -Z)
 }
@@ -132,10 +138,16 @@ function rockSurface(low) {
     const outside = (Math.min(0, j) + Math.max(0, j - runs)) / edge
     const skirt = pow(Math.abs(outside), 1.64)
     const lip = smooth(Math.abs(outside) * 5)
+    const irregular = smooth((skirt - .009) / .13)
+    const turn = .053 * sin(j * .28) + .031 * sin(j * .72)
     for (let i = 0; i < columns; i++) {
       const u = (i * tau) / columns
-      const a = u - 0.48 * sin(u)
-      const p = formation(s, a, skirt, lip, outside, rng() - 0.5)
+      // Vary the sampling grid on the exterior only. The route and
+      // clearances inside the tunnel keep the same cross sections.
+      const jitter = rng() - .5
+      const a = u - 0.48 * sin(u) + irregular * (turn + .034 * sin(7*u - .48*j))
+      const row = skirt * (1 + irregular * .49 * jitter / Math.max(1, Math.abs(outside) * edge))
+      const p = formation(s, a, row, lip, outside, jitter)
       const k = vertices.length / 3,
         l = i === columns - 1 ? k + 1 - columns : k + 1
       vertices.push(p.x, p.y, p.z)
@@ -310,9 +322,17 @@ const blue = `
     sheen*=mix(1.,screen*1.12,smoothstep(-.31,.16,elevation));
     float cone=exp(-1.6*across*across);
     float altitude=smoothstep(-.36,.4,elevation);
-    vec3 water=vec3(.007,.018,.062)+vec3(.022,.135,.38)*altitude;
-    water+=vec3(.083,.415,.68)*top*sheen;
+    vec3 water=vec3(.006,.021,.073)+vec3(.021,.16,.435)*altitude;
+    water+=vec3(.095,.45,.69)*top*sheen;
     water+=vec3(.31,.29,.135)*smoothstep(.035,.46,elevation)*cone;
+    // Broad bands survive the long path down from the sunlit surface.
+    // Sample a fixed patch offshore, rather than locking the shimmer to
+    // the screen. Let the lower water fall away into a uniform blue.
+    vec3 crossing=cameraPosition+ray*mix(17.,31.,reach);
+    float veil=sunPatch(crossing*vec3(.57,.32,.57));
+    float soft=smoothstep(-.29,.39,elevation)*cone;
+    water*=1.+.083*(veil-.35)*soft;
+    water+=vec3(.014,.038,.045)*soft*(.3+.7*veil);
     // The distant surface only resolves into ripples looking steeply up.
     // Use the same moving water texture as the upper part of the reef.
     float window=smoothstep(.46,.89,ray.y)*outdoors;
@@ -328,6 +348,8 @@ const blue = `
 const reefVertex = `
   attribute float lightAccess;
   varying float access;
+  uniform vec3 outward;
+  varying vec2 opening;
   varying vec3 P,N;
   void main(){
     vec4 p=vec4(position,1.);
@@ -340,6 +362,16 @@ const reefVertex = `
     P=(modelMatrix*p).xyz;
     N=normalize(mat3(modelMatrix)*n);
     access=lightAccess;
+    // The outer water illuminates the arch from above and behind.
+    // Interpolate the broad falloff between vertices, leaving the
+    // fragment stage to resolve the porous stone and shadow edges.
+    float forward=dot(P,outward);
+    float across=dot(P,cross(outward,vec3(0.,1.,0.)));
+    vec2 offset=vec2(across*.084,(P.y+66.)*.076);
+    float band=1.-smoothstep(.77,2.28,dot(offset,offset));
+    float high=1.-smoothstep(64.,90.,-P.y);
+    float span=smoothstep(34.,51.,-P.y);
+    opening=vec2(band*span,span*high*(.57+.43*smoothstep(10.,37.,forward)));
     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
   }
 `
@@ -350,10 +382,12 @@ const limestone =
   `
   varying vec3 P,N;
   varying float access;
+  varying vec2 opening;
   uniform sampler2D stone;
   uniform float fan;
   void main(){
-    if(P.y>-.025) discard;
+    // The mesh, including the saddle, ends below the interface. No
+    // fragment discard here so hidden stretches can fail depth early.
     vec3 ray=normalize(P-cameraPosition);
     float range=distance(P,cameraPosition);
     vec3 n=normalize(N);
@@ -398,6 +432,12 @@ const limestone =
     fogColor*=day*(1.-.22*cave)*(1.52-.91*backlit*interior);
     vec3 trans=exp(-max(.0,range-.8)*vec3(.089,.061,.047));
     vec3 color=mix(fogColor,lit,trans);
+    float reveal=opening.y*access*(.15+.52*up+.56*sun);
+    float rim=opening.x*(.08+.95*graze+.28*max(.0,n.y));
+    vec3 bounce=(.17+albedo)*vec3(.026,.17,.29)*reveal;
+    bounce+=vec3(.011,.094,.17)*rim*access;
+    color+=bounce*day*sqrt(trans);
+    color+=vec3(.005,.023,.061)*day*opening.x*(1.-trans);
     color+=vec3(.001,.003,.009)*day;
     color+=lamp(P)*(albedo*.56+vec3(.009,.012,.016));
     // The inner wall is relatively bare. Reserve warm coral colour for
@@ -523,7 +563,13 @@ export function archReef(w, angle = 0) {
   const { geometry, anchor } = rockSurface(low)
   mesh(reef, geometry, rock).name = 'Arch limestone'
   if(w.dive?.site?.id===1) reef.add(reefCrest(low,rock))
-  reef.add(colonies(low, anchor, rock))
+  // Each colony is a watertight, outward-wound stone. Only the front
+  // surface can be seen. The open reef and the fans stay two-sided.
+  const crust = new T.ShaderMaterial({
+    uniforms: rock.uniforms, vertexShader: reefVertex, fragmentShader: limestone, side: T.FrontSide,
+  })
+  sea.rimMaterials?.add(crust)
+  reef.add(colonies(low, anchor, crust))
   reef.add(fringe(low, anchor, gorgonian))
   mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
   for (const piece of reef.children) piece.userData.sceneryMargin = .03

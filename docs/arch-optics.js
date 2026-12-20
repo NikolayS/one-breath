@@ -58,7 +58,7 @@ export class ArchLens {
           // blue water. Hold the grain still for reduced motion and pause.
           vec2 p=gl_FragCoord.xy;
           float g=grain(p+floor(time*23.)*vec2(13.,7.))+grain(p.yx*1.49)-1.;
-          color+=g*(.011+.021*smoothstep(.015,.4,color.b));
+          color+=g*(.006+.013*smoothstep(.015,.4,color.b));
           gl_FragColor=vec4(max(vec3(.0),color),1.);
         }
       `,

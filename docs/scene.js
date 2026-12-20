@@ -579,6 +579,11 @@ export class DiveScene {
       this.drone = cameraPod(this)
     }
     this.frameScenery = sceneryView(this.scene)
+    // Skinned suits have no static bounding box. Keep a conservative
+    // reach around the safety swimmer, including the bifin tips.
+    this.escortView = new T.Frustum()
+    this.escortBounds = new T.Sphere(V(), 1.96)
+    this.escortMatrix = new T.Matrix4()
     plankton(this)
     this.player = new Athlete(this.scene, this.sea, dive.gear)
     if (!dive.pool) {
@@ -1061,6 +1066,12 @@ export class DiveScene {
     const splitView = cam.position.y > -0.147
     if (this.bank) this.bank.visible = splitView
     this.frameScenery?.(cam, splitView && !this.low)
+    if (!splitView && this.escortView && this.safety?.root.visible) {
+      cam.updateMatrixWorld()
+      this.escortView.setFromProjectionMatrix(this.escortMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
+      this.escortBounds.center.copy(this.safety.root.position)
+      this.safety.root.visible = this.escortView.intersectsSphere(this.escortBounds)
+    }
     if (splitView) this.horizon.render(this)
     else if(this.strata?.active(-cam.position.y))this.strata.render(this)
     else this.renderer.render(this.scene, cam)

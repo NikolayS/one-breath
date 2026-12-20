@@ -4,7 +4,7 @@ import { Dive } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { V } from '../docs/ocean.js'
 import { Athlete } from '../docs/diver.js'
-import { Group, MeshBasicMaterial } from '../docs/assets/three.module.min.js'
+import { Group, MeshBasicMaterial, Frustum, Matrix4, Sphere } from '../docs/assets/three.module.min.js'
 for (const [view, aspect] of [
   [0, 16 / 9],
   [0, 390 / 679],
@@ -139,6 +139,42 @@ for (const hz of [30, 60, 90, 120]) {
   for (let i = 1; i < peaks.length; i++)
     assert.ok(peaks[i].time > peaks[i - 1].time, 'First wave changed order')
   console.log(hz, 'Hz · hip, knee, ankle and fin tip peaks', peaks.map((p) => p.time.toFixed(2)).join(' '))
+}
+
+// The rig's skinned mesh has no usable static bounding box. Check
+// the full extended bifins as the swimmer leaves and re-enters view.
+{
+  const w = cameraScene(0)
+  const rig = (w.safety = new Athlete(new Group(), { mat: () => new MeshBasicMaterial() }, {}, true))
+  w.escortView = new Frustum()
+  w.escortMatrix = new Matrix4()
+  w.escortBounds = new Sphere(V(), 1.96)
+  const d = (w.dive = new Dive({ code: 'CWT', target: 30, site: sites[1], assist: true }))
+  d.phase = 'down'
+  d.v = 1.15
+  const point = V()
+  let hidden = 0
+  for (let i = 0; i < 720 && d.d < 9.8; i++) {
+    d.tick(1 / 60, true)
+    w.time = d.t
+    w.render(0)
+    if (!rig.root.visible) hidden++
+    for (const leg of rig.legs) {
+      const blade = leg.blade.object
+      blade.updateWorldMatrix(true, false)
+      const vertices = blade.geometry.attributes.position
+      for (let j = 0; j < vertices.count; j += 7) {
+        point.fromBufferAttribute(vertices, j).applyMatrix4(blade.matrixWorld)
+        assert.ok(point.distanceTo(rig.root.position) < w.escortBounds.radius)
+        if (!rig.root.visible) assert.ok(!w.escortView.containsPoint(point))
+      }
+    }
+  }
+  assert.ok(hidden > 10, 'Never stopped drawing the out-of-frame swimmer')
+  d.t = 2.6
+  d.d = 2
+  w.render(0)
+  assert.ok(rig.root.visible, 'Replay seek did not restore the swimmer')
 }
 
 // A short dive on a long line used to teleport the escort directly

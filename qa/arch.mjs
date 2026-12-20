@@ -143,7 +143,10 @@ for (let s = near - 5; s < far + 6; s += 0.57) {
 for (const low of [false, true]) {
   const scene = new T.Scene()
   const sea = { reefMaterial: () => new T.ShaderMaterial({ side: T.DoubleSide }) }
-  const reef = archReef({ scene, sea, low })
+  const reef = archReef({ scene, sea, low, dive: {site:{id:1}} })
+  for (const part of reef.children) {
+    assert.ok(new T.Box3().setFromObject(part, true).max.y < -.025, part.name+' crosses the surface')
+  }
   const rock = reef.getObjectByName('Arch limestone')
   const fan = reef.getObjectByName('Sea fans')
   const colonies = reef.getObjectByName('Encrusted reef'),
