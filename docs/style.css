@@ -4439,3 +4439,127 @@ header nav [data-do="shop"].active:after { content:none }
 @media (max-width: 365px) {
   #catalog .filters select { flex-basis: 100%; }
 }
+
+/* Photographs are static. The same square follows an athlete through the archive. */
+.athleteFace {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 1;
+  width: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #103145;
+  box-shadow: 0 0 0 1px #aeeeff33;
+}
+.athleteFace img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  display: block;
+}
+.athleteFace.initials {
+  display: grid;
+  place-items: center;
+  color: #b5dde7;
+  font-size: 14px;
+  font-weight: 700;
+}
+.athleteLink,
+.regionalAthlete {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  justify-content: start;
+  line-height: 1.35;
+}
+.athleteLink b { color: #93eee3; }
+.athleteLink:hover b { text-decoration: underline; }
+.athleteLink small { color: var(--muted); }
+.athleteLink small.aqua { color: var(--aqua); }
+.person .athleteLink small { display: block; }
+.person .athleteFace { width: 60px; }
+.regionalAthlete { display: inline-flex; margin-block: 4px; }
+.regionalAthlete .athleteFace { width: 32px; }
+.athleteIntro {
+  display: grid;
+  grid-template-columns: minmax(118px, 36%) minmax(0, 1fr);
+  gap: 12px 18px;
+  align-items: start;
+}
+.athleteIntro .athleteFace { width: 100%; border-radius: 16px; }
+.athleteIntro .stack { gap: 12px; min-width: 0; }
+.athleteIntro .spread { gap: 10px; }
+.portraitCredit {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.portraitCredit a { color: #93eee3; text-underline-offset: 3px; }
+.portraitGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 16px;
+}
+.portraitCard {
+  background: linear-gradient(145deg, #103345, #051e30);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  white-space: normal;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  text-align: left;
+  gap: 0;
+  min-width: 0;
+}
+.portraitCard:is(:hover,:focus-visible) { border-color: var(--aqua); }
+.portraitCard .athleteFace { width: 100%; border-radius: 0; }
+.portraitTitle {
+  padding: 13px 15px 16px;
+  font-size: 17px;
+  line-height: 1.26;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.portraitTitle small {
+  display: block;
+  font-size: 12px;
+  letter-spacing: .12em;
+  font-weight: 800;
+  color: var(--aqua);
+  margin-bottom: 5px;
+}
+@media (max-width: 720px) {
+  .person { grid-template-columns: minmax(0, 1fr) auto; }
+  .mark { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .mark .athleteFace { width: 38px; }
+  .person .athleteFace { width: 46px; }
+  .portraitGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .portraitTitle { font-size: 16px; padding: 11px 12px 13px; }
+  .tabs:has([data-do="records.Portraits"]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 16px;
+  }
+  #catalog.portraitCatalog .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 145px;
+  }
+  #catalog.portraitCatalog input { min-width: 0; width: 100%; padding-inline: 9px; }
+  #catalog.portraitCatalog .filters #cat { padding-right: 31px; }
+  .portraitCatalog .catalogNotes { margin: 12px 0; }
+  .portraitCatalog .catalogNotes > small { display: none; }
+}
+@media (max-width: 520px) {
+  .athleteIntro { grid-template-columns: minmax(0, 41%) minmax(0, 1fr); gap: 12px; align-items: center; }
+  .athleteIntro .stack { display: contents; }
+  .athleteIntro p { grid-column: 1 / -1; }
+  .athleteIntro .portraitCredit { grid-row: 2; }
+  .athleteIntro .label { overflow-wrap: anywhere; line-height: 1.55; font-size: 12px; }
+  .athleteIntro .chip { font-size: 13px; }
+}

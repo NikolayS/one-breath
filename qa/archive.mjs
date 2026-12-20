@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { sites } from '../docs/world.js'
 import {
   roster,
@@ -15,7 +16,8 @@ import { records } from '../docs/records.js'
 import { brandDetails } from '../docs/research.js'
 import { brands } from '../docs/brands.js'
 import { gear } from '../docs/equipment.js'
-import { atlas } from '../docs/atlas.js'
+import { atlas, likeness } from '../docs/atlas.js'
+import { portraits } from '../docs/portraits.js'
 import { guests, watchlist } from '../docs/pools.js'
 import { range } from '../docs/engine.js'
 import { matchesSite } from '../docs/destinations.js'
@@ -75,9 +77,25 @@ for (const s of sites) {
     }
   }
 }
+assert.equal(portraits.size, 24)
+assert.equal(roster.filter((p) => p.portrait).length, portraits.size)
+assert.equal(profileOf('Alenka Artnik').portrait, portraits.get('Alenka Artnik Burghardt'))
 for (const p of roster) {
   view.person(p.idx)
   assert(html.includes('Copy link'))
+  const thumbnail = likeness(p, String)
+  if (p.portrait) {
+    const { file, author, title, source, terms, license, frame } = p.portrait
+    check(source)
+    check(terms)
+    assert(author && title && license && frame)
+    assert(html.includes(source) && html.includes(terms) && html.includes(file), p.name)
+    assert(thumbnail.includes(file) && thumbnail.includes('loading="lazy"'))
+    const bytes = readFileSync(new URL('../docs/assets/' + file, import.meta.url))
+    assert.equal(bytes.subarray(8, 12).toString(), 'WEBP')
+  } else {
+    assert(thumbnail.includes('initials') && !thumbnail.includes('<img'))
+  }
   assert(p.story[0].length > 25 && html.includes(p.story[0]) && html.includes(p.note), p.name)
   check(p.source)
   check(p.story[1])

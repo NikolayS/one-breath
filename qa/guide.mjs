@@ -15,7 +15,15 @@ const styles = read('style.css').replace(/\.\.\/assets\/[\w.-]+/g, (path) => {
   const mime = path.endsWith('.woff2') ? 'font/woff2' : 'image/webp'
   return 'data:' + mime + ';base64,' + readFileSync(new URL(path, root)).toString('base64')
 })
-const script = '(' + mountGuide.toString() + ')(' + json(data) + ',' + json(recordNotes) + ')'
+const photos = {}
+for (const { portrait } of data.Athletes) {
+  if (!portrait || photos[portrait.file]) continue
+  const bytes = readFileSync(new URL('../assets/' + portrait.file, root))
+  photos[portrait.file] = 'data:image/webp;base64,' + bytes.toString('base64')
+}
+assert(data.Records.some((r) => r.portrait))
+assert(data.Records.every((r) => !r.portrait || photos[r.portrait.file]))
+const script = '(' + mountGuide.toString() + ')(' + [data, recordNotes, photos].map(json).join(',') + ')'
 const html = read('index.html')
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + styles + '</style>')
   .replace(/<link rel="icon"[^>]*>/, '')

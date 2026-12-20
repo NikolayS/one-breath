@@ -3,6 +3,7 @@ import { records } from './records.js'
 import { stories, biographies } from './research.js'
 import { guests, cygnus } from './pools.js'
 import { sites } from './world.js'
+import { portraits } from './portraits.js'
 
 const aliases = {
   'Alenka Artnik': 'Alenka Artnik Burghardt',
@@ -78,6 +79,7 @@ export const profileOf = (name) => indexed.get(aliases[name] || name)
 export const roster = [...indexed.values()]
 for (const [idx, p] of roster.entries()) {
   p.idx = idx
+  p.portrait = portraits.get(p.name)
   p.story = biographies[p.name]
   p.disc = [...new Set([...p.disc.replaceAll('x50', '×50').split(', '), ...p.marks.map((r) => r.disc)])].join(
     ', ',

@@ -1,5 +1,5 @@
 import { sites } from '../world.js'
-import { roster, deepPools, fieldNote, localResults, lineLimit } from '../archive.js'
+import { roster, profileOf, deepPools, fieldNote, localResults, lineLimit } from '../archive.js?v=43'
 import { records } from '../records.js'
 import { brands } from '../brands.js'
 import { brandDetails } from '../research.js'
@@ -50,6 +50,7 @@ export const data = {
   Athletes: roster
     .map((p) => ({
       name: p.name,
+      portrait: p.portrait,
       place: p.country,
       details: p.disc,
       aliases: p.alias,
@@ -73,6 +74,7 @@ export const data = {
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((r) => ({
       name: r.name,
+      portrait: profileOf(r.name).portrait,
       place: r.country + ' · ' + r.place,
       details: r.disc + '   ' + r.mark,
       feature: r.pending ? 'Provisional' : null,
@@ -104,7 +106,7 @@ export const data = {
     stories: [['', body, link]],
   })),
 }
-export function mountGuide(db, recordNotes) {
+export function mountGuide(db, recordNotes, images = {}, imageRoot = '..') {
   const $ = (id) => document.getElementById(id),
     search = $('q'),
     view = $('guide'),
@@ -149,6 +151,16 @@ export function mountGuide(db, recordNotes) {
   }
   function card(a) {
     const [id, n, x, y] = a.photo || []
+    const p = a.portrait
+    const portrait = p
+      ? '<span class="guideFace"><img alt="" loading="lazy" decoding="async" src="' +
+        (images[p.file] || esc(imageRoot + '/assets/' + p.file)) + '" style="' + esc(p.frame) + '"></span>'
+      : ''
+    const credit = p
+      ? '<small class="photoBy">Photo by <a target="_blank" rel="noreferrer" href="' +
+        esc(p.source) + '">' + esc(p.author) + '</a> · <a target="_blank" rel="noreferrer" href="' +
+        esc(p.terms) + '">' + esc(p.license) + '</a> · Cropped for display</small>'
+      : ''
     return (
       '<article>' +
       (n
@@ -164,7 +176,7 @@ export function mountGuide(db, recordNotes) {
           n * 101 +
           '%"></div>'
         : '') +
-      '<section><small>' +
+      '<section>' + portrait + '<small>' +
       esc(a.place) +
       '</small><h2>' +
       esc(a.name) +
@@ -172,6 +184,7 @@ export function mountGuide(db, recordNotes) {
       (a.feature ? '<b>' + esc(a.feature) + '</b>' : '') +
       (a.details ? '<div class="value">' + esc(a.details) + '</div>' : '') +
       a.stories.map(story).join('') +
+      credit +
       (a.more?.length
         ? '<details><summary>' +
           (tab === 'Brands' ? 'Game gear' : 'Related marks') +

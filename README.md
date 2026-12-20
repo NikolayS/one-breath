@@ -201,7 +201,9 @@ Each location has a [generated panoramic waterline](qa/surface-art.md). The two 
 
 ## Scope and sources
 
-The game includes 70 real-world destinations and one fictional competition pool. These are artistic interpretations with generated scenery, shared underwater environments and procedural 3D geometry. Each venue has a shore or deck view and a reverse angle. Some nearby sites share an open-water horizon. See [the surface art and generation prompts](qa/surface-art.md). Water conditions and line limits are game settings. The presence of a location in the game does not establish real-world access or permission to dive there. The avatar, pacer, safety swimmer, tour and jokes are fictional. Real athlete names appear in the text archive. There is no endorsement by any brand, athlete or federation.
+The game includes 70 real-world destinations and one fictional competition pool. These are artistic interpretations with generated scenery, shared underwater environments and procedural 3D geometry. Each venue has a shore or deck view and a reverse angle. Some nearby sites share an open-water horizon. See [the surface art and generation prompts](qa/surface-art.md). Water conditions and line limits are game settings. The presence of a location in the game does not establish real-world access or permission to dive there. The avatar, pacer, safety swimmer, tour and jokes are fictional. The archive includes real names and credited editorial photographs. There is no endorsement by any brand, athlete or federation.
+
+In [Records → Portraits](https://nikolays.github.io/one-breath/#records/portraits), open a photograph to see the athlete’s story, results, photo source and license. The gallery includes 24 athletes. The other athletes have initials in the directory. Portraits are included in the offline game and field guide.
 
 The Field guide and Records screens contain per-entry links. The records snapshot includes selected senior AIDA and CMAS results reported through 8 December 2026. Unconfirmed ratification is flagged. The athlete and brand directories are curated. No automatic feeds are used.
 
@@ -215,7 +217,7 @@ Run `npm run guide` to create a separate searchable, printable **One-Breath-Fiel
 - [CMAS rules](https://www.cmas.org/freediving/how-to-regulations.html)
 - [Molchanovs record compilation](https://www.molchanovs.com/blogs/latest/current-cmas-and-aida-freediving-world-records)
 - [DeeperBlue record compilation](https://www.deeperblue.com/freediving-world-records/)
-- Three.js r180 and Manrope are bundled with their license files under `docs/assets/`. WebP artwork was generated for the game. Sound is synthesized locally.
+- Three.js r180 and Manrope are bundled with their license files under `docs/assets/`. Scenery was generated for the game. Athlete photographs come from Wikimedia Commons. See [photographers, original files and licenses](qa/portrait-credits.md) for individual terms. Sound is synthesized locally.
 
 ## Publishing
 

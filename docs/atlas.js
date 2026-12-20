@@ -15,10 +15,27 @@ import { sites } from './world.js'
 import { matchesSite, previewTarget, searchKey } from './destinations.js'
 import { events } from './engine.js'
 import { icon } from './icons.js'
+import { asset } from './media.js'
+
+// Keep the same photograph and crop across alias names and record rows.
+export function likeness(p, esc, full = false) {
+  const photo = p.portrait
+  if (!photo) {
+    const parts = p.name.trim().split(/\s+/)
+    const initials = [parts[0], parts.length > 1 ? parts.at(-1) : ''].map(part => part.slice(0,1)).join('')
+    return '<span class="athleteFace initials" aria-hidden="true">' + esc(initials) + '</span>'
+  }
+  return '<span class="athleteFace"><img alt="' + (full ? esc(p.name) : '') +
+    '" src="' + esc(asset('assets/' + photo.file)) + '" style="' + photo.frame +
+    '" decoding="async" loading="' + (full ? 'eager' : 'lazy') + '"></span>'
+}
 
 export function atlas({ $, link, btn, esc, label, bg, show, select, passport,copyAction }) {
   const thumb = (s, cls) => '<div class="' + cls + '" style="' + bg(s) + '"></div>'
-  const personButton = (name) => btn('person.' + profileOf(name).idx, esc(name), 'profileLink')
+  const personButton = (name) => {
+    const p = profileOf(name)
+    return btn('person.' + p.idx, (p.portrait ? likeness(p, esc) : '') + esc(name), 'profileLink regionalAthlete')
+  }
   const stamp = (mark) =>
     mark
       ? '<span class="aqua row">' + icon('check', 15) + ' ' + mark.result + ' m · ' + mark.code + '</span>'
@@ -58,12 +75,19 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
       extra = p.story
     const tours = sites.filter((s) => relatedPeople(s).includes(p))
     const codes = p.disc.split(', ').filter((c) => events[c])
+    const photo = p.portrait
+    const intro = '<div class="stack">' +
+      '<div class="spread wrapRow">' + label(esc(p.country + ' · ' + p.disc)) + copyAction() + '</div>' +
+      (extra ? '<p>' + esc(extra[0]) + ' ' + link(extra[1], 'Story') + '</p>' : '') + '</div>'
     show(
       'person',
       esc(p.name),
       '<div class="stack">' +
-        '<div class="spread wrapRow">'+label(esc(p.country + ' · ' + p.disc))+copyAction()+'</div>' +
-        (extra ? '<p>' + esc(extra[0]) + ' ' + link(extra[1], 'Story') + '</p>' : '') +
+        (photo
+          ? '<div class="athleteIntro">' + likeness(p,esc,true) + intro +
+            '<small class="portraitCredit">Photo by ' + link(photo.source, photo.author) +
+            ' · ' + link(photo.terms, photo.license) + ' · Cropped for display</small></div>'
+          : intro) +
         '<div class="featureMark"><small>Featured performance</small><p>' +
         esc(p.note) +
         '</p>' +

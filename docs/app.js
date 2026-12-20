@@ -20,7 +20,8 @@ import { sites, tour, guide, links, wisdom } from './world.js'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './equipment.js'
 import { brands, brandNotes } from './brands.js'
-import { atlas } from './atlas.js'
+import { atlas, likeness } from './atlas.js'
+import { portraits } from './portraits.js'
 import { profileOf, roster, poolAward, lineLimit } from './archive.js'
 import { brandDetails } from './research.js'
 import { athleteNotes } from './athletes.js'
@@ -2595,10 +2596,10 @@ function resultsPage(t, filters) {
   pageOf(
     'records',
     pageTop('Records', btn('guide.Disciplines', 'Discipline guide', 'secondary')) +
-      tabs('records', ['Leading marks', 'Record history', 'Athletes'], t) +
+      tabs('records', ['Leading marks', 'Record history', 'Athletes', 'Portraits'], t) +
       '<div id="catalog"></div>',t,
   )
-  catalog(t === 'Athletes' ? 'athlete' : 'record', filters)
+  catalog(t === 'Athletes' || t === 'Portraits' ? 'athlete' : 'record', filters)
 }
 function detailNote(brand) {
   const [info, url] = brandDetails[brand]
@@ -2607,24 +2608,31 @@ function detailNote(brand) {
 function catalog(type, filters={}) {
   const isBrand = type === 'brand',
     isAthlete = type === 'athlete',
+    gallery = isAthlete && listing === 'Portraits',
     isRecord = type === 'record'
-  const data = isBrand
-    ? brands
-    : isAthlete
-      ? roster
-      : records
-          .filter((r) => !!r.history === (listing === 'Record history'))
-          .sort((a, b) => b.date.localeCompare(a.date))
+  const data = isRecord
+    ? records
+        .filter((r) => !!r.history === (listing === 'Record history'))
+        .sort((a, b) => b.date.localeCompare(a.date))
+    : gallery
+      ? Array.from(portraits.keys(), profileOf)
+      : isBrand ? brands : roster
   const categories = [
     ...new Set(data.flatMap((r) => (isBrand ? r.categories : isAthlete ? r.disc.split(', ') : r.disc))),
   ].sort()
-  const description = isBrand ? brandNotes : isAthlete ? athleteNotes : recordNotes
+  const description = gallery
+    ? 'Open a portrait for the athlete’s story, results and photo credit.'
+    : isBrand ? brandNotes : isAthlete ? athleteNotes : recordNotes
+  const placeholder = gallery
+    ? 'Find athlete'
+    : isBrand ? 'Find a brand or product' : 'Find an athlete, country or event'
+  $('#catalog').classList.toggle('portraitCatalog', gallery)
   $('#catalog').innerHTML =
     '<div class="filters"><input id="query" type="search" placeholder="' +
-    (isBrand ? 'Find a brand or product' : 'Find an athlete, country or event') +
+    placeholder +
     '" aria-label="Search" maxlength="96">' +
     select('cat', [isBrand ? 'All categories' : 'All disciplines', ...categories], null, 'Category') +
-    (isAthlete
+    (isAthlete && !gallery
       ? select('scope', ['All athletes', 'Record archive', 'C-41 showcase'], null, 'Athlete group')
       : '') +
     (isRecord
@@ -2644,10 +2652,17 @@ function catalog(type, filters={}) {
     '<div class="spread catalogNotes"><small>' +
     esc(description) +
     '</small><div class="catalogCount"><b class="aqua" id="total"></b>'+ (isBrand?'':copyAction()) +'</div></div><div id="items" class="' +
-    (isBrand ? 'grid' : 'rows') +
+    (isBrand ? 'grid' : gallery ? 'portraitGrid' : 'rows') +
     '"></div><div id="more"></div>'
   let items = [],
     displayed = 0
+  function identity(p, name, details) {
+    return btn(
+      'person.' + p.idx,
+      likeness(p, esc) + '<span><b>' + esc(name) + '</b>' + details + '</span>',
+      'athleteLink',
+    )
+  }
   function render(r) {
     if (isBrand)
       return (
@@ -2670,15 +2685,18 @@ function catalog(type, filters={}) {
         btn('brand.' + brands.indexOf(r), 'View gear', 'secondary') +
         '</article>'
       )
+    if (gallery)
+      return btn(
+        'person.' + r.idx,
+        likeness(r, esc) + '<span class="portraitTitle"><small>' +
+          esc(r.country) + '</small><b>' + esc(r.name) + '</b></span>',
+        'portraitCard',
+      )
     if (isAthlete)
       return (
-        '<div class="person"><div>' +
-        btn('person.' + r.idx, esc(r.name), 'profileLink') +
-        ' &nbsp; <small>' +
-        r.country +
-        '</small><small class="aqua">' +
-        esc(r.disc) +
-        '</small></div><p>' +
+        '<div class="person">' +
+        identity(r, r.name, '<small>' + esc(r.country) + '</small><small class="aqua">' + esc(r.disc) + '</small>') +
+        '<p>' +
         esc(r.note) +
         '</p>' +
         btn('person.' + r.idx, 'Profile', 'chip', 'aria-label="Profile for ' + esc(r.name) + '"') +
@@ -2692,10 +2710,8 @@ function catalog(type, filters={}) {
       ' · ' +
       (r.sex === 'F' ? 'Women' : 'Men') +
       '</small></div><div>' +
-      btn('person.' + profileOf(r.name).idx, esc(r.name), 'profileLink') +
-      '<small>' +
-      r.country +
-      '</small></div><div><strong class="aqua">' +
+      identity(profileOf(r.name), r.name, '<small>' + esc(r.country) + '</small>') +
+      '</div><div><strong class="aqua">' +
       esc(r.mark) +
       '</strong>' +
       (r.pending ? '<small class="gold">Provisional</small>' : '') +
@@ -2740,19 +2756,21 @@ function catalog(type, filters={}) {
       cat = $('#cat')
     items = data.filter((r) => {
       if (
-        isAthlete &&
+        isAthlete && !gallery &&
         (($('#scope').selectedIndex === 1 && !r.marks.length) ||
           ($('#scope').selectedIndex === 2 && !r.appearance))
       )
         return false
-      const extra = isBrand
-        ? [brandDetails[r.name][0], ...gear.filter((g) => g.brand === r.name).map((g) => g.name)]
-        : isAthlete
-          ? [r.story?.[0], r.alias, ...r.marks.flatMap((m) => [m.name, m.place, m.mark, m.date, m.org])]
-          : [profileOf(r.name).name]
-      const haystack = folded(
-        [r.name, r.note, r.disc, r.country, r.place, r.org, r.date, r.mark, r.categories, ...extra].join(' '),
-      )
+      const searchFields = [r.name, r.disc, r.country, r.alias]
+      if (!gallery) {
+        searchFields.push(r.note, r.place, r.org, r.date, r.mark, r.categories)
+        if (isBrand)
+          searchFields.push(brandDetails[r.name][0], ...gear.filter((g) => g.brand === r.name).map((g) => g.name))
+        else if (isAthlete)
+          searchFields.push(r.story?.[0], ...r.marks.flatMap((m) => [m.name, m.place, m.mark, m.date, m.org]))
+        else searchFields.push(profileOf(r.name).name)
+      }
+      const haystack = folded(searchFields.join(' '))
       if (!keyword.split(/\s+/).every((q) => haystack.includes(q))) return false
       if (
         cat.selectedIndex &&

@@ -7,6 +7,7 @@ for (const hash of [
   '#records',
   '#records/history',
   '#records/athletes',
+  '#records/portraits',
   '#shop',
   '#shop/equipped',
   '#logbook',
@@ -123,6 +124,11 @@ assert.deepEqual(route(recordAddress('Record history', filters), 0, sites), {
   filters,
 })
 assert.equal(recordAddress('Leading marks', {}), '#records')
+assert.deepEqual(route(recordAddress('Portraits', { q: 'Néry', discipline: 'CWT' }), 0, sites), {
+  page: 'records',
+  option: 'Portraits',
+  filters: { q: 'Néry', discipline: 'CWT' },
+})
 assert.equal(route('#records?__proto__=test&section=bad', 0, sites).filters.q, undefined)
 for (const invalid of ['#gear/__proto__', '#athlete/a?b', '#athlete/../records', '#gear/1-9-9'])
   assert.equal(route(invalid, 0, sites), null)

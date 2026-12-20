@@ -107,6 +107,7 @@ section {
 h2 {
   font-size: 26px;
   margin: 6px 0 10px;
+  overflow-wrap: anywhere;
 }
 b {
   color: #ffcc81;
@@ -203,6 +204,31 @@ small {
   h2 {
     font-size: 20px;
   }
+}
+.guideFace {
+  float: right;
+  position: relative;
+  margin: 0 0 12px 12px;
+  overflow: hidden;
+  border-radius: 14px;
+  aspect-ratio: 1;
+  width: min(34%, 112px);
+}
+.guideFace img {
+  position: absolute;
+  display: block;
+  height: auto;
+  max-width: none;
+}
+.photoBy {
+  display: block;
+  clear: both;
+  margin-top: 12px;
+}
+.photoBy, .photoBy a {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: normal;
 }
 .img0 {
   background-image: url(../assets/locations.webp);

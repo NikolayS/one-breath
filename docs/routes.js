@@ -49,7 +49,7 @@ export class GameHistory {
 }
 
 const sections = {
-  records: { '': 'Leading marks', history: 'Record history', athletes: 'Athletes' },
+  records: { '': 'Leading marks', history: 'Record history', athletes: 'Athletes', portraits: 'Portraits' },
   logbook: { '': 'Recent', bests: 'Personal bests', cups: 'Cups', tour: 'World tour', passport: 'Passport' },
   guide: {
     '': 'Play',
@@ -139,7 +139,7 @@ export function route(hash, current, sites) {
   if (tail.length) {
     const params = new URLSearchParams(tail.join('?').slice(0, 1000))
     if (key === 'setup') return sharedSetup(params, sites)
-    if (!/^records(?:\/(history|athletes))?$/.test(key)) return null
+    if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null
     const filters = Object.fromEntries(
       fields.filter((k) => params.has(k)).map((k) => [k, params.get(k).slice(0, 96)]),
     )
