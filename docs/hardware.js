@@ -436,28 +436,94 @@ function headgear(body) {
     body.root.add(body.heldMask)
   }
 }
+// Lower and upper edges of the tensioned strap. Radii in mm every 15°
+// from the back to the front, measured over the moving suit. The back
+// tapers much more than the sides. Build the fit once, before batching.
+function waistProfile(height, lower, upper) {
+  const rim = radii => new T.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => {
+    const a = i * TAU / 24, r = radii[Math.min(i, 24 - i)] * .001
+    return V(r * sin(a), 0, -r * cos(a))
+  }), true, 'catmullrom')
+  const bottom = rim(lower), top = rim(upper)
+  return (a, y, offset = 0) => {
+    const t = T.MathUtils.euclideanModulo(a / TAU, 1)
+    const p = bottom.getPoint(t).lerp(top.getPoint(t), .5 + y / height)
+    return p.setLength(p.length() + offset).setY(y)
+  }
+}
+const beltFit = waistProfile(.046,
+  [122,126,137,147,159,164,166,166,160,143,131,125,123],
+  [ 97,101,111,126,144,155,159,161,160,146,133,126,123])
+const harnessFit = waistProfile(.033,
+  [ 95,100,109,123,143,154,159,162,161,146,135,129,126],
+  [ 94, 98,106,118,134,147,154,157,155,142,134,129,125])
+
+function waistBand(parent, material, fit, height) {
+  const n = 72, h = height / 2
+  // Round the rubber over at both edges and return it into the suit.
+  const profile = [[-h,-.012],[-h,-.002],[.002-h,0],[h-.002,0],[h,-.002],[h,-.012]]
+  const vertices = [], indices = []
+  for (const [row, [y, offset]] of profile.entries()) {
+    for (let i = 0; i < n; i++) {
+      const v = fit(i * TAU / n, y, offset)
+      vertices.push(v.x, v.y, v.z)
+      if (!row) continue
+      const a = row * n + i, b = row * n + (i + 1) % n
+      indices.push(a-n, a, b, a-n, b, b-n)
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return mesh(parent, geo, material)
+}
+
+// A rigid weight sits tangent to the rubber, including the slope across
+// its width. Use the same contact surface for the quick release and eye.
+function seat(parent, fit, a) {
+  const mount = group(parent)
+  const x = fit(a-.01, 0).sub(fit(a+.01, 0)).normalize()
+  const up = fit(a, .01).sub(fit(a, -.01))
+  const z = x.clone().cross(up).normalize()
+  mount.position.copy(fit(a, 0))
+  mount.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, z.clone().cross(x), z))
+  return mount
+}
+
 function belt(body) {
   const { waist: g, kit, sea } = body
   if (kit.beltKg === 0) return // the CNF harness still uses the waist joint
   const strap = sea.mat(kit.belt || 0x101820, 0.4, 0.045)
   const steel = sea.mat(0xcbd1cc, 1, 0.27)
-  const lead = sea.mat(0x27323d, 0.59)
-  const band = cyl(g, strap, 0, 0, 0, 0.158, 0.046, 0.167, 40)
-  band.scale.z = 0.691
+  const lead = sea.mat(0x424e58, .64)
+  waistBand(g, strap, beltFit, .046)
   const kg = kit.beltKg ?? 2
   const blocks = Math.min(6, Math.ceil(kg / 0.5))
+  const depth = .006 + .022 * kg / blocks
+  const outline = new T.Shape()
+  outline.moveTo(-.029, -.023)
+  outline.lineTo(.029, -.023)
+  outline.lineTo(.029, .023)
+  outline.lineTo(-.029, .023)
+  outline.closePath()
+  const weight = new T.ExtrudeGeometry(outline, {
+    depth, bevelSegments: 2, bevelSize: .003, bevelThickness: .003,
+  })
   for (let i = 0; i < blocks; i++) {
     const a = (i - (blocks - 1) / 2) * Math.min(0.776, 3.55 / blocks)
-    const mount = group(g, 0.158 * sin(a), 0, -0.111 * cos(a))
-    mount.rotation.y = -a
-    mount.scale.z = 0.55 + 0.9 * kg / blocks
-    cube(mount, lead, 0, 0, 0, 0.065, 0.052, 0.028)
-    for (const s of [-1, 1]) cube(mount, strap, s * 0.022, 0, -0.014, 0.006, 0.046, 0.003)
+    const mount = seat(g, beltFit, a)
+    mesh(mount, weight, lead, 0, 0, -.003)
+    for (const s of [-1, 1]) cube(mount, strap, s * .022, 0, depth, .006, .044, .002)
   }
-  cube(g, steel, 0.011, 0, 0.114, 0.071, 0.041, 0.009)
-  cube(g, lead, 0.01, 0, 0.119, 0.048, 0.025, 0.003)
-  cube(g, steel, -0.017, 0, 0.121, 0.007, 0.038, 0.006)
-  for (let i = 0; i < 4; i++) ell(g, lead, -0.049 - i * 0.012, 0, 0.111 - 0.003 * i, 0.003, 0.003, 0.003, 8)
+  const buckle = seat(g, beltFit, PI - .085)
+  cube(buckle, steel, 0, 0, .003, .071, .041, .009)
+  cube(buckle, strap, 0, 0, .008, .048, .025, .003)
+  cube(buckle, steel, -.028, 0, .010, .007, .038, .006)
+  for (let i = 0; i < 4; i++) {
+    const p = beltFit(PI + .38 + .09 * i, 0)
+    ell(g, lead, p.x, 0, p.z, .003, .003, .003, 8)
+  }
   batch(g, sea)
 }
 function instruments(body) {
@@ -554,18 +620,22 @@ function lineFitting(body, point) {
   const tape = sea.mat(kit.strap || 0x274153, .28, .04)
   const black = sea.mat(0x0b1520, .44)
   const steel = sea.mat(0xb9c8d2, 1, .19)
-  const radius = hip ? .156 : .036
-  const depth = hip ? .11 : .05
   const height = hip ? .033 : .044
-  const band = cyl(mount, tape, 0, 0, 0, radius, height, radius + .003, hip ? 40 : 24)
-  band.scale.z = depth / radius
-  for (const side of [-1,1]) {
-    const rim = cyl(mount, black, 0, side * height / 2, 0, radius + .003 - .0015 * side, .004)
-    rim.scale.z = depth / radius
+  let keeper
+  if (hip) {
+    waistBand(mount, tape, harnessFit, height)
+    keeper = seat(mount, harnessFit, PI + .54)
+  } else {
+    const radius = .036, depth = .05, angle = -.78
+    const band = cyl(mount, tape, 0, 0, 0, radius, height, radius + .003)
+    band.scale.z = depth / radius
+    for (const side of [-1,1]) {
+      const rim = cyl(mount, black, 0, side * height / 2, 0, radius + .003 - .0015 * side, .004)
+      rim.scale.z = depth / radius
+    }
+    keeper = group(mount, radius * sin(angle), 0, depth * cos(angle))
+    keeper.rotation.y = Math.atan2(sin(angle) * depth, cos(angle) * radius)
   }
-  const angle = hip ? -.54 : -.78
-  const keeper = group(mount, radius * sin(angle), 0, depth * cos(angle))
-  keeper.rotation.y = Math.atan2(sin(angle) * depth, cos(angle) * radius)
   cube(keeper, black, 0, 0, 0, .043, height + .005, .012)
   cube(keeper, steel, 0, 0, .007, .026, .016, .006)
   cube(keeper, tape, .019, -.008, .009, .011, .028, .003)
@@ -587,6 +657,12 @@ export function fitLanyard(body, point) {
     const fitting = fittings[point] ??= lineFitting(body, point)
     fitting.mount.visible = true
   }
+  if (point === 'waist' && body.suit) {
+    // The harness lies above the compressed seat of the weight belt.
+    // Take up slack as the foam thins, keeping the line eye on the band.
+    const scale = 1 + 5 * (body.suit.uniforms.foamOffset.value - .004)
+    fittings.waist.mount.scale.set(scale, 1, scale)
+  }
   if (point === 'ankle') {
     // Follow the lower leg, not the foot which rotates as the toes point.
     const leg = body.legs[0]
@@ -600,7 +676,7 @@ export function accessories(body) {
   const { sea, kit } = body
   body.head = group(body.root)
   headgear(body)
-  body.beltAt = V(0, 0.091, 0.042)
+  body.beltAt = V(0, .099, .030)
   body.waist = group(body.root)
   body.neck = group(body.root)
   belt(body)

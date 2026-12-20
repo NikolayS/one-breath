@@ -263,8 +263,10 @@ function upperBody(body, p) {
   )
   body.head.position.copy(Head.pos)
   body.head.quaternion.copy(Head.q)
-  body.waist.position.copy(Spine.point(body.beltAt))
-  body.waist.quaternion.copy(Spine.q)
+  // Follow the suit at the iliac crest. A spine-only mount swings through
+  // the lower back when the hips lead the monofin stroke.
+  Hips.point(body.beltAt, body.waist.position).lerp(Spine.point(body.beltAt), .14)
+  body.waist.quaternion.slerpQuaternions(Hips.q, Spine.q, .14)
   body.neck.position.copy(Neck.pos)
   // The yoke rests on the shoulders. Turning the head must not lift
   // the weighted segments off the swimmer's back.

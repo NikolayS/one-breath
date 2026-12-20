@@ -8,18 +8,25 @@ function faceAndChest(position, detail) {
     const f = Math.max(0, Math.min(1, (value - low) / (high - low)))
     return f * f * (3 - 2 * f)
   }
-  const a = new Float32Array(position.count * 2)
+  const a = new Float32Array(position.count * 3)
   for (let i = 0; i < position.count; i++) {
-    const y = key[3 * i + 1],
+    const x = Math.abs(key[3 * i]),
+      y = key[3 * i + 1],
       z = key[3 * i + 2]
-    a[2 * i] = ramp(0.13, 0.36, y) * (1 - ramp(0.43, 0.54, y)) * (1 - detail.getY(i))
-    a[2 * i + 1] = ramp(0.602, 0.632, y) * (1 - ramp(0.666, 0.673, y)) * ramp(0.11, 0.16, z)
+    const arm = detail.getY(i)
+    a[3 * i] = ramp(0.13, 0.36, y) * (1 - ramp(0.43, 0.54, y)) * (1 - arm)
+    a[3 * i + 1] = ramp(0.602, 0.632, y) * (1 - ramp(0.666, 0.673, y)) * ramp(0.11, 0.16, z)
+    // Match the pressure-dependent neoprene and the taper under hardware in suit.js.
+    const sleeve = (x - .515) * .503 - (y - .151) * .485 + (z - .227) * .716
+    a[3 * i + 2] = (1 - detail.getW(i)) * (1 - ramp(.47, .55, y)) *
+      ((1 - arm) * ramp(.027, .081, Math.abs(y - .09)) + arm * (1 - ramp(-.13, -.055, sleeve)))
   }
   morph.set(key, a)
   return a
 }
 export function skin(suit, indices = null, buffer) {
-  const { position, weights, joints } = suit.mesh.geometry.attributes
+  const { position, weights, joints, normal } = suit.mesh.geometry.attributes
+  const foam = suit.uniforms.foamOffset.value, normals = normal.array
   const a = suit.real,
     b = suit.dual
   const blend = faceAndChest(position, suit.mesh.geometry.attributes.detail)
@@ -61,11 +68,13 @@ export function skin(suit, indices = null, buffer) {
       t += amount * b[q + 3]
     }
     const inv = 2 / (x * x + y * y + z * z + w * w)
-    const rib = blend[2 * i] * breath,
-      chin = blend[2 * i + 1] * mouth
-    const X = p[i * 3] * (1 + rib * 0.03) + relief * smile[i * 3]
-    const Y = p[i * 3 + 1] + rib * 0.003 - chin * 0.012 + relief * smile[i * 3 + 1]
-    const Z = p[i * 3 + 2] + rib * (p[i * 3 + 2] - 0.03) * 0.061 - chin * 0.003 + relief * smile[i * 3 + 2]
+    const rib = blend[3 * i] * breath,
+      chin = blend[3 * i + 1] * mouth,
+      neoprene = blend[3 * i + 2] * foam
+    const X = p[i * 3] * (1 + rib * 0.03) + relief * smile[i * 3] + neoprene * normals[i * 3]
+    const Y = p[i * 3 + 1] + rib * 0.003 - chin * 0.012 + relief * smile[i * 3 + 1] + neoprene * normals[i * 3 + 1]
+    const Z = p[i * 3 + 2] + rib * (p[i * 3 + 2] - 0.03) * 0.061 - chin * 0.003 +
+      relief * smile[i * 3 + 2] + neoprene * normals[i * 3 + 2]
     const ax = y * Z - z * Y + w * X,
       ay = z * X - x * Z + w * Y,
       az = x * Y - y * X + w * Z
