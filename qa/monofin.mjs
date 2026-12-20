@@ -4,8 +4,13 @@ import { Monofin, ankleY, ankleZ, planform } from '../docs/monofin.js'
 import { Athlete } from '../docs/diver.js'
 import { gear, fresh, buy, loadout } from '../docs/equipment.js'
 import { events } from '../docs/engine.js'
-const placeholder = new MeshBasicMaterial()
-const materials = { mat: () => placeholder }
+// Use distinct finishes as in the water and the shop.
+const paint = new Map()
+const materials = { mat(...rgb) {
+  const key = rgb.join('-')
+  if (!paint.has(key)) paint.set(key, new MeshBasicMaterial())
+  return paint.get(key)
+} }
 const near = (a, b, eps = 0.0001) => assert(Math.abs(a - b) < eps, a + ' vs ' + b)
 const all = gear.filter((g) => g.s === 1)
 for (const item of all) {
@@ -15,12 +20,21 @@ for (const item of all) {
   const { perks } = loadout(state, events.CWT)
   const fin = new Monofin(new Group(), materials, perks, false)
   const pos = fin.object.geometry.attributes.position
+  assert(fin.root.children.length <= 10, item.name + ' has too many draw calls')
+  assert(fin.flexible.length <= 5)
+  for (const m of fin.root.children) {
+    const { attributes, index } = m.geometry
+    assert(index.array.every(i => i < attributes.position.count))
+    assert.equal(attributes.normal.count, attributes.uv.count)
+    assert.equal(attributes.uv.count, attributes.position.count)
+  }
   if (item.id === '1-5') {
     const size = new Box3().setFromObject(fin.root, true).getSize(new Vector3())
     near(size.x, .72)
     near(size.y, .68)
     // Measure the centre of two transverse sections before tapering at the toe.
-    const upper = fin.root.children.find(m => m.geometry.attributes.position.count === 27 * 33)
+    // The first rigid patch is the right upper, followed by the left.
+    const upper = fin.root.children.find(m => m.frustumCulled)
     const p = upper.geometry.attributes.position
     const section = (row, get) => (get(row * 33 + 8) + get(row * 33 + 24)) / 2
     const delta = get => section(11, get) - section(3, get)

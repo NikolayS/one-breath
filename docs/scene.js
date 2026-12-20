@@ -739,6 +739,10 @@ export class DiveScene {
         pose.arrival = near
       }
       root.rotation.set(mix(tilt, -.036, rising), heading, .024 * sin(t * .76) + .08 * settle)
+      if (duck && duck.time < .86) {
+        duck.vertical = V(0,1,0).applyQuaternion(root.quaternion.clone().invert())
+        duck.height = root.position.y - swell(root.position.x, root.position.z)
+      }
     }
     if (d.drift) {
       const s = d.drift
@@ -971,11 +975,14 @@ export class DiveScene {
       const base = mix(start, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const bearing = base - this.yaw
+      // Looking down the cable can superimpose the hood on the plate.
+      // Meet the hand at its level, then track the upward extension.
+      const plateView = profile * approach * (1 - u)
       const elev = chase
         ? pool
           ? 0.14
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
-        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island
+        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island - .52*plateView
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       target.z -= pool ? 0 : 0.11
       if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach
@@ -1171,7 +1178,10 @@ export class DiveScene {
       const fold = smooth((d.t - 0.21) / 0.52) * (1 - smooth((d.t - 0.91) / 0.74))
       cam.position.x += 0.83 * fold
       cam.position.z += 0.52 * fold
-      cam.position.y -= 0.23 * fold
+      // Let the eyes and hood go under just before the viewer. Dropping
+      // the lens first sheared the face along the underside of a wave.
+      const dip = smooth((d.t - .26) / .18) * (1 - smooth((d.t - .52) / .19))
+      cam.position.y += .112 * dip - .23 * fold
       aim.y -= 0.245 * fold
     }
     cam.up.set(0, 1, 0)

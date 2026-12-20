@@ -105,6 +105,38 @@ for (const code of ['CWT', 'CWTB', 'VWT']) {
   console.log(code, '· turn through first cycle', firstComplete.toFixed(2), 's · opening cadence', (1 / rate).toFixed(2), 's/cycle')
 }
 
+// Check the actual thigh and shin angles. At a tagged turn the heels
+// should trail the thighs, without a second kick while still inverted.
+for (const hz of [30, 60, 90, 120]) {
+  const w = cameraScene(0)
+  const d = w.dive = atTurn('CWT', hz)
+  const b = w.player
+  let peak = 0, folded = 0, hipAt, kneeAt, prior, wristSpeed = 0
+  for (let i = 0; i < 1.9 * hz; i++) {
+    const t = i / hz
+    w.time = d.t
+    w.render(0)
+    const world = v => b.root.localToWorld(v.clone())
+    const head = world(b.head.position)
+    assert(Math.hypot(head.x, head.z + .49) > .54, 'Head too close to edge of plate')
+    const hands = b.arms.map(a => world(a.c))
+    if (prior && t > .72)
+      hands.forEach((v, j) => { wristSpeed = Math.max(wristSpeed, hz * v.distanceTo(prior[j])) })
+    prior = hands
+    const {a, b: joint, c} = b.legs[0]
+    const thigh = joint.clone().sub(a)
+    const flexion = thigh.angleTo(c.clone().sub(joint))
+    const hip = Math.atan2(thigh.z, -thigh.y)
+    if (hip > peak) { peak = hip; hipAt = t }
+    if (flexion > folded) { folded = flexion; kneeAt = t }
+    if (t > .18 && t < .72) assert.equal(b.mono.force, 0, 'Kicking during tuck')
+    d.tick(1 / hz, true)
+  }
+  assert(peak > 1 && folded > 1.28 && folded < 1.72, 'Missing compression at turn')
+  assert(kneeAt - hipAt >= .03 && kneeAt - hipAt < .18, 'Knees locked to hips')
+  assert(wristSpeed < 4.05, 'Wrist whipped overhead in the turn')
+}
+
 // Measure the actual flexed mesh near the line, including the pivot.
 const scene = cameraScene(0), point = V()
 let minimum = Infinity, railGap = Infinity, frames = 0

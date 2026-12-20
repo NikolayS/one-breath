@@ -82,7 +82,7 @@ function lowerBody(body, p) {
     const tread = p.drift * (1 - p.trim)
     const paddle = time * 2.4 + (mono ? 0 : i * PI)
     const ph = cycle + snap * sin(cycle - 0.63)
-    const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
+    const fin = legPower * p.unfurl * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 +
       p.surge * (.033 * sin(ph - .42) + .022 * sin(2 * ph - 1.52)) : 0.347 * sin(ph - 0.43) + 0.077
     // A hand turn can reverse simulated velocity in one step. The feet
@@ -97,7 +97,7 @@ function lowerBody(body, p) {
       sink +
       tread * (0.067 * sin(paddle) - 0.068) +
       coast * 0.027 * sin(1.72 * time + 0.25) +
-      tuck * 0.93 +
+      tuck * 0.93 + p.gather * .39 +
       (p.duck ? p.duck.hip * p.duck.blend : 0) +
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
     let knee =
@@ -107,7 +107,7 @@ function lowerBody(body, p) {
       1.53 * recovery +
       0.71 * floating * (1 - 0.74 * p.rest) +
       0.124 * tread * sin(paddle + 0.94) +
-      0.83 * turn +
+      0.83 * turn + .56 * p.fold +
       (p.duck ? 0.026 : 0.24) * entry
     const a = p.lane
     if (a) {
@@ -180,8 +180,9 @@ function lowerBody(body, p) {
     body.monoRoot.rotation.set(body.legs[0].pitch, 0, PI)
     body.mono.flex(
       phi + snap * sin(phi - 0.63) - 1.95 - load * 0.093,
-      legPower * (1 + 0.6 * (1 - power) + load * 0.145) * (1 - turn * 0.73) * p.bladeLoad,
-      turn + coast * 0.106 * sin(1.72 * time - 1.83) - (p.duck ? p.duck.flex * 0.84 * p.duck.blend : 0),
+      legPower * (1 + 0.6 * (1 - power) + load * 0.145) * (1 - turn * 0.73) * p.bladeLoad * p.unfurl,
+      turn + .42 * p.gather - .63 * p.fold + coast * 0.106 * sin(1.72 * time - 1.83) -
+        (p.duck ? p.duck.flex * 0.84 * p.duck.blend : 0),
     )
   }
 }
@@ -192,7 +193,7 @@ function upperBody(body, p) {
   const wave = p.wave
   const rock = (pull ? 0.157 : mono || bare ? 0 : 0.063) * sin(phi - 0.46) * power * (1 - p.drift)
   const arch = (bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry +
-    0.24 * turn + .255 * (p.lane?.fold || 0)
+    0.24 * turn + .16 * p.gather + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
   const pitch = (lag, gain) => arch - wave * gain * sin(p.trunkPhase + lag) - 0.043 * pose
@@ -201,9 +202,9 @@ function upperBody(body, p) {
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) : 0
   const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
   const yaw =
-    rock + 0.016 * sin(time * 0.67) + orient + 0.094 * p.drift * power * sin(phi - 0.76) -
+    rock + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     0.145 * p.bank + (p.lane?.shoulderTurn || 0)
-  Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
+  Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18 - .19 * p.gather, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
   const lift = p.trim * (0.3 - 0.061 * p.flow * cos(phi + .16))
   // The abdominal tuck and opposing upper-back movement keep the
@@ -229,7 +230,8 @@ function upperBody(body, p) {
     .27 * p.watch +
     0.061 +
     0.29 * entry +
-    0.27 * turn +
+    0.27 * turn + .15 * p.gather -
+    .11 * (p.fold - p.gather) +
     0.086 * power -
     0.064 * pose -
     0.135 * reach -
@@ -360,6 +362,24 @@ function stroke(arm, p) {
   const tuck = turn * (s < 0 ? 0.74 : 1)
   hand.lerp(V(s * 0.23, 0.49, 0.45), tuck)
   stretch *= 1 - 0.77 * tuck
+  if (p.gather || p.fold) {
+    // Sweep the empty hand past the ribs. Send it into streamline
+    // before the cuffed hand, keeping the tag clear of the mask.
+    const draw = s > 0 ? p.gather : p.fold
+    hand.x += s * .082 * draw
+    hand.y += s > 0 ? -.14 * p.gather + .18 * p.fold : -.04 * p.fold
+    hand.z += .048 * draw
+    open += s > 0 ? .36 * draw : 0
+  }
+  if (p.pivot != null) {
+    // Avoid swinging both arms overhead on the same frame as the
+    // spine opens. The lead arm lengthens while the other still folds.
+    const lead = pulse(p.pivot, .49, .86, .91, 1.37)
+    const follow = pulse(p.pivot, 1.05, 1.36, 1.39, 1.78)
+    hand.y += s > 0 ? .105 * lead : .09 * lead - .08 * follow
+    hand.z += s > 0 ? -.175 * lead - .075 * pulse(p.pivot, .42, .85, .93, 1.32) : .064 * follow
+    hand.x += s * (s > 0 ? .008 * lead : .067 * follow)
+  }
   const scull = sin(time * 2.83 + (s > 0 ? 1.5 : 0))
   const settle = smooth((remove - 1.14) / 0.77)
   const restingHand =
@@ -542,6 +562,20 @@ function arms(body, arm, p, correction = null, pass = 0) {
     target.lerp(path, blend)
     pole.lerp(V(-0.45 - 0.59 * sin(axis), -cos(axis) - 0.24, -0.49), blend)
   }
+  // The torso lifts and pitches over both hands. Slide the free palm
+  // forward below the surface, then peel the other hand off the float.
+  // A shoulder-relative reach alone throws both hands into the air.
+  const surface = p.duck?.vertical
+  const skimIn = surface ? p.duck.blend * (s > 0
+    ? pulse(p.duck.time, .11, .28, .48, .78)
+    : pulse(p.duck.time, .19, .43, .49, .73)) : 0
+  if (skimIn) {
+    const top = s > 0 ? -.103 : -.054
+    const above = target.dot(surface) + p.duck.height - top
+    // Ease the constraint off once the shoulder overtakes the palm.
+    target.addScaledVector(surface, -skimIn * .057 * Math.log1p(Math.exp(above / .057)))
+    pole.addScaledVector(surface, -.55 * skimIn)
+  }
   if (s < 0 && remove > 0) pole.lerp(V(-0.67, -1, 0.13), release)
   if (tag > 0) {
     const goal = p.tab ? p.tab.clone().sub(V(0.04, 0.13, 0.02)) : V(-0.035, 0.74, 0.26)
@@ -637,6 +671,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (tag > 0) point.lerp(fore.clone().lerp(V(0.11, 0.96, 0.22), 0.28), tag)
   if (brace > 0) point.lerp(V(-0.52, 0.2, 0.83), brace)
   if (carrying > 0) point.lerp(V(0.16, 0.77, 0.6), 0.27 * carrying)
+  if (skimIn) point.lerp(fore, .85 * skimIn)
   point.normalize()
   // Parallel transport from a forward palm instead of projecting an arbitrary
   // pole onto the wrist. The projection could flip through 180° in recovery.
@@ -884,6 +919,14 @@ export function articulate(body, params) {
   // follows and only then does the carbon blade take the full load.
   // Gate the first wave on input, so a passive entry stays quiet.
   const swimming = p.mono && !pool && !p.drift && !p.safety
+  // Pull the thighs in before the heels. Resist the blade's inertia
+  // until the legs unfold, even when Kick was pressed on the plate.
+  const pivot = swimming ? params.pivot : null
+  p.pivot = pivot
+  p.gather = pivot == null ? 0 : pulse(pivot, .14, .73, .76, 1.32)
+  p.fold = pivot == null ? 0 : pulse(pivot, .28, .87, .93, 1.52)
+  p.unfurl = pivot == null ? 1 : 1 - pulse(pivot, 0, .17, .8, 1.43)
+  if (pivot != null) p.wave *= 1 - pulse(pivot, 0, .17, .51, 1.25)
   const anticipation = swimming ? params.preload || 0 : 0
   const start = p.duck?.time ?? 3
   p.surge = swimming ? (1 - pose) * (1 - reach) * (1 - turn) : 0

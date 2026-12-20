@@ -4,7 +4,40 @@ import { Dive } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { V } from '../docs/ocean.js'
 import { Athlete } from '../docs/diver.js'
+import { entryCloud } from '../docs/effects.js'
 import { Group, MeshBasicMaterial, Frustum, Matrix4, Sphere } from '../docs/assets/three.module.min.js'
+
+// The second wake follows the foot pockets. Seeking through the same
+// time in either direction should restore its position and brightness.
+for (const low of [true, false]) {
+  const w = cameraScene(0)
+  w.low = low
+  w.scene = new Group()
+  w.sea.u.dusk = {value: 0}
+  w.renderer = {domElement: {height: 640}}
+  const d = w.dive = new Dive({code: 'CWT', target: 30, site: sites[1]})
+  d.phase = 'down'
+  w.camera.position.y = -1
+  const draw = entryCloud(w)
+  const [film, cloud] = w.scene.children
+  const seek = t => {
+    d.t = t
+    draw(d)
+    return [film.visible, ...film.position.toArray(), ...film.material.uniforms.immersion.value.toArray()]
+  }
+  const lift = seek(1.15)
+  assert(film.visible && film.position.z < -.97)
+  assert.equal(cloud.material.uniforms.kind.value, 3)
+  assert.equal(cloud.geometry.drawRange.count, low ? 195 : 519)
+  seek(1.9)
+  assert(film.position.z > -.17)
+  seek(3.5)
+  assert(!film.visible && !cloud.visible)
+  assert.deepEqual(seek(1.15), lift)
+  w.state.motion = false
+  seek(1.8)
+  assert(!film.visible && !cloud.visible)
+}
 for (const [view, aspect] of [
   [0, 16 / 9],
   [0, 390 / 679],
@@ -34,6 +67,16 @@ for (const [view, aspect] of [
     w.time = d.t
     w.render(0)
     w.camera.updateMatrixWorld()
+    if (d.t > .21 && d.t < .71 && view === 0) {
+      // The supporting arm can clear the rubber. The free arm should
+      // never fly up above the diver's hood during the same reach.
+      const arm = body.arms[1]
+      const wrist = body.root.localToWorld(arm.c.clone())
+      const tip = body.root.localToWorld(arm.fingers[2].at(-1).to.clone())
+      assert(wrist.y < .038 && tip.y < .04, 'Free palm broke the surface at ' + d.t)
+      if (d.t > .405 && d.t < .54)
+        assert(body.root.localToWorld(body.arms[0].c.clone()).y < .055, 'Late hand entry')
+    }
     if (d.t > 0.17 && d.t < 0.75 && view === 0) {
       for (const arm of body.arms)
         for (const finger of arm.fingers) {

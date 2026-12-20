@@ -87,6 +87,43 @@ function patch(root, material, rows, cols, at) {
   return m
 }
 
+// All patches share the same local frame. Weld draw lists by finish,
+// keeping the original duplicated seam vertices, their normals and UVs.
+// Keep moving parts separate from the rigid pockets so a kick never
+// has to upload the heels. The two skins stay addressable for contact.
+function combine(root, moving, front, back) {
+  const rigid = new Map(), flex = new Map()
+  for (const piece of root.children) {
+    if (piece === front || piece === back) continue
+    const parts = moving.has(piece) ? flex : rigid
+    if (!parts.has(piece.material)) parts.set(piece.material, [])
+    parts.get(piece.material).push(piece)
+  }
+  for (const groups of [rigid, flex]) for (const parts of groups.values()) {
+    if (parts.length === 1) continue
+    const count = parts.reduce((n, p) => n + p.geometry.attributes.position.count, 0)
+    const geometry = new T.BufferGeometry()
+    for (const [key, attr] of Object.entries(parts[0].geometry.attributes)) {
+      const size = attr.itemSize
+      geometry.setAttribute(key, new T.BufferAttribute(new Float32Array(count * size), size))
+    }
+    const length = parts.reduce((n, p) => n + p.geometry.index.count, 0)
+    const index = count > 65535 ? new Uint32Array(length) : new Uint16Array(length)
+    let start = 0, cursor = 0
+    for (const piece of parts) {
+      const src = piece.geometry
+      for (const [key, attr] of Object.entries(src.attributes))
+        geometry.attributes[key].array.set(attr.array, start * attr.itemSize)
+      for (const i of src.index.array) index[cursor++] = start + i
+      start += src.attributes.position.count
+      if (piece !== parts[0]) root.remove(piece)
+      src.dispose()
+    }
+    geometry.setIndex(new T.BufferAttribute(index, 1))
+    parts[0].geometry = geometry
+  }
+}
+
 // A moulded open heel and hollow upper. The pocket and both tapered
 // buttresses stay rigid while the exposed blade beyond them bends.
 export const ankleY = 0.045,
@@ -187,15 +224,11 @@ export class Monofin {
         side * mix(0.0035, 0.00085, ramp(0.22, 0.695, y)),
       ]
     }
-    this.flexible = []
+    const moving = new Set()
     const lamina = (material, rows, cols, sample) => {
       const m = patch(root, material, rows, cols, sample)
+      moving.add(m)
       m.frustumCulled = false
-      const p = m.geometry.attributes.position
-      p.setUsage(T.DynamicDrawUsage)
-      const normals = m.geometry.attributes.normal
-      normals.setUsage(T.DynamicDrawUsage)
-      this.flexible.push({ geometry: m.geometry, rest: p.array.slice(), normals: normals.array.slice() })
       return m
     }
     for (const side of [1, -1]) {
@@ -239,6 +272,13 @@ export class Monofin {
       0.25 + 0.043 * cos(u * 2 * PI),
       0.012 * sin(u * 2 * PI),
     ])
+    combine(root, moving, this.object, this.reverse)
+    this.flexible = root.children.filter(m => moving.has(m)).map(({ geometry }) => {
+      const {position, normal} = geometry.attributes
+      position.setUsage(T.DynamicDrawUsage)
+      normal.setUsage(T.DynamicDrawUsage)
+      return { geometry, rest: position.array.slice(), normals: normal.array.slice() }
+    })
     // Keep a full interpolation interval beyond the tip, including the
     // longer blades. Use the same material units for the wave on all cuts.
     this.object.geometry.computeBoundingBox()

@@ -1,12 +1,81 @@
 import * as T from './assets/three.module.min.js'
 import { randGen } from './ocean.js'
+
+// Only shade the small disturbed patch under the contact. Subdividing
+// the whole optical surface for the kick makes the expensive sky and
+// reflection shader run several times along each triangle boundary.
+function entryFilm(world) {
+  const {sea, horizon} = world
+  if (!horizon || world.dive.pool || world.dive.sled) return null
+  const uniforms = {
+    t: sea.u.t,
+    wind: {value: horizon.windField},
+    tint: sea.u.tint,
+    dusk: sea.u.dusk,
+    immersion: {value: new T.Vector2()},
+  }
+  const mat = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms,
+    vertexShader: `
+      uniform float t;
+      varying vec3 spot;
+      void main(){
+        vec3 p=position;
+        float r=length(p.xy);
+        p.z=.022*exp(-2.37*r)*sin(28.*r-14.*t);
+        spot=vec3(position.xy,p.z);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 spot;
+      uniform vec2 immersion;
+      uniform vec3 tint;
+      uniform float t,dusk;
+      uniform sampler2D wind;
+      void main(){
+        vec2 d=spot.xy;
+        d.x*=1.-.31*immersion.y;
+        float r=length(d);
+        vec4 e=texture2D(wind,spot.xy*.74+vec2(.07,.21)*t);
+        float crest=cos(31.*r-14.*t+8.*e.a);
+        float foam=texture2D(wind,spot.xy*2.17+e.gb*.41-t*.14).a;
+        float bank=1.-smoothstep(.05,.56,r+.29*(e.r-.5));
+        float fleck=smoothstep(.45,.72,foam+.072*crest);
+        vec3 undertone=mix(tint,vec3(.83,.97,1.),.54);
+        vec3 light=undertone*(.21+.18*crest+.76*fleck)*(1.-.84*dusk);
+        gl_FragColor=vec4(light,immersion.x*bank*(.39+.43*fleck));
+      }`,
+  })
+  const film = new T.Mesh(new T.PlaneGeometry(1.9, 1.46, world.low ? 16 : 30, world.low ? 12 : 24), mat)
+  film.rotation.x = Math.PI / 2
+  world.scene.add(film)
+  return (d) => {
+    const t = d.t
+    film.visible = world.state.motion && d.phase === 'down' && t > .34 && t < 2.76 &&
+      world.camera.position.y < -.024
+    if (!film.visible) return
+    // The hood goes under first. The heels lift through a second
+    // patch, then the carbon blade slices back down beside the line.
+    const step = T.MathUtils.smoothstep
+    const kick = step(t, .69, 1.07)
+    const power = step(t,.34,.55) * (1 - step(t,1.98,2.76)) * (1 - .89 * Math.sin(kick * Math.PI))
+    const x = 1.18 - .23 * step(t, 1.18, 1.89)
+    const z = -.18 - 1.13 * kick + 1.2 * step(t, 1.02, 1.83)
+    uniforms.immersion.value.set(power, step(t, 1.51, 1.86))
+    film.position.set(x, .012, z)
+  }
+}
 // A short plume of air entrained by the entry, wall kick or break at the surface.
 // Fixed seeds allow the particles to be reconstructed when scrubbing a replay.
 export function entryCloud(world) {
+  const film = entryFilm(world)
   const n = world.low ? 65 : 173,
-    points = new Float32Array(n * 3),
+    count = world.dive?.pool ? n : 3 * n,
+    points = new Float32Array(count * 3),
     rng = randGen(251)
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < count; i++) {
     points[3 * i] = rng() * 2 - 1
     points[3 * i + 1] = rng()
     points[3 * i + 2] = rng() * 2 - 1
@@ -32,7 +101,27 @@ export function entryCloud(world) {
      float dt=age-r.y*.72;
      float age01=clamp(dt/2.6,0.,1.);
      vec3 p=vec3(r.x*(.18+age01*.43),-.13-.84*r.y,r.z*(.22+age01*.39));
-     if(kind>0.5){
+     if(kind>2.5){
+       // Air pulled under by the hands, then a separate narrow wake
+       // shed by the foot pockets and the two edges of the blade.
+       float pass=step(.32,r.y);
+       float part=pass>.5?(r.y-.32)/.68:r.y/.32;
+       float release=pass>.5?1.12+.78*part:.35+.42*part;
+       dt=age-release;
+       float sink=max(0.,dt);
+       float width=.26+.095*sink;
+       float slip=smoothstep(.28,.89,part);
+       p=vec3(1.21+width*r.x,-.024,.04+r.z*.26);
+       if(pass>.5){
+         p.x=1.17-.21*part+(.1+.22*slip+.065*sink)*r.x;
+         p.z=-1.19+1.09*smoothstep(.0,.91,part)+r.z*(.085+.082*sink);
+       }
+       // The surface film is pulled down, then the entrained bubbles
+       // lose the blade's speed and separate according to their size.
+       float speed=pass>.5?.056+.34*slip:.24+.23*part;
+       p.y-=speed*(1.-exp(-6.3*sink))*(.4+.6*fract(r.x*137.));
+       p.z+=.12*(1.-exp(-4.*sink));
+     }else if(kind>0.5){
        // A submerged push stirs only a few flecks. Emit them from the
        // planted feet and let the expanding wake follow the extension.
        p.y=-1.08+r.z*.11-.095*r.y;
@@ -45,7 +134,10 @@ export function entryCloud(world) {
      gl_Position=projectionMatrix*eye;
      gl_PointSize=clamp((.007+.023*rad*rad)*size/max(.22,-eye.z),1.,24.);
      amp=smoothstep(.0,.09,dt)*(1.-smoothstep(.78,1.,age01))*(1.-smoothstep(-.16,.02,p.y))*(.46+.38*rad);
-     if(kind>.5){
+     if(kind>2.5){
+       amp*=.72*(1.-smoothstep(.42,1.13,dt));
+       gl_PointSize*=.69;
+     }else if(kind>.5){
        float launch=1.-step(1.5,kind);
        gl_PointSize*=.48;
        amp*=step(rad,.085+.19*launch)*(.24+.27*launch)*(1.-smoothstep(.36,1.27,dt));
@@ -66,19 +158,22 @@ export function entryCloud(world) {
   plume.frustumCulled = false
   world.scene.add(plume)
   return (d) => {
+    film?.(d)
     const atSurface = d.phase === 'protocol'
     const push = d.pool && !atSurface
     const time = atSurface ? d.surfaceTime : push ? d.pushTime : d.t
     plume.visible = world.state.motion && !d.sta && time > 0 && time < (push ? 2 : 3.32)
     if (!plume.visible) return
     uniforms.age.value = time
-    uniforms.kind.value = push ? d.laps && !d.sprint ? 2 : 1 : 0
+    const entry = d.phase === 'down' && !d.sled
+    geo.setDrawRange(0, entry ? count : n)
+    uniforms.kind.value = entry ? 3 : push ? d.laps && !d.sprint ? 2 : 1 : 0
     uniforms.size.value = world.renderer.domElement.height
     const root = world.player.root
     plume.position.set(
-      atSurface ? root.position.x : d.pool ? 0 : 0.44,
+      atSurface ? root.position.x : d.pool || entry ? 0 : 0.44,
       0,
-      atSurface ? root.position.z : d.pool ? (d.laps % 2 ? 24.83 : -24.83) : -0.63,
+      atSurface ? root.position.z : d.pool ? (d.laps % 2 ? 24.83 : -24.83) : entry ? 0 : -0.63,
     )
     plume.rotation.y = d.pool && d.laps % 2 === 0 ? Math.PI : 0
   }
