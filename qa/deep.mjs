@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Dive } from '../docs/engine.js'
+import { Dive, range } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { strokeControl } from '../docs/glide.js'
 import { Film, timeline, demo } from '../docs/film.js'
@@ -62,6 +62,94 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'SKA', 'NLT']) {
     cases++
   }
 }
+// Regression: a manual dive past 50 m used to accept EQ even with the
+// charge at zero. Reproduce this through the real inputs and record the stop.
+for (const hz of [30, 90, 120]) {
+  const s = dive('CWT', 80, false, 0)
+  const film = new Film()
+  for (let step = 0; step < hz * 110 && !s.fillEmpty; step++) {
+    if (s.canFill) s.chargeFill()
+    if (s.ears >= .42) s.equalize()
+    s.tick(1 / hz, true)
+    film.take(s, s.cycle)
+  }
+  assert(s.d > 50 && s.d < 60 && s.eqLocked && s.mouthfill === 0)
+  const before = [s.d, s.equalized, s.eqCount, s.lastEq, s.eqProgress]
+  const stopTime = s.t
+  s.events.length = 0
+  // Neither repeated input nor automatic EQ can fall back to regular EQ.
+  s.assist = hz === 120
+  for (let i = 0; i < 3 * hz; i++) {
+    assert.equal(s.chargeFill(), false)
+    assert.equal(s.equalize(), false)
+    s.tick(1 / hz, true)
+    film.take(s, s.cycle)
+    assert(s.ears >= 1 && s.mouthfill === 0 && s.v === 0)
+    assert.deepEqual([s.d, s.equalized, s.eqCount, s.lastEq, s.eqProgress], before)
+  }
+  assert(!s.events.includes('eq') && s.stress > 2.9)
+  const replay = timeline({ code: s.code, site: 0, target: s.target, film: film.frames })
+  const copy = dive('CWT', s.target, false, 0)
+  replay.sample(copy, stopTime + 1)
+  assert(copy.fillEmpty && copy.eqLocked && copy.recordedLock && copy.fillPercent === 0)
+  replay.sample(copy, s.fillTime + 1)
+  assert(!copy.fillEmpty && !copy.recordedLock && copy.mouthfill > 0)
+  if (hz === 30) s.turn()
+  else for (let i = 0; i < 2 * hz && !s.up; i++) s.tick(1 / hz, true)
+  assert(s.up && !s.tag && s.fillStop === 'empty' && !s.eqLocked)
+  for (let i = 0; i < hz * 100 && !s.finished && s.phase !== 'protocol'; i++) s.tick(1 / hz, true)
+  for (const signal of [0,1,2]) s.signal(signal)
+  assert(s.card === 'yellow' && s.reason.includes('Mouthfill depleted'))
+}
+for (const use of [false, true]) {
+  const s = dive('CWTB', 60)
+  for (let i = 0; i < 10000 && !s.eqLocked; i++) {
+    if (s.ears > .71) s.equalize()
+    s.tick(dt, true)
+  }
+  assert(s.eqLocked && !s.fillEmpty && s.canFill && !s.equalize())
+  if (use) {
+    assert(s.chargeFill() && !s.eqLocked && s.mouthfill === 1 && s.stress === 0)
+    for (let i = 0; i < 10000 && s.phase === 'down'; i++) {
+      if (s.ears > .71) s.equalize()
+      s.tick(dt, true)
+    }
+    assert(s.phase === 'plate')
+  } else {
+    for (let i = 0; i < 5 * steps && !s.up; i++) s.tick(dt, true)
+    assert(s.up && s.fillStop === 'missed' && !s.tag)
+  }
+}
+// A near-empty charge cannot pay a full EQ, regenerate on a reversal,
+// or sneak onto the plate in the final movement step.
+for (const failAtTap of [true, false]) {
+  const s = dive('VWT', 55)
+  s.t = 35
+  s.d = s.target - .001
+  s.eqProgress = 2
+  assert(s.chargeFill())
+  s.v = 1.6
+  s.mouthfill = failAtTap ? .02 : .0000001
+  if (failAtTap) assert(!s.equalize())
+  s.tick(dt, false)
+  assert(s.fillEmpty && s.eqLocked && !s.eqCount && !s.tag)
+  s.d -= 2
+  s.tick(dt, false)
+  assert(s.fillEmpty && !s.equalize())
+}
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'SKA', 'NLT']) {
+  for (const assist of [false, true]) {
+    const target = range(code, sites[0].limit)[1]
+    const s = dive(code, target, assist, 0)
+    for (let i = 0; i < 250 * steps && s.phase === 'down'; i++) {
+      if (!assist && s.fillDue) s.chargeFill()
+      if (!assist && s.ears > .7) s.equalize()
+      s.tick(dt, true)
+    }
+    assert(s.phase === 'plate' && s.fillTime > 0 && s.mouthfill > 0, code + ' ' + target + ' m')
+  }
+}
+console.log('PASS · Empty and skipped charges, forced turns, final step, replay and 14 maximum-depth descents')
 const d = dive('CWT', 40, false, 2)
 assert.equal(d.site.limit, 40)
 assert.equal(layerName(d.site, 26), 'Fresh water')
@@ -88,7 +176,9 @@ d.d = 5
 assert(d.buoyancy > 20)
 d.d = 20
 assert(d.buoyancy < 0)
+d.t = 20 // sample an actual turn after the entry animation
 d.turn()
+assert.equal(d.phase, 'up')
 d.v = 0
 d.motion(dt, 0)
 assert(d.v > 0, 'Turning below neutral must not trigger an automatic float')

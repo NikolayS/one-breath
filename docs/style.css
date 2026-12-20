@@ -4308,6 +4308,9 @@ header nav [data-do="shop"].active:after { content:none }
   background:#045257ef;
   color:#caffe9;
 }
+#hud #mouthfill.low { border-color: #ffcf69; color: #ffda87; }
+#mouthfill.low #fillBar {background: #ffcf69}
+#hud #mouthfill.empty { border-color: #ff927c; color: #ffaf9e; background: #421d24de; }
 #fillBar {position:absolute;left:0;bottom:0;height:3px;background:#6cf2dd}
 #mouthfill:not([hidden]) + #glideMeter {display:none}
 @media (max-width:960px) {#mouthfill {width:160px;font-size:13px}}

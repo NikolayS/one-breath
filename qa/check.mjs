@@ -60,6 +60,7 @@ export function run(
   const d = new Dive(opts)
   d.start()
   for (let i = 0; i < 1250 * hz && !d.finished; i++) {
+    if (d.fillDue && scenario !== 'miss') d.chargeFill()
     if ((d.ears > 0.73 || d.check > 0) && scenario !== 'miss') d.equalize()
     if (
       d.phase === 'plate' ||

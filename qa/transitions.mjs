@@ -51,6 +51,7 @@ for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'SKA', 'NLT']) {
         held = d.up || d.d < 14 || d.v < 0.4 || seed() > 0.68
         nextPress = d.elapsed + 0.25 + 1.6 * seed()
       }
+      if (d.fillDue) d.chargeFill()
       if (d.phase === 'down' && (d.t >= nextEq || d.ears > 0.88)) {
         d.equalize()
         nextEq = d.t + 0.41 + seed() * (n % 3 === 1 ? 0.31 : 4.36)

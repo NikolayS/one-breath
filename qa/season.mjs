@@ -68,6 +68,7 @@ while (performance.now() - start < duration * 1000) {
         delay = s.elapsed + 0.32
         previous = s.phase
       }
+      if (s.fillDue) s.chargeFill()
       if (s.ears > 0.78 || s.check > 0) {
         if (!touch) touch = s.elapsed + 0.24
         if (s.elapsed >= touch) {

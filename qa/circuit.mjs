@@ -108,6 +108,7 @@ for (let n = 0; seconds() < duration; n++) {
         d.signal(d.protocol)
         delay = d.elapsed + 0.41 + rng() * 0.45
       }
+      if (d.fillDue) d.chargeFill()
       if (d.ears > 0.7 || d.check > 0) {
         if (!wait) wait = d.elapsed + (0.13 + rng() * 0.2) * rate
         if (d.elapsed >= wait) {

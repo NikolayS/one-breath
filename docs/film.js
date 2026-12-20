@@ -21,6 +21,7 @@ export class Film {
     if (
       prev &&
       (prev[13] ?? null) === d.fillTime &&
+      !!prev[17] === d.eqLocked &&
       (prev[16] ?? null) === (d.plantDepth == null ? null : Math.round(d.plantDepth * 1000)) &&
       prev[6] === p &&
       prev[8] === Math.round(d.lastEq * 100) &&
@@ -43,13 +44,15 @@ export class Film {
       // Older tapes always animate the right hand (0..100). A negative
       // value stores the same blend for a left-hand FIM pinch.
       d.pinchSide === -1 ? -1 - Math.round(d.pinchFrom * 100) : Math.round((d.pinchFrom || 0) * 100),
-      ...(d.fillTime == null && !d.freefall && d.plantDepth == null
+      ...(d.fillTime == null && !d.freefall && d.plantDepth == null && !d.eqLocked
         ? []
         : [
             d.fillTime,
-            Math.round(100 * d.mouthfill),
+            d.fillPercent,
             Math.round(100 * d.freefall),
-            ...(d.plantDepth == null ? [] : [Math.round(d.plantDepth * 1000)]),
+            ...(d.plantDepth == null && !d.eqLocked ? [] :
+              [d.plantDepth == null ? null : Math.round(d.plantDepth * 1000)]),
+            ...(d.eqLocked ? [1] : []),
           ]),
     ])
   }
@@ -106,6 +109,9 @@ export function inspect(s, frames, second) {
   s.pinchFrom = (s.pinchSide < 0 ? -1 - pinchFrame[12] : pinchFrame[12] || 0) / 100
   s.turnAt = f[9] / 100
   s.tag = !!f[10]
+  // Old films could keep equalizing at zero. Only show a lock that
+  // actually occurred in the recorded dive.
+  s.recordedLock = !!f[17]
   s.fillTime = f[13] ?? null
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
@@ -116,7 +122,7 @@ export function demo(code, site, target, perks, system) {
   let phase = 0,
     inside = 0
   for (let i = 0; i < 105000 && !d.finished && d.phase !== 'protocol'; i++) {
-    if (d.canFill) d.chargeFill()
+    if (d.fillDue) d.chargeFill()
     if (d.ears > 0.71 || d.check > 1) d.equalize()
     if (d.phase === 'plate' || d.phase === 'wall') {
       inside += 1 / 90
@@ -538,8 +544,10 @@ export function playFilm(host, state, log, done, bindSound) {
           ? s.rules.name + ' · ' + s.surfaceTime.toFixed(1) + ' s at surface'
           : (log.blackout || log.intervention) && now >= duration - 0.18
             ? (log.blackout ? 'Blackout' : 'Dive stopped') + ' · safety intervention'
-            : s.fillTime != null && s.phase === 'down'
-              ? 'Mouthfill · ' + Math.round(s.mouthfill * 100) + '%'
+            : s.recordedLock && s.phase === 'down'
+              ? (s.fillEmpty ? 'Mouthfill empty · EQ locked' : 'Mouthfill required · EQ locked')
+              : s.fillTime != null && s.phase === 'down'
+              ? 'Mouthfill · ' + s.fillPercent + '%'
               : log.coast && now >= log.coast.start && now < log.coast.end
                 ? 'Gliding · ' + (now - log.coast.start).toFixed(1) + ' s'
                 : Math.round(s.energy) + '% reserve',

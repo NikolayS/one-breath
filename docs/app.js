@@ -953,7 +953,7 @@ const controls = [
   ],
   [
     'Q',
-    'Mouthfill is a game resource on depth targets from 35 m. Two well-timed equalizations unlock one charge. Use it to slow the gauge. Automatic equalization handles this for you.',
+    'On targets of 35 m or more, two well-timed equalizations unlock one mouthfill. Use it when the button lights up. Pressure and each EQ drain the charge. At zero, EQ locks and the descent stops. Automatic equalization manages the same charge.',
   ],
   [
     'Reserve',
@@ -1583,16 +1583,19 @@ function drawHud() {
   $('#index').style.top = clamp((sta ? d.t : d.d) / d.target) * 100 + '%'
   $('#secondaryGauge').hidden = protocol || ready || count
   const ears = phase === 'down'
-  const charge=$('#mouthfill')
-  charge.hidden= !d.deepEvent || !ears
+  const charge = $('#mouthfill')
+  const locked = d.eqLocked
+  charge.hidden = !d.deepEvent || !ears
   if (!charge.hidden) {
-    const used=d.fillTime != null
-    charge.disabled=d.assist || !d.canFill
-    charge.classList.toggle('available',d.canFill&&!d.assist)
-    setText('fillText',used ? 'Mouthfill · '+Math.ceil(d.mouthfill*100)+'%' :
-      d.canFill ? (touchHints.matches?'Mouthfill':'Q · Mouthfill') :
-      d.assist ? 'Mouthfill · Auto' : 'Mouthfill · '+d.eqProgress+'/2')
-    $('#fillBar').style.width=(100*(used?d.mouthfill:d.eqProgress/2))+'%'
+    const used = d.fillTime != null
+    charge.disabled = d.assist || !d.canFill
+    charge.classList.toggle('available', d.fillDue && !d.assist)
+    charge.classList.toggle('empty', d.fillEmpty)
+    charge.classList.toggle('low', used && !d.fillEmpty && d.mouthfill <= 0.2)
+    setText('fillText', used ? 'Mouthfill · ' + d.fillPercent + '%' :
+      d.assist ? 'Mouthfill · Auto' : d.canFill
+        ? (touchHints.matches ? 'Mouthfill' : 'Q · Mouthfill') : 'Mouthfill · ' + d.eqProgress + '/2')
+    $('#fillBar').style.width = (100 * (used ? d.mouthfill : Math.min(d.eqProgress / 2, 1))) + '%'
   }
   setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Recovery' : 'Effort')
   const level = sta ? d.focus : ears ? d.ears : d.recover ? d.energy / 100 : d.load
@@ -1605,7 +1608,7 @@ function drawHud() {
           ? 'Steady'
           : 'Drift'
       : ears
-        ? d.assist
+        ? locked ? 'Locked' : d.assist
           ? 'Auto'
           : eqWarn
             ? 'EQ now'
@@ -1632,7 +1635,8 @@ function drawHud() {
             ? 'Glide'
             : e.action,
   )
-  setText('eqLabel', sta ? 'Respond' : 'Equalize')
+  setText('eqLabel', sta ? 'Respond' : locked ? 'EQ locked' : 'Equalize')
+  eq.disabled = locked
   setText(
     'turnLabel',
     wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' : plate ? 'Tag & turn' : d.turnPending ? 'Turn queued' : 'Turn early',
@@ -1665,8 +1669,8 @@ function drawHud() {
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
   turn.hidden = protocol || ready || count || d.up || (!pool && d.d < 0.8)
   turn.disabled = !!d.turnPending
-  eq.classList.toggle('alert', eqWarn || d.check > 0)
-  turn.classList.toggle('alert', plate || wall)
+  eq.classList.toggle('alert', !locked && (eqWarn || d.check > 0))
+  turn.classList.toggle('alert', plate || wall || (locked && !d.canFill))
   let title = '',
     hint = ''
   if (ready) {
@@ -1727,14 +1731,25 @@ function drawHud() {
           : d.focus > 0.58
             ? 'Release Space to settle.'
             : 'Keep using short presses.'
+  } else if (locked) {
+    const left = Math.max(1, Math.ceil((4.5 - d.stress) / simRate))
+    title = d.fillEmpty ? 'Mouthfill empty' : d.canFill ? 'Mouthfill required' : 'Mouthfill unavailable'
+    hint = (d.canFill ? (touchHints.matches ? 'Tap Mouthfill.' : 'Press Q to charge.') : 'Press T to turn early.') +
+      ' Automatic turn in ' + left + ' s.'
+  } else if (d.fillDue && !d.assist) {
+    title = 'Mouthfill ready'
+    hint = touchHints.matches ? 'Tap Mouthfill to charge once.' : 'Press Q to charge once.'
   } else if (ears && eqWarn && !d.assist) {
     title = eqStop ? 'Descent paused' : 'Equalize'
     hint = eqStop
       ? 'Tap E now. Automatic turn in ' + Math.ceil((4.5 - d.stress) / simRate) + ' s.'
       : 'Press E before the gauge fills.'
-  } else if (d.canFill && !d.assist && d.opts.mode === 'Training' && d.d < d.target*.8) {
-    title = 'Mouthfill ready'
-    hint = 'Tap Mouthfill once to slow the EQ gauge.'
+  } else if (d.canFill && !d.assist && d.opts.mode === 'Training') {
+    title = 'Mouthfill unlocked'
+    hint = 'Wait for the button to light up. One charge per dive.'
+  } else if (ears && d.fillTime != null && d.mouthfill <= 0.2) {
+    title = 'Mouthfill low'
+    hint = 'At zero, equalization locks and descent stops.'
   } else if (d.drifted) {
     title = 'Floating back up'
     hint = 'The descent lost momentum. Your diver is returning to the buoy.'
@@ -1857,7 +1872,7 @@ function drawHud() {
     $('#trainer').innerHTML = message
     lastPrompt = message
   }
-  $('#trainer').classList.toggle('urgent', (eqWarn && !d.assist) || d.check > 0)
+  $('#trainer').classList.toggle('urgent', locked || (eqWarn && !d.assist) || d.check > 0)
   $('#hud').classList.toggle('protocol', protocol)
   $('#hud').classList.toggle('ready', ready)
   $('#hud').classList.toggle('count', count)
@@ -1957,8 +1972,8 @@ function gameAction(a, b) {
   }
   if (a === 'signal') dive.signal(+b)
   if (a === 'turn') turnDive()
-  if (a === 'eq') dive.equalize()
-  if (a === 'fill') dive.chargeFill()
+  if (a === 'eq' && (!dive.assist || dive.sta)) dive.equalize()
+  if (a === 'fill' && !dive.assist) dive.chargeFill()
   if (a === 'view') setCamera()
   if (a === 'rate') {
     const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
@@ -2007,8 +2022,8 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat) return
   if (k === 'KeyD' && !dive.drift) editAtSurface()
   if (k === 'KeyG' && dive.drift) gameAction('cruise')
-  if (k === 'KeyE') dive.equalize()
-  if (k === 'KeyQ') dive.chargeFill()
+  if (k === 'KeyE') gameAction('eq')
+  if (k === 'KeyQ') gameAction('fill')
   if (k === 'KeyR') gameAction('rest')
   if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()

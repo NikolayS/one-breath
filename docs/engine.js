@@ -198,6 +198,11 @@ export function pinchAmount(d) {
   const activation = mix(start, 1, smooth(t / 0.71)) * (1 - smooth((t - 0.79) / 0.71))
   return activation * (d.up ? 1 - smooth((d.t - d.turnAt) / 0.52) : 1)
 }
+// Game resources for one fictional diver. Pressure and EQ costs are
+// tuned to the game's longest lines, not a depth limit for real divers.
+const ordinaryEqLimit = 4.2
+const eqDebit = 0.05
+const compressionDebit = 0.485
 export class Dive {
   constructor(options) {
     const { code, target, site = {}, perks = {}, mode = 'Training', assist = false } = options
@@ -250,7 +255,8 @@ export class Dive {
     this.eqProgress = 0
     this.fillTime = null
     this.fillDepth = null
-    this.fillPressure = 0
+    this.fillPeak = 0
+    this.fillStop = null
     this.mouthfill = 0
     this.blackout = this.intervention = false
     this.stalled = 0
@@ -382,13 +388,40 @@ export class Dive {
     // real-world depth prescription. Stalling or repeated taps never farm it.
     return this.deepEvent && this.phase === 'down' && this.fillTime == null && this.eqProgress >= 2
   }
+  get fillDue() {
+    // Budget for the remaining pressure rise and several EQ actions.
+    // Keep a margin for the input before ordinary EQ runs out.
+    return this.canFill && this.pressure >= Math.min(ordinaryEqLimit - 0.2, this.pressureAt(this.target) / 3.8)
+  }
+  get fillPercent() {
+    // Only an exhausted charge reads 0%, including in rounded replay frames.
+    return this.mouthfill > 0 ? Math.max(1, Math.ceil(100 * this.mouthfill - 1e-9)) : 0
+  }
+  get fillEmpty() {
+    return this.fillTime != null && this.mouthfill <= 0
+  }
+  get eqLocked() {
+    return this.phase === 'down' && this.deepEvent &&
+      (this.fillTime == null ? this.pressure >= ordinaryEqLimit : this.fillEmpty)
+  }
+  spendFill(pressure, debit = 0) {
+    // Only new pressure consumes volume. Bobbing up and down cannot
+    // regenerate the charge, and each accepted input draws from it.
+    const extra = Math.max(0, pressure - this.fillPeak)
+    this.fillPeak = Math.max(this.fillPeak, pressure)
+    this.mouthfill = Math.max(0, this.mouthfill - extra * compressionDebit - debit)
+    if (this.fillEmpty) {
+      this.v = 0
+      this.ears = 1
+    }
+  }
   chargeFill() {
     if (!this.canFill) return false
     this.fillTime = this.t
     this.fillDepth = this.d
-    this.fillPressure = Math.log(this.pressure)
+    this.fillPeak = Math.log(this.pressure)
     this.mouthfill = 1
-    this.equalized = this.fillPressure
+    this.equalized = this.fillPeak
     this.ears = this.stress = 0
     this.cue('fill')
     return true
@@ -397,11 +430,15 @@ export class Dive {
     if (this.phase === 'static' && this.check > 0) {
       this.check = 0
       this.cue('good')
-      return
+      return true
     }
-    if (this.phase !== 'down' || this.t - this.lastEq < 0.45) return
-    if (this.ears >= 0.39) this.eqProgress++
-    this.equalized = Math.log(this.pressure)
+    if (this.phase !== 'down' || this.eqLocked || this.t - this.lastEq < 0.45) return false
+    const pressure = Math.log(this.pressure)
+    if (this.fillTime != null) {
+      this.spendFill(pressure, eqDebit)
+      if (this.fillEmpty) return false
+    } else if (this.ears >= 0.39) this.eqProgress++
+    this.equalized = pressure
     this.ears = 0
     this.pinchFrom = pinchAmount(this)
     if (this.e.style === 'pull' && this.pinchFrom === 0) {
@@ -414,6 +451,7 @@ export class Dive {
     this.eqCount++
     this.stress = 0
     this.cue('eq')
+    return true
   }
   turn() {
     if (this.phase === 'down' && !this.sled && this.t < 2.34) {
@@ -423,6 +461,7 @@ export class Dive {
       return
     }
     if (this.phase === 'plate' || (this.phase === 'down' && this.d > 0.8)) {
+      if (this.eqLocked) this.fillStop = this.fillEmpty ? 'empty' : 'missed'
       this.turnPending = false
       this.tag = this.phase === 'plate'
       this.phase = 'up'
@@ -473,7 +512,10 @@ export class Dive {
     this.protocol++
     if (this.surfaceAccepted) {
       if (this.progress + 0.001 < this.target || (!this.pool && !this.tag))
-        this.finish('yellow', this.pool ? 'Surfaced before the target.' : 'Early turn • no tag returned.')
+        this.finish('yellow', this.pool ? 'Surfaced before the target.' :
+          this.fillStop === 'empty' ? 'Early turn · Mouthfill depleted. Equalization was unavailable.' :
+          this.fillStop === 'missed' ? 'Early turn · No mouthfill charge at the pressure stop.' :
+          'Early turn • no tag returned.')
       else if (this.faults > 0)
         this.finish(
           'yellow',
@@ -707,23 +749,21 @@ export class Dive {
     if (this.pool) dv += drag * 0.37 * (1 - power)
     this.v = clamp(this.v + dt * dv, -2.6, 2.9)
     if (this.phase === 'down') {
-      if (this.assist && this.canFill) this.chargeFill()
+      if (this.assist && this.fillDue) this.chargeFill()
       const pressure = Math.log(this.pressure)
-      // A finite charge slows the meter as pressure builds. Depletion is
-      // continuous, and regular EQ stays available through the entire descent.
-      if (this.fillTime != null) this.mouthfill = clamp(1 - (pressure - this.fillPressure) * 0.834)
+      if (this.fillTime != null) this.spendFill(pressure)
       const relief = 1 + 0.95 * smooth(this.mouthfill / 0.33)
-      this.ears = Math.max(0, (pressure - this.equalized) / (this.eqWindow * relief))
-      if (this.ears >= 0.76 && this.assist) this.equalize()
+      this.ears = this.eqLocked ? 1 : Math.max(0, (pressure - this.equalized) / (this.eqWindow * relief))
+      if (this.ears >= 0.76 && this.assist && !this.eqLocked) this.equalize()
       if (this.ears >= 1) {
-        this.v = Math.min(0.012, this.v)
+        this.v = 0
         this.stress += dt
         if (this.stress > 4.5) {
           this.faults++
           this.cue('warning')
           this.turn()
-          return
         }
+        return
       }
       // A missed start used to pin the athlete upside down at one metre.
       // Give a new stroke time to catch, then carry the drift into a turn.
@@ -738,6 +778,18 @@ export class Dive {
       }
     }
     this.d += dt * this.v
+    if (this.phase === 'down' && this.deepEvent) {
+      // Resolve depletion at the new position before handing out a tag
+      // or accepting keyboard input between two simulation ticks.
+      this.d = Math.min(this.target, this.d)
+      if (this.fillTime != null) this.spendFill(Math.log(this.pressure))
+      if (this.eqLocked) {
+        this.v = 0
+        this.ears = 1
+        this.best = Math.max(this.best, this.d)
+        return
+      }
+    }
     if (this.phase === 'swim') {
       this.d = clamp(this.d, 0, this.target)
       if (this.d >= this.target) {
