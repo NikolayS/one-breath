@@ -1,4 +1,4 @@
-import { SurfacePlan, planEditor } from './at-buoy.js'
+import { SurfacePlan, planEditor, rigLabel } from './at-buoy.js'
 import { SurfaceSwim } from './drift.js'
 import { prepareDiver, beatPhase, breathingRate, stateLabel } from './vitals.js'
 import { watchPlay } from './play-focus.js'
@@ -540,7 +540,7 @@ function setup(first = true) {
       '</label>' +
       '<p class="sub">' +
       e.desc +
-      '</p>' +
+      '</p>' + rigLabel(e, null, icon) +
       '<fieldset class="ruleChoice"><legend>Surface protocol</legend>' +
       ['AIDA', 'CMAS'].map(name => {
         const system = rulesFor(name)
@@ -1070,11 +1070,12 @@ async function applyAtSurface(plan) {
     save()
     drawHud()
     onAir()
-    const changedFins = next.gear.stowed?.id !== before.gear.stowed?.id || next.e.style !== before.e.style
-    const item = changedFins && gear.find(g => g.id === next.gear.stowed?.id)
+    const oldItem = before.gear.stowed?.id
+    const item = gear.find(g => g.id === next.gear.stowed?.id && g.id !== oldItem)
     const target = next.code + ' · ' + pretty(next.code, next.target)
-    notify(item ? item.name + (next.pool ? ' left at the wall' : ' clipped to the buoy') :
-      changedFins && plan.fins ? target + ' · ' + plan.fins.name : target)
+    const fitting = before.e.lanyard !== next.e.lanyard ? ' · Lanyard at ' + next.e.lanyard : ''
+    notify(item ? item.name + (next.pool ? ' left at the wall' : ' clipped to the buoy') + fitting :
+      target + fitting + (plan.fins && oldItem === plan.fins.id ? ' · ' + plan.fins.name : ''))
   } catch (error) {
     console.error(error)
     notify('Couldn’t change the dive. Please try again.')

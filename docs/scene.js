@@ -838,13 +838,15 @@ export class DiveScene {
     root.updateMatrixWorld()
     if (!pool) {
       const arm = body.arms[0]
-      const wrist = arm.end.getWorldPosition(this.watch)
+      arm.end.getWorldPosition(this.watch)
       root.localToWorld(this.palm.copy(arm.fingers[2][1].pos))
-      this.ring.position.y = clamp(wrist.y + 0.17, -d.target + 0.12, -0.32)
       // The equipment close-up omits the foreground line and its fittings.
       this.lineGroup.visible = !this.followFin
-      this.cord.visible = this.ring.visible = !this.followFin && !d.drift
-      if (this.cord.visible) this.cord.follow(arm.mount, this.ring.position.y)
+      this.cord.visible = this.ring.visible = !this.followFin && !!body.linePoint
+      if (this.cord.visible) {
+        const eye = body.lineFittings[body.linePoint].eye
+        this.cord.follow(eye, this.ring, d, up ? u : 0, rest)
+      }
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
       if (d.tag) carryTag(this.returnTag, body, atTurn)

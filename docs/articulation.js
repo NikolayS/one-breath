@@ -84,7 +84,8 @@ function lowerBody(body, p) {
     // remain crossed under their own momentum until the knees tuck.
     const trail = p.pull ? (1 - turn) * (1 - pose) * (1 - entry) * (1 - p.reach) * (0.96 + 0.04 * p.flow) : 0
     const hip =
-      trail * (0.043 + s * 0.103) +
+      // Cross with the cuffed ankle on the line side of the other shin.
+      trail * (0.043 - s * 0.103) +
       fin * travel +
       recovery * (0.59 + 0.26 * p.drift) +
       0.056 +
@@ -286,6 +287,13 @@ function stroke(arm, p) {
     path.lerp(high, Math.max(1 - flex(f, 0.034, 0.106), recover))
     path.z += 0.23 * arc
     path.x -= s * 0.064 * arc
+    // The lead angles across the right hip as the no-fins swimmer
+    // moves out to the float. Recover the wrist outside that span.
+    if (s < 0 && p.arrival) {
+      const clear = pulse(f, .24, .355, .54, .735) * smooth(p.arrival / .62)
+      path.x -= 0.25 * clear
+      path.z -= 0.14 * clear
+    }
     hand.copy(high).lerp(path, power)
     stretch = 1 - power * (1 - recover) * (0.5 - 0.5 * cos(pullAngle))
     // Keep a re-started stroke in front of the shoulders.

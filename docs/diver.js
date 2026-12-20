@@ -2,7 +2,7 @@ import { waterline, signals, duckDive } from './surface.js'
 import { restPhase, recoveryPhase } from './vitals.js'
 import { Suit } from './suit.js'
 import { articulate, limb } from './articulation.js'
-import { accessories, batch, finBoot } from './hardware.js'
+import { accessories, batch, finBoot, fitLanyard } from './hardware.js'
 import * as T from './assets/three.module.min.js'
 import { Monofin } from './monofin.js'
 import { compactFloat } from './float-fit.js'
@@ -174,6 +174,7 @@ export class Athlete {
   animate(pose) {
     articulate(this, pose)
     this.waist.visible = !pose.pool
+    fitLanyard(this, pose.lanyard)
   }
   firstPerson(enabled) {
     this.head.visible = !enabled
@@ -218,6 +219,7 @@ export function strokePose(d, cycle, time) {
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   return {
     style: d.e.style,
+    lanyard: d.drift ? undefined : d.e.lanyard,
     freefall: smooth(d.freefall || 0) * smooth((d.target - d.d - 1) / 1.25),
     cheek:
       d.fillTime == null || surface

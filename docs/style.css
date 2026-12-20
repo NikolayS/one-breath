@@ -4717,14 +4717,27 @@ header nav [data-do="shop"].active:after { content:none }
 .finChoice button[aria-pressed=true] { background: var(--aqua); color: var(--ink); }
 #planKit > div { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 700; }
 #planKit svg { color: var(--aqua); }
-#planNote { font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: -7px; }
+.planDetails { margin-top: -7px; }
+.rigLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #c3dce6;
+}
+.rigLabel svg, .rigLabel b { color: var(--aqua); }
+.rigLabel span { font-weight: 500; }
+.setupFields .rigLabel { margin-top: -12px; padding: 0; }
+#planNote { font-size: 14px; line-height: 1.45; color: var(--muted); }
 #setPlan { min-height: 48px; font-size: 16px; }
 #setPlan:disabled { background: #335567; color: #c5e1ea; opacity: .82; }
 @media (max-width: 380px) {
   #trainer .planButton { font-size: 14px; gap: 6px; padding-inline: 9px; }
   #trainer .planButton b { font-size: 14px; padding-left: 7px; }
   .surfacePlan .modal { padding: 14px; }
-  .finChoice button, .planTarget strong { font-size: 13px; }
+  .finChoice button, .planTarget strong, .rigLabel { font-size: 13px; }
   #planAim { min-width: 69px; font-size: 21px; }
 }
 @media (max-height: 570px) and (min-width: 650px) {

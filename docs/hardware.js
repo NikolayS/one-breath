@@ -470,6 +470,57 @@ function instruments(body) {
     batch(carrier, sea)
   }
 }
+// The safety harness sits above the ballast belt. Its release and line
+// eye move with the pelvis, independently of the breaststroke arm cycle.
+function lineFitting(body, point) {
+  const { sea, kit } = body
+  const hip = point === 'waist'
+  const mount = hip ? group(body.waist, 0, .057, 0) : group(body.root)
+  const tape = sea.mat(kit.strap || 0x274153, .28, .04)
+  const black = sea.mat(0x0b1520, .44)
+  const steel = sea.mat(0xb9c8d2, 1, .19)
+  const radius = hip ? .156 : .036
+  const depth = hip ? .11 : .05
+  const height = hip ? .033 : .044
+  const band = cyl(mount, tape, 0, 0, 0, radius, height, radius + .003, hip ? 40 : 24)
+  band.scale.z = depth / radius
+  for (const side of [-1,1]) {
+    const rim = cyl(mount, black, 0, side * height / 2, 0, radius + .003 - .0015 * side, .004)
+    rim.scale.z = depth / radius
+  }
+  const angle = hip ? -.54 : -.42
+  const keeper = group(mount, radius * sin(angle), 0, depth * cos(angle))
+  keeper.rotation.y = Math.atan2(sin(angle) * depth, cos(angle) * radius)
+  cube(keeper, black, 0, 0, 0, .043, height + .005, .012)
+  cube(keeper, steel, 0, 0, .007, .026, .016, .006)
+  cube(keeper, tape, .019, -.008, .009, .011, .028, .003)
+  const ring = mesh(keeper, new T.TorusGeometry(.014, .003, 7, 16), steel, 0, 0, .018)
+  ring.rotation.x = PI / 2
+  const eye = group(keeper, 0, 0, .032)
+  batch(mount, sea)
+  return { mount, eye }
+}
+
+const upShin = V(0, 1, 0)
+const shinAxis = V()
+export function fitLanyard(body, point) {
+  const fittings = body.lineFittings
+  if (point !== body.linePoint) {
+    if (body.linePoint) fittings[body.linePoint].mount.visible = false
+    body.linePoint = point
+    if (!point) return
+    const fitting = fittings[point] ??= lineFitting(body, point)
+    fitting.mount.visible = true
+  }
+  if (point === 'ankle') {
+    // Follow the lower leg, not the foot which rotates as the toes point.
+    const leg = body.legs[0]
+    const mount = fittings.ankle.mount
+    shinAxis.subVectors(leg.b, leg.c).normalize()
+    mount.quaternion.setFromUnitVectors(upShin, shinAxis)
+    mount.position.set(-.009, .068, -.006).applyQuaternion(mount.quaternion).add(leg.c)
+  }
+}
 export function accessories(body) {
   const { sea, kit } = body
   body.head = group(body.root)
@@ -479,6 +530,9 @@ export function accessories(body) {
   body.neck = group(body.root)
   belt(body)
   instruments(body)
+  const mount = body.arms[0].mount
+  body.lineFittings = { wrist: { mount, eye: group(mount, -.059, 0, 0) } }
+  mount.visible = false
   if (kit.collar) {
     const c = mesh(
       body.neck,

@@ -6,7 +6,7 @@ export const slots = [
   ['Masks', 'Low-volume mask', 'eq', 16, 'Depth events'],
   ['Wetsuits', 'Reef 3 mm', 'eff', 12, 'All events'],
   ['Computers', 'Basic timer', 'pace', 20, 'All events'],
-  ['Lanyards', 'Wrist lanyard', 'glide', 5, 'Depth events'],
+  ['Lanyards', 'Training lanyard', 'glide', 5, 'Depth events'],
   ['Nose clips', 'Standard clip', 'eff', 6, 'Pool events'],
   ['Belts', 'Rubber belt', 'eff', 10, 'Depth events'],
   ['Neck weights', 'Pool collar', 'glide', 10, 'Pool distance and speed'],

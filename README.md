@@ -45,6 +45,8 @@ The time of each public reading is shown in UTC. An estimate displays the time y
 
 [Join the buoy at Cenote Angelita](https://nikolays.github.io/one-breath/#surface-2). Before **Take one breath**, tap **Depth & fins** or press **D** to change the target or discipline. You can stay reclined. Choose bifins, a monofin or no fins, then pick a model you own. Removing fins clips them to the buoy. The dive line, plate, stroke and equipment update together. A different target or discipline on a World tour stage starts a training dive.
 
+The **Lanyard** row previews where the cable will attach. The game uses a wrist cuff for CWT and CWTB, an ankle cuff for FIM and a separate waist harness for CNF. These choices draw on the [Molchanovs equipment guide](https://oceansailing.meder.hu/wp-content/uploads/2025/09/szabadtudos_merules.pdf#page=107) and [Octopus CNF harness](https://www.octopusfreediving.com/products/red-cnf-lanyard-100cm). Exhibition dives keep the wrist cuff. Pool events and detached swims have no line connection. The cable animation is visual and does not model real equipment loads.
+
 During a surface swim you can plan a change and select **Return to buoy & apply**. The swimmer returns for the gear before the switch. In the competition pool, use **Dive & fins** for distance or time and collect gear at the wall.
 
 Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
@@ -250,6 +252,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 - `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
 - `node qa/arch.mjs` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
 - `node qa/broadcast.mjs` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
+- `node qa/lanyard.mjs` checks the active fitting, cable endpoints, slider travel and clearance from the diver’s animated body through changes at the buoy, turns and recovery.
 - `node qa/float.mjs` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
 - `node qa/emergence.mjs` checks the diver and camera together through the last four seconds of ascent, with angled views, both float sizes and finishes at both ends of a pool. It also checks blade clearance around the line during the turn.
 - `node qa/eyes.mjs` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.

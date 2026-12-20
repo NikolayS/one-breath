@@ -22,6 +22,7 @@ export function raceClock(t) {
 }
 export const events = {
   CWTB: {
+    lanyard: 'wrist',
     name: 'Constant weight bifins',
     style: 'bi',
     speed: 1.23,
@@ -31,6 +32,7 @@ export const events = {
     desc: 'Use two separate blades and an alternating flutter kick. No pulling on the line to gain depth.',
   },
   CWT: {
+    lanyard: 'wrist',
     name: 'Constant weight',
     style: 'mono',
     speed: 1.38,
@@ -40,6 +42,7 @@ export const events = {
     desc: 'Swim with fixed ballast. This event uses a single blade and a wave that travels from the torso to the fin.',
   },
   FIM: {
+    lanyard: 'ankle',
     name: 'Free immersion',
     style: 'pull',
     speed: 1.15,
@@ -49,6 +52,7 @@ export const events = {
     desc: 'No fins. Travel hand over hand on the rope, gliding between pulls.',
   },
   CNF: {
+    lanyard: 'waist',
     name: 'Constant weight no fins',
     style: 'bare',
     speed: 1.07,
@@ -58,6 +62,7 @@ export const events = {
     desc: 'A breaststroke pull, a frog kick and a glide. No fins or propulsion from the line.',
   },
   VWT: {
+    lanyard: 'wrist',
     name: 'Variable weight',
     style: 'bi',
     speed: 1.26,
@@ -68,6 +73,7 @@ export const events = {
     show: true,
   },
   NLT: {
+    lanyard: 'wrist',
     name: 'No limits',
     style: 'sled',
     speed: 1.8,
@@ -78,6 +84,7 @@ export const events = {
     show: true,
   },
   SKA: {
+    lanyard: 'wrist',
     name: 'Skandalopetra',
     style: 'stone',
     speed: 1.48,

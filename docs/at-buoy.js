@@ -4,6 +4,15 @@ import { strokeControl } from './glide.js'
 
 const finSlot = code => ({ bi: 0, mono: 1 }[events[code].style] ?? -1)
 const finName = item => item.brand + ' · ' + item.name
+const fittings = { wrist: 'Wrist', ankle: 'Ankle', waist: 'Waist harness' }
+export function rigLabel(event, previous, icon) {
+  if (!event.lanyard) return ''
+  const prior = previous?.lanyard
+  const change = prior && prior !== event.lanyard
+  return '<div class="rigLabel">' + icon('link', 17) + 'Lanyard' +
+    (change ? '<span>' + fittings[prior] + ' →</span>' : '') +
+    '<b>' + fittings[event.lanyard] + '</b></div>'
+}
 const tags = ['Bifins', 'Monofin', 'No fins']
 const barefoot = {
   CNF: 'Breaststroke and glide',
@@ -107,7 +116,8 @@ export function planEditor(plan, ui, commit) {
     '<div class="spread sub" id="planEnds"></div></div>' +
     '<div role="group" aria-label="Fin type" class="finChoice">' +
     tags.map((name, i) => '<button data-slot="' + (i === 2 ? -1 : i) + '">' + name + '</button>').join('') +
-    '</div><div id="planKit"></div><div id="planNote" aria-live="polite"></div>' +
+    '</div><div id="planKit"></div><div class="planDetails" aria-live="polite">' +
+    '<div id="planRig"></div><div id="planNote"></div></div>' +
     '<button id="setPlan" class="primary full"></button></div>')
   sheet.classList.add('surfacePlan')
   const q = id => sheet.querySelector('#' + id)
@@ -134,6 +144,7 @@ export function planEditor(plan, ui, commit) {
   function refresh() {
     const [lo, hi, step] = plan.limits
     q('planDiscipline').value = plan.code
+    q('planRig').innerHTML = rigLabel(events[plan.code], d.e, icon)
     q('planUnits').textContent = 'Target ' + units(plan.code).toLowerCase()
     Object.assign(slider, { min: lo, max: hi, step })
     slider.hidden = q('planEnds').hidden = lo === hi
