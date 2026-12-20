@@ -16,7 +16,7 @@ import {depthPanel, drawMap} from './bathymetry.js'
 import { communities } from './communities.js'
 import { GameHistory, address, route, athleteSlug, recordAddress, setupAddress, shopAddress } from './routes.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
-import { signals, waterline } from './surface.js'
+import { advanceRest, signals, waterline } from './surface.js'
 import { layerName } from './layers.js'
 import { strokeControl } from './glide.js'
 import { legTimes, legStart, previousDive, paceAt, splitCard } from './pace.js'
@@ -25,7 +25,7 @@ import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, restoreProfile, saveProfile } from './profile.js'
 import { asset } from './media.js'
 import { icon, hydrate } from './icons.js'
-import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget } from './engine.js'
+import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.js'
 import { sites, tour, guide, links, wisdom } from './world.js'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies, studioTiles } from './equipment.js'
@@ -1015,6 +1015,7 @@ const views = ['Track', 'Chase', 'First person', 'Broadcast']
 const keycap = (x) => '<kbd>' + x + '</kbd>'
 const controls = [
   ['D', 'Open Depth & gear. You can also select CWTB, CWT, CNF or FIM right at the buoy. In free swim, return to the buoy or wall to apply a change.'],
+  ['S', 'Use your snorkel to float face down at the buoy or in free swim. Press S again to lift your head.'],
   ['R', 'Recline at the buoy. Press again to sit up, or take one breath to return upright and start the dive.'],
   [
     'Swim',
@@ -1026,7 +1027,7 @@ const controls = [
   ],
   [
     'Q',
-    'On depth targets of ' + mouthfillTarget + ' m or more, two well-timed equalizations unlock Mouthfill. Tap the lit button or press Q once, even with automatic EQ. Pressure and each EQ drain the charge. An empty charge stops the descent.',
+    'On depth targets of ' + mouthfillTarget + ' m or more, two well-timed equalizations unlock Mouthfill. Tap the lit button or press Q before EQ locks, even with automatic EQ. A missed or depleted charge ends the descent.',
   ],
   [
     'Endurance',
@@ -1367,6 +1368,7 @@ async function start(floating = false) {
       btn('thrust', keycap('Space') + '<span id="act"></span>', 'primary', 'id="thrust"') +
       btn('cruise', keycap('G') + '<span id="cruiseLabel">Cruise</span>', 'secondary', 'id="cruise" aria-keyshortcuts="G" hidden') +
       btn('rest', '<span id="restLabel"></span>', 'secondary', 'id="rest" aria-keyshortcuts="R" hidden') +
+      btn('snorkel', '<span id="snorkelLabel">Snorkel</span>', 'secondary', 'id="snorkel" aria-keyshortcuts="S" hidden') +
       btn('detach', '<span id="floatLabel"></span>', 'secondary', 'id="detach" hidden') +
       btn('eq', keycap('E') + '<span id="eqLabel"></span>', 'secondary', 'id="eq"') +
       btn('turn', keycap('T') + '<span id="turnLabel"></span>', 'secondary', 'id="turn"') +
@@ -1483,8 +1485,7 @@ function loop(ts) {
     dt = Math.min(0.16, elapsed)
   lastFrame = ts
   if (dive.phase === 'ready' && !scene.framing) {
-    const shift = dive.reclining ? dt / 2.13 : -dt / (dive.drift ? 0.92 : 1.52)
-    dive.rest = clamp((dive.rest || 0) + shift)
+    advanceRest(dive, dt)
     prepareDiver(dive, dt)
   }
   if (dive.drift && dt > 0 && !scene.framing && modal !== 'surfacePlan') {
@@ -1492,6 +1493,10 @@ function loop(ts) {
     scene.yaw = s.advance(dt, held, scene.yaw)
     if (s.done) {
       dive.drift = null
+      if (dive.pool) {
+        dive.snorkeling = false
+        dive.snorkel = 0
+      }
       powerUp()
       scene.reset()
       hudPrep = ''
@@ -1773,9 +1778,10 @@ function drawHud() {
     const used = d.fillTime != null
     charge.disabled = !d.canFill
     charge.classList.toggle('available', d.fillDue)
-    charge.classList.toggle('empty', d.fillEmpty)
+    charge.classList.toggle('empty', locked)
     charge.classList.toggle('low', used && !d.fillEmpty && d.mouthfill <= 0.2)
-    setText('fillText', used ? 'Mouthfill · ' + d.fillPercent + '%' : d.canFill
+    setText('fillText', used ? 'Mouthfill · ' + d.fillPercent + '%' :
+      locked ? 'Mouthfill missed' : eqStop ? 'Equalize first' : d.canFill
       ? (touchHints.matches ? 'Charge mouthfill' : 'Q · Charge mouthfill') : 'Mouthfill · ' + d.eqProgress + '/2 EQ')
     // Unlock progress is not a charge. Keep the bar empty until the player fills it.
     $('#fillBar').style.width = (100 * d.mouthfill) + '%'
@@ -1843,6 +1849,9 @@ function drawHud() {
     cruise.setAttribute('aria-pressed', String(away.cruise))
     setText('cruiseLabel', away.cruise ? 'Stop' : 'Cruise')
   }
+  $('#snorkel').hidden = !ready || (pool && !away) || !!away?.returning
+  $('#snorkel').setAttribute('aria-pressed', String(!!d.snorkeling))
+  setText('snorkelLabel', d.snorkeling ? 'Head up' : 'Snorkel')
   $('#rest').hidden = !ready || !!away || pool
   $('#rest').setAttribute('aria-pressed', String(!!d.reclining))
   setText('restLabel', d.reclining ? 'Sit up' : 'Recline')
@@ -1856,7 +1865,7 @@ function drawHud() {
   turn.hidden = protocol || ready || count || d.up || (!pool && d.d < 0.8)
   turn.disabled = !!(d.turnPending || d.tagQueued)
   eq.classList.toggle('alert', !locked && (eqWarn || d.check > 0))
-  turn.classList.toggle('alert', plate || d.canQueueTag || wall || (locked && !d.canFill))
+  turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked)
   let title = '',
     hint = ''
   if (ready) {
@@ -1879,7 +1888,7 @@ function drawHud() {
             d.code === 'FIM' ? 'Tap Pull for one long pull and glide. Hold to alternate hands.' :
             'After the countdown, tap or hold to swim.') + (d.assist ? '' : ' Tap E to equalize.')
   } else if (count) {
-    title = d.count > 2.56 ? 'Surface preparation' : 'Final breath'
+    title = d.count <= 2.56 ? 'Final breath' : d.snorkel && d.count <= snorkelLead(d.snorkel) ? 'Lift head · release snorkel' : 'Surface preparation'
     hint = d.strokes?.queued ? 'First stroke queued' : 'Breathe normally. Only your diver holds their breath.'
   } else if (protocol) {
     title = d.rules.name + ' · Surface protocol'
@@ -1936,8 +1945,8 @@ function drawHud() {
             : 'Keep using short presses.'
   } else if (locked) {
     const left = Math.max(1, Math.ceil((4.5 - d.stress) / simRate))
-    title = d.fillEmpty ? 'Mouthfill empty' : d.canFill ? 'Mouthfill required' : 'Mouthfill unavailable'
-    hint = (d.canFill ? (touchHints.matches ? 'Tap Charge mouthfill.' : 'Press Q to charge.') : 'Press T to turn early.') +
+    title = d.fillEmpty ? 'Mouthfill empty' : 'Mouthfill missed'
+    hint = (touchHints.matches ? 'Tap Turn early.' : 'Press T to turn early.') +
       ' Automatic turn in ' + left + ' s.'
   } else if (d.fillDue) {
     title = 'Mouthfill ready'
@@ -2081,6 +2090,7 @@ function drawHud() {
         ' m · Buoy ' + metres + ' m'
       : metres + (pool ? ' m from start' : ' m from buoy'))
   }
+  if (ready && d.snorkeling && !away) hint = 'Floating face down. Your diver will sit up before the final breath.'
   const edit = ready && !away?.returning && !d.changing
   const planLabel = pool ? 'Dive & gear' : 'Depth & gear'
   const direct = edit && !pool && !away
@@ -2201,7 +2211,14 @@ function gameAction(a, b) {
     return
   }
   if (a === 'rest' && dive.phase === 'ready' && !dive.drift && !dive.pool) {
+    dive.snorkeling = false
     dive.reclining = !dive.reclining
+    drawHud()
+    return
+  }
+  if (a === 'snorkel' && dive.phase === 'ready' && (!dive.pool || dive.drift) && !dive.drift?.returning) {
+    dive.reclining = false
+    dive.snorkeling = !dive.snorkeling
     drawHud()
     return
   }
@@ -2259,6 +2276,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'KeyG' && dive.drift) gameAction('cruise')
   if (k === 'KeyE') gameAction('eq')
   if (k === 'KeyQ') gameAction('fill')
+  if (k === 'KeyS') gameAction('snorkel')
   if (k === 'KeyR') gameAction('rest')
   if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()
@@ -2315,6 +2333,7 @@ function recordDive() {
     lighting: state.lighting,
     film: film.frames,
     rest: d.rest || undefined,
+    snorkel: d.snorkel || undefined,
     weather: d.site.weather,
     surface:
       film.frames.at(-1)?.[6] === 6

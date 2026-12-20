@@ -53,7 +53,7 @@ for (const code of disciplines) for (const assist of [false, true]) {
         }
         if (s.eqLocked) {
           stop ??= s.d
-          assert(s.canFill && !s.equalize() && s.v === 0 && s.d === stop)
+          assert(!s.canFill && !s.fillDue && !s.chargeFill() && !s.equalize() && s.v === 0 && s.d === stop)
         } else if (!assist && s.ears > .72) s.equalize()
         if (outcome === 'turn-before-lock' && s.phase === 'down' && s.d >= 28) s.turn()
         if (s.up) turned ??= s.best
@@ -196,33 +196,48 @@ for (const hz of [30, 90, 120]) {
   for (const signal of [0,1,2]) s.signal(signal)
   assert(s.card === 'yellow' && s.reason.includes('Mouthfill depleted'))
 }
-for (const use of [false, true]) {
+for (const manualTurn of [false, true]) {
   const s = dive('CWTB', 60)
+  const film = new Film()
   for (let i = 0; i < 10000 && !s.eqLocked; i++) {
     if (s.ears > .71) s.equalize()
     s.tick(dt, true)
+    film.take(s, s.cycle)
   }
-  assert(s.eqLocked && !s.fillEmpty && s.canFill && !s.equalize())
-  if (use) {
-    assert(s.chargeFill() && !s.eqLocked && s.mouthfill === 1 && s.stress === 0)
-    for (let i = 0; i < 10000 && s.phase === 'down'; i++) {
-      if (s.ears > .71) s.equalize()
-      s.tick(dt, true)
-    }
-    assert(s.phase === 'plate')
-  } else {
-    for (let i = 0; i < 5 * steps && !s.up; i++) s.tick(dt, true)
-    assert(s.up && s.fillStop === 'missed' && !s.tag)
+  assert(s.eqLocked && s.eqProgress >= 2 && !s.fillEmpty)
+  const stop = s.t
+  for (let i = 0; i < steps; i++) {
+    assert(!s.canFill && !s.fillDue && !s.chargeFill() && !s.equalize())
+    s.tick(dt,true)
+    film.take(s,s.cycle)
   }
+  assert(s.fillTime == null && !s.mouthfill && s.stress >= .99)
+  const replay = timeline({ code: s.code, site: 1, target: s.target, film: film.frames })
+  const copy = dive('CWTB',60)
+  replay.sample(copy,stop+.5)
+  assert(copy.recordedLock && !copy.chargeFill())
+  s.d -= 2
+  assert(s.eqLocked && !s.chargeFill() && !s.equalize())
+  if (manualTurn) s.turn()
+  else for (let i = 0; i < 5 * steps && !s.up; i++) s.tick(dt, true)
+  assert(s.up && s.fillStop === 'missed' && !s.tag)
+}
+for (const offset of [-.001, 0, .001]) {
+  const s = dive('CWT', 60, false, 0)
+  s.eqProgress = 2
+  s.d = (s.eqLimit - 1) * 10 + offset
+  assert.equal(s.chargeFill(), offset < 0)
 }
 // A near-empty charge cannot pay a full EQ, regenerate on a reversal,
 // or sneak onto the plate in the final movement step.
 for (const failAtTap of [true, false]) {
   const s = dive('VWT', 55)
   s.t = 35
-  s.d = s.target - .001
+  s.d = 15
   s.eqProgress = 2
   assert(s.chargeFill())
+  s.d = s.target - .001
+  s.fillPeak = s.equalized = Math.log(s.pressure)
   s.v = 1.6
   s.mouthfill = failAtTap ? .02 : .0000001
   if (failAtTap) assert(!s.equalize())

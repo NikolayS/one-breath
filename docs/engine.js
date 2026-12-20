@@ -9,6 +9,10 @@ import { bottomRig } from './tether.js'
 import { legacySwimKit } from './eyewear.js'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.js'
 const bottomTimeout = 6
+// Allow time to lift the face and let go of the mouthpiece before inhaling.
+// Replay uses the same lead-in, including dives started mid-roll.
+export const snorkelRelease = 1.94
+export const snorkelLead = (amount = 0) => 2.68 + snorkelRelease * amount
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
 export const smooth = (t) => {
@@ -506,6 +510,7 @@ export class Dive {
       this.trace[0][2] = this.entryReserve
       this.urge = this.peakUrge = .54 * (1 - this.energy / 100)
     }
+    this.count = Math.max(this.count, snorkelLead(this.snorkel))
     this.phase = 'count'
   }
   cue(sound) {
@@ -517,7 +522,8 @@ export class Dive {
   get canFill() {
     // Fictional game unlock. Two scored EQ inputs earn one charge, with no
     // real-world depth prescription. Stalling or repeated taps never farm it.
-    return this.deepEvent && this.phase === 'down' && this.fillTime == null && this.eqProgress >= 2
+    return this.deepEvent && this.phase === 'down' && this.fillTime == null &&
+      this.eqProgress >= 2 && !this.eqLocked && this.ears < 1
   }
   get fillDue() {
     // Budget for the remaining pressure rise and several EQ actions.
@@ -532,8 +538,11 @@ export class Dive {
     return this.fillTime != null && this.mouthfill <= 0
   }
   get eqLocked() {
+    // Crossing the pressure limit without a charge closes both controls.
+    // Include the current step before best is updated and keep the lock
+    // if the diver drifts shallower during the same descent.
     return this.phase === 'down' && this.deepEvent &&
-      (this.fillTime == null ? this.pressure >= this.eqLimit : this.fillEmpty)
+      (this.fillTime == null ? this.pressureAt(Math.max(this.best, this.d)) >= this.eqLimit : this.fillEmpty)
   }
   spendFill(pressure, debit = 0) {
     // Only new pressure consumes volume. Bobbing up and down cannot

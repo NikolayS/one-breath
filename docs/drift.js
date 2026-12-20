@@ -345,6 +345,7 @@ export class SurfaceSwim {
     this.speed = mix(this.speed, moving, 1 - Math.exp(-dt * 7.4))
     const turnRate = wrap(this.heading - lastHeading) / dt
     const limit = Math.min(this.trimLimit(this.heading), this.trimLimit(this.heading + turnRate * 0.18))
+    this.clearance = mix(this.clearance ?? 1, limit, 1 - Math.exp(-dt * (limit < this.clearance ? 10 : 3)))
     const desired = Math.min(limit, Math.sqrt(this.speed) * smooth(this.speed / 0.084))
     const response = limit < this.trim ? 9 : desired > this.trim ? 4.2 : 2.35
     const nextTrim = mix(this.trim, desired, 1 - Math.exp(-dt * response))
@@ -388,10 +389,15 @@ export function driftPose(world, pose, root, t, swell) {
   pose.cycle = s.cycle
   pose.trim = s.trim * k
   pose.bank = s.lean * k
-  const pitch = -0.07 + pose.trim * 1.535
+  // Pitch the body independently of propulsion. Near an obstacle the
+  // feet dip below it while the neck keeps the mask directed downwards.
+  const prone = pose.snorkel || 0
+  const dip = .76 * (1 - (s.clearance ?? 1)) * k * prone
+  const pitch = mix(-.07 + pose.trim * 1.535, 1.456, prone) - dip
+  pose.tuckHead = dip
   // Track travel at the neck. If we move the belt along that path instead,
   // the head slides backward half a metre as the legs settle on a stop.
-  const trail = 0.646 * sin(1.55 * pose.trim)
+  const trail = 0.646 * sin(1.55 * mix(pose.trim, 1, prone) - dip)
   root.position.x = mix(root.position.x, s.x - trail * sin(s.heading), k)
   root.position.z = mix(root.position.z, s.z - trail * cos(s.heading), k)
   root.position.y = mix(root.position.y, -0.493 + 0.014 * sin(t * 2.25) + 0.026 * pose.breath + swell, k)
@@ -410,10 +416,11 @@ export function driftPose(world, pose, root, t, swell) {
 export function floatHead(body, pose, swell) {
   const head = body.suit.bones.Head
   const mouth = head.point(head.start.clone().set(0, 0.648, 0.11)).applyQuaternion(body.root.quaternion)
-  const air = 0.135 - 0.059 * pose.trim + 0.017 * pose.breath - 0.016 * pose.flow * cos(pose.cycle * 2 * PI)
+  const raised = 0.135 - 0.059 * pose.trim + 0.017 * pose.breath - 0.016 * pose.flow * cos(pose.cycle * 2 * PI)
+  const air = mix(raised, -.076 + .009 * pose.breath, pose.snorkel || 0)
   body.root.position.y = mix(body.root.position.y, swell + air - mouth.y, smooth(pose.drift / 0.5))
 }
-export function driftCamera(world) {
+export function driftCamera(world, prone = 0) {
   const { camera: cam, dive: d, player, pitch } = world
   const s = d.drift,
     home = player.root.position,
@@ -427,7 +434,7 @@ export function driftCamera(world) {
     // Interpolate toward a fixed orientation. Steering a moving target
     // across the opposite meridian would reverse the shortest arc.
     const basis = s.from?.away === 1 ? (s.from.landing ?? s.gaze) : 0
-    const tilt = clamp(-0.146 + pitch * 0.83, -1.12, 0.75)
+    const tilt = clamp(-.146 + pitch * .83 - .92 * prone, -1.12 - .32 * prone, .75)
     const before = cam.quaternion.clone()
     cam.position.copy(player.head.localToWorld(home.clone().set(0, 0.096, 0.155)))
     cam.up.set(0, 1, 0)
@@ -496,7 +503,7 @@ export function driftCamera(world) {
   const x = anchor.x - r * dx + dz * offset,
     z = anchor.z - r * dz - dx * offset
   const y = mix(
-    clamp(0.66 + 0.24 * close + .39 * travel + pitch * 0.78 + 0.022 * sin(world.time * 1.55), 0.24, 1.48),
+    clamp(0.66 + 0.24 * close + .39 * travel + .36 * prone + pitch * 0.78 + 0.022 * sin(world.time * 1.55), 0.24, 1.48),
     0.99 + 0.19 * pitch,
     tight,
   )
@@ -517,8 +524,8 @@ export function driftCamera(world) {
   cam.fov = mix(cam.fov, cam.aspect < 0.75 ? 59 : 48, k)
   cam.updateProjectionMatrix()
 
-  const lead = mix(0.83 + 0.38 * close, 0.49, tight)
-  const side = (0.26 + close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.36 * widen) * (1 - tight)
+  const lead = mix(0.83 + 0.38 * close, 0.49, tight) - .84 * prone
+  const side = (.26 * (1 - .86 * prone) + close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.36 * widen) * (1 - tight)
     - (d.pool ? 0 : .308 * travel)
   cam.lookAt(
     aim.lerp(

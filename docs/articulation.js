@@ -66,7 +66,7 @@ function lowerBody(body, p) {
   const snap = (mono ? 0.16 : 0.105) + 0.067 * load
   const coast = p.flow * (1 - power) * (1 - entry) * (1 - turn)
   const tuck = turn * 0.82 + (p.duck ? 0 : entry * 0.94)
-  const floating = pose * (1 - p.trim)
+  const floating = pose * (1 - p.trim) * (1 - p.snorkel)
   const sink = floating * 0.47 * (1 - p.rest * 0.72)
   const frog = p.frog
   const recovery = !frog && (bare || kicking) ? power * pulse(f, 0.37, 0.605, 0.632, 0.82) : 0
@@ -218,7 +218,7 @@ function upperBody(body, p) {
   const pitch = (lag, gain) => arch - wave * gain * sin(p.trunkPhase + lag) - 0.043 * pose
   // Let the rib cage follow a glance toward the safety diver. The
   // shoulder stays mobile while the far hand supports the torso.
-  const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) : 0
+  const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) * (1 - p.snorkel) : 0
   const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
   const yaw =
     rock + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
@@ -247,7 +247,7 @@ function upperBody(body, p) {
     0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98) + 0.131 * pulse(p.acknowledge, 0.59, 0.87, 0.89, 1.27)
   const chin =
     nod -
-    1.27 * p.trim +
+    1.27 * p.trim * (1 - p.snorkel) + .073 * p.snorkel + p.tuckHead +
     .27 * p.watch +
     0.061 +
     0.29 * entry +
@@ -256,7 +256,7 @@ function upperBody(body, p) {
     0.086 * power -
     0.064 * pose -
     0.135 * reach -
-    0.13 * p.breath -
+    0.13 * p.breath * (1 - p.snorkel) -
     0.072 * p.rest
   Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw + look * 0.5, -0.17 * p.bank * p.trim))
   Head.child(
@@ -459,6 +459,9 @@ function stroke(arm, p) {
     idle.z += 0.076 * fold
     restingHand.lerp(idle, p.drift)
   }
+  if (p.snorkel)
+    restingHand.lerp(V(s * (.36 + .057 * scull), .032, .17 + .03 * sin(time * 1.7)),
+      p.snorkel * (s > 0 ? 1 : p.drift) * (1 - p.trim))
   if (p.rest && s > 0)
     restingHand.lerp(V(0.41 + 0.059 * scull, 0.023, 0.075 + 0.028 * sin(time * 1.71)), p.rest)
   // Break streamline with the free arm first. Sweep out into a scull
@@ -556,7 +559,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const { Head, Spine2 } = body.suit.bones
   const { pose, remove, signal, eq, turn, reach, time, pool, entry } = p
   const { hand, stretch, grip, open, sweep } = stroke(arm, p)
-  const clipGrip = s === p.clipSide ? p.clipGrip : 0
+  const clipGrip = s > 0 && p.tubePoint ? p.grasp : s === p.clipSide ? p.clipGrip : 0
+  const contactPoint = p.tubePoint || body.clipMount?.position
   const pinch = clipGrip || (s === p.pinchSide ? eq * (s < 0 ? 1 - reach : 1) : 0)
   const ok = s > 0 ? signal : 0
   const lift = smooth((remove - 0.39) / 0.46)
@@ -616,6 +620,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     pole.y -= 0.63 * sin(PI * pose) * (1 - release)
     pole.x -= 0.41 * sin(PI * pose) * (1 - release)
     if (p.rest) pole.applyAxisAngle(X, 1.19 * p.rest)
+    if (p.snorkel) pole.applyAxisAngle(X, -1.5 * p.snorkel)
   }
   // Lead with the elbow, following an arc around the shoulder. Lerping
   // straight from the buoy through the shoulder made the elbow whip round.
@@ -676,7 +681,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (pinch > 0) {
     const aim = Head.point(V(s * 0.079, 0.605, 0.251))
     if (clipGrip) {
-      aim.add(body.clipMount.position).sub(Head.point(V(0, .703, .195)))
+      aim.add(contactPoint).sub(Head.point(V(0, .703, .195)))
       pole.lerp(V(s * .52, -1, .13), clipGrip)
     }
     target.lerp(aim, pinch)
@@ -839,7 +844,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
-    const offset = body.clipMount.position.clone().sub(grip).multiplyScalar(flex(clipGrip, .4, 1))
+    const offset = contactPoint.clone().sub(grip).multiplyScalar(flex(clipGrip, .4, 1))
     if (correction) offset.add(correction)
     return arms(body, arm, p, offset, pass + 1)
   }
@@ -980,6 +985,8 @@ export function articulate(body, params) {
     trim: params.trim || 0,
     bank: params.bank || 0,
     rest: params.rest || 0,
+    snorkel: params.snorkel || 0,
+    tuckHead: params.tuckHead || 0,
     freefall: params.freefall || 0,
     pinchSide: params.pinchSide || 1,
     rope: params.rope,
@@ -1061,6 +1068,13 @@ export function articulate(body, params) {
   p.press = p.drift ? p.trim * pulse(p.f, .09, .29, .4, .6) : 0
   body.suit.uniforms.cheek.value = params.cheek || 0
   upperBody(body, p)
+  // Use the same thumb/index contact solver as the nose clip. Follow
+  // the lower elbow of the snorkel, including while seeking a replay.
+  if (params.grasp && body.tube) {
+    p.grasp = params.grasp
+    p.tubePoint = V(.079,.013,.138).applyQuaternion(body.tube.quaternion).add(body.tube.position)
+      .applyQuaternion(body.head.quaternion).add(body.head.position)
+  }
   if (body.clipMount) positionClip(body, p, params.unclip || 0)
   const lift = smooth((remove - 0.39) / 0.46)
   body.facegear.visible = mask

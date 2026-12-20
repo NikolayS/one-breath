@@ -4589,6 +4589,7 @@ header nav [data-do="shop"].active:after { content:none }
 #hud.drifting #thrust[data-steer=left]::before {opacity:1;transform:rotate(45deg) scale(1.35)}
 #hud.drifting #thrust[data-steer=right]::after {opacity:1;transform:rotate(-135deg) scale(1.35)}
 @media (min-width:566px) {#hud.drifting #thrust {padding-inline:32px}}
+#hud.ready #snorkel[aria-pressed=true],
 #hud.ready #rest[aria-pressed=true] {border-color:var(--aqua);color:var(--aqua)}
 @media (max-width:404px) {
   #hud.ready .command:has(#rest:not([hidden])) button {padding-inline:8px;font-size:13px}
@@ -4605,6 +4606,24 @@ header nav [data-do="shop"].active:after { content:none }
   #hud.drifting.ready .command button {padding-inline:9px;font-size:13px}
   #hud.drifting #thrust {min-width:93px}
   #hud.drifting #cruise {min-width:65px}
+}
+
+@media (max-width: 680px) {
+  #hud.ready .command:has(#snorkel:not([hidden])) {
+    width: min(540px, 100vw - 16px);
+    gap: 5px;
+  }
+  #hud.ready .command:has(#snorkel:not([hidden])) button {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+    min-width: 0;
+    font-size: clamp(11px, 3.35vw, 14px);
+    white-space: nowrap;
+  }
+  #hud.ready .command:has(#snorkel:not([hidden])) kbd {display: none}
+  #hud.drifting.ready .command:has(#snorkel:not([hidden])) #thrust {padding-inline: 22px}
+  #hud.drifting #thrust::before {left: 7px}
+  #hud.drifting #thrust::after {right: 7px}
 }
 
 /* The mouthfill charge takes the glide meter's place during a deep descent. */

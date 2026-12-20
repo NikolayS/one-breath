@@ -1,5 +1,6 @@
 import * as T from './assets/three.module.min.js'
 import { common, vertex, vec, mesh, cyl, group, line, ell, V, connect } from './ocean.js'
+import { asset } from './media.js'
 import { batch } from './hardware.js'
 import { smooth } from './engine.js'
 import { floatCover, coreFloat, coreSection } from './float-fit.js'
@@ -13,26 +14,29 @@ function printing(compact) {
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#fff'
   ctx.textAlign = 'center'
-  ctx.font = compact ? 'bold 43px Arial, sans-serif' : '900 italic 58px Arial, sans-serif'
+  // Keep the same two curves as the menu. Each texel spans more
+  // fabric vertically than horizontally, so pre-stretch the print.
+  const print = new T.CanvasTexture(canvas)
+  const mark = document.querySelector('.logo img') || new Image()
+  const paint = () => {
+    ctx.font = '800 ' + (compact ? 32 : 52) + 'px Manrope, Arial, sans-serif'
+    const width = Math.min(compact ? 306 : 387, ctx.measureText('ONE BREATH').width)
+    const h = compact ? 32 : 49
+    const w = h * (compact ? 2.38 : 1.94)
+    const left = 512 - (width + 15 + w) / 2
+    ctx.drawImage(mark, left, compact ? 475 : 433, w, h)
+    ctx.fillText('ONE BREATH', left + w + 15 + width / 2, compact ? 502 : 477, width)
+    print.needsUpdate = true
+  }
+  if (!mark.src) mark.src = asset('assets/mark.svg')
+  if (mark.complete && mark.naturalWidth) paint()
+  else mark.addEventListener('load', paint, { once: true })
   if (compact) {
-    // On the smaller cover, leave the outer face clear except for seam
-    // tape and the two rows of stitching. Use original game markings.
-    ctx.fillText('ONE BREATH', 512, 494)
     for (const y of [22, 468]) {
       ctx.fillRect(0, y, 1024, 3)
       for (let x=0;x<1024;x+=14) ctx.fillRect(x,y+5,9,1)
     }
   } else {
-    ctx.fillText('ONE BREATH', 533, 480)
-    ctx.lineWidth = 7
-    ctx.strokeStyle = '#fff'
-    ctx.beginPath()
-    ctx.arc(278, 458, 23, 0.17 * Math.PI, 1.83 * Math.PI)
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.moveTo(255, 459)
-    ctx.bezierCurveTo(271, 441, 286, 476, 303, 455)
-    ctx.stroke()
     ctx.fillRect(0, 411, 1024, 4)
     ctx.fillRect(0, 422, 1024, 1.6)
     for (let j = 0; j < 1024; j += 16) ctx.fillRect(j, 416, 10, 1.2)
@@ -45,7 +49,6 @@ function printing(compact) {
       }
     }
   }
-  const print = new T.CanvasTexture(canvas)
   print.wrapS = T.RepeatWrapping
   print.anisotropy = 4
   return print
@@ -67,7 +70,7 @@ void main(){
  #ifndef COMPACT
  if(p.x>3. && p.y>.84 && u>.066 && u<.94)u=max(.065,u-.204);
  #endif
- float ink=texture2D(printTex,vec2(u,1.-p.y)).r;
+ float ink=texture2D(printTex,vec2(u,1.-p.y)).a;
  vec2 fil=vUv*vec2(1792.,448.);
  float close=1.-smoothstep(.21,.73,length(fwidth(fil)));
  float weave=sin(6.28318*fil.x)*sin(6.28318*fil.y);

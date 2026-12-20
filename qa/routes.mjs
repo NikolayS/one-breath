@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { GameHistory, route, address, shopAddress } from '../docs/routes.js'
 import { sites } from '../docs/world.js'
 import { communities } from '../docs/communities.js'
@@ -244,3 +245,14 @@ for (const invalid of [
 ])
   assert.equal(route('#setup?' + invalid, 0, sites), null)
 console.log('PASS · ' + setups + ' shared setup limits and public settings')
+
+// The gallery and handbook are playable entry points. Check the same hash
+// the browser sees, including query parameters in HTML image links.
+for (const file of ['README.md', 'HANDBOOK.md']) {
+  const doc = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+  const examples = [...doc.matchAll(/https:\/\/nikolays\.github\.io\/one-breath\/(#[^\s)"]+)/g)]
+  assert(examples.length, file)
+  for (const [, hash] of examples)
+    assert(route(hash.replaceAll('&amp;', '&'), 0, sites), file + ' · invalid deep link ' + hash)
+  console.log(file, examples.length, 'playable links')
+}

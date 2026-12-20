@@ -5,7 +5,8 @@
     "type": "git",
     "url": "git+https://github.com/NikolayS/one-breath.git"
   },
-  "version": "5.70.3",
+  "version": "5.71.0",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +14,7 @@
     "test": "node qa/check.mjs && node qa/prices.mjs && node qa/training.mjs && node qa/recovery.mjs && node qa/breath.mjs && node qa/races.mjs && node qa/storage.mjs && node qa/extended.mjs && node qa/reef.mjs && node qa/destinations.mjs && node qa/visibility.mjs && node qa/archive.mjs && node qa/monofin.mjs && node qa/playback.mjs && node qa/glide.mjs && node qa/balance.mjs && node qa/at-buoy.mjs && node qa/lanyard.mjs && node qa/plate.mjs && node qa/ascent.mjs && node qa/cwt.mjs && node qa/cnf.mjs && node qa/arch.mjs && node qa/protocol.mjs && node qa/routes.mjs && node qa/depth-map.mjs && node qa/la-jolla.mjs && node qa/excursion.mjs && node qa/rope-clearance.mjs && node qa/play-focus.mjs && node qa/deep.mjs && node qa/vitals.mjs && node qa/weather.mjs && node qa/field-study.mjs",
     "study": "node qa/field-study.mjs --inventory",
     "check:conditions": "node qa/condition-sources.mjs",
-    "motion": "node qa/animation.mjs 110 && node qa/surface.mjs && node qa/eyes.mjs && node qa/float.mjs && node qa/broadcast.mjs && node qa/entry.mjs && node qa/pool-motion.mjs && node qa/pool-deck.mjs && node qa/rig-audit.mjs --strict && node qa/rise.mjs && node qa/emergence.mjs && node qa/pulls.mjs && node qa/rest.mjs && node qa/interrupt.mjs && node qa/belt.mjs && node qa/worn-kit.mjs && node qa/strap.mjs && node qa/strap.mjs --goggles && node qa/eyewear.mjs && node qa/restart.mjs --strict && node qa/orbit.mjs && node qa/transitions.mjs",
+    "motion": "node qa/animation.mjs 110 && node qa/surface.mjs && node qa/eyes.mjs && node qa/float.mjs && node qa/broadcast.mjs && node qa/entry.mjs && node qa/pool-motion.mjs && node qa/pool-deck.mjs && node qa/rig-audit.mjs --strict && node qa/rise.mjs && node qa/emergence.mjs && node qa/pulls.mjs && node qa/rest.mjs && node qa/snorkel.mjs && node qa/interrupt.mjs && node qa/belt.mjs && node qa/worn-kit.mjs && node qa/strap.mjs && node qa/strap.mjs --goggles && node qa/eyewear.mjs && node qa/restart.mjs --strict && node qa/orbit.mjs && node qa/transitions.mjs",
     "guide": "node qa/guide.mjs",
     "offline": "node qa/offline.mjs"
   }

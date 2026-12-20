@@ -39,6 +39,7 @@ assert(memorial.stories[0][2].startsWith('https://freediving.ru/'))
 assert(data.Records.some(r => r.name === memorial.name && r.tag === 'Historical' && r.details.includes('134 m')))
 const script = '(' + mountGuide.toString() + ')(' + [data, recordNotes, photos].map(json).join(',') + ')'
 const html = read('index.html')
+  .replace('<head>', () => '<head>\n<!-- Original One Breath work\n' + read('../../LICENSE') + '\n-->')
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + styles + '</style>')
   .replace(/<link rel="icon"[^>]*>/, '')
   .replace(/<script type="importmap">[\s\S]*?<\/script>/, '')

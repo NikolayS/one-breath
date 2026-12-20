@@ -2,7 +2,7 @@ import { waterline, signals, duckDive } from './surface.js'
 import { restPhase, recoveryPhase } from './vitals.js'
 import { Suit } from './suit.js'
 import { articulate, limb } from './articulation.js'
-import { accessories, batch, finBoot, fitLanyard } from './hardware.js'
+import { accessories, batch, finBoot, fitLanyard, fitSnorkel } from './hardware.js'
 import * as T from './assets/three.module.min.js'
 import { Monofin } from './monofin.js'
 import { compactFloat } from './float-fit.js'
@@ -189,6 +189,7 @@ export class Athlete {
     accessories(this)
   }
   animate(pose) {
+    fitSnorkel(this, pose.tube || 0)
     articulate(this, pose)
     if (this.kit.suitMm != null) {
       const compression = 1 + 0.6 * ((pose.pressure || 1) - 1)

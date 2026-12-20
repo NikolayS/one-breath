@@ -137,7 +137,7 @@ export class SurfacePlan {
     const stowed = this.stowed
     if (stowed) perks.stowed = stowed
     const next = new Dive({ ...d.opts, ...changes, perks })
-    for (const key of ['rest', 'reclining', 'surfaceWork', 'breathOffset', 'bpm', 'heartBeat', 'heartPhase'])
+    for (const key of ['rest', 'reclining', 'snorkel', 'snorkeling', 'surfaceWork', 'breathOffset', 'bpm', 'heartBeat', 'heartPhase'])
       next[key] = d[key]
     next.strokes = strokeControl(next)
     return { next, changes }

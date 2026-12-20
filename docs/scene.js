@@ -14,7 +14,7 @@ import { flotation } from './buoy.js'
 import { compactFloat, coreFloat } from './float-fit.js'
 import { lanyard, settleRig } from './lanyard.js'
 import { clipRadius } from './tether.js'
-import { waterline } from './surface.js'
+import { waterline, snorkelPose } from './surface.js'
 import { laneMotion, seatAtWall, wallHeading } from './pool-motion.js'
 import { Horizon, pacificSwell } from './horizon.js'
 import { FrameBudget } from './performance.js'
@@ -665,6 +665,11 @@ export class DiveScene {
     const pose = strokePose(d, 0, t)
     const rest = ready && !pool ? smooth(d.rest || 0) * (d.phase === 'count' ? smooth((d.count - 1.31) / 1.66) : 1) : 0
     pose.rest = rest
+    const { prone, tube, grasp } = snorkelPose(d)
+    pose.tube = tube
+    pose.grasp = grasp
+    pose.snorkel = prone
+    pose.mouth = mix(pose.mouth, .22, tube)
     const sway = 0.043 * sin(t * 0.87)
     let tilt = 0
     if (pool) {
@@ -780,6 +785,15 @@ export class DiveScene {
         duck.height = root.position.y - swell(root.position.x, root.position.z)
       }
     }
+    if (prone && !pool) {
+      // Pivot around the shoulder on the buoy. Its hand stays registered
+      // to the same handle even while the legs float up behind the body.
+      const angle = 1.54 * prone
+      root.position.y += .49 * (1 - cos(angle)) + .024 * prone
+      root.position.z -= .484 * sin(angle) * cos(root.rotation.y)
+      root.position.x -= .484 * sin(angle) * sin(root.rotation.y)
+      root.rotation.x += angle
+    }
     if (d.drift) {
       const s = d.drift
       driftPose(this,pose,root,t,pacificSwell(d.site,s.x,s.z,t))
@@ -834,6 +848,7 @@ export class DiveScene {
         }
       }
     }
+    pose.glance *= 1 - .84 * prone
     this.alpha = d.drift?.cycle ?? d.filmPhase ?? d.cycle
     pose.cycle = this.alpha
     if (d.tag && d.up && d.e.lanyard === 'waist') {
@@ -989,7 +1004,7 @@ export class DiveScene {
         const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
         const yaw = pool ? (d.drift ? wallHeading : root.rotation.y) : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
         const pitch = pool ? -0.08 - 0.25 * sin(PI * air) : -0.108 - 1.796 * entry
-        aimPitch(cam, mix(yaw,0,rest), pitch + rest*1.37)
+        aimPitch(cam, mix(yaw,0,rest + prone), pitch + rest*1.37 - 1.1*prone)
         if (!d.drift) {
           cam.rotateY(this.yaw * air)
           cam.rotateX(-clamp(this.pitch, -0.36, 0.64) * air)
@@ -1111,8 +1126,8 @@ export class DiveScene {
       cam.position.copy(camAt)
       cam.lookAt(target)
     }
-    if (shot > 0 && !this.followFin && !first && !airing && !deck) this.surfaceCamera(water, t, target, rest, deckAngle)
-    if (d.drift) driftCamera(this)
+    if (shot > 0 && !this.followFin && !first && !airing && !deck) this.surfaceCamera(water, t, target, rest, deckAngle, prone)
+    if (d.drift) driftCamera(this, prone)
     if (this.drone) runPod(this.drone, path, cam, airing)
     const framing = this.framing
     const zoom = framing?.zoom ?? 1
@@ -1176,7 +1191,7 @@ export class DiveScene {
       }
     }
   }
-  surfaceCamera(water, t, target, rest, deckAngle) {
+  surfaceCamera(water, t, target, rest, deckAngle, prone) {
     const { air, approach, shot } = water
     const { camera: cam, dive: d } = this
     const anchor = this.player.root.position
@@ -1193,8 +1208,8 @@ export class DiveScene {
     const follow = mix(air ** 3.35, air ** 1.45, finish)
     const center = V(
       anchor.x - (d.pool ? 0 : mix(wide ? .48 : .244, wide ? .14 : .056, finish)) * follow,
-      mix(anchor.y, 0.134 + bob + 0.173 * arrival - 0.106*rest, follow),
-      anchor.z - 0.34*rest,
+      mix(anchor.y, 0.134 + bob + 0.173 * arrival - 0.106*rest - .18*prone, follow),
+      anchor.z - 0.34*rest + .32*prone,
     )
     // Split a narrow portrait between the face and the supporting hand.
     // Follow the opposite gutter on alternate lengths, never a mid-lane stop.
@@ -1223,11 +1238,11 @@ export class DiveScene {
       d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, .19, finish)) +
-      (d.drift ? 0 : this.yaw) + 0.74*rest -
+      (d.drift ? 0 : this.yaw) + 0.74*rest + .8*prone -
       0.346 * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest)
     const above = V(
       center.x + sin(orbit) * dist,
-      clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
+      clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + .78*prone + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
     const aim = target.lerp(center, shot)

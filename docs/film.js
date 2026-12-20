@@ -2,7 +2,7 @@ import { clipRecorder } from './record.js'
 import { eliteProfile } from './training.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
-import { Dive, events, clamp, mix, smooth, clock, rulesFor } from './engine.js'
+import { Dive, events, clamp, mix, smooth, clock, rulesFor, snorkelLead } from './engine.js'
 import { sites, tour } from './world.js'
 import { fresh, loadout, gear, slots } from './equipment.js'
 import { sceneSite } from './conditions.js'
@@ -189,7 +189,7 @@ export function demo(code, site, target, perks, system, training, delay = 0, hol
 export function timeline(log) {
   const finish = log.film.at(-1)[0] / 1000
   const hasSurface = log.film.at(-1)[6] === 6 && !log.tryFin
-  const start = log.tryFloat ? -12 : log.tryFin ? 0 : log.mode && log.mode !== 'Training' ? -5 : -3
+  const start = log.tryFloat ? -12 : log.tryFin ? 0 : log.mode && log.mode !== 'Training' ? -5 : -Math.max(3, snorkelLead(log.snorkel))
   const rules = rulesFor(log.system)
   const { seconds, handOnly } = rules
   const wearsClip = !!log.kit?.clip || events[log.code]?.pool
@@ -233,6 +233,7 @@ export function timeline(log) {
     d.deadline = seconds
     d.presentation = d.protocol = 0
     d.rest = log.rest || 0
+    d.snorkel = log.snorkel || 0
     d.clipAt = d.maskAt = d.signalAt = undefined
     d.count = 0
     if (now < 0) {
@@ -612,7 +613,7 @@ export function playFilm(host, state, log, done, bindSound) {
           : (log.blackout || log.intervention) && now >= duration - 0.18
             ? (log.blackout ? 'Blackout' : 'Dive stopped') + ' · safety intervention'
             : s.recordedLock && s.phase === 'down'
-              ? (s.fillEmpty ? 'Mouthfill empty · EQ locked' : 'Mouthfill required · EQ locked')
+              ? (s.fillEmpty ? 'Mouthfill empty · EQ locked' : 'Mouthfill missed · EQ locked')
               : s.atBottomStop ? s.stopLabel
               : s.sinking ? 'Sinking after the turn ↓'
               : s.fillTime != null && s.phase === 'down'

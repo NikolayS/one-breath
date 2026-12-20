@@ -1,4 +1,25 @@
-import { smooth, rulesFor } from './engine.js'
+import { clamp, smooth, rulesFor, snorkelLead, snorkelRelease } from './engine.js'
+
+// A change of side goes through upright. Reversing a half-finished
+// transition continues from the current pose, even when leaving the buoy.
+export function advanceRest(d, dt) {
+  const back = d.reclining && !d.snorkel
+  const front = d.snorkeling && !d.rest
+  d.rest = clamp((d.rest || 0) + (back ? dt / 2.13 : -dt / (d.drift ? 0.92 : 1.52)))
+  d.snorkel = clamp((d.snorkel || 0) + (front ? dt / 2.32 : -dt / snorkelRelease))
+}
+
+export function snorkelPose(d) {
+  let f = d.snorkel || 0
+  if (d.phase === 'count') f = Math.min(f, clamp((d.count - snorkelLead()) / snorkelRelease))
+  else if (d.phase !== 'ready') f = 0
+  if (d.pool) f *= smooth((d.drift?.away || 0) / .8)
+  return {
+    tube: smooth(f / .3),
+    grasp: smooth(f / .12) * (1 - smooth((f - .3) / .23)),
+    prone: smooth((f - .28) / .72),
+  }
+}
 
 // All action stamps are seconds remaining on the game clock. Key presses
 // count immediately. Overlapping gestures play in order on the animation clock.

@@ -114,6 +114,8 @@ export function loadout(state, ev, site = sites[state.site] || sites[0]) {
     bifinVariant: ev.style === 'bi' ? Number(set[0].id.split('-')[1]) : null,
     buoy: [0xff5527, 0xffdf12, 0xff651c][set[10].model] ?? set[10].color,
     buoyModel: set[10].model,
+    snorkelColor: set[11].price ? set[11].color : 0x42dfd3,
+    snorkelModel: set[11].model,
     suit: set[3].color,
     watch: set[4].price ? set[4].color : 0xffc435,
     ...eyewear(set[2], set[6], ev.pool),

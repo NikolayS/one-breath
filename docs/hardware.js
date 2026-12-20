@@ -402,6 +402,44 @@ export function faceShell(shell, sea, kit) {
     7,
   )
 }
+// The open end faces aft when upright. Rolling forward takes it above
+// the water. Build just once, and only for a diver actually using it.
+export function fitSnorkel(body, amount) {
+  if (!amount) {
+    if (body.tube) body.tube.visible = false
+    return
+  }
+  if (!body.tube) {
+    const { sea, kit } = body
+    const mount = body.tube = group(body.head)
+    const soft = sea.mat(0x14212b, .46)
+    const tube = sea.mat(kit.snorkelColor ?? 0x42dfd3, .52, .06)
+    const lip = sea.mat(0xff913f, .54, .14)
+    const high = kit.snorkelModel === 2 ? .176 : .151
+    const path = [
+      [-.003,.027,.126], [-.002,.026,.164], [.024,.002,.173],
+      [.079,.013,.138], [.107,.047,.082], [.111,.083,.018],
+      [.111,.119,-.081], [.104,high,-.229],
+    ]
+    ell(mount, soft, -.003,.027,.139, .021,.011,.012)
+    line(mount, soft, .011, path.slice(0,4), 16, 12)
+    line(mount, tube, .013, path.slice(3), 24, 12)
+    ell(mount, tube, .079,.013,.138, .013,.013,.013)
+    ell(mount, soft, .103,.083,.018, .026,.013,.017)
+    const tip = body.snorkelTip = group(mount, ...path.at(-1))
+    tip.quaternion.setFromUnitVectors(V(0,1,0), tip.position.clone().sub(V(...path.at(-2))).normalize())
+    cyl(tip, lip, 0,-.022,0,.0135,.023)
+    cyl(tip, soft, 0,-.006,0,.014,.009)
+    mesh(tip, new T.TorusGeometry(.0115, .0023, 6, 20), tube).rotation.x = PI/2
+    cyl(tip, sea.mat(0x04090c, .02), 0,-.001,0,.011,.001)
+    batch(mount, sea)
+  }
+  const release = 1 - amount
+  body.tube.visible = true
+  body.tube.rotation.x = -1.03 * release
+  body.tube.position.set(.21 * release, -.34 * release, .18 * release + .038 * sin(PI * release))
+}
+
 function headgear(body) {
   const { sea, kit } = body
   const head = body.head,

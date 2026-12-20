@@ -1,377 +1,98 @@
-# One Breath · Freediving simulator
+<h1 align="center"><img src="docs/assets/mark.svg" width="32" alt=""> One Breath</h1>
 
-[**Play in your browser**](https://nikolays.github.io/one-breath/) · [**Browse the field guide**](https://nikolays.github.io/one-breath/guide/) · [Source on GitHub](https://github.com/NikolayS/one-breath)
+<p align="center">
+  A 3D freediving game for desktop and mobile. Chase a white card or spend the afternoon looking for a sleeping crocodile.
+</p>
 
-Dive at 70 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife at four free-swim sites. Upgrade your equipment with in-game credits. The field guide covers the sites, 571 athletes, 103 equipment brands and 15 disciplines.
+<p align="center">
+  <a href="https://nikolays.github.io/one-breath/"><img src="screenshots/play.svg" width="226" alt="Play in your browser"></a>
+</p>
 
-A single-player Three.js freediving game for WebGL 2 browsers. The default is a 10 m bifins training dive at Dean’s Blue Hole with manual equalization. Choose **How to play → Watch demo** for an orbiting replay. For a gentle first attempt, enable **Automatic equalization** in Dive setup.
+<p align="center">
+  <a href="https://nikolays.github.io/one-breath/#broadcast-0">Watch a dive</a> ·
+  <a href="https://nikolays.github.io/one-breath/#shop">Gear shop</a> ·
+  <a href="https://nikolays.github.io/one-breath/#records">Records</a> ·
+  <a href="https://nikolays.github.io/one-breath/guide/">Field guide</a> ·
+  <a href="HANDBOOK.md">Handbook</a>
+</p>
 
-Breathe normally while playing. The game clock, reserve, pressure warnings, buoyancy, stamina, equipment benefits and judging are simplified for play. Never use the game as a dive plan, breath-hold timer or training program. [DAN freediving safety](https://world.dan.org/alert-diver/article/freediving-safety-awareness/)
+[![Two divers at the orange One Breath buoy off the white sand of Dean’s Blue Hole in the Bahamas](screenshots/deans-blue-hole.jpg)](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10)
 
-## Share a link
+## 🫧 Your first 10 metres
 
-Start with [a 10 m bifins session](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA) or view [your training goals](https://nikolays.github.io/one-breath/#logbook/training). For a more advanced target, open [Angelita at 40 m with a monofin](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA) or [a 75 m CMAS dynamic](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=75&system=CMAS). Change the site, discipline, light, mode or protocol and choose **Copy link** at the bottom of Dive setup. The recipient can review the attempt before starting. Their equipment and local weather choices stay their own. Personal pacer replays open as solo attempts on shared links.
+[Meet your safety diver at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10). The goal is to bring back a tag and earn a white card from the judges.
 
-Choose **Copy link** on a record list, athlete profile or piece of equipment. The address includes the current search and filters. For example, open [women’s AIDA constant weight](https://nikolays.github.io/one-breath/#records?discipline=CWT&federation=AIDA&division=F), [Alexey Molchanov](https://nikolays.github.io/one-breath/#athlete/alexey-molchanov) or [a monofin](https://nikolays.github.io/one-breath/#monofin).
+1. **Take one breath** starts the countdown. Tap **Kick** for one stroke or hold it to swim. Release to glide.
+2. **Equalize** when the gauge turns gold. At the plate, choose **Tag & turn** and swim back up.
+3. **Finish at the surface.** With the default AIDA setup, remove the mask, show the OK sign and say “I’m OK” using the buttons. Then watch your replay.
 
-Copy the address as you navigate. Try [Records](https://nikolays.github.io/one-breath/#records), [Athletes](https://nikolays.github.io/one-breath/#records/athletes), [Gear shop](https://nikolays.github.io/one-breath/#shop), [your equipped gear](https://nikolays.github.io/one-breath/#shop/equipped), [Dive shops and communities](https://nikolays.github.io/one-breath/#guide/communities) or [Deep pools](https://nikolays.github.io/one-breath/#guide/pools). Links open the same section on another device. Your credits, selected kit and logbook stay in your browser.
+On a keyboard, use **Space** to start and kick, **E** to equalize, **T** to turn and **1 → 2 → 3** to finish. Press **C** to change cameras or **M** to mute.
 
-[La Jolla Cove](https://nikolays.github.io/one-breath/#site-30) includes a second [offshore viewpoint toward Children’s Pool](https://nikolays.github.io/one-breath/#site-70). Both count as one passport stamp. The [City of San Diego](https://www.sandiego.gov/lifeguards/beaches/pool) describes the separate beach and its seasonal access restrictions.
+> [!IMPORTANT]
+> Breathe normally while playing. Only the avatar holds its breath. The simulation is for play and cannot tell you how to train, plan a dive or judge a safe surface interval.
 
-The local seafloor chart in Dive setup and [Shores site details](https://nikolays.github.io/one-breath/#info-31) uses the [NOAA San Diego coastal elevation model](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3A3542). The game samples a historical grid about 10 metres apart. Deeper targets move the simulated line from the shelf toward the canyon. These are approximate game positions with invented smaller features. Never use them to navigate.
+## 🌎 Pick a spot
 
-## Field studies
+These are in-game captures. Select a picture to open that session.
 
-In site details, open **Field study · What to look for** to compare the scene with its sources. Try [La Jolla Shores](https://nikolays.github.io/one-breath/#info-31), [Angelita](https://nikolays.github.io/one-breath/#info-2), [Dahab](https://nikolays.github.io/one-breath/#info-1) or [Y-40](https://nikolays.github.io/one-breath/#info-15). The same observations are searchable in the [field guide](https://nikolays.github.io/one-breath/guide/).
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://nikolays.github.io/one-breath/#surface-2?code=FIM&amp;target=10"><img src="screenshots/angelita.jpg" alt="A diver resting face down, snorkel above the green water at Angelita"></a>
+      <br><b>Cenote Angelita · Mexico</b><br>
+      Tap <b>Snorkel</b> to float face down. Leave the buoy and swim toward the fallen tree. Steve is asleep on the log.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://nikolays.github.io/one-breath/#surface-30?code=CWTB&amp;target=15"><img src="screenshots/la-jolla-cove.jpg" alt="Light filtering through the kelp beside the competition line at La Jolla Cove"></a>
+      <br><b>La Jolla Cove · California</b><br>
+      Descend beside the kelp. For a change of scenery, take a camera to <a href="https://nikolays.github.io/one-breath/#swim-31">La Jolla Shores</a> and look for leopard sharks over the sand.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="https://nikolays.github.io/one-breath/#surface-0?code=CWTB&amp;target=25"><img src="screenshots/bifins.jpg" alt="A diver in long bifins descending a white line beside a school of fish"></a>
+      <br><b>Dean’s Blue Hole · Bahamas</b><br>
+      Feel the change from kicking to freefall. Try a second run with fewer strokes and compare your reserve in the logbook.
+    </td>
+    <td valign="top">
+      <a href="https://nikolays.github.io/one-breath/#setup?site=4&amp;code=DYN&amp;target=100&amp;system=AIDA"><img src="screenshots/monofin.jpg" alt="A monofin swimmer gliding below the lane ropes in the competition pool"></a>
+      <br><b>Competition pool · 50 m</b><br>
+      Push off the wall in a monofin, time the turn and glide into the second length. Try to beat your own 100 m.
+    </td>
+  </tr>
+</table>
 
-Compare the [Molchanovs CORE](https://nikolays.github.io/one-breath/#gear/10-2) from the top, side and base. Choose **See it on the water** to watch the same float with the swimmer before spending credits. The game uses the [published cover dimensions](https://www.molchanovs.com/products/core-freediving-buoy) with its own markings and simulated handling.
+## 🐠 Beyond the first dive
 
-The [field study checklist](qa/field-study.md) links to the review scenes and explains how to check scale, lighting, movement and gear contact. Run `npm run study` to list evidence by venue and item.
+- **Build a kit.** Spend earned credits on [gear](https://nikolays.github.io/one-breath/#shop), check [what you’re wearing](https://nikolays.github.io/one-breath/#shop/equipped) and tune suit thickness, ballast and blade stiffness.
+- **Change the rules.** Choose AIDA or CMAS. At the buoy, switch between bifins, monofin, no fins and free immersion. [Compare the disciplines](HANDBOOK.md#no-fins-and-free-immersion) or [swim the Arch in Dahab](https://nikolays.github.io/one-breath/#arch).
+- **Explore the sport.** Browse 70 destinations, [26 deep pools](https://nikolays.github.io/one-breath/#guide/pools), [athlete profiles](https://nikolays.github.io/one-breath/#records/athletes) and [local communities](https://nikolays.github.io/one-breath/#guide/communities). Copy the address to share a site, setup or record.
 
-## Weather, cameras and reports
+No account required. Progress, credits and replays stay in your browser. [Full controls](HANDBOOK.md#controls) · [Surface swimming](HANDBOOK.md#swim-at-the-surface) · [Deep dives](HANDBOOK.md#deep-dives) · [Settings](https://nikolays.github.io/one-breath/#settings)
 
-Open [Shores conditions](https://nikolays.github.io/one-breath/#conditions-31), [Dahab](https://nikolays.github.io/one-breath/#conditions-1) or [Catalina](https://nikolays.github.io/one-breath/#conditions-39). **Use current weather** requests public data for the selected venue. All 44 outdoor views have regional weather. The 33 marine views also request waves and water temperature. Indoor pools stay independent. The game sends the approximate venue coordinates, never your location or the text of a report.
+## 🛠 Run locally
 
-The sky and surface respond to cloud cover, rain, wind, wave direction and period. The camera and float move together on a scaled version of the swell. The regional models cannot resolve every cove, coral barrier or sheltered hole. The numbers are for gameplay. **Reset** restores the venue’s default scene. Fresh data can be reused for 15 minutes, expires after two hours and never changes a dive in progress. A replay keeps the numeric settings recorded at the start.
+Use a WebGL 2 browser. The game ships with Three.js and its assets. With Node.js, npm and Python 3 installed, run the following from the repository root.
 
-- [Open-Meteo weather](https://open-meteo.com/en/docs) and [marine predictions](https://open-meteo.com/en/docs/marine-weather-api) use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Marine inputs include Copernicus Marine Service data. Values are adapted for rendering. This free game uses the [noncommercial service](https://open-meteo.com/en/terms).
-- At the three San Diego views, [NOAA La Jolla station 9410230](https://tidesandcurrents.noaa.gov/stationhome.html?id=9410230) supplies pier wind and water temperature when available. [Scripps Nearshore CDIP 201 via CeNCOOS and NOAA](https://erddap.cencoos.org/erddap/info/edu_ucsd_cdip_201/index.html) provides significant wave height, mean period and direction. The game prefers a fresh sample with passing quality flags and falls back to the marine model. Wave motion is scaled for the camera and the shelter at each venue.
-- [PierViz](https://coollab.ucsd.edu/pierviz/) is the underwater camera at Scripps Pier. Use the [piling diagram](https://coollab.ucsd.edu/pierdistances/) to estimate visibility only when the picture is current. [Scripps surface views](https://scripps.ucsd.edu/piercam) show surf and the shoreline. If the underwater stream is unavailable, **Restore site visibility** clears a previous estimate while keeping your water temperature and wave settings.
-- **Local sources** includes [Just Get Wet’s San Diego reports](https://justgetwet.com/blogs/dive-reports-and-conditions). Check the location, date and actual observations first. A new report page may be waiting for its first readings. Paste a recent observation or edit the fields directly, check the numbers, then choose **Apply estimate**. The game converts feet and Fahrenheit and uses the midpoint of a range. Only the reviewed numbers override the model. Pasted text stays on your device.
+```sh
+npm run dev
+```
 
-The time of each public reading is shown in UTC. An estimate displays the time you entered it. Fragments like `#conditions-31` link to the venue, without private settings or submitted text. A failed connection leaves the game playable.
+Open [localhost on port 5088](http://127.0.0.1:5088/). You can also serve [docs/](docs/) with any static HTTP server.
 
-Run `npm run check:conditions` for an optional network check of camera and report pages, La Jolla references, and model and station readings. It checks the page containing the PierViz player. A successful page response cannot establish that the picture is moving or that a report is current.
+| Command | What it does |
+| --- | --- |
+| `npm test` | Checks gameplay, scoring, equipment, records and navigation |
+| `npm run motion` | Checks the skeleton, equipment fit, cameras and animation transitions |
+| `npm run offline` | Builds the standalone game in `One-Breath.html` |
+| `npm run guide` | Builds the searchable `One-Breath-Field-Guide.html` |
 
-## Swim at the surface
+[Development checks](HANDBOOK.md#development-checks) · [Field studies](HANDBOOK.md#field-studies) · [Report an issue](https://github.com/NikolayS/one-breath/issues)
 
-[Join the buoy at Cenote Angelita](https://nikolays.github.io/one-breath/#surface-2). Before **Take one breath**, tap **CWTB**, **CWT**, **CNF** or **FIM** directly, even while reclined. [Open Angelita in FIM at 10 m](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10). The address updates when you change discipline or depth at the buoy.
+## Credits and license
 
-Tap **Depth & gear** or press **D** for the target, all disciplines and equipment. Choose bifins, a monofin or no fins, then pick a model you own. Removing fins clips them to the buoy. The dive line, plate, stroke and equipment update together. A different target or discipline on a World tour stage starts a training dive.
+The locations are artistic interpretations. The [handbook](HANDBOOK.md#scope-and-sources) explains the sources, record dates and limits of the simulation.
 
-The **Lanyard** row previews where the cable will attach. The game uses a wrist cuff for CWT and CWTB, an ankle cuff for FIM and a separate waist harness for CNF. These choices draw on the [Molchanovs equipment guide](https://oceansailing.meder.hu/wp-content/uploads/2025/09/szabadtudos_merules.pdf#page=107) and [Octopus CNF harness](https://www.octopusfreediving.com/products/red-cnf-lanyard-100cm). Exhibition dives keep the wrist cuff. Pool events and detached swims have no line connection.
+One Breath’s original work is source-available under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). This [license](https://github.com/the-shop/mitnc) excludes Anthropic and other parties defined in its terms.
 
-During a surface swim you can plan a change and select **Return to buoy & apply**. The swimmer returns for the gear before the switch. In the competition pool, use **Dive & gear** for distance or time and collect gear at the wall.
-
-**Using a nose clip** — Open **Depth & gear → Face gear**, select the free [Club fluid goggles](https://nikolays.github.io/one-breath/#gear/2-29) and apply. The [standard clip](https://nikolays.github.io/one-breath/#gear/6-0) comes with it. You can also select an owned clip. The avatar keeps both hands free while you tap **Equalize**. Mouthfill and EQ limits still apply. Choose a mask to switch back to the hand pinch. The pool defaults to swim goggles and a clip.
-
-The game distinguishes a covered nose, [fluid goggles](https://www.octopusfreediving.com/products/clear-fluid-googles-1) and the [flat lens and membrane design](https://www.hektometer.com/faq). The 3D fittings are approximations. One AIDA action removes both goggles and clip. Clip bonuses apply only in the pool and EQ bonuses only at depth.
-
-Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
-
-Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim** and slide your thumb left or right to steer. Dragging across the water turns the same way in both cameras. On a keyboard, hold **W** or **Space** and steer with **A** and **D**. Use **Back to buoy** or **T** to return. The dive clock, reserve and points stay unchanged.
-
-Watch the ripples left by your hands as you turn. The swimmer shortens the inside stroke and tucks the fins near the line. At La Jolla the near shore moves against the distant skyline as you change position. The coastline uses layers at estimated distances, so nearby features have limited depth.
-
-Tap **Cruise** or press **G** to swim hands-free. Tap **Stop** to coast. On the [La Jolla Shores surface swim](https://nikolays.github.io/one-breath/#float-31), a continuous swim curves along the edge of the playable area. You can steer through the turn. The readout under the site name shows distance from the buoy, total distance swum and speed. In the jungle basins, hold **Swim** to approach the bank or Steve’s log and stop there, or choose **Cruise** to follow the shoreline. In the competition pool, Cruise turns at both walls.
-
-Tap the eye or press **C** to see through the mask at water level. Tap the camera or press **C** again to follow the swimmer. Open **Photo mode** to orbit the swimmer or look around through the mask. Closing photo mode restores the swim heading. In [Cenote Angelita](https://nikolays.github.io/one-breath/#float-2), look on the fallen tree for Steve, a fictional sleeping crocodile.
-
-At Angelita, [El Pit](https://nikolays.github.io/one-breath/#float-35), [Carwash](https://nikolays.github.io/one-breath/#float-36) and [Zapote](https://nikolays.github.io/one-breath/#float-37), the jungle edge has a 3D shoreline. Under the site name you’ll see the distance to the bank ahead or to Steve’s log. At Angelita, swim straight ahead to see Steve or turn to either side of the log to explore the roots. Release **Swim** to glide and tread water. The banks and distances are built for the game and approximate the scenery.
-
-## A full dive
-
-Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.
-
-The camera follows the diver back through the waterline. Choose the discipline and **Surface protocol** separately in **Dive setup**. These are simplified game profiles. They share the same 15 events and in-game scoring, including exhibitions.
-
-- **AIDA** uses a 15-second window. Press **1** once for a mask. With goggles, press **1** for **Nose clip**, then **1** again for **Goggles**. Follow with **2** for the hand signal and **3** for the spoken confirmation. The avatar’s line is captioned and uses a bundled synthetic English line generated locally with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) via [ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX). No microphone is used. See [AIDA competition rules, section 4.1.13](https://bajaufreediving.com/wp-content/uploads/2026/06/World_Apnea_Rules_Regulations_2025_V17_8_25_05_2026.pdf#page=12).
-- **CMAS** uses a 20-second window. Press **1** to show the hand signal to the judge. The avatar keeps the mask on. See the [CMAS depth rules](https://comitedeportivo.fmas.org.mx/wp-content/uploads/2024/07/CMAS_FreedivingInternationalRules_DepthCompetitions_2024_EN.pdf#page=8) and [pool rules](https://freediveranking.com/assets/CMASPoolRules2025.pdf#page=9), section 1.4.2.
-
-Scoring uses the time of your input. The animation plays to completion even if you press the buttons quickly. Replays use the profile saved with that dive. Older logbook entries default to AIDA.
-
-[Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0) or [start at Dahab](https://nikolays.github.io/one-breath/#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/one-breath/#surface).
-
-## No fins and free immersion
-
-In **Dive setup** or **Depth & gear** at the buoy, use the four discipline buttons to switch strokes while keeping your target depth. **Gear shop → Tune kit** also previews both no-fins events at an open-water site.
-
-- [CNF · No fins](https://nikolays.github.io/one-breath/#setup?site=0&code=CNF&target=10&system=AIDA) uses the waist harness. Tap **Stroke** for an arm pull and a frog kick. Release to finish the kick and coast, or hold to repeat. [Watch the 35 m turn](https://nikolays.github.io/one-breath/#ascent?site=0&code=CNF&target=35) to see the kick out of the tuck and the first full stroke.
-- [FIM · Free immersion](https://nikolays.github.io/one-breath/#setup?site=0&code=FIM&target=10&system=AIDA) moves the lanyard to the ankle. Tap **Pull** for one long draw and glide. Hold to alternate hands with a glide after each pull. A tap during the pivot queues the first catch. [Watch the 35 m rope ascent](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=35).
-
-## Compare two depth dives
-
-Try [10 m at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=CMAS&auto=1). Complete the dive, then repeat it in **Training**. The gold tick shows the depth of your previous white-card diver at the same instant. Watch it reverse direction at the plate. Turn it off with **Settings → Last dive marker**.
-
-The game matches the site, discipline, target, rules and automatic equalization setting. Change equipment or stroke timing to see how the result varies. The live marker needs a saved replay. Competition dives have no live marker.
-
-For a completed CWT, CWTB, FIM or CNF dive with a tag, **Dive splits** shows the time and reserve spent on the descent, at the plate and on the ascent. Tap any row with a recording to replay that phase. The comparison in [Logbook](https://nikolays.github.io/one-breath/#logbook) uses an earlier matching white card. A positive time difference means you took longer. A positive reserve difference means you surfaced with more points left.
-
-## Pool starts and turns
-
-[Try a 100 m dynamic with a monofin](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=100&system=AIDA) in the 50 m competition pool. Start with one hand on the gutter. Choose **Take one breath** to release, tuck and push away. A held stroke takes effect after the initial glide.
-
-At 50 m, wait for the underwater touch and the **Wall turn** prompt. Tap **Turn** or press **T**. Your swimmer rolls, folds the legs, plants at the wall and pushes into a glide. The clock runs through the turn. Pressing **T** while swimming instead ends the attempt early. Speed and endurance events include a surface recovery at each intermediate wall. In static apnea the swimmer stays by the edge.
-
-## Stroke and glide
-
-At [Blue Corner](https://nikolays.github.io/one-breath/#surface-46), a cross-current slows a glide. Release the controls when the diver has positive lift and watch the ascent continue. We project [quadratic drag](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/) onto the dive line. Its vertical component varies with `v × √(v² + u²)`, where `v` is signed vertical speed. The horizontal component `u` is tuned from the site's game difficulty. It does not represent a measured current. At rest, the cross-current contributes zero vertical force.
-
-Each free-immersion pull accelerates the diver past a fixed grip. The wrist finishes by the thigh and the other arm reaches forward. The knees and ankles flex passively. The game credits distance and time spent gliding between pulls, even with **Pull** held. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
-
-During freefall, one tap on **Kick** in CWT or up to two taps in CWTB keep the hands alongside the thighs. Hold **Kick** to ease back into streamline. In CWT and CWTB you can press **T** or tap **Tag & turn** as the plate comes into reach. The diver brakes on the line and pivots once the hand makes contact. Keep holding **Kick** to drive out of the turn. You can also wait at the plate and take the tag when ready.
-
-At the plate in CWT, CWTB, FIM and CNF, one hand braces on the line while the other reaches for the tag. **Grip load** shows how hard the avatar works to stay there. Both rising and sinking cost reserve when the diver holds still. The logbook lists that cost under **Line grip**. A pressure stop at the last instant still needs to clear before the tag is available.
-
-At the deep turn, **Kick** starts a stronger sweep as the knees extend. Negative buoyancy sets the pace. The first few strokes accelerate the swimmer, move the blade through a wider arc and draw more reserve. The rhythm eases as the plate recedes and lift returns. Variable weight also accepts one-tap kicks after the sled release.
-
-[Watch a delayed first kick at Dahab’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90&delay=7). The diver tags 90 m, rises briefly, then sinks past the tag. The clip comes down to the orange stopper and the slack straightens as the wrist drops below it. Live depth and pressure follow the diver. Only the tagged depth counts toward the score. Use **Turn** to replay the sequence, or remove `&delay=7` for an immediate kick.
-
-The game allows 1 m of cable at the wrist or waist and 1.2 m at the ankle, based on the sizes in [Molchanovs’ lanyard guide](https://us.molchanovs.com/blogs/latest/freediving-lanyards-parts-care-and-choosing-the-right-one). Where a pool floor or seabed is close, the game uses an approximate clearance under the line to stop the fins first. Six simulated seconds stuck at either limit trigger an intervention and a red card. These are gameplay assumptions. The simulation does not predict real equipment loads or rescue timing.
-
-Compare the 90 m turn at Dean’s Blue Hole with [a monofin](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=90), [bifins](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWTB&target=90) or [a variable-weight sled](https://nikolays.github.io/one-breath/#ascent?site=0&code=VWT&target=90). Each link starts an elite demonstration just before the plate. **Turn** jumps back to the plate. The demonstration uses stock gear or, for the longest targets, a fully upgraded loaner kit. It leaves your saved career intact.
-
-Try [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30). After the countdown, tap the swim control once for a stroke or hold it to keep moving. Release and watch the glide meter. Each fresh stroke starts a new attempt. A wall, a turn or a stall ends the current glide.
-
-Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.
-
-## Building endurance
-
-Open **Endurance** on the home screen or [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training). A new diver starts at level 1 with a 10 m bifins target. The first pool distance goal is 25 m. Dive setup and the editor at the buoy or pool wall show the goal for your current level and event. Longer targets remain selectable, including shared links and World tour stages.
-
-- Earn a white card to build endurance across all events. Each 100 XP adds a level, up to level 12. Reserve capacity improves between levels as well. Two white cards at 10 m with bifins at Dean’s Blue Hole give a new diver 100 XP and a 15 m goal.
-- A white card earns up to 50 XP, with smaller awards for shorter attempts and shallow sites. Fixed races give 50–75 XP. Exceeding the goal or returning with almost no reserve gives no additional XP. Yellow cards, red cards, previews and replays earn no XP.
-- **Technique** builds separately for each discipline, up to 300 practice points. It reduces stroke effort and fatigue, or focus cost in static. Changing discipline on the surface keeps the diver’s endurance and switches to the appropriate technique.
-- Gear, credits, old results and completed stages stay saved in this browser. Earlier versions had a single reserve model for everyone, so those results do not grant levels. The first load adjusts an oversized saved target to a beginner goal. Broadcasts use a reference swimmer. Workshop comparisons use fixed endurance and your avatar’s current final breath.
-
-## Lung capacity and the final breath
-
-In [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training), choose a fictional lung capacity of **5.4 L**, **6.2 L** (default) or **7.0 L**. The choice stays in this browser and leaves your XP intact. Training improves final breath control from 92% to 100% while the chosen capacity stays fixed. A beginner with the default setting takes in 5.70 L.
-
-Watch the litres change during the inhale and descent. Pressure compresses the air. It expands again on ascent while the diver continues to spend reserve. A larger breath adds a little reserve, increases lift, changes pool balance and affects equalization and mouthfill use. **CO₂ urge** tracks time and effort separately from reserve. The dive log saves the breath and peak urge. Earlier replays retain their original physics.
-
-These are gameplay values. The game collects no lung measurements and cannot predict oxygen levels or how long you can hold your breath.
-
-## Deep dives
-
-The **heart** shows the fictional diver’s pulse. It responds gradually to work, immersion, pressure stops and a stalled deep turn. **Breaths/min** follows the avatar at the buoy, during surface swims, at sprint recovery walls and after surfacing. These are animated game signals. They do not measure the player, predict oxygen levels or prescribe a breathing rhythm.
-
-Compare [a prompt turn](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90) with [ten seconds at the plate](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90&hold=10) at Dahab. Both replays use the same avatar and equipment. **Hazy** and **Disoriented** reflect the pressure and time the avatar has experienced. The edges of the view cloud over, the water sounds recede and the heartbeat becomes more prominent. The effect can linger into the ascent. The broadcast view stays clear.
-
-Waiting too long at a deep plate or slipping back after the turn adds strain. Watch for abdominal movement, a rising pulse and faster reserve loss. The logbook lists the extra cost under **Deep delay**. Ignoring **Turn overdue** can lead to a safety intervention even with reserve left. A simulated blackout remains a separate outcome at zero reserve.
-
-These cues are fictional. [Research on narcosis-like symptoms in freedivers](https://pubmed.ncbi.nlm.nih.gov/37302073/) describes several possible mechanisms. The game does not predict when symptoms would start or whether someone could surface safely. [Divers Alert Network explains why blackout can occur late in ascent or after surfacing](https://dan.org/alert-diver/article/hypoxia-in-breath-hold-diving/). Breathe normally while playing.
-
-A fully rested avatar starts with **100% reserve**. Time, active strokes and new metres of depth each draw on it. The depth cost applies to a freefall or a sled ride as well. It is charged once per new metre, regardless of the selected target. In the dive display, −0.50/s means half a reserve point per game second. An overdue equalization can stall descent, trigger **Tense** and briefly increase the cost. The added strain fades after an equalization or a turn. The results chart shows the pulse range and the reserve spent on strokes and pressure-related strain. Old logs keep their original charts.
-
-**Surface recovery** begins when the avatar comes up. The result screen shows both the reserve left at the finish and the reserve available for the next dive. A deep dive can leave the avatar fatigued even after an efficient freefall. Actual depth, duration, work and unfinished recovery affect the next start. Blackouts and safety interventions extend the wait.
-
-The gauge at the buoy or pool wall shows the current reserve and the time until it fills. **Take one breath** uses the reserve available at that moment. Recovery continues in menus and while the game is closed, independent of playback speed. Changing sites, changing disciplines and restarting a dive all carry fatigue forward. The meter and countdown are fictional gameplay values. Never use them to plan real dives.
-
-On game depth targets of 35 m or more, two well-timed equalizations unlock one **Mouthfill** charge. Tap **Charge mouthfill** or press **Q** when the button lights up. **Automatic equalization still requires you to charge mouthfill yourself.** The meter stays empty until you do. Each equalization and further compression draw from the same charge. The cue accounts for the target, so using the charge early can leave the diver short. The logbook shows when and where you charged.
-
-When regular equalization runs out, the game pauses descent. If the charge is still available, use it to resume. **Mouthfill empty** locks equalization for the rest of the descent. Choose **Turn early** or the game turns the diver after 4.5 simulated seconds. After an early turn, sinking back past the turn depth triggers a safety intervention and a red card. Only the descent counts toward the depth result. Running out of reserve triggers a simulated blackout and a red card. These are fictional game mechanics. Breathe normally while playing.
-
-Try [Cenote Angelita](https://nikolays.github.io/one-breath/#site-2) at a 40 m game target. Its opening is about 30 m across. Look for branches above the cloudy hydrogen sulfide layer near 30 m. The fresh water cools gradually and then warms through the transition to denser, saltier water around 29.5–33.5 m. The game follows the shape of a [survey profile reported by Ritter (2019), §3.1.4 and §4.1.2.1](https://archiv.ub.uni-heidelberg.de/volltextserver/27813/). Temperatures, lighting and bank geometry are approximations.
-
-During a depth dive, the coloured band on the depth scale marks the thermocline. Amber means warmer water below, blue means cooler. Temperature, pressure and net buoyancy appear under the timer. A positive number in newtons (N) means upward lift. The arrow shows the direction of the force, so it can point up even while your diver is still moving down. Pressure changes the volume of the diver’s air and suit, and salinity changes the lift on the whole body. In the game, release the stroke control on ascent to feel how momentum and buoyancy interact. Your suit and trim affect where the lift changes sign.
-
-## Dahab · The Arch
-
-[**Swim the Arch**](https://nikolays.github.io/one-breath/#arch) opens an untimed, fictional swim. You can also choose **Explore → The Arch** or open it from Dahab’s site details. The competition line stays in the Blue Hole and overlooks the same 3D passage.
-
-Hold **Swim** or **W**, drag to steer or use the arrow keys, and press **S** to reverse. **Cruise** guides the swimmer until you take over. The first crossing earns 120 gear credits. **Return** brings you back. Use **R** to turn around, **C** for chase, first-person and side cameras, and **F** to save a clean JPEG. Select a monofin event in Dive setup to bring your equipped monofin.
-
-The broken limestone ceiling, branching sea fans and blue light behind the swimmer draw on [Scuba Seekers’ underwater photograph](https://scubaseekers.com/wp-content/uploads/2017/03/hero-bg-archdivers.jpg). The reef is built in 3D so the ledges overlap and reveal different parts of the opening as you move. Turn sideways to see the rock texture, or look back from open water to see the darker entrance.
-
-The approximate scale draws on [DeeperBlue’s description of the Arch](https://www.deeperblue.com/DIVING-DAHAB-BLUE-HOLE-ARCH/) and the coral detail on [SSI’s description of the reef](https://www.divessi.com/en/blog/technical-red-sea-dive-sites-7278.html). The shape, lighting, wildlife and controls are artistic choices. This scene has no breath timer, navigation data or real-world route guidance.
-
-## Watch a broadcast
-
-[Watch Dean’s Blue Hole](https://nikolays.github.io/one-breath/#broadcast-0) · [Dahab](https://nikolays.github.io/one-breath/#broadcast-1) · [Deep Dive Dubai](https://nikolays.github.io/one-breath/#broadcast-16) · [Pool race](https://nikolays.github.io/one-breath/#broadcast-4)
-
-**Watch broadcast** on the home screen starts a demonstration at the selected venue with a loaner PRO Monofin 4X. This leaves your equipment, credits and logbook untouched. Press **B** or tap the broadcast icon to switch cameras on your own dive, a demonstration or a saved replay. You can also set **Broadcast** as your starting view in Settings.
-
-The depth camera is inspired by [Diveye footage on AIDA’s channel](https://www.youtube.com/watch?v=WJ8QTEMxLrA) and [the operator-controlled underwater drone](https://www.deeperblue.com/new-era-deep-freediving-diveye-technology/). The 3D housing, flight path, camera cuts and score graphics are original game interpretations. Surface cameras cover the countdown and hand signals. The drone follows the line, changes distance for the turn, and widens for the safety swimmer. Horizontal pool events use a lane camera.
-
-During broadcast playback, move the pointer or tap to reveal the controls. In browsers with compatible video encoding, **Record** or **R** captures a silent clip from the current position, including the scoreboard. **Stop**, pausing, or the end of the replay opens a preview. Use **Save** to download an MP4 or WebM before closing it. Recording uses only the game's rendered scene. It sends nothing to YouTube.
-
-## Above the water
-
-Look up from below to see the same canopy, sky or pool roof through a moving circle of light. The model uses [Snell’s law and Fresnel reflection](https://www.oceanopticsbook.info/view/surfaces/level-2/fresnel-equations-for-polarization) with representative indices of 1.333 for fresh water and 1.340 for seawater. The window edges follow the local wave slope. Outside the window, reflection uses the underwater environment. It omits individual moving objects and approximates absorption along the viewing path.
-
-Watch the final seconds at [Cenote Angelita](https://nikolays.github.io/one-breath/#finish-2) or in the [100 m pool event](https://nikolays.github.io/one-breath/#finish-4). The `#finish-` link works with any site number. It uses the broadcast demonstration kit and leaves your equipment unchanged.
-
-The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. In first person the camera follows the swimmer’s eye position through entry and ascent. The view switches to the judge for the surface signals. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
-
-Select the four-corner **Photo mode** icon or press **H** in preparation or a replay. A replay holds the current pose while you compose. Switch between **Orbit** and **Look**, drag, and scroll or pinch to zoom. Tap the picture to hide or restore controls. **Save photo** or **F** exports a PNG of the 3D scene. **H** or **Escape** returns to the previous framing. An active timed dive has no photo pause.
-
-## Play
-
-- Play online with no installation or sign-in. To run the game locally, use `npm run dev` from this directory using Python 3 and Node.js. Open [the local game](http://127.0.0.1:5088/). There are no npm runtime dependencies.
-- To host a copy, serve `docs/` as static files with UTF-8 and JavaScript module support. The modular version needs HTTP. To regenerate **One-Breath.html** in the repository root, run `npm run offline`. To set another path, run `node qa/offline.mjs /path/to/One-Breath.html`.
-- Auto adjusts the resolution of the 3D scene to keep play smooth. High, Balanced and Low are fixed alternatives. Settings also lets you hide the small FPS counter in the bottom left.
-- In [Settings](https://nikolays.github.io/one-breath/#settings) or the pause menu, switch off **Heartbeat** to silence the pulse and keep the heart rate display. **Voice** controls “I’m OK”, **Music cues** covers glides and white cards, and **Sound effects** includes water, breathing, strokes and action cues. The depth alarm has its own setting.
-- Sound starts on. The speaker button or **M** mutes all audio during a dive or replay and preserves your individual settings. Your choices carry over to the next session. A direct link may need a tap or keypress before the browser allows sound.
-- Saves belong to the browser and origin. The hosted game, local server and standalone file may have independent saves. Some browsers limit file storage or clear private sessions. Up to 15 films and 100 charts are kept. When storage runs low, replay data is discarded first.
-
-## Monofin close-up
-
-[Inspect the PRO Monofin 4X](https://nikolays.github.io/one-breath/#monofin) or open **Gear shop → Monofins**. Drag to rotate the model, choose **Flex** to see the blade bend, or select **Watch a dive** to preview it at Dean’s Blue Hole without spending credits. **Fin** toggles a tracking close-up during monofin replays. Return to the full view to see the line and lanyard.
-
-The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](https://www.molchanovs.com/products/pro-monofin-4x-carbon). Its 70 cm width, 73 cm length and 30° pockets represent one configuration. Compare the [Leaderfins Hyper Carbon](https://www.leaderfins.com/us/monofins/hyper-carbon-monofin-with-neoprene-socks.html) at approximately 72 × 68 cm with 22° pockets in XL.
-
-All fifteen blades on the [monofin shelf](https://nikolays.github.io/one-breath/#shop/monofins) have different outlines. Compare the white rails on the [CETMA TARAS](https://nikolays.github.io/one-breath/#gear/1-6) with the raised ribs on the [Bondarev](https://nikolays.github.io/one-breath/#gear/1-8). Each card shows a studio render of the game's 3D gear. Open it to rotate the model and follow the blade through a kick. The [equipment study](qa/field-study.md#monofins) lists dimensions and visual assumptions. Stiffness, speed bonuses and prices are game values.
-
-## Controls
-
-| Control     | Action                                                         |
-| ----------- | -------------------------------------------------------------- |
-| D           | Change the next dive at the buoy or pool wall.                 |
-| Space       | Start the final breath. Tap for a stroke or hold to swim.     |
-| E           | Equalize at the gold gauge or respond to a static judge check. |
-| Q           | Charge mouthfill once, including when automatic EQ is on.      |
-| T           | Take the tag and turn, push off the wall, or end a swim early. |
-| 1, 2, 3     | AIDA uses all three keys in order. CMAS uses 1 for OK.        |
-| C           | Cycle through tracking, chase, first-person and broadcast.     |
-| B           | Switch to or from broadcast during play or a replay.           |
-| R           | Start or stop a clip during broadcast playback.                |
-| Pointer     | Drag to orbit, scroll or pinch to zoom, double click to center. |
-| H           | Open or close photo mode during preparation and replay.        |
-| F, R        | Save a photo or reset the framing in photo mode.               |
-| P or Escape | Pause or resume.                                               |
-| M           | Toggle audio during a dive or replay.                          |
-
-Every discipline defaults to **1× real time**. Tap the multiplier for a single attempt or use **Settings → Game speed** to save a different default. Countdowns and the surface protocol always run in real time.
-
-Touch controls follow the phase of the dive. Site previews and replays start at 1×. Use the replay scrubber and playback controls to review the dive, jump to the turn or midpoint, or watch the surface signals again. Older logbook entries without signal times end at the waterline.
-
-## Destinations
-
-**All sites** opens the destination picker. Use the shortcuts for Dahab, the Bahamas, Florida, San Diego, Tulum or Cancún. Search accepts alternative spellings such as “Deans Blue Hole” and “Cancun cenotes”. Use the water-type filter to narrow the selection.
-
-Choose the place label above the title to see the location source, conditions and **Preview**. Each preview plays a sample 3D dive. It leaves the saved event and target unchanged and earns no credits. Use **Turn** in a depth preview to see the bottom plate, then drag to orbit the swimmer.
-
-| Region                     | Featured venues                            |
-| -------------------------- | ------------------------------------------ |
-| Bahamas                    | Dean’s Blue Hole                           |
-| Dahab                      | Blue Hole and Lighthouse Bay               |
-| San Diego                  | La Jolla Cove and La Jolla Shores          |
-| Florida                    | Blue Grotto, Devil’s Den and Spiegel Grove |
-| Tulum                      | Angelita, El Pit and Carwash               |
-| Puerto Morelos near Cancún | Zapote and Kin Ha                          |
-
-In Dahab, [Lighthouse Bay](https://nikolays.github.io/one-breath/#info-9) uses a sheltered 40 m training buoy based on descriptions from [SSI](https://www.divessi.com/en/blog/5-reasons-why-you-need-to-go-freediving-in-dahab-1193) and [Freedive Dahab](https://freediveinternational.com/freedivedahab/). Changing the target moves the plate above the same sandy slope. The seabed is an approximation. For deeper game targets in Dahab, choose the [Blue Hole](https://nikolays.github.io/one-breath/#site-1).
-
-**Deep pools** opens the indoor passport. Filter by recent openings, region, 40 m and deeper or stamp status. Sort by depth to compare the published depth with the playable line. Each first white card at a new indoor venue adds 125 credits. Completing the set adds another 1,000 credits. Existing stamps count toward completion. The bonus applies to newly earned stamps.
-
-The 26 indoor depth pools include the 2026 launches in Hainan, Shenzhen and Shanghai. The November C-41 event and the Shanghai trial operations are identified as such. Jiande’s X·Water appears with its September 2025 launch. The game uses nominal depths, including the 42 m headline figure in the [Hangzhou account](https://www.ehangzhou.gov.cn/2025-09/11/c_294981.htm) and the Brussels operator’s [33 m designation](https://www.nemo33.be/home3.asp?ClubID=677&LG=EN). Numbers in other publications can differ. The two unconfirmed projects at the bottom of the list do not count toward the passport.
-
-A first white card at a real location earns a stamp in **Logbook → Passport**. The passport shows your best depth there, including white cards saved by earlier versions. The fictional competition pool is separate. Every venue allows untimed surface swimming. The three photography reefs and La Jolla Shores also have underwater wildlife missions.
-
-## Game modes
-
-- Depth includes CWTB, CWT, FIM and CNF plus VWT, NLT and Skandalopetra exhibitions. A labeled line, plate, tag, lanyard and safety diver appear in the 3D scene.
-- Pool includes DYNB, DYN, DNF, STA and 2, 4, 8 or 16 lengths of 50 m. Speed events allow recovery at the wall while the timer runs. In static events, manage the on-screen focus gauge while breathing normally.
-- Choose a club or pro pacer in the next lane, race the fastest retained white-card replay for that distance, or swim solo. A race bonus requires a faster finish and a white card.
-- Logbook contains the 10-stage World tour. Each first clear pays a bonus and adds one percentage point of game efficiency up to 10%.
-- Three multi-event championships sit under Logbook → Cups. Earn a white card in each event in Competition or World tour. Depth and Pool count your best points, while Speed counts your fastest time in each event. Receive each medal bonus once, including any lower tiers you skipped.
-- The shop uses game credits only. Search for a model or brand, compare it with the current kit, and buy once to equip it. Equipment bonuses activate by event. Some cosmetic items reward additional credits. Product images are illustrative. Bonuses are game mechanics and make no claims about real product performance.
-- Prices follow the model and type of gear. The Molchanovs [PRO Monofin 4X Carbon](https://www.molchanovs.com/products/pro-monofin-4x-carbon) anchors the scale at 2,000 credits. Its $1,050 list price sets the proportion for the [PRO Bifins 3 Carbon](https://www.molchanovs.com/products/pro-bifins-3-carbon) ($800 → 1,525), [CORE Buoy](https://www.molchanovs.com/products/core-freediving-buoy) ($190 → 360) and [CORE Silicone belt](https://www.molchanovs.com/products/core-silicone-weight-belt) ($45 → 85), rounded to five credits. The catalog does not track live prices or availability.
-
-### Gear references
-
-Browse [Molchanovs](https://nikolays.github.io/one-breath/#shop?brand=Molchanovs), [Cressi](https://nikolays.github.io/one-breath/#shop?brand=Cressi), [Mares](https://nikolays.github.io/one-breath/#shop?brand=Mares) or [Octopus Freediving](https://nikolays.github.io/one-breath/#shop?brand=Octopus+Freediving). Selecting a brand, category or search term updates the link. Ownership and credit balance stay on the device.
-
-The December 2026 catalog has 195 items across 12 categories. The 13 starter items are free. Of 182 paid options, 174 use a specific price reference, including some historical, sale, base, blade-only or indicative prices. Open a product to see the currency, source and any configuration notes. A **Comparable** link identifies each estimate. Four older fin entries, the discontinued Equalization Academy clip and three fictional One Breath belts use similar products as price references.
-
-The game converts listings to US dollars at fixed December 18 rates from the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) and the [Central Bank of the Republic of China (Taiwan)](https://www.cbc.gov.tw/en/lp-700-2.html), then uses the same 4X scale for all paid equipment. This keeps prices stable offline. The [catalog](docs/gear-catalog.js) records the source for each item. Keep the item IDs stable when updating it so saved purchases, kits and links survive.
-
-The [Molchanovs bifins](https://nikolays.github.io/one-breath/#shop/bifins?brand=Molchanovs) include short training and longer competition cuts. **Flex** shows the blades in motion. **Watch a dive** previews bifins in CWTB and monofins in CWT. The 40 interactive equipment cards use studio renders from the game. Other cards use shared illustrations.
-
-## Tune kit
-
-Open **Suit & weights** under [Depth & gear at Angelita](https://nikolays.github.io/one-breath/#surface-2) or [Dive & gear at the pool wall](https://nikolays.github.io/one-breath/#surface-4). Adjust the suit in millimetres and weights in quarter-kilogram steps. **Apply** saves the setup for future sessions. Closing the panel discards the draft. Changes to weights alone keep a World tour stage active.
-
-- **Depth** uses one suit setting with separate freshwater and saltwater belts. The graph shows lift along the selected line. Each dot marks a change of direction, including reversals through the salt layer at Angelita. More foam increases surface lift and reduces the cold-water reserve cost. The simulated foam compresses as pressure rises, drawing on [DAN’s explanation of closed-cell neoprene](https://dan.org/alert-diver/article/drysuit-buoyancy/). The game flags setups that may stall. If full effort stops producing progress for six seconds the simulated safety team intervenes.
-- **Pool** remembers a separate suit, belt and neck weight. Move the same mass between neck and waist to see pitch change while the lift reading stays steady. The trim graphic shows the angle of a passive glide and the added drag from correcting tilt or vertical drift. Static apnea leaves both weights at the wall. The collar’s shape draws on [Lobster’s modular design](https://lobsterweight.com/lobster-weight/).
-- **Gear shop → Tune kit** compares a 25 m trial with the same equipment at standard settings. Test a monofin, bifins or no fins at Dean’s Blue Hole, Cenote Angelita, Lake Taupō or the competition pool. Drag the swimmer to rotate. **Save tuning** keeps the adjustments without changing the selected dive site or discipline. The logbook records which setup the diver wore.
-
-Weight, trim, cold tolerance and force values are fictional game parameters for a single avatar. Never use these settings to choose real equipment or plan a dive.
-
-## Explore
-
-[Free swim at La Jolla Shores](https://nikolays.github.io/one-breath/#swim-31) · [Watch the 10 m dive](https://nikolays.github.io/one-breath/#broadcast-31)
-
-La Jolla Shores opens on a sandy shelf in green water. The game sets visibility to about 6 m and places deeper lines off the canyon edge. Look for leopard sharks cruising low over the sand, a bat ray and a California halibut. Market squid visit briefly and are optional. La Jolla Cove keeps its separate kelp forest. The scenes draw on [local dive descriptions](https://xray-mag.com/content/my-favorite-shore-dive-contributors-picks), [Birch Aquarium's shark guide](https://aquarium.ucsd.edu/newsroom/southern-californian-sharks-rays-birch-aquarium) and [UC San Diego’s observations of market squid](https://jaffeweb.ucsd.edu/blog/2011/12/12/market-squid-runs-off-la-jolla-shores-beach/). Bottom contours, visibility, timing and animal paths are simulated.
-
-Choose one of four free-swim locations. Photograph twelve subjects for up to 36 stars. Center the animal, give it space, and wait for a broadside view. A new star is worth 90 credits. The album keeps a JPEG for each subject in browser storage when available. Select a photo and use **Save JPEG** for a copy outside the game.
-
-Open the [Field journal](https://nikolays.github.io/one-breath/#explore/journal) and pick **Find subject**. Try a [leopard shark at La Jolla Shores](https://nikolays.github.io/one-breath/#swim-31?subject=0) or a [green turtle in Roatán](https://nikolays.github.io/one-breath/#swim-3?subject=0). Tap **Swim** for a short kick. A close, powered approach can startle the animal. Release **Swim** and keep the whole animal in view as you coast. When the ring fills, take a photo. The first quiet sighting of each subject earns 40 credits. The journal saves its date, depth and range in your browser. Animal reactions and the observation interval are game mechanics.
-
-[Explore](https://nikolays.github.io/one-breath/#explore) features one subject each day. Its quiet photo earns another 80 credits once per UTC day, even for a previous sighting. The subject changes at midnight UTC. **Next subject** updates the address so you can share a link directly to that animal.
-
-Try the [Blue Channel manta](https://nikolays.github.io/one-breath/#swim-8) in Panglao. With **Track** on, hold **Swim** to ease into photo range at 1×. Hold **Back up** to widen the shot. Zoom changes the lens only. The stars above **Photo** rate the current frame, and **Best** shows the album score. Drag to steer freely and the finder will pick the best-framed subject.
-
-| Control        | Action                                         |
-| -------------- | ---------------------------------------------- |
-| W or Space, S  | Swim forward or back up.                       |
-| Drag or arrows | Steer. A and D also turn.                      |
-| Q or E         | Rise or descend.                               |
-| T or N         | Toggle tracking or switch to the next subject. |
-| Z or scroll    | Zoom the camera.                               |
-| F              | Photograph the animal named in the finder.    |
-| C              | Switch between the camera and a trailing view. |
-| R              | Return to the surface for a reserve refill.    |
-| P or Escape    | Pause or resume.                               |
-
-Encounters, reef geometry and wildlife routes are fictional. Explore is a game mode and does not predict sightings or actual conditions.
-
-## Animation and environment
-
-The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](docs/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `docs/assets/swimmer.js`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc. A [generated skin texture](qa/character-art.md) is fitted to the head. The moving jaw, eyelids, gaze, droplets and reflected scenery come from the animation and shading code.
-
-Each location has a [generated panoramic waterline](qa/surface-art.md). The two swimmers, competition gear, waves, reflections and underwater scenery are rendered with Three.js and custom shaders. A second viewing direction covers the far side of each location. The sky and overhead pool structures extend past the top of the panorama. These are artistic reconstructions.
-
-## Game design references
-
-[Surface If You Can](https://bublik-games.com/vsplyvi/) makes pacing part of a competitive dive. One Breath lets you judge pace against your own previous attempt. [Subside](https://store.steampowered.com/app/2550040/Subside/) emphasizes the feel of moving through shallow water, which informed the stroke and coast motion in wildlife swims. The field journal draws on creature observation in [Endless Ocean Luminous](https://www.nintendo.com/en-ca/whatsnew/dive-into-some-tips-for-endless-ocean-luminous/) and the changing daily activities in [Beyond Blue](https://www.beyondbluegame.com/beyond-blue-update).
-
-## Scope and sources
-
-The game includes 70 real-world destinations and one fictional competition pool. These are artistic interpretations with generated scenery, shared underwater environments and procedural 3D geometry. Each venue has a shore or deck view and a reverse angle. Some nearby sites share an open-water horizon. See [the surface art and generation prompts](qa/surface-art.md). Water conditions and line limits are game settings. The presence of a location in the game does not establish real-world access or permission to dive there. The avatar, pacer, safety swimmer, tour and jokes are fictional. The archive includes real names and credited editorial photographs. There is no endorsement by any brand, athlete or federation.
-
-In [Records → Portraits](https://nikolays.github.io/one-breath/#records/portraits), open a photograph to see the athlete’s story, results, photo source and license. The gallery includes 41 athletes, including [Kateryna Sadurska](https://nikolays.github.io/one-breath/#athlete/kateryna-sadurska) and [Maria Bobela Klovar](https://nikolays.github.io/one-breath/#athlete/maria-bobela-klovar). Browse [all athletes with leading marks](https://nikolays.github.io/one-breath/#records/athletes?group=Leaders) and [athletes with marks in the 2025–26 snapshot](https://nikolays.github.io/one-breath/#records/athletes?group=Recent) regardless of photo availability. A camera badge beside initials points to a profile with an external photo story or a publisher’s athlete page. These pages require an internet connection. Portraits are included in the offline game and field guide.
-
-The Field guide and Records screens contain per-entry links. The records snapshot includes selected senior AIDA and CMAS results reported through 8 December 2026. Unconfirmed ratification is flagged. The athlete and brand directories are curated. No automatic feeds are used.
-
-Choose **Compare** beside a result to see selected marks from the same federation, discipline and division. Tap a point to see the athlete, date, venue and source. **Copy link** shares the selected performance. Try [women’s free immersion](https://nikolays.github.io/one-breath/#progress/aida-fim-f), [women’s 4×50](https://nikolays.github.io/one-breath/#progress/cmas-4x50-f) or [Luca Casalini’s under-ice bifins swim](https://nikolays.github.io/one-breath/#progress/cmas-ice-dynb-no-suit-m/2026-03-06-luca-casalini).
-
-Points are spaced by result, oldest to newest. Changes are relative to the best performance on the previous date in this collection. Two marks on the same date share that baseline. Intermediate marks may be missing. Under-ice, freshwater and open-sea results have separate charts.
-
-In **Field guide → Dive sites**, search site descriptions, stories and local names. **Details** opens a second story and, where available, related athlete profiles and regional records. Regional results tell you the reported location. They do not imply the record was on the exact in-game line.
-
-In **Records → Athletes**, each of 571 entries includes a linked mark and a career or event note. Some notes draw on multiple performances in one results file. Record holders have linked history, including provisional and earlier marks. In **Field guide → Brands**, 103 brands have two sourced notes and a link to their in-game gear. Model references can include archival gear.
-
-Run `npm run guide` to create a separate searchable, printable **One-Breath-Field-Guide.html** alongside the offline game. This file works without WebGL and does not read saved progress. Both standalone files work locally. External reference links need a connection.
-
-- [CMAS results](https://www.cmas.org/freediving/results.html)
-- [CMAS rules](https://www.cmas.org/freediving/how-to-regulations.html)
-- [Molchanovs record compilation](https://www.molchanovs.com/blogs/latest/current-cmas-and-aida-freediving-world-records)
-- [DeeperBlue record compilation](https://www.deeperblue.com/freediving-world-records/)
-- Three.js r180 and Manrope are bundled with their license files under `docs/assets/`. Scenery was generated for the game. Athlete photographs come from Wikimedia Commons and the Kharkiv Regional Military Administration. See [photographers, original files and licenses](qa/portrait-credits.md) for individual terms. Sound is synthesized locally.
-
-## Publishing
-
-GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and [guide](https://nikolays.github.io/one-breath/guide/) share the same data and artwork. Push the tested source to `main` to update both. The standalone files are optional local exports and are excluded from Git.
-
-## Development checks
-
-See the [December playtest](qa/realism.md) for specific scenes to try, reviewer findings, repeated measurements and limitations.
-
-- `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
-- `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
-- `node qa/arch.mjs` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
-- `node qa/broadcast.mjs` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
-- `node qa/lanyard.mjs` checks the active fitting, cable length, slider travel, plate and body clearance, a missed first stroke, recovery, intervention and replay.
-- `node qa/recovery.mjs` checks repeat dives after different surface intervals, early exits, recovery across equipment and site changes, and reserve accounting in charts and replays.
-- `node qa/vitals.mjs` compares prompt turns and prolonged stops across four frame rates and checks replay, recovery and intervention. `node qa/plate.mjs` tests fingertip contact through the delayed turn.
-- `node qa/float.mjs` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
-- `node qa/emergence.mjs` checks the diver and camera together through the last four seconds of ascent, with angled views, both float sizes and finishes at both ends of a pool. It also checks blade clearance around the line during the turn.
-- `node qa/eyes.mjs` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
-- `node qa/check.mjs --matrix` prints the gear and pacing comparison.
-- `node qa/season.mjs 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
-- `node qa/circuit.mjs 3605 /tmp/one-breath-circuit.ndjson` runs a separate real-time tour and progression test. It exercises the 3D rig at varied frame rates, upgrades gear, saves the simulated profile in memory and measures replay error. The long tests do not access player saves.
-- `node qa/transitions.mjs 16 1` samples all vertices under different stroke and input timings. The fast check uses `node qa/transitions.mjs`.
-- `python3 qa/preview.py` starts an uncached local server. Use [the pose inspector](http://127.0.0.1:5091/qa/pose.html), [the waterline inspector](http://127.0.0.1:5091/qa/shore.html), [the frame benchmark](http://127.0.0.1:5091/qa/render.html) or [the 70-venue run](http://127.0.0.1:5091/qa/coasts.html). The last one checks the position of the mouth and camera, texture loading, WebGL errors, frame intervals and disposal. Use [the orbit test](http://127.0.0.1:5091/qa/coasts.html?orbit=1&seconds=8) to check both views at every venue. Leave the benchmark in the foreground.
-- [The surface benchmark](http://127.0.0.1:5091/qa/render.html?suite=surface&quality=High) cycles through three camera positions at Dahab, Angelita and La Jolla Shores. Counts include offscreen passes. Append `&sync=1` to measure time through a one-pixel readback. This forces the browser to wait for rendering, so compare only matching modes, viewport sizes and devices.
+Third-party material retains its own terms. See [Three.js](docs/assets/three.LICENSE.txt), [Manrope](docs/assets/OFL.txt), [MakeHuman](docs/assets/MakeHuman-CC0.txt) and [athlete photo credits](qa/portrait-credits.md).

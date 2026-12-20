@@ -79,8 +79,12 @@ assert(coastTime(15) > 2 * coastTime(35))
 // should add thrust. Check both directions of travel.
 for (const phase of ['down', 'up']) {
   function speed(f, power) {
-    const d = atPlate()
+    // The descent has only reached 19 m. Reusing a diver who already
+    // turned at 35 m would carry a missed mouthfill into this stroke.
+    const d = phase === 'up' ? atPlate() : new Dive({ site: sites[0], code: 'CNF', target: 35 })
     Object.assign(d, { phase, d: 19, t: 80, v: phase === 'up' ? -.8 : .8, cycle: f })
+    if (phase === 'down') d.best = d.peakDepth = d.d
+    assert(!d.eqLocked)
     d.equalized = Math.log(d.pressure)
     d.motion(1 / 90, power)
     return Math.abs(d.v)
