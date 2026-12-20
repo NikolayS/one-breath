@@ -1,3 +1,4 @@
+import { trainingProfile } from './training.js'
 import { fitting, tuning } from './balance.js'
 import { sites } from './world.js'
 import { coreFloat } from './float-fit.js'
@@ -299,7 +300,8 @@ export function fresh() {
     equipped: kit,
     site: 0,
     code: 'CWTB',
-    target: 30,
+    target: 10,
+    training: trainingProfile(),
     mode: 'Training',
     system: 'AIDA',
     tour: -1,

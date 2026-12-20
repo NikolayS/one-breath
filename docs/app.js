@@ -1,3 +1,5 @@
+import { settleTraining } from './training.js'
+import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult } from './training-view.js'
 import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.js'
 import { fitFields, forceLabel, balanceReport } from './balance-panel.js'
 import { SurfacePlan, planEditor, rigLabel } from './at-buoy.js'
@@ -176,7 +178,7 @@ const safety =
   link(links.find(([name]) => name.startsWith('DAN '))[1], 'DAN safety') +
   '</p>'
 function menuView() {
-  if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 30 })
+  if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 10 })
   const venue = sites[state.site]
   const s = sceneSite(venue, snapshot(venue))
   $('#wxButton').hidden = !outdoor(s)
@@ -252,6 +254,7 @@ function menuView() {
   $('#kitLine').innerHTML = btn('setup', '<span>' + esc(profile) + '</span>', 'kitEvent') +
     btn('slot.-1',icon('fin',17)+'<span>'+esc(kitName)+'</span>'+icon('down',14),'kitGear',
       'title="View equipped gear" aria-label="Equipped gear · '+esc(kitName)+'"')
+  $('#enduranceLink').innerHTML = trainingLink(state.training, state.code) + icon('down', 14)
   $('#hero [data-do="start"]').innerHTML = icon('play') + (state.tour >= 0 ? 'Start stage' : 'Start dive')
   $('#hero [data-do="start"]').title =
     state.mode + ' • ' + state.system + ' • ' + state.code + ' • ' + pretty(state.code, state.target)
@@ -303,7 +306,7 @@ function selectSite(id) {
   state.site = id
   if (!!events[state.code].pool !== !!s.pool) {
     state.code = s.pool ? 'DYNB' : 'CWTB'
-    state.target = range(state.code, s.limit)[3]
+    state.target = trainingGoal(state.training, state.code, s)
   }
   const [lo, hi] = range(state.code, s.limit)
   if (arriving && s.feature === 'canyon') state.target = previewTarget(s)
@@ -577,6 +580,7 @@ function setup(first = true) {
           pretty(c.code, max) +
           '</span></div>') +
       '</div>' +
+      '<div id="trainingNote" aria-live="polite"></div>' +
       (s.id===30||s.id===31||s.id===70?
         '<details class="mapReveal"><summary>Seafloor & line position</summary>'+depthPanel(c.site,c.target)+'</details>':'') +
       (!e.pool
@@ -613,7 +617,7 @@ function setup(first = true) {
     const v = sites[c.site]
     if (v.pool !== !!e.pool) {
       c.code = v.pool ? 'DYNB' : 'CWTB'
-      c.target = range(c.code, v.limit)[3]
+      c.target = trainingGoal(state.training, c.code, v)
     }
     const [lo, hi] = range(c.code, v.limit)
     c.target = Math.max(lo, Math.min(c.target, hi))
@@ -622,7 +626,7 @@ function setup(first = true) {
   $('#discipline').onchange = (ev) => {
     c.code = ev.target.value
     if (!!events[c.code].pool !== s.pool) c.site = s.pool ? 0 : 4
-    c.target = range(c.code, sites[c.site].limit)[3]
+    c.target = trainingGoal(state.training, c.code, sites[c.site])
     setup(false)
   }
   function raceHint() {
@@ -647,13 +651,17 @@ function setup(first = true) {
     }
     raceHint()
   }
-  if ($('#target'))
-    $('#target').oninput = (ev) => {
-      $('#aim').textContent = pretty(c.code, (c.target = +ev.target.value))
-      syncSetup()
-      updateStation()
-      if ($('#race')) raceHint()
-    }
+  const updateGoal = value => {
+    $('#aim').textContent = pretty(c.code, (c.target = value))
+    $('#target').value = value
+    syncSetup()
+    updateStation()
+    if ($('#race')) raceHint()
+    renderGoal()
+  }
+  const renderGoal = () => targetNote($('#trainingNote'), state.training, c.code, c.target, s, updateGoal)
+  renderGoal()
+  if ($('#target')) $('#target').oninput = ev => updateGoal(+ev.target.value)
   if ($('#light')) $('#light').onchange = (ev) => (c.lighting = ev.target.value)
   if ($('#assist')) $('#assist').onchange = (ev) => (c.assist = ev.target.checked)
 }
@@ -866,13 +874,13 @@ function action(raw) {
     const s = sites[+b],
       different = s.pool !== !!events[state.code].pool
     const code = different ? (s.pool ? 'DYNB' : 'CWTB') : state.code
-    const [lo, hi, , defaultTarget] = range(code, s.limit)
+    const [lo, hi] = range(code, s.limit)
     config = {
       site: s.id,
       system: state.system,
       mode: state.tour >= 0 ? 'Competition' : state.mode,
       code,
-      target: different ? defaultTarget : clamp(state.target, lo, hi),
+      target: different ? trainingGoal(state.training, code, s) : clamp(state.target, lo, hi),
       assist: state.assist,
       race: state.race,
       lighting: state.lighting,
@@ -956,8 +964,12 @@ const controls = [
     'On targets of 35 m or more, two well-timed equalizations unlock one mouthfill. Use it when the button lights up. Pressure and each EQ drain the charge. At zero, EQ locks and the descent stops. Automatic equalization manages the same charge.',
   ],
   [
+    'Endurance',
+    'Your diver starts at level 1. Open Logbook → Training for game goals. White cards build endurance and technique in that discipline. Longer targets stay selectable, even when they exceed your diver’s current ability.',
+  ],
+  [
     'Reserve',
-    'Strokes use more reserve per second than gliding. A full pressure gauge stalls the descent and adds temporary strain. At zero reserve the game simulates a blackout.',
+    'Time, strokes and each new metre of depth cost reserve. Gliding saves stroke effort. A full pressure gauge stalls the descent and adds temporary strain. At zero reserve the game simulates a blackout.',
   ],
   [
     'Pulse',
@@ -1169,6 +1181,7 @@ async function start(floating = false) {
     target: state.target,
     site,
     perks: loadout(state, e).perks,
+    training: state.training,
     mode: state.mode,
     system: state.system,
     assist: state.assist,
@@ -1830,6 +1843,11 @@ function drawHud() {
         (d.sprint ? 'Hold Sprint to swim.' : 'After the countdown, tap or hold to swim.') +
         (d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
+  if (ready && !away) {
+    const goal = trainingGoal(state.training, d.code, d.site)
+    if (d.target > goal) hint = 'Above level ' + d.fitness.level + ' goal · Choose ' +
+      pretty(d.code, goal) + ' in ' + (pool ? 'Dive & gear' : 'Depth & gear') + '.'
+  }
   if (away) {
     const steve = away.nearSteve && away.logDistance < 1.84
     const steer = touchHints.matches ? 'Drag' : 'Drag or use A and D'
@@ -1940,6 +1958,13 @@ function gameAction(a, b) {
   if (a === 'pause') return pause()
   if (a === 'resume') return pause(false)
   if (a === 'end') return leave()
+  if (a === 'trainNext' && scoreSaved && dive.finished) {
+    const goal = trainingGoal(state.training, dive.code, dive.site)
+    leave(true)
+    Object.assign(state, { target: goal, tour: -1, mode: 'Training' })
+    save()
+    return start()
+  }
   if (a === 'restart') {
     leave(true)
     return start()
@@ -2109,7 +2134,7 @@ function recordDive() {
     intervention: d.intervention,
     mouthfill: d.fillTime,
     trace: d.trace,
-    cost: { work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime },
+    cost: { depth: d.depthCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime },
     splits: d.splits,
     reason: d.reason,
     mode: state.mode,
@@ -2118,6 +2143,7 @@ function recordDive() {
     assist: d.assist,
   }
   if (ok && !d.pool && !passport().has(d.site.parent ?? d.site.id)) l.stamp = true
+  l.training = settleTraining(state.training, l, range(l.code, d.site.limit))
   state.logs.unshift(l)
   cupReward(state, l)
   save()
@@ -2162,8 +2188,9 @@ function graph(l) {
       line + '"/></svg></div>'
   }
   const cost = l.cost
-  const spent = cost && (cost.work > 0 || cost.blocked > 0)
+  const spent = cost && (cost.work > 0 || cost.blocked > 0 || cost.depth > 0)
     ? '<small class="costNote">Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts' +
+      (cost.depth > 0 ? '<br>Depth cost · ' + cost.depth.toFixed(1) + ' pts' : '') +
       (cost.blocked > 0
         ? '<br>EQ delay · ' + cost.blocked.toFixed(1) + ' s &nbsp; Extra strain · ' + cost.strain.toFixed(2) + ' pts'
         : '') + '</small>'
@@ -2255,6 +2282,7 @@ function resultBody(l, just = false) {
       .map(([t, x]) => '<div><h3>' + x + '</h3><small>' + t + '</small></div>')
       .join('') +
     '</div>' +
+    trainingResult(l, just, btn) +
     (l.medal ? '<b class="row gold">' + icon('trophy', 18) + esc(l.medal) + '</b>' : '') +
     (l.firstPool ? '<b class="gold">Indoor passport · +' + n(l.firstPool) + ' credits</b>' : '') +
     (l.stamp
@@ -2321,9 +2349,10 @@ function logbook(which) {
   if (tab === 'Photo album') return exploration('Photo album')
   let html =
     pageTop('Logbook', btn('start', icon('play', 18) + 'Start dive', 'primary')) +
-    tabs('log', ['Recent', 'Personal bests', 'Cups', 'World tour', 'Passport', 'Photo album'], tab)
+    tabs('log', ['Recent', 'Training', 'Personal bests', 'Cups', 'World tour', 'Passport', 'Photo album'], tab)
   const white = state.logs.filter((l) => l.card === 'white')
-  if (tab === 'Passport') html += passportBoard()
+  if (tab === 'Training') html += trainingBoard(state, btn)
+  else if (tab === 'Passport') html += passportBoard()
   else if (tab === 'Cups') html += cupBoard()
   else if (tab === 'World tour') {
     html +=
@@ -2335,6 +2364,7 @@ function logbook(which) {
       tour
         .map((a) => {
           const s = sites[a.site],
+            goal = trainingGoal(state.training, a.code, s),
             done = state.completed.includes(a.id)
           return (
             '<article class="panel tourStage"><div class="miniPhoto" style="' +
@@ -2352,6 +2382,7 @@ function logbook(which) {
             '</small><p>' +
             a.brief +
             '</p>' +
+            (a.target > goal ? '<small class="gold">Above your ' + pretty(a.code, goal) + ' training goal</small>' : '') +
             btn('stage.' + a.id, done ? 'Replay stage' : 'Enter stage', 'secondary') +
             '</div></article>'
           )
@@ -2411,7 +2442,7 @@ function logbook(which) {
         '<h3>' +
         (tab === 'Recent' ? 'Your logbook is ready' : 'No white cards yet') +
         '</h3><p>Complete a dive to see the profile, score and judge’s card here.</p>' +
-        btn('tour', icon('trophy', 19) + 'Explore the world tour', 'secondary') +
+        btn('log.Training', icon('water', 19) + 'See training goals', 'secondary') +
         '</div>'
   }
   pageOf('log', html,tab)
@@ -2708,12 +2739,13 @@ function more(a, b) {
     joke = (joke + 1) % wisdom.length
     showJoke()
   }
-  if (a === 'discipline' || a === 'cup') {
+  if (a === 'discipline' || a === 'cup' || a === 'practice') {
+    const site = events[b].pool ? 4 : sites[state.site].pool ? 0 : state.site
     config = {
       code: b,
       system: state.system,
-      site: events[b].pool ? 4 : sites[state.site].pool ? 0 : state.site,
-      target: range(b, events[b].pool || sites[state.site].pool ? 150 : sites[state.site].limit)[3],
+      site,
+      target: trainingGoal(state.training, b, sites[site]),
       mode: a === 'cup' ? 'Competition' : 'Training',
       race: state.race,
       assist: state.assist,
@@ -2982,8 +3014,8 @@ function field(t) {
     html +=
       '<div class="playGrid"><div class="panel stack"><h3>Controls</h3>' +
       instructions() +
-      '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 30 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the surface prompts for your selected system.</p>' +
-      btn('setup', icon('sliders', 19) + 'Dive setup', 'secondary') +
+      '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 10 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the surface prompts for your selected system. A white card builds endurance and bifins technique.</p>' +
+      btn('log.Training', icon('water', 19) + 'My training goals', 'secondary') +
       '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, test suit thickness and belt weight at three depth sites. In the pool, split the load between the waist and neck to change trim. You can also adjust your setup at the surface before a dive. Positive buoyancy lifts your diver. Negative buoyancy pulls them down.</p>' +
       btn('shop', 'Gear shop', 'secondary') +
       '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore three reefs and the sand flats at La Jolla Shores. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
@@ -3409,7 +3441,7 @@ async function workshop() {
     $('#fitHelp').textContent = (pool
       ? 'Waist and neck weights change lift and pitch. Holding the lane against either costs reserve.'
       : 'A thicker suit adds lift and saves reserve in cold water. More belt weight helps descent and adds work on ascent.') +
-      ' Game values only.'
+      ' Gear trials use a reference diver with fixed endurance.'
     function delta(value, unit) {
       const points = Math.round(value * 100) / 100
       return (points > 0 ? '+' : '') + points.toFixed(2) + unit

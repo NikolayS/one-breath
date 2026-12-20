@@ -1,9 +1,22 @@
 // Local-only saves. Trim replay data first if a browser sets a low quota.
 // Do not change the in-memory log when storage is entirely blocked.
 // Keep the original storage key so existing players retain their logbooks and kits.
+import { trainingProfile, goalFor } from './training.js'
+import { range, events } from './engine.js'
 export const key = 'abyss.game.v1'
 export function restoreProfile(state, saved) {
   Object.assign(state, saved)
+  state.training = trainingProfile(saved?.training)
+  // Pre-career results used a different reserve model. Keep every log,
+  // credit and unlock, starting the new avatar with a playable first goal.
+  if (!saved?.training && Object.hasOwn(events, state.code)) {
+    const goal = goalFor(state.training, state.code, range(state.code))
+    if (state.tour >= 0 || state.target > goal) {
+      state.mode = 'Training'
+      state.tour = -1
+      state.target = Math.min(state.target, goal)
+    }
+  }
   // Earlier saves wrote 2× on every save, even if Settings was never
   // opened. Preserve distinct choices and any newly selected 2×.
   if (![1, 2, 3, 4].includes(state.rate) || (state.rate === 2 && !state.rateChosen)) state.rate = 1

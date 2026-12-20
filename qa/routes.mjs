@@ -12,6 +12,7 @@ for (const hash of [
   '#shop/equipped',
   '#logbook',
   '#logbook/cups',
+  '#logbook/training',
   '#guide',
   '#guide/pools',
   '#guide/communities',

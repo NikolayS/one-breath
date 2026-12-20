@@ -50,7 +50,7 @@ export class GameHistory {
 
 const sections = {
   records: { '': 'Leading marks', history: 'Record history', athletes: 'Athletes', portraits: 'Portraits' },
-  logbook: { '': 'Recent', bests: 'Personal bests', cups: 'Cups', tour: 'World tour', passport: 'Passport' },
+  logbook: { '': 'Recent', training: 'Training', bests: 'Personal bests', cups: 'Cups', tour: 'World tour', passport: 'Passport' },
   guide: {
     '': 'Play',
     disciplines: 'Disciplines',

@@ -2,6 +2,7 @@
 // The reserve, equalization windows and fatigue are intentionally fictional.
 import { stock, submergedKg, laneBalance, laneDepth } from './balance.js'
 import { thermalBand, waterColumn } from './layers.js'
+import { fitness } from './training.js'
 import { updateVitals } from './vitals.js'
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
@@ -208,6 +209,13 @@ export class Dive {
     const { code, target, site = {}, perks = {}, mode = 'Training', assist = false } = options
     this.rules = rulesFor(options.system)
     this.opts = { code, target, site, mode, perks, assist, system: this.rules.name }
+    // Live attempts carry the local career through buoy edits and restarts.
+    // Broadcast demos, opponents and the fixed gear benchmark use a reference swimmer.
+    this.opts.training = options.training
+    this.fitness = options.training ? fitness(options.training, code) : null
+    this.reserveScale = this.fitness?.cost ?? 1
+    this.technique = this.fitness?.technique ?? 0
+    this.depthCost = 0
     this.e = events[code]
     this.code = code
     this.target = target
@@ -629,7 +637,7 @@ export class Dive {
     const entryRate = !this.pool && !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
     const effortPower = power * entryRate
     this.load = clamp(
-      this.load + dt * (effortPower * (0.026 + 0.006 * (this.gear.flex || 0)) - (1 - effortPower) * 0.058),
+      this.load + dt * (effortPower * (0.026 + 0.006 * (this.gear.flex || 0)) * (1 - 0.18 * this.technique) - (1 - effortPower) * 0.058),
       0,
       1,
     )
@@ -675,7 +683,7 @@ export class Dive {
           this.cue('warning')
         }
       }
-      this.burn = (good ? 0.125 : 0.36) * (1 - (this.gear.eff || 0))
+      this.burn = (good ? 0.125 : 0.36) * (1 - (this.gear.eff || 0)) * this.reserveScale * (1 - 0.08 * this.technique)
       this.energy -= dt * this.burn
       updateVitals(this, dt, 0)
       if (this.t >= this.target) {
@@ -683,6 +691,7 @@ export class Dive {
         this.surface()
       }
     } else {
+      const previousBest = this.best
       this.motion(dt, effortPower)
       const lift = this.code === 'NLT' || this.code === 'SKA'
       const effort = lift ? effortPower * 0.15 : effortPower
@@ -693,20 +702,25 @@ export class Dive {
         this.energy = clamp(this.energy + dt * 4.2, 0, 100)
       } else {
         const base = this.sprint ? 1.25 : 0.228
-        const drain =
-          base +
-          (this.automatic
-            ? 0.04
-            : 0.245 * effort * this.e.cost * (1 + this.load * 0.55) + 0.044 * effort ** 2)
+        const work = this.automatic
+          ? 0.04
+          : (0.245 * effort * this.e.cost * (1 + this.load * 0.55) + 0.044 * effort ** 2)
+        const drain = base + work * (1 - this.technique * 0.2)
         const cold = clamp((23 - this.temperature) / 8)
         const thermal = (this.gear.neoprene || 0) * (0.015 - 0.1 * cold)
         const scale = (1 - (this.gear.eff || 0) + thermal) * (1 + (this.site.current || 0) * 0.25)
         // Only actual pressure stops add strain. An ordinary gold gauge,
         // an on-time equalization and choosing to glide carry no penalty.
         const strain = 0.12 * this.tension
-        this.strainCost += dt * strain
-        if (!this.automatic) this.strokeCost += dt * (drain - base) * scale
-        this.burn = drain * scale + strain + 0.22 * (this.lane?.penalty || 0)
+        // The new depth cost follows the metres actually gained. It applies
+        // to freefall and sleds too. No surcharge for the selected target,
+        // the return leg or crossing the same section of line twice.
+        const descent = this.fitness && !this.pool ? 0.30 * (this.best - previousBest) : 0
+        this.depthCost += descent * this.reserveScale
+        this.strainCost += dt * strain * this.reserveScale
+        if (!this.automatic) this.strokeCost += dt * (drain - base) * scale * this.reserveScale
+        this.burn = (drain * scale + strain + 0.22 * (this.lane?.penalty || 0) +
+          (dt > 0 ? descent / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
         if (power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
       }

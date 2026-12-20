@@ -1,3 +1,4 @@
+import { trainingGoal, targetNote } from './training-view.js'
 import { fitKeys, kitLabel, stock, tuning } from './balance.js'
 import { fitFields, balanceReport } from './balance-panel.js'
 import { Dive, events, range, clamp, pretty } from './engine.js'
@@ -78,7 +79,8 @@ export class SurfacePlan {
   discipline(code) {
     if (!this.disciplines.includes(code) || this.code === code) return
     this.code = code
-    this.aim(this.targets.get(units(code)) ?? this.limits[3], false)
+    const goal = this.current.fitness ? trainingGoal(this.state.training, code, this.current.site) : this.limits[3]
+    this.aim(this.targets.get(units(code)) ?? goal, false)
   }
   wear(slot) {
     if (this.slot === slot || ![-1, 0, 1].includes(slot)) return
@@ -128,7 +130,7 @@ export function planEditor(plan, ui, commit) {
     '<div class="row"><button id="lessDepth" aria-label="Decrease target">−</button>' +
     '<output for="lineLength" id="planAim"></output><button id="moreDepth" aria-label="Increase target">+</button></div></div>' +
     '<input type="range" id="lineLength" aria-labelledby="planUnits">' +
-    '<div class="spread sub" id="planEnds"></div></div>' +
+    '<div class="spread sub" id="planEnds"></div><div id="planGoal" aria-live="polite"></div></div>' +
     '<div role="group" aria-label="Fin type" class="finChoice">' +
     tags.map((name, i) => '<button data-slot="' + (i === 2 ? -1 : i) + '">' + name + '</button>').join('') +
     '</div><div id="planKit"></div><div class="planDetails" aria-live="polite">' +
@@ -150,6 +152,7 @@ export function planEditor(plan, ui, commit) {
     const goal = pretty(plan.code, plan.target)
     slider.setAttribute('aria-valuetext', goal)
     q('planAim').textContent = goal
+    targetNote(q('planGoal'), plan.state.training, plan.code, plan.target, d.site, value => aim(value))
     q('moreDepth').disabled = plan.target >= hi
     q('lessDepth').disabled = plan.target <= lo
     const stored = plan.stowed

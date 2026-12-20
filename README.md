@@ -4,13 +4,13 @@
 
 Dive at 70 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife at four free-swim sites. Upgrade your equipment with in-game credits. The field guide covers the sites, 568 athletes, 103 equipment brands and 15 disciplines.
 
-A single-player Three.js freediving game for WebGL 2 browsers. The default is a 30 m training dive at Dean’s Blue Hole with manual equalization. Choose **How to play → Watch demo** for an orbiting replay. For a gentle first attempt, enable **Automatic equalization** in Dive setup.
+A single-player Three.js freediving game for WebGL 2 browsers. The default is a 10 m bifins training dive at Dean’s Blue Hole with manual equalization. Choose **How to play → Watch demo** for an orbiting replay. For a gentle first attempt, enable **Automatic equalization** in Dive setup.
 
 Breathe normally while playing. The game clock, reserve, pressure warnings, buoyancy, stamina, equipment benefits and judging are simplified for play. Never use the game as a dive plan, breath-hold timer or training program. [DAN freediving safety](https://world.dan.org/alert-diver/article/freediving-safety-awareness/)
 
 ## Share a link
 
-Open [Angelita at 40 m with a monofin](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA) or [a 75 m CMAS dynamic](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=75&system=CMAS). Change the site, discipline, light, mode or protocol and choose **Copy link** at the bottom of Dive setup. The recipient can review the attempt before starting. Their equipment and local weather choices stay their own. Personal pacer replays open as solo attempts on shared links.
+Start with [a 10 m bifins session](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA) or view [your training goals](https://nikolays.github.io/one-breath/#logbook/training). For a more advanced target, open [Angelita at 40 m with a monofin](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA) or [a 75 m CMAS dynamic](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=75&system=CMAS). Change the site, discipline, light, mode or protocol and choose **Copy link** at the bottom of Dive setup. The recipient can review the attempt before starting. Their equipment and local weather choices stay their own. Personal pacer replays open as solo attempts on shared links.
 
 Choose **Copy link** on a record list, athlete profile or piece of equipment. The address includes the current search and filters. For example, open [women’s AIDA constant weight](https://nikolays.github.io/one-breath/#records?discipline=CWT&federation=AIDA&division=F), [Alexey Molchanov](https://nikolays.github.io/one-breath/#athlete/alexey-molchanov) or [a monofin](https://nikolays.github.io/one-breath/#monofin).
 
@@ -78,15 +78,24 @@ Scoring uses the time of your input. The animation plays to completion even if y
 
 A free-immersion tap loads one hand on the line. Pause and the next tap changes hands. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
 
-Try the [15 m La Jolla Cove dive](https://nikolays.github.io/one-breath/#surface-30). After the countdown, tap the swim control once for a stroke or hold it to keep moving. Release and watch the glide meter. Each fresh stroke starts a new attempt. A wall, a turn or a stall ends the current glide.
+Try [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30). After the countdown, tap the swim control once for a stroke or hold it to keep moving. Release and watch the glide meter. Each fresh stroke starts a new attempt. A wall, a turn or a stall ends the current glide.
 
 Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.
+
+## Building endurance
+
+Open **Endurance** on the home screen or [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training). A new diver starts at level 1 with a 10 m bifins target. The first pool distance goal is 25 m. Dive setup and the editor at the buoy or pool wall show the goal for your current level and event. Longer targets remain selectable, including shared links and World tour stages.
+
+- Earn a white card to build endurance across all events. Each 100 XP adds a level, up to level 12. Reserve capacity improves between levels as well. Two white cards at 10 m with bifins at Dean’s Blue Hole give a new diver 100 XP and a 15 m goal.
+- A white card earns up to 50 XP, with smaller awards for shorter attempts and shallow sites. Fixed races give 50–75 XP. Exceeding the goal or returning with almost no reserve gives no additional XP. Yellow cards, red cards, previews and replays earn no XP.
+- **Technique** builds separately for each discipline, up to 300 practice points. It reduces stroke effort and fatigue, or focus cost in static. Changing discipline on the surface keeps the diver’s endurance and switches to the appropriate technique.
+- Gear, credits, old results and completed stages stay saved in this browser. Earlier versions had a single reserve model for everyone, so those results do not grant levels. The first load adjusts an oversized saved target to a beginner goal. Broadcast demonstrations and workshop comparisons use a reference swimmer.
 
 ## Deep dives
 
 The **heart** shows the fictional diver’s pulse. It responds gradually to work, immersion and pressure stops. **Breaths/min** follows the avatar at the buoy, during surface swims, at sprint recovery walls and after surfacing. These are animated game signals. They do not measure the player, predict oxygen levels or prescribe a breathing rhythm.
 
-The **reserve** drops as game time passes. Active strokes cost extra. In the dive display, −0.50/s means half a reserve point per game second. An overdue equalization can stall descent, trigger **Tense** and briefly increase the cost. The added strain fades after an equalization or a turn. The results chart shows the pulse range and the reserve spent on strokes and pressure-related strain. Old logs keep their original charts.
+The **reserve** starts at 100% of the diver’s current capacity. Time, active strokes and new metres of depth each draw on it. The depth cost applies to a freefall or a sled ride as well. It is charged once per new metre, regardless of the selected target. In the dive display, −0.50/s means half a reserve point per game second. An overdue equalization can stall descent, trigger **Tense** and briefly increase the cost. The added strain fades after an equalization or a turn. The results chart shows the pulse range and the reserve spent on strokes and pressure-related strain. Old logs keep their original charts.
 
 On game targets of 35 m or more, two well-timed equalizations unlock one **Mouthfill** charge. The button lights up when the game suggests using it. Tap it or press **Q**. Each equalization and further compression draw from the same charge. The cue accounts for the target, so using the charge early can leave the diver short. Automatic mode follows the cue and uses the same resource.
 

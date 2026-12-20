@@ -4825,3 +4825,75 @@ header nav [data-do="shop"].active:after { content:none }
   .surfacePlan .modal { padding: 12px 18px; }
   .surfacePlan .modal > div:first-child { margin-bottom: 4px; }
 }
+
+/* Endurance on the home screen, target editor, results and logbook */
+.xpTrack { display:block; height:5px; border-radius:5px; background:#a0cfdf38; overflow:hidden }
+.xpTrack i { display:block; height:100%; background:var(--aqua); border-radius:inherit }
+#hero #kitLine { margin-bottom:2px }
+#hero #enduranceLink {
+  display:flex; padding:0; height:34px; min-height:0; gap:10px;
+  margin-bottom:clamp(12px,2vh,23px); color:#eafaff; font-size:14px;
+  text-shadow:0 1px 6px #001b30; font-variant-numeric:tabular-nums
+}
+#hero #enduranceLink b { color:var(--aqua) }
+#enduranceLink .xpTrack { width:82px; background:#d4efff50; box-shadow:0 1px 5px #002b4166 }
+#hero #enduranceLink svg { transform:rotate(-90deg); width:13px }
+#hero #enduranceLink:hover { color:var(--aqua) }
+.targetNote, .trainingResult {
+  border:1px solid #64ead82d; border-radius:14px; padding:11px 14px;
+  font-size:14px; background:#06404766
+}
+.targetNote { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.targetNote span { display:grid; gap:3px }
+.targetNote small, .trainingResult small { font-size:13px; color:#c0dce5 }
+.targetNote b { color:var(--aqua) }
+.targetNote.overGoal { background:#573c202e; border-color:#efc47255 }
+.targetNote.overGoal b, .targetNote.overGoal span small { color:#ffda97 }
+.targetNote button, #planGoal button {
+  height:38px; width:auto; border:1px solid #65e9de66; font-weight:750;
+  color:var(--aqua); border-radius:10px; font-size:14px; background:#103247; padding:0 10px
+}
+.targetNote button:hover, #planGoal button:hover { background:#125057 }
+#planGoal { margin-top:8px; padding:7px 10px; font-size:13px }
+.trainingResult { display:grid; gap:9px }
+.trainingResult button { font-size:15px; height:40px }
+.trainingOverview { display:grid; grid-template-columns: minmax(260px,1fr) 2fr; gap:clamp(18px,3vw,44px); align-items:center }
+.levelPanel .xpTrack { margin:15px 0 7px }
+.levelPanel .spread { font-size:14px }
+.trainingCopy { display:grid; gap:9px }
+.trainingIntro { margin:22px 0 12px }
+.trainingOverview .xpTrack { height:8px }
+.trainingOverview h2 { margin-top:6px }
+.trainingOverview p { line-height:1.6; font-size:16px }
+.trainingOverview small { line-height:1.55 }
+.trainingGrid { grid-template-columns:repeat(2, minmax(0,1fr)) }
+@media(min-width:1220px) {
+  .trainingGrid { grid-template-columns:repeat(4, minmax(0,1fr)) }
+  .trainingGrid .skillRow { gap:12px }
+}
+@media(max-width:760px) {
+  .trainingOverview, .trainingGrid { grid-template-columns:1fr }
+  .trainingOverview { gap:12px }
+  .trainingOverview, .trainingGrid section { padding:16px }
+  .trainingGrid section { min-width:0 }
+  .levelPanel h2 { font-size:31px }
+}
+.trainingGrid section > small { display:block; margin:4px 0 12px }
+.skillRow {
+  width:100%; display:grid; grid-template-columns:auto 1fr auto; gap:18px; align-items:center;
+  text-align:left; padding:14px 0; border-top:1px solid #badde327; font-size:16px
+}
+.skillRow small { display:block; font-size:12px; margin-top:3px; font-weight:500 }
+@media(max-width:540px) {
+  #hero #enduranceLink { height:30px; font-size:12px; gap:8px; margin-bottom:11px }
+  #hero #enduranceLink .xpTrack { width:20vw }
+  .trainingOverview p, .trainingOverview small { font-size:14px }
+  .targetNote, .trainingResult { padding:9px 11px; font-size:13px }
+  .targetNote small, .trainingResult small { font-size:12px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  #hero #enduranceLink { position:absolute; left:calc(100% + 24px); bottom:0; margin:0; height:40px; font-size:12px; gap:5px }
+  #hero #enduranceLink .xpTrack { width:39px }
+  #hero #kitLine { margin-bottom:5px }
+  #planGoal { padding:4px 7px }
+}
