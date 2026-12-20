@@ -5,6 +5,7 @@ import { Athlete } from './diver.js'
 import { Dive, events } from './engine.js'
 import { sites } from './world.js'
 import { loadout } from './equipment.js'
+import { fitness } from './training.js'
 
 // Run both setups against the same fixed input so gear changes are comparable.
 export function trial(state, tune, code, siteId) {
@@ -16,6 +17,7 @@ export function trial(state, tune, code, siteId) {
     assist: true,
     site: sites[siteId],
     perks: kit.perks,
+    breath: state.training && fitness(state.training, code).breath,
     mode: 'Training',
   })
   d.start()

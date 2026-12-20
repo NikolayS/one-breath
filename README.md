@@ -89,7 +89,15 @@ Open **Endurance** on the home screen or [Logbook → Training](https://nikolays
 - Earn a white card to build endurance across all events. Each 100 XP adds a level, up to level 12. Reserve capacity improves between levels as well. Two white cards at 10 m with bifins at Dean’s Blue Hole give a new diver 100 XP and a 15 m goal.
 - A white card earns up to 50 XP, with smaller awards for shorter attempts and shallow sites. Fixed races give 50–75 XP. Exceeding the goal or returning with almost no reserve gives no additional XP. Yellow cards, red cards, previews and replays earn no XP.
 - **Technique** builds separately for each discipline, up to 300 practice points. It reduces stroke effort and fatigue, or focus cost in static. Changing discipline on the surface keeps the diver’s endurance and switches to the appropriate technique.
-- Gear, credits, old results and completed stages stay saved in this browser. Earlier versions had a single reserve model for everyone, so those results do not grant levels. The first load adjusts an oversized saved target to a beginner goal. Broadcast demonstrations and workshop comparisons use a reference swimmer.
+- Gear, credits, old results and completed stages stay saved in this browser. Earlier versions had a single reserve model for everyone, so those results do not grant levels. The first load adjusts an oversized saved target to a beginner goal. Broadcasts use a reference swimmer. Workshop comparisons use fixed endurance and your avatar’s current final breath.
+
+## Lung capacity and the final breath
+
+In [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training), choose a fictional lung capacity of **5.4 L**, **6.2 L** (default) or **7.0 L**. The choice stays in this browser and leaves your XP intact. Training improves final breath control from 92% to 100% while the chosen capacity stays fixed. A beginner with the default setting takes in 5.70 L.
+
+Watch the litres change during the inhale and descent. Pressure compresses the air. It expands again on ascent while the diver continues to spend reserve. A larger breath adds a little reserve, increases lift, changes pool balance and affects equalization and mouthfill use. **CO₂ urge** tracks time and effort separately from reserve. The dive log saves the breath and peak urge. Earlier replays retain their original physics.
+
+These are gameplay values. The game collects no lung measurements and cannot predict oxygen levels or how long you can hold your breath.
 
 ## Deep dives
 

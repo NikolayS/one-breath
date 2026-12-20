@@ -4897,3 +4897,40 @@ header nav [data-do="shop"].active:after { content:none }
   #hero #kitLine { margin-bottom:5px }
   #planGoal { padding:4px 7px }
 }
+
+.lungPanel {
+  margin-top:14px; display:grid; grid-template-columns:minmax(260px,1fr) 2fr;
+  gap:clamp(18px,3vw,44px); align-items:center
+}
+.lungChoices {
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; padding:4px;
+  margin-top:11px; border-radius:14px; background:#031926
+}
+.lungChoices button { font-size:15px; min-height:40px; border-radius:10px }
+.lungChoices button[aria-pressed=true] { color:#022735; background:var(--aqua) }
+.lungPanel .trainingCopy b { font-size:16px }
+.lungPanel .trainingCopy b span { color:#c4dce6; font-weight:550; font-size:14px }
+#inhaleVolume svg, .breathLog svg { color:var(--aqua) }
+.breathLog { display:flex; align-items:center; gap:9px; font-variant-numeric:tabular-nums }
+#airReadout {
+  margin-top:4px; line-height:1.5; font-size:clamp(14px, 1vw, 19px); color:#d3e7f2;
+  font-weight:550; font-variant-numeric:tabular-nums; text-shadow:0 2px 4px #001627
+}
+#airReadout b { color:var(--aqua) }
+#airReadout #urge { color:white }
+#airReadout #urge.gold { color:#ffd586 }
+#airReadout span { display:block }
+#airReadout + #paceInfo {margin-top:3px}
+@media(max-width:760px) {
+  .lungPanel { grid-template-columns:1fr; gap:12px; padding:16px }
+  .lungPanel .trainingCopy b { font-size:14px }
+  .lungPanel .trainingCopy b span { font-size:12px }
+}
+@media(max-width:720px), (max-height:580px) {
+  #airReadout { font-size:12px; line-height:1.45; margin-top:2px }
+}
+@media(orientation:landscape) and (max-height:480px) {
+  #airReadout { font-size:11px }
+  #airReadout span:first-child { margin-right:9px }
+  #airReadout span { display:inline-block }
+}

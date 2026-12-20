@@ -1,5 +1,6 @@
 // Fictional signals for a single avatar. Neither a blood oxygen estimate nor
 // a pace to follow. Heart rate is an output only. Never charge for it twice.
+import { updateUrge } from './breath.js'
 const approach = (from, target, dt, tau) => from + (target - from) * -Math.expm1(-dt / tau)
 const perMinute = 60 / (2 * Math.PI)
 export function prepareDiver(d, dt) {
@@ -28,6 +29,7 @@ export function updateVitals(d, dt, effort) {
   const recovering = d.recover || d.phase === 'protocol'
   if (blocked) d.blockedTime += dt
   d.tension = approach(d.tension, blocked ? 1 : 0, dt, blocked ? 1.1 : 3.2)
+  updateUrge(d, dt, effort, recovering)
   const work = Math.min(1.35, effort * d.e.cost * (1 + 0.24 * d.load))
   d.exertion = approach(d.exertion, work, dt, work > d.exertion ? 1.9 : 3.5)
   // A dive response and opposing muscular work both develop over time.
@@ -35,7 +37,7 @@ export function updateVitals(d, dt, effort) {
   const immersion = 1 - Math.exp(-d.t / 11)
   const target = recovering
     ? 71 + 21 * d.exertion + 12 * (1 - d.energy / 100)
-    : 68 - 24 * immersion + 29 * d.exertion + 24 * d.tension + (d.sprint ? 13 : 0)
+    : 68 - 24 * immersion + 29 * d.exertion + 24 * d.tension + (d.sprint ? 13 : 0) + 8 * (d.urge || 0) ** 2
   d.bpm = approach(d.bpm, target, dt, target > d.bpm ? 2.4 : 3.8)
 }
 export function stateLabel(d) {

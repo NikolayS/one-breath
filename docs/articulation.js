@@ -221,7 +221,7 @@ function upperBody(body, p) {
   // The yoke rests on the shoulders. Turning the head must not lift
   // the weighted segments off the swimmer's back.
   body.neck.quaternion.copy(Spine2.q)
-  body.suit.uniforms.inhale.value = 0.01 * Math.sin(time * 1.6) + p.breath
+  body.suit.uniforms.inhale.value = p.chest ?? (0.01 * Math.sin(time * 1.6) + p.breath)
   body.suit.uniforms.mouth.value = p.mouth
   body.suit.uniforms.rounded.value = p.rounded
   body.suit.uniforms.relief.value = smooth((p.voice - 0.62) / 0.44)
@@ -730,6 +730,7 @@ export function articulate(body, params) {
     rideBlend: style === 'sled' || style === 'stone' ? 1 : rideBlend,
     entry,
     breath,
+    chest: params.chest,
     mono: style === 'mono',
     wave:
       style === 'mono'

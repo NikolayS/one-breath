@@ -24,6 +24,7 @@ export class Race {
       system: d.rules.name,
       target,
       site,
+      breath: ref.breath,
       perks: { ...ref.kit, suit: 0xfc5948, suitModel: 3, fin: 0xffce62, watch: 0xffce62, mask: 0xff8554 },
     })
     this.at(0)

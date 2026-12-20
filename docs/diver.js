@@ -244,6 +244,10 @@ export function strokePose(d, cycle, time) {
     time,
     up,
     breath,
+    // The ribcage follows the simulated volume after entry. Blend it
+    // separately so the shoulder, wrist and buoy stay in contact.
+    chest: d.breath ? breath * (1 + filled * (d.startLitres / 6 - 1)) +
+      (1 - air) * (d.lungVolume / 6 - 0.42) * 1.35 : undefined,
     mouth,
     rounded,
     voice,

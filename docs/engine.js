@@ -3,6 +3,7 @@
 import { stock, submergedKg, laneBalance, laneDepth } from './balance.js'
 import { thermalBand, waterColumn } from './layers.js'
 import { fitness } from './training.js'
+import { referenceBreath } from './breath.js'
 import { updateVitals } from './vitals.js'
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
@@ -201,8 +202,6 @@ export function pinchAmount(d) {
 }
 // Game resources for one fictional diver. Pressure and EQ costs are
 // tuned to the game's longest lines, not a depth limit for real divers.
-const ordinaryEqLimit = 4.2
-const eqDebit = 0.05
 const compressionDebit = 0.485
 export class Dive {
   constructor(options) {
@@ -213,6 +212,9 @@ export class Dive {
     // Broadcast demos, opponents and the fixed gear benchmark use a reference swimmer.
     this.opts.training = options.training
     this.fitness = options.training ? fitness(options.training, code) : null
+    this.breath = this.fitness?.breath ?? options.breath
+    this.urge = this.peakUrge = 0
+    this.eqLimit = this.breath?.eqLimit ?? 4.2
     this.reserveScale = this.fitness?.cost ?? 1
     this.technique = this.fitness?.technique ?? 0
     this.depthCost = 0
@@ -233,7 +235,11 @@ export class Dive {
     const baseSuit = this.pool ? stock.poolMm : stock.suitMm
     const baseKg = this.pool ? stock.neckKg : fresh ? stock.freshKg : stock.saltKg
     this.suitVolume = 0.1 + 0.9 * (perks.suitMm ?? (baseSuit + (perks.neoprene || 0)))
-    this.fixedVolume = 77 / (fresh ? 0.997 : 1.023) - 7.8 / (1 + reference) -
+    // One fixed body per ruleset. Recalibrating the torso for each new
+    // lung size would cancel its buoyancy change. Preserve legacy films.
+    const referenceGas = this.breath ? referenceBreath : 7.8
+    this.startLitres = this.breath?.start ?? referenceGas
+    this.fixedVolume = 77 / (fresh ? 0.997 : 1.023) - referenceGas / (1 + reference) -
       (0.1 + 0.9 * baseSuit) / (1 + 0.6 * reference)
     // Older films only recorded the three-position trim switch.
     this.ballast = perks.beltKg == null ? 0.55 * (perks.trim || 0)
@@ -321,6 +327,11 @@ export class Dive {
   get inThermocline() {
     return !!this.thermal && this.depth >= this.thermal.top && this.depth <= this.thermal.bottom
   }
+  get lungVolume() {
+    if (this.phase === 'count') return mix(this.startLitres * 0.48, this.startLitres, smooth(1 - this.count / 2.56))
+    if (this.phase === 'ready' || this.phase === 'protocol' || this.recover) return this.startLitres
+    return this.startLitres / this.pressure
+  }
   get buoyancy() {
     return this.buoyancyAt(this.depth)
   }
@@ -333,7 +344,7 @@ export class Dive {
     const salt = !this.pool && !this.site.fresh ? 1 : layer ? smooth((depth - layer.salt + half) / (2 * half)) : 0
     const density = 0.997 + (this.site.id === 2 ? 0.022 : 0.026) * salt
     const pressure = this.pressureAt(depth)
-    const gas = 7.8 / pressure
+    const gas = this.startLitres / pressure
     const suit = this.suitVolume / (1 + 0.6 * (pressure - 1))
     return 9.81 * (density * (this.fixedVolume + gas + suit) - 77 - this.ballast)
   }
@@ -399,7 +410,7 @@ export class Dive {
   get fillDue() {
     // Budget for the remaining pressure rise and several EQ actions.
     // Keep a margin for the input before ordinary EQ runs out.
-    return this.canFill && this.pressure >= Math.min(ordinaryEqLimit - 0.2, this.pressureAt(this.target) / 3.8)
+    return this.canFill && this.pressure >= Math.min(this.eqLimit - 0.2, this.pressureAt(this.target) / 3.8)
   }
   get fillPercent() {
     // Only an exhausted charge reads 0%, including in rounded replay frames.
@@ -410,7 +421,7 @@ export class Dive {
   }
   get eqLocked() {
     return this.phase === 'down' && this.deepEvent &&
-      (this.fillTime == null ? this.pressure >= ordinaryEqLimit : this.fillEmpty)
+      (this.fillTime == null ? this.pressure >= this.eqLimit : this.fillEmpty)
   }
   spendFill(pressure, debit = 0) {
     // Only new pressure consumes volume. Bobbing up and down cannot
@@ -443,7 +454,7 @@ export class Dive {
     if (this.phase !== 'down' || this.eqLocked || this.t - this.lastEq < 0.45) return false
     const pressure = Math.log(this.pressure)
     if (this.fillTime != null) {
-      this.spendFill(pressure, eqDebit)
+      this.spendFill(pressure, this.breath?.eqCost ?? 0.05)
       if (this.fillEmpty) return false
     } else if (this.ears >= 0.39) this.eqProgress++
     this.equalized = pressure

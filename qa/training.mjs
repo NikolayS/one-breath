@@ -49,7 +49,7 @@ assert.deepEqual(restored.completed, old.completed)
 assert.deepEqual(restored.equipped, old.equipped)
 assert.equal(restored.credits, old.credits)
 assert.deepEqual([restored.mode, restored.tour, restored.target, restored.training.xp], ['Training', -1, 10, 0])
-assert.deepEqual(trainingProfile({ xp: -1, practice: { CWT: Infinity, fake: 50 } }), { xp: 0, practice: { CWT: 0 } })
+assert.deepEqual(trainingProfile({ xp: -1, practice: { CWT: Infinity, fake: 50 } }), { xp: 0, practice: { CWT: 0 }, lungs: 6.2 })
 
 // Same 90 m target as the reported issue. No live mode, venue refit,
 // automatic EQ, sled or previous top-end kit confers endurance.

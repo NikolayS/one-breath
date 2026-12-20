@@ -1,3 +1,4 @@
+import { lungSize, litres, urgeLabel } from './breath.js'
 import { settleTraining } from './training.js'
 import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult } from './training-view.js'
 import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.js'
@@ -972,6 +973,10 @@ const controls = [
     'Time, strokes and each new metre of depth cost reserve. Gliding saves stroke effort. A full pressure gauge stalls the descent and adds temporary strain. At zero reserve the game simulates a blackout.',
   ],
   [
+    'Lungs',
+    'Choose an avatar lung capacity in Logbook → Training. Air shows the volume under pressure. It expands again on ascent while reserve keeps falling. CO₂ urge reflects simulated time and effort. It cannot predict a blackout.',
+  ],
+  [
     'Pulse',
     'The heart shows your avatar’s pulse. Work and pressure stops raise it. The lungs show surface breathing. Both are fictional and cannot tell you how much oxygen is left. Breathe normally while playing.',
   ],
@@ -1249,6 +1254,7 @@ async function start(floating = false) {
       '<div id="vitals" role="group" aria-label="Simulated diver">' +
       '<div id="heart">' + icon('pulse', 19) + '<b id="bpm"></b> bpm</div>' +
       '<div id="lungs">' + icon('lungs', 18) + '<b id="breaths"></b> breaths/min</div>' +
+      '<div id="inhaleVolume" hidden>' + icon('lungs', 18) + '<b id="inhaleText"></b></div>' +
       '<div id="strain"></div><div id="burn"></div></div>' +
       '<div class="instruments"><div id="phase" class="label"></div><div id="value"></div><div class="data">' +
       icon('clock', 19) +
@@ -1259,6 +1265,7 @@ async function start(floating = false) {
         ? '<div class="data"><span id="pressure"></span></div><div id="laneTrim"></div>'
         : '<div id="waterReadout"><div><b id="temperature"></b> · <span id="pressure"></span></div>' +
           '<div>Buoyancy <b id="buoyancy"></b></div><strong id="thermocline" hidden>Thermocline</strong></div>') +
+      '<div id="airReadout"><span>Air <b id="litres"></b></span><span>CO₂ urge <b id="urge"></b></span></div>' +
       '<div id="paceInfo"></div></div>' +
       '<div class="resource"><div class="spread"><b>Reserve</b><b id="costRate"></b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
@@ -1502,6 +1509,14 @@ function drawVitals(d) {
   const breaths = breathingRate(d, scene.time)
   const holding = breaths == null && d.phase !== 'count'
   setText('bpm', Math.round(d.bpm) + '')
+  $('#inhaleVolume').hidden = d.phase !== 'count'
+  if (d.phase === 'count') setText('inhaleText', litres(d.lungVolume) + ' / ' + d.breath.capacity.toFixed(1) + ' L')
+  $('#airReadout').hidden = !holding
+  if (holding) {
+    setText('litres', litres(d.lungVolume))
+    setText('urge', urgeLabel(d.urge))
+    $('#urge').classList.toggle('gold', d.urge >= 0.72)
+  }
   $('#lungs').hidden = breaths == null
   if (breaths != null) setText('breaths', breaths + '')
   $('#strain').hidden = !holding
@@ -1678,7 +1693,7 @@ function drawHud() {
   push.hidden = away ? !!away.returning : (d.automatic && !ready) || plate || wall || protocol
   const inhale = $('#inhale')
   inhale.hidden = !count
-  if (count) inhale.firstElementChild.style.transform = 'scaleX(' + clamp(1 - d.count / 2.56) + ')'
+  if (count) inhale.firstElementChild.style.transform = 'scaleX(' + smooth(1 - d.count / 2.56) + ')'
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
   turn.hidden = protocol || ready || count || d.up || (!pool && d.d < 0.8)
   turn.disabled = !!d.turnPending
@@ -2116,6 +2131,8 @@ function recordDive() {
           }
         : null,
     kit: d.gear,
+    breath: { ...d.breath, peakUrge: d.peakUrge, minimum: d.startLitres /
+      d.pressureAt(d.pool ? d.depth : d.best) },
     code: d.code,
     system: d.rules.name,
     target: d.target,
@@ -2283,6 +2300,10 @@ function resultBody(l, just = false) {
       .join('') +
     '</div>' +
     trainingResult(l, just, btn) +
+    (l.breath ? '<small class="breathLog">' + icon('lungs', 17) +
+      '<span>Final breath ' + litres(l.breath.start) + ' of ' + l.breath.capacity.toFixed(1) + ' L' +
+      (events[l.code].pool ? '' : ' · At depth ' + litres(l.breath.minimum)) +
+      '<br>Peak CO₂ urge · ' + urgeLabel(l.breath.peakUrge) + '</span></small>' : '') +
     (l.medal ? '<b class="row gold">' + icon('trophy', 18) + esc(l.medal) + '</b>' : '') +
     (l.firstPool ? '<b class="gold">Indoor passport · +' + n(l.firstPool) + ' credits</b>' : '') +
     (l.stamp
@@ -2706,6 +2727,15 @@ function navigate(a, b) {
   if (a === 'guide') return field(b || 'Play')
 }
 function more(a, b) {
+  if (a === 'lungSize') {
+    const keep = page.scrollTop
+    state.training.lungs = lungSize(Number(b) / 10)
+    save()
+    logbook('Training')
+    page.scrollTop = keep
+    page.querySelector('.lungChoices [aria-pressed=true]')?.focus({ preventScroll: true })
+    return
+  }
   if (a === 'workshop') return workshop()
   if (a === 'stage') startStage(+b)
   if (a === 'entry') {
@@ -3441,7 +3471,7 @@ async function workshop() {
     $('#fitHelp').textContent = (pool
       ? 'Waist and neck weights change lift and pitch. Holding the lane against either costs reserve.'
       : 'A thicker suit adds lift and saves reserve in cold water. More belt weight helps descent and adds work on ascent.') +
-      ' Gear trials use a reference diver with fixed endurance.'
+      ' Trials use your diver’s lung volume with fixed endurance.'
     function delta(value, unit) {
       const points = Math.round(value * 100) / 100
       return (points > 0 ? '+' : '') + points.toFixed(2) + unit

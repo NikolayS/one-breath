@@ -251,6 +251,7 @@ export function playFilm(host, state, log, done, bindSound) {
     target: log.target,
     site: sceneSite(sites[log.site], log.weather),
     perks: log.kit,
+    breath: log.breath,
     system: log.system,
   })
   const viewMode = log.broadcast ? 3 : log.finishPreview && s.pool ? 1 : 0

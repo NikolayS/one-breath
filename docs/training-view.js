@@ -1,6 +1,7 @@
 import { events, pretty, range } from './engine.js'
 import { fitness, goalFor, cardXP } from './training.js'
 import { sites } from './world.js'
+import { lungSizes, litres } from './breath.js'
 
 export const trainingGoal = (profile, code, site) => goalFor(profile, code, range(code, site.limit))
 
@@ -47,6 +48,18 @@ export function trainingResult(log, current, button) {
       'secondary full') : '') + '</div>'
 }
 
+function lungPanel(f, button) {
+  const { start, control, capacity } = f.breath
+  return '<section class="panel lungPanel"><div><h3>Avatar lung capacity</h3>' +
+    '<div role="group" aria-label="Avatar lung capacity" class="lungChoices">' +
+    lungSizes.map(size => button('lungSize.' + Math.round(size * 10), size.toFixed(1) + ' L', '',
+      'aria-pressed="' + (size === capacity) + '"')).join('') +
+    '</div></div><div class="trainingCopy"><b class="aqua" aria-live="polite">Final breath · ' +
+    litres(start) + ' <span>· ' + Math.round(control * 100) + '% of capacity</span></b>' +
+    '<small>Training improves how fully your diver inhales. A larger breath adds reserve and lift. ' +
+    'It takes more effort to dive down and less to come back up.</small></div></section>'
+}
+
 export function trainingBoard(state, button) {
   const { training: profile, code } = state
   const f = fitness(profile, code)
@@ -64,6 +77,7 @@ export function trainingBoard(state, button) {
     'There’s no bonus for overshooting a goal or finishing low on reserve.' +
     (state.logs.some(l => !l.training) ? ' Earlier dives stay in your logbook but earn no XP.' : '') +
     '</small></div></section>' +
+    lungPanel(f, button) +
     '<p class="sub trainingIntro">Choose a training goal for your simulated diver. These targets are for gameplay only.</p>' +
     '<div class="grid trainingGrid">'
   for (const [title, codes] of [

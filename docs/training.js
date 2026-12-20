@@ -1,5 +1,6 @@
 // Progression belongs to the game avatar. These are balance parameters,
 // not physiology, predictions or suggested depths for people.
+import { lungSize, breathProfile } from './breath.js'
 const maxXP = 1100
 const practiceCap = 300
 const bounded = (n, max) => Number.isFinite(n) ? Math.min(max, Math.max(0, Math.floor(n))) : 0
@@ -8,7 +9,7 @@ export function trainingProfile(saved) {
   for (const [code, value] of Object.entries(saved?.practice || {})) {
     if (Object.hasOwn(eventsCost, code)) practice[code] = bounded(value, practiceCap)
   }
-  return { xp: bounded(saved?.xp, maxXP), practice }
+  return { xp: bounded(saved?.xp, maxXP), practice, lungs: lungSize(saved?.lungs) }
 }
 
 // Relative cost of a complete attempt with the standard kit. Only used
@@ -30,10 +31,11 @@ export function fitness(profile, code) {
     code === 'STA' ? 11 + 65 * trained :
     ['DYNB', 'DNF', 'DYN'].includes(code) ? 15 + 69 * trained :
     17 + 115 * trained ** 1.24
+  const breath = breathProfile(profile?.lungs, trained)
   return {
     xp, left: maxXP - xp, level: 1 + rank, max: xp === maxXP, progress: xp === maxXP ? 100 : xp % 100,
     title: rank < 3 ? 'Beginner' : rank < 6 ? 'Club' : rank < 9 ? 'Competitive' : rank < 11 ? 'Advanced' : 'Elite',
-    technique, capacity, cost: 100 / capacity,
+    technique, breath, capacity, cost: 100 / (capacity * breath.budget),
   }
 }
 export function goalFor(profile, code, [min, max, step]) {
