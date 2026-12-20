@@ -258,7 +258,7 @@ export class ArchView {
       // Keep a three-quarter angle in a narrow frame, but point closer to
       // the swimmer so the outside edge of a wide blade clears the screen.
       const sidestep = launched * (2 - launched)
-      const framing = .55 + sidestep * (.63 + through * (1.45 - 1.27 * portrait)) + sway
+      const framing = .55 + sidestep * ((mono ? .785 : .63) + through * (1.45 - 1.27 * portrait)) + sway
       c.position
         .addScaledVector(dir, -9.8 + 3.76 * launched)
         .addScaledVector(lift, -1.32 + (1.42 - 1.77 * through) * launched + .5 * sway)

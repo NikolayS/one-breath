@@ -40,10 +40,24 @@ function competitor(u, v) {
   return [u * w, .197 + .496 * v + .018 * u * u * (1 - v) - .013 * ramp(.91, 1, Math.abs(u)) * v]
 }
 
-// The long wing on the Glide, the narrower Delfit yoke, and the
-// chamfered tips on the Hyper Dive come from the linked catalog views.
-// These three sets of control points are scaled photo studies.
+// Each model has its own outline. The catalog lists published dimensions
+// where available. The other measurements and all curves are artistic fits.
+// The club blade has a short, scalloped trailing edge and slim rails.
 const wings = {
+  0: { pocket: 0x192331, wing: 0x364451, rail: 0x152434, width: .036, reach: .79, toe: .147,
+    cut(u, v) {
+      const w = bezier(.114, .338, .347, .316, v)
+      return [u * w, .20 + .491 * v + .032 * v ** 3 * (1 - (1 - u * u) ** 3) -
+        .018 * ramp(.86, 1, Math.abs(u)) * v]
+    } },
+  // GoldFin Freediving Hyper. Broad neoprene wings and a fiberglass web.
+  2: { pocket: 0x145b99, wing: 0x1b2631, rail: 0x1266a7, width: .096, reach: .91,
+    toe: .164, crown: .014, cuff: 1.13,
+    cut(u, v) {
+      const t = Math.min(1, v / .78)
+      const w = bezier(.112, .283, .355, .355, t) - .007 * ramp(.93, 1, v)
+      return [u * w, .204 + .51 * v - .021 * ramp(.64, 1, Math.abs(u)) * v ** 3]
+    } },
   3: { pocket: 0xb93538, wing: 0xbc3636, rail: 0x9c282e, width: .049, reach: .65,
     cut(u, v) {
       const t = Math.min(1, v / .69)
@@ -55,6 +69,37 @@ const wings = {
       const t = Math.min(1, v / .74)
       return [u * bezier(.104, .19, .357, .36, t),
         .202 + .52 * v - .01 * ramp(.62, 1, Math.abs(u)) * v]
+    } },
+  // TARAS, white rail option. Broad shoulders taper to near-parallel
+  // sidewalls, and the rubber runners continue to the heel of the wing.
+  6: { pocket: 0xe5e6e2, wing: 0xdddeda, rail: 0xf3f1ed, width: .063, reach: .975,
+    toe: .139, crown: .009, cuff: 1.05,
+    cut(u, v) {
+      const t = Math.min(1, v / .85)
+      const w = bezier(.118, .288, .35, .35, t) - .016 * ramp(.89, 1, v)
+      return [u * w, .196 + .504 * v - .024 * ramp(.87, 1, Math.abs(u)) * v ** 3]
+    } },
+  // Bondarev, cast pockets. Two raised ribs flank the centre of the web.
+  8: { pocket: 0xb82a2a, wing: 0x161b22, rail: 0xb82a2a, width: .086, reach: .82,
+    toe: .192, angle: 24, crown: .015, cuff: 1.15,
+    cut(u, v) {
+      const w = bezier(.116, .24, .379, .346, v)
+      return [u * w, .198 + .525 * v - .023 * ramp(.82, 1, Math.abs(u)) * v]
+    } },
+  // Powerfins custom carbon, red perimeter and a wide square trailing edge.
+  9: { pocket: 0xbe201c, wing: 0xca2723, rail: 0xb3211d, width: .042, reach: .99,
+    toe: .121, crown: .0075,
+    cut(u, v) {
+      const t = Math.min(1, v / .64)
+      return [u * bezier(.106, .218, .356, .356, t),
+        .21 + .48 * v - .009 * ramp(.9, 1, Math.abs(u)) * v]
+    } },
+  // SpecialFins, open heel and a separate pale protective strip.
+  10: { pocket: 0x222731, wing: 0x37444f, rail: 0x11171f, width: .05, reach: .6,
+    toe: .18, crown: .01, cuff: .89,
+    cut(u, v) {
+      const w = bezier(.105, .332, .348, .327, v)
+      return [u * w, .202 + .485 * v - .044 * ramp(.66, 1, Math.abs(u)) * v ** 2]
     } },
   11: { pocket: 0x95213e, wing: 0x972642, rail: 0x832038, width: .081, reach: .9,
     cut(u, v) {
@@ -135,40 +180,48 @@ function pocket(root, side, mat, worn, variant) {
   const bond = mat(0x2c3038, 0.37, 0.035)
   // Rotate about the same ankle centre. The rig uses that point to
   // keep both feet seated through the oscillation and the bottom turn.
-  const slope = Math.tan((variant === 5 ? 22 : 30) * PI / 180)
+  const wing = wings[variant]
+  const slope = Math.tan((wing?.angle ?? (variant === 5 ? 22 : 30)) * PI / 180)
   const rise = (y) => -0.092 + ankleY * Math.tan(PI / 6) + (y - ankleY) * slope
   function upper(t, u, inside = 0) {
     const a = 2 * PI * u
     const y = 0.063 + 0.201 * t + (0.003 * cos(a) - 0.009 * sin(a) ** 2) * (1 - t) ** 4
-    const width = 0.044 + 0.016 * ramp(0.06, 0.56, t)
-    const h = 0.04 + 0.012 * ramp(0, 0.35, t) - 0.01 * t
-    const tip = Math.sqrt(Math.max(0.0001, 1 - ramp(0.64, 1, t)))
-    const z = mix(rise(y), 0.009, ramp(0.46, 1, t))
-    return [cx + sin(a) * (width - inside) * tip, y, z + cos(a) * (h - inside) * tip]
+    const width = .044 + .015 * ramp(.06, .56, t)
+    const h = .04 + .012 * ramp(0, .35, t) - .01 * t
+    const tip = Math.sqrt(Math.max(.0001, 1 - ramp(.70, 1, t)))
+    const z = mix(rise(y), .009, ramp(.46, 1, t))
+    // Slightly fuller across the ball of the foot. The rounded toe follows
+    // the inside of each foot and runs into the tongue on the blade.
+    const arch = sin(a) * .006 * ramp(.4, .65, t) * (1 - ramp(.8, 1, t))
+    const x = cx + sin(a) * (width - inside) * tip - side * .009 * ramp(.49, .96, t)
+    return [x, y, z + cos(a) * (h - inside) * tip + side * arch]
   }
-  patch(root, rubber, 26, 32, upper)
-  patch(root, lining, 12, 32, (t, u) => upper(t, u, 0.005))
-  patch(root, bond, 1, 32, (t, u) => upper(0, u, 0.005 * t))
+  // Omit hidden lining below the diver's ankle. The stationary shop model
+  // retains the entire hollow mould at close-up resolution.
+  const around = worn ? 22 : 32
+  patch(root, rubber, worn ? 18 : 26, around, upper)
+  patch(root, lining, worn ? 4 : 12, around, (t, u) => upper(worn ? .41 * t : t, u, .005))
+  patch(root, bond, 1, around, (t, u) => upper(0, u, .005 * t))
   // Rounded rectangular strap section around the rear, open through the sole.
-  patch(root, variant === 1 || wings[variant] ? rubber : bond, 40, 12, (t, u) => {
+  patch(root, variant === 1 || wing ? rubber : bond, worn ? 24 : 40, worn ? 10 : 12, (t, u) => {
     const a = PI * (t - 0.5),
       b = 2 * PI * u
     const flat = (n) => Math.sign(n) * Math.abs(n) ** 0.42
     const w = 0.031 + 0.009 * sin(a) ** 2 + (0.011 - 0.0065 * sin(a) ** 2) * flat(cos(b))
     const y = 0.042 - w * cos(a) + 0.034 * Math.abs(sin(a)) ** 6
-    const dz = (0.021 + 0.009 * sin(a) ** 2) * flat(sin(b))
+    const dz = (0.021 + 0.009 * sin(a) ** 2) * (wing?.cuff ?? 1) * flat(sin(b))
     return [cx + w * sin(a), y + 0.007 * (1 - t * 2) ** 2 * flat(sin(b)), rise(y) + dz]
   })
   // Solid taper from the toe box to the upper and lower blade skins.
-  patch(root, variant === 1 || variant === 5 || wings[variant] ? rubber : bond, 29, 32, (t, u) => {
-    const y = 0.158 + (variant === 5 ? .181 : variant === 1 ? .135 : .221) * t,
+  patch(root, variant === 1 || variant === 5 || wing ? rubber : bond, worn ? 15 : 29, worn ? 20 : 32, (t, u) => {
+    const y = 0.158 + (wing?.toe ?? (variant === 5 ? .181 : variant === 1 ? .135 : .221)) * t,
       a = PI * 2 * u
     const w = (variant === 5 ? .058 - .022 * t : .043 + .005 * sin(t * PI)) * (1 - .9999 * t ** 2) ** .65
     const h = (0.029 + 0.002 * sin(t * PI)) * (1 - t ** 1.25)
-    return [cx + sin(a) * w, y, cos(a) * h + 0.001]
+    return [cx - side * .009 * ramp(0, .63, t) + sin(a) * w, y, cos(a) * h + .001]
   })
   if (worn) {
-    patch(root, lining, 15, 22, (t, u) => {
+    patch(root, lining, 10, 14, (t, u) => {
       const angle = 2 * PI * u,
         r = 0.037 * Math.sqrt(1 - (2 * t - 1) ** 2)
       const y = 0.005 + 0.099 * t
@@ -177,31 +230,17 @@ function pocket(root, side, mat, worn, variant) {
   }
 }
 
-// Width and length variations for other gear are illustrative. The last
-// four alternate brands share performance tiers with earlier inventory.
+// Product indices are permanent save IDs, independent of performance tiers.
 const shades = [
-  0x243545, 0x181c26, 0x2e303b, 0x39383d, 0x151519, 0x26292e, 0x203345, 0x313135, 0x1a2024, 0x383f47,
+  0x243545, 0x181c26, 0xb99355, 0x39383d, 0x151519, 0x26292e, 0x171c22, 0x313135, 0x1a2024, 0x242328,
   0x182029, 0xc59552,
 ]
-const sizes = [
-  [0.96, 0.98],
-  [1, 1], // Competitor
-  [1, 0.98],
-  [0.9, 0.94],
-  [0.99, 1.02],
-  [1, 1], // Hyper Carbon XL
-  [0.97, 1],
-  [1, 1],
-  [0.98, 1.01],
-  [0.94, 1.01],
-  [1.02, 0.98],
-  [0.98, 0.967],
-]
+const sizes = { 3: [.9, .94], 4: [.99, 1.02], 11: [.98, .967] }
 export class Monofin {
   constructor(parent, materials, kit, worn = true) {
     const model = kit.finModel || 0
     const variant = kit.finVariant ?? model
-    const [width, length] = sizes[variant] || sizes[0]
+    const [width, length] = sizes[variant] || [1, 1]
     this.model = model
     this.stiffness = kit.flex || 0
     const root = (this.root = new T.Group())
@@ -210,7 +249,7 @@ export class Monofin {
     const ink = shades[variant] ?? shades[model]
     const accent = kit.livery || (variant === 7 ? 0xf6bd54 : variant === 0 ? kit.fin || 0x70dbdb : ink)
     const wing = wings[variant]
-    const blade = variant === 1 || variant === 11
+    const blade = variant === 1 || variant === 2 || variant === 11
       ? mat(ink, .57, .024)
       : materials.laminate?.(ink, accent, variant === 7) || mat(ink, 0.72, 0.07, 1)
     const rim = mat(wing?.rail ?? (variant === 1 ? 0x166ab0 : 0x111821), 0.68, 0.047)
@@ -231,26 +270,29 @@ export class Monofin {
       m.frustumCulled = false
       return m
     }
+    const rows = worn ? 34 : 50
     for (const side of [1, -1]) {
-      const sheet = lamina(blade, 50, 36, (t, u) => skin(2 * u - 1, t, side))
+      const sheet = lamina(blade, rows, 36, (t, u) => skin(2 * u - 1, t, side))
       if (side === 1) this.object = sheet
       else {
         this.reverse = sheet
         for (let i = 0; i < sheet.geometry.attributes.uv.count; i++)
           sheet.geometry.attributes.uv.setY(i, -sheet.geometry.attributes.uv.getY(i))
       }
-      lamina(rim, 50, 1, (t, u) => skin(side, t, 2 * u - 1))
+      lamina(rim, rows, 1, (t, u) => skin(side, t, 2 * u - 1))
       lamina(rim, 1, 36, (t, u) => skin(2 * u - 1, side === 1 ? 1 : 0, 2 * t - 1))
       // Swept shoulder reinforcement and the rounded lip at its leading edge.
       if (variant !== 1) for (const face of [1, -1]) {
-        lamina(wrap, 32, 6, (t, u) => {
+        lamina(wrap, worn ? 24 : 32, 6, (t, u) => {
           const [x, y, z] = skin(side, (wing?.reach ?? (variant === 5 ? .81 : .665)) * t, face)
           const w = (1 - ramp(0.6, 1, t)) * (wing?.width ?? (variant === 5 ? .084 : .066)) * u
           const inset = variant === 5 || wing ? 1.04 - .78 * t : .72 - .45 * t
-          return [x - side * w, y + w * inset, z + face * (0.001 + 0.005 * (1 - u) * (1 - t))]
+          const crown = (wing?.crown ?? .006) * sin(PI * u) * (1 - t * t)
+          const seam = .005 * (1 - u) * (1 - t) + crown
+          return [x - side * w, y + w * inset, z + face * (seam - .0003)]
         })
       }
-      lamina(rim, 40, 14, (t, u) => {
+      lamina(rim, worn ? 30 : 40, worn ? 10 : 14, (t, u) => {
         const [x, y] = skin(side, (wing?.reach ?? (variant === 1 ? 1 : .724)) * t)
         const a = u * 2 * PI,
           r = variant === 1 ? .0045 : .011 * (1 - ramp(0.37, 1, t)) + .002
@@ -265,13 +307,31 @@ export class Monofin {
           })
         }
       }
+      if (variant === 8) {
+        // Raised carbon ridges. The foot pocket root stays rigid, then
+        // the ridge follows the same bent centreline as both skins.
+        lamina(mat(0x30393e, .56), 28, 8, (t, u) => {
+          const y = .296 + .367 * t
+          const r = sin(PI * t) * .009
+          return [side * (.115 + .029 * t) + r * cos(PI * u), y,
+            mix(.0035, .00085, ramp(.22, .695, y)) + r * sin(PI * u)]
+        })
+      }
+      if (variant === 10) {
+        // Show the reinforcing tape immediately below the foot pockets.
+        lamina(mat(0xd2c9ab, .46), 3, 24, (t, u) => {
+          const [x, y, z] = skin(.91 * (2 * u - 1), .221 + .028 * t, side)
+          return [x, y, z + side * .0008]
+        })
+      }
       pocket(root, side, mat, worn, variant)
     }
-    if (variant !== 1 && variant !== 5) patch(root, wing ? wrap : rim, 9, 20, (t, u) => [
-      (t - 0.5) * 0.138,
-      0.25 + 0.043 * cos(u * 2 * PI),
-      0.012 * sin(u * 2 * PI),
-    ])
+    if (variant !== 1 && variant !== 5) patch(root, wing ? wrap : rim, 12, 14, (t, u) => {
+      const shoulder = (t * 2 - 1) ** 2
+      const bridge = variant === 2 ? .056 : .035
+      return [(t - .5) * .138, .239 + (bridge + .021 * shoulder) * cos(u * 2 * PI),
+        (.012 + .008 * shoulder) * sin(u * 2 * PI)]
+    })
     combine(root, moving, this.object, this.reverse)
     this.flexible = root.children.filter(m => moving.has(m)).map(({ geometry }) => {
       const {position, normal} = geometry.attributes

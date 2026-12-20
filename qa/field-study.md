@@ -42,6 +42,20 @@ Start Cruise, then switch between the chase, first-person and side cameras. Chec
 
 For the 5.56 to 5.57 comparison, we held the original camera and swimmer motion fixed at 840 × 480 on High. Across eight views, average frame cost fell from 64.8 to 54.0 ms. With the new movement and camera at 390 × 812, the average across seven moments fell from 43.0 to 37.2 ms. Each comparison used the median of six synchronized frame times per view, alternating builds. These are Chromium software rendering measurements. A phone viewport does not measure a phone's GPU.
 
+## Monofins
+
+The shop and water use the same outlines and pocket anchors. These are interpretations of catalog descriptions and views, with approximate contours, colors, blade flex, pocket shapes and placement of reinforcement. The game draws its own artwork without manufacturer logos.
+
+| Reference | Detail represented |
+| --- | --- |
+| [Molchanovs PRO Monofin 4X](https://www.molchanovs.com/products/pro-monofin-4x-carbon) and [Leaderfins Hyper Carbon](https://www.leaderfins.com/us/monofins/hyper-carbon-monofin-with-neoprene-socks.html) | Regular 70 × 73 cm with 30° pockets and XL 72 × 68 cm with 22° pockets respectively. |
+| [CETMA TARAS](https://cetmacomposites-canada.com/en/home/74-monofin-taras.html) and [manual](https://cetmacomposites.it/warranty-monofin.pdf#page=1) | 70 cm length and width, white rail and pocket option. The exact high angle and the rounded corners are estimates. |
+| [GoldFin Hyper](https://www.freedivershop.com/monofins/goldfin-freediving-hyper-monofin) and [Bondarev carbon](https://www.freedivershop.com/monofins/finswimming/carbon-monofins/bondarev-carbon-monofin) | Retailer specifications. GoldFin has a 71 cm fiberglass blade span and a neoprene wing. Bondarev has raised ribs and a choice of angles. The game uses 24°. |
+| [Powerfins Carbon Performance](https://powerfins.fr/en/product/monopalme-haute-performances-carbone) and [SpecialFins](https://www.nauticexpo.com/prod/specialfins-ltd/product-32773-281630.html) | Custom pockets on the Powerfins. The game shows SpecialFins with open heels and places its fiberglass strip just below the pockets. |
+| [FINIS Competitor](https://www.finisswim.com/documents/TechSheets/Competitor_TechSheet.pdf), [Double K Delfit](https://divingkk.net/product/double-k-delfit-monofin/2480/), [WaterWay Glide](https://www.waterwayfins.eu/product/waterway-freediving-glide-fin) and [SpeedFins Hyper Dive](https://speedfins.net/freediving/freediving-monofins/monofin-hyper-dive) | Compare the exposed fiberglass, narrow yoke, long wing and chamfered tips respectively. The club model is fictional. |
+
+After editing gear, run the local preview above, open [the studio sheet](http://127.0.0.1:5099/qa/catalogue.html) in Chromium and save the rendered WebP in `docs/assets`. Inspect the contact shadows and edge clearance. The grid uses the sheet to avoid compiling shaders, generating meshes and encoding images when opening the store. The interactive viewer still renders in real time.
+
 ## Checks
 
 - `npm test` includes mesh measurements, source coverage, salinity ranges, line placement, hand contact, monofin geometry and attached reef life.

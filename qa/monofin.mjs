@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { Group, MeshBasicMaterial, Box3, Vector3 } from '../docs/assets/three.module.min.js'
 import { Monofin, ankleY, ankleZ, planform } from '../docs/monofin.js'
 import { Athlete } from '../docs/diver.js'
-import { gear, fresh, buy, loadout } from '../docs/equipment.js'
+import { gear, fresh, buy, loadout, studioTiles } from '../docs/equipment.js'
+import { faceItem } from '../docs/eyewear.js'
+import { frameHeight } from '../docs/fin-view.js'
+import { readFileSync } from 'node:fs'
 import { events } from '../docs/engine.js'
 // Use distinct finishes as in the water and the shop.
 const paint = new Map()
@@ -13,6 +16,16 @@ const materials = { mat(...rgb) {
 } }
 const near = (a, b, eps = 0.0001) => assert(Math.abs(a - b) < eps, a + ' vs ' + b)
 const all = gear.filter((g) => g.s === 1)
+const rendered = gear.filter(g => g.s === 1 || g.id === '10-2' || faceItem(g))
+assert.deepEqual([...studioTiles].sort(), rendered.map(g => g.id).sort())
+const studio = readFileSync(new URL('../docs/assets/kit-studio.webp', import.meta.url))
+assert.match(studio.toString('ascii', 8, 16), /^WEBPVP8[ X]$/)
+const extended = studio[15] === 88
+assert.equal(extended ? studio.readUIntLE(24, 3) + 1 : studio.readUInt16LE(26), 4 * 400)
+assert.equal(extended ? studio.readUIntLE(27, 3) + 1 : studio.readUInt16LE(28), 5 * 400)
+assert(studio.length < 450000)
+const outlines = new Set()
+let framingChecks = 0
 for (const item of all) {
   const state = fresh()
   state.credits = item.price
@@ -20,6 +33,25 @@ for (const item of all) {
   const { perks } = loadout(state, events.CWT)
   const fin = new Monofin(new Group(), materials, perks, false)
   const pos = fin.object.geometry.attributes.position
+  const size = new Box3().setFromObject(fin.root, true).getSize(new Vector3())
+  const worn = new Monofin(new Group(), materials, perks)
+  const wornSize = new Box3().setFromObject(worn.root, true).getSize(new Vector3())
+  near(size.x, wornSize.x, .0003)
+  near(size.y, wornSize.y, .0003)
+  assert(worn.root.children.reduce((sum, m) => sum + m.geometry.index.count / 3, 0) < 14000)
+  assert(worn.flexible.reduce((sum, piece) => sum + piece.rest.length / 3, 0) < 4900)
+  worn.root.traverse(m => m.geometry?.dispose())
+  // Compare scale-independent outlines so scaling the 4X cannot masquerade
+  // as another model. Sample both the flare and the taper at the tip.
+  const signature = [7, 15, 22, 30, 40, 48, 50].map(row =>
+    Math.round(pos.getX(row * 37 + 36) / size.x * 100)).join(',')
+  assert(!outlines.has(signature), 'Repeated blade outline for ' + item.name)
+  outlines.add(signature)
+  if (item.id === '1-2') near(size.x, .71)
+  if (item.id === '1-6') {
+    near(size.x, .70)
+    near(size.y, .70)
+  }
   assert(fin.root.children.length <= 10, item.name + ' has too many draw calls')
   assert(fin.flexible.length <= 5)
   for (const m of fin.root.children) {
@@ -28,20 +60,21 @@ for (const item of all) {
     assert.equal(attributes.normal.count, attributes.uv.count)
     assert.equal(attributes.uv.count, attributes.position.count)
   }
-  if (item.id === '1-5') {
-    const size = new Box3().setFromObject(fin.root, true).getSize(new Vector3())
-    near(size.x, .72)
-    near(size.y, .68)
+  if (item.id === '1-5' || item.id === '1-8') {
+    if (item.id === '1-5') {
+      near(size.x, .72)
+      near(size.y, .68)
+    }
     // Measure the centre of two transverse sections before tapering at the toe.
     // The first rigid patch is the right upper, followed by the left.
     const upper = fin.root.children.find(m => m.frustumCulled)
     const p = upper.geometry.attributes.position
     const section = (row, get) => (get(row * 33 + 8) + get(row * 33 + 24)) / 2
     const delta = get => section(11, get) - section(3, get)
-    near(Math.atan2(delta(i => p.getZ(i)), delta(i => p.getY(i))) * 180 / Math.PI, 22, .01)
+    near(Math.atan2(delta(i => p.getZ(i)), delta(i => p.getY(i))) * 180 / Math.PI,
+      item.id === '1-5' ? 22 : 24, .01)
   }
   if (item.id === '1-7') {
-    const size = new Box3().setFromObject(fin.root, true).getSize(new Vector3())
     near(size.y, 0.73)
     near(size.x, 0.7)
     near(pos.getY(pos.count - 19), 0.7115)
@@ -82,6 +115,22 @@ for (const item of all) {
   fin.flex(0, 0)
   for (const { geometry, rest } of fin.flexible)
     geometry.attributes.position.array.forEach((x, i) => near(x, rest[i], 1e-6))
+  // Reproduce the clipped diagonal found during the phone review.
+  for (const phase of [null, 0, 1.6, 3.2, 4.8]) {
+    fin.flex(phase ?? 0, phase == null ? 0 : .97)
+    for (const pitch of [-1.44, -.71, 0, .71, 1.44]) for (const yaw of [-.79, .79, 1.48]) {
+      for (const aspect of [.8, 1, 310 / 293]) {
+        const h = frameHeight(aspect, yaw, pitch, phase != null)
+        for (let i = pos.count - 37; i < pos.count; i++) {
+          const y = size.y / 2 - pos.getY(i), z = pos.getZ(i)
+          const x = -pos.getX(i) * Math.cos(yaw) +
+            Math.sin(yaw) * (Math.sin(pitch) * y + Math.cos(pitch) * z)
+          assert(Math.abs(x) < h * aspect && Math.abs(Math.cos(pitch) * y - Math.sin(pitch) * z) < h)
+          framingChecks++
+        }
+      }
+    }
+  }
   fin.root.traverse((m) => m.geometry?.dispose())
 }
 
@@ -111,5 +160,6 @@ for (const code of ['CWT', 'DYN', '2×50']) {
 console.log(
   'PASS · ' +
     all.length +
-    ' monofins, 4X and Hyper Carbon geometry, blade arc length, dual ankle alignment, replay reset and bifin switch',
+    ' different blade outlines, ' + framingChecks +
+    ' tip projections, arc length, ankle alignment, replay reset and bifin switch',
 )

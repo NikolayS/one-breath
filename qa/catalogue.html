@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>One Breath · Studio contact sheet</title>
+<style>
+  body {margin: 1em auto; max-width: 60rem; color: white; background: #041725; font: 16px system-ui}
+  a {color: aquamarine}
+  canvas {width: 100%; display: block; margin-top: 1rem}
+</style>
+<h1>Gear shop</h1>
+<a download="kit-studio.webp">Rendering the studio models…</a>
+<canvas width="1600" height="2000"></canvas>
+<script type="module">
+  // Render once when the assets change. This page uses only the original
+  // game geometry and the same WebGL materials as the interactive viewer.
+  import { WebGLRenderer } from '../docs/assets/three.module.min.js'
+  import { studioTiles, gear } from '../docs/equipment.js'
+  import { showroom } from '../docs/fin-view.js'
+  import { facePreview } from '../docs/eyewear.js'
+
+  const canvas = document.querySelector('canvas')
+  const ctx = canvas.getContext('2d', { alpha: false })
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true })
+  const size = canvas.width / 4
+  ctx.imageSmoothingQuality = 'high'
+  for (const [index, id] of studioTiles.entries()) {
+    const item = gear.find(g => g.id === id)
+    const view = showroom({
+      ...facePreview(item), showFloat: item.s === 10, finModel: item.model,
+      finVariant: Number(id.split('-')[1]), fin: item.color,
+    }, renderer, true)
+    const yaw = item.s === 2 ? -.61 : -.255
+    const pitch = item.s === 10 ? .72 : item.s === 6 ? .6 : .21
+    view.draw(size, size, yaw, pitch, .095, undefined, 2)
+    ctx.save()
+    ctx.translate((index % 4) * size, Math.floor(index / 4) * size)
+    ctx.beginPath()
+    ctx.rect(0, 0, size, size)
+    ctx.clip()
+    const floor = ctx.createRadialGradient(.31*size, .16*size, 0, .43*size, .33*size, .89*size)
+    floor.addColorStop(0, '#dfebef')
+    floor.addColorStop(.5, '#a5bbc5')
+    floor.addColorStop(1, '#526c7c')
+    ctx.fillStyle = floor
+    ctx.fillRect(0, 0, size, size)
+    // Use the projected silhouette for the soft cast shadow.
+    ctx.shadowBlur = size * .055
+    ctx.shadowColor = '#08233999'
+    ctx.shadowOffsetX = .023 * size
+    ctx.shadowOffsetY = .032 * size
+    ctx.drawImage(renderer.domElement, 0, 0, size, size)
+    ctx.restore()
+    view.dispose()
+  }
+  renderer.dispose()
+  const save = document.querySelector('a')
+  save.href = canvas.toDataURL('image/webp', .945)
+  save.textContent = 'Save kit-studio.webp'
+</script>

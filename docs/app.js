@@ -27,7 +27,7 @@ import { icon, hydrate } from './icons.js'
 import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget } from './engine.js'
 import { sites, tour, guide, links, wisdom } from './world.js'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
-import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './equipment.js'
+import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies, studioTiles } from './equipment.js'
 import { faceItem, facePreview, lensStyle } from './eyewear.js'
 import { brands, brandNotes } from './brands.js'
 import { atlas, likeness } from './atlas.js'
@@ -2581,7 +2581,11 @@ function logbook(which) {
 }
 const modelled = g => g.s === 1 || g.id === '10-2' || faceItem(g)
 const productPhoto = (g) => {
-  if (modelled(g)) return '<div class="productPhoto finTile" data-fin="' + g.id + '"></div>'
+  if (modelled(g)) {
+    const tile = studioTiles.indexOf(g.id)
+    return '<div class="productPhoto finTile" data-fin="' + g.id + '" style="background-position:' +
+      (tile % 4) * 100 / 3 + '% ' + Math.floor(tile / 4) * 25 + '%"></div>'
+  }
   const i = g.model
   const file = g.s > 8 ? 'expedition' : ['shop', 'sport', 'pro', 'elite', 'shop', 'sport', 'elite', 'pro'][i]
   const hue = g.s > 8 ? 0 : [0, 0, 0, 0, 41, 71, -13, -18][i] + Math.floor(+g.id.split('-')[1] / 8) * 23
@@ -2721,11 +2725,6 @@ function shop(s = shopSlot, query = '', filter = 'All items') {
           )
         })
         .join('') || '<p class="blank">No matching gear. Try another filter.</p>'
-    const fins = list.filter(modelled)
-    if (fins.length) {
-      const host = $('.shopGrid')
-      import('./fin-view.js').then(({ catalogue }) => catalogue(host, fins)).catch(() => {})
-    }
   }
   if (s !== -1) {
     $('#gearQuery').oninput = (ev) => {

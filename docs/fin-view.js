@@ -2,7 +2,6 @@ import * as T from './assets/three.module.min.js'
 import { Monofin, layup } from './monofin.js'
 import { coreShell, coreFittings } from './buoy.js'
 import { faceShell, noseClip } from './hardware.js'
-import { facePreview } from './eyewear.js'
 import { sharedRenderer, releaseTree } from './scene.js'
 import { vec, vertex } from './ocean.js'
 import { clamp } from './engine.js'
@@ -23,16 +22,34 @@ void main(){
   vec3 r=reflect(-v,n);
   vec3 ink=blade>.5 ? laminatePaint(vUv,base) : base;
   float edge=pow(1.-clamp(dot(v,n),0.,1.),3.);
+  // The feathered edges of the light boxes move across the laminate
+  // as the blade bends. Keep the weave fixed in blade space.
+  float line = r.x+.25*r.y+.65*P.x-.20*P.y;
+  float softbox=1.-smoothstep(.025,.46,abs(line+.38));
+  float kick=1.-smoothstep(.014,.14,abs(line-.48));
+  float sky=clamp(.32+.55*n.y+.12*v.y,0.,1.);
   float key=clamp(dot(n,normalize(vec3(-.58,1.,.82))),0.,1.);
   float silk=exp(-7.*pow(abs(r.y-.59+.21*r.x),2.));
   float strip=exp(-110.*pow(abs(r.x+.58),2.))*.69+exp(-85.*pow(abs(r.x-.86),2.))*.58;
   float window=exp(-40.*pow(abs(r.y-.89),2.))*.57;
-  float shine=(.17*silk+.48*strip+window+.35*edge)*polish;
-  vec3 lit=ink*(.55+.66*key)+vec3(.88,.94,1.)*shine;
-  float contact=1.-.4*exp(-pow(abs((abs(vUv.x)-.067)/.078),2.)-pow(abs((vUv.y-.269)/.108),2.));
-  gl_FragColor=vec4(lit*mix(1.,contact,blade),1.);
+  float shine=(.14*silk+.34*strip+window+.38*edge+.17*softbox+.12*kick)*polish;
+  vec3 lit=ink*(.34+.68*key+.23*sky)+vec3(.88,.94,1.)*shine;
+  float contact=1.-.62*exp(-pow(abs((abs(vUv.x)-.067)/.066),2.)-pow(abs((abs(vUv.y)-.248)/.096),2.));
+  lit*=mix(1.,contact,blade);
+  // Roll bright rubber smoothly into the highlights instead of clipping.
+  vec3 excess=max(lit-.76,vec3(0.));
+  gl_FragColor=vec4(min(lit,vec3(.76))+.24*(1.-exp(-excess/.24)),1.);
 }`
-function showroom(kit) {
+// Once tilted, a corner can project the full diagonal of the blade across
+// the viewer. Only back away when it would approach the frame. Fit the
+// entire stroke so the zoom stays still during the flex demonstration.
+export function frameHeight(aspect, yaw, pitch, flex) {
+  const x = Math.abs(Math.cos(yaw)), z = Math.abs(Math.sin(yaw))
+  const reach = .38 * (x + z * Math.abs(Math.sin(pitch))) +
+    (flex ? .235 : .14) * z * Math.abs(Math.cos(pitch))
+  return Math.max(.438, Math.max(.438, Math.min(.535, reach)) / aspect)
+}
+export function showroom(kit, renderer = sharedRenderer(), cutout = false) {
   const scene = new T.Scene(),
     pivot = new T.Group()
   scene.add(pivot)
@@ -68,7 +85,7 @@ function showroom(kit) {
   )
   if (fin) {
     fin.root.rotation.z = Math.PI
-    fin.root.position.y = 0.365
+    fin.root.position.y = fin.object.geometry.boundingBox.max.y * .5
   } else if (kit.showFace || kit.showClip) {
     const part = new T.Group()
     const sea = { mat: (hex, polish) => finish(hex, polish) }
@@ -116,10 +133,11 @@ function showroom(kit) {
   )
   back.position.z = -1
   scene.add(back)
-  const renderer = sharedRenderer()
+  back.visible = !cutout
   return {
     draw(width, height, yaw, pitch, roll, phase, ratio) {
-      const h = 0.438 * Math.max(1, height / width)
+      const h = fin && !cutout ? frameHeight(width / height, yaw, pitch, phase != null) :
+        .438 * Math.max(1, height / width)
       const w = (h * width) / height
       Object.assign(camera, { left: -w, right: w, top: h, bottom: -h })
       camera.updateProjectionMatrix()
@@ -137,28 +155,6 @@ function showroom(kit) {
       releaseTree(scene)
       renderer.renderLists.dispose()
     },
-  }
-}
-
-// Cache one catalogue view per model. Never borrow the shared canvas while a
-// replay, fitting or dive is active.
-const photos = new Map()
-export function catalogue(host, items) {
-  if (!host?.isConnected) return
-  const canvas = sharedRenderer().domElement
-  for (const g of items) {
-    const slot = host.querySelector('[data-fin="' + g.id + '"]')
-    if (!slot) continue
-    if (!photos.has(g.id) && !canvas.isConnected) {
-      const view = showroom({ ...facePreview(g), showFloat:g.s===10, finModel: g.model, finVariant: Number(g.id.split('-')[1]), fin: g.color })
-      try {
-        view.draw(448, 448, g.s===2 ? -.61 : -.22, g.s===10 ? .72 : g.s===6 ? .60 : 0.18, 0.095, undefined, 1)
-        photos.set(g.id, canvas.toDataURL('image/webp', 0.93))
-      } finally {
-        view.dispose()
-      }
-    }
-    if (photos.has(g.id)) slot.style.backgroundImage = 'url(' + photos.get(g.id) + ')'
   }
 }
 

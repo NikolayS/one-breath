@@ -3318,8 +3318,8 @@ kbd {
 }
 
 .finTile {
-  background: radial-gradient(ellipse at center, #536d7e, #183548);
-  background-size: cover;
+  background: #203e50 url(assets/kit-studio.webp) no-repeat;
+  background-size: 400% 500%;
 }
 .finDetail {
   display: grid;

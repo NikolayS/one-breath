@@ -45,13 +45,17 @@ const products = [
     ['FINIS', 'Competitor',
       'https://www.finisswim.com/documents/TechSheets/Competitor_TechSheet.pdf#page=1',
       'A hand-tapered fiberglass blade with rubber foot pockets. Pocket color varies with size.'],
-    ['GoldFin', 'Hyper'],
+    ['GoldFin', 'Freediving Hyper',
+      'https://www.freedivershop.com/monofins/goldfin-freediving-hyper-monofin',
+      'This 71 cm wide fiberglass blade has a thick neoprene wing and cast rubber pockets.'],
     ['Double K', 'Delfit', 'https://divingkk.net/product/double-k-delfit-monofin/2480/'],
     ['WaterWay', 'Freediving Glide', 'https://www.waterwayfins.eu/product/waterway-freediving-glide-fin'],
     ['Leaderfins', 'Hyper Carbon',
       'https://www.leaderfins.com/us/monofins/hyper-carbon-monofin-with-neoprene-socks.html',
       'Carbon skins over fiberglass. The game uses the XL configuration with neoprene socks, about 72 cm wide and 68 cm long with 22° pockets.'],
-    ['CETMA Composites', 'Taras'],
+    ['CETMA Composites', 'TARAS',
+      'https://cetmacomposites-canada.com/en/home/74-monofin-taras.html',
+      'The carbon TARAS measures 70 cm across and 70 cm from heel to tip. The game shows the white pockets and rails.'],
     [
       'Molchanovs',
       'PRO Monofin 4X Carbon',
@@ -153,9 +157,15 @@ const alternatives = [
       'https://www.wettie.co.nz/products/fins-and-pockets/freedive-fins/wettie-ultimate-freedive-fins/'],
   ],
   [
-    ['Bondarev', 'Custom carbon'],
-    ['Powerfins', 'Carbon Performance'],
-    ['SpecialFins', 'Carbon monofin'],
+    ['Bondarev', 'Carbon Monofin',
+      'https://www.freedivershop.com/monofins/finswimming/carbon-monofins/bondarev-carbon-monofin',
+      'Raised ribs run along the carbon blade. Of the two listed pocket angles, the game uses 24°.'],
+    ['Powerfins', 'Carbon Performance',
+      'https://powerfins.fr/en/product/monopalme-haute-performances-carbone',
+      'The custom pockets meet a carbon blade offered in seven stiffness grades. The three in-game flex settings are simplified.'],
+    ['SpecialFins', 'Carbon monofin',
+      'https://www.nauticexpo.com/prod/specialfins-ltd/product-32773-281630.html',
+      'A fiberglass strip protects the carbon blade. The game shows the open-heel option.'],
     ['SpeedFins', 'Hyper Dive',
       'https://speedfins.net/freediving/freediving-monofins/monofin-hyper-dive',
       'The Hyper Dive uses a fiberglass composite blade. SpeedFins also makes a separate carbon version.'],
@@ -253,6 +263,16 @@ export const gear = slots.flatMap(([slot, base, stat, top], s) =>
 )
 // A second free fit, without renumbering any previous product or changing its bonuses.
 gear.push({ ...gear.find(g => g.id === '2-0'), id: clubGoggles, name: 'Club fluid goggles', color: 0x89cedc })
+
+// Studio contact sheet, four tiles across. Never use price order or a shared
+// performance tier here. Each preview must point to its own saved product.
+export const studioTiles = [
+  '1-0', '1-1', '1-2', '1-3',
+  '1-4', '1-5', '1-6', '1-7',
+  '1-8', '1-9', '1-10', '1-11',
+  '2-0', '2-6', '2-7', clubGoggles,
+  '6-0', '6-1', '6-2', '10-2',
+]
 export function applies(s, ev) {
   return [
     ev.style === 'bi',

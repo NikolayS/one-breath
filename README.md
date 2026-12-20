@@ -194,7 +194,7 @@ Select the four-corner **Photo mode** icon or press **H** in preparation or a re
 
 The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](https://www.molchanovs.com/products/pro-monofin-4x-carbon). Its 70 cm width, 73 cm length and 30° pockets represent one configuration. Compare the [Leaderfins Hyper Carbon](https://www.leaderfins.com/us/monofins/hyper-carbon-monofin-with-neoprene-socks.html) at approximately 72 × 68 cm with 22° pockets in XL.
 
-The [monofin shelf](https://nikolays.github.io/one-breath/#shop/monofins) also includes individual cuts based on [FINIS Competitor](https://www.finisswim.com/documents/TechSheets/Competitor_TechSheet.pdf), [Double K Delfit](https://divingkk.net/product/double-k-delfit-monofin/2480/), [WaterWay Glide](https://www.waterwayfins.eu/product/waterway-freediving-glide-fin) and [SpeedFins Hyper Dive](https://speedfins.net/freediving/freediving-monofins/monofin-hyper-dive). The contours are original interpretations of catalog views. Other models share illustrative geometry. Stiffness, speed bonuses and prices are game values.
+All twelve blades on the [monofin shelf](https://nikolays.github.io/one-breath/#shop/monofins) have different outlines. Compare the white rails on the [CETMA TARAS](https://nikolays.github.io/one-breath/#gear/1-6) with the raised ribs on the [Bondarev](https://nikolays.github.io/one-breath/#gear/1-8). Each card shows a studio render of the game's 3D gear. Open it to rotate the model and follow the blade through a kick. The [equipment study](qa/field-study.md#monofins) lists dimensions and visual assumptions. Stiffness, speed bonuses and prices are game values.
 
 ## Controls
 
