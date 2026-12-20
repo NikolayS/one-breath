@@ -7,6 +7,7 @@ import {
   deepPools,
   lineLimit,
   profileOf,
+  recordHolders,
   poolAward,
   localResults,
   nearby,
@@ -56,7 +57,7 @@ const view = atlas({
   select: () => '',
   passport: () => new Map(),
   btn: (a, t) => '[' + a + '] ' + t,
-  link: (s) => s,
+  link: (s, title = '') => title + ' ' + s,
   esc: (s) => s,
   label: (s) => s,
   copyAction: () => 'Copy link',
@@ -77,13 +78,32 @@ for (const s of sites) {
     }
   }
 }
-assert.equal(portraits.size, 24)
+assert.equal(portraits.size, 25)
+for (const scope of ['Leaders', 'Recent']) {
+  const set = recordHolders(scope)
+  const rows = records.filter(r => scope === 'Leaders' ? !r.history : r.date >= '2025-01-01')
+  assert.equal(set.size, new Set(rows.map(r => profileOf(r.name))).size)
+  for (const p of set.keys()) {
+    assert(p.portrait || p.photoProfile || p.illustratedStory, 'Missing photo source for ' + p.name)
+  }
+  assert.equal([...set.values()].flat().length, rows.length)
+  for (const r of rows) {
+    assert(set.get(profileOf(r.name)).includes(r))
+    assert(recordHolders(scope, r.disc).get(profileOf(r.name)).includes(r))
+  }
+}
 assert.equal(roster.filter((p) => p.portrait).length, portraits.size)
 assert.equal(profileOf('Alenka Artnik').portrait, portraits.get('Alenka Artnik Burghardt'))
 for (const p of roster) {
   view.person(p.idx)
   assert(html.includes('Copy link'))
+  if (p.photoProfile) {
+    check(p.photoProfile.url)
+    assert(html.includes(p.photoProfile.url) && html.includes(p.photoProfile.publisher))
+  }
+  if (p.illustratedStory) assert(html.includes(p.story[1]))
   const thumbnail = likeness(p, String)
+  assert.equal(thumbnail.includes('<svg'), !!(p.photoProfile || p.illustratedStory))
   if (p.portrait) {
     const { file, author, title, source, terms, license, frame } = p.portrait
     check(source)

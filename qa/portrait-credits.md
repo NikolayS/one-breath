@@ -4,6 +4,7 @@ Photographs from Wikimedia Commons are provided under the terms linked for each 
 
 Athlete | Photographer | Original | License | Local file
 --- | --- | --- | --- | ---
+Zsófia Törőcsik | Roger1211 | [Zsófia Törőcsik at the 2025 World Games.jpg](https://commons.wikimedia.org/wiki/File:Zs%C3%B3fia_T%C3%B6r%C5%91csik_at_the_2025_World_Games.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [athlete-196308363.webp](../docs/assets/athlete-196308363.webp)
 Alexey Molchanov | Акивис | [Молчанов А.О.jpg](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%BE%D0%BB%D1%87%D0%B0%D0%BD%D0%BE%D0%B2_%D0%90.%D0%9E.jpg) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [athlete-57785463.webp](../docs/assets/athlete-57785463.webp)
 Alessia Zecchini | Alessia Zecchini | [AlessiaZecchini.JPG](https://commons.wikimedia.org/wiki/File:AlessiaZecchini.JPG) | [Public domain](https://commons.wikimedia.org/wiki/File:AlessiaZecchini.JPG#Licensing) | [athlete-55072921.webp](../docs/assets/athlete-55072921.webp)
 William Trubridge | Paolo Valenti | [Paolo portrait.jpg](https://commons.wikimedia.org/wiki/File:Paolo_portrait.jpg) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [athlete-12872412.webp](../docs/assets/athlete-12872412.webp)

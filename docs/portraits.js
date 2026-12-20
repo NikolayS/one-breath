@@ -3,6 +3,7 @@
 // retain the surrounding scene. All photographer and license links travel
 // with the image, including in the standalone guide.
 const collection = [
+  ["Zsófia Törőcsik",196308363,"Zsófia Törőcsik at the 2025 World Games.jpg","Roger1211","CC BY-SA 4.0",14,35,110,180],
   ["Alexey Molchanov",57785463,"Молчанов А.О.jpg","Акивис","CC BY-SA 4.0",0,0,160,160],
   ["Alessia Zecchini",55072921,"AlessiaZecchini.JPG","Alessia Zecchini","Public domain",42,0,139,240],
   ["William Trubridge",12872412,"Paolo portrait.jpg","Paolo Valenti","CC BY 3.0",38,0,164,240],
@@ -28,6 +29,39 @@ const collection = [
   ["Stéphane Mifsud",79060150,"Stéphane Mifsud - Piscine.jpg","Franck Seguin","CC BY-SA 4.0",73,25,54,240],
   ["Arnaud Jerald",88509016,"Arnaud Jerald coming back from the depths during a training in Marseille.jpg","Allygaga","CC BY-SA 4.0",43,127,62,135],
 ]
+
+// External publications host their own pictures. No third-party media loads in the game.
+export const illustratedStories = new Set(['Heike Schwerdtner', 'Stéphane Tourreau', 'Jennifer Wendland'])
+const publications = [
+  ["Petar Klovar","https://freedivingranking.com/athlete/Petar-Klovar"],
+  ["Kateryna Sadurska","https://freedivingranking.com/athlete/Kateryna-Sadurska"],
+  ["Tanya Streeter","https://freedivingranking.com/athlete/tanya-streeter"],
+  ["Mirela Kardašević","https://www.freedivingranking.com/athlete/mirela-kardasevic"],
+  ["Branko Petrovic","https://www.freedivingranking.com/athlete/Branko-Petrovic"],
+  ["William Winram","https://freedivingranking.com/athlete/william-winram"],
+  ["Davide Carrera","https://www.freedivingranking.com/athlete/Davide-Carrera"],
+  ["Mara Guida","https://freedivingranking.com/athlete/Mara-Guida"],
+  ["Maria Bobela Klovar","https://freedivingranking.com/athlete/Maria-Bobela"],
+  ["Vera Burkard","https://freedivingranking.com/athlete/Vera-Burkard"],
+  ["Peter Munk Truelsen","https://freedivingranking.com/athlete/Peter-Munk-Truelsen"],
+  ["Enchante Gallardo","https://freedivingranking.com/athlete/Enchante-Gallardo"],
+  ["Sanda Delija","https://freedivingranking.com/athlete/Sanda-Delija"],
+  ["Martino Valsangiacomo","https://www.freedivingranking.com/athlete/Martino-Valsangiacomo"],
+  ["Vera Giampietro","https://freedivingranking.com/athlete/Vera-Giampietro"],
+  ["Nanja van den Broek","https://www.deeperblue.com/video-nanja-van-den-broek-world-record-dive/","DeeperBlue"],
+  ["Malte Striegler","https://unterwasserwelt.de/apnoe-malte-striegler-ist-der-schnellste-vdst-mann-der-welt-2018/","UnterWasserWelt"],
+  ["Lidiia Stadnik","https://ngs.ru/text/sport/2026/06/27/76499817/","NGS"],
+  ["Denis Arshanov","https://www.redyarsk.ru/articles/detail.php?id=7827","RedYarsk"],
+  ["Chiara Zaffaroni","https://ilsaronno.it/2019/05/19/apnea-secondo-posto-per-la-19enne-chiara-zaffaroni/","ilSaronno"],
+  ["Valentina Cafolla","https://divemagazine.com/scuba-diving-news/valentina-cafolla-smashes-under-ice-freediving-record","DIVE Magazine"],
+  ["Olavi Paananen","https://www.deeperblue.com/olavi-paananen-breaks-no-fins-under-ice-world-record/","DeeperBlue"],
+  ["Ming Jin","https://freediveranking.com/athlete/Ming-%28William-Joy%29-Jin"],
+  ["Aleksandr Khudyshkin","https://trusf.ru/persons/hudyshkin-aleksandr-denisovich/","Tomsk Underwater Sports Federation","Athlete profile"],
+  ["Simona Auteri","https://www.freedivingzone.com/recent-blog-posts/girl-with-a-pearl-earring-photos-by-varya-azovsteva","Freediving Zone"],
+]
+export const photoProfiles = new Map(publications.map(([name, url, publisher, category]) => [
+  name, {url, publisher: publisher || 'The Freedive Ranking', category: category || (publisher ? 'Photo story' : 'Athlete profile')},
+]))
 
 // The photo license applies to the image, independently of the simulator.
 const rights = {

@@ -1,4 +1,5 @@
 import { waterline, signals, duckDive } from './surface.js'
+import { restPhase, recoveryPhase } from './vitals.js'
 import { Suit } from './suit.js'
 import { articulate, limb } from './articulation.js'
 import { accessories, finBoot } from './hardware.js'
@@ -142,10 +143,11 @@ export function strokePose(d, cycle, time) {
   const voice = d.protocol === 3 ? Math.max(0, since - voiceTime) : 0
   const final = d.phase === 'count' ? smooth(1 - d.count / 2.56) : 0
   const filled = ready ? final : !up && !surface ? 1 - smooth(depart / 1.05) : 0
-  const rhythm = time * 1.19 + .31*Math.sin(.68*time) + .47*Math.sin(.35*time)
+  const rhythm = restPhase(d, time)
   const rest = 0.12 + (0.36 + .037*Math.sin(.54*time)) * Math.sin(rhythm + .14*Math.sin(rhythm))
   const restMouth = 0.1 + 0.11 * Math.cos(rhythm)
-  const breath = surface ? 0.28 + 0.47 * Math.sin(5.3 * since) : air * (rest * (1 - filled) + filled * 1.23)
+  const recovery = Math.sin(recoveryPhase(d.recover ? d.wallTime : since))
+  const breath = surface || d.recover ? 0.28 + 0.47 * recovery : air * (rest * (1 - filled) + filled * 1.23)
   // Match the local recording. Seal the lips on /m/, round and
   // advance them on /oʊ/, then widen through the last diphthong.
   const vowel = (peak, width) => Math.exp(-(((voice - peak) / width) ** 2))
@@ -153,11 +155,11 @@ export function strokePose(d, cycle, time) {
   const speech = (0.57 * vowel(0.088, 0.064) + 0.52 * vowel(0.283, 0.059) +
     0.13 * vowel(0.422, 0.043) + 0.64 * vowel(0.523, 0.089) + 0.16 * vowel(0.639, 0.072)) *
     (1 - vowel(0.193, 0.029))
-  const breathing = 0.25 + 0.245 * Math.sin(5.3 * since)
+  const breathing = 0.25 + 0.245 * recovery
   const mouth =
     voice > 0
       ? breathing + (speech - breathing) * smooth(voice / 0.052)
-      : surface
+      : surface || d.recover
         ? breathing
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   return {

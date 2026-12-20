@@ -264,6 +264,8 @@ export class AudioSea {
       t = c.currentTime
     if (this.dive !== d || seek) {
       this.dive = d
+      this.pulse = Math.max(this.pulse || 0, t + 60 / (d.bpm || 64))
+      this.lastHeart = d.heartBeat || 0
       this.zone = null
       this.beat = seek ? strokeSound(d).step : -1
       this.swept = seek && d.t > 0
@@ -330,10 +332,13 @@ export class AudioSea {
       this.wash(gain, hz, 84, 0.57, pan)
     }
     this.beat = step
-    if (t > this.pulse && d.t && d.phase !== 'protocol' && d.phase !== 'done') {
+    const heart = d.heartBeat || 0
+    const beat = d.heartPhase == null ? t > this.pulse : heart !== this.lastHeart
+    this.lastHeart = heart
+    if (beat && !seek && d.t && !d.recover && d.phase !== 'protocol' && d.phase !== 'done') {
       this.tone(82, 38, 0.27, 0.2)
       this.tone(81, 43, 0.25, 0.115, 0.21)
-      this.pulse = t + 1.16 - d.drive * 0.18 - (1 - d.energy / 100) * 0.35
+      this.pulse = t + 60 / (d.bpm || 64)
     }
   }
 }

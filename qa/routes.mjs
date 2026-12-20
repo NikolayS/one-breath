@@ -124,6 +124,13 @@ assert.deepEqual(route(recordAddress('Record history', filters), 0, sites), {
   filters,
 })
 assert.equal(recordAddress('Leading marks', {}), '#records')
+for (const group of ['Leaders', 'Recent']) {
+  assert.deepEqual(route(recordAddress('Athletes', { group }), 0, sites), {
+    page: 'records',
+    option: 'Athletes',
+    filters: { group },
+  })
+}
 assert.deepEqual(route(recordAddress('Portraits', { q: 'Néry', discipline: 'CWT' }), 0, sites), {
   page: 'records',
   option: 'Portraits',

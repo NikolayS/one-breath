@@ -1,5 +1,5 @@
 import { sites } from '../world.js'
-import { roster, profileOf, deepPools, fieldNote, localResults, lineLimit } from '../archive.js?v=43'
+import { roster, profileOf, deepPools, fieldNote, localResults, lineLimit } from '../archive.js?v=44'
 import { records } from '../records.js'
 import { brands } from '../brands.js'
 import { brandDetails } from '../research.js'
@@ -55,8 +55,9 @@ export const data = {
       details: p.disc,
       aliases: p.alias,
       stories: [
-        ['', ...p.story],
+        [p.illustratedStory ? 'Story and photo' : '', ...p.story],
         ['Featured result', p.note, p.source],
+        ...(p.photoProfile ? [[p.photoProfile.category, p.photoProfile.publisher, p.photoProfile.url]] : []),
       ],
       more: p.marks.map(archiveMark),
     }))

@@ -1,6 +1,7 @@
 // One Breath · deterministic game simulation. Metres, seconds and relative game resources.
 // The reserve, equalization windows and fatigue are intentionally fictional.
 import { thermalBand, waterColumn } from './layers.js'
+import { updateVitals } from './vitals.js'
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
 export const smooth = (t) => {
@@ -220,6 +221,9 @@ export class Dive {
     this.drive = 0
     this.load = 0
     this.stress = 0
+    this.tension = this.exertion = this.surfaceWork = this.breathOffset = 0
+    this.blockedTime = this.strainCost = this.strokeCost = this.burn = 0
+    this.bpm = 74
     this.equalized = 0
     this.lastEq = -8
     this.pinchFrom = 0
@@ -237,7 +241,7 @@ export class Dive {
     this.freefall = 0
     this.tag = false
     this.glide = 0
-    this.trace = [[0, 0, 100]]
+    this.trace = [[0, 0, 100, this.bpm]]
     this.count = mode === 'Training' ? 3 : 5
     this.protocol = 0
     this.deadline = this.rules.seconds
@@ -420,7 +424,7 @@ export class Dive {
     this.v = 0
     this.drive = 0
     this.cue('surface')
-    this.trace.push([this.t, this.d, this.energy])
+    this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm)])
   }
   get surfaceTime() {
     return this.rules.seconds - this.deadline
@@ -477,7 +481,9 @@ export class Dive {
         : card === 'yellow'
           ? Math.min(95, Math.floor(this.points * 2))
           : 0
-    this.trace.push([this.t, this.d, this.energy])
+    // The chart ends at surfacing. Judging has its own clock.
+    if (this.trace.at(-1)[0] !== this.t || this.blackout)
+      this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm)])
     this.cue(card)
   }
   tick(dt, held) {
@@ -489,12 +495,14 @@ export class Dive {
       if (this.count <= 1e-9) {
         this.count = 0
         this.phase = this.sta ? 'static' : this.pool ? 'swim' : 'down'
+        this.trace[0][3] = Math.round(this.bpm)
         this.v = this.sta ? 0 : this.pool ? 2 : 1.15
         this.cue('top')
       } else if (Math.ceil(this.count) !== last) this.cue('tick')
       return
     }
     if (this.phase === 'protocol') {
+      updateVitals(this, dt, 0)
       this.deadline -= dt
       if (this.deadline <= 1e-9) {
         this.deadline = 0
@@ -509,6 +517,7 @@ export class Dive {
         Math.round(this.t * 100) / 100,
         Math.round(this.d * 100) / 100,
         Math.round(this.energy),
+        Math.round(this.bpm),
       ])
     const request = held && !this.automatic && !['plate', 'wall'].includes(this.phase)
     const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
@@ -599,19 +608,23 @@ export class Dive {
           this.cue('warning')
         }
       }
-      this.energy -= dt * (good ? 0.125 : 0.36) * (1 - (this.gear.eff || 0))
+      this.burn = (good ? 0.125 : 0.36) * (1 - (this.gear.eff || 0))
+      this.energy -= dt * this.burn
+      updateVitals(this, dt, 0)
       if (this.t >= this.target) {
         this.t = this.target
         this.surface()
       }
     } else {
       this.motion(dt, effortPower)
+      const lift = this.code === 'NLT' || this.code === 'SKA'
+      const effort = lift ? effortPower * 0.15 : effortPower
+      updateVitals(this, dt, this.recover || this.automatic ? 0 : effort)
       if (this.recover) {
+        this.burn = 0
         this.wallTime += dt
         this.energy = clamp(this.energy + dt * 4.2, 0, 100)
       } else {
-        const lift = this.code === 'NLT' || this.code === 'SKA'
-        const effort = lift ? effortPower * 0.15 : effortPower
         const base = this.sprint ? 1.25 : 0.228
         const drain =
           base +
@@ -620,8 +633,14 @@ export class Dive {
             : 0.245 * effort * this.e.cost * (1 + this.load * 0.55) + 0.044 * effort ** 2)
         const cold = clamp((23 - this.temperature) / 8)
         const thermal = (this.gear.neoprene || 0) * (0.015 - 0.1 * cold)
-        this.energy -=
-          dt * drain * (1 - (this.gear.eff || 0) + thermal) * (1 + (this.site.current || 0) * 0.25)
+        const scale = (1 - (this.gear.eff || 0) + thermal) * (1 + (this.site.current || 0) * 0.25)
+        // Only actual pressure stops add strain. An ordinary gold gauge,
+        // an on-time equalization and choosing to glide carry no penalty.
+        const strain = 0.12 * this.tension
+        this.strainCost += dt * strain
+        if (!this.automatic) this.strokeCost += dt * (drain - base) * scale
+        this.burn = drain * scale + strain
+        this.energy -= dt * this.burn
         if (power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
       }
     }

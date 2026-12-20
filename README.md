@@ -70,6 +70,10 @@ Depth and distance training award 15 credits per mark on the longest continuous 
 
 ## Deep dives
 
+The **heart** shows the fictional diver’s pulse. It responds gradually to work, immersion and pressure stops. **Breaths/min** follows the avatar at the buoy, during surface swims, at sprint recovery walls and after surfacing. These are animated game signals. They do not measure the player, predict oxygen levels or prescribe a breathing rhythm.
+
+The **reserve** drops as game time passes. Active strokes cost extra. In the dive display, −0.50/s means half a reserve point per game second. An overdue equalization can stall descent, trigger **Tense** and briefly increase the cost. The added strain fades after an equalization or a turn. The results chart shows the pulse range and the reserve spent on strokes and pressure-related strain. Old logs keep their original charts.
+
 Choose a depth target of 35 m or more for **Mouthfill**. In manual mode, two well-timed equalizations unlock a single charge. Tap it or press **Q** to slow the pressure gauge. Automatic equalization also uses the charge. The logbook records when you used it. Hitting zero reserve triggers a simulated blackout and a red card. These are fictional game mechanics. Breathe normally while playing.
 
 Try [Cenote Angelita](https://nikolays.github.io/one-breath/#site-2) at a 40 m game target. Its opening is about 30 m across. Look for branches above the cloudy hydrogen sulfide layer near 30 m. The fresh water cools gradually and then warms through the transition to denser, saltier water around 29.5–33.5 m. The game follows the shape of a [survey profile reported by Ritter (2019), §3.1.4 and §4.1.2.1](https://archiv.ub.uni-heidelberg.de/volltextserver/27813/). Temperatures, lighting and bank geometry are approximations.
@@ -203,7 +207,7 @@ Each location has a [generated panoramic waterline](qa/surface-art.md). The two 
 
 The game includes 70 real-world destinations and one fictional competition pool. These are artistic interpretations with generated scenery, shared underwater environments and procedural 3D geometry. Each venue has a shore or deck view and a reverse angle. Some nearby sites share an open-water horizon. See [the surface art and generation prompts](qa/surface-art.md). Water conditions and line limits are game settings. The presence of a location in the game does not establish real-world access or permission to dive there. The avatar, pacer, safety swimmer, tour and jokes are fictional. The archive includes real names and credited editorial photographs. There is no endorsement by any brand, athlete or federation.
 
-In [Records → Portraits](https://nikolays.github.io/one-breath/#records/portraits), open a photograph to see the athlete’s story, results, photo source and license. The gallery includes 24 athletes. The other athletes have initials in the directory. Portraits are included in the offline game and field guide.
+In [Records → Portraits](https://nikolays.github.io/one-breath/#records/portraits), open a photograph to see the athlete’s story, results, photo source and license. The gallery includes 25 athletes. Browse [all athletes with leading marks](https://nikolays.github.io/one-breath/#records/athletes?group=Leaders) and [athletes with marks in the 2025–26 snapshot](https://nikolays.github.io/one-breath/#records/athletes?group=Recent) regardless of photo availability. A camera badge beside initials points to a profile with an external photo story or a publisher’s athlete page. These pages require an internet connection. Portraits are included in the offline game and field guide.
 
 The Field guide and Records screens contain per-entry links. The records snapshot includes selected senior AIDA and CMAS results reported through 8 December 2026. Unconfirmed ratification is flagged. The athlete and brand directories are curated. No automatic feeds are used.
 

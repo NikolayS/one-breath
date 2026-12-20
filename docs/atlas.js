@@ -23,7 +23,8 @@ export function likeness(p, esc, full = false) {
   if (!photo) {
     const parts = p.name.trim().split(/\s+/)
     const initials = [parts[0], parts.length > 1 ? parts.at(-1) : ''].map(part => part.slice(0,1)).join('')
-    return '<span class="athleteFace initials" aria-hidden="true">' + esc(initials) + '</span>'
+    const camera = p.photoProfile || p.illustratedStory ? icon('camera', 13) : ''
+    return '<span class="athleteFace initials" aria-hidden="true">' + esc(initials) + camera + '</span>'
   }
   return '<span class="athleteFace"><img alt="' + (full ? esc(p.name) : '') +
     '" src="' + esc(asset('assets/' + photo.file)) + '" style="' + photo.frame +
@@ -78,7 +79,9 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
     const photo = p.portrait
     const intro = '<div class="stack">' +
       '<div class="spread wrapRow">' + label(esc(p.country + ' · ' + p.disc)) + copyAction() + '</div>' +
-      (extra ? '<p>' + esc(extra[0]) + ' ' + link(extra[1], 'Story') + '</p>' : '') + '</div>'
+      (extra ? '<p>' + esc(extra[0]) + ' ' + link(extra[1], p.illustratedStory ? 'Story and photo ↗' : 'Story') + '</p>' : '') +
+      (p.photoProfile ? '<div class="photoSource">' + icon('camera', 17) +
+        link(p.photoProfile.url, p.photoProfile.category + ' · ' + p.photoProfile.publisher + ' ↗') + '</div>' : '') + '</div>'
     show(
       'person',
       esc(p.name),

@@ -3,7 +3,7 @@ import { records } from './records.js'
 import { stories, biographies } from './research.js'
 import { guests, cygnus } from './pools.js'
 import { sites } from './world.js'
-import { portraits } from './portraits.js'
+import { portraits, photoProfiles, illustratedStories } from './portraits.js'
 
 const aliases = {
   'Alenka Artnik': 'Alenka Artnik Burghardt',
@@ -76,11 +76,26 @@ for (const r of [...records].sort((x, y) => y.date.localeCompare(x.date))) {
   indexed.get(key).marks.push(r)
 }
 export const profileOf = (name) => indexed.get(aliases[name] || name)
+// One row per person, newest matching performance first. An athlete's
+// other disciplines must not qualify them for a specific record filter.
+export function recordHolders(scope, discipline = '') {
+  const grouped = new Map()
+  for (const r of [...records].sort((a, b) => b.date.localeCompare(a.date))) {
+    if (scope === 'Leaders' ? r.history : r.date < '2025-01-01') continue
+    if (discipline && discipline !== r.disc) continue
+    const person = profileOf(r.name)
+    if (!grouped.has(person)) grouped.set(person, [])
+    grouped.get(person).push(r)
+  }
+  return grouped
+}
 export const roster = [...indexed.values()]
 for (const [idx, p] of roster.entries()) {
   p.idx = idx
   p.portrait = portraits.get(p.name)
   p.story = biographies[p.name]
+  p.photoProfile = photoProfiles.get(p.name)
+  p.illustratedStory = illustratedStories.has(p.name)
   p.disc = [...new Set([...p.disc.replaceAll('x50', '×50').split(', '), ...p.marks.map((r) => r.disc)])].join(
     ', ',
   )

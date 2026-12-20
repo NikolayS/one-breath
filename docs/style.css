@@ -4465,6 +4465,17 @@ header nav [data-do="shop"].active:after { content:none }
   font-size: 14px;
   font-weight: 700;
 }
+.athleteFace.initials:has(svg) { overflow: visible; }
+.athleteFace.initials svg {
+  position: absolute;
+  bottom: -2px;
+  right: -4px;
+  background: #123c4c;
+  border-radius: 50%;
+  padding: 3px;
+  box-sizing: content-box;
+  color: var(--aqua);
+}
 .athleteLink,
 .regionalAthlete {
   min-width: 0;
@@ -4562,4 +4573,82 @@ header nav [data-do="shop"].active:after { content:none }
   .athleteIntro .portraitCredit { grid-row: 2; }
   .athleteIntro .label { overflow-wrap: anywhere; line-height: 1.55; font-size: 12px; }
   .athleteIntro .chip { font-size: 13px; }
+}
+
+/* The pulse is an avatar reading. Breathing appears only with air access. */
+#vitals {
+  position: absolute;
+  top: calc(4vh + 58px);
+  right: var(--g);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  white-space: nowrap;
+  font-weight: 650;
+  font-size: 13px;
+  line-height: 1.22;
+  color: #daedf7;
+  border-radius: 20px;
+  background: #021b2dc9;
+  border: 1px solid #b1e6f42e;
+}
+#vitals > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#vitals b { color: #fff; font-size: 1.1em; }
+#lungs svg, #burn { color: var(--aqua); }
+#heart svg { color: #ffabba; }
+#strain, #lungs {
+  border-left: 1px solid #cee9ff44;
+  padding-left: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #heart svg { transition: transform 0.23s ease-out; }
+  #heart.beat svg { transform: scale(1.18); transition-duration: 0.055s; }
+}
+#hud.presenting #vitals { display: none; }
+.pulseTrace {
+  margin: 4px 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  color: #ffabba;
+  font-size: 13px;
+}
+.pulseTrace small { color: inherit; }
+.pulseTrace svg { display: block; width: 100%; }
+.costNote { display: block; margin-top: 8px; line-height: 1.6; }
+@media (max-width: 760px), (max-height: 580px) {
+  #vitals { top: calc(3vh + 49px); gap: 7px; padding: 6px 9px; font-size: 12px; }
+  #strain, #lungs { padding-left: 7px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  #vitals { top: max(calc(2.5vh + 45px), calc(env(safe-area-inset-top) + 45px)); }
+  #hud:not(.ready, .count, .protocol) #vitals {
+    top: 12%;
+    gap: 5px;
+    font-size: 11.5px;
+    padding: 0;
+    background: none;
+    border: 0;
+    text-shadow: 0 1px 4px #001420;
+  }
+  #heart svg { width: 16px; }
+  #hud:not(.ready, .count, .protocol) #burn { display: none; }
+  #hud .resource { top: calc(12% + 26px); }
+  #hud #mouthfill, #hud #glideMeter { top: calc(12% + 111px); }
+  #hud #ruler { top: max(32%, calc(12% + 160px)); }
+  #hud:has(#mouthfill:not([hidden])) #ruler { top: max(34%, calc(12% + 172px)); }
+  #hud.airing.ready #lungs, #hud.airing.protocol #lungs { display: none; }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #hud #ruler { top: max(24%, calc(3vh + 100px)); }
+}
+.photoSource { display: flex; gap: 8px; align-items: center; color: var(--aqua); font-size: 14px; }
+#costRate { display: none; }
+@media (max-width: 600px) and (orientation: portrait) {
+  #costRate { display: block; font-size: 11px; color: var(--aqua); }
+  #hud .resource { width: 142px; }
 }

@@ -1,4 +1,5 @@
 import { SurfaceSwim } from './drift.js'
+import { prepareDiver, beatPhase, breathingRate, stateLabel } from './vitals.js'
 import { watchPlay } from './play-focus.js'
 import { SwimInput } from './swim-input.js'
 import { AudioSea } from './sound.js'
@@ -22,7 +23,7 @@ import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './e
 import { brands, brandNotes } from './brands.js'
 import { atlas, likeness } from './atlas.js'
 import { portraits } from './portraits.js'
-import { profileOf, roster, poolAward, lineLimit } from './archive.js'
+import { profileOf, roster, poolAward, lineLimit, recordHolders } from './archive.js'
 import { brandDetails } from './research.js'
 import { athleteNotes } from './athletes.js'
 import { records, recordNotes } from './records.js'
@@ -952,7 +953,11 @@ const controls = [
   ],
   [
     'Reserve',
-    'The game ends the dive with a simulated blackout at zero reserve. These values are fictional. Breathe normally while playing.',
+    'Strokes use more reserve per second than gliding. A full pressure gauge stalls the descent and adds temporary strain. At zero reserve the game simulates a blackout.',
+  ],
+  [
+    'Pulse',
+    'The heart shows your avatar’s pulse. Work and pressure stops raise it. The lungs show surface breathing. Both are fictional and cannot tell you how much oxygen is left. Breathe normally while playing.',
   ],
   [
     'Glide',
@@ -1169,6 +1174,10 @@ async function start(floating = false) {
       btn('audioGame', '', 'icon', 'aria-label="Sound" aria-keyshortcuts="M"') +
       btn('pause', icon('pause'), 'icon', 'title="Pause (P)" aria-label="Pause"') +
       '</div></div>' +
+      '<div id="vitals" role="group" aria-label="Simulated diver">' +
+      '<div id="heart">' + icon('pulse', 19) + '<b id="bpm"></b> bpm</div>' +
+      '<div id="lungs">' + icon('lungs', 18) + '<b id="breaths"></b> breaths/min</div>' +
+      '<div id="strain"></div><div id="burn"></div></div>' +
       '<div class="instruments"><div id="phase" class="label"></div><div id="value"></div><div class="data">' +
       icon('clock', 19) +
       '<b id="timer"></b></div><div class="data speedRow">' +
@@ -1179,7 +1188,7 @@ async function start(floating = false) {
         : '<div id="waterReadout"><div><b id="temperature"></b> · <span id="pressure"></span></div>' +
           '<div>Buoyancy <b id="buoyancy"></b></div><strong id="thermocline" hidden>Thermocline</strong></div>') +
       '<div id="paceInfo"></div></div>' +
-      '<div class="resource"><div class="spread"><b>Reserve</b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
+      '<div class="resource"><div class="spread"><b>Reserve</b><b id="costRate"></b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
       btn('fill', '<span id="fillText"></span><i id="fillBar"></i>', 'secondary', 'id="mouthfill" hidden') +
       '<div id="glideMeter" hidden><div><strong id="glideLabel">Glide</strong><span id="glideValue"></span></div><div class="glideBars"><i></i><i></i><i></i></div></div>' +
@@ -1264,6 +1273,7 @@ function loop(ts) {
   if (dive.phase === 'ready' && !scene.framing) {
     const shift = dive.reclining ? dt / 2.13 : -dt / (dive.drift ? 0.92 : 1.52)
     dive.rest = clamp((dive.rest || 0) + shift)
+    prepareDiver(dive, dt)
   }
   if (dive.drift && dt > 0 && !scene.framing) {
     const s = dive.drift
@@ -1363,6 +1373,7 @@ function loop(ts) {
     if(!scoreSaved) recordDive()
     return
   }
+  if (!scene.framing) beatPhase(dive, dt)
   if (state.sound) {
     for (const evt of dive.events) soundscape?.cue(evt)
     soundscape?.update(dive, state.alarm ?? 10, scene.time)
@@ -1377,6 +1388,7 @@ function loop(ts) {
     if (!scoreSaved) recordDive()
     return
   }
+  $('#heart').classList.toggle('beat', dive.heartPhase < 0.16)
   // The camera and mesh follow the display clock. The instruments can skip a
   // redundant repaint on fast displays. Never delay a phase or judge input.
   if (dive.phase === 'ready') {
@@ -1418,6 +1430,23 @@ function forceLabel(newtons) {
   const lift = Math.round(newtons * 10) / 10
   return (lift > 0 ? '+' : lift < 0 ? '−' : '') + Math.abs(lift).toFixed(1)
 }
+function drawVitals(d) {
+  const breaths = breathingRate(d, scene.time)
+  const holding = breaths == null && d.phase !== 'count'
+  setText('bpm', Math.round(d.bpm) + '')
+  $('#lungs').hidden = breaths == null
+  if (breaths != null) setText('breaths', breaths + '')
+  $('#strain').hidden = !holding
+  $('#burn').hidden = !holding
+  $('#costRate').hidden = !holding
+  if (holding) {
+    setText('strain', stateLabel(d))
+    const cost = '−' + d.burn.toFixed(2) + '/s'
+    setText('burn', cost)
+    setText('costRate', cost)
+    $('#strain').classList.toggle('gold', d.ears >= 1 || d.tension > 0.44)
+  }
+}
 function drawHud() {
   const d = dive,
     phase = d.phase,
@@ -1452,6 +1481,7 @@ function drawHud() {
     protocol: 'Surface',
   }
   setText('phase', phaseNames[phase])
+  drawVitals(d)
   glideMeter(d)
   setText('timer', d.sprint ? raceClock(d.t) : clock(d.t))
   setText('velocity', speed + ' m/s')
@@ -1994,6 +2024,7 @@ function recordDive() {
     blackout: d.blackout,
     mouthfill: d.fillTime,
     trace: d.trace,
+    cost: { work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime },
     splits: d.splits,
     reason: d.reason,
     mode: state.mode,
@@ -2024,7 +2055,7 @@ function graph(l) {
   if (!l.trace?.length) return ''
   const points = (fn) =>
     l.trace
-      .map(([s, d, e]) => (5 + (s / Math.max(l.time, 1)) * 450).toFixed(1) + ',' + fn(s, d, e).toFixed(1))
+      .map(([s, d, e, bpm]) => (5 + (s / Math.max(l.time, 1)) * 450).toFixed(1) + ',' + fn(s, d, e, bpm).toFixed(1))
       .join(' ')
   const profile = points((s, d) =>
     l.code === 'STA'
@@ -2034,6 +2065,24 @@ function graph(l) {
         : 8 + (90 * d) / l.target,
   )
   const reserve = points((s, d, e) => 103 - 0.95 * e)
+  let pulse = ''
+  if (l.trace.every(row => Number.isFinite(row[3]))) {
+    const bpm = l.trace.map(row => row[3])
+    const low = Math.min(...bpm), high = Math.max(...bpm)
+    const line = points((s, d, e, rate) => 39 - (rate - low) * 34 / Math.max(18, high - low))
+    pulse = '<div class="pulseTrace"><div class="spread"><small>Simulated pulse</small><b>' +
+      (low === high ? low : low + '–' + high) +
+      ' bpm</b></div><svg viewBox="0 0 460 46" role="img" aria-label="Diver pulse over time">' +
+      '<polyline fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" points="' +
+      line + '"/></svg></div>'
+  }
+  const cost = l.cost
+  const spent = cost && (cost.work > 0 || cost.blocked > 0)
+    ? '<small class="costNote">Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts' +
+      (cost.blocked > 0
+        ? '<br>EQ delay · ' + cost.blocked.toFixed(1) + ' s &nbsp; Extra strain · ' + cost.strain.toFixed(2) + ' pts'
+        : '') + '</small>'
+    : ''
   return (
     '<div class="graph"><div class="spread"><small class="aqua">' +
     (l.code === 'STA' ? 'Time' : events[l.code].pool ? 'Distance' : 'Depth') +
@@ -2043,9 +2092,10 @@ function graph(l) {
     reserve +
     '" stroke-width="2" fill="none"/><polyline stroke="#52f4dc" points="' +
     profile +
-    '" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><div class="spread"><small>00:00</small><small>' +
+    '" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' + pulse +
+    '<div class="spread"><small>00:00</small><small>' +
     clock(l.time) +
-    '</small></div></div>'
+    '</small></div>' + spent + '</div>'
   )
 }
 function protocolSummary(l) {
@@ -2529,6 +2579,7 @@ async function product(id) {
 function navigate(a, b) {
   if (a === 'shop') return shop(b===undefined?-2:b)
   if (a === 'log' || a === 'tour') return logbook(a === 'tour' ? 'World tour' : b)
+  if (a === 'records' && (b === 'Leaders' || b === 'Recent')) return resultsPage('Athletes', { group: b })
   if (a === 'records') return resultsPage(b || 'Leading marks')
   if (a === 'guide') return field(b || 'Play')
 }
@@ -2621,7 +2672,7 @@ function catalog(type, filters={}) {
     ...new Set(data.flatMap((r) => (isBrand ? r.categories : isAthlete ? r.disc.split(', ') : r.disc))),
   ].sort()
   const description = gallery
-    ? 'Open a portrait for the athlete’s story, results and photo credit.'
+    ? 'Open a portrait for credits and results. In the athlete list, a camera beside initials means a photo is linked in the profile.'
     : isBrand ? brandNotes : isAthlete ? athleteNotes : recordNotes
   const placeholder = gallery
     ? 'Find athlete'
@@ -2633,7 +2684,8 @@ function catalog(type, filters={}) {
     '" aria-label="Search" maxlength="96">' +
     select('cat', [isBrand ? 'All categories' : 'All disciplines', ...categories], null, 'Category') +
     (isAthlete && !gallery
-      ? select('scope', ['All athletes', 'Record archive', 'C-41 showcase'], null, 'Athlete group')
+      ? select('scope', ['All athletes', ['Leaders', 'Leading marks'], ['Recent', '2025–26 marks'],
+          'Record archive', 'C-41 showcase'], null, 'Athlete group')
       : '') +
     (isRecord
       ? select('fed', ['Both federations', 'AIDA', 'CMAS'], null, 'Federation') +
@@ -2651,7 +2703,10 @@ function catalog(type, filters={}) {
     '</div>' +
     '<div class="spread catalogNotes"><small>' +
     esc(description) +
-    '</small><div class="catalogCount"><b class="aqua" id="total"></b>'+ (isBrand?'':copyAction()) +'</div></div><div id="items" class="' +
+    '</small><div class="catalogCount"><b class="aqua" id="total"></b>' +
+    (isRecord && listing === 'Leading marks' ? btn('records.Leaders', 'All leaders', 'chip') : '') +
+    (gallery || listing === 'Record history' ? btn('records.Recent', '2025–26 athletes', 'chip') : '') +
+    (isBrand ? '' : copyAction()) + '</div></div><div id="items" class="' +
     (isBrand ? 'grid' : gallery ? 'portraitGrid' : 'rows') +
     '"></div><div id="more"></div>'
   let items = [],
@@ -2663,6 +2718,7 @@ function catalog(type, filters={}) {
       'athleteLink',
     )
   }
+  let byMark
   function render(r) {
     if (isBrand)
       return (
@@ -2697,7 +2753,8 @@ function catalog(type, filters={}) {
         '<div class="person">' +
         identity(r, r.name, '<small>' + esc(r.country) + '</small><small class="aqua">' + esc(r.disc) + '</small>') +
         '<p>' +
-        esc(r.note) +
+        (byMark ? byMark.get(r).map(m => esc(m.disc + ' ' + m.mark + ' · ' + m.org +
+          ' · ' + m.date + (m.pending ? ' · Provisional' : ''))).join('<br>') : esc(r.note)) +
         '</p>' +
         btn('person.' + r.idx, 'Profile', 'chip', 'aria-label="Profile for ' + esc(r.name) + '"') +
         '</div>'
@@ -2754,15 +2811,16 @@ function catalog(type, filters={}) {
         .trim()
         .replace(/(\d)x50/g, '$1×50'),
       cat = $('#cat')
-    items = data.filter((r) => {
-      if (
-        isAthlete && !gallery &&
-        (($('#scope').selectedIndex === 1 && !r.marks.length) ||
-          ($('#scope').selectedIndex === 2 && !r.appearance))
-      )
-        return false
-      const searchFields = [r.name, r.disc, r.country, r.alias]
-      if (!gallery) {
+    const scope = $('#scope')?.value
+    byMark = scope === 'Leaders' || scope === 'Recent'
+      ? recordHolders(scope, cat.selectedIndex ? cat.value : '') : null
+    items = (byMark ? [...byMark.keys()] : data).filter((r) => {
+      if (scope === 'Record archive' && !r.marks.length) return false
+      if (scope === 'C-41 showcase' && !r.appearance) return false
+      const searchFields = [r.name, r.country, r.alias]
+      if (byMark) searchFields.push(...byMark.get(r).flatMap(m => [m.name, m.disc, m.place, m.mark, m.date, m.org]))
+      else searchFields.push(r.disc)
+      if (!gallery && !byMark) {
         searchFields.push(r.note, r.place, r.org, r.date, r.mark, r.categories)
         if (isBrand)
           searchFields.push(brandDetails[r.name][0], ...gear.filter((g) => g.brand === r.name).map((g) => g.name))
@@ -2773,7 +2831,7 @@ function catalog(type, filters={}) {
       const haystack = folded(searchFields.join(' '))
       if (!keyword.split(/\s+/).every((q) => haystack.includes(q))) return false
       if (
-        cat.selectedIndex &&
+        cat.selectedIndex && !byMark &&
         !(isBrand ? r.categories : isAthlete ? r.disc.split(', ') : [r.disc]).includes(cat.value)
       )
         return false

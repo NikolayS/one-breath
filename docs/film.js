@@ -93,6 +93,11 @@ export function inspect(s, frames, second) {
   // Protocol hands the first-person lens to the surface camera. Use
   // the exact recorded timestamp for that cut, including slow seeks.
   s.phase = phases[b[6] === 6 && second < b[0] / 1000 ? a[6] : f[6]]
+  if (s.recover) {
+    let first = f === a ? lo : hi
+    while (first && frames[first - 1][6] === 4) first--
+    s.wallTime = Math.max(0, second - frames[first][0] / 1000)
+  } else s.wallTime = 0
   s.laps = f[7]
   s.best = f.length > 11 ? at(11) / 100 : f[10] ? s.target : s.d
   const pinchFrame = b[8] <= second * 100 ? b : a
@@ -128,7 +133,7 @@ export function demo(code, site, target, perks, system) {
     if (d.t) phase = d.cycle
     film.take(d, phase)
   }
-  return { code, site, target, system: d.rules.name, kit: perks, film: film.frames, time: d.t, demo: true }
+  return { code, site, target, system: d.rules.name, kit: perks, film: film.frames, trace: d.trace, time: d.t, demo: true }
 }
 // Keep race time separate from the preparation and post-dive sequences.
 // Older saves have no signal timestamps. Never award them imaginary gestures.
@@ -150,6 +155,18 @@ export function timeline(log) {
   function sample(d, now) {
     d.rules = rules
     inspect(d, log.film, clamp(now, 0, finish))
+    if (Number.isFinite(log.trace?.[0]?.[3])) {
+      // Replay the recorded pulse, including on a backward seek. Use the
+      // last sample at or before the frame, even after a long pause.
+      let i = Math.max(0, Math.min(Math.floor(now), log.trace.length - 1))
+      while (i > 0 && log.trace[i][0] > now) i--
+      while (i + 1 < log.trace.length && log.trace[i + 1][0] <= now) i++
+      const a = log.trace[i], b = log.trace[i + 1] || a
+      d.bpm = mix(a[3], b[3], clamp((now - a[0]) / Math.max(0.001, b[0] - a[0])))
+    } else {
+      // Preserve the original soundtrack for legacy recordings.
+      d.bpm = 60 / (1.16 - d.drive * 0.18 - (1 - d.energy / 100) * 0.35)
+    }
     const last = log.film.at(-1)
     const early = hasSurface && d.pool && (d.sta ? finish : last[1] / 100) + 0.01 < d.target
     d.exitBlend = early ? smooth(1 - (finish - now) / 0.95) : 0
