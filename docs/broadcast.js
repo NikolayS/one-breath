@@ -89,7 +89,9 @@ export function pilot(d, chamber, motion, time) {
     // Allow space for fully extended fingertips in a narrow shaft.
     (chamber ? 0.32 + .91 * turn + .83 * pivot : 0)
   // Widen before the turn to keep the boot and fin arc on a phone.
-  const width = 2.98 + 2.31 * fold + 1.38 * Math.max(approach, pivot) + (chamber ? 1.1 * pivot + .2 * turn : 0)
+  const bladeRoom = d.e.style === 'bi' ? .32 * pivot : 0
+  const width = 2.98 + 2.31 * fold + 1.38 * Math.max(approach, pivot) + bladeRoom +
+    (chamber ? 1.1 * pivot + .2 * turn : 0)
   return { location, aim, height, width }
 }
 

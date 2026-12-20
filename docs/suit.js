@@ -232,6 +232,11 @@ void main(){
     surf+=transmission*occlusion*kit*(
       rim*rolloff*(.115+.25*sky)+paint*(.16+.15*sky)+
       env*(.062+.09*panel)*sky*polish+piping*ink*.29);
+    // Recover detail in the near-side shoulder and working legs while
+    // retaining the dark open water behind the swimmer.
+    float deepFill=smoothstep(26.,74.,depth)*(1.-.68*dusk);
+    surf+=deepFill*occlusion*kit*(rim*(.023+.18*rolloff+.069*sky*polish)
+      +paint*.23+piping*ink*.22);
   }
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));

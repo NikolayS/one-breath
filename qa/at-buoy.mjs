@@ -48,7 +48,7 @@ for (const site of sites) {
       assert.equal(next.rules.name, 'CMAS')
       assert.equal(next.assist, true)
       assert.equal(next.phase, 'ready')
-      assert.equal(!!next.strokes, !(next.sprint || next.sled || next.sta))
+      assert.equal(!!next.strokes, !(next.sprint || (next.sled && code !== 'VWT') || next.sta))
       assert.equal(next.gear.stowed?.id, event.style === 'bi' ? undefined : '0-0')
       trials++
     }

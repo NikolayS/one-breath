@@ -237,6 +237,7 @@ export function strokePose(d, cycle, time) {
     handRelease: d.protocol >= 2 ? smooth((since - handTime - 0.88) / 0.67) : 0,
     signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
     cycle,
+    kick: d.kickAccent || 0,
     power: surface
       ? (d.finalDrive ?? 0) * (1 - smooth(since / 0.88))
       : (d.armDrive ?? d.drive) * (duck ? 1 - duck.blend * (1 - duck.kick) : 1),

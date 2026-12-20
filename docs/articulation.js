@@ -56,6 +56,10 @@ function lowerBody(body, p) {
   const { phi, mono, bare, power, turn, pose, style, entry, time, f } = p
   const kicking = p.drift && !mono && style !== 'bi'
   const legPower = power * (mono || style === 'bi' ? 1 : 0)
+  // At the deep turn, lead with the trunk, then snap the ankles through
+  // the sweep. The blade bends behind the foot and recoils on reversal.
+  const load = p.kick * legPower
+  const snap = (mono ? 0.16 : 0.105) + 0.067 * load
   const coast = p.flow * (1 - power) * (1 - entry) * (1 - turn)
   const tuck = turn * 0.82 + (p.duck ? 0 : entry * 0.94)
   const floating = pose * (1 - p.trim)
@@ -77,7 +81,7 @@ function lowerBody(body, p) {
     const cycle = phi * (p.drift && !mono ? 2 : 1) + (mono ? 0 : i * PI)
     const tread = p.drift * (1 - p.trim)
     const paddle = time * 2.4 + (mono ? 0 : i * PI)
-    const ph = cycle + (mono ? 0.16 : 0.105) * sin(cycle - 0.63)
+    const ph = cycle + snap * sin(cycle - 0.63)
     const fin = legPower * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 : 0.347 * sin(ph - 0.43) + 0.077
     // A hand turn can reverse simulated velocity in one step. The feet
@@ -86,7 +90,7 @@ function lowerBody(body, p) {
     const hip =
       // Cross with the cuffed ankle on the line side of the other shin.
       trail * (0.043 - s * 0.103) +
-      fin * travel +
+      fin * travel * (1 + load * (mono ? 0.085 : 0.053)) +
       recovery * (0.59 + 0.26 * p.drift) +
       0.056 +
       sink +
@@ -103,15 +107,19 @@ function lowerBody(body, p) {
       0.124 * tread * sin(paddle + 0.94) +
       0.83 * turn +
       (p.duck ? 0.026 : 0.24) * entry
+    // Keep both carbon rails outside the centre plane, even when the
+    // tips overtake the ankles and pass each other on the return sweep.
+    const bifins = style === 'bi'
     const spread =
-      (mono ? -0.055 : -0.015 - 0.064 * trail) + sweep * 0.39 + (mono ? 0 : 0.062 * pose + 0.028 * turn)
+      (mono ? -0.055 : bifins ? 0.017 : -0.015 - 0.064 * trail) +
+      sweep * 0.39 + (mono ? 0 : 0.062 * pose + 0.028 * turn)
     const hipPos = hi.start.clone().applyQuaternion(hips.q).add(center)
     const d = V(s * sin(spread), -cos(hip) * cos(spread), sin(hip) * cos(spread))
     const thigh = align(hi.unit, d)
     hi.set(hipPos, thigh)
     const drift = mono
       ? (s * 0.067 - hi.to.x) / mid.length
-      : s * (-0.046 - trail * 0.115 + 0.03 * pose + 0.27 * sweep)
+      : s * ((bifins ? 0.024 : -0.046) - trail * 0.115 + 0.03 * pose + 0.27 * sweep)
     const c = sqrt(1 - drift * drift)
     const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
     mid.set(hi.to, align(mid.unit, shin))
@@ -119,9 +127,9 @@ function lowerBody(body, p) {
     const pitch =
       -(hip - knee) -
       0.056 -
-      fin * (mono ? 0.221 : 0.165) * sin(ph - 1.88) +
+      fin * (mono ? 0.221 : 0.165) * (1 + load * 0.14) * sin(ph - 1.88) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
-    const yaw = mono ? 0 : s * (0.03 + 0.95 * sweep)
+    const yaw = mono || bifins ? 0 : s * (0.03 + 0.95 * sweep)
     const ankle = xyz(
       pitch + 1.025 - 0.84 * recovery - 0.58 * floating * (1 - p.rest),
       yaw,
@@ -140,8 +148,8 @@ function lowerBody(body, p) {
     // the passing water. Compute from pose only so scrubbing stays exact.
     if (show)
       leg.blade.flex(
-        ph - 1.82,
-        fin * (1 + 0.56 * (1 - power)),
+        ph - 1.82 - load * 0.075,
+        fin * (1 + 0.56 * (1 - power) + load * 0.11),
         turn + coast * 0.085 * sin(1.72 * time - 1.83 + s * 0.31),
       )
     leg.pitch = pitch
@@ -155,8 +163,8 @@ function lowerBody(body, p) {
     body.monoRoot.position.copy(body.legs[0].c).lerp(body.legs[1].c, 0.5)
     body.monoRoot.rotation.set(body.legs[0].pitch, 0, PI)
     body.mono.flex(
-      phi + 0.16 * sin(phi - 0.63) - 1.95,
-      legPower * (1 + 0.6 * (1 - power)) * (1 - turn * 0.73),
+      phi + snap * sin(phi - 0.63) - 1.95 - load * 0.093,
+      legPower * (1 + 0.6 * (1 - power) + load * 0.145) * (1 - turn * 0.73),
       turn + coast * 0.106 * sin(1.72 * time - 1.83) - (p.duck ? p.duck.flex * 0.84 * p.duck.blend : 0),
     )
   }
@@ -696,6 +704,7 @@ export function articulate(body, params) {
   } = params
   const p = {
     style,
+    kick: params.kick || 0,
     duck: params.duck,
     drift: params.drift || 0,
     trim: params.trim || 0,
@@ -734,7 +743,7 @@ export function articulate(body, params) {
     mono: style === 'mono',
     wave:
       style === 'mono'
-        ? power * (1 - 0.86 * turn) * (1 - pose + 0.49 * (params.trim || 0)) * (1 - entry) * (1 - reach)
+        ? power * (1 + 0.14 * (params.kick || 0) * power) * (1 - 0.86 * turn) * (1 - pose + 0.49 * (params.trim || 0)) * (1 - entry) * (1 - reach)
         : 0,
     bare: style === 'bare',
     pull: style === 'pull',

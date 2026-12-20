@@ -743,7 +743,11 @@ export class DiveScene {
       const bow = sin(PI * u)
       const near = up ? smooth(1 - d.d / 4.6) * smooth(atTurn / 1.45) : 0
       const outside = Math.max(air, near)
-      const lane = d.e.style === 'mono' ? .435 : d.e.style === 'bi' ? .32 * u : 0
+      // Approach the tag beside the line, before the trailing fins
+      // swing across it. The sled still needs a centred grip on the way down.
+      const seated = d.code === 'VWT' ? 1 - smooth((d.best - d.target + 2.8) / 2.1) : 0
+      const lane = d.e.style === 'mono' ? .435 : d.e.style === 'bi'
+        ? .375 * (1 - seated * (up ? 1 - smooth(atTurn / .42) : 1)) : 0
       const lateral = outside * 1.19 + (.55 - .64 * lane) * bow * (1 - air)
       const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 : 0)
       const along = mix(lineZ, -.98 - lineZ, cross)

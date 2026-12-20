@@ -12,6 +12,10 @@ export function trainingProfile(saved) {
   return { xp: bounded(saved?.xp, maxXP), practice, lungs: lungSize(saved?.lungs) }
 }
 
+export function eliteProfile(code) {
+  return trainingProfile({ xp: maxXP, practice: { [code]: practiceCap } })
+}
+
 // Relative cost of a complete attempt with the standard kit. Only used
 // for goal selection and rewards. The simulation charges actual work.
 const eventsCost = {

@@ -40,7 +40,8 @@ function liftCurve(d) {
   const neutral = roots.length
     ? 'Neutral at ' + roots.map(x => x.toFixed(1) + ' m').join(' · ')
     : (forces[0] > 0 ? 'Upward' : 'Downward') + ' lift throughout'
-  const difficult = !['NLT', 'SKA'].includes(d.code) && Math.min(...forces) < -d.sustainedForce
+  const heaviest = Math.min(...forces)
+  const difficult = !['NLT', 'SKA'].includes(d.code) && heaviest < -d.ascentForce(heaviest)
     ? 'This rig may stall on ascent.'
     : !d.sled && d.buoyancyAt(2) > d.sustainedForce ? 'This rig may stall on descent.' : ''
   return '<div class="spread"><b>Buoyancy</b><span>' + (d.site.fresh ? 'Fresh' : 'Salt') + ' water at surface</span></div>' +

@@ -122,6 +122,10 @@ export function recordAddress(section, filters) {
   return address('records', section) + (suffix ? '?' + suffix : '')
 }
 export function address(page, option) {
+  if (page === 'ascent') {
+    const { site, code, target, system } = option
+    return '#ascent?' + new URLSearchParams({ site, code, target, system })
+  }
   if (page === 'athlete' || page === 'gear') return '#' + page + '/' + option
   if (page === 'home') return '#site-' + option
   if (venues.includes(page)) return '#' + page + '-' + option
@@ -139,6 +143,12 @@ export function route(hash, current, sites) {
   if (tail.length) {
     const params = new URLSearchParams(tail.join('?').slice(0, 1000))
     if (key === 'setup') return sharedSetup(params, sites)
+    if (key === 'ascent') {
+      const plan = sharedSetup(params, sites)?.option
+      if (!plan || !['CWT', 'CWTB', 'VWT'].includes(plan.code)) return null
+      const { site, code, target, system } = plan
+      return { page: 'ascent', option: { site, code, target, system } }
+    }
     if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null
     const filters = Object.fromEntries(
       fields.filter((k) => params.has(k)).map((k) => [k, params.get(k).slice(0, 96)]),

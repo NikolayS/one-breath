@@ -78,6 +78,10 @@ Scoring uses the time of your input. The animation plays to completion even if y
 
 A free-immersion tap loads one hand on the line. Pause and the next tap changes hands. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
 
+At the deep turn, **Kick** starts a stronger sweep as the knees extend. Negative buoyancy sets the pace. The first few strokes accelerate the swimmer, move the blade through a wider arc and draw more reserve. The rhythm eases as the plate recedes and lift returns. Variable weight also accepts one-tap kicks after the sled release.
+
+Compare the 90 m turn at Dean’s Blue Hole with [a monofin](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=90), [bifins](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWTB&target=90) or [a variable-weight sled](https://nikolays.github.io/one-breath/#ascent?site=0&code=VWT&target=90). Each link starts an elite demonstration just before the plate. **Turn** jumps back to the plate. The demonstration uses stock gear or, for the longest targets, a fully upgraded loaner kit. It leaves your saved career intact.
+
 Try [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30). After the countdown, tap the swim control once for a stroke or hold it to keep moving. Release and watch the glide meter. Each fresh stroke starts a new attempt. A wall, a turn or a stall ends the current glide.
 
 Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.

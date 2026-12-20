@@ -63,6 +63,14 @@ function attempt(code, target, mode = 'Training', hz = 90, fail = false) {
 }
 for (const code of Object.keys(events)) {
   const d = new Dive({ code, target: 30 })
+  if (code === 'VWT') {
+    const plan = strokeControl(d)
+    d.start()
+    plan.press(d)
+    assert(!plan.queued && !plan.until, 'A sled descent has no kick input')
+    assert.equal(plan.result(d), undefined, 'No glide credits from a sled')
+    continue
+  }
   if (d.sled || d.sta || d.sprint) {
     assert.equal(strokeControl(d), null)
     continue

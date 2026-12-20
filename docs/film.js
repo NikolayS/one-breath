@@ -1,8 +1,10 @@
 import { clipRecorder } from './record.js'
+import { eliteProfile } from './training.js'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.js'
 import { signals, waterline } from './surface.js'
-import { Dive, clamp, mix, smooth, clock, rulesFor } from './engine.js'
-import { sites } from './world.js'
+import { Dive, events, clamp, mix, smooth, clock, rulesFor } from './engine.js'
+import { sites, tour } from './world.js'
+import { fresh, loadout, gear, slots } from './equipment.js'
 import { sceneSite } from './conditions.js'
 import { icon } from './icons.js'
 import { DiveScene } from './scene.js'
@@ -115,8 +117,23 @@ export function inspect(s, frames, second) {
   s.fillTime = f[13] ?? null
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
-export function demo(code, site, target, perks, system) {
-  const d = new Dive({ site: sites[site], target, code, assist: false, perks, system })
+// Share a reproducible dive without reading or mutating the viewer's kit.
+export function ascentDemo({ code, site, target, system }) {
+  const kit = fresh()
+  const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks, system, eliteProfile(code))
+  let log = run()
+  if (log.blackout || log.intervention) {
+    // The longest lines can exceed even the elite avatar's stock range.
+    // Use the same upgrades and tour bonus available in a full career.
+    kit.equipped = slots.map((_, i) => gear.filter(g => g.s === i).sort((a, b) => b.val - a.val)[0].id)
+    kit.owned = [...kit.equipped]
+    kit.completed = tour.map(stage => stage.id)
+    log = run()
+  }
+  return { ...log, ascentPreview: true, preview: true, lighting: 'Daylight' }
+}
+export function demo(code, site, target, perks, system, training) {
+  const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const film = new Film()
   d.start()
   let phase = 0,
@@ -139,7 +156,8 @@ export function demo(code, site, target, perks, system) {
     if (d.t) phase = d.cycle
     film.take(d, phase)
   }
-  return { code, site, target, system: d.rules.name, kit: perks, intervention: d.intervention, film: film.frames, trace: d.trace, time: d.t, demo: true }
+  return { code, site, target, system: d.rules.name, kit: perks, intervention: d.intervention, blackout: d.blackout,
+    film: film.frames, trace: d.trace, time: d.t, demo: true, breath: d.breath }
 }
 // Keep race time separate from the preparation and post-dive sequences.
 // Older saves have no signal timestamps. Never award them imaginary gestures.
@@ -273,16 +291,21 @@ export function playFilm(host, state, log, done, bindSound) {
     const plate = log.film.find((x) => x[6] === 1 || x[6] === 2)
     if (plate) atTime = plate[0] / 1000
   }
+  if (log.ascentPreview) now = Math.max(0, atTime - 1.65)
   sample(s, now)
   const scene = new DiveScene(host, s, copy)
-  if (log.preview && !log.finishPreview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
+  if (log.ascentPreview) {
+    // A steady near-side view shows the whole blade through the pivot.
+    scene.yaw = 0.42
+    scene.distance = 1.01
+  } else if (log.preview && !log.finishPreview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div class="film"><div class="diveHead"><div><div class="label">' +
       (log.tryFin || log.tryFloat
         ? 'Gear preview'
         : log.preview
-          ? log.finishPreview ? 'Surface finish' : 'Site preview'
+          ? log.ascentPreview ? 'Elite demo · Ascent' : log.finishPreview ? 'Surface finish' : 'Site preview'
           : log.demo
             ? 'Demonstration'
             : log.highlight

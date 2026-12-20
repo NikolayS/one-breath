@@ -203,6 +203,11 @@ export function pinchAmount(d) {
 // Game resources for one fictional diver. Pressure and EQ costs are
 // tuned to the game's longest lines, not a depth limit for real divers.
 const compressionDebit = 0.485
+// Against negative lift, the opening strokes are stronger than the
+// rhythm that follows. The line setting never determines the effort.
+const cruisingKick = 0.44
+const kickThrust = 0.30
+const unfoldKick = elapsed => smooth((elapsed - 0.89) / 0.58)
 export class Dive {
   constructor(options) {
     const { code, target, site = {}, perks = {}, mode = 'Training', assist = false } = options
@@ -352,6 +357,20 @@ export class Dive {
     // The motor uses down-positive forces relative to drag at 1 m/s.
     return this.pool ? 0 : -this.buoyancy / 54
   }
+  finResistance(lift) {
+    if (this.pool || (this.e.style !== 'mono' && this.e.style !== 'bi')) return 0
+    return smooth((-lift - 1.5) / 26)
+  }
+  get kickLoad() {
+    if (!this.up) return 0
+    // A delayed first input still gets a loaded kick. Ease off as
+    // the plate falls away, regardless of time spent waiting beside it.
+    const risen = this.best - this.d
+    return this.finResistance(this.buoyancy) * mix(1, cruisingKick, smooth((risen - 3.5) / 8.5))
+  }
+  get kickAccent() {
+    return this.kickLoad * unfoldKick(this.t - this.turnAt)
+  }
   get finalGlide() {
     // Lift in the denser lower layer can reverse in fresh water above it.
     const layer = waterColumn(this.site.id)
@@ -386,6 +405,9 @@ export class Dive {
   // current. The gear screen samples this across the actual water column.
   get sustainedForce() {
     return 54 * (this.speedAtLoad(1) ** 2 - (this.site.current || 0) * 0.37)
+  }
+  ascentForce(lift) {
+    return this.sustainedForce + 54 * this.speedAtLoad(1) ** 2 * kickThrust * cruisingKick * this.finResistance(lift)
   }
   get eqWindow() {
     return 0.38 * (1 + (this.gear.eq || 0)) * (this.sled ? 1.18 : 1)
@@ -621,7 +643,16 @@ export class Dive {
     const active = request && this.freefall < (reloading ? 0.147 : 0.27)
     const restart = this.settled && active
     if (active) this.settled = false
-    this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 : 0.45)
+    // Unroll during the pivot and load the first sweep as the legs
+    // extend. Keep the phase continuous even for a mid-stroke early turn.
+    const elapsed = this.t - this.turnAt
+    const resistance = this.kickLoad
+    const release = unfoldKick(elapsed)
+    const kick = resistance * release
+    const tempo = 1 + kick * (this.e.style === 'mono' ? 0.64 : 0.78)
+    const pivot = 1 - resistance * (1 - release) * smooth(elapsed / 0.42)
+    // The coast lasts the same fraction of a cycle for a quick tap.
+    this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 / Math.sqrt(tempo) : 0.45 / tempo)
     // The shoulders cannot reverse direction at the instant a player
     // re-presses during recovery. Keep the plant and speed in simulation
     // time, but carry the motion of the hands through that change in load.
@@ -646,9 +677,12 @@ export class Dive {
     }
     const power = this.drive
     const entryRate = !this.pool && !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
-    const effortPower = power * entryRate
+    // The tuck carries momentum from the hand turn. Full fin thrust
+    // arrives with the first visible sweep, after the knees open.
+    const motor = power * entryRate * (0.45 + 0.55 * pivot)
+    const effortPower = motor * (1 + 0.36 * kick)
     this.load = clamp(
-      this.load + dt * (effortPower * (0.026 + 0.006 * (this.gear.flex || 0)) * (1 - 0.18 * this.technique) - (1 - effortPower) * 0.058),
+      this.load + dt * (effortPower * (0.026 + 0.006 * (this.gear.flex || 0)) * (1 - 0.18 * this.technique) - (1 - motor) * 0.058),
       0,
       1,
     )
@@ -658,7 +692,7 @@ export class Dive {
     const pull = this.e.style === 'pull'
     const park = !this.pool || this.e.style === 'bare'
     const rate = park ? power : Math.min(power * 2, 0.16 + 0.84 * power)
-    if (!this.settled) this.cycle += (dt * rate * entryRate) / this.e.period
+    if (!this.settled) this.cycle += (dt * rate * entryRate * pivot * tempo) / this.e.period
     if (!active && !this.settled && power < 0.025) {
       // At rest, park a breaststroke in extension or the next FIM hand at
       // the catch. A restart must not depend on how long the glide lasted.
@@ -703,7 +737,7 @@ export class Dive {
       }
     } else {
       const previousBest = this.best
-      this.motion(dt, effortPower)
+      this.motion(dt, motor, kick)
       const lift = this.code === 'NLT' || this.code === 'SKA'
       const effort = lift ? effortPower * 0.15 : effortPower
       updateVitals(this, dt, this.recover || this.automatic ? 0 : effort)
@@ -743,7 +777,7 @@ export class Dive {
       this.finish('red', 'Simulated blackout. The safety team stopped the dive when the reserve ran out.')
     }
   }
-  motion(dt, power) {
+  motion(dt, power, kick = 0) {
     if (this.phase === 'plate' || this.phase === 'wall') return
     const thrust = this.maxSpeed,
       dir = this.up ? -1 : 1
@@ -754,7 +788,12 @@ export class Dive {
         : this.e.style === 'bare'
           ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
           : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
-    const force = power * thrust * thrust * (1 + 0.24 * rhythm)
+    // Sharpen the catch as the blade loads. Keep the mean thrust
+    // separate from the extra work charged to fatigue and reserve.
+    const sweep = kick ? -Math.cos(2 * phi) : 0
+    const pulse = 0.24 * rhythm + kick * (this.e.style === 'mono'
+      ? 0.22 * sweep : 0.34 * sweep - 0.17 * rhythm)
+    const force = power * thrust * thrust * (1 + kickThrust * kick) * (1 + pulse)
     // Less frontal area in a glide. Quadratic drag still opposes motion,
     // so the last stroke coasts through neutral and lift builds naturally.
     const resistance = this.pool ? 0.92 * (1 + (this.lane?.penalty || 0)) : mix(0.48, 1, power)

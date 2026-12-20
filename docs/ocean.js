@@ -268,6 +268,20 @@ const bodyFragment =
    vec3 c=(lit+wet*1.2+caust*1.38)*(1.-fade*.41)*(1.-dusk*.52)+paint*glow;
    c+=tint*(pow(1.-max(0.,dot(n,v)),2.)*.15+.038)*shine;
    c+=rim*tint*(.06+.12*fade);
+   // A broad strip of reflected light follows the blade normal. Even a
+   // dark carbon blade rolls through it as the tip flexes on the upstroke.
+   #ifdef FIN_LAMINATE
+     bool blade=true;
+   #else
+     bool blade=pattern>.5&&pattern<1.5;
+   #endif
+   if(blade && depth>26.){
+     float reflected=1.-abs(reflect(-v,n).y-.46)*.84;
+     float strip=smoothstep(.48,1.,reflected);
+     float rail=smoothstep(.94,1.,abs(vUv.x*2.-1.));
+     float fill=smoothstep(26.,74.,depth)*(1.-.65*dusk);
+     c+=vec3(.33,.79,1.)*fill*(.038+.115*strip+.085*rim+.12*rail);
+   }
    if(cameraPosition.y>0.||mirrorPass>.5){
      vec3 sunny=paint*(.71+nl*.46)+paint*glow*.36+vec3(.79,.89,1.)*(spec*.85+rim*.32)*shine;
      c=mix(c,sunny*(1.-.48*dusk),smoothstep(-.018,.012,P.y));

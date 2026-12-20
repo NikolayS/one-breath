@@ -888,7 +888,7 @@ function action(raw) {
     }
     return setup(false)
   }
-  if (a === 'broadcast') return review(null, false, state.site, null, true)
+  if (a === 'broadcast') return review(null, false, state.site, null, { broadcast: true })
   if (a === 'locationFilm') return review(null, 'preview', b === undefined ? state.site : +b)
   if (a === 'settings') return settings()
   if (a === 'sections')
@@ -3115,13 +3115,13 @@ function field(t) {
   if (t === 'Surface interval') showJoke()
 }
 
-async function review(log, previewSite = false, siteId = state.site, fin = null, broadcast = false) {
+async function review(log, previewSite = false, siteId = state.site, fin = null, { broadcast = false, ascent } = {}) {
   const finishPreview = previewSite === 'finish'
   const returnToDetail = previewSite && modal === 'siteInfo'
   if (reviewing) return
   if (inplay) leave(true)
   else close()
-  if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, siteId)
+  if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, ascent || siteId)
   const returnTo = screen,
     scroll = page.scrollTop
   reviewing = true
@@ -3157,7 +3157,11 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
   }
   try {
     activateAudio()
-    const { playFilm, demo } = await import('./film.js')
+    const { playFilm, demo, ascentDemo } = await import('./film.js')
+    if (ascent) {
+      stopBroadcast = playFilm(game, state, ascentDemo(ascent), back, bindSound)
+      return
+    }
     const place = sites[siteId]
     const loaner = broadcast || finishPreview
     const code = loaner
@@ -3626,11 +3630,12 @@ async function followLink() {
       return conditions(option)
     }
     if (page === 'preview' || page === 'finish') return review(null, page, option)
+    if (page === 'ascent') return review(null, page, option.site, null, { ascent: option })
     if (page === 'surface' || page === 'float') {
       if (option !== state.site) selectSite(option)
       return start(page === 'float')
     }
-    if (page === 'broadcast') return review(null,false,option,null,true)
+    if (page === 'broadcast') return review(null, false, option, null, { broadcast: true })
     if (page === 'arch') return archTrip()
     if (page === 'swim') {
       await exploration()

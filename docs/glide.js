@@ -2,13 +2,13 @@
 // contain their stroke phase. A tap commits one stroke, a long press keeps
 // driving, and releasing after a full stroke starts a coast immediately.
 export function strokeControl(d) {
-  if (d.sta || d.sprint || d.sled) return null
+  if (d.sta || d.sprint || (d.sled && d.code !== 'VWT')) return null
   return new StrokeControl(d)
 }
 
 class StrokeControl {
   constructor(d) {
-    this.training = d.opts.mode === 'Training'
+    this.training = !d.sled && d.opts.mode === 'Training'
     this.marks = d.pool
       ? [1, 2.5, 4]
       : d.target <= 20
@@ -23,6 +23,8 @@ class StrokeControl {
     this.leg = null
   }
   press(d) {
+    // VWT swims back in bifins. Never queue a kick on the sled.
+    if (d.sled && !d.up) return
     if (d.phase === 'count') {
       this.queued = true
       return
@@ -36,6 +38,7 @@ class StrokeControl {
     if (d.cycle >= this.until) this.until = d.cycle + stroke - carry / d.e.period
   }
   tick(d, dt, held) {
+    if (d.sled && !d.up) return d.tick(dt, held)
     if (this.leg !== d.phase) this.reset()
     const phase = (this.leg = d.phase)
     const from = d.d
@@ -51,7 +54,7 @@ class StrokeControl {
       this.queued = false
       this.press(d)
     }
-    if (phase !== 'down' && phase !== 'up' && phase !== 'swim') return
+    if (d.sled || (phase !== 'down' && phase !== 'up' && phase !== 'swim')) return
     if (active) {
       this.distance = 0
       if (d.drive > 0.64 && Math.abs(d.v) > 0.55) this.armed = true
@@ -77,6 +80,7 @@ class StrokeControl {
     }
   }
   result(d) {
+    if (d.sled) return
     return {
       metres: Math.floor(this.best * 100) / 100,
       start: this.start,

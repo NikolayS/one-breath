@@ -32,11 +32,13 @@ export function strokeSound(d) {
   const step = Math.floor(d.cycle * (style === 'bare' ? 1 : 2) - 0.16)
   const left = step % 2 === 0
   const mono = style === 'mono'
+  const load = (d.kickAccent || 0) * d.drive
   return {
     step,
     pan: mono || style === 'bare' ? 0 : left ? -0.28 : 0.28,
-    gain: d.drive * (mono ? (left ? 0.27 : 0.16) : style === 'pull' ? 0.14 : 0.2),
-    hz: mono ? 420 : style === 'bare' ? 890 : style === 'pull' ? 720 : 530,
+    gain: d.drive * (1 + 0.38 * load) * (mono ? (left ? 0.27 : 0.16) : style === 'pull' ? 0.14 : 0.2),
+    hz: (mono ? 420 : style === 'bare' ? 890 : style === 'pull' ? 720 : 530) * (1 - 0.16 * load),
+    duration: 0.57 - 0.18 * load,
   }
 }
 
@@ -327,9 +329,9 @@ export class AudioSea {
       if (d.up) this.tone(1180, 1180, 0.17, 0.08, 0.15)
     }
     this.zone = zone
-    const { step, gain, hz, pan } = strokeSound(d)
+    const { step, gain, hz, pan, duration } = strokeSound(d)
     if (step >= 0 && step !== this.beat && d.drive > 0.28 && !d.sta && !d.recover && !d.automatic) {
-      this.wash(gain, hz, 84, 0.57, pan)
+      this.wash(gain, hz, 84, duration, pan)
     }
     this.beat = step
     const heart = d.heartBeat || 0
