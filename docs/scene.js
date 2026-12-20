@@ -717,7 +717,8 @@ export class DiveScene {
       const secured = d.sled ? 0 : pose.reach
       pose.supportLoad = secured ? d.braceLoad * secured : 0
       const lateral = outside * 1.19 + (.55 - .64 * lane) * bow * (1 - air)
-      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 : 0)
+      const closeToLine = smooth((d.d - 2) / 1.6) * (1 - pose.reach) * (up ? smooth(atTurn / 1.9) : 1)
+      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + .055 * closeToLine : 0)
       // Clear the edge of the plate with the ankle and its line when
       // slipping back between pulls. Ease in again as the hand reaches.
       const ankleClearance = up && d.tag && d.e.lanyard === 'ankle'
@@ -821,10 +822,14 @@ export class DiveScene {
       const inverse = root.quaternion.clone().invert()
       const axis = V(0, 1, 0).applyQuaternion(inverse)
       if (abs(axis.y) > 0.56) {
+        // With little upward momentum after a turn the reachable station
+        // is closer. Keep it fixed for the duration of each grip.
+        const plant = d.plantDepth ?? d.d
+        const reach = .94 - .124 * smooth((plant - d.target + 1.25) / 1.05)
         pose.rope = {
           axis,
           point: V(-root.position.x, 0, -0.49 - root.position.z).applyQuaternion(inverse),
-          offset: -(d.plantDepth ?? d.d) + mix(-0.84, 0.84, u) - root.position.y,
+          offset: -plant + mix(-.94, reach, u) - root.position.y,
           grip: smooth((abs(axis.y) - 0.56) / 0.42) * (1 - smooth((Math.abs(root.position.x)-.09)/.38)),
         }
       }

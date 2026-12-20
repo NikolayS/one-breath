@@ -83,6 +83,7 @@ export function stateLabel(d) {
   if (focus) return focus
   if (d.tension > 0.09) return 'Settling'
   if (d.sta) return Math.abs(d.focus - 0.5) < 0.19 ? 'Steady' : 'Distracted'
+  if (d.lineGlide) return 'Gliding'
   if (d.drive > 0.3) return d.load > 0.75 ? 'High effort' : 'Working'
   return d.exertion > 0.32 ? 'Easing' : 'Steady'
 }

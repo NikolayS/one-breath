@@ -85,7 +85,7 @@ Scoring uses the time of your input. The animation plays to completion even if y
 In **Dive setup** or **Depth & gear** at the buoy, use the four discipline buttons to switch strokes while keeping your target depth. **Gear shop → Tune kit** also previews both no-fins events at an open-water site.
 
 - [CNF · No fins](https://nikolays.github.io/one-breath/#setup?site=0&code=CNF&target=10&system=AIDA) uses the waist harness. Tap **Stroke** for an arm pull and a frog kick. Release to finish the kick and coast, or hold to repeat. [Watch the 35 m turn](https://nikolays.github.io/one-breath/#ascent?site=0&code=CNF&target=35) to see the kick out of the tuck and the first full stroke.
-- [FIM · Free immersion](https://nikolays.github.io/one-breath/#setup?site=0&code=FIM&target=10&system=AIDA) moves the lanyard to the ankle. Tap **Pull** for a single hand or hold to alternate hands. A tap during the pivot queues the first catch. [Watch the 35 m rope ascent](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=35).
+- [FIM · Free immersion](https://nikolays.github.io/one-breath/#setup?site=0&code=FIM&target=10&system=AIDA) moves the lanyard to the ankle. Tap **Pull** for one long draw and glide. Hold to alternate hands with a glide after each pull. A tap during the pivot queues the first catch. [Watch the 35 m rope ascent](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=35).
 
 ## Compare two depth dives
 
@@ -105,7 +105,7 @@ At 50 m, wait for the underwater touch and the **Wall turn** prompt. Tap **Turn*
 
 At [Blue Corner](https://nikolays.github.io/one-breath/#surface-46), a cross-current slows a glide. Release the controls when the diver has positive lift and watch the ascent continue. We project [quadratic drag](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/) onto the dive line. Its vertical component varies with `v × √(v² + u²)`, where `v` is signed vertical speed. The horizontal component `u` is tuned from the site's game difficulty. It does not represent a measured current. At rest, the cross-current contributes zero vertical force.
 
-A free-immersion tap loads one hand on the line. Pause and the next tap changes hands. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
+Each free-immersion pull accelerates the diver past a fixed grip. The wrist finishes by the thigh and the other arm reaches forward. The knees and ankles flex passively. The game credits distance and time spent gliding between pulls, even with **Pull** held. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
 
 In CWT freefall, tap **Kick** for one correction with the hands low. Keep holding to reach forward into streamline. In CWT and CWTB you can press **T** or tap **Tag & turn** as the plate comes into reach. The diver brakes on the line and pivots once the hand makes contact. Keep holding **Kick** to drive out of the turn. You can also wait at the plate and take the tag when ready.
 

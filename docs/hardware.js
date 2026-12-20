@@ -563,7 +563,7 @@ function lineFitting(body, point) {
     const rim = cyl(mount, black, 0, side * height / 2, 0, radius + .003 - .0015 * side, .004)
     rim.scale.z = depth / radius
   }
-  const angle = hip ? -.54 : -.42
+  const angle = hip ? -.54 : -.78
   const keeper = group(mount, radius * sin(angle), 0, depth * cos(angle))
   keeper.rotation.y = Math.atan2(sin(angle) * depth, cos(angle) * radius)
   cube(keeper, black, 0, 0, 0, .043, height + .005, .012)

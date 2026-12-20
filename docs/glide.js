@@ -58,12 +58,17 @@ class StrokeControl {
       this.press(d)
     }
     if (d.sled || (phase !== 'down' && phase !== 'up' && phase !== 'swim')) return
-    if (active) {
+    // A held FIM input alternates draws and genuine unpowered glides.
+    const coasting = d.lineGlide && phase === d.phase
+    if (active && !coasting) {
       this.distance = 0
       if (d.drive > 0.64 && Math.abs(d.v) > 0.55) this.armed = true
       return
     }
-    if (!this.armed || d.drive > 0.5) return
+    // A tap can park the hand at the next catch while the residual
+    // drive decays. The coast continues without a gap in the replay.
+    const continuing = d.code === 'FIM' && this.distance > 0
+    if (!this.armed || (!coasting && !continuing && d.drive > 0.5)) return
     const distance = (d.d - from) * (phase === 'up' ? -1 : 1)
     // No credit for the automatic entry, drifting back, pressure stops,
     // waiting on the plate, or counting the same glide across a wall.

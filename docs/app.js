@@ -1822,7 +1822,7 @@ function drawHud() {
             (d.assist ? '' : ' Tap E to equalize.') +
             ' Take the tag at the plate.'
           : (d.code === 'CNF' ? 'Tap Stroke for a pull and kick. Hold to repeat.' :
-            d.code === 'FIM' ? 'Tap Pull for one hand. Hold to alternate hands.' :
+            d.code === 'FIM' ? 'Tap Pull for one long pull and glide. Hold to alternate hands.' :
             'After the countdown, tap or hold to swim.') + (d.assist ? '' : ' Tap E to equalize.')
   } else if (count) {
     title = d.count > 2.56 ? 'Surface preparation' : 'Final breath'
@@ -1932,7 +1932,8 @@ function drawHud() {
       hint = d.rules.name + ' surface protocol comes next.'
     } else if (d.strokes && d.strokes.distance > 0.05) {
       const g = d.strokes
-      title = rising ? 'Floating up' : d.up ? 'Gliding up' : pool ? 'Gliding' : d.b > 0.08 ? 'Freefall' : 'Gliding down'
+      title = rising ? 'Floating up' : d.up ? 'Gliding up' : pool ? 'Gliding' :
+        d.b > 0.08 && !d.lineGlide ? 'Freefall' : 'Gliding down'
       hint = g.level === 3 ? 'All three glide marks reached' : 'Next glide mark at ' + g.marks[g.level] + ' m'
     } else if (d.finalGlide && lift > 0 && held && !stroking && d.v < -0.45) {
       title = 'Release to glide'

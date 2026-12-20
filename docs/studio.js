@@ -96,7 +96,7 @@ export function preview(host, motion) {
     camera.lookAt(0, -5, 0)
     const noFins = !lane && style === 'bare'
     const cycle = rope ? t / events.FIM.period : noFins ? t / events.CNF.period : t * .6
-    if (rope) rope.offset = .84 - ((cycle * 2) % 1) * 1.05
+    if (rope) rope.offset = .94 - ((cycle * 2) % 1) * 1.72
     actor.animate({ style, cycle, power: lane ? .22 : rope || noFins ? 1 : .66,
       time: t, pool: !!lane, rope, up: !!rope })
     sea.update(t, 5, camera)
@@ -116,7 +116,7 @@ export function preview(host, motion) {
       rope = null
       if (style === 'pull') {
         const line = new T.Mesh(new T.CylinderGeometry(.009, .009, 6, 8), new T.MeshBasicMaterial({ color: 0xd6eeef }))
-        line.position.z = .446
+        line.position.z = .391
         actor.root.add(line)
         rope = { point: line.position, axis: new T.Vector3(0, 1, 0), grip: 1 }
       }

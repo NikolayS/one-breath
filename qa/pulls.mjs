@@ -123,3 +123,70 @@ for (const hz of [30, 60, 90, 120]) for (const target of [20, 35])
   }
 console.log('FIM ascent · max line offset and slip during catch (mm)', (grip * 1000).toFixed(1), (travel * 1000).toFixed(1))
 assert(grip < .023 && travel < .018)
+
+// Follow complete alternating strokes in both directions. Use a nose clip
+// to isolate the line hand from the separate mask equalization animation.
+const range = values => Math.max(...values) - Math.min(...values)
+const intervals = [], glides = []
+for (const hz of [30, 60, 90, 120]) {
+  const dive = new Dive({ code: 'FIM', site: sites[2], target: 35, assist: true,
+    perks: { optic: 1, clip: 0x34afff } })
+  const control = strokeControl(dive)
+  const seen = new Set()
+  let samples = null, recorded = 0
+  dive.start()
+  for (let i = 0; i < hz * 120 && dive.phase !== 'protocol' && !dive.finished; i++) {
+    if (dive.fillDue) assert(dive.chargeFill())
+    if (dive.phase === 'plate') dive.turn()
+    const hand = Math.floor(2 * dive.cycle)
+    control.tick(dive, 1 / hz, true)
+    if (dive.lineGlide) recorded += 1 / hz
+    const next = Math.floor(2 * dive.cycle)
+    if (hand !== next) {
+      if (samples?.length) {
+        const coast = samples.filter(s => s.glide)
+        const side = hand % 2
+        seen.add(dive.phase + side)
+        intervals.push(samples.length / hz)
+        glides.push(coast.length / hz)
+        assert(samples.length / hz > 1.45, 'Rushed alternating hands')
+        assert(coast.length / hz > .68, 'No sustained coast between hands')
+        assert(coast[0].speed - coast.at(-1).speed > .25, 'Missing deceleration')
+        assert(coast.at(-1).metres > .44, 'Held glide distance missing')
+        assert(range(samples.map(s => s.hand)) > .91, 'Shortened the draw')
+        for (const j of [0, 1]) {
+          assert(range(samples.map(s => s.legs[j].knee)) > .09, 'Rigid knee')
+          assert(range(samples.map(s => s.legs[j].ankle)) > .055, 'Rigid ankle')
+          assert(range(samples.map(s => s.legs[j].pitch)) > .08, 'Rigid foot')
+        }
+      }
+      samples = dive.d >= 12 && dive.d <= 19 ? [] : null
+    }
+    if (!samples) continue
+    draw(dive, next % 2)
+    const { arms, legs } = w.player
+    const gap = legs[1].c.x - legs[0].c.x
+    assert(gap > .07 && gap < .22, 'Crossed or splayed FIM ankles')
+    samples.push({
+      glide: dive.lineGlide, speed: Math.abs(dive.v), metres: control.distance,
+      hand: arms[next % 2].c.y,
+      legs: legs.map(({ a, b, c, end }) => ({
+        knee: b.clone().sub(a).angleTo(c.clone().sub(b)), ankle: c.z, pitch: end.rotation.x,
+      })),
+    })
+  }
+  assert.equal(seen.size, 4, 'Need both hands during both descent and ascent')
+  assert(recorded > 16 && dive.glide >= recorded - .05, 'Dive log lost held glides')
+}
+const span = a => [Math.min(...a), Math.max(...a)].map(x => x.toFixed(2)).join('–')
+console.log('FIM Angelita ·', intervals.length, 'pulls, seconds between hands', span(intervals), 'glide', span(glides))
+
+// Even with Pull held at full power a recovering arm supplies no thrust.
+for (const phase of ['up', 'down']) for (const cycle of [1.29, 1.41, 1.78, 1.98]) {
+  const dive = new Dive({ code: 'FIM', site: sites[2], target: 35, assist: true })
+  Object.assign(dive, { phase, cycle, d: 15, t: 40, v: phase === 'up' ? -1 : 1 })
+  const drag = .78 * dive.v * Math.sqrt(1 + dive.crossflowSquared) * (1 - (dive.gear.glide || 0))
+  const expected = dive.v + .74 * (dive.b - drag) / 90
+  dive.motion(1 / 90, 1)
+  assert(Math.abs(dive.v - expected) < 1e-8, 'Thrust leaked into the glide')
+}

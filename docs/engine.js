@@ -15,6 +15,12 @@ export const smooth = (t) => {
   t = clamp(t)
   return t * t * (3 - 2 * t)
 }
+// FIM cycle = two alternating hands. Use the same catch window for
+// propulsion, visible load, and reserve cost.
+export function linePull(cycle) {
+  const f = cycle % .5
+  return smooth((f - .045) / .08) * (1 - smooth((f - .175) / .075))
+}
 export const clock = (s) =>
   Math.floor(Math.max(0, s) / 60)
     .toString()
@@ -54,9 +60,9 @@ export const events = {
     style: 'pull',
     speed: 1.15,
     cost: 0.88,
-    period: 2.15,
+    period: 3.64,
     action: 'Pull',
-    desc: 'No fins. Tap Pull for one hand on the rope, or hold to alternate hands.',
+    desc: 'No fins. Tap Pull for one long draw and glide. Hold to alternate hands with a coast between pulls.',
   },
   CNF: {
     lanyard: 'waist',
@@ -421,6 +427,10 @@ export class Dive {
   requestTurn() {
     if (this.canQueueTag) this.tagQueued = true
     else this.turn()
+  }
+  get lineGlide() {
+    return this.code === 'FIM' && (this.phase === 'down' || this.up) && this.t > 2.8 &&
+      !this.openingStroke && this.cycle % .5 >= .25 && (this.up ? -this.v : this.v) > .29
   }
   get openingStroke() {
     return this.up && this.turnCycle != null && this.t - this.turnAt < (this.code === 'FIM' ? 1.36 : openAt)
@@ -795,6 +805,10 @@ export class Dive {
     // arrives with the first visible sweep, after the knees open.
     const motor = ropeTurn ? 0 : power * entryRate * (0.45 + 0.55 * pivot)
     let effortPower = motor * (1 + 0.36 * kick)
+    if (this.code === 'FIM') {
+      // The recovering arm still costs a little effort during the coast.
+      effortPower *= .42 + 1.55 * linePull(this.cycle)
+    }
     if (cnf) {
       const exertion = opening ? .47 + .94 * turnKick(elapsed)
         : .56 + .91 * cnfPull(fraction) + 1.24 * frogKick(fraction) + .36 * cnfRecovery(fraction)
@@ -815,6 +829,18 @@ export class Dive {
       // Re-index while folded. Never spend the opening arm pull while
       // the diver is still inverted or reaching for the tag.
       this.cycle = mix(this.turnCycle, this.catchCycle, smooth((elapsed - .60) / .32))
+    } else if (pull && !this.settled) {
+      // As the body runs past the grip the elbow must follow the water
+      // speed. Leave time to glide, shortening the pause against load.
+      const f = this.cycle % .5
+      const speed = this.up ? -this.v : this.v
+      const overrun = clamp(speed - .87, 0, .86)
+      const coast = smooth((f - .24) / .065) * (1 - smooth((f - .40) / .08))
+      const opposed = opposingLoad(this.up ? this.b : -this.b)
+      const runout = .29 * smooth((speed - .42) / .42) * (1 - opposed)
+      const pace = 1 + .93 * overrun * (1 - coast) + (.82 * opposed - runout) * coast
+      const next = this.cycle + dt * rate * entryRate * pace / this.e.period
+      this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle * 2) / 2)
     } else if (!this.settled && cnf) {
       const glide = smooth((fraction - kickEnd) / .052)
       const opposed = opposingLoad(this.up ? this.b : -this.b)
@@ -911,7 +937,7 @@ export class Dive {
         this.burn = (drain * scale + strain + delay + grip + 0.22 * (this.lane?.penalty || 0) +
           (dt > 0 ? descent / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
-        if (!pushing && power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
+        if (!pushing && (this.lineGlide || (power < 0.18 && Math.abs(this.v) > 0.46))) this.glide += dt
       }
     }
     if (this.energy <= 0) {
@@ -957,14 +983,17 @@ export class Dive {
         (pivot ? 3.52 : 4.03) * legForce * (1 + .42 * kick))
       resistance = .48 + power * (pivot ? .53 :
         .56 * catchForce + .51 * legForce + 1.09 * cnfRecovery(f))
+    } else if (this.code === 'FIM') {
+      // Only the arm drawing past a fixed grip supplies thrust. Through
+      // the release, reach and glide the swimmer has just drag and lift.
+      const draw = linePull(this.cycle)
+      force = power * thrust ** 2 * 3.82 * draw
+      resistance = .50 + power * (.28 + .76 * draw)
     } else {
       const phi = this.cycle * 2 * Math.PI
-      const rhythm =
-        this.e.style === 'pull'
-          ? 1.47 * Math.cos(2 * (phi - 0.89))
-          : this.e.style === 'bare'
-            ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
-            : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
+      const rhythm = this.e.style === 'bare'
+        ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
+        : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
       // Sharpen the catch as the blade loads. Keep the mean thrust
       // separate from the extra work charged to fatigue and reserve.
       const sweep = kick ? -Math.cos(2 * phi) : 0
