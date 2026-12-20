@@ -9,6 +9,7 @@ import {
   snapshot,
 } from './conditions.js'
 import { communityLinks, limits, parseReport } from './reports.js'
+import { pierViz } from './field-study.js'
 import { icon } from './icons.js'
 
 const time = (stamp) => new Date(stamp).toISOString().slice(11, 16) + ' UTC'
@@ -58,16 +59,19 @@ export function weatherPanel({ site, show, link, esc, done }) {
     esc(site.place) +
     '</small></div></div>'
   const cam = local
-    ? '<section class="wxCamera"><h3>Scripps Pier</h3><p>' +
-      link('https://coollab.ucsd.edu/pierviz/', 'Underwater camera ↗') +
-      ' &nbsp; ' +
-      link('https://coollab.ucsd.edu/pierdistances/', 'Piling diagram ↗') +
-      '</p><p>Which is the farthest piling you can see? Use its distance as a rough visibility setting. Water at the pier can differ from the dive site.</p><div class="pierPicks">' +
+    ? '<section class="wxCamera"><h3>Scripps Pier</h3>' +
+      link(pierViz, 'PierViz · underwater camera ↗') +
+      '<p>The stream can go offline. If the picture is missing or frozen, use the ' +
+      round(site.vis) + ' m site default or a recent local report.</p>' +
+      '<details><summary>Estimate visibility from the pilings</summary>' +
+      '<p>Choose the farthest piling you can see in the current feed, then review and apply below. Visibility at the pier can differ from this site.</p>' +
+      link('https://coollab.ucsd.edu/pierdistances/', 'Scripps piling diagram ↗') +
+      '<div class="pierPicks">' +
       [
         [1.2, 'Near right'],
         [3.4, 'Back right'],
-        [4.3, 'Left · 14 ft'],
-        [9.1, 'Distant · 30 ft'],
+        [4.3, 'Back left'],
+        [9, 'Far left'],
       ]
         .map(
           ([distance, name]) =>
@@ -80,7 +84,7 @@ export function weatherPanel({ site, show, link, esc, done }) {
             ' m</b></button>',
         )
         .join('') +
-      '</div></section>'
+      '</div></details><button type="button" id="wxDefaultVis" class="chip" hidden>Restore site visibility</button></section>'
     : ''
   const fields = Object.entries({
     vis: 'Visibility · m',
@@ -135,11 +139,13 @@ export function weatherPanel({ site, show, link, esc, done }) {
       '<button id="wxDone" type="button" class="secondary full">Done</button></div>' +
       '<div class="wxCommunity">' +
       cam +
-      '<section><h3>Local reports</h3><div class="wxLinks">' +
+      '<section><h3>Local sources</h3><div class="wxLinks">' +
       communityLinks(site)
         .map(([name, url]) => link(url, name + ' ↗'))
         .join('') +
-      '</div></section>' +
+      '</div><small>Check the date and location. ' +
+      (local ? 'A new report may still be pending. ' : '') +
+      'Some sources require sign-in.</small></section>' +
       '<form id="wxReport"><label for="wxPaste">Use a public report</label>' +
       '<p>Paste a recent observation or edit the numbers. Check the location and time. Ranges use their midpoint. Text stays on this device and is discarded when you close this panel.</p>' +
       '<textarea spellcheck="false" autocomplete="off" id="wxPaste" rows="2" maxlength="800" placeholder="e.g. Viz 10–15 ft, water 65°F' +
@@ -163,6 +169,7 @@ export function weatherPanel({ site, show, link, esc, done }) {
   }
   function redraw(message = '') {
     const data = active(site)
+    if (local) get('#wxDefaultVis').hidden = data.report?.vis == null
     const snap = snapshot(site, data),
       s = sceneSite(site, snap)
     const meter = (label, n, src) =>
@@ -217,11 +224,14 @@ export function weatherPanel({ site, show, link, esc, done }) {
       .join(' · ')
     load.textContent = connected ? 'Refresh weather' : 'Use current weather'
     get('#wxReset').hidden = !snap
-    status.textContent =
+    const waveFallback = local && connected && !data.buoy && data.report?.height == null
+      ? ' No recent buoy reading. ' + (data.sea?.height != null ? 'Waves use the marine model.' : 'Waves use the site default.')
+      : ''
+    status.textContent = (
       message ||
       (connected
         ? 'Weather applied. Your estimates take priority.'
-        : 'Load regional data from Open-Meteo' + (local ? ', NOAA and CeNCOOS' : '') + '.')
+        : 'Load regional data from Open-Meteo' + (local ? ', NOAA and CeNCOOS' : '') + '.')) + waveFallback
   }
   load.onclick = async () => {
     load.disabled = true
@@ -249,6 +259,19 @@ export function weatherPanel({ site, show, link, esc, done }) {
     redraw('Site defaults restored.')
   }
   get('#wxDone').onclick = done
+  if (local) get('#wxDefaultVis').onclick = () => {
+    const data = active(site)
+    if (data.report) {
+      const {vis, ...rest} = data.report
+      if (rest.height != null || rest.water != null) data.report = rest
+      else delete data.report
+      applyConditions(site, data)
+    }
+    form.elements.vis.value = ''
+    check.textContent = ''
+    redraw('Site visibility restored.')
+    get('#wxValues').scrollIntoView({ block: 'nearest' })
+  }
   for (const b of root.querySelectorAll('[data-distance]'))
     b.onclick = () => {
       form.elements.vis.value = b.dataset.distance

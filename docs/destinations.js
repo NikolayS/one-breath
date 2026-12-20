@@ -11,7 +11,7 @@ export const destinations = [
     13,
     0.06,
     'Giant kelp frames a short Pacific line. Watch the amber blades drift across the sun and look for orange garibaldi between the stalks.',
-    'https://www.sandiego.org/article/kelp-forest-diving-in-san-diego',
+    'https://www.sddivesites.com/la-jolla-cove.html',
     { feature: 'forest', layer: 9, drop: -4, aliases: 'California kelp forest Children’s Pool childrens pool Casa Beach Seal Rock' },
   ],
   [
@@ -23,7 +23,7 @@ export const destinations = [
     6,
     0.11,
     'Green water and low visibility over rippled sand. Look for leopard sharks hugging the bottom on the shallow shelf. A few fish pass by and market squid make an occasional appearance. The deeper line sits off the canyon lip.',
-    'https://www.padi.com/dive-site/united-states-of-america-usa/la-jolla-shores/',
+    'https://www.sddivesites.com/la-jolla-shores.html',
     {
       feature: 'canyon',
       layer: 13,

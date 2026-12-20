@@ -11,6 +11,7 @@ import {
   snapshot,
 } from '../docs/conditions.js'
 import { communityLinks, parseReport } from '../docs/reports.js'
+import { pierViz, studies } from '../docs/field-study.js'
 import { seaState, displacement } from '../docs/swell.js'
 import { Dive } from '../docs/engine.js'
 const stamp = Date.parse('2026-12-19T17:26:00Z')
@@ -19,6 +20,18 @@ const observation = (row) => ({ metadata: { id: '9410230' }, data: [{ t: '2026-1
 const site = sites[31],
   original = JSON.stringify(site)
 const mapping = endpoints(site)
+// One canonical underwater page across the guide and all three local
+// conditions panels. Surface views and recent local reports stay separate.
+assert.equal(pierViz, 'https://coollab.ucsd.edu/pierviz/')
+assert(studies[31].some(([name,, url]) => /underwater/.test(name) && url === pierViz))
+for (const id of [30, 31, 70]) {
+  const links = communityLinks(sites[id])
+  assert(links.some(([name, url]) => /surface/.test(name) && url === 'https://scripps.ucsd.edu/piercam'))
+  assert(links.some(([, url]) => url === 'https://justgetwet.com/blogs/dive-reports-and-conditions'))
+  assert(links.every(([, url]) => !url.includes('diveviz.com')))
+}
+assert(communityLinks(sites[25])[0][1].endsWith('/@Harbourvillagebonaire/streams'))
+assert(communityLinks(sites[34])[0][1].endsWith('/webcams/key-largo'))
 const packet = (...rows) => ({
   table: {
     columnNames: mapping.buoy.split('?')[1].split('&')[0].split(','),
@@ -27,6 +40,7 @@ const packet = (...rows) => ({
   },
 })
 const goodBuoy = ['2026-12-19T17:00:00Z', 0.98, 1, 9.1, 1, 296.47, 1]
+assert.equal(decode('buoy', packet(['2026-12-19T13:00:00Z', ...goodBuoy.slice(1)]), stamp), undefined)
 const bodies = {
   air: model({
     temperature_2m: 17.8,
@@ -80,6 +94,14 @@ assert.equal(seaState(s).cover, 0.68)
 assert.ok(seaState(s).rain > 0)
 assert.equal(sample.height, 0.98)
 assert.equal(sample.from, 296.47)
+const lagged = await fetchReadings(sites[70], async url => {
+  if (url === endpoints(sites[70]).buoy) return { ok: false, status: 404 }
+  if (url === endpoints(sites[70]).sea) return { ok: true, json: async () => bodies.sea }
+  return { ok: false }
+}, stamp)
+assert.equal(snapshot(sites[70], lagged).height, 1.12)
+assert.equal(snapshot(sites[70], lagged).observed, false)
+assert.equal(snapshot(sites[70], lagged).vis, undefined)
 assert.ok(Math.abs(seaState(s).trains[0][2] * 9.1 - 2 * Math.PI) < 1e-6)
 assert.equal(snapshot(site, { ...data, report: { height: 0.4, stamp } }).height, 0.4)
 applyConditions(site, data)
@@ -129,6 +151,9 @@ assert.deepEqual(parseReport('10 m of visibility. Sea temperature 24 C. Waves: 1
   height: 1.5,
 })
 assert.deepEqual(parseReport('air 68 F and 25 ft deep on Dec 17', site), {})
+assert.deepEqual(parseReport('Vis: 5-10 ft Swell: 3-4 ft Surface Temp: 70°F High Tide: 5.2 ft', site),
+  { vis: 2.3, height: 1.1, water: 21.1 })
+assert.deepEqual(parseReport('December 20, 2026 · Report coming soon. No votes yet.', site), {})
 assert.deepEqual(parseReport('vis 7m swell 2m', sites[2]), { vis: 7 })
 assert.deepEqual(parseReport('300m vis, water temp 42.1C', site), {})
 applyConditions(site, { ...data, report: { vis: 4.3, water: 16, stamp } })

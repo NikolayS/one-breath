@@ -3,6 +3,7 @@
 const ritter = 'https://archiv.ub.uni-heidelberg.de/volltextserver/27813/1/Ritter_2019_PhD_Hells_Bells.pdf#page='
 const habitat = 'https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scripps-Coastal-Matlahuayl'
 const y40 = 'https://www.y-40.com/en/y-40-studios-about/'
+export const pierViz = 'https://coollab.ucsd.edu/pierviz/'
 export const studies = {
   0: [
     ['From sand to limestone',
@@ -56,6 +57,9 @@ export const studies = {
       habitat],
   ],
   31: [
+    ['PierViz underwater camera',
+      'Scripps films the pilings about 4 m below the surface. The farthest visible piling gives a rough estimate of clarity at the pier. The stream can go offline. Conditions at the canyon may be different.',
+      pierViz],
     ['The pier as a ruler',
       'Compare a 10 m line with a 65 m line. The deeper station is farther offshore, so the beach recedes and the pier shifts against the bluffs. The game uses a 1,084 ft pier and approximates the shoreline.',
       'https://scripps.ucsd.edu/about/scripps-pier'],

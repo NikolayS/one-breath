@@ -4712,6 +4712,15 @@ header nav [data-do="shop"].active:after { content:none }
 .wx h3,#wxReport>label {font-size:18px;font-weight:700;margin:0}
 .wx section:not(.wxReadout),.wx form {gap:8px}
 .wxCommunity>*+* {border-top:1px solid var(--border);padding-top:14px}
+.wxCamera>a {
+  display:flex;align-items:center;justify-content:center;min-height:46px;padding:9px 12px;
+  background:#10393f;border:1px solid #63efdc66;border-radius:12px;font-weight:700;
+}
+.wxCamera>a:hover,.wxCamera>a:focus-visible {background:#164c52}
+.wxCamera details>*+* {margin-top:9px}
+.wxCamera details>a {display:inline-block}
+.wxCamera summary {padding:6px 0;font-weight:600}
+.wxCamera button {min-height:44px}
 .wxLinks {display:grid;gap:5px}
 .wxLinks a {padding:2px 0;font-size:14px;width:fit-content}
 .pierPicks,.wxFields {display:flex;gap:6px}

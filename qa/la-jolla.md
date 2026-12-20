@@ -43,7 +43,7 @@ On a local HTTP server, use the [coastal endurance test](coasts.html?ids=30,31,7
 
 ### Checking the light at the Shores
 
-The daylight palette takes cues from the [leopard shark photographs at La Jolla Shores](https://www.snorkelmatt.com/snorkel-lajolla-shores) and the [Scripps Pier underwater camera](https://coollab.ucsd.edu/pierviz/). The camera sits at roughly 4 m depth. It provides a shallow reference. The game estimates the colour below the shelf and handles changes in visibility separately.
+The daylight palette takes cues from the [leopard shark footage at La Jolla Shores](https://www.youtube.com/watch?v=yRxJ7xmcIPM&t=98s) and the [Scripps Pier underwater camera](https://coollab.ucsd.edu/pierviz/). The camera sits at roughly 4 m depth. It provides a shallow reference. The game estimates the colour below the shelf and handles changes in visibility separately.
 
 For the [35 m daylight check](critique.html?site=31&mode=Depth&code=CWTB&target=35&phone=1), compare the open water to the left of the line at 3, 8, 15, 20 and 35 m. The water should darken gradually through the silt layer. In the 20 m frame, a 28 × 30 pixel patch starting at 6% of the width and 32% of the height of a 242 × 421 frame averaged RGB (24, 77, 92) in 5.67.0 and (34, 79, 61) in 5.68.0 in Chromium. The [upward views](critique.html?site=31&mode=Window&code=CWTB&target=35&phone=1) should still show sky blue through the ripples near the surface.
 

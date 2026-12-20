@@ -91,10 +91,12 @@ export function endpoints(site) {
       query +
       'wave_height,wave_period,wave_direction,sea_surface_temperature&timeformat=unixtime'
   if (isLocal(site.id)) {
+    // The relay can lag or return 404 for a short, empty time range.
+    // Query a wider window but only accept fresh, quality-checked rows.
     urls.buoy =
       'https://erddap.cencoos.org/erddap/tabledap/edu_ucsd_cdip_201.json?' +
       buoyFields.join(',') +
-      '&time%3E=now-3hours'
+      '&time%3E=now-8hours'
     for (const [name, product] of [
       ['pier', 'water_temperature'],
       ['breeze', 'wind'],

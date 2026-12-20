@@ -148,7 +148,7 @@ export const stories = {
   30: [
     'Seven sea caves',
     'The cliffs of La Jolla hide seven sea caves, just one of which has an entrance on land. A tunnel from Sunny Jim’s Cave Store descends 145 steps to the water.',
-    'https://www.sandiego.org/c/sunny-7/7-things-to-do-see-and-eat-in-la-jolla',
+    'https://www.cavestore.com/',
   ],
   31: [
     'Leopard sharks after dark',

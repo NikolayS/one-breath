@@ -12,17 +12,17 @@ const sources = {
     ],
   ],
   19: [['Riva del Garda · lake cameras', 'https://www.gardatrentino.it/en/discover/webcam/riva-del-garda']],
-  25: [['Harbour Village · Bonaire reef video', 'https://www.youtube.com/watch?v=a_n_RCR3NZU']],
+  25: [['Harbour Village · reef streams and replays', 'https://www.youtube.com/@Harbourvillagebonaire/streams']],
   26: [['Radazul · club weather station', 'https://clubmradazul.org/meteorologia/']],
-  34: [['Florida Keys · regional coral camera', 'https://www.floridastateparks.org/learn/coral-cam']],
+  34: [['Key Largo · harbor and shore cameras', 'https://visitfloridakeys.com/discover-the-keys/see-the-keys/webcams/key-largo']],
   39: [['Casino Dive Park · surface camera', 'https://www.catalinadiverssupply.com/casino-dive-park-webcam']],
   41: [['Nearby Keauhou Bay · shore camera', 'https://www.fair-wind.com/kona-hawaii-web-cam/']],
 }
 const local = [
-  ['Scripps Pier · surface camera', 'https://scripps.ucsd.edu/piercam'],
+  ['Just Get Wet · San Diego dive reports', 'https://justgetwet.com/blogs/dive-reports-and-conditions'],
   ['Nearshore buoy · NOAA / CDIP 201', 'https://www.ndbc.noaa.gov/station_page.php?station=46254'],
+  ['Scripps · surface and surf views', 'https://scripps.ucsd.edu/piercam'],
   ['La Jolla Morning Report · Instagram', 'https://www.instagram.com/lajollamorningreport/'],
-  ['DiveViz · Southern California', 'https://diveviz.com/pages/daily-dive-report'],
 ]
 export function communityLinks(site) {
   const place = isLocal(site.id) ? 'La Jolla' : site.id === 1 || site.id === 9 ? 'Dahab' : site.name
@@ -45,7 +45,7 @@ const join = String.raw`\s*(?:(?:of|was|is|about|around|at|roughly|approx\.?)\s+
 const patterns = {
   vis: ['(?:vi[sz](?:ibility)?|water clarity)', lengthUnit],
   height: ['(?:swell|surf|wave(?:s| height)?)', lengthUnit],
-  water: ['(?:water(?: temp(?:erature)?)?|sea temp(?:erature)?|sst)', degrees],
+  water: ['(?:water(?: temp(?:erature)?)?|(?:sea|surface) temp(?:erature)?|sst)', degrees],
 }
 export const limits = { vis: [1, 80], height: [0, 12], water: [-2, 42] }
 const decimal = (v) => Number(v.replace(',', '.'))
