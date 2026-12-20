@@ -2,6 +2,7 @@ import * as T from './assets/three.module.min.js'
 import { V, mesh, vertex, common, randGen, connect, vec } from './ocean.js'
 import { asset } from './media.js'
 import { coastalDepth } from './bathymetry.js'
+import { lighthouseBed } from './tether.js'
 import { canyonFans, sandDollars, waterColumn } from './shore-life.js'
 import { clamp, smooth } from './engine.js'
 const { sin, cos, abs, PI, exp } = Math
@@ -309,6 +310,39 @@ export function shoreDepth(x, z, target = 0, siteId = 31) {
   const bench = 3.86 * (smooth((row - 0.28) / 0.44) - row)
   return bed + incised * (bench + 0.07 * sin(seam * 2.4 + 0.42 * x))
 }
+// Lighthouse faces the promenade along -Z. The gradient, ripples and
+// scattered reef debris are an interpretation of the slope, not soundings.
+export function lighthouseSlope(w, rng) {
+  const { site, target } = w.dive
+  const depth = lighthouseBed(site, target)
+  const floor = (x, z) => {
+    const along = z + .49
+    const relief = .26 * sin(x * .51 + along * .33) + .19 * sin(along * .81 - x * .25)
+      + .05 * sin(along * 2.14 + x * 1.13)
+    return depth + smooth((Math.hypot(x, along) - .9) / 2.8) * (.46 * along + relief)
+  }
+  sandFloor(w, floor, target, site.id)
+  // Small limestone fragments clustered to either side of the sandy run.
+  const count = w.low ? 96 : 216
+  const rubble = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), w.sea.reefMaterial(), count)
+  const rock = new T.Object3D()
+  let x0, z0
+  for (let i = 0; i < count; i++) {
+    if (i % 12 === 0) {
+      x0 = (i % 24 ? -1 : 1) * (3.6 + 6 * rng())
+      z0 = rng() * 12 - 8
+    }
+    const x = x0 + rng() * 3 - 1.5, z = z0 + rng() * 2 - 1
+    const r = .032 + .42 * rng() ** 4
+    rock.position.set(x, -floor(x, z), z)
+    rock.scale.set(r, r * (.36 + .42 * rng()), .75 * r)
+    rock.rotation.set(-.42, rng() * PI, rng() * .5)
+    rock.updateMatrix()
+    rubble.setMatrixAt(i, rock.matrix)
+  }
+  w.scene.add(rubble)
+}
+
 export function shoreBed(w, target = 0) {
   const site = w.dive?.site?.id === 70 ? 70 : 31
   const floor = (x, z) => shoreDepth(x, z, target, site)
@@ -324,6 +358,10 @@ export function shoreBed(w, target = 0) {
     w.sea.u.tint?.value.copy(vec(0x64c9ae))
     w.sea.u.abyss?.value.copy(vec(0x0e4750))
   }
+  sandFloor(w, floor, target, site)
+}
+
+function sandFloor(w, floor, target, site) {
   const span = target ? 48 : 78
   const n = (w.low ? 70 : 128) * (target ? 1 : 1.5)
   const surface = new T.PlaneGeometry(span, span, n, n)
@@ -339,7 +377,7 @@ export function shoreBed(w, target = 0) {
   }
   w.sandHeading = Array.from({ length: 4 }, () => new T.Vector2(1, 0))
   const sand = new T.ShaderMaterial({
-    defines: site === 70 ? { PACIFIC_BED: 1, CASA_REEF: 1 } : { PACIFIC_BED: 1 },
+    defines: { PACIFIC_BED: 1, ...(site === 70 && { CASA_REEF: 1 }), ...(site === 9 && { LIGHTHOUSE: 1 }) },
     uniforms: {
       ...w.sea.u,
       grit: { value: grit },
@@ -394,6 +432,11 @@ export function shoreBed(w, target = 0) {
       }
       float sun=max(0.,dot(n,normalize(vec3(.53,1.,.33))));
       float flash=caustic(P);
+      #ifdef LIGHTHOUSE
+        // Dampen the sharp surface ripples on the deeper part of the slope.
+        flash*=exp(.045*P.y);
+        sand*=mix(vec3(1.),vec3(.28,.92,1.94),smoothstep(6.,39.,-P.y));
+      #endif
       vec3 lit=sand*vec3(.85,1.,.81)*(.421+.51*sun+.47*flash*sun)*shade;
       // The pale sand and exposed clay keep their contrast against the
       // blue-green water as the view adapts to lower ambient light.

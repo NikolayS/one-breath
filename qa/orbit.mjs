@@ -60,11 +60,11 @@ for (const id of [2, 9, 1, 0, 35, 3, 24, 42, 37, 38, 33, 32, 36]) {
     w.sea.reefMaterial = () => stone
     w.sea.mat = () => stone
     cliff(w)
-    if ([35, 37, 38, 42, 33, 32, 36].includes(id)) landmarks(w)
+    if ([9, 35, 37, 38, 42, 33, 32, 36].includes(id)) landmarks(w)
     w.scene.updateMatrixWorld()
     // Ignore plants. Their thin branches can legitimately cross a sight line.
     const terrain = w.scene.children
-      .filter((child) => child.material === stone)
+      .filter((child) => child.material === stone || child === w.bed)
       .map((mesh) => ({ mesh, bounds: new Box3().setFromObject(mesh) }))
     assert(
       terrain.some(({ mesh }) => mesh.isInstancedMesh),
@@ -72,7 +72,7 @@ for (const id of [2, 9, 1, 0, 35, 3, 24, 42, 37, 38, 33, 32, 36]) {
     )
     assert(
       terrain.some(({ mesh }) => !mesh.isInstancedMesh),
-      site.name + ' missing wall',
+      site.name + ' missing terrain',
     )
     let blocked = 0
     for (const t of samples) {
@@ -85,6 +85,10 @@ for (const id of [2, 9, 1, 0, 35, 3, 24, 42, 37, 38, 33, 32, 36]) {
           w.pitch = pitch
           w.render(0)
           camera.updateMatrixWorld()
+          if (w.shoreFloor) {
+            const {x, y, z} = camera.position
+            assert(y + w.shoreFloor(x, z) >= .56, 'Camera below the sand at ' + site.name)
+          }
           assert(Number.isFinite(camera.position.length()) && camera.fov > 0 && camera.fov < 160)
           frames++
           player.head.getWorldPosition(head)

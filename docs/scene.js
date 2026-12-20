@@ -209,7 +209,8 @@ function rig(world) {
   }
 }
 function hasCliff(site) {
-  return !site.indoor && !site.pool && ['lake', 'cenote', 'dahab', 'blue', 'reef', 'med'].includes(site.water)
+  return !site.indoor && !site.pool && site.feature !== 'lighthouse' &&
+    ['lake', 'cenote', 'dahab', 'blue', 'reef', 'med'].includes(site.water)
 }
 export function cliff(world) {
   const { scene, sea, dive, low } = world,
@@ -529,6 +530,11 @@ export function fishSchool(world, offshore = false) {
         dummy.position.set(x,-Math.min(8.72+g*.61,floor-1.08)+.167*sin(2.2*arc),z)
         dummy.rotation.set(.07*sin(t+a),Math.atan2(.38*cos(arc),1.76*sin(arc)),.09*sin(t+e))
         dummy.scale.setScalar(.173+.124*e)
+      }
+      if (feature === 'lighthouse') {
+        // Small fish over the sand, well outside the camera orbit.
+        dummy.scale.setScalar(.09 + .115 * f)
+        if (world.shoreFloor) dummy.position.y = Math.max(dummy.position.y, .85 - world.shoreFloor(x, z))
       }
       if (tank) {
         const angle = phase + t * 0.082 + a * 0.95 + g * 0.7,

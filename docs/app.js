@@ -497,7 +497,7 @@ function floaters() {
   requestAnimationFrame(frame)
 }
 let config = {}
-function setup(first = true) {
+function setup(first = true, previousTarget = null) {
   if (first)
     config = {
       code: state.code,
@@ -526,6 +526,8 @@ function setup(first = true) {
       ['Training', 'Competition'].map((x) => btn('mode.' + x, x, x === c.mode ? 'selected' : '')).join('') +
       btn('tour', icon('trophy', 17) + 'World tour') +
       '</div>' +
+      (previousTarget ? '<p class="sub" role="status">This link requested ' + previousTarget +
+        ' m. The ' + esc(s.name) + ' buoy now has a ' + max + ' m line.</p>' : '') +
       '<label class="field">Dive site' +
       select(
         'venue',
@@ -3667,7 +3669,8 @@ async function followLink() {
     if (page === 'home') return menuView()
     if (page === 'setup' && option) {
       config = option
-      return setup(false)
+      if (target.previousTarget) linksHistory.write(setupAddress(config), true)
+      return setup(false, target.previousTarget)
     }
     if (page==='records') return resultsPage(option,target.filters)
     if (page==='athlete') {

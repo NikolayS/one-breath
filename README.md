@@ -208,6 +208,8 @@ Choose the place label above the title to see the location source, conditions an
 | Tulum                      | Angelita, El Pit and Carwash               |
 | Puerto Morelos near Cancún | Zapote and Kin Ha                          |
 
+In Dahab, [Lighthouse Bay](https://nikolays.github.io/one-breath/#info-9) uses a sheltered 40 m training buoy based on descriptions from [SSI](https://www.divessi.com/en/blog/5-reasons-why-you-need-to-go-freediving-in-dahab-1193) and [Freedive Dahab](https://freediveinternational.com/freedivedahab/). Changing the target moves the plate above the same sandy slope. The seabed is an approximation. For deeper game targets in Dahab, choose the [Blue Hole](https://nikolays.github.io/one-breath/#site-1).
+
 **Deep pools** opens the indoor passport. Filter by recent openings, region, 40 m and deeper or stamp status. Sort by depth to compare the published depth with the playable line. Each first white card at a new indoor venue adds 125 credits. Completing the set adds another 1,000 credits. Existing stamps count toward completion. The bonus applies to newly earned stamps.
 
 The 26 indoor depth pools include the 2026 launches in Hainan, Shenzhen and Shanghai. The November C-41 event and the Shanghai trial operations are identified as such. Jiande’s X·Water appears with its September 2025 launch. The game uses nominal depths, including the 42 m headline figure in the [Hangzhou account](https://www.ehangzhou.gov.cn/2025-09/11/c_294981.htm) and the Brussels operator’s [33 m designation](https://www.nemo33.be/home3.asp?ClubID=677&LG=EN). Numbers in other publications can differ. The two unconfirmed projects at the bottom of the list do not count toward the passport.

@@ -5,10 +5,15 @@ export const stopOffset = .14
 export const cableSpan = (length, radius) =>
   Math.sqrt(Math.max(0, length * length - (radius - clipRadius) ** 2))
 
+// At Lighthouse the mooring stays put when the player shortens the line.
+// Retain clearance for old recordings made at the former offshore station.
+export const lighthouseBed = (site, target) => Math.max(site.limit, target) + 3.15
+
 // Approximate clearance directly under the line, allowing for the relief
 // in the rendered sand and reef. Most open-water lines have no hard floor.
 function bedDepth(site, target) {
   if (site.indoor) return site.max
+  if (site.feature === 'lighthouse') return lighthouseBed(site, target)
   if (site.feature === 'canyon') return target + 2.35
   if (site.feature === 'casa') return site.max + 3.15
   if (site.feature === 'forest') return site.max + (site.id === 30 ? 3.15 : 2.45)

@@ -25,7 +25,7 @@ for (const site of venues) {
   secure(site.source)
   secure(fieldNote(site)[2])
 }
-for (const id of [0, 1, 2, 15, 30, 31, 37, 42, 70]) assert(studies[id]?.length >= 2)
+for (const id of [0, 1, 2, 9, 15, 30, 31, 37, 42, 70]) assert(studies[id]?.length >= 2)
 for (const [id, entries] of Object.entries(studies)) {
   assert(venues.some(s => s.id === +id))
   for (const [title, text, url] of entries) {
@@ -62,6 +62,21 @@ for (const low of [true, false]) {
   close(pane.position.y + dims.y/2, -2.5)
   close(world.chamber.upper, 10)
   close(world.chamber.radius, 3)
+  assert.equal(sites[9].name, 'Lighthouse Bay')
+  assert.equal(sites[9].limit, 40)
+  for (const target of [15, 30, 40, 50]) {
+    scene.clear()
+    const dive = new Dive({site: sites[9], target, code: 'CWT'})
+    const bay = { scene, sea, low, dive }
+    landmarks(bay)
+    const bed = bay.shoreFloor
+    const depth = bed(0, -.49)
+    close(depth, Math.max(40, target) + 3.15)
+    assert(bed(0, -8) < depth - 2 && bed(0, 8) > depth + 2)
+    assert(dive.rig.bottom + 1.57 <= depth + 1e-5)
+    const p = bay.bed.geometry.attributes.position
+    for (let i = 0; i < p.count; ++i) close(-p.getY(i), bed(p.getX(i), p.getZ(i)))
+  }
   scene.clear()
   world.dive.site = sites[42]
   landmarks(world)

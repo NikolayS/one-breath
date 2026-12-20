@@ -42,6 +42,21 @@ for (const code of ['CWT', 'CWTB', 'VWT']) {
   const hold = { ...option, site: 1, hold: 10 }
   assert.deepEqual(route(address('ascent', hold), 2, sites), { page: 'ascent', option: hold })
 }
+for (const page of ['setup', 'ascent']) {
+  const url = '#' + page + '?site=9&code=CWT&system=CMAS&target='
+  const active = route(url + 40, 0, sites)
+  assert.equal(active.page, page)
+  assert.equal(active.option.target, 40)
+  for (const old of [45, 50]) {
+    const link = route(url + old, 0, sites)
+    assert.equal(link.page, 'setup')
+    assert.equal(link.previousTarget, old)
+    assert.equal(link.option.target, 40)
+    assert.equal(link.option.site, 9)
+    assert.equal(link.option.system, 'CMAS')
+  }
+  for (const target of [41, 55, 90]) assert.equal(route(url + target, 0, sites), null)
+}
 for (const invalid of [
   '#ascent?site=1&code=CWT&target=90&hold=10&delay=7',
   '#ascent?site=1&code=CWT&target=90&hold=20',

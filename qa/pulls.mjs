@@ -7,7 +7,7 @@ import { sites } from '../docs/world.js'
 
 const w = cameraScene(0)
 function swimmer(code, hz) {
-  const d = (w.dive = new Dive({ code, target: 45, site: sites[9], assist: true }))
+  const d = (w.dive = new Dive({ code, target: 45, site: sites[1], assist: true }))
   const plan = strokeControl(d),
     tape = new Film()
   d.start()

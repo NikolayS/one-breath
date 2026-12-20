@@ -95,15 +95,20 @@ function sharedSetup(params, sites) {
   if (!params.get('site') || !sites[site] || !Object.hasOwn(events, code)) return null
   if (!!events[code].pool !== !!sites[site].pool) return null
   const [lo, hi, step] = range(code, sites[site].limit)
-  if (!Number.isInteger(target) || target < lo || target > hi || (target - lo) % step) return null
+  if (!Number.isInteger(target) || target < lo || (target - lo) % step) return null
+  // A previously valid link should still open the right buoy. Never start
+  // a different ascent automatically when its former target is unavailable.
+  const changed = target > hi
+  if (target > (sites[site].previousLimit ?? hi)) return null
   const light = params.get('light')
   const lane = params.get('lane')
   return {
     page: 'setup',
+    ...(changed ? { previousTarget: target } : {}),
     option: {
       site,
       code,
-      target,
+      target: Math.min(target, hi),
       system: params.get('system') === 'CMAS' ? 'CMAS' : 'AIDA',
       mode: params.get('mode') === 'Competition' ? 'Competition' : 'Training',
       lighting: ['Dusk', 'Low light'].includes(light) ? light : 'Daylight',
@@ -147,13 +152,15 @@ export function route(hash, current, sites) {
     const params = new URLSearchParams(tail.join('?').slice(0, 1000))
     if (key === 'setup') return sharedSetup(params, sites)
     if (key === 'ascent') {
-      const plan = sharedSetup(params, sites)?.option
+      const setup = sharedSetup(params, sites)
+      const plan = setup?.option
       if (!plan || !['CWT', 'CWTB', 'VWT'].includes(plan.code)) return null
       const { site, code, target, system } = plan
       const delay = Number(params.get('delay'))
       if (!Number.isInteger(delay) || delay < 0 || delay > 7) return null
       const hold = Number(params.get('hold'))
       if (!Number.isInteger(hold) || hold < 0 || hold > 10 || (hold && delay)) return null
+      if (setup.previousTarget) return setup
       const option = { site, code, target, system }
       if (delay) option.delay = delay
       if (hold) option.hold = hold

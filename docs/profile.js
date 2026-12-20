@@ -3,6 +3,7 @@
 // Keep the original storage key so existing players retain their logbooks and kits.
 import { trainingProfile, goalFor } from './training.js'
 import { range, events } from './engine.js'
+import { sites } from './world.js'
 export const key = 'abyss.game.v1'
 export function restoreProfile(state, saved) {
   Object.assign(state, saved)
@@ -16,6 +17,13 @@ export function restoreProfile(state, saved) {
       state.tour = -1
       state.target = Math.min(state.target, goal)
     }
+  }
+  // A buoy can move between releases. Only adjust the next dive, leaving
+  // the original target, achievement and recording in each log intact.
+  const site = sites[state.site]
+  if (site && Object.hasOwn(events, state.code) && !events[state.code].pool) {
+    const [, max] = range(state.code, site.limit)
+    if (state.target > max) state.target = max
   }
   // Earlier saves wrote 2× on every save, even if Settings was never
   // opened. Preserve distinct choices and any newly selected 2×.

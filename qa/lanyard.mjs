@@ -205,7 +205,7 @@ assert(reversing.sinking && reversing.d < 87)
 check(reversing, reversing.t, true)
 assert(ring.position.y > eye.getWorldPosition(vector).y)
 
-for (const dive of [atPlate('CWT'), atPlate('CWT', 40, sites[15]), atPlate('CWTB', 60, sites[31])]) {
+for (const dive of [atPlate('CWT'), atPlate('CWT', 40, sites[15]), atPlate('CWTB', 60, sites[31]), atPlate('CWT', 40, sites[9])]) {
   assert.equal(dive.rig.onFloor, dive.site.id !== 1)
   if (dive.site.indoor) assert(dive.rig.bottom + 1.57 <= dive.site.max)
   if (dive.site.id === 31) assert(dive.rig.bottom + 1.75 <= shoreDepth(.4, -1, 60))

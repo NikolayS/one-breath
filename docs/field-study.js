@@ -31,6 +31,14 @@ export const studies = {
       'One survey recorded peak turbidity at 30.4 m and a salinity transition from 29.5 to 33.5 m. These set the cloud and refraction in the game. Temperature is estimated separately.',
       ritter + '55'],
   ],
+  9: [
+    ['Which buoy?',
+      'The sheltered training area has buoys at about 15, 30 and 40 m. One Breath uses the 40 m buoy. Changing the target shortens the line at that same spot.',
+      'https://www.divessi.com/en/blog/5-reasons-why-you-need-to-go-freediving-in-dahab-1193'],
+    ['Sand below the plate',
+      'Look toward the cafés to see the bottom rise toward shore. The local dive map shows sand beside the reef. The slope under the buoy, scattered rocks and clearance below the plate are estimates.',
+      'https://www.scubaplanetdahab.com/en/dive-sites/lighthouse/'],
+  ],
   15: [
     ['A view through acrylic',
       'The spectator tunnel is 13 m long and 1.6 m wide. It sits between 2.5 and 5 m below the surface. The game uses this envelope and approximates the frame and window layout.',

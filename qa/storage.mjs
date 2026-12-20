@@ -32,6 +32,14 @@ for (const quota of [30, 8, 4, 1, 0]) {
   assert.equal(data.logs[144].time, 144)
 }
 const session = make()
+for (const target of [25, 40, 45, 50]) {
+  const log = { site: 9, code: 'FIM', target, result: target, card: 'white' }
+  const old = { ...session, site: 9, code: 'FIM', target, logs: [{ ...log }] }
+  const current = restoreProfile(fresh(), old)
+  assert.equal(current.target, Math.min(target, 40))
+  assert.deepEqual(current.logs, [log])
+  assert.equal(restoreProfile(fresh(), { ...old, site: 1 }).target, target)
+}
 assert.equal(fresh().rate, 1)
 assert.equal(fresh().sound, true)
 const oldSave = { ...session, rate: 2, sound: false, alarm: 0 }

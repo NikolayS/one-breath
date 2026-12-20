@@ -3,7 +3,7 @@ import { sandfalls } from './sandfall.js'
 import * as T from './assets/three.module.min.js'
 import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.js'
 import { kelp } from './kelp.js'
-import { shoreBed } from './habitat.js'
+import { shoreBed, lighthouseSlope } from './habitat.js'
 import { passingAnimal, shoreAnimals } from './wildlife.js'
 import { coastalTraffic } from './pacific-surface.js'
 import { harborSeal } from './sea-lion.js'
@@ -315,6 +315,7 @@ export function landmarks(w) {
   if (site.id === 1) w.arch = archReef(w, PI * (1.15 * 0.395 - 0.09))
   if (!f) return
   const rng = randGen(613 * site.id)
+  if (f === 'lighthouse') lighthouseSlope(w, rng)
   if (f === 'forest') kelp(w, rng)
   if (f === 'casa') {
     shoreBed(w, w.dive.target)

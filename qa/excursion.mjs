@@ -27,6 +27,13 @@ for (const site of sites.filter((s) => ['reef', 'dahab'].includes(s.water)))
       sea: { mat: () => new MeshBasicMaterial(), reefMaterial: () => new MeshBasicMaterial() },
     }
     cliff(world)
+    if (site.feature === 'lighthouse') {
+      assert.equal(scene.children.length, 0, 'A vertical wall cuts through the Lighthouse sand slope')
+      landmarks(world)
+      assert(world.bed && world.shoreFloor(0, -8) < world.shoreFloor(0, 0))
+      assert.equal(reefGarden(world), undefined)
+      continue
+    }
     const { anchors, bushes } = reefGarden(world)
     assert(anchors.length > 18)
     const matrix = new Matrix4()

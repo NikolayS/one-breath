@@ -273,6 +273,7 @@ export function tileIndex(id) {
 export function previewTarget(s) {
   if (s.pool) return 75
   const depth = {
+    lighthouse: 40,
     wreck: 25,
     bells: 30,
     kinha: 20,
