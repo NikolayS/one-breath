@@ -1,0 +1,369 @@
+import type { Kit } from './engine.ts'
+import { waterline, signals, duckDive } from './surface.ts'
+import { restPhase, recoveryPhase } from './vitals.ts'
+import { Suit } from './suit.ts'
+import { articulate, limb } from './articulation.ts'
+import { accessories, batch, finBoot, fitLanyard, fitSnorkel } from './hardware.ts'
+import * as T from 'three'
+import { Monofin } from './monofin.ts'
+import { compactFloat } from './float-fit.ts'
+import { group, mesh, line } from './ocean.ts'
+import { smooth, pinchAmount } from './engine.ts'
+const { sin, cos, PI } = Math
+function grid(rows, cols) {
+  const geo = new T.BufferGeometry(),
+    pos = new Float32Array(rows * cols * 3),
+    uv = [],
+    ix = []
+  for (let i = 0; i < rows; i++)
+    for (let j = 0; j < cols; j++) {
+      uv.push(j / (cols - 1), i / (rows - 1))
+      const k = i * cols + j
+      if (j && i) ix.push(k - cols - 1, k - 1, k, k - cols - 1, k, k - cols)
+    }
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage))
+  geo.setAttribute('normal', new T.BufferAttribute(pos.slice(), 3).setUsage(T.DynamicDrawUsage))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setIndex(ix)
+  return geo
+}
+// Water and shop use the same cuts. Distances are metres. The first column
+// is the flexible section from our boot to the blade tips. The heel and
+// boot add about 10 cm. Blade widths and length conventions are in the catalog.
+const cuts = {
+  // reach, width, centre notch, blade colour, shoulder transition
+  6:  [.77, .19, .035, 0x1c222a, .29],
+  25: [.48, .20, .013, 0x2f8f9c, .55],
+  26: [.64, .19, .026, 0x788fa0, .37],
+  27: [.64, .19, .026, 0x1b2330, .37],
+  28: [.57, .20, .026, 0x19232b, .41],
+  29: [.77, .19, .035, 0x727e8e, .29],
+  30: [.73, .19, .019, 0x181d26, .42],
+  31: [.73, .19, .019, 0x647783, .42],
+}
+export class Bifin {
+  declare geo: T.BufferGeometry
+  declare model: number
+  declare length: number
+  declare cut: Float32Array
+  declare stiffness: number
+  declare rail: number
+  declare object: T.Mesh
+  declare stripes: T.Mesh[]
+  declare deformed: boolean
+  declare lastForce: number
+  declare lastTurn: number
+
+  constructor(body, foot) {
+    this.geo = grid(33, 17)
+    const cut = cuts[body.kit.bifinVariant]
+    this.model = body.kit.finModel || 0
+    this.length = cut ? cut[0] : .745 * (1 + (this.model % 4) * .022)
+    // Vertices in a row share a bending plane. Store the foot-to-tip cut,
+    // centre notch and blade camber once, independently of the kick phase.
+    this.cut = new Float32Array(33 * 17 * 4)
+    for (let j = 0; j <= 32; j++) {
+      const t = j / 32
+      const w = cut ? .048 + (cut[1] / 2 - .048) * smooth(t / cut[4]) :
+        .048 + .057 * smooth(t * 3) + .006 * sin(t * PI)
+      for (let col = 0; col <= 16; col++) {
+        const a = col / 8 - 1
+        this.cut.set(
+          [w * a, -(cut?.[2] ?? .032) * t ** 9 * (1 - Math.abs(a)), 0.011 * a * a, (0.022 * a) / w],
+          4 * (17 * j + col),
+        )
+      }
+    }
+    this.stiffness = body.kit.flex || 0
+    const color = cut?.[3] ?? [0x0b2539, 0x151f2b, 0x171522, 0x9dbac7, 0x0c2342, 0x192427, 0x305163, 0x15141e][this.model]
+    this.rail = body.kit.livery ? 0.015 : 0.005
+    this.object = mesh(foot, this.geo, body.sea.mat(color, 0.8, 0.067, 1))
+    this.object.frustumCulled = false
+    this.stripes = [-1, 1].map(() => {
+      const m = mesh(foot, grid(33, 2), body.finTrim)
+      m.frustumCulled = false
+      return m
+    })
+  }
+  flex(phase, force, turn) {
+    if (!force && !turn && !this.lastForce && !this.lastTurn && this.deformed) return
+    this.deformed = true
+    this.lastForce = force
+    this.lastTurn = turn
+    const { position, normal } = this.geo.attributes
+    const left = this.stripes[0].geometry.attributes,
+      right = this.stripes[1].geometry.attributes
+    const L = this.length
+    let y = 0.084,
+      z = -0.019
+    for (let j = 0; j <= 32; j++) {
+      const t = j / 32
+      const bend =
+        0.11 -
+        0.21 * t +
+        force * (0.24 + (0.61 - 0.016 * this.model - 0.126 * this.stiffness) * t) * sin(phase - 2.28 * t) +
+        turn * t * 0.48
+      const c = cos(bend),
+        s = sin(bend)
+      y += (L / 32) * c
+      z += (L / 32) * s
+      for (let col = 0; col <= 16; col++) {
+        const v = j * 17 + col,
+          k = 4 * v
+        const x = this.cut[k],
+          dy = this.cut[k + 1],
+          h = this.cut[k + 2]
+        const py = y + dy * c - h * s,
+          pz = z + dy * s + h * c
+        position.setXYZ(v, x, py, pz)
+        normal.setXYZ(v, -this.cut[k + 3], -s, c)
+        if (col === 0 || col === 16) {
+          const rail = col ? right : left
+          rail.position.setXYZ(2 * j, x, py, pz - 0.001)
+          rail.position.setXYZ(2 * j + 1, x + (col ? this.rail : -this.rail), py, pz + 0.001)
+          rail.normal.setXYZ(2 * j, 0, -s, c)
+          rail.normal.setXYZ(2 * j + 1, 0, -s, c)
+        }
+      }
+    }
+    for (const data of [this.geo.attributes, left, right])
+      data.position.needsUpdate = data.normal.needsUpdate = true
+  }
+}
+
+// Use the same blade cuts and foot pockets as the worn pair. A short
+// keeper through the heels hangs them beside the resting hand.
+export function stowFins(world) {
+  const { dive, sea } = world
+  const kit = dive.gear.stowed
+  const compact = compactFloat(dive.gear)
+  const mount = dive.pool ? group(world.scene, -.72, .06, -24.85) :
+    group(world.buoy, compact ? .065 : .035, compact ? .092 : .142, compact ? .427 : .720)
+  // Hang the blades off the forward ring, away from the shoulder
+  // and the arm sweep at the start of a duck dive.
+  if (!dive.pool) mount.rotation.y = .04
+  const hook = group(mount)
+  const keeper = sea.mat(0x111923, .46)
+  const steel = sea.mat(0xc6dae5, .98, .26)
+  const webbing = sea.mat(kit.fin || 0x55efdd, .47)
+  const back = dive.pool ? -.15 : compact ? -.08 : -.115
+  const eye = dive.pool ? 0 : compact ? -.062 : -.03
+  if (!dive.pool && compact) {
+    line(hook, keeper, .008, [[eye-.016,-.02,back-.035],[eye,-.016,back],[eye+.016,-.02,back-.035]])
+    line(hook, steel, .004, [[eye-.012,-.021,back],[eye,-.036,back+.012],[eye+.012,-.021,back]])
+  }
+  line(hook, steel, .005, [
+    [eye-.008,-.037,back], [eye-.014,-.014,back-.009], [eye*.53,.013,back*.55],
+    [-.016,.024,-.021], [0,.02,.01], [.016,.003,0], [eye+.013,-.036,back], [eye-.008,-.037,back],
+  ])
+  const swing = group(mount)
+  const body = { sea, kit, finTrim: sea.mat(kit.fin || 0x8dfaff, .47, .15) }
+  for (const side of [-1, 1]) {
+    line(hook, keeper, .008, [[0,.01,0], [side*.064,.013,.01], [side*.08,-.033,.015]])
+    line(hook, webbing, .004, [[0,.014,.007], [side*.064,.018,.018], [side*.08,-.035,.022]])
+    if (!kit.mono) {
+      const end = group(swing, side * .076, -.015, 0)
+      end.rotation.z = PI + side * .092
+      const blade = new Bifin(body, end)
+      blade.flex(0, 0, 0)
+      finBoot({ end }, body)
+    }
+  }
+  batch(hook, sea)
+  if (kit.mono) {
+    const blade = new Monofin(swing, sea, kit, false)
+    blade.root.rotation.z = PI
+    blade.root.position.y = -.018
+    blade.flex(0, 0, 0)
+  }
+  return (t, depth) => {
+    mount.visible = depth < 14
+    swing.rotation.x = -.089 + .064 * sin(t * 1.67)
+    swing.rotation.z = .048 * sin(t * 1.23 + .31)
+  }
+}
+
+export class Athlete {
+  declare root: T.Group
+  declare heldMask: T.Group
+  declare kit: Kit
+  declare lineFittings: Record<string, { mount: T.Group, eye: T.Group }>
+  declare sea: import('./ocean.ts').Sea
+  declare safety: boolean
+  declare suit: Suit
+  declare arms: ReturnType<typeof limb>[]
+  declare legs: ReturnType<typeof limb>[]
+  declare finTrim: T.Material
+  declare monoRoot: T.Group
+  declare mono: Monofin
+  declare head: T.Group
+  declare facegear: T.Group
+  declare tube?: T.Group
+  declare snorkelTip?: T.Group
+  declare waist: T.Group
+  declare neck: T.Group
+  declare linePoint: string
+  declare beltAt: T.Vector3
+
+  constructor(scene, sea, kit: Kit = {}, safety = false) {
+    this.root = group(scene)
+    this.kit = kit
+    this.sea = sea
+    this.safety = safety
+    this.suit = new Suit(this.root, sea, kit, safety)
+    this.arms = [limb(this, 0, true), limb(this, 1, true)]
+    this.legs = [limb(this, 0, false), limb(this, 1, false)]
+    this.finTrim = sea.mat(safety ? 0xffcf21 : kit.fin || 0x8dfaff, 0.47, kit.livery ? 0.8 : 0.52)
+    for (const leg of this.legs) {
+      leg.blade = new Bifin(this, leg.end)
+      finBoot(leg, this)
+    }
+    this.monoRoot = group(this.root)
+    this.mono = null
+    accessories(this)
+  }
+  animate(pose) {
+    fitSnorkel(this, pose.tube || 0)
+    articulate(this, pose)
+    if (this.kit.suitMm != null) {
+      const compression = 1 + 0.6 * ((pose.pressure || 1) - 1)
+      this.suit.uniforms.foamOffset.value = (this.kit.suitMm / compression - 3) / 1000
+    }
+    this.waist.visible = !pose.pool || this.kit.beltKg > 0
+    fitLanyard(this, pose.lanyard)
+  }
+  firstPerson(enabled) {
+    this.head.visible = !enabled
+    this.suit.uniforms.firstPerson.value = enabled ? 1 : 0
+  }
+}
+// Derive the pose directly from simulation time, including the independently
+// timed surface protocol. Sampling an earlier frame does not carry residual state.
+interface PoseTargets {
+  rest?: number
+  tube?: number
+  grasp?: number
+  snorkel?: number
+  supportLoad?: number
+  coil?: number
+  lineHold?: number
+  arrival?: number
+  tab?: T.Vector3
+  brace?: T.Vector3
+  braceAxis?: T.Vector3
+  anchor?: T.Vector3
+  gripFrame?: T.Quaternion
+  rope?: { axis: T.Vector3, point: T.Vector3, offset: number, grip: number }
+  harnessClearance?: number
+  stopperClearance?: number
+  lane?: { heading: number }
+}
+export function strokePose(d, cycle: number, time: number): ReturnType<typeof basePose> & PoseTargets {
+  return basePose(d, cycle, time)
+}
+function basePose(d, cycle: number, time: number) {
+  const { ready, surface, air, depart } = waterline(d)
+  const duck = duckDive(d)
+  const since = d.surfaceTime + (d.presentation || 0)
+  const up = d.up || (surface && !d.pool),
+    turn = d.t - d.turnAt
+  const {
+    clip: clipTime,
+    mask: maskTime,
+    sign: handTime,
+    voice: voiceTime,
+  } = signals(d.maskAt, d.signalAt, d.deadline, d.rules, d.clipAt)
+  const remove = d.protocol > 0 ? Math.max(0, (since - maskTime) / 1.11) : 0
+  const voice = d.protocol === 3 ? Math.max(0, since - voiceTime) : 0
+  const final = d.phase === 'count' ? smooth(1 - d.count / 2.56) : 0
+  const filled = ready ? final : !up && !surface ? 1 - smooth(depart / 1.05) : 0
+  const rhythm = restPhase(d, time)
+  const rest = 0.12 + (0.36 + .037*Math.sin(.54*time)) * Math.sin(rhythm + .14*Math.sin(rhythm))
+  const restMouth = 0.1 + 0.11 * Math.cos(rhythm)
+  const recovery = Math.sin(recoveryPhase(d.recover ? d.wallTime : since))
+  const breath = surface || d.recover ? 0.28 + 0.47 * recovery : air * (rest * (1 - filled) + filled * 1.23)
+  // Match the local recording. Seal the lips on /m/, round and
+  // advance them on /oʊ/, then widen through the last diphthong.
+  const vowel = (peak, width) => Math.exp(-(((voice - peak) / width) ** 2))
+  const rounded = voice > 0 ? vowel(0.283, 0.076) - 0.59 * vowel(0.571, 0.127) : 0
+  const speech = (0.57 * vowel(0.088, 0.064) + 0.52 * vowel(0.283, 0.059) +
+    0.13 * vowel(0.422, 0.043) + 0.64 * vowel(0.523, 0.089) + 0.16 * vowel(0.639, 0.072)) *
+    (1 - vowel(0.193, 0.029))
+  const breathing = 0.25 + 0.245 * recovery
+  const mouth =
+    voice > 0
+      ? breathing + (speech - breathing) * smooth(voice / 0.052)
+      : surface || d.recover
+        ? breathing
+        : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
+  // A small, uneven abdominal contraction during a stalled deep turn.
+  // Tie it to the dive clock so a pause or seek preserves the pose.
+  const strain = smooth(((d.deepStrain || 0) - .15) / .7)
+  const cycleTime = d.t * .43 + .09 * sin(d.t * .71) + .04 * sin(d.t * 1.37)
+  const beat = cycleTime - Math.floor(cycleTime)
+  const contraction = strain * smooth(beat / .095) * (1 - smooth((beat - .095) / .21)) *
+    (1 - .75 * d.drive) * (1 - air)
+  return {
+    style: d.e.style,
+    // A full plate turn has a different path from an early reversal.
+    // Keep this clock in the replay so the first loaded stroke can start
+    // immediately or several seconds after the diver has turned upright.
+    pivot: up && d.tag && d.e.style === 'mono' && turn < 1.94 ? Math.max(0, turn) : null,
+    // Load the hips as the hand takes the line. The ankles follow later.
+    finnedDepth: d.finnedDepth,
+    gatherLoad: d.finnedDepth && !surface && (!up || d.tag)
+      ? smooth(1 - (d.target - d.d) / .58) * (up ? 1 - smooth(turn / .72) : 1) : 0,
+    noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
+    contraction,
+    firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
+    pressure: ready || surface ? 1 : d.pressure,
+    lanyard: d.drift ? undefined : d.e.lanyard,
+    freefall: smooth(d.freefall || 0) * smooth((d.target - d.d - 1) / 1.25),
+    cheek:
+      d.fillTime == null || surface
+        ? 0
+        : Math.sqrt(d.mouthfill) * smooth((d.t - d.fillTime) / 0.39) * (up ? 1 - smooth(turn / 0.8) : 1),
+    duck,
+    // On the first downbeat, press the sternum before the feet start
+    // sweeping. The same input still controls the stroke and the glide.
+    preload: duck && d.e.style === 'mono'
+      ? d.drive * smooth((duck.time - 1.57) / .46) * (1 - duck.kick) * duck.blend
+      : 0,
+    // The athlete looks toward the safety swimmer before facing the line.
+    glance: ready ? -0.37 * (1 - final) * smooth((Math.sin(time * 0.86 - 0.94 + .62*Math.sin(time*.43)) - 0.34) / 0.61) : 0,
+    rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
+    handRelease: d.protocol >= 2 ? smooth((since - handTime - 0.88) / 0.67) : 0,
+    signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
+    cycle,
+    kick: d.kickAccent || 0,
+    power: surface
+      ? (d.finalDrive ?? 0) * (1 - smooth(since / 0.88))
+      : (d.armDrive ?? d.drive) * (duck ? 1 - duck.blend * (1 - duck.kick) : 1),
+    flow: smooth(Math.abs(d.v) / 1.2) * (1 - air),
+    time,
+    up,
+    breath,
+    // The ribcage follows the simulated volume after entry. Blend it
+    // separately so the shoulder, wrist and buoy stay in contact.
+    chest: d.breath ? breath * (1 + filled * (d.startLitres / 6 - 1)) +
+      (1 - air) * (d.lungVolume / 6 - 0.42) * 1.35 : undefined,
+    mouth,
+    rounded,
+    voice,
+    entry: duck
+      ? duck.fold * duck.blend
+      : !ready && !surface && !up
+        ? sin(PI * smooth(depart / (d.pool ? 1.26 : 1.82)))
+        : 0,
+    eq: d.pool || surface || d.gear?.clip ? 0 : pinchAmount(d) *
+      (d.sled ? 1 : smooth((d.target - d.d) / 1.14)),
+    pinchSide: d.pinchSide,
+    turn: sin(PI * smooth(turn / (d.pool ? 1.11 : 1.73))),
+    pose: duck ? air + (1 - duck.release - air) * duck.blend : air,
+    reach: d.pool ? 0 : smooth((d.d - d.target + 1.65) / 1.65) * (up ? 1 - smooth(turn / 0.69) : 1),
+    pool: d.pool,
+    unclip: Math.max(0, since - clipTime),
+    mask: remove < 0.86,
+    remove,
+  }
+}

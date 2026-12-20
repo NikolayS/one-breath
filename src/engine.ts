@@ -1,0 +1,1390 @@
+// One Breath · deterministic game simulation. Metres, seconds and relative game resources.
+// The reserve, equalization windows and fatigue are intentionally fictional.
+import { stock, submergedKg, laneBalance, laneDepth } from './balance.ts'
+import { thermalBand, waterColumn } from './layers.ts'
+import { fitness } from './training.ts'
+import { referenceBreath } from './breath.ts'
+import { updateVitals, updateExposure } from './vitals.ts'
+import { bottomRig } from './tether.ts'
+import { legacySwimKit } from './eyewear.ts'
+import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
+const bottomTimeout = 6
+// Allow time to lift the face and let go of the mouthpiece before inhaling.
+// Replay uses the same lead-in, including dives started mid-roll.
+export const snorkelRelease = 1.94
+export const snorkelLead = (amount = 0) => 2.68 + snorkelRelease * amount
+export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t
+export const smooth = (t: number) => {
+  t = clamp(t)
+  return t * t * (3 - 2 * t)
+}
+// FIM cycle = two alternating hands. Use the same catch window for
+// propulsion, visible load, and reserve cost.
+export function linePull(cycle: number) {
+  const f = cycle % .5
+  return smooth((f - .045) / .08) * (1 - smooth((f - .175) / .075))
+}
+export const clock = (s: number) =>
+  Math.floor(Math.max(0, s) / 60)
+    .toString()
+    .padStart(2, '0') +
+  ':' +
+  Math.floor(Math.max(0, s) % 60)
+    .toString()
+    .padStart(2, '0')
+export function raceClock(t: number) {
+  const ticks = Math.max(0, Math.round(t * 100))
+  return clock(Math.floor(ticks / 100)) + '.' + String(ticks % 100).padStart(2, '0')
+}
+export interface Discipline {
+  name: string
+  action: string
+  desc: string
+  style: 'bi' | 'mono' | 'pull' | 'bare' | 'stone' | 'sled' | 'static'
+  lanyard?: 'wrist' | 'ankle' | 'waist'
+  speed: number
+  cost: number
+  period: number
+  pool?: boolean
+  speedEvent?: number
+  show?: boolean
+}
+
+function sprint(lengths: number): Discipline {
+  const event = lengths === 2 ? 'Speed' : 'Endurance'
+  return {
+    name: event + ' apnea · ' + lengths + '×50',
+    speedEvent: lengths, pool: true, style: 'mono', speed: 2.35, cost: 1.6, period: .98,
+    action: 'Sprint',
+    desc: 'Race the clock over ' + lengths +
+      ' lengths. The timer runs through surface recoveries at each wall. Pick the moment to push off.',
+  }
+}
+
+export const events: Record<string, Discipline> = {
+  CWTB: {
+    lanyard: 'wrist',
+    name: 'Constant weight bifins',
+    style: 'bi',
+    speed: 1.23,
+    cost: 1,
+    period: 1.48,
+    action: 'Kick',
+    desc: 'Use two separate blades and an alternating flutter kick. No pulling on the line to gain depth.',
+  },
+  CWT: {
+    lanyard: 'wrist',
+    name: 'Constant weight',
+    style: 'mono',
+    speed: 1.38,
+    cost: 0.98,
+    period: 1.72,
+    action: 'Kick',
+    desc: 'Swim with fixed ballast. This event uses a single blade and a wave that travels from the torso to the fin.',
+  },
+  FIM: {
+    lanyard: 'ankle',
+    name: 'Free immersion',
+    style: 'pull',
+    speed: 1.15,
+    cost: 0.88,
+    period: 3.64,
+    action: 'Pull',
+    desc: 'No fins. Tap Pull for one long draw and glide. Hold to alternate hands with a coast between pulls.',
+  },
+  CNF: {
+    lanyard: 'waist',
+    name: 'Constant weight no fins',
+    style: 'bare',
+    speed: 1.07,
+    cost: 1.15,
+    period: 2.31,
+    action: 'Stroke',
+    desc: 'Tap Stroke for one arm pull and a frog kick. Hold to repeat, or release to glide. No pulling on the line.',
+  },
+  VWT: {
+    lanyard: 'wrist',
+    name: 'Variable weight',
+    style: 'bi',
+    speed: 1.26,
+    cost: 1,
+    period: 1.6,
+    action: 'Kick',
+    desc: 'A weighted sled takes the diver down. Leave it at the plate and swim back. Special exhibition event.',
+    show: true,
+  },
+  NLT: {
+    lanyard: 'wrist',
+    name: 'No limits',
+    style: 'sled',
+    speed: 1.8,
+    cost: 0.89,
+    period: 1.7,
+    action: 'Lift',
+    desc: 'A historical exhibition. Ride a sled and use a lift bag on return. The game adds a manual release at the plate.',
+    show: true,
+  },
+  SKA: {
+    lanyard: 'wrist',
+    name: 'Skandalopetra',
+    style: 'stone',
+    speed: 1.48,
+    cost: 0.9,
+    period: 2,
+    action: 'Haul',
+    desc: 'Traditional Greek team event. A stone carries the diver down. On return, you control the teammate hauling the line.',
+    show: true,
+  },
+  DYNB: {
+    name: 'Dynamic bifins',
+    pool: true,
+    style: 'bi',
+    speed: 1.37,
+    cost: 0.93,
+    period: 1.57,
+    action: 'Kick',
+    desc: 'Alternating fin strokes down a marked lane. Turn at each wall to cover the target distance.',
+  },
+  DYN: {
+    name: 'Dynamic with fins',
+    pool: true,
+    style: 'mono',
+    speed: 1.52,
+    cost: 0.96,
+    period: 1.7,
+    action: 'Kick',
+    desc: 'Maximize horizontal distance with a monofin. A clean push-off buys a long glide.',
+  },
+  DNF: {
+    name: 'Dynamic no fins',
+    pool: true,
+    style: 'bare',
+    speed: 1.12,
+    cost: 1.06,
+    period: 2.5,
+    action: 'Stroke',
+    desc: 'An underwater breaststroke event. Coast out of turns before starting another pull.',
+  },
+  STA: {
+    name: 'Static apnea',
+    pool: true,
+    style: 'static',
+    speed: 0,
+    cost: 1,
+    period: 4,
+    action: 'Focus',
+    desc: 'A surface event for time. Keep the focus indicator centered with short presses and respond to the judge. Breathe normally while playing.',
+  },
+  '2×50': sprint(2),
+  '4×50': sprint(4),
+  '8×50': sprint(8),
+  '16×50': sprint(16),
+}
+export function range(code: string, max = 160): [min: number, max: number, step: number, goal: number] {
+  const e = events[code]
+  if (e.speedEvent) return [50 * e.speedEvent, 50 * e.speedEvent, 50, 50 * e.speedEvent]
+  if (code === 'STA') return [30, 720, 15, 120]
+  if (e.pool) return [25, code === 'DNF' ? 275 : 350, 25, 75]
+  return [
+    max < 10 ? 5 : 10,
+    Math.floor(
+      Math.min(
+        max,
+        code === 'CNF'
+          ? 110
+          : code === 'SKA'
+            ? 90
+            : code === 'VWT'
+              ? 170
+              : code === 'NLT'
+                ? 200
+                : code === 'FIM'
+                  ? 140
+                  : 150,
+      ) / 5,
+    ) * 5,
+    5,
+    Math.min(30, Math.floor(max / 5) * 5),
+  ]
+}
+export const pretty = (code: string, goal: number) => (code === 'STA' ? clock(goal) : goal + ' m')
+// These profiles change the surface sequence. Discipline availability and
+// scoring remain game rules, including for exhibition and tour events.
+const aida = { name: 'AIDA', seconds: 15, handOnly: false }
+const cmas = { name: 'CMAS', seconds: 20, handOnly: true }
+export const rulesFor = (system?: string) => (system === 'CMAS' ? cmas : aida)
+const acceleration = (old: number, v: number, dt: number, tau: number) => mix(old, v, 1 - Math.exp(-dt / tau))
+// Input scoring and hand animation use different clocks. A quick repeat
+// extends a pinch from the position already reached rather than resetting it.
+export function pinchAmount(d: Pick<Dive, 't' | 'lastEq' | 'pinchFrom' | 'up' | 'turnAt'>) {
+  const t = d.t - d.lastEq
+  if (t < 0 || t >= 1.5) return 0
+  const start = d.pinchFrom || 0
+  const activation = mix(start, 1, smooth(t / 0.71)) * (1 - smooth((t - 0.79) / 0.71))
+  return activation * (d.up ? 1 - smooth((d.t - d.turnAt) / 0.52) : 1)
+}
+// Game resources for one fictional diver. Pressure and EQ costs are
+// tuned to the game's longest lines, not a depth limit for real divers.
+const compressionDebit = 0.485
+export const mouthfillTarget = 35
+// Against negative lift, the opening strokes are stronger than the
+// rhythm that follows. The line setting never determines the effort.
+const cruisingKick = 0.44
+const kickThrust = 0.30
+const unfoldKick = (elapsed: number) => smooth((elapsed - 0.89) / 0.58)
+export interface Kit {
+  speed?: number
+  eff?: number
+  eq?: number
+  glide?: number
+  pace?: number
+  suitMm?: number
+  beltKg?: number
+  neckKg?: number
+  neoprene?: number
+  trim?: number
+  flex?: number
+  suit?: number
+  suitModel?: number
+  fin?: number
+  finModel?: number
+  finVariant?: number
+  bifinVariant?: number
+  livery?: number
+  strap?: number
+  collar?: number
+  belt?: number
+  watch?: number
+  mask?: number
+  optic?: number
+  clip?: number
+  clipModel?: number
+  buoy?: number
+  buoyModel?: number
+  snorkelColor?: number
+  snorkelModel?: number
+  stowed?: { id: string, mono: boolean } & Kit
+}
+
+type DiveSite = Partial<typeof import('./world.ts').sites[number]> & {
+  weather?: Partial<ReturnType<typeof import('./conditions.ts').snapshot>>
+}
+export interface DiveOptions {
+  code: string
+  target: number
+  site?: DiveSite
+  perks?: Kit
+  mode?: string
+  system?: string
+  assist?: boolean
+  training?: Partial<ReturnType<typeof import('./training.ts').trainingProfile>>
+  breath?: ReturnType<typeof import('./breath.ts').breathProfile>
+}
+
+export class Dive {
+  declare rules: ReturnType<typeof rulesFor>
+  declare opts: DiveOptions
+  declare fitness: ReturnType<typeof fitness>
+  declare breath: ReturnType<typeof import('./breath.ts').breathProfile>
+  declare urge: number
+  declare peakUrge: number
+  declare eqLimit: number
+  declare reserveScale: number
+  declare technique: number
+  declare depthCost: number
+  declare e: Discipline
+  declare code: string
+  declare target: number
+  declare pool: boolean
+  declare rig: ReturnType<typeof bottomRig>
+  declare heldAtBottom: number
+  declare atPlateTime: number
+  declare plateDelay: number
+  declare deepDelay: number
+  declare braceCost: number
+  declare deepStrain: number
+  declare deepCost: number
+  declare haze: number
+  declare peakDepth: number
+  declare sta: boolean
+  declare sprint: number
+  declare sled: boolean
+  declare gear: Kit
+  declare site: DiveSite
+  declare crossflowSquared: number
+  declare thermal: ReturnType<typeof thermalBand>
+  declare suitVolume: number
+  declare startLitres: number
+  declare fixedVolume: number
+  declare ballast: number
+  declare lane: ReturnType<typeof laneBalance>
+  declare assist: boolean
+  declare phase: 'ready' | 'count' | 'down' | 'plate' | 'up' | 'wall' | 'swim' | 'static' | 'protocol' | 'done'
+  declare changing?: boolean
+  declare pendingPlan?: import('./at-buoy.ts').SurfacePlan
+  declare pacer?: false | ReturnType<typeof import('./pace.ts').previousDive>
+  declare intervalSaved?: boolean
+  declare playRate?: number
+  declare rescueAt?: number
+  declare fatigue?: number
+  declare v: number
+  declare d: number
+  declare best: number
+  declare t: number
+  declare elapsed: number
+  declare turnAt: number
+  declare turnDepth: number
+  declare entryReserve: number
+  declare energy: number
+  declare restOwed: number
+  declare drive: number
+  declare load: number
+  declare stress: number
+  declare tension: number
+  declare exertion: number
+  declare surfaceWork: number
+  declare breathOffset: number
+  declare blockedTime: number
+  declare strainCost: number
+  declare strokeCost: number
+  declare burn: number
+  declare bpm: number
+  declare equalized: number
+  declare lastEq: number
+  declare pinchFrom: number
+  declare ears: number
+  declare eqCount: number
+  declare eqProgress: number
+  declare fillTime: number
+  declare fillDepth: number
+  declare fillPeak: number
+  declare fillStop: string
+  declare mouthfill: number
+  declare blackout: boolean
+  declare intervention: boolean
+  declare stalled: number
+  declare faults: number
+  declare cycle: number
+  declare settled: boolean
+  declare freefall: number
+  declare tag: boolean
+  declare glide: number
+  declare trace: number[][]
+  declare count: number
+  declare protocol: number
+  declare deadline: number
+  declare focus: number
+  declare laps: number
+  declare wallTime: number
+  declare splits: number[]
+  declare events: string[]
+  declare checkAt: number
+  declare check: number
+  declare quality: number
+  declare recovery: number
+  declare lastPower: number
+  declare tagQueued: boolean
+  declare pinchSide: number
+  declare turnPending: boolean
+  declare turnCycle: number
+  declare catchCycle: number
+  declare finalDrive: number
+  declare clipAt: number
+  declare maskAt: number
+  declare signalAt: number
+  declare card: string
+  declare reason: string
+  declare points: number
+  declare coins: number
+  declare trimAt: number
+  declare trimHold: number
+  declare foldSpeed: number
+  declare afterFall: number
+  declare armMomentum: number
+  declare armDrive: number
+  declare plantDepth: number
+  declare failurePhase: string
+  declare drifted: boolean
+  declare lastAdvance: number
+  declare drift?: import('./drift.ts').SurfaceSwim
+  declare rest?: number
+  declare reclining?: boolean
+  declare snorkel?: number
+  declare snorkeling?: boolean
+  declare strokes?: ReturnType<typeof import('./glide.ts').strokeControl>
+  declare heartBeat?: number
+  declare heartPhase?: number
+  declare exitBlend?: number
+  declare emerging?: number
+  declare presentation?: number
+  declare filmPhase?: number
+  declare recordedLock?: boolean
+  declare race?: import('./race.ts').Race
+
+  constructor(options: DiveOptions) {
+    const { code, target, site = {}, perks = {}, mode = 'Training', assist = false } = options
+    this.rules = rulesFor(options.system)
+    this.opts = { code, target, site, mode, perks, assist, system: this.rules.name }
+    // Live attempts carry the local career through buoy edits and restarts.
+    // Broadcast demos, opponents and the fixed gear benchmark use a reference swimmer.
+    this.opts.training = options.training
+    this.fitness = options.training ? fitness(options.training, code) : null
+    this.breath = this.fitness?.breath ?? options.breath
+    this.urge = this.peakUrge = 0
+    this.eqLimit = this.breath?.eqLimit ?? 4.2
+    this.reserveScale = this.fitness?.cost ?? 1
+    this.technique = this.fitness?.technique ?? 0
+    this.depthCost = 0
+    this.e = events[code]
+    this.code = code
+    this.target = target
+    this.pool = !!this.e.pool
+    this.rig = this.pool ? null : bottomRig(this.e, site, target)
+    this.heldAtBottom = 0
+    this.atPlateTime = this.plateDelay = this.deepDelay = this.braceCost = 0
+    this.deepStrain = this.deepCost = this.haze = 0
+    this.peakDepth = 0
+    this.sta = code === 'STA'
+    this.sprint = this.e.speedEvent || 0
+    this.sled = ['SKA', 'VWT', 'NLT'].includes(code)
+    // Pool ghosts and recordings made before goggles were separate items.
+    this.gear = this.pool && !perks.optic ? legacySwimKit(perks) : perks
+    this.site = site
+    // The site stores a game penalty, not a measured vertical flow.
+    // Match its old full-stroke resistance at 1 m/s. With a horizontal
+    // current u, projected quadratic drag scales as v * sqrt(v² + u²).
+    const penalty = this.pool ? 0 : Math.max(0, site.current || 0) * .37
+    this.crossflowSquared = penalty * (2 + penalty)
+    this.thermal = this.pool ? null : thermalBand(site)
+    // Each stock rig retains its reference point. Absolute mass and
+    // thickness then vary independently of the water column below it.
+    const fresh = this.pool || site.fresh
+    const reference = (this.pool ? laneDepth : 15) * (fresh ? 0.097 : 0.1)
+    const baseSuit = this.pool ? stock.poolMm : stock.suitMm
+    const baseKg = this.pool ? stock.neckKg : fresh ? stock.freshKg : stock.saltKg
+    this.suitVolume = 0.1 + 0.9 * (perks.suitMm ?? (baseSuit + (perks.neoprene || 0)))
+    // One fixed body per ruleset. Recalibrating the torso for each new
+    // lung size would cancel its buoyancy change. Preserve legacy films.
+    const referenceGas = this.breath ? referenceBreath : 7.8
+    this.startLitres = this.breath?.start ?? referenceGas
+    this.fixedVolume = 77 / (fresh ? 0.997 : 1.023) - referenceGas / (1 + reference) -
+      (0.1 + 0.9 * baseSuit) / (1 + 0.6 * reference)
+    // Older films only recorded the three-position trim switch.
+    this.ballast = perks.beltKg == null ? 0.55 * (perks.trim || 0)
+      : submergedKg * (perks.beltKg + (perks.neckKg || 0) - baseKg)
+    this.lane = this.pool && !this.sta && perks.neckKg != null
+      ? laneBalance(perks, this.e.style, this.buoyancyAt(laneDepth)) : null
+    this.assist = assist
+    this.phase = 'ready'
+    this.v = 0
+    this.d = 0
+    this.best = 0
+    this.t = 0
+    this.elapsed = 0
+    this.turnAt = -100
+    this.turnDepth = null
+    this.entryReserve = this.energy = 100
+    this.restOwed = 0
+    this.drive = 0
+    this.load = 0
+    this.stress = 0
+    this.tension = this.exertion = this.surfaceWork = this.breathOffset = 0
+    this.blockedTime = this.strainCost = this.strokeCost = this.burn = 0
+    this.bpm = 74
+    this.equalized = 0
+    this.lastEq = -8
+    this.pinchFrom = 0
+    this.ears = 0
+    this.eqCount = 0
+    this.eqProgress = 0
+    this.fillTime = null
+    this.fillDepth = null
+    this.fillPeak = 0
+    this.fillStop = null
+    this.mouthfill = 0
+    this.blackout = this.intervention = false
+    this.stalled = 0
+    this.faults = 0
+    this.cycle = 0
+    this.settled = true
+    this.freefall = 0
+    this.tag = false
+    this.glide = 0
+    this.trace = [[0, 0, 100, this.bpm]]
+    this.count = mode === 'Training' ? 3 : 5
+    this.protocol = 0
+    this.deadline = this.rules.seconds
+    this.focus = 0.49
+    this.laps = 0
+    this.wallTime = 0
+    this.splits = []
+    this.events = []
+    this.checkAt = 25
+    this.check = 0
+    this.quality = 0
+    this.recovery = 0
+    this.lastPower = 0
+  }
+  get depth() {
+    return this.pool ? (this.sta ? 0 : laneDepth) : this.d
+  }
+  get saltLine() {
+    return waterColumn(this.site.id)?.salt ?? Infinity
+  }
+  get pressure() {
+    return this.pressureAt(this.depth)
+  }
+  pressureAt(depth: number) {
+    if (!this.pool && !this.site.fresh) return 1 + depth * 0.1
+    const layer = waterColumn(this.site.id)
+    if (!layer) return 1 + depth * 0.097
+    // Integrate the same smooth salinity transition used by buoyancy.
+    const half = layer.half ?? 0.94
+    const x = clamp((depth - layer.salt + half) / (2 * half))
+    const salt = Math.max(0, depth - layer.salt - half) + half * x ** 3 * (2 - x)
+    return 1 + depth * 0.097 + salt * 0.003
+  }
+  get temperature() {
+    const temp = this.site.temp ?? 27
+    if (!this.thermal) return temp
+    const { top, bottom, change, cooling } = this.thermal
+    return (
+      temp - cooling * smooth(this.depth / top) +
+      change * smooth((this.depth - top) / (bottom - top)) -
+      Math.min(4, Math.max(0, this.depth - 55) * 0.048)
+    )
+  }
+  get inThermocline() {
+    return !!this.thermal && this.depth >= this.thermal.top && this.depth <= this.thermal.bottom
+  }
+  get lungVolume() {
+    if (this.phase === 'count') return mix(this.startLitres * 0.48, this.startLitres, smooth(1 - this.count / 2.56))
+    if (this.phase === 'ready' || this.phase === 'protocol' || this.recover) return this.startLitres
+    return this.startLitres / this.pressure
+  }
+  get buoyancy() {
+    return this.buoyancyAt(this.depth)
+  }
+  buoyancyAt(depth: number) {
+    // Net hydrostatic force in N, positive up. Water density acts on all
+    // displaced volume. Gas and suit foam compress at different rates.
+    if (this.sta || (this.pool && this.gear.neckKg == null)) return 0
+    const layer = waterColumn(this.site.id)
+    const half = layer?.half ?? 0.94
+    const salt = !this.pool && !this.site.fresh ? 1 : layer ? smooth((depth - layer.salt + half) / (2 * half)) : 0
+    const density = 0.997 + (this.site.id === 2 ? 0.022 : 0.026) * salt
+    const pressure = this.pressureAt(depth)
+    const gas = this.startLitres / pressure
+    const suit = this.suitVolume / (1 + 0.6 * (pressure - 1))
+    return 9.81 * (density * (this.fixedVolume + gas + suit) - 77 - this.ballast)
+  }
+  get b() {
+    // The motor uses down-positive forces relative to drag at 1 m/s.
+    return this.pool ? 0 : -this.buoyancy / 54
+  }
+  finResistance(lift: number) {
+    if (this.pool || (this.e.style !== 'mono' && this.e.style !== 'bi')) return 0
+    return smooth((-lift - 1.5) / 26)
+  }
+  get kickLoad() {
+    if (!this.up) return 0
+    // A delayed first input still gets a loaded kick. Ease off as
+    // the plate falls away, regardless of time spent waiting beside it.
+    const risen = this.best - this.d
+    if (this.code === 'CNF') {
+      const load = smooth((-this.buoyancy - 1) / 23)
+      return (.28 + .72 * load) * (1 - smooth((risen - 2.7) / 5.3))
+    }
+    return this.finResistance(this.buoyancy) * mix(1, cruisingKick, smooth((risen - 3.5) / 8.5))
+  }
+  // Signed load supported by the spare arm at the tag. On a light rig
+  // the arm resists rising. A sled or stone has its own support.
+  get braceLoad() {
+    return this.sled || this.pool ? 0 : clamp(-this.buoyancy / 32, -1, 1)
+  }
+  get kickAccent() {
+    return this.kickLoad * (this.code === 'CNF' ? smooth((this.t - this.turnAt - .63) / .5)
+      : unfoldKick(this.t - this.turnAt))
+  }
+  get finalGlide() {
+    // Lift in the denser lower layer can reverse in fresh water above it.
+    const layer = waterColumn(this.site.id)
+    return this.up && (!layer || this.depth <= layer.salt - (layer.half ?? 0.94)) && this.buoyancy >= 0
+  }
+  get automatic() {
+    return this.sled && this.phase === 'down'
+  }
+  get up() {
+    return this.phase === 'up'
+  }
+  get finnedDepth() {
+    return this.code === 'CWT' || this.code === 'CWTB'
+  }
+  get canQueueTag() {
+    return this.finnedDepth && this.phase === 'down' && this.target - this.d <= .85 &&
+      // Smooth braking can fall below 8 cm/s in the final millimetres.
+      // Keep the queued input until contact, a reversal, or an EQ stop.
+      this.v > 0 && this.ears < 1 && !this.eqLocked
+  }
+  requestTurn() {
+    if (this.canQueueTag) this.tagQueued = true
+    else this.turn()
+  }
+  get lineGlide() {
+    return this.code === 'FIM' && (this.phase === 'down' || this.up) && this.t > 2.8 &&
+      !this.openingStroke && this.cycle % .5 >= .25 && (this.up ? -this.v : this.v) > .29
+  }
+  get openingStroke() {
+    return this.up && this.turnCycle != null && this.t - this.turnAt < (this.code === 'FIM' ? 1.36 : openAt)
+  }
+  get sinking() {
+    return this.up && this.v > .05
+  }
+  get atBottomStop() {
+    // Replays store depth in centimetres.
+    return this.up && this.tag && !this.pool && this.d >= this.rig.bottom - .005 && Math.abs(this.v) < .01
+  }
+  get stopRemaining() {
+    return bottomTimeout - this.heldAtBottom
+  }
+  get plateRemaining() {
+    // Game-only response timer. Slow accumulation at lower pressures.
+    return 12 - this.plateDelay
+  }
+  get stopLabel() {
+    return this.rig.onFloor ? 'At the ' + this.rig.stop : 'Lanyard at the stopper'
+  }
+  get finished() {
+    return this.phase === 'done'
+  }
+  get progress() {
+    return this.sta ? this.t : this.pool ? this.d : this.best
+  }
+  get stat() {
+    return this.progress
+  }
+  get recover() {
+    return this.sprint && this.phase === 'wall'
+  }
+  // Zero is the start of leg extension, after the roll and tuck.
+  // Keep this clock independent of render rate, camera and stroke input.
+  get pushTime() {
+    const turn = this.laps && !this.sprint
+    const setup = turn ? (this.e.style === 'bare' ? .84 : 1.03) : .86
+    return this.t - (this.laps ? this.turnAt : 0) - setup
+  }
+  get maxSpeed() {
+    return this.speedAtLoad(this.load)
+  }
+  speedAtLoad(load: number) {
+    return this.e.speed * (1 + (this.gear.speed || 0) - 0.022 * (this.gear.neoprene || 0)) *
+      (1 - 0.092 * load)
+  }
+  // At a stall the vertical component of drag vanishes, even in a
+  // cross-current. The gear screen compares thrust against static lift.
+  get sustainedForce() {
+    return 54 * this.speedAtLoad(1) ** 2
+  }
+  ascentForce(lift: number) {
+    return this.sustainedForce + 54 * this.speedAtLoad(1) ** 2 * kickThrust * cruisingKick * this.finResistance(lift)
+  }
+  get eqWindow() {
+    return 0.38 * (1 + (this.gear.eq || 0)) * (this.sled ? 1.18 : 1)
+  }
+  pressureLoad(logPressure: number) {
+    if (this.eqLocked) return 1
+    const relief = 1 + 0.95 * smooth(this.mouthfill / 0.33)
+    return Math.max(0, (logPressure - this.equalized) / (this.eqWindow * relief))
+  }
+  get segments() {
+    return this.pool && this.sprint ? this.target / 50 : 0
+  }
+  start(rest?: {energy: number, remaining: number}) {
+    if (this.phase !== 'ready') return
+    if (rest) {
+      this.restOwed = rest.remaining
+      this.entryReserve = this.energy = rest.energy
+      this.trace[0][2] = this.entryReserve
+      this.urge = this.peakUrge = .54 * (1 - this.energy / 100)
+    }
+    this.count = Math.max(this.count, snorkelLead(this.snorkel))
+    this.phase = 'count'
+  }
+  cue(sound: string) {
+    this.events.push(sound)
+  }
+  get deepEvent() {
+    return !this.pool && this.target >= mouthfillTarget
+  }
+  get canFill(): boolean {
+    // Fictional game unlock. Two scored EQ inputs earn one charge, with no
+    // real-world depth prescription. Stalling or repeated taps never farm it.
+    return this.deepEvent && this.phase === 'down' && this.fillTime == null &&
+      this.eqProgress >= 2 && !this.eqLocked && this.ears < 1
+  }
+  get fillDue() {
+    // Budget for the remaining pressure rise and several EQ actions.
+    // Keep a margin for the input before ordinary EQ runs out.
+    return this.canFill && this.pressure >= Math.min(this.eqLimit - 0.2, this.pressureAt(this.target) / 3.8)
+  }
+  get fillPercent() {
+    // Only an exhausted charge reads 0%, including in rounded replay frames.
+    return this.mouthfill > 0 ? Math.max(1, Math.ceil(100 * this.mouthfill - 1e-9)) : 0
+  }
+  get fillEmpty() {
+    return this.fillTime != null && this.mouthfill <= 0
+  }
+  get eqLocked(): boolean {
+    // Crossing the pressure limit without a charge closes both controls.
+    // Include the current step before best is updated and keep the lock
+    // if the diver drifts shallower during the same descent.
+    return this.phase === 'down' && this.deepEvent &&
+      (this.fillTime == null ? this.pressureAt(Math.max(this.best, this.d)) >= this.eqLimit : this.fillEmpty)
+  }
+  spendFill(pressure: number, debit = 0) {
+    // Only new pressure consumes volume. Bobbing up and down cannot
+    // regenerate the charge, and each accepted input draws from it.
+    const extra = Math.max(0, pressure - this.fillPeak)
+    this.fillPeak = Math.max(this.fillPeak, pressure)
+    this.mouthfill = Math.max(0, this.mouthfill - extra * compressionDebit - debit)
+    if (this.fillEmpty) {
+      this.tagQueued = false
+      this.v = 0
+      this.ears = 1
+    }
+  }
+  chargeFill() {
+    if (!this.canFill) return false
+    this.fillTime = this.t
+    this.fillDepth = this.d
+    this.fillPeak = Math.log(this.pressure)
+    this.mouthfill = 1
+    this.equalized = this.fillPeak
+    this.ears = this.stress = 0
+    this.cue('fill')
+    return true
+  }
+  equalize() {
+    if (this.phase === 'static' && this.check > 0) {
+      this.check = 0
+      this.cue('good')
+      return true
+    }
+    if (this.phase !== 'down' || this.eqLocked || this.t - this.lastEq < 0.45) return false
+    const pressure = Math.log(this.pressure)
+    if (this.fillTime != null) {
+      this.spendFill(pressure, this.breath?.eqCost ?? 0.05)
+      if (this.fillEmpty) return false
+    } else if (this.ears >= 0.39) this.eqProgress++
+    this.equalized = pressure
+    this.ears = 0
+    this.pinchFrom = pinchAmount(this)
+    if (this.e.style === 'pull' && this.pinchFrom === 0) {
+      // Leave the hand loading the line free to complete its pull. Keep
+      // the same signalling hand if an EQ gesture is extended mid-reach.
+      const atPinch = (this.cycle + (0.75 * this.drive) / this.e.period) % 1
+      this.pinchSide = this.target - this.d > 4 && atPinch >= 0.406 && atPinch < 0.906 ? -1 : 1
+    }
+    this.lastEq = this.t
+    this.eqCount++
+    this.stress = 0
+    this.cue('eq')
+    return true
+  }
+  turn() {
+    if (this.phase === 'down' && !this.sled && this.t < 2.34) {
+      // Honour the input as soon as the legs clear the buoy. Interrupting
+      // the hip pivot itself swings the broad edge of the blade through it.
+      this.turnPending = true
+      return
+    }
+    if (this.phase === 'plate' || (this.phase === 'down' && this.d > 0.8)) {
+      if (this.eqLocked) this.fillStop = this.fillEmpty ? 'empty' : 'missed'
+      this.turnPending = false
+      this.tagQueued = false
+      this.tag = this.phase === 'plate'
+      this.phase = 'up'
+      this.stalled = 0
+      this.turnAt = this.t
+      this.turnDepth = this.d
+      if (this.code === 'CNF' || this.code === 'FIM') {
+        this.turnCycle = this.cycle
+        const hands = this.code === 'FIM' ? 2 : 1
+        this.catchCycle = Math.ceil(this.cycle * hands) / hands
+      }
+      // The loaded hand reverses the body over the first part of the
+      // pivot. An early turn has no contact with the plate.
+      this.v = this.tag && this.finnedDepth ? 0 : -.62
+      this.ears = 0
+      this.stress = 0
+      this.cue(this.tag ? 'tag' : 'turn')
+    } else if (this.phase === 'wall') {
+      this.splits.push(Math.round(this.t * 100) / 100)
+      this.laps++
+      this.phase = 'swim'
+      this.turnAt = this.t
+      this.v = 0
+      this.wallTime = 0
+      this.cue('turn')
+    } else if (this.phase === 'swim' || this.phase === 'static') this.surface()
+  }
+  surface() {
+    if (this.phase === 'protocol' || this.finished) return
+    this.phase = 'protocol'
+    this.finalDrive = this.armDrive ?? this.drive
+    this.v = 0
+    this.drive = 0
+    this.haze = this.deepStrain = 0
+    this.cue('surface')
+    this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm)])
+  }
+  get surfaceTime() {
+    return this.rules.seconds - this.deadline
+  }
+  get surfaceAccepted() {
+    return this.protocol === (this.rules.handOnly ? 2 : 3)
+  }
+  signal(i: number) {
+    if (this.phase !== 'protocol') return
+    // Only the first button exists in the hand-only profile. Ignore keys
+    // bound to absent controls. Protocol numbers describe the visual pose.
+    if (this.rules.handOnly && i !== 0) return
+    if (i !== this.protocol) {
+      this.finish('red', 'The surface signals were out of order.')
+      return
+    }
+    this.cue('good')
+    if (this.rules.handOnly) this.protocol = 1
+    // Keep the face-equipment key active for both independent objects.
+    if (this.protocol === 0 && this.gear.clip && this.clipAt == null) {
+      this.clipAt = this.deadline
+      return
+    }
+    if (this.protocol === 0) this.maskAt = this.deadline
+    if (this.protocol === 1) this.signalAt = this.deadline
+    this.protocol++
+    if (this.surfaceAccepted) {
+      if (this.progress + 0.001 < this.target || (!this.pool && !this.tag))
+        this.finish('yellow', this.pool ? 'Surfaced before the target.' :
+          this.fillStop === 'empty' ? 'Early turn · Mouthfill depleted. Equalization was unavailable.' :
+          this.fillStop === 'missed' ? 'Early turn · No mouthfill charge at the pressure stop.' :
+          'Early turn • no tag returned.')
+      else if (this.faults > 0)
+        this.finish(
+          'yellow',
+          this.sta ? 'Missed a judge check.' : 'Pressure limit exceeded in the simulation.',
+        )
+      else
+        this.finish(
+          'white',
+          this.pool
+            ? 'Target complete. All surface signals accepted.'
+            : 'Tag returned. All surface signals accepted.',
+        )
+    }
+  }
+  finish(card: string, reason: string) {
+    if (this.finished) return
+    this.phase = 'done'
+    this.card = card
+    this.reason = reason
+    this.v = 0
+    const units = this.sta ? 0.2 * this.t : this.pool ? 0.5 * this.d : this.best
+    const penalty =
+      card === 'yellow'
+        ? Math.max(1, Math.round((this.target - this.progress) * (this.pool ? 0.5 : 1))) + this.faults
+        : 0
+    this.points = card === 'red' ? 0 : Math.max(0, Math.floor((units - penalty) * 10) / 10)
+    this.coins =
+      card === 'white'
+        ? Math.round((120 + this.points * 3 + this.energy) * (this.opts.mode === 'Training' ? 1 : 1.4))
+        : card === 'yellow'
+          ? Math.min(95, Math.floor(this.points * 2))
+          : 0
+    // The chart ends at surfacing. Judging has its own clock.
+    if (this.trace.at(-1)[0] !== this.t || this.blackout)
+      this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm), ...this.exposureSample()])
+    this.cue(card)
+  }
+  exposureSample() {
+    return this.haze >= .001 || this.deepStrain >= .001
+      ? [Math.round(this.haze * 1000), Math.round(this.deepStrain * 1000)] : []
+  }
+  tick(dt: number, held: boolean, sustained = held) {
+    if (this.finished || this.phase === 'ready') return
+    this.elapsed += dt
+    if (this.phase === 'count') {
+      const last = Math.ceil(this.count)
+      this.count -= dt
+      if (this.count <= 1e-9) {
+        this.count = 0
+        this.phase = this.sta ? 'static' : this.pool ? 'swim' : 'down'
+        this.trace[0][3] = Math.round(this.bpm)
+        this.v = this.pool ? 0 : 1.15
+        this.cue('top')
+      } else if (Math.ceil(this.count) !== last) this.cue('tick')
+      return
+    }
+    if (this.phase === 'protocol') {
+      updateVitals(this, dt, 0)
+      this.deadline -= dt
+      if (this.deadline <= 1e-9) {
+        this.deadline = 0
+        this.finish('red', 'The ' + this.rules.seconds + '-second surface window expired.')
+      }
+      return
+    }
+    this.t += dt
+    if (this.turnPending && this.t >= 2.34) this.turn()
+    if (this.tagQueued && this.phase === 'plate' && this.atPlateTime >= .11) this.turn()
+    if (this.t - this.trace.at(-1)[0] >= 1)
+      this.trace.push([
+        Math.round(this.t * 100) / 100,
+        Math.round(this.d * 100) / 100,
+        Math.round(this.energy),
+        Math.round(this.bpm),
+        ...this.exposureSample(),
+      ])
+    const elapsed = this.t - this.turnAt
+    const cnf = this.code === 'CNF'
+    const opening = this.openingStroke
+    const ropeTurn = opening && this.code === 'FIM'
+    const fraction = this.cycle % 1
+    // A real kick closes the feet after the pull, even if the button
+    // has just been released. Don't leave a leg bent through a glide.
+    const finishKick = cnf && !opening && !this.settled && fraction > 0 && fraction < kickEnd
+    const request = (held || finishKick) && !this.automatic && !['plate', 'wall'].includes(this.phase)
+    const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
+    // A fin correction can start immediately with the hands at the thighs.
+    // In bifins allow two taps, or a full left-right beat on a held button,
+    // before reaching forward. A tap stays powered after the finger lifts.
+    const trimming = this.finnedDepth && dropping && this.freefall > 0
+    const bifins = this.code === 'CWTB'
+    const holdForReach = bifins ? this.e.period : .96
+    if (!trimming || (!request && this.drive < .25)) {
+      this.trimAt = undefined
+      this.trimHold = 0
+    } else {
+      if (request) this.trimAt ??= this.cycle
+      // Only powered strokes can start a reach. The fins can coast past
+      // two cycles after the second correction without lifting the hands.
+      const repeated = this.trimAt != null && this.cycle - this.trimAt >= (bifins ? 2 : 1)
+      if (repeated && (request || !bifins)) this.trimHold = holdForReach
+      else if (request && sustained) this.trimHold = (this.trimHold || 0) + dt
+      else if (bifins && this.trimHold < holdForReach) this.trimHold = 0
+    }
+    const lowArms = trimming && (this.trimHold || 0) < holdForReach
+    // A change of mind while the arms are folding must first arrest
+    // their momentum. The fully streamlined and parked poses already
+    // have zero hand velocity at the ends of the eased path.
+    const rateOfFold = lowArms || (dropping && !request && this.drive < .25)
+      ? 1 / 1.53 : trimming ? -1 / 1.47 : -1 / .89
+    this.foldSpeed = this.freefall === 0 || this.freefall === 1
+      ? rateOfFold
+      : acceleration(this.foldSpeed ?? 0, rateOfFold, dt, 0.084)
+    this.freefall = clamp(this.freefall + this.foldSpeed * dt)
+    const reloading = this.e.style === 'pull' && this.afterFall > 0
+    const active = request && !ropeTurn && (trimming || this.freefall < (reloading ? .147 : .27))
+    const restart = this.settled && active
+    if (active) this.settled = false
+    // Unroll during the pivot and load the first sweep as the legs
+    // extend. Keep the phase continuous even for a mid-stroke early turn.
+    const resistance = this.kickLoad
+    const release = unfoldKick(elapsed)
+    const kick = cnf ? this.kickAccent : resistance * release
+    const tempo = 1 + kick * (cnf ? .19 : this.e.style === 'mono' ? 0.64 : 0.78)
+    const pivot = cnf ? 1 : 1 - resistance * (1 - release) * smooth(elapsed / 0.42)
+    // The coast lasts the same fraction of a cycle for a quick tap.
+    this.drive = acceleration(this.drive, active ? 1 : 0, dt, active ? 0.23 / Math.sqrt(tempo) : 0.45 / tempo)
+    // The shoulders cannot reverse direction at the instant a player
+    // re-presses during recovery. Keep the plant and speed in simulation
+    // time, but carry the motion of the hands through that change in load.
+    if (this.e.style === 'pull' || this.e.style === 'bare') {
+      // Both hands are parked by the thighs during freefall. Let the
+      // first catch after it load in time to meet the planted station.
+      if (this.freefall > 0.26) this.afterFall = 0.58
+      this.afterFall = Math.max(0, (this.afterFall || 0) - dt)
+      // Unfold the next pulling arm on the approach to the rope. By
+      // the time the kick clock restarts, the palm is already moving.
+      const reaching = reloading && request && (this.settled || active)
+        ? 0.41 * smooth((0.86 - this.freefall) / 0.59)
+        : 0
+      this.armMomentum = acceleration(
+        this.armMomentum ?? 0,
+        Math.max(reaching, this.drive),
+        dt,
+        0.212 - (reloading ? 0.145 * smooth(this.afterFall / 0.19) : 0),
+      )
+      const contact = this.e.style === 'bare' ? smooth((this.armMomentum - 0.055) / 0.115) : 1
+      this.armDrive = this.armMomentum * contact
+    }
+    const power = this.drive
+    const entryRate = this.pool && !this.sta ? smooth((this.pushTime - .57) / .29)
+      : !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
+    // The tuck carries momentum from the hand turn. Full fin thrust
+    // arrives with the first visible sweep, after the knees open.
+    const motor = ropeTurn ? 0 : power * entryRate * (0.45 + 0.55 * pivot)
+    let effortPower = motor * (1 + 0.36 * kick)
+    if (this.code === 'FIM') {
+      // The recovering arm still costs a little effort during the coast.
+      effortPower *= .42 + 1.55 * linePull(this.cycle)
+    }
+    if (cnf) {
+      const exertion = opening ? .47 + .94 * turnKick(elapsed)
+        : .56 + .91 * cnfPull(fraction) + 1.24 * frogKick(fraction) + .36 * cnfRecovery(fraction)
+      effortPower *= exertion
+    }
+    this.load = clamp(
+      this.load + dt * (effortPower * (0.026 + 0.006 * (this.gear.flex || 0)) * (1 - 0.18 * this.technique) - (1 - motor) * 0.058),
+      0,
+      1,
+    )
+    // Queue a held/tapped first stroke through entry. The stroke clock
+    // starts only when the blade is back in the water.
+    const previousCycle = this.cycle
+    const pull = this.e.style === 'pull'
+    const park = !this.pool || this.e.style === 'bare'
+    const rate = park ? power : Math.min(power * 2, 0.16 + 0.84 * power)
+    if (opening) {
+      // Re-index while folded. Never spend the opening arm pull while
+      // the diver is still inverted or reaching for the tag.
+      this.cycle = mix(this.turnCycle, this.catchCycle, smooth((elapsed - .60) / .32))
+    } else if (pull && !this.settled) {
+      // As the body runs past the grip the elbow must follow the water
+      // speed. Leave time to glide, shortening the pause against load.
+      const f = this.cycle % .5
+      const speed = this.up ? -this.v : this.v
+      const overrun = clamp(speed - .87, 0, .86)
+      const coast = smooth((f - .24) / .065) * (1 - smooth((f - .40) / .08))
+      const opposed = opposingLoad(this.up ? this.b : -this.b)
+      const runout = .29 * smooth((speed - .42) / .42) * (1 - opposed)
+      const pace = 1 + .93 * overrun * (1 - coast) + (.82 * opposed - runout) * coast
+      const next = this.cycle + dt * rate * entryRate * pace / this.e.period
+      this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle * 2) / 2)
+    } else if (!this.settled && cnf) {
+      const glide = smooth((fraction - kickEnd) / .052)
+      const opposed = opposingLoad(this.up ? this.b : -this.b)
+      const pace = (1 + .105 * opposed) * mix(1, glideRate(kick, opposed), glide)
+      const next = this.cycle + dt * rate * entryRate * tempo * pace / this.e.period
+      this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle))
+    } else if (!this.settled) this.cycle += (dt * rate * entryRate * pivot * tempo) / this.e.period
+    if (!active && !this.settled && power < 0.025) {
+      // At rest, park a breaststroke in extension or the next FIM hand at
+      // the catch. A restart must not depend on how long the glide lasted.
+      this.settled = true
+      if (park && !opening) {
+        const hands = pull ? 2 : 1
+        this.cycle = Math.ceil(this.cycle * hands) / hands
+      }
+    }
+    if (
+      pull &&
+      !this.settled && !ropeTurn &&
+      (restart || previousCycle === 0 || (this.up && previousCycle === this.catchCycle) ||
+        Math.floor(2 * this.cycle) > Math.floor(2 * previousCycle))
+    ) {
+      // A new hand loads the line at each half-cycle. Keep its catch in
+      // metres, independent of changing body speed or pressure stops.
+      this.plantDepth = this.d
+    }
+    if (this.sta) {
+      this.focus = clamp(this.focus + dt * ((held ? 0.17 : -0.093) + 0.046 * Math.sin(this.t * 0.33)))
+      const good = Math.abs(this.focus - 0.5) < 0.19
+      if (good) this.quality += dt
+      if (this.t >= this.checkAt) {
+        this.checkAt += 25
+        this.check = 9
+        this.cue('eq')
+      }
+      if (this.check > 0) {
+        this.check -= dt
+        if (this.check <= 0) {
+          this.faults++
+          this.energy -= 6
+          this.cue('warning')
+        }
+      }
+      this.burn = (good ? 0.125 : 0.36) * (1 - (this.gear.eff || 0)) * this.reserveScale * (1 - 0.08 * this.technique)
+      this.energy -= dt * this.burn
+      updateVitals(this, dt, 0)
+      if (this.t >= this.target) {
+        this.t = this.target
+        this.surface()
+      }
+    } else {
+      const previousDepth = this.peakDepth
+      this.motion(dt, motor, kick)
+      if (this.finished) return
+      if (!this.pool) this.peakDepth = Math.max(this.peakDepth, this.d)
+      const lift = this.code === 'NLT' || this.code === 'SKA'
+      // The wall impulse costs effort even with the stroke button up.
+      const pushing = this.phase === 'swim' && this.pushTime >= 0 && this.pushTime < .4
+      const effort = pushing ? .91 : lift ? effortPower * 0.15 : effortPower
+      updateExposure(this, dt)
+      // A static grip can cost effort without generating any thrust.
+      // Fade in as the last stroke dies away, independently of the
+      // simulated pressure strain of being late on a deep turn.
+      const brace = this.phase === 'plate'
+        ? Math.abs(this.braceLoad) * smooth(this.atPlateTime / .8) : 0
+      updateVitals(this, dt, this.recover || this.automatic ? 0 : effort + .32 * brace)
+      if (this.recover) {
+        this.burn = 0
+        this.wallTime += dt
+        this.energy = clamp(this.energy + dt * 4.2, 0, 100)
+      } else {
+        const base = this.sprint ? 1.25 : 0.228
+        const work = this.automatic
+          ? 0.04
+          : (0.245 * effort * this.e.cost * (1 + this.load * 0.55) + 0.044 * effort ** 2)
+        const drain = base + work * (1 - this.technique * 0.2)
+        const cold = clamp((23 - this.temperature) / 8)
+        const thermal = (this.gear.neoprene || 0) * (0.015 - 0.1 * cold)
+        const scale = (1 - (this.gear.eff || 0) + thermal) * (1 + (this.site.current || 0) * 0.25)
+        // EQ stops and stalled deep turns are accounted for separately.
+        // A normal glide and the perception effect itself cost nothing extra.
+        const strain = 0.12 * this.tension
+        const delay = .78 * this.deepStrain
+        const grip = .089 * brace
+        // The new depth cost follows the metres actually gained. It applies
+        // to freefall, sleds and slipping past a tag. Revisiting the same
+        // depth never incurs another charge or increases the scored result.
+        const descent = this.fitness ? 0.30 * (this.peakDepth - previousDepth) : 0
+        this.depthCost += descent * this.reserveScale
+        this.strainCost += dt * strain * this.reserveScale
+        this.deepCost += dt * delay * this.reserveScale
+        this.braceCost += dt * grip * this.reserveScale
+        if (!this.automatic) this.strokeCost += dt * (drain - base) * scale * this.reserveScale
+        this.burn = (drain * scale + strain + delay + grip + 0.22 * (this.lane?.penalty || 0) +
+          (dt > 0 ? descent / dt : 0)) * this.reserveScale
+        this.energy -= dt * this.burn
+        if (!pushing && (this.lineGlide || (power < 0.18 && Math.abs(this.v) > 0.46))) this.glide += dt
+      }
+    }
+    if (this.energy <= 0) {
+      this.energy = 0
+      this.blackout = true
+      this.failurePhase = this.phase
+      this.finish('red', 'Simulated blackout. The safety team stopped the dive when the reserve ran out.')
+    } else if (this.phase === 'plate' && this.plateRemaining <= 0) {
+      this.intervention = true
+      this.failurePhase = 'plate'
+      this.finish('red', 'Safety team intervention. The diver stayed at the deep plate without turning.')
+    }
+  }
+  motion(dt: number, power: number, kick = 0) {
+    if (this.phase === 'plate' || this.phase === 'wall') return
+    if (this.phase === 'swim' && this.pushTime - dt < .4) {
+      // No distance on the clock during the pivot. Integrate the actual
+      // extension curve so a short tap can't fire the swimmer off the wall.
+      const u = clamp(this.pushTime / .4)
+      const peak = this.sprint ? 2.68 : this.laps ? 2.55 : 2.28
+      this.v = peak * smooth(u)
+      this.d = 50 * this.laps + .4 * peak * u ** 3 * (1 - .5 * u)
+      if (this.pushTime <= .4) return
+      dt = Math.min(dt, this.pushTime - .4)
+    }
+    const thrust = this.maxSpeed,
+      dir = this.up ? -1 : 1
+    let force, resistance
+    if (this.code === 'CNF' && power) {
+      const f = this.cycle % 1
+      const pivot = this.up && this.t - this.turnAt < 1.65
+      const catchForce = pivot ? 0 : cnfPull(f)
+      const legForce = pivot ? turnKick(this.t - this.turnAt) : frogKick(f)
+      // Two distinct accelerations, with no thrust at the hips or in
+      // streamline. The opening kick drives out of the tuck. Recovery
+      // presents a larger cross-section than either gliding posture.
+      // Shortening the glide must not multiply the average force that
+      // a diver can sustain against heavy ballast. Account for the time
+      // removed from each cycle. The launch is an independent impulse.
+      const rate = glideRate(kick, opposingLoad(this.up ? this.b : -this.b))
+      const duration = pivot ? 1 : .83 + .17 / rate
+      force = power * thrust ** 2 * duration * (2.43 * catchForce * (1 + .21 * kick) +
+        (pivot ? 3.52 : 4.03) * legForce * (1 + .42 * kick))
+      resistance = .48 + power * (pivot ? .53 :
+        .56 * catchForce + .51 * legForce + 1.09 * cnfRecovery(f))
+    } else if (this.code === 'FIM') {
+      // Only the arm drawing past a fixed grip supplies thrust. Through
+      // the release, reach and glide the swimmer has just drag and lift.
+      const draw = linePull(this.cycle)
+      force = power * thrust ** 2 * 3.82 * draw
+      resistance = .50 + power * (.28 + .76 * draw)
+    } else {
+      const phi = this.cycle * 2 * Math.PI
+      const rhythm = this.e.style === 'bare'
+        ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
+        : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
+      // Sharpen the catch as the blade loads. Keep the mean thrust
+      // separate from the extra work charged to fatigue and reserve.
+      const sweep = kick ? -Math.cos(2 * phi) : 0
+      const pulse = 0.24 * rhythm + kick * (this.e.style === 'mono'
+        ? 0.22 * sweep : 0.34 * sweep - 0.17 * rhythm)
+      force = power * thrust * thrust * (1 + kickThrust * kick) * (1 + pulse)
+      // Less frontal area in a glide. Quadratic drag still opposes motion,
+      // so the last stroke coasts through neutral and lift builds naturally.
+      resistance = this.pool ? 0.92 * (1 + (this.lane?.penalty || 0)) : mix(0.48, 1, power)
+    }
+    // Use the actual velocity, including during a backslide. Merely
+    // turning around cannot change the direction of the water's force.
+    const relative = Math.sqrt(this.v * this.v + this.crossflowSquared)
+    const drag = this.v * relative * (1 - (this.gear.glide || 0)) * resistance
+    let dv = (dir * force + this.b - drag) * 0.74
+    // Carry entry momentum through the pike, including a tap-only start.
+    if (this.phase === 'down' && !this.automatic && this.t < 1.8) {
+      const impulse = 1 - smooth((this.t - 1.05) / 0.75)
+      dv = mix(dv, (1.31 - this.v) * 2.9, impulse)
+    }
+    if (this.automatic) dv = (1.93 - this.v) * 2.7
+    if (this.up && (this.code === 'NLT' || this.code === 'SKA')) {
+      const rate = this.code === 'NLT' ? 1.94 : 1.53
+      dv = mix(dv, (-rate - this.v) * 2, power)
+    }
+    if (this.pool) dv += drag * 0.37 * (1 - power)
+    if (this.up && this.tag && this.finnedDepth) {
+      const pivot = this.t - this.turnAt
+      if (pivot < .52 + dt) {
+        // Integrate the impulse analytically so a brief frame stall or
+        // a faster display cannot change the push off the rope.
+        dv -= .62 * (smooth(pivot / .52) - smooth((pivot - dt) / .52)) / dt
+      }
+    }
+    const incoming = this.v
+    this.v = clamp(incoming + dt * dv, -2.6, 2.9)
+    if (this.phase === 'down') {
+      // Assist handles ordinary EQ taps only. Charging the single
+      // mouthfill is an explicit player action, even on a sled.
+      const pressure = Math.log(this.pressure)
+      if (this.fillTime != null) this.spendFill(pressure)
+      this.ears = this.pressureLoad(pressure)
+      if (this.ears >= 0.76 && this.assist && !this.eqLocked) this.equalize()
+      if (this.ears >= 1) {
+        this.tagQueued = false
+        this.v = 0
+        this.stress += dt
+        if (this.stress > 4.5) {
+          this.faults++
+          this.cue('warning')
+          this.turn()
+        }
+        return
+      }
+      // A cleared final-step stop is already at the tag. Keep contact
+      // for this step even if the avatar would otherwise float back up.
+      if (this.d >= this.target) this.v = 0
+      if (this.finnedDepth && this.v > 0) {
+        // Brake against the support arm as the plate comes into reach.
+        // v² = 2as sets a stopping envelope, without imposing a minimum
+        // speed on a passive glide or moving through a pressure stop.
+        const gap = this.target - this.d
+        // Use momentum *before* this frame's propulsion. A strong kick
+        // mustn't bypass the brake unless contact is already inevitable.
+        const brake = 1.25
+        if (gap > (incoming - brake * dt) * dt)
+          this.v = Math.min(this.v, Math.sqrt(2 * brake * gap))
+      }
+      // A missed start used to pin the athlete upside down at one metre.
+      // Give a new stroke time to catch, then carry the drift into a turn.
+      if (
+        this.v < 0 &&
+        this.t > 2.25 &&
+        (this.d < 1.66 || (this.v < -0.24 && this.d < 2.55 && this.drive < 0.1))
+      ) {
+        this.drifted = true
+        this.turn()
+        return
+      }
+    }
+    this.d += dt * this.v
+    // A turn ends the descent. Negative lift can still carry the diver
+    // back down, but crossing the early-turn point would bypass every
+    // pressure check and give credit for depth gained without EQ.
+    if (this.up && !this.tag && this.turnDepth != null && this.d > this.turnDepth) {
+      this.d = this.turnDepth
+      this.intervention = true
+      this.failurePhase = this.phase
+      this.finish('red', 'Safety team intervention. The diver sank back to the early turn depth.')
+      return
+    }
+    if (this.phase === 'down' && this.deepEvent) {
+      // Resolve depletion at the new position before handing out a tag
+      // or accepting keyboard input between two simulation ticks.
+      this.d = Math.min(this.target, this.d)
+      if (this.fillTime != null) this.spendFill(Math.log(this.pressure))
+      if (this.eqLocked) {
+        this.v = 0
+        this.ears = 1
+        this.best = Math.max(this.best, this.d)
+        return
+      }
+    }
+    if (this.phase === 'swim') {
+      this.d = clamp(this.d, 0, this.target)
+      if (this.d >= this.target) {
+        this.surface()
+      } else if (this.d >= (this.laps + 1) * 50) {
+        this.d = (this.laps + 1) * 50
+        this.phase = 'wall'
+        this.v = 0
+        this.cue('tag')
+      }
+    } else {
+      // After tagging, the plate is beside the diver. A failed push-off
+      // sinks until the line stop takes the load or the fins meet the floor.
+      // The unilateral constraint can arrest a fall but never propel a kick.
+      const bottom = this.up && this.tag ? this.rig.bottom : this.target
+      this.d = clamp(this.d, 0, bottom)
+      if (this.up && this.d >= bottom && this.v > 0) this.v = 0
+      if (this.atBottomStop) {
+        this.heldAtBottom += dt
+        if (this.stopRemaining <= 0) {
+          this.intervention = true
+          this.failurePhase = this.phase
+          this.finish('red', 'Safety team intervention. The diver could not leave the ' + this.rig.stop + '.')
+          return
+        }
+      } else this.heldAtBottom = 0
+      if (this.phase === 'down' && this.d >= this.target) {
+        this.v = 0
+        // The final fraction of a metre can cross an EQ threshold even
+        // with charge remaining. Resolve it at contact before awarding
+        // the plate. Otherwise an early turn could collect the tag.
+        this.ears = this.pressureLoad(Math.log(this.pressure))
+        if (this.ears < 1) {
+          this.phase = 'plate'
+          if (this.finnedDepth) {
+            // Both legs are already trailing straight behind the grip.
+            // Park here so a powered arrival never spends half a cycle
+            // of the first ascent kick during the tag.
+            this.cycle = Math.ceil(this.cycle)
+            this.settled = true
+          }
+          this.cue('plate')
+        } else this.tagQueued = false
+      } else if (this.phase === 'down' && !this.canQueueTag) {
+        this.tagQueued = false
+      } else if (this.up && this.d <= 0) this.surface()
+    }
+    if (!this.up) this.best = Math.max(this.best, this.d)
+    // A badly mismatched rig can pin a swimmer at a force equilibrium.
+    // Detect lack of net progress over multiple full strokes, never a
+    // pause, a pressure stop, a turn, or an intentional glide.
+    if (this.pool || this.sled || power < 0.85 || this.t - this.turnAt < 1.2 ||
+        this.ears >= 1 || (this.phase !== 'down' && !this.up)) {
+      this.stalled = 0
+    } else {
+      const progress = dir * this.d
+      if (!this.stalled || progress >= this.lastAdvance + 0.35) {
+        this.lastAdvance = progress
+        this.stalled = 0
+      }
+      this.stalled += dt
+      if (this.stalled >= 6) {
+        this.intervention = true
+        this.failurePhase = this.phase
+        this.finish('red', 'Safety team intervention. The diver stopped advancing under full effort on the ' +
+          (this.up ? 'ascent' : 'descent') + '. Review Suit & weights before retrying.')
+      }
+    }
+  }
+}

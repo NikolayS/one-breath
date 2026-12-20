@@ -8,15 +8,15 @@ Use the same comparison when building or changing a location, a piece of equipme
 2. Identify what should stay constant. Examples include the ends of a pier, the height of a reef lip, the depth of a ledge or the span of a blade. Label assumptions about locations, lighting, current, tide, vegetation and season. Keep weather readings separate from survey measurements.
 3. Use metres in the scene. Share the geometry between shop and water when possible. Check the athlete's fit, the moving camera, reflections, the game's line limits and the collision boundary together.
 4. Compare the same frames before and after. Use the visual review sheet below, daylight and low light, a wide screen and portrait, shallow and deep targets. Inspect shore joins through a full turn. Check hand release, the first stroke, a turn and reattachment in motion. A measurement can pass while a pose still looks wrong.
-5. Add repeatable checks for the dimensions and failure cases. Put concise player-facing observations, source links and the limits of the reconstruction in [field-study.js](../docs/field-study.js) or the [equipment catalog](../docs/equipment.js). Run the checks below and verify both the game and the standalone guide.
+5. Add repeatable checks for the dimensions and failure cases. Put concise player-facing observations, source links and the limits of the reconstruction in [field-study.ts](../src/field-study.ts) or the [equipment catalog](../src/equipment.ts). Run the checks below and verify both the game and the standalone guide.
 
 ## Tools
 
 Run these in the project root.
 
 ```sh
-npm run --silent study > /tmp/one-breath-study.tsv
-python3 qa/preview.py 5099
+bun run --silent study > /tmp/one-breath-study.tsv
+bun run preview 5099
 ```
 
 Open the [review sheet](http://127.0.0.1:5099/qa/critique.html?site=31&mode=Arm&target=10&core=1). Choose a site, target, sequence and lighting, then press **Render**. Expand **Field study** for the sources behind the current frames. The gear selector looks up a reference. The **CORE buoy** checkbox changes the rendered equipment. Click any frame to enlarge it.
@@ -38,7 +38,7 @@ The inventory covers all real-world locations and every gear entry. A site sourc
 
 [Scuba Seekers Dahab](https://scubaseekers.com/diving-blue-hole-dahab-egypt/) describes shifting light in the Blue Hole and the abrupt view into open blue beyond the Arch. Those are the visual cues to look for in [the untimed swim](https://nikolays.github.io/one-breath/#arch). The shape of the wall, the growth on it and the camera path are artistic reconstructions.
 
-Start Cruise, then switch between the chase, first-person and side cameras. Check the wrists, blade and hood through a full stroke, then reverse direction and watch the shadows on the roof. The wall should have broken ledges with no radiating ribs. The small outcrops should meet real triangles on the rock. The [automated check](arch.mjs) traces that contact, checks the view of the hood after launch, and measures changes in speed during the kick and glide.
+Start Cruise, then switch between the chase, first-person and side cameras. Check the wrists, blade and hood through a full stroke, then reverse direction and watch the shadows on the roof. The wall should have broken ledges with no radiating ribs. The small outcrops should meet real triangles on the rock. The [automated check](arch.ts) traces that contact, checks the view of the hood after launch, and measures changes in speed during the kick and glide.
 
 For the 5.56 to 5.57 comparison, we held the original camera and swimmer motion fixed at 840 × 480 on High. Across eight views, average frame cost fell from 64.8 to 54.0 ms. With the new movement and camera at 390 × 812, the average across seven moments fell from 43.0 to 37.2 ms. Each comparison used the median of six synchronized frame times per view, alternating builds. These are Chromium software rendering measurements. A phone viewport does not measure a phone's GPU.
 
@@ -58,8 +58,8 @@ After editing gear, run the local preview above, open [the studio sheet](http://
 
 ## Checks
 
-- `npm test` includes mesh measurements, source coverage, salinity ranges, line placement, hand contact, monofin geometry and attached reef life.
-- `npm run motion` checks entry framing, orbit clearance, stroke continuity, surface recovery and replays.
-- `npm run guide` and `npm run offline` build the standalone versions.
+- `bun run test` includes mesh measurements, source coverage, salinity ranges, line placement, hand contact, monofin geometry and attached reef life.
+- `bun run motion` checks entry framing, orbit clearance, stroke continuity, surface recovery and replays.
+- `bun run guide` and `bun run offline` build the standalone versions.
 
 The scenes are entertainment. They cannot establish a route, an access right, current conditions or a safe depth.

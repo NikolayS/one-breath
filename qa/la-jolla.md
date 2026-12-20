@@ -37,7 +37,7 @@ The numerical base is the [NOAA National Geophysical Data Center’s San Diego, 
 
 ## Repeatable checks
 
-Run `node qa/la-jolla.mjs`, `node qa/depth-map.mjs` and `node qa/destinations.mjs` from the project root. These cover the two geometry quality settings, 15 line configurations, orientation against independent DEM samples, plate clearance and animal paths.
+Run `bun qa/la-jolla.ts`, `bun qa/depth-map.ts` and `bun qa/destinations.ts` from the project root. These cover the two geometry quality settings, 15 line configurations, orientation against independent DEM samples, plate clearance and animal paths.
 
 On a local HTTP server, use the [coastal endurance test](coasts.html?ids=30,31,70&seconds=8&orbit) for all three sites. Check the [Cove](critique.html?site=30&mode=Depth&target=15), [Shores](critique.html?site=31&mode=Plate&target=10) and [offshore wall](critique.html?site=70&mode=Arm&target=10) in both wide and portrait framing. Add `&phone=1` for the latter. The Coast and Joins modes isolate the environment and omit the foreground actors. Arm includes the moving birds, boat and swimmers.
 

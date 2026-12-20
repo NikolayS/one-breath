@@ -72,20 +72,26 @@ No account required. Progress, credits and replays stay in your browser. [Full c
 
 ## 🛠 Run locally
 
-Use a WebGL 2 browser. The game ships with Three.js and its assets. With Node.js, npm and Python 3 installed, run the following from the repository root.
+Use a WebGL 2 browser. The game ships with Three.js and its assets. The game and field guide are written in **TypeScript**. Install [Bun](https://bun.sh/) for local development, then run these commands from the repository root.
 
 ```sh
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
-Open [localhost on port 5088](http://127.0.0.1:5088/). You can also serve [docs/](docs/) with any static HTTP server.
+Open [the local game](http://127.0.0.1:5088/) or [field guide](http://127.0.0.1:5088/guide/). Reload after editing [src/](src/). GitHub Pages serves the compiled [docs/](docs/) folder directly.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Checks gameplay, scoring, equipment, records and navigation |
-| `npm run motion` | Checks the skeleton, equipment fit, cameras and animation transitions |
-| `npm run offline` | Builds the standalone game in `One-Breath.html` |
-| `npm run guide` | Builds the searchable `One-Breath-Field-Guide.html` |
+| `bun run typecheck` | Checks TypeScript across the game, guide, tools and tests |
+| `bun run build` | Generates the two browser bundles and updates their cache keys |
+| `bun run check:build` | Verifies the published files match the TypeScript source |
+| `bun run preview` | Serves the [visual review tools](http://127.0.0.1:5091/qa/critique.html) |
+| `bun test` | Runs all 57 gameplay and motion checks |
+| `bun run test` | Checks gameplay, scoring, equipment, records and navigation |
+| `bun run motion` | Checks the skeleton, equipment fit, cameras and animation transitions |
+| `bun run offline` | Builds the standalone game in `One-Breath.html` |
+| `bun run guide` | Builds the searchable `One-Breath-Field-Guide.html` |
 
 [Development checks](HANDBOOK.md#development-checks) · [Field studies](HANDBOOK.md#field-studies) · [Report an issue](https://github.com/NikolayS/one-breath/issues)
 

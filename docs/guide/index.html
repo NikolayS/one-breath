@@ -33,26 +33,6 @@
         connection. The guide is a snapshot and cannot establish real-world access or dive conditions.
       </p>
     </main>
-    <script type="importmap">
-      {"imports": {
-        "../gear-catalog.js": "../gear-catalog.js?v=85",
-        "../equipment.js": "../equipment.js?v=85",
-        "../research.js": "../research.js?v=89",
-        "../portraits.js": "../portraits.js?v=88",
-        "../records.js": "../records.js?v=78",
-        "../cnf.js": "../cnf.js?v=79",
-        "../engine.js": "../engine.js?v=88",
-        "../routes.js": "../routes.js?v=85",
-        "../progression.js": "../progression.js?v=78",
-        "../world.js": "../world.js?v=80",
-        "../destinations.js": "../destinations.js?v=87",
-        "../field-study.js": "../field-study.js?v=87"
-      }}
-    </script>
-    <script type="module">
-      import { data, mountGuide } from './content.js?v=5.70.1'
-      import { recordNotes } from '../records.js'
-      mountGuide(data, recordNotes)
-    </script>
+    <script type="module" src="../build/guide.js?v=1f22548ef16ae9d7"></script>
   </body>
 </html>

@@ -1,0 +1,388 @@
+import * as T from 'three'
+import { mesh, common, vertex } from './ocean.ts'
+import { smooth } from './engine.ts'
+import { coastalDepth } from './bathymetry.ts'
+import { seaLion } from './sea-lion.ts'
+
+const { PI, sin, cos, pow, hypot } = Math
+const tau = 2 * PI
+
+// The swell propagates through stipes, floats and blades together. The local
+// flex term starts at zero at the petiole and increases towards the tip.
+const surge =
+  `
+  uniform float t;
+  attribute vec2 blade;
+  varying float hue;
+` +
+  vertex.replace(
+    'P=(modelMatrix*p).xyz;',
+    `
+  hue=blade.y;
+  float freeEnd=blade.x*blade.x;
+  #ifdef LA_JOLLA
+    if(hue<0.) freeEnd*=.12;
+  #endif
+  float surge=.73*t+p.z*.22+.32*p.y;
+  float drag=.44*sin(surge)+.21*sin(.49*t+.15*p.x-p.y*.31);
+  float crossFlow=.24*sin(.55*t+p.y*.38+p.x*.31);
+  float bend=sin(2.8*t+3.4*p.z+3.2*p.y-3.8*blade.x);
+  float height=smoothstep(-BOTTOM,-BOTTOM+6.,p.y);
+  p.x+=drag*height+freeEnd*(.17*sin(surge)+.05*bend);
+  p.z+=crossFlow*height+freeEnd*(.13*cos(surge)+.055*bend);
+  p.y+=freeEnd*(.105*bend+.19*cos(surge)+.045*uv.y*sin(5.3*t+p.z*4.));
+  #ifdef LA_JOLLA
+    p.y=min(p.y,-.111+.018*cos(t+position.x));
+  #endif
+  n.y-=.16*height*cos(surge)*n.x;
+  n.x+=freeEnd*.34*bend*n.y;
+  P=(modelMatrix*p).xyz;`,
+  )
+
+const frond =
+  common +
+  `
+  varying vec3 P,N;
+  varying vec2 vUv;
+  varying float hue;
+  void main(){
+    vec3 n=normalize(N);
+    vec3 v=normalize(cameraPosition-P);
+    if(dot(n,v)<0.) n=-n;
+    float side=abs(vUv.y);
+    float margin=smoothstep(.74,.99,side);
+    float midrib=1.-smoothstep(.015,.1,side);
+    float tissue=noise(P.xz*3.7+P.y*.71);
+    float veins=sin(vUv.x*102.-side*4.);
+    vec3 leaf=mix(vec3(.34,.27,.063),vec3(.82,.61,.119),hue);
+    leaf*=.77+.36*tissue+.18*midrib+.068*veins+.27*margin;
+    vec3 sun=normalize(vec3(-.47,1.,.31));
+    float transmission=max(0.,dot(-n,sun));
+    float wrap=clamp(.53+.47*dot(n,sun),0.,1.);
+    float shine=pow(max(dot(reflect(-v,n),sun),0.),23.);
+    float surface=exp(min(0.,P.y)*.046);
+    float caustics=caustic(P);
+    float light=surface*(.36+.45*wrap+.47*caustics);
+    vec3 col=leaf*(vec3(.35,.57,.51)+vec3(.86,1.04,.88)*light);
+    col+=surface*vec3(.57,.39,.065)*transmission*(.49+.53*tissue+.3*margin);
+    #ifdef LA_JOLLA
+      // Corrugated golden blades, brighter air bladders and the olive
+      // understorey all belong to a single batch.
+      if(hue<0.) col=vec3(.19,.27,.078)*(.74+tissue*.48+.48*light);
+      else if(hue>1.) col=vec3(.86,.55,.093)*(.51+.82*light+.19*wrap);
+      else {
+        float ribs=sin(45.*vUv.y+7.*vUv.x+3.9*tissue);
+        float pale=smoothstep(.84,.97,noise(vec2(189.*vUv.x,24.*vUv.y)));
+        float sunward=smoothstep(.21,.97,dot(-v,sun));
+        col*=.94+.073*ribs;
+        col+=vec3(.32,.34,.23)*pale*(1.-smoothstep(1.,5.5,length(cameraPosition-P)));
+        col+=vec3(.81,.63,.16)*sunward*surface*(.34+.47*tissue+.15*ribs);
+      }
+    #endif
+    col+=vec3(.69,.92,.84)*shine*.24*surface;
+    col*=1.-.7*dusk;
+    if(dusk>.42) col+=lamp(P)*leaf*(.67+.33*abs(dot(n,v)));
+    // Thin fronds catch the backlight much farther out than opaque rock.
+    float path=max(0.,length(cameraPosition-P)-1.);
+    float fogAmount=1.-exp(-pow(path*fog*.67,1.63));
+    vec3 water=deep(-v)*(1.-.77*dusk);
+    #ifdef LA_JOLLA
+      // Keep the blades luminous at the surface. Deep stipes lose the
+      // orange-red component, and the same shafts cross plant and rock.
+      col*=mix(vec3(1.),vec3(.48,.78,.94),smoothstep(2.,18.,-P.y));
+      col*=.82+.38*sunPatch(P);
+      gl_FragColor=vec4(mix(col,water,fogAmount)+scatterLight(-v,path+1.),1.);
+    #else
+    gl_FragColor=vec4(mix(col,water,fogAmount),1.);
+    #endif
+  }`
+
+// Measure each transformed boulder once before visibility culling changes
+// the draw list. The camera needs clearance over both the lens and the
+// sight line. Keep these bounds out of the simulated bathymetry.
+function cameraRail(rocks) {
+  const vertices = rocks.geometry.attributes.position
+  const matrix = new T.Matrix4(), p = new T.Vector3()
+  const caps = []
+  let ceiling = -Infinity
+  for (let i = 0; i < rocks.count; i++) {
+    rocks.getMatrixAt(i, matrix)
+    const { x, z } = p.setFromMatrixPosition(matrix)
+    let top = -Infinity, radius2 = 0
+    for (let k = 0; k < vertices.count; k++) {
+      p.fromBufferAttribute(vertices, k).applyMatrix4(matrix)
+      top = Math.max(top, p.y)
+      radius2 = Math.max(radius2, (p.x - x) ** 2 + (p.z - z) ** 2)
+    }
+    caps.push({ x, z, top: top + .24, radius: Math.sqrt(radius2) })
+    ceiling = Math.max(ceiling, top + .24)
+  }
+  return (eye, aim) => {
+    const y = eye.y, low = Math.min(y, aim.y)
+    if (low > ceiling) return
+    const dx = eye.x - aim.x, dz = eye.z - aim.z
+    const span = Math.max(.01, hypot(dx, dz))
+    for (const { x, z, top, radius } of caps) {
+      if (top <= low) continue
+      const u = x - aim.x, v = z - aim.z
+      const along = (dx * u + dz * v) / span
+      const t = Math.max(0, Math.min(1, along / span))
+      const miss = hypot(u - t * dx, v - t * dz) - radius
+      if (miss >= 1) continue
+      // Raise the lens gradually over the last metre of approach.
+      const edge = along + (top > aim.y ? -radius : radius)
+      const fraction = Math.max(.15, Math.min(1, edge / span))
+      const required = aim.y + (top - aim.y) / fraction
+      eye.y = Math.max(eye.y, y + (required - y) * smooth(1 - miss))
+    }
+  }
+}
+
+// Broken ledges slope down toward the blue. Keep the plate clear and place
+// each rock on the same terrain sampled by the ground vertices.
+function reef(world, rng, bottom) {
+  const { scene, sea, low, dive } = world
+  const mat = sea.reefMaterial()
+  const cove = dive.site.id === 30
+  if (cove) {
+    // A continuous upward-facing height field and closed rock meshes.
+    // Their reverse faces are behind the surface of the stone.
+    mat.side = T.FrontSide
+    mat.defines.COVE_FLOOR = 1
+    // All of this patch lies well below the surface. It never needs
+    // to refract a view of the land or sample the reflection atlas.
+    sea.rimMaterials?.delete(mat)
+  }
+  function height(x, z) {
+    const r = hypot(x, z)
+    const bank = smooth((r - 2.5) / 4)
+    return (
+      (cove ? -coastalDepth(30, dive.target, x, z) : -bottom) +
+      0.26 +
+      0.18 * sin(x * 1.75 + z) +
+      0.07 * cos(3.7 * z - x) +
+      bank * (0.91 + 0.87 * cos(z * 0.92 + x * 0.51) + 0.42 * sin(x * 1.83 + z * 2.2)) -
+      (cove ? 0 : 5 * smooth((r - 9) / 8))
+    )
+  }
+  const count = low ? 76 : 132
+  const ground = new T.PlaneGeometry(40, 40, count, count)
+  ground.rotateX(-PI / 2)
+  const p = ground.attributes.position
+  for (let j = 0; j < p.count; j++) p.setY(j, height(p.getX(j), p.getZ(j)))
+  // Bake contact under each boulder into the unused terrain UV channel.
+  // Only visit the handful of vertices inside each stone's footprint.
+  const shade = ground.attributes.uv
+  if (cove) for (let j = 0; j < p.count; j++) shade.setX(j, 1)
+  ground.computeVertexNormals()
+  mesh(scene, ground, mat, 0, 0, 0).userData.sceneryMargin = .02
+  const geo = new T.IcosahedronGeometry(1, low ? 1 : 2)
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i)
+    const ripple = 1 + 0.17 * sin(x * 6 + y * 4) * cos(z * 5 + x * 3) + 0.065 * cos(y * 15 - x * 4)
+    pos.setXYZ(i, x * ripple, y * ripple, z * ripple)
+  }
+  geo.computeVertexNormals()
+  if (cove) {
+    // This material reads UV.x as exposure on both meshes. Bake it
+    // before instancing to avoid a dark longitude seam on each stone.
+    const { uv, normal } = geo.attributes
+    for (let j = 0; j < uv.count; j++)
+      uv.setX(j, .65 + .52 * smooth((normal.getY(j) + .25) / .98))
+  }
+  const rocks = new T.InstancedMesh(geo, mat, low ? 80 : 190)
+  const pivot = new T.Object3D()
+  for (let i = 0; i < rocks.count; i++) {
+    const az = rng() * tau
+    const r = 1.45 + 10 * rng()
+    const x = r * cos(az),
+      z = r * sin(az)
+    const size = (0.17 + 1.35 * pow(rng(), 2)) * (0.33 + 0.67 * smooth((r - 1.4) / 3))
+    pivot.position.set(x, height(x, z) - 0.06, z)
+    pivot.scale.set(size, 0.34 * size + 0.35 * rng() * size, size * (0.65 + 0.57 * rng()))
+    pivot.rotation.set(rng() * 0.38, az + 0.6 * rng(), 0.43 * (rng() - 0.5))
+    pivot.updateMatrix()
+    rocks.setMatrixAt(i, pivot.matrix)
+    if (cove) {
+      const step = 40 / count
+      const reach = 1.7 * size + step
+      const left = Math.max(0, Math.ceil((x + 20 - reach) / step))
+      const top = Math.max(0, Math.ceil((z + 20 - reach) / step))
+      for (let row = top; row <= Math.min(count, (z + 20 + reach) / step); row++)
+        for (let col = left; col <= Math.min(count, (x + 20 + reach) / step); col++) {
+          const k = row * (count + 1) + col
+          const d = hypot(x - p.getX(k), z - p.getZ(k))
+          const contact = smooth((d - .42 * size) / (reach - .42 * size))
+          shade.setX(k, Math.max(.32, shade.getX(k) * (.47 + .53 * contact)))
+        }
+    }
+  }
+  scene.add(rocks)
+  if (cove) world.clearReef = cameraRail(rocks)
+  rocks.userData.sceneryMargin = .02
+  return height
+}
+
+export function kelp(w, rng) {
+  const { sea, scene, low } = w
+  const bottom = w.dive.site.max + 3
+  const ground = reef(w, rng, bottom)
+  const cove = w.dive.site.id === 30
+  if (cove) {
+    w.shoreFloor = (x, z) => -ground(x, z)
+    w.animalPass = seaLion(w)
+  }
+  const positions = [],
+    uv = [],
+    blade = [],
+    indices = []
+  // Each blade has a rolled edge and a raised central vein. The primary
+  // stipe has a triangular cross section to keep it visible from the side.
+  function strip(steps, hue, stipe, path, cols = stipe ? 4 : low ? 2 : 3) {
+    let i = positions.length / 3
+    for (let j = 0; j <= steps; j++) {
+      const a = j / steps
+      for (let k = 0; k < cols; k++, i++) {
+        const side = (2 * k) / (cols - 1) - 1
+        positions.push(...path(a, side))
+        uv.push(a, side)
+        blade.push(stipe ? 0 : a, hue)
+        if (j && k) indices.push(i - cols - 1, i - 1, i, i - cols - 1, i, i - cols)
+      }
+    }
+  }
+  const anchors = []
+  for (let j = 0; j < (low ? 16 : 28); j++) {
+    const az = j * 2.39996 + 0.53
+    const radius = 4.85 + rng() * 6.5
+    let x = -1.5 - Math.abs(cos(az)) * radius,
+      z = sin(az) * radius
+    if (cove) {
+      // Neighbouring stipes emerge in groups from a common rocky patch.
+      if (j % 3 === 2) {
+        x = anchors[j - 1][0] + 0.17 * cos(az)
+        z = anchors[j - 1][1] + 0.19 * sin(az)
+      } else if (j % 5 === 0) {
+        x = -4.08 - 0.95 * rng()
+        z = (rng() - 0.5) * 9
+      }
+      if (Math.abs(z) < 3.2) x = Math.min(-4.15, x)
+      anchors.push([x, z])
+    }
+    const root = ground(x, z) - 0.41
+    const phase = rng() * tau
+    const height =
+      cove && j % 3 === 1 ? -root - 0.15 : -root * (j % 4 === 0 ? 0.38 + 0.36 * rng() : 0.8 + 0.2 * rng())
+    const lean = cove ? -0.93 + 2.42 * rng() : 0.45 + 1.5 * rng()
+    const close = cove && hypot(x, z) < (low ? 6.1 : 8)
+    const sway = cove ? 0.84 + 1.47 * rng() : 0.34
+    const stem = (a) => [
+      x + 0.36 * (sin(height * a * 0.66 + phase) - (cove ? sin(phase) : 0)) + a * lean,
+      root + height * a,
+      z + 0.43 * (cos(height * a * 0.44 + phase) - (cove ? cos(phase) : 0)) + a * sway * sin(phase),
+    ]
+    strip(cove ? 36 : 48, cove ? 0.69 : 0.31, true, (a, k) => {
+      const [X, Y, Z] = stem(a)
+      const r = cove ? 0.012 : 0.018
+      return [X + r * cos(k * PI), Y, Z + r * sin(k * PI)]
+    })
+    let angle = phase
+    for (let h = 0.17; h < height; h += cove ? 0.127 + 0.176 * rng() : 0.19 + 0.19 * rng()) {
+      const [X, Y, Z] = stem(h / height)
+      angle += cove ? 2.49 + 1.17 * rng() : 2.14 + 0.72 * rng()
+      const width = cove ? 0.054 + 0.091 * rng() : 0.044 + 0.069 * rng(),
+        span = cove ? 0.46 + 0.58 * rng() : 0.5 + 1.13 * rng(),
+        twist = 2.07 * rng() - 1
+      const towards = cos(angle),
+        across = sin(angle)
+      const hue = 0.17 + 0.65 * rng()
+      // Each lateral blade has a tiny pear-shaped gas bladder at its base.
+      // Merge it with the frond, and elide the geometry on distant plants.
+      if (close)
+        strip(low ? 3 : 4, 1.12, true, (a, k) => {
+          const r = 0.006 + 0.017 * sin(PI * pow(a, 1.36))
+          return [
+            X + 0.054 * a * towards + r * cos(PI * k),
+            Y + 0.084 * a,
+            Z + 0.054 * a * across + r * sin(PI * k),
+          ]
+        })
+      const lift = cove ? 0.19 + 0.57 * rng() : 0.63
+      const bend = cove ? 0.65 + rng() * 1.7 : 1
+      const steps = cove ? (close ? (low ? 7 : 11) : 6) : low ? 8 : 14
+      strip(
+        steps,
+        hue,
+        false,
+        (a, k) => {
+          const rib = pow(Math.max(0.001, sin(PI * pow(a, 0.83))), 0.7)
+          const edge = k * width * rib * (1 + 0.14 * sin(a * 43 + phase))
+          const roll = twist + a * 1.74 * bend + sin(5 * a + angle) * 0.71
+          const axis = a * span * (0.59 - 0.24 * a + 0.25 * sin(a * 2.2)) + (close ? 0.054 : 0)
+          const wide = edge * cos(roll)
+          return [
+            X + towards * axis + across * wide + (cove ? 0.31 : 0.53) * span * a * a,
+            Math.min(
+              -0.028,
+              Y +
+                (close ? 0.084 : 0) +
+                span * a * (0.9 - lift * a) +
+                edge * sin(roll) +
+                0.052 * a * sin(12 * a + phase) -
+                0.026 * rib * k * k,
+            ),
+            Z + across * axis - towards * wide + twist * a * a * (cove ? 0.32 : 0.52),
+          ]
+        },
+        cove && !close ? 2 : undefined,
+      )
+    }
+  }
+  if (cove) {
+    // Short blades on the irregular reef, separate from the tall canopy.
+    for (let j = 0; j < (low ? 54 : 112); j++) {
+      const az = rng() * tau,
+        r = 2.1 + 6.7 * rng()
+      const x = r * cos(az),
+        z = r * sin(az)
+      const y = ground(x, z) - 0.037
+      for (let i = 0; i < 6; i++) {
+        const direction = tau * rng(),
+          h = 0.17 + 0.39 * rng()
+        strip(
+          4,
+          -0.14,
+          false,
+          (a, k) => {
+            const side = 0.026 * k * (1 - 0.77 * a)
+            return [
+              x + h * a * cos(direction) * 0.54 + side * sin(direction) + a * a * 0.13,
+              y + h * a * (1 - 0.37 * a),
+              z + h * a * sin(direction) * 0.61 - side * cos(direction),
+            ]
+          },
+          2,
+        )
+      }
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setAttribute('blade', new T.Float32BufferAttribute(blade, 2))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  const material = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: sea.u,
+    defines: { BOTTOM: bottom.toFixed(1), ...(cove ? { LA_JOLLA: 1 } : {}) },
+    vertexShader: surge,
+    fragmentShader: frond,
+  })
+  const plants = mesh(scene, geo, material, 0, 0, 0)
+  plants.name = 'Giant kelp'
+  plants.userData.sceneryMargin = 1.1 // Include both surge and blade bend.
+}

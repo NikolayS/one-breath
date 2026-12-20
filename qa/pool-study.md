@@ -12,4 +12,4 @@ The outdoor venue is fictional. Use the long-course pool as a reference for scal
 
 Use the [wall study](critique.html?site=4&code=DYN&mode=Wall&target=100) and [entry study](critique.html?site=4&code=DYN&mode=Entry&target=100). Look for fingers resting on the gutter in portrait, a dark contact under the palm, no duplicate platforms in the distance, and a wake that follows the push. Look up on both lengths to see distorted wall and floor marks beyond the sky window. The underwater reflection traces the tank planes, omitting reflected swimmers and ropes. The air-side mirror includes nearby platforms and floats on higher settings.
 
-Run `node qa/pool-deck.mjs` for divider continuity, geometry budgets and wake timing. Run `node qa/pool-motion.mjs` for hand contact, framing, phase timing and clearance on both walls. See [stroke study](stroke-study.md) for the movement references.
+Run `bun qa/pool-deck.ts` for divider continuity, geometry budgets and wake timing. Run `bun qa/pool-motion.ts` for hand contact, framing, phase timing and clearance on both walls. See [stroke study](stroke-study.md) for the movement references.

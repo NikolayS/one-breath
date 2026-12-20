@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict'
+import { cameraScene } from './camera-scene.ts'
+import { V } from '../src/ocean.ts'
+import { Dive } from '../src/engine.ts'
+import { sites } from '../src/world.ts'
+import { demo, timeline } from '../src/film.ts'
+import { InstancedMesh, Group, Matrix4 } from 'three'
+import { plateFace, plateTags } from '../src/tags.ts'
+
+// Inspect the actual geometry separately from the camera fixture. The
+// spare rack must still align with all seven seats when a tag is taken.
+{
+  const plate = new Group(), sea = { u: {} }
+  const noop = () => {}
+  const ctx = { fillRect: noop, arc: noop, beginPath: noop, stroke: noop, fill: noop, fillText: noop }
+  Object.assign(globalThis, { document: { createElement: () => ({ getContext: () => ctx }) } })
+  const disc = plateFace(plate, sea)
+  const tag = plateTags(plate, sea, 55)
+  delete globalThis.document
+  const rack = plate.children.find((m): m is InstancedMesh => m instanceof InstancedMesh)
+  assert.equal(plate.children.length, 3, 'plate face and tags should need only three draws')
+  assert.equal(rack.count, 7)
+  assert.equal(tag.geometry, rack.geometry)
+  assert(tag.position.distanceTo(V(0, .064, .227)) < 1e-6)
+  tag.visible = false
+  assert(rack.visible && disc.visible)
+  const point = V(), matrix = new Matrix4()
+  for (let i = 0; i < rack.count; i++) {
+    rack.getMatrixAt(i, matrix)
+    point.setFromMatrixPosition(matrix)
+    const a = (i + 1) * Math.PI / 4
+    assert(point.distanceTo(V(.227 * Math.sin(a), .064, .227 * Math.cos(a))) < 1e-6)
+  }
+  for (const v of disc.geometry.attributes.uv.array) assert(v >= -1e-6 && v <= 1.000001)
+}
+
+const scene = cameraScene(0)
+const { player, returnTag } = scene
+player.root.add(returnTag)
+const arm = player.arms[0]
+const world = (point) => player.root.localToWorld(point.clone())
+let frames = 0,
+  gap = 0,
+  spin = 0,
+  deviation = 0,
+  flexion = 0,
+  kink = 0,
+  lift = 0,
+  clearance = 1,
+  stamp = ''
+let maxTuck = 0
+let holds = 0, gripError = 0, wristBend = 0, knuckleGap = 0
+for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
+  const d = (scene.dive = new Dive({ site: sites[1], code, target }))
+  const log = demo(code, 1, target, {}, 'AIDA', undefined, 0, target === 90 ? 10 : 0)
+  const movie = timeline(log)
+  const start = log.film.find((row) => row[6] === 1)[0] / 1000
+  const turn = log.film.find((row) => row[6] === 2)[0] / 1000
+  const contact = V(0, -target - 0.895 + 0.055 * Math.cos(0.12), -0.263 + 0.055 * Math.sin(0.12))
+  let rotation, last, hand
+  for (let i = target === 90 ? -630 : -96; i <= 130; i++) {
+    const t = turn + i / 60
+    movie.sample(d, t)
+    scene.time = t
+    scene.render(0)
+    frames++
+    const finger = world(arm.fingers[1][1].pos)
+    const forearm = arm.c.clone().sub(arm.b).normalize().applyQuaternion(arm.end.quaternion.clone().invert())
+    deviation = Math.max(deviation, Math.abs(Math.asin(forearm.x)) * 180 / Math.PI)
+    flexion = Math.max(flexion, Math.abs(Math.atan2(forearm.z, forearm.y)) * 180 / Math.PI)
+    if (d.phase === 'plate' && t >= start && t < turn - Math.min(.22, (turn - start) * .1)) {
+      if (target === 90) maxTuck = Math.max(maxTuck, -player.suit.uniforms.inhale.value)
+      gap = Math.max(gap, finger.distanceTo(contact))
+      if (!d.sled) {
+        // The other hand must hold a fixed station on the actual rope
+        // while the first hand takes the tag. Check both the centre of
+        // the curled hand and the animated thumb and middle finger.
+        holds++
+        const left = player.arms[1]
+        const centre = V(0, .099, -.034).applyQuaternion(left.end.quaternion).add(left.c)
+        gripError = Math.max(gripError, world(centre).distanceTo(V(0, -target - .44, -.49)))
+        const fore = left.c.clone().sub(left.b).normalize().applyQuaternion(left.end.quaternion.clone().invert())
+        wristBend = Math.max(wristBend, Math.acos(fore.y) * 180 / Math.PI)
+        const middle = world(left.fingers[2][1].pos), thumb = world(left.fingers[0][2].pos)
+        const r = pt => Math.hypot(pt.x, pt.z + .49)
+        knuckleGap = Math.max(knuckleGap, r(middle), r(thumb))
+        assert(middle.x * thumb.x + (middle.z + .49) * (thumb.z + .49) < 0, 'Rope outside closed hand')
+      }
+      for (const branch of player.arms)
+        for (const chain of branch.fingers) {
+          const tip = world(chain.at(-1).to)
+          clearance = Math.min(clearance, tip.y + target + 0.9475)
+        }
+    }
+    if (hand) kink = Math.max(kink, (hand.angleTo(arm.lo.q) * 180) / Math.PI)
+    hand = arm.lo.q.clone()
+    assert.equal(returnTag.visible, d.tag)
+    assert.equal(scene.tag.visible, !d.tag)
+    if (returnTag.visible) {
+      const q = returnTag.quaternion
+      if (rotation && (rotation.angleTo(q) * 180) / Math.PI > spin) {
+        spin = (rotation.angleTo(q) * 180) / Math.PI
+        stamp = code + ' ' + i
+      }
+      const center = world(returnTag.position)
+      if (last) lift = Math.max(lift, center.distanceTo(last))
+      last = center
+      rotation = q.clone()
+    }
+  }
+  movie.sample(d, (start + turn) / 2)
+  scene.render(0)
+  assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
+}
+console.log({ frames, gap, clearance, spin, stamp, lift, kink, deviation, flexion })
+assert(maxTuck > .24, 'Missing abdominal movement during delayed turn')
+assert(gap < 0.004, 'Fingers lost the tab')
+assert(clearance > 0, 'Hand penetrated plate')
+assert(spin < 20 && lift < 0.09, 'Tag jumped from the plate')
+assert(kink < 16, 'Wrist flipped while picking up the tag')
+assert(deviation < 30 && flexion < 34, 'Tag hand bends too far from the forearm')
+console.log({ holds, gripError, wristBend, knuckleGap })
+assert(holds > 2500 && gripError < .004, 'Supporting hand lost the line')
+assert(wristBend < 19 && knuckleGap < .046, 'Spare arm twisted or missed its grip')

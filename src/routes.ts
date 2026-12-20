@@ -1,0 +1,222 @@
+// Stable public fragments. Display text may change independently of links.
+// Personal logs, purchases and competition results never enter the address.
+import { gear, slots } from './equipment.ts'
+import { events, range } from './engine.ts'
+
+// The browser emits hashchange asynchronously on Back. A screen can redraw
+// in the meantime (including after a dynamic import), so avoid pushing the
+// destination we just asked the browser to restore.
+export class GameHistory {
+  declare browser: Window
+  declare current: string
+  declare returning: string
+
+  constructor(browser) {
+    this.browser = browser
+    this.current = browser.location.hash
+    this.returning = null
+  }
+  write(hash, replace = false) {
+    if (!hash || hash === this.returning) return
+    const { history, location } = this.browser
+    this.current = hash
+    if (hash === location.hash) return
+    try {
+      if (replace) history.replaceState(history.state, '', hash)
+      else history.pushState({ oneBreathParent: location.hash }, '', hash)
+    } catch {
+      // Keep the destination available to Copy link on read-only file URLs.
+    }
+  }
+  dismiss(target) {
+    if (!target || target === this.current || target === this.returning) return
+    const { history, location } = this.browser
+    const parent = history.state?.oneBreathParent
+    const home = target.startsWith('#site-') && (parent === '' || parent === '#home')
+    // Only pop a page opened from this destination by the game itself.
+    // A direct link must never send the player to an unrelated website.
+    if (location.hash !== parent && (parent === target || home)) {
+      this.returning = target
+      this.current = parent
+      history.back()
+    } else this.write(target, true)
+  }
+  changed() {
+    this.returning = null
+    return this.browser.location.hash !== this.current
+  }
+  get url() {
+    const { location } = this.browser
+    const base = location.protocol === 'file:' ? 'https://nikolays.github.io/one-breath/' : location.href.split('#')[0]
+    return base + this.current
+  }
+}
+
+const sections = {
+  records: { '': 'Leading marks', history: 'Record history', athletes: 'Athletes', portraits: 'Portraits' },
+  logbook: { '': 'Recent', training: 'Training', bests: 'Personal bests', cups: 'Cups', tour: 'World tour', passport: 'Passport' },
+  guide: {
+    '': 'Play',
+    disciplines: 'Disciplines',
+    competition: 'Competition',
+    sites: 'Dive sites',
+    pools: 'Deep pools',
+    brands: 'Brands',
+    communities: 'Communities',
+    interval: 'Surface interval',
+    sources: 'Sources',
+  },
+  explore: { '': 'Free swim', album: 'Photo album', journal: 'Field journal' },
+  shop: {
+    '': -2,
+    equipped: -1,
+    ...Object.fromEntries(slots.map(([name], i) => [i === 2 ? 'masks' : name.toLowerCase().replaceAll(' ', '-'), i])),
+  },
+}
+const singles = ['setup', 'sites', 'settings', 'help', 'arch', 'monofin']
+const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'finish', 'conditions']
+export function athleteSlug(name) {
+  return name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+const fields = ['q', 'discipline', 'federation', 'division', 'group']
+export function setupAddress({ site, code, target, system, mode, lighting, assist, race = undefined }) {
+  const query = new URLSearchParams({ site, code, target, system })
+  if (mode === 'Competition') query.set('mode', mode)
+  if (lighting && lighting !== 'Daylight') query.set('light', lighting)
+  if (!events[code].pool && assist) query.set('auto', '1')
+  if (events[code].pool && ['Club pace', 'Pro pace'].includes(race)) query.set('lane', race)
+  return '#setup?' + query
+}
+function sharedSetup(params, sites) {
+  const site = Number(params.get('site'))
+  const code = params.get('code')?.toUpperCase()
+  const target = Number(params.get('target'))
+  if (!params.get('site') || !sites[site] || !Object.hasOwn(events, code)) return null
+  if (!!events[code].pool !== !!sites[site].pool) return null
+  const [lo, hi, step] = range(code, sites[site].limit)
+  if (!Number.isInteger(target) || target < lo || (target - lo) % step) return null
+  // A previously valid link should still open the right buoy. Never start
+  // a different ascent automatically when its former target is unavailable.
+  const changed = target > hi
+  if (target > (sites[site].previousLimit ?? hi)) return null
+  const light = params.get('light')
+  const lane = params.get('lane')
+  return {
+    page: 'setup',
+    ...(changed ? { previousTarget: target } : {}),
+    option: {
+      site,
+      code,
+      target: Math.min(target, hi),
+      system: params.get('system') === 'CMAS' ? 'CMAS' : 'AIDA',
+      mode: params.get('mode') === 'Competition' ? 'Competition' : 'Training',
+      lighting: ['Dusk', 'Low light'].includes(light) ? light : 'Daylight',
+      assist: !events[code].pool && params.get('auto') === '1',
+      race: events[code].pool && ['Club pace', 'Pro pace'].includes(lane) ? lane : 'Solo',
+    },
+  }
+}
+export function recordAddress(section, filters) {
+  const query = new URLSearchParams()
+  for (const key of fields) {
+    const value = filters[key]?.trim().slice(0, 96)
+    if (value) query.set(key, value)
+  }
+  const suffix = query.toString()
+  return address('records', section) + (suffix ? '?' + suffix : '')
+}
+export function shopAddress(slot, brand, query) {
+  const params = new URLSearchParams()
+  if (brand) params.set('brand', brand)
+  if (query) params.set('q', query)
+  return address('shop', slot) + (params.size ? '?' + params : '')
+}
+export function address(page, option) {
+  if (page === 'surface' && option?.code)
+    return '#surface-' + option.site + '?' + new URLSearchParams({ code: option.code, target: option.target })
+  if (page === 'swim' && option?.subject != null)
+    return '#swim-' + option.site + '?subject=' + option.subject
+  if (page === 'ascent') {
+    const { site, code, target, system } = option
+    const query = new URLSearchParams({ site, code, target, system })
+    if (option.delay) query.set('delay', option.delay)
+    if (option.hold) query.set('hold', option.hold)
+    return '#ascent?' + query
+  }
+  if (page === 'athlete' || page === 'gear' || page === 'progress') return '#' + page + '/' + option
+  if (page === 'home') return '#site-' + option
+  if (venues.includes(page)) return '#' + page + '-' + option
+  if (singles.includes(page)) return '#' + page
+  const key = page === 'log' ? 'logbook' : page
+  const group = sections[key]
+  if (!group) return ''
+  const slug = Object.keys(group).find((x) => group[x] === option)
+  return '#' + key + (slug ? '/' + slug : '')
+}
+export function route(hash, current, sites) {
+  if (!hash || hash === '#' || hash === '#home') return { page: 'home' }
+  const [base, ...tail] = hash.slice(1).split('?')
+  const key = base.toLowerCase()
+  if (tail.length) {
+    const params = new URLSearchParams(tail.join('?').slice(0, 1000))
+    if (key === 'shop' || key.startsWith('shop/')) {
+      const target = route('#' + key, current, sites)
+      const brand = params.get('brand') || ''
+      if (!target || target.option === -1 || (brand && !gear.some(g => g.brand === brand))) return null
+      return { ...target, brand, query: (params.get('q') || '').slice(0, 96) }
+    }
+    if (/^swim-\d{1,3}$/.test(key)) {
+      const site = Number(key.slice(5)), subject = params.get('subject')
+      if (!sites[site] || !/^[012]$/.test(subject)) return null
+      return { page: 'swim', option: { site, subject: Number(subject) } }
+    }
+    if (/^surface-\d{1,3}$/.test(key)) {
+      params.set('site', key.slice(8))
+      const setup = sharedSetup(params, sites)
+      if (!setup || events[setup.option.code].pool) return null
+      if (setup.previousTarget) return setup
+      const { site, code, target } = setup.option
+      return { page: 'surface', option: { site, code, target } }
+    }
+    if (key === 'setup') return sharedSetup(params, sites)
+    if (key === 'ascent') {
+      const setup = sharedSetup(params, sites)
+      const plan = setup?.option
+      if (!plan || !['CWT', 'CWTB', 'CNF', 'FIM', 'VWT'].includes(plan.code)) return null
+      const { site, code, target, system } = plan
+      const delay = Number(params.get('delay'))
+      if (!Number.isInteger(delay) || delay < 0 || delay > 7) return null
+      const hold = Number(params.get('hold'))
+      if (!Number.isInteger(hold) || hold < 0 || hold > 10 || (hold && delay)) return null
+      if (setup.previousTarget) return setup
+      const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}) }
+      return { page: 'ascent', option }
+    }
+    if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null
+    const filters = Object.fromEntries(
+      fields.filter((k) => params.has(k)).map((k) => [k, params.get(k).slice(0, 96)]),
+    )
+    return { ...route('#' + key, current, sites), filters }
+  }
+  if (/^athlete\/[a-z0-9][a-z0-9-]{0,100}$/.test(key)) return { page: 'athlete', option: key.slice(8) }
+  if (/^progress\/(aida|cmas)-[a-z0-9-]{1,40}-[fm](?:\/[0-9]{4}[a-z0-9-]{1,105})?$/.test(key))
+    return { page: 'progress', option: key.slice(9) }
+  if (/^gear\/\d{1,2}-\d{1,3}$/.test(key)) return { page: 'gear', option: key.slice(5) }
+  if (singles.includes(key)) return { page: key }
+  const venue = /^([a-z]+)(?:-(\d{1,3}))?$/.exec(key)
+  if (venue && venues.includes(venue[1])) {
+    const id = venue[2] === undefined ? current : Number(venue[2])
+    if (sites[id]) return { page: venue[1], option: id }
+    return null
+  }
+  const [page, slug = '', ...extra] = key.split('/')
+  const group = sections[page]
+  if (!extra.length && Object.hasOwn(sections, page) && Object.hasOwn(group, slug))
+    return { page: page === 'logbook' ? 'log' : page, option: group[slug] }
+  return null
+}

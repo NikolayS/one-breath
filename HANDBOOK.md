@@ -28,7 +28,7 @@ In site details, open **Field study · What to look for** to compare the scene w
 
 Compare the [Molchanovs CORE](https://nikolays.github.io/one-breath/#gear/10-2) from the top, side and base. Choose **See it on the water** to watch the same float with the swimmer before spending credits. The game uses the [published cover dimensions](https://www.molchanovs.com/products/core-freediving-buoy) with its own markings and simulated handling.
 
-The [field study checklist](qa/field-study.md) links to the review scenes and explains how to check scale, lighting, movement and gear contact. Run `npm run study` to list evidence by venue and item.
+The [field study checklist](qa/field-study.md) links to the review scenes and explains how to check scale, lighting, movement and gear contact. Run `bun run study` to list evidence by venue and item.
 
 ## Weather, cameras and reports
 
@@ -43,7 +43,7 @@ The sky and surface respond to cloud cover, rain, wind, wave direction and perio
 
 The time of each public reading is shown in UTC. An estimate displays the time you entered it. Fragments like `#conditions-31` link to the venue, without private settings or submitted text. A failed connection leaves the game playable.
 
-Run `npm run check:conditions` for an optional network check of camera and report pages, La Jolla references, and model and station readings. It checks the page containing the PierViz player. A successful page response cannot establish that the picture is moving or that a report is current.
+Run `bun run check:conditions` for an optional network check of camera and report pages, La Jolla references, and model and station readings. It checks the page containing the PierViz player. A successful page response cannot establish that the picture is moving or that a report is current.
 
 ## Swim at the surface
 
@@ -204,8 +204,8 @@ Select the four-corner **Photo mode** icon or press **H** in preparation or a re
 
 ## Play
 
-- Play online with no installation or sign-in. To run the game locally, use `npm run dev` from this directory using Python 3 and Node.js. Open [the local game](http://127.0.0.1:5088/). There are no npm runtime dependencies.
-- To host a copy, serve `docs/` as static files with UTF-8 and JavaScript module support. The modular version needs HTTP. To regenerate **One-Breath.html** in the repository root, run `npm run offline`. To set another path, run `node qa/offline.mjs /path/to/One-Breath.html`.
+- Play online with no installation or sign-in. For local development, install [Bun](https://bun.sh/), run `bun install --frozen-lockfile` once and start `bun run dev`. Open [the local game](http://127.0.0.1:5088/). Reload the page to recompile from TypeScript.
+- To host a copy, run `bun run build` and serve `docs/` over HTTP with UTF-8 and JavaScript module support. The two files in `docs/build/` are generated from `src/app.ts` and `src/guide/main.ts`. They include their dependencies. The deployed game needs no Bun process. To regenerate **One-Breath.html** in the repository root, run `bun run offline`. To set another path, run `bun qa/offline.ts /path/to/One-Breath.html`.
 - Auto adjusts the resolution of the 3D scene to keep play smooth. High, Balanced and Low are fixed alternatives. Settings also lets you hide the small FPS counter in the bottom left.
 - In [Settings](https://nikolays.github.io/one-breath/#settings) or the pause menu, switch off **Heartbeat** to silence the pulse and keep the heart rate display. **Voice** controls “I’m OK”, **Music cues** covers glides and white cards, and **Sound effects** includes water, breathing, strokes and action cues. The depth alarm has its own setting.
 - Sound starts on. The speaker button or **M** mutes all audio during a dive or replay and preserves your individual settings. Your choices carry over to the next session. A direct link may need a tap or keypress before the browser allows sound.
@@ -283,7 +283,7 @@ Browse [Molchanovs](https://nikolays.github.io/one-breath/#shop?brand=Molchanovs
 
 The December 2026 catalog has 195 items across 12 categories. The 13 starter items are free. Of 182 paid options, 174 use a specific price reference, including some historical, sale, base, blade-only or indicative prices. Open a product to see the currency, source and any configuration notes. A **Comparable** link identifies each estimate. Four older fin entries, the discontinued Equalization Academy clip and three fictional One Breath belts use similar products as price references.
 
-The game converts listings to US dollars at fixed December 18 rates from the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) and the [Central Bank of the Republic of China (Taiwan)](https://www.cbc.gov.tw/en/lp-700-2.html), then uses the same 4X scale for all paid equipment. This keeps prices stable offline. The [catalog](docs/gear-catalog.js) records the source for each item. Keep the item IDs stable when updating it so saved purchases, kits and links survive.
+The game converts listings to US dollars at fixed December 18 rates from the [European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) and the [Central Bank of the Republic of China (Taiwan)](https://www.cbc.gov.tw/en/lp-700-2.html), then uses the same 4X scale for all paid equipment. This keeps prices stable offline. The [catalog](src/gear-catalog.ts) records the source for each item. Keep the item IDs stable when updating it so saved purchases, kits and links survive.
 
 The [Molchanovs bifins](https://nikolays.github.io/one-breath/#shop/bifins?brand=Molchanovs) include short training and longer competition cuts. **Flex** shows the blades in motion. **Watch a dive** previews bifins in CWTB and monofins in CWT. The 40 interactive equipment cards use studio renders from the game. Other cards use shared illustrations.
 
@@ -327,7 +327,7 @@ Encounters, reef geometry and wildlife routes are fictional. Explore is a game m
 
 ## Animation and environment
 
-The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](docs/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `docs/assets/swimmer.js`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc. A [generated skin texture](qa/character-art.md) is fitted to the head. The moving jaw, eyelids, gaze, droplets and reflected scenery come from the animation and shading code.
+The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](docs/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `src/assets/swimmer.ts`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc. A [generated skin texture](qa/character-art.md) is fitted to the head. The moving jaw, eyelids, gaze, droplets and reflected scenery come from the animation and shading code.
 
 Each location has a [generated panoramic waterline](qa/surface-art.md). The two swimmers, competition gear, waves, reflections and underwater scenery are rendered with Three.js and custom shaders. A second viewing direction covers the far side of each location. The sky and overhead pool structures extend past the top of the panorama. These are artistic reconstructions.
 
@@ -351,7 +351,7 @@ In **Field guide → Dive sites**, search site descriptions, stories and local n
 
 In **Records → Athletes**, each of 571 entries includes a linked mark and a career or event note. Some notes draw on multiple performances in one results file. Record holders have linked history, including provisional and earlier marks. In **Field guide → Brands**, 103 brands have two sourced notes and a link to their in-game gear. Model references can include archival gear.
 
-Run `npm run guide` to create a separate searchable, printable **One-Breath-Field-Guide.html** alongside the offline game. This file works without WebGL and does not read saved progress. Both standalone files work locally. External reference links need a connection.
+Run `bun run guide` to create a separate searchable, printable **One-Breath-Field-Guide.html** alongside the offline game. This file works without WebGL and does not read saved progress. Both standalone files work locally. External reference links need a connection.
 
 - [CMAS results](https://www.cmas.org/freediving/results.html)
 - [CMAS rules](https://www.cmas.org/freediving/how-to-regulations.html)
@@ -365,22 +365,24 @@ GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and 
 
 ## Development checks
 
+Run `bun run typecheck` to check TypeScript in the game, guide, build tools and tests. Use `bun test` for the full gameplay and motion suites. Run `bun run build` before publishing changes to GitHub Pages. Commit the updated bundles and HTML together. Use `bun run check:build` to detect stale files without writing changes.
+
 See the [December playtest](qa/realism.md) for specific scenes to try, reviewer findings, repeated measurements and limitations.
 
-- `npm test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
-- `npm run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
-- `node qa/snorkel.mjs` checks the position of the mouthpiece, mask camera, snorkel tip and support hand through surface rests, swimming and the start of a dive.
-- `node qa/arch.mjs` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
-- `node qa/broadcast.mjs` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
-- `node qa/lanyard.mjs` checks the active fitting, cable length, slider travel, plate and body clearance, a missed first stroke, recovery, intervention and replay.
-- `node qa/recovery.mjs` checks repeat dives after different surface intervals, early exits, recovery across equipment and site changes, and reserve accounting in charts and replays.
-- `node qa/vitals.mjs` compares prompt turns and prolonged stops across four frame rates and checks replay, recovery and intervention. `node qa/plate.mjs` tests fingertip contact through the delayed turn.
-- `node qa/float.mjs` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
-- `node qa/emergence.mjs` checks the diver and camera together through the last four seconds of ascent, with angled views, both float sizes and finishes at both ends of a pool. It also checks blade clearance around the line during the turn.
-- `node qa/eyes.mjs` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
-- `node qa/check.mjs --matrix` prints the gear and pacing comparison.
-- `node qa/season.mjs 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
-- `node qa/circuit.mjs 3605 /tmp/one-breath-circuit.ndjson` runs a separate real-time tour and progression test. It exercises the 3D rig at varied frame rates, upgrades gear, saves the simulated profile in memory and measures replay error. The long tests do not access player saves.
-- `node qa/transitions.mjs 16 1` samples all vertices under different stroke and input timings. The fast check uses `node qa/transitions.mjs`.
-- `python3 qa/preview.py` starts an uncached local server. Use [the pose inspector](http://127.0.0.1:5091/qa/pose.html), [the waterline inspector](http://127.0.0.1:5091/qa/shore.html), [the frame benchmark](http://127.0.0.1:5091/qa/render.html) or [the 70-venue run](http://127.0.0.1:5091/qa/coasts.html). The last one checks the position of the mouth and camera, texture loading, WebGL errors, frame intervals and disposal. Use [the orbit test](http://127.0.0.1:5091/qa/coasts.html?orbit=1&seconds=8) to check both views at every venue. Leave the benchmark in the foreground.
+- `bun run test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
+- `bun run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
+- `bun qa/snorkel.ts` checks the position of the mouthpiece, mask camera, snorkel tip and support hand through surface rests, swimming and the start of a dive.
+- `bun qa/arch.ts` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
+- `bun qa/broadcast.ts` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
+- `bun qa/lanyard.ts` checks the active fitting, cable length, slider travel, plate and body clearance, a missed first stroke, recovery, intervention and replay.
+- `bun qa/recovery.ts` checks repeat dives after different surface intervals, early exits, recovery across equipment and site changes, and reserve accounting in charts and replays.
+- `bun qa/vitals.ts` compares prompt turns and prolonged stops across four frame rates and checks replay, recovery and intervention. `bun qa/plate.ts` tests fingertip contact through the delayed turn.
+- `bun qa/float.ts` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
+- `bun qa/emergence.ts` checks the diver and camera together through the last four seconds of ascent, with angled views, both float sizes and finishes at both ends of a pool. It also checks blade clearance around the line during the turn.
+- `bun qa/eyes.ts` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
+- `bun qa/check.ts --matrix` prints the gear and pacing comparison.
+- `bun qa/season.ts 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
+- `bun qa/circuit.ts 3605 /tmp/one-breath-circuit.ndjson` runs a separate real-time tour and progression test. It exercises the 3D rig at varied frame rates, upgrades gear, saves the simulated profile in memory and measures replay error. The long tests do not access player saves.
+- `bun qa/transitions.ts 16 1` samples all vertices under different stroke and input timings. The fast check uses `bun qa/transitions.ts`.
+- `bun run preview` starts an uncached local server. Use [the pose inspector](http://127.0.0.1:5091/qa/pose.html), [the waterline inspector](http://127.0.0.1:5091/qa/shore.html), [the frame benchmark](http://127.0.0.1:5091/qa/render.html) or [the 70-venue run](http://127.0.0.1:5091/qa/coasts.html). The last one checks the position of the mouth and camera, texture loading, WebGL errors, frame intervals and disposal. Use [the orbit test](http://127.0.0.1:5091/qa/coasts.html?orbit=1&seconds=8) to check both views at every venue. Leave the benchmark in the foreground.
 - [The surface benchmark](http://127.0.0.1:5091/qa/render.html?suite=surface&quality=High) cycles through three camera positions at Dahab, Angelita and La Jolla Shores. Counts include offscreen passes. Append `&sync=1` to measure time through a one-pixel readback. This forces the browser to wait for rendering, so compare only matching modes, viewport sizes and devices.

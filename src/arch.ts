@@ -1,0 +1,679 @@
+// A scenic reconstruction for the game. The approximate saddle, roof depth and
+// span use published figures. The cross sections, relief and currents are art.
+import * as T from 'three'
+import { V, group, mesh, common, surfaceLight, randGen } from './ocean.ts'
+import { clamp, smooth, mix } from './engine.ts'
+const { PI, sin, cos, pow } = Math
+const near = 14,
+  far = 40
+export const archSpan = { near, far }
+const tau = PI * 2
+// The reef has two distinct connections. The shallow saddle is a notch
+// in its crest, well above the deep arch. Only the nominal depth is sourced.
+export function saddleDepth(x, along) {
+  const trough = x - 1.6 * sin(.22 * along) - .64 * sin(.49 * along)
+  const shoulder = smooth((Math.abs(trough) - 1.5) / 6.8)
+  const lumps = .25*fault(x*.81,along*.61)+.09*fault(x*2.2,along*2.7)
+  return mix(6.1 + .13*cos(along*.47),.85,shoulder) + lumps
+}
+// A common centreline for the rock and the swimmer. The local forward
+// direction is -Z. The competition view rotates the entire reef toward the sea.
+export function section(s) {
+  const a = clamp((s - near) / (far - near))
+  return {
+    x: 1.12 * sin(a * 5.1) - 0.43 * sin(a * 9.2),
+    y: -68.6 + 2.5 * smooth(a) + 0.48 * cos(a * 5),
+    w: 10.9 - 0.74 * sin(PI * a) + 0.67 * cos(3 * PI * a),
+    h: 13.1 - 0.48 * sin(tau * a) + 0.32 * cos(PI * a),
+  }
+}
+// Sample fractures in the cliff's own plane. Radial bands would show
+// through the reef wherever the annular grid opens into the cliff face.
+function fault(x, y) {
+  const i = Math.floor(x),
+    j = Math.floor(y)
+  const lattice = (u, v) => {
+    const a = sin(127.1 * u + 311.7 * v) * 43758.5453
+    return 2 * (a - Math.floor(a)) - 1
+  }
+  const dx = smooth(x - i)
+  return mix(
+    mix(lattice(i, j), lattice(i + 1, j), dx),
+    mix(lattice(i, j + 1), lattice(i + 1, j + 1), dx),
+    smooth(y - j),
+  )
+}
+
+// Fractured cap rock, two differently undercut shoulders and a floor that
+// falls away below the player. The moving envelope fits inside this shell.
+function formation(s, a, skirt, lip, outside, jitter) {
+  const { x, y, w, h } = section(s)
+  const side = sin(a),
+    up = cos(a)
+  const along = (s - near) / (far - near)
+  const end = smooth((along - 0.48) / 0.42)
+  const angle = a + 0.09 * sin(s * 0.39)
+  const seam = (centre, width) => Math.exp(-((1 - cos(angle - centre)) / (width * width)))
+  // The broken cap is nearly flat in places. It steps down at the left
+  // abutment and is notched by an overhanging buttress on the seaward side.
+  const ledge =
+    (0.47 + 0.98 * end) * seam(-0.78, 0.14) + (0.5 + 1.19 * end) * seam(1.11, 0.18) + 0.68 * seam(-1.66, 0.11)
+  // A bed can break through the roof, undercut a wall and disappear
+  // below an adjacent ledge. Sample the same strata on either side of
+  // the ring seam. Angular waves produced regularly spaced flutes.
+  const east = x + side * w
+  const level = y + up * h * (1 + .423 * side * side)
+  const bed = level + .132 * east + .083 * s
+  const fold = fault(.211 * east + .138 * s, .34 * bed - .121 * s)
+  const fracture = fault(.51 * east - .39 * s, 1.12 * bed + .49 * fold)
+  const edge = fault(1.12 * east + .67 * s, 1.36 * level - .92 * s + fracture * .43)
+  const shelf = smooth((fracture + .32 * fold + .16) / .35)
+  const relief = .37 * sin(4 * a + s * .46) + .18 * cos(7 * a - s * .63) +
+    .67 * fold + .24 * (shelf - .5) + .17 * edge + .12 * jitter - ledge
+  const flare = Math.max(0, -up)
+  const X =
+    x +
+    side * (w * (1 - 0.095 * up + 0.135 * up * up) + 4 * flare + relief + skirt * 42) +
+    up * (0.76 * sin(0.34 * s) + 0.84 * end)
+  const Y =
+    y +
+    up *
+      (h * (1 + 0.423 * side * side) +
+        relief +
+        skirt * 64 +
+        12.3 * flare * flare +
+        0.56 * sin(0.51 * s + 2 * a)) +
+    0.52 * sin(3 * a + 0.21 * s) +
+    side * end * 1.1
+  const curve = outside < 0 ? -Math.min(19, 1.35 + X * X * 0.03) : 1.32 + 0.023 * X * X
+  let Z = s + .19 * sin(7 * a + Y * .44) + .065 * jitter
+  if (lip > 0) {
+    // Outside the mouth, bedding runs across the cliff. Fade out
+    // the angular displacement of the tunnel before it forms spokes.
+    const exposed = smooth((skirt - .008) / .126)
+    Z = mix(Z, s, exposed)
+    const face = fault(.19 * X + end * 9, .28 * Y + .07 * X)
+    const split = fault(.32 * X - .17 * Y, .93 * Y + .12 * X + .45 * face)
+    const pit = fault(.93 * X + .3 * split, 1.42 * Y - .23 * X)
+    const terrace = fault(.104 * X + .024 * Y, .47 * Y + .052 * X + .23 * face)
+    Z += lip * (curve + 1.34 * face + .68 * split + .42 * pit + .33 * jitter +
+      exposed * (.82 * terrace - .18 * jitter))
+  }
+  return V(X, Y > -7 ? Math.min(Y, -saddleDepth(X,Z)) : Y, -Z)
+}
+
+// A rough-capped spur between the faces. Give the shoreward edge a
+// worn, stepped profile so the saddle reads in silhouette from the line.
+function reefCrest(low, rock) {
+  const nx=low ? 64 : 112, nz=low ? 40 : 81
+  const g=new T.PlaneGeometry(1,1,nx,nz)
+  const p=g.attributes.position
+  const ao=new Float32Array(p.count)
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i)*32
+    const v=p.getY(i)+.5
+    const edge=9.6-.024*x*x+1.22*fault(x*.45,2)+.44*fault(x*2.54,3)
+    const s=mix(edge,44+x*x*.023,smooth(v))
+    const lip=1-smooth(v/.19)
+    const front=lip*(1.25+.74*fault(x*.68,v*22))
+    const end=smooth((v-.87)/.13)
+    const d=saddleDepth(x,s)+9*lip**3+front+8*end**3
+    p.setXYZ(i,x,-d,-s+.22*lip*sin(x*5+v*53))
+    ao[i]=.75+.14*fault(x*2.6,s*2)+.09*cos(x*2.4)
+  }
+  g.setAttribute('lightAccess',new T.BufferAttribute(ao,1))
+  g.computeVertexNormals()
+  const top=new T.Mesh(g,rock)
+  top.name='Saddle'
+  return top
+}
+
+// Non-uniform spacing keeps most of the vertex budget in the overhang.
+// Both mouths and both cliff faces share the same watertight ring vertices.
+function rockSurface(low) {
+  const geometry = new T.BufferGeometry(),
+    vertices = [],
+    indices = []
+  const columns = low ? 100 : 168,
+    runs = low ? 68 : 116,
+    edge = low ? 23 : 40
+  const rng = randGen(6941)
+  const scatter = randGen(10773)
+  const diagonal = new Uint8Array(columns * (runs + edge * 2))
+  const span = (a, b) => {
+    const i = a * 3, j = b * 3
+    return (vertices[i] - vertices[j]) ** 2 + (vertices[i+1] - vertices[j+1]) ** 2 +
+      (vertices[i+2] - vertices[j+2]) ** 2
+  }
+  for (let j = -edge; j <= runs + edge; j++) {
+    const s = near + (far - near) * clamp(j / runs)
+    const outside = (Math.min(0, j) + Math.max(0, j - runs)) / edge
+    const skirt = pow(Math.abs(outside), 1.64)
+    const lip = smooth(Math.abs(outside) * 5)
+    const irregular = smooth((skirt - .009) / .13)
+    const turn = .037 * sin(j * .28) + .019 * sin(j * .72)
+    for (let i = 0; i < columns; i++) {
+      const u = (i + .53 * (scatter() - .5)) * tau / columns
+      const along = j <= 0 || j >= runs ? s : s + .51 * (scatter() - .5) * (far - near) / runs
+      const jitter = rng() - .5
+      const a = u - .48 * sin(u) + irregular * (turn + .017 * sin(7*u - .48*j))
+      const row = skirt * (1 + irregular * .73 * (scatter() - .5) / Math.max(1, Math.abs(outside) * edge))
+      const p = formation(along, a, row, lip, outside, jitter)
+      vertices.push(p.x, p.y, p.z)
+    }
+    if (j === -edge) continue
+    // Close each cell across its shorter diagonal. Remember that choice
+    // so a colony on a folded face grows from its actual triangle.
+    const row = (j + edge - 1) * columns
+    for (let i = 0; i < columns; i++) {
+      const a = row + i, b = a + columns, d = row + (i + 1) % columns, c = d + columns
+      if (span(a, c) < span(b, d)) {
+        diagonal[a] = 1
+        indices.push(a, b, c, c, d, a)
+      } else indices.push(a, b, d, d, b, c)
+    }
+  }
+  geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  // Estimate trapped light per vertex from the two principal curvatures.
+  const { position, normal } = geometry.attributes
+  const occlusion = new Float32Array(position.count).fill(1)
+  const p = V(),
+    n = V(),
+    v = V()
+  for (let i = columns; i < position.count - columns; i++) {
+    p.fromBufferAttribute(position, i)
+    n.fromBufferAttribute(normal, i)
+    const col = i % columns
+    let horizon = 0
+    for (const offset of [-columns, columns, col ? -1 : columns - 1, col < columns - 1 ? 1 : 1 - columns]) {
+      horizon += n.dot(
+        v
+          .fromBufferAttribute(position, i + offset)
+          .sub(p)
+          .normalize(),
+      )
+    }
+    occlusion[i] = clamp(0.77 - 0.43 * horizon, 0.14, 1.18)
+  }
+  geometry.setAttribute('lightAccess', new T.BufferAttribute(occlusion, 1))
+  // Attach growth directly to a triangle, including on coarse mobile meshes.
+  function anchor(u, f, r, q, shoulder = 0, mount = null) {
+    const row = edge + Math.floor(clamp(f) * runs + shoulder * edge)
+    const i = ((Math.floor((u * columns) / tau) % columns) + columns) % columns
+    const first = row * columns + i,
+      next = row * columns + ((i + 1) % columns)
+    let at
+    if (diagonal[first]) {
+      at = V().fromBufferAttribute(position, first).multiplyScalar(1 - Math.max(r, q))
+        .addScaledVector(v.fromBufferAttribute(position, r > q ? next : first + columns), Math.abs(r - q))
+        .addScaledVector(v.fromBufferAttribute(position, next + columns), Math.min(r, q))
+    } else {
+      const opposite = r + q > 1
+      const a = opposite ? next + columns : first
+      const b = opposite ? first + columns : next
+      const c = opposite ? next : first + columns
+      at = V().fromBufferAttribute(position, a).multiplyScalar(Math.abs(1 - r - q))
+        .addScaledVector(v.fromBufferAttribute(position, b), opposite ? 1 - r : r)
+        .addScaledVector(v.fromBufferAttribute(position, c), opposite ? 1 - q : q)
+    }
+    if (mount) {
+      const other = diagonal[first] ? r > q : r + q > 1
+      const face = 6 * first + (other ? 3 : 0)
+      p.fromBufferAttribute(position, indices[face])
+      n.fromBufferAttribute(position, indices[face + 1]).sub(p)
+      v.fromBufferAttribute(position, indices[face + 2]).sub(p)
+      mount.axis.crossVectors(n, v).normalize()
+      // Bake the small contact shadows on the host mesh once. Use
+      // physical distance so neither ring spacing nor detail affects size.
+      const range = .13 + 1.51 * mount.radius
+      for (let dy = -2; dy <= 3; dy++) for (let dx = -2; dx <= 3; dx++) {
+        const k = (row + dy) * columns + (i + dx + columns) % columns
+        const d2 = v.fromBufferAttribute(position, k).distanceToSquared(at)
+        if (d2 < range * range) {
+          const shadow = (1 - d2 / (range * range)) ** 2
+          occlusion[k] = Math.max(.1, occlusion[k] * (1 - .72 * shadow))
+        }
+      }
+    }
+    return at
+  }
+  return { geometry, anchor }
+}
+
+// Share the vertices on the lobes. Leaving a separate normal for every
+// triangle makes these read as little angular crystals against the light.
+function colonyGeometry(detail) {
+  const shell = new T.IcosahedronGeometry(1, detail)
+  const p = shell.attributes.position
+  const points = [], faces = [], known = new Map()
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const key = [x, y, z].join(',')
+    if (!known.has(key)) {
+      known.set(key, points.length / 3)
+      const radius = 1 + .21 * sin(x * 7 + y * 4) + .13 * cos(z * 7 - 2 * x)
+      points.push(radius * x, radius * y, radius * z)
+    }
+    faces.push(known.get(key))
+  }
+  shell.dispose()
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setIndex(faces)
+  geometry.computeVertexNormals()
+  const access = Float32Array.from({ length: points.length / 3 },
+    (_, i) => .21 + .76 * smooth((points[3*i+1] + .12) / .96))
+  geometry.setAttribute('lightAccess', new T.BufferAttribute(access, 1))
+  return geometry
+}
+
+// Select detail by physical size once, so panning or zooming never
+// changes an outline. Retain every colony on both sides of the arch.
+function colonies(low, anchor, material) {
+  const seed = randGen(34615)
+  const inner = low ? 830 : 1440,
+    count = inner + (low ? 124 : 318)
+  const small = [], large = []
+  const ob = new T.Object3D(), root = {axis: V(), radius: 0}, up = V(0, 1, 0)
+  for (let i = 0; i < count; i++) {
+    const u = (seed() - 0.5) * (i % 4 ? 3.7 : 4.8)
+    let f = seed()
+    if (i % 3) f = (i % 2 ? 1 : 0) + (i % 2 ? -1 : 1) * f ** 2 * 0.32
+    const face = i >= inner
+    const shoulder = face ? (i % 2 ? 1 : -1) * (0.17 + seed() ** 2 * 0.36) : 0
+    const r = seed(), q = seed()
+    const size = root.radius = (.046 + .359 * seed() ** 3.3) * (face ? 1.76 : 1)
+    const origin = anchor(u, face ? Number(shoulder > 0) : f, r, q, shoulder, root)
+    // Part of each outcrop lies inside the rock. The broad axis runs
+    // along the local wall even on the underside of the arch.
+    const inset = .14 + .14 * seed()
+    ob.quaternion.setFromUnitVectors(up, root.axis)
+    ob.rotateY(seed() * tau)
+    const layer = seed() ** 2
+    ob.scale.set(size * (1.04 + seed()), size * (.41 + .59 * layer + .26 * seed()), size * (.66 + .71 * seed()))
+    ob.position.copy(origin).addScaledVector(root.axis, -ob.scale.y * inset)
+    ob.updateMatrix()
+    const batch = low || ob.matrix.getMaxScaleOnAxis() > .197 ? large : small
+    ob.matrix.toArray(batch, batch.length)
+  }
+  function field(name, data, detail) {
+    const mesh = new T.InstancedMesh(colonyGeometry(detail), material, data.length / 16)
+    mesh.instanceMatrix.array.set(data)
+    mesh.name = name
+    return mesh
+  }
+  const result = [field('Encrusted reef', large, low ? 0 : 1)]
+  if (small.length) result.push(field('Small colonies', small, 0))
+  return result
+}
+
+// Fine hydroid growth on the fractured lip. Each clump is a tuft of
+// tapered, forked stems. Using one instanced mesh keeps it visible at scale.
+function fringe(low, anchor, material) {
+  const seed = randGen(7109),
+    positions = [],
+    indices = [],
+    access = []
+  function sprig(p, length, radius, tilt, direction, forks) {
+    const dx = sin(direction),
+      dz = cos(direction)
+    const q = p.clone().addScaledVector(V(dx * sin(tilt), cos(tilt), dz * sin(tilt)), length)
+    const base = positions.length / 3
+    for (let i = 0; i < 3; i++) {
+      const phi = i * tau / 3
+      positions.push(p.x + radius * sin(phi), p.y, p.z + radius * cos(phi))
+      access.push(.6)
+    }
+    // The terminal twigs taper to a point instead of an open tube.
+    if (!forks) {
+      positions.push(q.x, q.y, q.z)
+      access.push(1)
+      indices.push(base,base+3,base+1, base+1,base+3,base+2, base+2,base+3,base)
+      return
+    }
+    for (let i = 0; i < 3; i++) {
+      const phi = i * tau / 3
+      positions.push(q.x + .45 * radius * sin(phi), q.y, q.z + .45 * radius * cos(phi))
+      access.push(1)
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = base + i,
+        b = base + ((i + 1) % 3)
+      indices.push(a, a + 3, b, b, a + 3, b + 3)
+    }
+    sprig(q, length * 0.69, radius * 0.52, tilt * 0.73 + 0.19, direction + 0.62, false)
+    sprig(q, length * 0.61, radius * 0.47, tilt * 0.62, direction - 1.09, false)
+  }
+  for (let j = 0; j < 5; j++) {
+    sprig(V(), 0.44 + seed() * 0.39, 0.058 + 0.024 * seed(), seed() * 1.14, j * 2.4, true)
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('lightAccess', new T.Float32BufferAttribute(access, 1))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  const count = low ? 194 : 565
+  const result = new T.InstancedMesh(geometry, material, count)
+  const ob = new T.Object3D()
+  for (let i = 0; i < count; i++) {
+    const u = (seed() - 0.5) * 4.38
+    const a = u - 0.48 * sin(u)
+    const f = seed() ** 2 * 0.17
+    const origin = anchor(u, i % 4 ? 1 - f : f, seed(), seed())
+    const height = 0.083 + seed() ** 1.9 * 0.25
+    ob.position.copy(origin)
+    ob.rotation.set(0.17 - seed() * 0.34, 0, PI - a + (seed() - 0.5) * 0.34)
+    ob.rotateY(tau * seed())
+    ob.scale.setScalar(height)
+    ob.updateMatrix()
+    result.setMatrixAt(i, ob.matrix)
+  }
+  result.name = 'Rim hydroids'
+  return result
+}
+
+// The brightest part of the far water is just under the roof. Vertical
+// attenuation and the shadow of the reef give the view its depth. No sky
+// photograph or light shafts drawn in screen space.
+const blue = `
+  uniform vec3 outward;
+  vec3 archOffshore(vec3 ray){
+    float s=dot(cameraPosition,outward);
+    float axial=dot(ray,outward);
+    float across=dot(ray,cross(outward,vec3(0.,1.,0.)));
+    float exitLight=smoothstep(-.52,.89,axial);
+    float outdoors=smoothstep(31.,49.,s);
+    float openSide=mix(.78,1.,max(exitLight,outdoors));
+    float tilt=ray.y+.045*across+.011*sin(15.*across+ray.y*.4);
+    float elevation=tilt+.018*(cameraPosition.y+63.);
+    float reach=clamp((43.-s)/40.,.59,1.);
+    float top=1.-exp(-exp(min(2.,(elevation*reach-.115)*7.9)));
+    float wallShade=1.-.42*smoothstep(.018,.52,abs(across+.03))*(1.-outdoors);
+    float scatter=noise(vec2(12.*across+.032*t,2.2*elevation+.016*t));
+    float sheen=.91+.171*scatter;
+    // The cliff screens diffuse skylight from the edges of open water.
+    float key=across/(1.4-tilt)+.07*axial;
+    float screen=mix(.87,1.,noise(vec2(key*11.-.005*t,elevation*1.9+.01*t)));
+    sheen*=mix(1.,screen*1.078,smoothstep(-.31,.16,elevation));
+    float cone=exp(-1.6*across*across);
+    float altitude=smoothstep(-.36,.4,elevation);
+    vec3 water=vec3(.006,.021,.073)+vec3(.021,.16,.435)*altitude;
+    water+=vec3(.084,.415,.67)*top*sheen;
+    water+=vec3(.29,.275,.128)*smoothstep(.035,.46,elevation)*cone;
+    // Broad bands survive the long path down from the sunlit surface.
+    // Sample a fixed patch offshore, rather than locking the shimmer to
+    // the screen. Let the lower water fall away into a uniform blue.
+    vec3 crossing=cameraPosition+ray*mix(17.,31.,reach);
+    float veil=sunPatch(crossing*vec3(.57,.32,.57));
+    float soft=smoothstep(-.29,.39,elevation)*cone;
+    float streak=sunPatch(crossing*vec3(1.36,.49,.92)+vec3(.013*t,0.,0.));
+    float shaft=soft*(.16+.47*veil+.37*streak);
+    water*=1.+.12*(shaft-.42*soft);
+    water+=vec3(.036,.065,.084)*shaft;
+    // The distant surface only resolves into ripples looking steeply up.
+    // Use the same moving water texture as the upper part of the reef.
+    float window=smoothstep(.46,.89,ray.y)*outdoors;
+    if(window>0.){
+      vec3 ceiling=cameraPosition+ray*(-cameraPosition.y/max(.42,ray.y));
+      float swell=caustic(ceiling*.27);
+      water+=vec3(.063,.182,.059)*window*(.78+.51*swell);
+    }
+    if(water.b>.82) water.b=1.-.18*exp(-((water.b-.82)/.18));
+    return water*wallShade*openSide*(1.-.81*dusk);
+  }
+`
+const reefVertex = `
+  attribute float lightAccess;
+  varying float access;
+  varying vec3 incident;
+  uniform vec3 outward;
+  varying vec2 opening;
+  varying vec3 P,N;
+  void main(){
+    vec4 p=vec4(position,1.);
+    vec3 n=normal;
+    #ifdef USE_INSTANCING
+      p=instanceMatrix*p;
+      mat3 m=mat3(instanceMatrix);
+      n=m*(n/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
+    #endif
+    P=(modelMatrix*p).xyz;
+    N=normalize(mat3(modelMatrix)*n);
+    access=lightAccess;
+    // The outer water illuminates the arch from above and behind.
+    // Interpolate the broad falloff between vertices, leaving the
+    // fragment stage to resolve the porous stone and shadow edges.
+    float forward=dot(P,outward);
+    incident=exp(vec3(-max(.0,forward-13.)*.14,-max(.0,41.-forward)*.12,min(0.,(P.y+55.)*.063)));
+    float across=dot(P,cross(outward,vec3(0.,1.,0.)));
+    vec2 offset=vec2(across*.084,(P.y+66.)*.076);
+    float band=1.-smoothstep(.77,2.28,dot(offset,offset));
+    float high=1.-smoothstep(64.,90.,-P.y);
+    float span=smoothstep(34.,51.,-P.y);
+    opening=vec2(band*span,span*high*(.57+.43*smoothstep(10.,37.,forward)));
+    gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+  }
+`
+const limestone =
+  common +
+  surfaceLight +
+  blue +
+  `
+  varying vec3 P,N;
+  varying float access;
+  varying vec3 incident;
+  varying vec2 opening;
+  uniform sampler2D stone;
+  uniform float fan;
+  void main(){
+    // The mesh, including the saddle, ends below the interface. No
+    // fragment discard here so hidden stretches can fail depth early.
+    vec3 ray=normalize(P-cameraPosition);
+    float range=distance(P,cameraPosition);
+    vec3 n=normalize(N);
+    if(dot(n,ray)>0.)n=-n;
+    float along=dot(P,outward);
+    float seaSide=smoothstep(23.,34.,along);
+    float day=1.-.81*dusk;
+    // Light from the two mouths decays independently inside the passage.
+    float fromHole=incident.x, fromSea=incident.y;
+    float cave=1.-max(fromHole,fromSea);
+    float holeKey=max(.0,dot(n,normalize(-outward+vec3(.0,1.45,.0))));
+    float seaKey=max(.0,dot(n,normalize(outward+vec3(.0,1.27,.0))));
+    float sun=holeKey*fromHole*.72+seaKey*fromSea*1.2;
+    float up=clamp(.45+.55*n.y,.0,1.);
+    float heightLight=incident.z;
+    vec3 albedo;
+    if(fan<.5) {
+      vec3 axes=n*n;
+      axes*=axes;
+      axes/=max(.001,dot(axes,vec3(1.)));
+      // World-space grain breaks up the tiling and crosses mesh seams.
+      vec3 q=P*vec3(.124,.206,.124);
+      q+=.036*sin(P.zxy*1.11+P.yzx*.69);
+      vec3 texel=axes.x*texture2D(stone,q.zy).rgb+axes.y*texture2D(stone,q.zx).rgb+axes.z*texture2D(stone,q.xy).rgb;
+      float grain=texture2D(stone,P.xy*.54+P.zy*.47).g;
+      float mineral=noise(vec2(P.y*1.79+.15*P.x,P.z*.47+P.x*.3));
+      albedo=(texel+.026)*(.79+.24*texel)*(.52+1.15*grain+.39*mineral);
+    } else albedo=vec3(.27,.18,.14);
+    // Rough stone catches grazing light on broken edges. Use the same
+    // grain as the colour, so highlights follow the moving perspective.
+    vec3 dx=dFdx(P),dy=dFdy(P);
+    vec3 a=cross(dy,n),b=cross(n,dx);
+    float det=dot(dx,a);
+    vec3 slope=dFdx(albedo.g)*a+dFdy(albedo.g)*b;
+    vec3 relief=normalize(n-.11*sign(det)*slope/max(.000001,abs(det)));
+    vec3 key=mix(vec3(.18,.48,.62),vec3(.15,.49,.87),seaSide);
+    float edge=1.-clamp(abs(dot(n,ray)),.0,1.);
+    float graze=edge*edge*edge;
+    vec3 lit=albedo*key*(.133+.26*up+.94*sun)*access;
+    lit+=vec3(.008,.044,.099)*graze*(.25+sun)*access;
+    lit*=day*(.42+.58*heightLight);
+    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*caustic(P))*day;
+    // A reef viewed into the light reads in silhouette. On a close
+    // sideways pass the porous surface and ledges emerge from the shade.
+    float backlit=smoothstep(.3,.96,abs(dot(outward,ray)));
+    float interior=1.-smoothstep(34.,42.,dot(cameraPosition,outward));
+    lit*=(1.19+1.42*(1.-backlit))*(1.-.38*backlit*interior*smoothstep(3.,14.,range));
+    vec3 fogColor=mix(vec3(.008,.037,.058),vec3(.006,.036,.105),seaSide);
+    fogColor+=vec3(.005,.018,.052)*up*heightLight;
+    fogColor*=day*(1.-.22*cave)*(1.52-.91*backlit*interior);
+    vec3 trans=exp(-max(.0,range-.8)*vec3(.089,.061,.047));
+    vec3 color=mix(fogColor,lit,trans);
+    vec3 indirect=normalize((seaSide*2.-1.)*outward+vec3(.0,.48,.0));
+    float fleck=max(.0,dot(relief,indirect));
+    float reveal=opening.y*access*(.13+.41*up+.42*sun+.73*fleck);
+    float rim=opening.x*(.08+.79*graze+.32*max(.0,n.y));
+    vec3 bounce=(.17+albedo)*vec3(.05,.205,.32)*reveal;
+    bounce+=vec3(.011,.094,.17)*rim*access;
+    color+=bounce*day*sqrt(trans);
+    color+=vec3(.005,.023,.061)*day*opening.x*(1.-trans);
+    color+=vec3(.001,.003,.009)*day;
+    color+=lamp(P)*(albedo*.56+vec3(.009,.012,.016));
+    // The inner wall is relatively bare. Reserve warm coral colour for
+    // shallow ridges and let the sunlit water show through the cut.
+    if(P.y>-32.){
+      float upper=1.-smoothstep(5.,32.,-P.y);
+      float reef=1.-smoothstep(5.7,13.8,-P.y);
+      float mottle=noise(P.xz*.87+.35*P.y)+.21*noise(P.xy*7.3);
+      vec3 ochre=mix(vec3(.31,.53,.42),vec3(.88,.49,.23),smoothstep(.49,.69,mottle));
+      float exposure=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
+      float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*caustic(P));
+      vec3 shelf=(albedo+.085)*ochre*shaft*access*day;
+      color+=shelf*sqrt(trans)*reef*1.56;
+      vec3 veil=deep(ray)*(.69+.13*up)*day;
+      color=mix(color,veil,upper*(1.-exp(-.035*range)));
+      color+=daylight(ray,range);
+    }
+    if(P.y>-1.)color=mix(openRay(ray),color,smoothstep(.16,.97,-P.y));
+    gl_FragColor=vec4(color,1.);
+  }
+`
+// Sea fans are branches grown in a mostly flat plane facing into the flow.
+// Their small branches remain silhouettes against the two openings.
+function fans(low, anchor) {
+  const rng = randGen(7977)
+  const positions = [],
+    indices = []
+  function branch(point, heading, basis, span, girth, angle, levels) {
+    const next = point
+      .clone()
+      .addScaledVector(heading, cos(angle) * span)
+      .addScaledVector(basis, sin(angle) * span)
+    const normal = V().crossVectors(basis, heading)
+    const width = basis.clone().multiplyScalar(cos(angle)).addScaledVector(heading, -sin(angle))
+    const k = positions.length / 3
+    for (const [v, r] of [
+      [point, girth],
+      [next, girth * 0.68],
+    ]) {
+      for (let j = 0; j < 3; j++)
+        positions.push(
+          ...v
+            .clone()
+            .addScaledVector(width, cos((tau * j) / 3) * r)
+            .addScaledVector(normal, sin((tau * j) / 3) * r)
+            .toArray(),
+        )
+    }
+    for (let j = 0; j < 3; j++) {
+      const here = k + j,
+        after = k + ((j + 1) % 3)
+      indices.push(here, after, after + 3, here, after + 3, here + 3)
+    }
+    if (levels <= 0) return
+    for (const sign of [-1, 1]) {
+      const diff = 0.23 + rng() * 0.55
+      branch(
+        next,
+        heading,
+        basis,
+        span * (0.66 + 0.27 * rng()),
+        girth * 0.68,
+        angle * 0.76 + sign * diff,
+        levels - 1,
+      )
+    }
+  }
+  // Thin lace at the openings, denser at the sunlit lip. Keep the large
+  // fans sparse, and vary the plane of each colony with the local current.
+  for (let i = 0; i < (low ? 26 : 52); i++) {
+    const f = i % 5 ? (i % 3 ? 1 - rng() ** 2 * 0.21 : rng() ** 2 * 0.18) : rng()
+    const u = (rng() - 0.5) * (i % 4 ? 3.2 : 4.5)
+    const a = u - 0.48 * sin(u)
+    const direction = V(-sin(a), -cos(a), 0.45 * (rng() - 0.5)).normalize()
+    const pt = anchor(u, f, rng(), rng()).addScaledVector(direction, -0.043)
+    const size = 0.068 + rng() ** 2 * 0.265
+    branch(
+      pt,
+      direction,
+      V(cos(a), -sin(a), 1.38 * (rng() - 0.5)).normalize(),
+      size,
+      0.009 + size * 0.027,
+      0,
+      low ? 4 : i % 2 ? 5 : 6,
+    )
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  geometry.setAttribute(
+    'lightAccess',
+    new T.BufferAttribute(new Float32Array(positions.length / 3).fill(0.62), 1),
+  )
+  return geometry
+}
+
+export function archReef(w, angle = 0) {
+  const { sea, scene, low } = w
+  const reef = group(scene, 0, 0, 0)
+  reef.rotation.y = angle
+  const forward = V(-sin(angle), 0, -cos(angle))
+  const rock = sea.reefMaterial()
+  // The three projections already suppress grazing samples. Use normal
+  // trilinear filtering on this material instead of filtering all three
+  // planes anisotropically, including the two pointing away from view.
+  if (rock.uniforms.stone) rock.uniforms.stone.value.anisotropy = 1
+  const outward = { value: forward }
+  const uniforms = { ...rock.uniforms, outward }
+  rock.uniforms = { ...uniforms, fan: { value: 0 } }
+  rock.vertexShader = reefVertex
+  rock.fragmentShader = limestone
+  const gorgonian = new T.ShaderMaterial({
+    vertexShader: reefVertex,
+    fragmentShader: limestone,
+    uniforms: { ...uniforms, fan: { value: 1 } },
+    side: T.DoubleSide,
+  })
+  sea.rimMaterials?.add(gorgonian)
+  const { geometry, anchor } = rockSurface(low)
+  mesh(reef, geometry, rock).name = 'Arch limestone'
+  if(w.dive?.site?.id===1) reef.add(reefCrest(low,rock))
+  // Each colony is a watertight, outward-wound stone. Only the front
+  // surface can be seen. The open reef and the fans stay two-sided.
+  const crust = new T.ShaderMaterial({
+    uniforms: rock.uniforms, vertexShader: reefVertex, fragmentShader: limestone, side: T.FrontSide,
+  })
+  sea.rimMaterials?.add(crust)
+  reef.add(...colonies(low, anchor, crust))
+  reef.add(fringe(low, anchor, gorgonian))
+  mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
+  for (const piece of reef.children) piece.userData.sceneryMargin = .03
+  if (sea.back) {
+    const sky = sea.back.material
+    sky.uniforms = { ...sky.uniforms, outward }
+    sky.fragmentShader =
+      common +
+      blue +
+      `
+      varying vec3 P;
+      void main(){
+        vec3 ray=normalize(P-cameraPosition);
+        gl_FragColor=vec4(mix(underwater(ray),archOffshore(ray),smoothstep(38.,56.,depth)),1.);
+      }`
+  }
+  return reef
+}

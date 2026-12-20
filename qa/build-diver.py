@@ -18,7 +18,7 @@ from scipy.spatial import cKDTree
 base = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp())
 base.mkdir(exist_ok=True, parents=True)
 source = "https://raw.githubusercontent.com/makehumancommunity/mpfb2/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data/"
-destination = Path(__file__).resolve().parent.parent / 'docs/assets/swimmer.js'
+destination = Path(__file__).resolve().parent.parent / 'src/assets/swimmer.ts'
 
 
 def get(local, remote):
@@ -199,8 +199,8 @@ with destination.open('w') as out:
 # Pose-space corrective for the end of scapular rotation. A pure armature
 # overfills the axilla in a full overhead reach. Use the game's own pose as
 # the basis, smooth the fold and impose an athletic streamline silhouette.
-probe = Path(__file__).with_name("shoulder.mjs")
-stretch = np.frombuffer(subprocess.check_output(["node",str(probe)]),'<f4').reshape((-1,3))
+probe = Path(__file__).with_name("shoulder.ts")
+stretch = np.frombuffer(subprocess.check_output(["bun",str(probe)]),'<f4').reshape((-1,3))
 before = vertex_normals(stretch)
 sx, sy, sz = stretch.T.copy()
 x0,y0,z0 = p.T

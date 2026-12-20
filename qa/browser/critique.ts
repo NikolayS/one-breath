@@ -1,0 +1,279 @@
+import { DefaultLoadingManager, OrthographicCamera, Vector3 } from 'three'
+import { Dive, events, range } from '../../src/engine.ts'
+import { sites } from '../../src/world.ts'
+import { DiveScene } from '../../src/scene.ts'
+import { ArchSwim, ArchView } from '../../src/arch-swim.ts'
+import { SurfaceSwim } from '../../src/drift.ts'
+import { fresh, loadout, gear } from '../../src/equipment.ts'
+import { studies } from '../../src/field-study.ts'
+import { fieldNote } from '../../src/archive.ts'
+import { demo, timeline, ascentDemo } from '../../src/film.ts'
+
+type SelectName = 'site' | 'code' | 'mode' | 'system' | 'view' | 'light'
+const controls = document.forms[0].elements as HTMLFormControlsCollection &
+  Record<SelectName, HTMLSelectElement> &
+  Record<'target' | 'yaw' | 'phone' | 'side' | 'core', HTMLInputElement>
+const status = document.querySelector('output')
+const studio = document.querySelector<HTMLElement>('#studio')
+const grid = document.querySelector('article')
+const dialog = document.querySelector('dialog')
+const params = new URLSearchParams(location.search)
+for (const site of sites) controls.site.add(new Option(site.name, String(site.id)))
+for (const code of Object.keys(events)) controls.code.add(new Option(code, code))
+const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Window', 'Kick', 'Plate', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Rise', 'Arch']
+const swimming = ['Swim', 'Bank', 'Rim', 'Reverse', 'Tread']
+for (const mode of [...modes, ...swimming]) controls.mode.add(new Option(mode, mode))
+const select = (key: SelectName, fallback: string | number) => {
+  controls[key].value = params.get(key) ?? String(fallback)
+  if (controls[key].selectedIndex < 0) controls[key].value = String(fallback)
+  return controls[key].value
+}
+const mode = select('mode', 'Coast')
+const arch = mode === 'Arch'
+if (arch) controls.site.value = '1'
+else select('site', 9)
+const site = sites[+controls.site.value]
+let code = select('code', site.pool ? 'DYN' : 'CWT')
+if (arch && !['CWT','CWTB'].includes(code)) controls.code.value = code = 'CWT'
+if (!!events[code].pool !== !!site.pool) controls.code.value = code = site.pool ? 'DYN' : 'CWT'
+const event = events[code]
+const system = select('system', 'AIDA')
+const [min, max, , goal] = range(code, site.limit)
+const target = Math.min(
+  max,
+  Math.max(min, Number(params.get('target')) || goal),
+)
+controls.target.value = String(target)
+const yaw = Number(params.get('yaw')) || 0
+controls.yaw.value = String(yaw)
+const phone = (controls.phone.checked = params.get('phone') === '1')
+const panorama = mode === 'Coast' || mode === 'Joins'
+const side = (controls.side.checked = !panorama && params.get('side') === '1')
+const view = +select('view', 0)
+const state = {
+  ...fresh(),
+  quality: 'Balanced',
+  lighting: select('light','Daylight'),
+  showFPS: false,
+  view: panorama || side ? 0 : view,
+  motion: true,
+}
+Object.assign(studio.style, { width: phone ? '390px' : '800px', height: phone ? '679px' : '450px' })
+if (phone) grid.style.maxWidth = '900px'
+controls.core.checked = params.get('core') === '1'
+if (controls.core.checked) {
+  state.owned.push('10-2')
+  state.equipped[10]='10-2'
+}
+const sources = document.querySelector('#sources')
+function reference(parent, title, url) {
+  if (!url) return
+  const link = document.createElement('a')
+  Object.assign(link, { textContent: title, href: url, target: '_blank', rel: 'noreferrer' })
+  parent.append(link)
+}
+sources.append(site.name + ' · ')
+reference(sources, 'Site', site.source)
+reference(sources, 'Story', fieldNote(site)?.[2])
+for (const [title, text, url] of studies[site.id] || []) {
+  const p = document.createElement('p')
+  reference(p, title, url)
+  p.append(text)
+  sources.append(p)
+}
+const product = document.querySelector<HTMLSelectElement>('#product')
+for (const g of gear) product.add(new Option(g.slot + ' · ' + g.brand + ' ' + g.name, g.id))
+product.value = controls.core.checked ? '10-2' : '1-7'
+function showProduct() {
+  const g = gear.find(item => item.id === product.value)
+  const spec = document.querySelector('#spec')
+  spec.replaceChildren()
+  reference(spec, 'Inspect in shop', './#gear/' + g.id)
+  reference(spec, 'Product source', g.ref?.source)
+  spec.append(g.ref?.note || (g.ref ? '' : 'No product reference on file.'))
+}
+product.onchange = showProduct
+showProduct()
+const perks = loadout(state, event).perks
+const delay = mode === 'Lanyard' && !event.pool ? 7 : 0
+const log = ['Ascent', 'Lanyard'].includes(mode) && ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT'].includes(code)
+  ? ascentDemo({ code, site: site.id, target, system, delay })
+  : demo(code, site.id, target, perks, system, undefined, delay)
+const dive = new Dive({ code, site, target, perks: log.kit, breath: log.breath, system })
+const movie = timeline(log)
+const plate =
+  (log.film.find((row) => row[6] === 1 || row[6] === 2 || row[6] === 4)?.[0] ?? movie.finish * 1000) /
+  1000
+const turn = (log.film.find(row => row[6] === 2)?.[0] ?? plate * 1000) / 1000
+const samples = {
+  Wall: i => (log.film.find(row => row[7] === 1)?.[0] / 1000 || plate) +
+    [-1.36, -.12, .19, .39, .59, .82, 1.03, 1.31, 1.84][i],
+  Ascent: (i) => turn + 1.19 + 0.155 * i,
+  Lanyard: (i) => turn + [0, 1.5, 2.8, 3.6, 4.4, 5.2, 6.5, 7.8, 9.1][i],
+  Arch: (i) => [0, 1, 4.5, 8, 13, 19, 25, 29, 38][i],
+  Swim: (i) => 2 + i * 0.21,
+  Bank: (i) => 0.92 + i * (site.id === 2 ? 1.77 : 1.1),
+  Rim: () => site.id === 2 ? 17 : 13,
+  Reverse: () => 13,
+  Tread: (i) => 3 + i * .35,
+  Coast: (i) => [0, 45, 90, 135, 180, 225, 270, 315, 360][i],
+  Joins: (i) => [-110, -92, -75, 75, 92, 110, -180, -1, 180][i],
+  Arm: (i) => [0, 25, 52, 78, 105, 155, 205, -65, -27][i],
+  Entry: (i) => [0, 0.25, 0.48, 0.68, 0.86, 1.09, 1.35, 1.65, 2.04][i],
+  Dome: (i) => 0.48 + i * 0.035,
+  Window: i => movie.finish - [2.7, 5.5, 10][Math.floor(i / 3)],
+  Kick: (i) => 3.5 + (event.period * i) / 8,
+  Plate: (i) => plate - 0.85 + i * 0.42,
+  Finish: (i) => movie.finish + [0, 1.05, 1.4, 1.73, 2.22, 2.67, 3.05, 3.99, 4.69][i],
+  Voice: (i) => movie.finish + 3.9 + i * 0.145,
+  Rise: (i) => movie.finish - 2.8 + 0.35 * i,
+  Depth: (i) => Math.min(target, [3, 8, 15, 20, 24, 26, 28, 30, 35][i]),
+}
+function enlarge(canvas) {
+  const copy = canvas.cloneNode()
+  copy.getContext('2d').drawImage(canvas, 0, 0)
+  dialog.replaceChildren(copy)
+  dialog.showModal()
+}
+dialog.onclick = () => dialog.close()
+async function render() {
+  const loaded = new Promise<void>((resolve, reject) => {
+    DefaultLoadingManager.onLoad = resolve
+    DefaultLoadingManager.onError = (url) => reject(Error('Failed to load ' + url))
+  })
+  const world = arch ? new ArchView(studio, state, perks, event.style) : new DiveScene(studio, dive, state)
+  // A failed material can still leave an apparently valid frame.
+  // Abort the sheet on a WebGL error instead of approving missing walls.
+  world.renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    throw Error([gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex),
+      gl.getShaderInfoLog(fragment)].filter(Boolean).join(' ') || 'Shader compilation failed')
+  }
+  const tour = arch && new ArchSwim()
+  if (world instanceof ArchView) {
+    world.mode = side ? 2 : view === 2 ? 1 : 0
+    tour.toggleCruise()
+  }
+  try {
+    await loaded
+    // A fixed side elevation distinguishes actual articulation from camera motion.
+    const height = mode === 'Swim' ? 2.1 : phone ? 5.7 : 3.6
+    const width = height * world.camera.aspect
+    const camera = new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.01, 20)
+    camera.layers.set(6)
+    if (panorama && world instanceof DiveScene) {
+      // Render exactly the in-game water and environment with no foreground occlusion.
+      world.scene.visible = false
+      const angle = world.horizon.texture.north.value
+      world.surfaceCamera = () => {
+        const cam = world.camera
+        cam.position.set(0, 0.36, 0)
+        cam.rotation.set(0.075, -angle - world.yaw, 0, 'YXZ')
+        cam.fov = 39
+        cam.updateProjectionMatrix()
+      }
+    }
+    for (let i = 0; i < 9; i++) {
+      const sample = samples[mode](i)
+      const pose = panorama || mode === 'Arm'
+      const time = pose
+        ? -3
+        : mode === 'Depth'
+          ? log.film.find((r) => r[1] >= sample * 100)?.[0] / 1000 || plate
+          : sample
+      if (world instanceof ArchView) {
+        while (tour.t < time - 0.001) {
+          if (tour.step(1 / 60) === 'sea') tour.toggleCruise()
+        }
+        world.render(tour)
+      } else if (swimming.includes(mode)) {
+        const s = dive.drift = new SurfaceSwim(dive)
+        s.eyes = view === 2
+        const heading = (yaw + (mode === 'Rim' || mode === 'Reverse' ? i * 40 : 0)) * Math.PI / 180
+        for (let j = 0; j < Math.round(60 * time); j++)
+          s.step(1 / 60, mode !== 'Tread' || j < 180, heading)
+        if (mode === 'Reverse')
+          for (let j = 0; j < 180; j++) s.step(1/60, false, heading+Math.PI)
+      } else movie.sample(dive, time)
+      if (pose) dive.phase = 'ready'
+      if (world instanceof DiveScene) {
+        world.time = pose ? 4 : 3 + time
+        world.yaw = dive.drift?.gaze ?? ((yaw + (pose ? sample : 0)) * Math.PI) / 180
+        world.render(0)
+      }
+      if (mode === 'Window' && world instanceof DiveScene) {
+        // One instant, three sightlines per row. Center, critical
+        // angle and grazing reflection through the same wave field.
+        const cam = world.camera
+        const depth = site.pool ? 1.35 : [1.7, 4, 9][Math.floor(i/3)]
+        const angle = [0, 48, 73][i%3] * Math.PI / 180
+        cam.position.set(.85, -depth, 1.08)
+        cam.up.set(Math.sin(world.yaw), 0, -Math.cos(world.yaw))
+        cam.lookAt(cam.position.clone().addScaledVector(cam.up, -Math.sin(angle))
+          .add(new Vector3(0, Math.cos(angle), 0)))
+        cam.fov = i % 3 === 0 ? 111 : 64
+        cam.updateProjectionMatrix()
+        world.sea.update(world.time, depth, cam)
+        world.renderer.render(world.scene, cam)
+      }
+      const pivot = world instanceof DiveScene ? world.player.root.position : null
+      if (side && world instanceof DiveScene) {
+        world.player.root.traverse((part) => part.layers.enable(6))
+        camera.position.set(
+          pivot.x + 2.2 * Math.cos(world.yaw),
+          pivot.y,
+          pivot.z + 2.2 * Math.sin(world.yaw),
+        )
+        camera.lookAt(pivot)
+        world.renderer.setClearColor(0x276173, 1)
+        world.renderer.render(world.scene, camera)
+      }
+      const frame = world.renderer.domElement
+      const tile = document.createElement('canvas')
+      tile.width = frame.width
+      tile.height = frame.height
+      const ctx = tile.getContext('2d')
+      ctx.drawImage(frame, 0, 0)
+      if (side && !arch) {
+        ctx.fillStyle = '#b2fff8'
+        ctx.fillRect(0, tile.height * (0.5 + pivot.y / height), tile.width, 2)
+      }
+      const card = document.createElement('figure')
+      const caption = document.createElement('figcaption')
+      caption.textContent = mode === 'Window' ? -world.camera.position.y + ' m · ' + [0,48,73][i%3] + '° from vertical'
+        : arch ? time + ' s · ' + (tour.crossed ? 'Return' : 'Outbound')
+        : dive.drift ? time.toFixed(2) + ' s · ' + dive.drift.distance.toFixed(2) + ' m' : pose
+        ? yaw + sample + '°'
+        : (time > movie.finish ? '+' : '') +
+          (time > movie.finish ? time - movie.finish : time).toFixed(2) +
+          's · ' +
+          dive.d.toFixed(1) +
+          'm'
+      if (side && world instanceof DiveScene && world.player.monoRoot.visible) {
+        const blade = world.player.mono.object
+        const vertices = blade.geometry.attributes.position
+        const v = new Vector3()
+        let top = -Infinity
+        for (let j = 0; j < vertices.count; j++) {
+          top = Math.max(top, v.fromBufferAttribute(vertices, j).applyMatrix4(blade.matrixWorld).y)
+        }
+        caption.textContent += ' · blade ' + top.toFixed(2) + 'm'
+      }
+      card.tabIndex = 0
+      card.onclick = () => enlarge(tile)
+      card.onkeydown = (e) => {
+        if (e.key === 'Enter') enlarge(tile)
+      }
+      card.append(tile, caption)
+      grid.append(card)
+      await new Promise(requestAnimationFrame)
+    }
+    status.textContent = site.name + ' · ' + code + ' · ' + mode + ' · 9 frames · Click to enlarge'
+  } finally {
+    if (world instanceof ArchView) world.destroy()
+    else world.dispose()
+  }
+}
+render().catch((err) => {
+  status.textContent = err.message
+  console.error(err)
+})

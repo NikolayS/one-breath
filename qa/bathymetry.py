@@ -20,7 +20,7 @@ assert np.isfinite(d).all() and np.max(d) < 500 and np.min(d) > -500
 # through the canyon. Code 0 includes all terrain above the reference plane.
 encoded = np.rint(np.where(d<=32,4*d,128+(d-32))).clip(0,255).astype('uint8')
 payload = b64encode(encoded.tobytes()).decode('ascii')
-Path('docs/assets/san-diego-dem.js').write_text(
+Path('src/assets/san-diego-dem.ts').write_text(
     '// NOAA NCEI San Diego 1/3 arc-second NAVD 88 DEM, reduced by qa/bathymetry.py.\n'
     "// https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3A3542\n"
     "export const elevation = '" + payload + "'\n")

@@ -1,0 +1,143 @@
+// Long Island, The Bahamas. Nominal axes and minimum chamber span from
+// https://verticalblue.net/deans-blue-hole. Orientation, lips and rock are art.
+import * as T from 'three'
+import { common, mesh, randGen, vertex } from './ocean.ts'
+import { mix, smooth } from './engine.ts'
+
+const { sin, cos, PI } = Math
+const ellipse = (a, x, z) => 1 / Math.hypot(sin(a) / x, cos(a) / z)
+const rim = (a) => ellipse(a, 12.5, 17.5)
+export function deansSection(a, d) {
+  const ledge = smooth((d - 1.1) / 3.1)
+  const opening = ellipse(a, 22.5, 27.5)
+  const throat = rim(a)
+  // A wide sloping shelf, two balconies and the undercut below them.
+  const lip = .67 * smooth((d - .4) / 7.3) + .33 * smooth((d - 8.1) / 2.1)
+  const bowl = mix(mix(opening, throat, lip), 51.5, smooth((d - 14.5) / 12.5))
+  const folds = 0.51 * sin(11 * a - 0.29 * d) + 0.28 * cos(26 * a + d * 0.56) + 0.18 * sin(d * 3.6 + 4 * a)
+  return (
+    bowl +
+    .48 * sin(4 * a) + .33 * cos(7 * a) - .19 * sin(13 * a) +
+    ledge * (0.2 + folds) +
+    0.65 * sin(2 * a + d * 0.61)
+  )
+}
+export function bahamas(world, material) {
+  const { scene, low } = world
+  const rng = randGen(172)
+  const across = low ? 112 : 176
+  const rows = low ? 85 : 135
+  const wall = new T.PlaneGeometry(1, 1, across, rows)
+  const p = wall.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const u = (i % (across + 1)) / across
+    const v = Math.floor(i / (across + 1)) / rows
+    const d = 0.31 + 40 * (0.32 * v + 0.68 * v * v)
+    const a = PI * (0.62 + 2 * u)
+    const side = smooth((d - 1.15) / 2.1)
+    const r = deansSection(a, d) + side * 0.28 * sin(57 * a + 1.4 * d) * cos(3 * d + 12 * a)
+    const edge = 0.08 * sin(11 * a + d) + 0.15 * side * sin(3 * d + a * 17)
+    p.setXYZ(i, r * sin(a), -d + edge, r * cos(a))
+  }
+  wall.computeVertexNormals()
+  mesh(scene, wall, material).userData.sceneryMargin = .02
+  const count = low ? 85 : 176
+  const stone = new T.IcosahedronGeometry(1, 1)
+  const boulders = (world.reefRocks = new T.InstancedMesh(stone, material, count))
+  const ob = new T.Object3D()
+  for (let i = 0; i < count; i++) {
+    const a = 2 * PI * rng()
+    const d = 2.25 + rng() ** 1.45 * 16
+    const r = deansSection(a, d)
+    const k = 0.18 + rng() ** 2 * 0.81
+    ob.position.set(r * sin(a), -d, r * cos(a))
+    ob.rotation.set(0.24 * rng(), a, 0.08 + 0.22 * rng())
+    ob.scale.set(k * 1.75, k * 0.67, k * 0.64)
+    ob.updateMatrix()
+    boulders.setMatrixAt(i, ob.matrix)
+  }
+  scene.add(boulders)
+  boulders.userData.sceneryMargin = .02
+}
+
+// Overlapping irregular curtains, curved out from the lip. Their edges
+// sharpen at the spill, then roll up and widen in the trailing plume.
+export function sandfalls({ scene, low, sea }) {
+  const mat = new T.ShaderMaterial({
+    uniforms: sea.u,
+    vertexShader: vertex,
+    side: T.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    fragmentShader:
+      common +
+      `
+    varying vec3 P; varying vec2 vUv;
+    void main(){
+      if(cameraPosition.y>=0. || mirrorPass>.5 || depth>32.) discard;
+      float age=1.-vUv.y;
+      float x=(vUv.x-.5)*2.;
+      float travel=-P.y-t*.81;
+      float slow=.81+.18*sin(travel*.62+t*.4+P.z);
+      float plume=smoothstep(1.3,11.,-P.y);
+      vec2 uv=vec2(x*3.4+P.z*.4,travel*.76+P.x*.34);
+      float churn=noise(uv*.67+vec2(.2,t*.14))-.5;
+      uv+=vec2(churn*1.52,noise(uv.yx+t*.022)-.5)*(.47+plume*1.72);
+      float w=noise(uv);
+      float f=noise(uv*2.8+vec2(.12,-t*.22));
+      float s=noise(uv*vec2(13.,4.)+f);
+      float grains=noise(uv*vec2(42.,12.)+s);
+      float val=.48*w+.26*f+.17*s+.09*grains;
+      float band=smoothstep(.17,.93,val+(.36-.56*abs(x+.36*churn))+.42*churn);
+      float a=(1.-smoothstep(.48,1.,abs(x)))*smoothstep(.0,.074,age)*(1.-smoothstep(.49,1.,age));
+      if(a<.001) discard;
+      vec3 lit=mix(vec3(.25,.41,.45),vec3(1.,.91,.72),val);
+      lit*= (1.04+.74*caustic(P))*(1.-.29*plume)*exp(.028*P.y)*(1.-.91*dusk);
+      gl_FragColor=vec4(fogMix(lit,P),a*band*slow*(1.-smoothstep(19.,32.,depth)));
+    }`,
+  })
+  // Separate tongues of sand spill over different parts of the rim.
+  const sheets = [
+    [-1.71, 1.72, 21],
+    [-2.16, 2.2, 26],
+    [-2.55, 1.39, 17],
+    [-0.83, 0.89, 11],
+    [0.25, 1.27, 19],
+    [2.61, 0.88, 13],
+  ]
+  const positions = [],
+    uv = [],
+    indices = []
+  const m = low ? 6 : 12,
+    n = low ? 30 : 56
+  for (const [az, width, height] of sheets) {
+    for (let layer = 0; layer < (low ? 1 : 2); layer++) {
+      const base = positions.length / 3
+      for (let y = 0; y <= n; y++) {
+        const v = y / n,
+          d = 0.62 + height * (v * 0.29 + 0.71 * v * v)
+        for (let x = 0; x <= m; x++) {
+          const u = x / m
+          const a = az + (u - 0.5) * width * (0.17 + 0.25 * v) + 0.067 * sin(d * 0.42 + az) + layer * 0.063
+          const r =
+            deansSection(a, Math.min(d, 14)) - .09 - 1.17 * smooth((d - .65) / 3.1) -
+            .065 * d +
+            0.23 * cos(a * 28 + d * 0.39) +
+            0.45 * layer +
+            0.22 * sin(v * 17 + u * 8)
+          positions.push(r * sin(a), -d, r * cos(a))
+          uv.push(u, 1 - v)
+          const i = base + x + y * (m + 1)
+          if (x < m && y < n) indices.push(i, i + 1, i + m + 1, i + 1, i + m + 2, i + m + 1)
+        }
+      }
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  mat.forceSinglePass = true
+  mesh(scene, geo, mat)
+}

@@ -1,0 +1,536 @@
+import * as T from 'three'
+import { common, V, vec, mesh } from './ocean.ts'
+import { asset } from './media.ts'
+import * as data from './assets/swimmer.ts'
+
+const joints = Object.entries(data.bind)
+const sizes = joints.length
+const vertex = `
+attribute vec4 joints,weights,detail;
+attribute vec3 correction,normalFix;
+uniform vec2 reach;
+uniform vec4 torsoQ;
+uniform vec4 realQ[${sizes}],dualQ[${sizes}];
+uniform float inhale,mouth,relief,cheek,rounded,foamOffset;
+attribute vec2 portraitUV;
+attribute vec3 smile;
+varying vec2 faceUV;
+varying vec3 local,P,N;
+varying vec4 fabric;
+
+vec3 rotateBy(vec3 p, vec4 q) {
+  return p + 2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
+}
+void main(){
+  // Hemisphere-correct normalized dual quaternion blend. Avoid the volume loss
+  // of a linear matrix blend through the shoulders, wrists and hip flexors.
+  ivec4 i=ivec4(joints);
+  vec4 a=realQ[i.x],b=realQ[i.y],c=realQ[i.z],d=realQ[i.w];
+  vec4 w=weights*vec4(1.,mix(vec3(-1.),vec3(1.),step(vec3(0.),vec3(dot(a,b),dot(a,c),dot(a,d)))));
+  vec4 r=w.x*a+w.y*b+w.z*c+w.w*d;
+  vec4 q=w.x*dualQ[i.x]+w.y*dualQ[i.y]+w.z*dualQ[i.z]+w.w*dualQ[i.w];
+  float s=inversesqrt(dot(r,r));
+  r*=s;q*=s;
+  vec3 t=2.*(r.w*q.xyz-q.w*r.xyz+cross(r.xyz,q.xyz));
+  faceUV=portraitUV;
+  local=position;
+  fabric=detail;
+  float rib=smoothstep(.13,.36,position.y)*(1.-smoothstep(.43,.54,position.y))*(1.-detail.g);
+  vec3 p=position+rib*inhale*vec3(position.x*.03,.003,(position.z-.03)*.061);
+  // Offset the 3 mm rest mesh only where there is foam. Ease back
+  // to the fitted cuff, boot, hood and belt so hardware stays seated.
+  float sleeve=dot(vec3(abs(local.x),local.yz)-vec3(.515,.151,.227),vec3(.503,-.485,.716));
+  float foam=(1.-detail.a)*(1.-smoothstep(.47,.55,local.y));
+  foam*=mix(smoothstep(.027,.081,abs(local.y-.09)),1.-smoothstep(-.13,-.055,sleeve),detail.g);
+  p+=normal*(foamOffset*foam);
+  float chin=smoothstep(.602,.632,local.y)*(1.-smoothstep(.666,.673,local.y))*smoothstep(.11,.16,local.z);
+  if(cheek>0. && local.y>.61 && local.y<.73) {
+    vec3 cheekCoord=(vec3(abs(local.x),local.y,local.z)-vec3(.044,.677,.128))/vec3(.026,.032,.044);
+    float fill=cheek*exp(-dot(cheekCoord,cheekCoord));
+    p+=vec3(.008*sign(local.x),-.0007,.006)*fill;
+  }
+  p+=smile*relief;
+  p.y-=chin*.012*mouth;
+  p.z-=chin*.003*mouth;
+  if(local.y>.635 && local.y<.702 && local.z>.112){
+    vec2 uv=(local.xy-vec2(0.,.67))/vec2(.032,.013);
+    float lips=exp(-dot(uv,uv))*smoothstep(.112,.146,local.z);
+    p.x-=lips*rounded*.39*local.x;
+    p.z+=lips*(.0046*rounded+.0012*mouth);
+    p.y+=lips*mouth*.0011*sign(local.y-.67);
+  }
+  float lift=position.x<0.?reach.x:reach.y;
+  P=(modelMatrix*vec4(rotateBy(p,r)+t+lift*rotateBy(correction,torsoQ),1.)).xyz;
+  N=mat3(modelMatrix)*(rotateBy(normal,r)+lift*rotateBy(normalFix,torsoQ));
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+}`
+const fragment =
+  common +
+  `
+varying vec3 local,P,N;
+varying vec4 fabric;
+uniform vec3 neoprene,piping;
+varying vec2 faceUV;
+uniform sampler2D portrait;
+uniform float hasPortrait;
+uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
+float edge(float v,float w){
+  float aa=max(.00012,fwidth(v));
+  return 1.-smoothstep(w-aa,w+aa,abs(v));
+}
+void main(){
+  float x=abs(local.x), y=local.y, z=local.z;
+  float arm=fabric.g, hood=smoothstep(.54,.63,y),foot=fabric.a;
+  if(firstPerson>.5 && y>.592)discard;
+  vec3 n=normalize(N), v=normalize(cameraPosition-P);
+  float face=length(vec2(x/.068,(y-.709)/.081));
+  float maskZone=smoothstep(.093,.127,z);
+  float aperture=maskZone*(1.-smoothstep(.964,1.,face));
+  float cuff=dot(vec3(x,y,z)-vec3(.515,.151,.227),vec3(.503,-.485,.716))+.021;
+  float hand=smoothstep(-.0007,.0007,cuff)*arm;
+  float skin=max(hand,aperture);
+
+  // Seam distances are measured in bind space. The stitched side panel,
+  // forearm gusset, knee pads and hood seal all follow the moving cloth.
+  float torso=1.-max(arm,hood);
+  float side=x-(.093+.081*smoothstep(.19,.49,y)-.078*smoothstep(.45,.55,y));
+  side+=.23*(abs(z-.036)-.048);
+  float chest=y-.433-.28*x;
+  float sleeveline=y-.427+.31*(x-.25)-.26*z;
+  float outer=x+.31*y-.166+.42*(z-.014);
+  float leg=x-.149+.066*(y+.44)+.39*(abs(z-.022)-.058);
+  float stripe=mix(mix(leg,side,smoothstep(-.115,.056,y)),outer,arm);
+  float sh=smoothstep(.185,.29,x)*smoothstep(.18,.34,y);
+  stripe=mix(stripe,x+.39*y-.416-.33*z,sh);
+  float panel=mix(smoothstep(-.002,.002,stripe),smoothstep(-.001,.001,x-.059),hood);
+  float kit=(1.-foot)*(1.-skin);
+  float shoulder=smoothstep(.445,.52,y)*torso;
+  float eps=.0012;
+  float seam=max(edge(stripe,.0013),edge(chest,eps)*torso);
+  seam=max(seam,edge(sleeveline,eps)*arm);
+  seam=max(seam,max(edge(y-.566+.57*x*x,eps)*torso,edge(y+.443-z*.15,eps)*torso));
+  seam=max(seam,max(edge(x-.048,eps)*hood,edge(cuff+.024,eps)*arm));
+  float band=mix(edge(stripe-.009,.0026+.004*livery),edge(x-.053,.0015),hood);
+  band*=smoothstep(-.79,-.59,y);
+  band=max(band,arm*edge(sleeveline+.022,.008+.008*livery));
+  band=max(band,arm*edge(cuff+.031,.003));
+  band=max(band,edge(y+.675+.21*(x-.18),.006)*smoothstep(.18,.215,x));
+  float seal=maskZone*edge(face-1.016,.042);
+  n=normalize(n+vec3(sign(local.x)*.19,(y-.709)*2.4,.05)*seal);
+  float weave=1.-smoothstep(.12,.5,length(fwidth(local))*260.);
+  float fibre=sin(2800.*(x+z))*sin(2800.*y);
+  float grain=.052*(hash(floor((local.xy+local.z*vec2(.19,.63))*1140.))-.5);
+  float creases=exp(-abs(y+.432)*61.)+arm*exp(-abs(cuff+.257)*68.);
+  creases+=.49*torso*exp(-abs(y-.172)*33.);
+  float fold=creases*sin(420.*y+90.*z+42.*x+sin(46.*x)*3.1);
+  n=normalize(n+vec3(.022,.046,.028)*fold);
+  float baseS=.74+.38*panel+.08*shoulder+.22*fold;
+  vec3 hairline=mix(vec3(.018,.029,.044),neoprene,.21);
+  vec3 paint=neoprene*baseS;
+  paint=mix(paint,paint*.93+vec3(.047,.071,.094),panel*.81);
+  paint=mix(paint,piping,.22*panel*arm*livery);
+  paint=mix(paint,hairline,clamp(seam*.8+seal+foot,0.,1.));
+  paint*=1.+grain+weave*.11*fibre;
+  float logo=0.;
+  // Paired wave mark, die-cut in reflective film above the sternum.
+  vec2 uv=(vec2(local.x,y)-vec2(.071,.417))/.019;
+  float ring=edge((length(uv)-.9)*.019,.0019);
+  float wave=edge((uv.y-.23*sin(4.*uv.x))*.019,.0017);
+  logo=max(wave*(1.-smoothstep(.99,1.07,length(uv))),ring)*smoothstep(.082,.132,z);
+  float ink=clamp(band*kit+logo,0.,1.);
+  paint=mix(paint,piping,ink);
+  paint=mix(paint,vec3(1.,.64,.037),rescue*max(hood*.83*(1.-seal),step(.337,y)*step(y,.453)*(1.-arm))*.96);
+
+  // Orthographic albedo is registered to the neutral mesh. The UVs travel
+  // with the lips and chin. The actual jaw movement is in the vertex stage.
+  vec3 flesh=mix(vec3(.774,.504,.386),vec3(.57,.307,.21),rescue);
+  vec2 organic=local.xy+local.z*vec2(.192,.489);
+  float eye=0.;
+  vec3 globe=vec3(0.);
+  if(aperture>0.){
+    vec3 texel=texture2D(portrait,faceUV).rgb;
+    float available=hasPortrait*(1.-smoothstep(.058,.068,x))*
+                       smoothstep(.629,.646,y)*(1.-smoothstep(.776,.796,y));
+    // De-light the nasal fold and jaw slightly to leave room for the sun.
+    vec3 albedo=texel*vec3(1.032,1.07,1.08)+vec3(.037,.028,.022);
+    albedo*=mix(vec3(1.),vec3(.71,.59,.51),rescue);
+    flesh=mix(flesh,albedo,available);
+    float pore=hash(floor(organic*1530.))-.5;
+    float stubble=(1.-smoothstep(.622,.655+.65*x,y));
+    flesh*=1.+pore*.064-stubble*.20+pore*.26*stubble;
+    float corners=.0018*smoothstep(.012,.03,x);
+    float width=.026-.009*max(.0,rounded)-.002*rounded;
+    float slit=1.-smoothstep(.48,1.,x/width);
+    float line=y-.6698+corners+.0004*sin(local.x*130.);
+    float cavity=.00036+.0032*mouth*slit;
+    float inside=edge(line,cavity)*slit;
+    float lowerLip=edge(line+cavity+.0014,.00063)*slit;
+    flesh+=vec3(.12,.068,.063)*lowerLip*(.5+.5*sin(390.*local.x));
+    flesh=mix(flesh,vec3(.103,.041,.043),inside);
+    float teeth=inside*smoothstep(.25,.58,mouth)*smoothstep(.0002,.0011,line)*(1.-smoothstep(.009,.017,x));
+    flesh=mix(flesh,vec3(.633,.575,.50),teeth*(.86-.56*max(rounded,.0)));
+    float lidPhase=fract(.238*t+.4+.1*rescue+.052*sin(t*1.6));
+    float blink=1.-smoothstep(.005,.026,abs(lidPhase-.52));
+    float eyex=(x-.0315)/.0157;
+    float lid=pow(max(0.,1.-eyex*eyex),.72);
+    float eyey=y-.737+.0015*pow(min(abs(eyex),1.),2.);
+    float top=(.00425-.00105*relief-.0084*blink)*lid;
+    float bottom=(-.00337+.00046*relief)*lid;
+    float eyelid=1.-smoothstep(.94,1.11,abs(eyex));
+    float zone=eyelid*(1.-smoothstep(.0038,.007,abs(eyey)));
+    eye=eyelid*smoothstep(bottom-.00055,bottom+.00022,eyey)*
+        (1.-smoothstep(top-.00055,top+.00024,eyey))*(1.-blink);
+    // Moving upper lid covers a separate iris, pupil and tear film.
+    vec3 skinTone=mix(vec3(.659,.402,.283),vec3(.409,.237,.186),rescue);
+    flesh=mix(flesh,skinTone,zone*max(blink,.67));
+    flesh*=1.-.62*edge(eyey-top,.00064)*eyelid;
+    float gaze=(smoothstep(.29,.34,fract(t*.196))-smoothstep(.52,.57,fract(t*.196)))*.0019;
+    float aim=(.0004*sin(1.44*t)-gaze+.00035)*sign(local.x);
+    vec2 iris=vec2(x-.0315-aim,eyey-.00071+.00042*cos(t*1.38));
+    float radius=length(iris);
+    vec3 sclera=vec3(.764,.733,.716)*(.79-.43*abs(eyex));
+    vec3 brown=vec3(.36,.195,.088)*(.77+.39*hash(floor(iris*2480.)));
+    brown=mix(vec3(.049,.037,.032),brown,smoothstep(.0018,.0031,radius)*(1.-smoothstep(.00435,.0055,radius)));
+    globe=mix(brown,sclera,smoothstep(.00555,.0062,radius));
+    globe*=.60+.40*smoothstep(.0,.005,top-eyey);
+    float glint=1.-smoothstep(.00027,.0012,length(iris-vec2(-.00186*sign(local.x),.0016)));
+    globe+=vec3(.89,.97,1.)*glint;
+    flesh=mix(flesh,globe,eye);
+    flesh*=1.-.31*smoothstep(.83,1.,face)-masked*.49*exp(-abs(y-.733)*41.);
+  }
+  paint=mix(paint,flesh,skin);
+  vec3 l=normalize(vec3(-.56,1.,.23));
+  vec3 ref=reflect(-v,n);
+  float front=max(dot(v,n),0.);
+  float nl=dot(n,l);
+  float fres=pow(1.-front,3.5);
+  float polish=(.71+.21*panel)*(1.-.68*skin)*(1.-.84*seam);
+  float lh=max(dot(l,ref),0.);
+  float glitter=pow(lh,62.)*.43+pow(lh,8.)*.16;
+  float skyGlow=smoothstep(.37,1.,ref.y);
+  float horizon=exp(-abs(ref.y-.18)*13.);
+  float flash=caustic(P);
+  float air=exp(-depth*.043);
+  vec3 env=mix(vec3(.48,.84,1.),tint,.25);
+  vec3 reflection=env*(skyGlow*.15+horizon*.053+fres*.41+glitter);
+  reflection+=vec3(.26,.5,.56)*pow(max(0.,dot(ref,normalize(vec3(.66,.48,-.67)))),14.);
+  float occlusion=mix(fabric.x,1.,max(eye,.69*aperture))*(1.-seal*.24);
+  vec3 absorption=mix(vec3(.95,1.,1.),vec3(.38,.86,.97),1.-air);
+  vec3 radiance=(.48+.14*n.y+.58*max(0.,nl+skin*.19))*absorption;
+  vec3 surf=paint*radiance+reflection*polish;
+  surf+=env*flash*air*(.22+.66*max(0.,nl))*(.52+.48*polish);
+  surf+=paint*ink*.25;
+  surf*=occlusion*(1.-.56*fade)*(1.-.53*dusk);
+  surf+=tint*fres*.065;
+  // Soft light through the water outlines the neoprene as the athlete
+  // rolls. Keep the mask, skin and stitching out of the fabric highlights.
+  if(cameraPosition.y<=0. && mirrorPass<.5){
+    float sky=clamp(.58+.42*n.y,0.,1.);
+    if(depth<40. && isPool<.5){
+      float sunBand=sunPatch(P);
+      float power=air*(1.-smoothstep(24.,40.,depth))*(1.-dusk)*max(.0,nl);
+      surf+=power*(sunBand-.29)*(paint*.61+env*(.065+.12*polish));
+    }
+    float rolloff=pow(1.-front,1.72);
+    float transmission=(1.-.64*fade)*(1.-.78*dusk);
+    vec3 rim=mix(env,vec3(.63,1.,.94),kelpForest*.43);
+    surf+=transmission*occlusion*kit*(
+      rim*rolloff*(.115+.25*sky)+paint*(.16+.15*sky)+
+      env*(.062+.09*panel)*sky*polish+piping*ink*.29);
+    // Recover detail in the near-side shoulder and working legs while
+    // retaining the dark open water behind the swimmer.
+    float deepFill=smoothstep(26.,74.,depth)*(1.-.68*dusk);
+    surf+=deepFill*occlusion*kit*(rim*(.023+.18*rolloff+.069*sky*polish)
+      +paint*.23+piping*ink*.22);
+    // A diffuse blue return on bare fingers and cheeks. Retain the
+    // separation between a closed hand, the neoprene and the dark water.
+    surf+=deepFill*occlusion*skin*vec3(.19,.43,.56)*(.13+.27*sky+.18*rolloff);
+  }
+  if(cameraPosition.y>0.||mirrorPass>.5){
+    vec3 sun=normalize(vec3(-.55,.78,.53));
+    float key=max(0.,dot(n,sun)+.1*skin);
+    vec3 fill=vec3(.58,.64,.71)+.17*n.y;
+    vec3 warm=paint*(fill+vec3(.732,.603,.48)*key+vec3(.055,.16,.16)*max(0.,-n.y));
+    float flashSky=smoothstep(-.1,.93,ref.y);
+    warm*=1.-aperture*(.32*masked*exp(-max(.0,.693-y)*186.)*(1.-smoothstep(.016,.031,x))*(1.-smoothstep(.7,.708,y)));
+    warm+=flesh*aperture*(.075+.11*max(0.,-n.y));
+    vec3 specular=vec3(.62,.8,1.)*(flashSky*.27+fres*.61+horizon*.12)*polish;
+    specular+=vec3(1.,.93,.84)*pow(max(dot(ref,sun),0.),87.)*.76*polish;
+    // Droplets stay attached to the moving suit and hood. Their highlights
+    // change with the viewing direction and fade when they fall below a pixel.
+    vec2 grid=organic*vec2(194.,169.);
+    vec2 seed=floor(grid);
+    vec2 bead=fract(grid)-vec2(.19+.62*hash(seed),.17+.66*hash(seed+5.));
+    bead.y*=.74;
+    float radius2=dot(bead,bead);
+    float coverage=step(.61,hash(seed-3.))*(1.-smoothstep(.18,.65,length(fwidth(grid))));
+    float drop=coverage*(1.-smoothstep(.012,.026,radius2));
+    float shine=coverage*(1.-smoothstep(.0006,.0031,dot(bead-vec2(-.044,.054),bead-vec2(-.044,.054))));
+    warm*=1.-.132*drop;
+    specular+=vec3(.76,.89,1.)*(.097*drop+.64*shine)*key;
+    vec3 top=(warm+specular)*occlusion*(1.-dusk*.5);
+    surf=mix(surf,top,smoothstep(-.024,.009,P.y));
+  }
+  surf=mix(surf,globe*(1.-.64*dusk),eye*.87);
+  if(dusk>.42){
+    vec3 cameraFill=paint*vec3(.95,1.,1.06)*(.18+.78*front);
+    cameraFill+=vec3(.53,.78,.89)*polish*(.074+.21*fres+.24*pow(front,24.));
+    float boost=cameraPosition.y<0.?.79:.54;
+    boost*=1.-.42*skin;
+    surf+=lamp(P)*cameraFill*occlusion*boost;
+  }
+  gl_FragColor=vec4(fogMix(surf,P),1.);
+}`
+
+function unpack<A extends Int16Array | Uint8Array | Uint16Array>(type: new (buffer: ArrayBuffer) => A, src: string): A {
+  const str = atob(src),
+    result = new Uint8Array(str.length)
+  for (let i = 0; i < str.length; i++) result[i] = str.charCodeAt(i)
+  return new type(result.buffer)
+}
+// Share one photograph for all suits in a scene, released with the scene.
+const portraits = new WeakMap()
+function skinTexture(sea) {
+  if (!portraits.has(sea)) {
+    const ready = { value: 0 }
+    const image =
+      typeof document === 'undefined'
+        ? null
+        : new T.TextureLoader().load(asset('assets/complexion.webp'), () => {
+            ready.value = 1
+            sea.portraitReady?.()
+          })
+    portraits.set(sea, { portrait: { value: image }, hasPortrait: ready })
+  }
+  return portraits.get(sea)
+}
+
+// Landmark measurements in metres in the unposed MakeHuman mesh. A separate
+// cheek corrective lifts both corners and firms the lower lids after speaking.
+function features(pos) {
+  const count = pos.length / 3
+  const uv = new Float32Array(count * 2)
+  const smile = new Float32Array(count * 3)
+  const levels = [
+    [0.6, 1.05],
+    [0.643, 0.984],
+    [0.6695, 0.767],
+    [0.696, 0.56],
+    [0.738, 0.267],
+    [0.756, 0.157],
+    [0.795, 0.009],
+    [1, 0],
+  ]
+  const ramp = (x, a, b) => T.MathUtils.smoothstep(x, a, b)
+  for (let i = 0; i < count; i++) {
+    const x = pos[3 * i],
+      y = pos[3 * i + 1],
+      z = pos[3 * i + 2],
+      side = Math.abs(x)
+    if (y < 0.6 || z < 0.07 || side > 0.09) continue
+    const j = levels.findIndex(([h]) => h > y)
+    if (j <= 0) continue
+    const [lo, a] = levels[j - 1],
+      [hi, b] = levels[j]
+    const lid = ramp(y, 0.706, 0.735)
+    const width = 7.21 - 0.175 * lid + 0.4 * Math.exp(-(((y - 0.698) / 0.017) ** 2))
+    const sx = x * (width - 1.26 * ramp(side, 0.05, 0.077))
+    uv.set([0.51 + sx, 1 - (a + ((b - a) * (y - lo)) / (hi - lo))], i * 2)
+    const corner =
+      Math.exp(-(((side - 0.025) / 0.015) ** 2) - ((y - 0.668) / 0.019) ** 2) * ramp(z, 0.135, 0.158)
+    const cheek =
+      Math.exp(-(((side - 0.038) / 0.018) ** 2) - ((y - 0.71) / 0.016) ** 2) * ramp(z, 0.114, 0.144)
+    smile.set(
+      [Math.sign(x) * corner * 0.0031, corner * 0.0043 + cheek * 0.0017, cheek * 0.0019 - corner * 0.0014],
+      3 * i,
+    )
+  }
+  return { uv, smile }
+}
+let expressions
+let streams: {
+  position: Float32Array, joints: Uint8Array, weights: Uint8Array, detail: Uint8Array,
+  index: Uint16Array, correction?: Float32Array, normalFix?: Float32Array
+}
+function geometry() {
+  if (!streams)
+    streams = {
+      position: Float32Array.from(unpack(Int16Array, data.position), (v) => v / 32767),
+      joints: unpack(Uint8Array, data.joints),
+      weights: unpack(Uint8Array, data.weights),
+      detail: unpack(Uint8Array, data.detail),
+      index: unpack(Uint16Array, data.triangles),
+    }
+  if (!streams.correction) {
+    const delta = unpack(Int16Array, data.corrective)
+    streams.correction = new Float32Array(streams.position.length)
+    streams.normalFix = new Float32Array(streams.position.length)
+    for (let k = 0; k < delta.length; k += 7) {
+      for (let j = 0; j < 3; j++) {
+        streams.correction[delta[k] * 3 + j] = 0.0001 * delta[k + j + 1]
+        streams.normalFix[delta[k] * 3 + j] = 0.0001 * delta[k + j + 4]
+      }
+    }
+  }
+  const g = new T.BufferGeometry()
+  for (const [name, array] of Object.entries(streams)) {
+    if (name === 'index') g.setIndex(new T.BufferAttribute(array, 1))
+    else
+      g.setAttribute(
+        name,
+        new T.BufferAttribute(
+          array,
+          array.length === streams.position.length ? 3 : 4,
+          name === 'weights' || name === 'detail',
+        ),
+      )
+  }
+  expressions ||= features(streams.position)
+  g.setAttribute('portraitUV', new T.BufferAttribute(expressions.uv, 2))
+  g.setAttribute('smile', new T.BufferAttribute(expressions.smile, 3))
+  g.computeVertexNormals()
+  return g
+}
+
+// Bind coordinates are in metres
+// relative to the pelvis and each joint's rotation is absolute in model space.
+export class Joint {
+  declare name: string
+  declare start: T.Vector3
+  declare stop: T.Vector3
+  declare axis: T.Vector3
+  declare length: number
+  declare unit: T.Vector3
+  declare pos: T.Vector3
+  declare q: T.Quaternion
+  declare to: T.Vector3
+  declare index: number
+
+  constructor(name, coords, index) {
+    this.name = name
+    const a = coords.map((x) => x * 0.00001)
+    this.start = V(...a.slice(0, 3))
+    this.stop = V(...a.slice(3))
+    this.axis = this.stop.clone().sub(this.start)
+    this.length = this.axis.length()
+    this.unit = this.axis.clone().normalize()
+    this.pos = this.start.clone()
+    this.q = new T.Quaternion()
+    this.to = this.stop.clone()
+    this.index = index
+  }
+  set(p, q) {
+    this.pos.copy(p)
+    this.q.copy(q)
+    this.to.copy(this.axis).applyQuaternion(q).add(p)
+    return this
+  }
+  point(p, out = V()) {
+    return out.subVectors(p, this.start).applyQuaternion(this.q).add(this.pos)
+  }
+  child(parent, q = parent.q) {
+    return this.set(parent.point(this.start, this.pos), q)
+  }
+}
+const pivot = V()
+// A neoprene sock conforms to the inside of the foot pocket. Fit it in
+// pocket space once per cut, leaving the original bare mesh untouched.
+const socks = new Map()
+function fittedFeet(style, bones, angle) {
+  if (socks.has(style)) return socks.get(style)
+  const p = streams.position.slice()
+  const mono = style === 'mono', c = Math.cos(angle), s = Math.sin(angle)
+  const ease = T.MathUtils.smoothstep
+  for (let i = 0; i < p.length; i += 3) {
+    const foot = (p[i] < 0 ? bones.RightFoot : bones.LeftFoot).start
+    const dy = p[i+1] - foot.y, dz = p[i+2] - foot.z
+    if (dy > .054) continue
+    const x = p[i] - foot.x, y = s * dz - c * dy, z = c * dz + s * dy
+    const fit = 1 - ease(dy, -.008, .054)
+    const toe = ease(y, .035, .17)
+    // Settle the heel in its cup and follow the rake through the instep.
+    // The monofin has a steeper ramp and a shorter, inturned toe box.
+    const along = y * (mono ? .87 : .99)
+    const arch = mono ? Math.min(.069, .51 * along) : .005 + .246 * along
+    const center = -.021 + .36 * y
+    const target = arch + .029 * Math.tanh((z - center) / .047)
+    const width = .043 * Math.tanh(x / .046) - (mono ? .009 : 0) * Math.sign(foot.x) * toe
+    p[i] += (width - x) * fit
+    p[i+1] += (s * target - c * along - dy) * fit
+    p[i+2] += (c * target + s * along - dz) * fit
+  }
+  socks.set(style, p)
+  return p
+}
+export class Suit {
+  declare list: Joint[]
+  declare bones: Record<string, Joint>
+  declare real: Float32Array
+  declare dual: Float32Array
+  declare uniforms: Record<string, T.IUniform>
+  declare mesh: T.Mesh
+  declare footwear: string | null
+
+  constructor(parent, sea, kit, safety) {
+    this.list = joints.map(([name, coords], i) => new Joint(name, coords, i))
+    this.bones = Object.fromEntries(this.list.map((b) => [b.name, b]))
+    this.real = new Float32Array(4 * sizes)
+    this.dual = new Float32Array(4 * sizes)
+    const paint = [0x131d29, 0x151f26, 0x391827, 0x8eaaba, 0x15303d, 0x1c2430, 0x132a38, 0x272333]
+    this.uniforms = {
+      ...sea.u,
+      ...skinTexture(sea),
+      realQ: { value: this.real },
+      dualQ: { value: this.dual },
+      reach: { value: new T.Vector2() },
+      torsoQ: { value: this.bones.Spine2.q },
+      inhale: { value: 0 },
+      foamOffset: { value: 0 },
+      cheek: { value: 0 },
+      relief: { value: 0 },
+      mouth: { value: 0 },
+      rounded: { value: 0 },
+      masked: { value: 1 },
+      firstPerson: { value: 0 },
+      neoprene: { value: vec(safety ? 0x192130 : paint[kit.suitModel] || paint[0]) },
+      piping: { value: vec(safety ? 0xffdd38 : kit.suit || 0x6be6eb) },
+      livery: { value: kit.livery || safety ? 1 : 0 },
+      rescue: { value: safety ? 1 : 0 },
+    }
+    const material = new T.ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: vertex,
+      fragmentShader: fragment,
+    })
+    this.mesh = mesh(parent, geometry(), material)
+    this.mesh.frustumCulled = false
+    this.upload()
+  }
+  fitFeet(style, angle) {
+    if (this.footwear === style) return
+    this.footwear = style
+    const position = this.mesh.geometry.attributes.position as T.BufferAttribute
+    position.array = style ? fittedFeet(style, this.bones, angle) : streams.position
+    position.needsUpdate = true
+  }
+  upload() {
+    const a = this.real,
+      b = this.dual
+    for (const bone of this.list) {
+      const i = bone.index * 4,
+        { x, y, z, w } = bone.q
+      pivot.copy(bone.start).applyQuaternion(bone.q)
+      const tx = (bone.pos.x - pivot.x) * 0.5,
+        ty = (bone.pos.y - pivot.y) * 0.5,
+        tz = (bone.pos.z - pivot.z) * 0.5
+      a[i] = x
+      a[i + 1] = y
+      a[i + 2] = z
+      a[i + 3] = w
+      b[i] = tx * w + ty * z - tz * y
+      b[i + 1] = ty * w + tz * x - tx * z
+      b[i + 2] = tz * w + tx * y - ty * x
+      b[i + 3] = -tx * x - ty * y - tz * z
+    }
+  }
+}

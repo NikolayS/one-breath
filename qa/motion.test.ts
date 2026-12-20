@@ -1,0 +1,27 @@
+import { suite } from './suite.ts'
+
+suite([
+  'animation 110',
+  'surface',
+  'eyes',
+  'float',
+  'broadcast',
+  'entry',
+  'pool-motion',
+  'pool-deck',
+  'rig-audit --strict',
+  'rise',
+  'emergence',
+  'pulls',
+  'rest',
+  'snorkel',
+  'interrupt',
+  'belt',
+  'worn-kit',
+  'strap',
+  'strap --goggles',
+  'eyewear',
+  'restart --strict',
+  'orbit',
+  'transitions',
+])
