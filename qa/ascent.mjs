@@ -53,11 +53,13 @@ for (const code of ['CWT', 'CWTB', 'VWT']) {
   Object.defineProperty(even, 'kickLoad', { value: 0 })
   const film = new Film()
   const turn = d.t
-  let first, rate, cruise, sample
+  const atPivot = d.cycle
+  let first, rate, cruise, sample, firstComplete
   for (let i = 1; i <= 15 * 90; i++) {
     d.tick(1 / 90, true)
     even.tick(1 / 90, true)
     film.take(d, d.cycle)
+    if (d.cycle >= atPivot + 1) firstComplete ??= i / 90
     if (i === 90) assert(d.kickAccent < .12)
     if (i === 180) first = d.cycle
     if (i === 270) {
@@ -86,7 +88,8 @@ for (const code of ['CWT', 'CWTB', 'VWT']) {
   }
   d.d = 8
   assert.equal(d.kickAccent, 0)
-  console.log(code, '· first full cycle', (1 / rate).toFixed(2), 's · taps, thrust, effort, taper and replay passed')
+  assert(firstComplete > 1.7 && firstComplete < 2.45, 'First kick mistimed relative to the pivot')
+  console.log(code, '· turn through first cycle', firstComplete.toFixed(2), 's · opening cadence', (1 / rate).toFixed(2), 's/cycle')
 }
 
 // Measure the actual flexed mesh near the line, including the pivot.
