@@ -47,15 +47,30 @@ export function strokeSound(d) {
   }
 }
 
+export const soundChannels = {
+  heartbeat: 'Heartbeat',
+  voice: 'Voice',
+  music: 'Music cues',
+  effects: 'Sound effects',
+}
+
 // Local synthesized water, transients, regulator-free underwater ambience.
 export class AudioSea {
-  constructor() {
+  constructor(mix = {}) {
     const C = window.AudioContext || window.webkitAudioContext
     if (!C) throw new Error('Web Audio unavailable')
     const c = (this.c = new C())
     const master = (this.master = c.createGain())
     master.gain.value = 0
     master.connect(c.destination)
+    // The depth alarm has its own interval / Off setting and follows master mute.
+    this.channels = { alarm: master }
+    for (const name of Object.keys(soundChannels)) {
+      const level = c.createGain()
+      level.gain.value = mix[name] === false ? 0 : 1
+      level.connect(master)
+      this.channels[name] = level
+    }
     const data = c.createBuffer(1, c.sampleRate * 6, c.sampleRate),
       samples = data.getChannelData(0)
     let y = 0
@@ -82,7 +97,7 @@ export class AudioSea {
     water.connect(filter)
     const body = (this.body = c.createGain())
     filter.connect(body)
-    body.connect(master)
+    body.connect(this.channels.effects)
     water.start()
     this.pulse = 0
     this.beat = -1
@@ -96,6 +111,10 @@ export class AudioSea {
       if (c.state !== 'running') this.resync = true
       this.listenForInput()
     }
+  }
+  setChannel(name, enabled) {
+    // Adjust the whole channel, including tails queued before pausing.
+    this.channels[name].gain.setTargetAtTime(enabled ? 1 : 0, this.c.currentTime, 0.008)
   }
   listenForInput() {
     const waiting = this.active && ['suspended', 'interrupted'].includes(this.c.state)
@@ -158,8 +177,8 @@ export class AudioSea {
         const stereo = c.createStereoPanner()
         stereo.pan.value = pan
         level.connect(stereo)
-        stereo.connect(this.master)
-      } else level.connect(this.master)
+        stereo.connect(this.channels.voice)
+      } else level.connect(this.channels.voice)
     }
     ray(0, 7240, 0.84, 0)
     ray(0.0047, 1920, 0.129, -0.21)
@@ -168,8 +187,8 @@ export class AudioSea {
       ray(room ? 0.054 : 0.089, 1600, room ? 0.09 : 0.055, -0.63)
     }
     src.start(now)
-    this.wash(0.071, 1600, 620, 0.35, 0.09)
-    this.wash(0.086, 2040, 520, 0.51, 0, 0.57)
+    this.wash(0.071, 1600, 620, 0.35, 0.09, 0, 'voice')
+    this.wash(0.086, 2040, 520, 0.51, 0, 0.57, 'voice')
   }
   inhale() {
     if (!this.c) return
@@ -191,11 +210,11 @@ export class AudioSea {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.23)
     src.connect(f)
     f.connect(gain)
-    gain.connect(this.master)
+    gain.connect(this.channels.effects)
     src.start(t)
     src.stop(t + 2.25)
   }
-  tone(freq = 0.5, to = 60, len = 0.1, volume = 0.13, delay = 0) {
+  tone(freq = 0.5, to = 60, len = 0.1, volume = 0.13, delay = 0, channel = 'effects') {
     const c = this.c
     if (!c) return
     const t = c.currentTime + delay,
@@ -207,11 +226,11 @@ export class AudioSea {
     g.gain.exponentialRampToValueAtTime(volume, t + 0.017)
     g.gain.exponentialRampToValueAtTime(0.00001, t + len)
     o.connect(g)
-    g.connect(this.master)
+    g.connect(this.channels[channel])
     o.start(t)
     o.stop(t + len + 0.05)
   }
-  wash(volume, from, to, len, pan = 0, delay = 0) {
+  wash(volume, from, to, len, pan = 0, delay = 0, channel = 'effects') {
     const c = this.c,
       t = c.currentTime + delay
     const src = c.createBufferSource(),
@@ -231,8 +250,8 @@ export class AudioSea {
       const p = c.createStereoPanner()
       p.pan.value = pan
       gain.connect(p)
-      p.connect(this.master)
-    } else gain.connect(this.master)
+      p.connect(this.channels[channel])
+    } else gain.connect(this.channels[channel])
     src.start(t, Math.random() * 0.26, len)
   }
   cue(id) {
@@ -244,8 +263,8 @@ export class AudioSea {
     if (id === 'eq') this.tone(220, 1130, 0.14, 0.12)
     if (id.startsWith('glide')) {
       const pitch = [0, 392, 494, 587][Number(id.at(-1))]
-      this.tone(pitch, pitch, 0.54, 0.062)
-      this.tone(pitch * 2, pitch * 2, 0.39, 0.029, 0.06)
+      this.tone(pitch, pitch, 0.54, 0.062, 0, 'music')
+      this.tone(pitch * 2, pitch * 2, 0.39, 0.029, 0.06, 'music')
     }
     if (id === 'tick') this.tone(660, 660, 0.24)
     if (id === 'top') this.tone(988, 988, 0.68)
@@ -256,7 +275,7 @@ export class AudioSea {
     }
     if (id === 'white')
       for (let i = 0; i < 4; i++)
-        this.tone([330, 493, 659, 988][i], [330, 493, 659, 988][i], 1.1, 0.09, i * 0.102)
+        this.tone([330, 493, 659, 988][i], [330, 493, 659, 988][i], 1.1, 0.09, i * 0.102, 'music')
     if (['red', 'yellow', 'warning'].includes(id)) this.tone(290, 110, 0.78)
     if (['plate', 'tag', 'turn', 'good'].includes(id)) this.tone(id === 'plate' ? 620 : 825, 990, 0.43, 0.13)
   }
@@ -330,8 +349,8 @@ export class AudioSea {
     }
     const zone = alarm && !d.pool ? Math.floor(d.depth / alarm) : 0
     if (this.zone !== null && alarm && (d.up ? zone < this.zone : zone > this.zone)) {
-      this.tone(d.up ? 970 : 714, d.up ? 970 : 714, 0.18, 0.098)
-      if (d.up) this.tone(1180, 1180, 0.17, 0.08, 0.15)
+      this.tone(d.up ? 970 : 714, d.up ? 970 : 714, 0.18, 0.098, 0, 'alarm')
+      if (d.up) this.tone(1180, 1180, 0.17, 0.08, 0.15, 'alarm')
     }
     this.zone = zone
     const { step, gain, hz, pan, duration } = strokeSound(d)
@@ -344,8 +363,8 @@ export class AudioSea {
     this.lastHeart = heart
     if (beat && !seek && d.t && !d.recover && d.phase !== 'protocol' && d.phase !== 'done') {
       const presence = 1 + .5 * (d.haze || 0) + .35 * (d.deepStrain || 0)
-      this.tone(82, 38, 0.27, 0.2 * presence)
-      this.tone(81, 43, 0.25, 0.115 * presence, 0.21)
+      this.tone(82, 38, 0.27, 0.2 * presence, 0, 'heartbeat')
+      this.tone(81, 43, 0.25, 0.115 * presence, 0.21, 'heartbeat')
       this.pulse = t + 60 / (d.bpm || 64)
     }
   }

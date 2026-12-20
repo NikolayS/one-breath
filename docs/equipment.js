@@ -308,6 +308,7 @@ export function fresh() {
     completed: [],
     logs: [],
     sound: true,
+    audioMix: {},
     rate: 1,
     quality: 'Auto',
     showFPS: true,

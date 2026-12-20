@@ -35,9 +35,11 @@ const session = make()
 assert.equal(fresh().rate, 1)
 assert.equal(fresh().sound, true)
 const oldSave = { ...session, rate: 2, sound: false, alarm: 0 }
+delete oldSave.audioMix
 const upgraded = restoreProfile(fresh(), oldSave)
 assert.equal(upgraded.rate, 1)
 assert.equal(upgraded.sound, true)
+assert.deepEqual(upgraded.audioMix, {})
 assert.equal(upgraded.alarm, 0)
 assert.equal(restoreProfile(fresh(), { sound: true }).sound, true)
 assert.deepEqual(upgraded.logs, session.logs)
@@ -47,6 +49,8 @@ upgraded.rate = 2
 upgraded.rateChosen = true
 upgraded.sound = false
 upgraded.soundChosen = true
+upgraded.audioMix.heartbeat = false
+upgraded.audioMix.voice = true
 let stored
 assert(
   saveProfile(upgraded, (_, json) => {
@@ -56,6 +60,9 @@ assert(
 assert.equal(restoreProfile(fresh(), stored).rate, 2)
 assert.equal(restoreProfile(fresh(), stored).sound, false)
 assert.equal(restoreProfile(fresh(), { ...stored, sound: true }).sound, true)
+assert.deepEqual(restoreProfile(fresh(), { ...stored, sound: true }).audioMix,
+  { heartbeat: false, voice: true })
+assert.deepEqual(fresh().audioMix, {})
 console.log('PASS · Sound and real-time defaults, legacy saves, explicit mute and speed preferences')
 assert.equal(
   saveProfile(session, () => {

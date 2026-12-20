@@ -8,7 +8,7 @@ import { SurfaceSwim } from './drift.js'
 import { prepareDiver, beatPhase, breathingRate, stateLabel, focusLabel, showExposure } from './vitals.js'
 import { watchPlay } from './play-focus.js'
 import { SwimInput } from './swim-input.js'
-import { AudioSea } from './sound.js'
+import { AudioSea, soundChannels } from './sound.js'
 import { outdoor, sceneSite, snapshot } from './conditions.js'
 import { weatherPanel } from './weather-panel.js'
 import {depthPanel, drawMap} from './bathymetry.js'
@@ -669,14 +669,33 @@ function setup(first = true) {
   if ($('#light')) $('#light').onchange = (ev) => (c.lighting = ev.target.value)
   if ($('#assist')) $('#assist').onchange = (ev) => (c.assist = ev.target.checked)
 }
+function audioControls() {
+  const channels = Object.entries(soundChannels).map(([key, name]) =>
+    '<label><input type="checkbox" data-channel="' + key + '" ' +
+      (state.audioMix[key] === false ? '' : 'checked') + '>' + name + '</label>',
+  )
+  return '<div class="audioMix" role="group" aria-label="Audio">' +
+    '<label class="spread"><b>All sound</b><input type="checkbox" id="audio" ' +
+      (state.sound ? 'checked' : '') + '></label>' +
+    '<div>' + channels.join('') + '</div></div>'
+}
+function bindAudioControls() {
+  $('#audio').onchange = audioSwitch
+  for (const box of sheet.querySelectorAll('[data-channel]')) {
+    box.onchange = () => {
+      const key = box.dataset.channel
+      state.audioMix[key] = box.checked
+      soundscape?.setChannel(key, box.checked)
+      save()
+    }
+  }
+}
 function settings() {
   show(
     'settings',
     'Settings',
     '<div class="stack">' +
-      '<label class="spread">Sound effects<input type="checkbox" id="audio" ' +
-      (state.sound ? 'checked' : '') +
-      '></label>' +
+      audioControls() +
       '<label class="spread">Depth alarm' +
       select(
         'alarm',
@@ -730,7 +749,7 @@ function settings() {
       btn('close', 'Done', 'primary') +
       '</div>',
   )
-  $('#audio').onchange = audioSwitch
+  bindAudioControls()
   $('#alarm').onchange = (ev) => {
     state.alarm = Number(ev.target.value)
     save()
@@ -800,7 +819,7 @@ function bindSound(playing) {
 function activateAudio() {
   if (!state.sound || document.hidden) return
   try {
-    if (!soundscape) soundscape = new AudioSea()
+    if (!soundscape) soundscape = new AudioSea(state.audioMix)
     soundscape.wake()
     return soundscape
   } catch {
@@ -1961,9 +1980,11 @@ function pause(value = true, background = false) {
         btn('resume', icon('play', 18) + 'Resume', 'primary') +
         btn('restart', icon('rotate', 18) + 'Restart dive', 'secondary') +
         btn('end', 'Return to dive sites', 'secondary') +
+        audioControls() +
         instructions() +
         '</div>',
     )
+    bindAudioControls()
   } else {
     if (!background) close()
     activateAudio()

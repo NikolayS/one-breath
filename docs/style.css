@@ -583,6 +583,53 @@ input[type='checkbox'] {
   width: 22px;
   height: 22px;
 }
+.audioMix {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #01152252;
+  padding: 2px 14px 6px;
+}
+.audioMix label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.audioMix input {
+  margin: 0;
+  flex-shrink: 0;
+}
+.audioMix > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+  font-size: 15px;
+}
+.audioMix:has(#audio:not(:checked)) > div {
+  color: var(--muted);
+}
+@media (max-width: 370px) {
+  .modal:has(.audioMix) {
+    padding-inline: 14px;
+  }
+  .modal > .stack:has(.audioMix) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .audioMix {
+    padding-inline: 9px;
+  }
+  .audioMix label {
+    gap: 6px;
+  }
+  .audioMix > div {
+    grid-template-columns: 1fr 1.12fr;
+    column-gap: 8px;
+    font-size: 14px;
+  }
+}
 input[type='range'] {
   width: 100%;
   margin: 8px 0;
