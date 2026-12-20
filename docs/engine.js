@@ -282,7 +282,8 @@ export class Dive {
     this.elapsed = 0
     this.turnAt = -100
     this.turnDepth = null
-    this.energy = 100
+    this.entryReserve = this.energy = 100
+    this.restOwed = 0
     this.drive = 0
     this.load = 0
     this.stress = 0
@@ -497,8 +498,15 @@ export class Dive {
   get segments() {
     return this.pool && this.sprint ? this.target / 50 : 0
   }
-  start() {
-    if (this.phase === 'ready') this.phase = 'count'
+  start(rest) {
+    if (this.phase !== 'ready') return
+    if (rest) {
+      this.restOwed = rest.remaining
+      this.entryReserve = this.energy = rest.energy
+      this.trace[0][2] = this.entryReserve
+      this.urge = this.peakUrge = .54 * (1 - this.energy / 100)
+    }
+    this.phase = 'count'
   }
   cue(sound) {
     this.events.push(sound)

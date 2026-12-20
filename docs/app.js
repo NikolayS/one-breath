@@ -1,5 +1,6 @@
 import { lungSize, litres, urgeLabel } from './breath.js'
 import { settleTraining } from './training.js'
+import { afterDive, recoveryAt } from './recovery.js'
 import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult } from './training-view.js'
 import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.js'
 import { fitFields, forceLabel, balanceReport } from './balance-panel.js'
@@ -159,8 +160,9 @@ function show(type, title, body, wide = false, lock = false) {
   if (!sheet.open) sheet.showModal()
   sheet.scrollTop = 0
 }
-let studioView
+let studioView, recoveryTimer
 function close() {
+  clearInterval(recoveryTimer)
   studioView?.destroy()
   studioView = null
   const fromPlan = modal === 'surfacePlan'
@@ -1035,6 +1037,10 @@ const controls = [
     'Time, strokes and each new metre of depth cost reserve. Gliding saves stroke effort. A full pressure gauge stalls the descent and adds temporary strain. At zero reserve the game simulates a blackout.',
   ],
   [
+    'Recovery',
+    'Each attempt uses the reserve available when you take one breath. Depth, time and effort slow recovery. Watch your avatar’s reserve rise at the buoy, at the pool wall or on the result screen. The clock runs in real time, even in menus or away from the game. These game values do not predict real diving recovery.',
+  ],
+  [
     'Deep turns',
     'At depth, Hazy and Disoriented signal a simulated loss of focus. Waiting at the plate or sinking after the turn adds strain and drains more reserve. A missed turn can bring in the safety team. These effects cannot predict a real blackout.',
   ],
@@ -1202,7 +1208,7 @@ function powerDown() {
   if (dive.drift) return setHold(!dive.drift.returning)
   const starting=dive.phase==='ready'
   if (dive.phase === 'ready') {
-    dive.start()
+    dive.start(recoveryAt(state.recovery))
     if (state.sound) {
       soundscape?.wake()
       soundscape?.cue('tick')
@@ -1339,7 +1345,7 @@ async function start(floating = false) {
       '<div id="heart">' + icon('pulse', 19) + '<b id="bpm"></b> bpm</div>' +
       '<div id="lungs">' + icon('lungs', 18) + '<b id="breaths"></b> breaths/min</div>' +
       '<div id="inhaleVolume" hidden>' + icon('lungs', 18) + '<b id="inhaleText"></b></div>' +
-      '<div id="strain"></div><div id="burn"></div></div>' +
+      '<div id="strain"></div><div id="burn"></div>' + restGauge('nextReserve') + '</div>' +
       '<div class="instruments"><div id="phase" class="label"></div><div id="value"></div><div class="data">' +
       icon('clock', 19) +
       '<b id="timer"></b></div><div class="data speedRow">' +
@@ -1432,6 +1438,45 @@ function bindDiveView() {
     ruler.append(mark)
   }
 }
+// The interval begins on surfacing, before judging or the results animation.
+// Page exit mid-dive also saves the work so a reload cannot erase it.
+function saveRecovery(leavingPage = false) {
+  if (!inplay || !dive || dive.intervalSaved || !(dive.t > 0)) return
+  state.recovery = afterDive(dive)
+  // A page restored from browser history may resume its paused dive.
+  if (!leavingPage) dive.intervalSaved = true
+  save()
+}
+window.addEventListener('pagehide', () => saveRecovery(true))
+
+function restGauge(id) {
+  return '<section class="restGauge" id="' + id + '" hidden aria-label="Game recovery">' +
+    '<div class="spread"><b></b><span></span></div><div class="bar"><i></i></div></section>'
+}
+function showReserve(gauge, rest, locked = false) {
+  const { energy, remaining } = rest
+  const stamp = energy + '/' + remaining + '/' + locked
+  if (gauge.dataset.reading === stamp) return
+  gauge.dataset.reading = stamp
+  gauge.hidden = false
+  gauge.classList.toggle('low', energy < 35)
+  gauge.querySelector('b').textContent = energy + '% reserve'
+  gauge.querySelector('span').textContent = locked ? 'At start' : remaining ? 'Full in ' + clock(remaining) : 'Fully rested'
+  gauge.querySelector('i').style.width = energy + '%'
+}
+function resultRecovery() {
+  const gauge = $('#resultReserve')
+  if (!gauge) return
+  const update = () => {
+    const rest = recoveryAt(state.recovery)
+    if (gauge.isConnected) showReserve(gauge, rest)
+    if (!gauge.isConnected || !rest.remaining) clearInterval(recoveryTimer)
+  }
+  clearInterval(recoveryTimer)
+  recoveryTimer = setInterval(update, 500)
+  update()
+}
+
 function loop(ts) {
   if (!inplay || paused || !scene) return
   const elapsed = Math.max(0, (ts - lastFrame) / 1000),
@@ -1524,6 +1569,7 @@ function loop(ts) {
       acc = 0
     }
   }
+  if (dive.phase === 'protocol' || dive.finished) saveRecovery()
   if (dive.blackout || dive.intervention) {
     if (dive.rescueAt == null) {
       dive.rescueAt=ts
@@ -1631,6 +1677,14 @@ function drawHud() {
     ready = phase === 'ready',
     count = phase === 'count',
     protocol = phase === 'protocol'
+  if (ready) {
+    const rest = recoveryAt(state.recovery)
+    d.energy = rest.energy
+    d.fatigue = 1 - rest.energy / 100
+    if (rest.remaining || !$('#nextReserve').hidden) showReserve($('#nextReserve'), rest)
+  } else if (count && d.restOwed) {
+    showReserve($('#nextReserve'), { energy: d.entryReserve, remaining: d.restOwed }, true)
+  }
   const e = d.e,
     eqWarn = d.ears > 0.61,
     eqStop = d.ears >= 1,
@@ -2088,6 +2142,7 @@ function pause(value = true, background = false) {
   }
 }
 function leave(switchingSite = false) {
+  saveRecovery()
   inplay = false
   focusBindings?.abort()
   cancelAnimationFrame(frame)
@@ -2284,6 +2339,7 @@ function recordDive() {
     credits,
     result: achievement,
     when: Date.now(),
+    entryReserve: d.entryReserve,
     time: Math.round(d.t * 100) / 100,
     energy: Math.round(d.energy),
     glide: Math.round(d.glide),
@@ -2324,6 +2380,7 @@ function recordDive() {
     false,
     true,
   )
+  resultRecovery()
 }
 function graph(l) {
   if (!l.trace?.length) return ''
@@ -2444,12 +2501,15 @@ function resultBody(l, just = false) {
     [
       ['Result', pretty(l.code, l.result)],
       ['Dive time', l.race || events[l.code].speedEvent ? raceClock(l.time) : clock(l.time)],
-      ['Reserve', l.energy + '%'],
+      ['Reserve left', l.energy + '%'],
       ['Credits', '+' + n(l.credits)],
     ]
       .map(([t, x]) => '<div><h3>' + x + '</h3><small>' + t + '</small></div>')
       .join('') +
     '</div>' +
+    (just ? '<div class="nextAttempt"><div class="spread"><b>Next dive</b><small>Game recovery</small></div>' +
+      restGauge('resultReserve') + '<small>Depth and effort limit your next starting reserve.</small></div>' : '') +
+    (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve.</small>' : '') +
     splitCard(state.logs, l, icon('play', 13)) +
     trainingResult(l, just, btn) +
     (l.peakDepth > l.target + .05 ? '<small class="row gold">After the turn · Sank to ' +

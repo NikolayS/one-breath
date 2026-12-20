@@ -4913,6 +4913,36 @@ header nav [data-do="shop"].active:after { content:none }
   gap: 4px;
 }
 #vitals b { color: #fff; font-size: 1.1em; }
+.nextAttempt {
+  padding: 12px 14px;
+  background: #0c2939;
+  border: 1px solid #9fece333;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.nextAttempt > .spread { margin-bottom: 8px; }
+.nextAttempt > small { display: block; color: #b4cad5; margin-top: 8px; line-height: 1.4; }
+.restGauge { font-variant-numeric: tabular-nums; }
+.restGauge .spread { gap: 14px; }
+.restGauge span { color: #d9edf4; font-size: .95em; }
+.restGauge .bar { margin-top: 6px; height: 4px; }
+#vitals .restGauge b, .restGauge b { color: var(--aqua); }
+#vitals .restGauge.low b, .restGauge.low b { color: #ffda84; }
+.restGauge.low .bar i { background: #ffcd6a; }
+#nextReserve {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: -1px;
+  background: #021b2ddb;
+  border: 1px solid #b1e6f42e;
+  border-radius: 13px;
+  padding: 8px 12px 9px;
+  min-width: 100%;
+}
+#hud:not(.ready, .count) #nextReserve { display: none; }
+@media (max-height: 480px) and (orientation: landscape) {
+  #nextReserve { padding: 5px 8px; font-size: 11px; }
+}
 #lungs svg, #burn { color: var(--aqua); }
 #heart svg { color: #ffabba; }
 #strain, #lungs {

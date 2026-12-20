@@ -237,7 +237,7 @@ export function timeline(log) {
     d.count = 0
     if (now < 0) {
       d.t = d.d = d.v = d.drive = d.cycle = d.filmPhase = d.best = d.freefall = 0
-      d.energy = 100
+      d.energy = log.entryReserve ?? 100
       d.phase = 'count'
       d.count = -now
       return d.count > 2.56 ? 'Preparation' : 'Final breath'

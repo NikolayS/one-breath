@@ -19,10 +19,11 @@ export function legTimes(log) {
   const lastPlate = frames[frames.indexOf(up) - 1]
   const turn = turnTime(lastPlate, up)
   const left = turn < up[0] ? lastPlate[3] : up[3]
-  // Reserve is recorded in tenths of a point. The entry is always full.
+  // Reserve is recorded in tenths of a point. Older logs started full.
+  const entry = Math.round((log.entryReserve ?? 100) * 10)
   return {
     ms: [plate[0], turn - plate[0], end[0] - turn],
-    spent: [1000 - plate[3], plate[3] - left, left - end[3]],
+    spent: [entry - plate[3], plate[3] - left, left - end[3]],
   }
 }
 
@@ -89,7 +90,8 @@ export function splitCard(logs, log, playIcon) {
     (ref ? '<span>Change</span>' : '') + '</div>' + rows +
     '<small>Spent in reserve points' + (playable ? ' · Tap to replay' : '') + '</small>' +
     (ref ? '<p>vs. last white card <b>' + delta((sum - total(ref.ms)) / 1000) + ' s</b> · <b>' +
-      delta((total(ref.spent) - total(legs.spent)) / 10) + ' pts</b> left</p>' :
+      delta((log.entryReserve ?? 100) - (other.entryReserve ?? 100) +
+        (total(ref.spent) - total(legs.spent)) / 10) + ' pts</b> left</p>' :
       log.card === 'white' ? '<p>Repeat this setup in Training to compare your pace.</p>' : '') +
     '</section>'
 }

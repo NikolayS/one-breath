@@ -7,10 +7,10 @@ export function prepareDiver(d, dt) {
   const swim = d.drift?.speed || 0
   d.surfaceWork = approach(d.surfaceWork, swim, dt, swim > d.surfaceWork ? 2.6 : 6)
   d.breathOffset += dt * extraRhythm(d)
-  d.bpm = approach(d.bpm, 65 - 4 * (d.rest || 0) + 34 * d.surfaceWork, dt, 4)
+  d.bpm = approach(d.bpm, 65 - 4 * (d.rest || 0) + 34 * d.surfaceWork + 23 * (d.fatigue || 0), dt, 4)
 }
 function extraRhythm(d) {
-  return 0.91 * (d.surfaceWork || 0) - 0.12 * (d.rest || 0)
+  return 0.91 * (d.surfaceWork || 0) - 0.12 * (d.rest || 0) + .92 * (d.fatigue || 0)
 }
 // Keep the existing irregular buoy motion. Use a trailing average for the
 // display so that each slight change in chest speed doesn't change the number.
