@@ -12,6 +12,9 @@ import { forestSites, bankRadius } from './drift.js'
 import { smooth } from './engine.js'
 const { PI, sin, cos, abs } = Math
 const tau = 2 * PI
+// Local art direction in the line scene, shared by both halves of
+// the reef. Keep the opening visible past the diver's grip on phones.
+export const dahabAxis = .454 * PI
 
 // The deformers displace even the duplicated edge vertices. Join the
 // ring before computing normals and average the two face fans there.
@@ -314,7 +317,7 @@ export function landmarks(w) {
   const { site } = w.dive,
     f = site.feature
   if (site.id === 0) sandfalls(w)
-  if (site.id === 1) w.arch = archReef(w, PI * (1.15 * 0.395 - 0.09))
+  if (site.id === 1) w.arch = archReef(w, dahabAxis)
   if (!f) return
   const rng = randGen(613 * site.id)
   if (f === 'lighthouse') lighthouseSlope(w, rng)

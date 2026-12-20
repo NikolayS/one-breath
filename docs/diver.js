@@ -275,7 +275,8 @@ export function strokePose(d, cycle, time) {
       : !ready && !surface && !up
         ? sin(PI * smooth(depart / (d.pool ? 1.26 : 1.82)))
         : 0,
-    eq: d.pool || surface || d.gear?.clip ? 0 : pinchAmount(d),
+    eq: d.pool || surface || d.gear?.clip ? 0 : pinchAmount(d) *
+      (d.sled ? 1 : smooth((d.target - d.d) / 1.14)),
     pinchSide: d.pinchSide,
     turn: sin(PI * smooth(turn / (d.pool ? 1.11 : 1.73))),
     pose: duck ? air + (1 - duck.release - air) * duck.blend : air,

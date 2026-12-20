@@ -242,6 +242,9 @@ void main(){
     float deepFill=smoothstep(26.,74.,depth)*(1.-.68*dusk);
     surf+=deepFill*occlusion*kit*(rim*(.023+.18*rolloff+.069*sky*polish)
       +paint*.23+piping*ink*.22);
+    // A diffuse blue return on bare fingers and cheeks. Retain the
+    // separation between a closed hand, the neoprene and the dark water.
+    surf+=deepFill*occlusion*skin*vec3(.19,.43,.56)*(.13+.27*sky+.18*rolloff);
   }
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));

@@ -1698,8 +1698,10 @@ function drawHud() {
     // Unlock progress is not a charge. Keep the bar empty until the player fills it.
     $('#fillBar').style.width = (100 * d.mouthfill) + '%'
   }
-  setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Recovery' : 'Effort')
-  const level = sta ? d.focus : ears ? d.ears : d.recover ? d.energy / 100 : d.load
+  const braced = plate && !d.sled
+  setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Recovery' : braced ? 'Grip load' : 'Effort')
+  const level = sta ? d.focus : ears ? d.ears : d.recover ? d.energy / 100 :
+    braced ? Math.abs(d.braceLoad) : d.load
   setText(
     'barValue',
     sta
@@ -1818,7 +1820,7 @@ function drawHud() {
     const late = d.plateDelay > 1
     title = d.plateRemaining < 4 ? 'Safety team alerted' : late ? 'Turn overdue' : 'Take the tag'
     hint = (touchHints.matches ? 'Tap Tag & turn.' : 'Press T to turn and ascend.') +
-      (late ? ' Waiting costs extra reserve.' : '')
+      (late ? ' Waiting costs extra reserve.' : braced && level > .25 ? ' Holding the line costs reserve.' : '')
   } else if (wall) {
     title = d.sprint ? 'Recover at the wall' : 'Wall turn'
     hint = d.sprint ? 'Press T to push off. The clock keeps running.' : 'Press T for the next length.'
@@ -2249,7 +2251,7 @@ function recordDive() {
     fillStop: d.fillStop,
     trace: d.trace,
     cost: { depth: d.depthCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime,
-      deep: d.deepCost, delay: d.deepDelay },
+      deep: d.deepCost, delay: d.deepDelay, grip: d.braceCost, atPlate: d.atPlateTime },
     splits: d.splits,
     reason: d.reason,
     mode: state.mode,
@@ -2307,6 +2309,8 @@ function graph(l) {
   const spent = cost && (cost.work > 0 || cost.blocked > 0 || cost.depth > 0 || cost.deep > 0)
     ? '<small class="costNote">Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts' +
       (cost.depth > 0 ? '<br>Depth cost · ' + cost.depth.toFixed(1) + ' pts' : '') +
+      (cost.grip > .01 ? '<br>Line grip · ' + cost.atPlate.toFixed(1) + ' s &nbsp; Hold cost · ' +
+        cost.grip.toFixed(2) + ' pts' : '') +
       (cost.deep > .01 ? '<br>Deep delay · ' + cost.delay.toFixed(1) + ' s &nbsp; Extra strain · ' +
         cost.deep.toFixed(2) + ' pts' : '') +
       (cost.blocked > 0

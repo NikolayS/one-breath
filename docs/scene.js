@@ -23,7 +23,7 @@ import { Sea, V, group, mesh, cyl, ell, cube, line, randGen } from './ocean.js'
 import { entryCloud, surfaceSpray } from './effects.js'
 import { Athlete, strokePose, stowFins } from './diver.js'
 import { chamber, reefGarden } from './architecture.js'
-import { landmarks } from './landmarks.js'
+import { dahabAxis, landmarks } from './landmarks.js'
 import { bahamas } from './sandfall.js'
 import { clamp, mix, smooth } from './engine.js'
 const { PI, sin, cos, abs } = Math
@@ -178,7 +178,7 @@ export function cliff(world) {
     if (dive.site.id === 1) {
       // Match the concave landward side of the sinkhole. Leave a clear
       // sector for the separate saddle and the arch on the seaward side.
-      const theta = .36425 * PI + pos.getX(i) * .113
+      const theta = dahabAxis + pos.getX(i) * .113
       const radius = 20.5 + (z - 5.8)*1.41 + 3*smooth((-y-14)/44)
       x = radius * sin(theta)
       z = radius * cos(theta)
@@ -703,6 +703,14 @@ export class DiveScene {
       const seated = d.code === 'VWT' ? 1 - smooth((d.best - d.target + 2.8) / 2.1) : 0
       const lane = d.e.style === 'mono' ? .435 : d.e.style === 'bi'
         ? .375 * (1 - seated * (up ? 1 - smooth(atTurn / .42) : 1)) : 0
+      // Turn the chest toward the rope as the spare hand moves to it.
+      // Fins track outside the line in transit. The last reach brings
+      // both shoulders within arm's length, with the blade trailing.
+      const square = lane && !d.sled ? pose.reach : 0
+      // The diver settles onto the supporting arm instead of bobbing
+      // freely through the fixed grip. Keep a little motion in the legs.
+      const secured = d.sled ? 0 : pose.reach
+      pose.supportLoad = secured ? d.braceLoad * secured : 0
       const lateral = outside * 1.19 + (.55 - .64 * lane) * bow * (1 - air)
       const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 : 0)
       // Clear the edge of the plate with the ankle and its line when
@@ -714,7 +722,7 @@ export class DiveScene {
       const along = mix(lineZ, -.98 - lineZ, cross) - ankleClearance - gripClearance
       const headroom = swell(lateral, -1.01) - .498 + .012 * sin(t * 2.12) + .033 * pose.breath
       // Ease to the supported waterline without briefly bobbing above it.
-      const freeY = diveY + sway
+      const freeY = diveY + sway * (1 - .78 * secured) - .029 * pose.supportLoad
       const stop = .44
       const gap = Math.max(0, stop - abs(freeY - headroom))
       const supported = Math.min(freeY, headroom) - gap * gap / (4 * stop)
@@ -742,12 +750,17 @@ export class DiveScene {
       // the tab while the full span of the moving blade clears the rope.
       if (lane) {
         root.position.x += lane * (1 - outside) * (duck ? duck.exit : 1)
+        root.position.x += (.356 - lane) * square
+        root.position.z -= (.054 + lineZ) * square
       }
       root.rotation.order = 'XYZ'
       // Find the float with the eyes, then bring the right shoulder
       // forward as the hand settles. No axial spin in the final metres.
       const settle = near * (1 - air)
-      const heading = .012 * air - .19 * settle
+      // Let the hips unwind before the shoulders, clear of the cable.
+      const hips = .43 * square * smooth((square - .08) / .92) * (up ? 1 - smooth(atTurn / .46) : 1)
+      pose.coil = .67 * square - hips
+      const heading = .012 * air - .19 * settle - hips
       if (up) {
         pose.glance = -.34 * settle
         pose.arrival = near
@@ -780,6 +793,13 @@ export class DiveScene {
       const contact = V(0, -d.d + tabHeight, tabDepth)
       contact.add(V(0, 0.055, 0).applyQuaternion(tabTilt))
       pose.tab = root.worldToLocal(contact)
+      if (!d.sled) {
+        // The line passes through the curled fingers. Register a station
+        // in world space so bobbing and compression can't slide the grip.
+        const gap = Math.max(0, d.target - d.d)
+        pose.brace = root.worldToLocal(V(0, -d.d - .44 - .18 * Math.tanh(gap / .18), -.49))
+        pose.braceAxis = V(0, -1, 0).applyQuaternion(root.quaternion.clone().invert())
+      }
     }
     if (!pool && pose.pose > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.
@@ -977,9 +997,17 @@ export class DiveScene {
       const profile = !pool && d.e.style === 'mono' && this.state.view === 0
         ? slipped * (0.235 + 0.13 * approach) * (1 - air)
         : 0
+      const reveal = !pool && !d.sled && this.state.view === 0
+        ? smooth((d.d - d.target + 5.2) / 5.2) : 0
+      // Keep the opening of the Dahab arch in the deep shot, just
+      // off the line. Elsewhere show the full span between both hands.
+      const acrossLine = d.e.style === 'mono' || d.e.style === 'bi'
+      const plateAngle = d.site.id === 1 && acrossLine ? mix(-.42, -.035, smooth((depth - 37) / 15))
+        : acrossLine ? -.42 : .1
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
-        : (pool ? .32 : .59 - .25 * (1 - slipped)) + .25 * approach + autoArc - profile
+        : mix((pool ? .32 : .59 - .25 * (1 - slipped)) + .25 * approach - profile,
+          plateAngle, reveal) + autoArc
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
       const approachView = water.approach
@@ -998,7 +1026,15 @@ export class DiveScene {
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island - .52*plateView
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
+      // Move the blade below the reserve meter on narrow phones.
+      if (portrait && !chase) target.y += .31 * reveal * (1 - u)
       target.z -= pool ? 0 : 0.11
+      // The diver's centre of mass stays close to the rope while the
+      // long bifins sweep out beyond the hips. Lead the arc slightly
+      // on narrow screens so neither blade runs out of frame.
+      const sweep = portrait && acrossLine && !pool && !chase && up
+        ? turn * (1 + .28 * cos(PI * u)) * smooth((.83 - aspect) / .22) : 0
+      target.z -= (d.e.style === 'bi' ? .39 : .14) * sweep
       if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach
       // Widen the shot as the rig loads so the clip stays above the
       // hand in frame and the fin clears the replay controls.
@@ -1006,7 +1042,7 @@ export class DiveScene {
       target.y += .34 * slip
       const distance =
         (pool ? 3.77 : 3.48 + 1.52 * slipped - 0.31 * approach + 1.82 * slip) *
-        this.distance *
+        this.distance * (1 + .076 * sweep) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(
         target,

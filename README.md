@@ -98,6 +98,8 @@ At [Blue Corner](https://nikolays.github.io/one-breath/#surface-46), a cross-cur
 
 A free-immersion tap loads one hand on the line. Pause and the next tap changes hands. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
 
+At the plate in CWT, CWTB, FIM and CNF, one hand braces on the line while the other reaches for the tag. **Grip load** shows how hard the avatar works to stay there. Both rising and sinking cost reserve when the diver holds still. The logbook lists that cost under **Line grip**. A pressure stop at the last instant still needs to clear before the tag is available.
+
 At the deep turn, **Kick** starts a stronger sweep as the knees extend. Negative buoyancy sets the pace. The first few strokes accelerate the swimmer, move the blade through a wider arc and draw more reserve. The rhythm eases as the plate recedes and lift returns. Variable weight also accepts one-tap kicks after the sled release.
 
 [Watch a delayed first kick at Dahab’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90&delay=7). The diver tags 90 m, rises briefly, then sinks past the tag. The clip comes down to the orange stopper and the slack straightens as the wrist drops below it. Live depth and pressure follow the diver. Only the tagged depth counts toward the score. Use **Turn** to replay the sequence, or remove `&delay=7` for an immediate kick.

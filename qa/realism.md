@@ -26,6 +26,12 @@ These are regression checks against the game rig and timing. They do not validat
 - The desktop [browser run](coasts.html) included 71 scenes, 788 seconds and 85,171 measured frames with changing weather, lighting, viewpoints and orbit. Balanced quality averaged 119.8 FPS above water and 118.7 below, with 35 frame intervals over 50 ms and zero reported scene errors. This measures one desktop browser. A portrait browser window exercises layout but cannot measure mobile GPU speed or heat.
 - Portrait checks identified a cropped seawall, light shafts ending at the sand mesh and a sub-millisecond difference between the time of the last replay frame and the judge camera cut. The new [playback check](playback.mjs) samples both sides of that timestamp.
 
+## Plate and turn · December 20
+
+For the [Dahab tag and turn](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90&hold=10), [plate checks](plate.mjs) measure both hands in world space. Across 3,268 frames in CWT, CWTB, FIM and CNF, the supporting grip stayed within 2.4 mm of its station and wrist bend stayed under 15°. The test measures joint positions and the space between thumb and fingers. Individual fingertips can still compress into the line. [Pressure checks](deep.mjs) cover the last movement step at five update rates. [Load checks](vitals.mjs) compare both directions of simulated lift, neutral balance and a supported sled.
+
+The [turn camera test](ascent.mjs) projects both blades through the pivot at five portrait sizes. In 4,050 samples across Dahab, Angelita and La Jolla Shores, the smallest side margin was 4.8% of the screen width. Dragging the camera or zooming in can still crop the fins.
+
 ## Limits
 
 The [coasts](surface-art.md), [character](character-art.md) and [stroke motion](stroke-study.md) are reconstructions. The [San Diego grid](la-jolla.md) is historical. The game adds fine terrain, activity and wildlife. Wave motion is scaled. Visibility can be set from a player’s observation. Real water, access, rescue and competition rules can differ substantially. Use the game solely for entertainment.

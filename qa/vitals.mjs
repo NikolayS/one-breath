@@ -141,3 +141,31 @@ timeline({ ...delayed, trace: delayed.trace.map(row => row.slice(0, 4)) }).sampl
 assert.equal(avatar.haze, 0)
 assert.equal(avatar.deepStrain, 0)
 console.log('PASS · Simulated deep exposure, delayed turns, recovery, blackout, intervention and replay seeking')
+
+// At the plate, a loaded arm resists either direction of lift. Compare
+// opposite loads in the same water independently of the deep delay effect.
+function braceTrial(code, trim, hz) {
+  const d = new Dive({ code, site: sites[2], target: 15, perks: { trim } })
+  d.d = d.peakDepth = d.best = d.target
+  d.t = 20
+  d.phase = 'plate'
+  for (let i = 0; i < 6 * hz; i++) d.tick(1 / hz, false)
+  assert.equal(d.strokeCost + d.deepCost + d.depthCost, 0)
+  const paid = d.braceCost
+  d.turn()
+  for (let i = 0; i < hz; i++) d.tick(1 / hz, true)
+  assert.equal(d.braceCost, paid)
+  return d
+}
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
+  const neutral = braceTrial(code, 0, 90)
+  const heavy = braceTrial(code, 1, 90)
+  const light = braceTrial(code, -1, 90)
+  assert(heavy.braceLoad > 0 && light.braceLoad < 0 && neutral.braceCost < .00001)
+  assert(heavy.braceCost > .07 && heavy.bpm > neutral.bpm && heavy.energy < neutral.energy)
+  assert(Math.abs(heavy.braceCost - light.braceCost) < 1e-6)
+  for (const hz of [30, 60, 120, 144])
+    assert(Math.abs(braceTrial(code, 1, hz).braceCost - heavy.braceCost) < .001)
+}
+for (const code of ['VWT', 'SKA', 'NLT']) assert.equal(braceTrial(code, 1, 90).braceCost, 0)
+console.log('PASS · Signed grip load, reserve, release, equal and opposite forces, sled exemption')

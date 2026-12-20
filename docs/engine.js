@@ -233,7 +233,7 @@ export class Dive {
     this.pool = !!this.e.pool
     this.rig = this.pool ? null : bottomRig(this.e, site, target)
     this.heldAtBottom = 0
-    this.atPlateTime = this.plateDelay = this.deepDelay = 0
+    this.atPlateTime = this.plateDelay = this.deepDelay = this.braceCost = 0
     this.deepStrain = this.deepCost = this.haze = 0
     this.peakDepth = 0
     this.sta = code === 'STA'
@@ -384,6 +384,11 @@ export class Dive {
     const risen = this.best - this.d
     return this.finResistance(this.buoyancy) * mix(1, cruisingKick, smooth((risen - 3.5) / 8.5))
   }
+  // Signed load supported by the spare arm at the tag. On a light rig
+  // the arm resists rising. A sled or stone has its own support.
+  get braceLoad() {
+    return this.sled || this.pool ? 0 : clamp(-this.buoyancy / 32, -1, 1)
+  }
   get kickAccent() {
     return this.kickLoad * unfoldKick(this.t - this.turnAt)
   }
@@ -451,6 +456,11 @@ export class Dive {
   }
   get eqWindow() {
     return 0.38 * (1 + (this.gear.eq || 0)) * (this.sled ? 1.18 : 1)
+  }
+  pressureLoad(logPressure) {
+    if (this.eqLocked) return 1
+    const relief = 1 + 0.95 * smooth(this.mouthfill / 0.33)
+    return Math.max(0, (logPressure - this.equalized) / (this.eqWindow * relief))
   }
   get segments() {
     return this.pool && this.sprint ? this.target / 50 : 0
@@ -793,7 +803,12 @@ export class Dive {
       const pushing = this.phase === 'swim' && this.pushTime >= 0 && this.pushTime < .4
       const effort = pushing ? .91 : lift ? effortPower * 0.15 : effortPower
       updateExposure(this, dt)
-      updateVitals(this, dt, this.recover || this.automatic ? 0 : effort)
+      // A static grip can cost effort without generating any thrust.
+      // Fade in as the last stroke dies away, independently of the
+      // simulated pressure strain of being late on a deep turn.
+      const brace = this.phase === 'plate'
+        ? Math.abs(this.braceLoad) * smooth(this.atPlateTime / .8) : 0
+      updateVitals(this, dt, this.recover || this.automatic ? 0 : effort + .32 * brace)
       if (this.recover) {
         this.burn = 0
         this.wallTime += dt
@@ -811,6 +826,7 @@ export class Dive {
         // A normal glide and the perception effect itself cost nothing extra.
         const strain = 0.12 * this.tension
         const delay = .78 * this.deepStrain
+        const grip = .089 * brace
         // The new depth cost follows the metres actually gained. It applies
         // to freefall, sleds and slipping past a tag. Revisiting the same
         // depth never incurs another charge or increases the scored result.
@@ -818,8 +834,9 @@ export class Dive {
         this.depthCost += descent * this.reserveScale
         this.strainCost += dt * strain * this.reserveScale
         this.deepCost += dt * delay * this.reserveScale
+        this.braceCost += dt * grip * this.reserveScale
         if (!this.automatic) this.strokeCost += dt * (drain - base) * scale * this.reserveScale
-        this.burn = (drain * scale + strain + delay + 0.22 * (this.lane?.penalty || 0) +
+        this.burn = (drain * scale + strain + delay + grip + 0.22 * (this.lane?.penalty || 0) +
           (dt > 0 ? descent / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
         if (!pushing && power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
@@ -888,8 +905,7 @@ export class Dive {
       // mouthfill is an explicit player action, even on a sled.
       const pressure = Math.log(this.pressure)
       if (this.fillTime != null) this.spendFill(pressure)
-      const relief = 1 + 0.95 * smooth(this.mouthfill / 0.33)
-      this.ears = this.eqLocked ? 1 : Math.max(0, (pressure - this.equalized) / (this.eqWindow * relief))
+      this.ears = this.pressureLoad(pressure)
       if (this.ears >= 0.76 && this.assist && !this.eqLocked) this.equalize()
       if (this.ears >= 1) {
         this.v = 0
@@ -901,6 +917,9 @@ export class Dive {
         }
         return
       }
+      // A cleared final-step stop is already at the tag. Keep contact
+      // for this step even if the avatar would otherwise float back up.
+      if (this.d >= this.target) this.v = 0
       // A missed start used to pin the athlete upside down at one metre.
       // Give a new stroke time to catch, then carry the drift into a turn.
       if (
@@ -964,8 +983,14 @@ export class Dive {
       } else this.heldAtBottom = 0
       if (this.phase === 'down' && this.d >= this.target) {
         this.v = 0
-        this.phase = 'plate'
-        this.cue('plate')
+        // The final fraction of a metre can cross an EQ threshold even
+        // with charge remaining. Resolve it at contact before awarding
+        // the plate. Otherwise an early turn could collect the tag.
+        this.ears = this.pressureLoad(Math.log(this.pressure))
+        if (this.ears < 1) {
+          this.phase = 'plate'
+          this.cue('plate')
+        }
       } else if (this.up && this.d <= 0) this.surface()
     }
     if (!this.up) this.best = Math.max(this.best, this.d)

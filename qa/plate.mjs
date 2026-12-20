@@ -49,6 +49,7 @@ let frames = 0,
   clearance = 1,
   stamp = ''
 let maxTuck = 0
+let holds = 0, gripError = 0, wristBend = 0, knuckleGap = 0
 for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
   const d = (scene.dive = new Dive({ site: sites[1], code, target }))
   const log = demo(code, 1, target, {}, 'AIDA', undefined, 0, target === 90 ? 10 : 0)
@@ -70,6 +71,21 @@ for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT'
     if (d.phase === 'plate' && t >= start && t < turn - 0.22) {
       if (target === 90) maxTuck = Math.max(maxTuck, -player.suit.uniforms.inhale.value)
       gap = Math.max(gap, finger.distanceTo(contact))
+      if (!d.sled) {
+        // The other hand must hold a fixed station on the actual rope
+        // while the first hand takes the tag. Check both the centre of
+        // the curled hand and the animated thumb and middle finger.
+        holds++
+        const left = player.arms[1]
+        const centre = V(0, .099, -.034).applyQuaternion(left.end.quaternion).add(left.c)
+        gripError = Math.max(gripError, world(centre).distanceTo(V(0, -target - .44, -.49)))
+        const fore = left.c.clone().sub(left.b).normalize().applyQuaternion(left.end.quaternion.clone().invert())
+        wristBend = Math.max(wristBend, Math.acos(fore.y) * 180 / Math.PI)
+        const middle = world(left.fingers[2][1].pos), thumb = world(left.fingers[0][2].pos)
+        const r = pt => Math.hypot(pt.x, pt.z + .49)
+        knuckleGap = Math.max(knuckleGap, r(middle), r(thumb))
+        assert(middle.x * thumb.x + (middle.z + .49) * (thumb.z + .49) < 0, 'Rope outside closed hand')
+      }
       for (const branch of player.arms)
         for (const chain of branch.fingers) {
           const tip = world(chain.at(-1).to)
@@ -103,3 +119,6 @@ assert(clearance > 0, 'Hand penetrated plate')
 assert(spin < 20 && lift < 0.09, 'Tag jumped from the plate')
 assert(kink < 16, 'Wrist flipped while picking up the tag')
 assert(deviation < 30 && flexion < 34, 'Tag hand bends too far from the forearm')
+console.log({ holds, gripError, wristBend, knuckleGap })
+assert(holds > 2500 && gripError < .004, 'Supporting hand lost the line')
+assert(wristBend < 19 && knuckleGap < .046, 'Spare arm twisted or missed its grip')

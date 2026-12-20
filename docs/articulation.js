@@ -55,7 +55,10 @@ export function limb(body, index, arm) {
 function lowerBody(body, p) {
   const { phi, mono, bare, power, turn, pose, style, entry, time, f } = p
   const kicking = p.drift && !mono && style !== 'bi'
-  const legPower = power * (mono || style === 'bi' ? 1 : 0)
+  // Ease the blade out of its last stroke before the body rolls
+  // inwards toward the tag. Let the ankles trail the bracing hand.
+  const legPower = power * (mono || style === 'bi' ? 1 : 0) *
+    (p.brace ? 1 - flex(p.reach, 0, .75) : 1)
   // At the deep turn, lead with the trunk, then snap the ankles through
   // the sweep. The blade bends behind the foot and recoils on reversal.
   const load = p.kick * legPower
@@ -68,6 +71,7 @@ function lowerBody(body, p) {
   const sweep = bare || kicking ? power * pulse(f, 0.5, 0.64, 0.69, 0.83) : 0
   const rest = style === 'static' ? 1 : 0.19
   const hips = body.suit.bones.Hips
+  const hang = Math.max(0, p.supportLoad)
   // The hips ride across the swimming axis while the upper chest stays
   // comparatively quiet. Translate both legs and the waist together.
   const center = V(0, 0, 0.119 * p.pelvis * sin(p.trunkPhase + 1.1))
@@ -97,6 +101,7 @@ function lowerBody(body, p) {
       sink +
       tread * (0.067 * sin(paddle) - 0.068) +
       coast * 0.027 * sin(1.72 * time + 0.25) +
+      hang * (.093 + .033 * sin(time * .93 + .55)) +
       tuck * 0.93 + p.gather * .39 +
       (p.duck ? p.duck.hip * p.duck.blend : 0) +
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
@@ -107,6 +112,7 @@ function lowerBody(body, p) {
       1.53 * recovery +
       0.71 * floating * (1 - 0.74 * p.rest) +
       0.124 * tread * sin(paddle + 0.94) +
+      hang * (.194 + .06 * sin(time * .93)) +
       0.83 * turn + .56 * p.fold +
       (p.duck ? 0.026 : 0.24) * entry
     const a = p.lane
@@ -142,6 +148,7 @@ function lowerBody(body, p) {
       -(hip - knee) -
       0.056 -
       fin * (mono ? 0.221 : 0.165) * (1 + load * 0.14) * sin(ph - 1.88) +
+      hang * .038 * sin(time * .93 - .78) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
     if (a && !a.static) pitch = mix(pitch, bare ? .99 : 1.54,
       flex(a.phase, a.start ? .2 : .54, .83) * (1 - flex(a.push, .12, .65)))
@@ -203,7 +210,7 @@ function upperBody(body, p) {
   const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
   const yaw =
     rock + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
-    0.145 * p.bank + (p.lane?.shoulderTurn || 0)
+    .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
   Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18 - .19 * p.gather, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
   const lift = p.trim * (0.3 - 0.061 * p.flow * cos(phi + .16))
@@ -217,7 +224,8 @@ function upperBody(body, p) {
     xyz(
       pitch(2.31, 0.122) - lift + .026 * tuck,
       yaw,
-      -0.036 * power * sin(phi) * (pull ? 1 : 0) - support * (0.048 - 0.104 * p.breath),
+      -0.036 * power * sin(phi) * (pull ? 1 : 0) - support * (0.048 - 0.104 * p.breath) -
+        .071 * p.supportLoad,
     ),
   )
   const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank +
@@ -583,9 +591,20 @@ function arms(body, arm, p, correction = null, pass = 0) {
     if (correction) target.add(correction)
     pole.lerp(V(-0.77, 0.09, 0.46), tag)
   }
+  let lineFrame
   if (brace > 0) {
-    target.lerp(V(0.095, 0.391, 0.385), brace)
-    pole.lerp(V(0.97, -0.47, 0.12), brace)
+    if (p.brace) {
+      // Lay the thumb edge along the line. Offset the heel of the palm
+      // from the centre of the grip before solving the two arm bones.
+      const along = V(-.74, 0, .67)
+      along.addScaledVector(p.braceAxis, -along.dot(p.braceAxis)).normalize()
+      lineFrame = frame(along, p.braceAxis)
+      target.lerp(V(0, -.099, .034).applyQuaternion(lineFrame).add(p.brace), brace)
+      pole.lerp(V(.73, -.285, .25), brace)
+    } else {
+      target.lerp(V(0.095, 0.391, 0.385), brace)
+      pole.lerp(V(0.97, -0.47, 0.12), brace)
+    }
   }
   if (pinch > 0) {
     target.lerp(Head.point(V(s * 0.079, 0.605, 0.251)), pinch)
@@ -655,7 +674,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       pinch * 0.83 +
       doff * 0.68 +
       tag * 0.53 +
-      brace * 0.76 +
+      brace * (lineFrame ? .99 : .76) +
       0.112 * resting +
       0.96 * carrying,
   )
@@ -688,6 +707,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const ref = V(0, pose * 0.89, 1).normalize()
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
+  if (lineFrame) palm.slerp(lineFrame, flex(brace, .28, 1))
   // Let the wrist settle through the first catch. The shoulder can
   // still be rotating after the whole-body pivot has finished.
   if (p.firstPull && !tag) {
@@ -707,11 +727,11 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const onLedge = frame(toward, across).multiply(around(X, s * .11 * rim))
     palm.slerp(onLedge, flex(deck, .55, 1))
   }
-  if (deck || (pool && (doff || ok))) {
+  if (deck || lineFrame || (pool && (doff || ok))) {
     // Let the fingers slide up the timing pad without folding the hand
     // back on itself. Soften side bend separately as the elbow leads
     // away from the rim toward the mask or OK signal.
-    const influence = flex(Math.max(deck, doff, ok), 0, .1)
+    const influence = flex(lineFrame ? brace : Math.max(deck, doff, ok), 0, .1)
     const local = fore.clone().applyQuaternion(palm.clone().invert())
     const bend = atan2(local.x, local.y)
     const spare = Math.max(0, Math.abs(bend) - .22)
@@ -867,6 +887,8 @@ export function articulate(body, params) {
   const p = {
     style,
     lane: params.lane,
+    coil: params.coil || 0,
+    supportLoad: params.supportLoad || 0,
     contraction: params.contraction || 0,
     firstPull: params.firstPull || 0,
     kick: params.kick || 0,
@@ -879,6 +901,8 @@ export function articulate(body, params) {
     pinchSide: params.pinchSide || 1,
     rope: params.rope,
     tab: params.tab,
+    brace: params.brace,
+    braceAxis: params.braceAxis,
     glance: params.glance || 0,
     arrival: params.arrival || 0,
     harnessClearance: params.harnessClearance || 0,

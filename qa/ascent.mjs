@@ -5,7 +5,7 @@ import { loadout, fresh } from '../docs/equipment.js'
 import { strokeControl } from '../docs/glide.js'
 import { strokePose } from '../docs/diver.js'
 import { strokeSound } from '../docs/sound.js'
-import { Film, inspect, ascentDemo } from '../docs/film.js'
+import { Film, inspect, ascentDemo, demo, timeline } from '../docs/film.js'
 import { V } from '../docs/ocean.js'
 import { cameraScene } from './camera-scene.mjs'
 
@@ -205,3 +205,38 @@ for (const [width, height] of [[393, 682], [1280, 720]]) {
   }
 }
 console.log('PASS ·', frames, 'turn and ascent frames · minimum fin clearance', (minimum * 1000).toFixed(1), 'mm')
+
+// Check the actual flexing blades against both edges of phone screens.
+// The long bifins swept 21% past the right edge at La Jolla Shores.
+const portrait = cameraScene(0)
+const { camera, player } = portrait
+let edge = 0, poses = 0
+for (const code of ['CWT', 'CWTB']) for (const [id, target] of [[1, 90], [2, 40], [31, 10]]) {
+  const d = portrait.dive = new Dive({ site: sites[id], code, target })
+  const tape = demo(code, id, target, {}, 'AIDA')
+  const movie = timeline(tape)
+  const turn = tape.film.find(row => row[6] === 2)[0] / 1000
+  for (const [width, height] of [[390, 812], [320, 568], [375, 600], [428, 925], [720, 940]]) {
+    portrait.w = portrait.host.clientWidth = width
+    portrait.h = portrait.host.clientHeight = height
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+    for (let f = -25; f < 110; f++) {
+      movie.sample(d, turn + f / 60)
+      portrait.time = d.t
+      portrait.render(0)
+      camera.updateMatrixWorld()
+      poses++
+      const blades = code === 'CWT' ? [player.mono.object] : player.legs.map(l => l.blade.object)
+      for (const m of blades) {
+        const p = m.geometry.attributes.position
+        for (let i = 0; i < p.count; i++) {
+          point.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).project(camera)
+          edge = Math.max(edge, Math.abs(point.x))
+        }
+      }
+    }
+  }
+}
+assert(edge < .94, 'Fin clipped by the tracking camera')
+console.log('PASS ·', poses, 'portrait turn frames · edge clearance', (50 * (1 - edge)).toFixed(1) + '% of width')

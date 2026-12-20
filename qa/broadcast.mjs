@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.mjs'
 import { V } from '../docs/ocean.js'
-import { pilot } from '../docs/broadcast.js'
+import { pilot, runPod } from '../docs/broadcast.js'
+import { Group } from '../docs/assets/three.module.min.js'
 import { Dive, events } from '../docs/engine.js'
 import { demo, timeline } from '../docs/film.js'
 import { sites } from '../docs/world.js'
@@ -108,3 +109,19 @@ console.log(samples, 'broadcast frames', worst)
 
 for (const [edge, probe] of Object.entries(worst))
   assert(probe.value < 0.96, edge + ' cropped at ' + probe.stamp)
+
+// Pulling the spectator back through the broadcast lane should never
+// put the yellow housing in front of the turn, even at portrait zoom.
+const pod = { root: new Group(), lens: new Group(), cord: new Group() }
+const aim = V(.34, -90, -.44)
+const location = V(3.72, -89.83, -1.1)
+for (const zoom of [.9, 1, 1.4, 2, 3]) {
+  const position = location.clone().sub(aim).multiplyScalar(zoom).add(aim)
+  runPod(pod, { location, aim }, { position }, false)
+  assert(!pod.root.visible && !pod.cord.visible)
+}
+for (const onAir of [true, false]) {
+  runPod(pod, { location, aim }, { position: V(-2, -91, 3) }, onAir)
+  assert.equal(pod.root.visible, !onAir)
+  assert.equal(pod.cord.visible, !onAir)
+}

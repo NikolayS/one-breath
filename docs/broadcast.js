@@ -99,8 +99,16 @@ export function pilot(d, chamber, motion, time) {
 export function runPod(pod, path, cam, onAir) {
   const { root, lens, cord } = pod
   const { location, aim } = path
-  // Do not let the observer fly through the housing or look down its own port.
-  root.visible = cord.visible = !onAir && cam.position.distanceToSquared(location) > 4
+  // Keep the pressure housing and its vertical cable out of the camera's
+  // sightline to the diver. A proximity test alone misses the pod entirely
+  // covering the swimmer when a portrait view or a wide orbit pulls back.
+  const x = cam.position.x - aim.x, z = cam.position.z - aim.z
+  const dx = location.x - aim.x, dz = location.z - aim.z
+  const span2 = x * x + z * z
+  const along = x * dx + z * dz
+  const across = x * dz - z * dx
+  const overlaps = along > 0 && along < span2 && across * across < 1.35 ** 2 * span2
+  root.visible = cord.visible = !onAir && !overlaps && cam.position.distanceToSquared(location) > 3.25 ** 2
   if (!root.visible) return
   root.position.copy(location)
   root.rotation.y = Math.atan2(aim.x - location.x, aim.z - location.z)

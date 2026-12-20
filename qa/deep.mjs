@@ -96,6 +96,36 @@ for (const code of disciplines) for (const assist of [false, true]) {
   assert(s.tag && s.best === 90 && s.card === 'white', code)
 }
 console.log('PASS · 14 complete 90 m dives with one explicit charge')
+// Cross a normal EQ limit inside the last integration step. Before the
+// plate rechecked the new pressure, this touch went straight to Tag &
+// turn on both shallow lines and deep ones with a nonempty mouthfill.
+let contacts = 0
+for (const hz of [30, 60, 90, 120, 144]) for (const code of disciplines)
+  for (const target of [10, 90]) for (const useEq of [true, false]) {
+    const d = dive(code, target)
+    d.phase = 'down'
+    d.t = 60
+    d.d = d.best = target - .003
+    d.v = 1.4
+    if (d.deepEvent) {
+      d.fillTime = 2
+      d.fillPeak = Math.log(d.pressure)
+      d.mouthfill = .5
+    }
+    d.equalized = Math.log(d.pressureAt(target - .001)) - d.eqWindow * (d.deepEvent ? 1.95 : 1)
+    d.tick(1 / hz, true)
+    assert(d.phase === 'down' && d.d === target && d.v === 0 && d.ears >= 1)
+    assert(!d.eqLocked && !d.events.includes('plate'))
+    if (useEq) {
+      assert(d.equalize())
+      d.tick(1 / hz, true)
+      assert.equal(d.phase, 'plate')
+    }
+    d.turn()
+    assert.equal(d.tag, useEq)
+    contacts++
+  }
+console.log('PASS ·', contacts, 'final-step pressure crossings with and without an EQ')
 let cases = 0
 for (const code of disciplines) {
   for (const assist of [false, true]) {
