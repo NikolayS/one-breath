@@ -419,6 +419,35 @@ class Joint {
   }
 }
 const pivot = V()
+// A neoprene sock conforms to the inside of the foot pocket. Fit it in
+// pocket space once per cut, leaving the original bare mesh untouched.
+const socks = new Map()
+function fittedFeet(style, bones, angle) {
+  if (socks.has(style)) return socks.get(style)
+  const p = streams.position.slice()
+  const mono = style === 'mono', c = Math.cos(angle), s = Math.sin(angle)
+  const ease = T.MathUtils.smoothstep
+  for (let i = 0; i < p.length; i += 3) {
+    const foot = (p[i] < 0 ? bones.RightFoot : bones.LeftFoot).start
+    const dy = p[i+1] - foot.y, dz = p[i+2] - foot.z
+    if (dy > .054) continue
+    const x = p[i] - foot.x, y = s * dz - c * dy, z = c * dz + s * dy
+    const fit = 1 - ease(dy, -.008, .054)
+    const toe = ease(y, .035, .17)
+    // Settle the heel in its cup and follow the rake through the instep.
+    // The monofin has a steeper ramp and a shorter, inturned toe box.
+    const along = y * (mono ? .87 : .99)
+    const arch = mono ? Math.min(.069, .51 * along) : .005 + .246 * along
+    const center = -.021 + .36 * y
+    const target = arch + .029 * Math.tanh((z - center) / .047)
+    const width = .043 * Math.tanh(x / .046) - (mono ? .009 : 0) * Math.sign(foot.x) * toe
+    p[i] += (width - x) * fit
+    p[i+1] += (s * target - c * along - dy) * fit
+    p[i+2] += (c * target + s * along - dz) * fit
+  }
+  socks.set(style, p)
+  return p
+}
 export class Suit {
   constructor(parent, sea, kit, safety) {
     this.list = joints.map(([name, coords], i) => new Joint(name, coords, i))
@@ -454,6 +483,13 @@ export class Suit {
     this.mesh = mesh(parent, geometry(), material)
     this.mesh.frustumCulled = false
     this.upload()
+  }
+  fitFeet(style, angle) {
+    if (this.footwear === style) return
+    this.footwear = style
+    const { position } = this.mesh.geometry.attributes
+    position.array = style ? fittedFeet(style, this.bones, angle) : streams.position
+    position.needsUpdate = true
   }
   upload() {
     const a = this.real,

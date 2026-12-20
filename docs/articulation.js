@@ -73,6 +73,9 @@ function lowerBody(body, p) {
   const sweep = !frog && (bare || kicking) ? power * pulse(f, 0.5, 0.64, 0.69, 0.83) : 0
   const rest = style === 'static' ? 1 : 0.19
   const hips = body.suit.bones.Hips
+  const shod = mono || style === 'bi'
+  const pocketAngle = 1.025
+  body.suit.fitFeet(shod ? style : null, pocketAngle)
   const hang = Math.max(0, p.supportLoad)
   // The hips ride across the swimming axis while the upper chest stays
   // comparatively quiet. Translate both legs and the waist together.
@@ -158,7 +161,10 @@ function lowerBody(body, p) {
       flex(a.phase, a.start ? .2 : .54, .83) * (1 - flex(a.push, .12, .65)))
     const yaw = mono || bifins ? 0 : s * (0.03 + 0.95 * sweep + .92 * (frog?.toe || 0))
     const ankle = xyz(
-      pitch + 1.025 - 0.84 * recovery - 1.08 * (frog?.flex || 0) - 0.58 * floating * (1 - p.rest) - .75 * (a?.load || 0),
+      // The pocket turns with the foot. Only an unshod foot can flex
+      // independently of that angle while treading or loading the wall.
+      pitch + pocketAngle - (shod ? 0 : 0.84 * recovery + 1.08 * (frog?.flex || 0) +
+        0.58 * floating * (1 - p.rest) + .75 * (a?.load || 0)),
       yaw,
       s * (mono ? 0 : 0.21 * sweep + .27 * (frog?.toe || 0)),
     )

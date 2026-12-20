@@ -9,7 +9,7 @@ import { cameraScene } from './camera-scene.mjs'
 import { skin } from './skin.mjs'
 
 // Horizontal slices through the outer surface, excluding the turned-in lips.
-function sections(mount) {
+function sections(mount, offset = 0) {
   const band = mount.children.find(c => c.isMesh)
   const p = band.geometry.attributes.position
   const n = p.count / 6
@@ -17,7 +17,7 @@ function sections(mount) {
   return [0, .25, .5, .75, 1].map(f => {
     const ring = Array.from({length: n}, (_, i) =>
       V().fromBufferAttribute(p, 2*n+i).lerp(V().fromBufferAttribute(p, 3*n+i), f))
-    const y = ring[0].y + mount.position.y
+    const y = ring[0].y + offset
     return { y, gap(x, z) {
       x /= mount.scale.x
       z /= mount.scale.z
@@ -31,9 +31,10 @@ function sections(mount) {
 }
 
 let samples = 0, frames = 0, minimum = Infinity
-for (const [code, kg, thickness] of [
+for (const [code, kg, thickness, ankle] of [
   ['CWT', 3, 3], ['CWTB', 5, 7], ['FIM', .25, 1], ['CNF', 5, 7], ['CNF', 1, 3],
   ['CNF', 0, 1], ['DYN', 3, 7], ['DYNB', 2, 3], ['DNF', 1, 1],
+  ['FIM', 3, 7, true], ['FIM', 1, 1, true],
 ]) {
   const pool = events[code].pool
   const id = pool ? 4 : code === 'CNF' ? 2 : 0
@@ -48,7 +49,8 @@ for (const [code, kg, thickness] of [
   const ids = []
   for (let i = 0; i < position.count; i++) {
     const y = position.getY(i)
-    if (y > .005 && y < .225 && Math.abs(position.getX(i)) < .22) ids.push(i)
+    const x = position.getX(i)
+    if (ankle ? y < -.68 && x < 0 : y > .005 && y < .225 && Math.abs(x) < .22) ids.push(i)
   }
   const remap = new Map(ids.map((id, i) => [id, i*3]))
   const edges = []
@@ -57,7 +59,7 @@ for (const [code, kg, thickness] of [
     if (a != null && b != null && a < b) edges.push([a,b])
   }
   assert.equal(waist.children.length > 0, kg > 0)
-  const probes = kg ? sections(waist) : []
+  const probes = kg && !ankle ? sections(waist) : []
   let harness = false
   const v = V(), points = skin(suit, ids)
   let closest = Infinity, total = 0, count = 0, worst, checkedAscent = false
@@ -67,14 +69,17 @@ for (const [code, kg, thickness] of [
     world.time = t - movie.start
     world.render(0)
     if (!harness && lineFittings.waist) {
-      probes.push(...sections(lineFittings.waist.mount))
+      const band = lineFittings.waist.mount
+      probes.push(...sections(band, band.position.y))
       harness = true
     }
+    const mount = ankle ? lineFittings.ankle.mount : waist
+    if (ankle && !probes.length) probes.push(...sections(mount))
     if (d.up && Math.abs(d.d - 28.6) < .1) checkedAscent = true
     skin(suit, ids, points)
-    const inverse = waist.quaternion.clone().invert()
+    const inverse = mount.quaternion.clone().invert()
     for (let i = 0; i < points.length; i += 3)
-      v.fromArray(points, i).sub(waist.position).applyQuaternion(inverse).toArray(points, i)
+      v.fromArray(points, i).sub(mount.position).applyQuaternion(inverse).toArray(points, i)
     for (const { y, gap } of probes) {
       for (const [a,b] of edges) {
         if ((points[a+1] < y) === (points[b+1] < y)) continue
@@ -91,11 +96,11 @@ for (const [code, kg, thickness] of [
       }
     }
   }
-  if (code === 'CWT') assert(checkedAscent, 'Missing 28.6 m ascent at Dean’s Blue Hole')
+  if (code === 'CWT' || ankle) assert(checkedAscent, 'Missing 28.6 m ascent at Dean’s Blue Hole')
   assert.equal(harness, code === 'CNF')
   assert(count > 100000 && closest > 1, code + ' outer band buried at time/x/y/z ' + worst)
   assert(total / count < 11, code + ' strap stands too far off the suit')
   minimum = Math.min(minimum, closest)
   samples += count
 }
-console.log('Waist belts and CNF harness ·', frames, 'frames ·', samples, 'samples ·', minimum.toFixed(2), 'mm minimum outer clearance')
+console.log('Waist belts, CNF harness and FIM cuffs ·', frames, 'frames ·', samples, 'samples ·', minimum.toFixed(2), 'mm minimum outer clearance')

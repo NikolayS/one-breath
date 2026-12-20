@@ -439,9 +439,9 @@ function headgear(body) {
 // Lower and upper edges of the tensioned strap. Radii in mm every 15°
 // from the back to the front, measured over the moving suit. The back
 // tapers much more than the sides. Build the fit once, before batching.
-function waistProfile(height, lower, upper) {
+function strapProfile(height, lower, upper) {
   const rim = radii => new T.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => {
-    const a = i * TAU / 24, r = radii[Math.min(i, 24 - i)] * .001
+    const a = i * TAU / 24, r = (radii[i] ?? radii[24 - i]) * .001
     return V(r * sin(a), 0, -r * cos(a))
   }), true, 'catmullrom')
   const bottom = rim(lower), top = rim(upper)
@@ -451,17 +451,23 @@ function waistProfile(height, lower, upper) {
     return p.setLength(p.length() + offset).setY(y)
   }
 }
-const beltFit = waistProfile(.046,
+const beltFit = strapProfile(.046,
   [122,126,137,147,159,164,166,166,160,143,131,125,123],
   [ 97,101,111,126,144,155,159,161,160,146,133,126,123])
-const harnessFit = waistProfile(.033,
+const harnessFit = strapProfile(.033,
   [ 95,100,109,123,143,154,159,162,161,146,135,129,126],
   [ 94, 98,106,118,134,147,154,157,155,142,134,129,125])
 
-function waistBand(parent, material, fit, height) {
-  const n = 72, h = height / 2
+// The tibia, Achilles and outer ankle have different offsets from the
+// leg axis. Use the full circumference here, with more room at the instep.
+const ankleFit = strapProfile(.044,
+  [49,51,48,43,40,38,37,39,42,47,54,59,58,54,49,46,42,38,37,37,38,39,42,44],
+  [54,55,53,48,43,39,37,37,38,41,44,46,47,48,46,45,43,42,41,42,45,47,49,51])
+
+function fittedBand(parent, material, fit, height, n = 72, edge) {
+  const h = height / 2
   // Round the rubber over at both edges and return it into the suit.
-  const profile = [[-h,-.012],[-h,-.002],[.002-h,0],[h-.002,0],[h,-.002],[h,-.012]]
+  const profile = edge ?? [[-h,-.012],[-h,-.002],[.002-h,0],[h-.002,0],[h,-.002],[h,-.012]]
   const vertices = [], indices = []
   for (const [row, [y, offset]] of profile.entries()) {
     for (let i = 0; i < n; i++) {
@@ -497,7 +503,7 @@ function belt(body) {
   const strap = sea.mat(kit.belt || 0x101820, 0.4, 0.045)
   const steel = sea.mat(0xcbd1cc, 1, 0.27)
   const lead = sea.mat(0x424e58, .64)
-  waistBand(g, strap, beltFit, .046)
+  fittedBand(g, strap, beltFit, .046)
   const kg = kit.beltKg ?? 2
   const blocks = Math.min(6, Math.ceil(kg / 0.5))
   const depth = .006 + .022 * kg / blocks
@@ -623,18 +629,17 @@ function lineFitting(body, point) {
   const height = hip ? .033 : .044
   let keeper
   if (hip) {
-    waistBand(mount, tape, harnessFit, height)
+    fittedBand(mount, tape, harnessFit, height)
     keeper = seat(mount, harnessFit, PI + .54)
   } else {
-    const radius = .036, depth = .05, angle = -.78
-    const band = cyl(mount, tape, 0, 0, 0, radius, height, radius + .003)
-    band.scale.z = depth / radius
+    fittedBand(mount, tape, ankleFit, height, 36)
     for (const side of [-1,1]) {
-      const rim = cyl(mount, black, 0, side * height / 2, 0, radius + .003 - .0015 * side, .004)
-      rim.scale.z = depth / radius
+      const y = side * height / 2
+      fittedBand(mount, black, ankleFit, height, 36, [
+        [y-.002,-.007],[y-.001,.0015],[y+.001,.0015],[y+.002,-.007],
+      ])
     }
-    keeper = group(mount, radius * sin(angle), 0, depth * cos(angle))
-    keeper.rotation.y = Math.atan2(sin(angle) * depth, cos(angle) * radius)
+    keeper = seat(mount, ankleFit, PI + .64)
   }
   cube(keeper, black, 0, 0, 0, .043, height + .005, .012)
   cube(keeper, steel, 0, 0, .007, .026, .016, .006)
@@ -670,7 +675,49 @@ export function fitLanyard(body, point) {
     shinAxis.subVectors(leg.b, leg.c).normalize()
     mount.quaternion.setFromUnitVectors(upShin, shinAxis)
     mount.position.set(-.009, .068, -.006).applyQuaternion(mount.quaternion).add(leg.c)
+    // The neoprene under the cuff thins on descent.
+    const foam = body.suit.uniforms.foamOffset.value - .004
+    mount.scale.set(1 + 22 * foam, 1, 1 + 17 * foam)
   }
+}
+function neckWeight({ neck, sea, kit }) {
+  const kg = kit.neckKg ?? 2
+  if (!kg) return
+  const rubber = sea.mat(kit.collar, .47, .11)
+  const trim = sea.mat(0x101d27, .35)
+  // The ends dip down over the clavicles. Arch each side above the
+  // deltoid so the collar stays visible with either arm overhead.
+  const radius = .012 + .008 * Math.sqrt(kg / 5)
+  const right = [
+    [.036,-.037,-.069], [.066,-.022,-.055], [.084,-.008,-.030],
+    [.089,-.005,.003], [.087,-.016,.036], [.076,-.040,.069], [.054,-.055,.086],
+  ]
+  const left = right.map(([x,y,z]) => [-x,y,z]).reverse()
+  line(neck, rubber, radius, [...left, [0,-.040,-.069], ...right], 48, 10)
+  for (const tip of [left[0], right.at(-1)]) ell(neck, rubber, ...tip, radius, radius, radius, 12)
+
+  // A continuous padded spine carries the individual weights. Each
+  // plate tilts with the local slope from the nape to the shoulder blades.
+  const depth = [.074,.086,.096,.103,.108,.112,.113,.113]
+  const links = Math.ceil(kg / .75)
+  const outline = new T.Shape()
+  outline.moveTo(-.033,-.007)
+  outline.lineTo(.033,-.007)
+  outline.quadraticCurveTo(.044,0,.033,.007)
+  outline.lineTo(-.033,.007)
+  outline.quadraticCurveTo(-.044,0,-.033,-.007)
+  const plate = new T.ExtrudeGeometry(outline, {
+    depth: radius * .58, bevelSize: .004, bevelThickness: .004, bevelSegments: 2, curveSegments: 4,
+  })
+  plate.rotateY(PI)
+  for (let i = 0; i < links; i++) {
+    const base = group(neck, 0, -.054 - .027*i, -depth[i])
+    base.rotation.x = Math.atan((depth[i+1] - (depth[i-1] ?? .061)) / .054)
+    base.scale.x = 1 - .065*i
+    ell(base, trim, 0, 0, .001, .048, .021, .014, 12)
+    mesh(base, plate, rubber, 0, 0, -.008)
+  }
+  batch(neck, sea)
 }
 export function accessories(body) {
   const { sea, kit } = body
@@ -684,30 +731,7 @@ export function accessories(body) {
   const mount = body.arms[0].mount
   body.lineFittings = { wrist: { mount, eye: group(mount, -.059, 0, 0) } }
   mount.visible = false
-  if (kit.collar) {
-    const kg = kit.neckKg ?? 2
-    const rubber = sea.mat(kit.collar, 0.55, 0.16)
-    const trim = sea.mat(0x101d27, 0.3)
-    // A padded open yoke. The weights taper down the back from the nape.
-    const radius = 0.012 + 0.010 * Math.sqrt(kg / 5)
-    const arc = new T.TorusGeometry(0.094, radius, 10, 38, 1.64 * PI)
-    arc.rotateZ(0.68 * PI)
-    arc.rotateX(PI / 2)
-    const c = mesh(body.neck, arc, rubber, 0, -0.047, 0.009)
-    c.scale.x = 1.21
-    for (const side of [-1, 1]) {
-      ell(body.neck, rubber, side * .061, -.047, .088, radius, radius, radius, 12)
-    }
-    const links = Math.ceil(kg / 0.75)
-    for (let i = 0; i < links; i++) {
-      const w = .053 - .003 * i
-      const y = -.053 - .027 * i
-      const z = -.085 - .031 * (1 - Math.exp(-i * .55))
-      ell(body.neck, trim, 0, y, z, w, .018, radius, 12)
-      ell(body.neck, rubber, 0, y, z - .008, w * .9, .013, radius, 12)
-    }
-    batch(body.neck, sea)
-  }
+  if (kit.collar) neckWeight(body)
 }
 export function finBoot(leg, body) {
   const { sea, kit } = body,
