@@ -3,12 +3,15 @@ import * as T from '../docs/assets/three.module.min.js'
 import { animalAt, reserves, wildlife } from '../docs/wildlife.js'
 import { CameraReef, Swim, fitsFrame, photoSubject } from '../docs/survey.js'
 import { bottom } from '../docs/habitat.js'
+import { sites } from '../docs/world.js'
+import { Observation, dailySubject, fieldNote, recordSighting } from '../docs/encounters.js'
 
 const vec = () => new T.Vector3()
 const swim = { subject: 0, swim: 1, back: 0, left: 0, right: 0, up: 0, down: 0, lookUp: 0, lookDown: 0, track: true }
 const portrait = 393 / 682
 let frames = 0
 let mantaMin = Infinity
+let sightings = 0
 for (let zone = 0; zone < reserves.length; zone++) {
   const view = Object.assign(Object.create(CameraReef.prototype), {
     zone, scene: new T.Scene(), sea: { u: {}, mat: () => new T.MeshBasicMaterial() },
@@ -41,6 +44,7 @@ for (let zone = 0; zone < reserves.length; zone++) {
   for (const [subject, animal] of view.animals.entries()) {
     for (const [aspect, dt] of [[portrait, 1/60], [16/9, 1/30], [320/568, .11]]) {
       const s = new Swim(zone, { speed: .12, glide: .05 })
+      view.swimmer = s
       s.resize(aspect)
       const input = { ...swim, subject }
       const a = s.subjects[subject]
@@ -54,6 +58,7 @@ for (let zone = 0; zone < reserves.length; zone++) {
           mantaMin = Math.min(mantaMin, s.pos.distanceTo(a.pos))
         if (j % 18 || aspect !== portrait) continue
         pose(s.t)
+        assert(animal.root.position.distanceTo(a.pos) < 1e-6)
         camera.position.copy(s.pos)
         camera.lookAt(point.copy(s.pos).add(s.forward))
         camera.updateMatrixWorld()
@@ -77,10 +82,11 @@ for (let zone = 0; zone < reserves.length; zone++) {
     frames++
     assert(s.pos.y >= -bottom(s.pos.x, s.pos.z, zone) + 1.819)
     for (const [i, a] of s.subjects.entries())
-      assert(s.pos.distanceTo(animalAt(zone, i, s.t)) > view.animals[i].reach + .2)
+      assert(s.pos.distanceTo(animalAt(zone, i, a.clock)) > view.animals[i].reach + .2)
   }
 
   if (zone === 2) {
+    delete view.swimmer
     pose(4)
     const manta = view.animals[0]
     // Broadside projected tail and another animal hidden behind the body.
@@ -100,7 +106,38 @@ for (let zone = 0; zone < reserves.length; zone++) {
     assert.equal(photoSubject(view, 1, true).stars, 0)
     assert.equal(photoSubject(view, 1, false).i, 0)
   }
+  // Exercise the actual camera, sight lines, fins, shutter and steering together.
+  // Stop kicking as soon as the journal prompt appears.
+  Object.assign(view, {
+    trail: false, zoom: 1, state: {motion:true}, host: {}, actor: {root:new T.Group()},
+    dive: {site:sites[reserves[zone].site]}, school() {}, particles: {},
+    renderer: {render() { view.scene.updateMatrixWorld(); camera.updateMatrixWorld() }},
+    horizon: {uniforms: {north:{}}, render() {}}, budget: {sample: () => false},
+  })
+  view.shadows[3] = vec()
+  view.sea.update = () => {}
+  view.sea.shelf = zone === 3
+  for (const [subject, name] of reserves[zone].species.entries()) {
+    assert.match(fieldNote(zone, name)[2], /^https:\/\//)
+    for (const aspect of [320/568, 390/844, 16/9]) for (const dt of [1/30, .11]) {
+      const swimmer = view.swimmer = new Swim(zone, {})
+      swimmer.resize(camera.aspect = aspect)
+      const observation = new Observation()
+      const input = {...swim, subject}
+      while (swimmer.t < 45 && observation.progress < 1) {
+        swimmer.tick(dt, input)
+        view.render(dt)
+        const photo = photoSubject(view, subject, true)
+        observation.tick(dt, photo, swimmer, input.swim, false)
+        input.swim = Number(!observation.visible)
+      }
+      assert.equal(observation.progress, 1, name + ' not observable at ' + aspect + ' / ' + dt)
+      sightings++
+    }
+  }
 }
+assert.equal(sightings, 72)
+console.log('PASS · 72 quiet shots using the game camera at three aspect ratios and two frame rates')
 assert(mantaMin > 7 && mantaMin < 9)
 console.log('PASS · ' + frames + ' free swim frames, 12 animated bounds, reverse, occlusion, framing and a ' +
   mantaMin.toFixed(2) + ' m closest tracked portrait manta pass')
@@ -137,7 +174,8 @@ function chase(zone, hz) {
       if (s.surface) input.swim = 0
     } else {
       // A shark swims over the lens where the Coral garden floor rises.
-      input.subject = Math.floor(s.t / 18.16) % 3
+      // Switch a tenth earlier to meet the accelerating shark near the lens.
+      input.subject = Math.floor(s.t / 18.06) % 3
       input.swim = s.t % 7 < 6
       input.back = s.t % 16 > 15
       input.track = s.t % 13 < 8
@@ -162,6 +200,40 @@ function chase(zone, hz) {
   }
   assert(surfacing ? crossed && s.surface : passedShark)
 }
-for (const hz of [30, 60, 120]) chase(2, hz)
-chase(1, 60)
+for (const hz of [30, 60, 120]) {
+  chase(2, hz)
+  chase(1, hz)
+}
 console.log('PASS · Chase camera through subject changes, surfacing and a shark crossing a reef slope')
+
+const observer = new Observation(), diver = new Swim(0, {})
+const shot = {i:0, clear:true, width:.4, distance:6, stars:3}
+for (const obstruction of [{blocked:true}, {cropped:true}, {distance:1}, {stars:0}, {i:1}]) {
+  assert(observer.tick(1.7, shot, diver, false, false))
+  assert(!observer.tick(.1, {...shot, ...obstruction}, diver, false, false))
+}
+assert(!observer.tick(2, shot, diver, true, false))
+assert(!observer.tick(2, shot, diver, false, true))
+diver.subjects[0].alarm = .6
+assert(!observer.tick(2, shot, diver, false, false))
+diver.subjects[0].alarm = 0
+diver.kick()
+assert(!observer.tick(2, shot, diver, false, false))
+const idle = {...swim, track:false, swim:0}
+for (let i = 0; i < 30; i++) diver.tick(1/60, idle)
+assert(diver.speed > .5 && diver.power > .5)
+const lastPos = diver.pos.clone()
+for (let i = 0; i < 60; i++) diver.tick(1/60, idle)
+assert(diver.power < .15 && lastPos.distanceTo(diver.pos) > .2)
+
+let profile = {credits:0}
+for (let day = 0; day < 24; day++) {
+  const now = Date.UTC(2026, 0, day + 1)
+  const {key} = dailySubject(now)
+  assert.equal(recordSighting(profile, key, shot, 4, now).gain, day < 12 ? 120 : 80)
+  profile = JSON.parse(JSON.stringify(profile))
+  assert.equal(recordSighting(profile, key, shot, 4, now + 86399999).gain, 0)
+}
+assert.equal(Object.keys(profile.sightings).length, 12)
+assert.equal(profile.credits, 2400)
+console.log('PASS · Fin impulse, quiet framing, interruptions and two daily rotations without duplicate awards')

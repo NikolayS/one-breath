@@ -18,6 +18,7 @@ for (const hash of [
   '#guide/communities',
   '#explore',
   '#explore/album',
+  '#explore/journal',
   '#sites',
   '#setup',
   '#arch',
@@ -26,6 +27,15 @@ for (const hash of [
   const { page, option } = route(hash, 0, sites)
   assert.equal(address(page, option), hash)
 }
+for (const site of [3, 9, 8, 31]) {
+  assert.deepEqual(route('#swim-' + site, 0, sites), { page: 'swim', option: site })
+  for (const subject of [0, 1, 2]) {
+    const option = {site, subject}
+    assert.deepEqual(route(address('swim', option), 0, sites), {page:'swim', option})
+  }
+}
+for (const invalid of ['-1','3','a','1.5',''])
+  assert.equal(route('#swim-8?subject=' + invalid, 0, sites), null)
 for (const [i] of slots.entries()) assert.equal(route(address('shop', i), 0, sites).option, i)
 for (const place of sites)
   for (const page of ['site', 'surface', 'float', 'broadcast', 'info', 'preview', 'finish', 'conditions']) {

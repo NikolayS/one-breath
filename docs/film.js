@@ -300,6 +300,7 @@ export function playFilm(host, state, log, done, bindSound) {
     if (plate) atTime = plate[0] / 1000
   }
   if (log.ascentPreview) now = Math.max(0, atTime - 1.65)
+  if (Number.isFinite(log.cueAt)) now = clamp(log.cueAt, 0, finish)
   sample(s, now)
   const scene = new DiveScene(host, s, copy)
   if (log.ascentPreview) {

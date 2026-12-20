@@ -55,8 +55,8 @@ export function animalSize(name) {
   return { length, reach }
 }
 
-// The survey is a fictional encounter. Motion paths are explicit functions of
-// game time so photography, audio and waypoint guides share exact world positions.
+// The survey is a fictional encounter. Sample each animal's own swim clock
+// so its steering, finder, camera clearance and animation agree on position.
 export function animalAt(zone, i, t, p = V()) {
   if (zone === 3) {
     // Shallow arcs parallel to the beach. Bob relative to the local sand
@@ -508,8 +508,9 @@ export function wildlife(w) {
   w.swim = (t) => {
     squid?.(t)
     animals.forEach(({ root, swim }, i) => {
-      animalAt(w.zone, i, t, root.position)
-      animalAt(w.zone, i, t + 0.06, tangent)
+      const time = w.swimmer?.subjects[i].clock ?? t
+      animalAt(w.zone, i, time, root.position)
+      animalAt(w.zone, i, time + 0.06, tangent)
         .sub(root.position)
         .normalize()
       root.rotation.order = 'YXZ'
@@ -520,7 +521,7 @@ export function wildlife(w) {
       )
       w.shadows[i].copy(root.position)
       w.sandHeading?.[i].set(tangent.x, tangent.z)
-      swim(t + i * 1.93)
+      swim(time + i * 1.93)
     })
   }
   w.swim(0)

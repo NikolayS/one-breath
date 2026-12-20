@@ -18,6 +18,8 @@ import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './ca
 import { signals, waterline } from './surface.js'
 import { layerName } from './layers.js'
 import { strokeControl } from './glide.js'
+import { legTimes, legStart, previousDive, paceAt, splitCard } from './pace.js'
+import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.js'
 import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, restoreProfile, saveProfile } from './profile.js'
 import { asset } from './media.js'
@@ -717,6 +719,9 @@ function settings() {
       '<label class="spread">Show FPS<input type="checkbox" id="showFPS" ' +
       (state.showFPS ? 'checked' : '') +
       '></label>' +
+      '<label class="spread">Last dive marker<input type="checkbox" id="paceMarker" ' +
+      (state.paceMarker !== false ? 'checked' : '') +
+      '></label><small>In depth training, a gold line follows your last matching white card.</small>' +
       '<label class="spread">Graphics' +
       select('quality', ['Auto', 'High', 'Balanced', 'Low'], state.quality, 'Graphics') +
       '</label>' +
@@ -762,6 +767,10 @@ function settings() {
   }
   $('#showFPS').onchange = (ev) => {
     state.showFPS = ev.target.checked
+    save()
+  }
+  $('#paceMarker').onchange = (ev) => {
+    state.paceMarker = ev.target.checked
     save()
   }
   $('#quality').onchange = (ev) => {
@@ -931,7 +940,7 @@ function action(raw) {
   }
   if (a === 'survey') {
     close()
-    return expedition(+b)
+    return expedition(...b.split('-').map(Number))
   }
   if (a === 'photo') {
     return viewPhoto(b)
@@ -943,6 +952,13 @@ function action(raw) {
   if (a === 'start') return start()
   if (a === 'retryFloat') return start(true)
   if (a === 'help') return help()
+  if (a === 'legReplay') {
+    const [idx, part] = b.split('-').map(Number)
+    const log = state.logs[idx]
+    const legs = log?.film?.length && legTimes(log)
+    if (legs && [0, 1, 2].includes(part)) return review({ ...log, cueAt: legStart(legs, part) })
+    return
+  }
   if (a === 'glideReplay') {
     const log = state.logs[+b]
     if (log?.coast && log.film?.length) return review({ ...log, highlight: true })
@@ -1174,7 +1190,11 @@ function turnDive() {
   if (dive.phase === 'swim' || dive.phase === 'static') {
     if (dive.emerging == null) dive.emerging = 0
     powerUp()
-  } else dive.turn()
+  } else {
+    const before = dive.phase
+    dive.turn()
+    if (!dive.pool && dive.phase !== before) film.take(dive, dive.cycle)
+  }
 }
 function setCamera(next = (state.view + 1) % views.length) {
   if (dive?.drift) {
@@ -1359,11 +1379,15 @@ function bindDiveView() {
   hudPhase = hudPrep = ''
   const ruler = $('#ruler')
   ruler.replaceChildren($('#index'))
+  dive.pacer = state.paceMarker !== false && dive.opts.mode === 'Training' &&
+    previousDive(state.logs, { site: dive.site.id, code: dive.code, target: dive.target,
+      system: dive.rules.name, assist: dive.assist }, -1, true)
   for (let i = 0; i <= 10; i++)
     ruler.insertAdjacentHTML('beforeend', '<span style="top:' + i * 10 + '%">' +
       (i % 2 ? '' : dive.sta ? clock((dive.target * i) / 10) : Math.round((dive.target * i) / 10)) +
       '</span>')
   const band = dive.thermal
+  if (dive.pacer) ruler.insertAdjacentHTML('beforeend', '<b id="paceMarkerTick" hidden></b>')
   if (band && band.top < dive.target) {
     const mark = document.createElement('i')
     mark.className = 'thermalBand' + (band.change > 0 ? ' warm' : '')
@@ -1456,6 +1480,8 @@ function loop(ts) {
     dive.playRate = pace
     if (dive.strokes) dive.strokes.tick(dive, 1 / 90, held)
     else dive.tick(1 / 90, held)
+    // An entire short plate stop can fall between two slow display frames.
+    if (!dive.pool && before !== dive.phase) film.take(dive, dive.cycle)
     acc -= 1 / 90
     if (dive.phase === 'protocol' && before !== dive.phase) {
       powerUp()
@@ -1639,6 +1665,15 @@ function drawHud() {
   $('#gas').style.width = d.energy + '%'
   $('#gas').style.background = d.energy < 18 ? '#ff9078' : d.energy < 32 ? '#ffda78' : ''
   $('#index').style.top = clamp((sta ? d.t : d.d) / d.target) * 100 + '%'
+  if (d.pacer) {
+    const marker = $('#paceMarkerTick')
+    marker.hidden = ready || count || protocol
+    if (!marker.hidden) {
+      const sample = paceAt(d.pacer, d.t)
+      marker.style.top = clamp(sample.depth / d.target) * 100 + '%'
+      if (marker.textContent !== sample.label) marker.textContent = sample.label
+    }
+  }
   $('#secondaryGauge').hidden = protocol || ready || count
   const ears = phase === 'down'
   const charge = $('#mouthfill')
@@ -2209,6 +2244,7 @@ function recordDive() {
     bonus,
     assist: d.assist,
   }
+  l.legs = legTimes(l) || undefined
   if (ok && !d.pool && !passport().has(d.site.parent ?? d.site.id)) l.stamp = true
   l.training = settleTraining(state.training, l, range(l.code, d.site.limit))
   state.logs.unshift(l)
@@ -2217,7 +2253,7 @@ function recordDive() {
   show(
     'results',
     upper(l.card) + ' card',
-    resultBody(l, true) +
+    resultBody(state.logs[0], true) +
       '<div class="resultButtons">' +
       (stage && ok && tour[stage.id + 1]
         ? btn('next.' + (stage.id + 1), 'Next stage', 'primary')
@@ -2351,6 +2387,7 @@ function resultBody(l, just = false) {
       .map(([t, x]) => '<div><h3>' + x + '</h3><small>' + t + '</small></div>')
       .join('') +
     '</div>' +
+    splitCard(state.logs, l, icon('play', 13)) +
     trainingResult(l, just, btn) +
     (l.peakDepth > l.target + .05 ? '<small class="row gold">After the turn · Sank to ' +
       l.peakDepth.toFixed(1) + ' m · Scored depth capped at the tag</small>' : '') +
@@ -3102,10 +3139,12 @@ function field(t) {
       '<div class="playGrid"><div class="panel stack"><h3>Controls</h3>' +
       instructions() +
       '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 10 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the surface prompts for your selected system. A white card builds endurance and bifins technique.</p>' +
+      '<p>Tap a dive split to replay your descent, time at the plate or ascent. Repeat the same depth, site, discipline, rules and assist setting in Training. The gold marker follows your last matching white card while the replay is saved.</p>' +
       btn('log.Training', icon('water', 19) + 'My training goals', 'secondary') +
       '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, test suit thickness and belt weight at three depth sites. In the pool, split the load between the waist and neck to change trim. You can also adjust your setup at the surface before a dive. Positive buoyancy lifts your diver. Negative buoyancy pulls them down.</p>' +
       btn('shop', 'Gear shop', 'secondary') +
       '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore three reefs and the sand flats at La Jolla Shores. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
+      '<p>For the field journal, stop kicking and keep the animal in frame until the ring fills. Take a photo to log your sighting. Look for a new daily subject in Explore.</p>' +
       btn('explore', 'Explore wildlife', 'secondary') +
       '</article><article class="panel stack"><h3>Chase a medal</h3><p>Each cup combines four events. Open any event in the standings, set your target and improve your best white card.</p>' +
       btn('log.Cups', 'Cup standings', 'secondary') +
@@ -3279,8 +3318,26 @@ async function exploration(section = 'Free swim') {
     total = Object.values(marks).reduce((t, x) => t + x.stars, 0)
   let html =
     pageTop('Explore', '<b class="gold">' + total + ' / ' + reserves.length * 9 + ' ★</b>') +
-    tabs('explore', ['Free swim', 'Photo album'], section)
-  if (section === 'Photo album') {
+    tabs('explore', ['Free swim', 'Photo album', 'Field journal'], section)
+  if (section === 'Field journal') {
+    const sightings = state.sightings || {}
+    html += '<div class="journalIntro"><div><h3>' + Object.keys(sightings).length +
+      ' / 12 sightings</h3><p>Give the animal room. Release Swim, wait for the ring to fill and take a photo. ' +
+      'Your first quiet shot of each subject earns ' + sightingBonus + ' credits.</p></div>' + copyAction() + '</div>' +
+      '<div class="grid journal">'
+    for (const [z, area] of reserves.entries()) for (const [i, name] of area.species.entries()) {
+      const key = z + '-' + i, seen = sightings[key]
+      const [kind, detail, source] = fieldNote(z, name)
+      html += '<article class="panel entryNote' + (seen ? ' logged' : '') + '">' +
+        '<div class="spread">' + label(area.name) + (seen ? icon('check',20) : icon('eye',20)) + '</div>' +
+        '<div class="journalArt">' + silhouette(kind) + '</div><h3>' + name + '</h3>' +
+        '<small>' + (seen ? date(seen.when) + ' · ' + seen.depth.toFixed(1) + ' m deep · ' +
+          seen.distance.toFixed(1) + ' m away' : 'Awaiting a quiet shot') + '</small>' +
+        '<p>' + detail + ' ' + link(source,'Species guide') + '</p>' +
+        btn('survey.' + key, icon('camera', 18) + (seen ? 'Revisit' : 'Find subject'), 'secondary') + '</article>'
+    }
+    html += '</div>'
+  } else if (section === 'Photo album') {
     html += '<div class="grid album">'
     for (const [z, r] of reserves.entries()) {
       for (const [i, nm] of r.species.entries()) {
@@ -3309,12 +3366,21 @@ async function exploration(section = 'Free swim') {
           '</h3><small>' +
           (m ? date(m.when) + ' · ' + m.depth + ' m' : 'Awaiting first photo') +
           '</small>' +
-          btn(picture ? 'photo.' + k : 'survey.' + z, picture ? 'View shot' : 'Visit site', 'secondary') +
+          btn(picture ? 'photo.' + k : 'survey.' + k, picture ? 'View shot' : 'Find subject', 'secondary') +
           '</div></article>'
       }
     }
     html += '</div>'
   } else {
+    const daily = dailySubject(), r = reserves[daily.zone], name = r.species[daily.subject]
+    const completed = state.surveyDay === daily.day
+    html += '<section class="dailyReef">' + silhouette(fieldNote(daily.zone, name)[0]) +
+      '<div>' + label('Daily sighting · ' + (completed ? 'Completed' : '+' + dailyBonus + ' credits')) +
+      '<h3>' + name + ' · ' + r.name + '</h3>' +
+      '<p>' + (completed ? 'A new subject arrives at midnight UTC.' :
+        'Release Swim, let the ring fill and take a quiet shot.') + '</p></div>' +
+      (completed ? btn('explore.Field journal', icon('book',18) + 'Field journal', 'secondary') :
+        btn('survey.' + daily.key, icon('camera',18) + 'Find subject', 'primary')) + '</section>'
     html +=
       '<div class="grid journeys">' +
       '<article class="panel tourStage"><div class="surveyPhoto" style="' +
@@ -3381,7 +3447,7 @@ function viewPhoto(key) {
       '.jpg" href="' +
       src +
       '">Save JPEG</a>' +
-      btn('survey.' + z, 'Visit site', 'secondary') +
+      btn('survey.' + key, 'Revisit subject', 'secondary') +
       '</div></div>',
     true,
   )
@@ -3418,9 +3484,10 @@ async function archTrip() {
     notify('Couldn’t open the Arch. Check the connection and reload.')
   }
 }
-async function expedition(zone) {
+async function expedition(zone, subject) {
   if (reviewing || !surveyTools) return
-  share('swim', reserves[zone].site)
+  const site = reserves[zone].site
+  share('swim', subject == null ? site : { site, subject })
   reviewing = true
   game.hidden = false
   menu.hidden = true
@@ -3447,6 +3514,8 @@ async function expedition(zone) {
       save,
       back,
       bindSound,
+      subject,
+      i => share('swim', { site, subject: i }, true),
     )
   } catch (e) {
     console.error(e)
@@ -3698,8 +3767,8 @@ async function followLink() {
     if (page === 'swim') {
       await exploration()
       if (hash !== location.hash || screen !== 'explore' || !reserves || inplay) return
-      const zone = reserves.findIndex(r => r.site === option)
-      if (zone >= 0) return expedition(zone)
+      const zone = reserves.findIndex(r => r.site === (option.site ?? option))
+      if (zone >= 0) return expedition(zone, option.subject)
       notify('Wildlife photography is available at the featured sites.')
       return
     }

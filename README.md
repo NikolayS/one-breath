@@ -74,6 +74,14 @@ Scoring uses the time of your input. The animation plays to completion even if y
 
 [Join the buoy at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0) or [start at Dahab](https://nikolays.github.io/one-breath/#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://nikolays.github.io/one-breath/#surface).
 
+## Compare two depth dives
+
+Try [10 m at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=CMAS&auto=1). Complete the dive, then repeat it in **Training**. The gold tick shows the depth of your previous white-card diver at the same instant. Watch it reverse direction at the plate. Turn it off with **Settings → Last dive marker**.
+
+The game matches the site, discipline, target, rules and automatic equalization setting. Change equipment or stroke timing to see how the result varies. The live marker needs a saved replay. Competition dives have no live marker.
+
+For a completed CWT, CWTB, FIM or CNF dive with a tag, **Dive splits** shows the time and reserve spent on the descent, at the plate and on the ascent. Tap any row with a recording to replay that phase. The comparison in [Logbook](https://nikolays.github.io/one-breath/#logbook) uses an earlier matching white card. A positive time difference means you took longer. A positive reserve difference means you surfaced with more points left.
+
 ## Stroke and glide
 
 A free-immersion tap loads one hand on the line. Pause and the next tap changes hands. In no-fins, a full stroke combines the arm pull and leg closure. In an extended depth glide the diver relaxes both arms along the thighs and reaches forward again before resuming. See the [motion study](qa/stroke-study.md) for competition footage and test coverage.
@@ -243,6 +251,10 @@ La Jolla Shores opens on a sandy shelf in green water. The game sets visibility 
 
 Choose one of four free-swim locations. Photograph twelve subjects for up to 36 stars. Center the animal, give it space, and wait for a broadside view. A new star is worth 90 credits. The album keeps a JPEG for each subject in browser storage when available. Select a photo and use **Save JPEG** for a copy outside the game.
 
+Open the [Field journal](https://nikolays.github.io/one-breath/#explore/journal) and pick **Find subject**. Try a [leopard shark at La Jolla Shores](https://nikolays.github.io/one-breath/#swim-31?subject=0) or a [green turtle in Roatán](https://nikolays.github.io/one-breath/#swim-3?subject=0). Tap **Swim** for a short kick. A close, powered approach can startle the animal. Release **Swim** and keep the whole animal in view as you coast. When the ring fills, take a photo. The first quiet sighting of each subject earns 40 credits. The journal saves its date, depth and range in your browser. Animal reactions and the observation interval are game mechanics.
+
+[Explore](https://nikolays.github.io/one-breath/#explore) features one subject each day. Its quiet photo earns another 80 credits once per UTC day, even for a previous sighting. The subject changes at midnight UTC. **Next subject** updates the address so you can share a link directly to that animal.
+
 Try the [Blue Channel manta](https://nikolays.github.io/one-breath/#swim-8) in Panglao. With **Track** on, hold **Swim** to ease into photo range at 1×. Hold **Back up** to widen the shot. Zoom changes the lens only. The stars above **Photo** rate the current frame, and **Best** shows the album score. Drag to steer freely and the finder will pick the best-framed subject.
 
 | Control        | Action                                         |
@@ -264,6 +276,10 @@ Encounters, reef geometry and wildlife routes are fictional. Explore is a game m
 The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](docs/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `docs/assets/swimmer.js`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc. A [generated skin texture](qa/character-art.md) is fitted to the head. The moving jaw, eyelids, gaze, droplets and reflected scenery come from the animation and shading code.
 
 Each location has a [generated panoramic waterline](qa/surface-art.md). The two swimmers, competition gear, waves, reflections and underwater scenery are rendered with Three.js and custom shaders. A second viewing direction covers the far side of each location. The sky and overhead pool structures extend past the top of the panorama. These are artistic reconstructions.
+
+## Game design references
+
+[Surface If You Can](https://bublik-games.com/vsplyvi/) makes pacing part of a competitive dive. One Breath lets you judge pace against your own previous attempt. [Subside](https://store.steampowered.com/app/2550040/Subside/) emphasizes the feel of moving through shallow water, which informed the stroke and coast motion in wildlife swims. The field journal draws on creature observation in [Endless Ocean Luminous](https://www.nintendo.com/en-ca/whatsnew/dive-into-some-tips-for-endless-ocean-luminous/) and the changing daily activities in [Beyond Blue](https://www.beyondbluegame.com/beyond-blue-update).
 
 ## Scope and sources
 

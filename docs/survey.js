@@ -2,6 +2,7 @@ import { Horizon } from './horizon.js'
 import { FrameBudget } from './performance.js'
 import { watchPlay } from './play-focus.js'
 import { SwimInput } from './swim-input.js'
+import { Observation, dailySubject, recordSighting } from './encounters.js'
 import * as T from './assets/three.module.min.js'
 import { V, Sea } from './ocean.js'
 import { Athlete } from './diver.js'
@@ -91,6 +92,7 @@ export class Swim {
     this.power = 0
     this.t = 0
     this.cycle = 0
+    this.push = 0
     this.energy = 100
     this.home = false
     this.descending = 0
@@ -103,7 +105,9 @@ export class Swim {
     this.normal = V()
     this.subjects = reserves[zone].species.map((name, i) => {
       const { length, reach } = animalSize(name)
-      return { length, clearance: Math.max(1.72, reach + .38), pos: animalAt(zone, i, 0), velocity: V() }
+      return { length, clearance: Math.max(1.72, reach + .38), pos: animalAt(zone, i, 0), velocity: V(),
+        alarm: 0, clock: 0, response: name === 'California halibut' ? .28 :
+          name.includes('turtle') ? .52 : name === 'Whale shark' ? .33 : .86 }
     })
     this.resize(1)
   }
@@ -140,13 +144,24 @@ export class Swim {
     }
     p.y = clamp(p.y, -bottom(p.x, p.z, this.zone) + bedMargin, ceiling)
   }
+  kick() {
+    if (!this.ascending && !this.recovering) this.push = .48
+  }
   tick(dt, u) {
     this.t += dt
     this.descending = Math.max(0, this.descending - dt)
     const { pos: p } = this
     for (const [i, a] of this.subjects.entries()) {
+      // React to the swimmer, never to the position of the follow camera.
+      // A close, powered approach speeds up both the animal and its fins.
+      // The clock only advances, so settling down never snaps it backwards.
+      const gap = p.distanceTo(a.pos) - a.clearance
+      const nearby = smooth(1 - gap / 3.6)
+      const disturbance = nearby * Math.max(smooth((this.power - .21) / .67), smooth(1 - gap / .65))
+      a.alarm = ease(a.alarm, disturbance, disturbance > a.alarm ? 3.7 : .92, dt)
+      a.clock += dt * (1 + a.alarm * a.response)
       a.velocity.copy(a.pos)
-      animalAt(this.zone, i, this.t, a.pos)
+      animalAt(this.zone, i, a.clock, a.pos)
       a.velocity.sub(a.pos).multiplyScalar(dt > 0 ? -1 / dt : 0)
     }
     const target = this.subjects[u.subject]
@@ -168,18 +183,28 @@ export class Swim {
     this.pitch += clamp(this.aim - this.pitch, -.46, .46) * (1 - Math.exp(-dt * 4.9))
     this.turn = ease(this.turn, clamp(slip, -0.69, 0.69), 4, dt)
     this.forward.set(sin(this.yaw) * cos(this.pitch), sin(this.pitch), -cos(this.yaw) * cos(this.pitch))
+    if (u.back || this.ascending || this.recovering) this.push = 0
+    const swim = u.swim || this.push > 0
+    this.push = Math.max(0, this.push - dt)
     const top = 1.62 + (this.kit.speed || 0) * 2
-    let speed = top * (u.back ? -.61 : u.swim ? 1 : 0)
-    if (u.track && u.swim && !u.back && !this.ascending && !this.recovering) {
+    let speed = top * (u.back ? -.61 : swim ? 1 : 0)
+    if (u.track && swim && !u.back && !this.ascending && !this.recovering) {
       // Match the subject's closing speed instead of chasing its centre.
       // Ease off during a turn to a new subject, then glide into photo range.
       const gap = look.length() - target.range
       const closing = target.velocity.dot(look.normalize())
       speed = clamp(gap * .85 + closing, -.72, top) * Math.max(0, this.forward.dot(look))
     }
-    this.power = ease(this.power, Math.min(1, abs(speed) + abs(vertical)), speed ? 3.2 : 2, dt)
+    const effort = this.ascending || this.recovering || this.descending > 0 ? 1 :
+      Math.min(1, abs(speed) / top + abs(vertical))
+    this.power = ease(this.power, effort, effort ? 3.6 : 2.45, dt)
+    // The two blade sweeps are half a cycle apart. Let drag integrate
+    // the thrust ripple so the body carries momentum between kicks.
+    this.cycle += dt * (.128 + .665 * this.power)
+    const sweep = sin(4 * PI * this.cycle)
+    speed *= 1 + .23 * this.power * sweep
     const current = 0.054 + 0.016 * this.zone
-    const drag = u.swim || u.back ? 2.36 : 1.29 - (this.kit.glide || 0) * 3
+    const drag = swim || u.back ? 2.36 : 1.29 - (this.kit.glide || 0) * 3
     this.v.x = ease(this.v.x, this.forward.x * speed + current * sin(this.t * 0.31), drag, dt)
     this.v.z = ease(this.v.z, this.forward.z * speed + current * cos(this.t * 0.21), drag, dt)
     this.v.y = ease(
@@ -223,7 +248,6 @@ export class Swim {
     if (this.energy <= 0) this.ascending = this.recovering = true
     if (this.energy >= 50) this.recovering = false
     if (this.surface && this.v.y > 0) this.v.y = 0
-    this.cycle += dt * (0.128 + 0.665 * this.power)
   }
 }
 export class CameraReef {
@@ -291,7 +315,8 @@ export class CameraReef {
         new T.Matrix4().makeBasis(side.clone().negate(), dir, lift.clone().negate()),
       )
       a.root.rotateY(s.turn * 0.27)
-      a.root.rotateX(0.048 * sin(t * 3) * s.power)
+      a.root.rotateX(.045 * sin(4 * PI * s.cycle - .42) * s.power)
+      a.root.rotateY(.083 * sin(2 * PI * s.cycle) * s.power * (1 - air))
       if (air > 0) a.root.quaternion.slerp(new T.Quaternion().setFromAxisAngle(up, PI - s.yaw), air)
       a.animate({
         style: 'bi',
@@ -307,7 +332,12 @@ export class CameraReef {
       aim.copy(p).addScaledVector(dir, 1.12)
     } else {
       c.position.copy(p)
-      if (this.state.motion) c.position.y += 0.026 * sin(t * 2.2)
+      if (this.state.motion) {
+        const sway = s.power * (1 - air) / this.zoom
+        c.position.y += .018 * sin(t * 2.2) + .013 * sin(4 * PI * s.cycle - .42) * sway
+        c.position.addScaledVector(side, .024 * sin(2 * PI * s.cycle) * sway)
+        c.up.addScaledVector(side, .014 * sin(2 * PI * s.cycle - .65) * sway).normalize()
+      }
     }
     c.position.y = clamp(c.position.y, -bottom(c.position.x, c.position.z, this.zone) + 1.36, -0.22)
     if (air === 0) this.horizon.uniforms.north.value = s.yaw
@@ -457,14 +487,16 @@ const make = (id, body, cls = 'chip', label = '') =>
   '>' +
   body +
   '</button>'
-export function explore(host, state, zone, kit, save, done, bindSound) {
+export function explore(host, state, zone, kit, save, done, bindSound, subject, onSubject) {
   const soundState = { e: { style: 'bi' } }
   const site = reserves[zone],
     view = new CameraReef(host, state, zone, kit),
     s = view.swimmer
   state.surveys ??= {}
   const entry = (i) => zone + '-' + i
-  const pick = site.species.findIndex((_, i) => !state.surveys[entry(i)])
+  const pick = subject ?? site.species.findIndex((_, i) => !state.surveys[entry(i)])
+  const focus = new Observation()
+  let today = dailySubject()
   const controls = {
     subject: Math.max(0, pick),
     swim: 0,
@@ -521,7 +553,9 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
       '</div></div>' +
       '<div class="surveyStatus"><b id="sDepth"></b><small id="sSpeed"></small><div class="spread"><span>Reserve</span><b id="sReserve"></b></div><div class="bar"><i id="sCharge"></i></div></div>' +
       '<div class="subject"><small id="sCount"></small><strong id="sAnimal"></strong><span id="sRange"></span></div>' +
-      '<div id="finder"><i></i><i></i><i></i><i></i><b></b></div>' +
+      '<div id="finder"><i></i><i></i><i></i><i></i><b></b>' +
+      '<div id="sQuiet" hidden><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/>' +
+      '<circle id="quietArc" cx="18" cy="18" r="15" pathLength="100"/></svg><span id="quietLabel"></span></div></div>' +
       '<div class="surveyDeck"><div id="photoCaption"><b id="grade"></b><span id="tip"></span></div>' +
       '<div class="surveyActions"><div class="row">' +
       make('sTrack', 'Track', 'chip selected') +
@@ -536,7 +570,8 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
       make('sRise', 'Surface') +
       make('sSwim', 'Swim', 'secondary') +
       '</div></div></div>' +
-      '<div id="sPause" hidden><div class="panel stack"><h2>Free swim</h2><p>Hold Swim or W to approach. Hold Back up or S to reverse. Drag to steer, use A and D to turn, Q to rise and E to dive. Use C to change view.</p><p>With Track on, Swim eases into photo range and follows the named animal. N selects another animal. Press F to take a photo, Z to zoom and R to return to the surface. Breathe normally.</p>' +
+      '<div id="sPause" hidden><div class="panel stack"><h2>Free swim</h2><p>Tap Swim or W for a kick, hold to approach. Hold Back up or S to reverse. Drag to steer, A and D to turn, Q to rise and E to dive. C changes view.</p><p>Track keeps the subject in view. N switches animals, F takes a photo, Z zooms and R surfaces.</p>' +
+      '<p>For a journal entry, give the animal room. Release Swim and let the ring fill, then take a photo. Breathe normally while playing.</p>' +
       make('resumeSwim', 'Resume', 'primary') +
       make('quitSwim', 'Return to Explore', 'secondary') +
       '</div></div></div>',
@@ -553,6 +588,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
     el.addEventListener(event, fn, { signal: abort.signal })
   }
   function reset() {
+    s.push = 0
     input.reset()
     reverse.reset()
     readInput()
@@ -587,6 +623,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
   }
   function shift() {
     controls.subject = (controls.subject + 1) % 3
+    onSubject?.(controls.subject)
     setTrack(true)
     notice = ''
   }
@@ -635,7 +672,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
     perspective,
   }
   for (const [id, fn] of Object.entries(actions)) $(id).onclick = fn
-  input.bind($('sSwim'), { enabled: () => !paused, press: readInput, release: readInput })
+  input.bind($('sSwim'), { enabled: () => !paused, press: () => { s.kick(); readInput() }, release: readInput })
   reverse.bind($('sBack'), { enabled: () => !paused, press: readInput, release: readInput })
   canvas.onpointerdown = (e) => {
     if (paused || drag) return
@@ -670,6 +707,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
       e.preventDefault()
       if (!input.keys.has(e.code)) {
         input.keys.add(e.code)
+        if (keymap[e.code] === 'swim') s.kick()
         if (['left', 'right', 'lookUp', 'lookDown'].includes(keymap[e.code])) setTrack(false)
         readInput()
       }
@@ -690,7 +728,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
   on(window, 'keyup', (e) => {
     if (input.keys.delete(e.code)) readInput()
   })
-  function capture(best) {
+  function capture(best, quiet) {
     shot = false
     until = s.t + 2.45
     if (!best.stars) {
@@ -700,6 +738,8 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
     const id = entry(best.i),
       old = state.surveys[id],
       gain = photoValue(old, best.stars)
+    const sighting = quiet && recordSighting(state, id, best, -s.pos.y)
+    const reward = gain + (sighting?.gain || 0)
     const keep = !old || best.stars >= old.stars || !readPhoto(id)
     const saved = keep && savePhoto(id, imageFromCanvas(canvas))
     if (keep) {
@@ -709,13 +749,14 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
         when: Date.now(),
       }
       state.credits += gain
-      save()
     }
+    if (keep || sighting?.gain) save()
     notice =
-      (keep ? (saved ? 'Saved' : 'Saved for this session') : 'Best shot kept') +
+      (sighting?.daily ? 'Daily sighting' : sighting?.first ? 'Journal entry' :
+        keep ? (saved ? 'Saved' : 'Saved for this session') : 'Best shot kept') +
       ' · ' +
       best.target.name +
-      (gain ? ' · +' + gain + ' credits' : '')
+      (reward ? ' · +' + reward + ' credits' : '')
     output.mixer?.cue('good')
     $('finder').animate(
       [
@@ -739,9 +780,22 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
     )
       curtain.remove()
     const current = photoSubject(view, controls.subject, controls.track)
-    if (shot) capture(current)
+    const quiet = focus.tick(dt, current, s, controls.swim || controls.back || controls.up || controls.down, view.trail)
+    if (shot) capture(current, quiet)
+    if (Math.floor(Date.now() / 86400000) !== today.day) today = dailySubject()
+    const key = entry(current.i)
+    const daily = today.key === key && state.surveyDay !== today.day
+    const needsNote = daily || !state.sightings?.[key]
+    const badge = $('sQuiet')
+    badge.hidden = !focus.visible || !needsNote
+    if (!badge.hidden) {
+      badge.classList.toggle('steady', quiet)
+      text('quietLabel', quiet ? 'Ready' : daily ? 'Daily sighting' : 'Journal')
+      $('quietArc').style.strokeDashoffset = Math.round(100 * (1 - focus.progress))
+    }
+    $('sSnap').classList.toggle('steady', quiet && needsNote)
     const stars = site.species.reduce((sum, _, i) => sum + (state.surveys[entry(i)]?.stars || 0), 0)
-    text('sCount', stars + ' / 9 stars')
+    text('sCount', daily ? 'Daily sighting' : stars + ' / 9 stars')
     text('sAnimal', current.target.name)
     text(
       'sRange',
@@ -777,7 +831,7 @@ export function explore(host, state, zone, kit, save, done, bindSound) {
                       ? view.sea.shelf && current.distance > view.dive.site.vis
                         ? 'Beyond visibility · swim closer'
                         : 'Move above the ridge'
-                      : framingHint(current, view.zoom),
+                      : focus.visible && needsNote ? focus.hint : framingHint(current, view.zoom),
     )
     $('finder').hidden = view.trail || s.surface
     $('finder').classList.toggle('locked', current.stars > 0)

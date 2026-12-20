@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { timeline, demo } from '../docs/film.js'
+import { legTimes, legStart, previousDive, paceAt, splitCard } from '../docs/pace.js'
 import { waterline, signals } from '../docs/surface.js'
 import { strokePose } from '../docs/diver.js'
 import { Dive, events } from '../docs/engine.js'
@@ -8,6 +9,48 @@ import { sites } from '../docs/world.js'
 import { readFileSync } from 'node:fs'
 
 import { shoreViews } from '../docs/horizon.js'
+const sum = values => values.reduce((a,b) => a + b, 0)
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
+  const log = { ...demo(code, 9, 20, {}, 'AIDA'), card: 'white', assist: false }
+  const legs = legTimes(log), end = log.film.at(-1)
+  assert.equal(sum(legs.ms), end[0])
+  assert.equal(sum(legs.spent), 1000 - end[3])
+  assert(legs.ms.every(t => t > 0) && legs.spent.every(p => p >= 0))
+  assert.equal(legStart(legs, 0), 0)
+  assert.equal(legStart(legs, 1), legs.ms[0] / 1000 - 1.5)
+  assert.equal(legStart(legs, 2), (legs.ms[0] + legs.ms[1]) / 1000 - .35)
+  for (const f of log.film) {
+    const sample = paceAt(log, f[0] / 1000)
+    assert(Math.abs(sample.depth - f[1] / 100) < .001)
+  }
+  assert.equal(paceAt(log, .5).label, 'Last ↓')
+  assert.equal(paceAt(log, (legs.ms[0] + 100) / 1000).label, 'Plate')
+  assert.equal(paceAt(log, (end[0] - 100) / 1000).label, 'Last ↑')
+  assert.deepEqual(paceAt(log, end[0] / 1000 + 1), {depth: 0, label: 'Surfaced'})
+  const trimmed = { ...log, film: undefined, legs }
+  assert.deepEqual(legTimes(trimmed), legs)
+  assert.equal(legTimes({ ...log, code: 'DYN' }), null)
+  assert.equal(legTimes({ ...log, film: log.film.filter(f => f[6] !== 1) }), null)
+  assert.equal(legTimes({ ...log, film: log.film.slice(0,-1) }), null)
+  for (const mismatch of [{site:3}, {code:'STA'}, {system:'CMAS'}, {assist:true}, {target:30}, {card:'yellow'}])
+    assert.equal(previousDive([{ ...log, ...mismatch }], log), null)
+  assert.equal(previousDive([log, trimmed], log, 0), trimmed)
+  assert.equal(previousDive([trimmed, log], log, -1, true), log)
+  assert.doesNotMatch(splitCard([log, trimmed], trimmed, ''), /legReplay|last white card/)
+  const markup = splitCard([log, trimmed], log, '')
+  assert.match(markup, /last white card/)
+  assert.equal(markup.match(/legReplay/g).length, 3)
+}
+// Older saves could have a turn rounded to the nearest 10 ms and the
+// first ascent sample delayed by several hundred ms on slow displays.
+const legacyTurn = {code:'CWT', film:[
+  [12644,1500,0,815,0,0,1,0,0,0,0],
+  [13000,1480,0,810,0,0,2,0,0,1264,1],
+  [28000,0,0,612,0,0,6,0,0,1264,1],
+]}
+assert.deepEqual(legTimes(legacyTurn), { ms: [12644,0,15356], spent:[185,0,203] })
+assert.equal(paceAt(legacyTurn, 12.744).label, 'Last ↑')
+console.log('PASS · Depth splits, training pace, phase replays and legacy turn timing')
 const rows = new Set()
 for (const site of sites) {
   const views = shoreViews(site.id)

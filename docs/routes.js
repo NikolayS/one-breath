@@ -62,7 +62,7 @@ const sections = {
     interval: 'Surface interval',
     sources: 'Sources',
   },
-  explore: { '': 'Free swim', album: 'Photo album' },
+  explore: { '': 'Free swim', album: 'Photo album', journal: 'Field journal' },
   shop: {
     '': -2,
     equipped: -1,
@@ -127,6 +127,8 @@ export function recordAddress(section, filters) {
   return address('records', section) + (suffix ? '?' + suffix : '')
 }
 export function address(page, option) {
+  if (page === 'swim' && option?.subject != null)
+    return '#swim-' + option.site + '?subject=' + option.subject
   if (page === 'ascent') {
     const { site, code, target, system } = option
     const query = new URLSearchParams({ site, code, target, system })
@@ -150,6 +152,11 @@ export function route(hash, current, sites) {
   const key = base.toLowerCase()
   if (tail.length) {
     const params = new URLSearchParams(tail.join('?').slice(0, 1000))
+    if (/^swim-\d{1,3}$/.test(key)) {
+      const site = Number(key.slice(5)), subject = params.get('subject')
+      if (!sites[site] || !/^[012]$/.test(subject)) return null
+      return { page: 'swim', option: { site, subject: Number(subject) } }
+    }
     if (key === 'setup') return sharedSetup(params, sites)
     if (key === 'ascent') {
       const setup = sharedSetup(params, sites)
