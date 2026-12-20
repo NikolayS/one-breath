@@ -113,12 +113,21 @@ export class Swim {
     for (const a of this.subjects)
       a.range = Math.max(a.clearance + .54, a.length / (.58 * span))
   }
-  keepClear(p, bedMargin, ceiling) {
+  keepClear(p, bedMargin, ceiling, slide = false) {
     // The terrain and animals can move the camera into each other's bounds.
     // Recheck after sliding along a body, including in an untracked pass.
     for (let pass = 0; pass < 4; pass++) {
-      p.y = clamp(p.y, -bottom(p.x, p.z, this.zone) + bedMargin, ceiling)
       let moved = false
+      const floor = -bottom(p.x, p.z, this.zone) + bedMargin
+      if (slide && p.y < floor - .00001) {
+        // Slide along the reef normal. Pushing straight up into an animal
+        // above the eye can eject it sideways on a sloping seabed.
+        const dx = bottom(p.x + .05, p.z, this.zone) - bottom(p.x - .05, p.z, this.zone)
+        const dz = bottom(p.x, p.z + .05, this.zone) - bottom(p.x, p.z - .05, this.zone)
+        const n = this.normal.set(dx * 10, 1, dz * 10)
+        p.addScaledVector(n, (floor - p.y) / n.lengthSq())
+        moved = true
+      } else p.y = clamp(p.y, floor, ceiling)
       for (const a of this.subjects) {
         const delta = this.normal.copy(p).sub(a.pos)
         const d = delta.length()
@@ -153,8 +162,10 @@ export class Swim {
     }
     this.aim = clamp(this.aim, -1.18, 1.18)
     const slip = arc(this.bearing - this.yaw)
-    this.yaw += slip * (1 - Math.exp(-dt * 5.1))
-    this.pitch = ease(this.pitch, this.aim, 4.9, dt)
+    // Limit large subject changes to one continuous pan. Small corrections
+    // still use the normal steering response.
+    this.yaw += clamp(slip, -.52, .52) * (1 - Math.exp(-dt * 5.1))
+    this.pitch += clamp(this.aim - this.pitch, -.46, .46) * (1 - Math.exp(-dt * 4.9))
     this.turn = ease(this.turn, clamp(slip, -0.69, 0.69), 4, dt)
     this.forward.set(sin(this.yaw) * cos(this.pitch), sin(this.pitch), -cos(this.yaw) * cos(this.pitch))
     const top = 1.62 + (this.kit.speed || 0) * 2
@@ -313,17 +324,23 @@ export class CameraReef {
       c.up.lerp(up, air).normalize()
       aim.lerp(pt, air)
     }
-    if (this.trail && air === 0) {
-      // Start from the last clear eye on a fast pan. Projecting each raw
-      // endpoint can flip the camera across a passing animal in one frame.
-      if (this.trailEye) c.position.lerp(this.trailEye, Math.exp(-dt * 14))
-      s.keepClear(c.position, 1.36, -.22)
+    if (this.trail) {
+      // Ease between clear viewpoints, including through the waterline.
+      // Resolve the destination first so a narrowing gap between a passing
+      // animal and the bed can steer the camera aside before it gets stuck.
+      const ceiling = mix(-.22, .6, air)
+      s.keepClear(c.position, 1.36, ceiling)
+      if (this.trailEye) {
+        const distance = c.position.distanceTo(this.trailEye)
+        const blend = Math.min(1 - Math.exp(-dt * 12), 12 * dt / Math.max(distance, .001))
+        c.position.lerp(this.trailEye, 1 - blend)
+        // The desired clearance includes headroom. During the move, allow
+        // the eye through a tighter gap without crossing the actual bed.
+        s.keepClear(c.position, .75, ceiling, true)
+      }
       this.trailEye ??= V()
       this.trailEye.copy(c.position)
-    } else {
-      this.trailEye = null
-      if (this.trail) s.keepClear(c.position, 1.36, .6)
-    }
+    } else this.trailEye = null
     const fov = mix(
       this.trail ? 69 + Math.max(0, 1 - c.aspect) * 31 : lensFov(c.aspect, this.zoom),
       this.trail ? 39 : 42 / this.zoom,

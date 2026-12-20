@@ -104,3 +104,64 @@ for (let zone = 0; zone < reserves.length; zone++) {
 assert(mantaMin > 7 && mantaMin < 9)
 console.log('PASS · ' + frames + ' free swim frames, 12 animated bounds, reverse, occlusion, framing and a ' +
   mantaMin.toFixed(2) + ' m closest tracked portrait manta pass')
+
+// Exercise the actual chase transform without a GPU. Both repros used to
+// snap more than a metre in a single frame at 60 Hz.
+function chase(zone, hz) {
+  const surfacing = zone === 2
+  const s = new Swim(zone, surfacing ? {} : { speed: .11 })
+  const camera = new T.PerspectiveCamera(61, surfacing ? portrait : 1.8, .035, 160)
+  s.resize(camera.aspect)
+  const view = Object.assign(Object.create(CameraReef.prototype), {
+    zone, camera, swimmer: s, trail: true, host: {}, state: { motion: true },
+    actor: { root: new T.Group(), animate() {} }, swim() {}, school() {},
+    shadows: [vec(), vec(), vec(), vec()], sea: { update() {} }, particles: {},
+    renderer: { render() {} }, horizon: { uniforms: { north: {} }, render() {} },
+    budget: { sample: () => false },
+  })
+  const input = { ...swim }
+  const lastEye = vec(), lastRotation = new T.Quaternion()
+  let crossed = false, passedShark = false
+  for (let j = 0; j < hz * (surfacing ? 19 : 57); j++) {
+    if (surfacing) {
+      // Rise and switch subjects twice as the lens approaches the water.
+      if (j === 16 * hz) {
+        s.ascending = true
+        s.aim = .14
+        input.track = false
+      }
+      if (j === Math.round(17.3 * hz) || j === Math.round(17.42 * hz)) {
+        input.subject++
+        input.track = true
+      }
+      if (s.surface) input.swim = 0
+    } else {
+      // A shark swims over the lens where the Coral garden floor rises.
+      input.subject = Math.floor(s.t / 18.16) % 3
+      input.swim = s.t % 7 < 6
+      input.back = s.t % 16 > 15
+      input.track = s.t % 13 < 8
+      input.right = s.t % 23 > 16
+      input.down = s.t % 11 < 4
+      input.up = s.t % 13 > 12
+    }
+    const before = s.pos.y
+    s.tick(1 / hz, input)
+    view.render(1 / hz)
+    const eye = camera.position
+    if (before <= -1.85 && s.pos.y > -1.85 && s.t > 17) crossed = true
+    if (s.t > 54 && eye.distanceTo(s.subjects[2].pos) < 2.4) passedShark = true
+    if (j) {
+      assert(eye.distanceTo(lastEye) * hz < 14, 'Chase camera jumped at ' + s.t)
+      assert(camera.quaternion.angleTo(lastRotation) * hz < 6, 'Chase camera spun at ' + s.t)
+    }
+    assert(eye.y + bottom(eye.x, eye.z, zone) >= .749)
+    for (const body of s.subjects) assert(eye.distanceTo(body.pos) > body.clearance - .08)
+    lastEye.copy(eye)
+    lastRotation.copy(camera.quaternion)
+  }
+  assert(surfacing ? crossed && s.surface : passedShark)
+}
+for (const hz of [30, 60, 120]) chase(2, hz)
+chase(1, 60)
+console.log('PASS · Chase camera through subject changes, surfacing and a shark crossing a reef slope')
