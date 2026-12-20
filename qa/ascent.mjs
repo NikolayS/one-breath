@@ -27,6 +27,11 @@ function atTurn(code, hz = 90, target = 90) {
 }
 
 for (const code of ['CWT', 'CWTB', 'VWT']) {
+  const delay = ascentDemo({ code, site: 1, target: 90, system: 'AIDA', delay: 7 })
+  assert(delay.film.some(f => f[1] > 9000 && f[2] > 40))
+  assert(delay.film.some(f => f[1] > 9170 && f[2] === 0))
+  assert(delay.film.every(f => f[11] <= 9000))
+  assert.equal(delay.film.at(-1)[6], 6)
   for (const place of sites.filter(s => !s.pool)) {
     const target = range(code, place.limit)[1]
     const preview = ascentDemo({ code, site: place.id, target, system: 'AIDA' })
@@ -34,19 +39,25 @@ for (const code of ['CWT', 'CWTB', 'VWT']) {
     assert.equal(preview.film.at(-1)[6], 6, code + ' preview at ' + place.name)
   }
   for (const hz of [30, 60, 90, 120]) {
-    for (const wait of [0, 5]) {
+    const slipping = atTurn(code, hz)
+    for (let i = 0; i < 4 * hz; i++) slipping.tick(1 / hz, false)
+    assert(slipping.sinking && slipping.d > 90 && !slipping.atBottomStop)
+    for (let i = 0; i < 6 * hz; i++) slipping.tick(1 / hz, true)
+    assert(slipping.d < 89 && slipping.v < 0 && slipping.best === 90)
+    for (const wait of [0, 7]) {
       const tap = atTurn(code, hz)
       const control = strokeControl(tap)
       for (let i = 0; i < wait * hz; i++) control.tick(tap, 1 / hz, false)
       const before = tap.cycle
+      const from = tap.d
       if (wait) {
-        assert(tap.d > 89.99 && tap.drive < 1e-8, 'No free ride off the plate')
+        assert(tap.d > tap.target && tap.atBottomStop && tap.drive < 1e-8, 'Missing passive sink to the stopper')
         assert(tap.kickAccent > .97, 'Waiting used the first kick')
       }
       control.press(tap)
       for (let i = 0; i < 4 * hz; i++) control.tick(tap, 1 / hz, false)
       assert.equal(tap.cycle - before, 1, code + ' tap must complete exactly one cycle')
-      assert(tap.settled && tap.d < 89.6 && tap.strokeCost > 0)
+      assert(tap.settled && tap.d < from - .4 && tap.strokeCost > 0, code + ' first kick from ' + from)
     }
   }
   const d = atTurn(code)
@@ -137,4 +148,28 @@ for (const code of ['CWT', 'CWTB', 'VWT']) for (const depth of [20, 90]) {
 }
 assert(railGap > .003, 'Alternating blades crossed the centre plane')
 assert(minimum > 0, 'Fin crossed the rope')
+// Keep the stopper and the bottom of the blade between the replay
+// header and the controls at full extension, in both orientations.
+for (const [width, height] of [[393, 682], [1280, 720]]) {
+  const test = cameraScene(0)
+  test.lineGroup.add(test.ring)
+  test.w = test.host.clientWidth = width
+  test.h = test.host.clientHeight = height
+  test.camera.aspect = width / height
+  test.camera.updateProjectionMatrix()
+  const d = test.dive = atTurn('CWT')
+  for (let i = 0; i < 90 * 7; i++) d.tick(1 / 90, false)
+  assert(d.atBottomStop)
+  test.time = d.t
+  test.render(0)
+  test.camera.updateMatrixWorld()
+  const clipY = (1 - test.ring.getWorldPosition(point).project(test.camera).y) * height / 2
+  assert(clipY > 90 && clipY < height / 2)
+  const mesh = test.player.mono.object
+  const pos = mesh.geometry.attributes.position
+  for (let j = 0; j < pos.count; j++) {
+    point.fromBufferAttribute(pos, j).applyMatrix4(mesh.matrixWorld).project(test.camera)
+    assert((1 - point.y) * height / 2 < height - 165, 'Blade behind replay controls')
+  }
+}
 console.log('PASS ·', frames, 'turn and ascent frames · minimum fin clearance', (minimum * 1000).toFixed(1), 'mm')

@@ -124,7 +124,9 @@ export function recordAddress(section, filters) {
 export function address(page, option) {
   if (page === 'ascent') {
     const { site, code, target, system } = option
-    return '#ascent?' + new URLSearchParams({ site, code, target, system })
+    const query = new URLSearchParams({ site, code, target, system })
+    if (option.delay) query.set('delay', option.delay)
+    return '#ascent?' + query
   }
   if (page === 'athlete' || page === 'gear') return '#' + page + '/' + option
   if (page === 'home') return '#site-' + option
@@ -147,7 +149,9 @@ export function route(hash, current, sites) {
       const plan = sharedSetup(params, sites)?.option
       if (!plan || !['CWT', 'CWTB', 'VWT'].includes(plan.code)) return null
       const { site, code, target, system } = plan
-      return { page: 'ascent', option: { site, code, target, system } }
+      const delay = Number(params.get('delay'))
+      if (!Number.isInteger(delay) || delay < 0 || delay > 7) return null
+      return { page: 'ascent', option: { site, code, target, system, ...(delay ? { delay } : {}) } }
     }
     if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null
     const filters = Object.fromEntries(

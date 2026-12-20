@@ -1560,7 +1560,8 @@ function drawHud() {
           ? 'Glide'
           : 'Descent',
     plate: 'Bottom plate',
-    up: rising ? 'Buoyant glide' : d.tag ? 'Ascent · tag' : 'Ascent',
+    up: d.atBottomStop ? (d.rig.onFloor ? d.rig.stop : 'Lanyard taut') :
+      d.sinking ? 'Sinking' : rising ? 'Buoyant glide' : d.tag ? 'Ascent · tag' : 'Ascent',
     swim: 'Length ' + (d.laps + 1),
     wall: d.sprint ? 'Recovery' : 'Wall turn',
     static: 'Static',
@@ -1570,7 +1571,7 @@ function drawHud() {
   drawVitals(d)
   glideMeter(d)
   setText('timer', d.sprint ? raceClock(d.t) : clock(d.t))
-  setText('velocity', speed + ' m/s')
+  setText('velocity', speed + ' m/s' + (d.sinking ? ' ↓' : ''))
   setText(
     'pressure',
     pool
@@ -1784,9 +1785,14 @@ function drawHud() {
   } else if (d.drifted) {
     title = 'Floating back up'
     hint = 'The descent lost momentum. Your diver is returning to the buoy.'
-  } else if (d.up && !d.tag && d.v > 0.05) {
+  } else if (d.atBottomStop) {
+    title = d.stopLabel
+    hint = 'Hold Space to ' + e.action.toLowerCase() + '. Safety intervention in ' +
+      Math.max(1, Math.ceil(d.stopRemaining / simRate)) + ' s.'
+  } else if (d.sinking) {
     title = 'Sinking after the turn'
-    hint = 'Hold Space to ' + e.action.toLowerCase() + ' before you sink back to the turn depth.'
+    hint = 'Hold Space to ' + e.action.toLowerCase() +
+      (d.tag ? ' and regain upward speed.' : ' before you sink back to the turn depth.')
   } else if (d.up && d.fillStop && d.t - d.turnAt < 3) {
     title = d.fillStop === 'empty' ? 'Early turn · Mouthfill empty' : 'Early turn · No mouthfill'
     hint = 'Hold Space to ' + e.action.toLowerCase() + ' back to the surface.'
@@ -1915,7 +1921,7 @@ function drawHud() {
     lastPrompt = message
   }
   $('#trainer').classList.toggle('urgent', locked || (eqWarn && !d.assist) || d.check > 0 ||
-    (d.up && !d.tag && d.v > 0.05))
+    d.sinking || d.atBottomStop)
   $('#hud').classList.toggle('protocol', protocol)
   $('#hud').classList.toggle('ready', ready)
   $('#hud').classList.toggle('count', count)
@@ -2142,7 +2148,8 @@ function recordDive() {
         : null,
     kit: d.gear,
     breath: { ...d.breath, peakUrge: d.peakUrge, minimum: d.startLitres /
-      d.pressureAt(d.pool ? d.depth : d.best) },
+      d.pressureAt(d.pool ? d.depth : d.peakDepth) },
+    peakDepth: d.peakDepth,
     code: d.code,
     system: d.rules.name,
     target: d.target,
@@ -2202,7 +2209,7 @@ function graph(l) {
       ? 102 - (92 * s) / l.target
       : events[l.code].pool
         ? 102 - (92 * d) / l.target
-        : 8 + (90 * d) / l.target,
+        : 8 + (90 * d) / Math.max(l.target, l.peakDepth || 0),
   )
   const reserve = points((s, d, e) => 103 - 0.95 * e)
   let pulse = ''
@@ -2312,6 +2319,8 @@ function resultBody(l, just = false) {
       .join('') +
     '</div>' +
     trainingResult(l, just, btn) +
+    (l.peakDepth > l.target + .05 ? '<small class="row gold">After the turn · Sank to ' +
+      l.peakDepth.toFixed(1) + ' m · Scored depth capped at the tag</small>' : '') +
     (l.breath ? '<small class="breathLog">' + icon('lungs', 17) +
       '<span>Final breath ' + litres(l.breath.start) + ' of ' + l.breath.capacity.toFixed(1) + ' L' +
       (events[l.code].pool ? '' : ' · At depth ' + litres(l.breath.minimum)) +

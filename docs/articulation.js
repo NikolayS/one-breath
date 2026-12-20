@@ -297,6 +297,12 @@ function stroke(arm, p) {
     path.lerp(high, Math.max(1 - flex(f, 0.034, 0.106), recover))
     path.z += 0.23 * arc
     path.x -= s * 0.064 * arc
+    // Recover around the slack loop hanging from the waist harness.
+    if (p.harnessClearance) {
+      const clear = pulse(f, .24, .355, .54, .735) * p.harnessClearance
+      path.x += s * .14 * clear
+      path.z -= .09 * clear
+    }
     // The lead angles across the right hip as the no-fins swimmer
     // moves out to the float. Recover the wrist outside that span.
     if (s < 0 && p.arrival) {
@@ -716,6 +722,7 @@ export function articulate(body, params) {
     tab: params.tab,
     glance: params.glance || 0,
     arrival: params.arrival || 0,
+    harnessClearance: params.harnessClearance || 0,
     acknowledge: params.acknowledge || 0,
     anchor: params.anchor,
     gripFrame: params.gripFrame,

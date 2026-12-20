@@ -1,0 +1,35 @@
+// Distances in the line rig's coordinates. The depth shown on the plate
+// is the diver's reference point during the reach, not a solid floor.
+export const clipRadius = .041
+export const stopOffset = .14
+export const cableSpan = (length, radius) =>
+  Math.sqrt(Math.max(0, length * length - (radius - clipRadius) ** 2))
+
+// Approximate clearance directly under the line, allowing for the relief
+// in the rendered sand and reef. Most open-water lines have no hard floor.
+function bedDepth(site, target) {
+  if (site.indoor) return site.max
+  if (site.feature === 'canyon') return target + 2.35
+  if (site.feature === 'casa') return site.max + 3.15
+  if (site.feature === 'forest') return site.max + (site.id === 30 ? 3.15 : 2.45)
+  if (['platform', 'skylight', 'lilies'].includes(site.feature)) return site.max + 2.2
+  return Infinity
+}
+
+// Calibrated against the upright, unpowered rig. Physics must work without
+// a WebGL scene. The renderer resolves the last few cm at the animated cuff.
+export function bottomRig(event, site, target) {
+  const ankle = event.lanyard === 'ankle'
+  const waist = event.lanyard === 'waist'
+  const mono = event.style === 'mono'
+  const fins = mono || event.style === 'bi'
+  const length = ankle ? 1.2 : 1
+  const height = ankle ? -.78 : waist ? .18 : fins ? 1.13 : .24
+  const radius = ankle ? .44 : waist ? .33 : mono ? .52 : fins ? .49 : .23
+  const limit = target - stopOffset + height + cableSpan(length, radius)
+  const reach = mono ? 1.57 : fins ? 1.75 : 1.12
+  const floor = Math.max(target, bedDepth(site, target) - reach)
+  const onFloor = floor < limit
+  const stop = onFloor ? (site.indoor ? 'pool floor' : 'seabed') : 'lanyard stop'
+  return { length, limit, bottom: Math.min(limit, floor), onFloor, stop }
+}

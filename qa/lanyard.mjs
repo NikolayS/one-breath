@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { Box3, Matrix4, Ray, Vector3 } from '../docs/assets/three.module.min.js'
 import { Dive, events } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
-import { demo, timeline } from '../docs/film.js'
+import { shoreDepth } from '../docs/habitat.js'
+import { demo, timeline, Film, inspect } from '../docs/film.js'
 import { strokeControl } from '../docs/glide.js'
 import { fresh } from '../docs/equipment.js'
 import { SurfacePlan } from '../docs/at-buoy.js'
@@ -131,4 +132,87 @@ for (const target of [10, 15, 20, 25, 30, 35, 40]) {
   }
   assert.equal(cnf.phase, 'protocol')
 }
-console.log('Lanyards · ' + frames + ' frames across the buoy, line, turn, recovery, free swim and pool')
+
+function atPlate(code, target = 90, site = sites[1]) {
+  const dive = new Dive({ code, site, target })
+  dive.d = dive.best = dive.peakDepth = target
+  dive.t = 140
+  dive.phase = 'plate'
+  dive.turn()
+  return dive
+}
+
+// Reproduce a missed first stroke and the subsequent recovery in each rig.
+// Measure the rendered tube, including its bow, independently of the solver.
+for (const code of Object.keys(fittings)) {
+  const dive = atPlate(code)
+  const film = new Film()
+  let slack = false, stopped = false, crossed = false
+  for (let i = 1; i <= 90 * 12; i++) {
+    const previous = dive.d
+    dive.tick(1 / 90, i > 7 * 90)
+    film.take(dive, dive.cycle)
+    assert.equal(dive.best, 90)
+    if (previous < 90 && dive.d >= 90) {
+      assert(dive.sinking && dive.v > .25)
+      crossed = true
+    }
+    if (i < 165 || i % 3) continue
+    const label = code + ' slip ' + (i / 90).toFixed(3)
+    check(dive, dive.t)
+    let length = 0
+    for (let j = 1; j < path.length; j++) {
+      length += path[j].distanceTo(path[j - 1])
+      // Include the edges of both discs and the radius of the cord.
+      for (let k = 0; k <= 4; k++) {
+        vector.lerpVectors(path[j - 1], path[j], k / 4)
+        if (Math.abs(vector.y + 90.966) < .027)
+          assert(Math.hypot(vector.x, vector.z + .49) > .29, label + ' cable in plate')
+      }
+    }
+    const chord = path[0].distanceTo(path.at(-1))
+    assert(Math.abs(length - dive.rig.length) < .003, label + ' length ' + length)
+    if (dive.sinking && length - chord > .05) slack = true
+    if (dive.atBottomStop) {
+      stopped = true
+      assert(dive.buoyancy < 0 && path.at(-1).y > path[0].y)
+      assert(Math.abs(ring.position.y + 90 - .14) < .0001)
+      assert(Math.abs(chord - dive.rig.length) < .0001, label + ' loose under load')
+    }
+    clearOfBody(label)
+  }
+  assert(crossed && slack && stopped, code + ' missed load transition')
+  assert.equal(dive.peakDepth, dive.rig.bottom)
+  assert(dive.up && dive.d < 89 && dive.heldAtBottom === 0, code + ' recovery')
+  const replay = new Dive({ code, target: 90, site: sites[1] })
+  for (const offset of [6, 11, 6]) {
+    inspect(replay, film.frames, 140 + offset)
+    check(replay, replay.t)
+    assert.equal(replay.atBottomStop, offset === 6)
+    if (replay.atBottomStop) assert(Math.abs(path[0].distanceTo(path.at(-1)) - dive.rig.length) < .0001)
+  }
+}
+// Away from the stopper the clip can trail in either direction on
+// the same ascent. Buoyancy alone does not tell us which way it moves.
+const reversing = atPlate('CWT')
+for (let i = 0; i < 90 * 11; i++) reversing.tick(1 / 90, true)
+check(reversing, reversing.t, true)
+assert(reversing.v < -.5 && reversing.d < 84)
+const eye = player.lineFittings.wrist.eye
+assert(ring.position.y < eye.getWorldPosition(vector).y)
+for (let i = 0; i < 90 * 6; i++) reversing.tick(1 / 90, false)
+assert(reversing.sinking && reversing.d < 87)
+check(reversing, reversing.t, true)
+assert(ring.position.y > eye.getWorldPosition(vector).y)
+
+for (const dive of [atPlate('CWT'), atPlate('CWT', 40, sites[15]), atPlate('CWTB', 60, sites[31])]) {
+  assert.equal(dive.rig.onFloor, dive.site.id !== 1)
+  if (dive.site.indoor) assert(dive.rig.bottom + 1.57 <= dive.site.max)
+  if (dive.site.id === 31) assert(dive.rig.bottom + 1.75 <= shoreDepth(.4, -1, 60))
+  for (let i = 0; i < 90 * 20 && !dive.finished; i++) dive.tick(1 / 90, false)
+  assert(dive.finished && dive.intervention && dive.card === 'red')
+  assert(dive.heldAtBottom >= 6 && dive.heldAtBottom < 6.02)
+  assert.equal(dive.best, dive.target)
+  assert.equal(dive.peakDepth, dive.rig.bottom)
+}
+console.log('Lanyards · ' + frames + ' frames across buoy, turn, sink, stopper, recovery, replay, free swim and pool')

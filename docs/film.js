@@ -118,9 +118,9 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system }) {
+export function ascentDemo({ code, site, target, system, delay = 0 }) {
   const kit = fresh()
-  const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks, system, eliteProfile(code))
+  const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks, system, eliteProfile(code), delay)
   let log = run()
   if (log.blackout || log.intervention) {
     // The longest lines can exceed even the elite avatar's stock range.
@@ -130,9 +130,9 @@ export function ascentDemo({ code, site, target, system }) {
     kit.completed = tour.map(stage => stage.id)
     log = run()
   }
-  return { ...log, ascentPreview: true, preview: true, lighting: 'Daylight' }
+  return { ...log, ascentPreview: true, delay, preview: true, lighting: 'Daylight' }
 }
-export function demo(code, site, target, perks, system, training) {
+export function demo(code, site, target, perks, system, training, delay = 0) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const film = new Film()
   d.start()
@@ -150,7 +150,7 @@ export function demo(code, site, target, perks, system, training) {
       : d.pool
         ? d.sprint || d.v < d.maxSpeed * 0.94
         : d.up
-          ? !d.finalGlide || d.v > -0.14
+          ? d.t - d.turnAt >= delay && (!d.finalGlide || d.v > -0.14)
           : d.d < 17 || d.v < 0.41
     d.tick(1 / 90, press)
     if (d.t) phase = d.cycle
@@ -296,7 +296,7 @@ export function playFilm(host, state, log, done, bindSound) {
   const scene = new DiveScene(host, s, copy)
   if (log.ascentPreview) {
     // A steady near-side view shows the whole blade through the pivot.
-    scene.yaw = 0.42
+    scene.yaw = log.delay ? 0 : 0.42
     scene.distance = 1.01
   } else if (log.preview && !log.finishPreview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
@@ -305,7 +305,8 @@ export function playFilm(host, state, log, done, bindSound) {
       (log.tryFin || log.tryFloat
         ? 'Gear preview'
         : log.preview
-          ? log.ascentPreview ? 'Elite demo · Ascent' : log.finishPreview ? 'Surface finish' : 'Site preview'
+          ? log.delay ? 'Demo · ' + log.delay + ' s delay'
+            : log.ascentPreview ? 'Elite demo · Ascent' : log.finishPreview ? 'Surface finish' : 'Site preview'
           : log.demo
             ? 'Demonstration'
             : log.highlight
@@ -570,6 +571,8 @@ export function playFilm(host, state, log, done, bindSound) {
             ? (log.blackout ? 'Blackout' : 'Dive stopped') + ' · safety intervention'
             : s.recordedLock && s.phase === 'down'
               ? (s.fillEmpty ? 'Mouthfill empty · EQ locked' : 'Mouthfill required · EQ locked')
+              : s.atBottomStop ? s.stopLabel
+              : s.sinking ? 'Sinking after the turn ↓'
               : s.fillTime != null && s.phase === 'down'
               ? 'Mouthfill · ' + s.fillPercent + '%'
               : log.coast && now >= log.coast.start && now < log.coast.end

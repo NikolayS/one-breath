@@ -5,6 +5,8 @@ import { thermalBand, waterColumn } from './layers.js'
 import { fitness } from './training.js'
 import { referenceBreath } from './breath.js'
 import { updateVitals } from './vitals.js'
+import { bottomRig } from './tether.js'
+const bottomTimeout = 6
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
 export const smooth = (t) => {
@@ -228,6 +230,9 @@ export class Dive {
     this.code = code
     this.target = target
     this.pool = !!this.e.pool
+    this.rig = this.pool ? null : bottomRig(this.e, site, target)
+    this.heldAtBottom = 0
+    this.peakDepth = 0
     this.sta = code === 'STA'
     this.sprint = this.e.speedEvent || 0
     this.sled = ['SKA', 'VWT', 'NLT'].includes(code)
@@ -383,6 +388,19 @@ export class Dive {
   }
   get up() {
     return this.phase === 'up'
+  }
+  get sinking() {
+    return this.up && this.v > .05
+  }
+  get atBottomStop() {
+    // Replays store depth in centimetres.
+    return this.up && this.tag && !this.pool && this.d >= this.rig.bottom - .005 && Math.abs(this.v) < .01
+  }
+  get stopRemaining() {
+    return bottomTimeout - this.heldAtBottom
+  }
+  get stopLabel() {
+    return this.rig.onFloor ? 'At the ' + this.rig.stop : 'Lanyard at the stopper'
   }
   get finished() {
     return this.phase === 'done'
@@ -739,9 +757,10 @@ export class Dive {
         this.surface()
       }
     } else {
-      const previousBest = this.best
+      const previousDepth = this.peakDepth
       this.motion(dt, motor, kick)
       if (this.finished) return
+      if (!this.pool) this.peakDepth = Math.max(this.peakDepth, this.d)
       const lift = this.code === 'NLT' || this.code === 'SKA'
       const effort = lift ? effortPower * 0.15 : effortPower
       updateVitals(this, dt, this.recover || this.automatic ? 0 : effort)
@@ -762,9 +781,9 @@ export class Dive {
         // an on-time equalization and choosing to glide carry no penalty.
         const strain = 0.12 * this.tension
         // The new depth cost follows the metres actually gained. It applies
-        // to freefall and sleds too. No surcharge for the selected target,
-        // the return leg or crossing the same section of line twice.
-        const descent = this.fitness && !this.pool ? 0.30 * (this.best - previousBest) : 0
+        // to freefall, sleds and slipping past a tag. Revisiting the same
+        // depth never incurs another charge or increases the scored result.
+        const descent = this.fitness ? 0.30 * (this.peakDepth - previousDepth) : 0
         this.depthCost += descent * this.reserveScale
         this.strainCost += dt * strain * this.reserveScale
         if (!this.automatic) this.strokeCost += dt * (drain - base) * scale * this.reserveScale
@@ -880,8 +899,21 @@ export class Dive {
         this.cue('tag')
       }
     } else {
-      this.d = clamp(this.d, 0, this.target)
-      if (this.up && this.d >= this.target && this.v > 0) this.v = 0
+      // After tagging, the plate is beside the diver. A failed push-off
+      // sinks until the line stop takes the load or the fins meet the floor.
+      // The unilateral constraint can arrest a fall but never propel a kick.
+      const bottom = this.up && this.tag ? this.rig.bottom : this.target
+      this.d = clamp(this.d, 0, bottom)
+      if (this.up && this.d >= bottom && this.v > 0) this.v = 0
+      if (this.atBottomStop) {
+        this.heldAtBottom += dt
+        if (this.stopRemaining <= 0) {
+          this.intervention = true
+          this.failurePhase = this.phase
+          this.finish('red', 'Safety team intervention. The diver could not leave the ' + this.rig.stop + '.')
+          return
+        }
+      } else this.heldAtBottom = 0
       if (this.phase === 'down' && this.d >= this.target) {
         this.v = 0
         this.phase = 'plate'

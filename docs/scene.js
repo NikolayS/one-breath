@@ -10,7 +10,8 @@ import { forestBank } from './bank.js'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.js'
 import { flotation } from './buoy.js'
 import { compactFloat, coreFloat } from './float-fit.js'
-import { lanyard } from './lanyard.js'
+import { lanyard, settleRig } from './lanyard.js'
+import { clipRadius } from './tether.js'
 import { waterline } from './surface.js'
 import { Horizon, pacificSwell } from './horizon.js'
 import { FrameBudget } from './performance.js'
@@ -186,8 +187,9 @@ function rig(world) {
   }
   ell(plate, black, 0.205, 0.035, 0, 0.047, 0.044, 0.044)
   const ring = (world.ring = group(r))
-  mesh(ring, new T.TorusGeometry(0.041, 0.006, 10, 25), metal).rotation.x = PI * 0.4
-  world.cord = lanyard(scene, black)
+  mesh(ring, new T.TorusGeometry(clipRadius, 0.006, 10, 25), metal).rotation.x = PI * 0.4
+  // A lighter braided sheath keeps the thin cable readable in deep water.
+  world.cord = lanyard(scene, sea.mat(0x75a9ae, .57, .33))
   if (d.sled) {
     const sled = (world.sled = group(r))
     if (d.code === 'SKA') {
@@ -750,7 +752,13 @@ export class DiveScene {
         ? .375 * (1 - seated * (up ? 1 - smooth(atTurn / .42) : 1)) : 0
       const lateral = outside * 1.19 + (.55 - .64 * lane) * bow * (1 - air)
       const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 : 0)
-      const along = mix(lineZ, -.98 - lineZ, cross)
+      // Clear the edge of the plate with the ankle and its line when
+      // slipping back between pulls. Ease in again as the hand reaches.
+      const ankleClearance = up && d.tag && d.e.lanyard === 'ankle'
+        ? .17 * smooth((d.d - d.target + .5) / .56) * smooth((atTurn - 1) / .85) : 0
+      const hauling = d.e.style === 'sled' || d.e.style === 'stone'
+      const gripClearance = hauling ? .08 * cross * (1 - outside) : 0
+      const along = mix(lineZ, -.98 - lineZ, cross) - ankleClearance - gripClearance
       const headroom = swell(lateral, -1.01) - .498 + .012 * sin(t * 2.12) + .033 * pose.breath
       // Ease to the supported waterline without briefly bobbing above it.
       const freeY = diveY + sway
@@ -837,7 +845,14 @@ export class DiveScene {
     }
     this.alpha = d.drift?.cycle ?? d.filmPhase ?? d.cycle
     pose.cycle = this.alpha
+    if (d.tag && d.up && d.e.lanyard === 'waist')
+      pose.harnessClearance = smooth((d.d - d.target + 1.4) / .7)
     body.animate(pose)
+    // The hauling and lift-bag grips turn the palm in. Fit the cuff
+    // side-on so the loaded eye clears the underside of the forearm.
+    if (body.linePoint === 'wrist' && (d.e.style === 'sled' || d.e.style === 'stone'))
+      body.lineFittings.wrist.mount.rotateY(-1.58)
+    if (!pool && body.linePoint) settleRig(body, d)
     if (d.drift) floatHead(body, pose, pacificSwell(d.site, root.position.x, root.position.z, t))
     // Hold the swimmer's viewpoint until the airways clear the water.
     // The protocol then cuts to the judge, who needs to see the face and hands.
@@ -999,8 +1014,12 @@ export class DiveScene {
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       target.z -= pool ? 0 : 0.11
       if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach
+      // Widen the shot as the rig loads so the clip stays above the
+      // hand in frame and the fin clears the replay controls.
+      const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
+      target.y += .34 * slip
       const distance =
-        (pool ? 3.77 : 3.48 + 1.52 * slipped - 0.31 * approach) *
+        (pool ? 3.77 : 3.48 + 1.52 * slipped - 0.31 * approach + 1.82 * slip) *
         this.distance *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(
