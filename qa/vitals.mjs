@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { Dive } from '../docs/engine.js'
 import { prepareDiver, breathingRate, stateLabel, beatPhase, recoveryPhase } from '../docs/vitals.js'
-import { demo, timeline } from '../docs/film.js'
+import { ascentDemo, demo, timeline } from '../docs/film.js'
+import { eliteProfile } from '../docs/training.js'
+import { waterSound } from '../docs/sound.js'
+import { strokePose } from '../docs/diver.js'
 import { sites } from '../docs/world.js'
 const dt = 1 / 90
 const opts = { site: sites[2], code: 'CWT', target: 40 }
@@ -71,3 +74,70 @@ assert.equal(first, d.bpm)
 timeline({ ...log, trace: log.trace.map(row => row.slice(0, 3)) }).sample(d, 12)
 assert(Number.isFinite(d.bpm))
 console.log('PASS · Surface breathing, heartbeat, pressure strain, recovery and legacy replays')
+
+const deep = { site: sites[1], code: 'CWT', target: 90, assist: true, training: eliteProfile('CWT') }
+function arrive(hz, target) {
+  const run = new Dive({ ...deep, target })
+  run.start()
+  for (let i = 0; i < hz * 200 && run.phase !== 'plate' && !run.finished; i++) {
+    if (run.fillDue) assert(run.chargeFill())
+    run.tick(1 / hz, run.d < 21 || run.v < .36)
+  }
+  assert.equal(run.phase, 'plate')
+  return run
+}
+for (const hz of [30, 60, 90, 120]) {
+  const wait = (run, seconds, active = false) => {
+    for (let i = 0; i < hz * seconds; i++) run.tick(1 / hz, active)
+  }
+  const shallow = arrive(hz, 40)
+  wait(shallow, 20)
+  assert(shallow.haze === 0 && shallow.deepCost === 0 && !shallow.finished)
+  const prompt = arrive(hz, 90)
+  assert.equal(stateLabel(prompt), 'Hazy')
+  const sound = waterSound(prompt)
+  wait(prompt, 1)
+  prompt.turn()
+  wait(prompt, 9, true)
+  assert.equal(prompt.deepCost, 0)
+  const late = arrive(hz, 90)
+  const { bpm, urge, lungVolume, energy } = late
+  wait(late, 10)
+  assert.equal(stateLabel(late), 'Disoriented')
+  assert(late.haze > prompt.haze + .25 && late.bpm > bpm + 10 && late.urge > urge)
+  assert(late.deepCost > 2 && energy - late.energy > late.deepCost)
+  assert.equal(late.lungVolume, lungVolume)
+  assert(waterSound(late).cutoff < sound.cutoff && waterSound(late).gain < sound.gain)
+  late.turn()
+  wait(late, 3, true)
+  assert(late.up && late.haze > .5 && late.d < 90)
+  wait(late, 40, true)
+  assert(late.up && late.haze < .2 && late.deepStrain < .001)
+  const stalled = arrive(hz, 90)
+  wait(stalled, 18)
+  assert(stalled.finished && stalled.intervention && !stalled.blackout && !stalled.points)
+  assert.equal(stalled.failurePhase, 'plate')
+  const exhausted = arrive(hz, 90)
+  exhausted.energy = .01
+  wait(exhausted, 1)
+  assert(exhausted.blackout && !exhausted.intervention)
+}
+
+const delayed = ascentDemo({ ...deep, site: 1, hold: 10 })
+const replay = timeline(delayed)
+assert(replay.hasSurface)
+const arrival = delayed.film.find(f => f[6] === 1)[0] / 1000
+const avatar = new Dive(deep)
+function read(time) {
+  replay.sample(avatar, time)
+  return [avatar.haze, avatar.deepStrain, avatar.bpm, strokePose(avatar, avatar.cycle, time).contraction]
+}
+const peak = read(arrival + 9.8)
+assert(peak[0] > .6 && peak[1] > .8)
+assert.deepEqual(read(replay.finish).slice(0, 2), [0, 0])
+assert.deepEqual(read(arrival + 9.8), peak)
+assert.deepEqual(read(-1).slice(0, 2), [0, 0])
+timeline({ ...delayed, trace: delayed.trace.map(row => row.slice(0, 4)) }).sample(avatar, arrival + 9.8)
+assert.equal(avatar.haze, 0)
+assert.equal(avatar.deepStrain, 0)
+console.log('PASS · Simulated deep exposure, delayed turns, recovery, blackout, intervention and replay seeking')

@@ -24,6 +24,42 @@ export function breathingRate(d, t) {
     return Math.round(15 + 13 * Math.exp(-(d.recover ? d.wallTime : d.surfaceTime) / 6))
   return null
 }
+
+// Fictional perceptual effects. Use the actual pressure history, so that
+// a brief visit, a slow crossing and a missed turn feel different. There
+// is no measured oxygen value or real-world onset depth behind this curve.
+export function updateExposure(d, dt) {
+  if (d.pool || d.phase === 'protocol') return
+  const p = Math.max(0, Math.min(1, (d.pressure - 5.4) / 4.8))
+  const load = p * p * (3 - 2 * p)
+  const plate = d.phase === 'plate'
+  if (plate) d.atPlateTime += dt
+  // Allow the tag reach, pivot and normal glide. A missed first stroke
+  // or hanging on the stopper continues the strain of waiting to turn.
+  const waiting = plate ? d.atPlateTime > 1.5 :
+    d.up && d.t - d.turnAt > 1.5 && d.v > -.08
+  if (waiting && load > 0) {
+    d.deepDelay += dt
+    if (plate) d.plateDelay += load * dt
+  }
+  d.deepStrain = approach(d.deepStrain, waiting ? load : 0, dt, waiting ? 3.5 : 4)
+  const target = load * (.42 + .58 * d.deepStrain)
+  const tau = target > d.haze ? 14 - 11 * d.deepStrain : 9
+  d.haze = approach(d.haze, target, dt, tau)
+}
+
+export function focusLabel(haze) {
+  return haze >= .54 ? 'Disoriented' : haze >= .24 ? 'Hazy' : ''
+}
+
+// Fade a single composited layer. Keep the instruments, controls and
+// broadcast feed clear. No camera shake or high-frequency flashing.
+export function showExposure(shade, d, view) {
+  const level = view === 3 ? 0 : Math.min(1, Math.max(0, (d.haze - .09) / .72))
+  const opacity = String(Math.round(level * 80) / 80)
+  if (shade.style.getPropertyValue('--haze') !== opacity) shade.style.setProperty('--haze', opacity)
+}
+
 export function updateVitals(d, dt, effort) {
   const blocked = d.phase === 'down' && d.ears >= 1
   const recovering = d.recover || d.phase === 'protocol'
@@ -37,11 +73,14 @@ export function updateVitals(d, dt, effort) {
   const immersion = 1 - Math.exp(-d.t / 11)
   const target = recovering
     ? 71 + 21 * d.exertion + 12 * (1 - d.energy / 100)
-    : 68 - 24 * immersion + 29 * d.exertion + 24 * d.tension + (d.sprint ? 13 : 0) + 8 * (d.urge || 0) ** 2
+    : 68 - 24 * immersion + 29 * d.exertion + 24 * d.tension + (d.sprint ? 13 : 0) +
+      8 * (d.urge || 0) ** 2 + 21 * d.deepStrain
   d.bpm = approach(d.bpm, target, dt, target > d.bpm ? 2.4 : 3.8)
 }
 export function stateLabel(d) {
   if (d.ears >= 1 || d.tension > 0.44) return 'Tense'
+  const focus = focusLabel(d.haze)
+  if (focus) return focus
   if (d.tension > 0.09) return 'Settling'
   if (d.sta) return Math.abs(d.focus - 0.5) < 0.19 ? 'Steady' : 'Distracted'
   if (d.drive > 0.3) return d.load > 0.75 ? 'High effort' : 'Working'

@@ -1139,6 +1139,23 @@ input::placeholder {
     linear-gradient(#000f22a8, transparent 21%, transparent 55%, #000f2385 85%, #000c1fbd),
     linear-gradient(90deg, #00152d77, transparent 28%, transparent 80%, #0015264d);
 }
+.shade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--haze, 0);
+  background:
+    radial-gradient(ellipse at 50% 46%, transparent 17%, #476a8819 40%, #68899642 61%, #04132b99 90%),
+    radial-gradient(ellipse at 20% 38%, #79cacf33, transparent 34%),
+    radial-gradient(ellipse at 86% 58%, #849aca3d, transparent 38%);
+}
+#filmFocus {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #ffda87;
+  text-shadow: 0 1px 4px #001327;
+}
+#filmFocus:empty { display: none; }
 #hud {
   --g: clamp(22px, 4vw, 90px);
   text-shadow: 0 2px 8px #00132377;

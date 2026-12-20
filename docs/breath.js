@@ -29,7 +29,7 @@ export function updateUrge(d, dt, effort, recovering) {
     d.urge *= Math.exp(-dt / 4.8)
     return
   }
-  const stress = d.sta ? 0.85 * Math.abs(d.focus - 0.5) : 0.4 * d.tension
+  const stress = d.sta ? 0.85 * Math.abs(d.focus - 0.5) : 0.4 * d.tension + .85 * d.deepStrain
   const work = 1 + stress + 0.62 * effort * d.e.cost
   const interval = d.fitness.capacity * (d.sta ? 6.6 : d.sprint ? 0.82 : 2.35)
   d.urge = Math.min(1, d.urge + dt * work / interval)

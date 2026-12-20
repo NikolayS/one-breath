@@ -188,12 +188,15 @@ function upperBody(body, p) {
   Hips.q.copy(xyz(-0.267 * wave * sin(phi + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
   const lift = p.trim * (0.3 - 0.046 * p.flow * cos(phi))
-  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29, yaw * 0.25))
-  Spine1.child(Spine, xyz(pitch(1.46, 0.315) - lift * 0.65, yaw * 0.7))
+  // The abdominal tuck and opposing upper-back movement keep the
+  // shoulder over the tag. No air is added to the simulated lungs.
+  const tuck = p.contraction
+  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29 - .065 * tuck, yaw * 0.25))
+  Spine1.child(Spine, xyz(pitch(1.46, 0.315) - lift * 0.65 + .048 * tuck, yaw * 0.7))
   Spine2.child(
     Spine1,
     xyz(
-      pitch(2.31, 0.122) - lift,
+      pitch(2.31, 0.122) - lift + .026 * tuck,
       yaw,
       -0.036 * power * sin(phi) * (pull ? 1 : 0) - support * (0.048 - 0.104 * p.breath),
     ),
@@ -229,7 +232,7 @@ function upperBody(body, p) {
   // The yoke rests on the shoulders. Turning the head must not lift
   // the weighted segments off the swimmer's back.
   body.neck.quaternion.copy(Spine2.q)
-  body.suit.uniforms.inhale.value = p.chest ?? (0.01 * Math.sin(time * 1.6) + p.breath)
+  body.suit.uniforms.inhale.value = (p.chest ?? (0.01 * Math.sin(time * 1.6) + p.breath)) - .36 * tuck
   body.suit.uniforms.mouth.value = p.mouth
   body.suit.uniforms.rounded.value = p.rounded
   body.suit.uniforms.relief.value = smooth((p.voice - 0.62) / 0.44)
@@ -562,12 +565,12 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const ref = V(0, pose * 0.89, 1).normalize()
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
-  // Soften the recovery before the first catch. Keep the palm in
-  // line with the forearm while the shoulder is still turning.
-  if (p.pull && p.up && turn > .001 && !tag) {
+  // Let the wrist settle through the first catch. The shoulder can
+  // still be rotating after the whole-body pivot has finished.
+  if (p.firstPull && !tag) {
     const bend = Math.asin(clamp(fore.dot(X.clone().applyQuaternion(palm)), -1, 1))
     const excess = bend - clamp(bend, -.48, .48)
-    if (excess) palm.multiply(around(Z, -excess * smooth(turn / .05)))
+    if (excess) palm.multiply(around(Z, -excess * p.firstPull))
   }
   const contactAmount = p.gripFrame ? resting : 0
   if (contactAmount > 0) {
@@ -710,6 +713,8 @@ export function articulate(body, params) {
   } = params
   const p = {
     style,
+    contraction: params.contraction || 0,
+    firstPull: params.firstPull || 0,
     kick: params.kick || 0,
     duck: params.duck,
     drift: params.drift || 0,

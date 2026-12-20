@@ -126,6 +126,7 @@ export function address(page, option) {
     const { site, code, target, system } = option
     const query = new URLSearchParams({ site, code, target, system })
     if (option.delay) query.set('delay', option.delay)
+    if (option.hold) query.set('hold', option.hold)
     return '#ascent?' + query
   }
   if (page === 'athlete' || page === 'gear') return '#' + page + '/' + option
@@ -151,7 +152,12 @@ export function route(hash, current, sites) {
       const { site, code, target, system } = plan
       const delay = Number(params.get('delay'))
       if (!Number.isInteger(delay) || delay < 0 || delay > 7) return null
-      return { page: 'ascent', option: { site, code, target, system, ...(delay ? { delay } : {}) } }
+      const hold = Number(params.get('hold'))
+      if (!Number.isInteger(hold) || hold < 0 || hold > 10 || (hold && delay)) return null
+      const option = { site, code, target, system }
+      if (delay) option.delay = delay
+      if (hold) option.hold = hold
+      return { page: 'ascent', option }
     }
     if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null
     const filters = Object.fromEntries(

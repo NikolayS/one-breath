@@ -39,8 +39,13 @@ for (const code of ['CWT', 'CWTB', 'VWT']) {
   assert.deepEqual(route(address('ascent', option), 2, sites), route(link, 2, sites))
   const delayed = { ...option, delay: 7 }
   assert.deepEqual(route(address('ascent', delayed), 2, sites), { page: 'ascent', option: delayed })
+  const hold = { ...option, site: 1, hold: 10 }
+  assert.deepEqual(route(address('ascent', hold), 2, sites), { page: 'ascent', option: hold })
 }
 for (const invalid of [
+  '#ascent?site=1&code=CWT&target=90&hold=10&delay=7',
+  '#ascent?site=1&code=CWT&target=90&hold=20',
+  '#ascent?site=1&code=CWT&target=90&hold=infinite',
   '#ascent?site=1&code=CWT&target=90&delay=8',
   '#ascent?site=1&code=CWT&target=90&delay=-1',
   '#ascent?site=0&code=CWT&target=990',

@@ -8,6 +8,7 @@ import { fresh, loadout, gear, slots } from './equipment.js'
 import { sceneSite } from './conditions.js'
 import { icon } from './icons.js'
 import { DiveScene } from './scene.js'
+import { focusLabel, showExposure } from './vitals.js'
 const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
 // A compact keyframe every fifth of a game second, plus each state transition.
 // Positions, rig state and exact stroke phase are retained independently of FPS.
@@ -118,9 +119,10 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system, delay = 0 }) {
+export function ascentDemo({ code, site, target, system, delay = 0, hold = 0 }) {
   const kit = fresh()
-  const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks, system, eliteProfile(code), delay)
+  const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
+    system, eliteProfile(code), delay, hold)
   let log = run()
   if (log.blackout || log.intervention) {
     // The longest lines can exceed even the elite avatar's stock range.
@@ -130,9 +132,9 @@ export function ascentDemo({ code, site, target, system, delay = 0 }) {
     kit.completed = tour.map(stage => stage.id)
     log = run()
   }
-  return { ...log, ascentPreview: true, delay, preview: true, lighting: 'Daylight' }
+  return { ...log, ascentPreview: true, delay, hold, preview: true, lighting: 'Daylight' }
 }
-export function demo(code, site, target, perks, system, training, delay = 0) {
+export function demo(code, site, target, perks, system, training, delay = 0, hold = 0) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const film = new Film()
   d.start()
@@ -143,7 +145,7 @@ export function demo(code, site, target, perks, system, training, delay = 0) {
     if (d.ears > 0.71 || d.check > 1) d.equalize()
     if (d.phase === 'plate' || d.phase === 'wall') {
       inside += 1 / 90
-      if (inside > 0.98 && (!d.sprint || d.energy > 65)) d.turn()
+      if (inside > (hold || .98) && (!d.sprint || d.energy > 65)) d.turn()
     } else inside = 0
     const press = d.sta
       ? d.focus < 0.49
@@ -179,6 +181,7 @@ export function timeline(log) {
   function sample(d, now) {
     d.rules = rules
     inspect(d, log.film, clamp(now, 0, finish))
+    d.haze = d.deepStrain = 0
     if (Number.isFinite(log.trace?.[0]?.[3])) {
       // Replay the recorded pulse, including on a backward seek. Use the
       // last sample at or before the frame, even after a long pause.
@@ -186,7 +189,12 @@ export function timeline(log) {
       while (i > 0 && log.trace[i][0] > now) i--
       while (i + 1 < log.trace.length && log.trace[i + 1][0] <= now) i++
       const a = log.trace[i], b = log.trace[i + 1] || a
-      d.bpm = mix(a[3], b[3], clamp((now - a[0]) / Math.max(0.001, b[0] - a[0])))
+      const portion = clamp((now - a[0]) / Math.max(0.001, b[0] - a[0]))
+      d.bpm = mix(a[3], b[3], portion)
+      if (now > 0 && d.phase !== 'protocol') {
+        d.haze = mix(a[4] || 0, b[4] || 0, portion) / 1000
+        d.deepStrain = mix(a[5] || 0, b[5] || 0, portion) / 1000
+      }
     } else {
       // Preserve the original soundtrack for legacy recordings.
       d.bpm = 60 / (1.16 - d.drive * 0.18 - (1 - d.energy / 100) * 0.35)
@@ -296,7 +304,7 @@ export function playFilm(host, state, log, done, bindSound) {
   const scene = new DiveScene(host, s, copy)
   if (log.ascentPreview) {
     // A steady near-side view shows the whole blade through the pivot.
-    scene.yaw = log.delay ? 0 : 0.42
+    scene.yaw = log.delay || log.hold ? 0 : 0.42
     scene.distance = 1.01
   } else if (log.preview && !log.finishPreview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
@@ -305,7 +313,8 @@ export function playFilm(host, state, log, done, bindSound) {
       (log.tryFin || log.tryFloat
         ? 'Gear preview'
         : log.preview
-          ? log.delay ? 'Demo · ' + log.delay + ' s delay'
+          ? log.hold ? 'Demo · ' + log.hold + ' s hold'
+            : log.delay ? 'Demo · ' + log.delay + ' s delay'
             : log.ascentPreview ? 'Elite demo · Ascent' : log.finishPreview ? 'Surface finish' : 'Site preview'
           : log.demo
             ? 'Demonstration'
@@ -314,7 +323,7 @@ export function playFilm(host, state, log, done, bindSound) {
               : 'Dive replay') +
       '</div><strong>' +
       (log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
-      '</strong></div><div class="row">' +
+      '</strong><small id="filmFocus"></small></div><div class="row">' +
       (s.e.style === 'mono'
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
         : '') +
@@ -346,6 +355,7 @@ export function playFilm(host, state, log, done, bindSound) {
     slider = get('input')
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
+  const shade = get('.shade')
   const output = bindSound(() => running)
   let lastHeard
   let visibleUntil = performance.now() + 3200
@@ -549,6 +559,7 @@ export function playFilm(host, state, log, done, bindSound) {
     }
     scene.time = now - start
     scene.render(0)
+    showExposure(shade, s, copy.view)
     onAir()
     clip?.frame(ts)
     strip.classList.toggle('quiet', running && copy.view === 3 && ts > visibleUntil)
@@ -557,6 +568,8 @@ export function playFilm(host, state, log, done, bindSound) {
       const element = get(id)
       if (element.textContent !== text) element.textContent = text
     }
+    const focus = focusLabel(s.haze)
+    update('#filmFocus', focus ? focus + ' · ' + Math.round(s.bpm) + ' bpm' : '')
     update(
       '#readout',
       phase || (s.sta ? 'Static' : s.d.toFixed(1) + ' m · ' + Math.abs(s.v).toFixed(2) + ' m/s'),

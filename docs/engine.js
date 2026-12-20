@@ -4,7 +4,7 @@ import { stock, submergedKg, laneBalance, laneDepth } from './balance.js'
 import { thermalBand, waterColumn } from './layers.js'
 import { fitness } from './training.js'
 import { referenceBreath } from './breath.js'
-import { updateVitals } from './vitals.js'
+import { updateVitals, updateExposure } from './vitals.js'
 import { bottomRig } from './tether.js'
 const bottomTimeout = 6
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
@@ -232,6 +232,8 @@ export class Dive {
     this.pool = !!this.e.pool
     this.rig = this.pool ? null : bottomRig(this.e, site, target)
     this.heldAtBottom = 0
+    this.atPlateTime = this.plateDelay = this.deepDelay = 0
+    this.deepStrain = this.deepCost = this.haze = 0
     this.peakDepth = 0
     this.sta = code === 'STA'
     this.sprint = this.e.speedEvent || 0
@@ -399,6 +401,10 @@ export class Dive {
   get stopRemaining() {
     return bottomTimeout - this.heldAtBottom
   }
+  get plateRemaining() {
+    // Game-only response timer. Slow accumulation at lower pressures.
+    return 12 - this.plateDelay
+  }
   get stopLabel() {
     return this.rig.onFloor ? 'At the ' + this.rig.stop : 'Lanyard at the stopper'
   }
@@ -549,6 +555,7 @@ export class Dive {
     this.finalDrive = this.armDrive ?? this.drive
     this.v = 0
     this.drive = 0
+    this.haze = this.deepStrain = 0
     this.cue('surface')
     this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm)])
   }
@@ -612,8 +619,12 @@ export class Dive {
           : 0
     // The chart ends at surfacing. Judging has its own clock.
     if (this.trace.at(-1)[0] !== this.t || this.blackout)
-      this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm)])
+      this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm), ...this.exposureSample()])
     this.cue(card)
+  }
+  exposureSample() {
+    return this.haze >= .001 || this.deepStrain >= .001
+      ? [Math.round(this.haze * 1000), Math.round(this.deepStrain * 1000)] : []
   }
   tick(dt, held) {
     if (this.finished || this.phase === 'ready') return
@@ -647,6 +658,7 @@ export class Dive {
         Math.round(this.d * 100) / 100,
         Math.round(this.energy),
         Math.round(this.bpm),
+        ...this.exposureSample(),
       ])
     const request = held && !this.automatic && !['plate', 'wall'].includes(this.phase)
     const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
@@ -763,6 +775,7 @@ export class Dive {
       if (!this.pool) this.peakDepth = Math.max(this.peakDepth, this.d)
       const lift = this.code === 'NLT' || this.code === 'SKA'
       const effort = lift ? effortPower * 0.15 : effortPower
+      updateExposure(this, dt)
       updateVitals(this, dt, this.recover || this.automatic ? 0 : effort)
       if (this.recover) {
         this.burn = 0
@@ -777,17 +790,19 @@ export class Dive {
         const cold = clamp((23 - this.temperature) / 8)
         const thermal = (this.gear.neoprene || 0) * (0.015 - 0.1 * cold)
         const scale = (1 - (this.gear.eff || 0) + thermal) * (1 + (this.site.current || 0) * 0.25)
-        // Only actual pressure stops add strain. An ordinary gold gauge,
-        // an on-time equalization and choosing to glide carry no penalty.
+        // EQ stops and stalled deep turns are accounted for separately.
+        // A normal glide and the perception effect itself cost nothing extra.
         const strain = 0.12 * this.tension
+        const delay = .78 * this.deepStrain
         // The new depth cost follows the metres actually gained. It applies
         // to freefall, sleds and slipping past a tag. Revisiting the same
         // depth never incurs another charge or increases the scored result.
         const descent = this.fitness ? 0.30 * (this.peakDepth - previousDepth) : 0
         this.depthCost += descent * this.reserveScale
         this.strainCost += dt * strain * this.reserveScale
+        this.deepCost += dt * delay * this.reserveScale
         if (!this.automatic) this.strokeCost += dt * (drain - base) * scale * this.reserveScale
-        this.burn = (drain * scale + strain + 0.22 * (this.lane?.penalty || 0) +
+        this.burn = (drain * scale + strain + delay + 0.22 * (this.lane?.penalty || 0) +
           (dt > 0 ? descent / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
         if (power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
@@ -798,6 +813,10 @@ export class Dive {
       this.blackout = true
       this.failurePhase = this.phase
       this.finish('red', 'Simulated blackout. The safety team stopped the dive when the reserve ran out.')
+    } else if (this.phase === 'plate' && this.plateRemaining <= 0) {
+      this.intervention = true
+      this.failurePhase = 'plate'
+      this.finish('red', 'Safety team intervention. The diver stayed at the deep plate without turning.')
     }
   }
   motion(dt, power, kick = 0) {

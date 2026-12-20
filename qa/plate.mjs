@@ -19,15 +19,16 @@ let frames = 0,
   lift = 0,
   clearance = 1,
   stamp = ''
-for (const target of [10, 15, 25, 30, 55]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
+let maxTuck = 0
+for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
   const d = (scene.dive = new Dive({ site: sites[1], code, target }))
-  const log = demo(code, 1, target, {})
+  const log = demo(code, 1, target, {}, 'AIDA', undefined, 0, target === 90 ? 10 : 0)
   const movie = timeline(log)
   const start = log.film.find((row) => row[6] === 1)[0] / 1000
   const turn = log.film.find((row) => row[6] === 2)[0] / 1000
   const contact = V(0, -target - 0.895 + 0.055 * Math.cos(0.12), -0.263 + 0.055 * Math.sin(0.12))
   let rotation, last, hand
-  for (let i = -96; i <= 130; i++) {
+  for (let i = target === 90 ? -630 : -96; i <= 130; i++) {
     const t = turn + i / 60
     movie.sample(d, t)
     scene.time = t
@@ -38,6 +39,7 @@ for (const target of [10, 15, 25, 30, 55]) for (const code of ['CWTB', 'CWT', 'C
     deviation = Math.max(deviation, Math.abs(Math.asin(forearm.x)) * 180 / Math.PI)
     flexion = Math.max(flexion, Math.abs(Math.atan2(forearm.z, forearm.y)) * 180 / Math.PI)
     if (d.phase === 'plate' && t >= start && t < turn - 0.22) {
+      if (target === 90) maxTuck = Math.max(maxTuck, -player.suit.uniforms.inhale.value)
       gap = Math.max(gap, finger.distanceTo(contact))
       for (const branch of player.arms)
         for (const chain of branch.fingers) {
@@ -66,6 +68,7 @@ for (const target of [10, 15, 25, 30, 55]) for (const code of ['CWTB', 'CWT', 'C
   assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
 }
 console.log({ frames, gap, clearance, spin, stamp, lift, kink, deviation, flexion })
+assert(maxTuck > .24, 'Missing abdominal movement during delayed turn')
 assert(gap < 0.004, 'Fingers lost the tab')
 assert(clearance > 0, 'Hand penetrated plate')
 assert(spin < 20 && lift < 0.09, 'Tag jumped from the plate')

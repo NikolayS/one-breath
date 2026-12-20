@@ -5,7 +5,7 @@ import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.js'
 import { fitFields, forceLabel, balanceReport } from './balance-panel.js'
 import { SurfacePlan, planEditor, rigLabel } from './at-buoy.js'
 import { SurfaceSwim } from './drift.js'
-import { prepareDiver, beatPhase, breathingRate, stateLabel } from './vitals.js'
+import { prepareDiver, beatPhase, breathingRate, stateLabel, focusLabel, showExposure } from './vitals.js'
 import { watchPlay } from './play-focus.js'
 import { SwimInput } from './swim-input.js'
 import { AudioSea } from './sound.js'
@@ -976,6 +976,10 @@ const controls = [
     'Time, strokes and each new metre of depth cost reserve. Gliding saves stroke effort. A full pressure gauge stalls the descent and adds temporary strain. At zero reserve the game simulates a blackout.',
   ],
   [
+    'Deep turns',
+    'At depth, Hazy and Disoriented signal a simulated loss of focus. Waiting at the plate or sinking after the turn adds strain and drains more reserve. A missed turn can bring in the safety team. These effects cannot predict a real blackout.',
+  ],
+  [
     'Lungs',
     'Choose an avatar lung capacity in Logbook → Training. Air shows the volume under pressure. It expands again on ascent while reserve keeps falling. CO₂ urge reflects simulated time and effort. It cannot predict a blackout.',
   ],
@@ -1509,6 +1513,7 @@ function glideMeter(d) {
   }
 }
 function drawVitals(d) {
+  showExposure(game.querySelector('.shade'), d, state.view)
   const breaths = breathingRate(d, scene.time)
   const holding = breaths == null && d.phase !== 'count'
   setText('bpm', Math.round(d.bpm) + '')
@@ -1530,7 +1535,7 @@ function drawVitals(d) {
     const cost = '−' + d.burn.toFixed(2) + '/s'
     setText('burn', cost)
     setText('costRate', cost)
-    $('#strain').classList.toggle('gold', d.ears >= 1 || d.tension > 0.44)
+    $('#strain').classList.toggle('gold', d.ears >= 1 || d.tension > 0.44 || !!focusLabel(d.haze))
   }
 }
 function drawHud() {
@@ -1745,8 +1750,10 @@ function drawHud() {
         b.classList.toggle('alert', d.protocol === i)
       })
   } else if (plate) {
-    title = 'Take the tag'
-    hint = touchHints.matches ? 'Tap the gold button to start your ascent.' : 'Press T to turn and ascend.'
+    const late = d.plateDelay > 1
+    title = d.plateRemaining < 4 ? 'Safety team alerted' : late ? 'Turn overdue' : 'Take the tag'
+    hint = (touchHints.matches ? 'Tap Tag & turn.' : 'Press T to turn and ascend.') +
+      (late ? ' Waiting costs extra reserve.' : '')
   } else if (wall) {
     title = d.sprint ? 'Recover at the wall' : 'Wall turn'
     hint = d.sprint ? 'Press T to push off. The clock keeps running.' : 'Press T for the next length.'
@@ -1921,7 +1928,7 @@ function drawHud() {
     lastPrompt = message
   }
   $('#trainer').classList.toggle('urgent', locked || (eqWarn && !d.assist) || d.check > 0 ||
-    d.sinking || d.atBottomStop)
+    (plate && d.plateDelay > 1) || d.sinking || d.atBottomStop)
   $('#hud').classList.toggle('protocol', protocol)
   $('#hud').classList.toggle('ready', ready)
   $('#hud').classList.toggle('count', count)
@@ -2170,7 +2177,8 @@ function recordDive() {
     fillDepth: d.fillDepth,
     fillStop: d.fillStop,
     trace: d.trace,
-    cost: { depth: d.depthCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime },
+    cost: { depth: d.depthCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime,
+      deep: d.deepCost, delay: d.deepDelay },
     splits: d.splits,
     reason: d.reason,
     mode: state.mode,
@@ -2224,9 +2232,11 @@ function graph(l) {
       line + '"/></svg></div>'
   }
   const cost = l.cost
-  const spent = cost && (cost.work > 0 || cost.blocked > 0 || cost.depth > 0)
+  const spent = cost && (cost.work > 0 || cost.blocked > 0 || cost.depth > 0 || cost.deep > 0)
     ? '<small class="costNote">Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts' +
       (cost.depth > 0 ? '<br>Depth cost · ' + cost.depth.toFixed(1) + ' pts' : '') +
+      (cost.deep > .01 ? '<br>Deep delay · ' + cost.delay.toFixed(1) + ' s &nbsp; Extra strain · ' +
+        cost.deep.toFixed(2) + ' pts' : '') +
       (cost.blocked > 0
         ? '<br>EQ delay · ' + cost.blocked.toFixed(1) + ' s &nbsp; Extra strain · ' + cost.strain.toFixed(2) + ' pts'
         : '') + '</small>'

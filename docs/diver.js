@@ -221,8 +221,17 @@ export function strokePose(d, cycle, time) {
       : surface || d.recover
         ? breathing
         : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
+  // A small, uneven abdominal contraction during a stalled deep turn.
+  // Tie it to the dive clock so a pause or seek preserves the pose.
+  const strain = smooth(((d.deepStrain || 0) - .15) / .7)
+  const cycleTime = d.t * .43 + .09 * sin(d.t * .71) + .04 * sin(d.t * 1.37)
+  const beat = cycleTime - Math.floor(cycleTime)
+  const contraction = strain * smooth(beat / .095) * (1 - smooth((beat - .095) / .21)) *
+    (1 - .75 * d.drive) * (1 - air)
   return {
     style: d.e.style,
+    contraction,
+    firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
     pressure: ready || surface ? 1 : d.pressure,
     lanyard: d.drift ? undefined : d.e.lanyard,
     freefall: smooth(d.freefall || 0) * smooth((d.target - d.d - 1) / 1.25),

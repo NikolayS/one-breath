@@ -5,7 +5,12 @@ import { seaState } from './swell.js'
 // Endpoints in the Arch and old replays sometimes have no site attached.
 export function waterSound(d, clock) {
   const air = ['ready', 'count', 'protocol', 'done'].includes(d.phase)
-  if (!air) return { air, cutoff: 120 + 530 * Math.exp(-d.depth * 0.19), gain: 0.94, rain: 0 }
+  if (!air) {
+    // Only soften the water bed. Depth alarms and action cues stay clear.
+    const haze = d.haze || 0
+    return { air, cutoff: 120 + 530 * Math.exp(-d.depth * 0.19) - 55 * haze,
+      gain: 0.94 - .58 * haze, rain: 0 }
+  }
   const site = d.site || {}
   const { strength, trains, breeze, rain } = seaState(site)
   let moving = 0
@@ -338,8 +343,9 @@ export class AudioSea {
     const beat = d.heartPhase == null ? t > this.pulse : heart !== this.lastHeart
     this.lastHeart = heart
     if (beat && !seek && d.t && !d.recover && d.phase !== 'protocol' && d.phase !== 'done') {
-      this.tone(82, 38, 0.27, 0.2)
-      this.tone(81, 43, 0.25, 0.115, 0.21)
+      const presence = 1 + .5 * (d.haze || 0) + .35 * (d.deepStrain || 0)
+      this.tone(82, 38, 0.27, 0.2 * presence)
+      this.tone(81, 43, 0.25, 0.115 * presence, 0.21)
       this.pulse = t + 60 / (d.bpm || 64)
     }
   }
