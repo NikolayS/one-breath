@@ -124,6 +124,7 @@ for (const target of [10, 15, 20, 25, 30, 35, 40]) {
   cnf.start()
   let steps = 0
   while (!cnf.finished && cnf.phase !== 'protocol' && steps++ < 90 * 120) {
+    if (cnf.fillDue) assert(cnf.chargeFill())
     if (cnf.phase === 'plate') cnf.turn()
     strokes.tick(cnf, 1 / 90, true)
     if (cnf.up && cnf.d < 3) check(cnf, steps / 90, true)

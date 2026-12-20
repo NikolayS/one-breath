@@ -109,9 +109,9 @@ The **heart** shows the fictional diver’s pulse. It responds gradually to work
 
 The **reserve** starts at 100% of the diver’s current capacity. Time, active strokes and new metres of depth each draw on it. The depth cost applies to a freefall or a sled ride as well. It is charged once per new metre, regardless of the selected target. In the dive display, −0.50/s means half a reserve point per game second. An overdue equalization can stall descent, trigger **Tense** and briefly increase the cost. The added strain fades after an equalization or a turn. The results chart shows the pulse range and the reserve spent on strokes and pressure-related strain. Old logs keep their original charts.
 
-On game targets of 35 m or more, two well-timed equalizations unlock one **Mouthfill** charge. The button lights up when the game suggests using it. Tap it or press **Q**. Each equalization and further compression draw from the same charge. The cue accounts for the target, so using the charge early can leave the diver short. Automatic mode follows the cue and uses the same resource.
+On game depth targets of 35 m or more, two well-timed equalizations unlock one **Mouthfill** charge. Tap **Charge mouthfill** or press **Q** when the button lights up. **Automatic equalization still requires you to charge mouthfill yourself.** The meter stays empty until you do. Each equalization and further compression draw from the same charge. The cue accounts for the target, so using the charge early can leave the diver short. The logbook shows when and where you charged.
 
-When regular equalization runs out, the game pauses descent. If the charge is still available, use it to resume. **Mouthfill empty** locks equalization for the rest of the descent. Choose **Turn early** or the game turns the diver after 4.5 simulated seconds. Empty mouthfill and zero reserve are separate events. Running out of reserve triggers a simulated blackout and a red card. These are fictional game mechanics. Breathe normally while playing.
+When regular equalization runs out, the game pauses descent. If the charge is still available, use it to resume. **Mouthfill empty** locks equalization for the rest of the descent. Choose **Turn early** or the game turns the diver after 4.5 simulated seconds. After an early turn, sinking back past the turn depth triggers a safety intervention and a red card. Only the descent counts toward the depth result. Running out of reserve triggers a simulated blackout and a red card. These are fictional game mechanics. Breathe normally while playing.
 
 Try [Cenote Angelita](https://nikolays.github.io/one-breath/#site-2) at a 40 m game target. Its opening is about 30 m across. Look for branches above the cloudy hydrogen sulfide layer near 30 m. The fresh water cools gradually and then warms through the transition to denser, saltier water around 29.5–33.5 m. The game follows the shape of a [survey profile reported by Ritter (2019), §3.1.4 and §4.1.2.1](https://archiv.ub.uni-heidelberg.de/volltextserver/27813/). Temperatures, lighting and bank geometry are approximations.
 
@@ -166,6 +166,7 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 | D           | Change the next dive at the buoy or pool wall.                 |
 | Space       | Start the final breath. Tap for a stroke or hold to swim.     |
 | E           | Equalize at the gold gauge or respond to a static judge check. |
+| Q           | Charge mouthfill once, including when automatic EQ is on.      |
 | T           | Take the tag and turn, push off the wall, or end a swim early. |
 | 1, 2, 3     | AIDA uses all three keys in order. CMAS uses 1 for OK.        |
 | C           | Cycle through tracking, chase, first-person and broadcast.     |

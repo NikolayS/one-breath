@@ -15,8 +15,10 @@ function atTurn(code, hz = 90, target = 90) {
   const d = new Dive({ code, site, target, assist: true, training: { xp: 1100, practice: { [code]: 300 } },
     perks: loadout(rig, events[code], site).perks })
   d.start()
-  for (let i = 0; i < hz * 200 && d.phase !== 'plate' && !d.finished; i++)
+  for (let i = 0; i < hz * 200 && d.phase !== 'plate' && !d.finished; i++) {
+    if (d.fillDue) assert(d.chargeFill())
     d.tick(1 / hz, d.d < 21 || d.v < .36)
+  }
   assert.equal(d.phase, 'plate')
   assert.equal(d.kickAccent, 0)
   for (let i = 0; i < hz / 2; i++) d.tick(1 / hz, false)

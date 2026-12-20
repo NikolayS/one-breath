@@ -22,7 +22,7 @@ import { cups, medals, pots, standings, cupReward } from './cups.js'
 import { key, restoreProfile, saveProfile } from './profile.js'
 import { asset } from './media.js'
 import { icon, hydrate } from './icons.js'
-import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor } from './engine.js'
+import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget } from './engine.js'
 import { sites, tour, guide, links, wisdom } from './world.js'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.js'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies } from './equipment.js'
@@ -587,7 +587,7 @@ function setup(first = true) {
       (!e.pool
         ? '<label class="spread">Automatic equalization<input type="checkbox" id="assist" ' +
           (c.assist ? 'checked' : '') +
-          '></label>'
+          '></label><small id="fillNote">Charge mouthfill manually, even with automatic EQ.</small>'
         : '') +
       (e.pool && c.code !== 'STA'
         ? '<label class="spread fieldLight">Next lane' +
@@ -660,7 +660,10 @@ function setup(first = true) {
     if ($('#race')) raceHint()
     renderGoal()
   }
-  const renderGoal = () => targetNote($('#trainingNote'), state.training, c.code, c.target, s, updateGoal)
+  const renderGoal = () => {
+    targetNote($('#trainingNote'), state.training, c.code, c.target, s, updateGoal)
+    if (!e.pool) $('#fillNote').hidden = c.target < mouthfillTarget
+  }
   renderGoal()
   if ($('#target')) $('#target').oninput = ev => updateGoal(+ev.target.value)
   if ($('#light')) $('#light').onchange = (ev) => (c.lighting = ev.target.value)
@@ -962,7 +965,7 @@ const controls = [
   ],
   [
     'Q',
-    'On targets of 35 m or more, two well-timed equalizations unlock one mouthfill. Use it when the button lights up. Pressure and each EQ drain the charge. At zero, EQ locks and the descent stops. Automatic equalization manages the same charge.',
+    'On depth targets of ' + mouthfillTarget + ' m or more, two well-timed equalizations unlock Mouthfill. Tap the lit button or press Q once, even with automatic EQ. Pressure and each EQ drain the charge. An empty charge stops the descent.',
   ],
   [
     'Endurance',
@@ -1269,7 +1272,7 @@ async function start(floating = false) {
       '<div id="paceInfo"></div></div>' +
       '<div class="resource"><div class="spread"><b>Reserve</b><b id="costRate"></b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
-      btn('fill', '<span id="fillText"></span><i id="fillBar"></i>', 'secondary', 'id="mouthfill" hidden') +
+      btn('fill', '<span id="fillText"></span><i id="fillBar"></i>', 'secondary', 'id="mouthfill" aria-keyshortcuts="Q" hidden') +
       '<div id="glideMeter" hidden><div><strong id="glideLabel">Glide</strong><span id="glideValue"></span></div><div class="glideBars"><i></i><i></i><i></i></div></div>' +
       '<div id="ruler"><div id="index"></div></div>' +
       '<div id="prepState"><span></span>Surface preparation <time>00:00</time></div>' +
@@ -1616,14 +1619,14 @@ function drawHud() {
   charge.hidden = !d.deepEvent || !ears
   if (!charge.hidden) {
     const used = d.fillTime != null
-    charge.disabled = d.assist || !d.canFill
-    charge.classList.toggle('available', d.fillDue && !d.assist)
+    charge.disabled = !d.canFill
+    charge.classList.toggle('available', d.fillDue)
     charge.classList.toggle('empty', d.fillEmpty)
     charge.classList.toggle('low', used && !d.fillEmpty && d.mouthfill <= 0.2)
-    setText('fillText', used ? 'Mouthfill · ' + d.fillPercent + '%' :
-      d.assist ? 'Mouthfill · Auto' : d.canFill
-        ? (touchHints.matches ? 'Mouthfill' : 'Q · Mouthfill') : 'Mouthfill · ' + d.eqProgress + '/2')
-    $('#fillBar').style.width = (100 * (used ? d.mouthfill : Math.min(d.eqProgress / 2, 1))) + '%'
+    setText('fillText', used ? 'Mouthfill · ' + d.fillPercent + '%' : d.canFill
+      ? (touchHints.matches ? 'Charge mouthfill' : 'Q · Charge mouthfill') : 'Mouthfill · ' + d.eqProgress + '/2 EQ')
+    // Unlock progress is not a charge. Keep the bar empty until the player fills it.
+    $('#fillBar').style.width = (100 * d.mouthfill) + '%'
   }
   setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Recovery' : 'Effort')
   const level = sta ? d.focus : ears ? d.ears : d.recover ? d.energy / 100 : d.load
@@ -1762,17 +1765,17 @@ function drawHud() {
   } else if (locked) {
     const left = Math.max(1, Math.ceil((4.5 - d.stress) / simRate))
     title = d.fillEmpty ? 'Mouthfill empty' : d.canFill ? 'Mouthfill required' : 'Mouthfill unavailable'
-    hint = (d.canFill ? (touchHints.matches ? 'Tap Mouthfill.' : 'Press Q to charge.') : 'Press T to turn early.') +
+    hint = (d.canFill ? (touchHints.matches ? 'Tap Charge mouthfill.' : 'Press Q to charge.') : 'Press T to turn early.') +
       ' Automatic turn in ' + left + ' s.'
-  } else if (d.fillDue && !d.assist) {
+  } else if (d.fillDue) {
     title = 'Mouthfill ready'
-    hint = touchHints.matches ? 'Tap Mouthfill to charge once.' : 'Press Q to charge once.'
+    hint = touchHints.matches ? 'Tap Charge mouthfill. One charge per dive.' : 'Press Q to charge once.'
   } else if (ears && eqWarn && !d.assist) {
     title = eqStop ? 'Descent paused' : 'Equalize'
     hint = eqStop
       ? 'Tap E now. Automatic turn in ' + Math.ceil((4.5 - d.stress) / simRate) + ' s.'
       : 'Press E before the gauge fills.'
-  } else if (d.canFill && !d.assist && d.opts.mode === 'Training') {
+  } else if (d.canFill && d.opts.mode === 'Training') {
     title = 'Mouthfill unlocked'
     hint = 'Wait for the button to light up. One charge per dive.'
   } else if (ears && d.fillTime != null && d.mouthfill <= 0.2) {
@@ -1781,6 +1784,12 @@ function drawHud() {
   } else if (d.drifted) {
     title = 'Floating back up'
     hint = 'The descent lost momentum. Your diver is returning to the buoy.'
+  } else if (d.up && !d.tag && d.v > 0.05) {
+    title = 'Sinking after the turn'
+    hint = 'Hold Space to ' + e.action.toLowerCase() + ' before you sink back to the turn depth.'
+  } else if (d.up && d.fillStop && d.t - d.turnAt < 3) {
+    title = d.fillStop === 'empty' ? 'Early turn · Mouthfill empty' : 'Early turn · No mouthfill'
+    hint = 'Hold Space to ' + e.action.toLowerCase() + ' back to the surface.'
   } else if (d.stalled > 2.5) {
     title = d.up ? 'Ascent stalled' : 'Descent stalled'
     hint = 'Full effort with no progress. Safety team standing by.'
@@ -1905,7 +1914,8 @@ function drawHud() {
     $('#trainer').innerHTML = message
     lastPrompt = message
   }
-  $('#trainer').classList.toggle('urgent', locked || (eqWarn && !d.assist) || d.check > 0)
+  $('#trainer').classList.toggle('urgent', locked || (eqWarn && !d.assist) || d.check > 0 ||
+    (d.up && !d.tag && d.v > 0.05))
   $('#hud').classList.toggle('protocol', protocol)
   $('#hud').classList.toggle('ready', ready)
   $('#hud').classList.toggle('count', count)
@@ -2013,7 +2023,7 @@ function gameAction(a, b) {
   if (a === 'signal') dive.signal(+b)
   if (a === 'turn') turnDive()
   if (a === 'eq' && (!dive.assist || dive.sta)) dive.equalize()
-  if (a === 'fill' && !dive.assist) dive.chargeFill()
+  if (a === 'fill') dive.chargeFill()
   if (a === 'view') setCamera()
   if (a === 'rate') {
     const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
@@ -2045,7 +2055,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (paused) return
-  if (['Space', 'KeyE', 'KeyT', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'KeyM'].includes(k)) e.preventDefault()
+  if (['Space', 'KeyE', 'KeyQ', 'KeyT', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'KeyM'].includes(k)) e.preventDefault()
   if (dive.drift && ['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(k)) {
     e.preventDefault()
     input.keys.add(k)
@@ -2150,6 +2160,8 @@ function recordDive() {
     blackout: d.blackout,
     intervention: d.intervention,
     mouthfill: d.fillTime,
+    fillDepth: d.fillDepth,
+    fillStop: d.fillStop,
     trace: d.trace,
     cost: { depth: d.depthCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime },
     splits: d.splits,
@@ -2314,7 +2326,10 @@ function resultBody(l, just = false) {
         '</small>'
       : '') +
     (l.kit?.suitMm ? '<small class="row">' + icon('sliders',16) + esc(kitLabel(l.kit, events[l.code])) + '</small>' : '') +
-    (l.mouthfill != null ? '<small class="row aqua">Mouthfill used · '+clock(l.mouthfill)+' into the dive</small>' : '') +
+    (l.mouthfill != null ? '<small class="row aqua">Mouthfill ' +
+      (Number.isFinite(l.fillDepth) ? 'charged at ' + l.fillDepth.toFixed(1) + ' m' : 'used') +
+      ' · ' + clock(l.mouthfill) + ' into the dive' + (l.fillStop === 'empty' ? ' · Depleted' : '') + '</small>' :
+      l.fillStop === 'missed' ? '<small class="row gold">Mouthfill missed · Descent stopped</small>' : '') +
     (l.weather ? '<small class="row">'+icon('weather',16)+
        esc([l.weather.manual ? 'Player estimate' : 'Regional conditions',
           l.weather.water != null ? l.weather.water+' °C' : '',

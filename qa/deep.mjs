@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import { Dive, range } from '../docs/engine.js'
+import { Dive, events, range } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { strokeControl } from '../docs/glide.js'
-import { Film, timeline, demo } from '../docs/film.js'
+import { Film, timeline } from '../docs/film.js'
 import { strokePose } from '../docs/diver.js'
 import { layerName } from '../docs/layers.js'
+import { eliteProfile } from '../docs/training.js'
+import { fresh, loadout } from '../docs/equipment.js'
 const steps = 90,
   dt = 1 / steps
 function dive(code = 'CWT', target = 50, assist = false, site = 1) {
@@ -31,15 +33,78 @@ for (let i = 0; i < 5; i++) {
   manual.equalize()
 }
 assert.equal(manual.canFill, false, 'Empty taps must not unlock the charge')
+// Use an experienced avatar and the live stroke controller so a beginner's
+// reserve cannot hide an EQ bypass. Never send the mouthfill command.
+const disciplines = ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'SKA', 'NLT']
+let skipped = 0
+for (const code of disciplines) for (const assist of [false, true]) {
+  for (const [hz, lungs] of [[30, 5.4], [90, 6.2], [120, 7]]) {
+    for (const outcome of ['return', 'sink', 'turn-before-lock']) {
+      const s = new Dive({ code, site: sites[0], target: 90, assist,
+        training: { ...eliteProfile(code), lungs }, perks: loadout(fresh(), events[code], sites[0]).perks,
+        system: assist ? 'CMAS' : 'AIDA', mode: hz === 30 ? 'Training' : 'Competition' })
+      const control = strokeControl(s)
+      s.start()
+      let turned, stop
+      for (let i = 0; i < hz * 180 && !s.finished; i++) {
+        if (s.phase === 'protocol') {
+          s.signal(s.rules.handOnly ? 0 : s.protocol)
+          continue
+        }
+        if (s.eqLocked) {
+          stop ??= s.d
+          assert(s.canFill && !s.equalize() && s.v === 0 && s.d === stop)
+        } else if (!assist && s.ears > .72) s.equalize()
+        if (outcome === 'turn-before-lock' && s.phase === 'down' && s.d >= 28) s.turn()
+        if (s.up) turned ??= s.best
+        const swim = s.phase === 'down' || (s.up && outcome === 'return')
+        if (control) control.tick(s, 1 / hz, swim)
+        else s.tick(1 / hz, swim)
+        assert.equal(s.fillTime, null, 'Automatic EQ must never charge mouthfill')
+        assert(s.best < 35 && !s.tag && s.phase !== 'plate', code + ' bypassed mouthfill')
+        if (turned != null) assert(s.d <= turned && s.best === turned)
+      }
+      assert(s.finished && !s.blackout && !s.events.includes('fill') && !s.events.includes('plate'))
+      if (outcome !== 'turn-before-lock') assert(stop > 28 && s.fillStop === 'missed')
+      if (outcome === 'return') assert(s.card === 'yellow' && s.reason.includes('No mouthfill'))
+      else assert(s.intervention && s.card === 'red' && !s.coins && !s.points)
+      skipped++
+    }
+  }
+}
+console.log('PASS ·', skipped, 'uncharged 90 m attempts with manual and automatic EQ, returns and backslides')
+// Positive controls use the same target and stock equipment. Only an
+// explicit charge lets the avatar pass the pressure stop and earn a tag.
+for (const code of disciplines) for (const assist of [false, true]) {
+  const s = new Dive({ code, site: sites[0], target: 90, assist, training: eliteProfile(code),
+    perks: loadout(fresh(), events[code], sites[0]).perks })
+  const control = strokeControl(s)
+  s.start()
+  for (let i = 0; i < steps * 300 && !s.finished; i++) {
+    if (s.fillDue) assert(s.chargeFill())
+    if (!assist && s.ears > .72) s.equalize()
+    if (s.phase === 'plate') {
+      assert(s.fillDepth > 0 && !s.fillEmpty && s.mouthfill < 1)
+      s.turn()
+    }
+    if (s.phase === 'protocol') s.signal(s.protocol)
+    const swim = s.up ? s.d > 6 || s.v > -.38 : s.d < 19 || s.v < .36
+    if (control) control.tick(s, dt, swim)
+    else s.tick(dt, swim)
+  }
+  assert.equal(s.events.filter(e => e === 'fill').length, 1)
+  assert(s.tag && s.best === 90 && s.card === 'white', code)
+}
+console.log('PASS · 14 complete 90 m dives with one explicit charge')
 let cases = 0
-for (const code of ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'SKA', 'NLT']) {
+for (const code of disciplines) {
   for (const assist of [false, true]) {
     const d = dive(code, 60, assist)
     const film = new Film()
     let charge = Infinity
     for (let j = 0; j < 10000 && d.phase === 'down'; j++) {
       if (!assist && d.ears >= 0.72) d.equalize()
-      if (!assist && d.canFill) assert(d.chargeFill())
+      if (assist ? d.fillDue : d.canFill) assert(d.chargeFill())
       d.tick(dt, true)
       if (d.fillTime != null) {
         assert(d.mouthfill <= charge)
@@ -137,12 +202,12 @@ for (const failAtTap of [true, false]) {
   s.tick(dt, false)
   assert(s.fillEmpty && !s.equalize())
 }
-for (const code of ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'SKA', 'NLT']) {
+for (const code of disciplines) {
   for (const assist of [false, true]) {
     const target = range(code, sites[0].limit)[1]
     const s = dive(code, target, assist, 0)
     for (let i = 0; i < 250 * steps && s.phase === 'down'; i++) {
-      if (!assist && s.fillDue) s.chargeFill()
+      if (s.fillDue) assert(s.chargeFill())
       if (!assist && s.ears > .7) s.equalize()
       s.tick(dt, true)
     }
@@ -179,15 +244,17 @@ assert(d.buoyancy < 0)
 d.t = 20 // sample an actual turn after the entry animation
 d.turn()
 assert.equal(d.phase, 'up')
+d.d -= 1 // allow room for a passive backslide before reaching the turn again
 d.v = 0
 d.motion(dt, 0)
-assert(d.v > 0, 'Turning below neutral must not trigger an automatic float')
+assert(d.up && d.v > 0, 'Turning below neutral must not trigger an automatic float')
 for (const code of ['CWT', 'CWTB', 'FIM', 'CNF', 'NLT', 'SKA', 'VWT']) {
   for (const hz of [30, 60, 90, 120]) for (const release of [10, 15]) {
     const run = dive(code, 40, true, 2)
     const strokes = strokeControl(run)
     let at10, at2, coasting = false
     for (let step = 0; step < hz * 140 && run.phase !== 'protocol' && !run.finished; step++) {
+      if (run.fillDue) assert(run.chargeFill())
       if (run.phase === 'plate') run.turn()
       if (run.up && run.d <= release) coasting = true
       if (coasting) {

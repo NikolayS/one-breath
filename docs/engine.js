@@ -203,6 +203,7 @@ export function pinchAmount(d) {
 // Game resources for one fictional diver. Pressure and EQ costs are
 // tuned to the game's longest lines, not a depth limit for real divers.
 const compressionDebit = 0.485
+export const mouthfillTarget = 35
 // Against negative lift, the opening strokes are stronger than the
 // rhythm that follows. The line setting never determines the effort.
 const cruisingKick = 0.44
@@ -259,6 +260,7 @@ export class Dive {
     this.t = 0
     this.elapsed = 0
     this.turnAt = -100
+    this.turnDepth = null
     this.energy = 100
     this.drive = 0
     this.load = 0
@@ -422,7 +424,7 @@ export class Dive {
     this.events.push(sound)
   }
   get deepEvent() {
-    return !this.pool && this.target >= 35
+    return !this.pool && this.target >= mouthfillTarget
   }
   get canFill() {
     // Fictional game unlock. Two scored EQ inputs earn one charge, with no
@@ -508,6 +510,7 @@ export class Dive {
       this.phase = 'up'
       this.stalled = 0
       this.turnAt = this.t
+      this.turnDepth = this.d
       this.v = -0.62
       this.ears = 0
       this.stress = 0
@@ -738,6 +741,7 @@ export class Dive {
     } else {
       const previousBest = this.best
       this.motion(dt, motor, kick)
+      if (this.finished) return
       const lift = this.code === 'NLT' || this.code === 'SKA'
       const effort = lift ? effortPower * 0.15 : effortPower
       updateVitals(this, dt, this.recover || this.automatic ? 0 : effort)
@@ -813,7 +817,8 @@ export class Dive {
     if (this.pool) dv += drag * 0.37 * (1 - power)
     this.v = clamp(this.v + dt * dv, -2.6, 2.9)
     if (this.phase === 'down') {
-      if (this.assist && this.fillDue) this.chargeFill()
+      // Assist handles ordinary EQ taps only. Charging the single
+      // mouthfill is an explicit player action, even on a sled.
       const pressure = Math.log(this.pressure)
       if (this.fillTime != null) this.spendFill(pressure)
       const relief = 1 + 0.95 * smooth(this.mouthfill / 0.33)
@@ -842,6 +847,16 @@ export class Dive {
       }
     }
     this.d += dt * this.v
+    // A turn ends the descent. Negative lift can still carry the diver
+    // back down, but crossing the early-turn point would bypass every
+    // pressure check and give credit for depth gained without EQ.
+    if (this.up && !this.tag && this.turnDepth != null && this.d > this.turnDepth) {
+      this.d = this.turnDepth
+      this.intervention = true
+      this.failurePhase = this.phase
+      this.finish('red', 'Safety team intervention. The diver sank back to the early turn depth.')
+      return
+    }
     if (this.phase === 'down' && this.deepEvent) {
       // Resolve depletion at the new position before handing out a tag
       // or accepting keyboard input between two simulation ticks.
@@ -873,7 +888,7 @@ export class Dive {
         this.cue('plate')
       } else if (this.up && this.d <= 0) this.surface()
     }
-    this.best = Math.max(this.best, this.d)
+    if (!this.up) this.best = Math.max(this.best, this.d)
     // A badly mismatched rig can pin a swimmer at a force equilibrium.
     // Detect lack of net progress over multiple full strokes, never a
     // pause, a pressure stop, a turn, or an intentional glide.

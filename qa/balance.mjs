@@ -124,6 +124,7 @@ for (const id of [2, 20]) for (const hz of [30, 90, 120]) {
   const control = strokeControl(d)
   d.start()
   for (let i = 0; i < 90 * hz && !d.finished; i++) {
+    if (d.fillDue) assert(d.chargeFill())
     if (d.phase === 'plate') d.turn()
     control.tick(d, 1 / hz, true)
   }

@@ -18,7 +18,7 @@ function play(code, target, training, { kit = base, site = sites[events[code].po
   d.start()
   let bottom
   for (let i = 0; i < hz * 1400 && !d.finished; i++) {
-    if (!assist && d.fillDue) d.chargeFill()
+    if (d.fillDue) assert(d.chargeFill())
     if (d.check || (!assist && d.ears > 0.72)) d.equalize()
     if (d.phase === 'plate') {
       bottom = d.energy

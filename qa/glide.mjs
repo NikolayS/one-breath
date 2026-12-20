@@ -34,6 +34,7 @@ function attempt(code, target, mode = 'Training', hz = 90, fail = false) {
       d.signal(fail ? 1 : d.protocol)
       continue
     }
+    if (d.fillDue) assert(d.chargeFill())
     if (d.phase === 'plate' || d.phase === 'wall') d.turn()
     const press = d.pool
       ? d.v < 0.29

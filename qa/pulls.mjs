@@ -12,6 +12,7 @@ function swimmer(code, hz) {
     tape = new Film()
   d.start()
   function step(held) {
+    if (d.fillDue) assert(d.chargeFill())
     const before = d.cycle
     plan.tick(d, 1 / hz, held)
     assert(d.cycle >= before, 'Phases must be monotone for replay')
