@@ -1,5 +1,48 @@
-// The air and water passes must cut the dome at the same crest.
-// Sampling only the long swell on one side exposed a straight green band.
+import { displacement } from './swell.js'
+
+// The camera housing spans only 23 cm. Resolve the local water plane
+// once per frame, using the same periodic height texture as the sea.
+// Texel centres are half a pixel in. The repeat includes negative UVs.
+function windAt({ data, width: n }, u, v) {
+  const x = (u - Math.floor(u)) * n + n - .5
+  const y = (v - Math.floor(v)) * n + n - .5
+  const a = Math.floor(x), b = Math.floor(y)
+  const i = a % n, j = b % n, k = (a + 1) % n, l = (b + 1) % n
+  const s = x - a, t = y - b
+  const top = data[4 * (j * n + i)] * (1 - s) + data[4 * (j * n + k)] * s
+  const bottom = data[4 * (l * n + i)] * (1 - s) + data[4 * (l * n + k)] * s
+  return ((top * (1 - t) + bottom * t) / 255 - .5) * 8
+}
+
+export function lensHeight(site, u, x, z) {
+  const t = u.t.value
+  const map = u.windField.value.image
+  const { x: c, y: s } = u.windAxis.value
+  const a = x * c + z * s, b = z * c - x * s
+  const broad = windAt(map, (a - .148 * t) / 13.25, (b + 1.596 * t) / 13.25)
+  const fine = windAt(map, (.8415 * a + .5403 * b + .092 * t) / 4.69,
+    (.8415 * b - .5403 * a + .918 * t) / 4.69)
+  const r = Math.hypot(x - u.origin.value.x, z - u.origin.value.y)
+  const pressure = Math.sin(31 * r - 4.9 * t) * .0036 * Math.exp(-1.54 * r)
+  const wind = (.023 * broad + .0058 * fine) * (.59 + .46 * u.swellExposure.value)
+  return displacement(site, x, z, t) + (wind + pressure) * u.swell.value
+}
+
+// The same meniscus clips surface scenery, the underwater ceiling and
+// the final colour composite. Ripples stay fixed in world directions as
+// the camera rolls, pans or changes aspect. Their sum is below 1.5 mm.
+export const domeOptics = `
+uniform vec4 lensPlane;
+float domeLine(vec3 ray){
+  float line=dot(lensPlane.xyz,ray)+lensPlane.w;
+  if(abs(line)>.012)return line;
+  float curl=sin(dot(ray.xz,vec2(18.,-23.))+t*3.7);
+  float fine=sin(dot(ray.xz,vec2(-71.,39.))-t*8.4+.93*curl);
+  float side=sin(dot(ray.xz,vec2(9.,31.))+t*5.8);
+  return line+(.00068*curl+.00027*fine+.00048*side)*(1.-smoothstep(.006,.012,abs(line)));
+}
+`
+
 export const waveOptics = `
 uniform vec2 origin,windAxis;
 uniform float swellExposure,swell;
@@ -66,9 +109,4 @@ vec2 capillary(vec2 p){
  return (a-.18)*.12+(b-.18)*.063;
 }
 
-float domeLine(vec3 eye, vec3 ray, float screenX, out vec3 atLens){
-  atLens=heightField(eye.xz+.116*ray.xz);
-  float ripple=sin(screenX*14.+t*3.2)*.0024+sin(screenX*66.-t*7.)*.00037;
-  return eye.y+.115*ray.y-atLens.x+ripple;
-}
 `

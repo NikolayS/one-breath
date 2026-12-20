@@ -381,7 +381,7 @@ export class CameraReef {
     c.lookAt(aim)
     this.sea.update(t, -p.y, c)
     this.particles.visible = this.state.motion && c.position.y < 0
-    if (c.position.y > -0.147) this.horizon.render(this)
+    if (this.horizon.expose(this)) this.horizon.render(this)
     else this.renderer.render(this.scene, c)
     if (this.budget.sample(performance.now())) this.resize()
   }

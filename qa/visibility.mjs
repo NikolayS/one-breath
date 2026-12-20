@@ -3,6 +3,7 @@ import * as T from '../docs/assets/three.module.min.js'
 import { sceneryView } from '../docs/visibility.js'
 import { lightMap } from '../docs/ocean.js'
 import { Horizon } from '../docs/horizon.js'
+import { lensHeight } from '../docs/wave-optics.js'
 import { sites } from '../docs/world.js'
 
 const scene = new T.Scene()
@@ -134,12 +135,14 @@ field.dispose()
 // texture loads. Do not fetch any imagery or require a WebGL device.
 for (const low of [true, false]) {
   const u = {}
-  for (const k of ['t', 'dusk', 'lensCrest', 'mirrorPass']) u[k] = { value: 0 }
+  for (const k of ['t', 'dusk', 'mirrorPass']) u[k] = { value: 0 }
+  u.lensPlane = { value: new T.Vector4(0, .115, 0, -1) }
+  camera.position.y = .35
   const pending = []
   const world = {
     low, scene, camera, time: 0, dive: { site: sites[31], target: 10 },
     player: { root: new T.Group(), arms: [{ end: new T.Group() }, { end: new T.Group() }] },
-    sea: { u, top: { material: new T.ShaderMaterial(), position: point }, back: {}, rimMaterials: [] },
+    sea: { u, top: { material: new T.ShaderMaterial({uniforms:{...u}}), position: point }, back: {}, rimMaterials: [] },
   }
   const loader = T.TextureLoader.prototype.load
   T.TextureLoader.prototype.load = (_, ready) => { pending.push(ready); return new T.Texture() }
@@ -159,25 +162,72 @@ for (const low of [true, false]) {
       if (active === horizon.mirror) mirrors++
     },
   }
+  const render = () => {
+    assert(horizon.expose(world))
+    horizon.render(world)
+  }
   for (let i = 0; i < 60; i++) {
     u.t.value = i / 60
     if (i === 5 || i === 8) pending.shift()()
-    horizon.render(world)
+    render()
   }
   assert.equal(bakes, 3, 'one reflection per environment change')
   assert.equal(mirrors, low ? 0 : 60, 'live reflections must stay in step')
   horizon.texture.coastalEye.value.x += .021
-  horizon.render(world)
+  render()
   u.dusk.value = .53
-  horizon.render(world)
+  render()
   u.t.value = 90
-  horizon.render(world)
+  render()
   u.t.value = 10
-  horizon.render(world)
+  render()
   assert.equal(bakes, 7, 'parallax, lighting, skip and rewind must refresh the sky')
   assert.equal(horizon.sky.texture.generateMipmaps, true)
   assert.equal(horizon.sky.texture.wrapS, T.RepeatWrapping)
   assert.equal(horizon.sky.width, low ? 256 : 512)
+  // Roll, pitch and zoom change which part of the housing is visible.
+  // Compare against individual world rays before omitting a whole pass.
+  const direction = new T.Vector3()
+  let wet = 0, split = 0, dry = 0, mirrorOff = 0
+  const sea = horizon.uniforms
+  for (let frame = 0; frame < 240; frame++) {
+    u.t.value = frame * .113
+    camera.fov = 40 + frame % 42
+    camera.aspect = frame % 2 ? .48 : 2.16
+    camera.zoom = .82 + frame % 5 * .33
+    camera.updateProjectionMatrix()
+    camera.rotation.set(Math.sin(frame * .09), frame * .21, .38 * Math.cos(frame * .17), 'YXZ')
+    const x = 4 * Math.cos(frame * .03), z = 1.8 * Math.sin(frame * .13)
+    const distance = ((frame % 31) - 15) * .012
+    const surface = (a, b) => lensHeight(world.dive.site, sea, a, b)
+    camera.position.set(x, surface(x,z) + distance, z)
+    const inAir = horizon.expose(world)
+    if (!inAir) wet++
+    else if (horizon.dry) dry++
+    else split++
+    if (!low && inAir && !horizon.reflect) mirrorOff++
+    if (!inAir || low) assert(!horizon.reflect)
+    if (inAir && !horizon.dry) assert(Math.abs(u.lensPlane.value.w - distance) < 1e-8)
+    const dx = surface(x + .09, z) - surface(x - .09, z)
+    const dz = surface(x, z + .09) - surface(x, z - .09)
+    const span = Math.max(.18, Math.hypot(dx, dz) / .36)
+    for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) {
+      direction.set(i / 5, j / 5, .2).unproject(camera).sub(camera.position).normalize()
+      const ray = distance + .115 * (direction.y - (direction.x*dx + direction.z*dz) / span)
+      if (!inAir) assert(ray < -.00649, 'Omitted a visible part of the wet film')
+      if (horizon.dry) assert(ray > .00149, 'Clipped an underwater ray')
+      if (!low && !horizon.reflect && direction.y < 0) assert(ray < -.00149, 'Missing reflected swimmer')
+    }
+  }
+  assert(Math.min(wet, split, dry) > 8 && (low || mirrorOff > 0))
+  // A wet seek after a dry frame must restore the submerged ceiling.
+  camera.position.y = -2
+  assert.equal(horizon.expose(world), false)
+  assert.equal(horizon.dry || horizon.reflect, false)
+  assert.equal(world.sea.top.material.uniforms.lensPlane.value.w, -1)
+  camera.position.y = 2
+  assert(horizon.expose(world) && horizon.dry)
+  assert.equal(horizon.reflect, !low)
   let disposed = 0
   horizon.sky.addEventListener('dispose', () => disposed++)
   horizon.dispose()

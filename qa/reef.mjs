@@ -112,7 +112,7 @@ for (let zone = 0; zone < reserves.length; zone++) {
     trail: false, zoom: 1, state: {motion:true}, host: {}, actor: {root:new T.Group()},
     dive: {site:sites[reserves[zone].site]}, school() {}, particles: {},
     renderer: {render() { view.scene.updateMatrixWorld(); camera.updateMatrixWorld() }},
-    horizon: {uniforms: {north:{}}, render() {}}, budget: {sample: () => false},
+    horizon: {uniforms: {north:{}}, expose: () => true, render() {}}, budget: {sample: () => false},
   })
   view.shadows[3] = vec()
   view.sea.update = () => {}
@@ -153,7 +153,7 @@ function chase(zone, hz) {
     zone, camera, swimmer: s, trail: true, host: {}, state: { motion: true },
     actor: { root: new T.Group(), animate() {} }, swim() {}, school() {},
     shadows: [vec(), vec(), vec(), vec()], sea: { update() {} }, particles: {},
-    renderer: { render() {} }, horizon: { uniforms: { north: {} }, render() {} },
+    renderer: { render() {} }, horizon: { uniforms: { north: {} }, expose: () => true, render() {} },
     budget: { sample: () => false },
   })
   const input = { ...swim }

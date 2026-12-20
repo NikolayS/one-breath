@@ -118,13 +118,13 @@ vec3 openRay(vec3 ray){
 
 export const windowMain = `
 varying vec3 P;
-uniform float lensCrest, domeWidth;
 void main(){
   vec3 path=P-cameraPosition;
   vec3 ray=normalize(path);
-  if(lensCrest<.5){
-    vec3 wave;
-    if(domeLine(cameraPosition,ray,gl_FragCoord.x/domeWidth,wave)>=.0016) discard;
-  }
+  if(lensPlane.w>-.5 && domeLine(ray)>=0.)discard;
+  // At the distant, grazing edge of the support plane, adjacent helper
+  // rays can straddle infinity and select the coarsest backdrop mip.
+  // Let the background sphere supply the same water with stable UVs.
+  if(ray.y<=.025 && dot(path,path)>225.)discard;
   gl_FragColor=vec4(windowView(P,ray,length(path),underwater(ray)),1.);
 }`

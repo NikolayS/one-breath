@@ -1064,9 +1064,9 @@ export class DiveScene {
     this.particles.visible = this.state.motion && cam.position.y < 0
     this.bubbles(d)
     this.spray(d, depart, surface)
-    const splitView = cam.position.y > -0.147
+    const splitView = this.horizon.expose(this)
     if (this.bank) this.bank.visible = splitView
-    this.frameScenery?.(cam, splitView && !this.low, cam.position.y >= .16)
+    this.frameScenery?.(cam, this.horizon.reflect, this.horizon.dry)
     if (!splitView && this.escortView && this.safety?.root.visible) {
       cam.updateMatrixWorld()
       this.escortView.setFromProjectionMatrix(this.escortMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
@@ -1078,7 +1078,7 @@ export class DiveScene {
     else this.renderer.render(this.scene, cam)
     if (this.opening) {
       const {loaded, offshore, forest} = this.horizon.texture
-      if (cam.position.y < -0.147 || this.time > 1.6 ||
+      if (!splitView || this.time > 1.6 ||
         (loaded.value && offshore.value && (!this.horizon.canopy || forest.value))) {
         this.host.classList.remove('awaitScenery')
         this.opening = false
@@ -1174,14 +1174,12 @@ export class DiveScene {
     }
     // Follow the hands below the surface just ahead of the hips. Looking
     // almost horizontally through the interface briefly hides the whole body.
-    if (!finish && !d.pool && !d.sled) {
-      const fold = smooth((d.t - 0.21) / 0.52) * (1 - smooth((d.t - 0.91) / 0.74))
+    const entry = d.pool || d.sled ? 0 : 1 - finish
+    if (entry) {
+      const fold = smooth((d.t - 0.21) / 0.52) * (1 - smooth((d.t - 0.91) / 0.74)) * entry
       cam.position.x += 0.83 * fold
       cam.position.z += 0.52 * fold
-      // Let the eyes and hood go under just before the viewer. Dropping
-      // the lens first sheared the face along the underside of a wave.
-      const dip = smooth((d.t - .26) / .18) * (1 - smooth((d.t - .52) / .19))
-      cam.position.y += .112 * dip - .23 * fold
+      cam.position.y -= .23 * fold
       aim.y -= 0.245 * fold
     }
     cam.up.set(0, 1, 0)
@@ -1190,12 +1188,22 @@ export class DiveScene {
     cam.fov = mix(cam.fov, wide ? 36 : 39, shot) + 10 * arc
     // Make space for the fingertips before the pike. The hands extend
     // furthest at 0.42 s, well before the blade breaks the water.
-    if (!wide && !finish && !d.pool && !d.sled) {
-      const reach = smooth(d.t / .49) * (1 - smooth((d.t - .5) / .79))
+    if (!wide && entry) {
+      const reach = smooth(d.t / .49) * (1 - smooth((d.t - .5) / .79)) * entry
       const pull = d.site.id === 31 ? .33 : .20
       cam.position.x += (cam.position.x - aim.x) * pull * reach
       cam.position.z += (cam.position.z - aim.z) * pull * reach
       cam.fov += 6 * reach
+    }
+    // Lead into the duck dive at the speed of the swimmer's shoulders.
+    // Measure the crossing at the lens, including the swell after zoom
+    // and orbit. Otherwise the viewer can duck before the athlete, or
+    // skip nearly the entire split-level shot in one phone frame.
+    if (entry && d.t > .16 && d.t < 1.08) {
+      const follow = smooth((d.t - .16) / .28) * (1 - smooth((d.t - .645) / .435))
+      const crest = pacificSwell(d.site, cam.position.x, cam.position.z, t)
+      const crossing = crest + (.552 - d.t) * 1.02
+      cam.position.y = mix(cam.position.y, crossing, entry * follow)
     }
     cam.updateProjectionMatrix()
     cam.lookAt(aim)

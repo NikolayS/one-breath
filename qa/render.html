@@ -67,9 +67,10 @@
       const quality = params.get('quality') || 'Balanced'
       const duration = Math.max(4, Math.min(90, Number(params.get('duration')) || 12))
       const surface = params.get('suite') === 'surface'
+      const entry = params.get('suite') === 'entry'
       const sync = params.get('sync') === '1'
       const views = [[0, 1], [-0.7, 0.7], [1.2, 1.5]]
-      const combos = surface ? [['CWT', 1, 10], ['CWT', 2, 40], ['CWT', 31, 10]] : [
+      const combos = surface || entry ? [['CWT', 1, 10], ['CWT', 2, 40], ['CWT', 31, 10]] : [
         ['CWTB', 0, 35],
         ['CWT', 48, 25],
         ['DYN', 4, 100],
@@ -94,7 +95,8 @@
           const d = new Dive({ code, site: sites[id], target: distance, perks })
           if (d.pool) d.race = new Race(d, 'Club pace', [])
           const reel = demo(code, id, distance, perks)
-          if (surface) timeline(reel).sample(d, -1)
+          const playback = timeline(reel)
+          if (surface || entry) playback.sample(d, -1)
           const world = new DiveScene(host, d, state),
             r = world.renderer
           // Include reflection and transmission passes, even when off screen.
@@ -122,7 +124,14 @@
             elapsed += delta / 1000
             let t = 4 + ((elapsed - 2) / duration) * (reel.time - 6)
             if (elapsed < 2) t = 3 + elapsed * 0.5
-            if (surface) {
+            if (entry) {
+              // Scrub through the same 300 ms at every refresh rate.
+              // Prime both sides of the lens during the warm-up.
+              const fraction = elapsed < 2 ? elapsed / 2 : (elapsed - 2) / duration
+              t = .405 + .3 * fraction
+              playback.sample(d, t)
+              world.time = t - playback.start
+            } else if (surface) {
               const index = Math.min(2, Math.floor(3 * Math.max(0, elapsed - 2) / duration))
               world.time = elapsed
               world.yaw = views[index][0]
@@ -159,7 +168,7 @@
           const avg = (a) => a.reduce((s, v) => s + v, 0) / n
           const tail = (a) => a.slice().sort((a, b) => a - b)[Math.floor(n * 0.95)]
           results.push(
-            (surface ? label : code) +
+            (surface || entry ? label : code) +
               ' ' +
               (1000 / avg(intervals)).toFixed(1) +
               ' fps · ' +

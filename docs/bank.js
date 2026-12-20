@@ -3,6 +3,7 @@
 import * as T from './assets/three.module.min.js'
 import { V, common, mesh, randGen } from './ocean.js'
 import { bankRadius } from './drift.js'
+import { domeOptics } from './wave-optics.js'
 
 const { PI, cos, sin, pow } = Math
 const tau = 2 * PI
@@ -32,16 +33,16 @@ void main(){
 }`
 const frag =
   common +
+  domeOptics +
   `
 varying vec3 P,N;
 varying vec2 leaf,kind;
-uniform float lensCrest;
 void main(){
   vec3 n=normalize(N), v=normalize(cameraPosition-P);
   // Match the wet half of the split-level lens. The submerged cliff
   // continues below the tree roots. Showing the dry bank there too
   // cuts a solid ring across the skylight just after a duck dive.
-  if(mirrorPass<.5 && cameraPosition.y-.115*v.y<lensCrest+.002)discard;
+  if(mirrorPass<.5 && domeLine(-v)<0.)discard;
   if(kind.x>2.5 && distance(cameraPosition,P)<.35)discard;
   if(dot(n,v)<0.)n=-n;
   vec3 sun=normalize(vec3(-.55,.76,.25));

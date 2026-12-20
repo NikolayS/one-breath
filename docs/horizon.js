@@ -1,4 +1,4 @@
-import { waveOptics } from './wave-optics.js'
+import { waveOptics, domeOptics, lensHeight } from './wave-optics.js'
 import { surfaceIndex, windowOptics, windowMain } from './window-optics.js'
 import * as T from './assets/three.module.min.js'
 import { asset } from './media.js'
@@ -360,7 +360,7 @@ const frag =
 uniform sampler2D colorImage,distances,reflection,lightField;
 uniform sampler2D reflectionSky;
 uniform float skyLevel;
-uniform mat4 mirrorView;
+uniform mat4 mirrorView,unproject;
 uniform vec3 eye,tint,channel;
 uniform vec2 escort;
 uniform vec3 handL,handR;
@@ -370,10 +370,11 @@ uniform float swimTime;
 uniform vec4 contact;
 uniform float buoy,bodyNear,escortNear;
 uniform vec3 fabric;
-uniform float nearClip,farClip,mirrorOn;
+uniform float nearClip,farClip,mirrorOn,planeHeight;
 varying vec3 eyeRay;
 varying vec2 at;
 ${waveOptics}
+${domeOptics}
 
 vec3 waterSky(vec3 direction,float blur){
  float az=atan(direction.x,-direction.z);
@@ -396,27 +397,62 @@ vec2 wake(vec2 spot,vec3 hand){
  float r=length(d);
  return d/(r+.018)*(.145*cos(61.*r-9.2*t)*exp(-6.1*r-12.*abs(hand.y)));
 }
+// At water level the critical reflection is nearly horizontal. The
+// submerged part of the colour buffer already holds the float and the
+// diver. Fold their image into just the near, grazing strip of ceiling
+// while the dome passes through it. Fully wet frames use windowView.
+vec3 wetDome(vec3 ray){
+ vec3 wet=texture2D(colorImage,at).rgb;
+ if(ray.y<=.001||ray.y>=.32||lensPlane.w<=-.052)return wet;
+ // Keep the reflected image behind the rubber tube and the hood.
+ if(eye.y+eyeRay.y*linearZ(at)<planeHeight-.003)return wet;
+ float depth=max(.001,-lensPlane.w);
+ vec2 hit=eye.xz+ray.xz*(.042+depth)/(.054+ray.y);
+ vec2 roll=textureLod(windField,hit*.61+vec2(.049,-.15)*t,1.55).gb-.5;
+ vec2 slope=roll*swell*.18;
+ vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
+ vec3 r=reflect(ray,n);
+ r.y+=depth*.74;
+ if(r.y>=-.001)return wet;
+ vec3 x=unproject[0].xyz,y=unproject[1].xyz;
+ float forward=dot(r,unproject[2].xyz+unproject[3].xyz);
+ if(forward<=.035)return wet;
+ vec2 uv=.5+.5*vec2(dot(r,x)/dot(x,x),dot(r,y)/dot(y,y))/forward;
+ float edge=max(abs(uv.x-.5),abs(uv.y-.5));
+ if(edge>.5)return wet;
+ float range=linearZ(uv);
+ float strength=smoothstep(.001,.017,ray.y)*(1.-smoothstep(.08,.32,ray.y));
+ strength*=(1.-smoothstep(.40,.50,edge))*(1.-smoothstep(.008,.044,depth));
+ strength*=1.-smoothstep(3.3,6.6,range);
+ vec3 image=texture2D(colorImage,uv).rgb*vec3(.64,.80,.90);
+ return mix(wet,image,strength*.68);
+}
 void main(){
  vec3 ray=normalize(eyeRay);
- float sceneZ=linearZ(at);
- float rayLength=length(eyeRay);
- float along=sceneZ*rayLength;
- // A wet dome crosses the boundary over roughly 24 cm of camera
- // travel. Both sides sample the same moving diver and depth buffer.
- // The sea background is drawn behind the objects during this pass.
- if(eye.y<.16){
-   vec3 swellAtLens;
-   float line=domeLine(eye,ray,at.x,swellAtLens);
-   if(line<.0016){
-     float rim=exp(-abs(line)*286.);
-     vec2 warped=at+vec2(-swellAtLens.y*.018,.019+.017*swellAtLens.z)*rim;
-     vec3 waterImage=texture2D(colorImage,clamp(warped,.001,.999)).rgb;
-     vec3 flash=vec3(.19,.23,.21)*pow(max(0.,rim),4.1)*(1.-.84*dusk);
-     vec3 lens=mix(waterImage,waterImage*vec3(.59,.84,.93)+.12*tint,rim);
-     gl_FragColor=vec4(lens+flash,1.);
+ // In the wet half of the frame sample the scene directly. Only a thin
+ // curved film on the housing bends the image. Its upper lip reflects
+ // the actual shoreline and its underside lies in shadow.
+ if(lensPlane.w<.5){
+   float line=domeLine(ray);
+   if(line<-.005){
+     gl_FragColor=vec4(wetDome(ray),1.);
+     return;
+   }
+   if(line<0.){
+     float film=1.-smoothstep(.0,.005,-line);
+     vec2 bend=vec2(.035*lensPlane.x,-.014-.05*lensPlane.z);
+     vec3 wet=texture2D(colorImage,clamp(at+film*bend,.001,.999)).rgb;
+     vec3 sky=waterSky(vec3(ray.x,.035+film*.095,ray.z),1.15);
+     float highlight=1.-smoothstep(.0,.00064,abs(line+.00048));
+     wet*=1.-film*.44;
+     vec3 gleam=mix(sky,vec3(.71,.92,1.)*(1.-.82*dusk),.28);
+     gl_FragColor=vec4(wet+gleam*(.18*film+.58*highlight),1.);
      return;
    }
  }
+ float sceneZ=linearZ(at);
+ float rayLength=length(eyeRay);
+ float along=sceneZ*rayLength;
  // Suppress runaway magnification if the crest momentarily rises
  // above the camera's optical centre.
  float hor=max(.022,eye.y)/max(.0001,-ray.y);
@@ -719,6 +755,7 @@ export class Horizon {
       dusk: u.dusk,
       tint: u.tint,
       channel: u.abyss,
+      lensPlane: u.lensPlane,
       lightField: u.lightField,
       nearClip: { value: world.camera.near },
       farClip: { value: world.camera.far },
@@ -764,10 +801,11 @@ export class Horizon {
       (site.pool ? '\n#define LONG_COURSE\n' : '') + windowOptics
     const throughWater = { ...this.texture, waterIndex: {value: surfaceIndex(site)},
       planeHeight: {value: .065} }
+    unis.planeHeight = throughWater.planeHeight
     for (const key of ['origin','windAxis','swellExposure','swell','swellA','swellB','windField'])
       throughWater[key] = unis[key]
-    dome.fragmentShader = common + windowCode + windowMain
-    dome.uniforms = { ...dome.uniforms, ...throughWater, domeWidth: {value: 1} }
+    dome.fragmentShader = common + windowCode + domeOptics + windowMain
+    dome.uniforms = { ...dome.uniforms, ...throughWater }
     for (const material of world.sea.rimMaterials) {
       material.fragmentShader = material.fragmentShader.replace(surfaceLight, windowCode)
       Object.assign(material.uniforms, throughWater)
@@ -797,6 +835,46 @@ export class Horizon {
     this.skyEye = new T.Vector4()
     this.skyTravel = new T.Vector4()
   }
+  // Bound the signed distance of all rays on the lens. The raw corner
+  // rays have length >= 1. Dividing a negative minimum or positive
+  // maximum by their length can only bring it closer to zero.
+  expose(world) {
+    const c = world.camera
+    const { x, y, z } = c.position
+    const u = this.uniforms
+    const plane = u.lensPlane.value
+    plane.set(0, .115, 0, -1)
+    this.dry = this.reflect = false
+    // Includes the maximum long swell, wind field and housing radius.
+    if (y < -.5) return false
+    c.updateMatrixWorld()
+    const m = u.unproject.value.copy(c.matrixWorld).setPosition(0, 0, 0).multiply(c.projectionMatrixInverse).elements
+    this.reflect = !world.low
+    u.origin.value.set(world.player.root.position.x, world.player.root.position.z)
+    if (y > .5) {
+      this.dry = true
+      plane.w = 1
+      return true
+    }
+    const site = world.dive.site
+    const h = lensHeight(site, u, x, z)
+    const dx = lensHeight(site, u, x + .09, z) - lensHeight(site, u, x - .09, z)
+    const dz = lensHeight(site, u, x, z + .09) - lensHeight(site, u, x, z - .09)
+    const scale = -.115 / Math.max(.18, Math.hypot(dx, dz) / .36)
+    const a = dx * scale, b = dz * scale
+    const dot = i => a * m[i] + .115 * m[i + 1] + b * m[i + 2]
+    const axis = dot(8) + dot(12), extent = Math.abs(dot(0)) + Math.abs(dot(4))
+    const w = y - h
+    if (w + Math.max(0, axis + extent) < -.0065) {
+      this.reflect = false
+      return false
+    }
+    this.dry = w + Math.min(0, axis - extent) > .0015
+    plane.set(a, .115, b, this.dry ? 1 : w)
+    // Only downward rays can sample the reflected actors.
+    if (w + Math.hypot(a, b) < -.0015) this.reflect = false
+    return true
+  }
   render(world) {
     const { renderer: r, scene, camera: c, sea, player } = world
     const u = this.uniforms
@@ -806,8 +884,6 @@ export class Horizon {
       this.cols.setSize(w, h)
       this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
     }
-    sea.top.material.uniforms.domeWidth.value = w
-    u.origin.value.set(player.root.position.x, player.root.position.z)
     const nearby = (actor) =>
       actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
     const escort = world.safety || world.rival
@@ -824,17 +900,19 @@ export class Horizon {
     player.arms[0].end.getWorldPosition(u.handL.value)
     player.arms[1].end.getWorldPosition(u.handR.value)
     if (world.impact) u.contact.value.copy(world.impact)
-    c.updateMatrixWorld()
-    u.unproject.value.copy(c.matrixWorld).setPosition(0, 0, 0).multiply(c.projectionMatrixInverse)
     // During a split-level shot the submerged part of the dome still
     // needs a water ceiling. Otherwise the whole float and the safety
     // diver's uncovered face appear underwater until the camera cuts.
-    const crest=displacement(world.dive.site,c.position.x,c.position.z,world.time)
-    sea.u.lensCrest.value=crest
-    sea.top.visible = c.position.y < crest
-    sea.top.position.y = Math.max(.065,crest+.025)
+    const height = u.lensPlane.value.w
+    sea.top.visible = height < 0
+    // While the lip crosses the float, let its silhouette continue up
+    // to the wet film. A rigid ceiling at 65 mm cuts out a horizontal
+    // strip between the submerged tube and the projecting handle.
+    const contact = 1 - T.MathUtils.smoothstep(-height, .004, .022)
+    sea.top.position.y = Math.max(.065, c.position.y - height + .025) + contact * .135
     sea.top.material.uniforms.planeHeight.value = sea.top.position.y
-    sea.back.visible = c.position.y < 0.16
+    sea.back.visible = !this.dry
+    u.mirrorOn.value = this.reflect ? 1 : 0
     // Only redraw when the reflected environment changes appreciably.
     // The player, float, moving crests and their reflections stay live.
     const sources = u.loaded.value + 2 * u.offshore.value + 4 * u.forest.value
@@ -871,7 +949,7 @@ export class Horizon {
     r.render(scene, c)
     r.setRenderTarget(null)
     r.render(this.scene, this.ortho)
-    sea.u.lensCrest.value=1
+    u.lensPlane.value.w = -1
     sea.top.visible = sea.back.visible = true
   }
   dispose() {

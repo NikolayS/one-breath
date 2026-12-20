@@ -460,7 +460,7 @@ export class Sea {
     this.indoor = site.indoor
     this.u = {
       t: { value: 0 },
-      lensCrest: {value:1},
+      lensPlane: { value: new T.Vector4(0, .115, 0, -1) },
       dusk: { value: 0 },
       mirrorPass: { value: 0 },
       depth: { value: 0 },

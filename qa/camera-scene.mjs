@@ -8,7 +8,7 @@ import { lanyard } from '../docs/lanyard.js'
 
 export function cameraScene(view, kit = {}) {
   const noop = () => {}
-  const dummy = { render: noop }
+  const dummy = { render: noop, expose: world => world.camera.position.y > -.147 }
   const material = new MeshBasicMaterial()
   const actor = new Athlete(new Group(), { mat: () => material }, kit)
   const scene = Object.assign(Object.create(DiveScene.prototype), {

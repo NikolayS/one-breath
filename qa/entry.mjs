@@ -5,7 +5,38 @@ import { sites } from '../docs/world.js'
 import { V } from '../docs/ocean.js'
 import { Athlete } from '../docs/diver.js'
 import { entryCloud } from '../docs/effects.js'
+import { displacement } from '../docs/swell.js'
 import { Group, MeshBasicMaterial, Frustum, Matrix4, Sphere } from '../docs/assets/three.module.min.js'
+
+// A close portrait and a wide orbit should both cross the wave just
+// after the hood. Measure relative to the wave under each camera.
+for (const id of [1, 2, 31]) for (const aspect of [.48, 1.87]) {
+  const w = cameraScene(0)
+  w.host.clientWidth = w.w = aspect * 720
+  w.camera.aspect = aspect
+  w.camera.updateProjectionMatrix()
+  for (const distance of [.75, 1, 1.76]) {
+    const d = w.dive = new Dive({code: 'CWT', target: 15, site: sites[id]})
+    d.phase = 'down'
+    d.v = 1.15
+    w.distance = distance
+    w.yaw = (distance - 1) * 2.1
+    let last, crossing, frames = 0
+    for (let i = 0; i < 45; i++) {
+      d.tick(1 / 60, true)
+      if (d.t < .44 || d.t > .64) continue
+      w.time = d.t
+      w.render(0)
+      const p = w.camera.position
+      const offset = p.y - displacement(d.site, p.x, p.z, w.time)
+      if (Math.abs(offset) < .055) frames++
+      if (last > 0 && offset <= 0) crossing = d.t
+      if (last != null) assert(last > offset && last - offset < .022, 'Waterline camera jump')
+      last = offset
+    }
+    assert(frames >= 6 && crossing > .54 && crossing < .58, 'Camera missed hood entry')
+  }
+}
 
 // The second wake follows the foot pockets. Seeking through the same
 // time in either direction should restore its position and brightness.
