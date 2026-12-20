@@ -159,6 +159,8 @@ export function batch(carrier, sea, select = () => true) {
     fragmentShader: fragment,
   })
   m.userData.optical = glass
+  // A new line fitting can be assembled after the rest of the kit.
+  sea.shelfLight?.attach(m)
   return mesh(carrier, dst, m)
 }
 

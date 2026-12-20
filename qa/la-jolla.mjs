@@ -11,7 +11,79 @@ import { coastalDepth, lineStation } from '../docs/bathymetry.js'
 import { elevation } from '../docs/assets/san-diego-dem.js'
 import { pacificSwell, shoreViews } from '../docs/horizon.js'
 import { coastalView } from '../docs/pacific.js'
-import { releaseTree } from '../docs/scene.js'
+import { plankton, releaseTree } from '../docs/scene.js'
+import { ShelfLight } from '../docs/shelf-light.js'
+import { fitLanyard } from '../docs/hardware.js'
+
+// The water column may run at a coarser resolution. A sample projected
+// through it still needs to line up with the full-resolution view exactly.
+function checkShelfLight(low) {
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(57, 1, .05, 160)
+  const sea = Object.create(Sea.prototype)
+  sea.mats = new Map()
+  sea.u = { sandyShelf: {value: 1}, t: {value: 0} }
+  const world = { scene, camera, low, sea, dive: {site: sites[31]} }
+  const mats = [sea.u, {...sea.u}, {}].map(uniforms => new T.ShaderMaterial({uniforms}))
+  for (const m of mats) scene.add(new T.Mesh(new T.PlaneGeometry(), m))
+  plankton(world)
+  const grains = world.particles.geometry.attributes.position
+  assert.equal(grains.count, low ? 960 : 3680)
+  assert(grains.array.every(n => n >= -7 && n <= 7))
+  const light = new ShelfLight(world, {value: new T.Vector2()})
+  assert(!sea.u.shelfLight && !mats[2].uniforms.shelfLight)
+  // Unlike the bifins, the competition blade joins the scene on demand.
+  const late = [sea.mat(0x222222), sea.laminate(0x181818, 0x00ffff, false)]
+  for (const m of late) scene.add(new T.Mesh(new T.PlaneGeometry(), m))
+  const body = {sea, waist: new T.Group(), kit: {}, lineFittings: {}}
+  scene.add(body.waist)
+  fitLanyard(body, 'waist')
+  const strap = body.waist.getObjectByProperty('isMesh', true)
+  assert.equal(strap.material.uniforms.shelfLight.value, light.field.texture)
+  for (const m of [...mats.slice(0, 2), ...late]) {
+    assert.equal(m.uniforms.shelfLight.value, light.field.texture)
+    assert.equal(m.uniforms.t, sea.u.t)
+    assert.equal(m.defines.SHORES_LIGHT, 1)
+  }
+  const initial = {}
+  let active = initial, calls = 0
+  world.renderer = {
+    domElement: {width: 390, height: 812},
+    getRenderTarget: () => active,
+    setRenderTarget: target => { active = target },
+    render(quad) {
+      assert.equal(active, light.field)
+      assert(!quad.material.uniforms.shelfLight)
+      calls++
+    },
+  }
+  for (const [width, height] of [[390,812], [812,390], [3840,2160]]) {
+    world.renderer.domElement = {width, height}
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+    camera.position.set(1, -6, 3)
+    camera.rotation.set(.57, calls * .56, -.35)
+    light.render(world, false)
+    assert.equal(active, initial)
+    assert.equal(light.field.width, Math.min(264, Math.ceil(width / (low ? 10 : 6))))
+    assert.equal(light.field.height, Math.ceil(height / Math.max(low ? 10 : 6, width / 264)))
+    assert.deepEqual(light.scale.toArray(), [1 / width, 1 / height])
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) {
+      const ray = V(x, y, 1).applyMatrix4(light.axes).normalize()
+      const expected = V(x, y, 1).unproject(camera).sub(camera.position).normalize()
+      assert(ray.distanceTo(expected) < 1e-10)
+    }
+    light.render(world, true)
+    assert.equal(light.scale.x, 0)
+  }
+  assert.equal(calls, 3)
+  let disposed = 0
+  light.field.addEventListener('dispose', () => disposed++)
+  light.field.texture.addEventListener('dispose', () => assert.fail('shared field freed by scene'))
+  light.dispose()
+  releaseTree(scene)
+  assert.equal(disposed, 1)
+}
 
 function fixture(id, target, low) {
   const sea = Object.create(Sea.prototype)
@@ -310,6 +382,7 @@ function shores(w) {
 }
 
 for (const low of [true, false]) {
+  checkShelfLight(low)
   for (const id of [30, 31, 70])
     for (let line = 10; line <= sites[id].limit; line += 5) {
       const w = fixture(id, line, low)

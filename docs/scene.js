@@ -231,16 +231,19 @@ export function plankton(world, arch = false) {
   const site = world.dive?.site,
     pacific = [30, 31, 70].includes(site?.id),
     basin = site?.water === 'cenote',
+    sediment = site?.id === 31,
+    box = sediment ? 14 : 22,
     rnd = randGen(),
     n = arch ? (world.low ? 1260 : 4520) :
       pacific ? (world.low ? 960 : 3680) : world.low ? 520 : 1850,
     a = new Float32Array(n * 3)
-  for (let i = 0; i < a.length; i++) a[i] = rnd() * 22 - 11
+  for (let i = 0; i < a.length; i++) a[i] = (rnd() - .5) * box
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(a, 3))
   const mat = new T.ShaderMaterial({
     uniforms: world.sea.u,
     defines: arch ? { REEF_DRIFT: 1 } :
+      sediment ? { PACIFIC_DRIFT: 1, SHORE_SEDIMENT: 1 } :
       pacific ? { PACIFIC_DRIFT: 1 } : basin ? { BASIN_DRIFT: 1 } : {},
     vertexShader: `
  uniform float t,dusk;varying float opacity;
@@ -257,7 +260,7 @@ export function plankton(world, arch = false) {
    #endif
    p.x+=sin(t*.35+position.y)*.085;
    p.z+=cos(t*.26+p.x)*.12;
-   p=mod(p-cameraPosition+11.,22.)-11.;
+   p=mod(p-cameraPosition+${box/2}.,${box}.)-${box/2}.;
    vec4 view=viewMatrix*vec4(p+cameraPosition,1.);
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp(11./max(.2,-view.z),1.15,11.);
@@ -265,6 +268,12 @@ export function plankton(world, arch = false) {
    #if defined(PACIFIC_DRIFT) || defined(BASIN_DRIFT)
      gl_PointSize*=.53+.56*grain*grain;
      opacity*=smoothstep(.21,.97,length(p))*(.38+.69*grain);
+     #ifdef SHORE_SEDIMENT
+       // A smaller wrap volume thickens the suspension without more points.
+       opacity*=(1.-smoothstep(3.,6.95,length(p)))*
+         (1.-smoothstep(-.17,.0,p.y+cameraPosition.y))*(.92+.31*grain);
+       gl_PointSize*=1.+.47*(1.-smoothstep(.5,1.7,length(p)));
+     #endif
      #ifdef BASIN_DRIFT
        opacity*=1.-.74*smoothstep(12.,32.,-cameraPosition.y);
      #endif
@@ -285,7 +294,11 @@ export function plankton(world, arch = false) {
  }`,
     fragmentShader: `varying float opacity;void main(){
    float a=1.-smoothstep(.04,.49,length(gl_PointCoord-.5));
-   gl_FragColor=vec4(.72,.94,1.,a*opacity);
+   #ifdef SHORE_SEDIMENT
+     gl_FragColor=vec4(.87,.93,.68,a*opacity);
+   #else
+     gl_FragColor=vec4(.72,.94,1.,a*opacity);
+   #endif
  }`,
     depthWrite: false,
     transparent: true,
@@ -508,6 +521,7 @@ export function releaseTree(scene, retained = null) {
     for (const [k, u] of Object.entries(m.uniforms || {}))
       if (
         u.value?.isTexture &&
+        k !== 'shelfLight' &&
         k !== 'lightField' &&
         k !== 'coast' &&
         k !== 'outlook' &&

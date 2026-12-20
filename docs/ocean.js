@@ -141,8 +141,18 @@ vec3 waterBackdrop(vec3 rd){
  col=mix(col,col*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
  return col;
 }
+#ifdef SHORES_LIGHT
+uniform sampler2D shelfLight;
+uniform vec2 shelfScale;
+#endif
 vec3 underwater(vec3 rd){
+ #ifdef SHORES_LIGHT
+ vec3 volume=shelfScale.x>0.?texture2D(shelfLight,gl_FragCoord.xy*shelfScale).rgb:deep(rd);
+ if(dusk>.42)volume+=scatterLight(rd,12.);
+ return volume;
+ #else
  return waterBackdrop(rd)+scatterLight(rd,12.);
+ #endif
 }
 vec3 fogMix(vec3 c,vec3 p){
  #if !defined(COVE_FLOOR) && !defined(PACIFIC_BED)
@@ -176,13 +186,26 @@ vec3 fogMix(vec3 c,vec3 p){
  // Using only deep() here cut the shafts off at the mesh silhouette.
  float farBed=max(smoothstep(.46,.998,atten),smoothstep(11.,17.,length(r)));
  if(farBed>=1.)return underwater(dir);
+ #ifndef SHORES_LIGHT
  if(farBed>0.){
    // One optical path through the water, continuous across the fade.
    vec3 local=mix(c,deep(dir)*(1.-dusk*.82),atten);
    return mix(local,waterBackdrop(dir),farBed)+scatterLight(dir,mix(length(r),12.,farBed));
  }
+ #else
+ atten=mix(atten,1.,farBed);
  #endif
+ #endif
+ #ifdef SHORES_LIGHT
+ #ifndef PACIFIC_BED
+ // Filter the warm end of the spectrum first, even at portrait range.
+ c*=mix(vec3(1.),vec3(.71,.955,.86),smoothstep(.4,3.5,length(r))*
+   smoothstep(0.,.56,-cameraPosition.y)*(1.-dusk));
+ #endif
+ return mix(c,underwater(dir),atten);
+ #else
  return mix(c,deep(dir)*(1.-dusk*.82),min(.99,atten))+scatterLight(dir,length(r));
+ #endif
 }
 `
 // Build a tileable light field by refracting an even sheet of rays through waves.
@@ -550,7 +573,10 @@ export class Sea {
         }),
       )
     }
-    return this.mats.get(key)
+    const material = this.mats.get(key)
+    // The monofin is built lazily on its first stroke, after the horizon.
+    this.shelfLight?.attach(material)
+    return material
   }
   mat(color, shine = 0.44, glow = 0, pattern = 0) {
     const key = [color, shine, glow, pattern].join('-')
@@ -570,7 +596,9 @@ export class Sea {
           fragmentShader: bodyFragment,
         }),
       )
-    return this.mats.get(key)
+    const material = this.mats.get(key)
+    this.shelfLight?.attach(material)
+    return material
   }
   reefMaterial(sandBank = false) {
     const texture = new T.TextureLoader().load(asset('assets/stone.webp'))

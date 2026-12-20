@@ -6,6 +6,7 @@ import { coastalView, pacificSky, pacificWaves } from './pacific.js'
 import { V, valueNoise, common, surfaceLight } from './ocean.js'
 import { bankRadius, forestSites, wakeCount } from './drift.js'
 import { shoresView } from './bathymetry.js'
+import { ShelfLight } from './shelf-light.js'
 
 import { seaState, displacement } from './swell.js'
 export { displacement as pacificSwell }
@@ -806,6 +807,8 @@ export class Horizon {
       throughWater[key] = unis[key]
     dome.fragmentShader = common + windowCode + domeOptics + windowMain
     dome.uniforms = { ...dome.uniforms, ...throughWater }
+    if (id === 31 && world.sea.back.material)
+      this.shelf = new ShelfLight(world, this.texture.forecast)
     for (const material of world.sea.rimMaterials) {
       material.fragmentShader = material.fragmentShader.replace(surfaceLight, windowCode)
       Object.assign(material.uniforms, throughWater)
@@ -835,10 +838,15 @@ export class Horizon {
     this.skyEye = new T.Vector4()
     this.skyTravel = new T.Vector4()
   }
+  expose(world) {
+    const surface = this.prepareLens(world)
+    this.shelf?.render(world, this.dry, surface && this.uniforms.unproject.value)
+    return surface
+  }
   // Bound the signed distance of all rays on the lens. The raw corner
   // rays have length >= 1. Dividing a negative minimum or positive
   // maximum by their length can only bring it closer to zero.
-  expose(world) {
+  prepareLens(world) {
     const c = world.camera
     const { x, y, z } = c.position
     const u = this.uniforms
@@ -954,6 +962,7 @@ export class Horizon {
   }
   dispose() {
     this.disposed = true
+    this.shelf?.dispose()
     this.image.dispose()
     this.outlook?.dispose()
     this.canopy?.dispose()

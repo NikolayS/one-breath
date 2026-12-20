@@ -41,6 +41,21 @@ Run `node qa/la-jolla.mjs`, `node qa/depth-map.mjs` and `node qa/destinations.mj
 
 On a local HTTP server, use the [coastal endurance test](coasts.html?ids=30,31,70&seconds=8&orbit) for all three sites. Check the [Cove](critique.html?site=30&mode=Depth&target=15), [Shores](critique.html?site=31&mode=Plate&target=10) and [offshore wall](critique.html?site=70&mode=Arm&target=10) in both wide and portrait framing. Add `&phone=1` for the latter. The Coast and Joins modes isolate the environment and omit the foreground actors. Arm includes the moving birds, boat and swimmers.
 
+### Checking the light at the Shores
+
+On the 10 m line, look up from the entry and back down toward the sand. Watch the safety diver, float, fins and spots on the sharks fade into the same moving green water. On the 40 m line, the colour cools as the canyon falls away. Repeat in the wildlife survey while turning and zooming. Check both qualities, change the orientation and switch disciplines at the buoy. The blade, wrist, ankle and waist fittings should stay in the same light after a gear change.
+
+The game estimates light through suspended material from seven samples along a viewing ray. Adjacent rays share this soft light, with a maximum of 264 samples along the longer screen edge. The swimmer, wildlife, moving surface and sand keep their normal rendering resolution. The layer and particle motion are visual estimates. No instrument measures them for the game.
+
+We compared 5.55.0 and 5.56.0 in High quality using the same CWT replay, camera positions and viewport sizes. Each comparison used a warm-up followed by three frames per visit, visiting the old, new, new and old builds in that order. For each view we took the median of six frame times, synchronizing the renderer with a pixel read. The table averages those medians across views. Chromium used SwiftShader, so these figures describe software rendering cost. Device frame rates still need hardware testing.
+
+| La Jolla Shores | Views | 5.55.0 | 5.56.0 |
+| --- | ---: | ---: | ---: |
+| 10 m line, entry through plate, 840 × 480 | 5 | 68.7 ms | 61.0 ms |
+| 40 m line, descent through turn, 390 × 812 | 6 | 43.4 ms | 38.5 ms |
+
+The extra pass costs one draw and two triangles per underwater frame. Both sets of views took about 11% less time in this comparison.
+
 ### Desktop check on 19 December 2026
 
 These measurements come from Chrome on the development Mac, using the local 5.9 build. Each three-site pass sampled eight seconds per site, including a full orbit, entry, plate, ascent and surface protocol. Long frames exceeded 50 ms. The test reported zero errors on all runs and zero residual geometry after disposal. One shared texture remained. Portrait previews tested composition only. Mobile performance still needs a physical device.

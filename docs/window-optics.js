@@ -59,9 +59,14 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   if(visibility<=.001 || ray.y<=.025) return env;
   float path=max(0.,range-.4);
   float clarity=exp(-path*fog*.65);
+  #ifdef SHORES_LIGHT
+  vec3 veil=env;
+  vec3 scattered=vec3(.0);
+  #else
   vec3 veil=deep(ray)*(1.-.81*dusk);
   vec3 scattered=tint*(1.-clarity)*.19*max(0.,ray.y)*(1.-fade)*(1.-dusk);
   if(dusk>.42)scattered+=scatterLight(ray,range);
+  #endif
   float weight=visibility*smoothstep(.025,.31,ray.y);
   // An almost opaque water path hides the coast, wave normals and
   // reflected light. Stop only below half a display step.
@@ -77,7 +82,12 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   // The reflected direction stays in the water. Resolve it against the
   // underwater environment rather than continuing the sky past the rim.
   vec3 bounce=reflect(ray,n);
+  #ifdef SHORES_LIGHT
+  // Reflected rays point back down into a darker part of the column.
+  vec3 reflected=mix(deep(bounce)*(1.-.81*dusk),env,.47);
+  #else
   vec3 reflected=underwater(bounce);
+  #endif
   float fleck=caustic(P);
   reflected=mix(reflected,deep(ray),.18)+tint*(.073*fleck+.095*gradient.y);
   if(isPool>.5) reflected=mix(reflected,abyss+tint*(.22+.13*fleck+.23*gradient.y),.63);
