@@ -91,7 +91,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
       '<div class="stack">' +
         (photo
           ? '<div class="athleteIntro">' + likeness(p,esc,true) + intro +
-            '<small class="portraitCredit">Photo by ' + link(photo.source, photo.author) +
+            '<small class="portraitCredit">Photo · ' + link(photo.source, photo.author) +
             ' · ' + link(photo.terms, photo.license) + ' · Cropped for display</small></div>'
           : intro) +
         '<div class="featureMark"><small>Featured performance</small><p>' +

@@ -103,7 +103,7 @@ assert.equal(stroke.until, 0, 'A wall turn cancels pending effort')
 console.log('PASS · stroke taps, 30/90/120 Hz glides, highlights, credits and event exclusions')
 
 // Taps during the transition from a partially completed stroke to the
-// parked pose must still deliver thrust after the hands come forward.
+// parked pose must still deliver thrust, including with the hands low.
 let restarts = 0
 for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
   const hz = 90

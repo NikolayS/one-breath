@@ -749,19 +749,25 @@ export class Dive {
     const finishKick = cnf && !opening && !this.settled && fraction > 0 && fraction < kickEnd
     const request = (held || finishKick) && !this.automatic && !['plate', 'wall'].includes(this.phase)
     const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
-    // In a monofin a corrective kick travels through the hips while
-    // the hands stay at the thighs. Only repeated kicks or continuous
-    // input call for a deliberate return to streamline. The controller
-    // holds a tap internally, independently of the physical button.
-    const trimming = this.code === 'CWT' && dropping && this.freefall > 0
+    // A fin correction can start immediately with the hands at the thighs.
+    // In bifins allow two taps, or a full left-right beat on a held button,
+    // before reaching forward. A tap stays powered after the finger lifts.
+    const trimming = this.finnedDepth && dropping && this.freefall > 0
+    const bifins = this.code === 'CWTB'
+    const holdForReach = bifins ? this.e.period : .96
     if (!trimming || (!request && this.drive < .25)) {
       this.trimAt = undefined
       this.trimHold = 0
-    } else if (request) {
-      this.trimAt ??= this.cycle
-      this.trimHold = (this.trimHold || 0) + (sustained ? dt : 0)
+    } else {
+      if (request) this.trimAt ??= this.cycle
+      // Only powered strokes can start a reach. The fins can coast past
+      // two cycles after the second correction without lifting the hands.
+      const repeated = this.trimAt != null && this.cycle - this.trimAt >= (bifins ? 2 : 1)
+      if (repeated && (request || !bifins)) this.trimHold = holdForReach
+      else if (request && sustained) this.trimHold = (this.trimHold || 0) + dt
+      else if (bifins && this.trimHold < holdForReach) this.trimHold = 0
     }
-    const lowArms = trimming && (this.trimHold || 0) < .96 && this.cycle - (this.trimAt ?? this.cycle) < 1
+    const lowArms = trimming && (this.trimHold || 0) < holdForReach
     // A change of mind while the arms are folding must first arrest
     // their momentum. The fully streamlined and parked poses already
     // have zero hand velocity at the ends of the eased path.

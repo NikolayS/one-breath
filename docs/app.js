@@ -3055,7 +3055,7 @@ function resultsPage(t, filters) {
 function identity(p, name, details) {
   return btn(
     'person.' + p.idx,
-    likeness(p, esc) + '<span><b>' + esc(name) + '</b>' + details + '</span>',
+    likeness(p, esc) + '<span><b>' + esc(name) + '</b> ' + details + '</span>',
     'athleteLink',
   )
 }
@@ -3198,7 +3198,7 @@ function catalog(type, filters={}) {
     )
   }
   loadMore = () => {
-    const next = items.slice(displayed, displayed + 40)
+    const next = items.slice(displayed, displayed + (gallery ? 48 : 40))
     $('#items').insertAdjacentHTML('beforeend', next.map(render).join(''))
     displayed += next.length
     $('#more').innerHTML = displayed < items.length ? btn('load', 'Show more', 'secondary') : ''

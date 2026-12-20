@@ -1,8 +1,25 @@
-// Static editorial photographs. The final four numbers select the visible
+// Static editorial photographs. The four numbers after the license select the visible
 // square in the source image (left, top, side, reference width). The files
 // retain the surrounding scene. All photographer and license links travel
-// with the image, including in the standalone guide.
+// with the image, including in the standalone guide. The optional URL is
+// for publishers outside Wikimedia Commons.
 const collection = [
+  ["Kateryna Sadurska","kh-126658","Kateryna Sadurska at the 2024 Apnea Games","Kharkiv Regional Military Administration","CC BY 4.0",735,78,389,1280,"https://kharkivoda.gov.ua/news/126658"],
+  ["Maria Bobela Klovar",194950167,"Maria Bobela - polish depth freediving champion.jpg","Janna El Borno","CC BY 4.0",59,23,89,200],
+  ["Johanna Nordblad",45123219,"Johannanordblad.jpg","Fulmarke","CC BY-SA 4.0",35,0,125,200],
+  ["Andrey Matveenko",197768593,"Матвеенко Андрей, Чемпионат Мира 2023, 134м.jpg","Kohei Ueno @kuenok","CC0",34,30,146,200],
+  ["Enzo Maiorca",109813049,"Enzo Maiorca (Sorrento, 1974).jpg","ANSA","Public domain",11,0,112,200],
+  ["Olga Markina",126779551,"Ольга Михайловна Маркина.jpg","Маркина Ольга","CC BY-SA 4.0",57,34,73,200],
+  ["Abdelatif Alouach",129587332,"Abedelatif alouach.jpg","SE-falcon","CC BY-SA 4.0",26,18,141,200],
+  ["Hanako Hirose",25328177,"Hanako02.jpg","Asry","CC BY-SA 3.0",8,0,169,200],
+  ["Jay Ku",136219756,"Jay Ku at Dean's Blue Hole in Long Island, Bahamas. Vertical Blue 2023, FIM Bronze Medal.jpg","Mermaidxpeace","CC BY-SA 4.0",34,21,131,200],
+  ["Marianna Gillespie",111487914,"Athlete portrait Marianna Gillespie.jpg","Brian Ferro","CC BY-SA 4.0",34,1,145,200],
+  ["Michael Board",34530285,"Michael-board-102m-CWF.jpg","Sylvain7171","CC BY-SA 4.0",0,1,177,200],
+  ["Birgül Erken",46484186,"Birgul erken1.JPG","Warmice01","CC BY-SA 4.0",14,0,169,200],
+  ["Antonio Mogavero",76167560,"Antonio Mogavero.jpg","Wikiwrit1","CC BY-SA 4.0",58,0,115,200],
+  ["Agata Zalecka",64676493,"Agata Załęcka Aktorka.jpg","Marina Rygalina","CC BY-SA 3.0",59,1,95,200],
+  ["Rüstem Derin",116997378,"Rüstem Derin Serbest Dalış Milli Sporcu.jpg","Rüstem Derin","CC BY-SA 4.0",60,20,91,200],
+  ["Misuzu Okamoto",36377537,"2014年9月25日 AIDAフリーダイビング世界選手権（イタリア）にて.jpg","野田　幾子様","CC BY-SA 3.0",241,383,117,500],
   ["Zsófia Törőcsik",196308363,"Zsófia Törőcsik at the 2025 World Games.jpg","Roger1211","CC BY-SA 4.0",14,35,110,180],
   ["Alexey Molchanov",57785463,"Молчанов А.О.jpg","Акивис","CC BY-SA 4.0",0,0,160,160],
   ["Alessia Zecchini",55072921,"AlessiaZecchini.JPG","Alessia Zecchini","Public domain",42,0,139,240],
@@ -36,14 +53,12 @@ export const illustratedStories = new Set([
 ])
 const publications = [
   ["Petar Klovar","https://freedivingranking.com/athlete/Petar-Klovar"],
-  ["Kateryna Sadurska","https://freedivingranking.com/athlete/Kateryna-Sadurska"],
   ["Tanya Streeter","https://freedivingranking.com/athlete/tanya-streeter"],
   ["Mirela Kardašević","https://www.freedivingranking.com/athlete/mirela-kardasevic"],
   ["Branko Petrovic","https://www.freedivingranking.com/athlete/Branko-Petrovic"],
   ["William Winram","https://freedivingranking.com/athlete/william-winram"],
   ["Davide Carrera","https://www.freedivingranking.com/athlete/Davide-Carrera"],
   ["Mara Guida","https://freedivingranking.com/athlete/Mara-Guida"],
-  ["Maria Bobela Klovar","https://freedivingranking.com/athlete/Maria-Bobela"],
   ["Vera Burkard","https://freedivingranking.com/athlete/Vera-Burkard"],
   ["Peter Munk Truelsen","https://freedivingranking.com/athlete/Peter-Munk-Truelsen"],
   ["Enchante Gallardo","https://freedivingranking.com/athlete/Enchante-Gallardo"],
@@ -69,14 +84,15 @@ export const photoProfiles = new Map(publications.map(([name, url, publisher, ca
 const rights = {
   'CC BY 2.0': 'licenses/by/2.0/',
   'CC BY 3.0': 'licenses/by/3.0/',
+  'CC BY 4.0': 'licenses/by/4.0/',
   'CC BY-SA 3.0': 'licenses/by-sa/3.0/',
   'CC BY-SA 4.0': 'licenses/by-sa/4.0/',
   CC0: 'publicdomain/zero/1.0/',
 }
 export const portraits = new Map()
-for (const [name, id, title, author, license, left, top, span, width] of collection) {
+for (const [name, id, title, author, license, left, top, span, width, publisher] of collection) {
   const pct = (n) => ((n * 100) / span).toFixed(3) + '%'
-  const source = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(title.replaceAll(' ', '_'))
+  const source = publisher || 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(title.replaceAll(' ', '_'))
   portraits.set(name, {
     file: 'athlete-' + id + '.webp',
     author,

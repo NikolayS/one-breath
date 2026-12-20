@@ -168,7 +168,7 @@ export function mountGuide(db, recordNotes, images = {}, imageRoot = '..') {
         (images[p.file] || esc(imageRoot + '/assets/' + p.file)) + '" style="' + esc(p.frame) + '"></span>'
       : ''
     const credit = p
-      ? '<small class="photoBy">Photo by <a target="_blank" rel="noreferrer" href="' +
+      ? '<small class="photoBy">Photo · <a target="_blank" rel="noreferrer" href="' +
         esc(p.source) + '">' + esc(p.author) + '</a> · <a target="_blank" rel="noreferrer" href="' +
         esc(p.terms) + '">' + esc(p.license) + '</a> · Cropped for display</small>'
       : ''

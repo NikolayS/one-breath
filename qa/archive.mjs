@@ -79,7 +79,12 @@ for (const s of sites) {
     }
   }
 }
-assert.equal(portraits.size, 25)
+assert.equal(portraits.size, 41)
+const sadurska = profileOf('Kateryna Sadurska')
+assert.equal(sadurska.portrait.source, 'https://kharkivoda.gov.ua/news/126658')
+assert.equal(sadurska.portrait.terms, 'https://creativecommons.org/licenses/by/4.0/')
+assert(sadurska.marks.length > 1 && sadurska.marks.every(r => profileOf(r.name).portrait === sadurska.portrait))
+assert(profileOf('Maria Bobela Klovar').portrait)
 for (const scope of ['Leaders', 'Recent']) {
   const set = recordHolders(scope)
   const rows = records.filter(r => scope === 'Leaders' ? !r.history : r.date >= '2025-01-01')
