@@ -15,6 +15,46 @@ import { plankton, releaseTree } from '../docs/scene.js'
 import { ShelfLight } from '../docs/shelf-light.js'
 import { fitLanyard } from '../docs/hardware.js'
 
+// Sample the actual lighting inputs in both directions without a wildlife
+// callback. Replays can jump directly between the plate and the surface.
+function checkShoresWater() {
+  const load = T.TextureLoader.prototype.load
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera()
+  try {
+    T.TextureLoader.prototype.load = () => new T.Texture()
+    const sea = new Sea(scene, sites[31])
+    const { tint, abyss, fog } = sea.u
+    const shallow = abyss.value.clone()
+    const near = tint.value.clone()
+    const sample = (d) => {
+      camera.position.y = -d
+      sea.update(0, d, camera)
+      for (const {value: c} of [tint, abyss]) {
+        assert(c.g > Math.max(c.b, c.r), 'green shelf at ' + d + ' m')
+      }
+      return fog.value
+    }
+    const surface = sample(0)
+    for (let d = 1; d <= sites[31].limit; d++) sample(d)
+    assert(abyss.value.g < shallow.g && tint.value.g < near.g)
+    assert(abyss.value.b / abyss.value.g > shallow.b / shallow.g)
+    assert(sample(sites[31].layer) > surface * 1.15)
+    sample(0)
+    assert(abyss.value.equals(shallow) && tint.value.equals(near))
+    // Casa Beach also uses the shelf geometry, without the Shores silt band.
+    const casa = new Sea(scene, sites[70])
+    casa.shelf = true
+    const original = casa.u.abyss.value.clone()
+    casa.update(0, 10, camera)
+    assert(casa.u.abyss.value.equals(original))
+  } finally {
+    T.TextureLoader.prototype.load = load
+    releaseTree(scene)
+  }
+}
+checkShoresWater()
+
 // The water column may run at a coarser resolution. A sample projected
 // through it still needs to line up with the full-resolution view exactly.
 function checkShelfLight(low) {
@@ -376,9 +416,6 @@ function shores(w) {
       assert(Math.hypot(p.x, p.z + 0.49) > 1.5)
     }
   }
-  const water = w.sea.u.abyss.value
-  if (target > 32) assert(water.b > water.g)
-  if (target <= 15) assert(water.g > water.b)
 }
 
 for (const low of [true, false]) {

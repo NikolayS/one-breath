@@ -112,7 +112,13 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   // Model loss of warm colors over the eye-to-interface water path.
   // Coefficients are artistic. Remove distant detail without losing
   // the distinction between looking up and out through the water.
+  #ifdef SHORES_LIGHT
+  // The same suspended material that lights the shelf softens blue
+  // skylight as the distance to the surface increases.
+  vec3 filterColor=exp(-path*vec3(.125,.027,.068));
+  #else
   vec3 filterColor=exp(-path*vec3(.125,.027,.009)*(1.-.6*isPool));
+  #endif
   vec3 color=mix(veil,light*filterColor,clarity);
   return mix(env,color+scattered,weight);
 }

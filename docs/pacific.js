@@ -83,6 +83,7 @@ export function coastalView(out, id, position, distance = 365) {
 export const pacificSky = `
 uniform vec4 coastalEye;
 uniform vec4 pierView;
+bool atShores(){ return pierView.z>0.; }
 // Intersect both unit cylinders in the horizontal plane. The perpendicular
 // offset is the sine of the azimuth correction. The remaining horizontal
 // distance controls angular height. A sea-level ray stays at sea level.
@@ -97,7 +98,7 @@ vec4 shoreAngles(vec3 ray, float lon, float lat){
   vec2 range=sqrt(max(vec2(.94),1.-side*side))-forward*offsets;
   vec2 bearing=lon+asin(side);
   vec2 elevation=atan(ray.y*range,vec2(horizontal));
-  if(pierView.z>0.){
+  if(atShores()){
     // Register both ends of the research pier (pixels 154 and 1138).
     // The pier is over a kilometre away. Foreground sand and bluff move
     // faster during a swim. Preserve the common sea-level datum.
@@ -128,7 +129,7 @@ vec3 coastalAir(vec3 ray, float lat) {
   if(lat>.18)haze=mix(haze,overhead(ray,lat),smoothstep(.18,.47,lat));
   float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
   haze+=vec3(.245,.209,.146)*pow(solar,15.);
-  vec3 distantSea=vec3(.267,.41,.544)+.05*solar;
+  vec3 distantSea=(atShores()?vec3(.272,.427,.453):vec3(.267,.41,.544))+.05*solar;
   return mix(distantSea,haze,smoothstep(-.002,.001,lat));
 }
 

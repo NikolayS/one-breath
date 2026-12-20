@@ -1,22 +1,11 @@
 // La Jolla Shores. Colonies share a single draw and remain fixed to the
 // same bottom as the animal paths and camera.
 import * as T from './assets/three.module.min.js'
-import { common, randGen, vertex, V, vec } from './ocean.js'
+import { common, randGen, vertex, V } from './ocean.js'
 import { smooth } from './engine.js'
 
 const { PI, sin, cos } = Math
 const tau = 2 * PI
-
-const inshore = vec(0x175343),
-  below = vec(0x074665),
-  sunlit = vec(0x81c6ac),
-  filtered = vec(0x54a6c8)
-
-export function waterColumn(sea, depth) {
-  const deep = smooth((depth - 8) / 26)
-  sea.u.tint?.value.lerpColors(sunlit, filtered, deep)
-  sea.u.abyss?.value.lerpColors(inshore, below, deep)
-}
 
 export function sandDollars(w, floor) {
   const rng = randGen(3400)

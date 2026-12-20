@@ -1,7 +1,6 @@
 import * as T from './assets/three.module.min.js'
 import { V, group, mesh, ell, line, common, vertex } from './ocean.js'
 import { bottom, shoreDepth } from './habitat.js'
-import { waterColumn } from './shore-life.js'
 import { clamp, smooth } from './engine.js'
 const { sin, cos, PI, abs, pow, sqrt } = Math
 const tau = 2 * PI
@@ -667,10 +666,7 @@ export function shoreAnimals(w) {
   const squid = squidRun(w, target)
   // The deeper line stations are out over the canyon. Keep the leopards
   // over shallow sand rather than moving them down with the plate.
-  if (target > 15) return (t,d) => {
-    waterColumn(w.sea,d)
-    squid(t)
-  }
+  if (target > 15) return squid
   const sharkFog = { value: 0 }
   const row = [0, 1].map((i) => {
     const root = group(w.scene)
@@ -692,7 +688,6 @@ export function shoreAnimals(w) {
   }
   const delta = V()
   return (t, d) => {
-    waterColumn(w.sea,d)
     squid(t)
     sharkFog.value = (w.sea.u.fog?.value ?? .24)*.78
     row.forEach(({ root, swim }, i) => {

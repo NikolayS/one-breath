@@ -43,6 +43,10 @@ On a local HTTP server, use the [coastal endurance test](coasts.html?ids=30,31,7
 
 ### Checking the light at the Shores
 
+The daylight palette takes cues from the [leopard shark photographs at La Jolla Shores](https://www.snorkelmatt.com/snorkel-lajolla-shores) and the [Scripps Pier underwater camera](https://coollab.ucsd.edu/pierviz/). The camera sits at roughly 4 m depth. It provides a shallow reference. The game estimates the colour below the shelf and handles changes in visibility separately.
+
+For the [35 m daylight check](critique.html?site=31&mode=Depth&code=CWTB&target=35&phone=1), compare the open water to the left of the line at 3, 8, 15, 20 and 35 m. The water should darken gradually through the silt layer. In the 20 m frame, a 28 × 30 pixel patch starting at 6% of the width and 32% of the height of a 242 × 421 frame averaged RGB (24, 77, 92) in 5.67.0 and (34, 79, 61) in 5.68.0 in Chromium. The [upward views](critique.html?site=31&mode=Window&code=CWTB&target=35&phone=1) should still show sky blue through the ripples near the surface.
+
 On the 10 m line, look up from the entry and back down toward the sand. Watch the safety diver, float, fins and spots on the sharks fade into the same moving green water. On the 40 m line, the colour cools as the canyon falls away. Repeat in the wildlife survey while turning and zooming. Check both qualities, change the orientation and switch disciplines at the buoy. The blade, wrist, ankle and waist fittings should stay in the same light after a gear change.
 
 The game estimates light through suspended material from seven samples along a viewing ray. Adjacent rays share this soft light, with a maximum of 264 samples along the longer screen edge. The swimmer, wildlife, moving surface and sand keep their normal rendering resolution. The layer and particle motion are visual estimates. No instrument measures them for the game.

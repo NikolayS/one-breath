@@ -78,7 +78,7 @@ vec3 offshoreWave(vec3 c,vec3 ray,float range){
   float lift=(band.r-.5)*1.47+(crossSea.r-.5)*.54;
   float spray=smoothstep(.246,.392,lift)*(.21+.49*crossSea.a);
   float shade=(band.b-.5)*1.51+(crossSea.g-.5)*.64;
-  vec3 sea=vec3(.195,.348,.401)*(1.+shade);
+  vec3 sea=(atShores()?vec3(.216,.368,.339):vec3(.195,.348,.401))*(1.+shade);
   sea=mix(sea,vec3(.824,.912,.96),spray*swellExposure);
   return mix(c,sea*(1.-.74*dusk),fadeIn*fadeOut*.77);
 }

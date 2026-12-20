@@ -55,11 +55,13 @@ void main(){
   // diffuse sky. Keep green ambient light even in the shadows above sand.
   vec3 base=abyss*(.64+.43*vertical)+tint*(.034+.24*vertical*vertical);
   base+=vec3(.019,.04,.032)*(1.-vertical)*sunlit;
-  base=mix(base,vec3(.26,.495,.42),mist*.48);
+  base=mix(base,vec3(.34,.50,.32),mist*.55);
   base+=mix(tint,vec3(.82,.96,.72),.43)*shafts*(.38+.23*vertical);
   base+=vec3(.59,.8,.69)*nearSun*sunlit*(.12+.21*nearSun);
   base+=vec3(.081,.116,.078)*top*smoothstep(-.1,.24,ray.y);
-  base*=mix(vec3(.98,.91,.88),vec3(.79,.94,1.13),smoothstep(4.,23.,height));
+  // The depth palette already cools the ambient light. Lose the warm
+  // wavelengths here without amplifying blue a second time.
+  base*=mix(vec3(.98,.92,.92),vec3(.72,.95,.96),smoothstep(4.,30.,height));
   base*=1.-.32*forecast.x;
   base*=1.-.79*fade;
   vec3 twilight=mix(base,base*vec3(.8,.57,.57)+vec3(.11,.048,.028)*top*vertical,

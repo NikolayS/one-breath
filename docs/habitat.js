@@ -3,7 +3,7 @@ import { V, mesh, vertex, valueNoise, common, randGen, connect, vec } from './oc
 import { asset } from './media.js'
 import { coastalDepth } from './bathymetry.js'
 import { lighthouseBed } from './tether.js'
-import { canyonFans, sandDollars, waterColumn } from './shore-life.js'
+import { canyonFans, sandDollars } from './shore-life.js'
 import { clamp, smooth } from './engine.js'
 const { sin, cos, abs, PI, exp } = Math
 
@@ -347,7 +347,6 @@ export function shoreBed(w, target = 0) {
   const site = w.dive?.site?.id === 70 ? 70 : 31
   const floor = (x, z) => shoreDepth(x, z, target, site)
   if (site === 31) {
-    waterColumn(w.sea, 0)
     if (!target) sandDollars(w, floor)
     if (target >= 20) canyonFans(w, floor)
   } else {

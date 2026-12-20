@@ -608,7 +608,8 @@ void main(){
  // the shore above the waterline remains at full resolution.
  float rough=.27+.38*swell+.61*swellExposure;
  float footprint=smoothstep(1.3,9.,dist);
- vec3 seaGlare=mix(vec3(.28,.431,.503),tint,.13)*(1.-.78*dusk);
+ vec3 seaGlare=atShores()?mix(vec3(.252,.436,.38),tint,.18):mix(vec3(.28,.431,.503),tint,.13);
+ seaGlare*=1.-.78*dusk;
  vec3 reflected=seaGlare*vec3(.69,.82,.86);
  if(returnAngle>-.093){
    vec3 sky=waterSky(forestRay(spot,bounce),rough+(.87-.49*sinai)*footprint);
@@ -634,7 +635,10 @@ void main(){
  float water=max(0.,behind*rayLength-dist);
  vec3 transmitted=texture2D(colorImage,rf).rgb;
  vec3 sea=mix(channel,tint,.53+.19*normal.z);
- if(pacific>.5)sea=mix(sea*vec3(.82,.93,.75),vec3(.086,.24,.22),.38);
+ // Scripps Pier view. The green return comes from within the water.
+ // Keep the reflected sky and highlights on the wave faces.
+ if(atShores())sea=mix(sea*vec3(.80,.91,.79),vec3(.13,.265,.16),.33);
+ else if(pacific>.5)sea=mix(sea*vec3(.82,.93,.75),vec3(.086,.24,.22),.38);
  else if(forest>.5){
    // In deep water the transmitted colour comes from below. Sampling
    // the coast at the viewing azimuth smeared trees into radial streaks.

@@ -1,9 +1,13 @@
 import { layup } from './monofin.js'
 import { asset } from './media.js'
 import * as T from './assets/three.module.min.js'
-import { clamp, mix } from './engine.js'
+import { clamp, mix, smooth } from './engine.js'
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 export const vec = (hex) => new T.Color(hex).convertLinearToSRGB()
+// La Jolla Shores. The sunlit sand shelf cools into the canyon, with
+// suspended sediment still visible in the green ambient light.
+const inshore = vec(0x28563c), sunlit = vec(0x98c78d)
+const canyon = vec(0x0e453c), filtered = vec(0x65aba0)
 export function add(parent, object, x = 0, y = 0, z = 0) {
   parent.add(object)
   object.position.set(x, y, z)
@@ -496,8 +500,8 @@ export class Sea {
       sandyShelf: { value: this.shelf ? 1 : 0 },
       siltDepth: { value: site.id === 31 ? site.layer : 0 },
       kelpForest: { value: kelp ? 1 : 0 },
-      tint: { value: vec(this.shelf ? 0x80be94 : shallow) },
-      abyss: { value: vec(this.shelf ? 0x154931 : deep) },
+      tint: { value: this.shelf ? sunlit.clone() : vec(shallow) },
+      abyss: { value: this.shelf ? inshore.clone() : vec(deep) },
       lightField: { value: lightField },
       sky: { value: tex },
     }
@@ -538,6 +542,13 @@ export class Sea {
     this.updateShore?.(camera.position)
     if (this.shelf) {
       const band = this.u.siltDepth.value
+      // The Shores alone has a silt layer. Use the same light on the
+      // line, in the wildlife camera and when no animals are in view.
+      if (band) {
+        const deep = smooth((d - band + 5) / 30)
+        this.u.tint.value.lerpColors(sunlit, filtered, deep)
+        this.u.abyss.value.lerpColors(inshore, canyon, deep)
+      }
       // Internal waves carry fine sediment across the shelf. The height,
       // speed and extra attenuation are visual estimates for this session.
       const center = band + .68 * Math.sin(t*.16 + camera.position.x*.22)
