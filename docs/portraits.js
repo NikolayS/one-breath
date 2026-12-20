@@ -31,7 +31,9 @@ const collection = [
 ]
 
 // External publications host their own pictures. No third-party media loads in the game.
-export const illustratedStories = new Set(['Heike Schwerdtner', 'Stéphane Tourreau', 'Jennifer Wendland'])
+export const illustratedStories = new Set([
+  'Heike Schwerdtner', 'Stéphane Tourreau', 'Jennifer Wendland', 'Luca Casalini', 'Paolo Frigo', 'Chiara Obino',
+])
 const publications = [
   ["Petar Klovar","https://freedivingranking.com/athlete/Petar-Klovar"],
   ["Kateryna Sadurska","https://freedivingranking.com/athlete/Kateryna-Sadurska"],

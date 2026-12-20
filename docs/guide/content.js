@@ -2,6 +2,7 @@ import { studies } from '../field-study.js'
 import { sites } from '../world.js'
 import { roster, profileOf, deepPools, fieldNote, localResults, lineLimit } from '../archive.js?v=44'
 import { records } from '../records.js'
+import { resultId } from '../progression.js'
 import { brands } from '../brands.js'
 import { brandDetails } from '../research.js'
 import { tileIndex } from '../destinations.js'
@@ -77,6 +78,7 @@ export const data = {
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((r) => ({
       name: r.name,
+      result: resultId(r),
       portrait: profileOf(r.name).portrait,
       place: r.country + ' · ' + r.place,
       details: r.disc + '   ' + r.mark,
@@ -188,6 +190,9 @@ export function mountGuide(db, recordNotes, images = {}, imageRoot = '..') {
       (a.details ? '<div class="value">' + esc(a.details) + '</div>' : '') +
       a.stories.map(story).join('') +
       credit +
+      (a.result && game
+        ? '<a class="surface" href="' + esc(game + '#progress/' + a.result) + '">View in Records →</a>'
+        : '') +
       (a.more?.length
         ? '<details><summary>' +
           (tab === 'Brands' ? 'Game gear' : 'Related marks') +

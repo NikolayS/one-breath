@@ -2,7 +2,7 @@
 
 [**Play in your browser**](https://nikolays.github.io/one-breath/) · [**Browse the field guide**](https://nikolays.github.io/one-breath/guide/) · [Source on GitHub](https://github.com/NikolayS/one-breath)
 
-Dive at 70 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife at four free-swim sites. Upgrade your equipment with in-game credits. The field guide covers the sites, 568 athletes, 103 equipment brands and 15 disciplines.
+Dive at 70 real-world locations, collect stamps at 26 deep pools, race in a 50 m pool or photograph wildlife at four free-swim sites. Upgrade your equipment with in-game credits. The field guide covers the sites, 571 athletes, 103 equipment brands and 15 disciplines.
 
 A single-player Three.js freediving game for WebGL 2 browsers. The default is a 10 m bifins training dive at Dean’s Blue Hole with manual equalization. Choose **How to play → Watch demo** for an orbiting replay. For a gentle first attempt, enable **Automatic equalization** in Dive setup.
 
@@ -307,9 +307,13 @@ In [Records → Portraits](https://nikolays.github.io/one-breath/#records/portra
 
 The Field guide and Records screens contain per-entry links. The records snapshot includes selected senior AIDA and CMAS results reported through 8 December 2026. Unconfirmed ratification is flagged. The athlete and brand directories are curated. No automatic feeds are used.
 
+Choose **Compare** beside a result to see selected marks from the same federation, discipline and division. Tap a point to see the athlete, date, venue and source. **Copy link** shares the selected performance. Try [women’s free immersion](https://nikolays.github.io/one-breath/#progress/aida-fim-f), [women’s 4×50](https://nikolays.github.io/one-breath/#progress/cmas-4x50-f) or [Luca Casalini’s under-ice bifins swim](https://nikolays.github.io/one-breath/#progress/cmas-ice-dynb-no-suit-m/2026-03-06-luca-casalini).
+
+Points are spaced by result, oldest to newest. Changes are relative to the best performance on the previous date in this collection. Two marks on the same date share that baseline. Intermediate marks may be missing. Under-ice, freshwater and open-sea results have separate charts.
+
 In **Field guide → Dive sites**, search site descriptions, stories and local names. **Details** opens a second story and, where available, related athlete profiles and regional records. Regional results tell you the reported location. They do not imply the record was on the exact in-game line.
 
-In **Records → Athletes**, each of 568 entries includes a linked mark and a career or event note. Some notes draw on multiple performances in one results file. Record holders have linked history, including provisional and earlier marks. In **Field guide → Brands**, 103 brands have two sourced notes and a link to their in-game gear. Model references can include archival gear.
+In **Records → Athletes**, each of 571 entries includes a linked mark and a career or event note. Some notes draw on multiple performances in one results file. Record holders have linked history, including provisional and earlier marks. In **Field guide → Brands**, 103 brands have two sourced notes and a link to their in-game gear. Model references can include archival gear.
 
 Run `npm run guide` to create a separate searchable, printable **One-Breath-Field-Guide.html** alongside the offline game. This file works without WebGL and does not read saved progress. Both standalone files work locally. External reference links need a connection.
 

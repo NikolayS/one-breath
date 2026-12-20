@@ -824,7 +824,7 @@ export const biographies = {
     'https://fipsas.it/agonismo-subacqueo-news/campionati-italiani-di-apnea-outdoor-poker-di-record-nel-blu-di-riva-del-garda/',
   ],
   'Vera Burkard': [
-    'Burkard reached 58 m without fins in fresh water at the 2026 Swiss championships in Herrliberg. A month later she reached 62 m in the sea at Limassol.',
+    'Burkard reached 57 m without fins under CMAS rules at Lake Garda in July 2026. In August she reached 58 m under AIDA rules at the Swiss championships in Herrliberg.',
     'https://susv.ch/de/freediving-apnoe/athleten/vera-burkard/',
   ],
   'Martino Valsangiacomo': [
@@ -862,6 +862,18 @@ export const biographies = {
   'Peter Munk Truelsen': [
     'Truelsen competed three ways at the 2026 Ice Challenge in Finland. Alongside his monofin swim, he covered 90 m without fins and recorded 4:26 in static apnea.',
     'https://tv-kalundborg.dk/nyheder/peter-har-sat-verdensrekord-i-isdykning/',
+  ],
+  'Luca Casalini': [
+    'Casalini swam the same distance under the ice at Lake Anterselva on consecutive days in March 2026. He covered 106 m with bifins and repeated it with a monofin the next day.',
+    'https://fipsas.it/agonismo-subacqueo-news/doppio-record-di-apnea-sotto-i-ghiacci-nel-lago-di-anterselva-luca-casalini-scala-il-tetto-del-mondo/',
+  ],
+  'Johanna Nordblad': [
+    'A team of ten supported Nordblad at Lake Öllöri in March 2021. She swam 103 m under the ice without fins or a wetsuit. CMAS ratified the mark that spring.',
+    'https://www.sukeltaja.fi/content/fi/40055/307482/51230/Johanna%20Nordbladin%20vapaasukellusenn%C3%A4tys%20on%20hyv%C3%A4ksytty.html',
+  ],
+  'Paolo Frigo': [
+    'Frigo spent months preparing for his 81 m free immersion dive at Lake Garda in 2025. Near the plate, he recalled, he put the unexpected difficulties aside and focused on the rhythm of his ascent.',
+    'https://fipsas.it/agonismo-subacqueo-news/apnea-news/campionati-di-apnea-outdoor-da-record-nel-blu-di-riva-del-garda-altri-quattro-primati-iridati/',
   ],
   'Olavi Paananen': [
     'A year before his 2026 bifin swims, Paananen covered 107 m without fins or a wetsuit under the ice of Lake Siikajärvi in Finland.',
@@ -1076,8 +1088,8 @@ export const biographies = {
     'https://alchemy.gr/pages/athlete/sofia-gomez-uribe',
   ],
   'Chiara Obino': [
-    'The Italian diver reached 100 m and later became an ambassador for One Ocean Foundation. Her first appearance in that role was a 2021 event for high school students in Milan.',
-    'https://www.1ocean.org/news/chiara-obino-is-the-new-one-ocean-foundation-ambassador',
+    'Accustomed to the sea, Obino singled out the cold and limited visibility at Lake Garda. After two days of preparation she reached 92 m there with a monofin in July 2025.',
+    'https://fipsas.it/agonismo-subacqueo-news/apnea-news/campionati-di-apnea-outdoor-da-record-nel-blu-di-riva-del-garda-altri-quattro-primati-iridati/',
   ],
   'Marianna Gillespie': [
     'The former competitive swimmer remembers wondering how much farther she could go after trying a single underwater length. She began freediving in 2012 and went on to win two world titles.',

@@ -36,6 +36,7 @@ import { profileOf, roster, poolAward, lineLimit, recordHolders } from './archiv
 import { brandDetails } from './research.js'
 import { athleteNotes } from './athletes.js'
 import { records, recordNotes } from './records.js'
+import { lookupResult, resultId, resultPanel, progression } from './progression.js'
 const $ = (q) => document.querySelector(q),
   menu = $('#menu'),
   home = $('#home'),
@@ -905,6 +906,7 @@ function action(raw) {
     return directory.info(id)
   }
   if (a === 'copyAddress') return copyAddress()
+  if (a === 'progress') return openResult(lookupResult(b))
   if (a === 'person') {
     share('athlete',athleteSlug(roster[+b].name))
     return directory.person(+b)
@@ -2922,6 +2924,27 @@ function resultsPage(t, filters) {
   )
   catalog(t === 'Athletes' || t === 'Portraits' ? 'athlete' : 'record', filters)
 }
+function identity(p, name, details) {
+  return btn(
+    'person.' + p.idx,
+    likeness(p, esc) + '<span><b>' + esc(name) + '</b>' + details + '</span>',
+    'athleteLink',
+  )
+}
+function openResult(r) {
+  if (!r) return
+  const changing = modal === 'progress'
+  const point = changing && document.activeElement?.classList.contains('resultPoint')
+  share('progress', resultId(r), changing)
+  show('progress', esc(r.disc) + ' · Records', resultPanel(r, {
+    btn, esc, link, copyAction,
+    identity: (m) => identity(profileOf(m.name), m.name, '<small>' + esc(m.country) + '</small>'),
+  }))
+  if (changing) {
+    const focus = point ? '.resultPoint[aria-pressed="true"]' : '.resultSwitch .selected'
+    sheet.querySelector(focus)?.focus({preventScroll: true})
+  }
+}
 function detailNote(brand) {
   const [info, url] = brandDetails[brand]
   return '<p>' + esc(info) + ' ' + link(url, 'Source') + '</p>'
@@ -2981,13 +3004,6 @@ function catalog(type, filters={}) {
     '"></div><div id="more"></div>'
   let items = [],
     displayed = 0
-  function identity(p, name, details) {
-    return btn(
-      'person.' + p.idx,
-      likeness(p, esc) + '<span><b>' + esc(name) + '</b>' + details + '</span>',
-      'athleteLink',
-    )
-  }
   let byMark
   function render(r) {
     if (isBrand)
@@ -3046,9 +3062,11 @@ function catalog(type, filters={}) {
       r.date +
       '</span><small>' +
       esc(r.place) +
-      '</small></div>' +
+      '</small></div><div class="markActions">' +
+      btn('progress.' + resultId(r), progression(r).length > 1 ? 'Compare' : 'Details', 'chip',
+        'aria-label="View ' + esc(r.name + ' · ' + r.org + ' ' + r.disc + ' · ' + r.date) + '"') +
       link(r.source) +
-      '</div>'
+      '</div></div>'
     )
   }
   loadMore = () => {
@@ -3746,6 +3764,8 @@ async function followLink() {
   if (!target) return restore('Unknown link. Try the site directory.')
   const {page,option} = target
   if(page==='athlete'&&!athletesByName.has(option))return restore('Unknown athlete.')
+  const result = page === 'progress' && lookupResult(option)
+  if (page === 'progress' && !result) return restore('Unknown record.')
   const item=page==='gear'&&gear.find(g=>g.id===option)
   if(page==='gear'&&!item)return restore('Unknown equipment.')
   if (inplay && dive.phase !== 'ready' && !scoreSaved)
@@ -3765,6 +3785,12 @@ async function followLink() {
       return setup(false, target.previousTarget)
     }
     if (page==='records') return resultsPage(option,target.filters)
+    if (page === 'progress') {
+      resultsPage(result.history ? 'Record history' : 'Leading marks', {
+        discipline: result.disc, federation: result.org, division: result.sex,
+      })
+      return openResult(result)
+    }
     if (page==='athlete') {
       resultsPage('Athletes')
       return directory.person(athletesByName.get(option))

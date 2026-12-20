@@ -3,6 +3,14 @@ import { GameHistory, route, address } from '../docs/routes.js'
 import { sites } from '../docs/world.js'
 import { communities } from '../docs/communities.js'
 import { slots } from '../docs/equipment.js'
+import { records } from '../docs/records.js'
+import { resultId, seriesId } from '../docs/progression.js'
+for (const r of records) {
+  for (const option of [resultId(r), seriesId(r)])
+    assert.deepEqual(route(address('progress', option), 0, sites), { page: 'progress', option })
+}
+for (const hash of ['#progress/aida-cwt-m/../records', '#progress/aida-cwt', '#progress/cmas-cwt-f?site=3'])
+  assert.equal(route(hash, 0, sites), null)
 for (const hash of [
   '#records',
   '#records/history',

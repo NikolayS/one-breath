@@ -11,6 +11,7 @@ const timeline = mol + 'current-cmas-and-aida-freediving-world-records'
 const cmas = 'https://www.cmas.org/'
 const cmasSea = cmas + 'media/pdf/CMAS%20OUTDOOR%20WR%20DEPTH%20SEA_01JAN2024.pdf'
 const cmasPool = cmas + 'media/pdf/CMAS%20POOL%20WR-50%20m%20POOL.pdf'
+const iceTable = cmas + 'media/pdf/CMAS%20OUTDOOR%20WR%20ICE%20DIVING_01JAN2024.pdf#page=1'
 const belgrade = cmas + 'news/cmas-world-freediving-indoor-championship-2024-1-1/amp.html'
 const athens =
   'https://www.fvas.com.ve/wp-content/uploads/2025/05/Resultados-CMAS-Freediving-Indoor-Atenas-2025.pdf'
@@ -38,6 +39,8 @@ const italy = 'Lake Anterselva, Italy'
 const siika = 'Lake Siikajärvi, Finland'
 const garda = 'Riva del Garda, Italy'
 const fipsas = 'https://fipsas.it/agonismo-subacqueo-news/'
+const garda2025 =
+  fipsas + 'apnea-news/campionati-di-apnea-outdoor-da-record-nel-blu-di-riva-del-garda-altri-quattro-primati-iridati/'
 const garda1 = fipsas + 'campionati-italiani-di-apnea-outdoor-poker-di-record-nel-blu-di-riva-del-garda/'
 const garda2 =
   fipsas + 'campionati-di-apnea-outdoor-da-record-nel-blu-di-riva-del-garda-altri-tre-primati-iridati/'
@@ -358,7 +361,32 @@ export const records = [
   ]),
   ...table('CMAS', true, [
     ['Ice DYNB · no suit', 'M', 'Olavi Paananen', 'FIN', 141, '2026-03-28', siika, finland, true],
+    [
+      'Ice DYN · no suit',
+      'M',
+      'Luca Casalini',
+      'ITA',
+      106,
+      '2026-03-07',
+      italy,
+      fipsas + 'luca-casalini-concede-il-bis-ad-anterselva-e-da-record-anche-nellapnea-dinamica-con-monopinna-sotto-i-ghiacci/',
+      true,
+    ],
+    [
+      'Ice DYNB · no suit',
+      'M',
+      'Luca Casalini',
+      'ITA',
+      106,
+      '2026-03-06',
+      italy,
+      fipsas + 'apnea-news/luca-casalini-da-record-nellapnea-dinamica-con-pinne-sotto-i-ghiacci/',
+      true,
+    ],
     ['STA', 'F', 'Heike Schwerdtner', 'GER', '9:30', '2025-11-15', buda, timeline],
+    ['Lake CWT', 'M', 'Davide Carrera', 'ITA', 103, '2025-07-20', garda, garda2025, true],
+    ['Lake CWT', 'F', 'Chiara Obino', 'ITA', 92, '2025-07-20', garda, garda2025, true],
+    ['Lake FIM', 'M', 'Paolo Frigo', 'ITA', 81, '2025-07-20', garda, garda2025, true],
     ['Lake CWTB', 'M', 'Martino Valsangiacomo', 'SUI', 93, '2025-07-19', garda, swiss],
     [
       'Lake CWTB',
@@ -418,11 +446,16 @@ export const records = [
     ['DYN', 'M', 'Mateusz Malina', 'POL', 321.43, '2022-06-15', 'Belgrade, Serbia', cmasPool],
     ['DYN', 'F', 'Mirela Kardašević', 'CRO', 275.36, '2022-06-15', 'Belgrade, Serbia', cmasPool],
     ['DNF', 'F', 'Julia Kozerska', 'POL', 210, '2022-06-12', 'Belgrade, Serbia', cmasPool],
+    ['Ice DNF · no suit', 'M', 'Arthur Guérin-Boëri', 'FRA', 105, '2022-03-08', 'Wakefield, Canada', iceTable],
     ['CWTB', 'F', 'Alenka Artnik', 'SLO', 106, '2021-09-30', 'Kaş, Türkiye', cmasSea],
     ['CWT', 'F', 'Alenka Artnik', 'SLO', 122, '2021-07-21', longIsland, cmasSea],
     ['FIM', 'F', 'Alessia Zecchini', 'ITA', 101, '2021-07-17', longIsland, cmasSea + '#page=2'],
+    ['Ice DNF', 'M', 'Arthur Guérin-Boëri', 'FRA', 120, '2021-03-25', 'Finland', iceTable],
+    ['Ice DNF · no suit', 'F', 'Johanna Nordblad', 'FIN', 103, '2021-03-18', 'Lake Öllöri, Finland', iceTable],
     ['DNF', 'M', 'Guillaume Bourdila', 'FRA', 236, '2019-06-19', 'Istanbul, Türkiye', cmasPool],
     ['STA', 'F', 'Veronika Dittes', 'AUT', '8:53.15', '2017-06-15', 'Cagliari, Italy', cmasPool],
+    ['Ice DYN', 'F', 'Valentina Cafolla', 'CRO', 125, '2017-03-12', italy, iceTable],
+    ['Ice DYN', 'M', 'Arthur Guérin-Boëri', 'FRA', 175, '2017-03-11', 'Lake Sommanen, Finland', iceTable],
     ['VWT-MF', 'M', 'Homar Leuci', 'ITA', 131, '2012-09-11', 'Soverato, Italy', cmasSea + '#page=2'],
   ]),
 ]

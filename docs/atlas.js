@@ -17,6 +17,7 @@ import { matchesSite, previewTarget, searchKey } from './destinations.js'
 import { events } from './engine.js'
 import { icon } from './icons.js'
 import { asset } from './media.js'
+import { progression, resultId } from './progression.js'
 
 // Keep the same photograph and crop across alias names and record rows.
 export function likeness(p, esc, full = false) {
@@ -66,6 +67,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
       '<small>' +
       esc([r.date, r.org, r.place, r.pending ? 'Provisional' : ''].filter(Boolean).join(' · ')) +
       '</small>' +
+      (progression(r).length > 1 ? btn('progress.' + resultId(r), 'Compare marks', 'locationTag') : '') +
       (!people && venue
         ? btn('siteInfo.' + venue.id, icon('pin', 15) + esc(venue.name), 'locationTag')
         : '') +

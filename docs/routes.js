@@ -136,7 +136,7 @@ export function address(page, option) {
     if (option.hold) query.set('hold', option.hold)
     return '#ascent?' + query
   }
-  if (page === 'athlete' || page === 'gear') return '#' + page + '/' + option
+  if (page === 'athlete' || page === 'gear' || page === 'progress') return '#' + page + '/' + option
   if (page === 'home') return '#site-' + option
   if (venues.includes(page)) return '#' + page + '-' + option
   if (singles.includes(page)) return '#' + page
@@ -180,6 +180,8 @@ export function route(hash, current, sites) {
     return { ...route('#' + key, current, sites), filters }
   }
   if (/^athlete\/[a-z0-9][a-z0-9-]{0,100}$/.test(key)) return { page: 'athlete', option: key.slice(8) }
+  if (/^progress\/(aida|cmas)-[a-z0-9-]{1,40}-[fm](?:\/[0-9]{4}[a-z0-9-]{1,105})?$/.test(key))
+    return { page: 'progress', option: key.slice(9) }
   if (/^gear\/\d{1,2}-\d{1,3}$/.test(key)) return { page: 'gear', option: key.slice(5) }
   if (singles.includes(key)) return { page: key }
   const venue = /^([a-z]+)(?:-(\d{1,3}))?$/.exec(key)

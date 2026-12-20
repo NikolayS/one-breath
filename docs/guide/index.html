@@ -14,7 +14,7 @@
     <header>
       <a class="play" href="../">Play One Breath</a><small>One Breath</small>
       <h1>Freediving field guide</h1>
-      <p>December 2026 edition · 70 sites · 568 athletes · 103 brands</p>
+      <p>December 2026 edition · 70 sites · 571 athletes · 103 brands</p>
     </header>
     <main>
       <nav id="types" aria-label="Sections"></nav>
@@ -35,13 +35,18 @@
     <script type="importmap">
       {"imports": {
         "../equipment.js": "../equipment.js?v=77",
+        "../research.js": "../research.js?v=78",
+        "../portraits.js": "../portraits.js?v=78",
+        "../records.js": "../records.js?v=78",
+        "../routes.js": "../routes.js?v=78",
+        "../progression.js": "../progression.js?v=78",
         "../world.js": "../world.js?v=60",
         "../destinations.js": "../destinations.js?v=60",
         "../field-study.js": "../field-study.js?v=60"
       }}
     </script>
     <script type="module">
-      import { data, mountGuide } from './content.js?v=5.30'
+      import { data, mountGuide } from './content.js?v=5.60'
       import { recordNotes } from '../records.js'
       mountGuide(data, recordNotes)
     </script>

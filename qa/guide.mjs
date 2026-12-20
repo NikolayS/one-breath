@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { data, mountGuide } from '../docs/guide/content.js'
-import { recordNotes } from '../docs/records.js'
+import { records, recordNotes } from '../docs/records.js'
+import { lookupResult } from '../docs/progression.js'
 
 // Inline the same page and data served on Pages so the guide also works on file://.
 const playable = data['All sites'].map((site) => site.venue)
@@ -25,6 +26,8 @@ for (const { portrait } of data.Athletes) {
   photos[portrait.file] = 'data:image/webp;base64,' + bytes.toString('base64')
 }
 assert(data.Records.some((r) => r.portrait))
+assert.equal(new Set(data.Records.map((r) => r.result)).size, records.length)
+assert(data.Records.every((r) => lookupResult(r.result)?.name === r.name))
 assert(data.Records.every((r) => !r.portrait || photos[r.portrait.file]))
 const script = '(' + mountGuide.toString() + ')(' + [data, recordNotes, photos].map(json).join(',') + ')'
 const html = read('index.html')

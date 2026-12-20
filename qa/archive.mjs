@@ -14,6 +14,7 @@ import {
   relatedPeople,
 } from '../docs/archive.js'
 import { records } from '../docs/records.js'
+import { changeFromEarlier, lookupResult, progression, resultId, seriesId } from '../docs/progression.js'
 import { brandDetails } from '../docs/research.js'
 import { brands } from '../docs/brands.js'
 import { gear } from '../docs/equipment.js'
@@ -30,7 +31,7 @@ function check(url) {
   assert(u.hostname.includes('.'))
   urls.add(url)
 }
-assert.equal(roster.length, 568)
+assert.equal(roster.length, 571)
 assert.equal(new Set(roster.map((a) => a.name)).size, roster.length)
 assert.equal(deepPools.length, 26)
 assert.equal(new Set(deepPools.map((p) => p.design.style)).size, 26)
@@ -123,7 +124,26 @@ for (const p of roster) {
 for (const m of records) {
   assert(profileOf(m.name).marks.includes(m))
   check(m.source)
+  assert.equal(lookupResult(resultId(m)), m)
+  const group = progression(m)
+  assert.equal(lookupResult(seriesId(m)), group[0])
+  assert(group.includes(m))
+  assert(group.every((r, i) => r.org === m.org && r.disc === m.disc && r.sex === m.sex &&
+    (i === 0 || r.date <= group[i - 1].date)))
+  assert.equal(changeFromEarlier(m).includes('NaN'), false)
 }
+const delta = (slug) => changeFromEarlier(lookupResult(slug))
+assert.equal(delta('aida-sta-f'), '+17 s')
+assert.equal(delta('cmas-sta-f/2025-11-15-heike-schwerdtner'), '+36.85 s')
+assert.equal(delta('cmas-4x50-f'), '0.29 s faster')
+assert.equal(delta('cmas-dyn-f/2025-05-24-mirela-kardasevic'), '+2 m')
+assert.equal(delta('cmas-dyn-f/2025-05-24-julia-kozerska'), '+2 m')
+assert.equal(delta('aida-fim-f/2026-07-21-enchante-gallardo'), 'Matched')
+assert.equal(delta('cmas-ice-dynb-no-suit-m'), '+24 m')
+assert.equal(lookupResult('cmas-ice-dnf-no-suit-f').name, 'Johanna Nordblad')
+assert.equal(lookupResult('cmas-lake-cwt-f').name, 'Chiara Obino')
+assert.equal(lookupResult('cmas-lake-cwt-f/2025-07-20-davide-carrera'), undefined)
+assert.equal(lookupResult('aida-cwt-f/2025-07-20-chiara-obino'), undefined)
 for (const b of brands) {
   const [story, url] = brandDetails[b.name]
   assert(story.length > 25 && story !== b.note)
