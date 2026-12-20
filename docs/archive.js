@@ -1,6 +1,6 @@
 import { athletes } from './athletes.js'
 import { records } from './records.js'
-import { stories, biographies } from './research.js'
+import { stories, biographies, memorials } from './research.js'
 import { guests, cygnus } from './pools.js'
 import { sites } from './world.js'
 import { portraits, photoProfiles, illustratedStories } from './portraits.js'
@@ -94,6 +94,7 @@ for (const [idx, p] of roster.entries()) {
   p.idx = idx
   p.portrait = portraits.get(p.name)
   p.story = biographies[p.name]
+  p.memorial = memorials[p.name]
   p.photoProfile = photoProfiles.get(p.name)
   p.illustratedStory = illustratedStories.has(p.name)
   p.disc = [...new Set([...p.disc.replaceAll('x50', '×50').split(', '), ...p.marks.map((r) => r.disc)])].join(

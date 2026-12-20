@@ -79,7 +79,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
       extra = p.story
     const tours = sites.filter((s) => relatedPeople(s).includes(p))
     const codes = p.disc.split(', ').filter((c) => events[c])
-    const photo = p.portrait
+    const photo = p.portrait, memorial = p.memorial
     const intro = '<div class="stack">' +
       '<div class="spread wrapRow">' + label(esc(p.country + ' · ' + p.disc)) + copyAction() + '</div>' +
       (extra ? '<p>' + esc(extra[0]) + ' ' + link(extra[1], p.illustratedStory ? 'Story and photo ↗' : 'Story') + '</p>' : '') +
@@ -89,6 +89,8 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
       'person',
       esc(p.name),
       '<div class="stack">' +
+        (memorial ? '<div><b>In memoriam · ' + esc(memorial.years) + '</b><p>' +
+          esc(memorial.note) + ' ' + link(memorial.source, 'Federation tribute') + '</p></div>' : '') +
         (photo
           ? '<div class="athleteIntro">' + likeness(p,esc,true) + intro +
             '<small class="portraitCredit">Photo · ' + link(photo.source, photo.author) +
@@ -112,7 +114,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
             p.marks.map((r) => regionRow(r, false)).join('') +
             '</div>'
           : '') +
-        (codes.length
+        (codes.length && !memorial
           ? '<div>' +
             label('Try a discipline') +
             '<div class="linkedSites">' +

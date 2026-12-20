@@ -1,6 +1,6 @@
 import { studies } from '../field-study.js'
 import { sites } from '../world.js'
-import { roster, profileOf, deepPools, fieldNote, localResults, lineLimit } from '../archive.js?v=44'
+import { roster, profileOf, deepPools, fieldNote, localResults, lineLimit } from '../archive.js?v=89'
 import { records } from '../records.js'
 import { resultId } from '../progression.js'
 import { brands } from '../brands.js'
@@ -58,6 +58,7 @@ export const data = {
       details: p.disc,
       aliases: p.alias,
       stories: [
+        ...(p.memorial ? [['In memoriam · ' + p.memorial.years, p.memorial.note, p.memorial.source]] : []),
         [p.illustratedStory ? 'Story and photo' : '', ...p.story],
         ['Featured result', p.note, p.source],
         ...(p.photoProfile ? [[p.photoProfile.category, p.photoProfile.publisher, p.photoProfile.url]] : []),

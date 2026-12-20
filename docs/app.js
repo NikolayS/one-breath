@@ -3055,7 +3055,8 @@ function resultsPage(t, filters) {
 function identity(p, name, details) {
   return btn(
     'person.' + p.idx,
-    likeness(p, esc) + '<span><b>' + esc(name) + '</b> ' + details + '</span>',
+    likeness(p, esc) + '<span><b>' + esc(name) + '</b> ' +
+      (p.memorial ? '<small>' + esc(p.memorial.years) + '</small> ' : '') + details + '</span>',
     'athleteLink',
   )
 }
@@ -3159,7 +3160,7 @@ function catalog(type, filters={}) {
       return btn(
         'person.' + r.idx,
         likeness(r, esc) + '<span class="portraitTitle"><small>' +
-          esc(r.country) + '</small><b>' + esc(r.name) + '</b></span>',
+          esc(r.country + (r.memorial ? ' · ' + r.memorial.years : '')) + '</small><b>' + esc(r.name) + '</b></span>',
         'portraitCard',
       )
     if (isAthlete)

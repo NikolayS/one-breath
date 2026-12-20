@@ -650,6 +650,13 @@ export const brandDetails = {
     'https://yazbeck.com/about-us/',
   ],
 }
+export const memorials = {
+  'Andrey Matveenko': {
+    years: '1980–2025',
+    note: 'Andrey taught hundreds of people around the world to freedive. His fellow divers remember him as a caring friend who was always ready to help.',
+    source: 'https://freediving.ru/ushyol-iz-zhizni-andrej-matveenko/',
+  },
+}
 export const biographies = {
   'Alexey Molchanov': [
     'Molchanov followed his mother Natalia into freediving as a teenager. His first world record came in a pool in 2008, when he covered 250 m with a monofin.',
@@ -920,8 +927,8 @@ export const biographies = {
     'https://www.deeperblue.com/julia-kozerska-aleksandr-maksimov-take-overall-top-spots-at-aida-pool-world-championship/',
   ],
   'Andrey Matveenko': [
-    'Matveenko’s monofin dive in Honduras in 2023 broke an 11-year streak. He was the first man since 2012 besides Alexey Molchanov to set a constant weight world record.',
-    'https://www.molchanovs.com/blogs/latest/2026-cmas-world-championship-freediving-depth',
+    'At the 2023 CMAS World Championships in Roatán, Andrey set a constant weight world record with a 134 m monofin dive. His dive lasted 3 minutes and 59 seconds.',
+    'https://ruf.ru/obituary-of-master-of-sports-of-international-class-andrey-matveenko.html',
   ],
   'Lena Balta': [
     'Balta made her competition debut at Vertical Blue in 2011. Five years later she returned to the same event and set a Serbian free immersion record with a 61 m dive.',
