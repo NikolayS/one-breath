@@ -17,7 +17,7 @@ import { FrameBudget } from './performance.js'
 import * as T from './assets/three.module.min.js'
 import { Sea, V, group, mesh, cyl, ell, cube, line, randGen } from './ocean.js'
 import { entryCloud, surfaceSpray } from './effects.js'
-import { Athlete, strokePose } from './diver.js'
+import { Athlete, strokePose, stowFins } from './diver.js'
 import { chamber, reefGarden } from './architecture.js'
 import { landmarks } from './landmarks.js'
 import { bahamas } from './sandfall.js'
@@ -119,7 +119,7 @@ function poolMotion(d, root, lane, t, ready) {
           ? smooth(d.wallTime / 0.82)
           : 0
   const bodyLift = Math.max(floating, 1 - entering)
-  const z = d.sta ? 0 : lap * (along * 0.948 - 23.7 + (d.laps ? 0 : 0.6 * (1 - smooth(along / 2))))
+  const z = d.sta ? -23.1 : lap * (along * 0.948 - 23.7 + (d.laps ? 0 : 0.6 * (1 - smooth(along / 2))))
   const y = mix(-1.23 + 0.055 * sin(d.cycle * PI * 2), -0.33 + 0.043 * sin(t * 0.87), bodyLift)
   root.position.set(lane + 0.06 * sin(t), y, z)
   root.rotation.order = 'YXZ'
@@ -567,7 +567,7 @@ export function releaseTree(scene, retained = null) {
   for (let t of tex) t.dispose()
 }
 export class DiveScene {
-  constructor(host, dive, state) {
+  constructor(host, dive, state, previous = null) {
     this.dive = dive
     this.state = state
     this.host = host
@@ -575,7 +575,7 @@ export class DiveScene {
     this.scene = new T.Scene()
     this.camera = new T.PerspectiveCamera(52, 1, 0.022, 160)
     this.renderer = sharedRenderer()
-    host.prepend(renderer.domElement)
+    if (!previous) host.prepend(renderer.domElement)
     this.sea = new Sea(this.scene, dive.site)
     if (!dive.pool && !dive.site.indoor)
       this.sea.u.dusk.value = state.lighting === 'Low light' ? 1 : state.lighting === 'Dusk' ? 0.53 : dive.site.weather?.day === 0 ? 0.91 : 0
@@ -585,7 +585,11 @@ export class DiveScene {
     this.pitch = 0
     this.distance = 1
     this.alpha = 0
-    this.budget = new FrameBudget(host, state)
+    this.kitView = previous?.kitView || 0
+    this.budget = previous?.budget || new FrameBudget(host, state)
+    if (previous) {
+      for (const key of ['time', 'yaw', 'pitch', 'distance', 'arrivalTime', 'previousView']) this[key] = previous[key]
+    }
     if (dive.pool) {
       poolScene(this)
       if (dive.race) this.rival = new Athlete(this.scene, this.sea, dive.race.ghost.gear)
@@ -620,8 +624,9 @@ export class DiveScene {
       this.returnTag = mesh(this.player.root, this.tag.geometry, this.tag.material)
       this.returnTag.rotation.x = 0.23
     }
-    this.horizon = new Horizon(this)
-    if (host.id === 'game') {
+    if (dive.gear.stowed) this.parked = stowFins(this)
+    this.horizon = new Horizon(this, previous?.horizon)
+    if (!previous && host.id === 'game') {
       this.opening = true
       host.classList.add('awaitScenery')
     }
@@ -672,6 +677,11 @@ export class DiveScene {
     const t = this.time,
       depth = d.depth,
       pool = d.pool
+    this.parked?.(t, depth)
+    if (!this.framing) {
+      const showKit = this.parked && !pool && d.phase === 'ready' && !d.drift && !this.state.view
+      this.kitView = this.state.motion ? clamp((this.kitView || 0) + (showKit ? .74 : -.82) * dt) : Number(!!showKit)
+    }
     const water = waterline(d)
     const { ready, surface, rising, air, shot, depart } = water
     const slipped = smooth(d.t / 2.13),
@@ -1106,21 +1116,31 @@ export class DiveScene {
       mix(anchor.y, 0.134 + bob + 0.173 * arrival - 0.106*rest, follow),
       anchor.z - 0.34*rest,
     )
+    // Ease out to include the fin pockets on the near side of the buoy.
+    // Retain manual orbit and zoom, then settle back for the final breath.
+    const kit = !d.drift && !this.state.view ? smooth(this.kitView || 0) * follow : 0
+    // The pier at La Jolla Shores puts the lens broadside to the swimmer.
+    // Pull farther back there instead of turning away from the shoreline.
+    const shore = d.site.id === 31
+    const sideOn = shore ? 1 - rest : 0
+    center.x -= kit * (wide ? .18 : .2 + .13 * rest + .09 * sideOn)
+    center.z += kit * (rest * (wide ? .1 : .3) + sideOn * (wide ? .34 : .49))
+    const pullback = wide ? .31 + Math.max(0, 1.48 / cam.aspect - 1) : .42 + .44 * rest + .36 * sideOn
     const chase = this.state.view === 1
     const dist =
       mix(chase ? 2.72 : 2.07 + .98 * arrival, wide ? 1.78 : 2.05, finish) *
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
-      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86))
+      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback)
     // Keep the curved seawall and the tower in the same portrait shot.
-    const coastAngle = d.site.id === 31 ? -shoresView(d.target).base - (wide ? .28 : .06) :
+    const coastAngle = shore ? -shoresView(d.target).base - (wide ? .28 : .06) :
       d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest -
-      0.346 * arrival
+      0.346 * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest)
     const above = V(
       center.x + sin(orbit) * dist,
-      clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + 0.196 * arrival + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
+      clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
     const aim = target.lerp(center, shot)
@@ -1158,14 +1178,20 @@ export class DiveScene {
     cam.updateProjectionMatrix()
     cam.lookAt(aim)
   }
-  dispose() {
+  refit(next) {
+    const replacement = new DiveScene(this.host, next, this.state, this)
+    this.dispose(true)
+    return replacement
+  }
+  dispose(keepCanvas = false) {
     this.sea.portraitReady = null
     if (this.opening) this.host.classList.remove('awaitScenery')
     this.strata?.dispose()
     this.horizon.dispose()
-    this.budget.dispose()
+    if (!keepCanvas) this.budget.dispose()
     releaseTree(this.scene)
     this.renderer.renderLists.dispose()
+    if (keepCanvas) return
     const c = this.renderer.domElement
     c.onpointerdown =
       c.onpointerup =

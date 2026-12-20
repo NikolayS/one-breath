@@ -43,6 +43,10 @@ The time of each public reading is shown in UTC. An estimate displays the time y
 
 ## Swim at the surface
 
+[Join the buoy at Cenote Angelita](https://nikolays.github.io/one-breath/#surface-2). Before **Take one breath**, tap **Depth & fins** or press **D** to change the target or discipline. You can stay reclined. Choose bifins, a monofin or no fins, then pick a model you own. Removing fins clips them to the buoy. The dive line, plate, stroke and equipment update together. A different target or discipline on a World tour stage starts a training dive.
+
+During a surface swim you can plan a change and select **Return to buoy & apply**. The swimmer returns for the gear before the switch. In the competition pool, use **Dive & fins** for distance or time and collect gear at the wall.
+
 Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
 
 Choose **Leave buoy** at any depth venue or **Free swim** in the competition pool. Hold **Swim** and slide your thumb left or right to steer. Dragging across the water turns the same way in both cameras. On a keyboard, hold **W** or **Space** and steer with **A** and **D**. Use **Back to buoy** or **T** to return. The dive clock, reserve and points stay unchanged.
@@ -134,6 +138,7 @@ The 4X uses a hand-built mesh based on [Molchanovs’ regular Carbon model](http
 
 | Control     | Action                                                         |
 | ----------- | -------------------------------------------------------------- |
+| D           | Change the next dive at the buoy or pool wall.                 |
 | Space       | Start the final breath. Tap for a stroke or hold to swim.     |
 | E           | Equalize at the gold gauge or respond to a static judge check. |
 | T           | Take the tag and turn, push off the wall, or end a swim early. |

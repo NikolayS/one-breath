@@ -1,3 +1,4 @@
+import { SurfacePlan, planEditor } from './at-buoy.js'
 import { SurfaceSwim } from './drift.js'
 import { prepareDiver, beatPhase, breathingRate, stateLabel } from './vitals.js'
 import { watchPlay } from './play-focus.js'
@@ -938,6 +939,7 @@ floaters()
 const views = ['Track', 'Chase', 'First person', 'Broadcast']
 const keycap = (x) => '<kbd>' + x + '</kbd>'
 const controls = [
+  ['D', 'Change your target and fins while preparing. In free swim, return to the buoy or wall to apply the change.'],
   ['R', 'Recline at the buoy. Press again to sit up, or take one breath to return upright and start the dive.'],
   [
     'Swim',
@@ -1026,6 +1028,60 @@ function setHold(value) {
   held = value
   if (inplay) $('#thrust')?.classList.toggle('pressed', held)
 }
+function editAtSurface() {
+  if (!scene || paused || dive.phase !== 'ready' || dive.drift?.returning || dive.changing || scene.framing) return
+  powerUp()
+  planEditor(new SurfacePlan(dive, state), { show, sheet, select, icon, esc }, plan => {
+    if (plan.current !== dive || dive.phase !== 'ready') return
+    close()
+    if (!dive.drift) return applyAtSurface(plan)
+    // The swimmer must reach the equipment before changing what is worn.
+    dive.pendingPlan = plan
+    freeSwim()
+  })
+}
+
+async function applyAtSurface(plan) {
+  const before = dive
+  if (plan.current !== before || before.changing) return
+  const change = plan.build()
+  if (!change) return
+  const { next, changes } = change
+  before.changing = true
+  powerUp()
+  try {
+    if (next.pool && !next.sta && state.race !== 'Solo') {
+      const { Race } = await import('./race.js')
+      if (dive !== before) return
+      next.race = new Race(next, state.race, state.logs)
+    }
+    // The bottom, line, tags, rival, fins and stroke controller all depend
+    // on this plan. Commit the replacement together on the same canvas.
+    scene = scene.refit(next)
+    dive = next
+    Object.assign(state, changes)
+    if (!next.sta && simRate > 4) simRate = 1
+    setText('rate', simRate + '×')
+    game.querySelector('.underInfo').textContent =
+      (next.opts.mode === 'Competition' ? next.rules.name : next.opts.mode) + ' · ' + next.code + ' · ' + pretty(next.code, next.target)
+    game.querySelector('.program')?.remove()
+    game.querySelector('.viewfinder')?.remove()
+    bindDiveView()
+    save()
+    drawHud()
+    onAir()
+    const changedFins = next.gear.stowed?.id !== before.gear.stowed?.id || next.e.style !== before.e.style
+    const item = changedFins && gear.find(g => g.id === next.gear.stowed?.id)
+    const target = next.code + ' · ' + pretty(next.code, next.target)
+    notify(item ? item.name + (next.pool ? ' left at the wall' : ' clipped to the buoy') :
+      changedFins && plan.fins ? target + ' · ' + plan.fins.name : target)
+  } catch (error) {
+    console.error(error)
+    notify('Couldn’t change the dive. Please try again.')
+  } finally {
+    before.changing = false
+  }
+}
 function freeSwim() {
   if (!scene || dive.phase !== 'ready') return
   powerUp()
@@ -1042,7 +1098,7 @@ function freeSwim() {
   drawHud()
 }
 function powerDown() {
-  if (!inplay || paused || dive.finished || held) return
+  if (!inplay || paused || dive.finished || dive.changing || sheet.open || held) return
   if (dive.drift) return setHold(!dive.drift.returning)
   const starting=dive.phase==='ready'
   if (dive.phase === 'ready') {
@@ -1218,37 +1274,7 @@ async function start(floating = false) {
       if (thrust.dataset.steer !== direction) thrust.dataset.steer = direction
     },
   })
-  onAir = broadcastDisplay(scene)
-  game.querySelector('.broadcastSwitch').onclick = () =>
-    setCamera(state.view === 3 ? scene.previousView || 0 : 3)
-  cameraControls = bindCamera(scene, {
-    freeze: () => {
-      if (dive.drift) powerUp()
-    },
-    canMove: () => !!dive.drift || state.view === 0 || (state.view !== 3 && dive.phase === 'ready'),
-    canShoot: () => dive.phase === 'ready' && !paused,
-  })
-  acc = 0
-  lastFrame = performance.now()
-  lastPrompt = '!!'
-  hudPhase = hudPrep = ''
-  for (let i = 0; i <= 10; i++)
-    $('#ruler').insertAdjacentHTML(
-      'beforeend',
-      '<span style="top:' +
-        i * 10 +
-        '%">' +
-        (i % 2 ? '' : dive.sta ? clock((dive.target * i) / 10) : Math.round((dive.target * i) / 10)) +
-        '</span>',
-    )
-  const band = dive.thermal
-  if (band && band.top < dive.target) {
-    const mark = document.createElement('i')
-    mark.className = 'thermalBand' + (band.change > 0 ? ' warm' : '')
-    mark.style.top = (100 * band.top) / dive.target + '%'
-    mark.style.bottom = Math.max(0, 100 * (1 - band.bottom / dive.target)) + '%'
-    $('#ruler').append(mark)
-  }
+  bindDiveView()
   if (floating === true) freeSwim()
   frame = requestAnimationFrame(loop)
   focusBindings = new AbortController()
@@ -1265,6 +1291,36 @@ async function start(floating = false) {
     },
   })
 }
+function bindDiveView() {
+  onAir = broadcastDisplay(scene)
+  game.querySelector('.broadcastSwitch').onclick = () =>
+    setCamera(state.view === 3 ? scene.previousView || 0 : 3)
+  cameraControls = bindCamera(scene, {
+    freeze: () => {
+      if (dive.drift) powerUp()
+    },
+    canMove: () => !!dive.drift || state.view === 0 || (state.view !== 3 && dive.phase === 'ready'),
+    canShoot: () => dive.phase === 'ready' && !paused,
+  })
+  acc = 0
+  lastFrame = performance.now()
+  lastPrompt = '!!'
+  hudPhase = hudPrep = ''
+  const ruler = $('#ruler')
+  ruler.replaceChildren($('#index'))
+  for (let i = 0; i <= 10; i++)
+    ruler.insertAdjacentHTML('beforeend', '<span style="top:' + i * 10 + '%">' +
+      (i % 2 ? '' : dive.sta ? clock((dive.target * i) / 10) : Math.round((dive.target * i) / 10)) +
+      '</span>')
+  const band = dive.thermal
+  if (band && band.top < dive.target) {
+    const mark = document.createElement('i')
+    mark.className = 'thermalBand' + (band.change > 0 ? ' warm' : '')
+    mark.style.top = (100 * band.top) / dive.target + '%'
+    mark.style.bottom = Math.max(0, 100 * (1 - band.bottom / dive.target)) + '%'
+    ruler.append(mark)
+  }
+}
 function loop(ts) {
   if (!inplay || paused || !scene) return
   const elapsed = Math.max(0, (ts - lastFrame) / 1000),
@@ -1275,7 +1331,7 @@ function loop(ts) {
     dive.rest = clamp((dive.rest || 0) + shift)
     prepareDiver(dive, dt)
   }
-  if (dive.drift && dt > 0 && !scene.framing) {
+  if (dive.drift && dt > 0 && !scene.framing && modal !== 'surfacePlan') {
     const s = dive.drift
     scene.yaw = s.advance(dt, held, scene.yaw)
     if (s.done) {
@@ -1284,6 +1340,7 @@ function loop(ts) {
       scene.reset()
       hudPrep = ''
       share('surface',dive.site.id,true)
+      if (dive.pendingPlan) applyAtSurface(dive.pendingPlan)
     }
   }
   const atSurface = dive.phase === 'ready' || dive.phase === 'count' || dive.phase === 'protocol'
@@ -1511,7 +1568,7 @@ function drawHud() {
             ? 'Level with pacer'
             : Math.abs(delta).toFixed(1) + ' m ' + (delta > 0 ? 'ahead' : 'behind'),
     )
-  }
+  } else if (pool) setText('paceInfo', '')
   setText('rate', (protocol || count ? 1 : simRate) + '×')
   const rateButton = $('#rate').parentElement
   if (rateButton.disabled !== (protocol || count)) rateButton.disabled = protocol || count
@@ -1783,7 +1840,13 @@ function drawHud() {
         ' m · Buoy ' + metres + ' m'
       : metres + (pool ? ' m from start' : ' m from buoy'))
   }
-  const message = title ? '<b>' + title + '</b><small>' + hint + '</small>' : ''
+  const edit = ready && !away?.returning && !d.changing
+  const planLabel = pool ? 'Dive & fins' : 'Depth & fins'
+  const plan = edit ? btn('surfacePlan',
+    icon('sliders', 17) + '<span>' + planLabel + '</span><b>' + d.code + ' · ' + pretty(d.code, d.target) +
+      '</b>' + icon('down', 16), 'planButton', 'aria-haspopup="dialog"' + (away ? '' : ' aria-keyshortcuts="D"')) : ''
+  const message = edit ? plan + '<small>' + (away ? title + ' · ' : '') + hint + '</small>' :
+    title ? '<b>' + title + '</b><small>' + hint + '</small>' : ''
   if (message !== lastPrompt) {
     $('#trainer').innerHTML = message
     lastPrompt = message
@@ -1873,6 +1936,7 @@ function gameAction(a, b) {
     return navigate('log')
   }
   if (paused || dive.finished) return
+  if (a === 'surfacePlan') return editAtSurface()
   if (a === 'detach') return freeSwim()
   if (a === 'cruise' && dive.drift && !dive.drift.returning) {
     dive.drift.cruise = !dive.drift.cruise
@@ -1911,7 +1975,8 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
-  if (!scene || dive.finished) return
+  if (!scene || dive.finished || modal === 'surfacePlan' || dive.changing) return
+  if (k === 'Space' && e.target.matches?.('.planButton:focus-visible')) return
   if (!paused && cameraControls?.key(e)) return
   if (k === 'KeyP' || k === 'Escape') {
     e.preventDefault()
@@ -1934,6 +1999,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (e.repeat) return
+  if (k === 'KeyD' && !dive.drift) editAtSurface()
   if (k === 'KeyG' && dive.drift) gameAction('cruise')
   if (k === 'KeyE') dive.equalize()
   if (k === 'KeyQ') dive.chargeFill()

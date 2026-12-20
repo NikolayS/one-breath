@@ -1,0 +1,162 @@
+import { Dive, events, range, clamp, pretty } from './engine.js'
+import { gear, loadout } from './equipment.js'
+import { strokeControl } from './glide.js'
+
+const finSlot = code => ({ bi: 0, mono: 1 }[events[code].style] ?? -1)
+const finName = item => item.brand + ' · ' + item.name
+const tags = ['Bifins', 'Monofin', 'No fins']
+const barefoot = {
+  CNF: 'Breaststroke and glide',
+  FIM: 'Hand over hand on the line',
+  NLT: 'Sled down, lift bag up',
+  SKA: 'Stone descent and team haul',
+  DNF: 'Underwater breaststroke',
+  STA: 'Stationary at the surface',
+}
+const units = code => code === 'STA' ? 'Time' : events[code].pool ? 'Distance' : 'Depth'
+
+// The editor is a draft. The running dive, the profile and the gear on the
+// float all stay intact until the new scene can take over.
+export class SurfacePlan {
+  constructor(dive, state) {
+    this.current = dive
+    this.state = state
+    this.code = dive.code
+    this.target = dive.target
+    this.equipped = [...state.equipped]
+    this.available = gear.filter(g => g.s < 2 && state.owned.includes(g.id))
+    this.disciplines = Object.keys(events).filter(k => !!events[k].pool === dive.pool)
+    this.targets = new Map([[units(this.code), events[this.code].speedEvent ? undefined : this.target]])
+  }
+  get limits() {
+    return range(this.code, this.current.site.limit)
+  }
+  get slot() {
+    return finSlot(this.code)
+  }
+  get fins() {
+    return this.available.find(g => g.s === this.slot && g.id === this.equipped[this.slot])
+  }
+  get changed() {
+    const d = this.current
+    return d.code !== this.code || d.target !== this.target ||
+      (this.slot >= 0 && this.equipped[this.slot] !== this.state.equipped[this.slot])
+  }
+  get leaveTour() {
+    return this.current.opts.mode === 'World tour' &&
+      (this.code !== this.current.code || this.target !== this.current.target)
+  }
+  aim(value, remember = true) {
+    const [lo, hi, step] = this.limits
+    if (!Number.isFinite(value)) return
+    this.target = clamp(lo + Math.round((value - lo) / step) * step, lo, hi)
+    if (remember && lo !== hi) this.targets.set(units(this.code), this.target)
+  }
+  discipline(code) {
+    if (!this.disciplines.includes(code) || this.code === code) return
+    this.code = code
+    this.aim(this.targets.get(units(code)) ?? this.limits[3], false)
+  }
+  wear(slot) {
+    if (this.slot === slot || ![-1, 0, 1].includes(slot)) return
+    this.discipline((this.current.pool ? ['DYNB', 'DYN', 'DNF'] : ['CWTB', 'CWT', 'CNF'])[slot < 0 ? 2 : slot])
+  }
+  equip(id) {
+    if (this.available.some(g => g.s === this.slot && g.id === id)) this.equipped[this.slot] = id
+  }
+  get stowed() {
+    const d = this.current
+    const oldSlot = finSlot(d.code)
+    const old = this.state.equipped[oldSlot]
+    if (oldSlot >= 0 && this.fins?.id !== old) {
+      const { fin, finModel, finVariant, livery } = d.gear
+      return { id: old, mono: oldSlot === 1, fin, finModel, finVariant, livery }
+    }
+    return d.gear.stowed?.id === this.fins?.id ? undefined : d.gear.stowed
+  }
+  build() {
+    const d = this.current
+    if (d.phase !== 'ready' || d.drift || !this.changed) return null
+    const equipped = [...this.state.equipped]
+    if (this.slot >= 0) equipped[this.slot] = this.fins.id
+    const changes = { code: this.code, target: this.target, equipped }
+    if (this.leaveTour) Object.assign(changes, { tour: -1, mode: 'Training' })
+    const { perks } = loadout({ ...this.state, equipped }, events[this.code])
+    const stowed = this.stowed
+    if (stowed) perks.stowed = stowed
+    const next = new Dive({ ...d.opts, ...changes, perks })
+    for (const key of ['rest', 'reclining', 'surfaceWork', 'breathOffset', 'bpm', 'heartBeat', 'heartPhase'])
+      next[key] = d[key]
+    next.strokes = strokeControl(next)
+    return { next, changes }
+  }
+}
+
+export function planEditor(plan, ui, commit) {
+  const { show, sheet, select, icon, esc } = ui
+  const d = plan.current
+  const mount = d.pool ? 'wall' : 'buoy'
+  show('surfacePlan', 'Next dive',
+    '<div class="atBuoy">' +
+    '<label>Discipline' + select('planDiscipline', plan.disciplines.map(code =>
+      [code, code + ' · ' + events[code].name.split(' · ')[0]]), plan.code, 'Discipline') + '</label>' +
+    '<div class="planTarget"><div class="spread"><strong id="planUnits"></strong>' +
+    '<div class="row"><button id="lessDepth" aria-label="Decrease target">−</button>' +
+    '<output for="lineLength" id="planAim"></output><button id="moreDepth" aria-label="Increase target">+</button></div></div>' +
+    '<input type="range" id="lineLength" aria-labelledby="planUnits">' +
+    '<div class="spread sub" id="planEnds"></div></div>' +
+    '<div role="group" aria-label="Fin type" class="finChoice">' +
+    tags.map((name, i) => '<button data-slot="' + (i === 2 ? -1 : i) + '">' + name + '</button>').join('') +
+    '</div><div id="planKit"></div><div id="planNote" aria-live="polite"></div>' +
+    '<button id="setPlan" class="primary full"></button></div>')
+  sheet.classList.add('surfacePlan')
+  const q = id => sheet.querySelector('#' + id)
+  const slider = q('lineLength')
+  const submit = q('setPlan')
+  function update() {
+    const [lo, hi] = plan.limits
+    slider.value = plan.target
+    const goal = pretty(plan.code, plan.target)
+    slider.setAttribute('aria-valuetext', goal)
+    q('planAim').textContent = goal
+    q('moreDepth').disabled = plan.target >= hi
+    q('lessDepth').disabled = plan.target <= lo
+    const stored = plan.stowed
+    const parked = plan.available.find(g => g.id === stored?.id)
+    const note = parked
+      ? parked.name + (d.pool ? ' · At the pool wall' : ' · Clipped to the buoy')
+      : events[plan.code].desc
+    q('planNote').textContent = plan.leaveTour ? 'This changes a World tour stage. The new dive will count as training.' : note
+    submit.disabled = !plan.changed
+    submit.textContent = d.drift ? 'Return to ' + mount + ' & apply' :
+      plan.leaveTour ? 'Switch to training' : 'Apply · ' + plan.code + ' · ' + goal
+  }
+  function refresh() {
+    const [lo, hi, step] = plan.limits
+    q('planDiscipline').value = plan.code
+    q('planUnits').textContent = 'Target ' + units(plan.code).toLowerCase()
+    Object.assign(slider, { min: lo, max: hi, step })
+    slider.hidden = q('planEnds').hidden = lo === hi
+    q('planEnds').innerHTML = '<span>' + pretty(plan.code, lo) + '</span><span>' + pretty(plan.code, hi) + '</span>'
+    for (const b of sheet.querySelectorAll('[data-slot]'))
+      b.setAttribute('aria-pressed', String(+b.dataset.slot === plan.slot))
+    const options = plan.available.filter(g => g.s === plan.slot)
+    const item = plan.fins
+    q('planKit').innerHTML = !item
+      ? '<div>' + icon('water', 19) + '<span>' + barefoot[plan.code] + '</span></div>'
+      : options.length === 1
+        ? '<div>' + icon('fin', 19) + '<span>' + esc(finName(item)) + '</span></div>'
+        : select('planModel', options.map(g => [g.id, finName(g)]), item.id, 'Fin model')
+    if (q('planModel')) q('planModel').onchange = e => { plan.equip(e.target.value); update() }
+    update()
+  }
+  for (const button of sheet.querySelectorAll('[data-slot]'))
+    button.onclick = () => { plan.wear(+button.dataset.slot); refresh() }
+  q('planDiscipline').onchange = e => { plan.discipline(e.target.value); refresh() }
+  const aim = value => { plan.aim(value); update() }
+  slider.oninput = () => aim(slider.valueAsNumber)
+  q('lessDepth').onclick = () => aim(plan.target - plan.limits[2])
+  q('moreDepth').onclick = () => aim(plan.target + plan.limits[2])
+  submit.onclick = () => { if (plan.changed) commit(plan) }
+  refresh()
+}

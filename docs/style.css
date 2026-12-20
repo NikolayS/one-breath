@@ -4652,3 +4652,87 @@ header nav [data-do="shop"].active:after { content:none }
   #costRate { display: block; font-size: 11px; color: var(--aqua); }
   #hud .resource { width: 142px; }
 }
+
+/* Change the next dive without leaving the live water view. */
+#hud.ready #trainer { width: min(95vw, 650px); }
+#trainer .planButton {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 6px 14px;
+  gap: 9px;
+  background: linear-gradient(112deg, #043747ed, #032032ed);
+  box-shadow: 0 3px 16px #00132445;
+  border: 1px solid #71efe696;
+  border-radius: 14px;
+  color: var(--aqua);
+  font-size: 15px;
+}
+#trainer .planButton b {
+  font-size: 16px;
+  color: white;
+  border-left: 1px solid #a7e6e957;
+  padding-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#trainer .planButton:hover { background: #064a5b; border-color: var(--aqua); }
+#sheet.surfacePlan {
+  margin: auto auto max(14px, env(safe-area-inset-bottom));
+  width: min(calc(100vw - 20px), 444px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-bottom));
+  background: linear-gradient(142deg, #0a3446fa, #041929fc 70%);
+}
+#sheet.surfacePlan::backdrop {
+  background: linear-gradient(#00152728, #001321ac);
+  backdrop-filter: none;
+}
+.surfacePlan .modal { padding: 18px 21px 21px; }
+.surfacePlan .modal > div:first-child { margin-bottom: 12px; }
+.surfacePlan h2 { font-size: 25px; }
+.atBuoy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.atBuoy label, .planTarget strong { font-weight: 700; font-size: 14px; color: #c3dce6; }
+.atBuoy select { display: block; font-size: 16px; font-weight: 650; color: white; width: 100%; }
+.atBuoy label select { margin-top: 6px; }
+.planTarget .row { gap: 5px; }
+.planTarget button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #57798a;
+  background: #103247;
+  font-size: 24px;
+  font-weight: 550;
+}
+#planAim {
+  min-width: 84px;
+  color: var(--aqua);
+  font-weight: 800;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+#lineLength { margin: 0; height: 36px; vertical-align: middle; }
+#planEnds { font-size: 12px; color: var(--muted); }
+.finChoice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #011729; border-radius: 14px; }
+.finChoice button { height: 42px; border-radius: 11px; font-size: 15px; }
+.finChoice button[aria-pressed=true] { background: var(--aqua); color: var(--ink); }
+#planKit > div { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 700; }
+#planKit svg { color: var(--aqua); }
+#planNote { font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: -7px; }
+#setPlan { min-height: 48px; font-size: 16px; }
+#setPlan:disabled { background: #335567; color: #c5e1ea; opacity: .82; }
+@media (max-width: 380px) {
+  #trainer .planButton { font-size: 14px; gap: 6px; padding-inline: 9px; }
+  #trainer .planButton b { font-size: 14px; padding-left: 7px; }
+  .surfacePlan .modal { padding: 14px; }
+  .finChoice button, .planTarget strong { font-size: 13px; }
+  #planAim { min-width: 69px; font-size: 21px; }
+}
+@media (max-height: 570px) and (min-width: 650px) {
+  #sheet.surfacePlan { width: min(94vw, 770px); }
+  .atBuoy { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
+  .planTarget { grid-column: 1; grid-row: 2 / 4; }
+  .finChoice { align-self: end; }
+  #setPlan { grid-column: 1 / -1; }
+  .surfacePlan .modal { padding: 12px 18px; }
+  .surfacePlan .modal > div:first-child { margin-bottom: 4px; }
+}

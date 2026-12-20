@@ -547,11 +547,15 @@ void main(){
 // and reflect just the two swimmers, rig and float into a smaller target.
 // Below water the normal scene goes straight to the back buffer.
 export class Horizon {
-  constructor(world) {
+  constructor(world, previous) {
     const id = world.dive.site.id
     const [front, back] = shoreViews(id)
     const loader = new T.TextureLoader()
-    const loadStrip = (row, flag) => {
+    // Refitting at this site keeps the decoded shoreline. The new
+    // material owns its texture handles even after the old scene closes.
+    const ready = flag => previous?.texture[flag].value || 0
+    const loadStrip = (row, flag, channel) => {
+      if (ready(flag)) return previous[channel].clone()
       const map = loader.load(asset(row.path), () => {
         if (this.disposed) return
         this.texture[flag].value = 1
@@ -561,10 +565,10 @@ export class Horizon {
       map.generateMipmaps = false
       return map
     }
-    this.image = loadStrip(front, 'loaded')
-    this.outlook = loadStrip(back, 'offshore')
+    this.image = loadStrip(front, 'loaded', 'image')
+    this.outlook = loadStrip(back, 'offshore', 'outlook')
     if (forestSites.includes(id)) {
-      this.canopy = loadStrip({ path: 'assets/canopy.webp' }, 'forest')
+      this.canopy = loadStrip({ path: 'assets/canopy.webp' }, 'forest', 'canopy')
       this.canopy.generateMipmaps = true
       this.canopy.minFilter = T.LinearMipmapLinearFilter
     }
@@ -579,11 +583,11 @@ export class Horizon {
       coast: { value: this.image },
       outlook: { value: this.outlook },
       leaves: { value: this.canopy || this.image },
-      forest: { value: 0 },
+      forest: { value: ready('forest') },
       shoreRadius: { value: bankRadius(id) },
       forecast: { value: new T.Vector2(wx.cover, wx.rain) },
-      loaded: { value: 0 },
-      offshore: { value: 0 },
+      loaded: { value: ready('loaded') },
+      offshore: { value: ready('offshore') },
       pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },

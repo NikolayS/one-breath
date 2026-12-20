@@ -2,9 +2,11 @@ import { waterline, signals, duckDive } from './surface.js'
 import { restPhase, recoveryPhase } from './vitals.js'
 import { Suit } from './suit.js'
 import { articulate, limb } from './articulation.js'
-import { accessories, finBoot } from './hardware.js'
+import { accessories, batch, finBoot } from './hardware.js'
 import * as T from './assets/three.module.min.js'
-import { group, mesh } from './ocean.js'
+import { Monofin } from './monofin.js'
+import { compactFloat } from './float-fit.js'
+import { group, mesh, line } from './ocean.js'
 import { smooth, pinchAmount } from './engine.js'
 const { sin, cos, PI } = Math
 function grid(rows, cols) {
@@ -96,6 +98,58 @@ class Bifin {
     }
     for (const data of [this.geo.attributes, left, right])
       data.position.needsUpdate = data.normal.needsUpdate = true
+  }
+}
+
+// Use the same blade cuts and foot pockets as the worn pair. A short
+// keeper through the heels hangs them beside the resting hand.
+export function stowFins(world) {
+  const { dive, sea } = world
+  const kit = dive.gear.stowed
+  const compact = compactFloat(dive.gear)
+  const mount = dive.pool ? group(world.scene, -.72, .06, -24.85) :
+    group(world.buoy, compact ? .065 : .035, compact ? .092 : .142, compact ? .427 : .720)
+  // Hang the blades off the forward ring, away from the shoulder
+  // and the arm sweep at the start of a duck dive.
+  if (!dive.pool) mount.rotation.y = .04
+  const hook = group(mount)
+  const keeper = sea.mat(0x111923, .46)
+  const steel = sea.mat(0xc6dae5, .98, .26)
+  const webbing = sea.mat(kit.fin || 0x55efdd, .47)
+  const back = dive.pool ? -.15 : compact ? -.08 : -.115
+  const eye = dive.pool ? 0 : compact ? -.062 : -.03
+  if (!dive.pool && compact) {
+    line(hook, keeper, .008, [[eye-.016,-.02,back-.035],[eye,-.016,back],[eye+.016,-.02,back-.035]])
+    line(hook, steel, .004, [[eye-.012,-.021,back],[eye,-.036,back+.012],[eye+.012,-.021,back]])
+  }
+  line(hook, steel, .005, [
+    [eye-.008,-.037,back], [eye-.014,-.014,back-.009], [eye*.53,.013,back*.55],
+    [-.016,.024,-.021], [0,.02,.01], [.016,.003,0], [eye+.013,-.036,back], [eye-.008,-.037,back],
+  ])
+  const swing = group(mount)
+  const body = { sea, kit, finTrim: sea.mat(kit.fin || 0x8dfaff, .47, .15) }
+  for (const side of [-1, 1]) {
+    line(hook, keeper, .008, [[0,.01,0], [side*.064,.013,.01], [side*.08,-.033,.015]])
+    line(hook, webbing, .004, [[0,.014,.007], [side*.064,.018,.018], [side*.08,-.035,.022]])
+    if (!kit.mono) {
+      const end = group(swing, side * .076, -.015, 0)
+      end.rotation.z = PI + side * .092
+      const blade = new Bifin(body, end)
+      blade.flex(0, 0, 0)
+      finBoot({ end }, body)
+    }
+  }
+  batch(hook, sea)
+  if (kit.mono) {
+    const blade = new Monofin(swing, sea, kit, false)
+    blade.root.rotation.z = PI
+    blade.root.position.y = -.018
+    blade.flex(0, 0, 0)
+  }
+  return (t, depth) => {
+    mount.visible = depth < 14
+    swing.rotation.x = -.089 + .064 * sin(t * 1.67)
+    swing.rotation.z = .048 * sin(t * 1.23 + .31)
   }
 }
 

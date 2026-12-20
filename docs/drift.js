@@ -37,7 +37,7 @@ export class SurfaceSwim {
     this.forest = forestSites.includes(d.site.id)
     this.compact = !this.pool && compactFloat(d.gear)
     this.homeX = this.x = this.pool ? 0 : 1.19 + (this.compact ? coreFloat.shiftX : 0)
-    this.homeZ = this.z = this.pool ? (d.sta ? 0 : -23.1) : -1.01 + (this.compact ? coreFloat.shiftZ : 0)
+    this.homeZ = this.z = this.pool ? -23.1 : -1.01 + (this.compact ? coreFloat.shiftZ : 0)
     this.radius = bankRadius(d.site.id)
     this.limit = this.forest ? this.radius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
