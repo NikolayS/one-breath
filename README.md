@@ -264,7 +264,8 @@ A first white card at a real location earns a stamp in **Logbook → Passport**.
 - Choose a club or pro pacer in the next lane, race the fastest retained white-card replay for that distance, or swim solo. A race bonus requires a faster finish and a white card.
 - Logbook contains the 10-stage World tour. Each first clear pays a bonus and adds one percentage point of game efficiency up to 10%.
 - Three multi-event championships sit under Logbook → Cups. Earn a white card in each event in Competition or World tour. Depth and Pool count your best points, while Speed counts your fastest time in each event. Receive each medal bonus once, including any lower tiers you skipped.
-- The shop uses game credits only. Search for a model or brand, compare it with the current kit, and buy once to equip it. Equipment bonuses activate by event. Some cosmetic items reward additional credits. Product images are illustrative and game values have no relationship to actual product performance, price or availability.
+- The shop uses game credits only. Search for a model or brand, compare it with the current kit, and buy once to equip it. Equipment bonuses activate by event. Some cosmetic items reward additional credits. Product images are illustrative. Bonuses are game mechanics and make no claims about real product performance.
+- Prices follow the model and type of gear. The Molchanovs [PRO Monofin 4X Carbon](https://www.molchanovs.com/products/pro-monofin-4x-carbon) anchors the scale at 2,000 credits. Its $1,050 list price sets the proportion for the [PRO Bifins 3 Carbon](https://www.molchanovs.com/products/pro-bifins-3-carbon) ($800 → 1,525), [CORE Buoy](https://www.molchanovs.com/products/core-freediving-buoy) ($190 → 360) and [CORE Silicone belt](https://www.molchanovs.com/products/core-silicone-weight-belt) ($45 → 85), rounded to five credits. Other prices include estimates. The catalog does not track live prices or availability.
 
 ## Tune kit
 

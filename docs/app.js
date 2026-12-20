@@ -2907,8 +2907,9 @@ async function product(id) {
           detailNote(g.brand) +
           '</details>'
         : '') +
-      '<p class="sub">Balance ' +
-      n(state.credits) +
+      '<p class="sub">' +
+      (g.price && (owned || state.credits < g.price) ? 'Shop price ' + n(g.price) + ' · ' : '') +
+      'Balance ' + n(state.credits) +
       ' credits' +
       (owned || state.credits < g.price ? '' : ' · After purchase ' + n(state.credits - g.price)) +
       '</p>' +

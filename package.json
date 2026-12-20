@@ -5,12 +5,12 @@
     "type": "git",
     "url": "git+https://github.com/NikolayS/one-breath.git"
   },
-  "version": "5.65.0",
+  "version": "5.66.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "python3 -m http.server 5088 --bind 127.0.0.1 --directory docs",
-    "test": "node qa/check.mjs && node qa/training.mjs && node qa/recovery.mjs && node qa/breath.mjs && node qa/races.mjs && node qa/storage.mjs && node qa/extended.mjs && node qa/reef.mjs && node qa/destinations.mjs && node qa/visibility.mjs && node qa/archive.mjs && node qa/monofin.mjs && node qa/playback.mjs && node qa/glide.mjs && node qa/balance.mjs && node qa/at-buoy.mjs && node qa/lanyard.mjs && node qa/plate.mjs && node qa/ascent.mjs && node qa/cwt.mjs && node qa/cnf.mjs && node qa/arch.mjs && node qa/protocol.mjs && node qa/routes.mjs && node qa/depth-map.mjs && node qa/la-jolla.mjs && node qa/excursion.mjs && node qa/rope-clearance.mjs && node qa/play-focus.mjs && node qa/deep.mjs && node qa/vitals.mjs && node qa/weather.mjs && node qa/field-study.mjs",
+    "test": "node qa/check.mjs && node qa/prices.mjs && node qa/training.mjs && node qa/recovery.mjs && node qa/breath.mjs && node qa/races.mjs && node qa/storage.mjs && node qa/extended.mjs && node qa/reef.mjs && node qa/destinations.mjs && node qa/visibility.mjs && node qa/archive.mjs && node qa/monofin.mjs && node qa/playback.mjs && node qa/glide.mjs && node qa/balance.mjs && node qa/at-buoy.mjs && node qa/lanyard.mjs && node qa/plate.mjs && node qa/ascent.mjs && node qa/cwt.mjs && node qa/cnf.mjs && node qa/arch.mjs && node qa/protocol.mjs && node qa/routes.mjs && node qa/depth-map.mjs && node qa/la-jolla.mjs && node qa/excursion.mjs && node qa/rope-clearance.mjs && node qa/play-focus.mjs && node qa/deep.mjs && node qa/vitals.mjs && node qa/weather.mjs && node qa/field-study.mjs",
     "study": "node qa/field-study.mjs --inventory",
     "motion": "node qa/animation.mjs 110 && node qa/surface.mjs && node qa/eyes.mjs && node qa/float.mjs && node qa/broadcast.mjs && node qa/entry.mjs && node qa/pool-motion.mjs && node qa/pool-deck.mjs && node qa/rig-audit.mjs --strict && node qa/rise.mjs && node qa/emergence.mjs && node qa/pulls.mjs && node qa/rest.mjs && node qa/interrupt.mjs && node qa/strap.mjs && node qa/strap.mjs --goggles && node qa/eyewear.mjs && node qa/restart.mjs --strict && node qa/orbit.mjs && node qa/transitions.mjs",
     "guide": "node qa/guide.mjs",
