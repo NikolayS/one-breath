@@ -57,6 +57,9 @@ function facing(row, level) {
   }
 }
 export function shoreViews(id) {
+  // The 3D platforms now occupy the foreground. Start the panorama
+  // above the photographed blocks and the second strip's waterline.
+  if (id === 4) return [facing(4, .647), facing(91, .763)]
   // Offsets in the three-view San Diego panorama. The projection consumes
   // quarter-atlas units, so a fractional strip preserves the native pixels.
   const shore = { 30: [0, 282], 31: [337, 550], 70: [614, 833] }[id]
@@ -103,11 +106,21 @@ vec3 forestRay(vec3 origin,vec3 ray){
 uniform vec2 forecast;
 uniform float offshore,loaded,north,enclosed,pacific;
 uniform vec3 nearShore,farShore;
-uniform float sinai, headland;
+uniform float sinai, headland, course;
 // Cylindrical projection with denser sampling near the two main sightlines.
 // The sampling window stays within one atlas row even at the zenith.
 vec2 shoreline(vec3 row,float lon,float lat,float curve,float local){
  float u=.5+mix(.28717,.314,local)*lon+curve*sin(2.*lon);
+ if(course>.5){
+   // Meet on the outer palm trunks instead of dissolving opposing
+   // roofs, spectator stands and awnings through one another.
+   bool stand=row.x>1.;
+   // Trunk centres in the 1536 px strips. Pair 166 with 1446,
+   // and 1470 with 23. The near roof ends before the left trunk.
+   u=(stand?.4782:.53255)+(stand?.2949:.27023)*lon+.04*sin(2.*lon);
+   if(!stand) lat-=.023*smoothstep(1.,1.52,lon);
+   lat=max(.0,lat);
+ }
  float h=row.y-.011-lat*mix(3.76,3.03,local)+mix(1.53,.65,local)*max(0.,lat-.056);
  float shoulder=.26+row.z;
  if(h<shoulder)h=row.z+.26*exp((h-shoulder)/.26);
@@ -186,6 +199,7 @@ vec3 originalSky(vec3 ray){
  }
  float curve=mix(.057,.025,enclosed);
  float blend=mix(.127,.046,enclosed);
+ if(course>.5)blend=.011+.036*smoothstep(.13,.23,lat);
  // At open coasts the two exposures meet along a receding point of
  // land. A vertical crossfade turns the last buildings into ghosts.
  float side=smoothstep(1.570796-blend,1.570796+blend,angle);
@@ -524,7 +538,7 @@ void main(){
  sea*=1.-.71*dusk;
  transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
  transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));
- float sparkle=pow(max(0.,dot(bounce,normalize(vec3(-.62,.49,-.62)))),427.);
+ float sparkle=pow(max(0.,dot(bounce,normalize(vec3(-.62,.49,-.62)))),427.+course*470.);
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
@@ -538,7 +552,7 @@ void main(){
        *(.79+.95*fleck)*froth*cap*swellExposure;
  }
  c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),min(1.,crest*.73));
- c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-enclosed)*1.68;
+ c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-enclosed)*(1.68-course*.69);
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
  if(dist>17.)c=mix(c,panorama(forestRay(eye,ray)),smoothstep(17.,82.,dist));
  gl_FragColor=vec4(c,1.);
@@ -582,6 +596,7 @@ export class Horizon {
     const row = ({ strip, horizon, pad }) => ({ value: new T.Vector3(strip, horizon, pad) })
     this.texture = {
       coast: { value: this.image },
+      course: { value: site.pool ? 1 : 0 },
       outlook: { value: this.outlook },
       leaves: { value: this.canopy || this.image },
       forest: { value: ready('forest') },
@@ -657,7 +672,8 @@ export class Horizon {
     const dome = world.sea.top.material
     // One view of the location from both sides of the moving surface.
     // Reuse the existing wave field and atlases without another camera pass.
-    const windowCode = skyCode + waveOptics + windowOptics
+    const windowCode = skyCode + waveOptics +
+      (site.pool ? '\n#define LONG_COURSE\n' : '') + windowOptics
     const throughWater = { ...this.texture, waterIndex: {value: surfaceIndex(site)},
       planeHeight: {value: .065} }
     for (const key of ['origin','windAxis','swellExposure','swell','swellA','swellB','windField'])

@@ -338,6 +338,7 @@ export const surfaceLight = `
      vec3 bounce=underwater(reflect(ray,n));
      reflection=mix(reflection,bounce*(.73+.28*caustic(P))+.06*tint*a.y,shore);
    }
+   #ifdef INDOOR_ROOF
    if(isPool>.5) {
      // Snell's window shows the skylight grid, with stretched reflections beyond it.
      vec3 refracted=refract(ray,-n,1.333);
@@ -354,6 +355,7 @@ export const surfaceLight = `
      reflection=mix(bounce,roof*.93,window*.9)+.08*caustic(P);
      reflection=mix(deep(ray),reflection,exp(-.033*range));
    }
+   #endif
    float horizon=smoothstep(59.,78.,length(P.xz-cameraPosition.xz));
    return mix(reflection*(1.-blend*.94*dusk),env,max(horizon,smoothstep(52.,74.,depth)));
  }
@@ -450,6 +452,7 @@ export class Sea {
         uniforms: this.u,
         vertexShader: vertex,
         fragmentShader: surfaceFragment,
+        defines: site.indoor ? { INDOOR_ROOF: 1 } : {},
       }),
     )
     this.top.rotation.x = -Math.PI / 2
@@ -647,16 +650,68 @@ export class Sea {
       vec2 pv=(P.xz-swimmer.xz-vec2(.20,.11)*h)/vec2(.19+.095*h,1.1+.064*h);
       return exp(-dot(pv,pv))*.46/(1.+.32*h);
     }
+    // Integrate narrow grout across a pixel rather than hard-clipping it
+    // into moving black dots on oblique distant rows.
+    float mortar(vec2 grid){
+      vec2 a=abs(fract(grid+.5)-.5),w=clamp(fwidth(grid),vec2(.0002),vec2(.5));
+      vec2 lines=1.-smoothstep(.008-.52*w,.008+.52*w,a);
+      lines*=min(vec2(1.),.019/w);
+      return max(lines.x,lines.y);
+    }
+    float wallShadow(vec3 swimmer){
+      vec3 delta=swimmer-P;
+      vec2 q=(delta.xy-vec2(.06,.03))/vec2(.35,.78);
+      return exp(-dot(q,q)-1.1*abs(delta.z))*.47;
+    }
     void main(){
-     vec2 tile=fract(vec2(P.x+P.y,P.z+P.y)*vec2(5.,4.));
-     float grout=step(.02,min(tile.x,tile.y));
-     float lane=abs(fract(P.x/2.5+.5)-.5)*2.5;
-     float endLine=abs(abs(P.z)-23.);
-     bool floorTile=abs(N.y)>.7;
-     bool dark=floorTile?((lane<.13&&abs(P.z)<=23.)||(lane<.58&&endLine<.12)):(lane<.14||lane<.44&&abs(P.y+.66)<.11);
-     vec3 base=dark?vec3(.01,.11,.22):mix(vec3(.28,.56,.72),vec3(.50,.83,.94),grout);
-     if(floorTile)base*=1.-shadow(laneA)-shadow(laneB);
-     gl_FragColor=vec4(fogMix(base*(.69+.59*caustic(P)),P),1.);
+      bool floorTile=abs(N.y)>.7,sideTile=abs(N.x)>.7;
+      vec2 xy=floorTile?P.xz:vec2(sideTile?P.z:P.x,P.y);
+      vec2 grid=(xy+vec2(.125,0.))*4.;
+      float grout=mortar(grid);
+      float x=abs(P.x-1.25),end=25.-abs(P.z),side=10.5-x;
+      float lane=abs(fract(P.x/2.5+.5)-.5)*2.5;
+      vec2 width=max(vec2(.0004),fwidth(xy)*.64);
+      float stripe=1.-smoothstep(.125-width.x,.125+width.x,lane);
+      float crossbar;
+      if(floorTile){
+        stripe*=smoothstep(2.-width.y,2.+width.y,end);
+        float tee=max(lane-.5,abs(end-2.)-.125);
+        float marker=max(lane-.25,abs(end-15.)-.125);
+        crossbar=min(tee,marker);
+      }else{
+        crossbar=max(lane-.25,abs(P.y+.30)-.125);
+      }
+      float edge=max(width.x,width.y);
+      stripe=max(stripe,1.-smoothstep(-edge,edge,crossbar));
+      if(sideTile||x>10.)stripe=0.;
+      float tile=hash(floor(grid+.5));
+      vec3 porcelain=mix(vec3(.60,.81,.85),vec3(.79,.93,.98),tile*.38+.23);
+      vec3 paint=mix(porcelain,vec3(.018,.077,.128),stripe);
+      paint=mix(paint,vec3(.28,.49,.57),grout*.56);
+      float ripple=caustic(P);
+      float light;
+      if(floorTile){
+        // A sunlit band below the lane lines, with soft displaced rope
+        // shadows and a falloff where the tile planes meet.
+        float rope=abs(fract((P.x-.44)/2.5)-.5)*2.5;
+        light=.91-.15*exp(-rope*rope*24.)-.21*exp(-max(.0,end)*2.3);
+        light*=1.-shadow(laneA)-shadow(laneB);
+        light*=.64+.36*smoothstep(-.1,.88,min(end,side));
+      }else{
+        float exposure=.53+.16*dot(N,vec3(-.8,0.,.46));
+        light=exposure+.26*smoothstep(-2.45,-.45,P.y);
+        light*=.63+.37*smoothstep(.0,.74,2.5+P.y);
+        light*=.64+.36*smoothstep(.0,.27,-P.y);
+        if(!sideTile){
+          light*=1.-wallShadow(laneA)-wallShadow(laneB);
+          light*=.75+.25*smoothstep(.0,.54,side);
+          float cover=1.-smoothstep(.16,.53,lane);
+          light*=1.-.23*cover*exp(2.7*P.y);
+        }
+      }
+      vec3 col=paint*vec3(.71,.97,1.)*light*(.80+.58*ripple);
+      col+=vec3(.022,.086,.10)*(.5+ripple);
+      gl_FragColor=vec4(fogMix(col,P),1.);
     }`,
     })
   }

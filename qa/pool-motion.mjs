@@ -100,6 +100,24 @@ for (const code of [...codes, 'STA']) {
       assert(y > .0885 && y < .0905, code + ' finger to rim gap in mm ' + (y - .089) * 1000)
     }
   }
+  const aspect = w.camera.aspect
+  for (const ratio of [.43, .48]) {
+    w.camera.aspect = ratio
+    w.w = w.host.clientWidth = ratio * w.h
+    for (const t of [-1, movie.finish + .32]) {
+      sample(t)
+      w.camera.updateMatrixWorld()
+      const arm = body.arms[Number(root.position.z < 0)]
+      for (const finger of arm.fingers) {
+        const x = world(finger[2].to).project(w.camera).x
+        assert(Math.abs(x) < .94, code + ' fingertips cropped in portrait ' + x)
+      }
+      const face = body.head.localToWorld(V(0, .03, .15)).project(w.camera)
+      assert(Math.abs(face.x) < .45, code + ' face displaced in portrait')
+    }
+  }
+  w.camera.aspect = aspect
+  w.w = w.host.clientWidth = aspect * w.h
   if (d.sta) {
     sample(4)
     assert(d.d === 0 && d.v === 0 && gap(root.position) < 1.3)

@@ -9,6 +9,38 @@ export function surfaceIndex(site) {
 export const windowOptics = `
 uniform float waterIndex, planeHeight;
 
+#ifdef LONG_COURSE
+// Total internal reflection in this shallow tank returns an image of
+// the tiled floor or a wall. Intersect the reflected ray with that tank
+// rather than buying another render of the scene for every surface view.
+vec3 laneReflection(vec3 p,vec3 ray,vec3 water){
+  vec2 room=vec2(10.5,25.)-sign(ray.xz)*(p.xz-vec2(1.25,.0));
+  vec2 sides=room/max(abs(ray.xz),vec2(.0001));
+  float floorAt=(2.5+p.y)/max(-ray.y,.0001);
+  float distanceToTile=min(floorAt,min(sides.x,sides.y));
+  vec3 tile=p+ray*distanceToTile;
+  float line=abs(fract(.5+tile.x/2.5)-.5)*2.5;
+  float end=25.-abs(tile.z);
+  float width=.05+.013*distanceToTile;
+  float stripe=1.-smoothstep(.125-width,.125+width,line);
+  if(distanceToTile==floorAt){
+    stripe*=smoothstep(1.85,2.15,end);
+    float tee=max(line-.5,abs(end-2.)-.125);
+    float split=max(line-.25,abs(end-15.)-.125);
+    stripe=max(stripe,1.-smoothstep(-width,width,min(tee,split)));
+  }else if(sides.x<sides.y){
+    stripe=0.;
+  }else{
+    stripe=max(stripe,1.-smoothstep(-width,width,max(line-.25,abs(tile.y+.3)-.125)));
+  }
+  float energy=.78+.37*caustic(tile);
+  vec3 image=mix(vec3(.36,.77,.89),vec3(.045,.23,.31),stripe)*energy;
+  if(distanceToTile!=floorAt)image*=.66+.18*smoothstep(-2.5,0.,tile.y);
+  float view=exp(-.067*distanceToTile)*smoothstep(.01,.29,-ray.y);
+  return mix(water,image,.82*view);
+}
+#endif
+
 // Unpolarized power transmission. No ray from the sky can enter
 // beyond the critical angle, even where a wave tips away from the eye.
 float interfaceLight(float ci, float ct){
@@ -40,6 +72,9 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   float fleck=caustic(P);
   reflected=mix(reflected,deep(ray),.18)+tint*(.073*fleck+.095*gradient.y);
   if(isPool>.5) reflected=mix(reflected,abyss+tint*(.22+.13*fleck+.23*gradient.y),.63);
+  #ifdef LONG_COURSE
+    reflected=laneReflection(P,bounce,reflected);
+  #endif
   vec3 light=reflected;
   if(k>0.){
     float ct=sqrt(k);

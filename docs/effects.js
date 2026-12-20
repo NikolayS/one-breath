@@ -32,7 +32,12 @@ export function entryCloud(world) {
      float dt=age-r.y*.72;
      float age01=clamp(dt/2.6,0.,1.);
      vec3 p=vec3(r.x*(.18+age01*.43),-.13-.84*r.y,r.z*(.22+age01*.39));
-     if(kind>0.5)p.z-=r.y*1.1;
+     if(kind>0.5){
+       // A submerged push stirs only a few flecks. Emit them from the
+       // planted feet and let the expanding wake follow the extension.
+       p.y=-1.08+r.z*.11-.095*r.y;
+       p.z=-.025-.91*r.y*r.y+.075*r.x;
+     }
      p.y+=dt*(.19+rad*.37);
      p.x+=.052*sin(6.*dt+r.z*19.);
      p.z+=.062*sin(dt*5.+r.x*11.);
@@ -40,6 +45,11 @@ export function entryCloud(world) {
      gl_Position=projectionMatrix*eye;
      gl_PointSize=clamp((.007+.023*rad*rad)*size/max(.22,-eye.z),1.,24.);
      amp=smoothstep(.0,.09,dt)*(1.-smoothstep(.78,1.,age01))*(1.-smoothstep(-.16,.02,p.y))*(.46+.38*rad);
+     if(kind>.5){
+       float launch=1.-step(1.5,kind);
+       gl_PointSize*=.48;
+       amp*=step(rad,.085+.19*launch)*(.24+.27*launch)*(1.-smoothstep(.36,1.27,dt));
+     }
    }`,
     fragmentShader: `
    uniform float sun;varying float amp;
@@ -57,18 +67,18 @@ export function entryCloud(world) {
   world.scene.add(plume)
   return (d) => {
     const atSurface = d.phase === 'protocol'
-    const atWall = d.pool && d.laps > 0
-    const time = atSurface ? d.surfaceTime : atWall ? d.t - d.turnAt : d.t
-    plume.visible = world.state.motion && !d.sta && time > 0 && time < 3.32
+    const push = d.pool && !atSurface
+    const time = atSurface ? d.surfaceTime : push ? d.pushTime : d.t
+    plume.visible = world.state.motion && !d.sta && time > 0 && time < (push ? 2 : 3.32)
     if (!plume.visible) return
     uniforms.age.value = time
-    uniforms.kind.value = +d.pool
+    uniforms.kind.value = push ? d.laps && !d.sprint ? 2 : 1 : 0
     uniforms.size.value = world.renderer.domElement.height
     const root = world.player.root
     plume.position.set(
       atSurface ? root.position.x : d.pool ? 0 : 0.44,
       0,
-      atSurface ? root.position.z : d.pool ? (d.laps % 2 ? 23.42 : -23.42) : -0.63,
+      atSurface ? root.position.z : d.pool ? (d.laps % 2 ? 24.83 : -24.83) : -0.63,
     )
     plume.rotation.y = d.pool && d.laps % 2 === 0 ? Math.PI : 0
   }
@@ -138,11 +148,9 @@ export function surfaceSpray(world) {
     // World-space impact at the point of immersion. Do not follow the
     // athlete once underwater or the wave travels with the hips.
     const z = d.pool
-      ? d.sta
-        ? 0.42
-        : returning
-          ? world.player.root.position.z
-          : (d.laps % 2 ? -1 : 1) * -22.61
+      ? returning
+        ? world.player.root.position.z
+        : (d.laps % 2 ? 1 : -1) * (d.sta ? 24.12 : 24.30)
       : returning
         ? -0.29
         : 0.149
