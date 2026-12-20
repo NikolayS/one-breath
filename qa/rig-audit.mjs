@@ -18,6 +18,11 @@ const cases = [
   ['CNF', 2, 25],
   ['FIM', 9, 30],
   ['DYN', 4, 50],
+  ['DYN', 4, 100],
+  ['DYNB', 4, 100],
+  ['DNF', 4, 150],
+  ['2×50', 4, 100],
+  ['STA', 4, 30],
 ]
 const args = process.argv.slice(2)
 const codes = args.filter((s) => s !== '--strict')

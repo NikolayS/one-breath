@@ -13,6 +13,7 @@ import { compactFloat, coreFloat } from './float-fit.js'
 import { lanyard, settleRig } from './lanyard.js'
 import { clipRadius } from './tether.js'
 import { waterline } from './surface.js'
+import { laneMotion, seatAtWall, wallHeading } from './pool-motion.js'
 import { Horizon, pacificSwell } from './horizon.js'
 import { FrameBudget } from './performance.js'
 import * as T from './assets/three.module.min.js'
@@ -74,6 +75,9 @@ function poolScene(world) {
     tiles = sea.poolMaterial()
   cube(scene, tiles, 0, -2.56, 0, 28, 0.12, 50)
   for (const s of [-1, 1]) cube(scene, tiles, 0, -1.25, s * 25.05, 28, 2.5, 0.1)
+  // Two actual pool ends, shared by the above/below-water cameras. The
+  // hand rests on the front lip. Keep the touch face exactly at 25 m.
+  poolDeck(world)
   const yellow = sea.mat(0xffbd18, 0.25, 0.55),
     red = sea.mat(0xff4027, 0.3, 0.57),
     blue = sea.mat(0x097ac1, 0.52, 0.34)
@@ -98,43 +102,120 @@ function poolScene(world) {
     scene.add(obj)
   })
 }
+
+function poolDeck({ scene }) {
+  // Batch the platforms, rails and overflow channels by finish.
+  const white = 0xe1eaed, blue = 0x06669c, navy = 0x16354b, steel = 0x97aec0
+  const batches = new Map(), m = new T.Object3D()
+  function box(color, x, y, z, w, h, d, tilt = 0) {
+    m.position.set(x, y, z)
+    m.scale.set(w, h, d)
+    m.rotation.x = tilt
+    m.updateMatrix()
+    if (!batches.has(color)) batches.set(color, [])
+    batches.get(color).push(m.matrix.clone())
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = 1024
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#e7eef0'
+  ctx.fillRect(0, 0, 1024, 128)
+  ctx.fillStyle = '#143654'
+  ctx.font = 'bold 106px sans-serif'
+  ctx.textAlign = 'center'
+  const atlas = new T.CanvasTexture(canvas)
+  atlas.colorSpace = T.SRGBColorSpace
+  const mat = new T.MeshBasicMaterial({ map: atlas })
+  for (let i = 0; i < 8; i++) ctx.fillText(String(i + 1), i * 128 + 64, 102)
+  // Bake grout, the block shadow and the wet strip into one 2.5 m
+  // repeat. Both ends share it, without a per-frame shadow pass.
+  const paving = document.createElement('canvas')
+  paving.width = 512
+  paving.height = 1024
+  const tile = paving.getContext('2d')
+  tile.fillStyle = '#819399'
+  tile.fillRect(0, 0, 512, 1024)
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 20; j++) {
+    const tone = Math.round(196 + 4 * sin(i * 53.8 + j * 24.2))
+    tile.fillStyle = 'rgb(' + tone + ',' + (tone + 6) + ',' + (tone + 4) + ')'
+    tile.fillRect(i * 51.2 + .6, j * 51.2 + .6, 50, 50)
+  }
+  const damp = tile.createLinearGradient(0, 0, 0, 330)
+  damp.addColorStop(0, '#1e4b658c')
+  damp.addColorStop(1, '#2b536900')
+  tile.fillStyle = damp
+  tile.fillRect(0, 0, 512, 330)
+  const shadePad = (x,y,w,h,blur,alpha) => {
+    tile.save()
+    tile.shadowBlur = blur
+    tile.shadowColor = tile.fillStyle = 'rgba(19,42,57,' + alpha + ')'
+    tile.fillRect(x,y,w,h)
+    tile.restore()
+  }
+  shadePad(186, 0, 137, 170, 42, .21)
+  shadePad(202, 12, 108, 110, 15, .52)
+  const tiles = new T.CanvasTexture(paving)
+  tiles.colorSpace = T.SRGBColorSpace
+  tiles.wrapS = T.RepeatWrapping
+  tiles.repeat.x = 11
+  tiles.anisotropy = 4
+  const apron = new T.MeshBasicMaterial({map: tiles})
+  for (const end of [-1, 1]) {
+    const z = x => end * (25 + x)
+    box(0xb4c4cd, 0, -.035, z(13), 28, .215, 26)
+    const path = mesh(scene, new T.PlaneGeometry(27.5, 5), apron, 0, .073, z(2.5))
+    path.rotation.set(-PI / 2, 0, end === 1 ? PI : 0)
+    for (const s of [-1, 1]) {
+      box(white, s * 13.72, .064, z(2.5), .56, .03, 5)
+    }
+    box(navy, 0, .023, z(.016), 28, .09, .032)
+    box(white, 0, .078, z(.081), 28, .022, .162)
+    box(navy, 0, .073, z(.266), 28, .004, .207)
+    for (let j = 0; j < 12; j++) box(white, 0, .079, z(.17 + .017 * j), 28, .012, .012)
+    for (let i = 0; i < 8; i++) {
+      const x = (i - 3) * 2.5
+      box(steel, x, .103, z(.58), .53, .06, .53)
+      box(white, x, .357, z(.506), .365, .49, .348, -end * .24)
+      box(blue, x, .383, z(.322), .322, .451, .022, -end * .24)
+      box(white, x, .604, z(.448), .6, .102, .84, -end * .087)
+      box(blue, x, .665, z(.444), .59, .025, .832, -end * .087)
+      box(blue, x, .767, z(.737), .57, .046, .246, -end * .59)
+      for (const s of [-1, 1]) {
+        box(steel, x + s * .209, .424, z(.055), .026, .267, .028)
+        box(steel, x + s * .209, .52, z(.17), .026, .032, .25)
+      }
+      box(steel, x, .301, z(.055), .442, .031, .031)
+      const plate = new T.PlaneGeometry(.193, .193)
+      const uv = plate.attributes.uv
+      for (let k = 0; k < uv.count; k++) uv.setX(k, (i + uv.getX(k)) / 8)
+      const label = mesh(scene, plate, mat, x, .423, z(.297))
+      label.rotation.set(.24, end === 1 ? PI : 0, 0, 'YXZ')
+    }
+  }
+  const block = new T.BoxGeometry()
+  const normals = block.attributes.normal
+  const shade = []
+  for (let i = 0; i < normals.count; i++) {
+    const y = normals.getY(i)
+    const sun = .67 + .3 * y + .08 * normals.getX(i) - .07 * Math.abs(normals.getZ(i))
+    shade.push(sun, sun + .015, sun + .035)
+  }
+  block.setAttribute('color', new T.Float32BufferAttribute(shade, 3))
+  for (const [color, transforms] of batches) {
+    const obj = new T.InstancedMesh(block, new T.MeshBasicMaterial({color, vertexColors:true}), transforms.length)
+    transforms.forEach((m, i) => obj.setMatrixAt(i, m))
+    scene.add(obj)
+  }
+}
 // Keep the deck lens on the same sideline at either end of the pool.
 function laneBearing(world, water) {
   const offset = world.state.view === 1 ? 1.05 * water.sideline : 0
-  return (1.01 - offset) * cos(world.player.root.rotation.y)
+  const root = world.player.root
+  const end = smooth((abs(root.position.z) - 15) / 5)
+  return mix((1.01 - offset) * cos(root.rotation.y), -.32 * Math.sign(root.position.z), end)
 }
 
-// Both lanes use the same continuous, metre-based turn and surface motion.
-function poolMotion(d, root, lane, t, ready) {
-  const finish = d.phase === 'protocol' || d.finished
-  const lap = d.laps % 2 ? -1 : 1,
-    along = clamp(d.d - d.laps * 50, 0, 50),
-    since = d.t - d.turnAt
-  const entering = smooth(Math.min(d.t, d.sprint ? since : Infinity) / 0.94)
-  const floating =
-    d.sta || ready
-      ? 1
-      : finish
-        ? smooth(Math.max(0, d.surfaceTime) / 0.82)
-        : d.recover
-          ? smooth(d.wallTime / 0.82)
-          : 0
-  const bodyLift = Math.max(floating, 1 - entering)
-  const z = d.sta ? -23.1 : lap * (along * 0.948 - 23.7 + (d.laps ? 0 : 0.6 * (1 - smooth(along / 2))))
-  // Fins and sculling counter some of the pitch while driving. Let the
-  // rig settle into its passive trim on a glide, clear of the wall turn.
-  const passive = (1 - 0.42 * d.drive) * smooth(Math.abs(since) / 1.3) * smooth((50 - along) / 1.3)
-  const pitch = (d.lane?.pitch || 0) * passive * (1 - bodyLift)
-  const offset = (d.lane?.offset || 0) * passive
-  const y = mix(-1.23 + offset + 0.055 * sin(d.cycle * PI * 2), -0.33 + 0.043 * sin(t * 0.87), bodyLift)
-  root.position.set(lane + 0.06 * sin(t), y, z)
-  root.rotation.order = 'YXZ'
-  root.rotation.set(
-    PI / 2 + pitch + (d.e.style === 'mono' ? 0.012 : 0.075) * d.drive * sin(d.cycle * PI * 2),
-    d.laps * PI - PI * (1 - smooth(since / 0.94)),
-    0,
-  )
-}
 function rig(world) {
   const { scene, sea, dive: d } = world,
     r = (world.lineGroup = group(scene, 0, 0, -0.49))
@@ -708,28 +789,15 @@ export class DiveScene {
     const sway = 0.043 * sin(t * 0.87)
     let tilt = 0
     if (pool) {
-      poolMotion(d, root, 0, t, ready)
-      const laneTilt = air
-      root.rotation.x = mix(root.rotation.x, -0.068, laneTilt)
-      root.position.y = mix(root.position.y, -0.492 + 0.014 * sin(t * 2.25) + 0.028 * pose.breath, laneTilt)
-      this.sea.u.laneA.value.copy(root.position)
+      laneMotion(d, root, pose, 0, t, water)
       if (this.rival) {
         const g = d.race.at(d.t + (surface ? d.surfaceTime : 0))
-        poolMotion(g, this.rival.root, -2.5, t + 3, ready)
         const rival = this.rival.root
-        const rAir = waterline(g).air
-        rival.rotation.x = mix(rival.rotation.x, -0.09, rAir)
-        rival.position.y = mix(rival.position.y, -0.51 + 0.015 * cos(t * 1.9), rAir)
+        const other = strokePose(g, g.filmPhase, t + 3)
+        laneMotion(g, rival, other, -2.5, t + 3, waterline(g))
+        this.rival.animate(other)
+        seatAtWall(this.rival, other)
         this.sea.u.laneB.value.copy(rival.position)
-        this.rival.animate({
-          style: g.e.style,
-          cycle: g.filmPhase,
-          power: g.drive,
-          time: t,
-          turn: sin(PI * smooth((g.t - g.turnAt) / 1.73)),
-          pose: rAir,
-          pool: true,
-        })
       }
     } else {
       const duck = pose.duck
@@ -854,6 +922,10 @@ export class DiveScene {
     if (d.tag && d.up && d.e.lanyard === 'waist')
       pose.harnessClearance = smooth((d.d - d.target + 1.4) / .7)
     body.animate(pose)
+    if (pool) {
+      seatAtWall(body, pose)
+      this.sea.u.laneA.value.copy(root.position)
+    }
     // The hauling and lift-bag grips turn the palm in. Fit the cuff
     // side-on so the loaded eye clears the underside of the forearm.
     if (body.linePoint === 'wrist' && (d.e.style === 'sled' || d.e.style === 'stone'))
@@ -952,7 +1024,10 @@ export class DiveScene {
         const breach = smooth((target.y + 0.55 + 0.1 * smooth((d.t - 1.5) / 0.3)) / 0.59) * entry
         cam.position.y = mix(Math.min(-0.075, cam.position.y), Math.max(0.26, target.y + 0.16), breach)
       } else cam.position.y = Math.min(-0.075, cam.position.y)
-      if (pool) cam.position.y = Math.max(-2.36, cam.position.y)
+      if (pool) {
+        cam.position.y = Math.max(-2.36, cam.position.y)
+        cam.position.z = clamp(cam.position.z, -24.83, 24.83)
+      }
       cam.lookAt(target)
     } else if (first) {
       const dir = V(0, 1, 0).applyQuaternion(root.quaternion)
@@ -981,7 +1056,7 @@ export class DiveScene {
         // During the pike the neck counter-rotates against the folding
         // torso. Start tracking the descending line before immersion.
         const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
-        const yaw = pool ? (d.drift ? 0 : root.rotation.y) : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
+        const yaw = pool ? (d.drift ? wallHeading : root.rotation.y) : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
         const pitch = pool ? -0.08 - 0.25 * sin(PI * air) : -0.108 - 1.796 * entry
         aimPitch(cam, mix(yaw,0,rest), pitch + rest*1.37)
         if (!d.drift) {
@@ -1003,12 +1078,14 @@ export class DiveScene {
       const island = cloud && !chase ? smooth((d.d - cloud + 10) / 6) * (1 - smooth((d.d - cloud + 3) / 4.6)) : 0
       const autoArc = this.state.motion && this.state.view === 0 ? 0.064 * sin(t * 0.21) + 0.085 * turn : 0
       const az = chase
-        ? pool ? -1.44 * cos(root.rotation.y) : .87
+        ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
         : (pool ? .32 : .59 - .25 * (1 - slipped)) + .25 * approach + autoArc
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
       const approachView = water.approach
-      const start = pool ? mix(az, d.laps ? 1.01 * cos(root.rotation.y) : PI / 2, water.launch) : az
+      const nearEnd = pool ? smooth((Math.abs(root.position.z) - 19) / 4) : 0
+      const deckView = mix(az, -.27 * Math.sign(root.position.z), nearEnd)
+      const start = pool ? mix(deckView, (d.laps % 2 ? -1 : 1) * .32, water.launch) : az
       const base = mix(start, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const bearing = base - this.yaw
@@ -1133,7 +1210,7 @@ export class DiveScene {
     }
   }
   surfaceCamera(water, t, target, rest, deckAngle) {
-    const { shot, air, approach } = water
+    const { air, approach, shot } = water
     const { camera: cam, dive: d } = this
     const anchor = this.player.root.position
     // An interrupted start can have both the entry and the return in
@@ -1182,6 +1259,7 @@ export class DiveScene {
     const aim = target.lerp(center, shot)
     const arc = 4 * shot * (1 - shot)
     cam.position.lerp(above, shot)
+    if (d.pool) cam.position.z = clamp(cam.position.z, -24.83, 24.83)
     if (finish && d.pool) {
       // Stay with the face as the swimmer pivots upright. Surfacing the
       // lens too soon leaves only a patch of water in the frame.

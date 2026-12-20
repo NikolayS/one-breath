@@ -1,5 +1,13 @@
 # Competition motion references
 
+## Pool wall
+
+The [underwater turn demonstration around 2m07s](https://www.youtube.com/watch?v=SuafUuowfRY&t=127s) shows a one-hand reach, a roll, a compact tuck and a long extension. The [turn breakdown](https://apneeaufeminin.blog/2023/02/05/developper-sa-technique-dondulation-develop-your-waving-technique/) describes how the blade changes orientation. One Breath models a single compact turn with different timing for fins and no fins. The timing, lane depth, push speed and glide are game settings. Other athletes use different techniques.
+
+Check [Entry](critique.html?site=4&code=DYN&mode=Entry&target=100) and [Wall](critique.html?site=4&code=DYN&mode=Wall&target=100) for both sides of the movement. Run `node qa/pool-motion.mjs` to check timing, contact, lane clearance, cameras and replay seeking. For a silent local session, start `python3 qa/preview.py 5101` and open `http://127.0.0.1:5101/docs/?silent=1#setup?site=4&code=DYN&target=100&system=AIDA`. This leaves saved sound preferences unchanged.
+
+## Depth events
+
 The player uses original, procedural motion on the game's skinned diver. No broadcast clips, athlete likenesses or tracked bodies are distributed. These are specific dives, not a universal style.
 
 - [Free immersion at 1m08s](https://www.youtube.com/watch?v=AZ7YCiNH28A&t=68s) shows an elbow bending past the rope and the far arm reaching for the next catch. Around 1m18s both hands trail the thighs. The game now measures grip in world space, narrows the feet in flow and releases into a relaxed freefall. A tap advances one hand.

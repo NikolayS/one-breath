@@ -3,6 +3,7 @@
 import { clamp, mix, smooth } from './engine.js'
 import { V, group, cyl, ell, cube, connect } from './ocean.js'
 import { batch } from './hardware.js'
+import { wallHeading } from './pool-motion.js'
 
 export function cameraPod(world) {
   const { sea, scene } = world
@@ -125,7 +126,7 @@ export function broadcastShot(world, path, water) {
     const end = finish && !d.recover
     const x = pool || end ? pos.x : 0.68
     const z = pool ? pos.z : -0.32
-    const a = pool ? (d.drift ? 0 : player.root.rotation.y) + 0.36 : end ? 0.26 : -0.22 + 0.32 * push
+    const a = pool ? (d.drift ? wallHeading : player.root.rotation.y) + 0.36 : end ? 0.26 : -0.22 + 0.32 * push
     const dist = (end ? (narrow ? 1.95 : 1.76) : 2.66 - 0.38 * push) * Math.max(1, 0.75 / cam.aspect)
     focus.set(
       x + (end ? 0 : 0.09 * push),
@@ -133,6 +134,7 @@ export function broadcastShot(world, path, water) {
       z,
     )
     cam.position.set(x + dist * Math.sin(a), 0.382 + bob * 2, z + dist * Math.cos(a))
+    if (pool) cam.position.z = clamp(cam.position.z, -24.83, 24.83)
     height = dist * (narrow ? 0.752 : 0.656)
     world.feed = end ? 'Jury cam' : pool ? 'Deck cam' : 'Surface cam'
   } else if (pool) {

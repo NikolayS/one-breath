@@ -31,7 +31,8 @@ export function waterline(d) {
   const amount = surface ? 1 : smooth(1 - remaining / lift) * rotate
   const rising = Math.max(amount, d.exitBlend ?? 0)
   const launch = ready ? 1 : 1 - smooth(depart / (entry + .41))
-  const shot = surface ? 1 : Math.max(launch, smooth(1 - remaining / (lift + .72)) * rotate, d.exitBlend ?? 0)
+  const entryShot = d.pool && !d.sta ? 1 - smooth(depart / 1.04) : launch
+  const shot = surface ? 1 : Math.max(entryShot, smooth(1 - remaining / (lift + .72)) * rotate, d.exitBlend ?? 0)
   // Start the camera arc before the athlete lifts their head. A chase
   // view needs more room to come alongside at the end of a pool lane.
   const lane = d.pool ? smooth((10 - remaining) / 8) : 0

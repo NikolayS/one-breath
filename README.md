@@ -82,6 +82,12 @@ The game matches the site, discipline, target, rules and automatic equalization 
 
 For a completed CWT, CWTB, FIM or CNF dive with a tag, **Dive splits** shows the time and reserve spent on the descent, at the plate and on the ascent. Tap any row with a recording to replay that phase. The comparison in [Logbook](https://nikolays.github.io/one-breath/#logbook) uses an earlier matching white card. A positive time difference means you took longer. A positive reserve difference means you surfaced with more points left.
 
+## Pool starts and turns
+
+[Try a 100 m dynamic with a monofin](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=100&system=AIDA) in the 50 m competition pool. Start with one hand on the gutter. Choose **Take one breath** to release, tuck and push away. A held stroke takes effect after the initial glide.
+
+At 50 m, wait for the underwater touch and the **Wall turn** prompt. Tap **Turn** or press **T**. Your swimmer rolls, folds the legs, plants at the wall and pushes into a glide. The clock runs through the turn. Pressing **T** while swimming instead ends the attempt early. Speed and endurance events include a surface recovery at each intermediate wall. In static apnea the swimmer stays by the edge.
+
 ## Stroke and glide
 
 At [Blue Corner](https://nikolays.github.io/one-breath/#surface-46), a cross-current slows a glide. Release the controls when the diver has positive lift and watch the ascent continue. We project [quadratic drag](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/) onto the dive line. Its vertical component varies with `v × √(v² + u²)`, where `v` is signed vertical speed. The horizontal component `u` is tuned from the site's game difficulty. It does not represent a measured current. At rest, the cross-current contributes zero vertical force.

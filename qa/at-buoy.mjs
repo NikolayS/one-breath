@@ -163,8 +163,12 @@ for (const d of [bare, change.next, remove.build().next, shores.build().next, st
     }
   } else {
     const swim = new SurfaceSwim(d, world)
-    assert.equal(world.player.root.position.z, swim.homeZ)
-    assert.ok(Math.abs(parked.position.z - swim.homeZ) < 2)
+    // The hand rests on the gutter. The free-swim steering origin
+    // is one fin length farther down the lane, clear of the end wall.
+    const hips = world.player.root.position.z
+    assert.equal(hips, -24.631)
+    assert.ok(swim.homeZ > hips + 1.4 && swim.homeZ < hips + 1.6)
+    assert.ok(Math.abs(parked.position.z - hips) < 2)
   }
   world.parked(3, 20)
   assert.equal(parked.visible, false)

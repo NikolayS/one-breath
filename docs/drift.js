@@ -252,7 +252,8 @@ export class SurfaceSwim {
       const angle = f.join + Math.sign(f.arc) * arc
       this.x = arc && f.arc ? f.r * sin(angle) : mix(f.x, f.x1, straight)
       this.z = arc && f.arc ? f.r * cos(angle) - 0.49 : mix(f.z, f.z1, straight)
-      const settle = smooth((this.elapsed - this.duration + 1.32) / 1.32)
+      const reach = this.pool ? Math.min(this.duration, 1.76) : 1.32
+      const settle = smooth((this.elapsed - this.duration + reach) / reach)
       this.away = f.away * (1 - settle)
       if (f.wait && this.elapsed < f.wait + 0.2) {
         this.heading = f.heading + f.pivot * smooth(this.elapsed / (f.wait + 0.2))
@@ -270,7 +271,9 @@ export class SurfaceSwim {
       if (settle && f.landing == null) f.landing = this.gaze
       if (u === 1) this.done = true
     } else {
-      this.away = smooth(this.age / 1.1)
+      // At a wall the swimmer also has to clear a full fin length before
+      // turning across the lane. Ease the hand off the gutter first.
+      this.away = smooth(this.age / (this.pool ? 1.68 : 1.1))
       const pan = dt * 4.2 * this.away ** 2
       this.gaze = wrap(this.gaze + clamp(wrap(yaw - this.gaze) * (1 - Math.exp(-dt * 16)), -pan, pan))
       this.heading = wrap(

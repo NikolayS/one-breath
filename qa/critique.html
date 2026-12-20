@@ -156,7 +156,7 @@
       const params = new URLSearchParams(location.search)
       for (const site of sites) controls.site.add(new Option(site.name, site.id))
       for (const code of Object.keys(events)) controls.code.add(new Option(code, code))
-      const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Window', 'Kick', 'Plate', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Rise', 'Arch']
+      const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Window', 'Kick', 'Plate', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Rise', 'Arch']
       const swimming = ['Swim', 'Bank', 'Rim', 'Reverse', 'Tread']
       for (const mode of [...modes, ...swimming]) controls.mode.add(new Option(mode, mode))
       const select = (key, fallback) => {
@@ -239,6 +239,8 @@
         1000
       const turn = (log.film.find(row => row[6] === 2)?.[0] ?? plate * 1000) / 1000
       const samples = {
+        Wall: i => (log.film.find(row => row[7] === 1)?.[0] / 1000 || plate) +
+          [-1.36, -.12, .19, .39, .59, .82, 1.03, 1.31, 1.84][i],
         Ascent: (i) => turn + 1.19 + 0.155 * i,
         Lanyard: (i) => turn + [0, 1.5, 2.8, 3.6, 4.4, 5.2, 6.5, 7.8, 9.1][i],
         Arch: (i) => [0, 1, 4.5, 8, 13, 19, 25, 29, 38][i],

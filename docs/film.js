@@ -60,6 +60,22 @@ export class Film {
     ])
   }
 }
+// Preserve the peaks of a pull while easing into and out of them.
+// With a linear blend a change in recorded effort could reverse the
+// swimmer's wrist in one frame in the middle of a no-fins recovery.
+function laneDrive(frames, lo, hi, u) {
+  const a = frames[lo], b = frames[hi]
+  const span = b[0] - a[0]
+  const delta = b[4] - a[4]
+  if (span <= 0 || !delta) return a[4]
+  function slope(p, q) {
+    if (!p || !q || p[6] !== 3 || q[6] !== 3 || p[0] === q[0]) return 0
+    const other = span * (q[4] - p[4]) / (q[0] - p[0])
+    return delta * other > 0 ? 2 * delta * other / (delta + other) : 0
+  }
+  return a[4] + delta * smooth(u) +
+    u * (1 - u) * ((1 - u) * slope(frames[lo - 1], a) - u * slope(b, frames[hi + 1]))
+}
 export function inspect(s, frames, second) {
   let lo = 0,
     hi = frames.length - 1
@@ -80,6 +96,7 @@ export function inspect(s, frames, second) {
   // A surface keyframe in older saves reset drive to zero in a single
   // sample. Preserve the incoming momentum for the last stroke.
   s.drive = (b[6] === 6 && b[4] === 0 ? a[4] : at(4)) / 100
+  if (a[6] === 3 && b[6] === 3) s.drive = laneDrive(frames, lo, hi, frac) / 100
   s.armDrive = undefined
   s.finalDrive = s.drive
   s.cycle = s.filmPhase = at(5) / 100

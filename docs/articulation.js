@@ -87,7 +87,7 @@ function lowerBody(body, p) {
     // A hand turn can reverse simulated velocity in one step. The feet
     // remain crossed under their own momentum until the knees tuck.
     const trail = p.pull ? (1 - turn) * (1 - pose) * (1 - entry) * (1 - p.reach) * (0.96 + 0.04 * p.flow) : 0
-    const hip =
+    let hip =
       // Cross with the cuffed ankle on the line side of the other shin.
       trail * (0.043 - s * 0.103) +
       fin * travel * (1 + load * (mono ? 0.085 : 0.053)) +
@@ -99,7 +99,7 @@ function lowerBody(body, p) {
       tuck * 0.93 +
       (p.duck ? p.duck.hip * p.duck.blend : 0) +
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
-    const knee =
+    let knee =
       0.094 +
       fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) : 0.205 + 0.202 * sin(ph + 0.65)) +
       1.53 * recovery +
@@ -107,6 +107,18 @@ function lowerBody(body, p) {
       0.124 * tread * sin(paddle + 0.94) +
       0.83 * turn +
       (p.duck ? 0.026 : 0.24) * entry
+    const a = p.lane
+    if (a) {
+      // The knees lead the pivot. Bring the heels up behind the pelvis,
+      // then extend against the wall before the blade trails the ankles.
+      const fold = a.fold * (1 - a.load)
+      hip = mix(mix(hip, 1.51, fold), 1.08, a.load)
+      knee = mix(mix(knee, 2.25, fold), 2.11, a.load)
+      if (a.start) {
+        hip += .4 * a.first * (1 - a.load)
+        knee += .55 * a.first * (1 - a.load)
+      }
+    }
     // Keep both carbon rails outside the centre plane, even when the
     // tips overtake the ankles and pass each other on the return sweep.
     const bifins = style === 'bi'
@@ -124,14 +136,16 @@ function lowerBody(body, p) {
     const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
     mid.set(hi.to, align(mid.unit, shin))
     // The boot axis and the foot axis differ by the pocket rake.
-    const pitch =
+    let pitch =
       -(hip - knee) -
       0.056 -
       fin * (mono ? 0.221 : 0.165) * (1 + load * 0.14) * sin(ph - 1.88) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
+    if (a && !a.static) pitch = mix(pitch, bare ? .99 : 1.54,
+      flex(a.phase, a.start ? .2 : .54, .83) * (1 - flex(a.push, .12, .65)))
     const yaw = mono || bifins ? 0 : s * (0.03 + 0.95 * sweep)
     const ankle = xyz(
-      pitch + 1.025 - 0.84 * recovery - 0.58 * floating * (1 - p.rest),
+      pitch + 1.025 - 0.84 * recovery - 0.58 * floating * (1 - p.rest) - .75 * (a?.load || 0),
       yaw,
       s * (mono ? 0 : 0.21 * sweep),
     )
@@ -175,7 +189,8 @@ function upperBody(body, p) {
   const { Hips, Spine, Spine1, Spine2, Neck, Head } = body.suit.bones
   const wave = p.wave
   const rock = (pull ? 0.157 : mono || bare ? 0 : 0.063) * sin(phi - 0.46) * power * (1 - p.drift)
-  const arch = (bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry + 0.24 * turn
+  const arch = (bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry +
+    0.24 * turn + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
   const pitch = (lag, gain) => arch - wave * gain * sin(phi + lag) - 0.043 * pose
@@ -201,7 +216,8 @@ function upperBody(body, p) {
       -0.036 * power * sin(phi) * (pull ? 1 : 0) - support * (0.048 - 0.104 * p.breath),
     ),
   )
-  const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank
+  const look = -0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank +
+    .24 * (p.lane?.reach || 0) - .17 * (p.lane?.fold || 0)
   const nod =
     0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98) + 0.131 * pulse(p.acknowledge, 0.59, 0.87, 0.89, 1.27)
   const chin =
@@ -397,6 +413,22 @@ function stroke(arm, p) {
     hand.lerp(V(s * (0.044 + 0.157 * (1 - p.duck.release)), 1.115, 0.164 + s * 0.016), extend)
     stretch = mix(stretch, 1, extend)
   }
+  if (p.lane) {
+    // Reach with one hand and sweep the opposite arm back. Bring both
+    // wrists past the face to form a streamline before pushing off.
+    const a = p.lane
+    const sweepBack = s > 0 ? a.draw : a.fold * (1 - a.reach) * (1 - flex(a.phase, .55, .96))
+    const arc = sin(PI * sweepBack)
+    hand.lerp(s > 0 ? V(.228, .025, .127) : V(-.245, .41, .348), sweepBack)
+    hand.x += s * .29 * arc
+    hand.z += .128 * arc
+    stretch *= 1 - sweepBack
+    if (s < 0) {
+      hand.lerp(V(-.126, 1.12, .115), a.reach)
+      stretch = mix(stretch, 1, a.reach)
+    }
+    if (s === a.side) stretch *= 1 - a.brace
+  }
   // Ignore the pull or sled grip until the hand has left the float.
   grip *= 1 - smooth(pose)
   open += pose * 0.39
@@ -498,6 +530,30 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
   if (ok > 0) pole.lerp(V(0.24, -1, 0.23), ok)
   if (ok > 0) target.lerp(V(0.267 + 0.011 * sin(time * 2), 0.628 - 0.012 * cos(time * 2.4), 0.251), ok)
+  const deck = p.lane?.side === s ? p.lane.brace : 0
+  if (p.lane?.outward && !p.lane.pivot) {
+    // Keep the lowered arm and the signalling hand on the pool side.
+    const { outward, distance } = p.lane
+    const near = 1 - flex(p.drift, 0, .36)
+    const intrusion = target.dot(outward) + .221 - distance
+    target.addScaledVector(outward, -near * .037 * Math.log1p(Math.exp(intrusion / .037)))
+    const wall = near * (1 - flex(distance, .38, .86))
+    target.z += wall * (p.lane.side === s ? .22 : .05) * sin(PI * doff)
+    pole.lerp(V(s * .58, -1, .07), wall)
+  }
+  if (deck) {
+    target.lerp(p.lane.wrist, deck)
+    // Lift the fingertips clear of the gutter before the elbow drops.
+    target.y += .168 * sin(PI * deck) * (1 - p.drift) * (1 - .6 * doff)
+    target.z += .146 * sin(PI * deck) * (1 - doff)
+    target.addScaledVector(p.lane.outward, -.05 * sin(PI * deck))
+    const elbowGuide = p.lane.outward.clone().negate().addScaledVector(p.lane.rail, .43)
+    elbowGuide.y -= .07
+    // Below the rim, lead the reach with a dropped elbow. Let it
+    // float clear of the wall only once the hand is on the gutter.
+    elbowGuide.lerp(V(s * .33, -.95, .29), flex(p.lane.climb, .04, .92))
+    pole.lerp(elbowGuide, deck)
+  }
   // Smoothly saturate the reach and leave a few degrees of elbow flex.
   const u = target.sub(origin)
   const A = hi.length,
@@ -573,6 +629,16 @@ function arms(body, arm, p, correction = null, pass = 0) {
     if (excess) palm.multiply(around(Z, -excess * p.firstPull))
   }
   const contactAmount = p.gripFrame ? resting : 0
+  if (deck) {
+    const { outward, rail, grip } = p.lane
+    const toward = outward.clone().multiplyScalar(cos(grip)).addScaledVector(rail, sin(grip))
+    const across = rail.clone().multiplyScalar(cos(grip)).addScaledVector(outward, -sin(grip))
+    // Pass through a thumb-up release. A direct half-turn of the palm
+    // can choose opposite arcs on consecutive frames as the elbow drops.
+    const openHand = frame(V(s * .82, .38, .42).normalize(), V(-s * .3, .68, .66))
+    palm.slerp(openHand, flex(deck, 0, .55))
+    palm.slerp(frame(toward, across), flex(deck, .55, 1))
+  }
   if (contactAmount > 0) {
     const direction = V(-0.956, -0.045, -0.29).normalize()
     const radial = V(-0.29, 0.054, 0.956).normalize()
@@ -713,6 +779,7 @@ export function articulate(body, params) {
   } = params
   const p = {
     style,
+    lane: params.lane,
     contraction: params.contraction || 0,
     firstPull: params.firstPull || 0,
     kick: params.kick || 0,

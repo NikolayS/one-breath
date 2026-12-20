@@ -827,8 +827,12 @@ function bindSound(playing) {
   return output
 }
 // Create and resume the mixer within the input gesture, before loading the scene.
+// A local visual test must not open an audio device or persist a mute
+// choice in the player's save. This applies to replays and resumes too.
+const silentPreview = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) &&
+  new URLSearchParams(location.search).get('silent') === '1'
 function activateAudio() {
-  if (!state.sound || document.hidden) return
+  if (silentPreview || !state.sound || document.hidden) return
   try {
     if (!soundscape) soundscape = new AudioSea(state.audioMix)
     soundscape.wake()
@@ -1193,7 +1197,7 @@ function turnDive() {
   } else {
     const before = dive.phase
     dive.turn()
-    if (!dive.pool && dive.phase !== before) film.take(dive, dive.cycle)
+    if (dive.phase !== before) film.take(dive, dive.cycle)
   }
 }
 function setCamera(next = (state.view + 1) % views.length) {
@@ -1480,8 +1484,9 @@ function loop(ts) {
     dive.playRate = pace
     if (dive.strokes) dive.strokes.tick(dive, 1 / 90, held)
     else dive.tick(1 / 90, held)
-    // An entire short plate stop can fall between two slow display frames.
-    if (!dive.pool && before !== dive.phase) film.take(dive, dive.cycle)
+    // A plate or wall touch may fit entirely between two display frames.
+    if (before !== dive.phase || (dive.pool && !dive.sta && dive.pushTime < .9))
+      film.take(dive, dive.cycle)
     acc -= 1 / 90
     if (dive.phase === 'protocol' && before !== dive.phase) {
       powerUp()
@@ -1813,6 +1818,10 @@ function drawHud() {
   } else if (wall) {
     title = d.sprint ? 'Recover at the wall' : 'Wall turn'
     hint = d.sprint ? 'Press T to push off. The clock keeps running.' : 'Press T for the next length.'
+  } else if (phase === 'swim' && d.pushTime < .86) {
+    title = d.pushTime < 0 ? (d.laps && !d.sprint ? 'Tuck and pivot' : 'Set at the wall')
+      : d.pushTime < .4 ? 'Push off' : 'Glide'
+    hint = held || d.strokes?.until > d.cycle ? 'First stroke queued' : 'Let the push carry you into the lane.'
   } else if (sta) {
     title =
       d.check > 0
@@ -1934,7 +1943,7 @@ function drawHud() {
     if (ready && pool && !sta)
       hint =
         (d.sprint ? 'Hold Sprint to swim.' : 'After the countdown, tap or hold to swim.') +
-        (d.target > 50 ? ' Tap Turn at the wall.' : '')
+        (d.sprint ? ' Recover, then tap Push off.' : d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
   if (ready && !away) {
     const goal = trainingGoal(state.training, d.code, d.site)

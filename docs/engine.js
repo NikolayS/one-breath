@@ -425,6 +425,13 @@ export class Dive {
   get recover() {
     return this.sprint && this.phase === 'wall'
   }
+  // Zero is the start of leg extension, after the roll and tuck.
+  // Keep this clock independent of render rate, camera and stroke input.
+  get pushTime() {
+    const turn = this.laps && !this.sprint
+    const setup = turn ? (this.e.style === 'bare' ? .84 : 1.03) : .86
+    return this.t - (this.laps ? this.turnAt : 0) - setup
+  }
   get maxSpeed() {
     return this.speedAtLoad(this.load)
   }
@@ -549,7 +556,7 @@ export class Dive {
       this.laps++
       this.phase = 'swim'
       this.turnAt = this.t
-      this.v = 2.55
+      this.v = 0
       this.wallTime = 0
       this.cue('turn')
     } else if (this.phase === 'swim' || this.phase === 'static') this.surface()
@@ -641,7 +648,7 @@ export class Dive {
         this.count = 0
         this.phase = this.sta ? 'static' : this.pool ? 'swim' : 'down'
         this.trace[0][3] = Math.round(this.bpm)
-        this.v = this.sta ? 0 : this.pool ? 2 : 1.15
+        this.v = this.pool ? 0 : 1.15
         this.cue('top')
       } else if (Math.ceil(this.count) !== last) this.cue('tick')
       return
@@ -714,7 +721,8 @@ export class Dive {
       this.armDrive = this.armMomentum * contact
     }
     const power = this.drive
-    const entryRate = !this.pool && !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
+    const entryRate = this.pool && !this.sta ? smooth((this.pushTime - .57) / .29)
+      : !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
     // The tuck carries momentum from the hand turn. Full fin thrust
     // arrives with the first visible sweep, after the knees open.
     const motor = power * entryRate * (0.45 + 0.55 * pivot)
@@ -779,7 +787,9 @@ export class Dive {
       if (this.finished) return
       if (!this.pool) this.peakDepth = Math.max(this.peakDepth, this.d)
       const lift = this.code === 'NLT' || this.code === 'SKA'
-      const effort = lift ? effortPower * 0.15 : effortPower
+      // The wall impulse costs effort even with the stroke button up.
+      const pushing = this.phase === 'swim' && this.pushTime >= 0 && this.pushTime < .4
+      const effort = pushing ? .91 : lift ? effortPower * 0.15 : effortPower
       updateExposure(this, dt)
       updateVitals(this, dt, this.recover || this.automatic ? 0 : effort)
       if (this.recover) {
@@ -810,7 +820,7 @@ export class Dive {
         this.burn = (drain * scale + strain + delay + 0.22 * (this.lane?.penalty || 0) +
           (dt > 0 ? descent / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
-        if (power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
+        if (!pushing && power < 0.18 && Math.abs(this.v) > 0.46) this.glide += dt
       }
     }
     if (this.energy <= 0) {
@@ -826,6 +836,16 @@ export class Dive {
   }
   motion(dt, power, kick = 0) {
     if (this.phase === 'plate' || this.phase === 'wall') return
+    if (this.phase === 'swim' && this.pushTime - dt < .4) {
+      // No distance on the clock during the pivot. Integrate the actual
+      // extension curve so a short tap can't fire the swimmer off the wall.
+      const u = clamp(this.pushTime / .4)
+      const peak = this.sprint ? 2.68 : this.laps ? 2.55 : 2.28
+      this.v = peak * smooth(u)
+      this.d = 50 * this.laps + .4 * peak * u ** 3 * (1 - .5 * u)
+      if (this.pushTime <= .4) return
+      dt = Math.min(dt, this.pushTime - .4)
+    }
     const thrust = this.maxSpeed,
       dir = this.up ? -1 : 1
     const phi = this.cycle * 2 * Math.PI
