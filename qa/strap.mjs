@@ -63,7 +63,7 @@ function checkVertices(lift) {
 let worst = Infinity, when = 0, jump = 0, hits = 0, frames = 0
 let transferred = false
 for (let frame = 0; frame <= 60; frame++) {
-  const elapsed = 1.32 + frame / 60
+  const elapsed = (perks.optic ? 2.45 : 1.32) + frame / 60
   const time = movie.finish + elapsed
   movie.sample(dive, time)
   world.time = time - movie.start
@@ -96,7 +96,7 @@ for (let frame = 0; frame <= 60; frame++) {
   frames++
 }
 // Seeking backward must undo the deformation on the shared geometry.
-for (const elapsed of [1.67, 0.5]) {
+for (const elapsed of [perks.optic ? 2.8 : 1.67, 0.5]) {
   movie.sample(dive, movie.finish + elapsed)
   world.time = movie.finish + elapsed - movie.start
   world.render(0)

@@ -18,9 +18,11 @@ for (const [code, e] of Object.entries(events)) {
     d.turnAt = 20
     d.deadline = 15
     d.protocol = 0
+    d.clipAt = d.maskAt = d.signalAt = undefined
     d.surface()
     let prev
     for (let j = 0; j < 240; j++) {
+      if (j === 14 && d.gear.clip) d.signal(0)
       if (j === 63 || j === 137) d.signal(d.protocol)
       d.tick(1 / 60, false)
       a.animate(strokePose(d, i / 7 + j / 600, j / 60))

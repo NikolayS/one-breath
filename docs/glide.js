@@ -48,7 +48,7 @@ class StrokeControl {
     const fromCycle = d.cycle
     const wasSettled = d.settled
     const active = held || fromCycle < this.until
-    d.tick(dt, active)
+    d.tick(dt, active, held)
     // During a freefall recovery the previous stroke can still park
     // before the new one starts. The phase jump is pose alignment and
     // must not consume a queued tap, even after the player lets go.

@@ -45,6 +45,46 @@ for (const system of ['CMAS', 'AIDA']) {
     assert.equal(pose.voice > 0, !hand && t === movie.end)
   }
 }
+// AIDA equipment uses two presses of the same physical control. CMAS
+// still calls for just the hand signal, irrespective of the optics.
+for (const code of ['CWT', 'DYN']) {
+  const perks = { optic: 1, clip: 0x48e0e0 }
+  const options = { code, site: sites[code === 'CWT' ? 1 : 4], target: code === 'CWT' ? 10 : 50, perks }
+  for (const action of ['correct', 'skip', 'timeout', 'CMAS']) {
+    const d = new Dive({ ...options, system: action === 'CMAS' ? 'CMAS' : 'AIDA' })
+    d.surface()
+    d.signal(0)
+    if (action === 'CMAS') {
+      assert(d.surfaceAccepted && d.clipAt == null && d.maskAt == null)
+      continue
+    }
+    assert.equal(d.protocol, 0)
+    assert(d.clipAt === 15 && d.maskAt == null)
+    if (action === 'skip') d.signal(1)
+    if (action === 'timeout') d.tick(15, false)
+    if (action !== 'correct') {
+      assert.equal(d.card, 'red')
+      continue
+    }
+    d.tick(.03, false)
+    for (const i of [0, 1, 2]) d.signal(i)
+    assert(d.surfaceAccepted && d.maskAt < d.clipAt)
+    const log = demo(code, options.site.id, options.target, perks, 'AIDA')
+    const surface = { clip: d.clipAt, mask: d.maskAt, hand: d.signalAt, voice: d.deadline }
+    for (const clip of [d.clipAt, undefined]) {
+      const movie = timeline({ ...log, demo: false, surface: { ...surface, clip } })
+      const copy = new Dive(options)
+      const pose = t => {
+        movie.sample(copy, movie.finish + t)
+        return strokePose(copy, 0, t)
+      }
+      assert(pose(1.16).unclip > .9 && pose(1.16).remove === 0)
+      assert(!pose(2.45).mask && pose(2.45).voice === 0)
+      assert(pose(.01).unclip === 0 && pose(.01).mask)
+      assert(pose(movie.end - movie.finish).voice > 1)
+    }
+  }
+}
 // A fast sequence of inputs must still leave the mouth shut on the
 // bilabial in the clip. Seek out of order to catch stale expression state.
 const voiceTest = new Dive({ code: 'CWT', target: 10, site: sites[2] })

@@ -2,12 +2,13 @@ import { smooth, rulesFor } from './engine.js'
 
 // All action stamps are seconds remaining on the game clock. Key presses
 // count immediately. Overlapping gestures play in order on the animation clock.
-export function signals(maskAt, signalAt, voiceAt, rules = rulesFor()) {
+export function signals(maskAt, signalAt, voiceAt, rules = rulesFor(), clipAt) {
   const at = (stamp) => rules.seconds - (stamp ?? -Infinity)
-  const mask = rules.handOnly ? Infinity : Math.max(0.18, at(maskAt))
+  const clip = rules.handOnly ? Infinity : Math.max(0.18, at(clipAt))
+  const mask = rules.handOnly ? Infinity : Math.max(Number.isFinite(clip) ? clip + 1.24 : 0.18, at(maskAt))
   const sign = Math.max(rules.handOnly ? 0.18 : mask + 0.9, at(signalAt))
   const voice = rules.handOnly ? Infinity : Math.max(sign + 0.51, at(voiceAt))
-  return { mask, sign, voice }
+  return { clip, mask, sign, voice }
 }
 
 // Lift the head before the wall, not after the official surface clock starts.

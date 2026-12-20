@@ -194,10 +194,11 @@ export function strokePose(d, cycle, time) {
   const up = d.up || (surface && !d.pool),
     turn = d.t - d.turnAt
   const {
+    clip: clipTime,
     mask: maskTime,
     sign: handTime,
     voice: voiceTime,
-  } = signals(d.maskAt, d.signalAt, d.deadline, d.rules)
+  } = signals(d.maskAt, d.signalAt, d.deadline, d.rules, d.clipAt)
   const remove = d.protocol > 0 ? Math.max(0, (since - maskTime) / 1.11) : 0
   const voice = d.protocol === 3 ? Math.max(0, since - voiceTime) : 0
   const final = d.phase === 'count' ? smooth(1 - d.count / 2.56) : 0
@@ -234,6 +235,10 @@ export function strokePose(d, cycle, time) {
     // Keep this clock in the replay so the first loaded stroke can start
     // immediately or several seconds after the diver has turned upright.
     pivot: up && d.tag && d.e.style === 'mono' && turn < 1.94 ? Math.max(0, turn) : null,
+    // Load the hips as the hand takes the line. The ankles follow later.
+    finnedDepth: d.finnedDepth,
+    gatherLoad: d.finnedDepth && !surface && (!up || d.tag)
+      ? smooth(1 - (d.target - d.d) / .58) * (up ? 1 - smooth(turn / .72) : 1) : 0,
     noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
     contraction,
     firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
@@ -283,6 +288,7 @@ export function strokePose(d, cycle, time) {
     pose: duck ? air + (1 - duck.release - air) * duck.blend : air,
     reach: d.pool ? 0 : smooth((d.d - d.target + 1.65) / 1.65) * (up ? 1 - smooth(turn / 0.69) : 1),
     pool: d.pool,
+    unclip: Math.max(0, since - clipTime),
     mask: remove < 0.86,
     remove,
   }

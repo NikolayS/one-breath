@@ -1212,7 +1212,7 @@ function turnDive() {
     powerUp()
   } else {
     const before = dive.phase
-    dive.turn()
+    dive.requestTurn()
     if (dive.phase !== before) film.take(dive, dive.cycle)
   }
 }
@@ -1465,18 +1465,17 @@ function loop(ts) {
   }
   if (dive.finished && dive.surfaceAccepted) {
     // Keep the scored time fixed while the avatar finishes the gesture.
-    const { sign, voice } = signals(dive.maskAt, dive.signalAt, dive.deadline, dive.rules)
+    const { clip, mask, sign, voice } = signals(dive.maskAt, dive.signalAt, dive.deadline, dive.rules, dive.clipAt)
     const wait = (dive.rules.handOnly ? sign : voice) - dive.surfaceTime
     dive.presentation = (dive.presentation || 0) + dt
     if (dive.presentation < wait + 1.31) {
       const speak = !dive.rules.handOnly && dive.presentation >= wait
       $('#surfaceSignals').hidden = true
       $('#hud').classList.add('presenting')
-      const caption = speak
-        ? '“I’m OK”'
-        : !dive.rules.handOnly && dive.surfaceTime + dive.presentation < sign
-          ? (dive.gear.clip ? 'Face clear' : 'Mask off')
-          : 'OK signal'
+      const elapsed = dive.surfaceTime + dive.presentation
+      const caption = speak ? '“I’m OK”' : elapsed >= sign ? 'OK signal'
+        : elapsed >= mask + .72 ? (dive.gear.clip ? 'Face clear' : 'Mask off')
+          : elapsed >= clip + .57 ? 'Nose clip off' : 'Surface protocol'
       if (caption !== lastPrompt) {
         $('#trainer').textContent = lastPrompt = caption
         if (speak && state.sound) soundscape?.confirm()
@@ -1755,7 +1754,8 @@ function drawHud() {
   eq.disabled = locked
   setText(
     'turnLabel',
-    wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' : plate ? 'Tag & turn' : d.turnPending ? 'Turn queued' : 'Turn early',
+    wall ? (d.sprint ? 'Push off' : 'Turn') : pool ? 'Surface' :
+      d.turnPending || d.tagQueued ? 'Turn queued' : plate || d.canQueueTag ? 'Tag & turn' : 'Turn early',
   )
   $('#hud').classList.toggle('drifting',!!away)
   const lens = $('#hud [data-do=view]')
@@ -1784,9 +1784,9 @@ function drawHud() {
   if (count) inhale.firstElementChild.style.transform = 'scaleX(' + smooth(1 - d.count / 2.56) + ')'
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
   turn.hidden = protocol || ready || count || d.up || (!pool && d.d < 0.8)
-  turn.disabled = !!d.turnPending
+  turn.disabled = !!(d.turnPending || d.tagQueued)
   eq.classList.toggle('alert', !locked && (eqWarn || d.check > 0))
-  turn.classList.toggle('alert', plate || wall || (locked && !d.canFill))
+  turn.classList.toggle('alert', plate || d.canQueueTag || wall || (locked && !d.canFill))
   let title = '',
     hint = ''
   if (ready) {
@@ -1814,16 +1814,17 @@ function drawHud() {
   } else if (protocol) {
     title = d.rules.name + ' · Surface protocol'
     hint = d.rules.handOnly ? 'Show the judge the OK hand signal.' :
-      [d.gear.clip ? 'Remove goggles and nose clip.' : 'Remove your diver’s mask.',
+      [d.gear.clip ? (d.clipAt == null ? 'Remove the nose clip.' : 'Lift off the goggles.') : 'Remove your diver’s mask.',
         'Give the OK hand signal.', 'Confirm with “I’m OK”.'][d.protocol]
     $('#surfaceSignals').hidden = false
     if (!$('#signalTime'))
       $('#surfaceSignals').innerHTML =
         '<strong id="signalTime"></strong><div class="signalButtons">' +
-        (d.rules.handOnly ? ['Show OK'] : [d.gear.clip ? 'Remove both' : 'Remove mask', 'Show OK', 'Say “I’m OK”'])
+        (d.rules.handOnly ? ['Show OK'] : [d.gear.clip ? '<span id="faceAction">Nose clip</span>' : 'Remove mask', 'Show OK', 'Say “I’m OK”'])
           .map((x, i) => btn('signal.' + i, keycap(i + 1) + x, 'secondary'))
           .join('') +
         '</div>'
+    if (d.gear.clip && !d.rules.handOnly) setText('faceAction', d.clipAt == null ? 'Nose clip' : 'Goggles')
     setText('signalTime', Math.max(0, d.deadline).toFixed(1) + ' s')
     $('#surfaceSignals')
       .querySelectorAll('button')
@@ -1831,6 +1832,10 @@ function drawHud() {
         b.disabled = i < d.protocol
         b.classList.toggle('alert', d.protocol === i)
       })
+  } else if (d.tagQueued || (d.canQueueTag && !eqWarn)) {
+    title = d.tagQueued ? 'Turn queued' : 'Plate in reach'
+    hint = d.tagQueued ? 'Hold Kick to drive out of the turn.' :
+      touchHints.matches ? 'Tap Tag & turn now for a smooth exit.' : 'Press T to turn on contact.'
   } else if (plate) {
     const late = d.plateDelay > 1
     title = d.plateRemaining < 4 ? 'Safety team alerted' : late ? 'Turn overdue' : 'Take the tag'
@@ -2238,6 +2243,7 @@ function recordDive() {
     surface:
       film.frames.at(-1)?.[6] === 6
         ? {
+            clip: d.clipAt,
             mask: d.maskAt,
             hand: d.signalAt,
             voice: d.protocol === 3 ? d.deadline : null,
@@ -2354,7 +2360,8 @@ function protocolSummary(l) {
   if (!l.surface) return ''
   const rules = rulesFor(l.system)
   const parts = rules.handOnly ? [['Hand OK', l.surface.hand]] : [
-    [l.kit?.clip || events[l.code]?.pool ? 'Face clear' : 'Mask off', l.surface.mask],
+    ...(l.surface.clip != null ? [['Clip off', l.surface.clip], ['Goggles off', l.surface.mask]] :
+      [[l.kit?.clip || events[l.code]?.pool ? 'Face clear' : 'Mask off', l.surface.mask]]),
     ['Hand OK', l.surface.hand],
     ['“I’m OK”', l.surface.voice],
   ]

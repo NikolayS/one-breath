@@ -446,7 +446,7 @@ export const guide = [
   ],
   [
     'Surface protocol',
-    'Choose a finish in Dive setup. AIDA style gives 15 seconds to remove the mask, show OK and say “I’m OK” in order. CMAS style gives 20 seconds to show the judge the OK hand sign. Both are simplified for play. The same game scoring and event choices apply to both.',
+    'Choose a finish in Dive setup. AIDA style gives 15 seconds to remove face gear, show OK and say “I’m OK” in order. For goggles, tap Nose clip first and then Goggles. CMAS style gives 20 seconds to show the judge the OK hand sign. Both are simplified for play. The same game scoring and event choices apply to both.',
   ],
   [
     'Turn versus pull',

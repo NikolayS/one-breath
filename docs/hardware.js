@@ -372,15 +372,6 @@ export function faceShell(shell, sea, kit) {
       [-.016,.742,.181], [-.008,.744,.184], [0,.744,.185],
       [.008,.744,.184], [.016,.742,.181],
     ], 14, 8)
-    if (kit.clip) {
-      noseClip(shell, sea, kit)
-      // Short keeper from the clip to the lower rim. Both leave the face
-      // together and the clip stays attached in the carrying hand.
-      line(shell, dark, .00084, [
-        [-.022, .700, .177], [-.032, .695, .174], [-.044, .699, .168],
-        [-.049, .710, .166], [-.048, .722, .166],
-      ], 18, 5)
-    }
     return
   }
   pocket(shell, dark)
@@ -415,6 +406,19 @@ function headgear(body) {
   const { sea, kit } = body
   const head = body.head,
     origin = body.suit.bones.Head.start
+  if (kit.optic && kit.clip) {
+    // One clip throughout the dive. Its own pivot follows the nose, then
+    // the fingertips and finally the cord, independent of the goggle strap.
+    body.clipMount = group(body.root)
+    body.noseClip = noseClip(body.clipMount, sea, kit)
+    body.noseClip.position.set(0, -.703, -.195)
+    batch(body.noseClip, sea)
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(9 * 3), 3))
+    body.clipCord = new T.Line(geo, new T.LineBasicMaterial({ color: 0x243343, transparent: true, opacity: .76, depthWrite: false }))
+    body.clipCord.frustumCulled = false
+    body.root.add(body.clipCord)
+  }
   body.facegear = group(head)
   const shell = group(body.facegear)
   faceShell(shell, sea, kit)

@@ -116,6 +116,12 @@ export function inspect(s, frames, second) {
   // Protocol hands the first-person lens to the surface camera. Use
   // the exact recorded timestamp for that cut, including slow seeks.
   s.phase = phases[b[6] === 6 && second < b[0] / 1000 ? a[6] : f[6]]
+  // A turn may be recorded one tick into the ascent. Never interpolate
+  // that rise into the frames where the fingers still hold the plate.
+  if (s.phase === 'plate') {
+    s.d = s.target
+    s.v = 0
+  }
   if (s.recover) {
     let first = f === a ? lo : hi
     while (first && frames[first - 1][6] === 4) first--
@@ -162,7 +168,7 @@ export function demo(code, site, target, perks, system, training, delay = 0, hol
     if (d.ears > 0.71 || d.check > 1) d.equalize()
     if (d.phase === 'plate' || d.phase === 'wall') {
       inside += 1 / 90
-      if (inside > (hold || .98) && (!d.sprint || d.energy > 65)) d.turn()
+      if (inside > (hold || (d.finnedDepth ? .14 : .98)) && (!d.sprint || d.energy > 65)) d.turn()
     } else inside = 0
     const press = d.sta
       ? d.focus < 0.49
@@ -186,9 +192,14 @@ export function timeline(log) {
   const start = log.tryFloat ? -12 : log.tryFin ? 0 : log.mode && log.mode !== 'Training' ? -5 : -3
   const rules = rulesFor(log.system)
   const { seconds, handOnly } = rules
-  const demoFinish = handOnly ? { hand: 18.53 } : { mask: 13.98, hand: 12.59, voice: 11.02 }
+  const wearsClip = !!log.kit?.clip || events[log.code]?.pool
+  const demoFinish = handOnly ? { hand: 18.53 } : wearsClip
+    ? { clip: 14.15, mask: 12.85, hand: 11.65, voice: 10.63 }
+    : { mask: 13.98, hand: 12.59, voice: 11.02 }
   const stamps = hasSurface ? (log.demo ? demoFinish : log.surface) : null
-  const action = signals(stamps?.mask, stamps?.hand, stamps?.voice, rules)
+  // Older logs recorded a single action for both pieces of equipment.
+  const clipAt = handOnly ? undefined : stamps?.clip ?? (wearsClip ? stamps?.mask : undefined)
+  const action = signals(stamps?.mask, stamps?.hand, stamps?.voice, rules, clipAt)
   const spoken = Number.isFinite(action.voice)
   const lastAction = handOnly ? action.sign : action.voice
   const completed = Number.isFinite(lastAction)
@@ -222,7 +233,7 @@ export function timeline(log) {
     d.deadline = seconds
     d.presentation = d.protocol = 0
     d.rest = log.rest || 0
-    d.maskAt = d.signalAt = undefined
+    d.clipAt = d.maskAt = d.signalAt = undefined
     d.count = 0
     if (now < 0) {
       d.t = d.d = d.v = d.drive = d.cycle = d.filmPhase = d.best = d.freefall = 0
@@ -237,6 +248,7 @@ export function timeline(log) {
     d.deadline = seconds - Math.min(elapsed, stop)
     d.presentation = Math.max(0, elapsed - stop)
     if (stamps) {
+      if (elapsed >= seconds - clipAt) d.clipAt = clipAt
       if (!handOnly && stamps.mask != null && elapsed >= seconds - stamps.mask) {
         d.protocol = 1
         d.maskAt = stamps.mask
@@ -251,11 +263,10 @@ export function timeline(log) {
       ? '“I’m OK”'
       : elapsed >= action.sign
         ? 'OK signal'
-        : elapsed >= action.mask
+        : elapsed >= action.mask + .72
           ? (d.gear.clip ? 'Face clear' : 'Mask off')
-          : stamps
-            ? 'Surface protocol'
-            : 'Surface'
+          : elapsed >= action.clip + .57 ? 'Nose clip off'
+            : stamps ? 'Surface protocol' : 'Surface'
   }
   // Index cues by keyframe time. The saved turn timestamp is rounded and
   // can fall just before the first frame that actually shows the tag.

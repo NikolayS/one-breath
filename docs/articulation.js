@@ -59,7 +59,7 @@ function lowerBody(body, p) {
   // Ease the blade out of its last stroke before the body rolls
   // inwards toward the tag. Let the ankles trail the bracing hand.
   const legPower = power * (mono || style === 'bi' ? 1 : 0) *
-    (p.brace ? 1 - flex(p.reach, 0, .75) : 1)
+    (p.finnedDepth || p.brace ? 1 - flex(p.reach, 0, .75) : 1)
   // At the deep turn, lead with the trunk, then snap the ankles through
   // the sweep. The blade bends behind the foot and recoils on reversal.
   const load = p.kick * legPower
@@ -502,6 +502,40 @@ function maskContact(body) {
   return (body.kit.optic ? goggleEdge : lensEdge).clone().sub(body.suit.bones.Head.start)
 }
 
+// Reconstruct the grip from the action clock so a backwards seek also
+// returns the clip to the nose. The buoy hand stays put until goggle removal.
+function positionClip(body, p, t) {
+  const { Head, Spine2 } = body.suit.bones
+  const { position, quaternion } = body.clipMount
+  // On an even length the left hand is already supporting the swimmer
+  // at the wall. Leave it planted and use the other hand for both tasks.
+  p.clipSide = p.lane?.side === 1 ? -1 : 1
+  p.clipGrip = pulse(t, 0, .43, .9, p.clipSide < 0 ? 1.22 : 1.33)
+  position.copy(Head.point(V(0, .703, .195)))
+  quaternion.copy(Head.q)
+  if (t > .46) {
+    const pull = flex(t, .46, .9), drop = flex(t, .9, 1.39)
+    position.lerp(V(p.clipSide * .118, .534, .286), pull)
+    position.z += .068 * sin(PI * pull)
+    position.lerp(Spine2.point(V(p.clipSide * .037 + .018 * sin(4.1 * t), .421, .165)), drop)
+    quaternion.slerp(xyz(-.51, .14, .27), pull).slerp(xyz(-1.22, .36, .2 * sin(5 * t)), drop)
+  }
+  // Two slack strands of a neck keeper. Update only in close surface views.
+  body.clipCord.visible = p.pose > .5
+  if (!body.clipCord.visible) return
+  const points = body.clipCord.geometry.attributes.position
+  for (const side of [-1, 1]) {
+    const collar = Spine2.point(V(side * .102, .527, .067))
+    const slack = Math.max(0, .35 - collar.distanceTo(position)) * .46
+    for (let i = 0; i <= 4; i++) {
+      const f = i / 4, mid = sin(PI * f)
+      points.setXYZ(4 + side * i, mix(position.x, collar.x, f) + side * .026 * mid,
+        mix(position.y, collar.y, f) - slack * mid, mix(position.z, collar.z, f) + .053 * mid)
+    }
+  }
+  points.needsUpdate = true
+}
+
 // Transport shoulder landmarks with the ribcage. The scapula upwardly
 // rotates and elevates during reach, before solving the humerus and radius.
 function arms(body, arm, p, correction = null, pass = 0) {
@@ -509,14 +543,15 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const { Head, Spine2 } = body.suit.bones
   const { pose, remove, signal, eq, turn, reach, time, pool, entry } = p
   const { hand, stretch, grip, open, sweep } = stroke(arm, p)
-  const pinch = s === p.pinchSide ? eq * (s < 0 ? 1 - reach : 1) : 0
+  const clipGrip = s === p.clipSide ? p.clipGrip : 0
+  const pinch = clipGrip || (s === p.pinchSide ? eq * (s < 0 ? 1 - reach : 1) : 0)
   const ok = s > 0 ? signal : 0
   const lift = smooth((remove - 0.39) / 0.46)
   const doff = s < 0 ? pulse(remove, 0, 0.435, 0.84, 1.18) : 0
   const tag = s < 0 ? reach : 0
   const deck = p.lane?.side === s ? p.lane.brace : 0
   const rim = deck ? flex(deck, .48, 1) * (1 - flex(p.lane.climb, 0, .38)) : 0
-  const brace = s > 0 ? reach * (1 - pinch) : 0
+  const brace = s > 0 ? (p.lineHold ?? reach) * (1 - pinch) : 0
   const high = mix(stretch, 0.63, tag) * (1 - brace) * (1 - pinch) * (1 - doff) * (1 - ok)
   body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
   const shrug = around(Z, s * (0.879 * high + 0.085 * tag + .215 * rim))
@@ -626,8 +661,14 @@ function arms(body, arm, p, correction = null, pass = 0) {
     }
   }
   if (pinch > 0) {
-    target.lerp(Head.point(V(s * 0.079, 0.605, 0.251)), pinch)
-    target.z += 0.153 * sin(PI * pinch)
+    const aim = Head.point(V(s * 0.079, 0.605, 0.251))
+    if (clipGrip) {
+      aim.add(body.clipMount.position).sub(Head.point(V(0, .703, .195)))
+      pole.lerp(V(s * .52, -1, .13), clipGrip)
+    }
+    target.lerp(aim, pinch)
+    target.z += (clipGrip ? .097 : .153) * sin(PI * pinch)
+    if (clipGrip && correction) target.add(correction)
   }
   if (doff > 0) {
     target.lerp(Head.point(V(-0.104 - 0.2 * lift, 0.65 + 0.11 * lift, 0.23 + 0.14 * lift)), doff)
@@ -782,6 +823,13 @@ function arms(body, arm, p, correction = null, pass = 0) {
     p.duck ? .38 * pulse(p.duck.time, .088, .19, .24, .41) : 0) : 0
   const scoop = p.trim * (0.5 + 0.5 * sin(p.phi - 0.54))
   fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim)
+  if (clipGrip > .4 && pass < 2) {
+    const [thumb, index] = arm.fingers
+    const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
+    const offset = body.clipMount.position.clone().sub(grip).multiplyScalar(flex(clipGrip, .4, 1))
+    if (correction) offset.add(correction)
+    return arms(body, arm, p, offset, pass + 1)
+  }
   // Re-solve for the curved index finger as the wrist rolls into contact.
   if (tag > 0.72 && p.tab && pass < 4) {
     const offset = p.tab
@@ -908,6 +956,7 @@ export function articulate(body, params) {
   const p = {
     style,
     lane: params.lane,
+    finnedDepth: params.finnedDepth,
     coil: params.coil || 0,
     supportLoad: params.supportLoad || 0,
     contraction: params.contraction || 0,
@@ -924,6 +973,7 @@ export function articulate(body, params) {
     tab: params.tab,
     brace: params.brace,
     braceAxis: params.braceAxis,
+    lineHold: params.lineHold,
     glance: params.glance || 0,
     arrival: params.arrival || 0,
     harnessClearance: params.harnessClearance || 0,
@@ -981,6 +1031,10 @@ export function articulate(body, params) {
   p.pivot = pivot
   p.gather = pivot == null ? 0 : pulse(pivot, .14, .73, .76, 1.32)
   p.fold = pivot == null ? 0 : pulse(pivot, .28, .87, .93, 1.52)
+  if (params.gatherLoad && !p.drift) {
+    p.gather += .42 * params.gatherLoad * (1 - p.gather)
+    p.fold += .23 * params.gatherLoad * (1 - p.fold)
+  }
   p.unfurl = pivot == null ? 1 : 1 - pulse(pivot, 0, .17, .8, 1.43)
   if (pivot != null) p.wave *= 1 - pulse(pivot, 0, .17, .51, 1.25)
   const anticipation = swimming ? params.preload || 0 : 0
@@ -993,6 +1047,7 @@ export function articulate(body, params) {
   p.press = p.drift ? p.trim * pulse(p.f, .09, .29, .4, .6) : 0
   body.suit.uniforms.cheek.value = params.cheek || 0
   upperBody(body, p)
+  if (body.clipMount) positionClip(body, p, params.unclip || 0)
   const lift = smooth((remove - 0.39) / 0.46)
   body.facegear.visible = mask
   body.suit.uniforms.masked.value = mask ? 1 - lift : 0

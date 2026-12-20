@@ -707,6 +707,11 @@ export class DiveScene {
       // Fins track outside the line in transit. The last reach brings
       // both shoulders within arm's length, with the blade trailing.
       const square = lane && !d.sled ? pose.reach : 0
+      const pullingOff = up && d.tag && d.finnedDepth && atTurn < .9
+      // Turn around the support hand. The torso stays close to the
+      // line through the catch, then moves out to clear the blade.
+      const plant = pullingOff ? 1 - smooth((atTurn - .16) / .48) : 0
+      const pivotIn = pullingOff ? smooth(atTurn / .37) * (1 - smooth((atTurn - .39) / .51)) : 0
       // The diver settles onto the supporting arm instead of bobbing
       // freely through the fixed grip. Keep a little motion in the legs.
       const secured = d.sled ? 0 : pose.reach
@@ -752,6 +757,8 @@ export class DiveScene {
         root.position.x += lane * (1 - outside) * (duck ? duck.exit : 1)
         root.position.x += (.356 - lane) * square
         root.position.z -= (.054 + lineZ) * square
+        root.position.x -= .028 * pivotIn
+        root.position.z -= .012 * pivotIn
       }
       root.rotation.order = 'XYZ'
       // Find the float with the eyes, then bring the right shoulder
@@ -759,9 +766,10 @@ export class DiveScene {
       const settle = near * (1 - air)
       // Let the hips unwind before the shoulders, clear of the cable.
       const hips = .43 * square * smooth((square - .08) / .92) * (up ? 1 - smooth(atTurn / .46) : 1)
-      pose.coil = .67 * square - hips
+      pose.coil = .67 * square - hips + .23 * pivotIn
       const heading = .012 * air - .19 * settle - hips
       if (up) {
+        if (pullingOff) pose.lineHold = Math.max(plant, pose.reach)
         pose.glance = -.34 * settle
         pose.arrival = near
       }
@@ -797,7 +805,8 @@ export class DiveScene {
         // The line passes through the curled fingers. Register a station
         // in world space so bobbing and compression can't slide the grip.
         const gap = Math.max(0, d.target - d.d)
-        pose.brace = root.worldToLocal(V(0, -d.d - .44 - .18 * Math.tanh(gap / .18), -.49))
+        const station = pose.lineHold != null ? -d.target - .44 : -d.d - .44 - .18 * Math.tanh(gap / .18)
+        pose.brace = root.worldToLocal(V(0, station, -.49))
         pose.braceAxis = V(0, -1, 0).applyQuaternion(root.quaternion.clone().invert())
       }
     }

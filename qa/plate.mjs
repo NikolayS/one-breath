@@ -68,7 +68,7 @@ for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT'
     const forearm = arm.c.clone().sub(arm.b).normalize().applyQuaternion(arm.end.quaternion.clone().invert())
     deviation = Math.max(deviation, Math.abs(Math.asin(forearm.x)) * 180 / Math.PI)
     flexion = Math.max(flexion, Math.abs(Math.atan2(forearm.z, forearm.y)) * 180 / Math.PI)
-    if (d.phase === 'plate' && t >= start && t < turn - 0.22) {
+    if (d.phase === 'plate' && t >= start && t < turn - Math.min(.22, (turn - start) * .1)) {
       if (target === 90) maxTuck = Math.max(maxTuck, -player.suit.uniforms.inhale.value)
       gap = Math.max(gap, finger.distanceTo(contact))
       if (!d.sled) {
@@ -108,7 +108,7 @@ for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT'
       rotation = q.clone()
     }
   }
-  movie.sample(d, start + 0.25)
+  movie.sample(d, (start + turn) / 2)
   scene.render(0)
   assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
 }

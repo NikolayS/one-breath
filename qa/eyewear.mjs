@@ -70,41 +70,55 @@ for (const mask of gear.filter(g => g.s === 2)) {
         assert(d.eqLocked && !d.equalize(), 'Clip bypassed mouthfill')
       }
       pairs++
-      const key = [code, optic, perks.clipModel].join('/')
-      if (seen.has(key)) continue
-      seen.add(key)
-      const site = e.pool ? 4 : 2
-      const target = e.pool ? 50 : 15
-      const world = cameraScene(0, perks)
-      const d = world.dive = new Dive({ code, site: sites[site], target, perks, system: 'AIDA' })
-      const movie = timeline(demo(code, site, target, perks, 'AIDA'))
-      const { facegear, heldMask, suit } = world.player
-      const jaw = facegear.getObjectByName('Nose clip')
-      assert.equal(!!jaw, !!optic)
-      assert.equal(!!heldMask.getObjectByName('Nose clip'), !!optic)
-      if (jaw) {
-        // Shoot from each rubber cushion towards the nose in bind space.
-        // A loose clip would miss the skin entirely on one or both sides.
-        const skin = new Mesh(suit.mesh.geometry, new MeshBasicMaterial({ side: DoubleSide }))
-        for (const side of [-1, 1]) {
-          const pad = jaw.children.find(p => p.position.x * side > 0)
-          const hit = new Raycaster(pad.position, V(-side, 0, 0)).intersectObject(skin)[0]
-          assert(hit && hit.distance < pad.scale.x && hit.distance > 0, 'No nose contact')
+      for (const target of e.pool ? [50, 100] : [15]) {
+        const key = [code, target, optic, perks.clipModel].join('/')
+        if (seen.has(key)) continue
+        seen.add(key)
+        const site = e.pool ? 4 : 2
+        const world = cameraScene(0, perks)
+        const d = world.dive = new Dive({ code, site: sites[site], target, perks, system: 'AIDA' })
+        const movie = timeline(demo(code, site, target, perks, 'AIDA'))
+        const { facegear, heldMask, suit } = world.player
+        const { noseClip: jaw, clipMount, arms } = world.player
+        assert(!facegear.getObjectByName('Nose clip'))
+        assert.equal(!!jaw, !!optic)
+        assert(!heldMask.getObjectByName('Nose clip'))
+        if (jaw) {
+          // Shoot from each rubber cushion towards the nose in bind space.
+          // A loose clip would miss the skin entirely on one or both sides.
+          const skin = new Mesh(suit.mesh.geometry, new MeshBasicMaterial({ side: DoubleSide }))
+          for (const side of [-1, 1]) {
+            const pad = jaw.children.find(p => p.position.x * side > 0)
+            const hit = new Raycaster(pad.position, V(-side, 0, 0)).intersectObject(skin)[0]
+            assert(hit && hit.distance < pad.scale.x && hit.distance > 0, 'No nose contact')
+          }
         }
+        let sawAction = false
+        for (const elapsed of [...Array.from({ length: 187 }, (_, i) => .5 + i / 60), .3]) {
+          const t = movie.finish + elapsed
+          const label = movie.sample(d, t)
+          sawAction ||= label === (optic ? 'Face clear' : 'Mask off')
+          world.time = t - movie.start
+          world.render(0)
+          assert.notEqual(facegear.visible, heldMask.visible)
+          if (elapsed > (optic ? 3.21 : 2.15)) assert(heldMask.visible)
+          if (jaw) {
+            const nose = suit.bones.Head.point(V(0, .703, .195))
+            const gap = nose.distanceTo(clipMount.position)
+            if (elapsed < 1.3) assert(gap < .0001, 'Clip detached from nose at rest')
+            if (elapsed > 1.64) assert(gap > .12, 'Clip should clear the nose')
+            if (elapsed < 2.54) assert(facegear.visible && facegear.position.length() < .0001)
+            if (elapsed >= 1.30 && elapsed <= 1.73) {
+              const [thumb, index] = arms[target === 100 ? 0 : 1].fingers
+              const middle = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
+              assert(middle.distanceTo(clipMount.position) < .009, 'Clip missed fingertips')
+            }
+          }
+          if (elapsed < 1) assert(facegear.visible, 'Backward seek left face bare')
+          frames++
+        }
+        assert(sawAction)
       }
-      let sawAction = false
-      for (const elapsed of [...Array.from({ length: 81 }, (_, i) => 1 + i / 60), .3]) {
-        const t = movie.finish + elapsed
-        const label = movie.sample(d, t)
-        sawAction ||= label === (optic ? 'Face clear' : 'Mask off')
-        world.time = t - movie.start
-        world.render(0)
-        assert.notEqual(facegear.visible, heldMask.visible)
-        if (elapsed > 2.15) assert(heldMask.visible)
-        if (elapsed < 1) assert(facegear.visible, 'Backward seek left face bare')
-        frames++
-      }
-      assert(sawAction)
     }
   }
 }

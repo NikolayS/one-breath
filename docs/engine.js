@@ -409,6 +409,19 @@ export class Dive {
   get up() {
     return this.phase === 'up'
   }
+  get finnedDepth() {
+    return this.code === 'CWT' || this.code === 'CWTB'
+  }
+  get canQueueTag() {
+    return this.finnedDepth && this.phase === 'down' && this.target - this.d <= .85 &&
+      // Smooth braking can fall below 8 cm/s in the final millimetres.
+      // Keep the queued input until contact, a reversal, or an EQ stop.
+      this.v > 0 && this.ears < 1 && !this.eqLocked
+  }
+  requestTurn() {
+    if (this.canQueueTag) this.tagQueued = true
+    else this.turn()
+  }
   get openingStroke() {
     return this.up && this.turnCycle != null && this.t - this.turnAt < (this.code === 'FIM' ? 1.36 : openAt)
   }
@@ -511,6 +524,7 @@ export class Dive {
     this.fillPeak = Math.max(this.fillPeak, pressure)
     this.mouthfill = Math.max(0, this.mouthfill - extra * compressionDebit - debit)
     if (this.fillEmpty) {
+      this.tagQueued = false
       this.v = 0
       this.ears = 1
     }
@@ -563,6 +577,7 @@ export class Dive {
     if (this.phase === 'plate' || (this.phase === 'down' && this.d > 0.8)) {
       if (this.eqLocked) this.fillStop = this.fillEmpty ? 'empty' : 'missed'
       this.turnPending = false
+      this.tagQueued = false
       this.tag = this.phase === 'plate'
       this.phase = 'up'
       this.stalled = 0
@@ -573,7 +588,9 @@ export class Dive {
         const hands = this.code === 'FIM' ? 2 : 1
         this.catchCycle = Math.ceil(this.cycle * hands) / hands
       }
-      this.v = -0.62
+      // The loaded hand reverses the body over the first part of the
+      // pivot. An early turn has no contact with the plate.
+      this.v = this.tag && this.finnedDepth ? 0 : -.62
       this.ears = 0
       this.stress = 0
       this.cue(this.tag ? 'tag' : 'turn')
@@ -614,6 +631,11 @@ export class Dive {
     }
     this.cue('good')
     if (this.rules.handOnly) this.protocol = 1
+    // Keep the face-equipment key active for both independent objects.
+    if (this.protocol === 0 && this.gear.clip && this.clipAt == null) {
+      this.clipAt = this.deadline
+      return
+    }
     if (this.protocol === 0) this.maskAt = this.deadline
     if (this.protocol === 1) this.signalAt = this.deadline
     this.protocol++
@@ -664,7 +686,7 @@ export class Dive {
     return this.haze >= .001 || this.deepStrain >= .001
       ? [Math.round(this.haze * 1000), Math.round(this.deepStrain * 1000)] : []
   }
-  tick(dt, held) {
+  tick(dt, held, sustained = held) {
     if (this.finished || this.phase === 'ready') return
     this.elapsed += dt
     if (this.phase === 'count') {
@@ -690,6 +712,7 @@ export class Dive {
     }
     this.t += dt
     if (this.turnPending && this.t >= 2.34) this.turn()
+    if (this.tagQueued && this.phase === 'plate' && this.atPlateTime >= .11) this.turn()
     if (this.t - this.trace.at(-1)[0] >= 1)
       this.trace.push([
         Math.round(this.t * 100) / 100,
@@ -708,18 +731,30 @@ export class Dive {
     const finishKick = cnf && !opening && !this.settled && fraction > 0 && fraction < kickEnd
     const request = (held || finishKick) && !this.automatic && !['plate', 'wall'].includes(this.phase)
     const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
-    // Re-form the streamline before powering out of an arms-down glide.
-    // The stroke controller keeps a tap queued throughout the reach.
+    // In a monofin a corrective kick travels through the hips while
+    // the hands stay at the thighs. Only repeated kicks or continuous
+    // input call for a deliberate return to streamline. The controller
+    // holds a tap internally, independently of the physical button.
+    const trimming = this.code === 'CWT' && dropping && this.freefall > 0
+    if (!trimming || (!request && this.drive < .25)) {
+      this.trimAt = undefined
+      this.trimHold = 0
+    } else if (request) {
+      this.trimAt ??= this.cycle
+      this.trimHold = (this.trimHold || 0) + (sustained ? dt : 0)
+    }
+    const lowArms = trimming && (this.trimHold || 0) < .96 && this.cycle - (this.trimAt ?? this.cycle) < 1
     // A change of mind while the arms are folding must first arrest
     // their momentum. The fully streamlined and parked poses already
     // have zero hand velocity at the ends of the eased path.
-    const rateOfFold = dropping && !request && this.drive < 0.25 ? 1 / 1.53 : -1 / 0.89
+    const rateOfFold = lowArms || (dropping && !request && this.drive < .25)
+      ? 1 / 1.53 : trimming ? -1 / 1.47 : -1 / .89
     this.foldSpeed = this.freefall === 0 || this.freefall === 1
       ? rateOfFold
       : acceleration(this.foldSpeed ?? 0, rateOfFold, dt, 0.084)
     this.freefall = clamp(this.freefall + this.foldSpeed * dt)
     const reloading = this.e.style === 'pull' && this.afterFall > 0
-    const active = request && !ropeTurn && this.freefall < (reloading ? 0.147 : 0.27)
+    const active = request && !ropeTurn && (trimming || this.freefall < (reloading ? .147 : .27))
     const restart = this.settled && active
     if (active) this.settled = false
     // Unroll during the pivot and load the first sweep as the legs
@@ -956,7 +991,16 @@ export class Dive {
       dv = mix(dv, (-rate - this.v) * 2, power)
     }
     if (this.pool) dv += drag * 0.37 * (1 - power)
-    this.v = clamp(this.v + dt * dv, -2.6, 2.9)
+    if (this.up && this.tag && this.finnedDepth) {
+      const pivot = this.t - this.turnAt
+      if (pivot < .52 + dt) {
+        // Integrate the impulse analytically so a brief frame stall or
+        // a faster display cannot change the push off the rope.
+        dv -= .62 * (smooth(pivot / .52) - smooth((pivot - dt) / .52)) / dt
+      }
+    }
+    const incoming = this.v
+    this.v = clamp(incoming + dt * dv, -2.6, 2.9)
     if (this.phase === 'down') {
       // Assist handles ordinary EQ taps only. Charging the single
       // mouthfill is an explicit player action, even on a sled.
@@ -965,6 +1009,7 @@ export class Dive {
       this.ears = this.pressureLoad(pressure)
       if (this.ears >= 0.76 && this.assist && !this.eqLocked) this.equalize()
       if (this.ears >= 1) {
+        this.tagQueued = false
         this.v = 0
         this.stress += dt
         if (this.stress > 4.5) {
@@ -977,6 +1022,17 @@ export class Dive {
       // A cleared final-step stop is already at the tag. Keep contact
       // for this step even if the avatar would otherwise float back up.
       if (this.d >= this.target) this.v = 0
+      if (this.finnedDepth && this.v > 0) {
+        // Brake against the support arm as the plate comes into reach.
+        // v² = 2as sets a stopping envelope, without imposing a minimum
+        // speed on a passive glide or moving through a pressure stop.
+        const gap = this.target - this.d
+        // Use momentum *before* this frame's propulsion. A strong kick
+        // mustn't bypass the brake unless contact is already inevitable.
+        const brake = 1.25
+        if (gap > (incoming - brake * dt) * dt)
+          this.v = Math.min(this.v, Math.sqrt(2 * brake * gap))
+      }
       // A missed start used to pin the athlete upside down at one metre.
       // Give a new stroke time to catch, then carry the drift into a turn.
       if (
@@ -1046,8 +1102,17 @@ export class Dive {
         this.ears = this.pressureLoad(Math.log(this.pressure))
         if (this.ears < 1) {
           this.phase = 'plate'
+          if (this.finnedDepth) {
+            // Both legs are already trailing straight behind the grip.
+            // Park here so a powered arrival never spends half a cycle
+            // of the first ascent kick during the tag.
+            this.cycle = Math.ceil(this.cycle)
+            this.settled = true
+          }
           this.cue('plate')
-        }
+        } else this.tagQueued = false
+      } else if (this.phase === 'down' && !this.canQueueTag) {
+        this.tagQueued = false
       } else if (this.up && this.d <= 0) this.surface()
     }
     if (!this.up) this.best = Math.max(this.best, this.d)
