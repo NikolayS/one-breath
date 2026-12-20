@@ -173,10 +173,12 @@ vec3 fogMix(vec3 c,vec3 p){
  // mouth's blue light along the edges, recovering colour past the lip.
  float openSea=smoothstep(31.,46.,-p.z);
  float againstLight=smoothstep(.34,.98,abs(dir.z));
- float available=mix(1.29,.285,againstLight)+.36*openSea+.075*(1.-smoothstep(7.,18.,-p.z));
- vec3 diffuse=c*vec3(.49,.78,1.)*available;
+ float available=mix(1.16,.31,againstLight)+.31*openSea+.075*(1.-smoothstep(7.,18.,-p.z));
+ vec3 diffuse=c*vec3(.58,.8,1.)*available;
+ // Keep the fine neoprene piping distinct from the bright blue exit.
+ diffuse*=1./(1.+.66*max(0.,diffuse.b-.23));
  vec3 veil=vec3(.007,.043,.13)*(.67+.33*openSea+.24*dir.y);
- diffuse+=vec3(.004,.025,.053)*(1.-againstLight);
+ diffuse+=vec3(.008,.043,.086)*(1.-againstLight);
  return mix(diffuse+vec3(.002,.006,.014),veil,atten)*(1.-.64*dusk);
  #endif
  if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));

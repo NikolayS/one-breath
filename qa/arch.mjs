@@ -8,6 +8,23 @@ import { randGen, V } from '../docs/ocean.js'
 const { near, far } = archSpan
 let samples = 0
 for (const fps of [15, 30, 60, 90, 120, 144]) {
+  // Both kick patterns carry momentum between strokes. The monofin
+  // should show the stronger pulse without changing average travel.
+  for (const style of ['mono', 'bi']) {
+    const run = new ArchSwim(style)
+    const speeds = []
+    for (let i = 0; i < fps * 12; i++) {
+      run.step(1/fps, 1)
+      if (i >= fps * 4) speeds.push(run.velocity.length())
+    }
+    const variation = Math.max(...speeds) - Math.min(...speeds)
+    assert(variation > (style === 'mono' ? .14 : .06))
+    assert(variation < (style === 'mono' ? .21 : .10))
+    assert(Math.abs(speeds.reduce((a,b) => a + b) / speeds.length - 1.84) < .01)
+    const before = run.velocity.length()
+    for (let i = 0; i < fps; i++) run.step(1/fps)
+    assert(Math.abs(run.velocity.length() - before * Math.exp(-1.06)) < 1e-5)
+  }
   const swim = new ArchSwim()
   for (const side of ['sea', 'hole']) {
     swim.toggleCruise()
@@ -50,6 +67,7 @@ for (const fps of [15, 30, 60, 90, 120, 144]) {
 function cameraTest(style, aspect) {
   const noop = () => {}
   const material = new T.MeshBasicMaterial()
+  material.side = T.DoubleSide
   const actor = new Athlete(new T.Group(), { mat: () => material })
   const restFov = archFov(aspect)
   const camera = new T.PerspectiveCamera(restFov, aspect, 0.035, 160)
@@ -67,14 +85,26 @@ function cameraTest(style, aspect) {
     budget: { sample: noop },
   })
   const point = V()
-  const frame = (swim, mode) => {
+  const sight = new T.Raycaster()
+  const frame = (swim, mode, outbound = false) => {
     view.mode = mode
     view.render(swim)
     actor.root.updateMatrixWorld(true)
     camera.updateMatrixWorld(true)
     assert.ok(confine(camera.position.clone(), 0.22) <= 1.00001)
     const blades = style === 'mono' ? [actor.mono.object] : actor.legs.map((leg) => leg.blade.object)
+    if (outbound) {
+      const towardHead = actor.head.getWorldPosition(point).sub(camera.position)
+      sight.far = towardHead.length()
+      sight.set(camera.position, towardHead.normalize())
+    }
     for (const blade of blades) {
+      if (outbound && swim.launchAge >= 2.25) {
+        // Both kinds of blade flex on the CPU, so invalidate the old bounds.
+        blade.geometry.computeBoundingSphere()
+        assert.equal(sight.intersectObject(blade, false).length, 0,
+          'blade over hood at ' + [style, aspect, swim.t])
+      }
       const p = blade.geometry.attributes.position
       for (let i = 0; i < p.count; i += 4) {
         point.fromBufferAttribute(p, i).applyMatrix4(blade.matrixWorld).project(camera)
@@ -86,17 +116,17 @@ function cameraTest(style, aspect) {
     }
     samples++
   }
-  const cruise = new ArchSwim()
+  const cruise = new ArchSwim(style)
   for (const goal of ['sea', 'hole']) {
     cruise.toggleCruise()
     let milestone = ''
     for (let i = 0; i < 60 * 30 && !milestone; i++) {
       milestone = cruise.step(1 / 60)
-      if (i % 12 === 0) frame(cruise, 0)
+      if (i % (goal === 'sea' ? 3 : 12) === 0) frame(cruise, 0, goal === 'sea')
     }
     assert.equal(milestone, goal)
   }
-  const swim = new ArchSwim()
+  const swim = new ArchSwim(style)
   for (let i = 0; i < 60 * 21; i++) {
     if (i === 600) swim.steer(Math.PI / 2, 0)
     if (i === 1000) swim.steer(-Math.PI, 0)
@@ -108,7 +138,7 @@ function cameraTest(style, aspect) {
   }
   // A vertical turn just outside the mouth shifts the camera laterally
   // without necessarily changing the distance to the athlete.
-  const erratic = new ArchSwim(),
+  const erratic = new ArchSwim(style),
     rng = randGen(61423)
   for (let i = 0; i < 14400; i++) {
     if (i % 118 === 0) erratic.steer(2 * Math.PI * (rng() - 0.5), 4 * (rng() - 0.5))
@@ -149,9 +179,29 @@ for (const low of [false, true]) {
   }
   const rock = reef.getObjectByName('Arch limestone')
   const fan = reef.getObjectByName('Sea fans')
-  const colonies = reef.getObjectByName('Encrusted reef'),
-    fringe = reef.getObjectByName('Rim hydroids')
-  for (const shape of [colonies, fringe]) {
+  const colonies = [reef.getObjectByName('Encrusted reef')]
+  if (!low) colonies.push(reef.getObjectByName('Small colonies'))
+  assert.equal(colonies.reduce((n, m) => n + m.count, 0), low ? 954 : 1758)
+  assert(colonies.reduce((n, m) => n + m.count * m.geometry.index.count / 3, 0) < (low ? 20000 : 90000))
+  // The attachment lies a short distance along the colony's local Y.
+  // Trace this against the indexed mesh to catch mismatched diagonals
+  // or an instance floating in front of the cliff.
+  const matrix = new T.Matrix4(), origin = V(), axis = V()
+  for (const field of colonies) {
+    assert(field.geometry.attributes.position.count <= 42)
+    for (let i = 0; i < field.count; i += 37) {
+      field.getMatrixAt(i, matrix)
+      origin.setFromMatrixPosition(matrix)
+      axis.setFromMatrixColumn(matrix, 1)
+      const scale = axis.length()
+      const ray = new T.Raycaster(origin, axis.normalize(), 0, .29 * scale)
+      const hit = ray.intersectObject(rock).some(h =>
+        h.distance >= .139 * scale && h.distance <= .281 * scale && h.face.normal.dot(axis) > .999)
+      assert(hit, 'outcrop detached from the cliff at ' + [low, field.name, i])
+    }
+  }
+  const fringe = reef.getObjectByName('Rim hydroids')
+  for (const shape of [...colonies, fringe]) {
     assert.ok(shape.isInstancedMesh && shape.count > 100 && shape.instanceMatrix.array.every(Number.isFinite))
     const matrix = new T.Matrix4()
     const point = V()
@@ -165,7 +215,7 @@ for (const low of [false, true]) {
       samples++
     }
   }
-  for (const shape of [rock, fan, colonies, fringe]) {
+  for (const shape of [rock, fan, ...colonies, fringe]) {
     const geometry = shape.geometry
     assert.ok(geometry.attributes.position.array.every(Number.isFinite))
     assert.ok(geometry.attributes.normal.array.every(Number.isFinite))

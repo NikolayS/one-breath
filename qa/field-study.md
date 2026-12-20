@@ -34,6 +34,14 @@ The inventory covers all real-world locations and every gear entry. A site sourc
 | [Y-40](http://127.0.0.1:5099/qa/critique.html?site=15&mode=Depth&target=40) | Check the [tunnel and shaft dimensions](https://www.y-40.com/en/y-40-studios-about/) and the 10 m transition. | The upper basin, lighting, wall finish and viewing frames are stylized. |
 | [CORE](http://127.0.0.1:5099/qa/critique.html?site=31&mode=Entry&target=25&core=1&phone=1) | Compare [outer and inner diameters, height and handles](https://www.molchanovs.com/products/core-freediving-buoy). Rotate in the shop, then compare Arm, Entry and Finish with the same model in the water. | The cover carries game markings. Fit, fabric, fittings, movement and the credit bonus are simulated. The physical capacity does not extend to every virtual line. |
 
+## Dahab Arch · December 20, 2026
+
+[Scuba Seekers Dahab](https://scubaseekers.com/diving-blue-hole-dahab-egypt/) describes shifting light in the Blue Hole and the abrupt view into open blue beyond the Arch. Those are the visual cues to look for in [the untimed swim](https://nikolays.github.io/one-breath/#arch). The shape of the wall, the growth on it and the camera path are artistic reconstructions.
+
+Start Cruise, then switch between the chase, first-person and side cameras. Check the wrists, blade and hood through a full stroke, then reverse direction and watch the shadows on the roof. The wall should have broken ledges with no radiating ribs. The small outcrops should meet real triangles on the rock. The [automated check](arch.mjs) traces that contact, checks the view of the hood after launch, and measures changes in speed during the kick and glide.
+
+For the 5.56 to 5.57 comparison, we held the original camera and swimmer motion fixed at 840 × 480 on High. Across eight views, average frame cost fell from 64.8 to 54.0 ms. With the new movement and camera at 390 × 812, the average across seven moments fell from 43.0 to 37.2 ms. Each comparison used the median of six synchronized frame times per view, alternating builds. These are Chromium software rendering measurements. A phone viewport does not measure a phone's GPU.
+
 ## Checks
 
 - `npm test` includes mesh measurements, source coverage, salinity ranges, line placement, hand contact, monofin geometry and attached reef life.

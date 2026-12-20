@@ -44,6 +44,9 @@ export function confine(point, margin = 2.96) {
 }
 
 export class ArchSwim {
+  constructor(style = 'mono') {
+    this.mono = style === 'mono'
+  }
   pos = V(0.24, -63.5, -0.1)
   forward = V(0, 0, -1)
   velocity = V()
@@ -110,9 +113,16 @@ export class ArchSwim {
     this.pitch = mix(this.pitch, this.incline, 1 - Math.exp(-dt * 5))
     this.forward.set(sin(this.yaw) * cos(this.pitch), sin(this.pitch), -cos(this.yaw) * cos(this.pitch))
     const alpha = 1 - Math.exp(-dt * (drive ? 2.1 : 1.06))
+    // A working blade transfers momentum in pulses. In a monofin the
+    // two strokes are asymmetric. Inertia filters both before they reach
+    // the body and releasing the control leaves an unpowered glide.
+    const phase = 2 * PI * this.cycle
+    const load = this.mono ? .14 * cos(2 * phase - 2.64) + .061 * sin(phase - .67)
+                           : .095 * cos(2 * phase - 1.87)
+    const thrust = 1 + this.power * load
     this.velocity
       .multiplyScalar(1 - alpha)
-      .addScaledVector(this.forward, (drive < 0 ? 0.83 : 1.84) * drive * alpha)
+      .addScaledVector(this.forward, (drive < 0 ? 0.83 : 1.84) * drive * alpha * thrust)
     this.previous.copy(p)
     p.addScaledVector(this.velocity, dt)
     p.z = clamp(p.z, -exit - 7, 3)
@@ -206,7 +216,11 @@ export class ArchView {
     a.root.rotateY(tilt * 0.39)
     a.root.rotateZ(-s.readyAngle)
     a.root.rotateX(s.readyAngle * 0.104)
-    a.root.rotateX(0.039 * sin(t * 3) * s.power)
+    const phase = 2 * PI * s.cycle
+    const mono = this.style === 'mono'
+    // Follow the same kick as the spine. An independent pitch cycle
+    // would eventually oppose a stroke or rock the swimmer out of phase.
+    a.root.rotateX((mono ? .047 * sin(phase + 2.11) : .023 * sin(phase * 2)) * s.power)
     a.animate({
       style: this.style,
       cycle: s.cycle,
@@ -214,7 +228,9 @@ export class ArchView {
         s.power + (this.state.motion ? s.readyAngle * (0.118 + 0.037 * sin(t * 1.46)) * (1 - s.power) : 0),
       time: t,
       flow: clamp(s.velocity.length() / 1.45),
-      pool: true,
+      bank: .55 * tilt,
+      glance: .09 * tilt,
+      pool: false,
     })
     if (!this.shaded) {
       // The monofin is built on the first pose. The dedicated swim has
@@ -238,17 +254,18 @@ export class ArchView {
       // Stay closer to level on either approach, then dip under the fin
       // once the far lip has cleared the swimmer's silhouette.
       const approach = mix(1 - s.progress, s.progress, 0.5 - 0.5 * dir.z)
-      const through = smooth((approach - 0.14) / 0.44)
+      const through = smooth((approach - .09) / .49)
       // Keep a three-quarter angle in a narrow frame, but point closer to
       // the swimmer so the outside edge of a wide blade clears the screen.
-      const framing = 0.66 + launched * (through * (0.97 - 0.32 * portrait) - 0.13 - 0.13 * portrait) + sway
+      const sidestep = launched * (2 - launched)
+      const framing = .55 + sidestep * (.63 + through * (1.45 - 1.27 * portrait)) + sway
       c.position
         .addScaledVector(dir, -9.8 + 3.76 * launched)
-        .addScaledVector(lift, -1.32 + (0.55 - 0.89 * through) * launched + 0.5 * sway)
+        .addScaledVector(lift, -1.32 + (1.42 - 1.77 * through) * launched + .5 * sway)
         .addScaledVector(side, framing)
       aim
         .addScaledVector(dir, 3.8)
-        .addScaledVector(side, (launched * (0.17 - 0.4 * portrait) - 0.24) * framing)
+        .addScaledVector(side, (-.24 - launched * (.064 + .21 * portrait)) * framing)
         .addScaledVector(lift, 0.02 + launched * (0.47 + 0.45 * through - 0.08 * portrait))
     } else if (mode === 1) {
       aim.addScaledVector(dir, 5).addScaledVector(lift, 0.39)
@@ -256,7 +273,7 @@ export class ArchView {
       const distance = Math.max(4.48, 1.81 / (c.aspect * Math.tan((this.restFov * PI) / 360)))
       const torso = dir.clone().applyAxisAngle(lift, s.readyAngle)
       const flank = side.clone().applyAxisAngle(lift, s.readyAngle)
-      c.position.addScaledVector(flank, -distance).addScaledVector(torso, -1.85).addScaledVector(lift, -0.39)
+      c.position.addScaledVector(flank, -distance).addScaledVector(torso, -1.85).addScaledVector(lift, -.74)
       aim.addScaledVector(torso, -0.26)
     }
     // A turn away from the wall shortens the camera arm. Ease back toward
@@ -296,7 +313,7 @@ export class ArchView {
 }
 
 export function exploreArch(host, state, kit, style, save, done, bindSound) {
-  const s = new ArchSwim(),
+  const s = new ArchSwim(style),
     view = new ArchView(host, state, kit, style)
   const canvas = view.renderer.domElement
   const sound = { phase: 'swim', protocol: 0, e: { style }, energy: 100 }

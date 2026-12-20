@@ -58,13 +58,18 @@ function formation(s, a, skirt, lip, outside, jitter) {
   // abutment and is notched by an overhanging buttress on the seaward side.
   const ledge =
     (0.47 + 0.98 * end) * seam(-0.78, 0.14) + (0.5 + 1.19 * end) * seam(1.11, 0.18) + 0.68 * seam(-1.66, 0.11)
-  const strata =
-    0.49 * sin(4 * a + s * 0.46) +
-    0.28 * cos(7 * a - s * 0.63) +
-    0.18 * cos(15 * a + s * 0.28) * sin(1.1 * s) +
-    0.125 * sin(28 * a - 1.49 * s)
-  const chip = 0.079 * sin(49 * a + 3.51 * s) + 0.17 * jitter
-  const relief = strata + chip - ledge
+  // A bed can break through the roof, undercut a wall and disappear
+  // below an adjacent ledge. Sample the same strata on either side of
+  // the ring seam. Angular waves produced regularly spaced flutes.
+  const east = x + side * w
+  const level = y + up * h * (1 + .423 * side * side)
+  const bed = level + .132 * east + .083 * s
+  const fold = fault(.211 * east + .138 * s, .34 * bed - .121 * s)
+  const fracture = fault(.51 * east - .39 * s, 1.12 * bed + .49 * fold)
+  const edge = fault(1.12 * east + .67 * s, 1.36 * level - .92 * s + fracture * .43)
+  const shelf = smooth((fracture + .32 * fold + .16) / .35)
+  const relief = .37 * sin(4 * a + s * .46) + .18 * cos(7 * a - s * .63) +
+    .67 * fold + .24 * (shelf - .5) + .17 * edge + .12 * jitter - ledge
   const flare = Math.max(0, -up)
   const X =
     x +
@@ -81,18 +86,18 @@ function formation(s, a, skirt, lip, outside, jitter) {
     0.52 * sin(3 * a + 0.21 * s) +
     side * end * 1.1
   const curve = outside < 0 ? -Math.min(19, 1.35 + X * X * 0.03) : 1.32 + 0.023 * X * X
-  let Z = s + 0.32 * (sin(7 * a + Y * 0.44) + jitter * 0.7)
+  let Z = s + .19 * sin(7 * a + Y * .44) + .065 * jitter
   if (lip > 0) {
     // Outside the mouth, bedding runs across the cliff. Fade out
     // the angular displacement of the tunnel before it forms spokes.
     const exposed = smooth((skirt - .008) / .126)
     Z = mix(Z, s, exposed)
-    const shelf = fault(0.19 * X + end * 9, 0.28 * Y + 0.07 * X)
-    const fold = fault(0.32 * X - 0.17 * Y, 0.93 * Y + 0.12 * X + 0.45 * shelf)
-    const pit = fault(0.93 * X + 0.3 * fold, 1.42 * Y - 0.23 * X)
-    const terrace = fault(.104 * X + .024 * Y, .47 * Y + .052 * X + .23 * shelf)
-    Z += lip * (curve + 1.34 * shelf + .68 * fold + .42 * pit + .48 * jitter +
-      exposed * (.82 * terrace - .24 * jitter))
+    const face = fault(.19 * X + end * 9, .28 * Y + .07 * X)
+    const split = fault(.32 * X - .17 * Y, .93 * Y + .12 * X + .45 * face)
+    const pit = fault(.93 * X + .3 * split, 1.42 * Y - .23 * X)
+    const terrace = fault(.104 * X + .024 * Y, .47 * Y + .052 * X + .23 * face)
+    Z += lip * (curve + 1.34 * face + .68 * split + .42 * pit + .33 * jitter +
+      exposed * (.82 * terrace - .18 * jitter))
   }
   return V(X, Y > -7 ? Math.min(Y, -saddleDepth(X,Z)) : Y, -Z)
 }
@@ -133,25 +138,39 @@ function rockSurface(low) {
     runs = low ? 68 : 116,
     edge = low ? 23 : 40
   const rng = randGen(6941)
+  const scatter = randGen(10773)
+  const diagonal = new Uint8Array(columns * (runs + edge * 2))
+  const span = (a, b) => {
+    const i = a * 3, j = b * 3
+    return (vertices[i] - vertices[j]) ** 2 + (vertices[i+1] - vertices[j+1]) ** 2 +
+      (vertices[i+2] - vertices[j+2]) ** 2
+  }
   for (let j = -edge; j <= runs + edge; j++) {
     const s = near + (far - near) * clamp(j / runs)
     const outside = (Math.min(0, j) + Math.max(0, j - runs)) / edge
     const skirt = pow(Math.abs(outside), 1.64)
     const lip = smooth(Math.abs(outside) * 5)
     const irregular = smooth((skirt - .009) / .13)
-    const turn = .053 * sin(j * .28) + .031 * sin(j * .72)
+    const turn = .037 * sin(j * .28) + .019 * sin(j * .72)
     for (let i = 0; i < columns; i++) {
-      const u = (i * tau) / columns
-      // Vary the sampling grid on the exterior only. The route and
-      // clearances inside the tunnel keep the same cross sections.
+      const u = (i + .53 * (scatter() - .5)) * tau / columns
+      const along = j <= 0 || j >= runs ? s : s + .51 * (scatter() - .5) * (far - near) / runs
       const jitter = rng() - .5
-      const a = u - 0.48 * sin(u) + irregular * (turn + .034 * sin(7*u - .48*j))
-      const row = skirt * (1 + irregular * .49 * jitter / Math.max(1, Math.abs(outside) * edge))
-      const p = formation(s, a, row, lip, outside, jitter)
-      const k = vertices.length / 3,
-        l = i === columns - 1 ? k + 1 - columns : k + 1
+      const a = u - .48 * sin(u) + irregular * (turn + .017 * sin(7*u - .48*j))
+      const row = skirt * (1 + irregular * .73 * (scatter() - .5) / Math.max(1, Math.abs(outside) * edge))
+      const p = formation(along, a, row, lip, outside, jitter)
       vertices.push(p.x, p.y, p.z)
-      if (j > -edge) indices.push(k - columns, k, l, l, l - columns, k - columns)
+    }
+    if (j === -edge) continue
+    // Close each cell across its shorter diagonal. Remember that choice
+    // so a colony on a folded face grows from its actual triangle.
+    const row = (j + edge - 1) * columns
+    for (let i = 0; i < columns; i++) {
+      const a = row + i, b = a + columns, d = row + (i + 1) % columns, c = d + columns
+      if (span(a, c) < span(b, d)) {
+        diagonal[a] = 1
+        indices.push(a, b, c, c, d, a)
+      } else indices.push(a, b, d, d, b, c)
     }
   }
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
@@ -180,60 +199,113 @@ function rockSurface(low) {
   }
   geometry.setAttribute('lightAccess', new T.BufferAttribute(occlusion, 1))
   // Attach growth directly to a triangle, including on coarse mobile meshes.
-  function anchor(u, f, r, q, shoulder = 0) {
+  function anchor(u, f, r, q, shoulder = 0, mount = null) {
     const row = edge + Math.floor(clamp(f) * runs + shoulder * edge)
     const i = ((Math.floor((u * columns) / tau) % columns) + columns) % columns
     const first = row * columns + i,
       next = row * columns + ((i + 1) % columns)
-    const tri = r + q <= 1 ? [first, next, first + columns] : [next + columns, first + columns, next]
-    if (r + q > 1) {
-      r = 1 - r
-      q = 1 - q
+    let at
+    if (diagonal[first]) {
+      at = V().fromBufferAttribute(position, first).multiplyScalar(1 - Math.max(r, q))
+        .addScaledVector(v.fromBufferAttribute(position, r > q ? next : first + columns), Math.abs(r - q))
+        .addScaledVector(v.fromBufferAttribute(position, next + columns), Math.min(r, q))
+    } else {
+      const opposite = r + q > 1
+      const a = opposite ? next + columns : first
+      const b = opposite ? first + columns : next
+      const c = opposite ? next : first + columns
+      at = V().fromBufferAttribute(position, a).multiplyScalar(Math.abs(1 - r - q))
+        .addScaledVector(v.fromBufferAttribute(position, b), opposite ? 1 - r : r)
+        .addScaledVector(v.fromBufferAttribute(position, c), opposite ? 1 - q : q)
     }
-    return V()
-      .fromBufferAttribute(position, tri[0])
-      .multiplyScalar(1 - r - q)
-      .addScaledVector(v.fromBufferAttribute(position, tri[1]), r)
-      .addScaledVector(v.fromBufferAttribute(position, tri[2]), q)
+    if (mount) {
+      const other = diagonal[first] ? r > q : r + q > 1
+      const face = 6 * first + (other ? 3 : 0)
+      p.fromBufferAttribute(position, indices[face])
+      n.fromBufferAttribute(position, indices[face + 1]).sub(p)
+      v.fromBufferAttribute(position, indices[face + 2]).sub(p)
+      mount.axis.crossVectors(n, v).normalize()
+      // Bake the small contact shadows on the host mesh once. Use
+      // physical distance so neither ring spacing nor detail affects size.
+      const range = .13 + 1.51 * mount.radius
+      for (let dy = -2; dy <= 3; dy++) for (let dx = -2; dx <= 3; dx++) {
+        const k = (row + dy) * columns + (i + dx + columns) % columns
+        const d2 = v.fromBufferAttribute(position, k).distanceToSquared(at)
+        if (d2 < range * range) {
+          const shadow = (1 - d2 / (range * range)) ** 2
+          occlusion[k] = Math.max(.1, occlusion[k] * (1 - .72 * shadow))
+        }
+      }
+    }
+    return at
   }
   return { geometry, anchor }
 }
 
-// Small eroded colonies break the skyline at a second scale. One instanced
-// draw for the entire reef. Every colony grows from the actual wall.
+// Share the vertices on the lobes. Leaving a separate normal for every
+// triangle makes these read as little angular crystals against the light.
+function colonyGeometry(detail) {
+  const shell = new T.IcosahedronGeometry(1, detail)
+  const p = shell.attributes.position
+  const points = [], faces = [], known = new Map()
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const key = [x, y, z].join(',')
+    if (!known.has(key)) {
+      known.set(key, points.length / 3)
+      const radius = 1 + .21 * sin(x * 7 + y * 4) + .13 * cos(z * 7 - 2 * x)
+      points.push(radius * x, radius * y, radius * z)
+    }
+    faces.push(known.get(key))
+  }
+  shell.dispose()
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setIndex(faces)
+  geometry.computeVertexNormals()
+  const access = Float32Array.from({ length: points.length / 3 },
+    (_, i) => .21 + .76 * smooth((points[3*i+1] + .12) / .96))
+  geometry.setAttribute('lightAccess', new T.BufferAttribute(access, 1))
+  return geometry
+}
+
+// Select detail by physical size once, so panning or zooming never
+// changes an outline. Retain every colony on both sides of the arch.
 function colonies(low, anchor, material) {
   const seed = randGen(34615)
-  const geometry = new T.IcosahedronGeometry(1, low ? 0 : 1)
-  const p = geometry.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i)
-    const radius = 1 + 0.21 * sin(x * 7 + y * 4) + 0.13 * cos(z * 7 - 2 * x)
-    p.setXYZ(i, radius * x, radius * y, radius * z)
-  }
-  geometry.computeVertexNormals()
-  const access = Float32Array.from({ length: p.count }, (_, i) => 0.77 + p.getY(i) * 0.27)
-  geometry.setAttribute('lightAccess', new T.BufferAttribute(access, 1))
   const inner = low ? 830 : 1440,
     count = inner + (low ? 124 : 318)
-  const result = new T.InstancedMesh(geometry, material, count)
-  const ob = new T.Object3D()
+  const small = [], large = []
+  const ob = new T.Object3D(), root = {axis: V(), radius: 0}, up = V(0, 1, 0)
   for (let i = 0; i < count; i++) {
     const u = (seed() - 0.5) * (i % 4 ? 3.7 : 4.8)
     let f = seed()
     if (i % 3) f = (i % 2 ? 1 : 0) + (i % 2 ? -1 : 1) * f ** 2 * 0.32
     const face = i >= inner
     const shoulder = face ? (i % 2 ? 1 : -1) * (0.17 + seed() ** 2 * 0.36) : 0
-    const origin = anchor(u, face ? Number(shoulder > 0) : f, seed(), seed(), shoulder)
-    const size = (0.071 + 0.31 * seed() ** 3) * (face ? 1.85 : 1)
-    ob.position.copy(origin)
-    ob.rotation.set(seed() * 0.6, seed() * 4, seed() * 0.9 - 0.45)
-    ob.scale.set(size * (0.7 + seed()), size * (0.38 + seed()), size * (0.71 + seed()))
+    const r = seed(), q = seed()
+    const size = root.radius = (.046 + .359 * seed() ** 3.3) * (face ? 1.76 : 1)
+    const origin = anchor(u, face ? Number(shoulder > 0) : f, r, q, shoulder, root)
+    // Part of each outcrop lies inside the rock. The broad axis runs
+    // along the local wall even on the underside of the arch.
+    const inset = .14 + .14 * seed()
+    ob.quaternion.setFromUnitVectors(up, root.axis)
+    ob.rotateY(seed() * tau)
+    const layer = seed() ** 2
+    ob.scale.set(size * (1.04 + seed()), size * (.41 + .59 * layer + .26 * seed()), size * (.66 + .71 * seed()))
+    ob.position.copy(origin).addScaledVector(root.axis, -ob.scale.y * inset)
     ob.updateMatrix()
-    result.setMatrixAt(i, ob.matrix)
+    const batch = low || ob.matrix.getMaxScaleOnAxis() > .197 ? large : small
+    ob.matrix.toArray(batch, batch.length)
   }
-  result.name = 'Encrusted reef'
+  function field(name, data, detail) {
+    const mesh = new T.InstancedMesh(colonyGeometry(detail), material, data.length / 16)
+    mesh.instanceMatrix.array.set(data)
+    mesh.name = name
+    return mesh
+  }
+  const result = [field('Encrusted reef', large, low ? 0 : 1)]
+  if (small.length) result.push(field('Small colonies', small, 0))
   return result
 }
 
@@ -249,25 +321,30 @@ function fringe(low, anchor, material) {
       dz = cos(direction)
     const q = p.clone().addScaledVector(V(dx * sin(tilt), cos(tilt), dz * sin(tilt)), length)
     const base = positions.length / 3
-    for (const [v, r, light] of [
-      [p, radius, 0.6],
-      [q, radius * 0.45, 1],
-    ]) {
-      for (let i = 0; i < 3; i++) {
-        const phi = (i * tau) / 3
-        positions.push(v.x + r * sin(phi), v.y, v.z + r * cos(phi))
-        access.push(light)
-      }
+    for (let i = 0; i < 3; i++) {
+      const phi = i * tau / 3
+      positions.push(p.x + radius * sin(phi), p.y, p.z + radius * cos(phi))
+      access.push(.6)
+    }
+    // The terminal twigs taper to a point instead of an open tube.
+    if (!forks) {
+      positions.push(q.x, q.y, q.z)
+      access.push(1)
+      indices.push(base,base+3,base+1, base+1,base+3,base+2, base+2,base+3,base)
+      return
+    }
+    for (let i = 0; i < 3; i++) {
+      const phi = i * tau / 3
+      positions.push(q.x + .45 * radius * sin(phi), q.y, q.z + .45 * radius * cos(phi))
+      access.push(1)
     }
     for (let i = 0; i < 3; i++) {
       const a = base + i,
         b = base + ((i + 1) % 3)
       indices.push(a, a + 3, b, b, a + 3, b + 3)
     }
-    if (forks) {
-      sprig(q, length * 0.69, radius * 0.52, tilt * 0.73 + 0.19, direction + 0.62, false)
-      sprig(q, length * 0.61, radius * 0.47, tilt * 0.62, direction - 1.09, false)
-    }
+    sprig(q, length * 0.69, radius * 0.52, tilt * 0.73 + 0.19, direction + 0.62, false)
+    sprig(q, length * 0.61, radius * 0.47, tilt * 0.62, direction - 1.09, false)
   }
   for (let j = 0; j < 5; j++) {
     sprig(V(), 0.44 + seed() * 0.39, 0.058 + 0.024 * seed(), seed() * 1.14, j * 2.4, true)
@@ -315,24 +392,26 @@ const blue = `
     float top=1.-exp(-exp(min(2.,(elevation*reach-.115)*7.9)));
     float wallShade=1.-.42*smoothstep(.018,.52,abs(across+.03))*(1.-outdoors);
     float scatter=noise(vec2(12.*across+.032*t,2.2*elevation+.016*t));
-    float sheen=.85+.235*scatter+.058*noise(vec2(48.*across+.057*t,elevation*5.));
+    float sheen=.91+.171*scatter;
     // The cliff screens diffuse skylight from the edges of open water.
     float key=across/(1.4-tilt)+.07*axial;
-    float screen=mix(.81,1.,noise(vec2(key*11.-.005*t,elevation*1.9+.01*t)));
-    sheen*=mix(1.,screen*1.12,smoothstep(-.31,.16,elevation));
+    float screen=mix(.87,1.,noise(vec2(key*11.-.005*t,elevation*1.9+.01*t)));
+    sheen*=mix(1.,screen*1.078,smoothstep(-.31,.16,elevation));
     float cone=exp(-1.6*across*across);
     float altitude=smoothstep(-.36,.4,elevation);
     vec3 water=vec3(.006,.021,.073)+vec3(.021,.16,.435)*altitude;
-    water+=vec3(.095,.45,.69)*top*sheen;
-    water+=vec3(.31,.29,.135)*smoothstep(.035,.46,elevation)*cone;
+    water+=vec3(.084,.415,.67)*top*sheen;
+    water+=vec3(.29,.275,.128)*smoothstep(.035,.46,elevation)*cone;
     // Broad bands survive the long path down from the sunlit surface.
     // Sample a fixed patch offshore, rather than locking the shimmer to
     // the screen. Let the lower water fall away into a uniform blue.
     vec3 crossing=cameraPosition+ray*mix(17.,31.,reach);
     float veil=sunPatch(crossing*vec3(.57,.32,.57));
     float soft=smoothstep(-.29,.39,elevation)*cone;
-    water*=1.+.083*(veil-.35)*soft;
-    water+=vec3(.014,.038,.045)*soft*(.3+.7*veil);
+    float streak=sunPatch(crossing*vec3(1.36,.49,.92)+vec3(.013*t,0.,0.));
+    float shaft=soft*(.16+.47*veil+.37*streak);
+    water*=1.+.12*(shaft-.42*soft);
+    water+=vec3(.036,.065,.084)*shaft;
     // The distant surface only resolves into ripples looking steeply up.
     // Use the same moving water texture as the upper part of the reef.
     float window=smoothstep(.46,.89,ray.y)*outdoors;
@@ -348,6 +427,7 @@ const blue = `
 const reefVertex = `
   attribute float lightAccess;
   varying float access;
+  varying vec3 incident;
   uniform vec3 outward;
   varying vec2 opening;
   varying vec3 P,N;
@@ -366,6 +446,7 @@ const reefVertex = `
     // Interpolate the broad falloff between vertices, leaving the
     // fragment stage to resolve the porous stone and shadow edges.
     float forward=dot(P,outward);
+    incident=exp(vec3(-max(.0,forward-13.)*.14,-max(.0,41.-forward)*.12,min(0.,(P.y+55.)*.063)));
     float across=dot(P,cross(outward,vec3(0.,1.,0.)));
     vec2 offset=vec2(across*.084,(P.y+66.)*.076);
     float band=1.-smoothstep(.77,2.28,dot(offset,offset));
@@ -382,6 +463,7 @@ const limestone =
   `
   varying vec3 P,N;
   varying float access;
+  varying vec3 incident;
   varying vec2 opening;
   uniform sampler2D stone;
   uniform float fan;
@@ -396,17 +478,17 @@ const limestone =
     float seaSide=smoothstep(23.,34.,along);
     float day=1.-.81*dusk;
     // Light from the two mouths decays independently inside the passage.
-    float fromHole=exp(-max(.0,along-13.)*.14);
-    float fromSea=exp(-max(.0,41.-along)*.12);
+    float fromHole=incident.x, fromSea=incident.y;
     float cave=1.-max(fromHole,fromSea);
     float holeKey=max(.0,dot(n,normalize(-outward+vec3(.0,1.45,.0))));
     float seaKey=max(.0,dot(n,normalize(outward+vec3(.0,1.27,.0))));
     float sun=holeKey*fromHole*.72+seaKey*fromSea*1.2;
     float up=clamp(.45+.55*n.y,.0,1.);
-    float heightLight=exp(min(0.,(P.y+55.)*.063));
+    float heightLight=incident.z;
     vec3 albedo;
     if(fan<.5) {
-      vec3 axes=pow(abs(n),vec3(3.6));
+      vec3 axes=n*n;
+      axes*=axes;
       axes/=max(.001,dot(axes,vec3(1.)));
       // World-space grain breaks up the tiling and crosses mesh seams.
       vec3 q=P*vec3(.124,.206,.124);
@@ -414,10 +496,18 @@ const limestone =
       vec3 texel=axes.x*texture2D(stone,q.zy).rgb+axes.y*texture2D(stone,q.zx).rgb+axes.z*texture2D(stone,q.xy).rgb;
       float grain=texture2D(stone,P.xy*.54+P.zy*.47).g;
       float mineral=noise(vec2(P.y*1.79+.15*P.x,P.z*.47+P.x*.3));
-      albedo=pow(texel+.026,vec3(1.12))*(.52+1.15*grain+.39*mineral);
+      albedo=(texel+.026)*(.79+.24*texel)*(.52+1.15*grain+.39*mineral);
     } else albedo=vec3(.27,.18,.14);
-    vec3 key=mix(vec3(.13,.48,.60),vec3(.13,.43,.92),seaSide);
-    float graze=pow(1.-clamp(abs(dot(n,ray)),.0,1.),3.);
+    // Rough stone catches grazing light on broken edges. Use the same
+    // grain as the colour, so highlights follow the moving perspective.
+    vec3 dx=dFdx(P),dy=dFdy(P);
+    vec3 a=cross(dy,n),b=cross(n,dx);
+    float det=dot(dx,a);
+    vec3 slope=dFdx(albedo.g)*a+dFdy(albedo.g)*b;
+    vec3 relief=normalize(n-.11*sign(det)*slope/max(.000001,abs(det)));
+    vec3 key=mix(vec3(.18,.48,.62),vec3(.15,.49,.87),seaSide);
+    float edge=1.-clamp(abs(dot(n,ray)),.0,1.);
+    float graze=edge*edge*edge;
     vec3 lit=albedo*key*(.133+.26*up+.94*sun)*access;
     lit+=vec3(.008,.044,.099)*graze*(.25+sun)*access;
     lit*=day*(.42+.58*heightLight);
@@ -432,9 +522,11 @@ const limestone =
     fogColor*=day*(1.-.22*cave)*(1.52-.91*backlit*interior);
     vec3 trans=exp(-max(.0,range-.8)*vec3(.089,.061,.047));
     vec3 color=mix(fogColor,lit,trans);
-    float reveal=opening.y*access*(.15+.52*up+.56*sun);
-    float rim=opening.x*(.08+.95*graze+.28*max(.0,n.y));
-    vec3 bounce=(.17+albedo)*vec3(.026,.17,.29)*reveal;
+    vec3 indirect=normalize((seaSide*2.-1.)*outward+vec3(.0,.48,.0));
+    float fleck=max(.0,dot(relief,indirect));
+    float reveal=opening.y*access*(.13+.41*up+.42*sun+.73*fleck);
+    float rim=opening.x*(.08+.79*graze+.32*max(.0,n.y));
+    vec3 bounce=(.17+albedo)*vec3(.05,.205,.32)*reveal;
     bounce+=vec3(.011,.094,.17)*rim*access;
     color+=bounce*day*sqrt(trans);
     color+=vec3(.005,.023,.061)*day*opening.x*(1.-trans);
@@ -447,13 +539,6 @@ const limestone =
       float reef=1.-smoothstep(5.7,13.8,-P.y);
       float mottle=noise(P.xz*.87+.35*P.y)+.21*noise(P.xy*7.3);
       vec3 ochre=mix(vec3(.31,.53,.42),vec3(.88,.49,.23),smoothstep(.49,.69,mottle));
-      // The upper reef is a rough, sunlit face. Recover a relief normal
-      // from the stone sample already in the fragment, without extra maps.
-      vec3 dx=dFdx(P),dy=dFdy(P);
-      vec3 a=cross(dy,n),b=cross(n,dx);
-      float det=dot(dx,a);
-      vec3 slope=dFdx(albedo.g)*a+dFdy(albedo.g)*b;
-      vec3 relief=normalize(n-.11*sign(det)*slope/max(.000001,abs(det)));
       float exposure=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
       float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*caustic(P));
       vec3 shelf=(albedo+.085)*ochre*shaft*access*day;
@@ -548,6 +633,10 @@ export function archReef(w, angle = 0) {
   reef.rotation.y = angle
   const forward = V(-sin(angle), 0, -cos(angle))
   const rock = sea.reefMaterial()
+  // The three projections already suppress grazing samples. Use normal
+  // trilinear filtering on this material instead of filtering all three
+  // planes anisotropically, including the two pointing away from view.
+  if (rock.uniforms.stone) rock.uniforms.stone.value.anisotropy = 1
   const outward = { value: forward }
   const uniforms = { ...rock.uniforms, outward }
   rock.uniforms = { ...uniforms, fan: { value: 0 } }
@@ -569,7 +658,7 @@ export function archReef(w, angle = 0) {
     uniforms: rock.uniforms, vertexShader: reefVertex, fragmentShader: limestone, side: T.FrontSide,
   })
   sea.rimMaterials?.add(crust)
-  reef.add(colonies(low, anchor, crust))
+  reef.add(...colonies(low, anchor, crust))
   reef.add(fringe(low, anchor, gorgonian))
   mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
   for (const piece of reef.children) piece.userData.sceneryMargin = .03
