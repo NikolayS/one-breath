@@ -148,6 +148,7 @@ export function reefGarden(world) {
   chunks.forEach((c, i) => {
     if (!c.length) return
     const bush = new T.InstancedMesh(new T.CylinderGeometry(0.65, 1, 1, 5), mats[i], c.length)
+    bush.userData.sceneryMargin = .02
     c.forEach((m, j) => bush.setMatrixAt(j, m))
     scene.add(bush)
     bushes[i] = bush

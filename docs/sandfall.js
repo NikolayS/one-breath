@@ -40,7 +40,7 @@ export function bahamas(world, material) {
     p.setXYZ(i, r * sin(a), -d + edge, r * cos(a))
   }
   wall.computeVertexNormals()
-  mesh(scene, wall, material)
+  mesh(scene, wall, material).userData.sceneryMargin = .02
   const count = low ? 85 : 176
   const stone = new T.IcosahedronGeometry(1, 1)
   const boulders = (world.reefRocks = new T.InstancedMesh(stone, material, count))
@@ -57,6 +57,7 @@ export function bahamas(world, material) {
     boulders.setMatrixAt(i, ob.matrix)
   }
   scene.add(boulders)
+  boulders.userData.sceneryMargin = .02
 }
 
 // Overlapping irregular curtains, curved out from the lip. Their edges

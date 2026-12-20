@@ -364,5 +364,6 @@ export function forestBank({ scene, dive, sea, low }) {
   })
   const bank = mesh(scene, geo, mat)
   bank.layers.enable(1)
+  bank.userData.sceneryMargin = .11 // Include leaf flutter and bobbing litter.
   return bank
 }

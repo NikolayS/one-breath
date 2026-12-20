@@ -99,7 +99,8 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   vec3 veil=deep(ray)*(1.-.81*dusk);
   vec3 color=mix(veil,light*filterColor,clarity);
   color+=tint*(1.-clarity)*.19*max(0.,ray.y)*(1.-fade)*(1.-dusk);
-  color+=scatterLight(ray,range);
+  // The underwater environment already includes the long daylight path.
+  if(dusk>.42)color+=scatterLight(ray,range);
   return mix(env,color,visibility*smoothstep(.025,.31,ray.y));
 }
 

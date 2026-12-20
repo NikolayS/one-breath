@@ -69,7 +69,7 @@ function shaft(w, rng, feature) {
     else pos.setXYZ(i, x * (radius+lip), -d, z * (radius+lip))
   }
   closedRows(wall, wall.parameters.radialSegments)
-  mesh(scene, wall, hard)
+  mesh(scene, wall, hard).userData.sceneryMargin = .02
   const roof = feature === 'skylight' || feature === 'kinha' || pit
   if (roof) {
     // Keep the overhang attached to the rock wall. A horizontal sheet
@@ -152,6 +152,7 @@ function shaft(w, rng, feature) {
       out.setMatrixAt(i, ob.matrix)
     }
     scene.add(out)
+    out.userData.sceneryMargin = .02
     const ledge = new T.TorusGeometry(ledgeRadius + 0.3, 1.65, 14, 116)
     const p2 = ledge.attributes.position
     for (let i = 0; i < p2.count; i++) {
@@ -307,6 +308,7 @@ function cliffEdge({ scene, sea }, rng) {
     formation.setMatrixAt(j, ob.matrix)
   }
   scene.add(formation)
+  formation.userData.sceneryMargin = .02
 }
 export function landmarks(w) {
   const { site } = w.dive,

@@ -1,0 +1,173 @@
+import { Box3, DynamicDrawUsage, Frustum, Matrix4, Sphere, Vector3 } from './assets/three.module.min.js'
+
+// An invisible parent may defer a GPU upload. Preserve its pending
+// range when a second camera change arrives before the next draw.
+function changed(attr, start, end) {
+  for (const range of attr.updateRanges) {
+    start = Math.min(start, range.start)
+    end = Math.max(end, range.start + range.count)
+  }
+  attr.clearUpdateRanges()
+  attr.addUpdateRange(start, end - start)
+  attr.needsUpdate = true
+}
+
+// The school rewrites every matrix each frame. Pack the visible members
+// in place after that animation, keeping the original tail phase as an
+// explicit attribute, independent of who else has left the camera view.
+function fish(mesh) {
+  const matrices = mesh.instanceMatrix,
+    ids = mesh.geometry.attributes.fishId
+  const sphere = new Sphere(),
+    transform = new Matrix4()
+  matrices.setUsage(DynamicDrawUsage)
+  ids.setUsage(DynamicDrawUsage)
+  return (f) => {
+    let n = 0
+    for (let i = 0; i < matrices.count; i++) {
+      transform.fromArray(matrices.array, i * 16)
+      sphere.center.setFromMatrixPosition(transform)
+      // Include the bent tip at the widest lateral swing.
+      sphere.radius = 0.87 * transform.getMaxScaleOnAxis()
+      if (!f.intersectsSphere(sphere)) continue
+      ids.array[n] = i
+      if (n !== i) matrices.array.copyWithin(n * 16, i * 16, i * 16 + 16)
+      n++
+    }
+    mesh.count = n
+    if (n) {
+      changed(ids, 0, n)
+      changed(matrices, 0, n * 16)
+    }
+  }
+}
+
+// Only opt-in scenery with immutable local transforms. Keep draw order,
+// depth, silhouettes, level of detail and normal interpolation unchanged.
+// A mesh using gl_InstanceID, instance colours, morphs or a changing index
+// buffer must keep its own draw list.
+function objects(mesh, margin) {
+  const g = mesh.geometry
+  if (!g.boundingSphere) g.computeBoundingSphere()
+  const attr = mesh.instanceMatrix
+  const source = attr.array.slice(),
+    matrix = new Matrix4()
+  const count = mesh.count
+  const volumes = new Array(count)
+  for (let i = 0; i < count; i++) {
+    const sphere = (volumes[i] = new Sphere().copy(g.boundingSphere))
+    sphere.applyMatrix4(matrix.fromArray(source, i * 16))
+    sphere.radius += margin
+  }
+  if (!mesh.boundingSphere) mesh.computeBoundingSphere()
+  // Do not let Three compute a smaller bound from just the first
+  // frame's visible instances. A subsequent orbit can reveal the rest.
+  const last = new Int32Array(count).fill(-1)
+  mesh.frustumCulled = false
+  attr.setUsage(DynamicDrawUsage)
+  return (f, reflection) => {
+    let n = 0,
+      first = count,
+      lastChange = -1
+    for (let i = 0; i < count; i++) {
+      const sphere = volumes[i]
+      if (!f.intersectsSphere(sphere) && !reflection?.intersectsSphere(sphere)) continue
+      if (last[n] !== i) {
+        last[n] = i
+        first = Math.min(first, n)
+        lastChange = n
+        for (let k = 0; k < 16; k++) attr.array[n * 16 + k] = source[i * 16 + k]
+      }
+      n++
+    }
+    mesh.count = n
+    if (lastChange >= 0) {
+      changed(attr, first * 16, (lastChange + 1) * 16)
+    }
+  }
+}
+
+// Adjacent triangles in a strip generally share a small box. Test these
+// boxes in local space and stream only the indices. The more expensive
+// position, normal, UV and species buffers remain resident on the GPU.
+function patches(mesh, margin) {
+  const g = mesh.geometry,
+    attr = g.index
+  const pos = g.attributes.position,
+    source = attr.array.slice()
+  const size = 3 * (g.attributes.species ? 96 : 36)
+  const count = Math.ceil(source.length / size)
+  const boxes = new Array(count),
+    last = new Int32Array(count).fill(-1)
+  const point = new Vector3()
+  for (let i = 0; i < count; i++) {
+    const box = (boxes[i] = new Box3())
+    const end = Math.min(source.length, (i + 1) * size)
+    for (let j = i * size; j < end; j++) box.expandByPoint(point.fromBufferAttribute(pos, source[j]))
+    box.expandByScalar(margin)
+  }
+  attr.setUsage(DynamicDrawUsage)
+  return (f, reflection) => {
+    let n = 0,
+      cursor = 0,
+      start = source.length,
+      end = 0
+    for (let i = 0; i < count; i++) {
+      const box = boxes[i]
+      if (!f.intersectsBox(box) && !reflection?.intersectsBox(box)) continue
+      const from = i * size,
+        len = Math.min(size, source.length - from)
+      if (last[n] !== i) {
+        last[n] = i
+        attr.array.set(source.subarray(from, from + len), cursor)
+        start = Math.min(cursor, start)
+        end = cursor + len
+      }
+      cursor += len
+      n++
+    }
+    if (end > start) {
+      changed(attr, start, end)
+    }
+    g.setDrawRange(0, cursor)
+  }
+}
+
+// Static geometry can also be seen in the water. Test both camera cones
+// before rendering either pass, so the mirror never loses a tree or ledge.
+export function sceneryView(scene) {
+  const draws = []
+  scene.traverse((mesh) => {
+    const pad = mesh.userData.sceneryMargin
+    if (!mesh.isMesh) return
+    const g = mesh.geometry
+    if (mesh.isInstancedMesh && g.attributes.fishId) draws.push({ mesh, update: fish(mesh) })
+    if (pad === undefined) return
+    if (mesh.isInstancedMesh) {
+      if (mesh.instanceColor || mesh.morphTexture || mesh.material.vertexShader?.includes('gl_InstanceID'))
+        return
+      draws.push({ mesh, update: objects(mesh, pad) })
+    } else if (g.index && g.index.count > 4000 && g.drawRange.count === Infinity) {
+      draws.push({ mesh, update: patches(mesh, pad) })
+    }
+  })
+  if (!draws.length) return null
+  const view = new Matrix4(),
+    local = new Matrix4()
+  const flip = new Matrix4().makeScale(1, -1, 1)
+  const f = new Frustum(),
+    reflected = new Frustum()
+  return (camera, mirror = false) => {
+    camera.updateMatrixWorld()
+    view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    for (const { mesh, update } of draws) {
+      if (!mesh.visible) continue
+      mesh.updateWorldMatrix(true, false)
+      f.setFromProjectionMatrix(local.multiplyMatrices(view, mesh.matrixWorld))
+      const both = mirror && mesh.layers.isEnabled(1)
+      if (both)
+        reflected.setFromProjectionMatrix(local.multiplyMatrices(view, flip).multiply(mesh.matrixWorld))
+      update(f, both ? reflected : null)
+    }
+  }
+}

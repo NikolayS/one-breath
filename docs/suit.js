@@ -226,6 +226,11 @@ void main(){
   // rolls. Keep the mask, skin and stitching out of the fabric highlights.
   if(cameraPosition.y<=0. && mirrorPass<.5){
     float sky=clamp(.58+.42*n.y,0.,1.);
+    if(depth<40. && isPool<.5){
+      float sunBand=sunPatch(P);
+      float power=air*(1.-smoothstep(24.,40.,depth))*(1.-dusk)*max(.0,nl);
+      surf+=power*(sunBand-.29)*(paint*.61+env*(.065+.12*polish));
+    }
     float rolloff=pow(1.-front,1.72);
     float transmission=(1.-.64*fade)*(1.-.78*dusk);
     vec3 rim=mix(env,vec3(.63,1.,.94),kelpForest*.43);

@@ -5,6 +5,7 @@ import { V, Sea } from './ocean.js'
 import { Athlete } from './diver.js'
 import { sharedRenderer, releaseTree, plankton, fishSchool } from './scene.js'
 import { archReef, section, archSpan } from './arch.js'
+import { sceneryView } from './visibility.js'
 import { ArchLens } from './arch-optics.js'
 import { clamp, smooth, mix } from './engine.js'
 import { sites } from './world.js'
@@ -177,6 +178,7 @@ export class ArchView {
     this.budget = new FrameBudget(host, state)
     plankton(this, true)
     fishSchool(this, true)
+    this.frameScenery = sceneryView(this.scene)
     this.resize()
   }
   resize() {
@@ -280,6 +282,7 @@ export class ArchView {
     this.sea.top.visible = false
     this.school(t, -p.y)
     this.particles.visible = this.state.motion
+    this.frameScenery?.(c)
     this.lens.render(this.renderer, this.scene, c, this.state.motion ? t : 0)
     if (this.budget.sample(performance.now())) this.resize()
   }

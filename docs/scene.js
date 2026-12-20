@@ -1,4 +1,5 @@
 import { poolScene } from './pool-deck.js'
+import { sceneryView } from './visibility.js'
 import {drawLabel,plateTags} from './tags.js'
 import { shoal } from './shoal.js'
 import { rootCurtain } from './deadwood.js'
@@ -203,6 +204,7 @@ export function cliff(world) {
   }
   geo.computeVertexNormals()
   const wall = mesh(scene, geo, material)
+  wall.userData.sceneryMargin = .02
   if (green || lake) wall.rotation.y = -0.04
   const boulder = new T.IcosahedronGeometry(1, 2),
     p = boulder.attributes.position
@@ -228,6 +230,7 @@ export function cliff(world) {
     rocks.setMatrixAt(i, ob.matrix)
   }
   scene.add(rocks)
+  rocks.userData.sceneryMargin = .02
   world.reefRocks = rocks
   if (green) rootCurtain(world)
 }
@@ -316,7 +319,7 @@ function garibaldi(school, seeds, bottom, span) {
     scale: (0.2 + 0.1 * f) / span,
   }))
   return (t) => {
-    for (let i = 0; i < school.count; i++) {
+    for (let i = 0; i < territories.length; i++) {
       const { x, y, z, rx, rz, pace, bob, scale } = territories[i]
       const phase = 2.4 * i + pace * t, lift = phase * 1.7 + bob
       fish.position.set(x + rx * cos(phase), y + 0.17 * sin(lift), z + rz * sin(phase))
@@ -371,6 +374,7 @@ export function fishSchool(world, offshore = false) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setAttribute('fishId', new T.InstancedBufferAttribute(Float32Array.from({ length: N }, (_, i) => i), 1))
   geo.setIndex(indices)
   geo.computeVertexNormals()
   const mat = sea
@@ -390,10 +394,10 @@ export function fishSchool(world, offshore = false) {
     .clone()
   Object.assign(mat.uniforms, sea.u)
   mat.vertexShader =
-    'uniform float t;\n' +
+    'uniform float t;attribute float fishId;\n' +
     mat.vertexShader.replace(
       'p=instanceMatrix*p;',
-      `p.z+=.21*sin(t*5.+float(gl_InstanceID)*13.-p.x*4.3)*pow(max(.0,p.x+.18),2.);
+      `p.z+=.21*sin(t*5.+fishId*13.-p.x*4.3)*pow(max(.0,p.x+.18),2.);
  p=instanceMatrix*p;`,
     )
   const school = new T.InstancedMesh(geo, mat, N)
@@ -574,6 +578,7 @@ export class DiveScene {
       this.safety = new Athlete(this.scene, this.sea, {}, true)
       this.drone = cameraPod(this)
     }
+    this.frameScenery = sceneryView(this.scene)
     plankton(this)
     this.player = new Athlete(this.scene, this.sea, dive.gear)
     if (!dive.pool) {
@@ -1038,6 +1043,7 @@ export class DiveScene {
     this.spray(d, depart, surface)
     const splitView = cam.position.y > -0.147
     if (this.bank) this.bank.visible = splitView
+    this.frameScenery?.(cam, splitView && !this.low)
     if (splitView) this.horizon.render(this)
     else if(this.strata?.active(-cam.position.y))this.strata.render(this)
     else this.renderer.render(this.scene, cam)

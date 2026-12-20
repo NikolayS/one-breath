@@ -404,14 +404,23 @@ const limestone =
     // shallow ridges and let the sunlit water show through the cut.
     if(P.y>-32.){
       float upper=1.-smoothstep(5.,32.,-P.y);
-      float reef=1.-smoothstep(5.7,11.8,-P.y);
+      float reef=1.-smoothstep(5.7,13.8,-P.y);
       float mottle=noise(P.xz*.87+.35*P.y)+.21*noise(P.xy*7.3);
       vec3 ochre=mix(vec3(.31,.53,.42),vec3(.88,.49,.23),smoothstep(.49,.69,mottle));
-      float shaft=.47+.49*up+.75*caustic(P);
-      vec3 shelf=(albedo+.14)*ochre*shaft*access*day;
-      color+=shelf*sqrt(trans)*reef*1.25;
+      // The upper reef is a rough, sunlit face. Recover a relief normal
+      // from the stone sample already in the fragment, without extra maps.
+      vec3 dx=dFdx(P),dy=dFdy(P);
+      vec3 a=cross(dy,n),b=cross(n,dx);
+      float det=dot(dx,a);
+      vec3 slope=dFdx(albedo.g)*a+dFdy(albedo.g)*b;
+      vec3 relief=normalize(n-.11*sign(det)*slope/max(.000001,abs(det)));
+      float exposure=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
+      float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*caustic(P));
+      vec3 shelf=(albedo+.085)*ochre*shaft*access*day;
+      color+=shelf*sqrt(trans)*reef*1.56;
       vec3 veil=deep(ray)*(.69+.13*up)*day;
-      color=mix(color,veil,upper*(1.-exp(-.047*range)));
+      color=mix(color,veil,upper*(1.-exp(-.035*range)));
+      color+=daylight(ray,range);
     }
     if(P.y>-1.)color=mix(openRay(ray),color,smoothstep(.16,.97,-P.y));
     gl_FragColor=vec4(color,1.);
@@ -517,6 +526,7 @@ export function archReef(w, angle = 0) {
   reef.add(colonies(low, anchor, rock))
   reef.add(fringe(low, anchor, gorgonian))
   mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
+  for (const piece of reef.children) piece.userData.sceneryMargin = .03
   if (sea.back) {
     const sky = sea.back.material
     sky.uniforms = { ...sky.uniforms, outward }

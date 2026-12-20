@@ -82,32 +82,52 @@ float lamp(vec3 p) {
  float r=length(travel);
  return beam(travel/max(.0001,r))*(1.-smoothstep(6.,13.,r))/(.84+.017*r*r);
 }
+// Project a submerged point back to the water along the refracted key.
+// Two moving patterns interfere across neighbouring shafts. Sampling in
+// world space keeps the light on the reef as the spectator orbits.
+float sunPatch(vec3 point){
+ vec2 hit=point.xz+point.y*vec2(.47,.26);
+ vec2 uv=vec2(.92*hit.x+.39*hit.y,hit.y-.3*hit.x)*vec2(.058,.036);
+ float broad=texture2D(lightField,uv+vec2(.0047,-.0073)*t).a;
+ return smoothstep(.32,.88,broad);
+}
+vec3 daylight(vec3 rd,float extent){
+ if(isPool>.5||cameraPosition.y>.0||depth>46.||dusk>.68||extent<1.1)return vec3(.0);
+ float reach=min(12.,extent);
+ float through=smoothstep(1.1,8.,reach);
+ float angle=max(.0,dot(rd,normalize(vec3(-.47,1.,-.26))));
+ float absorption=exp(.055*min(.0,cameraPosition.y))*(1.-smoothstep(21.,46.,depth));
+ float nearBeam=sunPatch(cameraPosition+rd*(.36*reach));
+ float farBeam=sunPatch(cameraPosition+rd*(.78*reach));
+ float silver=nearBeam*.64+farBeam*.36;
+ float shafts=(.28+1.4*angle*angle)*silver*(.52+.48*silver);
+ float path=through*absorption*(1.-smoothstep(.08,.68,dusk));
+ return mix(tint,vec3(.48,.89,.98),.36)*path*(.009+.36*shafts)*(.78+.22*rd.y);
+}
 vec3 scatterLight(vec3 direction,float extent){
- if(dusk<.42 || cameraPosition.y>0.) return vec3(.0);
+ if(dusk<.42 || cameraPosition.y>0.) return daylight(direction,extent);
  float veil=1.-exp(-extent*min(.5,fog+.069));
  return vec3(.032,.095,.114)*beam(direction)*veil;
 }
 vec3 underwater(vec3 rd){
- vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(clamp(rd.y,-1.,1.))/1.38+.512);
- vec2 at=clamp(uv,.003,.997);
- vec3 pic=texture2D(sky,at).rgb;
- float coverage=(1.-sandyShelf)*smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y)*smoothstep(0.,.16,uv.y);
+ vec3 col=deep(rd);
  float light=1.-smoothstep(1.,42.,depth);
- // The canopy recedes above the diver on the way down. Below it the
- // background dissolves into open water behind the rooted geometry.
- if(kelpForest>.5){
-   float elevation=rd.y-.023*depth;
-   coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
-   coverage*=1.-.63*smoothstep(3.,20.,depth);
+ // No backdrop is visible over the open sand. Avoid sampling the
+ // photographic dome or converting these directions to latitude.
+ if(sandyShelf<.5){
+   vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(clamp(rd.y,-1.,1.))/1.38+.512);
+   vec2 at=clamp(uv,.003,.997);
+   vec3 pic=texture2D(sky,at).rgb;
+   float coverage=smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y)*smoothstep(0.,.16,uv.y);
+   // The canopy recedes above the diver on the way down. Below it the
+   // background dissolves into open water behind the rooted geometry.
+   if(kelpForest>.5){
+     float elevation=rd.y-.023*depth;
+     coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
+     coverage*=1.-.63*smoothstep(3.,20.,depth);
+   }
+   col=mix(col,pic,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
  }
- vec3 col=mix(deep(rd),pic,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
- // Angular width of wave-focused light shafts decreases with distance.
- float slope=(rd.z+.32+.012*cameraPosition.z)/max(.32,1.07-rd.y);
- float beams=noise(vec2(slope*29.+.21*t,t*.098));
- beams+=.63*noise(vec2(slope*71.-.15*t,rd.y*.25+t*.12));
- beams+=.33*noise(vec2(slope*139.+t*.33,rd.y*.25-t*.21));
- beams=pow(max(0.,beams-.49),2.)*.17*light;
- col+=tint*beams*max(.01,.55+rd.y)*max(.0,-rd.x)*(1.-.72*sandyShelf);
  // Project the same moving shelf plume onto the backdrop and distant bed.
  if(siltDepth>0.){
    vec3 w=cameraPosition+rd*7.;
@@ -151,6 +171,7 @@ vec3 fogMix(vec3 c,vec3 p){
  // ledges must disappear into the same suspended light as open water.
  // Using only deep() here cut the shafts off at the mesh silhouette.
  float farBed=max(smoothstep(.46,.998,atten),smoothstep(11.,17.,length(r)));
+ if(farBed>=1.)return underwater(dir);
  if(farBed>0.){
    vec3 local=mix(c,deep(dir)*(1.-dusk*.82),atten)+scatterLight(dir,length(r));
    return mix(local,underwater(dir),farBed);
@@ -161,7 +182,7 @@ vec3 fogMix(vec3 c,vec3 p){
 `
 // Build a tileable light field by refracting an even sheet of rays through waves.
 // Concentrations near folds produce the curved caustic edges on the suit and reef.
-function lightMap() {
+export function lightMap() {
   const n = 384,
     k = 4,
     dim = n * k,
@@ -205,6 +226,26 @@ function lightMap() {
     }
     for (let i = 0; i < hits.length; i++)
       pixels[i * 4 + chan] = 255 * clamp((hits[i] / (k * k) - 0.42) * 0.23)
+  }
+  // R/G contain the two moving caustic layers. Blue breaks up the foam
+  // around a hand or a wave crest. Alpha stores a lower frequency band
+  // of light that survives the diffusion of individual caustics.
+  const band = new Float32Array(n)
+  for (let j = 0; j < 16; j++) {
+    const phase = rand() * 2 * Math.PI
+    const frequency = 3 + j * 2 + Math.round(rand() * 3)
+    for (let i = 0; i < n; i++)
+      band[i] += (.115 / (1 + .12 * j)) * Math.sin(phase + i * frequency * 2 * Math.PI / n)
+  }
+  for (let y = 0; y < n; y++) {
+    const bend = Math.round(10 * band[y] + 5 * Math.sin(y * 2 * Math.PI / n))
+    for (let x = 0; x < n; x++) {
+      const i = 4 * (y * n + x)
+      const p = band[(x + bend + n) % n]
+      const q = band[(n + y + Math.round(8 * p)) % n]
+      pixels[i + 2] = 255 * clamp(.35 * rand() + .46 * q + (pixels[i] + pixels[i + 1]) / 590)
+      pixels[i + 3] = 255 * clamp(.48 + p + .51 * q)
+    }
   }
   const tex = new T.DataTexture(pixels, n, n)
   tex.wrapS = tex.wrapT = T.RepeatWrapping
@@ -443,7 +484,9 @@ export class Sea {
         fragmentShader: skyFragment,
       }),
     )
-    this.back.renderOrder = -10
+    // Opaque reefs, swimmers and the water ceiling populate depth first.
+    // Let early depth tests skip the scattering shader behind them.
+    this.back.renderOrder = 10
     this.top = mesh(
       scene,
       new T.PlaneGeometry(160, 160),

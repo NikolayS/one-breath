@@ -490,7 +490,7 @@ void main(){
      float strength=contact.w*exp(-5.5*abs(band));
      float ripple=sin(57.*band+wave.x*54.);
      slope+=strength*(d/(.03+r)*ripple*.32+capillary(here*2.6)*2.8);
-     crest=strength*smoothstep(.06,.63,texture2D(lightField,here*1.35+wave.y*.03).b)*(.57+.36*ripple);
+     crest+=strength*smoothstep(.13,.62,texture2D(lightField,here*1.35+wave.y*.03).b)*(.57+.36*ripple);
    }
    occlusion=clamp(occlusion*nearFade,0.,.74);
    bleed*=nearFade;

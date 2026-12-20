@@ -394,6 +394,15 @@ function sandFloor(w, floor, target, site) {
     uniform sampler2D grit; uniform vec3 swimmers[4]; uniform vec2 bearing[4];
     uniform float canyon;
     void main(){
+      // fogMix replaces the seabed completely by 17 metres, sooner
+      // in turbid water. Avoid shading the hidden sand a second time.
+      vec3 travel=P-cameraPosition;
+      float distanceToBed=length(travel);
+      if(mirrorPass<.5 && cameraPosition.y<0. && (distanceToBed>=17. ||
+          (sandyShelf>.5 && (distanceToBed-1.-nearField)*fog>2.42))){
+        gl_FragColor=vec4(underwater(travel/distanceToBed),1.);
+        return;
+      }
       vec2 q=P.xz;
       vec2 s=q+vec2(noise(q*.72),noise(q.yx*.64))*.17;
       float phase=15.1*s.x+4.3*s.y+noise(q*.97)*1.86;
@@ -447,5 +456,6 @@ function sandFloor(w, floor, target, site) {
     }`,
   })
   w.bed = mesh(w.scene, surface, sand)
+  w.bed.userData.sceneryMargin = .02
   if (target) w.shoreFloor = floor
 }

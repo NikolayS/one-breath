@@ -135,7 +135,7 @@ function reef({ scene, sea, low, dive }, rng, bottom) {
   const p = ground.attributes.position
   for (let j = 0; j < p.count; j++) p.setY(j, height(p.getX(j), p.getZ(j)))
   ground.computeVertexNormals()
-  mesh(scene, ground, mat, 0, 0, 0)
+  mesh(scene, ground, mat, 0, 0, 0).userData.sceneryMargin = .02
   const geo = new T.IcosahedronGeometry(1, low ? 1 : 2)
   const pos = geo.attributes.position
   for (let i = 0; i < pos.count; i++) {
@@ -161,6 +161,7 @@ function reef({ scene, sea, low, dive }, rng, bottom) {
     rocks.setMatrixAt(i, pivot.matrix)
   }
   scene.add(rocks)
+  rocks.userData.sceneryMargin = .02
   return height
 }
 
@@ -322,4 +323,5 @@ export function kelp(w, rng) {
   })
   const plants = mesh(scene, geo, material, 0, 0, 0)
   plants.name = 'Giant kelp'
+  plants.userData.sceneryMargin = 1.1 // Include both surge and blade bend.
 }
