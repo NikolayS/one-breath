@@ -4989,6 +4989,63 @@ header nav [data-do="shop"].active:after { content:none }
   font-variant-numeric: tabular-nums;
 }
 #trainer .planButton:hover { background: #064a5b; border-color: var(--aqua); }
+#trainer .buoyOptions {
+  display: inline-flex;
+  width: min(100%, 554px);
+  gap: 8px;
+  vertical-align: top;
+}
+.quickDepth {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid #a9e8ff54;
+  background: #021c2feb;
+  border-radius: 15px;
+}
+#trainer .quickDepth button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 44px;
+  padding: 0;
+  gap: 1px;
+  color: #effcff;
+  background: transparent;
+  border: 0;
+  border-radius: 11px;
+  touch-action: manipulation;
+}
+#trainer .quickDepth button:hover { background: #145061; }
+#trainer .quickDepth button[aria-pressed=true] { color: var(--ink); background: var(--aqua); }
+#trainer .quickDepth b { font-size: 14px; line-height: 1.2; }
+#game.above #trainer .quickDepth small { font-size: 11px; margin: 0; color: inherit; line-height: 1.2; }
+#trainer .buoyOptions .planButton {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 8px;
+  row-gap: 1px;
+  padding: 5px 12px;
+  font-size: 12px;
+  line-height: 1.1;
+}
+#trainer .buoyOptions .planButton svg:first-child { grid-row: span 2; }
+#trainer .buoyOptions .planButton svg:last-child { display: none; }
+#trainer .buoyOptions .planButton b { border: 0; padding: 0; font-size: 16px; }
+@media (max-width: 455px) {
+  #hud.ready #trainer:has(.buoyOptions) { padding-inline: 0; }
+  #trainer .buoyOptions { gap: 5px; }
+  #trainer .buoyOptions .planButton { padding-inline: 8px; font-size: 11px; column-gap: 5px; }
+  #trainer .quickDepth b { font-size: 13px; }
+  #game.above #trainer .quickDepth small { font-size: 10px; }
+}
+@media (max-width: 360px) {
+  #trainer .buoyOptions .planButton { grid-template-columns: auto; padding-inline: 6px; }
+  #trainer .buoyOptions .planButton svg:first-child { display: none; }
+  #game.above #trainer .quickDepth small { font-size: 9px; }
+}
 #sheet.surfacePlan {
   margin: auto auto max(14px, env(safe-area-inset-bottom));
   width: min(calc(100vw - 20px), 444px);

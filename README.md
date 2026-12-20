@@ -43,7 +43,9 @@ The time of each public reading is shown in UTC. An estimate displays the time y
 
 ## Swim at the surface
 
-[Join the buoy at Cenote Angelita](https://nikolays.github.io/one-breath/#surface-2). Before **Take one breath**, tap **Depth & gear** or press **D** to change the target or discipline. You can stay reclined. Choose bifins, a monofin or no fins, then pick a model you own. Removing fins clips them to the buoy. The dive line, plate, stroke and equipment update together. A different target or discipline on a World tour stage starts a training dive.
+[Join the buoy at Cenote Angelita](https://nikolays.github.io/one-breath/#surface-2). Before **Take one breath**, tap **CWTB**, **CWT**, **CNF** or **FIM** directly, even while reclined. [Open Angelita in FIM at 10 m](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10). The address updates when you change discipline or depth at the buoy.
+
+Tap **Depth & gear** or press **D** for the target, all disciplines and equipment. Choose bifins, a monofin or no fins, then pick a model you own. Removing fins clips them to the buoy. The dive line, plate, stroke and equipment update together. A different target or discipline on a World tour stage starts a training dive.
 
 The **Lanyard** row previews where the cable will attach. The game uses a wrist cuff for CWT and CWTB, an ankle cuff for FIM and a separate waist harness for CNF. These choices draw on the [Molchanovs equipment guide](https://oceansailing.meder.hu/wp-content/uploads/2025/09/szabadtudos_merules.pdf#page=107) and [Octopus CNF harness](https://www.octopusfreediving.com/products/red-cnf-lanyard-100cm). Exhibition dives keep the wrist cuff. Pool events and detached swims have no line connection.
 

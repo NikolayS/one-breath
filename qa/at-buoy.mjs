@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Group, Box3, MeshBasicMaterial, Vector3 } from '../docs/assets/three.module.min.js'
-import { SurfacePlan, depthChoices } from '../docs/at-buoy.js'
+import { SurfacePlan, depthChoices, buoyControls } from '../docs/at-buoy.js'
 import { Dive, events, range } from '../docs/engine.js'
 import { fresh, loadout } from '../docs/equipment.js'
 import { sites } from '../docs/world.js'
@@ -77,6 +77,15 @@ const again = new SurfacePlan(bare, state)
 assert.equal(bare.e.lanyard, 'ankle')
 assert.equal(bare.target, 25)
 assert.match(depthChoices('FIM'), /data-style="FIM" aria-pressed="true"/)
+for (const code of ['CWTB','CWT','CNF','FIM']) {
+  const row = buoyControls(code, 'Depth & gear')
+  assert.equal(row.match(/data-do="buoyDiscipline\./g).length, 4)
+  assert.equal(row.match(/aria-pressed="true"/g).length, 1)
+  assert(row.includes('data-do="buoyDiscipline.' + code + '" data-style="' + code + '" aria-pressed="true"'))
+  assert(row.includes('FIM · Free immersion') && row.includes('Depth & gear'))
+}
+assert(!depthChoices('CWT').includes('data-do='), 'Draft changes must wait for Apply')
+assert.equal(bare.e.action, 'Pull')
 again.wear(-1)
 assert.equal(again.code, 'CNF')
 assert.equal(again.build().next.e.lanyard, 'waist')

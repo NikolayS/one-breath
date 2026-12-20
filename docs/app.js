@@ -3,7 +3,7 @@ import { settleTraining } from './training.js'
 import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult } from './training-view.js'
 import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.js'
 import { fitFields, forceLabel, balanceReport } from './balance-panel.js'
-import { SurfacePlan, planEditor, rigLabel, depthChoices } from './at-buoy.js'
+import { SurfacePlan, planEditor, rigLabel, depthChoices, buoyControls } from './at-buoy.js'
 import { SurfaceSwim } from './drift.js'
 import { prepareDiver, beatPhase, breathingRate, stateLabel, focusLabel, showExposure } from './vitals.js'
 import { watchPlay } from './play-focus.js'
@@ -163,8 +163,12 @@ let studioView
 function close() {
   studioView?.destroy()
   studioView = null
+  const fromPlan = modal === 'surfacePlan'
   modal = ''
   sheet.close()
+  // Native dialog focus restoration returns to the opener. Holding Space
+  // after dismissing a plan should start the dive, not reopen the sheet.
+  if (fromPlan) $('#thrust')?.focus({ preventScroll: true })
 }
 function pageOf(id, body, section) {
   filtered=''
@@ -1008,7 +1012,7 @@ floaters()
 const views = ['Track', 'Chase', 'First person', 'Broadcast']
 const keycap = (x) => '<kbd>' + x + '</kbd>'
 const controls = [
-  ['D', 'Change your target and fins while preparing. In free swim, return to the buoy or wall to apply the change.'],
+  ['D', 'Open Depth & gear. You can also select CWTB, CWT, CNF or FIM right at the buoy. In free swim, return to the buoy or wall to apply a change.'],
   ['R', 'Recline at the buoy. Press again to sit up, or take one breath to return upright and start the dive.'],
   [
     'Swim',
@@ -1109,10 +1113,17 @@ function setHold(value) {
   held = value
   if (inplay) $('#thrust')?.classList.toggle('pressed', held)
 }
-function editAtSurface() {
+function editAtSurface(code) {
   if (!scene || paused || dive.phase !== 'ready' || dive.drift?.returning || dive.changing || scene.framing) return
   powerUp()
-  planEditor(new SurfacePlan(dive, state), { show, sheet, select, icon, esc }, plan => {
+  const draft = new SurfacePlan(dive, state)
+  if (code) {
+    draft.discipline(code)
+    if (!draft.changed) return
+    // A tour change needs the existing "Switch to training" confirmation.
+    if (!dive.drift && !draft.leaveTour) return applyAtSurface(draft)
+  }
+  planEditor(draft, { show, sheet, select, icon, esc }, plan => {
     if (plan.current !== dive || dive.phase !== 'ready') return
     close()
     if (!dive.drift) return applyAtSurface(plan)
@@ -1148,6 +1159,8 @@ async function applyAtSurface(plan) {
     game.querySelector('.program')?.remove()
     game.querySelector('.viewfinder')?.remove()
     bindDiveView()
+    if (!next.pool && (next.code !== before.code || next.target !== before.target))
+      share('surface', { site: next.site.id, code: next.code, target: next.target }, true)
     save()
     drawHud()
     onAir()
@@ -1157,8 +1170,11 @@ async function applyAtSurface(plan) {
     const fitting = (before.e.lanyard !== next.e.lanyard ? ' · Lanyard at ' + next.e.lanyard : '') +
       (next.gear.optic !== before.gear.optic || next.gear.clip !== before.gear.clip
         ? next.gear.clip ? ' · Goggles & nose clip' : ' · Mask' : '')
-    notify(plan.retuned ? kitLabel(next.gear, next.e) + fitting : item ? item.name + (next.pool ? ' left at the wall' : ' clipped to the buoy') + fitting :
-      target + fitting + (plan.fins && oldItem === plan.fins.id ? ' · ' + plan.fins.name : ''))
+    const summary = plan.retuned ? kitLabel(next.gear, next.e)
+      : next.code === 'FIM' && before.code !== 'FIM' ? 'Free immersion' + (item ? ' · Fins on buoy' : '')
+        : item ? item.name + (next.pool ? ' left at the wall' : ' clipped to the buoy')
+          : target + (plan.fins && oldItem === plan.fins.id ? ' · ' + plan.fins.name : '')
+    notify(summary + fitting)
   } catch (error) {
     console.error(error)
     notify('Couldn’t change the dive. Please try again.')
@@ -2012,9 +2028,12 @@ function drawHud() {
   }
   const edit = ready && !away?.returning && !d.changing
   const planLabel = pool ? 'Dive & gear' : 'Depth & gear'
-  const plan = edit ? btn('surfacePlan',
-    icon('sliders', 17) + '<span>' + planLabel + '</span><b>' + d.code + ' · ' + pretty(d.code, d.target) +
+  const direct = edit && !pool && !away
+  const codeLabel = direct && !d.sled ? '' : d.code + ' · '
+  const settings = edit ? btn('surfacePlan',
+    icon('sliders', 17) + '<span>' + planLabel + '</span><b>' + codeLabel + pretty(d.code, d.target) +
       '</b>' + icon('down', 16), 'planButton', 'aria-haspopup="dialog"' + (away ? '' : ' aria-keyshortcuts="D"')) : ''
+  const plan = direct ? buoyControls(d.code, settings) : settings
   const message = edit ? plan + '<small>' + (away ? title + ' · ' : '') + hint + '</small>' :
     title ? '<b>' + title + '</b><small>' + hint + '</small>' : ''
   if (message !== lastPrompt) {
@@ -2116,6 +2135,7 @@ function gameAction(a, b) {
     return navigate('log')
   }
   if (paused || dive.finished) return
+  if (a === 'buoyDiscipline') return editAtSurface(b)
   if (a === 'surfacePlan') return editAtSurface()
   if (a === 'detach') return freeSwim()
   if (a === 'cruise' && dive.drift && !dive.drift.returning) {
@@ -2156,7 +2176,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (!scene || dive.finished || modal === 'surfacePlan' || dive.changing) return
-  if (k === 'Space' && e.target.matches?.('.planButton:focus-visible')) return
+  if (k === 'Space' && e.target.matches?.('.planButton:focus-visible, .quickDepth button:focus-visible')) return
   if (!paused && cameraControls?.key(e)) return
   if (k === 'KeyP' || k === 'Escape') {
     e.preventDefault()
@@ -3836,7 +3856,11 @@ async function followLink() {
     if (page === 'preview' || page === 'finish') return review(null, page, option)
     if (page === 'ascent') return review(null, page, option.site, null, { ascent: option })
     if (page === 'surface' || page === 'float') {
-      if (option !== state.site) selectSite(option)
+      if (page === 'surface' && option?.code) {
+        selectSite(option.site)
+        state.code = option.code
+        state.target = option.target
+      } else if (option !== state.site) selectSite(option)
       return start(page === 'float')
     }
     if (page === 'broadcast') return review(null, false, option, null, { broadcast: true })

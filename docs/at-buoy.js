@@ -22,10 +22,19 @@ export function rigLabel(event, previous, icon) {
 }
 const tags = ['Bifins', 'Monofin', 'No fins']
 const depthStyles = [['CWTB', 'Bifins'], ['CWT', 'Monofin'], ['CNF', 'No fins'], ['FIM', 'Line pull']]
-export function depthChoices(selected) {
-  return '<div class="finChoice depthChoice" role="group" aria-label="Depth disciplines">' +
-    depthStyles.map(([code, label]) => '<button data-style="' + code + '" aria-pressed="' + (code === selected) +
-      '"><b>' + code + '</b><small>' + label + '</small></button>').join('') + '</div>'
+export function depthChoices(selected, direct = false) {
+  const group = direct ? 'quickDepth' : 'finChoice depthChoice'
+  return '<div class="' + group + '" role="group" aria-label="Depth disciplines">' +
+    depthStyles.map(([code, label]) => {
+      const action = direct ? 'data-do="buoyDiscipline.' + code + '" ' : ''
+      return '<button ' + action + 'data-style="' + code + '" aria-pressed="' + (code === selected) +
+        '" aria-label="' + code + ' · ' + events[code].name + '"><b>' + code + '</b><small>' + label + '</small></button>'
+    }).join('') + '</div>'
+}
+const quickDepth = new Map(depthStyles.map(([code]) => [code, depthChoices(code, true)]))
+const exhibition = depthChoices(null, true)
+export function buoyControls(code, button) {
+  return '<div class="buoyOptions">' + (quickDepth.get(code) ?? exhibition) + button + '</div>'
 }
 const barefoot = {
   CNF: 'Breaststroke and glide',

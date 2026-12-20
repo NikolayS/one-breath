@@ -92,6 +92,12 @@ for (const invalid of [
   '#foo/bar',
   '#logbook/1',
   '#surface--1',
+  '#surface-2?code=FIM&target=45',
+  '#surface-2?code=FIM&target=22',
+  '#surface-2?code=FIM',
+  '#surface-2?code=DYN&target=50',
+  '#surface-4?code=FIM&target=10',
+  '#surface-4?code=DYN&target=50',
   '#constructor',
   '#toString',
 ])
@@ -211,6 +217,10 @@ for (const site of sites) {
         race: event.pool ? 'Pro pace' : 'Solo',
       }
       assert.deepEqual(route(setupAddress(config), 0, sites), { page: 'setup', option: config })
+      if (!event.pool) {
+        const option = { site: site.id, code, target }
+        assert.deepEqual(route(address('surface', option), 0, sites), { page: 'surface', option })
+      }
       setups++
     }
   }

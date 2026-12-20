@@ -127,6 +127,8 @@ export function recordAddress(section, filters) {
   return address('records', section) + (suffix ? '?' + suffix : '')
 }
 export function address(page, option) {
+  if (page === 'surface' && option?.code)
+    return '#surface-' + option.site + '?' + new URLSearchParams({ code: option.code, target: option.target })
   if (page === 'swim' && option?.subject != null)
     return '#swim-' + option.site + '?subject=' + option.subject
   if (page === 'ascent') {
@@ -156,6 +158,14 @@ export function route(hash, current, sites) {
       const site = Number(key.slice(5)), subject = params.get('subject')
       if (!sites[site] || !/^[012]$/.test(subject)) return null
       return { page: 'swim', option: { site, subject: Number(subject) } }
+    }
+    if (/^surface-\d{1,3}$/.test(key)) {
+      params.set('site', key.slice(8))
+      const setup = sharedSetup(params, sites)
+      if (!setup || events[setup.option.code].pool) return null
+      if (setup.previousTarget) return setup
+      const { site, code, target } = setup.option
+      return { page: 'surface', option: { site, code, target } }
     }
     if (key === 'setup') return sharedSetup(params, sites)
     if (key === 'ascent') {
