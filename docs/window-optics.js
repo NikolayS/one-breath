@@ -56,7 +56,16 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   // its silhouette and suppress subpixel ripples in the distance.
   float visibility=(1.-smoothstep(59.,78.,length(P.xz-cameraPosition.xz)))
                  *(1.-smoothstep(52.,74.,depth));
-  if(visibility<=.001 || ray.y<.001) return env;
+  if(visibility<=.001 || ray.y<=.025) return env;
+  float path=max(0.,range-.4);
+  float clarity=exp(-path*fog*.65);
+  vec3 veil=deep(ray)*(1.-.81*dusk);
+  vec3 scattered=tint*(1.-clarity)*.19*max(0.,ray.y)*(1.-fade)*(1.-dusk);
+  if(dusk>.42)scattered+=scatterLight(ray,range);
+  float weight=visibility*smoothstep(.025,.31,ray.y);
+  // An almost opaque water path hides the coast, wave normals and
+  // reflected light. Stop only below half a display step.
+  if(weight*clarity<.00045)return mix(env,veil+scattered,weight);
   float detail=exp(-.062*max(0.,range-2.));
   vec3 wave=heightField(P.xz);
   mat2 wind=mat2(windAxis.x,windAxis.y,-windAxis.y,windAxis.x);
@@ -93,15 +102,9 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   // Model loss of warm colors over the eye-to-interface water path.
   // Coefficients are artistic. Remove distant detail without losing
   // the distinction between looking up and out through the water.
-  float path=max(0.,range-.4);
   vec3 filterColor=exp(-path*vec3(.125,.027,.009)*(1.-.6*isPool));
-  float clarity=exp(-path*fog*.65);
-  vec3 veil=deep(ray)*(1.-.81*dusk);
   vec3 color=mix(veil,light*filterColor,clarity);
-  color+=tint*(1.-clarity)*.19*max(0.,ray.y)*(1.-fade)*(1.-dusk);
-  // The underwater environment already includes the long daylight path.
-  if(dusk>.42)color+=scatterLight(ray,range);
-  return mix(env,color,visibility*smoothstep(.025,.31,ray.y));
+  return mix(env,color+scattered,weight);
 }
 
 // Near the reef lip, trace the continuation of exactly the same sight

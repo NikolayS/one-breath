@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.min.js'
-import { V, mesh, vertex, common, randGen, connect, vec } from './ocean.js'
+import { V, mesh, vertex, valueNoise, common, randGen, connect, vec } from './ocean.js'
 import { asset } from './media.js'
 import { coastalDepth } from './bathymetry.js'
 import { lighthouseBed } from './tether.js'
@@ -385,12 +385,21 @@ function sandFloor(w, floor, target, site) {
       swimmers: { value: w.shadows },
       bearing: { value: w.sandHeading },
     },
-    vertexShader: vertex,
+    // Transport the slow variations in drift with the terrain. Only the
+    // ripples, shell fragments and fine sand need pixel-scale detail.
+    vertexShader:
+      valueNoise + '\nvarying vec4 driftBed; varying vec2 grains;\n' +
+      vertex.replace('vUv=uv;', `vUv=uv;
+        vec2 q=P.xz;
+        vec2 s=q+vec2(noise(q*.72),noise(q.yx*.64))*.24;
+        driftBed=vec4(s,noise(q*.97),noise(q*.61));
+        grains=vec2(noise(s*vec2(.42,1.79)),noise(q*.94));`),
     fragmentShader:
       common +
       `
     varying vec3 P,N;
     varying vec2 vUv;
+    varying vec4 driftBed; varying vec2 grains;
     uniform sampler2D grit; uniform vec3 swimmers[4]; uniform vec2 bearing[4];
     uniform float canyon;
     void main(){
@@ -398,24 +407,30 @@ function sandFloor(w, floor, target, site) {
       // in turbid water. Avoid shading the hidden sand a second time.
       vec3 travel=P-cameraPosition;
       float distanceToBed=length(travel);
+      vec2 q=P.xz;
+      float footprint=max(length(dFdx(q)),length(dFdy(q)));
       if(mirrorPass<.5 && cameraPosition.y<0. && (distanceToBed>=17. ||
           (sandyShelf>.5 && (distanceToBed-1.-nearField)*fog>2.42))){
         gl_FragColor=vec4(underwater(travel/distanceToBed),1.);
         return;
       }
-      vec2 q=P.xz;
-      vec2 s=q+vec2(noise(q*.72),noise(q.yx*.64))*.17;
-      float phase=15.1*s.x+4.3*s.y+noise(q*.97)*1.86;
+      vec2 s=driftBed.xy;
+      float phase=15.1*s.x+4.3*s.y+driftBed.z*2.82;
       float clay=canyon*smoothstep(14.,21.,-P.y)*smoothstep(.03,.38,1.-N.y);
-      float wave=sin(phase)+.36*sin(2.*phase-.52);
-      float ripple=wave*(.36+.58*noise(q*.61))*(1.-.85*clay);
+      // A second ripple train splits and rejoins crests across the
+      // sand. Sediment in the lee of a ridge smooths out its trough.
+      float crossing=smoothstep(.22,.78,driftBed.w);
+      float wave=mix(sin(phase),sin(11.7*s.x+6.8*s.y+3.5*grains.x),crossing);
+      float ripple=wave*(.29+.73*grains.x)*(1.-.85*clay);
       vec3 n=normalize(N+vec3(-.14*ripple,0.,-.036*ripple));
       float grain=texture2D(grit,s*.28).g*.74+texture2D(grit,s.yx*.79).r*.4;
-      float chips=noise(q*82.);
+      // Tiny reflective pieces resolve only when close enough. At
+      // grazing angles the original bright chips sparkled on every frame.
+      float chips=mix(.5,noise(q*82.),1.-smoothstep(.004,.023,footprint));
       vec3 sand=mix(vec3(.39,.34,.235),vec3(.87,.84,.67),grain);
       sand+=.16*smoothstep(.76,.96,chips)-.13*(1.-smoothstep(.02,.21,chips));
       if(canyon>.5){
-        float drift=noise(s*vec2(.42,1.79));
+        float drift=grains.x;
         float shell=smoothstep(.8,.94,chips)*smoothstep(.36,.67,drift);
         sand*=vec3(.92,.952,.997)*(.81+.32*drift);
         sand+=vec3(.28,.24,.21)*shell;
@@ -425,7 +440,8 @@ function sandFloor(w, floor, target, site) {
           sand=mix(sand,vec3(.42,.381,.333)*(.68+.59*grain+strata),clay);
         }
       }
-      float shade=.796+.159*noise(q*.94)+.164*ripple+.25*grain;
+      float shade=.796+.159*grains.y+.164*ripple+.25*grain;
+      shade*=1.-.09*smoothstep(.17,.87,-wave)*(1.-clay)*grains.x;
       #ifdef CASA_REEF
         // Light lost near the base of each outcrop, baked on the CPU.
         shade*=vUv.x;
@@ -437,10 +453,16 @@ function sandFloor(w, floor, target, site) {
         vec2 offset=q-a.xz-vec2(.33,.14)*h;
         vec2 d=vec2(dot(offset,bearing[i]),dot(offset,vec2(-bearing[i].y,bearing[i].x)));
         d/=vec2(.51,.135)+.21*max(0.,h);
-        shade*=1.-.64*exp(-dot(d,d))*exp(-.63*abs(h));
+        shade*=1.-.64*exp(-dot(d,d)-.63*abs(h));
       }
       float sun=max(0.,dot(n,normalize(vec3(.53,1.,.33))));
       float flash=caustic(P);
+      // Suspended sediment diffuses the sharp, high-frequency caustics
+      // on the shelf. At depth broad moving light remains on the sand.
+      if(canyon>.5){
+        float scattered=smoothstep(.35,5.9,-P.y*fog);
+        flash=mix(flash,.1+.64*sunPatch(P),scattered);
+      }
       #ifdef LIGHTHOUSE
         // Dampen the sharp surface ripples on the deeper part of the slope.
         flash*=exp(.045*P.y);

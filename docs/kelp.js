@@ -86,37 +86,73 @@ const frond =
     float path=max(0.,length(cameraPosition-P)-1.);
     float fogAmount=1.-exp(-pow(path*fog*.67,1.63));
     vec3 water=deep(-v)*(1.-.77*dusk);
+    #ifdef LA_JOLLA
+      // Keep the blades luminous at the surface. Deep stipes lose the
+      // orange-red component, and the same shafts cross plant and rock.
+      col*=mix(vec3(1.),vec3(.48,.78,.94),smoothstep(2.,18.,-P.y));
+      col*=.82+.38*sunPatch(P);
+      gl_FragColor=vec4(mix(col,water,fogAmount)+scatterLight(-v,path+1.),1.);
+    #else
     gl_FragColor=vec4(mix(col,water,fogAmount),1.);
+    #endif
   }`
+
+// Measure each transformed boulder once before visibility culling changes
+// the draw list. The camera needs clearance over both the lens and the
+// sight line. Keep these bounds out of the simulated bathymetry.
+function cameraRail(rocks) {
+  const vertices = rocks.geometry.attributes.position
+  const matrix = new T.Matrix4(), p = new T.Vector3()
+  const caps = []
+  let ceiling = -Infinity
+  for (let i = 0; i < rocks.count; i++) {
+    rocks.getMatrixAt(i, matrix)
+    const { x, z } = p.setFromMatrixPosition(matrix)
+    let top = -Infinity, radius2 = 0
+    for (let k = 0; k < vertices.count; k++) {
+      p.fromBufferAttribute(vertices, k).applyMatrix4(matrix)
+      top = Math.max(top, p.y)
+      radius2 = Math.max(radius2, (p.x - x) ** 2 + (p.z - z) ** 2)
+    }
+    caps.push({ x, z, top: top + .24, radius: Math.sqrt(radius2) })
+    ceiling = Math.max(ceiling, top + .24)
+  }
+  return (eye, aim) => {
+    const y = eye.y, low = Math.min(y, aim.y)
+    if (low > ceiling) return
+    const dx = eye.x - aim.x, dz = eye.z - aim.z
+    const span = Math.max(.01, hypot(dx, dz))
+    for (const { x, z, top, radius } of caps) {
+      if (top <= low) continue
+      const u = x - aim.x, v = z - aim.z
+      const along = (dx * u + dz * v) / span
+      const t = Math.max(0, Math.min(1, along / span))
+      const miss = hypot(u - t * dx, v - t * dz) - radius
+      if (miss >= 1) continue
+      // Raise the lens gradually over the last metre of approach.
+      const edge = along + (top > aim.y ? -radius : radius)
+      const fraction = Math.max(.15, Math.min(1, edge / span))
+      const required = aim.y + (top - aim.y) / fraction
+      eye.y = Math.max(eye.y, y + (required - y) * smooth(1 - miss))
+    }
+  }
+}
 
 // Broken ledges slope down toward the blue. Keep the plate clear and place
 // each rock on the same terrain sampled by the ground vertices.
-function reef({ scene, sea, low, dive }, rng, bottom) {
+function reef(world, rng, bottom) {
+  const { scene, sea, low, dive } = world
   const mat = sea.reefMaterial()
   const cove = dive.site.id === 30
-  if (cove)
-    mat.fragmentShader = mat.fragmentShader
-      .replace(
-        'vec3 rock=fogMix(',
-        `
-     float algal=clamp(.54*noise(P.xz*.94)+.46*noise(P.xy*4.)+.14*n.y,0.,1.);
-     float red=smoothstep(.58,.79,algal);
-     vec3 moss=mix(vec3(.21,.34,.14),vec3(.41,.143,.16),red);
-     col=mix(col,moss*(.57+albedo.g+.45*caustic(P)),smoothstep(.29,.63,algal)*.59);
-     vec3 rock=fogMix(`,
-      )
-      .replace(
-        'gl_FragColor=vec4(rock,1.);',
-        `
-      // Let the far edge of the surveyed patch disappear into the
-      // same water as the backdrop, including its filtered light shafts.
-      float edge=max(length(P-cameraPosition),max(abs(P.x),abs(P.z)));
-      if(edge>7.5){
-        float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
-        rock=mix(rock,openRay(normalize(P-cameraPosition)),blend);
-      }
-      gl_FragColor=vec4(rock,1.);`,
-      )
+  if (cove) {
+    // A continuous upward-facing height field and closed rock meshes.
+    // Their reverse faces are behind the surface of the stone.
+    mat.side = T.FrontSide
+    mat.defines.COVE_FLOOR = 1
+    // All of this patch lies well below the surface. It never needs
+    // to refract a view of the land or sample the reflection atlas.
+    sea.rimMaterials?.delete(mat)
+  }
   function height(x, z) {
     const r = hypot(x, z)
     const bank = smooth((r - 2.5) / 4)
@@ -134,6 +170,10 @@ function reef({ scene, sea, low, dive }, rng, bottom) {
   ground.rotateX(-PI / 2)
   const p = ground.attributes.position
   for (let j = 0; j < p.count; j++) p.setY(j, height(p.getX(j), p.getZ(j)))
+  // Bake contact under each boulder into the unused terrain UV channel.
+  // Only visit the handful of vertices inside each stone's footprint.
+  const shade = ground.attributes.uv
+  if (cove) for (let j = 0; j < p.count; j++) shade.setX(j, 1)
   ground.computeVertexNormals()
   mesh(scene, ground, mat, 0, 0, 0).userData.sceneryMargin = .02
   const geo = new T.IcosahedronGeometry(1, low ? 1 : 2)
@@ -146,6 +186,13 @@ function reef({ scene, sea, low, dive }, rng, bottom) {
     pos.setXYZ(i, x * ripple, y * ripple, z * ripple)
   }
   geo.computeVertexNormals()
+  if (cove) {
+    // This material reads UV.x as exposure on both meshes. Bake it
+    // before instancing to avoid a dark longitude seam on each stone.
+    const { uv, normal } = geo.attributes
+    for (let j = 0; j < uv.count; j++)
+      uv.setX(j, .65 + .52 * smooth((normal.getY(j) + .25) / .98))
+  }
   const rocks = new T.InstancedMesh(geo, mat, low ? 80 : 190)
   const pivot = new T.Object3D()
   for (let i = 0; i < rocks.count; i++) {
@@ -159,8 +206,22 @@ function reef({ scene, sea, low, dive }, rng, bottom) {
     pivot.rotation.set(rng() * 0.38, az + 0.6 * rng(), 0.43 * (rng() - 0.5))
     pivot.updateMatrix()
     rocks.setMatrixAt(i, pivot.matrix)
+    if (cove) {
+      const step = 40 / count
+      const reach = 1.7 * size + step
+      const left = Math.max(0, Math.ceil((x + 20 - reach) / step))
+      const top = Math.max(0, Math.ceil((z + 20 - reach) / step))
+      for (let row = top; row <= Math.min(count, (z + 20 + reach) / step); row++)
+        for (let col = left; col <= Math.min(count, (x + 20 + reach) / step); col++) {
+          const k = row * (count + 1) + col
+          const d = hypot(x - p.getX(k), z - p.getZ(k))
+          const contact = smooth((d - .42 * size) / (reach - .42 * size))
+          shade.setX(k, Math.max(.32, shade.getX(k) * (.47 + .53 * contact)))
+        }
+    }
   }
   scene.add(rocks)
+  if (cove) world.clearReef = cameraRail(rocks)
   rocks.userData.sceneryMargin = .02
   return height
 }

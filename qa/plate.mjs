@@ -4,6 +4,35 @@ import { V } from '../docs/ocean.js'
 import { Dive } from '../docs/engine.js'
 import { sites } from '../docs/world.js'
 import { demo, timeline } from '../docs/film.js'
+import { Group, Matrix4 } from '../docs/assets/three.module.min.js'
+import { plateFace, plateTags } from '../docs/tags.js'
+
+// Inspect the actual geometry separately from the camera fixture. The
+// spare rack must still align with all seven seats when a tag is taken.
+{
+  const plate = new Group(), sea = { u: {} }
+  const noop = () => {}
+  const ctx = { fillRect: noop, arc: noop, beginPath: noop, stroke: noop, fill: noop, fillText: noop }
+  globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+  const disc = plateFace(plate, sea)
+  const tag = plateTags(plate, sea, 55)
+  delete globalThis.document
+  const rack = plate.children.find(m => m.isInstancedMesh)
+  assert.equal(plate.children.length, 3, 'plate face and tags should need only three draws')
+  assert.equal(rack.count, 7)
+  assert.equal(tag.geometry, rack.geometry)
+  assert(tag.position.distanceTo(V(0, .064, .227)) < 1e-6)
+  tag.visible = false
+  assert(rack.visible && disc.visible)
+  const point = V(), matrix = new Matrix4()
+  for (let i = 0; i < rack.count; i++) {
+    rack.getMatrixAt(i, matrix)
+    point.setFromMatrixPosition(matrix)
+    const a = (i + 1) * Math.PI / 4
+    assert(point.distanceTo(V(.227 * Math.sin(a), .064, .227 * Math.cos(a))) < 1e-6)
+  }
+  for (const v of disc.geometry.attributes.uv.array) assert(v >= -1e-6 && v <= 1.000001)
+}
 
 const scene = cameraScene(0)
 const { player, returnTag } = scene

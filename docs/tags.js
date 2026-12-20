@@ -48,7 +48,46 @@ export function drawLabel(root, sea, text, x, y, z) {
   return flag
 }
 
-export function plateTags(sea, depth) {
+export function plateFace(parent, sea) {
+  // Matte polymer rather than a light source. Use the same wet ink
+  // shader and mipmaps as the tags so small details fade with distance.
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#87999e'
+  ctx.fillRect(0, 0, 256, 256)
+  function disk(x, y, radius, color) {
+    ctx.beginPath()
+    ctx.arc(x, y, radius, 0, 2 * Math.PI)
+    ctx.fillStyle = color
+    ctx.fill()
+  }
+  disk(128, 128, 126, '#e4e3d7')
+  disk(128, 128, 121, '#84969a')
+  disk(128, 128, 119, '#cecfc4')
+  // Eight tag seats and the compression fitting at the centre.
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4
+    const x = 128 + 102 * Math.sin(a), y = 128 + 102 * Math.cos(a)
+    disk(x, y, 12, '#a6aaa5')
+    disk(x, y, 8, '#606966')
+    const boltX = 128 + 79 * Math.sin(a + Math.PI / 8)
+    const boltY = 128 + 79 * Math.cos(a + Math.PI / 8)
+    disk(boltX, boltY, 4, '#586267')
+    disk(boltX, boltY - 1, 2, '#dbe2db')
+  }
+  disk(128, 128, 38, '#b9bdb4')
+  disk(128, 128, 33, '#6f848a')
+  disk(128, 128, 29, '#c0cbc6')
+  disk(128, 128, 23, '#374442')
+  const g = new T.CylinderGeometry(.284, .28, .023, 64)
+  const { position, uv } = g.attributes
+  for (let i = 0; i < position.count; i++)
+    uv.setXY(i, .5 + position.getX(i) / .568, .5 - position.getZ(i) / .568)
+  return mesh(parent, g, printed(sea, canvas), 0, 0, 0)
+}
+
+export function plateTags(parent, sea, depth) {
   const cut = new T.Shape()
   const x = 0.034,
     y = 0.069,
@@ -103,7 +142,19 @@ export function plateTags(sea, depth) {
     ctx.fillRect(0, 349, 192, 15)
     return printed(sea, canvas)
   }
-  const orange = face('#ff7432'),
-    cream = face('#fbf8df')
-  return (parent, main, x, y, z) => mesh(parent, g, main ? orange : cream, x, y, z)
+  // Only the removable tag needs its own visibility state. The remaining
+  // seven share a single draw and the printed surface of the main tag.
+  const main = mesh(parent, g, face('#ff7432'), 0, .064, .227)
+  main.rotation.set(.12, 0, 0, 'YXZ')
+  const spares = new T.InstancedMesh(g, face('#fbf8df'), 7)
+  const holder = new T.Object3D()
+  for (let i = 1; i < 8; i++) {
+    const a = i * Math.PI / 4
+    holder.position.set(Math.sin(a) * .227, .064, Math.cos(a) * .227)
+    holder.rotation.set(.12, a, .2 * Math.sin(a), 'YXZ')
+    holder.updateMatrix()
+    spares.setMatrixAt(i - 1, holder.matrix)
+  }
+  parent.add(spares)
+  return main
 }

@@ -1,6 +1,6 @@
 import { poolScene } from './pool-deck.js'
 import { sceneryView } from './visibility.js'
-import {drawLabel,plateTags} from './tags.js'
+import { drawLabel, plateFace, plateTags } from './tags.js'
 import { shoal } from './shoal.js'
 import { rootCurtain } from './deadwood.js'
 import { Strata } from './strata.js'
@@ -117,18 +117,11 @@ function rig(world) {
   line(r, orange, 0.0064, stripe, 168, 6)
   ell(r, orange, 0, -d.target + 0.056, 0, 0.059, 0.061, 0.059)
   const plate = (world.plate = group(r, 0, -d.target + plateOffset, 0))
-  cyl(plate, sea.mat(0xfafae7, 0.25, 0.46), 0, 0, 0, 0.284, 0.023, 0.28, 64)
+  plateFace(plate, sea)
   cyl(plate, orange, 0, -0.02, 0, 0.282, 0.014, 0.272, 60)
   cyl(plate, black, 0, -0.164, 0, 0.087, 0.27, 0.07)
   cyl(plate, black, 0, 0.045, 0, 0.034, 0.16)
-  const makeTag = plateTags(sea,d.target)
-  for (let i = 0; i < 8; i++) {
-    const a = (i * PI) / 4
-    const tag = makeTag(plate,i===0,sin(a)*.227,.064,cos(a)*.227)
-    if (!i) world.tag = tag
-    tag.rotation.set(0.12, a, 0.2 * sin(a))
-    tag.rotation.order = 'YXZ'
-  }
+  world.tag = plateTags(plate, sea, d.target)
   ell(plate, black, 0.205, 0.035, 0, 0.047, 0.044, 0.044)
   const ring = (world.ring = group(r))
   mesh(ring, new T.TorusGeometry(clipRadius, 0.006, 10, 25), metal).rotation.x = PI * 0.4
@@ -1038,6 +1031,7 @@ export class DiveScene {
         cam.updateProjectionMatrix()
       }
       if (this.shoreFloor) camAt.y = Math.max(camAt.y, 0.57 - this.shoreFloor(camAt.x, camAt.z))
+      this.clearReef?.(camAt, target)
       cam.position.copy(camAt)
       cam.lookAt(target)
     }

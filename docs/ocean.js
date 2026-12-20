@@ -109,7 +109,7 @@ vec3 scatterLight(vec3 direction,float extent){
  float veil=1.-exp(-extent*min(.5,fog+.069));
  return vec3(.032,.095,.114)*beam(direction)*veil;
 }
-vec3 underwater(vec3 rd){
+vec3 waterBackdrop(vec3 rd){
  vec3 col=deep(rd);
  float light=1.-smoothstep(1.,42.,depth);
  // No backdrop is visible over the open sand. Avoid sampling the
@@ -139,11 +139,15 @@ vec3 underwater(vec3 rd){
  }
  col=mix(col,col*vec3(.92,.48,.49)+vec3(.15,.05,.065)*smoothstep(.02,.65,rd.y)*light,clamp(dusk*1.8,0.,1.));
  col=mix(col,col*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
- col+=scatterLight(rd,12.);
  return col;
 }
+vec3 underwater(vec3 rd){
+ return waterBackdrop(rd)+scatterLight(rd,12.);
+}
 vec3 fogMix(vec3 c,vec3 p){
+ #if !defined(COVE_FLOOR) && !defined(PACIFIC_BED)
  if(mirrorPass>.5&&p.y<-.01) discard;
+ #endif
  vec3 r=p-cameraPosition;
  if((cameraPosition.y>0.&&p.y>-.18)||mirrorPass>.5) return c;
  // In tracking views the camera may be outside the simulated visibility
@@ -173,8 +177,9 @@ vec3 fogMix(vec3 c,vec3 p){
  float farBed=max(smoothstep(.46,.998,atten),smoothstep(11.,17.,length(r)));
  if(farBed>=1.)return underwater(dir);
  if(farBed>0.){
-   vec3 local=mix(c,deep(dir)*(1.-dusk*.82),atten)+scatterLight(dir,length(r));
-   return mix(local,underwater(dir),farBed);
+   // One optical path through the water, continuous across the fade.
+   vec3 local=mix(c,deep(dir)*(1.-dusk*.82),atten);
+   return mix(local,waterBackdrop(dir),farBed)+scatterLight(dir,mix(length(r),12.,farBed));
  }
  #endif
  return mix(c,deep(dir)*(1.-dusk*.82),min(.99,atten))+scatterLight(dir,length(r));
@@ -580,7 +585,18 @@ export class Sea {
         common + surfaceLight +
         `
    varying vec3 P,N;uniform sampler2D stone;
+   #ifdef COVE_FLOOR
+   varying vec2 vUv;
+   #endif
    void main(){
+     #ifdef COVE_FLOOR
+     float edge=max(length(P-cameraPosition),max(abs(P.x),abs(P.z)));
+     vec3 viewRay=normalize(P-cameraPosition);
+     if(edge>=15.4){
+       gl_FragColor=vec4(underwater(viewRay),1.);
+       return;
+     }
+     #endif
      vec3 n=normalize(N);
      vec3 axis=pow(abs(n),vec3(3.));
      axis/=max(dot(axis,vec3(1.)),.001);
@@ -595,8 +611,21 @@ export class Sea {
      vec3 sugar=vec3(.51,.76,.67)*(.92+.08*ribbon+(.58*caustic(P))) * (.81+.28*noise(P.xz*42.));
      col=mix((.54+albedo)*col*vec3(.79,1.16,.98),sugar,ledge);
      #endif
+     #ifdef COVE_FLOOR
+     float algal=clamp(.54*noise(P.xz*.94)+.46*noise(P.xy*4.)+.14*n.y,0.,1.);
+     float red=smoothstep(.58,.79,algal);
+     vec3 moss=mix(vec3(.21,.34,.14),vec3(.41,.143,.16),red);
+     col=mix(col,moss*(.57+albedo.g+.45*caustic(P)),smoothstep(.29,.63,algal)*.59);
+     // Light filtered through the drifting canopy and lost under ledges.
+     col*=vUv.x*(.87+.6*sunPatch(P));
+     #endif
      vec3 rock=fogMix(col*(1.-.86*fade),P);
-     #ifdef SAND_BANK
+     #ifdef COVE_FLOOR
+     if(edge>7.5){
+       float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
+       rock=mix(rock,underwater(viewRay),blend);
+     }
+     #elif defined(SAND_BANK)
      // The chamber widens beyond visibility. Match the surrounding water
      // before the last row of the bank leaves the view frustum.
      if(P.y < -17.) rock=mix(rock,openRay(normalize(P-cameraPosition)),smoothstep(17.,29.,-P.y));

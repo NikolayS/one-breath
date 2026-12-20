@@ -189,6 +189,61 @@ function casa(w) {
   pinniped(w, true)
 }
 
+function coveFloor(w) {
+  const floor = w.scene.children.filter(o => o.material?.defines?.COVE_FLOOR)
+  const base = floor.find(o => !o.isInstancedMesh)
+  const rocks = floor.find(o => o.isInstancedMesh)
+  assert(base && rocks && floor.length === 2)
+  // The floor shader depends on upward winding, a submerged patch and
+  // a UV contact field registered to the stones, even at low detail.
+  for (const o of floor) {
+    assert.equal(o.material.side, T.FrontSide)
+    assert(!o.layers.isEnabled(1), 'submerged terrain in surface reflection')
+    const box = new T.Box3().setFromObject(o)
+    assert(box.max.y < -10, 'Cove floor must stay below the surface layer')
+  }
+  const { uv, normal } = base.geometry.attributes
+  for (let j = 0; j < uv.count; j++) {
+    assert(normal.getY(j) > 0)
+    assert(uv.getX(j) >= .319 && uv.getX(j) <= 1)
+  }
+  const grid = base.geometry.parameters.widthSegments
+  const index = x => Math.round((x + 20) * grid / 40)
+  const matrix = new T.Matrix4()
+  const point = V()
+  for (let i = 0; i < rocks.count; i++) {
+    rocks.getMatrixAt(i, matrix)
+    point.setFromMatrixPosition(matrix)
+    const k = index(point.z) * (grid + 1) + index(point.x)
+    assert(uv.getX(k) < .95, 'contact shadow detached from rock')
+  }
+  assert.equal(uv.getX(0), 1)
+  const stone = rocks.geometry.attributes
+  for (let i = 0; i < stone.uv.count; i++) {
+    const exposure = stone.uv.getX(i)
+    assert(exposure >= .649 && exposure <= 1.171)
+    if (stone.normal.getY(i) > .8) assert(exposure > 1.15)
+  }
+  // A portrait orbit used to put the lens inside three overlapping
+  // boulders at the plate, even though it cleared the underlying DEM.
+  if (w.dive.target === 15) {
+    const eye = V(), aim = V(0, -15, -.49)
+    const ray = new T.Raycaster()
+    const dir = V()
+    for (let i = 0; i < 180; i++) {
+      const a = i * Math.PI / 90
+      eye.set(5.96 * Math.sin(a), 0, 5.96 * Math.cos(a))
+      eye.y = .57 - w.shoreFloor(eye.x, eye.z)
+      const start = eye.y
+      w.clearReef(eye, aim)
+      assert(eye.y >= start && eye.y < -10)
+      ray.far = eye.distanceTo(aim)
+      ray.set(eye, dir.subVectors(aim, eye).normalize())
+      assert.equal(ray.intersectObject(rocks, false).length, 0, 'Cove plate obscured by rock')
+    }
+  }
+}
+
 function surfaceTraffic(w) {
   const { scene, dive } = w
   const flock = scene.getObjectByName('Brown pelicans')
@@ -262,7 +317,10 @@ for (const low of [true, false]) {
       geometry(w)
       survey(w)
       if (line === 10) surfaceTraffic(w)
-      if (id === 30) pinniped(w, false)
+      if (id === 30) {
+        pinniped(w, false)
+        coveFloor(w)
+      }
       if (id === 31) shores(w)
       if (id === 70) casa(w)
       releaseTree(w.scene)
