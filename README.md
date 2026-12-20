@@ -110,7 +110,9 @@ During broadcast playback, move the pointer or tap to reveal the controls. In br
 
 ## Above the water
 
-The tracking camera opens wide at the shore, then moves in to the buoy. In first person the camera follows the swimmer’s eye position through entry and ascent. The view switches to the judge for the surface signals. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
+Watch the final seconds at [Cenote Angelita](https://nikolays.github.io/one-breath/#finish-2) or in the [100 m pool event](https://nikolays.github.io/one-breath/#finish-4). The `#finish-` link works with any site number. It uses the broadcast demonstration kit and leaves your equipment unchanged.
+
+The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. In first person the camera follows the swimmer’s eye position through entry and ascent. The view switches to the judge for the surface signals. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
 
 Select the four-corner **Photo mode** icon or press **H** in preparation or a replay. A replay holds the current pose while you compose. Switch between **Orbit** and **Look**, drag, and scroll or pinch to zoom. Tap the picture to hide or restore controls. **Save photo** or **F** exports a PNG of the 3D scene. **H** or **Escape** returns to the previous framing. An active timed dive has no photo pause.
 
@@ -244,6 +246,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 - `node qa/arch.mjs` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
 - `node qa/broadcast.mjs` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
 - `node qa/float.mjs` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
+- `node qa/emergence.mjs` checks the diver and camera together through the last four seconds of ascent, with angled views, both float sizes and finishes at both ends of a pool. It also checks blade clearance around the line during the turn.
 - `node qa/eyes.mjs` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
 - `node qa/check.mjs --matrix` prints the gear and pacing comparison.
 - `node qa/season.mjs 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.

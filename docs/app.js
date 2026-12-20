@@ -877,7 +877,7 @@ function action(raw) {
     return setup(false)
   }
   if (a === 'broadcast') return review(null, false, state.site, null, true)
-  if (a === 'locationFilm') return review(null, true, b === undefined ? state.site : +b)
+  if (a === 'locationFilm') return review(null, 'preview', b === undefined ? state.site : +b)
   if (a === 'settings') return settings()
   if (a === 'sections')
     return show(
@@ -1287,15 +1287,12 @@ function loop(ts) {
     }
   }
   const atSurface = dive.phase === 'ready' || dive.phase === 'count' || dive.phase === 'protocol'
-  const { shot, rising } = waterline(dive)
+  const { shot, returning } = waterline(dive)
   const entry = !dive.finished && shot > 0
-  // Ease back from a look around before the duck dive or the judge's close-up.
-  if (
-    (dive.phase === 'count' && state.view !== 0) ||
-    (rising > 0 && !dive.recover) ||
-    dive.emerging != null
-  ) {
-    if (dive.phase !== 'protocol' && !dive.finished) scene.recenter(dt)
+  // Start lining up the judging view while there is still time to
+  // travel a short arc. Waiting until the lift whips the camera around.
+  if ((dive.phase === 'count' && state.view !== 0) || returning) {
+    if (dive.phase !== 'protocol' && !dive.finished) scene.recenter(dt, returning)
   }
   const ramp = !dive.pool && !dive.up && !dive.sled ? smooth((dive.t-3.35)/1.6) : 1
   const pace = atSurface || entry ? 1 : 1+(simRate-1)*ramp
@@ -2965,11 +2962,12 @@ function field(t) {
 }
 
 async function review(log, previewSite = false, siteId = state.site, fin = null, broadcast = false) {
+  const finishPreview = previewSite === 'finish'
   const returnToDetail = previewSite && modal === 'siteInfo'
   if (reviewing) return
   if (inplay) leave(true)
   else close()
-  if (broadcast || previewSite) share(broadcast ? 'broadcast':'preview',siteId)
+  if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, siteId)
   const returnTo = screen,
     scroll = page.scrollTop
   reviewing = true
@@ -3007,7 +3005,8 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
     activateAudio()
     const { playFilm, demo } = await import('./film.js')
     const place = sites[siteId]
-    const code = broadcast
+    const loaner = broadcast || finishPreview
+    const code = loaner
       ? place.pool
         ? 'DYN'
         : 'CWT'
@@ -3018,7 +3017,7 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
             ? 'DYNB'
             : 'CWTB'
           : state.code
-    const target = broadcast
+    const target = loaner
       ? place.pool
         ? 100
         : Math.min(40, previewTarget(place))
@@ -3027,13 +3026,14 @@ async function review(log, previewSite = false, siteId = state.site, fin = null,
         : previewSite
           ? previewTarget(place)
           : state.target
-    const kit = broadcast ? withItem(gear.find((g) => g.id === '1-7')) : fin ? withItem(fin) : state
+    const kit = loaner ? withItem(gear.find((g) => g.id === '1-7')) : fin ? withItem(fin) : state
     const item = log || demo(code, siteId, target, loadout(kit, events[code]).perks, state.system)
     if (!log && !fin) item.weather = snapshot(place)
     if (broadcast) item.broadcast = true
     if (fin?.s === 10) item.tryFloat = fin.name
     else if (fin) item.tryFin = fin.name
     if (previewSite) item.preview = true
+    if (finishPreview) item.finishPreview = true
     const stop = playFilm(game, state, item, back, bindSound)
     stopBroadcast = stop
   } catch (err) {
@@ -3463,7 +3463,7 @@ async function followLink() {
       if (state.site !== option) selectSite(option)
       return conditions(option)
     }
-    if (page === 'preview') return review(null,true,option)
+    if (page === 'preview' || page === 'finish') return review(null, page, option)
     if (page === 'surface' || page === 'float') {
       if (option !== state.site) selectSite(option)
       return start(page === 'float')

@@ -346,8 +346,22 @@ function stroke(arm, p) {
   }
   if (p.rest && s > 0)
     restingHand.lerp(V(0.41 + 0.059 * scull, 0.023, 0.075 + 0.028 * sin(time * 1.71)), p.rest)
-  hand.lerp(restingHand, smooth(pose))
-  stretch *= 1 - smooth(pose)
+  // Break streamline with the free arm first. Sweep out into a scull
+  // while the other arm reaches over the tube for support.
+  const catchUp = Math.max(smooth(pose), s > 0 ? smooth((p.arrival - .26) / .64) : 0)
+  if (s < 0 && p.arrival) hand.x -= .25 * smooth((p.arrival - .22) / .52) * stretch
+  hand.lerp(restingHand, catchUp)
+  if (p.arrival) {
+    const sweepOut = sin(PI * catchUp)
+    if (s > 0) {
+      hand.x += .18 * sweepOut
+      hand.z += .1 * sweepOut
+    } else {
+      hand.x += (.086 - .157 * stretch) * sweepOut
+      hand.y += .052 * sweepOut
+    }
+  }
+  stretch *= 1 - catchUp
   if (p.drift) stretch += p.trim * 0.32 * smooth((hand.y - 0.806) / 0.2)
   if (p.duck && p.duck.release > 0 && !bare) {
     // Hands enter ahead of the crown. One palm slips off the float
@@ -524,6 +538,13 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const ref = V(0, pose * 0.89, 1).normalize()
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
+  // Soften the recovery before the first catch. Keep the palm in
+  // line with the forearm while the shoulder is still turning.
+  if (p.pull && p.up && turn > .001 && !tag) {
+    const bend = Math.asin(clamp(fore.dot(X.clone().applyQuaternion(palm)), -1, 1))
+    const excess = bend - clamp(bend, -.48, .48)
+    if (excess) palm.multiply(around(Z, -excess * smooth(turn / .05)))
+  }
   const contactAmount = p.gripFrame ? resting : 0
   if (contactAmount > 0) {
     const direction = V(-0.956, -0.045, -0.29).normalize()
@@ -675,6 +696,7 @@ export function articulate(body, params) {
     rope: params.rope,
     tab: params.tab,
     glance: params.glance || 0,
+    arrival: params.arrival || 0,
     acknowledge: params.acknowledge || 0,
     anchor: params.anchor,
     gripFrame: params.gripFrame,

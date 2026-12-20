@@ -30,15 +30,21 @@ export function waterline(d) {
   const rotate = d.up ? smooth((d.t - d.turnAt) / 0.64) : 1
   const amount = surface ? 1 : smooth(1 - remaining / lift) * rotate
   const rising = Math.max(amount, d.exitBlend ?? 0)
-  const shot =
-    ready || surface
-      ? 1
-      : Math.max(
-          1 - smooth(depart / (entry + 0.41)),
-          smooth(1 - remaining / (lift + 0.72)) * rotate,
-          d.exitBlend ?? 0,
-        )
-  return { ready, surface, prep, rising, shot, air: Math.max(prep, rising), depart }
+  const launch = ready ? 1 : 1 - smooth(depart / (entry + .41))
+  const shot = surface ? 1 : Math.max(launch, smooth(1 - remaining / (lift + .72)) * rotate, d.exitBlend ?? 0)
+  // Start the camera arc before the athlete lifts their head. A chase
+  // view needs more room to come alongside at the end of a pool lane.
+  const lane = d.pool ? smooth((10 - remaining) / 8) : 0
+  const approach = d.pool
+    ? Math.max(rising, lane)
+    : surface ? 1 : d.up ? smooth(1 - remaining / 5.8) * smooth((d.t - d.turnAt) / 1.68) : 0
+  // A manual finish mid-lane leaves under one second to move out from
+  // behind the feet. Finish the arc over the first recovery breath.
+  const early = Math.max(0, (d.exitBlend || 0) - lane)
+  const settle = surface ? smooth((d.surfaceTime + (d.presentation || 0)) / 1.25) : 0
+  const sideline = early ? (early / approach) * (1 - settle) * smooth((depart - .9) / 1.2) : 0
+  const returning = d.emerging != null || ((approach > 0 || rising > 0) && !d.recover)
+  return { ready, surface, prep, rising, shot, approach, launch, sideline, returning, air: Math.max(prep, rising), depart }
 }
 
 // The descending torso, folded pelvis and legs have different paths.

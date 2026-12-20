@@ -97,6 +97,12 @@ function poolScene(world) {
     scene.add(obj)
   })
 }
+// Keep the deck lens on the same sideline at either end of the pool.
+function laneBearing(world, water) {
+  const offset = world.state.view === 1 ? 1.05 * water.sideline : 0
+  return (1.01 - offset) * cos(world.player.root.rotation.y)
+}
+
 // Both lanes use the same continuous, metre-based turn and surface motion.
 function poolMotion(d, root, lane, t, ready) {
   const finish = d.phase === 'protocol' || d.finished
@@ -642,10 +648,13 @@ export class DiveScene {
     this.yaw += (swim ? -dx : dx) * 0.006
     this.pitch = clamp(this.pitch + (swim?.eyes ? -dy : dy) * 0.005, -1.1, 0.95)
   }
-  recenter(dt) {
-    const retain = Math.exp(-dt * 4.3)
+  recenter(dt, approach = false) {
+    // Return via the shorter arc. A large look-around needs more time
+    // than a small correction, especially right before the face close-up.
+    const heading = Math.atan2(sin(this.yaw), cos(this.yaw))
+    const retain = Math.exp(-dt * (approach ? 1.75 : 4.3))
     this.pitch *= retain
-    this.yaw = Math.atan2(sin(this.yaw), cos(this.yaw)) * retain
+    this.yaw = approach ? heading - clamp(heading * (1 - retain), -dt, dt) : heading * retain
     this.distance = 1 + (this.distance - 1) * retain
   }
   reset() {
@@ -674,10 +683,7 @@ export class DiveScene {
     const rest = ready && !pool ? smooth(d.rest || 0) * (d.phase === 'count' ? smooth((d.count - 1.31) / 1.66) : 1) : 0
     pose.rest = rest
     const sway = 0.043 * sin(t * 0.87)
-    let tilt = 0,
-      roll = 0,
-      lateral = 0
-    const lap = d.laps % 2 ? -1 : 1
+    let tilt = 0
     if (pool) {
       poolMotion(d, root, 0, t, ready)
       const laneTilt = air
@@ -706,7 +712,6 @@ export class DiveScene {
       const duck = pose.duck
       const down = duck ? duck.pitch : -0.072 + (PI + 0.072) * smooth(d.t / 1.88)
       tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.018 : 0.051)
-      roll = PI * u
       const swell = (x,z) => pacificSwell(d.site,x,z,t)
       this.buoy.position.y = swell(0,-0.49) + 0.011 + 0.011 * sin(2.1 * t + 0.39)
       this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
@@ -716,23 +721,36 @@ export class DiveScene {
       // attitude into the first part of the turn.
       tilt = mix(tilt, PI - 0.057, pose.reach * (1 - smooth(u / 0.25)))
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
-      // Clear the side of the float before the hands and head surface.
-      // The support pose and the change to upright attitude follow later.
-      const approach = d.up ? smooth(1 - d.d / 4) * smooth((d.t - d.turnAt) / 1.1) : 0
-      const outside = Math.max(air, approach)
-      lateral = outside * 1.19 + turn * 0.33
-      const headroom = swell(lateral,-1.01) - 0.498 + 0.012 * sin(t * 2.12) + 0.033 * pose.breath
+      // Pivot beside the cable at the plate. The head and trailing fin
+      // pass on opposite sides of the plate, with the whole body to the
+      // right of the line. Emerge from the turn facing the recovery side.
+      const cross = up ? smooth((atTurn - .18) / 1.33) : 0
+      const bow = sin(PI * u)
+      const near = up ? smooth(1 - d.d / 4.6) * smooth(atTurn / 1.45) : 0
+      const outside = Math.max(air, near)
+      const lane = d.e.style === 'mono' ? .435 : d.e.style === 'bi' ? .32 * u : 0
+      const lateral = outside * 1.19 + (.55 - .64 * lane) * bow * (1 - air)
+      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 : 0)
+      const along = mix(lineZ, -.98 - lineZ, cross)
+      const headroom = swell(lateral, -1.01) - .498 + .012 * sin(t * 2.12) + .033 * pose.breath
+      // Ease to the supported waterline without briefly bobbing above it.
+      const freeY = diveY + sway
+      const stop = .44
+      const gap = Math.max(0, stop - abs(freeY - headroom))
+      const supported = Math.min(freeY, headroom) - gap * gap / (4 * stop)
+      const launchY = mix(freeY, headroom, air) - .04 * sin(PI * air)
+      const lift = up ? smooth(atTurn / .64) : 0
       root.position.set(
         lateral,
-        mix(diveY + sway, headroom, air) - 0.04 * sin(PI * air),
-        mix(0.026 * sin(t * 0.64) - (d.e.style === 'pull' ? 0.044 : 0), -1.01, air),
+        mix(launchY, mix(freeY, supported, outside), lift),
+        mix(along, -1.01, outside),
       )
       if (duck) {
         // Keep the blade clear of the float. Only move onto the line once
         // the whole athlete has pivoted through the surface.
         const joint = duck.blend
         root.position.x = mix(root.position.x, duck.x, joint)
-        root.position.z = mix(root.position.z, duck.z + (.026*sin(t*.64) - (d.e.style === 'pull' ? .044 : 0))*duck.exit, joint)
+        root.position.z = mix(root.position.z, duck.z + lineZ * duck.exit, joint)
         root.position.y = mix(root.position.y, headroom+duck.lift,(1-duck.exit)*joint)
       }
       if (compactFloat(d.gear)) {
@@ -740,14 +758,21 @@ export class DiveScene {
         root.position.x += coreFloat.shiftX * contact
         root.position.z += coreFloat.shiftZ * contact
       }
-      // Keep the monofin beside the line. The shoulder can still reach
+      // Keep both fin types beside the line. The shoulder can still reach
       // the tab while the full span of the moving blade clears the rope.
-      if (d.e.style === 'mono') {
-        const lane = (1-outside)*(duck ? duck.exit : 1)
-        root.position.x += lane * (.435 - .22*turn)
+      if (lane) {
+        root.position.x += lane * (1 - outside) * (duck ? duck.exit : 1)
       }
       root.rotation.order = 'XYZ'
-      root.rotation.set(mix(tilt, -0.036, rising), mix(roll, 0.012, air), 0.024 * sin(t * 0.76))
+      // Find the float with the eyes, then bring the right shoulder
+      // forward as the hand settles. No axial spin in the final metres.
+      const settle = near * (1 - air)
+      const heading = .012 * air - .19 * settle
+      if (up) {
+        pose.glance = -.34 * settle
+        pose.arrival = near
+      }
+      root.rotation.set(mix(tilt, -.036, rising), heading, .024 * sin(t * .76) + .08 * settle)
     }
     if (d.drift) {
       const s = d.drift
@@ -847,7 +872,7 @@ export class DiveScene {
           up: true,
           glance: tread * (0.091 * sin(0.78 * t) + 0.057 * cos(t * 0.32)),
           acknowledge: pose.voice,
-          pose: tread,
+          pose: up ? Math.max(tread, smooth(1 - depth / 3.2)) : tread,
           breath: 0.34 * tread * sin(t * 1.28),
         })
       }
@@ -855,6 +880,7 @@ export class DiveScene {
     const portrait = this.w < this.h,
       aspect = this.w / this.h
     const target = root.position.clone()
+    let deckAngle = 0
     const airing = this.state.view === 3 && !this.followFin && !d.drift
     const deck = this.state.view === 3 && d.drift && !first && d.drift.away < 1
     const path = !pool && (this.drone || airing) ? pilot(d, this.chamber, this.state.motion, t) : null
@@ -903,13 +929,11 @@ export class DiveScene {
         cam.updateProjectionMatrix()
       }
       if (!pool && up && air > 0) {
-        // The shoulders rotate almost 180 degrees while reaching for the
-        // buoy. Looking at the safety swimmer must take one consistent arc
-        // even when the shortest path between two head poses flips sign.
+        // Lower the gaze from the line to the horizon. Follow the
+        // athlete's heading throughout the lift, including in replays.
         const swim = cam.quaternion.clone()
-        const swing = 1 - (1 - air) ** 1.45
-        aimPitch(cam, mix(-PI, -1.64, swing), mix(Math.atan2(1.8, 0.62), -0.108, air))
-        cam.quaternion.slerp(swim, 1 - smooth(air / 0.31))
+        aimPitch(cam, root.rotation.y + pose.glance, mix(Math.atan2(1.8, .62), -.055, air))
+        cam.quaternion.slerp(swim, 1 - smooth(air / .31))
       } else if (air > 0 || (!pool && !up && depart < 1.94)) {
         const swim = cam.quaternion.clone()
         // During the pike the neck counter-rotates against the folding
@@ -937,14 +961,19 @@ export class DiveScene {
       const island = cloud && !chase ? smooth((d.d - cloud + 10) / 6) * (1 - smooth((d.d - cloud + 3) / 4.6)) : 0
       const autoArc = this.state.motion && this.state.view === 0 ? 0.064 * sin(t * 0.21) + 0.085 * turn : 0
       const az = chase
-        ? pool
-          ? -lap * 1.44
-          : 0.87
-        : this.yaw + (pool ? 0.32 : 0.59 - 0.25 * (1 - slipped)) + 0.25 * approach + autoArc
+        ? pool ? -1.44 * cos(root.rotation.y) : .87
+        : (pool ? .32 : .59 - .25 * (1 - slipped)) + .25 * approach + autoArc
+      // Use one drag direction both above and below the water. Interpolate
+      // the bearing before placing the cameras to avoid crossing the head.
+      const approachView = water.approach
+      const start = pool ? mix(az, d.laps ? 1.01 * cos(root.rotation.y) : PI / 2, water.launch) : az
+      const base = mix(start, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
+      if (pool) deckAngle = PI / 2 - base
+      const bearing = base - this.yaw
       const elev = chase
         ? pool
           ? 0.14
-          : mix(0.81, -0.81, u)
+          : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       target.z -= pool ? 0 : 0.11
@@ -953,7 +982,7 @@ export class DiveScene {
         (pool ? 3.77 : 3.48 + 1.52 * slipped - 0.31 * approach) *
         this.distance *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
-      let camAt = V(distance * cos(az) * cos(elev), distance * sin(elev), distance * sin(az) * cos(elev)).add(
+      let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(
         target,
       )
       camAt.y = Math.min(camAt.y, -0.23)
@@ -1000,7 +1029,7 @@ export class DiveScene {
       cam.position.copy(camAt)
       cam.lookAt(target)
     }
-    if (shot > 0 && !this.followFin && !first && !airing && !deck) this.surfaceCamera(shot, t, air, target,rest)
+    if (shot > 0 && !this.followFin && !first && !airing && !deck) this.surfaceCamera(water, t, target, rest, deckAngle)
     if (d.drift) driftCamera(this)
     if (this.drone) runPod(this.drone, path, cam, airing)
     const framing = this.framing
@@ -1057,41 +1086,53 @@ export class DiveScene {
       }
     }
   }
-  surfaceCamera(shot, t, air, target, rest = 0) {
+  surfaceCamera(water, t, target, rest, deckAngle) {
+    const { shot, air, approach } = water
     const { camera: cam, dive: d } = this
     const anchor = this.player.root.position
-    const finish = d.phase === 'protocol' || d.finished || d.up
+    // An interrupted start can have both the entry and the return in
+    // frame. Interpolate the lens, aim and distance together.
+    const finish = d.pool
+      ? (d.sprint && d.laps ? Math.max(approach, shot) : approach)
+      : (d.up ? smooth((d.t - d.turnAt) / .64) : Number(d.phase === 'protocol' || d.finished))
     const wide = this.w > this.h
     const bob = (this.state.motion ? 0.012 * Math.sin(t * 0.94) : 0) +
       0.42*pacificSwell(d.site,anchor.x,anchor.z,t)
     const arrival =
-      this.arrivalTime != null && !finish && !this.state.view ? 1 - smooth(this.arrivalTime / 3.56) : 0
-    const follow = finish ? air ** 1.45 : air ** 3.35
+      this.arrivalTime != null && !this.state.view ? (1 - finish) * (1 - smooth(this.arrivalTime / 3.56)) : 0
+    const follow = mix(air ** 3.35, air ** 1.45, finish)
     const center = V(
-      anchor.x - (d.pool ? 0 : finish ? (wide ? 0.14 : 0.056) : wide ? 0.48 : 0.244) * follow,
+      anchor.x - (d.pool ? 0 : mix(wide ? .48 : .244, wide ? .14 : .056, finish)) * follow,
       mix(anchor.y, 0.134 + bob + 0.173 * arrival - 0.106*rest, follow),
       anchor.z - 0.34*rest,
     )
-    const chase = this.state.view === 1 && !finish
+    const chase = this.state.view === 1
     const dist =
-      (chase ? 2.72 : finish ? (wide ? 1.78 : 2.05) : 2.07 + 0.98 * arrival) *
+      mix(chase ? 2.72 : 2.07 + .98 * arrival, wide ? 1.78 : 2.05, finish) *
       (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
       (d.drift ? 1 : clamp(this.distance, 0.75, 1.86))
     // Keep the curved seawall and the tower in the same portrait shot.
     const coastAngle = d.site.id === 31 ? -shoresView(d.target).base - (wide ? .28 : .06) :
       d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
-      (d.pool ? (d.drift ? 0 : this.player.root.rotation.y) : finish ? 0.19 : chase ? -0.68 : coastAngle) +
+      (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest -
       0.346 * arrival
     const above = V(
       center.x + sin(orbit) * dist,
-      clamp((chase ? 0.78 : 0.355) + 0.52*rest + 0.196 * arrival + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
+      clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + 0.196 * arrival + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
     const aim = target.lerp(center, shot)
     const arc = 4 * shot * (1 - shot)
     cam.position.lerp(above, shot)
+    if (finish && d.pool) {
+      // Stay with the face as the swimmer pivots upright. Surfacing the
+      // lens too soon leaves only a patch of water in the frame.
+      const dip = .43 * finish * smooth((air - .14) / .25) * (1 - smooth((air - .78) / .22))
+      cam.position.y -= dip
+      aim.y -= .7 * dip
+    }
     // Follow the hands below the surface just ahead of the hips. Looking
     // almost horizontally through the interface briefly hides the whole body.
     if (!finish && !d.pool && !d.sled) {

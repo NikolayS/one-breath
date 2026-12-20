@@ -58,9 +58,14 @@ export function pilot(d, chamber, motion, time) {
   const location = V(Math.cos(az) * distance, y, Math.sin(az) * distance)
   const turn = d.up ? smooth((d.t - d.turnAt) / 1.8) : 0
   const aim = V(0.36 * (1 - full), -Math.max(1.19, d.d) + mix(0.21, -0.287, turn), -0.16 - 0.18 * rise)
+  // Track the change of side at the plate. A pilot in a narrow shaft
+  // is closer to the return lane, so allow for the trailing blade.
+  const pivot = Math.sin(Math.PI * turn)
+  aim.x += .37 * turn + .31 * pivot
+  aim.z -= .58 * turn
   // Lead the hands as the athlete moves around the float on ascent.
   const exit = rise * smooth((4.2 - d.d) / 2.7)
-  aim.x += 0.36 * exit
+  aim.x += 0.18 * exit
   aim.y += 0.135 * exit
   // Frame the actual hip pivot during the duck dive. The plate depth
   // readout is ahead of the pelvis when the legs are still above water.
@@ -80,9 +85,9 @@ export function pilot(d, chamber, motion, time) {
     0.31 * rise +
     0.19 * approach +
     0.41 * (1 - full) +
-    (chamber ? 0.17 : 0)
+    (chamber ? 0.17 + .82 * turn + .83 * pivot : 0)
   // Widen before the turn to keep the boot and fin arc on a phone.
-  const width = 2.98 + 2.31 * fold + 1.38 * Math.max(approach, Math.sin(Math.PI * turn))
+  const width = 2.98 + 2.31 * fold + 1.38 * Math.max(approach, pivot) + (chamber ? 1.1 * pivot + .2 * turn : 0)
   return { location, aim, height, width }
 }
 

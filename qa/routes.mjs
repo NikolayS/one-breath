@@ -27,7 +27,7 @@ for (const hash of [
 }
 for (const [i] of slots.entries()) assert.equal(route(address('shop', i), 0, sites).option, i)
 for (const place of sites)
-  for (const page of ['site', 'surface', 'float', 'broadcast', 'info', 'preview', 'conditions']) {
+  for (const page of ['site', 'surface', 'float', 'broadcast', 'info', 'preview', 'finish', 'conditions']) {
     const hash = address(page, place.id)
     assert.deepEqual(route(hash, 0, sites), { page, option: place.id })
   }

@@ -247,7 +247,8 @@ export function playFilm(host, state, log, done, bindSound) {
     perks: log.kit,
     system: log.system,
   })
-  const copy = { ...state, lighting: log.lighting || state.lighting, view: log.broadcast ? 3 : 0 }
+  const viewMode = log.broadcast ? 3 : log.finishPreview && s.pool ? 1 : 0
+  const copy = { ...state, lighting: log.lighting || state.lighting, view: viewMode }
   const { start, finish, end: duration, sample, hasSurface, effects } = timeline(log)
   let rate = 1,
     now = log.tryFin ? 4.2 : log.highlight ? Math.max(0, log.coast.start - 1.6) : start,
@@ -257,6 +258,9 @@ export function playFilm(host, state, log, done, bindSound) {
     resumeFilm = false,
     resumeOrbit = false,
     cinematic = !log.preview && !log.broadcast
+  // Keep the whole film available for scrubbing, but open the shared
+  // finish just before the camera begins moving alongside the athlete.
+  if (log.finishPreview && hasSurface) now = Math.max(0, finish - (s.pool ? 8 : 6))
   let atTime = Math.max(0, finish / 2)
   if (!s.pool) {
     const plate = log.film.find((x) => x[6] === 1 || x[6] === 2)
@@ -264,14 +268,14 @@ export function playFilm(host, state, log, done, bindSound) {
   }
   sample(s, now)
   const scene = new DiveScene(host, s, copy)
-  if (log.preview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
+  if (log.preview && !log.finishPreview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div class="film"><div class="diveHead"><div><div class="label">' +
       (log.tryFin || log.tryFloat
         ? 'Gear preview'
         : log.preview
-          ? 'Site preview'
+          ? log.finishPreview ? 'Surface finish' : 'Site preview'
           : log.demo
             ? 'Demonstration'
             : log.highlight
@@ -498,7 +502,8 @@ export function playFilm(host, state, log, done, bindSound) {
     }
     if (cinematic) {
       // Ease back around to the front of the face for the surface sequence.
-      const away = 1 - waterline(s).shot
+      const { shot, approach } = waterline(s)
+      const away = (1 - shot) * (1 - approach)
       scene.yaw = scene.followFin
         ? Math.sin((now - 4.2) * 0.48) * 1.1
         : (Math.sin(now * 0.156) * 0.81 - 0.24) * away + (1 - away) * Math.sin(now * 0.47) * 0.088

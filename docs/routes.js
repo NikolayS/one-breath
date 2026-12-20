@@ -70,7 +70,7 @@ const sections = {
   },
 }
 const singles = ['setup', 'sites', 'settings', 'help', 'arch', 'monofin']
-const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'conditions']
+const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'finish', 'conditions']
 export function athleteSlug(name) {
   return name
     .normalize('NFKD')
