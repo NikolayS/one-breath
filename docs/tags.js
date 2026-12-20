@@ -143,7 +143,7 @@ export function plateTags(parent, sea, depth) {
     return printed(sea, canvas)
   }
   // Only the removable tag needs its own visibility state. The remaining
-  // seven share a single draw and the printed surface of the main tag.
+  // seven share a single draw and use the same model as the main tag.
   const main = mesh(parent, g, face('#ff7432'), 0, .064, .227)
   main.rotation.set(.12, 0, 0, 'YXZ')
   const spares = new T.InstancedMesh(g, face('#fbf8df'), 7)

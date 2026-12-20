@@ -157,7 +157,7 @@ export function sceneryView(scene) {
   const flip = new Matrix4().makeScale(1, -1, 1)
   const f = new Frustum(),
     reflected = new Frustum()
-  return (camera, mirror = false) => {
+  return (camera, mirror = false, dryLens = false) => {
     camera.updateMatrixWorld()
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     for (const { mesh, update } of draws) {
@@ -167,6 +167,14 @@ export function sceneryView(scene) {
       const both = mirror && mesh.layers.isEnabled(1)
       if (both)
         reflected.setFromProjectionMatrix(local.multiplyMatrices(view, flip).multiply(mesh.matrixWorld))
+      // For a dry lens the surface pass transmits exp(-2.63 * path).
+      // Beyond 3.8 m below sea level even a vertical ray has no visible
+      // contribution. Replace the far plane with that bound, expressed
+      // in each mesh's local frame. Keep mirror layers and fish intact.
+      if (dryLens && !both && !mesh.geometry.attributes.fishId) {
+        const m = mesh.matrixWorld.elements
+        f.planes[4].setComponents(m[1], m[5], m[9], m[13] + 3.8).normalize()
+      }
       update(f, both ? reflected : null)
     }
   }

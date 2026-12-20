@@ -155,7 +155,12 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     last,
     fastest = 0,
     lowest = 0,
+    pressFrames = 0,
+    elbowLead = 0,
+    peakSpeed = 0,
+    peakAt = 0,
     kick = 0
+  const previousHand = []
   for (let i = 0; i < 520; i++) {
     s.step(1 / 60, i < 240, 0)
     w.render(1 / 60)
@@ -167,6 +172,24 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     const [a, b] = arms.map((arm) => point(arm.fingers[2][2].pos))
     const [left, right] = legs.map((leg) => point(leg.c))
     const hip = point(suit.bones.Hips.pos)
+    const phase = s.cycle % 1
+    if (s.pace > peakSpeed) {
+      peakSpeed = s.pace
+      peakAt = phase
+    }
+    for (const [k, arm] of arms.entries()) {
+      const palm = arm.end.quaternion
+      const fore = arm.c.clone().sub(arm.b).normalize().applyQuaternion(palm.clone().invert())
+      assert(Math.abs(Math.atan2(fore.x, fore.y)) < .4, code + ' bent wrist during surface sweep')
+      assert(Math.abs(Math.atan2(fore.z, fore.y)) < .44, code + ' flexed wrist during surface sweep')
+      if (previousHand[k]) assert(previousHand[k].angleTo(palm) < .12, code + ' jerky palm rotation')
+      previousHand[k] = palm.clone()
+      if (phase > .29 && phase < .46) {
+        const elbow = point(arm.b), wrist = point(arm.c)
+        elbowLead += elbow.y - wrist.y
+        pressFrames++
+      }
+    }
     assert(jaw.z - hip.z > 0.52 && hip.y > -0.25, code + ' vertical torso')
     assert(Math.max(a.y, b.y) < 0.025 && Math.min(a.y, b.y) > -0.32, code + ' hand depth')
     wide = Math.max(wide, b.x - a.x)
@@ -177,6 +200,8 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     kick = Math.max(kick, Math.abs(left.y - right.y))
   }
   assert(wide > 0.88 && narrow > 0.045 && narrow < 0.2 && fastest < 3, code + ' uneven sweep')
+  assert(pressFrames > 24 && elbowLead / pressFrames > .074, code + ' dropped elbows during catch')
+  assert(peakAt > .46 && peakAt < .60, code + ' speed peak outside the pull')
   assert(lowest > -0.55 && lowest < -0.21, code + ' trailing feet')
   if (code === 'CWT') assert(kick < 0.015, 'Monofin feet separated')
   if (code === 'CWTB') assert(kick > 0.14, 'Bifins moving together')

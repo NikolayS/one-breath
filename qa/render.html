@@ -54,7 +54,7 @@
     </aside>
     <script type="module">
       import { DiveScene } from './scene.js'
-      import { demo, inspect } from './film.js'
+      import { demo, inspect, timeline } from './film.js'
       import { events, Dive } from './engine.js'
       import { sites } from './world.js'
       import { fresh, loadout } from './equipment.js'
@@ -66,7 +66,10 @@
       const params = new URLSearchParams(location.search)
       const quality = params.get('quality') || 'Balanced'
       const duration = Math.max(4, Math.min(90, Number(params.get('duration')) || 12))
-      const combos = [
+      const surface = params.get('suite') === 'surface'
+      const sync = params.get('sync') === '1'
+      const views = [[0, 1], [-0.7, 0.7], [1.2, 1.5]]
+      const combos = surface ? [['CWT', 1, 10], ['CWT', 2, 40], ['CWT', 31, 10]] : [
         ['CWTB', 0, 35],
         ['CWT', 48, 25],
         ['DYN', 4, 100],
@@ -91,13 +94,20 @@
           const d = new Dive({ code, site: sites[id], target: distance, perks })
           if (d.pool) d.race = new Race(d, 'Club pace', [])
           const reel = demo(code, id, distance, perks)
+          if (surface) timeline(reel).sample(d, -1)
           const world = new DiveScene(host, d, state),
             r = world.renderer
+          // Include reflection and transmission passes, even when off screen.
+          const reset = r.info.autoReset
+          r.info.autoReset = false
+          const gl = r.getContext()
+          const pixel = new Uint8Array(4)
           const label = code + ' · ' + sites[id].name
           let last = await waitForFrame(),
             elapsed = 0,
             intervals = [],
             cost = [],
+            synced = [],
             calls = 0,
             tri = 0,
             stalls = 0
@@ -112,14 +122,25 @@
             elapsed += delta / 1000
             let t = 4 + ((elapsed - 2) / duration) * (reel.time - 6)
             if (elapsed < 2) t = 3 + elapsed * 0.5
-            inspect(d, reel.film, t)
-            world.time = t
-            world.yaw = 0.85 * Math.sin(t * 0.158) - 0.3
-            world.pitch = 0.12 * Math.cos(t * 0.22)
+            if (surface) {
+              const index = Math.min(2, Math.floor(3 * Math.max(0, elapsed - 2) / duration))
+              world.time = elapsed
+              world.yaw = views[index][0]
+              world.distance = views[index][1]
+            } else {
+              inspect(d, reel.film, t)
+              world.time = t
+              world.yaw = 0.85 * Math.sin(t * 0.158) - 0.3
+              world.pitch = 0.12 * Math.cos(t * 0.22)
+            }
+            r.info.reset()
             const ts = performance.now()
             world.render(0)
+            const submitted = performance.now() - ts
+            if (sync) gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
             if (elapsed > 2) {
-              cost.push(performance.now() - ts)
+              if (sync) synced.push(performance.now() - ts)
+              cost.push(submitted)
               intervals.push(delta)
               calls += r.info.render.calls
               tri += r.info.render.triangles
@@ -138,7 +159,7 @@
           const avg = (a) => a.reduce((s, v) => s + v, 0) / n
           const tail = (a) => a.slice().sort((a, b) => a - b)[Math.floor(n * 0.95)]
           results.push(
-            code +
+            (surface ? label : code) +
               ' ' +
               (1000 / avg(intervals)).toFixed(1) +
               ' fps · ' +
@@ -146,6 +167,7 @@
               ' ms p95 · ' +
               avg(cost).toFixed(2) +
               ' ms JS · ' +
+              (sync ? avg(synced).toFixed(2) + ' ms incl. readback · ' : '') +
               Math.round(calls / n) +
               ' draws · ' +
               Math.round(tri / (1000 * n)) +
@@ -153,6 +175,7 @@
               stalls +
               ' stalls',
           )
+          r.info.autoReset = reset
           world.dispose()
           text.textContent = [header, ...results].join('\n')
         }

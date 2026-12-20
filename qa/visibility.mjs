@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import * as T from '../docs/assets/three.module.min.js'
 import { sceneryView } from '../docs/visibility.js'
 import { lightMap } from '../docs/ocean.js'
+import { Horizon } from '../docs/horizon.js'
+import { sites } from '../docs/world.js'
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(47, 1.46, 0.05, 150)
@@ -94,6 +96,31 @@ for (let j = 0; j < 80; j++) {
 }
 assert.ok(reflected > 100)
 assert.ok(visible > 0 && visible < total * 0.5)
+// A dry camera can ignore the distant bottom. Leave enough room for
+// refraction, and restore every submerged triangle on the first wet frame.
+{
+  const near = new T.Scene()
+  const bed = new T.Mesh(new T.PlaneGeometry(5, 5, 50, 50), material)
+  const stones = new T.InstancedMesh(new T.BoxGeometry(.3, .3, .3), material, 2)
+  bed.rotation.x = -Math.PI / 2
+  bed.position.set(0, -7, -6)
+  stones.position.set(0, -2, -6)
+  stones.scale.set(1, 2, 1)
+  stones.setMatrixAt(0, new T.Matrix4().makeTranslation(0, -2.5, 0))
+  stones.setMatrixAt(1, new T.Matrix4().makeTranslation(0, -.92, 0))
+  bed.userData.sceneryMargin = stones.userData.sceneryMargin = .02
+  near.add(bed, stones)
+  const lens = new T.PerspectiveCamera(100, 1.5, .02, 120)
+  lens.position.set(0, .25, 0)
+  lens.lookAt(0, -5, -6)
+  const cull = sceneryView(near)
+  for (const air of [false, true, false, true, false]) {
+    cull(lens, false, air)
+    assert.equal(stones.count, air ? 1 : 2, 'submerged instances must return on immersion')
+    assert.equal(bed.geometry.drawRange.count, air ? 0 : bed.geometry.index.count)
+    if (air) assert.equal(stones.instanceMatrix.array[13], Math.fround(-.92), 'clipped a shallow rock')
+  }
+}
 const field = lightMap()
 const samples = field.image.data
 for (let channel = 0; channel < 4; channel++) {
@@ -102,6 +129,60 @@ for (let channel = 0; channel < 4; channel++) {
   assert.ok(values.size > 40, 'missing water texture channel ' + channel)
 }
 field.dispose()
+
+// Exercise the real caching path with a counted renderer and deferred
+// texture loads. Do not fetch any imagery or require a WebGL device.
+for (const low of [true, false]) {
+  const u = {}
+  for (const k of ['t', 'dusk', 'lensCrest', 'mirrorPass']) u[k] = { value: 0 }
+  const pending = []
+  const world = {
+    low, scene, camera, time: 0, dive: { site: sites[31], target: 10 },
+    player: { root: new T.Group(), arms: [{ end: new T.Group() }, { end: new T.Group() }] },
+    sea: { u, top: { material: new T.ShaderMaterial(), position: point }, back: {}, rimMaterials: [] },
+  }
+  const loader = T.TextureLoader.prototype.load
+  T.TextureLoader.prototype.load = (_, ready) => { pending.push(ready); return new T.Texture() }
+  let horizon
+  try {
+    horizon = new Horizon(world)
+  } finally {
+    T.TextureLoader.prototype.load = loader
+  }
+  let bakes = 0, mirrors = 0, active
+  world.renderer = {
+    domElement: { width: 390, height: 812 },
+    setRenderTarget(target) { active = target },
+    setClearColor() {},
+    render(object) {
+      if (object === horizon.skySheet) { assert.equal(active, horizon.sky); bakes++ }
+      if (active === horizon.mirror) mirrors++
+    },
+  }
+  for (let i = 0; i < 60; i++) {
+    u.t.value = i / 60
+    if (i === 5 || i === 8) pending.shift()()
+    horizon.render(world)
+  }
+  assert.equal(bakes, 3, 'one reflection per environment change')
+  assert.equal(mirrors, low ? 0 : 60, 'live reflections must stay in step')
+  horizon.texture.coastalEye.value.x += .021
+  horizon.render(world)
+  u.dusk.value = .53
+  horizon.render(world)
+  u.t.value = 90
+  horizon.render(world)
+  u.t.value = 10
+  horizon.render(world)
+  assert.equal(bakes, 7, 'parallax, lighting, skip and rewind must refresh the sky')
+  assert.equal(horizon.sky.texture.generateMipmaps, true)
+  assert.equal(horizon.sky.texture.wrapS, T.RepeatWrapping)
+  assert.equal(horizon.sky.width, low ? 256 : 512)
+  let disposed = 0
+  horizon.sky.addEventListener('dispose', () => disposed++)
+  horizon.dispose()
+  assert.equal(disposed, 1)
+}
 console.log(
   'Visibility passed through 80 camera changes, including mirror-only details, animated fish and all four light channels',
 )

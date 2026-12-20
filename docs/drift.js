@@ -281,7 +281,10 @@ export class SurfaceSwim {
       )
       this.thrust = mix(this.thrust, swim ? 1 : 0, 1 - Math.exp(-dt * (swim ? 2.9 : 1.85)))
       const stroke = 2 * PI * this.cycle
-      const step = this.away * this.thrust * dt * (1.24 - 0.125 * cos(stroke) + 0.047 * sin(2 * stroke))
+      // Build speed as the high elbows press back, then carry the
+      // momentum through a longer, quieter reach at the same mean pace.
+      const load = stroke + .39
+      const step = this.away * this.thrust * dt * (1.24 - .153 * cos(load) + .047 * cos(2 * load))
       this.x += step * sin(this.heading)
       this.z += step * cos(this.heading)
       if (this.pool) {
@@ -486,11 +489,14 @@ export function driftCamera(world) {
   const tight = 1 - smooth((room - reach + 0.49) / 0.99)
   const radius = retain ? mix(hypot(dx0, dz0), launch.radius, retain) : hypot(dx0, dz0)
   const r = mix(radius, Math.min(reach + 0.26 * s.trim, room) - 0.105 * tight * (1 - tight), k)
-  const offset = k * (d.pool ? 0.12 : (0.21 + 0.35 * close + 0.11 * approach) * (1 - tight))
+  // Rise over one shoulder as the swimmer goes horizontal. Keep the
+  // near arm and its wake visible, then settle back to eye level at rest.
+  const travel = s.trim * (1 - tight) * (1 - close) * (1 - approach)
+  const offset = k * (d.pool ? 0.12 : (0.21 + 0.35 * close + 0.11 * approach) * (1 - tight) + .108 * travel)
   const x = anchor.x - r * dx + dz * offset,
     z = anchor.z - r * dz - dx * offset
   const y = mix(
-    clamp(0.66 + 0.24 * close + pitch * 0.78 + 0.022 * sin(world.time * 1.55), 0.24, 1.48),
+    clamp(0.66 + 0.24 * close + .39 * travel + pitch * 0.78 + 0.022 * sin(world.time * 1.55), 0.24, 1.48),
     0.99 + 0.19 * pitch,
     tight,
   )
@@ -513,6 +519,7 @@ export function driftCamera(world) {
 
   const lead = mix(0.83 + 0.38 * close, 0.49, tight)
   const side = (0.26 + close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.36 * widen) * (1 - tight)
+    - (d.pool ? 0 : .308 * travel)
   cam.lookAt(
     aim.lerp(
       home

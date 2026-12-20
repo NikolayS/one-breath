@@ -337,12 +337,29 @@ void main(){
  gl_Position=vec4(position.xy,.99999,1.);
 }`
 
+// A filtered reflection needs the average radiance over a small cone.
+// Mipmapping the source photos would pull neighbouring sites into one
+// another. Instead resolve the complete horizon, including its joins,
+// into a tiny wraparound sky once, then build the roughness levels there.
+const reflectionSky =
+  'uniform float dusk,t;\n' + valueNoise + skyCode +
+  `
+  varying vec2 at;
+  void main(){
+    float angle=(at.x-.5)*6.2831853;
+    float lat=at.y*1.65-.0792;
+    vec3 dir=vec3(sin(angle)*cos(lat),sin(lat),-cos(angle)*cos(lat));
+    gl_FragColor=vec4(panorama(dir),1.);
+  }`
+
 const frag =
   'uniform float dusk,t;\n' +
   valueNoise +
   skyCode +
   `
 uniform sampler2D colorImage,distances,reflection,lightField;
+uniform sampler2D reflectionSky;
+uniform float skyLevel;
 uniform mat4 mirrorView;
 uniform vec3 eye,tint,channel;
 uniform vec2 escort;
@@ -357,6 +374,13 @@ uniform float nearClip,farClip,mirrorOn;
 varying vec3 eyeRay;
 varying vec2 at;
 ${waveOptics}
+
+vec3 waterSky(vec3 direction,float blur){
+ float az=atan(direction.x,-direction.z);
+ float lat=atan(direction.y,length(direction.xz));
+ vec2 uv=vec2(.5+.15915494*az,(lat+.0792)/1.65);
+ return textureLod(reflectionSky,uv,max(.0,skyLevel+blur)).rgb;
+}
 
 float linearZ(vec2 uv){
  float d=texture2D(distances,uv).r;
@@ -404,12 +428,23 @@ void main(){
  }
  vec2 xz=eye.xz+ray.xz*hor;
  float distant=pacific>.5?smoothstep(4.,28.,hor):smoothstep(2.,13.,hor);
- vec3 wave=heightField(xz);
- float height=wave.x*(1.-distant);
+ float height=distant<1.?heightField(xz).x*(1.-distant):0.;
  float dist=max(.063,(max(eye.y,.03)-height)/max(.00001,-ray.y));
  xz=eye.xz+ray.xz*dist;
- wave=heightField(xz);
+ vec3 wave=heightField(xz);
  dist=mix(dist,max(.063,(max(eye.y,.03)-wave.x)/max(.00001,-ray.y)),.63*(1.-distant));
+ // Resolve a small bow wave against the depth buffer. Moving only the
+ // reflection normal left the waterline fixed to the swimmer's chest.
+ if(swimming.z>.002 && dist<5.){
+   vec2 rel=eye.xz+dist*ray.xz-origin;
+   float aft=.64-dot(rel,swimming.xy);
+   float side=abs(dot(rel,vec2(swimming.y,-swimming.x)));
+   float line=side-.125-.24*aft;
+   float push=.73-.27*cos(swimming.w+.39);
+   float bank=exp(-abs(line)*14.)*smoothstep(-.13,.14,aft)*(1.-smoothstep(.37,1.5,aft));
+   float lift=swimming.z*push*bank*.021*(1.-smoothstep(4.1,5.,dist));
+   dist=max(.063,dist-lift/max(.12,-ray.y));
+ }
  if(along<dist-.002) {
    gl_FragColor=vec4(texture2D(colorImage,at).rgb,1.);
    return;
@@ -418,6 +453,12 @@ void main(){
  vec2 slope=wave.yz;
  mat2 windRot=mat2(windAxis.x,windAxis.y,-windAxis.y,windAxis.x);
  slope+=windRot*windRipple(spot.xz*windRot)*swell;
+ // Short cross-ripples break up the bright bands on near facets. The
+ // wind map's mip levels damp them as their footprint falls below a pixel.
+ if(dist<3.8) {
+   vec2 crosswind=texture2D(windField,spot.zx*1.43+vec2(.24,-.61)*t).gb-.5;
+   slope+=crosswind*(.11+.16*swellExposure)*swell*(1.-smoothstep(.63,3.8,dist));
+ }
  if(forecast.y>.01 && dist<8.){
    // A field of short-lived capillary rings around raindrop impacts.
    vec2 grid=spot.xz*4.7;
@@ -447,13 +488,20 @@ void main(){
      float x=dot(d,across);
      float gap=abs(x)-(.125+.24*trail);
      float width=.12+.09*max(trail,0.);
-     float energy=swimming.z*nearFade*smoothstep(-.19,.36,trail)*(1.-smoothstep(.62,3.,trail));
+     float energy=swimming.z*nearFade*smoothstep(-.16,.2,trail)*(1.-smoothstep(.62,3.,trail));
      float band=exp(-abs(gap)/width);
      float rolls=sin(55.*gap-4.7*t+wave.x*45.);
      slope+=energy*band*(across*sign(x)+.24*axis)*rolls*.175;
      float kick=exp(-abs(trail-1.81)*2.8-abs(x)*3.7)*(.67+.33*cos(13.*trail-swimming.w));
      slope+=energy*capillary(here*1.53+vec2(t*.02))*(2.4*band+5.1*kick);
-     crest+=energy*(band*.57+kick*.64)*smoothstep(.22,.79,texture2D(lightField,here*1.18+t*.093).g);
+     // Fine bubbles on the breaking edge and behind each fin beat.
+     // Advect the patches in world space, so they trail behind the suit.
+     vec2 air=texture2D(lightField,here*1.18+t*.093).rg;
+     float bubbles=texture2D(windField,here*1.73+axis*t*.073+air*.046).a;
+     float foam=smoothstep(.54,.79,bubbles)*(.5+1.9*air.r);
+     float press=.73-.27*cos(swimming.w+.39);
+     crest+=energy*(band*band*press*.73+kick*.47)*foam;
+     crest+=energy*(band*.32+kick*.34)*smoothstep(.15,.77,air.g);
      occlusion+=.26*energy*exp(-abs(x)*5.)*smoothstep(.0,.38,trail);
    }
    if(swimTime>0.){
@@ -496,17 +544,39 @@ void main(){
    bleed*=nearFade;
  }
  slope*=pacific>.5?1.-.68*smoothstep(5.,32.,dist):1.-.83*smoothstep(3.,16.,dist);
+ // On a long return across open water, metre-space samples converge
+ // to their average and stretch the cliff into a featureless stripe.
+ // Keep the broader crests in angular space with a receding wavelength.
+ if(dist>4. && pacific<.5 && course<.5 && enclosed<.5 && forest<.5){
+   float range=log2(dist);
+   // An integral number of periods around the camera keeps the wrap
+   // closed. Independent azimuth and range prevent the wave field from
+   // collapsing onto a single diagonal at a particular viewing angle.
+   float turn=atan(ray.x,-ray.z)*.15915494;
+   vec2 patches=vec2(5.*turn+.024*t,.157*range-.028*t);
+   float lod=smoothstep(7.,39.,dist)*2.65;
+   vec2 crossSea=textureLod(windField,patches,lod).gb-.5;
+   vec2 bands=vec2(19.*turn+.031*t,.339*range-.046*t);
+   vec2 roll=textureLod(windField,bands+crossSea*.052,lod+.57).gb-.5;
+   float strength=smoothstep(4.,11.,dist)*(1.-smoothstep(26.,80.,dist));
+   float curl=.21*roll.y+.105*crossSea.y;
+   slope+=strength*swell*(ray.xz*curl+vec2(ray.z,-ray.x)*roll.x*.13);
+ }
  vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 bounce=reflect(ray,normal);
  float returnAngle=bounce.y;
  bounce.y=max(.001,bounce.y);
- vec3 reflected=panorama(forestRay(spot,bounce));
- // Filter distant mirror highlights as the angular size of a ripple
- // approaches a pixel. The land itself remains sharp above the waterline.
- {
-   vec3 seaGlare=mix(vec3(.28,.431,.503),tint,.13)*(1.-.78*dusk);
-   reflected=mix(reflected,seaGlare,.52*smoothstep(4.,21.,dist));
-   reflected=mix(reflected,seaGlare*vec3(.65,.82,.86),.86*(1.-smoothstep(-.11,.024,returnAngle)));
+ // At grazing angles many small facets contribute to a pixel. Filter
+ // their radiance before resolving the Fresnel term. The direct view of
+ // the shore above the waterline remains at full resolution.
+ float rough=.27+.38*swell+.61*swellExposure;
+ float footprint=smoothstep(1.3,9.,dist);
+ vec3 seaGlare=mix(vec3(.28,.431,.503),tint,.13)*(1.-.78*dusk);
+ vec3 reflected=seaGlare*vec3(.69,.82,.86);
+ if(returnAngle>-.093){
+   vec3 sky=waterSky(forestRay(spot,bounce),rough+(.87-.49*sinai)*footprint);
+   sky=mix(sky,seaGlare,.39*smoothstep(5.,26.,dist));
+   reflected=mix(reflected,sky,smoothstep(-.093,.044,returnAngle));
  }
  if(mirrorOn>0.){
    vec4 projected=mirrorView*vec4(spot,1.);
@@ -534,11 +604,20 @@ void main(){
    float light=texture2D(lightField,spot.xz*.055+wave.yz*.018).r;
    sea=mix(sea,vec3(.056,.264,.213),.35)*(.93+.22*light);
    sea*=1.-.21*smoothstep(shoreRadius-2.65,shoreRadius+.1,length(spot.xz));
- } else sea=mix(sea,panorama(vec3(ray.x,-.023,ray.z)),.25);
+ } else sea=mix(sea,waterSky(vec3(ray.x,-.023,ray.z),1.12),.25);
  sea*=1.-.71*dusk;
  transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
  transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));
- float sparkle=pow(max(0.,dot(bounce,normalize(vec3(-.62,.49,-.62)))),427.+course*470.);
+ float opticalSun=clamp(dot(bounce,normalize(vec3(-.62,.49,-.62))),.0,1.);
+ // Separate sun glitter from broad sky reflection. Break up the path
+ // with the slope of finer ripples and limit glare as facets shrink.
+ float sparkle=.0;
+ if(opticalSun>.953 && enclosed<.5 && forest<.5){
+   float gloss=texture2D(lightField,spot.xz*.83+vec2(-.032,.108)*t).g;
+   float halo=pow(opticalSun,136.);
+   float glint=pow(opticalSun,1250.-760.*footprint);
+   sparkle=.092*halo+glint*(.17+.76*smoothstep(.14,.85,gloss))*(1.-.55*footprint);
+ }
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
@@ -552,7 +631,7 @@ void main(){
        *(.79+.95*fleck)*froth*cap*swellExposure;
  }
  c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),min(1.,crest*.73));
- c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-enclosed)*(1.68-course*.69);
+ c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-.4*course);
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
  if(dist>17.)c=mix(c,panorama(forestRay(eye,ray)),smoothstep(17.,82.,dist));
  gl_FragColor=vec4(c,1.);
@@ -617,6 +696,13 @@ export class Horizon {
     // The composite and the divers’ mirrored lenses sample the same sky.
     this.cols = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
     this.mirror = new T.WebGLRenderTarget(1, 1)
+    const skyWidth = world.low ? 256 : 512
+    this.sky = new T.WebGLRenderTarget(skyWidth, skyWidth / 4, {
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: T.LinearMipmapLinearFilter,
+      wrapS: T.RepeatWrapping,
+    })
     this.cam = new T.PerspectiveCamera()
     this.cam.layers.set(1)
     this.scene = new T.Scene()
@@ -639,6 +725,8 @@ export class Horizon {
       colorImage: { value: this.cols.texture },
       distances: { value: this.cols.depthTexture },
       reflection: { value: this.mirror.texture },
+      reflectionSky: { value: this.sky.texture },
+      skyLevel: { value: Math.log2(skyWidth / 512) },
       unproject: { value: new T.Matrix4() },
       mirrorView: { value: new T.Matrix4() },
       eye: { value: world.camera.position },
@@ -698,6 +786,16 @@ export class Horizon {
     )
     this.sheet.frustumCulled = false
     this.scene.add(this.sheet)
+    this.skySheet = new T.Mesh(this.sheet.geometry, new T.ShaderMaterial({
+      uniforms: { ...this.texture, t: u.t, dusk: u.dusk },
+      vertexShader: 'varying vec2 at; void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: reflectionSky,
+      depthTest: false,
+      depthWrite: false,
+    }))
+    this.skySheet.frustumCulled = false
+    this.skyEye = new T.Vector4()
+    this.skyTravel = new T.Vector4()
   }
   render(world) {
     const { renderer: r, scene, camera: c, sea, player } = world
@@ -737,6 +835,19 @@ export class Horizon {
     sea.top.position.y = Math.max(.065,crest+.025)
     sea.top.material.uniforms.planeHeight.value = sea.top.position.y
     sea.back.visible = c.position.y < 0.16
+    // Only redraw when the reflected environment changes appreciably.
+    // The player, float, moving crests and their reflections stay live.
+    const sources = u.loaded.value + 2 * u.offshore.value + 4 * u.forest.value
+    if (this.skySources !== sources || this.skyDusk !== u.dusk.value ||
+        Math.abs(this.skyTime - u.t.value) > 1.6 ||
+        (u.pacific.value && this.skyTravel.subVectors(this.skyEye, u.coastalEye.value).lengthSq() > .0001)) {
+      r.setRenderTarget(this.sky)
+      r.render(this.skySheet, this.ortho)
+      this.skySources = sources
+      this.skyDusk = u.dusk.value
+      this.skyTime = u.t.value
+      this.skyEye.copy(u.coastalEye.value)
+    }
     if (u.mirrorOn.value) {
       const m = this.cam
       m.position.copy(c.position)
@@ -769,6 +880,8 @@ export class Horizon {
     this.outlook?.dispose()
     this.canopy?.dispose()
     this.windField?.dispose()
+    this.skySheet.material.dispose()
+    this.sky.dispose()
     this.mirror.dispose()
     this.cols.dispose()
     this.sheet.material.dispose()

@@ -1059,7 +1059,7 @@ export class DiveScene {
     this.spray(d, depart, surface)
     const splitView = cam.position.y > -0.147
     if (this.bank) this.bank.visible = splitView
-    this.frameScenery?.(cam, splitView && !this.low)
+    this.frameScenery?.(cam, splitView && !this.low, cam.position.y >= .16)
     if (!splitView && this.escortView && this.safety?.root.visible) {
       cam.updateMatrixWorld()
       this.escortView.setFromProjectionMatrix(this.escortMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))

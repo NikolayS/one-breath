@@ -201,11 +201,11 @@ function upperBody(body, p) {
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) : 0
   const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
   const yaw =
-    rock + 0.016 * sin(time * 0.67) + orient + 0.052 * p.drift * power * sin(phi - 0.76) -
+    rock + 0.016 * sin(time * 0.67) + orient + 0.094 * p.drift * power * sin(phi - 0.76) -
     0.145 * p.bank + (p.lane?.shoulderTurn || 0)
   Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18, mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
-  const lift = p.trim * (0.3 - 0.046 * p.flow * cos(phi))
+  const lift = p.trim * (0.3 - 0.061 * p.flow * cos(phi + .16))
   // The abdominal tuck and opposing upper-back movement keep the
   // shoulder over the tag. No air is added to the simulated lungs.
   const tuck = p.contraction
@@ -387,8 +387,9 @@ function stroke(arm, p) {
     const catchWater = sin(beat),
       glide = cos(beat)
     const width = 0.265 + 0.163 * catchWater - 0.095 * cos(2 * beat) - 0.037 * inside * (0.5 + 0.5 * catchWater)
+      + .022 * p.press
     const reach = 0.815 + 0.209 * glide - 0.038 * sin(2 * beat) - 0.027 * inside * (0.5 + 0.5 * glide)
-    const cup = 0.334 + 0.013 * catchWater + 0.004 * glide
+    const cup = 0.334 + 0.013 * catchWater + 0.004 * glide + .043 * p.press
     const idle = V(s * (0.389 + 0.093 * scull), 0.298 + 0.022 * cos(time * 2.2 + s), 0.327 - 0.041 * scull)
     idle.lerp(V(s * width, reach, cup), p.trim)
     // Folding from a long reach into the vertical tread takes the wrists
@@ -476,12 +477,22 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const shift = V(-s * 0.068, -0.022, 0.017)
     .applyQuaternion(Spine2.q)
     .multiplyScalar(high)
+  if (p.trim) {
+    // Slide the shoulder blade forward along the rib cage on extension
+    // and draw it back as the hand loads. The elbow leads the insweep.
+    const slide = .023 * p.trim * cos(p.phi + .43)
+    shift.add(V(-s * slide * .42, slide, .28 * slide).applyQuaternion(Spine2.q))
+  }
   shoulder.pos.addScaledVector(shift, 0.48)
   shoulder.to.add(shift)
   const origin = shoulder.to
   const target = Spine2.point(hand)
   const pole = V(s * (1.06 + 0.35 * sweep), -0.39 - 0.31 * pinch, -0.21 + 0.38 * pinch - 0.49 * sweep)
-  if (p.drift) pole.lerp(V(s * 0.72, -0.79, 0.04).applyQuaternion(Spine2.q), p.drift)
+  if (p.drift) {
+    const lead = p.trim * pulse(p.f, .11, .31, .47, .71)
+    const outward = V(s * (.72 + .12 * lead), -.79 + .13 * lead, .04 - .49 * lead)
+    pole.lerp(outward.applyQuaternion(Spine2.q), p.drift)
+  }
   const hold = p.pull
     ? (p.duck ? smooth((p.duck.time - 2.09) / 0.68) : 1) *
       grip *
@@ -634,7 +645,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, -s * 2.93, pinch)
   twist = mix(twist, -0.87, doff) - 0.54 * carrying - 0.21 * ok
   if (p.drift) {
-    const feather = mix(0.31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)), 0.26 * sin(p.phi - 0.41), p.trim)
+    const feather = mix(0.31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)), 0.36 * sin(p.phi - 0.41), p.trim)
     twist += s * feather * p.drift
   }
   // Change the reference meridian near the face. This avoids the
@@ -880,6 +891,7 @@ export function articulate(body, params) {
   p.pelvis = p.wave * (1 + .15 * p.surge) + anticipation * .92 * flex(start, 1.71, 2.16)
   p.wave = p.wave * (1 + .22 * p.surge) + anticipation * .99
   p.bladeLoad = swimming && p.duck ? 1 - .58 * (1 - flex(start, 2.09, 2.53)) * p.duck.blend : 1
+  p.press = p.drift ? p.trim * pulse(p.f, .09, .29, .4, .6) : 0
   body.suit.uniforms.cheek.value = params.cheek || 0
   upperBody(body, p)
   const lift = smooth((remove - 0.39) / 0.46)
