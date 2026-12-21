@@ -13,7 +13,7 @@ full.credits = 1e6
 full.completed = tour.map(stage => stage.id)
 for (let i = 0; i < slots.length; i++) buy(full, gear.filter(g => g.s === i).sort((a,b) => b.val - a.val)[0].id)
 function play(code, target, training, { kit = base, site = sites[events[code].pool ? 4 : 0],
-  hz = 30, assist = true, mode = 'Training', coast = false } = {}) {
+  hz = 30, assist = true, mode = 'Training', coast = false, intervals = false } = {}) {
   const d = new Dive({ code, target, site, assist, training, mode, perks: loadout(kit, events[code], site).perks })
   d.start()
   let bottom
@@ -28,7 +28,10 @@ function play(code, target, training, { kit = base, site = sites[events[code].po
     if (d.phase === 'protocol') d.signal(d.protocol)
     const swim = d.sta ? d.focus < 0.5 : d.pool ? d.sprint || !coast || d.v < d.maxSpeed * .89 :
       d.up ? !coast || d.d > 6 || d.v > -.38 : !coast || d.d < 19 || d.v < .36
-    d.tick(1 / hz, Boolean(swim))
+    const ascent = d.t - d.turnAt - 3
+    const rest = intervals && d.up && ascent > 0 &&
+      (code === 'CWTB' ? ascent % 1.9 >= 1.3 : ascent % 3.2 >= 2.2)
+    d.tick(1 / hz, Boolean(swim && !rest))
   }
   assert(d.finished && Number.isFinite(d.energy), code)
   return { d, bottom }
@@ -129,8 +132,12 @@ for (const [code, e] of Object.entries(events)) {
     starts++
   }
   const trained = eliteProfile(code)
-  const max = range(code, sites[0].limit)[1]
-  const { d } = play(code, max, trained, { kit: full, coast: true })
+  const [, max, step] = range(code, sites[0].limit)
+  if (!e.speedEvent) trained.best[code] = max - step
+  const kit = code === 'CWT' || code === 'CWTB'
+    ? { ...full, tune: { saltKg: 4, flex: -1, suitMm: 1.5 } } : full
+  const intervals = ['CWT','CWTB','VWT','FIM'].includes(code)
+  const { d } = play(code, max, trained, { kit, coast: true, intervals })
   assert.equal(d.card, 'white', code + ' maximum')
 }
 for (const code of ['DYN','DYNB','DNF']) {
@@ -219,7 +226,8 @@ for (const code of ['DYN','DYNB','DNF','STA']) {
 for (const code of Object.keys(events)) {
   const t = trainingProfile()
   const limits = range(code, sites[0].limit)
-  for (let i = 0; i < 25; i++) {
+  // No limits now builds to 150 m in 5 m steps, even after level 12.
+  for (let i = 0; i < 30; i++) {
     const { d } = play(code, goalFor(t, code, limits), t, { coast: true })
     assert.equal(d.card, 'white', code + ' career goal ' + d.target)
     assert.equal(d.rangeCost, 0, code + ' charged for a suggested goal')
@@ -227,4 +235,4 @@ for (const code of Object.keys(events)) {
   }
   assert.equal(fitness(t, code).technique, 1, code + ' stalled before full technique')
 }
-console.log('PASS · 375 career starts, 15 disciplines mastered and no cross-event pool shortcuts')
+console.log('PASS · 450 career starts, 15 disciplines mastered and no cross-event pool shortcuts')

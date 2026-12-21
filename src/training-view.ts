@@ -23,7 +23,7 @@ export function targetNote(node, profile, code, target, site, choose) {
   const fixed = !!events[code].speedEvent
   const gain = Math.min(cardXP(profile, code, target, range(code, site.limit)), f.left)
   node.className = 'targetNote' + (target > goal ? ' overGoal' : '')
-  const over = f.unfamiliar > 0 && target > f.familiar
+  const over = !fixed && target > f.familiar
   node.innerHTML = '<span><b>' + code + ' technique ' + percent(f.technique) + ' · ' + mark(code, f.best) + '</b><small>' +
     (fixed ? 'Recover at each pool wall.' : over ? 'Extra reserve cost past ' + pretty(code, f.familiar) :
       target > goal ? 'Above your ' + code + ' goal' : 'Training goal · ' + pretty(code, goal)) + '</small></span>' +
@@ -76,7 +76,8 @@ export function trainingBoard(state, button) {
     '<div class="spread"><small>' + cards + (cards === 1 ? ' white card' : ' white cards') +
     '</small><b class="aqua">' + f.xp + ' / ' + total + ' XP</b></div></div>' +
     '<div class="trainingCopy"><p>Endurance carries across events. Technique and personal bests belong to each discipline. ' +
-    'White cards refine your movement and lower the cost of each stroke. Longer clean dives build range in that event.</p>' +
+    'White cards refine your movement and lower the cost of each stroke. Even at 100% technique, ' +
+    'going more than one step beyond your best costs extra reserve. Fixed races use wall recovery.</p>' +
     '<small>' + (f.max ? 'Maximum endurance. ' : (100 - f.progress) + ' XP to level ' + (f.level + 1) +
       '. Earn up to 50 XP per white card, or 50–75 in fixed races. Shorter dives can earn less. ') +
     'There’s no bonus for overshooting a goal or finishing low on reserve.' +

@@ -2,7 +2,7 @@
 // The reserve, equalization windows and fatigue are intentionally fictional.
 import { stock, submergedKg, laneBalance, laneDepth } from './balance.ts'
 import { thermalBand, waterColumn } from './layers.ts'
-import { fitness } from './training.ts'
+import { trainingRules, fitness } from './training.ts'
 import { referenceBreath } from './breath.ts'
 import { updateVitals, updateExposure } from './vitals.ts'
 import { bottomRig } from './tether.ts'
@@ -184,26 +184,11 @@ export const events: Record<string, Discipline> = {
 export function range(code: string, max = 160): [min: number, max: number, step: number, goal: number] {
   const e = events[code]
   if (e.speedEvent) return [50 * e.speedEvent, 50 * e.speedEvent, 50, 50 * e.speedEvent]
-  if (code === 'STA') return [30, 720, 15, 120]
-  if (e.pool) return [25, code === 'DNF' ? 275 : 350, 25, 75]
+  if (code === 'STA') return [30, trainingRules.STA.limit, 15, 120]
+  if (e.pool) return [25, trainingRules[code].limit, 25, 75]
   return [
     max < 10 ? 5 : 10,
-    Math.floor(
-      Math.min(
-        max,
-        code === 'CNF'
-          ? 110
-          : code === 'SKA'
-            ? 90
-            : code === 'VWT'
-              ? 170
-              : code === 'NLT'
-                ? 200
-                : code === 'FIM'
-                  ? 140
-                  : 150,
-      ) / 5,
-    ) * 5,
+    Math.floor(Math.min(max, trainingRules[code].limit) / 5) * 5,
     5,
     Math.min(30, Math.floor(max / 5) * 5),
   ]
@@ -297,6 +282,9 @@ export class Dive {
   form = 1
   declare depthCost: number
   rangeCost = 0
+  timeCost = 0
+  sustainedCost = 0
+  wallCredit = 0
   declare e: Discipline
   declare code: string
   declare target: number
@@ -945,10 +933,10 @@ export class Dive {
   // leaves room to set a new best. Fixed races use their own recovery.
   private rangeEffort(from: number, to: number) {
     const f = this.fitness
-    if (!f?.unfamiliar || to <= from || to <= f.familiar) return 0
+    if (!f || this.sprint || to <= from || to <= f.familiar) return 0
     const ramp = this.sta ? 30 : this.pool ? 25 : 10
     const rate = this.sta ? .21 : this.pool ? .64 : 1.5
-    const cost = (to - from) * rate * f.unfamiliar * smooth(((from + to) / 2 - f.familiar) / ramp)
+    const cost = (to - from) * rate * smooth(((from + to) / 2 - f.familiar) / ramp)
     this.rangeCost += cost * this.reserveScale
     return cost
   }
@@ -1149,11 +1137,14 @@ export class Dive {
         this.check -= dt
         if (this.check <= 0) {
           this.faults++
+          this.timeCost += 6
           this.energy -= 6
           this.cue('warning')
         }
       }
-      const focus = (good ? .125 : .36) * (1 - (this.gear.eff || 0)) * (1 - .08 * this.technique)
+      // In static only the focus component can benefit from equipment.
+      const focus = (good ? .125 : .36) * (1 - (this.fitness ? .25 : 1) * (this.gear.eff || 0)) * (1 - .08 * this.technique)
+      this.timeCost += dt * focus * this.reserveScale
       const extra = this.rangeEffort(this.t - dt, Math.min(this.t, this.target))
       this.burn = (focus + (dt > 0 ? extra / dt : 0)) * this.reserveScale
       this.energy -= dt * this.burn
@@ -1181,16 +1172,25 @@ export class Dive {
       if (this.recover) {
         this.burn = 0
         this.wallTime += dt
-        this.energy = clamp(this.energy + dt * 4.2, 0, 100)
+        const recovered = Math.min(100 - this.energy, dt * 4.2)
+        this.wallCredit += recovered
+        this.energy += recovered
       } else {
         const base = this.sprint ? 1.25 : 0.228
         const work = this.automatic
           ? 0.04
           : (0.245 * effort * this.e.cost * (1 + this.load * 0.55) + 0.044 * effort ** 2)
-        const drain = base + work * (1 - this.technique * 0.2)
+        // A loaded fin costs more to keep driving. This follows the
+        // existing effort gauge and decays while the avatar coasts.
+        const overwork = (this.fitness?.sustained ?? 0) * effort * this.load ** 2
+        const stroke = work * (1 - this.technique * 0.2) + overwork
         const cold = clamp((23 - this.temperature) / 8)
         const thermal = (this.gear.neoprene || 0) * (0.015 - 0.1 * cold)
-        const scale = (1 - (this.gear.eff || 0) + thermal) * (1 + (this.site.current || 0) * 0.25)
+        const conditions = 1 + (this.site.current || 0) * .25
+        const scale = (1 - (this.gear.eff || 0) + thermal) * conditions
+        // Efficiency saves active work. It cannot discount the
+        // time spent underwater, even during an unpowered freefall.
+        const timeScale = this.fitness ? conditions * (1 + Math.max(0, thermal)) : scale
         // EQ stops and stalled deep turns are accounted for separately.
         // A normal glide and the perception effect itself cost nothing extra.
         const strain = 0.12 * this.tension
@@ -1199,14 +1199,19 @@ export class Dive {
         // The new depth cost follows the metres actually gained. It applies
         // to freefall, sleds and slipping past a tag. Revisiting the same
         // depth never incurs another charge or increases the scored result.
-        const extra = this.rangeEffort(previous, this.pool ? this.d : this.peakDepth)
-        const descent = this.fitness && !this.pool ? .30 * (this.peakDepth - previous) : 0
+        const extra = this.rangeEffort(previous, this.progress)
+        const metres = this.fitness && !this.pool ? this.peakDepth - previous : 0
+        const descent = metres > 0 ? metres * (.30 + this.fitness.deep * smooth((previous + metres / 2 - 42) / 64)) : 0
         this.depthCost += descent * this.reserveScale
         this.strainCost += dt * strain * this.reserveScale
         this.deepCost += dt * delay * this.reserveScale
         this.braceCost += dt * grip * this.reserveScale
-        if (!this.automatic) this.strokeCost += dt * (drain - base) * scale * this.reserveScale
-        this.burn = (drain * scale + strain + delay + grip + 0.22 * (this.lane?.penalty || 0) +
+        const time = base * timeScale + (this.automatic ? stroke * scale : 0)
+        const movement = (this.automatic ? 0 : stroke * scale) + .22 * (this.lane?.penalty || 0)
+        this.timeCost += dt * time * this.reserveScale
+        this.strokeCost += dt * movement * this.reserveScale
+        this.sustainedCost += dt * overwork * scale * this.reserveScale
+        this.burn = (time + movement + strain + delay + grip +
           (dt > 0 ? (descent + extra) / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
         if (!pushing && (this.lineGlide || (power < 0.18 && Math.abs(this.v) > 0.46))) this.glide += dt

@@ -27,18 +27,20 @@ function atTurn(code, hz = 90, target = 90) {
   return d
 }
 
-for (const code of ['CWT', 'CWTB', 'VWT']) {
-  const delay = ascentDemo({ code, site: 1, target: 90, system: 'AIDA', delay: 7 })
-  assert(delay.film.some(f => f[1] > 9000 && f[2] > 40))
-  assert(delay.film.some(f => f[1] > 9170 && f[2] === 0))
-  assert(delay.film.every(f => f[11] <= 9000))
-  assert.equal(delay.film.at(-1)[6], 6)
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']) {
   for (const place of sites.filter(s => !s.pool)) {
     const target = range(code, place.limit)[1]
     const preview = ascentDemo({ code, site: place.id, target, system: 'AIDA' })
     assert(preview.ascentPreview && preview.breath && preview.film.some(row => row[6] === 2 && row[10]))
     assert.equal(preview.film.at(-1)[6], 6, code + ' preview at ' + place.name)
   }
+}
+for (const code of ['CWT', 'CWTB', 'VWT']) {
+  const delay = ascentDemo({ code, site: 1, target: 90, system: 'AIDA', delay: 7 })
+  assert(delay.film.some(f => f[1] > 9000 && f[2] > 40))
+  assert(delay.film.some(f => f[1] > 9170 && f[2] === 0))
+  assert(delay.film.every(f => f[11] <= 9000))
+  assert.equal(delay.film.at(-1)[6], 6)
   for (const hz of [30, 60, 90, 120]) {
     const slipping = atTurn(code, hz)
     for (let i = 0; i < 4 * hz; i++) slipping.tick(1 / hz, false)

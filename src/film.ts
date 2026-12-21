@@ -149,8 +149,9 @@ export function inspect(s, frames, second) {
 // Share a reproducible dive without reading or mutating the viewer's kit.
 export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0 }) {
   const kit = fresh()
+  const avatar = eliteProfile(code)
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
-    system, eliteProfile(code), delay, hold, early)
+    system, avatar, delay, hold, early)
   let log = run()
   if (log.blackout || log.intervention) {
     // The longest lines can exceed even the elite avatar's stock range.
@@ -158,6 +159,9 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, ea
     kit.equipped = slots.map((_, i) => gear.filter(g => g.s === i).sort((a, b) => b.val - a.val)[0].id)
     kit.owned = [...kit.equipped]
     kit.completed = tour.map(stage => stage.id)
+    avatar.lungs = 7
+    if (code === 'CWT' || code === 'CWTB') kit.tune = { saltKg: 4, freshKg: 2, flex: -1 }
+    if (code === 'CNF') kit.tune = { saltKg: 2.25 }
     log = run()
   }
   return { ...log, ascentPreview: true, delay, hold, early, preview: true, lighting: 'Daylight' }
@@ -176,12 +180,18 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
       inside += 1 / 90
       if (inside > (hold || (d.finnedDepth ? .14 : .98)) && (!d.sprint || d.energy > 65)) d.turn()
     } else inside = 0
+    // An elite preview spends the same reserve as the player. Alternate
+    // pushes with coasts on long returns instead of holding to the finish.
+    const returning = d.t - d.turnAt - delay
+    const coast = training && d.target >= 100 && returning > 3 && (
+      code === 'CWTB' ? (returning - 3) % 1.9 >= 1.3 :
+      ['CWT', 'FIM', 'VWT'].includes(code) && (returning - 3) % 3.2 >= 2.2)
     const press = d.sta
       ? d.focus < 0.49
       : d.pool
         ? d.sprint || d.v < d.maxSpeed * 0.94
         : d.up
-          ? d.t - d.turnAt >= delay && (!d.finalGlide || d.v > -0.14)
+          ? returning >= 0 && !coast && (!d.finalGlide || d.v > -0.14)
           : d.d < 17 || d.v < 0.41
     d.tick(1 / 90, Boolean(press))
     if (d.t) phase = d.cycle

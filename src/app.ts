@@ -1786,6 +1786,7 @@ function drawHud() {
     $('#fillBar').style.width = (100 * d.mouthfill) + '%'
   }
   const braced = plate && !d.sled
+  const highEffort = d.up && d.fitness?.sustained > 0 && d.load > .72
   setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Recovery' : braced ? 'Grip load' : 'Effort')
   const level = sta ? d.focus : ears ? d.ears : d.recover ? d.energy / 100 :
     braced ? Math.abs(d.braceLoad) : d.load
@@ -1806,7 +1807,7 @@ function drawHud() {
         : Math.floor(clamp(level) * 100) + '%',
   )
   $('#eqMeter').style.width = clamp(level) * 100 + '%'
-  $('#eqMeter').style.background = eqStop ? '#ff927c' : eqWarn || (sta && !absFocus(d)) ? '#ffcf69' : ''
+  $('#eqMeter').style.background = eqStop ? '#ff927c' : eqWarn || highEffort || (sta && !absFocus(d)) ? '#ffcf69' : ''
   const eq = $('#eq'),
     turn = $('#turn'),
     push = $('#thrust')
@@ -2013,6 +2014,9 @@ function drawHud() {
     } else if (d.up && d.d < 12) {
       title = 'Final ascent'
       hint = 'Get ready for the ' + d.rules.name + ' surface protocol.'
+    } else if (highEffort && held && d.v < -.85) {
+      title = 'High effort'
+      hint = 'Release Kick briefly to coast. Watch your speed.'
     } else if (d.up) {
       title = 'Swim to the surface'
       hint = 'Hold Space to ' + e.action.toLowerCase() + '.'
@@ -2373,7 +2377,8 @@ function recordDive() {
     fillDepth: d.fillDepth,
     fillStop: d.fillStop,
     trace: d.trace,
-    cost: { depth: d.depthCost, range: d.rangeCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime,
+    cost: { time: d.timeCost, sustained: d.sustainedCost, recovered: d.wallCredit,
+      depth: d.depthCost, range: d.rangeCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime,
       deep: d.deepCost, delay: d.deepDelay, grip: d.braceCost, atPlate: d.atPlateTime },
     splits: d.splits,
     reason: d.reason,
@@ -2433,9 +2438,13 @@ function graph(l) {
       line + '"/></svg></div>'
   }
   const cost = l.cost
-  const spent = cost && (cost.work > 0 || cost.blocked > 0 || cost.depth > 0 || cost.deep > 0 || cost.range > .01)
+  const spent = cost && (cost.time > 0 || cost.work > 0 || cost.blocked > 0 || cost.depth > 0 || cost.deep > 0 || cost.range > .01)
     ? '<small class="costNote">' +
-      (l.code === 'STA' ? 'Static reserve' : 'Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts') +
+      (cost.time > 0 ? (l.code === 'STA' ? 'Time &amp; focus' : 'Time underwater') + ' · ' + cost.time.toFixed(1) + ' pts' :
+        l.code === 'STA' ? 'Static reserve' : 'Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts') +
+      (cost.time > 0 && cost.work > 0 ? '<br>Movement · ' + (cost.work - (cost.sustained || 0)).toFixed(1) + ' pts' : '') +
+      (cost.sustained >= .05 ? '<br>Sustained kicking · ' + cost.sustained.toFixed(1) + ' extra pts' : '') +
+      (cost.recovered > 0 ? '<br>Recovered at walls · +' + cost.recovered.toFixed(1) + ' pts' : '') +
       (cost.depth > 0 ? '<br>Depth cost · ' + cost.depth.toFixed(1) + ' pts' : '') +
       (cost.range > .01 ? '<br>Beyond your ' + l.code + ' range · ' + cost.range.toFixed(1) + ' pts' : '') +
       (cost.grip > .01 ? '<br>Line grip · ' + cost.atPlate.toFixed(1) + ' s &nbsp; Hold cost · ' +
