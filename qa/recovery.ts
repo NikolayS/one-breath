@@ -3,7 +3,7 @@ import { Dive, events } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { eliteProfile, trainingProfile } from '../src/training.ts'
 import { fresh, loadout } from '../src/equipment.ts'
-import { afterDive, recoveryAt } from '../src/recovery.ts'
+import { afterDive, recoveryAt, reserveNeeded, restUntil } from '../src/recovery.ts'
 import { Film, timeline } from '../src/film.ts'
 import { legTimes } from '../src/pace.ts'
 import { restoreProfile, saveProfile } from '../src/profile.ts'
@@ -109,3 +109,25 @@ delete log.entryReserve
 timeline(log).sample(player, -1)
 assert.equal(player.energy, 100)
 console.log('PASS · surface recovery, repeats, persistence, pool transfer, splits and legacy replay')
+
+// The rest advised after a white card must be enough to repeat it, and
+// going straight back down must still be flagged.
+for (const [code, target, site, training] of [
+  ['CWTB', 10, 0, trainingProfile()], ['CWT', 10, 0, trainingProfile()], ['CNF', 10, 0, trainingProfile()],
+  ['FIM', 10, 0, trainingProfile()], ['DYN', 25, 4, trainingProfile()],
+  ['CWT', 40, 0, undefined], ['CWTB', 60, 0, undefined],
+] as const) {
+  const first = attempt(code, target, null, site, 90, training).d
+  assert.equal(first.card, 'white', code + ' first dive')
+  const logs = [{ code, target, card: 'white', entryReserve: 100, energy: Math.round(first.energy) }]
+  const record = afterDive(first, now), needed = reserveNeeded(logs, code, target)
+  const wait = restUntil(record, needed, now)
+  assert(wait > 0 && wait <= record.seconds)
+  assert(at(record, wait).energy >= needed && at(record, wait - 1).energy < needed)
+  assert.equal(restUntil(record, needed, now + 1000 * wait), 0)
+  assert.equal(attempt(code, target, at(record, wait), site, 90, training).d.card, 'white', code + ' advised rest')
+}
+assert.equal(restUntil(null, 90, now), 0)
+assert.equal(reserveNeeded([], 'CWT', 40), 90)
+assert.equal(reserveNeeded([{ code: 'CWT', target: 40, card: 'red', energy: 0 }], 'CWT', 40), 90)
+console.log('PASS · Advised rest is long enough to repeat a white card')

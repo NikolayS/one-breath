@@ -573,7 +573,8 @@ export function playFilm(host, state, log, done, bindSound) {
     }
   }
   function stop(switching = false) {
-    if (clip?.busy) {
+    // A lost context has nothing left to record.
+    if (clip?.busy && !scene.renderer.getContext().isContextLost()) {
       if (!switching) play(false)
       return false
     }
@@ -713,5 +714,5 @@ export function playFilm(host, state, log, done, bindSound) {
     if (running) animation = requestAnimationFrame(frame)
   }
   wake()
-  return () => stop(true)
+  return (switching = true) => stop(switching)
 }

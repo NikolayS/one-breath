@@ -785,7 +785,8 @@ input::placeholder {
     gap: 8px;
   }
   .tools .icon {
-    width: 30px;
+    width: 40px;
+    height: 44px;
   }
   .cash {
     font-size: 14px;
@@ -4540,7 +4541,7 @@ header nav [data-do="shop"].active:after { content:none }
   header .logo { font-size:16px; gap:5px }
   header .tools { gap:4px }
   header .shopLabel { gap:4px }
-  header .tools .icon { width:28px }
+  header .tools .icon { width:40px; height:44px }
   header .logo img { width:28px; height:28px }
 }
 @media(max-width:359px){ header .logo span { display:none } }
@@ -5511,4 +5512,10 @@ header nav [data-do="shop"].active:after { content:none }
   #airReadout { font-size:11px }
   #airReadout span:first-child { margin-right:9px }
   #airReadout span { display:inline-block }
+}
+/* Full-size touch targets without moving the visible labels. */
+@media(max-width:374px){ header .tools .icon { width:28px } }
+@media(max-width:700px) and (orientation:portrait){
+  #hints button { position:relative }
+  #hints button::after { content:''; position:absolute; inset:50% 0 auto; height:44px; transform:translateY(-50%) }
 }

@@ -8,19 +8,29 @@ const bounded = (n, max) => Number.isFinite(n) ? Math.min(max, Math.max(0, Math.
 // use the fastest time (lower is better), never the length of the race.
 type Card = {
   code: string, card: string, training?: unknown, time?: number, t?: number, result?: number, target?: number
+  energy?: number
 }
-function remember(best: Record<string, number>, log: Card) {
+// Reserve that a personal best must leave before the next step is offered.
+// Past full technique one more step costs less than this in every event.
+const spareReserve = 10
+function remember({ best, spare }: { best: Record<string, number>, spare: Record<string, number> }, log: Card) {
   const { code, card } = log
   if (card !== 'white' || !Object.hasOwn(trainingRules, code)) return
   const race = trainingRules[code].step === 0
   const mark = race ? log.time ?? log.t : log.result ?? log.target
   if (!Number.isFinite(mark) || mark <= 0) return
+  // Repeating a best with more in hand can still open the next step.
+  if (!race && mark >= (best[code] || 0)) {
+    const left = bounded(log.energy, 100)
+    spare[code] = mark === best[code] ? Math.max(spare[code] || 0, left) : left
+  }
   best[code] = race ? Math.min(best[code] ?? Infinity, mark) : Math.max(best[code] || 0, mark)
 }
 
 export function trainingProfile(saved?, logs: Card[] = []) {
   const practice: Record<string, number> = {}
   const best: Record<string, number> = {}
+  const spare: Record<string, number> = {}
   for (const [code, value] of Object.entries(saved?.practice || {})) {
     if (Object.hasOwn(trainingRules, code)) practice[code] = bounded(value, practiceCap)
   }
@@ -30,8 +40,15 @@ export function trainingProfile(saved?, logs: Card[] = []) {
   }
   // Migrate existing career cards once. Pre-career films, record demos
   // and uncompleted announcements must not become earned capacity.
-  if (saved && !saved.best) for (const log of logs) if (log?.training) remember(best, log)
-  return { xp: bounded(saved?.xp, maxXP), practice, best, lungs: lungSize(saved?.lungs) }
+  if (saved && !saved.best) for (const log of logs) if (log?.training) remember({ best, spare }, log)
+  if (saved?.spare) {
+    for (const [code, value] of Object.entries(saved.spare))
+      if (Object.hasOwn(best, code)) spare[code] = bounded(value, 100)
+  } else if (saved?.best) for (const log of logs) {
+    // Saves from before this field can recover it from the logbook.
+    if (log?.training && (log.result ?? log.target) === best[log.code]) remember({ best, spare }, log)
+  }
+  return { xp: bounded(saved?.xp, maxXP), practice, best, spare, lungs: lungSize(saved?.lungs) }
 }
 
 // Game balance. Form is the white-card milestone for the last technique
@@ -106,9 +123,15 @@ export function fitness(profile, code) {
     technique, best, breath, capacity, cost: 100 / (capacity * breath.budget),
   }
 }
-export function goalFor(profile, code, [min, max, step]: number[]) {
+export function goalFor(profile, code, limits: number[]) {
+  const { best, technique, rawGoal } = fitness(profile, code)
+  // Capacity grows slowly after mastery. Never send a diver back below a
+  // proven best, and offer the next step once that best left some reserve.
+  const ready = technique === 1 && (profile.spare?.[code] ?? 0) >= spareReserve
+  return onSlider(Math.max(rawGoal, best + (ready ? limits[2] : 0)), limits)
+}
+function onSlider(rawGoal: number, [min, max, step]: number[]) {
   if (min === max) return min
-  const { rawGoal } = fitness(profile, code)
   return Math.max(min, Math.min(max, min + step * Math.floor((rawGoal - min) / step)))
 }
 
@@ -116,7 +139,7 @@ export function goalFor(profile, code, [min, max, step]: number[]) {
 // as the reward reference so a shallow line can't pay elite XP indefinitely.
 export function cardXP(profile, code, target, [min, , step]: number[]) {
   if (trainingRules[code].step === 0) return Math.min(75, 45 + target / 20)
-  const reference = goalFor(profile, code, [min, Infinity, step])
+  const reference = onSlider(fitness(profile, code).rawGoal, [min, Infinity, step])
   return Math.max(5, Math.round(50 * Math.min(1, target / reference)))
 }
 
@@ -128,7 +151,8 @@ export function settleTraining(profile, log, limits) {
   profile.xp = Math.min(maxXP, before.xp + reward)
   if (reward) {
     profile.practice[code] = Math.min(practiceCap, (profile.practice[code] || 0) + reward)
-    remember(profile.best, log)
+    profile.spare ??= {}
+    remember(profile, log)
   }
   const after = fitness(profile, code)
   return {

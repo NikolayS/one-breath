@@ -70,6 +70,13 @@ const compactGrip = gripPoint.clone().add(V(coreFloat.shiftX,coreFloat.gripY,cor
 const compactFrame = new T.Quaternion().setFromAxisAngle(V(-.522,0,-.853).normalize(),-.10).multiply(restingFrame)
 let renderer
 export function sharedRenderer() {
+  // Every view reuses one context. After the browser drops it, start afresh
+  // so Retry and the gear views don't inherit a dead canvas.
+  if (renderer?.getContext().isContextLost()) {
+    renderer.dispose()
+    renderer.domElement.remove()
+    renderer = null
+  }
   if (!renderer)
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
   return renderer

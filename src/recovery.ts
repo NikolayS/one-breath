@@ -43,3 +43,18 @@ export function afterDive(d, now = Date.now()) {
   const load = .7 - (.7 - (d.entryLoad || 0)) * Math.exp(-(d.workSeconds || 0) / 75)
   return { since: now, seconds, deficit, load }
 }
+
+// Reserve to wait for before a repeat. The last white card at this target
+// shows what it costs the player. Without one, ask for a nearly full gauge.
+export function reserveNeeded(logs, code: string, target: number) {
+  const log = logs.find(l => l.code === code && l.target === target && l.card === 'white')
+  if (!log || !Number.isFinite(log.energy)) return 90
+  return Math.min(100, Math.max(0, (log.entryReserve ?? 100) - log.energy) + 8)
+}
+
+export function restUntil(saved, needed: number, now = Date.now()) {
+  const { energy, remaining } = recoveryAt(saved, now)
+  if (energy >= needed) return 0
+  const left = saved.seconds * ((100 - needed) / saved.deficit) ** (1 / 1.6)
+  return Math.max(1, Math.ceil(remaining - left))
+}

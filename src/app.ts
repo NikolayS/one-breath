@@ -1,7 +1,7 @@
 import { lungSize, litres, urgeLabel } from './breath.ts'
 import { settleTraining } from './training.ts'
 import { bindProfile, profileChart, reserveBreakdown } from './dive-profile.ts'
-import { afterDive, recoveryAt } from './recovery.ts'
+import { afterDive, recoveryAt, reserveNeeded, restUntil } from './recovery.ts'
 import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult } from './training-view.ts'
 import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.ts'
 import { fitFields, forceLabel, balanceReport } from './balance-panel.ts'
@@ -1113,6 +1113,26 @@ let frame = 0,
   simRate = state.rate,
   focusBindings
 const input = new SwimInput()
+// A phone can drop the WebGL context in the background or when memory is
+// low. The event doesn't bubble, so capture it for every view in the game.
+game.addEventListener('webglcontextlost', () => {
+  const lost = (retry) => show('compat', '3D view interrupted',
+    '<p>Your browser stopped the 3D view. This can happen when memory runs low. Your logbook and credits are safe.</p>' + retry)
+  if (reviewing) {
+    if (stopBroadcast?.(false)) lost('')
+    return
+  }
+  if (!inplay || !dive) return
+  if (dive.finished) {
+    if (!scoreSaved) recordDive()
+    return
+  }
+  // Losing the picture isn't the player's effort. Don't charge recovery.
+  dive.intervalSaved = true
+  const floating = !!dive.drift
+  leave()
+  lost(btn(floating ? 'retryFloat' : 'start', 'Retry', 'primary'))
+}, true)
 function setText(id, value) {
   const e = document.getElementById(id)
   if (e && e.textContent !== String(value)) e.textContent = value
@@ -1474,9 +1494,18 @@ function showReserve(gauge, rest, locked = false) {
 function resultRecovery() {
   const gauge = $('#resultReserve')
   if (!gauge) return
+  // The gauge keeps filling at the surface, so the button always works.
+  const again = $('#againLabel')
+  const { code, target, pool: atWall } = dive
+  const needed = reserveNeeded(state.logs, code, target)
   const update = () => {
     const rest = recoveryAt(state.recovery)
-    if (gauge.isConnected) showReserve(gauge, rest)
+    if (gauge.isConnected) {
+      showReserve(gauge, rest)
+      const wait = again ? restUntil(state.recovery, needed) : 0
+      const text = wait ? 'Rest ' + clock(wait) + (atWall ? ' at the wall' : ' at the buoy') : 'Dive again'
+      if (again && again.textContent !== text) again.textContent = text
+    }
     if (!gauge.isConnected || !rest.remaining) clearInterval(recoveryTimer)
   }
   clearInterval(recoveryTimer)
@@ -2113,6 +2142,11 @@ function drawHud() {
       : metres + (pool ? ' m from start' : ' m from buoy'))
   }
   if (ready && d.snorkeling && !away) hint = 'Floating face down. Your diver will sit up before the final breath.'
+  if (ready && !away) {
+    // No countdown here. This line is announced by screen readers.
+    const needed = reserveNeeded(state.logs, d.code, d.target)
+    if (d.energy < needed) hint = 'Low reserve for ' + pretty(d.code, d.target) + '. Rest until it reaches ' + needed + '%.'
+  }
   const edit = ready && !away?.returning && !d.changing
   const planLabel = pool ? 'Dive & gear' : 'Depth & gear'
   const direct = edit && !pool && !away
@@ -2419,7 +2453,7 @@ function recordDive() {
       '<div class="resultButtons">' +
       (stage && ok && tour[stage.id + 1]
         ? btn('next.' + (stage.id + 1), 'Next stage', 'primary')
-        : btn('restart', icon('rotate', 19) + 'Dive again', 'primary')) +
+        : btn('restart', icon('rotate', 19) + '<span id="againLabel">Dive again</span>', 'primary')) +
       btn('end', 'Dive sites', 'secondary') +
       btn('resultShop', 'Gear shop', 'secondary') +
       '</div>',

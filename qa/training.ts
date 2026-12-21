@@ -4,7 +4,7 @@ import { sites, tour } from '../src/world.ts'
 import { buy, fresh, gear, loadout, slots } from '../src/equipment.ts'
 import { restoreProfile, saveProfile } from '../src/profile.ts'
 import { SurfacePlan } from '../src/at-buoy.ts'
-import { eliteProfile, fitness, goalFor, cardXP, settleTraining, trainingProfile } from '../src/training.ts'
+import { eliteProfile, fitness, goalFor, cardXP, settleTraining, trainingProfile, trainingRules } from '../src/training.ts'
 import { trainingGoal, trainingBoard } from '../src/training-view.ts'
 
 const base = fresh()
@@ -52,7 +52,7 @@ assert.deepEqual(restored.completed, old.completed)
 assert.deepEqual(restored.equipped, old.equipped)
 assert.equal(restored.credits, old.credits)
 assert.deepEqual([restored.mode, restored.tour, restored.target, restored.training.xp], ['Training', -1, 10, 0])
-assert.deepEqual(trainingProfile({ xp: -1, practice: { CWT: Infinity, fake: 50 } }), { xp: 0, practice: { CWT: 0 }, best: {}, lungs: 6.2 })
+assert.deepEqual(trainingProfile({ xp: -1, practice: { CWT: Infinity, fake: 50 } }), { xp: 0, practice: { CWT: 0 }, best: {}, spare: {}, lungs: 6.2 })
 
 // Same 90 m target as the reported issue. No live mode, venue refit,
 // automatic EQ, sled or previous top-end kit confers endurance.
@@ -248,3 +248,37 @@ for (const code of Object.keys(events)) {
   assert.equal(fitness(t, code).technique, 1, code + ' stalled before full technique')
 }
 console.log('PASS · 450 career starts, 15 disciplines mastered and no cross-event pool shortcuts')
+
+// Once technique is full, the suggestion must not drop below a proven best.
+// It moves on only when the last best left reserve, and stays passable.
+let followed = 0
+for (const kit of [base, full]) for (const code of Object.keys(events).filter(c => !events[c].speedEvent)) {
+  const limits = range(code, sites[0].limit)
+  const t = eliteProfile(code)
+  t.best[code] = trainingRules[code].form
+  for (let i = 0; i < 40; i++) {
+    const best = t.best[code], goal = goalFor(t, code, limits)
+    assert(goal >= best, code + ' goal fell behind its best')
+    const { d } = play(code, goal, t, { kit, coast: true })
+    assert.equal(d.card, 'white', code + ' suggested an unreachable ' + goal)
+    settleTraining(t, { code, card: d.card, target: goal, result: goal, energy: d.energy }, limits)
+    if (goal > best) followed++
+  }
+  assert(t.best[code] > trainingRules[code].form, code + ' goals stopped at full technique')
+}
+const narrow = eliteProfile('CWTB')
+narrow.best.CWTB = 80
+const card = { code: 'CWTB', card: 'white', target: 100, result: 100, energy: 4 }
+const long = range('CWTB', 200)
+settleTraining(narrow, card, long)
+assert.equal(goalFor(narrow, 'CWTB', long), 100)
+settleTraining(narrow, { ...card, energy: 25 }, long)
+assert.equal(goalFor(narrow, 'CWTB', long), 105)
+settleTraining(narrow, { ...card, energy: 2 }, long)
+assert.equal(goalFor(narrow, 'CWTB', long), 105)
+assert.deepEqual(trainingProfile(JSON.parse(JSON.stringify(narrow))), narrow)
+// Saves from before the reserve was kept recover it from their logbook.
+const { spare, ...earlier } = narrow
+assert.equal(goalFor(trainingProfile(earlier), 'CWTB', long), 100)
+assert.equal(goalFor(trainingProfile(earlier, [{ ...card, energy: 25, training: {} }]), 'CWTB', long), 105)
+console.log('PASS · Goals past mastery, ' + followed + ' further bests and saves without a spare reserve')
