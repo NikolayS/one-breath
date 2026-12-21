@@ -3,14 +3,13 @@ import { V } from './ocean.ts'
 import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { signals, waterline } from './surface.ts'
-import { Dive, events, clamp, mix, smooth, clock, rulesFor, snorkelLead } from './engine.ts'
+import { Dive, phases, events, clamp, mix, smooth, clock, rulesFor, snorkelLead } from './engine.ts'
 import { sites, tour } from './world.ts'
 import { fresh, loadout, gear, slots } from './equipment.ts'
 import { sceneSite } from './conditions.ts'
 import { icon } from './icons.ts'
 import { DiveScene } from './scene.ts'
 import { focusLabel, showExposure } from './vitals.ts'
-const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
 // A compact keyframe every fifth of a game second, plus each state transition.
 // Positions, rig state and exact stroke phase are retained independently of FPS.
 export class Film {

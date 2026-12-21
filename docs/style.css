@@ -5016,16 +5016,62 @@ header nav [data-do="shop"].active:after { content:none }
   #heart.beat svg { transform: scale(1.18); transition-duration: 0.055s; }
 }
 #hud.presenting #vitals { display: none; }
-.pulseTrace {
-  margin: 4px 0;
-  padding-top: 9px;
-  border-top: 1px solid var(--border);
-  color: #ffabba;
-  font-size: 13px;
+.tracePanel { font-variant-numeric:tabular-nums; }
+.tracePanel h3 { font-size:16px; }
+.tracePanel [data-stamp] { font-size:13px; color:#d9f4fc; text-align:right; }
+.profileChart { margin:12px 2px 0; position:relative; }
+.profileChart svg { display:block; width:100%; height:clamp(118px,30vw,172px); }
+.profileChart polyline { fill:none; stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.diveArea { fill:#4adfd313; }
+.positionLine { stroke:var(--aqua); }
+.reserveLine { stroke:#ffdb84; }
+.effortLine { stroke:#85a9ff; }
+.pulseLine { stroke:#ff9eb3; }
+.profileChart .profileCursor {
+  position:absolute; left:var(--cursor); inset-block:0; width:1px; background:#e6f7ffbc;
 }
-.pulseTrace small { color: inherit; }
-.pulseTrace svg { display: block; width: 100%; }
-.costNote { display: block; margin-top: 8px; line-height: 1.6; }
+.profileCursor::before,.profileCursor::after {
+  position:absolute; content:""; background:white; width:7px; height:7px; border-radius:50%; left:-3px;
+}
+.profileCursor::before { top:-2px }
+.profileCursor::after { bottom:-2px }
+.profileChart input[type="range"] {
+  position:absolute; inset:0; appearance:none; -webkit-appearance:none;
+  margin:0; padding:0; background:transparent; height:100%; cursor:ew-resize;
+  touch-action:pan-y; opacity:0;
+}
+.profileChart input::-webkit-slider-thumb { appearance:none; width:1px; height:1px; }
+.profileChart input::-moz-range-thumb { width:1px; height:1px; border:0; }
+.profileChart:has(:focus-visible) { outline:2px solid var(--aqua); outline-offset:4px; }
+.profileAxis { color:#a5bdce; font-size:12px; margin-top:7px; }
+.profileStats { display:grid; grid-template-columns:repeat(auto-fit,minmax(87px,1fr)); gap:10px 3px; margin:14px 0; }
+.profileStats b,.profileStats small { display:block; }
+.profileStats b { font-size:14px; line-height:1.65; }
+.profileStats [data-stat=position] { color:var(--aqua) }
+.profileStats [data-stat=reserve] { color:#ffdb84 }
+.profileStats [data-stat=pulse] { color:#ff9eb3 }
+.profileStats [data-stat=effort] { color:#99baff }
+.profileJumps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+.profileJumps button { font-size:12px; padding:6px 10px; border-radius:10px; min-height:36px; background:#153247; color:#d2e7f2; }
+.profileJumps button[aria-pressed=true] { background:#1e4f54; color:var(--aqua); }
+.tracePanel [data-watch] { min-height:40px; font-size:14px; }
+.restGauge small:not([hidden]) { display:block; margin-top:4px; color:#bdcdff; }
+@media(max-width:390px) {
+  .graph { padding:10px; }
+  .tracePanel .spread { gap:5px; }
+  .tracePanel h3 { font-size:14px; }
+  .profileStats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .profileStats b { font-size:13px; }
+}
+.profileCursor > i { position:absolute; left:-4px; width:9px; height:9px; border-radius:50%; transform:translateY(-50%); border:1px solid #021c2c }
+.reserveDot { top:var(--gas-y); background:#ffdb84 }
+.positionDot { top:var(--pos-y); background:var(--aqua) }
+.costNote { margin-top:15px; padding-top:12px; border-top:1px solid var(--border); font-size:14px; font-variant-numeric:tabular-nums; }
+.costNote .legStrip { margin:9px 0 }
+.costNote div:not(.legStrip) { display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:13px; line-height:1.55; padding:1px 0; color:#bfd4e2 }
+.costNote div b { color:#edf9ff; font-weight:600; white-space:nowrap }
+.costNote span i { display:inline-block; width:7px; height:7px; border-radius:2px; margin-right:7px }
+.costNote div.aqua b { color:var(--aqua) }
 @media (max-width: 760px), (max-height: 580px) {
   #vitals { top: calc(3vh + 49px); gap: 7px; padding: 6px 9px; font-size: 12px; }
   #strain, #lungs { padding-left: 7px; }

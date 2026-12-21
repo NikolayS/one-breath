@@ -1,7 +1,7 @@
 // Avatar stamina between scored attempts. All coefficients and times are
 // for play, independent of the render clock and simulation speed.
 const cap = 480
-const rested = Object.freeze({ energy: 100, remaining: 0 })
+const rested = Object.freeze({ energy: 100, remaining: 0, load: 0 })
 
 export function recoveryAt(saved?, now = Date.now()) {
   if (!saved || !Number.isFinite(saved.since) || !Number.isFinite(saved.seconds) ||
@@ -12,7 +12,12 @@ export function recoveryAt(saved?, now = Date.now()) {
   const remaining = saved.seconds - elapsed
   // Restore more points early, leaving a slower tail after a hard effort.
   const deficit = saved.deficit * (remaining / saved.seconds) ** 1.6
-  return { energy: 100 - Math.ceil(deficit), remaining: Math.ceil(remaining) }
+  // A hard return and a passive descent can spend the same points but
+  // leave different amounts of work in the next attempt's effort gauge.
+  // Older saves contain only reserve. Never invent work for them.
+  const work = Number.isFinite(saved.load) ? Math.min(.7, Math.max(0, saved.load)) : 0
+  const load = work * (remaining / saved.seconds) ** 2
+  return { energy: 100 - Math.ceil(deficit), remaining: Math.ceil(remaining), load }
 }
 
 export function afterDive(d, now = Date.now()) {
@@ -28,8 +33,13 @@ export function afterDive(d, now = Date.now()) {
   // Don't let a brief second attempt replace a long unfinished recovery
   // with a short one. Paused and underwater time never pay off the debt.
   const carry = d.restOwed + .25 * spent + .16 * d.t
-  const effort = .55 * deficit + .38 * d.t + .034 * depth ** 2
+  // A short, hard effort can arrive earlier than an efficient glide.
+  // Account for actual propulsion separately from elapsed game time.
+  const effort = .55 * deficit + .38 * d.t + .034 * depth ** 2 + .26 * (d.workSeconds || 0)
   const stop = d.blackout ? 60 : d.intervention ? 30 : 0
   const seconds = Math.min(cap, Math.ceil(Math.max(carry, effort) + stop))
-  return { since: now, seconds, deficit }
+  // Saturating game cost of active work. Preserve unfinished effort if
+  // the next attempt is short, or the player changes event and gear.
+  const load = .7 - (.7 - (d.entryLoad || 0)) * Math.exp(-(d.workSeconds || 0) / 75)
+  return { since: now, seconds, deficit, load }
 }

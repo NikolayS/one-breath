@@ -8,6 +8,8 @@ import { updateVitals, updateExposure } from './vitals.ts'
 import { bottomRig } from './tether.ts'
 import { legacySwimKit } from './eyewear.ts'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
+// Stable indices shared by saved films and profile samples.
+export const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
 const bottomTimeout = 6
 // Allow time to lift the face and let go of the mouthpiece before inhaling.
 // Replay uses the same lead-in, including dives started mid-roll.
@@ -332,6 +334,8 @@ export class Dive {
   declare energy: number
   declare restOwed: number
   declare drive: number
+  entryLoad = 0
+  workSeconds = 0
   declare load: number
   declare stress: number
   declare tension: number
@@ -706,10 +710,11 @@ export class Dive {
   get segments() {
     return this.pool && this.sprint ? this.target / 50 : 0
   }
-  start(rest?: {energy: number, remaining: number}) {
+  start(rest?: {energy: number, remaining: number, load?: number}) {
     if (this.phase !== 'ready') return
     if (rest) {
       this.restOwed = rest.remaining
+      this.entryLoad = this.load = clamp(rest.load || 0, 0, .7)
       this.entryReserve = this.energy = rest.energy
       this.trace[0][2] = this.entryReserve
       this.urge = this.peakUrge = .54 * (1 - this.energy / 100)
@@ -768,6 +773,7 @@ export class Dive {
     this.mouthfill = 1
     this.equalized = this.fillPeak
     this.ears = this.stress = 0
+    this.recordPoint()
     this.cue('fill')
     return true
   }
@@ -858,7 +864,7 @@ export class Dive {
     this.drive = 0
     this.haze = this.deepStrain = 0
     this.cue('surface')
-    this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm)])
+    this.recordPoint()
   }
   get surfaceTime() {
     return this.rules.seconds - this.deadline
@@ -907,6 +913,9 @@ export class Dive {
   }
   finish(card: string, reason: string) {
     if (this.finished) return
+    // Keep the last actual speed on an interrupted attempt. The protocol
+    // has its own clock and must not overwrite the surfacing pulse.
+    if (this.phase !== 'protocol' || this.blackout) this.recordPoint()
     this.phase = 'done'
     this.card = card
     this.reason = reason
@@ -923,14 +932,21 @@ export class Dive {
         : card === 'yellow'
           ? Math.min(95, Math.floor(this.points * 2))
           : 0
-    // The chart ends at surfacing. Judging has its own clock.
-    if (this.trace.at(-1)[0] !== this.t || this.blackout)
-      this.trace.push([this.t, this.d, this.energy, Math.round(this.bpm), ...this.exposureSample()])
     this.cue(card)
   }
-  exposureSample() {
-    return this.haze >= .001 || this.deepStrain >= .001
-      ? [Math.round(this.haze * 1000), Math.round(this.deepStrain * 1000)] : []
+  private recordPoint() {
+    // Preserve the original time, position, reserve, pulse and exposure
+    // columns. Later fields are optional when reading older logbooks.
+    const row = [
+      this.t, Math.round(this.d * 100) / 100, Math.round(this.energy * 10) / 10, Math.round(this.bpm),
+      Math.round(this.haze * 1000), Math.round(this.deepStrain * 1000),
+      Math.round(this.load * 100), Math.round(this.v * 100), phases.indexOf(this.phase),
+      Math.round(this.buoyancy * 10), Math.round(this.temperature * 10),
+    ]
+    if (this.fillTime != null) row.push(this.fillPercent)
+    const last = this.trace.at(-1)
+    if (Math.abs(last[0] - this.t) < .0001) this.trace[this.trace.length - 1] = row
+    else this.trace.push(row)
   }
   // Charge only new metres (or seconds in static). The gradual ramp
   // leaves room to set a new best. Fixed races use their own recovery.
@@ -952,8 +968,8 @@ export class Dive {
       if (this.count <= 1e-9) {
         this.count = 0
         this.phase = this.sta ? 'static' : this.pool ? 'swim' : 'down'
-        this.trace[0][3] = Math.round(this.bpm)
         this.v = this.pool ? 0 : 1.15
+        this.recordPoint()
         this.cue('top')
       } else if (Math.ceil(this.count) !== last) this.cue('tick')
       return
@@ -970,14 +986,6 @@ export class Dive {
     this.t += dt
     if (this.turnPending && this.t >= 2.34) this.turn()
     if (this.tagQueued && this.phase === 'plate' && this.atPlateTime >= .11) this.turn()
-    if (this.t - this.trace.at(-1)[0] >= 1)
-      this.trace.push([
-        Math.round(this.t * 100) / 100,
-        Math.round(this.d * 100) / 100,
-        Math.round(this.energy),
-        Math.round(this.bpm),
-        ...this.exposureSample(),
-      ])
     const elapsed = this.t - this.turnAt
     const cnf = this.code === 'CNF'
     const opening = this.openingStroke
@@ -1175,11 +1183,17 @@ export class Dive {
       // simulated pressure strain of being late on a deep turn.
       const brace = this.phase === 'plate'
         ? Math.abs(this.braceLoad) * smooth(this.atPlateTime / .8) : 0
-      updateVitals(this, dt, this.recover || this.automatic ? 0 : effort + .32 * brace)
+      const activity = this.recover || this.automatic ? 0 : effort + .32 * brace
+      updateVitals(this, dt, activity)
+      // Integrated active work survives a final glide, unlike instantaneous
+      // load. Neither the freefall nor a tournament credit adds any work.
+      this.workSeconds += dt * activity * this.e.cost * (1 + .24 * this.load)
       if (this.recover) {
         this.burn = 0
         this.wallTime += dt
-        const recovered = Math.min(100 - this.energy, dt * 4.2)
+        // A race wall restores what was spent in this race. It cannot
+        // refill reserve still owed from an earlier attempt.
+        const recovered = Math.min(this.entryReserve - this.energy, dt * 4.2)
         this.wallCredit += recovered
         this.energy += recovered
       } else {
@@ -1234,6 +1248,11 @@ export class Dive {
       this.failurePhase = 'plate'
       this.finish('red', 'Safety team intervention. The diver stayed at the deep plate without turning.')
     }
+    // Capture phase changes even if a tag or wall lasts just one tick.
+    // The surfacing point also needs the last tick's reserve deduction.
+    const last = this.trace.at(-1)
+    if (!this.finished && (this.t - last[0] >= 1 - 1e-9 ||
+        phases[last[8]] !== this.phase || last[0] === this.t)) this.recordPoint()
   }
   motion(dt: number, power: number, kick = 0) {
     if (this.phase === 'plate' || this.phase === 'wall') return

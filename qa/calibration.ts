@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { competitionPace, paceLibrary, performances } from '../src/competition-times.ts'
+import { competitionPace, paceLibrary, calibrationTimes, comparisonTimes } from '../src/competition-times.ts'
 import { events } from '../src/engine.ts'
 import { eliteProfile, fitness, trainingRules } from '../src/training.ts'
 import { play, tuned } from './attempt.ts'
@@ -7,20 +7,24 @@ import { play, tuned } from './attempt.ts'
 // One input pattern per discipline. No per-athlete tuning, target times
 // or gear changes based on the observation. At a shared distance the
 // simulation must produce the same time for both published performances.
-const errors = new Map<string, number[]>()
 const library = paceLibrary()
-for (const { code, metres, seconds, source, athlete } of performances) {
-  const d = play(code, metres, events[code].pool ? { pace: .60 } : tuned[code])
-  assert.equal(d.card, 'white', code + ' ' + metres)
-  assert.equal(d.target, metres)
-  assert(Math.abs(d.progress - metres) < .01)
-  const error = Math.abs(d.t - seconds) / seconds
-  if (!errors.has(code)) errors.set(code, [])
-  errors.get(code).push(error)
-  console.log(code, metres, athlete, 'game', d.t.toFixed(1), 'published', seconds, 's')
-  assert(library.includes(source) && library.includes(athlete))
-  assert(competitionPace({ code, card: 'white', result: metres, time: d.t }).includes(athlete))
+function checkTimes(performances: typeof calibrationTimes) {
+  const errors = new Map<string, number[]>()
+  for (const { code, metres, seconds, source, athlete } of performances) {
+    const d = play(code, metres, events[code].pool ? { pace: .60 } : tuned[code])
+    assert.equal(d.card, 'white', code + ' ' + metres)
+    assert.equal(d.target, metres)
+    assert(Math.abs(d.progress - metres) < .01)
+    const error = Math.abs(d.t - seconds) / seconds
+    if (!errors.has(code)) errors.set(code, [])
+    errors.get(code).push(error)
+    console.log(code, metres, athlete, 'game', d.t.toFixed(1), 'published', seconds, 's')
+    assert(library.includes(source) && library.includes(athlete))
+    assert(competitionPace({ code, card: 'white', result: metres, time: d.t }).includes(athlete))
+  }
+  return errors
 }
+const errors = checkTimes(calibrationTimes)
 // These are regression tolerances for a small convenience sample.
 // Keep slow performances in the comparison, including the 284 m tie.
 for (const [code, list] of errors) {
@@ -31,6 +35,10 @@ const all = [...errors.values()].flat()
 const average = all.reduce((a, b) => a + b) / all.length
 console.log(all.length, 'performances · mean absolute time error', (average * 100).toFixed(2) + '%')
 assert(errors.size >= 6 && all.length >= 16 && average < .08)
+const independent = [...checkTimes(comparisonTimes).values()].flat()
+const mean = independent.reduce((a, b) => a + b) / independent.length
+assert(independent.length >= 6 && mean < .1 && Math.max(...independent) < .24)
+console.log(independent.length, 'additional performances · mean absolute time error', (mean * 100).toFixed(2) + '%')
 const log = { code: 'CWT', result: 130, time: 217, card: 'white' }
 assert(competitionPace(log).includes('1.20 m/s'))
 assert(!competitionPace(log).includes('Arnaud Jerald'))
@@ -67,3 +75,15 @@ for (const [code, rule] of Object.entries(trainingRules)) {
   assert.equal(fitness(p, code).endurance, 100)
 }
 console.log('PASS · elapsed time comparisons, full taps, glide tradeoff and specialist endurance')
+
+// Can the same avatar actually vary pace? Keep this sweep separate from
+// the fixed-input accuracy score. Never cherry-pick a run for that score.
+for (const {code, metres} of comparisonTimes) {
+  const swims = events[code].pool
+    ? [.30, .45, .60, .75, .90, .975].map(pace => play(code, metres, { ...tuned[code], pace }))
+    : [.5, 1, 1.75, 2.5, 3.25, 4].map(gap =>
+        play(code, metres, { ...tuned[code], bursts: [2.2, gap] }))
+  const times = swims.filter(d => d.card === 'white').map(d => d.t)
+  console.log(code, metres, 'successful game times', times.map(n => n.toFixed(1)).join(' / '))
+  assert(times.length >= 3 && Math.max(...times) > Math.min(...times) * 1.08)
+}

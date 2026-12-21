@@ -15,11 +15,11 @@ for (let i = 0; i < slots.length; i++)
 
 export type Attempt = {
   best?: number, hz?: number, hold?: boolean, rest?: number,
-  pace?: number, lungs?: number,
+  pace?: number, lungs?: number, start?: ReturnType<typeof import('../src/recovery.ts').recoveryAt>,
   tune?: typeof kit.tune, bursts?: [drive: number, coast: number]
 }
 export function play(code: string, target: number, {
-  best = target, hz = 90, hold = false, rest = 96, pace = .67, lungs = 7, tune, bursts,
+  best = target, hz = 90, hold = false, rest = 96, pace = .67, lungs = 7, tune, bursts, start,
 }: Attempt = {}) {
   const event = events[code], site = sites[event.pool ? 4 : 0]
   const training = eliteProfile(code)
@@ -28,7 +28,7 @@ export function play(code: string, target: number, {
   const d = new Dive({ code, target, site, training, assist: hz !== 90,
     mode: hz === 90 ? 'Competition' : 'Training', perks: loadout({ ...kit, tune }, event, site).perks })
   const controls = strokeControl(d)
-  d.start()
+  d.start(start)
   let pressed = false
   let returnEffort = 0, returnTime = 0
   for (let i = 0; i < hz * 1000 && !d.finished; i++) {
@@ -54,7 +54,7 @@ export function play(code: string, target: number, {
   if (d.card === 'white') {
     const spent = d.timeCost + d.strokeCost + d.depthCost + d.rangeCost + d.strainCost +
       d.braceCost + d.deepCost - d.wallCredit
-    assert(Math.abs(spent + d.energy - 100) < .001, code + ' reserve ledger')
+    assert(Math.abs(spent + d.energy - d.entryReserve) < .001, code + ' reserve ledger')
     assert(d.sustainedCost <= d.strokeCost)
   }
   return Object.assign(d, { meanReturnEffort: returnEffort / Math.max(1, returnTime) })

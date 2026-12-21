@@ -1,5 +1,6 @@
 import { lungSize, litres, urgeLabel } from './breath.ts'
 import { settleTraining } from './training.ts'
+import { bindProfile, profileChart, reserveBreakdown } from './dive-profile.ts'
 import { afterDive, recoveryAt } from './recovery.ts'
 import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult } from './training-view.ts'
 import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.ts'
@@ -1039,7 +1040,7 @@ const controls = [
   ],
   [
     'Recovery',
-    'Each attempt uses the reserve available when you take one breath. Depth, time and effort slow recovery. Watch your avatar’s reserve rise at the buoy, at the pool wall or on the result screen. The clock runs in real time, even in menus or away from the game. These game values do not predict real diving recovery.',
+    'Each attempt uses the reserve available when you take one breath. Depth, time and effort slow recovery. Starting effort carries over from active strokes. A race wall can restore up to the starting reserve. The clock runs in real time, even in menus or away from the game. These game values do not predict real diving recovery.',
   ],
   [
     'Deep turns',
@@ -1453,11 +1454,12 @@ window.addEventListener('pagehide', () => saveRecovery(true))
 
 function restGauge(id) {
   return '<section class="restGauge" id="' + id + '" hidden aria-label="Game recovery">' +
-    '<div class="spread"><b></b><span></span></div><div class="bar"><i></i></div></section>'
+    '<div class="spread"><b></b><span></span></div><div class="bar"><i></i></div><small hidden></small></section>'
 }
 function showReserve(gauge, rest, locked = false) {
   const { energy, remaining } = rest
-  const stamp = energy + '/' + remaining + '/' + locked
+  const load = Math.round((rest.load || 0) * 100)
+  const stamp = energy + '/' + remaining + '/' + locked + '/' + load
   if (gauge.dataset.reading === stamp) return
   gauge.dataset.reading = stamp
   gauge.hidden = false
@@ -1465,6 +1467,9 @@ function showReserve(gauge, rest, locked = false) {
   gauge.querySelector('b').textContent = energy + '% reserve'
   gauge.querySelector('span').textContent = locked ? 'At start' : remaining ? 'Full in ' + clock(remaining) : 'Fully rested'
   gauge.querySelector('i').style.width = energy + '%'
+  const carry = gauge.querySelector('small')
+  carry.hidden = !load
+  carry.textContent = 'Starting effort · ' + load + '%'
 }
 function resultRecovery() {
   const gauge = $('#resultReserve')
@@ -1688,7 +1693,7 @@ function drawHud() {
     d.fatigue = 1 - rest.energy / 100
     if (rest.remaining || !$('#nextReserve').hidden) showReserve($('#nextReserve'), rest)
   } else if (count && d.restOwed) {
-    showReserve($('#nextReserve'), { energy: d.entryReserve, remaining: d.restOwed }, true)
+    showReserve($('#nextReserve'), { energy: d.entryReserve, remaining: d.restOwed, load: d.entryLoad }, true)
   }
   const e = d.e,
     eqWarn = d.ears > 0.61,
@@ -1923,7 +1928,8 @@ function drawHud() {
       (late ? ' Waiting costs extra reserve.' : braced && level > .25 ? ' Holding the line costs reserve.' : '')
   } else if (wall) {
     title = d.sprint ? 'Recover at the wall' : 'Wall turn'
-    hint = d.sprint ? 'Press T to push off. The clock keeps running.' : 'Press T for the next length.'
+    hint = !d.sprint ? 'Press T for the next length.' : d.entryReserve < 100 && d.energy >= d.entryReserve
+      ? 'Back to starting reserve. Press T to push off.' : 'Press T to push off. The clock keeps running.'
   } else if (phase === 'swim' && d.pushTime < .86) {
     title = d.pushTime < 0 ? (d.laps && !d.sprint ? 'Tuck and pivot' : 'Set at the wall')
       : d.pushTime < .4 ? 'Push off' : 'Glide'
@@ -2063,9 +2069,17 @@ function drawHud() {
         (d.sprint ? ' Recover, then tap Push off.' : d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
   if (ready && !away) {
-    const goal = trainingGoal(state.training, d.code, d.site)
-    if (d.target > goal) hint = 'Above your ' + d.code + ' goal · Choose ' +
-      pretty(d.code, goal) + ' in ' + (pool ? 'Dive & gear' : 'Depth & gear') + '.'
+    // A full-rest practice goal is misleading during a short surface
+    // interval, especially after switching to another event at the buoy.
+    if (d.energy < 100) {
+      hint = d.energy < 35 ? 'Low reserve · Your diver is still recovering.' :
+        'Recovering · Starting now uses the reserve shown above.'
+    } else if (d.fitness && !d.sprint && d.target > d.fitness.familiar) {
+      hint = 'Extra reserve cost beyond ' + pretty(d.code, d.fitness.familiar) + ' in ' + d.code + '.'
+    } else if (d.fitness?.best && !d.sprint && d.target >= d.fitness.best) {
+      hint = d.target === d.fitness.best ? 'Matching your ' + d.code + ' personal best.' :
+        'Your ' + d.code + ' best is ' + pretty(d.code, d.fitness.best) + ' · New personal best attempt.'
+    }
   }
   if (away) {
     const steve = away.nearSteve && away.logDistance < 1.84
@@ -2367,6 +2381,7 @@ function recordDive() {
     result: achievement,
     when: Date.now(),
     entryReserve: d.entryReserve,
+    entryLoad: Math.round(100 * d.entryLoad),
     time: Math.round(d.t * 100) / 100,
     energy: Math.round(d.energy),
     glide: Math.round(d.glide),
@@ -2411,65 +2426,15 @@ function recordDive() {
     false,
     true,
   )
+  connectProfile(state.logs[0])
   resultRecovery()
+}
+function connectProfile(l) {
+  bindProfile(sheet, l, cueAt => review({ ...l, cueAt }))
 }
 function graph(l) {
   if (!l.trace?.length) return ''
-  const points = (fn) =>
-    l.trace
-      .map(([s, d, e, bpm]) => (5 + (s / Math.max(l.time, 1)) * 450).toFixed(1) + ',' + fn(s, d, e, bpm).toFixed(1))
-      .join(' ')
-  const profile = points((s, d) =>
-    l.code === 'STA'
-      ? 102 - (92 * s) / l.target
-      : events[l.code].pool
-        ? 102 - (92 * d) / l.target
-        : 8 + (90 * d) / Math.max(l.target, l.peakDepth || 0),
-  )
-  const reserve = points((s, d, e) => 103 - 0.95 * e)
-  let pulse = ''
-  if (l.trace.every(row => Number.isFinite(row[3]))) {
-    const bpm = l.trace.map(row => row[3])
-    const low = Math.min(...bpm), high = Math.max(...bpm)
-    const line = points((s, d, e, rate) => 39 - (rate - low) * 34 / Math.max(18, high - low))
-    pulse = '<div class="pulseTrace"><div class="spread"><small>Simulated pulse</small><b>' +
-      (low === high ? low : low + '–' + high) +
-      ' bpm</b></div><svg viewBox="0 0 460 46" role="img" aria-label="Diver pulse over time">' +
-      '<polyline fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" points="' +
-      line + '"/></svg></div>'
-  }
-  const cost = l.cost
-  const spent = cost && (cost.time > 0 || cost.work > 0 || cost.blocked > 0 || cost.depth > 0 || cost.deep > 0 || cost.range > .01)
-    ? '<small class="costNote">' +
-      (cost.time > 0 ? (l.code === 'STA' ? 'Time &amp; focus' : 'Time underwater') + ' · ' + cost.time.toFixed(1) + ' pts' :
-        l.code === 'STA' ? 'Static reserve' : 'Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts') +
-      (cost.time > 0 && cost.work > 0 ? '<br>Movement · ' + (cost.work - (cost.sustained || 0)).toFixed(1) + ' pts' : '') +
-      (cost.sustained >= .05 ? '<br>Sustained kicking · ' + cost.sustained.toFixed(1) + ' extra pts' : '') +
-      (cost.recovered > 0 ? '<br>Recovered at walls · +' + cost.recovered.toFixed(1) + ' pts' : '') +
-      (cost.depth > 0 ? '<br>Depth cost · ' + cost.depth.toFixed(1) + ' pts' : '') +
-      (cost.range > .01 ? '<br>Beyond your ' + l.code + ' range · ' + cost.range.toFixed(1) + ' pts' : '') +
-      (cost.grip > .01 ? '<br>Line grip · ' + cost.atPlate.toFixed(1) + ' s &nbsp; Hold cost · ' +
-        cost.grip.toFixed(2) + ' pts' : '') +
-      (cost.deep > .01 ? '<br>Deep delay · ' + cost.delay.toFixed(1) + ' s &nbsp; Extra strain · ' +
-        cost.deep.toFixed(2) + ' pts' : '') +
-      (cost.blocked > 0
-        ? '<br>EQ delay · ' + cost.blocked.toFixed(1) + ' s &nbsp; Extra strain · ' + cost.strain.toFixed(2) + ' pts'
-        : '') + '</small>'
-    : ''
-  return (
-    '<div class="graph"><div class="spread"><small class="aqua">' +
-    (l.code === 'STA' ? 'Time' : events[l.code].pool ? 'Distance' : 'Depth') +
-    '</small><small class="gold">Reserve</small></div><svg viewBox="0 0 460 110" width="100%" role="img" aria-label="Dive profile and reserve over time">' +
-    [8, 39, 70, 101].map((y) => '<path d="M4 ' + y + 'h452" stroke="#b7e9ff22"/>').join('') +
-    '<polyline stroke="#eece7f" points="' +
-    reserve +
-    '" stroke-width="2" fill="none"/><polyline stroke="#52f4dc" points="' +
-    profile +
-    '" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' + pulse +
-    '<div class="spread"><small>00:00</small><small>' +
-    clock(l.time) +
-    '</small></div>' + spent + '</div>'
-  )
+  return '<div class="graph">' + profileChart(l) + reserveBreakdown(l.code, l.cost) + '</div>'
 }
 function protocolSummary(l) {
   if (!l.surface) return ''
@@ -2546,7 +2511,8 @@ function resultBody(l, just = false) {
     '</div>' +
     (just ? '<div class="nextAttempt"><div class="spread"><b>Next dive</b><small>Game recovery</small></div>' +
       restGauge('resultReserve') + '<small>Depth and effort limit your next starting reserve.</small></div>' : '') +
-    (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve.</small>' : '') +
+    (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve' +
+      (l.entryLoad ? ' and ' + l.entryLoad + '% effort' : '') + '.</small>' : '') +
     splitCard(state.logs, l, icon('play', 13)) +
     competitionPace(l) +
     trainingResult(l, just, btn) +
@@ -3027,6 +2993,7 @@ function more(a, b) {
   if (a === 'entry') {
     const l = state.logs[+b]
     show('entry', upper(l.card) + ' card', resultBody(l))
+    connectProfile(l)
   }
   if (a === 'slot') shop(+b, '', 'All items', +b === -1 ? '' : shopBrand)
   if (a === 'brand') {

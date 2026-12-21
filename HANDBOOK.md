@@ -135,6 +135,14 @@ Try [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30). After th
 
 Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.
 
+## Reading a dive profile
+
+In [Logbook → Recent](https://nikolays.github.io/one-breath/#logbook), open a dive and drag across the profile or use the arrow keys. The top chart shows position in turquoise and reserve in gold. Below it, pink tracks the avatar’s pulse and blue tracks effort. Positive buoyancy points up. The speed arrow shows actual motion, so the two can disagree during a turn.
+
+Choose a marker such as **Mouthfill**, **Plate**, **First wall** or **Peak effort** to inspect the readings there. When a recording is available, the replay button jumps to the selected moment. For a selection in the final two seconds, it includes a short lead-in. The chart samples roughly once per game second, with extra readings at transitions. Values between samples are interpolated. Older entries only show data they recorded.
+
+**Reserve spent** separates the extra cost of sustained kicking from other movement. The bar shows how the total cost is divided. A race lists any reserve restored at the walls separately.
+
 ## Competition pace
 
 Open [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training) and scroll to **Competition pace**. A white card also shows published times in the same discipline within 10% of the recorded distance or depth. Select an athlete’s name to open the source. The comparison uses the full elapsed time, including turns. For depth disciplines the distance is twice the scored depth. For pool events it is the length swum.
@@ -179,7 +187,7 @@ Your logbook breaks down time, movement, sustained kicking, depth, extra range a
 
 **Surface recovery** begins when the avatar comes up. The result screen shows both the reserve left at the finish and the reserve available for the next dive. A deep dive can leave the avatar fatigued even after an efficient freefall. Actual depth, duration, work and unfinished recovery affect the next start. Blackouts and safety interventions extend the wait.
 
-The gauge at the buoy or pool wall shows the current reserve and the time until it fills. **Take one breath** uses the reserve available at that moment. Recovery continues in menus and while the game is closed, independent of playback speed. Changing sites, changing disciplines and restarting a dive all carry fatigue forward. The meter and countdown are fictional gameplay values. Never use them to plan real dives.
+The gauge at the buoy or pool wall shows the current reserve and the time until it fills. **Starting effort** shows how much work carries into the next attempt. A hard swim can leave this higher than an easy swim at the same depth. An unpowered glide can lower the live effort gauge while earlier strokes still count toward surface recovery. Changing disciplines or gear preserves that history. A speed race can replenish the reserve used in that race up to its starting level. **Take one breath** uses the reserve available at that moment. Recovery continues in menus and while the game is closed, independent of playback speed. Changing sites, changing disciplines and restarting a dive all carry fatigue forward. The meter and countdown are fictional gameplay values. Never use them to plan real dives.
 
 On game depth targets of 35 m or more, two well-timed equalizations unlock one **Mouthfill** charge. Tap **Charge mouthfill** or press **Q** when the button lights up. **Automatic equalization still requires you to charge mouthfill yourself.** The meter stays empty until you do. Each equalization and further compression draw from the same charge. The cue accounts for the target, so using the charge early can leave the diver short. The logbook shows when and where you charged.
 
@@ -382,7 +390,7 @@ GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and 
 
 ## Development checks
 
-Run `bun qa/calibration.ts` to compare 16 published times in six disciplines. The [test swimmer](qa/attempt.ts) uses an elite profile, shop equipment and the same stroke controller as the game. The input pattern stays fixed within each discipline, including both 284 m results. The test uses exact published distances even when they fall between slider steps. It reports mean absolute percentage error on the sample used for tuning. This measures timing fit only. It cannot validate reserve, predict a blackout or infer anyone’s physical limits.
+Run `bun qa/calibration.ts` to compare 16 published times in six disciplines. The [test swimmer](qa/attempt.ts) uses an elite profile, shop equipment and the same stroke controller as the game. The input pattern stays fixed within each discipline, including both 284 m results. The test uses exact published distances even when they fall between slider steps. It reports mean absolute percentage error on the tuning sample, then separately on six additional 2026 performances, including DYNB. For instance, the [indoor championship report](https://www.molchanovs.com/blogs/latest/world-apnea-aida-2026-pool-world-championships) gives a 270 m bifins swim and a 252 m no-fins swim. A separate check varies the controls to see how much pace can change. It never substitutes the closest run for the fixed-input result. This measures timing fit only. It cannot validate reserve, predict a blackout or infer anyone’s physical limits.
 
 Run `bun run typecheck` to check TypeScript in the game, guide, build tools and tests. Use `bun test` for the full gameplay and motion suites. Run `bun run build` before publishing changes to GitHub Pages. Commit the updated bundles and HTML together. Use `bun run check:build` to detect stale files without writing changes.
 
@@ -394,6 +402,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 - `bun qa/arch.ts` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
 - `bun qa/broadcast.ts` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
 - `bun qa/lanyard.ts` checks the active fitting, cable length, slider travel, plate and body clearance, a missed first stroke, recovery, intervention and replay.
+- `bun qa/profile.ts` checks saved measurements, interpolation, effort carryover, wall recovery limits and older logbooks.
 - `bun qa/recovery.ts` checks repeat dives after different surface intervals, early exits, recovery across equipment and site changes, and reserve accounting in charts and replays.
 - `bun qa/vitals.ts` compares prompt turns and prolonged stops across four frame rates and checks replay, recovery and intervention. `bun qa/plate.ts` tests fingertip contact through the delayed turn.
 - `bun qa/float.ts` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.

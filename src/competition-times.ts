@@ -5,13 +5,13 @@ import { clock, events } from './engine.ts'
 const verticalBlue = 'https://www.molchanovs.com/blogs/latest/vertical-blue-2023'
 const athens = 'https://kr.molchanovs.com/en/blogs/latest/2025-cmas-world-championship-freediving-indoor'
 type Performance = {
-  code: 'CWT' | 'CWTB' | 'CNF' | 'FIM' | 'DYN' | 'DNF'
+  code: 'CWT' | 'CWTB' | 'CNF' | 'FIM' | 'DYN' | 'DYNB' | 'DNF'
   athlete: string
   metres: number
   seconds: number
   source: string
 }
-export const performances: readonly Performance[] = [
+export const calibrationTimes: readonly Performance[] = [
   { code: 'CWT', athlete: 'Alenka Artnik', metres: 120, seconds: 208,
     source: 'https://www.youtube.com/watch?v=DQRPaLZ0Q2M' },
   { code: 'CWT', athlete: 'Davide Carrera', metres: 130, seconds: 198, source: verticalBlue },
@@ -40,6 +40,21 @@ export const performances: readonly Performance[] = [
     source: 'https://www.deeperblue.com/alejandro-lemus-wins-olmec-open-sets-new-freediving-record-mexico/' },
 ]
 
+// Subsequent check using the same fixed inputs as the original 16 dives.
+// Keep separate so regressions on unseen examples cannot hide in the mean.
+const pool2026 = 'https://www.molchanovs.com/blogs/latest/world-apnea-aida-2026-pool-world-championships'
+const depth2026 = 'https://us.molchanovs.com/blogs/latest/world-apnea-2026-depth-world-championships'
+export const comparisonTimes: readonly Performance[] = [
+  { code: 'CNF', athlete: 'Petar Klovar', metres: 96, seconds: 225, source: depth2026 },
+  { code: 'CNF', athlete: 'Alexey Molchanov', metres: 93, seconds: 270, source: depth2026 },
+  { code: 'FIM', athlete: 'Nataliia Zharkova', metres: 107, seconds: 220,
+    source: 'https://www.molchanovs.com/blogs/latest/2026-cmas-world-championship-freediving-depth' },
+  { code: 'DYNB', athlete: 'Magdalena Solich-Talanda', metres: 270, seconds: 244, source: pool2026 },
+  { code: 'DNF', athlete: 'Mateusz Malina', metres: 252, seconds: 280, source: pool2026 },
+  { code: 'DYN', athlete: 'Mateusz Malina', metres: 325, seconds: 272, source: pool2026 },
+]
+const performances = [...calibrationTimes, ...comparisonTimes].sort((a, b) => a.metres - b.metres)
+
 type Result = { code: string, time: number, result: number, card: string }
 
 function panel(rows: readonly Performance[], log?: Result) {
@@ -53,7 +68,7 @@ function panel(rows: readonly Performance[], log?: Result) {
       : '<div class="paceSelf">' + data + '</div>'
   }
   return '<details class="legCard paceSamples"><summary>' + (log ? 'Competition pace · ' + code :
-    code + ' · ' + rows[0].metres + '–' + rows.at(-1).metres + ' m') + '</summary>' +
+    code + ' · ' + rows[0].metres + (rows.length > 1 ? '–' + rows.at(-1).metres : '') + ' m') + '</summary>' +
     (log ? row('Your dive', log.result, log.time) : '') +
     rows.map(r => row(r.athlete, r.metres, r.seconds, r.source)).join('') +
     '<small>' + (pool ? 'Average over the full distance, including turns.' :
@@ -69,7 +84,7 @@ export function competitionPace(log: Result) {
 }
 
 export function paceLibrary() {
-  const codes = new Set(performances.map(r => r.code))
+  const codes = ['CWT', 'CWTB', 'FIM', 'CNF', 'DYN', 'DYNB', 'DNF']
   return '<h2 class="trainingIntro">Competition pace</h2>' +
     '<p class="sub">Published dive times from elite competitions. Open a discipline to see how pace varies. ' +
     'Your white cards show examples within 10% of your result. Reserve is a game mechanic.</p>' +

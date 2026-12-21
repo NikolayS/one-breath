@@ -6,6 +6,7 @@ suite([
   'training',
   'reserve',
   'calibration',
+  'profile',
   'technique',
   'recovery',
   'breath',
