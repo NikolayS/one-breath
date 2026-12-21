@@ -13,13 +13,19 @@ kit.credits = 1e6
 for (let i = 0; i < slots.length; i++)
   buy(kit, gear.filter(g => g.s === i).sort((a, b) => b.val - a.val)[0].id)
 
-function play(code: string, target: number, { best = target, hz = 90, hold = false, rest = 96 } = {}) {
+type Attempt = {
+  best?: number, hz?: number, hold?: boolean, rest?: number,
+  tune?: typeof kit.tune, bursts?: [drive: number, coast: number]
+}
+function play(code: string, target: number, {
+  best = target, hz = 90, hold = false, rest = 96, tune, bursts,
+}: Attempt = {}) {
   const event = events[code], site = sites[event.pool ? 4 : 0]
   const training = eliteProfile(code)
   if (!event.speedEvent) training.best[code] = best
   training.lungs = 7
   const d = new Dive({ code, target, site, training, assist: hz !== 90,
-    mode: hz === 90 ? 'Competition' : 'Training', perks: loadout(kit, event, site).perks })
+    mode: hz === 90 ? 'Competition' : 'Training', perks: loadout({ ...kit, tune }, event, site).perks })
   const controls = strokeControl(d)
   d.start()
   for (let i = 0; i < hz * 1000 && !d.finished; i++) {
@@ -29,8 +35,10 @@ function play(code: string, target: number, { best = target, hz = 90, hold = fal
     if (d.phase === 'protocol') d.signal(d.protocol)
     const swim = hold || (d.sta ? d.focus < .5 : d.pool ? !!d.sprint || d.v < d.maxSpeed * .89 :
       d.up ? d.d > 6 || d.v > -.38 : d.d < 19 || d.v < .36)
-    if (controls) controls.tick(d, 1 / hz, swim)
-    else d.tick(1 / hz, swim)
+    const elapsed = d.t - d.turnAt - 3
+    const coast = bursts && d.up && elapsed > 0 && elapsed % (bursts[0] + bursts[1]) >= bursts[0]
+    if (controls) controls.tick(d, 1 / hz, swim && !coast)
+    else d.tick(1 / hz, swim && !coast)
   }
   assert(d.finished && Number.isFinite(d.energy))
   if (d.card === 'white') {
@@ -65,6 +73,29 @@ for (const [code, target] of Object.entries(attempts)) {
   const forced = play(code, target, { hold: true })
   if (['NLT', 'SKA'].includes(code)) assert(forced.energy < 10)
   else assert(forced.energy < own.energy, code + ' pacing should matter')
+}
+// The stock trim can hide excess reserve with a well-balanced kit.
+// Exercise efficient configurations and the last PB step separately
+// from the default setup. Race swimmers recover between lengths.
+const fin = { saltKg: 4, suitMm: 1.5, flex: -1 }
+const lane = { poolMm: 1, poolBeltKg: 1, neckKg: 3, flex: 1 }
+const tuned: Record<string, Attempt> = {
+  CWT: { tune: fin, bursts: [1.3, .6] },
+  CWTB: { tune: fin, bursts: [1.3, .6] },
+  FIM: { tune: { saltKg: 4, suitMm: 1.5 }, bursts: [2.2, 1] },
+  CNF: { tune: { saltKg: 2.25, suitMm: 1.5 }, bursts: [2.2, 1] },
+  VWT: { tune: { ...fin, saltKg: 2.25 }, bursts: [1.3, .6] },
+  NLT: {}, SKA: {}, DYN: { tune: lane }, DYNB: { tune: lane }, DNF: { tune: lane }, STA: {},
+}
+for (const [code, setup] of Object.entries(tuned)) {
+  const [, target, step] = range(code, sites[0].limit)
+  const results = [30, 90, 120].map(hz => {
+    const d = play(code, target, { ...setup, best: target - step, hz })
+    assert(d.card === 'white' && !d.rangeCost && d.energy > 0 && d.energy < 15,
+      code + ' tuned maximum at ' + hz + ' Hz · ' + d.card + ' · ' + d.energy)
+    return d.energy
+  })
+  assert(Math.max(...results) - Math.min(...results) < .5, code + ' timing changed reserve')
 }
 for (const code of Object.keys(events).filter(c => events[c].speedEvent)) {
   const target = range(code)[1]
