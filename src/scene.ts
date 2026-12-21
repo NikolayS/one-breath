@@ -587,7 +587,7 @@ export class DiveScene {
   declare arrivalTime: number
   declare feed: string
   declare capturing: boolean
-  declare framing?: { free?: boolean, yaw?: number, pitch?: number, orbit?: number, zoom?: number }
+  declare framing?: { free: boolean, yaw: number, pitch: number, orbit: number, zoom: number }
   declare buoy: T.Group
   declare lineGroup: T.Group
   declare plate: T.Object3D
@@ -685,12 +685,26 @@ export class DiveScene {
     this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
     this.renderer.setSize(w, h, false)
   }
-  rotate(dx, dy) {
-    // A drag steers the swimmer in screen space. An orbit instead moves
-    // the camera around a fixed subject, including when composing a photo.
-    const swim = !this.framing && this.dive?.drift
-    this.yaw += (swim ? -dx : dx) * 0.006
-    this.pitch = clamp(this.pitch + (swim?.eyes ? -dy : dy) * 0.005, -1.1, 0.95)
+  rotate(dx: number, dy: number) {
+    const frame = this.framing
+    const zoom = frame?.zoom ?? 1
+    // A rightward drag turns the view toward screen right. In Three.js
+    // that is a negative rotation about the camera's local up axis.
+    if (frame?.free) {
+      frame.yaw -= dx * 0.0038 / zoom
+      frame.pitch = clamp(frame.pitch + dy * 0.0038 / zoom, -1.2, 1.2)
+      return
+    }
+    const swim = this.dive?.drift
+    const turn = dx * 0.006 / zoom
+    if (frame && swim) {
+      // A paused photo orbit must leave the swim heading untouched.
+      frame.orbit -= turn
+    } else {
+      // The fin camera measures its azimuth from +X towards +Z.
+      this.yaw += this.followFin && this.player.monoRoot.visible ? turn : -turn
+    }
+    this.pitch = clamp(this.pitch + (!frame && swim?.eyes ? -dy : dy) * 0.005 / zoom, -1.1, 0.95)
   }
   recenter(dt, approach = false) {
     // Return via the shorter arc. A large look-around needs more time

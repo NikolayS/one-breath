@@ -167,17 +167,8 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
     }
     refresh()
   }
-  function move(dx, dy) {
-    const f = scene.framing
-    if (f?.free) {
-      f.yaw += (dx * 0.0038) / f.zoom
-      f.pitch = clamp(f.pitch + (dy * 0.0038) / f.zoom, -1.2, 1.2)
-    } else if (f && dive.drift) {
-      // Photo mode pauses the swim. Orbit the frozen swimmer without
-      // feeding changes into the heading that will resume on close.
-      f.orbit += (dx * 0.006) / f.zoom
-      scene.rotate(0, dy / f.zoom)
-    } else scene.rotate(dx / (f?.zoom || 1), dy / (f?.zoom || 1))
+  function move(dx: number, dy: number) {
+    scene.rotate(dx, dy)
     refresh()
   }
   function savePhoto() {

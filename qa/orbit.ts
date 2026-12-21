@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import { Box3, DoubleSide, MeshBasicMaterial, Raycaster, Scene } from 'three'
 import { previewTarget } from '../src/destinations.ts'
+import { SurfaceSwim } from '../src/drift.ts'
 import { Dive } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
 import { V } from '../src/ocean.ts'
@@ -12,6 +13,40 @@ import { landmarks } from '../src/landmarks.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
 
+// Compare the rendered sightline to the original camera's right axis.
+// Azimuth signs vary between the orbit, mask and fin cameras.
+for (const mode of ['buoy', 'mask', 'descent', 'fin', 'pool', 'photo', 'look', 'swim photo']) {
+  for (const side of [-1, 1]) {
+    const w = cameraScene(mode === 'mask' ? 2 : 0)
+    w.time = 4
+    const d = w.dive = new Dive(mode === 'pool'
+      ? { site: sites[4], code: 'DYN', target: 100 }
+      : { site: sites[2], code: 'CWT', target: 40 })
+    if (mode === 'descent' || mode === 'fin')
+      Object.assign(d, { phase: 'down', t: 20, d: 15, best: 15 })
+    w.followFin = mode === 'fin'
+    w.render(0)
+    if (mode === 'swim photo') {
+      const s = d.drift = new SurfaceSwim(d, w)
+      for (let i = 0; i < 180; i++) s.step(1 / 60, true, 0)
+    }
+    if (mode.includes('photo') || mode === 'look')
+      w.framing = { yaw: 0, pitch: 0, orbit: 0, zoom: 2, free: mode === 'look' }
+    w.render(0)
+    const right = V(1, 0, 0).applyQuaternion(w.camera.quaternion)
+    const original = w.camera.getWorldDirection(V())
+    w.rotate(60 * side, 0)
+    w.render(0)
+    const moved = w.camera.getWorldDirection(V()).dot(right)
+    assert(moved * side > .04, mode + ' turned the wrong way for a drag of ' + side * 60 + ' px')
+    if (d.drift) assert.equal(w.yaw, 0, 'Composing a photo changed the swim heading')
+    w.rotate(-60 * side, 0)
+    w.render(0)
+    assert(w.camera.getWorldDirection(V()).distanceTo(original) < .00001, mode + ' failed to recenter')
+  }
+}
+console.log('Left and right camera drags passed at the buoy, in the pool, underwater and in photos')
+
 const ray = new Raycaster()
 const sight = new Box3()
 const direction = V()
@@ -19,6 +54,7 @@ const head = V()
 const failures = []
 const angles = [
   // Angelita → Preview → Turn → drag right 102px and up 60px.
+  [-0.612, -0.3],
   [0.612, -0.3],
   [0, 0],
   [0.25, 0.26],

@@ -103,7 +103,7 @@ function render(now) {
   }
   world.yaw = panning ? world.yaw + dt * 0.35 : +(query.get('yaw') || 0)
   world.pitch = +(query.get('pitch') || 0)
-  if (query.has('look')) world.framing = { yaw: 0, pitch: +query.get('look'), zoom: 1, free: true }
+  if (query.has('look')) world.framing = { orbit: 0, yaw: 0, pitch: +query.get('look'), zoom: 1, free: true }
   world.render(dt)
   if (query.has('png') && !num && world.horizon.uniforms.loaded.value) {
     const canvas = world.renderer.domElement,
