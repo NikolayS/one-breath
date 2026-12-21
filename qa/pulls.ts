@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
+import { V } from '../src/ocean.ts'
 import { Dive, pinchAmount } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film, inspect } from '../src/film.ts'
@@ -47,7 +49,8 @@ function draw(s, i) {
   w.render(0)
   const arm = w.player.arms[i]
   // Measure slip relative to the same material point on the moving rope.
-  const hand = w.player.root.localToWorld(arm.fingers[2][0].pos.clone())
+  // Track the centre of the grip between the opposing thumb and middle finger.
+  const hand = w.player.root.localToWorld(arm.fingers[2][0].pos.clone().lerp(arm.fingers[0][2].pos, .5))
   const line = w.diveLine.sample(-hand.y, hand.clone())
   hand.x -= line.x
   hand.z -= line.z
@@ -170,6 +173,20 @@ for (const hz of [30, 60, 90, 120]) {
     if (!samples) continue
     draw(dive, next % 2)
     const { arms, legs } = w.player
+    const f = dive.cycle % .5
+    const lead = arms[1 - next % 2], trailing = arms[next % 2]
+    const { Spine2, Hips } = w.player.suit.bones
+    const turn = joint => -lead.side * V(0, 0, 1).applyQuaternion(joint.q).x
+    if (f > .375 && f < .48) {
+      const elbow = lead.b.clone().sub(lead.a).angleTo(lead.c.clone().sub(lead.b))
+      const span = lead.fingers[2][2].to.y - Math.min(...legs.map(l => l.toes.to.y))
+      assert(elbow < .36 && elbow > .055, 'Gliding with a bent or locked arm')
+      assert(span > 2.39 && lead.a.y - trailing.a.y > .12, 'Short glide reach')
+      assert(turn(Spine2) > .27 && turn(Spine2) < .43, 'Lost shoulder roll')
+      assert(turn(Hips) > .05 && turn(Hips) < .18, 'Lost pelvic follow-through')
+    }
+    if (f > .22 && f < .245)
+      assert(turn(Spine2) > turn(Hips) + .07, 'Hips and shoulders turning as one block')
     const gap = legs[1].c.x - legs[0].c.x
     assert(gap > .07 && gap < .22, 'Crossed or splayed FIM ankles')
     samples.push({
@@ -185,6 +202,73 @@ for (const hz of [30, 60, 90, 120]) {
 }
 const span = a => [Math.min(...a), Math.max(...a)].map(x => x.toFixed(2)).join('–')
 console.log('FIM Angelita ·', intervals.length, 'pulls, seconds between hands', span(intervals), 'glide', span(glides))
+
+// A tap may finish on either shoulder. The same hand should stay ahead
+// even after the player lets go and the input drive falls to zero.
+for (const phase of ['down', 'up']) for (const first of [0, .5]) {
+  const dive = new Dive({ code: 'FIM', target: 30, site: sites[2], assist: true,
+    perks: { optic: 1, clip: 0x34afff } })
+  Object.assign(dive, { phase, cycle: first, settled: true, t: 10, d: 6.6,
+    best: phase === 'up' ? 30 : 6.6, v: phase === 'up' ? -.68 : .68, turnAt: phase === 'up' ? 2 : -100 })
+  const control = strokeControl(dive)
+  control.press(dive)
+  let long = 0
+  for (let i = 0; i < 270; i++) {
+    control.tick(dive, 1 / 90, false)
+    if (dive.cycle - first < .37) continue
+    draw(dive, 1 - 2 * first)
+    const hands = w.player.arms
+    assert(hands[1 - 2 * first].c.y > 1.05 && hands[2 * first].c.y < .05, 'Changed hands on release')
+    long++
+  }
+  assert(long > 105 && dive.cycle === first + .5)
+}
+
+// Check the finger geometry and line during real mask equalizations.
+// A small centre error alone could also mean the rope cuts through a hand.
+{
+  const dive = new Dive({ code: 'FIM', target: 35, site: sites[2], assist: true })
+  const control = strokeControl(dive)
+  const contacts = new Set()
+  const { suit, root } = w.player
+  const { joints, position } = suit.mesh.geometry.attributes
+  const hands = Array.from({ length: position.count }, (_, i) => i)
+    .filter(i => suit.list[joints.getX(i)].name.includes('Hand'))
+  const vertices = new Float32Array(hands.length * 3)
+  const vertex = V(), centre = V()
+  let closest = Infinity
+  const offset = joint => {
+    const p = w.player.root.localToWorld(joint.pos.clone())
+    return p.sub(w.diveLine.sample(-p.y, V()).add(w.lineGroup.position))
+  }
+  dive.start()
+  for (let i = 0; i < 10800 && dive.phase !== 'protocol' && !dive.finished; i++) {
+    if (dive.fillDue) assert(dive.chargeFill())
+    if (dive.phase === 'plate') dive.turn()
+    control.tick(dive, 1 / 90, true)
+    const f = dive.cycle % .5
+    if (dive.d < 3 || dive.d > dive.target - 2.1 || f < .11 || f > .202) continue
+    const side = Math.floor(2 * dive.cycle) % 2
+    const pt = draw(dive, side)
+    const fingers = w.player.arms[side].fingers
+    const thumb = offset(fingers[0][2]), middle = offset(fingers[2][0])
+    assert(Math.hypot(pt.x, pt.z + .49) < .006, 'Missed the catch after equalizing')
+    assert(thumb.dot(middle) < -.0004 && Math.min(thumb.length(), middle.length()) > .019,
+      'Cable outside the closed grip or inside a knuckle')
+    // Even when the centre is correct a short pinky can close through
+    // the cord. Measure the skin of the loaded grip against the line.
+    skin(suit, hands, vertices)
+    for (let j = 0; j < vertices.length; j += 3) {
+      vertex.fromArray(vertices, j).applyMatrix4(root.matrixWorld).sub(w.lineGroup.position)
+      w.diveLine.sample(-vertex.y, centre)
+      closest = Math.min(closest, vertex.distanceTo(centre))
+    }
+    contacts.add(dive.phase + side)
+  }
+  assert.equal(contacts.size, 4)
+  console.log('FIM closed hand · nearest skin to line centre (mm)', (closest * 1000).toFixed(1))
+  assert(closest > .007 && closest < .013, 'Fingers cut through or floated off the line')
+}
 
 // Even with Pull held at full power a recovering arm supplies no thrust.
 for (const phase of ['up', 'down']) for (const cycle of [1.29, 1.41, 1.78, 1.98]) {

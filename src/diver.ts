@@ -253,7 +253,7 @@ interface PoseTargets {
   braceAxis?: T.Vector3
   anchor?: T.Vector3
   gripFrame?: T.Quaternion
-  rope?: { axis: T.Vector3, point: T.Vector3, offset: number, grip: number }
+  rope?: { axis: T.Vector3, point: T.Vector3, lead: T.Vector3, offset: number, grip: number }
   harnessClearance?: number
   stopperClearance?: number
   lane?: { heading: number }

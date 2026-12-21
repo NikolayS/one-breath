@@ -217,11 +217,13 @@ export const rulesFor = (system?: string) => (system === 'CMAS' ? cmas : aida)
 const acceleration = (old: number, v: number, dt: number, tau: number) => mix(old, v, 1 - Math.exp(-dt / tau))
 // Input scoring and hand animation use different clocks. A quick repeat
 // extends a pinch from the position already reached rather than resetting it.
-export function pinchAmount(d: Pick<Dive, 't' | 'lastEq' | 'pinchFrom' | 'up' | 'turnAt'>) {
+export function pinchAmount(d: Pick<Dive, 'code' | 't' | 'lastEq' | 'pinchFrom' | 'up' | 'turnAt'>) {
   const t = d.t - d.lastEq
   if (t < 0 || t >= 1.5) return 0
   const start = d.pinchFrom || 0
-  const activation = mix(start, 1, smooth(t / 0.71)) * (1 - smooth((t - 0.79) / 0.71))
+  // In FIM the hand needs to clear the mask before its next catch.
+  const release = d.code === 'FIM' ? .48 : .71
+  const activation = mix(start, 1, smooth(t / .71)) * (1 - smooth((t - .79) / release))
   return activation * (d.up ? 1 - smooth((d.t - d.turnAt) / 0.52) : 1)
 }
 // Game resources for one fictional diver. Pressure and EQ costs are
@@ -1060,7 +1062,11 @@ export class Dive {
       const opposed = opposingLoad(this.up ? this.b : -this.b)
       const runout = .29 * smooth((speed - .42) / .42) * (1 - opposed)
       const pace = 1 + .93 * overrun * (1 - coast) + (.82 * opposed - runout) * coast
-      const next = this.cycle + dt * rate * entryRate * pace / this.e.period
+      // Let the recovering arm finish reaching through a released stroke.
+      // The motor and line load still decay with input. Stop at the next
+      // catch without taking a second pull or reassigning the leading hand.
+      const recovery = active ? rate : Math.max(rate, smooth((1 - rate) / .65))
+      const next = this.cycle + dt * recovery * entryRate * pace / this.e.period
       this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle * 2) / 2)
     } else if (!this.settled && cnf) {
       const glide = smooth((fraction - kickEnd) / .052)
@@ -1069,7 +1075,7 @@ export class Dive {
       const next = this.cycle + dt * rate * entryRate * tempo * pace / this.e.period
       this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle))
     } else if (!this.settled) this.cycle += (dt * rate * entryRate * pivot * tempo) / this.e.period
-    if (!active && !this.settled && power < 0.025) {
+    if (!active && !this.settled && power < 0.025 && (!pull || this.cycle % .5 === 0)) {
       // At rest, park a breaststroke in extension or the next FIM hand at
       // the catch. A restart must not depend on how long the glide lasted.
       this.settled = true

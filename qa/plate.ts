@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
 import { Dive } from '../src/engine.ts'
@@ -48,6 +49,15 @@ let frames = 0,
   lift = 0,
   clearance = 1,
   stamp = ''
+// Check clearance to the moving rope in 3D. A silhouette test misses
+// the ankle and elbow crossing the line as the diver pivots at the plate.
+const { suit } = player
+const { position, joints } = suit.mesh.geometry.attributes
+const limbs = Array.from({ length: position.count }, (_, i) => i)
+  .filter(i => !suit.list[joints.getX(i)].name.includes('Hand'))
+const vertices = new Float32Array(3 * limbs.length)
+const point = V(), cable = V()
+let limbGap = Infinity
 let maxTuck = 0
 let holds = 0, gripError = 0, wristBend = 0, knuckleGap = 0
 for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
@@ -64,6 +74,14 @@ for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT'
     scene.time = t
     scene.render(0)
     frames++
+    if (code === 'FIM' && i >= 0) {
+      skin(suit, limbs, vertices)
+      for (let j = 0; j < vertices.length; j += 3) {
+        point.fromArray(vertices, j).applyMatrix4(player.root.matrixWorld).sub(scene.lineGroup.position)
+        scene.diveLine.sample(-point.y, cable)
+        limbGap = Math.min(limbGap, point.distanceTo(cable) - .0105)
+      }
+    }
     const finger = world(arm.fingers[1][1].pos)
     const forearm = arm.c.clone().sub(arm.b).normalize().applyQuaternion(arm.end.quaternion.clone().invert())
     deviation = Math.max(deviation, Math.abs(Math.asin(forearm.x)) * 180 / Math.PI)
@@ -112,7 +130,8 @@ for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT'
   scene.render(0)
   assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
 }
-console.log({ frames, gap, clearance, spin, stamp, lift, kink, deviation, flexion })
+assert(limbGap > .015 && Number.isFinite(limbGap), 'Diver caught the rope during the FIM turn')
+console.log({ frames, limbGap, gap, clearance, spin, stamp, lift, kink, deviation, flexion })
 assert(maxTuck > .24, 'Missing abdominal movement during delayed turn')
 assert(gap < 0.004, 'Fingers lost the tab')
 assert(clearance > 0, 'Hand penetrated plate')

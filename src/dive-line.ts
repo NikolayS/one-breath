@@ -1,19 +1,23 @@
 import * as T from 'three'
-import { type Dive, clamp, linePull, mix, smooth } from './engine.ts'
+import { type Dive, clamp, mix, smooth } from './engine.ts'
 
-// Metres in the line group's frame. The bridle and the weighted, striped
+// Metres in the line group's frame. The bridle and the weighted
 // end are fixed. Every fitting samples the same piecewise-linear centreline
 // as the rendered tube, including when a replay jumps backwards.
 const density = 8
 const sides = 10
 const radius = .0105
-// The spiral tape begins 1.78 m above the target. Leave its support rigid.
+// The last 25 cm above the target and the weighted end stay rigid.
+// A FIM grip above the stopper can load the spiral section as well.
 const weightedEnd = 1.8
+const stopper = .25
 
 export class DiveLine {
   private x: Float32Array
   private z: Float32Array
   private tube?: T.CylinderGeometry
+  private spiral?: { position: T.BufferAttribute, rest: T.TypedArray }
+  private readonly steps: number
   private bands: { marks: T.InstancedMesh, depths: number[] }[] = []
   private translation = new T.Vector3()
   private direction = new T.Vector3()
@@ -24,6 +28,7 @@ export class DiveLine {
   station = 0
 
   constructor(readonly target: number) {
+    this.steps = Math.ceil((target - stopper) * density)
     const n = Math.ceil(target * density) + density
     this.x = new Float32Array(n + 1)
     this.z = new Float32Array(n + 1)
@@ -42,6 +47,12 @@ export class DiveLine {
     parent.add(rope)
   }
 
+  wrap(stripe: T.Mesh) {
+    const position = stripe.geometry.attributes.position as T.BufferAttribute
+    position.setUsage(T.DynamicDrawUsage)
+    this.spiral = { position, rest: position.array.slice() }
+  }
+
   tape(marks: T.InstancedMesh, depths: number[]) {
     marks.instanceMatrix.setUsage(T.DynamicDrawUsage)
     this.bands.push({ marks, depths })
@@ -55,13 +66,16 @@ export class DiveLine {
 
   update(d: Dive, time: number, turn: number, swell: number, brace: number, pinch: number) {
     const plant = d.plantDepth ?? d.d
-    const reach = .94 - .124 * smooth((plant - d.target + 1.25) / 1.05)
-    this.station = plant + mix(.94, -reach, turn)
+    const fim = d.e.style === 'pull'
+    // Shorten the first catch above the plate while the body unfolds.
+    const reach = 1.065 - .27 * smooth((plant - d.target + 1.25) / 1.05)
+    this.station = plant + mix(1.065, -reach, turn)
     const cycle = d.filmPhase ?? d.cycle
     const phase = cycle % .5
     const side = Math.floor(2 * cycle) % 2 ? 1 : -1
     const load = (d.drift || d.sled ? 0 : d.drive) * smooth((d.d - .65) / 1.65)
-    const pull = d.e.style === 'pull' ? load * (side === d.pinchSide ? 1 - pinch : 1) : 0
+    const pull = fim ? load * (side === d.pinchSide ? 1 - pinch : 1) *
+      (1 - brace) * (1 - smooth(d.freefall || 0)) * (1 - 4 * turn * (1 - turn)) : 0
     const fin = d.e.style === 'mono' || d.e.style === 'bi'
     const sign = 1 - 2 * turn
     const kick = d.e.style === 'bi' ? load * (.51 + .49 * Math.sin(4 * Math.PI * cycle - .8)) : 0
@@ -73,26 +87,32 @@ export class DiveLine {
     const bow = drift * (.8 + .2 * Math.sin(time * .69))
     const sway = drift * .55 * Math.cos(time * .52)
     const top = .012 * Math.sin(time * 1.81) + .5 * swell
-    const end = this.target - weightedEnd
-    const n = Math.ceil(end * density)
-    for (let i = density / 2 + 1; i < n; i++) {
+    const end = this.target - (fim ? stopper : weightedEnd)
+    for (let i = density / 2 + 1; i < this.steps; i++) {
       const y = i / density
+      if (y >= end) {
+        this.x[i] = this.z[i] = 0
+        continue
+      }
       const h = (y - .5) / (end - .5)
       const envelope = 4 * h * (1 - h)
-      const taper = smooth((y - .5) / 1.35) * smooth((end - y) / 1.5)
+      const taper = smooth((y - .5) / 1.35) * smooth((end - y) / (fim ? .93 : 1.5))
       let x = -bow * envelope
       let z = sway * envelope
       if (y < 9) z += top * taper * (1 - y / 9) ** 2
       if (pull) {
-        // Load follows the planted hand, not the diver's moving hips.
-        // A delayed, smaller return pulse travels away after release.
+        // A closed hand pulls a shallow V into the taut line. Tension
+        // persists past peak thrust, then a smaller recoil travels out
+        // from the release point. Taper it before the other hand plants.
         const r = Math.abs(y - this.station)
-        if (r < 4) {
-          const f = phase - .022 * r
-          const draw = f > 0 ? linePull(f) - .29 * linePull(f - .175) : 0
-          const force = pull * taper * draw * (1 - smooth(r / 4)) / (1 + .45 * r * r)
-          x += side * .038 * force
-          z += sign * .068 * force
+        if (r < 5) {
+          const f = phase - .018 * r
+          const draw = smooth((f - .036) / .07) * (1 - smooth((f - .204) / .087))
+          const rebound = smooth((f - .272) / .071) * (1 - smooth((f - .343) / .123))
+          const shape = (1 - smooth(r / 5)) / (1 + .73 * r + .08 * r * r)
+          const force = pull * taper * shape * (draw - .27 * rebound) * (1 - smooth((phase - .445) / .045))
+          x += side * .047 * force
+          z += sign * .112 * force
         }
       }
       if (kick && Math.abs(y - foot) < 2.4) {
@@ -151,7 +171,7 @@ export class DiveLine {
 
   draw() {
     if (!this.tube) return
-    const n = Math.ceil((this.target - weightedEnd) * density)
+    const n = this.steps
     const { position, normal } = this.tube.attributes as Record<string, T.BufferAttribute>
     // Ring X/Z coordinates and normals repeat around the first, fixed ring.
     for (let i = density / 2; i <= n; i++) {
@@ -165,6 +185,16 @@ export class DiveLine {
       }
     }
     position.needsUpdate = normal.needsUpdate = true
+    if (this.spiral) {
+      const { position: wrap, rest } = this.spiral
+      for (let i = 0; i < wrap.count; i++) {
+        const j = i * 3
+        this.sample(-rest[j + 1], this.translation)
+        wrap.setX(i, rest[j] + this.translation.x)
+        wrap.setZ(i, rest[j + 2] + this.translation.z)
+      }
+      wrap.needsUpdate = true
+    }
     for (const { marks, depths } of this.bands) {
       for (let i = 0; i < depths.length; i++) {
         const j = depths[i] * density

@@ -116,7 +116,8 @@ function rig(world) {
   const stripe = []
   for (let k = 0; k <= 88; k++)
     stripe.push([0.011 * cos((k * PI) / 4), -d.target - 0.84 + (2.62 * k) / 88, 0.011 * sin((k * PI) / 4)])
-  line(r, orange, 0.0064, stripe, 168, 6)
+  const wrap = line(r, orange, 0.0064, stripe, 168, 6)
+  if (d.e.style === 'pull') world.diveLine.wrap(wrap)
   ell(r, orange, 0, -d.target + 0.056, 0, 0.059, 0.061, 0.059)
   const plate = (world.plate = group(r, 0, -d.target + plateOffset, 0))
   plateFace(plate, sea)
@@ -782,7 +783,12 @@ export class DiveScene {
       // pass on opposite sides of the plate, with the whole body to the
       // right of the line. Emerge from the turn facing the recovery side.
       const cross = up ? smooth((atTurn - .18) / 1.33) : 0
-      const bow = sin(PI * u)
+      // Sweep the trailing feet around the line, then keep the shoulder
+      // outside it until the reaching elbow has passed the cable.
+      const immersionTurn = up && d.e.style === 'pull'
+      const bow = sin(PI * (immersionTurn ? smooth(atTurn / 1.92) : u))
+      const clearance = immersionTurn ? .103 * sin(PI * smooth(atTurn / .68)) +
+        .146 * sin(PI * smooth((atTurn - .65) / 1.27)) : 0
       const near = up ? smooth(1 - d.d / 4.6) * smooth(atTurn / 1.45) : 0
       const outside = Math.max(air, near)
       // Approach the tag beside the line, before the trailing fins
@@ -803,7 +809,7 @@ export class DiveScene {
       // freely through the fixed grip. Keep a little motion in the legs.
       const secured = d.sled ? 0 : pose.reach
       pose.supportLoad = secured ? d.braceLoad * secured : 0
-      const lateral = outside * 1.19 + (.55 - .64 * lane) * bow * (1 - air)
+      const lateral = outside * 1.19 + ((.55 - .64 * lane) * bow + clearance) * (1 - air)
       const closeToLine = smooth((d.d - 2) / 1.6) * (1 - pose.reach) * (up ? smooth(atTurn / 1.9) : 1)
       const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + .055 * closeToLine : 0)
       // Clear the edge of the plate with the ankle and its line when
@@ -941,8 +947,13 @@ export class DiveScene {
       const axis = V(0, 1, 0).applyQuaternion(inverse)
       if (abs(axis.y) > 0.56) {
         const contact = this.diveLine.sample(this.diveLine.station, V()).add(this.lineGroup.position)
+        // During the glide the diver has moved beyond the last planted grip.
+        // Aim the free hand at the section of line now beside the wrist.
+        const wristDepth = this.lineGroup.position.y - root.position.y - 1.16 * axis.y
+        const ahead = this.diveLine.sample(wristDepth, V()).add(this.lineGroup.position)
         pose.rope = {
           axis,
+          lead: ahead.sub(root.position).applyQuaternion(inverse),
           point: V(contact.x - root.position.x, 0, contact.z - root.position.z).applyQuaternion(inverse),
           offset: contact.y - root.position.y,
           grip: smooth((abs(axis.y) - 0.56) / 0.42) * (1 - smooth((Math.abs(root.position.x)-.09)/.38)),
@@ -1151,9 +1162,13 @@ export class DiveScene {
       // over the rope even when they are well separated in world space.
       const alongLine = profile && up ? smooth((atTurn - .43) / 2.04) : 0
       const diveBearing = mix(mix(-.54, Math.min(plateAngle, -.24), reveal), .54, alongLine)
+      // Show the loaded line in profile, with the recovering elbow visible
+      // on the far side. Keep the established plate and entry framing.
+      const immersion = !pool && d.code === 'FIM' && this.state.view === 0
+        ? smooth((d.d - 1.7) / 2.6) * (1 - approach) : 0
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
-        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile,
+        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile - .27 * immersion,
           plateAngle, reveal) + autoArc
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
@@ -1189,7 +1204,7 @@ export class DiveScene {
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
       const distance =
-        (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - 0.31 * approach + 1.82 * slip) *
+        (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - .37 * immersion - 0.31 * approach + 1.82 * slip) *
         this.distance * (1 + .076 * sweep) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(

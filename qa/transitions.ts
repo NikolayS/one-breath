@@ -71,8 +71,10 @@ for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'SKA', 'NLT']) {
       } else d.tick(1 / hz, held)
       const pose = strokePose(d, d.cycle, i / hz)
       if (pose.style === 'pull') {
+        const point = new Vector3(0, 0, 0.446 - 0.026 * Math.sin((i / hz) * 0.64))
         pose.rope = {
-          point: new Vector3(0, 0, 0.446 - 0.026 * Math.sin((i / hz) * 0.64)),
+          point,
+          lead: point.clone().setY(1.16),
           axis: new Vector3(0, 1, 0),
           offset: 0.84 + (d.up ? -1 : 1) * ((d.plantDepth ?? d.d) - d.d),
           grip: 1,

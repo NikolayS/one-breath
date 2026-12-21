@@ -122,7 +122,7 @@ function lowerBody(body, p) {
     const follow = 2 * phi - .23 * s
     const driftAngle = trail * (.024 * sin(time * 1.37 + .48 * s) + .016 * s)
     let hip =
-      driftAngle + trail * (.032 + power * (.068 * sin(follow - 1.38) - .027 * s * sin(phi))) +
+      driftAngle - .046 * p.lengthen + trail * (.032 + power * (.068 * sin(follow - 1.38) - .027 * s * sin(phi))) +
       fin * travel * (1 + load * (mono ? 0.085 : 0.053)) +
       recovery * (0.59 + 0.26 * p.drift) + (frog ? frog.lift - .043 * frog.drive : 0) +
       0.056 +
@@ -134,7 +134,7 @@ function lowerBody(body, p) {
       (p.duck ? p.duck.hip * p.duck.blend : 0) +
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
     let knee =
-      0.094 + trail * (.044 + .027 * cos(1.37 * time + s * .56) +
+      0.094 - .056 * p.lengthen + trail * (.044 + .027 * cos(1.37 * time + s * .56) +
         power * (.08 * sin(follow - 2.42) + .021 * cos(phi + .45) * s)) +
       fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) +
         p.surge * (.037 * sin(ph + .11) - .042 * cos(2 * ph + .89)) : 0.205 + 0.202 * sin(ph + 0.65)) +
@@ -144,6 +144,8 @@ function lowerBody(body, p) {
       hang * (.194 + .06 * sin(time * .93)) +
       0.83 * turn + .56 * p.fold +
       (p.duck ? 0.026 : 0.24) * entry
+    // Ease into a straight leg without snapping or hyperextending the knee.
+    if (trail) knee = .025 + .016 * Math.log1p(Math.exp((knee - .025) / .016))
     const a = p.lane
     if (a) {
       // The knees lead the pivot. Bring the heels up behind the pelvis,
@@ -164,6 +166,7 @@ function lowerBody(body, p) {
       sweep * 0.39 + (frog ? frog.knee - .022 : 0) + (mono ? 0 : 0.062 * pose + 0.028 * turn)
     const hipPos = hi.start.clone().applyQuaternion(hips.q).add(center)
     const d = V(s * sin(spread), -cos(hip) * cos(spread), sin(hip) * cos(spread))
+    if (trail) d.applyAxisAngle(Y, p.hipRoll)
     const thigh = align(hi.unit, d)
     hi.set(hipPos, thigh)
     const drift = mono
@@ -171,6 +174,7 @@ function lowerBody(body, p) {
       : s * ((bifins ? 0.024 : -0.046) + .014 * trail * sin(follow - 2.36) * power + 0.03 * pose + 0.27 * sweep + (frog?.sweep || 0))
     const c = sqrt(1 - drift * drift)
     const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
+    if (trail) shin.applyAxisAngle(Y, p.hipRoll)
     mid.set(hi.to, align(mid.unit, shin))
     // The boot axis and the foot axis differ by the pocket rake.
     let pitch =
@@ -187,7 +191,7 @@ function lowerBody(body, p) {
       // independently of that angle while treading or loading the wall.
       pitch + pocketAngle - (shod ? 0 : 0.84 * recovery + 1.08 * (frog?.flex || 0) +
         0.58 * floating * (1 - p.rest) + .75 * (a?.load || 0)),
-      yaw,
+      yaw + p.hipRoll,
       s * (mono ? 0 : 0.21 * sweep + .27 * (frog?.toe || 0)),
     )
     lo.set(mid.to, ankle)
@@ -230,9 +234,11 @@ function upperBody(body, p) {
   const { mono, phi, power, turn, pose, entry, time, eq, reach, pool, pull, bare, f, signal } = p
   const { Hips, Spine, Spine1, Spine2, Neck, Head } = body.suit.bones
   const wave = p.wave
-  const rock = (pull ? 0.192 : mono || bare ? 0 : 0.063) * sin(phi - 0.46) * power * (1 - p.drift)
+  // Transfer the reach from one shoulder to the other before the next
+  // catch. Keep the lead side long while the pelvis finishes its roll.
+  const rock = pull ? p.shoulderRoll : (mono || bare ? 0 : .063) * sin(phi - .46) * power * (1 - p.drift)
   const draw = p.lineTrail * linePull(f) * power
-  const arch = .075 * draw + (p.frog ? .098 * p.frog.pull - .13 * p.frog.lift + .052 * p.frog.drive :
+  const arch = .082 * draw - .046 * p.lengthen + (p.frog ? .098 * p.frog.pull - .13 * p.frog.lift + .052 * p.frog.drive :
     bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry +
     0.24 * turn + .16 * p.gather + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
@@ -246,7 +252,7 @@ function upperBody(body, p) {
     rock + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
   const curl = p.frog ? .17 * p.frog.lift - .052 * p.frog.drive : 0
-  Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18 - .19 * p.gather + curl - .063 * draw, mono ? 0 : -0.045 * rock))
+  Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18 - .19 * p.gather + curl - .063 * draw, pull ? p.hipRoll : mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
   const lift = p.trim * (0.3 - 0.061 * p.flow * cos(phi + .16))
   // The abdominal tuck and opposing upper-back movement keep the
@@ -259,7 +265,7 @@ function upperBody(body, p) {
     xyz(
       pitch(2.31, 0.122) - lift + .026 * tuck,
       yaw,
-      -0.036 * power * sin(phi) * (pull ? 1 : 0) - support * (0.048 - 0.104 * p.breath) -
+      -.22 * p.shoulderRoll - support * (0.048 - 0.104 * p.breath) -
         .071 * p.supportLoad,
     ),
   )
@@ -280,12 +286,12 @@ function upperBody(body, p) {
     0.135 * reach -
     0.13 * p.breath * (1 - p.snorkel) -
     0.072 * p.rest
-  Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw + look * 0.5, -0.17 * p.bank * p.trim))
+  Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw - .45 * p.shoulderRoll + look * 0.5, -0.17 * p.bank * p.trim))
   Head.child(
     Neck,
     xyz(
       chin + 0.055 * wave * sin(phi + 3.31),
-      yaw + look + 0.05 * sin(time * 0.76),
+      yaw - .72 * p.shoulderRoll + look + 0.05 * sin(time * 0.76),
       0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim,
     ),
   )
@@ -342,11 +348,11 @@ function stroke(arm, p) {
     open = 0.55
   } else if (pull) {
     const pullPhase = (f + (s > 0 ? 0.5 : 0)) % 1
-    const draw = flex(pullPhase, .015, .322)
-    const forward = flex(pullPhase, .484, .875)
+    const draw = flex(pullPhase, .012, .317)
+    const forward = flex(pullPhase, .516, .831)
     const extension = 1 - draw + forward
     const recovery = sin(PI * forward)
-    const working = smooth((power - 0.08) / 0.83)
+    const working = Math.max(p.lineTrail, smooth((power - .08) / .83))
     // Keep the current grip through an early reversal. The event changes
     // direction before the hand and shoulders have rotated with it.
     const ascending = p.rope ? p.rope.axis.y > 0 : up
@@ -356,10 +362,10 @@ function stroke(arm, p) {
     // Fold the recovering elbow and feather the palm past the working
     // hand. Let one arm lengthen toward the next catch during the glide.
     hand.copy(s < 0 ? high : resting)
-    hand.lerp(V(s * (.081 + .136 * (1 - extension) + .158 * recovery),
-      -.042 + 1.049 * extension, .105 + .213 * extension - .047 * recovery), working)
-    hand.z += 0.21 * sin(PI * working)
-    stretch = mix(s < 0 ? 1 : 0, extension * 0.92, working)
+    hand.lerp(V(s * (.076 + .142 * (1 - extension) + .109 * recovery),
+      -.097 + 1.26 * extension, .073 + .157 * extension + .057 * recovery), working)
+    hand.z += .12 * sin(PI * working)
+    stretch = mix(s < 0 ? 1 : 0, extension, working)
   } else if (bare) {
     const pullAngle = PI * (p.frog ? flex(f, .002, .354) : flex(f, 0.034, 0.357))
     const recover = p.frog ? flex(f, .393, .685) : flex(f, 0.414, 0.752)
@@ -598,6 +604,12 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const shift = V(-s * 0.068, -0.022, 0.017)
     .applyQuaternion(Spine2.q)
     .multiplyScalar(high)
+  if (p.lineTrail) {
+    // The scapula slides up and forward as the elbow opens. Keep the
+    // opposite hand trailing clear of the turning hip.
+    const glide = p.lengthen * high
+    shift.add(V(0, .028 * glide, .019 * glide).applyQuaternion(Spine2.q))
+  }
   if (p.trim) {
     // Slide the shoulder blade forward along the rib cage on extension
     // and draw it back as the hand loads. The elbow leads the insweep.
@@ -622,12 +634,27 @@ function arms(body, arm, p, correction = null, pass = 0) {
       (1 - tag) *
       (1 - turn)
     : 0
+  if (p.lineTrail && p.rope) {
+    // Follow just inside the cable with the reaching hand, then close on
+    // the planted station below. Compensate for the turning rib cage.
+    const lead = p.rope.lead.clone()
+    lead.x += s * .099
+    lead.z -= .087
+    target.lerp(lead, p.lineTrail * high * high * p.rope.grip)
+  }
   if (hold > 0 && p.rope) {
     const { point, axis, offset } = p.rope
     const station = point.clone().addScaledVector(axis, offset)
-    station.x += s * .094
-    station.z -= .055
+    // Put the cable in the hollow of the closing fingers. Aligning it
+    // with the base of the middle finger put it inside the knuckles.
+    station.x += s * .105
+    station.z -= .0165
     target.lerp(station, hold * p.rope.grip)
+    // Approach from the side of the line, then turn the palm in. On
+    // release, clear the fingertips before drawing the wrist back.
+    const arc = sin(PI * hold) * p.rope.grip
+    target.x += s * .059 * arc
+    target.z += .037 * arc
     pole.lerp(V(s * .71, -.108, -.39), hold)
   }
   // Release early, then decelerate before the torso turns away. A late
@@ -707,7 +734,10 @@ function arms(body, arm, p, correction = null, pass = 0) {
       pole.lerp(V(s * .52, -1, .13), clipGrip)
     }
     target.lerp(aim, pinch)
-    target.z += (clipGrip ? .097 : .153) * sin(PI * pinch)
+    // Keep the equalizing hand on the diver's side of the loaded rope.
+    const nearLine = p.pull && !p.drift && !clipGrip
+    if (!nearLine) target.z += (clipGrip ? .097 : .153) * sin(PI * pinch)
+    if (nearLine) target.x += s * .032 * sin(PI * pinch)
     if (clipGrip && correction) target.add(correction)
   }
   if (doff > 0) {
@@ -769,8 +799,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
   hi.set(origin, humerus)
   // Let go of the float while the forearm still points toward it.
   const resting = smooth((pose - 0.64) / 0.33) * (1 - release) * (s < 0 && !pool && !p.safety ? 1 : 0)
+  const peel = p.pull ? flex(p.f % .5, .199, .257) : 0
   const curl = clamp(
-    grip * 0.96 * (1 - reach) +
+    grip * .96 * (1 - reach) * (1 - peel) +
       pinch * 0.83 +
       doff * 0.68 +
       tag * 0.53 +
@@ -862,7 +893,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const skim = s < 0 && !pool && !p.safety ? Math.max(pulse(p.drift, 0, 0.16, 0.22, 0.58),
     p.duck ? .38 * pulse(p.duck.time, .088, .19, .24, .41) : 0) : 0
   const scoop = p.trim * (0.5 + 0.5 * sin(p.phi - 0.54))
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, hold)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
@@ -920,7 +951,7 @@ const pinchShape = [
     [0.12, -0.86, -0.31],
   ],
 ]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -931,12 +962,17 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
       const bone = chain[k]
       const bend = (0.135 - 0.103 * high + 0.043 * open) * (k + 1) + curl * [0.84, 1.64, 2.16][k]
       // The index leads the reach. The shorter digits keep more curl.
-      const angle = bend + (k + 1) * ((0.025 + i * 0.012) * scoop - (0.18 - i * 0.025) * skim)
+      // The little finger is shorter. Reach around the far side of the
+      // line before curling the tip, instead of closing through the cord.
+      const wrap = hold && i === 4 ? hold * curl * [.59, .60, .13][k] : 0
+      const angle = bend - wrap + (k + 1) * ((0.025 + i * 0.012) * scoop - (0.18 - i * 0.025) * skim)
       const desired = V((i - 2.2) * (0.06 - 0.121 * open), cos(angle), -s * sin(angle))
       if (thumb) {
         desired.set(0.41 - 0.212 * k + 0.28 * open, 1, -s * (0.41 - 0.12 * high))
         desired.x += skim * 0.22
         desired.lerp(V(0.24 - 0.48 * k, 0.84, -s * (0.92 - 0.26 * k)), curl)
+        // Let the line enter the web of the hand before opposing the thumb.
+        if (hold) desired.applyAxisAngle(X, -s * (.34 * hold + .38 * sin(PI * hold)))
         desired.z -= 0.176 * contact
         desired.lerp(V([0.85, 0.67, 0.04][k], [0.36, 0.68, 0.96][k], -s * [0.39, 0.33, 0.21][k]), ok)
       } else if (index) {
@@ -1054,12 +1090,23 @@ export function articulate(body, params) {
     pull: style === 'pull',
   }
   const p: typeof base & {
-    lineTrail?: number, armStroke?: number, frog?: ReturnType<typeof frogPose>
+    lineTrail?: number, shoulderRoll?: number, hipRoll?: number, lengthen?: number, armStroke?: number, frog?: ReturnType<typeof frogPose>
     pivot?: number, gather?: number, fold?: number, unfurl?: number, surge?: number
     trunkPhase?: number, pelvis?: number, bladeLoad?: number, press?: number
     grasp?: number, tubePoint?: T.Vector3
   } = base
-  p.lineTrail = p.pull && !p.drift ? (1 - turn) * (1 - pose) * (1 - entry) * (1 - reach) : 0
+  // Finish the last long reach below the float so the buoy-side arm
+  // can sweep around the tube, whichever hand made the last pull.
+  p.lineTrail = p.pull && !p.drift
+    ? (1 - turn) * (1 - pose) * (1 - entry) * (1 - reach) * (1 - flex(p.arrival, .08, .68)) : 0
+  // Shoulder, rib cage and pelvis share the same hand phase. Ease into
+  // a sustained glide instead of rocking continuously past the catch.
+  const phase = p.f % .5
+  const lead = p.f < .5 ? 1 : -1
+  const lineMotion = p.lineTrail * (1 - p.freefall) * (.42 + .58 * Math.max(p.flow, power))
+  p.shoulderRoll = lineMotion * lead * .36 * (1 - 2 * flex(phase, .064, .375))
+  p.hipRoll = lineMotion * lead * .131 * (1 - 2 * flex(phase, .145, .476))
+  p.lengthen = lineMotion * (1 - pulse(phase, .006, .135, .204, .385))
   // Open water dolphin kick. The chest starts the wave, the pelvis
   // follows and only then does the carbon blade take the full load.
   // Gate the first wave on input, so a passive entry stays quiet.

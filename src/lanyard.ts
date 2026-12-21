@@ -93,7 +93,10 @@ export function lanyard(parent, sheath) {
     // Relax that bow as the athlete pivots around the plate.
     const swim = smooth((dive.d - 1.1) / 1.4) * (smooth(1 - turn / .16) + smooth((turn - .85) / .15))
     const wrap = e.lanyard === 'waist' ? 1.5 * rest - .50 * swim :
-      e.lanyard === 'wrist' ? 1.2 * smooth((horizontal - .73) / .24) * sag + .27 * swim : 0
+      e.lanyard === 'wrist' ? 1.2 * smooth((horizontal - .73) / .24) * sag + .27 * swim :
+      // Lead slack away from the outside ankle before curving to the
+      // slider, so the trailing toes can rotate with the pelvis.
+      e.lanyard === 'ankle' ? .31 * swim : 0
     const chord = r.length()
     const hanging = returning
     const slack = (1 - hanging) * (1 - sag) * Math.min(0.135, 0.19 * chord)

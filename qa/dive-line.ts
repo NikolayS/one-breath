@@ -1,6 +1,6 @@
 // Check the actual flexed mesh, not just the ankle or one tip of the wing.
 import assert from 'node:assert/strict'
-import { Group, InstancedMesh, CylinderGeometry, Matrix4, MeshBasicMaterial, type Mesh } from 'three'
+import { BufferGeometry, Group, InstancedMesh, CylinderGeometry, Matrix4, MeshBasicMaterial, Mesh } from 'three'
 import { cameraScene } from './camera-scene.ts'
 import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
@@ -17,7 +17,7 @@ const marks = new InstancedMesh(new CylinderGeometry(), material, 3)
 line.tape(marks, [5, 20, 35])
 const point = V(), rope = V(), matrix = new Matrix4()
 const fim = new Dive({ code: 'FIM', site: sites[2], target: 40 })
-Object.assign(fim, { phase: 'down', d: 19.5, drive: 1, plantDepth: 19.06 })
+Object.assign(fim, { phase: 'down', d: 19.5, drive: 1, plantDepth: 20 - 1.065 })
 const catchAt = (cycle: number) => {
   fim.cycle = cycle
   line.update(fim, 0, 0, 0, 0, 0)
@@ -35,9 +35,28 @@ const catchAt = (cycle: number) => {
 }
 const idle = catchAt(0), right = catchAt(.15), left = catchAt(.65), release = catchAt(.33)
 assert(right.x < idle.x - .03 && left.x > idle.x + .03)
-assert(right.z > idle.z + .055 && release.z < idle.z - .01)
+assert(right.z > idle.z + .095 && release.z < idle.z - .022)
 assert(right.equals(catchAt(.15)), 'Seeking changed the loaded station')
 assert(idle.equals(catchAt(.49)), 'Line still under load at the next catch')
+
+// The first ascent catch can bend the striped section but must leave
+// the stopper fixed. Its spiral must stay attached on replay seeks too.
+const stripe = new BufferGeometry().setFromPoints([V(.011, -39.125, 0), V(.011, -39.75, 0)])
+line.wrap(new Mesh(stripe, material))
+Object.assign(fim, { phase: 'up', d: 39.8, plantDepth: 39.9 })
+for (const cycle of [.15, .49, .15]) {
+  fim.cycle = cycle
+  line.update(fim, 0, 1, 0, 0, 0)
+  line.draw()
+  const grip = line.sample(39.125, point)
+  if (cycle === .15) assert(grip.z < -.055, 'First ascent pull left the spiral rigid')
+  rope.fromBufferAttribute(stripe.attributes.position, 0)
+  assert(rope.distanceTo(grip) < .01101 && Math.abs(rope.x - grip.x - .011) < .00001)
+  assert.equal(rope.fromBufferAttribute(stripe.attributes.position, 1).z, 0)
+}
+line.update(new Dive({ code: 'CWT', site: sites[2], target: 40 }), 0, 0, 0, 0, 0)
+line.draw()
+assert.equal(line.sample(39.125, point).length(), 39.125, 'Previous grip still bending the line')
 
 let gap = Infinity, projected = Infinity, angle = 0, frames = 0
 const diver = V(), forward = V(), screen = V(), basis = V()
