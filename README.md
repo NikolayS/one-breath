@@ -87,7 +87,7 @@ Open [the local game](http://127.0.0.1:5088/) or [field guide](http://127.0.0.1:
 | `bun run build` | Generates the two browser bundles and updates their cache keys |
 | `bun run check:build` | Verifies the published files match the TypeScript source |
 | `bun run preview` | Serves the [visual review tools](http://127.0.0.1:5091/qa/critique.html) |
-| `bun test` | Runs all 57 gameplay and motion checks |
+| `bun test` | Runs all 58 gameplay and motion checks |
 | `bun run test` | Checks gameplay, scoring, equipment, records and navigation |
 | `bun run motion` | Checks the skeleton, equipment fit, cameras and animation transitions |
 | `bun run offline` | Builds the standalone game in `One-Breath.html` |

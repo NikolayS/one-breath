@@ -10,6 +10,7 @@ suite([
   'pool-motion',
   'pool-deck',
   'rig-audit --strict',
+  'dive-line',
   'rise',
   'emergence',
   'pulls',

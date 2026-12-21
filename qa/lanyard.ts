@@ -80,6 +80,7 @@ function check(d, time, detailed = false) {
     const offset = a.subVectors(mount.position, leg.c)
     assert.ok(Math.abs(offset.dot(along) - .068) < .0001, label)
   }
+  assert.ok(world.diveLine.sample(-ring.position.y, vector).distanceTo(ring.position) < .0001, label + ' off line')
   assert.ok(ring.localToWorld(vector.set(.041,0,0)).distanceTo(path.at(-1)) < .0001, label)
   assert.ok(ring.position.y <= -.59 && ring.position.y >= -d.target + .14, label)
   if (detailed) clearOfBody(label)

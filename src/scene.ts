@@ -13,6 +13,7 @@ import { forestBank } from './bank.ts'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.ts'
 import { flotation } from './buoy.ts'
 import { compactFloat, coreFloat } from './float-fit.ts'
+import { DiveLine } from './dive-line.ts'
 import { lanyard, settleRig } from './lanyard.ts'
 import { clipRadius } from './tether.ts'
 import { waterline, snorkelPose } from './surface.ts'
@@ -88,7 +89,8 @@ function rig(world) {
     black = sea.mat(0x0d1520),
     orange = sea.mat(0xff5527, 0.35, 0.76),
     metal = sea.mat(0x8ca1a4, 1, 0.19)
-  cyl(r, cream, 0, -d.target * 0.5 - 0.414, 0, 0.0105, d.target + 0.89, 0.0105, 10)
+  world.diveLine = new DiveLine(d.target)
+  world.diveLine.mount(r, cream)
   flotation(r, world, black, metal)
   cyl(r, metal, 0, -0.5, 0, 0.033, 0.078)
   // Render all tape of each colour in one draw. Keep the printed
@@ -105,8 +107,7 @@ function rig(world) {
     if (!stations.length) return
     const shape = new T.CylinderGeometry(radius, radius, height, 10)
     const marks = new T.InstancedMesh(shape, material, stations.length)
-    const transform = new T.Matrix4()
-    stations.forEach((depth, i) => marks.setMatrixAt(i, transform.makeTranslation(0, -depth, 0)))
+    world.diveLine.tape(marks, stations)
     r.add(marks)
   }
   tape(small, black, 0.012, 0.03)
@@ -590,6 +591,7 @@ export class DiveScene {
   declare framing?: { free: boolean, yaw: number, pitch: number, orbit: number, zoom: number }
   declare buoy: T.Group
   declare lineGroup: T.Group
+  declare diveLine: DiveLine
   declare plate: T.Object3D
   declare ring: T.Object3D
   declare watch: T.Vector3
@@ -788,9 +790,9 @@ export class DiveScene {
       const seated = d.code === 'VWT' ? 1 - smooth((d.best - d.target + 2.8) / 2.1) : 0
       const lane = d.e.style === 'mono' ? .435 : d.e.style === 'bi'
         ? .375 * (1 - seated * (up ? 1 - smooth(atTurn / .42) : 1)) : 0
-      // Turn the chest toward the rope as the spare hand moves to it.
-      // Fins track outside the line in transit. The last reach brings
-      // both shoulders within arm's length, with the blade trailing.
+      // Calculate the line before orienting the body or solving either hand.
+      if (this.diveLine?.target !== d.target) this.diveLine = new DiveLine(d.target)
+      this.diveLine.update(d, t, u, this.buoy.position.y - .011, pose.reach, pose.eq)
       const square = lane && !d.sled ? pose.reach : 0
       const pullingOff = up && d.tag && d.finnedDepth && atTurn < .9
       // Turn around the support hand. The torso stays close to the
@@ -845,6 +847,12 @@ export class DiveScene {
         root.position.z -= (.054 + lineZ) * square
         root.position.x -= .028 * pivotIn
         root.position.z -= .012 * pivotIn
+        if (up && d.e.style === 'mono') {
+          // Push clear of the weighted end before the first loaded upstroke.
+          // The spiral section below the stopper cannot bow out of the way.
+          const push = smooth((atTurn - .78) / .8) * (1 - smooth((atTurn - 1.8) / 1.2))
+          root.position.z -= .135 * push * smooth((d.d - 2.6) / 2.8)
+        }
       }
       root.rotation.order = 'XYZ'
       // Find the float with the eyes, then bring the right shoulder
@@ -853,13 +861,29 @@ export class DiveScene {
       // Let the hips unwind before the shoulders, clear of the cable.
       const hips = .43 * square * smooth((square - .08) / .92) * (up ? 1 - smooth(atTurn / .46) : 1)
       pose.coil = .67 * square - hips + .23 * pivotIn
-      const heading = .012 * air - .19 * settle - hips
+      // Once clear of the buoy, face the line through the entire descent,
+      // including trim kicks. Rotate around the long axis so the wide blade
+      // sweeps in a radial plane. Hand off to the planted shoulder at the tag.
+      const straight = up
+        ? 1 - smooth(atTurn / .69) + smooth((atTurn - 1.35) / 1.65) * smooth((d.d - 4.6) / 4.1)
+        : 1
+      const align = d.e.style === 'mono' && !d.drift
+        ? smooth((d.d - 1.6) / 2.8) * (1 - square) * straight * (1 - outside) : 0
+      let heading = .012 * air - .19 * settle - hips
+      if (align) {
+        const line = this.diveLine.sample(d.d, V()).add(this.lineGroup.position)
+        heading += align * Math.atan2(line.x - root.position.x, abs(root.position.z - line.z))
+      }
       if (up) {
         if (pullingOff) pose.lineHold = Math.max(plant, pose.reach)
         pose.glance = -.34 * settle
         pose.arrival = near
       }
-      root.rotation.set(mix(tilt, -.036, rising), heading, .024 * sin(t * .76) + .08 * settle)
+      // Lead the pivot with the shoulder and bank the trailing wing
+      // outboard before it passes the line, even on an early reversal.
+      const bank = d.e.style === 'mono' && up
+        ? .073 * smooth(atTurn / .27) * (1 - smooth((atTurn - .31) / .55)) : 0
+      root.rotation.set(mix(tilt, -.036, rising), heading, bank + .024 * sin(t * .76) * (1 - align) + .08 * settle)
       if (duck && duck.time < .86) {
         duck.vertical = V(0,1,0).applyQuaternion(root.quaternion.clone().invert())
         duck.height = root.position.y - swell(root.position.x, root.position.z)
@@ -901,7 +925,7 @@ export class DiveScene {
         // in world space so bobbing and compression can't slide the grip.
         const gap = Math.max(0, d.target - d.d)
         const station = pose.lineHold != null ? -d.target - .44 : -d.d - .44 - .18 * Math.tanh(gap / .18)
-        pose.brace = root.worldToLocal(V(0, station, -.49))
+        pose.brace = root.worldToLocal(this.diveLine.sample(-station, V()).add(this.lineGroup.position))
         pose.braceAxis = V(0, -1, 0).applyQuaternion(root.quaternion.clone().invert())
       }
     }
@@ -916,14 +940,11 @@ export class DiveScene {
       const inverse = root.quaternion.clone().invert()
       const axis = V(0, 1, 0).applyQuaternion(inverse)
       if (abs(axis.y) > 0.56) {
-        // With little upward momentum after a turn the reachable station
-        // is closer. Keep it fixed for the duration of each grip.
-        const plant = d.plantDepth ?? d.d
-        const reach = .94 - .124 * smooth((plant - d.target + 1.25) / 1.05)
+        const contact = this.diveLine.sample(this.diveLine.station, V()).add(this.lineGroup.position)
         pose.rope = {
           axis,
-          point: V(-root.position.x, 0, -0.49 - root.position.z).applyQuaternion(inverse),
-          offset: -plant + mix(-.94, reach, u) - root.position.y,
+          point: V(contact.x - root.position.x, 0, contact.z - root.position.z).applyQuaternion(inverse),
+          offset: contact.y - root.position.y,
           grip: smooth((abs(axis.y) - 0.56) / 0.42) * (1 - smooth((Math.abs(root.position.x)-.09)/.38)),
         }
       }
@@ -958,22 +979,30 @@ export class DiveScene {
       root.localToWorld(this.palm.copy(arm.fingers[2][1].pos))
       // The equipment close-up omits the foreground line and its fittings.
       this.lineGroup.visible = !this.followFin
+      if (this.lineGroup.visible) {
+        if (!d.drift && body.monoRoot.visible) this.diveLine.passBlade(body.mono.object, this.lineGroup.position)
+        this.diveLine.draw()
+      }
       this.cord.visible = this.ring.visible = !this.followFin && !!body.linePoint
       if (this.cord.visible) {
         const eye = body.lineFittings[body.linePoint].eye
-        this.cord.follow(eye, this.ring, d, up ? u : 0, rest)
+        this.cord.follow(eye, this.ring, d, up ? u : 0, rest, this.diveLine)
       }
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
       if (d.tag) carryTag(this.returnTag, body, atTurn)
       this.plate.visible = depth > d.target - 13
-      for (let l of this.labels) l.visible = abs(depth + l.position.y) < 6
-      if (this.sled)
-        this.sled.position.y =
-          -(d.code === 'VWT' && up ? d.best : d.d) - 0.46 + (d.code === 'VWT' ? 0 : 0.61 * u)
+      for (const l of this.labels) {
+        l.visible = abs(depth + l.position.y) < 6
+        if (l.visible) this.diveLine.sample(-l.position.y, l.position).z -= .108
+      }
+      if (this.sled) {
+        const station = (d.code === 'VWT' && up ? d.best : d.d) + .46 - (d.code === 'VWT' ? 0 : .61 * u)
+        this.diveLine.sample(station, this.sled.position)
+      }
       if (this.bag) {
         this.bag.visible = up
-        this.bag.position.y = -d.d + 1.5
+        this.diveLine.sample(d.d - 1.5, this.bag.position)
       }
       this.steve?.(t,depth)
       if (this.bank) this.bank.visible = depth < 8
@@ -1118,6 +1147,10 @@ export class DiveScene {
       const noFins = d.code === 'CNF'
       const plateAngle = noFins ? .79 : d.site.id === 1 && acrossLine ? mix(-.42, -.035, smooth((depth - 37) / 15))
         : acrossLine ? -.42 : .1
+      // Look across the blade's sweep. Looking along it projects the wing
+      // over the rope even when they are well separated in world space.
+      const alongLine = profile && up ? smooth((atTurn - .43) / 2.04) : 0
+      const diveBearing = mix(mix(-.54, Math.min(plateAngle, -.24), reveal), .54, alongLine)
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
         : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile,
@@ -1127,7 +1160,8 @@ export class DiveScene {
       const approachView = water.approach
       const nearEnd = pool ? smooth((Math.abs(root.position.z) - 19) / 4) : 0
       const deckView = mix(az, -.27 * Math.sign(root.position.z), nearEnd)
-      const start = pool ? mix(deckView, (d.laps % 2 ? -1 : 1) * .32, water.launch) : az
+      const start = pool ? mix(deckView, (d.laps % 2 ? -1 : 1) * .32, water.launch)
+        : profile ? mix(az, diveBearing + autoArc, smooth((d.t - 1.45) / 1.23)) : az
       const base = mix(start, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const bearing = base - this.yaw

@@ -52,7 +52,7 @@ for (const [code, id, target] of cases) {
   let older = current.slice()
   const stamp = (t) => t < movie.finish ? t.toFixed(3) : '+' + (t - movie.finish).toFixed(3)
   const hits = new Map()
-  const point = V()
+  const point = V(), centre = V()
   let nearest = Infinity,
     nearestAt,
     collisions = 0,
@@ -92,17 +92,17 @@ for (const [code, id, target] of cases) {
     prev = current
     current = tmp
 
-    // Sample the full front sheet in world space. A vertex inside the
-    // line confirms a collision, but this is not an exact triangle test.
+    // Measure both faces and the edge rails against the animated line.
     if (code === 'CWT') {
-      const blade = w.player.mono.object
-      const pos = blade.geometry.attributes.position
-      const rope = w.lineGroup.position
       let distance = Infinity
-      for (let i = 0; i < pos.count; i++) {
-        point.fromBufferAttribute(pos, i).applyMatrix4(blade.matrixWorld)
-        if (point.y > 0 || point.y < -target - 0.859) continue
-        distance = Math.min(distance, (point.x - rope.x) ** 2 + (point.z - rope.z) ** 2)
+      for (const piece of w.player.mono.flexible) {
+        const pos = piece.geometry.attributes.position
+        for (let i = 0; i < pos.count; i++) {
+          point.fromBufferAttribute(pos, i).applyMatrix4(w.player.mono.object.matrixWorld)
+          if (point.y > 0 || point.y < -target - 1) continue
+          w.diveLine.sample(-point.y, centre).add(w.lineGroup.position)
+          distance = Math.min(distance, (point.x - centre.x) ** 2 + (point.z - centre.z) ** 2)
+        }
       }
       if (distance < ropeRadius ** 2) collisions++
       if (distance < nearest) {

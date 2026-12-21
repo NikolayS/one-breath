@@ -10,7 +10,7 @@ import { V } from '../src/ocean.ts'
 
 const deg = 180 / Math.PI
 let runs = 0, maxBody = 0, maxStep = 0, minGap = Infinity
-const point = V()
+const point = V(), centre = V()
 function check(code, id, target, view, yaw = 0, phone = false, center = false, hz = 60) {
   const label = [code, id, target, view, yaw, phone, center, hz].join('/')
   const perks = phone ? { buoyModel: 2 } : {}
@@ -80,7 +80,8 @@ function check(code, id, target, view, yaw = 0, phone = false, center = false, h
         for (let i = 0; i < pos.count; i++) {
           point.fromBufferAttribute(pos, i).applyMatrix4(blade.matrixWorld)
           if (point.y < -target - .86 || point.y > 0) continue
-          const gap = Math.hypot(point.x, point.z - w.lineGroup.position.z) - .033
+          w.diveLine.sample(-point.y, centre).add(w.lineGroup.position)
+          const gap = point.distanceTo(centre) - .033
           minGap = Math.min(minGap, gap)
           assert(gap > 0, label + ' blade touched the line at frame ' + frame)
         }

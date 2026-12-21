@@ -46,7 +46,12 @@ function draw(s, i) {
   w.time = s.t
   w.render(0)
   const arm = w.player.arms[i]
-  return w.player.root.localToWorld(arm.fingers[2][0].pos.clone())
+  // Measure slip relative to the same material point on the moving rope.
+  const hand = w.player.root.localToWorld(arm.fingers[2][0].pos.clone())
+  const line = w.diveLine.sample(-hand.y, hand.clone())
+  hand.x -= line.x
+  hand.z -= line.z
+  return hand
 }
 const stations = []
 for (let n = 0; n < 4; n++) {

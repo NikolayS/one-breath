@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { DiveLine } from './dive-line.ts'
 import { V, mesh } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { clipRadius, stopOffset, cableSpan } from './tether.ts'
@@ -53,21 +54,27 @@ export function lanyard(parent, sheath) {
     const angle = (2 * Math.PI * i) / sides
     return [Math.cos(angle), Math.sin(angle)]
   })
-  cord.follow = (eye, slider, dive, turn, rest) => {
+  cord.follow = (eye, slider, dive, turn, rest, line: DiveLine) => {
     const { target, e } = dive
     eye.getWorldPosition(a)
     // The clip can trail a backslide even during ascent. Beside the plate
     // it settles on the stopper as the cuff sinks through the slack.
-    const horizontal = Math.hypot(a.x, a.z + .49)
-    const load = smooth((-a.y - .55) / 1.3) * (1 - smooth((horizontal - .55) / .45))
-    const span = cableSpan(dive.rig.length, horizontal)
     const returning = smooth((turn - .65) / .35) * smooth((dive.d - 1.25) / 1.6)
     const reverse = smooth((dive.v - .04) / .63) * smooth((target - dive.d - .5) / 2)
-    const trail = mix(.72 * (1 - 2 * turn), span * (1.98 * reverse - .99), returning)
-    const height = clamp(a.y + .17 * (1 - load) + trail * load, -target + stopOffset, -.59)
-    slider.position.y = height
-    slider.rotation.y = -Math.atan2(a.z + .49, a.x)
-    b.set(0, height, -.49)
+    // The slider trails the cuff. Re-evaluate lateral separation at the
+    // trailing station so a moving rope does not stretch the cable.
+    let height = a.y, horizontal = 0
+    for (let i = 0; i < 3; i++) {
+      line.sample(-height, b)
+      horizontal = Math.hypot(a.x - b.x, a.z + .49 - b.z)
+      const load = smooth((-a.y - .55) / 1.3) * (1 - smooth((horizontal - .55) / .45))
+      const span = cableSpan(dive.rig.length, horizontal)
+      const trail = mix(.72 * (1 - 2 * turn), span * (1.98 * reverse - .99), returning)
+      height = clamp(a.y + .17 * (1 - load) + trail * load, -target + stopOffset, -.59)
+    }
+    line.sample(-height, slider.position)
+    b.copy(slider.position).z -= .49
+    slider.rotation.y = -Math.atan2(a.z - b.z, a.x - b.x)
     r.subVectors(b, a)
     const sag = smooth((a.y + 0.57) / 0.5)
     // As the resting hand releases and sweeps across the rim, let
