@@ -642,10 +642,8 @@ function setup(first = true, previousTarget = null) {
     if (code === c.code) return
     c.code = code
     if (!!events[c.code].pool !== s.pool) c.site = s.pool ? 0 : 4
-    if (!e.pool && !events[code].pool) {
-      const [lo, hi] = range(code, s.limit)
-      c.target = Math.max(lo, Math.min(c.target, hi))
-    } else c.target = trainingGoal(state.training, c.code, sites[c.site])
+    // A deep monofin announcement is not a starting point for a new style.
+    c.target = trainingGoal(state.training, c.code, sites[c.site])
     setup(false)
   }
   $('#discipline').onchange = ev => chooseDiscipline(ev.target.value)
@@ -1032,7 +1030,7 @@ const controls = [
   ],
   [
     'Endurance',
-    'Your diver starts at level 1. Open Logbook → Training for game goals. White cards build endurance and technique in that discipline. Longer targets stay selectable, even when they exceed your diver’s current ability.',
+    'Endurance carries across disciplines. Each has its own technique and personal best. Going beyond your current range costs extra reserve. Open Logbook → Training and choose 3D to compare your strokes.',
   ],
   [
     'Reserve',
@@ -2057,7 +2055,7 @@ function drawHud() {
   }
   if (ready && !away) {
     const goal = trainingGoal(state.training, d.code, d.site)
-    if (d.target > goal) hint = 'Above level ' + d.fitness.level + ' goal · Choose ' +
+    if (d.target > goal) hint = 'Above your ' + d.code + ' goal · Choose ' +
       pretty(d.code, goal) + ' in ' + (pool ? 'Dive & gear' : 'Depth & gear') + '.'
   }
   if (away) {
@@ -2371,7 +2369,7 @@ function recordDive() {
     fillDepth: d.fillDepth,
     fillStop: d.fillStop,
     trace: d.trace,
-    cost: { depth: d.depthCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime,
+    cost: { depth: d.depthCost, range: d.rangeCost, work: d.strokeCost, strain: d.strainCost, blocked: d.blockedTime,
       deep: d.deepCost, delay: d.deepDelay, grip: d.braceCost, atPlate: d.atPlateTime },
     splits: d.splits,
     reason: d.reason,
@@ -2431,9 +2429,11 @@ function graph(l) {
       line + '"/></svg></div>'
   }
   const cost = l.cost
-  const spent = cost && (cost.work > 0 || cost.blocked > 0 || cost.depth > 0 || cost.deep > 0)
-    ? '<small class="costNote">Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts' +
+  const spent = cost && (cost.work > 0 || cost.blocked > 0 || cost.depth > 0 || cost.deep > 0 || cost.range > .01)
+    ? '<small class="costNote">' +
+      (l.code === 'STA' ? 'Static reserve' : 'Reserve spent on strokes · ' + cost.work.toFixed(1) + ' pts') +
       (cost.depth > 0 ? '<br>Depth cost · ' + cost.depth.toFixed(1) + ' pts' : '') +
+      (cost.range > .01 ? '<br>Beyond your ' + l.code + ' range · ' + cost.range.toFixed(1) + ' pts' : '') +
       (cost.grip > .01 ? '<br>Line grip · ' + cost.atPlate.toFixed(1) + ' s &nbsp; Hold cost · ' +
         cost.grip.toFixed(2) + ' pts' : '') +
       (cost.deep > .01 ? '<br>Deep delay · ' + cost.delay.toFixed(1) + ' s &nbsp; Extra strain · ' +
@@ -2997,6 +2997,7 @@ function navigate(a, b?) {
   if (a === 'guide') return field(b || 'Play')
 }
 function more(a, b) {
+  if (a === 'technique') return review(null, false, state.site, null, { technique: b })
   if (a === 'lungSize') {
     const keep = page.scrollTop
     state.training.lungs = lungSize(Number(b) / 10)
@@ -3404,12 +3405,13 @@ function field(t) {
   if (t === 'Surface interval') showJoke()
 }
 
-async function review(log, previewSite: boolean | string = false, siteId = state.site, fin = null, { broadcast = false, ascent = undefined } = {}) {
+async function review(log, previewSite: boolean | string = false, siteId = state.site, fin = null, { broadcast = false, ascent = undefined, technique = undefined } = {}) {
   const finishPreview = previewSite === 'finish'
   const returnToDetail = previewSite && modal === 'siteInfo'
   if (reviewing) return
   if (inplay) leave(true)
   else close()
+  if (technique) share('technique', technique)
   if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, ascent || siteId)
   const returnTo = screen,
     scroll = page.scrollTop
@@ -3429,6 +3431,11 @@ async function review(log, previewSite: boolean | string = false, siteId = state
     if (fin) {
       page.scrollTop = scroll
       product(fin.id)
+    } else if (technique) {
+      returnToPage(['log', 'Training'])
+      logbook('Training')
+      page.scrollTop = scroll
+      page.querySelector('[data-do="technique.' + technique + '"]')?.focus({ preventScroll: true })
     } else if (log) {
       returnToPage(['log', returnTo === 'log' ? tab : 'Recent'])
       logbook(returnTo === 'log' ? tab : 'Recent')
@@ -3446,7 +3453,11 @@ async function review(log, previewSite: boolean | string = false, siteId = state
   }
   try {
     activateAudio()
-    const { playFilm, demo, ascentDemo } = await import('./film.ts')
+    const { playFilm, demo, ascentDemo, techniqueDemo } = await import('./film.ts')
+    if (technique) {
+      stopBroadcast = playFilm(game, state, techniqueDemo(technique, state.training), back, bindSound)
+      return
+    }
     if (ascent) {
       stopBroadcast = playFilm(game, state, ascentDemo(ascent), back, bindSound)
       return
@@ -3971,6 +3982,7 @@ async function followLink() {
       return conditions(option)
     }
     if (page === 'preview' || page === 'finish') return review(null, page, option)
+    if (page === 'technique') return review(null, false, state.site, null, { technique: option })
     if (page === 'ascent') return review(null, page, option.site, null, { ascent: option })
     if (page === 'surface' || page === 'float') {
       if (page === 'surface' && option?.code) {

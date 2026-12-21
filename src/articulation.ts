@@ -144,6 +144,26 @@ function lowerBody(body, p) {
       hang * (.194 + .06 * sin(time * .93)) +
       0.83 * turn + .56 * p.fold +
       (p.duck ? 0.026 : 0.24) * entry
+    // Less experienced swimmers drive more of a fin stroke from the knees.
+    // As the wave moves to the hips the two fin tips trace a narrower path.
+    if (p.learning) {
+      const trim = p.learning * (1 - fin)
+      if (shod) {
+        const pedal = p.learning * fin * (.5 + .5 * sin(ph + .75))
+        knee += (mono ? .245 : .32) * pedal + (.105 + .105 * p.rideBlend) * trim
+        hip += .12 * pedal + .035 * trim
+      } else if (bare) {
+        const heels = p.learning * (1 - (frog?.heel ?? recovery))
+        knee += .17 * heels
+        hip += .044 * heels
+      } else {
+        // The free leg trails a little lower until the line pull or
+        // assisted ride settles. Keep the ankle cuff on its normal side.
+        const settle = .5 + .5 * sin(time * 1.9 + s)
+        knee += trim * (.115 + .093 * settle)
+        hip += trim * (.038 + .05 * settle)
+      }
+    }
     // Ease into a straight leg without snapping or hyperextending the knee.
     if (trail) knee = .025 + .016 * Math.log1p(Math.exp((knee - .025) / .016))
     const a = p.lane
@@ -165,7 +185,8 @@ function lowerBody(body, p) {
       (mono ? -0.055 : bifins ? 0.017 : -0.015 + .012 * trail * sin(follow - 1.14) * power) +
       sweep * 0.39 + (frog ? frog.knee - .022 : 0) + (mono ? 0 : 0.062 * pose + 0.028 * turn)
     const hipPos = hi.start.clone().applyQuaternion(hips.q).add(center)
-    const d = V(s * sin(spread), -cos(hip) * cos(spread), sin(hip) * cos(spread))
+    const width = spread + (mono ? 0 : p.learning * (bare ? .061 : .042 + .048 * p.rideBlend))
+    const d = V(s * sin(width), -cos(hip) * cos(width), sin(hip) * cos(width))
     if (trail) d.applyAxisAngle(Y, p.hipRoll)
     const thigh = align(hi.unit, d)
     hi.set(hipPos, thigh)
@@ -343,7 +364,9 @@ function stroke(arm, p) {
     open = 0,
     sweep = 0
   if (style === 'static') {
-    hand.set(s * (0.77 + 0.025 * sin(time * 0.6)), 0.602 + 0.049 * sin(time * 0.45), 0.164)
+    const shift = p.learning * sin(1.66 * time + .67 * s)
+    hand.set(s * (.77 + .025 * sin(time * .6) - .095 * p.learning),
+      .602 + .049 * sin(time * .45) + .049 * shift, .164 + .08 * shift)
     stretch = 0.47
     open = 0.55
   } else if (pull) {
@@ -410,6 +433,12 @@ function stroke(arm, p) {
     sweep = sin(pullAngle) * effort
     open = 0.31 * effort * arc
   } else hand.lerp(high, stretch)
+  // Hands converge progressively in a streamlined glide. Leave the
+  // line grip, mask, and wall contacts to their dedicated constraints.
+  if (p.learning && (bare || mono || style === 'bi')) {
+    hand.x += s * .092 * p.learning * stretch
+    hand.y -= .032 * p.learning * stretch
+  }
   if (p.freefall) {
     const rest = p.freefall
     // Fold in front of the ribs on the way down. The elbows follow the
@@ -638,7 +667,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Follow just inside the cable with the reaching hand, then close on
     // the planted station below. Compensate for the turning rib cage.
     const lead = p.rope.lead.clone()
-    lead.x += s * .099
+    const shorten = p.learning * (1 - hold) ** 2
+    lead.y -= .072 * shorten
+    lead.x += s * (.099 + .044 * shorten)
     lead.z -= .087
     target.lerp(lead, p.lineTrail * high * high * p.rope.grip)
   }
@@ -1033,6 +1064,7 @@ export function articulate(body, params) {
     style,
     lane: params.lane,
     finnedDepth: params.finnedDepth,
+    learning: params.learning || 0,
     coil: params.coil || 0,
     supportLoad: params.supportLoad || 0,
     contraction: params.contraction || 0,
@@ -1104,9 +1136,9 @@ export function articulate(body, params) {
   const phase = p.f % .5
   const lead = p.f < .5 ? 1 : -1
   const lineMotion = p.lineTrail * (1 - p.freefall) * (.42 + .58 * Math.max(p.flow, power))
-  p.shoulderRoll = lineMotion * lead * .36 * (1 - 2 * flex(phase, .064, .375))
-  p.hipRoll = lineMotion * lead * .131 * (1 - 2 * flex(phase, .145, .476))
-  p.lengthen = lineMotion * (1 - pulse(phase, .006, .135, .204, .385))
+  p.shoulderRoll = lineMotion * lead * (.36 - .116 * p.learning) * (1 - 2 * flex(phase, .064, .375))
+  p.hipRoll = lineMotion * lead * (.131 - .069 * p.learning) * (1 - 2 * flex(phase, .145, .476))
+  p.lengthen = lineMotion * (1 - .44 * p.learning) * (1 - pulse(phase, .006, .135, .204, .385))
   // Open water dolphin kick. The chest starts the wave, the pelvis
   // follows and only then does the carbon blade take the full load.
   // Gate the first wave on input, so a passive entry stays quiet.
@@ -1137,8 +1169,8 @@ export function articulate(body, params) {
   const start = p.duck?.time ?? 3
   p.surge = swimming ? (1 - pose) * (1 - reach) * (1 - turn) : 0
   p.trunkPhase = p.phi + p.surge * (.135 * sin(p.phi + .61) - .36 * anticipation)
-  p.pelvis = p.wave * (1 + .15 * p.surge) + anticipation * .92 * flex(start, 1.71, 2.16)
-  p.wave = p.wave * (1 + .22 * p.surge) + anticipation * .99
+  p.pelvis = p.wave * (1 - .32 * p.learning) * (1 + .15 * p.surge) + anticipation * .92 * flex(start, 1.71, 2.16)
+  p.wave = p.wave * (1 - .21 * p.learning) * (1 + .22 * p.surge) + anticipation * .99
   p.bladeLoad = swimming && p.duck ? 1 - .58 * (1 - flex(start, 2.09, 2.53)) * p.duck.blend : 1
   p.press = p.drift ? p.trim * pulse(p.f, .09, .29, .4, .6) : 0
   body.suit.uniforms.cheek.value = params.cheek || 0

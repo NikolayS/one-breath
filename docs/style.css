@@ -5339,6 +5339,52 @@ header nav [data-do="shop"].active:after { content:none }
   .levelPanel h2 { font-size:31px }
 }
 .trainingGrid section > small { display:block; margin:4px 0 12px }
+.eventPractice {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  border-top:1px solid #badde327; column-gap:12px
+}
+.eventPractice .skillRow { border:0; gap:9px; font-size:15px; min-height:68px; white-space:nowrap }
+.eventPractice .skillRow small { font-variant-numeric:tabular-nums }
+.eventPractice .skillRow:hover b:first-child { color:var(--aqua) }
+.formWatch {
+  color:var(--aqua); font-weight:750; border-radius:11px; font-size:13px;
+  width:44px; height:42px; background:#67efdf10; border:1px solid #67efdf55
+}
+.formWatch:hover { background:#67efdf28 }
+.formChoices {
+  display:grid; grid-template-columns:repeat(3,1fr); border-radius:13px; padding:3px;
+  background:#041324bf; border:1px solid #9ee9f52e
+}
+.formChoices button { font-size:14px; color:#d8f8ff; border-radius:10px; min-height:40px; font-weight:670 }
+.film .formChoices button[aria-pressed=true] { background:var(--aqua); color:#03222e }
+#formReadout {
+  position:absolute; top:max(93px,14%); left:50%; transform:translateX(-50%);
+  color:#d4fff9; background:#021827b8; border:1px solid #ace8ff30;
+  font-size:clamp(12px,1.25vw,15px); border-radius:22px; padding:8px 14px;
+  font-weight:650; font-variant-numeric:tabular-nums; white-space:pre
+}
+.airing #formReadout { display:none }
+@media(orientation:landscape) {
+  #formReadout { left:var(--g); transform:none; top:clamp(72px,13vh,132px) }
+}
+.formCue { margin:9px 0 13px; color:#e3f6fe; font-size:14px; text-align:center }
+@media(max-width:540px){
+  .formChoices button { font-size:13px; padding:0 3px }
+  .formCue { font-size:13px; margin:7px 0 8px }
+  .film .scrub:has(.formChoices) { bottom:max(12px,env(safe-area-inset-bottom)) }
+  .formCue + .spread { display:none }
+}
+@media(min-width:760px) and (orientation:landscape), (max-height:540px) and (orientation:landscape){
+  .film .scrub:has(.formChoices) { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; width:min(96vw,860px) }
+  .formChoices { grid-row:1; align-self:center }
+  .formCue { grid-area:2 / 1; margin:8px 0 0; font-size:13px; align-self:center }
+  .formCue + .spread { display:none }
+  .film .scrub:has(.formChoices) input { margin:0 0 6px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .formChoices { grid-row:1/3 }
+  .formCue { display:none }
+}
 .skillRow {
   width:100%; display:grid; grid-template-columns:auto 1fr auto; gap:18px; align-items:center;
   text-align:left; padding:14px 0; border-top:1px solid #badde327; font-size:16px

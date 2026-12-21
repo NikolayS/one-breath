@@ -294,7 +294,9 @@ export class Dive {
   declare eqLimit: number
   declare reserveScale: number
   declare technique: number
+  form = 1
   declare depthCost: number
+  rangeCost = 0
   declare e: Discipline
   declare code: string
   declare target: number
@@ -437,6 +439,7 @@ export class Dive {
     this.eqLimit = this.breath?.eqLimit ?? 4.2
     this.reserveScale = this.fitness?.cost ?? 1
     this.technique = this.fitness?.technique ?? 0
+    this.form = this.fitness?.technique ?? 1
     this.depthCost = 0
     this.e = events[code]
     this.code = code
@@ -913,6 +916,17 @@ export class Dive {
     return this.haze >= .001 || this.deepStrain >= .001
       ? [Math.round(this.haze * 1000), Math.round(this.deepStrain * 1000)] : []
   }
+  // Charge only new metres (or seconds in static). The gradual ramp
+  // leaves room to set a new best. Fixed races use their own recovery.
+  private rangeEffort(from: number, to: number) {
+    const f = this.fitness
+    if (!f?.unfamiliar || to <= from || to <= f.familiar) return 0
+    const ramp = this.sta ? 30 : this.pool ? 25 : 10
+    const rate = this.sta ? .21 : this.pool ? .64 : 1.5
+    const cost = (to - from) * rate * f.unfamiliar * smooth(((from + to) / 2 - f.familiar) / ramp)
+    this.rangeCost += cost * this.reserveScale
+    return cost
+  }
   tick(dt: number, held: boolean, sustained = held) {
     if (this.finished || this.phase === 'ready') return
     this.elapsed += dt
@@ -1111,7 +1125,9 @@ export class Dive {
           this.cue('warning')
         }
       }
-      this.burn = (good ? 0.125 : 0.36) * (1 - (this.gear.eff || 0)) * this.reserveScale * (1 - 0.08 * this.technique)
+      const focus = (good ? .125 : .36) * (1 - (this.gear.eff || 0)) * (1 - .08 * this.technique)
+      const extra = this.rangeEffort(this.t - dt, Math.min(this.t, this.target))
+      this.burn = (focus + (dt > 0 ? extra / dt : 0)) * this.reserveScale
       this.energy -= dt * this.burn
       updateVitals(this, dt, 0)
       if (this.t >= this.target) {
@@ -1119,7 +1135,7 @@ export class Dive {
         this.surface()
       }
     } else {
-      const previousDepth = this.peakDepth
+      const previous = this.pool ? this.d : this.peakDepth
       this.motion(dt, motor, kick)
       if (this.finished) return
       if (!this.pool) this.peakDepth = Math.max(this.peakDepth, this.d)
@@ -1155,14 +1171,15 @@ export class Dive {
         // The new depth cost follows the metres actually gained. It applies
         // to freefall, sleds and slipping past a tag. Revisiting the same
         // depth never incurs another charge or increases the scored result.
-        const descent = this.fitness ? 0.30 * (this.peakDepth - previousDepth) : 0
+        const extra = this.rangeEffort(previous, this.pool ? this.d : this.peakDepth)
+        const descent = this.fitness && !this.pool ? .30 * (this.peakDepth - previous) : 0
         this.depthCost += descent * this.reserveScale
         this.strainCost += dt * strain * this.reserveScale
         this.deepCost += dt * delay * this.reserveScale
         this.braceCost += dt * grip * this.reserveScale
         if (!this.automatic) this.strokeCost += dt * (drain - base) * scale * this.reserveScale
         this.burn = (drain * scale + strain + delay + grip + 0.22 * (this.lane?.penalty || 0) +
-          (dt > 0 ? descent / dt : 0)) * this.reserveScale
+          (dt > 0 ? (descent + extra) / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
         if (!pushing && (this.lineGlide || (power < 0.18 && Math.abs(this.v) > 0.46))) this.glide += dt
       }

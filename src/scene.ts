@@ -577,6 +577,7 @@ export class DiveScene {
   declare escortView: T.Frustum
   declare escortBounds: T.Sphere
   declare escortMatrix: T.Matrix4
+  formStudy = false
   declare player: Athlete
   declare returnTag: T.Group
   declare parked: ReturnType<typeof stowFins>
@@ -1206,7 +1207,10 @@ export class DiveScene {
       const distance =
         (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - .37 * immersion - 0.31 * approach + 1.82 * slip) *
         this.distance * (1 + .076 * sweep) *
+        (this.formStudy && !chase && !pool && !portrait ? (this.h <= 540 ? 1.13 : 1.05) : 1) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
+      // Leave room for the technique comparison panel below the feet.
+      if (this.formStudy && !chase && !pool) target.y -= distance * (portrait ? .067 : this.h <= 540 ? .066 : .037)
       let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(
         target,
       )

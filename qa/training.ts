@@ -4,7 +4,7 @@ import { sites, tour } from '../src/world.ts'
 import { buy, fresh, gear, loadout, slots } from '../src/equipment.ts'
 import { restoreProfile, saveProfile } from '../src/profile.ts'
 import { SurfacePlan } from '../src/at-buoy.ts'
-import { fitness, goalFor, cardXP, settleTraining, trainingProfile } from '../src/training.ts'
+import { eliteProfile, fitness, goalFor, cardXP, settleTraining, trainingProfile } from '../src/training.ts'
 import { trainingGoal, trainingBoard } from '../src/training-view.ts'
 
 const base = fresh()
@@ -49,7 +49,7 @@ assert.deepEqual(restored.completed, old.completed)
 assert.deepEqual(restored.equipped, old.equipped)
 assert.equal(restored.credits, old.credits)
 assert.deepEqual([restored.mode, restored.tour, restored.target, restored.training.xp], ['Training', -1, 10, 0])
-assert.deepEqual(trainingProfile({ xp: -1, practice: { CWT: Infinity, fake: 50 } }), { xp: 0, practice: { CWT: 0 }, lungs: 6.2 })
+assert.deepEqual(trainingProfile({ xp: -1, practice: { CWT: Infinity, fake: 50 } }), { xp: 0, practice: { CWT: 0 }, best: {}, lungs: 6.2 })
 
 // Same 90 m target as the reported issue. No live mode, venue refit,
 // automatic EQ, sled or previous top-end kit confers endurance.
@@ -114,7 +114,9 @@ const elite = play('CWTB', 90, player.training, { coast: true })
 assert(elite.bottom < 65 && elite.d.card === 'white' && elite.d.energy < 30)
 assert.equal(settle(elite.d).gain, 0)
 const untrained = play('CWTB', 90, trainingProfile({ xp: 1100 }), { coast: true })
-assert(untrained.d.strokeCost > elite.d.strokeCost && elite.d.energy > untrained.d.energy)
+assert(untrained.d.blackout && !untrained.d.tag && untrained.d.rangeCost > 0)
+const equalDistance = play('CWTB', 15, trainingProfile({ xp: 1100 }), { coast: true })
+assert(equalDistance.d.strokeCost > play('CWTB', 15, player.training, { coast: true }).d.strokeCost)
 
 // Every venue permits a beginner goal, and every discipline can still
 // reach its game ceiling with practice and upgraded equipment.
@@ -126,7 +128,7 @@ for (const [code, e] of Object.entries(events)) {
     assert.equal(d.card, 'white', code + ' beginner at ' + site.name)
     starts++
   }
-  const trained = trainingProfile({ xp: 1100, practice: { [code]: 300 } })
+  const trained = eliteProfile(code)
   const max = range(code, sites[0].limit)[1]
   const { d } = play(code, max, trained, { kit: full, coast: true })
   assert.equal(d.card, 'white', code + ' maximum')
@@ -142,3 +144,87 @@ for (const code of ['DYN','DYNB','DNF']) {
   }
 }
 console.log('PASS · ' + starts + ' beginner goals, 84 novice 90 m attempts, 22-card career, 15 maxima, 1326 pool plans and save migration')
+
+// Reproduce a returning monofin specialist. Old white cards are the
+// migration source even after the browser discarded their 3D recordings.
+const migrated = restoreProfile(fresh(), {
+  ...full, code: 'CWT', target: 125,
+  training: { xp: 1100, practice: { CWT: 300, FIM: 300 }, lungs: 7 },
+  logs: [
+    { code: 'CWT', card: 'white', result: 125, training: {} },
+    { code: 'FIM', card: 'white', target: 20, result: 20, training: {} },
+    { code: 'FIM', card: 'yellow', target: 125, result: 100, training: {} },
+    { code: 'FIM', card: 'red', result: 110, training: {} },
+    { code: 'FIM', card: 'white', result: 140 },
+  ],
+})
+const specialist = migrated.training
+assert.deepEqual(specialist.best, { CWT: 125, FIM: 20 })
+assert.equal(fitness(specialist, 'CWT').technique, 1)
+assert(fitness(specialist, 'FIM').technique < .7)
+assert.equal(trainingGoal(specialist, 'FIM', sites[0]), 25)
+assert.equal(play('CWT', 125, specialist, { kit: full, coast: true }).d.card, 'white')
+const draft = new SurfacePlan(new Dive({ code: 'CWT', target: 125, site: sites[0], training: specialist }), migrated)
+draft.discipline('FIM')
+assert.equal(draft.target, 25)
+draft.aim(30)
+draft.discipline('CWT')
+assert.equal(draft.target, 125)
+draft.discipline('FIM')
+assert.equal(draft.target, 30)
+assert.equal(draft.preview().form, fitness(specialist, 'FIM').technique)
+assert.equal(draft.build().next.reserveScale, draft.preview().reserveScale)
+for (const mode of ['Training','Competition','World tour']) for (const hz of [30, 90, 120]) {
+  const { d } = play('FIM', 100, specialist, { mode, hz, kit: full, coast: true })
+  assert(d.blackout && !d.tag && d.best < 60 && d.rangeCost > 0)
+  assert.equal(settleTraining(specialist, d, range('FIM')).gain, 0)
+  assert.equal(specialist.best.FIM, 20)
+}
+const own = fitness(specialist, 'FIM')
+for (let i = 0; i < 30; i++)
+  settleTraining(specialist, { code:'FIM', card:'white', target:10 }, range('FIM'))
+assert.deepEqual(fitness(specialist, 'FIM'), own, 'Farming shallow cards bypassed the PB')
+for (let i = 0; i < 15 && specialist.best.FIM < 75; i++) {
+  const target = trainingGoal(specialist, 'FIM', sites[0])
+  const { d } = play('FIM', target, specialist, { coast:true })
+  assert(d.card === 'white' && d.rangeCost === 0, 'Local goal blocked progression')
+  const before = d.form
+  const card = settleTraining(specialist, d, range('FIM'))
+  assert(card.gain === 0 && card.initial === before && fitness(specialist, 'FIM').technique > before)
+}
+assert.equal(fitness(specialist, 'FIM').technique, 1)
+assert.equal(play('FIM',100,specialist,{kit:full,coast:true}).d.card,'white')
+assert.equal(specialist.best.CWT, 125)
+assert.equal(fitness(specialist,'DYN').technique, 0)
+assert.equal(fitness(specialist,'CNF').technique, 0)
+assert.equal(fitness(specialist,'CWTB').technique, 0)
+for (const time of [65,62,69]) settleTraining(specialist, { code:'2×50', target:100, time, card:'white' }, range('2×50'))
+assert.equal(specialist.best['2×50'], 62)
+assert.equal(fitness(specialist, '4×50').technique, 0)
+assert.deepEqual(trainingProfile(JSON.parse(JSON.stringify(specialist))), specialist)
+console.log('PASS · CWT 125 m / FIM 20 m, practice after level 12, PB migration and race times')
+
+// A depth specialist also needs local practice for pool events.
+for (const code of ['DYN','DYNB','DNF','STA']) {
+  const isStatic = code === 'STA'
+  const t = trainingProfile({ xp: 1100, lungs: 7, practice: { CWT: 300, [code]: 300 },
+    best: { CWT: 125, [code]: isStatic ? 45 : 25 } })
+  for (const hz of [30,120]) {
+    const { d } = play(code, isStatic ? 240 : 100, t, { kit: full, coast: true, hz })
+    assert(d.blackout && d.rangeCost > 0 && !d.depthCost && d.progress < d.target)
+  }
+}
+// Every discipline has a path to full technique using the suggested
+// targets alone. In particular, DNF must offer the last 125 m step.
+for (const code of Object.keys(events)) {
+  const t = trainingProfile()
+  const limits = range(code, sites[0].limit)
+  for (let i = 0; i < 25; i++) {
+    const { d } = play(code, goalFor(t, code, limits), t, { coast: true })
+    assert.equal(d.card, 'white', code + ' career goal ' + d.target)
+    assert.equal(d.rangeCost, 0, code + ' charged for a suggested goal')
+    settleTraining(t, d, limits)
+  }
+  assert.equal(fitness(t, code).technique, 1, code + ' stalled before full technique')
+}
+console.log('PASS · 375 career starts, 15 disciplines mastered and no cross-event pool shortcuts')

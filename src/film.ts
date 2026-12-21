@@ -1,5 +1,6 @@
 import { clipRecorder } from './record.ts'
-import { eliteProfile } from './training.ts'
+import { V } from './ocean.ts'
+import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { signals, waterline } from './surface.ts'
 import { Dive, events, clamp, mix, smooth, clock, rulesFor, snorkelLead } from './engine.ts'
@@ -184,7 +185,7 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
     film.take(d, phase)
   }
   return { code, site, target, system: d.rules.name, kit: perks, intervention: d.intervention, blackout: d.blackout,
-    film: film.frames, trace: d.trace, time: d.t, demo: true, breath: d.breath }
+    film: film.frames, trace: d.trace, time: d.t, form: d.form, demo: true, breath: d.breath }
 }
 // Keep race time separate from the preparation and post-dive sequences.
 // Older saves have no signal timestamps. Never award them imaginary gestures.
@@ -210,6 +211,9 @@ export function timeline(log) {
   const end = finish + (completed ? lastAction + 1.31 : stamps ? stop : hasSurface ? 0.69 : 0)
   function sample(d, now) {
     d.rules = rules
+    // A replay always shows the form used to earn that card. Older
+    // films predate graded poses, so keep their original full reach.
+    d.form = log.training?.initial ?? log.form ?? 1
     inspect(d, log.film, clamp(now, 0, finish))
     d.haze = d.deepStrain = 0
     if (Number.isFinite(log.trace?.[0]?.[3])) {
@@ -302,6 +306,42 @@ export function timeline(log) {
   return { start, finish, end, sample, hasSurface, effects }
 }
 
+// Compare the same phase in one live rig. Equipment, camera, timing,
+// and line load stay fixed when the player changes form or scrubs.
+export function techniqueDemo(code: string, training: ReturnType<typeof import('./training.ts').trainingProfile>) {
+  const e = events[code], site = e.pool ? 4 : 1
+  const kit = loadout(fresh(), e, sites[site]).perks
+  const target = e.speedEvent ? 50 * e.speedEvent : code === 'STA' ? 45 : e.pool ? 50 : 30
+  const log = demo(code, site, target, kit, 'AIDA', eliteProfile(code))
+  const cue = e.style === 'pull' ? 'Watch the lead shoulder reach and the hips follow.' :
+    e.style === 'mono' ? 'Watch the kick travel from the hips into the blade.' :
+    e.style === 'bare' ? 'Watch the hands meet and the heels settle into glide.' :
+    e.style === 'static' ? 'Watch the hands and knees settle during the hold.' :
+    e.style === 'bi' && code !== 'VWT' ? 'Watch the knee bend and the width of each kick.' :
+    'Watch the legs settle into line during the ride.'
+  const start = log.film.find(row => code === 'STA' ? row[0] >= 4000 : row[1] >= 530)[0] / 1000
+  const last = log.film.find(row => row[1] >= (e.pool ? 4100 : 1650))
+  return { ...log, preview: true, study: { cue, form: fitness(training, code).technique,
+    start, end: last ? Math.min(last[0] / 1000, start + 10) : start + 10 } }
+}
+
+// Read the articulated joints after the solve, including a paused seek.
+function formReadout(s: Dive, { arms, legs, suit }: DiveScene['player']) {
+  const degrees = (radians: number) => Math.round(Math.abs(radians) * 180 / Math.PI) + '°'
+  const left = V(), right = V()
+  if (s.code === 'FIM') {
+    const forward = left.set(0, 0, 1).applyQuaternion(suit.bones.Spine2.q)
+    const shoulder = Math.atan2(forward.x, forward.z)
+    const span = Math.max(...arms.map(a => a.fingers[2][2].to.y)) - Math.min(...legs.map(l => l.toes.to.y))
+    return 'Reach ' + span.toFixed(2) + ' m  ·  Shoulder roll ' + degrees(shoulder)
+  }
+  const bend = Math.max(...legs.map(l => left.subVectors(l.b, l.a).angleTo(right.subVectors(l.c, l.b))))
+  if (s.sled) return 'Knee bend ' + degrees(bend) + '  ·  Ankles ' +
+    Math.round(100 * legs[0].c.distanceTo(legs[1].c)) + ' cm apart'
+  const gap = arms[0].c.distanceTo(arms[1].c)
+  return 'Knee bend ' + degrees(bend) + '  ·  Wrists ' + Math.round(gap * 100) + ' cm apart'
+}
+
 export function playFilm(host, state, log, done, bindSound) {
   const s = new Dive({
     code: log.code,
@@ -313,7 +353,12 @@ export function playFilm(host, state, log, done, bindSound) {
   })
   const viewMode = log.broadcast ? 3 : log.finishPreview && s.pool ? 1 : 0
   const copy = { ...state, lighting: log.lighting || state.lighting, view: viewMode }
-  const { start, finish, end: duration, sample, hasSurface, effects } = timeline(log)
+  const study = log.study
+  const track = timeline(log)
+  const { finish, sample, effects } = track
+  const start = study?.start ?? track.start, duration = study?.end ?? track.end
+  const hasSurface = !study && track.hasSurface
+  let form = study?.form
   let rate = 1,
     now = log.tryFin ? 4.2 : log.highlight ? Math.max(0, log.coast.start - 1.6) : start,
     running = true,
@@ -332,9 +377,15 @@ export function playFilm(host, state, log, done, bindSound) {
   }
   if (log.ascentPreview) now = Math.max(0, atTime - 1.65)
   if (Number.isFinite(log.cueAt)) now = clamp(log.cueAt, 0, finish)
+  if (study) now = start
   sample(s, now)
+  if (study) s.form = form
   const scene = new DiveScene(host, s, copy)
-  if (log.ascentPreview) {
+  if (study) {
+    scene.formStudy = true
+    scene.distance = s.pool ? .87 : 1.01
+    scene.yaw = s.pool ? -.28 : s.code === 'FIM' ? .24 : -.15
+  } else if (log.ascentPreview) {
     // A steady near-side view shows the whole blade through the pivot.
     scene.yaw = log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
     scene.distance = 1.01
@@ -342,7 +393,7 @@ export function playFilm(host, state, log, done, bindSound) {
   host.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div class="film"><div class="diveHead"><div><div class="label">' +
-      (log.tryFin || log.tryFloat
+      (study ? 'Technique' : log.tryFin || log.tryFloat
         ? 'Gear preview'
         : log.preview
           ? log.hold ? 'Demo · ' + log.hold + ' s hold'
@@ -354,7 +405,7 @@ export function playFilm(host, state, log, done, bindSound) {
               ? 'Glide · ' + log.coast.metres.toFixed(2) + '&nbsp;m'
               : 'Dive replay') +
       '</div><strong>' +
-      (log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
+      (study ? s.code : log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
       '</strong><small id="filmFocus"></small></div><div class="row">' +
       (s.e.style === 'mono'
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
@@ -367,7 +418,12 @@ export function playFilm(host, state, log, done, bindSound) {
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
       icon('close') +
-      '</button></div></div><div class="scrub"><div class="spread"><strong id="readout"></strong><small id="filmStat"></small></div><input aria-label="Replay position" type="range" min="' +
+      '</button></div></div><div class="scrub">' +
+      (study ? '<div class="formChoices" role="group" aria-label="Compare technique">' +
+        ['Beginner', 'You · ' + Math.round(study.form * 100) + '%', 'Expert'].map((label, i) =>
+          '<button data-form="' + i + '" aria-pressed="' + (i === 1) + '">' + label + '</button>').join('') +
+        '</div><p class="formCue">' + study.cue + '</p>' : '') +
+      '<div class="spread"><strong id="readout"></strong><small id="filmStat"></small></div><input aria-label="Replay position" type="range" min="' +
       start +
       '" max="' +
       duration +
@@ -378,7 +434,7 @@ export function playFilm(host, state, log, done, bindSound) {
       '</button><button class="chip" id="filmSpeed">' +
       rate +
       '×</button><button id="keyframe" class="chip">' +
-      (s.pool ? 'Midpoint' : 'Turn') +
+      (study ? 'Restart' : s.pool ? 'Midpoint' : 'Turn') +
       '</button>' +
       (hasSurface ? '<button class="chip" id="surfaceAt">Surface</button>' : '') +
       '</div><div id="stamp"></div></div></div></div>',
@@ -387,6 +443,7 @@ export function playFilm(host, state, log, done, bindSound) {
     slider = get('input')
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
+  if (study) strip.insertAdjacentHTML('beforeend', '<div id="formReadout"></div>')
   const shade = get('.shade')
   const output = bindSound(() => running)
   let lastHeard
@@ -526,7 +583,15 @@ export function playFilm(host, state, log, done, bindSound) {
     if(scene.followFin) follow(false)
     seek(finish)
   }
-  get('#keyframe').onclick = () => seek(atTime)
+  if (study) {
+    const buttons = host.querySelectorAll('[data-form]')
+    for (const button of buttons) button.onclick = () => {
+      form = [0, study.form, 1][Number(button.dataset.form)]
+      for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
+      wake()
+    }
+  }
+  get('#keyframe').onclick = () => seek(study ? start : atTime)
   orbit(cinematic)
   get('#orbit').onclick = () => orbit(!cinematic)
   get('#filmCam').onclick = () => view()
@@ -566,7 +631,9 @@ export function playFilm(host, state, log, done, bindSound) {
     const pace = waterline(s).shot > 0.02 ? Math.min(1, rate) : rate
     const previous = now
     if (running) now = Math.min(duration, now + dt * pace)
+    if (study && running && now >= duration) now = start
     const phase = sample(s, now)
+    if (study) s.form = form
     const audio = output.mixer
     if (audio && running) {
       audio.update(s, state.alarm ?? 10, now - start, lastHeard !== previous)
@@ -600,6 +667,7 @@ export function playFilm(host, state, log, done, bindSound) {
       const element = get(id)
       if (element.textContent !== text) element.textContent = text
     }
+    if (study) update('#formReadout', formReadout(s, scene.player))
     const focus = focusLabel(s.haze)
     update('#filmFocus', focus ? focus + ' · ' + Math.round(s.bpm) + ' bpm' : '')
     update(
@@ -608,7 +676,7 @@ export function playFilm(host, state, log, done, bindSound) {
     )
     update(
       '#filmStat',
-      now < 0
+      study ? 'Form preview' : now < 0
         ? 'Top in ' + Math.ceil(-now) + ' s'
         : s.phase === 'protocol' && (log.surface || log.demo)
           ? s.rules.name + ' · ' + s.surfaceTime.toFixed(1) + ' s at surface'

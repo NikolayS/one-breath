@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { eliteProfile } from '../src/training.ts'
 import { Dive, events, range } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { loadout, fresh } from '../src/equipment.ts'
@@ -12,7 +13,7 @@ import { cameraScene } from './camera-scene.ts'
 const site = sites[0]
 const rig = fresh()
 function atTurn(code, hz = 90, target = 90) {
-  const d = new Dive({ code, site, target, assist: true, training: { xp: 1100, practice: { [code]: 300 } },
+  const d = new Dive({ code, site, target, assist: true, training: eliteProfile(code),
     perks: loadout(rig, events[code], site).perks })
   d.start()
   for (let i = 0; i < hz * 200 && d.phase !== 'plate' && !d.finished; i++) {

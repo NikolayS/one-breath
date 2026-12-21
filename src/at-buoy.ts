@@ -72,7 +72,7 @@ export class SurfacePlan {
     this.available = gear.filter(g => g.s < 2 && state.owned.includes(g.id))
     this.faceGear = gear.filter(g => (g.s === 2 || g.s === 6) && state.owned.includes(g.id))
     this.disciplines = Object.keys(events).filter(k => !!events[k].pool === dive.pool)
-    this.targets = new Map([[units(this.code), events[this.code].speedEvent ? undefined : this.target]])
+    this.targets = new Map([[this.current.fitness ? this.code : units(this.code), events[this.code].speedEvent ? undefined : this.target]])
   }
   get limits() {
     return range(this.code, this.current.site.limit)
@@ -107,13 +107,13 @@ export class SurfacePlan {
     const [lo, hi, step] = this.limits
     if (!Number.isFinite(value)) return
     this.target = clamp(lo + Math.round((value - lo) / step) * step, lo, hi)
-    if (remember && lo !== hi) this.targets.set(units(this.code), this.target)
+    if (remember && lo !== hi) this.targets.set(this.current.fitness ? this.code : units(this.code), this.target)
   }
   discipline(code) {
     if (!this.disciplines.includes(code) || this.code === code) return
     this.code = code
     const goal = this.current.fitness ? trainingGoal(this.state.training, code, this.current.site) : this.limits[3]
-    this.aim(this.targets.get(units(code)) ?? goal, false)
+    this.aim(this.targets.get(this.current.fitness ? code : units(code)) ?? goal, false)
   }
   wear(slot) {
     if (![-1, 0, 1].includes(slot)) return

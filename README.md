@@ -64,6 +64,7 @@ These are in-game captures. Select a picture to open that session.
 
 ## 🐠 Beyond the first dive
 
+- **See your stroke change.** [Pause a free immersion pull](https://nikolays.github.io/one-breath/#technique/fim) and switch between **Beginner**, **You** and **Expert**. Watch the lead shoulder reach as the hips follow. [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training) tracks technique and personal bests for all 15 disciplines.
 - **Build a kit.** Spend earned credits on [gear](https://nikolays.github.io/one-breath/#shop), check [what you’re wearing](https://nikolays.github.io/one-breath/#shop/equipped) and tune suit thickness, ballast and blade stiffness.
 - **Change the rules.** Choose AIDA or CMAS. At the buoy, switch between bifins, monofin, no fins and free immersion. [Compare the disciplines](HANDBOOK.md#no-fins-and-free-immersion) or [swim the Arch in Dahab](https://nikolays.github.io/one-breath/#arch).
 - **Explore the sport.** Browse 70 destinations, [26 deep pools](https://nikolays.github.io/one-breath/#guide/pools), [athlete profiles](https://nikolays.github.io/one-breath/#records/athletes) and [local communities](https://nikolays.github.io/one-breath/#guide/communities). Copy the address to share a site, setup or record.

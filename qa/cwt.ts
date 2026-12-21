@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { eliteProfile } from '../src/training.ts'
 import { cameraScene } from './camera-scene.ts'
 import { Dive } from '../src/engine.ts'
 import { Film, inspect } from '../src/film.ts'
@@ -82,7 +83,7 @@ for (const hz of rates) for (const train of [false, true]) {
 for (const code of ['CWT', 'CWTB']) for (const hz of rates)
   for (const target of [10, 15, 20, 25, 30, 40, 55, 70, 90]) {
     const d = new Dive({ code, target, site: sites[1], assist: true,
-      training: { xp: 1100, practice: { [code]: 300 } } })
+      training: eliteProfile(code) })
     const control = strokeControl(d)
     d.start()
     let queued = false, touched = false

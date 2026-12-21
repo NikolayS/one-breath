@@ -7,7 +7,7 @@ import { sites } from './world.ts'
 export const key = 'abyss.game.v1'
 export function restoreProfile(state, saved) {
   Object.assign(state, saved)
-  state.training = trainingProfile(saved?.training)
+  state.training = trainingProfile(saved?.training, saved?.logs)
   // Pre-career results used a different reserve model. Keep every log,
   // credit and unlock, starting the new avatar with a playable first goal.
   if (!saved?.training && Object.hasOwn(events, state.code)) {

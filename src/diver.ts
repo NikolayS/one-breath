@@ -305,6 +305,12 @@ function basePose(d, cycle: number, time: number) {
     (1 - .75 * d.drive) * (1 - air)
   return {
     style: d.e.style,
+    // Only blend in differences during uninterrupted swimming. Leave
+    // contacts at the float, plate, wall and entry exactly as rehearsed.
+    learning: d.drift || surface || ready ? 0 : (1 - (d.form ?? 1)) * (d.sta ?
+      smooth(depart / 2) : d.pool ? smooth((d.d % 50 - 2) / 3) * smooth((48 - d.d % 50) / 3) *
+        smooth((d.target - d.d - 1) / 3) :
+      smooth((d.d - 2) / 2.5) * smooth((d.target - d.d - 1.8) / 2) * (up ? smooth((turn - 1.85) / 1.3) : 1)),
     // A full plate turn has a different path from an early reversal.
     // Keep this clock in the replay so the first loaded stroke can start
     // immediately or several seconds after the diver has turned upright.
