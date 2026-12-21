@@ -17,6 +17,7 @@ suite([
   'rest',
   'snorkel',
   'interrupt',
+  'early-turn',
   'belt',
   'worn-kit',
   'strap',

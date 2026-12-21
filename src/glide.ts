@@ -38,7 +38,7 @@ class StrokeControl {
   press(d) {
     // VWT swims back in bifins. Never queue a kick on the sled.
     if (d.sled && !d.up) return
-    if (d.phase === 'count') {
+    if (d.phase === 'count' || d.braking) {
       this.queued = true
       return
     }
@@ -66,7 +66,7 @@ class StrokeControl {
     // before the new one starts. The phase jump is pose alignment and
     // must not consume a queued tap, even after the player lets go.
     if (fromCycle < this.until && !wasSettled && d.settled) this.until += d.cycle - fromCycle
-    if (phase === 'count' && d.phase !== 'count' && (held || this.queued)) {
+    if ((phase === 'count' && d.phase !== 'count' && (held || this.queued)) || (phase === 'down' && d.up && this.queued)) {
       this.queued = false
       this.press(d)
     }

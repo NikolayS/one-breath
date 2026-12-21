@@ -37,6 +37,7 @@ export function signals(maskAt, signalAt, voiceAt, rules = rulesFor(), clipAt?) 
 // the athlete floats between every length and rolls into the next push-off.
 export function waterline(d) {
   const ready = d.phase === 'ready' || d.phase === 'count'
+  const returningUp = d.up || d.braking
   const surface = d.phase === 'protocol' || (d.finished && d.protocol > 0)
   const depart = d.sprint ? Math.min(d.t, d.t - d.turnAt) : d.t
   const entry = d.pool ? 1.48 : 1.94
@@ -47,9 +48,9 @@ export function waterline(d) {
     const wall = d.sprint ? (d.laps + 1) * 50 : d.target
     remaining = Math.max(0, wall - (d.sta ? d.t : d.d))
     lift = d.sta ? 1.49 : d.sprint ? 2.93 : 2.23
-  } else if (d.up) remaining = d.d
+  } else if (returningUp) remaining = d.d
   // When the diver turns early, interpolate from the actual entry pose.
-  const rotate = d.up ? smooth((d.t - d.turnAt) / 0.64) : 1
+  const rotate = returningUp ? smooth((d.t - d.turnAt) / 0.64) : 1
   const amount = surface ? 1 : smooth(1 - remaining / lift) * rotate
   const rising = Math.max(amount, d.exitBlend ?? 0)
   const launch = ready ? 1 : 1 - smooth(depart / (entry + .41))
@@ -60,7 +61,7 @@ export function waterline(d) {
   const lane = d.pool ? smooth((10 - remaining) / 8) : 0
   const approach = d.pool
     ? Math.max(rising, lane)
-    : surface ? 1 : d.up ? smooth(1 - remaining / 5.8) * smooth((d.t - d.turnAt) / 1.68) : 0
+    : surface ? 1 : returningUp ? smooth(1 - remaining / 5.8) * smooth((d.t - d.turnAt) / 1.68) : 0
   // A manual finish mid-lane leaves under one second to move out from
   // behind the feet. Finish the arc over the first recovery breath.
   const early = Math.max(0, (d.exitBlend || 0) - lane)
@@ -106,7 +107,7 @@ function entryPose(d) {
     a[k] +
     (b[k] - a[k]) * smooth(u) +
     span * u * (1 - u) * ((1 - u) * derivative(i, k) - u * derivative(i + 1, k))
-  const blend = d.up ? 1 - smooth((d.t - d.turnAt) / 0.59) : 1
+  const blend = d.up || d.braking ? 1 - smooth((d.t - d.turnAt) / 0.59) : 1
   const fold = smooth((t - 0.55) / 0.51) * (1 - smooth((t - 1.06) / 0.51))
   return {
     time: t,

@@ -30,6 +30,8 @@ export class Film {
       !!prev[17] === d.eqLocked &&
       (prev[16] ?? null) === (d.plantDepth == null ? null : Math.round(d.plantDepth * 1000)) &&
       prev[6] === p &&
+      prev[9] === Math.round(d.turnAt * 100) &&
+      (!d.earlyTurn || time - prev[0] < 62) &&
       prev[8] === Math.round(d.lastEq * 100) &&
       (time - prev[0] < 195 || p === 6)
     )
@@ -145,10 +147,10 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system, delay = 0, hold = 0 }) {
+export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0 }) {
   const kit = fresh()
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
-    system, eliteProfile(code), delay, hold)
+    system, eliteProfile(code), delay, hold, early)
   let log = run()
   if (log.blackout || log.intervention) {
     // The longest lines can exceed even the elite avatar's stock range.
@@ -158,15 +160,16 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0 }) 
     kit.completed = tour.map(stage => stage.id)
     log = run()
   }
-  return { ...log, ascentPreview: true, delay, hold, preview: true, lighting: 'Daylight' }
+  return { ...log, ascentPreview: true, delay, hold, early, preview: true, lighting: 'Daylight' }
 }
-export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0) {
+export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const film = new Film()
   d.start()
   let phase = 0,
     inside = 0
   for (let i = 0; i < 105000 && !d.finished && d.phase !== 'protocol'; i++) {
+    if (reverseAt && !d.pool && d.phase === 'down' && d.d >= reverseAt) d.turn()
     if (d.fillDue) d.chargeFill()
     if (d.ears > 0.71 || d.check > 1) d.equalize()
     if (d.phase === 'plate' || d.phase === 'wall') {
@@ -372,8 +375,8 @@ export function playFilm(host, state, log, done, bindSound) {
   if (log.finishPreview && hasSurface) now = Math.max(0, finish - (s.pool ? 8 : 6))
   let atTime = Math.max(0, finish / 2)
   if (!s.pool) {
-    const plate = log.film.find((x) => x[6] === 1 || x[6] === 2)
-    if (plate) atTime = plate[0] / 1000
+    const turn = log.film.find((x) => x[6] === 1 || x[6] === 2 || x[9] > 0)
+    if (turn) atTime = turn[9] > 0 && !turn[10] ? Math.max(0, turn[9] / 100 - .45) : turn[0] / 1000
   }
   if (log.ascentPreview) now = Math.max(0, atTime - 1.65)
   if (Number.isFinite(log.cueAt)) now = clamp(log.cueAt, 0, finish)
@@ -387,7 +390,7 @@ export function playFilm(host, state, log, done, bindSound) {
     scene.yaw = s.pool ? -.28 : s.code === 'FIM' ? .24 : -.15
   } else if (log.ascentPreview) {
     // A steady near-side view shows the whole blade through the pivot.
-    scene.yaw = log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
+    scene.yaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
     scene.distance = 1.01
   } else if (log.preview && !log.finishPreview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
@@ -398,6 +401,7 @@ export function playFilm(host, state, log, done, bindSound) {
         : log.preview
           ? log.hold ? 'Demo · ' + log.hold + ' s hold'
             : log.delay ? 'Demo · ' + log.delay + ' s delay'
+            : log.early ? 'Early turn'
             : log.ascentPreview ? 'Elite demo · Ascent' : log.finishPreview ? 'Surface finish' : 'Site preview'
           : log.demo
             ? 'Demonstration'
@@ -405,7 +409,8 @@ export function playFilm(host, state, log, done, bindSound) {
               ? 'Glide · ' + log.coast.metres.toFixed(2) + '&nbsp;m'
               : 'Dive replay') +
       '</div><strong>' +
-      (study ? s.code : log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
+      (study ? s.code : log.early ? s.code + ' · ' + log.early + '&nbsp;m<br>' + s.site.name
+        : log.tryFin || log.tryFloat || s.site.name + ' · ' + s.code) +
       '</strong><small id="filmFocus"></small></div><div class="row">' +
       (s.e.style === 'mono'
         ? '<button class="chip" id="bladeView" aria-label="Fin camera" aria-pressed="false">Fin</button>'
@@ -682,6 +687,7 @@ export function playFilm(host, state, log, done, bindSound) {
           ? s.rules.name + ' · ' + s.surfaceTime.toFixed(1) + ' s at surface'
           : (log.blackout || log.intervention) && now >= duration - 0.18
             ? (log.blackout ? 'Blackout' : 'Dive stopped') + ' · safety intervention'
+            : s.earlyTurn && s.t - s.turnAt < 1.26 ? 'Early turn'
             : s.recordedLock && s.phase === 'down'
               ? (s.fillEmpty ? 'Mouthfill empty · EQ locked' : 'Mouthfill missed · EQ locked')
               : s.atBottomStop ? s.stopLabel

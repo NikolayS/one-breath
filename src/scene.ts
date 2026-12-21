@@ -741,12 +741,13 @@ export class DiveScene {
     }
     const water = waterline(d)
     const { ready, surface, rising, air, shot, depart } = water
-    const slipped = smooth(d.t / 2.13),
-      up = d.up || (surface && !pool)
-    const atTurn = d.t - d.turnAt,
-      u = up ? smooth(atTurn / 1.68) : 0
-    const turn = sin(PI * smooth(atTurn / 1.73))
     const pose = strokePose(d, 0, t)
+    const reverse = pose.reverse
+    const slipped = smooth(d.t / 2.13),
+      up = d.up || d.braking || (surface && !pool)
+    const atTurn = d.t - d.turnAt,
+      u = reverse?.rotation ?? (up ? smooth(atTurn / 1.68) : 0)
+    const turn = pose.turn
     const rest = ready && !pool ? smooth(d.rest || 0) * (d.phase === 'count' ? smooth((d.count - 1.31) / 1.66) : 1) : 0
     pose.rest = rest
     const { prone, tube, grasp } = snorkelPose(d)
@@ -770,7 +771,10 @@ export class DiveScene {
     } else {
       const duck = pose.duck
       const down = duck ? duck.pitch : -0.072 + (PI + 0.072) * smooth(d.t / 1.88)
-      tilt = mix(down, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.018 : 0.051)
+      // A line reversal rolls forward over the catch. Unwrap the
+      // descending angle before interpolating to avoid a backward flip.
+      const wrap = reverse ? 2 * PI : 0
+      tilt = mix(down - wrap, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.018 : 0.051)
       const swell = (x,z) => pacificSwell(d.site,x,z,t)
       this.buoy.position.y = swell(0,-0.49) + 0.011 + 0.011 * sin(2.1 * t + 0.39)
       this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
@@ -778,15 +782,15 @@ export class DiveScene {
       this.buoy.rotation.z += swell(.5,-.49) - swell(-.5,-.49)
       // Settle into the plate reach over the last metre and carry that
       // attitude into the first part of the turn.
-      tilt = mix(tilt, PI - 0.057, pose.reach * (1 - smooth(u / 0.25)))
+      tilt = mix(tilt, PI - 0.057 - wrap, pose.reach * (1 - smooth(u / 0.25)))
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
       // Pivot beside the cable at the plate. The head and trailing fin
       // pass on opposite sides of the plate, with the whole body to the
       // right of the line. Emerge from the turn facing the recovery side.
-      const cross = up ? smooth((atTurn - .18) / 1.33) : 0
+      const cross = reverse ? smooth((atTurn - .42) / 1.13) : up ? smooth((atTurn - .18) / 1.33) : 0
       // Sweep the trailing feet around the line, then keep the shoulder
       // outside it until the reaching elbow has passed the cable.
-      const immersionTurn = up && d.e.style === 'pull'
+      const immersionTurn = up && d.e.style === 'pull' && !reverse
       const bow = sin(PI * (immersionTurn ? smooth(atTurn / 1.92) : u))
       const clearance = immersionTurn ? .103 * sin(PI * smooth(atTurn / .68)) +
         .146 * sin(PI * smooth((atTurn - .65) / 1.27)) : 0
@@ -810,8 +814,9 @@ export class DiveScene {
       // freely through the fixed grip. Keep a little motion in the legs.
       const secured = d.sled ? 0 : pose.reach
       pose.supportLoad = secured ? d.braceLoad * secured : 0
-      const lateral = outside * 1.19 + ((.55 - .64 * lane) * bow + clearance) * (1 - air)
-      const closeToLine = smooth((d.d - 2) / 1.6) * (1 - pose.reach) * (up ? smooth(atTurn / 1.9) : 1)
+      const arc = reverse ? (.50 - .82 * lane) * reverse.clear + (lane ? 0 : .287 * reverse.curl) : (.55 - .64 * lane) * bow + clearance
+      const lateral = outside * 1.19 + arc * (1 - air)
+      const closeToLine = smooth((d.d - 2) / 1.6) * (1 - pose.reach) * (reverse ? 1 - reverse.curl : up ? smooth(atTurn / 1.9) : 1)
       const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + .055 * closeToLine : 0)
       // Clear the edge of the plate with the ankle and its line when
       // slipping back between pulls. Ease in again as the hand reaches.
@@ -819,7 +824,8 @@ export class DiveScene {
         ? .17 * smooth((d.d - d.target + .5) / .56) * smooth((atTurn - 1) / .85) : 0
       const hauling = d.e.style === 'sled' || d.e.style === 'stone'
       const gripClearance = hauling ? .08 * cross * (1 - outside) : 0
-      const along = mix(lineZ, -.98 - lineZ, cross) - ankleClearance - gripClearance
+      const along = mix(lineZ, -.98 - lineZ, cross) - ankleClearance - gripClearance -
+        (reverse ? (.092 - .04 * cross) * reverse.curl : 0)
       const headroom = swell(lateral, -1.01) - .498 + .012 * sin(t * 2.12) + .033 * pose.breath
       // Ease to the supported waterline without briefly bobbing above it.
       const freeY = diveY + sway * (1 - .78 * secured) - .029 * pose.supportLoad
@@ -836,7 +842,7 @@ export class DiveScene {
       if (duck) {
         // Keep the blade clear of the float. Only move onto the line once
         // the whole athlete has pivoted through the surface.
-        const joint = duck.blend
+        const joint = reverse ? duck.blend * (1 - smooth((duck.time - 2.48) / .46) * smooth(atTurn / .21)) : duck.blend
         root.position.x = mix(root.position.x, duck.x, joint)
         root.position.z = mix(root.position.z, duck.z + lineZ * duck.exit, joint)
         root.position.y = mix(root.position.y, headroom+duck.lift,(1-duck.exit)*joint)
@@ -877,6 +883,15 @@ export class DiveScene {
       const align = d.e.style === 'mono' && !d.drift
         ? smooth((d.d - 1.6) / 2.8) * (1 - square) * straight * (1 - outside) : 0
       let heading = .012 * air - .19 * settle - hips
+      if (reverse) {
+        // Lead with the near shoulder, then send the pelvis past the
+        // stationary grip. Keep the long fin outboard as it follows.
+        heading -= .28 * reverse.curl * (1 - align)
+        pose.coil += .17 * reverse.curl
+        const endStop = smooth((d.best - d.target + .38) / .36)
+        root.position.y += .11 * (reverse.curl * endStop - reverse.clear)
+        root.position.z += .385 * smooth((atTurn - .21) / .47) * (1 - smooth((atTurn - .72) / .81))
+      }
       if (align) {
         const line = this.diveLine.sample(d.d, V()).add(this.lineGroup.position)
         heading += align * Math.atan2(line.x - root.position.x, abs(root.position.z - line.z))
@@ -935,6 +950,11 @@ export class DiveScene {
         pose.brace = root.worldToLocal(this.diveLine.sample(-station, V()).add(this.lineGroup.position))
         pose.braceAxis = V(0, -1, 0).applyQuaternion(root.quaternion.clone().invert())
       }
+    }
+    if (reverse && reverse.hand > 0) {
+      const anchor = this.diveLine.pivotDepth
+      pose.turnGrip = root.worldToLocal(this.diveLine.sample(anchor, V()).add(this.lineGroup.position))
+      pose.braceAxis = V(0, -1, 0).applyQuaternion(root.quaternion.clone().invert())
     }
     if (!pool && pose.pose > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.
@@ -1198,7 +1218,7 @@ export class DiveScene {
       // on narrow screens so neither blade runs out of frame.
       const sweep = portrait && acrossLine && !pool && !chase && up
         ? turn * (1 + .28 * cos(PI * u)) * smooth((.83 - aspect) / .22) : 0
-      target.z -= (d.e.style === 'bi' ? .39 : .14) * sweep
+      target.z += (reverse ? 1 : -1) * (d.e.style === 'bi' ? .39 : .14) * sweep
       if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach
       // Widen the shot as the rig loads so the clip stays above the
       // hand in frame and the fin clears the replay controls.
@@ -1332,7 +1352,7 @@ export class DiveScene {
     // frame. Interpolate the lens, aim and distance together.
     const finish = d.pool
       ? (d.sprint && d.laps ? Math.max(approach, shot) : approach)
-      : (d.up ? smooth((d.t - d.turnAt) / .64) : Number(d.phase === 'protocol' || d.finished))
+      : (d.up || d.braking ? smooth((d.t - d.turnAt) / .64) : Number(d.phase === 'protocol' || d.finished))
     const wide = this.w > this.h
     const bob = (this.state.motion ? 0.012 * Math.sin(t * 0.94) : 0) +
       0.42*pacificSwell(d.site,anchor.x,anchor.z,t)

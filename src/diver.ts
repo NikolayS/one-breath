@@ -249,6 +249,7 @@ interface PoseTargets {
   lineHold?: number
   arrival?: number
   tab?: T.Vector3
+  turnGrip?: T.Vector3
   brace?: T.Vector3
   braceAxis?: T.Vector3
   anchor?: T.Vector3
@@ -264,8 +265,20 @@ export function strokePose(d, cycle: number, time: number): ReturnType<typeof ba
 function basePose(d, cycle: number, time: number) {
   const { ready, surface, air, depart } = waterline(d)
   const duck = duckDive(d)
+  const early = d.earlyTurn
+  const elapsed = d.t - d.turnAt
+  // The palm catches first, the shoulders curl over it, and only then
+  // do the heels gather. Both the cable and the rig use the same clock.
+  const reverse = early && !d.sled ? {
+    rotation: smooth((elapsed - .105) / 1.51),
+    withdraw: smooth(elapsed / .26),
+    hand: smooth((elapsed - .045) / .41) * (1 - smooth((elapsed - .71) / .41)),
+    curl: smooth((elapsed - .03) / .54) * (1 - smooth((elapsed - .68) / .64)),
+    heels: smooth((elapsed - .28) / .61) * (1 - smooth((elapsed - .94) / .59)),
+    clear: smooth((elapsed - .24) / .76) * (1 - smooth((elapsed - 1.04) / .8)),
+  } : null
   const since = d.surfaceTime + (d.presentation || 0)
-  const up = d.up || (surface && !d.pool),
+  const up = d.up || early || (surface && !d.pool),
     turn = d.t - d.turnAt
   const {
     clip: clipTime,
@@ -305,19 +318,20 @@ function basePose(d, cycle: number, time: number) {
     (1 - .75 * d.drive) * (1 - air)
   return {
     style: d.e.style,
+    reverse,
     // Only blend in differences during uninterrupted swimming. Leave
     // contacts at the float, plate, wall and entry exactly as rehearsed.
     learning: d.drift || surface || ready ? 0 : (1 - (d.form ?? 1)) * (d.sta ?
       smooth(depart / 2) : d.pool ? smooth((d.d % 50 - 2) / 3) * smooth((48 - d.d % 50) / 3) *
         smooth((d.target - d.d - 1) / 3) :
-      smooth((d.d - 2) / 2.5) * smooth((d.target - d.d - 1.8) / 2) * (up ? smooth((turn - 1.85) / 1.3) : 1)),
+      smooth((d.d - 2) / 2.5) * smooth((d.target - d.d - 1.8) / 2) * (early ? 1 - smooth(turn / .42) + smooth((turn - 1.85) / 1.3) : up ? smooth((turn - 1.85) / 1.3) : 1)),
     // A full plate turn has a different path from an early reversal.
     // Keep this clock in the replay so the first loaded stroke can start
     // immediately or several seconds after the diver has turned upright.
     pivot: up && d.tag && d.e.style === 'mono' && turn < 1.94 ? Math.max(0, turn) : null,
     // Load the hips as the hand takes the line. The ankles follow later.
     finnedDepth: d.finnedDepth,
-    gatherLoad: d.finnedDepth && !surface && (!up || d.tag)
+    gatherLoad: d.finnedDepth && !surface && (!up || d.tag || early)
       ? smooth(1 - (d.target - d.d) / .58) * (up ? 1 - smooth(turn / .72) : 1) : 0,
     noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
     contraction,
@@ -364,7 +378,7 @@ function basePose(d, cycle: number, time: number) {
     eq: d.pool || surface || d.gear?.clip ? 0 : pinchAmount(d) *
       (d.sled ? 1 : smooth((d.target - d.d) / 1.14)),
     pinchSide: d.pinchSide,
-    turn: sin(PI * smooth(turn / (d.pool ? 1.11 : 1.73))),
+    turn: sin(PI * (reverse?.rotation ?? smooth(turn / (d.pool ? 1.11 : 1.73)))),
     pose: duck ? air + (1 - duck.release - air) * duck.blend : air,
     reach: d.pool ? 0 : smooth((d.d - d.target + 1.65) / 1.65) * (up ? 1 - smooth(turn / 0.69) : 1),
     pool: d.pool,

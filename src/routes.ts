@@ -146,6 +146,7 @@ export function address(page, option) {
     const query = new URLSearchParams({ site, code, target, system })
     if (option.delay) query.set('delay', option.delay)
     if (option.hold) query.set('hold', option.hold)
+    if (option.early) query.set('early', option.early)
     return '#ascent?' + query
   }
   if (page === 'technique') return '#technique/' + option.toLowerCase().replace('×', 'x')
@@ -195,7 +196,11 @@ export function route(hash, current, sites) {
       const hold = Number(params.get('hold'))
       if (!Number.isInteger(hold) || hold < 0 || hold > 10 || (hold && delay)) return null
       if (setup.previousTarget) return setup
-      const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}) }
+      const early = Number(params.get('early'))
+      if (params.has('early') && (!Number.isInteger(early) || early < 4 || early > target - 2 || hold || delay))
+        return null
+      const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}),
+        ...(early ? { early } : {}) }
       return { page: 'ascent', option }
     }
     if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null

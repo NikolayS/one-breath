@@ -217,14 +217,14 @@ export const rulesFor = (system?: string) => (system === 'CMAS' ? cmas : aida)
 const acceleration = (old: number, v: number, dt: number, tau: number) => mix(old, v, 1 - Math.exp(-dt / tau))
 // Input scoring and hand animation use different clocks. A quick repeat
 // extends a pinch from the position already reached rather than resetting it.
-export function pinchAmount(d: Pick<Dive, 'code' | 't' | 'lastEq' | 'pinchFrom' | 'up' | 'turnAt'>) {
+export function pinchAmount(d: Pick<Dive, 'code' | 't' | 'lastEq' | 'pinchFrom' | 'up' | 'braking' | 'turnAt'>) {
   const t = d.t - d.lastEq
   if (t < 0 || t >= 1.5) return 0
   const start = d.pinchFrom || 0
   // In FIM the hand needs to clear the mask before its next catch.
   const release = d.code === 'FIM' ? .48 : .71
   const activation = mix(start, 1, smooth(t / .71)) * (1 - smooth((t - .79) / release))
-  return activation * (d.up ? 1 - smooth((d.t - d.turnAt) / 0.52) : 1)
+  return activation * (d.up || d.braking ? 1 - smooth((d.t - d.turnAt) / 0.52) : 1)
 }
 // Game resources for one fictional diver. Pressure and EQ costs are
 // tuned to the game's longest lines, not a depth limit for real divers.
@@ -339,6 +339,7 @@ export class Dive {
   declare elapsed: number
   declare turnAt: number
   declare turnDepth: number
+  private brake?: { start: number, speed: number, duration: number }
   declare entryReserve: number
   declare energy: number
   declare restOwed: number
@@ -626,8 +627,15 @@ export class Dive {
   get finnedDepth() {
     return this.code === 'CWT' || this.code === 'CWTB'
   }
+  get earlyTurn() {
+    return !this.pool && !this.tag && this.turnAt >= 0 &&
+      (this.up || this.phase === 'down') && this.t - this.turnAt < 2.1
+  }
+  get braking() {
+    return this.earlyTurn && this.phase === 'down'
+  }
   get canQueueTag() {
-    return this.finnedDepth && this.phase === 'down' && this.target - this.d <= .85 &&
+    return this.finnedDepth && this.phase === 'down' && !this.braking && this.target - this.d <= .85 &&
       // Smooth braking can fall below 8 cm/s in the final millimetres.
       // Keep the queued input until contact, a reversal, or an EQ stop.
       this.v > 0 && this.ears < 1 && !this.eqLocked
@@ -697,10 +705,12 @@ export class Dive {
   get eqWindow() {
     return 0.38 * (1 + (this.gear.eq || 0)) * (this.sled ? 1.18 : 1)
   }
+  private get eqAllowance() {
+    return this.eqWindow * (1 + .95 * smooth(this.mouthfill / .33))
+  }
   pressureLoad(logPressure: number) {
     if (this.eqLocked) return 1
-    const relief = 1 + 0.95 * smooth(this.mouthfill / 0.33)
-    return Math.max(0, (logPressure - this.equalized) / (this.eqWindow * relief))
+    return Math.max(0, (logPressure - this.equalized) / this.eqAllowance)
   }
   get segments() {
     return this.pool && this.sprint ? this.target / 50 : 0
@@ -725,7 +735,7 @@ export class Dive {
   get canFill(): boolean {
     // Fictional game unlock. Two scored EQ inputs earn one charge, with no
     // real-world depth prescription. Stalling or repeated taps never farm it.
-    return this.deepEvent && this.phase === 'down' && this.fillTime == null &&
+    return this.deepEvent && this.phase === 'down' && !this.braking && this.fillTime == null &&
       this.eqProgress >= 2 && !this.eqLocked && this.ears < 1
   }
   get fillDue() {
@@ -776,7 +786,7 @@ export class Dive {
       this.cue('good')
       return true
     }
-    if (this.phase !== 'down' || this.eqLocked || this.t - this.lastEq < 0.45) return false
+    if (this.phase !== 'down' || this.braking || this.eqLocked || this.t - this.lastEq < 0.45) return false
     const pressure = Math.log(this.pressure)
     if (this.fillTime != null) {
       this.spendFill(pressure, this.breath?.eqCost ?? 0.05)
@@ -798,6 +808,7 @@ export class Dive {
     return true
   }
   turn() {
+    if (this.brake) return
     if (this.phase === 'down' && !this.sled && this.t < 2.34) {
       // Honour the input as soon as the legs clear the buoy. Interrupting
       // the hip pivot itself swings the broad edge of the blade through it.
@@ -809,21 +820,23 @@ export class Dive {
       this.turnPending = false
       this.tagQueued = false
       this.tag = this.phase === 'plate'
-      this.phase = 'up'
-      this.stalled = 0
       this.turnAt = this.t
-      this.turnDepth = this.d
-      if (this.code === 'CNF' || this.code === 'FIM') {
-        this.turnCycle = this.cycle
-        const hands = this.code === 'FIM' ? 2 : 1
-        this.catchCycle = Math.ceil(this.cycle * hands) / hands
-      }
-      // The loaded hand reverses the body over the first part of the
-      // pivot. An early turn has no contact with the plate.
-      this.v = this.tag && this.finnedDepth ? 0 : -.62
-      this.ears = 0
-      this.stress = 0
+      this.stalled = 0
       this.cue(this.tag ? 'tag' : 'turn')
+      if (this.earlyTurn && this.v > 0 && this.ears < 1 && !this.eqLocked) {
+        // Finish braking inside the remaining pressure and line limits.
+        // A compressed window shortens the catch, never awards a tag.
+        let limit = Math.exp(this.equalized + this.eqAllowance)
+        if (this.deepEvent && this.fillTime == null) limit = Math.min(limit, this.eqLimit)
+        if (this.fillTime != null) limit = Math.min(limit, Math.exp(this.fillPeak + this.mouthfill / compressionDebit))
+        const room = Math.min(this.target - this.d, (limit - this.pressure) * 10) - .002
+        const duration = Math.min(this.sled ? .24 : .34, 2 * room / this.v)
+        if (duration > .01) {
+          this.brake = { start: this.d, speed: this.v, duration }
+          return
+        }
+      }
+      this.beginAscent()
     } else if (this.phase === 'wall') {
       this.splits.push(Math.round(this.t * 100) / 100)
       this.laps++
@@ -833,6 +846,18 @@ export class Dive {
       this.wallTime = 0
       this.cue('turn')
     } else if (this.phase === 'swim' || this.phase === 'static') this.surface()
+  }
+  private beginAscent() {
+    this.brake = undefined
+    this.phase = 'up'
+    this.turnDepth = this.d
+    if (this.code === 'CNF' || this.code === 'FIM') {
+      this.turnCycle = this.cycle
+      const hands = this.code === 'FIM' ? 2 : 1
+      this.catchCycle = Math.ceil(this.cycle * hands) / hands
+    }
+    this.v = this.earlyTurn ? Math.min(0, this.v) : this.tag && this.finnedDepth ? 0 : -.62
+    this.ears = this.stress = 0
   }
   surface() {
     if (this.phase === 'protocol' || this.finished) return
@@ -971,7 +996,7 @@ export class Dive {
     // has just been released. Don't leave a leg bent through a glide.
     const finishKick = cnf && !opening && !this.settled && fraction > 0 && fraction < kickEnd
     const request = (held || finishKick) && !this.automatic && !['plate', 'wall'].includes(this.phase)
-    const dropping = !this.pool && !this.sled && this.phase === 'down' && this.b > 0 && this.v > 0.28
+    const dropping = !this.pool && !this.sled && !this.braking && this.phase === 'down' && this.b > 0 && this.v > 0.28
     // A fin correction can start immediately with the hands at the thighs.
     // In bifins allow two taps, or a full left-right beat on a held button,
     // before reaching forward. A tap stays powered after the finger lifts.
@@ -1001,7 +1026,7 @@ export class Dive {
       : acceleration(this.foldSpeed ?? 0, rateOfFold, dt, 0.084)
     this.freefall = clamp(this.freefall + this.foldSpeed * dt)
     const reloading = this.e.style === 'pull' && this.afterFall > 0
-    const active = request && !ropeTurn && (trimming || this.freefall < (reloading ? .147 : .27))
+    const active = request && !this.braking && !ropeTurn && (trimming || this.freefall < (reloading ? .147 : .27))
     const restart = this.settled && active
     if (active) this.settled = false
     // Unroll during the pivot and load the first sweep as the legs
@@ -1040,7 +1065,9 @@ export class Dive {
       : !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
     // The tuck carries momentum from the hand turn. Full fin thrust
     // arrives with the first visible sweep, after the knees open.
-    const motor = ropeTurn ? 0 : power * entryRate * (0.45 + 0.55 * pivot)
+    const openingPower = !this.earlyTurn ? 1 : this.sled
+      ? smooth((elapsed - .29) / .37) : smooth((elapsed - .83) / .49)
+    const motor = ropeTurn ? 0 : openingPower * power * entryRate * (0.45 + 0.55 * pivot)
     let effortPower = motor * (1 + 0.36 * kick)
     if (this.code === 'FIM') {
       // The recovering arm still costs a little effort during the coast.
@@ -1061,7 +1088,8 @@ export class Dive {
     const previousCycle = this.cycle
     const pull = this.e.style === 'pull'
     const park = !this.pool || this.e.style === 'bare'
-    const rate = park ? power : Math.min(power * 2, 0.16 + 0.84 * power)
+    const carry = this.earlyTurn && this.finnedDepth ? 1 - smooth(elapsed / .42) + openingPower : 1
+    const rate = park ? power * carry : Math.min(power * 2, 0.16 + 0.84 * power)
     if (opening) {
       // Re-index while folded. Never spend the opening arm pull while
       // the diver is still inverted or reaching for the tag.
@@ -1197,6 +1225,18 @@ export class Dive {
   }
   motion(dt: number, power: number, kick = 0) {
     if (this.phase === 'plate' || this.phase === 'wall') return
+    if (this.brake) {
+      const { start, speed, duration } = this.brake
+      const u = clamp((this.t - this.turnAt) / duration)
+      // Integral of 1 - smoothstep. Accept input on any frame without
+      // instantly reversing velocity or drifting through a pressure stop.
+      this.d = start + speed * duration * u * (1 - u * u * (1 - .5 * u))
+      this.v = speed * (1 - smooth(u))
+      this.best = Math.max(this.best, this.d)
+      if (this.fillTime != null) this.spendFill(Math.log(this.pressure))
+      if (u === 1 || this.eqLocked || this.pressureLoad(Math.log(this.pressure)) >= 1) this.beginAscent()
+      return
+    }
     if (this.phase === 'swim' && this.pushTime - dt < .4) {
       // No distance on the clock during the pivot. Integrate the actual
       // extension curve so a short tap can't fire the swimmer off the wall.
@@ -1264,6 +1304,16 @@ export class Dive {
       dv = mix(dv, (-rate - this.v) * 2, power)
     }
     if (this.pool) dv += drag * 0.37 * (1 - power)
+    if (this.up && this.earlyTurn && dt > 0 && this.turnDepth - this.d < .85 && this.t - this.turnAt < 1.06 + dt) {
+      // The planted hand holds the load until the hips are clear. Then
+      // release into lift/drag, leaving the next stroke to the player.
+      const age = this.t - this.turnAt
+      const catchAt = this.sled ? .24 : .34
+      const duration = this.sled ? .49 : .72
+      const push = (s: number) => smooth((s - catchAt) / duration)
+      const transfer = push(age) - push(age - dt)
+      dv = dv * smooth((age - catchAt - .1) / (duration - .15)) - .74 * transfer / dt
+    }
     if (this.up && this.tag && this.finnedDepth) {
       const pivot = this.t - this.turnAt
       if (pivot < .52 + dt) {

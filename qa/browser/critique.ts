@@ -20,7 +20,7 @@ const dialog = document.querySelector('dialog')
 const params = new URLSearchParams(location.search)
 for (const site of sites) controls.site.add(new Option(site.name, String(site.id)))
 for (const code of Object.keys(events)) controls.code.add(new Option(code, code))
-const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Window', 'Kick', 'Plate', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Rise', 'Arch']
+const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Window', 'Kick', 'Plate', 'Early', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Rise', 'Arch']
 const swimming = ['Swim', 'Bank', 'Rim', 'Reverse', 'Tread']
 for (const mode of [...modes, ...swimming]) controls.mode.add(new Option(mode, mode))
 const select = (key: SelectName, fallback: string | number) => {
@@ -98,7 +98,8 @@ const perks = loadout(state, event).perks
 const delay = mode === 'Lanyard' && !event.pool ? 7 : 0
 const log = ['Ascent', 'Lanyard'].includes(mode) && ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT'].includes(code)
   ? ascentDemo({ code, site: site.id, target, system, delay })
-  : demo(code, site.id, target, perks, system, undefined, delay)
+  : demo(code, site.id, target, perks, system, undefined, delay, 0,
+    mode === 'Early' ? Math.min(target - 1, Number(params.get('at')) || .55 * target) : undefined)
 const dive = new Dive({ code, site, target, perks: log.kit, breath: log.breath, system })
 const movie = timeline(log)
 const plate =
@@ -108,6 +109,8 @@ const turn = (log.film.find(row => row[6] === 2)?.[0] ?? plate * 1000) / 1000
 const samples = {
   Wall: i => (log.film.find(row => row[7] === 1)?.[0] / 1000 || plate) +
     [-1.36, -.12, .19, .39, .59, .82, 1.03, 1.31, 1.84][i],
+  Early: i => (log.film.find(row => row[9] > 0)?.[9] / 100 || turn) +
+    [-.1, .22, .42, .61, .79, .96, 1.15, 1.42, 1.83][i],
   Ascent: (i) => turn + 1.19 + 0.155 * i,
   Lanyard: (i) => turn + [0, 1.5, 2.8, 3.6, 4.4, 5.2, 6.5, 7.8, 9.1][i],
   Arch: (i) => [0, 1, 4.5, 8, 13, 19, 25, 29, 38][i],

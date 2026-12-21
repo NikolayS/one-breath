@@ -144,6 +144,12 @@ function lowerBody(body, p) {
       hang * (.194 + .06 * sin(time * .93)) +
       0.83 * turn + .56 * p.fold +
       (p.duck ? 0.026 : 0.24) * entry
+    if (p.reverse) {
+      // The hips fold first. Long blades trail the heels through the
+      // arc. No-fins has its own recovery leading into the whip kick.
+      hip += .47 * p.reverse.curl + .12 * p.reverse.heels
+      knee += (bare ? .37 : .87) * p.reverse.heels
+    }
     // Less experienced swimmers drive more of a fin stroke from the knees.
     // As the wave moves to the hips the two fin tips trace a narrower path.
     if (p.learning) {
@@ -261,7 +267,7 @@ function upperBody(body, p) {
   const draw = p.lineTrail * linePull(f) * power
   const arch = .082 * draw - .046 * p.lengthen + (p.frog ? .098 * p.frog.pull - .13 * p.frog.lift + .052 * p.frog.drive :
     bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry +
-    0.24 * turn + .16 * p.gather + .255 * (p.lane?.fold || 0)
+    0.24 * turn + .16 * p.gather + .285 * (p.reverse?.curl || 0) + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
   const pitch = (lag, gain) => arch - wave * gain * sin(p.trunkPhase + lag) - 0.043 * pose
@@ -625,7 +631,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const tag = s < 0 ? reach : 0
   const deck = p.lane?.side === s ? p.lane.brace : 0
   const rim = deck ? flex(deck, .48, 1) * (1 - flex(p.lane.climb, 0, .38)) : 0
-  const brace = s > 0 ? (p.lineHold ?? reach) * (1 - pinch) : 0
+  const catching = s < 0 && p.reverse?.hand
+  const brace = (s < 0 ? catching || 0 : (p.lineHold ?? reach) * (1 - (p.reverse?.hand || 0))) * (1 - pinch)
   const high = mix(stretch, 0.63, tag) * (1 - brace) * (1 - pinch) * (1 - doff) * (1 - ok)
   body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
   const shrug = around(Z, s * (0.879 * high + 0.085 * tag + .215 * rim))
@@ -745,7 +752,25 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
   let lineFrame
   if (brace > 0) {
-    if (p.brace) {
+    if (catching && p.turnGrip) {
+      // Approach the cable from the near shoulder. Put the elbow
+      // outside the trunk while the forearm swings over the catch.
+      const dir = p.turnGrip.clone().sub(origin)
+      const len = Math.max(.14, dir.length())
+      dir.normalize()
+      const bend = V(-.92, -.43, -.38)
+      bend.addScaledVector(dir, -bend.dot(dir)).normalize()
+      const radius = mid.length + .099
+      const half = clamp((hi.length ** 2 - radius ** 2 + len ** 2) / (2 * len), -hi.length, hi.length)
+      const elbow = origin.clone().addScaledVector(dir, half).addScaledVector(bend, sqrt(Math.max(0, hi.length ** 2 - half ** 2)))
+      const along = p.turnGrip.clone().sub(elbow).normalize()
+      lineFrame = frame(along, p.braceAxis)
+      target.lerp(V(0, -.099, .034).applyQuaternion(lineFrame).add(p.turnGrip), brace)
+      const release = sin(PI * brace) * p.reverse.heels
+      target.y += .26 * release
+      target.z += .09 * release
+      pole.lerp(V(-.92, -.43, -.38), brace)
+    } else if (p.brace && !catching) {
       // Lay the thumb edge along the line. Offset the heel of the palm
       // from the centre of the grip before solving the two arm bones.
       const along = V(-.74, 0, .67)
@@ -850,7 +875,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   // Let the elbow carry the reach. A fixed palm direction forces the wrist
   // sideways as the body turns past the tag, especially with a short pull.
   if (tag > 0) point.lerp(fore.clone().lerp(V(0.11, 0.96, 0.22), 0.28), tag)
-  if (brace > 0) point.lerp(V(-0.52, 0.2, 0.83), brace)
+  if (brace > 0 && !catching) point.lerp(V(-0.52, 0.2, 0.83), brace)
   if (carrying > 0) point.lerp(V(0.16, 0.77, 0.6), 0.27 * carrying)
   if (skimIn) point.lerp(fore, .85 * skimIn)
   point.normalize()
@@ -937,7 +962,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const offset = p.tab
       .clone()
       .sub(arm.fingers[1][1].pos)
-      .multiplyScalar(0.74 * smooth((tag - 0.72) / 0.28))
+      .multiplyScalar(.74 * smooth((tag - .72) / .28) * (1 - (p.reverse?.withdraw || 0)))
     if (correction) offset.add(correction)
     arms(body, arm, p, offset, pass + 1)
   }
@@ -1066,6 +1091,7 @@ export function articulate(body, params) {
     finnedDepth: params.finnedDepth,
     learning: params.learning || 0,
     coil: params.coil || 0,
+    reverse: params.reverse,
     supportLoad: params.supportLoad || 0,
     contraction: params.contraction || 0,
     firstPull: params.firstPull || 0,
@@ -1082,6 +1108,7 @@ export function articulate(body, params) {
     rope: params.rope,
     tab: params.tab,
     brace: params.brace,
+    turnGrip: params.turnGrip,
     braceAxis: params.braceAxis,
     lineHold: params.lineHold,
     glance: params.glance || 0,

@@ -117,6 +117,10 @@ Each free-immersion pull accelerates the diver past a fixed grip. The wrist fini
 
 During freefall, one tap on **Kick** in CWT or up to two taps in CWTB keep the hands alongside the thighs. Hold **Kick** to ease back into streamline. In CWT and CWTB you can press **T** or tap **Tag & turn** as the plate comes into reach. The diver brakes on the line and pivots once the hand makes contact. Keep holding **Kick** to drive out of the turn. You can also wait at the plate and take the tag when ready.
 
+Choose **Turn early** during descent and the diver slows into a catch on the line. Momentum can carry you a little deeper before the hips swing around. Tap **Kick**, **Pull** or **Stroke** during the turn to queue your first ascent stroke. An early turn earns no tag.
+
+Compare a [CWT freefall at 25 m](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=40&early=25) with a [FIM pull at 12 m](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=40&early=12). Use **Turn** in the replay to jump back to the catch.
+
 At the plate in CWT, CWTB, FIM and CNF, one hand braces on the line while the other reaches for the tag. **Grip load** shows how hard the avatar works to stay there. Both rising and sinking cost reserve when the diver holds still. The logbook lists that cost under **Line grip**. A pressure stop at the last instant still needs to clear before the tag is available.
 
 At the deep turn, **Kick** starts a stronger sweep as the knees extend. Negative buoyancy sets the pace. The first few strokes accelerate the swimmer, move the blade through a wider arc and draw more reserve. The rhythm eases as the plate recedes and lift returns. Variable weight also accepts one-tap kicks after the sled release.

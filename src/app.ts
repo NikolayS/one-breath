@@ -1235,7 +1235,7 @@ function turnDive() {
   } else {
     const before = dive.phase
     dive.requestTurn()
-    if (dive.phase !== before) film.take(dive, dive.cycle)
+    if (dive.phase !== before || dive.braking) film.take(dive, dive.cycle)
   }
 }
 function setCamera(next = (state.view + 1) % views.length) {
@@ -1565,7 +1565,7 @@ function loop(ts) {
     if (dive.strokes) dive.strokes.tick(dive, 1 / 90, held)
     else dive.tick(1 / 90, held)
     // A plate or wall touch may fit entirely between two display frames.
-    if (before !== dive.phase || (dive.pool && !dive.sta && dive.pushTime < .9))
+    if (before !== dive.phase || dive.earlyTurn || (dive.pool && !dive.sta && dive.pushTime < .9))
       film.take(dive, dive.cycle)
     acc -= 1 / 90
     if (dive.phase === 'protocol' && before !== dive.phase) {
@@ -1713,7 +1713,7 @@ function drawHud() {
     static: 'Static',
     protocol: 'Surface',
   }
-  setText('phase', phaseNames[phase])
+  setText('phase', d.earlyTurn && d.t - d.turnAt < 1.26 ? 'Early turn' : phaseNames[phase])
   drawVitals(d)
   glideMeter(d)
   setText('timer', d.sprint ? raceClock(d.t) : clock(d.t))
@@ -1769,7 +1769,7 @@ function drawHud() {
     }
   }
   $('#secondaryGauge').hidden = protocol || ready || count
-  const ears = phase === 'down'
+  const ears = phase === 'down' && !d.braking
   const charge = $('#mouthfill')
   const locked = d.eqLocked
   charge.hidden = !d.deepEvent || !ears
@@ -1861,7 +1861,7 @@ function drawHud() {
   inhale.hidden = !count
   if (count) inhale.firstElementChild.style.transform = 'scaleX(' + smooth(1 - d.count / 2.56) + ')'
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
-  turn.hidden = protocol || ready || count || d.up || (!pool && d.d < 0.8)
+  turn.hidden = protocol || ready || count || d.up || d.braking || (!pool && d.d < 0.8)
   turn.disabled = !!(d.turnPending || d.tagQueued)
   eq.classList.toggle('alert', !locked && (eqWarn || d.check > 0))
   turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked)
@@ -1926,6 +1926,10 @@ function drawHud() {
     title = d.pushTime < 0 ? (d.laps && !d.sprint ? 'Tuck and pivot' : 'Set at the wall')
       : d.pushTime < .4 ? 'Push off' : 'Glide'
     hint = held || d.strokes?.until > d.cycle ? 'First stroke queued' : 'Let the push carry you into the lane.'
+  } else if (d.earlyTurn && !d.sled && d.t - d.turnAt < 1.12) {
+    title = 'Turning on the line'
+    hint = held || d.strokes?.queued || d.strokes?.until > d.cycle ? 'First stroke queued' :
+      'Tap ' + e.action + ' to queue the first ascent stroke.'
   } else if (d.openingStroke && d.code === 'FIM') {
     title = 'Turning to the line'
     hint = held || d.strokes?.until > d.cycle ? 'First pull queued' : 'Tap Pull for the first catch.'

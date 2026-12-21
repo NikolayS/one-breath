@@ -26,6 +26,7 @@ export class DiveLine {
   private transform = new T.Matrix4()
   private unit = new T.Vector3(1, 1, 1)
   station = 0
+  pivotDepth = 0
 
   constructor(readonly target: number) {
     this.steps = Math.ceil((target - stopper) * density)
@@ -65,6 +66,10 @@ export class DiveLine {
   }
 
   update(d: Dive, time: number, turn: number, swell: number, brace: number, pinch: number) {
+    const age = d.t - d.turnAt
+    const reversing = d.earlyTurn && !d.sled
+    const pivot = reversing ? smooth((age - .32) / .23) * (1 - smooth((age - .72) / .28)) : 0
+    this.pivotDepth = Math.min(d.target - .04, d.best + .36)
     const plant = d.plantDepth ?? d.d
     const fim = d.e.style === 'pull'
     // Shorten the first catch above the plate while the body unfolds.
@@ -114,6 +119,14 @@ export class DiveLine {
           x += side * .047 * force
           z += sign * .112 * force
         }
+      }
+      if (reversing && Math.abs(y - this.pivotDepth) < 4) {
+        const r = Math.abs(y - this.pivotDepth)
+        const delay = age - .04 * r
+        const rebound = smooth((delay - .87) / .23) * (1 - smooth((delay - 1.1) / .51))
+        const tension = (pivot - .22 * rebound) * taper * (1 - smooth(r / 4)) / (1 + .9 * r)
+        x += .076 * tension
+        z += .082 * tension
       }
       if (kick && Math.abs(y - foot) < 2.4) {
         // Water displaced by the blade bows the line away from its sweep.
