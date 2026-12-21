@@ -113,6 +113,13 @@ while (player.training.xp < 1100 && count++ < 50) {
 assert.equal(count, 22)
 assert.equal(fitness(player.training, 'CWTB').level, 12)
 assert(cardXP(player.training, 'CWTB', 10, range('CWTB', 10)) < 10)
+// Max XP alone no longer grants full specialist endurance. Build up
+// through the next personal bests before the 90 m attempt.
+for (let target = player.training.best.CWTB + 5; target < 90; target += 5) {
+  const { d } = play('CWTB', target, player.training, { coast: true })
+  assert(d.card === 'white' && d.rangeCost === 0)
+  assert.equal(settle(d).gain, 0)
+}
 const elite = play('CWTB', 90, player.training, { coast: true })
 assert(elite.bottom < 65 && elite.d.card === 'white' && elite.d.energy < 30)
 assert.equal(settle(elite.d).gain, 0)
@@ -200,7 +207,12 @@ for (let i = 0; i < 15 && specialist.best.FIM < 75; i++) {
   assert(card.gain === 0 && card.initial === before && fitness(specialist, 'FIM').technique > before)
 }
 assert.equal(fitness(specialist, 'FIM').technique, 1)
-assert.equal(play('FIM',100,specialist,{kit:full,coast:true}).d.card,'white')
+assert(play('FIM', 100, specialist, { kit: full, coast: true }).d.blackout, 'Mastery skipped the last 25 m')
+for (let target = 80; target <= 100; target += 5) {
+  const { d } = play('FIM', target, specialist, { kit: full, coast: true })
+  assert.equal(d.card, 'white')
+  settleTraining(specialist, d, range('FIM'))
+}
 assert.equal(specialist.best.CWT, 125)
 assert.equal(fitness(specialist,'DYN').technique, 0)
 assert.equal(fitness(specialist,'CNF').technique, 0)

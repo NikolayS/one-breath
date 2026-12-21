@@ -42,19 +42,19 @@ const pool = { start: 15, step: 25 }
 const race = { start: 66, gain: 27, step: 0, cost: 0, form: 0, limit: 0 }
 type TrainingRule = {
   start: number, gain: number, step: number, cost: number, form: number, limit: number,
-  sustained?: number, deep?: number
+  sustained?: number, deep?: number, specialist?: number
 }
 export const trainingRules: Record<string, TrainingRule> = {
-  CWT:  { ...depth, cost: 1.15, form: 85, limit: 150, sustained: .185, deep: .16 },
-  CWTB: { ...depth, cost: 1.21, form: 80, limit: 150, sustained: .105, deep: .05 },
-  FIM:  { ...depth, cost: 1.31, form: 75, limit: 140 },
-  CNF:  { ...depth, cost: 1.59, form: 60, limit: 110, deep: .33 },
-  VWT:  { ...depth, cost: 1.11, form: 90, limit: 170, sustained: .075 },
+  CWT:  { ...depth, cost: 1.15, form: 85, limit: 150, gain: 119, sustained: .115, deep: .16, specialist: .24 },
+  CWTB: { ...depth, cost: 1.21, form: 80, limit: 150, gain: 121, sustained: .105, deep: .05, specialist: .23 },
+  FIM:  { ...depth, cost: 1.31, form: 75, limit: 140, gain: 119, specialist: .22 },
+  CNF:  { ...depth, cost: 1.59, form: 60, limit: 110, gain: 121, deep: .33, specialist: .27 },
+  VWT:  { ...depth, cost: 1.11, form: 90, limit: 170, sustained: .075, specialist: .24 },
   NLT:  { ...depth, cost: .61, form: 150, limit: 200, gain: 97 },
   SKA:  { ...depth, cost: .62, form: 75, limit: 90, gain: 39 },
-  DYN:  { ...pool, cost: .34, form: 175, limit: 350, gain: 57 },
-  DYNB: { ...pool, cost: .42, form: 150, limit: 350, gain: 64 },
-  DNF:  { ...pool, cost: .56, form: 125, limit: 275, gain: 69 },
+  DYN:  { ...pool, cost: .41, form: 175, limit: 350, gain: 71, specialist: .25 },
+  DYNB: { ...pool, cost: .47, form: 150, limit: 350, gain: 77, specialist: .25 },
+  DNF:  { ...pool, start: 18.5, cost: .66, form: 125, limit: 275, gain: 86.5, specialist: .25 },
   STA:  { start: 11, gain: 65, step: 15, cost: .18, form: 330, limit: 720 },
   '2×50': race, '4×50': race, '8×50': race, '16×50': race,
 }
@@ -70,7 +70,7 @@ export function fitness(profile, code) {
   const rank = Math.floor(xp / 100)
   const practice = bounded(profile?.practice?.[code], practiceCap) / practiceCap
   const best = profile?.best?.[code] ?? 0
-  const { start, gain, step, cost, form, sustained = 0, deep = 0 } = trainingRules[code]
+  const { start, gain, step, cost, form, limit, specialist = 0, sustained = 0, deep = 0 } = trainingRules[code]
   const fixed = step === 0
   const progress = fixed ? 1 : Math.min(1, best / form)
   const technique = practice - Math.max(0, practice - 1/3) * .75 * (1 - progress)
@@ -82,11 +82,19 @@ export function fitness(profile, code) {
   const transfer = start + gain * .10 * trained
   const specific = fixed ? start + gain * practice :
     best ? Math.max((best + step) * cost * 1.32, (start + gain) * progress) : 0
-  const capacity = Math.min(conditioning, Math.max(transfer, specific))
+  // Mastering a stroke used to unlock the entire event budget at once.
+  // Earn the last portion through personal bests in this event, up to the
+  // penultimate step. Announcing a longer attempt never grants endurance.
+  const mastery = specialist ? Math.min(1, Math.max(0, (best - form) / (limit - step - form))) : 1
+  const ceiling = start + gain * (1 - specialist * (1 - mastery))
+  const capacity = Math.min(conditioning, ceiling, Math.max(transfer, specific))
   // Keep a first goal for transferable fitness. After that each white
   // card establishes one more step, even once form has reached 100%.
   const familiar = fixed ? 0 : Math.max(10, best + step, Math.floor(transfer * .84 / cost / step) * step)
-  const rawGoal = fixed ? 0 : Math.min(familiar, capacity * (.78 + .06 * technique) / cost)
+  // The specialist ceiling must not strand a fully trained avatar one
+  // step short of mastery. Keep this inside the same one-PB-step bound.
+  const milestone = specialist ? trained * practice * form : 0
+  const rawGoal = fixed ? 0 : Math.min(familiar, Math.max(milestone, capacity * (.78 + .06 * technique) / cost))
   const breath = breathProfile(profile?.lungs, trained)
   return {
     xp, left: maxXP - xp, level: 1 + rank, max: xp === maxXP, progress: xp === maxXP ? 100 : xp % 100,
@@ -94,6 +102,7 @@ export function fitness(profile, code) {
     // Leave a margin above the local goal for stretch attempts. The
     // extra cost only applies to new metres or seconds actually earned.
     rawGoal, familiar, sustained, deep,
+    endurance: specialist ? Math.round(100 * capacity / (start + gain)) : undefined,
     technique, best, breath, capacity, cost: 100 / (capacity * breath.budget),
   }
 }
@@ -125,6 +134,7 @@ export function settleTraining(profile, log, limits) {
   return {
     from: before.level, level: after.level, gain: after.xp - before.xp, xp: after.xp,
     initial: before.technique, practice: Math.round(100 * after.technique), best: after.best,
+    enduranceBefore: before.endurance, endurance: after.endurance,
     next: goalFor(profile, code, limits),
   }
 }

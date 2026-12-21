@@ -1693,6 +1693,24 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 .legCard .spread b, .splitRow strong { color: var(--aqua) }
+.paceLibrary { grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); align-items:start }
+.paceSamples summary { cursor:pointer; font-weight:700; padding:4px 0 }
+.paceSamples[open] summary { padding-bottom:10px }
+.paceSamples a, .paceSelf {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:12px;
+  padding:10px 0;
+  border-top:1px solid #a7c9dc24;
+  font-size:14px;
+  text-decoration:none;
+  color:inherit;
+}
+.paceSamples a:hover span:first-child { text-decoration:underline }
+.paceSamples a span:first-child, .paceSelf strong { color:var(--aqua) }
+.paceSamples span small { margin:2px 0 0; font-size:12px }
+.paceSelf { font-weight:700 }
 .legStrip { display: flex; gap: 3px; margin: 12px 0; }
 .legStrip i { background: #68a7f6; height: 5px; border-radius: 2px; min-width: 3px }
 .legStrip i:nth-child(2) { background: #ffda82 }

@@ -140,7 +140,7 @@ export const events: Record<string, Discipline> = {
     name: 'Dynamic bifins',
     pool: true,
     style: 'bi',
-    speed: 1.37,
+    speed: 1.215,
     cost: 0.93,
     period: 1.57,
     action: 'Kick',
@@ -150,7 +150,7 @@ export const events: Record<string, Discipline> = {
     name: 'Dynamic with fins',
     pool: true,
     style: 'mono',
-    speed: 1.52,
+    speed: 1.32,
     cost: 0.96,
     period: 1.7,
     action: 'Kick',
@@ -160,7 +160,7 @@ export const events: Record<string, Discipline> = {
     name: 'Dynamic no fins',
     pool: true,
     style: 'bare',
-    speed: 1.12,
+    speed: .91,
     cost: 1.06,
     period: 2.5,
     action: 'Stroke',
@@ -679,8 +679,11 @@ export class Dive {
     return this.speedAtLoad(this.load)
   }
   speedAtLoad(load: number) {
+    // Retain the initial no-fins pull and push-off. Sustained full-body
+    // work reduces the speed available later in a long return.
+    const fade = this.code === 'CNF' ? .055 * smooth((load - .45) / .55) : 0
     return this.e.speed * (1 + (this.gear.speed || 0) - 0.022 * (this.gear.neoprene || 0)) *
-      (1 - 0.092 * load)
+      (1 - .092 * load - fade)
   }
   // At a stall the vertical component of drag vanishes, even in a
   // cross-current. The gear screen compares thrust against static lift.
@@ -1066,8 +1069,12 @@ export class Dive {
         : .56 + .91 * cnfPull(fraction) + 1.24 * frogKick(fraction) + .36 * cnfRecovery(fraction)
       effortPower *= exertion
     }
+    // Coasting sheds a fraction of accumulated effort. A flat recovery
+    // rate used to erase an entire kick on every short release.
+    const fatigue = effortPower * (.026 + .006 * (this.gear.flex || 0)) * (1 - .18 * this.technique)
+    const recovery = this.fitness && !this.sprint ? this.load * .09 : .058
     this.load = clamp(
-      this.load + dt * (effortPower * (0.026 + 0.006 * (this.gear.flex || 0)) * (1 - 0.18 * this.technique) - (1 - motor) * 0.058),
+      this.load + dt * (fatigue - (1 - motor) * recovery),
       0,
       1,
     )
@@ -1308,7 +1315,8 @@ export class Dive {
       const rate = this.code === 'NLT' ? 1.94 : 1.53
       dv = mix(dv, (-rate - this.v) * 2, power)
     }
-    if (this.pool) dv += drag * 0.37 * (1 - power)
+    // The no-fins swimmer closes into a narrower streamline between pulls.
+    if (this.pool) dv += drag * (this.code === 'DNF' ? .425 : .37) * (1 - power)
     if (this.up && this.earlyTurn && dt > 0 && this.turnDepth - this.d < .85 && this.t - this.turnAt < 1.06 + dt) {
       // The planted hand holds the load until the hips are clear. Then
       // release into lift/drag, leaving the next stroke to the player.

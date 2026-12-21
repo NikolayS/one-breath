@@ -135,6 +135,12 @@ Try [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30). After th
 
 Depth and distance training award 15 credits per mark on the longest continuous glide, up to 45 with a white card. **Replay glide** starts just before the release. The bonus leaves competition scores unchanged. Static, speed and sled events retain their own controls.
 
+## Competition pace
+
+Open [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training) and scroll to **Competition pace**. A white card also shows published times in the same discipline within 10% of the recorded distance or depth. Select an athlete’s name to open the source. The comparison uses the full elapsed time, including turns. For depth disciplines the distance is twice the scored depth. For pool events it is the length swum.
+
+The [sample](src/competition-times.ts) includes different approaches to the same distance. In the [2025 indoor championships](https://kr.molchanovs.com/en/blogs/latest/2025-cmas-world-championship-freediving-indoor), Mirela Kardašević and Julia Kozerska both covered 284 m in DYN. Their times were 4:01 and 5:13. Neither time is a target for the player. Reserve and effort describe the avatar only.
+
 ## Building endurance
 
 Open **Endurance** on the home screen or [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training). A new diver starts at level 1 with a 10 m bifins target. The first pool distance goal is 25 m. Dive setup and the editor at the buoy or pool wall show the goal for your current level and event. Longer targets remain selectable, including shared links and World tour stages.
@@ -142,6 +148,7 @@ Open **Endurance** on the home screen or [Logbook → Training](https://nikolays
 - Earn a white card to build endurance across all events. Each 100 XP adds a level, up to level 12. Reserve capacity improves between levels as well. Two white cards at 10 m with bifins at Dean’s Blue Hole give a new diver 100 XP and a 15 m goal.
 - A white card earns up to 50 XP, with smaller awards for shorter attempts and shallow sites. Fixed races give 50–75 XP. Exceeding the goal or returning with almost no reserve gives no additional XP. Yellow cards, red cards, previews and replays earn no XP.
 - **Technique** develops separately in each of the 15 disciplines. White cards add up to 300 practice points per discipline, even after endurance reaches level 12. As form improves, strokes or static focus cost less reserve. In depth, distance and static events, the later improvements also depend on your personal best. Fixed races track your fastest time and use practice for technique.
+- **Event endurance** on the Training screen shows how much of the maximum game budget your avatar has earned in CWT, CWTB, FIM, CNF, VWT, DYN, DYNB and DNF. After you reach 100% technique, new personal bests in that event can still build endurance. A fully rested diver always starts at 100% of their own budget, so two divers at 100% reserve can spend it at different rates.
 - **Range** depends on the selected discipline. A little conditioning carries over. For example, a level 12 diver with a 125 m CWT best and a 20 m FIM best gets a 25 m FIM goal on a long line. Switching at the buoy brings up that goal. You can still set 100 m, but each new metre beyond this diver’s FIM range costs progressively more reserve. Pool distance and static time have their own ranges, measured in metres and seconds. The editor shows where the extra cost begins and the results show how much it used. Even at 100% technique, a new personal best still matters. A diver with an 85 m CWT best can set 90 m without a range penalty. A jump to 130 m costs extra for the distance past 90 m. For pool distance the next step is 25 m, and for static it’s 15 seconds. These are game mechanics only.
 - **Compare your form** with the 3D button beside any discipline. [Pause a FIM glide](https://nikolays.github.io/one-breath/#technique/fim) and switch between **Beginner**, **You** and **Expert** at the same instant. Compare reach and shoulder roll, or [watch the monofin](https://nikolays.github.io/one-breath/#technique/cwt) and check knee bend. New replays preserve the form you had at the start of the dive.
 - Gear, credits, old results and completed stages stay saved in this browser. Existing career white cards in your logbook count toward each personal best. Dives from before career progression stay in the log without granting levels or range. Older replays without a saved technique use the original animation. Broadcasts use a reference swimmer. Workshop comparisons use fixed endurance and your avatar’s current final breath.
@@ -166,7 +173,7 @@ These cues are fictional. [Research on narcosis-like symptoms in freedivers](htt
 
 A fully rested avatar starts with **100% reserve**. Time, active strokes and new metres of depth each draw on it. The depth cost applies to a freefall or a sled ride as well. It is charged once per new metre, regardless of the selected target. In the dive display, −0.50/s means half a reserve point per game second. An overdue equalization can stall descent, trigger **Tense** and briefly increase the cost. The added strain fades after an equalization or a turn.
 
-In a swimming event, efficiency upgrades save reserve on movement. Time still costs reserve during a glide. In CWT, CWTB and VWT, sustained kicking gets more expensive as the **Effort** gauge fills. The gauge turns amber on ascent when effort is high. Releasing **Kick** briefly lets effort fall, but losing momentum costs time. In static, efficiency affects only a quarter of the time and focus cost.
+In a swimming event, efficiency upgrades save reserve on movement. Time still costs reserve during a glide. In CWT, CWTB and VWT, sustained kicking gets more expensive as the **Effort** gauge fills. The gauge turns amber on ascent when effort is high. A glide sheds a fraction of accumulated effort. Brief releases between kicks still leave some fatigue. A longer glide saves work but can cost time as you slow down. In static, efficiency affects only a quarter of the time and focus cost.
 
 Your logbook breaks down time, movement, sustained kicking, depth, extra range and pressure strain when they apply. A fixed race also shows how much reserve you recovered at the walls. Old logs keep their original charts.
 
@@ -374,6 +381,8 @@ Run `bun run guide` to create a separate searchable, printable **One-Breath-Fiel
 GitHub Pages serves the `docs/` folder on `main` with `.nojekyll`. The game and [guide](https://nikolays.github.io/one-breath/guide/) share the same data and artwork. Push the tested source to `main` to update both. The standalone files are optional local exports and are excluded from Git.
 
 ## Development checks
+
+Run `bun qa/calibration.ts` to compare 16 published times in six disciplines. The [test swimmer](qa/attempt.ts) uses an elite profile, shop equipment and the same stroke controller as the game. The input pattern stays fixed within each discipline, including both 284 m results. The test uses exact published distances even when they fall between slider steps. It reports mean absolute percentage error on the sample used for tuning. This measures timing fit only. It cannot validate reserve, predict a blackout or infer anyone’s physical limits.
 
 Run `bun run typecheck` to check TypeScript in the game, guide, build tools and tests. Use `bun test` for the full gameplay and motion suites. Run `bun run build` before publishing changes to GitHub Pages. Commit the updated bundles and HTML together. Use `bun run check:build` to detect stale files without writing changes.
 

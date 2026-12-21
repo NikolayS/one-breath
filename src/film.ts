@@ -160,7 +160,7 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, ea
     kit.owned = [...kit.equipped]
     kit.completed = tour.map(stage => stage.id)
     avatar.lungs = 7
-    if (code === 'CWT' || code === 'CWTB') kit.tune = { saltKg: 4, freshKg: 2, flex: -1 }
+    if (code === 'CWT' || code === 'CWTB') kit.tune = { saltKg: 4, freshKg: 2, flex: -1, suitMm: sites[site].temp >= 26 ? 1.5 : 3 }
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
     log = run()
   }

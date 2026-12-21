@@ -18,6 +18,7 @@ import { GameHistory, address, route, athleteSlug, recordAddress, setupAddress, 
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { advanceRest, signals, waterline } from './surface.ts'
 import { layerName } from './layers.ts'
+import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard } from './pace.ts'
 import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.ts'
@@ -2547,6 +2548,7 @@ function resultBody(l, just = false) {
       restGauge('resultReserve') + '<small>Depth and effort limit your next starting reserve.</small></div>' : '') +
     (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve.</small>' : '') +
     splitCard(state.logs, l, icon('play', 13)) +
+    competitionPace(l) +
     trainingResult(l, just, btn) +
     (l.peakDepth > l.target + .05 ? '<small class="row gold">After the turn · Sank to ' +
       l.peakDepth.toFixed(1) + ' m · Scored depth capped at the tag</small>' : '') +

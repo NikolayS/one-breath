@@ -1,4 +1,5 @@
 import { events, pretty, raceClock, range } from './engine.ts'
+import { paceLibrary } from './competition-times.ts'
 import { fitness, goalFor, cardXP } from './training.ts'
 import { sites } from './world.ts'
 import { lungSizes, litres } from './breath.ts'
@@ -29,7 +30,7 @@ export function targetNote(node, profile, code, target, site, choose) {
       target > goal ? 'Above your ' + code + ' goal' : 'Training goal · ' + pretty(code, goal)) + '</small></span>' +
     (target !== goal ? '<button type="button">Use ' + pretty(code, goal) + '</button>' :
       '<small>' + (gain ? 'White card +' + gain + ' XP' :
-        f.technique === 1 ? 'Full technique' : 'Endurance Lv. ' + f.level) + '</small>')
+        f.endurance ? code + ' endurance ' + f.endurance + '%' : f.technique === 1 ? 'Full technique' : 'Endurance Lv. ' + f.level) + '</small>')
   const button = node.querySelector('button')
   if (button) button.onclick = () => choose(goal)
 }
@@ -46,7 +47,10 @@ export function trainingResult(log, current, button) {
     (changed ? 'Level up · Endurance ' + r.level : 'Endurance · Level ' + r.level) +
     '</b><b class="aqua">' + gain + '</b></div>' + meter(f.progress) +
     '<div class="spread"><strong>' + log.code + ' technique</strong><b class="aqua">' + change + r.practice + '%</b></div>' +
-    meter(r.practice) + '<div class="spread"><small>' + (r.best ? mark(log.code, r.best) : '') +
+    meter(r.practice) +
+    (r.endurance != null ? '<div class="spread"><strong>' + log.code + ' endurance</strong><b class="aqua">' +
+      (r.endurance > r.enduranceBefore ? r.enduranceBefore + '% → ' : '') + r.endurance + '%</b></div>' : '') +
+    '<div class="spread"><small>' + (r.best ? mark(log.code, r.best) : '') +
     '</small><small>' + nextLevel + '</small></div>' +
     (current && log.card !== 'white' && !f.max ? '<small>Earn a white card to build endurance.</small>' : '') +
     (current && r.next !== log.target ? button('trainNext', 'Train at ' + pretty(log.code, r.next),
@@ -75,10 +79,10 @@ export function trainingBoard(state, button) {
     f.level + '</div><h2>' + f.title + '</h2>' + meter(100 * f.xp / total) +
     '<div class="spread"><small>' + cards + (cards === 1 ? ' white card' : ' white cards') +
     '</small><b class="aqua">' + f.xp + ' / ' + total + ' XP</b></div></div>' +
-    '<div class="trainingCopy"><p>Endurance carries across events. Technique and personal bests belong to each discipline. ' +
-    'White cards refine your movement and lower the cost of each stroke. Even at 100% technique, ' +
-    'going more than one step beyond your best costs extra reserve. Fixed races use wall recovery.</p>' +
-    '<small>' + (f.max ? 'Maximum endurance. ' : (100 - f.progress) + ' XP to level ' + (f.level + 1) +
+    '<div class="trainingCopy"><p>General fitness carries across events. Each discipline tracks its own technique and personal best. ' +
+    'White cards improve technique. New personal bests can still build event endurance after technique reaches 100%. ' +
+    'Going more than one step beyond your best costs extra reserve. Fixed races use wall recovery.</p>' +
+    '<small>' + (f.max ? 'Maximum XP. ' : (100 - f.progress) + ' XP to level ' + (f.level + 1) +
       '. Earn up to 50 XP per white card, or 50–75 in fixed races. Shorter dives can earn less. ') +
     'There’s no bonus for overshooting a goal or finishing low on reserve.' +
     (state.logs.some(l => !l.training) ? ' Earlier dives stay in your logbook but earn no XP.' : '') +
@@ -95,15 +99,15 @@ export function trainingBoard(state, button) {
     const home = events[codes[0]].pool ? sites[4] : place.pool ? sites[0] : place
     html += '<section class="panel"><h3>' + title + '</h3><small>' + home.name + '</small>'
     for (const id of codes) {
-      const { technique, best } = fitness(profile, id)
+      const { technique, best, endurance } = fitness(profile, id)
       const goal = pretty(id, trainingGoal(profile, id, home))
       html += '<div class="eventPractice">' +
         button('practice.' + id, '<span><b>' + id + '</b> · ' + percent(technique) +
-        '<small>' + mark(id, best) + '</small></span>' + meter(100 * technique) + '<b class="aqua">' + goal + ' ›</b>', 'skillRow',
+        '<small>' + mark(id, best) + (endurance ? '<br>Endurance ' + endurance + '%' : '') + '</small></span>' + meter(100 * technique) + '<b class="aqua">' + goal + ' ›</b>', 'skillRow',
         'aria-label="Train ' + id + ' at ' + goal + ' · ' + percent(technique) + ' technique"') +
         button('technique.' + id, '3D', 'formWatch', 'aria-label="Compare ' + id + ' technique in 3D"') + '</div>'
     }
     html += '</section>'
   }
-  return html + '</div>'
+  return html + '</div>' + paceLibrary()
 }
