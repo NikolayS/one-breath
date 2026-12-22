@@ -1,5 +1,14 @@
 import * as T from 'three'
 
+// The shore bearing is measured from -Z toward +X. The passage faces
+// the open Gulf, with its mesh rotated around +Y from local -Z.
+export const dahabShore = .30 * Math.PI
+export const dahabAxis = Math.PI - dahabShore
+// Both sides of the Blue Hole use the same transition against the
+// surface. An earlier cutoff on one side leaves a visible mesh edge.
+export const archRimDepth = 3.5
+export const dahabFade = `smoothstep(1.+.95*noise(P.xz*.85),${archRimDepth},-P.y)`
+
 // Only the lip blends into the refracted sky. A per-pixel branch still
 // incurred the cost of the water shader across much of the shallow wall.
 // Put the affected triangles of both meshes in one draw. Copy the exact
@@ -48,13 +57,14 @@ export const cliffRimDepth = 5.2
 export function splitCliff(wall: T.Mesh<T.BufferGeometry, T.ShaderMaterial>,
   rocks: T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial>) {
   const rim = wall.material
+  const depth = rim.defines.DAHAB_RIM ? archRimDepth : cliffRimDepth
   const deep = new T.ShaderMaterial({
     uniforms: { ...rim.uniforms },
     defines: { ...rim.defines, SUBMERGED_REEF: 1 },
     vertexShader: rim.vertexShader, fragmentShader: rim.fragmentShader, side: rim.side,
   })
   wall.material = rocks.material = deep
-  const lip = new T.Mesh(splitRim([wall.geometry], cliffRimDepth), rim)
+  const lip = new T.Mesh(splitRim([wall.geometry], depth), rim)
   lip.userData.sceneryMargin = wall.userData.sceneryMargin
   wall.add(lip)
 
@@ -67,7 +77,7 @@ export function splitCliff(wall: T.Mesh<T.BufferGeometry, T.ShaderMaterial>,
   for (let i = 0; i < rocks.count; i++) {
     rocks.getMatrixAt(i, m)
     bound.copy(rocks.geometry.boundingSphere).applyMatrix4(m)
-    if (bound.center.y + bound.radius > -cliffRimDepth) m.toArray(shallow, shallow.length)
+    if (bound.center.y + bound.radius > -depth) m.toArray(shallow, shallow.length)
     else rocks.setMatrixAt(kept++, m)
   }
   rocks.count = kept

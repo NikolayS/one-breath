@@ -1,7 +1,7 @@
 import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
 import { sceneryView } from './visibility.ts'
-import { splitCliff } from './reef-light.ts'
+import { dahabAxis, splitCliff } from './reef-light.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
 import { shoal } from './shoal.ts'
@@ -29,7 +29,7 @@ import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
 import { chamber, reefGarden } from './architecture.ts'
-import { dahabAxis, landmarks } from './landmarks.ts'
+import { landmarks } from './landmarks.ts'
 import { bahamas } from './sandfall.ts'
 import { clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
 export { fishSchool }
@@ -156,6 +156,7 @@ export function cliff(world) {
   if (!hasCliff(dive.site)) return
   if (dive.site.feature==='belize') return
   const material = sea.reefMaterial(dive.site.id===0)
+  if (dive.site.id === 1) material.defines = { ...material.defines, DAHAB_RIM: 1 }
   if (dive.site.id===0) return bahamas(world,material)
   // A rough vertical cliff with a recessed neck, ledges and a ragged silhouette.
   const span = Math.min(dive.target + 22, green ? 50 : 68),
@@ -690,11 +691,18 @@ export class DiveScene {
         root.position.z -= (.054 + lineZ) * square
         root.position.x -= .028 * pivotIn
         root.position.z -= .012 * pivotIn
-        if (up && d.e.style === 'mono') {
+        if (up && (d.e.style === 'mono' || (d.code === 'CWTB' && d.tag))) {
           // Push clear of the weighted end before the first loaded upstroke.
           // The spiral section below the stopper cannot bow out of the way.
           const push = smooth((atTurn - .78) / .8) * (1 - smooth((atTurn - 1.8) / 1.2))
-          root.position.z -= .135 * push * smooth((d.d - 2.6) / 2.8)
+          if (d.e.style === 'mono') root.position.z -= (d.tag ? .175 : .135) * push * smooth((d.d - 2.6) / 2.8)
+          else {
+            // In a slow departure the inside bifin is still at tag
+            // height when the legs unfold. Carry the hips outboard.
+            const sweep = push * smooth((d.d - 15) / 25)
+            root.position.x += .115 * sweep
+            root.position.z -= .18 * sweep
+          }
         }
       }
       root.rotation.order = 'XYZ'
@@ -1159,11 +1167,17 @@ export class DiveScene {
       // ballast. Show their separation until the swimmer rolls clear.
       const sideSled = d.sled && this.state.view === 0
         ? approach * (up ? 1 - smooth((atTurn - .32) / 1.36) : 1) : 0
-      const plateAngle = noFins ? .79 - .47 * showTag : d.site.id === 1 && acrossLine ? mix(-.42, -.035, smooth((depth - 37) / 15))
-        : acrossLine ? -.42 : .1
+      // In the deep opening, sight along the arch with enough offset
+      // for the monofin and cable to read as two separate silhouettes.
+      const arch = d.site.id === 1 ? smooth((depth - 37) / 15) : 0
+      const bifinExit = d.code === 'CWTB' && up && d.tag
+        ? smooth((atTurn - .23) / 1.55) * smooth((d.target - 15) / 25) : 0
+      const plateAngle = noFins ? .79 - .47 * showTag
+        : acrossLine ? mix(mix(-.42, PI / 2 - dahabAxis + .14, arch), .38, bifinExit)
+        : d.code === 'FIM' ? mix(.1, -.51, arch) : .1
       // Look across the blade's sweep. Looking along it projects the wing
       // over the rope even when they are well separated in world space.
-      const alongLine = profile && up ? smooth((atTurn - .43) / 2.04) : 0
+      const alongLine = profile && up ? smooth((atTurn - .43 + .21 * arch) / 2.04) : 0
       const diveBearing = mix(mix(-.54, Math.min(plateAngle, -.24), reveal), .54, alongLine)
       // Show the loaded line in profile, with the recovering elbow visible
       // on the far side. Keep the established plate and entry framing.
@@ -1395,18 +1409,19 @@ export class DiveScene {
     // Keep a larger portrait while waiting. Pull back with the first
     // forward reach so the hands and blade still fit through the entry.
     const portraitWidth = d.pool ? .88 :
-      mix(.72, .88, Math.max(kit, prone, rest, smooth(water.depart / .24) * (1 - finish)))
+      mix(d.site.id === 1 ? .82 : .72, .88, Math.max(kit, prone, rest, smooth(water.depart / .24) * (1 - finish)))
     const dist =
       mix(chase ? 2.72 : 2.07 + .98 * arrival, wide ? 1.78 : 2.05, finish) *
       (wide ? 1 : Math.max(1.2, portraitWidth / cam.aspect)) *
       (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback)
     // Keep the curved seawall and the tower in the same portrait shot.
-    const coastAngle = shore ? -shoresView(d.target).base - (wide ? .105 : .018) :
+    const dahab = d.site.id === 1
+    const coastAngle = dahab ? .08 : shore ? -shoresView(d.target).base - (wide ? .105 : .018) :
       d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
-      (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, .19, finish)) +
+      (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, dahab ? .14 : .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest + .8*prone -
-      0.346 * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest)
+      (dahab ? .12 : .346) * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest)
     const above = V(
       center.x + sin(orbit) * dist,
       clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + .78*prone + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),

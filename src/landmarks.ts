@@ -1,4 +1,5 @@
 import { archReef } from './arch.ts'
+import { dahabAxis } from './reef-light.ts'
 import { sandfalls } from './sandfall.ts'
 import * as T from 'three'
 import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.ts'
@@ -12,9 +13,6 @@ import { forestSites, bankRadius } from './drift.ts'
 import { smooth } from './engine.ts'
 const { PI, sin, cos, abs } = Math
 const tau = 2 * PI
-// Local art direction in the line scene, shared by both halves of
-// the reef. Keep the opening visible past the diver's grip on phones.
-export const dahabAxis = .454 * PI
 
 // The deformers displace even the duplicated edge vertices. Join the
 // ring before computing normals and average the two face fans there.

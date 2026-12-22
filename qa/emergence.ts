@@ -11,7 +11,7 @@ import { sites } from '../src/world.ts'
 import { V } from '../src/ocean.ts'
 
 const deg = 180 / Math.PI
-let runs = 0, maxBody = 0, maxStep = 0, minGap = Infinity
+let runs = 0, maxBody = 0, maxStep = 0, minGap = Infinity, minPlate = Infinity
 const point = V(), centre = V()
 function check(code, id, target, view, yaw = 0, phone = false, center = false, hz = 60) {
   const label = [code, id, target, view, yaw, phone, center, hz].join('/')
@@ -101,6 +101,16 @@ function check(code, id, target, view, yaw = 0, phone = false, center = false, h
         const pos = blade.geometry.attributes.position
         for (let i = 0; i < pos.count; i++) {
           point.fromBufferAttribute(pos, i).applyMatrix4(blade.matrixWorld)
+          // Cable clearance alone misses a blade sweeping into the
+          // outside of the 568 mm tag plate on a deep departure.
+          if (id === 1 && target >= 60) {
+            const line = w.lineGroup.position
+            const radial = Math.hypot(point.x - line.x, point.z - line.z)
+            const vertical = point.y - line.y + target + .959
+            const clearance = Math.hypot(Math.max(0, radial - .284), Math.max(0, Math.abs(vertical) - .027))
+            minPlate = Math.min(minPlate, clearance)
+            assert(clearance > .05, label + ' blade too close to the plate at frame ' + frame)
+          }
           if (point.y < -target - .86 || point.y > 0) continue
           w.diveLine.sample(-point.y, centre).add(w.lineGroup.position)
           const gap = point.distanceTo(centre) - .033
@@ -183,6 +193,10 @@ for (const yaw of [70, -70, 130, -165]) {
 }
 check('CWT', 0, 30, 1, 0, true, false, 120)
 check('FIM', 1, 30, 0)
+check('CWT', 1, 68, 0, 0, true)
+check('CWTB', 1, 65, 0)
+assert(Number.isFinite(minPlate))
+console.log('Deep turns · minimum plate clearance', Math.round(minPlate * 1000), 'mm')
 check('FIM', 2, 35, 0, 0, true)
 check('FIM', 31, 10, 0, 0, true)
 check('CWT', 2, 30, 2)

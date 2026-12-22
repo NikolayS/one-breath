@@ -1,5 +1,5 @@
 import { layup } from './monofin.ts'
-import { cliffRimDepth } from './reef-light.ts'
+import { archRimDepth, cliffRimDepth, dahabFade } from './reef-light.ts'
 import { asset } from './media.ts'
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
@@ -712,10 +712,14 @@ export class Sea {
      #endif
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.
+     #ifdef DAHAB_RIM
+     if(P.y>-${archRimDepth}) opacity=${dahabFade};
+     #else
      if(P.y>-${cliffRimDepth}){
        float margin=.62+noise(P.xz*.72)*1.61;
        opacity=smoothstep(margin-.36,margin+2.7,-P.y);
      }
+     #endif
      if(opacity<1.) rock=mix(openRay(normalize(P-cameraPosition)),rock,opacity);
      #endif
      gl_FragColor=vec4(rock,1.);

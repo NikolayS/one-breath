@@ -3,7 +3,8 @@
 import * as T from 'three'
 import { V, group, mesh, common, surfaceLight, randGen } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
-import { splitRim } from './reef-light.ts'
+import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
+export { archRimDepth }
 const { PI, sin, cos, pow } = Math
 const near = 14,
   far = 40
@@ -478,7 +479,6 @@ const reefVertex = `
     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
   }
 `
-export const archRimDepth = 3.5
 const limestone = (rim: boolean) =>
   common +
   (rim ? surfaceLight : '') +
@@ -567,13 +567,22 @@ const limestone = (rim: boolean) =>
       float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*ripple);
       vec3 shelf=(albedo+.085)*ochre*shaft*access*day;
       color+=shelf*sqrt(trans)*reef*1.56;
-      vec3 veil=deep(ray)*(.69+.13*up)*day;
+      vec3 water=deep(ray)*day;
+      vec3 veil=water*(.69+.13*up);
       color=mix(color,veil,upper*(1.-exp(-.035*range)));
+      // Dissolve the wing into the same water and diffuse stone as
+      // the opposite bank. Leave the channel and arch mouth in relief.
+      if(along<8.){
+        float wing=upper*(1.-smoothstep(1.,8.,along));
+        float visibility=exp(-pow(max(0.,range-1.)*fog,1.48));
+        vec3 bank=albedo*mix(vec3(.49,.89,.91),tint,.25)*(.66+.39*n.y+.21*n.x);
+        bank*=(.79+1.48*ripple*exp(-depth*.045))*(1.-.86*fade);
+        color=mix(color,mix(water,bank,visibility),wing);
+      }
       color+=scatterLight(ray,range);
     }
     ${rim ? `if(P.y>-${archRimDepth}){
-      float crest=1.+.95*noise(P.xz*.85);
-      color=mix(openRay(ray),color,smoothstep(crest,${archRimDepth},-P.y));
+      color=mix(openRay(ray),color,${dahabFade});
     }` : ''}
     gl_FragColor=vec4(color,1.);
   }

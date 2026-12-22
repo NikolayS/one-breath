@@ -7,6 +7,7 @@ import { V, valueNoise, common, surfaceLight } from './ocean.ts'
 import { bankRadius, forestSites, wakeCount } from './drift.ts'
 import { shoresView } from './bathymetry.ts'
 import { ShelfLight } from './shelf-light.ts'
+import { dahabShore } from './reef-light.ts'
 
 import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
@@ -198,12 +199,14 @@ vec3 originalSky(vec3 ray){
  // Separate the near coast from the distant horizon. The image edges
  // correspond to the two tips of the headland, matched to sea level.
  if(sinai>.5 && loaded>.5){
-   float x=.5+.3125*longitude+.05*sin(2.*longitude);
    // Fit the water marks in the 1774 × 887 atlas, measured from each
    // strip's top. At Lighthouse the beach recedes across the entire
    // left half, while the breakwater ends abruptly on the right.
    bool lighthouse=nearShore.x<.1;
    bool hole=!lighthouse && nearShore.x<2.;
+   // The line sits off centre at the Blue Hole. Shift the shelters
+   // towards the buoy view, keeping both capes fixed at ±π/2.
+   float x=.5+.3125*longitude+(hole?.148*(1.-longitude*longitude*.4053):.05*sin(2.*longitude));
    float beach;
    if(lighthouse){
      beach=223.+24.*smoothstep(.024,.48,x)-6.*smoothstep(.70,.935,x)
@@ -831,7 +834,7 @@ export class Horizon {
       pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },
-      north: { value: world.swimmer ? -Math.PI / 2 : { 30: 0.13, 70: -0.083 }[id] || 0 },
+      north: { value: world.swimmer ? -Math.PI / 2 : { 1: dahabShore, 30: 0.13, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
       headland: { value: [70,71,73,74,75,76,78,79,118,119].includes(reverse[id]) ? 1 : 0 },
