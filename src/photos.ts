@@ -35,3 +35,14 @@ export function keepPhotos(ids: string[]) {
       if (!ids.includes(k.slice(prefix.length))) localStorage.removeItem(k)
   } catch {}
 }
+// Remember the album, including pictures that never fit in storage. The
+// result puts it back, keeping in memory anything storage refuses.
+export function albumUndo() {
+  const session = { ...current }
+  const stored = photoKeys(localStorage).map(k => [k.slice(prefix.length), localStorage.getItem(k)])
+  return () => {
+    keepPhotos([])
+    for (const [id, picture] of stored) savePhoto(id, picture)
+    Object.assign(current, session)
+  }
+}

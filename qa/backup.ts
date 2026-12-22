@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { cleanLog, readBackup, writeBackup } from '../src/backup.ts'
 import { adoptProgress, damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
 import { applyRestore, planRestore } from '../src/restore.ts'
-import { photoKey } from '../src/photos.ts'
+import { photoKey, readPhoto, savePhoto } from '../src/photos.ts'
 import { buy, extendKit, fresh, loadout } from '../src/equipment.ts'
 import { Dive, events, range } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
@@ -211,7 +211,17 @@ assert.equal(planRestore(shelf(900), incoming, []), null)
 // Space can disappear between the question and the answer.
 const racing = shelf(whole + 20000), kept = [...racing.data]
 const late = planRestore(racing, incoming, album(3))
+racing.quota = racing.used
+const session = picture + 'B'.repeat(800)
+assert(!savePhoto('2-1', session))
 racing.quota = whole + 3000
 assert(!applyRestore(racing, late))
 assert.deepEqual([...racing.data].sort(), kept.sort())
+assert.deepEqual([readPhoto('1-1'), readPhoto('2-1')], [picture, session], 'Pictures held in memory survive too')
+const allowed = racing.setItem
+racing.setItem = () => { throw Error('read-only') }
+assert(!applyRestore(racing, late))
+assert.deepEqual([...racing.data].sort(), kept.sort())
+assert.equal(readPhoto('2-1'), session)
+racing.setItem = allowed
 console.log('PASS · Restores announce omissions and leave the old save intact on failure')

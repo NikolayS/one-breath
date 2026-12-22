@@ -1,7 +1,7 @@
 // Decide what fits before touching the current save. Writing and undoing
 // would show other open tabs a restore that the player hasn't agreed to.
 import { key, trims, trimLogs } from './profile.ts'
-import { photoKeys, photoKey, savePhoto, keepPhotos } from './photos.ts'
+import { photoKeys, photoKey, savePhoto, keepPhotos, albumUndo } from './photos.ts'
 import type { PlayerState } from './equipment.ts'
 
 type Photos = [string, string][]
@@ -54,7 +54,14 @@ export function planRestore(storage: Storage, profile: PlayerState, photos: Phot
 
 export function applyRestore(storage: Storage, { text, photos }: NonNullable<ReturnType<typeof planRestore>>) {
   const before = storage.getItem(key)
-  const album = photoKeys(storage).map(k => [k, storage.getItem(k)])
+  const undoAlbum = albumUndo()
+  try {
+    // Rewriting the same text needs no space. If even that fails, storage has
+    // gone read-only and the old album couldn't be put back.
+    if (before !== null) storage.setItem(key, before)
+  } catch {
+    return false
+  }
   try {
     // Remove the old album first. The new profile may need its space.
     keepPhotos([])
@@ -65,7 +72,7 @@ export function applyRestore(storage: Storage, { text, photos }: NonNullable<Ret
     keepPhotos([])
     if (before === null) storage.removeItem(key)
     else if (storage.getItem(key) !== before) storage.setItem(key, before)
-    for (const [k, picture] of album) storage.setItem(k, picture)
+    undoAlbum()
     return false
   }
 }
