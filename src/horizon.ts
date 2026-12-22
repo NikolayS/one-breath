@@ -467,6 +467,7 @@ vec3 wetDome(vec3 ray){
 }
 void main(){
  vec3 ray=normalize(eyeRay);
+ float rim=0.;
  // In the wet half of the frame sample the scene directly. Only a thin
  // curved film on the housing bends the image. Its upper lip reflects
  // the actual shoreline and its underside lies in shadow.
@@ -487,6 +488,9 @@ void main(){
      gl_FragColor=vec4(wet+gleam*(.18*film+.58*highlight),1.);
      return;
    }
+   // The last film of water on the housing transmits the near swimmer.
+   // Keep the torso legible across the lower lip of the reflection.
+   rim=(1.-smoothstep(.0,.065,line))*smoothstep(-.006,.015,lensPlane.w);
  }
  float sceneZ=linearZ(at);
  float rayLength=length(eyeRay);
@@ -677,11 +681,12 @@ void main(){
  float fresnel=.019+.981*pow(1.-facing,5.);
  float thickness=max(.0,along-dist);
  vec2 warp=slope*vec2(.183,.215)*clamp(thickness*4.,.09,1.)/max(1.,dist*.7);
- vec2 rf=clamp(at+warp,.001,.999);
+ vec2 rf=clamp(at+warp*(1.-rim),.001,.999);
  float behind=linearZ(rf);
  if(behind*rayLength<dist){rf=at;behind=sceneZ;}
  float water=max(0.,behind*rayLength-dist);
- vec3 transmitted=texture2D(colorImage,rf).rgb;
+ vec3 through=texture2D(colorImage,rf).rgb;
+ vec3 transmitted=through;
  vec3 sea=mix(channel,tint,.53+.19*normal.z);
  // Scripps Pier view. The green return comes from within the water.
  // Keep the reflected sky and highlights on the wave faces.
@@ -710,6 +715,7 @@ void main(){
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
+ if(rim>0.)c=mix(c,through*vec3(.63,.85,.91),.68*rim*(1.-smoothstep(3.8,6.5,along)));
  if(pacific>.5&&dist>8.)c=offshoreWave(c,ray,dist);
  if(swellExposure>.07&&dist>1.7&&dist<38.) {
    vec4 foam=sampleWind((xz+t*vec2(-.148,1.596))/13.25);
@@ -976,6 +982,14 @@ export class Horizon {
       r.setRenderTarget(target)
     }
   }
+  // Surface tracking runs before the sea update. Sample this instant,
+  // including the local ripples, even on a seek from a distant depth.
+  lensLevel(site, anchor: T.Vector3, eye: T.Vector3, time: number) {
+    const u = this.uniforms
+    u.t.value = time
+    u.origin.value.set(anchor.x, anchor.z)
+    return lensHeight(site, u, eye.x, eye.z)
+  }
   expose(world) {
     const surface = this.prepareLens(world)
     this.shelf?.render(world, this.dry, surface && this.uniforms.unproject.value)
@@ -1050,12 +1064,13 @@ export class Horizon {
     // needs a water ceiling. Otherwise the whole float and the safety
     // diver's uncovered face appear underwater until the camera cuts.
     const height = u.lensPlane.value.w
+    const ceiling = sea.top.position.y
     sea.top.visible = height < 0
     // While the lip crosses the float, let its silhouette continue up
     // to the wet film. A rigid ceiling at 65 mm cuts out a horizontal
     // strip between the submerged tube and the projecting handle.
     const contact = 1 - T.MathUtils.smoothstep(-height, .004, .022)
-    sea.top.position.y = Math.max(.065, c.position.y - height + .025) + contact * .135
+    sea.top.position.y = Math.max(ceiling, c.position.y - height + .025) + contact * .135
     sea.top.material.uniforms.planeHeight.value = sea.top.position.y
     sea.back.visible = !this.dry
     u.mirrorOn.value = this.reflect ? 1 : 0
@@ -1096,6 +1111,7 @@ export class Horizon {
     r.setRenderTarget(null)
     r.render(this.scene, this.ortho)
     u.lensPlane.value.w = -1
+    sea.top.position.y = sea.top.material.uniforms.planeHeight.value = ceiling
     sea.top.visible = sea.back.visible = true
   }
   dispose() {

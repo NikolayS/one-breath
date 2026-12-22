@@ -250,7 +250,9 @@ for (const low of [true, false]) {
   prepared.length = 0
   const render = () => {
     assert(horizon.expose(world))
+    const ceiling = world.sea.top.position.y
     horizon.render(world)
+    assert.equal(world.sea.top.position.y, ceiling, 'split shot moved the underwater ceiling')
   }
   for (let i = 0; i < 60; i++) {
     u.t.value = i / 60
@@ -287,7 +289,12 @@ for (const low of [true, false]) {
     const x = 4 * Math.cos(frame * .03), z = 1.8 * Math.sin(frame * .13)
     const distance = ((frame % 31) - 15) * .012
     const surface = (a, b) => lensHeight(world.dive.site, sea, a, b)
-    camera.position.set(x, surface(x,z) + distance, z)
+    const level = surface(x,z)
+    camera.position.set(x, level + distance, z)
+    u.t.value = -17
+    sea.origin.value.set(4, 5)
+    assert.equal(horizon.lensLevel(world.dive.site, world.player.root.position, camera.position,
+      frame * .113), level, 'seek sampled the previous wave')
     const inAir = horizon.expose(world)
     if (!inAir) wet++
     else if (horizon.dry) dry++

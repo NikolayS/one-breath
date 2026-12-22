@@ -572,7 +572,7 @@ export class Sea {
     // ceiling after the underwater walls so they can hide that work.
     this.top.renderOrder = 9
   }
-  update(t, d, camera) {
+  update(t, d, camera, crest = 0) {
     this.u.t.value = t
     this.updateShore?.(camera.position)
     if (this.shelf) {
@@ -594,7 +594,7 @@ export class Sea {
     this.u.fade.value =
       1 - (1 - 0.5 * this.u.dusk.value) * Math.exp(-Math.max(0, d - 4) * (this.indoor ? 0.012 : 0.031))
     this.back.position.copy(camera.position)
-    this.top.position.set(camera.position.x, 0.065, camera.position.z)
+    this.top.position.set(camera.position.x, .065 + crest, camera.position.z)
     const plane = this.top.material.uniforms.planeHeight
     if (plane) plane.value = this.top.position.y
     this.top.visible = d < 74

@@ -1290,7 +1290,11 @@ export class DiveScene {
       cam.rotateX(framing.pitch)
     }
     this.updatePool?.()
-    this.sea.update(t, depth, cam)
+    // The underside of the waves should rise with the diver at the
+    // float, including when the lens is still entirely underwater.
+    const crest = !pool && up && shot > 0 ? smooth(shot / .65) *
+      pacificSwell(d.site, root.position.x, root.position.z, t) : 0
+    this.sea.update(t, depth, cam, crest)
     this.updateTorch?.(this.plate, openingFrame)
     if (this.sea.u.nearField) {
       const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7)
@@ -1432,6 +1436,15 @@ export class DiveScene {
       const dip = .43 * finish * smooth((air - .14) / .25) * (1 - smooth((air - .78) / .22))
       cam.position.y -= dip
       aim.y -= .7 * dip
+    }
+    if (finish && !d.pool && shot < 1) {
+      // Lift the lens with the hood. Following only the centre of mass
+      // leaves the camera below the surface after the face has emerged.
+      const hood = this.player.root.localToWorld(this.player.suit.bones.Head.point(V(0, .863, .064)))
+      const crown = hood.y - pacificSwell(d.site, anchor.x, anchor.z, t)
+      const crossing = this.horizon.lensLevel(d.site, anchor, cam.position, t) + 1.12 * (crown - .057)
+      const track = smooth(shot / .69) * (1 - smooth((shot - .83) / .17))
+      cam.position.y = mix(cam.position.y, crossing, track * finish)
     }
     // Follow the hands below the surface just ahead of the hips. Looking
     // almost horizontally through the interface briefly hides the whole body.

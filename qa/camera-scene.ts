@@ -5,6 +5,7 @@ import { V } from '../src/ocean.ts'
 import { DiveScene } from '../src/scene.ts'
 import { Athlete } from '../src/diver.ts'
 import { lanyard } from '../src/lanyard.ts'
+import { displacement } from '../src/swell.ts'
 
 export function cameraScene(view, kit = {}) {
   const noop = () => {}
@@ -34,7 +35,7 @@ export function cameraScene(view, kit = {}) {
     bubbles: noop,
     spray: noop,
     renderer: dummy,
-    horizon: dummy,
+    horizon: { ...dummy, lensLevel: (site, anchor, eye, time) => displacement(site, eye.x, eye.z, time) },
     budget: { sample: noop },
   })
   scene.lineGroup.position.z = -0.49

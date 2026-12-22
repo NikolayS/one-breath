@@ -2,6 +2,8 @@
 // endpoints alone misses a long orbit ending at the correct orientation.
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
+import { skin } from './skin.ts'
+import { displacement } from '../src/swell.ts'
 import { Dive, smooth } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
 import { waterline } from '../src/surface.ts'
@@ -22,6 +24,11 @@ function check(code, id, target, view, yaw = 0, phone = false, center = false, h
   w.chamber = d.site.indoor ? d.site.design : null
   const { player, camera } = w
   const { root, head } = player
+  const { position } = player.suit.mesh.geometry.attributes
+  let top = 0
+  for (let i = 1; i < position.count; i++) if (position.getY(i) > position.getY(top)) top = i
+  const trackHood = !d.pool && view !== 2
+  let crossed = false
   if (phone) {
     w.host.clientWidth = w.w = 390
     w.host.clientHeight = w.h = 844
@@ -40,6 +47,20 @@ function check(code, id, target, view, yaw = 0, phone = false, center = false, h
     // First person cuts directly to the judge on the protocol frame.
     if (view === 2 && d.phase === 'protocol') break
     if (i < -4 * hz) continue
+    if (trackHood) {
+      const eye = camera.position
+      const height = eye.y - displacement(d.site, eye.x, eye.z, w.time)
+      if (crossed) assert(height >= 0, label + ' lens submerged again')
+      else {
+        const crown = root.localToWorld(point.fromArray(skin(player.suit, [top]))).y -
+          displacement(d.site, root.position.x, root.position.z, w.time)
+        if (height < -.015) assert(crown < .065, label + ' submerged ceiling clips the hood')
+        if (height >= 0) {
+          assert(crown > .03 && crown < .12, label + ' lens missed hood at ' + crown)
+          crossed = true
+        }
+      }
+    }
     const lip = head.localToWorld(V(0, .029, .146)).y
     if (lifted) assert(lip > 0, label + ' submerged again')
     if (lip > .035) lifted = true
@@ -54,6 +75,7 @@ function check(code, id, target, view, yaw = 0, phone = false, center = false, h
     prev = angles
   }
   assert(lifted, label + ' never cleared the surface')
+  if (trackHood) assert(crossed, label + ' camera stayed under')
   const report = label + ' total ' + total.map(Math.round) + ' peak ' + peak.map(v => v.toFixed(2))
   // The pool body pitches through 90 degrees to stand upright. On the
   // line it is already vertical, with only breathing and a small lean.
@@ -160,6 +182,9 @@ for (const yaw of [70, -70, 130, -165]) {
   check('CWTB', 31, 10, 0, yaw, true, true, 30)
 }
 check('CWT', 0, 30, 1, 0, true, false, 120)
+check('FIM', 1, 30, 0)
+check('FIM', 2, 35, 0, 0, true)
+check('FIM', 31, 10, 0, 0, true)
 check('CWT', 2, 30, 2)
 check('CWT', 15, 25, 0, -35, true)
 check('CWTB', 0, 15, 1, -70, false, true)
