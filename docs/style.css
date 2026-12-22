@@ -1695,7 +1695,33 @@ kbd {
   padding: 13px 14px;
   font-size: 15px;
 }
-.diveMoment:hover { border-color: var(--aqua); }
+button.diveMoment:hover { border-color: var(--aqua); }
+.pairedMoment .sectionLabel {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 700;
+}
+.sectionPlays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 7px;
+}
+.sectionPlays button {
+  display: block;
+  padding: 9px 2px;
+  background: #031d30a8;
+  border: 1px solid #7cfff747;
+  border-radius: 10px;
+  color: var(--aqua);
+  font-size: 14px;
+  white-space: normal;
+}
+.sectionPlays button:is(:hover,:focus-visible) { border-color: var(--aqua) }
+.sectionPlays span { display: flex; gap: 6px; justify-content: center; align-items: center }
+.pairedMoment .sectionPlays small { margin-top: 3px; font-size: 12px; font-variant-numeric: tabular-nums }
 .diveMoment small {
   display: block;
   margin-top: 5px;

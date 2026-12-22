@@ -487,6 +487,8 @@ export function playFilm(host, state, log, done, bindSound) {
     slider = get('input')
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
+  const cue = log.cue
+  const cueHeading = cue && cue.source + ' · ' + cue.label
   if (study) strip.insertAdjacentHTML('beforeend', '<div id="formReadout"></div>')
   const shade = get('.shade')
   const output = bindSound(() => running)
@@ -712,6 +714,7 @@ export function playFilm(host, state, log, done, bindSound) {
       const element = get(id)
       if (element.textContent !== text) element.textContent = text
     }
+    if (cue) update('.diveHead .label', now >= log.cueAt && now <= cue.end ? cueHeading : cue.source)
     if (study) update('#formReadout', formReadout(s, scene.player))
     const focus = focusLabel(s.haze)
     update('#filmFocus', focus ? focus + ' · ' + Math.round(s.bpm) + ' bpm' : '')

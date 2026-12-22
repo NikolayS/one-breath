@@ -1016,11 +1016,20 @@ function action(raw) {
     const log = state.logs[+b]
     if (log?.coast && log.film?.length) return review({ ...log, highlight: true })
   }
-  if (a === 'momentReplay' && modal === 'results') {
-    const log = state.logs[0]
+  if (a === 'momentReplay' && (modal === 'results' || modal === 'entry')) {
+    const [index, previous] = b.split('-').map(Number)
+    const log = state.logs[index]
     const moment = log && diveMoment(state.logs, log)
-    if (moment) return review({ ...log, cueAt: moment.at })
-    return
+    if (!moment || (previous && !moment.pair)) return
+    const { pair } = moment
+    const source = previous ? state.logs[pair.index] : log
+    const cueAt = previous ? pair.previous.at : moment.at
+    const cue = pair ? {
+      source: previous ? 'Previous' : 'This dive', label: pair.label,
+      end: (previous ? pair.previous : pair.current).end,
+    } : undefined
+    return review({ ...source, cueAt, cue }, false, source.site, null,
+      { fromEntry: modal === 'entry' ? index : -1 })
   }
   if (a === 'replay' || a === 'demo') return review(a === 'demo' ? null : state.logs[+b])
   if (a === 'shop' || a === 'records' || a === 'guide' || a === 'log' || a === 'tour') {
@@ -2589,8 +2598,22 @@ function glideResult(l) {
 function resultHighlight(log) {
   const m = diveMoment(state.logs, log)
   if (!m) return ''
+  const action = 'momentReplay.' + state.logs.indexOf(log)
+  if (m.pair) {
+    const pair = m.pair
+    const play = (previous: boolean) => {
+      const title = previous ? 'Previous' : 'This dive'
+      const part = previous ? pair.previous : pair.current
+      const stats = part.points.toFixed(1) + ' pts · ' + part.seconds.toFixed(1) + ' s'
+      return btn(action + (previous ? '-1' : ''), '<span>' + icon('play', 13) + title +
+        '</span><small>' + stats + '</small>', '', 'aria-label="Replay ' + title + ' · ' + esc(pair.label) + ' · ' + stats + '"')
+    }
+    return '<section class="diveMoment pairedMoment"><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
+      '</small><div class="sectionLabel">Compare · ' + esc(pair.label) + '</div><div class="sectionPlays">' +
+      play(false) + play(true) + '</div></section>'
+  }
   const stamp = clock(m.at + replayLead(log))
-  return btn('momentReplay', '<span><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
+  return btn(action, '<span><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
     '</small></span><span class="momentPlay">' + icon('play', 16) + stamp + '</span>',
     'diveMoment', 'aria-label="Replay from ' + stamp + ' · ' + esc(m.title) + '"')
 }
@@ -2613,7 +2636,8 @@ function resultBody(l, just = false) {
       .map(([t, x]) => '<div><h3>' + x + '</h3><small>' + t + '</small></div>')
       .join('') +
     '</div>' +
-    (just ? resultHighlight(l) + '<div class="nextAttempt"><div class="spread"><b>Next dive</b>' +
+    resultHighlight(l) +
+    (just ? '<div class="nextAttempt"><div class="spread"><b>Next dive</b>' +
       btn('resultShop', icon('bag', 15) + 'Gear shop', 'resultGear') + '</div>' +
       restGauge('resultReserve') + '<small id="repeatStatus"></small></div>' : '') +
     (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve' +
@@ -3503,14 +3527,17 @@ function field(t) {
   if (t === 'Surface interval') showJoke()
 }
 
-async function review(log, previewSite: boolean | string = false, siteId = state.site, fin = null, { broadcast = false, ascent = undefined, technique = undefined } = {}) {
+async function review(log, previewSite: boolean | string = false, siteId = state.site, fin = null,
+  { broadcast = false, ascent = undefined, technique = undefined, fromEntry = -1 } = {}) {
   const finishPreview = previewSite === 'finish'
   const returnToDetail = previewSite && modal === 'siteInfo'
   const returnToResult = log && modal === 'results' && state.logs[0]
+  const returnEntry = state.logs[fromEntry]
+  const sheetScroll = sheet.scrollTop
   if (reviewing) return
   if (inplay) leave(true)
   else close()
-  retryView = () => review(log, previewSite, siteId, fin, { broadcast, ascent, technique })
+  retryView = () => review(log, previewSite, siteId, fin, { broadcast, ascent, technique, fromEntry })
   if (technique) share('technique', technique)
   if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, ascent || siteId)
   const returnTo = screen,
@@ -3531,6 +3558,7 @@ async function review(log, previewSite: boolean | string = false, siteId = state
     if (switching) return
     if (returnToResult && returnToResult === state.logs[0]) {
       showResult()
+      sheet.scrollTop = sheetScroll
     } else if (fin) {
       page.scrollTop = scroll
       product(fin.id)
@@ -3543,6 +3571,10 @@ async function review(log, previewSite: boolean | string = false, siteId = state
       returnToPage(['log', returnTo === 'log' ? tab : 'Recent'])
       logbook(returnTo === 'log' ? tab : 'Recent')
       page.scrollTop = scroll
+      if (returnEntry && returnEntry === state.logs[fromEntry]) {
+        more('entry', fromEntry)
+        sheet.scrollTop = sheetScroll
+      }
     } else if (previewSite) {
       page.scrollTop = scroll
       returnToPage(returnToDetail ? ['info', siteId] : currentPage)
