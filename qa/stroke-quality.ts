@@ -163,7 +163,7 @@ for (const code of ['VWT', 'NLT', 'SKA']) {
       parked++
       continue
     }
-    if (!(code === 'VWT' && d.up)) {
+    if (!d.up || code === 'NLT') {
       // A knuckle can sit in the right place while fingers pass
       // through the steel. Check the deformed skin on each grip.
       const vertices = skin(suit, hands)
@@ -185,6 +185,10 @@ for (const code of ['VWT', 'NLT', 'SKA']) {
       const v = sled.worldToLocal(w.player.root.localToWorld(joint.clone()))
       if (code === 'VWT' && d.up) {
         assert(v.y > 2, 'Sled followed the swimmer')
+      } else if (code === 'SKA' && d.up) {
+        const axis = w.diveLine.sample(-sled.position.y - v.y, V()).sub(sled.position)
+        assert(Math.abs(v.y - (arm.side < 0 ? 1.33 : 1.50)) < .01 &&
+          Math.hypot(v.x - axis.x, v.z - axis.z) < .055, 'Lost the rope above the stone')
       } else if (code === 'SKA') {
         const rim = .22 * Math.sqrt(1 - (v.y / .054) ** 2 - (v.z / .32) ** 2)
         const gap = v.x * arm.side - rim
@@ -211,6 +215,87 @@ for (const code of ['VWT', 'NLT', 'SKA']) {
   }
 }
 console.log('Sled launch', { parked, gripGap, stoneGap })
+
+// Once the teammate hauls, both feet support the diver while the
+// hands close separately on the rope. A delayed haul used to let the
+// wrist tether drag the whole body through the stationary slab.
+let wire = Infinity, sole = 0, grip = 0, planted = 0
+for (const [delay, early] of [[0, 0], [7, 0], [0, 16]]) {
+  const perks = { clip: 1 }
+  const w = cameraScene(0, perks)
+  const d = w.dive = new Dive({ code: 'SKA', site: sites[1], target: 30, perks })
+  const sea = Object.assign(Object.create(Sea.prototype), { mats: new Map(), u: {} })
+  const { sled } = sledRig(w.lineGroup, sea, 'SKA')
+  w.sled = sled
+  const log = demo('SKA', 1, 30, perks, 'AIDA', undefined, delay, 0, early)
+  const movie = timeline(log)
+  const turn = log.film.find(row => row[9] > 0)[9] / 100
+  assert(log.film.every(row => row[1] <= 3000))
+  const { suit, root, arms } = w.player
+  const { joints } = suit.mesh.geometry.attributes
+  const names = Array.from({ length: joints.count }, (_, i) => suit.list[joints.getX(i)].name)
+  const ids = names.flatMap((name, i) => /Foot|Toe|Hand|Leg/.test(name) ? [i] : [])
+  const slots = ids.map(i => +names[i].startsWith('Left'))
+  const hand = ids.map(i => names[i].includes('Hand'))
+  const vertices = new Float32Array(ids.length * 3)
+  const p = V(), axis = V()
+  const previous = arms.map(() => V())
+  let last = -1, checks = 0, held = false
+  function check(t: number) {
+    movie.sample(d, t)
+    w.time = t
+    w.render(0)
+    const age = t - turn
+    const seated = age >= 2.4 && d.d > 4.7
+    sled.updateWorldMatrix(true, false)
+    const local = sled.matrixWorld.clone().invert().multiply(root.matrixWorld)
+    const feet = [Infinity, Infinity, Infinity, Infinity], hands = [Infinity, Infinity]
+    for (const [i, arm] of arms.entries()) {
+      root.localToWorld(p.copy(arm.b))
+      if (age > 0 && Math.abs(t - last - 1 / 60) < .0001)
+        assert(p.distanceTo(previous[i]) < .115, 'Elbow jumped at ' + age)
+      previous[i].copy(p)
+    }
+    last = t
+    skin(suit, ids, vertices)
+    for (let j = 0; j < ids.length; j++) {
+      p.fromArray(vertices, 3 * j).applyMatrix4(local)
+      w.diveLine.sample(-sled.position.y - p.y, axis).sub(sled.position)
+      const distance = Math.hypot(p.x - axis.x, p.z - axis.z)
+      const side = slots[j]
+      if (hand[j]) {
+        hands[side] = Math.min(hands[side], distance)
+        continue
+      }
+      wire = Math.min(wire, distance)
+      if (age < .95) continue
+      const r = Math.hypot(p.x / .22, p.z / .32)
+      if (r >= 1) continue
+      const h = Math.sqrt(1 - r * r)
+      const slot = side + (p.z < -.087 ? 0 : 2)
+      feet[slot] = Math.min(feet[slot], p.y - h * (.054 - .011 * h ** 4))
+    }
+    assert(wire > .025 && Math.min(...feet) > -.003, 'Leg crossed rope or slab at ' + t)
+    if (age > 1.3) assert(Math.min(...hands) > .0075, 'Hand crossed the rope at ' + t)
+    if (!seated) return
+    if (delay && age > 6 && age < 7) held ||= d.atBottomStop
+    assert(Math.abs(root.position.y + d.d) < .025, 'Stone and depth gauge disagree')
+    sole = Math.max(sole, ...feet.map(Math.abs))
+    grip = Math.max(grip, ...hands.map(r => Math.abs(r - .0105)))
+    assert(sole < .003 && grip < .002, 'Lost contact on the team haul at ' + t)
+    checks++
+  }
+  for (let i = 26; i < 150; i++) check(i / 60)
+  for (let i = 0; i / 60 < movie.finish - turn; i++) {
+    if (i > 165 && d.d > 6 && i % 15) continue
+    check(turn + i / 60)
+  }
+  assert(checks > 40 && (!delay || held))
+  for (const age of [4, .9, 2.41, 7, 4]) check(turn + age)
+  planted += checks
+}
+console.log('Standing haul', { wire, sole, grip, planted })
+
 // The mask hand can cut through the ballast between two perfect
 // holds. Sweep the animated skin through EQ, tag, pivot and release.
 let intrusion = 0

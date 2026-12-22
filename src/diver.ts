@@ -242,6 +242,7 @@ export class Athlete {
 // Derive the pose directly from simulation time, including the independently
 // timed surface protocol. Sampling an earlier frame does not carry residual state.
 interface PoseTargets {
+  stoneRide?: import('./sled.ts').StoneRide
   rest?: number
   tube?: number
   grasp?: number
@@ -372,8 +373,11 @@ function basePose(d, cycle: number, time: number) {
     finish,
     glance: ready ? -0.37 * (1 - final) * smooth((Math.sin(time * 0.86 - 0.94 + .62*Math.sin(time*.43)) - 0.34) / 0.61) : finish?.glance ?? 0,
     unhook: d.sled ? carry * smooth((launch - .11) / .56) : 0,
+    stoneEntry: d.code === 'SKA' ? carry * smooth((launch - .85) / .5) * (1 - smooth((launch - 1.55) / .57)) : 0,
     sledGrip: d.sled ? carry * smooth((launch - .74) / .72) : 0,
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
+    stepOff: d.code === 'SKA' && up && !surface
+      ? smooth((turn - 1.21) / .92) * smooth((4.4 - d.d) / 1.87) * (1 - air) : 0,
     handRelease: d.protocol >= 2 ? smooth((since - handTime - 0.88) / 0.67) : 0,
     signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
     cycle,

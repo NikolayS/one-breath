@@ -172,6 +172,11 @@ function lowerBody(body, p) {
       hip += p.handle.load * (.025 * sin(lag) + .049 * (1 - p.flow))
       knee += p.handle.load * (.049 + .038 * sin(lag - .74) + .09 * (1 - p.flow))
     }
+    if (p.stepOff) {
+      const drift = time * 2.56 + s * 1.35
+      hip += p.stepOff * (.083 + .125 * sin(drift))
+      knee += p.stepOff * (.16 + .128 * sin(drift - .8))
+    }
     if (p.reverse) {
       // The hips fold first. Long blades trail the heels through the
       // arc. No-fins has its own recovery leading into the whip kick.
@@ -221,6 +226,8 @@ function lowerBody(body, p) {
     const hipPos = hi.start.clone().applyQuaternion(hips.q).add(center)
     const width = spread + (mono ? 0 : p.learning * (bare ? .061 : .042 + .048 * p.rideBlend))
     const d = V(s * sin(width), -cos(hip) * cos(width), sin(hip) * cos(width))
+    // Pass both feet to the same side while reaching for the slab.
+    if (p.stoneEntry) d.addScaledVector(X, .18 * p.stoneEntry).normalize()
     if (trail) d.applyAxisAngle(Y, p.hipRoll)
     const thigh = align(hi.unit, d)
     hi.set(hipPos, thigh)
@@ -229,6 +236,7 @@ function lowerBody(body, p) {
       : s * ((bifins ? 0.024 : -0.046) + .014 * trail * sin(follow - 2.36) * power + 0.03 * pose + 0.27 * sweep + (frog?.sweep || 0))
     const c = sqrt(1 - drift * drift)
     const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
+    if (p.stoneEntry) shin.addScaledVector(X, .18 * p.stoneEntry).normalize()
     if (trail) shin.applyAxisAngle(Y, p.hipRoll)
     mid.set(hi.to, align(mid.unit, shin))
     // The boot axis and the foot axis differ by the pocket rake.
@@ -249,6 +257,23 @@ function lowerBody(body, p) {
       yaw + p.hipRoll,
       s * (mono ? 0 : 0.21 * sweep + .27 * (frog?.toe || 0)),
     )
+    if (p.stoneRide?.plant) {
+      const { plant, base } = p.stoneRide
+      // The knees track forward and slightly out as the feet find the
+      // rounded slab, either side of its eye. Keep both bone lengths fixed.
+      const step = flex(plant, s > 0 ? .08 : 0, s > 0 ? 1 : .9)
+      const reach = base.clone().add(V(s * .084, .119 + .153 * sin(PI * step), -.136 + s * .014)).sub(hipPos)
+      const length = clamp(reach.length(), .15, hi.length + mid.length - .002)
+      reach.normalize()
+      const along = (hi.length ** 2 - mid.length ** 2 + length ** 2) / (2 * length)
+      const forward = V(s * .16, 0, 1).projectOnPlane(reach).normalize()
+      const upper = reach.clone().multiplyScalar(along)
+        .addScaledVector(forward, sqrt(Math.max(0, hi.length ** 2 - along ** 2)))
+      const lower = reach.multiplyScalar(length).sub(upper)
+      hi.set(hipPos, thigh.slerp(align(hi.unit, upper.normalize()), step))
+      mid.set(hi.to, mid.q.clone().slerp(align(mid.unit, lower.normalize()), step))
+      ankle.slerp(xyz(-.036, s * .083), flex(step, 0, .56))
+    }
     lo.set(mid.to, ankle)
     leg.toes.child(lo)
     leg.end.position.copy(lo.pos)
@@ -540,6 +565,15 @@ function stroke(arm, p) {
     hand.lerp(V(s * 0.18, 0.25, 0.462), ride)
     stretch *= 1 - ride
     grip = mix(grip, 1, ride)
+    if (p.stepOff) {
+      // Open each hand as the rope slips away, then scull toward the
+      // float. Keep the wrist with the lanyard closer to the line.
+      const sweep = time * 2.79 + s * .8
+      hand.lerp(V(s * (.326 + .111 * sin(sweep)), .171 + .094 * cos(sweep),
+        .289 + .073 * cos(sweep * 2)), p.stepOff)
+      grip *= 1 - p.stepOff
+      open += .53 * p.stepOff
+    }
   }
   const tuck = turn * (s < 0 ? 0.74 : 1)
   hand.lerp(V(s * 0.23, 0.49, 0.45), tuck)
@@ -738,7 +772,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const retained = catching && p.pull
     ? grip * (1 - flex(p.f, .21, .29)) * (1 - pinch) * (1 - tag) * (1 - flex(p.reverse.heels, .2, .7))
     : 0
-  const brace = (s < 0 ? catching || 0 : (p.lineHold ?? reach) * (1 - (p.reverse?.hand || 0))) * (1 - pinch)
+  const rideGrip = p.stoneRide ? flex(p.stoneRide.catch, s < 0 ? 0 : .19, s < 0 ? .86 : 1) : 0
+  const brace = Math.max(rideGrip, s < 0 ? catching || 0 : (p.lineHold ?? reach) * (1 - (p.reverse?.hand || 0))) * (1 - pinch)
   const high = mix(stretch, 0.63, tag) * (1 - brace) * (1 - pinch) * (1 - doff) * (1 - ok)
   body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
   const shrug = around(Z, s * (0.879 * high + 0.085 * tag + .215 * rim))
@@ -949,7 +984,20 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
   let lineFrame
   if (brace > 0) {
-    if (catching && p.turnGrip) {
+    if (rideGrip) {
+      const grip = s < 0 ? p.stoneRide.low : p.stoneRide.high
+      const along = V(-s * .86, 0, .51).normalize()
+      lineFrame = frame(along, Y)
+      const peel = sin(PI * brace)
+      const palm = V(0, -.099, s * (.0378 + .16 * peel)).applyQuaternion(lineFrame).add(grip)
+      target.lerp(palm, brace)
+      target.x += s * .179 * peel
+      target.z -= .082 * pulse(brace, 0, .105, .24, .62)
+      // Feed the line between the thumb and fingertips as they curl.
+      target.z += .007 * pulse(brace, .82, .92, .975, 1)
+      target.x += s * (.004 * pulse(brace, .91, .938, .954, .969) - .004 * pulse(brace, .967, .978, .989, 1))
+      pole.lerp(V(s * .82, s > 0 ? -.08 : -.45, -.32), brace)
+    } else if (catching && p.turnGrip) {
       // Approach the cable from the near shoulder. Put the elbow
       // outside the trunk while the forearm swings over the catch.
       const dir = p.turnGrip.clone().sub(origin)
@@ -1117,8 +1165,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   // Let go of the float while the forearm still points toward it.
   const resting = smooth((pose - 0.64) / 0.33) * (1 - release) * (s < 0 && !pool && !p.safety ? 1 : 0)
   const peel = p.pull ? flex(p.f % .5, .199, .257) : 0
-  const wrap = p.lineTrail ? mix(grip, grip * grip, p.lineTrail) : grip
-  const closing = catching ? Math.max(retained, flex(brace, .97, 1)) :
+  const wrap = p.stoneRide ? grip * (1 - flex(p.stoneRide.catch, 0, .33)) : p.lineTrail ? mix(grip, grip * grip, p.lineTrail) : grip
+  const closing = rideGrip ? flex(brace, .91, 1) : catching ? Math.max(retained, flex(brace, .97, 1)) :
     p.bare ? flex(brace, .94, 1) : p.pivotPalm ? flex(brace, .805, 1) : 1
   const curl = clamp(
     wrap * .96 * (1 - reach) * (1 - peel) * (1 - (stone ? .94 : .14) * bearing) * (1 - brace) +
@@ -1231,7 +1279,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const excess = Math.sign(bend) * (spare - .166 * Math.tanh(spare / .166))
     palm.multiply(around(Z, -excess * influence))
     const fold = atan2(local.z, local.y * cos(excess * influence) + local.x * sin(excess * influence))
-    const extra = Math.max(0, Math.abs(fold) - (bearing ? .425 : .57))
+    const extra = Math.max(0, Math.abs(fold) - (bearing || rideGrip ? .425 : .57))
     if (extra > 0) palm.multiply(around(X, Math.sign(fold) * (extra - .15 * Math.tanh(extra / .15)) * influence))
   }
   if (contactAmount > 0) {
@@ -1252,7 +1300,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const skim = s < 0 && !pool && !p.safety ? Math.max(pulse(p.drift, 0, 0.16, 0.22, 0.58),
     p.duck ? .38 * pulse(p.duck.time, .088, .19, .24, .41) : 0) : 0
   const scoop = p.trim * (0.5 + 0.5 * sin(p.phi - 0.54))
-  const ropeGrip = Math.max(hold, retained, catching ? flex(brace, .90, 1) :
+  const ropeGrip = Math.max(hold, retained, rideGrip ? closing : catching ? flex(brace, .90, 1) :
     p.bare && !p.reverse ? flex(brace, .82, 1) : p.pull && !p.reverse ? brace : 0)
   const bar = stone ? 0 : bearing
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
@@ -1433,6 +1481,9 @@ export function articulate(body, params) {
     pinchSide: params.pinchSide || 1,
     rope: params.rope,
     handle: params.handle,
+    stoneRide: params.stoneRide,
+    stoneEntry: params.stoneEntry,
+    stepOff: params.stepOff || 0,
     unhook: params.unhook || 0,
     tab: params.tab,
     brace: params.brace,

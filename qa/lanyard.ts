@@ -209,7 +209,14 @@ for (const code of Object.keys(fittings)) {
     const chord = path[0].distanceTo(path.at(-1))
     assert(Math.abs(length - dive.rig.length) < .003, label + ' length ' + length)
     if (dive.sinking && length - chord > .05) slack = true
-    if (dive.atBottomStop) {
+    if (code === 'SKA' && dive.atBottomStop) {
+      stopped = true
+      // The diver stands on the slab. The clip rests on the stopper
+      // beneath the grip, with slack in the lanyard.
+      assert(dive.buoyancy < 0 && path.at(-1).y < path[0].y)
+      assert(Math.abs(ring.position.y + 90 - .14) < .0001 && length - chord > .3, label + ' stone took no load')
+      assert(Math.abs(dive.d - 89.556) < .005)
+    } else if (dive.atBottomStop) {
       stopped = true
       assert(dive.buoyancy < 0 && path.at(-1).y > path[0].y)
       assert(Math.abs(ring.position.y + 90 - .14) < .0001)
@@ -217,7 +224,7 @@ for (const code of Object.keys(fittings)) {
     }
     clearOfBody(label)
   }
-  assert(crossed && slack && stopped, code + ' missed load transition')
+  assert((code === 'SKA' ? !crossed : crossed) && slack && stopped, code + ' missed load transition')
   assert.equal(dive.peakDepth, dive.rig.bottom)
   assert(dive.up && dive.d < 89 && dive.heldAtBottom === 0, code + ' recovery')
   const replay = new Dive({ code, target: 90, site: sites[1] })
@@ -225,7 +232,10 @@ for (const code of Object.keys(fittings)) {
     inspect(replay, film.frames, 140 + offset)
     check(replay, replay.t)
     assert.equal(replay.atBottomStop, offset === 6)
-    if (replay.atBottomStop) assert(Math.abs(path[0].distanceTo(path.at(-1)) - dive.rig.length) < .0001)
+    if (replay.atBottomStop) {
+      const slack = dive.rig.length - path[0].distanceTo(path.at(-1))
+      assert(code === 'SKA' ? slack > .1 : Math.abs(slack) < .0001)
+    }
   }
 }
 // Away from the stopper the clip can trail in either direction on

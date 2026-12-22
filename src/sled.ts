@@ -1,7 +1,37 @@
-import { Group, LatheGeometry, Vector2 } from 'three'
+import { Group, LatheGeometry, Vector2, Vector3 } from 'three'
+import type { DiveLine } from './dive-line.ts'
 import { smooth } from './engine.ts'
 import { batch } from './hardware.ts'
 import { cyl, group, line, mesh, type Sea } from './ocean.ts'
+
+export interface StoneRide {
+  base: Vector3
+  plant: number
+  low: Vector3
+  high: Vector3
+  catch: number
+}
+
+// The teammate lifts the slab. The swimmer catches the rope above it,
+// sets the feet, then softens the knees with each tug. Drive the contacts
+// from the line station so pausing and seeking leave the same pose.
+export function boardStone(root: Group, line: DiveLine, origin: Vector3, station: number,
+  age: number, depth: number, cycle: number): StoneRide | undefined {
+  const take = smooth((age - 1.22) / 1.05) * smooth((depth - 2.63) / 2.04)
+  if (!take) return
+  const land = smooth((age - 1.34) / 1.06) * smooth((depth - 2.65) / 1.85)
+  const heave = Math.sin(cycle * Math.PI * 2)
+  const centre = line.sample(station, new Vector3()).add(origin)
+  const seat = centre.clone().add(new Vector3(
+    .011 * heave, .984 + .011 * heave + .072 * Math.sin(land * Math.PI), -.291 + .014 * heave))
+  root.position.lerp(seat, land)
+  root.position.y += .082 * Math.sin(land * Math.PI)
+  root.rotation.x *= 1 - land
+  root.rotation.y *= 1 - land
+  root.rotation.z *= 1 - land
+  const grip = (height: number) => root.worldToLocal(line.sample(station - height, new Vector3()).add(origin))
+  return { base: root.worldToLocal(centre), plant: land, low: grip(1.33), high: grip(1.50), catch: take }
+}
 
 // The stone and the two crossbar rigs share the line's coordinate
 // system. Each rigid assembly is a single draw, including the fittings.

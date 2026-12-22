@@ -23,6 +23,11 @@ export const smooth = (t: number) => {
   t = clamp(t)
   return t * t * (3 - 2 * t)
 }
+// How far below the diver the stone sits as the hands give way to
+// the feet. The depth gauge and the rendered slab use the same stop.
+export const stoneOffset = (age: number) =>
+  .46 + .64 * smooth((age - .14) / 1.26) - .116 * smooth((age - 1.77) / .63)
+export const stoneStop = .54
 // FIM cycle = two alternating hands. Use the same catch window for
 // propulsion, visible load, and reserve cost.
 export function linePull(cycle: number) {
@@ -660,9 +665,16 @@ export class Dive {
   get sinking() {
     return this.up && this.v > .05
   }
+  get bottomDepth() {
+    return this.code === 'SKA'
+      ? this.target - Math.max(0, stoneOffset(this.t - this.turnAt) - stoneStop)
+      : this.rig.bottom
+  }
   get atBottomStop() {
+    // Briefly coming to rest as the feet plant is part of the turn.
+    if (this.code === 'SKA' && this.t - this.turnAt < 2.4) return false
     // Replays store depth in centimetres.
-    return this.up && this.tag && !this.pool && this.d >= this.rig.bottom - .005 && Math.abs(this.v) < .01
+    return this.up && this.tag && !this.pool && this.d >= this.bottomDepth - .005 && Math.abs(this.v) < .01
   }
   get stopRemaining() {
     return bottomTimeout - this.heldAtBottom
@@ -1496,7 +1508,7 @@ export class Dive {
       // After tagging, the plate is beside the diver. A failed push-off
       // sinks until the line stop takes the load or the fins meet the floor.
       // The unilateral constraint can arrest a fall but never propel a kick.
-      const bottom = this.up && this.tag ? this.rig.bottom : this.target
+      const bottom = this.up && this.tag ? this.bottomDepth : this.target
       this.d = clamp(this.d, 0, bottom)
       if (this.up && this.d >= bottom && this.v > 0) this.v = 0
       if (this.atBottomStop) {

@@ -146,9 +146,28 @@ All 70 Bun suites, the production build, parity check and standalone build passe
 
 The isolated run reproduced the long frame at Dahab 1.67 seconds into the dive. Time the reflection, refraction and underwater passes separately there. These desktop software-renderer measurements include a synchronous GPU readback. They cannot predict phone frame rates.
 
+### 09:11 Pacific · Standing on the stone
+
+The [Dahab team event](https://nikolays.github.io/one-breath/#setup?site=1&code=SKA&target=30&system=CMAS) now follows the [standing return](https://www.herbertnitsch.com/world-records.html). The diver lets go of the edges, takes the rope at two heights and plants each foot separately. Knees flex on the haul. At the top the hands open and the diver sculls toward the float. The partner is still off camera. The tag and the underwater parking point are game conventions. A very short early turn can lead straight to the step off.
+
+Independent review caught a seven-second wait that pulled the diver through the stone, and a shin crossing the cable on entry. The plate now supports the slab, the wrist lead hangs slack, and the legs clear the rope together. The reviewer repeated eight 60 Hz runs from 10 to 60 m. The first full test run also caught a 39.7° wrist bend and a test that assumed the tether supported every diver. After correction, peak tag-hand flexion was 32.7°. The lanyard suite checks both kinds of support, including replay seeks.
+
+The [contact test](qa/stroke-quality.ts) sampled 537 planted poses on immediate, delayed and early returns. Largest sole gap or overlap was 1.94 mm, and hand distance from the cable surface stayed within 0.71 mm on the ride. Sampled leg clearance to the cable centre was at least 43 mm in those three runs. Muted portrait and landscape [frame studies](qa/stroke-study.md) covered the plate, reversal, standing return and release. These are sampled geometry checks. They cannot rule out brief contact between frames.
+
+All 70 suites passed on the second full run. The production build, bundle parity check and 115-asset offline build passed. The 30 m CMAS link resolved to training at site 1.
+
+### Entry profile at Dahab
+
+The slow samples at 0.87 s and 1.73 s were already fully underwater. Only the main pass ran. A local diagnostic alternated the full scene with one omission at a time on 334 × 564 SwiftShader, while Bun tests ran. Each cell gives the median of five synchronous draws, including readback. No scenery was removed from the game.
+
+| Demo time | Full | Crest hidden | Entire arch group hidden | Both swimmers hidden | Particles hidden |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.87 s | 88 ms | 72 ms | 58 ms | 56 ms | 87 ms |
+| 1.73 s | 102 ms | 77 ms | 57 ms | 69 ms | 97 ms |
+
 ### Next checks
 
-1. The 30 m SKA ascent in Dahab shows the stone at chest level in both the side and portrait views. Compare it with [the standing return](https://www.herbertnitsch.com/world-records.html). The slab should support the feet, with the hands on the rope above it. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait.
+1. Profile the shallow limestone and crest in `src/arch.ts`. Reduce work on obscured stone while retaining the shallow reef, opening, caustics and close passage. Recheck the four first immersions in isolation. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait.
 2. Inspect seams, sky and apparent distances at La Jolla and Dahab. Check how the underwater scenery lines up with the land above, including the jungle basins.
 3. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Keep the plate and hand visible above the landscape replay controls.
 4. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

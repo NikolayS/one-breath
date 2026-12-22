@@ -13,7 +13,7 @@ import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './dr
 import { forestBank } from './bank.ts'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.ts'
 import { flotation } from './buoy.ts'
-import { liftBag, sledRig } from './sled.ts'
+import { boardStone, liftBag, sledRig } from './sled.ts'
 import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
 import { DiveLine } from './dive-line.ts'
 import { lanyard, settleRig } from './lanyard.ts'
@@ -30,7 +30,7 @@ import { Athlete, strokePose, stowFins } from './diver.ts'
 import { chamber, reefGarden } from './architecture.ts'
 import { dahabAxis, landmarks } from './landmarks.ts'
 import { bahamas } from './sandfall.ts'
-import { clamp, mix, smooth } from './engine.ts'
+import { clamp, mix, smooth, stoneOffset, stoneStop } from './engine.ts'
 export { fishSchool }
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
@@ -712,7 +712,10 @@ export class DiveScene {
         // the ballast. Step back from the line again on final release.
         root.position.x += .32 * smooth((atTurn - .31) / .55) * (1 - smooth((atTurn - 1.35) / .58))
         root.position.z -= .16 * smooth((atTurn - .98) / .36) * (1 - smooth((atTurn - 1.66) / .51))
-        root.position.z -= .34 * smooth((d.d - 1.3) / 1.4) * (1 - smooth((d.d - 3.8) / 1.4))
+      }
+      if (up && hauling && (d.tag || d.code === 'SKA')) {
+        const exit = d.tag ? 1 : smooth((atTurn - 1.25) / .9)
+        root.position.z -= .34 * exit * smooth((d.d - 1.3) / 1.4) * (1 - smooth((d.d - 3.8) / 1.4))
       }
       let heading = .012 * air - .19 * settle - hips
       if (up && d.tag && d.code === 'CNF') {
@@ -857,7 +860,19 @@ export class DiveScene {
       // the variable weight sled behind as the swimmer rolls away.
       const returnWithLoad = up && d.code !== 'VWT'
       const stone = d.code === 'SKA'
-      const moving = (up && !returnWithLoad ? d.best : d.d) + .46 - (returnWithLoad ? (stone ? .86 : .61) * u : 0)
+      let moving = (up && !returnWithLoad ? d.best : d.d) + .46
+      if (returnWithLoad && stone) {
+        // On an early reversal the low hand crosses the line as the
+        // torso unwinds. Sweep behind the rope before reaching for it.
+        if (!d.tag) root.position.z -= .164 * smooth((atTurn - .94) / .39) * (1 - smooth((atTurn - 1.43) / .31))
+        else root.position.z += .181 * smooth((atTurn - .08) / .22) * (1 - smooth((atTurn - .4) / .46))
+        // If the teammate hasn't started hauling yet, the slab stays
+        // above the plate and the diver climbs up the stationary rope.
+        moving = d.d + stoneOffset(atTurn)
+        const stop = Math.max(0, moving - (d.target + stoneStop))
+        root.position.y += stop
+        moving -= stop
+      } else if (returnWithLoad) moving -= .61 * u
       // Park below the buoy until the hands catch up. A soft stop over
       // the last 28 cm takes up the load without jerking the shoulders.
       const overlap = Math.max(0, .28 - Math.abs(moving - 3.39))
@@ -867,7 +882,9 @@ export class DiveScene {
       const hub = this.diveLine.sample(station, V())
       this.sled?.position.copy(hub)
       const release = (1 - smooth((5.2 - d.d) / 1.75)) * (1 - pose.pose)
-      const returning = returnWithLoad ? smooth((atTurn - 1.41) / .86) * release : 0
+      if (stone && returnWithLoad && !surface)
+        pose.stoneRide = boardStone(root, this.diveLine, this.lineGroup.position, station, atTurn, d.d, d.filmPhase ?? d.cycle)
+      const returning = returnWithLoad && !stone ? smooth((atTurn - 1.41) / .86) * release : 0
       const load = (1 - pose.reach) * Math.max(pose.sledGrip, returning)
       if (load > 0) {
         hub.add(this.lineGroup.position)

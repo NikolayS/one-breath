@@ -2071,6 +2071,9 @@ function drawHud() {
   } else if (d.energy < 16) {
     title = 'Low reserve'
     hint = pool ? 'Press T to surface.' : d.up ? 'Keep moving toward the surface.' : 'Press T to turn early.'
+  } else if (d.code === 'SKA' && d.up && d.d > 2.6) {
+    title = d.d < 4.5 ? 'Leaving the stone' : d.t - d.turnAt < 2.4 ? 'Catching the rope' : 'Team haul'
+    hint = held ? 'Your teammate is pulling the line.' : 'Hold Space to haul the line from the surface.'
   } else if (!held && !stroking && !d.automatic && !rising && (d.up ? -d.v : d.v) < 0.3) {
     title = 'Hold Space to ' + e.action.toLowerCase()
     hint = pool
