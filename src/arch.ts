@@ -15,7 +15,15 @@ export function saddleDepth(x, along) {
   const trough = x - 1.6 * sin(.22 * along) - .64 * sin(.49 * along)
   const shoulder = smooth((Math.abs(trough) - 1.5) / 6.8)
   const lumps = .25*fault(x*.81,along*.61)+.09*fault(x*2.2,along*2.7)
-  return mix(6.1 + .13*cos(along*.47),.85,shoulder) + lumps
+  // Both the saddle and the two cliff faces sample this same cap. Small
+  // fractures follow the larger channels instead of a level shelf.
+  const broad = fault(x*.38 + .12*along, along*.34)
+  const broken = fault(.87*x - .16*along, broad + .82*along)
+  const spur = smooth((Math.abs(x) - 10)/4)
+  const gullies = smooth((broad + .46*broken + .25)/.91)
+  const bench = .72 + .38*gullies + .18*broken + .12*spur +
+    (.56*spur + .1)*smooth((.82*broad + .25*broken + .22)/.85)
+  return mix(6.1 + .13*cos(along*.47), bench, shoulder) + lumps
 }
 // A common centreline for the rock and the swimmer. The local forward
 // direction is -Z. The competition view rotates the entire reef toward the sea.
@@ -104,25 +112,34 @@ function formation(s, a, skirt, lip, outside, jitter) {
     Z += lip * (curve + 1.34 * face + .68 * split + .42 * pit + .33 * jitter +
       exposed * (.82 * terrace - .18 * jitter))
   }
-  return V(X, Y > -7 ? Math.min(Y, -saddleDepth(X,Z)) : Y, -Z)
+  if (Y < -18) return V(X, Y, -Z)
+  // Roll the two walls under the saddle. Clamping them to its exact
+  // height left overlapping triangles facing in opposite directions.
+  const crest = -saddleDepth(X, Z) - .72 - .17 * fold
+  const height = crest - 1.15 * Math.log1p(Math.exp((crest - Y) / 1.15))
+  return V(X, height, -Z)
 }
 
 // A rough-capped spur between the faces. Give the shoreward edge a
 // worn, stepped profile so the saddle reads in silhouette from the line.
 function reefCrest(low, rock) {
-  const nx=low ? 64 : 112, nz=low ? 40 : 81
+  const nx=low ? 64 : 112, nz=low ? 26 : 49
   const g=new T.PlaneGeometry(1,1,nx,nz)
   const p=g.attributes.position
   const ao=new Float32Array(p.count)
   for(let i=0;i<p.count;i++){
     const x=p.getX(i)*32
-    const v=p.getY(i)+.5
+    // Concentrate the rows on the eroded front and back, where the
+    // profile changes quickly. The broad, shallow shelf needs fewer.
+    const u=p.getY(i)+.5
+    const v = u < .34 ? u * .20/.34 : u < .86 ? .20 + (u-.34)*.67/.52 : .87 + (u-.86)*.13/.14
     const edge=9.6-.024*x*x+1.22*fault(x*.45,2)+.44*fault(x*2.54,3)
     const s=mix(edge,44+x*x*.023,smooth(v))
     const lip=1-smooth(v/.19)
     const front=lip*(1.25+.74*fault(x*.68,v*22))
     const end=smooth((v-.87)/.13)
-    const d=saddleDepth(x,s)+9*lip**3+front+8*end**3
+    const flank=smooth((Math.abs(x)-12.4+.55*fault(.6*x,.44*s))/3.4)
+    const d=saddleDepth(x,s)+9*lip**3+front+8*end**3+4.8*flank**2
     p.setXYZ(i,x,-d,-s+.22*lip*sin(x*5+v*53))
     ao[i]=.75+.14*fault(x*2.6,s*2)+.09*cos(x*2.4)
   }
@@ -461,7 +478,7 @@ const reefVertex = `
     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
   }
 `
-const rimDepth = .97
+export const archRimDepth = 3.5
 const limestone = (rim: boolean) =>
   common +
   (rim ? surfaceLight : '') +
@@ -552,9 +569,12 @@ const limestone = (rim: boolean) =>
       color+=shelf*sqrt(trans)*reef*1.56;
       vec3 veil=deep(ray)*(.69+.13*up)*day;
       color=mix(color,veil,upper*(1.-exp(-.035*range)));
-      color+=daylight(ray,range);
+      color+=scatterLight(ray,range);
     }
-    ${rim ? `if(P.y>-${rimDepth})color=mix(openRay(ray),color,smoothstep(.16,${rimDepth},-P.y));` : ''}
+    ${rim ? `if(P.y>-${archRimDepth}){
+      float crest=1.+.95*noise(P.xz*.85);
+      color=mix(openRay(ray),color,smoothstep(crest,${archRimDepth},-P.y));
+    }` : ''}
     gl_FragColor=vec4(color,1.);
   }
 `
@@ -675,7 +695,7 @@ export function archReef(w, angle = 0) {
   reef.add(...colonies(low, anchor, crust))
   reef.add(fringe(low, anchor, gorgonian))
   mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
-  mesh(reef, splitRim(surfaces, rimDepth), rim).name = 'Refracting rim'
+  mesh(reef, splitRim(surfaces, archRimDepth), rim).name = 'Refracting rim'
   for (const piece of reef.children) piece.userData.sceneryMargin = .03
   if (sea.back) {
     const sky = sea.back.material

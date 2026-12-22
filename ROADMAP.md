@@ -238,11 +238,30 @@ A training white card can now show both recordings at the same five metres of de
 * Sampled those two full films forwards and backwards at 15 Hz. The tracked hand, line position and water mix matched across all 2,730 frames. Both hands changed the mix and neither triggered a fin splash. This checks control signals without playing sound. Live alternating catches in [the grip test](qa/pulls.ts) showed 1.86 mm maximum slip and 1.39 mm replay drift.
 * All 70 Bun suites, TypeScript checks, production build, bundle parity and the 115-asset offline check passed. The previous release `99524fe` matched both site indexes, styles and scripts on GitHub Pages.
 
+### 11:14 Pacific · The Dahab reef at the end of a dive
+
+The paired replay release `e6d5d6c` matches the published game and field guide, including both stylesheets and scripts. The new [Crest view](qa/critique.html?site=1&code=FIM&target=30&mode=Crest) in the development build freezes the final approach 1.1 seconds before surfacing and rotates around the diver in 45° steps. The review tool now has a graphics selector.
+
+* Reproduced the flat ledge in [the visual review](qa/browser/critique.ts) using Escort, site 1, FIM, 30 m, frame 8. It also shows up in Rise, 1.05 seconds before surfacing. Hiding the arch group removed the ledge and left the landward bank intact. Isolating the saddle, arch limestone and refracting rim exposed the hard edge of the rim where both surfaces meet.
+* Expanding the refracting band alone would have put 14.5% of triangles on the expensive path. Sampling an extra background in the submerged material added 2–3 ms in a trial. The final [reef](src/arch.ts) keeps the dense rows on the two steep sides and spaces them out on the shelf. The top 3.5 m blend into the refracted sky along an irregular boundary. The number of triangles using that shader fell from 7,397 to 6,209 of 76,832 in Balanced and from 2,285 to 2,016 of 26,128 in Low.
+* Independent review found a dark rectangular cut in the channel floor. Ray tests showed folded triangles facing opposite directions within a few centimetres of the saddle. The wall now rolls underneath the crest. The [regression](qa/arch.ts) casts through the join and checks that it stays covered. Sampled minimum clearances were 38 cm in Balanced and 39 cm in Low. The second review found the slit and projecting slab gone. A peripheral transition on the left at 135° still looks angular.
+* Compared the waterline, shallow orbit, upward view and the deep arch exit in isolated muted Chromium. At 800 × 450 in daylight and 390 × 679 in Low at dusk, the 0° and 360° captures were byte-identical. Also checked the camera light at night. All 70 Bun suites, TypeScript, production build, bundle parity and the 115-asset offline check passed.
+
+Two paired runs at 334 × 564 in SwiftShader alternated the previous and new reefs in a shared renderer. Each number is a median in ms from eight samples with GPU readback. The waterline held steady. The view at seven seconds still costs 3–4 ms more, despite fewer triangles. Check that angle again in the final performance pass.
+
+| Scene | Run 1, previous → new | Run 2, previous → new |
+| --- | ---: | ---: |
+| Entry at 0.87 s | 69.1 → 68.7 | 67.6 → 68.2 |
+| Just below at 1.73 s | 73.2 → 71.2 | 74.8 → 71.6 |
+| Descent at 7 s | 65.0 → 69.0 | 66.2 → 69.2 |
+| Final approach | 61.8 → 62.9 | 62.0 → 62.3 |
+| View into the saddle | 78.8 → 75.1 | 79.4 → 75.9 |
+
 ### Next checks
 
 Continue autonomous testing and improvement until 14:32 Pacific on 22 December. Reserve 13:52 onward for the release and regression checks. Use the following priorities for the remaining passes.
 
-1. Inspect the straight upper edge of the reef on the way back to the buoy at Dahab. Isolate the cliff, arch and saddle at shallow depth in both quality settings. Protect the gains from separating the refracting lip from the deeper stone. Check the silhouette and waterline before and after in portrait and landscape.
+1. Correct the raised palm and stiff elbow on the last metre of a FIM ascent. In Crest and Escort, the support hand looks as though it is signalling before the swimmer reaches the tube. Review the wrist path and hand orientation in [articulation.ts](src/articulation.ts) as the last catch gives way to the anchored grip in [scene.ts](src/scene.ts). Check both hands, active and passive finishes, breathing space, rope and lanyard, and the replayed AIDA and CMAS protocols. Recheck against fin and no-fin approaches and keep the existing planted grip.
 2. Inspect seams, sky and apparent distances at La Jolla and Dahab. Check how the underwater scenery lines up with the land above, including the jungle basins.
 3. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Check the safety swimmer, grip and body position during early turns and [the 80 m turn at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA).
 4. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

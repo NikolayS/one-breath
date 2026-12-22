@@ -130,9 +130,16 @@ for (let depth = 10; depth <= 65; depth++) {
   assert(next.end < next.base && next.base < 0)
   last = next
 }
+const shoulders = [[], []]
 for (let x = 14; x <= 40; x += .5) {
   close(saddleDepth(0, x), 6.1, .55)
   assert(saddleDepth(-10, x) < 1.5 && saddleDepth(10, x) < 1.5)
+  shoulders[0].push(saddleDepth(-10, x))
+  shoulders[1].push(saddleDepth(10, x))
+}
+for (const depths of shoulders) {
+  assert(Math.min(...depths) > .1)
+  assert(Math.max(...depths) - Math.min(...depths) > .65, 'Flat reef crest')
 }
 for (const [id, top, bottom, peak] of [[2, 29.5, 33.5, 30.4], [37, 36.7, 47, 35.9]] as const) {
   const { salt, half, cloud, width } = waterColumn(id)
