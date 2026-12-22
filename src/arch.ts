@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { V, group, mesh, common, surfaceLight, randGen } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
+import { splitRim } from './reef-light.ts'
 const { PI, sin, cos, pow } = Math
 const near = 14,
   far = 40
@@ -85,7 +86,11 @@ function formation(s, a, skirt, lip, outside, jitter) {
         0.56 * sin(0.51 * s + 2 * a)) +
     0.52 * sin(3 * a + 0.21 * s) +
     side * end * 1.1
-  const curve = outside < 0 ? -Math.min(19, 1.35 + X * X * 0.03) : 1.32 + 0.023 * X * X
+  // Keep the outer shoulder near the mouth. Extending the parabola
+  // across the full skirt folded the remote wall into the blue exit.
+  const offshore = .023 * X * X
+  const curve = outside < 0 ? -Math.min(19, 1.35 + X * X * .03) :
+    1.32 + (offshore < 6 ? offshore : 6 + 12 * Math.tanh((offshore - 6) / 12))
   let Z = s + .19 * sin(7 * a + Y * .44) + .065 * jitter
   if (lip > 0) {
     // Outside the mouth, bedding runs across the cliff. Fade out
@@ -456,11 +461,12 @@ const reefVertex = `
     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
   }
 `
-const limestone =
+const rimDepth = .97
+const limestone = (rim: boolean) =>
   common +
-  surfaceLight +
-  blue +
+  (rim ? surfaceLight : '') +
   `
+  uniform vec3 outward;
   varying vec3 P,N;
   varying float access;
   varying vec3 incident;
@@ -511,7 +517,8 @@ const limestone =
     vec3 lit=albedo*key*(.133+.26*up+.94*sun)*access;
     lit+=vec3(.008,.044,.099)*graze*(.25+sun)*access;
     lit*=day*(.42+.58*heightLight);
-    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*caustic(P))*day;
+    float ripple=caustic(P);
+    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day;
     // A reef viewed into the light reads in silhouette. On a close
     // sideways pass the porous surface and ledges emerge from the shade.
     float backlit=smoothstep(.3,.96,abs(dot(outward,ray)));
@@ -540,14 +547,14 @@ const limestone =
       float mottle=noise(P.xz*.87+.35*P.y)+.21*noise(P.xy*7.3);
       vec3 ochre=mix(vec3(.31,.53,.42),vec3(.88,.49,.23),smoothstep(.49,.69,mottle));
       float exposure=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
-      float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*caustic(P));
+      float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*ripple);
       vec3 shelf=(albedo+.085)*ochre*shaft*access*day;
       color+=shelf*sqrt(trans)*reef*1.56;
       vec3 veil=deep(ray)*(.69+.13*up)*day;
       color=mix(color,veil,upper*(1.-exp(-.035*range)));
       color+=daylight(ray,range);
     }
-    if(P.y>-1.)color=mix(openRay(ray),color,smoothstep(.16,.97,-P.y));
+    ${rim ? `if(P.y>-${rimDepth})color=mix(openRay(ray),color,smoothstep(.16,${rimDepth},-P.y));` : ''}
     gl_FragColor=vec4(color,1.);
   }
 `
@@ -632,35 +639,43 @@ export function archReef(w, angle = 0) {
   const reef = group(scene, 0, 0, 0)
   reef.rotation.y = angle
   const forward = V(-sin(angle), 0, -cos(angle))
-  const rock = sea.reefMaterial()
+  const rim = sea.reefMaterial()
   // The three projections already suppress grazing samples. Use normal
   // trilinear filtering on this material instead of filtering all three
   // planes anisotropically, including the two pointing away from view.
-  if (rock.uniforms.stone) rock.uniforms.stone.value.anisotropy = 1
+  if (rim.uniforms.stone) rim.uniforms.stone.value.anisotropy = 1
   const outward = { value: forward }
-  const uniforms = { ...rock.uniforms, outward }
-  rock.uniforms = { ...uniforms, fan: { value: 0 } }
-  rock.vertexShader = reefVertex
-  rock.fragmentShader = limestone
+  const uniforms = { ...rim.uniforms, outward }
+  rim.uniforms = { ...uniforms, fan: { value: 0 } }
+  rim.vertexShader = reefVertex
+  rim.fragmentShader = limestone(true)
+  const rock = new T.ShaderMaterial({
+    vertexShader: reefVertex, fragmentShader: limestone(false),
+    uniforms: { ...uniforms, fan: { value: 0 } }, side: T.DoubleSide,
+  })
   const gorgonian = new T.ShaderMaterial({
     vertexShader: reefVertex,
-    fragmentShader: limestone,
+    fragmentShader: rock.fragmentShader,
     uniforms: { ...uniforms, fan: { value: 1 } },
     side: T.DoubleSide,
   })
-  sea.rimMaterials?.add(gorgonian)
   const { geometry, anchor } = rockSurface(low)
   mesh(reef, geometry, rock).name = 'Arch limestone'
-  if(w.dive?.site?.id===1) reef.add(reefCrest(low,rock))
+  const surfaces = [geometry]
+  if (w.dive?.site?.id === 1) {
+    const saddle = reefCrest(low, rock)
+    reef.add(saddle)
+    surfaces.push(saddle.geometry)
+  }
   // Each colony is a watertight, outward-wound stone. Only the front
   // surface can be seen. The open reef and the fans stay two-sided.
   const crust = new T.ShaderMaterial({
-    uniforms: rock.uniforms, vertexShader: reefVertex, fragmentShader: limestone, side: T.FrontSide,
+    uniforms: rock.uniforms, vertexShader: reefVertex, fragmentShader: rock.fragmentShader, side: T.FrontSide,
   })
-  sea.rimMaterials?.add(crust)
   reef.add(...colonies(low, anchor, crust))
   reef.add(fringe(low, anchor, gorgonian))
   mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
+  mesh(reef, splitRim(surfaces, rimDepth), rim).name = 'Refracting rim'
   for (const piece of reef.children) piece.userData.sceneryMargin = .03
   if (sea.back) {
     const sky = sea.back.material

@@ -1,6 +1,7 @@
 import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
 import { sceneryView } from './visibility.ts'
+import { splitCliff } from './reef-light.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
 import { shoal } from './shoal.ts'
@@ -224,6 +225,7 @@ export function cliff(world) {
   rocks.userData.sceneryMargin = .02
   world.reefRocks = rocks
   if (green) rootCurtain(world)
+  return { wall, rocks }
 }
 export function plankton(world, arch = false) {
   const site = world.dive?.site,
@@ -435,7 +437,7 @@ export class DiveScene {
         chamber(this)
         if (dive.site.design.style === 'aquarium') fishSchool(this)
       } else {
-        cliff(this)
+        const formation = cliff(this)
         this.silversides = shoal(this)
         if (dive.site.id === 2) this.steve = restingCroc(this)
         if (forestSites.includes(dive.site.id)) this.bank = forestBank(this)
@@ -450,6 +452,9 @@ export class DiveScene {
           this.reefSchool = mouth.school
         }
         if (['reef', 'dahab'].includes(dive.site.water)) reefGarden(this)
+        // Place the coral using the original boulder order before
+        // sorting the rock instances by their distance below the rim.
+        if (formation) splitCliff(formation.wall, formation.rocks)
       }
       this.safety = new Athlete(this.scene, this.sea, {}, true)
       this.drone = cameraPod(this)

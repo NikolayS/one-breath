@@ -5,6 +5,56 @@ import { lightMap } from '../src/ocean.ts'
 import { Horizon } from '../src/horizon.ts'
 import { lensHeight } from '../src/wave-optics.ts'
 import { sites } from '../src/world.ts'
+import { cliff } from '../src/scene.ts'
+import { cliffRimDepth, splitCliff } from '../src/reef-light.ts'
+
+// Match each split face to the original mesh in winding order. A
+// straddling boulder needs the sky even when its centre is deep.
+for (const id of [1, 2]) for (const low of [true, false]) {
+  const scene = new T.Scene()
+  const material = new T.ShaderMaterial({ side: T.DoubleSide })
+  const formation = cliff({
+    scene, low, dive: { site: sites[id], target: 40 },
+    sea: { u: {}, reefMaterial: () => material },
+  })
+  assert(formation)
+  const { wall, rocks } = formation
+  const { position: pos, normal } = wall.geometry.attributes
+  const faces = wall.geometry.index.array.slice()
+  const stones = rocks.instanceMatrix.array.slice()
+  splitCliff(wall, rocks)
+  const lip = wall.children[0] as T.Mesh
+  const fringe = rocks.children[0] as T.InstancedMesh
+  assert(lip.material === material && fringe.material === material)
+  assert(wall.material === rocks.material && wall.material.defines.SUBMERGED_REEF)
+  assert(lip.geometry.index.count + wall.geometry.index.count === faces.length)
+  let hi = 0, lo = 0
+  const p = new T.Vector3(), q = new T.Vector3()
+  for (let i = 0; i < faces.length; i += 3) {
+    const high = Math.max(pos.getY(faces[i]), pos.getY(faces[i+1]), pos.getY(faces[i+2])) > -cliffRimDepth
+    for (let j = i; j < i + 3; j++) {
+      if (!high) {
+        assert.equal(wall.geometry.index.getX(lo++), faces[j])
+        continue
+      }
+      const k = lip.geometry.index.getX(hi++)
+      assert(p.fromBufferAttribute(pos, faces[j]).equals(q.fromBufferAttribute(lip.geometry.attributes.position, k)))
+      assert(p.fromBufferAttribute(normal, faces[j]).equals(q.fromBufferAttribute(lip.geometry.attributes.normal, k)))
+    }
+  }
+  assert.equal(rocks.count + fringe.count, stones.length / 16)
+  const m = new T.Matrix4(), actual = new T.Matrix4()
+  hi = lo = 0
+  for (let j = 0; j < stones.length; j += 16) {
+    m.fromArray(stones, j)
+    const span = rocks.geometry.boundingSphere.clone().applyMatrix4(m)
+    if (span.center.y + span.radius > -cliffRimDepth) fringe.getMatrixAt(hi++, actual)
+    else rocks.getMatrixAt(lo++, actual)
+    assert(actual.equals(m))
+  }
+  assert.equal(hi, fringe.count)
+  assert.equal(lo, rocks.count)
+}
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(47, 1.46, 0.05, 150)

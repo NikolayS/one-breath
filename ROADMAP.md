@@ -165,9 +165,37 @@ The slow samples at 0.87 s and 1.73 s were already fully underwater. Only the ma
 | 0.87 s | 88 ms | 72 ms | 58 ms | 56 ms | 87 ms |
 | 1.73 s | 102 ms | 77 ms | 57 ms | 69 ms | 97 ms |
 
+### 09:30 Pacific · Underwater entry and the view out of the Arch
+
+The game and guide on Pages matched the HTML, scripts and styles from `a6dfd53`. The next entry study found a cost hidden in the main scene. The cliff shader carried the refracted sky calculation across the entire wall, although only the shallow edge needed it. [Reef lighting](src/reef-light.ts) now separates those faces at setup. A triangle or boulder that overlaps the blend keeps the full sky. The submerged wall keeps the same stone, moving light, shadows and fog. Dean’s has a separate sand bank that fades at both ends and keeps both transitions.
+
+On the Dahab reef, 7,397 of 84,000 triangles keep the sky at full detail and 2,285 of 27,920 at reduced detail. This adds a draw for the rim and one where there are shallow boulders. The [geometry tests](qa/visibility.ts) compare face order, positions, normals and boulder transforms. An independent CPU review compared visible boulders across 1,568 camera positions and 56 site and quality combinations. They matched, including 350 views with only the shallow group in frame.
+
+| Scene and demo time | Original median | Split median |
+| --- | ---: | ---: |
+| Dahab · 0.87 s | 79 ms | 69 ms |
+| Dahab · 1.73 s | 88 ms | 73 ms |
+| Dahab · 7 s | 85 ms | 66 ms |
+| Angelita · 0.87 s | 70 ms | 66 ms |
+| Angelita · 6.6 s | 63 ms | 55 ms |
+| Angelita · 10.9 s, looking back | 41 ms | 33 ms |
+
+These paired tests alternated meshes in one renderer, with five timed samples per case, at 334 × 564 on SwiftShader. With the geometry held constant, the largest Angelita pixel difference was one channel level in 255. At Dahab up to 15 channel values per frame differed by more than three levels. A separate visual review found a vertical shadow behind the diver at 19 s in [Arch mode](qa/critique.html?site=1&code=CWT&target=60&mode=Arch). A distant bend in the outside wall occluded the exit. Easing that bend opened the view in both orientations. The [Arch tests](qa/arch.ts) now check the outer extent and the water blend.
+
+| Isolated [entry test](qa/browser/render.ts) | First peak before → after | Repeat p95 before → after | Max JS after |
+| --- | ---: | ---: | ---: |
+| Dean’s | 143.8 → 91.4 ms | 83.5 → 83.3 ms | 3.0 ms |
+| Dahab | 100.6 → 114.0 ms | 84.0 → 74.3 ms | 5.9 ms |
+| Angelita | 98.7 → 116.5 ms | 75.1 → 67.6 ms | 0.9 ms |
+| Shores | 88.9 → 60.8 ms | 50.3 → 50.4 ms | 0.9 ms |
+
+No new shader programs linked during any of the four entries. Repeat frame times improved at the two changed sites, but both first crossings had higher single peaks on this run. These timings include a synchronous readback on a software renderer. Cold entry still needs hardware profiling.
+
+Muted portrait and landscape reviews covered both sides of the Arch exit, the entry at Angelita, its cloud layer and the landward wall in Dahab. All 70 Bun suites, type checking, the production build, bundle parity and the 115-asset offline build passed.
+
 ### Next checks
 
-1. Profile the shallow limestone and crest in `src/arch.ts`. Reduce work on obscured stone while retaining the shallow reef, opening, caustics and close passage. Recheck the four first immersions in isolation. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait.
+1. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait. At 180° in Dahab the safety diver’s arm and knee fill the upper left of the frame at 1.65 s. Check both sides before changing framing.
 2. Inspect seams, sky and apparent distances at La Jolla and Dahab. Check how the underwater scenery lines up with the land above, including the jungle basins.
 3. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Keep the plate and hand visible above the landscape replay controls.
 4. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

@@ -172,12 +172,39 @@ for (let s = near - 5; s < far + 6; s += 0.57) {
 // both lips of the passage. The openings must also remain unobstructed.
 for (const low of [false, true]) {
   const scene = new T.Scene()
-  const sea = { reefMaterial: () => new T.ShaderMaterial({ side: T.DoubleSide }) }
+  const rimMaterials = new Set<T.ShaderMaterial>()
+  const sea = { rimMaterials, reefMaterial() {
+    const m = new T.ShaderMaterial({ side: T.DoubleSide })
+    rimMaterials.add(m)
+    return m
+  } }
   const reef = archReef({ scene, sea, low, dive: {site:{id:1}} })
   for (const part of reef.children) {
     assert.ok(new T.Box3().setFromObject(part, true).max.y < -.025, part.name+' crosses the surface')
   }
   const rock = reef.getObjectByName('Arch limestone')
+  const saddle = reef.getObjectByName('Saddle')
+  const rim = reef.getObjectByName('Refracting rim')
+  // The entire face must follow its shallowest corner. Dropping a
+  // straddling triangle opens pinholes in the wall at oblique angles.
+  assert.equal(rimMaterials.size, 1)
+  let triangles = 0
+  for (const mesh of [rock, saddle, rim]) {
+    const { index, attributes: { position } } = mesh.geometry
+    const optical = mesh === rim
+    assert.equal(rimMaterials.has(mesh.material), optical)
+    assert.equal(mesh.material.fragmentShader.includes('openRay('), optical)
+    const y = (k: number) => position.getY(index.getX(k))
+    for (let j = 0; j < index.count; j += 3) {
+      assert.equal(Math.max(y(j), y(j + 1), y(j + 2)) > -.97, optical)
+      triangles++
+    }
+  }
+  assert.equal(triangles, low ? 22800 + 5120 : 65856 + 18144)
+  assert(rim.geometry.index.count / 3 < .10 * triangles)
+  // Beyond the outer mouth, the skirt used to wrap around the
+  // swimmer and occlude the open water with a dark vertical strip.
+  assert(new T.Box3().setFromObject(rock, true).min.z > -far - 23)
   const fan = reef.getObjectByName('Sea fans')
   const colonies = [reef.getObjectByName('Encrusted reef')]
   if (!low) colonies.push(reef.getObjectByName('Small colonies'))
@@ -203,6 +230,7 @@ for (const low of [false, true]) {
   const fringe = reef.getObjectByName('Rim hydroids')
   for (const shape of [...colonies, fringe]) {
     assert.ok(shape.isInstancedMesh && shape.count > 100 && shape.instanceMatrix.array.every(Number.isFinite))
+    assert(!shape.material.fragmentShader.includes('openRay('))
     const matrix = new T.Matrix4()
     const point = V()
     for (let i = 0; i < shape.count; i++) {
@@ -210,12 +238,13 @@ for (const low of [false, true]) {
       const p = shape.geometry.attributes.position
       for (let j = 0; j < p.count; j++) {
         point.fromBufferAttribute(p, j).applyMatrix4(matrix)
+        assert(point.y <= -.97, 'reef growth needs the surface shader')
         assert.ok(confine(point, 0.22) > 1, 'reef growth inside camera envelope')
       }
       samples++
     }
   }
-  for (const shape of [rock, fan, ...colonies, fringe]) {
+  for (const shape of [rock, saddle, rim, fan, ...colonies, fringe]) {
     const geometry = shape.geometry
     assert.ok(geometry.attributes.position.array.every(Number.isFinite))
     assert.ok(geometry.attributes.normal.array.every(Number.isFinite))

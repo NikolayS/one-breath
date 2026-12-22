@@ -1,4 +1,5 @@
 import { layup } from './monofin.ts'
+import { cliffRimDepth } from './reef-light.ts'
 import { asset } from './media.ts'
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
@@ -700,7 +701,7 @@ export class Sea {
        float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
        rock=mix(rock,underwater(viewRay),blend);
      }
-     #else
+     #elif !defined(SUBMERGED_REEF)
      // Both ends of the bank fade to the same ray. One lookup keeps
      // the shader compiler from inlining the entire refracted sky twice.
      float opacity=1.;
@@ -711,7 +712,7 @@ export class Sea {
      #endif
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.
-     if(P.y>-5.2){
+     if(P.y>-${cliffRimDepth}){
        float margin=.62+noise(P.xz*.72)*1.61;
        opacity=smoothstep(margin-.36,margin+2.7,-P.y);
      }
