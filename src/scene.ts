@@ -13,6 +13,7 @@ import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './dr
 import { forestBank } from './bank.ts'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.ts'
 import { flotation } from './buoy.ts'
+import { liftBag, sledRig } from './sled.ts'
 import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
 import { DiveLine } from './dive-line.ts'
 import { lanyard, settleRig } from './lanyard.ts'
@@ -134,23 +135,7 @@ function rig(world) {
   mesh(ring, new T.TorusGeometry(clipRadius, 0.006, 10, 25), metal).rotation.x = PI * 0.4
   // A lighter braided sheath keeps the thin cable readable in deep water.
   world.cord = lanyard(scene, sea.mat(0x75a9ae, .57, .33))
-  if (d.sled) {
-    const sled = (world.sled = group(r))
-    if (d.code === 'SKA') {
-      ell(sled, sea.mat(0xb7a795, 0.18), 0, 0, 0, 0.22, 0.054, 0.32)
-      cyl(sled, black, 0, 0, 0, 0.03, 0.134)
-    } else {
-      cyl(sled, metal, 0, 0, 0, 0.035, 0.64)
-      const h = cyl(sled, metal, 0, 0.22, 0, 0.022, 0.7)
-      h.rotation.z = PI / 2
-      for (let i of [-1, 1]) {
-        const grip = cyl(sled, black, i * 0.22, 0.22, 0, 0.025, 0.18)
-        grip.rotation.z = PI / 2
-      }
-      cyl(sled, orange, 0, -0.24, 0, 0.132, 0.22)
-    }
-    if (d.code === 'NLT') world.bag = ell(r, orange, 0, 0, 0, 0.285, 0.49, 0.285)
-  }
+  if (d.sled) Object.assign(world, sledRig(r, sea, d.code))
 }
 function hasCliff(site) {
   return !site.indoor && !site.pool && site.feature !== 'lighthouse' &&
@@ -701,7 +686,19 @@ export class DiveScene {
         : 1
       const align = d.e.style === 'mono' && !d.drift
         ? smooth((d.d - 1.6) / 2.8) * (1 - square) * straight * (1 - outside) : 0
+      if (up && hauling && d.tag) {
+        // Circle the rig instead of pivoting the shoulders through
+        // the ballast. Step back from the line again on final release.
+        root.position.x += .32 * smooth((atTurn - .31) / .55) * (1 - smooth((atTurn - 1.35) / .58))
+        root.position.z -= .16 * smooth((atTurn - .98) / .36) * (1 - smooth((atTurn - 1.66) / .51))
+        root.position.z -= .34 * smooth((d.d - 1.3) / 1.4) * (1 - smooth((d.d - 3.8) / 1.4))
+      }
       let heading = .012 * air - .19 * settle - hips
+      if (up && d.tag && d.code === 'CNF') {
+        // Swing the hips around the supporting hand so the returning
+        // forearm clears the line as the legs open for the first kick.
+        root.position.x += .21 * smooth((atTurn - .65) / .57) * (1 - smooth((atTurn - 1.4) / .58))
+      }
       if (immersionRoll) {
         // Roll the chest onto the left hand and let the hips travel
         // around that fixed grip. Unwind as the hand lets go.
@@ -748,6 +745,12 @@ export class DiveScene {
         const clear = smooth((d.t - .11) / .32) * (1 - smooth((d.t - .49) / .63))
         root.position.x += .25 * clear
         root.position.z -= .068 * clear
+      }
+      if (d.sled && d.t < 1.92 && !ready && !surface) {
+        // Bring both shoulders over the waiting grips as the roll ends.
+        const step = smooth((d.t - .85) / .57) * (1 - smooth((d.t - 1.43) / .49))
+        root.position.z += .14 * step
+        root.position.x -= .082 * step
       }
       if (duck && duck.time < .86) {
         duck.vertical = V(0,1,0).applyQuaternion(root.quaternion.clone().invert())
@@ -798,6 +801,7 @@ export class DiveScene {
       // Lift the tag clear of the disc before the hips have started up.
       // The hand then leaves this target as the shoulder rolls through.
       if (pose.pivotPalm) contact.y += .35 * smooth((atTurn - .22) / .16)
+      else if (up && d.tag && d.code === 'CNF') contact.y += .09 * smooth((atTurn - .145) / .145)
       contact.add(V(0, 0.055, 0).applyQuaternion(tabTilt))
       pose.tab = root.worldToLocal(contact)
       if (!d.sled && !pose.brace) {
@@ -832,16 +836,24 @@ export class DiveScene {
       // the variable weight sled behind as the swimmer rolls away.
       const returnWithLoad = up && d.code !== 'VWT'
       const stone = d.code === 'SKA'
-      const station = (up && !returnWithLoad ? d.best : d.d) + .46 - (returnWithLoad ? (stone ? .86 : .61) * u : 0)
+      const moving = (up && !returnWithLoad ? d.best : d.d) + .46 - (returnWithLoad ? (stone ? .86 : .61) * u : 0)
+      // Park below the buoy until the hands catch up. A soft stop over
+      // the last 28 cm takes up the load without jerking the shoulders.
+      const overlap = Math.max(0, .28 - Math.abs(moving - 3.39))
+      // Stop below the float on the return too. The swimmer lets go
+      // before the last few metres and the equipment stays submerged.
+      const station = Math.max(3.39, moving) + overlap * overlap / 1.12
       const hub = this.diveLine.sample(station, V())
       this.sled?.position.copy(hub)
-      const load = (returnWithLoad ? smooth((atTurn - 1.41) / .86) : up ? 0 : smooth((d.t - 1.66) / 1.14)) *
-        (1 - pose.reach) * (1 - smooth((5.2 - d.d) / 1.75)) * (1 - pose.pose)
+      const release = (1 - smooth((5.2 - d.d) / 1.75)) * (1 - pose.pose)
+      const returning = returnWithLoad ? smooth((atTurn - 1.41) / .86) * release : 0
+      const load = (1 - pose.reach) * Math.max(pose.sledGrip, returning)
       if (load > 0) {
         hub.add(this.lineGroup.position)
         if (!stone) hub.y += .22
         pose.handle = {
           center: root.worldToLocal(hub),
+          returning: returning > 0,
           axis: V(1, 0, 0).applyQuaternion(root.quaternion.clone().invert()),
           load,
         }
@@ -915,10 +927,7 @@ export class DiveScene {
         l.visible = abs(depth + l.position.y) < 6
         if (l.visible) this.diveLine.sample(-l.position.y, l.position).z -= .108
       }
-      if (this.bag) {
-        this.bag.visible = up
-        this.diveLine.sample(d.d - 1.5, this.bag.position)
-      }
+      if (this.bag) liftBag(this.bag, up ? atTurn : 0, d.d)
       this.steve?.(t,depth)
       if (this.bank) this.bank.visible = depth < 8
       this.school?.(t, depth)
@@ -1083,7 +1092,14 @@ export class DiveScene {
       // A side-on camera collapses both legs into one during the frog
       // kick. Look past the hip so both heels clear the silhouette.
       const noFins = d.code === 'CNF'
-      const plateAngle = noFins ? .79 : d.site.id === 1 && acrossLine ? mix(-.42, -.035, smooth((depth - 37) / 15))
+      // Start level with the tag so the hood doesn't hide the hand.
+      // Arc behind the hip in time to see the opening whip kick.
+      const showTag = noFins && !chase ? 1 - (up ? smooth((atTurn - .44) / 1.03) : 0) : 0
+      // From behind a VWT diver the hood hides both the tag and the
+      // ballast. Show their separation until the swimmer rolls clear.
+      const sideSled = d.sled && this.state.view === 0
+        ? approach * (up ? 1 - smooth((atTurn - .32) / 1.36) : 1) : 0
+      const plateAngle = noFins ? .79 - .47 * showTag : d.site.id === 1 && acrossLine ? mix(-.42, -.035, smooth((depth - 37) / 15))
         : acrossLine ? -.42 : .1
       // Look across the blade's sweep. Looking along it projects the wing
       // over the rope even when they are well separated in world space.
@@ -1096,7 +1112,7 @@ export class DiveScene {
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
         : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile - .27 * immersion,
-          plateAngle, reveal) + autoArc
+          plateAngle, reveal) + autoArc - .68 * sideSled
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
       const approachView = water.approach
@@ -1114,7 +1130,9 @@ export class DiveScene {
         ? pool
           ? 0.14
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
-        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) + ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island - .52*plateView
+        : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
+          ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island -
+          .52 * plateView - .11 * showTag * reveal - .12 * sideSled
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       // Move the blade below the reserve meter on narrow phones.
       if (portrait && !chase) target.y += .31 * reveal * (1 - u)

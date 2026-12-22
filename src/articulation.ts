@@ -615,7 +615,7 @@ function stroke(arm, p) {
   if (s < 0 && p.arrival) hand.x -= .25 * smooth((p.arrival - .22) / .52) * stretch
   hand.lerp(restingHand, catchUp)
   if (p.arrival) {
-    const sweepOut = sin(PI * catchUp)
+    const sweepOut = sin(PI * catchUp) * smooth(p.arrival / .28)
     if (s > 0) {
       hand.x += .18 * sweepOut
       hand.z += .1 * sweepOut
@@ -815,12 +815,17 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
   const bearing = (p.handle?.load || 0) * (1 - pinch)
   const stone = p.style === 'stone'
+  const barRoll = bearing && !stone ? -.29 * flex(p.handle.center.y, .26, .5) : 0
   if (bearing) {
     // The stone rests between two open hands. For a horizontal
     // crossbar place the wrists behind it and curl over the grips.
-    const support = p.handle.center.clone().addScaledVector(p.handle.axis, s * (stone ? .25 : .22))
-    support.y += stone ? -.035 : .037
-    support.z -= .113
+    const support = p.handle.center.clone().addScaledVector(p.handle.axis, s * (stone ? .264 : .22))
+    // Roll the heel of the hand around the bar as it meets the body.
+    // Bound the reach before blending so a distant handle cannot yank
+    // the elbow straight at the start of the roll.
+    support.add(V(0, stone ? -.035 : .051, -.113).applyAxisAngle(X, barRoll))
+    if (stone) support.x += s * .054 * flex(support.distanceTo(origin), .52, .64)
+    support.sub(origin).clampLength(0, .64).add(origin)
     target.lerp(support, bearing)
     pole.lerp(V(s * (stone ? .58 : .29), -.87, -.28), bearing)
   }
@@ -972,15 +977,18 @@ function arms(body, arm, p, correction = null, pass = 0) {
       const along = p.pivotPalm || V(-.74, 0, .67).projectOnPlane(p.braceAxis).normalize()
       lineFrame = frame(along, p.braceAxis)
       target.lerp(V(0, -.099, .0378).applyQuaternion(lineFrame).add(p.brace), brace)
-      if (p.pivotPalm) {
+      if (p.pivotPalm || p.bare) {
         // Withdraw across the palm before opening the elbow. A direct
         // interpolation to the thigh sweeps the fingers through the line.
         const peel = sin(PI * brace)
-        target.add(V(0, -.019, .04 + .14 * brace).applyQuaternion(lineFrame).multiplyScalar(peel))
+        const away = p.bare
+          ? V(0, -.07 - .14 * (1 - flex(brace, .72, .92)), .05 + .12 * brace)
+          : V(0, -.019, .04 + .14 * brace)
+        target.add(away.applyQuaternion(lineFrame).multiplyScalar(peel))
       }
       pole.lerp(p.pivotPole || V(.73, -.285, .25), brace)
     } else {
-      target.lerp(V(0.095, 0.391, 0.385), brace)
+      target.lerp(p.rideBlend ? V(.18, .33, .25) : V(0.095, 0.391, 0.385), brace)
       pole.lerp(V(0.97, -0.47, 0.12), brace)
     }
   }
@@ -993,12 +1001,31 @@ function arms(body, arm, p, correction = null, pass = 0) {
     target.lerp(aim, pinch)
     // Keep the equalizing hand on the diver's side of the loaded rope.
     const nearLine = p.pull && !p.drift && !clipGrip
-    if (!nearLine) target.z += (clipGrip ? .097 : .153) * sin(PI * pinch)
+    if (p.handle) {
+      // Move around the outside edge before bringing the hand to
+      // the face. A direct sweep crosses the stone or the ballast.
+      const w = flex(p.handle.load, 0, .65), arc = sin(PI * pinch)
+      target.x += s * w * (stone ? .18 : .066) * arc
+      if (!stone) target.y += w * .062 * arc
+      target.z += mix(.153, stone ? -.16 : -.076, w) * arc
+    } else if (!nearLine) target.z += (clipGrip ? .097 : .153) * sin(PI * pinch)
     if (nearLine) {
       target.x += s * .032 * sin(PI * pinch)
       target.z -= .078 * sin(PI * pinch) * high
     }
     if (clipGrip && correction) target.add(correction)
+  }
+  // Unload sideways, then draw the hands towards the torso. Keep
+  // this clear of the separate release for an interrupted entry.
+  if (p.handle && (reach || p.handle.returning)) {
+    const away = sin(PI * p.handle.load) * (1 - pinch)
+    target.x += s * .16 * away
+    target.z -= .14 * away
+  }
+  if (p.rideBlend && p.up && reach) {
+    const exit = sin(PI * reach) * p.rideBlend
+    target.z -= .19 * exit
+    target.x += s * .12 * exit
   }
   if (doff > 0) {
     target.lerp(Head.point(V(-0.104 - 0.2 * lift, 0.65 + 0.11 * lift, 0.23 + 0.14 * lift)), doff)
@@ -1041,7 +1068,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const A = hi.length,
     B = mid.length,
     L = A + B - 0.0009
-  const len = Math.max(0.085, L - 0.015 * Math.log1p(Math.exp((L - u.length()) / 0.015)))
+  const intended = u.length()
+  const len = Math.max(0.085, L - 0.015 * Math.log1p(Math.exp((L - intended) / 0.015)))
   u.normalize()
   const wrist = origin.clone().addScaledVector(u, len)
   pole.addScaledVector(u, -pole.dot(u)).normalize()
@@ -1083,7 +1111,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const resting = smooth((pose - 0.64) / 0.33) * (1 - release) * (s < 0 && !pool && !p.safety ? 1 : 0)
   const peel = p.pull ? flex(p.f % .5, .199, .257) : 0
   const wrap = p.lineTrail ? mix(grip, grip * grip, p.lineTrail) : grip
-  const closing = catching ? Math.max(retained, flex(brace, .97, 1)) : p.pivotPalm ? flex(brace, .805, 1) : 1
+  const closing = catching ? Math.max(retained, flex(brace, .97, 1)) :
+    p.bare ? flex(brace, .94, 1) : p.pivotPalm ? flex(brace, .805, 1) : 1
   const curl = clamp(
     wrap * .96 * (1 - reach) * (1 - peel) * (1 - (stone ? .94 : .14) * bearing) * (1 - brace) +
       pinch * 0.83 +
@@ -1153,7 +1182,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
   if (bearing) {
     const across = stone ? Y : p.handle.axis.clone().multiplyScalar(-s)
-    palm.slerp(frame(stone ? V(-.151 * s, .31, 1).normalize() : Z, across), bearing)
+    const direction = stone ? V(-.151 * s, .31, 1).normalize() : Z.clone().applyAxisAngle(X, barRoll)
+    palm.slerp(frame(direction, across), bearing)
   }
   if (lineFrame) {
     if (p.pivotPalm) {
@@ -1186,7 +1216,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Let the fingers slide up the timing pad without folding the hand
     // back on itself. Soften side bend separately as the elbow leads
     // away from the rim toward the mask or OK signal.
-    const influence = flex(lineFrame ? brace : Math.max(deck, doff, ok, scull, bearing), 0, .1)
+    const influence = flex(lineFrame ? brace : Math.max(deck, doff, ok, scull, bearing), 0, .1) *
+      (stone ? 1 : 1 - flex(bearing, .97, 1))
     const local = fore.clone().applyQuaternion(palm.clone().invert())
     const bend = atan2(local.x, local.y)
     const spare = Math.max(0, Math.abs(bend) - (bearing ? .33 : .22))
@@ -1214,8 +1245,12 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const skim = s < 0 && !pool && !p.safety ? Math.max(pulse(p.drift, 0, 0.16, 0.22, 0.58),
     p.duck ? .38 * pulse(p.duck.time, .088, .19, .24, .41) : 0) : 0
   const scoop = p.trim * (0.5 + 0.5 * sin(p.phi - 0.54))
-  const ropeGrip = Math.max(hold, retained, catching ? flex(brace, .90, 1) : p.pull && !p.reverse ? brace : 0)
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip)
+  const ropeGrip = Math.max(hold, retained, catching ? flex(brace, .90, 1) :
+    p.bare && !p.reverse ? flex(brace, .82, 1) : p.pull && !p.reverse ? brace : 0)
+  const bar = stone ? 0 : bearing
+  const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
+    1 - flex(p.handle.load, .965, 1)) : 0
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
@@ -1273,7 +1308,10 @@ const pinchShape = [
     [0.12, -0.86, -0.31],
   ],
 ]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold) {
+// Joint angles around the 42 mm rubber grip. The shorter outer
+// digits have less purchase on the far side of the bar.
+const barBend = [[.58, 1.60, .53], [.67, 1.24, 2.11], [.84, 1.21, 2.33], [.626, 1.24, 1.91], [.38, .8, 1.14]]
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -1312,6 +1350,15 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
       if (rim && !thumb) {
         const bend = [.225, .496, .802][k] + [0, .010, .049, .069, .126][i]
         desired.lerp(V((i - 2.2) * .033, cos(bend), -s * sin(bend)), rim)
+      }
+      if (edge) {
+        // Follow the broad side of the slab with the pads of the fingers.
+        desired.lerp(V(thumb ? .23 : (i - 2.2) * .03, 1, -s * (thumb ? .14 : i > 2 ? .11 : .21)), edge)
+      }
+      if (bar) {
+        // Keep the hand open until the grip is within actual arm reach.
+        const turn = mix(barBend[i][k], thumb ? .94 : -.27, openGrip)
+        desired.lerp(V(thumb ? [.09, -.11, -.42][k] : (i - 2.2) * .03, cos(turn), -s * sin(turn)), bar)
       }
       desired.normalize().applyQuaternion(palm)
       if (pinch > 0)
@@ -1451,9 +1498,11 @@ export function articulate(body, params) {
     // Fold over the tag before changing stroke phase. The feet
     // already have a head start on the first extension from the tuck.
     const parked = pivotTime != null && pivotTime >= .54 && pivotTime < 1.5
-    const powered = smooth(power / .89) * (1 - p.freefall) * (1 - pose)
+    // A freefall correction keeps both hands low throughout the kick.
+    const legs = smooth(power / .89) * (1 - pose)
+    const powered = legs * (1 - p.freefall)
     p.armStroke = powered * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .06, .50, 1.36, 1.55))
-    const effort = powered * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .05, .49, .54, .91))
+    const effort = legs * (1 - .18 * p.freefall) * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .05, .49, .54, .91))
     p.frog = frogPose(parked ? 0 : p.f, effort, pivotTime, p.kick)
   }
   // Pull the thighs in before the heels. Resist the blade's inertia

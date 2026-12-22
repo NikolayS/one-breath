@@ -253,7 +253,7 @@ interface PoseTargets {
   lineHold?: number
   arrival?: number
   tab?: T.Vector3
-  handle?: { center: T.Vector3, axis: T.Vector3, load: number }
+  handle?: { center: T.Vector3, axis: T.Vector3, load: number, returning: boolean }
   turnGrip?: T.Vector3
   brace?: T.Vector3
   braceAxis?: T.Vector3
@@ -289,6 +289,11 @@ function basePose(d, cycle: number, time: number) {
   const since = d.surfaceTime + (d.presentation || 0)
   const up = d.up || early || (surface && !d.pool),
     turn = d.t - d.turnAt
+  // An early turn can interrupt the roll, the initial reach, or a
+  // loaded grip. Release from the pose that was actually on screen.
+  const leaving = d.sled && early
+  const launch = leaving ? d.turnAt : depart
+  const carry = leaving ? 1 - smooth(turn / .48) : up || ready || surface ? 0 : 1
   const {
     clip: clipTime,
     mask: maskTime,
@@ -363,7 +368,8 @@ function basePose(d, cycle: number, time: number) {
     // The athlete looks toward the safety swimmer before facing the line.
     finish,
     glance: ready ? -0.37 * (1 - final) * smooth((Math.sin(time * 0.86 - 0.94 + .62*Math.sin(time*.43)) - 0.34) / 0.61) : finish?.glance ?? 0,
-    unhook: d.sled && !up && !ready && !surface ? smooth((d.t - .11) / .56) : 0,
+    unhook: d.sled ? carry * smooth((launch - .11) / .56) : 0,
+    sledGrip: d.sled ? carry * smooth((launch - .74) / .72) : 0,
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
     handRelease: d.protocol >= 2 ? smooth((since - handTime - 0.88) / 0.67) : 0,
     signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
@@ -386,9 +392,7 @@ function basePose(d, cycle: number, time: number) {
     voice,
     entry: duck
       ? duck.fold * duck.blend
-      : !ready && !surface && !up
-        ? sin(PI * smooth(depart / (d.pool ? 1.26 : 1.82)))
-        : 0,
+      : carry * sin(PI * smooth(launch / (d.pool ? 1.26 : 1.82))),
     eq: d.pool || surface || d.gear?.clip ? 0 : pinchAmount(d) *
       (d.sled ? 1 : smooth((d.target - d.d) / 1.14)),
     pinchSide: d.pinchSide,

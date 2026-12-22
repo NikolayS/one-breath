@@ -105,7 +105,7 @@ export const events: Record<string, Discipline> = {
     cost: 1.15,
     period: 2.31,
     action: 'Stroke',
-    desc: 'Tap Stroke for one arm pull and a frog kick. Hold to repeat, or release to glide. No pulling on the line.',
+    desc: 'Tap Stroke for a pull and frog kick. In freefall with hands at your sides, a tap gives a short kick. Hold to repeat full strokes. No pulling on the line.',
   },
   VWT: {
     lanyard: 'wrist',
@@ -366,6 +366,8 @@ export class Dive {
   declare faults: number
   declare cycle: number
   declare settled: boolean
+  trimKick = false
+  private kickReleased = false
   declare freefall: number
   declare tag: boolean
   declare glide: number
@@ -641,8 +643,16 @@ export class Dive {
     else this.turn()
   }
   get lineGlide() {
-    return this.code === 'FIM' && (this.phase === 'down' || this.up) && this.t > 2.8 &&
-      !this.openingStroke && this.cycle % .5 >= .25 && (this.up ? -this.v : this.v) > .29
+    const coasting = this.code === 'FIM' ? this.cycle % .5 >= .25 :
+      this.code === 'CNF' && this.cycle % 1 >= kickEnd
+    return coasting && (this.phase === 'down' || this.up) && this.t > 2.8 &&
+      !this.openingStroke && (this.up ? -this.v : this.v) > .29
+  }
+  get canTrimKick() {
+    return this.code === 'CNF' && this.phase === 'down' && !this.braking &&
+      (this.settled || (this.kickReleased && this.cycle % 1 >= kickEnd)) &&
+      this.freefall >= .94 && this.b > 0 && this.v > .28 &&
+      this.target - this.d > 2.6 && this.ears < 1 && !this.eqLocked
   }
   get openingStroke() {
     return this.up && this.turnCycle != null && this.t - this.turnAt < (this.code === 'FIM' ? 1.36 : openAt)
@@ -860,7 +870,7 @@ export class Dive {
       const hands = this.code === 'FIM' ? 2 : 1
       this.catchCycle = Math.ceil(this.cycle * hands) / hands
     }
-    this.v = this.earlyTurn ? Math.min(0, this.v) : this.tag && (this.finnedDepth || this.code === 'FIM') ? 0 : -.62
+    this.v = this.earlyTurn ? Math.min(0, this.v) : this.tag && !this.sled ? 0 : -.62
     this.ears = this.stress = 0
   }
   surface() {
@@ -998,7 +1008,15 @@ export class Dive {
     const noFins = cnf || this.code === 'DNF'
     const opening = this.openingStroke
     const ropeTurn = opening && this.code === 'FIM'
+    // With hands resting at the hips, the next movement can be the
+    // heel recovery itself. A held input resumes the pull after the snap.
+    if (held && this.canTrimKick) {
+      this.cycle = Math.round(this.cycle) + .39
+      this.trimKick = true
+    }
+    this.kickReleased = !held
     const fraction = this.cycle % 1
+    if (this.trimKick && (fraction >= kickEnd || this.phase !== 'down' || this.braking)) this.trimKick = false
     // A real kick closes the feet after the pull, even if the button
     // has just been released. Don't leave a leg bent through a glide.
     const finishKick = noFins && !opening && !this.settled && fraction > 0 && fraction < kickEnd
@@ -1022,7 +1040,8 @@ export class Dive {
       else if (request && sustained) this.trimHold = (this.trimHold || 0) + dt
       else if (bifins && this.trimHold < holdForReach) this.trimHold = 0
     }
-    const lowArms = trimming && (this.trimHold || 0) < holdForReach
+    const lowArms = trimming && (this.trimHold || 0) < holdForReach ||
+      this.trimKick || (cnf && dropping && !request && this.freefall >= .94)
     // A change of mind while the arms are folding must first arrest
     // their momentum. The fully streamlined and parked poses already
     // have zero hand velocity at the ends of the eased path.
@@ -1033,7 +1052,8 @@ export class Dive {
       : acceleration(this.foldSpeed ?? 0, rateOfFold, dt, 0.084)
     this.freefall = clamp(this.freefall + this.foldSpeed * dt)
     const reloading = this.e.style === 'pull' && this.afterFall > 0
-    const active = request && !this.braking && !ropeTurn && (trimming || this.freefall < (reloading ? .147 : .27))
+    const active = request && !this.braking && !ropeTurn &&
+      (trimming || this.trimKick || this.freefall < (reloading ? .147 : .27))
     const restart = this.settled && active
     if (active) this.settled = false
     // Unroll during the pivot and load the first sweep as the legs
@@ -1303,7 +1323,7 @@ export class Dive {
       const f = this.cycle % 1
       const pivot = this.up && this.t - this.turnAt < 1.65
       const catchForce = pivot ? 0 : cnfPull(f)
-      const legForce = pivot ? turnKick(this.t - this.turnAt) : frogKick(f)
+      const legForce = pivot ? turnKick(this.t - this.turnAt) : frogKick(f) * (this.trimKick ? .82 : 1)
       // Two distinct accelerations, with no thrust at the hips or in
       // streamline. The opening kick drives out of the tuck. Recovery
       // presents a larger cross-section than either gliding posture.
@@ -1369,12 +1389,13 @@ export class Dive {
       const transfer = push(age) - push(age - dt)
       dv = dv * smooth((age - catchAt - .1) / (duration - .15)) - .74 * transfer / dt
     }
-    if (this.up && this.tag && this.code === 'FIM' && dt > 0) {
+    if (this.up && this.tag && (this.code === 'FIM' || this.code === 'CNF') && dt > 0) {
       // The planted hand holds the line while the hips swing under it.
       // Transfer that load to upward motion as the shoulders unwind.
       const pivot = this.t - this.turnAt
       if (pivot < 1.36 + dt) {
-        const impulse = (t: number) => smooth((t - .72) / .64)
+        // In CNF transfer to the opening kick before the feet close.
+        const impulse = (t: number) => this.code === 'CNF' ? smooth((t - .58) / .55) : smooth((t - .72) / .64)
         dv = dv * impulse(pivot) - .62 * (impulse(pivot) - impulse(pivot - dt)) / dt
       }
     }

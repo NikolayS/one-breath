@@ -1,3 +1,5 @@
+import { kickEnd } from './cnf.ts'
+
 // Only live swimmers need a button controller. Replays and opponents already
 // contain their stroke phase. A tap commits one stroke, a long press keeps
 // driving, and releasing after a full stroke starts a coast immediately.
@@ -51,6 +53,14 @@ class StrokeControl {
     // Re-indexing at the turn is part of the tuck. It must not
     // consume a stroke the player queued before the legs opened.
     const start = d.openingStroke ? d.catchCycle : d.cycle
+    if (d.code === 'CNF') {
+      // Commit only to foot closure. A tap in the glide loads the
+      // next catch, but an input mid-recovery mustn't add an entire
+      // extra stroke after the player has stopped pressing.
+      const cycle = Math.floor(start) + (start % 1 >= kickEnd ? 1 : 0)
+      if (d.cycle >= this.until) this.until = cycle + kickEnd
+      return
+    }
     if (d.cycle >= this.until) this.until = start + stroke - carry / d.e.period
   }
   tick(d, dt, held) {
@@ -68,13 +78,13 @@ class StrokeControl {
     // During a freefall recovery the previous stroke can still park
     // before the new one starts. The phase jump is pose alignment and
     // must not consume a queued tap, even after the player lets go.
-    if (fromCycle < this.until && !wasSettled && d.settled) this.until += d.cycle - fromCycle
+    if (d.code !== 'CNF' && fromCycle < this.until && !wasSettled && d.settled) this.until += d.cycle - fromCycle
     if ((phase === 'count' && d.phase !== 'count' && (held || this.queued)) || (phase === 'down' && d.up && this.queued)) {
       this.queued = false
       this.press(d)
     }
     if (d.sled || (phase !== 'down' && phase !== 'up' && phase !== 'swim')) return
-    // A held FIM input alternates draws and genuine unpowered glides.
+    // A held input still includes a glide after a draw or frog kick.
     const coasting = d.lineGlide && phase === d.phase
     if (active && !coasting) {
       this.distance = 0
@@ -83,7 +93,7 @@ class StrokeControl {
     }
     // A tap can park the hand at the next catch while the residual
     // drive decays. The coast continues without a gap in the replay.
-    const continuing = d.code === 'FIM' && this.distance > 0
+    const continuing = (d.code === 'FIM' || d.code === 'CNF') && this.distance > 0
     if (!this.armed || (!coasting && !continuing && d.drive > 0.5)) return
     const distance = (d.d - from) * (phase === 'up' ? -1 : 1)
     // No credit for the automatic entry, drifting back, pressure stops,

@@ -2055,6 +2055,9 @@ function drawHud() {
     if (d.up && d.d < 2.6) {
       title = 'Surfacing'
       hint = d.rules.name + ' surface protocol comes next.'
+    } else if (d.canTrimKick || d.trimKick) {
+      title = d.trimKick ? 'Short kick' : 'Freefall'
+      hint = d.trimKick ? 'Hold Stroke to resume full strokes.' : 'Tap Stroke for a short kick. Hold for full strokes.'
     } else if (d.strokes && d.strokes.distance > 0.05) {
       const g = d.strokes
       title = rising ? 'Floating up' : d.up ? 'Gliding up' : pool ? 'Gliding' :

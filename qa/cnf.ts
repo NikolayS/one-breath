@@ -4,6 +4,7 @@ import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { strokeControl } from '../src/glide.ts'
 import { strokeSound } from '../src/sound.ts'
+import { Film, inspect } from '../src/film.ts'
 
 function atPlate() {
   const d = new Dive({ site: sites[0], code: 'CNF', target: 35 })
@@ -19,6 +20,7 @@ const { legs, arms } = scene.player
 const distances = []
 for (const hz of [30, 60, 90, 120]) {
   const d = scene.dive = atPlate()
+  assert.equal(d.v, 0, 'Taking the tag launched the swimmer before the pivot')
   const control = strokeControl(d)
   control.press(d)
   const beats = new Set()
@@ -32,6 +34,8 @@ for (const hz of [30, 60, 90, 120]) {
     scene.render(0)
     const f = d.cycle - 6
     const feet = legs[0].c.distanceTo(legs[1].c)
+    if (i / hz < .57) assert(d.v === 0 && d.d === d.target, 'Unsupported rise during the tuck')
+    if (Math.abs(i / hz - 1.13) <= .016) assert(d.v < -.4, 'No transfer into the opening kick')
     if (i / hz < 1.53) {
       assert(f <= 0, 'Arms pulled through the turn')
       extension = Math.max(extension, feet)
@@ -60,6 +64,85 @@ for (const hz of [30, 60, 90, 120]) {
   distances.push(35 - d.d)
 }
 assert(Math.max(...distances) - Math.min(...distances) < .03)
+
+// A short freefall correction starts at the heels. Test the rendered
+// joints against a second run sampled in reverse from the compact film.
+const opts = { site: sites[2], code: 'CNF', target: 35, perks: { clip: 1 }, assist: true }
+const rig = cameraScene(0, opts.perks)
+let worst = 0, earliest = Infinity, latest = 0
+for (const hz of [30, 60, 90, 120]) for (const input of ['tap', 'twice', 'hold', 'turn']) {
+  const d = rig.dive = new Dive(opts)
+  Object.assign(d, { phase: 'down', t: 28, d: 19, best: 19, peakDepth: 19, cycle: 4, freefall: 1, v: .75 })
+  d.equalized = Math.log(d.pressure)
+  const control = strokeControl(d), tape = new Film()
+  const points = [...rig.player.arms, ...rig.player.legs]
+  const frames = []
+  const record = () => {
+    rig.time = rig.dive.t
+    rig.render(0)
+    return points.map(p => p.c.clone())
+  }
+  let kicks = 0, wide = false, pull = false, peak = 0, wash = strokeSound(d).step
+  const beats = []
+  tape.take(d, d.cycle)
+  assert(d.canTrimKick)
+  control.press(d)
+  for (let i = 1; i <= hz * 4; i++) {
+    if (input === 'twice' && i === Math.round(1.3 * hz)) {
+      assert(d.canTrimKick, 'Second kick blocked after foot closure')
+      control.press(d)
+    }
+    if (input === 'turn' && i === Math.round(.65 * hz)) d.turn()
+    control.tick(d, 1 / hz, input === 'hold')
+    tape.take(d, d.cycle)
+    const joints = record()
+    const step = strokeSound(d).step
+    if (step !== wash && step >= 0 && d.drive > .28) beats.push(step)
+    wash = step
+    if (input === 'turn') continue
+    frames.push({ time: d.t, joints })
+    const spread = joints[2].distanceTo(joints[3])
+    if (!wide && spread > .73) {
+      if (!kicks) {
+        earliest = Math.min(earliest, i / hz)
+        latest = Math.max(latest, i / hz)
+      }
+      kicks++
+      wide = true
+    }
+    if (spread < .23) wide = false
+    if (i < hz * 1.2 || input !== 'hold') {
+      assert(joints[0].y < .05 && joints[1].y < .05, 'Arm pull during a short correction')
+    }
+    if (joints[0].distanceTo(joints[1]) > .78) pull = true
+    if (i < hz * 1.3) peak = Math.max(peak, d.v)
+  }
+  if (input === 'turn') {
+    assert.equal(beats.length, 0, 'Phantom arm or leg wash during an interrupted kick')
+    continue
+  }
+  assert(peak > 1.1, 'Leg movement produced no drive')
+  assert.equal(pull, input === 'hold')
+  if (input !== 'hold') {
+    assert.equal(kicks, input === 'tap' ? 1 : 2)
+    assert.deepEqual(beats, input === 'tap' ? [9] : [9, 11])
+    assert(control.best > 1 && d.drive < .03, 'No passive coast after correction')
+  } else assert.deepEqual(beats.slice(0, 2), [9, 10], 'The held input never loaded a full pull')
+  // A live recording ends on a protocol transition. This excerpt ends
+  // mid-stroke, so include a keyframe beyond the last inspected instant.
+  for (let i = 0; i < Math.ceil(.22 * hz); i++) {
+    control.tick(d, 1 / hz, input === 'hold')
+    tape.take(d, d.cycle)
+  }
+  rig.dive = new Dive(opts)
+  for (const { time, joints } of frames.reverse()) {
+    inspect(rig.dive, tape.frames, time)
+    record().forEach((joint, index) => { worst = Math.max(worst, joint.distanceTo(joints[index])) })
+  }
+}
+console.log('CNF correction', { earliest, latest, worst })
+assert(earliest > .55 && latest < .85, 'Correction skipped heel recovery or started too late')
+assert(worst < .035, 'Replay diverged by over 35 mm from the live stroke')
 
 // Start at the same speed and point in the cycle under different loads.
 // Even on continuous input the glide should lengthen as the load drops.

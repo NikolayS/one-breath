@@ -58,6 +58,7 @@ const hands = names.map(n => n.includes('Hand'))
 const vertices = new Float32Array(3 * names.length)
 const point = V(), cable = V()
 let limbGap = Infinity, plateGap = Infinity, handRadius = Infinity, depthError = 0
+let cnfPlate = Infinity, cnfLine = Infinity, cnfSupport = Infinity
 let maxTuck = 0
 let holds = 0, gripError = 0, wristBend = 0, knuckleGap = 0
 for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
@@ -74,12 +75,20 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
     scene.time = t
     scene.render(0)
     frames++
-    if (code === 'FIM' && i >= 0) {
-      depthError = Math.max(depthError, Math.abs(player.root.position.y + d.d))
+    if ((code === 'FIM' || code === 'CNF') && i >= 0) {
+      if (code === 'FIM') depthError = Math.max(depthError, Math.abs(player.root.position.y + d.d))
       skin(suit, null, vertices)
       for (let j = 0; j < vertices.length; j += 3) {
         point.fromArray(vertices, j).applyMatrix4(player.root.matrixWorld).sub(scene.lineGroup.position)
         scene.diveLine.sample(-point.y, cable)
+        if (code === 'CNF') {
+          if (point.x ** 2 + point.z ** 2 < .282 ** 2)
+            cnfPlate = Math.min(cnfPlate, point.y + target + .9475)
+          if (!hands[j / 3]) cnfLine = Math.min(cnfLine, point.distanceTo(cable) - .0105)
+          if (i === 0 && names[j / 3].startsWith('LeftHand'))
+            cnfSupport = Math.min(cnfSupport, point.distanceTo(cable))
+          continue
+        }
         if (!hands[j / 3]) limbGap = Math.min(limbGap, point.distanceTo(cable) - .0105)
         else {
           // A tab can stay perfectly pinned to fingers passing through
@@ -139,6 +148,10 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
   scene.render(0)
   assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
 }
+console.log('CNF pivot', { cnfPlate, cnfLine, cnfSupport })
+assert(cnfPlate > .02 && Number.isFinite(cnfPlate), 'CNF tag arm crossed the disc')
+assert(cnfLine > .015 && Number.isFinite(cnfLine), 'CNF forearm crossed the cable')
+assert(cnfSupport > .010 && cnfSupport < .013, 'CNF support hand missed or crossed the cable')
 console.log('FIM pivot', { plateGap, handRadius, depthError })
 assert(plateGap > .005 && Number.isFinite(plateGap), 'Tag hand passed through the plate')
 assert(handRadius > .010 && handRadius < .013, 'Support fingers missed or crossed the rope')

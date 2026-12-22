@@ -37,8 +37,10 @@ export function strokeSound(d) {
   // No-fins has two separate washes. Ignore phase alignment during
   // the turn and wait for the legs to drive out of the tuck.
   if (d.code === 'CNF') {
-    const starting = d.up && d.t - d.turnAt < 1.2
-    const step = starting ? -1 : Math.floor(2 * d.cycle - .24)
+    const starting = (d.up || d.braking) && d.t - d.turnAt < 1.2
+    // A freefall correction skips the arm wash, including on playback.
+    const skipPull = !d.up && d.freefall >= .92 && d.cycle % 1 < .62
+    const step = starting ? -1 : skipPull ? 2 * Math.floor(d.cycle) - 1 : Math.floor(2 * d.cycle - .24)
     const kick = step % 2 === 1
     const load = (d.kickAccent || 0) * d.drive
     return { step, pan: 0, gain: d.drive * (kick ? .19 : .145) * (1 + .29 * load),

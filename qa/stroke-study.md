@@ -21,6 +21,16 @@ The [AIDA 3 manual](https://www.nucsubaquatique.com/wp-content/uploads/go-x/u/88
 
 Run `bun qa/pulls.ts` for tap restarts at four update rates, freefall and successive FIM catches through backwards replay seeks. It also follows both hands on an Angelita dive, measures wrist travel, checks that the knees and feet flex without crossing, and verifies that the glide has drag and buoyancy alone. It measures the middle knuckle during the loaded part of the grip only. Relaxed hands are free to slide, and an EQ or a turn can interrupt the contact. See also `qa/rig-audit.ts` for full-cycle discontinuities and `qa/entry.ts` for monofin clearance.
 
+## Freefall and the plate
+
+Compare [one correction](critique.html?site=2&code=CNF&target=35&mode=Correction&side=1&yaw=55) with a [full no-fins cycle](critique.html?site=2&code=CNF&target=35&mode=Kick&side=1&yaw=55). In the game, a short tap with both hands parked starts at the heel recovery. Hold through the snap to resume a full pull. On the [plate approach](critique.html?site=2&code=CNF&target=35&mode=Plate&phone=1), follow the raised tab, the grip on the line and the opening kick. The depth readout should wait for the pivot.
+
+## Sled and stone
+
+[Carlos Coste’s overview](https://blog.carloscoste.com/how-to-freedive-in-variable-weight) distinguishes the head-down sled from other variable-weight arrangements. [CMAS](https://www.cmas.org/freediving/how-to-regulations.html) describes the stone and rope in skandalopetra. [Herbert Nitsch’s event notes](https://www.herbertnitsch.com/world-records.html) describe a standing return with a surface partner. The game simplifies that event to a two-handed ride and shared plate turn. The dimensions, staged pickup, lift-bag animation and input timing are original game choices.
+
+Use [Ride](critique.html?site=1&code=VWT&target=30&mode=Ride&phone=1) to check that the grips wait for the hands. Compare the [variable-weight release](critique.html?site=1&code=VWT&target=10&mode=Plate&phone=1), [lift bag](critique.html?site=1&code=NLT&target=30&mode=Ascent&phone=1) and [stone](critique.html?site=1&code=SKA&target=30&mode=Ride&phone=1). Run `bun qa/emergence.ts` for interrupted launches and `bun qa/stroke-quality.ts` to catch arm movement through equipment between settled poses. The geometric checks approximate the skin and the equipment envelope. Sub-frame contact and exact fingertip pressure remain outside the simulation.
+
 ## Comparing strokes
 
 Watch the wrist and hip against a fixed reference in the [bifin study](critique.html?site=4&code=DYNB&mode=Kick&target=100). The [SSI finning reference](https://training.divessi.com/index.php?id=8300) describes how the hips initiate the kick. The knee and ankle follow, then the tip changes direction. For the monofin, look for a wave through the hips while the outstretched hands stay relatively still.

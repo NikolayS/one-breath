@@ -69,11 +69,26 @@ In a close view of an early turn, the fingers were closing beside the rope. The 
 
 The independent reviewer found no blocking regression. A separate 240 Hz check found the thumb and finger on opposite sides of the line in 600 of 600 loaded samples. Fingers can still brush through the rope briefly during approach or release. The elbow moves too quickly just after an early turn, especially around 0.9 seconds. In a muted [Angelita playthrough](https://nikolays.github.io/one-breath/#setup?site=2&code=FIM&target=10&system=AIDA&auto=1), the 10 m dive ended in a white card at 22.9 seconds. The highlight played twice and returned to the buoy. In portrait view a safety fin can overlap the diver’s head in the frame.
 
+### Fourth pass · No-fins corrections and sled contact
+
+In [CNF at Angelita](https://nikolays.github.io/one-breath/#setup?site=2&code=CNF&target=35&system=AIDA&auto=1), a tap from settled freefall previously sent both hands overhead. The feet only closed about 2.7 seconds later. A tap now gives a short kick with hands low. Holding Stroke continues into a full pull. The camera moves to the side at the tag and the gauge waits for the shoulders to turn before showing an ascent.
+
+| Check | Evidence |
+| --- | --- |
+| Single tap, repeat tap, hold and interrupted kick | [CNF tests](qa/cnf.ts) at 30, 60, 90 and 120 Hz recorded the feet opening past 73 cm after 0.72–0.73 seconds. Seeking backwards through the same kicks kept joints within 27 mm of live playback. The glide after foot closure now counts even on a held input. |
+| Plate and line | [Skin samples](qa/plate.ts) at seven targets measured at least 36 mm clearance above the disc and 29 mm between the rope and the body outside the hands. The first revision put the tag fingers through the disc. Lifting the tag before moving the hips corrected that. |
+| [Dahab variable weight](https://nikolays.github.io/one-breath/#setup?site=1&code=VWT&target=10&system=AIDA&auto=1), no limits and skandalopetra | Both hands now meet a waiting load. The bar previously escaped until almost 5 m. The [rig](src/sled.ts) uses one draw for the stacked weights or stone, plus one for the NLT bag. Its straps stay attached through inflation and deflation. The returning equipment parks below the buoy. |
+| Release and equalization | An independent review found the hand sweeping through the ballast while reaching for the mask. Revised motion clears the load to the side. [Interrupted launches](qa/emergence.ts) at 90 Hz kept the largest wrist step below 50 mm and palm rotation below 5°. [Six 30 m runs](qa/stroke-quality.ts) sample the animated skin with and without a nose clip. |
+
+Two independent reviews covered the motion and replay changes. Fine contact is approximate. Faster sampling found millimetres of fingertip overlap on the bar during pickup. The stone return still uses hands in place of the full team technique. See the [references and comparison scenes](qa/stroke-study.md).
+
+Muted Chromium playthroughs of the production bundle earned white cards at 10 m in Angelita CNF (18.9 s, 22% reserve) and Dahab VWT (15 s, 47%). Both returned to the buoy. Results fit at 320, 390, 844 and 1200 pixels wide. The VWT result has a replay but no suggested highlight. The first test expected that button and timed out after the white card. The repeat checked the actual available controls. The game, guide and standalone builds passed their checks. All 69 Bun regression tests passed on the final build.
+
 ### Next checks
 
-1. Compare the timing of a short CNF correction and a full stroke. Check the first few metres of the NLT and VWT launches with the bar and hands visible together.
-2. Revisit the early-release elbow path from 0.80 to 1.05 seconds. Check fingertip clearance before and after contact, plus the escort’s silhouette during the last 7 m in portrait.
-3. Follow schools into the shallows, inspect the scale and response of larger animals in the photo finder, and check the path from the buoy to the jungle. Animals still use authored routes with procedural variation.
+1. Follow schools into the shallows. Check whether a large animal can fill or pass through the photo finder at close range. Animals still use authored routes with procedural variation.
+2. Compare the SKA return with a standing stone ride. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait.
+3. Check the apparent distance travelled between the buoy and the jungle. Look for fixed features that fail to grow as the swimmer gets closer.
 4. Inspect the seams, sky and apparent distances in the landscape shots listed above. Only the cut edge of the underwater shelf at Dean’s has had a first pass here.
 5. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns.
 6. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.
