@@ -18,13 +18,14 @@ const count = (v: unknown, max = 1e9) => finite(v) ? Math.min(max, Math.max(0, M
 const text = (v: unknown) => typeof v === 'string' ? v.replace(/[<>&"'`]/g, '').slice(0, 200) : ''
 const oneOf = (v: unknown, choices: readonly string[]) => choices.includes(v as string) ? v as string : undefined
 
-// Keep numbers and booleans (null marks a skipped gesture). Without all
-// of its required numbers a panel can't be drawn, so omit it entirely.
-function numbers(v: unknown, required: string[] = []) {
+// Keep numbers only, except in the few fields that also hold true, false or
+// null. Without all of its required numbers a panel can't be drawn, so omit
+// it entirely.
+function numbers(v: unknown, required: string[] = [], switches: string[] = []) {
   const source = record(v)
   if (!source || !required.every(k => finite(source[k]))) return undefined
   return Object.fromEntries(Object.entries(source).filter(([k, x]) =>
-    /^\w+$/.test(k) && k !== '__proto__' && (x === null || typeof x === 'boolean' || finite(x))))
+    /^\w+$/.test(k) && k !== '__proto__' && (finite(x) || (switches.includes(k) && (x === null || typeof x === 'boolean')))))
 }
 const numeric = (v: unknown, size = 0) =>
   Array.isArray(v) && v.length >= size && v.every(finite) ? v as number[] : undefined
@@ -56,9 +57,10 @@ export function cleanLog(v: unknown) {
     medal: text(l.medal) || undefined,
     breath: numbers(l.breath, ['start', 'capacity', 'minimum', 'peakUrge']),
     cost: numbers(l.cost),
-    surface: numbers(l.surface),
-    kit: numbers(l.kit),
-    weather: numbers(l.weather),
+    // Null marks a skipped gesture.
+    surface: numbers(l.surface, [], ['clip', 'mask', 'hand', 'voice', 'end']),
+    kit: numbers(l.kit, [], ['finVariant', 'bifinVariant', 'collar', 'clip', 'clipModel']),
+    weather: numbers(l.weather, [], ['manual', 'observed', 'model']),
     training: numbers(l.training, ['from', 'level', 'gain', 'xp', 'practice']),
     splits: numeric(l.splits),
   }
@@ -74,6 +76,9 @@ export function cleanLog(v: unknown) {
   const stowed = record(record(l.kit)?.stowed)
   if (optional.kit && gear.some(g => g.id === stowed?.id))
     (optional.kit as Loose).stowed = { ...numbers(stowed), id: stowed.id }
+  // The scorecard shows these three together. Older dives have none of them.
+  const kit = optional.kit as Loose
+  if (kit && !['suitMm', 'beltKg', 'neckKg'].every(k => finite(kit[k]))) delete kit.suitMm
   for (const [k, value] of Object.entries(optional)) if (value !== undefined) log[k] = value
   return log
 }
@@ -102,7 +107,8 @@ function cleanProfile(v: Loose) {
       .map(([id, mark]) => [id, { ...(mark as Loose), stars: count((mark as Loose).stars, 3) }])),
     sightings: subjects(v.sightings, ['when', 'depth', 'distance']),
     podium: numbers(v.podium) ?? {},
-    audioMix: numbers(v.audioMix) ?? {},
+    audioMix: Object.fromEntries(Object.entries(record(v.audioMix) || {})
+      .filter(([k, x]) => /^[a-z]+$/i.test(k) && typeof x === 'boolean')),
     mode: 'Training', tour: -1,
   }
   // Leave these out when missing so the game's defaults apply.

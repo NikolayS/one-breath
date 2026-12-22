@@ -52,6 +52,8 @@ export function adoptProgress(state, text: string | null) {
     if (saved[k] === undefined) delete state[k]
     else state[k] = saved[k]
   }
+  // A free swim in progress reads this, even before the first photo.
+  state.surveys ??= {}
   state.training = trainingProfile(saved.training, saved.logs)
   state.savedAt = saved.savedAt
   return true

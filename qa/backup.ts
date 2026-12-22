@@ -98,6 +98,8 @@ for (const k of Object.keys(good)) for (const bad of [evil, null, 1e999, -1, {},
 for (const [stars, kept] of [[4, 3], [-1, 0], [1.5, 1], [2, 2]])
   assert.equal(readBackup(JSON.stringify({ app: 'one-breath', version: 1,
     profile: { ...base, surveys: { '0-1': { stars, when: 5, depth: 3 } } } })).profile.surveys['0-1'].stars, kept)
+const { cost } = cleanLog(json({ ...good, cost: { ...good.cost, delay: true, atPlate: null } })) as { cost: object }
+assert(!('delay' in cost) && !('atPlate' in cost))
 const polluted = readBackup('{"app":"one-breath","version":1,"profile":{"credits":1,"logs":[],"__proto__":{"x":1},"podium":{"__proto__":{"x":1}}}}')
 assert.equal((polluted.profile as { x?: number }).x, undefined)
 for (const text of ['', '{', 'null', '[]', '{}', '{"credits":5,"logs":[]}', file.slice(0, -9),
@@ -136,12 +138,14 @@ a.credits = 9999
 a.logs.unshift(json(good))
 assert(saveProfile(a, write))
 b.target = 25
+b.surveys = {}
 assert(adoptProgress(b, stored) && !adoptProgress(b, stored))
 b.showFPS = false
 assert(saveProfile(b, write))
 const merged = JSON.parse(stored)
 assert.deepEqual([merged.credits, merged.logs.length, merged.target, merged.showFPS], [9999, 1, 25, false])
 assert(!adoptProgress(b, JSON.stringify({ ...merged, savedAt: b.savedAt - 1, credits: 1 })))
+assert.deepEqual(b.surveys, {}, 'A free swim in progress needs its album')
 assert(!adoptProgress(b, '{') && !adoptProgress(b, null) && b.credits === 9999)
 assert(!saveProfile(a, () => { throw Error('denied') }))
 console.log('PASS · Progress carries between tabs and older saves never win')
