@@ -209,6 +209,16 @@ An independent check on the final 30 m Dahab animations found 12.0 cm between th
 
 The isolated 334 × 564 entry check linked zero new shader programs at Dean’s, Dahab, Angelita and La Jolla Shores. First crossings peaked at 92.6, 112.4, 116.4 and 57.1 ms respectively. Repeat p95 was 83.3, 66.8, 66.7 and 50.0 ms. SwiftShader and synchronous readback dominate those times. JavaScript peaked at 4.6 ms.
 
+### 10:29 Pacific · Free immersion by hand
+
+The old animation applied nearly the same displacement to both spans for every catch. The hand now draws the line according to lift, forward speed, body sway and how far the shoulder has travelled past the grip. Tension travels farther along the loaded span, which switches at the turn. The line straightens as the fingers let go. The model is an animation approximation that can be reconstructed from old dive logs.
+
+* In [controlled catches](qa/dive-line.ts) the grip moved 124 mm at the slow shallow start, 70 mm on a fast assisted descent and 128 mm on the deep return. The same test checks which span carries the load and that seeking restores the bend. [Grip checks](qa/pulls.ts) cover alternating taps and held pulls.
+* FIM used to trigger a synthesized splash every half-cycle. The [water mix](src/sound.ts) now changes gently with the loaded hand. The glide returns to the ambient mix. A silent 48 kHz offline render measured alternating stereo levels, zero discrete splashes and zero output with effects disabled. Listening quality is still unverified.
+* Independent review caught an inverted sway term on ascent and an early-turn sound in replay. After both fixes, all 17 sampled early turns from 3.35 to 32 m were free of false pull sounds in live play and replay. Muted portrait and landscape checks covered a 35 m dive at Angelita and the first catch off the plate at Dean’s.
+
+All 70 Bun suites, type checking, the production build, bundle parity and the 115-asset offline check passed. A muted 390 × 800 run followed the [10 m Angelita link](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10) from preparation into the first two pulls. The prior release `6baa95f` matched the game and guide HTML, CSS and scripts on GitHub Pages.
+
 ### Next checks
 
 1. Keep the hand and plate clear of the replay controls at 884 × 455. Check an [80 m turn at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA). Review whether feedback sends the player to a meaningful moment in their own dive.

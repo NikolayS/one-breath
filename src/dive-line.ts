@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { type Dive, clamp, mix, smooth } from './engine.ts'
+import { catchDemand, gripWeight } from './immersion.ts'
 
 // Metres in the line group's frame. The bridle and the weighted
 // end are fixed. Every fitting samples the same piecewise-linear centreline
@@ -102,8 +103,7 @@ export class DiveLine {
     const phase = cycle % .5
     const side = Math.floor(2 * cycle) % 2 ? 1 : -1
     const load = (d.drift || d.sled ? 0 : d.drive) * smooth((d.d - .65) / 1.65)
-    const pull = fim ? load * (side === d.pinchSide ? 1 - pinch : 1) *
-      (1 - brace) * (1 - smooth(d.freefall || 0)) * (1 - 4 * turn * (1 - turn)) : 0
+    const pull = fim && !d.drift ? gripWeight(d, side, brace, pinch) * (1 - 4 * turn * (1 - turn)) : 0
     const fin = d.e.style === 'mono' || d.e.style === 'bi'
     const sign = 1 - 2 * turn
     const kick = d.e.style === 'bi' ? load * (.51 + .49 * Math.sin(4 * Math.PI * cycle - .8)) : 0
@@ -116,6 +116,16 @@ export class DiveLine {
     const sway = drift * .55 * Math.cos(time * .52)
     const top = .012 * Math.sin(time * 1.81) + .5 * swell
     const end = this.target - (fim ? stopper : weightedEnd)
+    // Use the shoulder's travel past the planted hand and the changing
+    // gap to the line. The elbow brings the grip inboard as it passes.
+    const demand = pull ? catchDemand(d) : 0
+    const through = smooth((sign * (d.d - plant) - .21) / .79)
+    const at = clamp((this.station - .5) / (end - .5))
+    const envelopeAtHand = 4 * at * (1 - at)
+    const gap = pull ? .026 * Math.sin(time * .64) - sign * sway * envelopeAtHand : 0
+    const pressure = pull * (.46 + .59 * demand)
+    const across = side * (.052 - .031 * through) + .24 * bow * envelopeAtHand
+    const inward = .112 + .62 * gap
     for (let i = density / 2 + 1; i < this.steps; i++) {
       const y = i / density
       if (y >= end) {
@@ -128,20 +138,21 @@ export class DiveLine {
       let x = -bow * envelope
       let z = sway * envelope
       if (y < 9) z += top * taper * (1 - y / 9) ** 2
-      if (pull) {
-        // A closed hand pulls a shallow V into the taut line. Tension
-        // persists past peak thrust, then a smaller recoil travels out
-        // from the release point. Taper it before the other hand plants.
-        const r = Math.abs(y - this.station)
-        if (r < 5) {
-          const f = phase - .018 * r
-          const draw = smooth((f - .036) / .07) * (1 - smooth((f - .204) / .087))
-          const rebound = smooth((f - .272) / .071) * (1 - smooth((f - .343) / .123))
-          const shape = (1 - smooth(r / 5)) / (1 + .73 * r + .08 * r * r)
-          const force = pull * taper * shape * (draw - .27 * rebound) * (1 - smooth((phase - .445) / .045))
-          x += side * .047 * force
-          z += sign * .112 * force
-        }
+      if (pressure && Math.abs(y - this.station) < 6) {
+        // The span ahead of the swimmer takes the strain. The slack side
+        // responds locally and recoils later. Swap the two on the ascent.
+        // Keep a straight section in the palm while the wave travels out.
+        const along = sign * (y - this.station)
+        const r = Math.max(0, Math.abs(along) - .10)
+        const taut = smooth(.5 + along * 1.25) * demand
+        const f = phase - r * (.024 - .012 * taut)
+        const rise = smooth((f - .039) / (.081 - .018 * demand))
+        const draw = rise * (1 - smooth((f - .185) / (.076 + .024 * demand)))
+        const rebound = smooth((f - .263) / .07) * (1 - smooth((f - .333) / .11))
+        const spread = (1 - smooth(r / 5.9)) / (1 + (.99 - .63 * taut) * r + .07 * r * r)
+        const force = pressure * taper * spread * (1 - smooth((phase - .417) / .073))
+        x += force * (across * draw - side * .009 * rebound)
+        z += force * sign * (inward * draw - (.011 + .022 * demand) * rebound)
       }
       if (reversing && Math.abs(y - this.pivotDepth) < 4) {
         const r = Math.abs(y - this.pivotDepth)

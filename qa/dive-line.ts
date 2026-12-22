@@ -39,6 +39,40 @@ assert(right.z > idle.z + .095 && release.z < idle.z - .022)
 assert(right.equals(catchAt(.15)), 'Seeking changed the loaded station')
 assert(idle.equals(catchAt(.49)), 'Line still under load at the next catch')
 
+// Subtract the moving water and slider at the same time and speed. A
+// stronger catch spreads along the span taking the load, which swaps
+// ends after the turn. The first hand and second hand approach from
+// opposite sides. A glide has no residual pull at the new station.
+{
+  const rest = new DiveLine(40)
+  const d = new Dive({ code: 'FIM', site: sites[2], target: 40 })
+  function bend(depth: number, speed: number, up: boolean, cycle = .15, gap = 0) {
+    const dir = up ? -1 : 1
+    Object.assign(d, { d: depth, phase: up ? 'up' : 'down', plantDepth: depth - dir * .43,
+      v: dir * speed, cycle, drive: 1 })
+    line.update(d, 0, +up, 0, 0, 0)
+    d.drive = 0
+    rest.update(d, 0, +up, 0, 0, 0)
+    const station = line.station + gap
+    return line.sample(station, V()).sub(rest.sample(station, V()))
+  }
+  const start = bend(8, .6, false), coast = bend(30, 1.42, false)
+  const returnPull = bend(30, .6, true)
+  assert(start.z > 1.5 * coast.z && -returnPull.z > 1.5 * coast.z)
+  assert(start.z > bend(8, 1.48, false).z + .012, 'Speed has no effect on the loaded bend')
+  for (const dir of [1, -1]) {
+    const depth = dir > 0 ? 8 : 30
+    const sample = (gap: number, cycle = .15) => bend(depth, .6, dir < 0, cycle, gap)
+    assert(sample(1.6 * dir).length() > 1.3 * sample(-1.6 * dir).length(), 'Identical rope spans')
+    const loaded = sample(0)
+    assert(loaded.x < 0 && sample(0, .65).x > 0, 'Same shoulder on consecutive pulls')
+    assert(sample(0, .33).z * dir < 0 && sample(0, .49).length() === 0)
+    assert(loaded.equals(sample(0)), 'Load depends on seek order')
+  }
+  console.log('FIM bend (mm) · shallow start, assisted descent, deep return',
+    ...[start, coast, returnPull].map(v => (1000 * v.length()).toFixed(1)))
+}
+
 // The first ascent catch can bend the striped section but must leave
 // the stopper fixed. Its spiral must stay attached on replay seeks too.
 const stripe = line.wrap(mount, material, true)

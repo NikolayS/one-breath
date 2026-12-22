@@ -30,6 +30,7 @@ export const stoneOffset = (age: number) =>
 export const stoneStop = .54
 // FIM cycle = two alternating hands. Use the same catch window for
 // propulsion, visible load, and reserve cost.
+export const firstDrawAt = 1.36
 export function linePull(cycle: number) {
   const f = cycle % .5
   return smooth((f - .045) / .08) * (1 - smooth((f - .175) / .075))
@@ -660,7 +661,7 @@ export class Dive {
       this.target - this.d > 2.6 && this.ears < 1 && !this.eqLocked
   }
   get openingStroke() {
-    return this.up && this.turnCycle != null && this.t - this.turnAt < (this.code === 'FIM' ? 1.36 : openAt)
+    return this.up && this.turnCycle != null && this.t - this.turnAt < (this.code === 'FIM' ? firstDrawAt : openAt)
   }
   get sinking() {
     return this.up && this.v > .05

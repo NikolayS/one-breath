@@ -1,5 +1,7 @@
 import { asset } from './media.ts'
 import { seaState } from './swell.ts'
+import { firstDrawAt, linePull, pinchAmount, smooth } from './engine.ts'
+import { catchDemand, gripWeight } from './immersion.ts'
 
 // Acoustic perspective follows the same swell components as the camera.
 // Endpoints in the Arch and old replays sometimes have no site attached.
@@ -34,6 +36,22 @@ export function waterSound(d, clock?) {
 // and power sweeps of a monofin move water, at different levels.
 export function strokeSound(d) {
   const style = d.e.style
+  if (style === 'pull') {
+    // FIM only changes the surrounding water. A fixed hand on a rope
+    // shouldn't make the same descending splash as a passing fin.
+    const cycle = d.filmPhase ?? d.cycle
+    const side = Math.floor(cycle * 2) % 2 ? 1 : -1
+    let weight = 0
+    // Film frames store the turn time but omit the motor's turnCycle.
+    const pivot = d.up && d.t - d.turnAt < firstDrawAt
+    if ((d.phase === 'down' || d.up) && !d.braking && !d.drift && !pivot) {
+      const brace = smooth((d.d - d.target + 1.65) / 1.65) * (d.up ? 1 - smooth((d.t - d.turnAt) / .69) : 1)
+      const pinch = d.gear?.clip ? 0 : pinchAmount(d) * smooth((d.target - d.d) / 1.14)
+      weight = linePull(cycle) * gripWeight(d, side, brace, pinch)
+    }
+    const intensity = weight ? weight * (.33 + .67 * catchDemand(d)) : 0
+    return { step: -1, pan: side * .11, gain: 0, hz: 0, duration: 0, flow: intensity }
+  }
   // No-fins has two separate washes. Ignore phase alignment during
   // the turn and wait for the legs to drive out of the tuck.
   if (d.code === 'CNF') {
@@ -53,8 +71,8 @@ export function strokeSound(d) {
   return {
     step,
     pan: mono || style === 'bare' ? 0 : left ? -0.28 : 0.28,
-    gain: d.drive * (1 + 0.38 * load) * (mono ? (left ? 0.27 : 0.16) : style === 'pull' ? 0.14 : 0.2),
-    hz: (mono ? 420 : style === 'bare' ? 890 : style === 'pull' ? 720 : 530) * (1 - 0.16 * load),
+    gain: d.drive * (1 + 0.38 * load) * (mono ? (left ? 0.27 : 0.16) : 0.2),
+    hz: (mono ? 420 : style === 'bare' ? 890 : 530) * (1 - 0.16 * load),
     duration: 0.57 - 0.18 * load,
   }
 }
@@ -75,6 +93,7 @@ export class AudioSea {
   declare voice: AudioBuffer
   declare filter: BiquadFilterNode
   declare body: GainNode
+  declare waterPan?: StereoPannerNode
   declare pulse: number
   declare beat: number
   declare zone: number
@@ -134,7 +153,12 @@ export class AudioSea {
     water.connect(filter)
     const body = (this.body = c.createGain())
     filter.connect(body)
-    body.connect(this.channels.effects)
+    if (c.createStereoPanner) {
+      this.waterPan = c.createStereoPanner()
+      // Start with the original dual-mono ambience at its existing level.
+      this.waterPan.channelCountMode = 'explicit'
+      body.connect(this.waterPan).connect(this.channels.effects)
+    } else body.connect(this.channels.effects)
     water.start()
     this.pulse = 0
     this.beat = -1
@@ -338,12 +362,15 @@ export class AudioSea {
       this.freeBeat = seek && d.drift ? Math.floor(2 * d.drift.cycle) : -1
       this.air = null
     }
+    const stroke = strokeSound(d)
     if (t >= this.nextMix || this.air !== d.phase) {
       const mix = waterSound(d, clock)
       this.air = d.phase
       this.nextMix = t + 0.07
-      this.filter.frequency.setTargetAtTime(mix.cutoff, t, 0.18)
-      this.body.gain.setTargetAtTime(mix.gain, t, 0.24)
+      const flow = mix.air ? 0 : stroke.flow ?? 0
+      this.filter.frequency.setTargetAtTime(mix.cutoff + 36 * flow, t, 0.18)
+      this.body.gain.setTargetAtTime(mix.gain + .085 * flow, t, 0.24)
+      this.waterPan?.pan.setTargetAtTime(stroke.pan * flow, t, .14)
       const pan = () => Math.random() * 1.72 - 0.86
       if (mix.air && t > this.nextWash) {
         this.wash(
@@ -390,7 +417,7 @@ export class AudioSea {
       if (d.up) this.tone(1180, 1180, 0.17, 0.08, 0.15, 'alarm')
     }
     this.zone = zone
-    const { step, gain, hz, pan, duration } = strokeSound(d)
+    const { step, gain, hz, pan, duration } = stroke
     if (step >= 0 && step !== this.beat && d.drive > 0.28 && !d.sta && !d.recover && !d.automatic) {
       this.wash(gain, hz, 84, duration, pan)
     }
