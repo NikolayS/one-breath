@@ -680,20 +680,22 @@ export class Sea {
        float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
        rock=mix(rock,underwater(viewRay),blend);
      }
-     #elif defined(SAND_BANK)
+     #else
+     // Both ends of the bank fade to the same ray. One lookup keeps
+     // the shader compiler from inlining the entire refracted sky twice.
+     float opacity=1.;
+     #ifdef SAND_BANK
      // The chamber widens beyond visibility. Match the surrounding water
      // before the last row of the bank leaves the view frustum.
-     if(P.y < -17.) rock=mix(rock,openRay(normalize(P-cameraPosition)),smoothstep(17.,29.,-P.y));
+     if(P.y < -17.) opacity=1.-smoothstep(17.,29.,-P.y);
      #endif
-     #ifndef COVE_FLOOR
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.
      if(P.y>-5.2){
-       vec3 ray=normalize(P-cameraPosition);
        float margin=.62+noise(P.xz*.72)*1.61;
-       float opacity=smoothstep(margin-.36,margin+2.7,-P.y);
-       if(opacity<1.) rock=mix(openRay(ray),rock,opacity);
+       opacity=smoothstep(margin-.36,margin+2.7,-P.y);
      }
+     if(opacity<1.) rock=mix(openRay(normalize(P-cameraPosition)),rock,opacity);
      #endif
      gl_FragColor=vec4(rock,1.);
    }`,

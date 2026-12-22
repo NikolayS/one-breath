@@ -453,7 +453,9 @@ function headgear(body) {
     batch(body.noseClip, sea)
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(9 * 3), 3))
-    body.clipCord = new T.Line(geo, new T.LineBasicMaterial({ color: 0x243343, transparent: true, opacity: .76, depthWrite: false }))
+    body.clipCord = new T.Line(geo, new T.LineBasicMaterial({
+      color: new T.Color(0x243343).convertLinearToSRGB(), transparent: true, opacity: .76, depthWrite: false,
+    }))
     body.clipCord.frustumCulled = false
     body.root.add(body.clipCord)
   }

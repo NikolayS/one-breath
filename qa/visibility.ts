@@ -152,16 +152,52 @@ for (const low of [true, false]) {
   } finally {
     T.TextureLoader.prototype.load = loader
   }
-  let bakes = 0, mirrors = 0, active
+  let bakes = 0, mirrors = 0, active = null
+  const full = new T.Vector4(0, 0, 390, 812)
+  const viewport = full.clone()
+  const prepared = []
+  let interrupt = false
   world.renderer = {
     domElement: { width: 390, height: 812 },
+    getRenderTarget() { return active },
+    getViewport(out) { return out.copy(viewport) },
+    setViewport(x, y, width, height) {
+      if (x.isVector4) viewport.copy(x)
+      else viewport.set(x, y, width, height)
+    },
     setRenderTarget(target) { active = target },
     setClearColor() {},
-    render(object) {
+    render(object, eye) {
+      if (object === scene && eye !== camera && eye !== horizon.cam) {
+        assert.ok(eye.position.y < 0)
+        assert.equal(viewport.z, 3)
+        prepared.push(active)
+        if (interrupt && active === horizon.cols) throw Error('test interrupted draw')
+      }
       if (object === horizon.skySheet) { assert.equal(active, horizon.sky); bakes++ }
       if (active === horizon.mirror) mirrors++
     },
   }
+  const before = camera.position.clone()
+  for (const material of [horizon.sheet.material, horizon.skySheet.material, world.sea.top.material]) {
+    assert.equal(material.defines.SITE_PACIFIC, '1.0')
+    assert.equal(material.defines.SITE_SINAI, '0.0')
+    assert.equal(material.defines.SITE_OPEN_SKY, true)
+  }
+  horizon.primeWater(world)
+  assert.equal(prepared.length, 2)
+  assert.equal(prepared[0], null)
+  assert.equal(prepared[1], horizon.cols)
+  assert.equal(horizon.cols.width, 1)
+  assert.ok(before.equals(camera.position))
+  assert.ok(viewport.equals(full))
+  assert.equal(active, null)
+  interrupt = true
+  assert.throws(() => horizon.primeWater(world), /test interrupted draw/)
+  assert.ok(viewport.equals(full))
+  assert.equal(active, null)
+  interrupt = false
+  prepared.length = 0
   const render = () => {
     assert(horizon.expose(world))
     horizon.render(world)
@@ -172,6 +208,7 @@ for (const low of [true, false]) {
     render()
   }
   assert.equal(bakes, 3, 'one reflection per environment change')
+  assert.equal(prepared.length, 0, 'normal surface frames should never redraw the preview')
   assert.equal(mirrors, low ? 0 : 60, 'live reflections must stay in step')
   horizon.texture.coastalEye.value.x += .021
   render()

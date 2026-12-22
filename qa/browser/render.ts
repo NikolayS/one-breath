@@ -22,6 +22,7 @@ const combos: [string, number, number][] = surface || entry ? [['CWT', 1, 10], [
   ['CNF', 2, 25],
   ['FIM', 1, 25],
 ]
+if (entry) combos.unshift(['CWTB', 0, 10])
 const waitForFrame = () => new Promise(requestAnimationFrame)
 async function run() {
   button.disabled = true
@@ -42,6 +43,7 @@ async function run() {
     const reel = demo(code, id, distance, perks)
     const playback = timeline(reel)
     if (surface || entry) playback.sample(d, -1)
+    const opening = performance.now()
     const world = new DiveScene(host, d, state),
       r = world.renderer
     // Include reflection and transmission passes, even when off screen.
@@ -50,6 +52,43 @@ async function run() {
     const gl = r.getContext()
     const pixel = new Uint8Array(4)
     const label = code + ' · ' + sites[id].name
+    if (entry) {
+      // Report setup separately. Never discard a long first immersion or
+      // jump over the split view when a frame blocks for several seconds.
+      await waitForFrame()
+      await waitForFrame()
+      const setup = performance.now() - opening
+      // Let decoded textures reach the GPU at the buoy as they would
+      // during the live countdown. Keep the lens dry the whole time.
+      const ready = performance.now()
+      while (performance.now() - ready < 1000) {
+        world.render(0)
+        await waitForFrame()
+      }
+      const programs = r.info.programs.length
+      let peak = 0, slowest = 0, js = 0
+      for (let frame = 0; frame <= 60; frame++) {
+        if (document.hidden) throw Error('Keep the entry benchmark in the foreground')
+        const t = frame / 30
+        const start = performance.now()
+        playback.sample(d, t)
+        world.time = t - playback.start
+        world.render(0)
+        js = Math.max(js, performance.now() - start)
+        if (sync) gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+        await waitForFrame()
+        const interval = performance.now() - start
+        if (interval > peak) {
+          peak = interval
+          slowest = t
+        }
+      }
+      const error = gl.getError()
+      if (error !== gl.NO_ERROR) throw Error(label + ' WebGL error ' + error)
+      results.push(label + ' · setup ' + Math.round(setup) + ' ms · first entry ' +
+        peak.toFixed(1) + ' ms max at ' + slowest.toFixed(2) + ' s · ' + js.toFixed(1) +
+        ' ms max JS · ' + (r.info.programs.length - programs) + ' new programs')
+    }
     let last = await waitForFrame(),
       elapsed = 0,
       intervals = [],
@@ -71,7 +110,7 @@ async function run() {
       if (elapsed < 2) t = 3 + elapsed * 0.5
       if (entry) {
         // Scrub through the same 300 ms at every refresh rate.
-        // Prime both sides of the lens during the warm-up.
+        // Measure repeat crossings separately from the first one above.
         const fraction = elapsed < 2 ? elapsed / 2 : (elapsed - 2) / duration
         t = .405 + .3 * fraction
         playback.sample(d, t)

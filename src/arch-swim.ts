@@ -220,8 +220,8 @@ export class ArchView {
     this.camera.aspect = w / h
     this.camera.fov = this.restFov = archFov(this.camera.aspect)
     this.camera.updateProjectionMatrix()
-    this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
-    this.renderer.setSize(w, h, false)
+    const ratio = this.budget.density(w, h, this.state.quality, devicePixelRatio || 1)
+    this.renderer.setDrawingBufferSize(w, h, ratio)
   }
   render(s) {
     if (this.w !== this.host.clientWidth || this.h !== this.host.clientHeight) this.resize()

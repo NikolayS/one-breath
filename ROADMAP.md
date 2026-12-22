@@ -84,6 +84,23 @@ Two independent reviews covered the motion and replay changes. Fine contact is a
 
 Muted Chromium playthroughs of the production bundle earned white cards at 10 m in Angelita CNF (18.9 s, 22% reserve) and Dahab VWT (15 s, 47%). Both returned to the buoy. Results fit at 320, 390, 844 and 1200 pixels wide. The VWT result has a replay but no suggested highlight. The first test expected that button and timed out after the white card. The repeat checked the actual available controls. The game, guide and standalone builds passed their checks. All 69 Bun regression tests passed on the final build.
 
+### First waterline crossing · 22 December
+
+The first fully submerged frame at [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1) linked 17 WebGL programs. Returning to the buoy and trying again repeated the stall. The old benchmark crossed the surface during warm-up and excluded long gaps.
+
+| 10 m bifins, 390 × 800 | First wet frame before | First wet frame after | New programs on that frame |
+| --- | ---: | ---: | ---: |
+| First dive | 7,142 ms | 83 ms | 17 → 0 |
+| Back to buoy, repeat dive | 7,158 ms | 125 ms | 17 → 0 |
+
+These are frame intervals from two runs of each production bundle in isolated, muted Chromium using SwiftShader. They measure the software renderer on this test machine. A physical iPhone still needs a separate check.
+
+The renderer now shares programs between the split view and the submerged camera. It draws tiny previews of the wet scene during setup, including the foam, first flag and shallow wildlife. Site-specific shaders skip unrelated coastlines. The game keeps its original antialiasing, simulation rate and resolution limits.
+
+The [entry benchmark](qa/browser/render.ts) now records the first crossing before measuring repeat passes. At 334 × 564 with synchronized readback, Dean’s, Dahab, Angelita and La Jolla Shores all added zero programs in the first two seconds. Peak frame times ranged from 56 to 111 ms. An independent review checked the shader settings for all 71 sites. [Visibility checks](qa/visibility.ts) also cover restoration of the viewport and render target after an interrupted preview.
+
+All 69 Bun tests passed. I reviewed 45 frames across those four sites and the competition pool, then rotated the Arch and La Jolla wildlife views through three viewport sizes with no WebGL errors. Loading now includes two small draws. Check site opening time as well as entry on mobile hardware. A film or photo swim that starts underwater can still pay for its first view above water on the way up.
+
 ### Next checks
 
 1. Follow schools into the shallows. Check whether a large animal can fill or pass through the photo finder at close range. Animals still use authored routes with procedural variation.

@@ -337,8 +337,8 @@ export class CameraReef {
       h = (this.h = this.host.clientHeight || innerHeight)
     this.camera.aspect = w / h
     this.swimmer.resize(this.camera.aspect)
-    this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
-    this.renderer.setSize(w, h, false)
+    const ratio = this.budget.density(w, h, this.state.quality, devicePixelRatio || 1)
+    this.renderer.setDrawingBufferSize(w, h, ratio)
   }
   render(dt) {
     if (this.w !== this.host.clientWidth || this.h !== this.host.clientHeight) this.resize()

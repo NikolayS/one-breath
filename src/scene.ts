@@ -79,8 +79,13 @@ export function sharedRenderer() {
     renderer.domElement.remove()
     renderer = null
   }
-  if (!renderer)
+  if (!renderer) {
     renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false })
+    // The dive shaders already write display RGB. Match Three's render
+    // target transfer so stepping off the split view doesn't invalidate
+    // every program. The browser drawing buffer remains sRGB.
+    renderer.outputColorSpace = T.LinearSRGBColorSpace
+  }
   return renderer
 }
 function laneBearing(world, water) {
@@ -468,7 +473,7 @@ export class DiveScene {
     this.bubbles = entryCloud(this)
     this.spray = surfaceSpray(this)
     this.resize()
-    this.render(0)
+    this.render(0, true)
   }
   resize() {
     const w = this.host.clientWidth || innerWidth,
@@ -477,8 +482,8 @@ export class DiveScene {
     this.h = h
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
-    this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
-    this.renderer.setSize(w, h, false)
+    const ratio = this.budget.density(w, h, this.state.quality, devicePixelRatio || 1)
+    this.renderer.setDrawingBufferSize(w, h, ratio)
   }
   rotate(dx: number, dy: number) {
     const frame = this.framing
@@ -514,7 +519,7 @@ export class DiveScene {
     this.pitch = this.yaw = 0
     this.distance = 1
   }
-  render(dt) {
+  render(dt, openingFrame = false) {
     if (this.w !== this.host.clientWidth || this.h !== this.host.clientHeight) this.resize()
     const d = this.dive,
       cam = this.camera,
@@ -933,8 +938,6 @@ export class DiveScene {
       this.school?.(t, depth)
       this.reefSchool?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
-      this.animalPass?.(t, depth)
-      this.shadows?.[3].copy(root.position)
       const s = this.safety
       const meeting = Math.min(23, (up ? d.best : d.target) * .72)
       // Keep the safety swimmer at the buoy through the descent. Meet
@@ -1222,6 +1225,11 @@ export class DiveScene {
       const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7)
       this.sea.u.nearField.value = first ? 0 : Math.min(5.8,offset) * smooth((10 - d.site.vis) / 5)
     }
+    // Prime entry effects and shallow wildlife before depth tests hide
+    // them, and before scenery culling packs the dry view's instances.
+    if (openingFrame && cam.position.y > 0) this.horizon.primeWater(this)
+    this.animalPass?.(t, depth)
+    this.shadows?.[3].copy(root.position)
     this.particles.visible = this.state.motion && cam.position.y < 0
     this.bubbles(d)
     this.spray(d, depart, surface)
