@@ -1187,6 +1187,13 @@ input::placeholder {
     linear-gradient(#000f22a8, transparent 21%, transparent 55%, #000f2385 85%, #000c1fbd),
     linear-gradient(90deg, #00152d77, transparent 28%, transparent 80%, #0015264d);
 }
+.shade::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--effort, 0);
+  background: radial-gradient(ellipse at 50% 48%, transparent 24%, #00081833 49%, #000510af 76%, #00030bf7);
+}
 .shade::after {
   content: '';
   position: absolute;

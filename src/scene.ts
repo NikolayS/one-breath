@@ -116,7 +116,7 @@ function rig(world) {
   for (let i = 1; i < d.target; i++) {
     if (i % 5 === 0) {
       major.push(i)
-      world.labels.push(drawLabel(r, sea, i + ' m', 0, -i, -0.108))
+      world.labels.push(drawLabel(r, sea, i + ' m', 0, -i, 0))
     } else small.push(i)
   }
   function tape(stations, material, radius, height) {
@@ -241,13 +241,17 @@ export function plankton(world, arch = false) {
   for (let i = 0; i < a.length; i++) a[i] = (rnd() - .5) * box
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(a, 3))
+  // Only the open-water line camera borrows points from the far
+  // suspension. Other habitats already have their own particle fields.
+  const eyeShare = { value: 0 }
+  if (!arch && !pacific && !basin && site && !site.pool && !site.indoor) world.eyeShare = eyeShare
   const mat = new T.ShaderMaterial({
-    uniforms: world.sea.u,
+    uniforms: { ...world.sea.u, eyeShare },
     defines: arch ? { REEF_DRIFT: 1 } :
       sediment ? { PACIFIC_DRIFT: 1, SHORE_SEDIMENT: 1 } :
       pacific ? { PACIFIC_DRIFT: 1 } : basin ? { BASIN_DRIFT: 1 } : {},
     vertexShader: `
- uniform float t,dusk;varying float opacity;
+ uniform float t,dusk,eyeShare;varying float opacity;
  ${torchLight}
  void main(){
    vec3 p=position;
@@ -262,7 +266,16 @@ export function plankton(world, arch = false) {
    #endif
    p.x+=sin(t*.35+position.y)*.085;
    p.z+=cos(t*.26+p.x)*.12;
-   p=mod(p-cameraPosition+${box/2}.,${box}.)-${box/2}.;
+   // Keep the grains in world space. The actual travel of the lens
+   // controls their speed, including a stalled pull or a reversed seek.
+   float cell=${box}.;
+   float grainKey=fract(dot(position,vec3(.61,1.4,7.93)));
+   bool closeGrain=grainKey>=1.-eyeShare;
+   if(closeGrain){
+     cell=7.4+3.2*fract(position.z*35.71);
+     p.y-=t*(.045+.032*grainKey);
+   }
+   p=mod(p-cameraPosition+cell*.5,cell)-cell*.5;
    vec4 view=viewMatrix*vec4(p+cameraPosition,1.);
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp(11./max(.2,-view.z),1.15,11.);
@@ -288,12 +301,23 @@ export function plankton(world, arch = false) {
      gl_PointSize*=.7+.37*glint+.43*(1.-smoothstep(.4,2.1,distanceToLens));
      opacity*=glint*(.91+.84*rim)*smoothstep(.24,1.3,distanceToLens);
    #endif
+   if(closeGrain){
+     float range=length(p);
+     float soft=1.-smoothstep(.3,1.3,range);
+     float fleck=fract(position.x*37.51+position.y*22.45);
+     gl_PointSize*=.53+.46*fleck+.81*soft;
+     opacity=(.14+.16*fleck)*(1.-.48*soft);
+   }
    if(dusk>.51){
      float beam=smoothstep(.82,.97,-normalize(view.xyz).z);
      float sparkle=.58+.42*pow(abs(sin(.68*t+position.y)),10.);
      opacity*=mix(1.,.15+1.78*beam*sparkle,smoothstep(.51,.92,dusk));
    }
    opacity+=.66*torchIrradiance(p+cameraPosition);
+   // Feather even the torch contribution before a grain wraps around.
+   if(closeGrain) opacity*=smoothstep(.12,.97,length(p))*
+     (1.-smoothstep(.27*cell,.49*cell,length(p)))*
+     (1.-smoothstep(-.25,.0,p.y+cameraPosition.y));
  }`,
     fragmentShader: `varying float opacity;void main(){
    float a=1.-smoothstep(.04,.49,length(gl_PointCoord-.5));
@@ -403,6 +427,7 @@ export class DiveScene {
   declare palm: T.Vector3
   declare tag: T.Mesh
   declare particles: T.Points
+  declare eyeShare?: T.IUniform<number>
   declare followFin?: boolean
   declare previousView?: number
   declare previousOrbit?: boolean
@@ -976,7 +1001,15 @@ export class DiveScene {
       this.plate.visible = depth > d.target - 13
       for (const l of this.labels) {
         l.visible = abs(depth + l.position.y) < 6
-        if (l.visible) this.diveLine.sample(-l.position.y, l.position).z -= .108
+        if (l.visible) {
+          const station = -l.position.y
+          this.diveLine.sample(station, l.position)
+          // Put the flag on the side of the rope, clear of the mask
+          // on the close return lane in free immersion and no fins.
+          const angle = d.finnedDepth ? 1.69 : d.sled ? 3.04 : 3.34
+          const drift = this.state.motion ? .047 * sin(.93 * t + station) : 0
+          l.rotation.set((d.finnedDepth ? -.11 : .174) + drift, angle + drift, 0, 'YXZ')
+        }
       }
       if (this.bag) liftBag(this.bag, up ? atTurn : 0, d.d)
       this.steve?.(t,depth)
@@ -1319,6 +1352,7 @@ export class DiveScene {
     this.animalPass?.(t, depth)
     this.shadows?.[3].copy(root.position)
     this.particles.visible = this.state.motion && cam.position.y < 0
+    if (this.eyeShare) this.eyeShare.value = first && !d.drift && this.particles.visible ? (this.low ? .52 : .26) : 0
     this.bubbles(d)
     this.spray(d, depart, surface)
     const splitView = this.horizon.expose(this)

@@ -1079,7 +1079,7 @@ const controls = [
   ],
   [
     'Reserve',
-    'Time, strokes and each new metre of depth cost reserve. Gliding saves stroke effort. A full pressure gauge stalls the descent and adds temporary strain. At zero reserve the game simulates a blackout.',
+    'Time, strokes and each new metre of depth cost reserve. Gliding saves stroke effort. A full pressure gauge stalls the descent and adds temporary strain. In first person, the edges darken with heavy work or low reserve. This is a game cue only. At zero reserve the game simulates a blackout.',
   ],
   [
     'Recovery',
@@ -1736,7 +1736,7 @@ function platePivot(d: Dive) {
   return d.up && d.tag && !d.sled && d.t - d.turnAt < 1.68 && !d.sinking && !d.atBottomStop
 }
 function drawVitals(d) {
-  showExposure(game.querySelector('.shade'), d, state.view)
+  showExposure(game.querySelector('.shade'), d, state.view, state.motion)
   const breaths = breathingRate(d, scene.time)
   const holding = breaths == null && d.phase !== 'count'
   setText('bpm', Math.round(d.bpm) + '')

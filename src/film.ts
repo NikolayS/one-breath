@@ -257,6 +257,7 @@ export function timeline(log) {
     d.form = log.training?.initial ?? log.form ?? 1
     inspect(d, log.film, clamp(now, 0, finish))
     d.haze = d.deepStrain = 0
+    d.load = 0
     if (Number.isFinite(log.trace?.[0]?.[3])) {
       // Replay the recorded pulse, including on a backward seek. Use the
       // last sample at or before the frame, even after a long pause.
@@ -269,6 +270,7 @@ export function timeline(log) {
       if (now > 0 && d.phase !== 'protocol') {
         d.haze = mix(a[4] || 0, b[4] || 0, portion) / 1000
         d.deepStrain = mix(a[5] || 0, b[5] || 0, portion) / 1000
+        d.load = mix(a[6] || 0, b[6] || 0, portion) / 100
       }
     } else {
       // Preserve the original soundtrack for legacy recordings.
@@ -705,7 +707,7 @@ export function playFilm(host, state, log, done, bindSound) {
     }
     scene.time = now - start
     scene.render(0)
-    showExposure(shade, s, copy.view)
+    showExposure(shade, s, copy.view, copy.motion)
     onAir()
     clip?.frame(ts)
     strip.classList.toggle('quiet', running && copy.view === 3 && ts > visibleUntil)

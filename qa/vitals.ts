@@ -1,7 +1,7 @@
 import { SurfaceSwim } from '../src/drift.ts'
 import assert from 'node:assert/strict'
 import { Dive } from '../src/engine.ts'
-import { prepareDiver, breathingRate, stateLabel, beatPhase, recoveryPhase } from '../src/vitals.ts'
+import { prepareDiver, breathingRate, stateLabel, beatPhase, recoveryPhase, showExposure } from '../src/vitals.ts'
 import { ascentDemo, demo, timeline } from '../src/film.ts'
 import { eliteProfile } from '../src/training.ts'
 import { waterSound } from '../src/sound.ts'
@@ -131,16 +131,36 @@ const arrival = delayed.film.find(f => f[6] === 1)[0] / 1000
 const avatar = new Dive(deep)
 function read(time) {
   replay.sample(avatar, time)
-  return [avatar.haze, avatar.deepStrain, avatar.bpm, strokePose(avatar, avatar.cycle, time).contraction]
+  return [avatar.haze, avatar.deepStrain, avatar.bpm, strokePose(avatar, avatar.cycle, time).contraction, avatar.load]
 }
 const peak = read(arrival + 9.8)
 assert(peak[0] > .6 && peak[1] > .8)
 assert.deepEqual(read(replay.finish).slice(0, 2), [0, 0])
 assert.deepEqual(read(arrival + 9.8), peak)
 assert.deepEqual(read(-1).slice(0, 2), [0, 0])
+const working = delayed.trace.find(row => row[6] > 30)
+assert(working)
+assert.equal(read(working[0])[4], working[6] / 100)
 timeline({ ...delayed, trace: delayed.trace.map(row => row.slice(0, 4)) }).sample(avatar, arrival + 9.8)
 assert.equal(avatar.haze, 0)
 assert.equal(avatar.deepStrain, 0)
+assert.equal(avatar.load, 0)
+const values = new Map<string, string>()
+const shade = { style: {
+  getPropertyValue: (key: string) => values.get(key),
+  setProperty: (key: string, value: string) => values.set(key, value),
+} }
+function dim(overrides = {}, view = 2, motion = true) {
+  const dive = { phase: 'up', energy: 10, load: .9, haze: 0, d: 8, t: 45, ...overrides }
+  showExposure(shade, dive, view, motion)
+  return Number(values.get('--effort'))
+}
+assert(dim() > dim({ energy: 60 }))
+assert(dim({ energy: 60 }) > dim({ energy: 60, load: .1 }))
+assert.equal(dim({ energy: 60, load: .1 }), 0)
+for (const view of [0, 1, 3]) assert.equal(dim({}, view), 0)
+assert.equal(dim({}, 2, false), 0)
+for (const hidden of [{ phase: 'protocol' }, { pool: true }, { drift: {} }, { d: 0 }]) assert.equal(dim(hidden), 0)
 console.log('PASS · Simulated deep exposure, delayed turns, recovery, blackout, intervention and replay seeking')
 
 // At the plate, a loaded arm resists either direction of lift. Compare
