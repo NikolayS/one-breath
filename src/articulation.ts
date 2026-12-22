@@ -26,7 +26,6 @@ import { clamp, smooth, mix, linePull } from './engine.ts'
 import { ankleY, ankleZ, Monofin } from './monofin.ts'
 import { surfaceStroke } from './surface-stroke.ts'
 import { frogPose } from './cnf.ts'
-import { lineContact } from './immersion.ts'
 const { cos, sin, PI, sqrt, atan2 } = Math,
   TAU = PI * 2
 const X = V(1, 0, 0),
@@ -468,14 +467,14 @@ function stroke(arm, p) {
     const recovery = sin(PI * forward)
     // A held Pull must not close an empty fist once the body has
     // moved away from the line to meet the buoy.
-    const onLine = lineContact(p.arrival)
+    const onLine = 1 - flex(p.arrival, .08, .68)
     const working = Math.max(p.lineTrail, smooth((power - .08) / .83) * onLine)
     // Keep the current grip through an early reversal. The event changes
     // direction before the hand and shoulders have rotated with it.
     const ascending = p.rope ? p.rope.axis.y > 0 : up
     const close = pulse(pullPhase, 0, ascending ? .105 : .087, .214, .352)
     const travel = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : 0.55
-    grip = close * smooth((travel + .084) / .22) * smooth((power - 0.19) / 0.5) * onLine
+    grip = close * smooth((travel + .084) / .22) * smooth((power - 0.19) / 0.5) * (1 - flex(p.arrival, .15, .34))
     // Open the fingers on release before the forearm comes in.
     const peel = pulse(pullPhase, .221, .31, .388, .49) * working
     open = (.3 * extension + .43 * peel) * (1 - grip) * p.lineTrail
@@ -656,7 +655,9 @@ function stroke(arm, p) {
   // while the other arm reaches over the tube for support.
   // Unfold the supporting palm beside the tube before reaching over it.
   // Holding streamline here put the wrist above water ahead of the hood.
-  const openArm = s > 0 ? flex(p.arrival, .26, .90) : flex(p.arrival, .625, .965)
+  // In FIM a trailing hand can go straight from the hip toward the
+  // tube instead of racing to full extension and then folding back.
+  const openArm = s > 0 ? flex(p.arrival, .26, .90) : flex(p.arrival, pull ? .19 : .625, .965)
   const catchUp = Math.max(smooth(pose), openArm)
   if (s < 0 && p.arrival) hand.x -= .25 * smooth((p.arrival - .22) / .52) * stretch
   hand.lerp(restingHand, catchUp)

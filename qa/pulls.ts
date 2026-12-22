@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
-import { Dive, linePull, pinchAmount } from '../src/engine.ts'
+import { Dive, linePull, pinchAmount, pullContact } from '../src/engine.ts'
+import { strokeSound } from '../src/sound.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film, inspect } from '../src/film.ts'
 import { sites } from '../src/world.ts'
@@ -318,6 +319,39 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
   console.log('FIM closed hand · nearest skin to line centre (mm)', (closest * 1000).toFixed(1))
   assert(closest > .010 && closest < .013, 'Fingers cut through or floated off the line')
 }
+
+// The last draw lands at a different depth for each target. Check a
+// loaded grip against the actual bent line as the body moves to the float.
+let checked = 0, largest = 0, fastest = 0
+for (const target of [10, 15, 20, 25, 30, 35, 40, 45, 50]) {
+  const dive = new Dive({ code: 'FIM', target, site: sites[2], assist: true })
+  let lastTip: ReturnType<typeof V>
+  dive.start()
+  for (let i = 0; i < 150 * 90 && !dive.finished && dive.phase !== 'protocol'; i++) {
+    if (dive.fillDue) dive.chargeFill()
+    if (dive.phase === 'plate') dive.turn()
+    dive.tick(1 / 90, true)
+    if (!dive.up || dive.d > 4.6) continue
+    if (dive.d < 2.7 && dive.d > 1.4) {
+      draw(dive, 0)
+      const tip = w.player.root.localToWorld(w.player.arms[0].fingers[2][2].pos.clone())
+      if (lastTip) fastest = Math.max(fastest, 90 * tip.distanceTo(lastTip))
+      lastTip = tip
+    }
+    const fraction = dive.cycle % .5
+    const force = linePull(dive.cycle) * dive.drive * pullContact(dive)
+    if (fraction < .104 || fraction > .20 || force < .65) continue
+    const hand = draw(dive, Math.floor(2 * dive.cycle) % 2)
+    const gap = Math.hypot(hand.x - w.lineGroup.position.x, hand.z - w.lineGroup.position.z)
+    assert(gap < .012, 'Loaded an empty hand on approach to the float')
+    assert(strokeSound(dive).flow > 0)
+    largest = Math.max(largest, gap)
+    checked++
+  }
+}
+assert(checked > 50)
+assert(fastest > 0 && fastest < 5.5, 'Rushed the recovery to the float at ' + fastest + ' m/s')
+console.log('FIM final catches', checked, 'maximum offset (mm)', (1000 * largest).toFixed(1))
 
 // Even with Pull held at full power a recovering arm supplies no thrust.
 for (const phase of ['up', 'down']) for (const cycle of [1.29, 1.41, 1.78, 1.98]) {

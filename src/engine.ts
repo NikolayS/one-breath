@@ -35,6 +35,16 @@ export function linePull(cycle: number) {
   const f = cycle % .5
   return smooth((f - .045) / .08) * (1 - smooth((f - .175) / .075))
 }
+// Keep the grip through a shallow reversal. In FIM, stay under the last
+// catch longer before moving sideways to clear the bridle.
+export function floatApproach(depth: number, sinceTurn: number, pulling = false) {
+  const path = smooth(pulling ? (3.14 - depth) / 2.65 : 1 - depth / 4.6)
+  return path * smooth(sinceTurn / 1.45)
+}
+// The line unloads before the fingers open. Waiting until the hand
+// reaches the float allows a pull with the palm far outside the rope.
+export const pullContact = (d: Dive) => d.up
+  ? 1 - smooth((floatApproach(d.d, d.t - d.turnAt, true) - .07) / .095) : 1
 export const clock = (s: number) =>
   Math.floor(Math.max(0, s) / 60)
     .toString()
@@ -648,8 +658,11 @@ export class Dive {
     if (this.canQueueTag) this.tagQueued = true
     else this.turn()
   }
+  get lineReleased() {
+    return this.code === 'FIM' && !pullContact(this)
+  }
   get lineGlide() {
-    const coasting = this.code === 'FIM' ? this.cycle % .5 >= .25 :
+    const coasting = this.code === 'FIM' ? this.cycle % .5 >= .25 || this.lineReleased :
       this.code === 'CNF' && this.cycle % 1 >= kickEnd
     return coasting && (this.phase === 'down' || this.up) && this.t > 2.8 &&
       !this.openingStroke && (this.up ? -this.v : this.v) > .29
@@ -1033,7 +1046,8 @@ export class Dive {
     // A real kick closes the feet after the pull, even if the button
     // has just been released. Don't leave a leg bent through a glide.
     const finishKick = noFins && !opening && !this.settled && fraction > 0 && fraction < kickEnd
-    const request = (held || finishKick) && !this.automatic && !['plate', 'wall'].includes(this.phase)
+    const grip = this.code === 'FIM' ? pullContact(this) : 1
+    const request = (held || finishKick) && grip > 0 && !this.automatic && !['plate', 'wall'].includes(this.phase)
     const dropping = !this.pool && !this.sled && !this.braking && this.phase === 'down' && this.b > 0 && this.v > 0.28
     // A fin correction can start immediately with the hands at the thighs.
     // In bifins allow two taps, or a full left-right beat on a held button,
@@ -1110,7 +1124,9 @@ export class Dive {
     // arrives with the first visible sweep, after the knees open.
     const openingPower = !this.earlyTurn ? 1 : this.sled
       ? smooth((elapsed - .29) / .37) : smooth((elapsed - .83) / .49)
-    const motor = ropeTurn ? 0 : openingPower * power * entryRate * (0.45 + 0.55 * pivot)
+    // Let the arm finish its recovery, but take both thrust and stroke
+    // cost off the hand as it leaves the line. Lift and drag still act.
+    const motor = ropeTurn ? 0 : grip * openingPower * power * entryRate * (0.45 + 0.55 * pivot)
     let effortPower = motor * (1 + 0.36 * kick)
     if (this.code === 'FIM') {
       // The recovering arm still costs a little effort during the coast.
@@ -1294,6 +1310,12 @@ export class Dive {
       this.blackout = true
       this.failurePhase = this.phase
       this.finish('red', 'Simulated blackout. The safety team stopped the dive when the reserve ran out.')
+    } else if (!grip && this.up && !opening && this.v >= 0 && this.buoyancy <= 0) {
+      // No hand is on the line and the diver has run out of upward
+      // momentum. Repeating Pull mustn't load an unreachable catch.
+      this.intervention = true
+      this.failurePhase = this.phase
+      this.finish('red', 'Safety team intervention. The diver lost lift after releasing the line. Review Suit & weights before retrying.')
     } else if (this.phase === 'plate' && this.plateRemaining <= 0) {
       this.intervention = true
       this.failurePhase = 'plate'
@@ -1546,7 +1568,10 @@ export class Dive {
     // A badly mismatched rig can pin a swimmer at a force equilibrium.
     // Detect lack of net progress over multiple full strokes, never a
     // pause, a pressure stop, a turn, or an intentional glide.
-    if (this.pool || this.sled || power < 0.85 || this.t - this.turnAt < 1.2 ||
+    // A heavy rig can also stall against the fading grip near the
+    // float. Measure the attempted pull before the hand unloads.
+    const requestedPower = this.up && this.code === 'FIM' ? this.drive : power
+    if (this.pool || this.sled || requestedPower < 0.85 || this.t - this.turnAt < 1.2 ||
         this.ears >= 1 || (this.phase !== 'down' && !this.up)) {
       this.stalled = 0
     } else {

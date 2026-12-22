@@ -1785,7 +1785,7 @@ function drawHud() {
     speed = Number(Math.abs(d.v)).toFixed(2)
   const lift = Math.round(d.buoyancy * 10) / 10
   const turning = platePivot(d)
-  const rising = d.up && !turning && lift > 0 && d.drive < 0.18 && d.v < -0.05
+  const rising = d.up && !turning && lift > 0 && (d.lineReleased || d.drive < 0.18) && d.v < -0.05
   const phaseNames = {
     ready: pool ? 'At the wall' : 'On the line',
     count: 'Official top',
@@ -1948,7 +1948,7 @@ function drawHud() {
   setText('restLabel', d.reclining ? 'Sit up' : 'Recline')
   $('#detach').disabled = !!away?.returning
   setText('floatLabel', away ? (away.returning ? 'Returning…' : pool ? 'Back to start' : 'Back to buoy') : pool ? 'Free swim' : 'Leave buoy')
-  push.hidden = away ? !!away.returning : (d.automatic && !ready) || plate || wall || protocol
+  push.hidden = away ? !!away.returning : (d.automatic && !ready) || plate || wall || protocol || d.lineReleased
   const inhale = $('#inhale')
   inhale.hidden = !count
   if (count) inhale.firstElementChild.style.transform = 'scaleX(' + smooth(1 - d.count / 2.56) + ')'
@@ -2019,6 +2019,10 @@ function drawHud() {
     title = d.pushTime < 0 ? (d.laps && !d.sprint ? 'Tuck and pivot' : 'Set at the wall')
       : d.pushTime < .4 ? 'Push off' : 'Glide'
     hint = held || d.strokes?.until > d.cycle ? 'First stroke queued' : 'Let the push carry you into the lane.'
+  } else if (d.lineReleased) {
+    title = d.energy < 16 ? 'Low reserve' : 'Line released'
+    hint = lift <= 0 ? 'Coasting on momentum. Safety team standing by.'
+      : 'Gliding to the buoy. ' + d.rules.name + ' surface protocol next.'
   } else if (d.earlyTurn && !d.sled && d.t - d.turnAt < 1.12) {
     title = 'Turning on the line'
     hint = held || d.strokes?.queued || d.strokes?.until > d.cycle ? 'First stroke queued' :

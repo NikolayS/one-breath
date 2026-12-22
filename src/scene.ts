@@ -17,7 +17,6 @@ import { flotation } from './buoy.ts'
 import { boardStone, liftBag, sledRig } from './sled.ts'
 import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
 import { DiveLine } from './dive-line.ts'
-import { floatApproach } from './immersion.ts'
 import { lanyard, settleRig } from './lanyard.ts'
 import { clipRadius } from './tether.ts'
 import { waterline, snorkelPose, clearSurface } from './surface.ts'
@@ -32,7 +31,7 @@ import { Athlete, strokePose, stowFins } from './diver.ts'
 import { chamber, reefGarden } from './architecture.ts'
 import { dahabAxis, landmarks } from './landmarks.ts'
 import { bahamas } from './sandfall.ts'
-import { clamp, mix, smooth, stoneOffset, stoneStop } from './engine.ts'
+import { clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
 export { fishSchool }
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
@@ -624,7 +623,7 @@ export class DiveScene {
       const immersionRoll = immersionTurn && d.tag ? smooth((atTurn - .06) / .74) * (1 - smooth((atTurn - .94) / .77)) : 0
       const clearance = immersionTurn ? .103 * sin(PI * smooth(atTurn / .68)) +
         .113 * sin(PI * smooth((atTurn - .65) / 1.27)) - .073 * immersionRoll : 0
-      const near = up ? floatApproach(d.d, atTurn) : 0
+      const near = up ? floatApproach(d.d, atTurn, d.code === 'FIM') : 0
       const outside = Math.max(air, near)
       // Approach the tag beside the line, before the trailing fins
       // swing across it. The sled still needs a centred grip on the way down.

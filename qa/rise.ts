@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { Matrix4 } from 'three'
 import { Dive } from '../src/engine.ts'
+import { breathProfile } from '../src/breath.ts'
 import { demo, timeline } from '../src/film.ts'
 import { strokeControl } from '../src/glide.ts'
 import { strokeSound } from '../src/sound.ts'
@@ -125,4 +126,42 @@ for (const code of ['FIM', 'CNF']) for (const restart of [false, true]) {
   }
   assert(d.phase === 'protocol' && frames > 60 && peak < .8 && nearest > -.001,
     [code, restart ? 'restart' : 'hold', frames, peak, mm(nearest)].join(' '))
+}
+
+// Releasing the button, holding it or tapping it after the last real
+// catch must produce the same trajectory, cost, glide credit and result.
+function coast(hz: number, input: 'release' | 'hold' | 'tap', rig: 'stock' | 'heavy' | 'early' | 'low') {
+  const d = new Dive({ code: 'FIM', site: sites[2], target: 15, assist: true,
+    ...(rig === 'heavy' && { breath: breathProfile(5.4, 0), perks: { suitMm: 1, beltKg: 5, neoprene: -2 } }) })
+  const control = strokeControl(d)
+  let cost: number, work: number, reserve: number
+  const speeds: number[] = []
+  d.start()
+  for (let i = 0; i < 80 * hz && !d.finished && d.phase !== 'protocol'; i++) {
+    if (d.phase === 'plate' || (rig === 'early' && d.phase === 'down' && !d.braking && d.d >= 1.6)) d.turn()
+    if (d.lineReleased) {
+      if (!speeds.length) {
+        if (rig === 'low') d.energy = .09
+        cost = d.strokeCost
+        work = d.workSeconds
+        reserve = d.energy
+      }
+      if (input === 'tap' && speeds.length % 3 === 0) control.press(d)
+      assert.equal(control.until, 0, 'queued a draw after releasing the line')
+      assert.equal(strokeSound(d).flow, 0)
+      speeds.push(d.v)
+    } else assert(!speeds.length, 'reconnected with the cable while reaching for the float')
+    control.tick(d, 1 / hz, !speeds.length || input === 'hold')
+  }
+  assert(speeds.length > 2 && d.energy < reserve)
+  assert.equal(d.strokeCost, cost, 'spent reserve on an empty grip')
+  assert.equal(d.workSeconds, work, 'stroke cost continued after release')
+  if (rig === 'low') assert(d.blackout && !d.intervention)
+  else if (rig === 'heavy') assert(d.intervention && !d.blackout && d.failurePhase === 'up')
+  else assert(d.phase === 'protocol' && d.tag === (rig !== 'early'))
+  return { speeds, energy: d.energy, glide: control.result(d) }
+}
+for (const hz of [30, 60, 120]) for (const rig of ['stock', 'early', 'heavy', 'low'] as const) {
+  const passive = coast(hz, 'release', rig)
+  for (const input of ['hold', 'tap'] as const) assert.deepEqual(coast(hz, input, rig), passive)
 }
