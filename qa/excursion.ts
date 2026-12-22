@@ -214,7 +214,10 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
       }
     }
     assert(jaw.z - hip.z > 0.52 && hip.y > -0.25, code + ' vertical torso')
-    assert(Math.max(a.y, b.y) < 0.025 && Math.min(a.y, b.y) > -0.32, code + ' hand depth')
+    // Only the catch and insweep have room for an almost vertical forearm.
+    const loaded = phase > .26 && phase < .64
+    assert(Math.max(a.y, b.y) < .025 && Math.min(a.y, b.y) > (loaded ? -.54 : -.32), code + ' hand depth')
+    if (phase > .38 && phase < .45) assert(Math.max(a.y, b.y) < -.36, code + ' shallow press')
     wide = Math.max(wide, b.x - a.x)
     narrow = Math.min(narrow, b.x - a.x)
     if (last) fastest = Math.max(fastest, a.distanceTo(last) * 60)
@@ -252,12 +255,34 @@ for (const hz of [30, 60, 120]) {
   const { root, head, suit } = w.player
   const { Head, Spine2 } = suit.bones
   let previous: number | undefined, peakSpeed = 0
-  const strokes = Array.from({ length: 3 }, () => ({ chest: -1, gaze: -1, chestAt: 0, gazeAt: 0 }))
+  const strokes = Array.from({ length: 3 }, () => ({
+    chest: -1, gaze: -1, chestAt: 0, gazeAt: 0, press: [0, 0],
+  }))
+  const lastZ: number[] = []
   for (let i = 0; i < 8 * hz; i++) {
     s.step(1 / hz, true, 0)
     w.render(1 / hz)
     const stroke = strokes[Math.floor(s.cycle) - 1]
     if (!stroke) continue
+    // Water is stationary in this fixture. A hand moving
+    // toward the chest can still slide forward if the swimmer is faster.
+    const phase = s.cycle % 1
+    let gap = 0
+    for (const [k, arm] of w.player.arms.entries()) {
+      const palm = root.localToWorld(arm.c.clone().lerp(arm.fingers[2][0].pos, .72))
+      const facing = V(0, 0, -arm.side).applyQuaternion(arm.end.quaternion).applyQuaternion(root.quaternion)
+      if (phase > .25 && phase < .43 && facing.z < -.55) {
+        stroke.press[k] += Math.max(0, lastZ[k] - palm.z)
+      }
+      lastZ[k] = palm.z
+      if (phase > .34 && phase < .38) {
+        const height = root.localToWorld(arm.b.clone()).y - root.localToWorld(arm.c.clone()).y
+        assert(height > .18 && facing.z < -.57, 'Set the forearm under a high elbow with palm facing back')
+      }
+      if (phase > .51 && phase < .6) assert(-arm.side * facing.x > .73, 'Palms should face each other on recovery')
+      gap += Math.min(...arm.fingers.flat().map(joint => joint.to.x * arm.side))
+    }
+    assert(gap > .016, 'Hands crossed while gathering for recovery')
     const eye = head.localToWorld(V(0, .096, .155)).y
     if (previous !== undefined) peakSpeed = Math.max(peakSpeed, Math.abs(eye - previous) * hz)
     previous = eye
@@ -267,7 +292,8 @@ for (const hz of [30, 60, 120]) {
     if (gaze > stroke.gaze) Object.assign(stroke, { gaze, gazeAt: i })
   }
   assert(peakSpeed > .17 && peakSpeed < .36, 'Abrupt or missing camera lift')
-  for (const { gazeAt, chestAt } of strokes) {
+  for (const { gazeAt, chestAt, press } of strokes) {
+    assert(press.every(distance => distance > .04), 'Each palm should press backward through the water')
     const delay = (gazeAt - chestAt) / hz
     assert(delay > .05 && delay < .18, 'The swimmer should look up just after the chest lifts')
   }

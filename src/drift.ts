@@ -13,10 +13,10 @@ export const logAt = { x: 1.19, z: bankRadius(2) - 1.65 }
 // Keep the release positions in metres so they persist through a turn or stop.
 export const wakeCount = 6
 // The navigation point is at the neck. Follow the palm at the widest
-// reach, then the forearm during the insweep, both ahead of the chest.
+// reach, then the forearm during the insweep, where the elbows pass the chin.
 function shedWater(s: SurfaceSwim, reach: boolean) {
-  const spread = reach ? .46 : .29
-  const along = (reach ? .37 : .22) * s.trim
+  const spread = reach ? .424 : .29
+  const along = (reach ? .193 : -.032) * s.trim
   const dx = sin(s.heading), dz = cos(s.heading)
   const power = s.trim * s.away * s.speed
   if (power < 0.09) return
@@ -327,7 +327,7 @@ export class SurfaceSwim {
       const stroke = 2 * PI * this.cycle
       // Build speed as the high elbows press back, then carry the
       // momentum through a longer, quieter reach at the same mean pace.
-      const load = stroke + .39
+      const load = stroke + .68
       const step = this.away * this.thrust * dt * (1.24 - .153 * cos(load) + .047 * cos(2 * load))
       this.x += step * sin(this.heading)
       this.z += step * cos(this.heading)

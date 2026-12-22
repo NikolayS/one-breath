@@ -24,6 +24,7 @@ interface Limb {
 import { V, group } from './ocean.ts'
 import { clamp, smooth, mix, linePull } from './engine.ts'
 import { ankleY, ankleZ, Monofin } from './monofin.ts'
+import { surfaceStroke } from './surface-stroke.ts'
 import { frogPose } from './cnf.ts'
 const { cos, sin, PI, sqrt, atan2 } = Math,
   TAU = PI * 2
@@ -363,7 +364,6 @@ function upperBody(body, p) {
 function stroke(arm, p) {
   const { side: s } = arm
   const {
-    phi,
     power,
     pool,
     pose,
@@ -531,24 +531,10 @@ function stroke(arm, p) {
     restingHand.lerp(sweep, p.watch)
   }
   if (p.drift) {
-    // Head-up breaststroke with a quiet glide. Sweep out below the
-    // surface, gather under the chin, then slip both hands forward.
-    // The outside arm pulls a little longer. The inside hand starts
-    // gathering sooner and stays closer to the turning shoulder.
-    const inside = s * p.bank
-    const beat = phi + 0.055 * s - 0.39 * sin(phi) + inside * 0.13
-    const catchWater = sin(beat),
-      glide = cos(beat)
-    const width = 0.265 + 0.163 * catchWater - 0.095 * cos(2 * beat) - 0.037 * inside * (0.5 + 0.5 * catchWater)
-      + .022 * p.press
-    // Set the hands while the elbows are still high, then accelerate
-    // the insweep past the chest and feather into the next reach.
-    const insweep = .035 * pulse(p.f, .27, .38, .397, .495) - .047 * pulse(p.f, .396, .514, .528, .696)
-    const reach = 0.815 + insweep + 0.209 * glide - 0.038 * sin(2 * beat) - 0.027 * inside * (0.5 + 0.5 * glide)
-    const cup = 0.334 + 0.013 * catchWater + 0.004 * glide + .123 * p.press +
-      .068 * (1 - p.snorkel) * p.flow
+    // Keep the sculling target near the chest while pitching forward.
+    // Once horizontal the elbow and wrist follow the stroke below.
     const idle = V(s * (0.389 + 0.093 * scull), 0.298 + 0.022 * cos(time * 2.2 + s), 0.327 - 0.041 * scull)
-    idle.lerp(V(s * width, reach, cup), p.trim)
+    idle.lerp(V(s * (.32 - .05 * s * p.bank), .79, .39), p.trim)
     // Folding from a long reach into the vertical tread takes the wrists
     // down around the chin. A straight interpolation lifts them into air.
     const fold = sin(PI * p.trim)
@@ -577,7 +563,7 @@ function stroke(arm, p) {
     }
   }
   stretch *= 1 - catchUp
-  if (p.drift) stretch += p.trim * 0.32 * smooth((hand.y - 0.806) / 0.2)
+  if (p.drift) stretch += p.trim * .32 * (1 - pulse(p.f, .07, .28, .61, .88))
   if (p.duck && p.duck.release > 0 && !bare) {
     // Hands enter ahead of the crown. One palm slips off the float
     // slightly later, then both lengthen into the vertical streamline.
@@ -892,6 +878,16 @@ function arms(body, arm, p, correction = null, pass = 0) {
     .addScaledVector(pole, sqrt(Math.max(0, A * A - along * along)))
   const d = elbow.clone().sub(origin).normalize()
   const fore = wrist.clone().sub(elbow).normalize()
+  // Blend directions so the arm stays the same length all the way
+  // from treading water to a full stroke, including interrupted pulls.
+  const swimming = p.drift ? flex(p.trim, .48, .97) * p.drift : 0
+  const paddleStroke = swimming ? surfaceStroke(p.f, s, p.bank) : null
+  if (paddleStroke) {
+    d.lerp(paddleStroke.upper, swimming).normalize()
+    fore.lerp(paddleStroke.fore, swimming).normalize()
+    elbow.copy(origin).addScaledVector(d, A)
+    wrist.copy(elbow).addScaledVector(fore, B)
+  }
   const sideAxis = V(s, 0, 0)
   const humerus = align(sideAxis, d).multiply(align(hi.unit, sideAxis))
   // Point the elbow hinge perpendicular to the actual bend plane. Merely
@@ -920,7 +916,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const paddle = p.balance * (p.safety || s > 0 ? 1 - Math.max(pinch, ok) : 0)
   if (paddle) point.lerp(V(s * .26 * sin(p.paddle), -.07, 1), .34 * paddle)
   if (p.drift) point.lerp(V(s * 0.18 * sin(2.83 * time), -0.072, 1), 0.39 * (1 - p.trim) * p.drift)
-  if (p.trim) point.lerp(V(-s * 0.18, 0.93, 0.33).applyQuaternion(Spine2.q), 0.47 * p.trim)
+  if (p.trim) point.lerp(V(-s * 0.18, 0.93, 0.33).applyQuaternion(Spine2.q), 0.47 * p.trim * (1 - swimming))
   if (hold > 0) point.lerp(V(-s * .86, .054, .508), hold)
   if (pinch > 0) point.lerp(V(-s * 0.68, 0.72, -0.13).applyQuaternion(Head.q), pinch)
   if (doff > 0) point.lerp(V(0.62, 0.71, -0.39), 0.79 * doff)
@@ -941,15 +937,18 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, -s * 1.51, hold)
   twist = mix(twist, -s * 2.93, pinch)
   twist = mix(twist, -0.87, doff) - 0.54 * carrying - 0.21 * ok
-  if (p.drift) {
-    const feather = mix(0.31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)), (.36 + .3 * p.press) * sin(p.phi - 0.41), p.trim)
-    twist += s * feather * p.drift
-  }
+  if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
   // Change the reference meridian near the face. This avoids the
   // antipodal direction as the wrist rolls back to unseal the mask.
   const ref = V(0, pose * 0.89, 1).normalize()
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
+  if (paddleStroke) {
+    const thumb = V(-s, 0, 0).applyQuaternion(align(Y, fore))
+      .applyAxisAngle(fore, s * paddleStroke.roll)
+    const catchPose = frame(fore, thumb).multiply(around(X, -s * paddleStroke.flex))
+    palm.slerp(catchPose, swimming)
+  }
   if (lineFrame) palm.slerp(lineFrame, flex(brace, .28, 1))
   // Let the wrist settle through the first catch. The shoulder can
   // still be rotating after the whole-body pivot has finished.
