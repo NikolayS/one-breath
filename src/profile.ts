@@ -40,6 +40,17 @@ export function readSave(text: string | null) {
   return { saved, damaged }
 }
 
+// Copy a damaged save before the next save replaces it. Report false if the
+// copy didn't fit, or if it would replace a different one made earlier.
+export function keepCopy(storage: Storage, text: string) {
+  try {
+    if (storage.getItem(damagedKey) === null) storage.setItem(damagedKey, text)
+    return storage.getItem(damagedKey) === text
+  } catch {
+    return false
+  }
+}
+
 // Every tab holds the whole profile in memory and writes all of it. Take
 // over what another tab earned, or the next save here would erase it.
 // The site, event and settings on screen stay as they are in this tab.
@@ -87,23 +98,26 @@ export function restoreProfile(state, saved) {
   return state
 }
 
+// Replays kept, then dive profiles kept, from generous to none.
+export const trims = [
+  [15, 100],
+  [8, 75],
+  [4, 40],
+  [1, 10],
+  [0, 0],
+]
+export const trimLogs = (logs, films: number, graphs: number) => logs.map((entry, i) => {
+  if (i < films) return entry
+  const shortened = { ...entry }
+  delete shortened.film
+  if (i >= graphs) shortened.trace = []
+  return shortened
+})
+
 export function saveProfile(profile, write) {
   const savedAt = Math.max(Date.now(), (profile.savedAt || 0) + 1)
-  const attempts = [
-    [15, 100],
-    [8, 75],
-    [4, 40],
-    [1, 10],
-    [0, 0],
-  ]
-  for (const [films, graphs] of attempts) {
-    const logs = profile.logs.map((entry, i) => {
-      if (i < films) return entry
-      const shortened = { ...entry }
-      delete shortened.film
-      if (i >= graphs) shortened.trace = []
-      return shortened
-    })
+  for (const [films, graphs] of trims) {
+    const logs = trimLogs(profile.logs, films, graphs)
     try {
       write(key, JSON.stringify({ ...profile, logs, savedAt }))
       profile.logs = logs

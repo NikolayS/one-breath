@@ -55,6 +55,9 @@ class StrokeControl {
   }
   tick(d, dt, held) {
     if (d.sled && !d.up) return d.tick(dt, held)
+    // Carry a held swim control across a tag just like a press during
+    // the turn. Releasing before the first catch still earns one stroke.
+    if (held && d.openingStroke && this.leg !== d.phase) this.press(d)
     if (this.leg !== d.phase) this.reset()
     const phase = (this.leg = d.phase)
     const from = d.d

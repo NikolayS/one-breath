@@ -1,0 +1,55 @@
+# One Breath · Make each dive feel different
+
+**22 December 2026 · Eight-hour playtest and development plan**
+
+The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
+
+## Work in order of impact
+
+| Pacific time | Focus | What a player should notice | How to judge it |
+| --- | --- | --- | --- |
+| 04:44–05:44 | Immersion (5/10), character (5.5), surface (6) | The swimmer's eyes, jaw, shoulders and breathing tell you how hard the return was. The safety diver is present at the finish. | Compare easy and depleted returns with the numbers hidden. Inspect the first breath, mask, clip, OK and speech in slow motion and after a replay seek. |
+| 05:44–06:44 | FIM (5.5), CNF (6), fin strokes (6.5) | A hand takes the load, the body moves past it and the reach unwinds into a glide. A no-fins kick finishes visibly. | Run side and front views at three speeds. Check a single stroke, long coast, missed beat, early reversal and first pull after the plate. Check hand drift, knee direction and line clearance. |
+| 06:44–07:44 | Wildlife (5.5) | Small fish react as the diver approaches. They leave room, turn together and regroup at a believable distance. | Approach from behind and head-on, stop, and revisit. Check scale against the swimmer and avoid a crowd in turbid water. |
+| 07:44–08:44 | Landscapes (6) | Approaching a bank changes the overlap of foreground and distant scenery. Water and coastline move together. | Orbit both directions at La Jolla and Dahab, then swim to the bank in Angelita. Check the horizon, reflections and low-quality rendering. |
+| 08:44–09:44 | Emotional immersion and pacing | Feel the transition to freefall, a challenging return and the arrival of the safety diver with minimal dependence on instruments. | Play a short dive, an early turn, and a deep attempt. Check reduced motion, first person, broadcast and a small portrait screen. Keep critical controls readable. |
+| 09:44–10:44 | Replayability (6), feedback (7) | The result highlights one meaningful decision, shows its cost, and provides a reason to revisit that moment or repeat that setup. | Compare a continuous kick against a glide, an incomplete dive, and a personal best. Never attribute differences to technique when the setups differ. |
+| 10:44–11:44 | Independent review and revision | Resolve remaining high-impact problems before adding scope. | Ask for concrete visual and interaction findings from fresh reviewers. Reproduce and close each or record the limitation. |
+| 11:44–12:44 | Release checks | Working links, existing progress, replays and smooth controls across layouts. | Check Bun suites, TypeScript, production bundle, muted browser runs and the deployed revision. Separate desktop evidence from real phone measurements. |
+
+Time windows set priorities. Independent reviews and fixes can overlap.
+
+## Reproducible scenes
+
+- [Dean’s · 10 m bifins](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1) · First run, then a repeat with a glide.
+- [Angelita · free immersion](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10) · Catch, turn, return and jungle edge.
+- [Dahab · monofin](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90&hold=10) · Delayed turn, departure and light change.
+- [La Jolla Shores](https://nikolays.github.io/one-breath/#swim-31) · Sand, green water and wildlife scale.
+- [No fins](https://nikolays.github.io/one-breath/#technique/cnf) · Compare skill levels and slow playback.
+
+Only the avatar holds its breath. All reserve, effort, breathing and recovery values are game systems.
+
+## Evidence log
+
+The initial portrait test at Dean’s earned a white card with 29% reserve. The Angelita attempt finished with 33%. Both avatars surfaced with the same breathing rhythm and nearly identical expressions. At the bottom in Angelita the display already called the motion a buoyant glide while the avatar was still rotating.
+
+### First pass · 05:10 Pacific
+
+| Area | What changed | Evidence |
+| --- | --- | --- |
+| Finish | A hard finish changes breathing, blink, cheek colour, jaw motion and posture. The diver looks toward the safety swimmer, who meets the ascent and acknowledges the signal. | [5,064 frames](qa/finish.ts) cover the approach, protocol, head separation, breathing and replay seeks. The first version put the two faces on top of one another during the ascent. A second pass changed the escort’s path. |
+| Free immersion | The first draw waits for the line. Holding Pull through the tag and letting go midway through the pivot commits one draw. The diver rolls around the planted hand and stretches through the glide. | [First catch and tap tests](qa/pulls.ts) run at 30–120 Hz. The [35 m test](qa/stroke-review.ts) measured 1.6 mm of drift at the pivot. The biggest single change in upper-body motion in the Lighthouse test fell from 46.7 to 19.4 mm. |
+| No fins | The hands stack during recovery. The forearms and knees open in sequence and the kick follows through. | The [stroke audit](qa/stroke-review.ts) measured a peak wrist bend of 21.9° in the sampled swimming phases. |
+| Animals | Schools face their direction of travel, split around the swimmer and rejoin. The spotted ray has its own disc shape. Sharks and rays follow the bottom. | [417,600 movement samples](qa/wildlife-review.ts) cover forward headings, approach, rewind and patrols. Twelve WebGL previews passed shader checks. |
+| Debrief | Results link to a specific moment and compare reserve spent with a matching white card. Replay returns to the same result. Recovery continues throughout. | [Comparison tests](qa/debrief.ts) include changes to starting reserve and gear. A muted browser run in Angelita recorded an 8.3 m glide after the tag, played the highlight twice and returned to FIM at 10 m. The actions remained reachable at 320, 390, 844 and 1,200 pixels. |
+
+The independent play reviewer accepted the revised glide, protocol and debrief. The stroke and wildlife reviews identified remaining limits below. These are measurements of this game and subjective reviews of its animation.
+
+### Next checks
+
+1. Inspect the player’s grip at the buoy from both shoulders. Check the elbow under the surface as well as the palm above it. Compare dry and wet skin and look for abrupt changes in expression when entering or leaving the water.
+2. Review a tagged and early FIM turn in side view. The closest skin samples were 7.5 mm from the axis of a 10.5 mm radius line. Examine contact during release. Check how the rotating hips move relative to the displayed depth. Compare the timing of a short CNF correction and a full stroke.
+3. Follow schools into the shallows, inspect the scale and response of larger animals in the photo finder, and check the path from the buoy to the jungle. Animals still use authored routes with procedural variation.
+4. Inspect the seams, sky and apparent distances in the landscape shots listed above. Only the cut edge of the underwater shelf at Dean’s has had a first pass here.
+5. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns.
+6. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

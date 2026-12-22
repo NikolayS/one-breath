@@ -401,29 +401,34 @@ export const tour = stages.map(([site, code, target, title, brief], id) => ({
   id,
   bonus: 250 + id * 50,
 }))
-export const wisdom = [
-  ['The real PB', 'Packing a monofin and still getting it through the gate as carry-on.'],
+export const wisdom: [title: string, line: string, contexts?: string[]][] = [
+  ['The real PB', 'Packing a monofin and still getting it through the gate as carry-on.', ['CWT', 'DYN']],
   ['Gear math', '“I already own a black wetsuit.” Yes, but that one is a different black.'],
   [
     'The longest 15 seconds',
     'Waiting for a card while every camera on the platform is pointed at your face.',
   ],
-  ['Pool etiquette', 'Someone has booked the fast lane for an extremely slow 200.'],
-  ['Lost property', 'One nose clip. Last seen heading confidently for the bottom plate.'],
-  ['Free immersion', 'The only elevator where you have to pull the entire building past you.'],
+  ['Pool etiquette', 'Someone has booked the fast lane for an extremely slow 200.', ['pool']],
+  ['Lost property', 'One nose clip. Last seen heading confidently for the bottom plate.', ['clip']],
+  ['Free immersion', 'The only elevator where you have to pull the entire building past you.', ['FIM']],
   ['A very short story', '“Just one more warm-up.” The sun set.'],
-  ['The travel budget', 'Flight, €120. Extra baggage, €160. Explaining the monofin to security, priceless.'],
-  ['Group chat', 'Someone asks what stiffness to buy. Forty-seven voice notes arrive.'],
-  ['Official top', 'The one appointment in Dahab that actually starts on time.'],
-  ['Surface protocol', 'Take off mask. Make a circle. Resist the overwhelming urge to say “nice.”'],
+  ['The travel budget', 'Flight, €120. Extra baggage, €160. Explaining the monofin to security, priceless.', ['CWT', 'DYN']],
+  ['Group chat', 'Someone asks what stiffness to buy. Forty-seven voice notes arrive.', ['CWT', 'CWTB', 'DYN', 'DYNB']],
+  ['Official top', 'The one appointment in Dahab that actually starts on time.', ['dahab']],
+  ['Surface protocol', 'Take off mask. Make a circle. Resist the overwhelming urge to say “nice.”', ['mask']],
   ['Post-dive analysis', 'Three computers, four different depths and a very confident friend on the boat.'],
   ['The photographer', '“Could we do that again? A fish looked at me.”'],
-  ['True love', 'Finding someone who untangles your lanyard without commentary.'],
+  ['True love', 'Finding someone who untangles your lanyard without commentary.', ['line']],
   ['The free in freediving', 'It refers to the air. Check your gear receipts.'],
   [
     'Two moods',
     'Before the dive, complete silence. After the dive, a 38-minute discussion about foot pockets.',
+    ['CWT', 'CWTB', 'DYN', 'DYNB'],
   ],
+  ['Minimalism', '“You forgot your fins.” “Yes, I signed up for that.”', ['CNF', 'DNF']],
+  ['Lost and found', 'Left fin, right fin, two left socks. Every time.', ['CWTB', 'DYNB']],
+  ['Static', 'A personal best and the entire replay fits in a photograph.', ['STA']],
+  ['Line fees', 'Two hands, one rope and a surprisingly expensive pair of gloves.', ['FIM']],
 ]
 export const guide = [
   [

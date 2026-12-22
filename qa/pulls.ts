@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
-import { Dive, pinchAmount } from '../src/engine.ts'
+import { Dive, linePull, pinchAmount } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film, inspect } from '../src/film.ts'
 import { sites } from '../src/world.ts'
@@ -64,7 +64,8 @@ for (let n = 0; n < 4; n++) {
     const hand = draw(d, i)
     const pinch = d.pinchSide === w.player.arms[i].side ? pinchAmount(d) : 0
     if (pinch > 0.9) assert(Math.abs(hand.y + d.d + 0.63) < 0.1, 'Equalizing hand must reach the face')
-    else assert(hand.y > -d.d - 0.18, 'Resting hands must settle at the thighs')
+    else if (pinch < .05) assert(hand.y > -d.d - 0.18, 'Resting hands must settle at the thighs')
+    else assert(Math.abs(hand.y + d.d + .63 * pinch) < .18, 'Hand left its path between thigh and mask')
   }
   const side = Math.round(2 * d.cycle) % 2
   const phase = d.cycle
@@ -213,6 +214,40 @@ for (const hz of [30, 60, 90, 120]) {
 }
 const span = a => [Math.min(...a), Math.max(...a)].map(x => x.toFixed(2)).join('–')
 console.log('FIM Angelita ·', intervals.length, 'pulls, seconds between hands', span(intervals), 'glide', span(glides))
+
+// The first hand must actually be at the cable when it starts
+// carrying the swimmer, even with a single tap during entry.
+for (const hz of [30, 60, 90, 120]) for (const held of [false, true]) {
+  const d = new Dive({ code: 'FIM', target: 10, site: sites[2], assist: true })
+  const ctrl = strokeControl(d)
+  d.start()
+  ctrl.press(d)
+  let contacts = 0, station: number | undefined
+  for (let i = 0; i < 8 * hz && d.cycle < .25; i++) {
+    ctrl.tick(d, 1 / hz, held)
+    if (linePull(d.cycle) <= .925) continue
+    const hand = draw(d, 0)
+    station ??= hand.y
+    assert(d.v > .3 && Math.hypot(hand.x, hand.z + .49) < .007, 'First pull before contact')
+    assert(Math.abs(hand.y - station) < .005, 'First loaded hand slipped on entry')
+    contacts++
+  }
+  assert(contacts >= 5)
+}
+
+// A carried hold and a deliberate tap both promise one pull after
+// the plate, even if the control goes up halfway through the pivot.
+for (const hz of [30, 60, 90, 120]) {
+  const d = new Dive({ code: 'FIM', target: 10, site: sites[2], assist: true })
+  const ctrl = strokeControl(d)
+  d.start()
+  while (d.phase !== 'plate' && d.t < 40 && !d.finished) ctrl.tick(d, 1 / hz, true)
+  assert.equal(d.phase, 'plate')
+  d.turn()
+  while (d.t - d.turnAt < 5 && d.up) ctrl.tick(d, 1 / hz, d.t - d.turnAt < .65)
+  assert.equal(d.cycle - d.catchCycle, .5, 'Release during turn lost or duplicated the queued pull')
+  assert(ctrl.start > d.turnAt && ctrl.best > 1.5, 'Post-turn pull did not produce a glide')
+}
 
 // A tap may finish on either shoulder. The same hand should stay ahead
 // even after the player lets go and the input drive falls to zero.

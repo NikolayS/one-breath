@@ -38,11 +38,11 @@ export const reserves = [
 // in metres. The long tail of a ray or shark extends well past half its span.
 // qa/reef.ts checks these bounds against the animated meshes.
 const dimensions = {
-  'Green turtle': [2.49, 1.42],
+  'Green turtle': [1.6, .93],
   'Spotted eagle ray': [2.49, 1.78],
   'Reef shark': [2.6, 1.7],
-  'Hawksbill turtle': [2.15, 1.23],
-  'Blue-spotted ray': [1.55, 1.12],
+  'Hawksbill turtle': [1.38, .81],
+  'Blue-spotted ray': [.7, .55],
   'Reef manta': [4.21, 3.01],
   'Whale shark': [5.4, 3.5],
   'Leopard shark': [1.6, 1.04],
@@ -54,31 +54,73 @@ export function animalSize(name) {
   return { length, reach }
 }
 
-// The survey is a fictional encounter. Sample each animal's own swim clock
-// so its steering, finder, camera clearance and animation agree on position.
+// The photo subject and the tracker use exactly the same route. Take a
+// rounded minimum across the reef below the ray's entire wingspan. Tracking
+// the centre alone drags the uphill wing through the steep channel bank.
+function rayDepth(x: number, z: number, zone: number) {
+  let clear = bottom(x, z, zone)
+  const r = zone === 1 ? 1.03 : 1.42
+  for (let i = 0; i < 8; i++) {
+    const a = i * PI / 4
+    const h = bottom(x + r*cos(a), z + r*sin(a), zone)
+    const overlap = Math.max(0, .48 - abs(h - clear))
+    clear = Math.min(clear, h) - overlap * overlap / 1.92
+  }
+  return clear - (zone === 1 ? 1.03 : 1.39)
+}
+
+function reefTrack(zone: number, i: number, t: number, p: T.Vector3) {
+  const drift = .13*sin(.073*t + i) + .087*sin(.169*t + zone)
+  const angle = t * [.195, .152, .113][i] + [.35, .6, -1.8][i] + drift
+  const x = [-5.4, -15, 8][i] + [2.6, 4.5, 6.25][i] * sin(angle) + .32*sin(.101*t + i)
+  const z = [-1.5, 3.4, -5.5][i] + [1.68, 3, 4.35][i] * cos(angle) + .37*sin(.084*t + zone)
+  return p.set(x, -([4.1, 6.6, 4.8][i] + zone*.64 + .61*cos(angle*1.4)), z)
+}
+
+// A cubic B-spline through depth samples anticipates the reef and lets the
+// animal level out gradually. A hard min() on each frame could pitch the
+// shark from level to 60 degrees in a single step at a bank.
+const probe = V()
+function depthSample(zone: number, i: number, t: number) {
+  const { x, y, z } = reefTrack(zone, i, t, probe)
+  if (i === 2) return Math.min(-y, bottom(x, z, zone) - 2.06)
+  const aboveSand = rayDepth(x, z, zone)
+  return zone === 1 ? Math.min(10.2, aboveSand) : Math.min(-y, aboveSand)
+}
+function contour(zone: number, i: number, time: number) {
+  const step = i === 1 ? 2.64 : 2.2
+  const t = Math.floor(time/step) * step
+  const u = (time-t)/step, v = 1-u
+  return (v*v*v * depthSample(zone, i, t-step) +
+    (4 - 6*u*u + 3*u*u*u) * depthSample(zone, i, t) +
+    (4 - 6*v*v + 3*v*v*v) * depthSample(zone, i, t+step) +
+    u*u*u * depthSample(zone, i, t+2*step)) / 6
+}
+
+// The survey is a fictional encounter. Slow variation of the route is
+// independent of the stroke frequency and survives replay seeks.
 export function animalAt(zone, i, t, p = V()) {
   if (zone === 3) {
-    // Shallow arcs parallel to the beach. Bob relative to the local sand
-    // rather than sea level so the animals follow the troughs.
-    const a = t * [0.176, 0.119, 0.086][i] + [0.08, 1.74, -0.4][i]
-    const x = [-4.86, -9.1, -3.75][i] + [3.68, 4.1, 0.6][i] * cos(a)
-    const z = [-0.22, -6.36, 5.4][i] + [2.83, 4.37, 0.27][i] * sin(a)
-    const lift = [0.43 + 0.091 * sin(a * 2), 0.9 + 0.14 * cos(2 * a), 0.086][i]
+    const drift = .13*sin(.073*t + i) + .087*sin(.169*t + zone)
+    // The halibut settles over the sand while the leopard shark and bat
+    // ray cruise through neighbouring troughs on each pass.
+    const a = i === 2 ? .029*t - .4 + .53*sin(.046*t) :
+      (i ? .119*t + 1.74 : .176*t + .08) + drift
+    const x = [-4.86, -9.1, -3.75][i] + [3.68, 4.1, .6][i]*cos(a) + (i === 2 ? 0 : .47*sin(.137*t))
+    const z = [-.22, -6.36, 5.4][i] + [2.83, 4.37, .27][i]*sin(a) + (i === 2 ? 0 : .42*cos(.073*t))
+    const lift = [.43 + .091*sin(a*2), .9 + .14*cos(2*a), .086][i]
     return p.set(x, -bottom(x, z, zone) + lift, z)
   }
-  const angle = t * [0.195, 0.152, 0.113][i] + [0.35, 0.6, -1.8][i]
-  const x = [-5.4, -15, 8][i] + [2.6, 4.5, 6.25][i] * sin(angle)
-  const z = [-1.5, 3.4, -5.5][i] + [1.68, 3, 4.35][i] * cos(angle)
-  const depth =
-    zone === 1 && i === 1
-      ? bottom(x, z, zone) - 0.92
-      : Math.min(bottom(x, z, zone) - 1.75, [4.1, 6.6, 4.8][i] + zone * 0.64 + 0.61 * cos(angle * 1.4))
-  return p.set(x, -depth, z)
+  reefTrack(zone, i, t, p)
+  if (zone < 2 && i > 0) p.y = -contour(zone, i, t)
+  return p
 }
 function skin(w, pattern) {
-  const vs = vertex
+  // Anchor markings to the rest mesh. Otherwise a leopard's saddles
+  // and a ray's spots slide across their skin during every stroke.
+  const vs = 'attribute vec3 skinRest;\n' + vertex
     .replace('varying vec3 P,N;', 'varying vec3 P,N,L;')
-    .replace('vec4 p=vec4(position,1.);', 'L=position;vec4 p=vec4(position,1.);')
+    .replace('vec4 p=vec4(position,1.);', 'L=dot(skinRest,skinRest)>0.?skinRest:position;vec4 p=vec4(position,1.);')
   const fs =
     common +
     `
@@ -134,11 +176,33 @@ function skin(w, pattern) {
       float belly=smoothstep(-.134,-.047,L.y+min(0.,n.y)*.033);
       if(side>.178) belly=smoothstep(-.68,.43,n.y);
       base=mix(vec3(.82,.81,.686),mix(grey,vec3(.124,.125,.088)+.055*speck,marks),belly);
-   }else if(kind<6.){
-    vec2 c=cells(q*6.6);
-    float spot=1.-smoothstep(.10,.16,c.x);
-    base=kind<4.?mix(vec3(.06,.13,.16),vec3(.92),spot):kind<5.?mix(vec3(.65,.48,.24),vec3(.02,.65,1.),spot):mix(vec3(.037,.078,.099),vec3(.63,.75,.8),smoothstep(.54,.76,abs(L.z))*(1.-smoothstep(.05,.35,abs(L.x-.39))));
+   }else if(kind<4.5){
+    bool fan=kind>3.5;
+    vec2 c=cells(L.xz*(fan?vec2(7.,3.3):vec2(6.6)));
+    float spot=1.-smoothstep(.105,.175,c.x);
+    if(fan){
+      vec3 ochre=vec3(.71,.51,.23)*(.74+.24*noise(q*8.)+.17*speck);
+      float stripe=smoothstep(.4,.56,-L.x)*smoothstep(.48,.86,abs(L.z)/max(.003,abs(L.y-.015)));
+      base=mix(ochre,vec3(.02,.68,1.),max(spot,stripe));
+    }else base=mix(vec3(.06,.13,.16),vec3(.92),spot);
     base=mix(vec3(.76,.82,.81),base,smoothstep(-.67,.04,n.y));
+   }else if(kind<5.5){
+    // Reef manta. Curved, pale shoulder patches and a spotted belly
+    // between the gills. The centre seam of the wings stays dark.
+    float side=abs(L.z);
+    float arc=L.x+.71*side+.17*side*side-.055*noise(q*13.);
+    float fadeOut=1.-smoothstep(.51,.82,side);
+    float shoulder=(1.-smoothstep(.04,.14,abs(arc-.345)))*smoothstep(.024,.22,side)*fadeOut;
+    vec3 back=mix(vec3(.039,.069,.083),vec3(.87,.91,.88),shoulder*(.7+.27*speck));
+    vec2 uv=L.xz*21.;
+    vec2 flecks=fract(uv)-.5+.29*(vec2(hash(floor(uv)),hash(floor(uv)+2.))-.5);
+    float spot=(1.-smoothstep(.11,.18,length(flecks)))*smoothstep(.69,.78,hash(floor(uv)+6.));
+    spot*=1.-smoothstep(.15,.29,length(L.xz-vec2(.012,0.)));
+    float slit=abs(fract((L.x-.026+side*side*.67)*20.)-.5);
+    float gill=smoothstep(.015,.032,L.x)*(1.-smoothstep(.237,.258,L.x));
+    gill*=smoothstep(.066,.111,side)*(1.-smoothstep(.207,.23,side))*(1.-smoothstep(.044,.09,slit));
+    vec3 belly=mix(vec3(.86,.87,.81),vec3(.06,.09,.11),max(spot,gill));
+    base=mix(belly,back,smoothstep(-.32,.15,n.y));
    }else{
     float back=smoothstep(-.49,.04,n.y+.03*speck);
     vec3 dorsal=kind<7.?vec3(.28,.39,.44):vec3(.13,.21,.25)+.6*(1.-smoothstep(.10,.15,length(fract(vec2(L.x,L.z+L.y*.69)*15.+.28*noise(q*15.))-.5)));
@@ -153,12 +217,15 @@ function skin(w, pattern) {
    if(kind>7.5) lit*=vec3(1.35,1.07,.846);
    gl_FragColor=vec4(fogMix(lit*(1.-fade*.32)*(1.-dusk*.72),P),1.);
  }`
-  return new T.ShaderMaterial({
+  const material = new T.ShaderMaterial({
     uniforms: { ...w.sea.u, kind: { value: pattern } },
     side: T.DoubleSide,
     vertexShader: vs,
     fragmentShader: fs,
   })
+  // The small static eye and lobe details use undeformed sphere vertices.
+  Object.assign(material.defaultAttributeValues, { skinRest: [0, 0, 0] })
+  return material
 }
 // Closed section mesh along the longitudinal axis. A stored rest pose avoids
 // accumulating floating point deformation over long play sessions.
@@ -187,6 +254,7 @@ function surface(parent, mat, a, uv, index) {
   m.frustumCulled = false
   const p = g.attributes.position,
     rest = p.array.slice()
+  g.setAttribute('skinRest', new T.BufferAttribute(rest, 3))
   m.deform = (f) => {
     for (let i = 0; i < p.count; i++) {
       const j = i * 3
@@ -283,14 +351,20 @@ function turtle(w, body, hawksbill) {
       14,
     )
   }
-  body.scale.setScalar(hawksbill ? 1.18 : 1.37)
-  return (t) => {
-    head.rotation.z = 0.062 * sin(1.02 * t)
-    head.rotation.y = 0.089 * sin(0.83 * t)
+  // Size the head-to-rear-flipper silhouette first. The finder uses the
+  // longer extended span above. See the NOAA accounts in encounters.ts.
+  body.scale.setScalar(hawksbill ? .75 : .875)
+  return (t, bank = 0, alarm = 0) => {
+    // A quick downward sweep, a slower recovery and a pause in extension.
+    // The outside flipper leads during a turn.
+    const phase = t*2.13 + .37*sin(t*.83)
+    const stroke = phase - (.64 - .42*alarm)*sin(phase)
+    head.rotation.z = .062*sin(1.02*t) + .051*alarm
+    head.rotation.y = .089*sin(.83*t) - .42*bank
     for (const a of wings)
       a.deform((p, i, x, y, z) => {
         const u = clamp((abs(z) - 0.21) / 0.7),
-          f = t * 2.13 - u * 0.95
+          f = stroke - u*.95 + Math.sign(z)*(.57*bank + .053)
         p.setXYZ(
           i,
           x + 0.124 * u * cos(f),
@@ -301,7 +375,7 @@ function turtle(w, body, hawksbill) {
   }
 }
 function ray(w, body, kind) {
-  const manta = kind === 5,
+  const manta = kind === 5, fan = kind === 4,
     mat = skin(w, kind),
     eyecolor = w.sea.mat(0x0d1f29, 1, 0.1),
     wings = []
@@ -311,7 +385,13 @@ function ray(w, body, kind) {
         body,
         mat,
         side,
-        (u) => [
+        (u) => fan ? [
+          .018 - .059*u,
+          .006 - .02*sin(PI*u),
+          1.19*u,
+          .003 + .524*sqrt(1 - u*u),
+          .008 + .112*(1 - u*u)**1.6,
+        ] : [
           0.03 - 0.45 * u ** 1.3,
           0.011 - 0.07 * sin(PI * u),
           1.19 * u,
@@ -321,8 +401,13 @@ function ray(w, body, kind) {
         45,
       ),
     )
-    ell(body, mat, 0.376, 0.064, side * 0.19, 0.094, 0.069, 0.074)
-    ell(body, eyecolor, 0.415, 0.111, side * 0.209, 0.029, 0.022, 0.021)
+    if (manta) {
+      ell(body, mat, .367, .027, side*.238, .101, .051, .071)
+      ell(body, eyecolor, .412, .055, side*.288, .016, .014, .012)
+    } else {
+      ell(body, mat, .376, .064, side*.19, .094, .069, .074)
+      ell(body, eyecolor, .415, .111, side*.209, .029, .022, .021)
+    }
     if (manta) {
       const lobe = sections(
         body,
@@ -341,7 +426,10 @@ function ray(w, body, kind) {
       lobe.rotation.y = -0.053 * side
     }
   }
-  if (manta) ell(body, w.sea.mat(0x12151b, 0.14, 0.05), 0.489, 0.009, 0, 0.033, 0.048, 0.17)
+  if (manta) {
+    ell(body, w.sea.mat(0xcacfc3, .06, .09), .526, .005, 0, .058, .051, .203)
+    ell(body, w.sea.mat(0x091116, .11, .01), .546, .014, 0, .042, .045, .18)
+  }
   const tail = sections(
     body,
     mat,
@@ -354,12 +442,21 @@ function ray(w, body, kind) {
     ],
     12,
   )
-  body.scale.setScalar(manta ? 1.76 : kind === 9 ? 0.59 : kind === 4 ? 0.65 : 1.04)
-  return (t) => {
+  // The Australian Museum account in encounters.ts gives 70 cm total
+  // length and 30 cm disc width for a bluespotted fantail. Its disc is
+  // oval, with shallower ripples along the margins than a manta's wings.
+  if (fan) body.scale.set(.31, .245, .126)
+  else body.scale.setScalar(manta ? 1.76 : kind === 9 ? .59 : 1.04)
+  return (t, bank = 0, alarm = 0) => {
+    // The crest runs out along the leading edge. The inside tip flattens
+    // while the other wing keeps lifting through the bank.
+    const wave = t * (manta ? 1.32 : 1.68) + .36*sin(.71*t)
+    const beat = wave - (.26 - .18*alarm)*sin(2*wave)
     for (const a of wings)
       a.deform((p, i, x, y, z) => {
         const u = abs(z) / 1.19,
-          angle = 0.71 * sin(t * 1.45 - u * 1.6 + x * 0.8)
+          amplitude = (fan ? .19 : .7) - .34*Math.max(0, Math.sign(z)*bank),
+          angle = amplitude * sin(beat - u*1.6 + x*(fan ? 5 : .8) + bank*z)
         p.setXYZ(i, x, y + u ** 1.25 * angle, z * (1 - 0.14 * angle ** 2))
       })
     tail.deform((p, i, x, y, z) =>
@@ -396,7 +493,7 @@ function shark(w, body, large, leopard = false) {
     0.002 + 0.163 * (1 - u) ** 1.3,
     0.004 + 0.028 * (1 - u),
   ])
-  top.rotation.x = -PI / 2
+  top.rotation.set(-PI/2, 0, 0, 'YXZ')
   top.position.y = 0.128
   let rear
   if (leopard) {
@@ -427,6 +524,7 @@ function shark(w, body, large, leopard = false) {
     }
   }
   const tail = group(body, -1, 0.025, 0)
+  const pecs = []
   for (let side of [-1, 1]) {
     const lobe = foil(
       tail,
@@ -442,10 +540,12 @@ function shark(w, body, large, leopard = false) {
       17,
     )
     lobe.rotation.x = -PI / 2
-    foil(body, mat, side, (u) => [
+    const base = group(body, 0, leopard ? -.045 : -.067, side*.134)
+    pecs.push(base)
+    foil(base, mat, side, (u) => [
       0.272 - (leopard ? 0.382 : 0.493) * u,
-      -(leopard ? 0.045 : 0.067) - (leopard ? 0.113 : 0.165) * u,
-      0.134 + (leopard ? 0.348 : 0.476) * u,
+      -(leopard ? 0.113 : 0.165) * u,
+      (leopard ? 0.348 : 0.476) * u,
       0.005 + 0.126 * pow(1 - u, leopard ? 0.54 : 0.78),
       0.003 + 0.027 * (1 - u),
     ])
@@ -471,10 +571,18 @@ function shark(w, body, large, leopard = false) {
   }
   if (leopard) body.scale.set(0.628, 0.441, 0.535)
   else body.scale.setScalar(large ? 2.35 : 1.14)
-  return (t) => {
-    const f = t * (large ? 1.79 : leopard ? 3.41 : 2.8)
-    const bend = (x) =>
-      (leopard ? 0.173 : 0.267) * clamp((leopard ? 0.04 : 0.26) - x, 0, 1.25) ** 1.67 * sin(f + 2.99 * x)
+  return (t, bank = 0, alarm = 0) => {
+    const f = t * (large ? 1.79 : leopard ? 3.41 : 2.8) + .29*sin(.84*t)
+    // Quieter beats between bursts. The dorsal and the fork share the
+    // centreline's displacement and tangent through each sweep.
+    const strength = (leopard ? .173 : .267) * (.82 + .18*alarm + .16*(1-alarm)*sin(t*.97))
+    const bend = (x) => strength * clamp((leopard ? .04 : .26) - x, 0, 1.25) ** 1.67 * sin(f + 2.99*x)
+    const slope = (bend(-.085) - bend(-.105)) / .02
+    top.position.z = bend(-.095) + slope*.095
+    top.rotation.y = -Math.atan(slope)
+    const trim = .052*sin(.71*t) + .07*alarm
+    pecs[0].rotation.x = -.56*bank + trim
+    pecs[1].rotation.x = -.56*bank - trim
     g.deform((p, i, x, y, z) => p.setXYZ(i, x, y, z + bend(x)))
     if (rear) {
       rear.position.z = bend(-0.696)
@@ -501,26 +609,32 @@ export function wildlife(w) {
                 : ray(w, root, name.startsWith('Reef') ? 5 : name.startsWith('Blue') ? 4 : 3)
     return { name, root, ...animalSize(name), swim, i }
   })
-  const tangent = V()
+  const tangent = V(), ahead = V()
   const squid = w.zone === 3 ? squidRun(w, 0) : null
   w.animals = animals
   w.swim = (t) => {
     squid?.(t)
-    animals.forEach(({ root, swim }, i) => {
-      const time = w.swimmer?.subjects[i].clock ?? t
+    animals.forEach(({ root, swim, name }, i) => {
+      const subject = w.swimmer?.subjects[i]
+      const time = subject?.clock ?? t, alarm = subject?.alarm || 0
       animalAt(w.zone, i, time, root.position)
       animalAt(w.zone, i, time + 0.06, tangent)
         .sub(root.position)
         .normalize()
-      root.rotation.order = 'YXZ'
-      root.rotation.set(
-        0.088 * sin(0.75 * t + i),
-        Math.atan2(-tangent.z, tangent.x),
-        Math.asin(tangent.y) + 0.024 * sin(t * 1.72),
-      )
+      // Anticipate the bend. A close, powered approach adds an evasive
+      // bank away from the swimmer. Keeping the centre on its route
+      // preserves the same clearance, silhouette and focus point.
+      animalAt(w.zone, i, time + .91, ahead).sub(root.position).normalize()
+      const turn = tangent.x * ahead.z - tangent.z * ahead.x
+      const away = subject ? ahead.subVectors(root.position, w.swimmer.pos).normalize() : ahead.set(0, 0, 0)
+      const evade = alarm * (tangent.x * away.z - tangent.z * away.x)
+      const settle = name === 'California halibut' ? .08 : 1
+      const bank = settle * clamp(1.52*turn + .24*evade + .044*sin(.76*time+i), -.39, .39)
+      root.rotation.set(bank, Math.atan2(-tangent.z, tangent.x), Math.asin(tangent.y) +
+        settle*.014*sin(time*1.72), 'YZX')
       w.shadows[i].copy(root.position)
       w.sandHeading?.[i].set(tangent.x, tangent.z)
-      swim(time + i * 1.93)
+      swim(time + i * 1.93, bank, alarm)
     })
   }
   w.swim(0)
@@ -529,20 +643,31 @@ export function wildlife(w) {
 // Wildlife transits sit to one side of the line, leaving the return route clear.
 export function passingAnimal(w, kind) {
   const node = group(w.scene)
+  node.name = 'Passing ' + kind
   const flap =
     kind === 'turtle' ? turtle(w, node, false) : kind === 'shark' ? shark(w, node, false) : ray(w, node, 5)
   const base = kind === 'turtle' ? 5 : kind === 'manta' ? 10 : 14
   const speed = kind === 'turtle' ? 0.111 : kind === 'manta' ? 0.142 : 0.18
   const scale = kind === 'manta' ? 1.6 : kind === 'turtle' ? 0.78 : 1.24
   node.scale.setScalar(scale)
+  const tangent = V()
+  function guide(t: number, p: T.Vector3) {
+    const a = t*speed + w.dive.site.id*.82 + .18*sin(.231*t)
+    p.set(-6.38 + 3.19*cos(a) + .48*cos(.141*t), -base + .7*sin(a*1.42), -4 + 4.16*sin(a) + .62*sin(.127*t))
+    const range = w.player ? p.distanceTo(w.player.root.position) : 10
+    const bank = smooth(1 - range/6)
+    p.x -= .68*bank
+    return bank
+  }
   return (t, d) => {
     node.visible = abs(d - base) < 22
     if (!node.visible) return
-    const a = t * speed + w.dive.site.id * 0.82
-    node.position.set(-6.7 + 3.19 * cos(a), -base + 0.7 * sin(a * 1.42), -4.1 + 4.16 * sin(a))
-    node.rotation.order = 'YXZ'
-    node.rotation.set(0.1 * sin(a), Math.atan2(-4.16 * cos(a), -3.19 * sin(a)), 0.125 * cos(a * 1.42))
-    flap(t)
+    const veer = guide(t, node.position)
+    guide(t+.06, tangent)
+    tangent.sub(node.position).normalize()
+    const bank = .13 + .054*sin(.97*t) + .28*veer
+    node.rotation.set(bank, Math.atan2(-tangent.z, tangent.x), Math.asin(tangent.y), 'YZX')
+    flap(t, bank, veer)
   }
 }
 
@@ -680,10 +805,13 @@ export function shoreAnimals(w) {
     if (i) root.scale.multiplyScalar(0.84)
     return { root, swim }
   })
-  const at = (t, i, p) => {
-    const a = t * (i ? 0.112 : 0.236) + (i ? 2.17 : 2.29 - 0.19 * (target - 10))
-    const x = (i ? 3.87 : 1.68) * cos(a)
-    const z = -0.46 + (i ? 4.02 : 1.57) * sin(a)
+  const at = (t, i, p, near) => {
+    // The outer animal follows a broader arc. The nearer shark moves
+    // out along the sand when the diver arrives at the bottom.
+    const a = t*(i ? .112 : .236) + (i ? 2.17 : 2.29 - .19*(target - 10)) + .15*sin(.33*t+i)
+    const stretch = i ? .25*cos(.21*t) : .18 + .18*sin(.42*t) + .43*near
+    const x = ((i ? 3.87 : 1.68) + stretch)*cos(a)
+    const z = -.49 + ((i ? 4.02 : 1.57) + stretch)*sin(a)
     return p.set(x, -shoreDepth(x, z, target) + 0.39 + 0.083 * sin(a * 2.7), z)
   }
   const delta = V()
@@ -691,16 +819,18 @@ export function shoreAnimals(w) {
     squid(t)
     sharkFog.value = (w.sea.u.fog?.value ?? .24)*.78
     row.forEach(({ root, swim }, i) => {
-      const p = at(t, i, root.position)
+      const near = smooth(1 - abs(d-target)/4.7)
+      const p = at(t, i, root.position, near)
       root.visible = abs(d + p.y) < 10
       w.shadows[i].copy(p)
       if (!root.visible) return
-      at(t + 0.06, i, delta)
+      at(t + 0.06, i, delta, smooth(1 - abs(d + .06*(w.dive.v || 0) - target)/4.7))
         .sub(p)
         .normalize()
       w.sandHeading[i].set(delta.x, delta.z)
-      root.rotation.set(0.054 * sin(t * 1.31), Math.atan2(-delta.z, delta.x), Math.asin(delta.y), 'YXZ')
-      swim(t + 1.8 * i)
+      const bank = .091 + .054*sin(t*1.31 + i) + (i ? 0 : .081*near)
+      root.rotation.set(bank, Math.atan2(-delta.z, delta.x), Math.asin(delta.y), 'YZX')
+      swim(t + 1.8*i, bank, i ? 0 : near)
     })
   }
 }

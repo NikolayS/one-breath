@@ -29,8 +29,13 @@ export function frogPose(f, power, pivot, load) {
   const fold = pulse(f, .409, .585, .613, .785)
   const fan = pulse(f, .507, .65, .681, .836)
   const flex = pulse(f, .46, .59, .638, .784)
+  // The chest starts back toward streamline as the legs drive. The
+  // pelvis and ankles follow in order, even with continuous input.
+  const release = power * pulse(f, .62, .765, .785, .96)
   return {
     lift: strength * (.48 * gather + .24 * turn),
+    release,
+    trail: power * pulse(f, .73, .836, .855, .997),
     heel: strength * (1.94 * fold + 1.14 * turn),
     knee: power * (.224 * gather + .093 * fan + .18 * turn),
     sweep: strength * (.65 * fan + .61 * push),

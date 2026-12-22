@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { cleanLog, readBackup, writeBackup } from '../src/backup.ts'
-import { adoptProgress, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
+import { adoptProgress, damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
+import { applyRestore, planRestore } from '../src/restore.ts'
+import { photoKey } from '../src/photos.ts'
 import { buy, extendKit, fresh, loadout } from '../src/equipment.ts'
 import { Dive, events, range } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
@@ -149,3 +151,67 @@ assert.deepEqual(b.surveys, {}, 'A free swim in progress needs its album')
 assert(!adoptProgress(b, '{') && !adoptProgress(b, null) && b.credits === 9999)
 assert(!saveProfile(a, () => { throw Error('denied') }))
 console.log('PASS · Progress carries between tabs and older saves never win')
+
+// Storage with a fixed size, counted the way browsers do.
+class Limited implements Storage {
+  [name: string]: unknown
+  data = new Map<string, string>()
+  constructor(public quota: number) {}
+  get length() { return this.data.size }
+  get used() { return [...this.data].reduce((sum, [k, v]) => sum + k.length + v.length, 0) }
+  key(i: number) { return [...this.data.keys()][i] ?? null }
+  getItem(k: string) { return this.data.get(k) ?? null }
+  removeItem(k: string) { this.data.delete(k) }
+  clear() { this.data.clear() }
+  setItem(k: string, v: string) {
+    const old = this.data.has(k) ? k.length + this.data.get(k).length : 0
+    if (this.used - old + k.length + v.length > this.quota)
+      throw Object.assign(Error('full'), { name: 'QuotaExceededError' })
+    this.data.set(k, v)
+  }
+}
+// The original must survive when a small new save fits but a copy doesn't.
+const broken = '{"credits":9,"logs":[' + ' '.repeat(5000)
+const tight = new Limited(9000)
+tight.setItem(key, broken)
+assert(saveProfile(fresh(), (k, text) => new Limited(9000).setItem(k, text)), 'A small profile would fit')
+assert(!keepCopy(tight, broken))
+assert.equal(tight.getItem(key), broken)
+const roomy = new Limited(20000)
+assert(keepCopy(roomy, broken) && keepCopy(roomy, broken))
+assert(!keepCopy(roomy, broken + '{'), 'An earlier copy must not be replaced')
+assert.equal(roomy.getItem(damagedKey), broken)
+console.log('PASS · Damaged originals survive full storage')
+
+// Say what a restore leaves out, and change nothing until it is accepted.
+const incoming = extendKit(restoreProfile(fresh(), readBackup(file).profile))
+const album = (n: number): [string, string][] => Array.from({ length: n }, (_, i) => ['0-' + i, picture + 'A'.repeat(2000)])
+const whole = JSON.stringify(incoming).length
+const shelf = (quota: number) => {
+  const storage = new Limited(quota)
+  storage.setItem(key, '{"credits":5}')
+  storage.setItem(photoKey('1-1'), picture)
+  globalThis.localStorage = storage
+  return storage
+}
+const films = incoming.logs.filter(l => l.film?.length).length
+for (const [quota, exact] of [[whole + 20000, true], [whole - 3000, false], [60000, false], [12000, false]] as const) {
+  const storage = shelf(quota), untouched = [...storage.data]
+  const plan = planRestore(storage, incoming, album(3))
+  assert.deepEqual([...storage.data], untouched, 'Planning must not change storage')
+  if (!plan) continue
+  assert.equal(Object.values(plan.omitted).every(v => !v), exact)
+  assert(applyRestore(storage, plan))
+  const stored = JSON.parse(storage.getItem(key))
+  assert.equal(stored.credits, incoming.credits)
+  assert.equal(films - stored.logs.filter(l => l.film?.length).length, plan.omitted.films)
+  assert.equal(storage.getItem(photoKey('1-1')), null)
+}
+assert.equal(planRestore(shelf(900), incoming, []), null)
+// Space can disappear between the question and the answer.
+const racing = shelf(whole + 20000), kept = [...racing.data]
+const late = planRestore(racing, incoming, album(3))
+racing.quota = whole + 3000
+assert(!applyRestore(racing, late))
+assert.deepEqual([...racing.data].sort(), kept.sort())
+console.log('PASS · Restores announce omissions and leave the old save intact on failure')

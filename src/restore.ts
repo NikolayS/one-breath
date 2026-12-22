@@ -1,0 +1,71 @@
+// Decide what fits before touching the current save. Writing and undoing
+// would show other open tabs a restore that the player hasn't agreed to.
+import { key, trims, trimLogs } from './profile.ts'
+import { photoKeys, photoKey, savePhoto, keepPhotos } from './photos.ts'
+import type { PlayerState } from './equipment.ts'
+
+type Photos = [string, string][]
+type Logs = PlayerState['logs']
+// Leave room for the settings and small changes saved right afterwards.
+const headroom = 1000
+const probe = key + '.probe'
+const size = (k: string, v: string | null) => v === null ? 0 : k.length + v.length
+
+// The profile and album being replaced make room for the new ones, so only
+// the difference has to fit.
+function fits(storage: Storage, text: string, photos: Photos, replaced: number) {
+  const wanted = size(key, text) + photos.reduce((sum, [id, v]) => sum + size(photoKey(id), v), 0)
+  const extra = wanted + headroom - replaced
+  if (extra <= 0) return true
+  try {
+    storage.setItem(probe, 'x'.repeat(extra))
+    return true
+  } catch {
+    return false
+  } finally {
+    storage.removeItem(probe)
+  }
+}
+
+const count = (logs: Logs, field: 'film' | 'trace') => logs.filter(l => l[field]?.length).length
+export function planRestore(storage: Storage, profile: PlayerState, photos: Photos) {
+  try {
+    const replaced = [key, ...photoKeys(storage)].reduce((sum, k) => sum + size(k, storage.getItem(k)), 0)
+    const attempt = (films: number, graphs: number, album: Photos) => {
+      const logs: Logs = trimLogs(profile.logs, films, graphs)
+      const text = JSON.stringify({ ...profile, logs })
+      return fits(storage, text, album, replaced) && { text, logs, photos: album, omitted: {
+        films: count(profile.logs, 'film') - count(logs, 'film'),
+        graphs: count(profile.logs, 'trace') - count(logs, 'trace'),
+        photos: photos.length - album.length,
+      } }
+    }
+    for (const [films, graphs] of trims) {
+      const plan = attempt(films, graphs, photos)
+      if (plan) return plan
+    }
+    for (let kept = photos.length - 1; kept >= 0; kept--) {
+      const plan = attempt(0, 0, photos.slice(0, kept))
+      if (plan) return plan
+    }
+  } catch {}
+  return null
+}
+
+export function applyRestore(storage: Storage, { text, photos }: NonNullable<ReturnType<typeof planRestore>>) {
+  const before = storage.getItem(key)
+  const album = photoKeys(storage).map(k => [k, storage.getItem(k)])
+  try {
+    // Remove the old album first. The new profile may need its space.
+    keepPhotos([])
+    storage.setItem(key, text)
+    for (const [id, picture] of photos) if (!savePhoto(id, picture)) throw Error('No room for photos')
+    return true
+  } catch {
+    keepPhotos([])
+    if (before === null) storage.removeItem(key)
+    else if (storage.getItem(key) !== before) storage.setItem(key, before)
+    for (const [k, picture] of album) storage.setItem(k, picture)
+    return false
+  }
+}

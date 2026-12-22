@@ -74,6 +74,7 @@ varying vec2 faceUV;
 uniform sampler2D portrait;
 uniform float hasPortrait;
 uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
+uniform vec3 expression;
 float edge(float v,float w){
   float aa=max(.00012,fwidth(v));
   return 1.-smoothstep(w-aa,w+aa,abs(v));
@@ -158,7 +159,8 @@ void main(){
     float pore=hash(floor(organic*1530.))-.5;
     float stubble=(1.-smoothstep(.622,.655+.65*x,y));
     flesh*=1.+pore*.064-stubble*.20+pore*.26*stubble;
-    float corners=.0018*smoothstep(.012,.03,x);
+    float strain=expression.z;
+    float corners=(.0018-.0031*relief+.0006*strain)*smoothstep(.012,.03,x);
     float width=.026-.009*max(.0,rounded)-.002*rounded;
     float slit=1.-smoothstep(.48,1.,x/width);
     float line=y-.6698+corners+.0004*sin(local.x*130.);
@@ -170,11 +172,11 @@ void main(){
     float teeth=inside*smoothstep(.25,.58,mouth)*smoothstep(.0002,.0011,line)*(1.-smoothstep(.009,.017,x));
     flesh=mix(flesh,vec3(.633,.575,.50),teeth*(.86-.56*max(rounded,.0)));
     float lidPhase=fract(.238*t+.4+.1*rescue+.052*sin(t*1.6));
-    float blink=1.-smoothstep(.005,.026,abs(lidPhase-.52));
+    float blink=max(expression.x,1.-smoothstep(.005,.026,abs(lidPhase-.52)));
     float eyex=(x-.0315)/.0157;
     float lid=pow(max(0.,1.-eyex*eyex),.72);
     float eyey=y-.737+.0015*pow(min(abs(eyex),1.),2.);
-    float top=(.00425-.00105*relief-.0084*blink)*lid;
+    float top=(.00425-.00105*relief-.0009*strain-.0084*blink)*lid;
     float bottom=(-.00337+.00046*relief)*lid;
     float eyelid=1.-smoothstep(.94,1.11,abs(eyex));
     float zone=eyelid*(1.-smoothstep(.0038,.007,abs(eyey)));
@@ -185,7 +187,7 @@ void main(){
     flesh=mix(flesh,skinTone,zone*max(blink,.67));
     flesh*=1.-.62*edge(eyey-top,.00064)*eyelid;
     float gaze=(smoothstep(.29,.34,fract(t*.196))-smoothstep(.52,.57,fract(t*.196)))*.0019;
-    float aim=(.0004*sin(1.44*t)-gaze+.00035)*sign(local.x);
+    float aim=(.0004*sin(1.44*t)-gaze+.00035+.0022*expression.y)*sign(local.x);
     vec2 iris=vec2(x-.0315-aim,eyey-.00071+.00042*cos(t*1.38));
     float radius=length(iris);
     vec3 sclera=vec3(.764,.733,.716)*(.79-.43*abs(eyex));
@@ -196,6 +198,8 @@ void main(){
     float glint=1.-smoothstep(.00027,.0012,length(iris-vec2(-.00186*sign(local.x),.0016)));
     globe+=vec3(.89,.97,1.)*glint;
     flesh=mix(flesh,globe,eye);
+    vec2 cheekUV=(vec2(x,y)-vec2(.039,.701))/vec2(.022,.017);
+    flesh*=1.+strain*vec3(.14,-.08,-.055)*exp(-dot(cheekUV,cheekUV));
     flesh*=1.-.31*smoothstep(.83,1.,face)-masked*.49*exp(-abs(y-.733)*41.);
   }
   paint=mix(paint,flesh,skin);
@@ -488,6 +492,7 @@ export class Suit {
       foamOffset: { value: 0 },
       cheek: { value: 0 },
       relief: { value: 0 },
+      expression: { value: new T.Vector3() },
       mouth: { value: 0 },
       rounded: { value: 0 },
       masked: { value: 1 },

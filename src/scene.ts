@@ -2,6 +2,7 @@ import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
 import { sceneryView } from './visibility.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
+import { fishSchool } from './fish-school.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
@@ -28,6 +29,7 @@ import { chamber, reefGarden } from './architecture.ts'
 import { dahabAxis, landmarks } from './landmarks.ts'
 import { bahamas } from './sandfall.ts'
 import { clamp, mix, smooth } from './engine.ts'
+export { fishSchool }
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
   forward = V(0, 0, 1)
@@ -317,204 +319,6 @@ export function plankton(world, arch = false) {
   const obj = (world.particles = new T.Points(geo, mat))
   obj.frustumCulled = false
   world.scene.add(obj)
-}
-// Garibaldi hold small territories among the kelp. Space their paths between
-// the canopy and the seabed, with each heading tangent to its own patrol.
-function garibaldi(school, seeds, bottom, span) {
-  const fish = new T.Object3D()
-  school.name = 'Garibaldi'
-  const territories = seeds.map(([a, b, c, e, f], i) => ({
-    x: -2.1 - 1.1 * a,
-    y: -1.35 - ((bottom - 2.6) * i) / (school.count - 1),
-    z: -2.65 + (i % 3) * 1.95,
-    rx: 0.42 + 0.28 * b,
-    rz: 0.55 + 0.35 * c,
-    pace: 0.23 + 0.19 * a,
-    bob: e * 6,
-    // The tail extends past the body. Scale the complete mesh in metres.
-    scale: (0.2 + 0.1 * f) / span,
-  }))
-  return (t) => {
-    for (let i = 0; i < territories.length; i++) {
-      const { x, y, z, rx, rz, pace, bob, scale } = territories[i]
-      const phase = 2.4 * i + pace * t, lift = phase * 1.7 + bob
-      fish.position.set(x + rx * cos(phase), y + 0.17 * sin(lift), z + rz * sin(phase))
-      fish.rotation.set(0, Math.atan2(rz * cos(phase), rx * sin(phase)), -0.21 * cos(lift))
-      fish.scale.setScalar(scale)
-      fish.updateMatrix()
-      school.setMatrixAt(i, fish.matrix)
-    }
-    school.instanceMatrix.needsUpdate = true
-  }
-}
-
-// Tapered body, forked tail, paired fins. Each fish bends along the local axis.
-export function fishSchool(world, offshore = false) {
-  const { sea, scene } = world,
-    rng = randGen(122 + world.dive.site.id)
-  const feature = world.dive.site.feature,
-    tank = world.dive.site.design?.style === 'aquarium',
-    mass = feature === 'sardines' || feature === 'jacks' || offshore
-  const shelf = feature === 'canyon' || feature === 'casa',
-    kelp = world.dive.site.water === 'kelp'
-  const N = feature==='casa'? 9 : offshore ? (world.low ? 36 : 76) : kelp ? 10 : shelf ? 4 : mass ? (world.low ? 180 : 540) : world.low ? 34 : 85
-  const pos = [],
-    uv = [],
-    indices = []
-  for (let j = 0; j < 18; j++) {
-    const a = j / 17,
-      x = a - 0.43,
-      profile = Math.pow(Math.max(0.001, sin(PI * a)), 0.6),
-      r = kelp ? 0.25 * profile * (1.2 - 0.43 * a) : 0.14 * profile * (1.52 - a)
-    for (let i = 0; i < 12; i++) {
-      const f = (i * PI) / 6
-      pos.push(x, sin(f) * r, r * 0.42 * cos(f))
-      uv.push(a, sin(f) * r)
-      const k = j * 12 + i,
-        l = j * 12 + ((i + 1) % 12)
-      if (j) indices.push(k - 12, l - 12, k, l - 12, l, k)
-    }
-  }
-  // Side profiles of the tail and dorsal fin, mirrored below the spine.
-  const fins = kelp
-    ? [[0.49, 0], [0.76, 0.19], [0.73, 0.04], [0.72, 0], [-0.12, 0.21], [0.28, 0.286], [0.48, 0.1]]
-    : [[0.49, 0], [0.76, 0.19], [0.662, 0.04], [0.59, 0], [0.1, 0.06], [0.28, 0.213], [0.015, 0.1]]
-  for (const s of [-1, 1]) {
-    const k = pos.length / 3
-    for (const [x, y] of fins) {
-      pos.push(x, y * s, 0)
-      uv.push(x + 0.43, y * s)
-    }
-    indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 4, k + 5, k + 6)
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geo.setAttribute('fishId', new T.InstancedBufferAttribute(Float32Array.from({ length: N }, (_, i) => i), 1))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  const mat = sea
-    .mat(
-      shelf
-        ? 0x88947f
-        : tank
-          ? 0xf7cc47
-          : kelp
-            ? 0xff6a19
-            : world.dive.site.water === 'dahab'
-              ? 0xe5ae66
-              : 0x8bb5c3,
-      kelp ? 0.39 : 0.97,
-      kelp ? 0.84 : feature === 'casa' ? .27 : 0.09,
-    )
-    .clone()
-  Object.assign(mat.uniforms, sea.u)
-  mat.vertexShader =
-    'uniform float t;attribute float fishId;\n' +
-    mat.vertexShader.replace(
-      'p=instanceMatrix*p;',
-      `p.z+=.21*sin(t*5.+fishId*13.-p.x*4.3)*pow(max(.0,p.x+.18),2.);
- p=instanceMatrix*p;`,
-    )
-  const school = new T.InstancedMesh(geo, mat, N)
-  if (offshore) {
-    // Scattered small fish schooling along the light at the outer rim.
-    // Seed each fish in metres, with a shallow heading change at each end.
-    mat.defines.ARCH_SWIM = 1
-    school.position.set(0, -58.5, -43)
-  }
-  school.frustumCulled = false
-  scene.add(school)
-  const seeds = Array.from({ length: N }, () => [rng(), rng(), rng(), rng(), rng()])
-  if (kelp) {
-    mat.fragmentShader = mat.fragmentShader.replace(
-      'vec3 paint=base;',
-      `float eye = distance(vUv,vec2(.145,.067));
-       vec3 paint=mix(vec3(.035,.023,.016),base,smoothstep(.029,.043,eye));`,
-    )
-    geo.computeBoundingBox()
-    world.school = garibaldi(school, seeds, world.dive.site.max, geo.boundingBox.getSize(V()).x)
-    return
-  }
-  const dummy = new T.Object3D()
-  world.school = (t, d) => {
-    school.visible = offshore ? d > 36 : d < (shelf ? 17 : mass ? 35 : 63)
-    if (!school.visible) return
-    for (let i = 0; i < N; i++) {
-      const [a, b, c, e, f] = seeds[i],
-        g = i % 4,
-        phase = t * 0.074 + g * 1.55
-      const x = -5 - a * 6 + 3 * cos(phase + 0.6 * c),
-        z = 6 * sin(phase) + b * 4 - 1
-      dummy.position.set(
-        x,
-        -(g === 0 ? 2 : g === 1 ? 9 : g === 2 ? 17 : 33) - 0.2 * sin(0.8 * t + b * 6) - c * 2,
-        z,
-      )
-      dummy.rotation.set(0.12 * sin(phase + t), 1.68 + 0.68 * cos(phase) + e * 0.14, 0.07 * sin(t + a * 8))
-      dummy.scale.setScalar((g === 2 ? 0.75 : 0.32) * (0.6 + f * 0.8))
-      if (offshore) {
-        const run = t * (0.088 + 0.023 * e) + (a - 0.5) * 2.3 + (i % 3) * 1.1 - 1.2
-        dummy.position.set(
-          6.6 * sin(run),
-          1.14 * sin(1.48 * run + 0.47) + 2.65 * (b - 0.5) - (i % 3) * 0.61 + 0.09 * sin(t * 1.53 + c * 5),
-          2.4 * cos(run) + 3.2 * (c - 0.5),
-        )
-        dummy.rotation.set(0.08 * sin(t + a), Math.atan2(-2.4 * sin(run), -6.6 * cos(run)), 0.12 * cos(run + b))
-        dummy.scale.setScalar(0.093 + e * 0.157)
-      } else if (mass) {
-        const a0 = t * 0.34 + a * PI * 2 + 0.32 * e,
-          r = 1.85 + 1.25 * b + 0.44 * sin(c * 4 + t * 0.35)
-        dummy.position.set(
-          -6.1 + cos(a0) * r,
-          -7.4 + 3.9 * (c - 0.5) + 1.45 * sin(a0 + 1.3 * c + 0.12 * t),
-          -3.8 + r * sin(a0),
-        )
-        dummy.rotation.set(0.19 * cos(a0), PI / 2 + a0, -0.38 * cos(a0 + 1.3 * c + 0.12 * t))
-        const length = (feature === 'jacks' ? 0.45 : 0.245) * (0.64 + 0.66 * e)
-        dummy.scale.set(length, length * (feature === 'jacks' ? 1 : 0.64), length)
-      }
-      if (shelf) {
-        const arc = t * 0.145 + 3.2 * (i >> 1) + 0.14 * e
-        const depth = Math.min(3.8 + (i >> 1) * 3, (world.dive.target || 5) - 1.6)
-        dummy.position.set(
-          -3.8 + 1.42 * cos(arc) - 0.71 * b,
-          -depth + 0.54 * sin(arc + a) - 0.32 * c,
-          5.6 * sin(arc) + 0.76 * i,
-        )
-        dummy.rotation.set(0.05 * sin(t + b), Math.atan2(5.6 * cos(arc), 1.42 * sin(arc)), 0.03 * cos(t + e))
-        dummy.scale.setScalar(0.17 + 0.17 * f)
-      }
-      if (feature==='casa') {
-        // A scattered school along the outer reef stays away from the line.
-        const arc=t*.24+g*1.84+.64*a
-        const x=.08+1.76*cos(arc)+.32*c, z=-2.47+.38*sin(arc)-.63*f
-        const floor=world.shoreFloor?.(x,z) ?? 13.5
-        dummy.position.set(x,-Math.min(8.72+g*.61,floor-1.08)+.167*sin(2.2*arc),z)
-        dummy.rotation.set(.07*sin(t+a),Math.atan2(.38*cos(arc),1.76*sin(arc)),.09*sin(t+e))
-        dummy.scale.setScalar(.173+.124*e)
-      }
-      if (feature === 'lighthouse') {
-        // Small fish over the sand, well outside the camera orbit.
-        dummy.scale.setScalar(.09 + .115 * f)
-        if (world.shoreFloor) dummy.position.y = Math.max(dummy.position.y, .85 - world.shoreFloor(x, z))
-      }
-      if (tank) {
-        const angle = phase + t * 0.082 + a * 0.95 + g * 0.7,
-          radius = 3.6 + 1.48 * b
-        dummy.position.set(
-          radius * cos(angle),
-          -1.95 - 1.4 * g - 1.1 * c + 0.42 * sin(t * 0.53 + a * 4),
-          radius * sin(angle),
-        )
-        dummy.rotation.set(0, Math.PI / 2 - angle, 0.09 * cos(c * 6 + t))
-        dummy.scale.setScalar(0.25 + e * 0.27)
-      }
-      dummy.updateMatrix()
-      school.setMatrixAt(i, dummy.matrix)
-    }
-    school.instanceMatrix.needsUpdate = true
-  }
 }
 export function releaseTree(scene, retained = null) {
   const geo = new Set<T.BufferGeometry>(),
@@ -810,8 +614,9 @@ export class DiveScene {
       // outside it until the reaching elbow has passed the cable.
       const immersionTurn = up && d.e.style === 'pull' && !reverse
       const bow = sin(PI * (immersionTurn ? smooth(atTurn / 1.92) : u))
+      const immersionRoll = immersionTurn && d.tag ? smooth((atTurn - .06) / .74) * (1 - smooth((atTurn - .94) / .77)) : 0
       const clearance = immersionTurn ? .103 * sin(PI * smooth(atTurn / .68)) +
-        .146 * sin(PI * smooth((atTurn - .65) / 1.27)) : 0
+        .113 * sin(PI * smooth((atTurn - .65) / 1.27)) - .073 * immersionRoll : 0
       const near = up ? smooth(1 - d.d / 4.6) * smooth(atTurn / 1.45) : 0
       const outside = Math.max(air, near)
       // Approach the tag beside the line, before the trailing fins
@@ -901,6 +706,15 @@ export class DiveScene {
       const align = d.e.style === 'mono' && !d.drift
         ? smooth((d.d - 1.6) / 2.8) * (1 - square) * straight * (1 - outside) : 0
       let heading = .012 * air - .19 * settle - hips
+      if (immersionRoll) {
+        // Roll the chest onto the left hand and let the hips travel
+        // around that fixed grip. Unwind as the hand lets go.
+        pose.coil += 1.08 * immersionRoll
+        heading -= .23 * immersionRoll
+        root.position.z -= .18 * immersionRoll
+        root.position.y = mix(root.position.y, -d.target - .24,
+          smooth((atTurn - .27) / .57) * (1 - smooth((atTurn - 1.02) / .69)))
+      }
       if (reverse) {
         // Lead with the near shoulder, then send the pelvis past the
         // stationary grip. Keep the long fin outboard as it follows.
@@ -916,7 +730,7 @@ export class DiveScene {
       }
       if (up) {
         if (pullingOff) pose.lineHold = Math.max(plant, pose.reach)
-        pose.glance = -.34 * settle
+        pose.glance -= .34 * settle
         pose.arrival = near
       }
       // Lead the pivot with the shoulder and bank the trailing wing
@@ -954,13 +768,25 @@ export class DiveScene {
       root.position.x += slide*sin(root.rotation.y)
       root.rotation.x -= angle
     }
+    if (up && d.tag && d.e.style === 'pull' && atTurn < 1.48) {
+      // The tag hand comes away first. Keep the other hand wrapped
+      // around the same station while the elbow circles the cable.
+      const swing = smooth((atTurn - .24) / .85)
+      const inverse = root.quaternion.clone().invert()
+      pose.lineHold = 1 - smooth((atTurn - .90) / .58)
+      pose.brace = root.worldToLocal(this.diveLine.sample(d.target + .44, V()).add(this.lineGroup.position))
+      pose.braceAxis = V(0, -1, 0).applyQuaternion(inverse)
+      const angle = .735 - .79 * swing - .25 * sin(PI * smooth(atTurn / .72))
+      pose.pivotPalm = V(-cos(angle), 0, -sin(angle)).applyQuaternion(inverse)
+      pose.pivotPole = V(.73, -.285, .25).lerp(V(.74 - swing, -.04, -.88).applyQuaternion(inverse), smooth(atTurn / .24))
+    }
     if (!pool && pose.reach > 0) {
       // Approach with the fingers just above the orange tab. Stay registered
       // to it during a wait at the plate, including the idle torso motion.
       const contact = V(0, -d.d + tabHeight, tabDepth)
       contact.add(V(0, 0.055, 0).applyQuaternion(tabTilt))
       pose.tab = root.worldToLocal(contact)
-      if (!d.sled) {
+      if (!d.sled && !pose.brace) {
         // The line passes through the curled fingers. Register a station
         // in world space so bobbing and compression can't slide the grip.
         const gap = Math.max(0, d.target - d.d)
@@ -1089,8 +915,9 @@ export class DiveScene {
         const coming = smooth((meeting + 5 - depth) / 7)
         // Roll the safety swimmer face-down alongside the tube, clear
         // of the departing blade. Ease out if the player turns early.
+        const sinceTurn = atTurn + (surface ? d.surfaceTime + (d.presentation || 0) : 0)
         const leaving = up && d.best <= meeting + 5
-          ? 1 - smooth(atTurn / (1.32 + d.best * .62))
+          ? 1 - smooth(sinceTurn / (1.32 + d.best * .62))
           : 0
         const tread = up ? Math.max(air, leaving) : 1
         const watch = !ready && !surface
@@ -1101,16 +928,23 @@ export class DiveScene {
         // a swimmer who has moved away, without spinning at the rear seam.
         const standing = tread * (1 - watch)
         const sweep = t * 2.17 + .48 * sin(.81 * t)
-        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77)
-        const fore = mix(-.72 + .07 * cos(t), -.97, tread) - .82 * watch + .043 * standing * sin(t * .94 - .53)
+        // Reach the far side of the tube before crossing toward the
+        // diver. Track the last metres by position so a replay seek or
+        // a shallow reversal cannot start the approach a second time.
+        const released = up ? smooth(sinceTurn / 3.6) : 0
+        const shelter = smooth((5 - depth) / 4) * released
+        const join = smooth((3.3 - depth) / 3.3) * released
+        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join
+        const fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
+          -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53)
         const floatY = -.486 + pacificSwell(d.site, side, fore, t) + .019 * sin(t * 1.9)
         const dx = root.position.x - side, dz = root.position.z - fore
-        const yaw = 1.08 - .32 * watch + standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
+        const yaw = 1.08 - .32 * watch - .45 * join + standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
         const focus = Math.hypot(dx, dz) + .001
         const facing = (dx * sin(yaw) + dz * cos(yaw)) / focus
         const follow = (dx * cos(yaw) - dz * sin(yaw)) / focus * smooth((facing + .63) / 1.2)
         const check = ready ? smooth((sin(t * .73 + .46 * sin(.36 * t) - 2.8) - .54) / .42) : 0
-        s.root.position.set(side, mix(-depth - .15 + (1 - coming) * 8, floatY, tread) - .076 * watch, fore)
+        s.root.position.set(side, mix(-depth + .15 + (1 - coming) * 8, floatY, tread) - .076 * watch, fore)
         s.root.rotation.set(.036 + watch * (.77 + .035 * sin(t * 1.47)) + .029 * standing * cos(sweep),
           yaw, .04 + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
         s.animate({
@@ -1124,7 +958,7 @@ export class DiveScene {
           glance: standing * (mix(1.04 * follow, -.18, check) + .039 * sin(1.32 * t)) + (1 - tread) * .36 * follow,
           tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)),
           balance: standing,
-          acknowledge: pose.voice,
+          acknowledge: pose.finish?.acknowledged ?? 0,
           pose: up ? Math.max(tread, smooth(1 - depth / 3.2)) : tread,
           breath: 0.34 * tread * sin(t * 1.28),
         })

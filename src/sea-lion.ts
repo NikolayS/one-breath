@@ -164,6 +164,7 @@ function build(low, seal) {
 }
 const stroke = `
   uniform float t;
+  uniform vec2 gaze;
   attribute vec2 flipper;
   attribute vec3 coat;
   varying vec3 P,N,dye,local;
@@ -222,6 +223,14 @@ const stroke = `
       p.z+=side*.043*span*sin(t*1.21+span);
     }
     #endif
+    // Follow the swimmer with the eyes and muzzle, leaving the forebody
+    // on its swimming track. Weights soften the bend down the neck.
+    float attention=smoothstep(.27,.7,position.x);
+    mat2 glanceSide=turn(gaze.x*attention), glanceUp=turn(gaze.y*attention);
+    p.x-=.29;
+    p.xz=glanceSide*p.xz;n.xz=glanceSide*n.xz;
+    p.xy=glanceUp*p.xy;n.xy=glanceUp*n.xy;
+    p.x+=.29;
     P=(modelMatrix*vec4(p,1.)).xyz;
     N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
     dye=coat;
@@ -301,10 +310,11 @@ export const seaLion = (w) => swim(w, false)
 export const harborSeal = (w) => swim(w, true)
 
 function swim(w, seal) {
+  const look = V(), gaze = new T.Vector2(), inverse = new T.Quaternion()
   const animal = new T.Mesh(
     build(w.low, seal),
     new T.ShaderMaterial({
-      uniforms: w.sea.u,
+      uniforms: { ...w.sea.u, gaze: { value: gaze } },
       defines: seal ? { HARBOR_SEAL: 1 } : {},
       vertexShader: stroke,
       fragmentShader: wetCoat,
@@ -315,12 +325,15 @@ function swim(w, seal) {
   w.scene.add(animal)
   const forward = V()
   const step = (t, p) => {
-    if (seal) {
-      const u = (t - 0.15 * sin(0.83 * t)) / 36
-      return reefPass.getPoint(u - Math.floor(u), p)
-    }
-    const u = (t - 0.083 * sin((t * 0.392 + 0.69) * tau)) / 32
-    return track.getPoint(u - Math.floor(u), p)
+    const u = seal ? (t - .15*sin(.83*t))/36 : (t - .083*sin((t*.392 + .69)*tau))/32
+    const course = seal ? reefPass : track
+    course.getPoint(u - Math.floor(u), p)
+    // A second pass crosses a slightly different patch of kelp or reef.
+    const spread = (.16 + .16*sin(.257*t)) / Math.hypot(p.x, p.z + .49)
+    p.x += p.x*spread
+    p.z += (p.z + .49)*spread
+    p.y += .117*cos(.342*t)
+    return p
   }
   return (t, d) => {
     const here = step(t, animal.position)
@@ -334,5 +347,12 @@ function swim(w, seal) {
       Math.asin(forward.y),
       'YZX',
     )
+    if (w.player) look.copy(w.player.root.position)
+    else look.set(0, -d, -.49)
+    look.sub(here).applyQuaternion(inverse.copy(animal.quaternion).invert())
+    const distance = look.length()
+    look.normalize()
+    const attention = T.MathUtils.smoothstep(6.4 - distance, 0, 4.3) * T.MathUtils.smoothstep(look.x, -.84, -.04)
+    gaze.set(look.z * .62, look.y * .41).multiplyScalar(attention)
   }
 }
