@@ -219,9 +219,20 @@ The old animation applied nearly the same displacement to both spans for every c
 
 All 70 Bun suites, type checking, the production build, bundle parity and the 115-asset offline check passed. A muted 390 × 800 run followed the [10 m Angelita link](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10) from preparation into the first two pulls. The prior release `6baa95f` matched the game and guide HTML, CSS and scripts on GitHub Pages.
 
+### 10:37 Pacific · Reviewing the turn in landscape
+
+The 80 m Dean’s replay previously hid the tag behind a full-width control bar at 884 × 455. The controls now sit at lower left, or lower right in broadcast to leave room for the scoreboard. The position slider is shorter in this layout. Portrait, technique comparison and taller displays keep the existing timeline.
+
+* Inspected the actual CWT and FIM turn, pivot and return to the surface in muted Chromium. In the default 884 × 455 view the panel ends at x = 340 px and the plate starts near x = 462 px.
+* Independent review flagged the longer pool label at 568 × 320. At quarter speed, “Midpoint” pushed the controls 6 px beyond the broadcast panel. Pool replays now have a low horizontal timeline, with no overflow and the fins visible in both views.
+* Run `bun qa/replay-layout.ts` after building with Playwright available. It passed five landscape sizes from 568 × 320 to 1024 × 648 and a 390 × 709 portrait screen. It checks the central view, clipping and tap targets, including the widest speed label, the turn, the surface and the pool midpoint.
+* All 70 Bun suites, TypeScript checks, production build, bundle parity and the 115-asset offline check passed. The FIM release `56cc1e5` matched the game and guide HTML, styles and scripts on GitHub Pages.
+
 ### Next checks
 
-1. Keep the hand and plate clear of the replay controls at 884 × 455. Check an [80 m turn at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA). Review whether feedback sends the player to a meaningful moment in their own dive.
+Continue autonomous testing and improvement until 14:32 Pacific on 22 December. Reserve 13:52 onward for the release and regression checks. Use the following priorities for the remaining passes.
+
+1. Review whether feedback sends the player to a meaningful moment in their own dive. The current descent comparison in [debrief.ts](src/debrief.ts) always seeks to zero, and [the results button](src/app.ts) only plays the newest log. Check older logs with playable films and find the part of the dive that accounts for the difference between two matching setups. Compare an early turn, a long coast and an interrupted descent against the [80 m turn at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA). Recheck FIM input, rope and audio timing in the player's own replay.
 2. Inspect seams, sky and apparent distances at La Jolla and Dahab. Check how the underwater scenery lines up with the land above, including the jungle basins.
 3. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Inspect the straight upper edge of the reef on the way back to the buoy at Dahab.
 4. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

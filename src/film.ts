@@ -462,7 +462,7 @@ export function playFilm(host, state, log, done, bindSound) {
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
       icon('close') +
-      '</button></div></div><div class="scrub">' +
+      '</button></div></div><div class="scrub' + (study ? '' : s.pool ? ' laneTransport' : ' transport') + '">' +
       (study ? '<div class="formChoices" role="group" aria-label="Compare technique">' +
         ['Beginner', 'You · ' + Math.round(study.form * 100) + '%', 'Expert'].map((label, i) =>
           '<button data-form="' + i + '" aria-pressed="' + (i === 1) + '">' + label + '</button>').join('') +
