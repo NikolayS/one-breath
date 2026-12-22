@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { cleanLog, readBackup, writeBackup } from '../src/backup.ts'
 import { adoptProgress, damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
 import { applyRestore, planRestore } from '../src/restore.ts'
@@ -45,7 +46,7 @@ for (const code of Object.keys(events)) {
     glide: 0, coast: d.strokes?.result(d) ?? undefined, eq: d.eqCount, blackout: d.blackout, intervention: d.intervention,
     mouthfill: d.fillTime ?? undefined, fillDepth: d.fillDepth ?? undefined, trace: d.trace,
     cost: { time: d.timeCost, work: d.strokeCost }, splits: d.splits, reason: d.reason, mode: 'Training',
-    pb: true, bonus: 0, assist: true, medal: 'Gold · Depth Cup · +400', stamp: true,
+    pb: true, bonus: 0, assist: true, headTorch: false, medal: 'Gold · Depth Cup · +400', stamp: true,
   }
   log.legs = legTimes(log) || undefined
   log.training = settleTraining(player.training, log, limits)
@@ -71,6 +72,16 @@ const settled = extendKit(restoreProfile(fresh(), back.profile))
 assert.equal(settled.credits, player.credits)
 assert.deepEqual(settled.training, json(player.training))
 console.log('PASS · Backup round trip for ' + player.logs.length + ' disciplines, gear, training and photos')
+
+// A setting or dive field added later would vanish from backups unnoticed.
+const settings = readBackup(writeBackup({ ...fresh(), race: 'Solo' }, () => '')).profile
+for (const k of Object.keys(fresh())) assert(k in settings, 'Backups drop the setting ' + k)
+const recorded = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8').match(/const logData = \{\n([\s\S]*?)\n  \}\n/)[1]
+const fields = [...recorded.matchAll(/^    (\w+)[:,]/gm)].map(m => m[1])
+const source = readFileSync(new URL('../src/backup.ts', import.meta.url), 'utf8')
+assert(fields.length > 30)
+for (const k of fields) assert(new RegExp('\\b' + k + '\\b').test(source), 'Backups drop the dive field ' + k)
+console.log('PASS · Backups cover every setting and ' + fields.length + ' recorded dive fields')
 
 // Files are shared between people. No markup may reach the page, in any
 // field, and a malformed dive must be left out instead of breaking the log.

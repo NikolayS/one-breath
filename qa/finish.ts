@@ -77,3 +77,63 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
   }
 }
 console.log(frames, 'finish frames · breathing, signal timing, backward seek and escort framing')
+
+// Sample the moving blades, forearms and the two faces during the
+// approach, including a short dive where the escort starts at the buoy.
+const { safety, player, camera } = scene
+const width = 390, height = 679
+scene.w = scene.host.clientWidth = width
+scene.h = scene.host.clientHeight = height
+camera.aspect = width / height
+camera.updateProjectionMatrix()
+let watched = 0, paired = 0, below = 0, finGap = Infinity, hands = Infinity, margin = Infinity
+const pixel = V(width / 2, height / 2, 0)
+const point = V()
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [10, 30]) {
+  const id = target === 30 ? 1 : code === 'FIM' ? 2 : 0
+  const d = scene.dive = new Dive({ code, site: sites[id], target })
+  const film = demo(code, id, target)
+  const movie = timeline(film)
+  const start = film.film.find(row => row[6] === 2)[0] / 1000
+  for (let i = 0; start + i / 24 < movie.finish; i++) {
+    const t = start + i / 24
+    movie.sample(d, t)
+    scene.time = t + 3
+    scene.render(0)
+    if (!safety.root.visible) continue
+    camera.updateMatrixWorld()
+    const swimmer = head(player), guard = head(safety)
+    const projected = swimmer.clone().project(camera).multiply(pixel)
+    // Compare the two open hands with the opposing forearms, including
+    // the near hand at the end of a no-fins sweep.
+    for (const arm of player.arms) {
+      const a = player.root.localToWorld(arm.b.clone())
+      const b = player.root.localToWorld(arm.fingers[2][2].pos.clone())
+      for (const support of safety.arms) {
+        const finger = safety.root.localToWorld(support.fingers[2][2].pos.clone())
+        for (let j = 0; j <= 10; j++) hands = Math.min(hands, finger.distanceTo(point.lerpVectors(a, b, j / 10)))
+      }
+    }
+    if (d.d > 7.2 || d.d < .93) continue
+    const gaze = safety.head.getWorldDirection(V())
+    if (gaze.dot(swimmer.clone().sub(guard).normalize()) > .94) watched++
+    paired++
+    for (const leg of safety.legs) {
+      const blade = leg.blade.object
+      blade.updateWorldMatrix(true, false)
+      const pos = blade.geometry.attributes.position
+      for (let j = 0; j < pos.count; j += 6) {
+        point.fromBufferAttribute(pos, j).applyMatrix4(blade.matrixWorld).project(camera).multiply(pixel)
+        finGap = Math.min(finGap, point.distanceTo(projected))
+      }
+    }
+    if (d.d < 6) margin = Math.min(margin, (1 - Math.abs(guard.clone().project(camera).x)) * width / 2)
+    if (d.d > 1.12) continue
+    below++
+    assert(guard.y < -.12 && player.arms[0].end.getWorldPosition(point).y < -.05,
+      code + ' escort or wrist emerged before the swimmer')
+  }
+}
+console.log('Escort', { paired, watched, below, finGap, hands, margin })
+assert(below >= 12 && paired > 600 && watched / paired > .85)
+assert(finGap > 45 && margin > 32 && hands > .1, 'Escort overlaps the swimmer or the frame edge')

@@ -30,6 +30,13 @@ export class Film {
       (prev[16] ?? null) === (d.plantDepth == null ? null : Math.round(d.plantDepth * 1000)) &&
       prev[6] === p &&
       prev[9] === Math.round(d.turnAt * 100) &&
+      // Keep the two changes in tempo around a no-fins glide. Blending
+      // straight across either one accelerates the wrist on playback.
+      (d.code !== 'CNF' || (
+        Math.floor(prev[5] / 100) === Math.floor(phase) &&
+        (prev[5] % 100 < 81) === (phase % 1 < .81) &&
+        (!d.trimKick || time - prev[0] < 55)
+      )) &&
       (!d.earlyTurn || time - prev[0] < 62) &&
       prev[8] === Math.round(d.lastEq * 100) &&
       (time - prev[0] < 195 || p === 6)
@@ -41,7 +48,7 @@ export class Film {
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
       Math.round((d.phase === 'protocol' ? d.finalDrive : d.armDrive ?? d.drive) * 100),
-      Math.round(phase * 100),
+      d.code === 'CNF' ? Math.round(phase * 1000) / 10 : Math.round(phase * 100),
       p,
       d.laps,
       Math.round(d.lastEq * 100),
@@ -110,7 +117,11 @@ export function inspect(s, frames, second) {
   if (a[6] === 3 && b[6] === 3) s.drive = laneDrive(frames, lo, hi, frac) / 100
   s.armDrive = undefined
   s.finalDrive = s.drive
-  s.cycle = s.filmPhase = at(5) / 100
+  // A second correction jumps directly from glide to heel recovery.
+  // Finish the old glide without replaying the skipped pull in between.
+  const trim = s.code === 'CNF' && a[6] === 0 && b[6] === 0 &&
+    b[15] >= 94 && b[5] - a[5] > 26 && frac < 1
+  s.cycle = s.filmPhase = trim ? mix(a[5] / 100, Math.ceil(a[5] / 100), frac) : at(5) / 100
   s.freefall = mix(a[15] || 0, b[15] || 0, frac) / 100
   if (f[16] != null) s.plantDepth = f[16] / 1000
   else if (s.e.style === 'pull') {
@@ -382,7 +393,8 @@ export function playFilm(host, state, log, done, bindSound) {
     system: log.system,
   })
   const viewMode = log.broadcast ? 3 : log.finishPreview && s.pool ? 1 : 0
-  const copy = { ...state, lighting: log.lighting || state.lighting, view: viewMode }
+  const copy = { ...state, lighting: log.lighting || state.lighting,
+    headTorch: log.headTorch ?? (log.preview ? state.headTorch : true), view: viewMode }
   const study = log.study
   const track = timeline(log)
   const { finish, sample, effects } = track

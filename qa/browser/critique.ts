@@ -7,7 +7,8 @@ import { SurfaceSwim } from '../../src/drift.ts'
 import { fresh, loadout, gear } from '../../src/equipment.ts'
 import { studies } from '../../src/field-study.ts'
 import { fieldNote } from '../../src/archive.ts'
-import { demo, timeline, ascentDemo } from '../../src/film.ts'
+import { demo, timeline, ascentDemo, Film } from '../../src/film.ts'
+import { strokeControl } from '../../src/glide.ts'
 
 type SelectName = 'site' | 'code' | 'mode' | 'system' | 'view' | 'light'
 const controls = document.forms[0].elements as HTMLFormControlsCollection &
@@ -20,7 +21,7 @@ const dialog = document.querySelector('dialog')
 const params = new URLSearchParams(location.search)
 for (const site of sites) controls.site.add(new Option(site.name, String(site.id)))
 for (const code of Object.keys(events)) controls.code.add(new Option(code, code))
-const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Window', 'Kick', 'Plate', 'Early', 'Tag grip', 'Early grip', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Rise', 'Arch']
+const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Ride', 'Dome', 'Window', 'Kick', 'Correction', 'Plate', 'Early', 'Tag grip', 'Early grip', 'Release', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Escort', 'Rise', 'Arch']
 const swimming = ['Swim', 'Bank', 'Rim', 'Reverse', 'Tread']
 for (const mode of [...modes, ...swimming]) controls.mode.add(new Option(mode, mode))
 const select = (key: SelectName, fallback: string | number) => {
@@ -30,7 +31,7 @@ const select = (key: SelectName, fallback: string | number) => {
 }
 const mode = select('mode', 'Coast')
 const grip = mode === 'Tag grip' || mode === 'Early grip'
-const reverse = mode === 'Early' || mode === 'Early grip'
+const reverse = mode === 'Early' || mode === 'Early grip' || mode === 'Release'
 const arch = mode === 'Arch'
 if (arch) controls.site.value = '1'
 else select('site', 9)
@@ -103,6 +104,24 @@ const log = ['Ascent', 'Lanyard'].includes(mode) && ['CWT', 'CWTB', 'CNF', 'FIM'
   : demo(code, site.id, target, perks, system, undefined, delay, 0,
     reverse ? Math.min(target - 1, Number(params.get('at')) || .55 * target) : undefined)
 const dive = new Dive({ code, site, target, perks: log.kit, breath: log.breath, system })
+let correction = 0
+if (mode === 'Correction' && code === 'CNF') {
+  const d = new Dive({ code, site, target, perks, system, assist: true })
+  const control = strokeControl(d)
+  const film = new Film()
+  d.start()
+  for (let i = 0; i < 90 * 60 && !d.finished; i++) {
+    if (!correction && d.canTrimKick) {
+      correction = d.t
+      control.press(d)
+    }
+    control.tick(d, 1 / 90, !correction && d.d < 16)
+    film.take(d, d.cycle)
+    if (correction && d.t > correction + 2.4) break
+  }
+  if (!correction) throw Error('Select CNF and at least 30 m for a freefall correction.')
+  log.film = film.frames
+}
 const movie = timeline(log)
 const plate =
   (log.film.find((row) => row[6] === 1 || row[6] === 2 || row[6] === 4)?.[0] ?? movie.finish * 1000) /
@@ -112,6 +131,10 @@ const samples = {
   'Tag grip': i => turn + [-.15, .12, .41, .71, .89, .93, .98, 1.03, 1.1][i],
   'Early grip': i => (log.film.find(row => row[9] > 0)?.[9] / 100 || turn) +
     [.29, .36, .42, .51, .61, .71, .76, .81, .86][i],
+  Release: i => (log.film.find(row => row[9] > 0)?.[9] / 100 || turn) +
+    [.68, .75, .8, .845, .89, .935, .98, 1.05, 1.15][i],
+  Escort: i => log.film.find(r => r[0] > turn * 1000 &&
+    r[1] <= [700, 610, 520, 430, 340, 260, 180, 105, 50][i])?.[0] / 1000 || movie.finish,
   Wall: i => (log.film.find(row => row[7] === 1)?.[0] / 1000 || plate) +
     [-1.36, -.12, .19, .39, .59, .82, 1.03, 1.31, 1.84][i],
   Early: i => (log.film.find(row => row[9] > 0)?.[9] / 100 || turn) +
@@ -128,6 +151,8 @@ const samples = {
   Joins: (i) => [-110, -92, -75, 75, 92, 110, -180, -1, 180][i],
   Arm: (i) => [0, 25, 52, 78, 105, 155, 205, -65, -27][i],
   Entry: (i) => [0, 0.25, 0.48, 0.68, 0.86, 1.09, 1.35, 1.65, 2.04][i],
+  Ride: (i) => [1.1, 1.36, 1.52, 1.68, 1.8, 1.96, 2.23, 2.78, 3.48][i],
+  Correction: (i) => correction + [-.2, .21, .39, .54, .67, .81, .98, 1.24, 1.68][i],
   Dome: (i) => 0.48 + i * 0.035,
   Window: i => movie.finish - [2.7, 5.5, 10][Math.floor(i / 3)],
   Kick: (i) => 3.5 + (event.period * i) / 8,
@@ -164,7 +189,7 @@ async function render() {
   try {
     await loaded
     // A fixed side elevation distinguishes actual articulation from camera motion.
-    const height = grip ? .32 : mode === 'Swim' ? 2.1 : phone ? 5.7 : 3.6
+    const height = grip ? .32 : mode === 'Release' ? 1.9 : mode === 'Swim' ? 2.1 : phone ? 5.7 : 3.6
     const width = height * world.camera.aspect
     const camera = new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.01, 20)
     camera.layers.set(6)

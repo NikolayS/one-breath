@@ -99,8 +99,11 @@ export function restingCroc(world) {
     }
   }
   batch(bank, sea).material.defines.WINDFALL = 1
-  const g = group(bank, 0, 0.126, 0)
-  g.rotation.y = 0.16
+  // Centre the jaw on the crest of the curved trunk. Turning the head
+  // across the trunk leaves daylight under the tip of the snout.
+  const g = group(bank, 0, 0.139, .011)
+  g.rotation.y = -.038
+  g.rotation.z = -.041
   const hide = sea.mat(0x55593a, 0.36),
     dark = sea.mat(0x313927, 0.32),
     belly = sea.mat(0xa9a172, 0.26),

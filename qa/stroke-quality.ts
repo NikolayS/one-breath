@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
-import { Group } from 'three'
+import { Mesh } from 'three'
 import { cameraScene } from './camera-scene.ts'
 import { Dive, events } from '../src/engine.ts'
 import { SurfaceSwim } from '../src/drift.ts'
 import { demo, timeline } from '../src/film.ts'
-import { V } from '../src/ocean.ts'
+import { Sea, V } from '../src/ocean.ts'
+import { sledRig } from '../src/sled.ts'
 import { sites } from '../src/world.ts'
+import { skin } from './skin.ts'
 
 function swimmer(code: string) {
   const pool = events[code].pool
@@ -126,28 +128,67 @@ for (const code of ['DYN', 'DYNB', 'DNF', 'STA']) {
   pose(at + 2)
   assert.deepEqual(pose(mid), flex, code + ' changed on backwards seek')
 }
-// The line moves under the sled. Check the actual hand bones against
-// the prop in its own coordinates away from turns and equalizations.
+// The load waits below the float. Both hands need to register on it
+// during the launch as well as at cruising speed.
+let gripGap = Infinity, stoneGap = Infinity, parked = 0
 for (const code of ['VWT', 'NLT', 'SKA']) {
   const clip = { clip: 1 }
   const d = new Dive({ code, site: sites[0], target: 30, perks: clip })
   const w = cameraScene(0, d.gear)
   w.dive = d
-  const sled = new Group()
-  Object.assign(w, { sled })
-  w.lineGroup.add(sled)
+  const sea = Object.assign(Object.create(Sea.prototype), { mats: new Map(), u: {} })
+  const { sled, bag } = sledRig(w.lineGroup, sea, code)
+  Object.assign(w, { sled, bag })
+  let draws = 0
+  sled.traverse(part => {
+    if (!(part instanceof Mesh)) return
+    draws++
+    const points = part.geometry.attributes.position.array
+    assert(points.length && points.every(Number.isFinite))
+  })
+  assert.equal(draws, code === 'NLT' ? 2 : 1)
   const log = demo(code, 0, 30, clip)
   const movie = timeline(log)
   const turn = log.film.find(row => row[6] === 2)[0] / 1000
-  for (const t of [8, 9, turn + 6]) {
+  const { suit, root } = w.player
+  const { joints } = suit.mesh.geometry.attributes
+  const hands = Array.from({length: joints.count}, (_, i) => i)
+    .filter(i => suit.list[joints.getX(i)].name.includes('Hand'))
+  for (const t of [.3, .9, 1.4, 1.8, 1.94, 2.36, 3.1, 8, 9, turn + 6]) {
     movie.sample(d, t)
     w.time = t
     w.render(0)
+    if (t < 1.7) {
+      assert(Math.abs(sled.position.y + 3.39) < .01, code + ' left before the hands reached it')
+      parked++
+      continue
+    }
+    if (!d.up || code === 'NLT') {
+      // A knuckle can sit in the right place while fingers pass
+      // through the steel. Check the deformed skin on each grip.
+      const vertices = skin(suit, hands)
+      const gap = [Infinity, Infinity]
+      for (let j = 0; j < vertices.length; j += 3) {
+        const p = sled.worldToLocal(root.localToWorld(V().fromArray(vertices, j)))
+        const slot = +(p.x > 0)
+        if (code === 'SKA')
+          gap[slot] = Math.min(gap[slot], .054 * (Math.hypot(p.x / .22, p.y / .054, p.z / .32) - 1))
+        else if (Math.abs(Math.abs(p.x) - .22) < .09)
+          gap[slot] = Math.min(gap[slot], Math.hypot(p.y - .22, p.z) - .021)
+      }
+      if (code === 'SKA') stoneGap = Math.min(stoneGap, ...gap)
+      else gripGap = Math.min(gripGap, ...gap)
+      assert(gap.every(g => g > -.003 && g < .005), code + ' grip gap at ' + t + ' s ' + gap)
+    }
     for (const arm of w.player.arms) {
       const joint = arm.fingers[2][1].pos
       const v = sled.worldToLocal(w.player.root.localToWorld(joint.clone()))
       if (code === 'VWT' && d.up) {
         assert(v.y > 2, 'Sled followed the swimmer')
+      } else if (code === 'SKA' && d.up) {
+        const axis = w.diveLine.sample(-sled.position.y - v.y, V()).sub(sled.position)
+        assert(Math.abs(v.y - (arm.side < 0 ? 1.33 : 1.50)) < .01 &&
+          Math.hypot(v.x - axis.x, v.z - axis.z) < .055, 'Lost the rope above the stone')
       } else if (code === 'SKA') {
         const rim = .22 * Math.sqrt(1 - (v.y / .054) ** 2 - (v.z / .32) ** 2)
         const gap = v.x * arm.side - rim
@@ -159,5 +200,142 @@ for (const code of ['VWT', 'NLT', 'SKA']) {
       }
     }
   }
+  // Seek back through inflation. The bag stays attached and the
+  // returned equipment comes to rest beneath the buoy.
+  for (const age of [2.5, 1.2, .1, 1.2, 2.5, movie.finish - turn]) {
+    movie.sample(d, turn + age)
+    w.time = turn + age
+    w.render(0)
+    assert(sled.position.y <= -3.389)
+    if (!bag) continue
+    assert.equal(bag.parent, sled)
+    if (age === 2.5) assert(bag.scale.x > .98)
+    else if (age === 1.2) assert(bag.scale.x > .25 && bag.scale.x < bag.scale.y)
+    else assert(bag.scale.x < .21)
+  }
 }
+console.log('Sled launch', { parked, gripGap, stoneGap })
+
+// Once the teammate hauls, both feet support the diver while the
+// hands close separately on the rope. A delayed haul used to let the
+// wrist tether drag the whole body through the stationary slab.
+let wire = Infinity, sole = 0, grip = 0, planted = 0
+for (const [delay, early] of [[0, 0], [7, 0], [0, 16]]) {
+  const perks = { clip: 1 }
+  const w = cameraScene(0, perks)
+  const d = w.dive = new Dive({ code: 'SKA', site: sites[1], target: 30, perks })
+  const sea = Object.assign(Object.create(Sea.prototype), { mats: new Map(), u: {} })
+  const { sled } = sledRig(w.lineGroup, sea, 'SKA')
+  w.sled = sled
+  const log = demo('SKA', 1, 30, perks, 'AIDA', undefined, delay, 0, early)
+  const movie = timeline(log)
+  const turn = log.film.find(row => row[9] > 0)[9] / 100
+  assert(log.film.every(row => row[1] <= 3000))
+  const { suit, root, arms } = w.player
+  const { joints } = suit.mesh.geometry.attributes
+  const names = Array.from({ length: joints.count }, (_, i) => suit.list[joints.getX(i)].name)
+  const ids = names.flatMap((name, i) => /Foot|Toe|Hand|Leg/.test(name) ? [i] : [])
+  const slots = ids.map(i => +names[i].startsWith('Left'))
+  const hand = ids.map(i => names[i].includes('Hand'))
+  const vertices = new Float32Array(ids.length * 3)
+  const p = V(), axis = V()
+  const previous = arms.map(() => V())
+  let last = -1, checks = 0, held = false
+  function check(t: number) {
+    movie.sample(d, t)
+    w.time = t
+    w.render(0)
+    const age = t - turn
+    const seated = age >= 2.4 && d.d > 4.7
+    sled.updateWorldMatrix(true, false)
+    const local = sled.matrixWorld.clone().invert().multiply(root.matrixWorld)
+    const feet = [Infinity, Infinity, Infinity, Infinity], hands = [Infinity, Infinity]
+    for (const [i, arm] of arms.entries()) {
+      root.localToWorld(p.copy(arm.b))
+      if (age > 0 && Math.abs(t - last - 1 / 60) < .0001)
+        assert(p.distanceTo(previous[i]) < .115, 'Elbow jumped at ' + age)
+      previous[i].copy(p)
+    }
+    last = t
+    skin(suit, ids, vertices)
+    for (let j = 0; j < ids.length; j++) {
+      p.fromArray(vertices, 3 * j).applyMatrix4(local)
+      w.diveLine.sample(-sled.position.y - p.y, axis).sub(sled.position)
+      const distance = Math.hypot(p.x - axis.x, p.z - axis.z)
+      const side = slots[j]
+      if (hand[j]) {
+        hands[side] = Math.min(hands[side], distance)
+        continue
+      }
+      wire = Math.min(wire, distance)
+      if (age < .95) continue
+      const r = Math.hypot(p.x / .22, p.z / .32)
+      if (r >= 1) continue
+      const h = Math.sqrt(1 - r * r)
+      const slot = side + (p.z < -.087 ? 0 : 2)
+      feet[slot] = Math.min(feet[slot], p.y - h * (.054 - .011 * h ** 4))
+    }
+    assert(wire > .025 && Math.min(...feet) > -.003, 'Leg crossed rope or slab at ' + t)
+    if (age > 1.3) assert(Math.min(...hands) > .0075, 'Hand crossed the rope at ' + t)
+    if (!seated) return
+    if (delay && age > 6 && age < 7) held ||= d.atBottomStop
+    assert(Math.abs(root.position.y + d.d) < .025, 'Stone and depth gauge disagree')
+    sole = Math.max(sole, ...feet.map(Math.abs))
+    grip = Math.max(grip, ...hands.map(r => Math.abs(r - .0105)))
+    assert(sole < .003 && grip < .002, 'Lost contact on the team haul at ' + t)
+    checks++
+  }
+  for (let i = 26; i < 150; i++) check(i / 60)
+  for (let i = 0; i / 60 < movie.finish - turn; i++) {
+    if (i > 165 && d.d > 6 && i % 15) continue
+    check(turn + i / 60)
+  }
+  assert(checks > 40 && (!delay || held))
+  for (const age of [4, .9, 2.41, 7, 4]) check(turn + age)
+  planted += checks
+}
+console.log('Standing haul', { wire, sole, grip, planted })
+
+// The mask hand can cut through the ballast between two perfect
+// holds. Sweep the animated skin through EQ, tag, pivot and release.
+let intrusion = 0
+for (const code of ['VWT', 'NLT', 'SKA']) for (const clip of [0, 1]) {
+  const perks = { clip }
+  const w = cameraScene(0, perks)
+  const d = w.dive = new Dive({ code, site: sites[1], target: 30, perks })
+  const sea = Object.assign(Object.create(Sea.prototype), { mats: new Map(), u: {} })
+  const rig = sledRig(w.lineGroup, sea, code)
+  Object.assign(w, rig)
+  const { suit, root } = w.player
+  const { joints } = suit.mesh.geometry.attributes
+  const arm = Array.from({ length: joints.count }, (_, i) => i)
+    .filter(i => /Arm|Hand|Spine/.test(suit.list[joints.getX(i)].name))
+  const vertices = new Float32Array(arm.length * 3)
+  const movie = timeline(demo(code, 1, 30, perks))
+  const p = V()
+  for (let i = 24; i < movie.finish * 24; i++) {
+    movie.sample(d, i / 24)
+    if (d.d > 6 && d.d < 26 && (d.up || clip)) continue
+    w.time = d.t
+    w.render(0)
+    rig.sled.updateWorldMatrix(true, false)
+    const local = rig.sled.matrixWorld.clone().invert().multiply(root.matrixWorld)
+    skin(suit, arm, vertices)
+    for (let j = 0; j < vertices.length; j += 3) {
+      p.fromArray(vertices, j).applyMatrix4(local)
+      // Conservative envelopes around the slab, bar and plate stack.
+      if (code === 'SKA') {
+        intrusion = Math.max(intrusion, .054 * (1 - Math.hypot(p.x / .22, p.y / .054, p.z / .32)))
+      } else {
+        const r = Math.hypot(p.x, p.z)
+        intrusion = Math.max(intrusion,
+          Math.min(.35 - Math.abs(p.x), .021 - Math.hypot(p.y - .22, p.z)),
+          Math.min(.13 - r, .115 - Math.abs(p.y + .225)),
+          Math.min(.04 - r, .32 - Math.abs(p.y)))
+      }
+    }
+    assert(intrusion < .008, code + ' hand or arm through the load at ' + i / 24 + ' s')
+  }
+}
+console.log('Maximum overlap with the sled envelope at 24 Hz', intrusion)
 console.log('PASS · stroke timing, hand paths, fin flex, contact, rest and judge response')

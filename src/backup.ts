@@ -36,7 +36,7 @@ function rows(v: unknown, size: number, gaps = false) {
   return ok ? table as number[][] : []
 }
 
-const flags = ['pb', 'stamp', 'assist', 'blackout', 'intervention']
+const flags = ['pb', 'headTorch', 'stamp', 'assist', 'blackout', 'intervention']
 const amounts = ['points', 'credits', 'when', 'energy', 'entryReserve', 'entryLoad', 'glide', 'eq', 'bonus',
   'firstPool', 'peakDepth', 'fillDepth', 'mouthfill', 'rest', 'snorkel']
 export function cleanLog(v: unknown) {
@@ -120,7 +120,7 @@ function cleanProfile(v: Loose) {
     view: [0, 1, 2, 3].includes(v.view as number) ? v.view : undefined,
   }
   for (const k of ['rate', 'alarm', 'surveyDay']) if (finite(v[k])) optional[k] = v[k]
-  for (const k of ['sound', 'soundChosen', 'rateChosen', 'showFPS', 'paceMarker', 'assist', 'motion', 'contrast', 'archVisited'])
+  for (const k of ['sound', 'headTorch', 'soundChosen', 'rateChosen', 'showFPS', 'paceMarker', 'assist', 'motion', 'contrast', 'archVisited'])
     if (typeof v[k] === 'boolean') optional[k] = v[k]
   const site = finite(v.site) && sites[v.site], event = typeof v.code === 'string' && Object.hasOwn(events, v.code) && events[v.code]
   if (site && event && !!site.pool === !!event.pool && finite(v.target) && v.target > 0)

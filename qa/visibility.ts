@@ -5,6 +5,56 @@ import { lightMap } from '../src/ocean.ts'
 import { Horizon } from '../src/horizon.ts'
 import { lensHeight } from '../src/wave-optics.ts'
 import { sites } from '../src/world.ts'
+import { cliff } from '../src/scene.ts'
+import { cliffRimDepth, splitCliff } from '../src/reef-light.ts'
+
+// Match each split face to the original mesh in winding order. A
+// straddling boulder needs the sky even when its centre is deep.
+for (const id of [1, 2]) for (const low of [true, false]) {
+  const scene = new T.Scene()
+  const material = new T.ShaderMaterial({ side: T.DoubleSide })
+  const formation = cliff({
+    scene, low, dive: { site: sites[id], target: 40 },
+    sea: { u: {}, reefMaterial: () => material },
+  })
+  assert(formation)
+  const { wall, rocks } = formation
+  const { position: pos, normal } = wall.geometry.attributes
+  const faces = wall.geometry.index.array.slice()
+  const stones = rocks.instanceMatrix.array.slice()
+  splitCliff(wall, rocks)
+  const lip = wall.children[0] as T.Mesh
+  const fringe = rocks.children[0] as T.InstancedMesh
+  assert(lip.material === material && fringe.material === material)
+  assert(wall.material === rocks.material && wall.material.defines.SUBMERGED_REEF)
+  assert(lip.geometry.index.count + wall.geometry.index.count === faces.length)
+  let hi = 0, lo = 0
+  const p = new T.Vector3(), q = new T.Vector3()
+  for (let i = 0; i < faces.length; i += 3) {
+    const high = Math.max(pos.getY(faces[i]), pos.getY(faces[i+1]), pos.getY(faces[i+2])) > -cliffRimDepth
+    for (let j = i; j < i + 3; j++) {
+      if (!high) {
+        assert.equal(wall.geometry.index.getX(lo++), faces[j])
+        continue
+      }
+      const k = lip.geometry.index.getX(hi++)
+      assert(p.fromBufferAttribute(pos, faces[j]).equals(q.fromBufferAttribute(lip.geometry.attributes.position, k)))
+      assert(p.fromBufferAttribute(normal, faces[j]).equals(q.fromBufferAttribute(lip.geometry.attributes.normal, k)))
+    }
+  }
+  assert.equal(rocks.count + fringe.count, stones.length / 16)
+  const m = new T.Matrix4(), actual = new T.Matrix4()
+  hi = lo = 0
+  for (let j = 0; j < stones.length; j += 16) {
+    m.fromArray(stones, j)
+    const span = rocks.geometry.boundingSphere.clone().applyMatrix4(m)
+    if (span.center.y + span.radius > -cliffRimDepth) fringe.getMatrixAt(hi++, actual)
+    else rocks.getMatrixAt(lo++, actual)
+    assert(actual.equals(m))
+  }
+  assert.equal(hi, fringe.count)
+  assert.equal(lo, rocks.count)
+}
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(47, 1.46, 0.05, 150)
@@ -152,16 +202,52 @@ for (const low of [true, false]) {
   } finally {
     T.TextureLoader.prototype.load = loader
   }
-  let bakes = 0, mirrors = 0, active
+  let bakes = 0, mirrors = 0, active = null
+  const full = new T.Vector4(0, 0, 390, 812)
+  const viewport = full.clone()
+  const prepared = []
+  let interrupt = false
   world.renderer = {
     domElement: { width: 390, height: 812 },
+    getRenderTarget() { return active },
+    getViewport(out) { return out.copy(viewport) },
+    setViewport(x, y, width, height) {
+      if (x.isVector4) viewport.copy(x)
+      else viewport.set(x, y, width, height)
+    },
     setRenderTarget(target) { active = target },
     setClearColor() {},
-    render(object) {
+    render(object, eye) {
+      if (object === scene && eye !== camera && eye !== horizon.cam) {
+        assert.ok(eye.position.y < 0)
+        assert.equal(viewport.z, 3)
+        prepared.push(active)
+        if (interrupt && active === horizon.cols) throw Error('test interrupted draw')
+      }
       if (object === horizon.skySheet) { assert.equal(active, horizon.sky); bakes++ }
       if (active === horizon.mirror) mirrors++
     },
   }
+  const before = camera.position.clone()
+  for (const material of [horizon.sheet.material, horizon.skySheet.material, world.sea.top.material]) {
+    assert.equal(material.defines.SITE_PACIFIC, '1.0')
+    assert.equal(material.defines.SITE_SINAI, '0.0')
+    assert.equal(material.defines.SITE_OPEN_SKY, true)
+  }
+  horizon.primeWater(world)
+  assert.equal(prepared.length, 2)
+  assert.equal(prepared[0], null)
+  assert.equal(prepared[1], horizon.cols)
+  assert.equal(horizon.cols.width, 1)
+  assert.ok(before.equals(camera.position))
+  assert.ok(viewport.equals(full))
+  assert.equal(active, null)
+  interrupt = true
+  assert.throws(() => horizon.primeWater(world), /test interrupted draw/)
+  assert.ok(viewport.equals(full))
+  assert.equal(active, null)
+  interrupt = false
+  prepared.length = 0
   const render = () => {
     assert(horizon.expose(world))
     horizon.render(world)
@@ -172,6 +258,7 @@ for (const low of [true, false]) {
     render()
   }
   assert.equal(bakes, 3, 'one reflection per environment change')
+  assert.equal(prepared.length, 0, 'normal surface frames should never redraw the preview')
   assert.equal(mirrors, low ? 0 : 60, 'live reflections must stay in step')
   horizon.texture.coastalEye.value.x += .021
   render()

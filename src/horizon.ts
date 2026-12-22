@@ -102,23 +102,32 @@ export function shoreRadius(site) {
 export const skyCode = `
 uniform sampler2D coast,outlook;
 uniform sampler2D leaves;
+#ifdef SITE_OPEN_SKY
+const float forest=0.;
+#else
 uniform float forest;
+#endif
 uniform float shoreRadius;
 // Project from the actual eye (or reflection point) onto a finite dome
 // behind the near grove. The low bank moves faster than the distant
 // crowns, so approaching a root doesn't enlarge the background with it.
 vec3 forestRay(vec3 origin,vec3 ray){
  if(forest<.5) return ray;
- float radius=shoreRadius+13.;
+ float radius=shoreRadius+23.;
  vec3 d=normalize(ray);
  float b=dot(origin,d);
  float tHit=sqrt(max(0.,b*b+radius*radius-dot(origin,origin)))-b;
  return normalize(origin+d*max(.0,tHit));
 }
 uniform vec2 forecast;
-uniform float offshore,loaded,north,enclosed,pacific;
+uniform float offshore,loaded,north;
 uniform vec3 nearShore,farShore;
-uniform float sinai, headland, course;
+#ifdef SITE_PACIFIC
+const float pacific=SITE_PACIFIC, sinai=SITE_SINAI, headland=SITE_HEADLAND;
+const float enclosed=SITE_ENCLOSED, course=SITE_COURSE;
+#else
+uniform float pacific, sinai, headland, enclosed, course;
+#endif
 // Cylindrical projection with denser sampling near the two main sightlines.
 // The sampling window stays within one atlas row even at the zenith.
 vec2 shoreline(vec3 row,float lon,float lat,float curve,float local){
@@ -236,6 +245,8 @@ vec3 originalSky(vec3 ray){
    vec3 other=texture2D(outlook,seaUV).rgb;
    c=mix(c,other,side);
  }
+ // The lowest strip sits back in the shade behind the sunlit bank.
+ if(forest>.5)c*=mix(vec3(.46,.55,.58),vec3(1.),smoothstep(.015,.144,lat));
  if(forest>.5 && lat>.072){
    float slope=lat+.068*(noise(ray.xz*22.)-.5)+.047*(noise(ray.xz*129.)-.5);
    c=mix(c,overhead(ray,lat),smoothstep(.101,.221,slope));
@@ -800,6 +811,17 @@ export class Horizon {
       nearShore: row(front),
       farShore: row(back),
     }
+    // These flags never change at a site. Let the driver remove the
+    // unrelated coasts from every copy of the sky, including the reef
+    // and the mask. Light, weather and texture readiness stay live.
+    const coast = {
+      SITE_OPEN_SKY: !this.canopy,
+      SITE_PACIFIC: this.texture.pacific.value.toFixed(1),
+      SITE_SINAI: this.texture.sinai.value.toFixed(1),
+      SITE_HEADLAND: this.texture.headland.value.toFixed(1),
+      SITE_ENCLOSED: this.texture.enclosed.value.toFixed(1),
+      SITE_COURSE: this.texture.course.value.toFixed(1),
+    }
     // The composite and the divers’ mirrored lenses sample the same sky.
     this.cols = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
     this.mirror = new T.WebGLRenderTarget(1, 1)
@@ -817,7 +839,10 @@ export class Horizon {
     for (const root of [world.player?.root, world.safety?.root, world.rival?.root, world.buoy]) {
       root?.traverse((o) => {
         o.layers.enable(1)
-        if (o.material?.userData?.optical) Object.assign(o.material.uniforms, this.texture)
+        if (o.material?.userData?.optical) {
+          Object.assign(o.material.uniforms, this.texture)
+          Object.assign(o.material.defines, coast)
+        }
       })
     }
     const unis: Record<string, T.IUniform> = (this.uniforms = {
@@ -878,11 +903,13 @@ export class Horizon {
       throughWater[key] = unis[key]
     dome.fragmentShader = common + windowCode + domeOptics + windowMain
     dome.uniforms = { ...dome.uniforms, ...throughWater }
+    Object.assign(dome.defines, coast)
     if (id === 31 && world.sea.back.material)
       this.shelf = new ShelfLight(world, this.texture.forecast)
     for (const material of world.sea.rimMaterials) {
       material.fragmentShader = material.fragmentShader.replace(surfaceLight, windowCode)
       Object.assign(material.uniforms, throughWater)
+      Object.assign(material.defines, coast)
     }
     const offset = this.texture.coastalEye.value
     if (this.texture.pacific.value) world.sea.updateShore = pos =>
@@ -900,6 +927,7 @@ export class Horizon {
       new T.PlaneGeometry(2, 2),
       new T.ShaderMaterial({
         uniforms: unis,
+        defines: { ...coast },
         vertexShader: vert,
         fragmentShader: frag,
         depthTest: false,
@@ -909,6 +937,7 @@ export class Horizon {
     this.sheet.frustumCulled = false
     this.scene.add(this.sheet)
     this.skySheet = new T.Mesh(this.sheet.geometry, new T.ShaderMaterial({
+      defines: { ...coast },
       uniforms: { ...this.texture, t: u.t, dusk: u.dusk },
       vertexShader: 'varying vec2 at; void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader: reflectionSky,
@@ -918,6 +947,34 @@ export class Horizon {
     this.skySheet.frustumCulled = false
     this.skyEye = new T.Vector4()
     this.skyTravel = new T.Vector4()
+  }
+  // Some drivers defer native pipeline creation until the first draw,
+  // even after WebGL program linking. Exercise both the antialiased
+  // canvas and the split view's still 1×1 target during scene setup.
+  // The first real surface frame clears both before presentation.
+  primeWater(world) {
+    const { renderer: r, scene, camera } = world
+    const eye = camera.clone()
+    // Include the first printed depth flag, even on a narrow phone.
+    const origin = world.player.root.position
+    eye.position.set(origin.x, -.65, origin.z + 3.6)
+    eye.lookAt(origin.x, -1, origin.z)
+    eye.fov = 116
+    eye.aspect = 1.4
+    eye.updateProjectionMatrix()
+    const viewport = r.getViewport(new T.Vector4())
+    const target = r.getRenderTarget()
+    try {
+      this.shelf?.render(world, false)
+      r.setRenderTarget(null)
+      r.setViewport(0, 0, 3, 3)
+      r.render(scene, eye)
+      r.setRenderTarget(this.cols)
+      r.render(scene, eye)
+    } finally {
+      r.setViewport(viewport)
+      r.setRenderTarget(target)
+    }
   }
   expose(world) {
     const surface = this.prepareLens(world)

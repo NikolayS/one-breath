@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
 import { Dive } from '../src/engine.ts'
+import { demo, timeline } from '../src/film.ts'
 import { sites } from '../src/world.ts'
 import { V } from '../src/ocean.ts'
 import { Athlete } from '../src/diver.ts'
@@ -249,6 +250,56 @@ for (const hz of [30, 60, 90, 120]) {
   d.d = 2
   w.render(0)
   assert.ok(rig.root.visible, 'Replay seek did not restore the swimmer')
+}
+
+// At the back of the float, the lens used to travel through a thigh
+// during the pike. Check the camera itself and the path to the athlete.
+{
+  const w = cameraScene(0)
+  const material = new MeshBasicMaterial()
+  const s = w.safety = new Athlete(new Group(), { mat: () => material }, {}, true)
+  const d = w.dive = new Dive({ code: 'CWT', target: 30, site: sites[1] })
+  const track = timeline(demo('CWT', 1, 30))
+  let lens = Infinity, tube = Infinity, sight = Infinity
+  const ray = V(), rel = V(), pt = V()
+  for (const aspect of [.57, 1.78]) for (const zoom of [.75, 1, 1.75]) {
+    w.w = w.host.clientWidth = 720 * aspect
+    w.camera.aspect = aspect
+    w.camera.updateProjectionMatrix()
+    w.distance = zoom
+    for (const yaw of [160, 170, 180, 190, 210, 230, 250]) for (let i = 9; i <= 60; i++) {
+      const t = i / 30
+      track.sample(d, t)
+      w.yaw = yaw * Math.PI / 180
+      w.time = t + 3
+      w.render(0)
+      const camera = w.camera.position
+      const local = w.buoy.worldToLocal(pt.copy(camera))
+      tube = Math.min(tube, Math.hypot(Math.hypot(local.x, local.z) - .465, local.y - .014) - .154)
+      ray.subVectors(w.player.root.localToWorld(V(0, .45, 0)), camera)
+      const test = (p, r: number) => {
+        rel.subVectors(p, camera)
+        lens = Math.min(lens, rel.length() - r)
+        if (yaw !== 180 || t < 1.12) return
+        const u = Math.min(1, Math.max(0, rel.dot(ray) / ray.lengthSq()))
+        sight = Math.min(sight, rel.addScaledVector(ray, -u).length() - r)
+      }
+      test(s.root.position, .16)
+      test(s.root.localToWorld(pt.set(0, .34, 0)), .21)
+      test(s.head.getWorldPosition(pt), .15)
+      for (const limb of [...s.arms, ...s.legs]) {
+        for (const joint of [limb.a, limb.b, limb.c]) test(s.root.localToWorld(pt.copy(joint)), .08)
+        if (!limb.blade) continue
+        const blade = limb.blade.object
+        blade.updateWorldMatrix(true, false)
+        const verts = blade.geometry.attributes.position
+        for (let j = 0; j < verts.count; j += 6)
+          test(pt.fromBufferAttribute(verts, j).applyMatrix4(blade.matrixWorld), .02)
+      }
+    }
+  }
+  console.log('Reverse entry', { lens, tube, sight })
+  assert(lens > .1 && tube > .05 && sight > .05, 'Entry camera crossed the float or the escort')
 }
 
 // A short dive on a long line used to teleport the escort directly

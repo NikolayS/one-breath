@@ -92,6 +92,7 @@ function check(code, id, target, view, yaw = 0, phone = false, center = false, h
 
 // Interrupt both the launch and steady swimming. The live manual finish
 // advances on the presentation clock while the dive time stays frozen.
+let wristStep = 0, elbowStep = 0, palmStep = 0
 function interrupt(code, at, yaw = 0) {
   const w = cameraScene(1)
   const pool = code === 'DYN'
@@ -112,6 +113,12 @@ function interrupt(code, at, yaw = 0) {
   if (pool) d.emerging = 0
   else d.turn()
   const label = [code, at, yaw].join('/')
+  const hands = () => w.player.arms.map(a => ({
+    wrist: w.player.root.localToWorld(a.c.clone()),
+    elbow: w.player.root.localToWorld(a.b.clone()),
+    palm: a.end.quaternion.clone(),
+  }))
+  let previous = hands()
   for (let i = 0; i < 270; i++) {
     const before = w.camera.quaternion.clone()
     const hips = w.player.root.position.clone()
@@ -126,6 +133,15 @@ function interrupt(code, at, yaw = 0) {
       }
     }
     w.render(dt)
+    if (d.sled && i < 81) {
+      const current = hands()
+      current.forEach((hand, j) => {
+        wristStep = Math.max(wristStep, hand.wrist.distanceTo(previous[j].wrist))
+        elbowStep = Math.max(elbowStep, hand.elbow.distanceTo(previous[j].elbow))
+        palmStep = Math.max(palmStep, hand.palm.angleTo(previous[j].palm) * deg)
+      })
+      previous = current
+    }
     assert(before.angleTo(w.camera.quaternion) * deg < 2.6, label + ' lens snap at ' + i)
     assert(hips.distanceTo(w.player.root.position) < .08, label + ' body jump at ' + i)
   }
@@ -134,7 +150,9 @@ function interrupt(code, at, yaw = 0) {
 for (const t of [.1, .56, 1, 1.5, 11]) interrupt('DYN', t)
 for (const yaw of [-170, 170]) interrupt('DYN', 11, yaw)
 // Also turn on the first permitted frame while clearing the buoy.
-for (const code of ['VWT', 'SKA', 'NLT']) for (const t of [0, .8, 1.2]) interrupt(code, t)
+for (const code of ['VWT', 'SKA', 'NLT']) for (const t of [0, .8, 1.2, 1.5, 1.8]) interrupt(code, t)
+console.log('Interrupted sled release at 90 Hz', { wristStep, elbowStep, palmStep })
+assert(wristStep < .065 && elbowStep < .055 && palmStep < 10, 'Aborting the ride snapped the arm')
 
 for (const code of ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'NLT', 'SKA']) check(code, 2, 30, 0)
 for (const yaw of [70, -70, 130, -165]) {

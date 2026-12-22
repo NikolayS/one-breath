@@ -2678,11 +2678,13 @@ kbd {
 #finder.locked {
   color: var(--aqua);
 }
+.photoScore {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+}
 #sQuiet {
-  position:absolute;
-  top:0;
-  left:50%;
-  transform:translate(-50%,-45%);
   display:flex;
   align-items:center;
   gap:5px;
@@ -2700,10 +2702,8 @@ kbd {
 #sSnap.steady { box-shadow:0 0 0 3px #072d3e,0 0 0 5px #74fce0,0 0 22px #6cffe78a }
 @media (max-height:640px) and (orientation:portrait) {
   #finder { height:31vmin }
-  #sQuiet { top:20px }
 }
 @media (max-height:520px) and (orientation:landscape) {
-  #sQuiet { top:4px }
   #sQuiet svg { width:16px; height:16px }
   #sPause { align-items:safe center }
 }
@@ -2894,6 +2894,11 @@ kbd {
   }
   #photoCaption {
     font-size: 13px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    column-gap:12px;
   }
   #photoCaption b {
     font-size: 16px;

@@ -115,7 +115,8 @@ export function preview(host, motion) {
       style = result.style
       rope = null
       if (style === 'pull') {
-        const line = new T.Mesh(new T.CylinderGeometry(.009, .009, 6, 8), new T.MeshBasicMaterial({ color: 0xd6eeef }))
+        const line = new T.Mesh(new T.CylinderGeometry(.009, .009, 6, 8),
+          new T.MeshBasicMaterial({ color: new T.Color(0xd6eeef).convertLinearToSRGB() }))
         line.position.z = .391
         actor.root.add(line)
         rope = { point: line.position, axis: new T.Vector3(0, 1, 0), grip: 1 }

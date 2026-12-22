@@ -76,7 +76,7 @@ export class Observation {
     this.subject = shot.i
     const animal = swimmer.subjects[shot.i]
     const framed = !chase && !swimmer.surface && !swimmer.ascending && !swimmer.recovering &&
-      shot.clear && !shot.blocked && !shot.cropped && shot.stars > 0 && shot.width >= .14
+      shot.clear && !shot.blocked && !shot.cropped && shot.stars > 0 && shot.detail >= .14
     this.alert = animal.alarm > .22
     this.close = shot.distance < animal.clearance + .4
     this.quiet = !paddling && !swimmer.push && swimmer.power < .22 && !this.close && !this.alert
@@ -89,6 +89,6 @@ export class Observation {
     if (this.close) return 'Back up to give it room'
     if (this.alert) return 'Startled · let it settle'
     if (!this.quiet) return 'Release Swim for a quiet shot'
-    return this.progress >= 1 ? 'Quiet shot ready · take photo' : 'Coast and keep it in frame'
+    return this.progress >= 1 ? 'Take a photo for your journal' : 'Coast and keep it in frame'
   }
 }

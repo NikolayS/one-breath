@@ -17,7 +17,7 @@ const { sin, cos, PI, abs, hypot } = Math
 const arc = (a) => Math.atan2(sin(a), cos(a))
 const ease = (v, d, k, dt) => mix(v, d, 1 - Math.exp(-dt * k))
 const up = V(0, 1, 0)
-const lensFov = (aspect, zoom) => 61 / zoom + Math.max(0, 1 - aspect) * 31
+const lensFov = aspect => 61 + Math.max(0, 1 - aspect) * 31
 const frameSpan = (aspect, fov) => 2 * Math.tan(fov * PI / 360) * Math.min(1, aspect)
 export function starText(stars) {
   return '★'.repeat(stars) + '☆'.repeat(3 - stars)
@@ -25,12 +25,12 @@ export function starText(stars) {
 export function photoValue(prev, stars) {
   return Math.max(0, stars - (prev?.stars || 0)) * 90
 }
-export function scorePicture(point, distance, size, viewFactor, clear = true) {
+export function scorePicture(point, distance, detail, viewFactor, clear = true, fill = detail) {
   if (!clear || point.z > 1 || point.z < -1 || distance < 1.6) return 0
   const offset = Math.hypot(point.x, point.y)
-  if (offset > 0.54 || size < 0.085 || size > 0.95) return 0
-  if (offset < 0.23 && size > 0.21 && size < 0.68 && viewFactor > 0.72) return 3
-  if (offset < 0.36 && size > 0.14 && size < 0.79) return 2
+  if (offset > 0.54 || detail < 0.085 || fill > 1) return 0
+  if (offset < 0.23 && detail > 0.21 && fill < 0.68 && viewFactor > 0.72) return 3
+  if (offset < 0.36 && detail > 0.14 && fill < 0.79) return 2
   return 1
 }
 // A locked finder represents just the named subject. In manual mode the
@@ -41,41 +41,65 @@ export function photoSubject(view, subject, track) {
     for (let i = 0; i < view.animals.length; i++) {
       if (i === subject) continue
       const other = view.inspect(i)
-      if (other.stars > best.stars) best = other
+      // A cropped animal under the crosshair still owns the range and
+      // hint when the last tracked subject is completely out of sight.
+      if (other.stars > best.stars || (!best.stars && other.centered &&
+          (!best.centered || focusRank(other) < focusRank(best)))) best = other
     }
   }
   return best
 }
-// A long tail can leave the photo even when the body is perfectly centred.
-// Only examine animated vertices when the subject's bound touches the frame.
-const lens = new T.Matrix4(), localLens = new T.Matrix4(), frustum = new T.Frustum(), vertex = V()
-export function fitsFrame(target, cam) {
+function focusRank(shot: ReturnType<CameraReef['inspect']>) {
+  return (shot.blocked || !shot.clear ? 1 : 0) + hypot(shot.point.x, shot.point.y)
+}
+// Measure the visible body, tail and wings in the same camera that saves
+// the photo. No per-vertex allocations or reads from the WebGL framebuffer.
+const lens = new T.Matrix4(), localLens = new T.Matrix4()
+function silhouette(root: T.Group, cam: T.PerspectiveCamera) {
   lens.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
-  frustum.setFromProjectionMatrix(lens)
-  if (frustum.planes.every(plane => plane.distanceToPoint(target.root.position) >= target.reach)) return true
-  let fits = true
-  target.root.traverseVisible(part => {
-    if (!fits || !part.geometry) return
-    localLens.multiplyMatrices(lens, part.matrixWorld)
-    const positions = part.geometry.attributes.position
-    for (let j = 0; j < positions.count; j++) {
-      vertex.fromBufferAttribute(positions, j).applyMatrix4(localLens)
-      if (abs(vertex.x) > 1 || abs(vertex.y) > 1 || abs(vertex.z) > 1) {
-        fits = false
-        return
+  let left = Infinity, right = -Infinity, top = -Infinity, bottom = Infinity, clipped = false
+  root.traverseVisible(part => {
+    if (!(part instanceof T.Mesh)) return
+    const e = localLens.multiplyMatrices(lens, part.matrixWorld).elements
+    const p = part.geometry.getAttribute('position')
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+      const w = e[3]*x + e[7]*y + e[11]*z + e[15]
+      if (w <= cam.near || w >= cam.far) {
+        clipped = true
+        continue
       }
+      const u = (e[0]*x + e[4]*y + e[8]*z + e[12]) / w
+      const v = (e[1]*x + e[5]*y + e[9]*z + e[13]) / w
+      left = Math.min(left, u)
+      right = Math.max(right, u)
+      top = Math.max(top, v)
+      bottom = Math.min(bottom, v)
     }
   })
-  return fits
+  const width = Math.max(0, (right - left) * .5), height = Math.max(0, (top - bottom) * .5)
+  // A small subject needs sufficient pixel detail on the shorter axis.
+  // A large one can use the entire image along the longer axis.
+  return {
+    detail: Math.max(width * cam.aspect, height) / Math.min(cam.aspect, 1),
+    fill: Math.max(width, height),
+    cropped: clipped || left < -1 || right > 1 || top > 1 || bottom < -1,
+  }
+}
+export function fitsFrame(target, cam) {
+  return !silhouette(target.root, cam).cropped
 }
 
 function framingHint(photo, zoom) {
   if (photo.blocked) return 'Wait for a clear view'
-  if (photo.cropped || photo.distance < 1.6 || photo.width > .95)
+  if (!photo.centered) return 'Center the animal'
+  if (photo.cropped || photo.distance < 1.6)
     return zoom > 1 ? 'Hold Back up or zoom out' : 'Hold Back up for more room'
+  if (photo.fill >= .68) return 'Give it more room for extra stars'
   if (photo.stars === 3) return 'Take the shot'
-  if (photo.width < .21) return 'Swim closer or zoom in'
-  return photo.stars ? 'Wait for a side view' : 'Center the animal'
+  if (photo.detail <= .21) return 'Swim closer or zoom in'
+  if (hypot(photo.point.x, photo.point.y) >= .23) return 'Center the animal'
+  return photo.target.wings ? 'Wait for a front or side view' : 'Wait for a side view'
 }
 
 export class Swim {
@@ -105,16 +129,12 @@ export class Swim {
   declare normal: T.Vector3
   declare subjects: { range?: number; length: number; clearance: number; pos: T.Vector3; velocity: T.Vector3; alarm: number; clock: number; response: number; }[]
 
-  constructor(zone, kit) {
+  constructor(zone, kit, first = 0) {
     this.zone = zone
     this.kit = kit
     this.pos = V(zone === 2 ? 4.65 : 1.85, -3.18, 0)
     this.v = V()
     this.speed = 0
-    this.yaw = -PI / 2
-    this.pitch = zone === 3 ? -0.62 : -0.18
-    this.bearing = this.yaw
-    this.aim = this.pitch
     this.turn = 0
     this.power = 0
     this.t = 0
@@ -128,7 +148,7 @@ export class Swim {
     this.recovering = false
     this.escaped = false
     this.next = V()
-    this.forward = V(-1, 0, 0)
+    this.forward = V()
     this.normal = V()
     this.subjects = reserves[zone].species.map((name, i) => {
       const { length, reach } = animalSize(name)
@@ -136,11 +156,21 @@ export class Swim {
         alarm: 0, clock: 0, response: name === 'California halibut' ? .28 :
           name.includes('turtle') ? .52 : name === 'Whale shark' ? .33 : .86 }
     })
+    // Open a journal link already facing its animal. Start across the
+    // channel from the whale shark so its first stroke fits on a phone.
+    // Only entry sets the viewpoint. Changing subjects never teleports it.
+    const body = this.subjects[first]
+    const across = this.forward.subVectors(this.pos, body.pos).setY(0)
+    const room = Math.max(0, 2.45 * body.length - across.length())
+    this.pos.addScaledVector(across.normalize(), room)
+    this.forward.subVectors(body.pos, this.pos).normalize()
+    this.bearing = this.yaw = Math.atan2(this.forward.x, -this.forward.z)
+    this.aim = this.pitch = Math.asin(this.forward.y)
     this.resize(1)
   }
   resize(aspect) {
     // Use the unzoomed lens. Zooming for detail must never move the diver.
-    const span = frameSpan(aspect, lensFov(aspect, 1))
+    const span = frameSpan(aspect, lensFov(aspect))
     for (const a of this.subjects)
       a.range = Math.max(a.clearance + .54, a.length / (.58 * span))
   }
@@ -234,13 +264,16 @@ export class Swim {
     const drag = swim || u.back ? 2.36 : 1.29 - (this.kit.glide || 0) * 3
     this.v.x = ease(this.v.x, this.forward.x * speed + current * sin(this.t * 0.31), drag, dt)
     this.v.z = ease(this.v.z, this.forward.z * speed + current * cos(this.t * 0.21), drag, dt)
+    // Backing away from a tracked animal should widen the shot. Reversing
+    // along a downward gaze used to surface the swimmer and narrow the lens.
+    const verticalThrust = u.track && u.back ? 0 : this.forward.y * speed
     this.v.y = ease(
       this.v.y,
       this.ascending || this.recovering
         ? 1.48
         : this.descending > 0
           ? -1.15
-          : this.forward.y * speed + vertical * 1.16,
+          : verticalThrust + vertical * 1.16,
       3.35,
       dt,
     )
@@ -282,7 +315,7 @@ export class CameraReef {
   declare school: (time: number, depth: number) => void
   declare shadows: T.Vector3[]
   declare particles: T.Points
-  declare animals: { root: T.Group, length: number, reach: number }[]
+  declare animals: { name: string, root: T.Group, length: number, reach: number, wings: boolean }[]
   declare bed: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare zone: number
   declare host: HTMLElement
@@ -305,7 +338,7 @@ export class CameraReef {
   declare h: number
   declare trailEye: T.Vector3
 
-  constructor(host, state, zone, kit) {
+  constructor(host, state, zone, kit, first = 0) {
     this.zone = zone
     this.host = host
     this.state = state
@@ -322,7 +355,7 @@ export class CameraReef {
     if (!this.sea.shelf) this.sea.u.abyss.value.setRGB(0.014, 0.225 + zone * 0.009, 0.365 + zone * 0.028)
     this.sea.u.fog.value = 1.73 / this.dive.site.vis
     this.actor = this.player = new Athlete(this.scene, this.sea, kit)
-    this.swimmer = new Swim(zone, kit)
+    this.swimmer = new Swim(zone, kit, first)
     this.trail = false
     this.zoom = 1
     this.budget = new FrameBudget(host, state)
@@ -338,8 +371,8 @@ export class CameraReef {
       h = (this.h = this.host.clientHeight || innerHeight)
     this.camera.aspect = w / h
     this.swimmer.resize(this.camera.aspect)
-    this.renderer.setPixelRatio(this.budget.density(w, h, this.state.quality, devicePixelRatio || 1))
-    this.renderer.setSize(w, h, false)
+    const ratio = this.budget.density(w, h, this.state.quality, devicePixelRatio || 1)
+    this.renderer.setDrawingBufferSize(w, h, ratio)
   }
   render(dt) {
     if (this.w !== this.host.clientWidth || this.h !== this.host.clientHeight) this.resize()
@@ -425,12 +458,9 @@ export class CameraReef {
       this.trailEye ??= V()
       this.trailEye.copy(c.position)
     } else this.trailEye = null
-    const fov = mix(
-      this.trail ? 69 + Math.max(0, 1 - c.aspect) * 31 : lensFov(c.aspect, this.zoom),
-      this.trail ? 39 : 42 / this.zoom,
-      air,
-    )
-    if (fov !== c.fov) c.fov = fov
+    // Magnify the focal length so 2.25× means the same in both orientations.
+    c.zoom = this.trail ? 1 : this.zoom
+    c.fov = mix(lensFov(c.aspect) + (this.trail ? 8 : 0), this.trail ? 39 : 42, air)
     c.updateProjectionMatrix()
     c.lookAt(aim)
     this.sea.update(t, -p.y, c)
@@ -445,10 +475,12 @@ export class CameraReef {
       pos = target.root.position
     const distance = pos.distanceTo(cam.position)
     const point = pos.clone().project(cam)
-    const factor = Math.abs(
-      V(1, 0, 0).applyQuaternion(target.root.quaternion).dot(cam.position.clone().sub(pos).normalize()),
-    )
-    const width = target.length / (Math.max(distance, 0.1) * frameSpan(cam.aspect, cam.fov))
+    const towardEye = cam.position.clone().sub(pos).normalize()
+    const facing = V(1, 0, 0).applyQuaternion(target.root.quaternion).dot(towardEye)
+    const profile = Math.sqrt(Math.max(0, 1 - facing * facing))
+    // A ray coming toward the camera can show its full span head-on.
+    const view = target.wings ? Math.max(profile, facing) : profile
+    const centered = point.z >= -1 && point.z <= 1 && hypot(point.x, point.y) <= .54
     let clear = cam.position.y < 0 && (!this.sea.shelf || distance <= this.dive.site.vis)
     for (let j = 1; j < 13; j++) {
       const p = cam.position.clone().lerp(pos, j / 13)
@@ -460,8 +492,8 @@ export class CameraReef {
     // Test the actual wings and body only if a nearer animal crosses the
     // sight line. A distant turtle shouldn't score through a passing manta.
     let blocked = false
-    if (clear && point.z < 1 && hypot(point.x, point.y) <= .54) {
-      this.sight.set(cam.position, pos.clone().sub(cam.position).normalize())
+    if (clear && centered) {
+      this.sight.set(cam.position, towardEye.negate())
       this.sight.far = distance
       for (const a of this.animals) {
         if (a === target || this.sight.ray.distanceSqToPoint(a.root.position) > a.reach ** 2 ||
@@ -472,18 +504,21 @@ export class CameraReef {
         }
       }
     }
-    const stars = scorePicture(point, distance, width, Math.sqrt(Math.max(0, 1 - factor * factor)), clear && !blocked)
-    const cropped = stars > 0 && !fitsFrame(target, cam)
+    const { detail, fill, cropped } = centered && clear && !blocked
+      ? silhouette(target.root, cam)
+      : { detail: 0, fill: 0, cropped: false }
     return {
       i,
       target,
       point,
-      width,
+      centered,
+      detail,
+      fill,
       distance,
       clear,
       blocked,
       cropped,
-      stars: cropped ? 0 : stars,
+      stars: scorePicture(point, distance, detail, view, clear && !blocked && !cropped, fill),
     }
   }
   destroy() {
@@ -524,16 +559,17 @@ const make = (id, body, cls = 'chip', label = '') =>
   '</button>'
 export function explore(host, state, zone, kit, save, done, bindSound, subject, onSubject) {
   const soundState = { e: { style: 'bi' } }
-  const site = reserves[zone],
-    view = new CameraReef(host, state, zone, kit),
-    s = view.swimmer
+  const site = reserves[zone]
   state.surveys ??= {}
   const entry = (i) => zone + '-' + i
   const pick = subject ?? site.species.findIndex((_, i) => !state.surveys[entry(i)])
+  const first = Math.max(0, pick)
+  const view = new CameraReef(host, state, zone, kit, first)
+  const s = view.swimmer
   const focus = new Observation()
   let today = dailySubject()
   const controls = {
-    subject: Math.max(0, pick),
+    subject: first,
     swim: 0,
     back: 0,
     left: 0,
@@ -588,10 +624,11 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
       '</div></div>' +
       '<div class="surveyStatus"><b id="sDepth"></b><small id="sSpeed"></small><div class="spread"><span>Reserve</span><b id="sReserve"></b></div><div class="bar"><i id="sCharge"></i></div></div>' +
       '<div class="subject"><small id="sCount"></small><strong id="sAnimal"></strong><span id="sRange"></span></div>' +
-      '<div id="finder"><i></i><i></i><i></i><i></i><b></b>' +
+      '<div id="finder"><i></i><i></i><i></i><i></i><b></b></div>' +
+      '<div class="surveyDeck"><div id="photoCaption"><div class="photoScore"><b id="grade"></b>' +
       '<div id="sQuiet" hidden><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/>' +
       '<circle id="quietArc" cx="18" cy="18" r="15" pathLength="100"/></svg><span id="quietLabel"></span></div></div>' +
-      '<div class="surveyDeck"><div id="photoCaption"><b id="grade"></b><span id="tip"></span></div>' +
+      '<span id="tip"></span></div>' +
       '<div class="surveyActions"><div class="row">' +
       make('sTrack', 'Track', 'chip selected') +
       make('sNext', 'Next subject') +
@@ -860,7 +897,7 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
                 ? 'Low reserve · surface to recover'
                 : view.trail
                   ? 'Press Photo to use the lens'
-                  : !controls.track && current.stars === 0 && !current.cropped && current.width <= .95
+                  : !controls.track && !current.centered
                     ? 'Drag to look · Track to find subject'
                     : !current.clear
                       ? view.sea.shelf && current.distance > view.dive.site.vis

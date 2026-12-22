@@ -29,6 +29,10 @@ export function bottomRig(event, site, target) {
   const mono = event.style === 'mono'
   const fins = mono || event.style === 'bi'
   const length = ankle ? 1.2 : 1
+  // On a team haul the slab rests above the plate. The feet take the
+  // load before the wrist tether can run out of slack.
+  if (event.style === 'stone')
+    return { length, limit: target, bottom: target, onFloor: true, stop: 'bottom plate' }
   const height = ankle ? -.78 : waist ? .18 : fins ? 1.13 : .24
   const radius = ankle ? .44 : waist ? .33 : mono ? .52 : fins ? .49 : .23
   const limit = target - stopOffset + height + cableSpan(length, radius)

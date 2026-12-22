@@ -21,8 +21,26 @@ The [AIDA 3 manual](https://www.nucsubaquatique.com/wp-content/uploads/go-x/u/88
 
 Run `bun qa/pulls.ts` for tap restarts at four update rates, freefall and successive FIM catches through backwards replay seeks. It also follows both hands on an Angelita dive, measures wrist travel, checks that the knees and feet flex without crossing, and verifies that the glide has drag and buoyancy alone. It measures the middle knuckle during the loaded part of the grip only. Relaxed hands are free to slide, and an EQ or a turn can interrupt the contact. See also `qa/rig-audit.ts` for full-cycle discontinuities and `qa/entry.ts` for monofin clearance.
 
+## Freefall and the plate
+
+Compare [one correction](critique.html?site=2&code=CNF&target=35&mode=Correction&side=1&yaw=55) with a [full no-fins cycle](critique.html?site=2&code=CNF&target=35&mode=Kick&side=1&yaw=55). In the game, a short tap with both hands parked starts at the heel recovery. Hold through the snap to resume a full pull. On the [plate approach](critique.html?site=2&code=CNF&target=35&mode=Plate&phone=1), follow the raised tab, the grip on the line and the opening kick. The depth readout should wait for the pivot.
+
+## Releasing the rope and surfacing
+
+Compare the [early grip](critique.html?site=2&code=CWTB&target=40&mode=Early%20grip&at=12) with the [side view of the release](critique.html?site=2&code=CWTB&target=40&mode=Release&at=12&side=1&yaw=180). The first view stays on the rope. The second follows the swimmer from 0.68 to 1.15 seconds after the request to turn. The elbow should start to travel out and forward as the fingers come free. Run `bun qa/early-turn.ts` to check contact and release speed.
+
+In the [last seven metres](critique.html?site=2&code=FIM&target=10&mode=Escort&phone=1), watch the space between the safety diver’s fins and the approaching swimmer’s head. Compare the [bifin return](critique.html?site=0&code=CWTB&target=10&mode=Escort) near 1 m with the first frame of [surface protocol](critique.html?site=0&code=CWTB&target=10&mode=Finish). On the [reverse view of entry](critique.html?site=1&code=CWT&target=30&mode=Entry&yaw=180), the lens should pass below the escort. Run `bun qa/finish.ts` and `bun qa/entry.ts` to check the moving rig and camera.
+
+## Sled and stone
+
+[Carlos Coste’s overview](https://blog.carloscoste.com/how-to-freedive-in-variable-weight) distinguishes the head-down sled from other variable-weight arrangements. [CMAS](https://www.cmas.org/freediving/how-to-regulations.html) describes the stone and rope in skandalopetra. [Herbert Nitsch’s event notes](https://www.herbertnitsch.com/world-records.html) describe a standing return with a surface partner.
+
+Watch the [stone return from the side](critique.html?site=1&code=SKA&target=30&mode=Ascent&side=1) and the [last few metres in portrait](critique.html?site=1&code=SKA&target=30&mode=Rise&phone=1). The swimmer brings each hand to the rope, steps onto the slab and bends at the knees as the line moves. The player controls the unseen surface partner. The tag, the shared plate turn and parking the stone below the float are game conventions. Very shallow turns can skip the standing phase.
+
+Use [Ride](critique.html?site=1&code=VWT&target=30&mode=Ride&phone=1) to check that the grips wait for the hands. Compare the [variable-weight release](critique.html?site=1&code=VWT&target=10&mode=Plate&phone=1), [lift bag](critique.html?site=1&code=NLT&target=30&mode=Ascent&phone=1) and [stone](critique.html?site=1&code=SKA&target=30&mode=Ride&phone=1). Run `bun qa/emergence.ts` for interrupted launches and `bun qa/stroke-quality.ts` to catch arm movement through equipment between settled poses. The geometric checks approximate the skin and the equipment envelope. Sub-frame contact and exact fingertip pressure remain outside the simulation.
+
 ## Comparing strokes
 
 Watch the wrist and hip against a fixed reference in the [bifin study](critique.html?site=4&code=DYNB&mode=Kick&target=100). The [SSI finning reference](https://training.divessi.com/index.php?id=8300) describes how the hips initiate the kick. The knee and ankle follow, then the tip changes direction. For the monofin, look for a wave through the hips while the outstretched hands stay relatively still.
 
-Run `bun qa/stroke-quality.ts` to sample the rig through each stroke, check the timing of the two no-fins impulses, compare wall contact before and after a backwards seek, and measure both hands against the moving sled or stone. The distances and angles in this test are regression limits for this avatar. They are game settings.
+Run `bun qa/stroke-quality.ts` to sample the rig through each stroke, check the timing of the two no-fins impulses, compare wall contact before and after a backwards seek, and measure both hands against the moving sled or stone. For the team haul it also checks heels and toes against the curved face of the slab, the grip on the moving rope, a seven-second wait and an early turn. The distances and angles in this test are regression limits for this avatar. They are game settings.

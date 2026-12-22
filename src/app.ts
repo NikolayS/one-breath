@@ -19,6 +19,7 @@ import { GameHistory, address, route, athleteSlug, recordAddress, setupAddress, 
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { advanceRest, signals, waterline } from './surface.ts'
 import { layerName } from './layers.ts'
+import { ambientDusk, torchPlan } from './head-torch.ts'
 import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock } from './pace.ts'
@@ -558,7 +559,7 @@ function floaters() {
   }
   requestAnimationFrame(frame)
 }
-let config: Pick<ReturnType<typeof fresh>, 'code' | 'system' | 'target' | 'site' | 'mode' | 'race' | 'assist' | 'lighting'>
+let config: Pick<ReturnType<typeof fresh>, 'code' | 'system' | 'target' | 'site' | 'mode' | 'race' | 'assist' | 'lighting' | 'headTorch'>
 function setup(first = true, previousTarget = null) {
   if (first)
     config = {
@@ -570,6 +571,7 @@ function setup(first = true, previousTarget = null) {
       race: state.race,
       assist: state.assist,
       lighting: state.lighting,
+      headTorch: state.headTorch,
     }
   const c = config,
     e = events[c.code],
@@ -646,6 +648,10 @@ function setup(first = true, previousTarget = null) {
           pretty(c.code, max) +
           '</span></div>') +
       '</div>' +
+      (!e.pool && !s.indoor
+        ? '<div id="torchHint" hidden><label class="spread">Wear a head torch<input id="headTorch" type="checkbox" ' +
+          (c.headTorch !== false ? 'checked' : '') + '></label><small id="torchReason"></small></div>'
+        : '') +
       '<div id="trainingNote" aria-live="polite"></div>' +
       (s.id===30||s.id===31||s.id===70?
         '<details class="mapReveal"><summary>Seafloor & line position</summary>'+depthPanel(c.site,c.target)+'</details>':'') +
@@ -733,13 +739,33 @@ function setup(first = true, previousTarget = null) {
     if ($('#race')) raceHint()
     renderGoal()
   }
+  const torchHint = $('#torchHint')
+  const updateTorch = () => {
+    if (!torchHint) return
+    const site = sceneSite(s, snapshot(s))
+    const dusk = ambientDusk(site, c.lighting)
+    const plan = torchPlan(site, c.target, dusk)
+    torchHint.hidden = !plan
+    if (plan) $('#torchReason').textContent = site.id === 0 && !dusk
+      ? 'Little daylight reaches below 60 m at Dean’s. The lamp points down the line during descent.'
+      : 'The lamp lights the line underwater and switches off at the surface.'
+  }
   const renderGoal = () => {
+    updateTorch()
     targetNote($('#trainingNote'), state.training, c.code, c.target, s, updateGoal)
     if (!e.pool) $('#fillNote').hidden = c.target < mouthfillTarget
   }
   renderGoal()
   if ($('#target')) $('#target').oninput = ev => updateGoal(+ev.target.value)
-  if ($('#light')) $('#light').onchange = (ev) => (c.lighting = ev.target.value)
+  if ($('#light')) $('#light').onchange = ev => {
+    c.lighting = ev.target.value
+    updateTorch()
+    syncSetup()
+  }
+  if ($('#headTorch')) $('#headTorch').onchange = ev => {
+    c.headTorch = ev.target.checked
+    syncSetup()
+  }
   if ($('#assist')) $('#assist').onchange = (ev) => (c.assist = ev.target.checked)
 }
 function audioControls() {
@@ -1126,6 +1152,7 @@ function action(raw) {
       assist: state.assist,
       race: state.race,
       lighting: state.lighting,
+      headTorch: state.headTorch,
     }
     return setup(false)
   }
@@ -2227,6 +2254,9 @@ function drawHud() {
   } else if (d.energy < 16) {
     title = 'Low reserve'
     hint = pool ? 'Press T to surface.' : d.up ? 'Keep moving toward the surface.' : 'Press T to turn early.'
+  } else if (d.code === 'SKA' && d.up && d.d > 2.6) {
+    title = d.d < 4.5 ? 'Leaving the stone' : d.t - d.turnAt < 2.4 ? 'Catching the rope' : 'Team haul'
+    hint = held ? 'Your teammate is pulling the line.' : 'Hold Space to haul the line from the surface.'
   } else if (!held && !stroking && !d.automatic && !rising && (d.up ? -d.v : d.v) < 0.3) {
     title = 'Hold Space to ' + e.action.toLowerCase()
     hint = pool
@@ -2238,6 +2268,9 @@ function drawHud() {
     if (d.up && d.d < 2.6) {
       title = 'Surfacing'
       hint = d.rules.name + ' surface protocol comes next.'
+    } else if (d.canTrimKick || d.trimKick) {
+      title = d.trimKick ? 'Short kick' : 'Freefall'
+      hint = d.trimKick ? 'Hold Stroke to resume full strokes.' : 'Tap Stroke for a short kick. Hold for full strokes.'
     } else if (d.strokes && d.strokes.distance > 0.05) {
       const g = d.strokes
       title = rising ? 'Floating up' : d.up ? 'Gliding up' : pool ? 'Gliding' :
@@ -2593,6 +2626,7 @@ function recordDive() {
     race,
     firstPool,
     lighting: state.lighting,
+    headTorch: state.headTorch,
     film: film.frames,
     rest: d.rest || undefined,
     snorkel: d.snorkel || undefined,
@@ -3302,6 +3336,7 @@ function more(a, b) {
       race: state.race,
       assist: state.assist,
       lighting: state.lighting,
+      headTorch: state.headTorch,
     }
     setup(false)
   }

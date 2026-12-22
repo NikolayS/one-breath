@@ -1,4 +1,5 @@
 import { layup } from './monofin.ts'
+import { cliffRimDepth } from './reef-light.ts'
 import { asset } from './media.ts'
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
@@ -56,7 +57,24 @@ float noise(vec2 p){
  return mix(mix(hash(q),hash(q+vec2(1,0)),f.x),mix(hash(q+vec2(0,1)),hash(q+1.),f.x),f.y);
 }
 `
+// Shared by solid surfaces and the drifting specks in the water.
+export const torchLight = `
+uniform vec4 torchSource, torchAxis;
+float torchIrradiance(vec3 point){
+ if(torchSource.w<=0.)return 0.;
+ vec3 d=point-torchSource.xyz;
+ float axial=dot(d,torchAxis.xyz);
+ if(axial<=0. || axial>torchAxis.w+.025)return 0.;
+ float radius=length(d-axial*torchAxis.xyz);
+ float cone=radius/(.026+axial);
+ float spot=1.-smoothstep(.048,.192,cone);
+ float spill=1.-smoothstep(.10,.49,cone);
+ // Soft return from the white plate lights the undersides of nearby fingers.
+ float bounce=.27*(1.-smoothstep(.11,.56,torchAxis.w))*(1.-smoothstep(.04,.26,radius));
+ return torchSource.w*(.68*spot+.32*spill+bounce)*(1.-smoothstep(3.,6.,axial))/(1.+.21*axial*axial);
+}`
 export const common = `
+${torchLight}
 uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest, siltDepth;
 uniform float nearField;
 uniform vec3 tint, abyss;
@@ -186,6 +204,7 @@ vec3 fogMix(vec3 c,vec3 p){
  return mix(diffuse+vec3(.002,.006,.014),veil,atten)*(1.-.64*dusk);
  #endif
  if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));
+ if(torchSource.w>0.)c+=torchIrradiance(p)*(c*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
  #ifdef PACIFIC_BED
  // At the edge of the surveyed patch the last illuminated grains and
  // ledges must disappear into the same suspended light as open water.
@@ -505,6 +524,8 @@ export class Sea {
       t: { value: 0 },
       lensPlane: { value: new T.Vector4(0, .115, 0, -1) },
       dusk: { value: 0 },
+      torchSource: { value: new T.Vector4(0, 0, 0, 0) },
+      torchAxis: { value: new T.Vector4(0, 1, 0, 0) },
       mirrorPass: { value: 0 },
       depth: { value: 0 },
       fade: { value: 0 },
@@ -680,20 +701,22 @@ export class Sea {
        float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
        rock=mix(rock,underwater(viewRay),blend);
      }
-     #elif defined(SAND_BANK)
+     #elif !defined(SUBMERGED_REEF)
+     // Both ends of the bank fade to the same ray. One lookup keeps
+     // the shader compiler from inlining the entire refracted sky twice.
+     float opacity=1.;
+     #ifdef SAND_BANK
      // The chamber widens beyond visibility. Match the surrounding water
      // before the last row of the bank leaves the view frustum.
-     if(P.y < -17.) rock=mix(rock,openRay(normalize(P-cameraPosition)),smoothstep(17.,29.,-P.y));
+     if(P.y < -17.) opacity=1.-smoothstep(17.,29.,-P.y);
      #endif
-     #ifndef COVE_FLOOR
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.
-     if(P.y>-5.2){
-       vec3 ray=normalize(P-cameraPosition);
+     if(P.y>-${cliffRimDepth}){
        float margin=.62+noise(P.xz*.72)*1.61;
-       float opacity=smoothstep(margin-.36,margin+2.7,-P.y);
-       if(opacity<1.) rock=mix(openRay(ray),rock,opacity);
+       opacity=smoothstep(margin-.36,margin+2.7,-P.y);
      }
+     if(opacity<1.) rock=mix(openRay(normalize(P-cameraPosition)),rock,opacity);
      #endif
      gl_FragColor=vec4(rock,1.);
    }`,
