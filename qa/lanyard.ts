@@ -5,7 +5,8 @@ import { sites } from '../src/world.ts'
 import { shoreDepth } from '../src/habitat.ts'
 import { demo, timeline, Film, inspect } from '../src/film.ts'
 import { strokeControl } from '../src/glide.ts'
-import { fresh } from '../src/equipment.ts'
+import { fresh, gear, loadout } from '../src/equipment.ts'
+import { eliteProfile } from '../src/training.ts'
 import { SurfacePlan } from '../src/at-buoy.ts'
 import { SurfaceSwim } from '../src/drift.ts'
 import { cameraScene } from './camera-scene.ts'
@@ -262,3 +263,38 @@ for (const dive of [atPlate('CWT'), atPlate('CWT', 40, sites[15]), atPlate('CWTB
   assert.equal(dive.peakDepth, dive.rig.bottom)
 }
 console.log('Lanyards · ' + frames + ' frames across buoy, turn, sink, stopper, recovery, replay, free swim and pool')
+
+// At a deep turn, changing blades can change how long it takes to
+// rise. It must never create thrust while waiting on the stopper.
+for (const code of ['CWT', 'CWTB']) {
+  const site = sites[1], target = 90, slot = code === 'CWT' ? 1 : 0
+  const training = eliteProfile(code), blades = gear.filter(item => item.s === slot)
+  const recovery: number[] = []
+  for (const blade of blades) for (const flex of [-1, 0, 1]) {
+    const kit = fresh()
+    kit.equipped[slot] = blade.id
+    kit.owned.push(blade.id)
+    kit.tune = { flex }
+    const { perks } = loadout(kit, events[code], site)
+    for (const hz of [30, 60, 90, 120]) for (const restart of [false, true]) {
+      const dive = new Dive({ code, site, target, perks, training })
+      dive.d = dive.best = dive.peakDepth = target
+      dive.t = 140
+      dive.phase = 'plate'
+      dive.turn()
+      const label = [code, blade.id, flex, hz, restart].join('/')
+      for (let tick = 1; tick <= 20 * hz && !dive.finished; tick++) {
+        dive.tick(1 / hz, restart && tick > 7 * hz)
+        if (tick === 7 * hz) assert(dive.atBottomStop, 'Missed stop ' + label)
+        if (dive.d < target - 1) break
+      }
+      assert(dive.peakDepth === dive.rig.bottom && dive.best === target, 'Stop depth ' + label)
+      if (restart) {
+        assert(dive.up && dive.d < target - 1 && !dive.heldAtBottom, 'Failed restart ' + label)
+        recovery.push(dive.t - dive.turnAt - 7)
+      } else assert(dive.intervention && dive.card === 'red', 'Unpowered ascent ' + label)
+    }
+  }
+  console.log(code, blades.length, 'blades ·', recovery.length, 'restarts and interventions · seconds to clear 1 m',
+    Math.min(...recovery).toFixed(2), Math.max(...recovery).toFixed(2))
+}

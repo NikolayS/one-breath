@@ -342,16 +342,33 @@ Verified the six deployed game and guide files for `bce69db`. At [Angelita](http
 
 The recovering palm now turns slightly edge-on and the fingers relax on the way into the glide. In [the 10 m Dahab return](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=10), independent review had measured 8.8 cm between the live fingertips and their replay at 2.62 m. The [recorder](src/film.ts) now retains finer stroke timing, samples the last pull more often and distinguishes the effort on the rope from the motion continuing through the shoulders. This takes additional space in new FIM replays. Older entries still use the single recorded value.
 
-* Checked the hands, rope and water sound on held and released strokes. Across 17,372 samples at 30, 60 and 90 Hz with nine targets at two sites, maximum fingertip drift was 23 mm, and 95% of samples stayed within 8 mm. The maximum difference in the water mix was 0.013. These are signal checks only. All browser tests were muted.
+* Checked the hands, rope and water sound on held and released strokes. Across 17,372 samples at 30, 60 and 90 Hz with nine targets at two sites, maximum fingertip drift was 23 mm, and 95% of samples stayed within 8 mm. The maximum difference in the water mix was below 0.013. These are signal checks only. All browser tests were muted.
 * [Permanent checks](qa/pulls.ts) include 1,270 backward seeks in saved replays and a switch to legacy frames. The 346 loaded grips near the surface stayed within 6.2 mm of the line centre. The second reviewer found the transfer smoother in the 10 m Dahab and 40 m Angelita views. At one angle the free palm still looks flat and the forearm can briefly pass in front of the escort.
 * Production build `56848cdef8231a47` passed type checking, bundle comparison, 70 Bun suites and the offline check for 115 assets. A simulated CWT repeat 15 seconds after a 40 m dive started with 28% reserve. After 90 m the same test gave 5%. These are game values only.
 
 ### 14:19 Pacific · Final graphics checks
 
-The [entry benchmark](qa/browser/render.ts) can now follow the chase lens through its longer crossing and measure a fixed frame afterwards. In muted 334 × 564 Balanced Chromium with SwiftShader and synchronous readback, the tracking camera linked zero programs on entry at all four sites. Peak script time was 3.8 ms. The seven-second Dahab frame measured 66.8 ms across eight samples. Repeat crossing p95 was 141.7 ms at Dean’s, 75.1 ms at Dahab, 66.7 ms at Angelita and 50.0 ms at La Jolla Shores. Dean’s had more variable pacing than the earlier run.
+The [entry benchmark](qa/browser/render.ts) now follows the chase lens until it clears the surface and measures a fixed frame afterwards. In muted 334 × 564 Balanced Chromium with SwiftShader and synchronous readback, both cameras crossed the waterline at all four sites without linking a new graphics program. Peak script time on the first crossing was 4.0 ms. The tracking camera was run twice because of uneven pacing at Dean’s.
+
+| Venue | Tracking p95, two runs | Chase p95 | At seven seconds, tracking medians | At seven seconds, chase median |
+| --- | ---: | ---: | ---: | ---: |
+| Dean’s | 141.7 / 82.5 ms | 91.6 ms | 72.9 / 62.3 ms | 60.0 ms |
+| Dahab | 75.1 / 75.4 ms | 83.4 ms | 66.8 / 67.9 ms | 57.2 ms |
+| Angelita | 66.7 / 66.8 ms | 66.7 ms | 53.6 / 55.6 ms | 53.1 ms |
+| La Jolla Shores | 50.0 / 50.8 ms | 50.0 ms | 34.0 / 34.4 ms | 37.0 ms |
+
+P95 measures frame intervals through the repeated crossing. Each seven-second value is the median of eight renders of the same frame. Readback deliberately blocks until rendering finishes. These tests can catch shader compilation and sudden changes in cost. They cannot predict phone frame rates.
+
+### 14:24 Pacific · Replay controls and repeat attempts
+
+GitHub Pages served the same game and guide HTML, scripts and styles as `37de315`. A local muted [10 m FIM attempt at Angelita](https://nikolays.github.io/one-breath/#setup?site=2&code=FIM&target=10&system=AIDA&auto=1&light=Daylight) released the line, accepted the protocol and awarded a white card in 20.5 s with 35% reserve. After opening the glide replay in landscape and returning to the buoy, the HUD reported 54% and flagged the low starting reserve. [Replay controls](qa/replay-layout.ts) passed at six screen sizes in both orbit and broadcast, including the quarter-speed label, bottom turn, surface and pool midpoint.
+
+The [lanyard regression](qa/lanyard.ts) starts an elite game avatar at the 90 m Dahab plate. Across 15 monofins, 44 pairs of bifins, three flex settings and four simulation rates, all 708 delayed restarts left the stop. The diver reached 1 m above the tag in 2.37–3.07 seconds after resuming with a monofin and 2.77–3.63 seconds with bifins. With no restart, the game called the safety team in all 708 trials. This test isolates the rig and propulsion. It skips the descent and its reserve cost.
+
+The final run passed all 70 suites in 140 seconds with the blade checks and the legacy replay case enabled. Type checking, a clean production rebuild, bundle comparison and the 115-asset offline check passed. The additional tests leave the deployed game and guide bundles unchanged.
 
 ### Follow-up checks
 
-* Measure both camera paths on a physical iPhone. The muted SwiftShader timings include GPU readback. Repeat the Dean’s tracking pass to separate frame pacing from software-renderer variability.
+* Measure both camera paths on a physical iPhone, particularly the first crossing at Dean’s. Compare cold and warm runs.
 * Listen to the FIM water mix separately when sound is welcome. Consider softening the raised fingers at the end of the recovery and review overlap with the escort in tight portrait views.
 * Inspect the far left edge of the Dahab saddle and the El Pit overhang from more azimuths. Compare the near-bank reflection with underwater footage.
