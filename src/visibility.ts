@@ -1,5 +1,10 @@
 import { Box3, DynamicDrawUsage, Frustum, Matrix4, Sphere, Vector3 } from 'three'
 
+export function hasCliff(site) {
+  return !site.indoor && !site.pool && site.feature !== 'lighthouse' &&
+    ['lake', 'cenote', 'dahab', 'blue', 'reef', 'med'].includes(site.water)
+}
+
 // An invisible parent may defer a GPU upload. Preserve its pending
 // range when a second camera change arrives before the next draw.
 function changed(attr, start, end) {

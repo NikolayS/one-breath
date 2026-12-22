@@ -1,6 +1,6 @@
 import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
-import { sceneryView } from './visibility.ts'
+import { hasCliff, sceneryView } from './visibility.ts'
 import { dahabAxis, splitCliff } from './reef-light.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
@@ -12,7 +12,7 @@ import { shoresView } from './bathymetry.ts'
 import { restingCroc } from './steve.ts'
 import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './drift.ts'
 import { forestBank } from './bank.ts'
-import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.ts'
+import { broadcastShot, cameraPod, escortDepth, hoodHeight, pilot, runPod } from './broadcast.ts'
 import { flotation } from './buoy.ts'
 import { boardStone, liftBag, sledRig } from './sled.ts'
 import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
@@ -144,10 +144,6 @@ function rig(world) {
   world.cord = lanyard(scene, sea.mat(0x75a9ae, .57, .33))
   if (d.sled) Object.assign(world, sledRig(r, sea, d.code))
 }
-function hasCliff(site) {
-  return !site.indoor && !site.pool && site.feature !== 'lighthouse' &&
-    ['lake', 'cenote', 'dahab', 'blue', 'reef', 'med'].includes(site.water)
-}
 export function cliff(world) {
   const { scene, sea, dive, low } = world,
     rng = randGen(127 + dive.site.id * 311)
@@ -178,6 +174,10 @@ export function cliff(world) {
     if (dive.site.id === 1) {
       // Match the concave landward side of the sinkhole. Leave a clear
       // sector for the separate saddle and the arch on the seaward side.
+      // Spend the same rows more sparsely in darkness. Otherwise the
+      // back wall ends in a horizontal edge right at the 68 m tag.
+      const skirt = Math.max(0, -2 * y / span - 1)
+      y -= (dive.target + 55 - span) * skirt * skirt
       const theta = dahabAxis + pos.getX(i) * .113
       const radius = 20.5 + (z - 5.8)*1.41 + 3*smooth((-y-14)/44)
       x = radius * sin(theta)
@@ -985,7 +985,7 @@ export class DiveScene {
       this.reefSchool?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
       const s = this.safety
-      const meeting = Math.min(23, (up ? d.best : d.target) * .72)
+      const meeting = escortDepth(up ? d.best : d.target)
       // Keep the safety swimmer at the buoy through the descent. Meet
       // the ascending diver progressively from above the camera frustum.
       s.root.visible = !up ? depth < 10 : depth < meeting + 5 || surface
@@ -1197,7 +1197,7 @@ export class DiveScene {
       // Start the side view before the two silhouettes meet. Keep
       // manual orbits relative to this bearing through the handover.
       const escort = !pool && up && this.state.view === 0
-        ? smooth((atTurn - 1.35) / 2) * smooth((Math.min(23, .72 * d.best) + 6 - depth) / 5) : 0
+        ? smooth((atTurn - 1.35) / 2) * smooth((escortDepth(d.best) + 6 - depth) / 5) : 0
       // Keep the gap between the open hand and line legible during FIM glides.
       const framingIn = d.code === 'FIM' ? smooth((11 - depth) / 3) : 1
       const profileView = mix(start, .77 + autoArc, escort * framingIn)
@@ -1454,8 +1454,7 @@ export class DiveScene {
     if (finish && !d.pool && shot < 1) {
       // Lift the lens with the hood. Following only the centre of mass
       // leaves the camera below the surface after the face has emerged.
-      const hood = this.player.root.localToWorld(this.player.suit.bones.Head.point(V(0, .863, .064)))
-      const crown = hood.y - pacificSwell(d.site, anchor.x, anchor.z, t)
+      const crown = hoodHeight(this.player, d.site, t)
       const crossing = this.horizon.lensLevel(d.site, anchor, cam.position, t) + 1.12 * (crown - .057)
       const track = smooth(shot / .69) * (1 - smooth((shot - .83) / .17))
       cam.position.y = mix(cam.position.y, crossing, track * finish)

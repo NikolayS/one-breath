@@ -219,12 +219,17 @@ for (const low of [true, false]) {
     const reef = bay.scene.getObjectByName('Arch limestone')
     const sea = new T.Vector3(0, 0, -1).transformDirection(reef.matrixWorld)
     assert(land.dot(sea) < -.999, 'Arch faces away from the Gulf')
-    const probe = new T.Raycaster(new T.Vector3(0, -30, 0), land, 0, 48)
+    const probe = new T.Raycaster(new T.Vector3(0, -30, 0), land.clone(), 0, 48)
     assert(probe.intersectObject(wall).length > 0)
     probe.ray.direction.copy(sea)
     assert(probe.intersectObject(reef).length > 0)
     probe.ray.origin.y = -68
     assert.equal(probe.intersectObjects([reef, wall]).length, 0)
+    probe.ray.direction.copy(land)
+    for (const depth of [68, 74, 88]) {
+      probe.ray.origin.y = -depth
+      assert(probe.intersectObject(wall).length > 0, 'Landward wall stops in the plate shot')
+    }
     skyline.dispose()
   } finally {
     T.TextureLoader.prototype.load = loader

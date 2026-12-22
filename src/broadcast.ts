@@ -4,6 +4,9 @@ import { clamp, mix, smooth } from './engine.ts'
 import { V, group, cyl, ell, cube, connect } from './ocean.ts'
 import { batch } from './hardware.ts'
 import { wallHeading } from './pool-motion.ts'
+import { displacement } from './swell.ts'
+import { hasCliff } from './visibility.ts'
+import type { Athlete } from './diver.ts'
 
 export function cameraPod(world) {
   const { sea, scene } = world
@@ -44,16 +47,37 @@ export function cameraPod(world) {
   return { root, lens, cord }
 }
 
+// Use the achieved depth after an early turn in every camera.
+export function escortDepth(turnDepth: number) {
+  return Math.min(23, turnDepth * .72)
+}
+
+// The tracking and TV cameras follow the same point on the moving hood.
+export function hoodHeight(player: Athlete, site, time: number) {
+  const anchor = player.root.position
+  const hood = player.root.localToWorld(player.suit.bones.Head.point(V(0, .863, .064)))
+  return hood.y - displacement(site, anchor.x, anchor.z, time)
+}
+
 // The pilot travels parallel to the line, leading the descent. Brake ahead
 // of the tag, tilt the lens toward the plate and leave room for the safeties.
 export function pilot(d, chamber, motion, time) {
   const rise = d.up ? smooth((d.t - d.turnAt) / 2.86) : 0
   const approach = smooth((d.d - d.target + 4.5) / 4.5)
   const full = smooth(d.d / 5)
-  const az = -0.465 - 0.32 * rise + 0.195 * approach + (motion ? 0.047 * Math.sin(time * 0.19) : 0)
+  // The finned return lane runs almost directly down the usual sightline.
+  // Film across it so the line stays between the diver and the escort.
+  // Begin easing round on approach instead of whipping round at the tag.
+  const fins = !chamber && (d.code === 'CWT' || d.code === 'CWTB')
+  const angle = motion ? 1.8 + .5 * smooth((d.d - d.target + 8) / 8) : 1.86
+  const az = (fins ? mix(angle, 1.14, rise) :
+    -0.465 - 0.32 * rise + 0.195 * approach) + (motion ? 0.047 * Math.sin(time * 0.19) : 0)
   const span = 4.12 + 0.31 * rise - 0.42 * approach
   // Keep both housing and umbilical inside narrow vertical pool shafts.
-  const distance = chamber ? Math.min(span, chamber.radius - 0.57) : span
+  // On a one-sided cliff the rock outcrops project into the camera
+  // lane. Keep the pod in open water. Round sinkholes have wider banks.
+  const bank = fins && d.site.id > 2 && d.site.feature !== 'belize' && hasCliff(d.site)
+  const distance = chamber ? Math.min(span, chamber.radius - 0.57) : bank ? Math.min(span, 2.55 / Math.sin(az)) : span
   const lead = mix(0.26, -0.38, rise) * full * (1 - approach)
   const y = -Math.max(1.31, d.d + lead - 0.18 * approach)
   const location = V(Math.cos(az) * distance, y, Math.sin(az) * distance)
@@ -64,6 +88,7 @@ export function pilot(d, chamber, motion, time) {
   const pivot = Math.sin(Math.PI * turn)
   aim.x += .37 * turn + .31 * pivot
   aim.z -= .58 * turn
+  if (fins && d.up) aim.x -= .36 * rise * smooth((escortDepth(d.best) + 5 - d.d) / 9)
   // Lead the hands as the athlete moves around the float on ascent.
   const exit = rise * smooth((4.2 - d.d) / 2.7)
   aim.x += 0.18 * exit
@@ -89,9 +114,10 @@ export function pilot(d, chamber, motion, time) {
     // A change in ballast alters the stroke phase at the turn.
     // Allow space for fully extended fingertips in a narrow shaft.
     (chamber ? 0.32 + .91 * turn + .83 * pivot : 0)
-  // Widen before the turn to keep the boot and fin arc on a phone.
+  // A broadside view needs less extra space on a phone. Keep the
+  // hands legible over the plate while allowing room for a blade arc.
   const bladeRoom = d.e.style === 'bi' ? .32 * pivot : 0
-  const width = 2.98 + 2.31 * fold + 1.38 * Math.max(approach, pivot) + bladeRoom +
+  const width = 2.98 + 2.31 * fold + (fins ? .58 : 1.38) * Math.max(approach, pivot) + bladeRoom +
     (chamber ? 1.1 * pivot + .2 * turn : 0)
   return { location, aim, height, width }
 }
@@ -122,7 +148,10 @@ export function broadcastShot(world, path, water) {
   const { ready, surface, depart, rising } = water
   const pool = d.pool
   const pos = player.root.position
-  const finish = surface || rising > 0.836 || d.recover
+  // Waiting for the depth gauge alone kept the cut underwater for
+  // several frames after the swimmer's mask had cleared the surface.
+  const finish = surface || rising > .836 || d.recover ||
+    (!pool && rising > .3 && hoodHeight(player, d.site, time) >= .057)
   const above = ready || finish || (!d.up && depart < (pool ? 0.51 : 0.58))
   const narrow = cam.aspect < 0.96
   const bob = world.state.motion ? 0.014 * Math.cos(1.73 * time) : 0

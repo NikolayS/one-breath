@@ -8,10 +8,12 @@ import { demo, timeline } from '../src/film.ts'
 import { sites } from '../src/world.ts'
 import { loadout, fresh } from '../src/equipment.ts'
 import { previewTarget } from '../src/destinations.ts'
+import { displacement } from '../src/swell.ts'
 const state = fresh()
 state.owned.push('1-7')
 state.equipped[1] = '1-7'
 let samples = 0
+let minReturnGap = Infinity, minEscortGap = Infinity
 const worst: Record<string, { value: number, stamp: string }> = {}
 function record(category, value, stamp) {
   if (!worst[category] || worst[category].value < value) worst[category] = { value, stamp }
@@ -70,6 +72,22 @@ for (const [index, [site, code, target, tune]] of fixtures.entries()) {
         const path = pilot(d, scene.chamber, scene.state.motion, scene.time)
         assert(cam.position.distanceTo(path.location) < 1e-5)
         if (site.indoor) assert(Math.hypot(cam.position.x, cam.position.z) < site.design.radius)
+        if (site.id === 3 && code === 'CWT')
+          assert(cam.position.z <= 2.551, 'West Bay pilot enters the boulders')
+        if (site.id === 0 && target === 90 && (code === 'CWT' || code === 'CWTB') &&
+            d.up && d.t - d.turnAt > 4 && d.d > 3) {
+          // A shot can fit the whole athlete but hide the line directly
+          // behind the blade, hips and head for the entire ascent.
+          const rope = scene.diveLine.sample(d.d, V()).add(scene.lineGroup.position).project(cam).x
+          const hip = body.root.position.clone().project(cam).x
+          const head = body.head.localToWorld(V(0, .082, .056)).project(cam).x
+          minReturnGap = Math.min(minReturnGap, (Math.min(hip, head) - rope) * aspect / 2)
+          if (d.d < 18) {
+            assert(scene.safety.root.visible)
+            const escort = scene.safety.root.position.clone().project(cam).x
+            minEscortGap = Math.min(minEscortGap, (hip - escort) * aspect / 2)
+          }
+        }
       }
       if (d.phase === 'plate') point(V(0, -target - 1.117, -0.49), 'plate')
       if (
@@ -106,6 +124,35 @@ for (const [index, [site, code, target, tune]] of fixtures.entries()) {
   assert(sources.has('Jury cam') && sources.has(d.pool ? 'Lane cam' : 'Diveye'))
 }
 console.log(samples, 'broadcast frames', worst)
+console.log('Return gaps in frame heights', minReturnGap, minEscortGap)
+assert(Number.isFinite(minReturnGap) && minReturnGap > .04)
+assert(Number.isFinite(minEscortGap) && minEscortGap > .09)
+
+// A cut based on the displayed depth can leave a headless torso under
+// the surface. Check the actual mask relative to the swell at the buoy.
+for (const [id, code, target] of [[0, 'CWT', 80], [1, 'CWT', 60], [2, 'FIM', 25],
+  [0, 'CWTB', 10], [31, 'FIM', 10], [31, 'CNF', 10], [3, 'VWT', 20]] as const) {
+  const log = demo(code, id, target, {})
+  const movie = timeline(log)
+  const world = cameraScene(3, log.kit)
+  const d = world.dive = new Dive({ code, site: sites[id], target, perks: log.kit })
+  let cut = false
+  for (let i = 120; i >= 0; i--) {
+    const t = movie.finish - i / 120
+    movie.sample(d, t)
+    world.time = t - movie.start
+    world.render(0)
+    const p = world.player.root.position
+    const mask = world.player.head.localToWorld(V(0, .122, .084)).y - displacement(d.site, p.x, p.z, world.time)
+    if (world.feed === 'Diveye') {
+      assert(!cut && mask < 0, code + ' submerged camera lost the mask')
+    } else if (!cut) {
+      assert(i < 120 && mask > -.08, code + ' cut to an empty waterline')
+      cut = true
+    }
+  }
+  assert(cut, code + ' missing cut to the surface')
+}
 
 for (const [edge, probe] of Object.entries(worst))
   assert(probe.value < 0.96, edge + ' cropped at ' + probe.stamp)
