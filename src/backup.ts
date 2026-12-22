@@ -98,7 +98,8 @@ function cleanProfile(v: Loose) {
     completed: [...new Set(list(v.completed).filter(id => tour.some(stage => stage.id === id)))],
     training: trainingProfile(record(v.training) || {}, logs as Parameters<typeof trainingProfile>[1]),
     logs,
-    surveys: subjects(v.surveys, ['stars', 'when', 'depth']),
+    surveys: Object.fromEntries(Object.entries(subjects(v.surveys, ['stars', 'when', 'depth']))
+      .map(([id, mark]) => [id, { ...(mark as Loose), stars: count((mark as Loose).stars, 3) }])),
     sightings: subjects(v.sightings, ['when', 'depth', 'distance']),
     podium: numbers(v.podium) ?? {},
     audioMix: numbers(v.audioMix) ?? {},

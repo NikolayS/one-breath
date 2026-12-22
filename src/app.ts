@@ -26,7 +26,7 @@ import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from '
 import { cups, medals, pots, standings, cupReward } from './cups.ts'
 import { key, restoreProfile, saveProfile, readSave, adoptProgress, damagedKey } from './profile.ts'
 import { readBackup, writeBackup, maxBackup } from './backup.ts'
-import { readPhoto, savePhoto } from './photos.ts'
+import { readPhoto, savePhoto, keepPhotos } from './photos.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
 import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
@@ -106,6 +106,9 @@ let screen = 'home',
   listing = 'Records',
   tab = 'Recent',
   siteCard = -1
+// The list behind the visible rows and replay buttons, which hold positions
+// in it. Another tab's dive replaces state.logs but not this one.
+let shownLogs = state.logs
 const save = () => {
   $('#balance').textContent = n(state.credits)
   if (!saveProfile(state, (k, text) => localStorage.setItem(k, text)))
@@ -120,7 +123,8 @@ function syncTabs() {
   extendKit(state)
   $('#balance').textContent = n(state.credits)
   if (inplay || reviewing || sheet.open) return
-  if (screen === 'home') menuView()
+  // Saving here would wake the other tab, which would save and wake this one.
+  if (screen === 'home') menuView(false)
   else if (screen === 'log') logbook(tab)
 }
 window.addEventListener('storage', (e) => {
@@ -225,7 +229,7 @@ const safety =
   '<p class="sub">Breathe normally while playing. The meters and time scale are fictional. Never practice breath-holding in water alone. ' +
   link(links.find(([name]) => name.startsWith('DAN '))[1], 'DAN safety') +
   '</p>'
-function menuView() {
+function menuView(persist = true) {
   if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 10 })
   const venue = sites[state.site]
   const s = sceneSite(venue, snapshot(venue))
@@ -306,7 +310,7 @@ function menuView() {
   $('#hero [data-do="start"]').innerHTML = icon('play') + (state.tour >= 0 ? 'Start stage' : 'Start dive')
   $('#hero [data-do="start"]').title =
     state.mode + ' • ' + state.system + ' • ' + state.code + ' • ' + pretty(state.code, state.target)
-  save()
+  if (persist) save()
 }
 function bg(s) {
   if (s.feature === 'casa')
@@ -914,6 +918,7 @@ function restoreBackup({ profile, photos }: ReturnType<typeof readBackup>) {
   Object.assign(mix, next.audioMix)
   for (const k of Object.keys(state)) delete state[k]
   Object.assign(state, next, { audioMix: mix })
+  keepPhotos(photos.map(([id]) => id))
   let lost = 0
   for (const [id, picture] of photos) if (!savePhoto(id, picture)) lost++
   $('#balance').textContent = n(state.credits)
@@ -1094,16 +1099,17 @@ function action(raw) {
   if (a === 'help') return help()
   if (a === 'legReplay') {
     const [idx, part] = b.split('-').map(Number)
-    const log = state.logs[idx]
+    const log = shownLogs[idx]
     const legs = log?.film?.length && legTimes(log)
     if (legs && [0, 1, 2].includes(part)) return review({ ...log, cueAt: legStart(legs, part) })
     return
   }
   if (a === 'glideReplay') {
-    const log = state.logs[+b]
+    const log = shownLogs[+b]
     if (log?.coast && log.film?.length) return review({ ...log, highlight: true })
   }
-  if (a === 'replay' || a === 'demo') return review(a === 'demo' ? null : state.logs[+b])
+  if (a === 'demo') return review(null)
+  if (a === 'replay') return shownLogs[+b] && review(shownLogs[+b])
   if (a === 'shop' || a === 'records' || a === 'guide' || a === 'log' || a === 'tour') {
     close()
     return navigate(a, b)
@@ -2569,6 +2575,7 @@ function recordDive() {
   state.logs.unshift(l)
   cupReward(state, l)
   save()
+  shownLogs = state.logs
   show(
     'results',
     upper(l.card) + ' card',
@@ -2642,7 +2649,7 @@ function glideResult(l) {
       .join('') +
     '</div>' +
     (again
-      ? btn('glideReplay.' + state.logs.indexOf(l), icon('play', 15) + 'Replay glide', 'secondary full')
+      ? btn('glideReplay.' + shownLogs.indexOf(l), icon('play', 15) + 'Replay glide', 'secondary full')
       : '<small>Build speed and release the swim control. Coast without a stroke to reach the first mark.</small>') +
     '</div>'
   )
@@ -2670,7 +2677,7 @@ function resultBody(l, just = false) {
       restGauge('resultReserve') + '<small>Depth and effort limit your next starting reserve.</small></div>' : '') +
     (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve' +
       (l.entryLoad ? ' and ' + l.entryLoad + '% effort' : '') + '.</small>' : '') +
-    splitCard(state.logs, l, icon('play', 13)) +
+    splitCard(shownLogs, l, icon('play', 13)) +
     competitionPace(l) +
     trainingResult(l, just, btn) +
     (l.peakDepth > l.target + .05 ? '<small class="row gold">After the turn · Sank to ' +
@@ -2702,7 +2709,7 @@ function resultBody(l, just = false) {
     glideResult(l) +
     graph(l) +
     (l.film?.length
-      ? btn('replay.' + state.logs.indexOf(l), icon('play', 17) + 'Watch 3D replay', 'secondary full')
+      ? btn('replay.' + shownLogs.indexOf(l), icon('play', 17) + 'Watch 3D replay', 'secondary full')
       : '') +
     '<small>' +
     [
@@ -2749,6 +2756,7 @@ function logbook(which) {
   let html =
     pageTop('Logbook', btn('start', icon('play', 18) + 'Start dive', 'primary')) +
     tabs('log', ['Recent', 'Training', 'Personal bests', 'Cups', 'World tour', 'Passport', 'Photo album'], tab)
+  shownLogs = state.logs
   const white = state.logs.filter((l) => l.card === 'white')
   if (tab === 'Training') html += trainingBoard(state, btn)
   else if (tab === 'Passport') html += passportBoard()
@@ -2815,7 +2823,7 @@ function logbook(which) {
         items
           .map((l) =>
             btn(
-              'entry.' + state.logs.indexOf(l),
+              'entry.' + shownLogs.indexOf(l),
               '<span>' +
                 badge(l.card) +
                 '</span><span><b>' +
@@ -3148,7 +3156,8 @@ function more(a, b) {
   if (a === 'workshop') return workshop()
   if (a === 'stage') startStage(+b)
   if (a === 'entry') {
-    const l = state.logs[+b]
+    const l = shownLogs[+b]
+    if (!l) return
     show('entry', upper(l.card) + ' card', resultBody(l))
     connectProfile(l)
   }
@@ -3688,7 +3697,7 @@ async function exploration(section = 'Free swim') {
       for (const [i, nm] of r.species.entries()) {
         const k = z + '-' + i,
           m = marks[k],
-          picture = surveyTools.readPhoto(k)
+          picture = m && surveyTools.readPhoto(k)
         html +=
           '<article class="panel tourStage">' +
           (picture

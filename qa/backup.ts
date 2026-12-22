@@ -95,6 +95,9 @@ for (const k of Object.keys(good)) for (const bad of [evil, null, 1e999, -1, {},
   if (log) assert(sites[log.site as number] && events[log.code as string] && Array.isArray(log.trace))
   hostile++
 }
+for (const [stars, kept] of [[4, 3], [-1, 0], [1.5, 1], [2, 2]])
+  assert.equal(readBackup(JSON.stringify({ app: 'one-breath', version: 1,
+    profile: { ...base, surveys: { '0-1': { stars, when: 5, depth: 3 } } } })).profile.surveys['0-1'].stars, kept)
 const polluted = readBackup('{"app":"one-breath","version":1,"profile":{"credits":1,"logs":[],"__proto__":{"x":1},"podium":{"__proto__":{"x":1}}}}')
 assert.equal((polluted.profile as { x?: number }).x, undefined)
 for (const text of ['', '{', 'null', '[]', '{}', '{"credits":5,"logs":[]}', file.slice(0, -9),
