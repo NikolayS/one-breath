@@ -12,6 +12,7 @@ suite([
   'breath',
   'races',
   'storage',
+  'backup',
   'extended',
   'reef',
   'destinations',

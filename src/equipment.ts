@@ -153,6 +153,7 @@ export type PlayerState = ReturnType<typeof defaults> & {
   archVisited?: boolean
   tune?: Partial<ReturnType<typeof tuning>>
   podium?: Record<string, number>
+  savedAt?: number
 }
 export function fresh(): PlayerState {
   return defaults()

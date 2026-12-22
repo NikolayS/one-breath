@@ -236,6 +236,7 @@ Select the four-corner **Photo mode** icon or press **H** in preparation or a re
 - In [Settings](https://nikolays.github.io/one-breath/#settings) or the pause menu, switch off **Heartbeat** to silence the pulse and keep the heart rate display. **Voice** controls “I’m OK”, **Music cues** covers glides and white cards, and **Sound effects** includes water, breathing, strokes and action cues. The depth alarm has its own setting.
 - Sound starts on. The speaker button or **M** mutes all audio during a dive or replay and preserves your individual settings. Your choices carry over to the next session. A direct link may need a tap or keypress before the browser allows sound.
 - Saves belong to the browser and origin. The hosted game, local server and standalone file may have independent saves. Some browsers limit file storage or clear private sessions. Up to 15 films and 100 charts are kept. When storage runs low, replay data is discarded first.
+- **Settings → Your progress** saves a backup file with your credits, gear, training, logbook, replays and survey photos. Use **Restore backup** in another browser or on another device. Restoring replaces the progress there after you confirm. If two tabs are open, each picks up what the other earns. A damaged save keeps every part that can still be read, and the original stays available to download from Settings.
 
 ## Monofin close-up
 
@@ -405,6 +406,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 - To test graphics recovery, start `bun run preview 5091` and run `node qa/webgl-loss.ts 5091` in a second terminal with Node 24+ and Playwright Chromium installed. Use `PLAYWRIGHT_PATH` for a Playwright package outside the project and `CHROME_BIN` for a custom Chromium executable. This optional check uses a muted, isolated profile. It forces context loss in six views and verifies that Retry creates a working canvas and preserves credits, recovery and log count.
 - `bun qa/broadcast.ts` checks camera paths, shaft clearances, frame composition and reproducible seeking in landscape and portrait. To measure the broadcast view, add `?broadcast=1&seconds=8` to `qa/coasts.html` in the local browser preview.
 - `bun qa/lanyard.ts` checks the active fitting, cable length, slider travel, plate and body clearance, a missed first stroke, recovery, intervention and replay.
+- `bun qa/backup.ts` checks that backups survive a round trip, reject unsafe or malformed files, recover damaged saves and keep progress from other tabs.
 - `bun qa/profile.ts` checks saved measurements, interpolation, effort carryover, wall recovery limits and older logbooks.
 - `bun qa/recovery.ts` checks repeat dives after different surface intervals, early exits, recovery across equipment and site changes, and reserve accounting in charts and replays.
 - `bun qa/vitals.ts` compares prompt turns and prolonged stops across four frame rates and checks replay, recovery and intervention. `bun qa/plate.ts` tests fingertip contact through the delayed turn.

@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import { cleanLog, readBackup, writeBackup } from '../src/backup.ts'
+import { adoptProgress, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
+import { buy, extendKit, fresh, loadout } from '../src/equipment.ts'
+import { Dive, events, range } from '../src/engine.ts'
+import { strokeControl } from '../src/glide.ts'
+import { Film } from '../src/film.ts'
+import { legTimes } from '../src/pace.ts'
+import { settleTraining } from '../src/training.ts'
+import { afterDive } from '../src/recovery.ts'
+import { sites } from '../src/world.ts'
+
+const json = v => JSON.parse(JSON.stringify(v))
+// Swim every discipline and store the same fields as the scorecard, so a
+// field that the backup forgets shows up as a difference.
+const player = fresh()
+player.credits = 50000
+for (const id of ['0-1', '1-1', '6-1', '3-2']) assert(buy(player, id))
+for (const code of Object.keys(events)) {
+  const site = sites[events[code].pool ? 4 : 0], limits = range(code, site.limit)
+  const d = new Dive({ code, target: limits[0], site, training: player.training, assist: true,
+    perks: loadout(player, events[code], site).perks })
+  d.strokes = strokeControl(d)
+  const film = new Film()
+  d.start()
+  for (let i = 0; i < 90 * 900 && !d.finished; i++) {
+    if (d.check) d.equalize()
+    if (d.phase === 'plate' || (d.phase === 'wall' && (!d.sprint || d.energy > 90))) d.turn()
+    if (d.phase === 'protocol') d.signal(d.protocol)
+    const held = d.sta ? d.focus < .5 : true
+    if (d.strokes) d.strokes.tick(d, 1 / 90, held)
+    else d.tick(1 / 90, held)
+    film.take(d, d.cycle)
+  }
+  assert(d.finished, code)
+  const log: Record<string, unknown> & { code: string } = {
+    race: events[code].pool ? { name: 'Club pace', time: 50, diff: -2, bonus: 0 } : undefined,
+    firstPool: 0, lighting: 'Dusk', film: film.frames, weather: { manual: true, water: 27, vis: 30 },
+    surface: { clip: d.clipAt, mask: d.maskAt, hand: d.signalAt, voice: null, end: d.deadline },
+    kit: d.gear, breath: { ...d.breath, peakUrge: d.peakUrge, minimum: 1 }, peakDepth: d.peakDepth,
+    code, system: d.rules.name, target: d.target, site: site.id, card: d.card, points: d.points, credits: 10,
+    result: d.progress, when: 1_800_000_000_000, entryReserve: 100, entryLoad: 0, time: d.t, energy: Math.round(d.energy),
+    glide: 0, coast: d.strokes?.result(d) ?? undefined, eq: d.eqCount, blackout: d.blackout, intervention: d.intervention,
+    mouthfill: d.fillTime ?? undefined, fillDepth: d.fillDepth ?? undefined, trace: d.trace,
+    cost: { time: d.timeCost, work: d.strokeCost }, splits: d.splits, reason: d.reason, mode: 'Training',
+    pb: true, bonus: 0, assist: true, medal: 'Gold · Depth Cup · +400', stamp: true,
+  }
+  log.legs = legTimes(log) || undefined
+  log.training = settleTraining(player.training, log, limits)
+  assert.deepEqual(cleanLog(json(log)), JSON.parse(JSON.stringify(log), (k, v) =>
+    k === 'training' && v ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined)) : v), code)
+  player.logs.unshift(log)
+  player.recovery = afterDive(d)
+}
+player.surveys = { '0-1': { stars: 2, when: 5, depth: 3.1 }, '1-0': { stars: 1, when: 6, depth: 2 } }
+player.sightings = { '0-1': { when: 5, depth: 3.1, distance: 2 } }
+player.podium = { depth: 2 }
+player.archVisited = true
+player.completed = [0, 1]
+const picture = 'data:image/jpeg;base64,AAAA'
+const file = writeBackup(player, id => id === '0-1' ? picture : '', 1_800_000_000_000)
+const back = readBackup(file)
+for (const k of ['credits', 'owned', 'equipped', 'training', 'surveys', 'sightings', 'podium', 'recovery', 'archVisited', 'completed'])
+  assert.deepEqual(back.profile[k], json(player[k]), k)
+assert.equal(back.profile.logs.length, Object.keys(events).length)
+assert.deepEqual(back.photos, [['0-1', picture]])
+assert.deepEqual([back.savedAt, back.skipped], [1_800_000_000_000, 0])
+const settled = extendKit(restoreProfile(fresh(), back.profile))
+assert.equal(settled.credits, player.credits)
+assert.deepEqual(settled.training, json(player.training))
+console.log('PASS · Backup round trip for ' + player.logs.length + ' disciplines, gear, training and photos')
+
+// Files are shared between people. No markup may reach the page, in any
+// field, and a malformed dive must be left out instead of breaking the log.
+const evil = '"><img src=x onerror=alert(1)>'
+const poison = v => Array.isArray(v) ? v.map(poison) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, poison(x)])) : evil
+const base = json(player)
+for (const k of Object.keys(base)) {
+  const attack = { ...base, [k]: poison(base[k]) }
+  let result
+  try {
+    result = readBackup(JSON.stringify({ app: 'one-breath', version: 1, savedAt: evil, profile: attack, photos: { '0-1': evil } }))
+  } catch {
+    continue
+  }
+  assert(!/[<>]/.test(JSON.stringify(result)), k)
+  assert.equal(result.photos.length, 0)
+}
+const good = base.logs.find(l => l.code === 'CWT')
+let hostile = 0
+for (const k of Object.keys(good)) for (const bad of [evil, null, 1e999, -1, {}, [], [[evil]], [[1]], { [evil]: 1 }, { name: evil }]) {
+  const log = cleanLog(json({ ...good, [k]: bad }))
+  assert(!/[<>]/.test(JSON.stringify(log)), k)
+  if (log) assert(sites[log.site as number] && events[log.code as string] && Array.isArray(log.trace))
+  hostile++
+}
+const polluted = readBackup('{"app":"one-breath","version":1,"profile":{"credits":1,"logs":[],"__proto__":{"x":1},"podium":{"__proto__":{"x":1}}}}')
+assert.equal((polluted.profile as { x?: number }).x, undefined)
+for (const text of ['', '{', 'null', '[]', '{}', '{"credits":5,"logs":[]}', file.slice(0, -9),
+  '{"app":"one-breath","version":1}', '{"app":"one-breath","version":1,"profile":{"credits":5}}'])
+  assert.throws(() => readBackup(text), /isn’t a One Breath backup/)
+assert.throws(() => readBackup(file.replace('"version":1', '"version":2')), /newer version/)
+console.log('PASS · ' + hostile + ' altered dive fields, injected markup and unreadable files')
+
+// Damaged saves keep whatever is still readable.
+assert.deepEqual(readSave(null), { saved: {}, damaged: false })
+for (const text of ['{"credits":9', 'null', '[]', '5']) assert.deepEqual(readSave(text), { saved: {}, damaged: true })
+for (const field of ['owned', 'equipped', 'completed', 'logs', 'training', 'audioMix', 'credits', 'site', 'code', 'target']) {
+  for (const bad of [null, 'x', {}, -5]) {
+    if (field === 'training' || field === 'audioMix') if (bad && typeof bad === 'object') continue
+    const { saved, damaged } = readSave(JSON.stringify({ ...base, [field]: bad }))
+    assert(damaged, field)
+    const state = extendKit(restoreProfile(fresh(), saved))
+    if (field !== 'credits') assert.equal(state.credits, base.credits)
+    if (field !== 'logs') assert.equal(state.logs.length, base.logs.length)
+  }
+}
+const partial = readSave(JSON.stringify({ ...base, logs: [null, ...base.logs, { code: 'ZZ' }] }))
+assert(partial.damaged && partial.saved.logs.length === base.logs.length)
+const intact = readSave(JSON.stringify(base))
+assert(!intact.damaged)
+assert.deepEqual(intact.saved, base)
+console.log('PASS · Damaged saves keep readable progress')
+
+// Two tabs share one storage entry.
+let stored: string
+const write = (_, text) => { stored = text }
+const a = fresh(), b = fresh()
+assert(saveProfile(a, write))
+assert(adoptProgress(b, stored))
+a.credits = 9999
+a.logs.unshift(json(good))
+assert(saveProfile(a, write))
+b.target = 25
+assert(adoptProgress(b, stored) && !adoptProgress(b, stored))
+b.showFPS = false
+assert(saveProfile(b, write))
+const merged = JSON.parse(stored)
+assert.deepEqual([merged.credits, merged.logs.length, merged.target, merged.showFPS], [9999, 1, 25, false])
+assert(!adoptProgress(b, JSON.stringify({ ...merged, savedAt: b.savedAt - 1, credits: 1 })))
+assert(!adoptProgress(b, '{') && !adoptProgress(b, null) && b.credits === 9999)
+assert(!saveProfile(a, () => { throw Error('denied') }))
+console.log('PASS · Progress carries between tabs and older saves never win')

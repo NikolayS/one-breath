@@ -5,6 +5,57 @@ import { trainingProfile, goalFor } from './training.ts'
 import { range, events } from './engine.ts'
 import { sites } from './world.ts'
 export const key = 'abyss.game.v1'
+export const damagedKey = key + '.damaged'
+
+// A cut-off or hand-edited save must not stop the game from opening. Keep
+// each part that still has the right shape and report that some was lost.
+const object = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const shapes: Record<string, (v) => boolean> = {
+  credits: v => Number.isFinite(v) && v >= 0,
+  target: v => Number.isFinite(v) && v > 0,
+  site: v => Number.isInteger(v) && !!sites[v],
+  code: v => Object.hasOwn(events, v),
+  recovery: v => v === null || object(v),
+}
+for (const k of ['owned', 'equipped', 'completed', 'logs']) shapes[k] = Array.isArray
+for (const k of ['training', 'audioMix', 'surveys', 'sightings', 'podium', 'tune']) shapes[k] = object
+const readable = l => object(l) && Object.hasOwn(events, l.code) && !!sites[l.site] && typeof l.card === 'string'
+export function readSave(text: string | null) {
+  if (text === null) return { saved: {}, damaged: false }
+  let saved
+  try {
+    saved = JSON.parse(text)
+  } catch {}
+  if (!object(saved)) return { saved: {}, damaged: true }
+  let damaged = false
+  for (const [k, valid] of Object.entries(shapes)) if (saved[k] !== undefined && !valid(saved[k])) {
+    delete saved[k]
+    damaged = true
+  }
+  const logs = saved.logs?.filter(readable)
+  if (logs && logs.length < saved.logs.length) {
+    saved.logs = logs
+    damaged = true
+  }
+  return { saved, damaged }
+}
+
+// Every tab holds the whole profile in memory and writes all of it. Take
+// over what another tab earned, or the next save here would erase it.
+// The site, event and settings on screen stay as they are in this tab.
+const progress = ['credits', 'owned', 'equipped', 'tune', 'completed', 'logs', 'training', 'recovery',
+  'surveys', 'sightings', 'surveyDay', 'archVisited', 'podium']
+export function adoptProgress(state, text: string | null) {
+  const { saved, damaged } = readSave(text)
+  if (damaged || !(saved.savedAt > (state.savedAt || 0))) return false
+  for (const k of progress) {
+    if (saved[k] === undefined) delete state[k]
+    else state[k] = saved[k]
+  }
+  state.training = trainingProfile(saved.training, saved.logs)
+  state.savedAt = saved.savedAt
+  return true
+}
 export function restoreProfile(state, saved) {
   Object.assign(state, saved)
   state.training = trainingProfile(saved?.training, saved?.logs)
@@ -35,6 +86,7 @@ export function restoreProfile(state, saved) {
 }
 
 export function saveProfile(profile, write) {
+  const savedAt = Math.max(Date.now(), (profile.savedAt || 0) + 1)
   const attempts = [
     [15, 100],
     [8, 75],
@@ -51,8 +103,9 @@ export function saveProfile(profile, write) {
       return shortened
     })
     try {
-      write(key, JSON.stringify({ ...profile, logs }))
+      write(key, JSON.stringify({ ...profile, logs, savedAt }))
       profile.logs = logs
+      profile.savedAt = savedAt
       return true
     } catch (error) {
       if (error.name !== 'QuotaExceededError') return false

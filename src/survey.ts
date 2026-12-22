@@ -8,6 +8,7 @@ import { V, Sea } from './ocean.ts'
 import { Athlete } from './diver.ts'
 import { bottom, habitat } from './habitat.ts'
 import { animalAt, animalSize, reserves, wildlife } from './wildlife.ts'
+import { readPhoto, savePhoto } from './photos.ts'
 import { sharedRenderer, releaseTree, plankton, fishSchool } from './scene.ts'
 import { clamp, mix, smooth } from './engine.ts'
 import { icon } from './icons.ts'
@@ -502,26 +503,7 @@ export class CameraReef {
     canvas.remove()
   }
 }
-// Keep the original storage key so existing players retain their photos.
-const keyFor = (id) => 'abyss.survey.v1.' + id
-const current = {}
-export function readPhoto(id) {
-  try {
-    const v = current[id] ?? localStorage.getItem(keyFor(id))
-    return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : ''
-  } catch {
-    return current[id] || ''
-  }
-}
-function savePhoto(id, img) {
-  current[id] = img
-  try {
-    localStorage.setItem(keyFor(id), img)
-    return true
-  } catch {
-    return false
-  }
-}
+export { readPhoto }
 function imageFromCanvas(canvas) {
   const thumb = document.createElement('canvas'),
     f = Math.min(1, 1100 / Math.max(canvas.width, canvas.height))
