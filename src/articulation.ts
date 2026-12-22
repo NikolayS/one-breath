@@ -460,9 +460,10 @@ function stroke(arm, p) {
   } else if (pull) {
     const pullPhase = (f + (s > 0 ? 0.5 : 0)) % 1
     const draw = flex(pullPhase, .012, .317)
-    // The elbow clears the ribs before the palm comes through. Keep
-    // reaching into the coast instead of rushing both arms together.
-    const forward = flex(pullPhase, .53, .861)
+    // Start folding the trailing elbow before the other hand loads
+    // the line. The open palm comes past the ribs during the draw
+    // and finishes extending into the glide.
+    const forward = flex(pullPhase, .445, .883)
     const extension = 1 - draw + forward
     const recovery = sin(PI * forward)
     // A held Pull must not close an empty fist once the body has
@@ -474,7 +475,9 @@ function stroke(arm, p) {
     const ascending = p.rope ? p.rope.axis.y > 0 : up
     const close = pulse(pullPhase, 0, ascending ? .105 : .087, .214, .352)
     const travel = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : 0.55
-    grip = close * smooth((travel + .084) / .22) * smooth((power - 0.19) / 0.5) * (1 - flex(p.arrival, .15, .34))
+    // As the last pull unloads, ease the fingers off before the
+    // shoulder moves out toward the buoy.
+    grip = close * smooth((travel + .084) / .22) * smooth((power - 0.19) / 0.5) * (1 - flex(p.arrival, .116, .362))
     // Open the fingers on release before the forearm comes in.
     const peel = pulse(pullPhase, .221, .31, .388, .49) * working
     open = (.3 * extension + .43 * peel) * (1 - grip) * p.lineTrail

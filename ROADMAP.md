@@ -322,10 +322,18 @@ The last release `647bf3f` matched all six deployed game and guide files. On the
 * The 20 m flag at Angelita used to sweep across the mask during FIM. The [marker](src/tags.ts) now turns about the binding on the side away from the swimmer. Checked seven disciplines across four test dives each at 90 Hz. The sampled minimum lens clearance increased from 1 to 71 mm in FIM, 11 to 163 mm in CNF and under 1 to 80 mm with the stone. This is a camera check. Fingers can still brush the edge of the flag.
 * Independent review requested softer grains and more texture on the rope, then confirmed the depth flag passed below the lens and the dimming left the line and buoy visible. The [camera suite](qa/eyes.ts) covered 98,734 frames. Type checking, production build, bundle comparison, 115-asset offline check and 70 Bun suites passed for `e6859df124c4a14f`.
 
+### 13:28 Pacific · Smoother free immersion recovery
+
+Verified all six deployed files for `f115067`. The last FIM stroke depends on which arm reaches the buoy and when the player stops pulling. In [Angelita at 25 m](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=25), one setup coasted through 2.7 m while another brought an open hand toward the line just as the diver moved away. At [Dahab at 10 m](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=10) the recovering fingers travelled at 6.75 m/s while the other hand gripped the rope.
+
+* The [elbow](src/articulation.ts) now starts to fold as the trailing hand leaves the hip. The fingers extend through the glide and ease away from the last grip as the shoulder travels towards the buoy. Pull thrust, the length of the glide and the line load are unchanged.
+* In a 90 Hz sweep across two sites and nine depths with Pull held on the way up, the peak speed of the recovering fingers in the last 3.2 m fell from 6.75 to 5.17 m/s. The [regression](qa/pulls.ts) now checks both hands from 4.6 m, with different descent patterns. In 346 samples under load, grip centres stayed within 6.2 mm of the bent line. The underwater flow cue followed the pull and dropped to zero on release. The audio checks use signal values only.
+* An independent reviewer preferred the revised reach on the small screen and found the 25 m catch and release easy to follow. In the 10 m view, the forearm can still cross the goggles and the open hand overlaps the escort’s hood briefly. Type checking, production build, bundle comparison, the 115-asset offline check and 70 Bun suites passed for `edd516af30ebb6a1`.
+
 ### Next checks
 
 Continue autonomous testing and improvement until 14:32 Pacific on 22 December. Reserve 13:52 onward for the release and regression checks. Use the following priorities for the remaining passes.
 
-1. Check the opposite forearm in a held [Angelita 25 m ascent](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=25), especially around 2.7 m. Review grip clearance, stroke audio timing and the load on the rope before changing the recovery. Check the profile on a compact screen.
-2. Check apparent distance at the jungle banks from above and below water. Recheck repeated dives, landscape replay controls and the effect of different blades on long pauses after the turn.
+1. Check apparent distance at the jungle banks from above and below water, especially in first person during a snorkel swim. Inspect the near bank through a turn and from the opposite shore.
+2. Recheck repeated dives, landscape replay controls and the effect of different blades on long pauses after the turn.
 3. Include the chase camera at the waterline and Dahab at seven seconds in the final timings. Recheck release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

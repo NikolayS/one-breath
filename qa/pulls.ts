@@ -322,26 +322,30 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
 
 // The last draw lands at a different depth for each target. Check a
 // loaded grip against the actual bent line as the body moves to the float.
-let checked = 0, largest = 0, fastest = 0
-for (const target of [10, 15, 20, 25, 30, 35, 40, 45, 50]) {
-  const dive = new Dive({ code: 'FIM', target, site: sites[2], assist: true })
-  let lastTip: ReturnType<typeof V>
+let checked = 0, largest = 0
+const fastest = [0, 0]
+for (const site of [sites[1], sites[2]]) for (const target of [10, 15, 20, 25, 30, 35, 40, 45, 50]) {
+  const dive = new Dive({ code: 'FIM', target, site, assist: true })
+  const lastTip: ReturnType<typeof V>[] = []
+  const control = strokeControl(dive)
   dive.start()
   for (let i = 0; i < 150 * 90 && !dive.finished && dive.phase !== 'protocol'; i++) {
     if (dive.fillDue) dive.chargeFill()
     if (dive.phase === 'plate') dive.turn()
-    dive.tick(1 / 90, true)
+    // Vary the descent so the last stroke falls on different shoulders.
+    control.tick(dive, 1 / 90, site.id === 2 || dive.up || dive.d < 17 || dive.v < .41)
     if (!dive.up || dive.d > 4.6) continue
-    if (dive.d < 2.7 && dive.d > 1.4) {
-      draw(dive, 0)
-      const tip = w.player.root.localToWorld(w.player.arms[0].fingers[2][2].pos.clone())
-      if (lastTip) fastest = Math.max(fastest, 90 * tip.distanceTo(lastTip))
-      lastTip = tip
+    if (dive.lineReleased) assert.equal(strokeSound(dive).flow, 0)
+    if (dive.d < 1.4) break
+    const hand = draw(dive, Math.floor(2 * dive.cycle) % 2)
+    for (const [i, arm] of w.player.arms.entries()) {
+      const tip = w.player.root.localToWorld(arm.fingers[2][2].pos.clone())
+      if (lastTip[i]) fastest[i] = Math.max(fastest[i], 90 * tip.distanceTo(lastTip[i]))
+      lastTip[i] = tip
     }
     const fraction = dive.cycle % .5
     const force = linePull(dive.cycle) * dive.drive * pullContact(dive)
     if (fraction < .104 || fraction > .20 || force < .65) continue
-    const hand = draw(dive, Math.floor(2 * dive.cycle) % 2)
     const gap = Math.hypot(hand.x - w.lineGroup.position.x, hand.z - w.lineGroup.position.z)
     assert(gap < .012, 'Loaded an empty hand on approach to the float')
     assert(strokeSound(dive).flow > 0)
@@ -350,8 +354,9 @@ for (const target of [10, 15, 20, 25, 30, 35, 40, 45, 50]) {
   }
 }
 assert(checked > 50)
-assert(fastest > 0 && fastest < 5.5, 'Rushed the recovery to the float at ' + fastest + ' m/s')
-console.log('FIM final catches', checked, 'maximum offset (mm)', (1000 * largest).toFixed(1))
+for (const speed of fastest) assert(speed > 0 && speed < 5.5, 'Rushed the recovery to the float at ' + speed + ' m/s')
+console.log('FIM final catches', checked, 'maximum offset (mm)', (1000 * largest).toFixed(1),
+  'peak fingertip speeds (m/s)', fastest.map(v => v.toFixed(2)))
 
 // Even with Pull held at full power a recovering arm supplies no thrust.
 for (const phase of ['up', 'down']) for (const cycle of [1.29, 1.41, 1.78, 1.98]) {
