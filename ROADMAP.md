@@ -117,11 +117,19 @@ Independent review found the beam missing the rope on every sampled CWTB freefal
 
 Muted Chromium verified the 60 to 65 m change, the unchecked link across reload, both versions of the 80 m daylight surface, a low-light CWTB white card and the 80 m replay. The short landscape replay bar still covers the plate at the turn on an 884 × 455 screen.
 
+### 08:12 Pacific · The wildlife finder
+
+Try [the reef manta](https://nikolays.github.io/one-breath/#swim-8?subject=0) or [the whale shark](https://nikolays.github.io/one-breath/#swim-8?subject=2). A shared link opens looking toward its subject, with space for the whale shark’s first pass. Zoom now changes focal length consistently in portrait and landscape. The finder measures the actual animated fins, wings and tail. At 8.6 m and 2.25× the landscape manta fits and earns three stars. In portrait the same composition cuts off a wing and earns none. The quiet-shot ring now sits beside the stars, clear of the animal. Fish passing the lens fade according to their apparent size.
+
+Independent review caught an incorrect manual target and a reverse stroke that lifted the swimmer toward the surface. Both have regression coverage. A repeat review found no false rejections across 43,431 eligible frames. The [reef tests](qa/reef.ts) passed 72 regular and 36 maximum-zoom journal shots. The [school tests](qa/wildlife-review.ts) passed 417,600 movement samples. In muted Chromium the swimmer backed away at 3.2 m depth, saved a two-star manta photo for 220 credits, and the JPEG showed the whole manta without the interface. Controls stayed on screen down to 320 × 568 and 568 × 320. Routes remain authored, and a passing animal can still enter an otherwise clean shot.
+
+All 70 Bun suites, the production build, parity check and standalone build passed. With the CPU suite running, the four synchronized entry benchmarks linked zero new GPU programs. Maximum first-crossing intervals were 80–128 ms on desktop SwiftShader. Those timings include GPU readback and concurrent load. Repeat in isolation during final checks.
+
 ### Next checks
 
-1. Fix photo framing in [Blue channel](https://nikolays.github.io/one-breath/#swim-8?subject=0). In muted Chromium at 844 × 390, an 8.6 m manta shot at 2.25× showed the whole animal but asked for more room. The same zoom correctly clipped the wing in portrait. Score the actual projected silhouette, check the whale shark and review the school fade at narrow fields of view. Animals still use authored routes with procedural variation.
+1. Improve the Angelita bank. The [scene review](qa/browser/critique.ts) at site 2, Bank mode, 0° in portrait shows the log and Steve growing as the swimmer approaches. At 50° in landscape the background leaves look much larger than the foreground. In first-person Rim frames 4 and 6, rock grain smears down the waterline, roots have sharp elbows and leaves look folded. Compare the same angles after improving the transition from water to rock and the nearer vegetation. Keep the swimmer and the reflected bank in the same space.
 2. Compare the SKA return with a standing stone ride. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait.
-3. Check the apparent distance travelled between the buoy and the jungle. Look for fixed features that fail to grow as the swimmer gets closer.
+3. Revisit the jungle approach in motion, including the turn back to the buoy. Check whether underwater scenery and nearby surface landmarks have consistent scale.
 4. Inspect the seams, sky and apparent distances in the landscape shots listed above. Only the cut edge of the underwater shelf at Dean’s has had a first pass here.
 5. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Keep the plate and hand visible above the landscape replay controls.
 6. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

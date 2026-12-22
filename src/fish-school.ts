@@ -153,7 +153,10 @@ export function fishSchool(world, offshore = false) {
        // Never resize or steer an animal in response to camera rotation.
        vec3 delta=(modelMatrix*instanceMatrix[3]).xyz-cameraPosition;
        float width=length(instanceMatrix[0].xyz);
-       coverage=smoothstep(1.78,3.25,length(delta)/width);`,
+       // Use the narrow axis of the active lens. A forked tail adds 19%
+       // to the body, so start thinning fish around 36% of that span.
+       float lens=max(1.,.5*max(projectionMatrix[0][0],projectionMatrix[1][1]));
+       coverage=smoothstep(1.9,3.3,length(delta)/(width*lens));`,
     )
   mat.fragmentShader =
     'varying float coverage;\n' +

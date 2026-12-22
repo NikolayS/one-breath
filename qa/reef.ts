@@ -12,6 +12,7 @@ const portrait = 393 / 682
 let frames = 0
 let mantaMin = Infinity
 let sightings = 0
+let zoomShots = 0
 for (let zone = 0; zone < reserves.length; zone++) {
   const view = Object.assign(Object.create(CameraReef.prototype), {
     zone, scene: new T.Scene(), sea: { u: {}, mat: () => new T.MeshBasicMaterial() },
@@ -43,7 +44,7 @@ for (let zone = 0; zone < reserves.length; zone++) {
 
   for (const [subject, animal] of view.animals.entries()) {
     for (const [aspect, dt] of [[portrait, 1/60], [16/9, 1/30], [320/568, .11]]) {
-      const s = new Swim(zone, { speed: .12, glide: .05 })
+      const s = new Swim(zone, { speed: .12, glide: .05 }, subject)
       view.swimmer = s
       s.resize(aspect)
       const input = { ...swim, subject }
@@ -89,6 +90,33 @@ for (let zone = 0; zone < reserves.length; zone++) {
     delete view.swimmer
     pose(4)
     const manta = view.animals[0]
+    // Reproduce the same shot before and after rotating a phone. In the
+    // wide frame the full tail is visible even at maximum magnification.
+    const facing = (x: number, z: number, aspect: number, zoom: number) => {
+      camera.fov = 61 + Math.max(0, 1 - aspect) * 31
+      camera.aspect = aspect
+      camera.zoom = zoom
+      camera.position.copy(manta.root.position)
+        .add(point.set(x, 0, z).multiplyScalar(8.6).applyQuaternion(manta.root.quaternion))
+      camera.lookAt(manta.root.position)
+      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
+      return view.inspect(0)
+    }
+    for (const [x, z] of [[1, 0], [0, 1]]) {
+      const full = facing(x, z, 390/800, 1)
+      assert.equal(full.stars, 3)
+      const tight = facing(x, z, 390/800, 2.25)
+      assert(tight.cropped && !tight.stars)
+      assert(Math.abs(tight.fill - full.fill * 2.25) < .0001)
+      assert.equal(photoSubject(view, 1, false).i, 0, 'Manual hint should name the cropped manta')
+      const landscape = facing(x, z, 844/390, 2.25)
+      assert(!landscape.cropped && landscape.stars === 3 && landscape.fill < .5)
+    }
+    camera.aspect = portrait
+    camera.fov = 74
+    camera.zoom = 1
+    camera.updateProjectionMatrix()
     // Broadside projected tail and another animal hidden behind the body.
     camera.position.copy(manta.root.position).add(point.set(0, 0, 8).applyQuaternion(manta.root.quaternion))
     camera.lookAt(manta.root.position)
@@ -112,15 +140,50 @@ for (let zone = 0; zone < reserves.length; zone++) {
     trail: false, zoom: 1, state: {motion:true}, host: {}, actor: {root:new T.Group()},
     dive: {site:sites[reserves[zone].site]}, school() {}, particles: {},
     renderer: {render() { view.scene.updateMatrixWorld(); camera.updateMatrixWorld() }},
-    horizon: {uniforms: {north:{}}, expose: () => true, render() {}}, budget: {sample: () => false},
+    // Route through the mock renderer to update every animated world matrix.
+    horizon: {uniforms: {north:{}}, expose: () => false}, budget: {sample: () => false},
   })
   view.shadows[3] = vec()
   view.sea.update = () => {}
   view.sea.shelf = zone === 3
   for (const [subject, name] of reserves[zone].species.entries()) {
     assert.match(fieldNote(zone, name)[2], /^https:\/\//)
+    for (const aspect of [390/844, 1, 16/9]) {
+      const swimmer = view.swimmer = new Swim(zone, {}, subject)
+      swimmer.resize(camera.aspect = aspect)
+      const start = swimmer.pos.clone()
+      view.zoom = 1
+      view.render(0)
+      const first = view.inspect(subject)
+      assert(first.centered && !first.blocked && fitsFrame(view.animals[subject], camera),
+        'Journal entry framing ' + name)
+      const focalLength = camera.projectionMatrix.elements[0]
+      view.zoom = 2.25
+      view.render(0)
+      assert(swimmer.pos.equals(start))
+      assert(Math.abs(camera.projectionMatrix.elements[0] / focalLength - 2.25) < .0001)
+      if (first.clear) {
+        assert(first.fill > 0)
+        assert(Math.abs(view.inspect(subject).fill - first.fill * 2.25) < .0001)
+      }
+      const observation = new Observation()
+      const input = { ...swim, subject, swim: 0 }
+      while (swimmer.t < 40 && observation.progress < 1) {
+        swimmer.tick(1/30, input)
+        view.render(1/30)
+        const photo = photoSubject(view, subject, true)
+        if (photo.cropped) assert.equal(photo.stars, 0)
+        observation.tick(1/30, photo, swimmer, input.swim || input.back, false)
+        input.back = Number(photo.cropped || photo.fill >= .68 || observation.close)
+        input.swim = Number(!input.back && !observation.visible)
+        assert(!swimmer.surface, 'Back up surfaced the diver')
+      }
+      assert.equal(observation.progress, 1, 'Cannot frame ' + name + ' at 2.25×')
+      zoomShots++
+    }
+    view.zoom = 1
     for (const aspect of [320/568, 390/844, 16/9]) for (const dt of [1/30, .11]) {
-      const swimmer = view.swimmer = new Swim(zone, {})
+      const swimmer = view.swimmer = new Swim(zone, {}, subject)
       swimmer.resize(camera.aspect = aspect)
       const observation = new Observation()
       const input = {...swim, subject}
@@ -137,6 +200,8 @@ for (let zone = 0; zone < reserves.length; zone++) {
   }
 }
 assert.equal(sightings, 72)
+assert.equal(zoomShots, 36)
+console.log('PASS · 36 maximum-zoom journal shots, deep links, manual hints and phone rotation')
 console.log('PASS · 72 quiet shots using the game camera at three aspect ratios and two frame rates')
 assert(mantaMin > 7 && mantaMin < 9)
 console.log('PASS · ' + frames + ' free swim frames, 12 animated bounds, reverse, occlusion, framing and a ' +
@@ -207,7 +272,7 @@ for (const hz of [30, 60, 120]) {
 console.log('PASS · Chase camera through subject changes, surfacing and a shark crossing a reef slope')
 
 const observer = new Observation(), diver = new Swim(0, {})
-const shot = {i:0, clear:true, width:.4, distance:6, stars:3}
+const shot = {i:0, clear:true, detail:.4, distance:6, stars:3}
 for (const obstruction of [{blocked:true}, {cropped:true}, {distance:1}, {stars:0}, {i:1}]) {
   assert(observer.tick(1.7, shot, diver, false, false))
   assert(!observer.tick(.1, {...shot, ...obstruction}, diver, false, false))

@@ -45,6 +45,8 @@ const point = { x: 0.05, y: 0.1, z: 0.9 }
 assert.equal(scorePicture(point, 8, 0.31, 0.93), 3)
 assert.equal(scorePicture(point, 8, 0.31, 0.3), 2)
 assert.equal(scorePicture(point, 8, 0.11, 0.22), 1)
+assert.equal(scorePicture(point, 8, .98, .93), 1)
+assert.equal(scorePicture(point, 8, 1.12, .93, true, .52), 3)
 for (const bad of [
   scorePicture(point, 8, 0.31, 0.9, false),
   scorePicture({ ...point, z: 1.5 }, 8, 0.31, 0.9),

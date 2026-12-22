@@ -607,7 +607,7 @@ export function wildlife(w) {
               : name.includes('shark')
                 ? shark(w, root, name.startsWith('Whale'))
                 : ray(w, root, name.startsWith('Reef') ? 5 : name.startsWith('Blue') ? 4 : 3)
-    return { name, root, ...animalSize(name), swim, i }
+    return { name, root, ...animalSize(name), wings: name.endsWith('ray') || name === 'Reef manta', swim, i }
   })
   const tangent = V(), ahead = V()
   const squid = w.zone === 3 ? squidRun(w, 0) : null
