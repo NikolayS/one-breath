@@ -164,6 +164,8 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     peakAt = 0,
     kick = 0
   const previousHand = []
+  const pitches: number[] = [], neck: number[] = [], depths: number[] = []
+  let releases = 0, reachPitch = 0, pullPitch = -1, hipMin = 0, hipMax = -1
   for (let i = 0; i < 520; i++) {
     s.step(1 / 60, i < 240, 0)
     w.render(1 / 60)
@@ -176,6 +178,24 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     const [left, right] = legs.map((leg) => point(leg.c))
     const hip = point(suit.bones.Hips.pos)
     const phase = s.cycle % 1
+    const { Spine2, Head } = suit.bones
+    pitches.push(Math.asin(V(0, 1, 0).applyQuaternion(Spine2.q).z))
+    neck.push(Head.q.angleTo(Spine2.q))
+    const gaze = V(0, 0, 1).applyQuaternion(Head.q).applyQuaternion(root.quaternion)
+    if (phase < .09 || phase > .9) reachPitch = Math.min(reachPitch, gaze.y)
+    if (phase > .4 && phase < .56) pullPitch = Math.max(pullPitch, gaze.y)
+    hipMin = Math.min(hipMin, hip.y)
+    hipMax = Math.max(hipMax, hip.y)
+    // Measure in chest space so the body rising out of the water
+    // cannot stand in for actually loading the hands.
+    depths.push(arms[1].c.clone().sub(Spine2.pos).applyQuaternion(Spine2.q.clone().invert()).z)
+    if (s.lastWake === s.age) {
+      const i = (4 * s.nextWake + s.wakes.length - 4) % s.wakes.length
+      const wrist = point(arms[1].c)
+      assert(phase > .26 && phase < .54, 'Wake during glide')
+      assert(Math.hypot(wrist.x - s.wakes[i], wrist.z - s.wakes[i + 1]) < .15, 'Wake missed the pull')
+      releases++
+    }
     if (s.pace > peakSpeed) {
       peakSpeed = s.pace
       peakAt = phase
@@ -202,6 +222,17 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     lowest = Math.min(lowest, left.y, right.y)
     kick = Math.max(kick, Math.abs(left.y - right.y))
   }
+  assert(releases >= 2, 'No pair of stroke wakes')
+  assert(Math.max(...depths) - Math.min(...depths) > .10, code + ' flat sweep')
+  if (code === 'CWTB') {
+    const swing = Math.max(...pitches) - Math.min(...pitches)
+    const bend = neck.reduce((a, b) => a + b, 0) / neck.length
+    assert(reachPitch < -.55 && pullPitch > -.14, 'No head dip on reach or lift on the pull')
+    assert(hipMax - hipMin > .065, 'Pelvis frozen under the chest')
+    assert(swing > .24 && swing < .4 && bend < .76, 'Head-up swimming depends too much on the neck')
+    console.log('Surface chest swing and mean neck angle (degrees)', (swing * 180 / Math.PI).toFixed(1),
+      (bend * 180 / Math.PI).toFixed(1))
+  }
   assert(wide > 0.88 && narrow > 0.045 && narrow < 0.2 && fastest < 3, code + ' uneven sweep')
   assert(pressFrames > 24 && elbowLead / pressFrames > .074, code + ' dropped elbows during catch')
   assert(peakAt > .46 && peakAt < .60, code + ' speed peak outside the pull')
@@ -209,6 +240,37 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
   if (code === 'CWT') assert(kick < 0.015, 'Monofin feet separated')
   if (code === 'CWTB') assert(kick > 0.14, 'Bifins moving together')
   assert(slip < 0.025 && s.speed < 0.001 && s.trim < 0.02, code + ' sliding backward on release')
+}
+
+// Match the isolated swim sequence in the frame viewer. Look for a
+// smooth gaze change just after the chest lifts.
+for (const hz of [30, 60, 120]) {
+  const w = cameraScene(0)
+  w.time = 0
+  const d = w.dive = new Dive({ site: sites[2], code: 'CWTB', target: 10 })
+  const s = d.drift = new SurfaceSwim(d)
+  const { root, head, suit } = w.player
+  const { Head, Spine2 } = suit.bones
+  let previous: number | undefined, peakSpeed = 0
+  const strokes = Array.from({ length: 3 }, () => ({ chest: -1, gaze: -1, chestAt: 0, gazeAt: 0 }))
+  for (let i = 0; i < 8 * hz; i++) {
+    s.step(1 / hz, true, 0)
+    w.render(1 / hz)
+    const stroke = strokes[Math.floor(s.cycle) - 1]
+    if (!stroke) continue
+    const eye = head.localToWorld(V(0, .096, .155)).y
+    if (previous !== undefined) peakSpeed = Math.max(peakSpeed, Math.abs(eye - previous) * hz)
+    previous = eye
+    const lift = -V(0, 1, 0).applyQuaternion(Spine2.q).z
+    const gaze = V(0, 0, 1).applyQuaternion(Head.q).applyQuaternion(root.quaternion).y
+    if (lift > stroke.chest) Object.assign(stroke, { chest: lift, chestAt: i })
+    if (gaze > stroke.gaze) Object.assign(stroke, { gaze, gazeAt: i })
+  }
+  assert(peakSpeed > .17 && peakSpeed < .36, 'Abrupt or missing camera lift')
+  for (const { gazeAt, chestAt } of strokes) {
+    const delay = (gazeAt - chestAt) / hz
+    assert(delay > .05 && delay < .18, 'The swimmer should look up just after the chest lifts')
+  }
 }
 
 for (const id of forestSites) {

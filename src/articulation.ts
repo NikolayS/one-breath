@@ -120,9 +120,15 @@ function lowerBody(body, p) {
     // and toes follow last, with slight independent drift on the coast.
     const trail = p.lineTrail
     const follow = 2 * phi - .23 * s
-    const driftAngle = trail * (.024 * sin(time * 1.37 + .48 * s) + .016 * s)
+    // The pelvis leads the turn onto the next shoulder. Let the lower
+    // legs follow through as the open hand reaches, then stream out.
+    const carry = trail * p.flow * (1 - p.freefall)
+    const driftAngle = trail * ((.024 + .029 * coast) * sin(time * 1.37 + .48 * s) + .016 * s)
+    const kneeLag = carry ? pulse(f % .5, .216, .33, .367, .5) * carry : 0
     let hip =
-      driftAngle - .046 * p.lengthen + trail * (.032 + power * (.068 * sin(follow - 1.38) - .027 * s * sin(phi))) +
+      // Keep the blade loaded below the surface as the ribs rise.
+      driftAngle - .046 * p.lengthen + (shod ? .05 * p.trim * p.flow : 0) +
+      trail * (.032 + power * (.068 * sin(follow - 1.38) - .027 * s * sin(phi))) +
       fin * travel * (1 + load * (mono ? 0.085 : 0.053)) +
       recovery * (0.59 + 0.26 * p.drift) + (frog ? frog.lift - .043 * frog.drive : 0) +
       0.056 +
@@ -134,7 +140,7 @@ function lowerBody(body, p) {
       (p.duck ? p.duck.hip * p.duck.blend : 0) +
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
     let knee =
-      0.094 - .056 * p.lengthen + trail * (.044 + .027 * cos(1.37 * time + s * .56) +
+      0.094 - .056 * p.lengthen + .114 * kneeLag + trail * (.044 + .027 * cos(1.37 * time + s * .56) +
         power * (.08 * sin(follow - 2.42) + .021 * cos(phi + .45) * s)) +
       fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) +
         p.surge * (.037 * sin(ph + .11) - .042 * cos(2 * ph + .89)) : 0.205 + 0.202 * sin(ph + 0.65)) +
@@ -283,16 +289,23 @@ function upperBody(body, p) {
     rock + rockBack + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
   const curl = p.frog ? .17 * p.frog.lift - .052 * p.frog.drive : 0
-  Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18 - .19 * p.gather + curl - .063 * draw, pull ? p.hipRoll : mono ? 0 : -0.045 * rock))
+  const skim = p.trim * p.flow * (1 - p.snorkel)
+  // Carry the lift past the waist after the shoulders have started
+  // their return. Keep the snorkel and stationary tread independent.
+  const trail = skim * cos(phi - .83)
+  Hips.q.copy(xyz(
+    .094 * trail - .267 * p.pelvis * sin(p.trunkPhase + .22) + entry * .18 - .19 * p.gather + curl - .063 * draw,
+    pull ? p.hipRoll : mono ? 0 : -.045 * rock,
+  ))
   lowerBody(body, p)
   // During a surface pull the breastbone rises first. Dip the face
   // into the reach and allow the pelvis to respond a beat later.
-  const skim = p.trim * p.flow * (1 - p.snorkel)
-  const lift = p.trim * (0.3 - 0.061 * p.flow * cos(phi + .16)) - .018 * skim * cos(phi + .5)
+  const rise = cos(phi + .41)
+  const lift = p.trim * (.3 - .061 * p.flow * cos(phi + .16)) + skim * (.074 - .108 * rise)
   // The abdominal tuck and opposing upper-back movement keep the
   // shoulder over the tag. No air is added to the simulated lungs.
   const tuck = p.contraction
-  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29 - .065 * tuck, yaw * 0.25))
+  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29 + .053 * trail - .065 * tuck, yaw * 0.25))
   Spine1.child(Spine, xyz(pitch(1.46, 0.315) - lift * 0.65 + .048 * tuck, yaw * 0.7))
   Spine2.child(
     Spine1,
@@ -308,8 +321,8 @@ function upperBody(body, p) {
   const nod =
     0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98) + 0.131 * pulse(p.acknowledge, 0.59, 0.87, 0.89, 1.27)
   const chin =
-    nod + .093 * skim * cos(phi + .34) -
-    1.27 * p.trim * (1 - p.snorkel) + .073 * p.snorkel + p.tuckHead +
+    nod + .351 * skim * cos(phi - .064) -
+    1.178 * p.trim * (1 - p.snorkel) + .073 * p.snorkel + p.tuckHead +
     .27 * p.watch + .025 * p.balance * cos(p.paddle - .7) +
     0.061 +
     0.29 * entry +
@@ -395,6 +408,7 @@ function stroke(arm, p) {
     const close = pulse(pullPhase, 0, ascending ? .105 : .087, .214, .352)
     const travel = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : 0.55
     grip = close * smooth((travel + .084) / .22) * smooth((power - 0.19) / 0.5)
+    open = .3 * extension * (1 - grip) * p.lineTrail
     // Fold the recovering elbow and feather the palm past the working
     // hand. Let one arm lengthen toward the next catch during the glide.
     hand.copy(s < 0 ? high : resting)
@@ -527,8 +541,12 @@ function stroke(arm, p) {
       glide = cos(beat)
     const width = 0.265 + 0.163 * catchWater - 0.095 * cos(2 * beat) - 0.037 * inside * (0.5 + 0.5 * catchWater)
       + .022 * p.press
-    const reach = 0.815 + 0.209 * glide - 0.038 * sin(2 * beat) - 0.027 * inside * (0.5 + 0.5 * glide)
-    const cup = 0.334 + 0.013 * catchWater + 0.004 * glide + .043 * p.press
+    // Set the hands while the elbows are still high, then accelerate
+    // the insweep past the chest and feather into the next reach.
+    const insweep = .035 * pulse(p.f, .27, .38, .397, .495) - .047 * pulse(p.f, .396, .514, .528, .696)
+    const reach = 0.815 + insweep + 0.209 * glide - 0.038 * sin(2 * beat) - 0.027 * inside * (0.5 + 0.5 * glide)
+    const cup = 0.334 + 0.013 * catchWater + 0.004 * glide + .123 * p.press +
+      .068 * (1 - p.snorkel) * p.flow
     const idle = V(s * (0.389 + 0.093 * scull), 0.298 + 0.022 * cos(time * 2.2 + s), 0.327 - 0.041 * scull)
     idle.lerp(V(s * width, reach, cup), p.trim)
     // Folding from a long reach into the vertical tread takes the wrists
@@ -685,7 +703,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const pole = V(s * (1.06 + 0.35 * sweep), -0.39 - 0.31 * pinch, -0.21 + 0.38 * pinch - 0.49 * sweep)
   if (p.drift) {
     const lead = p.trim * pulse(p.f, .11, .31, .47, .71)
-    const outward = V(s * (.72 + .12 * lead), -.79 + .13 * lead, .04 - .49 * lead)
+    const outward = V(s * (.72 + .12 * lead), -.79 + .13 * lead, .04 - .72 * lead)
     pole.lerp(outward.applyQuaternion(Spine2.q), p.drift)
   }
   const hold = p.pull
@@ -702,8 +720,14 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const lead = p.rope.lead.clone()
     const shorten = p.learning * (1 - hold) ** 2
     lead.y -= .072 * shorten
-    lead.x += s * (.099 + .044 * shorten)
-    lead.z -= .087
+    // Keep both open palms on the body side of the line. Too much
+    // lateral offset projects the far hand straight onto the cable.
+    lead.x += s * (.064 + .044 * shorten)
+    // Approach the cable late in the glide. A constant clearance can
+    // look like a sliding grip when viewed down the far forearm.
+    const approach = pulse(p.f % .5, .25, .342, .39, .5)
+    lead.z -= .099 + .044 * approach
+    lead.y += .018 * approach
     target.lerp(lead, p.lineTrail * high * high * p.rope.grip)
   }
   if (hold > 0 && p.rope) {
@@ -918,7 +942,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, -s * 2.93, pinch)
   twist = mix(twist, -0.87, doff) - 0.54 * carrying - 0.21 * ok
   if (p.drift) {
-    const feather = mix(0.31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)), 0.36 * sin(p.phi - 0.41), p.trim)
+    const feather = mix(0.31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)), (.36 + .3 * p.press) * sin(p.phi - 0.41), p.trim)
     twist += s * feather * p.drift
   }
   // Change the reference meridian near the face. This avoids the

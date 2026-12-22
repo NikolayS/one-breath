@@ -163,6 +163,7 @@ for (const hz of [30, 60, 90, 120]) {
         assert(coast.at(-1).metres > .44, 'Held glide distance missing')
         assert(range(samples.map(s => s.hand)) > .91, 'Shortened the draw')
         for (const j of [0, 1]) {
+          assert(range(coast.map(s => s.legs[j].ankle)) > .021, 'Ankle locked during the glide')
           assert(range(samples.map(s => s.legs[j].knee)) > .09, 'Rigid knee')
           assert(range(samples.map(s => s.legs[j].ankle)) > .055, 'Rigid ankle')
           assert(range(samples.map(s => s.legs[j].pitch)) > .08, 'Rigid foot')
@@ -178,6 +179,16 @@ for (const hz of [30, 60, 90, 120]) {
     const { Spine2, Hips } = w.player.suit.bones
     const turn = joint => -lead.side * V(0, 0, 1).applyQuaternion(joint.q).x
     if (f > .375 && f < .48) {
+      // In the default view the far hand used to overlap the moving
+      // line, giving the impression of a closed grip sliding down it.
+      const knuckle = w.player.root.localToWorld(lead.fingers[2][0].pos.clone())
+      const cable = w.diveLine.sample(w.lineGroup.position.y - knuckle.y, V()).add(w.lineGroup.position)
+      w.camera.updateMatrixWorld()
+      const distance = knuckle.distanceTo(cable)
+      const gap = Math.abs(knuckle.project(w.camera).x - cable.project(w.camera).x)
+      assert(gap > .013, 'Open palm appears planted during FIM glide')
+      if (f < .39) assert(distance > .13, 'Hand never cleared the line')
+      if (f > .47) assert(distance < .14, 'Missed approach to next grip')
       const elbow = lead.b.clone().sub(lead.a).angleTo(lead.c.clone().sub(lead.b))
       const span = lead.fingers[2][2].to.y - Math.min(...legs.map(l => l.toes.to.y))
       assert(elbow < .36 && elbow > .055, 'Gliding with a bent or locked arm')

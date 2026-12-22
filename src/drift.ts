@@ -12,10 +12,11 @@ export const logAt = { x: 1.19, z: bankRadius(2) - 1.65 }
 // Three pairs of small wakes left by the outward sweep and the recovery.
 // Keep the release positions in metres so they persist through a turn or stop.
 export const wakeCount = 6
-function shedWater(s, beat) {
-  const reach = beat % 2 === 0
-  const spread = reach ? 0.423 : 0.237
-  const along = reach ? 0.095 : -0.16
+// The navigation point is at the neck. Follow the palm at the widest
+// reach, then the forearm during the insweep, both ahead of the chest.
+function shedWater(s: SurfaceSwim, reach: boolean) {
+  const spread = reach ? .46 : .29
+  const along = (reach ? .37 : .22) * s.trim
   const dx = sin(s.heading), dz = cos(s.heading)
   const power = s.trim * s.away * s.speed
   if (power < 0.09) return
@@ -413,10 +414,12 @@ export class SurfaceSwim {
       this.glance = mix(this.glance, clamp(bearing * 0.82, -0.78, 0.85) * attention, 1 - Math.exp(-dt * 4.5))
     }
     if (this.done) this.speed = this.trim = 0
-    const previous = Math.floor(this.cycle * 2 - 0.68)
+    const previous = this.cycle
     this.cycle += dt * (0.24 + 0.31 * this.speed)
-    const beat = Math.floor(this.cycle * 2 - 0.68)
-    if (previous !== beat) shedWater(this, beat)
+    // Both releases happen during the pull. The outstretched glide
+    // leaves the ripples behind, without a second splash at full reach.
+    if (Math.floor(previous - .31) !== Math.floor(this.cycle - .31)) shedWater(this, true)
+    if (Math.floor(previous - .45) !== Math.floor(this.cycle - .45)) shedWater(this, false)
   }
 }
 
@@ -462,7 +465,7 @@ export function floatHead(body, pose, swell) {
   // The chin rises with the insweep, then settles during the reach.
   // Keep clearance while the elbows are folded close to the chest.
   const beat = pose.cycle * 2 * PI
-  const rise = pose.flow * pose.trim * (.016 - .017 * cos(beat + .48))
+  const rise = pose.flow * pose.trim * (.044 - .029 * cos(beat - .02))
   const raised = .135 - .059 * pose.trim + .017 * pose.breath - .016 * pose.flow * cos(beat) + rise
   const air = mix(raised, -.076 + .009 * pose.breath, pose.snorkel || 0)
   body.root.position.y = mix(body.root.position.y, swell + air - mouth.y, smooth(pose.drift / 0.5))
