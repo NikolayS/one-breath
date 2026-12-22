@@ -132,11 +132,15 @@ vec3 coastalAir(vec3 ray, float lat) {
   // A low marine layer over open water. Fade its wisps out towards the
   // inland slopes. Project in world space to keep the wrap continuous.
   if(lat<.19 && lat>.0) {
-    vec2 uv=ray.xz*7.3+vec2(.013*t,0.);
-    float lift=.026+.039*noise(uv);
-    float edge=lat-lift+.025*(noise(uv*4.)-.45);
-    float veil=(1.-smoothstep(.0,.084,abs(edge)))*smoothstep(.0,.027,lat);
-    haze+=vec3(.103,.087,.059)*veil*smoothstep(-.75,.3,ray.z);
+    // A horizontal slice of directional noise hardly changes with
+    // elevation near the horizon. Give the wisps their own vertical
+    // coordinate so the layer breaks into low banks instead of pillars.
+    vec2 uv=ray.xz*5.1+vec2(.013*t,0.);
+    float lift=.026+.027*noise(uv);
+    float wisp=noise(uv*1.76+vec2(9.,34.)*lat);
+    float edge=lat-lift+.013*(wisp-.5);
+    float veil=(1.-smoothstep(.0,.066,abs(edge)))*smoothstep(.0,.021,lat);
+    haze+=vec3(.087,.071,.048)*veil*(.69+.42*wisp)*smoothstep(-.75,.3,ray.z);
   }
   float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
   haze+=vec3(.245,.209,.146)*pow(solar,15.);

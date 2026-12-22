@@ -172,6 +172,27 @@ function enlarge(canvas) {
   dialog.showModal()
 }
 dialog.onclick = () => dialog.close()
+// At the fixed Joins lens, sample a row just above the sea. At Lighthouse
+// it should hit the beach or hills, never a strip of dark blue water.
+// At the Blue Hole the far hills should fill the gap beyond the cape.
+function checkGulfJoin(ctx: CanvasRenderingContext2D, heading: number) {
+  const beach = site.id === 9 && heading === -75
+  const cape = site.id === 1 && heading === 92
+  if (!beach && !cape) return
+  const { width, height } = ctx.canvas
+  const horizon = .5 + .5 * Math.tan(.075) / Math.tan(39 * Math.PI / 360)
+  const y = Math.round(height * (horizon - .018))
+  const x = Math.round(width / 2 + height * (beach ? .1 : -.06))
+  const { data } = ctx.getImageData(x, y, Math.round(height * .12), 1)
+  let gaps = 0
+  for (let i = 0; i < data.length; i += 4) {
+    const red = data[i], blue = data[i + 2]
+    if (beach ? red < 110 && blue - red > 55 : blue - red > 42) gaps++
+  }
+  if (gaps > data.length / 16)
+    throw Error(beach ? 'Water rises above the Lighthouse beach' : 'Gap behind the Blue Hole headland')
+}
+
 async function render() {
   const loaded = new Promise<void>((resolve, reject) => {
     DefaultLoadingManager.onLoad = resolve
@@ -277,6 +298,7 @@ async function render() {
       tile.height = frame.height
       const ctx = tile.getContext('2d')
       ctx.drawImage(frame, 0, 0)
+      if (mode === 'Joins' && state.lighting === 'Daylight') checkGulfJoin(ctx, yaw + sample)
       if (side && !arch && !grip) {
         ctx.fillStyle = '#b2fff8'
         ctx.fillRect(0, tile.height * (0.5 + pivot.y / height), tile.width, 2)

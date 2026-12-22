@@ -82,7 +82,9 @@ export function shoreViews(id) {
     const [top,base] = sinai
     return [
       {path:'assets/sinai.webp',strip:4*top/887,horizon:(base-top)/315,pad:0.015},
-      facing(71,reverseHeight[1]),
+      // The far ridge meets the Gulf on row 945 of coast17. Account
+      // for the .011 inset in shoreline() to match the near headland.
+      facing(71,177/256+.011),
     ]
   }
   const back = reverse[id]
@@ -196,10 +198,25 @@ vec3 originalSky(vec3 ray){
  // Separate the near coast from the distant horizon. The image edges
  // correspond to the two tips of the headland, matched to sea level.
  if(sinai>.5 && loaded>.5){
-   float tip=smoothstep(1.12,1.59,angle);
    float x=.5+.3125*longitude+.05*sin(2.*longitude);
-   float seaLine=mix(nearShore.y,nearShore.x<.1?.710:nearShore.x<2.?.807:.723,tip);
-   float y=seaLine-.006-lat*2.51;
+   // Fit the water marks in the 1774 × 887 atlas, measured from each
+   // strip's top. At Lighthouse the beach recedes across the entire
+   // left half, while the breakwater ends abruptly on the right.
+   bool lighthouse=nearShore.x<.1;
+   bool hole=!lighthouse && nearShore.x<2.;
+   float beach;
+   if(lighthouse){
+     beach=223.+24.*smoothstep(.024,.48,x)-6.*smoothstep(.70,.935,x)
+                -14.*smoothstep(.928,.962,x);
+   }else if(hole){
+     beach=254.5+8.*smoothstep(.0,.4,x)-8.*smoothstep(.74,.878,x);
+   }else{
+     beach=230.+6.*smoothstep(.0,.42,x)-10.*smoothstep(.58,1.,x);
+   }
+   // Hold the skyline in place while levelling the small strip of
+   // photographed surf where it meets the wave field.
+   float seaLine=mix(beach/315.,nearShore.y,smoothstep(.05,.205,lat));
+   float y=seaLine-lat*2.51;
    vec2 p=vec2(clamp(x,.002,.998),1.-.25*nearShore.x-clamp(y,.014,.89)*315./887.);
    vec3 coastPhoto=texture2D(coast,p).rgb;
    float back=longitude-sign(longitude)*3.14159265;
@@ -208,8 +225,12 @@ vec3 originalSky(vec3 ray){
    // behind the much closer cape and keep the end of the reef intact.
    b.x=.684+.178*back;
    vec3 waterView=texture2D(outlook,b).rgb;
-   float blue=smoothstep(.045,.135,coastPhoto.b-coastPhoto.r)*smoothstep(.012,.071,lat);
-   float transition=mix(smoothstep(1.578,1.674,angle),smoothstep(1.31,1.96,angle),blue);
+   // Reveal the Gulf behind the cape, down to sea level. The Blue Hole
+   // ridge is brown. The other two have a second blue ridge, darker
+   // than the sky. Finish before the photo runs out at 1.61 radians.
+   float blue=smoothstep(.03,.167,coastPhoto.b-coastPhoto.r);
+   if(!hole)blue*=smoothstep(.786,.878,coastPhoto.b);
+   float transition=mix(smoothstep(1.535,1.606,angle),smoothstep(1.09,1.48,angle),blue);
    vec3 c=mix(coastPhoto,waterView,transition*offshore);
    float skyFade=smoothstep(.245,.353,lat);
    float stone=1.-smoothstep(.018,.14,c.b-c.r);
