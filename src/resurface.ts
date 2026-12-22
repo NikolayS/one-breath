@@ -15,6 +15,9 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   const phase = recoveryPhase(time, load)
   const rhythm = phase + .21 * Math.sin(phase) - .08 * Math.sin(2 * phase)
   const start = ramp(time, 0, .23)
+  // The film of water sheds quickly at first, then slows to beads.
+  // Evaluate against the replay clock so seeking resets every highlight.
+  const drainage = 1 - (1 - Math.max(0, Math.min(1, time / 3.6))) ** 2
   const recovery = Math.sin(rhythm)
   const inhale = Math.sin(rhythm + .48)
   const breathing = start * (.17 + .14 * strain + (.15 + .12 * strain) * inhale)
@@ -38,5 +41,5 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   const lean = start * (.019 + .05 * strain) * Math.sin(rhythm - .47) * (1 - .73 * handling)
   const acknowledged = handOnly ? Math.max(0, handAge) : voice
   const release = ramp(acknowledged, .62, 1.04) * (1 - .4 * strain)
-  return { load, strain, breathing, chest, blink, eyes, glance, nod, lean, release, acknowledged }
+  return { load, strain, drainage, breathing, chest, blink, eyes, glance, nod, lean, release, acknowledged }
 }

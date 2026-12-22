@@ -10,6 +10,7 @@ import { SurfacePlan } from '../src/at-buoy.ts'
 import { SurfaceSwim } from '../src/drift.ts'
 import { cameraScene } from './camera-scene.ts'
 import { skin } from './skin.ts'
+import { probePalm, tubeClearance } from './buoy-contact.ts'
 
 const fittings = { CWT: 'wrist', CWTB: 'wrist', VWT: 'wrist', SKA: 'wrist', NLT: 'wrist', FIM: 'ankle', CNF: 'waist' }
 const world = cameraScene(0)
@@ -116,6 +117,40 @@ for (const [code, event] of Object.entries(events)) {
     const t = movie.start + n / 30
     movie.sample(d, t)
     check(d, t + 4, !d.sled)
+  }
+}
+// Sample more densely as the wrist rolls from the buoy onto the mask.
+// Check the quick NLT arrival even though we skip the sled's own grip
+// in the full descent sweep above. A different cover shifts both arms.
+for (const buoyModel of [0, 2, 3, 4]) for (const code of ['CWTB', 'NLT']) {
+  const perks = { buoyModel }
+  const movie = timeline(demo(code, 31, 15, perks))
+  const dive = world.dive = new Dive({ site: sites[31], code, target: 15, perks })
+  const palmGap = probePalm(world)
+  const tubeGap = tubeClearance(perks)
+  function clearOfTube() {
+    for (const p of path) {
+      const gap = tubeGap(world.buoy.worldToLocal(vector.copy(p)))
+      assert(gap > .0037, code + ' cable clips tube ' + buoyModel + ' at ' + world.time)
+    }
+  }
+  // Read the path in world space before the triangle test moves the
+  // cable into the suit's coordinate system.
+  dive.phase = 'down'
+  for (let i = 0; i <= 60; ++i) {
+    if (i) dive.tick(1/60, true)
+    check(dive, 1 + i/60)
+    clearOfTube()
+    clearOfBody(code + ' launch ' + i)
+    assert(palmGap() >= 0, code + ' clips buoy ' + buoyModel + ' on launch at ' + i)
+  }
+  for (let i = -45; i <= 150; ++i) {
+    const t = movie.finish + i / 60
+    movie.sample(dive, t)
+    check(dive, t - movie.start + 8)
+    clearOfTube()
+    clearOfBody(code + ' return ' + i)
+    if (i < 0) assert(palmGap() >= 0, code + ' clips buoy ' + buoyModel + ' on ascent at ' + i)
   }
 }
 // A held stroke can be anywhere in its recovery when the diver moves

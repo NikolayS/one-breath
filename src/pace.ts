@@ -62,7 +62,16 @@ export function legStart(legs, index) {
 }
 
 const total = list => list.reduce((a, b) => a + b, 0)
-const elapsed = ms => (ms / 1000).toFixed(1) + ' s'
+const elapsed = ms => (Math.round(ms / 100) / 10).toFixed(1) + ' s'
+// Use the same film timestamp and precision for the result and its
+// breakdown. The live clock truncates seconds and can be one second behind.
+export function splitClock(log) {
+  const legs = legTimes(log)
+  if (!legs) return null
+  const ticks = Math.round(total(legs.ms) / 100)
+  const seconds = Math.floor(ticks / 10) % 60
+  return Math.floor(ticks / 600) + ':' + String(seconds).padStart(2, '0') + '.' + ticks % 10
+}
 const delta = n => (Math.abs(n) < 0.05 ? '±0.0' : (n > 0 ? '+' : '−') + Math.abs(n).toFixed(1))
 
 export function splitCard(logs, log, playIcon) {

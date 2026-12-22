@@ -45,10 +45,22 @@ The initial portrait test at Dean’s earned a white card with 29% reserve. The 
 
 The independent play reviewer accepted the revised glide, protocol and debrief. The stroke and wildlife reviews identified remaining limits below. These are measurements of this game and subjective reviews of its animation.
 
+### Second pass · Surface contact and entry
+
+| Area | What changed | Evidence |
+| --- | --- | --- |
+| At the buoy | The chest turns toward the resting arm. The elbow hangs forward. Each cover now has its own contact point, including after a free swim. | [Grip test](qa/float.ts) measured at least 108 mm of forward reach and less than 18° of wrist bend at rest. [Cover tests](qa/field-study.ts) sample all three shop covers through the first half second of release. |
+| Snorkel return | The shoulder lifts the hand around the tube. The elbow follows a continuous arc into the next stroke. | A reviewer reproduced a 65.6 mm hand intersection at La Jolla Shores. The [same swim](qa/snorkel.ts) now clears all four floats. The largest elbow movement in one frame at 60 Hz fell from 75 mm to 59 mm after the turn. |
+| Entry and line | The wrist cable trails the departing hand and clears the sleeve. Sled and stone entries move away from the float before the roll. | [14,614 lanyard frames](qa/lanyard.ts) and a separate sweep of 420 launches across three sites, five events, four floats and seven start times. The [early turn test](qa/emergence.ts) caught a hip jump at 0.8 s and now checks the first permitted reversal too. |
+| Finish | The wrist straightens as the mask leaves the nose. The hands have more skin detail. Water drains off the hood and neck over the first 3.6 seconds. | The [mask test](qa/float.ts) measured 23.8° peak bend during removal. The contact check tracks the index finger against the rim. [Finish tests](qa/finish.ts) include backward seeks. |
+| Timing | The result and the splits use the same film timestamp down to tenths. | In a 10 m Angelita playthrough, the result displayed 21 seconds while the split total rounded to 22.0. [Regression tests](qa/debrief.ts) include rollover at a minute. |
+
+The independent reviewer accepted the revised grip, release and snorkel return. From a camera just above the water the elbow can still be hidden by the surface. The latest footage of the sled entry also shows a delay before the hands take the bar.
+
 ### Next checks
 
-1. Inspect the player’s grip at the buoy from both shoulders. Check the elbow under the surface as well as the palm above it. Compare dry and wet skin and look for abrupt changes in expression when entering or leaving the water.
-2. Review a tagged and early FIM turn in side view. The closest skin samples were 7.5 mm from the axis of a 10.5 mm radius line. Examine contact during release. Check how the rotating hips move relative to the displayed depth. Compare the timing of a short CNF correction and a full stroke.
+1. Review a tagged and early FIM turn in side view. The closest skin samples were 7.5 mm from the axis of a 10.5 mm radius line. Examine contact during release. Check how the rotating hips move relative to the displayed depth.
+2. Compare the timing of a short CNF correction and a full stroke. Check the first few metres of the NLT and VWT launches with the bar and hands visible together.
 3. Follow schools into the shallows, inspect the scale and response of larger animals in the photo finder, and check the path from the buoy to the jungle. Animals still use authored routes with procedural variation.
 4. Inspect the seams, sky and apparent distances in the landscape shots listed above. Only the cut edge of the underwater shelf at Dean’s has had a first pass here.
 5. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns.

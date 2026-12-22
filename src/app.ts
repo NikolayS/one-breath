@@ -21,7 +21,7 @@ import { advanceRest, signals, waterline } from './surface.ts'
 import { layerName } from './layers.ts'
 import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
-import { legTimes, legStart, previousDive, paceAt, splitCard } from './pace.ts'
+import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock } from './pace.ts'
 import { diveMoment } from './debrief.ts'
 import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.ts'
 import { cups, medals, pots, standings, cupReward } from './cups.ts'
@@ -2572,7 +2572,7 @@ function resultBody(l, just = false) {
     '<div class="readings">' +
     [
       ['Result', pretty(l.code, l.result)],
-      ['Dive time', l.race || events[l.code].speedEvent ? raceClock(l.time) : clock(l.time)],
+      ['Dive time', l.race || events[l.code].speedEvent ? raceClock(l.time) : splitClock(l) ?? clock(l.time)],
       ['Reserve left', l.energy + '%'],
       ['Credits', '+' + n(l.credits)],
     ]

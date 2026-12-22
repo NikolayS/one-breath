@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
-import { skin } from './skin.ts'
+import { probePalm } from './buoy-contact.ts'
 import { sites } from '../src/world.ts'
 import { fieldNote } from '../src/archive.ts'
 import { studies } from '../src/field-study.ts'
@@ -168,32 +168,23 @@ for (const [id, diameter, handles] of [['10-3', .80, 6], ['10-4', .73, 8]] as co
   assert.equal(fittings.children.filter(c => c instanceof Mesh && c.geometry.type === 'TubeGeometry' &&
     c.geometry.attributes.position.getY(0) > .09).length, handles, id)
 }
-const state = fresh()
-state.credits = 3000
-assert(buy(state, '10-2'))
-const {perks} = loadout(state, events.CWT)
-assert.equal(perks.buoyModel, 2)
-const w = cameraScene(0, perks)
-w.dive = new Dive({code: 'CWT', site: sites[31], target: 20, perks})
-w.dive.phase = 'ready'
-const {root, suit} = w.player
-const {joints} = suit.mesh.geometry.attributes
-const hand = Array.from({length: joints.count}, (_,i) => i)
-  .filter(i => suit.list[joints.getX(i)].name.startsWith('RightHand'))
-for (let frame = 0; frame < 45; frame++) {
-  w.time = frame * .31
-  w.render(0)
-  const points = skin(suit, hand)
-  let min = Infinity
-  for (let i = 0; i < points.length; i += 3) {
-    const p = w.buoy.worldToLocal(root.localToWorld(V().fromArray(points, i)))
-    // Signed clearance in units of the short radius of the cover.
-    const r = Math.abs((Math.hypot(p.x, p.z) - .3) / .05)
-    const h = Math.abs((p.y - .014) / .1)
-    const gap = ((r ** (2/.59) + h ** (2/.59)) ** (.59/2) - 1) * .05
-    min = Math.min(min, gap)
+for (const model of [2, 3, 4]) {
+  const state = fresh()
+  state.credits = 3000
+  assert(buy(state, '10-' + model))
+  const { perks } = loadout(state, events.CWT)
+  assert.equal(perks.buoyModel, model)
+  const w = cameraScene(0, perks)
+  const d = w.dive = new Dive({ code: 'CWT', site: sites[31], target: 20, perks })
+  const probe = probePalm(w)
+  for (let frame = -45; frame <= 45; frame++) {
+    d.phase = frame < 0 ? 'ready' : 'down'
+    d.t = Math.max(0, frame / 90)
+    w.time = 14 + (frame < 0 ? frame * .31 : d.t)
+    w.render(0)
+    const min = probe()
+    assert(min >= 0 && (frame > 0 || min < .002), 'Palm clearance on 10-' + model + ' at frame ' + frame + ' was ' + min)
   }
-  assert(min > -.001 && min < .002, 'Palm clearance at frame ' + frame + ' was ' + min)
 }
 console.error('Verified pier, saddle, cenote layers, CORE geometry and hand fit. ' +
   Object.keys(studies).length + ' site studies, ' + venues.length + ' sourced venues, ' +

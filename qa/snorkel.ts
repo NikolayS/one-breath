@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
+import { probePalm } from './buoy-contact.ts'
 import { V } from '../src/ocean.ts'
 import { displacement } from '../src/swell.ts'
 import { Dive, events, snorkelLead } from '../src/engine.ts'
@@ -9,6 +10,7 @@ import { SurfaceSwim } from '../src/drift.ts'
 import { fresh, gear, loadout } from '../src/equipment.ts'
 import { timeline, demo } from '../src/film.ts'
 
+const chop = { ...sites[31], weather: { period: 2.6, from: 132, wind: 12, height: 4.6 } }
 const dt = 1 / 40
 let lowest = 1, highest = -1, slip = 0, bend = 0, samples = 0
 for (const item of gear.filter(g => g.s === 11)) {
@@ -21,7 +23,7 @@ for (const item of gear.filter(g => g.s === 11)) {
 }
 
 for (const [id, code, buoyModel] of [[2,'FIM',0],[31,'CWTB',2],[1,'CWT',0],[4,'DYN',0]] as const) {
-  const site = id === 31 ? { ...sites[id], weather: { period: 2.6, from: 132, wind: 12, height: 4.6 } } : sites[id]
+  const site = id === 31 ? chop : sites[id]
   const perks = { buoyModel, snorkelModel: buoyModel }
   const world = cameraScene(2, perks)
   const d = world.dive = new Dive({ site, code, target: 15, perks })
@@ -89,6 +91,43 @@ for (const [id, code, buoyModel] of [[2,'FIM',0],[31,'CWTB',2],[1,'CWT',0],[4,'D
 }
 assert(samples > 900 && lowest > .12 && highest < -.012)
 assert(slip < .005 && bend < .47)
+
+// Come back to the same grip while looking down. During this turn the
+// shoulder and the hand rotate in different frames relative to the float.
+for (const buoyModel of [0, 2, 3, 4]) {
+  const perks = { buoyModel, snorkelModel: 2 }
+  const w = cameraScene(2, perks)
+  const d = w.dive = new Dive({ code: 'CWTB', site: chop, target: 15, perks })
+  const probe = probePalm(w)
+  d.snorkeling = true
+  d.snorkel = 1
+  w.time = 5.4
+  w.render(0)
+  const swim = d.drift = new SurfaceSwim(d, w)
+  const elbow = () => w.player.root.localToWorld(w.player.arms[0].b.clone())
+  const previous = elbow()
+  let jump = 0
+  let minimum = Infinity, when = 0, last = 0
+  for (let i = 0; i < 900 && !swim.done; ++i) {
+    if (i === 174) swim.returnHome()
+    w.time += 1/60
+    swim.advance(1/60, i < 174, 0)
+    w.render(0)
+    const current = elbow()
+    jump = Math.max(jump, previous.distanceTo(current))
+    previous.copy(current)
+    last = probe()
+    if (last < minimum) {
+      minimum = last
+      when = swim.age
+    }
+  }
+  assert(swim.done && last < .002, 'Did not recover the grip while snorkeling')
+  console.log('Buoy %d · palm gap %s mm, largest elbow step %s mm',
+    buoyModel, (minimum * 1000).toFixed(2), (jump * 1000).toFixed(1))
+  assert(jump < .07, 'Elbow snaps when turning back to the buoy')
+  assert(minimum >= 0, 'Hand through buoy ' + buoyModel + ' at ' + when + ' s by ' + -minimum * 1000 + ' mm')
+}
 const log = demo('FIM', 2, 15, {})
 for (const amount of [undefined, .52, 1]) {
   const film = timeline({ ...log, snorkel: amount })

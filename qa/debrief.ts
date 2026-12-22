@@ -2,12 +2,19 @@ import assert from 'node:assert/strict'
 import { diveMoment } from '../src/debrief.ts'
 import { demo, timeline } from '../src/film.ts'
 import { replayLead } from '../src/engine.ts'
-import { legTimes } from '../src/pace.ts'
+import { legTimes, splitCard, splitClock } from '../src/pace.ts'
 
 const attempt = { code: 'CWTB', card: 'white', site: 0, time: 20, mode: 'Training', target: 10,
   assist: true, system: 'AIDA', film: [[0]], kit: { suitMm: 3, finModel: 2, beltKg: 3 },
   entryReserve: 90, legs: { ms: [10630, 120, 9250], spent: [387, 5, 208] } }
 const last = { ...attempt, entryReserve: 100, legs: { ...attempt.legs, spent: [380, 5, 283] } }
+for (const [ms, text, seconds] of [[21990, '0:22.0', '22.0'], [59950, '1:00.0', '60.0'],
+  [59949, '0:59.9', '59.9'], [128530, '2:08.5', '128.5']] as const) {
+  const log = { ...attempt, time: ms / 1000, legs: { ...attempt.legs, ms: [10630, 120, ms - 10750] } }
+  assert.equal(splitClock(log), text)
+  assert(splitCard([log], log, '').includes('<b>' + seconds + ' s</b>'))
+}
+assert.equal(splitClock({ code: 'FIM' }), null)
 const rematch = diveMoment([attempt, last], attempt)
 assert.match(rematch.title, /6.8 fewer points/)
 assert.match(rematch.note, /ascent used 7.5 fewer/)

@@ -5,12 +5,15 @@ export const coreFloat = {
   outer: .70, inner: .50, height: .20, handles: 8, drains: 8,
   shiftX: -.195, shiftZ: .099, gripY: -.0221,
 }
-// Keep a common contact patch centred at the swimmer's palm. The 2bFree
-// outer diameter and top grip count are published, the inner cut is a fit.
+// The 2bFree outer diameter and top grip count are published. The inner
+// cut and contact offsets are fits. Each cover has a different curvature
+// under the palm, even when the top of the cover is at the same height.
 const covers = {
   2: coreFloat,
-  3: { outer: .8, inner: .45, height: .2, handles: 6, drains: 8 },
-  4: { outer: .73, inner: .48, height: .2, handles: 8, drains: 8 },
+  3: { outer: .8, inner: .45, height: .2, handles: 6, drains: 8,
+    shiftX: -.15694, shiftZ: .07576, gripY: -.0252 },
+  4: { outer: .73, inner: .48, height: .2, handles: 8, drains: 8,
+    shiftX: -.18399, shiftZ: .09228, gripY: -.02295 },
 }
 export const floatCover = gear => covers[gear?.buoyModel]
 // Torus major and section radii at the waterline, shared by the

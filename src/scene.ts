@@ -13,7 +13,7 @@ import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './dr
 import { forestBank } from './bank.ts'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.ts'
 import { flotation } from './buoy.ts'
-import { compactFloat, coreFloat, tubeRadii } from './float-fit.ts'
+import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
 import { DiveLine } from './dive-line.ts'
 import { lanyard, settleRig } from './lanyard.ts'
 import { clipRadius } from './tether.ts'
@@ -68,7 +68,6 @@ function carryTag(tag, body, elapsed) {
   } else tag.position.copy(wrist)
 }
 const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre).applyQuaternion(aroundTube)
-const compactGrip = gripPoint.clone().add(V(coreFloat.shiftX,coreFloat.gripY,coreFloat.shiftZ))
 const compactFrame = new T.Quaternion().setFromAxisAngle(V(-.522,0,-.853).normalize(),-.10).multiply(restingFrame)
 let renderer
 export function sharedRenderer() {
@@ -670,10 +669,11 @@ export class DiveScene {
         root.position.z = mix(root.position.z, duck.z + lineZ * duck.exit, joint)
         root.position.y = mix(root.position.y, headroom+duck.lift,(1-duck.exit)*joint)
       }
-      if (compactFloat(d.gear)) {
+      const cover = floatCover(d.gear)
+      if (cover) {
         const contact = duck ? mix(outside, 1 - smooth((duck.time - .25) / 1.35), duck.blend) : outside
-        root.position.x += coreFloat.shiftX * contact
-        root.position.z += coreFloat.shiftZ * contact
+        root.position.x += cover.shiftX * contact
+        root.position.z += cover.shiftZ * contact
       }
       // Keep both fin types beside the line. The shoulder can still reach
       // the tab while the full span of the moving blade clears the rope.
@@ -738,6 +738,20 @@ export class DiveScene {
       const bank = d.e.style === 'mono' && up
         ? .073 * smooth(atTurn / .27) * (1 - smooth((atTurn - .31) / .55)) : 0
       root.rotation.set(mix(tilt, -.036, rising), heading, bank + .024 * sin(t * .76) * (1 - align) + .08 * settle)
+      // Rest diagonally behind the grip. The elbow can then hang in
+      // front of the ribs, rather than pointing straight out to the side.
+      // Keep the planted wrist independent of the torso drifting in the swell.
+      const moored = upright * (duck ? 1 - smooth((duck.time - .09) / .71) : air)
+      const rock = .016 * sin(t * 1.12) + .01 * sin(t * .63 - .87)
+      root.position.x -= (.111 + rock) * moored
+      root.position.z -= (.079 + .021 * cos(t * .89 - .54)) * moored
+      // Clear the shoulder of the float before rolling onto the sled.
+      // Turning in place sends the cuff through the tube at mid-roll.
+      if (d.sled && d.t < 1.12 && !ready && !surface) {
+        const clear = smooth((d.t - .11) / .32) * (1 - smooth((d.t - .49) / .63))
+        root.position.x += .25 * clear
+        root.position.z -= .068 * clear
+      }
       if (duck && duck.time < .86) {
         duck.vertical = V(0,1,0).applyQuaternion(root.quaternion.clone().invert())
         duck.height = root.position.y - swell(root.position.x, root.position.z)
@@ -802,10 +816,12 @@ export class DiveScene {
     }
     if (!pool && pose.pose > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.
-      const grip = compactFloat(d.gear) ? compactGrip : gripPoint
-      pose.anchor = root.worldToLocal(this.buoy.localToWorld(grip.clone()))
+      const grip = gripPoint.clone()
+      const cover = floatCover(d.gear)
+      if (cover) grip.add(V(cover.shiftX, cover.gripY, cover.shiftZ))
+      pose.anchor = root.worldToLocal(this.buoy.localToWorld(grip))
       pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion)
-        .multiply(compactFloat(d.gear) ? compactFrame : restingFrame)
+        .multiply(cover ? compactFrame : restingFrame)
     }
     if (d.sled) {
       // The same line station drives the prop and both hands. Leave
@@ -862,7 +878,7 @@ export class DiveScene {
     // Keep the side fitting for the opposing palms on the stone.
     if (body.linePoint === 'wrist' && (d.e.style === 'sled' || d.e.style === 'stone')) {
       const bar = d.code === 'NLT' ? pose.handle?.load ?? 0 : 0
-      body.lineFittings.wrist.mount.rotateY(-1.58 + .97 * bar)
+      body.lineFittings.wrist.mount.rotateY((-1.58 + .97 * bar) * (1 - smooth(pose.pose / .74)))
     }
     if (!pool && body.linePoint) settleRig(body, d)
     if (d.drift) floatHead(body, pose, pacificSwell(d.site, root.position.x, root.position.z, t))
