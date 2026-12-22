@@ -113,7 +113,7 @@ uniform float shoreRadius;
 // crowns, so approaching a root doesn't enlarge the background with it.
 vec3 forestRay(vec3 origin,vec3 ray){
  if(forest<.5) return ray;
- float radius=shoreRadius+13.;
+ float radius=shoreRadius+23.;
  vec3 d=normalize(ray);
  float b=dot(origin,d);
  float tHit=sqrt(max(0.,b*b+radius*radius-dot(origin,origin)))-b;
@@ -245,6 +245,8 @@ vec3 originalSky(vec3 ray){
    vec3 other=texture2D(outlook,seaUV).rgb;
    c=mix(c,other,side);
  }
+ // The lowest strip sits back in the shade behind the sunlit bank.
+ if(forest>.5)c*=mix(vec3(.46,.55,.58),vec3(1.),smoothstep(.015,.144,lat));
  if(forest>.5 && lat>.072){
    float slope=lat+.068*(noise(ray.xz*22.)-.5)+.047*(noise(ray.xz*129.)-.5);
    c=mix(c,overhead(ray,lat),smoothstep(.101,.221,slope));

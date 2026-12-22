@@ -37,8 +37,16 @@ const frag =
   `
 varying vec3 P,N;
 varying vec2 leaf,kind;
+// Slice through the same stone all the way round the basin. Projecting
+// down one diagonal stretches the pores into stripes on the undercuts.
+float pores(vec3 p){
+  float layer=floor(p.y), f=fract(p.y);
+  vec2 stepUV=vec2(17.,31.), uv=p.xz+stepUV*layer;
+  return mix(noise(uv),noise(uv+stepUV),f*f*(3.-2.*f));
+}
 void main(){
   vec3 n=normalize(N), v=normalize(cameraPosition-P);
+  float pixel=length(fwidth(P));
   // Match the wet half of the split-level lens. The submerged cliff
   // continues below the tree roots. Showing the dry bank there too
   // cuts a solid ring across the skylight just after a duck dive.
@@ -46,28 +54,32 @@ void main(){
   if(kind.x>2.5 && distance(cameraPosition,P)<.35)discard;
   if(dot(n,v)<0.)n=-n;
   vec3 sun=normalize(vec3(-.55,.76,.25));
-  vec2 q=P.xz+vec2(.27,1.27)*P.y;
+  vec2 q=P.xz-sun.xz*(P.y/sun.y);
   float shade=noise(q*1.75+.023*sin(t*.52))+.43*noise(q*5.6+t*.019)+.2*noise(q*24.);
   float shaft=smoothstep(.917,1.12,shade);
   float key=max(0.,dot(sun,n));
   float rim=pow(1.-abs(dot(n,v)),3.);
   vec3 paint;
   if(kind.x<1.5){
-    float crag=noise(q*12.)+.49*noise(q*54.)+.276*noise(q*164.);
-    float speck=noise(q*271.);
-    float green=noise(q*5.3)+.45*noise(q*41.)+.27*crag;
+    float fine=1.-smoothstep(.003,.019,pixel);
+    float detail=1.-smoothstep(.014,.04,pixel);
+    float pits=detail>0. ? mix(.5,pores(P*49.),detail) : .5;
+    float speck=fine>0. ? mix(pits,pores(P*159.),fine) : pits;
+    float crag=pores(P*12.)+.49*pits+.276*speck;
+    float green=pores(P*5.3)+.45*pits+.27*crag;
     if(kind.x<.5){
-      float ledge=noise(vec2(leaf.x*4.,P.y*44.)+crag*.36);
+      float ledge=pores(P*vec3(4.,44.,4.)+crag*.36);
       paint=mix(vec3(.119,.109,.078),vec3(.446,.372,.278),smoothstep(.46,1.6,crag+.4*ledge));
-      paint*=.46+.52*ledge+.29*speck;
+      paint*=(.46+.52*ledge+.29*speck)*(.59+.41*smoothstep(.33,.78,speck+.31*crag));
     }else{
-      float grain=noise(vec2(leaf.x*29.,leaf.y*12.+P.y*2.)+.33*crag);
+      float grain=noise(vec2(leaf.x*17.,leaf.y*5.)+1.18*crag);
       paint=mix(vec3(.152,.101,.073),vec3(.479,.383,.265),.12+.8*kind.y);
-      paint*=.32+.97*grain+.31*speck;
+      paint*=.25+.52*grain+.38*crag+.24*speck;
     }
     float moss=smoothstep(.86,1.14,green+.24*n.y)*smoothstep(.0,.191,P.y)*(1.-smoothstep(.3,2.3,P.y));
     paint=mix(paint,mix(vec3(.083,.132,.035),vec3(.363,.442,.081),speck)*crag,moss);
-    float wet=1.-smoothstep(.0,.105,P.y+.045*crag);
+    paint*=.81+.38*pits;
+    float wet=1.-smoothstep(.016,.118,P.y+.046*(crag-.97));
     paint*=(.46+.22*n.y+key*(.38+shaft*.73))*(1.-.49*wet);
     paint+=vec3(.17,.21,.22)*(rim+.28*speck)*wet;
   }else{
@@ -77,8 +89,8 @@ void main(){
     float edge=abs(leaf.x);
     float grain=noise(q*149.);
     float rib=1.-smoothstep(.009,.058,edge);
-    float vein=fract(leaf.y*12.-edge*2.+.11*grain);
-    paint*=.79+.22*grain+.13*vein+.14*smoothstep(.83,.96,vein)+.32*rib;
+    float vein=fract(leaf.y*10.-edge*(1.03+.94*leaf.y)-edge*edge*.67+.084*grain);
+    paint*=.77+.19*grain+.15*vein+.18*smoothstep(.8,.99,vein)+.23*rib;
     paint*=.57+.49*leaf.y;
     paint*=.63+.34*key+shaft*(.6+key*.6);
     float sheen=pow(max(.0,dot(reflect(-v,n),sun)),12.);
@@ -143,12 +155,16 @@ export function forestBank({ scene, dive, sea, low }) {
     }
   }
   function root(path, width, hue, taper = 0.88) {
-    const sides = width < 0.041 ? 4 : low ? 5 : 7
+    const sides = width < 0.023 ? 3 : width < 0.041 ? 4 : low || width < .085 ? 5 : 7
+    if (path.length === 3 && width >= .04)
+      path = new T.CatmullRomCurve3(path).getPoints(low ? 4 : 5)
+    let length = 0
     const axis = V(),
       first = V(0.024, 1, 0.05),
       second = V()
     for (let n = 0; n < path.length; n++) {
       const fraction = n / (path.length - 1)
+      if (n) length += path[n].distanceTo(path[n - 1])
       axis.subVectors(path[Math.min(n + 1, path.length - 1)], path[Math.max(0, n - 1)]).normalize()
       first.addScaledVector(axis, -first.dot(axis)).normalize()
       second.crossVectors(axis, first)
@@ -159,7 +175,7 @@ export function forestBank({ scene, dive, sea, low }) {
           .clone()
           .addScaledVector(first, r * cos(a))
           .addScaledVector(second, r * sin(a))
-        emit(p, i / sides, fraction, wood, hue)
+        emit(p, i / sides, length, wood, hue)
         if (i && n) {
           const k = position.length / 3 - 2
           quad(k - sides - 1, k)
@@ -167,24 +183,27 @@ export function forestBank({ scene, dive, sea, low }) {
       }
     }
   }
-  function leaf(p, heading, span, pitch, bend, width, hue, type = foliage) {
+  function leaf(p, heading, span, pitch, bend, width, hue, type = foliage, distant = false) {
     const across = V(cos(heading), 0, -sin(heading))
     const dir = point(heading, 1, 0)
     const roll = (rand() - 0.5) * 0.64
-    const blade = type === foliage && width < 0.032
-    const steps = type === fallen || blade ? 3 : low ? 4 : 5
+    const blade = distant || (type === foliage && width < 0.032)
+    const broad = !blade && width > .084 && type === foliage
+    const steps = type === fallen || blade ? 3 : broad ? 6 : low || width < .063 ? 4 : 5
+    const strips = blade ? 1 : broad ? 4 : 2
     for (let j = 0; j <= steps; j++) {
       const f = j / steps
       const mid = p.clone().addScaledVector(dir, span * f)
       mid.y += pitch * f + bend * f * (1 - f)
       const w = width * (0.014 + pow(sin(PI * f), 0.7) * (1.23 - 0.57 * f))
-      for (let side = -1; side <= 1; side += blade ? 2 : 1) {
+      const twist = roll + .3 * sin(heading * 3 + f * 3.7)
+      for (let side = -1; side <= 1; side += 2 / strips) {
         const v = mid.clone().addScaledVector(across, w * side)
-        v.y += w * (side * roll - 0.38 * Math.abs(side))
+        v.y += w * (side * twist - .28 * side * side * (1.15 - f))
         emit(v, side, f, type, hue)
         if (j && side !== -1) {
           const k = position.length / 3 - 2
-          quad(k - (blade ? 2 : 3), k)
+          quad(k - strips - 1, k)
         }
       }
     }
@@ -205,9 +224,15 @@ export function forestBank({ scene, dive, sea, low }) {
         const y = height(b) * (0.97 - 0.62 * f) + 0.109 * sin(j + f * 8) - 0.54 * pow(f, 4)
         route.push(k === 0 ? trunk : point(b, r, y))
       }
-      root(route, 0.043 + rand() ** 2 * 0.165, hue)
+      const width = 0.043 + rand() ** 2 * 0.165
+      // Ease around the lip. A straight line between the last control
+      // points leaves a right-angled kink just above the water.
+      const smooth = route.map((p, i) =>
+        i && i < route.length - 1 ? p.clone().multiplyScalar(.5)
+          .addScaledVector(route[i-1], .25).addScaledVector(route[i+1], .25) : p)
+      root(width > .095 ? new T.CatmullRomCurve3(smooth).getPoints(14) : smooth, width, hue)
       if (j % 2 === 0) {
-        const v = route[5]
+        const v = smooth[5]
         const x = a + swing * 0.72
         const path = new T.CatmullRomCurve3([
           v,
@@ -276,7 +301,7 @@ export function forestBank({ scene, dive, sea, low }) {
           leaf(here, direction, len, pitch, len * 0.54, 0.021 * size, 0.12 + 0.79 * rand())
         }
       }
-      root(route, 0.014, 0.27)
+      root(route.filter((_, j) => j % 2 === 0), 0.014, 0.27)
     }
   }
   for (let i = 0; i < (low ? 140 : 245); i++) {
@@ -349,6 +374,20 @@ export function forestBank({ scene, dive, sea, low }) {
           )
       }
       root(line, 0.016, hue, 0.64)
+    }
+  }
+  // A staggered layer of low shrubs hides the base of the distant canopy
+  // and slips behind the nearer palms when the swimmer turns along shore.
+  const shrubs = low ? 68 : 100
+  for (let i = 0; i < shrubs; i++) {
+    const a = (i + rand()) * tau / shrubs
+    const base = point(a, line(a) + 1.87 + 1.66 * rand(), height(a) * 1.07 - .11)
+    const size = .91 + rand() * 1.48
+    const hue = .07 + .51 * rand()
+    for (let j = 0; j < 9; j++) {
+      const angle = a + j * 2.4
+      const reach = size * (.17 + .49 * rand())
+      leaf(base, angle, reach, size * (.23 + rand() * .68), size * .81, .057 + .083 * rand(), hue + .26 * rand(), foliage, true)
     }
   }
   const geo = new T.BufferGeometry()

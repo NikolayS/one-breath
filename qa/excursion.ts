@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { SurfaceSwim, forestSites, bankRadius, logAt } from '../src/drift.ts'
 import { forestBank } from '../src/bank.ts'
+import { restingCroc } from '../src/steve.ts'
 import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { reefGarden } from '../src/architecture.ts'
@@ -570,14 +571,32 @@ for (const code of ['CWT', 'CWTB']) {
 }
 console.log('24 turn and return blade checks passed.')
 
-// At a 5-degree offset the old first-person view showed an empty log
-// beneath the "Steve is sleeping" prompt. Check the snout and the face.
-for (const degrees of [-5, -4, -3, -2, 0, 2, 4]) {
+// Use the real batched meshes. Check support at both ends of the breath
+// cycle, then project the eye and snout through both swimmer cameras.
+const windfall = new Group()
+const surface = new ShaderMaterial({ uniforms: {
+  base: { value: { r: .5, g: .5, b: .5 } },
+  shine: { value: 0 }, glow: { value: 0 }, pattern: { value: 0 },
+} })
+const breathe = restingCroc({ scene: windfall, sea: { u: {}, mat: () => surface } })
+const [log, steve] = windfall.children[0].children
+for (const t of [1, 3]) {
+  breathe(t, 0)
+  windfall.updateMatrixWorld()
+  for (const [x, z] of [[.578, -.014], [.49, -.001], [0, -.015], [-.45, 0], [-.59, .021], [-.76, .08]]) {
+    const ray = new Raycaster(steve.localToWorld(V(x, .12, z)), V(0, -1, 0))
+    const crest = ray.intersectObject(log)[0]?.point.y
+    const contact = ray.intersectObject(steve, true).at(-1)?.point.y - crest
+    assert(contact < .008 && contact > (x === 0 ? -.024 : -.018), 'Log contact at ' + x + ' was ' + contact)
+  }
+}
+let portraits = 0
+for (const height of [679, 844]) for (const degrees of [-6.8, -6.5, -6, -5, -4, -3, -2, 0, 2, 4, 5]) {
   const w = cameraScene(0)
   const d = (w.dive = new Dive({ site: sites[2], code: 'CWTB', target: 10 }))
-  w.camera.aspect = 390 / 679
+  w.camera.aspect = 390 / height
   w.w = w.host.clientWidth = 390
-  w.h = w.host.clientHeight = 679
+  w.h = w.host.clientHeight = height
   w.time = 0
   const s = (d.drift = new SurfaceSwim(d, w))
   for (let i = 0; i < 1040; i++) s.step(1 / 60, true, (degrees * Math.PI) / 180)
@@ -587,14 +606,45 @@ for (const degrees of [-5, -4, -3, -2, 0, 2, 4]) {
     w.render(0)
     w.camera.updateMatrixWorld()
     const onScreen = (p) => Math.abs(p.project(w.camera).x) < 0.91 && Math.abs(p.y) < 0.88
-    assert(onScreen(V(logAt.x + 0.36, 0.24, logAt.z - 0.126)), 'Cropped eye at ' + degrees)
-    assert(
-      onScreen(eyes ? V(logAt.x + 0.61, 0.17, logAt.z - 0.12) : w.player.head.localToWorld(V(0, 0.085, 0))),
-      'Cropped portrait at ' + degrees,
-    )
+    assert(onScreen(steve.localToWorld(V(.36, .108, -.051))), 'Cropped eye at ' + degrees)
+    assert(onScreen(steve.localToWorld(V(.613, .037, -.016))), 'Cropped snout at ' + degrees)
+    if (!eyes) assert(onScreen(w.player.head.localToWorld(V(0, .085, 0))), 'Cropped swimmer at ' + degrees)
+    portraits++
   }
 }
-console.log('14 angled portrait approaches to the log passed.')
+console.log(portraits + ' angled portrait approaches to the log passed.')
+
+// At the jungle edge the old chase camera looked straight down at the
+// hood. A half-turn should show both swimmer and float in one shot.
+let largestMove = 0
+for (const id of forestSites) for (const [width, height] of [[390, 844], [884, 455]]) {
+  const w = cameraScene(0)
+  const d = w.dive = new Dive({ site: sites[id], code: 'CWT', target: 10 })
+  w.camera.aspect = width / height
+  w.w = w.host.clientWidth = width
+  w.h = w.host.clientHeight = height
+  for (let i = 0; i < 9; i++) {
+    w.time = 0
+    const s = d.drift = new SurfaceSwim(d, w)
+    const heading = i * Math.PI * 2 / 9
+    for (let j = 0; j < 1020; j++) s.step(1 / 60, true, heading)
+    w.time = 17
+    for (let j = 0; j <= 220; j++) {
+      s.step(1 / 60, false, heading + Math.min(Math.PI, 1.12 * j / 60))
+      w.yaw = s.gaze
+      const last = w.camera.position.clone()
+      w.render(1 / 60)
+      if (j) largestMove = Math.max(largestMove, last.distanceTo(w.camera.position))
+    }
+    w.camera.updateMatrixWorld()
+    const buoy = w.buoy.getWorldPosition(V()).project(w.camera)
+    const head = w.player.head.localToWorld(V(0, .085, 0)).project(w.camera)
+    assert(Math.abs(buoy.x) < .92 && Math.abs(buoy.y) < .8 && buoy.z < 1, 'Missing float on turn at ' + id)
+    assert(Math.abs(head.x) < .76 && Math.abs(head.y) < .67 && head.z < 1, 'Missing swimmer at ' + id)
+  }
+}
+assert(largestMove < .2, 'Camera jumped at the bank by ' + largestMove)
+console.log('72 views back to the buoy passed. Largest camera step', largestMove.toFixed(3), 'm at 60 Hz')
 
 // The near trees have a short limestone skirt for the refracted air view.
 // Keep it out of the dive pass where the continuous underwater cliff lives.

@@ -127,11 +127,19 @@ All 70 Bun suites, the production build, parity check and standalone build passe
 
 Build follow-up. The game and field guide now refresh their stylesheet URLs automatically when the CSS changes. The parity check rejected the old manual versions and passed after rebuilding. Both generated JavaScript files and the tested gameplay CSS stayed byte-identical. Both standalone editions built successfully.
 
+### 08:37 Pacific · Swimming to the forest and back
+
+At [Angelita](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10), leave the buoy and swim straight ahead to Steve. Near the bank the palms now pass in front of a second layer of shrubs. The distant canopy moves more slowly and the same projection drives its reflection. The limestone grain follows a three-dimensional field through the undercuts. Fine pores fade out with distance. Each bank still takes one draw per pass. The largest of the four banks has 57,268 triangles at reduced detail and 119,868 at full detail.
+
+In muted Chromium the old portrait view looking back from the rim showed the hood and a patch of green water. The camera now moves down toward the shoulder and keeps the buoy in view. [Excursion checks](qa/excursion.ts) cover 72 turns across four basins at 390 × 844 and 884 × 455. The largest camera step during those turns was 13.5 cm at 60 Hz. Independent review caught a cropped snout and a tail buried in the log. The tests now check contact on the actual meshes and frame the swimmer, eye and snout on 44 portrait approaches.
+
+Muted [scene reviews](qa/browser/critique.ts) covered the approach at 0° and 50°, a first-person circuit of the rim and a turn back in both orientations. The stone streaks at 160° and 240° are gone. Some far leaves still look soft, and the camera can see a little of the log in the foreground when facing back toward the float. The near shore and the sleeping crocodile are original scenery.
+
+All 70 Bun suites, the production build, parity check and standalone build passed. The [entry benchmark](qa/browser/render.ts) linked zero new programs across all four dives. Angelita peaked at 110 ms, including GPU readback, and 1 ms of JavaScript. Dahab reached 229 ms once with the CPU suite running. Recheck this outlier in isolation before release sign-off. These are desktop SwiftShader timings at 334 × 564.
+
 ### Next checks
 
-1. Improve the Angelita bank. The [scene review](qa/browser/critique.ts) at site 2, Bank mode, 0° in portrait shows the log and Steve growing as the swimmer approaches. At 50° in landscape the background leaves look much larger than the foreground. In first-person Rim frames 4 and 6, rock grain smears down the waterline, roots have sharp elbows and leaves look folded. Compare the same angles after improving the transition from water to rock and the nearer vegetation. Keep the swimmer and the reflected bank in the same space.
-2. Compare the SKA return with a standing stone ride. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait.
-3. Revisit the jungle approach in motion, including the turn back to the buoy. Check whether underwater scenery and nearby surface landmarks have consistent scale.
-4. Inspect the seams, sky and apparent distances in the landscape shots listed above. Only the cut edge of the underwater shelf at Dean’s has had a first pass here.
-5. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Keep the plate and hand visible above the landscape replay controls.
-6. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.
+1. The 30 m SKA ascent in Dahab shows the stone at chest level in both the side and portrait views. Compare it with [the standing return](https://www.herbertnitsch.com/world-records.html). The slab should support the feet, with the hands on the rope above it. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait.
+2. Inspect seams, sky and apparent distances at La Jolla and Dahab. Check how the underwater scenery lines up with the land above, including the jungle basins.
+3. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Keep the plate and hand visible above the landscape replay controls.
+4. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

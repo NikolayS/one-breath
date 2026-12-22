@@ -410,7 +410,7 @@ export class SurfaceSwim {
     if (this.angelita) {
       // Follow Steve with the head as the body comes to rest. Keep the
       // swimming direction independent, and let a deliberate turn lead.
-      const bearing = wrap(atan2(logAt.x + 0.32 - this.x, logAt.z - 0.12 - this.z) - this.gaze)
+      const bearing = wrap(atan2(logAt.x + 0.36 - this.x, logAt.z - 0.027 - this.z) - this.gaze)
       const attention = this.returning
         ? 0
         : smooth((2.65 - this.logDistance) / 1.05) *
@@ -533,22 +533,35 @@ export function driftCamera(world, prone = 0) {
   const toLog = atan2(logAt.x - s.x, logAt.z - s.z)
   const close = s.angelita
     ? (1 - smooth((hypot(s.x - logAt.x, s.z - logAt.z) - 1.14) / 3.6)) *
-      smooth((cos(a - toLog) - 0.29) / 0.55)
+      smooth((cos(a - toLog) - 0.22) / 0.36)
     : 0
   const approach = s.forest ? 1 - smooth((s.bankDistance - 1.3) / 3.7) : 0
   const shift = (logAt.x + 0.34 - anchor.x) * dz - (logAt.z - anchor.z) * dx
   const widen = smooth((0.89 - cam.aspect) / 0.32) * smooth((shift - 0.41) / 1.13) * close
+  // On tall phones an oblique approach puts the snout and the swimmer
+  // at opposite edges. Back off before the snout leaves the frame.
+  const oblique = widen * smooth((shift - 1.19) / .44)
   const reach =
     (Math.min(2.68, (2.34 - 0.89 * close - 0.38 * approach) * Math.max(1, 0.68 / cam.aspect)) +
-      widen * 1.29) *
+      widen * 1.73 + oblique * .76) *
     clamp(world.distance, 0.7, 1.28)
-  // Shorten the boom along the line of sight, rather than letting the
-  // camera cross through the foliage when turning away from shore.
+  // The distance to the rim collapses quickly at a grazing angle. Pull
+  // the camera in before the tangent, keeping the ray hit as a hard limit.
   const back = anchor.x * dx + anchor.z * dz
-  const room = s.forest
-    ? back + Math.sqrt(Math.max(0, back * back + (s.radius - 0.81) ** 2 - anchor.x ** 2 - anchor.z ** 2))
-    : 100
+  let room = 100
+  if (s.forest) {
+    const rim = s.radius - .81
+    const distance = hypot(anchor.x, anchor.z)
+    const hit = back + Math.sqrt(Math.max(0, back * back + rim * rim - distance * distance))
+    const outward = back / Math.max(1, distance)
+    const clearance = rim - distance
+    const early = clearance + 3.2 * smooth((outward + .53) / 1.21)
+    room = Math.min(hit, early + 3 * smooth((clearance - .6) / 1.25))
+  }
   const tight = 1 - smooth((room - reach + 0.49) / 0.99)
+  // At the rim there can be only 34 cm behind the swimmer. Bring the
+  // camera down over the shoulder so a turn reveals the buoy ahead.
+  const shoulder = tight * (1 - smooth((room - .4) / 1.36))
   const radius = retain ? mix(hypot(dx0, dz0), launch.radius, retain) : hypot(dx0, dz0)
   const r = mix(radius, Math.min(reach + 0.26 * s.trim, room) - 0.105 * tight * (1 - tight), k)
   // Rise over one shoulder as the swimmer goes horizontal. Keep the
@@ -559,7 +572,7 @@ export function driftCamera(world, prone = 0) {
     z = anchor.z - r * dz - dx * offset
   const y = mix(
     clamp(0.66 + 0.24 * close + .39 * travel + .36 * prone + pitch * 0.78 + 0.022 * sin(world.time * 1.55), 0.24, 1.48),
-    0.99 + 0.19 * pitch,
+    0.99 - .44 * shoulder + 0.19 * pitch,
     tight,
   )
   const aim = cam
@@ -576,12 +589,12 @@ export function driftCamera(world, prone = 0) {
     mix(cam.position.y, y, k),
     d.pool ? mix(z, clamp(z, -24.69, 24.69), k) : z,
   )
-  cam.fov = mix(cam.fov, cam.aspect < 0.75 ? 59 : 48, k)
+  cam.fov = mix(cam.fov, mix(cam.aspect < 0.75 ? 59 : 48, 72, shoulder), k)
   cam.updateProjectionMatrix()
 
-  const lead = mix(0.83 + 0.38 * close, 0.49, tight) - .84 * prone
-  const side = (.26 * (1 - .86 * prone) + close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.36 * widen) * (1 - tight)
-    - (d.pool ? 0 : .308 * travel)
+  const lead = mix(0.83 + 0.38 * close, 0.49, tight) + .21 * shoulder - .84 * prone
+  const frameLog = close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.43 * widen + .18 * oblique
+  const side = (.26 * (1 - .86 * prone) + frameLog) * (1 - tight) - (d.pool ? 0 : .308 * travel)
   cam.lookAt(
     aim.lerp(
       home
