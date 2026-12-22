@@ -26,6 +26,7 @@ import { clamp, smooth, mix, linePull } from './engine.ts'
 import { ankleY, ankleZ, Monofin } from './monofin.ts'
 import { surfaceStroke } from './surface-stroke.ts'
 import { frogPose } from './cnf.ts'
+import { lineContact } from './immersion.ts'
 const { cos, sin, PI, sqrt, atan2 } = Math,
   TAU = PI * 2
 const X = V(1, 0, 0),
@@ -465,13 +466,16 @@ function stroke(arm, p) {
     const forward = flex(pullPhase, .53, .861)
     const extension = 1 - draw + forward
     const recovery = sin(PI * forward)
-    const working = Math.max(p.lineTrail, smooth((power - .08) / .83))
+    // A held Pull must not close an empty fist once the body has
+    // moved away from the line to meet the buoy.
+    const onLine = lineContact(p.arrival)
+    const working = Math.max(p.lineTrail, smooth((power - .08) / .83) * onLine)
     // Keep the current grip through an early reversal. The event changes
     // direction before the hand and shoulders have rotated with it.
     const ascending = p.rope ? p.rope.axis.y > 0 : up
     const close = pulse(pullPhase, 0, ascending ? .105 : .087, .214, .352)
     const travel = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : 0.55
-    grip = close * smooth((travel + .084) / .22) * smooth((power - 0.19) / 0.5)
+    grip = close * smooth((travel + .084) / .22) * smooth((power - 0.19) / 0.5) * onLine
     // Open the fingers on release before the forearm comes in.
     const peel = pulse(pullPhase, .221, .31, .388, .49) * working
     open = (.3 * extension + .43 * peel) * (1 - grip) * p.lineTrail
@@ -900,6 +904,22 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const release = Math.max(smooth(remove / 0.4), slip, p.unhook)
   const carrying = s < 0 ? smooth((remove - 0.85) / 0.39) : 0
   const support = s < 0 && !pool && !p.safety ? pose * (1 - release) : 0
+  // The supporting wrist travels out around the tube before the palm
+  // rolls onto it. Keep the elbow below and behind the approaching hand.
+  const approach = p.arrival && !pool && !p.safety && !p.drift
+    ? flex(p.arrival, .55, .84) * (1 - flex(pose, .55, .88)) * (1 - brace) * (1 - turn) * (1 - hold) * (1 - bearing) : 0
+  const leadHand = s < 0 ? approach : 0
+  if (leadHand) {
+    const clear = 1 - flex(pose, .10, .47)
+    const arc = pulse(pose, .13, .4, .65, .84)
+    target.x -= .069 * clear * leadHand
+    target.z += .059 * clear * leadHand
+    target.x = mix(target.x, -.421, arc * leadHand)
+    target.z = mix(target.z, .062, arc * leadHand)
+    pole.lerp(V(.47, -.82, -1.05), leadHand)
+  } else if (approach) {
+    pole.lerp(V(.54, -.91, -.21), approach * .8)
+  }
   if (support > 0) {
     if (p.anchor) target.lerp(p.anchor, smooth((pose - 0.62) / 0.35) * (1 - release))
     pole.lerp(V(-0.55, -1, -0.46), smooth((pose - 0.32) / 0.68) * (1 - release))
@@ -1198,7 +1218,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       doff * 0.68 +
       tag * 0.53 +
       brace * (lineFrame ? .99 * closing : .76) +
-      0.112 * resting +
+      0.112 * resting + .085 * leadHand +
       0.96 * carrying,
   )
   // At the chest the no-fins swimmer is still folding the elbows.
@@ -1226,6 +1246,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (brace > 0 && !catching) point.lerp(V(-0.52, 0.2, 0.83), brace)
   if (carrying > 0) point.lerp(V(0.16, 0.77, 0.6), 0.27 * carrying)
   if (skimIn) point.lerp(fore, .85 * skimIn)
+  if (leadHand) point.lerp(V(-.82, .27, .5), leadHand * .29)
   point.normalize()
   // Parallel transport from a forward palm instead of projecting an arbitrary
   // pole onto the wrist. The projection could flip through 180° in recovery.
@@ -1247,6 +1268,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, -s * 2.93, pinch)
   twist = mix(twist, -0.87, doff) - 0.54 * carrying - 0.21 * ok
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
+  if (leadHand) twist = mix(twist, -.85, leadHand * (1 - flex(pose, .72, 1)))
   // Change the reference meridian near the face. This avoids the
   // antipodal direction as the wrist rolls back to unseal the mask.
   const ref = V(0, pose * 0.89, 1).normalize()

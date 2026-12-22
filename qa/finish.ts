@@ -68,6 +68,20 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
         const label = [code, system, width, time, guard.x.toFixed(3), guard.y.toFixed(3)].join(' ')
         const gap = Math.hypot((swimmer.x - guard.x) * width, (swimmer.y - guard.y) * height)
         assert(gap > height * .088, 'faces merge on approach ' + label)
+        const arm = scene.player.arms[0]
+        const project = v => scene.player.root.localToWorld(v.clone()).project(scene.camera)
+        if (time < 0 && d.d >= .9 && d.d <= 1.35) {
+          const elbow = project(arm.b), wrist = project(arm.c)
+          for (let i = 0; i <= 6; i++) {
+            const p = V().lerpVectors(elbow, wrist, i / 6)
+            const clearance = Math.hypot((guard.x - p.x) * width, (guard.y - p.y) * height) / 2
+            assert(clearance > height * .04, 'forearm hides the safety diver ' + label)
+          }
+        }
+        if (time >= -.11 && time <= .20) {
+          for (const finger of arm.fingers)
+            assert(project(finger[2].pos).x > -.93, 'supporting hand out of shot ' + label)
+        }
         frames++
         if (time < 0) continue
         assert(Math.abs(guard.x) < .97 && Math.abs(guard.y) < .78, 'escort outside frame ' + label)

@@ -17,6 +17,7 @@ import { flotation } from './buoy.ts'
 import { boardStone, liftBag, sledRig } from './sled.ts'
 import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
 import { DiveLine } from './dive-line.ts'
+import { floatApproach } from './immersion.ts'
 import { lanyard, settleRig } from './lanyard.ts'
 import { clipRadius } from './tether.ts'
 import { waterline, snorkelPose, clearSurface } from './surface.ts'
@@ -623,7 +624,7 @@ export class DiveScene {
       const immersionRoll = immersionTurn && d.tag ? smooth((atTurn - .06) / .74) * (1 - smooth((atTurn - .94) / .77)) : 0
       const clearance = immersionTurn ? .103 * sin(PI * smooth(atTurn / .68)) +
         .113 * sin(PI * smooth((atTurn - .65) / 1.27)) - .073 * immersionRoll : 0
-      const near = up ? smooth(1 - d.d / 4.6) * smooth(atTurn / 1.45) : 0
+      const near = up ? floatApproach(d.d, atTurn) : 0
       const outside = Math.max(air, near)
       // Approach the tag beside the line, before the trailing fins
       // swing across it. The sled still needs a centred grip on the way down.
@@ -1007,7 +1008,11 @@ export class DiveScene {
         // The catch and the breaststroke both need room for an open
         // arm on the escort's side. Close up as the hands come in.
         const room = (d.code === 'FIM' || d.code === 'CNF') ? .37 * (1 - tread) * (1 - shelter) : 0
-        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room
+        // Wait just outside the reaching arm. Close the last gap from
+        // below while the swimmer's hand passes over the tube.
+        const handoff = released * smooth((2.5 - depth) / 1.48)
+        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room -
+          .43 * handoff * smooth(depth / 1.16)
         const fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
           -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room
         const floatY = -.486 + pacificSwell(d.site, side, fore, t) + .019 * sin(t * 1.9)
@@ -1021,7 +1026,8 @@ export class DiveScene {
         // Watch the swimmer through the last metre before lifting the
         // mask into the air. Rise together on the same local swell.
         const alongside = released * smooth((2.65 - depth) / 1.5) * (1 - smooth((.7 - depth) / .61))
-        s.root.position.y = mix(s.root.position.y, root.position.y - .065, alongside)
+        s.root.position.y = mix(s.root.position.y, root.position.y - .065, alongside) -
+          .13 * handoff * smooth(depth / .83)
         // The escort turns towards the ascending swimmer while still
         // above them. Tip the chest into the approach, leaving the fins
         // trailing clear of the swimmer, then level out alongside.
@@ -1356,8 +1362,12 @@ export class DiveScene {
     const arrival =
       this.arrivalTime != null && !this.state.view ? (1 - finish) * (1 - smooth(this.arrivalTime / 3.56)) : 0
     const follow = mix(air ** 3.35, air ** 1.45, finish)
+    // Leave room for the fingers to land on the buoy, then drift back
+    // toward the face and the opposite hand for the recovery signals.
+    const landing = wide || d.pool ? 0 :
+      finish * (1 - smooth((d.surfaceTime + (d.presentation || 0) - .18) / 1.37))
     const center = V(
-      anchor.x - (d.pool ? 0 : mix(wide ? .48 : .244, wide ? .14 : .056, finish)) * follow,
+      anchor.x - (d.pool ? 0 : mix(wide ? .48 : .244, wide ? .14 : .056, finish) + .2 * landing) * follow,
       mix(anchor.y, 0.134 + bob + 0.173 * arrival - 0.106*rest - .18*prone, follow),
       anchor.z - 0.34*rest + .32*prone,
     )
@@ -1436,7 +1446,7 @@ export class DiveScene {
     cam.up.set(0, 1, 0)
     // Widen through the pike to keep the tucked head and folded legs
     // within the frame, then ease into the tighter surface portrait.
-    cam.fov = mix(cam.fov, wide ? 36 : 39, shot) + 10 * arc
+    cam.fov = mix(cam.fov, wide ? 36 : 39 + 5 * landing, shot) + 10 * arc
     // Make space for the fingertips before the pike. The hands extend
     // furthest at 0.42 s, well before the blade breaks the water.
     if (!wide && entry) {
