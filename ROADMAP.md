@@ -135,7 +135,16 @@ In muted Chromium the old portrait view looking back from the rim showed the hoo
 
 Muted [scene reviews](qa/browser/critique.ts) covered the approach at 0° and 50°, a first-person circuit of the rim and a turn back in both orientations. The stone streaks at 160° and 240° are gone. Some far leaves still look soft, and the camera can see a little of the log in the foreground when facing back toward the float. The near shore and the sleeping crocodile are original scenery.
 
-All 70 Bun suites, the production build, parity check and standalone build passed. The [entry benchmark](qa/browser/render.ts) linked zero new programs across all four dives. Angelita peaked at 110 ms, including GPU readback, and 1 ms of JavaScript. Dahab reached 229 ms once with the CPU suite running. Recheck this outlier in isolation before release sign-off. These are desktop SwiftShader timings at 334 × 564.
+All 70 Bun suites, the production build, parity check and standalone build passed. The live game and field guide matched the HTML, JavaScript and stylesheets from `c100023`. The [entry benchmark](qa/browser/render.ts) linked zero new programs on all four dives in both runs.
+
+| Longest frame during first entry, 334 × 564 SwiftShader | During Bun tests | Isolated | Maximum JS, isolated |
+| --- | ---: | ---: | ---: |
+| Dean’s | 105 ms | 105 ms | 1.6 ms |
+| Dahab | 229 ms | 209 ms | 1.5 ms |
+| Angelita | 110 ms | 101 ms | 1.0 ms |
+| La Jolla Shores | 69 ms | 65 ms | 3.0 ms |
+
+The isolated run reproduced the long frame at Dahab 1.67 seconds into the dive. Time the reflection, refraction and underwater passes separately there. These desktop software-renderer measurements include a synchronous GPU readback. They cannot predict phone frame rates.
 
 ### Next checks
 
