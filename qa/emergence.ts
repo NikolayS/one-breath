@@ -102,6 +102,10 @@ function interrupt(code, at, yaw = 0) {
   const dt = 1 / 90
   Object.assign(d, { phase: pool ? 'swim' : 'down', v: pool ? 2.55 : 1.15 } satisfies Pick<Dive, 'phase' | 'v'>)
   while (d.t < at) d.tick(dt, true)
+  if (d.sled && at === 0) {
+    for (let i = 0; d.d <= .8 && i < 100; i++) d.tick(dt, true)
+    assert(d.d > .8, 'Sled never cleared the minimum turn depth')
+  }
   w.time = d.t
   w.yaw = yaw / deg
   w.render(0)
@@ -129,7 +133,8 @@ function interrupt(code, at, yaw = 0) {
 }
 for (const t of [.1, .56, 1, 1.5, 11]) interrupt('DYN', t)
 for (const yaw of [-170, 170]) interrupt('DYN', 11, yaw)
-for (const code of ['VWT', 'SKA', 'NLT']) for (const t of [.8, 1.2]) interrupt(code, t)
+// Also turn on the first permitted frame while clearing the buoy.
+for (const code of ['VWT', 'SKA', 'NLT']) for (const t of [0, .8, 1.2]) interrupt(code, t)
 
 for (const code of ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'NLT', 'SKA']) check(code, 2, 30, 0)
 for (const yaw of [70, -70, 130, -165]) {

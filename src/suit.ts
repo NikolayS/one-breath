@@ -74,7 +74,7 @@ varying vec2 faceUV;
 uniform sampler2D portrait;
 uniform float hasPortrait;
 uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
-uniform vec3 expression;
+uniform vec4 expression;
 float edge(float v,float w){
   float aa=max(.00012,fwidth(v));
   return 1.-smoothstep(w-aa,w+aa,abs(v));
@@ -144,8 +144,14 @@ void main(){
 
   // Orthographic albedo is registered to the neutral mesh. The UVs travel
   // with the lips and chin. The actual jaw movement is in the vertex stage.
-  vec3 flesh=mix(vec3(.774,.504,.386),vec3(.57,.307,.21),rescue);
+  vec3 flesh=mix(vec3(.691,.452,.337),vec3(.50,.274,.19),rescue);
   vec2 organic=local.xy+local.z*vec2(.192,.489);
+  if(hand>0.){
+    // Carry the same fine skin grain out to the fingers. A warmer
+    // band over the knuckles breaks up the uniform colour of the palm.
+    float flush=exp(-abs(cuff-.105)*63.)+.64*smoothstep(.157,.187,cuff);
+    flesh*=1.+grain*1.72+vec3(.061,-.048,-.052)*flush;
+  }
   float eye=0.;
   vec3 globe=vec3(0.);
   if(aperture>0.){
@@ -272,6 +278,21 @@ void main(){
     float shine=coverage*(1.-smoothstep(.0006,.0031,dot(bead-vec2(-.044,.054),bead-vec2(-.044,.054))));
     warm*=1.-.132*drop;
     specular+=vec3(.76,.89,1.)*(.097*drop+.64*shine)*key;
+    // Separate trails below the hood and down the neck. The film thins
+    // into the stationary beads as the swimmer settles at the surface.
+    float drain=expression.w;
+    if(drain>0. && drain<1.){
+      float wet=smoothstep(0.,.06,drain)*(1.-smoothstep(.27,1.,drain));
+      float lane=(local.x+.19*z+.0016*sin(70.*y+39.*x))*73.;
+      float variation=hash(vec2(floor(lane),2.));
+      float streamY=.815-.42*drain*(.48+.64*variation)-.07*variation;
+      float trail=1.-smoothstep(.018,.135,abs(y-streamY));
+      float line=1.-smoothstep(.015,.173,abs(fract(lane)-.5));
+      float film=wet*smoothstep(.49,.61,y)*(1.-eye)*(1.-arm);
+      float streak=line*trail*smoothstep(.12,.48,variation);
+      warm*=1.-film*(.044+.073*streak);
+      specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak);
+    }
     vec3 top=(warm+specular)*occlusion*(1.-dusk*.5);
     surf=mix(surf,top,smoothstep(-.024,.009,P.y));
   }
@@ -492,7 +513,7 @@ export class Suit {
       foamOffset: { value: 0 },
       cheek: { value: 0 },
       relief: { value: 0 },
-      expression: { value: new T.Vector3() },
+      expression: { value: new T.Vector4() },
       mouth: { value: 0 },
       rounded: { value: 0 },
       masked: { value: 1 },

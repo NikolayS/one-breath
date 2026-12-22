@@ -51,6 +51,7 @@ function run(code, at) {
   }
   assert(d.turnAt >= 2.34 && d.turnAt <= Math.max(2.34, turnAt) + dt + 0.001)
   assert(clearance > 0.07, 'Monofin in buoy at ' + at)
+  if (code === 'FIM' && at === 'plate') assert(step < .06, 'Tag hand whipped up before the shoulder rolled')
   assert(angular < 29 && step < 0.075 && ankle < 0.045, JSON.stringify({ code, at, angular, step, ankle }))
   return [clearance, angular, step, ankle]
 }

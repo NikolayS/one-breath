@@ -3,6 +3,7 @@ import type { DiveLine } from './dive-line.ts'
 import { V, mesh } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { clipRadius, stopOffset, cableSpan } from './tether.ts'
+import { floatCover, trainingTube } from './float-fit.ts'
 
 // Resolve the upright cuff against the length available below the stopper.
 // Remove the last few centimetres of idle bob before camera tracking.
@@ -92,8 +93,12 @@ export function lanyard(parent, sheath) {
     // pulling arms and a wrist lead stays outside the equalizing hand.
     // Relax that bow as the athlete pivots around the plate.
     const swim = smooth((dive.d - 1.1) / 1.4) * (smooth(1 - turn / .16) + smooth((turn - .85) / .15))
+    // A smaller float brings the whole forearm nearer the line. Measure
+    // the sleeve's travel from the edge, independent of the float size.
+    const cover = floatCover(dive.gear)
+    const edge = cover ? cover.outer / 2 : trainingTube[0] + trainingTube[1]
     const wrap = e.lanyard === 'waist' ? 1.5 * rest - .50 * swim :
-      e.lanyard === 'wrist' ? 1.2 * smooth((horizontal - .73) / .24) * sag + .27 * swim :
+      e.lanyard === 'wrist' ? (cover ? 2.08 : 1.2) * smooth((horizontal - edge + .15) / .25) * sag + .27 * swim :
       // Lead slack away from the outside ankle before curving to the
       // slider, so the trailing toes can rotate with the pelvis.
       e.lanyard === 'ankle' ? .31 * swim : 0
@@ -113,19 +118,27 @@ export function lanyard(parent, sheath) {
     } else bow.addScaledVector(side, hauling ? 3 : 1.2)
     bow.normalize()
       .multiplyScalar(hanging * bowSize(chord, dive.rig.length))
-    const route = wrap * (1 - hanging)
+    // During the duck dive, the hand travels forward across the lip.
+    // Let the first span trail it, then settle back under the wrist.
+    const peel = e.lanyard === 'wrist' && !dive.sled && dive.t < .75
+      ? smooth((dive.t - .06) / .16) * (1 - smooth((dive.t - .44) / .31)) : 0
+    const route = wrap * (1 - hanging) * (1 - .77 * peel)
+    const aft = peel * sag * .39
     for (let i = 0; i <= steps; i++) {
       const f = i / steps
       const u = f * (1 - f)
       const bend = u * sag, slope = (1 - 2 * f) * sag
       const outward = lip * (1 - f) ** 2
       const along = f - bend - outward * u, rate = 1 - slope - outward * (1 - 4 * f)
-      center.set(a.x + r.x * along - route * u * (1 - f), a.y + r.y * (f + bend) - slack * u, a.z + r.z * along)
-        .addScaledVector(bow, u)
+      center.set(
+        a.x + r.x * along - route * u * (1 - f),
+        a.y + r.y * (f + bend) - slack * u,
+        a.z + r.z * along - aft * u * (1 - f),
+      ).addScaledVector(bow, u)
       tangent.set(
         r.x * rate - route * (1 - f) * (1 - 3 * f),
         r.y * (1 + slope) - slack * (1 - 2 * f),
-        r.z * rate,
+        r.z * rate - aft * (1 - f) * (1 - 3 * f),
       ).addScaledVector(bow, 1 - 2 * f).normalize()
       other.crossVectors(side, tangent).normalize()
       rimAxis.crossVectors(tangent, other)

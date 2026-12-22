@@ -48,10 +48,33 @@ export class DiveLine {
     parent.add(rope)
   }
 
-  wrap(stripe: T.Mesh) {
-    const position = stripe.geometry.attributes.position as T.BufferAttribute
-    position.setUsage(T.DynamicDrawUsage)
-    this.spiral = { position, rest: position.array.slice() }
+  wrap(parent: T.Group, material: T.Material, flexible: boolean) {
+    // Flat tracer on the sheath. A second round cord here would protrude
+    // through the closed fingers. Lay the two edges along the same helix
+    // with an axial offset giving a stripe about 12 mm wide in projection.
+    const turns = 11, steps = turns * 24
+    const xyz: number[] = [], normals: number[] = [], faces: number[] = []
+    for (let k = 0; k <= steps; k++) {
+      const angle = 2 * Math.PI * turns * k / steps
+      const x = Math.cos(angle), z = Math.sin(angle)
+      const y = -this.target - .84 + 2.62 * k / steps
+      for (const edge of [-.023, .023]) {
+        xyz.push(x * (radius + .00025), y + edge, z * (radius + .00025))
+        normals.push(x, 0, z)
+      }
+      const a = k * 2
+      if (k < steps) faces.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
+    }
+    const position = new T.Float32BufferAttribute(xyz, 3)
+    const ribbon = new T.BufferGeometry().setIndex(faces)
+    ribbon.setAttribute('position', position)
+    ribbon.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+    if (flexible) {
+      position.setUsage(T.DynamicDrawUsage)
+      this.spiral = { position, rest: position.array.slice() }
+    }
+    parent.add(new T.Mesh(ribbon, material))
+    return ribbon
   }
 
   tape(marks: T.InstancedMesh, depths: number[]) {
@@ -124,7 +147,9 @@ export class DiveLine {
         const r = Math.abs(y - this.pivotDepth)
         const delay = age - .04 * r
         const rebound = smooth((delay - .87) / .23) * (1 - smooth((delay - 1.1) / .51))
-        const tension = (pivot - .22 * rebound) * taper * (1 - smooth(r / 4)) / (1 + .9 * r)
+        // Leave a short straight section across the palm. The line bends
+        // around the grip rather than making a sharp corner inside it.
+        const tension = (pivot - .22 * rebound) * taper * (1 - smooth(r / 4)) / (1 + .9 * Math.max(0, r - .16))
         x += .076 * tension
         z += .082 * tension
       }

@@ -21,6 +21,7 @@ for (const finish of [easy, hard]) {
     const t = frame / 30
     const pose = resurface(finish, t, 1.1, 2.6, Math.max(0, t - 3.4))
     assert(Object.values(pose).every(Number.isFinite))
+    assert(t === 0 ? pose.drainage === 0 : t < 3.6 ? pose.drainage > 0 && pose.drainage < 1 : pose.drainage === 1)
     const rate = breathingRate({ ...finish, surfaceTime: t }, t)
     const measured = (recoveryPhase(t + .001, load) - recoveryPhase(t, load)) * 60000 / (2 * Math.PI)
     assert(Math.abs(rate - measured) < .51)
@@ -58,6 +59,9 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
         poseAt(time)
         scene.time = movie.finish + time
         scene.render(0)
+        const drainage = scene.player.suit.uniforms.expression.value.w
+        if (time < 0) assert.equal(drainage, 0)
+        if (time > .1) assert(drainage > 0 && drainage <= 1)
         scene.camera.updateMatrixWorld()
         const guard = head(scene.safety).project(scene.camera)
         const swimmer = head(scene.player).project(scene.camera)

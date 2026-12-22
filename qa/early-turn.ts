@@ -5,15 +5,39 @@ import { strokeControl } from '../src/glide.ts'
 import { V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
+import { skin } from './skin.ts'
 
 const scene = cameraScene(0)
 const body = scene.player
 const arm = body.arms[0]
+const { suit } = body
+const { joints } = suit.mesh.geometry.attributes
+const hand = Array.from({ length: joints.count }, (_, i) => i)
+  .filter(i => suit.list[joints.getX(i)].name.startsWith('RightHand'))
+const vertices = new Float32Array(hand.length * 3), point = V(), axis = V()
+let closest = Infinity, furthest = 0, slip = 0, peak = 0, samples = 0
 function grip() {
   const cable = scene.diveLine.sample(scene.diveLine.pivotDepth, V()).add(scene.lineGroup.position)
-  const palm = body.root.localToWorld(V(0, .099, -.034).applyQuaternion(arm.end.quaternion).add(arm.c))
+  const palm = body.root.localToWorld(V(0, .099, .0378).applyQuaternion(arm.end.quaternion).add(arm.c))
+  const offset = joint => {
+    const p = body.root.localToWorld(joint.pos.clone()).sub(scene.lineGroup.position)
+    return p.sub(scene.diveLine.sample(-p.y, V()))
+  }
+  const thumb = offset(arm.fingers[0][2]), finger = offset(arm.fingers[2][1])
+  assert(thumb.dot(finger) < 0, 'Thumb and middle finger closed on the same side of the line')
   const fore = arm.c.clone().sub(arm.b).normalize().applyQuaternion(arm.end.quaternion.clone().invert())
-  assert(palm.distanceTo(cable) < .01, 'palm left the cable during the catch')
+  slip = Math.max(slip, palm.distanceTo(cable))
+  // Check the actual animated hand too. A mirrored palm can look
+  // correct against the centreline while gripping empty water.
+  skin(suit, hand, vertices)
+  let gap = Infinity
+  for (let i = 0; i < vertices.length; i += 3) {
+    point.fromArray(vertices, i).applyMatrix4(body.root.matrixWorld).sub(scene.lineGroup.position)
+    gap = Math.min(gap, point.distanceTo(scene.diveLine.sample(-point.y, axis)))
+  }
+  closest = Math.min(closest, gap)
+  furthest = Math.max(furthest, gap)
+  samples++
   assert(fore.y > Math.cos(.36), 'wrist folded over the grip')
   return palm
 }
@@ -42,7 +66,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
         scene.render(0)
         if (elapsed > .5 && elapsed < .69) grip()
         if (elapsed > .84 && elapsed < .88) assert(Math.abs(body.root.rotation.x + Math.PI / 2) < .25)
-        if (prev) assert(arm.lo.q.angleTo(prev) < .53, 'arm snapped on release')
+        if (prev) peak = Math.max(peak, arm.lo.q.angleTo(prev) * hz * 180 / Math.PI)
         prev = arm.lo.q.clone()
       }
       const v = d.v
@@ -79,4 +103,8 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
   seek(turn + .6)
   assert(grip().distanceTo(anchor) < .001)
 }
+console.log('Early turn', { samples, closest, furthest, slip, peak })
+assert(samples > 200 && closest > .009 && furthest < .013, 'Loaded fingers missed or crossed the line')
+assert(slip < .002, 'Palm left the cable during the catch')
+assert(peak < 1060, 'Wrist snapped on release')
 console.log('PASS · early turn braking, line contact, first ascent stroke and replay seeking')

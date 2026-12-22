@@ -53,14 +53,14 @@ let frames = 0,
 // the ankle and elbow crossing the line as the diver pivots at the plate.
 const { suit } = player
 const { position, joints } = suit.mesh.geometry.attributes
-const limbs = Array.from({ length: position.count }, (_, i) => i)
-  .filter(i => !suit.list[joints.getX(i)].name.includes('Hand'))
-const vertices = new Float32Array(3 * limbs.length)
+const names = Array.from({ length: position.count }, (_, i) => suit.list[joints.getX(i)].name)
+const hands = names.map(n => n.includes('Hand'))
+const vertices = new Float32Array(3 * names.length)
 const point = V(), cable = V()
-let limbGap = Infinity
+let limbGap = Infinity, plateGap = Infinity, handRadius = Infinity, depthError = 0
 let maxTuck = 0
 let holds = 0, gripError = 0, wristBend = 0, knuckleGap = 0
-for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
+for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
   const d = (scene.dive = new Dive({ site: sites[1], code, target }))
   const log = demo(code, 1, target, {}, 'AIDA', undefined, 0, target === 90 ? 10 : 0)
   const movie = timeline(log)
@@ -75,11 +75,20 @@ for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT'
     scene.render(0)
     frames++
     if (code === 'FIM' && i >= 0) {
-      skin(suit, limbs, vertices)
+      depthError = Math.max(depthError, Math.abs(player.root.position.y + d.d))
+      skin(suit, null, vertices)
       for (let j = 0; j < vertices.length; j += 3) {
         point.fromArray(vertices, j).applyMatrix4(player.root.matrixWorld).sub(scene.lineGroup.position)
         scene.diveLine.sample(-point.y, cable)
-        limbGap = Math.min(limbGap, point.distanceTo(cable) - .0105)
+        if (!hands[j / 3]) limbGap = Math.min(limbGap, point.distanceTo(cable) - .0105)
+        else {
+          // A tab can stay perfectly pinned to fingers passing through
+          // the plate, so follow the hand until the pull is under way.
+          if (point.x ** 2 + point.z ** 2 < .282 ** 2)
+            plateGap = Math.min(plateGap, point.y + target + .9475)
+          if (i < 80 && names[j / 3].startsWith('Left'))
+            handRadius = Math.min(handRadius, point.distanceTo(cable))
+        }
       }
     }
     const finger = world(arm.fingers[1][1].pos)
@@ -95,7 +104,7 @@ for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT'
         // the curled hand and the animated thumb and middle finger.
         holds++
         const left = player.arms[1]
-        const centre = V(0, .099, -.034).applyQuaternion(left.end.quaternion).add(left.c)
+        const centre = V(0, .099, -.0378).applyQuaternion(left.end.quaternion).add(left.c)
         gripError = Math.max(gripError, world(centre).distanceTo(V(0, -target - .44, -.49)))
         const fore = left.c.clone().sub(left.b).normalize().applyQuaternion(left.end.quaternion.clone().invert())
         wristBend = Math.max(wristBend, Math.acos(fore.y) * 180 / Math.PI)
@@ -130,6 +139,10 @@ for (const target of [10, 15, 25, 30, 55, 90]) for (const code of ['CWTB', 'CWT'
   scene.render(0)
   assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
 }
+console.log('FIM pivot', { plateGap, handRadius, depthError })
+assert(plateGap > .005 && Number.isFinite(plateGap), 'Tag hand passed through the plate')
+assert(handRadius > .010 && handRadius < .013, 'Support fingers missed or crossed the rope')
+assert(depthError < .215, 'Depth gauge rose while the diver was still rolling down')
 assert(limbGap > .015 && Number.isFinite(limbGap), 'Diver caught the rope during the FIM turn')
 console.log({ frames, limbGap, gap, clearance, spin, stamp, lift, kink, deviation, flexion })
 assert(maxTuck > .24, 'Missing abdominal movement during delayed turn')
@@ -139,5 +152,5 @@ assert(spin < 20 && lift < 0.09, 'Tag jumped from the plate')
 assert(kink < 16, 'Wrist flipped while picking up the tag')
 assert(deviation < 30 && flexion < 34, 'Tag hand bends too far from the forearm')
 console.log({ holds, gripError, wristBend, knuckleGap })
-assert(holds > 2500 && gripError < .004, 'Supporting hand lost the line')
+assert(holds > 2500 && gripError < .002, 'Supporting hand lost the line')
 assert(wristBend < 19 && knuckleGap < .046, 'Spare arm twisted or missed its grip')

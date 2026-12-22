@@ -1,6 +1,6 @@
 // Check the actual flexed mesh, not just the ankle or one tip of the wing.
 import assert from 'node:assert/strict'
-import { BufferGeometry, Group, InstancedMesh, CylinderGeometry, Matrix4, MeshBasicMaterial, Mesh } from 'three'
+import { Group, InstancedMesh, CylinderGeometry, Matrix4, MeshBasicMaterial, Mesh } from 'three'
 import { cameraScene } from './camera-scene.ts'
 import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
@@ -41,8 +41,7 @@ assert(idle.equals(catchAt(.49)), 'Line still under load at the next catch')
 
 // The first ascent catch can bend the striped section but must leave
 // the stopper fixed. Its spiral must stay attached on replay seeks too.
-const stripe = new BufferGeometry().setFromPoints([V(.011, -39.125, 0), V(.011, -39.75, 0)])
-line.wrap(new Mesh(stripe, material))
+const stripe = line.wrap(mount, material, true)
 Object.assign(fim, { phase: 'up', d: 39.8, plantDepth: 39.9 })
 for (const cycle of [.15, .49, .15]) {
   fim.cycle = cycle
@@ -50,9 +49,13 @@ for (const cycle of [.15, .49, .15]) {
   line.draw()
   const grip = line.sample(39.125, point)
   if (cycle === .15) assert(grip.z < -.055, 'First ascent pull left the spiral rigid')
-  rope.fromBufferAttribute(stripe.attributes.position, 0)
-  assert(rope.distanceTo(grip) < .01101 && Math.abs(rope.x - grip.x - .011) < .00001)
-  assert.equal(rope.fromBufferAttribute(stripe.attributes.position, 1).z, 0)
+  for (let i = 0; i < stripe.attributes.position.count; i++) {
+    rope.fromBufferAttribute(stripe.attributes.position, i)
+    const axis = line.sample(-rope.y, point)
+    if (-rope.y >= 39.75) assert.equal(axis.z, 0)
+    const offset = rope.distanceTo(axis)
+    assert(offset > .0105 && offset < .0108, 'Stripe lifted from the moving line')
+  }
 }
 line.update(new Dive({ code: 'CWT', site: sites[2], target: 40 }), 0, 0, 0, 0, 0)
 line.draw()

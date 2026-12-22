@@ -120,6 +120,9 @@ for (const hz of [30, 60, 90, 120]) for (const target of [20, 35])
     for (let i = 0; i < 6 * hz; i++) {
       if (i === Math.ceil(hz * delay)) control.press(dive)
       control.tick(dive, 1 / hz, false)
+      const age = dive.t - dive.turnAt
+      if (age < .71) assert(dive.d === target && dive.v === 0, 'Rose before the support hand took the load')
+      if (age > 1.21 && age < 1.35) assert(dive.v < -.32, 'Lost the push into the first pull')
       if (dive.cycle - start <= .125 || dive.cycle - start >= .205) continue
       const point = draw(dive, start * 2 % 2)
       station ??= point
@@ -313,7 +316,7 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
   }
   assert.equal(contacts.size, 4)
   console.log('FIM closed hand · nearest skin to line centre (mm)', (closest * 1000).toFixed(1))
-  assert(closest > .007 && closest < .013, 'Fingers cut through or floated off the line')
+  assert(closest > .010 && closest < .013, 'Fingers cut through or floated off the line')
 }
 
 // Even with Pull held at full power a recovering arm supplies no thrust.
