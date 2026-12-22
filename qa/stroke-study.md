@@ -25,6 +25,12 @@ Run `bun qa/pulls.ts` for tap restarts at four update rates, freefall and succes
 
 Compare [one correction](critique.html?site=2&code=CNF&target=35&mode=Correction&side=1&yaw=55) with a [full no-fins cycle](critique.html?site=2&code=CNF&target=35&mode=Kick&side=1&yaw=55). In the game, a short tap with both hands parked starts at the heel recovery. Hold through the snap to resume a full pull. On the [plate approach](critique.html?site=2&code=CNF&target=35&mode=Plate&phone=1), follow the raised tab, the grip on the line and the opening kick. The depth readout should wait for the pivot.
 
+## Releasing the rope and surfacing
+
+Compare the [early grip](critique.html?site=2&code=CWTB&target=40&mode=Early%20grip&at=12) with the [side view of the release](critique.html?site=2&code=CWTB&target=40&mode=Release&at=12&side=1&yaw=180). The first view stays on the rope. The second follows the swimmer from 0.68 to 1.15 seconds after the request to turn. The elbow should start to travel out and forward as the fingers come free. Run `bun qa/early-turn.ts` to check contact and release speed.
+
+In the [last seven metres](critique.html?site=2&code=FIM&target=10&mode=Escort&phone=1), watch the space between the safety diver’s fins and the approaching swimmer’s head. Compare the [bifin return](critique.html?site=0&code=CWTB&target=10&mode=Escort) near 1 m with the first frame of [surface protocol](critique.html?site=0&code=CWTB&target=10&mode=Finish). On the [reverse view of entry](critique.html?site=1&code=CWT&target=30&mode=Entry&yaw=180), the lens should pass below the escort. Run `bun qa/finish.ts` and `bun qa/entry.ts` to check the moving rig and camera.
+
 ## Sled and stone
 
 [Carlos Coste’s overview](https://blog.carloscoste.com/how-to-freedive-in-variable-weight) distinguishes the head-down sled from other variable-weight arrangements. [CMAS](https://www.cmas.org/freediving/how-to-regulations.html) describes the stone and rope in skandalopetra. [Herbert Nitsch’s event notes](https://www.herbertnitsch.com/world-records.html) describe a standing return with a surface partner.

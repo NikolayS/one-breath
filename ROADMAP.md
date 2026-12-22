@@ -193,9 +193,25 @@ No new shader programs linked during any of the four entries. Repeat frame times
 
 Muted portrait and landscape reviews covered both sides of the Arch exit, the entry at Angelita, its cloud layer and the landward wall in Dahab. All 70 Bun suites, type checking, the production build, bundle parity and the 115-asset offline build passed.
 
+### 10:18 Pacific · Releasing the line and meeting the escort
+
+The hand now opens at the end of the loaded turn. The elbow leads the reach away from the ribs while the wrist follows its own arc. At 12 m in CWT the old elbow reached 11.36 m/s. A 240 Hz sweep across 44 reversals in four disciplines peaked at 4.40 m/s. [The regression test](qa/early-turn.ts) also checks the loaded hand, with 0.57 mm of slip in 220 samples. An independent review found clearance between sleeve and chest in the 24 closest cases. A late bifin reversal can still produce a fast fingertip sweep. Small areas of skin can briefly meet the inside of the line during release.
+
+The safety diver turns to watch the swimmer rise, leaves room for the open arms in FIM and CNF, then surfaces alongside. The camera follows both swimmers on narrow screens. The supporting wrist now comes around the tube. Two regressions caught during this pass were the outstretched fingers clipping the float in Angelita and the open FIM palm appearing to grip the rope in the glide. Both checks pass after adjusting the final reach and delaying the FIM camera move.
+
+| Scene | Evidence |
+| --- | --- |
+| [Entry behind the float](qa/entry.ts) | 2,184 samples across seven angles, three zooms and both orientations. The lens cleared the sampled escort by at least 25.8 cm and the tube by 57.5 cm. At 180° the sightline cleared the escort by 63 cm during the pike. |
+| [Eight returns at 10 and 30 m](qa/finish.ts) | The smallest projected distance from an escort blade sample to the swimmer’s head centre was 81 px at 390 × 679. The escort faced the swimmer in all 1,223 sampled frames between 7.2 and 0.93 m. |
+| [Muted side-by-side checks](qa/stroke-study.md) | Reviewed the release, reverse entry and final ascent in portrait and landscape. At oblique angles the escort can briefly pass in front of the swimmer during immersion. The raised hand crosses part of the escort’s face near the buoy. |
+
+An independent check on the final 30 m Dahab animations found 12.0 cm between the sampled bodies in CNF and 13.4 cm in FIM at 24 Hz. All 70 Bun suites, type checks, the production build, bundle parity and the 115-asset offline check passed. The previous Arch release `a1b432c` matched the live game and guide pages, stylesheets and bundles byte for byte.
+
+The isolated 334 × 564 entry check linked zero new shader programs at Dean’s, Dahab, Angelita and La Jolla Shores. First crossings peaked at 92.6, 112.4, 116.4 and 57.1 ms respectively. Repeat p95 was 83.3, 66.8, 66.7 and 50.0 ms. SwiftShader and synchronous readback dominate those times. JavaScript peaked at 4.6 ms.
+
 ### Next checks
 
-1. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait. At 180° in Dahab the safety diver’s arm and knee fill the upper left of the frame at 1.65 s. Check both sides before changing framing.
+1. Keep the hand and plate clear of the replay controls at 884 × 455. Check an [80 m turn at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA). Review whether feedback sends the player to a meaningful moment in their own dive.
 2. Inspect seams, sky and apparent distances at La Jolla and Dahab. Check how the underwater scenery lines up with the land above, including the jungle basins.
-3. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Keep the plate and hand visible above the landscape replay controls.
+3. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Inspect the straight upper edge of the reef on the way back to the buoy at Dahab.
 4. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

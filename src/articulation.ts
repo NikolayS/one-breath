@@ -650,7 +650,10 @@ function stroke(arm, p) {
     restingHand.lerp(V(0.41 + 0.059 * scull, 0.023, 0.075 + 0.028 * sin(time * 1.71)), p.rest)
   // Break streamline with the free arm first. Sweep out into a scull
   // while the other arm reaches over the tube for support.
-  const catchUp = Math.max(smooth(pose), s > 0 ? smooth((p.arrival - .26) / .64) : 0)
+  // Unfold the supporting palm beside the tube before reaching over it.
+  // Holding streamline here put the wrist above water ahead of the hood.
+  const openArm = s > 0 ? flex(p.arrival, .26, .90) : flex(p.arrival, .625, .965)
+  const catchUp = Math.max(smooth(pose), openArm)
   if (s < 0 && p.arrival) hand.x -= .25 * smooth((p.arrival - .22) / .52) * stretch
   hand.lerp(restingHand, catchUp)
   if (p.arrival) {
@@ -661,6 +664,7 @@ function stroke(arm, p) {
     } else {
       hand.x += (.086 - .157 * stretch) * sweepOut
       hand.y += .052 * sweepOut
+      hand.z -= .045 * pulse(pose, .15, .38, .68, .9)
     }
   }
   stretch *= 1 - catchUp
@@ -767,6 +771,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const deck = p.lane?.side === s ? p.lane.brace : 0
   const rim = deck ? flex(deck, .48, 1) * (1 - flex(p.lane.climb, 0, .38)) : 0
   const catching = s < 0 && p.reverse?.hand
+  const unload = catching ? p.reverse.unload : 0
   // A reversal can interrupt a loaded FIM pull. In that case roll onto
   // the same closed hand instead of letting go and reaching back for it.
   const retained = catching && p.pull
@@ -1018,7 +1023,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       const exit = p.reverse.heels
       const release = sin(PI * brace) * exit
       const peel = sin(PI * brace) * flex(brace, .22 + .20 * exit, .88) * (1 - retained)
-      target.add(V(0, -.25 - .05 * exit, -.20 - .09 * exit).applyQuaternion(lineFrame).multiplyScalar(peel))
+      target.add(V(0, -.25 - .10 * exit, -.20 - .04 * exit).applyQuaternion(lineFrame).multiplyScalar(peel))
       // If the arm was extended for a fresh pull, sweep around the
       // cable before closing. The planted palm stays on its station.
       target.x -= .104 * p.lineTrail * (1 - retained) * pulse(brace, 0, .32, .46, .74)
@@ -1150,6 +1155,25 @@ function arms(body, arm, p, correction = null, pass = 0) {
     elbow.copy(origin).addScaledVector(d, A)
     wrist.copy(elbow).addScaledVector(fore, B)
   }
+  if (unload > 0) {
+    // With the fingers off the line there is no fixed wrist target.
+    // Continuing the grip solve as the shoulder passes the cable
+    // used to fold the elbow through the ribs and snap it back out.
+    // Let the elbow lead a single arc into the first upward reach.
+    const free = pulse(unload, .020, .164, .29, .41)
+    const upper = V(-.27, -.84, -.55).normalize()
+    const reach = V(-.72, .26, .61).normalize()
+    upper.applyQuaternion(q().slerp(align(upper, reach), flex(unload, .063, .45)))
+    // Sweep the open palm past the flank, then lift the fingertips
+    // ahead of the shoulder. Rebuild both links at their true lengths.
+    const angle = -1.08 + 7.63 * (unload - .12)
+    const rise = .45 - .69 * flex(unload, .014, .12) + .65 * flex(unload, .111, .403)
+    const lower = V(sin(angle) * cos(rise), sin(rise), cos(angle) * cos(rise))
+    d.lerp(upper, free).normalize()
+    fore.lerp(lower, free).normalize()
+    elbow.copy(origin).addScaledVector(d, A)
+    wrist.copy(elbow).addScaledVector(fore, B)
+  }
   const sideAxis = V(s, 0, 0)
   const humerus = align(sideAxis, d).multiply(align(hi.unit, sideAxis))
   // Point the elbow hinge perpendicular to the actual bend plane. Merely
@@ -1246,7 +1270,11 @@ function arms(body, arm, p, correction = null, pass = 0) {
       // the resting palm can flip as the wrist passes a half turn.
       const guide = frame(fore, Y)
       palm.slerp(guide, flex(brace, 0, .62)).slerp(lineFrame, flex(brace, .32, 1))
-    } else palm.slerp(lineFrame, flex(brace, catching ? .08 : .28, 1))
+    } else {
+      // Release thumb rotation before the cable passes behind the hand.
+      const weight = unload > 0 ? 1 - smooth(unload / .24) : flex(brace, catching ? .08 : .28, 1)
+      palm.slerp(lineFrame, weight)
+    }
   }
   // Let the wrist settle through the first catch. The shoulder can
   // still be rotating after the whole-body pivot has finished.

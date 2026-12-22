@@ -991,7 +991,7 @@ export class DiveScene {
           : 0
         const tread = up ? Math.max(air, leaving) : 1
         const watch = !ready && !surface
-          ? smooth((d.t - .26) / 1.48) * (up ? leaving * (1 - air) : 1)
+          ? smooth(d.t / .86) * (up ? leaving * (1 - air) : 1)
           : 0
         // The safety diver attends to the swimmer, then checks the line.
         // Let the shoulders follow slowly and keep the head free to track
@@ -1004,9 +1004,12 @@ export class DiveScene {
         const released = up ? smooth(sinceTurn / 3.6) : 0
         const shelter = smooth((5 - depth) / 4) * released
         const join = smooth((3.3 - depth) / 3.3) * released
-        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join
+        // The catch and the breaststroke both need room for an open
+        // arm on the escort's side. Close up as the hands come in.
+        const room = (d.code === 'FIM' || d.code === 'CNF') ? .37 * (1 - tread) * (1 - shelter) : 0
+        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room
         const fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
-          -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53)
+          -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room
         const floatY = -.486 + pacificSwell(d.site, side, fore, t) + .019 * sin(t * 1.9)
         const dx = root.position.x - side, dz = root.position.z - fore
         const yaw = 1.08 - .32 * watch - .45 * join + standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
@@ -1015,8 +1018,18 @@ export class DiveScene {
         const follow = (dx * cos(yaw) - dz * sin(yaw)) / focus * smooth((facing + .63) / 1.2)
         const check = ready ? smooth((sin(t * .73 + .46 * sin(.36 * t) - 2.8) - .54) / .42) : 0
         s.root.position.set(side, mix(-depth + .15 + (1 - coming) * 8, floatY, tread) - .076 * watch, fore)
-        s.root.rotation.set(.036 + watch * (.77 + .035 * sin(t * 1.47)) + .029 * standing * cos(sweep),
-          yaw, .04 + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
+        // Watch the swimmer through the last metre before lifting the
+        // mask into the air. Rise together on the same local swell.
+        const alongside = released * smooth((2.65 - depth) / 1.5) * (1 - smooth((.7 - depth) / .61))
+        s.root.position.y = mix(s.root.position.y, root.position.y - .065, alongside)
+        // The escort turns towards the ascending swimmer while still
+        // above them. Tip the chest into the approach, leaving the fins
+        // trailing clear of the swimmer, then level out alongside.
+        const attend = up ? smooth(sinceTurn / 1.65) * smooth((depth - .86) / 1.36) : 0
+        const lookDown = attend * Math.atan2(s.root.position.y - root.position.y, focus)
+        const pitch = .036 + watch * (.77 + .035 * sin(t * 1.47)) + .029 * standing * cos(sweep)
+        s.root.rotation.set(pitch * (1 - attend) + .78 * lookDown,
+          yaw + .56 * follow * attend, .04 + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
         s.animate({
           // Independent escort cadence. Ease off the kick while the
           // diver is still below the float and turn to watch the finish.
@@ -1025,8 +1038,9 @@ export class DiveScene {
           watch,
           time: t + 0.7,
           up: true,
-          glance: standing * (mix(1.04 * follow, -.18, check) + .039 * sin(1.32 * t)) + (1 - tread) * .36 * follow,
-          tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)),
+          glance: mix(standing * (mix(1.04 * follow, -.18, check) + .039 * sin(1.32 * t)) +
+            (1 - tread) * .36 * follow, .62 * follow, attend),
+          tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)) + .28 * lookDown,
           balance: standing,
           acknowledge: pose.finish?.acknowledged ?? 0,
           pose: up ? Math.max(tread, smooth(1 - depth / 3.2)) : tread,
@@ -1161,7 +1175,14 @@ export class DiveScene {
       const deckView = mix(az, -.27 * Math.sign(root.position.z), nearEnd)
       const start = pool ? mix(deckView, (d.laps % 2 ? -1 : 1) * .32, water.launch)
         : profile ? mix(az, diveBearing + autoArc, smooth((d.t - 1.45) / 1.23)) : az
-      const base = mix(start, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
+      // Start the side view before the two silhouettes meet. Keep
+      // manual orbits relative to this bearing through the handover.
+      const escort = !pool && up && this.state.view === 0
+        ? smooth((atTurn - 1.35) / 2) * smooth((Math.min(23, .72 * d.best) + 6 - depth) / 5) : 0
+      // Keep the gap between the open hand and line legible during FIM glides.
+      const framingIn = d.code === 'FIM' ? smooth((11 - depth) / 3) : 1
+      const profileView = mix(start, .77 + autoArc, escort * framingIn)
+      const base = mix(profileView, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const bearing = base - this.yaw
       // Looking down the cable can superimpose the hood on the plate.
@@ -1178,6 +1199,11 @@ export class DiveScene {
       // Move the blade below the reserve meter on narrow phones.
       if (portrait && !chase) target.y += .31 * reveal * (1 - u)
       target.z -= pool ? 0 : 0.11
+      if (portrait && escort) {
+        const shift = .34 * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
+        target.x -= shift * sin(bearing)
+        target.z += shift * cos(bearing)
+      }
       // The diver's centre of mass stays close to the rope while the
       // long bifins sweep out beyond the hips. Lead the arc slightly
       // on narrow screens so neither blade runs out of frame.
@@ -1429,6 +1455,29 @@ export class DiveScene {
       const crest = pacificSwell(d.site, cam.position.x, cam.position.z, t)
       const crossing = crest + (.552 - d.t) * 1.02
       cam.position.y = mix(cam.position.y, crossing, entry * follow)
+    }
+    if (entry && this.safety?.root.visible && d.t > 0) {
+      // On the reverse angle the orbit travels behind the tube, then
+      // through the escort's legs. Leave room outside the float and
+      // pass below the kicking fins after the lens meets the water.
+      const guard = this.safety.root.position
+      const x = cam.position.x - aim.x, z = cam.position.z - aim.z
+      const boom = Math.max(.01, Math.hypot(x, z))
+      const alignment = point => {
+        const dx = point.x - aim.x, dz = point.z - aim.z
+        return (dx * x + dz * z) / (boom * Math.max(.01, Math.hypot(dx, dz)))
+      }
+      const behind = smooth((alignment(guard) - .52) / .28) * entry
+      const ring = smooth((alignment(this.lineGroup.position) - .57) / .3) * entry
+      if (behind > 0 || ring > 0) {
+        const slide = smooth(d.t / .47) * (1 - smooth((d.t - 1.15) / .95))
+        const extra = Math.max(0, (4.17 - boom) * behind, (2.28 - boom) * ring)
+        const scale = 1 + slide * extra / boom
+        cam.position.x = aim.x + scale * x
+        cam.position.z = aim.z + scale * z
+        const dip = smooth((d.t - .55) / .62) * (1 - smooth((d.t - 1.36) / .99))
+        cam.position.y -= behind * 1.76 * dip
+      }
     }
     cam.updateProjectionMatrix()
     cam.lookAt(aim)

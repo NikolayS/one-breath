@@ -16,6 +16,20 @@ const hand = Array.from({ length: joints.count }, (_, i) => i)
   .filter(i => suit.list[joints.getX(i)].name.startsWith('RightHand'))
 const vertices = new Float32Array(hand.length * 3), point = V(), axis = V()
 let closest = Infinity, furthest = 0, slip = 0, peak = 0, samples = 0
+let elbowSpeed = 0, wristSpeed = 0
+function releaseMotion(hz: number) {
+  let elbow, wrist
+  return () => {
+    const b = body.root.localToWorld(arm.b.clone())
+    const c = body.root.localToWorld(arm.c.clone())
+    if (elbow) {
+      elbowSpeed = Math.max(elbowSpeed, b.distanceTo(elbow) * hz)
+      wristSpeed = Math.max(wristSpeed, c.distanceTo(wrist) * hz)
+    }
+    elbow = b
+    wrist = c
+  }
+}
 function grip() {
   const cable = scene.diveLine.sample(scene.diveLine.pivotDepth, V()).add(scene.lineGroup.position)
   const palm = body.root.localToWorld(V(0, .099, .0378).applyQuaternion(arm.end.quaternion).add(arm.c))
@@ -59,12 +73,14 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     assert(d.braking && d.v === incoming && !d.canQueueTag)
     control.press(d)
     let prev, powered = false
+    const measure = releaseMotion(hz)
     for (let i = 0; i < 2.1 * hz; i++) {
       const elapsed = d.t - time
       if (hz === 90) {
         scene.time = d.t
         scene.render(0)
         if (elapsed > .5 && elapsed < .69) grip()
+        if (elapsed >= .71 && elapsed <= 1.12) measure()
         if (elapsed > .84 && elapsed < .88) assert(Math.abs(body.root.rotation.x + Math.PI / 2) < .25)
         if (prev) peak = Math.max(peak, arm.lo.q.angleTo(prev) * hz * 180 / Math.PI)
         prev = arm.lo.q.clone()
@@ -102,8 +118,16 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
   assert(!copy.earlyTurn)
   seek(turn + .6)
   assert(grip().distanceTo(anchor) < .001)
+  // At the release the old pole solve crossed the torso in two
+  // frames. A smooth wrist alone doesn't guarantee a smooth elbow.
+  const measure = releaseMotion(240)
+  for (let i = 0; i < 99; i++) {
+    seek(turn + .71 + i / 240)
+    measure()
+  }
 }
-console.log('Early turn', { samples, closest, furthest, slip, peak })
+console.log('Early turn', { samples, closest, furthest, slip, peak, elbowSpeed, wristSpeed })
+assert(elbowSpeed < 5 && wristSpeed < 7, 'Arm reversed abruptly on release')
 assert(samples > 200 && closest > .009 && furthest < .013, 'Loaded fingers missed or crossed the line')
 assert(slip < .002, 'Palm left the cable during the catch')
 assert(peak < 1060, 'Wrist snapped on release')

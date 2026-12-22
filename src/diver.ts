@@ -282,10 +282,12 @@ function basePose(d, cycle: number, time: number) {
   const elapsed = d.t - d.turnAt
   // The palm catches first, the shoulders curl over it, and only then
   // do the heels gather. Both the cable and the rig use the same clock.
+  const unload = Math.max(0, elapsed - .71)
   const reverse = early && !d.sled ? {
     rotation: smooth((elapsed - .105) / 1.51),
     withdraw: smooth(elapsed / .26),
-    hand: smooth((elapsed - .045) / .41) * (1 - smooth((elapsed - .71) / .41)),
+    hand: smooth((elapsed - .045) / .41) * (1 - smooth(unload / .41)),
+    unload,
     curl: smooth((elapsed - .03) / .54) * (1 - smooth((elapsed - .68) / .64)),
     heels: smooth((elapsed - .28) / .61) * (1 - smooth((elapsed - .94) / .59)),
     clear: smooth((elapsed - .24) / .76) * (1 - smooth((elapsed - 1.04) / .8)),
