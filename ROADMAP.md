@@ -125,6 +125,8 @@ Independent review caught an incorrect manual target and a reverse stroke that l
 
 All 70 Bun suites, the production build, parity check and standalone build passed. With the CPU suite running, the four synchronized entry benchmarks linked zero new GPU programs. Maximum first-crossing intervals were 80–128 ms on desktop SwiftShader. Those timings include GPU readback and concurrent load. Repeat in isolation during final checks.
 
+Build follow-up. The game and field guide now refresh their stylesheet URLs automatically when the CSS changes. The parity check rejected the old manual versions and passed after rebuilding. Both generated JavaScript files and the tested gameplay CSS stayed byte-identical. Both standalone editions built successfully.
+
 ### Next checks
 
 1. Improve the Angelita bank. The [scene review](qa/browser/critique.ts) at site 2, Bank mode, 0° in portrait shows the log and Steve growing as the swimmer approaches. At 50° in landscape the background leaves look much larger than the foreground. In first-person Rim frames 4 and 6, rock grain smears down the waterline, roots have sharp elbows and leaves look folded. Compare the same angles after improving the transition from water to rock and the nearer vegetation. Keep the swimmer and the reflected bank in the same space.
