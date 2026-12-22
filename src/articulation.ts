@@ -342,6 +342,8 @@ function upperBody(body, p) {
   // Look along the next reach after the catch, while the lower
   // body is still finishing its rotation.
   const sight = -.29 * p.shoulderRoll * (1 - eq)
+  const tagRoll = p.checkTag * (mono ? .24 * reach * reach : p.style === 'bi' ? .133 + .107 * reach : .041)
+  const tagPitch = p.checkTag * mix(mono ? -.134 : -.187, pull ? .41 : .566, reach)
   const look = sight - 0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank +
     .24 * (p.lane?.reach || 0) - .17 * (p.lane?.fold || 0)
   const nod =
@@ -357,7 +359,7 @@ function upperBody(body, p) {
     .11 * (p.fold - p.gather) +
     0.086 * power -
     0.064 * pose -
-    0.135 * reach -
+    0.135 * reach + tagPitch -
     0.13 * p.breath * (1 - p.snorkel) -
     0.072 * p.rest
   Neck.child(Spine2, xyz(pitch(2.8, 0.083) * 0.59 + chin * 0.63, yaw - .32 * rockBack - .45 * p.shoulderRoll + look * 0.5, -0.17 * p.bank * p.trim))
@@ -366,7 +368,7 @@ function upperBody(body, p) {
     xyz(
       chin + 0.055 * wave * sin(phi + 3.31),
       yaw - .77 * rockBack - .72 * p.shoulderRoll + look + .116 * support + .05 * sin(time * .76),
-      0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim,
+      0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim + tagRoll,
     ),
   )
   body.head.position.copy(Head.pos)
@@ -937,6 +939,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (tag > 0) {
     const goal = p.tab ? p.tab.clone().sub(V(0.04, 0.13, 0.02)) : V(-0.035, 0.74, 0.26)
     target.lerp(goal, tag)
+    // Raise the hand beside the crown before closing on the tab.
+    if (p.checkTag && (p.pull || p.bare)) target.x -= .112 * sin(PI * tag) * p.checkTag
     if (correction) target.add(correction)
     pole.lerp(V(-0.77, 0.09, 0.46), tag)
   }
@@ -1420,6 +1424,7 @@ export function articulate(body, params) {
     rest: params.rest || 0,
     snorkel: params.snorkel || 0,
     tuckHead: params.tuckHead || 0,
+    checkTag: params.checkTag || 0,
     freefall: params.freefall || 0,
     pinchSide: params.pinchSide || 1,
     rope: params.rope,
@@ -1541,7 +1546,7 @@ export function articulate(body, params) {
   body.suit.uniforms.masked.value = mask ? 1 - lift : 0
   body.facegear.position.set(-0.163 * lift, 0.112 * lift, 0.167 * lift)
   body.facegear.rotation.y = -0.51 * lift
-  body.moveStrap?.(lift)
+  body.moveStrap?.(lift, params.torch)
   for (const arm of body.arms) arms(body, arm, p)
   if (body.heldMask) {
     const held = body.heldMask

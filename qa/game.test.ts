@@ -17,6 +17,7 @@ suite([
   'wildlife-review',
   'destinations',
   'visibility',
+  'head-torch',
   'archive',
   'monofin',
   'playback',

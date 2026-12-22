@@ -101,6 +101,14 @@ The [entry benchmark](qa/browser/render.ts) now records the first crossing befor
 
 All 69 Bun tests passed. I reviewed 45 frames across those four sites and the competition pool, then rotated the Arch and La Jolla wildlife views through three viewport sizes with no WebGL errors. Loading now includes two small draws. Check site opening time as well as entry on mobile hardware. A film or photo swim that starts underwater can still pay for its first view above water on the way up.
 
+### Light at the plate · 22 December
+
+The [80 m replay](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA) shows a crown light following the head through the reach, tag and first upstroke. [Low light at 10 m](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1&light=Low%20light) shows it without a deep career dive. The game selects the light from depth, dusk, night conditions and the cenote cloud profile. The beam lights nearby objects and suspended particles. The plate cuts off its core. Other objects use the ordinary depth buffer, so they can hide the shaft but do not cast individual shadows into it.
+
+An independent review found a collision between the earlier forehead mount and the rising mask. The revised lamp sits on the crown. The elastic lifts clear of it. [The regression test](qa/head-torch.ts) checks four face kits at 120 Hz and samples CWT, CWTB, FIM and CNF at 15, 50, 70 and 90 m. Minimum sampled clearance was 3.5 mm for the mask assembly and 3.5 mm for the hands and arms. The centre of the beam hit the plate in 877 of 900 approach samples, between 2.5 and 0.4 m from target depth. Changing camera and seeking backward reproduced the light position and direction.
+
+Muted Chromium completed a low-light 10 m dive, surface protocol, white card and return to the buoy. The [entry benchmark](qa/browser/render.ts) with `suite=entry&sync=1&duration=4&light=Low%20light` linked zero new programs on entry at Dean’s, Dahab, Angelita and La Jolla Shores. Peak first-entry intervals ranged from 58 to 89 ms on SwiftShader at 334 × 564. Hardware and mobile timing still need a device run.
+
 ### Next checks
 
 1. Follow schools into the shallows. Check whether a large animal can fill or pass through the photo finder at close range. Animals still use authored routes with procedural variation.

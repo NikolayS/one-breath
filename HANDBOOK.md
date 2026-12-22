@@ -172,6 +172,12 @@ These are gameplay values. The game collects no lung measurements and cannot pre
 
 ## Deep dives
 
+Watch the [80 m turn at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA). Follow the patch of light across the depth tags as the diver looks down, then watch it swing upward through the turn. Switch to the diver’s eyes to see the light on the plate.
+
+**Dive setup** shows when the game fits a head torch. Try [10 m in low light](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1&light=Low%20light) to see it just below the buoy. It also comes on at dusk and in nighttime conditions. In daylight, it fades in on open-water targets of 50 m or more, or earlier when a dive reaches a cenote’s cloud layer. It stays on the hood during the surface protocol.
+
+[GQ’s account of Alexey Molchanov’s dive](https://www.gq.com/story/freediver-alexey-molchanov-profile) describes his head lamp in the dark. [Freediving Gold Coast’s analysis](https://freedivinggoldcoast.com.au/alexey-molchanovs-world-record-dive-130m-analysis/) discusses how a torch can reveal the line and tag. The game uses an original lamp design and simulated light levels.
+
 The **heart** shows the fictional diver’s pulse. It responds gradually to work, immersion, pressure stops and a stalled deep turn. **Breaths/min** follows the avatar at the buoy, during surface swims, at sprint recovery walls and after surfacing. These are animated game signals. They do not measure the player, predict oxygen levels or prescribe a breathing rhythm.
 
 Compare [a prompt turn](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90) with [ten seconds at the plate](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90&hold=10) at Dahab. Both replays use the same avatar and equipment. **Hazy** and **Disoriented** reflect the pressure and time the avatar has experienced. The edges of the view cloud over, the water sounds recede and the heartbeat becomes more prominent. The effect can linger into the ascent. The broadcast view stays clear.

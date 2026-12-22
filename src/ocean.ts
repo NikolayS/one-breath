@@ -56,7 +56,24 @@ float noise(vec2 p){
  return mix(mix(hash(q),hash(q+vec2(1,0)),f.x),mix(hash(q+vec2(0,1)),hash(q+1.),f.x),f.y);
 }
 `
+// Shared by solid surfaces and the drifting specks in the water.
+export const torchLight = `
+uniform vec4 torchSource, torchAxis;
+float torchIrradiance(vec3 point){
+ if(torchSource.w<=0.)return 0.;
+ vec3 d=point-torchSource.xyz;
+ float axial=dot(d,torchAxis.xyz);
+ if(axial<=0. || axial>torchAxis.w+.025)return 0.;
+ float radius=length(d-axial*torchAxis.xyz);
+ float cone=radius/(.026+axial);
+ float spot=1.-smoothstep(.048,.192,cone);
+ float spill=1.-smoothstep(.10,.49,cone);
+ // Soft return from the white plate lights the undersides of nearby fingers.
+ float bounce=.27*(1.-smoothstep(.11,.56,torchAxis.w))*(1.-smoothstep(.04,.26,radius));
+ return torchSource.w*(.68*spot+.32*spill+bounce)*(1.-smoothstep(3.,6.,axial))/(1.+.21*axial*axial);
+}`
 export const common = `
+${torchLight}
 uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest, siltDepth;
 uniform float nearField;
 uniform vec3 tint, abyss;
@@ -186,6 +203,7 @@ vec3 fogMix(vec3 c,vec3 p){
  return mix(diffuse+vec3(.002,.006,.014),veil,atten)*(1.-.64*dusk);
  #endif
  if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));
+ if(torchSource.w>0.)c+=torchIrradiance(p)*(c*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
  #ifdef PACIFIC_BED
  // At the edge of the surveyed patch the last illuminated grains and
  // ledges must disappear into the same suspended light as open water.
@@ -505,6 +523,8 @@ export class Sea {
       t: { value: 0 },
       lensPlane: { value: new T.Vector4(0, .115, 0, -1) },
       dusk: { value: 0 },
+      torchSource: { value: new T.Vector4(0, 0, 0, 0) },
+      torchAxis: { value: new T.Vector4(0, 1, 0, 0) },
       mirrorPass: { value: 0 },
       depth: { value: 0 },
       fade: { value: 0 },

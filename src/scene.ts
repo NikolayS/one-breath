@@ -23,7 +23,8 @@ import { laneMotion, seatAtWall, wallHeading } from './pool-motion.ts'
 import { Horizon, pacificSwell } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
 import * as T from 'three'
-import { Sea, V, group, mesh, cyl, ell, cube, randGen } from './ocean.ts'
+import { Sea, V, group, mesh, cyl, ell, cube, randGen, torchLight } from './ocean.ts'
+import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
 import { chamber, reefGarden } from './architecture.ts'
@@ -244,6 +245,7 @@ export function plankton(world, arch = false) {
       pacific ? { PACIFIC_DRIFT: 1 } : basin ? { BASIN_DRIFT: 1 } : {},
     vertexShader: `
  uniform float t,dusk;varying float opacity;
+ ${torchLight}
  void main(){
    vec3 p=position;
    #if defined(PACIFIC_DRIFT) || defined(BASIN_DRIFT)
@@ -288,6 +290,7 @@ export function plankton(world, arch = false) {
      float sparkle=.58+.42*pow(abs(sin(.68*t+position.y)),10.);
      opacity*=mix(1.,.15+1.78*beam*sparkle,smoothstep(.51,.92,dusk));
    }
+   opacity+=.66*torchIrradiance(p+cameraPosition);
  }`,
     fragmentShader: `varying float opacity;void main(){
    float a=1.-smoothstep(.04,.49,length(gl_PointCoord-.5));
@@ -375,6 +378,7 @@ export class DiveScene {
   declare escortMatrix: T.Matrix4
   formStudy = false
   declare player: Athlete
+  declare updateTorch?: ReturnType<typeof fitTorch>
   declare returnTag: T.Group
   declare parked: ReturnType<typeof stowFins>
   declare horizon: Horizon
@@ -410,8 +414,7 @@ export class DiveScene {
     this.renderer = sharedRenderer()
     if (!previous) host.prepend(renderer.domElement)
     this.sea = new Sea(this.scene, dive.site)
-    if (!dive.pool && !dive.site.indoor)
-      this.sea.u.dusk.value = state.lighting === 'Low light' ? 1 : state.lighting === 'Dusk' ? 0.53 : dive.site.weather?.day === 0 ? 0.91 : 0
+    if (!dive.pool) this.sea.u.dusk.value = ambientDusk(dive.site, state.lighting)
     this.labels = []
     this.time = 0
     this.yaw = 0
@@ -459,6 +462,8 @@ export class DiveScene {
     this.escortMatrix = new T.Matrix4()
     plankton(this)
     this.player = new Athlete(this.scene, this.sea, dive.gear)
+    if (!dive.pool) this.updateTorch = fitTorch(this.player.head, this.sea,
+      torchPlan(dive.site, dive.target, this.sea.u.dusk.value))
     if (!dive.pool) {
       this.returnTag = mesh(this.player.root, this.tag.geometry, this.tag.material)
       this.returnTag.rotation.x = 0.23
@@ -538,6 +543,7 @@ export class DiveScene {
     const water = waterline(d)
     const { ready, surface, rising, air, shot, depart } = water
     const pose = strokePose(d, 0, t)
+    pose.torch = !!this.updateTorch
     const reverse = pose.reverse
     const slipped = smooth(d.t / 2.13),
       up = d.up || d.braking || (surface && !pool)
@@ -590,6 +596,10 @@ export class DiveScene {
       // Settle into the plate reach over the last metre and carry that
       // attitude into the first part of the turn.
       tilt = mix(tilt, PI - 0.057 - wrap, pose.reach * (1 - smooth(u / 0.25)))
+      // Look down the last length of line, then tuck toward the tab.
+      // The torch is rigid on the hood, including through the turn.
+      if (this.updateTorch && !d.sled)
+        pose.checkTag = smooth((d.d - d.target + 4.4) / 2.4) * (up ? 1 - smooth(atTurn / .56) : 1)
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
       // Pivot beside the cable at the plate. The head and trailing fin
       // pass on opposite sides of the plate, with the whole body to the
@@ -1221,6 +1231,7 @@ export class DiveScene {
     }
     this.updatePool?.()
     this.sea.update(t, depth, cam)
+    this.updateTorch?.(this.plate, openingFrame)
     if (this.sea.u.nearField) {
       const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7)
       this.sea.u.nearField.value = first ? 0 : Math.min(5.8,offset) * smooth((10 - d.site.vis) / 5)

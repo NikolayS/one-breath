@@ -33,6 +33,7 @@ async function run() {
         document.addEventListener('visibilitychange', resolve, { once: true }),
       )
     const state = { ...fresh(), quality, view: 0 }
+    if (params.get('light') === 'Low light') state.lighting = 'Low light'
     if (code === 'CWT') {
       state.owned.push('1-7')
       state.equipped[1] = '1-7'

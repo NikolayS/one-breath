@@ -3,7 +3,7 @@ import { V } from './ocean.ts'
 
 // In the moving mask's bind coordinates. Lift the elastic behind the head
 // before the frame comes forward, then relax it into the carrying hand.
-export function strapPoint(p, lift, pivot) {
+export function strapPoint(p, lift, pivot, torch = false) {
   if (lift <= 0 || lift >= 1) return p
   const free = smooth((0.153 - p.z) / 0.117)
   if (free === 0) return p
@@ -13,7 +13,10 @@ export function strapPoint(p, lift, pivot) {
     z = p.z - pivot.z
   const wx = c * x - s * z + pivot.x - 0.163 * lift
   const wz = s * x + c * z + pivot.z + 0.167 * lift
-  const rise = free * 0.115 * Math.sin(Math.PI * Math.sqrt(lift))
+  // Lift the loose strap over the crown lamp, leaving the silicone
+  // keepers fixed to the frame. wx and wz are in hood coordinates.
+  const crown = torch ? .035 * smooth(1 - Math.hypot(wx - .005, wz - .074) / .102) : 0
+  const rise = free * (0.115 + crown) * Math.sin(Math.PI * Math.sqrt(lift))
   const wy = p.y + rise + 0.112 * lift
   // The strap slides on an offset hood surface. Only the part behind
   // the silicone keepers is free to leave the lens coordinate system.
@@ -39,12 +42,12 @@ export function strapMotion(parts, pivot) {
   })
   let last = 0
   const p = V()
-  return (lift) => {
+  return (lift, torch = false) => {
     if (lift === last) return
     last = lift
     for (const { attr, original } of strips) {
       for (let i = 0; i < attr.count; i++) {
-        strapPoint(p.fromArray(original, i * 3), lift, pivot)
+        strapPoint(p.fromArray(original, i * 3), lift, pivot, torch)
         attr.setXYZ(i, p.x, p.y, p.z)
       }
       attr.needsUpdate = true

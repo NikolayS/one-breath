@@ -19,6 +19,7 @@ import { GameHistory, address, route, athleteSlug, recordAddress, setupAddress, 
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { advanceRest, signals, waterline } from './surface.ts'
 import { layerName } from './layers.ts'
+import { ambientDusk, torchPlan } from './head-torch.ts'
 import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock } from './pace.ts'
@@ -575,7 +576,7 @@ function setup(first = true, previousTarget = null) {
       (!e.pool && !s.indoor
         ? '<label class="spread fieldLight">Light conditions' +
           select('light', ['Daylight', 'Dusk', 'Low light'], c.lighting, 'Light conditions') +
-          '</label>'
+          '</label><small id="torchHint" hidden>Head torch fitted · Lights up underwater as it gets dark.</small>'
         : '') +
       '<div><div class="spread"><b>' +
       (e.style === 'static' ? 'Target time' : e.pool ? 'Target distance' : 'Target depth') +
@@ -685,13 +686,23 @@ function setup(first = true, previousTarget = null) {
     if ($('#race')) raceHint()
     renderGoal()
   }
+  const torchHint = $('#torchHint')
+  const updateTorch = () => {
+    if (!torchHint) return
+    const site = sceneSite(s, snapshot(s))
+    torchHint.hidden = !torchPlan(site, c.target, ambientDusk(site, c.lighting))
+  }
   const renderGoal = () => {
+    updateTorch()
     targetNote($('#trainingNote'), state.training, c.code, c.target, s, updateGoal)
     if (!e.pool) $('#fillNote').hidden = c.target < mouthfillTarget
   }
   renderGoal()
   if ($('#target')) $('#target').oninput = ev => updateGoal(+ev.target.value)
-  if ($('#light')) $('#light').onchange = (ev) => (c.lighting = ev.target.value)
+  if ($('#light')) $('#light').onchange = ev => {
+    c.lighting = ev.target.value
+    updateTorch()
+  }
   if ($('#assist')) $('#assist').onchange = (ev) => (c.assist = ev.target.checked)
 }
 function audioControls() {

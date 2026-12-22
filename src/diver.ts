@@ -249,6 +249,8 @@ interface PoseTargets {
   supportLoad?: number
   balance?: number
   heave?: number
+  checkTag?: number
+  torch?: boolean
   coil?: number
   lineHold?: number
   arrival?: number

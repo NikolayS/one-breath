@@ -103,6 +103,7 @@ void main(){
    #endif
  #endif
  result*= (1.-.48*fade)*(1.-.44*dusk);
+ if(finish.z<-.5)result=mix(result,vec3(.93,.99,1.),torchSource.w);
  gl_FragColor=vec4(fogMix(result,P),1.);
 }`
 
