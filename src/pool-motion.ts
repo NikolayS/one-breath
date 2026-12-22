@@ -7,6 +7,19 @@ export const wallHeading = 1.08
 const finishHeading = .84
 const startInset = .369
 const finishInset = .394
+// Apply the wall envelope to the stroke itself. Film previews can sample
+// an isolated athlete without running lane placement or the wall solver.
+export function laneStroke(d, water) {
+  const left = clamp(50 * (d.laps + 1) - d.d, 0, 50)
+  const finish = !d.sta && (d.sprint || d.target <= (d.laps + 1) * 50)
+  const approach = d.sta || finish ? 0 : ramp(left, 2.4, .12)
+  // Complete the no-fins recovery before reaching for the timing pad.
+  const landing = finish && d.code === 'DNF' ? ramp(left, 3.3, 1.85) : 0
+  const lift = d.sta ? water.air : water.rising
+  const power = ramp(d.pushTime, .57, .86) * (1 - approach) * (1 - lift) * (1 - landing)
+  return { approach, finish, power }
+}
+
 // One common clock for motion, recorded races and backward replay seeks.
 // Local +Y runs from pelvis to head, local +Z points out of the chest.
 // A roll about Y takes both pockets with the hips, even at full tuck.
@@ -23,11 +36,18 @@ export function laneMotion(d, root, pose, lane, t, water) {
   const first = start && !d.sta ? 1 - ramp(age, .03, .92) : 0
   const home = !d.laps && left > 25
   const side = dir * (left < 25 && !d.sta ? -1 : 1)
-  const finish = !d.sta && (d.sprint || d.target <= (d.laps + 1) * 50)
-  const approach = d.sta || finish ? 0 : ramp(left, 2.4, .12)
+  const { finish, approach } = pose.laneStroke
   const pivot = start ? 0 : 1 - ramp(push, 0, .55)
   const turn = start ? 1 : ramp(phase, .035, .945)
   const reach = Math.max(approach, start ? 0 : 1 - ramp(phase, .11, .49))
+  // With the palm on the pad, momentum carries the torso in a
+  // little further. Fold the elbow, then release into the roll.
+  const sinceTouch = d.t - (d.wallTouch ?? -1)
+  const compression = clamp(sinceTouch / .26)
+  const absorb = d.wallTouch != null && !d.sprint && (d.phase === 'wall' || (d.laps && phase < .5))
+    ? (.038 + .098 * clamp(d.touchSpeed || 0, 0, 1.46)) * compression * (2 - compression) *
+      (d.phase === 'wall' ? 1 : 1 - ramp(phase, .11, .43))
+    : 0
   const draw = Math.max(approach, start ? 0 : 1 - ramp(phase, .4, .92))
   const fold = start ? 0 : ramp(phase, .07, .55) * (1 - ramp(push, -.1, .41))
   const load = d.sta ? 0 : ramp(push, start ? -.76 : -.35, -.04) * (1 - ramp(push, 0, .44))
@@ -39,8 +59,6 @@ export function laneMotion(d, root, pose, lane, t, water) {
   const climb = landing * (1 - ramp(left, .89, .1))
   const deck = d.sta ? water.air : Math.max(start ? 1 - ramp(age, .01, .31) : 0, landing)
   const away = d.drift?.away || 0
-  const glide = ramp(push, .57, .86)
-  pose.power *= glide * (1 - approach) * (1 - lift)
   pose.flow *= 1 - poised
   pose.turn = pose.entry = 0
   pose.pose = surface
@@ -54,11 +72,16 @@ export function laneMotion(d, root, pose, lane, t, water) {
     lift * (d.sta ? wallHeading : mix(.72, finishHeading, landing)))
   const roll = .61 * reach + 1.27 * (1 - reach) * fold * (1 - ramp(phase, .59, .95))
   const trim = (1 - .42 * d.drive) * (1 - surface) * (1 - poised) * (1 - approach)
+  // The two halves of a flutter kick counterbalance one another.
+  // Avoid rocking the entire swimmer once with only the left fin.
+  const beat = d.cycle * PI * 2
+  const flutter = d.e.style === 'bi'
+  const heave = flutter ? .17 * sin(2 * beat - .7) : sin(beat)
   const pitch = (d.lane?.pitch || 0) * trim +
-    (d.e.style === 'mono' ? .012 : .075) * pose.power * sin(d.cycle * PI * 2) *
+    (d.e.style === 'mono' ? .012 : .06) * pose.power * heave *
       (finish ? ramp(left, 1.96, 4.6) : 1)
   const level = d.sta ? -.33 : -1.23 + (d.lane?.offset || 0) * trim +
-    .048 * sin(d.cycle * PI * 2) * pose.power + .14 * fold
+    .048 * heave * pose.power + .14 * fold
   const y = mix(level, -.492 + .014 * sin(t * 2.25) + .028 * pose.breath, surface)
   const angle = mix(PI / 2 + pitch, -.068, surface)
   // Between the two end zones a metre of travel is a metre in the scene.
@@ -88,7 +111,7 @@ export function laneMotion(d, root, pose, lane, t, water) {
   const pad = .034 + .176 * ramp(climb, 0, .32)
   const inverse = distance < 1 || brace ? root.quaternion.clone().invert() : null
   pose.lane = {
-    phase, dir, side, brace, draw, reach, fold, load, first, push, climb, landing, static: d.sta,
+    phase, dir, side, brace, draw, reach, absorb, fold, load, first, push, climb, landing, static: d.sta,
     start, pivot, approach, left, along, heading, edge, shoulderTurn,
     wrist: brace ? root.worldToLocal(V(lane + mix(home ? .536 : .435, .238, climb), wristY, edge + side * pad)) : null,
     // Use the wall normal and the level rim, independent of breathing.

@@ -20,3 +20,9 @@ The player uses original, procedural motion on the game's skinned diver. No broa
 The [AIDA 3 manual](https://www.nucsubaquatique.com/wp-content/uploads/go-x/u/88fb099f-3f1b-43ef-b7e3-65d5ff7dae7e/Manuel-AIDA-3.pdf#page=53) describes the effort change after a turn under negative buoyancy. The cadence, timing and reserve costs in One Breath are original game tuning. Open **Ascent** in the [frame viewer](critique.html?site=0&code=CWT&mode=Ascent&target=90) to inspect the loaded blade and the change from a tuck to the first complete cycle. Run `bun qa/ascent.ts` for 90 m tests at four update rates, tap timing, blade clearance and replay scrubbing.
 
 Run `bun qa/pulls.ts` for tap restarts at four update rates, freefall and successive FIM catches through backwards replay seeks. It also follows both hands on an Angelita dive, measures wrist travel, checks that the knees and feet flex without crossing, and verifies that the glide has drag and buoyancy alone. It measures the middle knuckle during the loaded part of the grip only. Relaxed hands are free to slide, and an EQ or a turn can interrupt the contact. See also `qa/rig-audit.ts` for full-cycle discontinuities and `qa/entry.ts` for monofin clearance.
+
+## Comparing strokes
+
+Watch the wrist and hip against a fixed reference in the [bifin study](critique.html?site=4&code=DYNB&mode=Kick&target=100). The [SSI finning reference](https://training.divessi.com/index.php?id=8300) describes how the hips initiate the kick. The knee and ankle follow, then the tip changes direction. For the monofin, look for a wave through the hips while the outstretched hands stay relatively still.
+
+Run `bun qa/stroke-quality.ts` to sample the rig through each stroke, check the timing of the two no-fins impulses, compare wall contact before and after a backwards seek, and measure both hands against the moving sled or stone. The distances and angles in this test are regression limits for this avatar. They are game settings.

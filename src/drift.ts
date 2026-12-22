@@ -272,6 +272,10 @@ export class SurfaceSwim {
   }
   step(dt, swim, yaw) {
     if (dt <= 0) return
+    // Start a fresh reach after resting. A brief lift of the button
+    // preserves the unfinished pull and its wake.
+    if (swim && !this.returning && this.thrust < .02 && this.speed < .03 && this.trim < .025 && this.age > 1.5)
+      this.cycle = Math.floor(this.cycle) + .85
     this.age += dt
     const px = this.x,
       pz = this.z,

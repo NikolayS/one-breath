@@ -62,6 +62,13 @@ export class Film {
             ...(d.eqLocked ? [1] : []),
           ]),
     ])
+    // Only wall frames and the first frame of a turn need the contact
+    // clock. A player may turn before a single stationary frame is drawn.
+    if (d.wallTouch != null && !d.sprint && (p === 4 || prev?.[7] !== d.laps)) {
+      const frame = this.frames.at(-1)
+      frame[18] = Math.round(d.wallTouch * 1000)
+      frame[19] = Math.round(d.touchSpeed * 1000)
+    }
   }
 }
 // Preserve the peaks of a pull while easing into and out of them.
@@ -132,6 +139,17 @@ export function inspect(s, frames, second) {
     s.wallTime = Math.max(0, second - frames[first][0] / 1000)
   } else s.wallTime = 0
   s.laps = f[7]
+  s.wallTouch = s.touchSpeed = undefined
+  if (s.pool && !s.sprint && (s.phase === 'wall' || (s.laps && second - f[9] / 100 < .6))) {
+    let touch = f === a ? lo : hi
+    while (touch && frames[touch][18] == null && frames[touch - 1][7] === s.laps &&
+      frames[touch - 1][6] === f[6]) touch--
+    const row = frames[touch]
+    if (row[18] != null) {
+      s.wallTouch = row[18] / 1000
+      s.touchSpeed = row[19] / 1000
+    }
+  }
   s.best = f.length > 11 ? at(11) / 100 : f[10] ? s.target : s.d
   const pinchFrame = b[8] <= second * 100 ? b : a
   s.lastEq = pinchFrame[8] / 100

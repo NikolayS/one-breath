@@ -981,6 +981,26 @@ export class DiveScene {
       pose.gripFrame = root.quaternion.clone().invert().multiply(this.buoy.quaternion)
         .multiply(compactFloat(d.gear) ? compactFrame : restingFrame)
     }
+    if (d.sled) {
+      // The same line station drives the prop and both hands. Leave
+      // the variable weight sled behind as the swimmer rolls away.
+      const returnWithLoad = up && d.code !== 'VWT'
+      const stone = d.code === 'SKA'
+      const station = (up && !returnWithLoad ? d.best : d.d) + .46 - (returnWithLoad ? (stone ? .86 : .61) * u : 0)
+      const hub = this.diveLine.sample(station, V())
+      this.sled?.position.copy(hub)
+      const load = (returnWithLoad ? smooth((atTurn - 1.41) / .86) : up ? 0 : smooth((d.t - 1.66) / 1.14)) *
+        (1 - pose.reach) * (1 - smooth((5.2 - d.d) / 1.75)) * (1 - pose.pose)
+      if (load > 0) {
+        hub.add(this.lineGroup.position)
+        if (!stone) hub.y += .22
+        pose.handle = {
+          center: root.worldToLocal(hub),
+          axis: V(1, 0, 0).applyQuaternion(root.quaternion.clone().invert()),
+          load,
+        }
+      }
+    }
     if (d.e.style === 'pull') {
       const inverse = root.quaternion.clone().invert()
       const axis = V(0, 1, 0).applyQuaternion(inverse)
@@ -1011,10 +1031,13 @@ export class DiveScene {
       seatAtWall(body, pose)
       this.sea.u.laneA.value.copy(root.position)
     }
-    // The hauling and lift-bag grips turn the palm in. Fit the cuff
-    // side-on so the loaded eye clears the underside of the forearm.
-    if (body.linePoint === 'wrist' && (d.e.style === 'sled' || d.e.style === 'stone'))
-      body.lineFittings.wrist.mount.rotateY(-1.58)
+    // With the hands flat on the horizontal bar the wrist eye needs
+    // to clear the forearm as the slider changes from taut to slack.
+    // Keep the side fitting for the opposing palms on the stone.
+    if (body.linePoint === 'wrist' && (d.e.style === 'sled' || d.e.style === 'stone')) {
+      const bar = d.code === 'NLT' ? pose.handle?.load ?? 0 : 0
+      body.lineFittings.wrist.mount.rotateY(-1.58 + .97 * bar)
+    }
     if (!pool && body.linePoint) settleRig(body, d)
     if (d.drift) floatHead(body, pose, pacificSwell(d.site, root.position.x, root.position.z, t))
     // Hold the swimmer's viewpoint until the airways clear the water.
@@ -1045,10 +1068,6 @@ export class DiveScene {
       for (const l of this.labels) {
         l.visible = abs(depth + l.position.y) < 6
         if (l.visible) this.diveLine.sample(-l.position.y, l.position).z -= .108
-      }
-      if (this.sled) {
-        const station = (d.code === 'VWT' && up ? d.best : d.d) + .46 - (d.code === 'VWT' ? 0 : .61 * u)
-        this.diveLine.sample(station, this.sled.position)
       }
       if (this.bag) {
         this.bag.visible = up
@@ -1095,12 +1114,14 @@ export class DiveScene {
         s.root.rotation.set(.036 + watch * (.77 + .035 * sin(t * 1.47)) + .029 * standing * cos(sweep),
           yaw, .04 + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
         s.animate({
-          cycle: t * 0.68,
-          power: .69 * (1 - tread) + .16 * watch,
+          // Independent escort cadence. Ease off the kick while the
+          // diver is still below the float and turn to watch the finish.
+          cycle: t * .68 + .064 * sin(1.11 * t) + .034 * sin(.55 * t),
+          power: (.64 + .115 * sin(t * 1.17 - .46)) * (1 - tread) + .16 * watch,
           watch,
           time: t + 0.7,
           up: true,
-          glance: standing * (mix(1.04 * follow, -.18, check) + .039 * sin(1.32 * t)),
+          glance: standing * (mix(1.04 * follow, -.18, check) + .039 * sin(1.32 * t)) + (1 - tread) * .36 * follow,
           tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)),
           balance: standing,
           acknowledge: pose.voice,

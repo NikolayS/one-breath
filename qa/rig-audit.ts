@@ -23,6 +23,9 @@ const cases: [string, number, number][] = [
   ['DNF', 4, 150],
   ['2×50', 4, 100],
   ['STA', 4, 30],
+  ['VWT', 0, 30],
+  ['NLT', 0, 30],
+  ['SKA', 0, 30],
 ]
 const args = process.argv.slice(2)
 const codes = args.filter((s) => s !== '--strict')

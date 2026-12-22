@@ -1,4 +1,5 @@
 import type { Kit } from './engine.ts'
+import { laneStroke } from './pool-motion.ts'
 import { waterline, signals, duckDive } from './surface.ts'
 import { restPhase, recoveryPhase } from './vitals.ts'
 import { Suit } from './suit.ts'
@@ -251,6 +252,7 @@ interface PoseTargets {
   lineHold?: number
   arrival?: number
   tab?: T.Vector3
+  handle?: { center: T.Vector3, axis: T.Vector3, load: number }
   turnGrip?: T.Vector3
   brace?: T.Vector3
   braceAxis?: T.Vector3
@@ -265,7 +267,9 @@ export function strokePose(d, cycle: number, time: number): ReturnType<typeof ba
   return basePose(d, cycle, time)
 }
 function basePose(d, cycle: number, time: number) {
-  const { ready, surface, air, depart } = waterline(d)
+  const water = waterline(d)
+  const { ready, surface, air, depart } = water
+  const lane = d.pool ? laneStroke(d, water) : null
   const duck = duckDive(d)
   const early = d.earlyTurn
   const elapsed = d.t - d.turnAt
@@ -338,6 +342,7 @@ function basePose(d, cycle: number, time: number) {
     noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
     contraction,
     firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
+    response: d.sta && d.lastEq >= 0 ? Math.max(0, d.t - d.lastEq) : 0,
     pressure: ready || surface ? 1 : d.pressure,
     lanyard: d.drift ? undefined : d.e.lanyard,
     freefall: smooth(d.freefall || 0) * smooth((d.target - d.d - 1) / 1.25),
@@ -353,14 +358,16 @@ function basePose(d, cycle: number, time: number) {
       : 0,
     // The athlete looks toward the safety swimmer before facing the line.
     glance: ready ? -0.37 * (1 - final) * smooth((Math.sin(time * 0.86 - 0.94 + .62*Math.sin(time*.43)) - 0.34) / 0.61) : 0,
+    unhook: d.sled && !up && !ready && !surface ? smooth((d.t - .11) / .56) : 0,
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
     handRelease: d.protocol >= 2 ? smooth((since - handTime - 0.88) / 0.67) : 0,
     signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
     cycle,
     kick: d.kickAccent || 0,
-    power: surface
+    laneStroke: lane,
+    power: (lane?.power ?? 1) * (surface
       ? (d.finalDrive ?? 0) * (1 - smooth(since / 0.88))
-      : (d.armDrive ?? d.drive) * (duck ? 1 - duck.blend * (1 - duck.kick) : 1),
+      : (d.armDrive ?? d.drive) * (duck ? 1 - duck.blend * (1 - duck.kick) : 1)),
     flow: smooth(Math.abs(d.v) / 1.2) * (1 - air),
     time,
     up,

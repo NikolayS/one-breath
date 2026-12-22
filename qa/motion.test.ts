@@ -9,6 +9,7 @@ suite([
   'broadcast',
   'entry',
   'pool-motion',
+  'stroke-quality',
   'pool-deck',
   'rig-audit --strict',
   'dive-line',

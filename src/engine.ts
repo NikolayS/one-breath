@@ -374,6 +374,8 @@ export class Dive {
   declare focus: number
   declare laps: number
   declare wallTime: number
+  declare wallTouch?: number
+  declare touchSpeed?: number
   declare splits: number[]
   declare events: string[]
   declare checkAt: number
@@ -779,6 +781,9 @@ export class Dive {
   }
   equalize() {
     if (this.phase === 'static' && this.check > 0) {
+      // The E action in STA is a judge response. Keep its timestamp
+      // in the same track as a depth diver's E action for replays.
+      this.lastEq = this.t
       this.check = 0
       this.cue('good')
       return true
@@ -988,12 +993,13 @@ export class Dive {
     if (this.tagQueued && this.phase === 'plate' && this.atPlateTime >= .11) this.turn()
     const elapsed = this.t - this.turnAt
     const cnf = this.code === 'CNF'
+    const noFins = cnf || this.code === 'DNF'
     const opening = this.openingStroke
     const ropeTurn = opening && this.code === 'FIM'
     const fraction = this.cycle % 1
     // A real kick closes the feet after the pull, even if the button
     // has just been released. Don't leave a leg bent through a glide.
-    const finishKick = cnf && !opening && !this.settled && fraction > 0 && fraction < kickEnd
+    const finishKick = noFins && !opening && !this.settled && fraction > 0 && fraction < kickEnd
     const request = (held || finishKick) && !this.automatic && !['plate', 'wall'].includes(this.phase)
     const dropping = !this.pool && !this.sled && !this.braking && this.phase === 'down' && this.b > 0 && this.v > 0.28
     // A fin correction can start immediately with the hands at the thighs.
@@ -1076,6 +1082,10 @@ export class Dive {
       const exertion = opening ? .47 + .94 * turnKick(elapsed)
         : .56 + .91 * cnfPull(fraction) + 1.24 * frogKick(fraction) + .36 * cnfRecovery(fraction)
       effortPower *= exertion
+    } else if (this.code === 'DNF') {
+      // The hands and feet share the work. The streamline carries
+      // no propulsive force and costs less effort than a loaded kick.
+      effortPower *= .415 + 1.14 * cnfPull(fraction) + 1.31 * frogKick(fraction) + .32 * cnfRecovery(fraction)
     }
     // Coasting sheds a fraction of accumulated effort. A flat recovery
     // rate used to erase an entire kick on every short release.
@@ -1110,13 +1120,16 @@ export class Dive {
       // Let the recovering arm finish reaching through a released stroke.
       // The motor and line load still decay with input. Stop at the next
       // catch without taking a second pull or reassigning the leading hand.
-      const recovery = active ? rate : Math.max(rate, smooth((1 - rate) / .65))
+      // Preserve the reaching hand's cadence if Pull is pressed again
+      // while it is still returning. Ease out before the next grip.
+      const returning = active ? smooth((f - .225) / .061) * (1 - smooth((f - .418) / .082)) : 1
+      const recovery = Math.max(rate, returning * smooth((1 - rate) / .65))
       const next = this.cycle + dt * recovery * entryRate * pace / this.e.period
       this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle * 2) / 2)
-    } else if (!this.settled && cnf) {
+    } else if (!this.settled && noFins) {
       const glide = smooth((fraction - kickEnd) / .052)
       const opposed = opposingLoad(this.up ? this.b : -this.b)
-      const pace = (1 + .105 * opposed) * mix(1, glideRate(kick, opposed), glide)
+      const pace = cnf ? (1 + .105 * opposed) * mix(1, glideRate(kick, opposed), glide) : 1
       const next = this.cycle + dt * rate * entryRate * tempo * pace / this.e.period
       this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle))
     } else if (!this.settled) this.cycle += (dt * rate * entryRate * pivot * tempo) / this.e.period
@@ -1298,6 +1311,14 @@ export class Dive {
         (pivot ? 3.52 : 4.03) * legForce * (1 + .42 * kick))
       resistance = .48 + power * (pivot ? .53 :
         .56 * catchForce + .51 * legForce + 1.09 * cnfRecovery(f))
+    } else if (this.code === 'DNF') {
+      // Acceleration and frontal area follow the limbs. A held input
+      // adds neither drag nor thrust once the feet have closed.
+      const f = this.cycle % 1
+      const press = cnfPull(f), snap = frogKick(f)
+      force = power * thrust ** 2 * (2.24 * press + 3.23 * snap)
+      resistance = (.29 + power * (.83 * (press + snap) + 1.31 * cnfRecovery(f))) *
+        (1 + (this.lane?.penalty || 0))
     } else if (this.code === 'FIM') {
       // Only the arm drawing past a fixed grip supplies thrust. Through
       // the release, reach and glide the swimmer has just drag and lift.
@@ -1306,9 +1327,7 @@ export class Dive {
       resistance = .50 + power * (.28 + .76 * draw)
     } else {
       const phi = this.cycle * 2 * Math.PI
-      const rhythm = this.e.style === 'bare'
-        ? 1.56 * Math.cos(2 * (phi - 1.41)) + 0.26 * Math.cos(phi - 1.18)
-        : Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
+      const rhythm = Math.sin(phi * (this.e.style === 'bi' ? 2 : 1))
       // Sharpen the catch as the blade loads. Keep the mean thrust
       // separate from the extra work charged to fatigue and reserve.
       const sweep = kick ? -Math.cos(2 * phi) : 0
@@ -1334,8 +1353,7 @@ export class Dive {
       const rate = this.code === 'NLT' ? 1.94 : 1.53
       dv = mix(dv, (-rate - this.v) * 2, power)
     }
-    // The no-fins swimmer closes into a narrower streamline between pulls.
-    if (this.pool) dv += drag * (this.code === 'DNF' ? .425 : .37) * (1 - power)
+    if (this.pool && this.code !== 'DNF') dv += drag * .37 * (1 - power)
     if (this.up && this.earlyTurn && dt > 0 && this.turnDepth - this.d < .85 && this.t - this.turnAt < 1.06 + dt) {
       // The planted hand holds the load until the hips are clear. Then
       // release into lift/drag, leaving the next stroke to the player.
@@ -1430,6 +1448,12 @@ export class Dive {
       } else if (this.d >= (this.laps + 1) * 50) {
         this.d = (this.laps + 1) * 50
         this.phase = 'wall'
+        this.wallTouch = this.t
+        this.touchSpeed = this.v
+        if (this.code === 'DNF') {
+          this.cycle = Math.ceil(this.cycle)
+          this.settled = true
+        }
         this.v = 0
         this.cue('tag')
       }
