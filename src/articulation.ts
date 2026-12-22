@@ -366,9 +366,9 @@ function upperBody(body, p) {
   Head.child(
     Neck,
     xyz(
-      chin + 0.055 * wave * sin(phi + 3.31),
+      chin + 0.055 * wave * sin(phi + 3.31) - .075 * p.lineSight,
       yaw - .77 * rockBack - .72 * p.shoulderRoll + look + .116 * support + .05 * sin(time * .76),
-      0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim + tagRoll,
+      0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim + tagRoll + .22 * p.lineSight,
     ),
   )
   body.head.position.copy(Head.pos)
@@ -414,6 +414,9 @@ function stroke(arm, p) {
   } = p
   const resting = V(s * 0.216, -0.043, 0.128)
   const high = V(s * 0.021, 1.14, 0.103 + s * (p.frog ? .033 : .023))
+  // Let the streamline follow the sideways glance. This keeps the
+  // forearms either side of the hood when the bifin diver sights the line.
+  if (style === 'bi') high.x -= .058 * p.lineSight + .012 * p.checkTag
   const hand = resting.clone()
   let stretch = pool || mono || style === 'bi' || s < 0 ? 1 : 0,
     grip = 0,
@@ -1425,6 +1428,7 @@ export function articulate(body, params) {
     snorkel: params.snorkel || 0,
     tuckHead: params.tuckHead || 0,
     checkTag: params.checkTag || 0,
+    lineSight: params.lineSight || 0,
     freefall: params.freefall || 0,
     pinchSide: params.pinchSide || 1,
     rope: params.rope,

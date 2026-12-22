@@ -174,7 +174,9 @@ These are gameplay values. The game collects no lung measurements and cannot pre
 
 Watch the [80 m turn at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA). Follow the patch of light across the depth tags as the diver looks down, then watch it swing upward through the turn. Switch to the diver’s eyes to see the light on the plate.
 
-**Dive setup** shows when the game fits a head torch. Try [10 m in low light](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1&light=Low%20light) to see it just below the buoy. It also comes on at dusk and in nighttime conditions. In daylight, it fades in on open-water targets of 50 m or more, or earlier when a dive reaches a cenote’s cloud layer. It stays on the hood during the surface protocol.
+In **Dive setup**, uncheck **Wear a head torch** to leave it behind. Try [80 m at Dean’s with the lamp off](https://nikolays.github.io/one-breath/#setup?site=0&code=CWT&target=80&system=AIDA&torch=off) or [10 m in low light](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1&light=Low%20light). The choice travels with shared setup links and saved replays.
+
+The lamp sits on the crown so it points down the line when the diver goes headfirst. It switches off at the surface. At Dean’s Blue Hole, [Molchanovs’ Vertical Blue report](https://us.molchanovs.com/blogs/latest/vertical-blue-2025-cmas-wrap-up) describes athletes using lights below 60 m. In daylight the game offers one there for targets deeper than 60 m. Other outdoor sites use a 50 m threshold, with earlier lighting at dusk, at night and in a cenote’s cloud layer.
 
 [GQ’s account of Alexey Molchanov’s dive](https://www.gq.com/story/freediver-alexey-molchanov-profile) describes his head lamp in the dark. [Freediving Gold Coast’s analysis](https://freedivinggoldcoast.com.au/alexey-molchanovs-world-record-dive-130m-analysis/) discusses how a torch can reveal the line and tag. The game uses an original lamp design and simulated light levels.
 

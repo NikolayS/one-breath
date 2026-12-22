@@ -109,11 +109,19 @@ An independent review found a collision between the earlier forehead mount and t
 
 Muted Chromium completed a low-light 10 m dive, surface protocol, white card and return to the buoy. The [entry benchmark](qa/browser/render.ts) with `suite=entry&sync=1&duration=4&light=Low%20light` linked zero new programs on entry at Dean’s, Dahab, Angelita and La Jolla Shores. Peak first-entry intervals ranged from 58 to 89 ms on SwiftShader at 334 × 564. Hardware and mobile timing still need a device run.
 
+### 07:57 Pacific · The lamp at Dean’s
+
+The [Vertical Blue field report](https://us.molchanovs.com/blogs/latest/vertical-blue-2025-cmas-wrap-up) describes headlamps below 60 m, even with clear water. In the game the daylight option at Dean’s now appears above that target depth. Compare the [80 m setup](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=80&system=AIDA) with the [same dive without a torch](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=80&system=AIDA&torch=off). The crown mount is lower and the unpowered lens is dark. The beam rotates with the diver’s head.
+
+Independent review found the beam missing the rope on every sampled CWTB freefall frame. The diver now inclines the head and brings both arms across with it. In the [moving line test](qa/head-torch.ts) at 80 m the beam core reached the rope within 3 m of the diver on all 734 full-power samples across CWT, CWTB, FIM and CNF before the plate approach. During the 15 m low-light bifin descent it reached the rope in 42 of 62 frames, with gaps during active movement. The plate caught the centre of the beam in 857 of 890 approach frames. Sampled clearance at the housing was at least 8.4 mm for arms and 3.4 mm for the mask assembly.
+
+Muted Chromium verified the 60 to 65 m change, the unchecked link across reload, both versions of the 80 m daylight surface, a low-light CWTB white card and the 80 m replay. The short landscape replay bar still covers the plate at the turn on an 884 × 455 screen.
+
 ### Next checks
 
-1. Follow schools into the shallows. Check whether a large animal can fill or pass through the photo finder at close range. Animals still use authored routes with procedural variation.
+1. Fix photo framing in [Blue channel](https://nikolays.github.io/one-breath/#swim-8?subject=0). In muted Chromium at 844 × 390, an 8.6 m manta shot at 2.25× showed the whole animal but asked for more room. The same zoom correctly clipped the wing in portrait. Score the actual projected silhouette, check the whale shark and review the school fade at narrow fields of view. Animals still use authored routes with procedural variation.
 2. Compare the SKA return with a standing stone ride. Revisit the early-release elbow path from 0.80 to 1.05 seconds and the escort’s silhouette during the last 7 m in portrait.
 3. Check the apparent distance travelled between the buoy and the jungle. Look for fixed features that fail to grow as the swimmer gets closer.
 4. Inspect the seams, sky and apparent distances in the landscape shots listed above. Only the cut edge of the underwater shelf at Dean’s has had a first pass here.
-5. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns.
+5. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Keep the plate and hand visible above the landscape replay controls.
 6. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.

@@ -179,6 +179,7 @@ function defaults() {
     showFPS: true,
     assist: false,
     lighting: 'Daylight',
+    headTorch: true,
     contrast: false,
     view: 0,
     motion: true,

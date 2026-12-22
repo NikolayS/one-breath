@@ -15,6 +15,10 @@ export function torchPlan(site: Dive['site'], target: number, dusk: number) {
   if (dusk > 0) return { start: .16, ramp: 1.2, power: dusk < .7 ? .74 : 1 }
   const cloud = waterColumn(site.id)?.cloud
   if (cloud && target >= cloud - 2) return { start: cloud - 7, ramp: 5, power: 1 }
+  // Dean's has clear water but a narrow opening. Vertical Blue competitors
+  // commonly wear a light below 60 m. The gradual fade is a gameplay cue.
+  // https://us.molchanovs.com/blogs/latest/vertical-blue-2025-cmas-wrap-up
+  if (site.id === 0) return target > 60 ? { start: 44, ramp: 16, power: 1 } : null
   if (target >= 50) return { start: 32, ramp: 16, power: 1 }
   return null
 }
@@ -52,16 +56,20 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   const lamp = group(head, .002, .236, .046)
   lamp.name = 'Crown torch'
   lamp.rotation.x = .285
-  const rubber = sea.mat(0x101921, .21), metal = sea.mat(0x2d3742, .93)
-  const ring = sea.mat(0xeca74b, .78)
-  ell(lamp, rubber, 0, -.018, 0, .023, .013, .032, 16).rotation.x = -.285
-  cyl(lamp, metal, 0, -.004, 0, .014, .021, .017, 16)
-  cyl(lamp, rubber, 0, -.003, 0, .016, .005, .016, 16)
-  cyl(lamp, ring, 0, .006, 0, .0146, .003, .0146, 16)
-  cyl(lamp, metal, 0, .011, 0, .014, .007, .014, 16)
-  cyl(lamp, sea.mat(0xafd7e2, .92, 0, -1), 0, .015, 0, .011, .0015, .011, 16)
+  const rubber = sea.mat(0x101921, .21), metal = sea.mat(0x2d3742, .56)
+  const ring = sea.mat(0x997849, .46)
+  // Taper the mount into the neoprene. Recess the dark lens inside a
+  // retaining ring so the unpowered lamp never reads as a white LED.
+  ell(lamp, rubber, 0, -.019, 0, .023, .013, .032, 20).rotation.x = -.285
+  cyl(lamp, rubber, 0, -.008, 0, .014, .014, .019, 24)
+  cyl(lamp, metal, 0, -.001, 0, .013, .006, .015, 24)
+  cyl(lamp, ring, 0, .002, 0, .0134, .0016, .0134, 24)
+  cyl(lamp, metal, 0, .0035, 0, .012, .002, .013, 24)
+  const glass = sea.mat(0x254258, .23, 0, -1)
+  cyl(lamp, glass, 0, .0045, 0, .0098, .0006, .0098, 24)
+  mesh(lamp, new T.TorusGeometry(.011, .0016, 8, 24), rubber, 0, .005, 0).rotation.x = Math.PI / 2
   batch(lamp, sea)
-  const lens = group(lamp, 0, .01575, 0)
+  const lens = group(lamp, 0, .0048, 0)
   const material = new T.ShaderMaterial({
     uniforms: sea.u, transparent: true, blending: T.AdditiveBlending,
     depthWrite: false, side: T.BackSide,

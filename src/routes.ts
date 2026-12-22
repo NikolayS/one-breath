@@ -84,10 +84,11 @@ export function athleteSlug(name) {
     .replace(/^-+|-+$/g, '')
 }
 const fields = ['q', 'discipline', 'federation', 'division', 'group']
-export function setupAddress({ site, code, target, system, mode, lighting, assist, race = undefined }) {
+export function setupAddress({ site, code, target, system, mode, lighting, assist, race = undefined, headTorch = true }) {
   const query = new URLSearchParams({ site, code, target, system })
   if (mode === 'Competition') query.set('mode', mode)
   if (lighting && lighting !== 'Daylight') query.set('light', lighting)
+  if (!events[code].pool && !headTorch) query.set('torch', 'off')
   if (!events[code].pool && assist) query.set('auto', '1')
   if (events[code].pool && ['Club pace', 'Pro pace'].includes(race)) query.set('lane', race)
   return '#setup?' + query
@@ -116,6 +117,7 @@ function sharedSetup(params, sites) {
       system: params.get('system') === 'CMAS' ? 'CMAS' : 'AIDA',
       mode: params.get('mode') === 'Competition' ? 'Competition' : 'Training',
       lighting: ['Dusk', 'Low light'].includes(light) ? light : 'Daylight',
+      headTorch: events[code].pool || params.get('torch') !== 'off',
       assist: !events[code].pool && params.get('auto') === '1',
       race: events[code].pool && ['Club pace', 'Pro pace'].includes(lane) ? lane : 'Solo',
     },

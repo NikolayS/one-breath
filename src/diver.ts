@@ -250,6 +250,7 @@ interface PoseTargets {
   balance?: number
   heave?: number
   checkTag?: number
+  lineSight?: number
   torch?: boolean
   coil?: number
   lineHold?: number

@@ -10,7 +10,9 @@ import { skin } from './skin.ts'
 
 const ocean = sites[0], pool = sites[4]
 assert.equal(torchPlan(ocean, 45, 0), null)
-assert(torchPlan(ocean, 50, 0))
+assert(!torchPlan(ocean, 60, 0))
+assert(torchPlan(ocean, 65, 0))
+assert(torchPlan(ocean, 80, 0))
 assert(torchPlan(sites[2], 30, 0))
 assert(!torchPlan(sites[2], 20, 0))
 assert(!torchPlan(pool, 100, 1))
@@ -52,10 +54,33 @@ function fixture(code: string, target: number, optic = 0) {
 const point = V(), matrix = new Matrix4()
 const gap = () => Math.max(Math.abs(point.y), Math.hypot(point.x, point.z)) - .016
 let hand = Infinity, elastic = Infinity, hits = 0, frames = 0
-for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [15, 50, 70, 90]) {
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [15, 65, 80, 90]) {
   const { w, turn, d, source, axis, suit, inv, sample, head } = fixture(code, target)
   sample(-1)
   assert.equal(source.w, 0)
+  if (target === 80 || target === 15 && code === 'CWTB') {
+    // Probe the moving rope, including lateral deflection, every 12.5 cm.
+    // A cone below .12 is inside the shader's half-intensity spot.
+    let lit = 0, count = 0
+    const direction = V(), offset = V()
+    for (let t = 0; t < turn; t += 1 / 12) {
+      sample(t)
+      if (source.w < 1 || d.d < 5 || d.d > target - 4.5) continue
+      count++
+      direction.set(axis.x, axis.y, axis.z)
+      for (let k = 1; k <= 24; k++) {
+        w.diveLine.sample(-source.y + k / 8, offset)
+        offset.add(w.lineGroup.position).sub(point.set(source.x, source.y, source.z))
+        const along = offset.dot(direction)
+        if (along > 0 && offset.addScaledVector(direction, -along).length() < .12 * (.026 + along)) {
+          lit++
+          break
+        }
+      }
+    }
+    console.log(code, target, 'line illuminated', lit, '/', count)
+    assert(count > 25 && lit > count * (target === 15 ? .65 : .9))
+  }
   sample(4)
   assert.equal(source.w, target < 50 ? 1 : 0)
   const joints = suit.mesh.geometry.attributes.joints
@@ -89,7 +114,7 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [15, 50, 
   assert.deepEqual([source.toArray(), axis.toArray()], saved)
 }
 for (const optic of [0, 1, 2, 3]) {
-  const { w, movie, inv, source, sample } = fixture('CWT', 50, optic)
+  const { w, movie, inv, source, sample } = fixture('CWT', 80, optic)
   for (let i = 0; i <= 96; i++) {
     sample(movie.finish + (optic ? 2.4 : 1.27) + i / 120)
     assert.equal(source.w, 0)

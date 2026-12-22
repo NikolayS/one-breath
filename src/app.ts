@@ -511,7 +511,7 @@ function floaters() {
   }
   requestAnimationFrame(frame)
 }
-let config: Pick<ReturnType<typeof fresh>, 'code' | 'system' | 'target' | 'site' | 'mode' | 'race' | 'assist' | 'lighting'>
+let config: Pick<ReturnType<typeof fresh>, 'code' | 'system' | 'target' | 'site' | 'mode' | 'race' | 'assist' | 'lighting' | 'headTorch'>
 function setup(first = true, previousTarget = null) {
   if (first)
     config = {
@@ -523,6 +523,7 @@ function setup(first = true, previousTarget = null) {
       race: state.race,
       assist: state.assist,
       lighting: state.lighting,
+      headTorch: state.headTorch,
     }
   const c = config,
     e = events[c.code],
@@ -576,7 +577,7 @@ function setup(first = true, previousTarget = null) {
       (!e.pool && !s.indoor
         ? '<label class="spread fieldLight">Light conditions' +
           select('light', ['Daylight', 'Dusk', 'Low light'], c.lighting, 'Light conditions') +
-          '</label><small id="torchHint" hidden>Head torch fitted · Lights up underwater as it gets dark.</small>'
+          '</label>'
         : '') +
       '<div><div class="spread"><b>' +
       (e.style === 'static' ? 'Target time' : e.pool ? 'Target distance' : 'Target depth') +
@@ -599,6 +600,10 @@ function setup(first = true, previousTarget = null) {
           pretty(c.code, max) +
           '</span></div>') +
       '</div>' +
+      (!e.pool && !s.indoor
+        ? '<div id="torchHint" hidden><label class="spread">Wear a head torch<input id="headTorch" type="checkbox" ' +
+          (c.headTorch !== false ? 'checked' : '') + '></label><small id="torchReason"></small></div>'
+        : '') +
       '<div id="trainingNote" aria-live="polite"></div>' +
       (s.id===30||s.id===31||s.id===70?
         '<details class="mapReveal"><summary>Seafloor & line position</summary>'+depthPanel(c.site,c.target)+'</details>':'') +
@@ -690,7 +695,12 @@ function setup(first = true, previousTarget = null) {
   const updateTorch = () => {
     if (!torchHint) return
     const site = sceneSite(s, snapshot(s))
-    torchHint.hidden = !torchPlan(site, c.target, ambientDusk(site, c.lighting))
+    const dusk = ambientDusk(site, c.lighting)
+    const plan = torchPlan(site, c.target, dusk)
+    torchHint.hidden = !plan
+    if (plan) $('#torchReason').textContent = site.id === 0 && !dusk
+      ? 'Little daylight reaches below 60 m at Dean’s. The lamp points down the line during descent.'
+      : 'The lamp lights the line underwater and switches off at the surface.'
   }
   const renderGoal = () => {
     updateTorch()
@@ -702,6 +712,11 @@ function setup(first = true, previousTarget = null) {
   if ($('#light')) $('#light').onchange = ev => {
     c.lighting = ev.target.value
     updateTorch()
+    syncSetup()
+  }
+  if ($('#headTorch')) $('#headTorch').onchange = ev => {
+    c.headTorch = ev.target.checked
+    syncSetup()
   }
   if ($('#assist')) $('#assist').onchange = (ev) => (c.assist = ev.target.checked)
 }
@@ -955,6 +970,7 @@ function action(raw) {
       assist: state.assist,
       race: state.race,
       lighting: state.lighting,
+      headTorch: state.headTorch,
     }
     return setup(false)
   }
@@ -2424,6 +2440,7 @@ function recordDive() {
     race,
     firstPool,
     lighting: state.lighting,
+    headTorch: state.headTorch,
     film: film.frames,
     rest: d.rest || undefined,
     snorkel: d.snorkel || undefined,
@@ -3128,6 +3145,7 @@ function more(a, b) {
       race: state.race,
       assist: state.assist,
       lighting: state.lighting,
+      headTorch: state.headTorch,
     }
     setup(false)
   }

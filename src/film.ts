@@ -393,7 +393,8 @@ export function playFilm(host, state, log, done, bindSound) {
     system: log.system,
   })
   const viewMode = log.broadcast ? 3 : log.finishPreview && s.pool ? 1 : 0
-  const copy = { ...state, lighting: log.lighting || state.lighting, view: viewMode }
+  const copy = { ...state, lighting: log.lighting || state.lighting,
+    headTorch: log.headTorch ?? (log.preview ? state.headTorch : true), view: viewMode }
   const study = log.study
   const track = timeline(log)
   const { finish, sample, effects } = track

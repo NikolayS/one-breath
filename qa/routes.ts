@@ -229,6 +229,7 @@ for (const site of sites) {
         system: 'CMAS',
         mode: 'Competition',
         lighting: 'Low light',
+        headTorch: !!event.pool || target === range(code, site.limit)[0],
         assist: !event.pool,
         race: event.pool ? 'Pro pace' : 'Solo',
       }

@@ -462,7 +462,7 @@ export class DiveScene {
     this.escortMatrix = new T.Matrix4()
     plankton(this)
     this.player = new Athlete(this.scene, this.sea, dive.gear)
-    if (!dive.pool) this.updateTorch = fitTorch(this.player.head, this.sea,
+    if (!dive.pool && state.headTorch !== false) this.updateTorch = fitTorch(this.player.head, this.sea,
       torchPlan(dive.site, dive.target, this.sea.u.dusk.value))
     if (!dive.pool) {
       this.returnTag = mesh(this.player.root, this.tag.geometry, this.tag.material)
@@ -598,8 +598,14 @@ export class DiveScene {
       tilt = mix(tilt, PI - 0.057 - wrap, pose.reach * (1 - smooth(u / 0.25)))
       // Look down the last length of line, then tuck toward the tab.
       // The torch is rigid on the hood, including through the turn.
-      if (this.updateTorch && !d.sled)
-        pose.checkTag = smooth((d.d - d.target + 4.4) / 2.4) * (up ? 1 - smooth(atTurn / .56) : 1)
+      if (this.updateTorch && !d.sled) {
+        const descending = up ? 1 - smooth(atTurn / .56) : 1
+        const approach = smooth((d.d - d.target + 4.4) / 2.4)
+        pose.checkTag = approach * descending
+        // The bifin diver is offset to one side of the rope. Incline the
+        // head toward it, then look directly at the plate on approach.
+        if (d.e.style === 'bi') pose.lineSight = smooth((d.d - 2) / 3) * (1 - approach) * descending
+      }
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
       // Pivot beside the cable at the plate. The head and trailing fin
       // pass on opposite sides of the plate, with the whole body to the
