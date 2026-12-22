@@ -330,10 +330,28 @@ Verified all six deployed files for `f115067`. The last FIM stroke depends on wh
 * In a 90 Hz sweep across two sites and nine depths with Pull held on the way up, the peak speed of the recovering fingers in the last 3.2 m fell from 6.75 to 5.17 m/s. The [regression](qa/pulls.ts) now checks both hands from 4.6 m, with different descent patterns. In 346 samples under load, grip centres stayed within 6.2 mm of the bent line. The underwater flow cue followed the pull and dropped to zero on release. The audio checks use signal values only.
 * An independent reviewer preferred the revised reach on the small screen and found the 25 m catch and release easy to follow. In the 10 m view, the forearm can still cross the goggles and the open hand overlaps the escort’s hood briefly. Type checking, production build, bundle comparison, the 115-asset offline check and 70 Bun suites passed for `edd516af30ebb6a1`.
 
-### Next checks
+### 14:11 Pacific · Seeing the jungle edge through the mask
 
-Continue autonomous testing and improvement until 14:32 Pacific on 22 December. Reserve 13:52 onward for the release and regression checks. Use the following priorities for the remaining passes.
+Verified the six deployed game and guide files for `bce69db`. At [Angelita](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10), the shore used to disappear into turquoise water as soon as a swimmer put their face down. A distant fade hid the rock even at arm’s length. In the four open cenotes the [bank](src/bank.ts) now continues underwater. Follow a root from the tree across the surface to the limestone or turn around and watch it recede.
 
-1. Check apparent distance at the jungle banks from above and below water, especially in first person during a snorkel swim. Inspect the near bank through a turn and from the opposite shore.
-2. Recheck repeated dives, landscape replay controls and the effect of different blades on long pauses after the turn.
-3. Include the chase camera at the waterline and Dahab at seven seconds in the final timings. Recheck release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.
+* The [snorkel view](src/window-optics.ts) shares the cliff texture and approximates the reflected shelf at grazing angles. There is no second underwater scene render. The roots and shelf are modelled scenery. The reflection uses a cylinder and cannot reproduce individual branches.
+* The first independent check found a straight teal cut across the roots. Review of the rippled reflection confirmed the shelf remained visible and flagged a marbled effect. Reduced distortion, curved the fine roots and subdued the bright band below the overhang at El Pit. Rechecked in muted portrait and landscape Chromium, including Low detail. The bank stays within 57,268 triangles on Low and 123,480 on Balanced.
+* [Surface checks](qa/excursion.ts) include 96 sightlines into the submerged lip, four snorkel-to-dive transitions, 144 approaches and 72 turns back towards the buoy. The first suite run found a missing shader settings object on the orbit test’s material. After fixing initialization, all 6,318 orbit samples were unobstructed.
+
+### 14:11 Pacific · Free immersion replay and recovery
+
+The recovering palm now turns slightly edge-on and the fingers relax on the way into the glide. In [the 10 m Dahab return](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=10), independent review had measured 8.8 cm between the live fingertips and their replay at 2.62 m. The [recorder](src/film.ts) now retains finer stroke timing, samples the last pull more often and distinguishes the effort on the rope from the motion continuing through the shoulders. This takes additional space in new FIM replays. Older entries still use the single recorded value.
+
+* Checked the hands, rope and water sound on held and released strokes. Across 17,372 samples at 30, 60 and 90 Hz with nine targets at two sites, maximum fingertip drift was 23 mm, and 95% of samples stayed within 8 mm. The maximum difference in the water mix was 0.013. These are signal checks only. All browser tests were muted.
+* [Permanent checks](qa/pulls.ts) include 1,270 backward seeks in saved replays and a switch to legacy frames. The 346 loaded grips near the surface stayed within 6.2 mm of the line centre. The second reviewer found the transfer smoother in the 10 m Dahab and 40 m Angelita views. At one angle the free palm still looks flat and the forearm can briefly pass in front of the escort.
+* Production build `56848cdef8231a47` passed type checking, bundle comparison, 70 Bun suites and the offline check for 115 assets. A simulated CWT repeat 15 seconds after a 40 m dive started with 28% reserve. After 90 m the same test gave 5%. These are game values only.
+
+### 14:19 Pacific · Final graphics checks
+
+The [entry benchmark](qa/browser/render.ts) can now follow the chase lens through its longer crossing and measure a fixed frame afterwards. In muted 334 × 564 Balanced Chromium with SwiftShader and synchronous readback, the tracking camera linked zero programs on entry at all four sites. Peak script time was 3.8 ms. The seven-second Dahab frame measured 66.8 ms across eight samples. Repeat crossing p95 was 141.7 ms at Dean’s, 75.1 ms at Dahab, 66.7 ms at Angelita and 50.0 ms at La Jolla Shores. Dean’s had more variable pacing than the earlier run.
+
+### Follow-up checks
+
+* Measure both camera paths on a physical iPhone. The muted SwiftShader timings include GPU readback. Repeat the Dean’s tracking pass to separate frame pacing from software-renderer variability.
+* Listen to the FIM water mix separately when sound is welcome. Consider softening the raised fingers at the end of the recovery and review overlap with the escort in tight portrait views.
+* Inspect the far left edge of the Dahab saddle and the El Pit overhang from more azimuths. Compare the near-bank reflection with underwater footage.

@@ -1216,13 +1216,17 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const wrap = p.stoneRide ? grip * (1 - flex(p.stoneRide.catch, 0, .33)) : p.lineTrail ? mix(grip, grip * grip, p.lineTrail) : grip
   const closing = rideGrip ? flex(brace, .91, 1) : catching ? Math.max(retained, flex(brace, .97, 1)) :
     p.bare ? flex(brace, .94, 1) : p.pivotPalm ? flex(brace, .805, 1) : 1
+  // Feather the returning palm through the water, relaxing the fingers
+  // just before the thumb rotates into the next catch.
+  const recoveryPalm = p.lineTrail ? pulse((p.f + (s > 0 ? .5 : 0)) % 1, .58, .744, .827, .985)
+    * p.lineTrail * (1 - p.freefall) * (1 - pinch) * (1 - brace) : 0
   const curl = clamp(
     wrap * .96 * (1 - reach) * (1 - peel) * (1 - (stone ? .94 : .14) * bearing) * (1 - brace) +
       pinch * 0.83 +
       doff * 0.68 +
       tag * 0.53 +
       brace * (lineFrame ? .99 * closing : .76) +
-      0.112 * resting + .085 * leadHand +
+      0.112 * resting + .085 * leadHand + .11 * recoveryPalm +
       0.96 * carrying,
   )
   // At the chest the no-fins swimmer is still folding the elbows.
@@ -1265,6 +1269,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Start rotating the forearm while the hand is still reaching.
     // A last-instant half turn at the rope looks like a wrist flick.
     const ahead = (p.f + (s < 0 ? .12 : .62)) % 1
+    twist -= s * .53 * recoveryPalm
     twist -= s * .94 * pulse(ahead, 0, .116, .178, .225) * p.lineTrail *
       (1 - p.freefall) * (1 - pinch) * (1 - brace)
   }

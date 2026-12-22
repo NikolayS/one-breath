@@ -41,11 +41,19 @@ function shaft(w, rng, feature) {
     bells = feature === 'bells' || feature === 'kinha'
   const height = w.dive.site.max + (belize ? 20 : 7)
   const hard = sea.reefMaterial()
+  if (forestSites.includes(w.dive.site.id)) hard.defines = { ...hard.defines, FOREST_RIM: 1 }
   hard.fragmentShader = hard.fragmentShader.replace(
     'vec3 col=albedo*paint*',
     `
    float shine=max(.0,dot(normalize(cameraPosition-P),n));
-   vec3 col=vec3(.02,.095,.10)*(1.-fade*.57)+albedo*(paint+vec3(.09,.23,.2))*(1.25+.42*shine)*`,
+   // Let the stone under the canopy match the rough lip. Keep the
+   // brighter shaft deeper down where it outlines the density break.
+   float light=1.;
+   #ifdef FOREST_RIM
+   light=smoothstep(.3,3.8,-P.y);
+   #endif
+   vec3 col=vec3(.02,.095,.10)*(1.-fade*.57)*light+
+     albedo*(paint+vec3(.09,.23,.2)*light)*mix(.95,1.25+.42*shine,light)*`,
   )
   const wall = new T.CylinderGeometry(1, 1, height, low ? 80 : 150, low ? 75 : 160, true, PI * 0.83, tau)
   const pos = wall.attributes.position

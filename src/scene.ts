@@ -153,6 +153,7 @@ export function cliff(world) {
   if (dive.site.feature==='belize') return
   const material = sea.reefMaterial(dive.site.id===0)
   if (dive.site.id === 1) material.defines = { ...material.defines, DAHAB_RIM: 1 }
+  if (forestSites.includes(dive.site.id)) material.defines = { ...material.defines, FOREST_RIM: 1 }
   if (dive.site.id===0) return bahamas(world,material)
   // A rough vertical cliff with a recessed neck, ledges and a ragged silhouette.
   const span = Math.min(dive.target + 22, green ? 50 : 68),
@@ -466,7 +467,7 @@ export class DiveScene {
         const formation = cliff(this)
         this.silversides = shoal(this)
         if (dive.site.id === 2) this.steve = restingCroc(this)
-        if (forestSites.includes(dive.site.id)) this.bank = forestBank(this)
+        if (formation && forestSites.includes(dive.site.id)) this.bank = forestBank(this, formation.wall.material.uniforms.stone)
         landmarks(this)
         const layers = waterColumn(dive.site.id)
         if (layers) this.strata = new Strata(this, layers)
@@ -1356,7 +1357,7 @@ export class DiveScene {
     this.bubbles(d)
     this.spray(d, depart, surface)
     const splitView = this.horizon.expose(this)
-    if (this.bank) this.bank.visible = splitView
+    if (this.bank) this.bank.visible = splitView || !!(first && d.drift && d.drift.bankDistance < 8)
     this.frameScenery?.(cam, this.horizon.reflect, this.horizon.dry)
     if (!splitView && this.escortView && this.safety?.root.visible) {
       cam.updateMatrixWorld()

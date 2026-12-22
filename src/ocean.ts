@@ -73,6 +73,21 @@ float torchIrradiance(vec3 point){
  float bounce=.27*(1.-smoothstep(.11,.56,torchAxis.w))*(1.-smoothstep(.04,.26,radius));
  return torchSource.w*(.68*spot+.32*spill+bounce)*(1.-smoothstep(3.,6.,axial))/(1.+.21*axial*axial);
 }`
+// Both sides of the basin lip share the same stone and water staining.
+export const limestone = `
+uniform sampler2D stone;
+vec3 stoneAlbedo(vec3 p,vec3 n){
+  vec3 axis=pow(abs(n),vec3(3.));
+  axis/=max(dot(axis,vec3(1.)),.001);
+  vec3 albedo=texture2D(stone,p.zy*.38).rgb*axis.x+texture2D(stone,p.xz*.39).rgb*axis.y+texture2D(stone,p.xy*.41).rgb*axis.z;
+  return albedo*(.83+texture2D(stone,p.xy*1.2+p.z*.5).r*1.4);
+}
+vec3 bankTint(vec3 p,float reach){
+  float moss=reach*(1.-smoothstep(.16,2.1,-p.y+.23*noise(p.xz*.9)));
+  return mix(vec3(1.),vec3(.89,.65,.44),moss);
+}
+`
+
 export const common = `
 ${torchLight}
 uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest, siltDepth;
@@ -666,9 +681,9 @@ export class Sea {
       defines: sandBank ? { SAND_BANK: 1 } : {},
       vertexShader: vertex,
       fragmentShader:
-        common + surfaceLight +
+        common + surfaceLight + limestone +
         `
-   varying vec3 P,N;uniform sampler2D stone;
+   varying vec3 P,N;
    #ifdef COVE_FLOOR
    varying vec2 vUv;
    #endif
@@ -682,10 +697,7 @@ export class Sea {
      }
      #endif
      vec3 n=normalize(N);
-     vec3 axis=pow(abs(n),vec3(3.));
-     axis/=max(dot(axis,vec3(1.)),.001);
-     vec3 albedo=texture2D(stone,P.zy*.38).rgb*axis.x+texture2D(stone,P.xz*.39).rgb*axis.y+texture2D(stone,P.xy*.41).rgb*axis.z;
-     albedo*=.83+texture2D(stone,P.xy*1.2+P.z*.5).r*1.4;
+     vec3 albedo=stoneAlbedo(P,n);
      float diffuse=.66+.39*n.y+.21*n.x;
      vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
      vec3 col=albedo*paint*(.79+caustic(P)*1.48*exp(-depth*.045))*diffuse;
@@ -726,6 +738,13 @@ export class Sea {
      if(P.y>-${cliffRimDepth}){
        float margin=.62+noise(P.xz*.72)*1.61;
        opacity=smoothstep(margin-.36,margin+2.7,-P.y);
+       #ifdef FOREST_RIM
+       // At the rim the snorkeler can see the stone under the roots.
+       // Keep the offshore falloff for the view from the buoy.
+       float shelf=1.-smoothstep(3.5,8.,distance(cameraPosition,P));
+       opacity=mix(opacity,smoothstep(.0,.12,-P.y),shelf);
+       rock*=bankTint(P,shelf);
+       #endif
      }
      #endif
      if(opacity<1.) rock=mix(openRay(normalize(P-cameraPosition)),rock,opacity);

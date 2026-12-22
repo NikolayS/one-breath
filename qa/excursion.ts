@@ -303,7 +303,18 @@ for (const hz of [30, 60, 120]) {
 for (const id of forestSites) {
   const d = new Dive({ code: 'CWTB', site: sites[id], target: 10 })
   for (const low of [false, true]) {
-    const bank = forestBank({ scene: new Group(), dive: d, low, sea: { u: {} } })
+    const stone = { value: null }
+    const bank = forestBank({ scene: new Group(), dive: d, low, sea: { u: {} } }, stone)
+    assert.equal(bank.material.uniforms.stone, stone)
+    bank.updateMatrixWorld(true)
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6
+      const outward = V(Math.sin(angle), 0, Math.cos(angle))
+      const eye = outward.clone().multiplyScalar(bankRadius(id) - 1.15)
+      eye.y = -.14
+      const hit = new Raycaster(eye, outward, 0, 2.2).intersectObject(bank, false)[0]
+      assert(hit && hit.distance > .05 && hit.distance < 2.15, 'Missing submerged bank at ' + [id, low, i])
+    }
     assert(bank.layers.isEnabled(1), 'Missing shore reflection')
     const g: BufferGeometry = bank.geometry
     for (const attribute of Object.values(g.attributes)) assert(attribute.array.every(Number.isFinite))
@@ -646,8 +657,8 @@ for (const id of forestSites) for (const [width, height] of [[390, 844], [884, 4
 assert(largestMove < .2, 'Camera jumped at the bank by ' + largestMove)
 console.log('72 views back to the buoy passed. Largest camera step', largestMove.toFixed(3), 'm at 60 Hz')
 
-// The near trees have a short limestone skirt for the refracted air view.
-// Keep it out of the dive pass where the continuous underwater cliff lives.
+// Retain the lip in a snorkeler's view near shore, but keep the canopy
+// out of the light shaft in a dive.
 for (const id of forestSites) {
   const w = cameraScene(0)
   const d = (w.dive = new Dive({ site: sites[id], code: 'CWT', target: 10 }))
@@ -655,6 +666,19 @@ for (const id of forestSites) {
   w.time = 0
   w.render(0)
   assert(w.bank.visible)
+  const s = (d.drift = new SurfaceSwim(d))
+  s.eyes = true
+  d.snorkel = 1
+  d.snorkeling = true
+  for (let j = 0; j < 1050; j++) s.step(1 / 60, true, .78)
+  const expose = w.horizon.expose
+  w.horizon.expose = () => false
+  w.render(0)
+  assert(w.camera.position.y < 0 && w.bank.visible, 'Missing bank beneath the surface at ' + id)
+  w.horizon.expose = expose
+  d.drift = null
+  d.snorkel = 0
+  d.snorkeling = false
   d.phase = 'down'
   d.t = 5
   d.d = 4

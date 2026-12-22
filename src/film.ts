@@ -22,7 +22,8 @@ export class Film {
     if (!d.t || d.phase === 'done') return
     const prev = this.frames.at(-1),
       p = phases.indexOf(d.phase),
-      time = Math.round(d.t * 1000)
+      time = Math.round(d.t * 1000),
+      lastPull = d.code === 'FIM' && d.up && d.d < 4.9
     if (
       prev &&
       (prev[13] ?? null) === d.fillTime &&
@@ -38,6 +39,9 @@ export class Film {
         (!d.trimKick || time - prev[0] < 55)
       )) &&
       (!d.earlyTurn || time - prev[0] < 62) &&
+      // Positive buoyancy changes the tempo through the last draw.
+      // Capture the release before the reaching arm coasts past it.
+      (!lastPull || time - prev[0] < 65) &&
       prev[8] === Math.round(d.lastEq * 100) &&
       (time - prev[0] < 195 || p === 6)
     )
@@ -48,7 +52,7 @@ export class Film {
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
       Math.round((d.phase === 'protocol' ? d.finalDrive : d.armDrive ?? d.drive) * 100),
-      d.code === 'CNF' ? Math.round(phase * 1000) / 10 : Math.round(phase * 100),
+      d.code === 'CNF' || d.code === 'FIM' ? Math.round(phase * 1000) / 10 : Math.round(phase * 100),
       p,
       d.laps,
       Math.round(d.lastEq * 100),
@@ -69,6 +73,13 @@ export class Film {
             ...(d.eqLocked ? [1] : []),
           ]),
     ])
+    // A relaxed shoulder keeps moving after the rope unloads. Save the
+    // separate pull strength only when it differs from arm momentum.
+    if (d.code === 'FIM' && p !== 6) {
+      const frame = this.frames.at(-1)
+      const pull = Math.round(d.drive * 100)
+      if (frame[4] !== pull) frame[20] = pull
+    }
     // Only wall frames and the first frame of a turn need the contact
     // clock. A player may turn before a single stationary frame is drawn.
     if (d.wallTouch != null && !d.sprint && (p === 4 || prev?.[7] !== d.laps)) {
@@ -117,6 +128,10 @@ export function inspect(s, frames, second) {
   if (a[6] === 3 && b[6] === 3) s.drive = laneDrive(frames, lo, hi, frac) / 100
   s.armDrive = undefined
   s.finalDrive = s.drive
+  if (s.code === 'FIM' && (a[20] != null || b[20] != null)) {
+    s.armDrive = s.drive
+    s.drive = mix(a[20] ?? a[4], b[20] ?? b[4], frac) / 100
+  }
   // A second correction jumps directly from glide to heel recovery.
   // Finish the old glide without replaying the skipped pull in between.
   const trim = s.code === 'CNF' && a[6] === 0 && b[6] === 0 &&

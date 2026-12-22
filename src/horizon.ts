@@ -934,6 +934,10 @@ export class Horizon {
     dome.fragmentShader = common + windowCode + domeOptics + windowMain
     dome.uniforms = { ...dome.uniforms, ...throughWater }
     Object.assign(dome.defines, coast)
+    if (world.bank) {
+      dome.defines.BASIN_REFLECTION = 1
+      dome.uniforms.bankStone = world.bank.material.uniforms.stone
+    }
     if (id === 31 && world.sea.back.material)
       this.shelf = new ShelfLight(world, this.texture.forecast)
     for (const material of world.sea.rimMaterials) {

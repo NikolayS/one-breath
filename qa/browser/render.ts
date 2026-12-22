@@ -14,6 +14,10 @@ const duration = Math.max(4, Math.min(90, Number(params.get('duration')) || 12))
 const surface = params.get('suite') === 'surface'
 const entry = params.get('suite') === 'entry'
 const sync = params.get('sync') === '1'
+// Chase rides down with the hips. At the Shores it can take 2.03 s
+// for the lens to leave the split view, well after the tracking camera.
+const chase = entry && params.get('view') === '1'
+const sample = Number(params.get('sample'))
 const views = [[0, 1], [-0.7, 0.7], [1.2, 1.5]]
 const combos: [string, number, number][] = surface || entry ? [['CWT', 1, 10], ['CWT', 2, 40], ['CWT', 31, 10]] : [
   ['CWTB', 0, 35],
@@ -32,7 +36,7 @@ async function run() {
       await new Promise((resolve) =>
         document.addEventListener('visibilitychange', resolve, { once: true }),
       )
-    const state = { ...fresh(), quality, view: 0 }
+    const state = { ...fresh(), quality, view: chase ? 1 : 0 }
     if (params.get('light') === 'Low light') state.lighting = 'Low light'
     if (code === 'CWT') {
       state.owned.push('1-7')
@@ -52,7 +56,7 @@ async function run() {
     r.info.autoReset = false
     const gl = r.getContext()
     const pixel = new Uint8Array(4)
-    const label = code + ' · ' + sites[id].name
+    const label = code + ' · ' + sites[id].name + (chase ? ' · chase' : '')
     if (entry) {
       // Report setup separately. Never discard a long first immersion or
       // jump over the split view when a frame blocks for several seconds.
@@ -68,7 +72,7 @@ async function run() {
       }
       const programs = r.info.programs.length
       let peak = 0, slowest = 0, js = 0
-      for (let frame = 0; frame <= 60; frame++) {
+      for (let frame = 0; frame <= (chase ? 75 : 60); frame++) {
         if (document.hidden) throw Error('Keep the entry benchmark in the foreground')
         const t = frame / 30
         const start = performance.now()
@@ -110,10 +114,10 @@ async function run() {
       let t = 4 + ((elapsed - 2) / duration) * (reel.time - 6)
       if (elapsed < 2) t = 3 + elapsed * 0.5
       if (entry) {
-        // Scrub through the same 300 ms at every refresh rate.
+        // Scrub through the same crossing at every refresh rate.
         // Measure repeat crossings separately from the first one above.
         const fraction = elapsed < 2 ? elapsed / 2 : (elapsed - 2) / duration
-        t = .405 + .3 * fraction
+        t = chase ? .42 + 1.76 * fraction : .405 + .3 * fraction
         playback.sample(d, t)
         world.time = t - playback.start
       } else if (surface) {
@@ -169,6 +173,26 @@ async function run() {
         stalls +
         ' stalls',
     )
+    // An optional fixed underwater frame for comparison across releases.
+    // Run after the crossings so it can't warm any shaders for them.
+    if (entry && sync && sample > 0 && sample < playback.finish) {
+      const fixed: number[] = []
+      playback.sample(d, sample)
+      world.time = sample - playback.start
+      world.yaw = 0
+      for (let i = -2; i < 8; i++) {
+        await waitForFrame()
+        const start = performance.now()
+        world.render(0)
+        gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+        if (i >= 0) fixed.push(performance.now() - start)
+      }
+      const error = gl.getError()
+      if (error !== gl.NO_ERROR) throw Error(label + ' WebGL error ' + error)
+      fixed.sort((a, b) => a - b)
+      results.push(label + ' · ' + sample + ' s · ' + ((fixed[3] + fixed[4]) / 2).toFixed(1) +
+        ' ms median incl. readback')
+    }
     r.info.autoReset = reset
     world.dispose()
     text.textContent = [header, ...results].join('\n')
