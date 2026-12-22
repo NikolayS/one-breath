@@ -20,7 +20,7 @@ const dialog = document.querySelector('dialog')
 const params = new URLSearchParams(location.search)
 for (const site of sites) controls.site.add(new Option(site.name, String(site.id)))
 for (const code of Object.keys(events)) controls.code.add(new Option(code, code))
-const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Window', 'Kick', 'Plate', 'Early', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Rise', 'Arch']
+const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Dome', 'Window', 'Kick', 'Plate', 'Early', 'Tag grip', 'Early grip', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Rise', 'Arch']
 const swimming = ['Swim', 'Bank', 'Rim', 'Reverse', 'Tread']
 for (const mode of [...modes, ...swimming]) controls.mode.add(new Option(mode, mode))
 const select = (key: SelectName, fallback: string | number) => {
@@ -29,6 +29,8 @@ const select = (key: SelectName, fallback: string | number) => {
   return controls[key].value
 }
 const mode = select('mode', 'Coast')
+const grip = mode === 'Tag grip' || mode === 'Early grip'
+const reverse = mode === 'Early' || mode === 'Early grip'
 const arch = mode === 'Arch'
 if (arch) controls.site.value = '1'
 else select('site', 9)
@@ -99,7 +101,7 @@ const delay = mode === 'Lanyard' && !event.pool ? 7 : 0
 const log = ['Ascent', 'Lanyard'].includes(mode) && ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT'].includes(code)
   ? ascentDemo({ code, site: site.id, target, system, delay })
   : demo(code, site.id, target, perks, system, undefined, delay, 0,
-    mode === 'Early' ? Math.min(target - 1, Number(params.get('at')) || .55 * target) : undefined)
+    reverse ? Math.min(target - 1, Number(params.get('at')) || .55 * target) : undefined)
 const dive = new Dive({ code, site, target, perks: log.kit, breath: log.breath, system })
 const movie = timeline(log)
 const plate =
@@ -107,6 +109,9 @@ const plate =
   1000
 const turn = (log.film.find(row => row[6] === 2)?.[0] ?? plate * 1000) / 1000
 const samples = {
+  'Tag grip': i => turn + [-.15, .12, .41, .71, .89, .93, .98, 1.03, 1.1][i],
+  'Early grip': i => (log.film.find(row => row[9] > 0)?.[9] / 100 || turn) +
+    [.29, .36, .42, .51, .61, .71, .76, .81, .86][i],
   Wall: i => (log.film.find(row => row[7] === 1)?.[0] / 1000 || plate) +
     [-1.36, -.12, .19, .39, .59, .82, 1.03, 1.31, 1.84][i],
   Early: i => (log.film.find(row => row[9] > 0)?.[9] / 100 || turn) +
@@ -159,7 +164,7 @@ async function render() {
   try {
     await loaded
     // A fixed side elevation distinguishes actual articulation from camera motion.
-    const height = mode === 'Swim' ? 2.1 : phone ? 5.7 : 3.6
+    const height = grip ? .32 : mode === 'Swim' ? 2.1 : phone ? 5.7 : 3.6
     const width = height * world.camera.aspect
     const camera = new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.01, 20)
     camera.layers.set(6)
@@ -219,14 +224,21 @@ async function render() {
         world.renderer.render(world.scene, cam)
       }
       const pivot = world instanceof DiveScene ? world.player.root.position : null
-      if (side && world instanceof DiveScene) {
+      if ((side || grip) && world instanceof DiveScene) {
         world.player.root.traverse((part) => part.layers.enable(6))
+        // Include the actual moving line and tape. Focus on one fixed
+        // station so the grip cannot look planted by following the hand.
+        if (!dive.pool) world.lineGroup.traverse(part => part.layers.enable(6))
+        const focus = grip && !dive.pool
+          ? world.diveLine.sample(reverse ? world.diveLine.pivotDepth : target + .44, new Vector3())
+            .add(world.lineGroup.position)
+          : pivot
         camera.position.set(
-          pivot.x + 2.2 * Math.cos(world.yaw),
-          pivot.y,
-          pivot.z + 2.2 * Math.sin(world.yaw),
+          focus.x + 2.2 * Math.cos(world.yaw),
+          focus.y,
+          focus.z + 2.2 * Math.sin(world.yaw),
         )
-        camera.lookAt(pivot)
+        camera.lookAt(focus)
         world.renderer.setClearColor(0x276173, 1)
         world.renderer.render(world.scene, camera)
       }
@@ -236,7 +248,7 @@ async function render() {
       tile.height = frame.height
       const ctx = tile.getContext('2d')
       ctx.drawImage(frame, 0, 0)
-      if (side && !arch) {
+      if (side && !arch && !grip) {
         ctx.fillStyle = '#b2fff8'
         ctx.fillRect(0, tile.height * (0.5 + pivot.y / height), tile.width, 2)
       }

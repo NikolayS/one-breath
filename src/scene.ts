@@ -22,7 +22,7 @@ import { laneMotion, seatAtWall, wallHeading } from './pool-motion.ts'
 import { Horizon, pacificSwell } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
 import * as T from 'three'
-import { Sea, V, group, mesh, cyl, ell, cube, line, randGen } from './ocean.ts'
+import { Sea, V, group, mesh, cyl, ell, cube, randGen } from './ocean.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
 import { chamber, reefGarden } from './architecture.ts'
@@ -121,11 +121,7 @@ function rig(world) {
   tape(small, black, 0.012, 0.03)
   tape(major, orange, 0.012, 0.14)
   tape(major, cream, 0.0121, 0.024)
-  const stripe = []
-  for (let k = 0; k <= 88; k++)
-    stripe.push([0.011 * cos((k * PI) / 4), -d.target - 0.84 + (2.62 * k) / 88, 0.011 * sin((k * PI) / 4)])
-  const wrap = line(r, orange, 0.0064, stripe, 168, 6)
-  if (d.e.style === 'pull') world.diveLine.wrap(wrap)
+  world.diveLine.wrap(r, orange, d.e.style === 'pull')
   ell(r, orange, 0, -d.target + 0.056, 0, 0.059, 0.061, 0.059)
   const plate = (world.plate = group(r, 0, -d.target + plateOffset, 0))
   plateFace(plate, sea)
@@ -712,8 +708,9 @@ export class DiveScene {
         pose.coil += 1.08 * immersionRoll
         heading -= .23 * immersionRoll
         root.position.z -= .18 * immersionRoll
-        root.position.y = mix(root.position.y, -d.target - .24,
-          smooth((atTurn - .27) / .57) * (1 - smooth((atTurn - 1.02) / .69)))
+        root.position.x -= .019 * smooth((atTurn - .61) / .31) * (1 - smooth((atTurn - .94) / .41))
+        root.position.y = mix(root.position.y, -d.target - .175,
+          smooth((atTurn - .41) / .51) * (1 - smooth((atTurn - .92) / .62)))
       }
       if (reverse) {
         // Lead with the near shoulder, then send the pelvis past the
@@ -798,6 +795,9 @@ export class DiveScene {
       // Approach with the fingers just above the orange tab. Stay registered
       // to it during a wait at the plate, including the idle torso motion.
       const contact = V(0, -d.d + tabHeight, tabDepth)
+      // Lift the tag clear of the disc before the hips have started up.
+      // The hand then leaves this target as the shoulder rolls through.
+      if (pose.pivotPalm) contact.y += .35 * smooth((atTurn - .22) / .16)
       contact.add(V(0, 0.055, 0).applyQuaternion(tabTilt))
       pose.tab = root.worldToLocal(contact)
       if (!d.sled && !pose.brace) {
@@ -812,7 +812,11 @@ export class DiveScene {
     if (reverse && reverse.hand > 0) {
       const anchor = this.diveLine.pivotDepth
       pose.turnGrip = root.worldToLocal(this.diveLine.sample(anchor, V()).add(this.lineGroup.position))
-      pose.braceAxis = V(0, -1, 0).applyQuaternion(root.quaternion.clone().invert())
+      // Align the knuckles with the loaded section between thumb and
+      // pinky. At a reversal the rope slopes away on both sides.
+      pose.braceAxis = this.diveLine.sample(anchor + .037, V())
+        .sub(this.diveLine.sample(anchor - .037, V())).normalize()
+        .applyQuaternion(root.quaternion.clone().invert())
     }
     if (!pool && pose.pose > 0.62) {
       // Anchor the resting hand in float coordinates while both bodies bob.

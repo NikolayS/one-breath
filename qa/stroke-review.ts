@@ -41,7 +41,7 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
       // The tag is in the other hand. Hold the same station through
       // the roll, even after the diver's depth gauge starts to rise.
       const a = arms[1]
-      point.set(0, .099, -.034).applyQuaternion(a.end.quaternion).add(a.c)
+      point.set(0, .099, -.0378).applyQuaternion(a.end.quaternion).add(a.c)
         .applyMatrix4(root.matrixWorld).sub(w.lineGroup.position)
       drift = Math.max(drift, point.distanceTo(w.diveLine.sample(d.target + .44, cable)))
       contact++
@@ -81,8 +81,8 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
   assert(frames > hz * 20)
   if (mask) {
     console.log('FIM · nearest skin to line, pivot grip drift (mm)', (1000 * nearest).toFixed(1), (1000 * drift).toFixed(1))
-    assert(nearest > .007 && nearest < .013, 'Hand penetrated or missed the rope')
-    assert(contact >= .85 * hz && drift < .008, 'Free immersion pivot released the rope too early')
+    assert(nearest > .010 && nearest < .013, 'Hand penetrated or missed the rope')
+    assert(contact >= .85 * hz && drift < .003, 'Free immersion pivot released the rope too early')
   } else {
     console.log(code, '· elbow flexion, wrist bend (°), peak hand rotation (°/s)', ...[elbow, bend, rotation].map(n => n.toFixed(1)))
     assert(elbow < 150, 'Forearm folded back onto the biceps')

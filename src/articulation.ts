@@ -728,6 +728,11 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const deck = p.lane?.side === s ? p.lane.brace : 0
   const rim = deck ? flex(deck, .48, 1) * (1 - flex(p.lane.climb, 0, .38)) : 0
   const catching = s < 0 && p.reverse?.hand
+  // A reversal can interrupt a loaded FIM pull. In that case roll onto
+  // the same closed hand instead of letting go and reaching back for it.
+  const retained = catching && p.pull
+    ? grip * (1 - flex(p.f, .21, .29)) * (1 - pinch) * (1 - tag) * (1 - flex(p.reverse.heels, .2, .7))
+    : 0
   const brace = (s < 0 ? catching || 0 : (p.lineHold ?? reach) * (1 - (p.reverse?.hand || 0))) * (1 - pinch)
   const high = mix(stretch, 0.63, tag) * (1 - brace) * (1 - pinch) * (1 - doff) * (1 - ok)
   body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
@@ -824,7 +829,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const station = point.clone().addScaledVector(axis, offset)
     // Put the cable in the hollow of the closing fingers. Aligning it
     // with the base of the middle finger put it inside the knuckles.
-    station.x += s * .105
+    station.x += s * .1065
     station.z -= .0165
     target.lerp(station, hold * p.rope.grip)
     // Approach from the side of the line, then turn the palm in. On
@@ -938,24 +943,35 @@ function arms(body, arm, p, correction = null, pass = 0) {
       const dir = p.turnGrip.clone().sub(origin)
       const len = Math.max(.14, dir.length())
       dir.normalize()
-      const bend = V(-.92, -.43, -.38)
+      const bend = V(-.92, -.43, -.38).addScaledVector(p.braceAxis, 1.55 * flex(dir.dot(p.braceAxis) * len, .015, .18))
       bend.addScaledVector(dir, -bend.dot(dir)).normalize()
       const radius = mid.length + .099
       const half = clamp((hi.length ** 2 - radius ** 2 + len ** 2) / (2 * len), -hi.length, hi.length)
       const elbow = origin.clone().addScaledVector(dir, half).addScaledVector(bend, sqrt(Math.max(0, hi.length ** 2 - half ** 2)))
-      const along = p.turnGrip.clone().sub(elbow).normalize()
+      const along = p.turnGrip.clone().sub(elbow).projectOnPlane(p.braceAxis).normalize()
       lineFrame = frame(along, p.braceAxis)
-      target.lerp(V(0, -.099, .034).applyQuaternion(lineFrame).add(p.turnGrip), brace)
-      const release = sin(PI * brace) * p.reverse.heels
-      target.y += .26 * release
-      target.z += .09 * release
-      pole.lerp(V(-.92, -.43, -.38), brace)
+      // The right thumb closes from the opposite side of the line
+      // to the left hand used in a tagged turn.
+      target.lerp(V(0, -.099, -.0378).applyQuaternion(lineFrame).add(p.turnGrip), brace)
+      // Let the fingers open on the cable, then draw the heel of the
+      // hand back. Keep the elbow outside the chest on the way out.
+      const exit = p.reverse.heels
+      const release = sin(PI * brace) * exit
+      const peel = sin(PI * brace) * flex(brace, .22 + .20 * exit, .88) * (1 - retained)
+      target.add(V(0, -.25 - .05 * exit, -.20 - .09 * exit).applyQuaternion(lineFrame).multiplyScalar(peel))
+      // If the arm was extended for a fresh pull, sweep around the
+      // cable before closing. The planted palm stays on its station.
+      target.x -= .104 * p.lineTrail * (1 - retained) * pulse(brace, 0, .32, .46, .74)
+      target.y += .17 * release
+      target.z += .06 * release
+      target.addScaledVector(V(-.15, .02, -.03), exit * pulse(brace, .01, .20, .38, .69))
+      pole.lerp(bend, brace)
     } else if (p.brace && !catching) {
       // Lay the thumb edge along the line. Offset the heel of the palm
       // from the centre of the grip before solving the two arm bones.
       const along = p.pivotPalm || V(-.74, 0, .67).projectOnPlane(p.braceAxis).normalize()
       lineFrame = frame(along, p.braceAxis)
-      target.lerp(V(0, -.099, .034).applyQuaternion(lineFrame).add(p.brace), brace)
+      target.lerp(V(0, -.099, .0378).applyQuaternion(lineFrame).add(p.brace), brace)
       if (p.pivotPalm) {
         // Withdraw across the palm before opening the elbow. A direct
         // interpolation to the thigh sweeps the fingers through the line.
@@ -1067,12 +1083,13 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const resting = smooth((pose - 0.64) / 0.33) * (1 - release) * (s < 0 && !pool && !p.safety ? 1 : 0)
   const peel = p.pull ? flex(p.f % .5, .199, .257) : 0
   const wrap = p.lineTrail ? mix(grip, grip * grip, p.lineTrail) : grip
+  const closing = catching ? Math.max(retained, flex(brace, .97, 1)) : p.pivotPalm ? flex(brace, .805, 1) : 1
   const curl = clamp(
-    wrap * .96 * (1 - reach) * (1 - peel) * (1 - (stone ? .94 : .14) * bearing) +
+    wrap * .96 * (1 - reach) * (1 - peel) * (1 - (stone ? .94 : .14) * bearing) * (1 - brace) +
       pinch * 0.83 +
       doff * 0.68 +
       tag * 0.53 +
-      brace * (p.pivotPalm ? .99 * flex(brace, .805, 1) : lineFrame ? .99 : .76) +
+      brace * (lineFrame ? .99 * closing : .76) +
       0.112 * resting +
       0.96 * carrying,
   )
@@ -1144,7 +1161,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       // the resting palm can flip as the wrist passes a half turn.
       const guide = frame(fore, Y)
       palm.slerp(guide, flex(brace, 0, .62)).slerp(lineFrame, flex(brace, .32, 1))
-    } else palm.slerp(lineFrame, flex(brace, .28, 1))
+    } else palm.slerp(lineFrame, flex(brace, catching ? .08 : .28, 1))
   }
   // Let the wrist settle through the first catch. The shoulder can
   // still be rotating after the whole-body pivot has finished.
@@ -1197,7 +1214,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const skim = s < 0 && !pool && !p.safety ? Math.max(pulse(p.drift, 0, 0.16, 0.22, 0.58),
     p.duck ? .38 * pulse(p.duck.time, .088, .19, .24, .41) : 0) : 0
   const scoop = p.trim * (0.5 + 0.5 * sin(p.phi - 0.54))
-  const ropeGrip = p.pull && !p.reverse ? Math.max(hold, brace) : hold
+  const ropeGrip = Math.max(hold, retained, catching ? flex(brace, .90, 1) : p.pull && !p.reverse ? brace : 0)
   fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers

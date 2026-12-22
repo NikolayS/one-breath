@@ -860,7 +860,7 @@ export class Dive {
       const hands = this.code === 'FIM' ? 2 : 1
       this.catchCycle = Math.ceil(this.cycle * hands) / hands
     }
-    this.v = this.earlyTurn ? Math.min(0, this.v) : this.tag && this.finnedDepth ? 0 : -.62
+    this.v = this.earlyTurn ? Math.min(0, this.v) : this.tag && (this.finnedDepth || this.code === 'FIM') ? 0 : -.62
     this.ears = this.stress = 0
   }
   surface() {
@@ -1368,6 +1368,15 @@ export class Dive {
       const push = (s: number) => smooth((s - catchAt) / duration)
       const transfer = push(age) - push(age - dt)
       dv = dv * smooth((age - catchAt - .1) / (duration - .15)) - .74 * transfer / dt
+    }
+    if (this.up && this.tag && this.code === 'FIM' && dt > 0) {
+      // The planted hand holds the line while the hips swing under it.
+      // Transfer that load to upward motion as the shoulders unwind.
+      const pivot = this.t - this.turnAt
+      if (pivot < 1.36 + dt) {
+        const impulse = (t: number) => smooth((t - .72) / .64)
+        dv = dv * impulse(pivot) - .62 * (impulse(pivot) - impulse(pivot - dt)) / dt
+      }
     }
     if (this.up && this.tag && this.finnedDepth) {
       const pivot = this.t - this.turnAt
