@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
-import { Dive, linePull, pinchAmount } from '../src/engine.ts'
+import { Dive, linePull, pinchAmount, pullContact } from '../src/engine.ts'
+import { strokeSound } from '../src/sound.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film, inspect } from '../src/film.ts'
 import { sites } from '../src/world.ts'
@@ -318,6 +319,93 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
   console.log('FIM closed hand · nearest skin to line centre (mm)', (closest * 1000).toFixed(1))
   assert(closest > .010 && closest < .013, 'Fingers cut through or floated off the line')
 }
+
+// The last draw lands at a different depth for each target. Check a
+// loaded grip against the actual bent line as the body moves to the float.
+let checked = 0, largest = 0
+const fastest = [0, 0]
+for (const site of [sites[1], sites[2]]) for (const target of [10, 15, 20, 25, 30, 35, 40, 45, 50]) {
+  const dive = new Dive({ code: 'FIM', target, site, assist: true })
+  const lastTip: ReturnType<typeof V>[] = []
+  const control = strokeControl(dive)
+  dive.start()
+  for (let i = 0; i < 150 * 90 && !dive.finished && dive.phase !== 'protocol'; i++) {
+    if (dive.fillDue) dive.chargeFill()
+    if (dive.phase === 'plate') dive.turn()
+    // Vary the descent so the last stroke falls on different shoulders.
+    control.tick(dive, 1 / 90, site.id === 2 || dive.up || dive.d < 17 || dive.v < .41)
+    if (!dive.up || dive.d > 4.6) continue
+    if (dive.lineReleased) assert.equal(strokeSound(dive).flow, 0)
+    if (dive.d < 1.4) break
+    const hand = draw(dive, Math.floor(2 * dive.cycle) % 2)
+    for (const [i, arm] of w.player.arms.entries()) {
+      const tip = w.player.root.localToWorld(arm.fingers[2][2].pos.clone())
+      if (lastTip[i]) fastest[i] = Math.max(fastest[i], 90 * tip.distanceTo(lastTip[i]))
+      lastTip[i] = tip
+    }
+    const fraction = dive.cycle % .5
+    const force = linePull(dive.cycle) * dive.drive * pullContact(dive)
+    if (fraction < .104 || fraction > .20 || force < .65) continue
+    const gap = Math.hypot(hand.x - w.lineGroup.position.x, hand.z - w.lineGroup.position.z)
+    assert(gap < .012, 'Loaded an empty hand on approach to the float')
+    assert(strokeSound(dive).flow > 0)
+    largest = Math.max(largest, gap)
+    checked++
+  }
+}
+assert(checked > 50)
+for (const speed of fastest) assert(speed > 0 && speed < 5.5, 'Rushed the recovery to the float at ' + speed + ' m/s')
+console.log('FIM final catches', checked, 'maximum offset (mm)', (1000 * largest).toFixed(1),
+  'peak fingertip speeds (m/s)', fastest.map(v => v.toFixed(2)))
+
+// The last recovery can accelerate between saved samples. Test the
+// unloaded fingers too, and seek backwards through a saved release.
+let maxDrift = 0, maxFlow = 0, samples = 0
+for (const [id, target, hz] of [[1, 10, 90], [2, 20, 60], [2, 25, 60], [1, 40, 30]]) {
+  for (const held of [true, false]) {
+    const dive = new Dive({ code: 'FIM', site: sites[id], target, assist: true })
+    const control = strokeControl(dive), tape = new Film(), near = []
+    function fingers(state: Dive) {
+      draw(state, 0)
+      return w.player.arms.map(arm => w.player.root.localToWorld(arm.fingers[2][2].pos.clone()))
+    }
+    dive.start()
+    for (let n = 0; n < 160 * hz && !dive.finished && dive.phase !== 'protocol'; n++) {
+      if (dive.fillDue) dive.chargeFill()
+      if (dive.phase === 'plate') dive.turn()
+      control.tick(dive, 1 / hz, dive.up ? held || dive.d > 4.4 : dive.d < 17 || dive.v < .41)
+      tape.take(dive, dive.cycle)
+      if (dive.up && dive.d < 4.6 && dive.d > 1.35)
+        near.push({ t: dive.t, tips: fingers(dive), flow: strokeSound(dive).flow })
+    }
+    assert(near.length > 30)
+    const saved = JSON.parse(JSON.stringify(tape.frames)), replay = new Dive(dive.opts)
+    for (const frame of near.reverse()) {
+      inspect(replay, saved, frame.t)
+      const tips = fingers(replay)
+      for (const i of [0, 1]) maxDrift = Math.max(maxDrift, tips[i].distanceTo(frame.tips[i]))
+      maxFlow = Math.max(maxFlow, Math.abs(strokeSound(replay).flow - frame.flow))
+      samples++
+    }
+    // A seek from separate motor and arm tracks back to an old tape
+    // must discard the override, even if the previous load was zero.
+    const split = saved.find(row => row[20] != null && row[6] === 2)
+    assert(split)
+    inspect(replay, saved, split[0] / 1000)
+    assert.equal(replay.drive, split[20] / 100)
+    assert.equal(replay.armDrive, split[4] / 100)
+    const legacy = saved.map(row => row.slice(0, 20))
+    for (const row of legacy) row[5] = Math.round(row[5])
+    inspect(replay, legacy, split[0] / 1000)
+    assert.equal(replay.armDrive, undefined)
+    assert.equal(replay.drive, split[4] / 100)
+    assert.equal(replay.cycle, Math.round(split[5]) / 100)
+  }
+}
+assert(maxDrift < .026, 'FIM fingertips drifted during replay by ' + maxDrift)
+assert(maxFlow < .017, 'Replay left the water sound running after the pull')
+console.log('FIM final replay samples', samples, 'tip drift (mm)', (1000 * maxDrift).toFixed(1),
+  'flow difference', maxFlow.toFixed(4))
 
 // Even with Pull held at full power a recovering arm supplies no thrust.
 for (const phase of ['up', 'down']) for (const cycle of [1.29, 1.41, 1.78, 1.98]) {

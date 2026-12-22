@@ -6,7 +6,8 @@ import { Horizon } from '../src/horizon.ts'
 import { lensHeight } from '../src/wave-optics.ts'
 import { sites } from '../src/world.ts'
 import { cliff } from '../src/scene.ts'
-import { cliffRimDepth, splitCliff } from '../src/reef-light.ts'
+import { landmarks } from '../src/landmarks.ts'
+import { archRimDepth, cliffRimDepth, splitCliff } from '../src/reef-light.ts'
 
 // Match each split face to the original mesh in winding order. A
 // straddling boulder needs the sky even when its centre is deep.
@@ -19,6 +20,7 @@ for (const id of [1, 2]) for (const low of [true, false]) {
   })
   assert(formation)
   const { wall, rocks } = formation
+  const cutoff = id === 1 ? archRimDepth : cliffRimDepth
   const { position: pos, normal } = wall.geometry.attributes
   const faces = wall.geometry.index.array.slice()
   const stones = rocks.instanceMatrix.array.slice()
@@ -31,7 +33,7 @@ for (const id of [1, 2]) for (const low of [true, false]) {
   let hi = 0, lo = 0
   const p = new T.Vector3(), q = new T.Vector3()
   for (let i = 0; i < faces.length; i += 3) {
-    const high = Math.max(pos.getY(faces[i]), pos.getY(faces[i+1]), pos.getY(faces[i+2])) > -cliffRimDepth
+    const high = Math.max(pos.getY(faces[i]), pos.getY(faces[i+1]), pos.getY(faces[i+2])) > -cutoff
     for (let j = i; j < i + 3; j++) {
       if (!high) {
         assert.equal(wall.geometry.index.getX(lo++), faces[j])
@@ -48,7 +50,7 @@ for (const id of [1, 2]) for (const low of [true, false]) {
   for (let j = 0; j < stones.length; j += 16) {
     m.fromArray(stones, j)
     const span = rocks.geometry.boundingSphere.clone().applyMatrix4(m)
-    if (span.center.y + span.radius > -cliffRimDepth) fringe.getMatrixAt(hi++, actual)
+    if (span.center.y + span.radius > -cutoff) fringe.getMatrixAt(hi++, actual)
     else rocks.getMatrixAt(lo++, actual)
     assert(actual.equals(m))
   }
@@ -199,6 +201,36 @@ for (const low of [true, false]) {
   let horizon
   try {
     horizon = new Horizon(world)
+    // Look away from the visible shore. The same bearing should meet
+    // the reef at 30 m and pass through the opening at 68 m.
+    const bay = {
+      ...world, scene: new T.Scene(), dive: { site: sites[1], target: 68 },
+      sea: { u, top: { material: new T.ShaderMaterial(), position: point }, rimMaterials: [],
+        reefMaterial: () => new T.ShaderMaterial({ side: T.DoubleSide }) },
+    }
+    const skyline = new Horizon(bay)
+    const north = skyline.texture.north.value
+    const land = new T.Vector3(Math.sin(north), 0, -Math.cos(north))
+    const formation = cliff(bay)
+    assert(formation)
+    const { wall } = formation
+    landmarks(bay)
+    bay.scene.updateMatrixWorld()
+    const reef = bay.scene.getObjectByName('Arch limestone')
+    const sea = new T.Vector3(0, 0, -1).transformDirection(reef.matrixWorld)
+    assert(land.dot(sea) < -.999, 'Arch faces away from the Gulf')
+    const probe = new T.Raycaster(new T.Vector3(0, -30, 0), land.clone(), 0, 48)
+    assert(probe.intersectObject(wall).length > 0)
+    probe.ray.direction.copy(sea)
+    assert(probe.intersectObject(reef).length > 0)
+    probe.ray.origin.y = -68
+    assert.equal(probe.intersectObjects([reef, wall]).length, 0)
+    probe.ray.direction.copy(land)
+    for (const depth of [68, 74, 88]) {
+      probe.ray.origin.y = -depth
+      assert(probe.intersectObject(wall).length > 0, 'Landward wall stops in the plate shot')
+    }
+    skyline.dispose()
   } finally {
     T.TextureLoader.prototype.load = loader
   }
@@ -250,7 +282,9 @@ for (const low of [true, false]) {
   prepared.length = 0
   const render = () => {
     assert(horizon.expose(world))
+    const ceiling = world.sea.top.position.y
     horizon.render(world)
+    assert.equal(world.sea.top.position.y, ceiling, 'split shot moved the underwater ceiling')
   }
   for (let i = 0; i < 60; i++) {
     u.t.value = i / 60
@@ -287,7 +321,12 @@ for (const low of [true, false]) {
     const x = 4 * Math.cos(frame * .03), z = 1.8 * Math.sin(frame * .13)
     const distance = ((frame % 31) - 15) * .012
     const surface = (a, b) => lensHeight(world.dive.site, sea, a, b)
-    camera.position.set(x, surface(x,z) + distance, z)
+    const level = surface(x,z)
+    camera.position.set(x, level + distance, z)
+    u.t.value = -17
+    sea.origin.value.set(4, 5)
+    assert.equal(horizon.lensLevel(world.dive.site, world.player.root.position, camera.position,
+      frame * .113), level, 'seek sampled the previous wave')
     const inAir = horizon.expose(world)
     if (!inAir) wet++
     else if (horizon.dry) dry++

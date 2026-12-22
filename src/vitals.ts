@@ -66,12 +66,26 @@ export function focusLabel(haze) {
   return haze >= .54 ? 'Disoriented' : haze >= .24 ? 'Hazy' : ''
 }
 
-// Fade a single composited layer. Keep the instruments, controls and
-// broadcast feed clear. No camera shake or high-frequency flashing.
-export function showExposure(shade, d, view) {
+function opacity(shade, key: string, level: number) {
+  const value = String(Math.round(level * 80) / 80)
+  if (shade.style.getPropertyValue(key) !== value) shade.style.setProperty(key, value)
+}
+
+// A first-person game cue for the reserve meter, distinct from the
+// depth haze. Accumulated work changes slowly even during short taps.
+// Leave the sightline and HUD clear. No pulse or camera movement.
+export function showExposure(shade, d, view, motion = true) {
   const level = view === 3 ? 0 : Math.min(1, Math.max(0, (d.haze - .09) / .72))
-  const opacity = String(Math.round(level * 80) / 80)
-  if (shade.style.getPropertyValue('--haze') !== opacity) shade.style.setProperty('--haze', opacity)
+  opacity(shade, '--haze', level)
+  let dim = 0
+  if (view === 2 && motion && !d.drift && !d.pool &&
+    (d.phase === 'down' || d.phase === 'plate' || d.phase === 'up')) {
+    const spent = Math.min(1, Math.max(0, (32 - d.energy) / 32))
+    const load = Math.min(1, Math.max(0, (d.load - .25) / .65))
+    const wet = Math.min(1, d.d / 1.3, d.t / 2)
+    dim = (.78 * spent * spent * (3 - 2 * spent) + .22 * load * load) * wet
+  }
+  opacity(shade, '--effort', dim)
 }
 
 export function updateVitals(d, dt, effort) {

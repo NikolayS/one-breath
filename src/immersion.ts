@@ -1,4 +1,4 @@
-import { clamp, smooth, type Dive } from './engine.ts'
+import { clamp, smooth, pullContact, type Dive } from './engine.ts'
 
 // How hard this catch has to work. A slow start or a backslide puts
 // more weight through the hand than a stroke with lift and speed to spare.
@@ -12,6 +12,6 @@ export function catchDemand(d: Dive) {
 }
 
 export function gripWeight(d: Dive, side: number, brace: number, pinch: number) {
-  return d.drive * smooth((d.d - .65) / 1.65) * (1 - smooth(d.freefall || 0)) *
+  return pullContact(d) * d.drive * smooth((d.d - .65) / 1.65) * (1 - smooth(d.freefall || 0)) *
     (1 - brace) * (side === d.pinchSide ? 1 - pinch : 1)
 }

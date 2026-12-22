@@ -5,17 +5,24 @@
 import assert from 'node:assert/strict'
 import { Matrix4 } from 'three'
 import { Dive } from '../src/engine.ts'
+import { breathProfile } from '../src/breath.ts'
 import { demo, timeline } from '../src/film.ts'
+import { strokeControl } from '../src/glide.ts'
+import { strokeSound } from '../src/sound.ts'
 import { V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
+import { probePalm, tubeClearance } from './buoy-contact.ts'
 import { skin } from './skin.ts'
 
-const cases: [string, number, number][] = [
+const cases: [string, number, number, number?][] = [
   ...['CWT', 'CWTB', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA'].map((code): [string, number, number] => [code, 2, 30]),
   ['CWTB', 30, 15],
   ['CWT', 31, 10],
   ['CNF', 70, 10],
+  ['FIM', 2, 35, 2],
+  ['CNF', 1, 30, 3],
+  ['CWTB', 70, 10, 4],
 ]
 const args = process.argv.slice(2)
 for (const code of args) assert(cases.some(([name]) => code === name), 'No ascent fixture for ' + code)
@@ -24,16 +31,14 @@ const point = V()
 const inverse = new Matrix4()
 const pose = new Matrix4()
 const mm = (gap) => (gap * 1000).toFixed(1)
-// Signed distance to the nylon, in the pitching float's own coordinates.
-function clearance(p) {
-  return Math.hypot(Math.hypot(p.x, p.z) - 0.465, p.y - 0.014) - 0.154
-}
 const failures = []
-for (const [code, id, target] of cases) {
+for (const [code, id, target, buoyModel = 0] of cases) {
   if (args.length && !args.includes(code)) continue
-  const w = cameraScene(0)
-  const d = (w.dive = new Dive({ code, site: sites[id], target }))
-  const movie = timeline(demo(code, id, target, {}))
+  const perks = { buoyModel }
+  const w = cameraScene(0, perks)
+  const d = (w.dive = new Dive({ code, site: sites[id], target, perks }))
+  const clearance = tubeClearance(d.gear)
+  const movie = timeline(demo(code, id, target, perks))
   assert(movie.hasSurface, 'Missing recovery phase for ' + code)
   const { root, suit } = w.player
   const { joints } = suit.mesh.geometry.attributes
@@ -41,6 +46,8 @@ for (const [code, id, target] of cases) {
   const vertices = new Float32Array(3 * names.length)
   const lead = w.cord.geometry.attributes.position
   const nearest = new Map()
+  const support = w.player.arms[0]
+  let reaching = 0, raised = 0, bend = 0
   function record(part, gap, time) {
     const key = part.includes('Hand') ? 'hand' : part === 'Head' ? 'head' : part === 'lead' ? 'lead' : 'body'
     if (gap < (nearest.get(key)?.gap ?? Infinity)) nearest.set(key, { part, gap, time })
@@ -50,6 +57,14 @@ for (const [code, id, target] of cases) {
     movie.sample(d, t)
     w.time = t - movie.start
     w.render(0)
+    if (frame < 0 && d.d >= .9 && d.d <= 1.23) {
+      // A vertical open palm here reads as a wave. The fingers should
+      // lead out toward the tube without folding back at the wrist.
+      const along = support.fingers[2][2].pos.clone().sub(support.c).normalize()
+      bend = Math.max(bend, along.angleTo(support.c.clone().sub(support.b)))
+      raised = Math.max(raised, along.applyQuaternion(root.quaternion).y)
+      reaching++
+    }
     w.buoy.updateWorldMatrix(true, false)
     inverse.copy(w.buoy.matrixWorld).invert()
     pose.multiplyMatrices(inverse, root.matrixWorld)
@@ -66,7 +81,9 @@ for (const [code, id, target] of cases) {
       }
     }
   }
-  const label = code + ' ' + sites[id].name + ' ' + target + 'm'
+  const label = code + ' ' + sites[id].name + ' ' + target + 'm · buoy ' + buoyModel
+  assert(reaching >= 6 && raised < .82 && bend < .78,
+    label + ' last reach ' + [reaching, raised, bend].join('/'))
   const report = []
   for (const key of ['head', 'hand', 'body', 'lead']) {
     const hit = nearest.get(key)
@@ -80,3 +97,71 @@ for (const [code, id, target] of cases) {
   console.log(label + ' · ' + report.join(' · '))
 }
 assert.equal(failures.length, 0, 'Buoy penetrations relative to surfacing\n' + failures.join('\n'))
+
+// The demos glide home. Holding Pull or starting another stroke just
+// before the surface used to close a fist in empty water. An active CNF
+// finish can also bring the wrist in under the buoy at a different angle.
+for (const code of ['FIM', 'CNF']) for (const restart of [false, true]) {
+  if (args.length && !args.includes(code)) continue
+  const w = cameraScene(0)
+  const id = code === 'FIM' ? 1 : 2
+  const d = w.dive = new Dive({ code, site: sites[id], target: id === 1 ? 30 : 35, assist: true })
+  const control = strokeControl(d), gap = probePalm(w), arm = w.player.arms[0]
+  let frames = 0, peak = 0, nearest = Infinity
+  d.start()
+  for (let i = 0; i < 150 * 90 && !d.finished && d.phase !== 'protocol'; i++) {
+    if (d.fillDue) d.chargeFill()
+    if (d.ears > .71 || d.check > 1) d.equalize()
+    if (d.phase === 'plate') d.turn()
+    const press = d.up ? !restart || !d.finalGlide || d.v > -.14 || d.d < 2.9 : d.d < 17 || d.v < .41
+    control.tick(d, 1 / 90, press)
+    if (!d.up || d.d > 1.65) continue
+    w.time = d.t
+    w.render(0)
+    const fingers = arm.fingers[2][2].pos.clone().sub(arm.c)
+    if (code === 'FIM') assert.equal(strokeSound(d).flow, 0, 'rope wash after the hand leaves the line')
+    peak = Math.max(peak, fingers.angleTo(arm.c.clone().sub(arm.b)))
+    nearest = Math.min(nearest, gap())
+    frames++
+  }
+  assert(d.phase === 'protocol' && frames > 60 && peak < .8 && nearest > -.001,
+    [code, restart ? 'restart' : 'hold', frames, peak, mm(nearest)].join(' '))
+}
+
+// Releasing the button, holding it or tapping it after the last real
+// catch must produce the same trajectory, cost, glide credit and result.
+function coast(hz: number, input: 'release' | 'hold' | 'tap', rig: 'stock' | 'heavy' | 'early' | 'low') {
+  const d = new Dive({ code: 'FIM', site: sites[2], target: 15, assist: true,
+    ...(rig === 'heavy' && { breath: breathProfile(5.4, 0), perks: { suitMm: 1, beltKg: 5, neoprene: -2 } }) })
+  const control = strokeControl(d)
+  let cost: number, work: number, reserve: number
+  const speeds: number[] = []
+  d.start()
+  for (let i = 0; i < 80 * hz && !d.finished && d.phase !== 'protocol'; i++) {
+    if (d.phase === 'plate' || (rig === 'early' && d.phase === 'down' && !d.braking && d.d >= 1.6)) d.turn()
+    if (d.lineReleased) {
+      if (!speeds.length) {
+        if (rig === 'low') d.energy = .09
+        cost = d.strokeCost
+        work = d.workSeconds
+        reserve = d.energy
+      }
+      if (input === 'tap' && speeds.length % 3 === 0) control.press(d)
+      assert.equal(control.until, 0, 'queued a draw after releasing the line')
+      assert.equal(strokeSound(d).flow, 0)
+      speeds.push(d.v)
+    } else assert(!speeds.length, 'reconnected with the cable while reaching for the float')
+    control.tick(d, 1 / hz, !speeds.length || input === 'hold')
+  }
+  assert(speeds.length > 2 && d.energy < reserve)
+  assert.equal(d.strokeCost, cost, 'spent reserve on an empty grip')
+  assert.equal(d.workSeconds, work, 'stroke cost continued after release')
+  if (rig === 'low') assert(d.blackout && !d.intervention)
+  else if (rig === 'heavy') assert(d.intervention && !d.blackout && d.failurePhase === 'up')
+  else assert(d.phase === 'protocol' && d.tag === (rig !== 'early'))
+  return { speeds, energy: d.energy, glide: control.result(d) }
+}
+for (const hz of [30, 60, 120]) for (const rig of ['stock', 'early', 'heavy', 'low'] as const) {
+  const passive = coast(hz, 'release', rig)
+  for (const input of ['hold', 'tap'] as const) assert.deepEqual(coast(hz, input, rig), passive)
+}

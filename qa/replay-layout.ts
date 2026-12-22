@@ -1,0 +1,79 @@
+// Optional browser check on the built game. The network is blocked and
+// assets come from docs/ so a stale preview server cannot affect the test.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { resolve, sep } from 'node:path'
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
+const origin = 'http://127.0.0.1:5091'
+const root = resolve(import.meta.dir, '../docs')
+const browser = await chromium.launch({
+  headless: true, executablePath: process.env.CHROME_BIN,
+  args: ['--mute-audio', '--disable-speech-api', '--disable-audio-output', '--disable-audio-input',
+    '--disable-background-networking', '--enable-unsafe-swiftshader'],
+})
+try {
+  const context = await browser.newContext({
+    viewport: { width: 884, height: 455 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+  })
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url())
+    const file = resolve(root, url.pathname === '/' ? 'index.html' : '.' + decodeURIComponent(url.pathname))
+    if (url.origin !== origin || !file.startsWith(root + sep)) return route.abort()
+    return route.fulfill({ path: file })
+  })
+  const page = await context.newPage()
+  page.setDefaultTimeout(45000)
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(origin + '/?silent=1#ascent?site=0&code=CWT&target=80&system=AIDA')
+  const turn = page.locator('#keyframe')
+  await turn.click()
+  await page.waitForFunction(() => document.querySelector('#readout')?.textContent.startsWith('80.0 m'))
+  // Use the widest speed label. Ensure a tap on Turn still lands on
+  // that button and no control sits in the centre over the bottom plate.
+  for (let i = 0; i < 5; i++) await page.locator('#filmSpeed').click()
+  assert.equal(await page.locator('#filmSpeed').textContent(), '0.25×')
+  for (const broadcast of [false, true]) {
+    if (broadcast) await page.locator('.film .broadcastSwitch').click()
+    for (const [width, height] of [[884,455], [568,320], [667,375], [844,390], [1024,648], [390,709]]) {
+      await page.setViewportSize({ width, height })
+      await turn.click()
+      const problem = await page.locator('.scrub').evaluate((bar: HTMLElement) => {
+        const box = bar.getBoundingClientRect()
+        if (box.left < 0 || box.right > innerWidth || box.bottom > innerHeight || bar.scrollWidth > bar.clientWidth)
+          return 'controls overflow'
+        if (innerWidth > innerHeight && box.left < innerWidth * .59 && box.right > innerWidth * .43)
+          return 'controls cover the line'
+        for (const item of bar.querySelectorAll('button,input')) {
+          const r = item.getBoundingClientRect()
+          if (!r.width) continue
+          if (!item.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)))
+            return 'blocked ' + (item.id || item.className)
+        }
+        return ''
+      })
+      assert.equal(problem, '', [width, height, broadcast ? 'broadcast' : 'orbit', problem].join(' '))
+    }
+    await page.locator('#surfaceAt').click()
+    await page.waitForFunction(() => document.querySelector('#readout')?.textContent.includes('Surface'))
+  }
+  // At quarter speed the longer Midpoint label used to push the
+  // surface button past the right border in the lane camera.
+  await page.setViewportSize({ width: 568, height: 320 })
+  await page.goto(origin + '/?silent=1&pool=1#preview-4')
+  await turn.click()
+  assert.equal(await turn.textContent(), 'Midpoint')
+  for (let i = 0; i < 5; i++) await page.locator('#filmSpeed').click()
+  for (const broadcast of [false, true]) {
+    if (broadcast) await page.locator('.film .broadcastSwitch').click()
+    assert(await page.locator('.scrub').evaluate((bar: HTMLElement) =>
+      bar.scrollWidth <= bar.clientWidth && bar.getBoundingClientRect().top > innerHeight * .63))
+    await page.locator('#surfaceAt').click()
+    await turn.click()
+  }
+  assert.deepEqual(errors, [])
+  console.log('Replay controls · six viewports, orbit and broadcast, quarter speed, turn, surface and pool midpoint')
+} finally {
+  await browser.close()
+}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { Athlete } from '../src/diver.ts'
 import { ArchSwim, ArchView, archFov, confine, discoverArch } from '../src/arch-swim.ts'
-import { archReef, archSpan, section } from '../src/arch.ts'
+import { archReef, archRimDepth, archSpan, section } from '../src/arch.ts'
 import { randGen, V } from '../src/ocean.ts'
 
 const { near, far } = archSpan
@@ -196,12 +196,28 @@ for (const low of [false, true]) {
     assert.equal(mesh.material.fragmentShader.includes('openRay('), optical)
     const y = (k: number) => position.getY(index.getX(k))
     for (let j = 0; j < index.count; j += 3) {
-      assert.equal(Math.max(y(j), y(j + 1), y(j + 2)) > -.97, optical)
+      assert.equal(Math.max(y(j), y(j + 1), y(j + 2)) > -archRimDepth, optical)
       triangles++
     }
   }
-  assert.equal(triangles, low ? 22800 + 5120 : 65856 + 18144)
+  assert.equal(triangles, low ? 22800 + 3328 : 65856 + 10976)
+  assert(rim.geometry.index.count / 3 <= (low ? 2285 : 7397), 'Exceeds previous sky-lookup budget')
   assert(rim.geometry.index.count / 3 < .10 * triangles)
+  // Looking down at the saddle from inside the hole, the upper face
+  // of the arch used to cut through the rock in the middle of the slot.
+  const probe = new T.Raycaster(V(), V(0, -1, 0), 0, 12)
+  let overlap = 0
+  for (let z = 12; z <= 14; z += .25) for (let x = -2; x <= 2; x += .5) {
+    probe.ray.origin.set(x, .01, -z)
+    const [cap] = probe.intersectObject(saddle)
+    const [wall] = probe.intersectObject(rock)
+    assert(cap, 'Open seam in the centre of the saddle')
+    if (wall) {
+      assert(wall.distance > cap.distance + .25, 'The folded cliff crosses the saddle')
+      overlap++
+    }
+  }
+  assert(overlap >= 40)
   // Beyond the outer mouth, the skirt used to wrap around the
   // swimmer and occlude the open water with a dark vertical strip.
   assert(new T.Box3().setFromObject(rock, true).min.z > -far - 23)
@@ -238,7 +254,7 @@ for (const low of [false, true]) {
       const p = shape.geometry.attributes.position
       for (let j = 0; j < p.count; j++) {
         point.fromBufferAttribute(p, j).applyMatrix4(matrix)
-        assert(point.y <= -.97, 'reef growth needs the surface shader')
+        assert(point.y <= -archRimDepth, 'reef growth needs the surface shader')
         assert.ok(confine(point, 0.22) > 1, 'reef growth inside camera envelope')
       }
       samples++

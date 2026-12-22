@@ -219,9 +219,156 @@ The old animation applied nearly the same displacement to both spans for every c
 
 All 70 Bun suites, type checking, the production build, bundle parity and the 115-asset offline check passed. A muted 390 × 800 run followed the [10 m Angelita link](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10) from preparation into the first two pulls. The prior release `6baa95f` matched the game and guide HTML, CSS and scripts on GitHub Pages.
 
-### Next checks
+### 10:37 Pacific · Reviewing the turn in landscape
 
-1. Keep the hand and plate clear of the replay controls at 884 × 455. Check an [80 m turn at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA). Review whether feedback sends the player to a meaningful moment in their own dive.
-2. Inspect seams, sky and apparent distances at La Jolla and Dahab. Check how the underwater scenery lines up with the land above, including the jungle basins.
-3. Revisit the transition to freefall and the way effort reads in first person and broadcast. Review actual frames with the instruments hidden. Compare clear and depleted returns. Inspect the straight upper edge of the reef on the way back to the buoy at Dahab.
-4. Recheck repeated dives, performance and release parity. The current browser tests are muted desktop Chromium with simulated viewports. Physical iPhone performance and listening quality remain unverified.
+The 80 m Dean’s replay previously hid the tag behind a full-width control bar at 884 × 455. The controls now sit at lower left, or lower right in broadcast to leave room for the scoreboard. The position slider is shorter in this layout. Portrait, technique comparison and taller displays keep the existing timeline.
+
+* Inspected the actual CWT and FIM turn, pivot and return to the surface in muted Chromium. In the default 884 × 455 view the panel ends at x = 340 px and the plate starts near x = 462 px.
+* Independent review flagged the longer pool label at 568 × 320. At quarter speed, “Midpoint” pushed the controls 6 px beyond the broadcast panel. Pool replays now have a low horizontal timeline, with no overflow and the fins visible in both views.
+* Run `bun qa/replay-layout.ts` after building with Playwright available. It passed five landscape sizes from 568 × 320 to 1024 × 648 and a 390 × 709 portrait screen. It checks the central view, clipping and tap targets, including the widest speed label, the turn, the surface and the pool midpoint.
+* All 70 Bun suites, TypeScript checks, production build, bundle parity and the 115-asset offline check passed. The FIM release `56cc1e5` matched the game and guide HTML, styles and scripts on GitHub Pages.
+
+### 10:57 Pacific · Replaying the difference between two dives
+
+A training white card can now show both recordings at the same five metres of descent or ascent, or at the turn. Each button shows the time and reserve spent in that section. A comparison uses the same site, discipline, target, rules, assistance, water temperature and performance-related equipment. Opening a recording and closing it returns to the same result or [logbook](https://nikolays.github.io/one-breath/#logbook) entry. A change in the simulated cost does not establish why it happened.
+
+* The [debrief tests](qa/debrief.ts) cover different starting reserves, a slip back while descending, skipped samples, a costlier ascent, a delayed turn, a missing film and changes in gear. The first run missed a metre between the final descent frame and the tag. Both phase boundaries now count when interpolating the crossings.
+* Independent review compared 12 pairs across the four depth disciplines. It also found a descent cue that could open on an ascent glide. The cue now stays on the correct leg, a credit bonus no longer rules out a match and the depth label clears on seeking outside the section.
+* In a muted Chromium logbook with three test recordings, the two 35 m Angelita FIM ascents covered 14 → 9 m in 8.1 and 9.9 seconds and used 1.8 and 2.3 reserve points. Checked both jumps, seeking, returning and an early turn at 7.2 m on 390 × 709, 884 × 455 and 320 × 580 screens. The six-size layout test passed.
+* Sampled those two full films forwards and backwards at 15 Hz. The tracked hand, line position and water mix matched across all 2,730 frames. Both hands changed the mix and neither triggered a fin splash. This checks control signals without playing sound. Live alternating catches in [the grip test](qa/pulls.ts) showed 1.86 mm maximum slip and 1.39 mm replay drift.
+* All 70 Bun suites, TypeScript checks, production build, bundle parity and the 115-asset offline check passed. The previous release `99524fe` matched both site indexes, styles and scripts on GitHub Pages.
+
+### 11:14 Pacific · The Dahab reef at the end of a dive
+
+The paired replay release `e6d5d6c` matches the published game and field guide, including both stylesheets and scripts. The new [Crest view](qa/critique.html?site=1&code=FIM&target=30&mode=Crest) in the development build freezes the final approach 1.1 seconds before surfacing and rotates around the diver in 45° steps. The review tool now has a graphics selector.
+
+* Reproduced the flat ledge in [the visual review](qa/browser/critique.ts) using Escort, site 1, FIM, 30 m, frame 8. It also shows up in Rise, 1.05 seconds before surfacing. Hiding the arch group removed the ledge and left the landward bank intact. Isolating the saddle, arch limestone and refracting rim exposed the hard edge of the rim where both surfaces meet.
+* Expanding the refracting band alone would have put 14.5% of triangles on the expensive path. Sampling an extra background in the submerged material added 2–3 ms in a trial. The final [reef](src/arch.ts) keeps the dense rows on the two steep sides and spaces them out on the shelf. The top 3.5 m blend into the refracted sky along an irregular boundary. The number of triangles using that shader fell from 7,397 to 6,209 of 76,832 in Balanced and from 2,285 to 2,016 of 26,128 in Low.
+* Independent review found a dark rectangular cut in the channel floor. Ray tests showed folded triangles facing opposite directions within a few centimetres of the saddle. The wall now rolls underneath the crest. The [regression](qa/arch.ts) casts through the join and checks that it stays covered. Sampled minimum clearances were 38 cm in Balanced and 39 cm in Low. The second review found the slit and projecting slab gone. A peripheral transition on the left at 135° still looks angular.
+* Compared the waterline, shallow orbit, upward view and the deep arch exit in isolated muted Chromium. At 800 × 450 in daylight and 390 × 679 in Low at dusk, the 0° and 360° captures were byte-identical. Also checked the camera light at night. All 70 Bun suites, TypeScript, production build, bundle parity and the 115-asset offline check passed.
+
+Two paired runs at 334 × 564 in SwiftShader alternated the previous and new reefs in a shared renderer. Each number is a median in ms from eight samples with GPU readback. The waterline held steady. The view at seven seconds still costs 3–4 ms more, despite fewer triangles. Check that angle again in the final performance pass.
+
+| Scene | Run 1, previous → new | Run 2, previous → new |
+| --- | ---: | ---: |
+| Entry at 0.87 s | 69.1 → 68.7 | 67.6 → 68.2 |
+| Just below at 1.73 s | 73.2 → 71.2 | 74.8 → 71.6 |
+| Descent at 7 s | 65.0 → 69.0 | 66.2 → 69.2 |
+| Final approach | 61.8 → 62.9 | 62.0 → 62.3 |
+| View into the saddle | 78.8 → 75.1 | 79.4 → 75.9 |
+
+### 11:31 Pacific · The last reach onto the buoy
+
+The previous reef release `ad25a50` matched the published game and guide. For this pass, the clearest comparison is the [Angelita FIM finish](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=35) with Dahab at 30 m. Inspect the last 1.5 seconds before the protocol.
+
+* The supporting elbow now drops as the fingers travel around the tube. The other elbow relaxes into a scull. On the final approach, the hand, rope and water sound share the [same release](src/immersion.ts). Holding Pull previously made a fist even when the hand could no longer reach the line. The simulated pull sound is a change in the surrounding water noise. No audio played during testing.
+* The first independent review found the escort behind the wrist and the fingers off the left edge on a phone. The escort now waits a little farther out before closing in. Portrait framing widens by 5° through the landing and follows the face again for the signals. At contact on a 390 × 679 viewport the outer fingertip moved from 80 px outside to about 21 px inside. The second review confirmed both changes. A momentary overlap remains when the escort rises behind the float.
+* The [finish checks](qa/finish.ts) now measure the projected forearm against the safety diver and keep the supporting fingers in frame at contact. Checked 5,064 AIDA and CMAS frames and 1,223 paired ascent frames. A 90 Hz sweep over seven disciplines, four covers and seven site/depth combinations found no palm penetration. The highest finger direction in the 0.90–1.23 m interval was 0.73 on the vertical axis, down from a nearly upright 0.97 in the original FIM scene.
+* Repeated 192 live simulation finishes with a coast, continued effort or a late restart. The first run exposed 4.3 mm of clipping in an active 35 m CNF ascent and a wrist bend over 69° in FIM. The revised path cleared every cover and the largest bend inside 1.4 m was 36.1°. [Rise](qa/rise.ts) now checks powered finishes in addition to the glide demonstrations. Rechecked the final frames in isolated muted Chromium in both orientations.
+
+* TypeScript, the production build, bundle comparison, all 70 Bun suites and the offline package with 115 assets passed on game build `5216ef1d0d5efa94`.
+
+### 11:47 Pacific · Following the hood out of the water
+
+The previous finish release `88d0826` matched the published game and guide. At Dahab, the [returning diver's](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=30) hood still hit a flat ceiling when the crown was 14 cm above still water and the lens was 9 cm below it. The effect lasted several frames.
+
+* The [camera](src/scene.ts) now follows the rising hood against the wave at the lens. The submerged ceiling moves with the swell at the float. The camera hands back to the ordinary orbit for the protocol. Pools and first person keep their own paths.
+* In 768 measured returns at 90 Hz, 524 previously put a hood vertex more than 2 mm through the ceiling in a fully submerged frame. The revised count was zero. All 768 crossed the surface once, with 57–69 mm of hood above the local swell on the first air frame. This covered four disciplines, six sites, four wave phases, four camera configurations and two screen shapes. The largest angular change stayed at 2.55° per 90 Hz frame. Peak vertical camera speed rose from 4.35 to 5.21 m/s in the stress test. Check the feel of the portrait chase view on a phone.
+* An independent reviewer noticed a stripe of opaque reflection between the head and legs at La Jolla Shores. The [film on the lens](src/horizon.ts) now transmits some of the nearby silhouette using the existing colour sample. This adds no render pass or texture lookup. The reviewer confirmed continuity in La Jolla, Angelita and Dahab. A thin ripple remains at the lower edge. Reviewed entry and return frames in isolated muted Chromium, in portrait and landscape.
+* Added checks for the [skinned hood and lens timing](qa/emergence.ts), [seeking to a new wave and restoring the ceiling](qa/visibility.ts). The 28 camera approaches and 5,064 finish frames passed. All 70 Bun suites, TypeScript, production build and bundle comparison passed for `a1b3f171b93157a2`, with 115 assets in the offline package.
+
+### 12:03 Pacific · The last free immersion pull
+
+The previous waterline release `54f9af5` matched the published game and guide. In [Angelita at 15 m](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=15), holding Pull could still drive the avatar and add a water sound after the hand had left the rope. Independent review measured 71 cm of daylight between the grip and cable with more than half the pull force remaining.
+
+* [The swimmer](src/scene.ts) now stays under the final catch longer. The [simulation](src/engine.ts), cable deflection and underwater sound unload together as the hand opens. The Pull control disappears until the protocol, and the prompt distinguishes lift from momentum. A glide still spends time and reserve. Losing momentum under negative lift after release brings the safety team in. A stalled swimmer still on the rope retains the existing grace period.
+* [Final grip checks](qa/pulls.ts) measured 185 loaded frames across nine targets, with the grip centre within 4.4 mm of the moving line. Independent review also caught a rushed recovery when the trailing hand came forward. It now goes directly toward the float. In the two flagged cases, the reviewer's peak fingertip speeds fell from 7.81 to 4.68 m/s and from 7.90 to 5.01 m/s. All 96 combinations of finish inputs, venues, depths and covers cleared the float. The other arm still moves quickly past the mask on the 25 m return.
+* In the first 972 matched simulations, the original engine charged extra work on 864 of the 924 returns that reached the release. After the change, 924 reference and 972 small-lung returns reached release. Holding and letting go then gave identical outcomes and no added stroke cost. The most negative setups led to 16 and 75 interventions respectively after release. These are game stress cases, including out-of-menu depth and equipment combinations. [Permanent coverage](qa/rise.ts) compares every velocity sample, remaining energy and glide credit for taps, held input and release at 30, 60 and 120 Hz, including early turns and depletion.
+* Reviewed held finishes in both orientations in isolated muted Chromium. Checks for the pull sound use the simulated gain and timing. No audio played.
+* A live-input 10 m Angelita dive on the local build showed the release prompt and hid Pull at 2.3 m. It earned a white card in 20.5 s with 35% reserve. The 844 × 390 result and glide replay controls fit, and returning to the buoy showed 55% reserve with the rest clock running. The software renderer is useful for layout checks only. All 70 Bun suites, TypeScript, bundle comparison and the 115-asset offline check passed for game build `fd35ce68a1b7c264`.
+
+### 12:17 Pacific · Where the headlands meet the water
+
+The previous free immersion release `409dc30` matched the published game and guide. On the left of [Lighthouse Bay](https://nikolays.github.io/one-breath/#surface-9?code=FIM&target=10), the photographed sea climbed uphill across a flat horizon. At [the Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=30), the hills on the far shore faded out before reaching the tip of the cape.
+
+* Matched three [shore profiles](src/horizon.ts) to the source image and aligned the far coast to the water. In the 390 × 679 Lighthouse view looking −75°, the middle 80% of waterline samples occupied rows 394–410 before and 411–414 after. At +92°, the near cape now overlaps the far shore. The shore is an artistic reconstruction.
+* Independent review caught a slit in a blue hillside on the first revision. The sky cutout now preserves the darker ridge. The reviewer confirmed the repair in both directions at Lighthouse and at Sharm El Sheikh. At [La Jolla Shores](https://nikolays.github.io/one-breath/#swim-31), the [low cloud layer](src/pacific.ts) now varies with elevation. Checked the open sea and the Cove in muted Chromium. No new textures, draws or noise samples.
+* Added daylight checks to [Joins](qa/browser/critique.ts) at −75° and +92°. Both failed against the previous shader. The new build passed five portrait and landscape sweeps across Low, Balanced and High. The checks look for the two specific gaps. Review other angles and lighting by eye.
+* All 70 Bun suites, type checking, production build, bundle comparison and the 115-asset offline check passed for game build `b5ce97617a1da20b`.
+
+### 12:42 Pacific · The Dahab opening and the turn
+
+Matched the previous release `f4ecbcc` to all six live game and guide files. In the [Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=68), the exit used to point about 82° away from the middle of the beach. The [wall, rim and opening](src/reef-light.ts) now use a common bearing, with the opening opposite the shore. This is an artistic reconstruction. The [geometry check](qa/visibility.ts) casts rays into the actual Low and Balanced meshes to distinguish the wall at 30 m from the opening at 68 m.
+
+* The triangular stripe on the left was a change of light at the junction of the two walls. Matched their shallow cutoff, attenuation and fog. No additional texture samples or draws. The normal mesh sends 2,424 cliff triangles through the detailed rim shader, down from 3,629. This is a geometry count, not a device timing.
+* Independent review flagged an apparent plate collision. The monofin was clear, but the inside bifin really did enter the plate during the departure from 65 m. The hips now travel farther out as the knees unfold. In a 120 Hz sweep of 14 depths per fin type, the closest sampled blade vertices stayed 118 mm clear with bifins and 158 mm with a monofin. Five more depths per type with a seven-second delay stayed at least 110 mm clear over nine seconds. These samples cannot rule out every possible contact.
+* Added [plate clearance checks](qa/emergence.ts) for the deep turns. Checked the new orbit, beach, hand on the buoy and the three ascent silhouettes in muted 390 × 679 and 800 × 450 Chromium. The second review confirmed a visible gap under both blades and a clearer FIM silhouette. Part of the float lettering remains out of frame in portrait.
+* Type checking, production build, bundle comparison, offline check and 70 Bun suites passed for `b93c8ae5d8b0e259`, including 6,318 unobstructed camera samples.
+
+### 12:58 Pacific · Following the ascent on Diveye
+
+The previous release `60820c3` matched all six deployed game and guide files. In the [80 m Dean’s return](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA) the broadcast camera looked straight down the swimmer’s return lane. The line disappeared behind the head, trunk and blade. The [pilot](src/broadcast.ts) now films outdoor CWT and CWTB from across the line, tightens the shot over the plate and opens the frame towards the arriving safety diver. The escort and both cameras use the same meeting depth after an early turn.
+
+* Independent review caught a foreshortened turn, the bottom edge of the wall behind the 68 m plate, and a late cut at the surface. The revised turn shows the hands, knees and blade. The [landward wall](src/scene.ts) extends below the camera’s field of view with the same number of triangles. A [ray check](qa/visibility.ts) covers the wall at 68, 74 and 88 m. Its first run exposed a shared direction vector in the test. It now keeps the shore and offshore directions separate.
+* An initial test of the new camera path found boulders between the lens and its target in 20 site and quality combinations. Capped the approach to one-sided cliffs and checked 64,860 camera positions across multiple depths in Low and Balanced. No further intersections along the sampled sightlines. Reviewed West Bay and Sharm El Sheikh in muted landscape and portrait Chromium.
+* The submerged view stayed on screen with the mask above the waves for 183–233 ms in seven returns. Cutting on the hood’s actual height removed that interval in all seven 120 Hz tests. The reviewer confirmed that the new cut catches the hood emerging without losing the swimmer. The rope still briefly crosses the escort as the swimmers close on the float. The pivot can project a blade across the rope for a few frames.
+* [Broadcast checks](qa/broadcast.ts) covered 101,054 frames. With both types of fins at Dean’s, outside the turn and final reach, the line and centre of the athlete’s head or hips stayed at least 7.4% of frame height apart horizontally. Between 18 and 3 m the two swimmers’ hips stayed at least 19% apart. Type checking, build, bundle comparison, 115-asset offline check and 70 Bun suites passed on game build `8f33d6accf7af517`.
+
+### 13:16 Pacific · Reading speed and effort through the mask
+
+The last release `647bf3f` matched all six deployed game and guide files. On the [80 m descent at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA), the hands fall away and the view used to look almost stationary. In first person, the existing particle budget now includes nearby suspended grains. Their apparent motion follows the lens through the water. The [rope](src/ocean.ts) has a woven pattern and a tracer that repeats at a fixed distance at every target depth.
+
+* Under heavy work or low reserve the edges of the first-person view gradually darken. This is game feedback only. The [replay](src/film.ts) reads recorded effort, including when seeking backwards. Tested the 80 m and 115 m examples in muted mobile Chromium. At 9 m on the return the demos had 39% and 13% reserve respectively. The buoy, line, controls and reserve remained visible. The new edge effect dropped to zero on Diveye, at the surface, and with motion off. The [checks](qa/vitals.ts) include old logbook entries.
+* The 20 m flag at Angelita used to sweep across the mask during FIM. The [marker](src/tags.ts) now turns about the binding on the side away from the swimmer. Checked seven disciplines across four test dives each at 90 Hz. The sampled minimum lens clearance increased from 1 to 71 mm in FIM, 11 to 163 mm in CNF and under 1 to 80 mm with the stone. This is a camera check. Fingers can still brush the edge of the flag.
+* Independent review requested softer grains and more texture on the rope, then confirmed the depth flag passed below the lens and the dimming left the line and buoy visible. The [camera suite](qa/eyes.ts) covered 98,734 frames. Type checking, production build, bundle comparison, 115-asset offline check and 70 Bun suites passed for `e6859df124c4a14f`.
+
+### 13:28 Pacific · Smoother free immersion recovery
+
+Verified all six deployed files for `f115067`. The last FIM stroke depends on which arm reaches the buoy and when the player stops pulling. In [Angelita at 25 m](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=25), one setup coasted through 2.7 m while another brought an open hand toward the line just as the diver moved away. At [Dahab at 10 m](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=10) the recovering fingers travelled at 6.75 m/s while the other hand gripped the rope.
+
+* The [elbow](src/articulation.ts) now starts to fold as the trailing hand leaves the hip. The fingers extend through the glide and ease away from the last grip as the shoulder travels towards the buoy. Pull thrust, the length of the glide and the line load are unchanged.
+* In a 90 Hz sweep across two sites and nine depths with Pull held on the way up, the peak speed of the recovering fingers in the last 3.2 m fell from 6.75 to 5.17 m/s. The [regression](qa/pulls.ts) now checks both hands from 4.6 m, with different descent patterns. In 346 samples under load, grip centres stayed within 6.2 mm of the bent line. The underwater flow cue followed the pull and dropped to zero on release. The audio checks use signal values only.
+* An independent reviewer preferred the revised reach on the small screen and found the 25 m catch and release easy to follow. In the 10 m view, the forearm can still cross the goggles and the open hand overlaps the escort’s hood briefly. Type checking, production build, bundle comparison, the 115-asset offline check and 70 Bun suites passed for `edd516af30ebb6a1`.
+
+### 14:11 Pacific · Seeing the jungle edge through the mask
+
+Verified the six deployed game and guide files for `bce69db`. At [Angelita](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10), the shore used to disappear into turquoise water as soon as a swimmer put their face down. A distant fade hid the rock even at arm’s length. In the four open cenotes the [bank](src/bank.ts) now continues underwater. Follow a root from the tree across the surface to the limestone or turn around and watch it recede.
+
+* The [snorkel view](src/window-optics.ts) shares the cliff texture and approximates the reflected shelf at grazing angles. There is no second underwater scene render. The roots and shelf are modelled scenery. The reflection uses a cylinder and cannot reproduce individual branches.
+* The first independent check found a straight teal cut across the roots. Review of the rippled reflection confirmed the shelf remained visible and flagged a marbled effect. Reduced distortion, curved the fine roots and subdued the bright band below the overhang at El Pit. Rechecked in muted portrait and landscape Chromium, including Low detail. The bank stays within 57,268 triangles on Low and 123,480 on Balanced.
+* [Surface checks](qa/excursion.ts) include 96 sightlines into the submerged lip, four snorkel-to-dive transitions, 144 approaches and 72 turns back towards the buoy. The first suite run found a missing shader settings object on the orbit test’s material. After fixing initialization, all 6,318 orbit samples were unobstructed.
+
+### 14:11 Pacific · Free immersion replay and recovery
+
+The recovering palm now turns slightly edge-on and the fingers relax on the way into the glide. In [the 10 m Dahab return](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=10), independent review had measured 8.8 cm between the live fingertips and their replay at 2.62 m. The [recorder](src/film.ts) now retains finer stroke timing, samples the last pull more often and distinguishes the effort on the rope from the motion continuing through the shoulders. This takes additional space in new FIM replays. Older entries still use the single recorded value.
+
+* Checked the hands, rope and water sound on held and released strokes. Across 17,372 samples at 30, 60 and 90 Hz with nine targets at two sites, maximum fingertip drift was 23 mm, and 95% of samples stayed within 8 mm. The maximum difference in the water mix was below 0.013. These are signal checks only. All browser tests were muted.
+* [Permanent checks](qa/pulls.ts) include 1,270 backward seeks in saved replays and a switch to legacy frames. The 346 loaded grips near the surface stayed within 6.2 mm of the line centre. The second reviewer found the transfer smoother in the 10 m Dahab and 40 m Angelita views. At one angle the free palm still looks flat and the forearm can briefly pass in front of the escort.
+* Production build `56848cdef8231a47` passed type checking, bundle comparison, 70 Bun suites and the offline check for 115 assets. A simulated CWT repeat 15 seconds after a 40 m dive started with 28% reserve. After 90 m the same test gave 5%. These are game values only.
+
+### 14:19 Pacific · Final graphics checks
+
+The [entry benchmark](qa/browser/render.ts) now follows the chase lens until it clears the surface and measures a fixed frame afterwards. In muted 334 × 564 Balanced Chromium with SwiftShader and synchronous readback, both cameras crossed the waterline at all four sites without linking a new graphics program. Peak script time on the first crossing was 4.0 ms. The tracking camera was run twice because of uneven pacing at Dean’s.
+
+| Venue | Tracking p95, two runs | Chase p95 | At seven seconds, tracking medians | At seven seconds, chase median |
+| --- | ---: | ---: | ---: | ---: |
+| Dean’s | 141.7 / 82.5 ms | 91.6 ms | 72.9 / 62.3 ms | 60.0 ms |
+| Dahab | 75.1 / 75.4 ms | 83.4 ms | 66.8 / 67.9 ms | 57.2 ms |
+| Angelita | 66.7 / 66.8 ms | 66.7 ms | 53.6 / 55.6 ms | 53.1 ms |
+| La Jolla Shores | 50.0 / 50.8 ms | 50.0 ms | 34.0 / 34.4 ms | 37.0 ms |
+
+P95 measures frame intervals through the repeated crossing. Each seven-second value is the median of eight renders of the same frame. Readback deliberately blocks until rendering finishes. These tests can catch shader compilation and sudden changes in cost. They cannot predict phone frame rates.
+
+### 14:24 Pacific · Replay controls and repeat attempts
+
+GitHub Pages served the same game and guide HTML, scripts and styles as `37de315`. A local muted [10 m FIM attempt at Angelita](https://nikolays.github.io/one-breath/#setup?site=2&code=FIM&target=10&system=AIDA&auto=1&light=Daylight) released the line, accepted the protocol and awarded a white card in 20.5 s with 35% reserve. After opening the glide replay in landscape and returning to the buoy, the HUD reported 54% and flagged the low starting reserve. [Replay controls](qa/replay-layout.ts) passed at six screen sizes in both orbit and broadcast, including the quarter-speed label, bottom turn, surface and pool midpoint.
+
+The [lanyard regression](qa/lanyard.ts) starts an elite game avatar at the 90 m Dahab plate. Across 15 monofins, 44 pairs of bifins, three flex settings and four simulation rates, all 708 delayed restarts left the stop. The diver reached 1 m above the tag in 2.37–3.07 seconds after resuming with a monofin and 2.77–3.63 seconds with bifins. With no restart, the game called the safety team in all 708 trials. This test isolates the rig and propulsion. It skips the descent and its reserve cost.
+
+The final run passed all 70 suites in 140 seconds with the blade checks and the legacy replay case enabled. Type checking, a clean production rebuild, bundle comparison and the 115-asset offline check passed. The additional tests leave the deployed game and guide bundles unchanged.
+
+### Follow-up checks
+
+* Measure both camera paths on a physical iPhone, particularly the first crossing at Dean’s. Compare cold and warm runs.
+* Listen to the FIM water mix separately when sound is welcome. Consider softening the raised fingers at the end of the recovery and review overlap with the escort in tight portrait views.
+* Inspect the far left edge of the Dahab saddle and the El Pit overhang from more azimuths. Compare the near-bank reflection with underwater footage.

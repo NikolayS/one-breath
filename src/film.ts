@@ -22,7 +22,8 @@ export class Film {
     if (!d.t || d.phase === 'done') return
     const prev = this.frames.at(-1),
       p = phases.indexOf(d.phase),
-      time = Math.round(d.t * 1000)
+      time = Math.round(d.t * 1000),
+      lastPull = d.code === 'FIM' && d.up && d.d < 4.9
     if (
       prev &&
       (prev[13] ?? null) === d.fillTime &&
@@ -38,6 +39,9 @@ export class Film {
         (!d.trimKick || time - prev[0] < 55)
       )) &&
       (!d.earlyTurn || time - prev[0] < 62) &&
+      // Positive buoyancy changes the tempo through the last draw.
+      // Capture the release before the reaching arm coasts past it.
+      (!lastPull || time - prev[0] < 65) &&
       prev[8] === Math.round(d.lastEq * 100) &&
       (time - prev[0] < 195 || p === 6)
     )
@@ -48,7 +52,7 @@ export class Film {
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
       Math.round((d.phase === 'protocol' ? d.finalDrive : d.armDrive ?? d.drive) * 100),
-      d.code === 'CNF' ? Math.round(phase * 1000) / 10 : Math.round(phase * 100),
+      d.code === 'CNF' || d.code === 'FIM' ? Math.round(phase * 1000) / 10 : Math.round(phase * 100),
       p,
       d.laps,
       Math.round(d.lastEq * 100),
@@ -69,6 +73,13 @@ export class Film {
             ...(d.eqLocked ? [1] : []),
           ]),
     ])
+    // A relaxed shoulder keeps moving after the rope unloads. Save the
+    // separate pull strength only when it differs from arm momentum.
+    if (d.code === 'FIM' && p !== 6) {
+      const frame = this.frames.at(-1)
+      const pull = Math.round(d.drive * 100)
+      if (frame[4] !== pull) frame[20] = pull
+    }
     // Only wall frames and the first frame of a turn need the contact
     // clock. A player may turn before a single stationary frame is drawn.
     if (d.wallTouch != null && !d.sprint && (p === 4 || prev?.[7] !== d.laps)) {
@@ -117,6 +128,10 @@ export function inspect(s, frames, second) {
   if (a[6] === 3 && b[6] === 3) s.drive = laneDrive(frames, lo, hi, frac) / 100
   s.armDrive = undefined
   s.finalDrive = s.drive
+  if (s.code === 'FIM' && (a[20] != null || b[20] != null)) {
+    s.armDrive = s.drive
+    s.drive = mix(a[20] ?? a[4], b[20] ?? b[4], frac) / 100
+  }
   // A second correction jumps directly from glide to heel recovery.
   // Finish the old glide without replaying the skipped pull in between.
   const trim = s.code === 'CNF' && a[6] === 0 && b[6] === 0 &&
@@ -257,6 +272,7 @@ export function timeline(log) {
     d.form = log.training?.initial ?? log.form ?? 1
     inspect(d, log.film, clamp(now, 0, finish))
     d.haze = d.deepStrain = 0
+    d.load = 0
     if (Number.isFinite(log.trace?.[0]?.[3])) {
       // Replay the recorded pulse, including on a backward seek. Use the
       // last sample at or before the frame, even after a long pause.
@@ -269,6 +285,7 @@ export function timeline(log) {
       if (now > 0 && d.phase !== 'protocol') {
         d.haze = mix(a[4] || 0, b[4] || 0, portion) / 1000
         d.deepStrain = mix(a[5] || 0, b[5] || 0, portion) / 1000
+        d.load = mix(a[6] || 0, b[6] || 0, portion) / 100
       }
     } else {
       // Preserve the original soundtrack for legacy recordings.
@@ -462,7 +479,7 @@ export function playFilm(host, state, log, done, bindSound) {
       icon('camera') +
       '</button><button id="exitFilm" aria-label="Close replay" class="icon close">' +
       icon('close') +
-      '</button></div></div><div class="scrub">' +
+      '</button></div></div><div class="scrub' + (study ? '' : s.pool ? ' laneTransport' : ' transport') + '">' +
       (study ? '<div class="formChoices" role="group" aria-label="Compare technique">' +
         ['Beginner', 'You · ' + Math.round(study.form * 100) + '%', 'Expert'].map((label, i) =>
           '<button data-form="' + i + '" aria-pressed="' + (i === 1) + '">' + label + '</button>').join('') +
@@ -487,6 +504,8 @@ export function playFilm(host, state, log, done, bindSound) {
     slider = get('input')
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
+  const cue = log.cue
+  const cueHeading = cue && cue.source + ' · ' + cue.label
   if (study) strip.insertAdjacentHTML('beforeend', '<div id="formReadout"></div>')
   const shade = get('.shade')
   const output = bindSound(() => running)
@@ -703,7 +722,7 @@ export function playFilm(host, state, log, done, bindSound) {
     }
     scene.time = now - start
     scene.render(0)
-    showExposure(shade, s, copy.view)
+    showExposure(shade, s, copy.view, copy.motion)
     onAir()
     clip?.frame(ts)
     strip.classList.toggle('quiet', running && copy.view === 3 && ts > visibleUntil)
@@ -712,6 +731,7 @@ export function playFilm(host, state, log, done, bindSound) {
       const element = get(id)
       if (element.textContent !== text) element.textContent = text
     }
+    if (cue) update('.diveHead .label', now >= log.cueAt && now <= cue.end ? cueHeading : cue.source)
     if (study) update('#formReadout', formReadout(s, scene.player))
     const focus = focusLabel(s.haze)
     update('#filmFocus', focus ? focus + ' · ' + Math.round(s.bpm) + ' bpm' : '')

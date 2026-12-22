@@ -1187,6 +1187,13 @@ input::placeholder {
     linear-gradient(#000f22a8, transparent 21%, transparent 55%, #000f2385 85%, #000c1fbd),
     linear-gradient(90deg, #00152d77, transparent 28%, transparent 80%, #0015264d);
 }
+.shade::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--effort, 0);
+  background: radial-gradient(ellipse at 50% 48%, transparent 24%, #00081833 49%, #000510af 76%, #00030bf7);
+}
 .shade::after {
   content: '';
   position: absolute;
@@ -1695,7 +1702,33 @@ kbd {
   padding: 13px 14px;
   font-size: 15px;
 }
-.diveMoment:hover { border-color: var(--aqua); }
+button.diveMoment:hover { border-color: var(--aqua); }
+.pairedMoment .sectionLabel {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 700;
+}
+.sectionPlays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 7px;
+}
+.sectionPlays button {
+  display: block;
+  padding: 9px 2px;
+  background: #031d30a8;
+  border: 1px solid #7cfff747;
+  border-radius: 10px;
+  color: var(--aqua);
+  font-size: 14px;
+  white-space: normal;
+}
+.sectionPlays button:is(:hover,:focus-visible) { border-color: var(--aqua) }
+.sectionPlays span { display: flex; gap: 6px; justify-content: center; align-items: center }
+.pairedMoment .sectionPlays small { margin-top: 3px; font-size: 12px; font-variant-numeric: tabular-nums }
 .diveMoment small {
   display: block;
   margin-top: 5px;
@@ -4370,6 +4403,51 @@ kbd {
   .film.airing .scrub {
     max-width: 92vw;
   }
+}
+
+/* Keep the plate in view at the bottom of a short landscape replay.
+   In broadcast mode the scoreboard already occupies the left edge. */
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 700px) {
+  .film .scrub.transport {
+    left: max(2.5vw, env(safe-area-inset-left));
+    bottom: max(25px, calc(env(safe-area-inset-bottom) + 17px));
+    transform: none;
+    width: clamp(222px, 36vw, 368px);
+    padding: clamp(9px, 1.5vw, 16px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    font-size: clamp(12px, 1.65vw, 16px);
+  }
+  .film .transport .spread { display: contents }
+  .transport #stamp { grid-area: 1 / 2; color: #c3dbe8; font-size: .87em }
+  .transport #filmStat { grid-area: 2 / 1 / 3 / -1; color: var(--aqua); margin-top: 3px }
+  .film .transport input { grid-column: 1 / -1; height: 32px; margin: 3px 0 5px; min-width: 0 }
+  .transport .row { grid-column: 1 / -1; gap: clamp(4px, .8vw, 10px) }
+  .transport .chip { flex: 1 0 auto; min-height: 39px; font-size: inherit; padding: 4px }
+  .transport #run { color: var(--aqua) }
+  .film.airing .transport {
+    left: auto;
+    right: max(2.5vw, env(safe-area-inset-right));
+    width: clamp(206px, 36vw, 368px);
+    padding-inline: clamp(6px, 1vw, 14px);
+    grid-template-columns: 34px 1fr 1fr 1.4fr;
+    column-gap: 4px;
+  }
+  .film.airing .transport .row { display: contents }
+  .film.airing .transport #stamp { grid-column: 1 / 4 }
+  .film.airing .transport .filmRecord { grid-area: 1 / 3 / 2 / 5; justify-self: end; padding-inline: 8px }
+  /* A horizontal pool swimmer needs the entire width at mid-height. */
+  .film .scrub.laneTransport {
+    width: min(84vw, 730px);
+    max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px);
+    bottom: max(3vh, env(safe-area-inset-bottom));
+    padding: 6px 13px;
+    font-size: clamp(12px, 1.65vw, 16px);
+  }
+  .film .scrub.laneTransport input { height: 28px; margin: 0 }
+  .laneTransport .chip { padding: 4px 9px; min-height: 36px; font-size: inherit }
+  .laneTransport .row { gap: 6px }
 }
 
 #hud.airing.ready #prepState::after {

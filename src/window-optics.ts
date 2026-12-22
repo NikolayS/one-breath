@@ -9,6 +9,29 @@ export function surfaceIndex(site) {
 export const windowOptics = `
 uniform float waterIndex, planeHeight;
 
+#ifdef BASIN_REFLECTION
+uniform sampler2D bankStone;
+// At grazing incidence the view above the roots reflects the nearby
+// limestone. Intersect the reflected ray with the shaft, without a
+// second pass through the vegetation or the rest of the scene.
+vec3 reflectedBank(vec3 p,vec3 ray,vec2 ripple,vec3 water){
+  float along=dot(p.xz,ray.xz);
+  float a=dot(ray.xz,ray.xz);
+  float end=shoreRadius*shoreRadius-dot(p.xz,p.xz);
+  if(a<.02 || end<0.)return water;
+  float path=(sqrt(along*along+a*end)-along)/a;
+  if(path>4.5)return water;
+  vec3 hit=p+ray*path;
+  vec2 tangent=vec2(-hit.z,hit.x)/shoreRadius;
+  vec2 uv=vec2(dot(hit.xz,vec2(.67,.74)),hit.y);
+  uv+=vec2(dot(tangent,ripple),dot(hit.xz/shoreRadius,ripple))*(.72+path*.49);
+  vec3 stain=mix(vec3(.33,.57,.36),vec3(.26,.56,.54),smoothstep(.08,.94,-uv.y));
+  vec3 stone=texture2D(bankStone,uv*.63).rgb*stain*(.77+.81*caustic(hit));
+  float strength=(1.-smoothstep(1.,4.5,path))*(1.-smoothstep(.7,2.1,-hit.y));
+  return mix(water,stone*(1.-dusk*.78),strength*.93);
+}
+#endif
+
 #ifdef LONG_COURSE
 // Total internal reflection in this shallow tank returns an image of
 // the tiled floor or a wall. Intersect the reflected ray with that tank
@@ -68,6 +91,10 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   if(dusk>.42)scattered+=scatterLight(ray,range);
   #endif
   float weight=visibility*smoothstep(.025,.31,ray.y);
+  #ifdef BASIN_REFLECTION
+  float nearRim=smoothstep(shoreRadius-7.,shoreRadius-2.,length(cameraPosition.xz));
+  weight=mix(weight,visibility*smoothstep(.025,.095,ray.y),nearRim);
+  #endif
   // An almost opaque water path hides the coast, wave normals and
   // reflected light. Stop only below half a display step.
   if(weight*clarity<.00045)return mix(env,veil+scattered,weight);
@@ -91,6 +118,10 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   float fleck=caustic(P);
   reflected=mix(reflected,deep(ray),.18)+tint*(.073*fleck+.095*gradient.y);
   if(isPool>.5) reflected=mix(reflected,abyss+tint*(.22+.13*fleck+.23*gradient.y),.63);
+  #ifdef BASIN_REFLECTION
+  if(nearRim>0. && k<.05)
+    reflected=mix(reflected,reflectedBank(P,bounce,gradient,reflected),nearRim);
+  #endif
   #ifdef LONG_COURSE
     reflected=laneReflection(P,bounce,reflected);
   #endif

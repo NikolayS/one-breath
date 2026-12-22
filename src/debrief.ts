@@ -6,13 +6,83 @@ type Attempt = {
   code: string, site: number, target: number, card: string, time: number, mode: string,
   system: string, assist?: boolean, legs?: Segment, kit?: Kit, film?: number[][],
   coast?: { start: number, metres: number }, blackout?: boolean, intervention?: boolean,
-  fillStop?: string, surface?: unknown
+  fillStop?: string, surface?: unknown, entryReserve?: number, weather?: { water?: number }
 }
-type Moment = { title: string, note: string, at: number }
+type Section = { at: number, end: number, seconds: number, points: number }
+type Pair = { label: string, index: number, current: Section, previous: Section }
+type Moment = { title: string, note: string, at: number, pair?: Pair }
 const legs = ['descent', 'turn', 'ascent']
 const cost = (l: Segment) => l.spent.reduce((sum, pts) => sum + pts, 0)
 const effects: (keyof Kit)[] = ['speed', 'eff', 'eq', 'glide', 'suitMm', 'beltKg', 'neckKg',
-  'neoprene', 'trim', 'flex', 'optic', 'clip']
+  'neoprene', 'trim', 'flex', 'optic']
+
+// Align the two recordings by metres travelled on the same leg. Use the
+// first crossing of each mark so a stall or a backslide stays in the
+// cost of the next metre. Reserve samples are in tenths of a point.
+function crossings(log: Attempt, split: Segment, leg: 0 | 2) {
+  const start = leg ? split.ms[0] + split.ms[1] : 0
+  const end = start + split.ms[leg]
+  const reserve = Math.round((log.entryReserve ?? 100) * 10) - (leg ? split.spent[0] + split.spent[1] : 0)
+  const marks = [{ ms: start, energy: reserve }]
+  let distance = 0, ms = start, energy = reserve
+  const sample = (time: number, progress: number, left: number) => {
+    while (marks.length < log.target && progress >= marks.length * 100) {
+      const t = (marks.length * 100 - distance) / (progress - distance)
+      marks.push({ ms: ms + (time - ms) * t, energy: energy + (left - energy) * t })
+    }
+    distance = progress
+    ms = time
+    energy = left
+  }
+  for (const row of log.film) {
+    if (row[6] !== leg || row[0] < start || row[0] >= end) continue
+    const progress = leg ? log.target * 100 - row[1] : row[1]
+    if (![progress, row[0], row[3]].every(Number.isFinite) || row[0] < ms) return
+    sample(row[0], progress, row[3])
+  }
+  // The final sample belongs to the next phase, but it still brackets
+  // metre marks missed by the recorder immediately before the transition.
+  if (marks.length === 1 || log.target * 100 - distance > 250) return
+  sample(end, log.target * 100, reserve - split.spent[leg])
+  marks.push({ ms: end, energy: reserve - split.spent[leg] })
+  return marks
+}
+
+function compareSection(log: Attempt, prev: Attempt, index: number, leg: number, change: number): Pair | undefined {
+  if (!prev.film?.length || Math.abs(change) < 5 || !Number.isInteger(log.target) || log.target < 5) return
+  const here = legTimes(log), before = legTimes(prev)
+  if (leg === 1) {
+    const turn = (s: Segment) => ({
+      at: Math.max(0, s.ms[0] / 1000 - 1.7), end: (s.ms[0] + s.ms[1]) / 1000,
+      seconds: s.ms[1] / 1000, points: s.spent[1] / 10,
+    })
+    return { label: 'At the plate', index, current: turn(here), previous: turn(before) }
+  }
+  const phase = leg === 0 ? 0 : 2
+  const a = crossings(log, here, phase), b = crossings(prev, before, phase)
+  if (!a || !b) return
+  const width = 5
+  const section = (marks: typeof a, i: number): Section => ({
+    at: Math.max(0, marks[i].ms / 1000 - 1.25),
+    end: marks[i + width].ms / 1000,
+    seconds: (marks[i + width].ms - marks[i].ms) / 1000,
+    points: Math.round(marks[i].energy - marks[i + width].energy) / 10,
+  })
+  // Ignore small differences within the precision of the recorded samples.
+  // Look for the biggest contribution in the direction of the leg total.
+  let best: Pair, strongest = 4
+  for (let i = 0; i <= log.target - width; i++) {
+    const current = section(a, i), previous = section(b, i)
+    const delta = Math.sign(change) * Math.round((previous.points - current.points) * 10)
+    if (delta <= strongest || current.seconds <= 0 || previous.seconds <= 0) continue
+    strongest = delta
+    const from = phase ? log.target - i : i
+    const to = phase ? from - width : from + width
+    const label = (phase ? 'Ascent' : 'Descent') + ' · ' + from + ' → ' + to + ' m'
+    best = { label, index, current, previous }
+  }
+  return best
+}
 
 // Compare reserve actually spent, in the film's integer tenths. A lower
 // starting reserve should never appear as an expensive ascent. Ignore
@@ -53,18 +123,23 @@ export function diveMoment(logs: Attempt[], dive: Attempt): Moment | undefined {
   if (split && dive.mode === 'Training') {
     const at = Math.max(0, split.ms[0] / 1000 - 1.7)
     const prev = previousDive(logs, dive, logs.indexOf(dive))
-    if (prev && prev.mode === dive.mode && prev.kit && dive.kit &&
-        effects.every(k => prev.kit[k] === dive.kit[k])) {
+    if (prev && prev.mode === dive.mode && prev.kit && dive.kit && prev.weather?.water === dive.weather?.water &&
+        !!prev.kit.clip === !!dive.kit.clip && effects.every(k => prev.kit[k] === dive.kit[k])) {
       const before = legTimes(prev)
       const saved = cost(before) - cost(split)
       const delta = split.spent.map((value: number, i: number) => before.spent[i] - value)
       const i = delta.indexOf(saved >= 0 ? Math.max(...delta) : Math.min(...delta))
       const title = saved === 0 ? 'Same reserve cost as last time'
         : (Math.abs(saved) / 10).toFixed(1) + (saved > 0 ? ' fewer' : ' more') + ' points spent'
-      const note = !delta[i] ? 'All three splits matched your previous white card.'
-        : 'Your ' + legs[i] + ' used ' + (Math.abs(delta[i]) / 10).toFixed(1) +
+      const note = !delta[i] ? 'Reserve use matched on all three parts of the dive.'
+        : 'Your ' + (i === 1 ? '' : 'full ') + legs[i] + ' used ' + (Math.abs(delta[i]) / 10).toFixed(1) +
           (delta[i] > 0 ? ' fewer' : ' more') + ' reserve points than on your last white card.'
-      return { title, note, at: i === 0 ? 0 : i === 1 ? at : Math.max(0, (split.ms[0] + split.ms[1]) / 1000 - .4) }
+      const pair = compareSection(dive, prev, logs.indexOf(prev), i, delta[i])
+      if (pair) return { title, note, pair, at: pair.current.at }
+      const descent = glide?.start < split.ms[0] / 1000 ? glideCue ?? 0 : 0
+      const ascent = Math.max(0, (split.ms[0] + split.ms[1]) / 1000 - .4)
+      const cue = i === 0 ? descent : i === 1 ? at : ascent
+      return { title, note, at: delta[i] ? cue : glideCue ?? at }
     }
     const used = (cost(split) / 10).toFixed(1)
     const action = dive.code === 'FIM' ? 'pull' : dive.code === 'CNF' ? 'stroke' : 'kick'

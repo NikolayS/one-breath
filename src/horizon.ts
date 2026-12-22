@@ -7,6 +7,7 @@ import { V, valueNoise, common, surfaceLight } from './ocean.ts'
 import { bankRadius, forestSites, wakeCount } from './drift.ts'
 import { shoresView } from './bathymetry.ts'
 import { ShelfLight } from './shelf-light.ts'
+import { dahabShore } from './reef-light.ts'
 
 import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
@@ -82,7 +83,9 @@ export function shoreViews(id) {
     const [top,base] = sinai
     return [
       {path:'assets/sinai.webp',strip:4*top/887,horizon:(base-top)/315,pad:0.015},
-      facing(71,reverseHeight[1]),
+      // The far ridge meets the Gulf on row 945 of coast17. Account
+      // for the .011 inset in shoreline() to match the near headland.
+      facing(71,177/256+.011),
     ]
   }
   const back = reverse[id]
@@ -196,10 +199,27 @@ vec3 originalSky(vec3 ray){
  // Separate the near coast from the distant horizon. The image edges
  // correspond to the two tips of the headland, matched to sea level.
  if(sinai>.5 && loaded>.5){
-   float tip=smoothstep(1.12,1.59,angle);
-   float x=.5+.3125*longitude+.05*sin(2.*longitude);
-   float seaLine=mix(nearShore.y,nearShore.x<.1?.710:nearShore.x<2.?.807:.723,tip);
-   float y=seaLine-.006-lat*2.51;
+   // Fit the water marks in the 1774 × 887 atlas, measured from each
+   // strip's top. At Lighthouse the beach recedes across the entire
+   // left half, while the breakwater ends abruptly on the right.
+   bool lighthouse=nearShore.x<.1;
+   bool hole=!lighthouse && nearShore.x<2.;
+   // The line sits off centre at the Blue Hole. Shift the shelters
+   // towards the buoy view, keeping both capes fixed at ±π/2.
+   float x=.5+.3125*longitude+(hole?.148*(1.-longitude*longitude*.4053):.05*sin(2.*longitude));
+   float beach;
+   if(lighthouse){
+     beach=223.+24.*smoothstep(.024,.48,x)-6.*smoothstep(.70,.935,x)
+                -14.*smoothstep(.928,.962,x);
+   }else if(hole){
+     beach=254.5+8.*smoothstep(.0,.4,x)-8.*smoothstep(.74,.878,x);
+   }else{
+     beach=230.+6.*smoothstep(.0,.42,x)-10.*smoothstep(.58,1.,x);
+   }
+   // Hold the skyline in place while levelling the small strip of
+   // photographed surf where it meets the wave field.
+   float seaLine=mix(beach/315.,nearShore.y,smoothstep(.05,.205,lat));
+   float y=seaLine-lat*2.51;
    vec2 p=vec2(clamp(x,.002,.998),1.-.25*nearShore.x-clamp(y,.014,.89)*315./887.);
    vec3 coastPhoto=texture2D(coast,p).rgb;
    float back=longitude-sign(longitude)*3.14159265;
@@ -208,8 +228,12 @@ vec3 originalSky(vec3 ray){
    // behind the much closer cape and keep the end of the reef intact.
    b.x=.684+.178*back;
    vec3 waterView=texture2D(outlook,b).rgb;
-   float blue=smoothstep(.045,.135,coastPhoto.b-coastPhoto.r)*smoothstep(.012,.071,lat);
-   float transition=mix(smoothstep(1.578,1.674,angle),smoothstep(1.31,1.96,angle),blue);
+   // Reveal the Gulf behind the cape, down to sea level. The Blue Hole
+   // ridge is brown. The other two have a second blue ridge, darker
+   // than the sky. Finish before the photo runs out at 1.61 radians.
+   float blue=smoothstep(.03,.167,coastPhoto.b-coastPhoto.r);
+   if(!hole)blue*=smoothstep(.786,.878,coastPhoto.b);
+   float transition=mix(smoothstep(1.535,1.606,angle),smoothstep(1.09,1.48,angle),blue);
    vec3 c=mix(coastPhoto,waterView,transition*offshore);
    float skyFade=smoothstep(.245,.353,lat);
    float stone=1.-smoothstep(.018,.14,c.b-c.r);
@@ -467,6 +491,7 @@ vec3 wetDome(vec3 ray){
 }
 void main(){
  vec3 ray=normalize(eyeRay);
+ float rim=0.;
  // In the wet half of the frame sample the scene directly. Only a thin
  // curved film on the housing bends the image. Its upper lip reflects
  // the actual shoreline and its underside lies in shadow.
@@ -487,6 +512,9 @@ void main(){
      gl_FragColor=vec4(wet+gleam*(.18*film+.58*highlight),1.);
      return;
    }
+   // The last film of water on the housing transmits the near swimmer.
+   // Keep the torso legible across the lower lip of the reflection.
+   rim=(1.-smoothstep(.0,.065,line))*smoothstep(-.006,.015,lensPlane.w);
  }
  float sceneZ=linearZ(at);
  float rayLength=length(eyeRay);
@@ -677,11 +705,12 @@ void main(){
  float fresnel=.019+.981*pow(1.-facing,5.);
  float thickness=max(.0,along-dist);
  vec2 warp=slope*vec2(.183,.215)*clamp(thickness*4.,.09,1.)/max(1.,dist*.7);
- vec2 rf=clamp(at+warp,.001,.999);
+ vec2 rf=clamp(at+warp*(1.-rim),.001,.999);
  float behind=linearZ(rf);
  if(behind*rayLength<dist){rf=at;behind=sceneZ;}
  float water=max(0.,behind*rayLength-dist);
- vec3 transmitted=texture2D(colorImage,rf).rgb;
+ vec3 through=texture2D(colorImage,rf).rgb;
+ vec3 transmitted=through;
  vec3 sea=mix(channel,tint,.53+.19*normal.z);
  // Scripps Pier view. The green return comes from within the water.
  // Keep the reflected sky and highlights on the wave faces.
@@ -710,6 +739,7 @@ void main(){
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
+ if(rim>0.)c=mix(c,through*vec3(.63,.85,.91),.68*rim*(1.-smoothstep(3.8,6.5,along)));
  if(pacific>.5&&dist>8.)c=offshoreWave(c,ray,dist);
  if(swellExposure>.07&&dist>1.7&&dist<38.) {
    vec4 foam=sampleWind((xz+t*vec2(-.148,1.596))/13.25);
@@ -804,7 +834,7 @@ export class Horizon {
       pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },
-      north: { value: world.swimmer ? -Math.PI / 2 : { 30: 0.13, 70: -0.083 }[id] || 0 },
+      north: { value: world.swimmer ? -Math.PI / 2 : { 1: dahabShore, 30: 0.13, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
       headland: { value: [70,71,73,74,75,76,78,79,118,119].includes(reverse[id]) ? 1 : 0 },
@@ -904,6 +934,10 @@ export class Horizon {
     dome.fragmentShader = common + windowCode + domeOptics + windowMain
     dome.uniforms = { ...dome.uniforms, ...throughWater }
     Object.assign(dome.defines, coast)
+    if (world.bank) {
+      dome.defines.BASIN_REFLECTION = 1
+      dome.uniforms.bankStone = world.bank.material.uniforms.stone
+    }
     if (id === 31 && world.sea.back.material)
       this.shelf = new ShelfLight(world, this.texture.forecast)
     for (const material of world.sea.rimMaterials) {
@@ -975,6 +1009,14 @@ export class Horizon {
       r.setViewport(viewport)
       r.setRenderTarget(target)
     }
+  }
+  // Surface tracking runs before the sea update. Sample this instant,
+  // including the local ripples, even on a seek from a distant depth.
+  lensLevel(site, anchor: T.Vector3, eye: T.Vector3, time: number) {
+    const u = this.uniforms
+    u.t.value = time
+    u.origin.value.set(anchor.x, anchor.z)
+    return lensHeight(site, u, eye.x, eye.z)
   }
   expose(world) {
     const surface = this.prepareLens(world)
@@ -1050,12 +1092,13 @@ export class Horizon {
     // needs a water ceiling. Otherwise the whole float and the safety
     // diver's uncovered face appear underwater until the camera cuts.
     const height = u.lensPlane.value.w
+    const ceiling = sea.top.position.y
     sea.top.visible = height < 0
     // While the lip crosses the float, let its silhouette continue up
     // to the wet film. A rigid ceiling at 65 mm cuts out a horizontal
     // strip between the submerged tube and the projecting handle.
     const contact = 1 - T.MathUtils.smoothstep(-height, .004, .022)
-    sea.top.position.y = Math.max(.065, c.position.y - height + .025) + contact * .135
+    sea.top.position.y = Math.max(ceiling, c.position.y - height + .025) + contact * .135
     sea.top.material.uniforms.planeHeight.value = sea.top.position.y
     sea.back.visible = !this.dry
     u.mirrorOn.value = this.reflect ? 1 : 0
@@ -1096,6 +1139,7 @@ export class Horizon {
     r.setRenderTarget(null)
     r.render(this.scene, this.ortho)
     u.lensPlane.value.w = -1
+    sea.top.position.y = sea.top.material.uniforms.planeHeight.value = ceiling
     sea.top.visible = sea.back.visible = true
   }
   dispose() {

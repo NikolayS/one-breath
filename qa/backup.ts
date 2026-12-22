@@ -113,6 +113,8 @@ for (const [stars, kept] of [[4, 3], [-1, 0], [1.5, 1], [2, 2]])
     profile: { ...base, surveys: { '0-1': { stars, when: 5, depth: 3 } } } })).profile.surveys['0-1'].stars, kept)
 const { cost } = cleanLog(json({ ...good, cost: { ...good.cost, delay: true, atPlate: null } })) as { cost: object }
 assert(!('delay' in cost) && !('atPlate' in cost))
+assert.equal(cleanLog({ ...good, target: 1e300 }), null)
+assert(!('film' in cleanLog({ ...good, film: good.film.map(r => r.map(() => 1e300)) })))
 const polluted = readBackup('{"app":"one-breath","version":1,"profile":{"credits":1,"logs":[],"__proto__":{"x":1},"podium":{"__proto__":{"x":1}}}}')
 assert.equal((polluted.profile as { x?: number }).x, undefined)
 for (const text of ['', '{', 'null', '[]', '{}', '{"credits":5,"logs":[]}', file.slice(0, -9),

@@ -1198,11 +1198,20 @@ function action(raw) {
     const log = shownLogs[+b]
     if (log?.coast && log.film?.length) return review({ ...log, highlight: true })
   }
-  if (a === 'momentReplay' && modal === 'results') {
-    const log = shownLogs[0]
+  if (a === 'momentReplay' && (modal === 'results' || modal === 'entry')) {
+    const [index, previous] = b.split('-').map(Number)
+    const log = shownLogs[index]
     const moment = log && diveMoment(shownLogs, log)
-    if (moment) return review({ ...log, cueAt: moment.at })
-    return
+    if (!moment || (previous && !moment.pair)) return
+    const { pair } = moment
+    const source = previous ? shownLogs[pair.index] : log
+    const cueAt = previous ? pair.previous.at : moment.at
+    const cue = pair ? {
+      source: previous ? 'Previous' : 'This dive', label: pair.label,
+      end: (previous ? pair.previous : pair.current).end,
+    } : undefined
+    return review({ ...source, cueAt, cue }, false, source.site, null,
+      { fromEntry: modal === 'entry' ? index : -1 })
   }
   if (a === 'demo') return review(null)
   if (a === 'replay') return shownLogs[+b] && review(shownLogs[+b])
@@ -1253,7 +1262,7 @@ const controls = [
   ],
   [
     'Reserve',
-    'Time, strokes and each new metre of depth cost reserve. Gliding saves stroke effort. A full pressure gauge stalls the descent and adds temporary strain. At zero reserve the game simulates a blackout.',
+    'Time, strokes and each new metre of depth cost reserve. Gliding saves stroke effort. A full pressure gauge stalls the descent and adds temporary strain. In first person, the edges darken with heavy work or low reserve. This is a game cue only. At zero reserve the game simulates a blackout.',
   ],
   [
     'Recovery',
@@ -1910,7 +1919,7 @@ function platePivot(d: Dive) {
   return d.up && d.tag && !d.sled && d.t - d.turnAt < 1.68 && !d.sinking && !d.atBottomStop
 }
 function drawVitals(d) {
-  showExposure(game.querySelector('.shade'), d, state.view)
+  showExposure(game.querySelector('.shade'), d, state.view, state.motion)
   const breaths = breathingRate(d, scene.time)
   const holding = breaths == null && d.phase !== 'count'
   setText('bpm', Math.round(d.bpm) + '')
@@ -1959,7 +1968,7 @@ function drawHud() {
     speed = Number(Math.abs(d.v)).toFixed(2)
   const lift = Math.round(d.buoyancy * 10) / 10
   const turning = platePivot(d)
-  const rising = d.up && !turning && lift > 0 && d.drive < 0.18 && d.v < -0.05
+  const rising = d.up && !turning && lift > 0 && (d.lineReleased || d.drive < 0.18) && d.v < -0.05
   const phaseNames = {
     ready: pool ? 'At the wall' : 'On the line',
     count: 'Official top',
@@ -2122,7 +2131,7 @@ function drawHud() {
   setText('restLabel', d.reclining ? 'Sit up' : 'Recline')
   $('#detach').disabled = !!away?.returning
   setText('floatLabel', away ? (away.returning ? 'Returning…' : pool ? 'Back to start' : 'Back to buoy') : pool ? 'Free swim' : 'Leave buoy')
-  push.hidden = away ? !!away.returning : (d.automatic && !ready) || plate || wall || protocol
+  push.hidden = away ? !!away.returning : (d.automatic && !ready) || plate || wall || protocol || d.lineReleased
   const inhale = $('#inhale')
   inhale.hidden = !count
   if (count) inhale.firstElementChild.style.transform = 'scaleX(' + smooth(1 - d.count / 2.56) + ')'
@@ -2193,6 +2202,10 @@ function drawHud() {
     title = d.pushTime < 0 ? (d.laps && !d.sprint ? 'Tuck and pivot' : 'Set at the wall')
       : d.pushTime < .4 ? 'Push off' : 'Glide'
     hint = held || d.strokes?.until > d.cycle ? 'First stroke queued' : 'Let the push carry you into the lane.'
+  } else if (d.lineReleased) {
+    title = d.energy < 16 ? 'Low reserve' : 'Line released'
+    hint = lift <= 0 ? 'Coasting on momentum. Safety team standing by.'
+      : 'Gliding to the buoy. ' + d.rules.name + ' surface protocol next.'
   } else if (d.earlyTurn && !d.sled && d.t - d.turnAt < 1.12) {
     title = 'Turning on the line'
     hint = held || d.strokes?.queued || d.strokes?.until > d.cycle ? 'First stroke queued' :
@@ -2775,8 +2788,22 @@ function glideResult(l) {
 function resultHighlight(log) {
   const m = diveMoment(shownLogs, log)
   if (!m) return ''
+  const action = 'momentReplay.' + shownLogs.indexOf(log)
+  if (m.pair) {
+    const pair = m.pair
+    const play = (previous: boolean) => {
+      const title = previous ? 'Previous' : 'This dive'
+      const part = previous ? pair.previous : pair.current
+      const stats = part.points.toFixed(1) + ' pts · ' + part.seconds.toFixed(1) + ' s'
+      return btn(action + (previous ? '-1' : ''), '<span>' + icon('play', 13) + title +
+        '</span><small>' + stats + '</small>', '', 'aria-label="Replay ' + title + ' · ' + esc(pair.label) + ' · ' + stats + '"')
+    }
+    return '<section class="diveMoment pairedMoment"><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
+      '</small><div class="sectionLabel">Compare · ' + esc(pair.label) + '</div><div class="sectionPlays">' +
+      play(false) + play(true) + '</div></section>'
+  }
   const stamp = clock(m.at + replayLead(log))
-  return btn('momentReplay', '<span><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
+  return btn(action, '<span><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
     '</small></span><span class="momentPlay">' + icon('play', 16) + stamp + '</span>',
     'diveMoment', 'aria-label="Replay from ' + stamp + ' · ' + esc(m.title) + '"')
 }
@@ -2799,7 +2826,8 @@ function resultBody(l, just = false) {
       .map(([t, x]) => '<div><h3>' + x + '</h3><small>' + t + '</small></div>')
       .join('') +
     '</div>' +
-    (just ? resultHighlight(l) + '<div class="nextAttempt"><div class="spread"><b>Next dive</b>' +
+    resultHighlight(l) +
+    (just ? '<div class="nextAttempt"><div class="spread"><b>Next dive</b>' +
       btn('resultShop', icon('bag', 15) + 'Gear shop', 'resultGear') + '</div>' +
       restGauge('resultReserve') + '<small id="repeatStatus"></small></div>' : '') +
     (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve' +
@@ -3691,14 +3719,17 @@ function field(t) {
   if (t === 'Surface interval') showJoke()
 }
 
-async function review(log, previewSite: boolean | string = false, siteId = state.site, fin = null, { broadcast = false, ascent = undefined, technique = undefined } = {}) {
+async function review(log, previewSite: boolean | string = false, siteId = state.site, fin = null,
+  { broadcast = false, ascent = undefined, technique = undefined, fromEntry = -1 } = {}) {
   const finishPreview = previewSite === 'finish'
   const returnToDetail = previewSite && modal === 'siteInfo'
   const returnToResult = log && modal === 'results' && shownLogs
+  const returnEntry = shownLogs[fromEntry]
+  const sheetScroll = sheet.scrollTop
   if (reviewing) return
   if (inplay) leave(true)
   else close()
-  retryView = () => review(log, previewSite, siteId, fin, { broadcast, ascent, technique })
+  retryView = () => review(log, previewSite, siteId, fin, { broadcast, ascent, technique, fromEntry })
   if (technique) share('technique', technique)
   if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, ascent || siteId)
   const returnTo = screen,
@@ -3719,6 +3750,7 @@ async function review(log, previewSite: boolean | string = false, siteId = state
     if (switching) return
     if (returnToResult && returnToResult === shownLogs) {
       showResult()
+      sheet.scrollTop = sheetScroll
     } else if (fin) {
       page.scrollTop = scroll
       product(fin.id)
@@ -3731,6 +3763,14 @@ async function review(log, previewSite: boolean | string = false, siteId = state
       returnToPage(['log', returnTo === 'log' ? tab : 'Recent'])
       logbook(returnTo === 'log' ? tab : 'Recent')
       page.scrollTop = scroll
+      // The logbook may now include dives from another tab, which move this
+      // one down and replace its object. Its time identifies it.
+      const entry = returnEntry ? shownLogs.findIndex(l => l === returnEntry ||
+        (l.when && l.when === returnEntry.when && l.code === returnEntry.code)) : -1
+      if (entry >= 0) {
+        more('entry', entry)
+        sheet.scrollTop = sheetScroll
+      }
     } else if (previewSite) {
       page.scrollTop = scroll
       returnToPage(returnToDetail ? ['info', siteId] : currentPage)

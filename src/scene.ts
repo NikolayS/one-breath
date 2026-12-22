@@ -1,7 +1,7 @@
 import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
-import { sceneryView } from './visibility.ts'
-import { splitCliff } from './reef-light.ts'
+import { hasCliff, sceneryView } from './visibility.ts'
+import { dahabAxis, splitCliff } from './reef-light.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
 import { shoal } from './shoal.ts'
@@ -12,7 +12,7 @@ import { shoresView } from './bathymetry.ts'
 import { restingCroc } from './steve.ts'
 import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './drift.ts'
 import { forestBank } from './bank.ts'
-import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.ts'
+import { broadcastShot, cameraPod, escortDepth, hoodHeight, pilot, runPod } from './broadcast.ts'
 import { flotation } from './buoy.ts'
 import { boardStone, liftBag, sledRig } from './sled.ts'
 import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
@@ -29,9 +29,9 @@ import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
 import { chamber, reefGarden } from './architecture.ts'
-import { dahabAxis, landmarks } from './landmarks.ts'
+import { landmarks } from './landmarks.ts'
 import { bahamas } from './sandfall.ts'
-import { clamp, mix, smooth, stoneOffset, stoneStop } from './engine.ts'
+import { clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
 export { fishSchool }
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
@@ -116,7 +116,7 @@ function rig(world) {
   for (let i = 1; i < d.target; i++) {
     if (i % 5 === 0) {
       major.push(i)
-      world.labels.push(drawLabel(r, sea, i + ' m', 0, -i, -0.108))
+      world.labels.push(drawLabel(r, sea, i + ' m', 0, -i, 0))
     } else small.push(i)
   }
   function tape(stations, material, radius, height) {
@@ -144,10 +144,6 @@ function rig(world) {
   world.cord = lanyard(scene, sea.mat(0x75a9ae, .57, .33))
   if (d.sled) Object.assign(world, sledRig(r, sea, d.code))
 }
-function hasCliff(site) {
-  return !site.indoor && !site.pool && site.feature !== 'lighthouse' &&
-    ['lake', 'cenote', 'dahab', 'blue', 'reef', 'med'].includes(site.water)
-}
 export function cliff(world) {
   const { scene, sea, dive, low } = world,
     rng = randGen(127 + dive.site.id * 311)
@@ -156,6 +152,8 @@ export function cliff(world) {
   if (!hasCliff(dive.site)) return
   if (dive.site.feature==='belize') return
   const material = sea.reefMaterial(dive.site.id===0)
+  if (dive.site.id === 1) material.defines = { ...material.defines, DAHAB_RIM: 1 }
+  if (forestSites.includes(dive.site.id)) material.defines = { ...material.defines, FOREST_RIM: 1 }
   if (dive.site.id===0) return bahamas(world,material)
   // A rough vertical cliff with a recessed neck, ledges and a ragged silhouette.
   const span = Math.min(dive.target + 22, green ? 50 : 68),
@@ -177,6 +175,10 @@ export function cliff(world) {
     if (dive.site.id === 1) {
       // Match the concave landward side of the sinkhole. Leave a clear
       // sector for the separate saddle and the arch on the seaward side.
+      // Spend the same rows more sparsely in darkness. Otherwise the
+      // back wall ends in a horizontal edge right at the 68 m tag.
+      const skirt = Math.max(0, -2 * y / span - 1)
+      y -= (dive.target + 55 - span) * skirt * skirt
       const theta = dahabAxis + pos.getX(i) * .113
       const radius = 20.5 + (z - 5.8)*1.41 + 3*smooth((-y-14)/44)
       x = radius * sin(theta)
@@ -240,13 +242,17 @@ export function plankton(world, arch = false) {
   for (let i = 0; i < a.length; i++) a[i] = (rnd() - .5) * box
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(a, 3))
+  // Only the open-water line camera borrows points from the far
+  // suspension. Other habitats already have their own particle fields.
+  const eyeShare = { value: 0 }
+  if (!arch && !pacific && !basin && site && !site.pool && !site.indoor) world.eyeShare = eyeShare
   const mat = new T.ShaderMaterial({
-    uniforms: world.sea.u,
+    uniforms: { ...world.sea.u, eyeShare },
     defines: arch ? { REEF_DRIFT: 1 } :
       sediment ? { PACIFIC_DRIFT: 1, SHORE_SEDIMENT: 1 } :
       pacific ? { PACIFIC_DRIFT: 1 } : basin ? { BASIN_DRIFT: 1 } : {},
     vertexShader: `
- uniform float t,dusk;varying float opacity;
+ uniform float t,dusk,eyeShare;varying float opacity;
  ${torchLight}
  void main(){
    vec3 p=position;
@@ -261,7 +267,16 @@ export function plankton(world, arch = false) {
    #endif
    p.x+=sin(t*.35+position.y)*.085;
    p.z+=cos(t*.26+p.x)*.12;
-   p=mod(p-cameraPosition+${box/2}.,${box}.)-${box/2}.;
+   // Keep the grains in world space. The actual travel of the lens
+   // controls their speed, including a stalled pull or a reversed seek.
+   float cell=${box}.;
+   float grainKey=fract(dot(position,vec3(.61,1.4,7.93)));
+   bool closeGrain=grainKey>=1.-eyeShare;
+   if(closeGrain){
+     cell=7.4+3.2*fract(position.z*35.71);
+     p.y-=t*(.045+.032*grainKey);
+   }
+   p=mod(p-cameraPosition+cell*.5,cell)-cell*.5;
    vec4 view=viewMatrix*vec4(p+cameraPosition,1.);
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp(11./max(.2,-view.z),1.15,11.);
@@ -287,12 +302,23 @@ export function plankton(world, arch = false) {
      gl_PointSize*=.7+.37*glint+.43*(1.-smoothstep(.4,2.1,distanceToLens));
      opacity*=glint*(.91+.84*rim)*smoothstep(.24,1.3,distanceToLens);
    #endif
+   if(closeGrain){
+     float range=length(p);
+     float soft=1.-smoothstep(.3,1.3,range);
+     float fleck=fract(position.x*37.51+position.y*22.45);
+     gl_PointSize*=.53+.46*fleck+.81*soft;
+     opacity=(.14+.16*fleck)*(1.-.48*soft);
+   }
    if(dusk>.51){
      float beam=smoothstep(.82,.97,-normalize(view.xyz).z);
      float sparkle=.58+.42*pow(abs(sin(.68*t+position.y)),10.);
      opacity*=mix(1.,.15+1.78*beam*sparkle,smoothstep(.51,.92,dusk));
    }
    opacity+=.66*torchIrradiance(p+cameraPosition);
+   // Feather even the torch contribution before a grain wraps around.
+   if(closeGrain) opacity*=smoothstep(.12,.97,length(p))*
+     (1.-smoothstep(.27*cell,.49*cell,length(p)))*
+     (1.-smoothstep(-.25,.0,p.y+cameraPosition.y));
  }`,
     fragmentShader: `varying float opacity;void main(){
    float a=1.-smoothstep(.04,.49,length(gl_PointCoord-.5));
@@ -402,6 +428,7 @@ export class DiveScene {
   declare palm: T.Vector3
   declare tag: T.Mesh
   declare particles: T.Points
+  declare eyeShare?: T.IUniform<number>
   declare followFin?: boolean
   declare previousView?: number
   declare previousOrbit?: boolean
@@ -440,7 +467,7 @@ export class DiveScene {
         const formation = cliff(this)
         this.silversides = shoal(this)
         if (dive.site.id === 2) this.steve = restingCroc(this)
-        if (forestSites.includes(dive.site.id)) this.bank = forestBank(this)
+        if (formation && forestSites.includes(dive.site.id)) this.bank = forestBank(this, formation.wall.material.uniforms.stone)
         landmarks(this)
         const layers = waterColumn(dive.site.id)
         if (layers) this.strata = new Strata(this, layers)
@@ -623,7 +650,7 @@ export class DiveScene {
       const immersionRoll = immersionTurn && d.tag ? smooth((atTurn - .06) / .74) * (1 - smooth((atTurn - .94) / .77)) : 0
       const clearance = immersionTurn ? .103 * sin(PI * smooth(atTurn / .68)) +
         .113 * sin(PI * smooth((atTurn - .65) / 1.27)) - .073 * immersionRoll : 0
-      const near = up ? smooth(1 - d.d / 4.6) * smooth(atTurn / 1.45) : 0
+      const near = up ? floatApproach(d.d, atTurn, d.code === 'FIM') : 0
       const outside = Math.max(air, near)
       // Approach the tag beside the line, before the trailing fins
       // swing across it. The sled still needs a centred grip on the way down.
@@ -690,11 +717,18 @@ export class DiveScene {
         root.position.z -= (.054 + lineZ) * square
         root.position.x -= .028 * pivotIn
         root.position.z -= .012 * pivotIn
-        if (up && d.e.style === 'mono') {
+        if (up && (d.e.style === 'mono' || (d.code === 'CWTB' && d.tag))) {
           // Push clear of the weighted end before the first loaded upstroke.
           // The spiral section below the stopper cannot bow out of the way.
           const push = smooth((atTurn - .78) / .8) * (1 - smooth((atTurn - 1.8) / 1.2))
-          root.position.z -= .135 * push * smooth((d.d - 2.6) / 2.8)
+          if (d.e.style === 'mono') root.position.z -= (d.tag ? .175 : .135) * push * smooth((d.d - 2.6) / 2.8)
+          else {
+            // In a slow departure the inside bifin is still at tag
+            // height when the legs unfold. Carry the hips outboard.
+            const sweep = push * smooth((d.d - 15) / 25)
+            root.position.x += .115 * sweep
+            root.position.z -= .18 * sweep
+          }
         }
       }
       root.rotation.order = 'XYZ'
@@ -968,7 +1002,15 @@ export class DiveScene {
       this.plate.visible = depth > d.target - 13
       for (const l of this.labels) {
         l.visible = abs(depth + l.position.y) < 6
-        if (l.visible) this.diveLine.sample(-l.position.y, l.position).z -= .108
+        if (l.visible) {
+          const station = -l.position.y
+          this.diveLine.sample(station, l.position)
+          // Put the flag on the side of the rope, clear of the mask
+          // on the close return lane in free immersion and no fins.
+          const angle = d.finnedDepth ? 1.69 : d.sled ? 3.04 : 3.34
+          const drift = this.state.motion ? .047 * sin(.93 * t + station) : 0
+          l.rotation.set((d.finnedDepth ? -.11 : .174) + drift, angle + drift, 0, 'YXZ')
+        }
       }
       if (this.bag) liftBag(this.bag, up ? atTurn : 0, d.d)
       this.steve?.(t,depth)
@@ -977,7 +1019,7 @@ export class DiveScene {
       this.reefSchool?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
       const s = this.safety
-      const meeting = Math.min(23, (up ? d.best : d.target) * .72)
+      const meeting = escortDepth(up ? d.best : d.target)
       // Keep the safety swimmer at the buoy through the descent. Meet
       // the ascending diver progressively from above the camera frustum.
       s.root.visible = !up ? depth < 10 : depth < meeting + 5 || surface
@@ -1007,7 +1049,11 @@ export class DiveScene {
         // The catch and the breaststroke both need room for an open
         // arm on the escort's side. Close up as the hands come in.
         const room = (d.code === 'FIM' || d.code === 'CNF') ? .37 * (1 - tread) * (1 - shelter) : 0
-        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room
+        // Wait just outside the reaching arm. Close the last gap from
+        // below while the swimmer's hand passes over the tube.
+        const handoff = released * smooth((2.5 - depth) / 1.48)
+        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room -
+          .43 * handoff * smooth(depth / 1.16)
         const fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
           -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room
         const floatY = -.486 + pacificSwell(d.site, side, fore, t) + .019 * sin(t * 1.9)
@@ -1021,7 +1067,8 @@ export class DiveScene {
         // Watch the swimmer through the last metre before lifting the
         // mask into the air. Rise together on the same local swell.
         const alongside = released * smooth((2.65 - depth) / 1.5) * (1 - smooth((.7 - depth) / .61))
-        s.root.position.y = mix(s.root.position.y, root.position.y - .065, alongside)
+        s.root.position.y = mix(s.root.position.y, root.position.y - .065, alongside) -
+          .13 * handoff * smooth(depth / .83)
         // The escort turns towards the ascending swimmer while still
         // above them. Tip the chest into the approach, leaving the fins
         // trailing clear of the swimmer, then level out alongside.
@@ -1154,11 +1201,17 @@ export class DiveScene {
       // ballast. Show their separation until the swimmer rolls clear.
       const sideSled = d.sled && this.state.view === 0
         ? approach * (up ? 1 - smooth((atTurn - .32) / 1.36) : 1) : 0
-      const plateAngle = noFins ? .79 - .47 * showTag : d.site.id === 1 && acrossLine ? mix(-.42, -.035, smooth((depth - 37) / 15))
-        : acrossLine ? -.42 : .1
+      // In the deep opening, sight along the arch with enough offset
+      // for the monofin and cable to read as two separate silhouettes.
+      const arch = d.site.id === 1 ? smooth((depth - 37) / 15) : 0
+      const bifinExit = d.code === 'CWTB' && up && d.tag
+        ? smooth((atTurn - .23) / 1.55) * smooth((d.target - 15) / 25) : 0
+      const plateAngle = noFins ? .79 - .47 * showTag
+        : acrossLine ? mix(mix(-.42, PI / 2 - dahabAxis + .14, arch), .38, bifinExit)
+        : d.code === 'FIM' ? mix(.1, -.51, arch) : .1
       // Look across the blade's sweep. Looking along it projects the wing
       // over the rope even when they are well separated in world space.
-      const alongLine = profile && up ? smooth((atTurn - .43) / 2.04) : 0
+      const alongLine = profile && up ? smooth((atTurn - .43 + .21 * arch) / 2.04) : 0
       const diveBearing = mix(mix(-.54, Math.min(plateAngle, -.24), reveal), .54, alongLine)
       // Show the loaded line in profile, with the recovering elbow visible
       // on the far side. Keep the established plate and entry framing.
@@ -1178,7 +1231,7 @@ export class DiveScene {
       // Start the side view before the two silhouettes meet. Keep
       // manual orbits relative to this bearing through the handover.
       const escort = !pool && up && this.state.view === 0
-        ? smooth((atTurn - 1.35) / 2) * smooth((Math.min(23, .72 * d.best) + 6 - depth) / 5) : 0
+        ? smooth((atTurn - 1.35) / 2) * smooth((escortDepth(d.best) + 6 - depth) / 5) : 0
       // Keep the gap between the open hand and line legible during FIM glides.
       const framingIn = d.code === 'FIM' ? smooth((11 - depth) / 3) : 1
       const profileView = mix(start, .77 + autoArc, escort * framingIn)
@@ -1284,7 +1337,11 @@ export class DiveScene {
       cam.rotateX(framing.pitch)
     }
     this.updatePool?.()
-    this.sea.update(t, depth, cam)
+    // The underside of the waves should rise with the diver at the
+    // float, including when the lens is still entirely underwater.
+    const crest = !pool && up && shot > 0 ? smooth(shot / .65) *
+      pacificSwell(d.site, root.position.x, root.position.z, t) : 0
+    this.sea.update(t, depth, cam, crest)
     this.updateTorch?.(this.plate, openingFrame)
     if (this.sea.u.nearField) {
       const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7)
@@ -1296,10 +1353,11 @@ export class DiveScene {
     this.animalPass?.(t, depth)
     this.shadows?.[3].copy(root.position)
     this.particles.visible = this.state.motion && cam.position.y < 0
+    if (this.eyeShare) this.eyeShare.value = first && !d.drift && this.particles.visible ? (this.low ? .52 : .26) : 0
     this.bubbles(d)
     this.spray(d, depart, surface)
     const splitView = this.horizon.expose(this)
-    if (this.bank) this.bank.visible = splitView
+    if (this.bank) this.bank.visible = splitView || !!(first && d.drift && d.drift.bankDistance < 8)
     this.frameScenery?.(cam, this.horizon.reflect, this.horizon.dry)
     if (!splitView && this.escortView && this.safety?.root.visible) {
       cam.updateMatrixWorld()
@@ -1356,8 +1414,12 @@ export class DiveScene {
     const arrival =
       this.arrivalTime != null && !this.state.view ? (1 - finish) * (1 - smooth(this.arrivalTime / 3.56)) : 0
     const follow = mix(air ** 3.35, air ** 1.45, finish)
+    // Leave room for the fingers to land on the buoy, then drift back
+    // toward the face and the opposite hand for the recovery signals.
+    const landing = wide || d.pool ? 0 :
+      finish * (1 - smooth((d.surfaceTime + (d.presentation || 0) - .18) / 1.37))
     const center = V(
-      anchor.x - (d.pool ? 0 : mix(wide ? .48 : .244, wide ? .14 : .056, finish)) * follow,
+      anchor.x - (d.pool ? 0 : mix(wide ? .48 : .244, wide ? .14 : .056, finish) + .2 * landing) * follow,
       mix(anchor.y, 0.134 + bob + 0.173 * arrival - 0.106*rest - .18*prone, follow),
       anchor.z - 0.34*rest + .32*prone,
     )
@@ -1382,18 +1444,19 @@ export class DiveScene {
     // Keep a larger portrait while waiting. Pull back with the first
     // forward reach so the hands and blade still fit through the entry.
     const portraitWidth = d.pool ? .88 :
-      mix(.72, .88, Math.max(kit, prone, rest, smooth(water.depart / .24) * (1 - finish)))
+      mix(d.site.id === 1 ? .82 : .72, .88, Math.max(kit, prone, rest, smooth(water.depart / .24) * (1 - finish)))
     const dist =
       mix(chase ? 2.72 : 2.07 + .98 * arrival, wide ? 1.78 : 2.05, finish) *
       (wide ? 1 : Math.max(1.2, portraitWidth / cam.aspect)) *
       (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback)
     // Keep the curved seawall and the tower in the same portrait shot.
-    const coastAngle = shore ? -shoresView(d.target).base - (wide ? .105 : .018) :
+    const dahab = d.site.id === 1
+    const coastAngle = dahab ? .08 : shore ? -shoresView(d.target).base - (wide ? .105 : .018) :
       d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
-      (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, .19, finish)) +
+      (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, dahab ? .14 : .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest + .8*prone -
-      0.346 * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest)
+      (dahab ? .12 : .346) * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest)
     const above = V(
       center.x + sin(orbit) * dist,
       clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + .78*prone + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
@@ -1423,6 +1486,14 @@ export class DiveScene {
       cam.position.y -= dip
       aim.y -= .7 * dip
     }
+    if (finish && !d.pool && shot < 1) {
+      // Lift the lens with the hood. Following only the centre of mass
+      // leaves the camera below the surface after the face has emerged.
+      const crown = hoodHeight(this.player, d.site, t)
+      const crossing = this.horizon.lensLevel(d.site, anchor, cam.position, t) + 1.12 * (crown - .057)
+      const track = smooth(shot / .69) * (1 - smooth((shot - .83) / .17))
+      cam.position.y = mix(cam.position.y, crossing, track * finish)
+    }
     // Follow the hands below the surface just ahead of the hips. Looking
     // almost horizontally through the interface briefly hides the whole body.
     const entry = d.pool || d.sled ? 0 : 1 - finish
@@ -1436,7 +1507,7 @@ export class DiveScene {
     cam.up.set(0, 1, 0)
     // Widen through the pike to keep the tucked head and folded legs
     // within the frame, then ease into the tighter surface portrait.
-    cam.fov = mix(cam.fov, wide ? 36 : 39, shot) + 10 * arc
+    cam.fov = mix(cam.fov, wide ? 36 : 39 + 5 * landing, shot) + 10 * arc
     // Make space for the fingertips before the pike. The hands extend
     // furthest at 0.42 s, well before the blade breaks the water.
     if (!wide && entry) {

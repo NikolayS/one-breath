@@ -1,7 +1,7 @@
 // Water-level detail for the four open jungle basins. The atlas supplies
 // the higher forest. Everything here is in metres and reflects in the water.
 import * as T from 'three'
-import { V, common, mesh, randGen } from './ocean.ts'
+import { V, common, limestone, mesh, randGen } from './ocean.ts'
 import { bankRadius } from './drift.ts'
 import { domeOptics } from './wave-optics.ts'
 
@@ -33,6 +33,7 @@ void main(){
 }`
 const frag =
   common +
+  limestone +
   domeOptics +
   `
 varying vec3 P,N;
@@ -47,10 +48,28 @@ float pores(vec3 p){
 void main(){
   vec3 n=normalize(N), v=normalize(cameraPosition-P);
   float pixel=length(fwidth(P));
-  // Match the wet half of the split-level lens. The submerged cliff
-  // continues below the tree roots. Showing the dry bank there too
-  // cuts a solid ring across the skylight just after a duck dive.
-  if(mirrorPass<.5 && domeLine(-v)<0.)discard;
+  // Keep the actual roots and rock lip in a nearby snorkeler's view.
+  // The rest of the bank belongs in the air or the surface reflection.
+  if(mirrorPass<.5 && domeLine(-v)<0.){
+    float dist=distance(P,cameraPosition);
+    if(P.y>.068 || dist>=7. || kind.x>1.5)discard;
+    if(dot(n,v)<0.)n=-n;
+    float fleck=caustic(P);
+    vec3 coat;
+    if(kind.x<.5){
+      vec3 rock=stoneAlbedo(P,n)*mix(vec3(.49,.89,.91),tint,.25);
+      coat=rock*bankTint(P,1.)*(.79+fleck*1.48)*(.81+.25*n.y+.18*n.x);
+    }else{
+      float grain=pores(P*39.);
+      float bark=noise(vec2(leaf.x*19.,leaf.y*5.)+grain);
+      coat=mix(vec3(.082,.071,.052),vec3(.28,.26,.158),.19+.61*kind.y);
+      coat*=(.49+.66*bark+.35*grain)*(.64+.24*n.y+1.15*fleck);
+    }
+    vec3 wet=fogMix(coat*(1.-.58*dusk),P);
+    if(dist>3.15)wet=mix(wet,underwater(-v),smoothstep(3.15,7.,dist));
+    gl_FragColor=vec4(wet,1.);
+    return;
+  }
   if(kind.x>2.5 && distance(cameraPosition,P)<.35)discard;
   if(dot(n,v)<0.)n=-n;
   vec3 sun=normalize(vec3(-.55,.76,.25));
@@ -108,7 +127,7 @@ void main(){
 
 // A single indexed mesh for porous limestone, buttress roots, fronds
 // and drifting leaves. UVs follow each branch and the midrib of each leaf.
-export function forestBank({ scene, dive, sea, low }) {
+export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { value: null }) {
   const rand = randGen(6234 + 981 * dive.site.id)
   const rim = bankRadius(dive.site.id)
   const position = [],
@@ -129,7 +148,7 @@ export function forestBank({ scene, dive, sea, low }) {
   const point = (a, r, y) => V(r * sin(a), y, r * cos(a))
   const segments = low ? 256 : 480
   const profile = [
-    [0.6, -1.64],
+    [1.55, -1.64], // Tuck behind the submerged wall.
     [0.27, -0.48],
     [0.13, -0.15],
     [0.015, 0.016],
@@ -230,7 +249,18 @@ export function forestBank({ scene, dive, sea, low }) {
       const smooth = route.map((p, i) =>
         i && i < route.length - 1 ? p.clone().multiplyScalar(.5)
           .addScaledVector(route[i-1], .25).addScaledVector(route[i+1], .25) : p)
-      root(width > .095 ? new T.CatmullRomCurve3(smooth).getPoints(14) : smooth, width, hue)
+      root(width > .095 ? new T.CatmullRomCurve3(smooth).getPoints(14) : smooth, width, hue, .974)
+      // Let fine roots hang from the same forks that break the surface.
+      if (!low && width > .09) {
+        const fork = smooth[9], angle = Math.atan2(fork.x, fork.z)
+        const r = Math.hypot(fork.x, fork.z)
+        const length = .22 + .41 * hue
+        const tendril = new T.CatmullRomCurve3([fork, point(angle + .006, r, fork.y - .1),
+          point(angle + .009, r - .038, fork.y - length * .54),
+          point(angle + .007, r + .012, fork.y - length * .76),
+          point(angle + .01, r + .04, fork.y - length)])
+        root(tendril.getPoints(7), .014, hue, .95)
+      }
       if (j % 2 === 0) {
         const v = smooth[5]
         const x = a + swing * 0.72
@@ -397,7 +427,7 @@ export function forestBank({ scene, dive, sea, low }) {
   geo.setIndex(indices)
   geo.computeVertexNormals()
   const mat = new T.ShaderMaterial({
-    uniforms: { ...sea.u, shoreRadius: { value: rim } },
+    uniforms: { ...sea.u, shoreRadius: { value: rim }, stone: stoneMap },
     vertexShader: vert,
     fragmentShader: 'uniform float shoreRadius;\n' + frag,
     side: T.DoubleSide,

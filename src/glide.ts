@@ -39,7 +39,7 @@ class StrokeControl {
   }
   press(d) {
     // VWT swims back in bifins. Never queue a kick on the sled.
-    if (d.sled && !d.up) return
+    if ((d.sled && !d.up) || d.lineReleased) return
     if (d.phase === 'count' || d.braking) {
       this.queued = true
       return
@@ -73,12 +73,13 @@ class StrokeControl {
     const from = d.d
     const fromCycle = d.cycle
     const wasSettled = d.settled
-    const active = held || fromCycle < this.until
+    const active = (held || fromCycle < this.until) && !d.lineReleased
     d.tick(dt, active, held)
     // During a freefall recovery the previous stroke can still park
     // before the new one starts. The phase jump is pose alignment and
     // must not consume a queued tap, even after the player lets go.
     if (d.code !== 'CNF' && fromCycle < this.until && !wasSettled && d.settled) this.until += d.cycle - fromCycle
+    if (d.lineReleased) this.until = 0
     if ((phase === 'count' && d.phase !== 'count' && (held || this.queued)) || (phase === 'down' && d.up && this.queued)) {
       this.queued = false
       this.press(d)

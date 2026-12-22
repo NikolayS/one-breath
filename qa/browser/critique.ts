@@ -10,7 +10,7 @@ import { fieldNote } from '../../src/archive.ts'
 import { demo, timeline, ascentDemo, Film } from '../../src/film.ts'
 import { strokeControl } from '../../src/glide.ts'
 
-type SelectName = 'site' | 'code' | 'mode' | 'system' | 'view' | 'light'
+type SelectName = 'site' | 'code' | 'mode' | 'system' | 'view' | 'light' | 'quality'
 const controls = document.forms[0].elements as HTMLFormControlsCollection &
   Record<SelectName, HTMLSelectElement> &
   Record<'target' | 'yaw' | 'phone' | 'side' | 'core', HTMLInputElement>
@@ -21,7 +21,7 @@ const dialog = document.querySelector('dialog')
 const params = new URLSearchParams(location.search)
 for (const site of sites) controls.site.add(new Option(site.name, String(site.id)))
 for (const code of Object.keys(events)) controls.code.add(new Option(code, code))
-const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Ride', 'Dome', 'Window', 'Kick', 'Correction', 'Plate', 'Early', 'Tag grip', 'Early grip', 'Release', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Escort', 'Rise', 'Arch']
+const modes = ['Coast', 'Joins', 'Arm', 'Entry', 'Ride', 'Dome', 'Window', 'Kick', 'Correction', 'Plate', 'Early', 'Tag grip', 'Early grip', 'Release', 'Wall', 'Ascent', 'Lanyard', 'Finish', 'Voice', 'Depth', 'Escort', 'Rise', 'Crest', 'Arch']
 const swimming = ['Swim', 'Bank', 'Rim', 'Reverse', 'Tread']
 for (const mode of [...modes, ...swimming]) controls.mode.add(new Option(mode, mode))
 const select = (key: SelectName, fallback: string | number) => {
@@ -55,7 +55,7 @@ const side = (controls.side.checked = !panorama && params.get('side') === '1')
 const view = +select('view', 0)
 const state = {
   ...fresh(),
-  quality: 'Balanced',
+  quality: select('quality', 'Balanced'),
   lighting: select('light','Daylight'),
   showFPS: false,
   view: panorama || side ? 0 : view,
@@ -160,6 +160,9 @@ const samples = {
   Finish: (i) => movie.finish + [0, 1.05, 1.4, 1.73, 2.22, 2.67, 3.05, 3.99, 4.69][i],
   Voice: (i) => movie.finish + 3.9 + i * 0.145,
   Rise: (i) => movie.finish - 2.8 + 0.35 * i,
+  // Freeze the diver and swell just below the float. The first and
+  // last views coincide so a seam is easy to distinguish from motion.
+  Crest: i => i * 45,
   Depth: (i) => Math.min(target, [3, 8, 15, 20, 24, 26, 28, 30, 35][i]),
 }
 function enlarge(canvas) {
@@ -169,6 +172,27 @@ function enlarge(canvas) {
   dialog.showModal()
 }
 dialog.onclick = () => dialog.close()
+// At the fixed Joins lens, sample a row just above the sea. At Lighthouse
+// it should hit the beach or hills, never a strip of dark blue water.
+// At the Blue Hole the far hills should fill the gap beyond the cape.
+function checkGulfJoin(ctx: CanvasRenderingContext2D, heading: number) {
+  const beach = site.id === 9 && heading === -75
+  const cape = site.id === 1 && heading === 92
+  if (!beach && !cape) return
+  const { width, height } = ctx.canvas
+  const horizon = .5 + .5 * Math.tan(.075) / Math.tan(39 * Math.PI / 360)
+  const y = Math.round(height * (horizon - .018))
+  const x = Math.round(width / 2 + height * (beach ? .1 : -.06))
+  const { data } = ctx.getImageData(x, y, Math.round(height * .12), 1)
+  let gaps = 0
+  for (let i = 0; i < data.length; i += 4) {
+    const red = data[i], blue = data[i + 2]
+    if (beach ? red < 110 && blue - red > 55 : blue - red > 42) gaps++
+  }
+  if (gaps > data.length / 16)
+    throw Error(beach ? 'Water rises above the Lighthouse beach' : 'Gap behind the Blue Hole headland')
+}
+
 async function render() {
   const loaded = new Promise<void>((resolve, reject) => {
     DefaultLoadingManager.onLoad = resolve
@@ -210,6 +234,7 @@ async function render() {
       const pose = panorama || mode === 'Arm'
       const time = pose
         ? -3
+        : mode === 'Crest' ? movie.finish - 1.1
         : mode === 'Depth'
           ? log.film.find((r) => r[1] >= sample * 100)?.[0] / 1000 || plate
           : sample
@@ -230,7 +255,7 @@ async function render() {
       if (pose) dive.phase = 'ready'
       if (world instanceof DiveScene) {
         world.time = pose ? 4 : 3 + time
-        world.yaw = dive.drift?.gaze ?? ((yaw + (pose ? sample : 0)) * Math.PI) / 180
+        world.yaw = dive.drift?.gaze ?? ((yaw + (pose || mode === 'Crest' ? sample : 0)) * Math.PI) / 180
         world.render(0)
       }
       if (mode === 'Window' && world instanceof DiveScene) {
@@ -273,6 +298,7 @@ async function render() {
       tile.height = frame.height
       const ctx = tile.getContext('2d')
       ctx.drawImage(frame, 0, 0)
+      if (mode === 'Joins' && state.lighting === 'Daylight') checkGulfJoin(ctx, yaw + sample)
       if (side && !arch && !grip) {
         ctx.fillStyle = '#b2fff8'
         ctx.fillRect(0, tile.height * (0.5 + pivot.y / height), tile.width, 2)
@@ -281,7 +307,7 @@ async function render() {
       const caption = document.createElement('figcaption')
       caption.textContent = mode === 'Window' ? -world.camera.position.y + ' m · ' + [0,48,73][i%3] + '° from vertical'
         : arch ? time + ' s · ' + (tour.crossed ? 'Return' : 'Outbound')
-        : dive.drift ? time.toFixed(2) + ' s · ' + dive.drift.distance.toFixed(2) + ' m' : pose
+        : dive.drift ? time.toFixed(2) + ' s · ' + dive.drift.distance.toFixed(2) + ' m' : pose || mode === 'Crest'
         ? yaw + sample + '°'
         : (time > movie.finish ? '+' : '') +
           (time > movie.finish ? time - movie.finish : time).toFixed(2) +

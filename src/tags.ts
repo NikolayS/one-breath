@@ -31,6 +31,10 @@ function printed(sea, canvas) {
     }`,
   })
 }
+export function markerStrip() {
+  // Pivot around the binding so even an oblique marker stays attached.
+  return new T.PlaneGeometry(.21, .082).translate(.108, 0, 0)
+}
 export function drawLabel(root, sea, text, x, y, z) {
   const canvas = document.createElement('canvas')
   canvas.width = 256
@@ -43,9 +47,7 @@ export function drawLabel(root, sea, text, x, y, z) {
   g.textBaseline = 'middle'
   g.font = 'bold 68px Arial'
   g.fillText(text, 128, 53)
-  const flag = mesh(root, new T.PlaneGeometry(0.21, 0.082), printed(sea, canvas), x, y, z)
-  flag.rotation.y = Math.PI / 2
-  return flag
+  return mesh(root, markerStrip(), printed(sea, canvas), x, y, z)
 }
 
 export function plateFace(parent, sea) {

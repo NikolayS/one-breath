@@ -1,6 +1,7 @@
 // A backup file can come from anyone. Log text is placed in the page and
 // frames drive the replay, so rebuild every field from a known shape and
-// drop whatever doesn't fit. Nothing here touches storage or the DOM.
+// drop whatever doesn't fit. Replay code walks through recorded distances
+// one metre at a time, so limit those too. Nothing here touches storage or the DOM.
 import { events } from './engine.ts'
 import { sites, tour } from './world.ts'
 import { gear, slots } from './equipment.ts'
@@ -32,7 +33,7 @@ const numeric = (v: unknown, size = 0) =>
 function rows(v: unknown, size: number, gaps = false) {
   const table = list(v)
   const ok = table.every(r => Array.isArray(r) && r.length >= size &&
-    r.every((x, i) => finite(x) || (gaps && i >= size && x === null)))
+    r.every((x, i) => (finite(x) && Math.abs(x) <= 1e7) || (gaps && i >= size && x === null)))
   return ok ? table as number[][] : []
 }
 
@@ -42,7 +43,7 @@ const amounts = ['points', 'credits', 'when', 'energy', 'entryReserve', 'entryLo
 export function cleanLog(v: unknown) {
   const l = record(v)
   if (!l || typeof l.code !== 'string' || !Object.hasOwn(events, l.code) || !sites[l.site as number] || !finite(l.site) ||
-    !oneOf(l.card, ['white', 'yellow', 'red']) || !finite(l.target) || !finite(l.result) || !finite(l.time)) return null
+    !oneOf(l.card, ['white', 'yellow', 'red']) || ![l.target, l.result, l.time].every(x => finite(x) && x >= 0 && x <= 1e4)) return null
   const log: Loose = {
     code: l.code, site: l.site, card: l.card, target: l.target, result: l.result, time: l.time,
     points: 0, credits: 0, energy: 0, when: 0, reason: text(l.reason),
