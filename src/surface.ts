@@ -1,4 +1,25 @@
+import type { Vector3 } from 'three'
 import { clamp, smooth, rulesFor, snorkelLead, snorkelRelease } from './engine.ts'
+
+// Sight line from the mouth to the camera. Keep the lens above the
+// float or safety diver only when the orbit crosses behind them.
+// The feather extends past both sides so a drag never jumps at contact.
+export function clearSurface(eye: Vector3, face: Vector3, x: number, z: number, top: number, radius: number) {
+  const dx = eye.x - face.x, dz = eye.z - face.z
+  const length = Math.hypot(dx, dz)
+  if (length < .01) return
+  const ox = x - face.x, oz = z - face.z
+  const along = (ox * dx + oz * dz) / length
+  if (along <= 0) return
+  const across = Math.abs(ox * dz - oz * dx) / length
+  const near = along - radius
+  const feather = .62 + .31 * smooth((length - 1.95) / 1.86)
+  const cover = smooth((radius + feather - across) / feather) *
+    smooth((length - near + .61) / .61) * smooth(along / .72)
+  const rise = Math.max(0, top - face.y) * length / Math.max(.38, near)
+  const target = Math.min(1.35, face.y + rise)
+  eye.y += cover * Math.max(0, target - eye.y)
+}
 
 // A change of side goes through upright. Reversing a half-finished
 // transition continues from the current pose, even when leaving the buoy.

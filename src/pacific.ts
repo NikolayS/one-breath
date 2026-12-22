@@ -103,30 +103,41 @@ vec4 shoreAngles(vec3 ray, float lon, float lat){
     // The pier is over a kilometre away. Foreground sand and bluff move
     // faster during a swim. Preserve the common sea-level datum.
     float tip=pierView.x, base=pierView.y;
-    float u=smoothstep(base-.065,base+.90,bearing.y);
+    float u=smoothstep(base-.04,base+.61,bearing.y);
     float scale=mix(pierView.z,1.,u);
     float a=lon+asin(side.y*scale);
     float span=base-tip;
     float k=(a-tip)/span;
     float photo=mix(.071,.524,k);
     if(a>base){
-      float x=(a-base)/(.62-base);
-      // Ease from the perspective of the receding pier onto the beach.
-      photo=.524+.397*x+.11*x*(1.-x)+.044*(1.-exp(-17.*x))*(1.-x);
+      // Match the derivative at the landward end. Bound the horizontal
+      // magnification of the houses and let the village take over sooner.
+      float x=a-base;
+      photo=.524+.444*x+(.453/span-.444)*.047*(1.-exp(-x/.047));
     }
     float coord=.745+(photo-1.)*1.57;
-    if(a>.62)coord=.621+(a-.62)*1.20;
-    float aspect=mix(.00254*pierView.w/pierView.z,1.+(pierView.w-306.)*.00165,u);
+    float aspect=mix(.00254*pierView.w/pierView.z,.94+(pierView.w-306.)*.00076,u);
     float h=atan(ray.y*mix(1.,range.y,scale)*aspect,horizontal);
     return vec4(bearing.x,elevation.x,coord,h);
   }
   return vec4(bearing.x,elevation.x,bearing.y,elevation.y);
 }
 
+// Overlap the tree-covered slopes, including their night lights.
+float villageStart(){ return atShores()?.174:.103; }
 vec3 coastalAir(vec3 ray, float lat) {
   float high=smoothstep(-.045,.258,lat);
   vec3 haze=mix(vec3(.643,.753,.857),vec3(.447,.658,.896),high);
-  if(lat>.18)haze=mix(haze,overhead(ray,lat),smoothstep(.18,.47,lat));
+  if(lat>.065)haze=mix(haze,overhead(ray,lat),smoothstep(.065,.50,lat));
+  // A low marine layer over open water. Fade its wisps out towards the
+  // inland slopes. Project in world space to keep the wrap continuous.
+  if(lat<.19 && lat>.0) {
+    vec2 uv=ray.xz*7.3+vec2(.013*t,0.);
+    float lift=.026+.039*noise(uv);
+    float edge=lat-lift+.025*(noise(uv*4.)-.45);
+    float veil=(1.-smoothstep(.0,.084,abs(edge)))*smoothstep(.0,.027,lat);
+    haze+=vec3(.103,.087,.059)*veil*smoothstep(-.75,.3,ray.z);
+  }
   float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
   haze+=vec3(.245,.209,.146)*pow(solar,15.);
   vec3 distantSea=(atShores()?vec3(.272,.427,.453):vec3(.267,.41,.544))+.05*solar;
@@ -173,14 +184,14 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
   float width=cove?2.23:casa?1.5:1.29;
   float northWidth=cove?1.25:casa?.90:1.57;
   float pier=1.+(lon-headlandX-.065)/northWidth;
-  float village=(lon-headlandX+.103)/width;
+  float village=(lon-headlandX+villageStart())/width;
   float coastMask=0.;
   if(offshore>.5&&lat<.29&&lat>-.037){
     if(village>0.&&village<1.){
       float fall=smoothstep(.84,1.,village);
       float h=lat*2172./width;
       float y=652.-h*(1.+.63*fall);
-      vec3 backPhoto=texture2D(outlook,vec2(village,1.-clamp(y,370.,706.)/724.)).rgb;
+      vec3 backPhoto=texture2D(outlook,vec2(village,1.-clamp(y,370.,706.)/724.),-.65).rgb;
       float atmosphere=.10+.12*fall;
       float cover=(1.-smoothstep(.962,1.,village))*smoothstep(.0,.049,village);
       float ridge=69.+75.*smoothstep(.015,.238,village)*(1.-smoothstep(.74,1.,village));
@@ -192,10 +203,16 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
     if(pier>0.&&pier<1.){
       float right=smoothstep(.74,1.,pier);
       float h=lat*2172./northWidth;
-      float y=300.-h*(1.+1.67*right);
-      vec3 cliffs=texture2D(outlook,vec2(pier,1.-clamp(y,4.,356.)/724.)).rgb;
+      float y=300.-h*(1.+(atShores()?.74:1.67)*right);
+      vec3 cliffs=texture2D(outlook,vec2(pier,1.-clamp(y,4.,356.)/724.),-.79).rgb;
       float merge=lon-headlandX+1.03*lat+.013*(noise(vec2(lon*134.,lat*212.))-.5);
-      float cover=smoothstep(.0,.054,pier)*(1.-smoothstep(-.005,.003,merge));
+      // Join on a sloping ridge well inside both strips. Keep roofs and
+      // palm trunks intact at the beach. In the distance let the first
+      // blue-grey ridge show through the last trees.
+      float lip=atShores()?mix(.008,.051,smoothstep(.014,.068,lat)):.004;
+      if(atShores())merge=lon-headlandX+.72*lat+.022*(noise(vec2(lon*91.,lat*152.))-.5);
+      float cover=smoothstep(.0,.054,pier)*(1.-smoothstep(-lip,lip,merge));
+      if(atShores())cliffs=mix(cliffs,sky,.18*right);
       float ridge=48.+128.*smoothstep(.025,.312,pier);
       cover*=coastalSilhouette(cliffs,300.-y-ridge)*(1.-smoothstep(224.,286.,h));
       cover*=smoothstep(-.024,-.002,lat);

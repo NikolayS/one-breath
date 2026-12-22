@@ -1098,6 +1098,7 @@ function help() {
 }
 let film: import('./film.ts').Film = null,
   stopBroadcast = null,
+  retryView: (() => void) | null = null,
   reviewing = false
 const touchHints = matchMedia('(pointer:coarse), (max-width:700px)')
 let hudPhase = '',
@@ -1119,7 +1120,14 @@ game.addEventListener('webglcontextlost', () => {
   const lost = (retry) => show('compat', '3D view interrupted',
     '<p>Your browser stopped the 3D view. This can happen when memory runs low. Your logbook and credits are safe.</p>' + retry)
   if (reviewing) {
-    if (stopBroadcast?.(false)) lost('')
+    const reopen = retryView
+    if (stopBroadcast?.(false)) {
+      lost(reopen ? '<button class="primary" id="retryView">Retry</button>' : '')
+      if (reopen) $('#retryView').onclick = () => {
+        close()
+        reopen()
+      }
+    }
     return
   }
   if (!inplay || !dive) return
@@ -3427,6 +3435,7 @@ async function review(log, previewSite: boolean | string = false, siteId = state
   if (reviewing) return
   if (inplay) leave(true)
   else close()
+  retryView = () => review(log, previewSite, siteId, fin, { broadcast, ascent, technique })
   if (technique) share('technique', technique)
   if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, ascent || siteId)
   const returnTo = screen,
@@ -3439,6 +3448,7 @@ async function review(log, previewSite: boolean | string = false, siteId = state
   function back(switching = false) {
     soundscape?.mute()
     reviewing = false
+    retryView = null
     stopBroadcast = null
     game.hidden = true
     menu.hidden = false
@@ -3680,10 +3690,12 @@ async function archTrip() {
   menu.hidden = true
   $('#world').hidden = true
   share('arch')
+  retryView = archTrip
   game.innerHTML = '<div class="loading">Dahab · The Arch</div>'
   function back() {
     soundscape?.mute()
     reviewing = false
+    retryView = null
     stopBroadcast = null
     if (currentPage) returnToPage()
     game.replaceChildren()
@@ -3707,6 +3719,7 @@ async function archTrip() {
 async function expedition(zone, subject) {
   if (reviewing || !surveyTools) return
   const site = reserves[zone].site
+  retryView = () => expedition(zone, subject)
   share('swim', subject == null ? site : { site, subject })
   reviewing = true
   game.hidden = false
@@ -3717,6 +3730,7 @@ async function expedition(zone, subject) {
   function back() {
     soundscape?.mute()
     reviewing = false
+    retryView = null
     stopBroadcast = null
     const section = screen === 'explore' ? currentPage[1] : 'Free swim'
     returnToPage(['explore', section])
@@ -3735,7 +3749,10 @@ async function expedition(zone, subject) {
       back,
       bindSound,
       subject,
-      i => share('swim', { site, subject: i }, true),
+      i => {
+        subject = i
+        share('swim', { site, subject: i }, true)
+      },
     )
   } catch (e) {
     console.error(e)

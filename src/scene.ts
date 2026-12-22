@@ -12,11 +12,11 @@ import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './dr
 import { forestBank } from './bank.ts'
 import { broadcastShot, cameraPod, pilot, runPod } from './broadcast.ts'
 import { flotation } from './buoy.ts'
-import { compactFloat, coreFloat } from './float-fit.ts'
+import { compactFloat, coreFloat, tubeRadii } from './float-fit.ts'
 import { DiveLine } from './dive-line.ts'
 import { lanyard, settleRig } from './lanyard.ts'
 import { clipRadius } from './tether.ts'
-import { waterline, snorkelPose } from './surface.ts'
+import { waterline, snorkelPose, clearSurface } from './surface.ts'
 import { laneMotion, seatAtWall, wallHeading } from './pool-motion.ts'
 import { Horizon, pacificSwell } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
@@ -787,6 +787,17 @@ export class DiveScene {
       this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
       this.buoy.rotation.x += swell(0,-.99) - swell(0,.01)
       this.buoy.rotation.z += swell(.5,-.49) - swell(-.5,-.49)
+      // Transfer weight onto the pad during the exhale. The end of the
+      // tube under the hand dips, then rebounds as the fingers leave it.
+      const upright = (1 - prone) * (1 - rest) * (1 - (d.drift?.away || 0))
+      const balance = upright * smooth((pose.pose - .78) / .22) *
+        (1 - smooth(pose.remove / .36)) * (duck ? 1 - smooth(duck.time / .2) : 1)
+      const load = balance * (.83 - .47 * pose.breath + .13 * sin(2.32 * t + .64))
+      this.buoy.position.y -= .004 * load
+      this.buoy.rotation.z -= .016 * load
+      this.buoy.rotation.x -= .009 * load
+      pose.balance = balance
+      pose.heave = balance * clamp(12 * (this.buoy.position.y - swell(1.19,-1.01)), -1, 1)
       // Settle into the plate reach over the last metre and carry that
       // attitude into the first part of the turn.
       tilt = mix(tilt, PI - 0.057 - wrap, pose.reach * (1 - smooth(u / 0.25)))
@@ -1066,19 +1077,32 @@ export class DiveScene {
         const watch = !ready && !surface
           ? smooth((d.t - .26) / 1.48) * (up ? leaving * (1 - air) : 1)
           : 0
-        const side = -.92 - .33 * watch
-        const fore = mix(-.72 + .07 * cos(t), -.97, tread) - .82 * watch
+        // The safety diver attends to the swimmer, then checks the line.
+        // Let the shoulders follow slowly and keep the head free to track
+        // a swimmer who has moved away, without spinning at the rear seam.
+        const standing = tread * (1 - watch)
+        const sweep = t * 2.17 + .48 * sin(.81 * t)
+        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77)
+        const fore = mix(-.72 + .07 * cos(t), -.97, tread) - .82 * watch + .043 * standing * sin(t * .94 - .53)
         const floatY = -.486 + pacificSwell(d.site, side, fore, t) + .019 * sin(t * 1.9)
+        const dx = root.position.x - side, dz = root.position.z - fore
+        const yaw = 1.08 - .32 * watch + standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
+        const focus = Math.hypot(dx, dz) + .001
+        const facing = (dx * sin(yaw) + dz * cos(yaw)) / focus
+        const follow = (dx * cos(yaw) - dz * sin(yaw)) / focus * smooth((facing + .63) / 1.2)
+        const check = ready ? smooth((sin(t * .73 + .46 * sin(.36 * t) - 2.8) - .54) / .42) : 0
         s.root.position.set(side, mix(-depth - .15 + (1 - coming) * 8, floatY, tread) - .076 * watch, fore)
-        s.root.rotation.set(.036 + watch * (.77 + .035 * sin(t * 1.47)), 1.08 - .32 * watch,
-          .04 + watch * (.15 + .047 * sin(t * 1.08)), 'YXZ')
+        s.root.rotation.set(.036 + watch * (.77 + .035 * sin(t * 1.47)) + .029 * standing * cos(sweep),
+          yaw, .04 + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
         s.animate({
           cycle: t * 0.68,
           power: .69 * (1 - tread) + .16 * watch,
           watch,
           time: t + 0.7,
           up: true,
-          glance: tread * (0.091 * sin(0.78 * t) + 0.057 * cos(t * 0.32)),
+          glance: standing * (mix(1.04 * follow, -.18, check) + .039 * sin(1.32 * t)),
+          tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)),
+          balance: standing,
           acknowledge: pose.voice,
           pose: up ? Math.max(tread, smooth(1 - depth / 3.2)) : tread,
           breath: 0.34 * tread * sin(t * 1.28),
@@ -1389,12 +1413,16 @@ export class DiveScene {
     center.z += kit * (rest * (wide ? .1 : .3) + sideOn * (wide ? .34 : .49))
     const pullback = wide ? .31 + Math.max(0, 1.48 / cam.aspect - 1) : .42 + .44 * rest + .36 * sideOn
     const chase = this.state.view === 1
+    // Keep a larger portrait while waiting. Pull back with the first
+    // forward reach so the hands and blade still fit through the entry.
+    const portraitWidth = d.pool ? .88 :
+      mix(.72, .88, Math.max(kit, prone, rest, smooth(water.depart / .24) * (1 - finish)))
     const dist =
       mix(chase ? 2.72 : 2.07 + .98 * arrival, wide ? 1.78 : 2.05, finish) *
-      (wide ? 1 : Math.max(1.2, 0.88 / cam.aspect)) *
+      (wide ? 1 : Math.max(1.2, portraitWidth / cam.aspect)) *
       (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback)
     // Keep the curved seawall and the tower in the same portrait shot.
-    const coastAngle = shore ? -shoresView(d.target).base - (wide ? .28 : .06) :
+    const coastAngle = shore ? -shoresView(d.target).base - (wide ? .105 : .018) :
       d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, .19, finish)) +
@@ -1405,6 +1433,19 @@ export class DiveScene {
       clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + .78*prone + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
+    if (!d.pool && (!d.drift || d.drift.away < 1) && follow > .55) {
+      const mouth = this.player.root.localToWorld(this.player.suit.bones.Head.point(V(0, .648, .11)))
+      const initial = above.y
+      const [radius, section] = tubeRadii(d.gear)
+      const tubeTop = this.buoy.position.y + (compactFloat(d.gear) ? .193 : .253)
+      clearSurface(above, mouth, this.lineGroup.position.x, this.lineGroup.position.z, tubeTop, radius + section)
+      if (this.safety?.root.visible) {
+        const guard = this.safety.root.position
+        clearSurface(above, mouth, guard.x + .08, guard.z + .05, guard.y + .984, .22)
+      }
+      const clear = smooth((follow - .55) / .45) * (1 - smooth((water.depart - .035) / .28) * (1 - finish))
+      above.y = mix(initial, above.y, clear)
+    }
     const aim = target.lerp(center, shot)
     const arc = 4 * shot * (1 - shot)
     cam.position.lerp(above, shot)

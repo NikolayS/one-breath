@@ -5,6 +5,7 @@ suite([
   'surface',
   'eyes',
   'float',
+  'anchorage',
   'broadcast',
   'entry',
   'pool-motion',

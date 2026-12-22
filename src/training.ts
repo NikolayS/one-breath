@@ -11,7 +11,6 @@ type Card = {
   energy?: number
 }
 // Reserve that a personal best must leave before the next step is offered.
-// Past full technique one more step costs less than this in every event.
 const spareReserve = 10
 function remember({ best, spare }: { best: Record<string, number>, spare: Record<string, number> }, log: Card) {
   const { code, card } = log
@@ -127,8 +126,13 @@ export function goalFor(profile, code, limits: number[]) {
   const { best, technique, rawGoal } = fitness(profile, code)
   // Capacity grows slowly after mastery. Never send a diver back below a
   // proven best, and offer the next step once that best left some reserve.
-  const ready = technique === 1 && (profile.spare?.[code] ?? 0) >= spareReserve
-  return onSlider(Math.max(rawGoal, best + (ready ? limits[2] : 0)), limits)
+  if (technique === 1 && best && trainingRules[code].step) {
+    // At full technique the conditioning estimate can already be ahead
+    // of the best in NLT and STA. Apply the same reserve gate to both.
+    const ready = (profile.spare?.[code] ?? 0) >= spareReserve
+    return onSlider(best + (ready ? limits[2] : 0), limits)
+  }
+  return onSlider(Math.max(rawGoal, best), limits)
 }
 function onSlider(rawGoal: number, [min, max, step]: number[]) {
   if (min === max) return min

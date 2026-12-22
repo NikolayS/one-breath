@@ -8,6 +8,7 @@ import { bankRadius, forestSites, wakeCount } from './drift.ts'
 import { shoresView } from './bathymetry.ts'
 import { ShelfLight } from './shelf-light.ts'
 
+import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
 export { displacement as pacificSwell }
 
@@ -86,6 +87,16 @@ export function shoreViews(id) {
   }
   const back = reverse[id]
   return [facing(id, horizons[id]), facing(back, reverseHeight[back - 70])]
+}
+
+// Art direction distances in metres. The angular size of the near
+// bank changes during a swim. Open water keeps a distant horizon.
+// Pools, jungle basins and the San Diego shelf have their own geometry.
+export function shoreRadius(site) {
+  if (site.pool || site.indoor || forestSites.includes(site.id) || [30,31,70].includes(site.id)) return 0
+  if (site.water === 'cenote') return 24
+  return ({ 0: 43, 1: 66, 9: 95, 21: 51, 27: 88, 39: 115 }[site.id] ??
+    ({ reef: 135, blue: 160, lake: 320, med: 238, dahab: 130 }[site.water] || 280))
 }
 
 export const skyCode = `
@@ -269,7 +280,7 @@ vec3 nightCoast(vec3 ray){
    lat=sight.w;
    bool cove=nearShore.x<.6,casa=nearShore.x>2.;
    float edge=cove?-.66:casa?-.73:.68;
-   float u=(lon-edge+.103)/(cove?2.23:casa?1.5:1.29);
+   float u=(lon-edge+villageStart())/(cove?2.23:casa?1.5:1.29);
    float pier=1.+(lon-edge-.065)/(cove?1.25:casa?.90:1.57);
    float crest=(cove?.12:.062)*smoothstep(.055,.29,u)*(1.-smoothstep(.62,.88,u));
    float clearing=cove?smoothstep(.33,.47,abs(sight.x)):casa?smoothstep(.16,.29,abs(sight.x)):1.;
@@ -306,8 +317,22 @@ vec3 nightCoast(vec3 ray){
  }
  return glow*smoothstep(.38,.84,dusk);
 }
+// Project onto a finite cylindrical shore. The open side faces away
+// from the coast, so its displacement tends smoothly to zero. Distance
+// to land also changes the apparent height, keeping sea level fixed.
+vec3 coastRay(vec3 ray){
+ if(pacific>.5||coastalEye.z<.5||ray.y>.42)return ray;
+ vec2 d=normalize(ray.xz);
+ float coast=dot(d,vec2(sin(north),-cos(north)));
+ float depth=mix(coastalEye.w,1.,smoothstep(-.34,.58,coast));
+ vec2 eye=coastalEye.xy*depth*(1.-smoothstep(.16,.42,ray.y));
+ float along=dot(eye,d);
+ float range=sqrt(1.-dot(eye,eye)+along*along)-along;
+ return normalize(vec3(eye.x,0.,eye.y)*length(ray.xz)+ray*range);
+}
 vec3 panorama(vec3 ray){
- vec3 c=originalSky(ray)+nightCoast(ray);
+ vec3 view=coastRay(ray);
+ vec3 c=originalSky(view)+nightCoast(view);
  if(forecast.x<=.01&&forecast.y<=.01)return c;
  float shadow=dot(c,vec3(.21,.72,.07));
  float high=smoothstep(.02,.31,ray.y);
@@ -370,6 +395,7 @@ uniform vec4 wakes[${wakeCount}];
 uniform float swimTime;
 uniform vec4 contact;
 uniform float buoy,bodyNear,escortNear;
+uniform vec2 tube;
 uniform vec3 fabric;
 uniform float nearClip,farClip,mirrorOn,planeHeight;
 varying vec3 eyeRay;
@@ -528,23 +554,33 @@ void main(){
      float energy=swimming.z*nearFade*smoothstep(-.16,.2,trail)*(1.-smoothstep(.62,3.,trail));
      float band=exp(-abs(gap)/width);
      float rolls=sin(55.*gap-4.7*t+wave.x*45.);
-     slope+=energy*band*(across*sign(x)+.24*axis)*rolls*.175;
+     // A standing bow ridge, then two smaller diverging crests. Motion
+     // through the water advances the hull wave even during a glide.
+     vec2 outward=across*sign(x)+.24*axis;
+     float ridge=gap-.013*sin(12.*trail+swimming.w)-.31*wave.x;
+     float crestLine=exp(-abs(ridge)*18.);
+     float train=exp(-abs(ridge-.11)*9.)*sin(43.*ridge+.42*rolls);
+     slope+=energy*outward*(band*rolls*.135+.255*crestLine*clamp(ridge*69.,-1.,1.)+.091*train);
      float kick=exp(-abs(trail-1.81)*2.8-abs(x)*3.7)*(.67+.33*cos(13.*trail-swimming.w));
      slope+=energy*capillary(here*1.53+vec2(t*.02))*(2.4*band+5.1*kick);
      // Fine bubbles on the breaking edge and behind each fin beat.
      // Advect the patches in world space, so they trail behind the suit.
-     vec2 air=texture2D(lightField,here*1.18+t*.093).rg;
-     float bubbles=texture2D(windField,here*1.73+axis*t*.073+air*.046).a;
-     float foam=smoothstep(.54,.79,bubbles)*(.5+1.9*air.r);
+     // Use a low frequency field to vary the density and retain glints
+     // from unresolved bubbles when the screen footprint grows on a phone.
+     vec4 air=texture2D(windField,here*1.73+t*.053);
+     float bubbles=texture2D(windField,here*.83+axis*t*.073+air.rg*.082).a;
+     float foam=smoothstep(.38,.74,bubbles+.32*(air.b-.5))*(.28+.65*air.r);
      float press=.73-.27*cos(swimming.w+.39);
-     crest+=energy*(band*band*press*.73+kick*.47)*foam;
-     crest+=energy*(band*.32+kick*.34)*smoothstep(.15,.77,air.g);
+     float breaking=crestLine*press*(.43+1.07*air.a);
+     crest+=energy*(.61*breaking+kick*.61)*foam;
+     crest+=energy*(band*.19+kick*.32)*smoothstep(.43,.72,air.b);
+     crest+=energy*.13*crestLine*(1.-smoothstep(.8,1.53,trail));
      occlusion+=.26*energy*exp(-abs(x)*5.)*smoothstep(.0,.38,trail);
    }
    if(swimTime>0.){
      // A stroke sheds two wave packets. As they spread, rippled reflection
      // outlasts the small patch of broken water at the centre of each one.
-     vec2 grain=texture2D(lightField,here*1.67+vec2(.09,-.025)*t).rg;
+     vec2 grain=texture2D(windField,here*.98+vec2(.09,-.025)*t).ra;
      for(int i=0;i<${wakeCount};i++){
        float age=swimTime-wakes[i].z;
        vec2 v=here-wakes[i].xy;
@@ -555,7 +591,8 @@ void main(){
          float power=wakes[i].w*nearFade*smoothstep(0.,.12,age)*(1.-smoothstep(.17,2.16,age));
          float band=1.-smoothstep(.0,.135+.046*age,abs(gap));
          slope+=power*band*(v/r)*(.147*cos(54.*gap+grain.g*1.9)+.054*(grain.r-.34));
-         crest+=power*(.15*band+.32*(1.-smoothstep(.0,.27,r)))*smoothstep(.19,.63,grain.g);
+         float eddy=1.-smoothstep(.0,.26+.084*age,r);
+         crest+=power*(.102*band+.59*eddy)*smoothstep(.392,.697,grain.g);
        }
      }
    }
@@ -563,7 +600,7 @@ void main(){
    if(buoy>.5){
      vec2 radial=here+vec2(0.,.49);
      float r=length(radial);
-     float edge=max(0.,abs(r-.465)-.154);
+     float edge=max(0.,abs(r-tube.x)-tube.y);
      bleed=exp(-edge*17.);
      occlusion+=.54*exp(-edge*7.2);
      slope+=radial/(r+.04)*(.061*cos(49.*edge-4.2*t)*exp(-edge*5.8))*nearFade;
@@ -722,8 +759,11 @@ export class Horizon {
         this.texture[flag].value = 1
         this.onLoad?.()
       })
-      map.minFilter = T.LinearFilter
-      map.generateMipmaps = false
+      // The distant pier can occupy fewer than 100 pixels. Filter its
+      // pilings and the houses above the beach as the camera orbits.
+      const distant = row.path === 'assets/la-jolla-coast.webp'
+      map.minFilter = distant ? T.LinearMipmapLinearFilter : T.LinearFilter
+      map.generateMipmaps = distant
       return map
     }
     this.image = loadStrip(front, 'loaded', 'image')
@@ -737,7 +777,7 @@ export class Horizon {
     const u = world.sea.u
     const site = world.dive.site
     const pier = id === 31 ? shoresView(world.dive.target || 10) : null
-    this.shoreDistance = pier?.shore
+    this.shoreDistance = pier?.shore ?? shoreRadius(site)
     const wx = seaState(site)
     const row = ({ strip, horizon, pad }) => ({ value: new T.Vector3(strip, horizon, pad) })
     this.texture = {
@@ -806,6 +846,7 @@ export class Horizon {
       wakes: { value: new Float32Array(wakeCount * 4) },
       swimTime: { value: 0 },
       buoy: { value: 0 },
+      tube: { value: new T.Vector2(...tubeRadii(world.dive.gear)) },
       bodyNear: { value: 0 },
       escortNear: { value: 0 },
       contact: { value: new T.Vector4(0, 0, 0, 0) },
@@ -843,8 +884,18 @@ export class Horizon {
       material.fragmentShader = material.fragmentShader.replace(surfaceLight, windowCode)
       Object.assign(material.uniforms, throughWater)
     }
+    const offset = this.texture.coastalEye.value
     if (this.texture.pacific.value) world.sea.updateShore = pos =>
-      coastalView(this.texture.coastalEye.value, id, pos, this.shoreDistance)
+      coastalView(offset, id, pos, this.shoreDistance)
+    else if (this.shoreDistance) {
+      const radius = this.shoreDistance
+      const back = site.water === 'cenote' ? 1 : this.texture.headland.value ? 0 : .45
+      world.sea.updateShore = ({ x, z }) => {
+        // Bound the correction for broadcast cameras outside the swim area.
+        const inv = 1 / Math.sqrt(radius * radius + 4 * (x*x + z*z))
+        offset.set(x * inv, z * inv, 1, back)
+      }
+    }
     this.sheet = new T.Mesh(
       new T.PlaneGeometry(2, 2),
       new T.ShaderMaterial({
@@ -956,7 +1007,7 @@ export class Horizon {
     const sources = u.loaded.value + 2 * u.offshore.value + 4 * u.forest.value
     if (this.skySources !== sources || this.skyDusk !== u.dusk.value ||
         Math.abs(this.skyTime - u.t.value) > 1.6 ||
-        (u.pacific.value && this.skyTravel.subVectors(this.skyEye, u.coastalEye.value).lengthSq() > .0001)) {
+        ((u.pacific.value || this.shoreDistance) && this.skyTravel.subVectors(this.skyEye, u.coastalEye.value).lengthSq() > .0001)) {
       r.setRenderTarget(this.sky)
       r.render(this.skySheet, this.ortho)
       this.skySources = sources

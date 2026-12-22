@@ -13,6 +13,15 @@ const covers = {
   4: { outer: .73, inner: .48, height: .2, handles: 8, drains: 8 },
 }
 export const floatCover = gear => covers[gear?.buoyModel]
+// Torus major and section radii at the waterline, shared by the
+// geometry, the contact shadow and the waves shed by the cover.
+export const trainingTube = [.465, .154] as const
+export function tubeRadii(gear) {
+  const shell = floatCover(gear)
+  return shell
+    ? [(shell.outer + shell.inner) / 4, (shell.outer - shell.inner) / 4] as const
+    : trainingTube
+}
 export const compactFloat = gear => !!floatCover(gear)
 export const coreSection = (t, dimensions = coreFloat) => {
   // The stiff fabric forms a round-shouldered, nearly vertical collar.

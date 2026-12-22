@@ -110,8 +110,8 @@ function lowerBody(body, p) {
     // The extension is quicker than the recovery. Both ankles stay locked
     // together in a monofin, while each bifin trails its own leg.
     const cycle = phi * (p.drift && !mono ? 2 : 1) + (mono ? 0 : i * PI)
-    const tread = p.drift * (1 - p.trim)
-    const paddle = time * 2.4 + (mono ? 0 : i * PI)
+    const tread = p.drift * (1 - p.trim) + (mono ? .38 : .78) * p.balance
+    const paddle = p.paddle + (mono ? 0 : i * PI)
     const ph = cycle + snap * sin(cycle - 0.63)
     const fin = legPower * p.unfurl * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 +
@@ -275,13 +275,20 @@ function upperBody(body, p) {
   // shoulder stays mobile while the far hand supports the torso.
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) * (1 - p.snorkel) : 0
   const orient = support * (0.19 * p.glance - 0.068 + 0.034 * sin(time * 1.27))
+  // Let the shoulder follow the scull. The chest rotates after the
+  // palm changes direction and the neck compensates to hold a sightline.
+  const rockBack = p.balance * (.053 * sin(p.paddle - .65) + .036 * sin(time * .84))
+  const lean = .037 * p.heave - .028 * p.balance * cos(p.paddle)
   const yaw =
-    rock + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
+    rock + rockBack + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
   const curl = p.frog ? .17 * p.frog.lift - .052 * p.frog.drive : 0
   Hips.q.copy(xyz(-0.267 * p.pelvis * sin(p.trunkPhase + 0.22) + entry * 0.18 - .19 * p.gather + curl - .063 * draw, pull ? p.hipRoll : mono ? 0 : -0.045 * rock))
   lowerBody(body, p)
-  const lift = p.trim * (0.3 - 0.061 * p.flow * cos(phi + .16))
+  // During a surface pull the breastbone rises first. Dip the face
+  // into the reach and allow the pelvis to respond a beat later.
+  const skim = p.trim * p.flow * (1 - p.snorkel)
+  const lift = p.trim * (0.3 - 0.061 * p.flow * cos(phi + .16)) - .018 * skim * cos(phi + .5)
   // The abdominal tuck and opposing upper-back movement keep the
   // shoulder over the tag. No air is added to the simulated lungs.
   const tuck = p.contraction
@@ -292,7 +299,7 @@ function upperBody(body, p) {
     xyz(
       pitch(2.31, 0.122) - lift + .026 * tuck,
       yaw,
-      -.22 * p.shoulderRoll - support * (0.048 - 0.104 * p.breath) -
+      -lean - .22 * p.shoulderRoll - support * (0.048 - 0.104 * p.breath) -
         .071 * p.supportLoad,
     ),
   )
@@ -301,9 +308,9 @@ function upperBody(body, p) {
   const nod =
     0.135 * pulse(p.voice, 0.38, 0.64, 0.66, 0.98) + 0.131 * pulse(p.acknowledge, 0.59, 0.87, 0.89, 1.27)
   const chin =
-    nod -
+    nod + .093 * skim * cos(phi + .34) -
     1.27 * p.trim * (1 - p.snorkel) + .073 * p.snorkel + p.tuckHead +
-    .27 * p.watch +
+    .27 * p.watch + .025 * p.balance * cos(p.paddle - .7) +
     0.061 +
     0.29 * entry +
     0.27 * turn + .15 * p.gather -
@@ -313,12 +320,12 @@ function upperBody(body, p) {
     0.135 * reach -
     0.13 * p.breath * (1 - p.snorkel) -
     0.072 * p.rest
-  Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw - .45 * p.shoulderRoll + look * 0.5, -0.17 * p.bank * p.trim))
+  Neck.child(Spine2, xyz(pitch(2.8, 0.105) * 0.59 + chin * 0.63, yaw - .32 * rockBack - .45 * p.shoulderRoll + look * 0.5, -0.17 * p.bank * p.trim))
   Head.child(
     Neck,
     xyz(
       chin + 0.055 * wave * sin(phi + 3.31),
-      yaw - .72 * p.shoulderRoll + look + 0.05 * sin(time * 0.76),
+      yaw - .77 * rockBack - .72 * p.shoulderRoll + look + 0.05 * sin(time * 0.76),
       0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim,
     ),
   )
@@ -493,6 +500,15 @@ function stroke(arm, p) {
           0.185 + 0.171 * smooth((remove - 0.81) / 0.43) - 0.084 * settle,
         )
       : V(s * (0.372 + 0.057 * scull), 0.263 + 0.031 * sin(time * 1.72), 0.286 + 0.055 * scull)
+  if (p.balance && (p.safety || s > 0)) {
+    // The free hand traces a flattened figure eight. Feather the palm
+    // before it reverses so the fingers do not paddle straight backwards.
+    const a = p.paddle + (s < 0 ? .67 : 0)
+    const spread = .388 + .107 * sin(a)
+    const reach = .32 - .056 * cos(2 * a - .38) - .041 * sin(a)
+    const depth = .335 + .029 * sin(2 * a + .82) - .024 * cos(a)
+    restingHand.lerp(V(s * spread, depth, reach), p.balance)
+  }
   if (p.watch) {
     // One hand trails the suit while the other sculls below the mask.
     const sweep = s > 0
@@ -649,8 +665,18 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (p.trim) {
     // Slide the shoulder blade forward along the rib cage on extension
     // and draw it back as the hand loads. The elbow leads the insweep.
-    const slide = .023 * p.trim * cos(p.phi + .43)
-    shift.add(V(-s * slide * .42, slide, .28 * slide).applyQuaternion(Spine2.q))
+    const slide = .031 * p.trim * cos(p.phi + .43)
+    shift.add(V(-s * slide * .46, slide, .28 * slide - .010 * p.press).applyQuaternion(Spine2.q))
+  }
+  if (p.balance && !p.safety) {
+    if (s < 0) {
+      // Lift the scapula against the planted hand before opening the
+      // elbow. Leave the palm entirely in the moving float frame.
+      shift.y += .011 * (p.balance + p.heave)
+      shift.z += .012 * p.balance
+    } else {
+      shift.z += .016 * p.balance * sin(p.paddle + .59)
+    }
   }
   shoulder.pos.addScaledVector(shift, 0.48)
   shoulder.to.add(shift)
@@ -706,6 +732,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     pole.lerp(V(-0.55, -1, -0.46), smooth((pose - 0.32) / 0.68) * (1 - release))
     pole.y -= 0.63 * sin(PI * pose) * (1 - release)
     pole.x -= 0.41 * sin(PI * pose) * (1 - release)
+    pole.x += .085 * p.heave + .067 * p.balance * cos(p.paddle - .32)
     if (p.rest) pole.applyAxisAngle(X, 1.19 * p.rest)
     if (p.snorkel) pole.applyAxisAngle(X, -1.5 * p.snorkel)
   }
@@ -866,6 +893,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
       0.96 * carrying,
   )
   const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), high * 0.78)
+  const paddle = p.balance * (p.safety || s > 0 ? 1 - Math.max(pinch, ok) : 0)
+  if (paddle) point.lerp(V(s * .26 * sin(p.paddle), -.07, 1), .34 * paddle)
   if (p.drift) point.lerp(V(s * 0.18 * sin(2.83 * time), -0.072, 1), 0.39 * (1 - p.trim) * p.drift)
   if (p.trim) point.lerp(V(-s * 0.18, 0.93, 0.33).applyQuaternion(Spine2.q), 0.47 * p.trim)
   if (hold > 0) point.lerp(V(-s * .86, .054, .508), hold)
@@ -882,6 +911,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   // Parallel transport from a forward palm instead of projecting an arbitrary
   // pole onto the wrist. The projection could flip through 180° in recovery.
   let twist = -s * (1 - high) * (1 - pose) * (p.bare ? 0.5 : p.pull ? 1.12 : 1.3)
+  if (paddle) twist += s * paddle * .38 * cos(p.paddle + (s < 0 ? .67 : 0) + .23)
   if (p.frog) twist -= s * p.armStroke * (.36 * pulse(p.f, .022, .105, .169, .276)
     - .32 * pulse(p.f, .377, .5, .55, .68)) * (1 - pinch)
   twist = mix(twist, -s * 1.51, hold)
@@ -1093,6 +1123,9 @@ export function articulate(body, params) {
     coil: params.coil || 0,
     reverse: params.reverse,
     supportLoad: params.supportLoad || 0,
+    balance: params.balance || 0,
+    heave: params.heave || 0,
+    paddle: time * (body.safety ? 2.17 : 2.32) + .48 * sin(.81 * time) + .16 * sin(time * 1.41),
     contraction: params.contraction || 0,
     firstPull: params.firstPull || 0,
     kick: params.kick || 0,

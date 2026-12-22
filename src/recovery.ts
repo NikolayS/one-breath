@@ -53,8 +53,11 @@ export function reserveNeeded(logs, code: string, target: number) {
 }
 
 export function restUntil(saved, needed: number, now = Date.now()) {
-  const { energy, remaining } = recoveryAt(saved, now)
-  if (energy >= needed) return 0
-  const left = saved.seconds * ((100 - needed) / saved.deficit) ** (1 / 1.6)
-  return Math.max(1, Math.ceil(remaining - left))
+  const threshold = Math.min(100, Math.ceil(needed))
+  if (recoveryAt(saved, now).energy >= threshold) return 0
+  // Invert the curve before rounding the countdown. Using the display's
+  // rounded seconds here can add a second every time the label refreshes.
+  const left = saved.seconds * ((100 - threshold) / saved.deficit) ** (1 / 1.6)
+  const elapsed = Math.max(0, (now - saved.since) / 1000)
+  return Math.max(1, Math.ceil(saved.seconds - elapsed - left))
 }

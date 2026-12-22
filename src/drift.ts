@@ -459,7 +459,11 @@ export function driftPose(world, pose, root, t, swell) {
 export function floatHead(body, pose, swell) {
   const head = body.suit.bones.Head
   const mouth = head.point(head.start.clone().set(0, 0.648, 0.11)).applyQuaternion(body.root.quaternion)
-  const raised = 0.135 - 0.059 * pose.trim + 0.017 * pose.breath - 0.016 * pose.flow * cos(pose.cycle * 2 * PI)
+  // The chin rises with the insweep, then settles during the reach.
+  // Keep clearance while the elbows are folded close to the chest.
+  const beat = pose.cycle * 2 * PI
+  const rise = pose.flow * pose.trim * (.016 - .017 * cos(beat + .48))
+  const raised = .135 - .059 * pose.trim + .017 * pose.breath - .016 * pose.flow * cos(beat) + rise
   const air = mix(raised, -.076 + .009 * pose.breath, pose.snorkel || 0)
   body.root.position.y = mix(body.root.position.y, swell + air - mouth.y, smooth(pose.drift / 0.5))
 }

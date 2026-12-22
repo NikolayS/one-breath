@@ -256,6 +256,10 @@ for (const kit of [base, full]) for (const code of Object.keys(events).filter(c 
   const limits = range(code, sites[0].limit)
   const t = eliteProfile(code)
   t.best[code] = trainingRules[code].form
+  t.spare[code] = 9
+  assert.equal(goalFor(t, code, limits), t.best[code], code + ' advanced after a narrow finish')
+  t.spare[code] = 10
+  assert.equal(goalFor(t, code, limits), t.best[code] + limits[2], code + ' missed a step at 10%')
   for (let i = 0; i < 40; i++) {
     const best = t.best[code], goal = goalFor(t, code, limits)
     assert(goal >= best, code + ' goal fell behind its best')

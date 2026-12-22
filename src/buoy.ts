@@ -3,7 +3,7 @@ import { common, vertex, vec, mesh, cyl, group, line, ell, V, connect } from './
 import { asset } from './media.ts'
 import { batch } from './hardware.ts'
 import { smooth } from './engine.ts'
-import { floatCover, coreFloat, coreSection } from './float-fit.ts'
+import { floatCover, coreFloat, coreSection, trainingTube } from './float-fit.ts'
 
 // Printed detail is shared around the four panels of the cover. The weave
 // is filtered independently so it does not shimmer in the chase camera.
@@ -205,7 +205,7 @@ export function flotation(r, world, black, metal) {
     vertexShader: vertex,
     fragmentShader: nylon,
   })
-  const skin = mesh(float, compact ? coreShell(compact) : new T.TorusGeometry(0.465, 0.154, 40, 96), cover, 0, 0.014, 0)
+  const skin = mesh(float, compact ? coreShell(compact) : new T.TorusGeometry(...trainingTube, 40, 96), cover, 0, 0.014, 0)
   skin.rotation.x = Math.PI / 2
   const fittings = group(float)
   if(compact){

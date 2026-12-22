@@ -127,6 +127,14 @@ for (const [code, target, site, training] of [
   assert.equal(restUntil(record, needed, now + 1000 * wait), 0)
   assert.equal(attempt(code, target, at(record, wait), site, 90, training).d.card, 'white', code + ' advised rest')
 }
+// A half-second refresh must agree with the first whole second the
+// live gauge can actually reach the displayed reserve.
+const countdown = { since: now, seconds: 83, deficit: 82.4 }
+for (const ms of [0, 250, 500, 750, 26040, 81500]) for (let goal = 1; goal <= 100; goal++) {
+  const wait = restUntil(countdown, goal, now + ms)
+  assert(at(countdown, ms / 1000 + wait).energy >= goal)
+  assert(!wait || at(countdown, ms / 1000 + wait - 1).energy < goal)
+}
 assert.equal(restUntil(null, 90, now), 0)
 assert.equal(reserveNeeded([], 'CWT', 40), 90)
 assert.equal(reserveNeeded([{ code: 'CWT', target: 40, card: 'red', energy: 0 }], 'CWT', 40), 90)

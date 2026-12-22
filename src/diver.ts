@@ -245,6 +245,8 @@ interface PoseTargets {
   grasp?: number
   snorkel?: number
   supportLoad?: number
+  balance?: number
+  heave?: number
   coil?: number
   lineHold?: number
   arrival?: number

@@ -2,6 +2,13 @@
 // at the marker. The camera, buoy and athlete use these same two displaced
 // surfaces and stay within the game's contact and portrait-framing limits.
 const exposure = { 30: 0.52, 31: 0.73, 70: 1 }
+// Calm-day game presets for an offshore line, an exposed reef and a
+// sheltered bay. The two protected holes, lakes and pools remain quiet.
+// Keep these separate from the multipliers for a measured sea state.
+const calm = new Map<number, number>()
+for (const id of [6,8,10,13,14,23,26,34,40,42,43,45,46]) calm.set(id, .42)
+for (const id of [3,5,7,11,24,25,27,28,29,39,41,44,47]) calm.set(id, .24)
+for (const id of [9,22]) calm.set(id, .13)
 const sets = [
   [0.032, -0.207, 1.43, 0.071],
   [-0.152, -0.389, 2.02, 0.027],
@@ -14,7 +21,7 @@ function spectrum(site) {
   const shelter = near || (site.water === 'blue' ? 0.34 : site.water === 'open' ? 0.89 : 0.63)
   const height = w?.height
   const measured = height != null && open
-  const strength = measured ? limit(Math.sqrt(height) * shelter, 0.04, 1.16) : near
+  const strength = measured ? limit(Math.sqrt(height) * shelter, 0.04, 1.16) : near || calm.get(id) || 0
   const direction = (((w?.bearing ?? 270) - 270) * Math.PI) / 180
   const angle = (((w?.from ?? w?.bearing ?? 270) - 270) * Math.PI) / 180
   const wind = w?.wind
