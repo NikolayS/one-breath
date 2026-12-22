@@ -684,7 +684,8 @@ export class Sea {
      // The chamber widens beyond visibility. Match the surrounding water
      // before the last row of the bank leaves the view frustum.
      if(P.y < -17.) rock=mix(rock,openRay(normalize(P-cameraPosition)),smoothstep(17.,29.,-P.y));
-     #else
+     #endif
+     #ifndef COVE_FLOOR
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.
      if(P.y>-5.2){

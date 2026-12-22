@@ -1675,16 +1675,87 @@ kbd {
 .readings > div + div {
   border-left: 1px solid var(--border);
 }
+#sheet.diveResult {
+  --inset: clamp(14px, 4vw, 26px);
+  scroll-padding-bottom: 90px;
+}
+.diveResult .modal { padding: var(--inset) var(--inset) 0; }
+.diveResult .modal > div:first-child { margin-bottom: 12px; }
+.diveResult .modal h2 { outline: 0; }
+.diveResult .modal > .stack { gap: 13px; grid-template-columns: minmax(0, 1fr); }
+.diveResult .readings { gap: 4px; }
+.diveMoment {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  border-radius: 14px;
+  border: 1px solid #72e5d15c;
+  background: linear-gradient(115deg, #0a404c, #0c2e42);
+  padding: 13px 14px;
+  font-size: 15px;
+}
+.diveMoment:hover { border-color: var(--aqua); }
+.diveMoment small {
+  display: block;
+  margin-top: 5px;
+  color: #c1e0e6;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.momentPlay {
+  color: var(--aqua);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.momentPlay svg {
+  border-radius: 50%;
+  border: 1px solid #7cfff7a8;
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+}
+.resultGear {
+  min-height: 42px;
+  margin: -8px -7px;
+  padding: 0 7px;
+  color: var(--aqua);
+  gap: 5px;
+  font-size: 13px;
+}
 .resultButtons {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 20px;
+  margin: 16px calc(-1 * var(--inset)) 0;
+  padding: 12px var(--inset) max(12px, env(safe-area-inset-bottom));
+  background: #061d2f;
+  border-top: 1px solid #83d3dd42;
+  box-shadow: 0 -9px 20px #00112338;
 }
 .resultButtons button {
-  padding: 0 13px;
-  flex: 1;
-  font-size: 15px;
+  min-height: 44px;
+  padding: 0 7px;
+  flex: 1 1 auto;
+  font-size: clamp(13px, 3.6vw, 15px);
+  gap: 5px;
+}
+@media (max-width: 364px) {
+  .resultButtons { gap: 5px; }
+  .resultButtons .primary svg { display: none; }
+  .diveResult .readings small { font-size: 11px; }
+  .diveResult .readings h3 { font-size: 16px; }
+}
+@media (max-height: 430px) {
+  .resultButtons { padding-block: 7px; }
 }
 .legCard {
   padding: 14px;

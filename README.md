@@ -97,7 +97,7 @@ Open [the local game](http://127.0.0.1:5088/) or [field guide](http://127.0.0.1:
 | `bun run offline` | Builds the standalone game in `One-Breath.html` |
 | `bun run guide` | Builds the searchable `One-Breath-Field-Guide.html` |
 
-[Development checks](HANDBOOK.md#development-checks) · [Field studies](HANDBOOK.md#field-studies) · [Report an issue](https://github.com/NikolayS/one-breath/issues)
+[Realism roadmap](ROADMAP.md) · [Development checks](HANDBOOK.md#development-checks) · [Field studies](HANDBOOK.md#field-studies) · [Report an issue](https://github.com/NikolayS/one-breath/issues)
 
 ## Credits and license
 

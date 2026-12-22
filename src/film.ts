@@ -3,7 +3,7 @@ import { V } from './ocean.ts'
 import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { signals, waterline } from './surface.ts'
-import { Dive, phases, events, clamp, mix, smooth, clock, rulesFor, snorkelLead } from './engine.ts'
+import { Dive, phases, events, clamp, mix, smooth, clock, rulesFor, replayLead } from './engine.ts'
 import { sites, tour } from './world.ts'
 import { fresh, loadout, gear, slots } from './equipment.ts'
 import { sceneSite } from './conditions.ts'
@@ -222,7 +222,7 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
 export function timeline(log) {
   const finish = log.film.at(-1)[0] / 1000
   const hasSurface = log.film.at(-1)[6] === 6 && !log.tryFin
-  const start = log.tryFloat ? -12 : log.tryFin ? 0 : log.mode && log.mode !== 'Training' ? -5 : -Math.max(3, snorkelLead(log.snorkel))
+  const start = log.tryFloat ? -12 : log.tryFin ? 0 : -replayLead(log)
   const rules = rulesFor(log.system)
   const { seconds, handOnly } = rules
   const wearsClip = !!log.kit?.clip || events[log.code]?.pool

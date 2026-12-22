@@ -1,0 +1,42 @@
+import { finishLoad, recoveryPhase } from './vitals.ts'
+
+const ramp = (t: number, a: number, b: number) => {
+  const x = Math.min(1, Math.max(0, (t - a) / (b - a)))
+  return x * x * (3 - 2 * x)
+}
+
+// All times are measured from the instant the game switches to protocol.
+// A dry blink follows the mask clearing the eyes. Eyes lead the turn to
+// the judge. The chest settles a little later than the jaw and shoulders.
+export function resurface(d: { energy?: number, t?: number, pool?: boolean },
+  time: number, mask: number, hand: number, voice: number, handOnly = false) {
+  const load = finishLoad(d)
+  const strain = load * Math.exp(-time / 6)
+  const phase = recoveryPhase(time, load)
+  const rhythm = phase + .21 * Math.sin(phase) - .08 * Math.sin(2 * phase)
+  const start = ramp(time, 0, .23)
+  const recovery = Math.sin(rhythm)
+  const inhale = Math.sin(rhythm + .48)
+  const breathing = start * (.17 + .14 * strain + (.15 + .12 * strain) * inhale)
+  const chest = start * (.19 + .13 * strain + (.30 + .24 * strain) * recovery)
+  const maskClear = time - mask
+  const blinkAt = (t: number) => ramp(t, -.074, .005) * (1 - ramp(t, .036, .179))
+  const blink = Math.max(blinkAt(maskClear - .73), strain * blinkAt(maskClear - 1.06))
+  // A hurried signal or an early mask lift shortens the look to the side.
+  const attend = 1.56 + .41 * load
+  const handAge = time - hand
+  const glance = (d.pool ? .09 : -.23) * ramp(time, .05, .52) *
+    (1 - ramp(time, attend - .44, attend + .04)) * (1 - ramp(handAge, 0, .35))
+  const eyes = (d.pool ? .4 : -1) * ramp(time, .0, .16) *
+    (1 - ramp(time, attend - .64, attend - .46)) * (1 - ramp(handAge, 0, .12))
+  // Keep the head still when the face seal leaves the nose and let the
+  // spoken response own the jaw. The rest of the body continues breathing.
+  const handling = ramp(maskClear, -.12, .14) * (1 - ramp(maskClear, .61, .98))
+  const settle = 1 - ramp(voice, 0, .15)
+  const nod = (.043 + .083 * strain) * Math.sin(rhythm - .83) * Math.exp(-time / 4) *
+    start * (1 - .91 * handling) * settle
+  const lean = start * (.019 + .05 * strain) * Math.sin(rhythm - .47) * (1 - .73 * handling)
+  const acknowledged = handOnly ? Math.max(0, handAge) : voice
+  const release = ramp(acknowledged, .62, 1.04) * (1 - .4 * strain)
+  return { load, strain, breathing, chest, blink, eyes, glance, nod, lean, release, acknowledged }
+}

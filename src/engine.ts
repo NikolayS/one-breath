@@ -15,6 +15,8 @@ const bottomTimeout = 6
 // Replay uses the same lead-in, including dives started mid-roll.
 export const snorkelRelease = 1.94
 export const snorkelLead = (amount = 0) => 2.68 + snorkelRelease * amount
+export const replayLead = (log: { mode?: string, snorkel?: number }) =>
+  log.mode && log.mode !== 'Training' ? 5 : Math.max(3, snorkelLead(log.snorkel))
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const smooth = (t: number) => {
@@ -1066,8 +1068,11 @@ export class Dive {
       this.armDrive = this.armMomentum * contact
     }
     const power = this.drive
+    // The first FIM draw must wait for the hand to close around the
+    // line. Fin strokes can already start as the legs clear the float.
+    const catchAt = this.code === 'FIM' ? 2.13 : 1.75
     const entryRate = this.pool && !this.sta ? smooth((this.pushTime - .57) / .29)
-      : !this.sled && this.phase === 'down' ? smooth((this.t - 1.75) / 0.48) : 1
+      : !this.sled && this.phase === 'down' ? smooth((this.t - catchAt) / 0.48) : 1
     // The tuck carries momentum from the hand turn. Full fin thrust
     // arrives with the first visible sweep, after the knees open.
     const openingPower = !this.earlyTurn ? 1 : this.sled

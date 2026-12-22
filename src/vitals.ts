@@ -17,12 +17,25 @@ function extraRhythm(d) {
 // display so that each slight change in chest speed doesn't change the number.
 const rhythm = t => t * 1.19 + 0.31 * Math.sin(0.68 * t) + 0.47 * Math.sin(0.35 * t)
 export const restPhase = (d, t) => rhythm(t) + (d.breathOffset || 0)
-export const recoveryPhase = t => (15 * t + 78 * -Math.expm1(-t / 6)) / perMinute
+// The last film frame contains both inputs. Use the same effort in an
+// out-of-order replay seek as in the live finish, with no new save fields.
+export function finishLoad(d: { energy?: number, t?: number }) {
+  if (!Number.isFinite(d.energy)) return .5
+  const spent = Math.max(0, Math.min(1, (85 - d.energy) / 77))
+  const duration = -Math.expm1(-Math.max(0, d.t || 0) / 85)
+  return .76 * spent * spent * (3 - 2 * spent) + .24 * duration
+}
+// Integrate the rate analytically. The pool wall keeps its own rhythm
+// because reserve is still changing there between push-offs.
+export const recoveryPhase = (t: number, load = .5) =>
+  (15 * t + (30 + 96 * load) * -Math.expm1(-t / 6)) / perMinute
 export function breathingRate(d, t) {
   if (d.phase === 'ready')
     return Math.round(((rhythm(t) - rhythm(t - 6)) / 6 + extraRhythm(d)) * perMinute)
-  if (d.phase === 'protocol' || d.recover)
-    return Math.round(15 + 13 * Math.exp(-(d.recover ? d.wallTime : d.surfaceTime) / 6))
+  if (d.phase === 'protocol' || d.recover) {
+    const extra = d.recover ? 13 : 5 + 16 * finishLoad(d)
+    return Math.round(15 + extra * Math.exp(-(d.recover ? d.wallTime : d.surfaceTime) / 6))
+  }
   return null
 }
 

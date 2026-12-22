@@ -22,12 +22,13 @@ import { layerName } from './layers.ts'
 import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard } from './pace.ts'
+import { diveMoment } from './debrief.ts'
 import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.ts'
 import { cups, medals, pots, standings, cupReward } from './cups.ts'
 import { key, restoreProfile, saveProfile } from './profile.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
-import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
+import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead, replayLead } from './engine.ts'
 import { sites, tour, guide, links, wisdom } from './world.ts'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.ts'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies, studioTiles } from './equipment.ts'
@@ -151,9 +152,9 @@ async function copyAddress(){
 function show(type, title, body, wide = false, lock = false) {
   if (['sites','settings','help'].includes(type)) share(type)
   modal = type
-  sheet.className = wide ? 'wide' : ''
+  sheet.className = type === 'results' ? 'diveResult' : wide ? 'wide' : ''
   sheet.innerHTML =
-    '<div class="modal"><div class="spread"><h2>' +
+    '<div class="modal"><div class="spread"><h2' + (type === 'results' ? ' tabindex="-1" autofocus' : '') + '>' +
     title +
     '</h2>' +
     (lock ? '' : closer) +
@@ -988,12 +989,18 @@ function action(raw) {
     const log = state.logs[+b]
     if (log?.coast && log.film?.length) return review({ ...log, highlight: true })
   }
+  if (a === 'momentReplay' && modal === 'results') {
+    const log = state.logs[0]
+    const moment = log && diveMoment(state.logs, log)
+    if (moment) return review({ ...log, cueAt: moment.at })
+    return
+  }
   if (a === 'replay' || a === 'demo') return review(a === 'demo' ? null : state.logs[+b])
   if (a === 'shop' || a === 'records' || a === 'guide' || a === 'log' || a === 'tour') {
     close()
     return navigate(a, b)
   }
-  if (inplay) return gameAction(a, b)
+  if (inplay || modal === 'results') return gameAction(a, b)
   more(a, b)
 }
 document.addEventListener('click', (e) => {
@@ -1503,16 +1510,17 @@ function resultRecovery() {
   const gauge = $('#resultReserve')
   if (!gauge) return
   // The gauge keeps filling at the surface, so the button always works.
-  const again = $('#againLabel')
-  const { code, target, pool: atWall } = dive
+  const guidance = $('#repeatStatus')
+  const { code, target } = state.logs[0]
   const needed = reserveNeeded(state.logs, code, target)
   const update = () => {
     const rest = recoveryAt(state.recovery)
     if (gauge.isConnected) {
       showReserve(gauge, rest)
-      const wait = again ? restUntil(state.recovery, needed) : 0
-      const text = wait ? 'Rest ' + clock(wait) + (atWall ? ' at the wall' : ' at the buoy') : 'Dive again'
-      if (again && again.textContent !== text) again.textContent = text
+      const wait = restUntil(state.recovery, needed)
+      const text = wait ? 'Repeat target · ' + needed + '% in ' + clock(wait) :
+        'Repeat target reached · ' + needed + '% reserve'
+      if (guidance && guidance.textContent !== text) guidance.textContent = text
     }
     if (!gauge.isConnected || !rest.remaining) clearInterval(recoveryTimer)
   }
@@ -1670,7 +1678,7 @@ function glideMeter(d) {
   const g = d.strokes
   if (!g?.training) return
   const meter = $('#glideMeter')
-  const show = ['up', 'down', 'swim'].includes(d.phase) && d.t > 2.2
+  const show = ['up', 'down', 'swim'].includes(d.phase) && d.t > 2.2 && !platePivot(d)
   meter.hidden = !show
   if (!show) return
   const moving = g.distance > 0
@@ -1687,6 +1695,9 @@ function glideMeter(d) {
     const width = Math.round(amount * 100) + '%'
     if (bars[i].style.getPropertyValue('--fill') !== width) bars[i].style.setProperty('--fill', width)
   }
+}
+function platePivot(d: Dive) {
+  return d.up && d.tag && !d.sled && d.t - d.turnAt < 1.68 && !d.sinking && !d.atBottomStop
 }
 function drawVitals(d) {
   showExposure(game.querySelector('.shade'), d, state.view)
@@ -1737,7 +1748,8 @@ function drawHud() {
     eqStop = d.ears >= 1,
     speed = Number(Math.abs(d.v)).toFixed(2)
   const lift = Math.round(d.buoyancy * 10) / 10
-  const rising = d.up && lift > 0 && d.drive < 0.18 && d.v < -0.05
+  const turning = platePivot(d)
+  const rising = d.up && !turning && lift > 0 && d.drive < 0.18 && d.v < -0.05
   const phaseNames = {
     ready: pool ? 'At the wall' : 'On the line',
     count: 'Official top',
@@ -1750,7 +1762,7 @@ function drawHud() {
           : 'Descent',
     plate: 'Bottom plate',
     up: d.atBottomStop ? (d.rig.onFloor ? d.rig.stop : 'Lanyard taut') :
-      d.sinking ? 'Sinking' : rising ? 'Buoyant glide' : d.tag ? 'Ascent · tag' : 'Ascent',
+      d.sinking ? 'Sinking' : turning ? 'Turn · tag' : rising ? 'Buoyant glide' : d.tag ? 'Ascent · tag' : 'Ascent',
     swim: 'Length ' + (d.laps + 1),
     wall: d.sprint ? 'Recovery' : 'Wall turn',
     static: 'Static',
@@ -1975,9 +1987,11 @@ function drawHud() {
     title = 'Turning on the line'
     hint = held || d.strokes?.queued || d.strokes?.until > d.cycle ? 'First stroke queued' :
       'Tap ' + e.action + ' to queue the first ascent stroke.'
-  } else if (d.openingStroke && d.code === 'FIM') {
-    title = 'Turning to the line'
-    hint = held || d.strokes?.until > d.cycle ? 'First pull queued' : 'Tap Pull for the first catch.'
+  } else if (turning && d.energy >= 16) {
+    title = d.code === 'FIM' ? 'Turning to the line' : 'Turning at the plate'
+    const action = e.action.toLowerCase()
+    hint = d.strokes?.until > d.cycle && d.strokes.leg === 'up' ? 'First ' + action + ' queued' :
+      held ? 'Driving out of the turn' : 'Tap ' + e.action + ' to begin the ascent.'
   } else if (sta) {
     title =
       d.check > 0
@@ -2237,12 +2251,13 @@ function leave(switchingSite = false) {
   if (!switchingSite) menuView()
 }
 function gameAction(a, b?) {
-  if (!scene || !dive) return
+  if ((!scene || !dive) && modal !== 'results') return
   if (a === 'pause') return pause()
   if (a === 'resume') return pause(false)
   if (a === 'end') return leave()
-  if (a === 'trainNext' && scoreSaved && dive.finished) {
-    const goal = trainingGoal(state.training, dive.code, dive.site)
+  if (a === 'trainNext' && modal === 'results') {
+    const log = state.logs[0]
+    const goal = trainingGoal(state.training, log.code, sites[log.site])
     leave(true)
     Object.assign(state, { target: goal, tour: -1, mode: 'Training' })
     save()
@@ -2264,7 +2279,7 @@ function gameAction(a, b?) {
     leave(true)
     return navigate('log')
   }
-  if (paused || dive.finished) return
+  if (paused || !dive || dive.finished) return
   if (a === 'buoyDiscipline') return editAtSurface(b)
   if (a === 'surfacePlan') return editAtSurface()
   if (a === 'detach') return freeSwim()
@@ -2454,16 +2469,21 @@ function recordDive() {
   state.logs.unshift(l)
   cupReward(state, l)
   save()
+  showResult()
+}
+function showResult() {
+  const l = state.logs[0]
+  const stage = state.tour >= 0 ? tour[state.tour] : null
   show(
     'results',
     upper(l.card) + ' card',
     resultBody(state.logs[0], true) +
       '<div class="resultButtons">' +
-      (stage && ok && tour[stage.id + 1]
+      (stage && l.card === 'white' && tour[stage.id + 1]
         ? btn('next.' + (stage.id + 1), 'Next stage', 'primary')
-        : btn('restart', icon('rotate', 19) + '<span id="againLabel">Dive again</span>', 'primary')) +
-      btn('end', 'Dive sites', 'secondary') +
-      btn('resultShop', 'Gear shop', 'secondary') +
+        : btn('restart', icon('rotate', 16) + (events[l.code].pool ? 'Back to wall' : 'Back to buoy'), 'primary')) +
+      (state.logs[0].film?.length ? btn('replay.0', icon('play', 16) + 'Replay', 'secondary') : '') +
+      btn('end', 'Sites', 'secondary', 'aria-label="Dive sites"') +
       '</div>',
     false,
     true,
@@ -2532,6 +2552,14 @@ function glideResult(l) {
     '</div>'
   )
 }
+function resultHighlight(log) {
+  const m = diveMoment(state.logs, log)
+  if (!m) return ''
+  const stamp = clock(m.at + replayLead(log))
+  return btn('momentReplay', '<span><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
+    '</small></span><span class="momentPlay">' + icon('play', 16) + stamp + '</span>',
+    'diveMoment', 'aria-label="Replay from ' + stamp + ' · ' + esc(m.title) + '"')
+}
 function resultBody(l, just = false) {
   return (
     '<div class="stack"><div class="row wrapRow">' +
@@ -2551,8 +2579,9 @@ function resultBody(l, just = false) {
       .map(([t, x]) => '<div><h3>' + x + '</h3><small>' + t + '</small></div>')
       .join('') +
     '</div>' +
-    (just ? '<div class="nextAttempt"><div class="spread"><b>Next dive</b><small>Game recovery</small></div>' +
-      restGauge('resultReserve') + '<small>Depth and effort limit your next starting reserve.</small></div>' : '') +
+    (just ? resultHighlight(l) + '<div class="nextAttempt"><div class="spread"><b>Next dive</b>' +
+      btn('resultShop', icon('bag', 15) + 'Gear shop', 'resultGear') + '</div>' +
+      restGauge('resultReserve') + '<small id="repeatStatus"></small></div>' : '') +
     (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve' +
       (l.entryLoad ? ' and ' + l.entryLoad + '% effort' : '') + '.</small>' : '') +
     splitCard(state.logs, l, icon('play', 13)) +
@@ -2586,7 +2615,7 @@ function resultBody(l, just = false) {
     protocolSummary(l) +
     glideResult(l) +
     graph(l) +
-    (l.film?.length
+    (!just && l.film?.length
       ? btn('replay.' + state.logs.indexOf(l), icon('play', 17) + 'Watch 3D replay', 'secondary full')
       : '') +
     '<small>' +
@@ -2617,9 +2646,19 @@ function resultBody(l, just = false) {
         '</p>'
       : '') +
     (l.splits?.length ? '<small>Push-offs &nbsp; ' + l.splits.map(raceClock).join(' · ') + '</small>' : '') +
-    (just && !l.blackout && !l.intervention ? '<p class="sub">' + wisdom[(state.logs.length - 1) % wisdom.length][1] + '</p>' : '') +
+    (just && l.card === 'white' ? '<p class="sub">' + diveQuip(l) + '</p>' : '') +
     '</div>'
   )
+}
+function diveQuip(l) {
+  const pool = events[l.code].pool
+  const tags = [l.code, pool ? 'pool' : 'line']
+  if (!pool) tags.push(l.kit?.clip ? 'clip' : 'mask')
+  if (l.site === 1 || l.site === 9) tags.push('dahab')
+  const choices = tags.flatMap(tag => wisdom.filter(([, , contexts]) => contexts?.includes(tag)))
+    .concat(wisdom.filter(([, , contexts]) => !contexts))
+  const index = state.logs.filter(row => row.code === l.code && row.card === 'white').length - 1
+  return choices[Math.max(0, index) % choices.length][1]
 }
 function startStage(id) {
   const a = tour[id]
@@ -3432,6 +3471,7 @@ function field(t) {
 async function review(log, previewSite: boolean | string = false, siteId = state.site, fin = null, { broadcast = false, ascent = undefined, technique = undefined } = {}) {
   const finishPreview = previewSite === 'finish'
   const returnToDetail = previewSite && modal === 'siteInfo'
+  const returnToResult = log && modal === 'results' && state.logs[0]
   if (reviewing) return
   if (inplay) leave(true)
   else close()
@@ -3454,7 +3494,9 @@ async function review(log, previewSite: boolean | string = false, siteId = state
     menu.hidden = false
     $('#world').hidden = false
     if (switching) return
-    if (fin) {
+    if (returnToResult && returnToResult === state.logs[0]) {
+      showResult()
+    } else if (fin) {
       page.scrollTop = scroll
       product(fin.id)
     } else if (technique) {
