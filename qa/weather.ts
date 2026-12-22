@@ -248,6 +248,39 @@ muted.d = 31
 mixer.update(muted, 10)
 assert.deepEqual(cues, [714])
 console.log('PASS · Quiet unmute underwater followed by the next live depth alarm')
+// The hand loads and releases the water bed without a new noise source.
+// Test the mixer as well as the envelope to catch a stray fin sound.
+{
+  const d = new Dive({ code: 'FIM', target: 40, site: sites[2], perks: { clip: 0x34afff } })
+  Object.assign(d, { phase: 'down', d: 11, v: .7, drive: 1, t: 12 })
+  let pan = 0, volume = 0, cutoff = 0
+  mixer.waterPan = { pan: { setTargetAtTime(v) { pan = v } } }
+  mixer.body = { gain: { setTargetAtTime(v) { volume = v } } }
+  mixer.filter = { frequency: { setTargetAtTime(v) { cutoff = v } } }
+  cues.length = 0
+  const at = (cycle: number, seek = false) => {
+    mixer.c.currentTime += .1
+    d.cycle = cycle
+    mixer.update(d, 0, d.t, seek)
+    return { pan: pan || 0, volume, cutoff }
+  }
+  const idle = at(0, true)
+  for (let i = 0; i < 4; i++) {
+    const draw = at(i / 2 + .15)
+    assert(draw.volume > idle.volume && draw.volume <= idle.volume + .085)
+    assert(draw.cutoff > idle.cutoff && draw.cutoff <= idle.cutoff + 36)
+    assert(i % 2 ? draw.pan > 0 : draw.pan < 0)
+    assert.deepEqual(at(i / 2 + .33), idle)
+  }
+  d.freefall = 1
+  assert.deepEqual(at(.15, true), idle)
+  // Replayed early turns re-index the arms without a live turnCycle.
+  Object.assign(d, { phase: 'up', freefall: 0, turnAt: d.t - .75 })
+  assert.deepEqual(at(.15, true), idle)
+  d.t += 1.5
+  assert(at(.15).volume > idle.volume)
+  assert.deepEqual(cues, [], 'FIM played a one-shot during a pull or seek')
+}
 for (const [text, expected] of [
   ['3 ft swell 15 ft viz, water 62F', { height: 0.9, vis: 4.6, water: 16.7 }],
   ['10-15 ft vis 5 ft swell 61F water', { vis: 3.8, height: 1.5, water: 16.1 }],
