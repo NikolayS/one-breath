@@ -22,7 +22,7 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
   const vertices = new Float32Array(3 * hands.length), point = V(), cable = V()
   const previous = arms.map(a => a.end.quaternion.clone())
   let frames = 0, uninterrupted = false, elbow = 0, bend = 0, rotation = 0
-  let nearest = Infinity, drift = 0, contact = 0, palmGap = Infinity
+  let nearest = Infinity, drift = 0, contact = 0, palmGap = Infinity, nextCatch = Infinity
   const left = hands.map(i => suit.list[joints.getX(i)].name.startsWith('Left'))
   d.start()
   for (let i = 0; i < hz * 120 && d.phase !== 'protocol' && !d.finished; i++) {
@@ -54,7 +54,8 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
         nearest = Math.min(nearest, point.distanceTo(w.diveLine.sample(-point.y, cable)))
       }
     } else {
-      if (code === 'CNF' && d.cycle % 1 > .64 && d.cycle % 1 < .68) {
+      const f = d.cycle % 1
+      if (code === 'CNF' && ((f > .64 && f < .68) || f < .054)) {
         // Where the hands overlap in front view, the fingers of one
         // hand should lie clear of the other in side view.
         skin(suit, hands, vertices)
@@ -64,7 +65,8 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
           if (left[j / 3]) front = Math.min(front, vertices[j + 2])
           else back = Math.max(back, vertices[j + 2])
         }
-        palmGap = Math.min(palmGap, front - back)
+        if (f < .054) nextCatch = Math.min(nextCatch, front - back)
+        else palmGap = Math.min(palmGap, front - back)
       }
       for (const [k, a] of arms.entries()) {
         const fore = a.c.clone().sub(a.b)
@@ -88,7 +90,11 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
     assert(elbow < 150, 'Forearm folded back onto the biceps')
     assert(rotation < 760, 'Hand snapped around during catch or recovery')
     assert(bend < (code === 'CNF' ? 26 : 39), 'Wrist folded too far from the forearm')
-    if (code === 'CNF') assert(palmGap > .002 && palmGap < .08, 'Fingers crossed during no-fins recovery')
+    if (code === 'CNF') {
+      console.log('CNF hand gaps at recovery and next catch (mm)', (1000 * palmGap).toFixed(1), (1000 * nextCatch).toFixed(1))
+      assert(palmGap > .002 && palmGap < .08, 'Fingers crossed during no-fins recovery')
+      assert(nextCatch > 0 && nextCatch < .025, 'Hands failed to stack and separate before the next pull')
+    }
   }
 }
 trace('FIM')

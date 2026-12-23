@@ -1306,7 +1306,7 @@ export class DiveScene {
       const noFins = d.code === 'CNF'
       // Start level with the tag so the hood doesn't hide the hand.
       // Arc behind the hip in time to see the opening whip kick.
-      const showTag = noFins && !chase ? 1 - (up ? smooth((atTurn - .44) / 1.03) : 0) : 0
+      const showTag = noFins && !chase ? 1 - (up ? smooth((atTurn - .32) / 1.34) : 0) : 0
       // From behind a VWT diver the hood hides both the tag and the
       // ballast. Show their separation until the swimmer rolls clear.
       const sideSled = d.sled && this.state.view === 0
@@ -1344,7 +1344,12 @@ export class DiveScene {
         ? smooth((atTurn - 1.35) / 2) * smooth((escortDepth(d.best) + 6 - depth) / 5) : 0
       // Keep the gap between the open hand and line legible during FIM glides.
       const framingIn = d.code === 'FIM' ? smooth((11 - depth) / 3) : 1
-      const profileView = mix(start, .77 + autoArc, escort * framingIn)
+      // See both forearms through the first no-fins catch. Looking
+      // straight down the near arm hides the hand against the mask.
+      // Ease back as the line comes closer to the hood on long dives.
+      const catchAngle = noFins && up && this.state.view === 0
+        ? (.27 - .15 * smooth((atTurn - 3.4) / 4)) * (1 - showTag) * (1 - escort) : 0
+      const profileView = mix(start, .77 + autoArc, escort * framingIn) + catchAngle
       const base = mix(profileView, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0

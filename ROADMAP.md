@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · First no-fins stroke after the turn
+
+In the 25 m Cenote Angelita replay, the near hand used to sweep across the mask and both feet pointed inward as the knees folded. The elbows now lead the pull and fold behind the hands on recovery. Each foot turns around its own shin before the legs sweep in. The tracking camera moves far enough around the swimmer to show both arms, then eases back to keep the line clear of the hood.
+
+| [Catch · 30.12 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=30.12&pause=1) | [Kick · 31.19 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=31.19&pause=1) | [Glide · 31.55 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=31.55&pause=1) |
+| --- | --- | --- |
+| ![The arms open around the line](screenshots/cnf-catch.jpg) | ![Heels drawn up, feet turned out](screenshots/cnf-kick.jpg) | ![Hands stacked and feet together](screenshots/cnf-glide.jpg) |
+
+The [390 × 764 camera check](qa/cnf.ts) samples 38 poses in that first catch. Compared with `00f8e96`, minimum distance from the mask centre to the projected forearm or hand increased from 2.8 to 39.0 pixels. Maximum fingertip span grew from 114 to 154 pixels. At 60–65% of the stroke, the right toe moved from 1–2 cm inside its ankle to about 15 cm outside. These are measurements of the animated rig.
+
+The [hand check](qa/stroke-review.ts) now samples the next catch as well as recovery. An independent reviewer saw a clearer return to glide, though the far foot can still be hard to see in a head-on view. The next comparison covers free immersion, especially the release, reach and glide between pulls.
+
 ## 23 December · Faster underwater frames
 
 **Balanced** and **Low** now keep drawing to the same colour buffer as the lens crosses the surface. A short filter smooths diagonal edges. The wrist lanyard and camera cable get separate coverage so a wire narrower than a pixel still looks continuous. **Auto** uses this path when sustained slow frames have reduced the render scale. High, full-scale Auto and high-resolution photos retain the original antialiasing. The cenote cloud keeps its own optical pass.
@@ -20,8 +32,6 @@ I ran the [entry benchmark](qa/browser/render.ts) on `f5b3933` and then game bun
 The fixed underwater frame improved at all four sites. **The first hitch is still open.** Two peaks increased in this run, and Dahab still stalled at 0.57 seconds with zero new WebGL programs. Phone hardware remains unmeasured.
 
 An independent reviewer preferred the original picture in all four blind portrait comparisons, chiefly for cable definition. Both versions passed their visual check for a performance mode. I increased subpixel coverage slightly after that review. At High, the three Dahab captures at 5.8, 17.2 and 69 seconds matched the old images byte for byte. The [render tests](qa/visibility.ts) exercise all four presets, interrupted draws and a phone rotation underwater before resurfacing.
-
-**Next visual pass** · Compare a full FIM pull and glide with the first no-fins stroke after turning. Check hand contact through the catch and release.
 
 ## 23 December · Inside Angelita's cloud
 

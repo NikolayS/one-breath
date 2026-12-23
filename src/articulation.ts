@@ -252,7 +252,8 @@ function lowerBody(body, p) {
     hi.set(hipPos, thigh)
     const drift = mono
       ? (s * 0.067 - hi.to.x) / mid.length
-      : s * ((bifins ? 0.024 : -0.046) + .014 * trail * sin(follow - 2.36) * power + 0.03 * pose + 0.27 * sweep + (frog?.sweep || 0))
+      : s * ((bifins ? 0.024 : -0.046) + .014 * trail * sin(follow - 2.36) * power + 0.03 * pose + 0.27 * sweep +
+        (frog ? frog.sweep - .025 * frog.close : 0))
     const c = sqrt(1 - drift * drift)
     const shin = V(drift, -cos(hip - knee) * c, sin(hip - knee) * c)
     if (p.stoneEntry) shin.addScaledVector(X, .18 * p.stoneEntry).normalize()
@@ -277,6 +278,21 @@ function lowerBody(body, p) {
       yaw + p.hipRoll,
       s * (mono ? 0 : 0.21 * sweep + .27 * (frog?.toe || 0)),
     )
+    if (frog) {
+      // When the heels are tucked the shins are nearly horizontal.
+      // Turning about the body axis there leaves both feet pointing
+      // down. Roll around each shin instead, loading the inside edges
+      // before the knees extend, then lengthen through the toes.
+      const swim = (1 - pose) * (1 - entry) * (1 - (a?.load || 0)) * (1 - (a?.fold || 0))
+      const out = s * .74 * frog.toe
+      const across = V(0, sin(hip - knee), cos(hip - knee)).cross(shin).normalize()
+      const aligned = frame(shin.clone().negate(), across)
+      aligned.multiply(around(Y, out)).multiply(around(X, 1.15 - 1.225 * frog.flex))
+      ankle.slerp(aligned, swim)
+      // Carry some of the outward rotation through the lower leg so
+      // the ankle doesn't twist abruptly at the wetsuit cuff.
+      mid.q.premultiply(around(shin, -.46 * out * swim))
+    }
     if (p.stoneRide?.plant) {
       const { plant, base } = p.stoneRide
       // The knees track forward and slightly out as the feet find the
@@ -518,8 +534,8 @@ function stroke(arm, p) {
     hand.z += .042 * peel * p.lineTrail
     stretch = mix(s < 0 ? 1 : 0, extension, working)
   } else if (bare) {
-    const pullAngle = PI * (p.frog ? flex(f, .002, .366) : flex(f, 0.034, 0.357))
-    const recover = p.frog ? flex(f, .397, .719) : flex(f, 0.414, 0.752)
+    const pullAngle = p.frog?.outsweep ?? PI * flex(f, 0.034, 0.357)
+    const recover = p.frog?.recover ?? flex(f, 0.414, 0.752)
     const arc = sin(PI * recover)
     const path = V(
       s * (0.064 + 0.144 * 0.5 * (1 - cos(pullAngle)) + 0.514 * sin(pullAngle)),
@@ -530,8 +546,8 @@ function stroke(arm, p) {
       // Catch wide, then bend the elbows and sweep the forearms
       // underneath the ribs. The hands finish close to the outer hip.
       const press = pulse(f, .083, .215, .235, .357)
-      path.x -= s * (.064 * sin(pullAngle) + .205 * press)
-      path.z += .122 * press - .022 * flex(f, .26, .33)
+      path.x -= s * (.064 * sin(pullAngle) + .204 * press)
+      path.z += .112 * press - .022 * flex(f, .26, .33)
     }
     path.lerp(high, Math.max(1 - (p.frog ? flex(f, .017, .086) : flex(f, 0.034, 0.106)), recover))
     path.z += 0.23 * arc
@@ -540,7 +556,14 @@ function stroke(arm, p) {
     path.x += s * (p.frog ? .087 : -.064) * arc
     // Stack one hand over the other before the thumbs cross. Let the
     // palms settle together when both elbows have finished extending.
-    if (p.frog) path.z += s * .022 * pulse(f, .534, .597, .666, .741)
+    if (p.frog) {
+      path.x += s * .034 * p.frog.slide
+      // Separate the stacked hands in depth before turning the palms
+      // out. Leave a small gap in streamline, even at full extension.
+      const gap = .022 * pulse(f, .522, .584, .645, .723) -
+        .004 * p.frog.streamline + .011 * pulse(f, .006, .033, .053, .102)
+      path.z += s * gap - .034 * p.frog.foldElbows
+    }
     // Recover around the slack loop hanging from the waist harness.
     if (p.frog) {
       const clear = pulse(f, .24, .355, .54, .735) * p.harnessClearance
@@ -873,6 +896,13 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const origin = shoulder.to
   const target = Spine2.point(hand)
   const pole = V(s * (1.06 + 0.35 * sweep), -0.39 - 0.31 * pinch, -0.21 + 0.38 * pinch - 0.49 * sweep)
+  if (p.frog && !p.lane?.pivot) {
+    // Lead the catch with a high elbow. On the return, fold behind
+    // the wrists so the forearms slide past the ribs before extending.
+    const stroke = p.armStroke * (1 - pinch) * (1 - tag) * (1 - brace)
+    pole.y += .47 * p.frog.loadElbows * stroke
+    pole.lerp(V(s * .55, -.91, -.48), p.frog.foldElbows * stroke)
+  }
   if (p.safety) pole.set(s * .44, -.96, -.24)
   if (p.scooter) pole.set(s * .83, -.96, -.24)
   if (p.drift) {
