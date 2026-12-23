@@ -115,6 +115,10 @@ const { cost } = cleanLog(json({ ...good, cost: { ...good.cost, delay: true, atP
 assert(!('delay' in cost) && !('atPlate' in cost))
 assert.equal(cleanLog({ ...good, target: 1e300 }), null)
 assert(!('film' in cleanLog({ ...good, film: good.film.map(r => r.map(() => 1e300)) })))
+// The first films had 11 columns. See legacyTurn in playback.ts.
+const early = { ...good, film: good.film.map(r => r.slice(0, 11)) }
+assert.deepEqual(cleanLog(json(early)).film, early.film)
+assert.deepEqual([1e9, -4, .4].map(snorkel => cleanLog({ ...good, snorkel }).snorkel), [1, 0, .4])
 const polluted = readBackup('{"app":"one-breath","version":1,"profile":{"credits":1,"logs":[],"__proto__":{"x":1},"podium":{"__proto__":{"x":1}}}}')
 assert.equal((polluted.profile as { x?: number }).x, undefined)
 for (const text of ['', '{', 'null', '[]', '{}', '{"credits":5,"logs":[]}', file.slice(0, -9),
@@ -237,4 +241,32 @@ assert(!applyRestore(racing, late))
 assert.deepEqual([...racing.data].sort(), kept.sort())
 assert.equal(readPhoto('2-1'), session)
 racing.setItem = allowed
+// Other tabs read the profile the moment it is written. After a failed
+// restore they must end up with the original, or never see the backup.
+const original = extendKit(restoreProfile(fresh(), { credits: 777, savedAt: 1000 }))
+const backup = { ...incoming, savedAt: 2000 }
+for (const [label, before] of [['smaller', JSON.stringify(original)], ['none', null],
+  ['larger', JSON.stringify({ ...original, note: 'x'.repeat(JSON.stringify(backup).length) })]] as const) {
+  const storage = shelf(1e8)
+  if (before === null) storage.removeItem(key)
+  else storage.setItem(key, before)
+  const other = structuredClone(original), seen: number[] = []
+  const plan = planRestore(storage, backup as typeof incoming, album(3))
+  const write = storage.setItem
+  storage.setItem = function (k: string, v: string) {
+    if (k === photoKey('0-2')) throw Error('full')
+    write.call(this, k, v)
+    if (k === key) {
+      adoptProgress(other, v)
+      seen.push(other.credits)
+    }
+  }
+  assert(!applyRestore(storage, plan), label)
+  assert.equal(other.credits, 777, label)
+  assert.equal(seen.includes(incoming.credits), label === 'larger', label)
+  const kept = storage.getItem(key)
+  if (before === null) assert.equal(kept, null)
+  else assert.deepEqual({ ...JSON.parse(kept), savedAt: 0 }, { ...JSON.parse(before), savedAt: 0 })
+  assert.equal(readPhoto('1-1'), picture)
+}
 console.log('PASS · Restores announce omissions and leave the old save intact on failure')

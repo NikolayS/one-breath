@@ -1,6 +1,6 @@
 // Decide what fits before touching the current save. Writing and undoing
 // would show other open tabs a restore that the player hasn't agreed to.
-import { key, trims, trimLogs } from './profile.ts'
+import { key, readSave, trims, trimLogs } from './profile.ts'
 import { photoKeys, photoKey, savePhoto, keepPhotos, albumUndo } from './photos.ts'
 import type { PlayerState } from './equipment.ts'
 
@@ -62,17 +62,36 @@ export function applyRestore(storage: Storage, { text, photos }: NonNullable<Ret
   } catch {
     return false
   }
-  try {
-    // Remove the old album first. The new profile may need its space.
-    keepPhotos([])
-    storage.setItem(key, text)
+  const writeAlbum = () => {
     for (const [id, picture] of photos) if (!savePhoto(id, picture)) throw Error('No room for photos')
+  }
+  // Other open tabs follow the profile as soon as it is written, so write it
+  // last. A smaller one goes first, because the photos may need the space.
+  const shrinks = before !== null && text.length < before.length
+  try {
+    keepPhotos([])
+    if (!shrinks) writeAlbum()
+    storage.setItem(key, text)
+    if (shrinks) writeAlbum()
     return true
   } catch {
     keepPhotos([])
-    if (before === null) storage.removeItem(key)
-    else if (storage.getItem(key) !== before) storage.setItem(key, before)
+    if (storage.getItem(key) !== before) rollBack(storage, before, text)
     undoAlbum()
     return false
+  }
+}
+
+// Another tab may have taken over the new profile already. It only accepts a
+// newer save, so date the original after the one it replaces. A damaged
+// original must stay exactly as it was.
+export const rollbackTime = (savedAt: number) => savedAt + 1
+function rollBack(storage: Storage, before: string, text: string) {
+  const { saved, damaged } = readSave(before)
+  try {
+    if (damaged) throw Error('Keep the original')
+    storage.setItem(key, JSON.stringify({ ...saved, savedAt: rollbackTime(JSON.parse(text).savedAt || 0) }))
+  } catch {
+    storage.setItem(key, before)
   }
 }

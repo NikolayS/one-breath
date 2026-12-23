@@ -29,7 +29,7 @@ import { cups, medals, pots, standings, cupReward } from './cups.ts'
 import { key, restoreProfile, saveProfile, readSave, adoptProgress, damagedKey, keepCopy } from './profile.ts'
 import { readBackup, writeBackup, maxBackup } from './backup.ts'
 import { readPhoto } from './photos.ts'
-import { planRestore, applyRestore } from './restore.ts'
+import { planRestore, applyRestore, rollbackTime } from './restore.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
 import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead, replayLead } from './engine.ts'
@@ -1000,8 +1000,11 @@ function restoreBackup(backup: Backup, agreed: string) {
   const { next, plan } = preparedRestore(backup)
   // Another tab may have used the space since the player agreed.
   if (!plan || omittedText(plan.omitted) !== agreed) return confirmRestore(backup)
-  if (!applyRestore(localStorage, plan))
+  if (!applyRestore(localStorage, plan)) {
+    // The next save here must be newer than the one put back.
+    state.savedAt = rollbackTime(next.savedAt)
     return $('#backupNote').textContent = 'This browser couldn’t store the backup. Your progress hasn’t changed.'
+  }
   heldSave = ''
   next.logs = plan.logs
   // The sound mixer keeps a reference to its settings.

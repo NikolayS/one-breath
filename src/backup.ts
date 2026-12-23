@@ -2,7 +2,7 @@
 // frames drive the replay, so rebuild every field from a known shape and
 // drop whatever doesn't fit. Replay code walks through recorded distances
 // one metre at a time, so limit those too. Nothing here touches storage or the DOM.
-import { events } from './engine.ts'
+import { events, clamp } from './engine.ts'
 import { sites, tour } from './world.ts'
 import { gear, slots } from './equipment.ts'
 import { trainingProfile } from './training.ts'
@@ -52,6 +52,8 @@ export function cleanLog(v: unknown) {
   }
   for (const k of flags) if (typeof l[k] === 'boolean') log[k] = l[k]
   for (const k of amounts) if (finite(l[k])) log[k] = l[k]
+  // Portions of a posture. The snorkel's also sets the length of a replay.
+  for (const k of ['rest', 'snorkel']) if (k in log) log[k] = clamp(log[k] as number)
   const optional: Loose = {
     lighting: oneOf(l.lighting, ['Daylight', 'Dusk', 'Low light']),
     fillStop: oneOf(l.fillStop, ['empty', 'missed']),
@@ -65,7 +67,8 @@ export function cleanLog(v: unknown) {
     training: numbers(l.training, ['from', 'level', 'gain', 'xp', 'practice']),
     splits: numeric(l.splits),
   }
-  const film = rows(l.film, 12, true)
+  // The first films had 11 columns, and replays still accept them.
+  const film = rows(l.film, 11, true)
   if (film.length) optional.film = film
   const coast = numbers(l.coast, ['metres', 'start', 'end', 'level', 'bonus'])
   const marks = numeric(record(l.coast)?.marks, 3)
