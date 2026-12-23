@@ -4,7 +4,7 @@ import { hasCliff, sceneryView } from './visibility.ts'
 import { dahabAxis, splitCliff } from './reef-light.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
-import { benthos, geology, relief } from './seascape.ts'
+import { benthos, cliffLight, geology, ledgeShadows, outcropMesh, relief } from './seascape.ts'
 import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { shoal } from './shoal.ts'
@@ -160,6 +160,7 @@ export function cliff(world) {
   if (dive.site.id === 1) material.defines = { ...material.defines, DAHAB_RIM: 1 }
   if (forestSites.includes(dive.site.id)) material.defines = { ...material.defines, FOREST_RIM: 1 }
   if (dive.site.id===0) return bahamas(world,material)
+  material.defines.CLIFF_LIGHT=1
   // A rough vertical cliff with a recessed neck, ledges and a ragged silhouette.
   const span = Math.min(dive.target + 22, green ? 50 : 68),
     cols = low ? 40 : 90,
@@ -186,7 +187,10 @@ export function cliff(world) {
       const skirt = Math.max(0, -2 * y / span - 1)
       y -= (dive.target + 55 - span) * skirt * skirt
       const theta = dahabAxis + pos.getX(i) * .113
-      const radius = 20.5 + (z - 5.8)*1.41 + 3*smooth((-y-14)/44)
+      // Rock lips alternate with shaded pockets around the shaft.
+      const terrace = y + .46*sin(4*theta) + .16*cos(17*theta)
+      const ledge = Math.tanh(2.6*sin(1.72*terrace)) * (.38+.21*cos(theta*8 + y*.22))
+      const radius = 20.5 + (z - 5.8)*1.41 + 3*smooth((-y-14)/44) + ledge*smooth(-y/4)
       x = radius * sin(theta)
       z = radius * cos(theta)
     } else if (dive.site.id === 2) {
@@ -203,19 +207,14 @@ export function cliff(world) {
     pos.setXYZ(i, x, y, z)
   }
   geo.computeVertexNormals()
+  cliffLight(geo,cols,rows)
   const wall = mesh(scene, geo, material)
+  wall.renderOrder = 5
   wall.userData.sceneryMargin = .02
   if (green || lake) wall.rotation.y = -0.04
-  const boulder = new T.IcosahedronGeometry(1, 2),
-    p = boulder.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i),
-      scale = 1 + 0.131 * sin(x * 12 + y * 4 + z * 3) * cos(z * 13 - x * 2 + y * 18)
-    p.setXYZ(i, x * scale, y * scale, z * scale)
-  }
-  boulder.computeVertexNormals()
+  const boulder = outcropMesh(bed, low)
+  const shadow = bed === 'reef' ? ledgeShadows(geo,cols) : null
+  const cuts = randGen(351+dive.site.id)
   const ob = new T.Object3D(),
     count = low ? 175 : 520,
     rocks = new T.InstancedMesh(boulder, material, count)
@@ -231,11 +230,23 @@ export function cliff(world) {
     } else if (bed === 'shelf') {
       ob.rotation.set(.14*rng(),rng()*4,.28*rng()-.14)
       ob.scale.set(k*(1.08+.55*rng()),k*(.32+.41*rng()),k*(.7+.41*rng()))
+    } else if (bed === 'reef') {
+      // Follow the strike of the bedding. Embed the backs in the cliff
+      // and keep the broad sides of the shelves facing open water.
+      const radial = dive.site.id===1 ? Math.atan2(ob.position.x,ob.position.z) : 0
+      const dip = .15*sin(ob.position.x*.8+ob.position.y*.44)
+      const mound = cuts()**1.6
+      ob.rotation.set(.49*cuts()-.21,radial+1.63*(cuts()-.5),dip+.64*(cuts()-.5),'YXZ')
+      ob.scale.set(k*(.68+1.03*cuts()),k*(.25+.7*mound+.23*cuts()),k*(.79+.32*cuts()))
+      ob.position.z+=.34*k*cos(radial)
+      ob.position.x+=.34*k*sin(radial)
     } else ob.scale.set(k * 1.28, k * 0.87, k * 0.95)
     ob.position.y = Math.min(ob.position.y, -0.23 - k * 1.51)
     ob.updateMatrix()
+    shadow?.(j,ob.matrix)
     rocks.setMatrixAt(i, ob.matrix)
   }
+  rocks.renderOrder = 4
   scene.add(rocks)
   rocks.userData.sceneryMargin = .02
   world.reefRocks = rocks
@@ -441,6 +452,7 @@ export class DiveScene {
   declare ring: T.Object3D
   declare watch: T.Vector3
   declare palm: T.Vector3
+  declare handTip: T.Vector3
   declare tag: T.Mesh
   declare particles: T.Points
   declare eyeShare?: T.IUniform<number>
@@ -1009,11 +1021,13 @@ export class DiveScene {
     const first = d.drift ? d.drift.eyes : this.state.view === 2 && !surface
     root.visible = true
     body.firstPerson(first)
+    body.suit.uniforms.waterY.value = depth<2 && !pool ? pacificSwell(d.site,root.position.x,root.position.z,t) : 0
     root.updateMatrixWorld()
     if (!pool) {
       const arm = body.arms[0]
       arm.end.getWorldPosition(this.watch)
       root.localToWorld(this.palm.copy(arm.fingers[2][1].pos))
+      if (this.handTip) root.localToWorld(this.handTip.copy(arm.fingers[2][2].to))
       // The equipment close-up omits the foreground line and its fittings.
       this.lineGroup.visible = !this.followFin
       if (this.lineGroup.visible) {
@@ -1086,7 +1100,9 @@ export class DiveScene {
           .43 * handoff * smooth(depth / 1.16)
         const fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
           -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room
-        const floatY = -.486 + pacificSwell(d.site, side, fore, t) + .019 * sin(t * 1.9)
+        const localSwell = pacificSwell(d.site, side, fore, t)
+        const floatY = -.486 + localSwell + .019 * sin(t * 1.9)
+        if (s.suit) s.suit.uniforms.waterY.value = localSwell
         const dx = root.position.x - side, dz = root.position.z - fore
         const yaw = 1.08 - .32 * watch - .45 * join + standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
         const focus = Math.hypot(dx, dz) + .001

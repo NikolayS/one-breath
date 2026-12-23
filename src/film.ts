@@ -440,13 +440,15 @@ export function playFilm(host, state, log, done, bindSound) {
   sample(s, now)
   if (study) s.form = form
   const scene = new DiveScene(host, s, copy)
+  let previewYaw = 0, appliedYaw = 0
   if (study) {
     scene.formStudy = true
     scene.distance = s.pool ? .87 : 1.01
     scene.yaw = s.pool ? -.28 : s.code === 'FIM' ? .24 : -.15
   } else if (log.ascentPreview && !log.firstPerson) {
     // A steady near-side view shows the whole blade through the pivot.
-    scene.yaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
+    previewYaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
+    scene.yaw = appliedYaw = previewYaw
     scene.distance = 1.01
   } else if (log.preview && !log.finishPreview && !log.firstPerson) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
@@ -556,6 +558,7 @@ export function playFilm(host, state, log, done, bindSound) {
   function orbit(on) {
     wake()
     cinematic = on
+    if (on) previewYaw = 0
     get('#orbit').classList.toggle('selected', on)
     if (on) copy.view = 0
   }
@@ -572,6 +575,7 @@ export function playFilm(host, state, log, done, bindSound) {
     button.setAttribute('aria-pressed', String(enabled))
     copy.view = 0
     scene.reset()
+    previewYaw = 0
   }
   if (get('#bladeView')) get('#bladeView').onclick = () => follow(!scene.followFin)
   if (log.tryFin) follow(true)
@@ -698,6 +702,14 @@ export function playFilm(host, state, log, done, bindSound) {
     if (running) now = Math.min(duration, now + dt * pace)
     if (study && running && now >= duration) now = start
     const phase = sample(s, now)
+    if (previewYaw) {
+      // The blade's side view would line the escort up with the
+      // swimmer's face at the surface. Return to the front over the last
+      // few seconds, including on a seek. Keep any manual orbit offset.
+      const offset = previewYaw * smooth((finish-now)/6)
+      scene.yaw += offset - appliedYaw
+      appliedYaw = offset
+    }
     if (study) s.form = form
     const audio = output.mixer
     if (audio && running) {

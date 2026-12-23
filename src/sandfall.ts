@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { common, mesh, randGen, vertex } from './ocean.ts'
 import { mix, smooth } from './engine.ts'
+import { cliffLight, ledgeShadows, outcropMesh } from './seascape.ts'
 
 const { sin, cos, PI } = Math
 const ellipse = (a, x, z) => 1 / Math.hypot(sin(a) / x, cos(a) / z)
@@ -35,27 +36,40 @@ export function bahamas(world, material) {
     const d = 0.31 + 40 * (0.32 * v + 0.68 * v * v)
     const a = PI * (0.62 + 2 * u)
     const side = smooth((d - 1.15) / 2.1)
-    const r = deansSection(a, d) + side * 0.28 * sin(57 * a + 1.4 * d) * cos(3 * d + 12 * a)
+    const seam = d+.31*sin(8*a+.5*d)+.22*cos(16*a-.43*d)
+    const lip = .19*Math.tanh(3.3*sin(2.65*seam))*(.76+.4*cos(5*a+.17*d))
+    const r = deansSection(a, d) + side * (lip + .28 * sin(57 * a + 1.4 * d) * cos(3 * d + 12 * a))
     const edge = 0.08 * sin(11 * a + d) + 0.15 * side * sin(3 * d + a * 17)
     p.setXYZ(i, r * sin(a), -d + edge, r * cos(a))
   }
   wall.computeVertexNormals()
-  mesh(scene, wall, material).userData.sceneryMargin = .02
+  material.defines.CLIFF_LIGHT = 1
+  cliffLight(wall,across,rows)
+  const shadow = ledgeShadows(wall,across)
+  const chamber = mesh(scene, wall, material)
+  chamber.userData.sceneryMargin = .02
+  chamber.renderOrder = 5
   const count = low ? 85 : 176
-  const stone = new T.IcosahedronGeometry(1, 1)
+  const stone = outcropMesh('bank',low)
   const boulders = (world.reefRocks = new T.InstancedMesh(stone, material, count))
   const ob = new T.Object3D()
   for (let i = 0; i < count; i++) {
     const a = 2 * PI * rng()
     const d = 2.25 + rng() ** 1.45 * 16
-    const r = deansSection(a, d)
+    // Pick the nearest point of the eroded wall, rather than placing
+    // suspended boulders on its average radius.
+    const row=Math.round(rows*(Math.sqrt(.32**2+2.72*(d-.31)/40)-.32)/1.36)
+    const col=Math.round(((a/(PI*2)+.69)%1)*across)
+    const j=row*(across+1)+col
     const k = 0.18 + rng() ** 2 * 0.81
-    ob.position.set(r * sin(a), -d, r * cos(a))
-    ob.rotation.set(0.24 * rng(), a, 0.08 + 0.22 * rng())
-    ob.scale.set(k * 1.75, k * 0.67, k * 0.64)
+    ob.position.fromBufferAttribute(p,j)
+    ob.rotation.set(0.21 * rng(), a, -.18 + .36 * rng(),'YXZ')
+    ob.scale.set(k * (1.67+.41*sin(6*a-d)), k * (.72+.16*cos(13*a)), k * .69)
     ob.updateMatrix()
+    shadow(j,ob.matrix)
     boulders.setMatrixAt(i, ob.matrix)
   }
+  boulders.renderOrder = 4
   scene.add(boulders)
   boulders.userData.sceneryMargin = .02
 }
@@ -82,14 +96,19 @@ export function sandfalls({ scene, low, sea }) {
       float plume=smoothstep(1.3,11.,-P.y);
       vec2 uv=vec2(x*3.4+P.z*.4,travel*.76+P.x*.34);
       float churn=noise(uv*.67+vec2(.2,t*.14))-.5;
-      uv+=vec2(churn*1.52,noise(uv.yx+t*.022)-.5)*(.47+plume*1.72);
+      // Only the finer suspended sediment billows. Heavier grains
+      // travel in narrow descending streams, especially at the lip.
+      float stream=noise(vec2(uv.x*5.3+churn*2.4+sin(P.y*.82+uv.x),travel*1.92));
+      uv+=vec2(churn,noise(uv.yx+t*.022)-.5)*(.27+plume*.87);
       float w=noise(uv);
       float f=noise(uv*2.8+vec2(.12,-t*.22));
       float s=noise(uv*vec2(13.,4.)+f);
       float grains=noise(uv*vec2(42.,12.)+s);
       float val=.48*w+.26*f+.17*s+.09*grains;
       float band=smoothstep(.17,.93,val+(.36-.56*abs(x+.36*churn))+.42*churn);
-      float a=(1.-smoothstep(.48,1.,abs(x)))*smoothstep(.0,.074,age)*(1.-smoothstep(.49,1.,age));
+      float a=(1.-smoothstep(.26,1.,abs(x)))*smoothstep(.0,.074,age)*(1.-smoothstep(.49,1.,age));
+      float drift=.32+.68*smoothstep(.25,.86,w+.7*(f-.5));
+      a*=drift*(.43+.38*stream+.31*grains)*(1.-.46*plume);
       if(a<.001) discard;
       vec3 lit=mix(vec3(.25,.41,.45),vec3(1.,.91,.72),val);
       lit*= (1.04+.74*caustic(P))*(1.-.29*plume)*exp(.028*P.y)*(1.-.91*dusk);

@@ -65,6 +65,7 @@ export function splitCliff(wall: T.Mesh<T.BufferGeometry, T.ShaderMaterial>,
   })
   wall.material = rocks.material = deep
   const lip = new T.Mesh(splitRim([wall.geometry], depth), rim)
+  lip.renderOrder = wall.renderOrder
   lip.userData.sceneryMargin = wall.userData.sceneryMargin
   wall.add(lip)
 

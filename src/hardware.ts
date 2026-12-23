@@ -267,7 +267,9 @@ function optical(g, sea, kit, side) {
       pts.push([
         side * (0.09 * cos(a) + 0.024 * Math.max(0, -sin(a))),
         0.737 + 0.009 * sin(a) + bit * (0.006 + (0.012 * i) / 18),
-        0.06 - 0.114 * sin(a),
+        // The lower run crosses the widest part of the hood just as
+        // the mask lifts. Follow that curve without moving the buckles.
+        0.06 - 0.114 * sin(a) - (bit < 0 ? .0026 : .001) * Math.max(0,sin(a)) ** 3,
       ])
     }
     line(g, skirt, compact ? .0024 : .004, pts, 25, 6).userData.elastic = true

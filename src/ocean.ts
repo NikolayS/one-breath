@@ -104,7 +104,8 @@ float caustic(vec3 P){
 }
 vec3 deep(vec3 rd){
  float sun=pow(max(0.,dot(rd,normalize(vec3(-.28,1.,-.19)))),6.);
- return (abyss+tint*(.08+.18*rd.y+sun*.54))*(1.-.77*fade);
+ float down=mix(.49,1.,smoothstep(-.59,.07,rd.y));
+ return (abyss+tint*(.08+.18*rd.y+sun*.54))*(1.-.77*fade)*mix(down,1.,isPool);
 }
 uniform sampler2D sky;
 // Camera-mounted video light. Model the pool of light and the haze
@@ -164,7 +165,8 @@ vec3 waterBackdrop(vec3 rd){
      coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
      coverage*=1.-.63*smoothstep(3.,20.,depth);
    }
-   col=mix(col,pic,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
+   float lower=mix(.53,1.,smoothstep(-.59,.01,rd.y));
+   col=mix(col,pic*lower,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
  }
  // Project the same moving shelf plume onto the backdrop and distant bed.
  if(siltDepth>0.){
@@ -193,7 +195,9 @@ vec3 underwater(vec3 rd){
  #endif
 }
 vec3 fogMix(vec3 c,vec3 p){
- #if !defined(COVE_FLOOR) && !defined(PACIFIC_BED)
+ // Submerged formations never enter the reflection layer. Avoid
+ // inhibiting early depth rejection on the largest opaque surfaces.
+ #if !defined(COVE_FLOOR) && !defined(PACIFIC_BED) && !defined(CLIFF_LIGHT)
  if(mirrorPass>.5&&p.y<-.01) discard;
  #endif
  vec3 r=p-cameraPosition;
@@ -327,11 +331,34 @@ export function lightMap() {
 let lightField
 export const vertex = `
  varying vec3 P,N;varying vec2 vUv;
+ #ifdef CLIFF_LIGHT
+ attribute float lightAccess;
+ varying float access;
+ #endif
  void main(){
  vec4 p=vec4(position,1.); vec3 n=normal;
  #ifdef USE_INSTANCING
+   #ifdef CLIFF_LIGHT
+   // Vary erosion in world space. Every instance keeps its shape when
+   // culling changes the instance order. Only cut into the CPU bounds.
+   vec3 center=instanceMatrix[3].xyz;
+   float seam=dot(center,vec3(.72,1.03,.84));
+   float cut=sin(seam+dot(p.xyz,vec3(2.3,3.2,-2.)));
+   p.xyz*=.937+.063*cut;
+   #endif
    p=instanceMatrix*p;
-   n=mat3(instanceMatrix)*n;
+   // Inverse transpose for a rotation times a nonuniform scale.
+   mat3 m=mat3(instanceMatrix);
+   n=m*(n/max(vec3(.000001),vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2]))));
+ #endif
+ #ifdef CLIFF_LIGHT
+   #ifdef USE_INSTANCING
+   vec3 delta=p.xyz-center;
+   float exposure=dot(normalize(delta),normalize(vec3(-center.x,.62,-center.z)));
+   access=.44+.68*smoothstep(-.34,.71,exposure+.24*normal.y);
+   #else
+   access=lightAccess;
+   #endif
  #endif
  P=(modelMatrix*p).xyz;
  N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
@@ -675,7 +702,7 @@ export class Sea {
   reefMaterial(sandBank = false) {
     const texture = new T.TextureLoader().load(asset('assets/stone.webp'))
     texture.wrapS = texture.wrapT = T.RepeatWrapping
-    texture.anisotropy = 4
+    texture.anisotropy = sandBank ? 4 : 2
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: { ...this.u, stone: { value: texture } },
@@ -685,6 +712,9 @@ export class Sea {
         common + surfaceLight + limestone +
         `
    varying vec3 P,N;
+   #ifdef CLIFF_LIGHT
+   varying float access;
+   #endif
    #ifdef COVE_FLOOR
    varying vec2 vUv;
    #endif
@@ -701,15 +731,25 @@ export class Sea {
      vec3 albedo=stoneAlbedo(P,n);
      float diffuse=.66+.39*n.y+.21*n.x;
      vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
-     vec3 col=albedo*paint*(.79+caustic(P)*1.48*exp(-depth*.045))*diffuse;
+     #ifdef SAND_BANK
+     // Pale sand returns a substantial amount of light onto the bank's
+     // near-vertical faces. Keep the undercuts shaded.
+     float dapples=caustic(P)*(.53+.47*smoothstep(-.57,.54,n.y));
+     #else
+     float dapples=caustic(P)*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,n.y));
+     #endif
+     vec3 col=albedo*paint*(.79+dapples*1.48)*diffuse;
      #if defined(BED_LAVA) || defined(BED_CAVE) || defined(BED_KARST) || defined(BED_REEF) || defined(BED_SHELF) || defined(BED_CHALK)
      ${rockLight}
+     #endif
+     #ifdef CLIFF_LIGHT
+     col*=access;
      #endif
      #ifdef SAND_BANK
      float ledge=1.-smoothstep(1.65,3.8,-P.y-.85*noise(P.xz*1.53));
      float ribbon=sin(P.z*26.+sin(P.x*1.3+P.z)*2.1+noise(P.zx*.83)*5.);
-     vec3 sugar=vec3(.51,.76,.67)*(.92+.08*ribbon+(.58*caustic(P))) * (.81+.28*noise(P.xz*42.));
-     col=mix((.54+albedo)*col*vec3(.79,1.16,.98),sugar,ledge);
+     vec3 sugar=vec3(.51,.76,.67)*(.92+.08*ribbon+(.58*dapples)) * (.81+.28*noise(P.xz*42.));
+     col=mix((.52+1.23*albedo)*col*vec3(.8,1.16,.99),sugar,ledge);
      #endif
      #ifdef COVE_FLOOR
      float algal=clamp(.54*noise(P.xz*.94)+.46*noise(P.xy*4.)+.14*n.y,0.,1.);
@@ -732,7 +772,8 @@ export class Sea {
      #ifdef SAND_BANK
      // The chamber widens beyond visibility. Match the surrounding water
      // before the last row of the bank leaves the view frustum.
-     if(P.y < -17.) opacity=1.-smoothstep(17.,29.,-P.y);
+     float rimNoise=noise(P.xz*.28)*2.3;
+     opacity=1.-smoothstep(12.4+rimNoise,21.+rimNoise,-P.y);
      #endif
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.

@@ -91,6 +91,10 @@ On [deeper open-water dives](https://nikolays.github.io/one-breath/#ascent?site=
 
 The camera follows the diver back through the waterline. Choose the discipline and **Surface protocol** separately in **Dive setup**. These are simplified game profiles. They share the same 15 events and in-game scoring, including exhibitions.
 
+![The diver signals OK while holding the removed mask in the other hand. Both safety swimmers watch from behind.](screenshots/surface-ok.jpg)
+
+In the [Dean’s replay](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA), jump to **Surface** and use **0.5×** to see the mask clear the hood and the strap fold as the hand drops. Drag to see the signal from another angle.
+
 - **AIDA** uses a 15-second window. Press **1** once for a mask. With goggles, press **1** for **Nose clip**, then **1** again for **Goggles**. Follow with **2** for the hand signal and **3** for the spoken confirmation. The avatar’s line is captioned and uses a bundled synthetic English line generated locally with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) via [ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX). No microphone is used. See [AIDA competition rules, section 4.1.13](https://bajaufreediving.com/wp-content/uploads/2026/06/World_Apnea_Rules_Regulations_2025_V17_8_25_05_2026.pdf#page=12).
 - **CMAS** uses a 20-second window. Press **1** to show the hand signal to the judge. The avatar keeps the mask on. See the [CMAS depth rules](https://comitedeportivo.fmas.org.mx/wp-content/uploads/2024/07/CMAS_FreedivingInternationalRules_DepthCompetitions_2024_EN.pdf#page=8) and [pool rules](https://freediveranking.com/assets/CMASPoolRules2025.pdf#page=9), section 1.4.2.
 

@@ -59,7 +59,7 @@ const nylon =
   `
 varying vec3 P,N;
 varying vec2 vUv;
-uniform vec3 colour,palm,watch;
+uniform vec3 colour,palm,watch,tip;
 uniform sampler2D printTex;
 void main(){
  vec3 n=normalize(N),v=normalize(cameraPosition-P),l=normalize(vec3(-.42,.83,.43));
@@ -89,9 +89,12 @@ void main(){
  float alongArm=clamp(dot(delta,arm)/max(.0001,dot(arm,arm)),0.,1.);
  vec3 offset=delta-alongArm*arm;
  offset.y*=.69;
- float shadow=exp(-dot(offset,offset)*226.);
+ vec3 finger=tip-palm;
+ vec3 contact=delta-finger*clamp(dot(delta,finger)/max(.0001,dot(finger,finger)),0.,1.);
+ contact.y*=.82;
+ float shadow=max(.87*exp(-dot(offset,offset)*399.),exp(-dot(contact,contact)*796.));
  float seam=1.-smoothstep(.015,.072,P.y);
- result*=1.-.61*shadow-.17*seam;
+ result*=1.-.75*shadow-.17*seam;
  result=mix(result,result*vec3(.58,.82,.90)+.28*caustic(P)*vec3(.63,.92,1.),smoothstep(.0,.115,-P.y));
  gl_FragColor=vec4(fogMix(result*(1.-.47*dusk),P),1.);
 }`
@@ -191,6 +194,7 @@ export function flotation(r, world, black, metal) {
   const { sea, dive: d } = world
   const float = (world.buoy = group(r))
   const palm = (world.palm = V()),
+    tip = (world.handTip = V()),
     watch = (world.watch = V())
   const compact = floatCover(d.gear)
   const cover = new T.ShaderMaterial({
@@ -198,6 +202,7 @@ export function flotation(r, world, black, metal) {
     uniforms: {
       ...sea.u,
       palm: { value: palm },
+      tip: { value: tip },
       watch: { value: watch },
       colour: { value: vec(d.gear.buoy || 0xff5527) },
       printTex: { value: printing(compact) },

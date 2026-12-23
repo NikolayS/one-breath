@@ -17,6 +17,7 @@ suite([
   'wildlife-review',
   'destinations',
   'visibility',
+  'rock-light',
   'head-torch',
   'safety-team',
   'archive',

@@ -39,12 +39,139 @@ export function relief(type: string, x: number, y: number, phase: number) {
   if (type === 'reef') return .49*Math.sin(.88*x+.65*y) + .27*Math.tanh(4*Math.sin(1.46*seam))
   return 0
 }
+// Thin limestone overhangs. Each ring is a cross section of the same
+// projecting lip. The back half sits in the wall. The undercut narrows
+// sharply into the root, while the top shelf is almost level.
+function ledgeMesh(low: boolean) {
+  const rings = low ? [[-.87,.06],[-.36,.57],[-.09,.97],[.51,1],[.74,.69],[.79,.08]]
+    : [[-.95,.04],[-.72,.41],[-.36,.51],[-.19,.86],[.04,1],[.42,.94],[.61,.87],[.74,.49],[.82,.04]]
+  const sides = low ? 8 : 11
+  const positions: number[] = [], tri: number[] = []
+  const start = rings.length*sides
+  for (let row=0;row<rings.length;row++) {
+    const [y,r] = rings[row]
+    for (let k=0;k<sides;k++) {
+      const theta = k*Math.PI*2/sides
+      const x=Math.cos(theta), z=Math.sin(theta)
+      const fold = .13*Math.sin(theta*3-.4)+.082*Math.cos(theta*5+1.2*y)
+      const radius = r*(.98+fold+.07*Math.cos(9*theta+3*y))
+      positions.push(x*radius+.12*y, y+r*(.093*x+.15*Math.sin(4*theta+y)), z*radius-.14*y)
+      const i=row*sides+k, j=row*sides+(k+1)%sides
+      if (row) tri.push(i-sides,i,j,j,j-sides,i-sides)
+      if (row===0) tri.push(start,i,j)
+      if (row===rings.length-1) tri.push(start+1,j,i)
+    }
+  }
+  positions.push(-.12,-1,.13,.09,.86,-.11)
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  geometry.setIndex(tri)
+  geometry.computeVertexNormals()
+  geometry.computeBoundingSphere()
+  return geometry
+}
+
+// Reuse welded vertices. Unlike the original flat-shaded icosahedra,
+// adjacent rock faces now share light across edges. The stone sampler
+// uses world coordinates, so it has no UV seam to preserve.
+export function outcropMesh(bed: string, low: boolean) {
+  if (bed === 'reef') return ledgeMesh(low)
+  const base = new T.IcosahedronGeometry(1, low ? 1 : 2)
+  const welded = new Map<string, number>()
+  const positions: number[] = [], index: number[] = []
+  const p = V(), v = base.attributes.position
+  const block = bed === 'lava' || bed === 'shelf'
+  for (let i = 0; i < v.count; i++) {
+    p.fromBufferAttribute(v, i)
+    const key = [p.x,p.y,p.z].map(a => Math.round(a*1e5)).join('/')
+    let slot = welded.get(key)
+    if (slot === undefined) {
+      slot = positions.length / 3
+      welded.set(key, slot)
+      const {x,y,z} = p
+      // Wide bedding planes on shelf rock. Rougher caps and eroded
+      // undersides on porous carbonate outcrops.
+      const cut = .064*Math.cos(5*x+8*z-3*y) + .051*Math.sin(12*y+7*x+5*z)
+      const edge = block ? .75 : bed==='bank' ? .82 : .89
+      p.y = Math.max(-edge,Math.min(edge,y+.086*x-.04*z))
+      if (block) p.x = Math.min(.86,x+.093*y)
+      p.multiplyScalar(.985+cut*(bed==='bank'?1.46:1)+.042*y)
+      positions.push(p.x,p.y,p.z)
+    }
+    index.push(slot)
+  }
+  const mesh = new T.BufferGeometry()
+  mesh.setAttribute('position', new T.Float32BufferAttribute(positions,3))
+  mesh.setIndex(index)
+  mesh.computeVertexNormals()
+  mesh.computeBoundingSphere()
+  base.dispose()
+  return mesh
+}
+
+// Bake exposure at construction. A nearby projecting lip blocks more
+// light than the same relief a metre away. Use a local tangent on the
+// curved cenote and blue-hole walls, including at the wrap.
+export function cliffLight(geometry: T.PlaneGeometry, columns: number, rows: number) {
+  const points = geometry.attributes.position, pitch = columns + 1
+  const light = new Float32Array(points.count)
+  const p = V(), d = V(), front = V()
+  for (let i=0; i<light.length; i++) {
+    const x=i%pitch, y=Math.floor(i/pitch)
+    p.fromBufferAttribute(points,i)
+    front.fromBufferAttribute(points,i+(x<columns?1:0))
+      .sub(d.fromBufferAttribute(points,i-(x?1:0)))
+    front.set(front.z,0,-front.x).normalize()
+    if (front.dot(p)>0) front.negate()
+    let shade=0
+    for(const stride of [1,3,6]){
+      for(const side of [-1,0,1]){
+        const dx=side*stride
+        if (x+dx<0 || x+dx>columns || y<stride) continue
+        d.fromBufferAttribute(points,i+dx-stride*pitch).sub(p)
+        shade+=Math.max(0,front.dot(d)-.04) / (.1+d.length())
+      }
+    }
+    light[i]=.42+.66*Math.exp(-.54*shade)
+  }
+  geometry.setAttribute('lightAccess',new T.BufferAttribute(light,1))
+}
+
+// Bake the small shadow cast onto a bank by an attached overhang.
+// Probe only neighbouring rows around the known contact vertex. Work
+// in the ledge's local coordinates so the shadow rotates with the shelf.
+// Take the darkest occluder, never multiply shadows from the same patch.
+export function ledgeShadows(surface: T.BufferGeometry, columns: number) {
+  const light=surface.attributes.lightAccess
+  const pos=surface.attributes.position
+  const initial=light.array.slice()
+  const pitch=columns+1, p=V(), inverse=new T.Matrix4()
+  return (vertex: number, mount: T.Matrix4) => {
+    const x=vertex%pitch
+    inverse.copy(mount).invert()
+    for (let row=vertex-5*pitch;row<=vertex+9*pitch;row+=pitch) {
+      if (row<0 || row>=pos.count) continue
+      const end=row+Math.min(7,columns-x)
+      for (let j=row-Math.min(7,x);j<=end;j++) {
+        p.fromBufferAttribute(pos,j).applyMatrix4(inverse)
+        const y=p.y<0?p.y*.34:p.y*1.31
+        const falloff=1-.53*p.x*p.x-.61*p.z*p.z-.56*y*y
+        if (falloff>0) light.setX(j,Math.min(light.getX(j),initial[j]*(1-.57*falloff*falloff)))
+      }
+    }
+  }
+}
+
 export const rockLight = `
   // Large bedding planes and fractured mineral streaks interrupt the
   // tiled grain. Use the refracted surface footprint for broad shadows.
   vec2 outcrop=vec2(P.x+.74*P.z, P.y-.076*P.z);
   float wash=noise(outcrop*.54);
-  float grain=albedo.r;
+  #ifdef SAND_BANK
+    float grain=albedo.r;
+  #else
+    float grain=mix(albedo.r,.42,smoothstep(10.,28.,length(cameraPosition-P)));
+  #endif
   float bands=outcrop.y+.35*wash+.19*sin(outcrop.x*.94);
   float lace=abs(fract(bands*.73)-.5);
   float groove=1.-smoothstep(.008,.048+fwidth(bands),lace);
@@ -60,15 +187,15 @@ export const rockLight = `
     substrate=mix(vec3(.20,.142,.083),vec3(.69,.67,.55),smoothstep(.21,.81,mottled));
     substrate*=1.-.43*groove;
   #elif defined(BED_REEF)
-    substrate=mix(vec3(.22,.13,.105),vec3(.72,.55,.38),smoothstep(.22,.65,mottled));
+    substrate=mix(vec3(.25,.154,.124),vec3(.81,.67,.46),smoothstep(.22,.65,mottled));
     substrate=mix(substrate,vec3(.64,.196,.26),smoothstep(.49,.73,wash)*lit*(1.-top));
   #else
     substrate=mix(vec3(.234,.23,.18),vec3(.84,.78,.61),smoothstep(.18,.73,mottled));
     substrate*=1.-.34*groove;
   #endif
   vec3 filtered=mix(vec3(.36,.72,.84),vec3(.71,.95,.93),lit);
-  float shade=(.39+.77*top+.16*n.x)*(.77+.53*window);
-  vec3 bed=substrate*filtered*shade*(.54+grain)*(.46+.59*lit+1.46*caustic(P)*lit);
+  float shade=(.35+.87*top+.16*n.x)*(.77+.53*window);
+  vec3 bed=substrate*filtered*shade*(.54+grain)*(.46+.59*lit+1.46*dapples*lit);
   col=mix(col,bed,.71);
 `
 
@@ -119,7 +246,7 @@ export function benthos(world) {
       ? [[.0,.65,.37],[.43,.95,.73],[.89,.86,.89],[1,.92,1.19],[.98,.66,.65],[.52,.47,.11],[.46,0,.05]]
       : [[0,.21,.32],[.35,.29,.53],[.68,.88,.67],[.8,1,1.41],[.9,.86,1.08],[.83,.51,.89],[1,0,1.03]]
     const sides = low ? 9 : 15
-    const count = sponge ? 5 : 4
+    const count = sponge ? 2+Math.floor(rng()*6) : 4
     for(let branch=0;branch<count;branch++){
       const radius = sponge ? .044+.075*rng() : .19+.36*rng()
       const height = sponge ? .22+.36*rng() : .2+.22*rng()
@@ -143,6 +270,33 @@ export function benthos(world) {
       }
     }
   }
+  // Forked sea fans rooted on the same shelves as the Caribbean
+  // sponges. The entire branching network shares one displacement field
+  // so branch junctions never separate with the current.
+  function seaFan() {
+    const color=palette[Math.floor(rng()*4)]
+    const a=(rng()-.5)*1.83, dx=Math.cos(a), dz=Math.sin(a)
+    const extent=.55+.6*rng(), drift=(rng()-.5)*.5
+    function twig(x:number,y:number,heading:number,span:number,r:number,level:number) {
+      const ex=x+span*Math.sin(heading), ey=y+span*Math.cos(heading)
+      const base=flex.length
+      for (const end of [0,1]) {
+        const u=end?ex:x, v=end?ey:y, width=end?r*.69:r
+        const ease=Math.max(0,v)**1.6
+        const h=u+drift*v, z=.16*Math.sin(u*4+v)*v
+        for (const side of [-1,1]) {
+          const w=h+side*width*Math.cos(heading)
+          put(dx*w-dz*z,v-side*width*Math.sin(heading),dz*w+dx*z,color,.63+1.04*v,ease*.64)
+        }
+      }
+      tri.push(base,base+1,base+2,base+2,base+1,base+3)
+      if (level>0) for (const direction of [-1,1]) {
+        const turn=heading*.72+direction*(.24+.42*rng())
+        twig(ex,ey,turn,span*(.63+.26*rng()),r*.721,level-1)
+      }
+    }
+    for (const h of [-.83,0,.83]) twig(0,-.06,h,extent*.31,.025,low?4:6)
+  }
   let n=0
   const sparse = site.id === 0 || site.id === 1
   const max = (low ? 22 : 52)*(sparse ? .5 : 1)
@@ -159,7 +313,8 @@ export function benthos(world) {
     anchor.copy(point).addScaledVector(ray,.79 / local.length())
     if(anchor.y > -3.83) continue
     if(garden) meadow()
-    else colony([0,3,25].includes(site.id) || rng() < .22)
+    else if ([0,3,25].includes(site.id) && rng()<.42) seaFan()
+    else colony(rng()<([0,3,25].includes(site.id) ? .72 : .22))
     n++
   }
   if (!n) return
@@ -190,8 +345,8 @@ export function benthos(world) {
       vec3 n=normalize(N);
       float pore=noise(P.xy*69.+P.z*31.);
       float daylight=.28+.72*exp(.052*P.y);
-      float lit=.38+.61*abs(dot(n,vec3(-.36,.9,.26)))+.55*caustic(P);
-      vec3 c=albedo*(.84+.29*pore)*vec3(.39+.56*daylight,.89,.94)*lit*daylight;
+      float lit=.57+.66*abs(dot(n,vec3(-.36,.9,.26)))+.55*caustic(P);
+      vec3 c=albedo*(.94+.31*pore)*vec3(.44+.63*daylight,.94,.98)*lit*daylight;
       gl_FragColor=vec4(fogMix(c*(1.-.79*dusk),P),1.);
     }`,
   })

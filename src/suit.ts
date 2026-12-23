@@ -17,6 +17,7 @@ attribute vec3 smile;
 varying vec2 faceUV;
 varying vec3 local,P,N;
 varying vec4 fabric;
+varying float compression;
 
 vec3 rotateBy(vec3 p, vec4 q) {
   return p + 2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
@@ -29,6 +30,9 @@ void main(){
   vec4 w=weights*vec4(1.,mix(vec3(-1.),vec3(1.),step(vec3(0.),vec3(dot(a,b),dot(a,c),dot(a,d)))));
   vec4 r=w.x*a+w.y*b+w.z*c+w.w*d;
   vec4 q=w.x*dualQ[i.x]+w.y*dualQ[i.y]+w.z*dualQ[i.z]+w.w*dualQ[i.w];
+  // Loss of length before normalisation measures the angular spread of
+  // all weighted rotations, independent of bone order or overall pose.
+  compression=clamp(2.8*sqrt(max(0.,1.-dot(r,r))),0.,1.);
   float s=inversesqrt(dot(r,r));
   r*=s;q*=s;
   vec3 t=2.*(r.w*q.xyz-q.w*r.xyz+cross(r.xyz,q.xyz));
@@ -43,6 +47,13 @@ void main(){
   float foam=(1.-detail.a)*(1.-smoothstep(.47,.55,local.y));
   foam*=mix(smoothstep(.027,.081,abs(local.y-.09)),1.-smoothstep(-.13,-.055,sleeve),detail.g);
   p+=normal*(foamOffset*foam);
+  if(local.y>.60 && local.z>.093){
+    float edge=length(vec2(local.x/.068,(local.y-.709)/.081));
+    float rolled=1.-smoothstep(.008,.093,abs(edge-1.026));
+    p+=normal*(.0033*rolled*smoothstep(.093,.127,local.z));
+    float jaw=smoothstep(.608,.638,local.y)*(1.-smoothstep(.65,.707,local.y));
+    p.x+=local.x*jaw*(.018*mouth+.009*inhale);
+  }
   float chin=smoothstep(.602,.632,local.y)*(1.-smoothstep(.666,.673,local.y))*smoothstep(.11,.16,local.z);
   if(cheek>0. && local.y>.61 && local.y<.73) {
     vec3 cheekCoord=(vec3(abs(local.x),local.y,local.z)-vec3(.044,.677,.128))/vec3(.026,.032,.044);
@@ -69,6 +80,10 @@ const fragment =
   `
 varying vec3 local,P,N;
 varying vec4 fabric;
+varying float compression;
+uniform vec4 headQ;
+uniform mat4 modelMatrix;
+uniform float waterY;
 uniform vec3 neoprene,piping,hoodColor;
 varying vec2 faceUV;
 uniform sampler2D portrait;
@@ -123,7 +138,7 @@ void main(){
   float grain=.052*(hash(floor((local.xy+local.z*vec2(.19,.63))*1140.))-.5);
   float creases=exp(-abs(y+.432)*61.)+arm*exp(-abs(cuff+.257)*68.);
   creases+=.49*torso*exp(-abs(y-.172)*33.);
-  float fold=creases*sin(420.*y+90.*z+42.*x+sin(46.*x)*3.1);
+  float fold=creases*(.32+1.73*compression)*sin(420.*y+90.*z+42.*x+sin(46.*x)*3.1+compression*1.9);
   n=normalize(n+vec3(.022,.046,.028)*fold);
   float baseS=.74+.38*panel+.08*shoulder+.22*fold;
   vec3 hairline=mix(vec3(.018,.029,.044),neoprene,.21);
@@ -153,6 +168,8 @@ void main(){
     flesh*=1.+grain*1.72+vec3(.061,-.048,-.052)*flush;
   }
   float eye=0.;
+  float coveredLid=0.;
+  float catchLight=0.;
   vec3 globe=vec3(0.);
   if(aperture>0.){
     vec3 texel=texture2D(portrait,faceUV).rgb;
@@ -182,27 +199,45 @@ void main(){
     float eyex=(x-.0315)/.0157;
     float lid=pow(max(0.,1.-eyex*eyex),.72);
     float eyey=y-.737+.0015*pow(min(abs(eyex),1.),2.);
-    float top=(.00425-.00105*relief-.0009*strain-.0084*blink)*lid;
-    float bottom=(-.00337+.00046*relief)*lid;
+    float top=(.00465-.00082*relief-.00076*strain-.0087*blink)*lid;
+    float bottom=(-.00369+.00044*relief+.00056*blink)*lid;
     float eyelid=1.-smoothstep(.94,1.11,abs(eyex));
-    float zone=eyelid*(1.-smoothstep(.0038,.007,abs(eyey)));
+    float zone=(1.-smoothstep(.91,1.22,abs(eyex)))*(1.-smoothstep(.006,.011,abs(eyey)));
+    coveredLid=zone*blink;
+    // During closure the lid smooths over the socket. Keeping the open
+    // eye's normals would leave the corneal highlights on the skin.
+    vec3 lidNormal=normalize(vec3(.24*sign(local.x)+.14*eyex*sign(local.x),.014+24.*eyey,1.));
+    lidNormal=mat3(modelMatrix)*(lidNormal+2.*cross(headQ.xyz,cross(headQ.xyz,lidNormal)+headQ.w*lidNormal));
+    n=normalize(mix(n,normalize(lidNormal),coveredLid*.93));
     eye=eyelid*smoothstep(bottom-.00055,bottom+.00022,eyey)*
         (1.-smoothstep(top-.00055,top+.00024,eyey))*(1.-blink);
     // Moving upper lid covers a separate iris, pupil and tear film.
     vec3 skinTone=mix(vec3(.659,.402,.283),vec3(.409,.237,.186),rescue);
-    flesh=mix(flesh,skinTone,zone*max(blink,.67));
-    flesh*=1.-.62*edge(eyey-top,.00064)*eyelid;
-    float gaze=(smoothstep(.29,.34,fract(t*.196))-smoothstep(.52,.57,fract(t*.196)))*.0019;
+    // Cover the painted eye (including its catchlight) with a rounded
+    // upper lid. The fold stays above the lash line as the lids meet.
+    float lash=max(top,bottom);
+    vec3 lidTone=skinTone*(.67+.24*lid+.1*smoothstep(lash,lash+.003,eyey));
+    flesh=mix(flesh,lidTone,zone*(.32+.68*blink));
+    flesh*=1.-.69*edge(eyey-lash,.00085)*eyelid;
+    flesh*=1.-.12*edge(eyey-lash-.00245-.0021*blink,.00058)*eyelid;
+    flesh+=vec3(.19,.166,.14)*edge(eyey-bottom+.00064,.00042)*lid*(1.-blink);
+    float beat=fract(.182*t+.11*sin(.53*t)+.3*rescue);
+    float gaze=(smoothstep(.28,.306,beat)-smoothstep(.49,.518,beat))*.0018;
     float aim=(.0004*sin(1.44*t)-gaze+.00035+.0022*expression.y)*sign(local.x);
     vec2 iris=vec2(x-.0315-aim,eyey-.00071+.00042*cos(t*1.38));
     float radius=length(iris);
-    vec3 sclera=vec3(.764,.733,.716)*(.79-.43*abs(eyex));
+    vec3 sclera=vec3(.81,.793,.767)*(.93-.38*abs(eyex));
     vec3 brown=vec3(.36,.195,.088)*(.77+.39*hash(floor(iris*2480.)));
     brown=mix(vec3(.049,.037,.032),brown,smoothstep(.0018,.0031,radius)*(1.-smoothstep(.00435,.0055,radius)));
     globe=mix(brown,sclera,smoothstep(.00555,.0062,radius));
-    globe*=.60+.40*smoothstep(.0,.005,top-eyey);
-    float glint=1.-smoothstep(.00027,.0012,length(iris-vec2(-.00186*sign(local.x),.0016)));
-    globe+=vec3(.89,.97,1.)*glint;
+    // A convex wet cornea catches the light as the head turns. Keep the
+    // highlight independent of the soft shadow from the moving lid.
+    vec3 cornea=normalize(vec3(iris.x*sign(local.x),iris.y,.011));
+    cornea=mat3(modelMatrix)*(cornea+2.*cross(headQ.xyz,cross(headQ.xyz,cornea)+headQ.w*cornea));
+    vec3 sun=normalize(vec3(-.55,.78,.53));
+    globe*=(.56+.62*max(dot(cornea,sun),0.))*(.57+.43*smoothstep(0.,.0038,top-eyey));
+    catchLight=pow(max(0.,dot(reflect(-v,cornea),sun)),46.);
+    catchLight+=.38*(1.-smoothstep(.0002,.0011,length(iris-vec2(-.0015*sign(local.x),.0014))));
     flesh=mix(flesh,globe,eye);
     vec2 cheekUV=(vec2(x,y)-vec2(.039,.701))/vec2(.022,.017);
     flesh*=1.+strain*vec3(.14,-.08,-.055)*exp(-dot(cheekUV,cheekUV));
@@ -222,16 +257,14 @@ void main(){
   float flash=caustic(P);
   float air=exp(-depth*.043);
   vec3 env=mix(vec3(.48,.84,1.),tint,.25);
-  vec3 reflection=env*(skyGlow*.15+horizon*.053+fres*.41+glitter);
-  reflection+=vec3(.26,.5,.56)*pow(max(0.,dot(ref,normalize(vec3(.66,.48,-.67)))),14.);
+  vec3 reflection=env*(skyGlow*.13+horizon*.036+fres*.115+glitter*.71);
+  reflection+=vec3(.11,.21,.24)*pow(max(0.,dot(ref,normalize(vec3(.66,.48,-.67)))),14.);
   float occlusion=mix(fabric.x,1.,max(eye,.69*aperture))*(1.-seal*.24);
-  vec3 absorption=mix(vec3(.95,1.,1.),vec3(.38,.86,.97),1.-air);
-  vec3 radiance=(.48+.14*n.y+.58*max(0.,nl+skin*.19))*absorption;
+  vec3 radiance=vec3(.51+.14*n.y+.56*max(0.,nl+skin*.19));
   vec3 surf=paint*radiance+reflection*polish;
   surf+=env*flash*air*(.22+.66*max(0.,nl))*(.52+.48*polish);
-  surf+=paint*ink*.25;
+  surf+=paint*ink*.055;
   surf*=occlusion*(1.-.56*fade)*(1.-.53*dusk);
-  surf+=tint*fres*.065;
   // Soft light through the water outlines the neoprene as the athlete
   // rolls. Keep the mask, skin and stitching out of the fabric highlights.
   if(cameraPosition.y<=0. && mirrorPass<.5){
@@ -241,17 +274,16 @@ void main(){
       float power=air*(1.-smoothstep(24.,40.,depth))*(1.-dusk)*max(.0,nl);
       surf+=power*(sunBand-.29)*(paint*.61+env*(.065+.12*polish));
     }
-    float rolloff=pow(1.-front,1.72);
+    float rolloff=pow(1.-front,3.45)*smoothstep(-.33,.72,n.y);
     float transmission=(1.-.64*fade)*(1.-.78*dusk);
     vec3 rim=mix(env,vec3(.63,1.,.94),kelpForest*.43);
     surf+=transmission*occlusion*kit*(
-      rim*rolloff*(.115+.25*sky)+paint*(.16+.15*sky)+
-      env*(.062+.09*panel)*sky*polish+piping*ink*.29);
+      rim*(rolloff*.14*polish+.052*max(0.,n.y))+paint*(.21+.18*sky+rescue*.13)+
+      env*(.061+.084*panel)*sky*polish);
     // Recover detail in the near-side shoulder and working legs while
     // retaining the dark open water behind the swimmer.
     float deepFill=smoothstep(26.,74.,depth)*(1.-.68*dusk);
-    surf+=deepFill*occlusion*kit*(rim*(.023+.18*rolloff+.069*sky*polish)
-      +paint*.23+piping*ink*.22);
+    surf+=deepFill*occlusion*kit*(rim*(.023+.058*rolloff+.069*sky*polish)+paint*.24);
     // A diffuse blue return on bare fingers and cheeks. Retain the
     // separation between a closed hand, the neoprene and the dark water.
     surf+=deepFill*occlusion*skin*vec3(.19,.43,.56)*(.13+.27*sky+.18*rolloff);
@@ -274,6 +306,7 @@ void main(){
     bead.y*=.74;
     float radius2=dot(bead,bead);
     float coverage=step(.61,hash(seed-3.))*(1.-smoothstep(.18,.65,length(fwidth(grid))));
+    coverage*=1.-aperture*(1.-smoothstep(.009,.017,abs(y-.737)));
     float drop=coverage*(1.-smoothstep(.012,.026,radius2));
     float shine=coverage*(1.-smoothstep(.0006,.0031,dot(bead-vec2(-.044,.054),bead-vec2(-.044,.054))));
     warm*=1.-.132*drop;
@@ -293,10 +326,21 @@ void main(){
       warm*=1.-film*(.044+.073*streak);
       specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak);
     }
+    float weave=hash(floor(organic*914.));
+    specular*=1.-kit*(.30+.16*weave)-skin*(.24+.26*weave+.36*coveredLid);
+    warm+=vec3(.036,.012,.006)*skin*(1.-front)*(1.-key);
     vec3 top=(warm+specular)*occlusion*(1.-dusk*.5);
-    surf=mix(surf,top,smoothstep(-.024,.009,P.y));
+    float line=P.y-waterY;
+    top*=1.-kit*.23*(1.-smoothstep(.006,.065,abs(line)));
+    float meniscus=abs(line-.005-.0018*sin(63.*P.x+46.*P.z+5.*t));
+    top+=kit*vec3(.24,.37,.42)*(.3+.7*fres)*(1.-smoothstep(.0005,.003+fwidth(line),meniscus));
+    surf=mix(surf,top,smoothstep(-.024,.009,line));
   }
-  surf=mix(surf,globe*(1.-.64*dusk),eye*.87);
+  surf=mix(surf,(globe+vec3(.82,.95,1.)*catchLight)*(1.-.64*dusk),eye*.94);
+  // Give saturated trims the same water path as the rest of the suit.
+  // A short diffuse path leaves detail for the broadcast fill at depth.
+  float submersion=max(-P.y,0.)*(1.-.72*isPool);
+  surf*=mix(vec3(.18,.63,.76),vec3(1.),exp(-vec3(.118,.062,.05)*submersion));
   if(dusk>.42){
     vec3 cameraFill=paint*vec3(.95,1.,1.06)*(.18+.78*front);
     cameraFill+=vec3(.53,.78,.89)*polish*(.074+.21*fres+.24*pow(front,24.));
@@ -509,6 +553,8 @@ export class Suit {
       dualQ: { value: this.dual },
       reach: { value: new T.Vector2() },
       torsoQ: { value: this.bones.Spine2.q },
+      headQ: { value: this.bones.Head.q },
+      waterY: { value: 0 },
       inhale: { value: 0 },
       foamOffset: { value: 0 },
       cheek: { value: 0 },

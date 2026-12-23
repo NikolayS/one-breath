@@ -161,6 +161,16 @@ function lowerBody(body, p) {
       (p.duck ? 0.026 : 0.24) * entry
     // Bring the second heel through after the leading leg on entry.
     // A single pocket keeps both feet together for the entire pike.
+    // The escort paddles on one side while watching the athlete. The
+    // loaded thigh leads the blade, with a pause on alternate strokes.
+    // Leave the towed swimmer's feet streaming behind the scooter.
+    const trimKick = p.safety && !p.scooter ? (1-pose)*(1-p.watch) : 0
+    if (trimKick) {
+      const phase = ph + .17*sin(time*1.73)
+      const brake = .5+.5*sin(phase+.75)
+      hip += trimKick*(.097*sin(phase-.24)+.054*s)
+      knee += trimKick*(.037+.15*brake+.055*s)
+    }
     if (p.duck && !mono && shod) {
       const split = p.duck.blend * pulse(p.duck.time, .57, 1.03, 1.14, 1.86)
       hip += s * .159 * split
@@ -225,7 +235,8 @@ function lowerBody(body, p) {
       (mono ? -0.055 : bifins ? 0.017 : -0.015 + .012 * trail * sin(follow - 1.14) * power) +
       sweep * 0.39 + (frog ? frog.knee - .022 : 0) + (mono ? 0 : 0.062 * pose + 0.028 * turn)
     const hipPos = hi.start.clone().applyQuaternion(hips.q).add(center)
-    const width = spread + (mono ? 0 : p.learning * (bare ? .061 : .042 + .048 * p.rideBlend))
+    const width = spread + (mono ? 0 : p.learning * (bare ? .061 : .042 + .048 * p.rideBlend)) +
+      trimKick*(.051+.019*sin(ph-.49))
     const d = V(s * sin(width), -cos(hip) * cos(width), sin(hip) * cos(width))
     // Pass both feet to the same side while reaching for the slab.
     if (p.stoneEntry) d.addScaledVector(X, .18 * p.stoneEntry).normalize()
@@ -249,7 +260,7 @@ function lowerBody(body, p) {
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
     if (a && !a.static) pitch = mix(pitch, bare ? .99 : 1.54,
       flex(a.phase, a.start ? .2 : .54, .83) * (1 - flex(a.push, .12, .65)))
-    const yaw = mono || bifins ? 0 : s * (0.03 + 0.95 * sweep + .92 * (frog?.toe || 0))
+    const yaw = mono || bifins ? s*trimKick*(.122+.053*sin(ph-1.3)) : s * (0.03 + 0.95 * sweep + .92 * (frog?.toe || 0))
     const ankle = xyz(
       // The pocket turns with the foot. Only an unshod foot can flex
       // independently of that angle while treading or loading the wall.
@@ -334,8 +345,9 @@ function upperBody(body, p) {
   // palm changes direction and the neck compensates to hold a sightline.
   const rockBack = p.balance * (.053 * sin(p.paddle - .65) + .036 * sin(time * .84))
   const lean = .037 * p.heave - .028 * p.balance * cos(p.paddle)
+  const escortRoll = p.safety && !p.scooter ? (1-pose)*(.062+.078*sin(phi-.62)) : 0
   const yaw =
-    rock + rockBack + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
+    rock + rockBack + escortRoll + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
   const curl = p.frog ? .17 * p.frog.lift - .063 * p.frog.trail : 0
   const skim = p.trim * p.flow * (1 - p.snorkel)
