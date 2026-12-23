@@ -1,6 +1,6 @@
 import { skyCode } from './horizon.ts'
 import { logAt } from './drift.ts'
-import { strapMotion } from './strap.ts'
+import { bandSegments, bandSides, strapMotion } from './strap.ts'
 import { FLUID, MEMBRANE } from './eyewear.ts'
 import * as T from 'three'
 import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.ts'
@@ -272,7 +272,7 @@ function optical(g, sea, kit, side) {
         0.06 - 0.114 * sin(a) - (bit < 0 ? .0026 : .001) * Math.max(0,sin(a)) ** 3,
       ])
     }
-    line(g, skirt, compact ? .0024 : .004, pts, 25, 6).userData.elastic = true
+    line(g, skirt, compact ? .0024 : .004, pts, bandSegments, bandSides).userData.elastic = true
   }
 }
 // A soft, hollow skirt is narrow at the bridge and flares over the

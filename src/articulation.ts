@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Joint } from './suit.ts'
 import type { Bifin } from './diver.ts'
-import { peelFrame, peelProgress } from './strap.ts'
+import { peelFrame, peelProgress, strapSlack } from './strap.ts'
 
 interface Limb {
   side: number
@@ -1705,7 +1705,7 @@ export function articulate(body, params) {
   }
   if (body.clipMount) positionClip(body, p, params.unclip || 0)
   const lift = peelProgress(remove)
-  const slack = smooth((remove - .858) / .38)
+  const slack = strapSlack(remove)
   body.facegear.visible = mask
   body.suit.uniforms.masked.value = mask ? 1 - lift : 0
   if (lift || body.facegear.position.y) {

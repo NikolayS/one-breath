@@ -4,6 +4,14 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Mask removal
+
+[Watch the elastic leave the hood](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.25&pause=1) · [See the handover](screenshots/mask-lift.jpg) · [Check the OK sign](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1)
+
+An independent comparison favoured the hanging loop in both pairs of stills. Its lower corner still looks angular. The [strap test](qa/strap.ts) samples each band as it passes the head and checks that the rubber stays round under the changing light. The largest step at 60 Hz fell from 43.5 to 36.0 mm for the mask and from 48.3 to 41.8 mm for goggles. The motion follows the replay clock and works when seeking backwards.
+
+**Next visual checks** follow the mask from 167.25 to 168.22 seconds. Look for beads draining off the skirt and fingers, the wake around the wrist, and light from the water underneath the chin. Recheck the shadowed side of the face in open water, at a cenote and in a pool. Then measure frame times during immersion and review movement between strokes. Physical phone performance still needs verification.
+
 ## 23 December · From the Saddle to the Arch
 
 [See the turtle above the Saddle](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1) · [Approach the roof](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=62&pause=1) · [Look through to the Gulf](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=75&pause=1)
@@ -22,8 +30,6 @@ An independent Codex reviewer compared stills from `e88973b` with the same momen
 The third-person camera follows the roof into view, then eases back towards the blade’s side before ascent. First-person gaze stays independent. After the comparison, the second cable moved around the rim to keep the yellow camera in the [portrait frame](screenshots/dahab-portrait.jpg). [Check it at 68 seconds](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=68&pause=1).
 
 The [Arch checks](qa/arch.ts) cover the roof, camera housing and mesh budgets at two detail levels. The [line test](qa/dive-line.ts) checks physical clearance and projected separation during kicks, turns and glides. The smallest projected gap in the 13,918 sampled frames was 6.7 pixels.
-
-**Next up** are faces and water contact at the buoy, frame times during immersion, and movement between strokes. Review each change in motion as well as in stills. Physical phone performance still needs verification.
 
 ## Earlier graphics review · from the wall to the surface
 

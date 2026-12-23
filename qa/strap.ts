@@ -7,9 +7,8 @@ import { DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster } from 'three'
 import { Dive } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
 import { V } from '../src/ocean.ts'
-import { peelFrame, peelProgress, strapPoint } from '../src/strap.ts'
+import { peelFrame, peelProgress, strapPoint, strapSlack } from '../src/strap.ts'
 import { strokePose } from '../src/diver.ts'
-import { smooth } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
 import { FLUID } from '../src/eyewear.ts'
@@ -31,11 +30,11 @@ const samples = []
 facegear.traverse(({ geometry, userData }) => {
   if (geometry?.type !== 'TubeGeometry' || !userData.elastic) return
   const { path, radius, tubularSegments, radialSegments } = geometry.parameters
-  const { position } = geometry.attributes
+  const { position, normal } = geometry.attributes
   for (let i = 0; i <= 12; i++) {
     const vertex = Math.round((i / 12) * tubularSegments) * (radialSegments + 1)
-    const rest = V().fromBufferAttribute(position, vertex)
-    samples.push({ point: path.getPointAt(i / 12), radius, rest, position, vertex })
+    const rest = path.getPointAt(Math.round((i / 12) * tubularSegments) / tubularSegments)
+    samples.push({ point: path.getPointAt(i / 12), radius, rest, position, normal, vertex, radialSegments })
   }
 })
 assert.equal(samples.length, 52, 'Expected four straps sampled at thirteen points each')
@@ -57,15 +56,21 @@ const toHead = new Matrix4()
 const direction = V()
 function checkVertices() {
   const { remove } = strokePose(dive, 0, world.time)
-  const lift = peelProgress(remove), slack = smooth((remove - .858) / .38)
+  const lift = peelProgress(remove), slack = strapSlack(remove)
   const pose = peelFrame(lift, !!perks.optic)
   assert(Math.abs(facegear.position.y - pose.y) < .00001)
   const deform = point => strapPoint(point.clone(), lift, origin, false, slack, pose)
-  for (const { rest, position, vertex } of samples) {
+  for (const { rest, position, normal, vertex, radialSegments, radius } of samples) {
     const actual = V().fromBufferAttribute(position, vertex)
+      .lerp(V().fromBufferAttribute(position, vertex + radialSegments/2),.5)
     const expected = deform(rest)
     if (slack > .98 && rest.z < .024) assert(Math.abs(actual.x) <= .3 * Math.abs(rest.x) + 1e-6)
     assert(actual.distanceTo(expected) < 0.000002, 'Strap deformation did not reach the mesh')
+    for (let j=vertex; j<vertex+radialSegments; j++) {
+      const outward=V().fromBufferAttribute(position,j).sub(actual)
+      assert(Math.abs(outward.length()-radius)<2e-6, 'Rubber cross-section pinched')
+      assert(outward.normalize().dot(V().fromBufferAttribute(normal,j))>.999, 'Elastic normal detached')
+    }
   }
   return deform
 }
@@ -80,9 +85,22 @@ for (let frame = 0; frame <= 92; frame++) {
   player.root.updateMatrixWorld(true)
   assert.notEqual(facegear.visible, heldMask.visible, 'Expected exactly one visible mask')
   const mask = facegear.visible ? facegear : heldMask
-  transferred ||= heldMask.visible
   toHead.copy(head.matrixWorld).invert().multiply(mask.matrixWorld)
   const deform = checkVertices()
+  if (heldMask.visible && !transferred) {
+    // At handover the rear elastic should already hang below both
+    // buckles. Test the rendered tubes in world space, independently
+    // of the slack curve and regardless of the swivel of the mask.
+    const at = (i: number) => {
+      const { position, vertex } = samples[i]
+      return V().fromBufferAttribute(position, vertex).sub(origin).applyMatrix4(mask.matrixWorld)
+    }
+    for (let i=0; i<samples.length; i+=13) {
+      const fall = at(i).y - at(i+12).y
+      assert(fall > .04 && fall < .14, 'Elastic drop at transfer in metres '+fall)
+    }
+    transferred = true
+  }
   for (const sample of samples) {
     const p = deform(sample.point)
     p.sub(origin).applyMatrix4(toHead).add(origin)
