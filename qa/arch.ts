@@ -207,6 +207,39 @@ for (let s = near - 5; s < far + 6; s += 0.57) {
     samples++
   }
 }
+// The shelf leans away above the overhang. A clump can share the
+// bounding box of the wall but still hover in front of it. Require a
+// real mesh edge to pass through the stone at each colony.
+function checkRoots(field: T.InstancedMesh, surface: T.BufferGeometry) {
+  const growth = field.geometry
+  const transform = new T.Matrix4(), box = new T.Box3()
+  const ray = new T.Ray(), tri = new T.Triangle(), hit = V()
+  const points = Array.from({ length: growth.attributes.position.count }, () => V())
+  const rock = surface.attributes.position, sheets = surface.index!, edges = growth.index!
+  function contact() {
+    for (let i = 0; i < sheets.count; i += 3) {
+      tri.a.fromBufferAttribute(rock, sheets.getX(i))
+      tri.b.fromBufferAttribute(rock, sheets.getX(i+1))
+      tri.c.fromBufferAttribute(rock, sheets.getX(i+2))
+      if (!box.intersectsTriangle(tri)) continue
+      for (let j = 0; j < edges.count; j++) {
+        const a = points[edges.getX(j)], b = points[edges.getX(j % 3 === 2 ? j-2 : j+1)]
+        ray.origin.copy(a)
+        ray.direction.subVectors(b, a).normalize()
+        if (ray.intersectTriangle(tri.a, tri.b, tri.c, false, hit) &&
+            hit.distanceToSquared(a) <= a.distanceToSquared(b)) return true
+      }
+    }
+    return false
+  }
+  for (let i = 0; i < field.count; i++) {
+    field.getMatrixAt(i, transform)
+    points.forEach((v,j) => v.fromBufferAttribute(growth.attributes.position,j).applyMatrix4(transform))
+    box.setFromPoints(points)
+    assert(contact(), field.name + ' detached colony ' + i)
+  }
+}
+
 // Compare the movement envelope to the actual rendered triangles, including
 // both lips of the passage. The openings must also remain unobstructed.
 for (const low of [false, true]) {
@@ -254,6 +287,7 @@ for (const low of [false, true]) {
   for (const name of ['Saddle shelves','Saddle heads']) {
     const part = reef.getObjectByName(name)
     assert(part.count>0)
+    checkRoots(part,cap)
     assert(new T.Box3().setFromObject(part,true).max.y < -archRimDepth)
     growth += part.count * part.geometry.index.count / 3
   }

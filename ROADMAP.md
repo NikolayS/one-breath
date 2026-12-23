@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Looking down over the Saddle
+
+[![The shallow cut through the reef above the Dahab Arch](screenshots/dahab-entry-reef.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.57&view=first&pause=1)
+
+[Dahab Divers Lodge](https://www.dahabdiverslodge.com/diving/diving-locations/bells-blue-hole) describes the shallow saddle above the deep passage. [Snorkeling Report](https://www.snorkeling-report.com/spot/snorkeling-blue-hole-dahab/) describes sea goldies sheltering around its coral. In the game two groups turn back towards opposite shoulders of the notch, with a longer pass of fusiliers below. Their routes and the placement of each colony are artistic choices.
+
+A ray through the bright zigzag under the shelf revealed that a smoothed normal had flipped upright while the same rock face was still visible. The shallow reef now uses the triangle’s facing for that decision. Color follows three planes around the bend. Rounded plates share a root, with smaller mounds between them. The [mesh test](qa/arch.ts) checks that an edge of every colony crosses the rock, 106 on the lighter mesh and 209 on the denser one. The [wildlife test](qa/wildlife-review.ts) now covers 23,400 additional fish movements at Dahab, including heading, length and position relative to the notch.
+
+An independent Codex reviewer preferred the less crowded plates in a blind desktop and portrait comparison. Some shelf edges still look angular and the central channel shows some stretching. The first-person High captures at 64 and 75 seconds matched `140b93f` byte for byte.
+
+The smaller fish now use 186 triangles each, down from 418. Both versions looked alike to the reviewer at [9.31 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1). The Balanced entry test at 334 × 564 dropped from 135k to 125k triangles on the slowest frame, still 53 draws. Timings were slightly worse. The old peaks were 232 and 231 ms, the new peaks 242 and 233 ms in software WebGL with readback during testing. The camera pod also overlaps the diver in that side view. Both need attention.
+
 ## 23 December · From the wrist to the rope
 
 Three moments from the same 80 m Dahab replay. Select a frame to open the first-person view at that instant.

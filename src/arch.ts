@@ -4,7 +4,7 @@ import * as T from 'three'
 import { V, group, mesh, common, surfaceLight, randGen, limestone as stoneShader } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
-import { cliffLight, ledgeShadows, outcropMesh } from './seascape.ts'
+import { cliffLight, ledgeShadows } from './seascape.ts'
 export { archRimDepth }
 const { PI, sin, cos, pow } = Math
 const near = 14,
@@ -305,21 +305,55 @@ function colonyGeometry(detail) {
   return geometry
 }
 
+// Two overlapping whorls share a short root. Round the larger rim
+// through a third ring, shading the overhang beneath the growing edge.
+function coralTable() {
+  const points: number[] = [], faces: number[] = [], light: number[] = []
+  for (let layer=0; layer<2; layer++) {
+    const base=points.length/3
+    const sides=layer ? 10 : 16, rings=layer ? 2 : 3
+    const top=layer ? .56 : .03
+    points.push(.22*layer,top,.04*layer, 0,layer ? -.48 : -.84,0)
+    light.push(layer ? .94 : .51,.16)
+    for (let i=0; i<sides; i++) {
+      const angle=i*tau/sides+.71*layer
+      const r=(layer ? .54 : 1)*(.97+.087*sin(3*angle)+.041*cos(5*angle+.8))
+      const x=r*cos(angle)+.26*layer, z=r*sin(angle)+.089*layer
+      const y=top+.068*sin(4*angle)+.12*x-.07*z+.042
+      if (!layer) {
+        points.push(.82*x,y+.056,.82*z)
+        light.push(.93)
+      }
+      points.push(x,y,z, .94*x,y-.19,.94*z)
+      light.push(.82+.09*sin(4*angle),.29)
+      const a=base+2+rings*i, b=base+2+rings*((i+1)%sides)
+      faces.push(base,b,a, base+1,a+rings-1,b+rings-1)
+      for(let k=0;k<rings-1;k++) {
+        faces.push(a+k,b+k,b+k+1, a+k,b+k+1,a+k+1)
+      }
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  g.setAttribute('lightAccess',new T.Float32BufferAttribute(light,1))
+  g.setIndex(faces)
+  g.computeVertexNormals()
+  return g
+}
+
 // Colonies along the inner drop of the shallow saddle. Pick real face
 // centres before the optical split so even the smallest shelves stay
 // rooted in the same triangle. The deeper arch has its own populations.
 function saddleShelves(surface: T.PlaneGeometry, material: T.ShaderMaterial, low: boolean) {
   // The camera sits across the shaft. Reserve the full lip profile
   // for projecting tables and use welded icosahedra on the small heads.
-  const g = outcropMesh('reef', true)
-  const p = g.attributes.position
-  const light = Float32Array.from({ length:p.count },(_,i) =>
-    .29+.46*smooth((p.getY(i)+.44)/.93)+.38*smooth((-p.getZ(i)+.26)/.96))
-  g.setAttribute('lightAccess', new T.BufferAttribute(light,1))
+  const g = coralTable()
   const at = surface.attributes.position, index = surface.index!
   const shadow = ledgeShadows(surface,surface.parameters.widthSegments)
   const rng = randGen(1211), ob = new T.Object3D(), v = V()
+  const a = V(), b = V(), normal = V(), shade = new T.Matrix4()
   const batch:number[] = [], heads:number[] = []
+  const crowns: T.Vector3[] = []
   for (let i=0; i<index.count; i+=3) {
     ob.position.setScalar(0)
     for (let k=0;k<3;k++) ob.position.add(v.fromBufferAttribute(at,index.getX(i+k)))
@@ -330,14 +364,25 @@ function saddleShelves(surface: T.PlaneGeometry, material: T.ShaderMaterial, low
     const light = smooth((y+12.8)/6.3)
     if (rng() > (.12+.52*patch)*(.34+.82*light)*(low ? 1 : .54)) continue
     const scale = .081+.52*rng()**2.4
-    const table = scale > .44
-    ob.rotation.set(.23*rng()-.09,PI+2.4*(rng()-.5),.38*(rng()-.5)+.13*cos(x),'YXZ')
-    ob.scale.set(scale*(.92+.54*rng()),scale*(table ? .51+.44*rng() : .66+.45*rng()),scale)
-    // -Z points into the saddle. Let the face of the cliff emerge
-    // through the shelf, leaving the cap and its short shadow visible.
-    ob.position.z-=.28*scale
+    // Only the broadest plates need an open space to grow. Fill in
+    // their neighbours with lower mounds instead of identical tiers.
+    const table = scale > .44 && crowns.every(p => p.distanceToSquared(ob.position) > 1.45)
+    if (table) crowns.push(ob.position.clone())
+    ob.rotation.set(.32*rng()-.14,tau*rng(),.42*(rng()-.5)+.096*cos(x),'YXZ')
+    const width = (table ? scale : Math.min(.43,scale))*(.72+.54*smooth((patch+.22)*1.26))
+    ob.scale.set(width*(.97+.46*rng()),width*(table ? .53+.26*rng() : .57+.31*rng()),width)
+    // Seat the root in the actual triangle. The saddle turns through
+    // nearly ninety degrees here, so a fixed horizontal offset can
+    // lift a colony away from the rock on inclined and undercut faces.
+    a.fromBufferAttribute(at,index.getX(i))
+    b.fromBufferAttribute(at,index.getX(i+1)).sub(a)
+    v.fromBufferAttribute(at,index.getX(i+2)).sub(a)
+    normal.crossVectors(b,v).normalize()
+    const root = mix(width,ob.scale.y,normal.y*normal.y)
+    ob.position.addScaledVector(normal, -.44*root)
     ob.updateMatrix()
-    shadow(index.getX(i),ob.matrix)
+    // A shallow dish shades more of the rock than its thin edge.
+    shadow(index.getX(i),shade.copy(ob.matrix).scale(v.set(1.2,table ? 1.48 : 1.14,1.19)))
     const group = table ? batch : heads
     ob.matrix.toArray(group,group.length)
   }
@@ -515,14 +560,20 @@ const reefVertex = `
   attribute float lightAccess;
   varying float access;
   varying vec3 incident;
+  varying vec2 coral;
   uniform vec3 outward;
   varying vec2 opening;
   varying vec3 P,N;
   void main(){
     vec4 p=vec4(position,1.);
     vec3 n=normal;
+    coral=vec2(0.);
     #ifdef USE_INSTANCING
       p=instanceMatrix*p;
+      // Give each colony its own pigment and a lighter growing edge.
+      // Derive both from the rock contact so they stay put on a replay.
+      coral.x=.01+.99*fract(dot(instanceMatrix[3].xyz,vec3(.72,2.03,1.51)));
+      coral.y=smoothstep(.56,1.12,length(position.xz));
       mat3 m=mat3(instanceMatrix);
       n=m*(n/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
     #endif
@@ -551,6 +602,7 @@ const limestone = (rim: boolean) =>
   varying vec3 P,N;
   varying float access;
   varying vec3 incident;
+  varying vec2 coral;
   varying vec2 opening;
   uniform float fan;
   void main(){
@@ -559,7 +611,9 @@ const limestone = (rim: boolean) =>
     vec3 ray=normalize(P-cameraPosition);
     float range=distance(P,cameraPosition);
     vec3 n=normalize(N);
-    if(dot(n,ray)>0.)n=-n;
+    // At a folded ledge the smoothed vertex normal can point behind
+    // the face. Flipping it per pixel paints a bright seam on the lip.
+    if(P.y>-32. ? !gl_FrontFacing : dot(n,ray)>0.)n=-n;
     float along=dot(P,outward);
     float seaSide=smoothstep(23.,34.,along);
     float day=1.-.81*dusk;
@@ -630,19 +684,34 @@ const limestone = (rim: boolean) =>
     if(P.y>-32.){
       float upper=1.-smoothstep(5.,32.,-P.y);
       float reef=1.-smoothstep(5.7,16.4,-P.y);
-      // Colour colonies in the plane of the wall. The same pigment
-      // continues across neighbouring tips, thinning below the lip.
-      vec2 face=vec2(across,P.y)+vec2(.41,-.17)*along;
-      float mottle=noise(face*1.64)+.27*noise(face*7.3);
-      vec3 ochre=mix(vec3(.28,.52,.39),vec3(.94,.48,.21),smoothstep(.43,.68,mottle));
-      ochre=mix(ochre,vec3(.79,.32,.23),smoothstep(.78,.92,mottle));
+      // Project the colonies over the lip onto the shelf. A vertical
+      // projection alone dragged streaks all the way across the channel.
+      vec3 planes=vec3(dot(n,tangent),n.y,dot(n,outward));
+      vec3 moss=vec3(noise(vec2(along,P.y)*1.69),noise(vec2(across,along)*1.75),
+                     noise(vec2(across,P.y)*1.91));
+      float mottle=dot(moss,planes*planes)+.43*(albedo.g-.24);
+      vec3 ochre=mix(vec3(.34,.45,.38),vec3(.79,.48,.25),smoothstep(.32,.67,mottle));
+      ochre=mix(ochre,vec3(.81,.37,.22),smoothstep(.71,.95,mottle));
+      float trough=across-1.6*sin(.22*along)-.64*sin(.49*along);
+      float sand=(1.-smoothstep(.48,2.82,abs(trough)+1.1*(mottle-.4)))*max(0.,n.y);
+      sand*=smoothstep(9.,11.6,along);
+      ochre=mix(ochre,vec3(.74,.72,.58),sand);
+      if(coral.x>0.){
+        vec3 polyp=mix(vec3(.75,.41,.43),vec3(1.,.39,.18),smoothstep(.18,.53,coral.x));
+        polyp=mix(polyp,vec3(.87,.58,.32),smoothstep(.62,.86,coral.x));
+        ochre=mix(ochre,polyp,.61);
+        ochre+=vec3(.19,.13,.072)*smoothstep(.52,.96,coral.y+.32*(mottle-.4));
+        sand=0.;
+      }
+      ochre.r*=.68+.32*exp(-.05*range);
       float sky=.06+.16*up+.11*holeKey;
       float grainKey=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
       // Direct light picks out the tops of the tables. Their undersides
       // receive only diffuse skylight and the cool bounce off the wall.
-      float direct=(.66+.98*sunPatch(P)+1.15*ripple*reef)*(.07+.67*sunlight+1.27*grainKey);
-      vec3 shelf=(albedo+.083)*ochre*(sky+direct)*access*day;
-      color+=shelf*sqrt(trans)*reef*1.6;
+      float direct=(.69+.71*sunPatch(P)+1.02*ripple*reef)*(.07+.57*sunlight+1.09*grainKey);
+      vec3 bed=mix(albedo+.083,vec3(.37+.11*mottle),sand*.88);
+      vec3 shelf=bed*ochre*(sky+direct)*access*day;
+      color+=shelf*sqrt(trans)*reef*1.46;
       vec3 water=deep(ray)*day;
       vec3 veil=water*(.83+.17*up)+vec3(.003,.017,.031)*day;
       color=mix(color,veil,upper*(1.-exp(-.043*max(0.,range-1.))));

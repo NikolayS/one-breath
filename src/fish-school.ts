@@ -3,6 +3,7 @@ import { randGen, V, vec } from './ocean.ts'
 import { fish, schools, livery } from './ecology.ts'
 import { clamp } from './engine.ts'
 import { bottom } from './habitat.ts'
+import { dahabAxis } from './reef-light.ts'
 const { sin, cos, PI, sqrt } = Math
 
 // The nose points along local -X. Build the frame from the actual direction
@@ -84,6 +85,7 @@ export function fishSchool(world, offshore = false) {
   if (!tank && (site.indoor || site.pool)) return
   const mass = feature === 'sardines' || feature === 'jacks'
   const shelf = feature === 'canyon' || feature === 'casa'
+  const saddle = !offshore && world.zone == null && site.id === 1
   const kelp = water === 'kelp', cenote = water === 'cenote'
   const [first, second, count, ...levels] = schools[site.id]
   const flank = [fish[first], fish[second]]
@@ -92,18 +94,22 @@ export function fishSchool(world, offshore = false) {
   const pos = [],
     uv = [],
     indices = []
-  for (let j = 0; j < 18; j++) {
-    const a = j / 17,
+  // At the saddle the fish patrol several metres off the line. Keep
+  // the fork, pectorals and full body length but use fewer rings for
+  // these small silhouettes. Close-range photo subjects stay detailed.
+  const rings = saddle ? 12 : 18, sides = saddle ? 8 : 12
+  for (let j = 0; j < rings; j++) {
+    const a = j / (rings-1),
       x = a - 0.43,
       profile = Math.pow(Math.max(0.001, sin(PI * a)), 0.6),
       r = kelp ? 0.25 * profile * (1.2 - 0.43 * a) : 0.14 * profile * (1.52 - a)
-    for (let i = 0; i < 12; i++) {
-      const f = (i * PI) / 6
+    for (let i = 0; i < sides; i++) {
+      const f = (i * PI) / (sides/2)
       pos.push(x, sin(f) * r, r * 0.42 * cos(f))
       uv.push(a, sin(f) * r)
-      const k = j * 12 + i,
-        l = j * 12 + ((i + 1) % 12)
-      if (j) indices.push(k - 12, l - 12, k, l - 12, l, k)
+      const k = j * sides + i,
+        l = j * sides + ((i + 1) % sides)
+      if (j) indices.push(k - sides, l - sides, k, l - sides, l, k)
     }
   }
   // Side profiles of the tail and dorsal fin, mirrored below the spine.
@@ -185,6 +191,15 @@ export function fishSchool(world, offshore = false) {
        paint=mix(paint,vec3(.89,.77,.53),.56*(1.-smoothstep(.029,.041,eye)));
        paint=mix(vec3(.035,.023,.016),paint,smoothstep(.018,.028,eye));`,
     )
+  if (saddle) {
+    // Sun on turning flanks. Apply this before the ordinary path loss
+    // so fish passing below the ledges lose the warm return first.
+    mat.fragmentShader = mat.fragmentShader.replace('vec3 result=fogMix(c,P);', `
+      float sun=(1.-smoothstep(4.,12.,-P.y))*(1.-dusk);
+      float side=smoothstep(.18,.93,dot(n,v));
+      c+=paint*vec3(1.,.61,.38)*sun*(.32+.79*side+.35*nl);
+      vec3 result=fogMix(c,P);`)
+  }
   const school = new T.InstancedMesh(geo, mat, N)
   school.name = kelp ? 'Garibaldi' : 'School'
   if (offshore) {
@@ -205,6 +220,7 @@ export function fishSchool(world, offshore = false) {
   })
 
   const survey = world.zone != null
+  const east = cos(dahabAxis), south = sin(dahabAxis)
   const depths = survey ? [1.7, 2.35, 3.1, 3.8] : levels.map(d => Math.min(d, site.max - 2.5))
   const confined = cenote || water === 'lake'
   function path(t: number, m: Member, p: T.Vector3) {
@@ -224,6 +240,21 @@ export function fishSchool(world, offshore = false) {
         1.14*sin(1.48*run + .47) + 2.65*(b - .5) - i%3*.61 + .09*sin(t*1.53 + c*5),
         2.4*cos(run) + 3.2*(c - .5),
       )
+    } else if (saddle && g<3) {
+      // Two pockets of goldies hold just off the coral lips. Individuals
+      // turn back to cover in a ripple. A longer run of fusiliers passes
+      // below them. Keep the fourth group beside the deep line.
+      const side = g===0 ? -1 : 1
+      const goldie = g<2
+      const drift = goldie ? .42 : .16
+      const phase = drift*t + g*2.64 + 1.66*a + .18*sin(t*.49 + 4*c)
+      const along = (goldie ? 6.96 : 5.56) + (.46 + .37*b)*cos(phase) + .73*(c-.5)
+      const across = goldie
+        ? side*(2.68+1.98*(b-.5)) + (.51+.41*f)*sin(phase)
+        : 3.78*sin(phase) + 2.05*(b-.5)
+      const depth = (goldie ? 4.31+.94*g : 7.45) + (goldie ? 1.37 : 1.88)*(e-.5)
+        + .38*cos(phase+.8*b) + .11*sin(t*1.3+5*a)
+      p.set(east*across - south*along, -depth, -south*across - east*along)
     } else if (mass) {
       // The ball contracts as it sweeps around. A slower drift of its centre
       // and a travelling wave in its rim keep its outline from looping.
