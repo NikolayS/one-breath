@@ -4,6 +4,16 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Eye contact at the buoy
+
+[Watch from the hand signal](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=22.30) at La Jolla Cove. As the swimmer says “I'm OK,” the eyes compensate for the nod to stay on the judge. After the reply, the swimmer blinks, glances back towards the safety diver and lets the head follow. The cheeks lift a little less after a taxing dive.
+
+| Beginning the reply | Looking back |
+| --- | --- |
+| ![Catching a breath after the signal](screenshots/cove-reply.jpg) | ![Turning to the safety diver after the reply](screenshots/cove-glance.jpg) |
+
+The [finish checks](qa/finish.ts) cover early and late signals, hand-only finishes, pool and open water, and seeking backwards. An independent reviewer preferred the new expression in three close-up comparisons, most clearly after the turn of the head. The lower lids still look too straight from the front. The comparison used muted stills, so it leaves voice delivery and lip sync open.
+
 ## 23 December · A stronger pull out of the turn
 
 In Dahab's 80 m no-fins replay, compare the first full stroke with one at 20 m on the way up. The swimmer opens the arms wider against the load at the plate. The chest and hips move in opposite directions, then the heels draw up and the feet turn out. As the load and the game reserve fall, the same stroke becomes more compact. The foot now stays flexed longer in both pool and depth events. The propulsion and reserve calculations are unchanged.

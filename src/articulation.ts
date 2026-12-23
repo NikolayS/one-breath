@@ -3,6 +3,7 @@ import type { Joint } from './suit.ts'
 import type { Bifin } from './diver.ts'
 import { peelFrame, peelProgress, strapSlack } from './strap.ts'
 import { FLUID } from './eyewear.ts'
+import { responseNod } from './resurface.ts'
 
 interface Limb {
   side: number
@@ -418,9 +419,7 @@ function upperBody(body, p) {
   const tagPitch = p.checkTag * mix(-.44, mono || p.style === 'bi' ? -.31 : -.21, reach * reach) - .09 * power * p.checkTag
   const look = sight - 0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank +
     .24 * (p.lane?.reach || 0) - .17 * (p.lane?.fold || 0) - (.59 + .13 * power) * p.lineSight
-  const nod =
-    -.043 * pulse(p.voice, .02, .21, .26, .5) + .128 * pulse(p.voice, .36, .64, .69, 1.07)
-    + .131 * pulse(p.acknowledge, .59, .87, .89, 1.27)
+  const nod = responseNod(p.voice) + .131 * pulse(p.acknowledge, .59, .87, .89, 1.27)
   const chin =
     nod + (p.finish?.nod ?? 0) + .351 * skim * cos(phi - .064) -
     1.178 * p.trim * (1 - p.snorkel) + .073 * p.snorkel + p.tuckHead +

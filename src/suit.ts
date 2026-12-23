@@ -242,15 +242,16 @@ void main(){
     float stubble=(1.-smoothstep(.622,.655+.65*x,y));
     flesh*=1.+pore*.064-stubble*.20+pore*.26*stubble;
     float strain=expression.z;
-    float corners=(.0018-.0031*relief+.0006*strain+.0012*rounded)*smoothstep(.012,.03,x);
+    float corners=(.00155-.00195*relief+.0006*strain+.0012*rounded)*smoothstep(.012,.03,x);
     float width=.026-.009*max(.0,rounded)-.002*rounded;
-    float slit=1.-smoothstep(.48,1.,x/width);
-    float line=y-.6698+corners+.0004*sin(local.x*130.);
-    float cavity=.00026+.0043*mouth*slit;
+    float slit=1.-smoothstep(.31,1.,x/width);
+    float line=y-.6698+corners+.00026*sin(local.x*130.)+.00045*(1.-smoothstep(.00001,.005,x));
+    float cavity=.00028+.0044*mouth*slit;
     float inside=edge(line,cavity)*slit;
     float lowerLip=edge(line+cavity+.0014,.00063)*slit;
     flesh+=vec3(.12,.068,.063)*lowerLip*(.5+.5*sin(390.*local.x));
-    flesh=mix(flesh,vec3(.103,.041,.043),inside);
+    float innerLip=inside*(1.-smoothstep(.0001,.0014,abs(line+cavity)));
+    flesh=mix(flesh,vec3(.119,.044,.046)+innerLip*vec3(.139,.051,.045),inside);
     // Keep the incisors recessed under the upper lip and let the
     // edges fall into shadow with the corners of the open mouth.
     float enamel=1.-smoothstep(.0016,.0042,abs(line-.00115));
@@ -264,17 +265,20 @@ void main(){
     if(x>.007 && x<.056 && y>.716 && y<.755){
       float blink=expression.x;
       float signX=sign(local.x);
-      float ex=(x-.0315)/.0159;
+      float ex=(x-.0315)/.01545;
       float u=clamp(ex,-1.,1.);
       float arc=max(0.,1.-u*u);
-      float lid=mix(arc,sqrt(arc),.82);
-      float eyeY=y-.7359-.00071*u+.0004*(1.-arc);
+      // A tapered outer corner and a slightly lower tear duct. The
+      // high point of the upper lid sits inside the pupil, the low
+      // point of the lower lid just outside it.
+      float lid=mix(arc,sqrt(arc),.31-.19*u);
+      float eyeY=y-.73635-.00132*u+.00035*(1.-arc);
       float narrow=clamp(focus.y*(.87+.1*signX)+.16*relief,0.,1.);
       // The two corners stay pinned. The upper lid travels further
       // and meets the lower one in a shallow bow below the pupil.
       float closeLine=-.00244*arc+.00038*lid*u;
-      float upper=lid*(.00525-.0011*strain-.00256*narrow-.00088*focus.x-.00059*u);
-      float lower=lid*(-.00342+.00132*narrow+.00045*relief-.00049*u);
+      float upper=lid*(.00496-.0008*strain-.00202*narrow-.00145*focus.x-.0018*u+.00014*signX);
+      float lower=lid*(-.00363+.00118*narrow+.00043*relief-.00162*u+.00228*u*u);
       float top=mix(upper,closeLine,blink);
       float bottom=mix(lower,closeLine,blink);
       float above=eyeY-top,below=bottom-eyeY;
@@ -291,10 +295,10 @@ void main(){
       vec3 skinTone=texture2D(portrait,lidUV).rgb*vec3(.946,.98,1.)+vec3(.064,.048,.039);
       skinTone=mix(vec3(.67,.42,.31),skinTone,hasPortrait);
       skinTone*=mix(vec3(1.),vec3(.71,.59,.51),rescue);
-      float fold=above-.0017-lid*(.00126+.0031*blink);
+      float fold=above-.00153-lid*(.00145+.0031*blink)-.00037*u;
       float recess=1.-smoothstep(.0003,.0025,abs(fold));
       float bulge=1.-smoothstep(.0005,.0048,abs(above-.00147));
-      float shade=.846+.064*lid+.052*bulge-.138*recess-.067*strain+.089*pore;
+      float shade=.848+.05*lid+.065*bulge-.184*recess-.067*strain+.082*pore;
       skinTone*=vec3(1.02,.96,.94)*shade;
       // Soften the socket normals across overlapping mesh edges and
       // roll the lid highlight forward as the eye closes.
@@ -303,35 +307,38 @@ void main(){
       lidN=mat3(modelMatrix)*(lidN+2.*cross(headQ.xyz,cross(headQ.xyz,lidN)+headQ.w*lidN));
       n=normalize(mix(n,normalize(lidN),1.-smoothstep(.91,1.48,socket)));
       flesh=mix(flesh,skinTone,orbit);
-      float lashes=(1.-smoothstep(.00017,.00083+.00057*lid+aa*.58,abs(above-.00034)))*rim;
+      float lashes=(1.-smoothstep(.00021,.00112+.00055*lid+aa*.59,abs(above-.00034)))*rim;
       float crease=(1.-smoothstep(.0001,.00075+aa*.4,abs(fold)))*rim;
-      flesh*=1.-(.54+.18*lid)*lashes-.11*crease;
+      flesh*=1.-(.56+.13*lid+.084*u)*lashes-.18*crease;
       float waterline=(1.-smoothstep(.00007,.00064+aa*.42,abs(below-.00043)))*lid*(1.-blink);
-      flesh+=vec3(.18,.136,.104)*waterline;
+      flesh+=vec3(.128,.082,.062)*waterline;
+      float trough=below-.0021-.0025*lid-.0012*u;
+      flesh*=1.-.12*(1.-smoothstep(.00017,.00184,abs(trough)))*lid;
       // During the signal the gaze is locked to the judge. Between
       // actions the eyes refocus slightly ahead of the head.
       float beat=fract(.182*t+.11*sin(.53*t)+.3*rescue);
       float gaze=(smoothstep(.28,.306,beat)-smoothstep(.49,.518,beat))*.0018;
       float aim=(.00027*sin(1.44*t)-gaze*(1.-expression.w)+.00021+.00355*expression.y)*signX;
-      vec2 iris=vec2(x-.03069-aim,y-.7368+.0002*cos(t*1.38)+.00293*focus.x);
+      vec2 iris=vec2(x-.03076-aim,y-.73676+.00016*cos(t*1.38)+.00293*focus.x);
       float radius=length(iris);
-      vec3 sclera=mix(vec3(.74,.696,.638),vec3(.513,.371,.327),smoothstep(.44,1.,abs(ex)));
+      vec3 sclera=mix(vec3(.72,.69,.634),vec3(.47,.306,.259),smoothstep(.42,.96,abs(ex)));
       float fibre=hash(floor(normalize(iris+vec2(.000001))*91.))-.5;
-      vec3 brown=vec3(.308,.172,.085)*(.98+.36*fibre+.32*smoothstep(.0003,.004,radius));
-      brown=mix(vec3(.038,.027,.024),brown,smoothstep(.0021,.00278,radius)*(1.-smoothstep(.00455,.00592,radius)));
-      globe=mix(brown,sclera,smoothstep(.00558-aa*.54,.00604+aa*.54,radius));
+      vec3 brown=vec3(.287,.157,.08)*(.98+.48*fibre-.13*smoothstep(.002,.0049,radius));
+      brown=mix(vec3(.042,.031,.03),brown,smoothstep(.00213,.00281,radius)*(1.-smoothstep(.00447,.00587,radius)));
+      globe=mix(brown,sclera,smoothstep(.00499-aa*.54,.00652+aa*.54,radius));
       vec3 cornea=normalize(vec3(iris.x*signX,iris.y,.0117));
       cornea=mat3(modelMatrix)*(cornea+2.*cross(headQ.xyz,cross(headQ.xyz,cornea)+headQ.w*cornea));
       vec3 sun=normalize(vec3(-.55,.78,.53));
-      float light=smoothstep(-.00011,.0039,-above);
-      globe*=(.58+.51*max(dot(cornea,sun),0.))*(.41+.59*light);
+      float light=smoothstep(-.00011,.0045,-above);
+      float cornerShade=smoothstep(.54,1.,abs(ex));
+      globe*=(.63+.52*max(dot(cornea,sun),0.))*(.37+.63*light)*(1.-.21*cornerShade);
       // A broad sky reflection and one compact highlight move with
       // the lens. Occlude both under the moving lash line.
       vec3 reflection=reflect(-v,cornea);
       float film=smoothstep(.11,.44,reflection.y)*(1.-smoothstep(.55,.91,reflection.y));
-      globe+=vec3(.13,.168,.192)*film*(.38+.62*light);
-      catchLight=pow(max(0.,dot(reflection,sun)),62.);
-      catchLight+=.65*(1.-smoothstep(.00014,.00123,length(iris-vec2(-.00148*signX,.00126))));
+      globe+=vec3(.15,.197,.246)*film*(.31+.69*light);
+      catchLight=.79*pow(max(0.,dot(reflection,sun)),72.);
+      catchLight+=.74*(1.-smoothstep(.00014,.00145,length(iris-vec2(-.00168*signX,.00081))));
       catchLight*=smoothstep(-.00011,.00133,-above);
       flesh=mix(flesh,globe,eye);
     }
@@ -553,7 +560,7 @@ function features(pos) {
     const cheek =
       Math.exp(-(((side - 0.038) / 0.018) ** 2) - ((y - 0.71) / 0.016) ** 2) * ramp(z, 0.114, 0.144)
     smile.set(
-      [Math.sign(x) * corner * 0.0031, corner * 0.0043 + cheek * 0.0017, cheek * 0.0019 - corner * 0.0014],
+      [Math.sign(x) * corner * 0.003, corner * 0.0033 + cheek * 0.0024, cheek * 0.0029 - corner * 0.0014],
       3 * i,
     )
   }
