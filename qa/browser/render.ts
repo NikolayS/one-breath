@@ -15,8 +15,8 @@ const duration = Math.max(4, Math.min(90, Number(params.get('duration')) || 12))
 const surface = params.get('suite') === 'surface'
 const entry = params.get('suite') === 'entry'
 const sync = params.get('sync') === '1'
-// Chase rides down with the hips. At the Shores it can take 2.03 s
-// for the lens to leave the split view, well after the tracking camera.
+// Cover the entire duck dive in Chase, including the return to the
+// follow camera at 2.35 s. A shorter run missed a second water crossing.
 const chase = entry && params.get('view') === '1'
 const first = entry && params.get('view') === '2'
 const sample = Number(params.get('sample'))

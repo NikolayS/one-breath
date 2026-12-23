@@ -1684,15 +1684,27 @@ export class DiveScene {
       cam.position.x += (cam.position.x - aim.x) * pull * reach
       cam.position.z += (cam.position.z - aim.z) * pull * reach
       cam.fov += 6 * reach
+      // Leave space above the portrait replay controls as the hands
+      // follow the head down. Keep both the lens and the horizon steady.
+      if (chase) {
+        const extend = smooth((d.t - .94) / .48) * (1 - smooth((d.t - 1.76) / .59))
+        cam.fov += 5 * extend * entry
+      }
     }
     // Lead into the duck dive at the speed of the swimmer's shoulders.
     // Measure the crossing at the lens, including the swell after zoom
     // and orbit. Otherwise the viewer can duck before the athlete, or
     // skip nearly the entire split-level shot in one phone frame.
-    if (entry && d.t > .16 && d.t < 1.08) {
-      const follow = smooth((d.t - .16) / .28) * (1 - smooth((d.t - .645) / .435))
+    if (entry && d.t > .16 && d.t < (chase ? 2.35 : 1.08)) {
+      // The chase boom follows the hips back up during the pike. If we
+      // hand off here, the lens resurfaces and loses the entire diver.
+      // Ease below the swell at the same speed as the initial crossing.
+      // Return to the boom as it sinks behind the submerged shoulders.
+      const release = chase ? smooth((d.t - 1.76) / .59) : smooth((d.t - .645) / .435)
+      const follow = smooth((d.t - .16) / .28) * (1 - release)
       const crest = pacificSwell(d.site, cam.position.x, cam.position.z, t)
-      const crossing = crest + (.552 - d.t) * 1.02
+      const elapsed = chase && d.t > .645 ? .645 + .13 * (1 - Math.exp((.645 - d.t) / .13)) : d.t
+      const crossing = crest + (.552 - elapsed) * 1.02
       cam.position.y = mix(cam.position.y, crossing, entry * follow)
     }
     if (entry && this.safety?.root.visible && d.t > 0) {

@@ -1,8 +1,71 @@
 # One Breath · Make each dive feel different
 
-**22 December 2026 · Eight-hour playtest and development plan**
+## 23 December 2026 · How close does it feel?
 
-The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
+The most convincing moment for me is [looking past the cuff at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=0.43&pause=1&view=first). As the water crosses the lens, the rope bends in the image and the ledge comes into focus below. The least convincing moment is [seeing the face in bright daylight](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1&view=side). The eyes track the mask now, but the cheeks and lips look too smooth.
+
+This session concentrated on Dean’s Blue Hole, Dahab, Cenote Angelita and La Jolla, plus movements shared across all sites. In an independent review of nine stills, a Codex reviewer gave the game **6.5 for photographic realism** and **8.5 for gameplay legibility**. They called out angular finger joints during the OK signal and low contrast around the hands and feet at depth. The stills show poses. They leave the rhythm of each stroke open to review.
+
+The table gives my own playtest ratings out of ten alongside the [earlier review](#realism-review-after-the-safety-and-ecology-pass).
+
+| Area | Earlier | Now | What to look for |
+| --- | ---: | ---: | --- |
+| Immersion and pacing | 7.5 | 8 | [First-person freefall](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=41.2&pause=1&view=first) keeps the rope in view. It can still slip to the edge during entry. |
+| Character | 6.5 | 7 | The eyes move from the mask to the judge and back to safety. Close-ups expose the skin shading and joint shapes. |
+| Surface and protocol | 7 | 8 | The mask strap folds and the swimmer turns the OK sign toward the deck. Most finishes follow the same rhythm. |
+| Free immersion | 7 | 8 | [Compare the reach and pull](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s). The release looks softer. The hand can still look flat. |
+| No fins | 7 | 8 | [At the bottom](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=97.95&view=side) the first pull opens wider and the ankles sweep out. The far leg can hide behind the line. |
+| Monofin and bifins | 7.5 | 8 | The chest leads the [pool monofin kick](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&view=side). The lower back still creases. Bifins saw fewer changes. |
+| Wildlife | 7.5 | 8 | [Kelp and a sea lion at the Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=7.1&view=side) contrast with sand and green water at the Shores. Encounters still repeat. |
+| Landscape | 6.5 | 7 | The rock faces at Dahab have more relief, sand falls at Dean’s and the cloud at Angelita no longer has a sharp seam. The far shore remains a panorama. |
+| Replayability | 7.5 | 7.5 | Recovery changes the cost of a second attempt. The escort arrives predictably. |
+| Feedback and review | 8 | 8.5 | The graph and camera shortcuts make a single stroke easy to study. Short peaks can fall between recorded frames. |
+| Physics and progression | 7.5 | 7.5 | The [timing comparison](qa/calibration.ts) still averages 5.69% absolute error on 16 swims and 7.19% on six others. The largest errors in those groups were about 25% and 20%. These figures describe the game’s pace only. |
+| Gear and references | 7 | 7.5 | The torch points forward, the watch reads depth and the mask comes away in the fingers. The catalogue includes references for 179 of 195 items. |
+
+### What remains before 9/10
+
+1. Match the skin and hand lighting to the local water. Inspect bent fingers, wet eyelids and the mask grip in close-up and on a small screen.
+2. Compare uninterrupted pulls, leg recovery and the direction change at the plate against filmed swims at normal speed. Test several styles of athlete over the same distance.
+3. Measure the first crossing on phone hardware. Check both a cold entry and a replay at Dahab before increasing reef detail. Sound quality remains ungraded because all tests were muted.
+
+### One crossing in Chase
+
+[Watch the entry in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=10&system=AIDA&at=0.43&view=chase). The camera followed the hips back out of the water as the diver folded at the waist. Around 0.9 s the diver disappeared behind the reflection. The lens now settles about 23 cm below the swell until it can follow the shoulders down.
+
+| Before · 1.00 s | [After · 1.00 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=10&system=AIDA&at=1&pause=1&view=chase) |
+| --- | --- |
+| ![The chase lens resurfaced and lost sight of the diver](screenshots/chase-before.jpg) | ![The lens stays underwater as the diver folds into the descent](screenshots/chase-entry.jpg) |
+
+The [entry test](qa/entry.ts) samples 32 combinations of four disciplines, four sites and two screen shapes at 60 Hz. It checks that the lens crosses the water once, that the head stays in frame and that rewinding to one second restores the same lens depth.
+
+An independent reviewer compared the two 390 × 764 captures above and spotted a second problem half a second later. In portrait view the fingertips met the replay panel. I widened the shot by up to five degrees as the arms extend. The reviewer rechecked three frames at 390 × 800 and saw roughly 20–40 pixels between the fingers and the controls. The surface still cuts sharply across the feet. [Inspect the reach at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=10&system=AIDA&at=1.53&pause=1&view=chase).
+
+### Release checks
+
+I played through two 10 m attempts in a muted, isolated Chromium browser at 390 × 800. The Angelita FIM attempt received an AIDA white card after the mask, hand and voice inputs. The La Jolla Shores CWTB attempt received a CMAS white card after the hand input. Both surfaced in first person. The [full suites](qa/suite.ts) passed all 74 tests. The [layout checks](qa/replay-layout.ts) also passed.
+
+These are milliseconds from the [entry benchmark](qa/browser/render.ts) at `92f1f88`, before the final camera fixes. Each cell gives the **slowest first crossing / repeat crossing p95 / median underwater frame**. Lower is better. Each view ran once in Balanced at 334 × 564, with software rendering and synchronous pixel readback. The repeat took four seconds. The underwater measurement sampled the same frame eight times at the seven-second mark.
+
+| Scene | First person | Track | Chase |
+| --- | ---: | ---: | ---: |
+| Dean’s Blue Hole | 86.1 / 50.0 / 23.8 | 63.5 / 58.4 / 38.9 | 125.6 / 58.4 / 32.6 |
+| Dahab Blue Hole | 112.9 / 58.4 / 37.4 | 123.9 / 58.3 / 47.2 | 273.6 / 58.4 / 32.0 |
+| Cenote Angelita | 84.2 / 50.1 / 26.3 | 115.1 / 59.9 / 33.4 | 145.0 / 58.4 / 24.3 |
+| La Jolla Shores | 100.5 / 41.6 / 21.9 | 86.1 / 50.0 / 17.3 | 105.2 / 41.7 / 20.5 |
+
+No new WebGL programs appeared in the 12 crossings. **Dahab’s chase view still hit 273.6 ms** one second into the first descent. I ran that site and camera again at `b83c4b2`. The slowest frame took 264.9 ms at the same point. JavaScript submission peaked at 1.6 and 2.3 ms respectively.
+
+After the change I repeated the four Chase runs on bundle `f614407408c5773`. **Dahab’s slowest frame took 100.7 ms** and moved to 0.30 s. The slowest frames at Dean’s and Angelita took slightly longer than before. The repeat crossing p95 improved at all four sites. A single run per scene on a software renderer leaves plenty of uncertainty about phone performance.
+
+| Scene | First crossing max | Repeat p95 | Underwater median |
+| --- | ---: | ---: | ---: |
+| Dean’s Blue Hole | 130.3 ms | 50.1 ms | 31.3 ms |
+| Dahab Blue Hole | 100.7 ms | 50.0 ms | 30.3 ms |
+| Cenote Angelita | 147.9 ms | 42.1 ms | 24.4 ms |
+| La Jolla Shores | 102.0 ms | 33.3 ms | 22.0 ms |
+
+I repeated the benchmark on the final portrait framing (`bb764cb131c2a0fa`) while the test suite was running. The slowest first frames were 136.9 ms at Dean’s, **128.1 ms at Dahab**, 176.6 ms at Angelita and 114.1 ms at the Shores. Dahab’s repeat p95 was 58.7 ms. Neither revised run reproduced the quarter-second pause at one second in Dahab. The other results varied with load, and stalls remain visible.
 
 ## 23 December · Return to the same angle
 
@@ -479,6 +542,10 @@ No additional WebGL programs appeared on any of the eight crossings. The largest
 2. Move the camera sideways at the Dahab saddle, over the Angelita bank and across La Jolla’s reef edge. Compare the overlap and depth of the rocks with the field references. Replace the most conspicuous flat sections first.
 3. Time a cold and a repeat entry on a physical iPhone. Keep audio off during tests on the shared laptop. Sound quality remains unrated until a separate listening review.
 4. Test more than one pacing style for the same pool distance. Keep a separate set of comparison performances and publish the largest error alongside the mean.
+
+**22 December 2026 · Eight-hour playtest and development plan**
+
+The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
 ## Work in order of impact
 
