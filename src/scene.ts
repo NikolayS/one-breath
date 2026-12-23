@@ -1105,13 +1105,16 @@ export class DiveScene {
         // The catch and the breaststroke both need room for an open
         // arm on the escort's side. Close up as the hands come in.
         const room = (d.code === 'FIM' || d.code === 'CNF') ? .37 * (1 - tread) * (1 - shelter) : 0
+        // Join in the lane just behind the rope when a second diver is
+        // already covering the far shoulder. Leave the catch lane clear.
+        const team = this.deepSafety ? released * (1 - shelter) : 0
         // Wait just outside the reaching arm. Close the last gap from
         // below while the swimmer's hand passes over the tube.
         const handoff = released * smooth((2.5 - depth) / 1.48)
-        const side = -.92 - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room -
+        const side = -.92 + (d.finnedDepth ? .11 : .05) * team - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room -
           .43 * handoff * smooth(depth / 1.16)
         const fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
-          -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room
+          -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room + (d.finnedDepth ? -.27 : .19) * team
         const localSwell = pacificSwell(d.site, side, fore, t)
         const floatY = -.486 + localSwell + .019 * sin(t * 1.9)
         if (s.suit) s.suit.uniforms.waterY.value = localSwell
@@ -1135,7 +1138,7 @@ export class DiveScene {
         const pitch = .036 + watch * (.77 + .035 * sin(t * 1.47)) + .029 * standing * cos(sweep)
         // The body angles in towards the athlete, then the head
         // counter-rotates to keep them in sight throughout the handoff.
-        const bank = attend * smooth((depth-2.5)/2.4) * (.19+.052*sin(sweep-.4))
+        const bank = attend * smooth((depth-2.5)/2.4) * (.19 - .116 * team + .052*sin(sweep-.4))
         // Give the leaning head room outside the line in the tracking view.
         s.root.position.x -= .81*bank
         s.root.rotation.set(pitch * (1 - attend) + .78 * lookDown + bank,
@@ -1349,7 +1352,7 @@ export class DiveScene {
       const escort = !pool && up && this.state.view === 0
         ? smooth((atTurn - 1.35) / 2) * smooth((escortDepth(d.best) + 6 - depth) / 5) : 0
       // Keep the gap between the open hand and line legible during FIM glides.
-      const framingIn = d.code === 'FIM' ? smooth((11 - depth) / 3) : 1
+      const framingIn = d.code === 'FIM' && !this.deepSafety ? smooth((11 - depth) / 3) : 1
       // See both forearms through the first no-fins catch. Looking
       // straight down the near arm hides the hand against the mask.
       // Ease back as the line comes closer to the hood on long dives.
@@ -1378,13 +1381,19 @@ export class DiveScene {
       // The scooter bow rides above both sets of fingertips on ascent.
       // Open the view before the first rendezvous, easing out as it peels away.
       const formation = this.deepSafety && up && this.state.view === 0
-        ? smooth((atTurn - 1.35) / 2) * smooth((41 - depth) / 7) * smooth((depth - 2) / 3) : 0
-      if (!portrait) target.y += .31 * formation
+        ? smooth((d.best - 8) / 18) * smooth((atTurn - 1.35) / 2) *
+          smooth((41 - depth) / 7) * smooth((depth - 2) / 3) : 0
+      const narrowTeam = smooth((1 - aspect) / .35)
+      target.y += .34 * (1 - narrowTeam) * formation
       // Move the blade below the reserve meter on narrow phones.
       if (portrait && !chase) target.y += .31 * reveal * (1 - u)
       target.z -= pool ? 0 : 0.11
-      if (portrait && escort) {
-        const shift = (this.deepSafety ? .05 : .34) * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
+      if (portrait && (escort || formation)) {
+        // First leave room on the scooter side, then recenter across
+        // both sets of fins. Never chase the motion of individual kicks.
+        const side = d.finnedDepth ? mix(-.18, -.065 - .65 * sin(this.yaw), escort) : -.28
+        const shift = this.deepSafety ? side * formation * narrowTeam :
+          .34 * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
         target.x -= shift * sin(bearing)
         target.z += shift * cos(bearing)
       }
@@ -1399,9 +1408,10 @@ export class DiveScene {
       // hand in frame and the fin clears the replay controls.
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
+      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .57 : d.finnedDepth ? .42 : .47, narrowTeam)
       const distance =
         (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - .37 * immersion - 0.31 * approach + 1.82 * slip) *
-        this.distance * (1 + .076 * sweep + (portrait ? .16 : .075) * formation) *
+        this.distance * (1 + .076 * sweep + teamRoom * formation) *
         (this.formStudy && !chase && !pool && !portrait ? (this.h <= 540 ? 1.13 : 1.05) : 1) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       // Leave room for the technique comparison panel below the feet.

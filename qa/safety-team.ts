@@ -3,7 +3,8 @@ import { Group, MeshBasicMaterial } from 'three'
 import { Dive } from '../src/engine.ts'
 import { Athlete } from '../src/diver.ts'
 import { DeepSafety, scooterTeam } from '../src/safety.ts'
-import { demo, timeline } from '../src/film.ts'
+import { ascentDemo, demo, timeline } from '../src/film.ts'
+import { ascentYaw } from '../src/broadcast.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
@@ -97,3 +98,71 @@ for(const best of [4,9,12,18,28,39,60]){
   assert(Math.abs(pilot.root.position.y+.49)<.08)
 }
 console.log(count,'DPV frames,',solo,'deep meetings,',grouped,'two-escort frames,',towing,'loaded and',resting,'resting arms plus replay and early turns')
+
+// During an actual rendezvous the formation has to fit *with* the
+// pilot, the near swimmer and both pairs of moving fins. A head-only
+// check missed a complete pair of blades outside the phone viewport.
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
+  const log = ascentDemo({ code, site: 1, target: 80, system: 'AIDA' })
+  const reel = timeline(log)
+  const world = cameraScene(0, log.kit)
+  const swimmer = world.safety = new Athlete(scene, sea, {}, true)
+  const team = world.deepSafety = new DeepSafety(scene, sea)
+  const dive = world.dive = new Dive({ code, target: 80, site: sites[1], perks: log.kit })
+  const { camera } = world
+  world.w = world.host.clientWidth = 390
+  world.h = world.host.clientHeight = 764
+  world.distance = 1.01
+  camera.aspect = world.w / world.h
+  camera.updateProjectionMatrix()
+  const last = camera.quaternion.clone()
+  const point = V(), line = V()
+  const handle = V()
+  let tracking = false, frames = 0, edge = Infinity, handGap = Infinity, step = 0, spread = 0, gripStep = 0
+  for (let i = 45 * 24; i > 0; i--) {
+    const time = reel.finish - i / 24
+    reel.sample(dive, time)
+    if (!dive.up || dive.d > 34 || dive.d < 5) continue
+    world.time = time - reel.start
+    world.yaw = dive.finnedDepth ? ascentYaw(dive, reel.finish - time, camera.aspect) : 0
+    world.render(0)
+    camera.updateMatrixWorld()
+    scene.updateMatrixWorld(true)
+    team.unit.handle.getWorldPosition(point)
+    if (tracking) {
+      step = Math.max(step, last.angleTo(camera.quaternion))
+      gripStep = Math.max(gripStep, point.distanceTo(handle))
+    }
+    tracking = true
+    handle.copy(point)
+    last.copy(camera.quaternion)
+    if (dive.d > 21) continue
+    assert(swimmer.root.visible && team.diver.root.visible)
+    frames++
+    const nose = team.unit.handle.localToWorld(V(0, .535, .02)).project(camera)
+    assert(Math.abs(nose.y) < .94, code + ' scooter cropped')
+    for (const person of [team.diver, swimmer]) {
+      let delta = 0
+      for (const { blade, side } of person.legs) {
+        for (const row of [0, 16, 32]) for (const col of [0, 8, 16]) {
+          point.fromBufferAttribute(blade.geo.attributes.position, 17 * row + col)
+          blade.object.localToWorld(point).project(camera)
+          edge = Math.min(edge, (1 - Math.abs(point.x)) * world.w / 2)
+          if (row === 32 && col === 8) delta += side * point.x * world.w / 2
+        }
+      }
+      if (person === team.diver) spread += Math.abs(delta)
+    }
+    for (const arm of swimmer.arms) for (const finger of arm.fingers) {
+      swimmer.root.localToWorld(point.copy(finger[2].pos))
+      world.diveLine.sample(-point.y, line).add(world.lineGroup.position)
+      handGap = Math.min(handGap, (line.project(camera).x - point.project(camera).x) * world.w / 2)
+    }
+  }
+  console.log(code, { frames, edge, handGap, step, gripStep, meanSpread: spread / frames })
+  assert(frames > 200 && edge > 0, code + ' missing safety fin')
+  assert(spread / frames > 20, code + ' pilot fins merged')
+  assert(handGap > 5, code + ' escort reaching onto rope')
+  assert(step < .03, code + ' camera jumps at rendezvous')
+  assert(gripStep < .12, code + ' scooter jumps at rendezvous')
+}

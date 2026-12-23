@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · The ascent team on a phone
+
+| Before · 148 s | [CWT · 148 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=148&pause=1) | [CWTB · 163 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=163&pause=1) | [FIM · 178 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=FIM&target=80&system=AIDA&at=178&pause=1) |
+| --- | --- | --- | --- |
+| ![Only part of each escort fits](screenshots/escort-before.jpg) | ![Both pairs of safety fins in view](screenshots/escort-mobile.jpg) | ![Bifins in the middle lane](screenshots/escort-bifins.jpg) | ![Clear view past the marker to the near swimmer](screenshots/escort-pull.jpg) |
+
+The camera leaves room for the scooter first, then widens to include the near swimmer. The athlete appears a little smaller during the rendezvous. The pilot retains a two-handed grip and extended arms under power while the chest turns and the ankles follow at slightly different times. The other safety diver keeps one hand available and sculls with the outside arm.
+
+The [safety team test](qa/safety-team.ts) sampled 2,183 frames of the four 80 m Dahab demos between 21 and 5 m on ascent, including [CNF](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=170&pause=1). At 390 × 764 the sampled fin edges stayed at least 6.4 pixels inside the sides, and the near swimmer’s fingers stayed at least 8.5 pixels clear of the rope. At 24 samples per second the largest change of camera angle between 34 and 5 m was under 0.3°.
+
+An independent Codex reviewer preferred the final pose in all five paired stills. The pilot’s blades can still look thin from the side, especially in CNF. A swimmer entering or leaving the shot can still be partially cropped.
+
 ## 23 December · Keeping the line in view
 
 | Camera pod · 13 s | Loaded kick · 113.05 s | Both escorts · 149 s |

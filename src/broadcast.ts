@@ -85,7 +85,8 @@ export function ascentYaw(d: Dive, remaining: number, aspect: number) {
     const down = d.code === 'CWT' ? mix(.36, .09 * narrow, outerCable(d)) : side
     // Continue around the pivot. From the positive bearing a loaded
     // monofin appears to pass through the rope on every strong kick.
-    const up = d.code === 'CWT' ? -.54 : side
+    const escort = smooth((39 - d.d) / 10) * smooth((d.target - 35) / 5)
+    const up = d.code === 'CWT' ? -.54 + .2 * narrow * escort : mix(side, -.28, escort)
     side = mix(down * (1 - plateApproach(d)), up, smooth((turn - .35) / 2.8))
   }
   return side * (1 - passage) * smooth(remaining / 6)

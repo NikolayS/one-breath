@@ -171,14 +171,14 @@ function lowerBody(body, p) {
     if (trimKick) {
       const phase = ph + .17*sin(time*1.73)
       const brake = .5+.5*sin(phase+.75)
-      hip += trimKick*(.155*sin(phase-.24)+.089*s+.054)
-      knee += trimKick*(.073+.24*brake+.061*s)
+      hip += trimKick*(.135*sin(phase-.24)+.065*s+.106)
+      knee += trimKick*(.063+.20*brake+.044*s)
     } else if (tow) {
       // A loaded scooter pulls from the hands. The legs trail in its
       // wake with small, delayed trim corrections, not a second kick.
       const lag=.97*time+.37*sin(.74*time)+1.21*s
-      hip += tow*(.058+.071*sin(lag)+.037*s)
-      knee += tow*(.112+.067*sin(lag-.62)+.038*s)
+      hip += tow*(.053+.061*sin(lag)-.017*s)
+      knee += tow*(.105+.067*sin(lag-.62)+.035*s)
     }
     if (p.duck && !mono && shod) {
       const split = p.duck.blend * pulse(p.duck.time, .57, 1.03, 1.14, 1.86)
@@ -268,7 +268,10 @@ function lowerBody(body, p) {
       fin * (mono ? .226 : .155) * (1 + load * .14) * sin(ph - 1.97) +
       hang * .038 * sin(time * .93 - .78) - .074 * (frog?.trail || 0) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
-    if(tow) pitch+=tow*.047*sin(time*.97+1.21*s-1.34)
+    if (tow) pitch += tow*(.045*sin(time*.97+1.21*s-1.34) + .023*s)
+    // Let the blades follow the hips while the chest turns toward
+    // the athlete. The outer ankle responds slightly later.
+    const feather = tow * (.17 + .056 * sin(.83 * time - 1.27 - .55 * s))
     if (a && !a.static) pitch = mix(pitch, bare ? .99 : 1.54,
       flex(a.phase, a.start ? .2 : .54, .83) * (1 - flex(a.push, .12, .65)))
     const yaw = mono || bifins ? s*trimKick*(.122+.053*sin(ph-1.3)) : s * (0.03 + 0.95 * sweep + .92 * (frog?.toe || 0))
@@ -277,7 +280,7 @@ function lowerBody(body, p) {
       // independently of that angle while treading or loading the wall.
       pitch + pocketAngle - (shod ? 0 : 0.84 * recovery + 1.08 * (frog?.flex || 0) +
         0.58 * floating * (1 - p.rest) + .75 * (a?.load || 0)),
-      yaw + p.hipRoll,
+      yaw + p.hipRoll + feather,
       s * (mono ? 0 : 0.21 * sweep + .27 * (frog?.toe || 0)),
     )
     if (frog) {
@@ -371,8 +374,8 @@ function upperBody(body, p) {
   // palm changes direction and the neck compensates to hold a sightline.
   const rockBack = p.balance * (.053 * sin(p.paddle - .65) + .036 * sin(time * .84))
   const lean = .037 * p.heave - .028 * p.balance * cos(p.paddle)
-  const escortRoll = p.safety && !p.scooter
-    ? (1-pose)*(.062+.078*sin(phi-.62)+.096*sin(p.paddle-.81)) : 0
+  const escortRoll = p.scooter ? p.tow * (.13*sin(time*.83-.6) + .048*cos(time*.55)) :
+    p.safety ? (1-pose)*(.062+.078*sin(phi-.62)+.096*sin(p.paddle-.81)) : 0
   const yaw =
     rock + rockBack + escortRoll + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
@@ -665,17 +668,22 @@ function stroke(arm, p) {
   // arm. Lead with an open hand instead of mirroring the racer's kick.
   if (p.safety) {
     const seek = .5 + .5 * sin(p.paddle - .37)
-    if (s > 0) hand.set(.29 + .079 * scull, .21 + .07 * seek, .44 - .06 * scull)
-    else {
+    if (s > 0) {
+      // Keep a bent elbow when following the athlete. Open the hand
+      // toward the approaching shoulder as both heads rise to the float.
+      const ready = (1 - pose) * (1 - p.watch)
+      hand.set(.29 + .079 * scull - (.139 + .043 * scull) * ready, .21 + .07 * seek - .013 * ready,
+        .44 - .06 * scull - .165 * ready)
+    } else {
       // Scull with the outboard arm while keeping the inside hand
       // available. The wrist leads a shallow oval ahead of the shoulder.
       const sweep = (1-pose)*(1-p.watch)
       hand.set(-.245-.034*seek-sweep*(.103+.087*sin(p.paddle)),
-        -.04+.018*scull+sweep*(.163+.078*cos(p.paddle)),
+        -.04+.018*scull+sweep*(.119+.078*cos(p.paddle)),
         .14+.065*seek+sweep*(.142-.059*sin(2*p.paddle+.47)))
     }
     stretch = 0
-    open = .43 + .23 * seek
+    open = .43 + .23 * seek + .22 * (1 - pose) * (1 - p.watch)
   }
   const settle = smooth((remove - 1.14) / 0.77)
   const restingHand =
