@@ -4,6 +4,25 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · The first half-second underwater
+
+[Enter the Blue Hole in first person](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The cuff sweeps past the lens just before the view opens over the Saddle. In a controlled test the slow frame at 0.57 s disappeared when I held the cuff in the draw list. The game now draws the wrist gear before the suit, keeping the suit and fins together as the hand leaves the picture.
+
+At Dahab the renderer also skips parts of the tunnel hidden behind solid limestone. The [Arch test](qa/arch.ts) checks the obstruction with 200 rays across both mesh settings. It compares the visible rock indices with the original at 55 and 62 m, including a rewind. In 13 portrait captures of the 80 m replay, from 0.26 to 167.48 s, the JPEGs matched byte for byte against `a135ad7`.
+
+The [entry benchmark](qa/browser/render.ts) uses a shorter line at Dahab. These are milliseconds for the first two seconds in muted headless Chromium, software rendering, Balanced at 334 × 564, with synchronized readback. The two runs after the change used the same scene and camera settings.
+
+| Site | Peak before | Peaks after | 95th percentile before | 95th percentiles after |
+| --- | ---: | ---: | ---: | ---: |
+| Dahab Blue Hole | 312 | 202 / 196 | 97 | 89 / 91 |
+| La Jolla Shores | 190 | 110 / 111 | 71 | 86 / 81 |
+| Dean’s Blue Hole | 194 | 223 / 196 | 61 | 90 / 84 |
+| Cenote Angelita | 91 | 93 / 114 | 55 | 55 / 83 |
+
+Dahab and the Shores still have a spike at 0.47 s. The slower frames at Dean’s need more work, and the results at Angelita vary. No new WebGL programs were linked during entry at any of the four sites. Hardware phone timings remain unverified.
+
+In the portrait review the white edge on the water at 0.43 s, the saturated light on the Saddle and a blown highlight on the rope at 64 and 73 s stood out. Those issues are still visible in the matched frames.
+
 ## 23 December · The OK signal from both sides
 
 [Watch the hand break the surface](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.06&view=first&pause=1) and [see the same gesture from the judge’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). The thumb and index finger now meet on the way up. The other three fingers open in succession, with a little more bend in the shorter fingers. The heel of the hand rolls into the wrist. A correction to the water refraction removed a second, pointed sleeve edge in the first-person shot.

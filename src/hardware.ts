@@ -623,7 +623,12 @@ function instruments(body) {
       const eye = mesh(carrier, new T.TorusGeometry(0.019, 0.003, 6, 14), edge, -0.04, 0, 0)
       eye.rotation.x = PI / 2
     }
-    batch(carrier, sea)
+    // Keep the opaque wrist fittings ahead of the skinned suit. The
+    // cuff frequently leaves the first-person frustum on entry. Letting
+    // that split the suit and blade draws causes a large first wet frame
+    // on some drivers. The depth test still hides the far side of the band.
+    const fitting = batch(carrier, sea)
+    if (fitting) fitting.renderOrder = -1
   }
 }
 // The safety harness sits above the ballast belt. Its release and line

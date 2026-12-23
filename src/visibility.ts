@@ -1,4 +1,4 @@
-import { Box3, DynamicDrawUsage, Frustum, Matrix4, Sphere, Vector3 } from 'three'
+import { Box3, type Camera, DynamicDrawUsage, Frustum, Matrix4, Sphere, Vector3 } from 'three'
 
 export function hasCliff(site) {
   return !site.indoor && !site.pool && site.feature !== 'lighthouse' &&
@@ -93,6 +93,39 @@ function objects(mesh, margin) {
   }
 }
 
+// Project a rectangle embedded in a cliff away from the camera. Cull a
+// patch only when its *whole* padded box lies behind the rectangle and
+// inside all four side planes. Work in rock space so the test follows
+// the rotated reef and doesn't depend on the selected camera or FOV.
+function rockScreen(screen: {
+  z: number, left: number, right: number, bottom: number, top: number,
+  nearZ: number, halfWidth: number, minY: number, maxY: number,
+}) {
+  const { z, left, right, bottom, top, nearZ, halfWidth, minY, maxY } = screen
+  const eye = new Vector3(), inverse = new Matrix4()
+  let l = 0, r = 0, b = 0, t = 0
+  return {
+    prepare(camera: Camera, matrix: Matrix4) {
+      eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inverse.copy(matrix).invert())
+      if (eye.z < nearZ || Math.abs(eye.x) > halfWidth || eye.y < minY || eye.y > maxY) return false
+      const distance = eye.z - z
+      l = (left - eye.x) / distance
+      r = (right - eye.x) / distance
+      b = (bottom - eye.y) / distance
+      t = (top - eye.y) / distance
+      return true
+    },
+    covers({ min, max }: Box3) {
+      if (max.z >= z) return false
+      const near = eye.z - max.z
+      // The top plane slopes down for an eye above the rectangle,
+      // so the far upper corners must fit too.
+      return min.x > eye.x + near * l && max.x < eye.x + near * r &&
+        min.y > eye.y + near * b && max.y < eye.y + (t < 0 ? eye.z - min.z : near) * t
+    },
+  }
+}
+
 // Adjacent triangles in a strip generally share a small box. Test these
 // boxes in local space and stream only the indices. The more expensive
 // position, normal, UV and species buffers remain resident on the GPU.
@@ -102,6 +135,7 @@ function patches(mesh, margin) {
   const pos = g.attributes.position,
     source = attr.array.slice()
   const size = 3 * (g.attributes.species ? 96 : 36)
+  const screen = mesh.userData.rockScreen && rockScreen(mesh.userData.rockScreen)
   const count = Math.ceil(source.length / size)
   const boxes = new Array(count),
     last = new Int32Array(count).fill(-1)
@@ -113,7 +147,8 @@ function patches(mesh, margin) {
     box.expandByScalar(margin)
   }
   attr.setUsage(DynamicDrawUsage)
-  return (f, reflection, range?: Sphere) => {
+  return (f, reflection, range: Sphere | null, camera: Camera) => {
+    const occlude = screen && !reflection && screen.prepare(camera, mesh.matrixWorld)
     let n = 0,
       cursor = 0,
       start = source.length,
@@ -122,6 +157,7 @@ function patches(mesh, margin) {
       const box = boxes[i]
       if (range && !range.intersectsBox(box)) continue
       if (!f.intersectsBox(box) && !reflection?.intersectsBox(box)) continue
+      if (occlude && screen.covers(box)) continue
       const from = i * size,
         len = Math.min(size, source.length - from)
       if (last[n] !== i) {
@@ -192,7 +228,7 @@ export function sceneryView(scene) {
         range.radius = limit * Math.max(1, camera.zoom)
         range.applyMatrix4(local.copy(mesh.matrixWorld).invert())
       }
-      update(f, both ? reflected : null, limit ? range : null)
+      update(f, both ? reflected : null, limit ? range : null, camera)
     }
   }
 }

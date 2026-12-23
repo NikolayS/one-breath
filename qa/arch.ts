@@ -350,8 +350,26 @@ for (const low of [false, true]) {
       samples++
     }
   }
+  // Check the sight lines to the actual rock used for occlusion.
+  // Both resolutions must block the centre, corners and edges from
+  // above and from an oblique camera approaching the opening.
+  const { left, right, top, bottom, z } = rock.userData.rockScreen
+  const cliff = [rock, saddle, rim]
+  for (const eye of [V(0, .4, 0), V(8,-30,-7), V(-8,-10,-7), V(0, -20, 10)]) {
+    for (let x = left; x <= right; x += (right-left)/4) {
+      for (let y = bottom; y <= top; y += (top-bottom)/4) {
+        const sight = V(x,y,z).sub(eye)
+        ray.far = sight.length() - .25
+        ray.set(eye, sight.normalize())
+        assert(ray.intersectObjects(cliff).length > 0, 'Exposed occluder at ' + [low,x,y,z,eye.toArray()])
+      }
+    }
+  }
   // Dive, rewind and zoom through the detail limits. The waterline
   // view should skip the tiny branches deep inside the opening.
+  const reference = rock.clone()
+  reference.geometry = rock.geometry.clone()
+  delete reference.userData.rockScreen
   const draw = sceneryView(scene)
   const eye = new T.PerspectiveCamera(80, .75, .02, 150)
   function detail(depth: number, zoom = 1) {
@@ -369,6 +387,30 @@ for (const low of [false, true]) {
   assert.deepEqual(detail(1), entry)
   assert(detail(1,2)[1] > 0)
   assert.deepEqual(detail(53), close)
+
+  // Compare with frustum culling alone from the same rotated line.
+  // The near view should save a substantial part of the tunnel. The
+  // view into the passage must recover every index after each seek.
+  reef.add(reference)
+  reef.rotation.y = dahabAxis
+  const original = sceneryView(reference)
+  eye.aspect = 1.4
+  eye.zoom = 1
+  eye.updateProjectionMatrix()
+  for (const depth of [1,62,21,55,1]) {
+    eye.position.set(0,-depth,0)
+    eye.lookAt(V(0,-64,-14).applyQuaternion(reef.quaternion))
+    draw(eye)
+    original(eye)
+    const count = rock.geometry.drawRange.count
+    const baseline = reference.geometry.drawRange.count
+    if (depth === 1) assert(count < .66*baseline, 'Hidden passage still drawn')
+    if (depth < 30) assert(count < baseline)
+    else {
+      assert.equal(count, baseline)
+      assert.deepEqual(rock.geometry.index.array.subarray(0,count),reference.geometry.index.array.subarray(0,count))
+    }
+  }
 }
 console.log(
   'Arch passed · ' +

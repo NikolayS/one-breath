@@ -768,6 +768,15 @@ export function archReef(w, angle = 0) {
   const stone = mesh(reef, geometry, rock)
   stone.name = 'Arch limestone'
   stone.renderOrder = 5
+  // A rectangle entirely within the solid rock above the tunnel.
+  // From the line, it screens the far wall and much of the passage.
+  // Keep the shallower Saddle and both lips physically present.
+  if (w.dive?.site?.id === 1) stone.userData.rockScreen = {
+    z: -17, left: -11, right: 11, bottom: -50, top: -12,
+    // Only the upper part of the line. Cameras in the passage or
+    // looking around the flank need the complete outer cliff.
+    nearZ: -7, halfWidth: 8, minY: -30, maxY: 2,
+  }
   const surfaces = [geometry]
   if (w.dive?.site?.id === 1) {
     const saddle = reefCrest(low, rock)
