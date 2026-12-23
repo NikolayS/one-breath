@@ -4,6 +4,12 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · A cut edge above La Jolla Cove
+
+Zooming out at the hand signal exposed a straight, faded cut across the nearest cypress. The sky shader now fills in that edge with foliage from the same coastal panorama, clears a floating fragment underneath and keeps the slender palm in the background continuous. This repair applies to the Cove. The skyline still uses a [layered reconstruction](qa/la-jolla.md).
+
+![The cypress and bluff seen from farther back at the signal](screenshots/cove-cypress.jpg)
+
 ## 23 December · Eye contact at the buoy
 
 [Watch from the hand signal](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=22.30) at La Jolla Cove. As the swimmer says “I'm OK,” the eyes compensate for the nod to stay on the judge. After the reply, the swimmer blinks, glances back towards the safety diver and lets the head follow. The cheeks lift a little less after a taxing dive.
