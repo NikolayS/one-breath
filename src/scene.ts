@@ -1,7 +1,7 @@
 import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
 import { hasCliff, sceneryView } from './visibility.ts'
-import { dahabAxis, splitCliff } from './reef-light.ts'
+import { archView, dahabAxis, splitCliff } from './reef-light.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
 import { benthos, cliffLight, geology, ledgeShadows, outcropMesh, relief } from './seascape.ts'
@@ -1330,17 +1330,22 @@ export class DiveScene {
       const profileView = mix(start, .77 + autoArc, escort * framingIn)
       const base = mix(profileView, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
-      const bearing = base - this.yaw
+      const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
+      const bearing = mix(base, PI / 2 - dahabAxis - .05 + autoArc, passage) - this.yaw
       // Looking down the cable can superimpose the hood on the plate.
       // Meet the hand at its level, then track the upward extension.
       const plateView = profile * approach * (1 - u)
+      // Rise above the swimmer on approach to the arch roof. Pivot
+      // around the athlete so the opening comes into view below the
+      // hood without cropping the blade or moving a first-person gaze.
+      const roof = passage * (1 - smooth((depth - 51) / 9))
       const elev = chase
         ? pool
           ? 0.14
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
           ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island -
-          .52 * plateView - .11 * showTag * reveal - .12 * sideSled
+          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       // The scooter bow rides above both sets of fingertips on ascent.
       // Open the view before the first rendezvous, easing out as it peels away.

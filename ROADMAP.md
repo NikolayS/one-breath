@@ -4,7 +4,28 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
-## Graphics review · from the wall to the surface
+## 23 December · From the Saddle to the Arch
+
+[See the turtle above the Saddle](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1) · [Approach the roof](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=62&pause=1) · [Look through to the Gulf](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=75&pause=1)
+
+![The diver descends past the blue opening at Dahab](screenshots/dahab-arch.jpg)
+
+An independent Codex reviewer compared stills from `e88973b` with the same moments in an 80 m CWT demo. Scores are subjective estimates of photographic realism out of ten. These are separate from the earlier Opus review below.
+
+| Replay time | Earlier | Revised | What the reviewer saw |
+| --- | ---: | ---: | --- |
+| 4.8 s | 6 | 6.25 | Warm highlights returned after a first pass left the reef too blue. A few patches are oversaturated. |
+| [9.31 s](screenshots/dahab-saddle.jpg) | 5.5 | 6 | The turtle catches light from below and the overhang casts a deeper shadow. The ridge near the rope is still too smooth. |
+| 13 s | 5 | 5.75 | Less streaking on the wall. The hands and mask still blend into the rock. |
+| 62 s | 5 | 6.5 | The diver stands out against the opening. The torch beam is too uniform. |
+
+The third-person camera follows the roof into view, then eases back towards the blade’s side before ascent. First-person gaze stays independent. After the comparison, the second cable moved around the rim to keep the yellow camera in the [portrait frame](screenshots/dahab-portrait.jpg). [Check it at 68 seconds](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=68&pause=1).
+
+The [Arch checks](qa/arch.ts) cover the roof, camera housing and mesh budgets at two detail levels. The [line test](qa/dive-line.ts) checks physical clearance and projected separation during kicks, turns and glides. The smallest projected gap in the 13,918 sampled frames was 6.7 pixels.
+
+**Next up** are faces and water contact at the buoy, frame times during immersion, and movement between strokes. Review each change in motion as well as in stills. Physical phone performance still needs verification.
+
+## Earlier graphics review · from the wall to the surface
 
 **The target is 9/10 against real photography.** On 23 December, Claude Code Opus 5.6 compared pairs of unlabelled stills at matching replay times. We varied the order between pairs. The earlier scores link to the previous release. The scene names open the new demos paused at the same point. The comparisons cover lighting and pose in a single frame. They say little about motion or performance.
 

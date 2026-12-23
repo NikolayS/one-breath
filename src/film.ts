@@ -1,5 +1,6 @@
 import { clipRecorder } from './record.ts'
 import { V } from './ocean.ts'
+import { archView } from './reef-light.ts'
 import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { signals, waterline } from './surface.ts'
@@ -732,7 +733,8 @@ export function playFilm(host, state, log, done, bindSound,
       // The blade's side view would line the escort up with the
       // swimmer's face at the surface. Return to the front over the last
       // few seconds, including on a seek. Keep any manual orbit offset.
-      const offset = previewYaw * smooth((finish-now)/6)
+      const passage = s.sled ? 0 : archView(s.site.id, s.depth, s.target, s.up ? s.t - s.turnAt : 0)
+      const offset = previewYaw * (1-passage) * smooth((finish-now)/6)
       scene.yaw += offset - appliedYaw
       appliedYaw = offset
     }

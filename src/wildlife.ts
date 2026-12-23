@@ -143,7 +143,17 @@ function skin(w, pattern) {
    vec3 base;
    vec2 q=L.xz+L.y*vec2(.21,.35);
    float speck=noise(q*61.);
-   if(kind<2.){
+   if(kind<0.){
+    // The paired pale plates on the underside are visible when the
+    // turtle passes overhead. Follow the taper of the lower shell.
+    float mid=L.z+.018*sin(7.*L.x);
+    float row=2.96*(L.x+.084*abs(mid)+.07*mid*mid)+.06*sign(mid);
+    float seam=min(abs(mid),abs(fract(row)-.5)*.34);
+    float edge=1.-smoothstep(.66,.96,dot(L.xz,L.xz));
+    float join=(1.-smoothstep(.009,.021+min(.12,fwidth(row)*.22),seam))*edge;
+    vec3 ivory=mix(vec3(.69,.54,.29),vec3(.96,.88,.64),.48*edge+.39*noise(4.*L.xz)+.13*speck);
+    base=ivory*(1.-.28*join);
+   }else if(kind<2.){
     vec2 c=cells(q*vec2(4.7,6.1));
     float border=smoothstep(.018,.053,c.y-c.x);
     float amber=.56*noise(q*16.)+.3*noise(q*49.)+.24*sin(c.x*27.+speck);
@@ -214,6 +224,9 @@ function skin(w, pattern) {
    vec3 lit=base*(.46+.52*max(.0,dot(n,light))+.13*speck)*vec3(.63,.93,1.);
    lit+=(.09+.33*base)*caustic(P)*max(.05,n.y)*exp(P.y*.05);
    lit+=vec3(.37,.78,.94)*(rim*.28+.36*shine);
+   // Indirect light reflected up from the reef fills the shaded side
+   // of the shell. Let the silhouette return as the water deepens.
+   if(kind<3.) lit+=base*vec3(.14,.25,.32)*max(.0,-n.y)*exp(min(0.,P.y)*.075);
    if(kind>7.5) lit*=vec3(1.35,1.07,.846);
    gl_FragColor=vec4(fogMix(lit*(1.-fade*.32)*(1.-dusk*.72),P),1.);
  }`
@@ -305,7 +318,7 @@ function turtle(w, body, hawksbill) {
     ],
     40,
   )
-  ell(body, pale, -0.01, -0.024, 0, 0.465, 0.108, 0.338, 28)
+  ell(body, skin(w,-1), -0.01, -0.024, 0, 0.465, 0.108, 0.338, 28)
   const head = group(body, 0.39, 0.02, 0)
   sections(head, hide, [
     [-0.12, 0.01, 0.04, 0.11],

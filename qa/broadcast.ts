@@ -31,6 +31,7 @@ fixtures.push([sites[15], 'CWT', 30, { freshKg: 3 }],
   [sites[4], 'DYN', 75, { neckKg: 0, poolBeltKg: 0, poolMm: 7 }],
   [sites[4], 'DNF', 75, { neckKg: 5, poolBeltKg: 5, poolMm: 1 }])
 for (const code of ['CWT', 'CWTB', 'VWT']) fixtures.push([sites[0], code, 90])
+for (const code of ['CWT', 'CWTB']) fixtures.push([sites[1], code, 80])
 const scene = cameraScene(3, loadout(state, events.CWT).perks)
 const { player: body, camera: cam } = scene
 for (const [index, [site, code, target, tune]] of fixtures.entries()) {

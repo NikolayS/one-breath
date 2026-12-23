@@ -290,14 +290,17 @@ void main(){
       rim*shoulderLight*(.074+.123*panel)*polish*(1.-ink)*(1.-isPool));
     // Recover detail in the near-side shoulder and working legs while
     // retaining the dark open water behind the swimmer.
-    float deepFill=smoothstep(26.,74.,depth)*(1.-.68*dusk);
-    surf+=deepFill*occlusion*kit*(rim*(.023+.058*rolloff+.069*sky*polish)+paint*.24);
+    float deepFill=smoothstep(23.,58.,depth)*(1.-.76*dusk);
+    // The moving shoulder and fins pick up the last broad window of
+    // blue water. Keep the deepest creases and the hood seal dark.
+    float sideLight=sky*(1.-front)*(.42+.58*sky);
+    surf+=deepFill*occlusion*kit*(rim*(.028+.075*rolloff+.094*sky*polish+.12*sideLight)+paint*.28);
     // A diffuse blue return on bare fingers and cheeks. Retain the
     // separation between a closed hand, the neoprene and the dark water.
     surf+=deepFill*occlusion*skin*vec3(.19,.43,.56)*(.13+.27*sky+.18*rolloff);
     // Light scattered up off the upper walls fills the hands and
     // brow even when the primary light is behind the swimmer.
-    surf+=skin*occlusion*transmission*vec3(.118,.177,.198)*(.53+.47*front);
+    surf+=skin*occlusion*transmission*vec3(.136,.203,.237)*(.53+.47*front);
     // A broad reflection across wet rubber fades with depth. It rolls
     // off the curved shoulder and calf rather than tracing every seam.
     float sheen=pow(max(.0,1.-abs(ref.y-.54)),3.);

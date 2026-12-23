@@ -4,9 +4,47 @@ import { Athlete } from '../src/diver.ts'
 import { ArchSwim, ArchView, archFov, confine, discoverArch } from '../src/arch-swim.ts'
 import { archReef, archRimDepth, archSpan, section } from '../src/arch.ts'
 import { randGen, V } from '../src/ocean.ts'
+import { cameraScene } from './camera-scene.ts'
+import { ascentDemo, timeline } from '../src/film.ts'
+import { Dive } from '../src/engine.ts'
+import { sites } from '../src/world.ts'
+import { dahabAxis } from '../src/reef-light.ts'
+import { pilot } from '../src/broadcast.ts'
 
 const { near, far } = archSpan
 let samples = 0
+// The line dive approaches the opening from above. Keep its far lip
+// inside the central third even at phone width. A close turn must
+// still defer to the plate camera.
+{
+  const scene = cameraScene(0)
+  const dive = scene.dive = new Dive({code:'CWT', site:sites[1], target:80})
+  const movie = timeline(ascentDemo({code:'CWT', site:1, target:80, system:'AIDA'}))
+  const camera = scene.camera
+  scene.w = scene.host.clientWidth = 390
+  scene.h = scene.host.clientHeight = 764
+  camera.aspect = scene.w / scene.h
+  camera.updateProjectionMatrix()
+  const last = new T.Quaternion()
+  for (let step=0; step<=30*30; step++) {
+    const t=50+step/30
+    movie.sample(dive,t)
+    scene.time=t
+    scene.render(0)
+    camera.updateMatrixWorld()
+    if (step) assert(last.angleTo(camera.quaternion)<.02, 'Arch approach camera jumps at '+t)
+    last.copy(camera.quaternion)
+    if (dive.d<49 || dive.d>63) continue
+    const roof=V(-far*Math.sin(dahabAxis),-54,-far*Math.cos(dahabAxis)).project(camera)
+    assert(Math.abs(roof.x)<.33 && Math.abs(roof.y)<.33, 'Arch slips out of view at '+dive.d)
+    const rig=pilot(dive,null,scene.state.motion,t).location
+    const right=V(1,0,0).applyQuaternion(camera.quaternion)
+    for (const side of [-1,1]) {
+      const edge=rig.clone().addScaledVector(right,.23*side).project(camera)
+      assert(Math.abs(edge.x)<.96, 'Cropped tracking camera at '+dive.d)
+    }
+  }
+}
 for (const fps of [15, 30, 60, 90, 120, 144]) {
   // Both kick patterns carry momentum between strokes. The monofin
   // should show the stronger pulse without changing average travel.
@@ -201,6 +239,24 @@ for (const low of [false, true]) {
     }
   }
   assert.equal(triangles, low ? 22800 + 3328 : 65856 + 10976)
+  // Keep the vertical extent of each inner face small. Projecting the
+  // same image down tall, thin faces used to leave streaks on the lip.
+  const cap = saddle.geometry
+  for (let i=0; i<cap.index.count; i+=3) {
+    const p = cap.attributes.position
+    const ids = [0,1,2].map(j=>cap.index.getX(i+j))
+    if (ids.some(j=>p.getZ(j)<-12 || Math.abs(p.getX(j))>11)) continue
+    const levels = ids.map(j=>p.getY(j))
+    assert(Math.max(...levels)-Math.min(...levels)<(low ? 1.9 : 1.1))
+  }
+  let growth = 0
+  for (const name of ['Saddle shelves','Saddle heads']) {
+    const part = reef.getObjectByName(name)
+    assert(part.count>0)
+    assert(new T.Box3().setFromObject(part,true).max.y < -archRimDepth)
+    growth += part.count * part.geometry.index.count / 3
+  }
+  assert(growth <= (low ? 4200 : 7200), 'Saddle colony triangle budget')
   assert(rim.geometry.index.count / 3 <= (low ? 2285 : 7397), 'Exceeds previous sky-lookup budget')
   assert(rim.geometry.index.count / 3 < .10 * triangles)
   // Looking down at the saddle from inside the hole, the upper face
