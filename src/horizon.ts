@@ -504,25 +504,41 @@ vec3 wetDome(vec3 ray){
 void main(){
  vec3 ray=normalize(eyeRay);
  float rim=0.;
+ float lip=0.;
+ vec3 boundary=vec3(0.);
  // In the wet half of the frame sample the scene directly. Only a thin
  // curved film on the housing bends the image. Its upper lip reflects
  // the actual shoreline and its underside lies in shadow.
  if(lensPlane.w<.5){
    float line=domeLine(ray);
-   if(line<-.005){
+   if(line<-.0028){
      gl_FragColor=vec4(wetDome(ray),1.);
      return;
    }
-   if(line<0.){
-     float film=1.-smoothstep(.0,.005,-line);
-     vec2 bend=vec2(.035*lensPlane.x,-.014-.05*lensPlane.z);
-     vec3 wet=texture2D(colorImage,clamp(at+film*bend,.001,.999)).rgb;
+   if(line<.0033){
+     // Look through the same curved film from both sides of the
+     // contact line. Refraction follows the inclined wave as we roll.
+     vec2 slope=vec2(dot(lensPlane.xyz,unproject[0].xyz),
+                     dot(lensPlane.xyz,unproject[1].xyz));
+     vec2 bend=slope*inversesqrt(max(.0001,dot(slope,slope)));
+     float film=1.-smoothstep(.0,.0028,-line);
+     vec2 uv=at-bend*(.005*film+2.8*max(0.,line));
+     vec2 spread=bend*(.002*film);
+     vec3 wet=texture2D(colorImage,clamp(uv,.001,.999)).rgb*.5;
+     wet+=texture2D(colorImage,clamp(uv+spread,.001,.999)).rgb*.25;
+     wet+=texture2D(colorImage,clamp(uv-spread,.001,.999)).rgb*.25;
      vec3 sky=waterSky(vec3(ray.x,.035+film*.095,ray.z),1.15);
-     float highlight=1.-smoothstep(.0,.00064,abs(line+.00048));
-     wet*=1.-film*.44;
-     vec3 gleam=mix(sky,vec3(.71,.92,1.)*(1.-.82*dusk),.28);
-     gl_FragColor=vec4(wet+gleam*(.18*film+.58*highlight),1.);
-     return;
+     // The shifting edge catches an image of the sky in short arcs.
+     float broken=.5+.5*sin(49.*ray.x+24.*ray.z+5.*t+2.*sin(ray.x*41.-3.*t));
+     float glint=1.-smoothstep(.00004,.00049,abs(line-.00057));
+     wet=mix(wet,mix(channel,tint,.5)*(1.-.71*dusk),.23*film);
+     wet*=1.-film*.31;
+     boundary=mix(wet,sky,.13*film+glint*(.065+.32*broken));
+     if(line<0.){
+       gl_FragColor=vec4(boundary,1.);
+       return;
+     }
+     lip=1.-smoothstep(.0,.0033,line);
    }
    // The last film of water on the housing transmits the near swimmer.
    // Keep the torso legible across the lower lip of the reflection.
@@ -537,7 +553,7 @@ void main(){
  // A downward ray can hit the trees before it hits water. In that case
  // no water exists at the hypothetical intersection behind the shore.
  if(ray.y>=-.0005||hor>96.||(forest>.5&&length(eye.xz+ray.xz*hor)>shoreRadius+1.55)){
-   gl_FragColor=vec4(air(at,ray,sceneZ),1.);
+   gl_FragColor=vec4(mix(air(at,ray,sceneZ),boundary,lip),1.);
    return;
  }
  vec2 xz=eye.xz+ray.xz*hor;
@@ -560,7 +576,7 @@ void main(){
    dist=max(.063,dist-lift/max(.12,-ray.y));
  }
  if(along<dist-.002) {
-   gl_FragColor=vec4(texture2D(colorImage,at).rgb,1.);
+   gl_FragColor=vec4(mix(texture2D(colorImage,at).rgb,boundary,lip),1.);
    return;
  }
  vec3 spot=eye+dist*ray;
@@ -855,7 +871,7 @@ void main(){
  c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-.4*course);
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
  if(dist>17.)c=mix(c,panorama(forestRay(eye,ray)),smoothstep(17.,82.,dist));
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(mix(c,boundary,lip),1.);
 }`
 
 // Keep the same colour target across the waterline on slower devices.

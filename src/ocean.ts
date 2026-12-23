@@ -434,6 +434,7 @@ const bodyFragment =
      paint*=.84+.16*fract((floor(tile.x)+floor(tile.y))*.5);
      if(vUv.x<.03||vUv.x>.97||vUv.y>.984)paint=mix(paint,tint,.55);
    }
+   float strand=1.;
    if(pattern>1.5){
      // Crossed plies and a darker tracer repeat in metres, independent
      // of the announced depth. Let distant threads blend into the braid.
@@ -443,7 +444,7 @@ const bodyFragment =
      vec2 fine=1.-smoothstep(.15,.52,fwidth(ply));
      vec2 weave=smoothstep(.02,.26,abs(fract(ply)-.5));
      float trace=thread*(1.-smoothstep(.024,.081,abs(fract(turn)-.5)));
-     paint*=.97+.105*dot(weave-.74,fine);
+     strand=.963+.132*dot(weave-.74,fine);
      paint*=1.-trace*vec3(.52,.34,.28);
    }
    vec3 lightColor=mix(vec3(.48,.87,1.),tint,.35);
@@ -486,7 +487,19 @@ const bodyFragment =
      radius+=.067*(1.-smoothstep(.5,1.3,radius));
      coverage=clamp(.5+radius-edge/braid.x,0.,min(1.,2.*radius));
    #endif
-   gl_FragColor=vec4(fogMix(c,P),coverage);
+   vec3 result=fogMix(c,P);
+   if(pattern>1.5){
+     // The white rope is closer than the plate and can reflect the
+     // full torch beam. Roll off the light before adding fibre relief.
+     // Preserve the colour of the tracer and the outline of each ply.
+     float peak=max(max(result.r,result.g),result.b);
+     float excess=max(0.,peak-.65);
+     result*=1.-excess*excess/((.32+excess)*max(.65,peak));
+     float range=length(cameraPosition-P);
+     result*=mix(strand,1.,smoothstep(2.,7.,range));
+     result*=1.-.24*(1.-smoothstep(1.,3.,range))*(1.-max(0.,dot(n,v)));
+   }
+   gl_FragColor=vec4(result,coverage);
  }`
 const skyFragment =
   common +

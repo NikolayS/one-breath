@@ -1,4 +1,5 @@
 import { cameraScene } from './camera-scene.ts'
+import { skin } from './skin.ts'
 import assert from 'node:assert/strict'
 import { Group, Quaternion } from 'three'
 import { markerStrip } from '../src/tags.ts'
@@ -294,4 +295,42 @@ for (const [width,height] of [[390,764],[1280,720]]) {
     }
   }
   assert(masks>25 && signs>15)
+}
+
+// The reaching wrists can be well apart even when the thumb pads are
+// inside one another. Check the actual skin at the narrowest part of
+// the stack, both in the duck dive and once a kick is underway.
+for (const code of ['CWT', 'CWTB']) {
+  const dive = new Dive({ code, site: sites[1], target: 80 })
+  const movie = timeline(ascentDemo({ code, site: 1, target: 80, system: 'AIDA' }))
+  const rig = cameraScene(2, dive.gear)
+  rig.dive = dive
+  const { suit } = rig.player
+  const { joints } = suit.mesh.geometry.attributes
+  const indices: number[] = [], left: number[] = [], right: number[] = []
+  for (let i = 0; i < joints.count; i++) {
+    const name = suit.list[joints.getX(i)].name
+    if (!name.includes('Hand')) continue
+    const offsets = name.startsWith('Left') ? left : right
+    offsets.push(3 * indices.length)
+    indices.push(i)
+  }
+  const xyz = new Float32Array(3 * indices.length)
+  for (const t of [.95, 1.05, 1.14, 1.4, 1.8, 2.23, 2.44, 6, 104]) {
+    movie.sample(dive, t)
+    rig.time = t - movie.start
+    rig.render(0)
+    skin(suit, indices, xyz)
+    // Compare signed front-to-back clearance at coincident points
+    // in the diver's local XY plane, within 3 mm of mesh sampling.
+    let gap = Infinity
+    for (const a of left) for (const b of right) {
+      const dx = xyz[a] - xyz[b]
+      if (Math.abs(dx) > .003) continue
+      const dy = xyz[a + 1] - xyz[b + 1]
+      if (dx * dx + dy * dy < .003 ** 2)
+        gap = Math.min(gap, xyz[a + 2] - xyz[b + 2])
+    }
+    assert(gap > -.001 && gap < .012, code + ' palm stack at ' + t + ' s, gap ' + gap + ' m')
+  }
 }
