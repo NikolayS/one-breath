@@ -20,8 +20,7 @@ import { flotation } from './buoy.ts'
 import { boardStone, liftBag, sledRig } from './sled.ts'
 import { compactFloat, floatCover, tubeRadii } from './float-fit.ts'
 import { DiveLine } from './dive-line.ts'
-import { lanyard, settleRig } from './lanyard.ts'
-import { clipRadius } from './tether.ts'
+import { carabiner, lanyard, settleRig } from './lanyard.ts'
 import { waterline, snorkelPose, clearSurface } from './surface.ts'
 import { laneMotion, seatAtWall, wallHeading } from './pool-motion.ts'
 import { Horizon, pacificSwell } from './horizon.ts'
@@ -143,10 +142,9 @@ function rig(world) {
   cyl(plate, black, 0, 0.045, 0, 0.034, 0.16)
   world.tag = plateTags(plate, sea, d.target)
   ell(plate, black, 0.205, 0.035, 0, 0.047, 0.044, 0.044)
-  const ring = (world.ring = group(r))
-  mesh(ring, new T.TorusGeometry(clipRadius, 0.006, 10, 25), metal).rotation.x = PI * 0.4
+  world.ring = carabiner(r, sea.mat(0xd5e4e7, 1, .36), orange)
   // A lighter braided sheath keeps the thin cable readable in deep water.
-  world.cord = lanyard(scene, sea.mat(0x75a9ae, .57, .33))
+  world.cord = lanyard(scene, sea.mat(0xe2f5e7, .5, .56))
   if (d.sled) Object.assign(world, sledRig(r, sea, d.code))
 }
 export function cliff(world) {
@@ -239,9 +237,14 @@ export function cliff(world) {
       const dip = .15*sin(ob.position.x*.8+ob.position.y*.44)
       const mound = cuts()**1.6
       ob.rotation.set(.49*cuts()-.21,radial+1.63*(cuts()-.5),dip+.64*(cuts()-.5),'YXZ')
-      ob.scale.set(k*(.68+1.03*cuts()),k*(.25+.7*mound+.23*cuts()),k*(.79+.32*cuts()))
-      ob.position.z+=.34*k*cos(radial)
-      ob.position.x+=.34*k*sin(radial)
+      const thickness = .46+.81*mound+.24*cuts()
+      ob.scale.set(k*(.72+1.05*cuts()),k*thickness,k*(.72+.44*cuts()))
+      // Thin lips emerge only a short distance from the stone. Sink
+      // most of their footprint into the wall instead of balancing a
+      // large, flat slab on a single vertex.
+      const back = k*(.59-.35*mound)
+      ob.position.z+=back*cos(radial)
+      ob.position.x+=back*sin(radial)
     } else ob.scale.set(k * 1.28, k * 0.87, k * 0.95)
     ob.position.y = Math.min(ob.position.y, -0.23 - k * 1.51)
     ob.updateMatrix()
@@ -1124,8 +1127,13 @@ export class DiveScene {
         const attend = up ? smooth(sinceTurn / 1.65) * smooth((depth - .86) / 1.36) : 0
         const lookDown = attend * Math.atan2(s.root.position.y - root.position.y, focus)
         const pitch = .036 + watch * (.77 + .035 * sin(t * 1.47)) + .029 * standing * cos(sweep)
-        s.root.rotation.set(pitch * (1 - attend) + .78 * lookDown,
-          yaw + .56 * follow * attend, .04 + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
+        // The body angles in towards the athlete, then the head
+        // counter-rotates to keep them in sight throughout the handoff.
+        const bank = attend * smooth((depth-2.5)/2.4) * (.19+.052*sin(sweep-.4))
+        // Give the leaning head room outside the line in the tracking view.
+        s.root.position.x -= .81*bank
+        s.root.rotation.set(pitch * (1 - attend) + .78 * lookDown + bank,
+          yaw + .56 * follow * attend, .04 - .45*bank + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
         s.animate({
           // Independent escort cadence. Ease off the kick while the
           // diver is still below the float and turn to watch the finish.
@@ -1136,7 +1144,7 @@ export class DiveScene {
           up: true,
           glance: mix(standing * (mix(1.04 * follow, -.18, check) + .039 * sin(1.32 * t)) +
             (1 - tread) * .36 * follow, .62 * follow, attend),
-          tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)) + .28 * lookDown,
+          tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)) + .28 * lookDown - .76*bank,
           balance: standing,
           acknowledge: pose.finish?.acknowledged ?? 0,
           pose: up ? Math.max(tread, smooth(1 - depth / 3.2)) : tread,
@@ -1226,7 +1234,7 @@ export class DiveScene {
       if (!pool && up && air > 0) {
         // Lift straight from the resting view to the horizon.
         const swim = cam.quaternion.clone()
-        const yaw = root.rotation.y + pose.glance + mix(-.25, .51, sign) * narrow
+        const yaw = root.rotation.y + pose.glance + mix(-.25, .59, sign) * narrow
         aimPitch(cam, yaw, -.11 - .05 * narrow - .35 * (pose.finish?.nod || 0))
         cam.quaternion.slerp(swim, 1 - air)
       } else if (air > 0 || (!pool && !up && depart < 1.94)) {

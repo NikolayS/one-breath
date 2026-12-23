@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import { Box3, Matrix4, Ray, Vector3 } from 'three'
+import { Box3, Group, Matrix4, Mesh, MeshBasicMaterial, Ray, Vector3 } from 'three'
+import { carabiner } from '../src/lanyard.ts'
+import { clipRadius } from '../src/tether.ts'
 import { Dive, events } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { shoreDepth } from '../src/habitat.ts'
@@ -15,6 +17,23 @@ import { probePalm, tubeClearance } from './buoy-contact.ts'
 
 const fittings = { CWT: 'wrist', CWTB: 'wrist', VWT: 'wrist', SKA: 'wrist', NLT: 'wrist', FIM: 'ankle', CNF: 'waist' }
 const world = cameraScene(0)
+// Check the rendered, tilted frame and its locking sleeve against the
+// widest tape. The cable must enter the steel at its narrow end.
+const steel = new MeshBasicMaterial()
+world.ring = carabiner(new Group(), steel, new MeshBasicMaterial())
+world.ring.updateMatrixWorld(true)
+const eyePoint = new Vector3(clipRadius, 0, 0), vertex = new Vector3()
+let socket = Infinity
+world.ring.traverse(part => {
+  if (!(part instanceof Mesh)) return
+  const positions = part.geometry.attributes.position
+  for (let i = 0; i < positions.count; i++) {
+    vertex.fromBufferAttribute(positions, i).applyMatrix4(part.matrixWorld)
+    assert(Math.hypot(vertex.x, vertex.z) > .0121, 'clip intersects the depth tape')
+    if (part.material === steel) socket = Math.min(socket, vertex.distanceTo(eyePoint))
+  }
+})
+assert(socket < .0061, 'cable misses the carabiner')
 const { player, cord, ring, lineGroup } = world
 const { root, suit } = player
 lineGroup.add(ring)

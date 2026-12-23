@@ -154,7 +154,10 @@ void main(){
   float wave=edge((uv.y-.23*sin(4.*uv.x))*.019,.0017);
   logo=max(wave*(1.-smoothstep(.99,1.07,length(uv))),ring)*smoothstep(.082,.132,z);
   float ink=clamp(band*kit+logo,0.,1.);
-  paint=mix(paint,piping,ink);
+  // The thin transfer sits flat on the suit. Keep its colour in air
+  // but let it lose contrast with the backing as the light falls off.
+  float wetInk=smoothstep(.0,5.,-P.y)*(1.-isPool);
+  paint=mix(paint,piping,ink*(1.-wetInk*.29));
   paint=mix(paint,hoodColor,rescue*max(hood*.83*(1.-seal),step(.337,y)*step(y,.453)*(1.-arm))*.96);
 
   // Orthographic albedo is registered to the neutral mesh. The UVs travel
@@ -165,7 +168,7 @@ void main(){
     // Carry the same fine skin grain out to the fingers. A warmer
     // band over the knuckles breaks up the uniform colour of the palm.
     float flush=exp(-abs(cuff-.105)*63.)+.64*smoothstep(.157,.187,cuff);
-    flesh*=1.+grain*1.72+vec3(.061,-.048,-.052)*flush;
+    flesh*=vec3(.93,.96,.98)+grain*1.72+vec3(.056,-.048,-.052)*flush;
   }
   float eye=0.;
   float coveredLid=0.;
@@ -176,7 +179,7 @@ void main(){
     float available=hasPortrait*(1.-smoothstep(.058,.068,x))*
                        smoothstep(.629,.646,y)*(1.-smoothstep(.776,.796,y));
     // De-light the nasal fold and jaw slightly to leave room for the sun.
-    vec3 albedo=texel*vec3(1.032,1.07,1.08)+vec3(.037,.028,.022);
+    vec3 albedo=texel*vec3(.946,.98,1.)+vec3(.064,.048,.039);
     albedo*=mix(vec3(1.),vec3(.71,.59,.51),rescue);
     flesh=mix(flesh,albedo,available);
     float pore=hash(floor(organic*1530.))-.5;
@@ -241,7 +244,10 @@ void main(){
     flesh=mix(flesh,globe,eye);
     vec2 cheekUV=(vec2(x,y)-vec2(.039,.701))/vec2(.022,.017);
     flesh*=1.+strain*vec3(.14,-.08,-.055)*exp(-dot(cheekUV,cheekUV));
-    flesh*=1.-.31*smoothstep(.83,1.,face)-masked*.49*exp(-abs(y-.733)*41.);
+    // The lip of the hood shades the temples, particularly away from
+    // the sun. Keep a gradual transition into the rubber face seal.
+    float hoodShade=.35+.14*smoothstep(-.05,.062,local.x);
+    flesh*=1.-hoodShade*smoothstep(.73,1.,face)-masked*.49*exp(-abs(y-.733)*41.);
   }
   paint=mix(paint,flesh,skin);
   vec3 l=normalize(vec3(-.56,1.,.23));
@@ -277,9 +283,11 @@ void main(){
     float rolloff=pow(1.-front,3.45)*smoothstep(-.33,.72,n.y);
     float transmission=(1.-.64*fade)*(1.-.78*dusk);
     vec3 rim=mix(env,vec3(.63,1.,.94),kelpForest*.43);
+    float shoulderLight=sky*(.42+.58*front);
     surf+=transmission*occlusion*kit*(
-      rim*(rolloff*.14*polish+.052*max(0.,n.y))+paint*(.21+.18*sky+rescue*.13)+
-      env*(.061+.084*panel)*sky*polish);
+      rim*(rolloff*.21*polish+.067*max(0.,n.y))+paint*(.21+.18*sky+rescue*.22)+
+      env*(.061+.084*panel)*sky*polish+
+      rim*shoulderLight*(.074+.123*panel)*polish*(1.-ink)*(1.-isPool));
     // Recover detail in the near-side shoulder and working legs while
     // retaining the dark open water behind the swimmer.
     float deepFill=smoothstep(26.,74.,depth)*(1.-.68*dusk);
@@ -287,6 +295,14 @@ void main(){
     // A diffuse blue return on bare fingers and cheeks. Retain the
     // separation between a closed hand, the neoprene and the dark water.
     surf+=deepFill*occlusion*skin*vec3(.19,.43,.56)*(.13+.27*sky+.18*rolloff);
+    // Light scattered up off the upper walls fills the hands and
+    // brow even when the primary light is behind the swimmer.
+    surf+=skin*occlusion*transmission*vec3(.118,.177,.198)*(.53+.47*front);
+    // A broad reflection across wet rubber fades with depth. It rolls
+    // off the curved shoulder and calf rather than tracing every seam.
+    float sheen=pow(max(.0,1.-abs(ref.y-.54)),3.);
+    surf+=rim*occlusion*kit*polish*transmission*(1.-isPool)*
+      (.17*sheen+.11*(1.-front)*(.49+.51*sky));
   }
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));
@@ -331,7 +347,7 @@ void main(){
     warm+=vec3(.036,.012,.006)*skin*(1.-front)*(1.-key);
     vec3 top=(warm+specular)*occlusion*(1.-dusk*.5);
     float line=P.y-waterY;
-    top*=1.-kit*.23*(1.-smoothstep(.006,.065,abs(line)));
+    top*=1.-kit*.32*(1.-smoothstep(.006,.065,abs(line)));
     float meniscus=abs(line-.005-.0018*sin(63.*P.x+46.*P.z+5.*t));
     top+=kit*vec3(.24,.37,.42)*(.3+.7*fres)*(1.-smoothstep(.0005,.003+fwidth(line),meniscus));
     surf=mix(surf,top,smoothstep(-.024,.009,line));

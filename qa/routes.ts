@@ -59,9 +59,11 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']) {
   const option = { site: 0, code, target: 90, system: 'AIDA' }
   const first = { ...option, firstPerson: true }
   assert.deepEqual(route(address('ascent', first), 2, sites), { page: 'ascent', option: first })
-  for (const cueAt of [0, 52, 58.25]) {
+  for (const cueAt of [0, 52, 58.25, 168.22]) {
     const glance = { ...first, cueAt }
     assert.deepEqual(route(address('ascent', glance), 2, sites), { page: 'ascent', option: glance })
+    const still = { ...glance, paused: true }
+    assert.deepEqual(route(address('ascent', still), 2, sites), { page: 'ascent', option: still })
   }
   const buoy = { site: 0, code, target: 90, firstPerson: true }
   assert.deepEqual(route(address('surface', buoy), 2, sites), { page: 'surface', option: buoy })
@@ -97,6 +99,8 @@ for (const invalid of [
   '#ascent?site=1&code=CWT&target=90&delay=8',
   '#ascent?site=1&code=CWT&target=90&at=-2',
   '#ascent?site=1&code=CWT&target=90&at=Infinity',
+  '#ascent?site=1&code=CWT&target=90&pause=1',
+  '#ascent?site=1&code=CWT&target=90&at=32&pause=no',
   '#ascent?site=1&code=CWT&target=90&delay=-1',
   '#ascent?site=1&code=CWT&target=90&early=90',
   '#ascent?site=1&code=CWT&target=90&early=0',
@@ -266,9 +270,9 @@ for (const invalid of [
   assert.equal(route('#setup?' + invalid, 0, sites), null)
 console.log('PASS · ' + setups + ' shared setup limits and public settings')
 
-// The gallery and handbook are playable entry points. Check the same hash
+// The gallery, handbook and graphics review link into the game. Check the hash
 // the browser sees, including query parameters in HTML image links.
-for (const file of ['README.md', 'HANDBOOK.md']) {
+for (const file of ['README.md', 'HANDBOOK.md', 'ROADMAP.md']) {
   const doc = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
   const examples = [...doc.matchAll(/https:\/\/nikolays\.github\.io\/one-breath\/(#[^\s)"]+)/g)]
   assert(examples.length, file)

@@ -1,7 +1,7 @@
 // A scenic reconstruction for the game. The approximate saddle, roof depth and
 // span use published figures. The cross sections, relief and currents are art.
 import * as T from 'three'
-import { V, group, mesh, common, surfaceLight, randGen } from './ocean.ts'
+import { V, group, mesh, common, surfaceLight, randGen, limestone as stoneShader } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
 import { ledgeShadows, outcropMesh } from './seascape.ts'
@@ -322,7 +322,10 @@ function saddleShelves(surface: T.PlaneGeometry, material: T.ShaderMaterial, low
     if (rng() > (.27+.43*patch)*(low?1:.58)) continue
     const scale = .09+.56*rng()**1.9
     ob.rotation.set(.29*rng()-.07,PI+1.26*(rng()-.5),.48*(rng()-.5)+.18*cos(x),'YXZ')
-    ob.scale.set(scale*(.79+.71*rng()),scale*(.29+.38*rng()),scale)
+    ob.scale.set(scale*(.84+.84*rng()),scale*(.42+.62*rng()),scale)
+    // -Z points into the saddle. Let the face of the cliff emerge
+    // through the shelf, leaving the cap and its short shadow visible.
+    ob.position.z-=.39*scale
     ob.updateMatrix()
     shadow(index.getX(i),ob.matrix)
     ob.matrix.toArray(batch,batch.length)
@@ -521,7 +524,7 @@ const reefVertex = `
   }
 `
 const limestone = (rim: boolean) =>
-  common +
+  common + stoneShader +
   (rim ? surfaceLight : '') +
   `
   uniform vec3 outward;
@@ -529,7 +532,6 @@ const limestone = (rim: boolean) =>
   varying float access;
   varying vec3 incident;
   varying vec2 opening;
-  uniform sampler2D stone;
   uniform float fan;
   void main(){
     // The mesh, including the saddle, ends below the interface. No
@@ -551,16 +553,11 @@ const limestone = (rim: boolean) =>
     float heightLight=incident.z;
     vec3 albedo;
     if(fan<.5) {
-      vec3 axes=n*n;
-      axes*=axes;
-      axes/=max(.001,dot(axes,vec3(1.)));
-      // World-space grain breaks up the tiling and crosses mesh seams.
-      vec3 q=P*vec3(.124,.206,.124);
-      q+=.036*sin(P.zxy*1.11+P.yzx*.69);
-      vec3 texel=axes.x*texture2D(stone,q.zy).rgb+axes.y*texture2D(stone,q.zx).rgb+axes.z*texture2D(stone,q.xy).rgb;
-      float grain=texture2D(stone,P.xy*.54+P.zy*.47).g;
-      float mineral=noise(vec2(P.y*1.79+.15*P.x,P.z*.47+P.x*.3));
-      albedo=(texel+.026)*(.79+.24*texel)*(.52+1.15*grain+.39*mineral);
+      // Warp the macro bedding, keeping the porous grain at the same
+      // world scale on the saddle, the back wall and both arch mouths.
+      float mineral=noise(vec2(P.y*.81+.15*P.x,P.z*.47+P.x*.3));
+      vec3 texel=stoneAlbedo(P+.34*mineral,n);
+      albedo=(texel+.026)*(.64+.53*mineral);
     } else albedo=vec3(.27,.18,.14);
     // Rough stone catches grazing light on broken edges. Use the same
     // grain as the colour, so highlights follow the moving perspective.
@@ -568,7 +565,8 @@ const limestone = (rim: boolean) =>
     vec3 a=cross(dy,n),b=cross(n,dx);
     float det=dot(dx,a);
     vec3 slope=dFdx(albedo.g)*a+dFdy(albedo.g)*b;
-    vec3 relief=normalize(n-.11*sign(det)*slope/max(.000001,abs(det)));
+    float grit=.066*(1.-smoothstep(5.,23.,range));
+    vec3 relief=normalize(n-grit*sign(det)*slope/max(.000001,abs(det)));
     vec3 key=mix(vec3(.18,.48,.62),vec3(.15,.49,.87),seaSide);
     float edge=1.-clamp(abs(dot(n,ray)),.0,1.);
     float graze=edge*edge*edge;
@@ -605,12 +603,12 @@ const limestone = (rim: boolean) =>
       float mottle=noise(P.xz*.87+.35*P.y)+.21*noise(P.xy*7.3);
       vec3 ochre=mix(vec3(.31,.53,.42),vec3(.88,.49,.23),smoothstep(.49,.69,mottle));
       float exposure=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
-      float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*ripple);
+      float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*ripple*reef);
       vec3 shelf=(albedo+.085)*ochre*shaft*access*day;
       color+=shelf*sqrt(trans)*reef*1.56;
       vec3 water=deep(ray)*day;
-      vec3 veil=water*(.69+.13*up);
-      color=mix(color,veil,upper*(1.-exp(-.035*range)));
+      vec3 veil=water*(.88+.12*up);
+      color=mix(color,veil,upper*(1.-exp(-.049*range)));
       // Dissolve the wing into the same water and diffuse stone as
       // the opposite bank. Leave the channel and arch mouth in relief.
       if(along<8.){
@@ -762,7 +760,13 @@ export function archReef(w, angle = 0) {
       varying vec3 P;
       void main(){
         vec3 ray=normalize(P-cameraPosition);
-        gl_FragColor=vec4(mix(underwater(ray),archOffshore(ray),smoothstep(38.,56.,depth)),1.);
+        // Only blend both environments while crossing the arch roof.
+        // Depth is uniform over the draw so texture derivatives stay valid.
+        vec3 water;
+        if(depth<=38.) water=underwater(ray);
+        else if(depth>=56.) water=archOffshore(ray);
+        else water=mix(underwater(ray),archOffshore(ray),smoothstep(38.,56.,depth));
+        gl_FragColor=vec4(water,1.);
       }`
   }
   return reef

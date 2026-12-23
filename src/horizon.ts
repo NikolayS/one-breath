@@ -574,7 +574,7 @@ void main(){
    float ring=exp(-abs(d-life*.35)*66.)*(1.-life);
    slope+=.21*forecast.y*ring*dx/(.001+d);
  }
- float occlusion=0., bleed=0., crest=0.;
+ float occlusion=0., bleed=0., crest=0., contactWave=0.;
  if(dist<6.){
    vec2 here=spot.xz;
    float nearFade=1.-smoothstep(4.1,6.,dist);
@@ -582,6 +582,16 @@ void main(){
    float a=length((here-origin-vec2(.026,.037))*vec2(.76,1.));
    float b=length(here-escort);
    occlusion=.40*bodyNear*(1.-smoothstep(.126,.391,a))+.28*escortNear*(1.-smoothstep(.121,.343,b));
+   // A breathing swimmer displaces water even between strokes. Crests
+   // spread out from each chest and break up its own reflection.
+   vec2 body=here-origin, guard=here-escort;
+   float chest=bodyNear*(1.-smoothstep(.13,.65,a));
+   float second=escortNear*(1.-smoothstep(.14,.52,b));
+   float wavelet=wave.x*48.;
+   contactWave=max(chest,second)*nearFade;
+   slope+=nearFade*(body/(a+.03)*chest*.046*sin(a*67.-4.6*t+wavelet)
+     +guard/(b+.03)*second*.039*sin(b*58.-4.1*t+wavelet));
+   occlusion+=.16*contactWave;
    if(pilotAt.z>.01) {
      vec2 r=here-pilotAt.xy;
      float span=length(r);
@@ -704,19 +714,26 @@ void main(){
  if(mirrorOn>0.){
    vec4 projected=mirrorView*vec4(spot,1.);
    vec2 uv=.5+.5*projected.xy/projected.w;
-   uv+=slope*vec2(.24,.34)*min(1.,dist);
+   uv+=slope*vec2(.31,.43)*min(1.,dist)*(.98+.28*contactWave);
    if(min(uv.x,uv.y)>0.&&max(uv.x,uv.y)<1.){
      vec4 creature=texture2D(reflection,uv);
-     reflected=mix(reflected,creature.rgb,creature.a);
+     // A planar reflection is sharp at contact. Farther across a wave
+     // successive ripples show more of the sky between partial images.
+     float coherence=.34+.49*max(contactWave,bleed)+.15*occlusion;
+     reflected=mix(reflected,creature.rgb,creature.a*min(1.,coherence));
    }
  }
  float facing=clamp(dot(-ray,normal),0.,1.);
  float fresnel=.019+.981*pow(1.-facing,5.);
  float thickness=max(.0,along-dist);
- vec2 warp=slope*vec2(.183,.215)*clamp(thickness*4.,.09,1.)/max(1.,dist*.7);
+ // The first few centimetres of immersion bend the image only a
+ // little. Let the distortion build down the arm towards the elbow.
+ vec2 warp=slope*vec2(.155,.182)*clamp(thickness*2.4,.035,1.)/max(1.,dist*.7);
  vec2 rf=clamp(at+warp*(1.-rim),.001,.999);
  float behind=linearZ(rf);
- if(behind*rayLength<dist){rf=at;behind=sceneZ;}
+ // At a silhouette the refracted tap can miss the arm completely. Do
+ // not replace a short underwater path with the far clip plane.
+ if(behind*rayLength<dist || (thickness<1.55 && behind>sceneZ+.6)){rf=at;behind=sceneZ;}
  float water=max(0.,behind*rayLength-dist);
  vec3 through=texture2D(colorImage,rf).rgb;
  vec3 transmitted=through;
@@ -733,7 +750,10 @@ void main(){
    sea*=1.-.21*smoothstep(shoreRadius-2.65,shoreRadius+.1,length(spot.xz));
  } else sea=mix(sea,waterSky(vec3(ray.x,-.023,ray.z),1.12),.25);
  sea*=1.-.71*dusk;
- transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
+ // Resolve the close submerged body before veiling the deeper scene.
+ // At grazing angles the straight camera ray overestimates water depth.
+ float throughWater=water*mix(1.29,2.63,smoothstep(.0,1.,-ray.y));
+ transmitted=mix(transmitted*vec3(.66,.91,.98),sea,1.-exp(-throughWater));
  transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));
  float opticalSun=clamp(dot(bounce,normalize(vec3(-.62,.49,-.62))),.0,1.);
  // Separate sun glitter from broad sky reflection. Break up the path
@@ -747,7 +767,14 @@ void main(){
  }
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
- vec3 c=mix(transmitted,reflected,clamp(fresnel+.022,0.,.99));
+ vec3 c=mix(transmitted,reflected,fresnel);
+ // Pin a hairline of reflected sky to the actual depth intersection,
+ // including the fingers and mask. Nothing glows in the open water.
+ float contactDepth=thickness*max(.12,-ray.y);
+ float film=1.-smoothstep(.0008,.0045,contactDepth);
+ float ring=1.-smoothstep(.004,.018,contactDepth);
+ c*=1.-.26*ring;
+ c+=film*(.26+.54*fresnel)*seaGlare;
  // A foamy edge is part of the water surface. Integrate it over the
  // footprint of a pixel at grazing angles, without a second depth edge.
  if(wash.w>.001 && dist>9. && abs(length(spot.xz)-wash.x)<wash.x*.22+5.){

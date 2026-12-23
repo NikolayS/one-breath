@@ -3626,7 +3626,10 @@ async function review(log, previewSite: boolean | string = false, siteId = state
       return
     }
     if (ascent) {
-      stopBroadcast = playFilm(game, state, ascentDemo(ascent), back, bindSound)
+      // Only public demos are reproducible in another browser. Keep
+      // personal log entries and training data out of the fragment.
+      stopBroadcast = playFilm(game, state, ascentDemo(ascent), back, bindSound, (cueAt, firstPerson, paused) =>
+        share('ascent', { ...ascent, cueAt, firstPerson, paused }, true))
       return
     }
     const place = sites[siteId]

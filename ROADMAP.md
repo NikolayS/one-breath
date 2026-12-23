@@ -6,16 +6,22 @@ The starting build is `1bee1fe`. The priority is the experience of a single dive
 
 ## Graphics review · from the wall to the surface
 
-**The target is 9/10 against real photography.** The playability scores below use a different scale. We asked Claude Code Opus 5.6 to compare unlabelled game frames at the same replay times, with the order of the two builds changed between scenes. It judged still images only. Repeating the same scene in a separate review moved the score by half a point, so the visible defects matter more than small differences.
+**The target is 9/10 against real photography.** On 23 December, Claude Code Opus 5.6 compared pairs of unlabelled stills at matching replay times. We varied the order between pairs. The earlier scores link to the previous release. The scene names open the new demos paused at the same point. The comparisons cover lighting and pose in a single frame. They say little about motion or performance.
 
 | Scene | Earlier | Revised | What changed and what remains |
 | --- | ---: | ---: | --- |
-| [West Bay](screenshots/west-bay-ray.jpg) | [4.5](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/west-bay-ray.jpg) | 6 | The eagle ray passes layered rock and branched fans. Large ledges still need more variation in the growth around their bases. |
-| [Dahab](screenshots/dahab-hawksbill.jpg) | [4.5](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/dahab-hawksbill.jpg) | 5.5 | The saddle has a broken lip and attached shelves. The texture still stretches down the steeper faces. |
-| [Dean’s Blue Hole](screenshots/deans-safety.jpg) | [4](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/deans-safety.jpg) | 5 | The first revision lost reef detail. A second comparison preferred the restored grain, rounded rock and reduced glow on the suits. Pale ledges still stand out too much. |
-| [Mask removal](screenshots/surface-ok.jpg) | 4.5 | 6 | The camera now returns to the swimmer’s face, so framing differs. The strap folds after release. It still looks too stiff over the crown. The linked frame shows the subsequent OK sign. |
+| [West Bay](https://nikolays.github.io/one-breath/#ascent?site=3&code=CWT&target=30&system=AIDA&at=9.86&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/west-bay-ray.jpg) | [6.5](screenshots/west-bay-ray.jpg) | Shelves meet the wall and shade the water beneath them. A strong green cast takes colour out of the coral. |
+| [Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=30&system=AIDA&at=9.31&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/dahab-hawksbill.jpg) | [5.5](screenshots/dahab-hawksbill.jpg) | Light from above separates the swimmer from the wall. The steep faces still have vertical streaks and haze mutes the turtle. |
+| [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1) | [4.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/deans-safety.jpg) | [6](screenshots/deans-safety.jpg) | The reef darkens into the distance and the escort leans in. The crest looks soft and the pilot’s suit loses colour. |
+| [OK signal](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [5.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/surface-ok.jpg) | [6.5](screenshots/surface-ok.jpg) | The raised wrist follows the forearm through the water. The edge is still sharp and both faces look waxy. [See the same instant from the diver’s eyes.](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) |
 
-The rock and coral here are procedural reconstructions. The [geometry checks](qa/rock-light.ts) cover closed surfaces, light under an overhang and all 261 rock attachments across both detail levels at Dean’s. They cannot tell us whether the site resembles a real dive. Next, compare continuous motion against footage of the same places, especially a sideways pass of the reef and the handoff from the mask to the OK sign.
+The phone check caught a faint cable where the escort crosses the line. After scoring we brightened the sheath and fitted a tapered carabiner with an orange locking sleeve. The screenshots include that last change. The [lanyard test](qa/lanyard.ts) checks the gate’s clearance over the depth tape and the cable attachment. The [geometry checks](qa/rock-light.ts) cover all 261 rock attachments across both detail levels at Dean’s.
+
+### Next visual checks
+
+1. Compare uninterrupted sideways passes against location footage. Check the size of rock features, streaks and the depth at which small details disappear.
+2. Watch the wrist and strap from mask removal through the OK sign. Match the light on the face to the shore and soften the boundary where water meets the suit.
+3. Measure the first immersion on a phone. The four-site software rendering check found no new shader programs on entry, but individual frames still stalled.
 
 ## Realism review after the safety and ecology pass
 
@@ -372,7 +378,7 @@ The previous free immersion release `409dc30` matched the published game and gui
 
 ### 12:42 Pacific · The Dahab opening and the turn
 
-Matched the previous release `f4ecbcc` to all six live game and guide files. In the [Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=68), the exit used to point about 82° away from the middle of the beach. The [wall, rim and opening](src/reef-light.ts) now use a common bearing, with the opening opposite the shore. This is an artistic reconstruction. The [geometry check](qa/visibility.ts) casts rays into the actual Low and Balanced meshes to distinguish the wall at 30 m from the opening at 68 m.
+Matched the previous release `f4ecbcc` to all six live game and guide files. In the [Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=70), the exit used to point about 82° away from the middle of the beach. The [wall, rim and opening](src/reef-light.ts) now use a common bearing, with the opening opposite the shore. This is an artistic reconstruction. The [geometry check](qa/visibility.ts) casts rays into the actual Low and Balanced meshes to distinguish the wall at 30 m from the opening at 68 m.
 
 * The triangular stripe on the left was a change of light at the junction of the two walls. Matched their shallow cutoff, attenuation and fog. No additional texture samples or draws. The normal mesh sends 2,424 cliff triangles through the detailed rim shader, down from 3,629. This is a geometry count, not a device timing.
 * Independent review flagged an apparent plate collision. The monofin was clear, but the inside bifin really did enter the plate during the departure from 65 m. The hips now travel farther out as the knees unfold. In a 120 Hz sweep of 14 depths per fin type, the closest sampled blade vertices stayed 118 mm clear with bifins and 158 mm with a monofin. Five more depths per type with a seven-second delay stayed at least 110 mm clear over nine seconds. These samples cannot rule out every possible contact.

@@ -345,8 +345,8 @@ export function benthos(world) {
       vec3 n=normalize(N);
       float pore=noise(P.xy*69.+P.z*31.);
       float daylight=.28+.72*exp(.052*P.y);
-      float lit=.57+.66*abs(dot(n,vec3(-.36,.9,.26)))+.55*caustic(P);
-      vec3 c=albedo*(.94+.31*pore)*vec3(.44+.63*daylight,.94,.98)*lit*daylight;
+      float lit=.57+.66*abs(dot(n,vec3(-.36,.9,.26)))+.55*caustic(P)*exp(.1*min(P.y,0.));
+      vec3 c=albedo*(.94+.31*pore)*vec3(.38+1.03*daylight,.94,1.)*lit*daylight;
       gl_FragColor=vec4(fogMix(c*(1.-.79*dusk),P),1.);
     }`,
   })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { cliffLight, ledgeShadows, outcropMesh } from '../src/seascape.ts'
-import { bahamas } from '../src/sandfall.ts'
+import { bahamas, deansSection } from '../src/sandfall.ts'
 
 // Inspect the shared GPU geometry, including both cap fans. All edges
 // must have two faces with opposite winding and non-degenerate normals.
@@ -46,6 +46,20 @@ assert(access.getX(82)<daylight*.5 && access.getX(93)<daylight)
 const once=access.array.slice()
 shade(82,mount)
 assert.deepEqual(access.array,once)
+
+// The break into the wider chamber should vary around the shaft,
+// with no gap at the angular wrap and no abrupt step between columns.
+const breaks: number[] = []
+for(let i=0;i<=176;i++){
+  const angle=i*Math.PI/88
+  let depth=12
+  while(depth<28 && deansSection(angle,depth)<25) depth+=.05
+  assert(depth<28)
+  assert(Math.abs(deansSection(angle,depth)-deansSection(angle+2*Math.PI,depth))<1e-6)
+  if(i)assert(Math.abs(depth-breaks[i-1])<1.5)
+  breaks.push(depth)
+}
+assert(Math.max(...breaks)-Math.min(...breaks)>3)
 
 // Dean's ledges are placed on vertices of the actual sculpted bank.
 // This also catches a seam offset after changing sample resolution.

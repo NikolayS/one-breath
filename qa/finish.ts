@@ -32,7 +32,7 @@ const scene = cameraScene(0)
 const material = new MeshBasicMaterial()
 scene.safety = new Athlete(new Group(), { mat: () => material }, {}, true)
 const head = (who: Athlete) => who.root.localToWorld(who.suit.bones.Head.point(V(0, .728, .124)))
-let frames = 0
+let frames = 0, signals = 0
 for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as const) {
   for (const system of ['AIDA', 'CMAS']) {
     const d = scene.dive = new Dive({ code, site: sites[id], system, target: 10 })
@@ -56,7 +56,7 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
       scene.camera.updateProjectionMatrix()
       for (let frame = -120; frame <= 90; frame++) {
         const time = frame / 30
-        poseAt(time)
+        const pose = poseAt(time)
         scene.time = movie.finish + time
         scene.render(0)
         const drainage = scene.player.suit.uniforms.expression.value.w
@@ -70,6 +70,18 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
         assert(gap > height * .088, 'faces merge on approach ' + label)
         const arm = scene.player.arms[0]
         const project = v => scene.player.root.localToWorld(v.clone()).project(scene.camera)
+        if (pose.signal * (1 - pose.handRelease) > .98) {
+          // The water hides the join when the elbow folds directly
+          // under the shoulder. Check the gesture at its full extension.
+          const raised = scene.player.arms[1]
+          assert(raised.mid.pos.x - raised.hi.pos.x > .09, 'Raised elbow folded into torso ' + label)
+          assert(raised.mid.pos.x - raised.lo.pos.x > .025, 'Wrist folded outwards ' + label)
+          for (const finger of raised.fingers) {
+            const tip=project(finger[2].to)
+            assert(Math.abs(tip.x)<.98 && Math.abs(tip.y)<.98, 'Cropped OK sign ' + label)
+          }
+          signals++
+        }
         if (time < 0 && d.d >= .9 && d.d <= 1.35) {
           const elbow = project(arm.b), wrist = project(arm.c)
           for (let i = 0; i <= 6; i++) {
@@ -90,7 +102,8 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
     }
   }
 }
-console.log(frames, 'finish frames · breathing, signal timing, backward seek and escort framing')
+assert(signals > 50)
+console.log(frames, 'finish frames ·',signals,'OK gestures, breathing, backward seek and escort framing')
 
 // Sample the moving blades, forearms and the two faces during the
 // approach, including a short dive where the escort starts at the buoy.

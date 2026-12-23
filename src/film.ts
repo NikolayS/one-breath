@@ -190,7 +190,7 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false, cueAt = undefined }) {
+export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false, cueAt = undefined, paused = false }) {
   const kit = fresh()
   const avatar = eliteProfile(code)
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
@@ -207,7 +207,7 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, ea
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
     log = run()
   }
-  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, cueAt, preview: true, lighting: 'Daylight' }
+  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, cueAt, paused, preview: true, lighting: 'Daylight' }
 }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
@@ -400,7 +400,8 @@ function formReadout(s: Dive, { arms, legs, suit }: DiveScene['player']) {
   return 'Knee bend ' + degrees(bend) + '  ·  Wrists ' + Math.round(gap * 100) + ' cm apart'
 }
 
-export function playFilm(host, state, log, done, bindSound) {
+export function playFilm(host, state, log, done, bindSound,
+  bookmark?: (time: number, firstPerson: boolean, paused: boolean) => void) {
   const s = new Dive({
     code: log.code,
     target: log.target,
@@ -435,7 +436,9 @@ export function playFilm(host, state, log, done, bindSound) {
     if (turn) atTime = turn[9] > 0 && !turn[10] ? Math.max(0, turn[9] / 100 - .45) : turn[0] / 1000
   }
   if (log.ascentPreview) now = Math.max(0, atTime - 1.65)
-  if (Number.isFinite(log.cueAt)) now = clamp(log.cueAt, 0, finish)
+  // Surface protocol runs after the measured dive time. A shared
+  // frame can land anywhere in that sequence, including the OK sign.
+  if (Number.isFinite(log.cueAt)) now = clamp(log.cueAt, 0, duration)
   if (study) now = start
   sample(s, now)
   if (study) s.form = form
@@ -445,11 +448,13 @@ export function playFilm(host, state, log, done, bindSound) {
     scene.formStudy = true
     scene.distance = s.pool ? .87 : 1.01
     scene.yaw = s.pool ? -.28 : s.code === 'FIM' ? .24 : -.15
-  } else if (log.ascentPreview && !log.firstPerson) {
+  } else if (log.ascentPreview) {
     // A steady near-side view shows the whole blade through the pivot.
     previewYaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
-    scene.yaw = appliedYaw = previewYaw
-    scene.distance = 1.01
+    if (!log.firstPerson) {
+      scene.yaw = appliedYaw = previewYaw
+      scene.distance = 1.01
+    }
   } else if (log.preview && !log.finishPreview && !log.firstPerson) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
     'beforeend',
@@ -531,6 +536,7 @@ export function playFilm(host, state, log, done, bindSound) {
   const resize = new ResizeObserver(wake)
   resize.observe(host)
   scene.horizon.onLoad = wake
+  scene.sea.onLoad = wake
   const clip = clipRecorder(scene, play, () => {
     if (now >= duration) now = start
     play(true)
@@ -547,13 +553,19 @@ export function playFilm(host, state, log, done, bindSound) {
     get('#run').innerHTML = icon(running ? 'pause' : 'play')
     get('#run').setAttribute('aria-label', running ? 'Pause replay' : 'Play replay')
   }
+  function mark() {
+    // Public dive times start at zero, after the short countdown.
+    bookmark?.(Number(Math.max(0, now).toFixed(2)), copy.view === 2, !running)
+  }
   function toggle() {
     if (now >= duration) now = start
     play(!running)
+    mark()
   }
-  function seek(v) {
+  function seek(v, save = true) {
     now = clamp(v, start, duration)
     play(false)
+    if (save) mark()
   }
   function orbit(on) {
     wake()
@@ -577,7 +589,10 @@ export function playFilm(host, state, log, done, bindSound) {
     scene.reset()
     previewYaw = 0
   }
-  if (get('#bladeView')) get('#bladeView').onclick = () => follow(!scene.followFin)
+  if (get('#bladeView')) get('#bladeView').onclick = () => {
+    follow(!scene.followFin)
+    mark()
+  }
   if (log.tryFin) follow(true)
   function view(next = (copy.view + 1) % 4) {
     if (clip?.busy) {
@@ -591,7 +606,12 @@ export function playFilm(host, state, log, done, bindSound) {
     }
     orbit(false)
     scene.switchView(next)
+    // switchView clears the lens transform. Never subtract the old
+    // tracking offset from a new first-person or chase camera.
+    appliedYaw = 0
+    if (!next && log.ascentPreview) scene.distance = 1.01
     reveal()
+    mark()
   }
   function broadcast() {
     if (clip?.busy) {
@@ -661,7 +681,10 @@ export function playFilm(host, state, log, done, bindSound) {
   }
   get('#keyframe').onclick = () => seek(study ? start : atTime)
   orbit(cinematic)
-  get('#orbit').onclick = () => orbit(!cinematic)
+  get('#orbit').onclick = () => {
+    orbit(!cinematic)
+    mark()
+  }
   get('#filmCam').onclick = () => view()
   get('.broadcastSwitch').onclick = broadcast
   get('#exitFilm').onclick = () => stop()
@@ -670,7 +693,10 @@ export function playFilm(host, state, log, done, bindSound) {
     rate = opts[(opts.indexOf(rate) + 1) % opts.length]
     ev.currentTarget.textContent = rate + '×'
   }
-  slider.oninput = () => seek(+slider.value)
+  // Record the final position once per drag. Replacing the fragment
+  // on every input event can exhaust Safari's history update limit.
+  slider.oninput = () => seek(+slider.value, false)
+  slider.onchange = mark
   const cameraControls = bindCamera(scene, {
     canMove: () => copy.view !== 3,
     canShoot: () => !clip?.busy,
@@ -702,7 +728,7 @@ export function playFilm(host, state, log, done, bindSound) {
     if (running) now = Math.min(duration, now + dt * pace)
     if (study && running && now >= duration) now = start
     const phase = sample(s, now)
-    if (previewYaw) {
+    if (previewYaw && copy.view === 0 && !cinematic) {
       // The blade's side view would line the escort up with the
       // swimmer's face at the surface. Return to the front over the last
       // few seconds, including on a seek. Keep any manual orbit offset.
@@ -779,9 +805,13 @@ export function playFilm(host, state, log, done, bindSound) {
     )
     update('#stamp', clock(now - start) + ' / ' + clock(duration - start))
     slider.value = now
-    if (now >= duration && running) play(false)
+    if (now >= duration && running) {
+      play(false)
+      mark()
+    }
     if (running) animation = requestAnimationFrame(frame)
   }
-  wake()
+  if (log.ascentPreview && log.paused) play(false)
+  else wake()
   return (switching = true) => stop(switching)
 }
