@@ -289,10 +289,12 @@ function lowerBody(body, p) {
       // down. Roll around each shin instead, loading the inside edges
       // before the knees extend, then lengthen through the toes.
       const swim = (1 - pose) * (1 - entry) * (1 - (a?.load || 0)) * (1 - (a?.fold || 0))
-      const out = s * .74 * frog.toe
+      const out = s * .83 * frog.toe
       const across = V(0, sin(hip - knee), cos(hip - knee)).cross(shin).normalize()
       const aligned = frame(shin.clone().negate(), across)
-      aligned.multiply(around(Y, out)).multiply(around(X, 1.15 - 1.225 * frog.flex))
+      // The model's toes already make a 7.7° angle with the shin at
+      // full extension. Add 83° of flex while the inside edge is loaded.
+      aligned.multiply(around(Y, out)).multiply(around(X, 1.15 - 1.45 * frog.flex))
       ankle.slerp(aligned, swim)
       // Carry some of the outward rotation through the lower leg so
       // the ankle doesn't twist abruptly at the wetsuit cuff.
@@ -360,7 +362,8 @@ function upperBody(body, p) {
   const flutter = Number(p.style === 'bi') * (1 - p.rideBlend) * power * (1 - turn) * (1 - pose) * (1 - entry)
   const rock = pull ? p.shoulderRoll : .073 * sin(phi - .57) * flutter
   const draw = p.lineTrail * linePull(f) * power
-  const arch = .082 * draw - .046 * p.lengthen + (p.frog ? .108 * p.frog.pull - .13 * p.frog.lift + .052 * p.frog.release :
+  const arch = .082 * draw - .046 * p.lengthen + (p.frog ? (.108 + .063 * p.frog.span) * p.frog.pull -
+    .13 * p.frog.lift + .052 * p.frog.release :
     bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry +
     0.24 * turn + .16 * p.gather + .285 * (p.reverse?.curl || 0) + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
@@ -379,7 +382,7 @@ function upperBody(body, p) {
   const yaw =
     rock + rockBack + escortRoll + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
-  const curl = p.frog ? .17 * p.frog.lift - .063 * p.frog.trail : 0
+  const curl = p.frog ? .17 * p.frog.lift - .063 * p.frog.trail - .074 * p.frog.span * p.frog.pull : 0
   const skim = p.trim * p.flow * (1 - p.snorkel)
   // Carry the lift past the waist after the shoulders have started
   // their return. Keep the snorkel and stationary tread independent.
@@ -560,7 +563,9 @@ function stroke(arm, p) {
       // Catch wide, then bend the elbows and sweep the forearms
       // underneath the ribs. The hands finish close to the outer hip.
       const press = pulse(f, .083, .215, .235, .357)
-      path.x -= s * (.064 * sin(pullAngle) + .204 * press)
+      const span = p.frog.span
+      path.x -= s * ((.064 - (span < 0 ? .045 : .078) * span) * sin(pullAngle) + .204 * press)
+      path.y -= .047 * Math.max(0, span) * press
       path.z += .112 * press - .022 * flex(f, .26, .33)
     }
     path.lerp(high, Math.max(1 - (p.frog ? flex(f, .017, .086) : flex(f, 0.034, 0.106)), recover))
@@ -1788,7 +1793,7 @@ export function articulate(body, params) {
     const powered = legs * (1 - p.freefall)
     p.armStroke = powered * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .06, .50, 1.36, 1.55))
     const effort = legs * (1 - .18 * p.freefall) * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .05, .49, .54, .91))
-    p.frog = frogPose(parked ? 0 : p.f, effort, pivotTime, p.kick)
+    p.frog = frogPose(parked ? 0 : p.f, effort, pivotTime, p.kick, params.noFinsSpan)
   }
   // Pull the thighs in before the heels. Resist the blade's inertia
   // until the legs unfold, even when Kick was pressed on the plate.

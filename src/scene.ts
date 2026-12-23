@@ -1360,8 +1360,10 @@ export class DiveScene {
       // straight down the near arm hides the hand against the mask.
       // Ease back as the line comes closer to the hood on long dives.
       const catchAngle = noFins && up && this.state.view === 0
-        ? (.27 - .15 * smooth((atTurn - 3.4) / 4)) * (1 - showTag) * (1 - escort) : 0
-      const profileView = mix(start, .77 + autoArc, escort * framingIn) + catchAngle
+        ? (.27 - .15 * smooth((atTurn - 3.4) / 4)) * (1 - showTag) : 0
+      // Keep the team centred as the swimmer crosses between the
+      // escorts. A wide sweep here drove the pilot's fins off screen.
+      const profileView = mix(start, .77 + (noFins ? .2 : 1) * autoArc, escort * framingIn) + catchAngle
       const base = mix(profileView, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
@@ -1394,7 +1396,8 @@ export class DiveScene {
       if (portrait && (escort || formation)) {
         // First leave room on the scooter side, then recenter across
         // both sets of fins. Never chase the motion of individual kicks.
-        const side = d.finnedDepth ? mix(-.18, -.065 - .65 * sin(this.yaw), escort) : -.28
+        const side = d.finnedDepth ? mix(-.18, -.065 - .65 * sin(this.yaw), escort)
+          : noFins ? -.184 : -.28
         const shift = this.deepSafety ? side * formation * narrowTeam :
           .34 * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
         target.x -= shift * sin(bearing)
@@ -1411,7 +1414,7 @@ export class DiveScene {
       // hand in frame and the fin clears the replay controls.
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
-      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .57 : d.finnedDepth ? .42 : .47, narrowTeam)
+      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .687 : d.finnedDepth ? .42 : .47, narrowTeam)
       const distance =
         (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - .37 * immersion - 0.31 * approach + 1.82 * slip) *
         this.distance * (1 + .076 * sweep + teamRoom * formation) *

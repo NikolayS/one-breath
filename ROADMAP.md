@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · A stronger pull out of the turn
+
+In Dahab's 80 m no-fins replay, compare the first full stroke with one at 20 m on the way up. The swimmer opens the arms wider against the load at the plate. The chest and hips move in opposite directions, then the heels draw up and the feet turn out. As the load and the game reserve fall, the same stroke becomes more compact. The foot now stays flexed longer in both pool and depth events. The propulsion and reserve calculations are unchanged.
+
+| [Pull · 97.95 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=97.95&pause=1) | [Kick · 98.77 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=98.77&pause=1) | [Glide · 170 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=170&pause=1) |
+| --- | --- | --- |
+| ![Wide pull near the plate](screenshots/cnf-loaded.jpg) | ![Ankles open as the arms extend](screenshots/cnf-ankles.jpg) | ![Gliding between the two safety divers](screenshots/cnf-team.jpg) |
+
+The [rig test](qa/cnf.ts) measures the distance between wrists and between ankles at 90 samples per second. Peak wrist separation used to be 85 cm in both strokes. It now reaches 103 cm in the first and 79 cm in the later one. The ankles reach 102 and 80 cm respectively. Seeking back reproduces both peaks. These figures describe only the animated swimmer.
+
+An independent reviewer preferred the more flexed ankles in both paired views. The wider phone view won three of four final comparisons with the old build. The line still overlaps the recovering knee and hand from some angles. At [169.75 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=169.75&pause=1) one foot appears to touch the line, although the toes are about 80 cm away in the scene. The comparisons used stills and leave the rhythm open for review.
+
 ## 23 December · Sand falling at Dean’s Blue Hole
 
 [See the lip on descent](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=10&pause=1) · [Diver's view](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=12&view=first&pause=1) · [Return with the team](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1)

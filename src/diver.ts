@@ -5,6 +5,7 @@ import { restPhase, recoveryPhase } from './vitals.ts'
 import { resurface } from './resurface.ts'
 import { Suit } from './suit.ts'
 import { articulate, limb } from './articulation.ts'
+import { ascentStroke } from './cnf.ts'
 import { accessories, batch, finBoot, fitLanyard, fitSnorkel } from './hardware.ts'
 import * as T from 'three'
 import { Monofin } from './monofin.ts'
@@ -366,6 +367,8 @@ function basePose(d, cycle: number, time: number) {
     gatherLoad: d.finnedDepth && !surface && (!up || d.tag || early)
       ? smooth(1 - (d.target - d.d) / .58) * (up ? 1 - smooth(turn / .72) : 1) : 0,
     noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
+    noFinsSpan: d.code === 'CNF' && d.up && !surface && !d.drift
+      ? ascentStroke(turn, d.d, d.b, d.energy, d.kickAccent) : 0,
     contraction,
     firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
     response: d.sta && d.lastEq >= 0 ? Math.max(0, d.t - d.lastEq) : 0,
