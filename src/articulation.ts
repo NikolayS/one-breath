@@ -2,6 +2,7 @@ import * as T from 'three'
 import type { Joint } from './suit.ts'
 import type { Bifin } from './diver.ts'
 import { peelFrame, peelProgress, strapSlack } from './strap.ts'
+import { FLUID } from './eyewear.ts'
 
 interface Limb {
   side: number
@@ -780,12 +781,44 @@ function stroke(arm, p) {
   return { hand, stretch, grip, open, sweep }
 }
 
-// The upper edge of the lens in bind coordinates. The index finger keeps
-// the same hold on this lip as the mask moves from the face to the hand.
-const lensEdge = V(-0.049, 0.764, 0.179)
-const goggleEdge = V(-0.043, 0.755, 0.177)
+// Centre of the bent index joint. Allow for the pad between the bone
+// and the lip of the frame as the mask moves from the face to the hand.
+const lensEdge = V(-.049, .779, .190)
+const goggleEdge = V(-.043, .767, .194)
+const carryFrame = frame(V(.3, .954, 0).normalize(), V(-.06, 0, -1)).invert()
 function maskContact(body) {
   return (body.kit.optic ? goggleEdge : lensEdge).clone().sub(body.suit.bones.Head.start)
+}
+
+// Curl over the brow and oppose the thumb against the outside, below
+// the lens. This runs after the wrist solve, so both contact points
+// follow the frame through the change of parent at handover.
+function frameGrip(body, remove: number) {
+  const weight = flex(remove, .25, .405)
+  const arm: Limb = body.arms[0]
+  const [thumb, index] = arm.fingers
+  const basis = body.heldMask.visible ? body.heldMask.quaternion :
+    body.head.quaternion.clone().multiply(body.facegear.quaternion)
+  function aim(joint: Joint, parent: Joint, direction: T.Vector3) {
+    const from = joint.unit.clone().applyQuaternion(joint.q)
+    const bend = q().slerp(align(from, direction.normalize()), weight)
+    joint.child(parent, bend.multiply(joint.q))
+  }
+  aim(index[1], index[0], V(.91,.15,-.36).applyQuaternion(basis))
+  aim(index[2], index[1], V(.48,-.24,-.84).applyQuaternion(basis))
+  const pad = body.kit.optic ? V(-.021,.728,body.kit.optic === FLUID ? .190 : .185) : V(-.026,.722,.188)
+  pad.sub(body.kit.optic ? goggleEdge : lensEdge).applyQuaternion(basis).add(index[1].pos)
+  const pole = V(0,-.59,1).applyQuaternion(basis)
+  const reach = pad.clone().sub(thumb[0].pos).normalize()
+  aim(thumb[0], arm.lo, reach.addScaledVector(pole,.62))
+  const axis = pad.clone().sub(thumb[0].to)
+  const a = thumb[1].length, b = thumb[2].length
+  const distance = clamp(axis.length(),a-b+.001,a+b-.0001)
+  axis.normalize()
+  pole.addScaledVector(axis,-axis.dot(pole)).normalize()
+  const along = (a*a - b*b + distance*distance)/(2*distance)
+  aim(thumb[1], thumb[0], axis.multiplyScalar(along).addScaledVector(pole,sqrt(Math.max(0,a*a-along*along))))
+  aim(thumb[2], thumb[1], pad.sub(thumb[1].to))
 }
 
 // Reconstruct the grip from the action clock so a backwards seek also
@@ -1328,7 +1361,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       tag * 0.53 +
       brace * (lineFrame ? .99 * closing : .76) +
       0.112 * resting + .085 * leadHand + .11 * recoveryPalm + .118 * uncurl +
-      0.96 * carrying + (p.scooter ? .97 : 0),
+      .56 * carrying * (1 - doff) + (p.scooter ? .97 : 0),
   )
   // At the chest the no-fins swimmer is still folding the elbows.
   // Keep the hand in line with the forearm until the fingers point
@@ -1346,7 +1379,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (doff > 0) {
     // The fingers trace the rim while the elbow opens. Let the wrist
     // straighten as the seal clears the nose and the mask moves away.
-    point.lerp(V(.62, .71, -.39), (.79 - .42 * lift) * doff)
+    point.lerp(V(.62, .71, -.39), (.735 - .365 * lift) * doff)
   }
   if (ok > 0) point.lerp(V(.13, .986, -.1), flex(ok, .07, .99))
   if (s < 0 && p.style === 'static') point.lerp(V(-.64, .51, -.58), .72 * pulse(p.response, .055, .32, .46, .82) * (1 - pose))
@@ -1779,16 +1812,16 @@ export function articulate(body, params) {
     held.visible = !mask && remove >= 0.86
     if (held.visible) {
       const arm = body.arms[0],
-        release = smooth((remove - 0.86) / 0.48)
-      // Pivot the loose strap down around the point held by the index finger.
-      const settle = Math.max(0, remove - 1.17)
-      const swing = xyz(-1.12 - .15 * Math.exp(-settle * 4) * cos(settle * 11) + .038 * sin(time * 2.1),
-        -.13 + .06 * sin(time * 1.6), -.24 + .034 * cos(time * 2.67))
+        release = smooth((remove - .86) / .262)
+      // Once the rubber clears the hood, carry the frame in palm
+      // space. A separate swing used to drive it through the fingers.
+      const swing = arm.end.quaternion.clone().multiply(carryFrame)
       const gripPoint = arm.fingers[1][1].pos
       held.quaternion.multiplyQuaternions(body.head.quaternion, body.facegear.quaternion)
       held.quaternion.slerp(swing, release)
       held.position.copy(gripPoint).sub(maskContact(body).applyQuaternion(held.quaternion))
     }
+    if (remove > .25) frameGrip(body, remove)
   }
   body.suit.upload()
 }

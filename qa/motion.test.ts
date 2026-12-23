@@ -27,6 +27,7 @@ suite([
   'worn-kit',
   'strap',
   'strap --goggles',
+  'lens-film',
   'eyewear',
   'restart --strict',
   'orbit',

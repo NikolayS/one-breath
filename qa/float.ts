@@ -121,7 +121,7 @@ for (const phase of ['ready', 'count', 'protocol'] as const)
     if (phase === 'protocol' && t >= 1.46) {
       const actor = w.player
       const mask = actor.heldMask.visible ? actor.heldMask : actor.facegear
-      const edge = mask.localToWorld(V(-0.049, 0.764, 0.179).sub(actor.suit.bones.Head.start))
+      const edge = mask.localToWorld(V(-.049, .779, .190).sub(actor.suit.bones.Head.start))
       assert(
         edge.distanceTo(actor.root.localToWorld(arm.fingers[1][1].pos.clone())) < 0.004,
         'Lost the mask at ' + t,

@@ -41,7 +41,7 @@ for (const [code, e] of Object.entries(events)) {
     assert.equal(a.heldMask.visible, true)
     const [thumb, index] = a.arms[1].fingers
     assert(thumb.at(-1).to.distanceTo(index.at(-1).to) > 0.026, 'Fingers should release after the signal')
-    const at = a.heldMask.localToWorld(new Vector3(-0.049, 0.764, 0.179).sub(a.suit.bones.Head.start))
+    const at = a.heldMask.localToWorld(new Vector3(-.049, .779, .190).sub(a.suit.bones.Head.start))
     assert(at.distanceTo(a.arms[0].fingers[1][1].pos) < 0.001, 'The upper mask rim must stay in the hand')
   }
 }

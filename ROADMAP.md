@@ -4,6 +4,16 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Through the wet mask
+
+[Watch the mask come off in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.78&view=first&pause=1). The beach, buoy and fingers stay visible through the wet glass as it passes your eyes. From [the judge’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.44&pause=1) the coating still reflects the sky. The thumb braces the lower frame while the index finger hooks over the top. The mask then follows the wrist.
+
+| Behind the glass | The strap falls | The buoy through the lens |
+| --- | --- | --- |
+| ![The sky through wet glass](screenshots/inside-mask.jpg) | ![Hand carrying the mask clear of the hood](screenshots/holding-mask.jpg) | ![The buoy visible beyond the hanging straps](screenshots/mask-by-float.jpg) |
+
+These are muted browser captures on High. A blind comparison caught a rigid strap and a loose grip. A second comparison showed the lower band obscuring the nosepiece, so it now bends down sooner at the buckle. The [contact test](qa/lens-film.ts) checks the animated hand against both panes for four types of eyewear. The droplets stay fixed to the panes and the wrist still looks angular in close-up.
+
 ## 23 December · From limestone to white sand
 
 [Look past the OK signal at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). A dark ridge used to cut across the entire beach. The sand now slopes underwater between two limestone shelves. As you orbit, the near rocks move against the cliffs and the wash catches their lower edges. West Bay, Lighthouse Bay and Cabo Pulmo also have submerged beaches shaped to their own views.

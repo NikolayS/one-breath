@@ -11,7 +11,7 @@ export const bandSegments = 25, bandSides = 6
 export const peelProgress = (remove: number) => smooth((remove - .413) / .437)
 // Elastic loses tension as it clears the crown, before the hand takes
 // the whole weight. Use the same clock when scrubbing a replay.
-export const strapSlack = (remove: number) => smooth((remove - .687) / .51)
+export const strapSlack = (remove: number) => smooth((remove - .625) / .572)
 export function peelFrame(lift: number, goggles: boolean) {
   const arc = Math.sin(Math.PI * lift)
   return {
@@ -42,7 +42,9 @@ export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = pee
     const curl = 4*back*(1-back)
     p.x *= 1 - (.73 + .12*sway) * loose
     p.x -= .044*sway*back*loose*(1-smooth((slack-.57)/.36))
-    p.y -= (.023 + .061*back + .032*sway + .009*curl) * loose
+    // The first centimetres hinge down at the buckles. Otherwise the
+    // strap hangs across the view through the pane as the wrist rolls.
+    p.y -= (.040 + .054*back + .030*sway + .011*curl) * loose * (1.85 - .85*free)
     p.z += (.014 + .032*back + .049*sway*back) * loose
   }
   if (lift >= 1) return p

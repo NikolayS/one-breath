@@ -12,6 +12,7 @@ import { dahabShore } from './reef-light.ts'
 import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
 import { drainCount } from './drainage.ts'
+import { lensFilm } from './lens-film.ts'
 export { displacement as pacificSwell }
 
 // Position of each shoreline in its 4-row panoramic atlas. The four strips
@@ -896,6 +897,7 @@ export class Horizon {
   declare sheet: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare skySheet: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare resolve?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
+  private readonly glass?: ReturnType<typeof lensFilm>
   private readonly cords: { tube: T.Mesh, solid: T.ShaderMaterial, fine: T.ShaderMaterial }[] = []
   private readonly frameHeight = { value: 1 }
   declare skyEye: T.Vector4
@@ -1101,6 +1103,10 @@ export class Horizon {
     )
     this.sheet.frustumCulled = false
     this.scene.add(this.sheet)
+    if (world.player?.heldMask) {
+      this.glass = lensFilm(world.player.heldMask, unis.distances)
+      if (this.glass) this.scene.add(this.glass.film)
+    }
     if (world.state?.quality && world.state.quality !== 'High' && !world.swimmer) {
       this.resolve = new T.Mesh(this.sheet.geometry, new T.ShaderMaterial({
         uniforms: { image: { value: this.cols.texture } },
@@ -1333,7 +1339,12 @@ export class Horizon {
       r.setClearColor(0, 1)
     }
     r.setRenderTarget(this.cols)
-    r.render(scene, c)
+    this.glass?.prepare(c)
+    try {
+      r.render(scene, c)
+    } finally {
+      this.glass?.restore()
+    }
     r.setRenderTarget(null)
     r.render(this.scene, this.ortho)
     u.lensPlane.value.w = -1
@@ -1348,6 +1359,7 @@ export class Horizon {
     this.canopy?.dispose()
     this.windField?.dispose()
     this.skySheet.material.dispose()
+    this.glass?.dispose()
     this.resolve?.material.dispose()
     for (const cord of this.cords) cord.fine.dispose()
     this.sky.dispose()
