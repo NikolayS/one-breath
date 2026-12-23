@@ -54,8 +54,9 @@ function entryFilm(world) {
   world.scene.add(film)
   return (d) => {
     const t = d.t
-    film.visible = world.state.motion && d.phase === 'down' && t > .34 && t < 2.76 &&
-      world.camera.position.y < -.024
+    // Submit the film during the fold. Its opacity ramps up only once
+    // both the hood and the viewing lens are in the water.
+    film.visible = world.state.motion && d.phase === 'down' && t > .18 && t < 2.76
     if (!film.visible) return
     // The hood goes under first. The heels lift through a second
     // patch, then the carbon blade slices back down beside the line.
@@ -64,7 +65,7 @@ function entryFilm(world) {
     const power = step(t,.34,.55) * (1 - step(t,1.98,2.76)) * (1 - .89 * Math.sin(kick * Math.PI))
     const x = 1.18 - .23 * step(t, 1.18, 1.89)
     const z = -.18 - 1.13 * kick + 1.2 * step(t, 1.02, 1.83)
-    uniforms.immersion.value.set(power, step(t, 1.51, 1.86))
+    uniforms.immersion.value.set(power * step(-world.camera.position.y, .01, .033), step(t, 1.51, 1.86))
     film.position.set(x, .012, z)
   }
 }

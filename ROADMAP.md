@@ -4,6 +4,21 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Crossing the surface in first person
+
+[Enter at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The main camera now draws the swimmer and reef before the reflection. That keeps the same order as the mirror drops out. Suspended grains show through the submerged part of the frame as the head dips. The foam builds gradually over the first few centimetres of immersion.
+
+The [entry benchmark](qa/browser/render.ts) compared `b26bd6a` with bundle `ad331c4fedd878ae` in separate muted headless Chromium runs. Both used Balanced, 334 × 564, software rendering and synchronous pixel readback. The table shows milliseconds per frame. Lower is better.
+
+| Site | First peak | First p95 | Repeat p95 |
+| --- | ---: | ---: | ---: |
+| Dean’s Blue Hole | 205 → 214 | 86 → 67 | 58 → 58 |
+| Dahab Blue Hole | 206 → 125 | 104 → 88 | 58 → 67 |
+| Cenote Angelita | 100 → 89 | 57 → 77 | 58 → 58 |
+| La Jolla Shores | 117 → 112 | 88 → 69 | 42 → 42 |
+
+Dahab's worst first frame moved from 0.47 to 0.37 seconds. Its repeated crossings were slower, as were some of the first frames in Angelita. No new programs linked on entry. Dean’s still has a stall at 1.07 seconds, a metre underwater. These runs do not establish a phone frame rate.
+
 ## 23 December · The ascent team on a phone
 
 | Before · 148 s | [CWT · 148 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=148&pause=1) | [CWTB · 163 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=163&pause=1) | [FIM · 178 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=FIM&target=80&system=AIDA&at=178&pause=1) |

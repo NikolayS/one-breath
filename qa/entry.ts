@@ -57,6 +57,21 @@ for (const low of [true, false]) {
     draw(d)
     return [film.visible, ...film.position.toArray(), ...film.material.uniforms.immersion.value.toArray()]
   }
+  // The entry film is submitted before immersion so the first visible
+  // wave does not coincide with the first draw. It must stay transparent
+  // from above, then build smoothly as the eye goes under.
+  w.camera.position.y = .15
+  seek(.22)
+  const strength = () => film.material.uniforms.immersion.value.x
+  assert(film.visible && strength() === 0)
+  seek(.6)
+  assert.equal(strength(), 0)
+  w.camera.position.y = -.0215
+  seek(.6)
+  assert(Math.abs(strength() - .5) < .001)
+  w.camera.position.y = -1
+  seek(.6)
+  assert.equal(strength(), 1)
   const lift = seek(1.15)
   assert(film.visible && film.position.z < -.97)
   assert.equal(cloud.material.uniforms.kind.value, 3)

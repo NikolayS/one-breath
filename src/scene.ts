@@ -345,6 +345,9 @@ export function plankton(world, arch = false) {
      opacity*=mix(1.,.15+1.78*beam*sparkle,smoothstep(.51,.92,dusk));
    }
    opacity+=.66*torchIrradiance(p+cameraPosition);
+   // The underwater part of a split frame already sees the suspension.
+   // Let it appear through the surface without scattering in the air.
+   opacity*=(1.-smoothstep(-.18,0.,p.y+cameraPosition.y))*(1.-smoothstep(-.06,.28,cameraPosition.y));
    // Feather even the torch contribution before a grain wraps around.
    if(closeGrain) opacity*=smoothstep(.12,.97,length(p))*
      (1.-smoothstep(.27*cell,.49*cell,length(p)))*
@@ -1493,7 +1496,9 @@ export class DiveScene {
     if (openingFrame && cam.position.y > 0) this.horizon.primeWater(this)
     this.animalPass?.(t, depth)
     this.shadows?.[3].copy(root.position)
-    this.particles.visible = this.state.motion && cam.position.y < 0
+    // Start the particle pass as the head tips, before the lens reaches
+    // the water. The entry film follows as the hood goes under.
+    this.particles.visible = this.state.motion && (cam.position.y < 0 || (!pool && d.phase === 'down' && d.t > .08))
     if (this.eyeShare) this.eyeShare.value = first && !d.drift && this.particles.visible ? (this.low ? .52 : .26) : 0
     this.bubbles(d)
     this.spray(d, depart, surface, pose.remove)
