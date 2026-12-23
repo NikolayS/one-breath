@@ -52,7 +52,7 @@ for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
     }
     glass.restore()
     assert.equal(shell.geometry,original)
-    if (i%3 || pose.remove < .5) continue
+    if (pose.remove < .5) continue
     assert(heldMask.visible)
     intoMask.copy(shell.matrixWorld).invert().multiply(actor.root.matrixWorld)
     const points = skin(suit,hand)
@@ -69,7 +69,7 @@ for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
     max = Math.max(max,closest)
     frames++
   }
-  assert(lifts>8 && frames>18)
+  assert(lifts>8 && frames>80)
   console.log('Optic',optic,'· skin to glass', (1000*min).toFixed(2),'to',(1000*max).toFixed(2),'mm')
   assert(min>0 && max<.009, 'Finger pierced or lost the lens')
   // A frontal camera must still see mirrored glass. Seeking before

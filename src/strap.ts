@@ -1,6 +1,6 @@
 import { smooth } from './engine.ts'
 import { V } from './ocean.ts'
-import { Quaternion } from 'three'
+import { Quaternion, type Vector3 } from 'three'
 
 // TubeGeometry duplicates the final vertex on each ring for the UV seam.
 // The same layout survives the hardware batch used by the WebGL scene.
@@ -47,9 +47,23 @@ export function peelFrame(lift: number, goggles: boolean) {
   }
 }
 
+// As the swimmer lowers the mask the loops lag behind the turn of
+// the wrist. Aim the free ends toward world down, retaining some of
+// the bend in the silicone. Use elapsed time so a seek needs no history.
+export function strapFall(remove: number, root: Quaternion, held: Quaternion) {
+  if (remove <= .93) return
+  const age = (remove - .93) * 1.11
+  const gravity = V(0, -.172, 0).applyQuaternion(root.clone().multiply(held).invert())
+  const sway = Math.exp(-3.6 * age) * Math.sin(11.4 * age)
+  gravity.x -= .039 * sway
+  gravity.y += .137
+  gravity.z += .108 - .064 * sway
+  return gravity.multiplyScalar(.72 * smooth(age / .46))
+}
+
 // In the moving mask's bind coordinates. Lift the elastic behind the head
 // before the frame comes forward, then relax it into the carrying hand.
-export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = peelFrame(lift, false)) {
+export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = peelFrame(lift, false), fall?: Vector3) {
   if (lift <= 0) return p
   const free = smooth((0.153 - p.z) / 0.117)
   if (free === 0) return p
@@ -70,6 +84,7 @@ export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = pee
     // faster once it clears the back of the head.
     p.y -= (.137 + .024*sway) * (.51*fold + .18*back + .31*u) * loose
     p.z += (.153 - .108*fold + .018*sway*back - p.z) * loose
+    if (fall) p.addScaledVector(fall, back)
   }
   if (lift >= 1) return p
   const c = Math.cos(-frame.yaw),
@@ -115,8 +130,12 @@ export function strapMotion(parts, pivot) {
   })
   let last = 0, previousSlack = 0, lamp = false
   const p = V(), from = V(), to = V(), q = new Quaternion()
-  return (lift, torch = false, slack = 0, frame = peelFrame(lift, false)) => {
-    if (lift === last && slack === previousSlack && lamp === torch) return
+  const previousFall = V()
+  return (lift, torch = false, slack = 0, frame = peelFrame(lift, false), fall?: Vector3) => {
+    if (lift === last && slack === previousSlack && lamp === torch &&
+        (fall ? previousFall.equals(fall) : previousFall.lengthSq() === 0)) return
+    if (fall) previousFall.copy(fall)
+    else previousFall.set(0,0,0)
     last = lift
     previousSlack = slack
     lamp = torch
@@ -125,7 +144,7 @@ export function strapMotion(parts, pivot) {
       // match it. Squeezing each vertex separately flattened the loop
       // to a thread and left its highlights pointing at the hood.
       for (let i = 0; i < rest.length; i++) {
-        strapPoint(curve[i].copy(rest[i]), lift, pivot, torch, slack, frame)
+        strapPoint(curve[i].copy(rest[i]), lift, pivot, torch, slack, frame, fall)
       }
       for (let i = 0; i < rest.length; i++) {
         const prev = i%rings === 0 ? i : i-1

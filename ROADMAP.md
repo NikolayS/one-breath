@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · A softer grip on the mask
+
+[Watch the mask come off](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=20.8) at La Jolla Cove. The thumb bends from the base, the middle finger follows the index onto the rim, and the last two fingers relax as the wrist comes back down. The loose straps lag behind the turn of the wrist and settle under the buckles.
+
+| [Lowering the mask](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.86&pause=1) | [Giving the signal](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=22.30&pause=1) |
+| --- | --- |
+| ![The loops swing as the wrist lowers](screenshots/lowering-mask.jpg) | ![Holding the mask while signalling with the free hand](screenshots/cove-held-mask.jpg) |
+
+In the [Angelita test](qa/strap.ts), peak bend at the final thumb joint fell from 86° to 56° with the mask and from 62° to 46° with fluid goggles. In the last quarter second the strap midpoints stayed within 14° of vertical for both. The [glass check](qa/lens-film.ts) caught the index finger passing 0.31 mm through the membrane goggles. Moving the grip 2 mm out at the temple restored clearance on all four lens shapes.
+
+An independent reviewer preferred the new grip in four of five pairs of stills. In the fifth, the swimmer’s own view of a pool finish, the goggles went out of frame in both versions. That camera angle needs work.
+
 ## 23 December · A cut edge above La Jolla Cove
 
 Zooming out at the hand signal exposed a straight, faded cut across the nearest cypress. The sky shader now fills in that edge with foliage from the same coastal panorama, clears a floating fragment underneath and keeps the slender palm in the background continuous. This repair applies to the Cove. The skyline still uses a [layered reconstruction](qa/la-jolla.md).

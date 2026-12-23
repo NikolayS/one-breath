@@ -1,8 +1,8 @@
 import * as T from 'three'
 import type { Joint } from './suit.ts'
 import type { Bifin } from './diver.ts'
-import { peelFrame, peelProgress, strapSlack } from './strap.ts'
-import { FLUID } from './eyewear.ts'
+import { peelFrame, peelProgress, strapFall, strapSlack } from './strap.ts'
+import { FLUID, MEMBRANE } from './eyewear.ts'
 import { responseNod } from './resurface.ts'
 
 interface Limb {
@@ -800,9 +800,15 @@ function stroke(arm, p) {
 // and the lip of the frame as the mask moves from the face to the hand.
 const lensEdge = V(-.049, .779, .190)
 const goggleEdge = V(-.043, .767, .194)
-const carryFrame = frame(V(.3, .954, 0).normalize(), V(-.06, 0, -1)).invert()
+// The membrane frame protrudes further at the temple. Leave room
+// for the pad of the index finger as the hand rolls off the hood.
+const membraneEdge = V(-.043, .767, .196)
+const carryFrame = frame(V(.3, .954, 0).normalize(), V(-.39, 0, -.935)).invert()
+function browEdge(optic: number) {
+  return optic === MEMBRANE ? membraneEdge : optic ? goggleEdge : lensEdge
+}
 function maskContact(body) {
-  return (body.kit.optic ? goggleEdge : lensEdge).clone().sub(body.suit.bones.Head.start)
+  return browEdge(body.kit.optic).clone().sub(body.suit.bones.Head.start)
 }
 
 // Curl over the brow and oppose the thumb against the outside, below
@@ -820,12 +826,17 @@ function frameGrip(body, remove: number) {
     joint.child(parent, bend.multiply(joint.q))
   }
   aim(index[1], index[0], V(.91,.15,-.36).applyQuaternion(basis))
-  aim(index[2], index[1], V(.48,-.24,-.84).applyQuaternion(basis))
-  const pad = body.kit.optic ? V(-.021,.728,body.kit.optic === FLUID ? .190 : .185) : V(-.026,.722,.188)
-  pad.sub(body.kit.optic ? goggleEdge : lensEdge).applyQuaternion(basis).add(index[1].pos)
+  aim(index[2], index[1], V(.25,-.365,-.9).applyQuaternion(basis))
+  const pad = body.kit.optic ? V(-.021,.728,body.kit.optic === FLUID ? .192 : .187) : V(-.026,.722,.189)
+  pad.sub(browEdge(body.kit.optic)).applyQuaternion(basis).add(index[1].pos)
   const pole = V(0,-.59,1).applyQuaternion(basis)
-  const reach = pad.clone().sub(thumb[0].pos).normalize()
-  aim(thumb[0], arm.lo, reach.addScaledVector(pole,.62))
+  // Let the base of the thumb oppose the fingers before flexing
+  // the tip. Share the available curl between both knuckles.
+  const reach = pad.clone().sub(thumb[0].pos)
+  const bend = clamp((reach.length() - thumb[1].length) / (thumb[0].length + thumb[2].length), 0, 1)
+  reach.normalize()
+  const oppose = pole.clone().addScaledVector(reach, -pole.dot(reach)).normalize()
+  aim(thumb[0], arm.lo, reach.multiplyScalar(bend).addScaledVector(oppose, sqrt(1-bend*bend)))
   const axis = pad.clone().sub(thumb[0].to)
   const a = thumb[1].length, b = thumb[2].length
   const distance = clamp(axis.length(),a-b+.001,a+b-.0001)
@@ -1524,7 +1535,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const bar = stone ? 0 : bearing
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
     1 - flex(p.handle.load, .965, 1)) : 0
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time, s < 0 ? remove : 0)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
@@ -1585,7 +1596,7 @@ const pinchShape = [
 // Joint angles around the 42 mm rubber grip. The shorter outer
 // digits have less purchase on the far side of the bar.
 const barBend = [[.58, 1.60, .53], [.67, 1.24, 2.11], [.84, 1.21, 2.33], [.626, 1.24, 1.91], [.38, .8, 1.14]]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -1594,6 +1605,11 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
     const signal = ok ? flex(ok, i < 2 ? .076 : .03 * i, i < 2 ? .68 : 1) : 0
     const thumb = i === 0,
       index = i === 1
+    // The last two fingers close after the middle finger. Let them
+    // soften again, in sequence, when the mask returns to the water.
+    const outer = i - 2
+    const carrying = remove > .28 && outer >= 0 ? flex(remove, .3 + .04*outer, .54 + .072*outer) : 0
+    const ease = carrying && outer > 0 ? flex(remove, 1.32 + .11*outer, 1.83 + .12*outer) : 0
     let parent = arm.lo
     for (let k = 0; k < 3; k++) {
       const bone = chain[k]
@@ -1622,6 +1638,12 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         const relax = -.074 + .011*u + (.099 + .017*u + settle)*k
         const spread = (.166-.222*u) * (1-.085*k) + settle*.34
         desired.lerp(V(spread,cos(relax),-s*sin(relax)),flex(signal,.016*k,.88+.06*k))
+      }
+      if (carrying) {
+        const close = [.61,1.58,2.14][k] + [.144,.146,.133][k]*outer -
+          ease * outer * [.068,.128,.149][k]
+        const offset = [.025,.097,.041][outer] - .034 * ease * outer
+        desired.lerp(V(offset, cos(close), sin(close)), carrying)
       }
       // The buoy is a curved support. Settle the long middle digits over
       // its crown and let the little finger rest on the near shoulder.
@@ -1829,11 +1851,10 @@ export function articulate(body, params) {
   const slack = strapSlack(remove)
   body.facegear.visible = mask
   body.suit.uniforms.masked.value = mask ? 1 - lift : 0
-  if (lift || body.facegear.position.y) {
-    const frame = peelFrame(lift, !!body.kit.optic)
+  const frame = lift || body.facegear.position.y ? peelFrame(lift, !!body.kit.optic) : null
+  if (frame) {
     body.facegear.position.set(frame.x,frame.y,frame.z)
     body.facegear.rotation.y = frame.yaw
-    body.moveStrap?.(lift, params.torch, slack, frame)
   }
   for (const arm of body.arms) arms(body, arm, p)
   if (body.heldMask) {
@@ -1841,7 +1862,7 @@ export function articulate(body, params) {
     held.visible = !mask && remove >= 0.86
     if (held.visible) {
       const arm = body.arms[0],
-        release = smooth((remove - .86) / .262)
+        release = smooth((remove - .86) / .407)
       // Once the rubber clears the hood, carry the frame in palm
       // space. A separate swing used to drive it through the fingers.
       const swing = arm.end.quaternion.clone().multiply(carryFrame)
@@ -1851,6 +1872,8 @@ export function articulate(body, params) {
       held.position.copy(gripPoint).sub(maskContact(body).applyQuaternion(held.quaternion))
     }
     if (remove > .25) frameGrip(body, remove)
+    if (frame) body.moveStrap(lift, params.torch, slack, frame,
+      strapFall(remove, body.root.quaternion, held.quaternion))
   }
   body.suit.upload()
 }
