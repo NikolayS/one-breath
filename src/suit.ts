@@ -313,6 +313,10 @@ void main(){
     // blue water. Keep the deepest creases and the hood seal dark.
     float sideLight=sky*(1.-front)*(.42+.58*sky);
     surf+=deepFill*occlusion*kit*(rim*(.028+.075*rolloff+.094*sky*polish+.12*sideLight)+paint*.28);
+    // Matte socks have no glossy suit panels. Scatter a little light
+    // along the instep so that bare heels read against dark water.
+    surf+=rim*occlusion*foot*(.82*transmission+.62*deepFill)*
+      (.076+.079*sky+.26*rolloff+.21*sideLight);
     // A diffuse blue return on bare fingers and cheeks. Retain the
     // separation between a closed hand, the neoprene and the dark water.
     surf+=deepFill*occlusion*skin*vec3(.19,.43,.56)*(.13+.27*sky+.18*rolloff);

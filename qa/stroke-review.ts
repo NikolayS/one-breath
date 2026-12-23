@@ -21,6 +21,9 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
     .filter(i => suit.list[joints.getX(i)].name.includes('Hand'))
   const vertices = new Float32Array(3 * hands.length), point = V(), cable = V()
   const previous = arms.map(a => a.end.quaternion.clone())
+  const tips = arms.map(() => V()), wrists = arms.map(() => V())
+  let releaseSpeed = 0, wristSpeed = 0
+  const releases = new Set<string>()
   let frames = 0, uninterrupted = false, elbow = 0, bend = 0, rotation = 0
   let nearest = Infinity, drift = 0, contact = 0, palmGap = Infinity, nextCatch = Infinity
   const left = hands.map(i => suit.list[joints.getX(i)].name.startsWith('Left'))
@@ -69,6 +72,19 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
         else palmGap = Math.min(palmGap, front - back)
       }
       for (const [k, a] of arms.entries()) {
+        if (code === 'FIM') {
+          // Measure in the swimmer's frame. A planted hand can be
+          // perfectly stable and still snap back on the next frame.
+          const tip = a.fingers[2][2].to
+          const phase = (f + .5 * k) % 1
+          if (uninterrupted && phase >= .2 && phase < .39) {
+            releases.add(d.phase + k)
+            releaseSpeed = Math.max(releaseSpeed, hz * tip.distanceTo(tips[k]))
+            wristSpeed = Math.max(wristSpeed, hz * a.c.distanceTo(wrists[k]))
+          }
+          tips[k].copy(tip)
+          wrists[k].copy(a.c)
+        }
         const fore = a.c.clone().sub(a.b)
         const palm = a.end.quaternion
         elbow = Math.max(elbow, degrees * fore.angleTo(a.b.clone().sub(a.a)))
@@ -88,9 +104,13 @@ function trace(code: 'FIM' | 'CNF', mask = false) {
   } else {
     console.log(code, '· elbow flexion, wrist bend (°), peak hand rotation (°/s)', ...[elbow, bend, rotation].map(n => n.toFixed(1)))
     assert(elbow < 150, 'Forearm folded back onto the biceps')
-    assert(rotation < 760, 'Hand snapped around during catch or recovery')
+    assert(rotation < (code === 'FIM' ? 560 : 760), 'Hand snapped around during catch or recovery')
     assert(bend < (code === 'CNF' ? 26 : 39), 'Wrist folded too far from the forearm')
-    if (code === 'CNF') {
+    if (code === 'FIM') {
+      console.log('FIM release · peak wrist and middle fingertip (m/s)', wristSpeed.toFixed(2), releaseSpeed.toFixed(2))
+      assert.equal(releases.size, 4, 'Need both hands in both directions')
+      assert(wristSpeed < 2.75 && releaseSpeed < 4.15, 'Hand snapped back to the hip after release')
+    } else {
       console.log('CNF hand gaps at recovery and next catch (mm)', (1000 * palmGap).toFixed(1), (1000 * nextCatch).toFixed(1))
       assert(palmGap > .002 && palmGap < .08, 'Fingers crossed during no-fins recovery')
       assert(nextCatch > 0 && nextCatch < .025, 'Hands failed to stack and separate before the next pull')

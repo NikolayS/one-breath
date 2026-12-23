@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Free immersion, from grip to glide
+
+Watch the wrist as the line straightens. The thumb rolls in before the catch, the shoulder passes outside the bend in the line and the hand opens before returning to the thigh. The knees relax at slightly different times as the hips roll. A wider angle on ascent keeps the tag hand in view, and the socks pick up a little light from above.
+
+| [Release · 7.54 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=7.54&pause=1) | [Follow-through · 7.66 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=7.66&pause=1) | [Ascent · 39.1 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=39.1&pause=1) |
+| --- | --- | --- |
+| ![Fingers leaving the rope](screenshots/fim-release.jpg) | ![The free hand travels back toward the hip](screenshots/fim-recovery.jpg) | ![The other elbow folds as the tag hand takes the load](screenshots/fim-ascent.jpg) |
+
+These captures show the 25 m Angelita replay. A separate [90 Hz test](qa/stroke-review.ts) follows both hands on a 35 m dive with a nose clip. Compared with `7d7ff59`, peak wrist speed during release dropped from 3.16 to 2.68 m/s and middle fingertip speed from 5.29 to 3.97 m/s relative to the swimmer. Peak hand rotation during the stroke fell from 687 to 504°/s. Peak wrist bend rose from 35.6° to 37.8°. The [grip test](qa/pulls.ts) still sees a 1.10–1.13 s glide between pulls in its 30–120 Hz sample.
+
+In a blind comparison, the reviewer could see the fingers leave the line more clearly after the last adjustment. The open palm can still look flat in a single frame, and a simultaneous nose pinch and pull can be hard to distinguish on a phone.
+
 ## 23 December · First no-fins stroke after the turn
 
 In the 25 m Cenote Angelita replay, the near hand used to sweep across the mask and both feet pointed inward as the knees folded. The elbows now lead the pull and fold behind the hands on recovery. Each foot turns around its own shin before the legs sweep in. The tracking camera moves far enough around the swimmer to show both arms, then eases back to keep the line clear of the hood.
@@ -14,7 +26,7 @@ In the 25 m Cenote Angelita replay, the near hand used to sweep across the mask 
 
 The [390 × 764 camera check](qa/cnf.ts) samples 38 poses in that first catch. Compared with `00f8e96`, minimum distance from the mask centre to the projected forearm or hand increased from 2.8 to 39.0 pixels. Maximum fingertip span grew from 114 to 154 pixels. At 60–65% of the stroke, the right toe moved from 1–2 cm inside its ankle to about 15 cm outside. These are measurements of the animated rig.
 
-The [hand check](qa/stroke-review.ts) now samples the next catch as well as recovery. An independent reviewer saw a clearer return to glide, though the far foot can still be hard to see in a head-on view. The next comparison covers free immersion, especially the release, reach and glide between pulls.
+The [hand check](qa/stroke-review.ts) now samples the next catch as well as recovery. An independent reviewer saw a clearer return to glide, though the far foot can still be hard to see in a head-on view.
 
 ## 23 December · Faster underwater frames
 

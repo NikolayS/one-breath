@@ -721,7 +721,12 @@ export class DiveScene {
       const arc = reverse ? (.50 - .82 * lane) * reverse.clear + (lane ? 0 : .287 * reverse.curl) : (.55 - .64 * lane) * bow + clearance
       const lateral = outside * 1.19 + arc * (1 - air)
       const closeToLine = smooth((d.d - 2) / 1.6) * (1 - pose.reach) * (reverse ? 1 - reverse.curl : up ? smooth(atTurn / 1.9) : 1)
-      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + .055 * closeToLine : 0)
+      // The loaded cable follows the hand inward. Let the shoulder
+      // pass outside that bow so the line clears a simultaneous pinch.
+      const drawPhase = (d.filmPhase ?? d.cycle) % .5
+      const outsideBow = d.e.style === 'pull' && !d.drift
+        ? d.drive * smooth((drawPhase - .072) / .082) * (1 - smooth((drawPhase - .18) / .109)) : 0
+      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + (.055 - .063 * outsideBow) * closeToLine : 0)
       // Clear the edge of the plate with the ankle and its line when
       // slipping back between pulls. Ease in again as the hand reaches.
       const ankleClearance = up && d.tag && d.e.lanyard === 'ankle'
@@ -1323,13 +1328,13 @@ export class DiveScene {
       // over the rope even when they are well separated in world space.
       const alongLine = profile && up ? smooth((atTurn - .43 + .21 * arch) / 2.04) : 0
       const diveBearing = mix(mix(-.54, Math.min(plateAngle, -.24), reveal), .54, alongLine)
-      // Show the loaded line in profile, with the recovering elbow visible
-      // on the far side. Keep the established plate and entry framing.
+      // Look just past the loaded line on ascent. The tag arm would
+      // otherwise disappear behind the torso in the first glide.
       const immersion = !pool && d.code === 'FIM' && this.state.view === 0
         ? smooth((d.d - 1.7) / 2.6) * (1 - approach) : 0
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
-        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile - .27 * immersion,
+        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile - (up ? .145 : .27) * immersion,
           plateAngle, reveal) + autoArc - .68 * sideSled
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
