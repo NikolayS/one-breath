@@ -30,6 +30,34 @@ try {
   const turn = page.locator('#keyframe')
   await turn.click()
   await page.waitForFunction(() => document.querySelector('#readout')?.textContent.startsWith('80.0 m'))
+  // While studying the blade, compare the exact same instant through
+  // the mask or on the broadcast. Either shortcut may be nested.
+  const camera = () => new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('view')
+  const blade = page.locator('#bladeView')
+  const orbit = page.locator('#orbit')
+  const moment = await page.locator('.scrub input').inputValue()
+  await blade.tap()
+  assert.equal(camera(), 'fin')
+  for (const mode of ['fin', 'fin-orbit', 'orbit']) {
+    if (mode === 'fin-orbit') await orbit.tap()
+    if (mode === 'orbit') await blade.tap()
+    for (const [outer, inner] of [['v', 'b'], ['b', 'v']]) {
+      const path = []
+      for (const key of [outer, inner, inner, outer]) {
+        await page.keyboard.press(key)
+        path.push(camera())
+      }
+      const views = outer === 'v' ? ['first', 'broadcast'] : ['broadcast', 'first']
+      assert.deepEqual(path, [...views, views[0], mode])
+      assert.equal(await blade.getAttribute('aria-pressed'), String(mode !== 'orbit'))
+      assert.equal(await orbit.evaluate(el => el.classList.contains('selected')), mode !== 'fin')
+      assert.equal(await page.locator('.scrub input').inputValue(), moment)
+      assert.equal(await page.locator('#run').getAttribute('aria-label'), 'Play replay')
+    }
+  }
+  await orbit.tap()
+  assert.equal(camera(), 'side')
+  assert.equal(await page.locator('.fps').textContent(), '', 'Paused camera changes are not an FPS sample')
   const graph = page.locator('#speedTrace')
   const scrub = page.locator('.scrub input')
   assert.equal(await page.locator('.speedPlot').count(), 0)
@@ -86,6 +114,11 @@ try {
           return 'controls overflow'
         if (innerWidth > innerHeight && box.left < innerWidth * .59 && box.right > innerWidth * .43)
           return 'controls cover the line'
+        const ranges = bar.querySelector('.speedRanges')?.getBoundingClientRect()
+        if (ranges?.width && ranges.right - bar.querySelector('#speedZoom').getBoundingClientRect().right > 2)
+          return 'unused area inside the speed range switch'
+        if (bar.querySelector('.variation')?.getBoundingClientRect().height > 22)
+          return 'wrapped speed change'
         for (const item of bar.querySelectorAll('button,input')) {
           const r = item.getBoundingClientRect()
           if (!r.width) continue

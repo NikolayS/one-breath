@@ -248,6 +248,8 @@ The depth camera is inspired by [Diveye footage on AIDA’s channel](https://www
 
 During broadcast playback, move the pointer or tap to reveal the controls. In browsers with compatible video encoding, **Record** or **R** captures a silent clip from the current position, including the scoreboard. **Stop**, pausing, or the end of the replay opens a preview. Use **Save** to download an MP4 or WebM before closing it. Recording uses only the game's rendered scene. It sends nothing to YouTube.
 
+To compare the same instant from three angles, open [a paused fin view at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=41.2&pause=1&view=fin&graph=10s). Press **V** to look through the mask, then **B** for broadcast. Press **B** again to return to the mask and **V** to get the fin view back. In the same replay, manual zoom and drag angles come back too. A shared link includes the camera mode, time and graph range. Your manual angles stay on your device.
+
 ## Above the water
 
 Look up from below to see the same canopy, sky or pool roof through a moving circle of light. The model uses [Snell’s law and Fresnel reflection](https://www.oceanopticsbook.info/view/surfaces/level-2/fresnel-equations-for-polarization) with representative indices of 1.333 for fresh water and 1.340 for seawater. The window edges follow the local wave slope. Outside the window, reflection uses the underwater environment. It omits individual moving objects and approximates absorption along the viewing path.
@@ -440,6 +442,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 
 - `bun run test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `bun run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
+- With Playwright Chromium installed, run `bun qa/replay-layout.ts` against the files in `docs/`. This optional check uses a muted, isolated browser and blocks external requests. It checks the first-person shortcut at the buoy, nested camera changes in replay, graph controls, touch seeking, reloads and the pool finish. Set `PLAYWRIGHT_PATH` and `CHROME_BIN` for a custom installation.
 - `bun qa/snorkel.ts` checks the position of the mouthpiece, mask camera, snorkel tip and support hand through surface rests, swimming and the start of a dive.
 - `bun qa/arch.ts` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
 - `bun qa/anchorage.ts` checks that the buoy and safety diver stay clear of the view of the player’s face across 13,032 camera positions.

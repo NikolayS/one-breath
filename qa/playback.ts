@@ -225,6 +225,17 @@ assert.equal(auto.scale, 0.6)
 run(60, 90)
 assert.equal(auto.scale, 1)
 assert.equal(balanced.scale, 1)
+const frozen = new FrameBudget(null, { quality: 'Auto' })
+frozen.tag = { textContent: '60 FPS' } as HTMLSpanElement
+frozen.suspend()
+frozen.measuring = false
+for (let i = 0; i < 30; i++) frozen.sample(200 * i)
+assert.equal(frozen.tag.textContent, '')
+assert.equal(frozen.scale, 1)
+assert.equal(frozen.clock.last, null)
+frozen.measuring = true
+for (let i = 0; i <= 60; i++) frozen.sample(6000 + i * 1000 / 60)
+assert.equal(frozen.tag.textContent, '60 FPS')
 console.log(
   'Playback and timing checks passed across',
   frames,

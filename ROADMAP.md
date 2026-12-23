@@ -4,6 +4,14 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Return to the same angle
+
+[Pause beside the blade](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=41.2&pause=1&view=fin&graph=10s) and press **V → B → B → V**. The first two switches show the diver’s view and the broadcast. The next two retrace the route to the blade. Previously this sequence left the camera on broadcast. The [browser test](qa/replay-layout.ts) covers both orders from Fin, Orbit and their combination. It checks the time, camera controls and URL at a paused turn.
+
+In [Dahab at 6.2 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=6.2&pause=1&view=side&graph=10s), I dragged and zoomed the image before switching. The central 488 × 280 pixels matched on return in that shot and in the fin example above. The comparison used a 908 × 610 viewport. A manual angle still belongs to the current replay.
+
+A reviewer spotted an empty FPS label on paused frames. The counter now waits for a sample during playback. Inspecting a still used to make the renderer count camera changes as slow frames. Those updates no longer affect the Auto quality setting. The [timing test](qa/playback.ts) simulates 30 slow updates, then checks that the counter resumes.
+
 ## 23 December · Follow a pull on the speed graph
 
 At [13.44 s in Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s), the diver reaches for the rope at 0.62 m/s. [Four tenths of a second later](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.84&pause=1&view=side&graph=10s), the elbow has bent and speed has climbed to 1.30 m/s. Drag across the graph to compare the next two pulls. Each vertical line in the **10 s** view marks one second.

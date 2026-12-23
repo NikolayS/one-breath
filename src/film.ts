@@ -562,6 +562,10 @@ export function playFilm(host, state, log, done, bindSound,
       scene.budget.suspend()
     }
     running = value
+    // Scrubbing and changing cameras redraw a paused still on demand.
+    // Counting these frames would report the player's input rate as FPS
+    // and lower Auto resolution while they inspect a single stroke.
+    scene.budget.measuring = running
     output.sync()
     reveal()
     get('#run').innerHTML = icon(running ? 'pause' : 'play')
@@ -611,17 +615,23 @@ export function playFilm(host, state, log, done, bindSound,
     mark()
   }
   if (log.tryFin || initial.fin) follow(true)
-  let previousFin = false
-  function view(next = (copy.view + 1) % 4, restore = false) {
+  // A player can check the broadcast while inside the mask, or vice
+  // versa. Each shortcut owns its return shot, including manual framing.
+  // Keep the automatic tracking offset out of the saved angle so that
+  // seeking to the surface during the comparison still follows the face.
+  const framing = () => ({
+    view: copy.view, fin: !!scene.followFin, orbit: cinematic, sidePreview,
+    yaw: scene.yaw - appliedYaw, pitch: scene.pitch, distance: scene.distance,
+  })
+  let outside: ReturnType<typeof framing>, offAir: ReturnType<typeof framing>
+  function view(target: number | ReturnType<typeof framing> = (copy.view + 1) % 4) {
     if (clip?.busy) {
       play(false)
       return
     }
-    if (copy.view !== 3) {
-      scene.previousView = copy.view
-      scene.previousOrbit = cinematic
-      previousFin = !!scene.followFin
-    }
+    const next = typeof target === 'number' ? target : target.view
+    if (target === 2) outside = framing()
+    if (target === 3) offAir = framing()
     if (scene.followFin) follow(false)
     orbit(false)
     scene.switchView(next)
@@ -630,8 +640,14 @@ export function playFilm(host, state, log, done, bindSound,
     appliedYaw = 0
     sidePreview = trackSide && next === 0
     if (!next && log.ascentPreview) scene.distance = 1.01
-    if (restore && previousFin) follow(true)
-    if (restore && scene.previousOrbit) orbit(true)
+    if (typeof target !== 'number') {
+      if (target.fin) follow(true)
+      if (target.orbit) orbit(true)
+      sidePreview = target.sidePreview
+      scene.yaw = target.yaw
+      scene.pitch = target.pitch
+      scene.distance = target.distance
+    }
     reveal()
     mark()
   }
@@ -640,8 +656,7 @@ export function playFilm(host, state, log, done, bindSound,
       play(false)
       return
     }
-    if (copy.view !== 3) view(3)
-    else view(scene.previousView || 0, true)
+    view(copy.view === 3 ? offAir ?? 0 : 3)
   }
   function key(e) {
     if (e.altKey || e.ctrlKey || e.metaKey || clip?.previewing) return
@@ -659,7 +674,7 @@ export function playFilm(host, state, log, done, bindSound,
       if (!e.repeat) toggle()
     }
     if (e.code === 'KeyC' && !e.repeat) view()
-    if (e.code === 'KeyV' && !e.repeat) view(copy.view === 2 ? scene.outsideView : 2)
+    if (e.code === 'KeyV' && !e.repeat) view(copy.view === 2 ? outside ?? 0 : 2)
     if (['ArrowLeft', 'ArrowRight'].includes(e.code)) {
       if (e.target === slider && graph?.visible()) return
       e.preventDefault()

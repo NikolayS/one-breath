@@ -469,7 +469,6 @@ export class DiveScene {
   declare followFin?: boolean
   declare previousView?: number
   outsideView = 0
-  declare previousOrbit?: boolean
 
   constructor(host, dive, state, previous = null) {
     this.dive = dive
