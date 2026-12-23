@@ -431,6 +431,7 @@ export class DiveScene {
   declare eyeShare?: T.IUniform<number>
   declare followFin?: boolean
   declare previousView?: number
+  outsideView = 0
   declare previousOrbit?: boolean
 
   constructor(host, dive, state, previous = null) {
@@ -453,7 +454,7 @@ export class DiveScene {
     this.kitView = previous?.kitView || 0
     this.budget = previous?.budget || new FrameBudget(host, state)
     if (previous) {
-      for (const key of ['time', 'yaw', 'pitch', 'distance', 'arrivalTime', 'previousView']) this[key] = previous[key]
+      for (const key of ['time', 'yaw', 'pitch', 'distance', 'arrivalTime', 'previousView', 'outsideView']) this[key] = previous[key]
     }
     if (dive.pool) {
       poolScene(this)
@@ -534,6 +535,11 @@ export class DiveScene {
     }
     const swim = this.dive?.drift
     const turn = dx * 0.006 / zoom
+    if (!swim && this.state.view === 2 && this.dive.phase !== 'ready') {
+      this.yaw = clamp(this.yaw - turn, -1.04, 1.04)
+      this.pitch = clamp(this.pitch + dy * .005 / zoom, -.52, .65)
+      return
+    }
     if (frame && swim) {
       // A paused photo orbit must leave the swim heading untouched.
       frame.orbit -= turn
@@ -551,6 +557,11 @@ export class DiveScene {
     this.pitch *= retain
     this.yaw = approach ? heading - clamp(heading * (1 - retain), -dt, dt) : heading * retain
     this.distance = 1 + (this.distance - 1) * retain
+  }
+  switchView(next: number) {
+    if (next === 2 && this.state.view !== 2) this.outsideView = this.state.view
+    this.state.view = next
+    this.reset()
   }
   reset() {
     this.pitch = this.yaw = 0
@@ -636,7 +647,7 @@ export class DiveScene {
         pose.checkTag = approach * descending
         // The bifin diver is offset to one side of the rope. Incline the
         // head toward it, then look directly at the plate on approach.
-        if (d.e.style === 'bi') pose.lineSight = smooth((d.d - 2) / 3) * (1 - approach) * descending
+        if (d.e.style === 'bi') pose.lineSight = smooth((d.d - 2) / 3) * (1 - pose.reach) * descending
       }
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
       // Pivot beside the cable at the plate. The head and trailing fin
@@ -1169,6 +1180,12 @@ export class DiveScene {
         }
         // Match the moving head at the end of the fold, including its roll.
         cam.quaternion.slerp(swim, pool ? 1 - air : smooth((depart - 1.34) / 0.6))
+      }
+      // Keep the lens at the eyes. Turn relative to the swimmer, even
+      // during an inverted descent, without steering the body or torch.
+      if (!d.drift && air < 1 && (this.yaw || this.pitch)) {
+        cam.rotateY(clamp(this.yaw, -1.04, 1.04) * (1 - air))
+        cam.rotateX(-clamp(this.pitch, -.52, .65) * (1 - air))
       }
     } else {
       cam.up.set(0, 1, 0)

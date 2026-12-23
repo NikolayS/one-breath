@@ -172,11 +172,11 @@ These are gameplay values. The game collects no lung measurements and cannot pre
 
 ## Deep dives
 
-Watch the [80 m turn at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA). Follow the patch of light across the depth tags as the diver looks down, then watch it swing upward through the turn. Switch to the diver’s eyes to see the light on the plate.
+Watch the [80 m turn at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA) or [see the tag from the diver’s eyes](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&view=first). Tap **Turn** to pause at the plate. Press **V** to compare the two angles.
 
 In **Dive setup**, uncheck **Wear a head torch** to leave it behind. Try [80 m at Dean’s with the lamp off](https://nikolays.github.io/one-breath/#setup?site=0&code=CWT&target=80&system=AIDA&torch=off) or [10 m in low light](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1&light=Low%20light). The choice travels with shared setup links and saved replays.
 
-The lamp sits on the crown so it points down the line when the diver goes headfirst. It switches off at the surface. At Dean’s Blue Hole, [Molchanovs’ Vertical Blue report](https://us.molchanovs.com/blogs/latest/vertical-blue-2025-cmas-wrap-up) describes athletes using lights below 60 m. In daylight the game offers one there for targets deeper than 60 m. Other outdoor sites use a 50 m threshold, with earlier lighting at dusk, at night and in a cenote’s cloud layer.
+The slim torch lies along the hood’s centre seam with the lens over the forehead. The beam follows the head as the diver looks across at the line, then toward the tag. It switches off at the surface. At Dean’s Blue Hole, [Molchanovs’ Vertical Blue report](https://us.molchanovs.com/blogs/latest/vertical-blue-2025-cmas-wrap-up) describes athletes using lights below 60 m. In daylight the game offers one there for targets deeper than 60 m. Other outdoor sites use a 50 m threshold, with earlier lighting at dusk, at night and in a cenote’s cloud layer.
 
 [GQ’s account of Alexey Molchanov’s dive](https://www.gq.com/story/freediver-alexey-molchanov-profile) describes his head lamp in the dark. [Freediving Gold Coast’s analysis](https://freedivinggoldcoast.com.au/alexey-molchanovs-world-record-dive-130m-analysis/) discusses how a torch can reveal the line and tag. The game uses an original lamp design and simulated light levels.
 
@@ -232,7 +232,9 @@ Look up from below to see the same canopy, sky or pool roof through a moving cir
 
 Watch the final seconds at [Cenote Angelita](https://nikolays.github.io/one-breath/#finish-2) or in the [100 m pool event](https://nikolays.github.io/one-breath/#finish-4). The `#finish-` link works with any site number. It uses the broadcast demonstration kit and leaves your equipment unchanged.
 
-Drag right to look right and left to look left. The same directions apply in photo mode and when steering in free swim. The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. In first person the camera follows the swimmer’s eye position through entry and ascent. The view switches to the judge for the surface signals. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
+Tap **First person** beside the preparation timer or [start at the buoy in first person](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first). The button changes to the name of the camera you can return to. Press **V** during a dive or replay to switch directly. Drag underwater to glance around, then let go to face forward again. A paused replay holds your chosen angle. The judge’s view shows your hand signals after surfacing.
+
+Drag right to look right and left to look left. The same directions apply in photo mode and when steering in free swim. The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
 
 Select the four-corner **Photo mode** icon or press **H** in preparation or a replay. A replay holds the current pose while you compose. Switch between **Orbit** and **Look**, drag, and scroll or pinch to zoom. Tap the picture to hide or restore controls. **Save photo** or **F** exports a PNG of the 3D scene. **H** or **Escape** returns to the previous framing. An active timed dive has no photo pause.
 
@@ -264,6 +266,7 @@ All fifteen blades on the [monofin shelf](https://nikolays.github.io/one-breath/
 | T           | Take the tag and turn, push off the wall, or end a swim early. |
 | 1, 2, 3     | AIDA uses all three keys in order. CMAS uses 1 for OK.        |
 | C           | Cycle through tracking, chase, first-person and broadcast.     |
+| V           | Toggle first person during a dive or replay.                  |
 | B           | Switch to or from broadcast during play or a replay.           |
 | R, S        | Recline at the buoy or use the snorkel at the buoy and in surface free swim. |
 | W, A, D, G  | Swim, turn left or right, or toggle Cruise in surface free swim. |

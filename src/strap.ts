@@ -15,7 +15,7 @@ export function strapPoint(p, lift, pivot, torch = false) {
   const wz = s * x + c * z + pivot.z + 0.167 * lift
   // Lift the loose strap over the crown lamp, leaving the silicone
   // keepers fixed to the frame. wx and wz are in hood coordinates.
-  const crown = torch ? .035 * smooth(1 - Math.hypot(wx - .005, wz - .074) / .102) : 0
+  const crown = torch ? .044 * smooth(1 - Math.hypot(wx, Math.max(0, Math.abs(wz - .045) - .046)) / .089) : 0
   const rise = free * (0.115 + crown) * Math.sin(Math.PI * Math.sqrt(lift))
   const wy = p.y + rise + 0.112 * lift
   // The strap slides on an offset hood surface. Only the part behind

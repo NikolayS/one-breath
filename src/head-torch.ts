@@ -51,25 +51,40 @@ void main(){
 
 export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchPlan>) {
   if (!plan) return
-  // A low-profile lamp on the crown. The hood carries the saddle even when
-  // the swimmer takes off the mask. All solid fittings share one draw.
-  const lamp = group(head, .002, .236, .046)
+  // The barrel follows the centre seam, pointing over the forehead.
+  // Cylinder +Y is the optical axis. In hood coordinates +Z is forward.
+  const lamp = group(head, 0, .233, .038)
   lamp.name = 'Crown torch'
-  lamp.rotation.x = .285
-  const rubber = sea.mat(0x101921, .21), metal = sea.mat(0x2d3742, .56)
-  const ring = sea.mat(0x997849, .46)
-  // Taper the mount into the neoprene. Recess the dark lens inside a
-  // retaining ring so the unpowered lamp never reads as a white LED.
-  ell(lamp, rubber, 0, -.019, 0, .023, .013, .032, 20).rotation.x = -.285
-  cyl(lamp, rubber, 0, -.008, 0, .014, .014, .019, 24)
-  cyl(lamp, metal, 0, -.001, 0, .013, .006, .015, 24)
-  cyl(lamp, ring, 0, .002, 0, .0134, .0016, .0134, 24)
-  cyl(lamp, metal, 0, .0035, 0, .012, .002, .013, 24)
+  lamp.rotation.x = Math.PI / 2 + .112
+  const rubber = sea.mat(0x10171f, .13), metal = sea.mat(0x202a34, .46)
+  const ring = sea.mat(0x59646b, .55)
+  // A flexible foot follows the curved hood beyond both ends of the
+  // torch. The rubber keepers and housing batch into the same draw.
+  const foot = group(lamp, 0, 0, 0)
+  foot.rotation.x = -lamp.rotation.x
+  const pad = new T.BoxGeometry(.022, .004, .132, 1, 1, 16)
+  const pos = pad.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i) + .009
+    pos.setXYZ(i, pos.getX(i), pos.getY(i) - .013 - 3.7 * z * z, z)
+  }
+  pad.computeVertexNormals()
+  mesh(foot, pad, rubber, 0, 0, 0)
+  ell(lamp, rubber, 0, -.002, .012, .0108, .041, .007, 16)
+  cyl(lamp, metal, 0, 0, 0, .0095, .074, .0093, 24)
+  cyl(lamp, rubber, 0, -.037, 0, .01, .006, .008, 24)
+  for (const y of [-.024, .014]) cyl(lamp, rubber, 0, y, 0, .0106, .007, .0106, 24)
+  cyl(lamp, ring, 0, .022, 0, .0099, .002, .0099, 24)
+  cyl(lamp, metal, 0, .032, 0, .011, .017, .0101, 24)
+  // Recess the reflector, emitter and glass inside the black bezel.
+  cyl(lamp, ring, 0, .0406, 0, .0087, .0005, .0087, 24)
   const glass = sea.mat(0x254258, .23, 0, -1)
-  cyl(lamp, glass, 0, .0045, 0, .0098, .0006, .0098, 24)
-  mesh(lamp, new T.TorusGeometry(.011, .0016, 8, 24), rubber, 0, .005, 0).rotation.x = Math.PI / 2
+  cyl(lamp, glass, 0, .041, 0, .0076, .0005, .0076, 24)
+  cyl(lamp, sea.mat(0x869396, .49, 0, -1), 0, .0413, 0, .0034, .0003, .0034, 16)
+  mesh(lamp, new T.TorusGeometry(.0096, .00145, 7, 24), rubber, 0, .041, 0).rotation.x = Math.PI / 2
   batch(lamp, sea)
-  const lens = group(lamp, 0, .0048, 0)
+  const lens = group(lamp, 0, .0415, 0)
+  lens.name = 'Torch aperture'
   const material = new T.ShaderMaterial({
     uniforms: sea.u, transparent: true, blending: T.AdditiveBlending,
     depthWrite: false, side: T.BackSide,

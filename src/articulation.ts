@@ -367,10 +367,11 @@ function upperBody(body, p) {
   // Look along the next reach after the catch, while the lower
   // body is still finishing its rotation.
   const sight = -.29 * p.shoulderRoll * (1 - eq)
-  const tagRoll = p.checkTag * (mono ? .24 * reach * reach : p.style === 'bi' ? .133 + .107 * reach : .041)
-  const tagPitch = p.checkTag * mix(mono ? -.134 : -.187, pull ? .41 : .566, reach)
+  // Look ahead to find the plate, then follow the tag into reach.
+  // A forward-facing light follows this glance over the forehead.
+  const tagPitch = p.checkTag * mix(-.44, mono || p.style === 'bi' ? -.31 : -.21, reach * reach) - .09 * power * p.checkTag
   const look = sight - 0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank +
-    .24 * (p.lane?.reach || 0) - .17 * (p.lane?.fold || 0)
+    .24 * (p.lane?.reach || 0) - .17 * (p.lane?.fold || 0) - (.59 + .13 * power) * p.lineSight
   const nod =
     -.043 * pulse(p.voice, .02, .21, .26, .5) + .128 * pulse(p.voice, .36, .64, .69, 1.07)
     + .131 * pulse(p.acknowledge, .59, .87, .89, 1.27)
@@ -393,7 +394,7 @@ function upperBody(body, p) {
     xyz(
       chin + 0.055 * wave * sin(phi + 3.31) - .075 * p.lineSight,
       yaw - .77 * rockBack - .72 * p.shoulderRoll + look + .116 * support + .05 * sin(time * .76),
-      0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim + tagRoll + .22 * p.lineSight,
+      0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim,
     ),
   )
   body.head.position.copy(Head.pos)

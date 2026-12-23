@@ -38,7 +38,10 @@ function fixture(code: string, target: number, optic = 0) {
   w.updateTorch = fitTorch(head, w.sea, torchPlan(ocean, target, target < 50 ? 1 : 0))
   const lamp = head.getObjectByName('Crown torch')
   assert(lamp && lamp.parent === head)
+  const lens = lamp.getObjectByName('Torch aperture')
+  assert(lens)
   const inv = new Matrix4()
+  const ray = V(), forward = V(), origin = V()
   const sample = (t: number) => {
     movie.sample(d, t)
     w.time = t - movie.start
@@ -46,20 +49,26 @@ function fixture(code: string, target: number, optic = 0) {
     w.player.root.updateWorldMatrix(true, true)
     inv.copy(lamp.matrixWorld).invert()
     assert(Math.abs(Math.hypot(axis.x, axis.y, axis.z) - 1) < 1e-6)
+    ray.set(axis.x, axis.y, axis.z)
+    assert(ray.dot(forward.set(0, 0, 1).transformDirection(head.matrixWorld)) > .99, 'Light must face forward')
+    assert(ray.dot(forward.set(0, 1, 0).transformDirection(lamp.matrixWorld)) > .99999, 'Beam left barrel axis')
+    assert(lens.getWorldPosition(origin).distanceTo(forward.set(source.x, source.y, source.z)) < 1e-6)
   }
   return { w, d, movie, turn, source, axis, suit, head, inv, sample }
 }
 
 // Conservative envelope around the entire metal housing, in lamp coordinates.
 const point = V(), matrix = new Matrix4()
-const gap = () => Math.max(Math.abs(point.y), Math.hypot(point.x, point.z)) - .016
+const gap = () => Math.max(Math.abs(point.y) - .043, Math.hypot(point.x, point.z) - .0112)
 let hand = Infinity, elastic = Infinity, hits = 0, frames = 0
 for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [15, 65, 80, 90]) {
   const { w, turn, d, source, axis, suit, inv, sample, head } = fixture(code, target)
   sample(-1)
   assert.equal(source.w, 0)
+  assert(Math.abs(axis.y) < .2, 'Lamp should lie along the hood at the buoy')
   if (target === 80 || target === 15 && code === 'CWTB') {
-    // Probe the moving rope, including lateral deflection, every 12.5 cm.
+    // Probe both ways from eye level. The forward beam crosses the
+    // moving rope at close range rather than travelling down its length.
     // A cone below .12 is inside the shader's half-intensity spot.
     let lit = 0, count = 0
     const direction = V(), offset = V()
@@ -68,8 +77,8 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [15, 65, 
       if (source.w < 1 || d.d < 5 || d.d > target - 4.5) continue
       count++
       direction.set(axis.x, axis.y, axis.z)
-      for (let k = 1; k <= 24; k++) {
-        w.diveLine.sample(-source.y + k / 8, offset)
+      for (let k = -35; k <= 35; k++) {
+        w.diveLine.sample(-source.y + k / 50, offset)
         offset.add(w.lineGroup.position).sub(point.set(source.x, source.y, source.z))
         const along = offset.dot(direction)
         if (along > 0 && offset.addScaledVector(direction, -along).length() < .12 * (.026 + along)) {
@@ -90,12 +99,17 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [15, 65, 
   for (let i = -96; i <= 72; i++) {
     sample(turn + i / 30)
     assert(source.w > .9)
-    if (d.d > target - 2.5 && d.d < target - .4 && i < 0) {
+    // Look across the line until the tab comes into reach. Check the
+    // actual light footprint and disc occlusion at pickup.
+    if (d.d > target - .06 && i < 0) {
       const along = (w.plate.position.y - source.y) / axis.y
-      const radius = Math.hypot(source.x + axis.x * along, source.z + axis.z * along + .49)
-      if (radius <= .282) hits++
+      const centre = w.plate.getWorldPosition(point)
+      const radius = Math.hypot(source.x + axis.x * along - centre.x, source.z + axis.z * along - centre.z)
+      if (along > 0 && along < 6 && radius <= .282) {
+        hits++
+        assert(Math.abs(axis.w - along) < .001)
+      }
       frames++
-      if (radius < .282) assert(Math.abs(axis.w - along) < .001)
     }
     skin(suit, indices, out)
     matrix.multiplyMatrices(inv, w.player.root.matrixWorld)
@@ -104,7 +118,6 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [15, 65, 
       hand = Math.min(hand, gap())
     }
   }
-  assert(axis.y > .5)
   sample(turn - .5)
   const saved = [source.toArray(), axis.toArray()]
   w.state.view = 2
@@ -130,5 +143,5 @@ for (const optic of [0, 1, 2, 3]) {
   }
 }
 console.log('Head torch', { hits, frames, hand, elastic })
-assert(hits > .94 * frames && frames > 600)
+assert(hits > .98 * frames && frames > 320)
 assert(hand > .002 && elastic > .002)

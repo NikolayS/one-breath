@@ -1114,6 +1114,7 @@ const controls = [
     'C',
     'Cycle tracking, chase, first-person and broadcast cameras. Drag to look around during preparation or orbit in tracking view. Scroll or pinch to zoom. Press H during preparation or replay to frame a photo. F saves a PNG.',
   ],
+  ['V', 'Switch to first person during a dive or replay. Drag to look around underwater. Release to look ahead again during a dive. Press V again to return to the previous camera.'],
   [
     'B',
     'Toggle the broadcast camera. Diveye follows depth attempts. A lane camera covers the pool. During broadcast playback, R starts and stops a silent clip in supported browsers.',
@@ -1231,6 +1232,7 @@ async function applyAtSurface(plan) {
     scene = scene.refit(next)
     dive = next
     Object.assign(state, changes)
+    if (scene.state !== state) Object.assign(scene.state, changes)
     if (!next.sta && simRate > 4) simRate = 1
     setText('rate', simRate + '×')
     game.querySelector('.underInfo').textContent =
@@ -1239,7 +1241,7 @@ async function applyAtSurface(plan) {
     game.querySelector('.viewfinder')?.remove()
     bindDiveView()
     if (!next.pool && (next.code !== before.code || next.target !== before.target))
-      share('surface', { site: next.site.id, code: next.code, target: next.target }, true)
+      shareBuoy(true, scene.state.view === 2)
     save()
     drawHud()
     onAir()
@@ -1311,28 +1313,39 @@ function turnDive() {
     if (dive.phase !== before || dive.braking) film.take(dive, dive.cycle)
   }
 }
-function setCamera(next = (state.view + 1) % views.length) {
+function shareBuoy(replace: boolean, firstPerson: boolean) {
+  const { site, code, target } = state
+  const plan = events[code].pool ? {} : { code, target }
+  share('surface', !firstPerson && !plan.code ? site : { site, ...plan, firstPerson }, replace)
+}
+function setCamera(next = (scene.state.view + 1) % views.length) {
   if (dive?.drift) {
     const swim = dive.drift
     if (swim.returning) return
     swim.eyes = !swim.eyes
-    state.view = swim.eyes ? 2 : swim.view === 2 ? 0 : swim.view
+    state.view = scene.state.view = swim.eyes ? 2 : swim.view === 2 ? 0 : swim.view
     save()
     scene.pitch = 0
     notify(swim.eyes ? 'Swimmer’s view' : 'Follow camera')
     drawHud()
     return
   }
-  if (state.view !== 3) scene.previousView = state.view
+  if (scene.state.view !== 3) scene.previousView = scene.state.view
+  scene.switchView(next)
   state.view = next
-  scene.reset()
+  if (dive.phase === 'ready') {
+    shareBuoy(true, next === 2)
+    drawHud()
+  }
   notify(views[state.view] + ' camera')
   save()
 }
-async function start(floating = false) {
+async function start(floating = false, firstPerson = false) {
   if (inplay) return
   close()
-  share(floating === true ? 'float' : 'surface',state.site)
+  if (floating) share('float', state.site)
+  else if (firstPerson || state.view === 2) shareBuoy(false, true)
+  else share('surface', state.site)
   activateAudio()
   inplay = true
   paused = false
@@ -1372,8 +1385,11 @@ async function start(floating = false) {
       if (session !== dive) return
       dive.race = new Race(dive, state.race, state.logs)
     }
-    scene = new DiveScene(game, dive, state)
-    if (state.motion && state.view === 0) scene.arrivalTime = 0
+    // A shared viewpoint is local to this attempt. Only an explicit
+    // camera change should replace the player's preferred view.
+    scene = new DiveScene(game, dive, firstPerson ? { ...state, view: 2 } : state)
+    if (firstPerson && state.view !== 2) scene.outsideView = state.view
+    if (state.motion && scene.state.view === 0) scene.arrivalTime = 0
   } catch (err) {
     if (session !== dive) return
     console.error(err)
@@ -1435,7 +1451,9 @@ async function start(floating = false) {
       btn('fill', '<span id="fillText"></span><i id="fillBar"></i>', 'secondary', 'id="mouthfill" aria-keyshortcuts="Q" hidden') +
       '<div id="glideMeter" hidden><div><strong id="glideLabel">Glide</strong><span id="glideValue"></span></div><div class="glideBars"><i></i><i></i><i></i></div></div>' +
       '<div id="ruler"><div id="index"></div></div>' +
-      '<div id="prepState"><span></span>Surface preparation <time>00:00</time></div>' +
+      '<div id="prepState"><span></span><b>Surface preparation</b><time>00:00</time>' +
+      btn('firstView', icon('eye', 17) + '<strong id="firstLabel">First person</strong>', 'firstView',
+        'aria-keyshortcuts="V" title="Toggle first person (V)"') + '</div>' +
       '<div id="trainer" aria-live="polite"></div><div id="inhale" hidden><i></i></div><div class="command">' +
       btn('thrust', keycap('Space') + '<span id="act"></span>', 'primary', 'id="thrust"') +
       btn('cruise', keycap('G') + '<span id="cruiseLabel">Cruise</span>', 'secondary', 'id="cruise" aria-keyshortcuts="G" hidden') +
@@ -1481,12 +1499,14 @@ async function start(floating = false) {
 function bindDiveView() {
   onAir = broadcastDisplay(scene)
   game.querySelector('.broadcastSwitch').onclick = () =>
-    setCamera(state.view === 3 ? scene.previousView || 0 : 3)
+    setCamera(scene.state.view === 3 ? scene.previousView || 0 : 3)
   cameraControls = bindCamera(scene, {
     freeze: () => {
       if (dive.drift) powerUp()
     },
-    canMove: () => !!dive.drift || state.view === 0 || (state.view !== 3 && dive.phase === 'ready'),
+    canMove: () => !!dive.drift || scene.state.view === 0 ||
+      (scene.state.view === 2 && dive.phase !== 'protocol' && dive.phase !== 'count') ||
+      (scene.state.view !== 3 && dive.phase === 'ready'),
     canShoot: () => dive.phase === 'ready' && !paused,
   })
   acc = 0
@@ -1586,7 +1606,7 @@ function loop(ts) {
       powerUp()
       scene.reset()
       hudPrep = ''
-      share('surface',dive.site.id,true)
+      shareBuoy(true, scene.state.view === 2)
       if (dive.pendingPlan) applyAtSurface(dive.pendingPlan)
     }
   }
@@ -1595,9 +1615,9 @@ function loop(ts) {
   const entry = !dive.finished && shot > 0
   // Start lining up the judging view while there is still time to
   // travel a short arc. Waiting until the lift whips the camera around.
-  if ((dive.phase === 'count' && state.view !== 0) || returning) {
+  if ((dive.phase === 'count' && scene.state.view !== 0) || returning) {
     if (dive.phase !== 'protocol' && !dive.finished) scene.recenter(dt, returning)
-  }
+  } else cameraControls.settleGaze(dt)
   const ramp = !dive.pool && !dive.up && !dive.sled ? smooth((dive.t-3.35)/1.6) : 1
   const pace = atSurface || entry ? 1 : 1+(simRate-1)*ramp
   if (dive.emerging != null) {
@@ -1736,7 +1756,7 @@ function platePivot(d: Dive) {
   return d.up && d.tag && !d.sled && d.t - d.turnAt < 1.68 && !d.sinking && !d.atBottomStop
 }
 function drawVitals(d) {
-  showExposure(game.querySelector('.shade'), d, state.view, state.motion)
+  showExposure(game.querySelector('.shade'), d, scene.state.view, state.motion)
   const breaths = breathingRate(d, scene.time)
   const holding = breaths == null && d.phase !== 'count'
   setText('bpm', Math.round(d.bpm) + '')
@@ -1962,6 +1982,7 @@ function drawHud() {
   if (ready) {
     const counter = $('#prepState time'),
       elapsed = clock(scene.time)
+    setText('firstLabel', scene.state.view === 2 ? views[scene.outsideView] + ' camera' : 'First person')
     if (counter.textContent !== elapsed) counter.textContent = elapsed
     title = e.name + ' · ' + pretty(d.code, d.target)
     hint = sta
@@ -2352,6 +2373,7 @@ function gameAction(a, b?) {
   if (a === 'eq' && (!dive.assist || dive.sta)) dive.equalize()
   if (a === 'fill') dive.chargeFill()
   if (a === 'view') setCamera()
+  if (a === 'firstView' && dive.phase !== 'protocol') setCamera(scene.state.view === 2 ? scene.outsideView : 2)
   if (a === 'rate') {
     const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
     simRate = rates[(rates.indexOf(simRate) + 1) % rates.length]
@@ -2374,7 +2396,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (!scene || dive.finished || modal === 'surfacePlan' || dive.changing) return
-  if (k === 'Space' && (e.target as Element).matches?.('.planButton:focus-visible, .quickDepth button:focus-visible')) return
+  if (k === 'Space' && (e.target as Element).matches?.('.planButton:focus-visible, .quickDepth button:focus-visible, .firstView:focus-visible')) return
   if (!paused && cameraControls?.key(e)) return
   if (k === 'KeyP' || k === 'Escape') {
     e.preventDefault()
@@ -2382,7 +2404,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (paused) return
-  if (['Space', 'KeyE', 'KeyQ', 'KeyT', 'KeyC', 'Digit1', 'Digit2', 'Digit3', 'KeyM'].includes(k)) e.preventDefault()
+  if (['Space', 'KeyE', 'KeyQ', 'KeyT', 'KeyC', 'KeyV', 'Digit1', 'Digit2', 'Digit3', 'KeyM'].includes(k)) e.preventDefault()
   if (dive.drift && ['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(k)) {
     e.preventDefault()
     input.keys.add(k)
@@ -2405,7 +2427,8 @@ document.addEventListener('keydown', (e) => {
   if (k === 'KeyR') gameAction('rest')
   if (k === 'KeyT') turnDive()
   if (k === 'KeyC') setCamera()
-  if (k === 'KeyB' && !dive.drift) setCamera(state.view === 3 ? scene.previousView || 0 : 3)
+  if (k === 'KeyV') gameAction('firstView')
+  if (k === 'KeyB' && !dive.drift) setCamera(scene.state.view === 3 ? scene.previousView || 0 : 3)
   if (k === 'KeyM') gameAction('audioGame')
   if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
 })
@@ -4135,8 +4158,8 @@ async function followLink() {
         selectSite(option.site)
         state.code = option.code
         state.target = option.target
-      } else if (option !== state.site) selectSite(option)
-      return start(page === 'float')
+      } else if ((option?.site ?? option) !== state.site) selectSite(option?.site ?? option)
+      return start(page === 'float', option?.firstPerson)
     }
     if (page === 'broadcast') return review(null, false, option, null, { broadcast: true })
     if (page === 'arch') return archTrip()

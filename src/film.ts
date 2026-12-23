@@ -190,7 +190,7 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0 }) {
+export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false }) {
   const kit = fresh()
   const avatar = eliteProfile(code)
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
@@ -207,7 +207,7 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, ea
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
     log = run()
   }
-  return { ...log, ascentPreview: true, delay, hold, early, preview: true, lighting: 'Daylight' }
+  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, preview: true, lighting: 'Daylight' }
 }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
@@ -409,7 +409,7 @@ export function playFilm(host, state, log, done, bindSound) {
     breath: log.breath,
     system: log.system,
   })
-  const viewMode = log.broadcast ? 3 : log.finishPreview && s.pool ? 1 : 0
+  const viewMode = log.broadcast ? 3 : log.firstPerson ? 2 : log.finishPreview && s.pool ? 1 : 0
   const copy = { ...state, lighting: log.lighting || state.lighting,
     headTorch: log.headTorch ?? (log.preview ? state.headTorch : true), view: viewMode }
   const study = log.study
@@ -444,11 +444,11 @@ export function playFilm(host, state, log, done, bindSound) {
     scene.formStudy = true
     scene.distance = s.pool ? .87 : 1.01
     scene.yaw = s.pool ? -.28 : s.code === 'FIM' ? .24 : -.15
-  } else if (log.ascentPreview) {
+  } else if (log.ascentPreview && !log.firstPerson) {
     // A steady near-side view shows the whole blade through the pivot.
     scene.yaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
     scene.distance = 1.01
-  } else if (log.preview && !log.finishPreview) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
+  } else if (log.preview && !log.finishPreview && !log.firstPerson) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div class="film"><div class="diveHead"><div><div class="label">' +
@@ -586,9 +586,8 @@ export function playFilm(host, state, log, done, bindSound) {
       scene.previousOrbit = cinematic
     }
     orbit(false)
-    copy.view = next
+    scene.switchView(next)
     reveal()
-    scene.reset()
   }
   function broadcast() {
     if (clip?.busy) {
@@ -616,6 +615,7 @@ export function playFilm(host, state, log, done, bindSound) {
       if (!e.repeat) toggle()
     }
     if (e.code === 'KeyC' && !e.repeat) view()
+    if (e.code === 'KeyV' && !e.repeat) view(copy.view === 2 ? scene.outsideView : 2)
     if (['ArrowLeft', 'ArrowRight'].includes(e.code)) {
       e.preventDefault()
       seek(now + (e.code === 'ArrowLeft' ? -1 : 1) * 2)
@@ -672,6 +672,7 @@ export function playFilm(host, state, log, done, bindSound) {
     canShoot: () => !clip?.busy,
     wake,
     onMove: () => {
+      if (copy.view === 2) return
       orbit(false)
       copy.view = 0
     },
@@ -721,6 +722,7 @@ export function playFilm(host, state, log, done, bindSound) {
       }
     }
     scene.time = now - start
+    if (running) cameraControls.settleGaze(dt)
     scene.render(0)
     showExposure(shade, s, copy.view, copy.motion)
     onAir()

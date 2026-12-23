@@ -15,14 +15,14 @@ import { cameraScene } from './camera-scene.ts'
 
 // Compare the rendered sightline to the original camera's right axis.
 // Azimuth signs vary between the orbit, mask and fin cameras.
-for (const mode of ['buoy', 'mask', 'descent', 'fin', 'pool', 'photo', 'look', 'swim photo']) {
+for (const mode of ['buoy', 'mask', 'mask descent', 'descent', 'fin', 'pool', 'photo', 'look', 'swim photo']) {
   for (const side of [-1, 1]) {
-    const w = cameraScene(mode === 'mask' ? 2 : 0)
+    const w = cameraScene(mode.startsWith('mask') ? 2 : 0)
     w.time = 4
     const d = w.dive = new Dive(mode === 'pool'
       ? { site: sites[4], code: 'DYN', target: 100 }
       : { site: sites[2], code: 'CWT', target: 40 })
-    if (mode === 'descent' || mode === 'fin')
+    if (mode.endsWith('descent') || mode === 'fin')
       Object.assign(d, { phase: 'down', t: 20, d: 15, best: 15 })
     w.followFin = mode === 'fin'
     w.render(0)
@@ -43,6 +43,20 @@ for (const mode of ['buoy', 'mask', 'descent', 'fin', 'pool', 'photo', 'look', '
     w.rotate(-60 * side, 0)
     w.render(0)
     assert(w.camera.getWorldDirection(V()).distanceTo(original) < .00001, mode + ' failed to recenter')
+    if (mode === 'mask descent') {
+      const eye = w.camera.position.clone()
+      w.rotate(side * 1200, 450)
+      w.render(0)
+      assert(w.camera.position.distanceTo(eye) < 1e-6 && !w.player.head.visible)
+      assert(w.camera.getWorldDirection(V()).dot(original) > .37)
+      for (let frame = 0; frame < 90; frame++) w.recenter(1 / 60)
+      w.render(0)
+      assert(w.camera.getWorldDirection(V()).distanceTo(original) < .003)
+      w.switchView(1)
+      w.switchView(2)
+      assert.equal(w.outsideView, 1)
+      assert.equal(w.yaw, 0)
+    }
   }
 }
 console.log('Left and right camera drags passed at the buoy, in the pool, underwater and in photos')

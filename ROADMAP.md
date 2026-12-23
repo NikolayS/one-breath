@@ -367,6 +367,12 @@ The [lanyard regression](qa/lanyard.ts) starts an elite game avatar at the 90 m 
 
 The final run passed all 70 suites in 140 seconds with the blade checks and the legacy replay case enabled. Type checking, a clean production rebuild, bundle comparison and the 115-asset offline check passed. The additional tests leave the deployed game and guide bundles unchanged.
 
+### 17:16 Pacific · Forward torch and first person
+
+The [torch](screenshots/hood-torch.jpg) sits lengthwise on the hood. Its lens and beam now turn together with the face. The old check expected the light to travel along the swimmer’s spine. The [new check](qa/head-torch.ts) measures the beam against the face and the barrel, checks the moving line to either side of eye level and follows the light onto the plate at pickup. The beam intersected the disc on all 344 sampled pickup frames across CWT, CWTB, FIM and CNF.
+
+Open [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first) or [the 80 m turn](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&view=first) in first person. A drag now pans the view from the eyes underwater. Let go to face forward again during play, or pause a replay to hold the angle. The [muted browser check](qa/replay-layout.ts) caught an overlap with the pulse display on short phones. All ten buoy layouts and six replay layouts passed after moving the control.
+
 ### Follow-up checks
 
 * Measure both camera paths on a physical iPhone, particularly the first crossing at Dean’s. Compare cold and warm runs.

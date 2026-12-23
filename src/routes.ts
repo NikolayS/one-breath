@@ -139,8 +139,15 @@ export function shopAddress(slot, brand, query) {
   return address('shop', slot) + (params.size ? '?' + params : '')
 }
 export function address(page, option) {
-  if (page === 'surface' && option?.code)
-    return '#surface-' + option.site + '?' + new URLSearchParams({ code: option.code, target: option.target })
+  if (page === 'surface' && (option?.code || option?.firstPerson)) {
+    const query = new URLSearchParams()
+    if (option.code) {
+      query.set('code', option.code)
+      query.set('target', option.target)
+    }
+    if (option.firstPerson) query.set('view', 'first')
+    return '#surface-' + option.site + '?' + query
+  }
   if (page === 'swim' && option?.subject != null)
     return '#swim-' + option.site + '?subject=' + option.subject
   if (page === 'ascent') {
@@ -149,6 +156,7 @@ export function address(page, option) {
     if (option.delay) query.set('delay', option.delay)
     if (option.hold) query.set('hold', option.hold)
     if (option.early) query.set('early', option.early)
+    if (option.firstPerson) query.set('view', 'first')
     return '#ascent?' + query
   }
   if (page === 'technique') return '#technique/' + option.toLowerCase().replace('×', 'x')
@@ -180,12 +188,15 @@ export function route(hash, current, sites) {
       return { page: 'swim', option: { site, subject: Number(subject) } }
     }
     if (/^surface-\d{1,3}$/.test(key)) {
-      params.set('site', key.slice(8))
+      const site = Number(key.slice(8))
+      const firstPerson = params.get('view') === 'first'
+      if (firstPerson && params.size === 1 && sites[site]) return { page: 'surface', option: { site, firstPerson } }
+      params.set('site', String(site))
       const setup = sharedSetup(params, sites)
       if (!setup || events[setup.option.code].pool) return null
       if (setup.previousTarget) return setup
-      const { site, code, target } = setup.option
-      return { page: 'surface', option: { site, code, target } }
+      const { code, target } = setup.option
+      return { page: 'surface', option: { site, code, target, ...(firstPerson ? { firstPerson } : {}) } }
     }
     if (key === 'setup') return sharedSetup(params, sites)
     if (key === 'ascent') {
@@ -202,7 +213,7 @@ export function route(hash, current, sites) {
       if (params.has('early') && (!Number.isInteger(early) || early < 4 || early > target - 2 || hold || delay))
         return null
       const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}),
-        ...(early ? { early } : {}) }
+        ...(early ? { early } : {}), ...(params.get('view') === 'first' ? { firstPerson: true } : {}) }
       return { page: 'ascent', option }
     }
     if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null

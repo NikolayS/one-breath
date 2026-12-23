@@ -72,7 +72,37 @@ try {
     await page.locator('#surfaceAt').click()
     await turn.click()
   }
+  const buoy = '#surface-0?code=CWT&target=80'
+  await page.goto(origin + '/?silent=1&buoy=1' + buoy + '&view=first')
+  const eyes = page.locator('[data-do="firstView"]')
+  await eyes.waitFor()
+  assert.equal(await eyes.textContent(), 'Track camera')
+  for (const [width, height] of [[320,568], [375,580], [375,635], [390,844], [430,932],
+    [568,320], [740,360], [844,390], [1366,768], [914,586]]) {
+    await page.setViewportSize({ width, height })
+    const blocker = await eyes.evaluate((button: HTMLButtonElement) => {
+      const b = button.getBoundingClientRect()
+      if (b.left < 0 || b.right > innerWidth || !button.contains(document.elementFromPoint(
+        b.left + b.width / 2, b.top + b.height / 2))) return 'not tappable'
+      for (const node of document.querySelectorAll('#vitals, #trainer, .diveHead, .command')) {
+        const r = node.getBoundingClientRect()
+        if (r.bottom > b.top && r.top < b.bottom && r.right > b.left && r.left < b.right)
+          return node.id || node.className
+      }
+      return ''
+    })
+    assert.equal(blocker, '', [width, height, 'first-person control', blocker].join(' '))
+  }
+  await eyes.tap()
+  assert.equal(new URL(page.url()).hash, buoy)
+  await page.keyboard.press('c')
+  await page.keyboard.press('v')
+  assert.equal(new URL(page.url()).hash, buoy + '&view=first')
+  assert.equal(await eyes.textContent(), 'Chase camera')
+  await page.keyboard.press('v')
+  assert.equal(await eyes.textContent(), 'First person')
   assert.deepEqual(errors, [])
+  console.log('Buoy camera · ten viewports, first-person link, touch, keyboard and return to Chase')
   console.log('Replay controls · six viewports, orbit and broadcast, quarter speed, turn, surface and pool midpoint')
 } finally {
   await browser.close()
