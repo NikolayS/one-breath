@@ -17,6 +17,23 @@ assert(hardPose.chest > easyPose.chest + .27)
 assert(hardPose.breathing > easyPose.breathing + .2)
 for (const finish of [easy, hard]) {
   const load = finishLoad(finish)
+  // Check a hurried signal, the usual timing and a long wait for
+  // the judge. A late blink should never freeze on the last frame.
+  for (const handOnly of [true, false]) for (const delay of [.9, 1.4, 6.1, 10]) {
+    const hand = 1.02 + delay
+    const answer = handOnly ? hand : hand + .51
+    let last = 0, peak = 0
+    for (let frame = 0; frame <= (answer + 1.31) * 120; frame++) {
+      const time = frame / 120
+      const { blink } = resurface(finish, time, handOnly ? Infinity : 1.02,
+        time >= hand ? hand : Infinity, handOnly ? 0 : Math.max(0, time - answer), handOnly)
+      assert(blink >= 0 && blink <= 1 && Math.abs(blink - last) < .17, 'abrupt eyelid movement')
+      if (time >= hand + .17 && time < answer + .73) assert.equal(blink, 0)
+      if (time > answer + .73) peak = Math.max(peak, blink)
+      last = blink
+    }
+    assert(peak > .99 && last === 0, 'eyes should reopen after the acknowledgement')
+  }
   for (let frame = 0; frame <= 20 * 30; frame++) {
     const t = frame / 30
     const pose = resurface(finish, t, 1.1, 2.6, Math.max(0, t - 3.4))
@@ -53,7 +70,9 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
       assert(sign.eyes>.15 && sign.breathing<noSign.breathing*.5)
       assert.deepEqual(poseAt(1.99).finish,lift)
     }
-    assert(poseAt(movie.end - movie.finish).finish.acknowledged >= 1)
+    const final = poseAt(movie.end - movie.finish).finish
+    assert(final.acknowledged >= 1)
+    assert.equal(final.blink, 0)
     assert.deepEqual(poseAt(.51).finish, first.finish)
     for (const [width, height] of [[320, 568], [390, 800], [1280, 720]]) {
       scene.w = scene.host.clientWidth = width

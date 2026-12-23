@@ -4,6 +4,16 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · The moment the mask comes off
+
+Watch the swimmer’s eyes as the mask clears. The lids meet in a curve, the cheeks lift into a brief squint and the gaze settles on the judge. After the reply, the mouth relaxes and the eyes reopen before the replay stops. The face now shades the moving lids separately from the eyes painted into the original skin texture.
+
+| [Mask clears · 167.10 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.1&pause=1) | [Hand signal · 168.22 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [Spoken reply · 169.86 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.86&pause=1) |
+| --- | --- | --- |
+| ![Closed lids as the mask lifts away](screenshots/surface-blink.jpg) | ![OK sign with both safety divers visible](screenshots/surface-judge.jpg) | ![The jaw opens for the final vowel](screenshots/surface-voice.jpg) |
+
+These are game frames from the 80 m Dean’s Blue Hole demo on High, with the controls hidden. The outer images are close-ups. The [finish test](qa/finish.ts) checks eyelid motion at 120 Hz across quick and delayed signals, two effort levels and both rule sets. A blind review preferred the new eyelids and caught a triangular shadow that still showed through one intermediate version. The final eye edges still look sharp at full zoom, and the distant beach has a dark strip along the water.
+
 ## 23 December · Free immersion, from grip to glide
 
 Watch the wrist as the line straightens. The thumb rolls in before the catch, the shoulder passes outside the bend in the line and the hand opens before returning to the thigh. The knees relax at slightly different times as the hips roll. A wider angle on ascent keeps the tag hand in view, and the socks pick up a little light from above.

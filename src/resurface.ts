@@ -26,7 +26,12 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   const chest = start * (.19 + .13 * strain + (.30 + .24 * strain) * recovery)
   const maskClear = time - mask
   const blinkAt = (t: number) => ramp(t, -.074, .005) * (1 - ramp(t, .036, .179))
-  const blink = Math.max(blinkAt(maskClear - .73), strain * blinkAt(maskClear - 1.06))
+  const acknowledged = handOnly ? Math.max(0, time - hand) : voice
+  // A blink as the lenses clear, then a second, shallower squeeze in
+  // bright light. Leave the gaze steady for the actual OK signal.
+  const waiting = 1 - ramp(time - hand, 0, .16)
+  const blink = Math.max(blinkAt(maskClear - .73), waiting * strain * blinkAt(maskClear - 1.06),
+    blinkAt(acknowledged - .84 - .10 * load), waiting * blinkAt(maskClear - 6.3 + .54 * load))
   // A hurried signal or an early mask lift shortens the look to the side.
   const attend = 1.56 + .41 * load
   const handAge = time - hand
@@ -51,7 +56,6 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   const nod = (.043 + .083 * strain) * Math.sin(rhythm - .83) * Math.exp(-time / 4) *
     start * (1 - .91 * handling) * settle
   const lean = start * (.019 + .05 * strain) * Math.sin(rhythm - .47) * (1 - .73 * handling)
-  const acknowledged = handOnly ? Math.max(0, handAge) : voice
   const release = ramp(acknowledged, .62, 1.04) * (1 - .4 * strain)
   return { load, strain, drainage, breathing, chest, blink, eyes, eyeDrop, squint, glance, nod, lean, release, acknowledged }
 }
