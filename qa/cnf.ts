@@ -4,7 +4,8 @@ import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { strokeControl } from '../src/glide.ts'
 import { strokeSound } from '../src/sound.ts'
-import { Film, inspect } from '../src/film.ts'
+import { Film, inspect, ascentDemo, timeline } from '../src/film.ts'
+import { V } from '../src/ocean.ts'
 
 function atPlate() {
   const d = new Dive({ site: sites[0], code: 'CNF', target: 35 })
@@ -24,6 +25,7 @@ for (const hz of [30, 60, 90, 120]) {
   const control = strokeControl(d)
   control.press(d)
   const beats = new Set()
+  let openingRoll = 0, turnout = 0, closingAngle = 0
   let extension = 0, pull = 0, close = 0, fold = 0, wide = 0, reach = 0, coast = 0
   for (let i = 1; i <= hz * 6; i++) {
     control.tick(d, 1 / hz, false)
@@ -34,11 +36,15 @@ for (const hz of [30, 60, 90, 120]) {
     scene.render(0)
     const f = d.cycle - 6
     const feet = legs[0].c.distanceTo(legs[1].c)
+    // Measure the feet, not just the ankle centres. Rotating a folded
+    // leg around the body axis used to leave both toes facing inward.
+    const roll = Math.min(...legs.map(leg => leg.side * (leg.toes.to.x - leg.c.x)))
     if (i / hz < .57) assert(d.v === 0 && d.d === d.target, 'Unsupported rise during the tuck')
     if (Math.abs(i / hz - 1.13) <= .016) assert(d.v < -.4, 'No transfer into the opening kick')
     if (i / hz < 1.53) {
       assert(f <= 0, 'Arms pulled through the turn')
       extension = Math.max(extension, feet)
+      openingRoll = Math.max(openingRoll, roll)
       continue
     }
     if (f > .06 && f < .32) {
@@ -46,6 +52,7 @@ for (const hz of [30, 60, 90, 120]) {
       reach = Math.max(reach, arms[0].c.distanceTo(arms[1].c))
     }
     if (f > .52 && f < .7) {
+      turnout = Math.max(turnout, roll)
       fold = Math.max(fold, legs[0].c.y)
       wide = Math.max(wide, feet)
       assert(legs[0].b.distanceTo(legs[1].b) < .5, 'Knees flared as wide as the feet')
@@ -53,17 +60,62 @@ for (const hz of [30, 60, 90, 120]) {
     if (f > .69 && f < .81) close = Math.max(close, -d.v)
     if (f > .87) {
       assert(feet < .2 && arms.every(a => a.c.y > 1), 'Glide lost the streamline')
+      for (const leg of legs) {
+        const foot = leg.toes.to.clone().sub(leg.c)
+        closingAngle = Math.max(closingAngle, leg.c.clone().sub(leg.b).angleTo(foot))
+      }
       if (coast) assert(-d.v < coast, 'Extra thrust after the feet closed')
       coast = -d.v
     }
   }
   assert(extension > .65 && fold > -.48 && wide > .78 && reach > .76)
+  assert(openingRoll > .105 && turnout > .12, 'Toes missed the outward sweep')
+  assert(closingAngle < .2, 'Feet stayed flexed in the glide')
   assert(pull > 1.1 && close > 1.2 && coast > 0 && coast < .85)
   assert(d.settled && d.cycle === 7, 'A single tap must park after one complete stroke')
   assert.deepEqual([...beats], [11, 12, 13], 'Expect only the opening kick, pull and closing kick')
   distances.push(35 - d.d)
 }
 assert(Math.max(...distances) - Math.min(...distances) < .03)
+
+// The first sweep on a narrow phone used to place the near hand on
+// the mask. Check the whole forearm and the projected span of the hands.
+const log = ascentDemo({ code: 'CNF', site: 2, target: 25, system: 'AIDA' })
+const movie = timeline(log)
+const track = cameraScene(0, log.kit)
+const athlete = track.player
+const replay = track.dive = new Dive({ code: 'CNF', site: sites[2], target: 25, perks: log.kit })
+track.w = track.host.clientWidth = 390
+track.h = track.host.clientHeight = 764
+track.camera.aspect = track.w / track.h
+track.camera.updateProjectionMatrix()
+const pixel = p => athlete.root.localToWorld(p.clone()).project(track.camera).multiply(V(195,382,0))
+let maskGap = Infinity, span = 0, samples = 0
+const turn = log.film.find(row => row[9] > 0)[9] / 100
+for (let i = 0; i <= 90; i++) {
+  const t = turn + 1.55 + i / 90
+  movie.sample(replay, t)
+  if (replay.cycle % 1 < .075 || replay.cycle % 1 > .275) continue
+  track.time = t - movie.start
+  track.render(0)
+  track.camera.updateMatrixWorld()
+  const mask = pixel(athlete.root.worldToLocal(athlete.head.localToWorld(V(0,.1,.04))))
+  const tips = athlete.arms.map(arm => {
+    const tip = pixel(arm.fingers[2].at(-1).to)
+    const wrist = pixel(arm.c)
+    for (const end of [pixel(arm.b),tip]) {
+      const axis = end.clone().sub(wrist)
+      const along = mask.clone().sub(wrist).dot(axis) / Math.max(1e-6, axis.lengthSq())
+      const nearest = wrist.clone().addScaledVector(axis, Math.max(0, Math.min(1, along)))
+      maskGap = Math.min(maskGap, nearest.distanceTo(mask))
+    }
+    return tip
+  })
+  span = Math.max(span, tips[0].distanceTo(tips[1]))
+  samples++
+}
+console.log('Angelita first CNF catch on a 390 × 764 canvas', { samples, maskGap, span })
+assert(samples > 30 && maskGap > 26 && span > 140, 'Arm covers the mask or foreshortens the catch')
 
 // A short freefall correction starts at the heels. Test the rendered
 // joints against a second run sampled in reverse from the compact film.

@@ -156,13 +156,13 @@ for (const fin of gear.filter(g => g.s === 1)) {
   // Follow the regular phone camera through the approach to Dahab's
   // arch and the first high-load kick off the plate. During the actual
   // pivot the athlete changes sides, so check only physical clearance.
-  if (variant === 4) for (const target of [55, 60]) {
+  if (variant === 4) for (const target of [55, 60, 80]) {
     const dive = w.dive = new Dive({ code: 'CWT', site: sites[1], target })
     const movie = timeline(demo('CWT', 1, target))
     for (let i = 0; i < movie.finish * 30; i++) {
       const t = i / 30
       movie.sample(dive, t)
-      if (dive.d < target - 5) continue
+      if (dive.d < 34) continue
       w.time = t - movie.start
       check(w, dive.phase === 'down' || (dive.up && t - dive.turnAt > 1.35))
     }

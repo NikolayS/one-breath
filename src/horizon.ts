@@ -11,6 +11,8 @@ import { dahabShore } from './reef-light.ts'
 
 import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
+import { drainCount } from './drainage.ts'
+import { lensFilm } from './lens-film.ts'
 export { displacement as pacificSwell }
 
 // Position of each shoreline in its 4-row panoramic atlas. The four strips
@@ -426,8 +428,13 @@ uniform vec3 eye,tint,channel;
 uniform vec2 escort;
 uniform vec3 pilotAt;
 uniform vec4 wash;
+#ifdef SAND_SHELF
+uniform vec4 beach;
+#endif
 uniform float beachPhase;
 uniform vec3 handL,handR;
+uniform float draining;
+uniform vec4 drips[${drainCount}];
 uniform vec4 swimming;
 uniform vec4 wakes[${wakeCount}];
 uniform float swimTime;
@@ -460,7 +467,9 @@ vec3 air(vec2 uv,vec3 ray,float range){
 vec2 wake(vec2 spot,vec3 hand){
  vec2 d=spot-hand.xz;
  float r=length(d);
- return d/(r+.018)*(.145*cos(61.*r-9.2*t)*exp(-6.1*r-12.*abs(hand.y)));
+ float sweep=sin(34.*d.x+22.*d.y+3.1*t);
+ float band=cos(68.*r-9.2*t+.67*sweep)+.36*sin(111.*r-13.1*t);
+ return d/(r+.018)*(.194*band*exp(-6.1*r-12.*abs(hand.y)));
 }
 // At water level the critical reflection is nearly horizontal. The
 // submerged part of the colour buffer already holds the float and the
@@ -574,7 +583,7 @@ void main(){
    float ring=exp(-abs(d-life*.35)*66.)*(1.-life);
    slope+=.21*forecast.y*ring*dx/(.001+d);
  }
- float occlusion=0., bleed=0., crest=0.;
+ float occlusion=0., bleed=0., crest=0., contactWave=0.;
  if(dist<6.){
    vec2 here=spot.xz;
    float nearFade=1.-smoothstep(4.1,6.,dist);
@@ -582,6 +591,16 @@ void main(){
    float a=length((here-origin-vec2(.026,.037))*vec2(.76,1.));
    float b=length(here-escort);
    occlusion=.40*bodyNear*(1.-smoothstep(.126,.391,a))+.28*escortNear*(1.-smoothstep(.121,.343,b));
+   // A breathing swimmer displaces water even between strokes. Crests
+   // spread out from each chest and break up its own reflection.
+   vec2 body=here-origin, guard=here-escort;
+   float chest=bodyNear*(1.-smoothstep(.13,.65,a));
+   float second=escortNear*(1.-smoothstep(.14,.52,b));
+   float wavelet=wave.x*48.;
+   contactWave=max(chest,second)*nearFade;
+   slope+=nearFade*(body/(a+.03)*chest*.046*sin(a*67.-4.6*t+wavelet)
+     +guard/(b+.03)*second*.039*sin(b*58.-4.1*t+wavelet));
+   occlusion+=.16*contactWave;
    if(pilotAt.z>.01) {
      vec2 r=here-pilotAt.xy;
      float span=length(r);
@@ -589,6 +608,19 @@ void main(){
      slope+=r/(span+.02)*pilotAt.z*.018*sin(44.*span-4.3*t)*exp(-3.5*span);
    }
    slope+=(wake(here,handL)+wake(here,handR))*nearFade;
+   if(draining>.5 && a<.93){
+     // A short capillary wave runs out from each impact. Displace
+     // reflected features, without painting a white circle on the sea.
+     for(int i=0;i<${drainCount};i++){
+       vec2 delta=here-drips[i].xy;
+       float r=length(delta), age=drips[i].z;
+       float front=r-.012-age*.42;
+       float energy=drips[i].w*(1.-smoothstep(.04,.38,age));
+       float ripple=energy*exp(-72.*abs(front))*cos(front*245.);
+       slope+=.176*nearFade*ripple*delta/(.004+r);
+       crest+=.085*max(0.,ripple);
+     }
+   }
    if(swimming.z>.002){
      // Shoulder bow wave curls out on each side and decays behind the
      // fins. Travel in metres keeps the ripples in the water on a glide.
@@ -697,26 +729,47 @@ void main(){
  seaGlare*=1.-.78*dusk;
  vec3 reflected=seaGlare*vec3(.69,.82,.86);
  if(returnAngle>-.093){
-   vec3 sky=waterSky(forestRay(spot,bounce),rough+(.87-.49*sinai)*footprint);
-   sky=mix(sky,seaGlare,.39*smoothstep(5.,26.,dist));
+   // Keep silhouettes on sheltered coasts. At this angle an extra
+   // mip level can blur a whole row of beach houses into the sky.
+   float sheltered=wash.w>.001 ? 1.-smoothstep(.16,.76,swellExposure) : 0.;
+   float blur=mix(.87-.49*sinai,.19,sheltered);
+   vec3 sky=waterSky(forestRay(spot,bounce),rough+blur*footprint);
+   sky=mix(sky,seaGlare,(.39-.21*sheltered)*smoothstep(5.,26.,dist));
    reflected=mix(reflected,sky,smoothstep(-.093,.044,returnAngle));
  }
  if(mirrorOn>0.){
    vec4 projected=mirrorView*vec4(spot,1.);
    vec2 uv=.5+.5*projected.xy/projected.w;
-   uv+=slope*vec2(.24,.34)*min(1.,dist);
+   uv+=slope*vec2(.31,.43)*min(1.,dist)*(.98+.28*contactWave);
    if(min(uv.x,uv.y)>0.&&max(uv.x,uv.y)<1.){
      vec4 creature=texture2D(reflection,uv);
-     reflected=mix(reflected,creature.rgb,creature.a);
+     // A planar reflection is sharp at contact. Farther across a wave
+     // successive ripples show more of the sky between partial images.
+     float coherence=.34+.49*max(contactWave,bleed)+.15*occlusion;
+     if(wash.w>.001)coherence+=.39*smoothstep(.35,.96,dist/wash.x);
+     reflected=mix(reflected,creature.rgb,creature.a*min(1.,coherence));
    }
  }
  float facing=clamp(dot(-ray,normal),0.,1.);
  float fresnel=.019+.981*pow(1.-facing,5.);
  float thickness=max(.0,along-dist);
- vec2 warp=slope*vec2(.183,.215)*clamp(thickness*4.,.09,1.)/max(1.,dist*.7);
+ // The first few centimetres of immersion bend the image only a
+ // little. Let the distortion build down the arm towards the elbow.
+ vec2 warp=slope*vec2(.155,.182)*clamp(thickness*2.4,.035,1.)/max(1.,dist*.7);
  vec2 rf=clamp(at+warp*(1.-rim),.001,.999);
  float behind=linearZ(rf);
- if(behind*rayLength<dist){rf=at;behind=sceneZ;}
+ // A background ray starts with a full water column. If the tap
+ // landed on a wrist just under the surface, that long displacement
+ // projects a sharp duplicate of the sleeve into the clear water.
+ // Refract along the shorter path at the silhouette instead.
+ if(dist<1.45 && sceneZ>behind+.30 && behind*rayLength<dist+.41){
+   float partial=clamp((behind*rayLength-dist)*2.4,.035,1.);
+   rf=clamp(at+warp*(1.-rim)*partial,.001,.999);
+   behind=linearZ(rf);
+ }
+ // At a silhouette the refracted tap can miss the arm completely. Do
+ // not replace a short underwater path with the far clip plane.
+ if(behind*rayLength<dist || (thickness<1.55 && behind>sceneZ+.6)){rf=at;behind=sceneZ;}
  float water=max(0.,behind*rayLength-dist);
  vec3 through=texture2D(colorImage,rf).rgb;
  vec3 transmitted=through;
@@ -733,7 +786,10 @@ void main(){
    sea*=1.-.21*smoothstep(shoreRadius-2.65,shoreRadius+.1,length(spot.xz));
  } else sea=mix(sea,waterSky(vec3(ray.x,-.023,ray.z),1.12),.25);
  sea*=1.-.71*dusk;
- transmitted=mix(transmitted*vec3(.72,.94,.98),sea,1.-exp(-water*2.63));
+ // Resolve the close submerged body before veiling the deeper scene.
+ // At grazing angles the straight camera ray overestimates water depth.
+ float throughWater=water*mix(1.29,2.63,smoothstep(.0,1.,-ray.y));
+ transmitted=mix(transmitted*vec3(.66,.91,.98),sea,1.-exp(-throughWater));
  transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));
  float opticalSun=clamp(dot(bounce,normalize(vec3(-.62,.49,-.62))),.0,1.);
  // Separate sun glitter from broad sky reflection. Break up the path
@@ -747,10 +803,17 @@ void main(){
  }
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
- vec3 c=mix(transmitted,reflected,clamp(fresnel+.022,0.,.99));
+ vec3 c=mix(transmitted,reflected,fresnel);
+ // Pin a hairline of reflected sky to the actual depth intersection,
+ // including the fingers and mask. Nothing glows in the open water.
+ float contactDepth=thickness*max(.12,-ray.y);
+ float film=1.-smoothstep(.0008,.0045,contactDepth);
+ float ring=1.-smoothstep(.004,.018,contactDepth);
+ c*=1.-.26*ring;
+ c+=film*(.17+.58*fresnel)*seaGlare*(.76+.24*sin(108.*spot.x+97.*spot.z+5.*t));
  // A foamy edge is part of the water surface. Integrate it over the
  // footprint of a pixel at grazing angles, without a second depth edge.
- if(wash.w>.001 && dist>9. && abs(length(spot.xz)-wash.x)<wash.x*.22+5.){
+ if(wash.w>.001 && dist>6. && abs(length(spot.xz)-wash.x)<wash.x*.22+17.){
    float a=atan(spot.x,-spot.z)-wash.y;
    a=atan(sin(a),cos(a));
    float bank=wash.x*(.94+.046*sin(a*6.75+beachPhase)+.019*cos(a*26.3));
@@ -761,6 +824,21 @@ void main(){
    float broken=.58+.42*sin(spot.x*.75-.6*spot.z+t*.74);
    float surf=(1.-smoothstep(.0,span+pixel,abs(run)))*span/(span+pixel);
    float coverage=surf*broken*wash.w*smoothstep(.0,.24,wash.z-abs(a));
+   #ifdef SAND_SHELF
+   // The submerged shelf returns more light through the gaps in the
+   // reflected coast. Use the same bearings and edge as the 3D bank.
+   float sand=smoothstep(beach.x-.121,beach.x+.087,a)*(1.-smoothstep(beach.y-.088,beach.y+.12,a));
+   float spread=(bank-length(spot.xz))/beach.z;
+   if(sand>0. && abs(spread)<1.22){
+     float shoal=(1.-smoothstep(.19,1.16,abs(spread)))*sand;
+     float facets=textureLod(windField,spot.xz*.036+vec2(.012,-.014)*t,2.).r;
+     float glimmer=clamp(.52+3.*slope.y+.57*(facets-.5),0.,1.);
+     vec3 shallows=mix(vec3(.075,.51,.58),vec3(.65,.91,.875),glimmer);
+     shallows*=1.-.8*dusk-.19*forecast.x;
+     c=mix(c,shallows,beach.w*shoal*(.67+.33*glimmer)*smoothstep(6.,12.,dist));
+     coverage+=.17*shoal*surf*surge;
+   }
+   #endif
    c=mix(c,vec3(.78,.88,.89)*(1.-.8*dusk),coverage);
  }
  if(rim>0.)c=mix(c,through*vec3(.63,.85,.91),.68*rim*(1.-smoothstep(3.8,6.5,along)));
@@ -780,10 +858,36 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }`
 
-// Only while the lens is crossing or above the waterline. Read the opaque depth for refraction,
-// and reflect just the two swimmers, rig and float into a smaller target.
-// Below water the normal scene goes straight to the back buffer.
+// Keep the same colour target across the waterline on slower devices.
+// Blend along diagonal edges only. Straight lines and low contrast detail
+// (plankton, seams, caustics) should keep their original pixel values.
+const edgeResolve = `
+  uniform sampler2D image;
+  float luma(vec3 c) { return dot(c,vec3(.25,.625,.125)); }
+  void main(){
+    vec2 d=1./vec2(textureSize(image,0));
+    vec2 p=gl_FragCoord.xy*d;
+    vec3 c=texture(image,p).rgb;
+    float y=luma(c);
+    float l=luma(texture(image,p-vec2(d.x,0.)).rgb);
+    float r=luma(texture(image,p+vec2(d.x,0.)).rgb);
+    float b=luma(texture(image,p-vec2(0.,d.y)).rgb);
+    float t=luma(texture(image,p+vec2(0.,d.y)).rgb);
+    vec2 along=vec2(t-b,l-r);
+    float strength=min(abs(along.x),abs(along.y));
+    if(strength>max(.026,y*.1)){
+      vec2 offset=.72*d*normalize(along);
+      vec3 pair=textureLod(image,p-offset,0.).rgb+textureLod(image,p+offset,0.).rgb;
+      c=mix(c,.5*pair,.82*smoothstep(.026,.10,strength));
+    }
+    gl_FragColor=vec4(c,1.);
+  }
+`
+
+// At the waterline read opaque depth for refraction, and reflect just
+// the swimmers, rig and float into a smaller target.
 export class Horizon {
+  private readonly elbow = V()
   declare onLoad?: () => void
   declare image: T.Texture
   declare outlook: T.Texture
@@ -801,6 +905,10 @@ export class Horizon {
   declare shelf: ShelfLight
   declare sheet: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare skySheet: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
+  declare resolve?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
+  private readonly glass?: ReturnType<typeof lensFilm>
+  private readonly cords: { tube: T.Mesh, solid: T.ShaderMaterial, fine: T.ShaderMaterial }[] = []
+  private readonly frameHeight = { value: 1 }
   declare skyEye: T.Vector4
   declare skyTravel: T.Vector4
   declare dry: boolean
@@ -865,6 +973,10 @@ export class Horizon {
       nearShore: row(front),
       farShore: row(back),
     }
+    if (id === 0 && world.coastline) {
+      const { coast, loaded, nearShore } = this.texture
+      Object.assign(world.coastline.material.uniforms, { coast, loaded, nearShore })
+    }
     // These flags never change at a site. Let the driver remove the
     // unrelated coasts from every copy of the sky, including the reef
     // and the mask. Light, weather and texture readiness stay live.
@@ -921,9 +1033,12 @@ export class Horizon {
       escort: { value: new T.Vector2() },
       pilotAt: { value: V() },
       wash: { value: world.coastline?.userData.wash ?? new T.Vector4(0,0,0,0) },
+      beach: { value: world.coastline?.userData.beach },
       beachPhase: { value: world.coastline?.userData.phase ?? 0 },
       handL: { value: V() },
       handR: { value: V() },
+      draining: { value: 0 },
+      drips: { value: Array.from({length:drainCount},()=>new T.Vector4(0,0,0,0)) },
       swimming: { value: new T.Vector4() },
       wakes: { value: new Float32Array(wakeCount * 4) },
       swimTime: { value: 0 },
@@ -988,7 +1103,7 @@ export class Horizon {
       new T.PlaneGeometry(2, 2),
       new T.ShaderMaterial({
         uniforms: unis,
-        defines: { ...coast },
+        defines: { ...coast, SAND_SHELF: !!world.coastline?.userData.beach },
         vertexShader: vert,
         fragmentShader: frag,
         depthTest: false,
@@ -997,6 +1112,33 @@ export class Horizon {
     )
     this.sheet.frustumCulled = false
     this.scene.add(this.sheet)
+    if (world.player?.heldMask) {
+      this.glass = lensFilm(world.player.heldMask, unis.distances)
+      if (this.glass) this.scene.add(this.glass.film)
+    }
+    if (world.state?.quality && world.state.quality !== 'High' && !world.swimmer) {
+      this.resolve = new T.Mesh(this.sheet.geometry, new T.ShaderMaterial({
+        uniforms: { image: { value: this.cols.texture } },
+        vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
+        fragmentShader: edgeResolve,
+        depthTest: false, depthWrite: false,
+      }))
+      this.resolve.frustumCulled = false
+      // The pod's solid material is also shared by its housing. Only
+      // the two thin wires need coverage on the single-sample target.
+      for (const tube of [world.cord, world.drone?.cord]) {
+        if (!tube) continue
+        const solid = tube.material
+        const fine = new T.ShaderMaterial({
+          uniforms: { ...solid.uniforms, frameHeight: this.frameHeight,
+            cordRadius: { value: tube.geometry.parameters.radiusTop } },
+          defines: { ...solid.defines, FINE_CORD: 1 },
+          vertexShader: solid.vertexShader, fragmentShader: solid.fragmentShader,
+          transparent: true, depthWrite: false,
+        })
+        this.cords.push({tube, solid, fine})
+      }
+    }
     this.skySheet = new T.Mesh(this.sheet.geometry, new T.ShaderMaterial({
       defines: { ...coast },
       uniforms: { ...this.texture, t: u.t, dusk: u.dusk },
@@ -1016,10 +1158,14 @@ export class Horizon {
   primeWater(world) {
     const { renderer: r, scene, camera } = world
     const eye = camera.clone()
-    // Include the first printed depth flag, even on a narrow phone.
+    // The first-person up vector follows the athlete and can roll the
+    // warm-up frustum away from the line. Use the same upright, downward
+    // view for every camera. Include the tags and deep cenote bank.
     const origin = world.player.root.position
     eye.position.set(origin.x, -.65, origin.z + 3.6)
-    eye.lookAt(origin.x, -1, origin.z)
+    eye.up.set(0, 1, 0)
+    eye.zoom = 1
+    eye.lookAt(origin.x, -3.4, origin.z)
     eye.fov = 116
     eye.aspect = 1.4
     eye.updateProjectionMatrix()
@@ -1029,9 +1175,12 @@ export class Horizon {
       this.shelf?.render(world, false)
       r.setRenderTarget(null)
       r.setViewport(0, 0, 3, 3)
-      r.render(scene, eye)
-      r.setRenderTarget(this.cols)
-      r.render(scene, eye)
+      if (!this.resolve || world.state.quality === 'Auto') r.render(scene, eye)
+      this.renderColor(world, eye)
+      if (this.resolve) {
+        r.setRenderTarget(null)
+        r.render(this.resolve, this.ortho)
+      }
     } finally {
       r.setViewport(viewport)
       r.setRenderTarget(target)
@@ -1090,15 +1239,37 @@ export class Horizon {
     if (w + Math.hypot(a, b) < -.0015) this.reflect = false
     return true
   }
+  useResolve(world) {
+    return !!this.resolve && !world.capturing &&
+      (world.state.quality !== 'Auto' || world.budget.scale < 1)
+  }
+  private renderColor(world, eye: T.Camera) {
+    const { renderer: r, scene } = world
+    const target = r.getRenderTarget()
+    this.frameHeight.value = r.domElement.height
+    try {
+      for (const cord of this.cords) cord.tube.material = cord.fine
+      r.setRenderTarget(this.cols)
+      r.render(scene, eye)
+    } finally {
+      for (const cord of this.cords) cord.tube.material = cord.solid
+      r.setRenderTarget(target)
+    }
+  }
+  submerged(world) {
+    const { renderer: r, camera } = world
+    const { width, height } = r.domElement
+    this.cols.setSize(width, height)
+    this.renderColor(world, camera)
+    r.render(this.resolve, this.ortho)
+  }
   render(world) {
     const { renderer: r, scene, camera: c, sea, player } = world
     const u = this.uniforms
     const w = r.domElement.width,
       h = r.domElement.height
-    if (this.cols.width !== w || this.cols.height !== h) {
-      this.cols.setSize(w, h)
-      this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
-    }
+    this.cols.setSize(w, h)
+    this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
     const nearby = (actor) =>
       actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
     const escort = world.safety || world.rival
@@ -1114,8 +1285,21 @@ export class Horizon {
     u.escortNear.value = nearby(escort)
     const pilot = world.deepSafety?.diver
     if (pilot) u.pilotAt.value.set(pilot.root.position.x,pilot.root.position.z,nearby(pilot))
-    player.arms[0].end.getWorldPosition(u.handL.value)
-    player.arms[1].end.getWorldPosition(u.handR.value)
+    u.draining.value = u.drips.value.some((ring:T.Vector4)=>ring.w>0) ? 1 : 0
+    const water = player.suit.uniforms.waterY.value
+    for (let i=0; i<2; i++) {
+      const arm = player.arms[i]
+      const hand = i ? u.handR.value : u.handL.value
+      arm.end.getWorldPosition(hand)
+      // A raised hand leaves the forearm cutting the surface. Follow
+      // the submerged section on the way up and back down.
+      if (hand.y>water) {
+        const elbow = this.elbow.copy(arm.mid.pos).applyMatrix4(player.root.matrixWorld)
+        const crossing = (hand.y-water)/Math.max(.001,hand.y-elbow.y)
+        hand.lerp(elbow,Math.min(1,crossing)*T.MathUtils.smoothstep(hand.y-water,0,.04))
+      }
+      hand.y -= water
+    }
     if (world.impact) u.contact.value.copy(world.impact)
     // During a split-level shot the submerged part of the dome still
     // needs a water ceiling. Otherwise the whole float and the safety
@@ -1164,7 +1348,12 @@ export class Horizon {
       r.setClearColor(0, 1)
     }
     r.setRenderTarget(this.cols)
-    r.render(scene, c)
+    this.glass?.prepare(c)
+    try {
+      r.render(scene, c)
+    } finally {
+      this.glass?.restore()
+    }
     r.setRenderTarget(null)
     r.render(this.scene, this.ortho)
     u.lensPlane.value.w = -1
@@ -1179,6 +1368,9 @@ export class Horizon {
     this.canopy?.dispose()
     this.windField?.dispose()
     this.skySheet.material.dispose()
+    this.glass?.dispose()
+    this.resolve?.material.dispose()
+    for (const cord of this.cords) cord.fine.dispose()
     this.sky.dispose()
     this.mirror.dispose()
     this.cols.dispose()

@@ -1,9 +1,27 @@
 import * as T from 'three'
 import type { DiveLine } from './dive-line.ts'
-import { V, mesh } from './ocean.ts'
+import { V, mesh, group, cyl, connect } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { clipRadius, stopOffset, cableSpan } from './tether.ts'
 import { floatCover, trainingTube } from './float-fit.ts'
+
+// The carabiner turns around the rope. Keep the narrow end on the
+// cable's actual contact point, with more clearance at the wide basket.
+export function carabiner(parent: T.Object3D, steel: T.Material, lock: T.Material) {
+  const slider = group(parent)
+  const frame = group(slider)
+  frame.rotation.x = Math.PI * .39
+  const start = V(-.028, -.035), end = V(.026, -.02)
+  const path = new T.CatmullRomCurve3([
+    V(clipRadius, 0), V(.031, .019), V(-.027, .032),
+    V(-.05, .023), V(-.056, 0), V(-.05, -.024), start,
+    start.clone().lerp(end, .5), end, V(.038, -.013),
+  ], true)
+  mesh(frame, new T.TubeGeometry(path, 32, .006, 8, true), steel)
+  connect(cyl(frame, lock, 0, 0, 0, .010, 1, .009, 12),
+    start.clone().lerp(end, .17), start.clone().lerp(end, .83))
+  return slider
+}
 
 // Resolve the upright cuff against the length available below the stopper.
 // Remove the last few centimetres of idle bob before camera tracking.

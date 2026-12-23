@@ -4,7 +4,7 @@ import { Group, Quaternion } from 'three'
 import { markerStrip } from '../src/tags.ts'
 import { V } from '../src/ocean.ts'
 import { ascentDemo, demo, timeline } from '../src/film.ts'
-import { Dive, events } from '../src/engine.ts'
+import { Dive, events, smooth } from '../src/engine.ts'
 import { strokePose } from '../src/diver.ts'
 import { FLUID } from '../src/eyewear.ts'
 import { sites } from '../src/world.ts'
@@ -55,8 +55,11 @@ for (const [code, event] of Object.entries(events)) {
       nearestMarker = Math.min(gap, nearestMarker)
       assert(gap > .055, id + ' depth marker across the lens')
     }
+    const pose = strokePose(d, 0, scene.time)
+    const eye = smooth((pose.eq - .28) / .54)
+    const socket = V(-(pose.pinchSide || 1) * .027 * eye, .096 + .008 * eye, .155 + .033 * eye)
     assert(
-      cam.position.distanceTo(actor.head.localToWorld(V(0, 0.096, 0.155))) < 0.0001,
+      cam.position.distanceTo(actor.head.localToWorld(socket)) < 0.0001,
       id + ' detached camera',
     )
     if (i > 0) {
@@ -159,10 +162,45 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
 }
 console.log('Relaxed gaze, portrait framing, deliberate glance, plate and seek verified')
 
+// A palm used to pass directly across both eyes at 3.67 s. Check the
+// approach and the release as well as the moment of full contact.
+{
+  const log = ascentDemo({ code: 'CWT', site: 1, target: 80, system: 'AIDA' })
+  const rig = cameraScene(2, log.kit)
+  const d = rig.dive = new Dive({ site: sites[1], target: 80, code: 'CWT', perks: log.kit })
+  const movie = timeline(log)
+  const arm = rig.player.arms[1]
+  const point = V()
+  const view = (start, end, amount) => {
+    point.lerpVectors(start, end, amount)
+    return rig.player.root.localToWorld(point).applyMatrix4(rig.camera.matrixWorldInverse)
+  }
+  let closed = 0
+  for (let i = 144; i <= 1400; i++) {
+    const t = i / 60
+    movie.sample(d, t)
+    rig.time = t - movie.start
+    rig.render(0)
+    rig.camera.updateMatrixWorld()
+    if (strokePose(d, 0, rig.time).eq > .98) closed++
+    const palm = view(arm.c, arm.fingers[2][0].pos, .65)
+    assert(palm.z >= -.018 || Math.hypot(palm.x, palm.y) > .042 - .37 * palm.z, 'Palm across lens at ' + t)
+    for (const finger of arm.fingers) for (const bone of finger) for (const a of [0,.5,1]) {
+      const q = view(bone.pos, bone.to, a)
+      assert(q.z >= -rig.camera.near || Math.hypot(q.x, q.y) > .009 - .34 * q.z, 'Finger across lens at ' + t)
+    }
+  }
+  assert(closed > 0)
+}
+
 // The eyes stay on the rig through every action, even on the frame
 // where the diver breaks the surface and the protocol timer starts.
 for (const system of ['AIDA', 'CMAS']) {
-  for (const [code, target] of [['CWT', 10], ['FIM', 25], ['DYN', 50], ['DYN', 100], ['STA', 50]] as const) {
+  for (const [code, target, queued] of [
+    ['CWT', 10], ['FIM', 25], ['DYN', 50], ['DYN', 100], ['STA', 50],
+    ['CWT', 25, true], ['FIM', 25, true],
+  ] as const) {
+    if (queued && system !== 'AIDA') continue
     const site = sites[events[code].pool ? 4 : 0]
     const perks = code === 'FIM' ? { optic: FLUID, clip: 0x34afff } : {}
     const movie = timeline(demo(code, site.id, target, perks, system))
@@ -173,11 +211,16 @@ for (const system of ['AIDA', 'CMAS']) {
     rig.h = rig.host.clientHeight = 764
     camera.aspect = rig.w / rig.h
     camera.updateProjectionMatrix()
-    const label = [code, target, system].join(' ')
+    const label = [code, target, system].join(' ') + (queued ? ' quick taps' : '')
     const previous = new Quaternion()
     let sawSignal = false, sawLift = false
     function sample(t: number) {
       movie.sample(d, t)
+      // The player may tap the next button during the mask animation.
+      if (queued && d.phase === 'protocol' && d.protocol > 0) {
+        d.signalAt = d.maskAt
+        d.protocol = 2
+      }
       rig.time = t - movie.start
       rig.render(0)
       camera.updateMatrixWorld()
@@ -215,3 +258,40 @@ for (const system of ['AIDA', 'CMAS']) {
   }
 }
 console.log('First-person protocol · mask lift, OK framing, continuity and manual switching')
+
+// A visible mesh can still be entirely off screen. Check the actual
+// centre of the moving mask and all five fingers of the raised hand.
+for (const [width,height] of [[390,764],[1280,720]]) {
+  const rig=cameraScene(2)
+  const log=ascentDemo({code:'CWT', site:0,target:80,system:'AIDA'})
+  const movie=timeline(log)
+  const d=rig.dive=new Dive({site:sites[0],target:80,code:'CWT',perks:log.kit})
+  rig.w=rig.host.clientWidth=width
+  rig.h=rig.host.clientHeight=height
+  const {camera,player}=rig
+  camera.aspect=width/height
+  camera.updateProjectionMatrix()
+  let masks=0, signs=0
+  for(let i=80;i<210;i++){
+    const t=movie.finish+i/60
+    movie.sample(d,t)
+    rig.time=t-movie.start
+    rig.render(0)
+    camera.updateMatrixWorld()
+    const pose=strokePose(d,0,rig.time)
+    if(pose.remove>.60 && pose.remove<1.06){
+      const lens=player.heldMask.localToWorld(V(0,.736,.17).sub(player.suit.bones.Head.start)).project(camera)
+      assert(player.heldMask.visible && Math.max(Math.abs(lens.x),Math.abs(lens.y),Math.abs(lens.z))<1,
+        'Mask left '+width+' px frame during lift at '+t)
+      masks++
+    }
+    if (pose.signal*(1-pose.handRelease)>.98) {
+      for (const finger of player.arms[1].fingers) {
+        const tip=player.root.localToWorld(finger[2].to.clone()).project(camera)
+        assert(Math.max(Math.abs(tip.x),Math.abs(tip.y),Math.abs(tip.z))<1,'OK out of shot at '+t)
+      }
+      signs++
+    }
+  }
+  assert(masks>25 && signs>15)
+}

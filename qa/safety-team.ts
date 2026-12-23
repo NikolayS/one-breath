@@ -27,6 +27,8 @@ const sample=(t:number)=>{
   scene.updateMatrixWorld(true)
 }
 let count=0, grouped=0, solo=0, towing=0, resting=0
+const scull: number[] = [], knee: number[] = [], trim: number[] = []
+const travel = (samples: number[]) => Math.max(...samples)-Math.min(...samples)
 function fitted(guard:Athlete) {
   assert(guard.tube?.visible && guard.tube.parent===guard.head)
   const marker=guard.head.worldToLocal(guard.snorkelTip.getWorldPosition(V()))
@@ -61,6 +63,16 @@ for(let frame=0;frame<=(movie.finish+2)*8;frame++){
     assert(near.root.position.x<w.player.root.position.x)
     assert(pilot.root.position.x>w.player.root.position.x)
     assert(Math.abs(pilot.root.position.y+d.d)<.55)
+    if (d.d < 17) {
+      // The escort sculls with the outside hand. The pilot's knees
+      // stay soft without bicycling while both arms are under load.
+      scull.push(near.arms[0].lo.pos.y)
+      const {hi,mid,lo}=pilot.legs[0]
+      knee.push(mid.pos.clone().sub(hi.pos).angleTo(lo.pos.clone().sub(mid.pos)))
+      trim.push(pilot.root.rotation.x)
+      const width=lo.pos.distanceTo(pilot.legs[1].lo.pos)
+      assert(width>.21 && width<.42,'Scooter fins crossed or splayed')
+    }
     grouped++
   }
   if(d.up && d.d>29 && d.d<35 && !near.root.visible)solo++
@@ -68,6 +80,8 @@ for(let frame=0;frame<=(movie.finish+2)*8;frame++){
 }
 assert(grouped>70 && solo>15)
 assert(towing>200 && resting>40)
+assert(travel(scull)>.13 && travel(trim)>.075,'Static escort pose')
+assert(travel(knee)>.1 && Math.min(...knee)>.04 && Math.max(...knee)<.38,'Rigid or kicking tow')
 sample(movie.finish-15)
 const frame=back.unit.handle.matrixWorld.clone()
 sample(movie.finish+1)

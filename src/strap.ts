@@ -1,9 +1,42 @@
 import { smooth } from './engine.ts'
 import { V } from './ocean.ts'
+import { Quaternion } from 'three'
+
+// TubeGeometry duplicates the final vertex on each ring for the UV seam.
+// The same layout survives the hardware batch used by the WebGL scene.
+export const bandSegments = 50, bandSides = 8
+
+// Broad silicone tape with a thin rolled edge. Keep the wide axis
+// upright around the hood, including the bend at the nape. Deformation
+// transports this entire section so a slack strap keeps its thickness.
+export function tapeSection(mesh, halfThickness: number) {
+  const { attributes, parameters } = mesh.geometry
+  const { path, radius } = parameters
+  const across = V(), up = V(), offset = V(), normal = V()
+  for (let i=0; i<=bandSegments; i++) {
+    const p = path.getPointAt(i/bandSegments)
+    const tangent = path.getTangentAt(i/bandSegments)
+    across.set(tangent.z, 0, -tangent.x).normalize()
+    up.crossVectors(tangent, across)
+    for (let j=0; j<=bandSides; j++) {
+      const a = j*2*Math.PI/bandSides
+      const x = -Math.cos(a), y = Math.sin(a)
+      offset.copy(p).addScaledVector(across,x*halfThickness).addScaledVector(up,y*radius)
+      normal.copy(across).multiplyScalar(x/halfThickness).addScaledVector(up,y/radius).normalize()
+      const k = i*(bandSides+1)+j
+      attributes.position.setXYZ(k,offset.x,offset.y,offset.z)
+      attributes.normal.setXYZ(k,normal.x,normal.y,normal.z)
+    }
+  }
+  mesh.userData.elastic = true
+}
 
 // Break the seal in front of the face before sweeping the rim sideways.
 // Goggles need less clearance in front and peel past the brow sooner.
 export const peelProgress = (remove: number) => smooth((remove - .413) / .437)
+// Elastic loses tension as it clears the crown, before the hand takes
+// the whole weight. Use the same clock when scrubbing a replay.
+export const strapSlack = (remove: number) => smooth((remove - .625) / .572)
 export function peelFrame(lift: number, goggles: boolean) {
   const arc = Math.sin(Math.PI * lift)
   return {
@@ -20,20 +53,25 @@ export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = pee
   if (lift <= 0) return p
   const free = smooth((0.153 - p.z) / 0.117)
   if (free === 0) return p
-  if (lift >= 1) {
+  if (slack > 0) {
     // Without the hood the two runs pinch together and sag toward the
     // bottom of the loop. Keep all four attachment points on the frame.
-    const loose = (1 - (1 - slack) ** 3) * free
-    const back = smooth((.124 - p.z) / .20)
-    // The loop folds in on itself once the frame clears the crown.
-    // Let the rear bight fall further than the two sides. Relax the
-    // elastic before the carrying hand rotates the whole mask down.
+    const drop = smooth((slack-.052)/.125) * (1-smooth((slack-.15)/.29))
+    const loose = 1 - (1 - slack) ** (3 + 1.25*drop)
+    const u = (.153 - p.z) / .210
+    const back = smooth(u)
+    const fold = 1 - (1-u)**2
     const sway = Math.sin(slack * Math.PI)
-    p.x *= 1 - (.73 + .12*sway) * loose
-    p.y -= (.023 + .061*back + .023*sway) * loose
-    p.z += (.014 + .032*back + .021*sway) * loose
-    return p
+    // Let the bottom of the loop turn across the nape smoothly. The
+    // two bands swing a little to one side on the initial release.
+    p.x *= 1 - .715 * loose * smooth(u/.61)
+    p.x -= .030*sway*back*loose*(1-smooth((slack-.75)/.22))
+    // A round bend at the bottom of each loop. The loose end falls
+    // faster once it clears the back of the head.
+    p.y -= (.137 + .024*sway) * (.51*fold + .18*back + .31*u) * loose
+    p.z += (.153 - .108*fold + .018*sway*back - p.z) * loose
   }
+  if (lift >= 1) return p
   const c = Math.cos(-frame.yaw),
     s = Math.sin(-frame.yaw)
   let x = p.x - pivot.x,
@@ -64,23 +102,45 @@ export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = pee
 }
 
 export function strapMotion(parts, pivot) {
+  const stride = bandSides + 1, rings = bandSegments + 1
   const strips = parts.map((mesh) => {
-    const attr = mesh.geometry.attributes.position
-    return { attr, original: attr.array.slice() }
+    const { position, normal } = mesh.geometry.attributes
+    const rest = Array.from({length:position.count / stride}, (_,i) => {
+      const first = i*stride
+      return V().fromBufferAttribute(position,first)
+        .lerp(V().fromBufferAttribute(position,first+bandSides/2),.5)
+    })
+    return { position, normal, original:position.array.slice(), normals:normal.array.slice(),
+      rest, curve:rest.map(p=>p.clone()) }
   })
   let last = 0, previousSlack = 0, lamp = false
-  const p = V()
+  const p = V(), from = V(), to = V(), q = new Quaternion()
   return (lift, torch = false, slack = 0, frame = peelFrame(lift, false)) => {
     if (lift === last && slack === previousSlack && lamp === torch) return
     last = lift
     previousSlack = slack
     lamp = torch
-    for (const { attr, original } of strips) {
-      for (let i = 0; i < attr.count; i++) {
-        strapPoint(p.fromArray(original, i * 3), lift, pivot, torch, slack, frame)
-        attr.setXYZ(i, p.x, p.y, p.z)
+    for (const { position, normal, original, normals, rest, curve } of strips) {
+      // Bend the centreline, then rotate each rubber cross-section to
+      // match it. Squeezing each vertex separately flattened the loop
+      // to a thread and left its highlights pointing at the hood.
+      for (let i = 0; i < rest.length; i++) {
+        strapPoint(curve[i].copy(rest[i]), lift, pivot, torch, slack, frame)
       }
-      attr.needsUpdate = true
+      for (let i = 0; i < rest.length; i++) {
+        const prev = i%rings === 0 ? i : i-1
+        const next = i%rings === bandSegments ? i : i+1
+        from.subVectors(rest[next],rest[prev]).normalize()
+        to.subVectors(curve[next],curve[prev]).normalize()
+        q.setFromUnitVectors(from,to)
+        for (let j = i*stride; j < (i+1)*stride; j++) {
+          p.fromArray(original,3*j).sub(rest[i]).applyQuaternion(q).add(curve[i])
+          position.setXYZ(j,p.x,p.y,p.z)
+          p.fromArray(normals,3*j).applyQuaternion(q)
+          normal.setXYZ(j,p.x,p.y,p.z)
+        }
+      }
+      position.needsUpdate = normal.needsUpdate = true
     }
   }
 }

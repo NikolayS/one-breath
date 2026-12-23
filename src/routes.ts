@@ -156,7 +156,10 @@ export function address(page, option) {
     if (option.delay) query.set('delay', option.delay)
     if (option.hold) query.set('hold', option.hold)
     if (option.early) query.set('early', option.early)
-    if (option.cueAt != null) query.set('at', option.cueAt)
+    if (option.cueAt != null) {
+      query.set('at', option.cueAt)
+      if (option.paused) query.set('pause', '1')
+    }
     if (option.firstPerson) query.set('view', 'first')
     return '#ascent?' + query
   }
@@ -215,8 +218,10 @@ export function route(hash, current, sites) {
         return null
       const at = params.get('at')
       if (at !== null && !/^\d{1,3}(?:\.\d{1,2})?$/.test(at)) return null
+      if (params.has('pause') && (at === null || params.get('pause') !== '1')) return null
       const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}),
         ...(early ? { early } : {}), ...(at !== null ? { cueAt: Number(at) } : {}),
+        ...(params.has('pause') ? { paused: true } : {}),
         ...(params.get('view') === 'first' ? { firstPerson: true } : {}) }
       return { page: 'ascent', option }
     }

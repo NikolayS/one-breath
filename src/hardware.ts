@@ -1,6 +1,7 @@
 import { skyCode } from './horizon.ts'
+import { crystal, wristComputer } from './wrist-computer.ts'
 import { logAt } from './drift.ts'
-import { strapMotion } from './strap.ts'
+import { bandSegments, bandSides, strapMotion, tapeSection } from './strap.ts'
 import { FLUID, MEMBRANE } from './eyewear.ts'
 import * as T from 'three'
 import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.ts'
@@ -10,17 +11,7 @@ const vertex = `
 attribute vec3 pigment;
 attribute vec3 surface;
 #ifdef COMPUTER
-uniform float depth;
-// Seven segments, clockwise from the top, with the centre bar last.
-float segment(float id){
- float metres=clamp(floor(depth+.5),0.,999.);
- float place=floor(id/7.);
- if(place>1.5 && metres<100.)return 0.;
- float n=mod(floor(metres/pow(10.,place)+.0001),10.);
- float mask=n<.5?63.:n<1.5?6.:n<2.5?91.:n<3.5?79.:n<4.5?102.:
-   n<5.5?109.:n<6.5?125.:n<7.5?7.:n<8.5?127.:111.;
- return mod(floor(mask/exp2(mod(id,7.))),2.);
-}
+varying vec2 dial;
 #endif
 varying vec3 P,N,paint,finish;
 void main(){
@@ -28,16 +19,13 @@ void main(){
  N=mat3(modelMatrix)*normal;
  finish=surface; paint=pigment;
  #ifdef COMPUTER
- if(surface.z>=10.){
-   float activeBar=segment(surface.z-10.);
-   paint=mix(vec3(.045,.071,.08),vec3(.72,1.,.93),activeBar);
-   finish=vec3(.02,.67*activeBar,0.);
- }
+ dial=vec2(position.y,-position.x)*1000.;
  #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
 const fragment =
   common +
+  crystal +
   `\n#ifdef GLASS\n` +
   skyCode +
   `\n#endif\n` +
@@ -61,6 +49,10 @@ void main(){
    result=paint*(vec3(.49,.56,.64)+.74*nl+.17*n.y+finish.y);
    result+=vec3(.69,.87,1.)*(rim*.48+.15*smoothstep(.35,.93,r.y)+.64*disc)*finish.x;
  }
+ #ifdef COMPUTER
+ float pixel=max(length(dFdx(dial)),length(dFdy(dial)));
+ if(finish.z>9.5)result=readout(dial,r,edge,pixel);
+ #endif
  #ifdef GLASS
  if(finish.z>2.5){
    // Mirrored diving glass. Reflection changes with the view, even in the
@@ -133,8 +125,8 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
     const u = part.material.uniforms,
       c = u.base.value
     glass ||= u.pattern.value > 2.5
-    const bar = part.userData.segment
-    computer ||= bar != null
+    const dial = !!part.userData.dial
+    computer ||= dial
     const index = part.geometry.index
     for (let i = 0; i < position.count; i++) {
       const k = offset + i
@@ -143,7 +135,7 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
       v.fromBufferAttribute(normal, i).applyMatrix3(nm).normalize()
       dst.attributes.normal.setXYZ(k, v.x, v.y, v.z)
       dst.attributes.pigment.setXYZ(k, c.r, c.g, c.b)
-      dst.attributes.surface.setXYZ(k, u.shine.value, u.glow.value, bar == null ? u.pattern.value : 10 + bar)
+      dst.attributes.surface.setXYZ(k, u.shine.value, u.glow.value, dial ? 10 : u.pattern.value)
     }
     if (index) for (let j = 0; j < index.count; j++) indices.push(offset + index.getX(j))
     else for (let j = 0; j < position.count; j++) indices.push(offset + j)
@@ -253,26 +245,38 @@ function optical(g, sea, kit, side) {
     [0.15, 0.0118],
     [0, 0.0119],
   ])
-  if (compact) {
-    ell(g, skirt, side * .065, .735, .152, .009, .013, .013)
-    cube(g, plastic, side * .071, .734, .151, .006, .018, .010)
-  } else {
-    cube(g, skirt, side * 0.073, 0.738, 0.139, 0.012, 0.021, 0.035)
-    cube(g, plastic, side * 0.079, 0.739, 0.139, 0.006, 0.013, 0.028)
-  }
+  // A pivot button on a rounded keeper. Both bands terminate inside
+  // the same rubber tab, even when their free ends drop past the jaw.
+  const x = compact ? .065 : .075, y = compact ? .735 : .736, z = compact ? .151 : .149
+  const keeper = ell(g, skirt, side*x, y, z, .0055, compact ? .012 : .014, compact ? .011 : .014, 14)
+  keeper.userData.keeper = true
+  const rim = side*(x+.006)
+  ell(g, plastic, rim, y, z, .0032, compact ? .008 : .010, compact ? .010 : .012, 12)
+  cyl(g, skirt, side*(x+.009), y, z, .0055, .0016, .0055, 16).rotation.z = PI/2
+  cyl(g, sea.mat(0x435863, .62), side*(x+.010), y, z, .0035, .0009, .0035, 16).rotation.z = PI/2
+}
+
+function maskBands(g, sea, compact: boolean) {
+  const skirt = sea.mat(0x0b131a, .45)
+  // One continuous curve per band. Splitting the strap into left and
+  // right halves left a slit and two different tangents at the nape.
   for (const bit of [-1, 1]) {
-    let pts = []
-    for (let i = 0; i <= 18; i++) {
-      const a = -0.96 + (2.53 * i) / 18
+    const pts = []
+    for (let j = -18; j <= 18; j++) {
+      const i = 18 - Math.abs(j)
+      const a = -.96 + (PI / 2 + .96)*i/18
+      const hinge = Math.max(0, 1 - i/3) ** 2
+      const x = .09*cos(a) + .024*Math.max(0,-sin(a))
+      const height = .737 + .009*sin(a) + bit*(.006 + .012*sin(PI*i/36))
+      const anchor = compact ? .735 + bit*.0045 : .736 + bit*.0057
       pts.push([
-        side * (0.09 * cos(a) + 0.024 * Math.max(0, -sin(a))),
-        0.737 + 0.009 * sin(a) + bit * (0.006 + (0.012 * i) / 18),
-        // The lower run crosses the widest part of the hood just as
-        // the mask lifts. Follow that curve without moving the buckles.
-        0.06 - 0.114 * sin(a) - (bit < 0 ? .0026 : .001) * Math.max(0,sin(a)) ** 3,
+        Math.sign(j)*(x + hinge*((compact ? .067 : .073)-x)),
+        height + hinge*(anchor-height),
+        .06 - .114*sin(a) - (bit < 0 ? .0026 : .001)*Math.max(0,sin(a))**3,
       ])
     }
-    line(g, skirt, compact ? .0024 : .004, pts, 25, 6).userData.elastic = true
+    const strap = line(g, skirt, compact ? .0029 : .0043, pts, bandSegments, bandSides)
+    tapeSection(strap, compact ? .0013 : .00175)
   }
 }
 // A soft, hollow skirt is narrow at the bridge and flares over the
@@ -367,6 +371,7 @@ export function noseClip(parent, sea, kit) {
 export function faceShell(shell, sea, kit) {
   optical(shell, sea, kit, -1)
   optical(shell, sea, kit, 1)
+  maskBands(shell, sea, !!kit.optic)
   const dark = sea.mat(0x101923, 0.5)
   const hard = sea.mat(0x212f3d, 0.63)
   const trim = sea.mat(kit.mask || 0x42dad7, 0.65, 0.27)
@@ -600,54 +605,9 @@ function instruments(body) {
       0.04,
       24,
     )
-    cuff.scale.z = 0.87
+    cuff.scale.z = arm.side < 0 ? .87 : .82
     if (arm.side > 0) {
-      const paint = sea.mat(kit.watch || 0xffc334, 0.76, 0.61)
-      const pod = group(carrier, 0.006, 0, 0.036)
-      for (const [mat, z, r, h] of [
-        [edge, 0, 0.026, 0.014],
-        [paint, 0.008, 0.024, 0.003],
-        [rubber, 0.009, 0.021, 0.003],
-      ]) {
-        cyl(pod, mat, 0, 0, z, r, h, r, 24).rotation.x = PI / 2
-      }
-      for (let i = 0; i < 12; i++)
-        cube(pod, paint, 0.018 * sin((i * PI) / 6), 0.018 * cos((i * PI) / 6), 0.011, 0.0015, 0.002, 0.001)
-      for (let i = 0; i < 3; i++)
-        cube(
-          pod,
-          edge,
-          i < 2 ? -0.025 : 0.025,
-          i === 0 ? 0.009 : i === 1 ? -0.009 : 0,
-          0,
-          0.004,
-          0.007,
-          0.008,
-        )
-      const bars = [
-        [0, 2],
-        [1, 1],
-        [1, -1],
-        [0, -2],
-        [-1, -1],
-        [-1, 1],
-        [0, 0],
-      ]
-      for (let digit = 0; digit < 3; digit++) {
-        for (const [index, [x, y]] of bars.entries()) {
-          const part = cube(
-            pod,
-            paint,
-            0.009 * (1 - digit) + 0.003 * x,
-            0.003 * y,
-            0.011,
-            x ? 0.001 : 0.0057,
-            x ? 0.0057 : 0.001,
-            0.001,
-          )
-          part.userData.segment = digit * 7 + index
-        }
-      }
+      wristComputer(carrier, sea, kit.watch || 0xffc334)
     } else {
       // Rolled neoprene edges, a doubled webbing keeper and the small
       // stainless eye. These all share the existing hardware draw call.
@@ -663,7 +623,12 @@ function instruments(body) {
       const eye = mesh(carrier, new T.TorusGeometry(0.019, 0.003, 6, 14), edge, -0.04, 0, 0)
       eye.rotation.x = PI / 2
     }
-    batch(carrier, sea)
+    // Keep the opaque wrist fittings ahead of the skinned suit. The
+    // cuff frequently leaves the first-person frustum on entry. Letting
+    // that split the suit and blade draws causes a large first wet frame
+    // on some drivers. The depth test still hides the far side of the band.
+    const fitting = batch(carrier, sea)
+    if (fitting) fitting.renderOrder = -1
   }
 }
 // The safety harness sits above the ballast belt. Its release and line

@@ -78,10 +78,21 @@ float torchIrradiance(vec3 point){
 export const limestone = `
 uniform sampler2D stone;
 vec3 stoneAlbedo(vec3 p,vec3 n){
-  vec3 axis=pow(abs(n),vec3(3.));
+  // Rotate the whole projection frame, including its normal. This avoids
+  // aligning one row of the tile with an entire vertical shaft.
+  p.xy=mat2(.8,.6,-.6,.8)*p.xy;
+  n.xy=mat2(.8,.6,-.6,.8)*n.xy;
+  vec3 axis=abs(n)*n*n;
   axis/=max(dot(axis,vec3(1.)),.001);
-  vec3 albedo=texture2D(stone,p.zy*.38).rgb*axis.x+texture2D(stone,p.xz*.39).rgb*axis.y+texture2D(stone,p.xy*.41).rgb*axis.z;
-  return albedo*(.83+texture2D(stone,p.xy*1.2+p.z*.5).r*1.4);
+  // Match the 1672 x 941 source so a porous patch stays round across
+  // adjacent faces. Offset each projection to break up repeats.
+  const vec2 tile=vec2(941./1672.,1.);
+  vec3 albedo=texture2D(stone,p.zy*tile*.32).rgb*axis.x
+    +texture2D(stone,p.xz*tile*.37+.27).rgb*axis.y
+    +texture2D(stone,p.xy*tile*.33-.16).rgb*axis.z;
+  // The old high-frequency layer projected a single sheet through all
+  // three faces. That stretched into parallel streaks at grazing angles.
+  return albedo*(.89+.95*albedo.r);
 }
 vec3 bankTint(vec3 p,float reach){
   float moss=reach*(1.-smoothstep(.16,2.1,-p.y+.23*noise(p.xz*.9)));
@@ -104,8 +115,13 @@ float caustic(vec3 P){
 }
 vec3 deep(vec3 rd){
  float sun=pow(max(0.,dot(rd,normalize(vec3(-.28,1.,-.19)))),6.);
- float down=mix(.49,1.,smoothstep(-.59,.07,rd.y));
- return (abyss+tint*(.08+.18*rd.y+sun*.54))*(1.-.77*fade)*mix(down,1.,isPool);
+ vec3 interior=abyss+tint*(.08+.18*rd.y+sun*.54);
+ // Side-looking broadcast shots see only a narrow slice of the water
+ // column. Resolve the falloff even in that slice, with the brightest
+ // scattered light in the direction of the surface.
+ float skylight=smoothstep(-.38,.52,rd.y);
+ vec3 openWater=abyss*(.39+.74*skylight)+tint*(.018+.32*skylight+.39*sun);
+ return mix(openWater,interior,isPool)*(1.-.77*fade);
 }
 uniform sampler2D sky;
 // Camera-mounted video light. Model the pool of light and the haze
@@ -141,7 +157,7 @@ vec3 daylight(vec3 rd,float extent){
  float silver=nearBeam*.64+farBeam*.36;
  float shafts=(.28+1.4*angle*angle)*silver*(.52+.48*silver);
  float path=through*absorption*(1.-smoothstep(.08,.68,dusk));
- return mix(tint,vec3(.48,.89,.98),.36)*path*(.009+.36*shafts)*(.78+.22*rd.y);
+ return mix(tint,vec3(.48,.89,.98),.36)*path*(.009+.46*shafts)*smoothstep(-.53,.31,rd.y);
 }
 vec3 scatterLight(vec3 direction,float extent){
  if(dusk<.42 || cameraPosition.y>0.) return daylight(direction,extent);
@@ -165,7 +181,7 @@ vec3 waterBackdrop(vec3 rd){
      coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
      coverage*=1.-.63*smoothstep(3.,20.,depth);
    }
-   float lower=mix(.53,1.,smoothstep(-.59,.01,rd.y));
+   float lower=mix(.25,1.,smoothstep(-.44,.19,rd.y));
    col=mix(col,pic*lower,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
  }
  // Project the same moving shelf plume onto the backdrop and distant bed.
@@ -222,6 +238,15 @@ vec3 fogMix(vec3 c,vec3 p){
  vec3 veil=vec3(.007,.043,.13)*(.67+.33*openSea+.24*dir.y);
  diffuse+=vec3(.008,.043,.086)*(1.-againstLight);
  return mix(diffuse+vec3(.002,.006,.014),veil,atten)*(1.-.64*dusk);
+ #endif
+ // The path back to the eye filters even foreground objects. Surface
+ // light loss is already applied by the materials. Keep this short-path
+ // colour change separate from the contrast loss over the site visibility.
+ #ifndef SHORES_LIGHT
+ float path=span*(1.-isPool)*smoothstep(.0,.67,-cameraPosition.y);
+ // One exponential supplies the three approximate absorption bands.
+ float blue=exp(-.026*path), green=blue*blue;
+ c*=mix(vec3(.28,.69,.84),vec3(1.),vec3(green*green,green,blue));
  #endif
  if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));
  if(torchSource.w>0.)c+=torchIrradiance(p)*(c*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
@@ -331,6 +356,10 @@ export function lightMap() {
 let lightField
 export const vertex = `
  varying vec3 P,N;varying vec2 vUv;
+ #ifdef FINE_CORD
+ uniform float cordRadius,frameHeight;
+ varying vec2 braid;
+ #endif
  #ifdef CLIFF_LIGHT
  attribute float lightAccess;
  varying float access;
@@ -362,6 +391,14 @@ export const vertex = `
  #endif
  P=(modelMatrix*p).xyz;
  N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
+ #ifdef FINE_CORD
+   // Cover at least one sample on either side of a subpixel cable.
+   // Its centre and physical radius stay fixed for lighting and coverage.
+   float pixel=max(.00001,-2.*(viewMatrix*vec4(P,1.)).z/(projectionMatrix[1][1]*frameHeight));
+   float padded=1.16*(cordRadius+.55*pixel);
+   P+=N*(padded-cordRadius);
+   braid=vec2(pixel,padded);
+ #endif
  vUv=uv;
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`
@@ -374,6 +411,10 @@ const bodyFragment =
  varying vec3 P,N;varying vec2 vUv;
  uniform float shine,glow,pattern;
  uniform vec3 base;
+ #ifdef FINE_CORD
+ uniform float cordRadius;
+ varying vec2 braid;
+ #endif
  void main(){
    vec3 n=normalize(N),v=normalize(cameraPosition-P);
    if(dot(n,v)<0.)n=-n;
@@ -430,7 +471,22 @@ const bodyFragment =
      vec3 sunny=paint*(.71+nl*.46)+paint*glow*.36+vec3(.79,.89,1.)*(spec*.85+rim*.32)*shine;
      c=mix(c,sunny*(1.-.48*dusk),smoothstep(-.018,.012,P.y));
    }
-   gl_FragColor=vec4(fogMix(c,P),1.);
+   float coverage=1.;
+   #ifdef FINE_CORD
+     // The interpolated normal times the padded radius is the radial
+     // vector, including inside each facet. Measure across the projected
+     // tube so even a foreshortened lanyard tapers smoothly.
+     vec3 radial=N*braid.y;
+     vec3 axis=P-radial;
+     vec3 dx=dFdx(axis),dy=dFdy(axis);
+     vec3 lateral=cross(v,dot(dx,dx)>dot(dy,dy)?dx:dy);
+     float edge=abs(dot(radial,lateral))*inversesqrt(max(1e-14,dot(lateral,lateral)));
+     // Compensate a little for the final edge filter on subpixel lines.
+     float radius=cordRadius/braid.x;
+     radius+=.067*(1.-smoothstep(.5,1.3,radius));
+     coverage=clamp(.5+radius-edge/braid.x,0.,min(1.,2.*radius));
+   #endif
+   gl_FragColor=vec4(fogMix(c,P),coverage);
  }`
 const skyFragment =
   common +
@@ -459,6 +515,10 @@ export const surfaceLight = `
  vec3 surfaceLight(vec3 P,vec3 env){
    vec3 ray=normalize(P-cameraPosition);
    float range=length(P-cameraPosition);
+   // Beyond this grazing angle both blend weights and the sun glint
+   // are zero. Below 0.4% reflected light, skip the wave octaves and
+   // the second lookup of the environment. The pool has its own ceiling.
+   if(isPool<.5 && ray.y<=.15 && range>38.) return env;
    vec2 a=reflectedSwell(P.xz+t*vec2(.064,-.021));
    float detailAtten=exp(-.058*max(.0,range-3.));
    a*=mix(.18,.91,detailAtten);
@@ -534,13 +594,14 @@ export class Sea {
   declare u: Record<string, T.IUniform>
   declare mats: Map<string, T.ShaderMaterial>
   declare rimMaterials: Set<T.ShaderMaterial>
+  declare onLoad?: () => void
   declare back: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare top: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
 
   constructor(scene, site) {
     const forest = site.water === 'cenote' || site.water === 'lake',
       pool = site.pool
-    const tex = new T.TextureLoader().load(asset('assets/' + waterTexture(site.water) + '.webp'))
+    const tex = new T.TextureLoader().load(asset('assets/' + waterTexture(site.water) + '.webp'), () => this.onLoad?.())
     this.scene = scene
     this.tex = tex
     lightField ||= lightMap()
@@ -700,9 +761,11 @@ export class Sea {
     return material
   }
   reefMaterial(sandBank = false) {
-    const texture = new T.TextureLoader().load(asset('assets/stone.webp'))
+    const texture = new T.TextureLoader().load(asset('assets/stone.webp'), () => this.onLoad?.())
     texture.wrapS = texture.wrapT = T.RepeatWrapping
-    texture.anisotropy = sandBank ? 4 : 2
+    // Triplanar weights already reject edge-on projections. Keep the
+    // extra grazing samples for the close sand shelf only.
+    texture.anisotropy = sandBank ? 2 : 1
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: { ...this.u, stone: { value: texture } },
@@ -728,13 +791,16 @@ export class Sea {
      }
      #endif
      vec3 n=normalize(N);
+     // From inside a sinkhole we see the reverse of the wall grid.
+     // Its ledges must receive skylight on the same side as the boulders.
+     if(!gl_FrontFacing)n=-n;
      vec3 albedo=stoneAlbedo(P,n);
      float diffuse=.66+.39*n.y+.21*n.x;
      vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
      #ifdef SAND_BANK
      // Pale sand returns a substantial amount of light onto the bank's
      // near-vertical faces. Keep the undercuts shaded.
-     float dapples=caustic(P)*(.53+.47*smoothstep(-.57,.54,n.y));
+     float dapples=caustic(P)*exp(min(0.,P.y)*.119)*(.29+.71*smoothstep(-.57,.54,n.y));
      #else
      float dapples=caustic(P)*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,n.y));
      #endif
@@ -749,7 +815,7 @@ export class Sea {
      float ledge=1.-smoothstep(1.65,3.8,-P.y-.85*noise(P.xz*1.53));
      float ribbon=sin(P.z*26.+sin(P.x*1.3+P.z)*2.1+noise(P.zx*.83)*5.);
      vec3 sugar=vec3(.51,.76,.67)*(.92+.08*ribbon+(.58*dapples)) * (.81+.28*noise(P.xz*42.));
-     col=mix((.52+1.23*albedo)*col*vec3(.8,1.16,.99),sugar,ledge);
+     col=mix((.8+.47*albedo)*col*vec3(.83,1.08,.98),sugar,ledge);
      #endif
      #ifdef COVE_FLOOR
      float algal=clamp(.54*noise(P.xz*.94)+.46*noise(P.xy*4.)+.14*n.y,0.,1.);
@@ -772,8 +838,11 @@ export class Sea {
      #ifdef SAND_BANK
      // The chamber widens beyond visibility. Match the surrounding water
      // before the last row of the bank leaves the view frustum.
-     float rimNoise=noise(P.xz*.28)*2.3;
-     opacity=1.-smoothstep(12.4+rimNoise,21.+rimNoise,-P.y);
+     float rimNoise=noise(P.xz*.47)*2.8;
+     // Let distant overhangs merge with the chamber before their
+     // silhouettes end. Retain their texture on a close pass.
+     float veil=smoothstep(5.,16.,length(P-cameraPosition));
+     opacity=1.-smoothstep(12.4-3.8*veil+rimNoise,21.-5.8*veil+rimNoise,-P.y);
      #endif
      // The reef falls away into sunlit water at the lip. The surface and
      // cliff use the same environment there, avoiding a straight cut.

@@ -4,18 +4,218 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
-## Graphics review · from the wall to the surface
+## 23 December · The first half-second underwater
 
-**The target is 9/10 against real photography.** The playability scores below use a different scale. We asked Claude Code Opus 5.6 to compare unlabelled game frames at the same replay times, with the order of the two builds changed between scenes. It judged still images only. Repeating the same scene in a separate review moved the score by half a point, so the visible defects matter more than small differences.
+[Enter the Blue Hole in first person](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The cuff sweeps past the lens just before the view opens over the Saddle. In a controlled test the slow frame at 0.57 s disappeared when I held the cuff in the draw list. The game now draws the wrist gear before the suit, keeping the suit and fins together as the hand leaves the picture.
+
+At Dahab the renderer also skips parts of the tunnel hidden behind solid limestone. The [Arch test](qa/arch.ts) checks the obstruction with 200 rays across both mesh settings. It compares the visible rock indices with the original at 55 and 62 m, including a rewind. In 13 portrait captures of the 80 m replay, from 0.26 to 167.48 s, the JPEGs matched byte for byte against `a135ad7`.
+
+The [entry benchmark](qa/browser/render.ts) uses a shorter line at Dahab. These are milliseconds for the first two seconds in muted headless Chromium, software rendering, Balanced at 334 × 564, with synchronized readback. The two runs after the change used the same scene and camera settings.
+
+| Site | Peak before | Peaks after | 95th percentile before | 95th percentiles after |
+| --- | ---: | ---: | ---: | ---: |
+| Dahab Blue Hole | 312 | 202 / 196 | 97 | 89 / 91 |
+| La Jolla Shores | 190 | 110 / 111 | 71 | 86 / 81 |
+| Dean’s Blue Hole | 194 | 223 / 196 | 61 | 90 / 84 |
+| Cenote Angelita | 91 | 93 / 114 | 55 | 55 / 83 |
+
+Dahab and the Shores still have a spike at 0.47 s. The slower frames at Dean’s need more work, and the results at Angelita vary. No new WebGL programs were linked during entry at any of the four sites. Hardware phone timings remain unverified.
+
+In the portrait review the white edge on the water at 0.43 s, the saturated light on the Saddle and a blown highlight on the rope at 64 and 73 s stood out. Those issues are still visible in the matched frames.
+
+## 23 December · The OK signal from both sides
+
+[Watch the hand break the surface](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.06&view=first&pause=1) and [see the same gesture from the judge’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). The thumb and index finger now meet on the way up. The other three fingers open in succession, with a little more bend in the shorter fingers. The heel of the hand rolls into the wrist. A correction to the water refraction removed a second, pointed sleeve edge in the first-person shot.
+
+| Through the diver’s eyes | From the front |
+| --- | --- |
+| ![OK signal above the live wrist display](screenshots/ok-wrist.jpg) | ![Raised fingers and strap buckle facing the judge](screenshots/ok-palm.jpg) |
+
+The [dive computer](src/wrist-computer.ts) now has a recessed lens, a rubber strap with a buckle and an anti-aliased display. It shows tenths below 100 m and whole metres beyond that. The case, digits and strap share one draw. The [surface test](qa/surface.ts) checks contact on the moving finger meshes and the depth of the glass below the bezel. In the last blind comparison an independent reviewer preferred the rounder thumb position in all four pairs. The index knuckle still looks angular at close range. This is one case design across the watch colours.
+
+I also ran the [first-person entry benchmark](qa/browser/render.ts) on this build. All four sites crossed the surface without linking any new shaders. Slow frames remain. Dahab’s first crossing peaked at 323 ms at 0.57 s, with a 119 ms 95th percentile. That was muted headless Chromium at 334 × 564 on Balanced with software rendering, synchronized readback and the test suite running concurrently. It calls for a repeat under controlled load before drawing conclusions about phone performance.
+
+## 23 December · The torch and the strap
+
+[Watch the lamp pick out the plate](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=92.12&pause=1) or [follow the loops as the mask comes off](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.58&view=first&pause=1). The forward-facing barrel now sits on a tapered pad shaped to the hood. Two flat bands run continuously between the mask buckles. They clear the torch, fold and hang from the frame. The lanyard by the wrist has a visible braid in place of the bright white line.
+
+| At the surface | During removal |
+| --- | --- |
+| ![Side view of the barrel, curved base and strap fasteners](screenshots/torch-fit.jpg) | ![Loose bands and the wrist lanyard](screenshots/strap-release.jpg) |
+
+The [torch test](qa/head-torch.ts) measures the fit against the hood mesh at 305 points. The [strap test](qa/strap.ts) checks the buckle anchors, bend and thickness through release and replay seeking. An independent reviewer preferred the last revision in three of four blind comparisons and called the fourth a tie. The loose elastic still extends a little too far forward for an instant and can look thin edge-on. These are posed bands, with no simulation of water drag on the rubber.
+
+## 23 December · Through the wet mask
+
+[Watch the mask come off in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.78&view=first&pause=1). The beach, buoy and fingers stay visible through the wet glass as it passes your eyes. From [the judge’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.44&pause=1) the coating still reflects the sky. The thumb braces the lower frame while the index finger hooks over the top. The mask then follows the wrist.
+
+| Behind the glass | The strap falls | The buoy through the lens |
+| --- | --- | --- |
+| ![The sky through wet glass](screenshots/inside-mask.jpg) | ![Hand carrying the mask clear of the hood](screenshots/holding-mask.jpg) | ![The buoy visible beyond the hanging straps](screenshots/mask-by-float.jpg) |
+
+These are muted browser captures on High. A blind comparison caught a rigid strap and a loose grip. A second comparison showed the lower band obscuring the nosepiece, so it now bends down sooner at the buckle. The [contact test](qa/lens-film.ts) checks the animated hand against both panes for four types of eyewear. The droplets stay fixed to the panes and the wrist still looks angular in close-up.
+
+## 23 December · From limestone to white sand
+
+[Look past the OK signal at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). A dark ridge used to cut across the entire beach. The sand now slopes underwater between two limestone shelves. As you orbit, the near rocks move against the cliffs and the wash catches their lower edges. West Bay, Lighthouse Bay and Cabo Pulmo also have submerged beaches shaped to their own views.
+
+| At the buoy, looking left | Looking across the opening | Surface protocol |
+| --- | --- | --- |
+| ![Low limestone shelf in front of the overhang](screenshots/deans-ledge.jpg) | ![Water between the outcrops](screenshots/deans-inlet.jpg) | ![Unobstructed view of the shallows behind the swimmer](screenshots/deans-shallows.jpg) |
+
+The two buoy views are crops from the game camera. The [Long Island site description](https://www.bahamas.com/natural-wonders/deans-blue-hole) and our shoreline panorama informed the scene. The outlines, water gaps and light over the sand are artistic estimates. The [venue tests](qa/destinations.ts) check that the sand stays submerged and that sightlines through both gaps remain open on both mesh settings. Dean’s foreground shore uses 3,702 triangles on Low and 7,368 on High in a single mesh.
+
+In a blind comparison, a reviewer preferred the broken shelf at all four angles. The contact shadow can still look too straight along a long rock. The distant cliff also loses detail at high zoom.
+
+## 23 December · The moment the mask comes off
+
+Watch the swimmer’s eyes as the mask clears. The lids meet in a curve, the cheeks lift into a brief squint and the gaze settles on the judge. After the reply, the mouth relaxes and the eyes reopen before the replay stops. The face now shades the moving lids separately from the eyes painted into the original skin texture.
+
+| [Mask clears · 167.10 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.1&pause=1) | [Hand signal · 168.22 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [Spoken reply · 169.86 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.86&pause=1) |
+| --- | --- | --- |
+| ![Closed lids as the mask lifts away](screenshots/surface-blink.jpg) | ![OK sign with both safety divers visible](screenshots/surface-judge.jpg) | ![The jaw opens for the final vowel](screenshots/surface-voice.jpg) |
+
+These are game frames from the 80 m Dean’s Blue Hole demo on High, with the controls hidden. The outer images are close-ups. The [finish test](qa/finish.ts) checks eyelid motion at 120 Hz across quick and delayed signals, two effort levels and both rule sets. A blind review preferred the new eyelids and caught a triangular shadow that still showed through one intermediate version. The final eye edges still look sharp at full zoom. These captures show the beach before the shoreline update.
+
+## 23 December · Free immersion, from grip to glide
+
+Watch the wrist as the line straightens. The thumb rolls in before the catch, the shoulder passes outside the bend in the line and the hand opens before returning to the thigh. The knees relax at slightly different times as the hips roll. A wider angle on ascent keeps the tag hand in view, and the socks pick up a little light from above.
+
+| [Release · 7.54 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=7.54&pause=1) | [Follow-through · 7.66 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=7.66&pause=1) | [Ascent · 39.1 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=39.1&pause=1) |
+| --- | --- | --- |
+| ![Fingers leaving the rope](screenshots/fim-release.jpg) | ![The free hand travels back toward the hip](screenshots/fim-recovery.jpg) | ![The other elbow folds as the tag hand takes the load](screenshots/fim-ascent.jpg) |
+
+These captures show the 25 m Angelita replay. A separate [90 Hz test](qa/stroke-review.ts) follows both hands on a 35 m dive with a nose clip. Compared with `7d7ff59`, peak wrist speed during release dropped from 3.16 to 2.68 m/s and middle fingertip speed from 5.29 to 3.97 m/s relative to the swimmer. Peak hand rotation during the stroke fell from 687 to 504°/s. Peak wrist bend rose from 35.6° to 37.8°. The [grip test](qa/pulls.ts) still sees a 1.10–1.13 s glide between pulls in its 30–120 Hz sample.
+
+In a blind comparison, the reviewer could see the fingers leave the line more clearly after the last adjustment. The open palm can still look flat in a single frame, and a simultaneous nose pinch and pull can be hard to distinguish on a phone.
+
+## 23 December · First no-fins stroke after the turn
+
+In the 25 m Cenote Angelita replay, the near hand used to sweep across the mask and both feet pointed inward as the knees folded. The elbows now lead the pull and fold behind the hands on recovery. Each foot turns around its own shin before the legs sweep in. The tracking camera moves far enough around the swimmer to show both arms, then eases back to keep the line clear of the hood.
+
+| [Catch · 30.12 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=30.12&pause=1) | [Kick · 31.19 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=31.19&pause=1) | [Glide · 31.55 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=31.55&pause=1) |
+| --- | --- | --- |
+| ![The arms open around the line](screenshots/cnf-catch.jpg) | ![Heels drawn up, feet turned out](screenshots/cnf-kick.jpg) | ![Hands stacked and feet together](screenshots/cnf-glide.jpg) |
+
+The [390 × 764 camera check](qa/cnf.ts) samples 38 poses in that first catch. Compared with `00f8e96`, minimum distance from the mask centre to the projected forearm or hand increased from 2.8 to 39.0 pixels. Maximum fingertip span grew from 114 to 154 pixels. At 60–65% of the stroke, the right toe moved from 1–2 cm inside its ankle to about 15 cm outside. These are measurements of the animated rig.
+
+The [hand check](qa/stroke-review.ts) now samples the next catch as well as recovery. An independent reviewer saw a clearer return to glide, though the far foot can still be hard to see in a head-on view.
+
+## 23 December · Faster underwater frames
+
+**Balanced** and **Low** now keep drawing to the same colour buffer as the lens crosses the surface. A short filter smooths diagonal edges. The wrist lanyard and camera cable get separate coverage so a wire narrower than a pixel still looks continuous. **Auto** uses this path when sustained slow frames have reduced the render scale. High, full-scale Auto and high-resolution photos retain the original antialiasing. The cenote cloud keeps its own optical pass.
+
+I ran the [entry benchmark](qa/browser/render.ts) on `f5b3933` and then game bundle `bf9297b5c14d1e62`. Both runs used first person, Balanced, a 334 × 564 viewport and muted Chromium with software rendering. All timings include pixel readback. The last column measures a fixed underwater frame at seven seconds. Lower is better.
+
+| Site | First peak (ms) | First p95 (ms) | Repeat p95 (ms) | Underwater median (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Dean’s Blue Hole | 180.1 → 202.0 | 79.5 → 60.7 | 66.7 → 50.1 | 39.9 → 23.8 |
+| Dahab Blue Hole | 295.3 → 295.8 | 98.4 → 95.8 | 75.0 → 58.4 | 67.3 → 37.0 |
+| Cenote Angelita | 96.1 → 92.1 | 70.3 → 53.3 | 50.1 → 50.0 | 36.6 → 24.2 |
+| La Jolla Shores | 166.3 → 190.6 | 66.8 → 73.2 | 33.4 → 33.4 | 33.9 → 21.0 |
+
+The fixed underwater frame improved at all four sites. **The first hitch is still open.** Two peaks increased in this run, and Dahab still stalled at 0.57 seconds with zero new WebGL programs. Phone hardware remains unmeasured.
+
+An independent reviewer preferred the original picture in all four blind portrait comparisons, chiefly for cable definition. Both versions passed their visual check for a performance mode. I increased subpixel coverage slightly after that review. At High, the three Dahab captures at 5.8, 17.2 and 69 seconds matched the old images byte for byte. The [render tests](qa/visibility.ts) exercise all four presets, interrupted draws and a phone rotation underwater before resurfacing.
+
+## 23 December · Inside Angelita's cloud
+
+[Approach the tree](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=32&pause=1) · [Enter the cloud](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=34&pause=1) · [Look back at the layer](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=38&pause=1)
+
+![The submerged tree at the top of the cloud](screenshots/angelita-cloud.jpg)
+
+A ray nearly parallel to the cloud used to jump between two sampling points and leave a horizontal seam. The revised shader takes more of its nine samples close to the viewer. It also darkens distant objects before blending in the suspended material, so a hidden branch no longer leaves a bright outline in the fog.
+
+In the 1280 × 720 replay at 34 seconds, the largest mean green-channel change between adjacent rows around the seam fell from 15.3 to 0.5 on a 0–255 scale. This checks a single image region (columns 15–512, rows 370–390). The depth profile is a simulation and visibility varies at the site.
+
+## 23 December · Seeing the line during entry
+
+[Watch the 5 m marker](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=3.67&view=first&pause=1) · [Open the frame](screenshots/first-equalize.jpg)
+
+At 3.67 seconds in Dahab the diver's palm used to fill most of the view. The wrist now arcs beside the temple. The camera shifts toward the free lens of the mask for the pinch, then centres again. An independent reviewer preferred both revised desktop frames and could see the line in both phone frames. In portrait the gesture itself can be hard to notice. The [eye test](qa/eyes.ts) checks the clearance of the palm and all five fingers over 1,257 frames of descent.
+
+The [entry benchmark](qa/browser/render.ts) now covers first person. Run `bun run preview 5099` and open the [four-site comparison](http://127.0.0.1:5099/qa/render.html?suite=entry&sync=1&duration=4&sample=7&view=2). Add `&site=1` for Dahab alone. The setup view looks down far enough to draw the depth markers. The submerged island at Angelita skips shoreline shading, and deep growth at the Dahab Arch is culled by distance from the camera. The [Arch test](qa/arch.ts) checks that a zoom or a replay seek restores the branches and colonies.
+
+Five 1280 × 720 first-person Dahab captures matched byte for byte before and after the reef optimisation at 3.67, 22, 39, 64 and 73 seconds. That comparison preceded the change to the diver’s wrist and view. At 0.57 seconds, the underwater frame went from 206,000 to 121,000 triangles. A trial extra preview increased the time for slower frames and was dropped.
+
+### First-person entry timings
+
+The table compares the initial recovery build with game bundle `d0bf13bcd7b21e64`. Each number is in milliseconds. Both runs used isolated muted Chromium, software rendering, synchronized readback, Balanced quality and a 334 × 564 viewport. First entry covers the first two seconds of the dive. The repeat test spends four seconds crossing the waterline. The peaks include waiting for the next frame. Setup before the first frame took 8.5–14.9 seconds in the final run.
+
+| Site | First peak, before → after | First p95, before → after | Repeat p95, before → after |
+| --- | ---: | ---: | ---: |
+| Dean’s Blue Hole | 209.7 → 228.5 | 85.4 → 110.9 | 75.0 → 108.3 |
+| Dahab Blue Hole | 358.2 → 362.5 | 226.5 → 153.0 | 174.2 → 108.4 |
+| Cenote Angelita | 608.4 → 114.6 | 73.5 → 82.6 | 58.4 → 75.6 |
+| La Jolla Shores | 203.8 → 183.9 | 57.7 → 70.6 | 34.2 → 42.0 |
+
+Each site linked one additional shader program on first entry in the initial run and zero in the final run. The Angelita peak also fell to 108.8 ms in an intermediate run. Other results vary considerably. At Dahab the first wet frame still stalls and at Dean’s both percentiles were worse. A software renderer cannot establish a phone frame rate.
+
+## 23 December · The first seconds back at the buoy
+
+[Lift the mask](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.29&pause=1) · [Watch from inside the mask](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.29&view=first&pause=1) · [See the OK sign in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&view=first&pause=1)
+
+| [Recovery](screenshots/recovery.jpg) | [First-person signal](screenshots/signal-first.jpg) |
+| --- | --- |
+| ![The diver lifts the mask at Dean’s Blue Hole](screenshots/recovery.jpg) | ![The thumb, index finger, three extended fingers and watch are in view](screenshots/signal-first.jpg) |
+
+The diver looks toward the rising mask, then turns back for the signal. The [camera tests](qa/eyes.ts) now check where the mask and five fingertips land on screen. They also cover tapping the next button immediately in CWT and FIM. On a narrow phone the far edge of the mask can still leave the frame. The [water tests](qa/drainage.ts) cover 2,072 frames of mask and goggle droplets, including rewinds and camera changes.
+
+An independent Codex reviewer compared five unlabelled pairs. They rated first-person signal visibility **5 → 9/10**. Their photographic realism scores were lower, even with the new lighting, gaze, jaw movement and small ripples around the arms.
+
+| Comparison | Earlier | Revised | What still looks artificial |
+| --- | ---: | ---: | --- |
+| Dean’s, mask lift | 4.5 | 5 | Water formed a dotted line. The final build varies the spacing and makes the drops translucent. |
+| Angelita, recovery | 4.5 | 5.5 | Angular thumb and index finger |
+| Pool, wall contact | 5 | 5.5 | Fingertips appear to hover |
+| Dean’s, portrait | 5 | 5.5 | Stiff eyes |
+| First-person signal | 4 | 4.5 | Flat fingertips and stretched skin |
+
+## 23 December · Mask removal
+
+[Watch the elastic leave the hood](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.25&pause=1) · [See the handover](screenshots/mask-lift.jpg) · [Check the OK sign](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1)
+
+An independent comparison favoured the hanging loop in both pairs of stills. Its lower corner still looks angular. The [strap test](qa/strap.ts) samples each band as it passes the head and checks that the rubber stays round under the changing light. The largest step at 60 Hz fell from 43.5 to 36.0 mm for the mask and from 48.3 to 41.8 mm for goggles. The motion follows the replay clock and works when seeking backwards.
+
+**Next visual checks** compare a full FIM reach and glide with the first no-fins pull after turning. Inspect finger contact at the pool wall and the shape of the OK sign from both sides. Physical phone performance still needs verification.
+
+## 23 December · From the Saddle to the Arch
+
+[See the turtle above the Saddle](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1) · [Approach the roof](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=62&pause=1) · [Look through to the Gulf](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=75&pause=1)
+
+![The diver descends past the blue opening at Dahab](screenshots/dahab-arch.jpg)
+
+An independent Codex reviewer compared stills from `e88973b` with the same moments in an 80 m CWT demo. Scores are subjective estimates of photographic realism out of ten. These are separate from the earlier Opus review below.
+
+| Replay time | Earlier | Revised | What the reviewer saw |
+| --- | ---: | ---: | --- |
+| 4.8 s | 6 | 6.25 | Warm highlights returned after a first pass left the reef too blue. A few patches are oversaturated. |
+| [9.31 s](screenshots/dahab-saddle.jpg) | 5.5 | 6 | The turtle catches light from below and the overhang casts a deeper shadow. The ridge near the rope is still too smooth. |
+| 13 s | 5 | 5.75 | Less streaking on the wall. The hands and mask still blend into the rock. |
+| 62 s | 5 | 6.5 | The diver stands out against the opening. The torch beam is too uniform. |
+
+The third-person camera follows the roof into view, then eases back towards the blade’s side before ascent. First-person gaze stays independent. After the comparison, the second cable moved around the rim to keep the yellow camera in the [portrait frame](screenshots/dahab-portrait.jpg). [Check it at 68 seconds](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=68&pause=1).
+
+The [Arch checks](qa/arch.ts) cover the roof, camera housing and mesh budgets at two detail levels. The [line test](qa/dive-line.ts) checks physical clearance and projected separation during kicks, turns and glides. The smallest projected gap in the 13,918 sampled frames was 6.7 pixels.
+
+## Earlier graphics review · from the wall to the surface
+
+**The target is 9/10 against real photography.** On 23 December, Claude Code Opus 5.6 compared pairs of unlabelled stills at matching replay times. We varied the order between pairs. The earlier scores link to the previous release. The scene names open the new demos paused at the same point. The comparisons cover lighting and pose in a single frame. They say little about motion or performance.
 
 | Scene | Earlier | Revised | What changed and what remains |
 | --- | ---: | ---: | --- |
-| [West Bay](screenshots/west-bay-ray.jpg) | [4.5](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/west-bay-ray.jpg) | 6 | The eagle ray passes layered rock and branched fans. Large ledges still need more variation in the growth around their bases. |
-| [Dahab](screenshots/dahab-hawksbill.jpg) | [4.5](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/dahab-hawksbill.jpg) | 5.5 | The saddle has a broken lip and attached shelves. The texture still stretches down the steeper faces. |
-| [Dean’s Blue Hole](screenshots/deans-safety.jpg) | [4](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/deans-safety.jpg) | 5 | The first revision lost reef detail. A second comparison preferred the restored grain, rounded rock and reduced glow on the suits. Pale ledges still stand out too much. |
-| [Mask removal](screenshots/surface-ok.jpg) | 4.5 | 6 | The camera now returns to the swimmer’s face, so framing differs. The strap folds after release. It still looks too stiff over the crown. The linked frame shows the subsequent OK sign. |
+| [West Bay](https://nikolays.github.io/one-breath/#ascent?site=3&code=CWT&target=30&system=AIDA&at=9.86&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/west-bay-ray.jpg) | [6.5](screenshots/west-bay-ray.jpg) | Shelves meet the wall and shade the water beneath them. A strong green cast takes colour out of the coral. |
+| [Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=30&system=AIDA&at=9.31&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/dahab-hawksbill.jpg) | [5.5](screenshots/dahab-hawksbill.jpg) | Light from above separates the swimmer from the wall. The steep faces still have vertical streaks and haze mutes the turtle. |
+| [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1) | [4.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/deans-safety.jpg) | [6](screenshots/deans-safety.jpg) | The reef darkens into the distance and the escort leans in. The crest looks soft and the pilot’s suit loses colour. |
+| [OK signal](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [5.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/surface-ok.jpg) | [6.5](screenshots/surface-ok.jpg) | The raised wrist follows the forearm through the water. The edge is still sharp and both faces look waxy. [See the same instant from the diver’s eyes.](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) |
 
-The rock and coral here are procedural reconstructions. The [geometry checks](qa/rock-light.ts) cover closed surfaces, light under an overhang and all 261 rock attachments across both detail levels at Dean’s. They cannot tell us whether the site resembles a real dive. Next, compare continuous motion against footage of the same places, especially a sideways pass of the reef and the handoff from the mask to the OK sign.
+The phone check caught a faint cable where the escort crosses the line. After scoring we brightened the sheath and fitted a tapered carabiner with an orange locking sleeve. The screenshots include that last change. The [lanyard test](qa/lanyard.ts) checks the gate’s clearance over the depth tape and the cable attachment. The [geometry checks](qa/rock-light.ts) cover all 261 rock attachments across both detail levels at Dean’s.
+
+### Next visual checks
+
+1. Compare uninterrupted sideways passes against location footage. Check the size of rock features, streaks and the depth at which small details disappear.
+2. Watch the wrist and strap from mask removal through the OK sign. Match the light on the face to the shore and soften the boundary where water meets the suit.
+3. Measure the first immersion on a phone. The four-site software rendering check found no new shader programs on entry, but individual frames still stalled.
 
 ## Realism review after the safety and ecology pass
 
@@ -372,7 +572,7 @@ The previous free immersion release `409dc30` matched the published game and gui
 
 ### 12:42 Pacific · The Dahab opening and the turn
 
-Matched the previous release `f4ecbcc` to all six live game and guide files. In the [Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=68), the exit used to point about 82° away from the middle of the beach. The [wall, rim and opening](src/reef-light.ts) now use a common bearing, with the opening opposite the shore. This is an artistic reconstruction. The [geometry check](qa/visibility.ts) casts rays into the actual Low and Balanced meshes to distinguish the wall at 30 m from the opening at 68 m.
+Matched the previous release `f4ecbcc` to all six live game and guide files. In the [Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=70), the exit used to point about 82° away from the middle of the beach. The [wall, rim and opening](src/reef-light.ts) now use a common bearing, with the opening opposite the shore. This is an artistic reconstruction. The [geometry check](qa/visibility.ts) casts rays into the actual Low and Balanced meshes to distinguish the wall at 30 m from the opening at 68 m.
 
 * The triangular stripe on the left was a change of light at the junction of the two walls. Matched their shallow cutoff, attenuation and fog. No additional texture samples or draws. The normal mesh sends 2,424 cliff triangles through the detailed rim shader, down from 3,629. This is a geometry count, not a device timing.
 * Independent review flagged an apparent plate collision. The monofin was clear, but the inside bifin really did enter the plate during the departure from 65 m. The hips now travel farther out as the knees unfold. In a 120 Hz sweep of 14 depths per fin type, the closest sampled blade vertices stayed 118 mm clear with bifins and 158 mm with a monofin. Five more depths per type with a seven-second delay stayed at least 110 mm clear over nine seconds. These samples cannot rule out every possible contact.

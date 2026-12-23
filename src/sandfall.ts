@@ -8,13 +8,18 @@ import { cliffLight, ledgeShadows, outcropMesh } from './seascape.ts'
 const { sin, cos, PI } = Math
 const ellipse = (a, x, z) => 1 / Math.hypot(sin(a) / x, cos(a) / z)
 const rim = (a) => ellipse(a, 12.5, 17.5)
+// The eroded shelves do not break into the chamber at one constant
+// depth. Vary the spring line around the rim, with a continuous wrap.
+function undercut(a: number) {
+  return 14.5 + 1.36*sin(5*a+.48*sin(8*a)) + .73*cos(13*a) + .24*sin(27*a)
+}
 export function deansSection(a, d) {
   const ledge = smooth((d - 1.1) / 3.1)
   const opening = ellipse(a, 22.5, 27.5)
   const throat = rim(a)
   // A wide sloping shelf, two balconies and the undercut below them.
   const lip = .67 * smooth((d - .4) / 7.3) + .33 * smooth((d - 8.1) / 2.1)
-  const bowl = mix(mix(opening, throat, lip), 51.5, smooth((d - 14.5) / 12.5))
+  const bowl = mix(mix(opening, throat, lip), 51.5, smooth((d - undercut(a)) / 12.5))
   const folds = 0.51 * sin(11 * a - 0.29 * d) + 0.28 * cos(26 * a + d * 0.56) + 0.18 * sin(d * 3.6 + 4 * a)
   return (
     bowl +
@@ -36,9 +41,14 @@ export function bahamas(world, material) {
     const d = 0.31 + 40 * (0.32 * v + 0.68 * v * v)
     const a = PI * (0.62 + 2 * u)
     const side = smooth((d - 1.15) / 2.1)
-    const seam = d+.31*sin(8*a+.5*d)+.22*cos(16*a-.43*d)
-    const lip = .19*Math.tanh(3.3*sin(2.65*seam))*(.76+.4*cos(5*a+.17*d))
-    const r = deansSection(a, d) + side * (lip + .28 * sin(57 * a + 1.4 * d) * cos(3 * d + 12 * a))
+    // Vertical solution channels interrupt the bedding. Fade the small
+    // cuts on the coarser grid so they never alias into diagonal stripes.
+    const slot = 7*a + .071*d + .53*sin(3*a+.16*d) + .16*cos(17*a-.51*d)
+    const cleft = Math.max(0,1-3.1*Math.abs(sin(slot)))
+    const seam = d+.46*sin(8*a+.5*d)+.29*cos(16*a-.43*d)+.78*cleft
+    const lip = .28*Math.tanh(3.3*sin(2.13*seam))*(.68+.48*cos(5*a+.17*d))
+    const grain = (low ? .09 : .19)*sin(43*a+.36*d)*cos(2.7*d+12*a)
+    const r = deansSection(a,d) + side*(lip+grain+.86*cleft)
     const edge = 0.08 * sin(11 * a + d) + 0.15 * side * sin(3 * d + a * 17)
     p.setXYZ(i, r * sin(a), -d + edge, r * cos(a))
   }
@@ -64,7 +74,7 @@ export function bahamas(world, material) {
     const k = 0.18 + rng() ** 2 * 0.81
     ob.position.fromBufferAttribute(p,j)
     ob.rotation.set(0.21 * rng(), a, -.18 + .36 * rng(),'YXZ')
-    ob.scale.set(k * (1.67+.41*sin(6*a-d)), k * (.72+.16*cos(13*a)), k * .69)
+    ob.scale.set(k * (1.46+.64*sin(6*a-d)), k * (.64+.26*cos(13*a)), k * (.42+.17*sin(11*a+d)))
     ob.updateMatrix()
     shadow(j,ob.matrix)
     boulders.setMatrixAt(i, ob.matrix)

@@ -1,4 +1,5 @@
 import { DiveScene } from '../../src/scene.ts'
+import type { Material, Mesh, ShaderMaterial } from 'three'
 import { demo, inspect, timeline } from '../../src/film.ts'
 import { events, Dive } from '../../src/engine.ts'
 import { sites } from '../../src/world.ts'
@@ -17,6 +18,7 @@ const sync = params.get('sync') === '1'
 // Chase rides down with the hips. At the Shores it can take 2.03 s
 // for the lens to leave the split view, well after the tracking camera.
 const chase = entry && params.get('view') === '1'
+const first = entry && params.get('view') === '2'
 const sample = Number(params.get('sample'))
 const views = [[0, 1], [-0.7, 0.7], [1.2, 1.5]]
 const combos: [string, number, number][] = surface || entry ? [['CWT', 1, 10], ['CWT', 2, 40], ['CWT', 31, 10]] : [
@@ -27,6 +29,11 @@ const combos: [string, number, number][] = surface || entry ? [['CWT', 1, 10], [
   ['FIM', 1, 25],
 ]
 if (entry) combos.unshift(['CWTB', 0, 10])
+if (entry && params.has('site')) {
+  const site = combos.find(([, id]) => String(id) === params.get('site'))
+  if (!site) throw Error('Entry benchmarks cover sites 0, 1, 2 and 31')
+  combos.splice(0, combos.length, site)
+}
 const waitForFrame = () => new Promise(requestAnimationFrame)
 async function run() {
   button.disabled = true
@@ -36,7 +43,7 @@ async function run() {
       await new Promise((resolve) =>
         document.addEventListener('visibilitychange', resolve, { once: true }),
       )
-    const state = { ...fresh(), quality, view: chase ? 1 : 0 }
+    const state = { ...fresh(), quality, view: chase ? 1 : first ? 2 : 0 }
     if (params.get('light') === 'Low light') state.lighting = 'Low light'
     if (code === 'CWT') {
       state.owned.push('1-7')
@@ -56,7 +63,7 @@ async function run() {
     r.info.autoReset = false
     const gl = r.getContext()
     const pixel = new Uint8Array(4)
-    const label = code + ' · ' + sites[id].name + (chase ? ' · chase' : '')
+    const label = code + ' · ' + sites[id].name + (chase ? ' · chase' : first ? ' · first person' : '')
     if (entry) {
       // Report setup separately. Never discard a long first immersion or
       // jump over the split view when a frame blocks for several seconds.
@@ -70,11 +77,15 @@ async function run() {
         world.render(0)
         await waitForFrame()
       }
-      const programs = r.info.programs.length
+      const programs = new Set(r.info.programs)
+      let firstLink = -1
       let peak = 0, slowest = 0, js = 0
+      let slowFrame = ''
+      const samples: number[] = []
       for (let frame = 0; frame <= (chase ? 75 : 60); frame++) {
         if (document.hidden) throw Error('Keep the entry benchmark in the foreground')
         const t = frame / 30
+        r.info.reset()
         const start = performance.now()
         playback.sample(d, t)
         world.time = t - playback.start
@@ -83,16 +94,40 @@ async function run() {
         if (sync) gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
         await waitForFrame()
         const interval = performance.now() - start
+        if (firstLink === -1 && r.info.programs.length > programs.size) firstLink = t
+        samples.push(interval)
         if (interval > peak) {
           peak = interval
           slowest = t
+          slowFrame = ' · camera y ' + world.camera.position.y.toFixed(2) + ' m · ' +
+            r.info.render.calls + ' draws · ' + Math.round(r.info.render.triangles / 1000) + 'k tris'
         }
       }
+      samples.sort((a,b) => a-b)
       const error = gl.getError()
       if (error !== gl.NO_ERROR) throw Error(label + ' WebGL error ' + error)
       results.push(label + ' · setup ' + Math.round(setup) + ' ms · first entry ' +
         peak.toFixed(1) + ' ms max at ' + slowest.toFixed(2) + ' s · ' + js.toFixed(1) +
-        ' ms max JS · ' + (r.info.programs.length - programs) + ' new programs')
+        ' ms max JS · ' + (r.info.programs.length - programs.size) + ' new programs' + slowFrame +
+        ' · first p95 ' + samples[Math.ceil(samples.length * .95) - 1].toFixed(1) + ' ms')
+      // Diagnose late shader work after collecting timings. A new
+      // material may be offscreen by the end of the entry sequence.
+      if (firstLink >= 0) {
+        const names = new Set<string>()
+        world.scene.traverse(object => {
+          if (!('material' in object)) return
+          for (const material of [object.material as Material | Material[]].flat()) {
+            const props = r.properties.get(material) as {currentProgram?: (typeof r.info.programs)[number]}
+            const program = props.currentProgram
+            if (!program || programs.has(program)) continue
+            const geometry = (object as Mesh).geometry
+            names.add(material.name || object.name || object.parent?.name ||
+              (geometry.type + ' ' + geometry.attributes.position?.count + ' · ' +
+              (Object.keys((material as ShaderMaterial).uniforms || {}).slice(-7).join(',') || material.type)))
+          }
+        })
+        results.push(label + ' · new program at ' + firstLink.toFixed(2) + ' s · ' + [...names].join(', '))
+      }
     }
     let last = await waitForFrame(),
       elapsed = 0,
@@ -117,7 +152,9 @@ async function run() {
         // Scrub through the same crossing at every refresh rate.
         // Measure repeat crossings separately from the first one above.
         const fraction = elapsed < 2 ? elapsed / 2 : (elapsed - 2) / duration
-        t = chase ? .42 + 1.76 * fraction : .405 + .3 * fraction
+        // Eye height crosses zero at 0.45–0.48 s, before the tracking
+        // camera. Include dry, split and wet frames in the repeat.
+        t = chase ? .42 + 1.76 * fraction : first ? .31 + .3 * fraction : .405 + .3 * fraction
         playback.sample(d, t)
         world.time = t - playback.start
       } else if (surface) {

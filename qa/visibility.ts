@@ -3,6 +3,8 @@ import * as T from 'three'
 import { sceneryView } from '../src/visibility.ts'
 import { lightMap } from '../src/ocean.ts'
 import { Horizon } from '../src/horizon.ts'
+import { Strata } from '../src/strata.ts'
+import { waterColumn } from '../src/layers.ts'
 import { lensHeight } from '../src/wave-optics.ts'
 import { sites } from '../src/world.ts'
 import { cliff } from '../src/scene.ts'
@@ -58,6 +60,26 @@ for (const id of [1, 2]) for (const low of [true, false]) {
   assert.equal(lo, rocks.count)
 }
 
+// The Angelita island should never need the wave or shoreline shader.
+for (const low of [true, false]) {
+  const island = new T.ShaderMaterial()
+  const rimMaterials = new Set([island])
+  const mat = new T.MeshBasicMaterial()
+  const world = {
+    low, scene: new T.Scene(), dive: { site: sites[2] },
+    sea: { u: {}, rimMaterials, reefMaterial: () => island, mat: () => mat },
+  }
+  const layers = new Strata(world, waterColumn(2))
+  assert.equal(island.defines.SUBMERGED_REEF, 1)
+  assert(!rimMaterials.has(island))
+  layers.bank.updateMatrixWorld()
+  const bounds = new T.Box3().setFromObject(layers.bank.children[0], true)
+  assert(bounds.max.y < -cliffRimDepth)
+  for (const depth of [-.25,.3,7.1,15,30,5,0]) {
+    layers.active(depth)
+    assert.equal(layers.bank.visible, depth>7)
+  }
+}
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(47, 1.46, 0.05, 150)
 const parent = new T.Group()
@@ -185,15 +207,24 @@ field.dispose()
 
 // Exercise the real caching path with a counted renderer and deferred
 // texture loads. Do not fetch any imagery or require a WebGL device.
-for (const low of [true, false]) {
+for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
+  const low = quality === 'Low'
+  const supportsResolve = quality !== 'High'
+  const native = quality === 'Auto' || quality === 'High'
   const u: Record<string, T.IUniform> = {}
   for (const k of ['t', 'dusk', 'mirrorPass']) u[k] = { value: 0 }
   u.lensPlane = { value: new T.Vector4(0, .115, 0, -1) }
   camera.position.y = .35
   const pending = []
+  const solid = new T.ShaderMaterial()
+  const cord = new T.Mesh(new T.CylinderGeometry(.0037, .0037), solid)
   const world = {
+    state: { quality }, budget: { scale: 1 }, capturing: false, cord,
     low, scene, camera, renderer: undefined, time: 0, dive: { site: sites[31], target: 10 },
-    player: { root: new T.Group(), arms: [{ end: new T.Group() }, { end: new T.Group() }] },
+    player: {
+      root: new T.Group(), suit: { uniforms: { waterY: { value: .04 } } },
+      arms: [0,1].map(() => ({ end: new T.Group(), mid: { pos: new T.Vector3() } })),
+    },
     sea: { u, top: { material: new T.ShaderMaterial({uniforms:{...u}}), position: point }, back: {}, rimMaterials: [] },
   }
   const loader = T.TextureLoader.prototype.load
@@ -235,7 +266,7 @@ for (const low of [true, false]) {
   } finally {
     T.TextureLoader.prototype.load = loader
   }
-  let bakes = 0, mirrors = 0, active = null
+  let bakes = 0, mirrors = 0, active = null, resolves = 0, fineDraws = 0
   const full = new T.Vector4(0, 0, 390, 812)
   const viewport = full.clone()
   const prepared = []
@@ -251,8 +282,28 @@ for (const low of [true, false]) {
     setRenderTarget(target) { active = target },
     setClearColor() {},
     render(object, eye) {
+      if (object === horizon.resolve) {
+        resolves++
+        assert.equal(active, null)
+        assert.equal(cord.material, solid)
+        assert.equal(horizon.resolve.material.uniforms.image.value, horizon.cols.texture)
+      }
+      if (object === scene && active === horizon.cols && cord.material !== solid) {
+        assert(supportsResolve)
+        fineDraws++
+        assert.equal(cord.material.uniforms.frameHeight.value, world.renderer.domElement.height)
+        assert.equal(cord.material.uniforms.cordRadius.value, .0037)
+        assert.equal(cord.material.defines.FINE_CORD, 1)
+        assert(!cord.material.depthWrite && cord.material.transparent)
+      }
       if (object === scene && eye !== camera && eye !== horizon.cam) {
         assert.ok(eye.position.y < 0)
+        eye.updateMatrixWorld()
+        for (const p of [[0,0,0],[0,-5,-.49],[0,-11,-.49],[-3.89,-28.74,-.16]]) {
+          const ndc = new T.Vector3(...p).project(eye)
+          assert(Math.max(Math.abs(ndc.x),Math.abs(ndc.y),Math.abs(ndc.z)) < 1,
+            'Setup missed ' + p)
+        }
         assert.equal(viewport.z, 3)
         prepared.push(active)
         if (interrupt && active === horizon.cols) throw Error('test interrupted draw')
@@ -267,10 +318,24 @@ for (const low of [true, false]) {
     assert.equal(material.defines.SITE_SINAI, '0.0')
     assert.equal(material.defines.SITE_OPEN_SKY, true)
   }
+  camera.up.set(0,0,-1)
+  camera.zoom=2
   horizon.primeWater(world)
-  assert.equal(prepared.length, 2)
-  assert.equal(prepared[0], null)
-  assert.equal(prepared[1], horizon.cols)
+  assert.deepEqual(camera.up.toArray(),[0,0,-1])
+  assert.equal(camera.zoom,2)
+  camera.up.set(0,1,0)
+  camera.zoom=1
+  assert.deepEqual(prepared, native ? [null, horizon.cols] : [horizon.cols])
+  assert.equal(resolves, Number(supportsResolve))
+  assert.equal(fineDraws, Number(supportsResolve))
+  assert.equal(horizon.useResolve(world), !native)
+  world.budget.scale = .81
+  assert.equal(horizon.useResolve(world), supportsResolve)
+  world.capturing = true
+  assert.equal(horizon.useResolve(world), false)
+  world.capturing = false
+  world.budget.scale = 1
+  assert.equal(horizon.useResolve(world), !native)
   assert.equal(horizon.cols.width, 1)
   assert.ok(before.equals(camera.position))
   assert.ok(viewport.equals(full))
@@ -279,6 +344,7 @@ for (const low of [true, false]) {
   assert.throws(() => horizon.primeWater(world), /test interrupted draw/)
   assert.ok(viewport.equals(full))
   assert.equal(active, null)
+  assert.equal(cord.material, solid)
   interrupt = false
   prepared.length = 0
   const render = () => {
@@ -287,10 +353,16 @@ for (const low of [true, false]) {
     horizon.render(world)
     assert.equal(world.sea.top.position.y, ceiling, 'split shot moved the underwater ceiling')
   }
+  // Left wrist raised above a submerged elbow, right wrist in the water.
+  world.player.arms[0].end.position.set(.3,.19,-.04)
+  world.player.arms[0].mid.pos.set(.1,-.11,.08)
+  world.player.arms[1].end.position.set(-.16,.02,.01)
   for (let i = 0; i < 60; i++) {
     u.t.value = i / 60
     if (i === 5 || i === 8) pending.shift()()
     render()
+    assert(horizon.uniforms.handL.value.distanceTo(new T.Vector3(.2,0,.02)) < 1e-6)
+    assert(horizon.uniforms.handR.value.distanceTo(new T.Vector3(-.16,-.02,.01)) < 1e-6)
   }
   assert.equal(bakes, 3, 'one reflection per environment change')
   assert.equal(prepared.length, 0, 'normal surface frames should never redraw the preview')
@@ -352,13 +424,34 @@ for (const low of [true, false]) {
   assert.equal(horizon.expose(world), false)
   assert.equal(horizon.dry || horizon.reflect, false)
   assert.equal(world.sea.top.material.uniforms.lensPlane.value.w, -1)
+  if (supportsResolve) {
+    // Reorient a phone underwater then surface. The mirror starts at a
+    // different size to the colour pass and must still follow the screen.
+    world.renderer.domElement.width = 812
+    world.renderer.domElement.height = 390
+    horizon.submerged(world)
+    assert.equal(resolves, 2)
+    assert.equal(fineDraws, 3, 'setup, interrupted setup and wet frame')
+    assert.equal(active, null)
+    assert.equal(cord.material, solid)
+    assert.equal(horizon.cols.width, 812)
+    assert.equal(horizon.cols.height, 390)
+  }
   camera.position.y = 2
   assert(horizon.expose(world) && horizon.dry)
   assert.equal(horizon.reflect, !low)
+  if (supportsResolve) {
+    render()
+    assert.equal(horizon.mirror.width, Math.floor(812 * .45))
+    assert.equal(horizon.mirror.height, Math.floor(390 * .45))
+  }
   let disposed = 0
   horizon.sky.addEventListener('dispose', () => disposed++)
+  horizon.resolve?.material.addEventListener('dispose', () => disposed++)
   horizon.dispose()
-  assert.equal(disposed, 1)
+  assert.equal(disposed, 1 + Number(supportsResolve))
+  cord.geometry.dispose()
+  solid.dispose()
 }
 console.log(
   'Visibility passed through 80 camera changes, including mirror-only details, animated fish and all four light channels',

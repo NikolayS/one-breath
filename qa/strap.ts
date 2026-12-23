@@ -7,9 +7,8 @@ import { DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster } from 'three'
 import { Dive } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
 import { V } from '../src/ocean.ts'
-import { peelFrame, peelProgress, strapPoint } from '../src/strap.ts'
+import { peelFrame, peelProgress, strapPoint, strapSlack } from '../src/strap.ts'
 import { strokePose } from '../src/diver.ts'
-import { smooth } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
 import { FLUID } from '../src/eyewear.ts'
@@ -27,18 +26,30 @@ const movie = timeline(demo(code, site.id, target, perks, 'AIDA'))
 
 // The CPU scene retains the unbatched tubes. Sample their centerlines,
 // including the ends on the frame and the seam behind the head.
-const samples = []
-facegear.traverse(({ geometry, userData }) => {
+const samples = [], keepers = []
+const thickness = perks.optic ? .00130 : .00175
+facegear.traverse(object => {
+  const { geometry, userData } = object
+  if (userData.keeper) keepers.push(object)
   if (geometry?.type !== 'TubeGeometry' || !userData.elastic) return
   const { path, radius, tubularSegments, radialSegments } = geometry.parameters
-  const { position } = geometry.attributes
-  for (let i = 0; i <= 12; i++) {
-    const vertex = Math.round((i / 12) * tubularSegments) * (radialSegments + 1)
-    const rest = V().fromBufferAttribute(position, vertex)
-    samples.push({ point: path.getPointAt(i / 12), radius, rest, position, vertex })
+  const { position, normal } = geometry.attributes
+  for (const side of [-1,1]) for (let i = 0; i <= 12; i++) {
+    const u = .5 + side * (12-i)/24
+    const vertex = Math.round(u * tubularSegments) * (radialSegments + 1)
+    const rest = path.getPointAt(Math.round(u * tubularSegments) / tubularSegments)
+    samples.push({ point: path.getPointAt(u), radius, rest, position, normal, vertex, radialSegments })
   }
 })
-assert.equal(samples.length, 52, 'Expected four straps sampled at thirteen points each')
+assert.equal(samples.length, 52, 'Expected two bands sampled on both sides of the hood')
+assert.equal(keepers.length, 2)
+const anchors = samples.filter(({ point }) => point.z >= .153)
+assert.equal(anchors.length, 4)
+for (const { rest } of anchors) {
+  const keeper = keepers.find(k => k.position.x * rest.x > 0)
+  assert(keeper && rest.clone().sub(keeper.position).divide(keeper.scale).length() < .7,
+    'The silicone band must end inside its buckle')
+}
 
 // Keep the actual hood triangles in bind coordinates. Restrict the ray
 // test to the head so the diver's other limbs cannot obscure the surface.
@@ -51,21 +62,52 @@ for (let i = 0; i < index.count; i += 3) {
 }
 geometry.setIndex(triangles)
 const hood = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }))
-const center = V(0, 0.742, 0.054)
+// Offset by one micron so the ray to the exact middle of each band
+// does not run along the shared triangle edge at the back of the hood.
+const center = V(1e-6, 0.742, 0.054)
 const ray = new Raycaster()
 const toHead = new Matrix4()
 const direction = V()
 function checkVertices() {
   const { remove } = strokePose(dive, 0, world.time)
-  const lift = peelProgress(remove), slack = smooth((remove - .858) / .38)
+  const lift = peelProgress(remove), slack = strapSlack(remove)
   const pose = peelFrame(lift, !!perks.optic)
   assert(Math.abs(facegear.position.y - pose.y) < .00001)
   const deform = point => strapPoint(point.clone(), lift, origin, false, slack, pose)
-  for (const { rest, position, vertex } of samples) {
+  for (const { rest, position, normal, vertex, radialSegments, radius } of samples) {
     const actual = V().fromBufferAttribute(position, vertex)
+      .lerp(V().fromBufferAttribute(position, vertex + radialSegments/2),.5)
     const expected = deform(rest)
+    if (rest.z >= .153) assert(actual.distanceTo(rest) < 2e-6, 'Strap pulled out of the buckle')
     if (slack > .98 && rest.z < .024) assert(Math.abs(actual.x) <= .3 * Math.abs(rest.x) + 1e-6)
     assert(actual.distanceTo(expected) < 0.000002, 'Strap deformation did not reach the mesh')
+    for (let j=vertex; j<vertex+radialSegments; j++) {
+      const outward=V().fromBufferAttribute(position,j).sub(actual)
+      // A flat band has an elliptical section. Its normal is the
+      // gradient of the ellipse, even as the band twists off the hood.
+      const a = (j-vertex)*2*Math.PI/radialSegments
+      const x = -Math.cos(a), y = Math.sin(a)
+      const n = V().fromBufferAttribute(normal,j)
+      assert(Math.abs(outward.length()-Math.hypot(thickness*x,radius*y))<2e-6, 'Rubber section pinched')
+      assert(Math.abs(n.length()-1)<1e-5, 'Normal lost its unit length')
+      assert(Math.abs(outward.dot(n)-1/Math.hypot(x/thickness,y/radius))<2e-6, 'Elastic normal detached')
+    }
+  }
+  // Each slack loop should round off smoothly behind the head, with
+  // no crease or reversal at the join between its two halves.
+  if (slack > .85) {
+    for (const {position, vertex, radialSegments} of anchors) {
+      if (vertex !== 0) continue
+      const stride=radialSegments+1
+      const centers = Array.from({length:position.count/stride}, (_,i) =>
+        V().fromBufferAttribute(position,i*stride)
+          .lerp(V().fromBufferAttribute(position,i*stride + radialSegments/2),.5))
+      const tangents = centers.slice(1).map((p,i)=>p.clone().sub(centers[i]).normalize())
+      for (let i=1; i<tangents.length; i++) {
+        const a=tangents[i-1].angleTo(tangents[i])
+        assert(a < Math.PI/7, 'Sharp kink in hanging strap at ring ' + i)
+      }
+    }
   }
   return deform
 }
@@ -80,9 +122,22 @@ for (let frame = 0; frame <= 92; frame++) {
   player.root.updateMatrixWorld(true)
   assert.notEqual(facegear.visible, heldMask.visible, 'Expected exactly one visible mask')
   const mask = facegear.visible ? facegear : heldMask
-  transferred ||= heldMask.visible
   toHead.copy(head.matrixWorld).invert().multiply(mask.matrixWorld)
   const deform = checkVertices()
+  if (heldMask.visible && !transferred) {
+    // At handover the rear elastic should already hang below both
+    // buckles. Test the rendered tubes in world space, independently
+    // of the slack curve and regardless of the swivel of the mask.
+    const at = (i: number) => {
+      const { position, vertex } = samples[i]
+      return V().fromBufferAttribute(position, vertex).sub(origin).applyMatrix4(mask.matrixWorld)
+    }
+    for (let i=0; i<samples.length; i+=13) {
+      const fall = at(i).y - at(i+12).y
+      assert(fall > .04 && fall < .14, 'Elastic drop at transfer in metres '+fall)
+    }
+    transferred = true
+  }
   for (const sample of samples) {
     const p = deform(sample.point)
     p.sub(origin).applyMatrix4(toHead).add(origin)
@@ -99,7 +154,7 @@ for (let frame = 0; frame <= 92; frame++) {
       when = elapsed
     }
     // Allow partial embedding of the rubber tube under tension.
-    if (gap < -sample.radius) hits++
+    if (gap < -thickness) hits++
   }
   frames++
 }

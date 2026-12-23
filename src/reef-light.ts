@@ -1,9 +1,19 @@
 import * as T from 'three'
+import { smooth } from './engine.ts'
 
 // The shore bearing is measured from -Z toward +X. The passage faces
 // the open Gulf, with its mesh rotated around +Y from local -Z.
 export const dahabShore = .30 * Math.PI
 export const dahabAxis = Math.PI - dahabShore
+// Use the same sight line in a public replay and on the buoy line.
+// Start to give the plate camera control well before a turn.
+export function archView(site: number, depth: number, target: number, turnAge: number) {
+  if (site !== 1) return 0
+  // On ascent the blade sweeps across the opening. Give the athlete
+  // back the side view during the pivot, including an unplanned turn.
+  return smooth((depth - 34) / 14) * (1 - smooth((depth - 72) / 13)) *
+    smooth((target - depth - 6) / 10) * (1 - smooth(turnAge / 1.15))
+}
 // Both sides of the Blue Hole use the same transition against the
 // surface. An earlier cutoff on one side leaves a visible mesh edge.
 export const archRimDepth = 3.5

@@ -86,8 +86,10 @@ export class DeepSafety {
     const angle = departure * (1 - rise) * descending
     const hold = 1 - returning
     const tow = smooth((y - .5) / 2.2) * (descending * hold + returning)
-    root.rotation.set(.045 + angle * 2.62 + .36 * swimming * hold + .07 * returning * swimming,
-      .48 - 1.54 * alongside + .077 * Math.sin(.83*t), -.068 * Math.cos(t), 'YXZ')
+    // Trim toward the line, letting the fins and hips trail the tow bar.
+    const bank=returning*swimming*(.13+.054*Math.sin(.86*t))
+    root.rotation.set(.045 + angle * 2.62 + .36 * swimming * hold + .07 * returning * swimming + bank,
+      .48 - 1.54 * alongside + .077 * Math.sin(.83*t), -.068 * Math.cos(t)+.57*bank, 'YXZ')
     this.diver.animate({
       scooter: true, tow, time: t + 3.2, cycle: t*.55 + .09*Math.sin(t*1.2),
       power: .17 - .09 * tow, balance: 1 - swimming, up: true,

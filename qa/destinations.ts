@@ -111,12 +111,39 @@ for (const s of sites) {
       landmarks(w)
       const growth = benthos(w)
       const bank = littoral(w)
+      const sandy = [0, 3, 9, 47].includes(s.id)
+      assert.equal(!!bank?.userData.beach, sandy, s.name + ' sand sector')
       if ([1,3,7,25,28,41].includes(s.id)) assert(growth, s.name)
       if (bank) {
         assert(bank.layers.isEnabled(1))
         const points = bank.geometry.attributes.position
-        for(let i=0;i<points.count;i++)
-          assert(Math.hypot(points.getX(i),points.getZ(i))>16,'Shoreline inside swim area')
+        const beach = bank.userData.beach as T.Vector4 | undefined
+        let bed = 0, left = 0, right = 0
+        for(let i=0;i<points.count;i++){
+          const x = points.getX(i), y = points.getY(i), z = points.getZ(i)
+          assert(Math.hypot(x,z)>16 && Number.isFinite(y),'Shoreline inside swim area')
+          if (!beach) continue
+          const a = Math.atan2(x, -z)
+          // Leave a short transition where boulders run out into sand.
+          if (a > beach.x + .12 && a < beach.y - .12) {
+            assert(y < -.028, s.name + ' raised breakwater in front of beach')
+            bed++
+          }
+          if (a < beach.x) left = Math.max(left, y)
+          if (a > beach.y) right = Math.max(right, y)
+        }
+        if (sandy) assert(bed > 110, s.name + ' missing submerged edge')
+        if (s.id === 0) {
+          assert(left > .75 && right > .75, 'missing limestone shoulders')
+          // From a low camera both inlets must stay open to the sea.
+          const ray = new T.Raycaster()
+          for (const centre of [-.813, 1.09]) for (const da of [-.015, 0, .015]) {
+            const a = centre + da
+            ray.set(new T.Vector3(0, .005, 0), new T.Vector3(Math.sin(a), 0, -Math.cos(a)))
+            assert.equal(ray.intersectObject(bank, false).length, 0, 'boulders closed an inlet')
+          }
+          assert(bank.geometry.index.count / 3 < (low ? 5000 : 10000), 'shore triangle budget')
+        }
       }
       if (s.id === 40) {
         const wall = scene.children.find(o=>o instanceof T.InstancedMesh && o.count===216)

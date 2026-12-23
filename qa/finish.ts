@@ -17,6 +17,23 @@ assert(hardPose.chest > easyPose.chest + .27)
 assert(hardPose.breathing > easyPose.breathing + .2)
 for (const finish of [easy, hard]) {
   const load = finishLoad(finish)
+  // Check a hurried signal, the usual timing and a long wait for
+  // the judge. A late blink should never freeze on the last frame.
+  for (const handOnly of [true, false]) for (const delay of [.9, 1.4, 6.1, 10]) {
+    const hand = 1.02 + delay
+    const answer = handOnly ? hand : hand + .51
+    let last = 0, peak = 0
+    for (let frame = 0; frame <= (answer + 1.31) * 120; frame++) {
+      const time = frame / 120
+      const { blink } = resurface(finish, time, handOnly ? Infinity : 1.02,
+        time >= hand ? hand : Infinity, handOnly ? 0 : Math.max(0, time - answer), handOnly)
+      assert(blink >= 0 && blink <= 1 && Math.abs(blink - last) < .17, 'abrupt eyelid movement')
+      if (time >= hand + .17 && time < answer + .73) assert.equal(blink, 0)
+      if (time > answer + .73) peak = Math.max(peak, blink)
+      last = blink
+    }
+    assert(peak > .99 && last === 0, 'eyes should reopen after the acknowledgement')
+  }
   for (let frame = 0; frame <= 20 * 30; frame++) {
     const t = frame / 30
     const pose = resurface(finish, t, 1.1, 2.6, Math.max(0, t - 3.4))
@@ -32,7 +49,7 @@ const scene = cameraScene(0)
 const material = new MeshBasicMaterial()
 scene.safety = new Athlete(new Group(), { mat: () => material }, {}, true)
 const head = (who: Athlete) => who.root.localToWorld(who.suit.bones.Head.point(V(0, .728, .124)))
-let frames = 0
+let frames = 0, signals = 0
 for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as const) {
   for (const system of ['AIDA', 'CMAS']) {
     const d = scene.dive = new Dive({ code, site: sites[id], system, target: 10 })
@@ -46,8 +63,16 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
     if (system === 'AIDA') {
       assert(poseAt(1.75).finish.blink > .96)
       assert(poseAt(1.22).finish.blink === 0)
+      const lift=poseAt(1.99).finish, lower=poseAt(2.26).finish, sign=poseAt(2.91).finish
+      assert(lift.eyes<-.75 && lift.eyeDrop<0 && lift.squint>.4)
+      assert(lower.eyeDrop>.32 && lower.eyes<-.3)
+      const noSign=resurface(d,2.91,1.02,Infinity,0)
+      assert(sign.eyes>.15 && sign.breathing<noSign.breathing*.5)
+      assert.deepEqual(poseAt(1.99).finish,lift)
     }
-    assert(poseAt(movie.end - movie.finish).finish.acknowledged >= 1)
+    const final = poseAt(movie.end - movie.finish).finish
+    assert(final.acknowledged >= 1)
+    assert.equal(final.blink, 0)
     assert.deepEqual(poseAt(.51).finish, first.finish)
     for (const [width, height] of [[320, 568], [390, 800], [1280, 720]]) {
       scene.w = scene.host.clientWidth = width
@@ -56,7 +81,7 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
       scene.camera.updateProjectionMatrix()
       for (let frame = -120; frame <= 90; frame++) {
         const time = frame / 30
-        poseAt(time)
+        const pose = poseAt(time)
         scene.time = movie.finish + time
         scene.render(0)
         const drainage = scene.player.suit.uniforms.expression.value.w
@@ -70,6 +95,18 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
         assert(gap > height * .088, 'faces merge on approach ' + label)
         const arm = scene.player.arms[0]
         const project = v => scene.player.root.localToWorld(v.clone()).project(scene.camera)
+        if (pose.signal * (1 - pose.handRelease) > .98) {
+          // The water hides the join when the elbow folds directly
+          // under the shoulder. Check the gesture at its full extension.
+          const raised = scene.player.arms[1]
+          assert(raised.mid.pos.x - raised.hi.pos.x > .09, 'Raised elbow folded into torso ' + label)
+          assert(raised.mid.pos.x - raised.lo.pos.x > .025, 'Wrist folded outwards ' + label)
+          for (const finger of raised.fingers) {
+            const tip=project(finger[2].to)
+            assert(Math.abs(tip.x)<.98 && Math.abs(tip.y)<.98, 'Cropped OK sign ' + label)
+          }
+          signals++
+        }
         if (time < 0 && d.d >= .9 && d.d <= 1.35) {
           const elbow = project(arm.b), wrist = project(arm.c)
           for (let i = 0; i <= 6; i++) {
@@ -90,7 +127,8 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
     }
   }
 }
-console.log(frames, 'finish frames · breathing, signal timing, backward seek and escort framing')
+assert(signals > 50)
+console.log(frames, 'finish frames ·',signals,'OK gestures, breathing, backward seek and escort framing')
 
 // Sample the moving blades, forearms and the two faces during the
 // approach, including a short dive where the escort starts at the buoy.

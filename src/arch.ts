@@ -1,10 +1,10 @@
 // A scenic reconstruction for the game. The approximate saddle, roof depth and
 // span use published figures. The cross sections, relief and currents are art.
 import * as T from 'three'
-import { V, group, mesh, common, surfaceLight, randGen } from './ocean.ts'
+import { V, group, mesh, common, surfaceLight, randGen, limestone as stoneShader } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
-import { ledgeShadows, outcropMesh } from './seascape.ts'
+import { cliffLight, ledgeShadows, outcropMesh } from './seascape.ts'
 export { archRimDepth }
 const { PI, sin, cos, pow } = Math
 const near = 14,
@@ -128,30 +128,36 @@ function reefCrest(low, rock) {
   const nx=low ? 64 : 112, nz=low ? 26 : 49
   const g=new T.PlaneGeometry(1,1,nx,nz)
   const p=g.attributes.position
-  const ao=new Float32Array(p.count)
   for(let i=0;i<p.count;i++){
     const x=p.getX(i)*32
     // Concentrate the rows on the eroded front and back, where the
     // profile changes quickly. The broad, shallow shelf needs fewer.
     const u=p.getY(i)+.5
-    const v = u < .34 ? u * .20/.34 : u < .86 ? .20 + (u-.34)*.67/.52 : .87 + (u-.86)*.13/.14
-    const edge=9.6-.024*x*x+1.22*fault(x*.45,2)+.44*fault(x*2.54,3)
+    const v = u < .42 ? u * .11/.42 : u < .86 ? .11 + (u-.42)*.76/.44 : .87 + (u-.86)*.13/.14
+    // Map the descent almost linearly to the front rows. A cubic here
+    // spread the lowest triangles over several metres of bare rock.
+    const lip=1-smooth(v/.11)
+    const fall=clamp(1-v/.11)
+    const channel=.38*x+.63*fault(.33*x,.31+fall*2)
+    const edge=9.6-.024*x*x+1.08*fault(channel,2+fall*1.76)+.34*fault(x*1.62,3+2.4*fall)
+    // Tuck the low edge into the deeper wall. The player can look up
+    // beneath the saddle as well as down through the notch.
+    const base=smooth((fall-.73)/.27)
     const s=mix(edge,44+x*x*.023,smooth(v))
-    const lip=1-smooth(v/.19)
-    const front=lip*(1.25+.74*fault(x*.68,v*22))
+    const front=fall*(9.95+.54*fault(x*.68,v*29))+.3*lip
     const end=smooth((v-.87)/.13)
     const flank=smooth((Math.abs(x)-12.4+.55*fault(.6*x,.44*s))/3.4)
-    const d=saddleDepth(x,s)+9*lip**3+front+8*end**3+4.8*flank**2
+    const d=saddleDepth(x,s)+front+8*end**3+4.8*flank**2
     // Bedding breaks across the nose of the ridge, interrupting the
     // long, nearly vertical faces where the cap rolls over the lip.
-    const seam=d+.19*x+.31*sin(x*.97)+.19*fault(.9*x,.5*d)
-    const band=Math.tanh(3.1*sin(2.95*seam))
-    const cap=lip*smooth((d-1.3)/2.3)
-    const broken=band*(.47+.18*sin(1.35*x))+ .32*fault(3.8*x,1.12*d)
-    p.setXYZ(i,x,-d,-s+.22*lip*sin(x*5+v*53)+broken*cap)
-    ao[i]=.75+.14*fault(x*2.6,s*2)+.09*cos(x*2.4)+cap*(.24*band-.11)
+    const seam=d+.16*x+.28*sin(x*.97)+.21*fault(.9*x,.5*d)
+    const band=Math.tanh(3.1*fault(.31*x,.87*seam))
+    const cap=smooth(fall/.23)*smooth((d-1.3)/2.3)
+    const broken=band*(.49+.18*sin(1.35*x))+.31*fault(3.8*x,1.12*d)
+    const ledge=s-.14*lip*sin(x*5+v*53)-broken*cap
+    p.setXYZ(i,x,-d,mix(-ledge,-16.4,base))
   }
-  g.setAttribute('lightAccess',new T.BufferAttribute(ao,1))
+  cliffLight(g,nx,nz)
   g.computeVertexNormals()
   const top=new T.Mesh(g,rock)
   top.name='Saddle'
@@ -303,7 +309,9 @@ function colonyGeometry(detail) {
 // centres before the optical split so even the smallest shelves stay
 // rooted in the same triangle. The deeper arch has its own populations.
 function saddleShelves(surface: T.PlaneGeometry, material: T.ShaderMaterial, low: boolean) {
-  const g = outcropMesh('reef', low)
+  // The camera sits across the shaft. Reserve the full lip profile
+  // for projecting tables and use welded icosahedra on the small heads.
+  const g = outcropMesh('reef', true)
   const p = g.attributes.position
   const light = Float32Array.from({ length:p.count },(_,i) =>
     .29+.46*smooth((p.getY(i)+.44)/.93)+.38*smooth((-p.getZ(i)+.26)/.96))
@@ -311,26 +319,35 @@ function saddleShelves(surface: T.PlaneGeometry, material: T.ShaderMaterial, low
   const at = surface.attributes.position, index = surface.index!
   const shadow = ledgeShadows(surface,surface.parameters.widthSegments)
   const rng = randGen(1211), ob = new T.Object3D(), v = V()
-  const batch:number[] = []
+  const batch:number[] = [], heads:number[] = []
   for (let i=0; i<index.count; i+=3) {
     ob.position.setScalar(0)
     for (let k=0;k<3;k++) ob.position.add(v.fromBufferAttribute(at,index.getX(i+k)))
     ob.position.multiplyScalar(1/3)
     const { x,y,z } = ob.position
     if (z < -12 || z > -4 || y > -archRimDepth-.58 || y < -14.5 || Math.abs(x)>12) continue
-    const patch = fault(x*.79,.75*y+.13*x)
-    if (rng() > (.27+.43*patch)*(low?1:.58)) continue
-    const scale = .09+.56*rng()**1.9
-    ob.rotation.set(.29*rng()-.07,PI+1.26*(rng()-.5),.48*(rng()-.5)+.18*cos(x),'YXZ')
-    ob.scale.set(scale*(.79+.71*rng()),scale*(.29+.38*rng()),scale)
+    const patch = fault(x*.71+.52*y,.92*y-.21*x)
+    const light = smooth((y+12.8)/6.3)
+    if (rng() > (.12+.52*patch)*(.34+.82*light)*(low ? 1 : .54)) continue
+    const scale = .081+.52*rng()**2.4
+    const table = scale > .44
+    ob.rotation.set(.23*rng()-.09,PI+2.4*(rng()-.5),.38*(rng()-.5)+.13*cos(x),'YXZ')
+    ob.scale.set(scale*(.92+.54*rng()),scale*(table ? .51+.44*rng() : .66+.45*rng()),scale)
+    // -Z points into the saddle. Let the face of the cliff emerge
+    // through the shelf, leaving the cap and its short shadow visible.
+    ob.position.z-=.28*scale
     ob.updateMatrix()
     shadow(index.getX(i),ob.matrix)
-    ob.matrix.toArray(batch,batch.length)
+    const group = table ? batch : heads
+    ob.matrix.toArray(group,group.length)
   }
-  const shelf = new T.InstancedMesh(g, material, batch.length/16)
-  shelf.instanceMatrix.array.set(batch)
-  shelf.name='Saddle shelves'
-  return shelf
+  function field(name: string, geo: T.BufferGeometry, data: number[]) {
+    const field = new T.InstancedMesh(geo, material, data.length/16)
+    field.instanceMatrix.array.set(data)
+    field.name=name
+    return field
+  }
+  return [field('Saddle shelves', g, batch), field('Saddle heads', colonyGeometry(0), heads)]
 }
 
 // Select detail by physical size once, so panning or zooming never
@@ -366,6 +383,9 @@ function colonies(low, anchor, material) {
     const mesh = new T.InstancedMesh(colonyGeometry(detail), material, data.length / 16)
     mesh.instanceMatrix.array.set(data)
     mesh.name = name
+    // Only fine growth on the deep Arch gets a distance limit.
+    // The upper Saddle, continuous rock and skylit rim stay visible.
+    mesh.userData.detailRange = name === 'Small colonies' ? 34 : 52
     return mesh
   }
   const result = [field('Encrusted reef', large, low ? 0 : 1)]
@@ -435,6 +455,7 @@ function fringe(low, anchor, material) {
     result.setMatrixAt(i, ob.matrix)
   }
   result.name = 'Rim hydroids'
+  result.userData.detailRange = 26
   return result
 }
 
@@ -451,7 +472,9 @@ const blue = `
     float outdoors=smoothstep(31.,49.,s);
     float openSide=mix(.78,1.,max(exitLight,outdoors));
     float tilt=ray.y+.045*across+.011*sin(15.*across+ray.y*.4);
-    float elevation=tilt+.018*(cameraPosition.y+63.);
+    // Looking through from the Blue Hole, the far opening still has
+    // diffuse light overhead even when the camera tilts down at the roof.
+    float elevation=tilt+.018*(cameraPosition.y+63.)+.084*exitLight*(1.-outdoors);
     float reach=clamp((43.-s)/40.,.59,1.);
     float top=1.-exp(-exp(min(2.,(elevation*reach-.115)*7.9)));
     float wallShade=1.-.42*smoothstep(.018,.52,abs(across+.03))*(1.-outdoors);
@@ -463,8 +486,8 @@ const blue = `
     sheen*=mix(1.,screen*1.078,smoothstep(-.31,.16,elevation));
     float cone=exp(-1.6*across*across);
     float altitude=smoothstep(-.36,.4,elevation);
-    vec3 water=vec3(.006,.021,.073)+vec3(.021,.16,.435)*altitude;
-    water+=vec3(.084,.415,.67)*top*sheen;
+    vec3 water=vec3(.006,.026,.095)+vec3(.021,.18,.435)*altitude;
+    water+=vec3(.081,.337,.53)*top*sheen;
     water+=vec3(.29,.275,.128)*smoothstep(.035,.46,elevation)*cone;
     // Broad bands survive the long path down from the sunlit surface.
     // Sample a fixed patch offshore, rather than locking the shimmer to
@@ -474,8 +497,8 @@ const blue = `
     float soft=smoothstep(-.29,.39,elevation)*cone;
     float streak=sunPatch(crossing*vec3(1.36,.49,.92)+vec3(.013*t,0.,0.));
     float shaft=soft*(.16+.47*veil+.37*streak);
-    water*=1.+.12*(shaft-.42*soft);
-    water+=vec3(.036,.065,.084)*shaft;
+    water*=1.+.084*(shaft-.42*soft);
+    water+=vec3(.029,.046,.066)*shaft;
     // The distant surface only resolves into ripples looking steeply up.
     // Use the same moving water texture as the upper part of the reef.
     float window=smoothstep(.46,.89,ray.y)*outdoors;
@@ -521,7 +544,7 @@ const reefVertex = `
   }
 `
 const limestone = (rim: boolean) =>
-  common +
+  common + stoneShader +
   (rim ? surfaceLight : '') +
   `
   uniform vec3 outward;
@@ -529,7 +552,6 @@ const limestone = (rim: boolean) =>
   varying float access;
   varying vec3 incident;
   varying vec2 opening;
-  uniform sampler2D stone;
   uniform float fan;
   void main(){
     // The mesh, including the saddle, ends below the interface. No
@@ -550,17 +572,18 @@ const limestone = (rim: boolean) =>
     float up=clamp(.45+.55*n.y,.0,1.);
     float heightLight=incident.z;
     vec3 albedo;
+    vec3 tangent=cross(outward,vec3(0.,1.,0.));
+    float across=dot(P,tangent);
     if(fan<.5) {
-      vec3 axes=n*n;
-      axes*=axes;
-      axes/=max(.001,dot(axes,vec3(1.)));
-      // World-space grain breaks up the tiling and crosses mesh seams.
-      vec3 q=P*vec3(.124,.206,.124);
-      q+=.036*sin(P.zxy*1.11+P.yzx*.69);
-      vec3 texel=axes.x*texture2D(stone,q.zy).rgb+axes.y*texture2D(stone,q.zx).rgb+axes.z*texture2D(stone,q.xy).rgb;
-      float grain=texture2D(stone,P.xy*.54+P.zy*.47).g;
-      float mineral=noise(vec2(P.y*1.79+.15*P.x,P.z*.47+P.x*.3));
-      albedo=(texel+.026)*(.79+.24*texel)*(.52+1.15*grain+.39*mineral);
+      // Warp the macro bedding, keeping the porous grain at the same
+      // world scale on the saddle, the back wall and both arch mouths.
+      float mineral=noise(vec2(P.y*.81+.15*P.x,P.z*.47+P.x*.3));
+      // The wall follows the bearing of the saddle. Project its grain
+      // across that plane, including on the rotated competition line.
+      vec3 samplePoint=vec3(across,P.y,along);
+      vec3 localN=vec3(dot(n,tangent),n.y,dot(n,outward));
+      vec3 texel=stoneAlbedo(samplePoint*.83+.14*mineral,localN);
+      albedo=(texel+.026)*(.73+.42*mineral);
     } else albedo=vec3(.27,.18,.14);
     // Rough stone catches grazing light on broken edges. Use the same
     // grain as the colour, so highlights follow the moving perspective.
@@ -568,14 +591,19 @@ const limestone = (rim: boolean) =>
     vec3 a=cross(dy,n),b=cross(n,dx);
     float det=dot(dx,a);
     vec3 slope=dFdx(albedo.g)*a+dFdy(albedo.g)*b;
-    vec3 relief=normalize(n-.11*sign(det)*slope/max(.000001,abs(det)));
+    float grit=.066*(1.-smoothstep(5.,23.,range));
+    vec3 relief=normalize(n-grit*sign(det)*slope/max(.000001,abs(det)));
     vec3 key=mix(vec3(.18,.48,.62),vec3(.15,.49,.87),seaSide);
     float edge=1.-clamp(abs(dot(n,ray)),.0,1.);
     float graze=edge*edge*edge;
     vec3 lit=albedo*key*(.133+.26*up+.94*sun)*access;
     lit+=vec3(.008,.044,.099)*graze*(.25+sun)*access;
     lit*=day*(.42+.58*heightLight);
-    float ripple=caustic(P);
+    // At grazing incidence the wave pattern projects into long bands.
+    // Skylight still reaches those faces but direct caustics fade out.
+    float exposure=max(.0,dot(n,normalize(vec3(-.47,1.,-.26))));
+    float sunlight=smoothstep(.12,.87,exposure);
+    float ripple=mix(.09,caustic(P),sunlight);
     lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day;
     // A reef viewed into the light reads in silhouette. On a close
     // sideways pass the porous surface and ledges emerge from the shade.
@@ -601,16 +629,23 @@ const limestone = (rim: boolean) =>
     // shallow ridges and let the sunlit water show through the cut.
     if(P.y>-32.){
       float upper=1.-smoothstep(5.,32.,-P.y);
-      float reef=1.-smoothstep(5.7,13.8,-P.y);
-      float mottle=noise(P.xz*.87+.35*P.y)+.21*noise(P.xy*7.3);
-      vec3 ochre=mix(vec3(.31,.53,.42),vec3(.88,.49,.23),smoothstep(.49,.69,mottle));
-      float exposure=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
-      float shaft=(.18+.43*up+1.26*exposure)*(.69+.91*sunPatch(P)+.96*ripple);
-      vec3 shelf=(albedo+.085)*ochre*shaft*access*day;
-      color+=shelf*sqrt(trans)*reef*1.56;
+      float reef=1.-smoothstep(5.7,16.4,-P.y);
+      // Colour colonies in the plane of the wall. The same pigment
+      // continues across neighbouring tips, thinning below the lip.
+      vec2 face=vec2(across,P.y)+vec2(.41,-.17)*along;
+      float mottle=noise(face*1.64)+.27*noise(face*7.3);
+      vec3 ochre=mix(vec3(.28,.52,.39),vec3(.94,.48,.21),smoothstep(.43,.68,mottle));
+      ochre=mix(ochre,vec3(.79,.32,.23),smoothstep(.78,.92,mottle));
+      float sky=.06+.16*up+.11*holeKey;
+      float grainKey=max(.0,dot(relief,normalize(vec3(-.47,1.,-.26))));
+      // Direct light picks out the tops of the tables. Their undersides
+      // receive only diffuse skylight and the cool bounce off the wall.
+      float direct=(.66+.98*sunPatch(P)+1.15*ripple*reef)*(.07+.67*sunlight+1.27*grainKey);
+      vec3 shelf=(albedo+.083)*ochre*(sky+direct)*access*day;
+      color+=shelf*sqrt(trans)*reef*1.6;
       vec3 water=deep(ray)*day;
-      vec3 veil=water*(.69+.13*up);
-      color=mix(color,veil,upper*(1.-exp(-.035*range)));
+      vec3 veil=water*(.83+.17*up)+vec3(.003,.017,.031)*day;
+      color=mix(color,veil,upper*(1.-exp(-.043*max(0.,range-1.))));
       // Dissolve the wing into the same water and diffuse stone as
       // the opposite bank. Leave the channel and arch mouth in relief.
       if(along<8.){
@@ -733,11 +768,20 @@ export function archReef(w, angle = 0) {
   const stone = mesh(reef, geometry, rock)
   stone.name = 'Arch limestone'
   stone.renderOrder = 5
+  // A rectangle entirely within the solid rock above the tunnel.
+  // From the line, it screens the far wall and much of the passage.
+  // Keep the shallower Saddle and both lips physically present.
+  if (w.dive?.site?.id === 1) stone.userData.rockScreen = {
+    z: -17, left: -11, right: 11, bottom: -50, top: -12,
+    // Only the upper part of the line. Cameras in the passage or
+    // looking around the flank need the complete outer cliff.
+    nearZ: -7, halfWidth: 8, minY: -30, maxY: 2,
+  }
   const surfaces = [geometry]
   if (w.dive?.site?.id === 1) {
     const saddle = reefCrest(low, rock)
     saddle.renderOrder = 4
-    reef.add(saddle, saddleShelves(saddle.geometry,rock,low))
+    reef.add(saddle, ...saddleShelves(saddle.geometry,rock,low))
     surfaces.push(saddle.geometry)
   }
   // Each colony is a watertight, outward-wound stone. Only the front
@@ -747,7 +791,9 @@ export function archReef(w, angle = 0) {
   })
   reef.add(...colonies(low, anchor, crust))
   reef.add(fringe(low, anchor, gorgonian))
-  mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
+  const lace = mesh(reef, fans(low, anchor), gorgonian)
+  lace.name = 'Sea fans'
+  lace.userData.detailRange = 34
   const crest = mesh(reef, splitRim(surfaces, archRimDepth), rim)
   crest.name = 'Refracting rim'
   crest.renderOrder = 5
@@ -762,7 +808,13 @@ export function archReef(w, angle = 0) {
       varying vec3 P;
       void main(){
         vec3 ray=normalize(P-cameraPosition);
-        gl_FragColor=vec4(mix(underwater(ray),archOffshore(ray),smoothstep(38.,56.,depth)),1.);
+        // Only blend both environments while crossing the arch roof.
+        // Depth is uniform over the draw so texture derivatives stay valid.
+        vec3 water;
+        if(depth<=38.) water=underwater(ray);
+        else if(depth>=56.) water=archOffshore(ray);
+        else water=mix(underwater(ray),archOffshore(ray),smoothstep(38.,56.,depth));
+        gl_FragColor=vec4(water,1.);
       }`
   }
   return reef

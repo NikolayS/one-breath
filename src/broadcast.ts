@@ -69,7 +69,11 @@ export function pilot(d, chamber, motion, time) {
   // Film across it so the line stays between the diver and the escort.
   // Begin easing round on approach instead of whipping round at the tag.
   const fins = !chamber && (d.code === 'CWT' || d.code === 'CWTB')
-  const angle = motion ? 1.8 + .5 * smooth((d.d - d.target + 8) / 8) : 1.86
+  // Rig the second cable a little farther round the rim on a deep
+  // Dahab line. The full housing then clears the left edge of the
+  // portrait shot as the main camera comes round to face the arch.
+  const offset = d.site.id === 1 ? .20 * smooth((d.target-50)/15) : 0
+  const angle = motion ? mix(1.8 + offset, 2.3, smooth((d.d - d.target + 8) / 8)) : 1.86 + offset
   const az = (fins ? mix(angle, 1.14, rise) :
     -0.465 - 0.32 * rise + 0.195 * approach) + (motion ? 0.047 * Math.sin(time * 0.19) : 0)
   const span = 4.12 + 0.31 * rise - 0.42 * approach
