@@ -1139,11 +1139,13 @@ function arms(body, arm, p, correction = null, pass = 0) {
     target.z += 0.092 * sin(PI * doff)
   }
   if (ok > 0) {
-    // Lead the signal with the elbow. The palm clears the water in
-    // front of the shoulder, then settles beside the mask.
+    // Bring the circle forward of the shoulder, clear of the cheek.
+    // When this shoulder is against the gutter, reach along the rim
+    // instead of folding the wrist back against the face.
+    const rail = p.lane?.side === 1 ? p.lane.landing : 0
     const arc = sin(PI * ok)
     pole.lerp(V(.24 + .26 * arc, -1, .23), ok)
-    target.lerp(V(.267 + .011 * sin(time * 2), .628 - .012 * cos(time * 2.4), .251), ok)
+    target.lerp(V(.209 - .112 * rail + .011 * sin(time * 2), .628 - .012 * cos(time * 2.4), .407 + .121 * rail), ok)
     target.z += .063 * arc
     target.x += .042 * arc
   }

@@ -1020,9 +1020,8 @@ export class DiveScene {
     }
     if (!pool && body.linePoint) settleRig(body, d)
     if (d.drift) floatHead(body, pose, pacificSwell(d.site, root.position.x, root.position.z, t))
-    // Hold the swimmer's viewpoint until the airways clear the water.
-    // The protocol then cuts to the judge, who needs to see the face and hands.
-    const first = d.drift ? d.drift.eyes : this.state.view === 2 && !surface
+    // The surface protocol and its final gesture use the selected camera.
+    const first = d.drift ? d.drift.eyes : this.state.view === 2
     root.visible = true
     body.firstPerson(first)
     body.suit.uniforms.waterY.value = depth<2 && !pool ? pacificSwell(d.site,root.position.x,root.position.z,t) : 0
@@ -1215,7 +1214,11 @@ export class DiveScene {
           cam.rotateX(-.064 * relaxed)
         }
       }
-      const fov = mix(83, 65, air)
+      // Preserve peripheral vision as the hands come up, especially
+      // with the narrow horizontal field on phones held upright.
+      const narrow = smooth((1.28 - aspect) / .82)
+      const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air)
+      const sign = pose.signal * (1 - pose.handRelease)
       if (cam.fov !== fov) {
         cam.fov = fov
         cam.updateProjectionMatrix()
@@ -1223,17 +1226,22 @@ export class DiveScene {
       if (!pool && up && air > 0) {
         // Lift straight from the resting view to the horizon.
         const swim = cam.quaternion.clone()
-        aimPitch(cam, root.rotation.y + pose.glance, -.055)
+        const yaw = root.rotation.y + pose.glance + mix(-.25, .51, sign) * narrow
+        aimPitch(cam, yaw, -.11 - .05 * narrow - .35 * (pose.finish?.nod || 0))
         cam.quaternion.slerp(swim, 1 - air)
       } else if (air > 0 || (!pool && !up && depart < 1.94)) {
         const swim = cam.quaternion.clone()
         // During the pike the neck counter-rotates against the folding
         // torso. Start tracking the descending line before immersion.
         const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
-        const yaw = pool ? (d.drift ? wallHeading : root.rotation.y) : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
+        // At the far wall the free hand comes up beside the near
+        // shoulder. At the starting wall it comes across the chest.
+        const glance = pose.lane?.landing ? (pose.lane.side > 0 ? -.10 : .19) : .45
+        const yaw = pool ? (d.drift ? wallHeading : root.rotation.y + glance * sign * narrow)
+          : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
         const pitch = pool ? -0.08 - 0.25 * sin(PI * air) : -0.108 - 1.796 * entry
         aimPitch(cam, mix(yaw,0,rest + prone), pitch + rest*1.37 - 1.1*prone)
-        if (!d.drift) {
+        if (!d.drift && !surface) {
           cam.rotateY(this.yaw * air)
           cam.rotateX(-clamp(this.pitch, -0.36, 0.64) * air)
         }
@@ -1242,9 +1250,10 @@ export class DiveScene {
       }
       // Keep the lens at the eyes. Turn relative to the swimmer, even
       // during an inverted descent, without steering the body or torch.
-      if (!d.drift && air < 1 && (this.yaw || this.pitch)) {
-        cam.rotateY(clamp(this.yaw, -1.04, 1.04) * (1 - air))
-        cam.rotateX(-clamp(this.pitch, -.52 - .82 * relaxed, .65) * (1 - air))
+      if (!d.drift && (air < 1 || surface) && (this.yaw || this.pitch)) {
+        const weight = surface ? (pool ? 1 : smooth(d.surfaceTime / .22)) : 1 - air
+        cam.rotateY(clamp(this.yaw, -1.04, 1.04) * weight)
+        cam.rotateX(-clamp(this.pitch, -.52 - .82 * relaxed, .65) * weight)
       }
     } else {
       cam.up.set(0, 1, 0)

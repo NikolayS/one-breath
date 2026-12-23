@@ -1042,7 +1042,11 @@ function action(raw) {
 }
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-do]')
-  if (b && !b.disabled) action(b.dataset.do)
+  if (!b || b.disabled) return
+  // After a tap or click, Space should start the dive. Keep focus
+  // when the camera button was reached and activated by keyboard.
+  if (b.dataset.do === 'firstView' && e.detail > 0) b.blur()
+  action(b.dataset.do)
 })
 sheet.addEventListener('cancel', (e) => {
   e.preventDefault()
@@ -1115,7 +1119,7 @@ const controls = [
     'C',
     'Cycle tracking, chase, first-person and broadcast cameras. Drag to look around during preparation or orbit in tracking view. Scroll or pinch to zoom. Press H during preparation or replay to frame a photo. F saves a PNG.',
   ],
-  ['V', 'Switch to first person during a dive or replay. Drag to look around underwater. Release to look ahead again during a dive. Press V again to return to the previous camera.'],
+  ['V', 'Switch to first person during a dive or replay. Drag to glance around and release to relax. The camera stays with you through the surface protocol. Press V again to return to the previous camera.'],
   [
     'B',
     'Toggle the broadcast camera. Diveye follows depth attempts. A lane camera covers the pool. During broadcast playback, R starts and stops a silent clip in supported browsers.',
@@ -1506,7 +1510,7 @@ function bindDiveView() {
       if (dive.drift) powerUp()
     },
     canMove: () => !!dive.drift || scene.state.view === 0 ||
-      (scene.state.view === 2 && dive.phase !== 'protocol' && dive.phase !== 'count') ||
+      (scene.state.view === 2 && dive.phase !== 'count') ||
       (scene.state.view !== 3 && dive.phase === 'ready'),
     canShoot: () => dive.phase === 'ready' && !paused,
   })
@@ -1616,8 +1620,8 @@ function loop(ts) {
   const entry = !dive.finished && shot > 0
   // Start lining up the judging view while there is still time to
   // travel a short arc. Waiting until the lift whips the camera around.
-  if ((dive.phase === 'count' && scene.state.view !== 0) || returning) {
-    if (dive.phase !== 'protocol' && !dive.finished) scene.recenter(dt, returning)
+  if ((dive.phase === 'count' && scene.state.view !== 0) || (returning && dive.phase !== 'protocol')) {
+    if (!dive.finished) scene.recenter(dt, returning)
   } else cameraControls.settleGaze(dt)
   const ramp = !dive.pool && !dive.up && !dive.sled ? smooth((dive.t-3.35)/1.6) : 1
   const pace = atSurface || entry ? 1 : 1+(simRate-1)*ramp
@@ -2374,7 +2378,7 @@ function gameAction(a, b?) {
   if (a === 'eq' && (!dive.assist || dive.sta)) dive.equalize()
   if (a === 'fill') dive.chargeFill()
   if (a === 'view') setCamera()
-  if (a === 'firstView' && dive.phase !== 'protocol') setCamera(scene.state.view === 2 ? scene.outsideView : 2)
+  if (a === 'firstView') setCamera(scene.state.view === 2 ? scene.outsideView : 2)
   if (a === 'rate') {
     const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
     simRate = rates[(rates.indexOf(simRate) + 1) % rates.length]

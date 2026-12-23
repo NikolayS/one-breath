@@ -107,7 +107,7 @@ for (const [code, e] of Object.entries(events)) {
   const poses = times.map(snapshot)
   if (movie.hasSurface) {
     movie.sample(d, movie.finish - 0.00001)
-    assert.notEqual(d.phase, 'protocol', 'Premature first-person camera handoff')
+    assert.notEqual(d.phase, 'protocol', 'Surface protocol began before the recorded crossing')
     movie.sample(d, movie.finish)
     assert.equal(d.phase, 'protocol')
   }

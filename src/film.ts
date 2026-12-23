@@ -150,8 +150,8 @@ export function inspect(s, frames, second) {
     const a = clamp((catchPhase - from[5]) / Math.max(1, to[5] - from[5]))
     s.plantDepth = mix(from[1], to[1], a) / 100
   }
-  // Protocol hands the first-person lens to the surface camera. Use
-  // the exact recorded timestamp for that cut, including slow seeks.
+  // Start the protocol and its gestures at the recorded waterline
+  // crossing, including on slow seeks between keyframes.
   s.phase = phases[b[6] === 6 && second < b[0] / 1000 ? a[6] : f[6]]
   // A turn may be recorded one tick into the ascent. Never interpolate
   // that rise into the frames where the fingers still hold the plate.

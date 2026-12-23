@@ -258,7 +258,7 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
     // keeps the subject in view, even when the camera is moving.
     settleGaze(dt: number) {
       if (!pointers.size && !scene.framing && scene.state.view === 2 && !dive.drift &&
-        dive.phase !== 'ready' && dive.phase !== 'protocol' && (scene.yaw || scene.pitch)) scene.recenter(dt)
+        dive.phase !== 'ready' && (scene.yaw || scene.pitch)) scene.recenter(dt)
     },
     key(e) {
       if (e.altKey || e.ctrlKey || e.metaKey) return false

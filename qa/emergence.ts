@@ -44,8 +44,6 @@ function check(code, id, target, view, yaw = 0, phone = false, center = false, h
     if (center && waterline(d).returning && d.phase !== 'protocol') w.recenter(1 / hz, true)
     w.time = now - movie.start
     w.render(0)
-    // First person cuts directly to the judge on the protocol frame.
-    if (view === 2 && d.phase === 'protocol') break
     if (i < -4 * hz) continue
     if (trackHood) {
       const eye = camera.position

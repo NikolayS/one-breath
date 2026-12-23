@@ -246,7 +246,9 @@ Look up from below to see the same canopy, sky or pool roof through a moving cir
 
 Watch the final seconds at [Cenote Angelita](https://nikolays.github.io/one-breath/#finish-2) or in the [100 m pool event](https://nikolays.github.io/one-breath/#finish-4). The `#finish-` link works with any site number. It uses the broadcast demonstration kit and leaves your equipment unchanged.
 
-Tap **First person** beside the preparation timer or [start at the buoy in first person](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first). Press **V** during a dive or replay to switch directly. Your gaze rests across the rope during freefall and on the tiles between pool walls. Drag up to look along your path. Release to relax again. The view lifts for the plate or wall, and a paused replay holds your chosen angle. The judge’s view shows your hand signals after surfacing.
+Tap **First person** beside the preparation timer or [start at the buoy in first person](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first). Your gaze rests across the rope during freefall and on the tiles between pool walls. Drag up to look along your path. Release to relax again. The view lifts for the plate or wall, and a paused replay holds your chosen angle.
+
+You keep your chosen view as you surface, remove your face gear and signal OK. Press **V** to switch between first person and your previous camera, even during the protocol. On a phone, tap the camera icon to cycle views. [Watch the last few metres and surface protocol in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=10&system=AIDA&view=first&at=15).
 
 In **Settings → Depth alarm**, choose an interval or turn the computer off. Listen for a single beep on descent and a rising pair on ascent. On line dives of 15 m or more, three quick beeps warn you when the plate is 5 m away. They replace any interval beep at that depth.
 
@@ -439,7 +441,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 - `bun qa/vitals.ts` compares prompt turns and prolonged stops across four frame rates and checks replay, recovery and intervention. `bun qa/plate.ts` tests fingertip contact through the delayed turn.
 - `bun qa/float.ts` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
 - `bun qa/emergence.ts` checks the diver and camera together through the last four seconds of ascent, with angled views, both float sizes and finishes at both ends of a pool. It also checks blade clearance around the line during the turn.
-- `bun qa/eyes.ts` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
+- `bun qa/eyes.ts` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the first-person surface protocol. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
 - `bun qa/check.ts --matrix` prints the gear and pacing comparison.
 - `bun qa/season.ts 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
 - `bun qa/circuit.ts 3605 /tmp/one-breath-circuit.ndjson` runs a separate real-time tour and progression test. It exercises the 3D rig at varied frame rates, upgrades gear, saves the simulated profile in memory and measures replay error. The long tests do not access player saves.
