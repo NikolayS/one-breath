@@ -77,6 +77,17 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']) {
   const hold = { ...option, site: 1, hold: 10 }
   assert.deepEqual(route(address('ascent', hold), 2, sites), { page: 'ascent', option: hold })
 }
+for (const code of ['DYN', 'DYNB', 'DNF', 'STA']) {
+  for (const system of ['AIDA', 'CMAS']) {
+    const target = code === 'STA' ? 90 : 100
+    const dive = { site: 4, code, target, system }
+    for (const option of [dive, { ...dive, firstPerson: true, cueAt: 87.9, paused: true }])
+      assert.deepEqual(route(address('finish', option), 2, sites), { page: 'finish', option })
+  }
+}
+for (const extra of ['&early=15', '&delay=1', '&hold=5', '&pause=1', '&at=-7'])
+  assert.equal(route('#finish?site=4&code=DYN&target=50' + extra, 2, sites), null)
+assert.equal(route('#finish?site=0&code=CWT&target=40', 2, sites), null)
 for (const page of ['setup', 'ascent']) {
   const url = '#' + page + '?site=9&code=CWT&system=CMAS&target='
   const active = route(url + 40, 0, sites)

@@ -280,7 +280,7 @@ interface PoseTargets {
   rope?: { axis: T.Vector3, point: T.Vector3, lead: T.Vector3, offset: number, grip: number }
   harnessClearance?: number
   stopperClearance?: number
-  lane?: { heading: number, side: number, landing: number }
+  lane?: { heading: number, side: number, landing: number, shoulderTurn: number }
 }
 export function strokePose(d, cycle: number, time: number): ReturnType<typeof basePose> & PoseTargets {
   return basePose(d, cycle, time)

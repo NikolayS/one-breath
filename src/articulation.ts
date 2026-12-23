@@ -698,6 +698,12 @@ function stroke(arm, p) {
           0.185 + 0.171 * smooth((remove - 0.81) / 0.43) - 0.084 * settle,
         )
       : V(s * (0.372 + 0.057 * scull), 0.263 + 0.031 * sin(time * 1.72), 0.286 + 0.055 * scull)
+  if (pool && s < 0 && remove > 0) {
+    // Keep the goggles beside the shoulder while the other hand signals.
+    // Dropping straight to a sculling pose made the wrist dive underwater.
+    restingHand.lerp(V(-.31 + .025 * scull, .52 - .094 * settle,
+      .38 - .066 * settle), flex(remove, .33, .83))
+  }
   if (p.balance && (p.safety || s > 0)) {
     // The free hand traces a flattened figure eight. Feather the palm
     // before it reverses so the fingers do not paddle straight backwards.
@@ -900,7 +906,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const pinch = clipGrip || (s === p.pinchSide ? eq * (1 - clearMask) * (s < 0 ? 1 - reach : 1) : 0)
   const ok = s > 0 ? signal : 0
   const lift = peelProgress(remove)
-  const doff = s < 0 ? pulse(remove, 0, 0.435, 0.84, 1.18) : 0
+  const doff = s < 0 ? pulse(remove, 0, .435, .84, pool ? 1.28 : 1.18) : 0
   const tag = s < 0 ? reach : 0
   const deck = p.lane?.side === s ? p.lane.brace : 0
   const rim = deck ? flex(deck, .48, 1) * (1 - flex(p.lane.climb, 0, .38)) : 0
@@ -1265,7 +1271,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const edge = body.facegear.position
     target.lerp(Head.point(V(-.104 + edge.x - .037 * lift, .65 + edge.y, .23 + edge.z - .027 * lift)), doff)
     if (correction) target.add(correction)
-    target.z += 0.092 * sin(PI * doff)
+    target.z += (pool && remove > .84 ? .016 : .092) * sin(PI * doff)
   }
   if (ok > 0) {
     // Bring the circle forward of the shoulder, clear of the cheek.
@@ -1285,11 +1291,19 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Keep the lowered arm and the signalling hand on the pool side.
     const { outward, distance } = p.lane
     const near = 1 - flex(p.drift, 0, .36)
-    const intrusion = target.dot(outward) + .221 - distance
+    // Above the deck the wrist can reach over the gutter. Keeping the
+    // underwater clearance here breaks the grip on the far-wall lift.
+    const intrusion = target.dot(outward) + .221 - distance - .24 * doff
     target.addScaledVector(outward, -near * .037 * Math.log1p(Math.exp(intrusion / .037)))
     const wall = near * (1 - flex(distance, .38, .86))
-    target.z += wall * .045 * sin(PI * doff)
+    if (remove < .84) target.z += wall * .045 * sin(PI * doff)
     pole.lerp(V(s * .58, -1, .07), wall)
+    // The hand can pass above the lip but the lower elbow must stay
+    // in the lane. Lead it away from the wall as the wrist lifts.
+    if (doff && p.lane.side === s) {
+      const clear = .16 + .66 * lift + .31 * flex(remove, .88, 1.12)
+      pole.addScaledVector(outward, -clear * wall * doff)
+    }
   }
   if (deck) {
     target.lerp(p.lane.wrist, deck)
@@ -1405,7 +1419,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (doff > 0) {
     // The fingers trace the rim while the elbow opens. Let the wrist
     // straighten as the seal clears the nose and the mask moves away.
-    point.lerp(V(.62, .71, -.39), (.735 - .365 * lift) * doff)
+    const alongRim = V(.62, .71, -.39)
+    if (p.lane?.shoulderTurn) alongRim.applyAxisAngle(Y, p.lane.shoulderTurn)
+    point.lerp(alongRim, (.735 - .365 * lift) * doff)
   }
   if (ok > 0) {
     // Settle the wrist behind the raised palm. The fingers reach the
@@ -1443,8 +1459,10 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, -s * 2.93, pinch)
   // Oppose the thumb below the lens. The support hand rolls inward to
   // trap the rim between the index and thumb, then keeps that grip.
-  twist = mix(twist, .92, doff) + .54 * carrying
-  if (ok) twist -= (.097+.045*sin(time*3.8)) * ok
+  twist = mix(twist, .92 + (p.lane?.shoulderTurn || 0), doff) + .54 * carrying
+  // Open the circle towards the officials along the deck even when
+  // the wall is on the signalling side of the body.
+  if (ok) twist += ((p.lane?.shoulderTurn || 0) - .097 - .045 * sin(time * 3.8)) * ok
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
   if (leadHand) twist = mix(twist, -.85, leadHand * (1 - flex(pose, .72, 1)))
   if (p.scooter) twist = 0
@@ -1552,13 +1570,17 @@ function arms(body, arm, p, correction = null, pass = 0) {
     if (correction) offset.add(correction)
     arms(body, arm, p, offset, pass + 1)
   }
-  if (doff > 0 && pass < 3) {
-    const fix = smooth((remove - 0.19) / 0.215) * (1 - smooth((remove - 0.86) / 0.26))
+  if (doff > 0 && pass < (p.lane?.side === s ? 4 : 3)) {
+    const fix = smooth((remove - 0.19) / 0.215) * (pool ? doff : 1 - smooth((remove - 0.86) / .26))
     if (fix > 0) {
       const edge = maskContact(body).applyQuaternion(body.facegear.quaternion).add(body.facegear.position)
       edge.applyQuaternion(body.head.quaternion).add(body.head.position)
-      const offset = edge.sub(arm.fingers[1][1].pos).multiplyScalar(pass < 2 ? fix : fix * lift)
-      if (correction) offset.add(correction)
+      const offset = edge.sub(arm.fingers[1][1].pos)
+      offset.multiplyScalar(pool || pass < 2 ? fix : fix * lift)
+      // Decay the accumulated correction as well. Otherwise three
+      // contact passes can hold the goggles in place until the last
+      // few frames of the downward sweep from the pool wall.
+      if (correction) offset.addScaledVector(correction, pool ? doff : 1)
       arms(body, arm, p, offset, pass + 1)
     }
   }

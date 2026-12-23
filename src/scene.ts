@@ -1251,9 +1251,9 @@ export class DiveScene {
       // return with short acceleration and braking intervals instead.
       const pan = clamp((pose.remove-.844)/.45)
       const back = pan<.15 ? pan*pan/.255 : pan>.85 ? 1-(1-pan)**2/.255 : (pan-.075)/.85
-      const peel = surface && !pool ? smooth((pose.remove-.34)/.44)*(1-back) : 0
+      const peel = surface ? (pool ? smooth((pose.remove-.08)/.70) : smooth((pose.remove-.34)/.44))*(1-back) : 0
       const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air) +
-        (pool ? 0 : 10*peel + 6*(1-narrow)*sign)
+        10*peel + (pool ? 0 : 6*(1-narrow)*sign)
       if (cam.fov !== fov) {
         cam.fov = fov
         cam.updateProjectionMatrix()
@@ -1274,9 +1274,13 @@ export class DiveScene {
         // At the far wall the free hand comes up beside the near
         // shoulder. At the starting wall it comes across the chest.
         const glance = pose.lane?.landing ? (pose.lane.side > 0 ? -.10 : .19) : .45
-        const yaw = pool ? (d.drift ? wallHeading : root.rotation.y + glance * sign * narrow)
+        // The same lift crosses opposite sides of the lane on successive
+        // lengths. Follow the turn of the shoulders toward the gutter,
+        // then bring the gaze back to the official for the signal.
+        const look = ((pose.lane?.shoulderTurn || 0) - .98) * peel
+        const yaw = pool ? (d.drift ? wallHeading : root.rotation.y + look + glance * sign * narrow)
           : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
-        const pitch = pool ? -0.08 - 0.25 * sin(PI * air) : -0.108 - 1.796 * entry
+        const pitch = pool ? -.08 - .25 * sin(PI * air) + .36 * peel : -0.108 - 1.796 * entry
         aimPitch(cam, mix(yaw,0,rest + prone), pitch + rest*1.37 - 1.1*prone)
         if (!d.drift && !surface) {
           cam.rotateY(this.yaw * air)

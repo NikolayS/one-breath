@@ -191,7 +191,7 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false, cueAt = undefined, paused = false }) {
+export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false, cueAt = undefined, paused = false }) {
   const kit = fresh()
   const avatar = eliteProfile(code)
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
@@ -208,8 +208,10 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, ea
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
     log = run()
   }
-  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, cueAt, paused, preview: true, lighting: 'Daylight' }
+  const pool = !!events[code].pool
+  return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, firstPerson, cueAt, paused, preview: true, lighting: 'Daylight' }
 }
+export { publicDemo as ascentDemo }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const film = new Film()
@@ -811,7 +813,7 @@ export function playFilm(host, state, log, done, bindSound,
     }
     if (running) animation = requestAnimationFrame(frame)
   }
-  if (log.ascentPreview && log.paused) play(false)
+  if ((log.ascentPreview || log.finishPreview) && log.paused) play(false)
   else wake()
   return (switching = true) => stop(switching)
 }

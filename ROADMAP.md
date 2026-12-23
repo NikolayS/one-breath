@@ -4,6 +4,20 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Finishing at either end of the pool
+
+[Watch the last few seconds of a 100 m swim](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&view=first) through the swimmer’s eyes. As the goggles lift, the view follows the hand and comes back for the signal. [Try the opposite wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=50&system=AIDA&at=43.5&view=first). Here the hand holding the wall has to let go first. The wrist clears the gutter while the elbow stays inside the lane.
+
+| [50 m · Lifting the goggles](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=50&system=AIDA&at=44.68&pause=1) | [100 m · Showing OK](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.66&pause=1) |
+| --- | --- |
+| ![The elbow clears the gutter](screenshots/pool-goggles.jpg) | ![The swimmer turns the palm towards the deck](screenshots/pool-sign.jpg) |
+
+The [camera test](qa/eyes.ts) checks the grip and goggle bridge in the middle of the lift. At 390 × 764, the bridge stayed on screen for 20 of 20 samples on both DYN swims. Before this change it appeared in six at 50 m and none at 100 m. At the far wall the largest jump as the hand took the frame fell from 230 mm to 3.2 mm per frame at 60 Hz. The [lens test](qa/lens-film.ts) now checks all three goggle shapes at both walls.
+
+An independent reviewer preferred the new first-person view, the signal from both ends and the elbow clearance. They preferred the earlier curl of the fingers in one outside view and flagged the straps stretching across the lenses during the lift. The new grip kept the fingertips clear of the glass. The straps still need work.
+
+Public finish links support DYN, DYNB, DNF and STA. Pause or drag the timeline to share the time and first-person setting. A custom orbit stays local.
+
 ## 23 December · A softer grip on the mask
 
 [Watch the mask come off](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=20.8) at La Jolla Cove. The thumb bends from the base, the middle finger follows the index onto the rim, and the last two fingers relax as the wrist comes back down. The loose straps lag behind the turn of the wrist and settle under the buckles.

@@ -3560,7 +3560,7 @@ function field(t) {
 }
 
 async function review(log, previewSite: boolean | string = false, siteId = state.site, fin = null,
-  { broadcast = false, ascent = undefined, technique = undefined, fromEntry = -1 } = {}) {
+  { broadcast = false, sharedDive = undefined, technique = undefined, fromEntry = -1 } = {}) {
   const finishPreview = previewSite === 'finish'
   const returnToDetail = previewSite && modal === 'siteInfo'
   const returnToResult = log && modal === 'results' && state.logs[0]
@@ -3569,9 +3569,9 @@ async function review(log, previewSite: boolean | string = false, siteId = state
   if (reviewing) return
   if (inplay) leave(true)
   else close()
-  retryView = () => review(log, previewSite, siteId, fin, { broadcast, ascent, technique, fromEntry })
+  retryView = () => review(log, previewSite, siteId, fin, { broadcast, sharedDive, technique, fromEntry })
   if (technique) share('technique', technique)
-  if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, ascent || siteId)
+  if (broadcast || previewSite) share(broadcast ? 'broadcast' : previewSite, sharedDive || siteId)
   const returnTo = screen,
     scroll = page.scrollTop
   reviewing = true
@@ -3620,16 +3620,16 @@ async function review(log, previewSite: boolean | string = false, siteId = state
   }
   try {
     activateAudio()
-    const { playFilm, demo, ascentDemo, techniqueDemo } = await import('./film.ts')
+    const { playFilm, demo, publicDemo, techniqueDemo } = await import('./film.ts')
     if (technique) {
       stopBroadcast = playFilm(game, state, techniqueDemo(technique, state.training), back, bindSound)
       return
     }
-    if (ascent) {
+    if (sharedDive) {
       // Only public demos are reproducible in another browser. Keep
       // personal log entries and training data out of the fragment.
-      stopBroadcast = playFilm(game, state, ascentDemo(ascent), back, bindSound, (cueAt, firstPerson, paused) =>
-        share('ascent', { ...ascent, cueAt, firstPerson, paused }, true))
+      stopBroadcast = playFilm(game, state, publicDemo(sharedDive), back, bindSound, (cueAt, firstPerson, paused) =>
+        share(previewSite, { ...sharedDive, cueAt, firstPerson, paused }, true))
       return
     }
     const place = sites[siteId]
@@ -4158,9 +4158,10 @@ async function followLink() {
       if (state.site !== option) selectSite(option)
       return conditions(option)
     }
+    if (page === 'ascent' || (page === 'finish' && option?.code))
+      return review(null, page, option.site, null, { sharedDive: option })
     if (page === 'preview' || page === 'finish') return review(null, page, option)
     if (page === 'technique') return review(null, false, state.site, null, { technique: option })
-    if (page === 'ascent') return review(null, page, option.site, null, { ascent: option })
     if (page === 'surface' || page === 'float') {
       if (page === 'surface' && option?.code) {
         selectSite(option.site)

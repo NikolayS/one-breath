@@ -150,7 +150,7 @@ export function address(page, option) {
   }
   if (page === 'swim' && option?.subject != null)
     return '#swim-' + option.site + '?subject=' + option.subject
-  if (page === 'ascent') {
+  if (page === 'ascent' || (page === 'finish' && option?.code)) {
     const { site, code, target, system } = option
     const query = new URLSearchParams({ site, code, target, system })
     if (option.delay) query.set('delay', option.delay)
@@ -161,7 +161,7 @@ export function address(page, option) {
       if (option.paused) query.set('pause', '1')
     }
     if (option.firstPerson) query.set('view', 'first')
-    return '#ascent?' + query
+    return '#' + page + '?' + query
   }
   if (page === 'technique') return '#technique/' + option.toLowerCase().replace('×', 'x')
   if (page === 'athlete' || page === 'gear' || page === 'progress') return '#' + page + '/' + option
@@ -203,10 +203,12 @@ export function route(hash, current, sites) {
       return { page: 'surface', option: { site, code, target, ...(firstPerson ? { firstPerson } : {}) } }
     }
     if (key === 'setup') return sharedSetup(params, sites)
-    if (key === 'ascent') {
+    if (key === 'ascent' || key === 'finish') {
       const setup = sharedSetup(params, sites)
       const plan = setup?.option
-      if (!plan || !['CWT', 'CWTB', 'CNF', 'FIM', 'VWT'].includes(plan.code)) return null
+      const allowed = key === 'finish' ? ['DYN', 'DYNB', 'DNF', 'STA'] : ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']
+      if (!plan || !allowed.includes(plan.code)) return null
+      if (key === 'finish' && ['hold', 'delay', 'early'].some(k => params.has(k))) return null
       const { site, code, target, system } = plan
       const delay = Number(params.get('delay'))
       if (!Number.isInteger(delay) || delay < 0 || delay > 7) return null
@@ -223,7 +225,7 @@ export function route(hash, current, sites) {
         ...(early ? { early } : {}), ...(at !== null ? { cueAt: Number(at) } : {}),
         ...(params.has('pause') ? { paused: true } : {}),
         ...(params.get('view') === 'first' ? { firstPerson: true } : {}) }
-      return { page: 'ascent', option }
+      return { page: key, option }
     }
     if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null
     const filters = Object.fromEntries(
