@@ -69,10 +69,21 @@ const frond =
     float margin=smoothstep(.74,.99,side);
     float midrib=1.-smoothstep(.015,.1,side);
     float tissue=noise(P.xz*3.7+P.y*.71);
+    #ifdef LA_JOLLA
+    // Fade the corrugations before a single pixel covers a full fold.
+    // A fixed number of stripes shimmered on the receding fronds.
+    vec2 footprint=fwidth(vUv);
+    float veins=sin(vUv.x*46.-side*4.)*(1.-smoothstep(.02,.081,footprint.x));
+    #else
     float veins=sin(vUv.x*102.-side*4.);
+    #endif
     vec3 leaf=mix(vec3(.34,.27,.063),vec3(.82,.61,.119),hue);
     leaf*=.77+.36*tissue+.18*midrib+.068*veins+.27*margin;
+    #ifdef LA_JOLLA
+    vec3 sun=normalize(vec3(-.47,1.,-.26));
+    #else
     vec3 sun=normalize(vec3(-.47,1.,.31));
+    #endif
     float transmission=max(0.,dot(-n,sun));
     float wrap=clamp(.53+.47*dot(n,sun),0.,1.);
     float shine=pow(max(dot(reflect(-v,n),sun),0.),23.);
@@ -85,14 +96,17 @@ const frond =
       // Corrugated golden blades, brighter air bladders and the olive
       // understorey all belong to a single batch.
       if(hue<0.) col=vec3(.19,.27,.078)*(.74+tissue*.48+.48*light);
-      else if(hue>1.) col=vec3(.86,.55,.093)*(.51+.82*light+.19*wrap);
+      else if(hue>1.) col=vec3(.88,.58,.096)*(.29+.77*light+.44*wrap);
       else {
-        float ribs=sin(45.*vUv.y+7.*vUv.x+3.9*tissue);
-        float pale=smoothstep(.84,.97,noise(vec2(189.*vUv.x,24.*vUv.y)));
-        float sunward=smoothstep(.21,.97,dot(-v,sun));
-        col*=.94+.073*ribs;
-        col+=vec3(.32,.34,.23)*pale*(1.-smoothstep(1.,5.5,length(cameraPosition-P)));
-        col+=vec3(.81,.63,.16)*sunward*surface*(.34+.47*tissue+.15*ribs);
+        float ribs=sin(23.*vUv.y+8.*vUv.x+4.5*tissue)*(1.-smoothstep(.04,.17,footprint.y));
+        float sunward=smoothstep(.02,.93,dot(-v,sun));
+        // Backlight glows through the thin outer edges. Older, thicker
+        // tissue and the folded bases stay dark against the open water.
+        float thin=.43+.43*tissue+.19*margin+.21*hue-.16*midrib+.083*ribs;
+        float lit=surface*sunward*thin*(.19+.71*transmission+.32*light);
+        col=leaf*(vec3(.18,.32,.26)+vec3(.98,.92,.69)*light*(.52+.59*wrap));
+        col+=vec3(1.,.67,.081)*lit;
+        col*=.8+.26*tissue+.08*ribs+.13*margin;
       }
     #endif
     col+=vec3(.69,.92,.84)*shine*.24*surface;
@@ -111,7 +125,7 @@ const frond =
       // Keep the blades luminous at the surface. Deep stipes lose the
       // orange-red component, and the same shafts cross plant and rock.
       col*=mix(vec3(1.),vec3(.48,.78,.94),smoothstep(2.,18.,-P.y));
-      col*=.82+.38*sunPatch(P);
+      col*=.51+.93*sunPatch(P)+.14*smoothstep(4.,12.,-P.y);
       gl_FragColor=vec4(mix(col,water,fogAmount)+scatterLight(-v,path+1.),1.);
     #else
     gl_FragColor=vec4(mix(col,water,fogAmount),1.);
@@ -281,6 +295,9 @@ export function kelp(w, rng) {
   }
   const anchors = []
   const drift = randGen(4882)
+  // A separate sequence leaves the positions of fish and neighbouring
+  // holdfasts unchanged when a blade is shortened or missing.
+  const growth = randGen(8975)
   for (let j = 0; j < (low ? 16 : 28); j++) {
     const az = j * 2.39996 + 0.53
     const radius = 4.85 + rng() * 6.5
@@ -305,12 +322,16 @@ export function kelp(w, rng) {
     const lean = cove ? -0.93 + 2.42 * rng() : 0.45 + 1.5 * rng()
     const close = cove && hypot(x, z) < (low ? 6.1 : 8)
     const sway = cove ? 0.84 + 1.47 * rng() : 0.34
-    const stem = (a) => [
-      x + 0.36 * (sin(height * a * 0.66 + phase) - (cove ? sin(phase) : 0)) + a * lean,
-      root + height * a,
-      z + 0.43 * (cos(height * a * 0.44 + phase) - (cove ? cos(phase) : 0)) + a * sway * sin(phase),
-    ]
-    strip(cove ? 36 : 48, cove ? 0.69 : 0.31, true, (a, k) => {
+    const bow = cove ? 1.14 + .74 * cos(phase + x) : 0
+    const stem = (a: number) => {
+      const pull = bow * sin(PI*a)
+      return [
+        x + 0.36 * (sin(height * a * 0.66 + phase) - (cove ? sin(phase) : 0)) + a * lean - .47*pull,
+        root + height * a,
+        z + 0.43 * (cos(height * a * 0.44 + phase) - (cove ? cos(phase) : 0)) + a * sway * sin(phase) + pull,
+      ]
+    }
+    strip(cove ? 36 : 48, cove ? 0.56 : 0.31, true, (a, k) => {
       const [X, Y, Z] = stem(a)
       const r = cove ? 0.012 : 0.018
       return [X + r * cos(k * PI), Y, Z + r * sin(k * PI)]
@@ -360,15 +381,21 @@ export function kelp(w, rng) {
       }
     }
     let angle = phase
+    const length = cove ? .94 + .46 * growth() : 1
     for (let h = 0.17; h < height; h += cove ? 0.127 + 0.176 * rng() : 0.19 + 0.19 * rng()) {
       const [X, Y, Z] = stem(h / height)
       angle += cove ? 2.49 + 1.17 * rng() : 2.14 + 0.72 * rng()
       const width = cove ? 0.054 + 0.091 * rng() : 0.044 + 0.069 * rng(),
         span = cove ? 0.46 + 0.58 * rng() : 0.5 + 1.13 * rng(),
         twist = 2.07 * rng() - 1
-      const towards = cos(angle),
-        across = sin(angle)
       const hue = 0.17 + 0.65 * rng()
+      const lift = cove ? .19 + .57 * rng() : .63
+      const bend = cove ? .65 + rng() * 1.7 : 1
+      const towards = cos(angle), across = sin(angle)
+      // Bare sections vary with age, including short runs of missing
+      // blades on the shaded lower stipe. Keep the growing tip dense.
+      const patch = cove ? sin(h*2.13 + phase) + .58 * cos(h*3.84 + angle*.05) : 0
+      if (cove && h < height-.46 && growth() < .035+.41*smooth((patch-.01)/1.15)) continue
       // Each lateral blade has a tiny pear-shaped gas bladder at its base.
       // Merge it with the frond, and elide the geometry on distant plants.
       if (close)
@@ -380,9 +407,36 @@ export function kelp(w, rng) {
             Z + 0.054 * a * across + r * sin(PI * k),
           ]
         })
-      const lift = cove ? 0.19 + 0.57 * rng() : 0.63
-      const bend = cove ? 0.65 + rng() * 1.7 : 1
       const steps = cove ? (close ? (low ? 7 : 11) : 6) : low ? 8 : 14
+      if (cove) {
+        // A float lifts the blade at its base. Farther out, its weight
+        // and the shared current fold the tip back through the clump.
+        const reach = span * length
+        const sweep = .33 + .28 * cos(h*.93 + x*.61)
+        const drop = .405 + 1.24*lift - .14*patch
+        const curl = growth() * tau
+        strip(steps, hue, false, (a, k) => {
+          const rib = sin(PI * a**.84)
+          const edge = k * width * (.03 + rib**.75) * (1 + .16*sin(16*a+curl+k))
+          const roll = twist + a*1.56*bend + .42*sin(5*a+angle)
+          const ripple = .035 * a * sin(12*a+curl)
+          const run = reach * a
+          const axis = (close ? .054 : 0) + run*(.62+.22*sin(a*PI)) + ripple
+          // Rotate across the curved midline rather than around a fixed
+          // horizontal axis. Both margins can roll over the tip together.
+          const slope = .97-2*drop*a
+          const normal = (edge*sin(roll) - .024*rib*k*k) / hypot(.78, slope)
+          const along = axis - slope*normal
+          const wide = edge * cos(roll) + .059 * rib * sin(7*a+curl)
+          return [
+            X + towards*along + across*wide - .37*sweep*run*a,
+            Math.min(-.03, Y + (close ? .084 : 0) + run*(.97-drop*a) +
+              .78*normal + ripple),
+            Z + across*along - towards*wide + sweep*run*a,
+          ]
+        }, close && !low ? 3 : 2)
+        continue
+      }
       strip(
         steps,
         hue,
@@ -391,23 +445,21 @@ export function kelp(w, rng) {
           const rib = pow(Math.max(0.001, sin(PI * pow(a, 0.83))), 0.7)
           const edge = k * width * rib * (1 + 0.14 * sin(a * 43 + phase))
           const roll = twist + a * 1.74 * bend + sin(5 * a + angle) * 0.71
-          const axis = a * span * (0.59 - 0.24 * a + 0.25 * sin(a * 2.2)) + (close ? 0.054 : 0)
+          const axis = a * span * (0.59 - 0.24 * a + 0.25 * sin(a * 2.2))
           const wide = edge * cos(roll)
           return [
-            X + towards * axis + across * wide + (cove ? 0.31 : 0.53) * span * a * a,
+            X + towards * axis + across * wide + 0.53 * span * a * a,
             Math.min(
               -0.028,
               Y +
-                (close ? 0.084 : 0) +
                 span * a * (0.9 - lift * a) +
                 edge * sin(roll) +
                 0.052 * a * sin(12 * a + phase) -
                 0.026 * rib * k * k,
             ),
-            Z + across * axis - towards * wide + twist * a * a * (cove ? 0.32 : 0.52),
+            Z + across * axis - towards * wide + twist * a * a * 0.52,
           ]
         },
-        cove && !close ? 2 : undefined,
       )
     }
   }

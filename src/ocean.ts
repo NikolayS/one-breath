@@ -124,6 +124,7 @@ vec3 deep(vec3 rd){
  return mix(openWater,interior,isPool)*(1.-.77*fade);
 }
 uniform sampler2D sky;
+uniform float canopyVisibility;
 // Camera-mounted video light. Model the pool of light and the haze
 // separately so objects at the back of the scene still fall away.
 float beam(vec3 direction){
@@ -179,7 +180,7 @@ vec3 waterBackdrop(vec3 rd){
    if(kelpForest>.5){
      float elevation=rd.y-.023*depth;
      coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
-     coverage*=1.-.63*smoothstep(3.,20.,depth);
+     coverage*=canopyVisibility*(1.-.63*smoothstep(3.,20.,depth));
    }
    float lower=mix(.25,1.,smoothstep(-.44,.19,rd.y));
    col=mix(col,pic*lower,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
@@ -660,6 +661,9 @@ export class Sea {
       sandyShelf: { value: this.shelf ? 1 : 0 },
       siltDepth: { value: site.id === 31 ? site.layer : 0 },
       kelpForest: { value: kelp ? 1 : 0 },
+      // Let the moving suspended blades at the Cove carry the close
+      // highlights, keeping the photographic layer in the distance.
+      canopyVisibility: { value: site.id === 30 ? .32 : 1 },
       tint: { value: this.shelf ? sunlit.clone() : vec(optics[site.id]?.[0] ?? shallow) },
       abyss: { value: this.shelf ? inshore.clone() : vec(optics[site.id]?.[1] ?? deep) },
       lightField: { value: lightField },

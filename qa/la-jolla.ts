@@ -302,17 +302,54 @@ function casa(w) {
   pinniped(w, true)
 }
 
-function coveFloor(w) {
-  const canopy = w.scene.getObjectByName('Giant kelp').geometry.attributes
+function checkKelp(w) {
+  const forest = w.scene.getObjectByName('Giant kelp')
+  // Keep the whole moving patch in one draw and within 16-bit indices.
+  assert(!Array.isArray(forest.material) && forest.geometry.groups.length === 0)
+  assert(forest.geometry.index.array instanceof Uint16Array)
+  const canopy = forest.geometry.attributes
+  const { blade, position: p, uv } = canopy
   let caps = 0
-  for (let i = 0; i < canopy.blade.count; i++) {
-    if (canopy.blade.getY(i) <= 2) continue
-    const p = canopy.position
-    assert(p.getY(i) < .08 && p.getY(i) > -.18)
-    assert(Math.hypot(p.getX(i), p.getZ(i) + .49) > 1.35, 'canopy crossed the line')
-    caps++
+  let base = 0, bladder = -1, lifted = 0, folded = 0, blades = 0, pairs = 0
+  const end = V(), start = V()
+  for (let i = 0; i < blade.count; i++) {
+    const hue = blade.getY(i)
+    if (hue < 0) continue // short ground cover
+    const distance = Math.hypot(p.getX(i), p.getZ(i) + .49)
+    if (hue > 2) {
+      assert(p.getY(i) < .08 && p.getY(i) > -.18)
+      assert(distance > 1.35, 'canopy crossed the line')
+      caps++
+      continue
+    }
+    assert(distance > 2.55, 'a stipe or blade has no room to sway beside the line')
+    // Read one margin from base to tip. Near blades start at the end
+    // of a modelled gas bladder, distant ones directly on a stipe.
+    if (uv.getY(i) !== -1) continue
+    if (uv.getX(i) === 0) {
+      base = p.getY(i)
+      if (bladder !== -1) {
+        assert(hue < 1 && start.fromBufferAttribute(p, i).distanceTo(end.fromBufferAttribute(p, bladder)) < .012,
+          'blade separated from its float')
+        pairs++
+        bladder = -1
+      }
+    } else if (uv.getX(i) === 1) {
+      if (hue > 1) bladder = i
+      else if (blade.getX(i) === 1) {
+        blades++
+        if (p.getY(i) > base + .09) lifted++
+        if (p.getY(i) < base - .09) folded++
+      }
+    }
   }
   assert(caps > 1000)
+  assert(pairs > 200 && bladder === -1 && blades > 950)
+  assert(lifted > blades * .2 && folded > blades * .3, 'uniform blade direction')
+}
+
+function coveFloor(w) {
+  checkKelp(w)
   const fish = w.scene.getObjectByName('California sheephead')
   assert(fish?.isInstancedMesh && fish.count === 3)
   const frame = new T.Matrix4(), prior = [V(), V(), V()], now = V(), face = V()

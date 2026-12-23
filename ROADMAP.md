@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · A sea lion in the kelp
+
+[Follow the sea lion at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=7.1&view=side). The flippers sweep out, push and settle along its belly. Behind it, long blades curl over their floats, catch the sun and fall back into shadow. Compare [La Jolla Shores](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWT&target=10&system=AIDA&at=8&view=side), where the line hangs over sand in green water.
+
+[![A sea lion passing behind the diver in La Jolla Cove](screenshots/cove-forest.jpg)](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=8&pause=1&view=side)
+
+The [forest test](qa/la-jolla.ts) checks the clearance beside the line, the joins at the gas bladders and the spread of blade angles. In High, the patch fell from 75,384 to 67,608 triangles. It now fits 16-bit indices and uses 21% fewer bytes for geometry. That saving applies to the kelp alone.
+
+The [WebGL check](qa/browser/flippers.ts) reads the animated mesh back from the graphics pipeline. In a before-and-after run on High, the gliding flipper tips fell inside an approximate body outline in 97 of 252 samples. That dropped to zero in the revision. The test samples the centre of each tip and cannot rule out contact elsewhere on the blade.
+
+An independent reviewer preferred the first forest revision in six of six comparisons and the light and curve changes in five of five. Three of four comparisons favoured the final flipper adjustment. The earlier rim light made the animal a little easier to pick out in one phone view. The phone can still crop the sea lion as it enters from the right. The far canopy remains a [backdrop](qa/la-jolla.md).
+
 ## 23 December · A monofin stroke from the side
 
 [Watch the shoulders in the pool](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=5.95&view=side) or [follow the kick down the line in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=6.2&view=side). The hands stay quieter as the chest starts a wave that runs through the hips and legs into the blade. Experienced swimmers also bend the knees a little less as the blade loads.
