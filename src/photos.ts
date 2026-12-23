@@ -26,6 +26,12 @@ export function savePhoto(id: string, img: string) {
     return false
   }
 }
+// Every kept picture dates its survey mark. If another tab changed a mark,
+// the picture held here for it is out of date.
+type Marks = Record<string, { when: number }>
+export function dropReplaced(before: Marks, after: Marks) {
+  for (const id of Object.keys(current)) if (before[id]?.when !== after[id]?.when) delete current[id]
+}
 // Restoring a backup replaces the album. Remove the other pictures first to
 // make room for the incoming ones.
 export function keepPhotos(ids: string[]) {

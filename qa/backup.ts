@@ -167,6 +167,16 @@ assert(!adoptProgress(b, JSON.stringify({ ...merged, savedAt: b.savedAt - 1, cre
 assert.deepEqual(b.surveys, {}, 'A free swim in progress needs its album')
 assert(!adoptProgress(b, '{') && !adoptProgress(b, null) && b.credits === 9999)
 assert(!saveProfile(a, () => { throw Error('denied') }))
+// Both tabs save in the same millisecond. The first writer follows the second.
+const clock = Date.now
+Date.now = () => 9e12
+a.credits = 1
+b.credits = 2
+assert(saveProfile(a, write) && saveProfile(b, write))
+Date.now = clock
+assert.equal(a.savedAt, b.savedAt)
+assert(!adoptProgress(b, stored) && adoptProgress(a, stored) && !adoptProgress(a, stored))
+assert.equal(a.credits, 2)
 console.log('PASS · Progress carries between tabs and older saves never win')
 
 // Storage with a fixed size, counted the way browsers do.
@@ -241,6 +251,19 @@ assert(!applyRestore(racing, late))
 assert.deepEqual([...racing.data].sort(), kept.sort())
 assert.equal(readPhoto('2-1'), session)
 racing.setItem = allowed
+// A picture that didn't fit in storage lasts until another tab replaces
+// that sighting, by a restore or a newer photo.
+{
+  const full = shelf(1e8), mark = (when: number) => ({ stars: 1, when, depth: 2 })
+  full.quota = full.used
+  assert(!savePhoto('1-1', session) && !savePhoto('2-1', session))
+  full.quota = 1e8
+  const viewer = extendKit(restoreProfile(fresh(), { savedAt: 1, surveys: { '1-1': mark(5), '2-1': mark(5) } }))
+  assert(adoptProgress(viewer, JSON.stringify({ ...viewer, savedAt: 2, surveys: { '1-1': mark(6), '2-1': mark(5) } })))
+  assert.deepEqual([readPhoto('1-1'), readPhoto('2-1')], [picture, session])
+  assert(adoptProgress(viewer, JSON.stringify({ ...viewer, savedAt: 3, surveys: {} })))
+  assert.equal(readPhoto('2-1'), '')
+}
 // Other tabs read the profile the moment it is written. After a failed
 // restore they must end up with the original, or never see the backup.
 const original = extendKit(restoreProfile(fresh(), { credits: 777, savedAt: 1000 }))

@@ -4,6 +4,7 @@
 import { trainingProfile, goalFor } from './training.ts'
 import { range, events } from './engine.ts'
 import { sites } from './world.ts'
+import { dropReplaced } from './photos.ts'
 export const key = 'abyss.game.v1'
 export const damagedKey = key + '.damaged'
 
@@ -58,7 +59,11 @@ const progress = ['credits', 'owned', 'equipped', 'tune', 'completed', 'logs', '
   'surveys', 'sightings', 'surveyDay', 'archVisited', 'podium']
 export function adoptProgress(state, text: string | null) {
   const { saved, damaged } = readSave(text)
-  if (damaged || !(saved.savedAt > (state.savedAt || 0))) return false
+  const at = state.savedAt || 0
+  // Two tabs can save in the same millisecond. Storage holds the later one.
+  const tied = saved.savedAt === at && saved.saveId !== state.saveId
+  if (damaged || !(saved.savedAt > at || tied)) return false
+  dropReplaced(state.surveys || {}, saved.surveys || {})
   for (const k of progress) {
     if (saved[k] === undefined) delete state[k]
     else state[k] = saved[k]
@@ -67,6 +72,7 @@ export function adoptProgress(state, text: string | null) {
   state.surveys ??= {}
   state.training = trainingProfile(saved.training, saved.logs)
   state.savedAt = saved.savedAt
+  state.saveId = saved.saveId
   return true
 }
 export function restoreProfile(state, saved) {
@@ -116,12 +122,14 @@ export const trimLogs = (logs, films: number, graphs: number) => logs.map((entry
 
 export function saveProfile(profile, write) {
   const savedAt = Math.max(Date.now(), (profile.savedAt || 0) + 1)
+  const saveId = Math.random().toString(36).slice(2)
   for (const [films, graphs] of trims) {
     const logs = trimLogs(profile.logs, films, graphs)
     try {
-      write(key, JSON.stringify({ ...profile, logs, savedAt }))
+      write(key, JSON.stringify({ ...profile, logs, savedAt, saveId }))
       profile.logs = logs
       profile.savedAt = savedAt
+      profile.saveId = saveId
       return true
     } catch (error) {
       if (error.name !== 'QuotaExceededError') return false

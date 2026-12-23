@@ -154,6 +154,7 @@ export type PlayerState = ReturnType<typeof defaults> & {
   tune?: Partial<ReturnType<typeof tuning>>
   podium?: Record<string, number>
   savedAt?: number
+  saveId?: string
 }
 export function fresh(): PlayerState {
   return defaults()
