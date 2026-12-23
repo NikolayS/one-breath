@@ -78,7 +78,9 @@ export class DeepSafety {
     const track = departure * smooth(y / 5.1)
     const x = mix(-1.54, 1.65, track) + .056*Math.sin(t*.8)
     const z = -2.94 + track * 1.24 - .49 * Math.sin(Math.PI * track) + .078*Math.cos(t*.61)
-    const bob = displacement(d.site,x,z,t) + .016*Math.sin(1.46*t)
+    const water = displacement(d.site,x,z,t)
+    this.diver.suit.uniforms.waterY.value = water
+    const bob = water + .016*Math.sin(1.46*t)
     root.position.set(x, -y + mix(-.49 + bob, 0, swimming), z)
     const descending = 1 - smooth((progress - 34) / 12)
     const angle = departure * (1 - rise) * descending

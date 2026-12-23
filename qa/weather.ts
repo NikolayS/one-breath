@@ -248,6 +248,40 @@ muted.d = 31
 mixer.update(muted, 10)
 assert.deepEqual(cues, [714])
 console.log('PASS · Quiet unmute underwater followed by the next live depth alarm')
+// Check the actual computer channel without opening an audio device.
+{
+  const tones = []
+  const clock = Object.assign(Object.create(mixer), {
+    tone(hz, to, len, gain, delay, channel) {
+      if (channel === 'alarm') tones.push([hz, delay])
+    },
+  })
+  const diver = new Dive({ code: 'CWT', target: 55, site: sites[2] })
+  Object.assign(diver, { phase: 'down', t: 49 })
+  function listen(depth: number, interval = 10, seek = false) {
+    diver.d = depth
+    clock.update(diver, interval, 1, seek)
+    return tones.splice(0)
+  }
+  const warning = [[1120, 0], [1120, .145], [1120, .29]]
+  assert.deepEqual(listen(49.9), [])
+  assert.deepEqual(listen(50), warning)
+  assert.deepEqual(listen(49.99), [])
+  assert.deepEqual(listen(50.1), [])
+  diver.phase = 'up'
+  assert.deepEqual(listen(49.9), [[970, 0], [1180, .15]])
+  diver.phase = 'down'
+  assert.deepEqual(listen(52, 10, true), [])
+  assert.deepEqual(listen(49, 20, true), [])
+  assert.deepEqual(listen(50.3, 20), warning)
+  assert.deepEqual(listen(49, 0, true), [])
+  assert.deepEqual(listen(51, 0), [])
+  assert.deepEqual(listen(51, 5), [])
+  diver.target = 10
+  assert.deepEqual(listen(4, 5, true), [])
+  assert.deepEqual(listen(5, 5), [[714, 0]])
+}
+console.log('PASS · Plate warning, coincident interval, repeat crossings, ascent, seek and Off')
 // The hand loads and releases the water bed without a new noise source.
 // Test the mixer as well as the envelope to catch a stray fin sound.
 {

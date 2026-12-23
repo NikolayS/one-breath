@@ -238,6 +238,16 @@ export class Athlete {
   firstPerson(enabled) {
     this.head.visible = !enabled
     this.suit.uniforms.firstPerson.value = enabled ? 1 : 0
+    // While the rim is peeling away it is still parented to the hood,
+    // which is hidden from the eyes. Show the hand-held copy in exactly
+    // the same pose until the fingers take over in articulate().
+    if (enabled && this.facegear.visible && this.facegear.position.z > .025) {
+      const frame = this.heldMask
+      frame.position.copy(this.facegear.position).applyQuaternion(this.head.quaternion).add(this.head.position)
+      frame.quaternion.multiplyQuaternions(this.head.quaternion, this.facegear.quaternion)
+      frame.visible = true
+      this.facegear.visible = false
+    }
   }
 }
 // Derive the pose directly from simulation time, including the independently
@@ -269,7 +279,7 @@ interface PoseTargets {
   rope?: { axis: T.Vector3, point: T.Vector3, lead: T.Vector3, offset: number, grip: number }
   harnessClearance?: number
   stopperClearance?: number
-  lane?: { heading: number }
+  lane?: { heading: number, side: number, landing: number }
 }
 export function strokePose(d, cycle: number, time: number): ReturnType<typeof basePose> & PoseTargets {
   return basePose(d, cycle, time)

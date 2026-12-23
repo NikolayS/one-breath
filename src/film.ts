@@ -150,8 +150,8 @@ export function inspect(s, frames, second) {
     const a = clamp((catchPhase - from[5]) / Math.max(1, to[5] - from[5]))
     s.plantDepth = mix(from[1], to[1], a) / 100
   }
-  // Protocol hands the first-person lens to the surface camera. Use
-  // the exact recorded timestamp for that cut, including slow seeks.
+  // Start the protocol and its gestures at the recorded waterline
+  // crossing, including on slow seeks between keyframes.
   s.phase = phases[b[6] === 6 && second < b[0] / 1000 ? a[6] : f[6]]
   // A turn may be recorded one tick into the ascent. Never interpolate
   // that rise into the frames where the fingers still hold the plate.
@@ -190,7 +190,7 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false }) {
+export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false, cueAt = undefined }) {
   const kit = fresh()
   const avatar = eliteProfile(code)
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
@@ -207,7 +207,7 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, ea
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
     log = run()
   }
-  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, preview: true, lighting: 'Daylight' }
+  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, cueAt, preview: true, lighting: 'Daylight' }
 }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
@@ -440,13 +440,15 @@ export function playFilm(host, state, log, done, bindSound) {
   sample(s, now)
   if (study) s.form = form
   const scene = new DiveScene(host, s, copy)
+  let previewYaw = 0, appliedYaw = 0
   if (study) {
     scene.formStudy = true
     scene.distance = s.pool ? .87 : 1.01
     scene.yaw = s.pool ? -.28 : s.code === 'FIM' ? .24 : -.15
   } else if (log.ascentPreview && !log.firstPerson) {
     // A steady near-side view shows the whole blade through the pivot.
-    scene.yaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
+    previewYaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
+    scene.yaw = appliedYaw = previewYaw
     scene.distance = 1.01
   } else if (log.preview && !log.finishPreview && !log.firstPerson) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
@@ -458,7 +460,7 @@ export function playFilm(host, state, log, done, bindSound) {
           ? log.hold ? 'Demo · ' + log.hold + ' s hold'
             : log.delay ? 'Demo · ' + log.delay + ' s delay'
             : log.early ? 'Early turn'
-            : log.ascentPreview ? 'Elite demo · Ascent' : log.finishPreview ? 'Surface finish' : 'Site preview'
+            : log.ascentPreview ? 'Elite demo' : log.finishPreview ? 'Surface finish' : 'Site preview'
           : log.demo
             ? 'Demonstration'
             : log.highlight
@@ -556,6 +558,7 @@ export function playFilm(host, state, log, done, bindSound) {
   function orbit(on) {
     wake()
     cinematic = on
+    if (on) previewYaw = 0
     get('#orbit').classList.toggle('selected', on)
     if (on) copy.view = 0
   }
@@ -572,6 +575,7 @@ export function playFilm(host, state, log, done, bindSound) {
     button.setAttribute('aria-pressed', String(enabled))
     copy.view = 0
     scene.reset()
+    previewYaw = 0
   }
   if (get('#bladeView')) get('#bladeView').onclick = () => follow(!scene.followFin)
   if (log.tryFin) follow(true)
@@ -698,6 +702,14 @@ export function playFilm(host, state, log, done, bindSound) {
     if (running) now = Math.min(duration, now + dt * pace)
     if (study && running && now >= duration) now = start
     const phase = sample(s, now)
+    if (previewYaw) {
+      // The blade's side view would line the escort up with the
+      // swimmer's face at the surface. Return to the front over the last
+      // few seconds, including on a seek. Keep any manual orbit offset.
+      const offset = previewYaw * smooth((finish-now)/6)
+      scene.yaw += offset - appliedYaw
+      appliedYaw = offset
+    }
     if (study) s.form = form
     const audio = output.mixer
     if (audio && running) {
@@ -734,6 +746,11 @@ export function playFilm(host, state, log, done, bindSound) {
       if (element.textContent !== text) element.textContent = text
     }
     if (cue) update('.diveHead .label', now >= log.cueAt && now <= cue.end ? cueHeading : cue.source)
+    else if (log.ascentPreview && !log.early && !log.delay && !log.hold) {
+      const stage = phase ? 'Surface' : s.up ? 'Ascent' : s.phase === 'plate' ? 'Plate'
+        : s.d >= s.target - 5 ? 'Approach' : s.freefall > .7 && s.drive < .2 ? 'Freefall' : 'Descent'
+      update('.diveHead .label', 'Elite demo · ' + stage)
+    }
     if (study) update('#formReadout', formReadout(s, scene.player))
     const focus = focusLabel(s.haze)
     update('#filmFocus', focus ? focus + ' · ' + Math.round(s.bpm) + ' bpm' : '')

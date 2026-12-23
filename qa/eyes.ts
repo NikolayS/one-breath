@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import { Group, Quaternion } from 'three'
 import { markerStrip } from '../src/tags.ts'
 import { V } from '../src/ocean.ts'
-import { demo, timeline } from '../src/film.ts'
+import { ascentDemo, demo, timeline } from '../src/film.ts'
 import { Dive, events } from '../src/engine.ts'
+import { strokePose } from '../src/diver.ts'
+import { FLUID } from '../src/eyewear.ts'
 import { sites } from '../src/world.ts'
 
 const scene = cameraScene(2)
@@ -42,6 +44,10 @@ for (const [code, event] of Object.entries(events)) {
     scene.render(0)
     const id = code + ' at ' + t.toFixed(3)
     assert(Number.isFinite(cam.position.length() + cam.quaternion.length()), id)
+    if (event.pool && !d.sta && t > 5 && Math.abs(actor.root.position.z) < 12 &&
+        d.target - d.d > 6 && !d.recover) {
+      assert(cam.getWorldDirection(V()).y < -.9, id + ' lost sight of pool floor')
+    }
     for (const flag of scene.labels) {
       if (!flag.visible || Math.abs(cam.position.y - flag.position.y) > .4) continue
       const eye = flag.worldToLocal(cam.position.clone())
@@ -79,7 +85,7 @@ for (const [code, event] of Object.entries(events)) {
   }
   movie.sample(d, movie.finish + 0.01)
   scene.render(0)
-  assert(cam.position.y > 0.1 && actor.head.visible, code + ' missing judge shot')
+  assert(cam.position.y > 0.1 && !actor.head.visible, code + ' lost first person at the surface')
   if (code === 'CWT') {
     movie.sample(d, 9)
     for (const view of [2, 3, 2, 0, 2]) {
@@ -106,3 +112,106 @@ console.log(
 assert(peak < 9, 'Unexpected camera rotation at ' + stamp)
 assert(Number.isFinite(nearestMarker))
 console.log('Closest depth marker', Math.round(nearestMarker * 1000), 'mm from lens')
+
+// A vertical freefall leads with the crown. Keep the line in view on a
+// narrow phone, including when the bifin swimmer moves alongside it.
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
+  const film = ascentDemo({ site: 0, code, target: 60, system: 'AIDA' })
+  const movie = timeline(film)
+  const turn = film.film.find(f => f[9] > 0)[9] / 100
+  for (const light of [false, true]) {
+    const rig = cameraScene(2, film.kit)
+    const d = rig.dive = new Dive({ site: sites[0], code, target: 60, perks: film.kit })
+    if (light) rig.updateTorch = () => {}
+    const lens = rig.camera
+    lens.aspect = 390 / 764
+    lens.updateProjectionMatrix()
+    const id = code + (light ? ' lit' : ' unlit')
+    function gaze(t: number) {
+      movie.sample(d, t)
+      rig.time = t - movie.start
+      rig.render(0)
+      lens.updateMatrixWorld()
+      return lens.getWorldDirection(V()).applyQuaternion(rig.player.root.quaternion.clone().invert())
+    }
+    for (const t of [turn + 11, turn - 12, turn - 21]) {
+      const rest = gaze(t)
+      assert(Math.abs(rest.y) < .22 && rest.z > .6, id + ' neck extended at ' + t)
+      const rope = rig.diveLine.sample(-lens.position.y, V()).add(rig.lineGroup.position).project(lens)
+      assert(Math.abs(rope.x) < .9 && Math.abs(rope.z) < 1, id + ' rope out of frame at ' + t)
+    }
+    const resting = gaze(turn - 21)
+    rig.rotate(0, -260)
+    assert(gaze(turn - 21).y > .85, id + ' cannot glance toward plate')
+    rig.recenter(3)
+    assert(gaze(turn - 21).angleTo(resting) < .001, id + ' did not relax')
+    assert(gaze(turn - 2.5).y > .85, id + ' missed plate check')
+    // FIM and CNF are already holding at the plate by this point.
+    gaze(turn - 1)
+    const plate = V(0, -d.target - .959, 0).add(rig.lineGroup.position).project(lens)
+    assert(Math.abs(plate.x) < .5 && Math.abs(plate.y) < .5 && Math.abs(plate.z) < 1,
+      id + ' plate not visible during reach')
+    assert(gaze(turn - 21).angleTo(resting) < .001, id + ' gaze changed on backward seek')
+    rig.framing = { free: true, zoom: 1, pitch: 0, yaw: 0, orbit: 0 }
+    rig.rotate(0, -300)
+    assert(gaze(turn - 21).y > .75, id + ' photo glance reversed')
+  }
+}
+console.log('Relaxed gaze, portrait framing, deliberate glance, plate and seek verified')
+
+// The eyes stay on the rig through every action, even on the frame
+// where the diver breaks the surface and the protocol timer starts.
+for (const system of ['AIDA', 'CMAS']) {
+  for (const [code, target] of [['CWT', 10], ['FIM', 25], ['DYN', 50], ['DYN', 100], ['STA', 50]] as const) {
+    const site = sites[events[code].pool ? 4 : 0]
+    const perks = code === 'FIM' ? { optic: FLUID, clip: 0x34afff } : {}
+    const movie = timeline(demo(code, site.id, target, perks, system))
+    const rig = cameraScene(2, perks)
+    const d = rig.dive = new Dive({ site, code, target, perks, system })
+    const { player, camera } = rig
+    rig.w = rig.host.clientWidth = 390
+    rig.h = rig.host.clientHeight = 764
+    camera.aspect = rig.w / rig.h
+    camera.updateProjectionMatrix()
+    const label = [code, target, system].join(' ')
+    const previous = new Quaternion()
+    let sawSignal = false, sawLift = false
+    function sample(t: number) {
+      movie.sample(d, t)
+      rig.time = t - movie.start
+      rig.render(0)
+      camera.updateMatrixWorld()
+    }
+    for (let i = -1; i <= Math.floor((movie.end - movie.finish) * 60); i++) {
+      sample(movie.finish + i / 60)
+      assert(!player.head.visible && player.suit.uniforms.firstPerson.value === 1, label)
+      assert(camera.position.distanceTo(player.head.localToWorld(V(0, .096, .155))) < .0001, label)
+      if (i >= 0) assert(previous.angleTo(camera.quaternion) < .065, label + ' abrupt pan at ' + i)
+      previous.copy(camera.quaternion)
+      const pose = strokePose(d, 0, rig.time)
+      if (pose.remove > .61 && pose.remove < .80) {
+        assert(player.heldMask.visible, label + ' mask vanished during lift')
+        sawLift = true
+      }
+      if (pose.signal * (1 - pose.handRelease) > .98) {
+        for (const finger of player.arms[1].fingers) {
+          const tip = player.root.localToWorld(finger[2].to.clone()).project(camera)
+          assert(Math.abs(tip.x) < .98 && Math.abs(tip.y) < .98 && Math.abs(tip.z) < 1,
+            label + ' OK gesture cropped on phone')
+        }
+        sawSignal = true
+      }
+    }
+    assert(sawSignal, label)
+    assert.equal(sawLift, system === 'AIDA', label)
+    sample(movie.finish + .1)
+    assert(!player.heldMask.visible, label + ' duplicate mask after seek')
+    rig.switchView(0)
+    sample(movie.finish + .1)
+    assert(player.head.visible, label + ' unable to switch out')
+    rig.switchView(2)
+    sample(movie.finish + .1)
+    assert(!player.head.visible, label + ' unable to return to first person')
+  }
+}
+console.log('First-person protocol · mask lift, OK framing, continuity and manual switching')

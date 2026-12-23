@@ -23,10 +23,15 @@ export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = pee
   if (lift >= 1) {
     // Without the hood the two runs pinch together and sag toward the
     // bottom of the loop. Keep all four attachment points on the frame.
-    const loose = slack * free
-    p.x *= 1 - .73 * loose
-    p.y -= .054 * loose
-    p.z += .023 * loose
+    const loose = (1 - (1 - slack) ** 3) * free
+    const back = smooth((.124 - p.z) / .20)
+    // The loop folds in on itself once the frame clears the crown.
+    // Let the rear bight fall further than the two sides. Relax the
+    // elastic before the carrying hand rotates the whole mask down.
+    const sway = Math.sin(slack * Math.PI)
+    p.x *= 1 - (.73 + .12*sway) * loose
+    p.y -= (.023 + .061*back + .023*sway) * loose
+    p.z += (.014 + .032*back + .021*sway) * loose
     return p
   }
   const c = Math.cos(-frame.yaw),
@@ -38,7 +43,8 @@ export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = pee
   // Lift the loose strap over the crown lamp, leaving the silicone
   // keepers fixed to the frame. wx and wz are in hood coordinates.
   const crown = torch ? .044 * smooth(1 - Math.hypot(wx, Math.max(0, Math.abs(wz - .045) - .046)) / .089) : 0
-  const rise = free * (0.115 + crown) * Math.sin(Math.PI * Math.sqrt(lift))
+  const sweep = Math.sin(Math.PI * Math.sqrt(lift))
+  const rise = free * (.102 + crown + .024*smooth((.072-p.z)/.13)) * sweep
   const wy = p.y + rise + frame.y
   // The strap slides on an offset hood surface. Only the part behind
   // the silicone keepers is free to leave the lens coordinate system.

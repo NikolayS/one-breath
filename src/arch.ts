@@ -4,6 +4,7 @@ import * as T from 'three'
 import { V, group, mesh, common, surfaceLight, randGen } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
+import { ledgeShadows, outcropMesh } from './seascape.ts'
 export { archRimDepth }
 const { PI, sin, cos, pow } = Math
 const near = 14,
@@ -141,8 +142,14 @@ function reefCrest(low, rock) {
     const end=smooth((v-.87)/.13)
     const flank=smooth((Math.abs(x)-12.4+.55*fault(.6*x,.44*s))/3.4)
     const d=saddleDepth(x,s)+9*lip**3+front+8*end**3+4.8*flank**2
-    p.setXYZ(i,x,-d,-s+.22*lip*sin(x*5+v*53))
-    ao[i]=.75+.14*fault(x*2.6,s*2)+.09*cos(x*2.4)
+    // Bedding breaks across the nose of the ridge, interrupting the
+    // long, nearly vertical faces where the cap rolls over the lip.
+    const seam=d+.19*x+.31*sin(x*.97)+.19*fault(.9*x,.5*d)
+    const band=Math.tanh(3.1*sin(2.95*seam))
+    const cap=lip*smooth((d-1.3)/2.3)
+    const broken=band*(.47+.18*sin(1.35*x))+ .32*fault(3.8*x,1.12*d)
+    p.setXYZ(i,x,-d,-s+.22*lip*sin(x*5+v*53)+broken*cap)
+    ao[i]=.75+.14*fault(x*2.6,s*2)+.09*cos(x*2.4)+cap*(.24*band-.11)
   }
   g.setAttribute('lightAccess',new T.BufferAttribute(ao,1))
   g.computeVertexNormals()
@@ -290,6 +297,40 @@ function colonyGeometry(detail) {
     (_, i) => .21 + .76 * smooth((points[3*i+1] + .12) / .96))
   geometry.setAttribute('lightAccess', new T.BufferAttribute(access, 1))
   return geometry
+}
+
+// Colonies along the inner drop of the shallow saddle. Pick real face
+// centres before the optical split so even the smallest shelves stay
+// rooted in the same triangle. The deeper arch has its own populations.
+function saddleShelves(surface: T.PlaneGeometry, material: T.ShaderMaterial, low: boolean) {
+  const g = outcropMesh('reef', low)
+  const p = g.attributes.position
+  const light = Float32Array.from({ length:p.count },(_,i) =>
+    .29+.46*smooth((p.getY(i)+.44)/.93)+.38*smooth((-p.getZ(i)+.26)/.96))
+  g.setAttribute('lightAccess', new T.BufferAttribute(light,1))
+  const at = surface.attributes.position, index = surface.index!
+  const shadow = ledgeShadows(surface,surface.parameters.widthSegments)
+  const rng = randGen(1211), ob = new T.Object3D(), v = V()
+  const batch:number[] = []
+  for (let i=0; i<index.count; i+=3) {
+    ob.position.setScalar(0)
+    for (let k=0;k<3;k++) ob.position.add(v.fromBufferAttribute(at,index.getX(i+k)))
+    ob.position.multiplyScalar(1/3)
+    const { x,y,z } = ob.position
+    if (z < -12 || z > -4 || y > -archRimDepth-.58 || y < -14.5 || Math.abs(x)>12) continue
+    const patch = fault(x*.79,.75*y+.13*x)
+    if (rng() > (.27+.43*patch)*(low?1:.58)) continue
+    const scale = .09+.56*rng()**1.9
+    ob.rotation.set(.29*rng()-.07,PI+1.26*(rng()-.5),.48*(rng()-.5)+.18*cos(x),'YXZ')
+    ob.scale.set(scale*(.79+.71*rng()),scale*(.29+.38*rng()),scale)
+    ob.updateMatrix()
+    shadow(index.getX(i),ob.matrix)
+    ob.matrix.toArray(batch,batch.length)
+  }
+  const shelf = new T.InstancedMesh(g, material, batch.length/16)
+  shelf.instanceMatrix.array.set(batch)
+  shelf.name='Saddle shelves'
+  return shelf
 }
 
 // Select detail by physical size once, so panning or zooming never
@@ -689,11 +730,14 @@ export function archReef(w, angle = 0) {
     side: T.DoubleSide,
   })
   const { geometry, anchor } = rockSurface(low)
-  mesh(reef, geometry, rock).name = 'Arch limestone'
+  const stone = mesh(reef, geometry, rock)
+  stone.name = 'Arch limestone'
+  stone.renderOrder = 5
   const surfaces = [geometry]
   if (w.dive?.site?.id === 1) {
     const saddle = reefCrest(low, rock)
-    reef.add(saddle)
+    saddle.renderOrder = 4
+    reef.add(saddle, saddleShelves(saddle.geometry,rock,low))
     surfaces.push(saddle.geometry)
   }
   // Each colony is a watertight, outward-wound stone. Only the front
@@ -704,7 +748,9 @@ export function archReef(w, angle = 0) {
   reef.add(...colonies(low, anchor, crust))
   reef.add(fringe(low, anchor, gorgonian))
   mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
-  mesh(reef, splitRim(surfaces, archRimDepth), rim).name = 'Refracting rim'
+  const crest = mesh(reef, splitRim(surfaces, archRimDepth), rim)
+  crest.name = 'Refracting rim'
+  crest.renderOrder = 5
   for (const piece of reef.children) piece.userData.sceneryMargin = .03
   if (sea.back) {
     const sky = sea.back.material

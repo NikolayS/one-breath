@@ -116,5 +116,6 @@ console.log(
     (jump * 1000).toFixed(1) + ' mm',
 )
 assert(transferred && Number.isFinite(worst), 'Expected a mask release with measured clearance')
+assert(worst > .0004 && worst < .0024, 'The strap centre line must clear the hood without floating')
 assert.equal(hits, 0, 'A complete strap cross section sank into the hood')
 assert(jump < 0.06, 'A strap jumped more than 6 cm in a single frame')

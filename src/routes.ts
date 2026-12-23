@@ -156,6 +156,7 @@ export function address(page, option) {
     if (option.delay) query.set('delay', option.delay)
     if (option.hold) query.set('hold', option.hold)
     if (option.early) query.set('early', option.early)
+    if (option.cueAt != null) query.set('at', option.cueAt)
     if (option.firstPerson) query.set('view', 'first')
     return '#ascent?' + query
   }
@@ -212,8 +213,11 @@ export function route(hash, current, sites) {
       const early = Number(params.get('early'))
       if (params.has('early') && (!Number.isInteger(early) || early < 4 || early > target - 2 || hold || delay))
         return null
+      const at = params.get('at')
+      if (at !== null && !/^\d{1,3}(?:\.\d{1,2})?$/.test(at)) return null
       const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}),
-        ...(early ? { early } : {}), ...(params.get('view') === 'first' ? { firstPerson: true } : {}) }
+        ...(early ? { early } : {}), ...(at !== null ? { cueAt: Number(at) } : {}),
+        ...(params.get('view') === 'first' ? { firstPerson: true } : {}) }
       return { page: 'ascent', option }
     }
     if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null

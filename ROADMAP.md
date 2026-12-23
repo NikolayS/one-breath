@@ -4,6 +4,19 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## Graphics review · from the wall to the surface
+
+**The target is 9/10 against real photography.** The playability scores below use a different scale. We asked Claude Code Opus 5.6 to compare unlabelled game frames at the same replay times, with the order of the two builds changed between scenes. It judged still images only. Repeating the same scene in a separate review moved the score by half a point, so the visible defects matter more than small differences.
+
+| Scene | Earlier | Revised | What changed and what remains |
+| --- | ---: | ---: | --- |
+| [West Bay](screenshots/west-bay-ray.jpg) | [4.5](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/west-bay-ray.jpg) | 6 | The eagle ray passes layered rock and branched fans. Large ledges still need more variation in the growth around their bases. |
+| [Dahab](screenshots/dahab-hawksbill.jpg) | [4.5](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/dahab-hawksbill.jpg) | 5.5 | The saddle has a broken lip and attached shelves. The texture still stretches down the steeper faces. |
+| [Dean’s Blue Hole](screenshots/deans-safety.jpg) | [4](https://github.com/NikolayS/one-breath/blob/d16c4910211dd865fb808fa893332fc231781ae2/screenshots/deans-safety.jpg) | 5 | The first revision lost reef detail. A second comparison preferred the restored grain, rounded rock and reduced glow on the suits. Pale ledges still stand out too much. |
+| [Mask removal](screenshots/surface-ok.jpg) | 4.5 | 6 | The camera now returns to the swimmer’s face, so framing differs. The strap folds after release. It still looks too stiff over the crown. The linked frame shows the subsequent OK sign. |
+
+The rock and coral here are procedural reconstructions. The [geometry checks](qa/rock-light.ts) cover closed surfaces, light under an overhang and all 261 rock attachments across both detail levels at Dean’s. They cannot tell us whether the site resembles a real dive. Next, compare continuous motion against footage of the same places, especially a sideways pass of the reef and the handoff from the mask to the OK sign.
+
 ## Realism review after the safety and ecology pass
 
 The game works best from the first kick through the return to the line. A close-up at the buoy still gives away the animation. The shore looks more convincing in motion where there is foreground geometry, but the distant backdrop still flattens as the camera turns.
@@ -14,7 +27,7 @@ These are visual and gameplay judgments out of ten. The starting values come fro
 | --- | ---: | ---: | --- |
 | Immersion and pacing | 5 | 7.5 | Seeing the line from inside the mask and meeting the first escort give the ascent a rhythm. Repeated attempts still hit very similar cues. |
 | Character | 5.5 | 6.5 | The shoulders now follow the load on a scooter and the fingers catch the mask rim. Facial expression, loose fingers and the finish still look rehearsed. |
-| Surface and protocol | 6 | 7 | The seal breaks, the strap clears the hood and the hand carries the mask away. The yellow escort can still overlap the swimmer in a narrow replay. |
+| Surface and protocol | 6 | 7 | The seal breaks, the strap clears the hood and the hand carries the mask away. The ascent replay eases away from its side angle in the last six seconds. The face and OK signal stay visible in the sampled 390 × 764 view. The mask strap still looks stiff during the initial lift. |
 | Free immersion | 5.5 | 7 | In the sampled pivot the grip drifts 0.4 mm. The hand still rolls quickly at recovery. Compare elbow lead and trunk rotation with a full uninterrupted pull. |
 | No fins | 6 | 7 | The kick and arm pull have separate timing. Repeated cycles need more variation after turns and under fatigue. |
 | Monofin and bifins | 6.5 | 7.5 | Short corrections preserve a glide and blade clearance is tested against the moving line. More of the initiating movement should be visible through the chest. |
@@ -28,9 +41,22 @@ These are visual and gameplay judgments out of ten. The starting values come fro
 ### What the tests establish
 
 - **Deep safety.** The 80 m Dean’s replay exercises 769 visible scooter frames. Both hands stay on the grips. The test checks 486 arm positions under load and 44 at rest. Under power the shoulder-to-wrist distance exceeds 99% of the available reach. The test also covers early turns and reverse seeks. The 40 m threshold for the second escort is a game design choice.
-- **Hands and equipment.** The mask and goggle tests each sample 93 frames with 52 points on the elastic. The worst strap centre line is still 1.7 mm inside the hood. The wrist cable test now checks between successive rings and catches contact with a round buoy that the ring endpoints missed. The full lanyard run covers 14,613 frames.
+- **Hands and equipment.** The mask and goggle tests each sample 93 frames with 52 points on the elastic. The closest sampled centre lines clear the hood by 0.9 mm for a mask and 1.0 mm for goggles. The rubber itself can touch the neoprene. The wrist cable test now checks between successive rings and catches contact with a round buoy that the ring endpoints missed. The full lanyard run covers 14,613 frames.
 - **Game rules and feedback.** Automated runs cover all 15 disciplines and 498 beginner goals. At a simulated 15-second repeat, reserve starts at 28% after 40 m and 5% after 90 m in the test profile. These values are game balance, never recovery advice.
-- **Data and camera coverage.** The scene checks cover 71 previews including the competition pool and 5,138 meshes. The archive checks 685 reference URLs for syntax. This does not verify availability, freshness or image rights. Orbit tests cover 6,318 frames. Rendered checks used muted headless Chromium in portrait and landscape.
+- **Data and camera coverage.** The scene checks cover 71 previews including the competition pool and 5,140 meshes. The archive checks 685 reference URLs for syntax. This does not verify availability, freshness or image rights. Orbit tests cover 6,318 frames. Rendered checks used muted headless Chromium in portrait and landscape.
+
+### Entry benchmark for build `e3bc0e4d4e9a863b`
+
+The [render harness](qa/browser/render.ts) measured tracking / chase in milliseconds with the same 334 × 564 Balanced settings as the earlier run below. Both used muted Chromium, software rendering and synchronous readback. Part of the tracking run overlapped the Bun tests. Time per frame on an actual phone remains unmeasured.
+
+| Scene | First crossing peak | Repeat p95 | Underwater median |
+| --- | ---: | ---: | ---: |
+| Dean’s | 100.1 / 100.7 | 91.7 / 91.9 | 71.1 / 57.1 |
+| Dahab | 180.3 / 139.3 | 85.3 / 83.4 | 93.8 / 55.8 |
+| Angelita | 113.3 / 88.8 | 91.7 / 83.4 | 61.0 / 52.0 |
+| La Jolla Shores | 57.5 / 96.5 | 51.3 / 50.0 | 35.6 / 39.3 |
+
+All eight first crossing peaks were lower in this run. No new WebGL programs compiled during entry. The slowest first crossing still took 180.3 ms at Dahab. Its tracking view also took 93.8 ms at the seven-second sample, up from 72.4 ms. Repeat p95 at Dean’s rose from 83.4 to 91.7 ms in tracking view. Profile these two angles on hardware before increasing reef density again.
 
 ### Entry benchmark for build `1e8af46d3f413741`
 

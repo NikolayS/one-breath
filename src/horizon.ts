@@ -425,6 +425,8 @@ uniform mat4 mirrorView,unproject;
 uniform vec3 eye,tint,channel;
 uniform vec2 escort;
 uniform vec3 pilotAt;
+uniform vec4 wash;
+uniform float beachPhase;
 uniform vec3 handL,handR;
 uniform vec4 swimming;
 uniform vec4 wakes[${wakeCount}];
@@ -745,7 +747,22 @@ void main(){
  }
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
- vec3 c=mix(transmitted,reflected,clamp(fresnel*.90+.075,0.,.99));
+ vec3 c=mix(transmitted,reflected,clamp(fresnel+.022,0.,.99));
+ // A foamy edge is part of the water surface. Integrate it over the
+ // footprint of a pixel at grazing angles, without a second depth edge.
+ if(wash.w>.001 && dist>9. && abs(length(spot.xz)-wash.x)<wash.x*.22+5.){
+   float a=atan(spot.x,-spot.z)-wash.y;
+   a=atan(sin(a),cos(a));
+   float bank=wash.x*(.94+.046*sin(a*6.75+beachPhase)+.019*cos(a*26.3));
+   float surge=.54+.46*sin(t*1.7-.59*spot.x+.29*spot.z);
+   float span=.34+wash.w*(.6+.85*surge);
+   float run=bank-length(spot.xz)-.48-surge*.46*wash.w;
+   float pixel=max(.05,dist*dist/max(.01,eye.y)*.0018);
+   float broken=.58+.42*sin(spot.x*.75-.6*spot.z+t*.74);
+   float surf=(1.-smoothstep(.0,span+pixel,abs(run)))*span/(span+pixel);
+   float coverage=surf*broken*wash.w*smoothstep(.0,.24,wash.z-abs(a));
+   c=mix(c,vec3(.78,.88,.89)*(1.-.8*dusk),coverage);
+ }
  if(rim>0.)c=mix(c,through*vec3(.63,.85,.91),.68*rim*(1.-smoothstep(3.8,6.5,along)));
  if(pacific>.5&&dist>8.)c=offshoreWave(c,ray,dist);
  if(swellExposure>.07&&dist>1.7&&dist<38.) {
@@ -903,6 +920,8 @@ export class Horizon {
       origin: { value: new T.Vector2() },
       escort: { value: new T.Vector2() },
       pilotAt: { value: V() },
+      wash: { value: world.coastline?.userData.wash ?? new T.Vector4(0,0,0,0) },
+      beachPhase: { value: world.coastline?.userData.phase ?? 0 },
       handL: { value: V() },
       handR: { value: V() },
       swimming: { value: new T.Vector4() },

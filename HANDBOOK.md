@@ -91,6 +91,10 @@ On [deeper open-water dives](https://nikolays.github.io/one-breath/#ascent?site=
 
 The camera follows the diver back through the waterline. Choose the discipline and **Surface protocol** separately in **Dive setup**. These are simplified game profiles. They share the same 15 events and in-game scoring, including exhibitions.
 
+![The diver signals OK while holding the removed mask in the other hand. Both safety swimmers watch from behind.](screenshots/surface-ok.jpg)
+
+In the [Dean’s replay](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA), jump to **Surface** and use **0.5×** to see the mask clear the hood and the strap fold as the hand drops. Drag to see the signal from another angle.
+
 - **AIDA** uses a 15-second window. Press **1** once for a mask. With goggles, press **1** for **Nose clip**, then **1** again for **Goggles**. Follow with **2** for the hand signal and **3** for the spoken confirmation. The avatar’s line is captioned and uses a bundled synthetic English line generated locally with [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M) via [ONNX](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX). No microphone is used. See [AIDA competition rules, section 4.1.13](https://bajaufreediving.com/wp-content/uploads/2026/06/World_Apnea_Rules_Regulations_2025_V17_8_25_05_2026.pdf#page=12).
 - **CMAS** uses a 20-second window. Press **1** to show the hand signal to the judge. The avatar keeps the mask on. See the [CMAS depth rules](https://comitedeportivo.fmas.org.mx/wp-content/uploads/2024/07/CMAS_FreedivingInternationalRules_DepthCompetitions_2024_EN.pdf#page=8) and [pool rules](https://freediveranking.com/assets/CMASPoolRules2025.pdf#page=9), section 1.4.2.
 
@@ -242,7 +246,13 @@ Look up from below to see the same canopy, sky or pool roof through a moving cir
 
 Watch the final seconds at [Cenote Angelita](https://nikolays.github.io/one-breath/#finish-2) or in the [100 m pool event](https://nikolays.github.io/one-breath/#finish-4). The `#finish-` link works with any site number. It uses the broadcast demonstration kit and leaves your equipment unchanged.
 
-Tap **First person** beside the preparation timer or [start at the buoy in first person](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first). The button changes to the name of the camera you can return to. Press **V** during a dive or replay to switch directly. Drag underwater to glance around, then let go to face forward again. A paused replay holds your chosen angle. The judge’s view shows your hand signals after surfacing.
+Tap **First person** beside the preparation timer or [start at the buoy in first person](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first). Your gaze rests across the rope during freefall and on the tiles between pool walls. Drag up to look along your path. Release to relax again. The view lifts for the plate or wall, and a paused replay holds your chosen angle.
+
+You keep your chosen view as you surface, remove your face gear and signal OK. Press **V** to switch between first person and your previous camera, even during the protocol. On a phone, tap the camera icon to cycle views. [Watch the last few metres and surface protocol in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=10&system=AIDA&view=first&at=15).
+
+In **Settings → Depth alarm**, choose an interval or turn the computer off. Listen for a single beep on descent and a rising pair on ascent. On line dives of 15 m or more, three quick beeps warn you when the plate is 5 m away. They replace any interval beep at that depth.
+
+[Join a 60 m freefall at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=60&system=AIDA&view=first&at=52). The replay opens 52 seconds into the dive. Change `at` in the link to share a different moment.
 
 Drag right to look right and left to look left. The same directions apply in photo mode and when steering in free swim. The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
 
@@ -434,7 +444,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 - `bun qa/vitals.ts` compares prompt turns and prolonged stops across four frame rates and checks replay, recovery and intervention. `bun qa/plate.ts` tests fingertip contact through the delayed turn.
 - `bun qa/float.ts` checks the resting elbow, wrist angle, fingertip clearance and continuous mask contact as seen in the Dahab preparation and surface protocol.
 - `bun qa/emergence.ts` checks the diver and camera together through the last four seconds of ascent, with angled views, both float sizes and finishes at both ends of a pool. It also checks blade clearance around the line during the turn.
-- `bun qa/eyes.ts` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the handoff to the judge. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
+- `bun qa/eyes.ts` drives the live skeleton and camera without a GPU, checking fingertip placement, airway height, rotation between frames and the first-person surface protocol. [PNG verification](http://127.0.0.1:5091/qa/shore.html?site=0&mode=Breath&pose=84&png=1) decodes an exported frame and checks that the render resolution recovers.
 - `bun qa/check.ts --matrix` prints the gear and pacing comparison.
 - `bun qa/season.ts 3450 /tmp/one-breath-season.ndjson` runs a real-time series at varied frame rates. It reloads the engine between trials, checks numerical bounds and reports results. Advanced attempts deliberately include underpowered kits.
 - `bun qa/circuit.ts 3605 /tmp/one-breath-circuit.ndjson` runs a separate real-time tour and progression test. It exercises the 3D rig at varied frame rates, upgrades gear, saves the simulated profile in memory and measures replay error. The long tests do not access player saves.

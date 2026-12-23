@@ -59,6 +59,10 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']) {
   const option = { site: 0, code, target: 90, system: 'AIDA' }
   const first = { ...option, firstPerson: true }
   assert.deepEqual(route(address('ascent', first), 2, sites), { page: 'ascent', option: first })
+  for (const cueAt of [0, 52, 58.25]) {
+    const glance = { ...first, cueAt }
+    assert.deepEqual(route(address('ascent', glance), 2, sites), { page: 'ascent', option: glance })
+  }
   const buoy = { site: 0, code, target: 90, firstPerson: true }
   assert.deepEqual(route(address('surface', buoy), 2, sites), { page: 'surface', option: buoy })
   const link = '#ascent?site=0&code=' + code + '&target=90'
@@ -91,6 +95,8 @@ for (const invalid of [
   '#ascent?site=1&code=CWT&target=90&hold=20',
   '#ascent?site=1&code=CWT&target=90&hold=infinite',
   '#ascent?site=1&code=CWT&target=90&delay=8',
+  '#ascent?site=1&code=CWT&target=90&at=-2',
+  '#ascent?site=1&code=CWT&target=90&at=Infinity',
   '#ascent?site=1&code=CWT&target=90&delay=-1',
   '#ascent?site=1&code=CWT&target=90&early=90',
   '#ascent?site=1&code=CWT&target=90&early=0',
