@@ -143,8 +143,9 @@ function rig(world) {
   world.tag = plateTags(plate, sea, d.target)
   ell(plate, black, 0.205, 0.035, 0, 0.047, 0.044, 0.044)
   world.ring = carabiner(r, sea.mat(0xd5e4e7, 1, .36), orange)
-  // A lighter braided sheath keeps the thin cable readable in deep water.
-  world.cord = lanyard(scene, sea.mat(0xe2f5e7, .5, .56))
+  // Resolve the weave close to the wrist. The thin sheath still needs
+  // some fill at depth but shouldn't glow white against the cuff.
+  world.cord = lanyard(scene, sea.mat(0xa7b7b4, .32, .47, 2))
   if (d.sled) Object.assign(world, sledRig(r, sea, d.code))
 }
 export function cliff(world) {

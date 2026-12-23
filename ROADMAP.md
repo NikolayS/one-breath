@@ -4,6 +4,16 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · The torch and the strap
+
+[Watch the lamp pick out the plate](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=92.12&pause=1) or [follow the loops as the mask comes off](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.58&view=first&pause=1). The forward-facing barrel now sits on a tapered pad shaped to the hood. Two flat bands run continuously between the mask buckles. They clear the torch, fold and hang from the frame. The lanyard by the wrist has a visible braid in place of the bright white line.
+
+| At the surface | During removal |
+| --- | --- |
+| ![Side view of the barrel, curved base and strap fasteners](screenshots/torch-fit.jpg) | ![Loose bands and the wrist lanyard](screenshots/strap-release.jpg) |
+
+The [torch test](qa/head-torch.ts) measures the fit against the hood mesh at 305 points. The [strap test](qa/strap.ts) checks the buckle anchors, bend and thickness through release and replay seeking. An independent reviewer preferred the last revision in three of four blind comparisons and called the fourth a tie. The loose elastic still extends a little too far forward for an instant and can look thin edge-on. These are posed bands, with no simulation of water drag on the rubber.
+
 ## 23 December · Through the wet mask
 
 [Watch the mask come off in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.78&view=first&pause=1). The beach, buoy and fingers stay visible through the wet glass as it passes your eyes. From [the judge’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.44&pause=1) the coating still reflects the sky. The thumb braces the lower frame while the index finger hooks over the top. The mask then follows the wrist.

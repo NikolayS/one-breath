@@ -1,6 +1,6 @@
 import { skyCode } from './horizon.ts'
 import { logAt } from './drift.ts'
-import { bandSegments, bandSides, strapMotion } from './strap.ts'
+import { bandSegments, bandSides, strapMotion, tapeSection } from './strap.ts'
 import { FLUID, MEMBRANE } from './eyewear.ts'
 import * as T from 'three'
 import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.ts'
@@ -253,26 +253,38 @@ function optical(g, sea, kit, side) {
     [0.15, 0.0118],
     [0, 0.0119],
   ])
-  if (compact) {
-    ell(g, skirt, side * .065, .735, .152, .009, .013, .013)
-    cube(g, plastic, side * .071, .734, .151, .006, .018, .010)
-  } else {
-    cube(g, skirt, side * 0.073, 0.738, 0.139, 0.012, 0.021, 0.035)
-    cube(g, plastic, side * 0.079, 0.739, 0.139, 0.006, 0.013, 0.028)
-  }
+  // A pivot button on a rounded keeper. Both bands terminate inside
+  // the same rubber tab, even when their free ends drop past the jaw.
+  const x = compact ? .065 : .075, y = compact ? .735 : .736, z = compact ? .151 : .149
+  const keeper = ell(g, skirt, side*x, y, z, .0055, compact ? .012 : .014, compact ? .011 : .014, 14)
+  keeper.userData.keeper = true
+  const rim = side*(x+.006)
+  ell(g, plastic, rim, y, z, .0032, compact ? .008 : .010, compact ? .010 : .012, 12)
+  cyl(g, skirt, side*(x+.009), y, z, .0055, .0016, .0055, 16).rotation.z = PI/2
+  cyl(g, sea.mat(0x435863, .62), side*(x+.010), y, z, .0035, .0009, .0035, 16).rotation.z = PI/2
+}
+
+function maskBands(g, sea, compact: boolean) {
+  const skirt = sea.mat(0x0b131a, .45)
+  // One continuous curve per band. Splitting the strap into left and
+  // right halves left a slit and two different tangents at the nape.
   for (const bit of [-1, 1]) {
-    let pts = []
-    for (let i = 0; i <= 18; i++) {
-      const a = -0.96 + (2.53 * i) / 18
+    const pts = []
+    for (let j = -18; j <= 18; j++) {
+      const i = 18 - Math.abs(j)
+      const a = -.96 + (PI / 2 + .96)*i/18
+      const hinge = Math.max(0, 1 - i/3) ** 2
+      const x = .09*cos(a) + .024*Math.max(0,-sin(a))
+      const height = .737 + .009*sin(a) + bit*(.006 + .012*sin(PI*i/36))
+      const anchor = compact ? .735 + bit*.0045 : .736 + bit*.0057
       pts.push([
-        side * (0.09 * cos(a) + 0.024 * Math.max(0, -sin(a))),
-        0.737 + 0.009 * sin(a) + bit * (0.006 + (0.012 * i) / 18),
-        // The lower run crosses the widest part of the hood just as
-        // the mask lifts. Follow that curve without moving the buckles.
-        0.06 - 0.114 * sin(a) - (bit < 0 ? .0026 : .001) * Math.max(0,sin(a)) ** 3,
+        Math.sign(j)*(x + hinge*((compact ? .067 : .073)-x)),
+        height + hinge*(anchor-height),
+        .06 - .114*sin(a) - (bit < 0 ? .0026 : .001)*Math.max(0,sin(a))**3,
       ])
     }
-    line(g, skirt, compact ? .0024 : .004, pts, bandSegments, bandSides).userData.elastic = true
+    const strap = line(g, skirt, compact ? .0029 : .0043, pts, bandSegments, bandSides)
+    tapeSection(strap, compact ? .0013 : .00175)
   }
 }
 // A soft, hollow skirt is narrow at the bridge and flares over the
@@ -367,6 +379,7 @@ export function noseClip(parent, sea, kit) {
 export function faceShell(shell, sea, kit) {
   optical(shell, sea, kit, -1)
   optical(shell, sea, kit, 1)
+  maskBands(shell, sea, !!kit.optic)
   const dark = sea.mat(0x101923, 0.5)
   const hard = sea.mat(0x212f3d, 0.63)
   const trim = sea.mat(kit.mask || 0x42dad7, 0.65, 0.27)

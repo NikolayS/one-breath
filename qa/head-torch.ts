@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Group, Matrix4, Vector4 } from 'three'
+import { DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector4 } from 'three'
 import { ambientDusk, fitTorch, torchPlan } from '../src/head-torch.ts'
 import { Sea, V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
@@ -55,6 +55,42 @@ function fixture(code: string, target: number, optic = 0) {
     assert(lens.getWorldPosition(origin).distanceTo(forward.set(source.x, source.y, source.z)) < 1e-6)
   }
   return { w, d, movie, turn, source, axis, suit, head, inv, sample }
+}
+
+// Probe the underside of the complete mount against the actual hood.
+// The soft pad must bed slightly into the suit all the way to the ends.
+{
+  const {head,suit,sample} = fixture('CWT',80)
+  sample(-1)
+  const lamp = head.getObjectByName('Crown torch')
+  assert(lamp)
+  const hardware = lamp.children.find(o=>o instanceof Mesh)
+  assert(hardware instanceof Mesh)
+  const material = new MeshBasicMaterial({side:DoubleSide})
+  const fitted = new Mesh(hardware.geometry,material)
+  const crown = new Mesh(suit.mesh.geometry,material)
+  const origin = suit.bones.Head.start
+  fitted.quaternion.copy(lamp.quaternion)
+  fitted.position.copy(lamp.position).add(origin)
+  fitted.updateMatrixWorld()
+  let lo=Infinity,hi=-Infinity,steps=0
+  const ray = new Raycaster(),down=V(0,-1,0)
+  for (let row=0;row<=60;row++) {
+    const z = -.0535 + .119*row/60
+    const edge = Math.abs(z-.006)>.052 ? .0081 : .0117
+    for (const x of [-edge,-.006,0,.006,edge]) {
+      ray.set(V(x,.98,fitted.position.z+z),down)
+      const pad = ray.intersectObject(fitted,false).at(-1)
+      const hood = ray.intersectObject(crown,false)[0]
+      assert(pad && hood)
+      const delta=pad.point.y-hood.point.y
+      assert(delta < 0 && delta > -.00175, 'Torch foot does not sit flush at ' + [x,z,delta])
+      lo=Math.min(lo,delta)
+      hi=Math.max(hi,delta)
+      steps++
+    }
+  }
+  console.log('Torch foot',lo,hi,steps)
 }
 
 // Conservative envelope around the entire metal housing, in lamp coordinates.

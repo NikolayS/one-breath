@@ -4,7 +4,32 @@ import { Quaternion } from 'three'
 
 // TubeGeometry duplicates the final vertex on each ring for the UV seam.
 // The same layout survives the hardware batch used by the WebGL scene.
-export const bandSegments = 25, bandSides = 6
+export const bandSegments = 50, bandSides = 8
+
+// Broad silicone tape with a thin rolled edge. Keep the wide axis
+// upright around the hood, including the bend at the nape. Deformation
+// transports this entire section so a slack strap keeps its thickness.
+export function tapeSection(mesh, halfThickness: number) {
+  const { attributes, parameters } = mesh.geometry
+  const { path, radius } = parameters
+  const across = V(), up = V(), offset = V(), normal = V()
+  for (let i=0; i<=bandSegments; i++) {
+    const p = path.getPointAt(i/bandSegments)
+    const tangent = path.getTangentAt(i/bandSegments)
+    across.set(tangent.z, 0, -tangent.x).normalize()
+    up.crossVectors(tangent, across)
+    for (let j=0; j<=bandSides; j++) {
+      const a = j*2*Math.PI/bandSides
+      const x = -Math.cos(a), y = Math.sin(a)
+      offset.copy(p).addScaledVector(across,x*halfThickness).addScaledVector(up,y*radius)
+      normal.copy(across).multiplyScalar(x/halfThickness).addScaledVector(up,y/radius).normalize()
+      const k = i*(bandSides+1)+j
+      attributes.position.setXYZ(k,offset.x,offset.y,offset.z)
+      attributes.normal.setXYZ(k,normal.x,normal.y,normal.z)
+    }
+  }
+  mesh.userData.elastic = true
+}
 
 // Break the seal in front of the face before sweeping the rim sideways.
 // Goggles need less clearance in front and peel past the brow sooner.
@@ -31,21 +56,20 @@ export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = pee
   if (slack > 0) {
     // Without the hood the two runs pinch together and sag toward the
     // bottom of the loop. Keep all four attachment points on the frame.
-    const loose = (1 - (1 - slack) ** 3) * free
-    const back = smooth((.124 - p.z) / .20)
-    // The loop folds in on itself once the frame clears the crown.
-    // Let the rear bight fall further than the two sides. Relax the
-    // elastic before the carrying hand rotates the whole mask down.
+    const drop = smooth((slack-.052)/.125) * (1-smooth((slack-.15)/.29))
+    const loose = 1 - (1 - slack) ** (3 + 1.25*drop)
+    const u = (.153 - p.z) / .210
+    const back = smooth(u)
+    const fold = 1 - (1-u)**2
     const sway = Math.sin(slack * Math.PI)
-    // The rear loop follows the sideways pull, then drops below the
-    // keeper. Curl the two sides instead of swinging them as rigid rods.
-    const curl = 4*back*(1-back)
-    p.x *= 1 - (.73 + .12*sway) * loose
-    p.x -= .044*sway*back*loose*(1-smooth((slack-.57)/.36))
-    // The first centimetres hinge down at the buckles. Otherwise the
-    // strap hangs across the view through the pane as the wrist rolls.
-    p.y -= (.040 + .054*back + .030*sway + .011*curl) * loose * (1.85 - .85*free)
-    p.z += (.014 + .032*back + .049*sway*back) * loose
+    // Let the bottom of the loop turn across the nape smoothly. The
+    // two bands swing a little to one side on the initial release.
+    p.x *= 1 - .715 * loose * smooth(u/.61)
+    p.x -= .030*sway*back*loose*(1-smooth((slack-.75)/.22))
+    // A round bend at the bottom of each loop. The loose end falls
+    // faster once it clears the back of the head.
+    p.y -= (.137 + .024*sway) * (.51*fold + .18*back + .31*u) * loose
+    p.z += (.153 - .108*fold + .018*sway*back - p.z) * loose
   }
   if (lift >= 1) return p
   const c = Math.cos(-frame.yaw),

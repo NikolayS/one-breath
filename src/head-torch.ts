@@ -2,7 +2,7 @@ import * as T from 'three'
 import { smooth, type Dive } from './engine.ts'
 import { waterColumn } from './layers.ts'
 import { batch } from './hardware.ts'
-import { V, group, cyl, ell, mesh, type Sea } from './ocean.ts'
+import { V, group, cyl, mesh, type Sea } from './ocean.ts'
 
 export function ambientDusk(site: Dive['site'], lighting: string) {
   if (site.pool || site.indoor) return 0
@@ -49,31 +49,61 @@ void main(){
   gl_FragColor=vec4((haze*vec3(.48,.82,1.)+glow*vec3(.91,.99,1.))*vis,1.);
 }`
 
+// Tangent planes measured along the centre seam of the hood in the
+// bind pose. The brow falls away faster than the back of the crown.
+// Both the adhesive patch and the barrel saddle use this same surface.
+function crown(x: number, z: number) {
+  return .0016 + Math.min(.420*z-.00307, .121*z-.01270, -.149*z-.01277,
+    -.434*z-.00463, -.552*z+.00140) - Math.abs(x)*(.135+.052*smooth((z-.05)/.016))
+}
+
+function torchFoot(saddle: boolean, slope: number) {
+  const length = saddle ? .064 : .120
+  const width = saddle ? .016 : .024
+  const pad = new T.BoxGeometry(width, 1, length, 4, 1, saddle ? 12 : 30)
+  const pos = pad.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i)
+    const taper = smooth((Math.abs(z)-length*.5+.008)/.008)
+    const x = pos.getX(i)*(1-.28*taper)
+    const tip = saddle ? z*(pos.getY(i)>0 ? .77 : 1) - .003 : z+.006
+    const surface = crown(x, tip)
+    // Leave a small overlap on the underside. The two black bands
+    // around the barrel straddle a moulded seat with narrower ends.
+    const top = saddle ? -.007 - tip*slope + Math.abs(x)*.24 : surface + .0025 - .0006*taper
+    const base = surface + (saddle ? .0015 : -.0009)
+    pos.setXYZ(i, x, pos.getY(i)>0 ? top : base, tip)
+  }
+  pad.computeVertexNormals()
+  return pad
+}
+
 export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchPlan>) {
   if (!plan) return
   // The barrel follows the centre seam, pointing over the forehead.
   // Cylinder +Y is the optical axis. In hood coordinates +Z is forward.
-  const lamp = group(head, 0, .233, .038)
+  // The head joint is 2.64 mm to one side of the hood's centre seam.
+  const lamp = group(head, -.00264, .2314, .038)
   lamp.name = 'Crown torch'
-  lamp.rotation.x = Math.PI / 2 + .112
+  // Toe the barrel a fraction of a degree toward the rope. The aperture
+  // and the projected cone both inherit this physical adjustment.
+  lamp.rotation.set(Math.PI / 2 + .085, .010, 0, 'YXZ')
   const rubber = sea.mat(0x10171f, .13), metal = sea.mat(0x202a34, .46)
   const ring = sea.mat(0x59646b, .55)
   // A flexible foot follows the curved hood beyond both ends of the
   // torch. The rubber keepers and housing batch into the same draw.
   const foot = group(lamp, 0, 0, 0)
-  foot.rotation.x = -lamp.rotation.x
-  const pad = new T.BoxGeometry(.022, .004, .132, 1, 1, 16)
-  const pos = pad.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i) + .009
-    pos.setXYZ(i, pos.getX(i), pos.getY(i) - .013 - 3.7 * z * z, z)
-  }
-  pad.computeVertexNormals()
-  mesh(foot, pad, rubber, 0, 0, 0)
-  ell(lamp, rubber, 0, -.002, .012, .0108, .041, .007, 16)
+  foot.quaternion.copy(lamp.quaternion).invert()
+  const slope = Math.tan(lamp.rotation.x - Math.PI / 2)
+  mesh(foot, torchFoot(false, slope), rubber)
+  mesh(foot, torchFoot(true, slope), sea.mat(0x18212a, .34))
   cyl(lamp, metal, 0, 0, 0, .0095, .074, .0093, 24)
   cyl(lamp, rubber, 0, -.037, 0, .01, .006, .008, 24)
-  for (const y of [-.024, .014]) cyl(lamp, rubber, 0, y, 0, .0106, .007, .0106, 24)
+  for (const y of [-.024, .014]) {
+    cyl(lamp, rubber, 0, y, 0, .0106, .007, .0106, 24)
+    for (const offset of [-.0024,.0024])
+      cyl(lamp, sea.mat(0x26323b, .23), 0, y+offset, 0, .01084, .0008, .01084, 24)
+  }
   cyl(lamp, ring, 0, .022, 0, .0099, .002, .0099, 24)
   cyl(lamp, metal, 0, .032, 0, .011, .017, .0101, 24)
   // Recess the reflector, emitter and glass inside the black bezel.
