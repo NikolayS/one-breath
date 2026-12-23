@@ -21,19 +21,35 @@ const ledges: Record<number, Fringe> = {
   47: [101,1.03,.77,'sand'],
 }
 const stone = { limestone: 0xb69f7d, sand: 0xdaba8a, lava: 0x524940, karst: 0x6d7066, reef: 0x658785 }
+// Sandy sectors in the front panoramas. Angles are relative to the
+// coastline bearing. The last two values control the width of the
+// shallows in metres and the light scattered back from the bed.
+// Dean's pale beach runs between x=578 and x=1128 in coast0.
+const beaches: Record<number, [number, number, number, number]> = {
+  0: [-.314, .607, 11.6, .71],
+  3: [-.97, .37, 15, .57],
+  9: [-.86, .55, 12.4, .34],
+  47: [-.68, .77, 16.2, .46],
+}
 const { sin, cos } = Math
+// Two narrow inlets break up the exposed limestone. Keep the loose
+// blocks clear of the same openings as the continuous shelf mesh.
+const islandChannel=(a:number)=>smooth((Math.abs(a+.813)-.065)/.052)*smooth((Math.abs(a-1.09)-.095)/.071)
 export function littoral(world) {
   const { dive: { site }, sea, scene, low } = world
   const profile = ledges[site.id]
   if (!profile) return
   const [radius, arc, height, kind] = profile
+  const beach=beaches[site.id]
+  const sandAt=(a:number)=>beach ? smooth((a-beach[0]+.121)/.208)*smooth((beach[1]+.12-a)/.208) : 0
   const rng=randGen(3217+site.id*47)
   const exposure=site.fresh ? 0 : kind==='reef' ? 1 : .23 + .74*seaState(site).strength
   const north=site.id === 1 ? dahabShore : 0
   const pos: number[] = [], paint: number[] = [], idx: number[] = []
-  const rock=vec(site.id===0 ? 0x756c61 : stone[kind])
+  const longIsland=site.id===0
+  const rock=vec(longIsland ? 0xc6bba1 : stone[kind])
   const bed=kind==='sand' ? vec(site.id===0 ? 0xeed8bb : 0xc5a781) : rock
-  const steps = low ? 138 : 267
+  const steps = longIsland ? (low ? 204 : 416) : low ? 138 : 267
   const outline=(a:number)=>radius*(.94+.046*sin(a*6.75+site.id)+.019*cos(a*26.3))
   const margin=(a:number)=>smooth((arc-Math.abs(a))/.28)
   const heightAt=(a:number)=>height*(.32+.44*sin(a*7+site.id)+.22*cos(a*15.3)+.13*sin(a*53.6))
@@ -44,15 +60,46 @@ export function littoral(world) {
   for(let i=0;i<=steps;i++){
     const a=arc*(2*i/steps-1)
     const footing=outline(a)
-    const beach=kind==='sand' && Math.abs(a)<.62
-    const top=margin(a)*(.104+(beach?.03:.51)*Math.max(.07,heightAt(a))+.09*rng())-.075
+    // The bright beach is on the far bank. Between it and the diver
+    // the sand continues *under* the water. A raised ring here looks
+    // like a breakwater, especially at the low recovery camera angle.
+    const sand=sandAt(a)
+    const ridge=margin(a)*(.104+.51*Math.max(.07,heightAt(a))+.09*rng())-.075
+    const top=ridge*(1-sand)-sand*(.078+.026*cos(9*a))
     const toe=footing-.34-.23*rng()
     const s=pos.length/3
+    if(longIsland){
+      // Two limestone shoulders flank the cove. Erode a dark notch
+      // into the foot of the wall. The higher ledges lean out over
+      // this notch and break into smaller steps towards the sand.
+      const wall=margin(a)*smooth((Math.abs(a-.14)-.467)/.18)*(1-sand)
+      const cut=Math.abs(sin(8.43*a+1.12*cos(12.7*a)+.23*sin(43*a)))
+      const gap=.14+.86*smooth((cut-.02)/.32)
+      const channel=islandChannel(a)
+      const shelf=channel*wall*gap*(.75+.31*sin(6.22*a)+.09*cos(37*a)+.081*sin(63*a)+.22*rng())
+      const reach=footing+1.6*wall*(1-cut)-.54*gap
+      const lip=wall*(.43+.18*cos(23*a)+.11*rng())
+      const bedrock=rock.clone().lerp(bed,sand)
+      const base=Math.min(.04,top)-.14*(1-channel)-.064*(1-gap)-.091*(1-wall)
+      emit(a,toe-.14-1.3*sand,-.29,bedrock,.49)
+      emit(a,reach-.44,base+.056*shelf,bedrock,.66)
+      emit(a,reach+.04,base+.21*shelf,bedrock,.59+.17*rng())
+      emit(a,reach-lip,base+.48*shelf,bedrock,.81+.13*rng())
+      emit(a,reach-.62*lip+.14*cos(41*a),base+.75*shelf,bedrock,.94+.17*rng())
+      emit(a,reach+.47,base+shelf,bedrock,.91+.23*rng())
+      emit(a,reach+1.75,-.26,bedrock,.63)
+      if(i)for(let j=0;j<6;j++){
+        const k=s+j
+        idx.push(k-7,k,k+1,k-7,k+1,k-6)
+      }
+      continue
+    }
     // The wash is evaluated on the moving water in horizon.ts. A thin
     // strip of white triangles flickered in and out of the depth buffer.
-    emit(a,toe+.05,-.21,bed,.43)
-    emit(a,footing,top*.68,bed,.67+.20*rng())
-    emit(a,footing+1.15,top,bed,.88+.16*rng())
+    const edge=beach ? rock.clone().lerp(bed,sand) : bed
+    emit(a,toe+.05-sand*1.49,-.21-.12*sand,edge,.43)
+    emit(a,footing,top*.68,edge,.67+.20*rng())
+    emit(a,footing+1.15,top,edge,.88+.16*rng())
     emit(a,footing+2.13,-.17,bed,.48)
     if(i)for(const j of [0,1,2]) {
       const k=s+j
@@ -64,10 +111,12 @@ export function littoral(world) {
   for(let i=0;i<(low?95:203) && kind!=='reef';i++){
     const a=(rng()-.5)*arc*1.98
     const lobe=heightAt(a)
-    if(lobe<.06 || (kind==='sand' && Math.abs(a)<.62))continue
-    const r=outline(a)-.27-rng()**2*1.61
-    const h=(.15+lobe*(.12+1.02*rng()))*margin(a)
-    const breadth=(kind==='karst'?.39:.92)*(.38+1.86*rng())
+    const sand=sandAt(a)
+    const scale=longIsland?islandChannel(a):1
+    if(lobe<.06 || sand>.71 || scale<=.16)continue
+    const r=outline(a)-.27-rng()**2*(longIsland?2.36:1.61)
+    const h=(.15+lobe*(.12+1.02*rng()))*margin(a)*(1-sand)*(longIsland?1.18*scale:1)
+    const breadth=(kind==='karst'?.39:.92)*(.38+1.86*rng())*(1-.67*sand)*scale
     const slope=rng()-.5
     const offset=rng()*1.77
     for(let k=0;k<3;k++){
@@ -92,6 +141,7 @@ export function littoral(world) {
   geometry.computeVertexNormals()
   const mat = new T.ShaderMaterial({
     side:T.DoubleSide,
+    defines:{ BAHAMAS:longIsland },
     uniforms:{ t:sea.u.t,dusk:sea.u.dusk, exposure:{value:exposure} },
     vertexShader:`
       varying vec3 P,N;
@@ -103,6 +153,11 @@ export function littoral(world) {
       }`,
     fragmentShader:valueNoise+`
       uniform float t,dusk,exposure;
+      #ifdef BAHAMAS
+      uniform sampler2D coast;
+      uniform float loaded;
+      uniform vec3 nearShore;
+      #endif
       varying vec3 P,N;
       varying vec3 C;
       void main(){
@@ -117,9 +172,40 @@ export function littoral(world) {
         float detail=noise(P.xz*12.+P.y*14.);
         float grain=noise(q*7.2+toe)+.63*noise(q*21.4+detail);
         float band=abs(fract(P.y*4.6+.38*toe+.21*detail)-.5);
+        #ifdef BAHAMAS
+        // Pitted limestone, dark at the splash line. Turquoise light
+        // from the pool reaches the underside of the overhang.
+        float hollow=noise(vec2((P.x-.82*P.z)*3.8,P.y*2.16)+.41*toe);
+        float pocket=1.-smoothstep(.15,.42,hollow*.68+detail*.32);
+        float broken=smoothstep(.06,.35,band+.18*(toe-.5));
+        float scoured=smoothstep(.18,.86,P.y+.42*(toe-.5)+.22*(detail-.5));
+        vec3 lime=mix(vec3(.39,.55,.54),vec3(1.08,1.09,1.1),scoured);
+        float daylight=.61+.29*key+.13*max(0.,n.y);
+        stone*=lime*daylight*(.45+.32*toe+.29*detail+.32*grain);
+        stone*=.87+.13*broken-.38*pocket;
+        if(loaded>.5){
+          // Project the lower cliff face in the same cylindrical
+          // coordinates as the atlas. The projection stays fixed in
+          // world space, so the shelf has parallax when swimming.
+          float a=atan(P.x,-P.z);
+          float u=.5+.28717*a+.057*sin(2.*a);
+          float v=nearShore.y-.011-3.76*(1.54*P.y+.28*toe-.08)/length(P.xz);
+          vec3 cliff=texture2D(coast,vec2(u,1.-.25*(nearShore.x+v))).rgb;
+          float join=smoothstep(.008,.19,P.y)*(1.-smoothstep(1.27,1.5,abs(a)));
+          float coat=1.-.21*pocket-.15*(1.-broken)+.165*(grain-.72);
+          stone=mix(stone,cliff*coat,join*.58);
+        }
+        float glint=.5+.5*sin(P.x*6.+3.2*P.y+1.19*t+toe*4.);
+        stone+=vec3(.029,.15,.14)*max(0.,.35-n.y)*(.41+.53*glint)*(1.-scoured);
+        stone*=1.-.43*wet;
+        float lap=.01+.041*sin(2.32*t+.64*P.x-.39*P.z+toe)+.022*detail;
+        float foam=(1.-smoothstep(.003,.07,abs(P.y-lap)))*smoothstep(.52,.99,grain);
+        stone=mix(stone,vec3(.51,.77,.74),foam*.59);
+        #else
         stone*=(.52+.63*key)*(.33+.38*toe+.44*detail+.35*grain);
         stone*=.78+.22*smoothstep(.02,.13,band);
         stone=mix(stone,stone*vec3(.34,.46,.43),wet);
+        #endif
         float haze=.27*smoothstep(30.,118.,length(P-cameraPosition));
         vec3 color=mix(stone,vec3(.65,.76,.84),haze);
         color*=mix(vec3(1.),vec3(1.08,.72,.57),smoothstep(.0,.56,dusk));
@@ -130,6 +216,7 @@ export function littoral(world) {
   const rim=mesh(scene,geometry,mat)
   rim.name='Intertidal '+kind
   rim.userData.wash=new T.Vector4(radius,north,arc,exposure)
+  if(beach)rim.userData.beach=new T.Vector4(...beach)
   rim.userData.phase=site.id
   rim.layers.enable(1)
   rim.userData.sceneryMargin=.65

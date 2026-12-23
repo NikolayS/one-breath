@@ -427,6 +427,9 @@ uniform vec3 eye,tint,channel;
 uniform vec2 escort;
 uniform vec3 pilotAt;
 uniform vec4 wash;
+#ifdef SAND_SHELF
+uniform vec4 beach;
+#endif
 uniform float beachPhase;
 uniform vec3 handL,handR;
 uniform float draining;
@@ -725,8 +728,12 @@ void main(){
  seaGlare*=1.-.78*dusk;
  vec3 reflected=seaGlare*vec3(.69,.82,.86);
  if(returnAngle>-.093){
-   vec3 sky=waterSky(forestRay(spot,bounce),rough+(.87-.49*sinai)*footprint);
-   sky=mix(sky,seaGlare,.39*smoothstep(5.,26.,dist));
+   // Keep silhouettes on sheltered coasts. At this angle an extra
+   // mip level can blur a whole row of beach houses into the sky.
+   float sheltered=wash.w>.001 ? 1.-smoothstep(.16,.76,swellExposure) : 0.;
+   float blur=mix(.87-.49*sinai,.19,sheltered);
+   vec3 sky=waterSky(forestRay(spot,bounce),rough+blur*footprint);
+   sky=mix(sky,seaGlare,(.39-.21*sheltered)*smoothstep(5.,26.,dist));
    reflected=mix(reflected,sky,smoothstep(-.093,.044,returnAngle));
  }
  if(mirrorOn>0.){
@@ -738,6 +745,7 @@ void main(){
      // A planar reflection is sharp at contact. Farther across a wave
      // successive ripples show more of the sky between partial images.
      float coherence=.34+.49*max(contactWave,bleed)+.15*occlusion;
+     if(wash.w>.001)coherence+=.39*smoothstep(.35,.96,dist/wash.x);
      reflected=mix(reflected,creature.rgb,creature.a*min(1.,coherence));
    }
  }
@@ -795,7 +803,7 @@ void main(){
  c+=film*(.17+.58*fresnel)*seaGlare*(.76+.24*sin(108.*spot.x+97.*spot.z+5.*t));
  // A foamy edge is part of the water surface. Integrate it over the
  // footprint of a pixel at grazing angles, without a second depth edge.
- if(wash.w>.001 && dist>9. && abs(length(spot.xz)-wash.x)<wash.x*.22+5.){
+ if(wash.w>.001 && dist>6. && abs(length(spot.xz)-wash.x)<wash.x*.22+17.){
    float a=atan(spot.x,-spot.z)-wash.y;
    a=atan(sin(a),cos(a));
    float bank=wash.x*(.94+.046*sin(a*6.75+beachPhase)+.019*cos(a*26.3));
@@ -806,6 +814,21 @@ void main(){
    float broken=.58+.42*sin(spot.x*.75-.6*spot.z+t*.74);
    float surf=(1.-smoothstep(.0,span+pixel,abs(run)))*span/(span+pixel);
    float coverage=surf*broken*wash.w*smoothstep(.0,.24,wash.z-abs(a));
+   #ifdef SAND_SHELF
+   // The submerged shelf returns more light through the gaps in the
+   // reflected coast. Use the same bearings and edge as the 3D bank.
+   float sand=smoothstep(beach.x-.121,beach.x+.087,a)*(1.-smoothstep(beach.y-.088,beach.y+.12,a));
+   float spread=(bank-length(spot.xz))/beach.z;
+   if(sand>0. && abs(spread)<1.22){
+     float shoal=(1.-smoothstep(.19,1.16,abs(spread)))*sand;
+     float facets=textureLod(windField,spot.xz*.036+vec2(.012,-.014)*t,2.).r;
+     float glimmer=clamp(.52+3.*slope.y+.57*(facets-.5),0.,1.);
+     vec3 shallows=mix(vec3(.075,.51,.58),vec3(.65,.91,.875),glimmer);
+     shallows*=1.-.8*dusk-.19*forecast.x;
+     c=mix(c,shallows,beach.w*shoal*(.67+.33*glimmer)*smoothstep(6.,12.,dist));
+     coverage+=.17*shoal*surf*surge;
+   }
+   #endif
    c=mix(c,vec3(.78,.88,.89)*(1.-.8*dusk),coverage);
  }
  if(rim>0.)c=mix(c,through*vec3(.63,.85,.91),.68*rim*(1.-smoothstep(3.8,6.5,along)));
@@ -939,6 +962,10 @@ export class Horizon {
       nearShore: row(front),
       farShore: row(back),
     }
+    if (id === 0 && world.coastline) {
+      const { coast, loaded, nearShore } = this.texture
+      Object.assign(world.coastline.material.uniforms, { coast, loaded, nearShore })
+    }
     // These flags never change at a site. Let the driver remove the
     // unrelated coasts from every copy of the sky, including the reef
     // and the mask. Light, weather and texture readiness stay live.
@@ -995,6 +1022,7 @@ export class Horizon {
       escort: { value: new T.Vector2() },
       pilotAt: { value: V() },
       wash: { value: world.coastline?.userData.wash ?? new T.Vector4(0,0,0,0) },
+      beach: { value: world.coastline?.userData.beach },
       beachPhase: { value: world.coastline?.userData.phase ?? 0 },
       handL: { value: V() },
       handR: { value: V() },
@@ -1064,7 +1092,7 @@ export class Horizon {
       new T.PlaneGeometry(2, 2),
       new T.ShaderMaterial({
         uniforms: unis,
-        defines: { ...coast },
+        defines: { ...coast, SAND_SHELF: !!world.coastline?.userData.beach },
         vertexShader: vert,
         fragmentShader: frag,
         depthTest: false,

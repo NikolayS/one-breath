@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · From limestone to white sand
+
+[Look past the OK signal at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). A dark ridge used to cut across the entire beach. The sand now slopes underwater between two limestone shelves. As you orbit, the near rocks move against the cliffs and the wash catches their lower edges. West Bay, Lighthouse Bay and Cabo Pulmo also have submerged beaches shaped to their own views.
+
+| At the buoy, looking left | Looking across the opening | Surface protocol |
+| --- | --- | --- |
+| ![Low limestone shelf in front of the overhang](screenshots/deans-ledge.jpg) | ![Water between the outcrops](screenshots/deans-inlet.jpg) | ![Unobstructed view of the shallows behind the swimmer](screenshots/deans-shallows.jpg) |
+
+The two buoy views are crops from the game camera. The [Long Island site description](https://www.bahamas.com/natural-wonders/deans-blue-hole) and our shoreline panorama informed the scene. The outlines, water gaps and light over the sand are artistic estimates. The [venue tests](qa/destinations.ts) check that the sand stays submerged and that sightlines through both gaps remain open on both mesh settings. Dean’s foreground shore uses 3,702 triangles on Low and 7,368 on High in a single mesh.
+
+In a blind comparison, a reviewer preferred the broken shelf at all four angles. The contact shadow can still look too straight along a long rock. The distant cliff also loses detail at high zoom.
+
 ## 23 December · The moment the mask comes off
 
 Watch the swimmer’s eyes as the mask clears. The lids meet in a curve, the cheeks lift into a brief squint and the gaze settles on the judge. After the reply, the mouth relaxes and the eyes reopen before the replay stops. The face now shades the moving lids separately from the eyes painted into the original skin texture.
@@ -12,7 +24,7 @@ Watch the swimmer’s eyes as the mask clears. The lids meet in a curve, the che
 | --- | --- | --- |
 | ![Closed lids as the mask lifts away](screenshots/surface-blink.jpg) | ![OK sign with both safety divers visible](screenshots/surface-judge.jpg) | ![The jaw opens for the final vowel](screenshots/surface-voice.jpg) |
 
-These are game frames from the 80 m Dean’s Blue Hole demo on High, with the controls hidden. The outer images are close-ups. The [finish test](qa/finish.ts) checks eyelid motion at 120 Hz across quick and delayed signals, two effort levels and both rule sets. A blind review preferred the new eyelids and caught a triangular shadow that still showed through one intermediate version. The final eye edges still look sharp at full zoom, and the distant beach has a dark strip along the water.
+These are game frames from the 80 m Dean’s Blue Hole demo on High, with the controls hidden. The outer images are close-ups. The [finish test](qa/finish.ts) checks eyelid motion at 120 Hz across quick and delayed signals, two effort levels and both rule sets. A blind review preferred the new eyelids and caught a triangular shadow that still showed through one intermediate version. The final eye edges still look sharp at full zoom. These captures show the beach before the shoreline update.
 
 ## 23 December · Free immersion, from grip to glide
 
