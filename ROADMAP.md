@@ -4,6 +4,16 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · The moment the straps let go
+
+[Watch the goggles lift in first person](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.25&view=first) or [watch the same movement with a mask at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.6). The lower band slips free first. The rubber bows as the loops pull towards the buckles and then swings with the wrist.
+
+[![The straps dropping below the swimmer’s goggles](screenshots/goggle-loops.jpg)](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.01&pause=1&view=first)
+
+At 87.92 seconds in the 100 m replay, the two loops used to project at 48° and 62° from vertical in portrait. They now sit at 33° and 46°. The [strap test](qa/strap.ts) measures both loops before handover and checks for sharp bends throughout the release. The closest sampled gap to the head torch was 2.8 mm.
+
+An independent reviewer preferred the new shapes in four pool and four open-water comparisons, several by a small margin. The upper loop still looks pointed for an instant when seen edge-on. The bands can also obscure the fingers in first person.
+
 ## 23 December · Finishing at either end of the pool
 
 [Watch the last few seconds of a 100 m swim](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&view=first) through the swimmer’s eyes. As the goggles lift, the view follows the hand and comes back for the signal. [Try the opposite wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=50&system=AIDA&at=43.5&view=first). Here the hand holding the wall has to let go first. The wrist clears the gutter while the elbow stays inside the lane.

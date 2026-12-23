@@ -36,7 +36,7 @@ export function tapeSection(mesh, halfThickness: number) {
 export const peelProgress = (remove: number) => smooth((remove - .413) / .437)
 // Elastic loses tension as it clears the crown, before the hand takes
 // the whole weight. Use the same clock when scrubbing a replay.
-export const strapSlack = (remove: number) => smooth((remove - .625) / .572)
+export const strapSlack = (remove: number) => smooth((remove - .59) / .646)
 export function peelFrame(lift: number, goggles: boolean) {
   const arc = Math.sin(Math.PI * lift)
   return {
@@ -70,20 +70,30 @@ export function strapPoint(p, lift, pivot, torch = false, slack = 0, frame = pee
   if (slack > 0) {
     // Without the hood the two runs pinch together and sag toward the
     // bottom of the loop. Keep all four attachment points on the frame.
-    const drop = smooth((slack-.052)/.125) * (1-smooth((slack-.15)/.29))
-    const loose = 1 - (1 - slack) ** (3 + 1.25*drop)
+    const loose = 1 - (1 - slack) ** 3
     const u = (.153 - p.z) / .210
     const back = smooth(u)
     const fold = 1 - (1-u)**2
     const sway = Math.sin(slack * Math.PI)
+    // When the band clears the crown it recoils toward the frame.
+    // The nape moves first, leaving a bow in each length of rubber.
+    // The high band has a little farther to slide over the hood.
+    const high = p.y > .734 // between the two bands in the bind pose
+    const recoil = smooth((slack - (high ? .037 : .016))/.212) *
+      (1 - smooth((slack-.253)/.435))
+    const bow = 4*u*(1-u)*recoil
     // Let the bottom of the loop turn across the nape smoothly. The
     // two bands swing a little to one side on the initial release.
-    p.x *= 1 - .715 * loose * smooth(u/.61)
+    p.x *= 1 - .715 * loose * smooth(u/(.61+.18*recoil))
     p.x -= .030*sway*back*loose*(1-smooth((slack-.75)/.22))
     // A round bend at the bottom of each loop. The loose end falls
     // faster once it clears the back of the head.
     p.y -= (.137 + .024*sway) * (.51*fold + .18*back + .31*u) * loose
     p.z += (.153 - .108*fold + .018*sway*back - p.z) * loose
+    const pull = recoil*back
+    p.y += .012*bow - .025*(1-smooth((slack-.175)/.25))*pull
+    p.z += .037*pull - .004*bow
+    p.x += .013*pull
     if (fall) p.addScaledVector(fall, back)
   }
   if (lift >= 1) return p
