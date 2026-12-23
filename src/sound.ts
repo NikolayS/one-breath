@@ -97,6 +97,8 @@ export class AudioSea {
   declare pulse: number
   declare beat: number
   declare zone: number
+  declare interval: number
+  declare plateWarned: boolean
   declare fine: AudioBuffer
   declare resync: boolean
   declare unlock: AbortController
@@ -354,6 +356,7 @@ export class AudioSea {
       this.pulse = Math.max(this.pulse || 0, t + 60 / (d.bpm || 64))
       this.lastHeart = d.heartBeat || 0
       this.zone = null
+      this.plateWarned = false
       this.beat = seek ? strokeSound(d).step : -1
       this.swept = seek && d.t > 0
       this.breath = seek && d.phase === 'count' && d.count <= 2.42
@@ -412,10 +415,22 @@ export class AudioSea {
       this.swept = true
     }
     const zone = alarm && !d.pool ? Math.floor(d.depth / alarm) : 0
-    if (this.zone !== null && alarm && (d.up ? zone < this.zone : zone > this.zone)) {
-      this.tone(d.up ? 970 : 714, d.up ? 970 : 714, 0.18, 0.098, 0, 'alarm')
-      if (d.up) this.tone(1180, 1180, 0.17, 0.08, 0.15, 'alarm')
+    const nearPlate = !d.pool && !d.drift && d.target >= 15 && d.depth >= d.target - 5
+    if (this.zone !== null && alarm && alarm === this.interval) {
+      // A single, distinct warning replaces any coincident interval
+      // tone. A stall near the threshold must not replay the warning.
+      const checkPlate = nearPlate && !d.up && !d.braking
+      const intervalCrossed = d.up ? zone < this.zone : zone > this.zone
+      const sharedMark = checkPlate && zone * alarm === d.target - 5
+      if (checkPlate && !this.plateWarned) {
+        for (const delay of [0, .145, .29]) this.tone(1120, 1120, .094, .087, delay, 'alarm')
+      } else if (intervalCrossed && !sharedMark) {
+        this.tone(d.up ? 970 : 714, d.up ? 970 : 714, 0.18, 0.098, 0, 'alarm')
+        if (d.up) this.tone(1180, 1180, 0.17, 0.08, 0.15, 'alarm')
+      }
     }
+    this.plateWarned ||= nearPlate
+    this.interval = alarm
     this.zone = zone
     const { step, gain, hz, pan, duration } = stroke
     if (step >= 0 && step !== this.beat && d.drive > 0.28 && !d.sta && !d.recover && !d.automatic) {

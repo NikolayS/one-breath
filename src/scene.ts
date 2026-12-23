@@ -39,6 +39,8 @@ export { fishSchool }
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
   forward = V(0, 0, 1)
+// The rig faces +Z. A Three camera looks along its local -Z.
+const eyesForward = new T.Quaternion().setFromAxisAngle(up, PI)
 // The resting hand follows the sloping outside of the tube. Roll the entire
 // contact patch about the local tube tangent so the wrist, palm and fingertips
 // stay registered to one surface even as the buoy pitches under the arm.
@@ -560,14 +562,16 @@ export class DiveScene {
     // that is a negative rotation about the camera's local up axis.
     if (frame?.free) {
       frame.yaw -= dx * 0.0038 / zoom
-      frame.pitch = clamp(frame.pitch + dy * 0.0038 / zoom, -1.2, 1.2)
+      // The free lens applies its pitch directly, unlike the inverted
+      // orbit control. Dragging up should lift the gaze in both modes.
+      frame.pitch = clamp(frame.pitch - dy * 0.0038 / zoom, -1.2, 1.2)
       return
     }
     const swim = this.dive?.drift
     const turn = dx * 0.006 / zoom
     if (!swim && this.state.view === 2 && this.dive.phase !== 'ready') {
       this.yaw = clamp(this.yaw - turn, -1.04, 1.04)
-      this.pitch = clamp(this.pitch + dy * .005 / zoom, -.52, .65)
+      this.pitch = clamp(this.pitch + dy * .005 / zoom, -1.34, .65)
       return
     }
     if (frame && swim) {
@@ -1190,17 +1194,37 @@ export class DiveScene {
         .addScaledVector(ahead, pool ? 0.23 : 0.62)
       if (!pool) focus.lerp(V(0, -d.target - 0.92, -0.336), smooth((d.d - d.target + 1.9) / 1.9) * (1 - u))
       cam.lookAt(focus)
+      // The crown leads the dive. Rest the gaze across the line (or
+      // toward the tiles) between the entry and the next plate/wall check.
+      let relaxed = 0
+      if (!d.drift && !d.sta) {
+        const clear = pool ? Math.min(25 - abs(root.position.z), d.target - d.d) : d.target - d.d
+        relaxed = smooth((depart - (pool ? 1.48 : 1.94)) / 2.15) * smooth((clear - 1.7) / 3.3)
+        if (relaxed > 0) {
+          // Damp stroke-induced head motion in body space. This also
+          // keeps a seek to the same instant independent of frame rate.
+          const neutral = new T.Quaternion().slerp(body.head.quaternion, .36)
+          neutral.premultiply(root.quaternion).multiply(eyesForward)
+          cam.quaternion.slerp(neutral, relaxed)
+          if (!pool) {
+            // Bifins travel to one side of the rope. The hood light
+            // pose already turns the head partway toward it.
+            const offset = d.e.style === 'bi' ? (d.sled ? u : 1) : 0
+            cam.rotateY((.10 - .88 * offset + .42 * (pose.lineSight || 0)) * relaxed)
+          }
+          cam.rotateX(-.064 * relaxed)
+        }
+      }
       const fov = mix(83, 65, air)
       if (cam.fov !== fov) {
         cam.fov = fov
         cam.updateProjectionMatrix()
       }
       if (!pool && up && air > 0) {
-        // Lower the gaze from the line to the horizon. Follow the
-        // athlete's heading throughout the lift, including in replays.
+        // Lift straight from the resting view to the horizon.
         const swim = cam.quaternion.clone()
-        aimPitch(cam, root.rotation.y + pose.glance, mix(Math.atan2(1.8, .62), -.055, air))
-        cam.quaternion.slerp(swim, 1 - smooth(air / .31))
+        aimPitch(cam, root.rotation.y + pose.glance, -.055)
+        cam.quaternion.slerp(swim, 1 - air)
       } else if (air > 0 || (!pool && !up && depart < 1.94)) {
         const swim = cam.quaternion.clone()
         // During the pike the neck counter-rotates against the folding
@@ -1220,7 +1244,7 @@ export class DiveScene {
       // during an inverted descent, without steering the body or torch.
       if (!d.drift && air < 1 && (this.yaw || this.pitch)) {
         cam.rotateY(clamp(this.yaw, -1.04, 1.04) * (1 - air))
-        cam.rotateX(-clamp(this.pitch, -.52, .65) * (1 - air))
+        cam.rotateX(-clamp(this.pitch, -.52 - .82 * relaxed, .65) * (1 - air))
       }
     } else {
       cam.up.set(0, 1, 0)

@@ -190,7 +190,7 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false }) {
+export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false, cueAt = undefined }) {
   const kit = fresh()
   const avatar = eliteProfile(code)
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
@@ -207,7 +207,7 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, ea
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
     log = run()
   }
-  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, preview: true, lighting: 'Daylight' }
+  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, cueAt, preview: true, lighting: 'Daylight' }
 }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
@@ -460,7 +460,7 @@ export function playFilm(host, state, log, done, bindSound) {
           ? log.hold ? 'Demo · ' + log.hold + ' s hold'
             : log.delay ? 'Demo · ' + log.delay + ' s delay'
             : log.early ? 'Early turn'
-            : log.ascentPreview ? 'Elite demo · Ascent' : log.finishPreview ? 'Surface finish' : 'Site preview'
+            : log.ascentPreview ? 'Elite demo' : log.finishPreview ? 'Surface finish' : 'Site preview'
           : log.demo
             ? 'Demonstration'
             : log.highlight
@@ -746,6 +746,11 @@ export function playFilm(host, state, log, done, bindSound) {
       if (element.textContent !== text) element.textContent = text
     }
     if (cue) update('.diveHead .label', now >= log.cueAt && now <= cue.end ? cueHeading : cue.source)
+    else if (log.ascentPreview && !log.early && !log.delay && !log.hold) {
+      const stage = phase ? 'Surface' : s.up ? 'Ascent' : s.phase === 'plate' ? 'Plate'
+        : s.d >= s.target - 5 ? 'Approach' : s.freefall > .7 && s.drive < .2 ? 'Freefall' : 'Descent'
+      update('.diveHead .label', 'Elite demo · ' + stage)
+    }
     if (study) update('#formReadout', formReadout(s, scene.player))
     const focus = focusLabel(s.haze)
     update('#filmFocus', focus ? focus + ' · ' + Math.round(s.bpm) + ' bpm' : '')

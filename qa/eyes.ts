@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Group, Quaternion } from 'three'
 import { markerStrip } from '../src/tags.ts'
 import { V } from '../src/ocean.ts'
-import { demo, timeline } from '../src/film.ts'
+import { ascentDemo, demo, timeline } from '../src/film.ts'
 import { Dive, events } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 
@@ -42,6 +42,10 @@ for (const [code, event] of Object.entries(events)) {
     scene.render(0)
     const id = code + ' at ' + t.toFixed(3)
     assert(Number.isFinite(cam.position.length() + cam.quaternion.length()), id)
+    if (event.pool && !d.sta && t > 5 && Math.abs(actor.root.position.z) < 12 &&
+        d.target - d.d > 6 && !d.recover) {
+      assert(cam.getWorldDirection(V()).y < -.9, id + ' lost sight of pool floor')
+    }
     for (const flag of scene.labels) {
       if (!flag.visible || Math.abs(cam.position.y - flag.position.y) > .4) continue
       const eye = flag.worldToLocal(cam.position.clone())
@@ -106,3 +110,49 @@ console.log(
 assert(peak < 9, 'Unexpected camera rotation at ' + stamp)
 assert(Number.isFinite(nearestMarker))
 console.log('Closest depth marker', Math.round(nearestMarker * 1000), 'mm from lens')
+
+// A vertical freefall leads with the crown. Keep the line in view on a
+// narrow phone, including when the bifin swimmer moves alongside it.
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
+  const film = ascentDemo({ site: 0, code, target: 60, system: 'AIDA' })
+  const movie = timeline(film)
+  const turn = film.film.find(f => f[9] > 0)[9] / 100
+  for (const light of [false, true]) {
+    const rig = cameraScene(2, film.kit)
+    const d = rig.dive = new Dive({ site: sites[0], code, target: 60, perks: film.kit })
+    if (light) rig.updateTorch = () => {}
+    const lens = rig.camera
+    lens.aspect = 390 / 764
+    lens.updateProjectionMatrix()
+    const id = code + (light ? ' lit' : ' unlit')
+    function gaze(t: number) {
+      movie.sample(d, t)
+      rig.time = t - movie.start
+      rig.render(0)
+      lens.updateMatrixWorld()
+      return lens.getWorldDirection(V()).applyQuaternion(rig.player.root.quaternion.clone().invert())
+    }
+    for (const t of [turn + 11, turn - 12, turn - 21]) {
+      const rest = gaze(t)
+      assert(Math.abs(rest.y) < .22 && rest.z > .6, id + ' neck extended at ' + t)
+      const rope = rig.diveLine.sample(-lens.position.y, V()).add(rig.lineGroup.position).project(lens)
+      assert(Math.abs(rope.x) < .9 && Math.abs(rope.z) < 1, id + ' rope out of frame at ' + t)
+    }
+    const resting = gaze(turn - 21)
+    rig.rotate(0, -260)
+    assert(gaze(turn - 21).y > .85, id + ' cannot glance toward plate')
+    rig.recenter(3)
+    assert(gaze(turn - 21).angleTo(resting) < .001, id + ' did not relax')
+    assert(gaze(turn - 2.5).y > .85, id + ' missed plate check')
+    // FIM and CNF are already holding at the plate by this point.
+    gaze(turn - 1)
+    const plate = V(0, -d.target - .959, 0).add(rig.lineGroup.position).project(lens)
+    assert(Math.abs(plate.x) < .5 && Math.abs(plate.y) < .5 && Math.abs(plate.z) < 1,
+      id + ' plate not visible during reach')
+    assert(gaze(turn - 21).angleTo(resting) < .001, id + ' gaze changed on backward seek')
+    rig.framing = { free: true, zoom: 1, pitch: 0, yaw: 0, orbit: 0 }
+    rig.rotate(0, -300)
+    assert(gaze(turn - 21).y > .75, id + ' photo glance reversed')
+  }
+}
+console.log('Relaxed gaze, portrait framing, deliberate glance, plate and seek verified')

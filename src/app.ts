@@ -760,6 +760,7 @@ function settings() {
         'Depth alarm',
       ) +
       '</label>' +
+      '<small>With alarms on, three quick beeps mark 5 m to the plate on dives of 15 m or deeper.</small>' +
       '<label class="spread">Water particles<input type="checkbox" id="motion" ' +
       (state.motion ? 'checked' : '') +
       '></label>' +

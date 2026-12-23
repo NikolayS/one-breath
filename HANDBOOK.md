@@ -246,7 +246,11 @@ Look up from below to see the same canopy, sky or pool roof through a moving cir
 
 Watch the final seconds at [Cenote Angelita](https://nikolays.github.io/one-breath/#finish-2) or in the [100 m pool event](https://nikolays.github.io/one-breath/#finish-4). The `#finish-` link works with any site number. It uses the broadcast demonstration kit and leaves your equipment unchanged.
 
-Tap **First person** beside the preparation timer or [start at the buoy in first person](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first). The button changes to the name of the camera you can return to. Press **V** during a dive or replay to switch directly. Drag underwater to glance around, then let go to face forward again. A paused replay holds your chosen angle. The judge’s view shows your hand signals after surfacing.
+Tap **First person** beside the preparation timer or [start at the buoy in first person](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first). Press **V** during a dive or replay to switch directly. Your gaze rests across the rope during freefall and on the tiles between pool walls. Drag up to look along your path. Release to relax again. The view lifts for the plate or wall, and a paused replay holds your chosen angle. The judge’s view shows your hand signals after surfacing.
+
+In **Settings → Depth alarm**, choose an interval or turn the computer off. Listen for a single beep on descent and a rising pair on ascent. On line dives of 15 m or more, three quick beeps warn you when the plate is 5 m away. They replace any interval beep at that depth.
+
+[Join a 60 m freefall at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=60&system=AIDA&view=first&at=52). The replay opens 52 seconds into the dive. Change `at` in the link to share a different moment.
 
 Drag right to look right and left to look left. The same directions apply in photo mode and when steering in free swim. The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
 
