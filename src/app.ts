@@ -3628,8 +3628,8 @@ async function review(log, previewSite: boolean | string = false, siteId = state
     if (sharedDive) {
       // Only public demos are reproducible in another browser. Keep
       // personal log entries and training data out of the fragment.
-      stopBroadcast = playFilm(game, state, publicDemo(sharedDive), back, bindSound, (cueAt, firstPerson, paused) =>
-        share(previewSite, { ...sharedDive, cueAt, firstPerson, paused }, true))
+      stopBroadcast = playFilm(game, state, publicDemo(sharedDive), back, bindSound, (cueAt, camera, paused) =>
+        share(previewSite, { ...sharedDive, cueAt, camera, paused }, true))
       return
     }
     const place = sites[siteId]

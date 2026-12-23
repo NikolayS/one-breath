@@ -597,6 +597,17 @@ function softenWrist({position,joints:ids,weights}: typeof streams) {
     }
   }
 }
+// The rest mesh narrows abruptly above the pelvis. Bridge that hollow
+// with the back panel of the suit before computing the surface normals.
+function fitBackPanel(position: Float32Array) {
+  const ease = T.MathUtils.smoothstep
+  for (let i = 0; i < position.length; i += 3) {
+    const x = Math.abs(position[i]), y = position[i+1], z = position[i+2]
+    if (x >= .142 || y <= .045 || y >= .27 || z >= .016) continue
+    const back = (1 - ease(x, .041, .142)) * (1 - ease(z, -.04, .016))
+    position[i+2] -= .018 * back * ease(y, .045, .128) * (1 - ease(y, .135, .27))
+  }
+}
 function geometry() {
   if (!streams)
     streams = {
@@ -608,6 +619,7 @@ function geometry() {
     }
   if (!streams.correction) {
     softenWrist(streams)
+    fitBackPanel(streams.position)
     const delta = unpack(Int16Array, data.corrective)
     streams.correction = new Float32Array(streams.position.length)
     streams.normalFix = new Float32Array(streams.position.length)

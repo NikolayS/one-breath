@@ -2,6 +2,7 @@
 // Personal logs, purchases and competition results never enter the address.
 import { gear, slots } from './equipment.ts'
 import { events, range } from './engine.ts'
+import { isReplayCamera } from './replay-camera.ts'
 
 // The browser emits hashchange asynchronously on Back. A screen can redraw
 // in the meantime (including after a dynamic import), so avoid pushing the
@@ -160,7 +161,7 @@ export function address(page, option) {
       query.set('at', option.cueAt)
       if (option.paused) query.set('pause', '1')
     }
-    if (option.firstPerson) query.set('view', 'first')
+    if (option.camera) query.set('view', option.camera)
     return '#' + page + '?' + query
   }
   if (page === 'technique') return '#technique/' + option.toLowerCase().replace('×', 'x')
@@ -221,10 +222,12 @@ export function route(hash, current, sites) {
       const at = params.get('at')
       if (at !== null && !/^\d{1,3}(?:\.\d{1,2})?$/.test(at)) return null
       if (params.has('pause') && (at === null || params.get('pause') !== '1')) return null
+      const camera = params.get('view')
+      if (camera !== null && !isReplayCamera(camera, events[code].style === 'mono')) return null
       const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}),
         ...(early ? { early } : {}), ...(at !== null ? { cueAt: Number(at) } : {}),
         ...(params.has('pause') ? { paused: true } : {}),
-        ...(params.get('view') === 'first' ? { firstPerson: true } : {}) }
+        ...(camera ? { camera } : {}) }
       return { page: key, option }
     }
     if (!/^records(?:\/(history|athletes|portraits))?$/.test(key)) return null

@@ -124,6 +124,11 @@ function lowerBody(body, p) {
     const fin = legPower * p.unfurl * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 +
       p.surge * (.033 * sin(ph - .42) + .022 * sin(2 * ph - 1.52)) : (.308 + .04 * load) * sin(ph - .43) + .059 + .017 * sin(2 * ph - .95)
+    // As the blade loads, a practised swimmer keeps the knees closer
+    // to the centre line. Share the change between the thigh and shin
+    // so the feet keep their sweep and the blade keeps its pitch.
+    const extend = mono ? .108 * fin * (1 - p.drift) * (1 - p.learning) *
+      (.5 + .5*sin(ph + .5))**2 * (1 - (p.lane?.fold || 0)) : 0
     // The line pull travels down the body. Knees soften after the hips
     // and toes follow last, with slight independent drift on the coast.
     const trail = p.lineTrail
@@ -141,7 +146,7 @@ function lowerBody(body, p) {
       // Keep the blade loaded below the surface as the ribs rise.
       driftAngle - .046 * p.lengthen - .037 * (frog?.trail || 0) + (shod ? .05 * p.trim * p.flow : 0) +
       trail * (.032 + power * (.068 * sin(follow - 1.38) - .027 * s * sin(phi))) +
-      fin * travel * (1 + load * (mono ? 0.085 : 0.053)) +
+      fin * travel * (1 + load * (mono ? 0.085 : 0.053)) - .5 * extend +
       recovery * (0.59 + 0.26 * p.drift) + (frog ? frog.lift - .043 * frog.drive : 0) +
       0.056 +
       sink +
@@ -156,7 +161,7 @@ function lowerBody(body, p) {
         power * (.08 * sin(follow - 2.42) + .021 * cos(phi + .45) * s)) +
       fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) +
         p.surge * (.037 * sin(ph + .11) - .042 * cos(2 * ph + .89)) : .17 + .157 * sin(ph + .43) + .026 * sin(2 * ph - 1.1)) +
-      1.53 * recovery + (frog ? frog.heel : 0) +
+      1.53 * recovery + (frog ? frog.heel : 0) - extend +
       0.71 * floating * (1 - 0.74 * p.rest) +
       0.124 * tread * sin(paddle + 0.94) +
       hang * (.194 + .06 * sin(time * .93)) +
@@ -265,7 +270,7 @@ function lowerBody(body, p) {
     // The boot axis and the foot axis differ by the pocket rake.
     let pitch =
       trail * (.102 * power * sin(follow - 3.28) + .042 * sin(time * 1.69 + s)) - (hip - knee) - .08 * kneeLag -
-      0.056 -
+      0.056 + .5 * extend -
       fin * (mono ? .226 : .155) * (1 + load * .14) * sin(ph - 1.97) +
       hang * .038 * sin(time * .93 - .78) - .074 * (frog?.trail || 0) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
@@ -401,11 +406,13 @@ function upperBody(body, p) {
   // shoulder over the tag. No air is added to the simulated lungs.
   const tuck = p.contraction
   Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29 + .053 * trail - .065 * tuck, yaw * 0.25))
-  Spine1.child(Spine, xyz(pitch(1.46, 0.315) - lift * 0.65 + .048 * tuck, yaw * 0.7))
+  // These angles act over the entire length of each bone. Too large a
+  // phase gap cancels the shoulder motion and folds the lower back.
+  Spine1.child(Spine, xyz(pitch(1.12, .303) - lift * 0.65 + .048 * tuck, yaw * 0.7))
   Spine2.child(
     Spine1,
     xyz(
-      pitch(2.31, 0.122) - lift + .026 * tuck + (p.finish?.lean ?? 0),
+      pitch(1.51, .098) - lift + .026 * tuck + (p.finish?.lean ?? 0),
       yaw,
       -lean - .22 * p.shoulderRoll - support * (0.048 - 0.104 * p.breath) -
         .071 * p.supportLoad,
@@ -616,7 +623,7 @@ function stroke(arm, p) {
   if (mono) {
     // The shoulders slide under the streamlined hands. Keep the
     // knuckles quiet as the rib cage starts each new undulation.
-    hand.z -= .045 * p.wave * stretch * sin(p.trunkPhase - .62) * (1 - p.drift)
+    hand.z -= .039 * p.wave * stretch * sin(p.trunkPhase - 2) * (1 - p.drift)
   }
   if (p.freefall) {
     const rest = p.freefall

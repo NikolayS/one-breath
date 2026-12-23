@@ -252,7 +252,9 @@ You keep your chosen view as you surface, remove your face gear and signal OK. P
 
 In **Settings → Depth alarm**, choose an interval or turn the computer off. Listen for a single beep on descent and a rising pair on ascent. On line dives of 15 m or more, three quick beeps warn you when the plate is 5 m away. They replace any interval beep at that depth.
 
-[Join a 60 m freefall at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=60&system=AIDA&view=first&at=52). The replay opens 52 seconds into the dive. Change `at` in the link to share a different moment.
+[Join a 60 m freefall at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=60&system=AIDA&view=first&at=52). The replay opens 52 seconds into the dive. Pause, drag the timeline or change the camera, then copy the address to share that moment. The clock starts at official top.
+
+Public dive and pool replays remember the side, chase, first-person, broadcast and orbit cameras. Monofin replays also remember the fin camera with or without orbit. Compare [a stroke from the side](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=side) and [the blade at the same instant](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=fin). Your manual drag angle and zoom stay local.
 
 Drag right to look right and left to look left. The same directions apply in photo mode and when steering in free swim. The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
 

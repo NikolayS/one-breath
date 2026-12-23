@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · A monofin stroke from the side
+
+[Watch the shoulders in the pool](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=5.95&view=side) or [follow the kick down the line in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=6.2&view=side). The hands stay quieter as the chest starts a wave that runs through the hips and legs into the blade. Experienced swimmers also bend the knees a little less as the blade loads.
+
+[![A monofin kick seen across the lane](screenshots/monofin-wave.jpg)](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=side)
+
+In the [stroke test](qa/stroke-quality.ts), the base of the neck used to reach its forward extreme two samples after the hips. It now leads by 24 of 120 samples in CWT and 21 in DYN. The wrist travels 30 mm across the stroke in CWT, down from 53 mm, and 24 mm in DYN, down from 43 mm. These are measurements of the animated joints at full effort. They do not establish an ideal stroke or change the simulated pace.
+
+An independent reviewer preferred the change in both disciplines, with a smaller difference on a phone. After a second pass on the knees and lower back, four of five comparisons favoured the refinement by small margins and one was a tie. A crease above the waist is still visible at full bend. The belt and harness were refitted around the revised back panel.
+
+Pause either public replay and change the camera. The link now keeps the preset, including [a close view of the blade](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=fin). The clock under the slider and the link both count from the start of the dive.
+
 ## 23 December · The moment the straps let go
 
 [Watch the goggles lift in first person](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.25&view=first) or [watch the same movement with a mask at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.6). The lower band slips free first. The rubber bows as the loops pull towards the buckles and then swings with the wrist.

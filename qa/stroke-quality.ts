@@ -54,6 +54,7 @@ for (const code of ['CWT', 'DYN', 'CWTB', 'DYNB', 'CNF', 'DNF']) {
       }
     }
     rows.push({
+      shoulder: suit.bones.Neck.pos.z, chest: suit.bones.Spine2.pos.z, waist: suit.bones.Spine1.pos.z,
       hip: suit.bones.Hips.pos.z, knee: leg.b.z, heel: leg.c.z, tip,
       wrist: arms[0].c.z, level: root.position.y, feet: leg.c.distanceTo(far.c),
       width: arms[0].c.distanceTo(arms[1].c), midpoint: Math.abs(leg.c.z + far.c.z) / 2,
@@ -65,9 +66,21 @@ for (const code of ['CWT', 'DYN', 'CWTB', 'DYNB', 'CNF', 'DNF']) {
   const range = key => max(key) - Math.min(...values(key))
   const peak = key => values(key).indexOf(max(key))
   if (d.e.style === 'mono') {
-    assert(range('hip') > .22 && range('hip') < .31 && range('wrist') < .08, code + ' lost streamline')
-    assert(peak('hip') < peak('knee') && peak('knee') < peak('heel') &&
-      peak('heel') < peak('tip') && range('tip') > .7, code + ' blade led the wave')
+    assert(range('hip') > .22 && range('hip') < .31 && range('wrist') < .055, code + ' lost streamline')
+    assert(range('shoulder') > .05 && range('shoulder') < .08 &&
+      range('chest') > .085 && range('chest') < .12, code + ' rigid or exaggerated chest motion')
+    assert(max('flex') < .63 && range('tip') > .7, code + ' knee took over from the blade')
+    // Follow each half of the wave across the cycle boundary. The
+    // shoulders can be motionless even with a full sweep at the ankles.
+    for (const extreme of [peak, key => values(key).indexOf(Math.min(...values(key)))]) {
+      const start = extreme('shoulder')
+      const delay = key => (extreme(key) - start + rows.length) % rows.length
+      assert(delay('hip') > .12*rows.length && delay('hip') < .30*rows.length, code + ' lost chest lead')
+      const sequence = ['shoulder','chest','waist','hip','knee','heel','tip'].map(delay)
+      for (let i=1; i<sequence.length; i++)
+        assert(sequence[i] > sequence[i-1], code + ' broken monofin wave at ' + sequence)
+    }
+    console.log(code, 'shoulder, wrist and tip travel (mm)', ...['shoulder','wrist','tip'].map(k => Math.round(1000*range(k))))
   } else if (d.e.style === 'bi') {
     assert(range('heel') > .4 && max('midpoint') < .04 && max('flex') < .47, code + ' flutter imbalance')
     if (d.pool) assert(range('level') < .02, 'Whole body bounced with the fins')
