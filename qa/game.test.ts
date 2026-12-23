@@ -18,6 +18,7 @@ suite([
   'destinations',
   'visibility',
   'head-torch',
+  'safety-team',
   'archive',
   'monofin',
   'playback',

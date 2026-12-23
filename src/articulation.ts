@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Joint } from './suit.ts'
 import type { Bifin } from './diver.ts'
+import { peelFrame, peelProgress } from './strap.ts'
 
 interface Limb {
   side: number
@@ -708,7 +709,13 @@ function stroke(arm, p) {
     }
     if (s === a.side) stretch *= 1 - a.brace
   }
-  // Ignore the pull or sled grip until the hand has left the float.
+  // Raise the bar clear of the face before letting thrust load both shoulders.
+  if (p.scooter) {
+    const load = p.tow
+    hand.set(s * (.213 - .033 * load), .252 + .953 * load, .40 + .211 * sin(PI * load) - .18 * load)
+    stretch = .62 * load
+    open = 0
+  }
   grip *= 1 - smooth(pose)
   open += pose * 0.39
   return { hand, stretch, grip, open, sweep }
@@ -774,7 +781,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     : 0
   const pinch = clipGrip || (s === p.pinchSide ? eq * (1 - clearMask) * (s < 0 ? 1 - reach : 1) : 0)
   const ok = s > 0 ? signal : 0
-  const lift = smooth((remove - 0.39) / 0.46)
+  const lift = peelProgress(remove)
   const doff = s < 0 ? pulse(remove, 0, 0.435, 0.84, 1.18) : 0
   const tag = s < 0 ? reach : 0
   const deck = p.lane?.side === s ? p.lane.brace : 0
@@ -838,6 +845,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const target = Spine2.point(hand)
   const pole = V(s * (1.06 + 0.35 * sweep), -0.39 - 0.31 * pinch, -0.21 + 0.38 * pinch - 0.49 * sweep)
   if (p.safety) pole.set(s * .44, -.96, -.24)
+  if (p.scooter) pole.set(s * .83, -.96, -.24)
   if (p.drift) {
     const lead = p.trim * pulse(p.f, .11, .31, .47, .71)
     const outward = V(s * (.72 + .12 * lead), -.79 + .13 * lead, .04 - .72 * lead)
@@ -1113,7 +1121,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
     target.x += s * .12 * exit
   }
   if (doff > 0) {
-    target.lerp(Head.point(V(-0.104 - 0.2 * lift, 0.65 + 0.11 * lift, 0.23 + 0.14 * lift)), doff)
+    const edge = body.facegear.position
+    target.lerp(Head.point(V(-.104 + edge.x - .037 * lift, .65 + edge.y, .23 + edge.z - .027 * lift)), doff)
     if (correction) target.add(correction)
     target.z += 0.092 * sin(PI * doff)
   }
@@ -1224,18 +1233,18 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const curl = clamp(
     wrap * .96 * (1 - reach) * (1 - peel) * (1 - (stone ? .94 : .14) * bearing) * (1 - brace) +
       pinch * 0.83 +
-      doff * 0.68 +
+      doff * .56 +
       tag * 0.53 +
       brace * (lineFrame ? .99 * closing : .76) +
       0.112 * resting + .085 * leadHand + .11 * recoveryPalm +
-      0.96 * carrying,
+      0.96 * carrying + (p.scooter ? .97 : 0),
   )
   // At the chest the no-fins swimmer is still folding the elbows.
   // Keep the hand in line with the forearm until the fingers point
   // forward, then bring them together in the final extension.
   const feather = p.frog ? pulse(p.f, .379, .521, .615, .72) * p.armStroke : 0
-  const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), high * (.78 - .32 * feather))
-  const paddle = p.balance * (p.safety || s > 0 ? 1 - Math.max(pinch, ok) : 0)
+  const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), p.scooter ? 0 : high * (.78 - .32 * feather))
+  const paddle = p.balance * (!p.scooter && (p.safety || s > 0) ? 1 - Math.max(pinch, ok) : 0)
   if (paddle) point.lerp(V(s * .26 * sin(p.paddle), -.07, 1), .34 * paddle)
   if (p.drift) point.lerp(V(s * 0.18 * sin(2.83 * time), -0.072, 1), 0.39 * (1 - p.trim) * p.drift)
   if (p.trim) point.lerp(V(-s * 0.18, 0.93, 0.33).applyQuaternion(Spine2.q), 0.47 * p.trim * (1 - swimming))
@@ -1276,9 +1285,12 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
   twist = mix(twist, -s * 1.51, grasp)
   twist = mix(twist, -s * 2.93, pinch)
-  twist = mix(twist, -0.87, doff) - 0.54 * carrying - 0.21 * ok
+  // Oppose the thumb below the lens. The support hand rolls inward to
+  // trap the rim between the index and thumb, then keeps that grip.
+  twist = mix(twist, .92, doff) + .54 * carrying - .21 * ok
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
   if (leadHand) twist = mix(twist, -.85, leadHand * (1 - flex(pose, .72, 1)))
+  if (p.scooter) twist = 0
   // Change the reference meridian near the face. This avoids the
   // antipodal direction as the wrist rolls back to unseal the mask.
   const ref = V(0, pose * 0.89, 1).normalize()
@@ -1562,6 +1574,8 @@ export function articulate(body, params) {
     gripFrame: params.gripFrame,
     voice: params.voice || 0,
     safety: body.safety,
+    scooter: !!params.scooter,
+    tow: params.tow ?? 0,
     watch: params.watch || 0,
     response: params.response || 0,
     mouth: params.mouth || 0,
@@ -1656,21 +1670,27 @@ export function articulate(body, params) {
       .applyQuaternion(body.head.quaternion).add(body.head.position)
   }
   if (body.clipMount) positionClip(body, p, params.unclip || 0)
-  const lift = smooth((remove - 0.39) / 0.46)
+  const lift = peelProgress(remove)
+  const slack = smooth((remove - .858) / .38)
   body.facegear.visible = mask
   body.suit.uniforms.masked.value = mask ? 1 - lift : 0
-  body.facegear.position.set(-0.163 * lift, 0.112 * lift, 0.167 * lift)
-  body.facegear.rotation.y = -0.51 * lift
-  body.moveStrap?.(lift, params.torch)
+  if (lift || body.facegear.position.y) {
+    const frame = peelFrame(lift, !!body.kit.optic)
+    body.facegear.position.set(frame.x,frame.y,frame.z)
+    body.facegear.rotation.y = frame.yaw
+    body.moveStrap?.(lift, params.torch, slack, frame)
+  }
   for (const arm of body.arms) arms(body, arm, p)
   if (body.heldMask) {
     const held = body.heldMask
     held.visible = !mask && remove >= 0.86
     if (held.visible) {
       const arm = body.arms[0],
-        release = smooth((remove - 0.86) / 0.36)
+        release = smooth((remove - 0.86) / 0.48)
       // Pivot the loose strap down around the point held by the index finger.
-      const swing = xyz(-1.21 + 0.084 * sin(time * 2.1), 0.46, -0.31 + 0.043 * cos(time * 2.67))
+      const settle = Math.max(0, remove - 1.17)
+      const swing = xyz(-1.12 - .15 * Math.exp(-settle * 4) * cos(settle * 11) + .038 * sin(time * 2.1),
+        -.13 + .06 * sin(time * 1.6), -.24 + .034 * cos(time * 2.67))
       const gripPoint = arm.fingers[1][1].pos
       held.quaternion.multiplyQuaternions(body.head.quaternion, body.facegear.quaternion)
       held.quaternion.slerp(swing, release)

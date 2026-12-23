@@ -69,7 +69,7 @@ const fragment =
   `
 varying vec3 local,P,N;
 varying vec4 fabric;
-uniform vec3 neoprene,piping;
+uniform vec3 neoprene,piping,hoodColor;
 varying vec2 faceUV;
 uniform sampler2D portrait;
 uniform float hasPortrait;
@@ -140,7 +140,7 @@ void main(){
   logo=max(wave*(1.-smoothstep(.99,1.07,length(uv))),ring)*smoothstep(.082,.132,z);
   float ink=clamp(band*kit+logo,0.,1.);
   paint=mix(paint,piping,ink);
-  paint=mix(paint,vec3(1.,.64,.037),rescue*max(hood*.83*(1.-seal),step(.337,y)*step(y,.453)*(1.-arm))*.96);
+  paint=mix(paint,hoodColor,rescue*max(hood*.83*(1.-seal),step(.337,y)*step(y,.453)*(1.-arm))*.96);
 
   // Orthographic albedo is registered to the neutral mesh. The UVs travel
   // with the lips and chin. The actual jaw movement is in the vertex stage.
@@ -519,9 +519,10 @@ export class Suit {
       masked: { value: 1 },
       firstPerson: { value: 0 },
       neoprene: { value: vec(safety ? 0x192130 : paint[kit.suitModel] || paint[0]) },
-      piping: { value: vec(safety ? 0xffdd38 : kit.suit || 0x6be6eb) },
+      piping: { value: vec(kit.suit || (safety ? 0xffdd38 : 0x6be6eb)) },
       livery: { value: kit.livery || safety ? 1 : 0 },
       rescue: { value: safety ? 1 : 0 },
+      hoodColor: { value: vec(kit.suit || 0xffa309) },
     }
     const material = new T.ShaderMaterial({
       uniforms: this.uniforms,

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { randGen, V } from './ocean.ts'
+import { randGen, V, vec } from './ocean.ts'
+import { fish, schools, livery } from './ecology.ts'
 import { clamp } from './engine.ts'
 import { bottom } from './habitat.ts'
 const { sin, cos, PI, sqrt } = Math
@@ -80,11 +81,14 @@ export function fishSchool(world, offshore = false) {
   const rng = randGen(122 + site.id)
   const { feature, water } = site
   const tank = site.design?.style === 'aquarium'
+  if (!tank && (site.indoor || site.pool)) return
   const mass = feature === 'sardines' || feature === 'jacks'
   const shelf = feature === 'canyon' || feature === 'casa'
   const kelp = water === 'kelp', cenote = water === 'cenote'
-  const N = feature === 'casa' ? 9 : offshore ? (world.low ? 36 : 76) : kelp ? 10 : shelf ? 4 :
-    mass ? (world.low ? 180 : 540) : cenote ? (world.low ? 9 : 17) : world.low ? 34 : 85
+  const [first, second, count, ...levels] = schools[site.id]
+  const flank = [fish[first], fish[second]]
+  const N = offshore ? (world.low ? 36 : 76) : world.low && !kelp && !shelf
+    ? Math.max(4, Math.round(count * (mass ? 1/3 : .48))) : count
   const pos = [],
     uv = [],
     indices = []
@@ -113,6 +117,12 @@ export function fishSchool(world, offshore = false) {
       uv.push(x + 0.43, y * s)
     }
     indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 4, k + 5, k + 6)
+    // Paired pectorals extend out of the flank. Leave the span from
+    // snout to fork untouched so the measured lengths stay consistent.
+    const reach = (kelp ? .102 : .063) * s
+    pos.push(-.155,.009,reach*.7, -.072,.034,reach, .109,-.049,reach*1.78, .014,-.083,reach*1.4)
+    uv.push(.275,.009, .358,.034, .539,-.049, .444,-.083)
+    indices.push(k+7,k+8,k+9,k+7,k+9,k+10)
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
@@ -135,15 +145,22 @@ export function fishSchool(world, offshore = false) {
       kelp ? 0.84 : feature === 'casa' ? .27 : 0.09,
     )
     .clone()
-  Object.assign(mat.uniforms, sea.u)
+  Object.assign(mat.uniforms, sea.u, {
+    flankA: { value: vec(flank[0][0]) }, flankB: { value: vec(flank[1][0]) },
+    trimA: { value: vec(flank[0][1]) }, trimB: { value: vec(flank[1][1]) },
+    markings: { value: new T.Vector2(flank[0][5], flank[1][5]) },
+  })
   // Slight variations in cadence and pauses break up parallel rows of
   // synchronised tails. Bend the normal with the spine for moving highlights.
   mat.vertexShader =
-    'uniform float t;attribute float fishId;varying float coverage;\n' +
+    'uniform float t;attribute float fishId;varying float coverage,individual;\n' +
     mat.vertexShader.replace(
       'p=instanceMatrix*p;',
-      `float rhythm=fract(fishId*.618);
-       float drive=.15+.044*sin(t*1.36+fishId*4.);
+      `individual=fishId;
+       float rhythm=fract(fishId*.618);
+       float stroke=.27+.73*smoothstep(-.55,.1,sin(t*1.78+fishId*4.));
+       float drive=.196*stroke;
+       if(abs(p.z)>${kelp ? '.117' : '.075'})p.y+=.026*sin(t*9.+fishId);
        float beat=t*(6.2+rhythm*3.7)+fishId*13.+.68*sin(1.46*t+fishId)-p.x*4.3;
        float span=max(.0,p.x+.18);
        n.x-=n.z*drive*span*(2.*sin(beat)-4.3*span*cos(beat));
@@ -159,14 +176,12 @@ export function fishSchool(world, offshore = false) {
        coverage=smoothstep(1.9,3.3,length(delta)/(width*lens));`,
     )
   mat.fragmentShader =
-    'varying float coverage;\n' +
+    'varying float coverage;\n' + livery +
     mat.fragmentShader.replace(
       'vec3 paint=base;',
       `if(coverage<1. && hash(floor(gl_FragCoord.xy))>coverage)discard;
        float eye=distance(vUv,vec2(.145,${kelp ? '.067' : '.036'}));
-       vec3 paint=base*mix(1.18,.72,smoothstep(-.1,.115,vUv.y));
-       float stripe=1.-smoothstep(.003,.013,abs(vUv.y-.009-.025*sin(3.1*vUv.x)));
-       paint+=vec3(.10,.13,.14)*stripe*smoothstep(.2,.43,vUv.x)*(1.-smoothstep(.89,1.,vUv.x));
+       vec3 paint=flankPaint(vUv);
        paint=mix(paint,vec3(.89,.77,.53),.56*(1.-smoothstep(.029,.041,eye)));
        paint=mix(vec3(.035,.023,.016),paint,smoothstep(.018,.028,eye));`,
     )
@@ -181,21 +196,17 @@ export function fishSchool(world, offshore = false) {
 
   // x=-.43 to x=.76 includes the forked tail. Set the complete length
   // in metres. Keep the cenote fish small, sparse and in the light.
-  const size = (u: number) =>
-    kelp ? .2 + .1 * u : cenote ? .065 + .092 * u :
-    offshore || feature === 'lighthouse' ? .09 + .14 * u :
-    feature === 'sardines' ? .126 + .092 * u : feature === 'jacks' ? .34 + .23 * u :
-    tank ? .18 + .31 * u : shelf ? .14 + .16 * u :
-    water === 'open' ? .18 + .22 * u : .13 + .18 * u
   const members: Member[] = Array.from({ length: N }, (_, index) => {
     const a = rng(), b = rng(), c = rng(), e = rng(), f = rng()
-    return { index, a, b, c, e, f, lane: index % 4, length: size(f) / 1.19 }
+    const lane = index % 4
+    const [, , , min, max] = flank[lane >> 1]
+    const size = tank ? .18 + .31*f : Math.min(cenote ? .155 : offshore ? .225 : 1, min + (max - min)*f)
+    return { index, a, b, c, e, f, lane, length: size / 1.19 }
   })
 
   const survey = world.zone != null
-  const depths = survey ? [1.7, 2.35, 3.1, 3.8] : cenote ? [1.4, 2.1, 3.25, 4.6] :
-    [2, 9, 17, 33].map((d, i) => Math.min(d, (site.max - 3) * (i + 1) / 4))
-  const height = feature === 'sardines' ? .64 : 1
+  const depths = survey ? [1.7, 2.35, 3.1, 3.8] : levels.map(d => Math.min(d, site.max - 2.5))
+  const confined = cenote || water === 'lake'
   function path(t: number, m: Member, p: T.Vector3) {
     const { a, b, c, e, f, index: i, lane: g } = m
     if (kelp) {
@@ -239,11 +250,15 @@ export function fishSchool(world, offshore = false) {
     } else {
       // Four loose groups follow one another through the light. The phase of
       // each turn propagates through the group instead of snapping in unison.
-      const phase = t*.103 + g*1.55 + .65*c + .14*sin(.52*t + 5*a)
-      const rx = 2.67 + .53*b
-      const x = -4.62 - 2.6*a + rx*cos(phase)
-      const z = (cenote ? 3.04 : 4.32) * sin(phase) + b*1.9 - .82 + .25*cos(phase*2.6 + e)
-      const d = depths[g] + (cenote || survey ? .47 : 1.39)*e + .22*sin(.83*t + b*6) + .13*cos(1.4*phase)
+      const kind = g < 2 ? first : second
+      const graze = kind === 'anthias' || kind === 'damselfish' || kind === 'tang'
+      const compact = graze || confined
+      const pace = graze ? .226 : confined ? .143 : .129
+      const phase = t*pace + g*1.55 + .85*c + .12*sin(.57*t + 5*a) + site.id*.452
+      const rx = (compact ? 1.04 : 2.23) + .42*b
+      const x = (compact ? -2.96 : -4.2) - 1.79*a + rx*cos(phase)
+      const z = (compact ? .88 : 2.18)*sin(phase) + b*1.26 + (compact ? .77 : -.12) + .15*cos(phase*2.6 + e)
+      const d = depths[g] + (compact || survey ? .47 : 1.18)*e + .16*sin(.83*t + b*6) + .14*cos(1.4*phase)
       p.set(x, -d, z)
     }
     if (survey) p.y = Math.max(p.y, .84 - bottom(p.x, p.z, world.zone))
@@ -266,7 +281,7 @@ export function fishSchool(world, offshore = false) {
       v.sub(p)
       const veer = diver ? avoid(p, v, swimmer, travel, m, radius) : 0
       const bank = .11*sin(t*1.18 + m.e*6) + .49*veer
-      place(matrix, p, v, bank, m.length, m.length * height)
+      place(matrix, p, v, bank, m.length, m.length * flank[m.lane >> 1][2])
       school.setMatrixAt(m.index, matrix)
     }
     school.instanceMatrix.needsUpdate = true

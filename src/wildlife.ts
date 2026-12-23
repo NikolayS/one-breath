@@ -641,19 +641,29 @@ export function wildlife(w) {
 }
 
 // Wildlife transits sit to one side of the line, leaving the return route clear.
-export function passingAnimal(w, kind) {
+export function passingAnimal(w, kind, transitDepth?: number) {
   const node = group(w.scene)
   node.name = 'Passing ' + kind
-  const flap =
-    kind === 'turtle' ? turtle(w, node, false) : kind === 'shark' ? shark(w, node, false) : ray(w, node, 5)
-  const base = kind === 'turtle' ? 5 : kind === 'manta' ? 10 : 14
-  const speed = kind === 'turtle' ? 0.111 : kind === 'manta' ? 0.142 : 0.18
-  const scale = kind === 'manta' ? 1.6 : kind === 'turtle' ? 0.78 : 1.24
+  const shelled = kind === 'turtle' || kind === 'hawksbill'
+  const flap = shelled ? turtle(w, node, kind === 'hawksbill') :
+    kind === 'shark' ? shark(w, node, false) : ray(w, node, kind === 'manta' ? 5 : 3)
+  const base = transitDepth ?? (shelled ? 5 : kind === 'manta' ? 10 : 14)
+  const speed = shelled ? 0.111 : kind === 'shark' ? .18 : .142
+  const scale = kind === 'manta' ? 1.6 : shelled ? .78 : kind === 'eagle ray' ? 1.02 : 1.24
   node.scale.setScalar(scale)
   const tangent = V()
   function guide(t: number, p: T.Vector3) {
     const a = t*speed + w.dive.site.id*.82 + .18*sin(.231*t)
     p.set(-6.38 + 3.19*cos(a) + .48*cos(.141*t), -base + .7*sin(a*1.42), -4 + 4.16*sin(a) + .62*sin(.127*t))
+    if (transitDepth) {
+      // Curve from the shoulder of the wall into open water. The animal
+      // spends most of each pass outside the cone of the tracking camera.
+      const phase = (t - 6 - base*.91)*speed
+      const length = shelled ? 3.2 : 5.5
+      p.set(-5.82 + 2.25*cos(phase) + .46*sin(.19*t),
+        -base + .66*sin(1.42*a) + .26*sin(.53*t),
+        1.38 - length + length*cos(phase+.45) + .37*sin(.32*t))
+    }
     const range = w.player ? p.distanceTo(w.player.root.position) : 10
     const bank = smooth(1 - range/6)
     p.x -= .68*bank

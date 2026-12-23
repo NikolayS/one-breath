@@ -1,4 +1,5 @@
 import { layup } from './monofin.ts'
+import { optics, rockLight } from './seascape.ts'
 import { archRimDepth, cliffRimDepth, dahabFade } from './reef-light.ts'
 import { asset } from './media.ts'
 import * as T from 'three'
@@ -558,8 +559,8 @@ export class Sea {
       sandyShelf: { value: this.shelf ? 1 : 0 },
       siltDepth: { value: site.id === 31 ? site.layer : 0 },
       kelpForest: { value: kelp ? 1 : 0 },
-      tint: { value: this.shelf ? sunlit.clone() : vec(shallow) },
-      abyss: { value: this.shelf ? inshore.clone() : vec(deep) },
+      tint: { value: this.shelf ? sunlit.clone() : vec(optics[site.id]?.[0] ?? shallow) },
+      abyss: { value: this.shelf ? inshore.clone() : vec(optics[site.id]?.[1] ?? deep) },
       lightField: { value: lightField },
       sky: { value: tex },
     }
@@ -701,6 +702,9 @@ export class Sea {
      float diffuse=.66+.39*n.y+.21*n.x;
      vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
      vec3 col=albedo*paint*(.79+caustic(P)*1.48*exp(-depth*.045))*diffuse;
+     #if defined(BED_LAVA) || defined(BED_CAVE) || defined(BED_KARST) || defined(BED_REEF) || defined(BED_SHELF) || defined(BED_CHALK)
+     ${rockLight}
+     #endif
      #ifdef SAND_BANK
      float ledge=1.-smoothstep(1.65,3.8,-P.y-.85*noise(P.xz*1.53));
      float ribbon=sin(P.z*26.+sin(P.x*1.3+P.z)*2.1+noise(P.zx*.83)*5.);
@@ -790,8 +794,16 @@ export class Sea {
      if(fract(uv.y/5.)<.036||fract(uv.x/6.)<.11)blueTile=vec3(.038,.22,.34);
      float brick=hash(floor(uv*.8))*.2+noise(uv*6.)*.3;
      vec3 base=mix(blueTile,vec3(.174,.34,.39)+brick*.45,city);
-     float seam=1.-smoothstep(.471,.498,max(grid.x,grid.y));
-     float light=.48+.22*cos(P.y*1.24)+.31*caustic(P);
+     vec2 width=max(vec2(.014),fwidth(uv)*vec2(3.,4.));
+     vec2 joint=smoothstep(vec2(.479)-width*.42,vec2(.479)+width*.42,grid);
+     float seam=1.-max(joint.x,joint.y);
+     // Pools have grazing window light near the top and local pools
+     // of light at the depth bands. Suppress subpixel grout shimmer.
+     float spill=exp(-.14*uv.y);
+     float fan=pow(max(.0,cos(uv.x*.785398-.135*P.y)),6.);
+     float light=.46+.12*cos(P.y*1.25664)+.31*caustic(P)+(.24+.36*fan)*spill;
+     float sheen=pow(max(.0,dot(reflect(normalize(P-cameraPosition),normalize(N)),normalize(vec3(.48,.79,-.38)))),26.);
+     base+=vec3(.23,.36,.38)*sheen*seam*(1.-city);
      vec3 paint=base*(.79+.21*seam)*(light+.13)*(1.-fade*.39);
      paint=mix(paint, paint*vec3(.38,.55,1.),blue);
      float lane=abs(fract(uv.x/8.+.125)-.5)*8.;

@@ -30,6 +30,14 @@ Compare the [Molchanovs CORE](https://nikolays.github.io/one-breath/#gear/10-2) 
 
 The [field study checklist](qa/field-study.md) links to the review scenes and explains how to check scale, lighting, movement and gear contact. Run `bun run study` to list evidence by venue and item.
 
+**Reading the water**. Look for the ribbons of grass on the Mediterranean shelves, then try [Amed](https://nikolays.github.io/one-breath/#surface-28?code=CWT&target=20) for dark volcanic rock and plate corals. In [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30?code=CWT&target=15), sheephead forage under the kelp. The [Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10) have sand dollars and a hazy green canyon instead. The site guide links observations to sources. Animal visits, water colours, colony locations and shoreline relief are artistic reconstructions. They do not predict conditions.
+
+| [Dahab · hawksbill over the saddle](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=30&system=AIDA) | [West Bay · spotted eagle ray](https://nikolays.github.io/one-breath/#ascent?site=3&code=CWT&target=30&system=AIDA) | [Dean’s · two safety divers](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA) |
+| --- | --- | --- |
+| ![Turtle silhouetted against the light above the diver](screenshots/dahab-hawksbill.jpg) | ![Eagle ray beside the reef wall](screenshots/west-bay-ray.jpg) | ![Scooter pilot and second escort on either side of the line diver](screenshots/deans-safety.jpg) |
+
+Drag the replay slider back to about nine seconds for the reef scenes. At Dean’s, jump to the last 20 seconds and look to the right of the line.
+
 ## Weather, cameras and reports
 
 Open [Shores conditions](https://nikolays.github.io/one-breath/#conditions-31), [Dahab](https://nikolays.github.io/one-breath/#conditions-1) or [Catalina](https://nikolays.github.io/one-breath/#conditions-39). **Use current weather** requests public data for the selected venue. All 44 outdoor views have regional weather. The 33 marine views also request waves and water temperature. Indoor pools stay independent. The game sends the approximate venue coordinates, never your location or the text of a report.
@@ -78,6 +86,8 @@ At Angelita, [El Pit](https://nikolays.github.io/one-breath/#float-35), [Carwash
 ## A full dive
 
 Select **Start dive** to join the safety swimmer at the surface. Drag in any camera view to look around and stay at the surface for as long as you like. **Take one breath** starts the countdown. It lasts three seconds in training and five seconds in competition. Your diver takes the final breath, rolls into the water and starts the descent. Hold the kick control to keep moving, or release for a glide.
+
+On [deeper open-water dives](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA), the orange-hooded safety diver carries a scooter and meets the returning swimmer first. The yellow-hooded swimmer joins closer to the surface. Both wear clipped snorkels. The staging draws on the [Asian Freediving Cup](https://asianfreedivingcup.com/aida-asian-freediving-cup-2026-competition-information/) and [Caribbean Cup briefing](https://www.cmas.org/media/com_eventbooking/Caribbean%20Cup%202026%20Info%20Pack.pdf#page=15). The 40 m game threshold and rendezvous animations are fictional and have no bearing on real safety staffing.
 
 The camera follows the diver back through the waterline. Choose the discipline and **Surface protocol** separately in **Dive setup**. These are simplified game profiles. They share the same 15 events and in-game scoring, including exhibitions.
 

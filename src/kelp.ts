@@ -1,8 +1,10 @@
 import * as T from 'three'
-import { mesh, common, vertex } from './ocean.ts'
+import { mesh, common, vertex, randGen } from './ocean.ts'
 import { smooth } from './engine.ts'
 import { coastalDepth } from './bathymetry.ts'
 import { seaLion } from './sea-lion.ts'
+import { sheephead } from './sheephead.ts'
+import { seaState } from './swell.ts'
 
 const { PI, sin, cos, pow, hypot } = Math
 const tau = 2 * PI
@@ -14,6 +16,9 @@ const surge =
   uniform float t;
   attribute vec2 blade;
   varying float hue;
+  #ifdef LA_JOLLA
+    uniform vec4 trainA,trainB;
+  #endif
 ` +
   vertex.replace(
     'P=(modelMatrix*p).xyz;',
@@ -21,6 +26,11 @@ const surge =
   hue=blade.y;
   float freeEnd=blade.x*blade.x;
   #ifdef LA_JOLLA
+    bool floating=hue>2.;
+    if(floating){
+      hue-=2.;
+      freeEnd*=.11;
+    }
     if(hue<0.) freeEnd*=.12;
   #endif
   float surge=.73*t+p.z*.22+.32*p.y;
@@ -32,7 +42,13 @@ const surge =
   p.z+=crossFlow*height+freeEnd*(.13*cos(surge)+.055*bend);
   p.y+=freeEnd*(.105*bend+.19*cos(surge)+.045*uv.y*sin(5.3*t+p.z*4.));
   #ifdef LA_JOLLA
-    p.y=min(p.y,-.111+.018*cos(t+position.x));
+    if(floating){
+      // Follow the same long waves as the diver and float. The flexible
+      // tips ride on top while the stronger stipe stays just submerged.
+      float lift=trainA.w*sin(dot(p.xz,trainA.xy)-t*trainA.z)
+                +trainB.w*sin(dot(p.xz,trainB.xy)-t*trainB.z);
+      p.y+=smoothstep(-.15,-.027,position.y)*lift;
+    }else p.y=min(p.y,-.111+.018*cos(t+position.x));
   #endif
   n.y-=.16*height*cos(surge)*n.x;
   n.x+=freeEnd*.34*bend*n.y;
@@ -87,6 +103,11 @@ const frond =
     float fogAmount=1.-exp(-pow(path*fog*.67,1.63));
     vec3 water=deep(-v)*(1.-.77*dusk);
     #ifdef LA_JOLLA
+      if(P.y>-.145 && cameraPosition.y>0.){
+        vec3 exposed=col*vec3(.73,.63,.43)+vec3(.32,.38,.47)*shine;
+        gl_FragColor=vec4(exposed,1.);
+        return;
+      }
       // Keep the blades luminous at the surface. Deep stipes lose the
       // orange-red component, and the same shafts cross plant and rock.
       col*=mix(vec3(1.),vec3(.48,.78,.94),smoothstep(2.,18.,-P.y));
@@ -233,7 +254,11 @@ export function kelp(w, rng) {
   const cove = w.dive.site.id === 30
   if (cove) {
     w.shoreFloor = (x, z) => -ground(x, z)
-    w.animalPass = seaLion(w)
+    const lion = seaLion(w), fish = sheephead(w)
+    w.animalPass = (t, depth) => {
+      lion(t, depth)
+      fish(t, depth)
+    }
   }
   const positions = [],
     uv = [],
@@ -255,6 +280,7 @@ export function kelp(w, rng) {
     }
   }
   const anchors = []
+  const drift = randGen(4882)
   for (let j = 0; j < (low ? 16 : 28); j++) {
     const az = j * 2.39996 + 0.53
     const radius = 4.85 + rng() * 6.5
@@ -289,6 +315,50 @@ export function kelp(w, rng) {
       const r = cove ? 0.012 : 0.018
       return [X + r * cos(k * PI), Y, Z + r * sin(k * PI)]
     })
+    if (cove && j % 3 === 1) {
+      // Giant kelp turns along the surface once it reaches daylight.
+      // Keep the crown connected to the last stipe ring in the same draw.
+      // Values over 2 in the hue channel identify floating blades.
+      const [startX, , startZ] = stem(1)
+      const length = 1.76 + drift() * 1.87
+      const azimuth = 2.36 + .94 * drift()
+      const dx = cos(azimuth), dz = sin(azimuth)
+      const tip = (a: number) => {
+        const curve = .21 * sin(7.3 * a) + .14 * a * sin(4 * a + phase)
+        return [
+          startX + length * a * dx + curve * dz,
+          -.15 + .139 * smooth(a * 6.4),
+          startZ + length * a * dz - curve * dx,
+        ]
+      }
+      strip(18, 2.42, true, (a, k) => {
+        const [X, Y, Z] = tip(a)
+        const roll = k * PI, width = .012 * cos(roll)
+        return [X + width * dz, Y + .012 * sin(roll), Z - width * dx]
+      })
+      const pairs = low ? 10 : 13
+      for (let i = 0; i < pairs; i++) {
+        const [X, Y, Z] = tip(.13 + .87 * i / pairs)
+        const side = i % 2 ? 1 : -1
+        const length = .43 + drift() * .49
+        const curl = drift() * tau
+        const width = .037 + drift() * .043
+        strip(4, 3.12, true, (a, k) => {
+          const r = .003 + .019 * sin(PI * a)
+          return [X + side * dz * .061 * a + dx * r * cos(k * PI),
+            Y + r * sin(k * PI), Z - side * dx * .061 * a + dz * r * cos(k * PI)]
+        })
+        strip(low ? 7 : 9, 2.15 + .58 * drift(), false, (a, k) => {
+          const rib = sin(PI * a ** .71)
+          const fold = sin(14*a+curl)
+          const near = (.061 + length*a*(.87-.36*a)) * side
+          const wave = width*k*rib*(1+.26*fold)
+          const run = length*a*a*.82
+          return [X + dx*(run+wave) + dz*near,
+            Y + .028*fold*a + .019*wave/width + .014*rib, Z + dz*(run+wave) - dx*near]
+        })
+      }
+    }
     let angle = phase
     for (let h = 0.17; h < height; h += cove ? 0.127 + 0.176 * rng() : 0.19 + 0.19 * rng()) {
       const [X, Y, Z] = stem(h / height)
@@ -375,9 +445,11 @@ export function kelp(w, rng) {
   geo.setAttribute('blade', new T.Float32BufferAttribute(blade, 2))
   geo.setIndex(indices)
   geo.computeVertexNormals()
+  const { trains, strength } = seaState(w.dive.site)
+  const train = ([x, z, rate, lift]) => ({ value: new T.Vector4(x, z, rate, lift * strength) })
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: sea.u,
+    uniforms: cove ? { ...sea.u, trainA: train(trains[0]), trainB: train(trains[1]) } : sea.u,
     defines: { BOTTOM: bottom.toFixed(1), ...(cove ? { LA_JOLLA: 1 } : {}) },
     vertexShader: surge,
     fragmentShader: frond,
