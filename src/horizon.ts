@@ -825,9 +825,34 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }`
 
-// Only while the lens is crossing or above the waterline. Read the opaque depth for refraction,
-// and reflect just the two swimmers, rig and float into a smaller target.
-// Below water the normal scene goes straight to the back buffer.
+// Keep the same colour target across the waterline on slower devices.
+// Blend along diagonal edges only. Straight lines and low contrast detail
+// (plankton, seams, caustics) should keep their original pixel values.
+const edgeResolve = `
+  uniform sampler2D image;
+  float luma(vec3 c) { return dot(c,vec3(.25,.625,.125)); }
+  void main(){
+    vec2 d=1./vec2(textureSize(image,0));
+    vec2 p=gl_FragCoord.xy*d;
+    vec3 c=texture(image,p).rgb;
+    float y=luma(c);
+    float l=luma(texture(image,p-vec2(d.x,0.)).rgb);
+    float r=luma(texture(image,p+vec2(d.x,0.)).rgb);
+    float b=luma(texture(image,p-vec2(0.,d.y)).rgb);
+    float t=luma(texture(image,p+vec2(0.,d.y)).rgb);
+    vec2 along=vec2(t-b,l-r);
+    float strength=min(abs(along.x),abs(along.y));
+    if(strength>max(.026,y*.1)){
+      vec2 offset=.72*d*normalize(along);
+      vec3 pair=textureLod(image,p-offset,0.).rgb+textureLod(image,p+offset,0.).rgb;
+      c=mix(c,.5*pair,.82*smoothstep(.026,.10,strength));
+    }
+    gl_FragColor=vec4(c,1.);
+  }
+`
+
+// At the waterline read opaque depth for refraction, and reflect just
+// the swimmers, rig and float into a smaller target.
 export class Horizon {
   private readonly elbow = V()
   declare onLoad?: () => void
@@ -847,6 +872,9 @@ export class Horizon {
   declare shelf: ShelfLight
   declare sheet: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare skySheet: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
+  declare resolve?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
+  private readonly cords: { tube: T.Mesh, solid: T.ShaderMaterial, fine: T.ShaderMaterial }[] = []
+  private readonly frameHeight = { value: 1 }
   declare skyEye: T.Vector4
   declare skyTravel: T.Vector4
   declare dry: boolean
@@ -1045,6 +1073,29 @@ export class Horizon {
     )
     this.sheet.frustumCulled = false
     this.scene.add(this.sheet)
+    if (world.state?.quality && world.state.quality !== 'High' && !world.swimmer) {
+      this.resolve = new T.Mesh(this.sheet.geometry, new T.ShaderMaterial({
+        uniforms: { image: { value: this.cols.texture } },
+        vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
+        fragmentShader: edgeResolve,
+        depthTest: false, depthWrite: false,
+      }))
+      this.resolve.frustumCulled = false
+      // The pod's solid material is also shared by its housing. Only
+      // the two thin wires need coverage on the single-sample target.
+      for (const tube of [world.cord, world.drone?.cord]) {
+        if (!tube) continue
+        const solid = tube.material
+        const fine = new T.ShaderMaterial({
+          uniforms: { ...solid.uniforms, frameHeight: this.frameHeight,
+            cordRadius: { value: tube.geometry.parameters.radiusTop } },
+          defines: { ...solid.defines, FINE_CORD: 1 },
+          vertexShader: solid.vertexShader, fragmentShader: solid.fragmentShader,
+          transparent: true, depthWrite: false,
+        })
+        this.cords.push({tube, solid, fine})
+      }
+    }
     this.skySheet = new T.Mesh(this.sheet.geometry, new T.ShaderMaterial({
       defines: { ...coast },
       uniforms: { ...this.texture, t: u.t, dusk: u.dusk },
@@ -1081,9 +1132,12 @@ export class Horizon {
       this.shelf?.render(world, false)
       r.setRenderTarget(null)
       r.setViewport(0, 0, 3, 3)
-      r.render(scene, eye)
-      r.setRenderTarget(this.cols)
-      r.render(scene, eye)
+      if (!this.resolve || world.state.quality === 'Auto') r.render(scene, eye)
+      this.renderColor(world, eye)
+      if (this.resolve) {
+        r.setRenderTarget(null)
+        r.render(this.resolve, this.ortho)
+      }
     } finally {
       r.setViewport(viewport)
       r.setRenderTarget(target)
@@ -1142,15 +1196,37 @@ export class Horizon {
     if (w + Math.hypot(a, b) < -.0015) this.reflect = false
     return true
   }
+  useResolve(world) {
+    return !!this.resolve && !world.capturing &&
+      (world.state.quality !== 'Auto' || world.budget.scale < 1)
+  }
+  private renderColor(world, eye: T.Camera) {
+    const { renderer: r, scene } = world
+    const target = r.getRenderTarget()
+    this.frameHeight.value = r.domElement.height
+    try {
+      for (const cord of this.cords) cord.tube.material = cord.fine
+      r.setRenderTarget(this.cols)
+      r.render(scene, eye)
+    } finally {
+      for (const cord of this.cords) cord.tube.material = cord.solid
+      r.setRenderTarget(target)
+    }
+  }
+  submerged(world) {
+    const { renderer: r, camera } = world
+    const { width, height } = r.domElement
+    this.cols.setSize(width, height)
+    this.renderColor(world, camera)
+    r.render(this.resolve, this.ortho)
+  }
   render(world) {
     const { renderer: r, scene, camera: c, sea, player } = world
     const u = this.uniforms
     const w = r.domElement.width,
       h = r.domElement.height
-    if (this.cols.width !== w || this.cols.height !== h) {
-      this.cols.setSize(w, h)
-      this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
-    }
+    this.cols.setSize(w, h)
+    this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
     const nearby = (actor) =>
       actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
     const escort = world.safety || world.rival
@@ -1244,6 +1320,8 @@ export class Horizon {
     this.canopy?.dispose()
     this.windField?.dispose()
     this.skySheet.material.dispose()
+    this.resolve?.material.dispose()
+    for (const cord of this.cords) cord.fine.dispose()
     this.sky.dispose()
     this.mirror.dispose()
     this.cols.dispose()

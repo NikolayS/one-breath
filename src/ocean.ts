@@ -356,6 +356,10 @@ export function lightMap() {
 let lightField
 export const vertex = `
  varying vec3 P,N;varying vec2 vUv;
+ #ifdef FINE_CORD
+ uniform float cordRadius,frameHeight;
+ varying vec2 braid;
+ #endif
  #ifdef CLIFF_LIGHT
  attribute float lightAccess;
  varying float access;
@@ -387,6 +391,14 @@ export const vertex = `
  #endif
  P=(modelMatrix*p).xyz;
  N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
+ #ifdef FINE_CORD
+   // Cover at least one sample on either side of a subpixel cable.
+   // Its centre and physical radius stay fixed for lighting and coverage.
+   float pixel=max(.00001,-2.*(viewMatrix*vec4(P,1.)).z/(projectionMatrix[1][1]*frameHeight));
+   float padded=1.16*(cordRadius+.55*pixel);
+   P+=N*(padded-cordRadius);
+   braid=vec2(pixel,padded);
+ #endif
  vUv=uv;
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
  }`
@@ -399,6 +411,10 @@ const bodyFragment =
  varying vec3 P,N;varying vec2 vUv;
  uniform float shine,glow,pattern;
  uniform vec3 base;
+ #ifdef FINE_CORD
+ uniform float cordRadius;
+ varying vec2 braid;
+ #endif
  void main(){
    vec3 n=normalize(N),v=normalize(cameraPosition-P);
    if(dot(n,v)<0.)n=-n;
@@ -455,7 +471,22 @@ const bodyFragment =
      vec3 sunny=paint*(.71+nl*.46)+paint*glow*.36+vec3(.79,.89,1.)*(spec*.85+rim*.32)*shine;
      c=mix(c,sunny*(1.-.48*dusk),smoothstep(-.018,.012,P.y));
    }
-   gl_FragColor=vec4(fogMix(c,P),1.);
+   float coverage=1.;
+   #ifdef FINE_CORD
+     // The interpolated normal times the padded radius is the radial
+     // vector, including inside each facet. Measure across the projected
+     // tube so even a foreshortened lanyard tapers smoothly.
+     vec3 radial=N*braid.y;
+     vec3 axis=P-radial;
+     vec3 dx=dFdx(axis),dy=dFdy(axis);
+     vec3 lateral=cross(v,dot(dx,dx)>dot(dy,dy)?dx:dy);
+     float edge=abs(dot(radial,lateral))*inversesqrt(max(1e-14,dot(lateral,lateral)));
+     // Compensate a little for the final edge filter on subpixel lines.
+     float radius=cordRadius/braid.x;
+     radius+=.067*(1.-smoothstep(.5,1.3,radius));
+     coverage=clamp(.5+radius-edge/braid.x,0.,min(1.,2.*radius));
+   #endif
+   gl_FragColor=vec4(fogMix(c,P),coverage);
  }`
 const skyFragment =
   common +

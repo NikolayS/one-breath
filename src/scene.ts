@@ -1494,6 +1494,7 @@ export class DiveScene {
     const layered = this.strata?.active(-cam.position.y)
     if (splitView) this.horizon.render(this)
     else if (layered) this.strata.render(this)
+    else if (this.horizon.resolve && this.horizon.useResolve(this)) this.horizon.submerged(this)
     else this.renderer.render(this.scene, cam)
     if (this.opening) {
       const {loaded, offshore, forest} = this.horizon.texture

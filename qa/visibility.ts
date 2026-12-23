@@ -207,13 +207,19 @@ field.dispose()
 
 // Exercise the real caching path with a counted renderer and deferred
 // texture loads. Do not fetch any imagery or require a WebGL device.
-for (const low of [true, false]) {
+for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
+  const low = quality === 'Low'
+  const supportsResolve = quality !== 'High'
+  const native = quality === 'Auto' || quality === 'High'
   const u: Record<string, T.IUniform> = {}
   for (const k of ['t', 'dusk', 'mirrorPass']) u[k] = { value: 0 }
   u.lensPlane = { value: new T.Vector4(0, .115, 0, -1) }
   camera.position.y = .35
   const pending = []
+  const solid = new T.ShaderMaterial()
+  const cord = new T.Mesh(new T.CylinderGeometry(.0037, .0037), solid)
   const world = {
+    state: { quality }, budget: { scale: 1 }, capturing: false, cord,
     low, scene, camera, renderer: undefined, time: 0, dive: { site: sites[31], target: 10 },
     player: {
       root: new T.Group(), suit: { uniforms: { waterY: { value: .04 } } },
@@ -260,7 +266,7 @@ for (const low of [true, false]) {
   } finally {
     T.TextureLoader.prototype.load = loader
   }
-  let bakes = 0, mirrors = 0, active = null
+  let bakes = 0, mirrors = 0, active = null, resolves = 0, fineDraws = 0
   const full = new T.Vector4(0, 0, 390, 812)
   const viewport = full.clone()
   const prepared = []
@@ -276,6 +282,20 @@ for (const low of [true, false]) {
     setRenderTarget(target) { active = target },
     setClearColor() {},
     render(object, eye) {
+      if (object === horizon.resolve) {
+        resolves++
+        assert.equal(active, null)
+        assert.equal(cord.material, solid)
+        assert.equal(horizon.resolve.material.uniforms.image.value, horizon.cols.texture)
+      }
+      if (object === scene && active === horizon.cols && cord.material !== solid) {
+        assert(supportsResolve)
+        fineDraws++
+        assert.equal(cord.material.uniforms.frameHeight.value, world.renderer.domElement.height)
+        assert.equal(cord.material.uniforms.cordRadius.value, .0037)
+        assert.equal(cord.material.defines.FINE_CORD, 1)
+        assert(!cord.material.depthWrite && cord.material.transparent)
+      }
       if (object === scene && eye !== camera && eye !== horizon.cam) {
         assert.ok(eye.position.y < 0)
         eye.updateMatrixWorld()
@@ -305,9 +325,17 @@ for (const low of [true, false]) {
   assert.equal(camera.zoom,2)
   camera.up.set(0,1,0)
   camera.zoom=1
-  assert.equal(prepared.length, 2)
-  assert.equal(prepared[0], null)
-  assert.equal(prepared[1], horizon.cols)
+  assert.deepEqual(prepared, native ? [null, horizon.cols] : [horizon.cols])
+  assert.equal(resolves, Number(supportsResolve))
+  assert.equal(fineDraws, Number(supportsResolve))
+  assert.equal(horizon.useResolve(world), !native)
+  world.budget.scale = .81
+  assert.equal(horizon.useResolve(world), supportsResolve)
+  world.capturing = true
+  assert.equal(horizon.useResolve(world), false)
+  world.capturing = false
+  world.budget.scale = 1
+  assert.equal(horizon.useResolve(world), !native)
   assert.equal(horizon.cols.width, 1)
   assert.ok(before.equals(camera.position))
   assert.ok(viewport.equals(full))
@@ -316,6 +344,7 @@ for (const low of [true, false]) {
   assert.throws(() => horizon.primeWater(world), /test interrupted draw/)
   assert.ok(viewport.equals(full))
   assert.equal(active, null)
+  assert.equal(cord.material, solid)
   interrupt = false
   prepared.length = 0
   const render = () => {
@@ -395,13 +424,34 @@ for (const low of [true, false]) {
   assert.equal(horizon.expose(world), false)
   assert.equal(horizon.dry || horizon.reflect, false)
   assert.equal(world.sea.top.material.uniforms.lensPlane.value.w, -1)
+  if (supportsResolve) {
+    // Reorient a phone underwater then surface. The mirror starts at a
+    // different size to the colour pass and must still follow the screen.
+    world.renderer.domElement.width = 812
+    world.renderer.domElement.height = 390
+    horizon.submerged(world)
+    assert.equal(resolves, 2)
+    assert.equal(fineDraws, 3, 'setup, interrupted setup and wet frame')
+    assert.equal(active, null)
+    assert.equal(cord.material, solid)
+    assert.equal(horizon.cols.width, 812)
+    assert.equal(horizon.cols.height, 390)
+  }
   camera.position.y = 2
   assert(horizon.expose(world) && horizon.dry)
   assert.equal(horizon.reflect, !low)
+  if (supportsResolve) {
+    render()
+    assert.equal(horizon.mirror.width, Math.floor(812 * .45))
+    assert.equal(horizon.mirror.height, Math.floor(390 * .45))
+  }
   let disposed = 0
   horizon.sky.addEventListener('dispose', () => disposed++)
+  horizon.resolve?.material.addEventListener('dispose', () => disposed++)
   horizon.dispose()
-  assert.equal(disposed, 1)
+  assert.equal(disposed, 1 + Number(supportsResolve))
+  cord.geometry.dispose()
+  solid.dispose()
 }
 console.log(
   'Visibility passed through 80 camera changes, including mirror-only details, animated fish and all four light channels',

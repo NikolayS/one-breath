@@ -4,6 +4,25 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Faster underwater frames
+
+**Balanced** and **Low** now keep drawing to the same colour buffer as the lens crosses the surface. A short filter smooths diagonal edges. The wrist lanyard and camera cable get separate coverage so a wire narrower than a pixel still looks continuous. **Auto** uses this path when sustained slow frames have reduced the render scale. High, full-scale Auto and high-resolution photos retain the original antialiasing. The cenote cloud keeps its own optical pass.
+
+I ran the [entry benchmark](qa/browser/render.ts) on `f5b3933` and then game bundle `bf9297b5c14d1e62`. Both runs used first person, Balanced, a 334 × 564 viewport and muted Chromium with software rendering. All timings include pixel readback. The last column measures a fixed underwater frame at seven seconds. Lower is better.
+
+| Site | First peak (ms) | First p95 (ms) | Repeat p95 (ms) | Underwater median (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Dean’s Blue Hole | 180.1 → 202.0 | 79.5 → 60.7 | 66.7 → 50.1 | 39.9 → 23.8 |
+| Dahab Blue Hole | 295.3 → 295.8 | 98.4 → 95.8 | 75.0 → 58.4 | 67.3 → 37.0 |
+| Cenote Angelita | 96.1 → 92.1 | 70.3 → 53.3 | 50.1 → 50.0 | 36.6 → 24.2 |
+| La Jolla Shores | 166.3 → 190.6 | 66.8 → 73.2 | 33.4 → 33.4 | 33.9 → 21.0 |
+
+The fixed underwater frame improved at all four sites. **The first hitch is still open.** Two peaks increased in this run, and Dahab still stalled at 0.57 seconds with zero new WebGL programs. Phone hardware remains unmeasured.
+
+An independent reviewer preferred the original picture in all four blind portrait comparisons, chiefly for cable definition. Both versions passed their visual check for a performance mode. I increased subpixel coverage slightly after that review. At High, the three Dahab captures at 5.8, 17.2 and 69 seconds matched the old images byte for byte. The [render tests](qa/visibility.ts) exercise all four presets, interrupted draws and a phone rotation underwater before resurfacing.
+
+**Next visual pass** · Compare a full FIM pull and glide with the first no-fins stroke after turning. Check hand contact through the catch and release.
+
 ## 23 December · Inside Angelita's cloud
 
 [Approach the tree](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=32&pause=1) · [Enter the cloud](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=34&pause=1) · [Look back at the layer](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=38&pause=1)
@@ -36,8 +55,6 @@ The table compares the initial recovery build with game bundle `d0bf13bcd7b21e64
 | La Jolla Shores | 203.8 → 183.9 | 57.7 → 70.6 | 34.2 → 42.0 |
 
 Each site linked one additional shader program on first entry in the initial run and zero in the final run. The Angelita peak also fell to 108.8 ms in an intermediate run. Other results vary considerably. At Dahab the first wet frame still stalls and at Dean’s both percentiles were worse. A software renderer cannot establish a phone frame rate.
-
-**Next pass** isolate the change from the split view to the antialiased underwater canvas. Compare the same movement on repeated runs. Follow that with a full FIM pull and glide and the first no-fins stroke after the turn. Keep checking the surface close-ups below.
 
 ## 23 December · The first seconds back at the buoy
 
