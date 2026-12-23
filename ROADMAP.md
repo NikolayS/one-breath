@@ -4,6 +4,16 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · A glance after the mask comes off
+
+[Watch the finish at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.38). The eyes follow the mask down, settle on the judge and turn back toward the safety diver after the reply. During a longer wait in a playable dive, the swimmer can steal a glance toward the safety diver between signals. Showing OK interrupts the glance.
+
+[![Following the mask with the eyes as it comes down at the Cove](screenshots/cove-mask.jpg)](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1)
+
+The lower lids curve under the iris and flatten as the cheeks rise. The wet highlights over the chin fade at a distance. An earlier version lifted the outer corners, making the near eye triangular [in profile at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.43&pause=1). The final version leaves both corners in place. The close-ups used manual zoom and orbit.
+
+An independent reviewer preferred the final version to the previous release in all five pairs of stills. The difference on a phone was small. The outer corners still look sharp from the side. [Finish checks](qa/finish.ts) cover the timing of both glances, interruption by a signal, delayed mask removal and repeat seeks. The review was muted and did not assess voice delivery.
+
 ## 23 December · A sea lion in the kelp
 
 [Follow the sea lion at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=7.1&view=side). The flippers sweep out, push and settle along its belly. Behind it, long blades curl over their floats, catch the sun and fall back into shadow. Compare [La Jolla Shores](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWT&target=10&system=AIDA&at=8&view=side), where the line hangs over sand in green water.

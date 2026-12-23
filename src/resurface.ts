@@ -54,16 +54,26 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   const checkMask = ramp(maskClear,.81,.935)*(1-ramp(maskClear,1.18,1.38))*
     (1-ramp(handAge,.02,.21))
   const focus = ramp(handAge,.045,.22)*(1-ramp(handAge,.68,1.03))
+  // Between taking the mask off and showing OK, a swimmer waiting at the
+  // line glances back at the safety. With a late sign there's a second,
+  // shorter look. Use the gesture clock so the glance can't drift through
+  // the reply, even when replaying the same dive from a different start.
+  const look = (at: number, duration: number) =>
+    ramp(maskClear, at, at + .092) * (1 - ramp(maskClear, at + duration, at + duration + .112))
+  const checkSafety = waiting * glanceBack *
+    (.52 * look(2.08 + .43 * load, .43) + .34 * look(6.93 + .37 * load, .27))
+  const rest = waiting * ramp(maskClear, 1.39, 1.66)
   // Follow the departing lens for a beat before finding the judge.
   // Briefly narrow the lids against the light as the seal comes off.
   const answer = ramp(voice, 0, .145) * (1 - ramp(voice, .6, .825))
   const eyes = (d.pool ? .4 : -1) * ramp(time, .0, .16) *
     (1 - ramp(time, attend - .64, attend - .46)) * (1 - ramp(handAge, 0, .12))
     - .94*checkMask + .32*focus + .16*answer + glanceBack*(.72*lookBack - .29*turnBack)
+    + checkSafety + .046*rest*Math.sin(rhythm - .61)
   const squint = ramp(maskClear,.52,.81)*(1-ramp(maskClear,.97,1.44))*(.65+.32*strain)
-    + .19*focus + .20*answer + .17*lookBack
+    + .19*focus + .20*answer + .17*lookBack + rest*(.053+.16*strain)*(1+recovery)
   const eyeDrop = checkMask * (-.46 + 1.28*ramp(maskClear,1.07,1.26))-.12*focus -
-    3.05 * responseNod(voice) + .115*lookBack
+    3.05 * responseNod(voice) + .115*lookBack + .067*rest*inhale + .21*Math.abs(checkSafety)
   const breathing = intake*(1-.62*focus)
   // Keep the head still when the face seal leaves the nose and let the
   // spoken response own the jaw. The rest of the body continues breathing.

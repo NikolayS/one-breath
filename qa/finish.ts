@@ -17,6 +17,22 @@ assert(hardPose.chest > easyPose.chest + .27)
 assert(hardPose.breathing > easyPose.breathing + .2)
 for (const finish of [easy, hard]) {
   const load = finishLoad(finish)
+  for (const pool of [true, false]) {
+    // A long wait at the buoy should allow a glance, a quick signal
+    // should interrupt it, and looking ahead in a replay mustn't change it.
+    const mask = 1.1, midLook = mask + 2.32 + .43 * load
+    const glance = (at: number, hand = Infinity) => resurface({ ...finish, pool }, at, mask, hand, 0)
+    assert(glance(midLook).eyes * (pool ? 1 : -1) > .19)
+    assert(Math.abs(glance(midLook + .43).eyes) < .05)
+    assert.deepEqual(glance(midLook, midLook + .4), glance(midLook))
+    assert(glance(midLook + .23, midLook).eyes > .3)
+    assert.deepEqual(glance(midLook, midLook), glance(midLook))
+    const second = mask + 7.1 + .37 * load
+    assert(glance(second).eyes * (pool ? 1 : -1) > .11)
+    assert.equal(glance(second, midLook).eyes, 0)
+    // An unseen face (mask never removed) has no recovery glance.
+    assert.equal(resurface({ ...finish, pool }, second, Infinity, Infinity, 0).eyes, 0)
+  }
   // Check a hurried signal, the usual timing and a long wait for
   // the judge. A late blink should never freeze on the last frame.
   for (const handOnly of [true, false]) for (const delay of [.9, 1.4, 6.1, 10]) {
