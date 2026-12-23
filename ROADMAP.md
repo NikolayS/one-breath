@@ -4,6 +4,25 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Sand falling at Dean’s Blue Hole
+
+[See the lip on descent](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=10&pause=1) · [Diver's view](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=12&view=first&pause=1) · [Return with the team](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1)
+
+![Sediment spilling past the ledge to the left of the divers on ascent](screenshots/deans-sandfall.jpg)
+
+Sand spills through narrow channels and breaks into grains as it spreads into the dark chamber. The six paths are artistic placements informed by [Discover Wildlife](https://www.discoverwildlife.com/environment/deans-blue-hole) and [these photographs](https://www.redbull.com/ru-ru/an-underwater-sand-fall-at-dean-s-blue-hole-in-bahamas). A second reviewer picked this treatment in all four blind comparisons of stills against the original and a smoother prototype. They flagged a dense patch on the right in portrait. Motion still needs a separate review.
+
+When the last rock leaves the frame, submitting one fully clipped rock avoids a stall on the first look down the shaft. Offscreen sand is culled by section. The [geometry test](qa/rock-light.ts) checks both mesh budgets and 36 view directions.
+
+| First-person entry at Dean’s · CWTB | `54b3798` | Bundle `72645954a90f791a` |
+| --- | ---: | ---: |
+| Slowest frame on first entry | 202.6 ms at 1.07 s | 88.4 ms at 0.57 s |
+| First entry p95 | 60.0 ms | 61.3 ms |
+| Repeat p95 | 50.1 ms | 50.0 ms |
+| Repeat triangles per frame | 143k | 129k |
+
+One [muted Chromium run](qa/browser/render.ts) each, Balanced at 334 × 564 with software rendering and synchronous pixel readback. No new shader programs linked on either entry. The worst frame improved in this pair. First-entry p95 was slightly worse. Phone performance is unmeasured.
+
 ## 23 December · Crossing the surface in first person
 
 [Enter at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The main camera now draws the swimmer and reef before the reflection. That keeps the same order as the mirror drops out. Suspended grains show through the submerged part of the frame as the head dips. The foam builds gradually over the first few centimetres of immersion.
