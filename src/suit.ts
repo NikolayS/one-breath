@@ -393,6 +393,10 @@ void main(){
     // blue water. Keep the deepest creases and the hood seal dark.
     float sideLight=sky*(1.-front)*(.42+.58*sky);
     surf+=deepFill*occlusion*kit*(rim*(.028+.075*rolloff+.094*sky*polish+.12*sideLight)+paint*.28);
+    // Broad lateral return from the open side of the reef. The edge
+    // of a moving arm still picks up the water column below a ledge.
+    float bounce=(1.-firstPerson)*(1.-isPool)*(1.-dusk)*occlusion;
+    surf+=rim*bounce*(kit*(.048+.22*fres+.14*sideLight)+skin*(.072+.11*fres));
     // Matte socks have no glossy suit panels. Scatter a little light
     // along the instep so that bare heels read against dark water.
     surf+=rim*occlusion*foot*(.82*transmission+.62*deepFill)*

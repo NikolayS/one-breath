@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Keeping the line in view
+
+| Camera pod · 13 s | Loaded kick · 113.05 s | Both escorts · 149 s |
+| --- | --- | --- |
+| [![Yellow housing clear of the swimmer](screenshots/camera-separation.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=13&pause=1) | [![Visible gap between the flexed blade and the line](screenshots/line-clearance.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=113.05&pause=1) | [![The scooter and near safety meet the swimmer](screenshots/escort-return.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=149&pause=1) |
+
+On descent the yellow camera would disappear behind the swimmer. Coming up, the monofin could cover the rope by about 14 pixels even when the two meshes were clear. The side replay now looks across the two cables, follows the pod toward the plate and moves around the pivot to see the loaded blade. A soft blue reflection brings out the shoulder and hands against the rock.
+
+The [replay test](qa/broadcast.ts) samples seven CWT and CWTB dives at 390 × 764 and 1280 × 720. The smallest gap between the projected chest and housing was 9.2 pixels on descent. The CWT blade samples cleared the rope by at least 4.9 pixels outside the pivot and surface transition. These measurements cover the default camera in the linked demos. A manual orbit can still line them up.
+
+An independent Codex reviewer preferred the new ascent angle in four paired comparisons. The scooter pilot’s fins can still merge in profile, and a phone can crop the outer escorts. First-person High captures at 0.57, 0.71, 12 and 64 seconds matched `7656445` byte for byte.
+
 ## 23 December · Looking down over the Saddle
 
 [![The shallow cut through the reef above the Dahab Arch](screenshots/dahab-entry-reef.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.57&view=first&pause=1)
@@ -14,7 +26,7 @@ A ray through the bright zigzag under the shelf revealed that a smoothed normal 
 
 An independent Codex reviewer preferred the less crowded plates in a blind desktop and portrait comparison. Some shelf edges still look angular and the central channel shows some stretching. The first-person High captures at 64 and 75 seconds matched `140b93f` byte for byte.
 
-The smaller fish now use 186 triangles each, down from 418. Both versions looked alike to the reviewer at [9.31 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1). The Balanced entry test at 334 × 564 dropped from 135k to 125k triangles on the slowest frame, still 53 draws. Timings were slightly worse. The old peaks were 232 and 231 ms, the new peaks 242 and 233 ms in software WebGL with readback during testing. The camera pod also overlaps the diver in that side view. Both need attention.
+The smaller fish now use 186 triangles each, down from 418. Both versions looked alike to the reviewer at [9.31 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1). The Balanced entry test at 334 × 564 dropped from 135k to 125k triangles on the slowest frame, still 53 draws. Timings were slightly worse. The old peaks were 232 and 231 ms, the new peaks 242 and 233 ms in software WebGL with readback during testing. Entry performance still needs attention.
 
 ## 23 December · From the wrist to the rope
 

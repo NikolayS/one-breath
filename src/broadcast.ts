@@ -7,6 +7,8 @@ import { wallHeading } from './pool-motion.ts'
 import { displacement } from './swell.ts'
 import { hasCliff } from './visibility.ts'
 import type { Athlete } from './diver.ts'
+import type { Dive } from './engine.ts'
+import { archView } from './reef-light.ts'
 
 export function cameraPod(world) {
   const { sea, scene } = world
@@ -59,6 +61,36 @@ export function hoodHeight(player: Athlete, site, time: number) {
   return hood.y - displacement(site, anchor.x, anchor.z, time)
 }
 
+// Rig the second cable a little farther round the rim on a deep
+// Dahab line so the full housing fits the portrait view of the arch.
+function outerCable(d: Dive) {
+  return d.site.id === 1 ? smooth((d.target - 50) / 15) : 0
+}
+
+function plateApproach(d: Dive) {
+  return smooth((d.d - d.target + 8) / 8)
+}
+
+// The replay camera looks across the two cables. Match the pod's
+// approach without moving it or the line to suit the observer. Compute
+// the bearing from the dive clock so a paused seek gives the same shot.
+export function ascentYaw(d: Dive, remaining: number, aspect: number) {
+  const turn = d.up ? d.t - d.turnAt : 0
+  const passage = d.sled ? 0 : archView(d.site.id, d.depth, d.target, turn)
+  let side = .42
+  if (d.code === 'CWT' || d.code === 'CWTB') {
+    // On the outer cable the broad face of the monofin is visible
+    // from the arch bearing. Leave room for the housing on phones.
+    const narrow = smooth((.65 - aspect) / .15)
+    const down = d.code === 'CWT' ? mix(.36, .09 * narrow, outerCable(d)) : side
+    // Continue around the pivot. From the positive bearing a loaded
+    // monofin appears to pass through the rope on every strong kick.
+    const up = d.code === 'CWT' ? -.54 : side
+    side = mix(down * (1 - plateApproach(d)), up, smooth((turn - .35) / 2.8))
+  }
+  return side * (1 - passage) * smooth(remaining / 6)
+}
+
 // The pilot travels parallel to the line, leading the descent. Brake ahead
 // of the tag, tilt the lens toward the plate and leave room for the safeties.
 export function pilot(d, chamber, motion, time) {
@@ -69,11 +101,8 @@ export function pilot(d, chamber, motion, time) {
   // Film across it so the line stays between the diver and the escort.
   // Begin easing round on approach instead of whipping round at the tag.
   const fins = !chamber && (d.code === 'CWT' || d.code === 'CWTB')
-  // Rig the second cable a little farther round the rim on a deep
-  // Dahab line. The full housing then clears the left edge of the
-  // portrait shot as the main camera comes round to face the arch.
-  const offset = d.site.id === 1 ? .20 * smooth((d.target-50)/15) : 0
-  const angle = motion ? mix(1.8 + offset, 2.3, smooth((d.d - d.target + 8) / 8)) : 1.86 + offset
+  const offset = .20 * outerCable(d)
+  const angle = motion ? mix(1.8 + offset, 2.3, plateApproach(d)) : 1.86 + offset
   const az = (fins ? mix(angle, 1.14, rise) :
     -0.465 - 0.32 * rise + 0.195 * approach) + (motion ? 0.047 * Math.sin(time * 0.19) : 0)
   const span = 4.12 + 0.31 * rise - 0.42 * approach

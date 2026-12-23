@@ -1,6 +1,6 @@
 import { clipRecorder } from './record.ts'
 import { V } from './ocean.ts'
-import { archView } from './reef-light.ts'
+import { ascentYaw } from './broadcast.ts'
 import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { signals, waterline } from './surface.ts'
@@ -444,16 +444,15 @@ export function playFilm(host, state, log, done, bindSound,
   sample(s, now)
   if (study) s.form = form
   const scene = new DiveScene(host, s, copy)
-  let previewYaw = 0, appliedYaw = 0
+  let sidePreview = false, appliedYaw = 0
   if (study) {
     scene.formStudy = true
     scene.distance = s.pool ? .87 : 1.01
     scene.yaw = s.pool ? -.28 : s.code === 'FIM' ? .24 : -.15
   } else if (log.ascentPreview) {
-    // A steady near-side view shows the whole blade through the pivot.
-    previewYaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
+    sidePreview = !log.early && !log.delay && !log.hold && s.code !== 'CNF' && s.code !== 'FIM'
     if (!log.firstPerson) {
-      scene.yaw = appliedYaw = previewYaw
+      scene.yaw = appliedYaw = sidePreview ? ascentYaw(s, finish - now, scene.camera.aspect) : 0
       scene.distance = 1.01
     }
   } else if (log.preview && !log.finishPreview && !log.firstPerson) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
@@ -571,7 +570,7 @@ export function playFilm(host, state, log, done, bindSound,
   function orbit(on) {
     wake()
     cinematic = on
-    if (on) previewYaw = 0
+    if (on) sidePreview = false
     get('#orbit').classList.toggle('selected', on)
     if (on) copy.view = 0
   }
@@ -588,7 +587,7 @@ export function playFilm(host, state, log, done, bindSound,
     button.setAttribute('aria-pressed', String(enabled))
     copy.view = 0
     scene.reset()
-    previewYaw = 0
+    sidePreview = false
   }
   if (get('#bladeView')) get('#bladeView').onclick = () => {
     follow(!scene.followFin)
@@ -729,12 +728,11 @@ export function playFilm(host, state, log, done, bindSound,
     if (running) now = Math.min(duration, now + dt * pace)
     if (study && running && now >= duration) now = start
     const phase = sample(s, now)
-    if (previewYaw && copy.view === 0 && !cinematic) {
+    if (sidePreview && copy.view === 0 && !cinematic) {
       // The blade's side view would line the escort up with the
       // swimmer's face at the surface. Return to the front over the last
       // few seconds, including on a seek. Keep any manual orbit offset.
-      const passage = s.sled ? 0 : archView(s.site.id, s.depth, s.target, s.up ? s.t - s.turnAt : 0)
-      const offset = previewYaw * (1-passage) * smooth((finish-now)/6)
+      const offset = ascentYaw(s, finish - now, scene.camera.aspect)
       scene.yaw += offset - appliedYaw
       appliedYaw = offset
     }

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
-import { pilot, runPod } from '../src/broadcast.ts'
+import { ascentYaw, pilot, runPod } from '../src/broadcast.ts'
 import { Group } from 'three'
 import { Dive, events } from '../src/engine.ts'
-import { demo, timeline } from '../src/film.ts'
+import { ascentDemo, demo, timeline } from '../src/film.ts'
 import { sites } from '../src/world.ts'
 import { loadout, fresh } from '../src/equipment.ts'
 import { previewTarget } from '../src/destinations.ts'
@@ -157,6 +157,56 @@ for (const [id, code, target] of [[0, 'CWT', 80], [1, 'CWT', 60], [2, 'FIM', 25]
 
 for (const [edge, probe] of Object.entries(worst))
   assert(probe.value < 0.96, edge + ' cropped at ' + probe.stamp)
+
+// In the default side replay a physically clear cable can appear to
+// pass through the blade. Check the projected outline on both legs.
+let bladeGap = Infinity, housingGap = Infinity
+const tip = V(), rope = V(), right = V()
+for (const [site, code, target] of [
+  [0, 'CWT', 100], [1, 'CWT', 80], [1, 'CWT', 55], [2, 'CWT', 40],
+  [31, 'CWT', 15], [1, 'CWTB', 80], [0, 'CWTB', 30],
+] as const) {
+  const log = ascentDemo({ site, code, target, system: 'AIDA' })
+  const movie = timeline(log)
+  const world = cameraScene(0, log.kit)
+  const { camera, player } = world
+  const dive = world.dive = new Dive({ code, site: sites[site], target, perks: log.kit })
+  world.distance = 1.01
+  for (const [w, h] of [[390, 764], [1280, 720]]) {
+    world.host.clientWidth = world.w = w
+    world.host.clientHeight = world.h = h
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    for (let time = 3.5; time < movie.finish; time += .16) {
+      movie.sample(dive, time)
+      if (dive.up && (dive.t - dive.turnAt < 1.4 || dive.d < 4)) continue
+      world.time = time - movie.start
+      world.yaw = ascentYaw(dive, movie.finish - time, camera.aspect)
+      world.render(0)
+      camera.updateMatrixWorld()
+      right.set(1, 0, 0).applyQuaternion(camera.quaternion)
+      if (!dive.up) {
+        const pod = pilot(dive, null, true, world.time).location
+        const chest = player.root.localToWorld(player.suit.bones.Spine2.pos.clone())
+        const left = chest.addScaledVector(right, -.20).project(camera).x
+        const edge = pod.addScaledVector(right, .22).project(camera).x
+        housingGap = Math.min(housingGap, (left - edge) * w / 2)
+      }
+      if (code !== 'CWT') continue
+      const blade = player.mono.flexible[0].geometry.attributes.position
+      const side = dive.up ? -1 : 1
+      for (let i = 0; i < blade.count; i += 7) {
+        tip.fromBufferAttribute(blade, i).applyMatrix4(player.mono.object.matrixWorld)
+        world.diveLine.sample(-tip.y, rope).add(world.lineGroup.position)
+        rope.addScaledVector(right, -.0121 * side).project(camera)
+        bladeGap = Math.min(bladeGap, (rope.x - tip.project(camera).x) * side * w / 2)
+      }
+    }
+  }
+}
+assert(housingGap > 8, 'Camera pod behind swimmer at ' + housingGap + ' px')
+assert(bladeGap > 2, 'Monofin crosses cable in replay at ' + bladeGap + ' px')
+console.log('Side replay clearance (px)', { housingGap, bladeGap })
 
 // Pulling the spectator back through the broadcast lane should never
 // put the yellow housing in front of the turn, even at portrait zoom.
