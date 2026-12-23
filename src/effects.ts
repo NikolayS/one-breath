@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { randGen } from './ocean.ts'
+import { drainCapacity, maskDrainage } from './drainage.ts'
 
 // Only shade the small disturbed patch under the contact. Subdividing
 // the whole optical surface for the kick makes the expensive sky and
@@ -184,10 +185,18 @@ export function entryCloud(world) {
 export function surfaceSpray(world) {
   const n = world.low ? 48 : 132,
     rng = randGen(705)
-  const seed = new Float32Array(n * 3)
-  for (let i = 0; i < seed.length; i++) seed[i] = rng()
+  // Reuse the entry spray draw call when the mask leaves the face.
+  const seed = new Float32Array((n + drainCapacity) * 3)
+  for (let i = 0; i < n * 3; i++) seed[i] = rng()
   const geom = new T.BufferGeometry()
-  geom.setAttribute('position', new T.BufferAttribute(seed, 3))
+  const locations = new T.BufferAttribute(seed, 3).setUsage(T.DynamicDrawUsage)
+  geom.setAttribute('position', locations)
+  const sizes = new Float32Array(2*(n+drainCapacity))
+  const beads = new T.BufferAttribute(sizes,2).setUsage(T.DynamicDrawUsage)
+  geom.setAttribute('bead',beads)
+  geom.setDrawRange(0,n)
+  const rings = world.horizon.uniforms.drips.value
+  const drain = maskDrainage(world.player,rings)
   const hit = (world.impact = new T.Vector4(0, 0, 0, 0))
   const uniforms = {
     age: { value: 0 },
@@ -197,10 +206,23 @@ export function surfaceSpray(world) {
   }
   const material = new T.ShaderMaterial({
     uniforms,
+    transparent: true,
+    depthWrite: false,
     vertexShader: `
       uniform float age,strength,scale;
-      varying float gloss;
+      attribute vec2 bead;
+      varying float gloss,aspect;
       void main(){
+        aspect=1.;
+        if(bead.x>0.){
+          vec4 view=viewMatrix*vec4(position,1.);
+          gl_Position=projectionMatrix*view;
+          aspect=1.3+min(1.48,.55*bead.y);
+          gloss=.19+108.*bead.x;
+          gl_PointSize=clamp(scale*bead.x*aspect/max(.34,-view.z),1.65,11.);
+          if(view.z>-.062)gl_Position=vec4(2.,2.,2.,1.);
+          return;
+        }
         float theta=6.2831853*position.x;
         float dt=age-.245*position.y;
         float speed=position.z;
@@ -215,21 +237,37 @@ export function surfaceSpray(world) {
         if(dt<.0||height<.003||view.z>-.30)gl_Position=vec4(2.,2.,2.,1.);
       }`,
     fragmentShader: `
-      varying float gloss;
+      varying float gloss,aspect;
       uniform float light;
       void main(){
         vec2 v=2.*gl_PointCoord-1.;
+        v.x*=aspect;
         float r=dot(v,v);
         if(r>.94)discard;
         float shine=1.-smoothstep(.09,.56,length(v-vec2(-.26,-.33)));
         vec3 c=vec3(.72,.92,1.)*(.22+.64*r+.49*gloss+.12*v.y);
-        gl_FragColor=vec4(light*(c+shine*.74),1.);
+        // Backlit rim and a small glint around a translucent core.
+        float alpha=aspect>1.?(.25+.5*r+.66*shine)*gloss:1.;
+        gl_FragColor=vec4(light*(c+shine*.74),alpha);
       }`,
   })
   const drops = new T.Points(geom, material)
   drops.frustumCulled = false
   world.scene.add(drops)
-  return (d, depart, surface) => {
+  return (d, depart, surface, remove: number) => {
+    const pouring = surface && world.state.motion && world.camera.position.y > -.15 && remove > .5 && remove < 1.53
+    if (pouring) {
+      hit.w = 0
+      const count = drain(remove,world.player.suit.uniforms.waterY.value,seed,sizes,n)
+      drops.visible = count > 0
+      if (count) {
+        geom.setDrawRange(n,count)
+        locations.needsUpdate = beads.needsUpdate = true
+        uniforms.scale.value = world.renderer.domElement.height
+      }
+      return
+    }
+    for (const ring of rings) ring.w = 0
     const returning = d.up || surface || d.exitBlend > 0
     const time = surface
       ? d.surfaceTime + (d.presentation || 0) + 0.18
@@ -239,6 +277,7 @@ export function surfaceSpray(world) {
     const on = world.state.motion && world.camera.position.y > -0.15 && time >= 0 && time < 1.34
     drops.visible = on && time < 0.614
     hit.w = 0
+    if (geom.drawRange.start) geom.setDrawRange(0,n)
     if (!on) return
     // World-space impact at the point of immersion. Do not follow the
     // athlete once underwater or the wave travels with the hips.

@@ -3,6 +3,8 @@ import * as T from 'three'
 import { sceneryView } from '../src/visibility.ts'
 import { lightMap } from '../src/ocean.ts'
 import { Horizon } from '../src/horizon.ts'
+import { Strata } from '../src/strata.ts'
+import { waterColumn } from '../src/layers.ts'
 import { lensHeight } from '../src/wave-optics.ts'
 import { sites } from '../src/world.ts'
 import { cliff } from '../src/scene.ts'
@@ -58,6 +60,26 @@ for (const id of [1, 2]) for (const low of [true, false]) {
   assert.equal(lo, rocks.count)
 }
 
+// The Angelita island should never need the wave or shoreline shader.
+for (const low of [true, false]) {
+  const island = new T.ShaderMaterial()
+  const rimMaterials = new Set([island])
+  const mat = new T.MeshBasicMaterial()
+  const world = {
+    low, scene: new T.Scene(), dive: { site: sites[2] },
+    sea: { u: {}, rimMaterials, reefMaterial: () => island, mat: () => mat },
+  }
+  const layers = new Strata(world, waterColumn(2))
+  assert.equal(island.defines.SUBMERGED_REEF, 1)
+  assert(!rimMaterials.has(island))
+  layers.bank.updateMatrixWorld()
+  const bounds = new T.Box3().setFromObject(layers.bank.children[0], true)
+  assert(bounds.max.y < -cliffRimDepth)
+  for (const depth of [-.25,.3,7.1,15,30,5,0]) {
+    layers.active(depth)
+    assert.equal(layers.bank.visible, depth>7)
+  }
+}
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(47, 1.46, 0.05, 150)
 const parent = new T.Group()
@@ -193,7 +215,10 @@ for (const low of [true, false]) {
   const pending = []
   const world = {
     low, scene, camera, renderer: undefined, time: 0, dive: { site: sites[31], target: 10 },
-    player: { root: new T.Group(), arms: [{ end: new T.Group() }, { end: new T.Group() }] },
+    player: {
+      root: new T.Group(), suit: { uniforms: { waterY: { value: .04 } } },
+      arms: [0,1].map(() => ({ end: new T.Group(), mid: { pos: new T.Vector3() } })),
+    },
     sea: { u, top: { material: new T.ShaderMaterial({uniforms:{...u}}), position: point }, back: {}, rimMaterials: [] },
   }
   const loader = T.TextureLoader.prototype.load
@@ -253,6 +278,12 @@ for (const low of [true, false]) {
     render(object, eye) {
       if (object === scene && eye !== camera && eye !== horizon.cam) {
         assert.ok(eye.position.y < 0)
+        eye.updateMatrixWorld()
+        for (const p of [[0,0,0],[0,-5,-.49],[0,-11,-.49],[-3.89,-28.74,-.16]]) {
+          const ndc = new T.Vector3(...p).project(eye)
+          assert(Math.max(Math.abs(ndc.x),Math.abs(ndc.y),Math.abs(ndc.z)) < 1,
+            'Setup missed ' + p)
+        }
         assert.equal(viewport.z, 3)
         prepared.push(active)
         if (interrupt && active === horizon.cols) throw Error('test interrupted draw')
@@ -267,7 +298,13 @@ for (const low of [true, false]) {
     assert.equal(material.defines.SITE_SINAI, '0.0')
     assert.equal(material.defines.SITE_OPEN_SKY, true)
   }
+  camera.up.set(0,0,-1)
+  camera.zoom=2
   horizon.primeWater(world)
+  assert.deepEqual(camera.up.toArray(),[0,0,-1])
+  assert.equal(camera.zoom,2)
+  camera.up.set(0,1,0)
+  camera.zoom=1
   assert.equal(prepared.length, 2)
   assert.equal(prepared[0], null)
   assert.equal(prepared[1], horizon.cols)
@@ -287,10 +324,16 @@ for (const low of [true, false]) {
     horizon.render(world)
     assert.equal(world.sea.top.position.y, ceiling, 'split shot moved the underwater ceiling')
   }
+  // Left wrist raised above a submerged elbow, right wrist in the water.
+  world.player.arms[0].end.position.set(.3,.19,-.04)
+  world.player.arms[0].mid.pos.set(.1,-.11,.08)
+  world.player.arms[1].end.position.set(-.16,.02,.01)
   for (let i = 0; i < 60; i++) {
     u.t.value = i / 60
     if (i === 5 || i === 8) pending.shift()()
     render()
+    assert(horizon.uniforms.handL.value.distanceTo(new T.Vector3(.2,0,.02)) < 1e-6)
+    assert(horizon.uniforms.handR.value.distanceTo(new T.Vector3(-.16,-.02,.01)) < 1e-6)
   }
   assert.equal(bakes, 3, 'one reflection per environment change')
   assert.equal(prepared.length, 0, 'normal surface frames should never redraw the preview')

@@ -11,6 +11,7 @@ import { dahabShore } from './reef-light.ts'
 
 import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
+import { drainCount } from './drainage.ts'
 export { displacement as pacificSwell }
 
 // Position of each shoreline in its 4-row panoramic atlas. The four strips
@@ -428,6 +429,8 @@ uniform vec3 pilotAt;
 uniform vec4 wash;
 uniform float beachPhase;
 uniform vec3 handL,handR;
+uniform float draining;
+uniform vec4 drips[${drainCount}];
 uniform vec4 swimming;
 uniform vec4 wakes[${wakeCount}];
 uniform float swimTime;
@@ -460,7 +463,9 @@ vec3 air(vec2 uv,vec3 ray,float range){
 vec2 wake(vec2 spot,vec3 hand){
  vec2 d=spot-hand.xz;
  float r=length(d);
- return d/(r+.018)*(.145*cos(61.*r-9.2*t)*exp(-6.1*r-12.*abs(hand.y)));
+ float sweep=sin(34.*d.x+22.*d.y+3.1*t);
+ float band=cos(68.*r-9.2*t+.67*sweep)+.36*sin(111.*r-13.1*t);
+ return d/(r+.018)*(.194*band*exp(-6.1*r-12.*abs(hand.y)));
 }
 // At water level the critical reflection is nearly horizontal. The
 // submerged part of the colour buffer already holds the float and the
@@ -599,6 +604,19 @@ void main(){
      slope+=r/(span+.02)*pilotAt.z*.018*sin(44.*span-4.3*t)*exp(-3.5*span);
    }
    slope+=(wake(here,handL)+wake(here,handR))*nearFade;
+   if(draining>.5 && a<.93){
+     // A short capillary wave runs out from each impact. Displace
+     // reflected features, without painting a white circle on the sea.
+     for(int i=0;i<${drainCount};i++){
+       vec2 delta=here-drips[i].xy;
+       float r=length(delta), age=drips[i].z;
+       float front=r-.012-age*.42;
+       float energy=drips[i].w*(1.-smoothstep(.04,.38,age));
+       float ripple=energy*exp(-72.*abs(front))*cos(front*245.);
+       slope+=.176*nearFade*ripple*delta/(.004+r);
+       crest+=.085*max(0.,ripple);
+     }
+   }
    if(swimming.z>.002){
      // Shoulder bow wave curls out on each side and decays behind the
      // fins. Travel in metres keeps the ripples in the water on a glide.
@@ -774,7 +792,7 @@ void main(){
  float film=1.-smoothstep(.0008,.0045,contactDepth);
  float ring=1.-smoothstep(.004,.018,contactDepth);
  c*=1.-.26*ring;
- c+=film*(.26+.54*fresnel)*seaGlare;
+ c+=film*(.17+.58*fresnel)*seaGlare*(.76+.24*sin(108.*spot.x+97.*spot.z+5.*t));
  // A foamy edge is part of the water surface. Integrate it over the
  // footprint of a pixel at grazing angles, without a second depth edge.
  if(wash.w>.001 && dist>9. && abs(length(spot.xz)-wash.x)<wash.x*.22+5.){
@@ -811,6 +829,7 @@ void main(){
 // and reflect just the two swimmers, rig and float into a smaller target.
 // Below water the normal scene goes straight to the back buffer.
 export class Horizon {
+  private readonly elbow = V()
   declare onLoad?: () => void
   declare image: T.Texture
   declare outlook: T.Texture
@@ -951,6 +970,8 @@ export class Horizon {
       beachPhase: { value: world.coastline?.userData.phase ?? 0 },
       handL: { value: V() },
       handR: { value: V() },
+      draining: { value: 0 },
+      drips: { value: Array.from({length:drainCount},()=>new T.Vector4(0,0,0,0)) },
       swimming: { value: new T.Vector4() },
       wakes: { value: new Float32Array(wakeCount * 4) },
       swimTime: { value: 0 },
@@ -1043,10 +1064,14 @@ export class Horizon {
   primeWater(world) {
     const { renderer: r, scene, camera } = world
     const eye = camera.clone()
-    // Include the first printed depth flag, even on a narrow phone.
+    // The first-person up vector follows the athlete and can roll the
+    // warm-up frustum away from the line. Use the same upright, downward
+    // view for every camera. Include the tags and deep cenote bank.
     const origin = world.player.root.position
     eye.position.set(origin.x, -.65, origin.z + 3.6)
-    eye.lookAt(origin.x, -1, origin.z)
+    eye.up.set(0, 1, 0)
+    eye.zoom = 1
+    eye.lookAt(origin.x, -3.4, origin.z)
     eye.fov = 116
     eye.aspect = 1.4
     eye.updateProjectionMatrix()
@@ -1141,8 +1166,21 @@ export class Horizon {
     u.escortNear.value = nearby(escort)
     const pilot = world.deepSafety?.diver
     if (pilot) u.pilotAt.value.set(pilot.root.position.x,pilot.root.position.z,nearby(pilot))
-    player.arms[0].end.getWorldPosition(u.handL.value)
-    player.arms[1].end.getWorldPosition(u.handR.value)
+    u.draining.value = u.drips.value.some((ring:T.Vector4)=>ring.w>0) ? 1 : 0
+    const water = player.suit.uniforms.waterY.value
+    for (let i=0; i<2; i++) {
+      const arm = player.arms[i]
+      const hand = i ? u.handR.value : u.handL.value
+      arm.end.getWorldPosition(hand)
+      // A raised hand leaves the forearm cutting the surface. Follow
+      // the submerged section on the way up and back down.
+      if (hand.y>water) {
+        const elbow = this.elbow.copy(arm.mid.pos).applyMatrix4(player.root.matrixWorld)
+        const crossing = (hand.y-water)/Math.max(.001,hand.y-elbow.y)
+        hand.lerp(elbow,Math.min(1,crossing)*T.MathUtils.smoothstep(hand.y-water,0,.04))
+      }
+      hand.y -= water
+    }
     if (world.impact) u.contact.value.copy(world.impact)
     // During a split-level shot the submerged part of the dome still
     // needs a water ceiling. Otherwise the whole float and the safety

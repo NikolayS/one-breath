@@ -46,6 +46,12 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
     if (system === 'AIDA') {
       assert(poseAt(1.75).finish.blink > .96)
       assert(poseAt(1.22).finish.blink === 0)
+      const lift=poseAt(1.99).finish, lower=poseAt(2.26).finish, sign=poseAt(2.91).finish
+      assert(lift.eyes<-.75 && lift.eyeDrop<0 && lift.squint>.4)
+      assert(lower.eyeDrop>.32 && lower.eyes<-.3)
+      const noSign=resurface(d,2.91,1.02,Infinity,0)
+      assert(sign.eyes>.15 && sign.breathing<noSign.breathing*.5)
+      assert.deepEqual(poseAt(1.99).finish,lift)
     }
     assert(poseAt(movie.end - movie.finish).finish.acknowledged >= 1)
     assert.deepEqual(poseAt(.51).finish, first.finish)

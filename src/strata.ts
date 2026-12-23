@@ -37,6 +37,10 @@ function island({ scene, sea, low }, cloud) {
   }
   shape.computeVertexNormals()
   const mat = sea.reefMaterial()
+  // This mound lies under 28 m of water. It cannot blend with the
+  // shoreline, even at its highest point.
+  mat.defines.SUBMERGED_REEF = 1
+  sea.rimMaterials?.delete(mat)
   mat.fragmentShader = mat.fragmentShader
     .replace(
       'vec3 paint=mix(vec3(.49,.89,.91),tint,.25);',
@@ -93,12 +97,14 @@ void main(){
  float mid=cloud+.5*layers.z;
  float endZ=start+delta*dist;
  float edge=start<mid?cloud:cloud+layers.z;
- float crossing=(edge-start)/(abs(delta)>.001?delta:.001);
- // Blend into the near field as the eye enters the cloud. A single
- // intersection with a plane streaks badly at grazing angles.
+ // At grazing angles, crossing distance used to jump from zero to
+ // 14 m in one pixel. Sample the local volume on both sides of the
+ // horizon, then approach the sheet only for rays that reach it.
+ float crossing=(edge-start)*delta/max(delta*delta,.0004);
  float boundary=abs(start-mid)-.5*layers.z;
- float contact=mix(min(dist*.46,3.6),clamp(crossing,0.,min(dist,14.)),
-                   smoothstep(-.45,.58,boundary));
+ float approach=smoothstep(0.,.105,abs(delta))*smoothstep(-.12,.6,boundary);
+ float contact=mix(min(dist,2.6),clamp(crossing,0.,min(dist,14.)),
+                   approach);
  vec2 flow=vec2(.027,-.013)*t;
  vec2 p=eye.xz+dir.xz*contact;
  // Sample vertical as well as horizontal structure around the lens.
@@ -117,16 +123,24 @@ void main(){
  float nearT=max(0.,midDist-halfSpan);
  float farT=min(min(dist,26.),midDist+halfSpan);
  float travel=0.;
- float stepLen=max(0.,farT-nearT)/9.;
- if (stepLen>.0) {
+ float reachLimit=mix(16.,24.,smoothstep(-.57,.57,start-mid));
+ if (farT>nearT) {
+   // Concentrate the same nine samples near the eye. A uniform
+   // 26 m march could skip the whole foreground when the ray missed
+   // the bank, leaving a bright island-shaped cutout in the fog.
+   float previous=nearT;
    for(int i=0;i<9;i++){
-     float path=nearT+(float(i)+.5)*stepLen;
+     float part=(float(i)+1.)/9.;
+     float nextT=mix(nearT,farT,part*part);
+     float stepLen=nextT-previous;
+     float path=.5*(previous+nextT);
+     previous=nextT;
      vec2 uv=eye.xz+dir.xz*path+vec2(.37,-.63)*(start+delta*path-mid);
      float patchiness=.58*noise(uv*.73+flow)+.29*noise(uv*1.89-flow*.66)+.13*noise(uv*5.7+flow);
      float level=start+path*delta;
      float fall=abs(level-mid+.93*(patchiness-.5)+.28*(eddy-.5));
      float amount=1.-smoothstep(.15*layers.z,.66*layers.z,fall);
-     float haze=1.-smoothstep(3.,start<mid?16.:24.,path);
+     float haze=1.-smoothstep(3.,reachLimit,path);
      travel+=stepLen*amount*(.41+1.2*patchiness)*haze*haze;
    }
  }
@@ -165,12 +179,15 @@ void main(){
  float fill=cameraFollow*shade*(1.-smoothstep(4.7,9.5,dist))*(.57+.58*cone);
  c*=mix(vec3(1.),vec3(.48,.59,.64),below);
  c+=fill*(vec3(.019,.039,.049)+c*1.17)*(1.-.82*dusk);
- c=mix(c,fog,cover*reach);
- c+=vec3(.021,.047,.043)*fringe*(.55+.45*ripple)*(1.-.8*dusk);
  // Very little downwelling daylight reaches below the sulfur layer.
  c+=vec3(.016,.053,.051)*shade*max(.0,dir.y);
  c+=vec3(.011,.044,.041)*cameraFollow*shade*cone*(1.-exp(-dist*.35));
+ // Attenuate light from the solid surface before mixing in the
+ // foreground cloud. The distance to an occluded branch must not
+ // change the brightness of water in front of it.
  c*=1.-.68*shade*smoothstep(7.,22.,dist);
+ c=mix(c,fog*(1.-.68*shade*smoothstep(7.,22.,contact)),cover*reach);
+ c+=vec3(.021,.047,.043)*fringe*(.55+.45*ripple)*(1.-.8*dusk);
  gl_FragColor=vec4(c,1.);
 }`
 export class Strata {

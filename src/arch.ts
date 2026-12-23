@@ -383,6 +383,9 @@ function colonies(low, anchor, material) {
     const mesh = new T.InstancedMesh(colonyGeometry(detail), material, data.length / 16)
     mesh.instanceMatrix.array.set(data)
     mesh.name = name
+    // Only fine growth on the deep Arch gets a distance limit.
+    // The upper Saddle, continuous rock and skylit rim stay visible.
+    mesh.userData.detailRange = name === 'Small colonies' ? 34 : 52
     return mesh
   }
   const result = [field('Encrusted reef', large, low ? 0 : 1)]
@@ -452,6 +455,7 @@ function fringe(low, anchor, material) {
     result.setMatrixAt(i, ob.matrix)
   }
   result.name = 'Rim hydroids'
+  result.userData.detailRange = 26
   return result
 }
 
@@ -778,7 +782,9 @@ export function archReef(w, angle = 0) {
   })
   reef.add(...colonies(low, anchor, crust))
   reef.add(fringe(low, anchor, gorgonian))
-  mesh(reef, fans(low, anchor), gorgonian).name = 'Sea fans'
+  const lace = mesh(reef, fans(low, anchor), gorgonian)
+  lace.name = 'Sea fans'
+  lace.userData.detailRange = 34
   const crest = mesh(reef, splitRim(surfaces, archRimDepth), rim)
   crest.name = 'Refracting rim'
   crest.renderOrder = 5

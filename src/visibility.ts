@@ -70,12 +70,13 @@ function objects(mesh, margin) {
   const last = new Int32Array(count).fill(-1)
   mesh.frustumCulled = false
   attr.setUsage(DynamicDrawUsage)
-  return (f, reflection) => {
+  return (f, reflection, range?: Sphere) => {
     let n = 0,
       first = count,
       lastChange = -1
     for (let i = 0; i < count; i++) {
       const sphere = volumes[i]
+      if (range && !range.intersectsSphere(sphere)) continue
       if (!f.intersectsSphere(sphere) && !reflection?.intersectsSphere(sphere)) continue
       if (last[n] !== i) {
         last[n] = i
@@ -112,13 +113,14 @@ function patches(mesh, margin) {
     box.expandByScalar(margin)
   }
   attr.setUsage(DynamicDrawUsage)
-  return (f, reflection) => {
+  return (f, reflection, range?: Sphere) => {
     let n = 0,
       cursor = 0,
       start = source.length,
       end = 0
     for (let i = 0; i < count; i++) {
       const box = boxes[i]
+      if (range && !range.intersectsBox(box)) continue
       if (!f.intersectsBox(box) && !reflection?.intersectsBox(box)) continue
       const from = i * size,
         len = Math.min(size, source.length - from)
@@ -160,6 +162,7 @@ export function sceneryView(scene) {
   const view = new Matrix4(),
     local = new Matrix4()
   const flip = new Matrix4().makeScale(1, -1, 1)
+  const range = new Sphere()
   const f = new Frustum(),
     reflected = new Frustum()
   return (camera, mirror = false, dryLens = false) => {
@@ -180,7 +183,16 @@ export function sceneryView(scene) {
         const m = mesh.matrixWorld.elements
         f.planes[4].setComponents(m[1], m[5], m[9], m[13] + 3.8).normalize()
       }
-      update(f, both ? reflected : null)
+      // Test whole clumps and contiguous patches, including their
+      // margins. Use the eye rather than diver depth so a free camera,
+      // photo zoom and a replay seek all restore the correct detail.
+      const limit = !both && mesh.userData.detailRange
+      if (limit) {
+        range.center.setFromMatrixPosition(camera.matrixWorld)
+        range.radius = limit * Math.max(1, camera.zoom)
+        range.applyMatrix4(local.copy(mesh.matrixWorld).invert())
+      }
+      update(f, both ? reflected : null, limit ? range : null)
     }
   }
 }

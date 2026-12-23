@@ -5,6 +5,7 @@ import { ArchSwim, ArchView, archFov, confine, discoverArch } from '../src/arch-
 import { archReef, archRimDepth, archSpan, section } from '../src/arch.ts'
 import { randGen, V } from '../src/ocean.ts'
 import { cameraScene } from './camera-scene.ts'
+import { sceneryView } from '../src/visibility.ts'
 import { ascentDemo, timeline } from '../src/film.ts'
 import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
@@ -349,6 +350,25 @@ for (const low of [false, true]) {
       samples++
     }
   }
+  // Dive, rewind and zoom through the detail limits. The waterline
+  // view should skip the tiny branches deep inside the opening.
+  const draw = sceneryView(scene)
+  const eye = new T.PerspectiveCamera(80, .75, .02, 150)
+  function detail(depth: number, zoom = 1) {
+    eye.position.set(0,-depth,0)
+    eye.lookAt(0,-60,-14)
+    eye.zoom = zoom
+    eye.updateProjectionMatrix()
+    draw(eye)
+    return [fringe.count, fan.geometry.drawRange.count, ...colonies.map(m => m.count)]
+  }
+  const entry = detail(1)
+  assert.deepEqual(entry.slice(0,2), [0,0])
+  const close = detail(53)
+  assert(close.every(n => n > 0))
+  assert.deepEqual(detail(1), entry)
+  assert(detail(1,2)[1] > 0)
+  assert.deepEqual(detail(53), close)
 }
 console.log(
   'Arch passed · ' +

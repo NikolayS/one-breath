@@ -17,6 +17,7 @@ suite([
   'rise',
   'emergence',
   'finish',
+  'drainage',
   'pulls',
   'rest',
   'snorkel',

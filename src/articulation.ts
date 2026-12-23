@@ -435,6 +435,7 @@ function upperBody(body, p) {
   body.suit.uniforms.relief.value = p.finish?.release ?? smooth((p.voice - 0.62) / 0.44)
   body.suit.uniforms.expression.value.set(p.finish?.blink ?? 0, p.finish?.eyes ?? 0,
     p.finish?.strain ?? 0, p.finish?.drainage ?? 0)
+  body.suit.uniforms.focus.value.set(p.finish?.eyeDrop ?? 0, p.finish?.squint ?? 0)
 }
 
 // Split the breaststroke into outsweep, pull, folded recovery and a long
@@ -1129,7 +1130,16 @@ function arms(body, arm, p, correction = null, pass = 0) {
       target.x += s * w * (stone ? .18 : .066) * arc
       if (!stone) target.y += w * .062 * arc
       target.z += mix(.153, stone ? -.16 : -.076, w) * arc
-    } else if (!nearLine) target.z += (clipGrip ? .097 : .153) * sin(PI * pinch)
+    } else if (clipGrip) target.z += .097 * sin(PI * pinch)
+    else if (!nearLine) {
+      // Fold the arm down beside the temple before coming in under
+      // the lenses. A direct path from streamline puts the entire
+      // palm over both eyes on approach and again on release.
+      const arc = sin(PI * pinch * pinch)
+      target.x += s * .183 * arc
+      target.y -= .043 * arc
+      target.z += .092 * sin(PI * pinch)
+    }
     if (nearLine) {
       target.x += s * .032 * sin(PI * pinch)
       target.z -= .078 * sin(PI * pinch) * high

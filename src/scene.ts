@@ -443,7 +443,7 @@ export class DiveScene {
   declare horizon: Horizon
   declare opening: boolean
   declare bubbles: (d: Dive) => void
-  declare spray: (d: Dive, depart: number, surface: boolean) => void
+  declare spray: ReturnType<typeof surfaceSpray>
   declare w: number
   declare h: number
   declare arrivalTime: number
@@ -1193,7 +1193,12 @@ export class DiveScene {
     } else if (first) {
       const dir = V(0, 1, 0).applyQuaternion(root.quaternion)
       const ahead = V(0, 0, 1).applyQuaternion(root.quaternion)
-      cam.position.copy(body.head.localToWorld(V(0, 0.096, 0.155)))
+      // At the nose pocket the view through the other lens dominates.
+      // Move to its optical centre before the fingers close so the
+      // near plane cannot slice through the palm between the eyes.
+      const clearEye = smooth((pose.eq-.28)/.54)
+      const offset = -(pose.pinchSide || 1)*.027*clearEye
+      cam.position.copy(body.head.localToWorld(V(offset, .096+.008*clearEye, .155+.033*clearEye)))
       cam.up.copy(ahead).negate()
       const focus = cam.position
         .clone()
@@ -1225,8 +1230,18 @@ export class DiveScene {
       // Preserve peripheral vision as the hands come up, especially
       // with the narrow horizontal field on phones held upright.
       const narrow = smooth((1.28 - aspect) / .82)
-      const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air)
       const sign = pose.signal * (1 - pose.handRelease)
+      // The mask moves up and out to the diver's right. Follow part
+      // of the arc with the eyes, then let the opposite hand enter
+      // the frame. Avoid chasing it all the way down to the water.
+      // When the player queues both signals at once, two simultaneous
+      // smoothsteps can double the peak pan speed. Use a nearly steady
+      // return with short acceleration and braking intervals instead.
+      const pan = clamp((pose.remove-.844)/.45)
+      const back = pan<.15 ? pan*pan/.255 : pan>.85 ? 1-(1-pan)**2/.255 : (pan-.075)/.85
+      const peel = surface && !pool ? smooth((pose.remove-.34)/.44)*(1-back) : 0
+      const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air) +
+        (pool ? 0 : 10*peel + 6*(1-narrow)*sign)
       if (cam.fov !== fov) {
         cam.fov = fov
         cam.updateProjectionMatrix()
@@ -1234,8 +1249,10 @@ export class DiveScene {
       if (!pool && up && air > 0) {
         // Lift straight from the resting view to the horizon.
         const swim = cam.quaternion.clone()
-        const yaw = root.rotation.y + pose.glance + mix(-.25, .59, sign) * narrow
-        aimPitch(cam, yaw, -.11 - .05 * narrow - .35 * (pose.finish?.nod || 0))
+        const yaw = root.rotation.y + pose.glance + mix(-.25*narrow,.22+.37*narrow,sign)
+          - (.49+.135*narrow)*peel
+        const follow = .20*peel*(1-smooth((pose.remove-.95)/.21))
+        aimPitch(cam, yaw, -.11 - .05*narrow + follow + .045*(1-narrow)*sign - .35*(pose.finish?.nod || 0))
         cam.quaternion.slerp(swim, 1 - air)
       } else if (air > 0 || (!pool && !up && depart < 1.94)) {
         const swim = cam.quaternion.clone()
@@ -1458,7 +1475,7 @@ export class DiveScene {
     this.particles.visible = this.state.motion && cam.position.y < 0
     if (this.eyeShare) this.eyeShare.value = first && !d.drift && this.particles.visible ? (this.low ? .52 : .26) : 0
     this.bubbles(d)
-    this.spray(d, depart, surface)
+    this.spray(d, depart, surface, pose.remove)
     const splitView = this.horizon.expose(this)
     if (this.coastline) this.coastline.visible = splitView
     if (this.bank) this.bank.visible = splitView || !!(first && d.drift && d.drift.bankDistance < 8)
@@ -1472,8 +1489,11 @@ export class DiveScene {
         guard.root.visible = this.escortView.intersectsSphere(this.escortBounds)
       }
     }
+    // Update deep scenery even on split frames. Otherwise Angelita's
+    // submerged island can pop into the view from a dry camera.
+    const layered = this.strata?.active(-cam.position.y)
     if (splitView) this.horizon.render(this)
-    else if(this.strata?.active(-cam.position.y))this.strata.render(this)
+    else if (layered) this.strata.render(this)
     else this.renderer.render(this.scene, cam)
     if (this.opening) {
       const {loaded, offshore, forest} = this.horizon.texture

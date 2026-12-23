@@ -90,6 +90,7 @@ uniform sampler2D portrait;
 uniform float hasPortrait;
 uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
 uniform vec4 expression;
+uniform vec2 focus;
 float edge(float v,float w){
   float aa=max(.00012,fwidth(v));
   return 1.-smoothstep(w-aa,w+aa,abs(v));
@@ -169,6 +170,22 @@ void main(){
     // band over the knuckles breaks up the uniform colour of the palm.
     float flush=exp(-abs(cuff-.105)*63.)+.64*smoothstep(.157,.187,cuff);
     flesh*=vec3(.93,.96,.98)+grain*1.72+vec3(.056,-.048,-.052)*flush;
+    // Bind-space palm axes run from the wrist towards the middle
+    // finger and across to the thumb. Folds follow the underlying skin.
+    vec3 palm=vec3(x,y,z)-vec3(.51543,.15066,.22695);
+    float u=dot(palm,vec3(-.5065,.5785,.6394));
+    float h=dot(palm,vec3(.428,-.475,.769));
+    float inner=smoothstep(.002,.014,dot(palm,vec3(-.749,-.663,.007)));
+    float pad=smoothstep(.017,.042,h)*(1.-smoothstep(.103,.119,h));
+    float thenar=u-.004-9.*(h-.041)*(h-.041)+.14*(h-.052);
+    float crossFold=h-.073-.20*u+.0009*sin(168.*u);
+    float distal=h-.092-.13*u+5.*u*u;
+    float crease=.25*edge(thenar,.00093)+.18*edge(crossFold,.00103)
+      +.16*edge(distal,.00081)*(1.-smoothstep(.004,.023,u));
+    float heel=.17*edge(h-.011+.092*u,.0012);
+    float foldShade=.26+.29*(1.-smoothstep(.013,.044,abs(u)));
+    flesh*=1.-inner*(pad*crease+heel)*foldShade;
+    flesh+=inner*pad*vec3(.054,.018,.021)*(.45+.55*sin(95.*u+.8));
   }
   float eye=0.;
   float coveredLid=0.;
@@ -190,7 +207,7 @@ void main(){
     float width=.026-.009*max(.0,rounded)-.002*rounded;
     float slit=1.-smoothstep(.48,1.,x/width);
     float line=y-.6698+corners+.0004*sin(local.x*130.);
-    float cavity=.00036+.0032*mouth*slit;
+    float cavity=.00026+.0043*mouth*slit;
     float inside=edge(line,cavity)*slit;
     float lowerLip=edge(line+cavity+.0014,.00063)*slit;
     flesh+=vec3(.12,.068,.063)*lowerLip*(.5+.5*sin(390.*local.x));
@@ -202,8 +219,9 @@ void main(){
     float eyex=(x-.0315)/.0157;
     float lid=pow(max(0.,1.-eyex*eyex),.72);
     float eyey=y-.737+.0015*pow(min(abs(eyex),1.),2.);
-    float top=(.00465-.00082*relief-.00076*strain-.0087*blink)*lid;
-    float bottom=(-.00369+.00044*relief+.00056*blink)*lid;
+    float narrow=focus.y*(.84+.12*sign(local.x));
+    float top=(.00412-.00082*relief-.00076*strain-.0087*blink-.00185*narrow-.00064*focus.x)*lid;
+    float bottom=(-.00346+.00044*relief+.00056*blink+.00094*narrow)*lid;
     float eyelid=1.-smoothstep(.94,1.11,abs(eyex));
     float zone=(1.-smoothstep(.91,1.22,abs(eyex)))*(1.-smoothstep(.006,.011,abs(eyey)));
     coveredLid=zone*blink;
@@ -226,8 +244,8 @@ void main(){
     flesh+=vec3(.19,.166,.14)*edge(eyey-bottom+.00064,.00042)*lid*(1.-blink);
     float beat=fract(.182*t+.11*sin(.53*t)+.3*rescue);
     float gaze=(smoothstep(.28,.306,beat)-smoothstep(.49,.518,beat))*.0018;
-    float aim=(.0004*sin(1.44*t)-gaze+.00035+.0022*expression.y)*sign(local.x);
-    vec2 iris=vec2(x-.0315-aim,eyey-.00071+.00042*cos(t*1.38));
+    float aim=(.0004*sin(1.44*t)-gaze*(1.-expression.w)+.00035+.0031*expression.y)*sign(local.x);
+    vec2 iris=vec2(x-.0315-aim,eyey-.00044+.00042*cos(t*1.38)+.0023*focus.x);
     float radius=length(iris);
     vec3 sclera=vec3(.81,.793,.767)*(.93-.38*abs(eyex));
     vec3 brown=vec3(.36,.195,.088)*(.77+.39*hash(floor(iris*2480.)));
@@ -310,11 +328,19 @@ void main(){
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));
     float key=max(0.,dot(n,sun)+.1*skin);
-    vec3 fill=vec3(.58,.64,.71)+.17*n.y;
-    vec3 warm=paint*(fill+vec3(.732,.603,.48)*key+vec3(.055,.16,.16)*max(0.,-n.y));
+    // Daylight scattered back by the water reaches the shadow side
+    // of a raised wrist and the underside of the chin. Use the site's
+    // tint and the live caustics already sampled for the wet suit.
+    float height=max(0.,P.y-waterY);
+    float underside=clamp(.35-.73*n.y,.0,1.);
+    float surfaceFill=underside*(1.-.76*key)/(1.+3.*height);
+    vec3 bounce=(vec3(.084,.113,.144)+tint*vec3(.27,.30,.34))*(.56+.83*flash);
+    vec3 fill=vec3(.52,.57,.63)+.18*n.y;
+    vec3 warm=paint*(fill+vec3(.752,.646,.56)*key+bounce*surfaceFill);
+    warm+=bounce*surfaceFill*(.12+.14*kit+.07*hand);
     float flashSky=smoothstep(-.1,.93,ref.y);
     warm*=1.-aperture*(.32*masked*exp(-max(.0,.693-y)*186.)*(1.-smoothstep(.016,.031,x))*(1.-smoothstep(.7,.708,y)));
-    warm+=flesh*aperture*(.075+.11*max(0.,-n.y));
+    warm+=flesh*aperture*(.046+.113*max(0.,-n.y)+.115*isPool*(1.-key));
     vec3 specular=vec3(.62,.8,1.)*(flashSky*.27+fres*.61+horizon*.12)*polish;
     specular+=vec3(1.,.93,.84)*pow(max(dot(ref,sun),0.),87.)*.76*polish;
     // Droplets stay attached to the moving suit and hood. Their highlights
@@ -347,12 +373,20 @@ void main(){
     }
     float weave=hash(floor(organic*914.));
     specular*=1.-kit*(.30+.16*weave)-skin*(.24+.26*weave+.36*coveredLid);
+    // The thin film of water catches a broken highlight on cheekbones
+    // and knuckles, leaving the blinking eyelids matte.
+    float wetSkin=skin*(1.-max(eye,coveredLid));
+    float glint=pow(max(dot(ref,sun),0.),48.);
+    specular+=vec3(.86,.94,1.)*wetSkin*(.16+.84*weave)*(.32*glint+.09*flashSky+.12*fres);
+    specular+=tint*(.15+.09*flash)*fres*underside*(1.-eye);
     warm+=vec3(.036,.012,.006)*skin*(1.-front)*(1.-key);
     vec3 top=(warm+specular)*occlusion*(1.-dusk*.5);
     float line=P.y-waterY;
     top*=1.-kit*.32*(1.-smoothstep(.006,.065,abs(line)));
-    float meniscus=abs(line-.005-.0018*sin(63.*P.x+46.*P.z+5.*t));
-    top+=kit*vec3(.24,.37,.42)*(.3+.7*fres)*(1.-smoothstep(.0005,.003+fwidth(line),meniscus));
+    float wavelet=sin(63.*P.x+46.*P.z+5.*t)+.55*sin(111.*P.z-64.*P.x-8.2*t);
+    float meniscus=abs(line-.004-.0038*wavelet);
+    float wetEdge=1.-smoothstep(.0004,.0028+fwidth(line),meniscus);
+    top+=kit*vec3(.24,.37,.42)*(.31+.69*fres)*wetEdge*(.64+.34*wavelet);
     surf=mix(surf,top,smoothstep(-.024,.009,line));
   }
   surf=mix(surf,(globe+vec3(.82,.95,1.)*catchLight)*(1.-.64*dusk),eye*.94);
@@ -579,6 +613,7 @@ export class Suit {
       cheek: { value: 0 },
       relief: { value: 0 },
       expression: { value: new T.Vector4() },
+      focus: { value: new T.Vector2() },
       mouth: { value: 0 },
       rounded: { value: 0 },
       masked: { value: 1 },
