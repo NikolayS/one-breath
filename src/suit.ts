@@ -94,7 +94,23 @@ void main(){
     p.y+=lips*(mouth*.0011*sign(local.y-.67)+corner*(relief-.48*rounded)*(.0029-.066*local.x));
   }
   float lift=position.x<0.?reach.x:reach.y;
-  P=(modelMatrix*vec4(rotateBy(p,r)+t+lift*rotateBy(correction,torsoQ),1.)).xyz;
+  vec3 posed=rotateBy(p,r)+t+lift*rotateBy(correction,torsoQ);
+  if(detail.g>.2 && sleeve>-.1){
+    // Project each wrist into the other hand's bind space. The palm
+    // casts a small contact shadow on the fingers beneath it as the
+    // hands stack. Use the existing joint palette and occlusion channel.
+    int other=position.x<0.?${joints.findIndex(([name])=>name==='LeftHand')}:${joints.findIndex(([name])=>name==='RightHand')};
+    vec4 rot=realQ[other], dual=dualQ[other];
+    vec3 offset=2.*(rot.w*dual.xyz-dual.w*rot.xyz+cross(rot.xyz,dual.xyz));
+    vec3 palm=rotateBy(posed-offset,vec4(-rot.xyz,rot.w));
+    palm.x*=-sign(position.x);
+    palm-=vec3(.51543,.15066,.22695);
+    vec3 uvw=vec3(dot(palm,vec3(-.5065,.5785,.6394)),
+                  dot(palm,vec3(.428,-.475,.769))-.068,
+                  dot(palm,vec3(-.749,-.663,.007)))/vec3(.069,.123,.058);
+    fabric.x*=.45+.55*smoothstep(.19,1.55,dot(uvw,uvw));
+  }
+  P=(modelMatrix*vec4(posed,1.)).xyz;
   N=mat3(modelMatrix)*(rotateBy(normal,r)+lift*rotateBy(normalFix,torsoQ));
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
@@ -358,7 +374,12 @@ void main(){
       surf+=power*(sunBand-.29)*(paint*.61+env*(.065+.12*polish));
     }
     float rolloff=pow(1.-front,3.45)*smoothstep(-.33,.72,n.y);
-    float transmission=(1.-.64*fade)*(1.-.78*dusk);
+    // Direct light returns gradually as the lens clears the float.
+    // Near the eyes the bright sky reflection leaves the sleeves
+    // first. The much longer camera path in a broadcast stays blue.
+    float housing=smoothstep(.0,.22,-cameraPosition.y);
+    float closeArm=arm*firstPerson*occlusion;
+    float transmission=(1.-.64*fade)*(1.-.78*dusk)*(1.-.81*(1.-housing)*firstPerson);
     vec3 rim=mix(env,vec3(.63,1.,.94),kelpForest*.43);
     float shoulderLight=sky*(.42+.58*front);
     surf+=transmission*occlusion*kit*(
@@ -387,6 +408,8 @@ void main(){
     float sheen=pow(max(.0,1.-abs(ref.y-.54)),3.);
     surf+=rim*occlusion*kit*polish*transmission*(1.-isPool)*
       (.17*sheen+.11*(1.-front)*(.49+.51*sky));
+    surf*=1.-closeArm*(kit*(.26+.13*sky)+skin*.08)*(1.-deepFill);
+    surf*=mix(vec3(1.),vec3(.918,.951,.97),hand*firstPerson*housing*(1.-deepFill));
   }
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));

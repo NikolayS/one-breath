@@ -4,6 +4,20 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · From the wrist to the rope
+
+Three moments from the same 80 m Dahab replay. Select a frame to open the first-person view at that instant.
+
+| Waterline · 0.43 s | Streamline · 1.14 s | Torch · 64 s |
+| --- | --- | --- |
+| [![Water passing over the lens](screenshots/lens-entry.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1) | [![Hands meeting above the hood](screenshots/palm-stack.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=1.14&view=first&pause=1) | [![Braid in the torch beam](screenshots/rope-light.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=64&view=first&pause=1) |
+
+The surface film now refracts the scene on both sides of the waterline. Light returns gradually to the dark sleeve. At depth, a softer highlight preserves the weave of the lit rope. A blind comparison of three waterlines favored the narrower reflection. There is still some blur below the cuff, and the bright streaks on the Saddle need a separate pass.
+
+The bases of the thumbs used to overlap by about 14 mm during entry. The wrists now leave room for both palms, and one hand shades the other as they meet. [The hand check](qa/eyes.ts) samples the actual skin at nine points in each of the CWT and CWTB replays. At 1.14 s the closest sampled vertices are about 3.5 mm apart. These samples can catch a regression in a familiar pose. They cannot rule out every intersection between frames.
+
+Checks used muted headless Chromium at 390 × 764 on Balanced and 1280 × 720 on High, with additional portrait entries at Dean’s Blue Hole and Angelita. The separate Dahab entry benchmark at 334 × 564 showed no clear speed change. The two runs of `81db929` peaked at 251 and 229 ms, and the two new runs at 233 and 235 ms. All four peaked at 0.47 s with 53 draws and no new shader programs. These were software rendering runs with readback during the Bun tests. The first fully submerged frame remains a performance target.
+
 ## 23 December · The first half-second underwater
 
 [Enter the Blue Hole in first person](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The cuff sweeps past the lens just before the view opens over the Saddle. In a controlled test the slow frame at 0.57 s disappeared when I held the cuff in the draw list. The game now draws the wrist gear before the suit, keeping the suit and fins together as the hand leaves the picture.

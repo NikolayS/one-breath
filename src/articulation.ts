@@ -480,7 +480,10 @@ function stroke(arm, p) {
     up,
   } = p
   const resting = V(s * 0.216, -0.043, 0.128)
-  const high = V(s * 0.021, 1.14, 0.103 + s * (p.frog ? .033 : .023))
+  // Offset each wrist by half the thickness of the stacked palms.
+  // The thumbs meet first as the hands close over the crown.
+  const stack = p.frog ? .033 : mono || style === 'bi' ? .026 : .023
+  const high = V(s * 0.021, 1.14, 0.103 + s * stack)
   // Let the streamline follow the sideways glance. This keeps the
   // forearms either side of the hood when the bifin diver sights the line.
   if (style === 'bi') high.x -= .058 * p.lineSight + .012 * p.checkTag
@@ -743,7 +746,7 @@ function stroke(arm, p) {
     // Hands enter ahead of the crown. One palm slips off the float
     // slightly later, then both lengthen into the vertical streamline.
     const extend = p.duck.release * (1 - p.duck.kick) * p.duck.blend
-    hand.lerp(V(s * (0.044 + 0.157 * (1 - p.duck.release)), 1.115, 0.164 + s * 0.016), extend)
+    hand.lerp(V(s * (0.044 + 0.157 * (1 - p.duck.release)), 1.115, 0.164 + s * (pull ? .016 : .024)), extend)
     if (pull && s > 0) {
       // The trailing arm sweeps around the shoulder on entry. A straight
       // path from overhead to the thigh folds the elbow back on itself.
