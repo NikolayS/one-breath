@@ -206,6 +206,7 @@ for (const low of [true, false]) {
     const bay = {
       ...world, scene: new T.Scene(), dive: { site: sites[1], target: 68 },
       sea: { u, top: { material: new T.ShaderMaterial(), position: point }, rimMaterials: [],
+        mat: () => new T.MeshBasicMaterial(),
         reefMaterial: () => new T.ShaderMaterial({ side: T.DoubleSide }) },
     }
     const skyline = new Horizon(bay)

@@ -130,9 +130,14 @@ for (const buoyModel of [0, 2, 3, 4]) for (const code of ['CWTB', 'NLT']) {
   const palmGap = probePalm(world)
   const tubeGap = tubeClearance(perks)
   function clearOfTube() {
-    for (const p of path) {
-      const gap = tubeGap(world.buoy.worldToLocal(vector.copy(p)))
-      assert(gap > .0037, code + ' cable clips tube ' + buoyModel + ' at ' + world.time)
+    // A straight segment can pass inside the curved cover even if both
+    // of its end rings clear the fabric. Include the cable radius.
+    for (let i = 1; i < path.length; i++) {
+      for (let j = i === 1 ? 0 : 1; j <= 6; j++) {
+        vector.lerpVectors(path[i - 1], path[i], j / 6)
+        const gap = tubeGap(world.buoy.worldToLocal(vector))
+        assert(gap > .0037, code + ' cable clips tube ' + buoyModel + ' at ' + world.time)
+      }
     }
   }
   // Read the path in world space before the triangle test moves the

@@ -4,7 +4,7 @@ const ritter = 'https://archiv.ub.uni-heidelberg.de/volltextserver/27813/1/Ritte
 const habitat = 'https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scripps-Coastal-Matlahuayl'
 const y40 = 'https://www.y-40.com/en/y-40-studios-about/'
 export const pierViz = 'https://coollab.ucsd.edu/pierviz/'
-export const studies = {
+export const studies: Record<number, [string, string, string][]> = {
   0: [
     ['From sand to limestone',
       'The opening measures about 45 by 55 m. A much narrower oval forms between 10 and 15 m. The game uses these dimensions to place the slope, rocky ledges and thin streams of falling sand.',
@@ -95,3 +95,60 @@ export const studies = {
       'https://www.youtube.com/watch?v=meQEvu1NZcA&t=65s'],
   ],
 }
+
+// Regional field guides inform the shape and behaviour of a school.
+// The site profile remains the reference for the location itself.
+const grunt = 'https://www.nps.gov/viis/learn/kidsyouth/french_grunts.htm'
+const anthias = 'https://divernet.com/photography/be-the-champ-anthias/'
+const fusilier = 'https://australian.museum/learn/animals/fishes/yellow-and-blueback-fusilier-caesio-teres-seale-1906/'
+const salema = 'https://www.institut-paul-ricard.org/?especes_aquarium=salema&lang=en'
+const cenotes = 'https://www.scielo.org.mx/j/rmbiodiv/a/fQbfkczncrdgmn9c77nqGDb/?lang=en'
+const pelagic = 'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bar-jack/'
+const tang = 'https://www.waikikiaquarium.org/experience/animal-guide/fishes/surgeonfishes/yellow-tang/'
+const sightings: Record<number,[string,string,string]> = {
+  0: ['A crescent of sand', 'The shoreline curves between low limestone points. Watch the wash at the base of the outcrops and the bright sand falling into the blue bowl below.', 'https://www.deansbluehole.com/'],
+  1: ['A visitor to the Saddle', 'Underwater photographs from this site include a hawksbill turtle. In the game one crosses near the upper reef. Look for the narrow beak and patterned shell.', 'https://www.underwaterphotography.com/dive-sites/Dive-Site.aspx?ID=1549'],
+  2: ['Stay in the light', 'Fish communities vary considerably between Yucatán cenotes. Here the game keeps a few tiny silver fish near the roots, far above the cloud.', cenotes],
+  3: ['Gold stripes', 'French grunts on Caribbean reefs inspired the yellow stripes on the silver fish. A spotted eagle ray crosses the game line farther down.', grunt],
+  5: ['On the shelf', 'Look for the gold stripes of a Mediterranean salema as the school banks in front of the rock. Blades of grass move at the edge of the shelf.', salema],
+  6: ['Out from the island', 'The game keeps the drop clear under the line. Two small groups of silvery baitfish pass in the upper water. Watch the long gaps between them.', pelagic],
+  7: ['Grass in the light', 'The gold lines along the flanks of salema are easiest to see when a school turns. The game pairs these fish with darker barred bream above limestone shelves.', salema],
+  8: ['Blue backs', 'Watch a group of blue and yellow fish turn above the deeper channel. The model takes its colours from the yellow and blueback fusilier.', fusilier],
+  9: ['Orange above the drop', 'Small orange anthias inspired the compact schools on the shallow side of the game line. Look past them to see the sandy slope.', anthias],
+  10: ['Open water', 'There is room between the two upper schools and the deeper pass of fusiliers. Their yellow tails are easiest to see broadside.', fusilier],
+  11: ['Along the rock', 'Gold-striped salema hold the shallow levels here. Smaller silver fish in the game extend farther out into the blue.', salema],
+  12: ['Crater lake fish', 'Apoyo has several species of cichlids. The game uses a barred, deep-bodied silhouette against the darker volcanic wall.', 'https://evolution.unibas.ch/salzburger/pub/063_Hydrobiologia_2012.pdf#page=2'],
+  13: ['Beyond the reef', 'The game leaves the reef behind. A pair of silver baitfish schools at different levels suggests the open Caribbean food web.', pelagic],
+  14: ['Flash of yellow', 'Look for the yellow area on the back running all the way to the tail. The game alternates these fusiliers with slender silver fish.', fusilier],
+  19: ['Lake perch', 'Watch for bars across the olive backs of the perch. Flat ledges and cooler green light distinguish the lake from the Mediterranean scenes.', 'https://www.visitgarda.com/it/Pesca-Lago-di-Garda/'],
+  20: ['Smelt', 'Smelt form shoals in Lake Taupō. Here the moving flashes above the volcanic blocks come from two groups of slender fish.', 'https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/where-to-fish/lake-taupo/'],
+  21: ['Fluted rock', 'Look along the steep ridges rather than straight down. The game makes the vertical grooves and changes in water colour more conspicuous than the few passing fish.', 'https://www.puertoparrot.com/dive-sites/busuanga-coron/3636'],
+  22: ['A moving stripe', 'The school banks together. Gold lines on the salema follow the length of each fish, unlike the dark bars on their neighbours.', salema],
+  23: ['A blue backdrop', 'Off the competition platform the game leaves the lower water empty. A few bream and small silver fish pass above the deeper line.', 'https://www.deeperblue.com/aida-2026-depth-world-championships-day-8-alexey-molchanov-sets-new-mens-cwt-world-record-crowned-overall-champion/'],
+  24: ['Feeding over the reef', 'Look for orange anthias in compact groups near the upper ledges. The turtle follows a wider arc behind them.', anthias],
+  25: ['A wing beat', 'Rays visit the island’s shallows. Look for a white-spotted back and a wave travelling out toward each wingtip on the game’s eagle ray.', 'https://bonaireisland.com/bonaire-ultimate-diving-guide/'],
+  26: ['Dark headlands', 'The game puts low volcanic outcrops against the sky. Turn out to sea to see silver fish cross the open Atlantic water.', 'https://www.deeperblue.com/new-freediving-center-in-tenerife-apneacanarias/'],
+  27: ['Stepped limestone', 'Look across the edge of the shelf to see broken layers of limestone behind two groups of Mediterranean fish. This is a simplified open line scene.', 'https://gozoaquasports.com/dive-site/blue-hole/'],
+  28: ['A reef on dark stone', 'Yellow-tailed fusiliers pass the plate corals. Turn toward the wall to see stacked growth above the darker volcanic rock.', fusilier],
+  29: ['Small groups', 'Blue fusiliers sweep into view between loose groups of barred fish. Each group has a different turning radius in the game.', fusilier],
+  30: ['A fish with two wardrobes', 'California sheephead change colour as they mature. Look for a large fish with a dark head and tail and a reddish middle beside smaller, differently marked fish.', 'https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/california-sheephead'],
+  31: ['Look at the sand', 'Tiny feeding structures are easy to miss in the haze. In the game the shallow line has sand dollars and the deeper canyon benches have tube anemones.', 'https://californiadiver.com/taking-a-closer-look-at-la-jolla-shores/'],
+  32: ['Freshwater residents', 'Blue Grotto describes the tilapia in its spring. The game uses a compact group of barred fish high above the platform.', 'https://divebluegrotto.com/tilapia/'],
+  33: ['A patch of daylight', 'The open roof puts a small pool of light inside the cavern. In the game a few freshwater fish move across it beneath the skylight.', 'https://devilsden.com/about'],
+  34: ['Life on the wreck', 'Use the edge of the deck for scale. The game puts longer jacks near the upper structure and smaller fish in the open water above it.', 'https://floridakeys.com/key-largo/spiegel-grove/'],
+  35: ['By the opening', 'Small fish stay high in the shaft where the beam is wide. Their colouring uses regional freshwater references. Individual species at El Pit are unconfirmed.', cenotes],
+  36: ['Under the leaves', 'The game gives the vegetated shallows the busiest fish groups of its Mexican cenotes. Look for darker, rounder fish among the smaller silver ones.', cenotes],
+  37: ['Above the bells', 'In this reconstruction tiny fish stay in the upper few metres. Leave the light behind and the bells take over the wall.', cenotes],
+  38: ['The cave edge', 'The fish follow short loops in the upper light. The game uses a regional freshwater silhouette and leaves the deep shaft clear.', cenotes],
+  39: ['Territorial orange', 'Garibaldi defend patches of reef. In the game each fish makes short circuits of its own section of kelp.', 'https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/garibaldi'],
+  40: ['The crater rim', 'Dark blocks rise on the submerged volcanic slope. A reef shark passes in the game, inspired by predator surveys at Molokini.', 'https://dlnr.hawaii.gov/dar/files/2016/06/Molokini_MLCD_Pred_Reef_Fishes.pdf#page=14'],
+  41: ['A yellow disc', 'Yellow tang inspired the bright grazing fish. Their bodies nearly disappear when they face the camera, then turn into broad yellow discs as they bank.', tang],
+  42: ['Patrol below the rim', 'Reef sharks have been photographed inside the Great Blue Hole. The game sends one past the wall above the stalactites.', 'https://canadiangeographic.ca/articles/diving-the-great-blue-hole-is-belizes-most-famous-dive-worth-it/'],
+  43: ['Two scales', 'The small yellow-tailed fish draw on Indo-Pacific fusiliers. Their tight turns give the much wider manta a sense of scale.', fusilier],
+  44: ['Behind the sardines', 'Watch for the slow strokes of a turtle above the fast turns of the sardines. The game uses a small fraction of the fish in a real bait ball.', 'https://www.padi.com/dive-center/philippines/savedra-dive-center/'],
+  45: ['Over the drop', 'Watch the orange fish on the shallow reef, then look beyond the drop for the shark’s slower pass.', anthias],
+  46: ['Facing the current', 'Blue Corner projects out from the reef. The game stages schools above the ledges and gives the shark room beyond the wall.', 'https://www.padi.com/dive-site/palau/blue-corner-2/'],
+  47: ['A spinning wall of jacks', 'The circling fish are much larger than the sardines at Moalboal. Watch the school compress and split as the diver approaches.', 'https://ocean.si.edu/ecosystems/coral-reefs/cabo-pulmo-giving-optimism-coral-reefs'],
+  64: ['A living tank', 'TODI combines a dive pool with a freshwater aquarium. The game uses a small set of cichlid shapes to suggest the variety in the tank.', 'https://todi.be/en/academy/ecology-specialties/fish-identification/'],
+}
+for (const [key, note] of Object.entries(sightings)) (studies[Number(key)] ??= []).push(note)

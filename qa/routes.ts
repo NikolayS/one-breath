@@ -51,8 +51,16 @@ for (const place of sites)
     const hash = address(page, place.id)
     assert.deepEqual(route(hash, 0, sites), { page, option: place.id })
   }
+for (const site of [0, 4]) {
+  const option = { site, firstPerson: true }
+  assert.deepEqual(route(address('surface', option), 1, sites), { page: 'surface', option })
+}
 for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']) {
   const option = { site: 0, code, target: 90, system: 'AIDA' }
+  const first = { ...option, firstPerson: true }
+  assert.deepEqual(route(address('ascent', first), 2, sites), { page: 'ascent', option: first })
+  const buoy = { site: 0, code, target: 90, firstPerson: true }
+  assert.deepEqual(route(address('surface', buoy), 2, sites), { page: 'surface', option: buoy })
   const link = '#ascent?site=0&code=' + code + '&target=90'
   assert.deepEqual(route(link, 2, sites), { page: 'ascent', option })
   assert.deepEqual(route(address('ascent', option), 2, sites), route(link, 2, sites))

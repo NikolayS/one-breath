@@ -6,7 +6,10 @@ import { shortcuts, matchesSite, tileIndex, previewTarget } from '../src/destina
 import { demo } from '../src/film.ts'
 import { Dive, range } from '../src/engine.ts'
 import { landmarks } from '../src/landmarks.ts'
-import { fishSchool, releaseTree } from '../src/scene.ts'
+import { cliff, fishSchool, releaseTree } from '../src/scene.ts'
+import { benthos, optics } from '../src/seascape.ts'
+import { littoral } from '../src/littoral.ts'
+import { schools } from '../src/ecology.ts'
 import { chamber } from '../src/architecture.ts'
 import { shoreDepth } from '../src/habitat.ts'
 import { coastalDepth } from '../src/bathymetry.ts'
@@ -82,12 +85,16 @@ for (const s of sites) {
     d.d = s.layer + 3
     assert.equal(d.temperature, s.temp + s.drop)
   }
-  if (!s.indoor && !s.feature && s.id > 1) continue
+  if (s.pool) continue
+  if (!s.indoor) {
+    assert(schools[s.id],s.name)
+    assert(optics[s.id] || [30,31,70].includes(s.id),s.name)
+  }
   for (const low of [true, false]) {
     const scene = new T.Scene(),
       sea = Object.create(Sea.prototype)
     sea.mats = new Map()
-    sea.u = { t: { value: 0 }, fade: { value: 0 } }
+    sea.u = { t: { value: 0 }, fade: { value: 0 }, dusk: { value: 0 } }
     // Renderer-independent geometry checks use the same material code without external images.
     sea.reefMaterial = () => new T.ShaderMaterial()
     const w: Partial<Pick<import('../src/scene.ts').DiveScene, 'chamber' | 'school' | 'animalPass' | 'shadows'>> & {
@@ -99,8 +106,30 @@ for (const s of sites) {
       assert(w.chamber.upper > 0 && w.chamber.upper < s.max)
       assert(w.chamber.radius > 2.5)
       assert(s.limit + 1.5 < s.max)
-    } else landmarks(w)
+    } else {
+      cliff(w)
+      landmarks(w)
+      const growth = benthos(w)
+      const bank = littoral(w)
+      if ([1,3,7,25,28,41].includes(s.id)) assert(growth, s.name)
+      if (bank) {
+        assert(bank.layers.isEnabled(1))
+        const points = bank.geometry.attributes.position
+        for(let i=0;i<points.count;i++)
+          assert(Math.hypot(points.getX(i),points.getZ(i))>16,'Shoreline inside swim area')
+      }
+      if (s.id === 40) {
+        const wall = scene.children.find(o=>o instanceof T.InstancedMesh && o.count===216)
+        assert(wall instanceof T.InstancedMesh)
+        const m = new T.Matrix4()
+        for(let i=0;i<wall.count;i++){
+          wall.getMatrixAt(i,m)
+          assert(m.elements[13]+m.getMaxScaleOnAxis() < -.3, 'Molokini basalt broke the waterline')
+        }
+      }
+    }
     fishSchool(w)
+    assert.equal(!!w.school, !s.indoor || s.design?.style === 'aquarium', 'Wildlife at ' + s.name)
     if (s.water === 'kelp') {
       const backdrop = waterTexture(s.water)
       assert.notEqual(backdrop, s.hero, 'The menu close-up has a fish baked in')
@@ -148,7 +177,7 @@ for (const s of sites) {
     }
     for (const t of [0, 7.5, 20.1]) {
       w.animalPass?.(t, 8)
-      w.school(t, 9)
+      w.school?.(t, 9)
       scene.updateMatrixWorld(true)
       scene.traverse((obj) => {
         assert(obj.matrixWorld.elements.every(Number.isFinite), s.name)

@@ -424,6 +424,7 @@ uniform float skyLevel;
 uniform mat4 mirrorView,unproject;
 uniform vec3 eye,tint,channel;
 uniform vec2 escort;
+uniform vec3 pilotAt;
 uniform vec3 handL,handR;
 uniform vec4 swimming;
 uniform vec4 wakes[${wakeCount}];
@@ -579,6 +580,12 @@ void main(){
    float a=length((here-origin-vec2(.026,.037))*vec2(.76,1.));
    float b=length(here-escort);
    occlusion=.40*bodyNear*(1.-smoothstep(.126,.391,a))+.28*escortNear*(1.-smoothstep(.121,.343,b));
+   if(pilotAt.z>.01) {
+     vec2 r=here-pilotAt.xy;
+     float span=length(r);
+     occlusion+=.28*pilotAt.z*(1.-smoothstep(.12,.34,span));
+     slope+=r/(span+.02)*pilotAt.z*.018*sin(44.*span-4.3*t)*exp(-3.5*span);
+   }
    slope+=(wake(here,handL)+wake(here,handR))*nearFade;
    if(swimming.z>.002){
      // Shoulder bow wave curls out on each side and decays behind the
@@ -866,7 +873,7 @@ export class Horizon {
     this.cam.layers.set(1)
     this.scene = new T.Scene()
     this.ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-    for (const root of [world.player?.root, world.safety?.root, world.rival?.root, world.buoy]) {
+    for (const root of [world.player?.root, world.safety?.root, world.deepSafety?.diver.root, world.rival?.root, world.buoy]) {
       root?.traverse((o) => {
         o.layers.enable(1)
         if (o.material?.userData?.optical) {
@@ -895,6 +902,7 @@ export class Horizon {
       eye: { value: world.camera.position },
       origin: { value: new T.Vector2() },
       escort: { value: new T.Vector2() },
+      pilotAt: { value: V() },
       handL: { value: V() },
       handR: { value: V() },
       swimming: { value: new T.Vector4() },
@@ -1085,6 +1093,8 @@ export class Horizon {
       swim.speed * swim.away, 2 * Math.PI * swim.cycle)
     else u.swimming.value.z = 0
     u.escortNear.value = nearby(escort)
+    const pilot = world.deepSafety?.diver
+    if (pilot) u.pilotAt.value.set(pilot.root.position.x,pilot.root.position.z,nearby(pilot))
     player.arms[0].end.getWorldPosition(u.handL.value)
     player.arms[1].end.getWorldPosition(u.handR.value)
     if (world.impact) u.contact.value.copy(world.impact)

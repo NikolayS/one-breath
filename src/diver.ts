@@ -223,9 +223,10 @@ export class Athlete {
     this.monoRoot = group(this.root)
     this.mono = null
     accessories(this)
+    if (safety) fitSnorkel(this, 1)
   }
   animate(pose) {
-    fitSnorkel(this, pose.tube || 0)
+    if (!this.safety) fitSnorkel(this, pose.tube || 0)
     articulate(this, pose)
     if (this.kit.suitMm != null) {
       const compression = 1 + 0.6 * ((pose.pressure || 1) - 1)

@@ -7,9 +7,10 @@ import { smooth } from './engine.ts'
 const { PI, sin, cos } = Math
 const tau = 2 * PI
 
-export function sandDollars(w, floor) {
+export function sandDollars(w, floor, line = false) {
   const rng = randGen(3400)
-  const shell = new T.SphereGeometry(1, w.low ? 7 : 11, w.low ? 4 : 6)
+  const shell = line ? new T.SphereGeometry(1, w.low ? 10 : 14, 4)
+    : new T.SphereGeometry(1, w.low ? 7 : 11, w.low ? 4 : 6)
   const position = shell.attributes.position
   for (let i = 0; i < position.count; i++) {
     shell.attributes.uv.setXY(i, position.getX(i), position.getZ(i))
@@ -18,11 +19,15 @@ export function sandDollars(w, floor) {
   shell.computeVertexNormals()
   const skin = new T.ShaderMaterial({
     uniforms: w.sea.u,
-    vertexShader: vertex,
+    vertexShader: 'varying float age,height;\n' + vertex.replace('p=instanceMatrix*p;', `
+      p=instanceMatrix*p;
+      age=.5+.5*sin(instanceMatrix[3].x*19.+instanceMatrix[3].z*39.);
+      height=p.y-instanceMatrix[3].y;`),
     fragmentShader:
       common +
       `
     varying vec3 P,N;
+    varying float age,height;
     varying vec2 vUv;
     void main(){
       // Five paired grooves on the upper side of the test.
@@ -30,16 +35,22 @@ export function sandDollars(w, floor) {
       float r=length(q);
       float a=atan(q.y,q.x)*5.;
       float groove=abs(cos(a)-.22-r*.71);
-      float star=(1.-smoothstep(.03,.19,groove))*(1.-smoothstep(.52,.76,r))*smoothstep(.03,.1,r);
-      vec3 c=mix(vec3(.185,.127,.196),vec3(.48,.37,.48),.39*noise(P.xz*326.)+.61*star);
-      c*=.64+.27*N.y+.8*caustic(P);
+      float star=(1.-smoothstep(.04,.32,groove))*(1.-smoothstep(.52,.76,r))*smoothstep(.03,.1,r);
+      float pore=noise(P.xz*326.);
+      vec3 shell=mix(vec3(.29,.205,.29),vec3(.53,.437,.355),age);
+      vec3 c=shell*(.64+.59*pore+.48*star+.24*height/.045);
+      c*=.81+.23*N.y+.73*caustic(P);
       gl_FragColor=vec4(fogMix(c*(1.-.74*dusk),P),1.);
     }`,
   })
-  const field = new T.InstancedMesh(shell, skin, w.low ? 250 : 590)
+  const count = line ? (w.low ? 82 : 128) : w.low ? 250 : 590
+  const field = new T.InstancedMesh(shell, skin, count)
   field.name = 'Sand dollar bed'
+  field.userData.sceneryMargin = .005
   const p = new T.Object3D()
-  const patches = [
+  const patches = line ? [
+    [-1.41, -1.14], [.47, -1.63], [1.8, .61], [-2.1, 1.25],
+  ] : [
     [-1.9, -1.3],
     [-4.2, 1.68],
     [-8.35, -1.44],
@@ -52,16 +63,126 @@ export function sandDollars(w, floor) {
     const [cx, cz] = patches[i % patches.length]
     const a = 2.399963 * i
     const r = Math.sqrt(i / field.count)
-    const x = cx + 1.31 * r * cos(a) + 0.09 * rng()
-    const z = cz + 0.55 * r * sin(a) + 0.14 * rng()
+    const x = cx + (line ? 1.07 : 1.31) * r * cos(a) + 0.09 * rng()
+    const z = cz + (line ? .45 : .55) * r * sin(a) + 0.14 * rng()
     const size = 0.027 + rng() * 0.024
     p.position.set(x, -floor(x, z) + size * 0.27, z)
     p.scale.set(size, size, size * 0.92)
-    p.rotation.set(0.87 + 0.47 * rng(), 0.29 + 0.32 * rng(), rng() * 0.29 - 0.14, 'YXZ')
+    p.rotation.set((line ? .44 + .92 * rng() : .87 + .47 * rng()), .29 + .32*rng(), rng()*.29-.14, 'YXZ')
     p.updateMatrix()
     field.setMatrixAt(i, p.matrix)
   }
   w.scene.add(field)
+}
+
+// On the incised slope, the coarse mesh can miss the continuous depth
+// function by more than the height of a shell. Sample the two rendered
+// PlaneGeometry triangles directly so both quality settings stay grounded.
+export function shoresColonies(w, target: number) {
+  const bed = w.bed.geometry
+  const { width, widthSegments: n } = bed.parameters
+  const p = bed.attributes.position
+  const floor = (x: number, z: number) => {
+    const u = n * (x / width + .5), v = n * (z / width + .5)
+    const i = Math.floor(v) * (n + 1) + Math.floor(u)
+    const s = u % 1, t = v % 1
+    return s + t < 1
+      ? -p.getY(i) * (1-s-t) - p.getY(i+1) * s - p.getY(i+n+1) * t
+      : -p.getY(i+n+2) * (s+t-1) - p.getY(i+1) * (1-t) - p.getY(i+n+1) * (1-s)
+  }
+  if (target <= 15) return sandDollars(w, floor, true)
+  // The Shores canyon has tube anemones in the sediment between gorgonians.
+  // https://californiadiver.com/taking-a-closer-look-at-la-jolla-shores/
+  const rng = randGen(17914)
+  const material = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: w.sea.u,
+    vertexShader: 'uniform float t; varying float morph;\n' + vertex.replace(
+      'p=instanceMatrix*p;', `
+      p=instanceMatrix*p;
+      vec3 base=instanceMatrix[3].xyz;
+      morph=.5+.5*sin(base.x*13.+base.z*16.);
+      float reach=uv.x*uv.x;
+      p.x+=.024*smoothstep(.0,.16,position.y)*sin(7.*base.x+base.z);
+      float wave=t*1.37+base.z*.71+position.x*14.-uv.x*2.6;
+      p.xz+=reach*vec2(.029*sin(wave)+.013,.016*cos(wave+.73));
+      p.y+=reach*.012*sin(wave+3.7*uv.x);`),
+    fragmentShader: common + `
+      varying vec3 P,N;
+      varying vec2 vUv;
+      varying float morph;
+      void main(){
+        vec3 tentacle=mix(vec3(.35,.148,.34),vec3(.99,.451,.163),smoothstep(.25,.57,morph));
+        tentacle=mix(tentacle,vec3(.95,.84,.74),smoothstep(.68,.93,morph));
+        vec3 tube=mix(vec3(.26,.19,.144),vec3(.54,.45,.32),noise(P.xz*143.+P.y*41.));
+        vec3 tissue=mix(tube,tentacle,vUv.y);
+        float sun=.76+.31*abs(N.y)+.29*sunPatch(P)+.27*N.x+.38*caustic(P);
+        vec3 filterLight=mix(vec3(.74,.89,.83),vec3(.24,.57,.72),smoothstep(17.,50.,-P.y));
+        vec3 lit=tissue*(filterLight*sun*(1.-.63*fade)*(1.-.81*dusk)+lamp(P));
+        gl_FragColor=vec4(fogMix(lit,P),1.);
+      }`,
+  })
+  const bedLife = new T.InstancedMesh(tubeAnemone(w.low, rng), material, w.low ? 10 : 12)
+  bedLife.name = 'Tube anemones'
+  bedLife.userData.sceneryMargin = .06
+  const o = new T.Object3D()
+  let placed = 0
+  for (let i = 0; placed < bedLife.count && i < 140; i++) {
+    const a = (i + .45) * 2.39996
+    const r = 1.12 + 2.69*rng()
+    const x = r*cos(a), z = r*sin(a)-.49
+    const d = floor(x,z)
+    if (d < 16 || d > 69 || Math.hypot(floor(x+.1,z)-d,floor(x,z+.1)-d) > .069) continue
+    o.position.set(x,-d,z)
+    const size = .69+.38*rng()
+    o.scale.set(size, size*(.74+.22*rng()), size)
+    o.rotation.y = rng()*tau
+    o.updateMatrix()
+    bedLife.setMatrixAt(placed++,o.matrix)
+  }
+  bedLife.count = placed
+  w.scene.add(bedLife)
+}
+
+// California tube anemones have two whorls. Long, curling outer tentacles
+// drape around a dense short crown, all on a narrow buried parchment tube.
+function tubeAnemone(low: boolean, rng: () => number) {
+  const xyz: number[] = [], uv: number[] = [], indices: number[] = []
+  const stem = 10
+  for (let i=0; i<=stem; i++) {
+    const a = tau*i/stem, j = 2*i
+    xyz.push(.016*cos(a),-.06,.016*sin(a),.021*cos(a),.16,.021*sin(a))
+    uv.push(0,0,0,.18)
+    if (i) indices.push(j-2,j-1,j,j,j-1,j+1)
+  }
+  for (const inner of [false,true]) {
+    const count = inner ? (low ? 15 : 24) : (low ? 30 : 53)
+    const steps = inner ? 3 : low ? 4 : 6
+    for (let i=0; i<count; i++) {
+      const a = tau*i/count
+      const spread = (inner ? .022 : .124)*(.58+.53*rng())
+      const lift = inner ? .045+.03*rng() : .084+.123*rng()
+      const curl = .53*(rng()-.5)
+      for (let k=0; k<=steps; k++) {
+        const u=k/steps, j=xyz.length/3
+        const radius = (inner ? .005 : .017)+spread*u
+        const h = .15 + lift*u*(inner ? 1 : 1.82-(1.44+curl)*u)
+        const angle = a+curl*u+.078*sin(6*u+a)
+        for (const side of [-1,1]) {
+          const edge=side*(inner ? .0035 : .0042)*(1-.89*u)
+          xyz.push(radius*cos(angle)+edge*sin(angle), h, radius*sin(angle)-edge*cos(angle))
+          uv.push(inner ? .34*u : u,.67+.33*u)
+        }
+        if(k) indices.push(j-2,j-1,j,j,j-1,j+1)
+      }
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  return geometry
 }
 
 // A loose planar fan of branching sea whips. Adjacent branches share a

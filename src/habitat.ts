@@ -3,7 +3,7 @@ import { V, mesh, vertex, valueNoise, common, randGen, connect, vec } from './oc
 import { asset } from './media.ts'
 import { coastalDepth } from './bathymetry.ts'
 import { lighthouseBed } from './tether.ts'
-import { canyonFans, sandDollars } from './shore-life.ts'
+import { canyonFans, sandDollars, shoresColonies } from './shore-life.ts'
 import { clamp, smooth } from './engine.ts'
 const { sin, cos, abs, PI, exp } = Math
 
@@ -358,6 +358,7 @@ export function shoreBed(w, target = 0) {
     w.sea.u.abyss?.value.copy(vec(0x0e4750))
   }
   sandFloor(w, floor, target, site)
+  if (site === 31 && target) shoresColonies(w, target)
 }
 
 function sandFloor(w, floor, target, site) {

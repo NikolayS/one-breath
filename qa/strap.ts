@@ -7,7 +7,9 @@ import { DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster } from 'three'
 import { Dive } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
 import { V } from '../src/ocean.ts'
-import { strapPoint } from '../src/strap.ts'
+import { peelFrame, peelProgress, strapPoint } from '../src/strap.ts'
+import { strokePose } from '../src/diver.ts'
+import { smooth } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
 import { FLUID } from '../src/eyewear.ts'
@@ -53,16 +55,23 @@ const center = V(0, 0.742, 0.054)
 const ray = new Raycaster()
 const toHead = new Matrix4()
 const direction = V()
-function checkVertices(lift) {
+function checkVertices() {
+  const { remove } = strokePose(dive, 0, world.time)
+  const lift = peelProgress(remove), slack = smooth((remove - .858) / .38)
+  const pose = peelFrame(lift, !!perks.optic)
+  assert(Math.abs(facegear.position.y - pose.y) < .00001)
+  const deform = point => strapPoint(point.clone(), lift, origin, false, slack, pose)
   for (const { rest, position, vertex } of samples) {
     const actual = V().fromBufferAttribute(position, vertex)
-    const expected = strapPoint(rest.clone(), lift, origin)
+    const expected = deform(rest)
+    if (slack > .98 && rest.z < .024) assert(Math.abs(actual.x) <= .3 * Math.abs(rest.x) + 1e-6)
     assert(actual.distanceTo(expected) < 0.000002, 'Strap deformation did not reach the mesh')
   }
+  return deform
 }
 let worst = Infinity, when = 0, jump = 0, hits = 0, frames = 0
 let transferred = false
-for (let frame = 0; frame <= 60; frame++) {
+for (let frame = 0; frame <= 92; frame++) {
   const elapsed = (perks.optic ? 2.45 : 1.32) + frame / 60
   const time = movie.finish + elapsed
   movie.sample(dive, time)
@@ -73,10 +82,9 @@ for (let frame = 0; frame <= 60; frame++) {
   const mask = facegear.visible ? facegear : heldMask
   transferred ||= heldMask.visible
   toHead.copy(head.matrixWorld).invert().multiply(mask.matrixWorld)
-  const lift = facegear.position.y / 0.112
-  checkVertices(lift)
+  const deform = checkVertices()
   for (const sample of samples) {
-    const p = strapPoint(sample.point.clone(), lift, origin)
+    const p = deform(sample.point)
     p.sub(origin).applyMatrix4(toHead).add(origin)
     if (sample.last) jump = Math.max(jump, sample.last.distanceTo(p))
     sample.last = p
@@ -100,7 +108,7 @@ for (const elapsed of [perks.optic ? 2.8 : 1.67, 0.5]) {
   movie.sample(dive, movie.finish + elapsed)
   world.time = movie.finish + elapsed - movie.start
   world.render(0)
-  checkVertices(facegear.position.y / 0.112)
+  checkVertices()
 }
 console.log(
   frames + (perks.optic ? ' goggle' : ' mask') + ' frames · ' + samples.length + ' samples each · minimum centerline gap ' +

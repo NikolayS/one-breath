@@ -97,8 +97,11 @@ export function lanyard(parent, sheath) {
     // the sleeve's travel from the edge, independent of the float size.
     const cover = floatCover(dive.gear)
     const edge = cover ? cover.outer / 2 : trainingTube[0] + trainingTube[1]
+    // As the cuff lifts above a stiff cover, let the hanging span drop
+    // past the outer seam before it curves back toward the slider.
+    const shoulder = cover ? 2.08 - .265 * smooth((a.y - .035) / .155) : 1.2
     const wrap = e.lanyard === 'waist' ? 1.5 * rest - .50 * swim :
-      e.lanyard === 'wrist' ? (cover ? 2.08 : 1.2) * smooth((horizontal - edge + .15) / .25) * sag + .27 * swim :
+      e.lanyard === 'wrist' ? shoulder * smooth((horizontal - edge + .15) / .25) * sag + .27 * swim :
       // Lead slack away from the outside ankle before curving to the
       // slider, so the trailing toes can rotate with the pelvis.
       e.lanyard === 'ankle' ? .31 * swim : 0
@@ -122,7 +125,7 @@ export function lanyard(parent, sheath) {
     // Let the first span trail it, then settle back under the wrist.
     const peel = e.lanyard === 'wrist' && !dive.sled && dive.t < .75
       ? smooth((dive.t - .06) / .16) * (1 - smooth((dive.t - .44) / .31)) : 0
-    const route = wrap * (1 - hanging) * (1 - .77 * peel)
+    const route = wrap * (1 - hanging) * (1 - (cover ? .77 : .90) * peel)
     const aft = peel * sag * .39
     for (let i = 0; i <= steps; i++) {
       const f = i / steps

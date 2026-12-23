@@ -1,0 +1,108 @@
+// Visual analogues for the local fauna, not a census. Species, shoal
+// numbers, depths and swimming speeds are art direction in game metres.
+// Site references live alongside each entry in world.ts and field-study.ts.
+type Guild = keyof typeof fish
+export const fish = {
+  grunt:    [0x84b5c5, 0xffca40, 1.12, .145, .298, 1],
+  anthias:  [0xff7827, 0xffcb53, 1.12, .069, .141, 2],
+  salema:   [0xa7c8c5, 0xf8c449, 1.15, .173, .307, 1],
+  bream:    [0x90aeb2, 0x21374a, 1.39, .144, .268, 3],
+  fusilier: [0x418bdf, 0xfee23d,  .93, .162, .285, 4],
+  damselfish:[0x5fc7d6,0x193546, 1.45, .089, .154, 3],
+  tang:     [0xffca21, 0xf7ef87, 1.77, .114, .197, 5],
+  garibaldi:[0xff6a19, 0xff9333, 1,    .201, .299, 5],
+  perch:    [0x90a869, 0x243d36, 1.21, .124, .283, 3],
+  cichlid:  [0x9eaa6a, 0x273133, 1.34, .091, .179, 3],
+  tetra:    [0x8ca89b, 0x334b4b,  .96, .054, .112, 6],
+  smelt:    [0x89a8a7, 0xc2d6cf,  .64, .081, .148, 6],
+  jack:     [0x829da0, 0xadbb8b, 1.01, .340, .570, 6],
+  bait:     [0x87aebe, 0xc3decd,  .71, .126, .218, 6],
+} as const
+
+// The last four values are shoal centres. Separate the shallow grazers
+// from the larger passing fish and leave the deep layers empty.
+type Stock = [Guild, Guild, number, number, number, number, number]
+export const schools: Record<number, Stock> = {
+  0:  ['grunt','bait', 40, 2, 4, 8, 11],
+  1:  ['anthias','fusilier', 78, 3, 6, 9, 14],
+  2:  ['tetra','tetra', 11, 1, 1.8, 2.7, 4],
+  3:  ['grunt','bait', 66, 3, 6, 11, 18],
+  5:  ['salema','bream', 35, 4, 9, 13, 19],
+  6:  ['bait','bait', 38, 3, 5, 13, 14],
+  7:  ['bream','salema', 47, 2, 6, 8, 15],
+  8:  ['fusilier','bait', 58, 4, 7, 11, 19],
+  9:  ['anthias','damselfish', 55, 2, 5, 9, 13],
+  10: ['bait','fusilier', 34, 2, 5, 12, 16],
+  11: ['salema','bait', 37, 3, 4, 11, 17],
+  12: ['cichlid','cichlid', 21, 1, 3, 5, 8],
+  13: ['bait','bait', 31, 4, 6, 13, 15],
+  14: ['fusilier','bait', 43, 3, 6, 14, 21],
+  19: ['perch','bait', 18, 2, 4, 7, 11],
+  20: ['smelt','smelt', 33, 2, 3, 7, 8],
+  21: ['bait','bait', 6, 2, 3, 4, 6],
+  22: ['salema','bream', 51, 3, 7, 12, 18],
+  23: ['bait','bream', 27, 3, 6, 12, 14],
+  24: ['anthias','fusilier', 93, 2, 6, 10, 19],
+  25: ['grunt','bait', 82, 3, 6, 10, 14],
+  26: ['bream','bait', 38, 4, 7, 9, 17],
+  27: ['bream','salema', 43, 3, 8, 13, 17],
+  28: ['damselfish','fusilier', 85, 3, 6, 9, 17],
+  29: ['fusilier','damselfish', 77, 4, 7, 11, 14],
+  30: ['garibaldi','garibaldi', 10, 1, 3, 5, 7],
+  31: ['bait','bait', 4, 3, 4, 6, 7],
+  32: ['cichlid','tetra', 9, 1, 2, 3, 5],
+  33: ['tetra','tetra', 8, 1, 2, 3, 4],
+  34: ['grunt','jack', 54, 7, 15, 20, 26],
+  35: ['tetra','tetra', 10, 1, 2, 4, 5],
+  36: ['tetra','cichlid', 34, 1, 1.4, 2, 2.8],
+  37: ['tetra','tetra', 7, 1, 2, 3, 4],
+  38: ['tetra','tetra', 12, 1, 2, 3, 5],
+  39: ['garibaldi','garibaldi', 10, 2, 4, 6, 8],
+  40: ['tang','bait', 38, 3, 6, 9, 16],
+  41: ['tang','damselfish', 58, 3, 5, 8, 11],
+  42: ['grunt','bait', 29, 2, 4, 6, 9],
+  43: ['damselfish','fusilier', 38, 3, 6, 8, 12],
+  44: ['bait','bait', 540, 4, 6, 8, 10],
+  45: ['fusilier','anthias', 92, 4, 6, 11, 18],
+  46: ['fusilier','damselfish', 87, 5, 7, 12, 22],
+  47: ['jack','jack', 540, 5, 7, 9, 11],
+  64: ['cichlid','cichlid', 71, 2, 3, 5, 6],
+  70: ['bait','bait', 9, 8, 9, 10, 11],
+}
+
+// Constant palette selected at scene creation. Derive the group from the
+// source instance id, which survives frustum compaction on mobile.
+export const livery = `
+uniform vec3 flankA, flankB, trimA, trimB;
+uniform vec2 markings;
+varying float individual;
+vec3 flankPaint(vec2 uv) {
+  float groupB=step(1.5,mod(individual,4.));
+  float type=mix(markings.x,markings.y,groupB);
+  vec3 body=mix(flankA,flankB,groupB), trim=mix(trimA,trimB,groupB);
+  float x=uv.x, y=uv.y;
+  float line=y-.027*sin(x*3.3);
+  float mask=smoothstep(.18,.31,x)*(1.-smoothstep(.89,.99,x));
+  float tail=smoothstep(.87,1.02,x);
+  float mark;
+  if(type<1.5){
+    float band=line*29.;
+    mark=.79*mask*(1.-smoothstep(.12,.32,abs(fract(band)-.5)))*(1.-smoothstep(.14,.7,fwidth(band)))+.79*tail;
+  }else if(type<2.5){
+    mark=smoothstep(.014,.13,y)+.44*tail;
+    body.r*=.88+.28*fract(individual*.692);
+  }else if(type<3.5){
+    float bar=x*5.5-y*.55;
+    mark=.77*smoothstep(-.11,.024,y)*(1.-smoothstep(.14,.28,abs(fract(bar)-.5)))*(1.-smoothstep(.9,1.,x));
+  }else if(type<4.5){
+    mark=smoothstep(.003,.031,line+.15*smoothstep(.48,1.,x))*smoothstep(.18,.67,x)+tail;
+  }else if(type<5.5){
+    mark=.69*tail+.96*(1.-smoothstep(.009,.025,distance(uv,vec2(.838,.0))));
+  }else{
+    mark=.82*mask*(1.-smoothstep(.004,.023,abs(line)))+.33*tail;
+  }
+  float gill=abs(length((uv-vec2(.12,.056))*vec2(.76,1.))-.117);
+  float fold=1.-.37*(1.-smoothstep(.002,.013,gill))*smoothstep(.16,.24,x);
+  float fleck=.93+.1*fract(individual*.713);
+  return mix(body,trim,clamp(mark,0.,1.))*fold*fleck*mix(1.30,.68,smoothstep(-.107,.117,y));
+}`

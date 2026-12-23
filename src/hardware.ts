@@ -417,15 +417,21 @@ export function fitSnorkel(body, amount) {
     const tube = sea.mat(kit.snorkelColor ?? 0x42dfd3, .52, .06)
     const lip = sea.mat(0xff913f, .54, .14)
     const high = kit.snorkelModel === 2 ? .176 : .151
-    const path = [
+    // A lookout keeps the J-tube on the strap. The mouthpiece hangs
+    // beside the jaw so the tube stays fitted throughout the rendezvous.
+    const path: [number, number, number][] = body.safety ? [
+      [.063,.009,.132], [.067,-.012,.131], [.093,-.022,.118],
+      [.113,.007,.092], [.113,.052,.055], [.111,.083,.018],
+      [.111,.176,-.069], [.113,.26,-.198],
+    ] : [
       [-.003,.027,.126], [-.002,.026,.164], [.024,.002,.173],
       [.079,.013,.138], [.107,.047,.082], [.111,.083,.018],
       [.111,.119,-.081], [.104,high,-.229],
     ]
-    ell(mount, soft, -.003,.027,.139, .021,.011,.012)
+    ell(mount, soft, ...path[0], .021,.011,.012)
     line(mount, soft, .011, path.slice(0,4), 16, 12)
     line(mount, tube, .013, path.slice(3), 24, 12)
-    ell(mount, tube, .079,.013,.138, .013,.013,.013)
+    ell(mount, tube, ...path[3], .013,.013,.013)
     ell(mount, soft, .103,.083,.018, .026,.013,.017)
     const tip = body.snorkelTip = group(mount, ...path.at(-1))
     tip.quaternion.setFromUnitVectors(V(0,1,0), tip.position.clone().sub(V(...path.at(-2))).normalize())

@@ -29,6 +29,7 @@ close(criticalAngle(sites[1]), 48.268, .01)
 for (const site of venues) {
   secure(site.source)
   secure(fieldNote(site)[2])
+  if (!site.indoor || site.design?.style==='aquarium') assert(studies[site.id]?.length,site.name)
 }
 for (const id of [0, 1, 2, 9, 15, 30, 31, 37, 42, 70]) assert(studies[id]?.length >= 2)
 for (const [id, entries] of Object.entries(studies)) {

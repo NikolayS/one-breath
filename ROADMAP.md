@@ -4,6 +4,54 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## Realism review after the safety and ecology pass
+
+The game works best from the first kick through the return to the line. A close-up at the buoy still gives away the animation. The shore looks more convincing in motion where there is foreground geometry, but the distant backdrop still flattens as the camera turns.
+
+These are visual and gameplay judgments out of ten. The starting values come from the original planning table below. An empty starting value means there was no comparable grade. Tests measure specific behaviours and do not determine the scores.
+
+| Area | Start | Now | What convinced me and what still needs work |
+| --- | ---: | ---: | --- |
+| Immersion and pacing | 5 | 7.5 | Seeing the line from inside the mask and meeting the first escort give the ascent a rhythm. Repeated attempts still hit very similar cues. |
+| Character | 5.5 | 6.5 | The shoulders now follow the load on a scooter and the fingers catch the mask rim. Facial expression, loose fingers and the finish still look rehearsed. |
+| Surface and protocol | 6 | 7 | The seal breaks, the strap clears the hood and the hand carries the mask away. The yellow escort can still overlap the swimmer in a narrow replay. |
+| Free immersion | 5.5 | 7 | In the sampled pivot the grip drifts 0.4 mm. The hand still rolls quickly at recovery. Compare elbow lead and trunk rotation with a full uninterrupted pull. |
+| No fins | 6 | 7 | The kick and arm pull have separate timing. Repeated cycles need more variation after turns and under fatigue. |
+| Monofin and bifins | 6.5 | 7.5 | Short corrections preserve a glide and blade clearance is tested against the moving line. More of the initiating movement should be visible through the chest. |
+| Wildlife | 5.5 | 7.5 | Local sizes, habits and densities are clearer. Try the [two reefs](HANDBOOK.md#field-studies). Large animal passes follow a limited set of paths. |
+| Landscape | 6 | 6.5 | There are 21 new sections of near-shore geometry. Distant headlands and repetitive rock faces are the largest visual gaps. |
+| Replayability | 6 | 7.5 | Skill and recovery change subsequent dives. The same plan still leads to a similar escort and animal encounter. |
+| Feedback and review | 7 | 8 | Replaying a turn and comparing reserve cost is useful. It is still harder to see exactly when a poor stroke lost speed. |
+| Physics and progression | | 7.5 | [Pace tests](qa/calibration.ts) average 5.69% absolute error across 16 performances and 7.19% on six more. Two 284 m results took 241 and 313 seconds. The same simulated pace gives 234.4 seconds for both. These comparisons say nothing about physiological accuracy. |
+| Gear and references | | 7 | There are 179 sourced items in a shop of 195, plus 46 linked venue studies. A source for a product does not establish a precise fit on the rig. Only 41 of the 571 athlete profiles have portraits in the game. |
+
+### What the tests establish
+
+- **Deep safety.** The 80 m Dean’s replay exercises 769 visible scooter frames. Both hands stay on the grips. The test checks 486 arm positions under load and 44 at rest. Under power the shoulder-to-wrist distance exceeds 99% of the available reach. The test also covers early turns and reverse seeks. The 40 m threshold for the second escort is a game design choice.
+- **Hands and equipment.** The mask and goggle tests each sample 93 frames with 52 points on the elastic. The worst strap centre line is still 1.7 mm inside the hood. The wrist cable test now checks between successive rings and catches contact with a round buoy that the ring endpoints missed. The full lanyard run covers 14,613 frames.
+- **Game rules and feedback.** Automated runs cover all 15 disciplines and 498 beginner goals. At a simulated 15-second repeat, reserve starts at 28% after 40 m and 5% after 90 m in the test profile. These values are game balance, never recovery advice.
+- **Data and camera coverage.** The scene checks cover 71 previews including the competition pool and 5,138 meshes. The archive checks 685 reference URLs for syntax. This does not verify availability, freshness or image rights. Orbit tests cover 6,318 frames. Rendered checks used muted headless Chromium in portrait and landscape.
+
+### Entry benchmark for build `1e8af46d3f413741`
+
+The [render harness](qa/browser/render.ts) ran at 334 × 564 in Balanced mode in muted headless Chromium with SwiftShader and synchronous pixel readback. Each pair below is **tracking / chase** in milliseconds. The first column measures the longest frame during the initial crossing, the second the 95th percentile during a four-second repeat and the third the median of eight draws at the seven-second mark.
+
+| Scene | First crossing peak | Repeat p95 | Underwater median |
+| --- | ---: | ---: | ---: |
+| Dean’s | 128.2 / 108.8 | 83.4 / 100.0 | 67.1 / 60.5 |
+| Dahab | 198.9 / 212.7 | 85.0 / 91.7 | 72.4 / 60.0 |
+| Angelita | 123.3 / 126.6 | 91.7 / 91.7 | 60.2 / 61.7 |
+| La Jolla Shores | 61.0 / 101.8 | 51.7 / 50.0 | 37.4 / 40.0 |
+
+No additional WebGL programs appeared on any of the eight crossings. The largest first-entry delay occurred at Dahab in both views. The repeat p95 at Angelita rose from 66.7 ms in the earlier tracking run to 91.7 ms here. A software run that waits for the GPU on every frame cannot establish phone frame rates or isolate the cause. Profile the two views on a device before setting a mobile performance grade.
+
+### Next acceptance checks
+
+1. Film the same approach, glide, first pull and recovery from two angles. Match hand, trunk and fin paths against reference footage at real speed and quarter speed. Include both a fresh and a tired return.
+2. Move the camera sideways at the Dahab saddle, over the Angelita bank and across La Jolla’s reef edge. Compare the overlap and depth of the rocks with the field references. Replace the most conspicuous flat sections first.
+3. Time a cold and a repeat entry on a physical iPhone. Keep audio off during tests on the shared laptop. Sound quality remains unrated until a separate listening review.
+4. Test more than one pacing style for the same pool distance. Keep a separate set of comparison performances and publish the largest error alongside the mean.
+
 ## Work in order of impact
 
 | Pacific time | Focus | What a player should notice | How to judge it |
@@ -366,6 +414,12 @@ GitHub Pages served the same game and guide HTML, scripts and styles as `37de315
 The [lanyard regression](qa/lanyard.ts) starts an elite game avatar at the 90 m Dahab plate. Across 15 monofins, 44 pairs of bifins, three flex settings and four simulation rates, all 708 delayed restarts left the stop. The diver reached 1 m above the tag in 2.37–3.07 seconds after resuming with a monofin and 2.77–3.63 seconds with bifins. With no restart, the game called the safety team in all 708 trials. This test isolates the rig and propulsion. It skips the descent and its reserve cost.
 
 The final run passed all 70 suites in 140 seconds with the blade checks and the legacy replay case enabled. Type checking, a clean production rebuild, bundle comparison and the 115-asset offline check passed. The additional tests leave the deployed game and guide bundles unchanged.
+
+### 17:16 Pacific · Forward torch and first person
+
+The [torch](screenshots/hood-torch.jpg) sits lengthwise on the hood. Its lens and beam now turn together with the face. The old check expected the light to travel along the swimmer’s spine. The [new check](qa/head-torch.ts) measures the beam against the face and the barrel, checks the moving line to either side of eye level and follows the light onto the plate at pickup. The beam intersected the disc on all 344 sampled pickup frames across CWT, CWTB, FIM and CNF.
+
+Open [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first) or [the 80 m turn](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&view=first) in first person. A drag now pans the view from the eyes underwater. Let go to face forward again during play, or pause a replay to hold the angle. The [muted browser check](qa/replay-layout.ts) caught an overlap with the pulse display on short phones. All ten buoy layouts and six replay layouts passed after moving the control.
 
 ### Follow-up checks
 

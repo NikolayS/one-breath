@@ -41,6 +41,7 @@ function shaft(w, rng, feature) {
     bells = feature === 'bells' || feature === 'kinha'
   const height = w.dive.site.max + (belize ? 20 : 7)
   const hard = sea.reefMaterial()
+  hard.defines = { ...hard.defines, [belize ? 'BED_CHALK' : 'BED_CAVE']: 1 }
   if (forestSites.includes(w.dive.site.id)) hard.defines = { ...hard.defines, FOREST_RIM: 1 }
   hard.fragmentShader = hard.fragmentShader.replace(
     'vec3 col=albedo*paint*',
@@ -305,6 +306,7 @@ function wreck({ scene, sea }, rng) {
 }
 function cliffEdge({ scene, sea }, rng) {
   const hard = sea.reefMaterial()
+  hard.defines = { ...hard.defines, BED_LAVA: 1 }
   const formation = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), hard, 216),
     ob = new T.Object3D()
   for (let j = 0; j < 216; j++) {
@@ -312,6 +314,8 @@ function cliffEdge({ scene, sea }, rng) {
     const x = -7 - rng() * 8
     ob.position.set(x, -y - 1, -17 + rng() * 25)
     ob.scale.set(1.2 + rng(), 0.52 + 2.3 * rng(), 1.35 + rng() * 2)
+    // Even rotated blocks stay underwater at the lowest trough.
+    ob.position.y = Math.min(ob.position.y,-Math.max(ob.scale.x,ob.scale.y,ob.scale.z)-.34)
     ob.rotation.set(rng(), rng(), rng())
     ob.updateMatrix()
     formation.setMatrixAt(j, ob.matrix)
@@ -319,11 +323,19 @@ function cliffEdge({ scene, sea }, rng) {
   scene.add(formation)
   formation.userData.sceneryMargin = .02
 }
+// Illustrative encounters, with routes clear of the dive line. Keep
+// baitfish in the upper bowl at Belize and the shark farther down.
+export const transits: Record<number,[string,number]> = {
+  1: ['hawksbill',8], 3: ['eagle ray',11], 24: ['hawksbill',6], 25: ['eagle ray',12],
+  40: ['shark',16], 42: ['shark',21], 44: ['turtle',4],
+}
 export function landmarks(w) {
   const { site } = w.dive,
     f = site.feature
   if (site.id === 0) sandfalls(w)
   if (site.id === 1) w.arch = archReef(w, dahabAxis)
+  const pass = transits[site.id]
+  if (pass) w.animalPass = passingAnimal(w, ...pass)
   if (!f) return
   const rng = randGen(613 * site.id)
   if (f === 'lighthouse') lighthouseSlope(w, rng)

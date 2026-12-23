@@ -26,7 +26,7 @@
 2. **Equalize** when the gauge turns gold. At the plate, choose **Tag & turn** and swim back up.
 3. **Finish at the surface.** With the default AIDA setup, remove the mask, show the OK sign and say “I’m OK” using the buttons. Then watch your replay.
 
-On a keyboard, use **Space** to start and kick, **E** to equalize, **T** to turn and **1 → 2 → 3** to finish. Press **C** to change cameras or **M** to mute.
+On a keyboard, use **Space** to start and kick, **E** to equalize, **T** to turn and **1 → 2 → 3** to finish. Press **V** for [first person](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10&view=first), **C** to cycle cameras or **M** to mute.
 
 > [!IMPORTANT]
 > Breathe normally while playing. Only the avatar holds its breath. The simulation is for play and cannot tell you how to train, plan a dive or judge a safe surface interval.
@@ -58,6 +58,18 @@ These are in-game captures. Select a picture to open that session.
       <a href="https://nikolays.github.io/one-breath/#setup?site=4&amp;code=DYN&amp;target=100&amp;system=AIDA"><img src="screenshots/monofin.jpg" alt="A monofin swimmer gliding below the lane ropes in the competition pool"></a>
       <br><b>Competition pool · 50 m</b><br>
       Push off the wall in a monofin, time the turn and glide into the second length. Try to beat your own 100 m.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <a href="https://nikolays.github.io/one-breath/#surface-0?code=CWT&amp;target=80"><img src="screenshots/hood-torch.jpg" alt="Side view of a diver at the buoy with a slim torch pointing forward along the hood"></a>
+      <br><b>At the buoy · Dean’s Blue Hole</b><br>
+      Drag to inspect the torch on the hood. Tap <b>First person</b> to look across the float at your safety diver.
+    </td>
+    <td valign="top">
+      <a href="https://nikolays.github.io/one-breath/#ascent?site=0&amp;code=CWT&amp;target=80&amp;system=AIDA&amp;view=first"><img src="screenshots/first-person.jpg" alt="First-person view of the diver reaching for an 80 m tag on the illuminated plate"></a>
+      <br><b>Through the mask · 80 m replay</b><br>
+      Tap <b>Turn</b> to pause at the tag. Drag to look around or press <b>V</b> to see the same moment from outside.
     </td>
   </tr>
 </table>

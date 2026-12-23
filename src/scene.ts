@@ -4,6 +4,9 @@ import { hasCliff, sceneryView } from './visibility.ts'
 import { dahabAxis, splitCliff } from './reef-light.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
+import { benthos, geology, relief } from './seascape.ts'
+import { littoral } from './littoral.ts'
+import { DeepSafety, scooterTeam } from './safety.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
@@ -152,6 +155,8 @@ export function cliff(world) {
   if (!hasCliff(dive.site)) return
   if (dive.site.feature==='belize') return
   const material = sea.reefMaterial(dive.site.id===0)
+  const bed = geology(dive.site)
+  material.defines = { ...material.defines, ['BED_' + bed.toUpperCase()]: 1 }
   if (dive.site.id === 1) material.defines = { ...material.defines, DAHAB_RIM: 1 }
   if (forestSites.includes(dive.site.id)) material.defines = { ...material.defines, FOREST_RIM: 1 }
   if (dive.site.id===0) return bahamas(world,material)
@@ -170,6 +175,7 @@ export function cliff(world) {
       0.46 * sin(x * 0.93 - y * 0.55) +
       0.28 * sin(x * 3.5 + y * 1.8) +
       0.33 * rng()
+    if (dive.site.id !== 1) z += relief(bed,x,y,dive.site.id)
     x += rng() * 0.18
     y += rng() * 0.18
     if (dive.site.id === 1) {
@@ -218,7 +224,14 @@ export function cliff(world) {
     ob.position.fromBufferAttribute(pos, j)
     ob.rotation.set(rng(), rng(), rng())
     const k = rng() ** 1.8 + 0.24
-    ob.scale.set(k * 1.28, k * 0.87, k * 0.95)
+    if (bed === 'karst' || bed === 'lava') {
+      ob.rotation.set(.18 * rng(), rng()*5, .41 * rng()-.22)
+      ob.scale.set(k*(.53+.54*rng()), k*(.72+.76*rng()), k*.91)
+      ob.position.y = Math.min(ob.position.y,-.46 - k*1.79)
+    } else if (bed === 'shelf') {
+      ob.rotation.set(.14*rng(),rng()*4,.28*rng()-.14)
+      ob.scale.set(k*(1.08+.55*rng()),k*(.32+.41*rng()),k*(.7+.41*rng()))
+    } else ob.scale.set(k * 1.28, k * 0.87, k * 0.95)
     ob.position.y = Math.min(ob.position.y, -0.23 - k * 1.51)
     ob.updateMatrix()
     rocks.setMatrixAt(i, ob.matrix)
@@ -385,6 +398,7 @@ export class DiveScene {
   declare silversides: T.Mesh
   declare steve: ReturnType<typeof restingCroc>
   declare bank: T.Group
+  declare coastline?: T.Mesh
   declare strata: Strata
   declare reefSchool?: (time: number, depth: number) => void
   declare school?: (time: number, depth: number) => void
@@ -399,6 +413,7 @@ export class DiveScene {
   declare clearReef?: (camera: T.Vector3, target: T.Vector3) => void
   declare updatePool?: () => void
   declare safety: Athlete
+  declare deepSafety?: DeepSafety
   declare drone: ReturnType<typeof cameraPod>
   declare frameScenery: (camera: T.Camera, mirror?: boolean, dryLens?: boolean) => void
   declare escortView: T.Frustum
@@ -431,6 +446,7 @@ export class DiveScene {
   declare eyeShare?: T.IUniform<number>
   declare followFin?: boolean
   declare previousView?: number
+  outsideView = 0
   declare previousOrbit?: boolean
 
   constructor(host, dive, state, previous = null) {
@@ -453,7 +469,7 @@ export class DiveScene {
     this.kitView = previous?.kitView || 0
     this.budget = previous?.budget || new FrameBudget(host, state)
     if (previous) {
-      for (const key of ['time', 'yaw', 'pitch', 'distance', 'arrivalTime', 'previousView']) this[key] = previous[key]
+      for (const key of ['time', 'yaw', 'pitch', 'distance', 'arrivalTime', 'previousView', 'outsideView']) this[key] = previous[key]
     }
     if (dive.pool) {
       poolScene(this)
@@ -469,6 +485,7 @@ export class DiveScene {
         if (dive.site.id === 2) this.steve = restingCroc(this)
         if (formation && forestSites.includes(dive.site.id)) this.bank = forestBank(this, formation.wall.material.uniforms.stone)
         landmarks(this)
+        this.coastline = littoral(this)
         const layers = waterColumn(dive.site.id)
         if (layers) this.strata = new Strata(this, layers)
         fishSchool(this)
@@ -479,11 +496,13 @@ export class DiveScene {
           this.reefSchool = mouth.school
         }
         if (['reef', 'dahab'].includes(dive.site.water)) reefGarden(this)
+        if (formation || dive.site.id === 0) benthos(this)
         // Place the coral using the original boulder order before
         // sorting the rock instances by their distance below the rim.
         if (formation) splitCliff(formation.wall, formation.rocks)
       }
-      this.safety = new Athlete(this.scene, this.sea, {}, true)
+      this.safety = new Athlete(this.scene, this.sea, { snorkelColor: 0xffdc33 }, true)
+      if (scooterTeam(dive)) this.deepSafety = new DeepSafety(this.scene, this.sea)
       this.drone = cameraPod(this)
     }
     this.frameScenery = sceneryView(this.scene)
@@ -534,6 +553,11 @@ export class DiveScene {
     }
     const swim = this.dive?.drift
     const turn = dx * 0.006 / zoom
+    if (!swim && this.state.view === 2 && this.dive.phase !== 'ready') {
+      this.yaw = clamp(this.yaw - turn, -1.04, 1.04)
+      this.pitch = clamp(this.pitch + dy * .005 / zoom, -.52, .65)
+      return
+    }
     if (frame && swim) {
       // A paused photo orbit must leave the swim heading untouched.
       frame.orbit -= turn
@@ -551,6 +575,11 @@ export class DiveScene {
     this.pitch *= retain
     this.yaw = approach ? heading - clamp(heading * (1 - retain), -dt, dt) : heading * retain
     this.distance = 1 + (this.distance - 1) * retain
+  }
+  switchView(next: number) {
+    if (next === 2 && this.state.view !== 2) this.outsideView = this.state.view
+    this.state.view = next
+    this.reset()
   }
   reset() {
     this.pitch = this.yaw = 0
@@ -636,7 +665,7 @@ export class DiveScene {
         pose.checkTag = approach * descending
         // The bifin diver is offset to one side of the rope. Incline the
         // head toward it, then look directly at the plate on approach.
-        if (d.e.style === 'bi') pose.lineSight = smooth((d.d - 2) / 3) * (1 - approach) * descending
+        if (d.e.style === 'bi') pose.lineSight = smooth((d.d - 2) / 3) * (1 - pose.reach) * descending
       }
       const diveY = -d.d + 0.04 * smooth((d.d - d.target + 1.5) / 1.5)
       // Pivot beside the cable at the plate. The head and trailing fin
@@ -1019,6 +1048,7 @@ export class DiveScene {
       this.reefSchool?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
       const s = this.safety
+      this.deepSafety?.update(d, t, depth, up, atTurn)
       const meeting = escortDepth(up ? d.best : d.target)
       // Keep the safety swimmer at the buoy through the descent. Meet
       // the ascending diver progressively from above the camera frustum.
@@ -1170,6 +1200,12 @@ export class DiveScene {
         // Match the moving head at the end of the fold, including its roll.
         cam.quaternion.slerp(swim, pool ? 1 - air : smooth((depart - 1.34) / 0.6))
       }
+      // Keep the lens at the eyes. Turn relative to the swimmer, even
+      // during an inverted descent, without steering the body or torch.
+      if (!d.drift && air < 1 && (this.yaw || this.pitch)) {
+        cam.rotateY(clamp(this.yaw, -1.04, 1.04) * (1 - air))
+        cam.rotateX(-clamp(this.pitch, -.52, .65) * (1 - air))
+      }
     } else {
       cam.up.set(0, 1, 0)
       if (cam.fov !== 52 && !this.chamber) {
@@ -1249,11 +1285,16 @@ export class DiveScene {
           ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island -
           .52 * plateView - .11 * showTag * reveal - .12 * sideSled
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
+      // The scooter bow rides above both sets of fingertips on ascent.
+      // Open the view before the first rendezvous, easing out as it peels away.
+      const formation = this.deepSafety && up && this.state.view === 0
+        ? smooth((atTurn - 1.35) / 2) * smooth((41 - depth) / 7) * smooth((depth - 2) / 3) : 0
+      if (!portrait) target.y += .31 * formation
       // Move the blade below the reserve meter on narrow phones.
       if (portrait && !chase) target.y += .31 * reveal * (1 - u)
       target.z -= pool ? 0 : 0.11
       if (portrait && escort) {
-        const shift = .34 * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
+        const shift = (this.deepSafety ? .05 : .34) * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
         target.x -= shift * sin(bearing)
         target.z += shift * cos(bearing)
       }
@@ -1270,7 +1311,7 @@ export class DiveScene {
       target.y += .34 * slip
       const distance =
         (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - .37 * immersion - 0.31 * approach + 1.82 * slip) *
-        this.distance * (1 + .076 * sweep) *
+        this.distance * (1 + .076 * sweep + (portrait ? .16 : .075) * formation) *
         (this.formStudy && !chase && !pool && !portrait ? (this.h <= 540 ? 1.13 : 1.05) : 1) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       // Leave room for the technique comparison panel below the feet.
@@ -1357,13 +1398,17 @@ export class DiveScene {
     this.bubbles(d)
     this.spray(d, depart, surface)
     const splitView = this.horizon.expose(this)
+    if (this.coastline) this.coastline.visible = splitView
     if (this.bank) this.bank.visible = splitView || !!(first && d.drift && d.drift.bankDistance < 8)
     this.frameScenery?.(cam, this.horizon.reflect, this.horizon.dry)
-    if (!splitView && this.escortView && this.safety?.root.visible) {
+    if (!splitView && this.escortView && (this.safety?.root.visible || this.deepSafety?.diver.root.visible)) {
       cam.updateMatrixWorld()
       this.escortView.setFromProjectionMatrix(this.escortMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
-      this.escortBounds.center.copy(this.safety.root.position)
-      this.safety.root.visible = this.escortView.intersectsSphere(this.escortBounds)
+      for (const guard of [this.safety, this.deepSafety?.diver]) {
+        if (!guard?.root.visible) continue
+        this.escortBounds.center.copy(guard.root.position)
+        guard.root.visible = this.escortView.intersectsSphere(this.escortBounds)
+      }
     }
     if (splitView) this.horizon.render(this)
     else if(this.strata?.active(-cam.position.y))this.strata.render(this)
@@ -1468,8 +1513,9 @@ export class DiveScene {
       const [radius, section] = tubeRadii(d.gear)
       const tubeTop = this.buoy.position.y + (compactFloat(d.gear) ? .193 : .253)
       clearSurface(above, mouth, this.lineGroup.position.x, this.lineGroup.position.z, tubeTop, radius + section)
-      if (this.safety?.root.visible) {
-        const guard = this.safety.root.position
+      for (const diver of [this.safety, this.deepSafety?.diver]) {
+        if (!diver?.root.visible) continue
+        const guard = diver.root.position
         clearSurface(above, mouth, guard.x + .08, guard.z + .05, guard.y + .984, .22)
       }
       const clear = smooth((follow - .55) / .45) * (1 - smooth((water.depart - .035) / .28) * (1 - finish))

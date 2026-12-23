@@ -303,6 +303,41 @@ function casa(w) {
 }
 
 function coveFloor(w) {
+  const canopy = w.scene.getObjectByName('Giant kelp').geometry.attributes
+  let caps = 0
+  for (let i = 0; i < canopy.blade.count; i++) {
+    if (canopy.blade.getY(i) <= 2) continue
+    const p = canopy.position
+    assert(p.getY(i) < .08 && p.getY(i) > -.18)
+    assert(Math.hypot(p.getX(i), p.getZ(i) + .49) > 1.35, 'canopy crossed the line')
+    caps++
+  }
+  assert(caps > 1000)
+  const fish = w.scene.getObjectByName('California sheephead')
+  assert(fish?.isInstancedMesh && fish.count === 3)
+  const frame = new T.Matrix4(), prior = [V(), V(), V()], now = V(), face = V()
+  for (let i = 0; i <= 900; i++) {
+    w.animalPass(i / 10, 15)
+    for (let k = 0; k < fish.count; k++) {
+      fish.getMatrixAt(k, frame)
+      now.setFromMatrixPosition(frame)
+      const length = frame.getMaxScaleOnAxis()
+      assert(length >= .34 && length <= .60)
+      assert(now.y > -w.shoreFloor(now.x, now.z) + .33)
+      if (i) {
+        assert(now.distanceTo(prior[k]) < .107, 'sheephead velocity spike')
+        const travel = prior[k].subVectors(now, prior[k]).normalize()
+        face.set(1, 0, 0).transformDirection(frame)
+        assert(face.dot(travel) > 0, 'sheephead swimming backwards')
+      }
+      prior[k].copy(now)
+    }
+  }
+  w.animalPass(31, 15)
+  const saved = fish.instanceMatrix.array.slice()
+  w.animalPass(40, 15)
+  w.animalPass(31, 15)
+  assert.deepEqual(saved, fish.instanceMatrix.array)
   const floor = w.scene.children.filter(o => o.material?.defines?.COVE_FLOOR)
   const base = floor.find(o => !o.isInstancedMesh)
   const rocks = floor.find(o => o.isInstancedMesh)
@@ -394,6 +429,22 @@ function shores(w) {
   const target = w.dive.target
   assert(!w.scene.getObjectByName('Giant kelp'))
   assert(!w.scene.getObjectByName('California sea lion'))
+  assert(!w.scene.getObjectByName('California sheephead'))
+  const shallow = target <= 15
+  const dollars = w.scene.getObjectByName('Sand dollar bed')
+  const crowns = w.scene.getObjectByName('Tube anemones')
+  assert.equal(!!dollars, shallow)
+  assert.equal(!!crowns, !shallow)
+  const colony = shallow ? dollars : crowns
+  assert(colony.isInstancedMesh && colony.count >= (shallow ? 75 : 4))
+  const transform = new T.Matrix4(), anchor = V(), probe = new T.Raycaster()
+  for (let i = 0; i < colony.count; i++) {
+    colony.getMatrixAt(i, transform)
+    anchor.setFromMatrixPosition(transform)
+    probe.set(V(anchor.x, anchor.y + .5, anchor.z), V(0, -1, 0))
+    const bed = probe.intersectObject(w.bed, false)[0]?.point
+    assert(bed && Math.abs(bed.y - anchor.y) < (shallow ? .015 : .001), 'detached benthic colony')
+  }
   const sharks = w.scene.getObjectsByProperty('name', 'Leopard shark')
   const fans = w.scene.getObjectByName('Canyon sea fans')
   assert.equal(sharks.length, target <= 15 ? 2 : 0)
