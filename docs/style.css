@@ -2299,6 +2299,58 @@ button.diveMoment:hover { border-color: var(--aqua); }
 .scrub .chip {
   padding: 6px 13px;
 }
+.traceRange { display: contents }
+.film:not(.airing) .tracing { display:block; grid-column:1 / -1; min-width:0; position:relative }
+#speedTrace {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 0; margin: -7px 0; color: inherit; font: inherit;
+  white-space: normal; text-align: left; justify-self: start
+}
+#speedTrace svg { color: var(--aqua); flex-shrink: 0 }
+#speedTrace[aria-expanded=true] { color: var(--aqua); margin-bottom:0; padding-bottom:4px }
+.speedPlot, .traceLabels { display:none }
+.film:not(.airing) .tracing .traceLabels {
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  padding:0 0 1px; font-size:clamp(11px,2.9vw,13px); color:#c8e2ee;
+  font-variant-numeric:tabular-nums
+}
+.film:not(.airing) .tracing .variation { color:#fff; text-align:right }
+.speedRanges { border-radius:14px; background:#031524; border:1px solid #61f5e244; white-space:nowrap }
+.speedRanges button { min-width:43px; padding:4px 6px; border-radius:14px; line-height:1.25; color:#cfecef }
+.speedRanges button[aria-pressed=true] { color:#032233; background:var(--aqua) }
+.variation { grid-column:3 }
+.speedPlot.tenSeconds::before {
+  content:""; position:absolute; inset:0; background:linear-gradient(90deg,#cce7ff25 1px,transparent 1px) 0 0 / 10% 100%
+}
+.film:not(.airing) .tracing .speedPlot {
+  display:block; color:var(--aqua); margin:6px 8px 10px; position:relative;
+  height:clamp(30px,5vh,54px); border-bottom:1px solid #a4e9ff44;
+  background:linear-gradient(transparent 49%,#cce7ff20 49% 51%,transparent 51%)
+}
+.speedPlot svg {width:100%; height:100%; overflow:hidden}
+.speedPlot i { position:absolute; inset:0 auto 0 var(--at); width:1px; background:#ffffffa8 }
+.speedPlot i::after {
+  content:""; border-radius:50%; background:#fff; width:9px; height:9px;
+  position:absolute; bottom:var(--v); left:50%; transform:translate(-50%,50%);
+  box-shadow:0 0 0 2px #19b6b7
+}
+.film:not(.airing) .scrub .tracing input[type=range] {
+  position:absolute; inset:auto 0 0; width:100%; height:calc(100% - 28px);
+  margin:0; padding:0; opacity:0; cursor:crosshair
+}
+.tracing:has(input:focus-visible) .speedPlot {outline:2px solid white; outline-offset:3px}
+@media (max-width: 480px) {
+  .film:not(.airing) .scrub:has(.tracing) { padding-block: 8px; bottom:max(2vh,env(safe-area-inset-bottom)) }
+}
+@media (orientation: landscape) and (min-width:520px) and (max-height:700px) {
+  .film:not(.airing) .transport .tracing .traceLabels { font-size: 10.5px; grid-template-columns:auto 1fr auto; gap:3px }
+  .transport .speedRanges button { min-width:30px; padding-inline:4px; font-size:11px }
+  .transport .traceUnit { display:none }
+  .transport:has(.tenSeconds) #stamp { font-size:.78em }
+  .film:not(.airing) .laneTransport .tracing .traceLabels { padding-block:0; font-size:11px }
+  .film:not(.airing) .laneTransport .tracing .speedPlot { height:27px; margin-block:5px }
+  .film:not(.airing) .scrub.laneTransport:has(.tracing) { bottom:max(5px,env(safe-area-inset-bottom)); padding-block:4px }
+}
 @media (max-width: 600px) {
   .scrub {
     font-size: 14px;

@@ -440,6 +440,7 @@ export class DiveScene {
   declare escortBounds: T.Sphere
   declare escortMatrix: T.Matrix4
   formStudy = false
+  reviewInset = 0
   declare player: Athlete
   declare updateTorch?: ReturnType<typeof fitTorch>
   declare returnTag: T.Group
@@ -1419,13 +1420,19 @@ export class DiveScene {
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
       const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .687 : d.finnedDepth ? .42 : .47, narrowTeam)
+      // A full-width speed graph can obscure the pulling hand. Widen
+      // the side view and lower the aim as the available space shrinks.
+      // Leave the eye camera, fin close-up and photograph untouched.
+      const inset = this.reviewInset && !this.framing && !chase && !this.followFin
+        ? this.reviewInset * (1 - shot) : 0
       const distance =
         (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - .37 * immersion - 0.31 * approach + 1.82 * slip) *
-        this.distance * (1 + .076 * sweep + teamRoom * formation) *
+        this.distance * (1 + .076 * sweep + teamRoom * formation) * (1 + (pool ? 0 : .39 * inset)) *
         (this.formStudy && !chase && !pool && !portrait ? (this.h <= 540 ? 1.13 : 1.05) : 1) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       // Leave room for the technique comparison panel below the feet.
       if (this.formStudy && !chase && !pool) target.y -= distance * (portrait ? .067 : this.h <= 540 ? .066 : .037)
+      if (inset) target.y -= distance * Math.min(.112, (pool ? .19 : .29) * inset)
       let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(
         target,
       )

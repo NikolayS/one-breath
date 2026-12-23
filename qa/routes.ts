@@ -93,9 +93,15 @@ for (const camera of ['first','side','chase','broadcast','orbit','fin','fin-orbi
   for (const [page, site, code, target] of [['ascent',1,'CWT',80], ['finish',4,'DYN',100]] as const) {
     const option = { site, code, target, system: 'AIDA', camera, cueAt: 6.58, paused: true }
     assert.deepEqual(route(address(page, option), 2, sites), { page, option })
+    for (const graph of ['speed', '10s']) {
+      const chart = { ...option, graph }
+      assert.deepEqual(route(address(page, chart), 2, sites), { page, option: chart })
+    }
   }
 }
 assert.equal(route('#ascent?site=1&code=FIM&target=40&view=fin', 2, sites), null)
+assert.equal(route('#ascent?site=1&code=FIM&target=40&graph=weight', 2, sites), null)
+assert.equal(route('#finish?site=4&code=STA&target=90&graph=speed', 2, sites), null)
 assert.equal(route('#finish?site=4&code=DYNB&target=100&view=fin-orbit', 2, sites), null)
 for (const extra of ['&early=15', '&delay=1', '&hold=5', '&pause=1', '&at=-7', '&view=unknown'])
   assert.equal(route('#finish?site=4&code=DYN&target=50' + extra, 2, sites), null)

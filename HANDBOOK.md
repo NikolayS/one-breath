@@ -157,6 +157,14 @@ Choose a marker such as **Mouthfill**, **Plate**, **First wall** or **Peak effor
 
 **Reserve spent** separates the extra cost of sustained kicking from other movement. The bar shows how the total cost is divided. A race lists any reserve restored at the walls separately.
 
+### Inspect one stroke
+
+In a moving dive replay, tap the speed readout beside the little graph. Choose **Full** to find the turn or **10 s** to see individual pulls. Drag the line to pause and move through the stroke. With the graph focused, the left and right arrows step through hundredths of a second. Tap the readout again to close the graph.
+
+**Peak** is the highest recorded speed in the visible window. The signed number on the right compares your speed with one second earlier. It can stay positive even as you begin to slow down. The graph uses the magnitude of speed in both directions. Watch the dip at the plate in [a full free immersion replay](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&view=side&graph=speed), then compare [a no-fins kick in the pool](https://nikolays.github.io/one-breath/#finish?site=4&code=DNF&target=100&system=AIDA&at=13.01&pause=1&view=side&graph=10s).
+
+Public demo links keep the graph mode along with the camera and selected time. The graph hides in broadcast mode. Static apnea has no speed trace.
+
 ## Competition pace
 
 Open [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training) and scroll to **Competition pace**. A white card also shows published times in the same discipline within 10% of the recorded distance or depth. Select an athlete’s name to open the source. The comparison uses the full elapsed time, including turns. For depth disciplines the distance is twice the scored depth. For pool events it is the length swum.

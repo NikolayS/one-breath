@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · Follow a pull on the speed graph
+
+At [13.44 s in Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s), the diver reaches for the rope at 0.62 m/s. [Four tenths of a second later](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.84&pause=1&view=side&graph=10s), the elbow has bent and speed has climbed to 1.30 m/s. Drag across the graph to compare the next two pulls. Each vertical line in the **10 s** view marks one second.
+
+| [Free immersion · Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s) | [No fins · 100 m pool swim](https://nikolays.github.io/one-breath/#finish?site=4&code=DNF&target=100&system=AIDA&at=13.4&pause=1&view=side&graph=10s) |
+| --- | --- |
+| ![The hand reaching the line as the curve bottoms out](screenshots/fim-speed.jpg) | ![Hands extended and ankles together after a kick](screenshots/pool-speed.jpg) |
+
+An independent reviewer spotted a hand disappearing behind the panel on small phones. With the graph open, the side camera now leaves space below the swimmer. A second review flagged the ambiguous zoom button. The highlighted **Full** or **10 s** choice now shows which range you are viewing. The reviewer could see the hands in all five final samples. The 568-pixel landscape layout is still tight.
+
+[Playback checks](qa/playback.ts) compare the graph against six recorded dives, including reverse seeks and a direction change between samples. [Browser checks](qa/replay-layout.ts) exercise touch and keyboard seeking, zoom, shared links, reload, the broadcast camera and the pool walls. The line uses interpolated game speeds. A short peak between recorded frames can be lost.
+
 ## 23 December · A glance after the mask comes off
 
 [Watch the finish at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.38). The eyes follow the mask down, settle on the judge and turn back toward the safety diver after the reply. During a longer wait in a playable dive, the swimmer can steal a glance toward the safety diver between signals. Showing OK interrupts the glance.

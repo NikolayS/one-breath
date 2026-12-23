@@ -12,6 +12,7 @@ import { icon } from './icons.ts'
 import { DiveScene } from './scene.ts'
 import { focusLabel, showExposure } from './vitals.ts'
 import { cameraName, replayCamera, type ReplayCamera } from './replay-camera.ts'
+import { bindSpeedTrace, frameIndex, type SpeedGraph } from './speed-curve.ts'
 // A compact keyframe every fifth of a game second, plus each state transition.
 // Positions, rig state and exact stroke phase are retained independently of FPS.
 export class Film {
@@ -108,13 +109,7 @@ function laneDrive(frames, lo, hi, u) {
     u * (1 - u) * ((1 - u) * slope(frames[lo - 1], a) - u * slope(b, frames[hi + 1]))
 }
 export function inspect(s, frames, second) {
-  let lo = 0,
-    hi = frames.length - 1
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1
-    if (frames[mid][0] <= second * 1000) lo = mid
-    else hi = mid
-  }
+  const lo = frameIndex(frames, second * 1000), hi = Math.min(lo + 1, frames.length - 1)
   const a = frames[lo],
     b = frames[hi],
     frac = clamp((second * 1000 - a[0]) / Math.max(1, b[0] - a[0]))
@@ -195,8 +190,9 @@ export function inspect(s, frames, second) {
 type ReplayPlan = {
   code: string, site: number, target: number, system: string,
   delay?: number, hold?: number, early?: number, camera?: ReplayCamera, cueAt?: number, paused?: boolean
+  graph?: SpeedGraph
 }
-export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, camera, cueAt, paused = false }: ReplayPlan) {
+export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, camera, cueAt, paused = false, graph }: ReplayPlan) {
   const kit = fresh()
   const avatar = eliteProfile(code)
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
@@ -214,7 +210,7 @@ export function publicDemo({ code, site, target, system, delay = 0, hold = 0, ea
     log = run()
   }
   const pool = !!events[code].pool
-  return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, preview: true, lighting: 'Daylight' }
+  return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, preview: true, lighting: 'Daylight' }
 }
 export { publicDemo as ascentDemo }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
@@ -409,7 +405,7 @@ function formReadout(s: Dive, { arms, legs, suit }: DiveScene['player']) {
 }
 
 export function playFilm(host, state, log, done, bindSound,
-  bookmark?: (time: number, camera: ReplayCamera, paused: boolean) => void) {
+  bookmark?: (time: number, camera: ReplayCamera, paused: boolean, graph?: SpeedGraph) => void) {
   const s = new Dive({
     code: log.code,
     target: log.target,
@@ -516,6 +512,8 @@ export function playFilm(host, state, log, done, bindSound,
   )
   const get = (x) => host.querySelector(x),
     slider = get('input')
+  const graph = study || s.sta || log.tryFloat || log.tryFin ? undefined :
+    bindSpeedTrace(get('#readout'), slider, log.film, start, duration, log.graph, () => { mark(); wake() })
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
   const cue = log.cue
@@ -540,8 +538,17 @@ export function playFilm(host, state, log, done, bindSound,
     last = performance.now()
     animation = requestAnimationFrame(frame)
   }
-  const resize = new ResizeObserver(wake)
+  // Keep the hands above the graph without reading layout every frame.
+  const bar = get('.scrub')
+  const resize = new ResizeObserver(() => {
+    const bottom = host.getBoundingClientRect().bottom
+    const box = bar.getBoundingClientRect()
+    scene.reviewInset = graph?.visible() && box.width > host.clientWidth * .51
+      ? clamp((bottom - box.top) / Math.max(1, host.clientHeight)) : 0
+    wake()
+  })
   resize.observe(host)
+  if (graph) resize.observe(bar)
   scene.horizon.onLoad = wake
   scene.sea.onLoad = wake
   const clip = clipRecorder(scene, play, () => {
@@ -562,7 +569,8 @@ export function playFilm(host, state, log, done, bindSound,
   }
   function mark() {
     // Public dive times start at zero, after the short countdown.
-    bookmark?.(Number(Math.max(0, now).toFixed(2)), cameraName(copy.view, cinematic, !!scene.followFin), !running)
+    bookmark?.(Number(Math.max(0, now).toFixed(2)), cameraName(copy.view, cinematic, !!scene.followFin),
+      !running, graph?.mode())
   }
   function toggle() {
     if (now >= duration) now = start
@@ -639,6 +647,7 @@ export function playFilm(host, state, log, done, bindSound,
     if (e.altKey || e.ctrlKey || e.metaKey || clip?.previewing) return
     reveal()
     if (cameraControls.key(e)) return
+    if (e.code === 'Space' && ['speedTrace', 'speedZoom', 'speedFull'].includes(e.target.id)) return
     if (e.code === 'KeyR' && !e.repeat) clip?.toggle()
     if (e.code === 'KeyB' && !e.repeat) broadcast()
     if (e.code === 'Escape') {
@@ -652,6 +661,7 @@ export function playFilm(host, state, log, done, bindSound,
     if (e.code === 'KeyC' && !e.repeat) view()
     if (e.code === 'KeyV' && !e.repeat) view(copy.view === 2 ? scene.outsideView : 2)
     if (['ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      if (e.target === slider && graph?.visible()) return
       e.preventDefault()
       seek(now + (e.code === 'ArrowLeft' ? -1 : 1) * 2)
     }
@@ -783,6 +793,10 @@ export function playFilm(host, state, log, done, bindSound,
       if (element.textContent !== text) element.textContent = text
     }
     if (cue) update('.diveHead .label', now >= log.cueAt && now <= cue.end ? cueHeading : cue.source)
+    else if (log.finishPreview && s.pool && !s.sta) {
+      update('.diveHead .label', phase ? (now < 0 ? 'Preparation' : 'Surface finish') :
+        s.phase === 'wall' ? 'Wall turn' : 'Length ' + (s.laps + 1))
+    }
     else if (log.ascentPreview && !log.early && !log.delay && !log.hold) {
       const stage = phase ? 'Surface' : s.up ? 'Ascent' : s.phase === 'plate' ? 'Plate'
         : s.d >= s.target - 5 ? 'Approach' : s.freefall > .7 && s.drive < .2 ? 'Freefall' : 'Descent'
@@ -817,7 +831,10 @@ export function playFilm(host, state, log, done, bindSound,
     // Match the time in public links and the lane camera. The replay
     // can also be scrubbed back into the countdown before official top.
     const origin = bookmark ? 0 : start
-    update('#stamp', clock(now - origin) + ' / ' + clock(duration - origin))
+    const tenths = graph?.mode() === '10s' && copy.view !== 3 && now >= origin
+      ? '.' + Math.floor(10 * (now - origin)) % 10 : ''
+    update('#stamp', clock(now - origin) + tenths + ' / ' + clock(duration - origin))
+    graph?.setTime(now, copy.view === 3)
     slider.value = now
     if (now >= duration && running) {
       play(false)

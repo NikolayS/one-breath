@@ -162,6 +162,7 @@ export function address(page, option) {
       if (option.paused) query.set('pause', '1')
     }
     if (option.camera) query.set('view', option.camera)
+    if (option.graph) query.set('graph', option.graph)
     return '#' + page + '?' + query
   }
   if (page === 'technique') return '#technique/' + option.toLowerCase().replace('×', 'x')
@@ -224,9 +225,12 @@ export function route(hash, current, sites) {
       if (params.has('pause') && (at === null || params.get('pause') !== '1')) return null
       const camera = params.get('view')
       if (camera !== null && !isReplayCamera(camera, events[code].style === 'mono')) return null
+      const graph = params.get('graph')
+      if (graph !== null && (code === 'STA' || !['speed','10s'].includes(graph))) return null
       const option = { site, code, target, system, ...(delay ? { delay } : {}), ...(hold ? { hold } : {}),
         ...(early ? { early } : {}), ...(at !== null ? { cueAt: Number(at) } : {}),
         ...(params.has('pause') ? { paused: true } : {}),
+        ...(graph ? { graph } : {}),
         ...(camera ? { camera } : {}) }
       return { page: key, option }
     }

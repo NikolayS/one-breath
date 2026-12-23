@@ -30,6 +30,47 @@ try {
   const turn = page.locator('#keyframe')
   await turn.click()
   await page.waitForFunction(() => document.querySelector('#readout')?.textContent.startsWith('80.0 m'))
+  const graph = page.locator('#speedTrace')
+  const scrub = page.locator('.scrub input')
+  assert.equal(await page.locator('.speedPlot').count(), 0)
+  await graph.tap()
+  await page.locator('.speedPlot').waitFor()
+  assert(page.url().includes('graph=speed'))
+  await scrub.focus()
+  const at = Number(await scrub.inputValue())
+  await page.keyboard.press('ArrowLeft')
+  assert(Math.abs(+await scrub.inputValue() - at + .01) < .001)
+  const plot = await page.locator('.speedPlot').boundingBox()
+  await page.touchscreen.tap(plot.x + plot.width / 4, plot.y + 5)
+  const fraction = await scrub.evaluate((el: HTMLInputElement) =>
+    (+el.value - +el.min) / (+el.max - +el.min))
+  assert(Math.abs(fraction - .25) < .02)
+  await page.waitForFunction(() => document.querySelector('.variation')?.textContent.includes('m/s'))
+  const savedTime = await scrub.inputValue()
+  await page.reload()
+  await page.locator('.speedPlot').waitFor()
+  assert.equal(await scrub.inputValue(), savedTime)
+  const zoom = page.locator('#speedZoom')
+  await zoom.tap()
+  assert(page.url().includes('graph=10s'))
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'true')
+  const span = () => scrub.evaluate((el: HTMLInputElement) => +el.max - +el.min)
+  assert(Math.abs(await span() - 10) < .001)
+  await page.reload()
+  await page.locator('.speedPlot').waitFor()
+  assert.equal(await scrub.inputValue(), savedTime)
+  assert(Math.abs(await span() - 10) < .001)
+  await turn.click()
+  await page.waitForFunction(() => document.querySelector('#readout')?.textContent.startsWith('80.0 m'))
+  assert(+await scrub.inputValue() > Number(savedTime) + 10)
+  await page.locator('#speedFull').tap()
+  assert(await span() > 100)
+  await graph.focus()
+  await page.keyboard.press('Space')
+  assert.equal(await graph.getAttribute('aria-expanded'), 'false')
+  assert(!page.url().includes('graph=speed'))
+  assert.equal(await page.locator('#run').getAttribute('aria-label'), 'Play replay')
+  await graph.tap()
   // Use the widest speed label. Ensure a tap on Turn still lands on
   // that button and no control sits in the centre over the bottom plate.
   for (let i = 0; i < 5; i++) await page.locator('#filmSpeed').click()
@@ -57,6 +98,8 @@ try {
     }
     await page.locator('#surfaceAt').click()
     await page.waitForFunction(() => document.querySelector('#readout')?.textContent.includes('Surface'))
+    assert.equal(await page.locator('.variation').textContent(), '')
+    assert.equal(await page.locator('.speedPlot').isVisible(), !broadcast)
   }
   // At quarter speed the longer Midpoint label used to push the
   // surface button past the right border in the lane camera.
@@ -64,6 +107,28 @@ try {
   await page.goto(origin + '/?silent=1&pool=1#preview-4')
   await turn.click()
   assert.equal(await turn.textContent(), 'Midpoint')
+  await graph.tap()
+  for (const [width, height] of [[320,568], [390,709], [520,320], [568,320], [700,390]]) {
+    await page.setViewportSize({ width, height })
+    for (const id of ['surfaceAt','keyframe']) {
+      await page.locator('#' + id).click()
+      await page.waitForFunction((surface: boolean) =>
+        document.querySelector('#readout')?.textContent.includes('Surface') === surface, id === 'surfaceAt')
+      const issue = await page.locator('.scrub').evaluate((el: HTMLElement) => {
+        const labels = el.querySelector('.traceLabels').getBoundingClientRect()
+        if (el.scrollWidth > el.clientWidth) return 'overflow'
+        for (const element of el.querySelectorAll('#filmStat, #speedTrace')) {
+          const b = element.getBoundingClientRect()
+          if (b.left < labels.right && b.right > labels.left && b.bottom > labels.top && b.top < labels.bottom)
+            return 'overlap with ' + element.id
+        }
+        return ''
+      })
+      assert.equal(issue, '', [width, height, id, issue].join(' '))
+    }
+  }
+  await graph.tap()
+  await page.setViewportSize({ width: 568, height: 320 })
   for (let i = 0; i < 5; i++) await page.locator('#filmSpeed').click()
   for (const broadcast of [false, true]) {
     if (broadcast) await page.locator('.film .broadcastSwitch').click()
@@ -107,6 +172,7 @@ try {
   assert.equal(await eyes.textContent(), 'Chase camera', 'Space toggled the camera back')
   assert.deepEqual(errors, [])
   console.log('Buoy camera · ten viewports, first-person link, touch, keyboard and return to Chase')
+  console.log('Speed graph · seek by touch and keyboard, reload, pool and broadcast layout')
   console.log('Replay controls · six viewports, orbit and broadcast, quarter speed, turn, surface and pool midpoint')
 } finally {
   await browser.close()
