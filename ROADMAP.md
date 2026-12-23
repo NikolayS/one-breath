@@ -4,6 +4,18 @@
 
 The starting build is `1bee1fe`. The priority is the experience of a single dive, from the last glance at the buoy to the first few seconds back above water. The ratings below are the initial playtester's impressions. An automated test can catch a broken grip or a missed signal. It cannot rate whether the motion looks human.
 
+## 23 December · The OK signal from both sides
+
+[Watch the hand break the surface](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.06&view=first&pause=1) and [see the same gesture from the judge’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). The thumb and index finger now meet on the way up. The other three fingers open in succession, with a little more bend in the shorter fingers. The heel of the hand rolls into the wrist. A correction to the water refraction removed a second, pointed sleeve edge in the first-person shot.
+
+| Through the diver’s eyes | From the front |
+| --- | --- |
+| ![OK signal above the live wrist display](screenshots/ok-wrist.jpg) | ![Raised fingers and strap buckle facing the judge](screenshots/ok-palm.jpg) |
+
+The [dive computer](src/wrist-computer.ts) now has a recessed lens, a rubber strap with a buckle and an anti-aliased display. It shows tenths below 100 m and whole metres beyond that. The case, digits and strap share one draw. The [surface test](qa/surface.ts) checks contact on the moving finger meshes and the depth of the glass below the bezel. In the last blind comparison an independent reviewer preferred the rounder thumb position in all four pairs. The index knuckle still looks angular at close range. This is one case design across the watch colours.
+
+I also ran the [first-person entry benchmark](qa/browser/render.ts) on this build. All four sites crossed the surface without linking any new shaders. Slow frames remain. Dahab’s first crossing peaked at 323 ms at 0.57 s, with a 119 ms 95th percentile. That was muted headless Chromium at 334 × 564 on Balanced with software rendering, synchronized readback and the test suite running concurrently. It calls for a repeat under controlled load before drawing conclusions about phone performance.
+
 ## 23 December · The torch and the strap
 
 [Watch the lamp pick out the plate](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=92.12&pause=1) or [follow the loops as the mask comes off](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.58&view=first&pause=1). The forward-facing barrel now sits on a tapered pad shaped to the hood. Two flat bands run continuously between the mask buckles. They clear the torch, fold and hang from the frame. The lanyard by the wrist has a visible braid in place of the bright white line.

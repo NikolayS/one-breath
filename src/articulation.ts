@@ -1250,7 +1250,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     pole.lerp(V((pool ? .24 : .72) + .26 * arc, -1, .23), ok)
     // Leave a strip of open water between the raised forearm and the
     // shoulder. At a lane edge keep the hand inside the gutter.
-    const span = pool ? 0 : .048
+    const span = pool ? 0 : .034
     target.lerp(V(.209 + span - .112 * rail + .011 * sin(time * 2), .628 - .012 * cos(time * 2.4), .407 + .121 * rail), ok)
     target.z += .063 * arc
     target.x += .042 * arc
@@ -1381,7 +1381,12 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // straighten as the seal clears the nose and the mask moves away.
     point.lerp(V(.62, .71, -.39), (.735 - .365 * lift) * doff)
   }
-  if (ok > 0) point.lerp(V(.13, .986, -.1), flex(ok, .07, .99))
+  if (ok > 0) {
+    // Settle the wrist behind the raised palm. The fingers reach the
+    // sign first and the trailing elbow straightens into it.
+    const arc = sin(PI*ok)
+    point.lerp(V(.015+.08*arc, .995, .048-.13*arc), flex(ok,.07,.99))
+  }
   if (s < 0 && p.style === 'static') point.lerp(V(-.64, .51, -.58), .72 * pulse(p.response, .055, .32, .46, .82) * (1 - pose))
   // Let the elbow carry the reach. A fixed palm direction forces the wrist
   // sideways as the body turns past the tag, especially with a short pull.
@@ -1412,7 +1417,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, -s * 2.93, pinch)
   // Oppose the thumb below the lens. The support hand rolls inward to
   // trap the rim between the index and thumb, then keeps that grip.
-  twist = mix(twist, .92, doff) + .54 * carrying - .21 * ok
+  twist = mix(twist, .92, doff) + .54 * carrying
+  if (ok) twist -= (.097+.045*sin(time*3.8)) * ok
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
   if (leadHand) twist = mix(twist, -.85, leadHand * (1 - flex(pose, .72, 1)))
   if (p.scooter) twist = 0
@@ -1503,7 +1509,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const bar = stone ? 0 : bearing
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
     1 - flex(p.handle.load, .965, 1)) : 0
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
@@ -1564,11 +1570,13 @@ const pinchShape = [
 // Joint angles around the 42 mm rubber grip. The shorter outer
 // digits have less purchase on the far side of the bar.
 const barBend = [[.58, 1.60, .53], [.67, 1.24, 2.11], [.84, 1.21, 2.33], [.626, 1.24, 1.91], [.38, .8, 1.14]]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
-    const signal = ok ? flex(ok, i < 2 ? .13 : .03 * i, i < 2 ? .89 : 1) : 0
+    // The pads meet while the hand is travelling up. The last three
+    // digits fan out a little later. Hold the seal until it drops.
+    const signal = ok ? flex(ok, i < 2 ? .076 : .03 * i, i < 2 ? .68 : 1) : 0
     const thumb = i === 0,
       index = i === 1
     let parent = arm.lo
@@ -1588,11 +1596,17 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         // Let the line enter the web of the hand before opposing the thumb.
         if (hold) desired.applyAxisAngle(X, -s * (.34 * hold + .38 * sin(PI * hold)))
         desired.z -= 0.176 * contact
-        desired.lerp(V([0.85, 0.67, 0.04][k], [0.36, 0.68, 0.96][k], -s * [0.39, 0.33, 0.21][k]), signal)
+        desired.lerp(V([.90,.67,-.048][k], [.32,.64,.98][k], -s * [.355,.34,.20][k]), signal)
       } else if (index) {
-        desired.lerp(V([0.7, 0.9, 0.39][k], [0.64, -0.07, -0.84][k], -s * [0.31, 0.38, 0.34][k]), signal)
-      } else {
-        desired.lerp(V((3 - i) * 0.15, 1, -s * 0.08), signal)
+        desired.lerp(V([.66,.9,.422][k], [.715,-.088,-.83][k], -s * [.34,.367,.34][k]), signal)
+      } else if (signal) {
+        // The ulnar fingers retain a little more bend. Open the base
+        // joints before the tips and let the little finger lag.
+        const u = i-2
+        const settle = .024*cos(4.1*time-.57*u)
+        const relax = -.074 + .011*u + (.099 + .017*u + settle)*k
+        const spread = (.166-.222*u) * (1-.085*k) + settle*.34
+        desired.lerp(V(spread,cos(relax),-s*sin(relax)),flex(signal,.016*k,.88+.06*k))
       }
       // The buoy is a curved support. Settle the long middle digits over
       // its crown and let the little finger rest on the near shoulder.

@@ -758,6 +758,15 @@ void main(){
  vec2 warp=slope*vec2(.155,.182)*clamp(thickness*2.4,.035,1.)/max(1.,dist*.7);
  vec2 rf=clamp(at+warp*(1.-rim),.001,.999);
  float behind=linearZ(rf);
+ // A background ray starts with a full water column. If the tap
+ // landed on a wrist just under the surface, that long displacement
+ // projects a sharp duplicate of the sleeve into the clear water.
+ // Refract along the shorter path at the silhouette instead.
+ if(dist<1.45 && sceneZ>behind+.30 && behind*rayLength<dist+.41){
+   float partial=clamp((behind*rayLength-dist)*2.4,.035,1.);
+   rf=clamp(at+warp*(1.-rim)*partial,.001,.999);
+   behind=linearZ(rf);
+ }
  // At a silhouette the refracted tap can miss the arm completely. Do
  // not replace a short underwater path with the far clip plane.
  if(behind*rayLength<dist || (thickness<1.55 && behind>sceneZ+.6)){rf=at;behind=sceneZ;}

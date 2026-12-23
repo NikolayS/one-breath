@@ -1,10 +1,40 @@
 import assert from 'node:assert/strict'
-import { Group, Vector3, MeshBasicMaterial } from 'three'
+import { Group, Mesh, Vector3, MeshBasicMaterial, ShaderMaterial } from 'three'
+import { Sea } from '../src/ocean.ts'
 import { Athlete, strokePose } from '../src/diver.ts'
 import { events, Dive } from '../src/engine.ts'
+import { skin } from './skin.ts'
 const mat = new MeshBasicMaterial(),
   sea = { mat: () => mat },
   a = new Athlete(new Group(), sea)
+
+// Joint endpoints alone can meet while the pads miss or pass through
+// each other. Probe the actual skin on the final phalanges, in the
+// moving hand frame. A few millimetres of overlap allow for soft tissue.
+const { joints } = a.suit.mesh.geometry.attributes
+const pads = ['LeftHandThumb3','LeftHandIndex3'].map(name =>
+  Array.from({length:joints.count},(_,i)=>i).filter(i=>a.suit.list[joints.getX(i)].name===name))
+const point = new Vector3()
+let contacts = 0, minPad = Infinity, maxPad = -Infinity
+function padContact() {
+  const hand = a.arms[1]
+  const q = hand.lo.q.clone().multiply(hand.bind.clone().invert())
+  const axis = new Vector3(-.34,1,-.05).normalize().applyQuaternion(q)
+  const [thumb,index] = pads.map((ids,i)=>{
+    const xyz = skin(a.suit,ids)
+    let extreme = -Infinity
+    for (let j=0; j<xyz.length; j+=3) {
+      const d = point.fromArray(xyz,j).dot(axis)
+      extreme = Math.max(extreme, i ? -d : d)
+    }
+    return extreme
+  })
+  const overlap = thumb + index
+  minPad = Math.min(minPad,overlap)
+  maxPad = Math.max(maxPad,overlap)
+  contacts++
+  assert(overlap >= 0 && overlap < .0045, 'Check thumb/index contact in mm ' + 1000*overlap)
+}
 let peak = 0,
   count = 0
 for (const [code, e] of Object.entries(events)) {
@@ -25,7 +55,9 @@ for (const [code, e] of Object.entries(events)) {
       if (j === 14 && d.gear.clip) d.signal(0)
       if (j === 63 || j === 137) d.signal(d.protocol)
       d.tick(1 / 60, false)
-      a.animate(strokePose(d, i / 7 + j / 600, j / 60))
+      const pose = strokePose(d, i / 7 + j / 600, j / 60)
+      a.animate(pose)
+      if (i===0 && pose.signal*(1-pose.handRelease) >= .68) padContact()
       if (j === 179) {
         const [thumb, index] = a.arms[1].fingers
         const gap = thumb.at(-1).to.distanceTo(index.at(-1).to)
@@ -46,4 +78,34 @@ for (const [code, e] of Object.entries(events)) {
   }
 }
 console.log(count, 'poses across surface transitions, max limb speed', peak.toFixed(3))
+console.log(contacts, 'signals, projected pad overlap in mm', minPad*1000, maxPad*1000)
+assert(contacts>200)
 assert(peak < 7)
+
+// Use the production material path so a dropped dial flag or an
+// accidental second draw can't pass unnoticed behind the CPU stand-in.
+{
+  const depth = { value: 0 }
+  const water = Object.assign(Object.create(Sea.prototype), { mats:new Map(), u:{ depth } })
+  const diver = new Athlete(new Group(),water)
+  const mount = diver.arms[1].mount
+  const parts: Mesh[] = []
+  mount.traverse(object => {if(object instanceof Mesh) parts.push(object)})
+  assert.equal(parts.length,1)
+  const { geometry, material } = parts[0]
+  assert(material instanceof ShaderMaterial && material.defines.COMPUTER)
+  assert.equal(material.uniforms.depth, depth)
+  const { position, surface } = geometry.attributes
+  let radius = 0, face = 0, lip = 0, z = -Infinity
+  for (let i=0; i<position.count; i++) {
+    const r = Math.hypot(position.getX(i),position.getY(i))
+    if (surface.getZ(i)===10) {
+      radius = Math.max(radius,r)
+      face++
+      z = Math.max(z,position.getZ(i))
+    } else if (r<.025) lip = Math.max(lip,position.getZ(i))
+  }
+  assert(position.count<4000, 'Wrist detail exceeded the vertex budget')
+  assert(face>=32 && radius>.018 && radius<.021)
+  assert(lip>z+.001 && lip<z+.003, 'Glass must sit inside the bezel')
+}

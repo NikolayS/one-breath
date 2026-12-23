@@ -537,6 +537,32 @@ let streams: {
   position: Float32Array, joints: Uint8Array, weights: Uint8Array, detail: Uint8Array,
   index: Uint16Array, correction?: Float32Array, normalFix?: Float32Array
 }
+// The mesh has a row of fully hand-weighted vertices at the base
+// of the little finger, immediately beside a row shared with the
+// forearm. Ease this transition once, in bind space. Leave the actual
+// finger joints, thumb opposition and the sleeve weights intact.
+function softenWrist({position,joints:ids,weights}: typeof streams) {
+  for (const side of ['Left','Right']) {
+    const forearm = joints.findIndex(([name]) => name===side+'ForeArm')
+    const hand = joints.findIndex(([name]) => name===side+'Hand')
+    for (let i=0;i<ids.length;i+=4) {
+      if (ids[i]!==hand && ids[i]!==forearm) continue
+      if (weights[i+2] || (weights[i+1] && ids[i+1]!==hand && ids[i+1]!==forearm)) continue
+      const k=i/4*3
+      const x=Math.abs(position[k])-.51543, y=position[k+1]-.15066, z=position[k+2]-.22695
+      const h=.4279*x-.4752*y+.7689*z
+      const u=-.5065*x+.5785*y+.6394*z
+      if (h<=0 || h>=.072 || u>=0) continue
+      const blend=T.MathUtils.smoothstep(-u,0,.024)*T.MathUtils.smoothstep(h,0,.014)
+      const was=ids[i]===hand ? weights[i] : weights[i+1]
+      const next=Math.round(was+blend*(255*T.MathUtils.smoothstep(h,-.022,.071)-was))
+      ids[i]=next>127?hand:forearm
+      ids[i+1]=next>127?forearm:hand
+      weights[i]=Math.max(next,255-next)
+      weights[i+1]=255-weights[i]
+    }
+  }
+}
 function geometry() {
   if (!streams)
     streams = {
@@ -547,6 +573,7 @@ function geometry() {
       index: unpack(Uint16Array, data.triangles),
     }
   if (!streams.correction) {
+    softenWrist(streams)
     const delta = unpack(Int16Array, data.corrective)
     streams.correction = new Float32Array(streams.position.length)
     streams.normalFix = new Float32Array(streams.position.length)
