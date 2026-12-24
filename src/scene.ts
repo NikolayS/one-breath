@@ -52,6 +52,8 @@ const gripRoll = new T.Quaternion().setFromAxisAngle(V().crossVectors(up, tubeRa
 const aroundTube = new T.Quaternion().setFromAxisAngle(up, 1.0)
 const restingFrame = aroundTube.clone().multiply(gripRoll)
 const tabTilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.12)
+// The index knuckle sits above the edge, behind the printed face.
+const tabGrip = V(.012, .082, -.009)
 const plateOffset = -0.959
 const tabHeight = plateOffset + 0.064
 const tabDepth = -0.49 + 0.227
@@ -61,18 +63,25 @@ const tabDepth = -0.49 + 0.227
 // are derived from the current pose so that a backward seek is reversible.
 function carryTag(tag, body, elapsed) {
   const arm = body.arms[0]
-  const fold = smooth((elapsed - 0.14) / 0.64)
+  const fold = smooth((elapsed - 0.28) / 0.46)
   tag.quaternion.copy(arm.mount.quaternion)
-  tag.rotateX(-0.16 + 0.075 * sin(7 * elapsed) + 0.28 * (1 - fold))
-  const wrist = V(0, -0.043, 0.043).applyQuaternion(arm.mount.quaternion).add(arm.mount.position)
+  tag.rotateX(0.14 + 0.016 * sin(7 * elapsed) + .18 * (1 - fold))
+  const wrist = V(0, -0.043, -0.04).applyQuaternion(arm.mount.quaternion).add(arm.mount.position)
   if (fold < 1) {
     const first = body.root.quaternion.clone().invert().multiply(tabTilt)
     // Complete the handoff before the rotating wrist passes the half-turn
     // where shortest-path interpolation would swap directions.
-    tag.quaternion.slerp(first, 1 - smooth(elapsed / 0.36))
-    tag.position.set(0, -0.055, 0).applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
+    tag.quaternion.slerp(first, 1 - smooth((elapsed - .15) / .30))
+    // Keep the eyelet between the pads as the tag lifts out of its slot.
+    tag.position.copy(tabGrip).negate()
+    tag.position.y -= .009 * smooth((elapsed - .23) / .18)
+    tag.position.z *= 1 - smooth((elapsed - .23) / .16)
+    tag.position.applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
     tag.position.lerp(wrist, fold)
-    tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion), 0.038 * sin(PI * fold))
+    // Let the free end clear the knuckles and settle under the lip of the strap.
+    const slide = sin(PI * smooth((elapsed - .32) / .17))
+    tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion),
+      -.006 * sin(2 * PI * fold) + .004 * slide * slide)
   } else tag.position.copy(wrist)
 }
 const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre).applyQuaternion(aroundTube)
@@ -948,9 +957,10 @@ export class DiveScene {
       const contact = V(0, -d.d + tabHeight, tabDepth)
       // Lift the tag clear of the disc before the hips have started up.
       // The hand then leaves this target as the shoulder rolls through.
-      if (pose.pivotPalm) contact.y += .35 * smooth((atTurn - .22) / .16)
+      if (pose.pivotPalm) contact.y += .35 * smooth((atTurn - .08) / .46)
       else if (up && d.tag && d.code === 'CNF') contact.y += .09 * smooth((atTurn - .145) / .145)
-      contact.add(V(0, 0.055, 0).applyQuaternion(tabTilt))
+      contact.add(tabGrip.clone().applyQuaternion(tabTilt))
+      pose.tabAt = up && d.tag ? atTurn : 0
       pose.tab = root.worldToLocal(contact)
       if (!d.sled && !pose.brace) {
         // The line passes through the curled fingers. Register a station

@@ -1651,13 +1651,22 @@ function arms(body, arm, p, correction = null, pass = 0) {
     return arms(body, arm, p, offset, pass + 1)
   }
   // Re-solve for the curved index finger as the wrist rolls into contact.
-  if (tag > 0.72 && p.tab && pass < 4) {
+  // The sled holds the shoulder farther back in variable weight. Ease in
+  // the extra passes at full reach to avoid a jerk on release.
+  const extended = p.rideBlend && p.style === 'bi'
+  if (tag > 0.72 && p.tab && pass < (extended ? 12 : 4)) {
     const offset = p.tab
       .clone()
       .sub(arm.fingers[1][1].pos)
       .multiplyScalar(.74 * smooth((tag - .72) / .28) * (1 - (p.reverse?.withdraw || 0)))
+    if (pass >= 4) offset.multiplyScalar(smooth((tag - .77) / .23) ** 4)
     if (correction) offset.add(correction)
-    arms(body, arm, p, offset, pass + 1)
+    return arms(body, arm, p, offset, pass + 1)
+  }
+  // The index base is registered now. Only the final pose needs a pinch.
+  if (s < 0 && p.tab && !p.reverse) {
+    const weight = p.tabAt ? 1 - flex(p.tabAt, .202, .41) : flex(tag, .65, .97)
+    if (weight) gripTag(arm, palm, body.root.quaternion, p.tabAt, weight)
   }
   if (doff > 0 && pass < (p.lane?.side === s ? 4 : 3)) {
     const fix = smooth((remove - 0.19) / 0.215) * (pool ? doff : 1 - smooth((remove - 0.86) / .26))
@@ -1673,6 +1682,39 @@ function arms(body, arm, p, correction = null, pass = 0) {
       arms(body, arm, p, offset, pass + 1)
     }
   }
+}
+
+// Bend the index behind the card and close the thumb over the eyelet.
+// The fingers follow only the start of its rotation toward the cuff.
+function gripTag(arm: Limb, palm: T.Quaternion, root: T.Quaternion, elapsed: number, weight: number) {
+  const plane = root.clone().invert().multiply(around(X, .12))
+  const wrist = arm.mount.quaternion.clone().multiply(around(X, .32))
+  plane.slerp(wrist, .19 * flex(elapsed, .14, .33))
+  function pointTo(parent: Joint, bone: Joint, direction: T.Vector3) {
+    const current = bone.unit.clone().applyQuaternion(bone.q)
+    const target = align(current, direction.normalize()).multiply(bone.q)
+    bone.child(parent, bone.q.clone().slerp(target, weight))
+  }
+  const [thumb, index] = arm.fingers
+  pointTo(index[0], index[1], V(.29, -.95, .025).applyQuaternion(plane))
+  pointTo(index[1], index[2], V(.18, -.94, -.17).applyQuaternion(plane))
+  for (let j = 2; j < 5; j++) {
+    const chain = arm.fingers[j]
+    for (let k = 0; k < 3; k++) {
+      const bend = [.60, 1.18, 1.54][k] + .09 * (j - 2)
+      const direction = V(-.1 * (j - 2), cos(bend), sin(bend)).applyQuaternion(palm)
+      pointTo(k ? chain[k - 1] : arm.lo, chain[k], direction)
+    }
+  }
+  // Soften the thumb as the distance to the index shortens. Lift the pad
+  // off the printed side before the tag slides past the middle knuckle.
+  const pad = V(-.006, -.024, .022 + .016 * flex(elapsed, .205, .29)).applyQuaternion(plane)
+  const axis = pad.add(index[1].pos).sub(thumb[0].pos)
+  const length = thumb[0].length + thumb[1].length + thumb[2].length
+  const bend = mix(.18, .86, flex(1 - axis.length() / length, .02, .26))
+  const hinge = V().crossVectors(axis, Z.clone().applyQuaternion(plane)).normalize()
+  for (let k = 0; k < 3; k++)
+    pointTo(k ? thumb[k - 1] : arm.lo, thumb[k], axis.clone().applyAxisAngle(hinge, (1 - k) * bend))
 }
 
 // Art-direct the distal phalanges in palm space. Tip-to-tip contact
@@ -1866,6 +1908,7 @@ export function articulate(body, params) {
     stepOff: params.stepOff || 0,
     unhook: params.unhook || 0,
     tab: params.tab,
+    tabAt: params.tabAt || 0,
     brace: params.brace,
     turnGrip: params.turnGrip,
     braceAxis: params.braceAxis,

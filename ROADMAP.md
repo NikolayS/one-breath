@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Taking the tag
+
+In the [40 m no-fins replay](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=40&system=AIDA&at=50.85&pause=1&view=first), the [old grip](screenshots/tag-lift-before.jpg) put a finger through the card. Now [the thumb covers the eyelet](screenshots/tag-lift.jpg) and the index supports the back until the tag clears the plate. The free fingers open as the card slides toward the cuff.
+
+The [plate test](qa/plate.ts) follows the skin and curved card through 1,708 frames across seven depths in CWT, CWTB, FIM and CNF. It checks that the thumb and index start on opposite faces. The largest gap between the card and the sampled skin was 7.1 mm. The cuff itself fills part of that space. A small amount of clipping remains during the transfer.
+
+In [free immersion](screenshots/tag-fim.jpg), starting the lift earlier let the hand follow a gentler arc. Across seven phone replays, the [largest jump of the tag centre](qa/eyes.ts) fell from 187 to 116 pixels in one 60 Hz frame during that refinement. Independent review scored the hold and release 8/10 each for free immersion, 8.5 and 8 for no fins, and 8.5 and 7.5 for bifins. The card still leaves the first-person view quickly and sometimes looks as if it skims over the hand.
+
 ## 24 December · Keep sight of the line through the turn
 
 At 59.33 seconds in the [Angelita free immersion replay](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=59.33&pause=1&view=first), the old [first-person frame](screenshots/turn-grip-before.jpg) was almost black. Now you can see [the hand holding the line](screenshots/turn-grip.jpg) as the plate moves away. The eyes follow that hand, lift briefly for [the next reach](screenshots/turn-reach.jpg), then settle back across the line. Dragging still lets you glance around.

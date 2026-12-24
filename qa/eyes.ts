@@ -227,6 +227,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
 {
   const point = V(), previous = new Quaternion()
   let samples = 0, misses = 0, peak = 0, approach = 0
+  let tagStep = 0, tagFrames = 0
   for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     for (const [site, target] of [[0, 10], [2, 15], [1, 25], [2, 40], [1, 60], [0, 100], [1, 120]]) {
       const log = ascentDemo({ site, code, target, system: 'AIDA' })
@@ -239,6 +240,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
       rig.h = rig.host.clientHeight = 808
       lens.aspect = rig.w / rig.h
       lens.updateProjectionMatrix()
+      let lastTag
       for (let i = -18; i < 324; i++) {
         const t = turn + i / 60
         film.sample(d, t)
@@ -251,6 +253,17 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
           else peak = Math.max(peak, rate)
         }
         previous.copy(lens.quaternion)
+        // The eyes can be smooth while the lifted tag flies past them.
+        // Include the step that takes its centre out of the phone view.
+        if (code === 'FIM' && d.tag && i <= 44) {
+          const p = rig.player.root.localToWorld(rig.returnTag.position.clone()).project(lens)
+          if (lastTag && Math.abs(lastTag.x) < 1 && Math.abs(lastTag.y) < 1) {
+            const step = Math.hypot((p.x - lastTag.x) * rig.w / 2, (p.y - lastTag.y) * rig.h / 2)
+            tagStep = Math.max(tagStep, step)
+            tagFrames++
+          }
+          lastTag = p
+        }
         if (i < 12) continue
         samples++
         const bottom = Math.min(-lens.position.y + 1.35, target + .8)
@@ -266,7 +279,8 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
       }
     }
   }
-  console.log('First-person plate turns', { samples, misses, peak, approach })
+  console.log('First-person plate turns', { samples, misses, peak, approach, tagFrames, tagStep })
+  assert(tagFrames >= 90 && tagStep < 120, 'FIM tag jumped across the view')
   assert.equal(misses, 0)
   assert(peak < 170 && approach < 70, 'Sudden head rotation at the plate')
 }
