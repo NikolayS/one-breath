@@ -1,3 +1,4 @@
+import { munkName, passingSchool } from './munk-rays.ts'
 import { Horizon } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
 import { watchPlay } from './play-focus.ts'
@@ -598,6 +599,7 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
   const first = Math.max(0, pick)
   const view = new CameraReef(host, state, zone, kit, first)
   const s = view.swimmer
+  const visiting = zone === 3 ? passingSchool(view.scene) : null
   const focus = new Observation()
   let today = dailySubject()
   const controls = {
@@ -910,10 +912,12 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
     $('sCharge').style.width = s.energy + '%'
     $('sCharge').style.background = s.energy < 23 ? '#ffad7a' : ''
     const show = notice && s.t < until
-    text('grade', s.surface ? 'Surface' : view.trail ? 'Chase view' : starText(current.stars))
+    const passing = !show && !current.stars && !focus.visible && !s.surface && !s.ascending &&
+      !s.escaped && !view.trail && s.energy >= 22 && visiting?.(view.camera,view.dive.site.vis)
+    text('grade', passing ? 'Passing school' : s.surface ? 'Surface' : view.trail ? 'Chase view' : starText(current.stars))
     text(
       'tip',
-      show
+      passing ? munkName : show
         ? notice
         : s.ascending
           ? 'Returning to surface'

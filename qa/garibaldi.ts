@@ -1,0 +1,60 @@
+// bun qa/garibaldi.ts
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import { Sea } from '../src/ocean.ts'
+import { fishSchool } from '../src/fish-school.ts'
+import { sites } from '../src/world.ts'
+import { shoreDepth } from '../src/habitat.ts'
+import { casinoDepth } from '../src/catalina-bed.ts'
+
+const matrix = new T.Matrix4(), p = new T.Vector3(), nose = new T.Vector3()
+let frames = 0
+for (const low of [true, false]) for (const [id, target, count, zone] of [
+  [30, 10, 10], [30, 15, 10], [39, 10, 10], [39, 15, 10], [39, 20, 10],
+  [70, 10, 4], [31, 10, 2], [31, 15, 2], [31, 20, 2], [31, 25, 2], [31, 30, 2],
+  [31, 45, 0], [31, 65, 0], [39, 10, 10, 4], [31, 0, 2, 3],
+]) {
+  const scene = new T.Scene(), site = sites[id], sea = Object.create(Sea.prototype)
+  sea.mats = new Map()
+  sea.u = {}
+  const shoreFloor = (x:number,z:number) => id === 39 ? casinoDepth(target,x,z) :
+    id === 30 ? 18 : shoreDepth(x,z,target,id)
+  const view = { scene, dive: { site, target }, sea, low, zone, shoreFloor, school(_t:number,_depth:number) {} }
+  fishSchool(view)
+  const fish = scene.getObjectByName('Garibaldi')
+  if (id === 31 || id === 70) assert(scene.getObjectByName('School'), 'baitfish lost')
+  if (!count) {
+    assert(!fish, 'deep canyon is outside the usual shelf range')
+    continue
+  }
+  assert(fish instanceof T.InstancedMesh && fish.count === count)
+  const geo = fish.geometry
+  assert(geo.index.count/3 <= (low ? 500 : 900))
+  assert(geo.hasAttribute('fishId') && geo.hasAttribute('fin'))
+  const span = new T.Box3().setFromBufferAttribute(geo.attributes.position).getSize(p).x
+  const prev = Array.from({length:count}, () => new T.Vector3())
+  for (let k = 0; k <= 1200; k++) {
+    view.school(k/15,target)
+    for (let i=0; i<count; i++) {
+      fish.getMatrixAt(i,matrix)
+      assert(matrix.determinant() > 0)
+      p.setFromMatrixPosition(matrix)
+      nose.setFromMatrixColumn(matrix,0).negate()
+      assert(nose.length()*span >= .2 && nose.length()*span <= .3)
+      assert(p.y < -.62 && p.y > -30 && p.y > .22-shoreFloor(p.x,p.z),
+        `habitat ${id} at ${target} m, fish ${i}, ${p.toArray()}`)
+      assert(Math.hypot(p.x,p.z+.49)>1.38, `near line ${id} at ${target}m, fish ${i}, ${p.toArray()}`)
+      if (k) {
+        const travel = prev[i].subVectors(p,prev[i])
+        assert(travel.dot(nose) > 0 && travel.length() < .056, 'reverse or jump')
+      }
+      prev[i].copy(p)
+      frames++
+    }
+  }
+  const saved = fish.instanceMatrix.array.slice()
+  view.school(2,1)
+  view.school(80,target)
+  assert.deepEqual(fish.instanceMatrix.array,saved)
+}
+console.log('PASS · Garibaldi across four California locations, both quality levels and two photo swims,', frames, 'samples')

@@ -26,7 +26,15 @@ for(const low of [true,false]) for(const target of [5,10,15,20]){
   const kelps=scene.getObjectByName('Giant kelp') as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
   const terrain=scene.children.filter(i=>i!==kelps)
   assert.ok(bed && fixture && kelps)
-  assert.equal(scene.children.length,4)
+  const lobster = scene.getObjectByName('California spiny lobster')
+  if (target <= 15) {
+    assert.ok(lobster instanceof T.Mesh)
+    const shell = lobster.geometry.attributes
+    assert.equal(shell.part.count, shell.position.count)
+    const {x,y,z} = lobster.position
+    assert.ok(y < -2 && Math.abs(y + world.shoreFloor(x,z) - .089) < 1e-4)
+  } else assert.equal(lobster, undefined)
+  assert.equal(scene.children.length,target <= 15 ? 6 : 4)
   assert.equal(bed.material,fixture.material)
   assert.equal(bed.material.side,T.FrontSide)
   assert.ok(kelps.geometry.index?.array instanceof Uint16Array)
@@ -95,6 +103,7 @@ console.log(`Avalon · four stations · anchored fronds · ${views} clear turn v
 for(const low of [true,false]){
   const scene=new T.Scene()
   habitat({scene,low,zone:4,dive:{site:sites[39],target:10},sea:{u:{},reefMaterial:()=>new T.ShaderMaterial()}})
+  scene.updateMatrixWorld()
   const transform=new T.Matrix4()
   let plaque=0,hull=0,minGap=Infinity
   for(const object of scene.children){
@@ -108,11 +117,12 @@ for(const low of [true,false]){
     transform.identity()
     for(let i=0;i<(object instanceof T.InstancedMesh?object.count:1);i++){
       if(object instanceof T.InstancedMesh)object.getMatrixAt(i,transform)
+      transform.premultiply(object.matrixWorld)
       for(let j=0;j<p.count;j++){
         position.fromBufferAttribute(p,j).applyMatrix4(transform)
         if(Math.hypot(position.x,position.z)>29) continue
-        if(uv.getY(j)===2)hull++
-        if(uv.getY(j)===4)plaque++
+        if(uv?.getY(j)===2)hull++
+        if(uv?.getY(j)===4)plaque++
         const eye=.75-bottom(position.x,position.z,4)
         minGap=Math.min(minGap,eye-position.y)
       }

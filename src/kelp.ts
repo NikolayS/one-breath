@@ -2,6 +2,8 @@ import * as T from 'three'
 import { mesh, common, vertex, randGen } from './ocean.ts'
 import { smooth } from './engine.ts'
 import { coastalDepth } from './bathymetry.ts'
+import { rockpool } from './california-benthos.ts'
+import { lobsterDen } from './spiny-lobster.ts'
 import { seaLion } from './sea-lion.ts'
 import { sheephead } from './sheephead.ts'
 import { seaState } from './swell.ts'
@@ -286,6 +288,12 @@ function reef(world, rng, bottom, clumps?:number[][]) {
     }
   }
   scene.add(rocks)
+  // Keep the den on rock. The 20 m park station is a deeper sand flat.
+  if (cove || (park && dive.target <= 15)) {
+    const x = park ? 3.38 : -2.46, z = park ? -.86 : .72
+    lobsterDen(world,mat.uniforms.stone,x,height(x,z)+.089,z,park ? -1.12 : 1.86)
+    rockpool(world,mat.uniforms.stone,height)
+  }
   if (cove) world.clearReef = cameraRail(rocks)
   if (park) {
     casinoMarkersMesh(world, mat)

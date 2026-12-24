@@ -4,6 +4,7 @@ import { fish, schools, livery } from './ecology.ts'
 import { clamp } from './engine.ts'
 import { bottom } from './habitat.ts'
 import { dahabAxis } from './reef-light.ts'
+import { garibaldiMesh, territories } from './garibaldi.ts'
 const { sin, cos, PI, sqrt } = Math
 
 // The nose points along local -X. Build the frame from the actual direction
@@ -39,7 +40,7 @@ type Member = {
 // Neighbours take the same side unless the swimmer goes through the middle
 // of a school. Smooth entry and falloff make the two streams rejoin. This is
 // a function of the current pose, so seeking backwards reproduces the split.
-function avoid(p: T.Vector3, v: T.Vector3, diver: T.Vector3, travel: T.Vector3, member: Member, radius: number) {
+function avoid(p: T.Vector3, v: T.Vector3, diver: T.Vector3, travel: T.Vector3, member: Pick<Member,'b'>, radius: number) {
   const x = p.x - diver.x, y = p.y - diver.y, z = p.z - diver.z
   const distance2 = x*x + y*y + z*z
   if (distance2 >= radius*radius) return 0
@@ -76,6 +77,31 @@ function avoid(p: T.Vector3, v: T.Vector3, diver: T.Vector3, travel: T.Vector3, 
   return clamp(turn / wide, -.96, .96)
 }
 
+// Territorial damselfish share the swimmer avoidance and orientation of
+// schooling fish, but each patrol has its own fixed centre and duration.
+function garibaldiPatrol(world) {
+  const stations = territories(world)
+  const group = garibaldiMesh(world,stations.length)
+  const matrix = new T.Matrix4(), p = V(), v = V(), ahead = V(), travel = V()
+  const dt = 1 / 30
+  return (t: number) => {
+    const diver = world.swimmer?.pos ?? world.player?.root.position ?? world.actor?.root.position
+    if (world.swimmer?.v) travel.copy(world.swimmer.v).multiplyScalar(dt)
+    else travel.set(0, -(world.dive.v || 0) * dt, 0)
+    for (const m of stations) {
+      m.path(t,p)
+      m.path(t+dt,v).sub(p)
+      m.path(t+.46,ahead).sub(p).normalize()
+      const veer = diver ? avoid(p,v,diver,travel,m,2.8) : 0
+      const roll = (v.x*ahead.z-v.z*ahead.x) / (v.length() || 1)
+      const bank = clamp(.68*roll+.49*veer+.053*sin(2.2*t+m.index),-.4,.4)
+      place(matrix,p,v,bank,m.length,m.length)
+      group.setMatrixAt(m.index,matrix)
+    }
+    group.instanceMatrix.needsUpdate = true
+  }
+}
+
 // Tapered body, forked tail, paired fins. Each fish bends along the local axis.
 export function fishSchool(world, offshore = false) {
   const { sea, scene, dive: { site } } = world
@@ -86,10 +112,14 @@ export function fishSchool(world, offshore = false) {
   const mass = feature === 'sardines' || feature === 'jacks'
   const shelf = feature === 'canyon' || feature === 'casa'
   const saddle = !offshore && world.zone == null && site.id === 1
-  const kelp = water === 'kelp', cenote = water === 'cenote'
+  if (water === 'kelp') {
+    world.school = garibaldiPatrol(world)
+    return
+  }
+  const cenote = water === 'cenote'
   const [first, second, count, ...levels] = schools[site.id]
   const flank = [fish[first], fish[second]]
-  const N = offshore ? (world.low ? 36 : 76) : world.low && !kelp && !shelf
+  const N = offshore ? (world.low ? 36 : 76) : world.low && !shelf
     ? Math.max(4, Math.round(count * (mass ? 1/3 : .48))) : count
   const pos = [],
     uv = [],
@@ -102,7 +132,7 @@ export function fishSchool(world, offshore = false) {
     const a = j / (rings-1),
       x = a - 0.43,
       profile = Math.pow(Math.max(0.001, sin(PI * a)), 0.6),
-      r = kelp ? 0.25 * profile * (1.2 - 0.43 * a) : 0.14 * profile * (1.52 - a)
+      r = 0.14 * profile * (1.52 - a)
     for (let i = 0; i < sides; i++) {
       const f = (i * PI) / (sides/2)
       pos.push(x, sin(f) * r, r * 0.42 * cos(f))
@@ -113,9 +143,7 @@ export function fishSchool(world, offshore = false) {
     }
   }
   // Side profiles of the tail and dorsal fin, mirrored below the spine.
-  const fins = kelp
-    ? [[0.49, 0], [0.76, 0.19], [0.73, 0.04], [0.72, 0], [-0.12, 0.21], [0.28, 0.286], [0.48, 0.1]]
-    : [[0.49, 0], [0.76, 0.19], [0.662, 0.04], [0.59, 0], [0.1, 0.06], [0.28, 0.213], [0.015, 0.1]]
+  const fins = [[0.49, 0], [0.76, 0.19], [0.662, 0.04], [0.59, 0], [0.1, 0.06], [0.28, 0.213], [0.015, 0.1]]
   for (const s of [-1, 1]) {
     const k = pos.length / 3
     for (const [x, y] of fins) {
@@ -125,7 +153,7 @@ export function fishSchool(world, offshore = false) {
     indices.push(k, k + 1, k + 2, k, k + 2, k + 3, k + 4, k + 5, k + 6)
     // Paired pectorals extend out of the flank. Leave the span from
     // snout to fork untouched so the measured lengths stay consistent.
-    const reach = (kelp ? .102 : .063) * s
+    const reach = .063 * s
     pos.push(-.155,.009,reach*.7, -.072,.034,reach, .109,-.049,reach*1.78, .014,-.083,reach*1.4)
     uv.push(.275,.009, .358,.034, .539,-.049, .444,-.083)
     indices.push(k+7,k+8,k+9,k+7,k+9,k+10)
@@ -142,13 +170,11 @@ export function fishSchool(world, offshore = false) {
         ? 0x88947f
         : tank
           ? 0xf7cc47
-          : kelp
-            ? 0xff6a19
-            : world.dive.site.water === 'dahab'
-              ? 0xe5ae66
-              : 0x8bb5c3,
-      kelp ? 0.39 : 0.97,
-      kelp ? 0.84 : feature === 'casa' ? .27 : 0.09,
+          : water === 'dahab'
+            ? 0xe5ae66
+            : 0x8bb5c3,
+      0.97,
+      feature === 'casa' ? .27 : 0.09,
     )
     .clone()
   Object.assign(mat.uniforms, sea.u, {
@@ -166,7 +192,7 @@ export function fishSchool(world, offshore = false) {
        float rhythm=fract(fishId*.618);
        float stroke=.27+.73*smoothstep(-.55,.1,sin(t*1.78+fishId*4.));
        float drive=.196*stroke;
-       if(abs(p.z)>${kelp ? '.117' : '.075'})p.y+=.026*sin(t*9.+fishId);
+       if(abs(p.z)>.075)p.y+=.026*sin(t*9.+fishId);
        float beat=t*(6.2+rhythm*3.7)+fishId*13.+.68*sin(1.46*t+fishId)-p.x*4.3;
        float span=max(.0,p.x+.18);
        n.x-=n.z*drive*span*(2.*sin(beat)-4.3*span*cos(beat));
@@ -186,7 +212,7 @@ export function fishSchool(world, offshore = false) {
     mat.fragmentShader.replace(
       'vec3 paint=base;',
       `if(coverage<1. && hash(floor(gl_FragCoord.xy))>coverage)discard;
-       float eye=distance(vUv,vec2(.145,${kelp ? '.067' : '.036'}));
+       float eye=distance(vUv,vec2(.145,.036));
        vec3 paint=flankPaint(vUv);
        paint=mix(paint,vec3(.89,.77,.53),.56*(1.-smoothstep(.029,.041,eye)));
        paint=mix(vec3(.035,.023,.016),paint,smoothstep(.018,.028,eye));`,
@@ -201,7 +227,7 @@ export function fishSchool(world, offshore = false) {
       vec3 result=fogMix(c,P);`)
   }
   const school = new T.InstancedMesh(geo, mat, N)
-  school.name = kelp ? 'Garibaldi' : 'School'
+  school.name = 'School'
   if (offshore) {
     mat.defines.ARCH_SWIM = 1
     school.position.set(0, -58.5, -43)
@@ -220,25 +246,12 @@ export function fishSchool(world, offshore = false) {
   })
 
   const survey = world.zone != null
-  // At Casino Point the buoy moves offshore with a deeper announcement.
-  // Distribute territories down the local kelp edge, leaving the open
-  // lane for the sea bass, instead of clamping the last fish to one ledge.
-  const park = site.id === 39
-  const patrolSpan = park ? (world.dive.target ?? site.max) - 1.9 : site.max - 2.6
   const east = cos(dahabAxis), south = sin(dahabAxis)
   const depths = survey ? [1.7, 2.35, 3.1, 3.8] : levels.map(d => Math.min(d, site.max - 2.5))
   const confined = cenote || water === 'lake'
   function path(t: number, m: Member, p: T.Vector3) {
     const { a, b, c, e, f, index: i, lane: g } = m
-    if (kelp) {
-      // Each garibaldi waits over its own piece of kelp, then crosses it.
-      const phase = 2.4 * i + (.23 + .19*a) * t + .29 * sin(.43*t + 6*e)
-      p.set(
-        (park ? -4.54 - .51*a : -2.1 - 1.1*a) + (.42 + .28*b) * cos(phase),
-        -1.35 - (patrolSpan*i)/(N - 1) + .17*sin(phase*1.7 + 6*e),
-        -2.65 + i%3*1.95 + (.55 + .35*c)*sin(phase),
-      )
-    } else if (offshore) {
+    if (offshore) {
       const run = t*(.088 + .023*e) + (a - .5)*2.3 + i%3*1.1 - 1.2
       p.set(
         6.6*sin(run),
@@ -303,14 +316,17 @@ export function fishSchool(world, offshore = false) {
 
   const matrix = new T.Matrix4(), p = V(), v = V(), swimmer = V(), travel = V()
   const dt = 1 / 30
+  // The deep canyon stations are beyond the species' rocky shelf range.
+  const marginFish = shelf && (world.dive.target ?? 10) <= 30 ? garibaldiPatrol(world) : null
   world.school = (t: number, d: number) => {
+    marginFish?.(t)
     school.visible = offshore ? d > 36 : d < (shelf || cenote ? 17 : mass ? 35 : 63)
     if (!school.visible) return
     const diver = world.swimmer?.pos ?? world.player?.root.position ?? world.actor?.root.position
     if (diver) swimmer.copy(diver).sub(school.position)
     if (world.swimmer?.v) travel.copy(world.swimmer.v).multiplyScalar(dt)
     else travel.set(0, -(world.dive.v || 0) * dt, 0)
-    const radius = mass ? 4.55 : kelp ? 3.55 : 3.25
+    const radius = mass ? 4.55 : 3.25
     for (const m of members) {
       path(t, m, p)
       path(t + dt, m, v)

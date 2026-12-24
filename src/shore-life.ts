@@ -38,8 +38,8 @@ function sandDollars(w, floor, line = false) {
       float star=(1.-smoothstep(.04,.32,groove))*(1.-smoothstep(.52,.76,r))*smoothstep(.03,.1,r);
       float pore=noise(P.xz*326.);
       // Living colonies are dark violet-brown, with fine spines.
-      vec3 shell=mix(vec3(.31,.216,.37),vec3(.49,.39,.39),age);
-      vec3 c=shell*(.64+.59*pore+.48*star+.24*height/.045);
+      vec3 shell=mix(vec3(.329,.255,.301),vec3(.56,.464,.401),age);
+      vec3 c=shell*(.87+.28*pore+.38*star+.11*height/.045);
       c*=.92+.20*abs(N.y)+.51*caustic(P);
       c*=.61+.39*smoothstep(-.004,.014,height);
       gl_FragColor=vec4(fogMix(c*(1.-.74*dusk),P),1.);
@@ -84,10 +84,13 @@ function sandDollars(w, floor, line = false) {
       z=originZ+reach*sin(a+2.4*attempt)
     }
     occupied.push([x,z,size])
-    const exposure = line ? .07 + .18 * cos(3 * x + z) : .27
+    // Living sand dollars face the current. Small shifts in the sand
+    // partly bury some, and others rest flatter against a ripple.
+    const ripple = sin(6.7*x+z*4.3+.47*cos(10*z))
+    const exposure = line ? .07 + .18 * cos(3 * x + z) : .035 + .194*ripple
     p.position.set(x, -floor(x, z) + size * exposure, z)
     p.scale.set(size, size, size * 0.92)
-    p.rotation.set((line ? .44 + .92 * rng() : .87 + .47 * rng()), .29 + .32*rng(), rng()*.29-.14, 'YXZ')
+    p.rotation.set((line ? .44 + .92 * rng() : .47 + .59*rng() + .235*ripple), .04 + .51*rng() + .41*cos(2.6*x-z), rng()*.29-.14, 'YXZ')
     p.updateMatrix()
     field.setMatrixAt(i, p.matrix)
   }
