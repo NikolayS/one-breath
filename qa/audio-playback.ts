@@ -225,6 +225,23 @@ output.state = 'active'
 current.currentTime++
 tick()
 assert(!startup.waiting && startup.mixer && current.gain > 0)
+// WebKit can keep reporting a running context during a phone call.
+// Drop intervening cues even before the watchdog's first clock check.
+for (const notify of [true, false]) {
+  startup.mixer.resync = false
+  if (notify) sessionState('interrupted')
+  else output.state = 'interrupted'
+  assert(!startup.mixer, 'No cue should enter a paused output')
+  for (let i = 0; i < 4; i++) {
+    tick()
+    assert(!startup.mixer)
+  }
+  if (notify) sessionState('active')
+  else { output.state = 'active'; tick() }
+  assert(startup.mixer?.resync, 'Rejoin at the current stroke after a call')
+  assert.equal(current.state, 'running')
+  assert.equal(graphs.at(-1), current)
+}
 startup.resetOutput()
 assert(!current.detached)
 startup.mute()

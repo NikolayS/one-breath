@@ -14,6 +14,8 @@ The game reuses a working mixer. If the browser closed it, the game tries to ope
 
 If a call ends after the game is back on screen, the browser can update its audio session without sending the final event. The existing clock check now detects that change even when the old mixer is gone. It tries once, then leaves the speaker button available if the device refuses.
 
+An independent reviewer found a second problem during calls. The browser could say the audio clock was running while the device was unavailable. In the reviewer’s simulation the game queued four cues during four interrupted checks. The same test now queues zero. On return, the mixer picks up at the current depth and stroke.
+
 The [browser checks](qa/audio-return.ts) and [clock tests](qa/audio-playback.ts) passed with simulated interruptions and silent offline audio. They verify the mixer state and volume. Actual speaker output after a switch in iPhone Safari and Chrome remains unverified.
 
 ## 24 December · A clear OK at both ends of the pool
@@ -184,6 +186,8 @@ The [Chase camera at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1
 | La Jolla Shores | 106.1 → 37.3 ms | 106.1 → 91.9 ms |
 
 Each cell comes from one pair of cold [entry tests](qa/browser/render.ts) at 334 × 564 on Balanced. Muted headless Chromium used software rendering with a pixel readback on every frame. These timings vary with load. They leave iPhone performance unmeasured. At the Shores, the longest delay now occurs at 0.53 s as the lens crosses the water.
+
+For the release check I ran two more pairs at each site, swapping which build ran first. Across eight runs per build the median time for the first splash fell from 108.8 to 40.1 ms. The median of the slowest frame in each run fell from 108.8 to 80.4 ms. The final build still took up to 91.6 ms at the Shores. The median of the repeat entry averages rose slightly from 36.9 to 37.6 ms. The improvement is concentrated at the first splash.
 
 I compared 76 frames of the Dahab entry, [Angelita in first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.26&view=first) and mask removal at Dean’s. Of those, 75 JPEGs matched byte for byte. The independent reviewer saw no loss of spray on the remaining frame. They spotted a strip of shoreline below the waterline in both Dahab clips and bright highlights on the hands.
 

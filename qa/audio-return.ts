@@ -29,7 +29,7 @@ try {
   })
   await context.addInitScript(() => {
     const test = (window['outputTest'] = {
-      hidden: false, frozen: false, failed: false, blocked: false,
+      hidden: false, frozen: false, failed: false, blocked: false, clockReads: 0,
       state: 'running', gain: 0, opened: 0, resets: 0, resumes: 0, denyOpen: true, attempts: 0,
     })
     const session = Object.assign(new EventTarget(), { state: 'active' })
@@ -49,6 +49,7 @@ try {
           get(target, key) {
             if (key === 'state') return test.state
             if (key === 'currentTime') {
+              test.clockReads++
               if (!test.frozen && test.state === 'running') last = performance.now() / 1000
               return last
             }
@@ -201,6 +202,27 @@ try {
     const afterCall = await read()
     assert.equal(afterCall.attempts, preCall.attempts + 1)
     assert(afterCall.gain > 0 && afterCall.state === 'running')
+    // Keep the scene moving while a call owns the device. An apparently
+    // running clock must receive no mix updates until the call ends.
+    const atCall = await page.evaluate(() => {
+      const session = navigator['audioSession']
+      Object.assign(session, { state: 'interrupted' })
+      session.dispatchEvent(new Event('statechange'))
+      window['outputTest'].frozen = true
+      return window['outputTest'].clockReads
+    })
+    await page.evaluate(async () => {
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    })
+    assert.equal((await read()).clockReads, atCall)
+    await page.evaluate(() => {
+      const session = navigator['audioSession']
+      window['outputTest'].frozen = false
+      Object.assign(session, { state: 'active' })
+      session.dispatchEvent(new Event('statechange'))
+    })
+    await page.waitForFunction(reads => window['outputTest'].clockReads > reads, atCall)
+    assert.equal((await read()).opened, afterCall.opened)
     const active = await read()
     const interrupted = await switchWindow('interrupted', false)
     assert.equal(interrupted.state, 'running')

@@ -25,10 +25,20 @@ export class AudioPlayback {
     return (this.host.navigator as Navigator & { audioSession?: EventTarget & { state: string } })?.audioSession
   }
 
+  // A call can freeze the output while the context still says "running".
+  // Drop cues until release and resume from the current depth and stroke.
+  private deviceBusy() {
+    if (this.outputSession?.state !== 'interrupted') return false
+    this.interrupted = true
+    if (this.sea) this.sea.resync = true
+    return true
+  }
+
   // Live play, replays and swims all read the current graph. Don't enqueue
   // strokes or alarms against a stopped clock, or hold a discarded graph.
   get mixer() {
     if (!this.session || this.blocked || this.host.document.hidden) return
+    if (this.interrupted || this.deviceBusy()) return
     if (this.misses && this.sea?.c.currentTime === this.clock) return
     return this.sea
   }
@@ -74,8 +84,8 @@ export class AudioPlayback {
 
   private start() {
     if (!this.session || this.host.document.hidden) return
-    this.interrupted = this.outputSession?.state === 'interrupted'
-    if (this.interrupted) return this.waitForTap(true)
+    if (this.deviceBusy()) return this.waitForTap(true)
+    this.interrupted = false
     if (this.sea?.c.state === 'closed') this.discard()
     try {
       const sea = this.sea ?? this.open()
@@ -144,10 +154,7 @@ export class AudioPlayback {
   // Some returns update audioSession.state without dispatching an event.
   // Retry once on release, even if there is no AudioContext left to poll.
   private checkDevice() {
-    if (this.outputSession?.state === 'interrupted') {
-      this.interrupted = true
-      return false
-    }
+    if (this.deviceBusy()) return false
     if (!this.interrupted) return true
     this.start()
     return false
@@ -190,7 +197,7 @@ export class AudioPlayback {
     // Ordinary controls can retry playback, but only an explicit speaker
     // tap may replace a context stuck in interrupted after the user returns.
     const c = this.sea?.c
-    if (this.outputSession?.state === 'interrupted') return
+    if (this.deviceBusy()) return
     const stalled = c?.state === 'running' && c.currentTime === this.clock
     const ignored = c?.state === 'suspended' && this.lastTap >= 0 && this.misses > this.lastTap
     const interrupted = explicit && c?.state === 'interrupted'
