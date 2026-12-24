@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Wind and foam at La Jolla
+
+At [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10) the foam used to form [a row of white patches](screenshots/swell-before.jpg). Now the wind carries [broken crests](screenshots/swell.jpg) across the green water. At [the Cove](screenshots/swell-cove.jpg) the swell continues into the distance. Reflections soften sooner [at eye level](screenshots/swell-diver.jpg).
+
+The new [Pacific swell check](qa/browser/swell.ts) tracks brightness in a patch of open water over 38 frames. At the Shores, the 99th percentile of brightness changes fell from 52 to 44 levels out of 255 in both Chromium and WebKit. At the Cove it fell from 46 to 44 in Chromium and 45 to 43 in WebKit. Contrast also fell slightly. The test includes camera motion and measures only that patch.
+
+Independent visual review gave the Shores 8.4/10, the Cove 8.5 and first person 8. Pale loops in the foreground reflections still give away the simulation.
+
 ## 24 December · Where the cliff meets the sea
 
 At [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10), turn toward the limestone. Compare [the old stretched bluff](screenshots/deans-cliff-before.jpg) with [the new outline](screenshots/deans-cliff.jpg) and [the portrait view](screenshots/deans-cliff-phone.jpg). The cliff and the rocks in front of it now share the same horizontal projection. At [Dahab](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=10), compare [the blue stripe under the shelters](screenshots/dahab-bank-before.jpg) with [the new reef edge](screenshots/dahab-bank.jpg). Both shores now shift vertically as the camera rises above the water.

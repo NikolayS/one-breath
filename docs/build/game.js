@@ -3863,22 +3863,7 @@ vec2 windRipple(vec2 p) {
   vec4 fine=sampleWind((wind*p+t*vec2(-.065,.51))/1.51);
   return (fine.yz*wind)*.00172*(.73+.37*swellExposure);
 }
-// At a grazing angle the texture footprint becomes so long that the waves
-// would dissolve into a flat stripe. Keep the colouring of the last few
-// crests by evaluating broader, advected packets in angular space.
-vec3 offshoreWave(vec3 c,vec3 ray,float range){
-  float fadeIn=smoothstep(8.,19.,range);
-  float fadeOut=1.-smoothstep(48.,96.,range);
-  vec2 p=ray.xz*(10.+32.*(1.-exp(-range*.028)));
-  vec4 band=texture2D(windField,(p+vec2(.17,1.81)*t)/22.,-.85);
-  vec4 crossSea=texture2D(windField,(p.yx+vec2(.73,-.16)*t)/17.,-.65);
-  float lift=(band.r-.5)*1.47+(crossSea.r-.5)*.54;
-  float spray=smoothstep(.246,.392,lift)*(.21+.49*crossSea.a);
-  float shade=(band.b-.5)*1.51+(crossSea.g-.5)*.64;
-  vec3 sea=(atShores()?vec3(.216,.368,.339):vec3(.195,.348,.401))*(1.+shade);
-  sea=mix(sea,vec3(.824,.912,.96),spray*swellExposure);
-  return mix(c,sea*(1.-.74*dusk),fadeIn*fadeOut*.77);
-}
+
 // Analytic directional waves and slope derivatives. Their summed displacement
 // sets the contact line against the athlete, the lane lines and the float.
 vec3 component(vec2 p,vec2 k,float phase,float h){
@@ -4959,6 +4944,18 @@ vec3 coastalAir(vec3 ray, float lat) {
   float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
   haze+=vec3(.245,.209,.146)*pow(solar,15.);
   vec3 distantSea=(atShores()?vec3(.272,.427,.453):vec3(.267,.41,.544))+.05*solar;
+  // Look along a low swell through the marine layer. Vary the
+  // separation of the distant crests with the elevation of the ray.
+  if(lat<.004){
+    float range=atan(lat*35.);
+    float lift=noise(ray.xz*34.+vec2(1.3,3.8)*range+.18*t);
+    float wind=noise(ray.xz*88.+vec2(1.4,-.3)*lift+vec2(7.3,1.2)*range-.24*t);
+    float waves=noise(ray.xz*117.+vec2(1.7*wind+range*6.,lift+range*15.-.40*t));
+    float veil=smoothstep(-.055,.0,lat);
+    distantSea*=1.+(.09*(lift-.5)+.118*(wind-.5)+.29*(waves-.5))*(1.-.36*veil);
+    distantSea=mix(distantSea,haze,.16*veil);
+    lat+=.0011*(lift-.5)+.00053*(waves-.5);
+  }
   return mix(distantSea,haze,smoothstep(-.002,.001,lat));
 }
 
@@ -5951,23 +5948,28 @@ void main(){
    occlusion=clamp(occlusion*nearFade,0.,.74);
    bleed*=nearFade;
  }
- slope*=pacific>.5?1.-.68*smoothstep(5.,32.,dist):1.-.83*smoothstep(3.,16.,dist);
+ // Suppress the fine wind-ripple normals once a single pixel spans
+ // more than one ripple. The larger waves still carry the reflection.
+ // Looking through the mask puts the eye close to the surface,
+ // so the same grazing footprint occurs much sooner.
+ float filterRange=dist*sqrt(.48/clamp(eye.y,.13,.48));
+ slope*=pacific>.5?1.-.79*smoothstep(3.5,21.,filterRange):1.-.83*smoothstep(3.,16.,dist);
  // On a long return across open water, metre-space samples converge
  // to their average and stretch the cliff into a featureless stripe.
  // Keep the broader crests in angular space with a receding wavelength.
- if(dist>4. && pacific<.5 && course<.5 && enclosed<.5 && forest<.5){
+ if(dist>4. && course<.5 && enclosed<.5 && forest<.5){
    float range=log2(dist);
    // An integral number of periods around the camera keeps the wrap
    // closed. Independent azimuth and range prevent the wave field from
    // collapsing onto a single diagonal at a particular viewing angle.
    float turn=atan(ray.x,-ray.z)*.15915494;
    vec2 patches=vec2(5.*turn+.024*t,.157*range-.028*t);
-   float lod=smoothstep(7.,39.,dist)*2.65;
+   float lod=pacific>.5?.4+2.7*smoothstep(5.,31.,filterRange):smoothstep(7.,39.,dist)*2.65;
    vec2 crossSea=textureLod(windField,patches,lod).gb-.5;
    vec2 bands=vec2(19.*turn+.031*t,.339*range-.046*t);
    vec2 roll=textureLod(windField,bands+crossSea*.052,lod+.57).gb-.5;
    float strength=smoothstep(4.,11.,dist)*(1.-smoothstep(26.,80.,dist));
-   float curl=.21*roll.y+.105*crossSea.y;
+   float curl=pacific>.5?.148*roll.y+.157*crossSea.y:.21*roll.y+.105*crossSea.y;
    slope+=strength*swell*(ray.xz*curl+vec2(ray.z,-ray.x)*roll.x*.13);
  }
  vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
@@ -6096,11 +6098,20 @@ void main(){
    c=mix(c,vec3(.78,.88,.89)*(1.-.8*dusk),coverage);
  }
  if(rim>0.)c=mix(c,through*vec3(.63,.85,.91),.68*rim*(1.-smoothstep(3.8,6.5,along)));
- if(pacific>.5&&dist>8.)c=offshoreWave(c,ray,dist);
+ if(pacific>.5){
+   // A low camera catches many reflected highlights in each pixel.
+   float low=1.-smoothstep(.19,.42,eye.y);
+   float glare=.14*smoothstep(5.,18.,dist)+.31*low*smoothstep(1.6,6.8,filterRange);
+   c=mix(c,seaGlare,glare);
+ }
  if(swellExposure>.07&&dist>1.7&&dist<38.) {
-   vec4 foam=sampleWind((xz+t*vec2(-.148,1.596))/13.25);
+   vec2 crestUV=spot.xz*windRot+t*vec2(-.148,1.596);
+   vec4 foam=sampleWind(crestUV/13.25);
    float cap=.58+.42*smoothstep(-.033,.073,wave.x/swellExposure);
-   float froth=smoothstep(1.16,1.97,.59*foam.a+.41*foam.r);
+   vec4 spindrift=texture2D(windField,crestUV/1.21+vec2(.022,-.088)*t);
+   float bubbles=smoothstep(.31,.69,spindrift.a+.7*(spindrift.r-.5));
+   float froth=smoothstep(1.28,2.28,.59*foam.a+.41*foam.r+.48*(bubbles-.5));
+   froth*=.14+.97*bubbles;
    float fleck=texture2D(lightField,spot.xz*.65+vec2(-.035,.277)*t).b;
    crest+=smoothstep(1.7,4.,dist)*(1.-smoothstep(20.,38.,dist))
        *(.79+.95*fleck)*froth*cap*swellExposure;

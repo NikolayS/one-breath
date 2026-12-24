@@ -145,6 +145,18 @@ vec3 coastalAir(vec3 ray, float lat) {
   float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
   haze+=vec3(.245,.209,.146)*pow(solar,15.);
   vec3 distantSea=(atShores()?vec3(.272,.427,.453):vec3(.267,.41,.544))+.05*solar;
+  // Look along a low swell through the marine layer. Vary the
+  // separation of the distant crests with the elevation of the ray.
+  if(lat<.004){
+    float range=atan(lat*35.);
+    float lift=noise(ray.xz*34.+vec2(1.3,3.8)*range+.18*t);
+    float wind=noise(ray.xz*88.+vec2(1.4,-.3)*lift+vec2(7.3,1.2)*range-.24*t);
+    float waves=noise(ray.xz*117.+vec2(1.7*wind+range*6.,lift+range*15.-.40*t));
+    float veil=smoothstep(-.055,.0,lat);
+    distantSea*=1.+(.09*(lift-.5)+.118*(wind-.5)+.29*(waves-.5))*(1.-.36*veil);
+    distantSea=mix(distantSea,haze,.16*veil);
+    lat+=.0011*(lift-.5)+.00053*(waves-.5);
+  }
   return mix(distantSea,haze,smoothstep(-.002,.001,lat));
 }
 

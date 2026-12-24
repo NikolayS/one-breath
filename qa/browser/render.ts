@@ -7,6 +7,7 @@ import { fresh, loadout } from '../../src/equipment.ts'
 import { Race } from '../../src/race.ts'
 import { waterline } from './waterline.ts'
 import { cloudCheck } from './cloud.ts'
+import { checkSwell } from './swell.ts'
 
 const host = document.querySelector('main'),
   text = document.querySelector('pre'),
@@ -39,6 +40,11 @@ if (entry && params.has('site')) {
 const waitForFrame = () => new Promise(requestAnimationFrame)
 async function run() {
   button.disabled = true
+  if (params.get('suite') === 'swell') {
+    text.textContent = 'Checking Pacific waves…'
+    text.textContent = (await checkSwell(host)) + '\nComplete'
+    return
+  }
   if (params.get('suite') === 'cloud') {
     text.textContent = cloudCheck() + '\nComplete'
     return
