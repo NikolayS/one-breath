@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
+import { archView } from '../src/reef-light.ts'
 import { V } from '../src/ocean.ts'
 import { ascentYaw, pilot, runPod } from '../src/broadcast.ts'
 import { Group } from 'three'
@@ -161,6 +162,7 @@ for (const [edge, probe] of Object.entries(worst))
 // In the default side replay a physically clear cable can appear to
 // pass through the blade. Check the projected outline on both legs.
 let bladeGap = Infinity, housingGap = Infinity
+let edgeOn = Infinity, views = 0
 const tip = V(), rope = V(), right = V()
 for (const [site, code, target] of [
   [0, 'CWT', 100], [1, 'CWT', 80], [1, 'CWT', 55], [2, 'CWT', 40],
@@ -194,6 +196,15 @@ for (const [site, code, target] of [
       }
       if (code !== 'CWT') continue
       const blade = player.mono.flexible[0].geometry.attributes.position
+      // Across the wings about four fifths of the way down the blade.
+      // A clear rope alone cannot detect a fin that vanishes edge-on.
+      if (!dive.up && dive.d >= 14 && dive.d <= dive.target - 5 && w === 390 &&
+          !archView(site, dive.depth, target, 0)) {
+        const screenX = (i: number) => tip.fromBufferAttribute(blade, i)
+          .applyMatrix4(player.mono.object.matrixWorld).project(camera).x
+        edgeOn = Math.min(edgeOn, Math.abs(screenX(37 * 28) - screenX(37 * 28 + 36)) * w / 2)
+        views++
+      }
       const side = dive.up ? -1 : 1
       for (let i = 0; i < blade.count; i += 7) {
         tip.fromBufferAttribute(blade, i).applyMatrix4(player.mono.object.matrixWorld)
@@ -206,7 +217,8 @@ for (const [site, code, target] of [
 }
 assert(housingGap > 8, 'Camera pod behind swimmer at ' + housingGap + ' px')
 assert(bladeGap > 2, 'Monofin crosses cable in replay at ' + bladeGap + ' px')
-console.log('Side replay clearance (px)', { housingGap, bladeGap })
+console.log('Side replay clearance (px)', { housingGap, bladeGap, edgeOn, views })
+assert(views > 900 && edgeOn > 8, 'Monofin edge-on in the side view')
 
 // Pulling the spectator back through the broadcast lane should never
 // put the yellow housing in front of the turn, even at portrait zoom.

@@ -1,5 +1,15 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Descending through Angelita
+
+Follow the rope [in first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=first). Near 30 m the [marker blurs](screenshots/angelita-first-cloud.jpg) and the light drops as the diver [emerges below the cloud](screenshots/angelita-emerging.jpg). Compare the approach [before](screenshots/angelita-approach-before.jpg) and [after](screenshots/angelita-approach.jpg). Higher ground now supports the fallen trees. The backlit branches and leaves follow a [diver's account](https://www.anomadspassport.com/cenote-angelita-dive/). The relief is an estimate. The layer depths still use the [2019 survey profile](qa/field-study.md).
+
+The [browser check](qa/browser/cloud.ts) at `/qa/render.html?suite=cloud` compares light and dark cards through three cenote layers. In the middle of Angelita’s cloud, both headless WebKit and Chromium measured 112 green-channel levels of contrast at 40 cm and just 1 at 4 m in first person. The tracking view keeps a silhouette visible. Independent review scored the scene 8.3/10, up from 6.5. A faint horizontal pattern remains in the haze.
+
+The side replay now eases around the monofin during descent. Compare the blade [before](screenshots/angelita-glide-before.jpg) and [after](screenshots/angelita-glide.jpg). Across 1,186 [phone frames](qa/broadcast.ts) in the normal side view, the wings stayed at least 13 pixels apart. The separate arch shot still turns the fin edge-on briefly. Independent review rated the framing 8.7/10, up from 7.
+
+The full test run also caught a jolt on a free immersion turn. Guiding the hand for longer after the pinch cut the [largest step at 90 Hz](qa/interrupt.ts) from 65 to 56 mm. The [first-person check](qa/eyes.ts) measured a drop from 116 to 61 pixels per frame at 60 Hz across seven replay depths.
+
 ## 24 December · Taking the tag
 
 In the [40 m no-fins replay](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=40&system=AIDA&at=50.85&pause=1&view=first), the [old grip](screenshots/tag-lift-before.jpg) put a finger through the card. Now [the thumb covers the eyelet](screenshots/tag-lift.jpg) and the index supports the back until the tag clears the plate. The free fingers open as the card slides toward the cuff.

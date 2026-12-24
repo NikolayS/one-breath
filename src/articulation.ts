@@ -1654,11 +1654,14 @@ function arms(body, arm, p, correction = null, pass = 0) {
   // The sled holds the shoulder farther back in variable weight. Ease in
   // the extra passes at full reach to avoid a jerk on release.
   const extended = p.rideBlend && p.style === 'bi'
-  if (tag > 0.72 && p.tab && pass < (extended ? 12 : 4)) {
+  // On a rope pivot guide the hand farther into the lift so that it
+  // does not snap back as the elbow begins to fold.
+  const releaseAt = p.pivotPalm ? .55 : .72
+  if (tag > releaseAt && p.tab && pass < (extended ? 12 : 4)) {
     const offset = p.tab
       .clone()
       .sub(arm.fingers[1][1].pos)
-      .multiplyScalar(.74 * smooth((tag - .72) / .28) * (1 - (p.reverse?.withdraw || 0)))
+      .multiplyScalar(.74 * smooth((tag - releaseAt) / (1 - releaseAt)) * (1 - (p.reverse?.withdraw || 0)))
     if (pass >= 4) offset.multiplyScalar(smooth((tag - .77) / .23) ** 4)
     if (correction) offset.add(correction)
     return arms(body, arm, p, offset, pass + 1)

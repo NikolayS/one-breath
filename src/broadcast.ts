@@ -82,7 +82,10 @@ export function ascentYaw(d: Dive, remaining: number, aspect: number) {
     // On the outer cable the broad face of the monofin is visible
     // from the arch bearing. Leave room for the housing on phones.
     const narrow = smooth((.65 - aspect) / .15)
-    const down = d.code === 'CWT' ? mix(.36, .09 * narrow, outerCable(d)) : side
+    // Ease around the blade as the diver settles. A fixed bearing
+    // flattens the wings into a line during the long glide.
+    const face = .07 - .15 * smooth((d.d - 4) / 10)
+    const down = d.code === 'CWT' ? mix(face, .09 * narrow, outerCable(d)) : side
     // Continue around the pivot. From the positive bearing a loaded
     // monofin appears to pass through the rope on every strong kick.
     const escort = smooth((39 - d.d) / 10) * smooth((d.target - 35) / 5)
