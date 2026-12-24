@@ -185,6 +185,22 @@ try {
       window.dispatchEvent(new Event('focus'))
       return { ...window['outputTest'] }
     }, { state, denyOpen })
+    // The audio session may be released without a statechange event
+    // after the page has already returned to the foreground.
+    await background()
+    const preCall = await read()
+    await page.evaluate(() => {
+      window['outputTest'].state = 'closed'
+      Object.assign(navigator['audioSession'], { state: 'interrupted' })
+    })
+    await foreground()
+    await retry.waitFor()
+    assert.equal((await read()).attempts, preCall.attempts)
+    await page.evaluate(() => { Object.assign(navigator['audioSession'], { state: 'active' }) })
+    await retry.waitFor({ state: 'hidden', timeout: 5000 })
+    const afterCall = await read()
+    assert.equal(afterCall.attempts, preCall.attempts + 1)
+    assert(afterCall.gain > 0 && afterCall.state === 'running')
     const active = await read()
     const interrupted = await switchWindow('interrupted', false)
     assert.equal(interrupted.state, 'running')

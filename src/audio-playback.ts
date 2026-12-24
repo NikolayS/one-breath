@@ -11,6 +11,7 @@ export class AudioPlayback {
   private misses = 0
   private lastTap = -1
   private blocked = false
+  private interrupted = false
 
   constructor(
     private create: () => AudioSea,
@@ -73,7 +74,8 @@ export class AudioPlayback {
 
   private start() {
     if (!this.session || this.host.document.hidden) return
-    if (this.outputSession?.state === 'interrupted') return this.waitForTap(true)
+    this.interrupted = this.outputSession?.state === 'interrupted'
+    if (this.interrupted) return this.waitForTap(true)
     if (this.sea?.c.state === 'closed') this.discard()
     try {
       const sea = this.sea ?? this.open()
@@ -117,13 +119,7 @@ export class AudioPlayback {
       this.host.addEventListener('pageshow', resume, options)
       document.addEventListener('visibilitychange', resume, options)
       // A call can finish after focus and visibility have already returned.
-      const output = this.outputSession
-      let interrupted = output?.state === 'interrupted'
-      output?.addEventListener?.('statechange', () => {
-        const wasInterrupted = interrupted
-        interrupted = output.state === 'interrupted'
-        if (wasInterrupted && !interrupted) this.start()
-      }, options)
+      this.outputSession?.addEventListener?.('statechange', () => this.checkDevice(), options)
       const gesture = (event: Event) => {
         if (!event.isTrusted || document.hidden) return
         if (this.sea?.c.state === 'running' && !this.blocked) return
@@ -145,9 +141,21 @@ export class AudioPlayback {
     this.start()
   }
 
+  // Some returns update audioSession.state without dispatching an event.
+  // Retry once on release, even if there is no AudioContext left to poll.
+  private checkDevice() {
+    if (this.outputSession?.state === 'interrupted') {
+      this.interrupted = true
+      return false
+    }
+    if (!this.interrupted) return true
+    this.start()
+    return false
+  }
+
   private check() {
     const sea = this.sea
-    if (!this.session || !sea || this.host.document.hidden || this.outputSession?.state === 'interrupted') return
+    if (!this.session || this.host.document.hidden || !this.checkDevice() || !sea) return
     // A clock can keep ticking while the master is still parked at zero.
     if (!sea.active && this.blocked) return this.start()
     const c = sea.c

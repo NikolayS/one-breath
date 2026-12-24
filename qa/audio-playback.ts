@@ -260,4 +260,40 @@ graphs.at(-1).state = 'closed'
 focus()
 assert.equal(attempts, started + 2)
 assert.equal(timers.size, 0)
+
+// A call may end without a statechange event. Returning from the
+// background can also leave no usable audio graph to check.
+for (const lost of ['missing', 'closed']) {
+  startup.resetOutput()
+  if (lost === 'closed') {
+    startup.wake()
+    startup.mute()
+    graphs.at(-1).state = 'closed'
+  }
+  sessionState('interrupted')
+  const before = attempts
+  startup.wake()
+  tick()
+  assert.equal(attempts, before)
+  assert(startup.waiting && !startup.mixer)
+  output.state = 'active'
+  tick()
+  assert.equal(attempts, before + 1, lost + ' graph should reopen when output is available')
+  assert(!startup.waiting && startup.mixer && graphs.at(-1).gain > 0)
+  startup.mute()
+}
+
+// An unavailable device should not turn the watchdog into a retry loop.
+startup.resetOutput()
+sessionState('interrupted')
+startup.wake()
+denied = true
+const beforeRelease = attempts
+output.state = 'active'
+for (let i = 0; i < 8; i++) tick()
+sessionState('active')
+assert.equal(attempts, beforeRelease + 1)
+assert(startup.waiting && !startup.mixer)
+startup.mute()
+assert.equal(timers.size, 0)
 console.log('PASS · Visible switches, 12 background returns, failed opens, frozen clocks, interrupted and closed contexts, late callbacks and mute')

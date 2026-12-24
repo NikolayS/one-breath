@@ -12,6 +12,8 @@ I reproduced another way to lose sound. A window can lose focus without the page
 
 The game reuses a working mixer. If the browser closed it, the game tries to open a fresh one once per window switch. If the device is still unavailable, [Resume sound](screenshots/resume-sound.jpg) stays on screen. Moving focus between controls leaves the retry alone. A muted game stays muted and a timed dive waits for you to resume.
 
+If a call ends after the game is back on screen, the browser can update its audio session without sending the final event. The existing clock check now detects that change even when the old mixer is gone. It tries once, then leaves the speaker button available if the device refuses.
+
 The [browser checks](qa/audio-return.ts) and [clock tests](qa/audio-playback.ts) passed with simulated interruptions and silent offline audio. They verify the mixer state and volume. Actual speaker output after a switch in iPhone Safari and Chrome remains unverified.
 
 ## 24 December · A clear OK at both ends of the pool
