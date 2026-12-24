@@ -34,6 +34,13 @@ export function geology(site) {
 }
 export function relief(type: string, x: number, y: number, phase: number) {
   const seam = y + .34*Math.sin(.54*x + phase) - .15*x
+  // Changes of bedding and slope along each coast. Positive offsets
+  // move the cliff away from the line and keep the orbit rail clear.
+  if (phase === 11) return 3.7+.46*Math.tanh(2.8*Math.sin(1.41*seam))+.32*Math.cos(.41*x)
+  if (phase === 19) return .42*Math.tanh(2.1*Math.sin(1.8*(seam-.23*x)))+.58*Math.cos(.89*x)
+  if (phase === 20) return .43*Math.sin(2.4*x-.19*y)+.48*Math.tanh(2.7*Math.sin(seam*.82))
+  if (phase === 22) return .52*Math.tanh(2.6*Math.sin(2.6*seam))+.47*Math.cos(1.21*x+.073*y)
+  if (phase === 27) return .57*Math.tanh(3.2*Math.sin(.78*seam))+.34*Math.cos(2.43*x)
   if (type === 'karst') return .76*Math.sin(1.8*x + .041*y) - .58*Math.abs(Math.cos(4*x+.09*y))
   if (type === 'shelf') return .63*Math.tanh(3.6*Math.sin(2.4*seam)) + .27*Math.sin(.63*seam)
   if (type === 'lava') return .68*Math.tanh(2*Math.sin(1.32*x + .22*y)) + .36*Math.sin(seam*.85)
@@ -200,6 +207,13 @@ export const rockLight = `
   col=mix(col,bed,.71);
 `
 
+// Blade length, half-width and tip deflection in metres. These dimensions
+// distinguish sheltered freshwater beds from exposed coastal ribbons.
+const blades: Record<number,[number,number,number]> = {
+  5:[.71,.007,.28],7:[.46,.006,.35],11:[.36,.006,.19],
+  19:[.54,.014,.16],22:[.84,.009,.35],27:[.28,.006,.13],36:[.74,.023,.17],
+}
+
 // One indexed draw for all attached growth. Coordinates are world metres.
 // The current deforms only free tips. Lighting and occlusion at the roots
 // are painted per vertex to avoid extra shadow maps or per-frame CPU work.
@@ -207,7 +221,7 @@ export function benthos(world) {
   const { dive: { site }, scene, reefRocks: rock, sea, low } = world
   if (!rock) return
   const marine = site.water === 'reef' || site.water === 'dahab' || site.id === 0
-  const garden = [5,7,11,19,22,27,36].includes(site.id)
+  const garden = blades[site.id]
   if (!marine && !garden) return
   const rng = randGen(site.id*197+83)
   const xyz: number[] = [], rgb: number[] = [], flex: number[] = [], tri: number[] = []
@@ -224,33 +238,39 @@ export function benthos(world) {
   }
   // Curled, two-sided ribbons with tapered tips and independent lean.
   function meadow() {
+    const [length,width,lean]=garden
+    const patchPhase=rng()*Math.PI*2
     for (let i=0;i<(low ? 11 : 29);i++) {
-      const th = rng()*Math.PI*2, w=.009+.015*rng()
-      const h=.26+.59*rng(), fall=.19+.39*rng()
+      const th = rng()*Math.PI*2, w=width*(.67+.83*rng())
+      const h=length*(.49+.75*rng()), fall=lean*(.53+.69*rng())
       const dx=Math.cos(th), dz=Math.sin(th), color=plants[i%4]
       for(let k=0;k<=5;k++) {
-        const a=k/5, bow=.087+fall*a*a
-        const width=w*(1-.88*a**6)
+        const a=k/5, bow=.065+fall*a*a
+        const radius=w*(1-.88*a**6)
+        const sweep=lean*a*a*(.46+.27*Math.cos(patchPhase+th))
         const light=(.14+.99*a)*(.78+.39*rng())
         const b=flex.length
         for(const side of [-1,1])
-          put(bow*dx+side*width*dz,h*a-.12*a**3,bow*dz-side*width*dx,color,light,a*a)
+          put(bow*dx+side*radius*dz+sweep,h*a-.16*h*a**3,bow*dz-side*radius*dx,color,light,a*a*h*1.5)
         if(k)tri.push(b-2,b,b+1,b-2,b+1,b-1)
       }
     }
   }
   function colony(sponge: boolean) {
+    const dome=!sponge && [29,41,43,47].includes(site.id)
     const color=palette[Math.floor(rng()*4)]
     // Cross section from the rock, around a lip and back into a dark
     // opening. A plate flares to a thin, pale, scalloped growing edge.
-    const section = sponge
+    const section = dome
+      ? [[0,.68,.29],[.12,.92,.63],[.46,1,.81],[.72,.88,.95],[.87,.66,1.04],[.97,.39,1.13],[1,0,1.17]]
+      : sponge
       ? [[.0,.65,.37],[.43,.95,.73],[.89,.86,.89],[1,.92,1.19],[.98,.66,.65],[.52,.47,.11],[.46,0,.05]]
       : [[0,.21,.32],[.35,.29,.53],[.68,.88,.67],[.8,1,1.41],[.9,.86,1.08],[.83,.51,.89],[1,0,1.03]]
     const sides = low ? 9 : 15
-    const count = sponge ? 2+Math.floor(rng()*6) : 4
+    const count = dome ? 3 : sponge ? 2+Math.floor(rng()*6) : 4
     for(let branch=0;branch<count;branch++){
       const radius = sponge ? .044+.075*rng() : .19+.36*rng()
-      const height = sponge ? .22+.36*rng() : .2+.22*rng()
+      const height = dome ? radius*(1.03+.7*rng()) : sponge ? .22+.36*rng() : .2+.22*rng()
       const a = branch*2.41, dx=Math.cos(a), dz=Math.sin(a)
       const width = sponge ? .14 : .25
       for(let j=0;j<section.length;j++){
@@ -259,7 +279,7 @@ export function benthos(world) {
         for(let k=0;k<sides;k++){
           const v=k*Math.PI*2/sides
           const edge=radius*r*(1+.104*Math.cos(5*v+a)+.04*Math.sin(2*v+a))
-          const offset=width*(.36+u)
+          const offset=dome ? .18 : width*(.36+u)
           put(offset*dx+axis.x*u*.29+edge*Math.cos(v),
             u*height+.061*r*Math.sin(v+a)+r*.023*Math.cos(4*v+a),
             offset*dz+axis.z*u*.29+edge*Math.sin(v),color,light*(.9+.2*rng()),sponge ? u*.07 : 0)
@@ -305,7 +325,7 @@ export function benthos(world) {
     rock.getMatrixAt(i,pivot)
     point.setFromMatrixPosition(pivot)
     if(point.y > -4 || point.y < -(sparse ? 13 : marine ? 26 : 16)) continue
-    if(!sparse && (point.z > 6.34 || point.z < 3.73 || point.x < -10 || point.x > 6)) continue
+    if(!sparse && (point.z > (site.id===11 ? 10.6 : 6.34) || point.z < 3.73 || point.x < -10 || point.x > 6)) continue
     // Leave the overlap to the saddle colonies. A buried support
     // would leave only the pale edge of the plate emerging from it.
     if (site.id === 1 && point.x*Math.sin(dahabAxis) + point.z*Math.cos(dahabAxis) < 1.5) continue
@@ -318,6 +338,7 @@ export function benthos(world) {
     if(anchor.y > -3.83) continue
     if(garden) meadow()
     else if ([0,3,25].includes(site.id) && rng()<.42) seaFan()
+    else if ([28,45,46].includes(site.id) && rng()<.29) seaFan()
     else colony(rng()<([0,3,25].includes(site.id) ? .72 : .22))
     n++
   }

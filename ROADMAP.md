@@ -1,5 +1,26 @@
 # One Breath · Make each dive feel different
 
+## 24 December · La Jolla Shores and the view from the line
+
+[Start at La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10). On a phone, look along the beach from Scripps Pier to the lifeguard station. In landscape, both fit in the opening view. The station gets smaller as the line moves offshore. The sand gives way to darker clay on the deeper lines.
+
+| View | Earlier build | Current game frames |
+| --- | --- | --- |
+| Beach and station | [Beach](screenshots/shores-park-before.jpg) | [Wide view](screenshots/shores-park.jpg) · [Kellogg Park](screenshots/shores-station.jpg) · [Pier on a phone](screenshots/shores-pier-phone.jpg) · [Surface signal](screenshots/shores-park-signal.jpg) |
+| Seafloor | [Sand](screenshots/shores-bed-before.jpg) | [Sand dollars and shadows](screenshots/shores-bed.jpg) · [Canyon](screenshots/shores-canyon.jpg) |
+
+### What changed elsewhere
+
+- The coast now recedes around headlands. This removes a second strip of land that cut through the sky at several island sites. [Kin Ha](screenshots/kin-ha-daylight.jpg) and Devil’s Den have rock ceilings with daylight openings. At [Carwash](screenshots/carwash-stems.jpg), submerged stems meet leaves at the surface. Four batches replace 69 separate draws for the lilies.
+- Eight new terrain meshes include [Molokini’s outer wall](screenshots/molokini-wall.jpg) and [Barracuda Lake’s limestone](screenshots/barracuda-ridge.jpg). There are also changes to shelf shapes and attached plants at other sites. See the [offshore reference notes](qa/offshore.md).
+- All 26 deep pools have individual wall finishes. Compare [Y-40’s stepped platforms](screenshots/y40-platforms.jpg) with [Dubai’s viewing gallery](screenshots/dubai-gallery.jpg). The static room costs 3–12 draws per view, excluding the athlete, line, water and safety team. See the [pool study](qa/pool-study.md).
+
+### Checks and remaining work
+
+We compared 71 venues in muted WebKit at the surface and underwater. We also checked ten venues in Chromium, including the Shores on a phone-sized viewport. The [Shores checks](qa/la-jolla.md#checking-the-shores) cover 1,327 seafloor contacts. The offshore test checks 1,152 camera views and the positions of all 216 blocks on the Molokini wall at both detail levels.
+
+The independent still-frame review put the Shores at 8.3/10 above water and 8.1/10 on the sand. The canyon and offshore rocks scored 7.4/10 before the final terrain changes. Next, break up the flat faces in close views of the canyon, improve the soft cliff edge in Tenerife, and replace the shared canopy art in the open cenotes. The pool shafts still share some geometry. These are interpretations of the sites. The checks do not measure frame rate on an iPhone.
+
 ## 24 December · Skin, mask fit and Angelita’s cloud
 
 | View | Before | Current |

@@ -248,7 +248,7 @@ export function coastalTraffic(w, underwater) {
     if (kayak) {
       const speed = site === 30 ? -0.019 : 0.021
       // At the Cove start off the cave mouths, clear of the beach stairs.
-      const a = speed * t + (site === 30 ? -0.384 : -0.058)
+      const a = speed * t + (site === 30 ? -0.384 : 0.155)
       const x = 62 * sin(a),
         z = -56 + 17 * cos(a)
       const lift = pacificSwell(w.dive.site, x, z, t)

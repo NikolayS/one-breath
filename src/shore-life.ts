@@ -7,7 +7,7 @@ import { smooth } from './engine.ts'
 const { PI, sin, cos } = Math
 const tau = 2 * PI
 
-export function sandDollars(w, floor, line = false) {
+function sandDollars(w, floor, line = false) {
   const rng = randGen(3400)
   const shell = line ? new T.SphereGeometry(1, w.low ? 10 : 14, 4)
     : new T.SphereGeometry(1, w.low ? 7 : 11, w.low ? 4 : 6)
@@ -37,9 +37,11 @@ export function sandDollars(w, floor, line = false) {
       float groove=abs(cos(a)-.22-r*.71);
       float star=(1.-smoothstep(.04,.32,groove))*(1.-smoothstep(.52,.76,r))*smoothstep(.03,.1,r);
       float pore=noise(P.xz*326.);
-      vec3 shell=mix(vec3(.29,.205,.29),vec3(.53,.437,.355),age);
+      // Living colonies are dark violet-brown, with fine spines.
+      vec3 shell=mix(vec3(.31,.216,.37),vec3(.49,.39,.39),age);
       vec3 c=shell*(.64+.59*pore+.48*star+.24*height/.045);
-      c*=.81+.23*N.y+.73*caustic(P);
+      c*=.92+.20*abs(N.y)+.51*caustic(P);
+      c*=.61+.39*smoothstep(-.004,.014,height);
       gl_FragColor=vec4(fogMix(c*(1.-.74*dusk),P),1.);
     }`,
   })
@@ -58,20 +60,31 @@ export function sandDollars(w, floor, line = false) {
     [-8.1, -6.3],
     [-12.2, -8.4],
   ]
-  // Tilt living sand dollars into the current in groups, with exposed edges.
+  // Neighbours tilt into the current, leaving their upper edges exposed.
+  // Keep their bases apart where two curved lines of shells converge.
+  const patchesPlaced = patches.map(() => [] as [number,number,number][])
   for (let i = 0; i < field.count; i++) {
     const [cx, cz] = patches[i % patches.length]
+    const occupied = patchesPlaced[i % patches.length]
     const a = 2.399963 * i
     const r = Math.sqrt(i / field.count)
-    let x = cx + (line ? 1.07 : 1.31) * r * cos(a) + 0.09 * rng()
-    let z = cz + (line ? .45 : .55) * r * sin(a) + 0.14 * rng()
+    let x = cx + (line ? .82 : 1.31) * r * cos(a) + 0.09 * rng()
+    let z = cz + (line ? .41 : .55) * r * sin(a) + 0.14 * rng()
     if (line) {
       // Collect along curved drift lines. Leave a few scattered outliers.
       x += .16 * sin(5 * x + cz)
       z += .14 * sin(4 * x + cx) + .09 * cos(7 * z + cx)
     }
-    const size = line ? .016 + rng() * .031 : .027 + rng() * .024
-    const exposure = line ? .07 + .21 * cos(3 * x + z) : .27
+    const size = line ? .024 + rng() * .027 : .027 + rng() * .024
+    const originX=x, originZ=z
+    for(let attempt=0; attempt<24; attempt++) {
+      if (!occupied.some(([px,pz,r]) => (x-px)**2 + (z-pz)**2 < (size+r)**2)) break
+      const reach = .064*Math.sqrt(attempt+1)
+      x=originX+reach*cos(a+2.4*attempt)
+      z=originZ+reach*sin(a+2.4*attempt)
+    }
+    occupied.push([x,z,size])
+    const exposure = line ? .07 + .18 * cos(3 * x + z) : .27
     p.position.set(x, -floor(x, z) + size * exposure, z)
     p.scale.set(size, size, size * 0.92)
     p.rotation.set((line ? .44 + .92 * rng() : .87 + .47 * rng()), .29 + .32*rng(), rng()*.29-.14, 'YXZ')
@@ -96,7 +109,7 @@ export function shoresColonies(w, target: number) {
       ? -p.getY(i) * (1-s-t) - p.getY(i+1) * s - p.getY(i+n+1) * t
       : -p.getY(i+n+2) * (s+t-1) - p.getY(i+1) * (1-t) - p.getY(i+n+1) * (1-s)
   }
-  if (target <= 15) return sandDollars(w, floor, true)
+  if (target <= 15) return sandDollars(w, floor, !!target)
   // The Shores canyon has tube anemones in the sediment between gorgonians.
   // https://californiadiver.com/taking-a-closer-look-at-la-jolla-shores/
   const rng = randGen(17914)
@@ -148,6 +161,41 @@ export function shoresColonies(w, target: number) {
   }
   bedLife.count = placed
   w.scene.add(bedLife)
+}
+
+// Bake contact darkening into the sediment beneath the actual colony
+// transforms. One filtered lookup resolves roots and half-buried discs
+// even when the sand grid has a spacing of almost seventy centimetres.
+export function colonyShadows(w, target: number) {
+  const span = !target ? 32 : target > 15 ? 20 : 8
+  const n = w.low ? 256 : 512
+  const pixels = new Uint8Array(n*n).fill(255)
+  const transform = new T.Matrix4()
+  const anchor = V()
+  for (const [name, size] of [['Sand dollar bed', 1.8], ['Tube anemones', .13], ['Canyon sea fans', .23]] as const) {
+    const group = w.scene.getObjectByName(name)
+    if (!group) continue
+    for (let i=0; i<group.count; i++) {
+      group.getMatrixAt(i, transform)
+      anchor.setFromMatrixPosition(transform)
+      const r = Math.max(1.5, size * transform.getMaxScaleOnAxis() * n/span)
+      const cx = n*(.5+anchor.x/span) - .5 + .21*r
+      const cz = n*(.5+anchor.z/span) - .5 + .11*r
+      for (let z=Math.max(0,Math.ceil(cz-r)); z<=cz+r && z<n; z++) {
+        for (let x=Math.max(0,Math.ceil(cx-r)); x<=cx+r && x<n; x++) {
+          const d = ((x-cx)**2 + (z-cz)**2)/(r*r)
+          if (d<1) pixels[z*n+x] = Math.min(pixels[z*n+x], 255-123*(1-d)**2)
+        }
+      }
+    }
+  }
+  const map = new T.DataTexture(pixels,n,n,T.RedFormat)
+  map.generateMipmaps = true
+  map.minFilter = T.LinearMipmapLinearFilter
+  map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  w.bed.material.uniforms.colonyShade = { value: map }
+  w.bed.material.uniforms.colonySpan = { value: span }
 }
 
 // California tube anemones have two whorls. Long, curling outer tentacles

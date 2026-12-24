@@ -65,8 +65,8 @@ export function pacificWaves() {
 }
 
 // Horizontal eye offset in units of each virtual shoreline's radius.
-// The wet rocks and seawall read closer than the skyline. Shores uses a
-// single continuous plate for the pier and bluffs. These radii match the
+// The wet rocks and seawall read closer than the skyline. At Shores,
+// shoreAngles scales the pier against the nearer park. These radii match the
 // apparent scale of the artwork, not the survey grid. The smooth limit also
 // keeps spectator cameras inside both cylinders at any zoom.
 export function coastalView(out, id, position, distance = 365) {
@@ -120,7 +120,7 @@ vec4 shoreAngles(vec3 ray, float lon, float lat){
       // Match the derivative at the landward end. Bound the horizontal
       // magnification of the houses and let the village take over sooner.
       float x=a-base;
-      photo=.524+.444*x+(.453/span-.444)*.047*(1.-exp(-x/.047));
+      photo=.524+.573*x+(.453/span-.573)*.038*(1.-exp(-x/.038));
     }
     float coord=.745+(photo-1.)*1.57;
     float aspect=mix(.00254*pierView.w/pierView.z,.94+(pierView.w-306.)*.00076,u);
@@ -207,13 +207,27 @@ vec3 breaker(vec3 c,float lon,float lat,float shore,float rock){
   return mix(c,vec3(.9,.943,.98),clamp((froth*(.51+.56*lace)+mist)*shore,0.,.94));
 }
 
+// The park faces eastward rays. Register the station north of the
+// training line. Moving out to the canyon makes the same beach recede.
+// Keep the surf line level as it runs behind the rounded headlands.
+vec2 beachPixel(vec2 sight){
+  float distance=pierView.w+96.;
+  float bearing=sight.x+atan(83.,distance);
+  float scale=distance*(2172./292.);
+  // Let the two ends of Mount Soledad descend into the distant
+  // hillside. Keep the station, hotel and beach at their own scale.
+  float x=1086.+scale*bearing;
+  float h=scale*tan(sight.y);
+  float shoulder=.32*(1.-smoothstep(0.,372.,x))+.72*smoothstep(1500.,2150.,x);
+  return vec2(x,724.*nearShore.y-h*(1.+shoulder*smoothstep(101.,290.,h)));
+}
 vec3 pacificSky(vec3 ray,float lon,float lat){
   vec3 sky=coastalAir(ray,lat);
   vec3 c=sky;
   vec4 sight=shoreAngles(ray,lon,lat);
   lon=sight.z;
   lat=sight.w;
-  bool cove=nearShore.x<.6, casa=nearShore.x>2.;
+  bool cove=!atShores()&&nearShore.x<.6, casa=nearShore.x>2.;
   // Two overlapping views from offshore. The pier sits in front of the
   // sandstone bluffs. The low village continues towards the point.
   vec3 layoutData=pacificLayout(cove,casa);
@@ -238,7 +252,7 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
     if(pier>0.&&pier<1.){
       float right=smoothstep(.74,1.,pier);
       float h=lat*2172./northWidth*(cove?1.87:1.);
-      float y=300.-h*(1.+(atShores()?.74:cove?.17:1.67)*right);
+      float y=300.-h*(1.+(atShores()?.47:cove?.17:1.67)*right);
       vec3 cliffs=texture2D(outlook,vec2(pier,1.-clamp(y,4.,356.)/724.),-.79).rgb;
       float merge=lon-headlandX+1.03*lat+.013*(noise(vec2(lon*134.,lat*212.))-.5);
       // Join on a sloping ridge well inside both strips. Keep roofs and
@@ -263,6 +277,23 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
   c=breaker(c,lon,lat,coastMask,0.);
   lon=sight.x;
   lat=sight.y;
+  if(loaded>.5&&atShores()&&abs(lon)<.68&&lat<.24&&lat>-.014){
+    vec2 p=beachPixel(sight.xy);
+    if(p.x>1.&&p.x<2171.&&p.y>2.&&p.y<632.){
+      vec3 face=texture2D(coast,vec2(p.x/2172.,1.-p.y/724.),-.55).rgb;
+      // Join over the treetops rather than fading the lookout, the
+      // hotel arches or the palms into the distant panorama.
+      float lip=min(p.x,2172.-p.x);
+      float seam=lip+22.*(noise(p*.046)-.5);
+      float edge=smoothstep(12.,mix(280.,88.,smoothstep(328.,454.,p.y)),seam);
+      float skyline=(1.-smoothstep(.085,.174,face.b-face.r)*smoothstep(.023,.067,face.b-face.g));
+      float land=mix(skyline,1.,smoothstep(355.,428.,p.y));
+      float mask=land*edge*smoothstep(4.,58.,p.y)*(1.-smoothstep(580.,600.,p.y));
+      float haze=.04+.13*smoothstep(310.,560.,pierView.w);
+      vec3 shore=mix(face,sky,haze);
+      c=mix(c,breaker(shore,lon,lat,1.,0.),mask);
+    }
+  }
   if(loaded>.5&&cove&&lat<.31&&lat>-.024){
     float u=.5+lon/coveSpan;
     if(u>.008&&u<.996){

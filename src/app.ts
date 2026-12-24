@@ -212,7 +212,7 @@ function menuView() {
     }
     const coast = s.id === 30 ? s.hero :
       [1, 9, 24].includes(s.id) ? 'sinai' :
-      [31, 70].includes(s.id) ? 'la-jolla' : 'coast' + Math.floor(s.id / 4)
+      s.id === 31 ? 'kellogg-park' : s.id === 70 ? 'la-jolla' : 'coast' + Math.floor(s.id / 4)
     link.href = asset('assets/' + coast + '.webp')
   }
   pageOf('home', '', s.id)

@@ -1,6 +1,6 @@
 # One Breath surface art
 
-The built-in image generation tool made these original, location-inspired backgrounds. Each texture is a four-row atlas. The environment shader projects one row around the moving camera. It adds the foreground water, reflections and refraction in real time. The diver, signal gestures, float and competition equipment are 3D geometry.
+The built-in image generation tool made these original, location-inspired backgrounds. Most of the textures use four-row atlases. The environment shader projects one row around the moving camera. It adds the foreground water, reflections and refraction in real time. The diver, signal gestures, float and competition equipment are 3D geometry.
 
 The first 70 rows follow the site's numeric ID. The next two rows provide the outward view at Dean’s Blue Hole and Dahab. The artwork approximates the settings and is unsuitable for navigation. Dimensions, depth limits and access conditions should always be checked with an operator.
 
@@ -324,9 +324,15 @@ Turn away from shore to see the opposite bank, pool deck or open sea. Some offsh
 
 The Cove has a dedicated 2172 × 724 panorama. The built-in image generator created the view from the water and extended the cliffs on either side of the beach in a second pass. The [location study](la-jolla.md#visual-references) informed the placement of the lookout, stairs and hotels. The station is part of the panorama. The game projects the distant coast separately and animates the breaking waves, birds and kayak.
 
+### [kellogg-park.webp](../docs/assets/kellogg-park.webp)
+
+The built-in image generator created this 2172 × 724 La Jolla Shores reconstruction. The shader registers the beach with the nearshore grid and keeps [Scripps Pier](https://scripps.ucsd.edu/about/scripps-pier) in the separate northern view. The station and beachfront are artistic approximations. See [local sources and camera checks](la-jolla.md#checking-the-shores).
+
+> Ultra wide 3:1 aspect ratio PANORAMIC PHOTOGRAPH as a distant environment texture, one uninterrupted frame. Reconstruct the very specific real view looking EAST from a low boat in the ocean off La Jolla Shores, San Diego California, directly toward Kellogg Park and the La Jolla Shores beach. Wide, long, ruler-level, straight-on sandy shoreline across the entire frame. View from offshore, no drone perspective. Soft direct afternoon sun from behind the viewer, clear natural colors, crisp, very finely detailed telephoto documentary, true local geography. Bottom 20 percent muted Pacific ocean, straight waterline with a very thin line of small white breakers, then a horizontal strip of flat pale warm beige sand stretching both edges. Thin beach wrack, a few VERY tiny umbrellas and distant beachgoer specks for scale. At the CENTER of the beach just above the sand a small but distinct modern La Jolla Shores permanent lifeguard station: compact RECTANGULAR dark glass watch cabin with a flat overhanging dark slatted canopy and slim metal railing, projecting on ONE sloping pale concrete beam above low one-storey tan-gray flat service rooms, one thin antenna, red rescue pickup parked on sand. Cabin is SMALL and far away, just 3 percent of photograph width. A row of irregularly spaced very TALL spindly fan palm trees with dark green crowns along the lawn just behind the beach. Left third of beachfront low light-colored homes, Monterey pines and white latticed portable white lifeguard box. Right third a handful tiny bright yellow and red kayaks on the sand in front of the long two-storey cream La Jolla Shores Hotel with terracotta red Spanish tile roofs. A rolling backdrop of low undulating San Diego coastal residential hills rising toward right with hundreds of scattered white stucco houses, patches of dry chaparral, eucalyptus, summer olive trees. Marine haze softens distant houses. Broad pale blue sky above the hills. All local landmarks see the same sun. No rugged mountains, no tropical island, no pier, no large boats, no high rise buildings, no foreground people or objects, no readable text, no border, no watermark.
+
 ### [la-jolla.webp](../docs/assets/la-jolla.webp)
 
-Built-in image generator, three coastal views for La Jolla Cove, La Jolla Shores and Children's Pool. The views are artistic reconstructions. Only the lower two strips are still in use.
+Built-in image generator, three coastal views for La Jolla Cove, La Jolla Shores and Children's Pool. The views are artistic reconstructions. The offshore Children’s Pool scene still uses the bottom strip.
 
 > Create one extremely photorealistic natural coastal landscape photography atlas, wide landscape 2:1 canvas. EXACTLY THREE edge-to-edge horizontal panoramas, one above the other in a single column. Each strip 1/3 canvas height, very wide 6:1 panoramic photo, no gaps, no line, no writing, no watermark. These are 180 degree wide field panoramic photos of three distinct La Jolla destinations by a professional marine photographer shooting at sunrise plus 3 hours, camera 30 cm ABOVE the water looking landward, level horizon exactly 78% down in each strip. Crisp coastal daylight, warm sun on pale stone, blue California sky with a little coastal haze, soft Pacific teal water with small natural ripples at bottom. Each row MUST have open sky and open ocean at both the far left and far right edges. Keep land silhouettes entirely contained within each row, no clipped trees or buildings. No people, no divers, no boats. Realistic scale. No aerial view. No foreground rocks.
 >
@@ -366,6 +372,12 @@ The built-in image generator produced this fisheye texture. The sky shader proje
 The built-in image generator edited [the original background](../docs/assets/open.webp) to separate the sunbeams from the animated school. The game positions the new fish individually in the water.
 
 > Edit this underwater wide image. Remove the entire curved swarm of tiny silver fish on the upper right. Clean open pelagic ocean water, empty of fish and wildlife. Replace the school seamlessly with the same deep cerulean blue water and soft, dimming shafts of light from the disturbed sunlit water surface. Retain the same vibrant photorealistic colors, lighting and widescreen aspect ratio. Do not add any other elements.
+
+## Cave ceilings and forest openings
+
+Look up in [Devil’s Den](https://devilsden.com/about) and [Kin Ha](https://rigothecenoteguide.com/cenote-kin-ha). The first scene has one broad opening with light in the centre. Kin Ha has two smaller shafts in the game. Their placement and scale are interpretations. The overhead stone reuses the local cave atlas and the daylight falls away at the edge of each opening.
+
+The open cenotes share the foliage texture. The camera sees more sky over the broad [Carwash pond](https://www.cenotexperience.com/en/cenote-carwash-aktun-ha-en/) and less over [El Pit](https://www.tritondiving.mx/en/cenote-the-pit-everything-you-need-to-know/) and [Zapote](https://bg.copernicus.org/articles/16/2285/2019/). At Carwash, look across the surface at the water lilies and then back up at their stems. Run `bun qa/lily-pond.ts` to check leaf positions, stem contact and the separate detail budgets.
 
 ## Two different blue holes
 

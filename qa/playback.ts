@@ -94,7 +94,7 @@ for (const site of sites) {
     const bytes = readFileSync(new URL('../docs/' + path, import.meta.url))
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
     assert(bytes.length > 40000)
-    const rowsHigh = path.endsWith('/la-jolla-cove.webp') ? 4 : path.endsWith('/la-jolla-coast.webp') ? 2 :
+    const rowsHigh = /\/(la-jolla-cove|kellogg-park)\.webp$/.test(path) ? 4 : path.endsWith('/la-jolla-coast.webp') ? 2 :
       /la-jolla|sinai/.test(path) ? 315*4/887 : 1
     assert(strip >= 0 && strip <= 3 && strip + horizon*rowsHigh < 4)
     if (rowsHigh === 1) assert(Number.isInteger(strip))

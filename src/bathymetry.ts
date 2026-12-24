@@ -80,6 +80,12 @@ export function shoresView(target) {
   return view
 }
 
+// Frame both landmarks on a wide screen. In portrait keep the whole
+// pier visible at every line station, including the closest one.
+export function shoresAngle(target: number, wide: boolean) {
+  return -shoresView(target).base + (wide ? -.27 : .115)
+}
+
 export function depthPanel(id, target) {
   const info = lineStation(id, target)
   if (!info) return ''

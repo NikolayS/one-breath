@@ -1,6 +1,8 @@
 import { archReef } from './arch.ts'
 import { dahabAxis } from './reef-light.ts'
 import { sandfalls } from './sandfall.ts'
+import { offshore } from './offshore.ts'
+import { lilyPond } from './lily-pond.ts'
 import * as T from 'three'
 import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.ts'
 import { kelp } from './kelp.ts'
@@ -216,28 +218,6 @@ function platforms({ scene, sea }, rng) {
     cube(base, pipe, 0, 0.87, -0.93, 3.02, 0.052, 0.052)
   }
 }
-function lilyPond({ scene, sea }, rng) {
-  const pad = sea.mat(0x639440, 0.41, 0.28),
-    stem = sea.mat(0x748054, 0.22, 0.11)
-  const disc = new T.CircleGeometry(1, 24, 0, 5.94)
-  for (let i = 0; i < 46; i++) {
-    // Keep the full stem clear of the orbit rail through the bottom turn.
-    const x = -5.24 - 2.12 * rng(),
-      z = -4 + 1.8 * cos(i) + rng() * 3
-    const r = 0.09 + rng() * 0.18
-    const leaf = mesh(scene, disc, pad, x, -0.081 - rng() * 0.23, z)
-    leaf.scale.set(r, r * 0.88, r)
-    leaf.rotation.set(PI / 2 + 0.14 * rng(), 0.14 * rng(), rng() * 6.28)
-    if (i % 2 === 0)
-      line(scene, stem, 0.012, [
-        [x, -0.19, z],
-        [x + 0.32, -2, z + 0.28],
-        [x - 0.48, -5, z],
-        [x - 0.76, -8, z + 0.14],
-        [x, -12, z - 0.28],
-      ])
-  }
-}
 function wreck({ scene, sea }, rng) {
   const rust = sea.mat(0xa25e3f, 0.34, 0.31)
   rust.fragmentShader = rust.fragmentShader.replace(
@@ -304,25 +284,6 @@ function wreck({ scene, sea }, rng) {
   }
   ship.add(crust)
 }
-function cliffEdge({ scene, sea }, rng) {
-  const hard = sea.reefMaterial()
-  hard.defines = { ...hard.defines, BED_LAVA: 1 }
-  const formation = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), hard, 216),
-    ob = new T.Object3D()
-  for (let j = 0; j < 216; j++) {
-    const y = rng() * 58
-    const x = -7 - rng() * 8
-    ob.position.set(x, -y - 1, -17 + rng() * 25)
-    ob.scale.set(1.2 + rng(), 0.52 + 2.3 * rng(), 1.35 + rng() * 2)
-    // Even rotated blocks stay underwater at the lowest trough.
-    ob.position.y = Math.min(ob.position.y,-Math.max(ob.scale.x,ob.scale.y,ob.scale.z)-.34)
-    ob.rotation.set(rng(), rng(), rng())
-    ob.updateMatrix()
-    formation.setMatrixAt(j, ob.matrix)
-  }
-  scene.add(formation)
-  formation.userData.sceneryMargin = .02
-}
 // Illustrative encounters, with routes clear of the dive line. Keep
 // baitfish in the upper bowl at Belize and the shark farther down.
 export const transits: Record<number,[string,number]> = {
@@ -333,6 +294,7 @@ export function landmarks(w) {
   const { site } = w.dive,
     f = site.feature
   if (site.id === 0) sandfalls(w)
+  offshore(w)
   if (site.id === 1) w.arch = archReef(w, dahabAxis)
   const pass = transits[site.id]
   if (pass) w.animalPass = passingAnimal(w, ...pass)
@@ -350,7 +312,6 @@ export function landmarks(w) {
     w.animalPass = shoreAnimals(w)
   }
   if ([30, 31, 70].includes(site.id)) w.animalPass = coastalTraffic(w, w.animalPass)
-  if (f === 'basalt') cliffEdge(w, rng)
   if (site.water === 'cenote' || f === 'belize') shaft(w, rng, f)
   if (site.water === 'cenote' && f !== 'lilies') lightShaft(w, rng, f)
   if (f === 'lilies') lilyPond(w, rng)

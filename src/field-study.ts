@@ -118,7 +118,7 @@ const sightings: Record<number,[string,string,string]> = {
   10: ['Open water', 'There is room between the two upper schools and the deeper pass of fusiliers. Their yellow tails are easiest to see broadside.', fusilier],
   11: ['Along the rock', 'Gold-striped salema hold the shallow levels here. Smaller silver fish in the game extend farther out into the blue.', salema],
   12: ['Crater lake fish', 'Apoyo has several species of cichlids. The game uses a barred, deep-bodied silhouette against the darker volcanic wall.', 'https://evolution.unibas.ch/salzburger/pub/063_Hydrobiologia_2012.pdf#page=2'],
-  13: ['Beyond the reef', 'The game leaves the reef behind. A pair of silver baitfish schools at different levels suggests the open Caribbean food web.', pelagic],
+  13: ['Beyond the reef', 'From the game line you can see staggered coral terraces across a blue channel. Two schools of silver baitfish pass at different depths. The terraces are an interpretation of the Seaflower reef system.', 'https://www.unesco.org/es/mab/mangres-colombia'],
   14: ['Flash of yellow', 'Look for the yellow area on the back running all the way to the tail. The game alternates these fusiliers with slender silver fish.', fusilier],
   19: ['Lake perch', 'Watch for bars across the olive backs of the perch. Flat ledges and cooler green light distinguish the lake from the Mediterranean scenes.', 'https://www.visitgarda.com/it/Pesca-Lago-di-Garda/'],
   20: ['Smelt', 'Smelt form shoals in Lake Taupō. Here the moving flashes above the volcanic blocks come from two groups of slender fish.', 'https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/where-to-fish/lake-taupo/'],

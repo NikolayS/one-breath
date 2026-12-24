@@ -3,7 +3,7 @@ import { V, mesh, vertex, valueNoise, common, randGen, connect, vec } from './oc
 import { asset } from './media.ts'
 import { coastalDepth } from './bathymetry.ts'
 import { lighthouseBed } from './tether.ts'
-import { canyonFans, sandDollars, shoresColonies } from './shore-life.ts'
+import { canyonFans, colonyShadows, shoresColonies } from './shore-life.ts'
 import { clamp, smooth } from './engine.ts'
 const { sin, cos, abs, PI, exp } = Math
 
@@ -347,7 +347,6 @@ export function shoreBed(w, target = 0) {
   const site = w.dive?.site?.id === 70 ? 70 : 31
   const floor = (x, z) => shoreDepth(x, z, target, site)
   if (site === 31) {
-    if (!target) sandDollars(w, floor)
     if (target >= 20) canyonFans(w, floor)
   } else {
     // Outside Casa Beach the broken shelf still has Pacific water. Match
@@ -358,7 +357,19 @@ export function shoreBed(w, target = 0) {
     w.sea.u.abyss?.value.copy(vec(0x0e4750))
   }
   sandFloor(w, floor, target, site)
-  if (site === 31 && target) shoresColonies(w, target)
+  if (site === 31) {
+    shoresColonies(w, target)
+    colonyShadows(w, target)
+    // Slots 0 and 1 follow the leopard sharks. Reuse the remaining
+    // survey slots for the disc and athlete during line dives.
+    if (target && w.plate) {
+      w.bed.onBeforeRender = () => {
+        if (w.lineGroup.visible && w.plate.visible) w.shadows[2].setFromMatrixPosition(w.plate.matrixWorld)
+        else w.shadows[2].set(0,85,0)
+        w.shadows[3].setFromMatrixPosition(w.player.root.matrixWorld)
+      }
+    }
+  }
 }
 
 function sandFloor(w, floor, target, site) {
@@ -377,7 +388,7 @@ function sandFloor(w, floor, target, site) {
   }
   w.sandHeading = Array.from({ length: 4 }, () => new T.Vector2(1, 0))
   const sand = new T.ShaderMaterial({
-    defines: { PACIFIC_BED: 1, ...(site === 70 && { CASA_REEF: 1 }), ...(site === 9 && { LIGHTHOUSE: 1 }) },
+    defines: { PACIFIC_BED: 1, ...(site === 31 && { SHORES_BED: 1 }), ...(site === 70 && { CASA_REEF: 1 }), ...(site === 9 && { LIGHTHOUSE: 1 }) },
     uniforms: {
       ...w.sea.u,
       grit: { value: grit },
@@ -402,6 +413,10 @@ function sandFloor(w, floor, target, site) {
     varying vec4 driftBed; varying vec2 grains;
     uniform sampler2D grit; uniform vec3 swimmers[4]; uniform vec2 bearing[4];
     uniform float canyon;
+    #ifdef SHORES_BED
+      uniform sampler2D colonyShade;
+      uniform float colonySpan;
+    #endif
     void main(){
       // fogMix replaces the seabed completely by 17 metres, sooner
       // in turbid water. Avoid shading the hidden sand a second time.
@@ -422,6 +437,16 @@ function sandFloor(w, floor, target, site) {
       float crossing=smoothstep(.22,.78,driftBed.w);
       float wave=mix(sin(phase),sin(11.7*s.x+6.8*s.y+3.5*grains.x),crossing);
       float ripple=wave*(.29+.73*grains.x)*(1.-.85*clay);
+      #ifdef SHORES_BED
+        // The alternating crests on the shallow shelf break into
+        // low drifts and silty pockets down the canyon slope.
+        float wall=smoothstep(15.,23.,-P.y);
+        float bedDetail=noise(q*4.4);
+        float grainBed=noise(q.yx*11.63);
+        float wake=sin(phase*1.94+driftBed.w*2.73+bedDetail*.82);
+        float tide=(1.-wall)*(1.-smoothstep(.05,.129,footprint));
+        ripple=tide*(ripple+.24*wake)*(.42+.43*bedDetail);
+      #endif
       vec3 n=normalize(N+vec3(-.14*ripple,0.,-.036*ripple));
       float grain=texture2D(grit,s*.28).g*.74+texture2D(grit,s.yx*.79).r*.4;
       // Tiny reflective pieces resolve only when close enough. At
@@ -442,6 +467,26 @@ function sandFloor(w, floor, target, site) {
       }
       float shade=.796+.159*grains.y+.164*ripple+.25*grain;
       shade*=1.-.09*smoothstep(.17,.87,-wave)*(1.-clay)*grains.x;
+      #ifdef SHORES_BED
+        // Delicate beds of darker grains and pale shell chips
+        // accumulate in the troughs. Fade the grains at a distance.
+        float leeward=smoothstep(-.53,.83,-wave+.8*(bedDetail-.5));
+        float speck=(grainBed-.5)*(1.-smoothstep(.022,.087,footprint));
+        float sediment=smoothstep(.31,.91,bedDetail+speck*.66);
+        float deposit=sediment*mix(leeward,1.,wall);
+        sand*=vec3(.91,.972,1.058)*(.94+.25*speck-.118*deposit);
+        float fragments=smoothstep(.65,.89,chips)*sediment*leeward;
+        sand+=vec3(.21,.22,.19)*fragments;
+        shade*=texture2D(colonyShade,.5+q/colonySpan).r;
+        if(wall>.0){
+          // Trace clay seams through the bench cut by the survey.
+          float ledge=9.8*P.y+2.41*driftBed.z+.88*bedDetail+1.24*speck;
+          float seam=smoothstep(.71,.99,cos(ledge));
+          float lip=smoothstep(.53,1.,cos(ledge+.8));
+          float cut=smoothstep(.001,.05,1.-N.y+.025*speck);
+          shade*=1.+wall*cut*(.21*lip-.25*seam-.09*sediment);
+        }
+      #endif
       #ifdef CASA_REEF
         // Light lost near the base of each outcrop, baked on the CPU.
         shade*=vUv.x;
@@ -452,6 +497,16 @@ function sandFloor(w, floor, target, site) {
         float h=a.y-P.y;
         vec2 offset=q-a.xz-vec2(.33,.14)*h;
         vec2 d=vec2(dot(offset,bearing[i]),dot(offset,vec2(-bearing[i].y,bearing[i].x)));
+        #ifdef SHORES_BED
+          // Soft penumbra at the plate. Let it broaden with the gap
+          // to the sloping bed, then dissolve in the deeper murk.
+          if(i>=2 && canyon>.5){
+            float radius=(i==2?.275:.214)+.153*max(h,0.);
+            float blur=exp(-dot(d,d)/(radius*radius)-.48*abs(h));
+            shade*=1.-.60*blur*(1.-.68*wall);
+            continue;
+          }
+        #endif
         d/=vec2(.51,.135)+.21*max(0.,h);
         shade*=1.-.64*exp(-dot(d,d)-.63*abs(h));
       }

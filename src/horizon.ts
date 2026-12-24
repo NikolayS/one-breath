@@ -66,13 +66,13 @@ export function shoreViews(id) {
   // The 3D platforms now occupy the foreground. Start the panorama
   // above the photographed blocks and the second strip's waterline.
   if (id === 4) return [facing(4, .647), facing(91, .763)]
-  // The Cove uses the full image. The Shores and Casa Beach still use
-  // fractional strips of the same atlas, measured in quarter-atlas units.
+  // The Cove and Shores each use a full near panorama. Casa Beach
+  // occupies the bottom of the older three-view atlas.
   if (id === 30 || id === 31 || id === 70) {
-    const [y, base] = id === 31 ? [337, 550] : [614, 833]
     return [
       id === 30 ? { path: 'assets/la-jolla-cove.webp', strip: 0, horizon: coveHorizon, pad: 0.015 } :
-        { path: 'assets/la-jolla.webp', strip: (4 * y) / 887, horizon: (base - y) / 315, pad: 0.015 },
+      id === 31 ? { path: 'assets/kellogg-park.webp', strip: 0, horizon: 582/724, pad: 0.015 } :
+        { path: 'assets/la-jolla.webp', strip: (4 * 614) / 887, horizon: (833 - 614) / 315, pad: 0.015 },
       {
         path:'assets/la-jolla-coast.webp',
         strip:id === 31 ? 0 : 2,
@@ -108,6 +108,7 @@ export function shoreRadius(site) {
 export const skyCode = `
 uniform sampler2D coast,outlook;
 uniform sampler2D leaves;
+uniform vec3 grove;
 #ifdef SITE_OPEN_SKY
 const float forest=0.;
 #else
@@ -174,13 +175,41 @@ vec3 overhead(vec3 ray,float lat){
  if(forest>.5){
    // A fisheye lens centred on the zenith. The ring stays closed when
    // the camera pans, even across the two waterline photos' joins.
+   // Wide pond at Carwash, narrower light well at Zapote. Remap the
+   // opening while keeping the low edge registered to the bank.
    float radius=(1.570796-lat)*.337;
+   radius*=1.+grove.z*smoothstep(.17,1.,lat);
    vec2 axis=ray.xz/max(.00001,length(ray.xz));
+   axis=mat2(grove.x,grove.y,-grove.y,grove.x)*axis;
    vec2 uv=vec2(.5)+axis*radius;
    vec3 foliage=texture2D(leaves,uv).rgb;
-   return foliage*mix(vec3(.53,.57,.67),vec3(.91,.98,.99),smoothstep(.108,.87,lat));
+   float open=smoothstep(.108,.87,lat);
+   return foliage*mix(vec3(.53,.57,.67),vec3(.91,.98,.99),open)*(.99-.42*grove.z);
  }
  vec2 p=ray.xz/max(.105,ray.y);
+ #ifdef SITE_CAVERN
+ // Overhanging limestone, viewed from inside the air dome. Reuse the
+ // local stone from high on the cave wall for the broken rock edges.
+ vec2 rock=p/(1.+.42*length(p));
+ float seams=noise(rock*7.)+.5*noise(rock*23.);
+ vec2 cell=rock*vec2(16.,36.)+seams*.9;
+ float lobes=noise(cell)+.37*noise(3.2*cell);
+ float fissure=smoothstep(.36,.58,abs(lobes-.63));
+ vec2 uv=vec2(.273,.296)+vec2(.096,.075)*rock+.012*vec2(lobes,seams);
+ vec3 stone=texture2D(coast,vec2(uv.x,1.-(nearShore.x+uv.y)*.25)).rgb;
+ #ifdef SITE_KIN_HA
+ float pool=min(length((p-vec2(-.09,-.58))*vec2(.81,1.))-.125,
+                length((p-vec2(.79,.44))*vec2(1.1,.74))-.078);
+ #else
+ float pool=length((p-vec2(.08,-.33))*vec2(1.,.86))-.29;
+ #endif
+ float rim=pool+.068*(seams-.78)+.039*(lobes-.62);
+ vec3 limestone=mix(vec3(.43,.337,.205),stone,.53);
+ limestone*=(.58+.43*lobes-.41*fissure)*(.44+.64*exp(-3.*abs(rim)));
+ float crown=smoothstep(-.065,.002,rim+.055*(noise(p*89.)-.55));
+ vec3 day=mix(vec3(.935,.99,1.),vec3(.23,.345,.11),crown);
+ return mix(day,limestone,smoothstep(-.006,.004,rim))+.122*vec3(.84,.89,1.)*exp(-12.*abs(rim));
+ #endif
  if(enclosed>.5){
    vec2 tile=p*vec2(2.1,1.5);
    vec2 grid=abs(fract(tile)-.5);
@@ -269,37 +298,54 @@ vec3 originalSky(vec3 ray){
  // At open coasts the two exposures meet along a receding point of
  // land. A vertical crossfade turns the last buildings into ghosts.
  float side=smoothstep(1.570796-blend,1.570796+blend,angle);
+ float height=lat;
+ #ifdef SITE_BAHAMAS
+ float cape=angle*1.167;
+ float fringe=smoothstep(1.09,1.78,cape);
+ float ridge=.344*(1.-fringe);
+ float cut=(noise(ray.xz*39.)-.5)*.023+(noise(ray.xz*134.)-.5)*.008;
+ float boundary=ridge+cut*fringe;
+ // Let the point drop below the distant beach before the two exposures meet.
+ float crag=.026*(noise(ray.xz*16.)-.5)+.008*sin(cape*27.);
+ boundary+=(crag+.46*cut)*smoothstep(1.22,1.52,cape)*(1.-smoothstep(1.59,1.71,cape));
+ boundary-=.041*smoothstep(1.53,1.75,cape);
+ float profile=smoothstep(boundary-.003,boundary+.003,lat);
+ side=mix(smoothstep(1.08,1.21,cape)*profile,1.,smoothstep(1.692,1.776,cape));
+ #else
  if(headland>.5){
-    #ifdef SITE_BAHAMAS
-    float cape=angle*1.167;
-    #else
-    float cape=angle;
-    #endif
-    float fringe=smoothstep(1.09,1.78,cape);
-    float ridge=.344*(1.-fringe);
-    float cut=(noise(ray.xz*39.)-.5)*.023+(noise(ray.xz*134.)-.5)*.008;
-    float boundary=ridge+cut*fringe;
-    #ifdef SITE_BAHAMAS
-    // Let the point drop below the distant beach before the two
-    // exposures meet. This also clears the tip from the open sky.
-    float crag=.026*(noise(ray.xz*16.)-.5)+.008*sin(cape*27.);
-    boundary+=(crag+.46*cut)*smoothstep(1.22,1.52,cape)*(1.-smoothstep(1.59,1.71,cape));
-    boundary-=.041*smoothstep(1.53,1.75,cape);
-    #endif
-    float profile=smoothstep(boundary-.003,boundary+.003,lat);
-    #ifdef SITE_BAHAMAS
-    float overlap=smoothstep(1.08,1.21,cape);
-    #else
-    float overlap=smoothstep(1.20,1.48,cape);
-    #endif
-    float end=smoothstep(1.692,1.776,cape);
-    float edge=mix(overlap*profile,1.,end);
-    side=edge;
+   // Recede to the waterline, keeping the shoreline level. Displace
+   // the end of the cape with the rock profile in world space.
+   float cut=(noise(ray.xz*22.)-.5)*.045+(noise(ray.xz*89.)-.5)*.017;
+   float rim=1.-smoothstep(1.24,1.756,angle);
+   float scale=.70+.30*rim;
+   height=lat/scale;
+   float end=smoothstep(1.621,1.744,angle+cut);
+   float silhouette=.266*rim+.031+cut-.055*end;
+   silhouette+=.032*(noise(ray.xy*49.)-.5)*smoothstep(1.29,1.58,angle);
+   side=max(end*.24,smoothstep(silhouette-.009,silhouette+.014,lat)*smoothstep(1.27,1.53,angle));
+   side=mix(side,1.,smoothstep(1.685,1.754,angle));
+   #ifdef SITE_AMED
+   side=max(side,smoothstep(.90,1.55,-longitude));
+   #endif
+ }else if(course<.5 && enclosed<.5 && angle>1.11 && angle<1.87){
+   // Bend the join up a ridge instead of across a vertical strip.
+   float trail=.039*(noise(ray.xy*41.)-.5)+.067*(noise(ray.zy*13.)-.5);
+   float slope=(clamp(lat,.0,.34)-.105)*.57;
+   side=smoothstep(1.481,1.676,angle+trail+slope);
+   height+=lat*.52*smoothstep(1.19,1.62,angle);
  }
+ #endif
  vec3 c;
  if(loaded<.5)c=mix(vec3(.64,.83,.93),vec3(.22,.56,.86),clamp(lat*3.,0.,1.));
  else if(side<1.||offshore<.5){
-   c=texture2D(coast,shoreline(nearShore,longitude,lat,curve,0.)).rgb;
+   c=texture2D(coast,shoreline(nearShore,longitude,height,curve,0.)).rgb;
+   #ifndef SITE_BAHAMAS
+   if(headland>.5 && angle>1.){
+     float blue=smoothstep(.065,.22,c.b-c.r)*smoothstep(.57,.76,c.b);
+     float clouds=smoothstep(.68,.91,min(c.r,c.g))*smoothstep(.036,.13,height);
+     side=max(side,max(blue,clouds)*smoothstep(1.01,1.54,angle));
+   }
+   #endif
    #ifdef SITE_BAHAMAS
    float cliff=smoothstep(.46,.87,abs(longitude-.14))*(1.-smoothstep(.13,.26,lat));
    vec2 p=vec2(longitude,lat)*85.;
@@ -315,8 +361,17 @@ vec3 originalSky(vec3 ray){
  else c=vec3(0.);
  if(offshore>.5&&side>0.) {
    float back=longitude-sign(longitude)*3.14159265;
+   #ifndef SITE_BAHAMAS
+   // Only the centre of the seaward photo is open water. Stop
+   // before the second shore can project through the end of the cape.
+   if(headland>.5)back*=.405;
+   #endif
    vec2 seaUV=shoreline(farShore,back,lat,curve,0.);
    vec3 other=texture2D(outlook,seaUV).rgb;
+   #ifdef SITE_AMED
+   float sunset=smoothstep(.0,.60,back)*(1.-smoothstep(.0,.33,lat));
+   other=mix(other,other*vec3(1.17,.76,.61)+vec3(.22,.064,.0),sunset);
+   #endif
    c=mix(c,other,side);
  }
  // The lowest strip sits back in the shade behind the sunlit bank.
@@ -331,6 +386,13 @@ vec3 originalSky(vec3 ray){
    float line=edge-lat;
    float trees=(1.-smoothstep(.02,.19,c.b-c.g))*(1.-enclosed);
    float ridge=.019*noise(ray.xz*58.)+.009*noise(ray.xz*172.);
+   if(enclosed<.5 && course<.5){
+     float peak=.049*(noise(ray.xz*11.)-.56)+.022*(noise(ray.xz*36.)-.59);
+     line+=peak*trees;
+   }
+   #ifdef SITE_CAVERN
+   line+=.08*(noise(ray.xz*18.)-.5)+2.*(ridge-.015);
+   #endif
    float blending=mix(1.-smoothstep(-.035,.105,line),1.-smoothstep(.0,.039,line+ridge-.005),trees);
    c=mix(c,overhead(ray,lat),blending*smoothstep(.167,.223,lat));
  }
@@ -363,7 +425,7 @@ vec3 nightCoast(vec3 ray){
    vec4 sight=shoreAngles(ray,lon,lat);
    lon=sight.z;
    lat=sight.w;
-   bool cove=nearShore.x<.6,casa=nearShore.x>2.;
+   bool cove=!atShores()&&nearShore.x<.6,casa=nearShore.x>2.;
    vec3 layoutData=pacificLayout(cove,casa);
    float u=(lon-layoutData.x+villageStart())/layoutData.y;
    float pier=northShore(lon,layoutData,cove);
@@ -373,6 +435,14 @@ vec3 nightCoast(vec3 ray){
    glow+=vec3(.091,.067,.059)*town*exp(-abs(lat-.03)*22.)*clearing;
    if(u>.08 && u<.87 && lat>.011 && lat<crest)
       glow+=windows(vec2(lon,lat),.017,.54,1.)*clearing;
+   if(atShores()){
+     vec2 p=beachPixel(sight.xy);
+     if(p.x>40.&&p.x<2132.&&p.y>40.&&p.y<565.){
+       glow*=1.-smoothstep(35.,158.,min(p.x,2172.-p.x));
+       if(p.x>1550.&&p.y>416.&&p.y<513.)glow+=windows(p,32.,.58,1.6);
+       if(p.x>1038.&&p.x<1133.&&p.y>433.&&p.y<455.)glow+=vec3(.14,.094,.038);
+     }
+   }
    if(cove){
      // Facades and the glass booth stay with the foreground headland.
      vec2 p=vec2(.5+sight.x/coveSpan,sight.y/coveSpan)*2172.;
@@ -872,7 +942,7 @@ void main(){
  vec3 sea=mix(channel,tint,.53+.19*normal.z);
  // Scripps Pier view. The green return comes from within the water.
  // Keep the reflected sky and highlights on the wave faces.
- if(atShores())sea=mix(sea*vec3(.80,.91,.79),vec3(.13,.265,.16),.33);
+ if(atShores())sea=mix(sea*vec3(.72,.89,.92),vec3(.105,.26,.20),.33);
  else if(pacific>.5)sea=mix(sea*vec3(.82,.93,.75),vec3(.086,.24,.22),.38);
  else if(forest>.5){
    // In deep water the transmitted colour comes from below. Sampling
@@ -1039,7 +1109,8 @@ export class Horizon {
       })
       // The distant pier can occupy fewer than 100 pixels. Filter its
       // pilings and the houses above the beach as the camera orbits.
-      const distant = row.path === 'assets/la-jolla-coast.webp' || row.path === 'assets/la-jolla-cove.webp'
+      const distant = row.path === 'assets/la-jolla-coast.webp' || row.path === 'assets/la-jolla-cove.webp' ||
+        row.path === 'assets/kellogg-park.webp'
       map.minFilter = distant ? T.LinearMipmapLinearFilter : T.LinearFilter
       map.generateMipmaps = distant
       if (id === 30 && flag === 'offshore')
@@ -1066,6 +1137,8 @@ export class Horizon {
       outlook: { value: this.outlook },
       leaves: { value: this.canopy || this.image },
       forest: { value: ready('forest') },
+      grove: { value: new T.Vector3(Math.cos(id*1.73), Math.sin(id*1.73),
+        ({2:0,35:.16,36:-.47,37:.27})[id] ?? 0) },
       shoreRadius: { value: bankRadius(id) },
       forecast: { value: new T.Vector2(wx.cover, wx.rain) },
       loaded: { value: ready('loaded') },
@@ -1076,7 +1149,7 @@ export class Horizon {
       north: { value: world.swimmer ? -Math.PI / 2 : { 1: dahabShore, 30: coveBearing, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
-      headland: { value: [70,71,73,74,75,76,78,79,118,119].includes(reverse[id]) ? 1 : 0 },
+      headland: { value: [70,71,73,74,75,76,77,78,79,81,118,119].includes(reverse[id]) || id===39 ? 1 : 0 },
       nearShore: row(front),
       farShore: row(back),
     }
@@ -1090,6 +1163,9 @@ export class Horizon {
     const coast = {
       SITE_OPEN_SKY: !this.canopy,
       SITE_BAHAMAS: id === 0,
+      SITE_AMED: id === 28,
+      SITE_CAVERN: id === 33 || id === 38,
+      SITE_KIN_HA: id === 38,
       SITE_PACIFIC: this.texture.pacific.value.toFixed(1),
       SITE_SINAI: this.texture.sinai.value.toFixed(1),
       SITE_HEADLAND: this.texture.headland.value.toFixed(1),

@@ -7,7 +7,7 @@ import { sites } from '../src/world.ts'
 import { Sea, V } from '../src/ocean.ts'
 import { landmarks } from '../src/landmarks.ts'
 import { habitat, shoreDepth } from '../src/habitat.ts'
-import { coastalDepth, lineStation } from '../src/bathymetry.ts'
+import { coastalDepth, lineStation, shoresAngle, shoresView } from '../src/bathymetry.ts'
 import { elevation } from '../src/assets/san-diego-dem.ts'
 import { pacificSwell, shoreViews } from '../src/horizon.ts'
 import { coastalView, coveBearing, coveSpan } from '../src/pacific.ts'
@@ -662,6 +662,21 @@ assert.equal(cove.path, 'assets/' + sites[30].hero + '.webp')
 assert.equal(cove.horizon * 724, 497)
 assert.equal(bay.path, 'assets/la-jolla-coast.webp')
 const halfView = Math.atan(Math.tan(39 * Math.PI / 360) * 320 / 675)
+const [park, bluffs] = shoreViews(31)
+assert.equal(park.path, 'assets/kellogg-park.webp')
+assert.equal(park.horizon * 724, 582)
+assert.equal(bluffs.path, bay.path)
+assert.notEqual(bluffs.strip, bay.strip)
+const wideView = Math.atan(Math.tan(39 * Math.PI / 360) * 16 / 9)
+for (let target = 10; target <= 65; target++) {
+  const {base, end, shore} = shoresView(target)
+  const parkBearing = -Math.atan2(83, shore + 96)
+  for (const a of [base, end]) {
+    assert(Math.abs(a + shoresAngle(target, false)) < halfView, 'Scripps Pier cropped in portrait')
+    assert(Math.abs(a + shoresAngle(target, true)) < wideView, 'Scripps Pier cropped on desktop')
+  }
+  assert(Math.abs(parkBearing + shoresAngle(target, true)) < wideView, 'Shores station cropped')
+}
 for (const x of [924, 956, 1044, 1285]) {
   const bearing = coveBearing + (x / 2172 - .5) * coveSpan
   assert(Math.abs(bearing + .236) < halfView, 'Cove lookout or stairs cropped')
