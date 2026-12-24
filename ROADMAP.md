@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 23 December · Turning back before the plate
+
+Watch the [12 m reversal at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&early=12&at=12.06&view=side). The right hand catches the line while the left sweeps past the ribs. The hips start opening before the heels finish coming in. In [free immersion at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&early=25&at=33.15&view=side), the elbow leads the hand back up. The faster the diver glides upward, the higher they reach for the first pull.
+
+The [phone replay test](qa/early-turn.ts) follows the same four turns at 60 frames per second. In the no-fins turn the nearest ankle used to pass within **4 pixels** of the mask centre. Now the gap stays above **158 pixels**. The first free immersion catch moved from **2 cm to 15 cm** above the mask. Easing the camera around the rope brought its peak speed in that shot from 430°/s down to 70°/s.
+
+An independent reviewer scored the four turns **7.5/10** overall, up from 6. They preferred the earlier hip extension in the final pass. There’s still a short pause before the fingers close in free immersion. The [bifin wrist](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWTB&target=40&system=AIDA&early=12&at=12.06&pause=1&view=side) briefly passes behind the hip. The [monofin](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=60&system=AIDA&early=25&at=26.82&view=side) is easiest to see just as the legs open.
+
 ## 23 December · Bifins from the sole to the tip
 
 [Watch the turn at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWTB&target=40&system=AIDA&at=59.30&view=side). One knee folds ahead of the other. In the [first flutter kick at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=98.95&pause=1&view=side), the ankle carries the foot pocket with it and the free end of the blade bends last. The camera stays beside the plate a little longer before moving across the fins.

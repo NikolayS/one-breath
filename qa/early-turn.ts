@@ -80,7 +80,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
         scene.time = d.t
         scene.render(0)
         if (elapsed > .5 && elapsed < .69) grip()
-        if (elapsed >= .71 && elapsed <= 1.12) measure()
+        if (elapsed >= .69 && elapsed <= 1.13) measure()
         if (elapsed > .84 && elapsed < .88) assert(Math.abs(body.root.rotation.x + Math.PI / 2) < .25)
         if (prev) peak = Math.max(peak, arm.lo.q.angleTo(prev) * hz * 180 / Math.PI)
         prev = arm.lo.q.clone()
@@ -121,14 +121,63 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
   // At the release the old pole solve crossed the torso in two
   // frames. A smooth wrist alone doesn't guarantee a smooth elbow.
   const measure = releaseMotion(240)
-  for (let i = 0; i < 99; i++) {
-    seek(turn + .71 + i / 240)
+  for (let i = 0; i <= 106; i++) {
+    seek(turn + .69 + i / 240)
     measure()
   }
 }
 console.log('Early turn', { samples, closest, furthest, slip, peak, elbowSpeed, wristSpeed })
-assert(elbowSpeed < 5 && wristSpeed < 7, 'Arm reversed abruptly on release')
+assert(elbowSpeed < 5 && wristSpeed < 6, 'Arm reversed abruptly on release')
 assert(samples > 200 && closest > .009 && furthest < .013, 'Loaded fingers missed or crossed the line')
 assert(slip < .002, 'Palm left the cable during the catch')
-assert(peak < 1060, 'Wrist snapped on release')
+assert(peak < 920, 'Wrist snapped on release')
+
+// A physically correct catch can be invisible from the side camera.
+// Check a midwater turn in each of the four line disciplines.
+for (const [code, site, target, early] of [
+  ['CWT', 0, 60, 25], ['CWTB', 2, 40, 12], ['FIM', 2, 40, 25], ['CNF', 1, 40, 12],
+] as const) {
+  const film = ascentDemo({ code, site, target, early, system: 'AIDA' })
+  const clip = timeline(film)
+  const pivot = film.film.find(f => f[9] > 0)[9] / 100
+  const w = cameraScene(0, film.kit)
+  const d = w.dive = new Dive({ code, site: sites[site], target, perks: film.kit })
+  const { player, camera } = w
+  w.w = w.host.clientWidth = 390
+  w.h = w.host.clientHeight = 764
+  camera.aspect = w.w / w.h
+  camera.updateProjectionMatrix()
+  const px = world => world.clone().project(camera).multiply(V(195, 382, 0))
+  const point = v => player.root.localToWorld(v.clone())
+  let speed = 0, previous, feet = Infinity, hand = Infinity, above = -Infinity
+  for (let i = -2; i <= 210; i++) {
+    const age = i / 60
+    clip.sample(d, pivot + age)
+    w.time = pivot + age - clip.start
+    w.render(0)
+    camera.updateMatrixWorld()
+    if (previous) speed = Math.max(speed, previous.angleTo(camera.quaternion) * 60 * 180 / Math.PI)
+    previous = camera.quaternion.clone()
+    const mask = player.head.localToWorld(V(0, .1, .04))
+    if (age > .28 && age < 1.36) for (const leg of player.legs)
+      feet = Math.min(feet, px(point(leg.c)).distanceTo(px(mask)))
+    if (age > .465 && age < .7) {
+      const knuckle = point(player.arms[0].fingers[2][0].pos)
+      hand = Math.min(hand, px(knuckle).distanceTo(px(mask)))
+    }
+    if (code === 'FIM' && age > 1.4 && age < 2.2) {
+      const fingers = player.arms[Math.floor(2 * d.cycle) % 2].fingers
+      const palm = point(fingers[2][0].pos).lerp(point(fingers[0][2].pos), .5)
+      const line = w.diveLine.sample(-palm.y, V()).add(w.lineGroup.position)
+      if (palm.distanceTo(line) < .012) above = Math.max(above, palm.y - mask.y)
+    }
+  }
+  console.log(code, 'max camera °/s, ankle and hand gaps to mask (px)', speed, feet, hand)
+  assert(speed < 90, 'Camera jumped as the direction changed')
+  assert(feet > 100 && hand > 17, 'The feet or the loaded hand overlap the mask')
+  if (code === 'FIM') {
+    console.log('Height of the first ascent catch over the mask (m)', above)
+    assert(above > .12, 'The first pull closed at eye level')
+  }
+}
 console.log('PASS · early turn braking, line contact, first ascent stroke and replay seeking')

@@ -210,9 +210,18 @@ function lowerBody(body, p) {
     }
     if (p.reverse) {
       // The hips fold first. Long blades trail the heels through the
-      // arc. No-fins has its own recovery leading into the whip kick.
-      hip += .47 * p.reverse.curl + .12 * p.reverse.heels
+      // arc. Start opening the hip while the heel is still coming in.
+      hip += .47 * p.reverse.curl + .12 * p.reverse.heels - .34 * turn * p.reverse.rotation
       knee += (bare ? .37 : .87) * p.reverse.heels
+      // The feet keep moving after the thighs have opened. Let the
+      // blades separate when the feet are in independent pockets.
+      if (!bare) {
+        const split = mono ? 0 : s * (shod ? .135 : .08)
+        const lag = p.reverse.trail * (1 - fin)
+        hip += split * p.reverse.curl - (.054 + split) * lag
+        knee -= split * p.reverse.heels
+        knee += .078 * lag
+      }
     }
     // Less experienced swimmers drive more of a fin stroke from the knees.
     // As the wave moves to the hips the two fin tips trace a narrower path.
@@ -286,6 +295,7 @@ function lowerBody(body, p) {
       fin * (mono ? .226 : .093) * (1 + load * .14) * sin(ph - (mono ? 1.97 : 2.15)) +
       hang * .038 * sin(time * .93 - .78) - .074 * (frog?.trail || 0) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
+    if (p.reverse && shod) pitch -= .115 * p.reverse.trail * (1 - fin)
     if (tow) pitch += tow*(.045*sin(time*.97+1.21*s-1.34) + .023*s)
     // Let the blades follow the hips while the chest turns toward
     // the athlete. The outer ankle responds slightly later.
@@ -550,7 +560,8 @@ function stroke(arm, p) {
     // Keep the current grip through an early reversal. The event changes
     // direction before the hand and shoulders have rotated with it.
     const ascending = p.rope ? p.rope.axis.y > 0 : up
-    const close = pulse(pullPhase, 0, ascending ? .105 : .087, .214, .352)
+    const closingTurn = p.reverse && ascending ? p.firstPull * p.reverse.trail : 0
+    const close = pulse(pullPhase, 0, ascending ? .105 - .042 * closingTurn : .087, .214, .352)
     const travel = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : 0.55
     // As the last pull unloads, ease the fingers off before the
     // shoulder moves out toward the buoy.
@@ -674,7 +685,10 @@ function stroke(arm, p) {
     }
   }
   const tuck = turn * (s < 0 ? 0.74 : 1)
-  hand.lerp(V(s * 0.23, 0.49, 0.45), tuck)
+  // The free arm sculls past the ribs as the other hand takes
+  // the rope. Its elbow opens first as the feet swing through.
+  const sculling = p.reverse && s > 0 ? p.reverse.heels : 0
+  hand.lerp(V(s * (.23 + .08 * sculling), .49 - (pull ? .40 : .22) * sculling, .45 - .18 * sculling), tuck)
   stretch *= 1 - 0.77 * tuck
   if (p.gather || p.fold) {
     // Sweep the empty hand past the ribs. Send it into streamline
@@ -1055,6 +1069,15 @@ function arms(body, arm, p, correction = null, pass = 0) {
     lead.y += .018 * approach
     target.lerp(lead, p.lineTrail * high * high * p.rope.grip)
   }
+  // Lead the return with the elbow while the shoulder rotates.
+  // The reaching fingers pass the goggles, then unfurl toward the
+  // next station once the chest is facing the rope again.
+  const returning = p.pull && p.reverse ? p.reverse.clear * p.reverse.rotation * high : 0
+  if (returning) {
+    target.y -= .214 * returning
+    target.x += s * .124 * returning
+    target.z -= .032 * returning
+  }
   const bearing = (p.handle?.load || 0) * (1 - pinch)
   const stone = p.style === 'stone'
   const barRoll = bearing && !stone ? -.29 * flex(p.handle.center.y, .26, .5) : 0
@@ -1241,7 +1264,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       const exit = p.reverse.heels
       const release = sin(PI * brace) * exit
       const peel = sin(PI * brace) * flex(brace, .22 + .20 * exit, .88) * (1 - retained)
-      target.add(V(0, -.25 - .10 * exit, -.20 - .04 * exit).applyQuaternion(lineFrame).multiplyScalar(peel))
+      target.add(V(0, -.25 + .05 * exit, -.20 + .04 * exit).applyQuaternion(lineFrame).multiplyScalar(peel))
       // If the arm was extended for a fresh pull, sweep around the
       // cable before closing. The planted palm stays on its station.
       target.x -= .104 * p.lineTrail * (1 - retained) * pulse(brace, 0, .32, .46, .74)
@@ -1401,17 +1424,17 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Continuing the grip solve as the shoulder passes the cable
     // used to fold the elbow through the ribs and snap it back out.
     // Let the elbow lead a single arc into the first upward reach.
-    const free = pulse(unload, .020, .164, .29, .41)
+    const free = pulse(unload, .005, .186, .29, .44)
     const upper = V(-.27, -.84, -.55).normalize()
     const reach = V(-.72, .26, .61).normalize()
     upper.applyQuaternion(q().slerp(align(upper, reach), flex(unload, .063, .45)))
     // Sweep the open palm past the flank, then lift the fingertips
     // ahead of the shoulder. Rebuild both links at their true lengths.
-    const angle = -1.08 + 7.63 * (unload - .12)
-    const rise = .45 - .69 * flex(unload, .014, .12) + .65 * flex(unload, .111, .403)
+    const angle = -1.05 + 6.87 * (unload - .12)
+    const rise = .45 - .6 * flex(unload, .014, .162) + .66 * flex(unload, .12, .421)
     const lower = V(sin(angle) * cos(rise), sin(rise), cos(angle) * cos(rise))
-    d.lerp(upper, free).normalize()
-    fore.lerp(lower, free).normalize()
+    d.applyQuaternion(q().slerp(align(d, upper), free))
+    fore.applyQuaternion(q().slerp(align(fore, lower), free))
     elbow.copy(origin).addScaledVector(d, A)
     wrist.copy(elbow).addScaledVector(fore, B)
   }
@@ -1448,7 +1471,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       tag * 0.53 +
       brace * (lineFrame ? .99 * closing : .76) +
       0.112 * resting + .085 * leadHand + .11 * recoveryPalm + .118 * uncurl +
-      .56 * carrying * (1 - doff) + (p.scooter ? .97 : 0),
+      .56 * carrying * (1 - doff) + (p.scooter ? .97 : 0) + .24 * returning * (1 - hold),
   )
   // At the chest the no-fins swimmer is still folding the elbows.
   // Keep the hand in line with the forearm until the fingers point
@@ -1498,7 +1521,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Start rotating the forearm while the hand is still reaching.
     // A last-instant half turn at the rope looks like a wrist flick.
     const ahead = (p.f + (s < 0 ? .12 : .62)) % 1
-    twist -= s * .53 * recoveryPalm
+    twist -= s * (.53 * recoveryPalm + .57 * returning)
     twist -= s * .94 * pulse(ahead, 0, .116, .178, .225) * p.lineTrail *
       (1 - p.freefall) * (1 - pinch) * (1 - brace)
   }
@@ -1555,7 +1578,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       palm.slerp(guide, flex(brace, 0, .62)).slerp(lineFrame, flex(brace, .32, 1))
     } else {
       // Release thumb rotation before the cable passes behind the hand.
-      const weight = unload > 0 ? 1 - smooth(unload / .24) : flex(brace, catching ? .08 : .28, 1)
+      const weight = unload > 0 ? 1 - smooth(unload / .285) : flex(brace, catching ? .08 : .28, 1)
       palm.slerp(lineFrame, weight)
     }
   }

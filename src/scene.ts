@@ -1362,7 +1362,7 @@ export class DiveScene {
         ? smooth((d.d - 1.7) / 2.6) * (1 - approach) : 0
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
-        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile - (up ? .145 : .27) * immersion,
+        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile - mix(.27, .145, u) * immersion,
           plateAngle, reveal) + autoArc - .68 * sideSled
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
@@ -1388,7 +1388,12 @@ export class DiveScene {
       // Look across the knuckles, then yield to the plate camera.
       const haul = immersion * (1 - u) * 1.016
       const profileView = mix(start - haul, .77 + (noFins ? .2 : 1) * autoArc, escort * framingIn) + catchAngle
-      const base = mix(profileView, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
+      // Look across the planted hand before the heels swing past
+      // the head. Ease back to the usual view as the legs open.
+      const earlyView = !pool && !d.sled && !d.tag && up && this.state.view === 0
+        ? smooth(atTurn / .86) * (1 - smooth((atTurn - 1.1) / 1.75)) * (1 - reveal) : 0
+      const earlyAngle = noFins ? .36 : d.code === 'CWTB' ? .51 : profile ? mix(-.96, -.15, u) : -.12
+      const base = mix(mix(profileView, earlyAngle, earlyView), pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
       const bearing = mix(base, PI / 2 - dahabAxis - .05 + autoArc, passage) - this.yaw
@@ -1406,7 +1411,7 @@ export class DiveScene {
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
           ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island -
-          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins
+          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins + (acrossLine ? -.09 : .19) * earlyView
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       // The scooter bow rides above both sets of fingertips on ascent.
       // Open the view before the first rendezvous, easing out as it peels away.

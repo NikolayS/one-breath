@@ -1204,7 +1204,10 @@ export class Dive {
     ) {
       // A new hand loads the line at each half-cycle. Keep its catch in
       // metres, independent of changing body speed or pressure stops.
-      this.plantDepth = this.d
+      // After an early turn the hips keep rising as the fingers
+      // close. Allow for that glide on the first overhead catch.
+      const glide = this.earlyTurn && previousCycle === this.catchCycle ? clamp(-this.v * .22, 0, .135) : 0
+      this.plantDepth = this.d - glide
     }
     if (this.sta) {
       this.focus = clamp(this.focus + dt * ((held ? 0.17 : -0.093) + 0.046 * Math.sin(this.t * 0.33)))
