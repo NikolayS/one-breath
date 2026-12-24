@@ -1,5 +1,11 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Keeping eye contact
+
+Watch the [last few seconds at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&view=side). The eyes follow the mask, settle on the judge and counter the nod during [“I’m OK”](screenshots/gaze-reply.jpg). The swimmer’s jaw now starts to close as the chest fills. Compare the same frame [before](screenshots/gaze-before.jpg) and [after](screenshots/gaze.jpg). The outer fingers curl a little more in the [OK signal](screenshots/gaze-signal.jpg).
+
+In [786 samples of AIDA and CMAS finishes](qa/finish.ts), the peak angle between the simulated gaze and the judge’s position fell from **17.71° to 0.82°**. That measures the direction sent to the eye shader. An independent reviewer scored eye contact and facial expression **8/10** each and the signal **9/10** after a second pass on the eyelids. The lips still pinch a little on the rounded vowel.
+
 ## 24 December · Keeping the monofin in view
 
 On the [way back up in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&view=side), watch the blade bend through the kick. The training camera [used to look along its edge](screenshots/wings-before.jpg) as the safety swimmer joined. The [new view](screenshots/wings.jpg) follows the turn and opens up for both escorts. On [short swims at La Jolla Shores](screenshots/wings-shores.jpg) the camera waits longer before moving across. The [phone controls](screenshots/wings-controls.jpg) leave room for the yellow hood.

@@ -72,9 +72,13 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
     + checkSafety + .046*rest*Math.sin(rhythm - .61)
   const squint = ramp(maskClear,.52,.81)*(1-ramp(maskClear,.97,1.44))*(.65+.32*strain)
     + .19*focus + .20*answer + .17*lookBack + rest*(.053+.16*strain)*(1+recovery)
+    + (.17 + .18 * ramp(recovery, -.2, .83)) * ramp(handAge, .07, .49) * (1 - ramp(acknowledged, .13, .73))
   const eyeDrop = checkMask * (-.46 + 1.28*ramp(maskClear,1.07,1.26))-.12*focus -
     3.05 * responseNod(voice) + .115*lookBack + .067*rest*inhale + .21*Math.abs(checkSafety)
-  const breathing = intake*(1-.62*focus)
+  // Once the signal is up, the eyes track the judge through the nod.
+  // The jaw starts to close before the chest reaches full expansion.
+  const judge = ramp(handAge, .055, .24) * (1 - ramp(acknowledged, .74, .90))
+  const breathing = intake * (1 - .62 * focus) * (1 - .68 * ramp(recovery, .51, .98) * ramp(time, .4, 1.12))
   // Keep the head still when the face seal leaves the nose and let the
   // spoken response own the jaw. The rest of the body continues breathing.
   const handling = ramp(maskClear, -.12, .14) * (1 - ramp(maskClear, .61, .98))
@@ -82,6 +86,8 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   const nod = (.043 + .083 * strain) * Math.sin(rhythm - .83) * Math.exp(-time / 4) *
     start * (1 - .91 * handling) * settle
   const lean = start * (.019 + .05 * strain) * Math.sin(rhythm - .47) * (1 - .73 * handling)
-  const release = ramp(acknowledged, .59, .99) * (.82 - .44 * strain) * (1-.21*turnBack)
-  return { load, strain, drainage, breathing, chest, blink, eyes, eyeDrop, squint, glance, nod, lean, release, acknowledged }
+  // The corners spread with the final vowel, before the nod is over.
+  const release = (.25 * ramp(acknowledged, .41, .56) + .75 * ramp(acknowledged, .59, .99)) *
+    (.82 - .44 * strain) * (1-.21*turnBack)
+  return { load, strain, drainage, breathing, chest, blink, eyes, eyeDrop, squint, glance, nod, lean, release, acknowledged, judge }
 }

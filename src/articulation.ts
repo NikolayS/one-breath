@@ -515,9 +515,22 @@ function upperBody(body, p) {
   body.suit.uniforms.mouth.value = p.mouth
   body.suit.uniforms.rounded.value = p.rounded
   body.suit.uniforms.relief.value = p.finish?.release ?? smooth((p.voice - 0.62) / 0.44)
-  body.suit.uniforms.expression.value.set(p.finish?.blink ?? 0, p.finish?.eyes ?? 0,
+  let eyes = p.finish?.eyes ?? 0, drop = p.finish?.eyeDrop ?? 0
+  if (p.finish?.judge) {
+    // A fixed sightline relative to the station, independent of the
+    // spectator camera. In the pool it turns toward the end of the lane.
+    // Convert the direction into corneal offsets in the moving head frame.
+    const line = V(.095,.044,1).applyAxisAngle(Y, p.lane?.shoulderTurn || 0)
+      .applyQuaternion(Head.q.clone().invert())
+    // Match the 11.7 mm corneal radius and iris travel in suit.ts.
+    const scale = .0117 / Math.max(.6, line.z)
+    const track = .95 * p.finish.judge
+    eyes = mix(eyes, clamp(line.x * scale / .00355, -1.14, 1.14), track)
+    drop = mix(drop, clamp(-line.y * scale / .00293, -.84, .84), track)
+  }
+  body.suit.uniforms.expression.value.set(p.finish?.blink ?? 0, eyes,
     p.finish?.strain ?? 0, p.finish?.drainage ?? 0)
-  body.suit.uniforms.focus.value.set(p.finish?.eyeDrop ?? 0, p.finish?.squint ?? 0)
+  body.suit.uniforms.focus.value.set(drop, p.finish?.squint ?? 0)
 }
 
 // Split the breaststroke into outsweep, pull, folded recovery and a long
@@ -1816,7 +1829,7 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         // joints before the tips and let the little finger lag.
         const u = i-2
         const settle = .024*cos(4.1*time-.57*u)
-        const relax = -.081 + .025*u + (.131 + .039*u + settle)*k
+        const relax = -.071 + .042*u + (.175 + .071*u + settle)*k
         const spread = (.166-.222*u) * (1-.085*k) + settle*.34
         desired.lerp(V(spread,cos(relax),-s*sin(relax)),flex(signal,.016*k,.88+.06*k))
       }

@@ -212,7 +212,7 @@ void main(){
     // Carry the same fine skin grain out to the fingers. A warmer
     // band over the knuckles breaks up the uniform colour of the palm.
     float flush=exp(-abs(cuff-.105)*63.)+.64*smoothstep(.157,.187,cuff);
-    flesh*=vec3(.93,.96,.98)+grain*1.72+vec3(.056,-.048,-.052)*flush;
+    flesh*=vec3(.91,.98,1.)+grain*(.39+.94*skinDetail)+vec3(.031,-.031,-.025)*flush;
     // Bind-space palm axes run from the wrist towards the middle
     // finger and across to the thumb. Folds follow the underlying skin.
     vec3 palm=vec3(x,y,z)-vec3(.51543,.15066,.22695);
@@ -228,7 +228,7 @@ void main(){
     float heel=.17*edge(h-.011+.092*u,.0012);
     float foldShade=.26+.29*(1.-smoothstep(.013,.044,abs(u)));
     flesh*=1.-inner*(pad*crease+heel)*foldShade;
-    flesh+=inner*pad*vec3(.054,.018,.021)*(.45+.55*sin(95.*u+.8));
+    flesh+=inner*pad*vec3(.035,.024,.022)*(.45+.55*sin(95.*u+.8));
     // A narrow free edge above the pink bed, recessed at the cuticle.
     // Fade it before the nail shrinks to the size of a single pixel.
     if(fabric.b>0. && footprint<.006){
@@ -307,7 +307,7 @@ void main(){
       // The two corners stay pinned. The upper lid travels further
       // and meets the lower one in a shallow bow below the pupil.
       float closeLine=-.00244*arc+.00038*lid*u;
-      float upper=lid*(.00457-.0008*strain-.00193*narrow-.00145*focus.x-.00196*u+.00017*signX);
+      float upper=lid*(.00438-.0008*strain-.00208*narrow-.00145*focus.x-.00196*u+.00023*signX);
       // Keep the canthi at rest as the lower lid rounds under the iris.
       // Flatten the rim as the cheeks rise during a squint or a smile.
       float bow=1.-smoothstep(.28,.68,narrow+.44*abs(expression.y)+.35*relief);
@@ -357,7 +357,7 @@ void main(){
       float trough=below-.0022-.0024*lid-.0012*u;
       flesh*=1.-.085*(1.-smoothstep(.00017,.0023,abs(trough)))*lid;
       float aim=(.00021+.00355*expression.y)*signX;
-      vec2 iris=vec2(x-.03026-aim,y-.73712+.00293*focus.x);
+      vec2 iris=vec2(x-.03086-aim,y-.73748+.00293*focus.x);
       float radius=length(iris);
       vec3 sclera=mix(vec3(.657,.623,.593),vec3(.49,.262,.228),smoothstep(.37,.98,abs(ex)));
       float fibre=hash(floor(normalize(iris+vec2(.000001))*91.))-.5;
@@ -376,7 +376,7 @@ void main(){
       // the lens. Occlude both under the moving lash line.
       vec3 reflection=reflect(-v,cornea);
       float film=smoothstep(.11,.44,reflection.y)*(1.-smoothstep(.55,.91,reflection.y));
-      globe+=vec3(.15,.197,.246)*film*(.31+.69*light);
+      globe+=vec3(.165,.219,.273)*film*(.35+.65*light);
       catchLight=.79*pow(max(0.,dot(reflection,sun)),72.);
       catchLight+=.88*(1.-smoothstep(.00021,.0014+aa*.6,length(iris-vec2(-.00182*signX,.00046))));
       catchLight*=smoothstep(-.00011,.00133,-above);
@@ -561,7 +561,8 @@ void main(){
       specular*=1.+aperture*(wetness-.53)*1.24;
       specular+=reflected*(lidFilm+cheek*(.10+.35*wetness)*key*aperture);
       float nose=1.-smoothstep(.004,.019,length(vec2(x,(y-.703)*.71)));
-      specular*=1.-.42*nose*aperture;
+      float lip=1.-smoothstep(.003,.015,length(vec2(x*.52,y-.68)));
+      specular*=1.-(.68*nose+.54*lip)*aperture;
       specular*=1.-.91*mouthShadow;
     }
     vec3 top=(warm+specular)*occlusion*(1.-dusk*.5);
