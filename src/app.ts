@@ -839,7 +839,10 @@ function audioSwitch() {
   state.sound = !state.sound
   state.soundChosen = true
   if (!state.sound) playback.mute()
-  else if (inplay && !paused && !dive.finished) activateAudio()
+  else {
+    playback.resetOutput()
+    if (inplay && !paused && !dive.finished) activateAudio()
+  }
   soundUI()
   save()
 }
@@ -850,10 +853,11 @@ function speakerTap() {
 function soundUI() {
   for (const b of document.querySelectorAll<HTMLElement>('[data-do=sound], [data-do=audioGame], #playSound')) {
     const retry = state.sound && playback.waiting && b.dataset.do !== 'sound'
-    b.innerHTML = icon(retry ? 'resumeSound' : state.sound ? 'sound' : 'mute')
+    b.innerHTML = retry ? icon('resumeSound') + '<span>Resume sound</span>' : icon(state.sound ? 'sound' : 'mute')
     b.title = retry ? 'Tap to resume sound' : state.sound ? 'Mute' : 'Enable audio'
     b.setAttribute('aria-label', retry ? b.title : 'Sound')
-    b.setAttribute('aria-pressed', String(state.sound && !retry))
+    if (retry) b.removeAttribute('aria-pressed')
+    else b.setAttribute('aria-pressed', String(state.sound))
     b.classList.toggle('audioWaiting', retry)
   }
   if ($('#audio')) $('#audio').checked = state.sound
@@ -865,6 +869,7 @@ function bindSound(playing) {
   button.setAttribute('aria-keyshortcuts', 'M')
   const output = {
     get mixer() { return playback.mixer },
+    get waiting() { return playback.waiting },
     sync() {
       if (playing() && state.sound && !document.hidden) activateAudio()
       else playback.mute()
@@ -886,11 +891,8 @@ const silentPreview = (location.protocol === 'file:' || ['127.0.0.1', 'localhost
 const playback = new AudioPlayback(() => new AudioSea(state.audioMix), soundUI)
 function activateAudio() {
   if (silentPreview || !state.sound || document.hidden) return
-  try {
-    playback.wake()
-  } catch {
-    notify('Audio unavailable in this browser.')
-  }
+  if (!AudioSea.contextType) return notify('Audio unavailable in this browser.')
+  playback.wake()
 }
 let exitWeather
 function conditions(id) {

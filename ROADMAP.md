@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Sound after an app switch
+
+I reproduced a second failure by making the browser reject the audio device when the game opened. At [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), in [free swim](https://nikolays.github.io/one-breath/#float-2) and in [a replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA), the speaker looked active and the next tap muted the game. The game now listens for recovery before it asks for the device. It can also pick up a call ending after the window has regained focus.
+
+If a gesture is needed, tap [**Resume sound**](screenshots/resume-sound.jpg). The button stays visible during a broadcast. Independent review scored the new label 9/10 for discoverability, up from 5 for the icon. If the speaker looks normal but stays silent, muting and unmuting opens a fresh output. An ordinary pause reuses the existing one.
+
+All six scene and browser combinations passed with both ordinary startup and [simulated failures](qa/audio-return.ts) in headless WebKit and Chromium. I checked the label in portrait and landscape, including a 320 px phone. These tests run silently using offline audio nodes. They verify the controls, clock and volume changes. Actual sound on an iPhone after an interruption still needs device testing.
+
 ## 24 December · Room for the first no-fins kick
 
 At [Dahab, 2.45 seconds in](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=2.45&pause=1&view=side), both safety divers used to disappear behind the swimmer. Compare [before](screenshots/cnf-entry-before.jpg) and [after](screenshots/cnf-entry.jpg). The shoulders now lead the hips toward the line. The swimmer turns the chest toward the rope and leaves space for the [first kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=3.32&pause=1&view=side). The camera holds that angle through the [third kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=7.07&pause=1&view=side).

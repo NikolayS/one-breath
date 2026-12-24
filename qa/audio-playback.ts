@@ -9,7 +9,7 @@ const doc = Object.assign(new EventTarget(), { hidden: false })
 const timers = new Set<() => void>()
 const win = Object.assign(new EventTarget(), {
   document: doc,
-  navigator: { audioSession: { state: 'active' } },
+  navigator: { audioSession: Object.assign(new EventTarget(), { state: 'active' }) },
   setInterval: (tick: () => void) => { timers.add(tick); return tick },
   clearInterval: (tick: () => void) => { timers.delete(tick) },
 })
@@ -157,4 +157,78 @@ player.retry(true)
 assert.equal(graphs.length, 4)
 assert(third.detached && player.mixer)
 player.mute()
-console.log('PASS · 12 background returns, frozen clocks, blocked and closed contexts, late callbacks and manual mute')
+
+// Construction itself can fail before there's a clock to monitor. An
+// ordinary input should still be able to unlock the first or next graph.
+let attempts = 0, denied = true
+const startup = new AudioPlayback(() => {
+  attempts++
+  if (denied) throw new DOMException('Output unavailable', 'NotAllowedError')
+  return create()
+}, () => {}, win as unknown as Window)
+startup.wake()
+assert(startup.waiting && !startup.mixer)
+assert.equal(timers.size, 1)
+for (let i = 0; i < 10; i++) tick()
+doc.dispatchEvent(new Event('click'))
+assert.equal(attempts, 1, 'Do not keep opening contexts on a timer or on untrusted clicks')
+denied = false
+startup.retry()
+assert(!startup.waiting && startup.mixer)
+const previous = graphs.at(-1)
+visibility(true)
+startup.mute()
+previous.state = 'closed'
+denied = true
+visibility(false)
+startup.wake()
+assert(previous.detached && startup.waiting && !startup.mixer)
+startup.retry(true)
+assert(startup.waiting)
+denied = false
+startup.retry(true)
+assert(!startup.waiting && startup.mixer && graphs.at(-1).gain > 0)
+assert.equal(timers.size, 1)
+startup.mute()
+
+// The OS may release the audio device after the window is already visible.
+const output = win.navigator.audioSession
+const sessionState = (state: string) => {
+  output.state = state
+  output.dispatchEvent(new Event('statechange'))
+}
+const current = graphs.at(-1)
+current.state = 'interrupted'
+sessionState('interrupted')
+startup.wake()
+win.dispatchEvent(new Event('focus'))
+startup.retry(true)
+tick()
+assert.equal(current.gain, 0)
+assert.equal(current.wakes, 0)
+sessionState('active')
+assert.equal(current.wakes, 1)
+assert(current.gain > 0 && startup.mixer)
+sessionState('interrupted')
+current.state = 'interrupted'
+startup.mute()
+sessionState('active')
+assert.equal(current.gain, 0)
+assert.equal(current.wakes, 1)
+assert.equal(timers.size, 0)
+
+// A browser may report the session state without delivering a final event.
+current.state = 'running'
+output.state = 'interrupted'
+startup.wake()
+output.state = 'active'
+current.currentTime++
+tick()
+assert(!startup.waiting && startup.mixer && current.gain > 0)
+startup.resetOutput()
+assert(!current.detached)
+startup.mute()
+startup.resetOutput()
+assert(current.detached && !startup.mixer)
+assert.equal(timers.size, 0)
+console.log('PASS · 12 background returns, failed opens, frozen clocks, interrupted and closed contexts, late callbacks and mute')

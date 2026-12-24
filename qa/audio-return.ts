@@ -30,11 +30,15 @@ try {
   await context.addInitScript(() => {
     const test = (window['outputTest'] = {
       hidden: false, frozen: false, failed: false, blocked: false,
-      state: 'running', gain: 0, opened: 0, resets: 0, resumes: 0,
+      state: 'running', gain: 0, opened: 0, resets: 0, resumes: 0, denyOpen: true, attempts: 0,
     })
+    const session = Object.assign(new EventTarget(), { state: 'active' })
+    Object.defineProperty(navigator, 'audioSession', { value: session })
     Object.defineProperty(document, 'hidden', { get: () => test.hidden })
     class OfflineOutput {
       constructor() {
+        test.attempts++
+        if (test.denyOpen) throw new DOMException('Device unavailable', 'NotAllowedError')
         const graph = new OfflineAudioContext(2, 128, 44100)
         test.opened++
         test.state = 'running'
@@ -106,7 +110,20 @@ try {
     await page.goto(origin + '/?test=' + hash.split('?')[0] + '#' + hash)
     const speaker = page.locator('#game :is([data-do=audioGame], #playSound)')
     await speaker.waitFor()
+    const retry = page.getByRole('button', { name: 'Tap to resume sound' })
+    await retry.waitFor()
+    assert.equal(await retry.textContent(), 'Resume sound')
+    assert(await retry.evaluate(button => {
+      const box = button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+    }), 'Recovery must be visible and tappable')
+    assert.equal((await read()).opened, 0)
+    await page.evaluate(() => { window['outputTest'].denyOpen = false })
+    if (hash.startsWith('float')) await page.touchscreen.tap(190, 340)
+    else await retry.tap()
+    await retry.waitFor({ state: 'hidden' })
     const initial = await read()
+    assert.equal(initial.opened, 1)
     assert(initial.gain > 0, JSON.stringify({ initial, errors, toast: await page.locator('#toast').textContent() }))
     await background()
     const parked = await read()
@@ -117,13 +134,37 @@ try {
     await page.evaluate(() => { window['outputTest'].frozen = true })
     await page.waitForFunction(() => window['outputTest'].resets && !window['outputTest'].frozen)
     assert.equal((await read()).opened, 1)
+    // Lose the previous context while hidden. The OS still owns the
+    // output when the window returns, then the first new open fails.
+    await background()
+    await page.evaluate(() => {
+      Object.assign(window['outputTest'], { state: 'closed', denyOpen: true })
+      Object.assign(navigator['audioSession'], { state: 'interrupted' })
+    })
+    const prior = await read()
+    await foreground()
+    await retry.waitFor()
+    assert.equal((await read()).attempts, prior.attempts)
+    await page.evaluate(() => {
+      const session = navigator['audioSession']
+      Object.assign(session, { state: 'active' })
+      session.dispatchEvent(new Event('statechange'))
+    })
+    assert.equal((await read()).attempts, prior.attempts + 1)
+    await retry.tap()
+    assert.equal((await read()).gain, 0)
+    await page.evaluate(() => { window['outputTest'].denyOpen = false })
+    if (hash.startsWith('surface')) await page.touchscreen.tap(190, 340)
+    else await retry.tap()
+    await retry.waitFor({ state: 'hidden' })
+    assert.equal((await read()).opened, 2)
+    assert((await read()).gain > 0)
     if (hash.startsWith('surface')) {
       await page.evaluate(() => { Object.assign(window['outputTest'], { failed: true, frozen: true }) })
-      const retry = page.getByRole('button', { name: 'Tap to resume sound' })
       await retry.waitFor()
       if (process.env.QA_CAPTURE) await page.screenshot({ path: process.env.QA_CAPTURE })
       await retry.tap()
-      assert.equal((await read()).opened, 2)
+      assert.equal((await read()).opened, 3)
       assert((await read()).gain > 0)
       await page.locator('#thrust').tap()
       await background()
@@ -142,7 +183,7 @@ try {
         await page.touchscreen.tap(190, 340)
       } else {
         await speaker.tap()
-        assert.equal((await read()).opened, 2)
+        assert.equal((await read()).opened, 3)
       }
       await page.waitForFunction(() => !document.querySelector('.audioWaiting'))
       assert.equal((await read()).state, 'running')
@@ -155,6 +196,16 @@ try {
     await foreground()
     assert.equal((await read()).gain, 0)
     assert.equal((await read()).resumes, before.resumes)
+    assert.equal((await read()).attempts, before.attempts)
+    // A clock can advance without audible output. Give players a way to
+    // request a fresh device explicitly, even on a seemingly healthy page.
+    if (hash.startsWith('surface')) await page.locator('[data-do=resume]').tap()
+    assert.equal((await read()).gain, 0)
+    await speaker.tap()
+    assert.equal((await read()).opened, before.opened + 1)
+    assert((await read()).gain > 0)
+    await speaker.tap()
+    assert.equal((await read()).gain, 0)
     await page.evaluate(() => localStorage.clear())
     assert.deepEqual(errors, [])
     console.log('PASS', engine, hash, before)

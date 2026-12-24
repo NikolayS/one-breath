@@ -113,8 +113,12 @@ export class AudioSea {
   declare freeBeat: number
   declare air: string
 
+  static get contextType() {
+    return window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  }
+
   constructor(mix = {}) {
-    const C = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    const C = AudioSea.contextType
     if (!C) throw new Error('Web Audio unavailable')
     const c = (this.c = new C())
     const master = (this.master = c.createGain())

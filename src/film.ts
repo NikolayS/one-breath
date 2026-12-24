@@ -801,7 +801,7 @@ export function playFilm(host, state, log, done, bindSound,
     showExposure(shade, s, copy.view, copy.motion)
     onAir()
     clip?.frame(ts)
-    strip.classList.toggle('quiet', running && copy.view === 3 && ts > visibleUntil)
+    strip.classList.toggle('quiet', running && copy.view === 3 && ts > visibleUntil && !output.waiting)
     host.classList.toggle('above', !!phase)
     const update = (id, text) => {
       const element = get(id)
