@@ -121,7 +121,7 @@ function checkVertices() {
 let worst = Infinity, when = 0, jump = 0, hits = 0, frames = 0
 let swivel = 0, thumbBend = 0, drift = 0, vertical = 1, hanging = 0
 const lastMask = heldMask.quaternion.clone()
-const pad = perks.optic ? V(-.021,.728,.192) : V(-.026,.722,.189)
+const pad = perks.optic ? V(-.021,.720,.1856) : V(-.026,.721,.1887)
 let transferred = false
 let releasing = 0
 for (let frame = 0; frame <= 92; frame++) {

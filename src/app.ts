@@ -11,6 +11,7 @@ import { prepareDiver, beatPhase, breathingRate, stateLabel, focusLabel, showExp
 import { watchPlay } from './play-focus.ts'
 import { SwimInput } from './swim-input.ts'
 import { AudioSea, soundChannels } from './sound.ts'
+import { AudioPlayback } from './audio-playback.ts'
 import { outdoor, sceneSite, snapshot } from './conditions.ts'
 import { weatherPanel } from './weather-panel.ts'
 import {depthPanel, drawMap} from './bathymetry.ts'
@@ -22,7 +23,7 @@ import { layerName } from './layers.ts'
 import { ambientDusk, torchPlan } from './head-torch.ts'
 import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
-import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock } from './pace.ts'
+import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock, splitTime, lengthLabel } from './pace.ts'
 import { diveMoment } from './debrief.ts'
 import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.ts'
 import { cups, medals, pots, standings, cupReward } from './cups.ts'
@@ -32,7 +33,7 @@ import { readPhoto } from './photos.ts'
 import { planRestore, applyRestore, rollbackTime } from './restore.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
-import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead, replayLead } from './engine.ts'
+import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
 import { sites, tour, guide, links, wisdom } from './world.ts'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.ts'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies, studioTiles } from './equipment.ts'
@@ -99,7 +100,6 @@ state.race ??= 'Club pace'
 let screen = 'home',
   modal = '',
   toastTimer,
-  soundscape: AudioSea,
   dive: Dive,
   scene: import('./scene.ts').DiveScene,
   held = false,
@@ -784,7 +784,7 @@ function bindAudioControls() {
     box.onchange = () => {
       const key = box.dataset.channel
       state.audioMix[key] = box.checked
-      soundscape?.setChannel(key, box.checked)
+      playback.setChannel(key, box.checked)
       save()
     }
   }
@@ -817,7 +817,7 @@ function settings() {
       '></label>' +
       '<label class="spread">Last dive marker<input type="checkbox" id="paceMarker" ' +
       (state.paceMarker !== false ? 'checked' : '') +
-      '></label><small>In depth training, a gold line follows your last matching white card.</small>' +
+      '></label><small>In depth and dynamic training, a gold line follows your last matching white card.</small>' +
       '<label class="spread">Graphics' +
       select('quality', ['Auto', 'High', 'Balanced', 'Low'], state.quality, 'Graphics') +
       '</label>' +
@@ -1023,16 +1023,27 @@ function restoreBackup(backup: Backup, agreed: string) {
 function audioSwitch() {
   state.sound = !state.sound
   state.soundChosen = true
-  if (!state.sound) soundscape?.mute()
-  else if (inplay && !paused && !dive.finished) activateAudio()
+  if (!state.sound) playback.mute()
+  else {
+    playback.resetOutput()
+    if (inplay && !paused && !dive.finished) activateAudio()
+  }
   soundUI()
   save()
 }
+function speakerTap() {
+  if (state.sound && playback.waiting) playback.retry(true)
+  else audioSwitch()
+}
 function soundUI() {
   for (const b of document.querySelectorAll<HTMLElement>('[data-do=sound], [data-do=audioGame], #playSound')) {
-    b.innerHTML = icon(state.sound ? 'sound' : 'mute')
-    b.title = state.sound ? 'Mute' : 'Enable audio'
-    b.setAttribute('aria-pressed', String(state.sound))
+    const retry = state.sound && playback.waiting && b.dataset.do !== 'sound'
+    b.innerHTML = retry ? icon('resumeSound') + '<span>Resume sound</span>' : icon(state.sound ? 'sound' : 'mute')
+    b.title = retry ? 'Tap to resume sound' : state.sound ? 'Mute' : 'Enable audio'
+    b.setAttribute('aria-label', retry ? b.title : 'Sound')
+    if (retry) b.removeAttribute('aria-pressed')
+    else b.setAttribute('aria-pressed', String(state.sound))
+    b.classList.toggle('audioWaiting', retry)
   }
   if ($('#audio')) $('#audio').checked = state.sound
 }
@@ -1042,18 +1053,16 @@ function bindSound(playing) {
   const button = $('#playSound')
   button.setAttribute('aria-keyshortcuts', 'M')
   const output = {
-    mixer: null,
+    get mixer() { return playback.mixer },
+    get waiting() { return playback.waiting },
     sync() {
-      if (playing() && state.sound && !document.hidden) output.mixer = activateAudio()
-      else {
-        soundscape?.mute()
-        output.mixer = null
-      }
+      if (playing() && state.sound && !document.hidden) activateAudio()
+      else playback.mute()
     },
   }
   button.onclick = () => {
-    audioSwitch()
-    output.sync()
+    speakerTap()
+    if (!playback.waiting) output.sync()
   }
   soundUI()
   output.sync()
@@ -1064,15 +1073,11 @@ function bindSound(playing) {
 // choice in the player's save. This applies to replays and resumes too.
 const silentPreview = (location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) &&
   new URLSearchParams(location.search).get('silent') === '1'
+const playback = new AudioPlayback(() => new AudioSea(state.audioMix), soundUI)
 function activateAudio() {
   if (silentPreview || !state.sound || document.hidden) return
-  try {
-    if (!soundscape) soundscape = new AudioSea(state.audioMix)
-    soundscape.wake()
-    return soundscape
-  } catch {
-    notify('Audio unavailable in this browser.')
-  }
+  if (!AudioSea.contextType) return notify('Audio unavailable in this browser.')
+  playback.wake()
 }
 let exitWeather
 function conditions(id) {
@@ -1195,7 +1200,12 @@ function action(raw) {
     const [idx, part] = b.split('-').map(Number)
     const log = shownLogs[idx]
     const legs = log?.film?.length && legTimes(log)
-    if (legs && [0, 1, 2].includes(part)) return review({ ...log, cueAt: legStart(legs, part) })
+    if (legs && Number.isInteger(part) && part >= 0 && part < legs.ms.length) {
+      const cue = legs.wait && { source: 'Replay', label: lengthLabel(part, log.target),
+        end: splitTime(legs, part + 1), contact: splitTime(legs, part) }
+      return review({ ...log, cueAt: legStart(legs, part), cue }, false, log.site, null,
+        { fromEntry: modal === 'entry' ? idx : -1 })
+    }
     return
   }
   if (a === 'glideReplay') {
@@ -1210,7 +1220,11 @@ function action(raw) {
     const { pair } = moment
     const source = previous ? shownLogs[pair.index] : log
     const cueAt = previous ? pair.previous.at : moment.at
-    const cue = pair ? {
+    const lengths = moment.length == null ? null : legTimes(source)
+    const cue = lengths?.wait ? {
+      source: previous ? 'Previous' : 'This dive', label: lengthLabel(moment.length, source.target),
+      end: splitTime(lengths, moment.length + 1), contact: splitTime(lengths, moment.length),
+    } : pair ? {
       source: previous ? 'Previous' : 'This dive', label: pair.label,
       end: (previous ? pair.previous : pair.current).end,
     } : undefined
@@ -1299,7 +1313,7 @@ const controls = [
   ],
   [
     '1 2 3',
-    'Choose a surface protocol in Dive setup. AIDA uses 1, 2, 3 for removing face gear, the OK sign and “I’m OK” within 15 seconds. CMAS uses 1 for the OK sign within 20 seconds.',
+    'In AIDA mode, press 1 for a mask or press 1 twice for the nose clip and goggles. Press 2 to show OK and 3 to say “I’m OK” within 15 seconds. CMAS mode uses 1 for the OK sign within 20 seconds.',
   ],
   [
     'C',
@@ -1460,7 +1474,7 @@ function freeSwim() {
   if (dive.drift) {
     dive.drift.returnHome()
   } else {
-    if (state.sound) soundscape?.wake()
+    activateAudio()
     dive.drift = new SurfaceSwim(dive, scene)
     dive.reclining = false
     scene.reset()
@@ -1476,8 +1490,8 @@ function powerDown() {
   if (dive.phase === 'ready') {
     dive.start(recoveryAt(state.recovery))
     if (state.sound) {
-      soundscape?.wake()
-      soundscape?.cue('tick')
+      activateAudio()
+      playback.mixer?.cue('tick')
     }
   }
   if(!starting)dive.strokes?.press(dive)
@@ -1841,7 +1855,7 @@ function loop(ts) {
           : elapsed >= clip + .57 ? 'Nose clip off' : 'Surface protocol'
       if (caption !== lastPrompt) {
         $('#trainer').textContent = lastPrompt = caption
-        if (speak && state.sound) soundscape?.confirm()
+        if (speak && state.sound) playback.mixer?.confirm()
       }
       scene.render(dt)
       frame = requestAnimationFrame(loop)
@@ -1876,7 +1890,7 @@ function loop(ts) {
     if (dive.rescueAt == null) {
       dive.rescueAt=ts
       powerUp()
-      soundscape?.mute()
+      playback.mute()
       $('#hud').hidden=true
       const message = dive.blackout ? 'Blackout' : 'Dive stopped'
       game.insertAdjacentHTML('beforeend','<div id="intervention" role="status"><div><b>' +
@@ -1892,8 +1906,9 @@ function loop(ts) {
   }
   if (!scene.framing) beatPhase(dive, dt)
   if (state.sound) {
-    for (const evt of dive.events) soundscape?.cue(evt)
-    soundscape?.update(dive, state.alarm ?? 10, scene.time)
+    const mixer = playback.mixer
+    for (const evt of dive.events) mixer?.cue(evt)
+    mixer?.update(dive, state.alarm ?? 10, scene.time)
   }
   dive.events.length = 0
   // Freeze the water, shoulder motion and light as well as the swim
@@ -2074,16 +2089,23 @@ function drawHud() {
   const ears = phase === 'down' && !d.braking
   const charge = $('#mouthfill')
   const locked = d.eqLocked
+  const turnWarning = !locked && d.lowDescentReserve
+  $('#hud').classList.toggle('turnWarning', locked || turnWarning)
+  const cue = d.fillCue
+  const chargeNow = !turnWarning && (cue === 'ready' || cue === 'closing')
+  const closing = chargeNow && cue === 'closing'
+  const fillAction = closing ? 'Charge now' : cue === 'early' ? 'Charge early' : 'Charge mouthfill'
   charge.hidden = !d.deepEvent || !ears
   if (!charge.hidden) {
     const used = d.fillTime != null
-    charge.disabled = !d.canFill
-    charge.classList.toggle('available', d.fillDue)
+    charge.disabled = !cue
+    charge.classList.toggle('available', chargeNow)
+    charge.classList.toggle('closing', closing)
     charge.classList.toggle('empty', locked)
     charge.classList.toggle('low', used && !d.fillEmpty && d.mouthfill <= 0.2)
     setText('fillText', used ? 'Mouthfill · ' + d.fillPercent + '%' :
-      locked ? 'Mouthfill missed' : eqStop ? 'Equalize first' : d.canFill
-      ? (touchHints.matches ? 'Charge mouthfill' : 'Q · Charge mouthfill') : 'Mouthfill · ' + d.eqProgress + '/2 EQ')
+      locked ? 'Mouthfill missed' : eqStop ? 'Equalize first' : cue
+      ? (touchHints.matches ? '' : 'Q · ') + fillAction : 'Mouthfill · ' + d.eqProgress + '/2 EQ')
     // Unlock progress is not a charge. Keep the bar empty until the player fills it.
     $('#fillBar').style.width = (100 * d.mouthfill) + '%'
   }
@@ -2104,7 +2126,7 @@ function drawHud() {
         ? locked ? 'Locked' : d.assist
           ? 'Auto'
           : eqWarn
-            ? 'EQ now'
+            ? turnWarning ? 'High' : chargeNow ? 'Charge' : 'EQ now'
             : 'Clear'
         : Math.floor(clamp(level) * 100) + '%',
   )
@@ -2166,8 +2188,8 @@ function drawHud() {
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
   turn.hidden = protocol || ready || count || d.up || d.braking || (!pool && d.d < 0.8)
   turn.disabled = !!(d.turnPending || d.tagQueued)
-  eq.classList.toggle('alert', !locked && (eqWarn || d.check > 0))
-  turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked)
+  eq.classList.toggle('alert', !locked && !turnWarning && !chargeNow && (eqWarn || d.check > 0))
+  turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked || turnWarning)
   let title = '',
     hint = ''
   if (ready) {
@@ -2262,17 +2284,24 @@ function drawHud() {
     title = d.fillEmpty ? 'Mouthfill empty' : 'Mouthfill missed'
     hint = (touchHints.matches ? 'Tap Turn early.' : 'Press T to turn early.') +
       ' Automatic turn in ' + left + ' s.'
-  } else if (d.fillDue) {
-    title = 'Mouthfill ready'
-    hint = touchHints.matches ? 'Tap Charge mouthfill. One charge per dive.' : 'Press Q to charge once.'
+  } else if (turnWarning) {
+    title = 'Low reserve'
+    hint = 'Press T to turn early.'
+  } else if (chargeNow) {
+    title = closing ? 'Mouthfill closes at ' + d.fillLockDepth.toFixed(1) + ' m' : 'Mouthfill ready'
+    hint = (touchHints.matches ? 'Tap ' + fillAction : 'Press Q') +
+      (closing ? ' before equalization locks.' : eqWarn && !d.assist ? ' to clear the gauge.' : '. One charge per dive.')
   } else if (ears && eqWarn && !d.assist) {
     title = eqStop ? 'Descent paused' : 'Equalize'
     hint = eqStop
       ? 'Tap E now. Automatic turn in ' + Math.ceil((4.5 - d.stress) / simRate) + ' s.'
       : 'Press E before the gauge fills.'
-  } else if (d.canFill && d.opts.mode === 'Training') {
+  } else if (cue === 'early' && d.opts.mode === 'Training') {
     title = 'Mouthfill unlocked'
-    hint = 'Wait for the button to light up. One charge per dive.'
+    hint = 'Save your charge until the button lights up.'
+  } else if (ears && d.fillTime != null && d.t - d.fillTime < 1.4) {
+    title = 'Mouthfill charged'
+    hint = 'Compression and equalization use this charge.'
   } else if (ears && d.fillTime != null && d.mouthfill <= 0.2) {
     title = 'Mouthfill low'
     hint = 'At zero, equalization locks and descent stops.'
@@ -2441,7 +2470,7 @@ function drawHud() {
     $('#trainer').innerHTML = message
     lastPrompt = message
   }
-  $('#trainer').classList.toggle('urgent', locked || (eqWarn && !d.assist) || d.check > 0 ||
+  $('#trainer').classList.toggle('urgent', locked || turnWarning || closing || (eqWarn && !chargeNow && !d.assist) || d.check > 0 ||
     (plate && d.plateDelay > 1) || d.sinking || d.atBottomStop)
   $('#hud').classList.toggle('protocol', protocol)
   $('#hud').classList.toggle('ready', ready)
@@ -2459,7 +2488,7 @@ function pause(value = true, background = false) {
   powerUp()
   cancelAnimationFrame(frame)
   if (paused) {
-    soundscape?.mute()
+    playback.mute()
     if (background) return
     cameraControls?.close()
     show(
@@ -2500,7 +2529,7 @@ function leave(switchingSite = false) {
   if (!switchingSite) returnToPage(['home', state.site])
   scene = null
   dive = null
-  soundscape?.mute()
+  playback.mute()
   game.hidden = true
   game.classList.remove('above')
   game.innerHTML = ''
@@ -2569,13 +2598,16 @@ function gameAction(a, b?) {
     const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
     simRate = rates[(rates.indexOf(simRate) + 1) % rates.length]
   }
-  if (a === 'audioGame') audioSwitch()
+  if (a === 'audioGame') speakerTap()
 }
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.code
   if (reviewing) {
-    if (k === 'KeyM' && !e.repeat && !document.querySelector('dialog[open]')) $('#playSound')?.click()
+    if (k === 'KeyM' && !e.repeat && !document.querySelector('dialog[open]')) {
+      if (playback.waiting) audioSwitch()
+      else $('#playSound')?.click()
+    }
     return
   }
   if (!inplay) {
@@ -2620,7 +2652,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'KeyC') setCamera()
   if (k === 'KeyV') gameAction('firstView')
   if (k === 'KeyB' && !dive.drift) setCamera(scene.state.view === 3 ? scene.previousView || 0 : 3)
-  if (k === 'KeyM') gameAction('audioGame')
+  if (k === 'KeyM') audioSwitch()
   if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
 })
 document.addEventListener('keyup', (e) => {
@@ -2641,7 +2673,7 @@ const date = (format) =>
   new Date(format).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })
 function recordDive() {
   // Let the result chord finish, then fade out the water behind the scorecard.
-  if (state.sound && !dive.blackout) soundscape?.mute(1.4)
+  if (state.sound && !dive.blackout) playback.mute(1.4)
   scoreSaved = true
   const d = dive,
     achievement = d.sta ? Math.floor(d.t) : Math.floor(d.progress * 10) / 10,
@@ -2833,7 +2865,7 @@ function resultHighlight(log) {
       '</small><div class="sectionLabel">Compare · ' + esc(pair.label) + '</div><div class="sectionPlays">' +
       play(false) + play(true) + '</div></section>'
   }
-  const stamp = clock(m.at + replayLead(log))
+  const stamp = clock(m.at)
   return btn(action, '<span><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
     '</small></span><span class="momentPlay">' + icon('play', 16) + stamp + '</span>',
     'diveMoment', 'aria-label="Replay from ' + stamp + ' · ' + esc(m.title) + '"')
@@ -3678,7 +3710,7 @@ function field(t) {
       '<div class="playGrid"><div class="panel stack"><h3>Controls</h3>' +
       instructions() +
       '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 10 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the surface prompts for your selected system. A white card builds endurance and bifins technique.</p>' +
-      '<p>Tap a dive split to replay your descent, time at the plate or ascent. Repeat the same depth, site, discipline, rules and assist setting in Training. The gold marker follows your last matching white card while the replay is saved.</p>' +
+      '<p>Tap a split to replay a pool length, descent, plate turn or ascent. In Training, repeat the same target, site, discipline and rules. For depth dives, match the EQ setting too. The gold marker follows your last matching white card while the replay is saved.</p>' +
       btn('log.Training', icon('water', 19) + 'My training goals', 'secondary') +
       '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, test suit thickness and belt weight at three depth sites. In the pool, split the load between the waist and neck to change trim. You can also adjust your setup at the surface before a dive. Positive buoyancy lifts your diver. Negative buoyancy pulls them down.</p>' +
       btn('shop', 'Gear shop', 'secondary') +
@@ -3771,7 +3803,7 @@ async function review(log, previewSite: boolean | string = false, siteId = state
   $('#world').hidden = true
   game.innerHTML = ''
   function back(switching = false) {
-    soundscape?.mute()
+    playback.mute()
     reviewing = false
     retryView = null
     stopBroadcast = null
@@ -4032,7 +4064,7 @@ async function archTrip() {
   retryView = archTrip
   game.innerHTML = '<div class="loading">Dahab · The Arch</div>'
   function back() {
-    soundscape?.mute()
+    playback.mute()
     reviewing = false
     retryView = null
     stopBroadcast = null
@@ -4067,7 +4099,7 @@ async function expedition(zone, subject) {
   game.innerHTML = ''
   activateAudio()
   function back() {
-    soundscape?.mute()
+    playback.mute()
     reviewing = false
     retryView = null
     stopBroadcast = null

@@ -16,6 +16,7 @@ const paths = {
     '<path d="M2 7h4m5 0h11M2 17h11m5 0h4"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3Zm14 1 5 5m0-5-5 5"/>',
   sound: '<path d="M2 9h4l5-4v14l-5-4H2Zm13-1q4 4 0 8m3-11q7 7 0 14"/>',
+  resumeSound: '<path d="M2 9h4l5-4v14l-5-4H2Z"/><path fill="currentColor" stroke="none" d="M15 6.5 23 12l-8 5.5Z"/>',
   settings:
     '<path d="m10 2-.6 2.2-2 .9-2-.9-2.7 4 1.8 1.7-.1 3.3-2 1.9 2.8 4.4 2.3-.8 1.9 1 .6 2.3h4l.6-2.3 1.9-1 2.3.8 2.8-4.4-2-1.9-.1-3.3 1.8-1.7-2.7-4-2 .9-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.3"/>',
   credits:

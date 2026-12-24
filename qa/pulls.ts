@@ -285,6 +285,11 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
   const hands = Array.from({ length: position.count }, (_, i) => i)
     .filter(i => suit.list[joints.getX(i)].name.includes('Hand'))
   const vertices = new Float32Array(hands.length * 3)
+  const pads = w.player.arms.map(arm => {
+    const bones = new Set(arm.fingers.slice(1,4).flat().map(b => b.name))
+    return hands.map(i => bones.has(suit.list[joints.getX(i)].name))
+  })
+  const clearances: number[] = []
   const vertex = V(), centre = V()
   let closest = Infinity
   const offset = joint => {
@@ -308,14 +313,25 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
     // Even when the centre is correct a short pinky can close through
     // the cord. Measure the skin of the loaded grip against the line.
     skin(suit, hands, vertices)
+    let nearestPad = Infinity
     for (let j = 0; j < vertices.length; j += 3) {
       vertex.fromArray(vertices, j).applyMatrix4(root.matrixWorld).sub(w.lineGroup.position)
       w.diveLine.sample(-vertex.y, centre)
-      closest = Math.min(closest, vertex.distanceTo(centre))
+      const radius = vertex.distanceTo(centre)
+      closest = Math.min(closest, radius)
+      if (pads[side][j / 3]) nearestPad = Math.min(nearestPad, radius)
     }
+    // The heel of the palm alone used to pass the contact test. Require
+    // the fingers of the pulling hand to close on the 21 mm line too.
+    if (f < .185) clearances.push(nearestPad - .0105)
     contacts.add(dive.phase + side)
   }
   assert.equal(contacts.size, 4)
+  clearances.sort((a,b) => a-b)
+  const percentile = (p: number) => clearances[Math.floor(p * clearances.length)]
+  console.log('FIM · loaded finger samples, median and 95th percentile gap (mm)', clearances.length,
+    ...[.5, .95].map(p => (percentile(p)*1000).toFixed(2)))
+  assert(clearances.length > 200 && percentile(.95) < .003, 'Fingers hovered around the rope during the pull')
   console.log('FIM closed hand · nearest skin to line centre (mm)', (closest * 1000).toFixed(1))
   assert(closest > .010 && closest < .013, 'Fingers cut through or floated off the line')
 }

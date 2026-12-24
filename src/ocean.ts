@@ -65,14 +65,18 @@ float torchIrradiance(vec3 point){
  if(torchSource.w<=0.)return 0.;
  vec3 d=point-torchSource.xyz;
  float axial=dot(d,torchAxis.xyz);
- if(axial<=0. || axial>torchAxis.w+.025)return 0.;
+ if(axial<=0. || axial>6.)return 0.;
+ // A slanted beam hits a horizontal plate. Cut the light below its face
+ // instead of clipping the far half of the disc along the beam axis.
+ float height=d.y-torchAxis.y*torchAxis.w;
+ float shadow=(1.-smoothstep(5.7,6.,torchAxis.w))*(1.-smoothstep(-.06,.0,height));
  float radius=length(d-axial*torchAxis.xyz);
  float cone=radius/(.026+axial);
  float spot=1.-smoothstep(.048,.192,cone);
  float spill=1.-smoothstep(.10,.49,cone);
  // Soft return from the white plate lights the undersides of nearby fingers.
  float bounce=.27*(1.-smoothstep(.11,.56,torchAxis.w))*(1.-smoothstep(.04,.26,radius));
- return torchSource.w*(.68*spot+.32*spill+bounce)*(1.-smoothstep(3.,6.,axial))/(1.+.21*axial*axial);
+ return torchSource.w*(.68*spot+.32*spill+bounce)*(1.-shadow)*(1.-smoothstep(3.,6.,axial))/(1.+.21*axial*axial);
 }`
 // Both sides of the basin lip share the same stone and water staining.
 export const limestone = `
@@ -439,8 +443,11 @@ const bodyFragment =
    if(pattern>1.5){
      // Crossed plies and a darker tracer repeat in metres, independent
      // of the announced depth. Let distant threads blend into the braid.
-     float turn=vUv.x+P.y*6.25;
-     vec2 ply=vec2(vUv.x*5.)+vec2(87.,-87.)*P.y;
+     // A tether folds back on itself. Follow the sheath around the
+     // bend so the braid moves with the cuff instead of sliding past.
+     float along=pattern>3.5 ? 1.-vUv.y : P.y;
+     float turn=vUv.x+along*6.25;
+     vec2 ply=vec2(vUv.x*5.)+vec2(87.,-87.)*along;
      float thread=1.-smoothstep(.12,.56,fwidth(turn));
      vec2 fine=1.-smoothstep(.15,.52,fwidth(ply));
      vec2 weave=smoothstep(.02,.26,abs(fract(ply)-.5));
@@ -498,6 +505,9 @@ const bodyFragment =
      result*=1.-excess*excess/((.32+excess)*max(.65,peak));
      float range=length(cameraPosition-P);
      result*=mix(strand,1.,smoothstep(2.,7.,range));
+     // The lanyard's grey coating takes less direct light than the
+     // white competition rope. Keep the fill on the distant silhouette.
+     if(pattern>3.5)result*=mix(.51,1.,smoothstep(.36,1.8,range));
      result*=1.-.24*(1.-smoothstep(1.,3.,range))*(1.-max(0.,dot(n,v)));
    }
    gl_FragColor=vec4(result,coverage);

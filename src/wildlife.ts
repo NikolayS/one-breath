@@ -126,7 +126,7 @@ function skin(w, pattern) {
     `
  varying vec3 L,P,N;
  varying vec2 vUv;
- uniform float kind;
+ uniform float kind, marking;
  // Closest two centres in a perturbed grid produce scute borders.
  vec2 cells(vec2 p){
   vec2 k=floor(p);vec2 d=vec2(3.);
@@ -172,9 +172,9 @@ function skin(w, pattern) {
       // Dark saddles straddle the back. Smaller broken marks feather out
       // along the flanks, leaving the underside a clean warm white.
       float side=abs(L.z);
-      vec2 flank=vec2(L.x,L.y-side*.65);
+      vec2 flank=vec2(L.x,L.y-side*.65)+vec2(.38,.61)*marking;
       float variation=noise(flank*19.);
-      float u=4.56*L.x+.52+.117*variation+.103*sin(L.x*18.+side*11.);
+      float u=(4.56-.39*marking)*L.x+.52+.34*marking+.172*variation+.103*sin(L.x*18.+side*11.);
       float band=length(vec2((fract(u)-.5)*1.34,side*1.56+.34*(.135-L.y)));
       float saddle=1.-smoothstep(.22,.32,band+.104*(variation-.5));
       saddle*=smoothstep(.014,.093,L.y)*(1.-smoothstep(.51,.76,L.x));
@@ -231,7 +231,7 @@ function skin(w, pattern) {
    gl_FragColor=vec4(fogMix(lit*(1.-fade*.32)*(1.-dusk*.72),P),1.);
  }`
   const material = new T.ShaderMaterial({
-    uniforms: { ...w.sea.u, kind: { value: pattern } },
+    uniforms: { ...w.sea.u, kind: { value: pattern }, marking: { value: 0 } },
     side: T.DoubleSide,
     vertexShader: vs,
     fragmentShader: fs,
@@ -543,13 +543,18 @@ function shark(w, body, large, leopard = false) {
       tail,
       mat,
       side,
-      (u) => [
-        -(leopard && side === 1 ? 0.58 : 0.32) * u,
-        0.0,
-        u * (side === 1 ? 0.45 : leopard ? 0.19 : 0.26),
-        0.003 + 0.123 * pow(1 - u, 0.67),
-        0.003 + 0.026 * (1 - u),
-      ],
+      (u) => {
+        // Cut the trailing edge of the long upper lobe, keeping the leading edge smooth.
+        const upper = leopard && side === 1
+        const notch = upper ? .023 * Math.exp(-(((u - .765) / .052) ** 2)) : 0
+        return [
+          -(upper ? 0.58 : 0.32) * u + notch,
+          0,
+          u * (side === 1 ? 0.45 : leopard ? 0.19 : 0.26),
+          0.003 + 0.123 * pow(1 - u, 0.67) - notch,
+          0.003 + 0.026 * (1 - u),
+        ]
+      },
       17,
     )
     lobe.rotation.x = -PI / 2
@@ -823,7 +828,11 @@ export function shoreAnimals(w) {
     // Dark saddles remain legible against sunlit sand a little farther
     // than low-contrast shell grit. The visibility cycle still applies.
     root.traverse((part) => {
-      if (part.material?.uniforms.kind?.value === 8) part.material.uniforms.fog = sharkFog
+      const uniforms = part.material?.uniforms
+      if (uniforms?.kind?.value === 8) {
+        uniforms.fog = sharkFog
+        uniforms.marking.value = i
+      }
     })
     if (i) root.scale.multiplyScalar(0.84)
     return { root, swim }
@@ -831,10 +840,12 @@ export function shoreAnimals(w) {
   const at = (t, i, p, near) => {
     // The outer animal follows a broader arc. The nearer shark moves
     // out along the sand when the diver arrives at the bottom.
-    const a = t*(i ? .112 : .236) + (i ? 2.17 : 2.29 - .19*(target - 10)) + .15*sin(.33*t+i)
-    const stretch = i ? .25*cos(.21*t) : .18 + .18*sin(.42*t) + .43*near
-    const x = ((i ? 3.87 : 1.68) + stretch)*cos(a)
-    const z = -.49 + ((i ? 4.02 : 1.57) + stretch)*sin(a)
+    const a = i
+      ? .135*t + .624 - .199*(target - 10) + .21*sin(.46*t + .63)
+      : .236*t + 2.04 - .19*(target - 10) + .15*sin(.33*t)
+    const stretch = i ? .24*cos(.21*t) + .085*sin(.47*t) : .18 + .18*sin(.42*t) + .43*near
+    const x = ((i ? 3.28 : 1.68) + stretch)*cos(a)
+    const z = -.49 + ((i ? 3.12 : 1.57) + stretch)*sin(a)
     return p.set(x, -shoreDepth(x, z, target) + 0.39 + 0.083 * sin(a * 2.7), z)
   }
   const delta = V()

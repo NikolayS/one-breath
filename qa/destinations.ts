@@ -94,7 +94,10 @@ for (const s of sites) {
     const scene = new T.Scene(),
       sea = Object.create(Sea.prototype)
     sea.mats = new Map()
-    sea.u = { t: { value: 0 }, fade: { value: 0 }, dusk: { value: 0 } }
+    sea.u = {
+      t: { value: 0 }, fade: { value: 0 }, dusk: { value: 0 },
+      mirrorPass: { value: 0 }, lensPlane: { value: new T.Vector4(0, .115, 0, -1) },
+    }
     // Renderer-independent geometry checks use the same material code without external images.
     sea.reefMaterial = () => new T.ShaderMaterial()
     const w: Partial<Pick<import('../src/scene.ts').DiveScene, 'chamber' | 'school' | 'animalPass' | 'shadows'>> & {
@@ -116,6 +119,9 @@ for (const s of sites) {
       if ([1,3,7,25,28,41].includes(s.id)) assert(growth, s.name)
       if (bank) {
         assert(bank.layers.isEnabled(1))
+        const {uniforms} = bank.material as T.ShaderMaterial
+        assert.equal(uniforms.lensPlane, sea.u.lensPlane)
+        assert.equal(uniforms.mirrorPass, sea.u.mirrorPass)
         const points = bank.geometry.attributes.position
         const beach = bank.userData.beach as T.Vector4 | undefined
         let bed = 0, left = 0, right = 0

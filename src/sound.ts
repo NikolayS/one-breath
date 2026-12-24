@@ -101,7 +101,6 @@ export class AudioSea {
   declare plateWarned: boolean
   declare fine: AudioBuffer
   declare resync: boolean
-  declare unlock: AbortController
   declare active: boolean
   declare dive: import('./engine.ts').Dive
   declare lastHeart: number
@@ -114,8 +113,12 @@ export class AudioSea {
   declare freeBeat: number
   declare air: string
 
+  static get contextType() {
+    return window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+  }
+
   constructor(mix = {}) {
-    const C = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    const C = AudioSea.contextType
     if (!C) throw new Error('Web Audio unavailable')
     const c = (this.c = new C())
     const master = (this.master = c.createGain())
@@ -168,36 +171,16 @@ export class AudioSea {
     const fine = (this.fine = c.createBuffer(1, c.sampleRate * 1.6, c.sampleRate))
     const texture = fine.getChannelData(0)
     for (let i = 0; i < texture.length; i++) texture[i] = Math.random() * 2 - 1
-    // A shared link can open before a browser grants audio playback. Retry
-    // inside a real gesture, including a touch release after a held stroke.
-    c.onstatechange = () => {
-      if (c.state !== 'running') this.resync = true
-      this.listenForInput()
-    }
   }
   setChannel(name, enabled) {
     // Adjust the whole channel, including tails queued before pausing.
     this.channels[name].gain.setTargetAtTime(enabled ? 1 : 0, this.c.currentTime, 0.008)
-  }
-  listenForInput() {
-    const waiting = this.active && ['suspended', 'interrupted'].includes(this.c.state)
-    if (!waiting) {
-      this.unlock?.abort()
-      this.unlock = null
-    } else if (!this.unlock) {
-      this.unlock = new AbortController()
-      const options = { capture: true, passive: true, signal: this.unlock.signal }
-      const resume = () => this.c.resume().catch(() => {})
-      for (const type of ['pointerdown', 'touchend', 'keydown', 'click'])
-        document.addEventListener(type, resume, options)
-    }
   }
   wake() {
     const c = this.c
     if (this.active && c.state === 'running') return
     this.resync = true
     this.active = true
-    this.listenForInput()
     if (c.state !== 'running') c.resume().catch(() => {})
     this.master.gain.cancelScheduledValues(c.currentTime)
     this.master.gain.setTargetAtTime(0.49, c.currentTime, 0.12)
@@ -205,7 +188,6 @@ export class AudioSea {
   mute(after = 0) {
     const t = this.c.currentTime
     this.active = false
-    this.listenForInput()
     this.master.gain.cancelScheduledValues(t)
     this.master.gain.setTargetAtTime(0, t + after, 0.055)
   }

@@ -1091,6 +1091,10 @@ export class Horizon {
       throughWater[key] = unis[key]
     dome.fragmentShader = common + windowCode + domeOptics + windowMain
     dome.uniforms = { ...dome.uniforms, ...throughWater }
+    for (const key of ['fabric','tube','buoy']) dome.uniforms[key] = unis[key]
+    dome.uniforms.shoulder = { value: V(0,-10,0) }
+    dome.uniforms.ankles = { value: V(0,-10,0) }
+    dome.uniforms.hips = { value: V(0,-10,0) }
     Object.assign(dome.defines, coast)
     if (world.bank) {
       dome.defines.BASIN_REFLECTION = 1
@@ -1212,6 +1216,17 @@ export class Horizon {
   }
   expose(world) {
     const surface = this.prepareLens(world)
+    this.uniforms.buoy.value = world.buoy?.visible && world.lineGroup.visible ? 1 : 0
+    if (this.uniforms.buoy.value && world.camera.position.y > -3 && !this.dry) {
+      // Update both sides of the waterline, including on a submerged
+      // replay seek that never visited the above-water render pass.
+      const { shoulder, ankles, hips } = world.sea.top.material.uniforms
+      const athlete = world.player
+      hips.value.copy(athlete.root.position)
+      athlete.head.getWorldPosition(shoulder.value).lerp(athlete.root.position,.31)
+      athlete.legs[0].end.getWorldPosition(ankles.value)
+      ankles.value.lerp(athlete.legs[1].end.getWorldPosition(this.elbow),.5)
+    }
     this.shelf?.render(world, this.dry, surface && this.uniforms.unproject.value)
     return surface
   }
@@ -1290,7 +1305,6 @@ export class Horizon {
       actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
     const escort = world.safety || world.rival
     if (escort) u.escort.value.set(escort.root.position.x, escort.root.position.z)
-    u.buoy.value = world.buoy && world.lineGroup.visible ? 1 : 0
     u.bodyNear.value = nearby(player)
     const swim = world.dive.drift
     u.swimTime.value = swim && swim.age - swim.lastWake < 2.16 ? swim.age : 0

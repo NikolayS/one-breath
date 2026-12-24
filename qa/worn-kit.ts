@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict'
 import { DoubleSide, Group, Matrix4, MeshBasicMaterial, Raycaster, Ray } from 'three'
 import { Dive, events } from '../src/engine.ts'
+import { Bifin } from '../src/diver.ts'
+import { gear } from '../src/equipment.ts'
 import { demo, timeline } from '../src/film.ts'
 import { pocket } from '../src/monofin.ts'
 import { V } from '../src/ocean.ts'
@@ -66,6 +68,50 @@ for (const [code, variant] of [['CWT', 0], ['DYN', 5], ['DYN', 8], ['CWTB'], ['D
   assert.equal(position.array, bare)
 }
 console.log('Fin pockets ·', samples, 'forefoot samples through start, kick, turn and surfacing')
+
+// The ankle can follow the shin even while the blade separates from
+// its pocket. Cast through the real boot along the bonded sole, then
+// measure the centre strip between its rails throughout each reversal.
+{
+  const actor = cameraScene(0).player
+  const leg = actor.legs[0]
+  const shell = leg.boot.children[0].clone()
+  shell.material = mat
+  shell.updateMatrixWorld(true)
+  const probes = [.13, .18, .215, .236].map(y => {
+    ray.set(V(0, y, -.15), V(0, 0, 1))
+    const hits = ray.intersectObject(shell, false)
+    return { y, bottom: hits[0].point.z, top: hits.at(-1).point.z }
+  })
+  const sea = { mat: () => mat }
+  let gap = 0, slip = 0, checks = 0
+  for (const item of gear.filter(item => item.s === 0)) {
+    const kit = { bifinVariant: Number(item.id.split('-')[1]), finModel: item.model }
+    const blade = new Bifin({ kit, sea, finTrim: mat }, new Group())
+    const pos = blade.geo.attributes.position
+    const at = (y: number) => {
+      for (let j = 8; j + 17 < pos.count; j += 17) {
+        if (pos.getY(j + 17) < y) continue
+        const t = (y - pos.getY(j)) / (pos.getY(j + 17) - pos.getY(j))
+        return pos.getZ(j) + t * (pos.getZ(j + 17) - pos.getZ(j))
+      }
+      throw Error('Missing bifin sole ' + item.id)
+    }
+    blade.flex(0, 0, 0)
+    const rest = probes.map(p => at(p.y))
+    for (let i = 0; i < 48; i++) {
+      blade.flex(i * Math.PI / 12, i < 24 ? 1.1 : .2, i < 24 ? 0 : 1)
+      probes.forEach(({ y, bottom, top }, j) => {
+        const z = at(y)
+        gap = Math.max(gap, bottom - z, z - top)
+        slip = Math.max(slip, Math.abs(z - rest[j]))
+        checks++
+      })
+    }
+  }
+  console.log('Bifin bond', checks, 'samples · separation and slip (mm)', 1000 * gap, 1000 * slip)
+  assert(gap < .001 && slip < .0002, 'Blade detached from the boot')
+}
 
 // Check the top of the collar against both moving shoulders. The padding
 // can touch the suit, but the visible crown must remain above its surface.

@@ -75,8 +75,14 @@ export function cleanLog(v: unknown) {
   if (coast && marks) optional.coast = { ...coast, marks }
   const race = numbers(l.race, ['time', 'diff', 'bonus'])
   if (race) optional.race = { ...race, name: text(record(l.race).name) }
-  const legs = record(l.legs), ms = numeric(legs?.ms, 3), spent = numeric(legs?.spent, 3)
-  if (ms && spent) optional.legs = { ms, spent }
+  // A pool dive has a split for each length, and null where the wait at a
+  // wall is unknown. Any other dive has three: down, at the plate and up.
+  const legs = record(l.legs), pool = !!events[l.code].pool
+  const parts = pool ? Math.ceil(l.target as number / 50) : 3
+  const ms = numeric(legs?.ms), spent = numeric(legs?.spent), wait = list(legs?.wait)
+  if (ms?.length === parts && spent?.length === parts &&
+    (!pool || (wait.length === parts && wait.every(x => x === null || finite(x)))))
+    optional.legs = pool ? { ms, spent, wait } : { ms, spent }
   const stowed = record(record(l.kit)?.stowed)
   if (optional.kit && gear.some(g => g.id === stowed?.id))
     (optional.kit as Loose).stowed = { ...numbers(stowed), id: stowed.id }

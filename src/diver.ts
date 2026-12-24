@@ -49,7 +49,7 @@ export class Bifin {
   declare model: number
   declare length: number
   declare cut: Float32Array
-  declare stiffness: number
+  private readonly profile = new Float32Array(33 * 4)
   declare rail: number
   declare object: T.Mesh
   declare stripes: T.Mesh[]
@@ -77,7 +77,17 @@ export class Bifin {
         )
       }
     }
-    this.stiffness = body.kit.flex || 0
+    // The first 15 cm lie along the rigid sole. Delay and load grow
+    // along the free span. Store the sine and cosine coefficients
+    // once per cut so seeking a replay needs no simulation history.
+    const response = .71 - .016 * this.model - .126 * (body.kit.flex || 0)
+    for (let j = 0; j <= 32; j++) {
+      const along = (j - .5) * this.length / 32
+      const u = Math.max(0, (along - .15) / (this.length - .15))
+      const gain = response * u * (1.76 - .76 * u)
+      this.profile.set([.30 - .392 * smooth(u / .37),
+        gain * cos(1.58 * u), gain * sin(1.58 * u), .48 * u], 4 * j)
+    }
     const color = cut?.[3] ?? [0x0b2539, 0x151f2b, 0x171522, 0x9dbac7, 0x0c2342, 0x192427, 0x305163, 0x15141e][this.model]
     this.rail = body.kit.livery ? 0.015 : 0.005
     this.object = mesh(foot, this.geo, body.sea.mat(color, 0.8, 0.067, 1))
@@ -96,20 +106,20 @@ export class Bifin {
     const { position, normal } = this.geo.attributes
     const left = this.stripes[0].geometry.attributes,
       right = this.stripes[1].geometry.attributes
-    const L = this.length
-    let y = 0.084,
-      z = -0.019
+    // Integrate the tangent along the blade. Each station keeps
+    // its distance from the next even on the first hard upstroke.
+    const ds = this.length / 32
+    const a = force * sin(phase), b = force * cos(phase)
+    let y = .106, z = .006
     for (let j = 0; j <= 32; j++) {
-      const t = j / 32
-      const bend =
-        0.11 -
-        0.21 * t +
-        force * (0.24 + (0.61 - 0.016 * this.model - 0.126 * this.stiffness) * t) * sin(phase - 2.28 * t) +
-        turn * t * 0.48
-      const c = cos(bend),
-        s = sin(bend)
-      y += (L / 32) * c
-      z += (L / 32) * s
+      const r = j * 4
+      const bend = this.profile[r] + a * this.profile[r+1] -
+        b * this.profile[r+2] + turn * this.profile[r+3]
+      const c = cos(bend), s = sin(bend)
+      if (j) {
+        y += ds * c
+        z += ds * s
+      }
       for (let col = 0; col <= 16; col++) {
         const v = j * 17 + col,
           k = 4 * v
@@ -122,8 +132,9 @@ export class Bifin {
         normal.setXYZ(v, -this.cut[k + 3], -s, c)
         if (col === 0 || col === 16) {
           const rail = col ? right : left
-          rail.position.setXYZ(2 * j, x, py, pz - 0.001)
-          rail.position.setXYZ(2 * j + 1, x + (col ? this.rail : -this.rail), py, pz + 0.001)
+          // A raised water rail follows the local normal as the tip bends.
+          rail.position.setXYZ(2 * j, x, py, pz)
+          rail.position.setXYZ(2 * j + 1, x + (col ? this.rail : -this.rail), py - .006 * s, pz + .006 * c)
           rail.normal.setXYZ(2 * j, 0, -s, c)
           rail.normal.setXYZ(2 * j + 1, 0, -s, c)
         }
@@ -269,6 +280,7 @@ interface PoseTargets {
   lineHold?: number
   arrival?: number
   tab?: T.Vector3
+  tabAt?: number
   handle?: { center: T.Vector3, axis: T.Vector3, load: number, returning: boolean }
   turnGrip?: T.Vector3
   brace?: T.Vector3
@@ -294,15 +306,16 @@ function basePose(d, cycle: number, time: number) {
   const elapsed = d.t - d.turnAt
   // The palm catches first, the shoulders curl over it, and only then
   // do the heels gather. Both the cable and the rig use the same clock.
-  const unload = Math.max(0, elapsed - .71)
+  const unload = Math.max(0, elapsed - .69)
   const reverse = early && !d.sled ? {
     rotation: smooth((elapsed - .105) / 1.51),
     withdraw: smooth(elapsed / .26),
-    hand: smooth((elapsed - .045) / .41) * (1 - smooth(unload / .41)),
+    hand: smooth((elapsed - .045) / .41) * (1 - smooth(unload / .44)),
     unload,
     curl: smooth((elapsed - .03) / .54) * (1 - smooth((elapsed - .68) / .64)),
     heels: smooth((elapsed - .28) / .61) * (1 - smooth((elapsed - .94) / .59)),
     clear: smooth((elapsed - .24) / .76) * (1 - smooth((elapsed - 1.04) / .8)),
+    trail: smooth((elapsed - .83) / .68) * (1 - smooth((elapsed - 1.56) / .54)),
   } : null
   const since = d.surfaceTime + (d.presentation || 0)
   const up = d.up || early || (surface && !d.pool),

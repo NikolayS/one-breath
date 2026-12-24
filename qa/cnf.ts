@@ -121,6 +121,53 @@ assert(samples > 30 && maskGap > 26 && span > 140, 'Arm covers the mask or fores
 // arrival of the scooter should have no effect on stroke width.
 const deep = ascentDemo({ code: 'CNF', site: 1, target: 80, system: 'AIDA' })
 const reel = timeline(deep)
+// Project both shins and the moving line at the knee's own depth.
+// A wide kick in world space can still look like a single leg on a phone.
+function silhouette(film: typeof log, site: number, target: number) {
+  const view = cameraScene(0, film.kit)
+  const camera = view.camera
+  const clip = timeline(film)
+  const dive = view.dive = new Dive({ code: 'CNF', site: sites[site], target, perks: film.kit })
+  const pivot = film.film.find(row => row[9] > 0)[9] / 100
+  view.w = view.host.clientWidth = 390
+  view.h = view.host.clientHeight = 764
+  camera.aspect = view.w / view.h
+  camera.updateProjectionMatrix()
+  const half = V(view.w / 2, view.h / 2, 0)
+  let calf = Infinity, clearance = Infinity, toeGap = Infinity, frames = 0
+  for (let i = 45; i <= 175; i++) {
+    const elapsed = i / 50
+    clip.sample(dive, pivot + elapsed)
+    const phase = dive.cycle % 1
+    const opening = elapsed < 1.43
+    if (!opening && (elapsed < 1.55 || phase <= .52 || phase >= .71)) continue
+    view.time = pivot + elapsed - clip.start
+    view.render(0)
+    camera.updateMatrixWorld()
+    const { root, legs } = view.player
+    for (const leg of legs) {
+      const knee = root.localToWorld(leg.b.clone())
+      const ankle = root.localToWorld(leg.c.clone()).project(camera).multiply(half)
+      if (opening) calf = Math.min(calf, knee.project(camera).multiply(half).distanceTo(ankle))
+      else {
+        const toe = root.localToWorld(leg.toes.to.clone())
+        const gap = point => {
+          const rope = view.diveLine.sample(-point.y, V()).add(view.lineGroup.position)
+          return Math.abs(point.project(camera).x - rope.project(camera).x) * half.x
+        }
+        clearance = Math.min(clearance, gap(knee))
+        toeGap = Math.min(toeGap, gap(toe))
+      }
+    }
+    if (!opening) frames++
+  }
+  console.log('CNF projected calf length and gaps to the line in pixels', { site, calf, clearance, toeGap, frames })
+  assert(frames > 10 && Number.isFinite(calf), 'Missed kick samples')
+  assert(calf > 15 && clearance > 24 && toeGap > 8, 'Phone view hides a shin or crosses the kick with the rope')
+}
+silhouette(log, 2, 25)
+silhouette(deep, 1, 80)
+
 const shot = cameraScene(0, deep.kit)
 const diver = shot.dive = new Dive({ code: 'CNF', site: sites[1], target: 80, perks: deep.kit })
 const { arms: hands, legs: feet } = shot.player

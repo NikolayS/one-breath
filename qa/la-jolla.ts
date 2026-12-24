@@ -14,6 +14,11 @@ import { coastalView } from '../src/pacific.ts'
 import { plankton, releaseTree } from '../src/scene.ts'
 import { ShelfLight } from '../src/shelf-light.ts'
 import { fitLanyard } from '../src/hardware.ts'
+import { cameraScene } from './camera-scene.ts'
+import { Dive } from '../src/engine.ts'
+import { ascentDemo, timeline } from '../src/film.ts'
+import { ascentYaw } from '../src/broadcast.ts'
+import { shoreAnimals } from '../src/wildlife.ts'
 
 // Sample the actual lighting inputs in both directions without a wildlife
 // callback. Replays can jump directly between the plate and the surface.
@@ -505,6 +510,57 @@ function shores(w) {
       assert(Math.hypot(p.x, p.z + 0.49) > 1.5)
     }
   }
+}
+
+// Replay the same dives as the phone viewer. Measure the projected body
+// from snout to tail fork, excluding the header and transport controls.
+// This checks framing only. Actual sightings depend on haze and occlusion.
+function shelfPass(target: number, code: string, view: number) {
+  const log = ascentDemo({ site: 31, target, code, system: 'AIDA' })
+  const film = timeline(log)
+  const world = cameraScene(view, log.kit)
+  const { camera } = world
+  const d = world.dive = new Dive({ code, site: sites[31], target, perks: log.kit, breath: log.breath })
+  world.scene = new T.Scene()
+  const material = new T.ShaderMaterial()
+  world.sea.mat = () => material
+  world.shadows = [V(), V(), V(), V()]
+  world.sandHeading = [new T.Vector2(), new T.Vector2()]
+  world.animalPass = shoreAnimals(world)
+  const sharks = world.scene.getObjectsByProperty('name', 'Leopard shark')
+  world.distance = view === 0 ? 1.01 : 1
+  world.w = world.host.clientWidth = 390
+  world.h = world.host.clientHeight = 764
+  camera.aspect = world.w / world.h
+  camera.updateProjectionMatrix()
+  const turn = log.film.find(row => row[9] > 0)[9] / 100
+  let run = 0, longest = 0
+  // A first-person diver sees the bottom earlier than a side camera does.
+  for (let i = -90; i <= 0; i++) {
+    const time = turn + i / 15
+    film.sample(d, time)
+    world.time = time - film.start
+    world.yaw = view === 0 && d.finnedDepth ? ascentYaw(d, film.finish - time, camera.aspect) : 0
+    world.render(0)
+    camera.updateMatrixWorld()
+    const framed = sharks.some((shark: T.Object3D) => {
+      if (!shark.visible) return false
+      const ends = [V(.94, .01, 0), V(-1.04, 0, 0)].map(p => shark.localToWorld(p).project(camera))
+      if (!ends.every(p => Math.abs(p.z) < 1 && Math.abs(p.x) < .98 && p.y < .72 && p.y > -.57)) return false
+      const [a, b] = ends
+      return Math.hypot((a.x - b.x) * world.w, (a.y - b.y) * world.h) / 2 > 53
+    })
+    run = framed ? run + 1 : 0
+    longest = Math.max(longest, run)
+  }
+  releaseTree(world.scene)
+  assert(longest >= 12, `${target} m ${code} view ${view} framed a shark for only ${longest} samples`)
+  return longest
+}
+
+for (const view of [0, 2]) {
+  const runs = [10, 15].flatMap(target => ['CWT', 'CWTB', 'FIM', 'CNF'].map(code => shelfPass(target, code, view)))
+  console.log('PASS ·', view ? 'first person' : 'orbit', 'shark in frame, consecutive 15 Hz samples', runs.join(', '))
 }
 
 for (const low of [true, false]) {

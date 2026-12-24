@@ -165,6 +165,71 @@ vec3 openRay(vec3 ray){
 
 export const windowMain = `
 varying vec3 P;
+uniform float buoy;
+uniform vec2 tube;
+uniform vec3 fabric,shoulder,ankles,hips;
+float silhouette(vec3 ray,vec3 a,vec3 b,float radius) {
+  // Closest point along the reflected body segment in the plane
+  // perpendicular to the viewer's ray.
+  vec3 span=b-a;
+  vec3 normal=span-dot(span,ray)*ray;
+  float u=clamp(-dot(a,normal)/max(.0001,dot(normal,normal)),0.,1.);
+  vec3 c=a+u*span;
+  float along=clamp(dot(c,ray),0.,3.);
+  vec3 gap=c-along*ray;
+  float r=radius*(1.-.32*u);
+  return (1.-smoothstep(.34,1.06,dot(gap,gap)/(r*r)))*(1.-smoothstep(.69,2.16,along));
+}
+
+// Total internal reflection near the line. Trace a rippled sightline
+// against the tube and two tapered sections of neoprene. This needs no
+// extra colour pass or subdivisions of the distant water surface.
+vec3 buoyImage(vec3 p,vec3 ray,vec3 water) {
+  vec2 delta=p.xz+vec2(0.,.49);
+  float dist=length(delta);
+  if(dist>4.1 || ray.y>.72 || ray.y<.008)return water;
+  vec2 grain=texture2D(windField,p.xz*.38+t*vec2(-.05,.081)).gb-.5;
+  vec2 roll=texture2D(windField,p.xz*1.13+t*vec2(.045,-.18)).ga-.5;
+  vec2 axis=normalize(ray.xz+.093*(grain+roll));
+  float slope=ray.y/length(ray.xz)+dot(axis,grain*.57+roll*.32);
+  float off=abs(dot(delta,vec2(axis.y,-axis.x)));
+  // Nearest point on the centre ring along the reflected ray.
+  float chord=sqrt(max(0.,tube.x*tube.x-off*off));
+  float along=dot(delta,axis);
+  float hit=max(0.,-along-chord);
+  if (dist<tube.x)hit=max(0.,chord-along);
+  float radius=length(delta+hit*axis);
+  float h=abs(hit*slope-.018);
+  float gap=length(vec2(radius-tube.x,h));
+  float weight=1.-smoothstep(tube.y-.018,tube.y+.026,gap);
+  weight*=1.-smoothstep(.91,4.1,dist);
+  weight*=1.-smoothstep(.43,.72,ray.y);
+  weight*=smoothstep(.008,.045,ray.y)*(1.-smoothstep(3.,7.,-cameraPosition.y));
+  float fade=exp(-.07*length(p-cameraPosition));
+  vec3 cover=fabric*vec3(.78,.74,.66)+tint*.11;
+  // Only the training float has four bands around the cover.
+  if(tube.x>.44){
+    float width=tube.x+tube.y;
+    float face=sqrt(max(0.,width*width-off*off));
+    vec2 band=delta+axis*max(0.,-along-face);
+    band+=vec2(.008,-.006)*sin(t*.84)+.13*grain+.04*roll;
+    float strap=1.-smoothstep(.014,.037,min(abs(band.x),abs(band.y)));
+    cover*=1.-.83*strap;
+  }
+  float broken=clamp(.72+1.1*grain.x+.82*roll.y,.1,1.);
+  vec3 echo=mix(water,cover*(1.-.67*dusk),weight*fade*broken);
+  if(cameraPosition.y>-3.){
+    vec2 scatter=axis+(grain-roll)*.072;
+    vec3 path=normalize(vec3(scatter.x,-slope,scatter.y));
+    float contact=max(silhouette(path,shoulder-p,hips-p,.213),
+                      silhouette(path,hips-p,ankles-p,.164));
+    contact*=smoothstep(.045,.13,-cameraPosition.y)*(1.-smoothstep(1.3,3.,-cameraPosition.y));
+    contact*=smoothstep(.009,.062,ray.y)*(1.-smoothstep(.39,.68,ray.y));
+    vec3 neoprene=mix(tint,vec3(.18,.37,.49),.72)*max(0.,.8+grain.y*2.4+roll.y*1.5);
+    return mix(echo,neoprene*(1.-.84*dusk),contact*fade*broken);
+  }
+  return echo;
+}
 void main(){
   vec3 path=P-cameraPosition;
   vec3 ray=normalize(path);
@@ -173,5 +238,7 @@ void main(){
   // rays can straddle infinity and select the coarsest backdrop mip.
   // Let the background sphere supply the same water with stable UVs.
   if(ray.y<=.025 && dot(path,path)>225.)discard;
-  gl_FragColor=vec4(windowView(P,ray,length(path),underwater(ray)),1.);
+  vec3 color=windowView(P,ray,length(path),underwater(ray));
+  if(buoy>.5 && cameraPosition.y>-7.)color=buoyImage(P,ray,color);
+  gl_FragColor=vec4(color,1.);
 }`

@@ -41,6 +41,7 @@ suite([
   'excursion',
   'rope-clearance',
   'play-focus',
+  'audio-playback',
   'deep',
   'vitals',
   'weather',

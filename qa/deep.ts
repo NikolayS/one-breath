@@ -33,9 +33,61 @@ for (let i = 0; i < 5; i++) {
   manual.equalize()
 }
 assert.equal(manual.canFill, false, 'Empty taps must not unlock the charge')
+const disciplines = ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'SKA', 'NLT']
+// Reaching the prompt should leave enough game time to read it and
+// respond. The charge is never granted by automatic equalization.
+let responses = 0
+for (const code of disciplines) for (const assist of [false, true]) {
+  const site = sites[0]
+  const target = range(code, site.limit)[1]
+  for (const [hz, lungs, delay] of [[30, 5.4, 0], [90, 6.2, 1.25], [120, 7, 1.25]]) {
+    const s = new Dive({ code, site, target, assist,
+      training: { ...eliteProfile(code), lungs }, perks: loadout(fresh(), events[code], site).perks })
+    const control = strokeControl(s)
+    let prompt: number | undefined
+    s.start()
+    for (let i = 0; i < hz * 260 && !s.finished && s.phase !== 'plate'; i++) {
+      if (s.fillDue) {
+        prompt ??= s.t
+        if (s.t - prompt >= delay) {
+          assert(s.chargeFill())
+          assert.equal(s.fillCue, null)
+        }
+      }
+      if (!assist && s.ears > .71) s.equalize()
+      if (control) control.tick(s, 1 / hz, s.phase === 'down')
+      else s.tick(1 / hz, s.phase === 'down')
+      if (s.eqLocked) break
+    }
+    assert(s.phase === 'plate' && s.fillTime >= prompt + delay && s.mouthfill > 0, code + ' ' + hz)
+    responses++
+  }
+}
+console.log('PASS ·', responses, 'maximum lines with immediate and delayed mouthfill inputs')
+const novice = new Dive({ code: 'CWT', target: 40, site: sites[2], training: fresh().training, assist: true })
+for (const site of sites) {
+  for (const lungs of [5.4, 6.2, 7]) {
+    const d = new Dive({ code: 'CWT', target: 40, site, training: { ...eliteProfile('CWT'), lungs } })
+    assert(Math.abs(d.pressureAt(d.fillLockDepth) - d.eqLimit) < .00001)
+  }
+}
+novice.start()
+for (let i = 0; i < steps * 30 && !novice.finished && !novice.lowDescentReserve; i++) novice.tick(dt, true)
+assert(novice.lowDescentReserve && novice.fillDue && novice.energy > 30)
+novice.turn()
+assert(!novice.lowDescentReserve)
+const waiting = dive('CWT', 40, true, 2)
+const sequence = new Set<string>()
+for (let i = 0; i < steps * 60 && !waiting.eqLocked; i++) {
+  if (waiting.fillCue) sequence.add(waiting.fillCue)
+  assert.equal(waiting.fillPercent, 0)
+  waiting.tick(dt, true)
+}
+assert.deepEqual([...sequence], ['early', 'ready', 'closing'])
+assert(waiting.eqLocked && !waiting.fillCue && !waiting.chargeFill())
+
 // Use an experienced avatar and the live stroke controller so a beginner's
 // reserve cannot hide an EQ bypass. Never send the mouthfill command.
-const disciplines = ['CWT', 'CWTB', 'FIM', 'CNF', 'VWT', 'SKA', 'NLT']
 let skipped = 0
 for (const code of disciplines) for (const assist of [false, true]) {
   for (const [hz, lungs] of [[30, 5.4], [90, 6.2], [120, 7]] as const) {

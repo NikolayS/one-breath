@@ -61,13 +61,16 @@ let limbGap = Infinity, plateGap = Infinity, handRadius = Infinity, depthError =
 let cnfPlate = Infinity, cnfLine = Infinity, cnfSupport = Infinity
 let maxTuck = 0
 let holds = 0, gripError = 0, wristBend = 0, knuckleGap = 0
+const takingHand = names.flatMap((name, i) => /^Right(Hand|ForeArm)/.test(name) ? [i] : [])
+const pads = new Float32Array(takingHand.length * 3)
+let transfers = 0, peakOverlap = 0, widestGap = 0, maxPinch = 0
 for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
   const d = (scene.dive = new Dive({ site: sites[1], code, target }))
   const log = demo(code, 1, target, {}, 'AIDA', undefined, 0, target === 90 ? 10 : 0)
   const movie = timeline(log)
   const start = log.film.find((row) => row[6] === 1)[0] / 1000
   const turn = log.film.find((row) => row[6] === 2)[0] / 1000
-  const contact = V(0, -target - 0.895 + 0.055 * Math.cos(0.12), -0.263 + 0.055 * Math.sin(0.12))
+  const contact = V(.012, .082, -.009).applyAxisAngle(V(1, 0, 0), .12).add(V(0, -target - .895, -.263))
   let rotation, last, hand
   for (let i = target === 90 ? -630 : -96; i <= 130; i++) {
     const t = turn + i / 60
@@ -134,6 +137,29 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
     assert.equal(scene.tag.visible, !d.tag)
     if (returnTag.visible) {
       const q = returnTag.quaternion
+      if (!d.sled && i <= 60) {
+        // A well-placed knuckle can still hide a thumb penetrating the card.
+        // Probe the bowed face in tag space through a second of the transfer.
+        const inv = q.clone().invert()
+        skin(suit, takingHand, pads)
+        let closest = Infinity, overlap = 0
+        for (let j = 0; j < pads.length; j += 3) {
+          const { x, y, z } = point.fromArray(pads, j).sub(returnTag.position).applyQuaternion(inv)
+          const dx = Math.max(0, Math.abs(x) - .034), dy = Math.max(0, Math.abs(y) - .069)
+          const dz = Math.abs(z - .005 * (x / .07) ** 2) - .00275
+          if (!dx && !dy && dz < 0) overlap++
+          closest = Math.min(closest, Math.hypot(dx, dy, Math.max(0, dz)))
+        }
+        peakOverlap = Math.max(peakOverlap, overlap)
+        widestGap = Math.max(widestGap, closest)
+        if (i <= 9) {
+          const local = v => v.clone().sub(returnTag.position).applyQuaternion(inv)
+          const thumb = local(arm.fingers[0][2].to), index = local(arm.fingers[1][2].pos)
+          assert(thumb.z > .003 && index.z < -.003, 'Tag slipped out of the pinch')
+          maxPinch = Math.max(maxPinch, thumb.distanceTo(index))
+        }
+        transfers++
+      }
       if (rotation && (rotation.angleTo(q) * 180) / Math.PI > spin) {
         spin = (rotation.angleTo(q) * 180) / Math.PI
         stamp = code + ' ' + i
@@ -149,6 +175,10 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
   assert(scene.tag.visible && !returnTag.visible, 'Seeking back must restore the plate tag')
 }
 console.log('CNF pivot', { cnfPlate, cnfLine, cnfSupport })
+console.log({ transfers, peakOverlap, widestGap, maxPinch })
+assert.equal(transfers, 7 * 4 * 61, 'Missing handoff samples')
+assert(peakOverlap < 15 && widestGap < .008, 'Tag cuts through the hand or floats away')
+assert(maxPinch < .032, 'Fingers lost their hold during the lift')
 assert(cnfPlate > .02 && Number.isFinite(cnfPlate), 'CNF tag arm crossed the disc')
 assert(cnfLine > .015 && Number.isFinite(cnfLine), 'CNF forearm crossed the cable')
 assert(cnfSupport > .010 && cnfSupport < .013, 'CNF support hand missed or crossed the cable')

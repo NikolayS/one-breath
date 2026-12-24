@@ -262,6 +262,30 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
       probe.ray.origin.y = -depth
       assert(probe.intersectObject(wall).length > 0, 'Landward wall stops in the plate shot')
     }
+    // A vertical cut showed in the orbit at 12 m. From the line, both
+    // edges of the landward mesh must be buried in the seaward reef.
+    // Check every submerged row of each of the two mesh resolutions.
+    if (low || quality === 'High') {
+      const rim = bay.scene.getObjectByName('Refracting rim')
+      const grid = wall.geometry as T.PlaneGeometry
+      const width = grid.parameters.widthSegments
+      const pos = grid.attributes.position
+      const p = new T.Vector3()
+      let count = 0, cover = Infinity
+      for (const col of [0, width]) for (let i = col; i < pos.count; i += width + 1) {
+        p.fromBufferAttribute(pos, i)
+        if (p.y > -archRimDepth || p.y < -100) continue
+        probe.ray.origin.set(0, p.y, 0)
+        const distance = p.setY(0).length()
+        probe.ray.direction.copy(p.normalize())
+        const [hit] = probe.intersectObjects([reef, rim], false)
+        assert(hit, 'Missing Dahab reef at '+probe.ray.origin.y)
+        cover = Math.min(cover, distance - hit.distance)
+        count++
+      }
+      assert(count > 200 && cover > 1, quality+' Dahab wall edge cover '+cover+' m')
+      console.log(quality, 'Dahab wall edges', count, 'minimum cover', cover.toFixed(2), 'm')
+    }
     skyline.dispose()
   } finally {
     T.TextureLoader.prototype.load = loader

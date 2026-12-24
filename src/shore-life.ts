@@ -63,10 +63,16 @@ export function sandDollars(w, floor, line = false) {
     const [cx, cz] = patches[i % patches.length]
     const a = 2.399963 * i
     const r = Math.sqrt(i / field.count)
-    const x = cx + (line ? 1.07 : 1.31) * r * cos(a) + 0.09 * rng()
-    const z = cz + (line ? .45 : .55) * r * sin(a) + 0.14 * rng()
-    const size = 0.027 + rng() * 0.024
-    p.position.set(x, -floor(x, z) + size * 0.27, z)
+    let x = cx + (line ? 1.07 : 1.31) * r * cos(a) + 0.09 * rng()
+    let z = cz + (line ? .45 : .55) * r * sin(a) + 0.14 * rng()
+    if (line) {
+      // Collect along curved drift lines. Leave a few scattered outliers.
+      x += .16 * sin(5 * x + cz)
+      z += .14 * sin(4 * x + cx) + .09 * cos(7 * z + cx)
+    }
+    const size = line ? .016 + rng() * .031 : .027 + rng() * .024
+    const exposure = line ? .07 + .21 * cos(3 * x + z) : .27
+    p.position.set(x, -floor(x, z) + size * exposure, z)
     p.scale.set(size, size, size * 0.92)
     p.rotation.set((line ? .44 + .92 * rng() : .87 + .47 * rng()), .29 + .32*rng(), rng()*.29-.14, 'YXZ')
     p.updateMatrix()

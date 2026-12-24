@@ -80,25 +80,29 @@ export class DeepSafety {
     const alongside = departure * swimming
     const track = departure * smooth(y / 5.1)
     const escort = track * returning
-    const x = mix(-1.54, 1.65, track) + .056*Math.sin(t*.8) - (d.finnedDepth ? .27 : .36) * escort
+    // Slide clear of the near swimmer as the no-fins diver banks in.
+    const watchX = -1.54 + (d.code === 'CNF' ? 1.04 * smooth(d.t / 2.4) * (1 - rise) : 0)
+    const x = mix(watchX, 1.65, track) + .056*Math.sin(t*.8) - (d.finnedDepth ? .27 : .36) * escort
     const z = -2.94 + track * 1.24 - .49 * Math.sin(Math.PI * track) + .078*Math.cos(t*.61) + .32 * escort
     const water = displacement(d.site,x,z,t)
     this.diver.suit.uniforms.waterY.value = water
     const bob = water + .016*Math.sin(1.46*t)
-    root.position.set(x, -y + mix(-.49 + bob, 0, swimming), z)
+    // Follow the start through the mask while the snorkel still breaks the surface.
+    const watch = smooth((progress - .27) / 1.12) * (1 - swimming) * (1 - rise)
+    root.position.set(x, -y + mix(-.49 + bob, 0, swimming) - .21 * watch, z)
     const descending = 1 - smooth((progress - 34) / 12)
     const angle = departure * (1 - rise) * descending
     const hold = 1 - returning
     const tow = smooth((y - .5) / 2.2) * (descending * hold + returning)
     // Trim toward the line, letting the fins and hips trail the tow bar.
     const bank=returning*swimming*(.069+.054*Math.sin(.86*t))
-    root.rotation.set(.045 + angle * 2.62 + .36 * swimming * hold + .07 * returning * swimming + bank,
+    root.rotation.set(.045 + .54 * watch + angle * 2.62 + .36 * swimming * hold + .07 * returning * swimming + bank,
       .48 - 1.54 * alongside + .45 * escort + .077 * Math.sin(.83*t), -.068 * Math.cos(t)+.57*bank, 'YXZ')
     this.diver.animate({
       scooter: true, tow, time: t + 3.2, cycle: t*.55 + .09*Math.sin(t*1.2),
       power: .17 - .09 * tow, balance: 1 - swimming, up: true,
       pose: 1 - swimming, glance: -.2 * alongside - .36 * escort + .12*Math.sin(.82*t),
-      tuckHead: (.28 * hold + .14 * returning) * swimming, breath: .22 * (1 - swimming) * Math.sin(t*1.5),
+      tuckHead: .43 * watch + (.28 * hold + .14 * returning) * swimming, breath: .22 * (1 - swimming) * Math.sin(t*1.5),
     })
     const {handle, prop} = this.unit
     const left = this.diver.arms[0].fingers[2][1].pos

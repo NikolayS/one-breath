@@ -3,7 +3,7 @@ import { Group, Mesh, Vector3, MeshBasicMaterial, ShaderMaterial } from 'three'
 import { Sea } from '../src/ocean.ts'
 import { Athlete, strokePose } from '../src/diver.ts'
 import { events, Dive } from '../src/engine.ts'
-import { skin } from './skin.ts'
+import { jointRoll, skin } from './skin.ts'
 const mat = new MeshBasicMaterial(),
   sea = { mat: () => mat },
   a = new Athlete(new Group(), sea)
@@ -15,9 +15,18 @@ const { joints } = a.suit.mesh.geometry.attributes
 const pads = ['LeftHandThumb3','LeftHandIndex3'].map(name =>
   Array.from({length:joints.count},(_,i)=>i).filter(i=>a.suit.list[joints.getX(i)].name===name))
 const point = new Vector3()
-let contacts = 0, minPad = Infinity, maxPad = -Infinity
+let contacts = 0, minPad = Infinity, maxPad = -Infinity, maxRoll = 0
 function padContact() {
   const hand = a.arms[1]
+  // A closed circle alone can hide a twisted fingertip. Measure the
+  // component of each bend around the long axis of the finger.
+  const chain = hand.fingers[1]
+  for (let k=1; k<chain.length; k++) {
+    const bone = chain[k]
+    const roll = jointRoll(bone, chain[k-1])
+    maxRoll = Math.max(maxRoll, roll)
+    assert(roll < Math.PI/36, 'Excess roll in the OK signal at ' + bone.name)
+  }
   const q = hand.lo.q.clone().multiply(hand.bind.clone().invert())
   const axis = new Vector3(-.34,1,-.05).normalize().applyQuaternion(q)
   const [thumb,index] = pads.map((ids,i)=>{
@@ -79,8 +88,30 @@ for (const [code, e] of Object.entries(events)) {
 }
 console.log(count, 'poses across surface transitions, max limb speed', peak.toFixed(3))
 console.log(contacts, 'signals, projected pad overlap in mm', minPad*1000, maxPad*1000)
+console.log('Peak index joint roll in degrees', (maxRoll*180/Math.PI).toFixed(3))
 assert(contacts>200)
 assert(peak < 7)
+
+// Check both hands on the shared bind mesh. The back of each tip
+// should have a nail bed, with no matching patch on the finger pad.
+{
+  const { portraitUV, detail, normal } = a.suit.mesh.geometry.attributes
+  const nails = new Map<string, Vector3>()
+  for (let i=0; i<joints.count; i++) {
+    if (detail.getZ(i) < .5 || Math.max(Math.abs(portraitUV.getX(i)),Math.abs(portraitUV.getY(i))) >= 1) continue
+    const name = a.suit.list[joints.getX(i)].name
+    assert.match(name, /Hand(Thumb|Index|Middle|Ring|Pinky)3$/)
+    const n = point.fromBufferAttribute(normal,i)
+    if (name.startsWith('Right')) n.x *= -1
+    n.applyQuaternion(a.arms[1].bind)
+    nails.set(name, (nails.get(name) ?? new Vector3()).add(n))
+  }
+  assert.equal(nails.size,10)
+  for (const [name,n] of nails) {
+    n.normalize()
+    assert((name.includes('Thumb') ? n.x : n.z) > .6, name + ' has a reversed nail')
+  }
+}
 
 // Use the production material path so a dropped dial flag or an
 // accidental second draw can't pass unnoticed behind the CPU stand-in.

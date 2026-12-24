@@ -115,6 +115,14 @@ const { cost } = cleanLog(json({ ...good, cost: { ...good.cost, delay: true, atP
 assert(!('delay' in cost) && !('atPlate' in cost))
 assert.equal(cleanLog({ ...good, target: 1e300 }), null)
 assert(!('film' in cleanLog({ ...good, film: good.film.map(r => r.map(() => 1e300)) })))
+// Splits outlive the film, so they must come back for each pool length.
+const swim = base.logs.find(l => l.code === 'DYN')
+const splits = { ms: [30000, 32000, 9000], spent: [200, 230, 80], wait: [null, 400, null] }
+const lap = legs => cleanLog(json({ ...swim, target: 110, film: undefined, legs }))
+assert.deepEqual(legTimes(lap(splits)), splits)
+for (const bad of [{ ...splits, wait: undefined }, { ...splits, wait: [null, evil, 1] }, { ...splits, ms: [1, 2] },
+  { ...splits, spent: [1, 2, 3, 4] }]) assert(!('legs' in lap(bad)))
+assert.deepEqual(cleanLog(json({ ...good, legs: splits })).legs, { ms: splits.ms, spent: splits.spent })
 // The first films had 11 columns. See legacyTurn in playback.ts.
 const early = { ...good, film: good.film.map(r => r.slice(0, 11)) }
 assert.deepEqual(cleanLog(json(early)).film, early.film)

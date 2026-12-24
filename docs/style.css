@@ -583,6 +583,35 @@ input[type='checkbox'] {
   width: 22px;
   height: 22px;
 }
+#game .diveHead button.icon.audioWaiting {
+  color: #251e13;
+  border-color: #fff0bf;
+  background: #ffdc89;
+  border-radius: 24px;
+  font-size: 13px;
+  line-height: 1.05;
+  gap: 6px;
+  padding: 0 13px;
+  width: auto;
+}
+@media (max-width: 760px) {
+  #game .diveHead button.icon.audioWaiting {
+    font-size: 11px;
+    padding: 0;
+    min-width: 58px;
+    white-space: normal;
+    border-radius: 11px;
+  }
+  #game .audioWaiting span { width: 48px }
+  #game .audioWaiting svg { display: none }
+  #hud .diveHead:has(.audioWaiting) strong { font-size: 13px }
+  #hud .audioWaiting { position: relative }
+  #hud .audioWaiting::before {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+}
 .audioMix {
   border-radius: 14px;
   border: 1px solid var(--border);
@@ -1842,6 +1871,12 @@ button.diveMoment:hover { border-color: var(--aqua); }
 .splitRow b::before { content:''; height:15px; border-left:3px solid #68a7f6; border-radius:2px }
 .splitRow:nth-child(5) b::before { border-color:#ffda82 }
 .splitRow:nth-child(6) b::before { border-color:var(--aqua) }
+.lengths .legStrip i:nth-child(odd) { background: #68a7f6 }
+.lengths .legStrip i:nth-child(even) { background: var(--aqua) }
+.lengths .splitRow:nth-child(even) b::before { border-color: #68a7f6 }
+.lengths .splitRow:nth-child(odd) b::before { border-color: var(--aqua) }
+.lengths .splitRow b { white-space: nowrap }
+.lengths .splitRow { font-size: 13px }
 .legCard .splitKey { color:#adcbd9; font-size:12px; min-height:24px }
 .legCard em { font-style:normal; color:#ffda82 }
 .legCard small { display:block; margin-top:9px }
@@ -1851,6 +1886,8 @@ button.diveMoment:hover { border-color: var(--aqua); }
   .legCard .splitRow { font-size:12px }
   .splitRow svg { display:none }
   .legCard.paired .splitRow { grid-template-columns:minmax(69px,1.35fr) 1fr .74fr 1.1fr }
+  .lengths.paired .splitRow { grid-template-columns:minmax(77px,1.5fr) 1fr .74fr 1.15fr }
+  .lengths.paired .splitKey { font-size: 11px; letter-spacing: 0 }
 }
 .graph {
   background: #01162370;
@@ -2276,6 +2313,8 @@ button.diveMoment:hover { border-color: var(--aqua); }
 .scrub {
   pointer-events: all;
 }
+.film .chip { -webkit-tap-highlight-color: transparent }
+.film .chip:active { background: #297787 }
 .film .label {
   margin-bottom: 5px;
 }
@@ -4876,6 +4915,7 @@ header nav [data-do="shop"].active:after { content:none }
 /* The mouthfill charge takes the glide meter's place during a deep descent. */
 #mouthfill {
   position:absolute;
+  transition: box-shadow .14s, transform .16s;
   left:var(--g);
   bottom:calc(22% - 57px);
   width:clamp(170px,16vw,300px);
@@ -4889,9 +4929,26 @@ header nav [data-do="shop"].active:after { content:none }
   color:#ddf9ff;
 }
 #hud #mouthfill.available {
-  border-color:#6cf2dd;
-  background:#045257ef;
-  color:#caffe9;
+  border-color:#95ffef;
+  background:#65eddb;
+  color:#031f2c;
+}
+#hud #mouthfill.closing {
+  border-color:#ffe7a6;
+  background:#ffda80;
+  box-shadow:0 0 14px #ffcb5e42;
+}
+#hud.turnWarning #thrust {
+  background: #082539da;
+  color: #cef6f2;
+  box-shadow: none;
+}
+#hud.turnWarning #turn {
+  color: #281b02;
+  border-color: #fff0bc;
+  background: #ffda80;
+  box-shadow: 0 0 15px #ffcb5e42;
+  transition: transform .16s;
 }
 #hud #mouthfill.low { border-color: #ffcf69; color: #ffda87; }
 #mouthfill.low #fillBar {background: #ffcf69}
@@ -5307,6 +5364,7 @@ header nav [data-do="shop"].active:after { content:none }
 }
 @media (max-width: 600px) and (orientation: portrait) {
   #vitals { top: max(calc(2.5vh + 45px), calc(env(safe-area-inset-top) + 45px)); }
+  #hud.drifting #vitals { margin-top: 18px }
   #hud:not(.ready, .count, .protocol) #vitals {
     top: 12%;
     gap: 5px;

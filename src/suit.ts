@@ -229,9 +229,28 @@ void main(){
     float foldShade=.26+.29*(1.-smoothstep(.013,.044,abs(u)));
     flesh*=1.-inner*(pad*crease+heel)*foldShade;
     flesh+=inner*pad*vec3(.054,.018,.021)*(.45+.55*sin(95.*u+.8));
+    // A narrow free edge above the pink bed, recessed at the cuticle.
+    // Fade it before the nail shrinks to the size of a single pixel.
+    if(fabric.b>0. && footprint<.006){
+      vec2 bed=faceUV;
+      vec2 d=abs(bed)-vec2(.46,.50+.08*bed.y);
+      float edgeDist=length(max(d,0.))-.50;
+      float aa=clamp(footprint*90.,.054,.51);
+      float back=fabric.b*(1.-smoothstep(.0022,.006,footprint));
+      float nail=back*(1.-smoothstep(-aa,aa,edgeDist));
+      float fold=1.-smoothstep(.01,.12+aa,abs(edgeDist-.048));
+      float ridge=bed.y+3.32+.12*bed.x*bed.x;
+      float crease=1.-smoothstep(0.,.12+aa,abs(abs(ridge)-.14));
+      flesh*=1.-.11*back*crease;
+      float tip=smoothstep(.76-aa,.87+aa,bed.y+.21*bed.x*bed.x);
+      flesh*=1.-.14*back*fold;
+      flesh+=nail*(vec3(.054,.061,.057)+vec3(.109,.129,.118)*tip);
+    }
   }
   float eye=0.;
   float coveredLid=0.;
+  float mouthShadow=0.;
+  float lidFilm=0.;
   float catchLight=0.;
   vec3 globe=vec3(0.);
   if(aperture>0.){
@@ -252,8 +271,15 @@ void main(){
     float line=y-.6698+corners+.00026*sin(local.x*130.)+.00045*(1.-smoothstep(.00001,.005,x));
     float cavity=.00028+.0044*mouth*slit;
     float inside=edge(line,cavity)*slit;
-    float lowerLip=edge(line+cavity+.0014,.00063)*slit;
-    flesh+=vec3(.12,.068,.063)*lowerLip*(.5+.5*sin(390.*local.x));
+    mouthShadow=inside;
+    // Feather the wet lip into the corners and break the reflection
+    // over the fine vertical ridges of the lower lip.
+    float vermilion=(1.-smoothstep(.001,.006,abs(line+cavity+.002)))*slit;
+    float ridge=mix(.5,noise(vec2(local.x*790.,y*123.)),skinDetail);
+    flesh*=1.+vec3(.032,-.012,-.014)*vermilion*(.46+ridge);
+    flesh*=1.-.12*slit*(1.-smoothstep(.001,.005,abs(line+cavity+.009)));
+    float lowerLip=edge(line+cavity+.0016,.00055)*slit;
+    flesh+=vec3(.104,.082,.078)*lowerLip*(.25+ridge);
     float innerLip=inside*(1.-smoothstep(.0001,.0014,abs(line+cavity)));
     flesh=mix(flesh,vec3(.119,.044,.046)+innerLip*vec3(.139,.051,.045),inside);
     // Keep the incisors recessed under the upper lip and let the
@@ -292,8 +318,8 @@ void main(){
       float above=eyeY-top,below=bottom-eyeY;
       float socket=ex*ex*.69+eyeY*eyeY*mix(7460.,5300.,smoothstep(-.003,.005,eyeY));
       float orbit=1.-smoothstep(.58,1.49,socket);
-      float rim=1.-smoothstep(.91,1.055,abs(ex));
-      float aa=clamp(.51*fwidth(eyeY),.00028,.0016);
+      float rim=1.-smoothstep(.80,1.025,abs(ex));
+      float aa=clamp(.68*fwidth(eyeY),.00043,.0017);
       eye=rim*(1.-smoothstep(-aa,aa,max(above,below)))*
         smoothstep(.00001,.00096,top-bottom);
       coveredLid=orbit*(1.-eye);
@@ -316,22 +342,24 @@ void main(){
       lidN=mat3(modelMatrix)*(lidN+2.*cross(headQ.xyz,cross(headQ.xyz,lidN)+headQ.w*lidN));
       n=normalize(mix(n,normalize(lidN),1.-smoothstep(.91,1.48,socket)));
       flesh=mix(flesh,skinTone,orbit);
-      float lashes=(1.-smoothstep(.00031,.00129+.00063*lid+aa*.59,abs(above-.00034)))*
+      float lashes=(1.-smoothstep(.0004,.00156+.00074*lid+aa*.59,abs(above-.00047)))*
         rim*smoothstep(-1.,-.64,u);
       float crease=(1.-smoothstep(.0001,.00075+aa*.4,abs(fold)))*rim;
-      flesh*=1.-(.61+.13*lid+.084*u)*lashes-.11*crease;
+      float roots=.91+.18*(noise(vec2(x*1290.,above*330.))-.5)*skinDetail;
+      flesh*=1.-(.64+.11*lid+.05*u)*lashes*roots-.13*crease;
       // Curl the lower lid out over the tear film. The narrow reflection
       // follows the wet edge and vanishes behind the upper lid on a blink.
-      float waterline=(1.-smoothstep(.00004,.00042+aa*.48,abs(below-.00024)))*lid*(1.-blink);
+      float waterline=(1.-smoothstep(.00012,.00062+aa*.51,abs(below-.00044)))*lid*(1.-blink);
       float lowerShade=(1.-smoothstep(.00006,.00184+aa*.44,abs(below-.00059)))*rim;
       flesh*=1.-vec3(.09,.16,.17)*lowerShade*(1.-blink);
-      flesh+=vec3(.19,.17,.16)*waterline*(.64+.36*cos(14.*u+.56*signX));
+      lidFilm=waterline*(.53+.27*cos(10.*u+.36*signX)+.33*roots);
+      flesh+=vec3(.16,.13,.13)*lidFilm;
       float trough=below-.0022-.0024*lid-.0012*u;
       flesh*=1.-.085*(1.-smoothstep(.00017,.0023,abs(trough)))*lid;
       float aim=(.00021+.00355*expression.y)*signX;
       vec2 iris=vec2(x-.03026-aim,y-.73712+.00293*focus.x);
       float radius=length(iris);
-      vec3 sclera=mix(vec3(.622,.602,.565),vec3(.44,.254,.221),smoothstep(.43,.99,abs(ex)));
+      vec3 sclera=mix(vec3(.657,.623,.593),vec3(.49,.262,.228),smoothstep(.37,.98,abs(ex)));
       float fibre=hash(floor(normalize(iris+vec2(.000001))*91.))-.5;
       vec3 brown=vec3(.287,.157,.08)*(.98+.48*fibre-.13*smoothstep(.002,.0049,radius));
       brown=mix(vec3(.042,.031,.03),brown,smoothstep(.00162,.00226,radius)*(1.-smoothstep(.00421,.00557,radius)));
@@ -341,8 +369,8 @@ void main(){
       vec3 sun=normalize(vec3(-.55,.78,.53));
       float light=smoothstep(-.00011,.0045,-above);
       float cornerShade=smoothstep(.54,1.,abs(ex));
-      globe*=(.64+.48*max(dot(cornea,sun),0.))*(.34+.66*light)*(1.-.27*cornerShade);
-      globe*=.88+.12*smoothstep(.0,.00131,-below);
+      globe*=(.75+.36*max(dot(cornea,sun),0.))*(.44+.56*light)*(1.-.18*cornerShade);
+      globe*=.91+.09*smoothstep(.0,.00131,-below);
       globe=mix(globe,skinTone*vec3(.79,.58,.59),1.-smoothstep(-.97,-.72,u));
       // A broad sky reflection and one compact highlight move with
       // the lens. Occlude both under the moving lash line.
@@ -358,6 +386,14 @@ void main(){
     flesh*=1.+strain*vec3(.14,-.08,-.055)*exp(-dot(cheekUV,cheekUV));
     // The lip of the hood shades the temples, particularly away from
     // the sun. Keep a gradual transition into the rubber face seal.
+    // Damp colour under the silicone seal, concentrated over the
+    // cheekbones. Keep the eye itself clear of the soft contact mark.
+    float orbitRadius=length((vec2(x,y)-vec2(.035,.74))/vec2(.030,.026));
+    float sealTrace=1.-smoothstep(.02,.26,abs(orbitRadius-1.));
+    float press=(1.-masked)*smoothstep(.011,.03,x)*(1.-smoothstep(.725,.736,y));
+    flesh*=1.+vec3(.009,-.047,-.038)*sealTrace*press;
+    float philtrum=(1.-smoothstep(.007,.022,x))*(1.-smoothstep(.001,.010,abs(y-.687)));
+    flesh*=1.-.19*philtrum;
     float hoodShade=.35+.14*smoothstep(-.05,.062,local.x);
     flesh*=1.-hoodShade*smoothstep(.73,1.,face)-masked*.49*exp(-abs(y-.733)*41.);
   }
@@ -385,7 +421,8 @@ void main(){
   surf*=occlusion*(1.-.56*fade)*(1.-.53*dusk);
   // Soft light through the water outlines the neoprene as the athlete
   // rolls. Keep the mask, skin and stitching out of the fabric highlights.
-  if(cameraPosition.y<=0. && mirrorPass<.5){
+  if(cameraPosition.y<.065 && mirrorPass<.5){
+    vec3 throughSurface=surf;
     float sky=clamp(.58+.42*n.y,0.,1.);
     if(depth<40. && isPool<.5){
       float sunBand=sunPatch(P);
@@ -426,6 +463,19 @@ void main(){
     // Light scattered up off the upper walls fills the hands and
     // brow even when the primary light is behind the swimmer.
     surf+=skin*occlusion*transmission*vec3(.136,.203,.237)*(.53+.47*front);
+    // Daylight passes through the thin edges of the fingers. Give
+    // open palms a broader return from the bright surface window.
+    float scatter=transmission*bounce*(.31+.53*air);
+    // The fingers transmit more sunlight when backlit. Deeper down,
+    // the diffuse fill dominates as the surface light falls away.
+    float direct=1.-smoothstep(1.,14.,depth);
+    float backlight=1.-.57*direct*(1.-smoothstep(0.,.72,-nl));
+    surf+=hand*scatter*backlight*(vec3(.52,.29,.245)*(.49+.51*front)+rim*(.166*sky+.187*fres));
+    surf+=foot*scatter*rim*(.13+.22*sky+.17*rolloff);
+    // The fingers wrap back towards the face. Close to the mask the
+    // underside catches a soft return through the surrounding water.
+    float palmFill=firstPerson*housing*hand*occlusion*transmission*smoothstep(9.,24.,depth);
+    surf+=palmFill*(paint*.36+rim*(.065+.095*front+.125*rolloff));
     // A broad reflection across wet rubber fades with depth. It rolls
     // off the curved shoulder and calf rather than tracing every seam.
     float sheen=pow(max(.0,1.-abs(ref.y-.54)),3.);
@@ -433,6 +483,16 @@ void main(){
       (.17*sheen+.11*(1.-front)*(.49+.51*sky));
     surf*=1.-closeArm*(kit*(.26+.13*sky)+skin*.08)*(1.-deepFill);
     surf*=mix(vec3(1.),vec3(.918,.951,.97),hand*firstPerson*housing*(1.-deepFill));
+    // Skin and dark rubber have different highlight ranges. Keep the
+    // hue as the brightest channel rolls off, preserving fine wrinkles.
+    float rubber=kit*(1.-ink)*(1.-smoothstep(.21,.52,max(paint.r,max(paint.g,paint.b))));
+    float peak=max(surf.r,max(surf.g,surf.b));
+    float onset=mix(.32,.53,hand);
+    float excess=max(.0,peak-onset);
+    float compressed=onset+excess/(1.+excess*mix(2.37,2.02,hand));
+    surf*=mix(1.,compressed/max(onset,peak),(hand*direct+rubber*air*air*.68)*(1.-firstPerson));
+    // Fade in the water column's fill light over the lens housing.
+    surf=mix(throughSurface,surf,smoothstep(-.065,.14,-cameraPosition.y));
   }
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));
@@ -491,6 +551,19 @@ void main(){
     specular+=vec3(.86,.94,1.)*wetSkin*(.39+.38*weave)*(.32*glint+.09*flashSky+.12*fres);
     specular+=tint*(.15+.09*flash)*fres*underside*(1.-eye);
     warm+=vec3(.036,.012,.006)*skin*(1.-front)*(1.-key);
+    if(aperture>0.){
+      // The thin water film breaks up over pores. Wet lashes and the
+      // lower lid catch the sky even when the cheek turns into shade.
+      float film=noise(organic*417.);
+      float wetness=mix(.5,film,1.-smoothstep(.001,.004,footprint));
+      float cheek=(1.-smoothstep(.012,.033,length(vec2(x-.034,y-.708))));
+      vec3 reflected=vec3(.76,.89,1.)*(.068+.09*flashSky+.071*key);
+      specular*=1.+aperture*(wetness-.53)*1.24;
+      specular+=reflected*(lidFilm+cheek*(.10+.35*wetness)*key*aperture);
+      float nose=1.-smoothstep(.004,.019,length(vec2(x,(y-.703)*.71)));
+      specular*=1.-.42*nose*aperture;
+      specular*=1.-.91*mouthShadow;
+    }
     vec3 top=(warm+specular)*occlusion*(1.-dusk*.5);
     float line=P.y-waterY;
     top*=1.-kit*.32*(1.-smoothstep(.006,.065,abs(line)));
@@ -538,6 +611,41 @@ function skinTexture(sea) {
   return portraits.get(sea)
 }
 
+// Reuse the portrait UVs on the hands. Each nail is measured along
+// the last joint, so the nail bed bends and rolls with the fingertip.
+// The thumb's dorsal surface faces across the palm in the bind pose.
+function fingertips(uv: Float32Array, {position,joints: ids,detail}: typeof streams) {
+  const tips = joints.filter(([name]) => /^LeftHand.*3$/.test(name))
+  const frames = new Map(tips.map(([name, coords]) => {
+    const [x,y,z,u,v,w] = coords.map(n => n * .01) // mm
+    const thumb = name.includes('Thumb'), little = name.includes('Pinky')
+    const axis = V(u-x,v-y,w-z).normalize()
+    const back = thumb ? V(-.5065,.5785,.6394) : V(.7486,.663,-.0068)
+    const across = V().crossVectors(axis,back).normalize()
+    const dorsal = V().crossVectors(across,axis)
+    const length = little ? 5.2 : thumb ? 7.4 : 6.5
+    const width = little ? 4.1 : thumb ? 6.8 : 5.1
+    return [name, {tip: V(u,v,w), axis, across, dorsal, length, width}] as const
+  }))
+  const finger = joints.map(([name]) => frames.get(name.replace(/^Right/,'Left').replace(/[12]$/, '3')))
+  const p = V()
+  for (let i=0; i<ids.length; i+=4) {
+    // The unused cuff channel carries the back of each fingertip.
+    detail[i+2] = 0
+    const f = finger[ids[i]]
+    if (!f) {
+      if (detail[i+1] && !uv[i/2+1]) uv[i/2+1] = -8
+      continue
+    }
+    p.fromArray(position,3*i/4).multiplyScalar(1000)
+    p.x = Math.abs(p.x)
+    p.sub(f.tip)
+    uv[i/2] = p.dot(f.across)/f.width
+    uv[i/2+1] = (p.dot(f.axis)+f.length+2.6)/f.length
+    detail[i+2] = Math.round(255*T.MathUtils.smoothstep(p.dot(f.dorsal),-.7,2.6))
+  }
+}
+
 // Landmark measurements in metres in the unposed MakeHuman mesh. A separate
 // cheek corrective lifts both corners and firms the lower lids after speaking.
 function features(pos) {
@@ -578,6 +686,7 @@ function features(pos) {
       3 * i,
     )
   }
+  fingertips(uv, streams)
   return { uv, smile }
 }
 let expressions

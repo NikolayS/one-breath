@@ -53,6 +53,12 @@ for (const code of ['CWT', 'DYN', 'CWTB', 'DYNB', 'CNF', 'DNF']) {
         if (pt.y < low) { low = pt.y; tip = pt.z }
       }
     }
+    if (d.e.style === 'bi') {
+      // The centre of the trailing edge follows the heel even when
+      // the camera looks straight down one of the rails.
+      const p = leg.blade.geo.attributes.position
+      tip = V().fromBufferAttribute(p, p.count - 9).applyMatrix4(leg.end.matrix).z
+    }
     rows.push({
       shoulder: suit.bones.Neck.pos.z, chest: suit.bones.Spine2.pos.z, waist: suit.bones.Spine1.pos.z,
       hip: suit.bones.Hips.pos.z, knee: leg.b.z, heel: leg.c.z, tip,
@@ -83,6 +89,11 @@ for (const code of ['CWT', 'DYN', 'CWTB', 'DYNB', 'CNF', 'DNF']) {
     console.log(code, 'shoulder, wrist and tip travel (mm)', ...['shoulder','wrist','tip'].map(k => Math.round(1000*range(k))))
   } else if (d.e.style === 'bi') {
     assert(range('heel') > .4 && max('midpoint') < .04 && max('flex') < .47, code + ' flutter imbalance')
+    const lead = (peak('heel') - peak('knee') + rows.length) % rows.length
+    const lag = (peak('tip') - peak('heel') + rows.length) % rows.length
+    assert(lead > 0 && lead < .15 * rows.length, code + ' knees and heels moved as one')
+    assert(lag > .065 * rows.length && lag < .19 * rows.length, code + ' rigid or late blade recovery')
+    assert(range('tip') > range('heel') && range('tip') < .87, code + ' missing or excessive blade sweep')
     if (d.pool) assert(range('level') < .02, 'Whole body bounced with the fins')
   } else {
     assert(max('width') > .75 && max('feet') > .78 && peak('feet') > peak('width'))

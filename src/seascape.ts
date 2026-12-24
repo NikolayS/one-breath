@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { common, mesh, randGen, V, vec } from './ocean.ts'
+import { dahabAxis } from './reef-light.ts'
 
 // Water hues are viewing estimates, not vis measurements or sampled pixels.
 // Use the site's calibrated attenuation, layers and weather on top of them.
@@ -305,6 +306,9 @@ export function benthos(world) {
     point.setFromMatrixPosition(pivot)
     if(point.y > -4 || point.y < -(sparse ? 13 : marine ? 26 : 16)) continue
     if(!sparse && (point.z > 6.34 || point.z < 3.73 || point.x < -10 || point.x > 6)) continue
+    // Leave the overlap to the saddle colonies. A buried support
+    // would leave only the pale edge of the plate emerging from it.
+    if (site.id === 1 && point.x*Math.sin(dahabAxis) + point.z*Math.cos(dahabAxis) < 1.5) continue
     axis.set(-point.x,0,-point.z).normalize()
     // Intersect the actual oriented ellipsoid, starting the growth just
     // under the irregular surface so adjacent colonies never float.
@@ -325,6 +329,7 @@ export function benthos(world) {
   geometry.setIndex(tri)
   geometry.computeVertexNormals()
   const material = new T.ShaderMaterial({
+    defines: site.id === 1 ? { DAHAB_COLONY: 1 } : {},
     uniforms: sea.u, side: T.DoubleSide,
     vertexShader: `
     uniform float t;
@@ -347,6 +352,10 @@ export function benthos(world) {
       float daylight=.28+.72*exp(.052*P.y);
       float lit=.57+.66*abs(dot(n,vec3(-.36,.9,.26)))+.55*caustic(P)*exp(.1*min(P.y,0.));
       vec3 c=albedo*(.94+.31*pore)*vec3(.38+1.03*daylight,.94,1.)*lit*daylight;
+      #ifdef DAHAB_COLONY
+      // The lower faces sit in the shade of their own shelf.
+      c*=mix(.48,.97,smoothstep(-.37,.71,n.y))*(1.-.86*fade);
+      #endif
       gl_FragColor=vec4(fogMix(c*(1.-.79*dusk),P),1.);
     }`,
   })

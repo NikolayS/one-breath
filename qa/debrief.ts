@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { diveMoment } from '../src/debrief.ts'
-import { demo, timeline } from '../src/film.ts'
+import { ascentDemo, demo, timeline } from '../src/film.ts'
 import { replayLead } from '../src/engine.ts'
-import { legTimes, splitCard, splitClock } from '../src/pace.ts'
+import { legTimes, legStart, paceAt, previousDive, splitCard, splitClock, splitTime } from '../src/pace.ts'
 
 const attempt = { code: 'CWTB', card: 'white', site: 0, time: 20, mode: 'Training', target: 10,
   assist: true, system: 'AIDA', film: [[0]], kit: { suitMm: 3, finModel: 2, beltKg: 3 },
@@ -100,3 +100,53 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
   assert.equal(diveMoment([], { ...d, coast: { metres: 2.3, start: 3 } }).at, 1.75)
 }
 console.log('Dive review · four disciplines, reserve deltas, gear changes, incomplete dives and replay cues')
+
+const dynamic = (code: string, target: number, hold: number) => ({
+  ...ascentDemo({ code, target, hold, site: 4, system: 'AIDA' }), mode: 'Training', card: 'white',
+})
+for (const code of ['DYN', 'DYNB', 'DNF']) {
+  for (const distance of [25, 50, 75, 125, 200]) {
+    const swim = dynamic(code, distance, .15)
+    const frames = swim.film
+    const legs = legTimes(swim)
+    const walls = frames.filter((r, i) => r[6] === 4 && frames[i-1]?.[6] !== 4)
+    assert.equal(legs.ms.length, Math.ceil(distance / 50))
+    assert.equal(legs.wait.length, walls.length + 1)
+    assert.equal(legs.spent.reduce((a,b) => a + b), 1000 - frames.at(-1)[3])
+    assert.equal(splitTime(legs, legs.ms.length), frames.at(-1)[0] / 1000)
+    for (const [i, row] of walls.entries()) {
+      const contact = row[0] / 1000
+      assert.equal(legStart(legs, i + 1), contact - 1.5)
+      assert(Math.abs(legs.wait[i + 1] - 150) < 18)
+      assert.deepEqual(paceAt(swim, contact + .05), {depth: (i + 1) * 50, label: 'Wall'})
+    }
+    assert.deepEqual(paceAt(swim, swim.time + 1), {depth: distance, label: 'Finished'})
+    const saved = { ...swim, film: undefined, legs }
+    assert.deepEqual(legTimes(saved), legs)
+    assert.equal(previousDive([saved, swim], swim, -1, true), swim)
+    assert.doesNotMatch(splitCard([saved], saved, ''), /legReplay/)
+    assert.equal(splitCard([swim], swim, '').match(/legReplay/g).length, legs.ms.length)
+    assert.equal(legTimes({ ...swim, target: distance + 25 }), null)
+    assert.equal(legTimes({ ...swim, film: frames.slice(0,-1) }), null)
+  }
+  const fast = dynamic(code, 125, .15), slow = dynamic(code, 125, 3.35)
+  const pair = diveMoment([fast, slow], fast)
+  assert.match(pair.note, /0\.1\d s after touching the wall, compared with 3\.3\d s/)
+  assert.equal(pair.pair.label, pair.length === 1 ? '50–100 m' : '100–125 m')
+  assert.equal(pair.pair.previous.at, legStart(legTimes(slow), pair.length))
+  assert.equal(pair.pair.current.end, splitTime(legTimes(fast), pair.length + 1))
+  assert.equal(diveMoment([fast, { ...slow, kit: { ...slow.kit, neckKg: 7 } }], fast).pair, undefined)
+  assert.equal(diveMoment([fast, { ...slow, film: undefined, legs: legTimes(slow) }], fast).pair, undefined)
+  assert.equal(previousDive([{ ...slow, card: 'red' }], fast), null)
+  const same = diveMoment([fast, fast], fast)
+  assert.match(same.note, /same time and used the same reserve/)
+}
+// No stationary frame between reaching the wall and tapping Turn.
+const instant = { code: 'DYN', target: 75, entryReserve: 88, film: [
+  [39000, 4900, 120, 740, 0, 0, 3, 0],
+  [40010, 5000, 0, 730, 0, 0, 3, 1, 0, 4000, 0, 0, 0, 0, 0, 0, 0, 0, 40000],
+  [61000, 7500, 0, 660, 0, 0, 6, 1],
+] }
+assert.deepEqual(legTimes(instant), { ms: [40000, 21000], spent: [150,70], wait: [null, 0] })
+for (const code of ['STA', '2×50', '8×50']) assert.equal(legTimes({ ...instant, code }), null)
+console.log('Pool review · three disciplines, partial lengths, wall waits, replays and compressed logs')

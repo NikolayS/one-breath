@@ -2,6 +2,7 @@ import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
 import { hasCliff, sceneryView } from './visibility.ts'
 import { archView, dahabAxis, splitCliff } from './reef-light.ts'
+import { fault } from './arch.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
 import { benthos, cliffLight, geology, ledgeShadows, outcropMesh, relief } from './seascape.ts'
@@ -51,6 +52,8 @@ const gripRoll = new T.Quaternion().setFromAxisAngle(V().crossVectors(up, tubeRa
 const aroundTube = new T.Quaternion().setFromAxisAngle(up, 1.0)
 const restingFrame = aroundTube.clone().multiply(gripRoll)
 const tabTilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.12)
+// The index knuckle sits above the edge, behind the printed face.
+const tabGrip = V(.012, .082, -.009)
 const plateOffset = -0.959
 const tabHeight = plateOffset + 0.064
 const tabDepth = -0.49 + 0.227
@@ -60,18 +63,25 @@ const tabDepth = -0.49 + 0.227
 // are derived from the current pose so that a backward seek is reversible.
 function carryTag(tag, body, elapsed) {
   const arm = body.arms[0]
-  const fold = smooth((elapsed - 0.14) / 0.64)
+  const fold = smooth((elapsed - 0.28) / 0.46)
   tag.quaternion.copy(arm.mount.quaternion)
-  tag.rotateX(-0.16 + 0.075 * sin(7 * elapsed) + 0.28 * (1 - fold))
-  const wrist = V(0, -0.043, 0.043).applyQuaternion(arm.mount.quaternion).add(arm.mount.position)
+  tag.rotateX(0.14 + 0.016 * sin(7 * elapsed) + .18 * (1 - fold))
+  const wrist = V(0, -0.043, -0.04).applyQuaternion(arm.mount.quaternion).add(arm.mount.position)
   if (fold < 1) {
     const first = body.root.quaternion.clone().invert().multiply(tabTilt)
     // Complete the handoff before the rotating wrist passes the half-turn
     // where shortest-path interpolation would swap directions.
-    tag.quaternion.slerp(first, 1 - smooth(elapsed / 0.36))
-    tag.position.set(0, -0.055, 0).applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
+    tag.quaternion.slerp(first, 1 - smooth((elapsed - .15) / .30))
+    // Keep the eyelet between the pads as the tag lifts out of its slot.
+    tag.position.copy(tabGrip).negate()
+    tag.position.y -= .009 * smooth((elapsed - .23) / .18)
+    tag.position.z *= 1 - smooth((elapsed - .23) / .16)
+    tag.position.applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
     tag.position.lerp(wrist, fold)
-    tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion), 0.038 * sin(PI * fold))
+    // Let the free end clear the knuckles and settle under the lip of the strap.
+    const slide = sin(PI * smooth((elapsed - .32) / .17))
+    tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion),
+      -.006 * sin(2 * PI * fold) + .004 * slide * slide)
   } else tag.position.copy(wrist)
 }
 const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre).applyQuaternion(aroundTube)
@@ -145,7 +155,7 @@ function rig(world) {
   world.ring = carabiner(r, sea.mat(0xd5e4e7, 1, .36), orange)
   // Resolve the weave close to the wrist. The thin sheath still needs
   // some fill at depth but shouldn't glow white against the cuff.
-  world.cord = lanyard(scene, sea.mat(0xa7b7b4, .32, .47, 2))
+  world.cord = lanyard(scene, sea.mat(0xa7b7b4, .32, .47, 4))
   if (d.sled) Object.assign(world, sledRig(r, sea, d.code))
 }
 export function cliff(world) {
@@ -187,11 +197,20 @@ export function cliff(world) {
       // back wall ends in a horizontal edge right at the 68 m tag.
       const skirt = Math.max(0, -2 * y / span - 1)
       y -= (dive.target + 55 - span) * skirt * skirt
-      const theta = dahabAxis + pos.getX(i) * .113
-      // Rock lips alternate with shaded pockets around the shaft.
-      const terrace = y + .46*sin(4*theta) + .16*cos(17*theta)
-      const ledge = Math.tanh(2.6*sin(1.72*terrace)) * (.38+.21*cos(theta*8 + y*.22))
-      const radius = 20.5 + (z - 5.8)*1.41 + 3*smooth((-y-14)/44) + ledge*smooth(-y/4)
+      // Wrap both ends into the seaward reef. A cut along one
+      // bearing exposed a vertical step where the two faces overlap.
+      const offset = pos.getX(i)
+      const flank = smooth((abs(offset) - 12) / 3)
+      const flare = .036 * sin(y * .54 + offset) + .024 * sin(y * 1.13 + .84)
+      const theta = dahabAxis + offset * .113 + Math.sign(offset) * flank * (.079 + flare)
+      // The landward face fractures on the same scales as the arch.
+      // Distort the beds before cutting them so no ledge runs in a ring.
+      const fold = fault(.32 * offset + y * .053, .3 * y - .12 * offset)
+      const level = y + .88 * fold + .37 * sin(offset * .8 - .19 * y)
+      const lip = fault(.53 * offset - .11 * y, .74 * level)
+      const ledge = .62 * Math.tanh(3.7 * lip) + .49 * fold
+      const radius = 20.5 + (z - 5.8) * 1.41 + 3 * smooth((-y - 14) / 44)
+        + ledge * smooth(-y / 4) + 2.15 * flank * flank
       x = radius * sin(theta)
       z = radius * cos(theta)
     } else if (dive.site.id === 2) {
@@ -634,6 +653,11 @@ export class DiveScene {
     const atTurn = d.t - d.turnAt,
       u = reverse?.rotation ?? (up ? smooth(atTurn / 1.68) : 0)
     const turn = pose.turn
+    // Carry the no-fins swimmer diagonally off the buoy. Settle alongside
+    // the line after the first few kicks, sooner on short announcements.
+    const cnfEntry = d.code === 'CNF' && !d.drift
+      ? smooth((d.target - d.d - 2) / 5) * (1 - smooth((d.d - 7.4) / 3.6)) : 0
+    const lineApproach = cnfEntry * (pose.duck?.exit ?? 1) * (up ? 1 - smooth(atTurn / .48) : 1) * (1 - pose.reach)
     const rest = ready && !pool ? smooth(d.rest || 0) * (d.phase === 'count' ? smooth((d.count - 1.31) / 1.66) : 1) : 0
     pose.rest = rest
     const { prone, tube, grasp } = snorkelPose(d)
@@ -729,8 +753,10 @@ export class DiveScene {
       // pass outside that bow so the line clears a simultaneous pinch.
       const drawPhase = (d.filmPhase ?? d.cycle) % .5
       const outsideBow = d.e.style === 'pull' && !d.drift
-        ? d.drive * smooth((drawPhase - .072) / .082) * (1 - smooth((drawPhase - .18) / .109)) : 0
-      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + (.055 - .063 * outsideBow) * closeToLine : 0)
+        ? d.drive * smooth((drawPhase - .016) / .085) * (1 - smooth((drawPhase - .18) / .096)) : 0
+      // Save a little reach for the first, shorter pull off the plate.
+      const room = up && d.tag ? .063 + .036 * smooth((atTurn - 1.9) / 1.2) : .099
+      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + (.055 - room * outsideBow) * closeToLine : 0)
       // Clear the edge of the plate with the ankle and its line when
       // slipping back between pulls. Ease in again as the hand reaches.
       const ankleClearance = up && d.tag && d.e.lanyard === 'ankle'
@@ -814,10 +840,18 @@ export class DiveScene {
         root.position.z -= .34 * exit * smooth((d.d - 1.3) / 1.4) * (1 - smooth((d.d - 3.8) / 1.4))
       }
       let heading = .012 * air - .19 * settle - hips
-      if (up && d.tag && d.code === 'CNF') {
-        // Swing the hips around the supporting hand so the returning
-        // forearm clears the line as the legs open for the first kick.
-        root.position.x += .21 * smooth((atTurn - .65) / .57) * (1 - smooth((atTurn - 1.4) / .58))
+      root.position.x += .5 * lineApproach
+      heading -= .54 * lineApproach
+      if (up && d.code === 'CNF' && !d.drift) {
+        // Pivot around the supporting hand, then swim up the outside
+        // of the line. Rejoin the buoy gradually in the final metres.
+        const pivot = d.tag ? .21 * smooth((atTurn - .65) / .57) : 0
+        const release = smooth((atTurn - 1.17) / .93)
+        const clear = release * smooth((d.d - 3) / 5) * (1 - outside)
+        root.position.x += pivot * (1 - release) + .22 * clear
+        root.position.z -= .21 * clear
+        // Turn the chest back toward the line to keep it in view.
+        heading -= .23 * clear
       }
       if (immersionRoll) {
         // Roll the chest onto the left hand and let the hips travel
@@ -851,7 +885,10 @@ export class DiveScene {
       // outboard before it passes the line, even on an early reversal.
       const bank = d.e.style === 'mono' && up
         ? .073 * smooth(atTurn / .27) * (1 - smooth((atTurn - .31) / .55)) : 0
-      root.rotation.set(mix(tilt, -.036, rising), heading, bank + .024 * sin(t * .76) * (1 - align) + .08 * settle)
+      // The shoulders lead the hips toward the rope as the feet submerge.
+      const leadIn = cnfEntry
+        ? .19 * smooth((d.t - 1.12) / .82) * (1 - smooth((d.t - 2.05) / .86)) * (1 - u) : 0
+      root.rotation.set(mix(tilt, -.036, rising), heading, bank + leadIn + .024 * sin(t * .76) * (1 - align) + .08 * settle)
       // Rest diagonally behind the grip. The elbow can then hang in
       // front of the ribs, rather than pointing straight out to the side.
       // Keep the planted wrist independent of the torso drifting in the swell.
@@ -920,9 +957,10 @@ export class DiveScene {
       const contact = V(0, -d.d + tabHeight, tabDepth)
       // Lift the tag clear of the disc before the hips have started up.
       // The hand then leaves this target as the shoulder rolls through.
-      if (pose.pivotPalm) contact.y += .35 * smooth((atTurn - .22) / .16)
+      if (pose.pivotPalm) contact.y += .35 * smooth((atTurn - .08) / .46)
       else if (up && d.tag && d.code === 'CNF') contact.y += .09 * smooth((atTurn - .145) / .145)
-      contact.add(V(0, 0.055, 0).applyQuaternion(tabTilt))
+      contact.add(tabGrip.clone().applyQuaternion(tabTilt))
+      pose.tabAt = up && d.tag ? atTurn : 0
       pose.tab = root.worldToLocal(contact)
       if (!d.sled && !pose.brace) {
         // The line passes through the curled fingers. Register a station
@@ -1065,7 +1103,11 @@ export class DiveScene {
           this.diveLine.sample(station, l.position)
           // Put the flag on the side of the rope, clear of the mask
           // on the close return lane in free immersion and no fins.
-          const angle = d.finnedDepth ? 1.69 : d.sled ? 3.04 : 3.34
+          // Pressure ahead of the descending swimmer folds the
+          // marker away from the mask, then it streams back out.
+          const wash = d.code === 'FIM' ? smooth((5.9 - Math.abs(station - depth)) / 4.2) *
+            (1 - u) * smooth((d.target - station - 1.4) / 2) : 0
+          const angle = d.finnedDepth ? 1.69 : d.sled ? 3.04 : 3.34 - 1.29 * wash
           const drift = this.state.motion ? .047 * sin(.93 * t + station) : 0
           l.rotation.set((d.finnedDepth ? -.11 : .174) + drift, angle + drift, 0, 'YXZ')
         }
@@ -1114,10 +1156,24 @@ export class DiveScene {
         // Wait just outside the reaching arm. Close the last gap from
         // below while the swimmer's hand passes over the tube.
         const handoff = released * smooth((2.5 - depth) / 1.48)
+        // Swim diagonally in, then round the turn with one compact
+        // scull. Let the fins catch up before the next driving beat.
+        const tracking = released * smooth((depth - 2.8) / 2.2)
+        const drop = (1 - coming) * 8
+        const incoming = mix(drop, Math.max(0, depth - .65), leaving)
+        const approach = tracking * smooth((incoming - .27) / 2.62)
+        const turnScull = tracking * smooth((incoming - .08) / .84) * (1 - smooth((incoming - 1.13) / 1.4))
+        // Clear the approaching hand without closing the gap above
+        // the long pulling arm in free immersion.
+        const hauling = d.code === 'FIM'
+        const lineRoom = d.finnedDepth ? .49 * approach + .32 * turnScull + .226 * team
+          : hauling ? .18 * (approach + turnScull) : 0
+        const pullClearance = hauling && !this.deepSafety ? .345 * tracking * smooth((depth - 7) / 4) : 0
         const side = -.92 + (d.finnedDepth ? .11 : .05) * team - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room -
-          .43 * handoff * smooth(depth / 1.16)
+          .43 * handoff * smooth(depth / 1.16) - lineRoom + .042 * tracking * sin(sweep * .53)
         const fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
-          -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room + (d.finnedDepth ? -.27 : .19) * team
+          -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room +
+          (d.finnedDepth ? -.27 : .19) * team + .05 * approach - .07 * turnScull + pullClearance
         const localSwell = pacificSwell(d.site, side, fore, t)
         const floatY = -.486 + localSwell + .019 * sin(t * 1.9)
         if (s.suit) s.suit.uniforms.waterY.value = localSwell
@@ -1127,7 +1183,12 @@ export class DiveScene {
         const facing = (dx * sin(yaw) + dz * cos(yaw)) / focus
         const follow = (dx * cos(yaw) - dz * sin(yaw)) / focus * smooth((facing + .63) / 1.2)
         const check = ready ? smooth((sin(t * .73 + .46 * sin(.36 * t) - 2.8) - .54) / .42) : 0
-        s.root.position.set(side, mix(-depth + .15 + (1 - coming) * 8, floatY, tread) - .076 * watch, fore)
+        // Keep eye contact through changes of pace. A swimmer who
+        // glides slowly gets a shorter flutter and a small overrun.
+        const speed = smooth((-d.v - .19) / 1.07)
+        const stroke = t * .46 + (up ? .23 * (d.best - depth) : 0) + .053 * sin(1.11 * t)
+        const coast = tracking * coming * (.19 - .28 * speed + .058 * sin(sweep * .73))
+        s.root.position.set(side, mix(-depth + .15 + drop + coast, floatY, tread) - .076 * watch, fore)
         // Watch the swimmer through the last metre before lifting the
         // mask into the air. Rise together on the same local swell.
         const alongside = released * smooth((2.65 - depth) / 1.5) * (1 - smooth((.7 - depth) / .61))
@@ -1144,19 +1205,25 @@ export class DiveScene {
         const bank = attend * smooth((depth-2.5)/2.4) * (.19 - .116 * team + .052*sin(sweep-.4))
         // Give the leaning head room outside the line in the tracking view.
         s.root.position.x -= .81*bank
-        s.root.rotation.set(pitch * (1 - attend) + .78 * lookDown + bank,
-          yaw + .56 * follow * attend, .04 - .45*bank + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
+        const angle = .77 * approach + .22 * turnScull
+        const roll = tracking * (.081 * sin(sweep - .91) + .066 * sin(stroke * 2 * PI - .42))
+        s.root.rotation.set(pitch * (1 - attend) + .78 * lookDown + bank + angle,
+          yaw + .56 * follow * attend + roll,
+          .04 - .45 * bank - .25 * turnScull + watch * (.15 + .047 * sin(t * 1.08)) + .051 * standing * sin(sweep + .28), 'YXZ')
         s.animate({
-          // Independent escort cadence. Ease off the kick while the
-          // diver is still below the float and turn to watch the finish.
-          cycle: t * .68 + .064 * sin(1.11 * t) + .034 * sin(.55 * t),
-          power: (.64 + .115 * sin(t * 1.17 - .46)) * (1 - tread) + .16 * watch,
+          cycle: stroke,
+          power: (.42 + .37 * speed + .11 * sin(t * 1.17 - .46)) * (1 - tread) * (1 - .58 * turnScull) + .16 * watch,
+          escortTurn: turnScull,
+          escortGlide: tracking * coming * (1 - turnScull) * (1 - .58 * speed),
+          // Correct for the actual mask position after the torso rolls.
+          focus: attend ? s.root.worldToLocal(body.head.localToWorld(V(0, .09, .1))) : undefined,
+          attention: attend,
           watch,
           time: t + 0.7,
           up: true,
           glance: mix(standing * (mix(1.04 * follow, -.18, check) + .039 * sin(1.32 * t)) +
             (1 - tread) * .36 * follow, .62 * follow, attend),
-          tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)) + .28 * lookDown - .76*bank,
+          tuckHead: standing * (.25 * check + .035 * sin(1.16 * t)) + .28 * lookDown - .76 * bank - angle,
           balance: standing,
           acknowledge: pose.finish?.acknowledged ?? 0,
           pose: up ? Math.max(tread, smooth(1 - depth / 3.2)) : tread,
@@ -1168,6 +1235,10 @@ export class DiveScene {
       aspect = this.w / this.h
     const target = root.position.clone()
     let deckAngle = 0
+    // As the plate comes into sight, lift the orbit above the sand flat.
+    // Leave the canyon, diver's eyes and broadcast camera on their own paths.
+    const shelf = this.state.view === 0 && !d.drift && !this.followFin && !d.sled && d.site.id === 31 && d.target <= 15
+      ? smooth((d.d - d.target + 6.2) / 5.8) * smooth((d.d - 1.7) / 4) : 0
     const airing = this.state.view === 3 && !this.followFin && !d.drift
     const deck = this.state.view === 3 && d.drift && !first && d.drift.away < 1
     const path = !pool && (this.drone || airing) ? pilot(d, this.chamber, this.state.motion, t) : null
@@ -1233,11 +1304,49 @@ export class DiveScene {
           if (!pool) {
             // Bifins travel to one side of the rope. The hood light
             // pose already turns the head partway toward it.
-            const offset = d.e.style === 'bi' ? (d.sled ? u : 1) : 0
-            cam.rotateY((.10 - .88 * offset + .42 * (pose.lineSight || 0)) * relaxed)
+            // The monofin swimmer unwinds to approach the buoy outside
+            // the rope. Carry that change of bearing with the eyes.
+            const offset = d.e.style === 'bi' ? (d.sled ? u : 1) :
+              d.code === 'CWT' && up ? u * (1 - smooth((d.d - 4.6) / 4.1)) : 0
+            if (d.e.style !== 'pull') cam.rotateY((.10 - .88 * offset + .42 * (pose.lineSight || 0)) * relaxed)
           }
           cam.rotateX(-.064 * relaxed)
+          if (d.e.style === 'pull') {
+            // Lead the next hand with the eyes. Following the rope itself
+            // would snap the camera every time a loaded grip springs back.
+            const settle = reverse ? 1 - reverse.withdraw + smooth((atTurn - 1.4) / .7) : 1
+            const track = relaxed * smooth((d.d - 2) / 1.5) * settle
+            const work = track * d.drive * (1 - pose.freefall)
+            const stroke = 2 * PI * ((d.filmPhase ?? d.cycle) - .12)
+            const line = this.diveLine.sample(-cam.position.y, V()).add(this.lineGroup.position)
+            const eye = line.sub(cam.position).applyQuaternion(cam.quaternion.clone().invert())
+            const drift = Math.atan2(eye.x, Math.max(.17, -eye.z))
+            // As the pinching hand rises, sight past it through the
+            // other lens. Let the eyes lead the grip back into view.
+            const pinch = .115 * pose.eq * (pose.pinchSide || 1)
+            cam.rotateY(-.235 * cos(stroke) * work - (.32 * drift + pinch) * track)
+            cam.rotateX(.26 * work)
+          }
         }
+      }
+      // After taking a tag, follow the supporting hand through the pivot.
+      // Keep this in body space so the eyes can move independently of the
+      // hood light and a replay seek has no previous frame to depend on.
+      if (up && d.tag && (d.finnedDepth || d.code === 'CNF' || d.code === 'FIM') && atTurn < 4.35) {
+        const follow = smooth(atTurn / .75) * (1 - smooth((atTurn - 1.95) / 2.4))
+        const eyes = root.quaternion.clone().multiply(eyesForward)
+        // The free immersion swimmer rolls onto the grip. With fins or
+        // bare feet the head passes farther to the side of the cable.
+        const grip = d.code === 'FIM' ? -.25 : d.code === 'CNF' ? -.74 : -.67
+        const line = this.lineGroup.position.clone()
+        line.y = cam.position.y
+        line.sub(cam.position).applyQuaternion(root.quaternion.clone().invert())
+        const bearing = clamp(.86 * Math.atan2(line.x, Math.max(.32, line.z)), -.92, .32)
+        const yaw = mix(grip, bearing, smooth((atTurn - 1.13) / 1.02))
+        // Look ahead to the next catch as the stopper passes the face.
+        const pitch = mix(-.69, d.code === 'FIM' ? .98 : .60, smooth((atTurn - 1.26) / 1.2))
+        eyes.multiply(new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')))
+        cam.quaternion.slerp(eyes, follow)
       }
       // Preserve peripheral vision as the hands come up, especially
       // with the narrow horizontal field on phones held upright.
@@ -1289,6 +1398,15 @@ export class DiveScene {
         // Match the moving head at the end of the fold, including its roll.
         cam.quaternion.slerp(swim, pool ? 1 - air : smooth((depart - 1.34) / 0.6))
       }
+      // Follow the line with the eyes as the chest settles at an angle.
+      if (lineApproach && !surface) cam.rotateY(-(.14 + .30 * relaxed) * lineApproach)
+      if (!pool && !d.drift && !surface && depart > .17 && depart < 2.6) {
+        // Glance from the wrist tether to the marked dive line as the hood
+        // submerges. Ease back toward the hands as the arms straighten.
+        const check = (1 - rising) * smooth((depart - .17) / .56) * (1 - smooth((depart - .64) / 1.96))
+        cam.rotateY((-.405 + .155 * smooth((depart - .71) / .46)) * check)
+        cam.rotateX(-.24 * check * (1 - smooth((depart - .67) / .66)))
+      }
       // Keep the lens at the eyes. Turn relative to the swimmer, even
       // during an inverted descent, without steering the body or torch.
       if (!d.drift && (air < 1 || surface) && (this.yaw || this.pitch)) {
@@ -1321,8 +1439,8 @@ export class DiveScene {
       // kick. Look past the hip so both heels clear the silhouette.
       const noFins = d.code === 'CNF'
       // Start level with the tag so the hood doesn't hide the hand.
-      // Arc behind the hip in time to see the opening whip kick.
-      const showTag = noFins && !chase ? 1 - (up ? smooth((atTurn - .32) / 1.34) : 0) : 0
+      // Look across both shins before the opening whip kick.
+      const showTag = noFins && !chase ? 1 - (up ? smooth((atTurn - .12) / 1.09) : 0) : 0
       // From behind a VWT diver the hood hides both the tag and the
       // ballast. Show their separation until the swimmer rolls clear.
       const sideSled = d.sled && this.state.view === 0
@@ -1330,22 +1448,32 @@ export class DiveScene {
       // In the deep opening, sight along the arch with enough offset
       // for the monofin and cable to read as two separate silhouettes.
       const arch = d.site.id === 1 ? smooth((depth - 37) / 15) : 0
+      // Hold the side of the plate until the knees fold, then look
+      // across both blades before the first full flutter kick.
       const bifinExit = d.code === 'CWTB' && up && d.tag
-        ? smooth((atTurn - .23) / 1.55) * smooth((d.target - 15) / 25) : 0
-      const plateAngle = noFins ? .79 - .47 * showTag
-        : acrossLine ? mix(mix(-.42, PI / 2 - dahabAxis + .14, arch), .38, bifinExit)
+        ? smooth((atTurn - .49) / 1.65) * smooth((d.target - 6) / 14) : 0
+      const plateAngle = noFins ? .84 - .52 * showTag
+        : d.code === 'CWTB' ? mix(-.76, .66, bifinExit)
+        : acrossLine ? mix(-.42, PI / 2 - dahabAxis + .14, arch)
         : d.code === 'FIM' ? mix(.1, -.51, arch) : .1
       // Look across the blade's sweep. Looking along it projects the wing
       // over the rope even when they are well separated in world space.
       const alongLine = profile && up ? smooth((atTurn - .43 + .21 * arch) / 2.04) : 0
-      const diveBearing = mix(mix(-.54, Math.min(plateAngle, -.24), reveal), .54, alongLine)
+      // Near the tag, see the broad face of the blade against the open water.
+      // Swing towards a profile as the swimmer gains speed so the outside
+      // rail clears the line even on the widest kick.
+      const climbBearing = .36 + .16 * smooth((atTurn - 1.74) / 3.26)
+      const diveBearing = mix(mix(-.405, Math.min(plateAngle, -.24) - .24 + .28 * shelf, reveal), climbBearing, alongLine)
       // Look just past the loaded line on ascent. The tag arm would
       // otherwise disappear behind the torso in the first glide.
       const immersion = !pool && d.code === 'FIM' && this.state.view === 0
         ? smooth((d.d - 1.7) / 2.6) * (1 - approach) : 0
+      // Look across the kick from outside the two safety divers. If the
+      // swimmer reverses, give the camera longer than the arms to unwind.
+      const entryView = cnfEntry * smooth((d.t - 1.02) / 1.74) * (up ? 1 - smooth(atTurn / 1.3) : 1)
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
-        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile - (up ? .145 : .27) * immersion,
+        : mix((pool ? .32 : noFins ? .91 + .74 * entryView : .59 - .25 * (1 - slipped)) + .25 * approach - profile - mix(.27, .145, u) * immersion,
           plateAngle, reveal) + autoArc - .68 * sideSled
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
@@ -1360,21 +1488,32 @@ export class DiveScene {
         ? smooth((atTurn - 1.35) / 2) * smooth((escortDepth(d.best) + 6 - depth) / 5) : 0
       // Keep the gap between the open hand and line legible during FIM glides.
       const framingIn = d.code === 'FIM' && !this.deepSafety ? smooth((11 - depth) / 3) : 1
-      // See both forearms through the first no-fins catch. Looking
-      // straight down the near arm hides the hand against the mask.
-      // Ease back as the line comes closer to the hood on long dives.
+      // Sweep past the folding calves, then ease back before the first
+      // pull so the near arm doesn't hide the mask.
       const catchAngle = noFins && up && this.state.view === 0
-        ? (.27 - .15 * smooth((atTurn - 3.4) / 4)) * (1 - showTag) : 0
+        ? (1 - showTag) * (.25 + .29 * (1 - smooth((atTurn - 1.01) / .82)) -
+          .15 * smooth((atTurn - 3.4) / 4)) : 0
       // Keep the team centred as the swimmer crosses between the
       // escorts. A wide sweep here drove the pilot's fins off screen.
-      const profileView = mix(start, .77 + (noFins ? .2 : 1) * autoArc, escort * framingIn) + catchAngle
-      const base = mix(profileView, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
+      // Stay off the line of the working forearm on the descent.
+      // Look across the knuckles, then yield to the plate camera.
+      const haul = immersion * (1 - u) * 1.016
+      const profileView = mix(start - haul, .77 + (noFins ? .2 : 1) * autoArc, escort * framingIn) + catchAngle
+      // Look across the planted hand before the heels swing past
+      // the head. Ease back to the usual view as the legs open.
+      const earlyView = !pool && !d.sled && !d.tag && up && this.state.view === 0
+        ? smooth(atTurn / (.86 + .13 * cnfEntry)) * (1 - smooth((atTurn - 1.1) / 1.75)) * (1 - reveal) : 0
+      const earlyAngle = noFins ? .36 + .35 * cnfEntry : d.code === 'CWTB' ? .51 : profile ? mix(-.96, -.15, u) : -.12
+      const base = mix(mix(profileView, earlyAngle, earlyView), pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
-      const bearing = mix(base, PI / 2 - dahabAxis - .05 + autoArc, passage) - this.yaw
+      // Look past the near arm to the open sand, then follow the swimmer up.
+      const sandView = shelf * (noFins ? .49 : d.code === 'FIM' ? .19 : 0)
+      const bearing = mix(base, PI / 2 - dahabAxis - .05 + autoArc, passage) - this.yaw - sandView
       // Looking down the cable can superimpose the hood on the plate.
       // Meet the hand at its level, then track the upward extension.
       const plateView = profile * approach * (1 - u)
+      const overFins = d.code === 'CWTB' && up && d.tag && !chase ? .24 * turn * reveal : 0
       // Rise above the swimmer on approach to the arch roof. Pivot
       // around the athlete so the opening comes into view below the
       // hood without cropping the blade or moving a first-person gaze.
@@ -1384,8 +1523,8 @@ export class DiveScene {
           ? 0.14
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
-          ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island -
-          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof
+          ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island + (.27 + .32*profile) * shelf -
+          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins + (acrossLine ? -.09 : .19 + .21 * cnfEntry) * earlyView
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       // The scooter bow rides above both sets of fingertips on ascent.
       // Open the view before the first rendezvous, easing out as it peels away.
@@ -1397,13 +1536,19 @@ export class DiveScene {
       // Move the blade below the reserve meter on narrow phones.
       if (portrait && !chase) target.y += .31 * reveal * (1 - u)
       target.z -= pool ? 0 : 0.11
+      if (entryView && portrait && !chase) {
+        const space = .31 * entryView * (1 - smooth((d.d - 5) / 4))
+        target.x -= space * sin(bearing)
+        target.z += space * cos(bearing)
+      }
       if (portrait && (escort || formation)) {
         // First leave room on the scooter side, then recenter across
         // both sets of fins. Never chase the motion of individual kicks.
-        const side = d.finnedDepth ? mix(-.18, -.065 - .65 * sin(this.yaw), escort)
-          : noFins ? -.184 : -.28
+        const swing = smooth((depth - 20) / 2.5) * smooth((29 - depth) / 4)
+        const side = d.finnedDepth ? mix(-.18, .031 - .65 * sin(this.yaw) + .12 * swing, escort)
+          : noFins ? -.14 + .25 * swing : -.28 + .12 * swing
         const shift = this.deepSafety ? side * formation * narrowTeam :
-          .34 * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
+          (d.code === 'FIM' ? .5 : noFins ? .934 : .826) * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
         target.x -= shift * sin(bearing)
         target.z += shift * cos(bearing)
       }
@@ -1413,12 +1558,16 @@ export class DiveScene {
       const sweep = portrait && acrossLine && !pool && !chase && up
         ? turn * (1 + .28 * cos(PI * u)) * smooth((.83 - aspect) / .22) : 0
       target.z += (reverse ? 1 : -1) * (d.e.style === 'bi' ? .39 : .14) * sweep
-      if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach
+      if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach + .35 * shelf
       // Widen the shot as the rig loads so the clip stays above the
       // hand in frame and the fin clears the replay controls.
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
-      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .687 : d.finnedDepth ? .42 : .47, narrowTeam)
+      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .74 : d.finnedDepth ? .46 : .47, narrowTeam)
+      // Make space for the outside fin during the pivot. Ease the
+      // camera back to the swimmer once the escort is alongside.
+      const passing = this.deepSafety ? smooth((depth - 19.8) / 2.1) * smooth((28 - depth) / 2.7) : 1
+      const escortRoom = .15 * passing * escort * narrowTeam * smooth((depth - 2.3) / 3)
       // A full-width speed graph can obscure the pulling hand. Widen
       // the side view and lower the aim as the available space shrinks.
       // Leave the eye camera, fin close-up and photograph untouched.
@@ -1426,7 +1575,7 @@ export class DiveScene {
         ? this.reviewInset * (1 - shot) : 0
       const distance =
         (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - .37 * immersion - 0.31 * approach + 1.82 * slip) *
-        this.distance * (1 + .076 * sweep + teamRoom * formation) * (1 + (pool ? 0 : .39 * inset)) *
+        this.distance * (1 + .076 * sweep + escortRoom + teamRoom * formation + 0.04 * shelf) * (1 + (pool ? 0 : .39 * inset)) *
         (this.formStudy && !chase && !pool && !portrait ? (this.h <= 540 ? 1.13 : 1.05) : 1) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       // Leave room for the technique comparison panel below the feet.
@@ -1501,7 +1650,8 @@ export class DiveScene {
     this.sea.update(t, depth, cam, crest)
     this.updateTorch?.(this.plate, openingFrame)
     if (this.sea.u.nearField) {
-      const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7)
+      // Discount the extra oblique path from the raised orbit to the bed.
+      const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7 + 1.65 * shelf)
       this.sea.u.nearField.value = first ? 0 : Math.min(5.8,offset) * smooth((10 - d.site.vis) / 5)
     }
     // Prime entry effects and shallow wildlife before depth tests hide
@@ -1665,11 +1815,12 @@ export class DiveScene {
     // Follow the hands below the surface just ahead of the hips. Looking
     // almost horizontally through the interface briefly hides the whole body.
     const entry = d.pool || d.sled ? 0 : 1 - finish
+    const monoEntry = entry && d.e.style === 'mono' && this.state.view === 0
     if (entry) {
       const fold = smooth((d.t - 0.21) / 0.52) * (1 - smooth((d.t - 0.91) / 0.74)) * entry
       cam.position.x += 0.83 * fold
       cam.position.z += 0.52 * fold
-      cam.position.y -= .23 * fold
+      cam.position.y -= (monoEntry ? .33 : .23) * fold
       aim.y -= 0.245 * fold
     }
     cam.up.set(0, 1, 0)
@@ -1691,6 +1842,13 @@ export class DiveScene {
         cam.fov += 5 * extend * entry
       }
     }
+    if (monoEntry && d.t > .64 && d.t < 2.35) {
+      // Look past the bridle while the legs clear the water.
+      const angle = .405 * smooth((d.t - .64) / .81) * (1 - smooth((d.t - 1.49) / .86)) * entry
+      const x = cam.position.x - aim.x, z = cam.position.z - aim.z
+      cam.position.x = aim.x + x * cos(angle) + z * sin(angle)
+      cam.position.z = aim.z + z * cos(angle) - x * sin(angle)
+    }
     // Lead into the duck dive at the speed of the swimmer's shoulders.
     // Measure the crossing at the lens, including the swell after zoom
     // and orbit. Otherwise the viewer can duck before the athlete, or
@@ -1704,7 +1862,7 @@ export class DiveScene {
       const follow = smooth((d.t - .16) / .28) * (1 - release)
       const crest = pacificSwell(d.site, cam.position.x, cam.position.z, t)
       const elapsed = chase && d.t > .645 ? .645 + .13 * (1 - Math.exp((.645 - d.t) / .13)) : d.t
-      const crossing = crest + (.552 - elapsed) * 1.02
+      const crossing = crest + (.552 - elapsed) * (monoEntry ? .78 : 1.02)
       cam.position.y = mix(cam.position.y, crossing, entry * follow)
     }
     if (entry && this.safety?.root.visible && d.t > 0) {

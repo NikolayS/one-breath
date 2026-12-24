@@ -101,7 +101,9 @@ function stand(parent, sea, low, rng) {
         // Soft light from the pale suspension under the broken crown.
         float mist=smoothstep(21.,28.,-P.y)*(1.-smoothstep(30.,32.,-P.y));
         lit+=vec3(.12,.165,.135)*mist*(.4+.6*grain)*(.78-.43*n.y)*(1.-dusk);
-        gl_FragColor=vec4(fogMix(lit,P),1.);
+        float back=mist*smoothstep(.23,.91,silt+.21*grain)*(1.-dusk);
+        back*=1.-smoothstep(4.,10.,length(P-cameraPosition));
+        gl_FragColor=vec4(fogMix(lit,P)+back*vec3(.088,.126,.094),1.);
       }`,
       }),
     )
@@ -138,7 +140,7 @@ export function rootCurtain({ scene, sea, low, dive }) {
 export function fallenTrees(parent, sea, low, rng) {
   const { grow, finish } = stand(parent, sea, low, rng)
   // A broken trunk with a bare crown, a fallen fork and snapped saplings.
-  grow(V(-0.74, -1.39, 0.05), V(0.23, 1, 0.18), 4.72, 0.196, 3, false)
+  grow(V(-0.74, -1.39, 0.05), V(0.36, .86, .53), 4.82, 0.23, 3, false)
   grow(V(-0.43, -0.08, 0.17), V(0.49, 0.8, 0.16), 3.84, 0.126, 3, false)
   grow(V(0.37, -0.62, 0.14), V(-0.56, 0.63, -0.32), 3.78, 0.145, 3, false)
   grow(V(0.31, -0.74, -0.18), V(0.69, 0.25, -0.45), 2.33, 0.135, 2, false)
