@@ -12,6 +12,8 @@ uniform vec2 reach;
 uniform vec2 focus;
 uniform vec4 expression;
 uniform vec4 torsoQ;
+uniform mat4 tubeFrame;
+uniform vec3 tubeShape;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
 uniform float inhale,mouth,relief,cheek,rounded,foamOffset;
 attribute vec2 portraitUV;
@@ -111,6 +113,18 @@ void main(){
     fabric.x*=.45+.55*smoothstep(.19,1.55,dot(uvw,uvw));
   }
   P=(modelMatrix*vec4(posed,1.)).xyz;
+  // Suppress reflected sky and water where fingers meet the cover.
+  // Match the round training buoy and the flatter compact shells.
+  if(tubeShape.x>0. && detail.g>.2 && sleeve>-.05){
+    vec3 point=(tubeFrame*vec4(P,1.)).xyz;
+    vec2 section=abs(vec2(length(point.xz)-tubeShape.x,point.y-.014));
+    float gap=length(section)-tubeShape.y;
+    if(tubeShape.z>0.){
+      vec2 curve=pow(section/tubeShape.yz,vec2(2./.59));
+      gap=(pow(curve.x+curve.y,.59/2.)-1.)*tubeShape.y;
+    }
+    fabric.x*=.37+.63*smoothstep(-.001,.015,gap);
+  }
   N=mat3(modelMatrix)*(rotateBy(normal,r)+lift*rotateBy(normalFix,torsoQ));
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
@@ -209,15 +223,17 @@ void main(){
   // Fade to its mean before it starts sparkling as the head turns.
   float skinDetail=1.-smoothstep(.00056,.00198,footprint);
   if(hand>0.){
-    // Carry the same fine skin grain out to the fingers. A warmer
-    // band over the knuckles breaks up the uniform colour of the palm.
-    float flush=exp(-abs(cuff-.105)*63.)+.64*smoothstep(.157,.187,cuff);
-    flesh*=vec3(.91,.98,1.)+grain*(.39+.94*skinDetail)+vec3(.031,-.031,-.025)*flush;
     // Bind-space palm axes run from the wrist towards the middle
     // finger and across to the thumb. Folds follow the underlying skin.
     vec3 palm=vec3(x,y,z)-vec3(.51543,.15066,.22695);
     float u=dot(palm,vec3(-.5065,.5785,.6394));
     float h=dot(palm,vec3(.428,-.475,.769));
+    // Project grain and water beads along the back of each hand.
+    // The torso mapping stretches them into streaks on the wrist.
+    organic=vec2(u,h);
+    float pores=hash(floor(organic*1140.))-.5;
+    float flush=exp(-abs(cuff-.105)*63.)+.64*smoothstep(.157,.187,cuff);
+    flesh*=vec3(.91,.98,1.)+.044*pores*skinDetail+vec3(.031,-.031,-.025)*flush;
     float inner=smoothstep(.002,.014,dot(palm,vec3(-.749,-.663,.007)));
     float pad=smoothstep(.017,.042,h)*(1.-smoothstep(.103,.119,h));
     float thenar=u-.004-9.*(h-.041)*(h-.041)+.14*(h-.052);
@@ -525,7 +541,7 @@ void main(){
     float shine=coverage*(1.-smoothstep(.0006,.0031,dot(bead-vec2(-.044,.054),bead-vec2(-.044,.054))));
     // Break up the light more softly over stubble and the lip line.
     shine*=1.-aperture*(.33+.54*(1.-smoothstep(.665,.708,y)));
-    warm*=1.-.132*drop;
+    warm*=1.-(.132-.087*hand)*drop;
     specular+=vec3(.76,.89,1.)*(.097*drop+.64*shine)*key;
     // Separate trails below the hood and down the neck. The film thins
     // into the stationary beads as the swimmer settles at the surface.
@@ -868,6 +884,8 @@ export class Suit {
       torsoQ: { value: this.bones.Spine2.q },
       headQ: { value: this.bones.Head.q },
       waterY: { value: 0 },
+      tubeFrame: { value: new T.Matrix4() },
+      tubeShape: { value: V() },
       inhale: { value: 0 },
       foamOffset: { value: 0 },
       cheek: { value: 0 },

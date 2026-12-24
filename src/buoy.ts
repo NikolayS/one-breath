@@ -59,7 +59,7 @@ const nylon =
   `
 varying vec3 P,N;
 varying vec2 vUv;
-uniform vec3 colour,palm,watch,tip;
+uniform vec3 colour,palm,watch,pads[5];
 uniform sampler2D printTex;
 void main(){
  vec3 n=normalize(N),v=normalize(cameraPosition-P),l=normalize(vec3(-.42,.83,.43));
@@ -89,10 +89,18 @@ void main(){
  float alongArm=clamp(dot(delta,arm)/max(.0001,dot(arm,arm)),0.,1.);
  vec3 offset=delta-alongArm*arm;
  offset.y*=.69;
- vec3 finger=tip-palm;
- vec3 contact=delta-finger*clamp(dot(delta,finger)/max(.0001,dot(finger,finger)),0.,1.);
- contact.y*=.82;
- float shadow=max(.87*exp(-dot(offset,offset)*399.),exp(-dot(contact,contact)*796.));
+ float shadow=.69*exp(-dot(offset,offset)*546.);
+ if(dot(delta,delta)<.0225){
+   float nearest=1.;
+   for(int i=0;i<5;i++){
+     // Feather each pad's shadow back toward the palm.
+     vec3 d=P-pads[i];
+     vec3 along=palm-pads[i];
+     d-=along*clamp(dot(d,along)/max(.0001,dot(along,along)),0.,.58);
+     nearest=min(nearest,dot(d,d));
+   }
+   shadow=max(shadow,.94*exp(-nearest*3650.)*(1.-smoothstep(.013,.0225,dot(delta,delta))));
+ }
  float seam=1.-smoothstep(.015,.072,P.y);
  result*=1.-.75*shadow-.17*seam;
  result=mix(result,result*vec3(.58,.82,.90)+.28*caustic(P)*vec3(.63,.92,1.),smoothstep(.0,.115,-P.y));
@@ -152,7 +160,7 @@ export function coreFittings(float, fittings, black, metal, sea, dimensions = co
   const polar = (a,r,y): [number, number, number] => [r*Math.sin(a), y, r*Math.cos(a)]
   for(let i=0;i<handles;i++){
     // The palm lands on the clear segment between two handle roots.
-    const a=2.125+(i+.5)*Math.PI*2/handles
+    const a=2.14+(i+.5)*Math.PI*2/handles
     const grip=Array.from({length:13},(_,j)=>{
       const u=j/12
       return polar(a+(handles === 6 ? .54 : .36)*(u-.5),centre+.004,.111+.033*Math.sin(Math.PI*u)**.66)
@@ -201,7 +209,7 @@ export function flotation(r, world, black, metal) {
   const { sea, dive: d } = world
   const float = (world.buoy = group(r))
   const palm = (world.palm = V()),
-    tip = (world.handTip = V()),
+    pads = (world.fingerPads = Array.from({ length: 5 }, () => V())),
     watch = (world.watch = V())
   const compact = floatCover(d.gear)
   const cover = new T.ShaderMaterial({
@@ -209,7 +217,7 @@ export function flotation(r, world, black, metal) {
     uniforms: {
       ...sea.u,
       palm: { value: palm },
-      tip: { value: tip },
+      pads: { value: pads },
       watch: { value: watch },
       colour: { value: vec(d.gear.buoy || 0xff5527) },
       printTex: { value: printing(compact) },

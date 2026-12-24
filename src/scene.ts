@@ -481,7 +481,7 @@ export class DiveScene {
   declare ring: T.Object3D
   declare watch: T.Vector3
   declare palm: T.Vector3
-  declare handTip: T.Vector3
+  declare fingerPads: T.Vector3[]
   declare tag: T.Mesh
   declare particles: T.Points
   declare eyeShare?: T.IUniform<number>
@@ -1080,7 +1080,18 @@ export class DiveScene {
       const arm = body.arms[0]
       arm.end.getWorldPosition(this.watch)
       root.localToWorld(this.palm.copy(arm.fingers[2][1].pos))
-      if (this.handTip) root.localToWorld(this.handTip.copy(arm.fingers[2][2].to))
+      const { tubeFrame, tubeShape } = body.suit.uniforms
+      if (pose.gripFrame) {
+        const [radius, section] = tubeRadii(d.gear)
+        tubeFrame.value.copy(this.buoy.matrixWorld).invert()
+        tubeShape.value.set(radius, section, (floatCover(d.gear)?.height || 0) / 2)
+      } else tubeShape.value.x = 0
+      // The last joint extends past the closest point of each pad.
+      // Project the soft part of the finger onto the cover instead.
+      if (this.fingerPads) for (let i = 0; i < 5; i++) {
+        const end = arm.fingers[i][2]
+        this.fingerPads[i].lerpVectors(end.pos, end.to, i ? .75 : .63).applyMatrix4(root.matrixWorld)
+      }
       // The equipment close-up omits the foreground line and its fittings.
       this.lineGroup.visible = !this.followFin
       if (this.lineGroup.visible) {

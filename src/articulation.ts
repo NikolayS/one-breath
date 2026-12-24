@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Joint } from './suit.ts'
+import { floatCover } from './float-fit.ts'
 import type { Bifin } from './diver.ts'
 import { peelFrame, peelProgress, strapFall, strapSlack } from './strap.ts'
 import { FLUID, MEMBRANE } from './eyewear.ts'
@@ -16,6 +17,7 @@ interface Limb {
   end: T.Group
   shoulder?: Joint
   fingers?: Joint[][]
+  gripCurl?: readonly number[]
   span?: T.Vector3
   palm?: T.Vector3
   bind?: T.Quaternion
@@ -62,6 +64,7 @@ export function limb(body, index, arm) {
   const limb: Limb = { side: s, hi, mid, lo, a: hi.pos, b: mid.pos, c: lo.pos, end }
   if (arm) {
     limb.shoulder = b[suffix + 'Shoulder']
+    limb.gripCurl = floatCover(body.kit)?.curl
     limb.fingers = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].map((digit) =>
       [1, 2, 3].map((i) => b[suffix + 'Hand' + digit + i]),
     )
@@ -1790,6 +1793,15 @@ const pinchShape = [
 // Joint angles around the 42 mm rubber grip. The shorter outer
 // digits have less purchase on the far side of the bar.
 const barBend = [[.58, 1.60, .53], [.67, 1.24, 2.11], [.84, 1.21, 2.33], [.626, 1.24, 1.91], [.38, .8, 1.14]]
+// Arch the fingers over the rubber pad and soften the last joint over
+// the crown. The last number is the spread across the handle.
+const floatBend = [
+  [-.1135, .087, .14, .16],
+  [-.1131, .044, .173, .057],
+  [-.0249, .122, .216, 0],
+  [-.0851, .114, .22, -.017],
+  [-.086, .009, .048, -.038],
+]
 function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number, loaded: number) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
@@ -1839,11 +1851,10 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         const offset = [.025,.097,.041][outer] - .034 * ease * outer
         desired.lerp(V(offset, cos(close), sin(close)), carrying)
       }
-      // The buoy is a curved support. Settle the long middle digits over
-      // its crown and let the little finger rest on the near shoulder.
-      if (!thumb && contact > 0) {
-        const close = [0, 0.014, 0.078, 0.051, -0.021][i] * contact * [0.5, 1.4, 1.53][k]
-        desired.applyAxisAngle(X, close)
+      if (contact > 0) {
+        desired.x += contact * floatBend[i][3]
+        const bend = floatBend[i][k] + (arm.gripCurl?.[i] ?? 0)
+        desired.applyAxisAngle(X, contact * bend)
       }
       if (rim && !thumb) {
         const bend = [.225, .496, .802][k] + [0, .010, .049, .069, .126][i]

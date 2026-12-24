@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Resting a hand on the buoy
+
+At [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10), the [resting hand](screenshots/buoy-grip-shores.jpg) opens at the thumb and curls around the float. Compare [the old shadow](screenshots/buoy-grip-before.jpg) with [the five contact points](screenshots/buoy-grip.jpg). Each finger flexes a little more on [the narrow CORE cover](screenshots/buoy-grip-compact.jpg). The close-ups isolate the hand and buoy for inspection.
+
+The [surface test](qa/float.ts) measures all five fingertips at 40 points in the swell on four buoy shapes. Across the three compact covers, the largest measured gap fell from 5.30 mm to 0.21 mm. On the training buoy it rose from 0.28 mm to 0.49 mm as the knuckles relaxed. None of the 800 samples went through the cover.
+
+Independent review rated the training grip 8.5/10, up from 6.5, and the compact grip 8.3. Wet skin still has a waxy sheen in close-up.
+
 ## 24 December · Wind and foam at La Jolla
 
 At [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10) the foam used to form [a row of white patches](screenshots/swell-before.jpg). Now the wind carries [broken crests](screenshots/swell.jpg) across the green water. At [the Cove](screenshots/swell-cove.jpg) the swell continues into the distance. Reflections soften sooner [at eye level](screenshots/swell-diver.jpg).

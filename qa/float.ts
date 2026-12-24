@@ -4,6 +4,7 @@ import { V } from '../src/ocean.ts'
 import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { skin } from './skin.ts'
+import { tubeClearance } from './buoy-contact.ts'
 import { DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster } from 'three'
 import { palmRestGeometry } from '../src/buoy.ts'
 const w = cameraScene(0)
@@ -176,3 +177,39 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
   }
 }
 console.log('PASS · Buoy release across all four depth strokes')
+
+// Contact must hold for every fingertip, including the thumb on the
+// compact covers. Also check the position fed into the contact shadow.
+for (const buoyModel of [0, 2, 3, 4]) {
+  const perks = { buoyModel }
+  const world = cameraScene(0, perks)
+  const dive = world.dive = new Dive({ code: 'CWT', target: 10, site: sites[31], perks })
+  dive.phase = 'ready'
+  const clearance = tubeClearance(dive.gear)
+  const shadows = world.fingerPads = Array.from({ length: 5 }, () => V())
+  let min = Infinity, max = -Infinity, error = 0
+  for (let j = 0; j < 40; j++) {
+    world.time = j * .37
+    world.render(0)
+    intoTube.copy(world.buoy.matrixWorld).invert().multiply(world.player.root.matrixWorld)
+    for (const [i, { vertices, buffer }] of pads.entries()) {
+      skin(world.player.suit, vertices, buffer)
+      const contact = V()
+      let lowest = Infinity
+      for (let k = 0; k < buffer.length; k += 3) {
+        point.fromArray(buffer, k).applyMatrix4(intoTube)
+        const gap = clearance(point)
+        if (gap >= lowest) continue
+        lowest = gap
+        contact.copy(point)
+      }
+      const anchor = world.buoy.worldToLocal(shadows[i].clone())
+      min = Math.min(min, lowest)
+      max = Math.max(max, lowest)
+      error = Math.max(error, contact.distanceTo(anchor))
+    }
+  }
+  console.log('Cover', buoyModel, 'pad clearance in mm', min * 1000, max * 1000, 'shadow centre to skin', error * 1000)
+  assert(min >= 0 && max < .001, 'Fingertip moved off the cover on buoy ' + buoyModel)
+  assert(error < .015, 'Contact shadow misses the pad on buoy ' + buoyModel)
+}
