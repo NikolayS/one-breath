@@ -388,7 +388,10 @@ function upperBody(body, p) {
   const wave = p.wave
   // Transfer the reach from one shoulder to the other before the next
   // catch. Keep the lead side long while the pelvis finishes its roll.
-  const flutter = Number(p.style === 'bi') * (1 - p.rideBlend) * power * (1 - turn) * (1 - pose) * (1 - entry)
+  // The legs park at contact. Settle the hips and shoulder roll with
+  // them before the kick clock resets for the first ascent stroke.
+  const flutter = Number(p.style === 'bi') * (1 - p.rideBlend) * power * (1 - turn) * (1 - pose) *
+    (1 - entry) * (p.finnedDepth ? 1 - reach : 1)
   const rock = pull ? p.shoulderRoll : .073 * sin(phi - .57) * flutter
   const draw = p.lineTrail * linePull(f) * power
   // The breastbone leads the catch. As the hands press back the

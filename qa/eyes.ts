@@ -220,6 +220,57 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
   assert.equal(entryMisses + narrowMisses, 0)
 }
 
+// The plate fills the view at the grab. Once the hand comes away,
+// look for a nearby section of the actual rope through the reversal.
+// Start the angular check before contact to catch any last kick that
+// snaps the camera when the legs settle.
+{
+  const point = V(), previous = new Quaternion()
+  let samples = 0, misses = 0, peak = 0, approach = 0
+  for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
+    for (const [site, target] of [[0, 10], [2, 15], [1, 25], [2, 40], [1, 60], [0, 100], [1, 120]]) {
+      const log = ascentDemo({ site, code, target, system: 'AIDA' })
+      const film = timeline(log)
+      const turn = log.film.find(row => row[9] > 0)[9] / 100
+      const rig = cameraScene(2, log.kit)
+      const d = rig.dive = new Dive({ site: sites[site], code, target, perks: log.kit, breath: log.breath })
+      const lens = rig.camera
+      rig.w = rig.host.clientWidth = 360
+      rig.h = rig.host.clientHeight = 808
+      lens.aspect = rig.w / rig.h
+      lens.updateProjectionMatrix()
+      for (let i = -18; i < 324; i++) {
+        const t = turn + i / 60
+        film.sample(d, t)
+        rig.time = 3 + t
+        rig.render(0)
+        lens.updateMatrixWorld()
+        if (i > -18) {
+          const rate = previous.angleTo(lens.quaternion) * 60 * 180 / Math.PI
+          if (i <= 0) approach = Math.max(approach, rate)
+          else peak = Math.max(peak, rate)
+        }
+        previous.copy(lens.quaternion)
+        if (i < 12) continue
+        samples++
+        const bottom = Math.min(-lens.position.y + 1.35, target + .8)
+        let visible = false
+        for (let j = 0; j < 82; j++) {
+          rig.diveLine.sample(bottom - j * .04, point).add(rig.lineGroup.position).project(lens)
+          if (Math.abs(point.x) < .9 && Math.abs(point.y) < .9 && Math.abs(point.z) < 1) {
+            visible = true
+            break
+          }
+        }
+        if (!visible) misses++
+      }
+    }
+  }
+  console.log('First-person plate turns', { samples, misses, peak, approach })
+  assert.equal(misses, 0)
+  assert(peak < 170 && approach < 70, 'Sudden head rotation at the plate')
+}
+
 // A palm used to pass directly across both eyes at 3.67 s. Check the
 // approach and the release as well as the moment of full contact.
 {

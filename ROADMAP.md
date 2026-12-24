@@ -1,5 +1,15 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Keep sight of the line through the turn
+
+At 59.33 seconds in the [Angelita free immersion replay](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=59.33&pause=1&view=first), the old [first-person frame](screenshots/turn-grip-before.jpg) was almost black. Now you can see [the hand holding the line](screenshots/turn-grip.jpg) as the plate moves away. The eyes follow that hand, lift briefly for [the next reach](screenshots/turn-reach.jpg), then settle back across the line. Dragging still lets you glance around.
+
+The torch also cut a [diagonal shadow](screenshots/turn-light-before.jpg) across the plate. The beam now fades [below the disc](screenshots/turn-light.jpg). On bifins, the shoulders settle before the legs stop, removing a sudden head movement on the 15 m approach.
+
+The [camera test](qa/eyes.ts) samples 28 turns at 60 Hz in a 360 × 808 view. From 0.2 to 5.4 seconds after taking the tag, the number of frames with no nearby line inside the central 90% of the screen fell from 1,862 to zero out of 8,736. This measures projection. A passing hand can still hide the rope. Peak rotation during the turn fell from 211°/s to 162°/s. The glance up the line is quicker, reaching 144°/s.
+
+Independent review of the 24 fps phone sequences scored free immersion 8.6/10, up from 4. Constant weight scored 8.5, bifins 8 and no fins 8.2. The first left pull in free immersion passes quickly, and the tag still appears to float briefly as it moves to the wrist in no fins.
+
 ## 24 December · The last chance to charge
 
 On a [40 m Angelita attempt](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA&auto=1), a new diver with just 9% reserve was still getting the prompt to charge mouthfill. The game now highlights [Turn early](screenshots/turn-warning.jpg) when reserve falls below 35% beyond the diver’s practiced range, or below 16% during an ordinary descent. You can still choose what to do.

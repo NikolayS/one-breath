@@ -1265,7 +1265,10 @@ export class DiveScene {
           if (!pool) {
             // Bifins travel to one side of the rope. The hood light
             // pose already turns the head partway toward it.
-            const offset = d.e.style === 'bi' ? (d.sled ? u : 1) : 0
+            // The monofin swimmer unwinds to approach the buoy outside
+            // the rope. Carry that change of bearing with the eyes.
+            const offset = d.e.style === 'bi' ? (d.sled ? u : 1) :
+              d.code === 'CWT' && up ? u * (1 - smooth((d.d - 4.6) / 4.1)) : 0
             if (d.e.style !== 'pull') cam.rotateY((.10 - .88 * offset + .42 * (pose.lineSight || 0)) * relaxed)
           }
           cam.rotateX(-.064 * relaxed)
@@ -1286,6 +1289,25 @@ export class DiveScene {
             cam.rotateX(.26 * work)
           }
         }
+      }
+      // After taking a tag, follow the supporting hand through the pivot.
+      // Keep this in body space so the eyes can move independently of the
+      // hood light and a replay seek has no previous frame to depend on.
+      if (up && d.tag && (d.finnedDepth || d.code === 'CNF' || d.code === 'FIM') && atTurn < 4.35) {
+        const follow = smooth(atTurn / .75) * (1 - smooth((atTurn - 1.95) / 2.4))
+        const eyes = root.quaternion.clone().multiply(eyesForward)
+        // The free immersion swimmer rolls onto the grip. With fins or
+        // bare feet the head passes farther to the side of the cable.
+        const grip = d.code === 'FIM' ? -.25 : d.code === 'CNF' ? -.74 : -.67
+        const line = this.lineGroup.position.clone()
+        line.y = cam.position.y
+        line.sub(cam.position).applyQuaternion(root.quaternion.clone().invert())
+        const bearing = clamp(.86 * Math.atan2(line.x, Math.max(.32, line.z)), -.92, .32)
+        const yaw = mix(grip, bearing, smooth((atTurn - 1.13) / 1.02))
+        // Look ahead to the next catch as the stopper passes the face.
+        const pitch = mix(-.69, d.code === 'FIM' ? .98 : .60, smooth((atTurn - 1.26) / 1.2))
+        eyes.multiply(new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')))
+        cam.quaternion.slerp(eyes, follow)
       }
       // Preserve peripheral vision as the hands come up, especially
       // with the narrow horizontal field on phones held upright.
