@@ -136,6 +136,7 @@ assert(peak < 920, 'Wrist snapped on release')
 // Check a midwater turn in each of the four line disciplines.
 for (const [code, site, target, early] of [
   ['CWT', 0, 60, 25], ['CWTB', 2, 40, 12], ['FIM', 2, 40, 25], ['CNF', 1, 40, 12],
+  ['CNF', 1, 40, 4], ['CNF', 1, 40, 6], ['CNF', 1, 40, 8], ['CNF', 1, 40, 10],
 ] as const) {
   const film = ascentDemo({ code, site, target, early, system: 'AIDA' })
   const clip = timeline(film)

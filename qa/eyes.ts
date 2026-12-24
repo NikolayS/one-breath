@@ -186,7 +186,10 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     }
     return false
   }
-  const end = code === 'FIM' ? film.finish * 60 : 169
+  // The CNF swimmer takes a wider path off the buoy. Keep the 5 m
+  // marker's line in sight through the first three kick cycles.
+  const entryEnd = code === 'CNF' ? 540 : 168
+  const end = code === 'FIM' ? film.finish * 60 : entryEnd + 1
   for (let i = 30; i < end; i++) {
     const t = i / 60
     film.sample(d, t)
@@ -194,7 +197,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     rig.render(0)
     lens.updateMatrixWorld()
     const depth = -lens.position.y
-    if (i >= 31 && i <= 168) {
+    if (i >= 31 && i <= entryEnd) {
       const start = Math.max(.33, depth - .6)
       if (!inFrame(start, .1, 36, .9)) entryMisses++
       if (!inFrame(start, .1, 36, .9 * (360/808) / lens.aspect)) narrowMisses++

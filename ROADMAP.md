@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Room for the first no-fins kick
+
+At [Dahab, 2.45 seconds in](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=2.45&pause=1&view=side), both safety divers used to disappear behind the swimmer. Compare [before](screenshots/cnf-entry-before.jpg) and [after](screenshots/cnf-entry.jpg). The shoulders now lead the hips toward the line. The swimmer turns the chest toward the rope and leaves space for the [first kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=3.32&pause=1&view=side). The camera holds that angle through the [third kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=7.07&pause=1&view=side).
+
+The [phone test](qa/safety-team.ts) samples a 390 × 764 view at 60 Hz. Peak sideways speed fell from 1.40 to 0.82 m/s. The minimum gap between the mask centre and line grew from under 1 pixel to 62. At the first kick, the nearest toe stayed 21 pixels from the rope. The price is a faster opening camera sweep, peaking at 35°/s instead of 13°/s. The [early-turn test](qa/early-turn.ts) now covers reversals at 4, 6, 8 and 10 m as well as 12 m.
+
+Independent review rated the side view 8.5/10, up from 6.5. The new [first-person view at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=40&system=AIDA&at=4.34&pause=1&view=first) scored 8. The marked rope stayed in view through all 510 [entry samples](qa/eyes.ts) on both phone crops. I separated the safety diver’s hand from the pilot’s mask after review. The edge of the 5 m flag can still leave the frame, and a foot briefly lines up with the rope near 9 seconds.
+
 ## 24 December · The buoy from below
 
 Compare [before](screenshots/float-reflection-before.jpg) and [after](screenshots/float-reflection.jpg) at [Dahab, 1.03 s into a no-fins dive](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=1.03&pause=1&view=side). The surface used to cut straight through the float. Its ripples now reflect the equipped cover and the straps on the training model. At [Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=1.28&pause=1&view=side), follow the small bubbles around the shoulders and the reflection trailing the feet as the diver folds.

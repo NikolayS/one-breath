@@ -644,6 +644,11 @@ export class DiveScene {
     const atTurn = d.t - d.turnAt,
       u = reverse?.rotation ?? (up ? smooth(atTurn / 1.68) : 0)
     const turn = pose.turn
+    // Carry the no-fins swimmer diagonally off the buoy. Settle alongside
+    // the line after the first few kicks, sooner on short announcements.
+    const cnfEntry = d.code === 'CNF' && !d.drift
+      ? smooth((d.target - d.d - 2) / 5) * (1 - smooth((d.d - 7.4) / 3.6)) : 0
+    const lineApproach = cnfEntry * (pose.duck?.exit ?? 1) * (up ? 1 - smooth(atTurn / .48) : 1) * (1 - pose.reach)
     const rest = ready && !pool ? smooth(d.rest || 0) * (d.phase === 'count' ? smooth((d.count - 1.31) / 1.66) : 1) : 0
     pose.rest = rest
     const { prone, tube, grasp } = snorkelPose(d)
@@ -826,6 +831,8 @@ export class DiveScene {
         root.position.z -= .34 * exit * smooth((d.d - 1.3) / 1.4) * (1 - smooth((d.d - 3.8) / 1.4))
       }
       let heading = .012 * air - .19 * settle - hips
+      root.position.x += .5 * lineApproach
+      heading -= .54 * lineApproach
       if (up && d.code === 'CNF' && !d.drift) {
         // Pivot around the supporting hand, then swim up the outside
         // of the line. Rejoin the buoy gradually in the final metres.
@@ -869,7 +876,10 @@ export class DiveScene {
       // outboard before it passes the line, even on an early reversal.
       const bank = d.e.style === 'mono' && up
         ? .073 * smooth(atTurn / .27) * (1 - smooth((atTurn - .31) / .55)) : 0
-      root.rotation.set(mix(tilt, -.036, rising), heading, bank + .024 * sin(t * .76) * (1 - align) + .08 * settle)
+      // The shoulders lead the hips toward the rope as the feet submerge.
+      const leadIn = cnfEntry
+        ? .19 * smooth((d.t - 1.12) / .82) * (1 - smooth((d.t - 2.05) / .86)) * (1 - u) : 0
+      root.rotation.set(mix(tilt, -.036, rising), heading, bank + leadIn + .024 * sin(t * .76) * (1 - align) + .08 * settle)
       // Rest diagonally behind the grip. The elbow can then hang in
       // front of the ribs, rather than pointing straight out to the side.
       // Keep the planted wrist independent of the torso drifting in the swell.
@@ -1327,6 +1337,8 @@ export class DiveScene {
         // Match the moving head at the end of the fold, including its roll.
         cam.quaternion.slerp(swim, pool ? 1 - air : smooth((depart - 1.34) / 0.6))
       }
+      // Follow the line with the eyes as the chest settles at an angle.
+      if (lineApproach && !surface) cam.rotateY(-(.14 + .30 * relaxed) * lineApproach)
       if (!pool && !d.drift && !surface && depart > .17 && depart < 2.6) {
         // Glance from the wrist tether to the marked dive line as the hood
         // submerges. Ease back toward the hands as the arms straighten.
@@ -1395,9 +1407,12 @@ export class DiveScene {
       // otherwise disappear behind the torso in the first glide.
       const immersion = !pool && d.code === 'FIM' && this.state.view === 0
         ? smooth((d.d - 1.7) / 2.6) * (1 - approach) : 0
+      // Look across the kick from outside the two safety divers. If the
+      // swimmer reverses, give the camera longer than the arms to unwind.
+      const entryView = cnfEntry * smooth((d.t - 1.02) / 1.74) * (up ? 1 - smooth(atTurn / 1.3) : 1)
       const az = chase
         ? pool ? -1.44 * cos(pose.lane?.heading ?? root.rotation.y) : .87
-        : mix((pool ? .32 : noFins ? .91 : .59 - .25 * (1 - slipped)) + .25 * approach - profile - mix(.27, .145, u) * immersion,
+        : mix((pool ? .32 : noFins ? .91 + .74 * entryView : .59 - .25 * (1 - slipped)) + .25 * approach - profile - mix(.27, .145, u) * immersion,
           plateAngle, reveal) + autoArc - .68 * sideSled
       // Use one drag direction both above and below the water. Interpolate
       // the bearing before placing the cameras to avoid crossing the head.
@@ -1426,8 +1441,8 @@ export class DiveScene {
       // Look across the planted hand before the heels swing past
       // the head. Ease back to the usual view as the legs open.
       const earlyView = !pool && !d.sled && !d.tag && up && this.state.view === 0
-        ? smooth(atTurn / .86) * (1 - smooth((atTurn - 1.1) / 1.75)) * (1 - reveal) : 0
-      const earlyAngle = noFins ? .36 : d.code === 'CWTB' ? .51 : profile ? mix(-.96, -.15, u) : -.12
+        ? smooth(atTurn / (.86 + .13 * cnfEntry)) * (1 - smooth((atTurn - 1.1) / 1.75)) * (1 - reveal) : 0
+      const earlyAngle = noFins ? .36 + .35 * cnfEntry : d.code === 'CWTB' ? .51 : profile ? mix(-.96, -.15, u) : -.12
       const base = mix(mix(profileView, earlyAngle, earlyView), pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
@@ -1446,7 +1461,7 @@ export class DiveScene {
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
           ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island -
-          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins + (acrossLine ? -.09 : .19) * earlyView
+          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins + (acrossLine ? -.09 : .19 + .21 * cnfEntry) * earlyView
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       // The scooter bow rides above both sets of fingertips on ascent.
       // Open the view before the first rendezvous, easing out as it peels away.
@@ -1458,6 +1473,11 @@ export class DiveScene {
       // Move the blade below the reserve meter on narrow phones.
       if (portrait && !chase) target.y += .31 * reveal * (1 - u)
       target.z -= pool ? 0 : 0.11
+      if (entryView && portrait && !chase) {
+        const space = .31 * entryView * (1 - smooth((d.d - 5) / 4))
+        target.x -= space * sin(bearing)
+        target.z += space * cos(bearing)
+      }
       if (portrait && (escort || formation)) {
         // First leave room on the scooter side, then recenter across
         // both sets of fins. Never chase the motion of individual kicks.

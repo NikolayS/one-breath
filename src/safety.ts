@@ -80,7 +80,9 @@ export class DeepSafety {
     const alongside = departure * swimming
     const track = departure * smooth(y / 5.1)
     const escort = track * returning
-    const x = mix(-1.54, 1.65, track) + .056*Math.sin(t*.8) - (d.finnedDepth ? .27 : .36) * escort
+    // Slide clear of the near swimmer as the no-fins diver banks in.
+    const watchX = -1.54 + (d.code === 'CNF' ? 1.04 * smooth(d.t / 2.4) * (1 - rise) : 0)
+    const x = mix(watchX, 1.65, track) + .056*Math.sin(t*.8) - (d.finnedDepth ? .27 : .36) * escort
     const z = -2.94 + track * 1.24 - .49 * Math.sin(Math.PI * track) + .078*Math.cos(t*.61) + .32 * escort
     const water = displacement(d.site,x,z,t)
     this.diver.suit.uniforms.waterY.value = water

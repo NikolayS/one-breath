@@ -171,3 +171,67 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
   assert(step < .03, code + ' camera jumps at rendezvous')
   assert(gripStep < .12, code + ' scooter jumps at rendezvous')
 }
+
+// In portrait the first pull used to place the mask on the rope and
+// the swimmer's feet between the blades of both safety divers. Compare
+// the actual projected tips and the rope at the head's own depth.
+{
+  const log = ascentDemo({ code: 'CNF', site: 1, target: 40, system: 'AIDA' })
+  const film = timeline(log)
+  const rig = cameraScene(0, log.kit)
+  const guard = rig.safety = new Athlete(scene, sea, {}, true)
+  const team = rig.deepSafety = new DeepSafety(scene, sea)
+  const dive = rig.dive = new Dive({ code: 'CNF', site: sites[1], target: 40, perks: log.kit, breath: log.breath })
+  const { camera, player } = rig
+  rig.w = rig.host.clientWidth = 390
+  rig.h = rig.host.clientHeight = 764
+  camera.aspect = rig.w / rig.h
+  camera.updateProjectionMatrix()
+  const half = V(rig.w / 2, rig.h / 2, 0)
+  const project = p => p.clone().project(camera).multiply(half)
+  const gap = p => {
+    const rope = rig.diveLine.sample(-p.y, V()).add(rig.lineGroup.position)
+    return Math.abs(project(p).x - project(rope).x)
+  }
+  let mask = Infinity, foot = Infinity, blade = Infinity, kick = 0, drift = 0, pan = 0, face = Infinity
+  const last = camera.quaternion.clone()
+  let x = 0
+  for (let frame = 60; frame <= 480; frame++) {
+    const t = frame / 60
+    film.sample(dive, t)
+    rig.time = t + 3
+    rig.render(0)
+    camera.updateMatrixWorld()
+    scene.updateMatrixWorld(true)
+    if (frame > 60) {
+      drift = Math.max(drift, Math.abs(x - player.root.position.x) * 60)
+      pan = Math.max(pan, last.angleTo(camera.quaternion) * 60 * 180 / Math.PI)
+    }
+    last.copy(camera.quaternion)
+    x = player.root.position.x
+    if (t < 1.96) continue
+    mask = Math.min(mask, gap(player.head.localToWorld(V(0, .1, .04))))
+    const feet = player.legs.map(leg => player.root.localToWorld(leg.toes.to.clone()))
+    if (t < 3.9) {
+      kick = Math.max(kick, project(feet[0]).distanceTo(project(feet[1])))
+      for (const toe of feet) foot = Math.min(foot, gap(toe))
+    }
+    if (t > 4.75) continue
+    if (t > 2.5 && t < 3.6) {
+      const pilot = project(team.diver.head.localToWorld(V(0, .1, .12)))
+      for (const arm of guard.arms) for (const finger of arm.fingers) {
+        const tip = guard.root.localToWorld(finger.at(-1).to.clone())
+        face = Math.min(face, pilot.distanceTo(project(tip)))
+      }
+    }
+    for (const diver of [guard,team.diver]) for (const leg of diver.legs) {
+      const point = V().fromBufferAttribute(leg.blade.geo.attributes.position, 32 * 17 + 8)
+      const tip = project(leg.blade.object.localToWorld(point))
+      for (const toe of feet) blade = Math.min(blade, tip.distanceTo(project(toe)))
+    }
+  }
+  console.log('Dahab CNF entry · phone gaps, kick width, lateral m/s and camera °/s', { mask, foot, blade, face, kick, drift, pan })
+  assert(mask > 35 && foot > 10 && kick > 120, 'Line obscures the swimmer or the legs overlap')
+  assert(blade > 100 && face > 12, 'Safety fins behind swimmer or hand on scooter pilot')
+  assert(drift < 1 && pan < 40, 'Swimmer slides sideways or camera swings past')
+}
