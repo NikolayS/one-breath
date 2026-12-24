@@ -8,6 +8,7 @@ import { bankRadius, forestSites, wakeCount } from './drift.ts'
 import { shoresView } from './bathymetry.ts'
 import { ShelfLight } from './shelf-light.ts'
 import { dahabShore } from './reef-light.ts'
+import { islandBearing } from './littoral.ts'
 
 import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
@@ -133,10 +134,25 @@ const float enclosed=SITE_ENCLOSED, course=SITE_COURSE;
 #else
 uniform float pacific, sinai, headland, enclosed, course;
 #endif
+#ifdef SITE_BAHAMAS
+${islandBearing}
+#endif
 // Cylindrical projection with denser sampling near the two main sightlines.
 // The sampling window stays within one atlas row even at the zenith.
 vec2 shoreline(vec3 row,float lon,float lat,float curve,float local){
  float u=.5+mix(.28717,.314,local)*lon+curve*sin(2.*lon);
+ #ifdef SITE_BAHAMAS
+ if(row.x<.1){
+   u=limestoneU(lon);
+   float cliff=smoothstep(.53,1.19,abs(lon));
+   float cut=noise(vec2(lon*14.,6.))-.5;
+   lat=lat*(1.+.12*cliff)+.006*cut*cliff*(1.-smoothstep(.0,.066,lat));
+ }else{
+   // Sample a wider span of the sky above the headland so the
+   // very last column of the seaward strip never becomes a streak.
+   u=.5+.233*lon+.016*sin(1.8*lon);
+ }
+ #endif
  if(course>.5){
    // Meet on the outer palm trunks instead of dissolving opposing
    // roofs, spectator stands and awnings through one another.
@@ -214,7 +230,10 @@ vec3 originalSky(vec3 ray){
      beach=223.+24.*smoothstep(.024,.48,x)-6.*smoothstep(.70,.935,x)
                 -14.*smoothstep(.928,.962,x);
    }else if(hole){
-     beach=254.5+8.*smoothstep(.0,.4,x)-8.*smoothstep(.74,.878,x);
+     // The first blue water in the Blue Hole strip lies between
+     // rows 549 and 558. Keep the photographic surf behind the reef.
+     beach=253.+7.*smoothstep(.0,.4,x)+smoothstep(.4,.58,x)-8.*smoothstep(.72,.83,x);
+     beach+=3.*(noise(vec2(x*58.,4.))-.5);
    }else{
      beach=230.+6.*smoothstep(.0,.42,x)-10.*smoothstep(.58,1.,x);
    }
@@ -251,19 +270,48 @@ vec3 originalSky(vec3 ray){
  // land. A vertical crossfade turns the last buildings into ghosts.
  float side=smoothstep(1.570796-blend,1.570796+blend,angle);
  if(headland>.5){
-    float fringe=smoothstep(1.09,1.78,angle);
+    #ifdef SITE_BAHAMAS
+    float cape=angle*1.167;
+    #else
+    float cape=angle;
+    #endif
+    float fringe=smoothstep(1.09,1.78,cape);
     float ridge=.344*(1.-fringe);
     float cut=(noise(ray.xz*39.)-.5)*.023+(noise(ray.xz*134.)-.5)*.008;
     float boundary=ridge+cut*fringe;
+    #ifdef SITE_BAHAMAS
+    // Let the point drop below the distant beach before the two
+    // exposures meet. This also clears the tip from the open sky.
+    float crag=.026*(noise(ray.xz*16.)-.5)+.008*sin(cape*27.);
+    boundary+=(crag+.46*cut)*smoothstep(1.22,1.52,cape)*(1.-smoothstep(1.59,1.71,cape));
+    boundary-=.041*smoothstep(1.53,1.75,cape);
+    #endif
     float profile=smoothstep(boundary-.003,boundary+.003,lat);
-    float overlap=smoothstep(1.20,1.48,angle);
-    float end=smoothstep(1.692,1.776,angle);
+    #ifdef SITE_BAHAMAS
+    float overlap=smoothstep(1.08,1.21,cape);
+    #else
+    float overlap=smoothstep(1.20,1.48,cape);
+    #endif
+    float end=smoothstep(1.692,1.776,cape);
     float edge=mix(overlap*profile,1.,end);
     side=edge;
  }
  vec3 c;
  if(loaded<.5)c=mix(vec3(.64,.83,.93),vec3(.22,.56,.86),clamp(lat*3.,0.,1.));
- else if(side<1.||offshore<.5)c=texture2D(coast,shoreline(nearShore,longitude,lat,curve,0.)).rgb;
+ else if(side<1.||offshore<.5){
+   c=texture2D(coast,shoreline(nearShore,longitude,lat,curve,0.)).rgb;
+   #ifdef SITE_BAHAMAS
+   float cliff=smoothstep(.46,.87,abs(longitude-.14))*(1.-smoothstep(.13,.26,lat));
+   vec2 p=vec2(longitude,lat)*85.;
+   // Warm flecks catch the light on the exposed rock. Use the
+   // slope of the strata to keep detail attached to the face.
+   float ridge=noise(p*.47+noise(p*1.84)*.37);
+   float grain=noise(p*2.88+ridge);
+   float flank=cliff*smoothstep(.0,.035,lat)*(1.-smoothstep(.06,.2,c.b-c.r));
+   c*=1.+flank*(.28*(ridge-.5)+.39*(grain-.5));
+   c+=flank*vec3(.055,.044,.024)*smoothstep(.46,.75,grain*ridge);
+   #endif
+ }
  else c=vec3(0.);
  if(offshore>.5&&side>0.) {
    float back=longitude-sign(longitude)*3.14159265;
@@ -365,7 +413,10 @@ vec3 coastRay(vec3 ray){
  vec2 eye=coastalEye.xy*depth*(1.-smoothstep(.16,.42,ray.y));
  float along=dot(eye,d);
  float range=sqrt(1.-dot(eye,eye)+along*along)-along;
- return normalize(vec3(eye.x,0.,eye.y)*length(ray.xz)+ray*range);
+ // At a low camera angle the foot of a finite cliff is below the
+ // open-water horizon. Taper the shift toward the tips of the cape.
+ float lift=(coastalEye.z-1.)*smoothstep(.0,.46,coast)*(1.-smoothstep(.12,.42,ray.y));
+ return normalize(vec3(eye.x,lift,eye.y)*length(ray.xz)+ray*range);
 }
 vec3 panorama(vec3 ray){
  vec3 view=coastRay(ray);
@@ -998,6 +1049,7 @@ export class Horizon {
     // and the mask. Light, weather and texture readiness stay live.
     const coast = {
       SITE_OPEN_SKY: !this.canopy,
+      SITE_BAHAMAS: id === 0,
       SITE_PACIFIC: this.texture.pacific.value.toFixed(1),
       SITE_SINAI: this.texture.sinai.value.toFixed(1),
       SITE_HEADLAND: this.texture.headland.value.toFixed(1),
@@ -1113,10 +1165,13 @@ export class Horizon {
     else if (this.shoreDistance) {
       const radius = this.shoreDistance
       const back = site.water === 'cenote' ? 1 : this.texture.headland.value ? 0 : .45
-      world.sea.updateShore = ({ x, z }) => {
+      world.sea.updateShore = ({ x, y, z }) => {
         // Bound the correction for broadcast cameras outside the swim area.
         const inv = 1 / Math.sqrt(radius * radius + 4 * (x*x + z*z))
-        offset.set(x * inv, z * inv, 1, back)
+        // z=0 disables projection. Store elevation above that flag so
+        // the same correction also reaches the mask and reflection pass.
+        const lift = id === 0 || id === 1 ? Math.min(6, Math.max(0, y)) * inv : 0
+        offset.set(x * inv, z * inv, 1 + lift, back)
       }
     }
     this.sheet = new T.Mesh(

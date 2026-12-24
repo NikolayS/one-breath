@@ -1,5 +1,11 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Where the cliff meets the sea
+
+At [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10), turn toward the limestone. Compare [the old stretched bluff](screenshots/deans-cliff-before.jpg) with [the new outline](screenshots/deans-cliff.jpg) and [the portrait view](screenshots/deans-cliff-phone.jpg). The cliff and the rocks in front of it now share the same horizontal projection. At [Dahab](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=10), compare [the blue stripe under the shelters](screenshots/dahab-bank-before.jpg) with [the new reef edge](screenshots/dahab-bank.jpg). Both shores now shift vertically as the camera rises above the water.
+
+An independent reviewer scored Dean’s 8.1/10 in landscape and 8/10 in portrait, and Dahab 8.5/10. The near rocks still look sharper than the distant image on a phone. In silent headless Chromium, [waterline checks](qa/browser/waterline.ts) found zero rocks leaking underwater or missing in air at both sites on Low, Balanced and High. All 75 Bun tests passed.
+
 ## 24 December · When focus returns last
 
 I found another way to lose sound on a window switch. If the browser showed the page while it still reported itself hidden, then sent only a focus event once visible, [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [replays](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) all stayed silent. All six simulated cases failed in headless WebKit and Chromium.

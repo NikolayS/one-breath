@@ -236,7 +236,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
     // the reef at 30 m and pass through the opening at 68 m.
     const bay = {
       ...world, scene: new T.Scene(), dive: { site: sites[1], target: 68 },
-      sea: { u, top: { material: new T.ShaderMaterial(), position: point }, rimMaterials: [],
+      sea: { u, top: { material: new T.ShaderMaterial(), position: point }, rimMaterials: [], updateShore: undefined,
         mat: () => new T.MeshBasicMaterial(),
         reefMaterial: () => new T.ShaderMaterial({ side: T.DoubleSide }) },
     }
@@ -287,6 +287,23 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
       console.log(quality, 'Dahab wall edges', count, 'minimum cover', cover.toFixed(2), 'm')
     }
     skyline.dispose()
+    // The rock face ends below the horizon when looking from above.
+    // Check both shores at the line and after swimming off the buoy.
+    for (const id of [0, 1]) {
+      const coast = new Horizon({ ...bay, dive: { site: sites[id], target: 10 } })
+      const eye = coast.texture.coastalEye
+      for (const surface of [coast.sheet, coast.skySheet, bay.sea.top]) {
+        assert.equal(surface.material.uniforms.coastalEye, eye)
+        assert.equal(surface.material.defines.SITE_BAHAMAS, id === 0)
+      }
+      for (const x of [0, 12]) for (const y of [-1, .18, 1.5, 30]) {
+        bay.sea.updateShore(new T.Vector3(x, y, 0))
+        const distance = Math.hypot(coast.shoreDistance, 2 * x)
+        const height = distance * (eye.value.z - 1)
+        assert(Math.abs(height - Math.max(0, Math.min(6, y))) < 1e-6, 'Shore projection lost eye height')
+      }
+      coast.dispose()
+    }
   } finally {
     T.TextureLoader.prototype.load = loader
   }
