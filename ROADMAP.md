@@ -1,5 +1,11 @@
 # One Breath · Make each dive feel different
 
+## 24 December · The first three kicks after the turn
+
+Watch the [80 m ascent at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=95.13&view=side). The [monofin stroke](screenshots/monofin-load.jpg) now runs through the middle of the back. The hips follow the kick while the hands hold a steadier line. In the [old close-up](screenshots/monofin-waist-before.jpg) the weight belt stood away from the back. The [new strap](screenshots/monofin-waist.jpg) tapers in at the waist. A small lip is still visible at full extension.
+
+The [stroke test](qa/stroke-quality.ts) samples 193 frames each at Dahab, Dean’s and Angelita. At 80 m, the largest bend between thigh and pelvis fell from 22.2° to 19.2°. Wrist travel fell from 35 to 21 mm with the same 574 mm of heel travel. The neck now moves a little more relative to the upper back, peaking at 15.3° instead of 13°. The [belt test](qa/belt.ts) measured mean clearance at the top of the lower back dropping from 14.3 to 8.6 mm in CWT. The outer surfaces stayed clear of the suit across 13,295 frames.
+
 ## 24 December · Switching windows while the game stays visible
 
 I reproduced another way to lose sound. A window can lose focus without the page ever going into the background. When I simulated the browser closing the audio context during that switch, the game failed to reopen it in all six tests across WebKit and Chromium. The [buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) now recover on return.

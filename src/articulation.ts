@@ -415,7 +415,7 @@ function upperBody(body, p) {
     0.24 * turn + .16 * p.gather + .285 * (p.reverse?.curl || 0) + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
-  const pitch = (lag, gain) => arch - wave * gain * sin(p.trunkPhase + lag) - 0.043 * pose +
+  const pitch = (lag, gain, amplitude = gain) => arch - wave * amplitude * sin(p.trunkPhase + lag) - 0.043 * pose +
     press * (.183 - .461 * gain) + finish * (gain * .33 - .172) + drive * (.057 + gain * .13)
   // Let the rib cage follow a glance toward the safety diver. The
   // shoulder stays mobile while the far hand supports the torso.
@@ -440,7 +440,8 @@ function upperBody(body, p) {
   // their return. Keep the snorkel and stationary tread independent.
   const trail = skim * cos(phi - .83)
   Hips.q.copy(xyz(
-    .094 * trail - .267 * p.pelvis * sin(p.trunkPhase + .22) + entry * .18 - .19 * p.gather + curl - .063 * draw,
+    .094 * trail - p.pelvis * (.267 * sin(p.trunkPhase + .22) + .04 * p.surge) +
+      entry * .18 - .19 * p.gather + curl - .063 * draw,
     pull ? p.hipRoll : -.05 * flutter * sin(phi - .08) - .031 * (press - finish),
   ))
   lowerBody(body, p)
@@ -451,14 +452,14 @@ function upperBody(body, p) {
   // The abdominal tuck and opposing upper-back movement keep the
   // shoulder over the tag. No air is added to the simulated lungs.
   const tuck = p.contraction
-  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29 + .053 * trail - .065 * tuck, yaw * 0.25))
-  // These angles act over the entire length of each bone. Too large a
-  // phase gap cancels the shoulder motion and folds the lower back.
-  Spine1.child(Spine, xyz(pitch(1.12, .303) - lift * 0.65 + .048 * tuck, yaw * 0.7))
+  // Share the monofin wave between the lumbar and thoracic joints.
+  // Keep the shorter no-fins press independent of the travelling wave.
+  Spine.child(Hips, xyz(pitch(.73, .423, .409) * .78 - lift * .29 + .053 * trail - .065 * tuck, yaw * .25))
+  Spine1.child(Spine, xyz(pitch(1.19, .303, .288) - lift * .65 + .048 * tuck, yaw * .7))
   Spine2.child(
     Spine1,
     xyz(
-      pitch(1.51, .098) - lift + .026 * tuck + (p.finish?.lean ?? 0),
+      pitch(1.48, .098, .128) - lift + .026 * tuck + (p.finish?.lean ?? 0),
       yaw,
       -lean - .22 * p.shoulderRoll - support * (0.048 - 0.104 * p.breath) -
         .071 * p.supportLoad,
@@ -692,7 +693,7 @@ function stroke(arm, p) {
   if (mono) {
     // The shoulders slide under the streamlined hands. Keep the
     // knuckles quiet as the rib cage starts each new undulation.
-    hand.z -= .039 * p.wave * stretch * sin(p.trunkPhase - 2) * (1 - p.drift)
+    hand.z -= .061 * p.wave * stretch * sin(p.trunkPhase - 2) * (1 - p.drift)
   }
   if (p.freefall) {
     const rest = p.freefall

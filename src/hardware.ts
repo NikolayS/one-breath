@@ -506,8 +506,8 @@ function strapProfile(height, lower, upper) {
   }
 }
 const beltFit = strapProfile(.046,
-  [128,132,142,150,160,164,166,166,160,143,131,125,123],
-  [115,119,126,135,147,155,159,161,160,146,133,126,123])
+  [125,132,142,148,156,162,165,165,158,141,130,124,121],
+  [109,116,125,132,143,153,158,160,158,144,132,125,121])
 const harnessFit = strapProfile(.033,
   [113,118,124,132,146,154,159,162,161,146,135,129,126],
   [109,113,119,126,137,147,154,157,155,142,134,129,125])
@@ -521,7 +521,9 @@ const ankleFit = strapProfile(.044,
 function fittedBand(parent, material, fit, height, n = 72, edge?) {
   const h = height / 2
   // Round the rubber over at both edges and return it into the suit.
-  const profile = edge ?? [[-h,-.012],[-h,-.002],[.002-h,0],[h-.002,0],[h,-.002],[h,-.012]]
+  // The waist strap spans the hollow of the lower back on a hard kick.
+  const inset = fit === beltFit ? .021 : .012
+  const profile = edge ?? [[-h,-inset],[-h,-.002],[.002-h,0],[h-.002,0],[h,-.002],[h,-inset]]
   const vertices = [], indices = []
   for (const [row, [y, offset]] of profile.entries()) {
     for (let i = 0; i < n; i++) {

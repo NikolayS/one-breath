@@ -63,6 +63,7 @@ for (const [code, kg, thickness, ankle] of [
   let harness = false
   const v = V(), points = skin(suit, ids)
   let closest = Infinity, total = 0, count = 0, worst, checkedAscent = false
+  let backGap = 0, backCount = 0
   for (let t = movie.start; t < movie.end; t += 1/12) {
     frames++
     movie.sample(d, t)
@@ -87,6 +88,10 @@ for (const [code, kg, thickness, ankle] of [
         const x = points[a] + f * (points[b] - points[a])
         const z = points[a+2] + f * (points[b+2] - points[a+2])
         const clearance = 1000 * gap(x, z)
+        if (code === 'CWT' && y > .020 && Math.abs(x) < .013 && z < 0) {
+          backGap += clearance
+          backCount++
+        }
         if (clearance < closest) {
           closest = clearance
           worst = [t, x, y, z].map(n => n.toFixed(3)).join(' ')
@@ -99,7 +104,11 @@ for (const [code, kg, thickness, ankle] of [
   if (code === 'CWT' || ankle) assert(checkedAscent, 'Missing 28.6 m ascent at Dean’s Blue Hole')
   assert.equal(harness, code === 'CNF')
   assert(count > 100000 && closest > 1, code + ' outer band buried at time/x/y/z ' + worst)
-  assert(total / count < 11, code + ' strap stands too far off the suit')
+  assert(total / count < (ankle || harness ? 11 : 7), code + ' strap stands too far off the suit')
+  if (code === 'CWT') {
+    assert(backCount && backGap / backCount < 10, 'Top of belt stands away from the lower back')
+    console.log('CWT mean clearance (mm) · waist', (total / count).toFixed(2), '· upper rear', (backGap / backCount).toFixed(2))
+  }
   minimum = Math.min(minimum, closest)
   samples += count
 }
