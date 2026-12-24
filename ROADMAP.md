@@ -1,5 +1,15 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Leopard sharks at La Jolla Shores
+
+Watch the [10 m approach](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWT&target=10&system=AIDA&at=8&pause=1&view=side). The [old camera](screenshots/shores-approach-before.jpg) showed mostly green water. The [new angle](screenshots/shores-approach.jpg) reveals a leopard shark over sand ripples and clusters of partly buried sand dollars. Water clarity in [first person](screenshots/shores-leopard.jpg) stays the same. The sharks follow separate paths above the simulated 10 and 15 m flats and stay out of the deeper canyon.
+
+Each shark now has its own pattern of saddles, a feature [Birch Aquarium uses to tell individuals apart](https://aquarium.ucsd.edu/newsroom/caring-our-leopard-sharks). The long upper tail fin has a small notch based on the [Aquarium of the Pacific species profile](https://www.aquariumofpacific.org/onlinelearningcenter/species/leopard_shark). The swimming paths are invented.
+
+In [eight phone replays](qa/la-jolla.ts) covering CWT, CWTB, FIM and CNF, the side camera kept a shark’s snout and tail fork inside the picture for at least 21 consecutive samples at 15 Hz before the turn. Only two of eight did that before. The first-person minimum was 18 samples. This measures framing. The diver, rope or haze can still obscure the shark.
+
+Independent review of the 10 m monofin sequence rated framing 8.5/10, up from 6.5, sand and lighting 8.4, sharks 7.7 and turn motion 8. The near arm still hides the tag briefly and the swimmer looks too still while taking it.
+
 ## 24 December · Descending through Angelita
 
 Follow the rope [in first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=first). Near 30 m the [marker blurs](screenshots/angelita-first-cloud.jpg) and the light drops as the diver [emerges below the cloud](screenshots/angelita-emerging.jpg). Compare the approach [before](screenshots/angelita-approach-before.jpg) and [after](screenshots/angelita-approach.jpg). Higher ground now supports the fallen trees. The backlit branches and leaves follow a [diver's account](https://www.anomadspassport.com/cenote-angelita-dive/). The relief is an estimate. The layer depths still use the [2019 survey profile](qa/field-study.md).

@@ -1210,6 +1210,10 @@ export class DiveScene {
       aspect = this.w / this.h
     const target = root.position.clone()
     let deckAngle = 0
+    // As the plate comes into sight, lift the orbit above the sand flat.
+    // Leave the canyon, diver's eyes and broadcast camera on their own paths.
+    const shelf = this.state.view === 0 && !d.drift && !this.followFin && !d.sled && d.site.id === 31 && d.target <= 15
+      ? smooth((d.d - d.target + 6.2) / 5.8) * smooth((d.d - 1.7) / 4) : 0
     const airing = this.state.view === 3 && !this.followFin && !d.drift
     const deck = this.state.view === 3 && d.drift && !first && d.drift.away < 1
     const path = !pool && (this.drone || airing) ? pilot(d, this.chamber, this.state.motion, t) : null
@@ -1434,7 +1438,7 @@ export class DiveScene {
       // Swing towards a profile as the swimmer gains speed so the outside
       // rail clears the line even on the widest kick.
       const climbBearing = .36 + .16 * smooth((atTurn - 1.74) / 3.26)
-      const diveBearing = mix(mix(-.405, Math.min(plateAngle, -.24) - .24, reveal), climbBearing, alongLine)
+      const diveBearing = mix(mix(-.405, Math.min(plateAngle, -.24) - .24 + .28 * shelf, reveal), climbBearing, alongLine)
       // Look just past the loaded line on ascent. The tag arm would
       // otherwise disappear behind the torso in the first glide.
       const immersion = !pool && d.code === 'FIM' && this.state.view === 0
@@ -1478,7 +1482,9 @@ export class DiveScene {
       const base = mix(mix(profileView, earlyAngle, earlyView), pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
-      const bearing = mix(base, PI / 2 - dahabAxis - .05 + autoArc, passage) - this.yaw
+      // Look past the near arm to the open sand, then follow the swimmer up.
+      const sandView = shelf * (noFins ? .49 : d.code === 'FIM' ? .19 : 0)
+      const bearing = mix(base, PI / 2 - dahabAxis - .05 + autoArc, passage) - this.yaw - sandView
       // Looking down the cable can superimpose the hood on the plate.
       // Meet the hand at its level, then track the upward extension.
       const plateView = profile * approach * (1 - u)
@@ -1492,7 +1498,7 @@ export class DiveScene {
           ? 0.14
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
-          ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island -
+          ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island + (.27 + .32*profile) * shelf -
           .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins + (acrossLine ? -.09 : .19 + .21 * cnfEntry) * earlyView
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       // The scooter bow rides above both sets of fingertips on ascent.
@@ -1526,7 +1532,7 @@ export class DiveScene {
       const sweep = portrait && acrossLine && !pool && !chase && up
         ? turn * (1 + .28 * cos(PI * u)) * smooth((.83 - aspect) / .22) : 0
       target.z += (reverse ? 1 : -1) * (d.e.style === 'bi' ? .39 : .14) * sweep
-      if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach
+      if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach + .35 * shelf
       // Widen the shot as the rig loads so the clip stays above the
       // hand in frame and the fin clears the replay controls.
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
@@ -1539,7 +1545,7 @@ export class DiveScene {
         ? this.reviewInset * (1 - shot) : 0
       const distance =
         (pool ? 3.77 : 3.48 + (noFins ? 1.02 : 1.52) * slipped - .37 * immersion - 0.31 * approach + 1.82 * slip) *
-        this.distance * (1 + .076 * sweep + teamRoom * formation) * (1 + (pool ? 0 : .39 * inset)) *
+        this.distance * (1 + .076 * sweep + teamRoom * formation + 0.04 * shelf) * (1 + (pool ? 0 : .39 * inset)) *
         (this.formStudy && !chase && !pool && !portrait ? (this.h <= 540 ? 1.13 : 1.05) : 1) *
         (portrait ? Math.max(1, pool ? 1.03 / aspect : mix(1.03, 0.61, slipped) / aspect) : 1)
       // Leave room for the technique comparison panel below the feet.
@@ -1614,7 +1620,8 @@ export class DiveScene {
     this.sea.update(t, depth, cam, crest)
     this.updateTorch?.(this.plate, openingFrame)
     if (this.sea.u.nearField) {
-      const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7)
+      // Discount the extra oblique path from the raised orbit to the bed.
+      const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7 + 1.65 * shelf)
       this.sea.u.nearField.value = first ? 0 : Math.min(5.8,offset) * smooth((10 - d.site.vis) / 5)
     }
     // Prime entry effects and shallow wildlife before depth tests hide
