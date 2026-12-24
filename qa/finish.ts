@@ -160,6 +160,40 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
 assert(signals > 50)
 console.log(frames, 'finish frames ·',signals,'OK gestures, breathing, backward seek and escort framing')
 
+// Reconstruct the centre of the two irises from the offsets sent to
+// the shader. The hand can drop and the head can nod while the eyes
+// stay on the official. Sampling across both walls catches a reversed yaw.
+let fixations = 0, worstGaze = 0
+for (const [id, code, target] of [[30,'CWT',10], [1,'CWT',80], [2,'FIM',25],
+  [4,'DYN',50], [4,'DYN',100], [4,'DNF',75]] as const) {
+  for (const system of ['AIDA','CMAS']) {
+    const d = scene.dive = new Dive({ code, site: sites[id], target, system })
+    const movie = timeline(demo(code, id, target, undefined, system))
+    const atWall = d.pool && target % 50 === 0
+    const turn = atWall ? (target === 50 ? .56 : -.56) : 0
+    const judge = V(.095,.044,1).normalize().applyAxisAngle(V(0,1,0), turn)
+    let seen = 0
+    for (let tick = 0; tick < 6 * 60; tick++) {
+      const t = movie.finish + tick / 60
+      movie.sample(d, t)
+      scene.time = t + 3
+      const pose = strokePose(d, d.filmPhase, scene.time)
+      if (pose.signal < .52 || pose.finish.acknowledged > .73) continue
+      scene.render(0)
+      const { uniforms, bones } = scene.player.suit
+      const gaze = V(.00355 * uniforms.expression.value.y, -.00293 * uniforms.focus.value.x, .0117)
+        .applyQuaternion(bones.Head.q)
+      const deviation = gaze.angleTo(judge) * 180 / Math.PI
+      worstGaze = Math.max(worstGaze, deviation)
+      seen++
+    }
+    assert(seen >= 24, `${code} ${target} ${system} never held the judge's sightline`)
+    fixations += seen
+  }
+}
+console.log(fixations, 'judge sightline samples · peak error', worstGaze.toFixed(2), 'degrees')
+assert(worstGaze < 1.5, 'Gaze wandered as the hand came down or the head nodded')
+
 // Sample the moving blades, forearms and the two faces during the
 // approach, including a short dive where the escort starts at the buoy.
 const { safety, player, camera } = scene

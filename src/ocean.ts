@@ -184,8 +184,9 @@ vec3 waterBackdrop(vec3 rd){
    if(kelpForest>.5){
      float elevation=rd.y-.023*depth;
      coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
-     coverage*=canopyVisibility*(1.-.63*smoothstep(3.,20.,depth));
+     coverage*=1.-.63*smoothstep(3.,20.,depth);
    }
+   coverage*=canopyVisibility;
    float lower=mix(.25,1.,smoothstep(-.44,.19,rd.y));
    col=mix(col,pic*lower,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
  }
@@ -673,7 +674,8 @@ export class Sea {
       kelpForest: { value: kelp ? 1 : 0 },
       // Let the moving suspended blades at the Cove carry the close
       // highlights, keeping the photographic layer in the distance.
-      canopyVisibility: { value: site.id === 30 ? .32 : 1 },
+      canopyVisibility: { value: site.id === 30 ? .32 : site.water==='lake'
+        ? ({12:.16,19:.33,20:.12,21:0}[site.id] ?? 1) : 1 },
       tint: { value: this.shelf ? sunlit.clone() : vec(optics[site.id]?.[0] ?? shallow) },
       abyss: { value: this.shelf ? inshore.clone() : vec(optics[site.id]?.[1] ?? deep) },
       lightField: { value: lightField },
@@ -896,14 +898,18 @@ export class Sea {
     this.rimMaterials?.add(material)
     return material
   }
-  chamberMaterial(city, design) {
+  chamberMaterial(city, design, finish) {
+    const [glaze, guide, pitch, rowHeight, lanes, stripeWidth, lamps] = finish
     return new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: {
         ...this.u,
         city: { value: city ? 1 : 0 },
         accent: { value: vec(design.accent) },
-        blue: { value: design.style === 'cobalt' ? 1 : 0 },
+        glaze: { value: vec(glaze) },
+        guide: { value: vec(guide) },
+        moduleSize: { value: new T.Vector4(pitch, rowHeight, lanes, stripeWidth) },
+        room: { value: new T.Vector4(design.radius, design.upper, lamps, design.style === 'aquarium' ? 18 : 9) },
         bands: { value: design.style === 'rings' ? 1 : 0 },
         thermal: { value: design.style === 'thermal' ? 1 : 0 },
       },
@@ -911,7 +917,10 @@ export class Sea {
       fragmentShader:
         common +
         `
-   varying vec3 P,N;uniform float city, blue,bands,thermal; uniform vec3 accent;
+   varying vec3 P,N;
+   uniform float city, bands, thermal;
+   uniform vec3 accent,glaze,guide;
+   uniform vec4 moduleSize,room;
    // Stencilled seven-segment numerals on the curved wall, in metres.
    float stencil(vec2 p,float n){
      if(n<0.||n>9.)return 0.;
@@ -925,40 +934,57 @@ export class Sea {
      return 1.-smoothstep(-.009,.01+min(.026,fwidth(p.x)),d);
    }
    void main(){
-     vec2 uv=vec2(atan(P.z,P.x)*7.63944,-P.y);
-     vec2 grid=abs(fract(uv*vec2(3.,4.))-.5);
-     vec3 blueTile=mix(vec3(.17,.59,.73),vec3(.48,.89,.91),noise(floor(uv*vec2(3.,4.))));
-     if(fract(uv.y/5.)<.036||fract(uv.x/6.)<.11)blueTile=vec3(.038,.22,.34);
-     float brick=hash(floor(uv*.8))*.2+noise(uv*6.)*.3;
-     vec3 base=mix(blueTile,vec3(.174,.34,.39)+brick*.45,city);
-     vec2 width=max(vec2(.014),fwidth(uv)*vec2(3.,4.));
-     vec2 joint=smoothstep(vec2(.479)-width*.42,vec2(.479)+width*.42,grid);
-     float seam=1.-max(joint.x,joint.y);
-     // Pools have grazing window light near the top and local pools
-     // of light at the depth bands. Suppress subpixel grout shimmer.
-     float spill=exp(-.14*uv.y);
-     float fan=pow(max(.0,cos(uv.x*.785398-.135*P.y)),6.);
-     float light=.46+.12*cos(P.y*1.25664)+.31*caustic(P)+(.24+.36*fan)*spill;
-     float sheen=pow(max(.0,dot(reflect(normalize(P-cameraPosition),normalize(N)),normalize(vec3(.48,.79,-.38)))),26.);
-     base+=vec3(.23,.36,.38)*sheen*seam*(1.-city);
-     vec3 paint=base*(.79+.21*seam)*(light+.13)*(1.-fade*.39);
-     paint=mix(paint, paint*vec3(.38,.55,1.),blue);
-     float lane=abs(fract(uv.x/8.+.125)-.5)*8.;
-     float strip=abs(fract(uv.y*.2+.5)-.5)*5.;
-     float halo=exp(-strip*3.2)*(.105+.21*bands)+exp(-strip*36.)*(.52+bands*.46);
-     paint+=accent*(halo+.13*exp(-lane*4.))*(1.-city*.92);
-     // The thermal shaft has a pale, continuous surface. Keep guide
-     // lines and markings at physical scale as its radius narrows.
-     if(thermal>.5){
-       float tileLight=.79+.056*noise(uv*2.8)+.12*caustic(P);
-       float panel=abs(fract(P.y+.5)-.5);
-       vec3 glaze=vec3(.47,.85,.85)*tileLight*(1.-.39*fade);
-       glaze*=.94+.06*smoothstep(.0,.022,panel);
-       float rule=1.-smoothstep(.014,.037,strip);
-       paint=mix(glaze,vec3(.04,.22,.28),rule*.75);
+     float radial=length(P.xz);
+     float bearing=radial>.001 ? atan(P.z,P.x)/6.2831853 : 0.;
+     vec2 uv=vec2(bearing*48.,-P.y);
+     float radius=uv.y<room.y || room.w>10.?room.w:room.x;
+     float tiles=floor(6.2831853*radius/moduleSize.x+.5);
+     // The ledges have their own horizontal grout. Projecting their
+     // edges like the shaft wall stretched one row across the entire lip.
+     bool floorFace=abs(N.y)>.5;
+     vec2 grid=floorFace?P.xz/moduleSize.xy:vec2(bearing*tiles,uv.y/moduleSize.y);
+     vec2 width=max(vec2(.006),fwidth(grid));
+     vec2 line=abs(fract(grid+.5)-.5);
+     vec2 mortar=1.-smoothstep(vec2(.008)-width*.5,vec2(.008)+width*.5,line);
+     float joint=max(mortar.x,mortar.y)*(1.-smoothstep(.36,.92,max(width.x,width.y)));
+     float seam=1.-joint*.22;
+     float variation=hash(floor(grid))-.5;
+     float patches=noise(P.xz*.39+vec2(P.y*.33,P.y*.49));
+     vec3 finish=glaze*(.93+.12*variation+.14*patches);
+     // Short courses on the old building façades in Dubai.
+     if(city>.5){
+       vec2 brick=grid*vec2(.86,1.);
+       brick.x+=.5*mod(floor(brick.y),2.);
+       finish*=.76+.16*hash(floor(brick))+.22*noise(P.xz*4.+P.y*2.1);
      }
+     float strip=abs(fract(uv.y*.2+.5)-.5)*5.;
+     float guideDist=abs(fract(bearing*moduleSize.z+.5)-.5)*6.2831853*radius/max(1.,moduleSize.z);
+     float vertical=moduleSize.z>0.?1.-smoothstep(moduleSize.w-.023,moduleSize.w+.023,guideDist):0.;
+     float horizontal=1.-smoothstep(.021,.046,strip);
+     if(!floorFace) finish=mix(finish,guide,max(vertical,horizontal)*(.88-.84*city));
+     else finish=mix(finish,guide,1.-smoothstep(.17,.215,abs(radial-room.x)));
+     // Warm wall washes diminish with depth. Local recessed luminaires
+     // remain visible after the daylight shafts die away.
+     float spill=exp(-.15*uv.y);
+     float fan=pow(max(.0,cos(uv.x*.785398-.135*P.y)),6.);
+     float light=.51+.29*caustic(P)+(.16+.54*fan)*spill;
+     float rim=abs(uv.y-room.y);
+     float occlusion=floorFace?abs(radial-room.w):rim;
+     light*=1.-.36*exp(-occlusion*2.9);
+     vec3 paint=finish*seam*light*(1.-fade*.38);
+     float sheen=pow(max(.0,dot(reflect(normalize(P-cameraPosition),normalize(N)),normalize(vec3(.48,.79,-.38)))),24.);
+     paint+=vec3(.18,.27,.31)*sheen*seam*(1.-city);
+     float led=abs(fract(uv.x/12.+.96)-.5)*12.;
+     float halo=exp(-strip*3.8)*(.074+.18*bands)+exp(-strip*27.)*(.18+bands*.55);
+     if(!floorFace) paint+=accent*room.z*(halo+.43*exp(-led*1.45-strip*1.18));
+     if(thermal>.5) paint=mix(paint,guide,horizontal*.78);
      float mark=5.*floor((uv.y+2.5)/5.);
-     vec2 p=vec2((fract(uv.x/12.+.80)-.5)*12.*max(.36,length(P.xz)/7.64),mark-uv.y-.92);
+     // Keep depth numbers beside the line. Near a shelf the inscription
+     // moves below the painted rule so the lip cannot bisect a numeral.
+     float high=mark-room.y;
+     float offset=high>.02 && high<1.5 ? -.82 : .92;
+     float azimuth=city>.5 && uv.y<room.y ? .80 : .96;
+     vec2 p=vec2((fract(uv.x/12.+azimuth)-.5)*12.*max(.36,radial/7.64),mark-uv.y-offset);
      if(thermal>.5)p=(p+vec2(0.,.49))*2.2;
      float number=stencil(p-vec2(mark<10.?0.:.34,0.),mod(mark,10.));
      if(mark>=10.) number=max(number,stencil(p+vec2(.34,0.),floor(mark*.1)));

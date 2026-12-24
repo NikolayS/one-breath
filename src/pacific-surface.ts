@@ -154,8 +154,9 @@ const vertexShader = `
     vec3 n=normal;
     #ifdef USE_INSTANCING
       // The flock alternates short bursts of wingbeats with longer glides.
-      float delay=.36*float(gl_InstanceID);
-      float cycle=t-delay;
+      float index=float(gl_InstanceID);
+      float delay=.65*index;
+      float cycle=t-delay+.18*sin(.54*t+2.1*index);
       float burst=smoothstep(.34,.83,cos(.91*cycle-.7));
       float span=abs(p.z), wrist=smoothstep(.39,1.,span);
       float beat=sin(cycle*14.1-.87*wrist);
@@ -229,21 +230,25 @@ export function coastalTraffic(w, underwater) {
     for (let i = 0; i < flock.count; i++) {
       // Sweep obliquely across the camera and bank into the wind. A
       // centred circular path would always present an edge-on wing.
-      const phase = t * 0.138 - i * 0.088 + (site === 30 ? -0.117 : site === 31 ? 0.193 : -0.313)
-      const r = 59 + 1.56 * i
+      const phase = t * .138 - i * .107 + (site === 30 ? -.69 : site === 31 ? .193 : -.313)
+      // Trail on either side of the leader. Each bird rolls into the
+      // turn a little later, then settles back into a shallow bank.
+      const r = 59 + (i === 1 ? -1.9 : i === 2 ? 2.7 : 0)
+      const roll = -.22 + .26 * sin(1.33 * t - 1.87 * i) + .09 * sin(2.1 * t - i)
       bird.position.set(
         r * sin(phase) - 33.8,
         4.95 + 0.27 * i + 3.45 * cos(phase * 1.86 - 1.18) + 0.12 * sin(4.1 * t - i),
         -r * cos(phase) - 4.6,
       )
-      bird.rotation.set(-0.32 + 0.123 * sin(2.1 * t - i), -phase, -0.1 * sin(phase * 1.86 - 1.18), 'YZX')
+      bird.rotation.set(roll, -phase, -0.1 * sin(phase * 1.86 - 1.18), 'YZX')
       bird.updateMatrix()
       flock.setMatrixAt(i, bird.matrix)
     }
     flock.instanceMatrix.needsUpdate = true
     if (kayak) {
       const speed = site === 30 ? -0.019 : 0.021
-      const a = speed * t + (site === 30 ? -0.083 : -0.058)
+      // At the Cove start off the cave mouths, clear of the beach stairs.
+      const a = speed * t + (site === 30 ? -0.384 : 0.155)
       const x = 62 * sin(a),
         z = -56 + 17 * cos(a)
       const lift = pacificSwell(w.dive.site, x, z, t)

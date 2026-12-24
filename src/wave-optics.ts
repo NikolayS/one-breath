@@ -66,22 +66,7 @@ vec2 windRipple(vec2 p) {
   vec4 fine=sampleWind((wind*p+t*vec2(-.065,.51))/1.51);
   return (fine.yz*wind)*.00172*(.73+.37*swellExposure);
 }
-// At a grazing angle the texture footprint becomes so long that the waves
-// would dissolve into a flat stripe. Keep the colouring of the last few
-// crests by evaluating broader, advected packets in angular space.
-vec3 offshoreWave(vec3 c,vec3 ray,float range){
-  float fadeIn=smoothstep(8.,19.,range);
-  float fadeOut=1.-smoothstep(48.,96.,range);
-  vec2 p=ray.xz*(10.+32.*(1.-exp(-range*.028)));
-  vec4 band=texture2D(windField,(p+vec2(.17,1.81)*t)/22.,-.85);
-  vec4 crossSea=texture2D(windField,(p.yx+vec2(.73,-.16)*t)/17.,-.65);
-  float lift=(band.r-.5)*1.47+(crossSea.r-.5)*.54;
-  float spray=smoothstep(.246,.392,lift)*(.21+.49*crossSea.a);
-  float shade=(band.b-.5)*1.51+(crossSea.g-.5)*.64;
-  vec3 sea=(atShores()?vec3(.216,.368,.339):vec3(.195,.348,.401))*(1.+shade);
-  sea=mix(sea,vec3(.824,.912,.96),spray*swellExposure);
-  return mix(c,sea*(1.-.74*dusk),fadeIn*fadeOut*.77);
-}
+
 // Analytic directional waves and slope derivatives. Their summed displacement
 // sets the contact line against the athlete, the lane lines and the float.
 vec3 component(vec2 p,vec2 k,float phase,float h){

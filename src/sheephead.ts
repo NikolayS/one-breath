@@ -6,7 +6,7 @@ import { common } from './ocean.ts'
 
 const { PI, sin, cos } = Math
 
-function wrasse(low: boolean) {
+function wrasse(low: boolean, portrait = false) {
   // From the narrow caudal peduncle through the shoulder to the lips.
   // x, dorsal line, ventral line and half-width in body lengths.
   const sections = [
@@ -25,22 +25,33 @@ function wrasse(low: boolean) {
       if (j && k) faces.push(i-cols-2, i-1, i, i-cols-2, i, i-cols-1)
     }
   }
-  grid(sections.length - 1, low ? 12 : 20, 0, (j, b) => {
-    const [x, top, bottom, width] = sections[j], a = 2 * PI * b
+  // Only the camera subject is large enough to show the forehead and
+  // lips between rings. Retain the small mesh for the background patrol.
+  const steps=portrait ? (low ? 2 : 3) : 1
+  function section(j:number) {
+    const k=Math.floor(j/steps), u=j/steps-k
+    if (!u) return sections[k]
+    const p=sections[Math.max(0,k-1)], a=sections[k], b=sections[k+1], c=sections[Math.min(sections.length-1,k+2)]
+    return a.map((v,i)=>v+(b[i]-v)*u*u*(3-2*u)+.5*u*(1-u)*((1-u)*(b[i]-p[i])-u*(c[i]-v)))
+  }
+  grid((sections.length - 1)*steps, low ? 12 : 20, 0, (j, b) => {
+    const [x, top, bottom, width] = section(j), a = 2 * PI * b
     return [x, .5 * (top + bottom + (top - bottom) * cos(a)), width * sin(a)]
   })
   // Rounded, paddle-shaped tail and a long unbroken spiny dorsal fin.
   grid(14, 3, 1, (j, b) => {
     const f = j / 7 - 1
-    return [-.307 - b * (.194 - .032*f*f), f * (.043 + .082*b), .006*sin(j*PI/3)*b]
+    const radius=portrait ? .194-.054*f**4+.003*cos(j*PI) : .194-.032*f*f
+    return [-.307 - b * radius, f * (.043 + .082*b), .006*sin(j*PI/3)*b]
   })
   for (const side of [-1, 1]) {
     const end = side > 0 ? 7 : 5
-    grid(2 * (end - 1), 2, 2, (j, b) => {
-      const i = Math.floor(j / 2) + 1, u = j / (2 * (end - 1))
+    const rays=portrait ? 4 : 2
+    grid(rays * (end - 1), 2, 2, (j, b) => {
+      const i = Math.floor(j / rays) + 1, u = j / (rays * (end - 1))
       const [x, y] = [0, side > 0 ? 1 : 2].map(k =>
-        .5 * (sections[i][k] + sections[i + j % 2][k]))
-      const h = .066 * sin(PI * u) ** .55 + (j % 2) * .009
+        sections[i][k]+(j%rays)/rays*(sections[i+1][k]-sections[i][k]))
+      const h = (portrait ? .049 : .066) * sin(PI * u) ** .55 + (j % 2) * (portrait ? .005 : .009)
       return [x - b * (.027 + .054*(1-u)), y + side * (h*b - .019*(1-b)), 0]
     })
     grid(8, 3, 3, (j, b) => {
@@ -57,20 +68,26 @@ function wrasse(low: boolean) {
 }
 
 const vertexShader = `
-uniform float t;
+uniform float fishTime;
 attribute vec2 fin;
 varying vec3 P,N,q;
 varying vec2 edge;
 varying float proximity;
 flat varying float male;
 void main(){
-  male=gl_InstanceID==0?1.:0.;
-  proximity=smoothstep(.54,.89,length(cameraPosition-instanceMatrix[3].xyz));
+  #ifdef USE_INSTANCING
+    mat4 frame=instanceMatrix;
+    male=gl_InstanceID==0?1.:0.;
+  #else
+    mat4 frame=modelMatrix;
+    male=1.;
+  #endif
+  proximity=smoothstep(.54,.89,length(cameraPosition-frame[3].xyz));
   vec3 p=position;
   q=p;
   edge=fin;
   float offset=float(gl_InstanceID)*2.37;
-  float stroke=t*6.77+offset+.65*sin(t*1.47+offset);
+  float stroke=fishTime*6.77+offset+.65*sin(fishTime*1.47+offset);
   float bend=smoothstep(.0,.53,-p.x);
   float beat=sin(stroke+p.x*5.7);
   p.z+=bend*.113*beat;
@@ -84,8 +101,8 @@ void main(){
   }
   vec3 n=normal;
   n.x+=n.z*.34*bend*beat;
-  N=normalize(mat3(instanceMatrix)*n);
-  P=(instanceMatrix*vec4(p,1.)).xyz;
+  N=normalize(mat3(frame)*n);
+  P=(frame*vec4(p,1.)).xyz;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
 
@@ -103,8 +120,17 @@ void main(){
   vec3 charcoal=vec3(.069,.084,.1);
   vec3 body=mix(vec3(.56,.287,.264),mix(charcoal,vec3(.87,.227,.115),flank),male);
   if(edge.x>.5){
+    #ifdef PORTRAIT
+    float stem=edge.x<1.5?atan(q.y,-.25-q.x):edge.x<2.5?q.x-.23*abs(q.y):atan(q.y+.014,.239-q.x);
+    float phase=stem*(edge.x<1.5?75.:edge.x<2.5?210.:49.);
+    float rays=sin(phase)*(1.-smoothstep(1.6,3.3,fwidth(phase)));
+    float rim=smoothstep(.71,1.,edge.y);
+    body=mix(body,charcoal,.63)*(.87+.12*rays);
+    body+=vec3(.05,.072,.08)*(.29+rim+.26*rays);
+    #else
     float rays=sin((q.y+q.x*.26)*290.);
     body=mix(body,charcoal,.53)*(.72+.28*rays);
+    #endif
   }else{
     float chin=smoothstep(.229,.37,q.x)*(1.-smoothstep(-.032,.004,q.y+.29*(.44-q.x)));
     body=mix(body,vec3(.86,.815,.71),chin);
@@ -118,6 +144,14 @@ void main(){
     body+=.88*(1.-smoothstep(.001,.004,length(q.xy-vec2(.35,.059))));
     float scale=sin(134.*q.x+2.2*sin(213.*q.y));
     body*=.96+.057*scale;
+    #ifdef PORTRAIT
+    float back=smoothstep(-.16,.09,q.y);
+    float scales=smoothstep(.027,.151,abs(q.x-.31))*(1.-smoothstep(.16,.31,q.x));
+    float fleck=noise(q.xy*184.+scale*.23)*scales;
+    body=mix(body,body*vec3(.58,.74,.86),back*.71);
+    body+=vec3(.21,.18,.145)*(1.-back)*flank+vec3(.085,.11,.13)*fleck;
+    body+=vec3(.12,.14,.14)*smoothstep(.61,.98,1.-dot(n,v))*(.37+.63*back);
+    #endif
   }
   vec3 sun=normalize(vec3(-.47,1.,-.26));
   float spec=pow(max(.0,dot(reflect(-v,n),sun)),28.);
@@ -127,16 +161,30 @@ void main(){
   gl_FragColor=vec4(fogMix(col,P),1.);
 }`
 
-export function sheephead(world) {
-  const fish = new T.InstancedMesh(wrasse(world.low), new T.ShaderMaterial({
-    uniforms: world.sea.u, vertexShader, fragmentShader, side: T.DoubleSide,
-  }), 3)
+function wrasseSkin(world, fishTime: T.IUniform<number> = { value: 0 }) {
+  return new T.ShaderMaterial({
+    uniforms: { ...world.sea.u, fishTime }, vertexShader, fragmentShader, side: T.DoubleSide,
+  })
+}
+
+export function sheepheadPortrait(world, root: T.Group) {
+  const clock = { value: 0 }
+  const skin=wrasseSkin(world, clock)
+  skin.defines.PORTRAIT=true
+  const fish = new T.Mesh(wrasse(world.low,true), skin)
+  fish.name = 'California sheephead'
+  fish.scale.setScalar(.74)
+  root.add(fish)
+  return (t: number) => { clock.value = t }
+}
+
+export function sheephead(world, levels = [14.51, 12.36, 15.1]) {
+  const fish = new T.InstancedMesh(wrasse(world.low), wrasseSkin(world, world.sea.u.t), 3)
   fish.name = 'California sheephead'
   fish.frustumCulled = false
   fish.instanceMatrix.setUsage(T.DynamicDrawUsage)
   world.scene.add(fish)
   const o = new T.Object3D()
-  const levels = [14.51, 12.36, 15.1]
   // Independent foraging circuits. Slow at each inspection, dip the snout,
   // then resume cruising. No integration state, so replay seeks are exact.
   return (t: number, depth: number) => {

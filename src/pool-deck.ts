@@ -160,8 +160,8 @@ function startingBlocks(scene, u) {
       vec3 v=reflect(-eye,n),sun=normalize(vec3(-.48,1.,.31));
       float back=abs(P.z)-25.;
       float exposure=smoothstep(.10,.34,P.y)*(.45+.55*smoothstep(.54,.67,P.y));
-      float shade=mix(.62,1.,exposure);
-      shade*=1.-.25*smoothstep(.18,.5,back)*(1.-smoothstep(.51,.64,P.y));
+      float shade=mix(.71,1.,exposure);
+      shade*=1.-.22*smoothstep(.18,.5,back)*(1.-smoothstep(.51,.64,P.y));
       float nl=max(0.,dot(n,sun));
       vec3 bounce=vec3(.10,.26,.29)*max(-n.y,.0)*(.64+.51*caustic(P));
       vec3 light=vec3(.47,.57,.65)+bounce+vec3(.48,.43,.38)*nl+vec3(.16,.16,.14)*n.y;
@@ -171,7 +171,7 @@ function startingBlocks(scene, u) {
       if(kind>2.5){
         float lane=floor(P.x/2.5+.5)+3.;
         paint=texture2D(badges,vec2((lane+.018+vUv.x*.964)*.125,vUv.y)).rgb;
-        light+=.22;
+        light+=vec3(.25,.245,.225);
         sheen=.06;
       }else if(kind>1.5){
         float grain=hash(floor(P.xz*968.));
@@ -264,20 +264,32 @@ function poolRim(scene, u) {
         vec2 fw=min(fwidth(grid)*.52,vec2(.28))+.0001;
         vec2 line=smoothstep(.006-fw,.006+fw,sep);
         float tile=hash(floor(grid+.5));
-        paint*=.92+.07*tile;
-        float grain=hash(floor(P.xz*590.));
-        paint+=(grain-.5)*.056;
+        float grain=noise(P.xz*109.);
+        float stone=noise(P.xz*4.5)+.34*noise(P.xz*17.);
+        paint*=.92+.085*tile;
+        paint+=(grain-.5)*.053+.034*(stone-.67);
         paint=mix(vec3(.44,.49,.49),paint,max(.4,min(line.x,line.y)));
         wet=clamp(.94-.68*depthIn+.76*(noise(P.xz*3.2)-.5),.0,.87);
         paint*=1.-.25*wet;
-        if(z>=x){
-          // Fixed platform footprint and softer offset penumbra.
-          vec2 a=max(vec2(0.),abs(vec2(s,z-.599))-vec2(.279,.233));
-          vec2 b=vec2(fract(.5+(P.x-.188)/2.5)-.5,z-.376);
-          b=max(vec2(.0),abs(b)*vec2(2.5,1.)-vec2(.27,.36));
-          ao*=1.-.41*exp(-67.*dot(b,b));
-          ao*=1.-.68*exp(-25.*length(a));
-        }
+        // Seal the joint between the tiles and the stone boundary.
+        float edge=min(14.84-abs(P.x-1.25),29.79-abs(P.z));
+        ao*=1.-.43*exp(-12.*max(.0,edge));
+      }
+      if(z>=x && z<1.53 && P.x>-8.5 && P.x<11.){
+        // Follow the same sun as the steel handrails. Project the raised
+        // platform and its wedge onto the deck at both ends of the pool.
+        float lane=(fract(.5+P.x/2.5)-.5)*2.5;
+        vec2 at=vec2(lane,z), sun=vec2(-.48,.31*sign(P.z));
+        vec2 board=abs(at+sun*(.61-P.y)-vec2(0.,.421))-vec2(.309,.414);
+        vec2 wedge=abs(at+sun*(.76-P.y)-vec2(0.,.666))-vec2(.265,.117);
+        float outer=min(max(board.x,board.y),max(wedge.x,wedge.y));
+        float shade=1.-smoothstep(-.034,.034,outer);
+        vec2 base=abs(vec2(s,z-.597))-vec2(.285,.235);
+        vec2 column=abs(at+sun*.165-vec2(0.,.558))-vec2(.237,.195);
+        float foot=max(base.x,base.y);
+        shade=max(shade,1.-smoothstep(-.025,.031,max(column.x,column.y)));
+        paint*=mix(vec3(1.04,1.,.965),vec3(.57,.66,.73),shade);
+        ao*=1.-.74*exp(-27.*max(.0,foot));
       }
       vec3 r=reflect(-eye,n);
       float sheen=pow(1.-clamp(dot(eye,n),0.,1.),4.)*.53;

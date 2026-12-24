@@ -38,6 +38,18 @@ These are in-game captures. Select a picture to open that session.
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://nikolays.github.io/one-breath/#surface-39?code=CWT&amp;target=10"><img src="screenshots/catalina-day.jpg" alt="Casino Point from the buoy, with the dive flag and stairs below the ballroom"></a>
+      <br><b>Casino Point · Catalina Island</b><br>
+      Follow the 10 m line past the bronze memorial or <a href="https://nikolays.github.io/one-breath/#surface-39?code=CWT&amp;target=15">try 15 m</a> for a view of the old glass-bottom boat.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://nikolays.github.io/one-breath/#swim-39?subject=0"><img src="screenshots/catalina-bass.jpg" alt="Giant sea bass crossing in front of the golden kelp at Catalina"></a>
+      <br><b>In the kelp · Photo swim</b><br>
+      Let the bass turn broadside, release <b>Swim</b> and wait for the ring to fill. Try a <a href="https://nikolays.github.io/one-breath/#swim-39?subject=1">sheephead</a> or <a href="https://nikolays.github.io/one-breath/#swim-39?subject=2">bat ray</a> next.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <a href="https://nikolays.github.io/one-breath/#surface-2?code=FIM&amp;target=10"><img src="screenshots/angelita.jpg" alt="A diver resting face down, snorkel above the green water at Angelita"></a>
       <br><b>Cenote Angelita · Mexico</b><br>
       Tap <b>Snorkel</b> to float face down. Leave the buoy and swim toward the fallen tree. Steve is asleep on the log.

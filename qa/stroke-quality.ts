@@ -3,7 +3,7 @@ import { Mesh } from 'three'
 import { cameraScene } from './camera-scene.ts'
 import { Dive, events } from '../src/engine.ts'
 import { SurfaceSwim } from '../src/drift.ts'
-import { demo, timeline } from '../src/film.ts'
+import { ascentDemo, demo, timeline } from '../src/film.ts'
 import { Sea, V } from '../src/ocean.ts'
 import { sledRig } from '../src/sled.ts'
 import { sites } from '../src/world.ts'
@@ -98,6 +98,45 @@ for (const code of ['CWT', 'DYN', 'CWTB', 'DYNB', 'CNF', 'DNF']) {
   } else {
     assert(max('width') > .75 && max('feet') > .78 && peak('feet') > peak('width'))
   }
+}
+
+// Follow three loaded kicks in the athlete's local frame. The travel
+// check alone can pass with a sharp hinge on either side of the belt.
+for (const [id, target] of [[1, 80], [0, 60], [2, 25]]) {
+  const log = ascentDemo({ site: id, code: 'CWT', target, system: 'AIDA' })
+  const movie = timeline(log)
+  const w = cameraScene(0, log.kit)
+  const d = w.dive = new Dive({ code: 'CWT', site: sites[id], target, perks: log.kit })
+  movie.sample(d, movie.finish)
+  const start = d.turnAt + 2.2
+  const { arms, legs, suit } = w.player
+  const { Hips, Spine, Spine1, Spine2, Neck } = suit.bones
+  const peak = [0, 0, 0, 0, 0]
+  const axis = V()
+  const angle = p => Math.atan2(p.z, p.y) * 180 / Math.PI
+  const reach: number[][] = [[], []]
+  const heel: number[] = []
+  const chain = [Hips, Spine, Spine1, Spine2, Neck]
+  for (let i = 0; i <= 192; i++) {
+    const t = start + i / 60
+    movie.sample(d, t)
+    w.time = t - movie.start
+    w.render(0)
+    const leg = legs[0]
+    let previous = angle(axis.subVectors(leg.a, leg.b))
+    for (const [k, bone] of chain.entries()) {
+      const pitch = angle(axis.set(0, 1, 0).applyQuaternion(bone.q))
+      peak[k] = Math.max(peak[k], Math.abs(pitch - previous))
+      previous = pitch
+    }
+    heel.push(leg.c.z)
+    for (const side of [0, 1]) reach[side].push(arms[side].c.z)
+  }
+  const range = (values: number[]) => Math.max(...values) - Math.min(...values)
+  const wrists = Math.max(...reach.map(range))
+  assert(peak[0] < 20 && Math.max(...peak.slice(1)) < 16.5 && peak[2] > 9, target + ' m monofin wave bunches at one joint')
+  assert(range(heel) > .5 && wrists < .025, target + ' m check kick amplitude and hand stability')
+  console.log(target, 'm · pitch changes (°)', peak.map(n => n.toFixed(1)), 'heel and wrist (mm)', Math.round(range(heel)*1000), Math.round(wrists*1000))
 }
 
 // Even a short tap commits the no-fins swimmer to one whole stroke.

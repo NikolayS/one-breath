@@ -11,6 +11,7 @@ export class AudioPlayback {
   private misses = 0
   private lastTap = -1
   private blocked = false
+  private interrupted = false
 
   constructor(
     private create: () => AudioSea,
@@ -24,10 +25,20 @@ export class AudioPlayback {
     return (this.host.navigator as Navigator & { audioSession?: EventTarget & { state: string } })?.audioSession
   }
 
+  // A call can freeze the output while the context still says "running".
+  // Drop cues until release and resume from the current depth and stroke.
+  private deviceBusy() {
+    if (this.outputSession?.state !== 'interrupted') return false
+    this.interrupted = true
+    if (this.sea) this.sea.resync = true
+    return true
+  }
+
   // Live play, replays and swims all read the current graph. Don't enqueue
   // strokes or alarms against a stopped clock, or hold a discarded graph.
   get mixer() {
     if (!this.session || this.blocked || this.host.document.hidden) return
+    if (this.interrupted || this.deviceBusy()) return
     if (this.misses && this.sea?.c.currentTime === this.clock) return
     return this.sea
   }
@@ -73,7 +84,8 @@ export class AudioPlayback {
 
   private start() {
     if (!this.session || this.host.document.hidden) return
-    if (this.outputSession?.state === 'interrupted') return this.waitForTap(true)
+    if (this.deviceBusy()) return this.waitForTap(true)
+    this.interrupted = false
     if (this.sea?.c.state === 'closed') this.discard()
     try {
       const sea = this.sea ?? this.open()
@@ -100,17 +112,24 @@ export class AudioPlayback {
         const sea = this.sea
         if (sea && sea.c.state !== 'closed' && (!sea.active || sea.c.state !== 'running')) this.start()
       }
-      this.host.addEventListener('focus', resume, options)
+      // A window switch can leave the document visible throughout.
+      // Recover a lost device once per return. Captured focus on a
+      // button must not reopen it ahead of that button's click.
+      let away = false
+      this.host.addEventListener('blur', event => {
+        if (event.target === this.host) away = true
+      }, options)
+      this.host.addEventListener('focus', event => {
+        if (event.target !== this.host || document.hidden) return
+        const returned = away
+        away = false
+        if (returned && (!this.sea || this.sea.c.state === 'closed')) this.start()
+        else resume()
+      }, options)
       this.host.addEventListener('pageshow', resume, options)
       document.addEventListener('visibilitychange', resume, options)
       // A call can finish after focus and visibility have already returned.
-      const output = this.outputSession
-      let interrupted = output?.state === 'interrupted'
-      output?.addEventListener?.('statechange', () => {
-        const wasInterrupted = interrupted
-        interrupted = output.state === 'interrupted'
-        if (wasInterrupted && !interrupted) this.start()
-      }, options)
+      this.outputSession?.addEventListener?.('statechange', () => this.checkDevice(), options)
       const gesture = (event: Event) => {
         if (!event.isTrusted || document.hidden) return
         if (this.sea?.c.state === 'running' && !this.blocked) return
@@ -132,9 +151,18 @@ export class AudioPlayback {
     this.start()
   }
 
+  // Some returns update audioSession.state without dispatching an event.
+  // Retry once on release, even if there is no AudioContext left to poll.
+  private checkDevice() {
+    if (this.deviceBusy()) return false
+    if (!this.interrupted) return true
+    this.start()
+    return false
+  }
+
   private check() {
     const sea = this.sea
-    if (!this.session || !sea || this.host.document.hidden || this.outputSession?.state === 'interrupted') return
+    if (!this.session || this.host.document.hidden || !this.checkDevice() || !sea) return
     // A clock can keep ticking while the master is still parked at zero.
     if (!sea.active && this.blocked) return this.start()
     const c = sea.c
@@ -169,7 +197,7 @@ export class AudioPlayback {
     // Ordinary controls can retry playback, but only an explicit speaker
     // tap may replace a context stuck in interrupted after the user returns.
     const c = this.sea?.c
-    if (this.outputSession?.state === 'interrupted') return
+    if (this.deviceBusy()) return
     const stalled = c?.state === 'running' && c.currentTime === this.clock
     const ignored = c?.state === 'suspended' && this.lastTap >= 0 && this.misses > this.lastTap
     const interrupted = explicit && c?.state === 'interrupted'

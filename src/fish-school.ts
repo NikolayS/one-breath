@@ -220,6 +220,11 @@ export function fishSchool(world, offshore = false) {
   })
 
   const survey = world.zone != null
+  // At Casino Point the buoy moves offshore with a deeper announcement.
+  // Distribute territories down the local kelp edge, leaving the open
+  // lane for the sea bass, instead of clamping the last fish to one ledge.
+  const park = site.id === 39
+  const patrolSpan = park ? (world.dive.target ?? site.max) - 1.9 : site.max - 2.6
   const east = cos(dahabAxis), south = sin(dahabAxis)
   const depths = survey ? [1.7, 2.35, 3.1, 3.8] : levels.map(d => Math.min(d, site.max - 2.5))
   const confined = cenote || water === 'lake'
@@ -229,8 +234,8 @@ export function fishSchool(world, offshore = false) {
       // Each garibaldi waits over its own piece of kelp, then crosses it.
       const phase = 2.4 * i + (.23 + .19*a) * t + .29 * sin(.43*t + 6*e)
       p.set(
-        -2.1 - 1.1*a + (.42 + .28*b) * cos(phase),
-        -1.35 - ((site.max - 2.6)*i)/(N - 1) + .17*sin(phase*1.7 + 6*e),
+        (park ? -4.54 - .51*a : -2.1 - 1.1*a) + (.42 + .28*b) * cos(phase),
+        -1.35 - (patrolSpan*i)/(N - 1) + .17*sin(phase*1.7 + 6*e),
         -2.65 + i%3*1.95 + (.55 + .35*c)*sin(phase),
       )
     } else if (offshore) {

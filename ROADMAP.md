@@ -1,5 +1,130 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Casino Point, Catalina Island
+
+[Dive at Avalon](https://nikolays.github.io/one-breath/#surface-39?code=CWT&target=10) · [Photograph wildlife](https://nikolays.github.io/one-breath/#swim-39) · [Field study and comparisons](qa/catalina.md)
+
+The [previous camera](screenshots/catalina-before.jpg) cut off the roof. The new [surface view](screenshots/catalina-day.jpg) frames the ballroom, flag and stairs. The entry and harbor arm are 3D, with separate distances for the building and the bay. The [night view](screenshots/catalina-night.jpg) lights the arches and lantern. On a [phone](screenshots/catalina-entry.jpg) the vitals sit above the roof.
+
+The three line positions share one slope. Look for the [bronze memorial](screenshots/catalina-memorial.jpg) near the 10 m turn and the [boat ribs](screenshots/catalina-wreck.jpg) below the 15 m plate. The fifth photo location adds three subjects, bringing the journal to 15 sightings and 45 possible stars. Existing album keys stay in place.
+
+Silent WebKit and Chromium sessions covered the menu, [quiet shot](screenshots/catalina-camera.jpg), subject URLs, journal reload, album, site details and screen rotation. Testing the actual menu caught a loading failure that isolated renders missed. The loader now checks the texture used by each bed. The foreground fits one draw call per pass and stays below 6,000 triangles on Low and 20,000 on High.
+
+Independent still review scored daylight 8.8, night 8.4, underwater 8.7 and mobile controls 9.0 out of 10. The next visual targets are the bass fin edges and contrast between neighboring windows. Phone-sized browser checks leave hardware frame pacing on iPhone unmeasured.
+
+## 24 December · La Jolla Shores and the view from the line
+
+[Start at La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10). On a phone, look along the beach from Scripps Pier to the lifeguard station. In landscape, both fit in the opening view. The station gets smaller as the line moves offshore. The sand gives way to darker clay on the deeper lines.
+
+| View | Earlier build | Current game frames |
+| --- | --- | --- |
+| Beach and station | [Beach](screenshots/shores-park-before.jpg) | [Wide view](screenshots/shores-park.jpg) · [Kellogg Park](screenshots/shores-station.jpg) · [Pier on a phone](screenshots/shores-pier-phone.jpg) · [Surface signal](screenshots/shores-park-signal.jpg) |
+| Seafloor | [Sand](screenshots/shores-bed-before.jpg) | [Sand dollars and shadows](screenshots/shores-bed.jpg) · [Canyon](screenshots/shores-canyon.jpg) |
+
+### What changed elsewhere
+
+- The coast now recedes around headlands. This removes a second strip of land that cut through the sky at several island sites. [Kin Ha](screenshots/kin-ha-daylight.jpg) and Devil’s Den have rock ceilings with daylight openings. At [Carwash](screenshots/carwash-stems.jpg), submerged stems meet leaves at the surface. Four batches replace 69 separate draws for the lilies.
+- Eight new terrain meshes include [Molokini’s outer wall](screenshots/molokini-wall.jpg) and [Barracuda Lake’s limestone](screenshots/barracuda-ridge.jpg). There are also changes to shelf shapes and attached plants at other sites. See the [offshore reference notes](qa/offshore.md).
+- All 26 deep pools have individual wall finishes. Compare [Y-40’s stepped platforms](screenshots/y40-platforms.jpg) with [Dubai’s viewing gallery](screenshots/dubai-gallery.jpg). The static room costs 3–12 draws per view, excluding the athlete, line, water and safety team. See the [pool study](qa/pool-study.md).
+
+### Checks and remaining work
+
+We compared 71 venues in muted WebKit at the surface and underwater. We also checked ten venues in Chromium, including the Shores on a phone-sized viewport. The [Shores checks](qa/la-jolla.md#checking-the-shores) cover 1,327 seafloor contacts. The offshore test checks 1,152 camera views and the positions of all 216 blocks on the Molokini wall at both detail levels.
+
+The independent still-frame review put the Shores at 8.3/10 above water and 8.1/10 on the sand. The canyon and offshore rocks scored 7.4/10 before the final terrain changes. Next, break up the flat faces in close views of the canyon, improve the soft cliff edge in Tenerife, and replace the shared canopy art in the open cenotes. The pool shafts still share some geometry. These are interpretations of the sites. The checks do not measure frame rate on an iPhone.
+
+## 24 December · Skin, mask fit and Angelita’s cloud
+
+| View | Before | Current |
+| --- | --- | --- |
+| Mask from the side | [Straight bands](screenshots/strap-fit-before.jpg) | [Bands following the hood](screenshots/strap-fit.jpg) |
+| OK sign in daylight | [Old highlights](screenshots/daylight-ok-before.jpg) | [New contact and skin](screenshots/daylight-ok.jpg) · [Whole hand](screenshots/daylight-signal.jpg) |
+| Angelita at 28 m | [Flat layer](screenshots/angelita-billows-before.jpg) | [Billows and fallen branches](screenshots/angelita-billows.jpg) · [Torch at the divide](screenshots/angelita-torch.jpg) |
+
+The [surface replay at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=10&system=AIDA&at=22.43&pause=1&view=side) shows the thumb and index closing around an open circle. The close-ups above use the game renderer with a tighter camera. The hood now carries a shadow that lifts with the bands. The hand has softer highlights, curved nail beds and rounded pads. The extra 312 vertices are calculated once when the shared mesh loads.
+
+In the [side view at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=side), watch the cloud curl around the mound. I used [Angelita photos](https://www.cenoteangelita.com/cenote_info.htm) and [Deep Mexico’s site description](https://www.deepmexico.com/es/experiences/angelita-cenote-diving) as references for this interpretation. In [first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33.4&pause=1&view=first) the torch catches suspended particles before the branches disappear. The [browser test](qa/browser/cloud.ts) checks that aiming the beam away restores the unlit scene.
+
+I compared silent WebKit and Chromium captures and checked 569 OK signals, 2,855 pool frames and 1,708 tag transfers. Mesh tests now check [contact across at least 6 mm](qa/surface.ts) and a [band centreline within 3 mm of the hood](qa/strap.ts) from ear to nape. Independent visual review scored the straps 8.5/10, skin and cloud 8/10 and fingers 7.8/10. At an oblique angle the nails still appear to meet before the pads. Looking across the cloud, a faint horizontal band remains.
+
+## 24 December · Finding the lifeguard tower at La Jolla Cove
+
+The [old phone view](screenshots/cove-before.jpg) showed a cypress and a grassy cliff. At [the buoy](https://nikolays.github.io/one-breath/#surface-30?code=CWTB&target=10) you can now see the [lifeguard station and both beach stairways](screenshots/cove-lookout.jpg). The [wider view](screenshots/cove-point.jpg) shows the cave mouths, the low sandstone shelf and the village behind the palms. The station is part of a [reconstructed panorama](qa/la-jolla.md#visual-references). The distant bluffs and Scripps Pier move more slowly than the nearby point as you swim.
+
+I checked the menu at four screen sizes and the buoy in muted mobile WebKit and Chromium. I also checked dusk and low light. With time held fixed, a full camera rotation returned a pixel-identical frame. The [coastal test](qa/la-jolla.ts) now checks that the tower and stairs fit a narrow portrait view.
+
+## 24 December · Sharing the frame you tapped
+
+In mobile WebKit I tapped the [speed graph](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=38.59&pause=1&view=side&graph=speed) at 38.59 s. The diver moved, but reloading the page took me back to the turn at 92.25 s. WebKit delivered the new slider position and the finger release without a final change event.
+
+The game now saves the selected frame on release, once per gesture. The [replay test](qa/replay-layout.ts) checks the link immediately after the tap and reloads both the full graph and the ten-second view. It passed in silent mobile WebKit and Chromium, along with keyboard seeking, camera changes, both pool walls and the ten buoy layouts.
+
+## 24 December · The view through the mask
+
+Both reviewers spotted [a dark flash](screenshots/lift-flash.jpg) during the [first-person surface protocol](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.2&view=first). The camera was looking straight into the nose pocket as the seal broke. The view now shifts to the eye opposite the hand, keeping [the horizon visible through the wet lens](screenshots/lift-clear.jpg). It returns to centre before the OK sign.
+
+The [camera test](qa/eyes.ts) follows the sightline through the lens in nine AIDA finishes, including both pool walls and closely spaced inputs. I checked the release in muted WebKit at 320 × 675, 390 × 764 and 844 × 390. The reviewer confirmed the flash was gone. The lower rim still looks angular very close to the eye.
+
+## 24 December · The first three kicks after the turn
+
+Watch the [80 m ascent at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=95.13&view=side). The [monofin stroke](screenshots/monofin-load.jpg) now runs through the middle of the back. The hips follow the kick while the hands hold a steadier line. In the [old close-up](screenshots/monofin-waist-before.jpg) the weight belt stood away from the back. The [new strap](screenshots/monofin-waist.jpg) tapers in at the waist. A small lip is still visible at full extension.
+
+The [stroke test](qa/stroke-quality.ts) samples 193 frames each at Dahab, Dean’s and Angelita. At 80 m, the largest bend between thigh and pelvis fell from 22.2° to 19.2°. Wrist travel fell from 35 to 21 mm with the same 574 mm of heel travel. The neck now moves a little more relative to the upper back, peaking at 15.3° instead of 13°. The [belt test](qa/belt.ts) measured mean clearance at the top of the lower back dropping from 14.3 to 8.6 mm in CWT. The outer surfaces stayed clear of the suit across 13,295 frames.
+
+## 24 December · Switching windows while the game stays visible
+
+I reproduced another way to lose sound. A window can lose focus without the page ever going into the background. When I simulated the browser closing the audio context during that switch, the game failed to reopen it in all six tests across WebKit and Chromium. The [buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) now recover on return.
+
+The game reuses a working mixer. If the browser closed it, the game tries to open a fresh one once per window switch. If the device is still unavailable, [Resume sound](screenshots/resume-sound.jpg) stays on screen. Moving focus between controls leaves the retry alone. A muted game stays muted and a timed dive waits for you to resume.
+
+If a call ends after the game is back on screen, the browser can update its audio session without sending the final event. The existing clock check now detects that change even when the old mixer is gone. It tries once, then leaves the speaker button available if the device refuses.
+
+An independent reviewer found a second problem during calls. The browser could say the audio clock was running while the device was unavailable. In the reviewer’s simulation the game queued four cues during four interrupted checks. The same test now queues zero. On return, the mixer picks up at the current depth and stroke.
+
+The [browser checks](qa/audio-return.ts) and [clock tests](qa/audio-playback.ts) passed with simulated interruptions and silent offline audio. They verify the mixer state and volume. Actual speaker output after a switch in iPhone Safari and Chrome remains unverified.
+
+## 24 December · A clear OK at both ends of the pool
+
+At the [100 m finish](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=89&pause=1&view=side), the lane number used to [show through the hand](screenshots/signal-block-before.jpg). Now the camera [rises from the water](screenshots/signal-block.jpg) as the swimmer recovers. The wrist turns with the shoulders at [the opposite wall](screenshots/signal-far.jpg). The starting blocks cast shadows across the tiles, and the backdrop follows the height of the camera above the deck.
+
+In the [pool test](qa/pool-motion.ts), a starting block appeared behind the fingertips or the centre of the circle in 190 of 256 frames. The same 1,280 sightlines now clear the blocks in all 256 frames. The test also checks the spacing of the three raised fingers in 176 [first-person frames](screenshots/signal-pool-first.jpg) at four screen sizes.
+
+An independent reviewer scored readability from the deck 9.3/10, up from 6.5. The higher angle leaves less sky in view. Readability in [first person](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.9&pause=1&view=first) reached 8.5/10. The little finger still sits partly behind the ring finger.
+
+## 24 December · Resting a hand on the buoy
+
+At [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10), the [resting hand](screenshots/buoy-grip-shores.jpg) opens at the thumb and curls around the float. Compare [the old shadow](screenshots/buoy-grip-before.jpg) with [the five contact points](screenshots/buoy-grip.jpg). Each finger flexes a little more on [the narrow CORE cover](screenshots/buoy-grip-compact.jpg). The close-ups isolate the hand and buoy for inspection.
+
+The [surface test](qa/float.ts) measures all five fingertips at 40 points in the swell on four buoy shapes. Across the three compact covers, the largest measured gap fell from 5.30 mm to 0.21 mm. On the training buoy it rose from 0.28 mm to 0.49 mm as the knuckles relaxed. None of the 800 samples went through the cover.
+
+Independent review rated the training grip 8.5/10, up from 6.5, and the compact grip 8.3. Wet skin still has a waxy sheen in close-up.
+
+## 24 December · Wind and foam at La Jolla
+
+At [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10) the foam used to form [a row of white patches](screenshots/swell-before.jpg). Now the wind carries [broken crests](screenshots/swell.jpg) across the green water. At [the Cove](screenshots/swell-cove.jpg) the swell continues into the distance. Reflections soften sooner [at eye level](screenshots/swell-diver.jpg).
+
+The new [Pacific swell check](qa/browser/swell.ts) tracks brightness in a patch of open water over 38 frames. At the Shores, the 99th percentile of brightness changes fell from 52 to 44 levels out of 255 in both Chromium and WebKit. At the Cove it fell from 46 to 44 in Chromium and 45 to 43 in WebKit. Contrast also fell slightly. The test includes camera motion and measures only that patch.
+
+Independent visual review gave the Shores 8.4/10, the Cove 8.5 and first person 8. Pale loops in the foreground reflections still give away the simulation.
+
+## 24 December · Where the cliff meets the sea
+
+At [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10), turn toward the limestone. Compare [the old stretched bluff](screenshots/deans-cliff-before.jpg) with [the new outline](screenshots/deans-cliff.jpg) and [the portrait view](screenshots/deans-cliff-phone.jpg). The cliff and the rocks in front of it now share the same horizontal projection. At [Dahab](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=10), compare [the blue stripe under the shelters](screenshots/dahab-bank-before.jpg) with [the new reef edge](screenshots/dahab-bank.jpg). Both shores now shift vertically as the camera rises above the water.
+
+An independent reviewer scored Dean’s 8.1/10 in landscape and 8/10 in portrait, and Dahab 8.5/10. The near rocks still look sharper than the distant image on a phone. In silent headless Chromium, [waterline checks](qa/browser/waterline.ts) found zero rocks leaking underwater or missing in air at both sites on Low, Balanced and High. All 75 Bun tests passed.
+
+## 24 December · When focus returns last
+
+I found another way to lose sound on a window switch. If the browser showed the page while it still reported itself hidden, then sent only a focus event once visible, [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [replays](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) all stayed silent. All six simulated cases failed in headless WebKit and Chromium.
+
+The [same six cases](qa/audio-return.ts) now resume on focus using the existing audio device. Mute and manual pause still hold, and timed dives wait for Resume. Opening [a paused replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&pause=1) makes zero attempts to open a device in both browsers. These silent tests use offline audio nodes. I haven’t confirmed the event order or speaker output on a physical iPhone.
+
+## 24 December · Keeping eye contact
+
+Watch the [last few seconds at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&view=side). The eyes follow the mask, settle on the judge and counter the nod during [“I’m OK”](screenshots/gaze-reply.jpg). The swimmer’s jaw now starts to close as the chest fills. Compare the same frame [before](screenshots/gaze-before.jpg) and [after](screenshots/gaze.jpg). The outer fingers curl a little more in the [OK signal](screenshots/gaze-signal.jpg).
+
+In [786 samples of AIDA and CMAS finishes](qa/finish.ts), the peak angle between the simulated gaze and the judge’s position fell from **17.71° to 0.82°**. That measures the direction sent to the eye shader. An independent reviewer scored eye contact and facial expression **8/10** each and the signal **9/10** after a second pass on the eyelids. The lips still pinch a little on the rounded vowel.
+
 ## 24 December · Keeping the monofin in view
 
 On the [way back up in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&view=side), watch the blade bend through the kick. The training camera [used to look along its edge](screenshots/wings-before.jpg) as the safety swimmer joined. The [new view](screenshots/wings.jpg) follows the turn and opens up for both escorts. On [short swims at La Jolla Shores](screenshots/wings-shores.jpg) the camera waits longer before moving across. The [phone controls](screenshots/wings-controls.jpg) leave room for the yellow hood.
@@ -126,6 +251,8 @@ The [Chase camera at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1
 | La Jolla Shores | 106.1 → 37.3 ms | 106.1 → 91.9 ms |
 
 Each cell comes from one pair of cold [entry tests](qa/browser/render.ts) at 334 × 564 on Balanced. Muted headless Chromium used software rendering with a pixel readback on every frame. These timings vary with load. They leave iPhone performance unmeasured. At the Shores, the longest delay now occurs at 0.53 s as the lens crosses the water.
+
+For the release check I ran two more pairs at each site, swapping which build ran first. Across eight runs per build the median time for the first splash fell from 108.8 to 40.1 ms. The median of the slowest frame in each run fell from 108.8 to 80.4 ms. The final build still took up to 91.6 ms at the Shores. The median of the repeat entry averages rose slightly from 36.9 to 37.6 ms. The improvement is concentrated at the first splash.
 
 I compared 76 frames of the Dahab entry, [Angelita in first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.26&view=first) and mask removal at Dean’s. Of those, 75 JPEGs matched byte for byte. The independent reviewer saw no loss of spray on the remaining frame. They spotted a strip of shoreline below the waterline in both Dahab clips and bright highlights on the hands.
 

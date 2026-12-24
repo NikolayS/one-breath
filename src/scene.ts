@@ -12,7 +12,7 @@ import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
 import { waterColumn } from './layers.ts'
-import { shoresView } from './bathymetry.ts'
+import { shoresAngle } from './bathymetry.ts'
 import { restingCroc } from './steve.ts'
 import { driftPose, driftCamera, floatHead, forestSites, bankRadius } from './drift.ts'
 import { forestBank } from './bank.ts'
@@ -76,6 +76,8 @@ function carryTag(tag, body, elapsed) {
     tag.position.copy(tabGrip).negate()
     tag.position.y -= .009 * smooth((elapsed - .23) / .18)
     tag.position.z *= 1 - smooth((elapsed - .23) / .16)
+    // Flex the loose tab behind the thumb as the wrist rolls over.
+    tag.position.z -= .009 * sin(PI * smooth((elapsed - .22) / .11))
     tag.position.applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
     tag.position.lerp(wrist, fold)
     // Let the free end clear the knuckles and settle under the lip of the strap.
@@ -481,7 +483,7 @@ export class DiveScene {
   declare ring: T.Object3D
   declare watch: T.Vector3
   declare palm: T.Vector3
-  declare handTip: T.Vector3
+  declare fingerPads: T.Vector3[]
   declare tag: T.Mesh
   declare particles: T.Points
   declare eyeShare?: T.IUniform<number>
@@ -1080,7 +1082,18 @@ export class DiveScene {
       const arm = body.arms[0]
       arm.end.getWorldPosition(this.watch)
       root.localToWorld(this.palm.copy(arm.fingers[2][1].pos))
-      if (this.handTip) root.localToWorld(this.handTip.copy(arm.fingers[2][2].to))
+      const { tubeFrame, tubeShape } = body.suit.uniforms
+      if (pose.gripFrame) {
+        const [radius, section] = tubeRadii(d.gear)
+        tubeFrame.value.copy(this.buoy.matrixWorld).invert()
+        tubeShape.value.set(radius, section, (floatCover(d.gear)?.height || 0) / 2)
+      } else tubeShape.value.x = 0
+      // The last joint extends past the closest point of each pad.
+      // Project the soft part of the finger onto the cover instead.
+      if (this.fingerPads) for (let i = 0; i < 5; i++) {
+        const end = arm.fingers[i][2]
+        this.fingerPads[i].lerpVectors(end.pos, end.to, i ? .75 : .63).applyMatrix4(root.matrixWorld)
+      }
       // The equipment close-up omits the foreground line and its fittings.
       this.lineGroup.visible = !this.followFin
       if (this.lineGroup.visible) {
@@ -1281,8 +1294,11 @@ export class DiveScene {
       // Move to its optical centre before the fingers close so the
       // near plane cannot slice through the palm between the eyes.
       const clearEye = smooth((pose.eq-.28)/.54)
-      const offset = -(pose.pinchSide || 1)*.027*clearEye
-      cam.position.copy(body.head.localToWorld(V(offset, .096+.008*clearEye, .155+.033*clearEye)))
+      // As the skirt breaks its seal, see through the lens opposite
+      // the grip. A midpoint camera looks through the nose pocket.
+      const unseal = surface ? smooth((pose.remove - .23) / .23) * (1 - smooth((pose.remove - .55) / .25)) : 0
+      const offset = -(pose.pinchSide || 1)*.027*clearEye + .032 * unseal
+      cam.position.copy(body.head.localToWorld(V(offset, .096+.008*clearEye+.009*unseal, .155+.033*clearEye-.004*unseal)))
       cam.up.copy(ahead).negate()
       const focus = cam.position
         .clone()
@@ -1779,6 +1795,16 @@ export class DiveScene {
     // The pier at La Jolla Shores puts the lens broadside to the swimmer.
     // Pull farther back there instead of turning away from the shoreline.
     const shore = d.site.id === 31
+    const casino = d.site.id === 39
+    // At water level the roof and lantern fit above the swimmer even
+    // on a wide screen. Keep the normal lift for the recovery shot.
+    const harborView = casino ? follow * (1-rest) * (1-prone) * (1-finish) * (1-arrival) : 0
+    // Leave the top of the cupola clear of the heart/breath strip in
+    // portrait, including the larger near-shore view at the 5 m line.
+    if (harborView) {
+      const near = clamp((10 - d.target) / 5)
+      center.y += (wide ? .105 : .177 + near*.04) * harborView
+    }
     const sideOn = shore ? 1 - rest : 0
     center.x -= kit * (wide ? .18 : .2 + .13 * rest + .09 * sideOn)
     center.z += kit * (rest * (wide ? .1 : .3) + sideOn * (wide ? .34 : .49))
@@ -1794,17 +1820,27 @@ export class DiveScene {
       (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback)
     // Keep the curved seawall and the tower in the same portrait shot.
     const dahab = d.site.id === 1
-    const coastAngle = dahab ? .08 : shore ? -shoresView(d.target).base - (wide ? .105 : .018) :
-      d.site.id === 70 && !wide ? 0.026 : 0.236
+    const coastAngle = dahab ? .08 : shore ? shoresAngle(d.target, wide) :
+      casino ? (wide ? .127 : .018) : d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, dahab ? .14 : .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest + .8*prone -
       (dahab ? .12 : .346) * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest)
+    // Start at water level. Rise with the recovering swimmer so the
+    // lane number and the rail clear the fingers before the OK signal.
+    const judgeView = d.pool && !d.sprint && !d.sta ?
+      smooth((d.surfaceTime + (d.presentation || 0) - .16) / 1.9) * finish * follow : 0
     const above = V(
       center.x + sin(orbit) * dist,
       clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + .78*prone + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
+    if (harborView) above.y = Math.max(.12, above.y - (wide ? .156 : .17) * harborView)
+    if (judgeView) {
+      above.y += judgeView * (wide ? .427 : .666)
+      above.lerp(center, judgeView * (wide ? .047 : .088))
+      center.y += .025 * judgeView
+    }
     if (!d.pool && (!d.drift || d.drift.away < 1) && follow > .55) {
       const mouth = this.player.root.localToWorld(this.player.suit.bones.Head.point(V(0, .648, .11)))
       const initial = above.y

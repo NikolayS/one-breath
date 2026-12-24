@@ -254,10 +254,23 @@ function optical(g, sea, kit, side) {
   ell(g, plastic, rim, y, z, .0032, compact ? .008 : .010, compact ? .010 : .012, 12)
   cyl(g, skirt, side*(x+.009), y, z, .0055, .0016, .0055, 16).rotation.z = PI/2
   cyl(g, sea.mat(0x435863, .62), side*(x+.010), y, z, .0035, .0009, .0035, 16).rotation.z = PI/2
+  if (!compact) {
+    // The split strap passes through the ribbed release just aft of
+    // the pivot. This short tab is rigid and travels with the frame.
+    const tab = group(g, side*.076, y-.0017, z-.014)
+    tab.rotation.y = -side*.19
+    ell(tab, skirt, 0,0,0, .004,.013,.012, 12)
+    cube(tab, plastic, side*.002,0,0, .004,.019,.012)
+    for (const dz of [-.003,0,.003])
+      ell(tab, skirt, side*.004,0,dz, .00086,.007,.00084, 8)
+  }
 }
 
 function maskBands(g, sea, compact: boolean) {
-  const skirt = sea.mat(0x0b131a, .45)
+  const skirt = sea.mat(0x1c252b, .34)
+  // Half-width in mm from the buckle to the nape. Measured from the
+  // hood mesh, leaving a straight run from the pivot to the temple.
+  const profile = [73,75,77,79,81,84,86.6,88,86.8,83.4,78.7,72.5,64.6,55.6,46,35,24,12,0]
   // One continuous curve per band. Splitting the strap into left and
   // right halves left a slit and two different tangents at the nape.
   for (const bit of [-1, 1]) {
@@ -266,16 +279,19 @@ function maskBands(g, sea, compact: boolean) {
       const i = 18 - Math.abs(j)
       const a = -.96 + (PI / 2 + .96)*i/18
       const hinge = Math.max(0, 1 - i/3) ** 2
-      const x = .09*cos(a) + .024*Math.max(0,-sin(a))
-      const height = .737 + .009*sin(a) + bit*(.006 + .012*sin(PI*i/36))
+      const z = .06 - .114*sin(a)
+      const spread = T.MathUtils.smoothstep(.148-z, 0, .175)
+      const temple = T.MathUtils.smoothstep(.105-z,0,.065)*T.MathUtils.smoothstep(z,-.04,.016)
+      const x = .001*profile[i] - (bit>0 ? .00164 : -.00021)*temple
+      const height = .734 + .012*spread + bit*(.006 + .012*spread) + .004*sin(PI*spread)
       const anchor = compact ? .735 + bit*.0045 : .736 + bit*.0057
       pts.push([
         Math.sign(j)*(x + hinge*((compact ? .067 : .073)-x)),
         height + hinge*(anchor-height),
-        .06 - .114*sin(a) - (bit < 0 ? .0026 : .001)*Math.max(0,sin(a))**3,
+        z - (bit < 0 ? .0026 : .001)*Math.max(0,sin(a))**3,
       ])
     }
-    const strap = line(g, skirt, compact ? .0029 : .0043, pts, bandSegments, bandSides)
+    const strap = line(g, skirt, compact ? .0033 : .0052, pts, bandSegments, bandSides)
     tapeSection(strap, compact ? .0013 : .00175)
   }
 }
@@ -506,8 +522,8 @@ function strapProfile(height, lower, upper) {
   }
 }
 const beltFit = strapProfile(.046,
-  [128,132,142,150,160,164,166,166,160,143,131,125,123],
-  [115,119,126,135,147,155,159,161,160,146,133,126,123])
+  [125,132,142,148,156,162,165,165,158,141,130,124,121],
+  [109,116,125,132,143,153,158,160,158,144,132,125,121])
 const harnessFit = strapProfile(.033,
   [113,118,124,132,146,154,159,162,161,146,135,129,126],
   [109,113,119,126,137,147,154,157,155,142,134,129,125])
@@ -521,7 +537,9 @@ const ankleFit = strapProfile(.044,
 function fittedBand(parent, material, fit, height, n = 72, edge?) {
   const h = height / 2
   // Round the rubber over at both edges and return it into the suit.
-  const profile = edge ?? [[-h,-.012],[-h,-.002],[.002-h,0],[h-.002,0],[h,-.002],[h,-.012]]
+  // The waist strap spans the hollow of the lower back on a hard kick.
+  const inset = fit === beltFit ? .021 : .012
+  const profile = edge ?? [[-h,-inset],[-h,-.002],[.002-h,0],[h-.002,0],[h,-.002],[h,-inset]]
   const vertices = [], indices = []
   for (const [row, [y, offset]] of profile.entries()) {
     for (let i = 0; i < n; i++) {

@@ -50,18 +50,21 @@ void main(){
   float sunlit=(1.-smoothstep(3.,43.,height))*sky;
   float top=exp(-height*.083);
   float nearSun=forward*forward;
-  float shafts=(light-.39)*(.41+.75*forward)*sunlit;
+  // Fine particles fill in the sunbeams. Let the diffuse light near
+  // the sand survive below the strongest silt layer.
+  float shafts=(light-.39)*(.41+.75*forward)*sunlit*(1.-.51*mist);
   // The top metre picks up a brighter, slightly cooler band from the
   // diffuse sky. Keep green ambient light even in the shadows above sand.
   vec3 base=abyss*(.64+.43*vertical)+tint*(.034+.24*vertical*vertical);
   base+=vec3(.019,.04,.032)*(1.-vertical)*sunlit;
-  base=mix(base,vec3(.34,.50,.32),mist*.55);
+  base=mix(base,vec3(.33,.48,.365),mist*.56);
+  float bottomBounce=(1.-smoothstep(-.69,.16,ray.y))*(1.-smoothstep(11.,25.,height));
+  base+=vec3(.036,.056,.048)*bottomBounce*(.76+.61*light);
   base+=mix(tint,vec3(.82,.96,.72),.43)*shafts*(.38+.23*vertical);
   base+=vec3(.59,.8,.69)*nearSun*sunlit*(.12+.21*nearSun);
   base+=vec3(.081,.116,.078)*top*smoothstep(-.1,.24,ray.y);
-  // The depth palette already cools the ambient light. Lose the warm
-  // wavelengths here without amplifying blue a second time.
-  base*=mix(vec3(.98,.92,.92),vec3(.72,.95,.96),smoothstep(4.,30.,height));
+  // Cool the deeper light. Keep green dominant under the silt.
+  base*=mix(vec3(.92,.94,1.05),vec3(.65,.95,1.06),smoothstep(4.,30.,height));
   base*=1.-.32*forecast.x;
   base*=1.-.79*fade;
   vec3 twilight=mix(base,base*vec3(.8,.57,.57)+vec3(.11,.048,.028)*top*vertical,

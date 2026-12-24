@@ -25,5 +25,9 @@ export function watchPlay({ signal, active, pause, releaseKeys, timed = () => fa
   doc.addEventListener('visibilitychange', () => (doc.hidden ? hide() : show()), { signal })
   win.addEventListener('pagehide', hide, { signal })
   win.addEventListener('pageshow', show, { signal })
+  // pageshow can arrive before the document is visible. If focus is
+  // the only later event, recover the auto-paused scene and its mixer.
+  // show() ignores early focus, manual pauses and timed dives.
+  win.addEventListener('focus', show, { signal })
   if (doc.hidden) hide()
 }

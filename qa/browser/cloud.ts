@@ -1,4 +1,4 @@
-import { Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three'
+import { Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Vector4, WebGLRenderer } from 'three'
 import { waterColumn } from '../../src/layers.ts'
 import { Strata } from '../../src/strata.ts'
 
@@ -13,7 +13,12 @@ export function cloudCheck() {
   const scene = new Scene(), camera = new PerspectiveCamera(45, w / h, .03, 80)
   const card = new Mesh(new PlaneGeometry(30, 30), new MeshBasicMaterial())
   scene.add(card)
-  const world = { scene, camera, renderer, state: { view: 2 }, time: 3, sea: { u: { dusk: { value: 0 } } } }
+  const u = {
+    dusk: { value: 0 },
+    torchSource: { value: new Vector4(0, 0, 0, 0) },
+    torchAxis: { value: new Vector4(0, 0, -1, 6) },
+  }
+  const world = { scene, camera, renderer, state: { view: 2 }, time: 3, sea: { u } }
   const reports: string[] = []
   try {
     for (const id of [2, 35, 37]) {
@@ -40,18 +45,26 @@ export function cloudCheck() {
         const distant = signal(middle, 4)
         const after = signal(middle + 4, 4)
         const day = measure(middle, 6, .05)
-        world.sea.u.dusk.value = 1
+        u.dusk.value = 1
         const night = measure(middle, 6, .05)
-        world.sea.u.dusk.value = 0
+        // Only water inside the torch cone should light up.
+        u.torchSource.value.set(0, -middle, 0, 1)
+        u.torchAxis.value.z = -1
+        const lit = measure(middle, 6, .05)
+        u.torchAxis.value.z = 1
+        const away = measure(middle, 6, .05)
+        u.torchSource.value.w = 0
+        u.dusk.value = 0
         world.state.view = 0
         const tracking = signal(middle, 4)
         world.state.view = 2
         const report = 'Site ' + id + ' · card contrast above / near / far / below / tracking ' +
           [initial, near, distant, after, tracking].map(v => v.toFixed(1)).join(' / ') +
-          ' · cloud daylight / night ' + day.toFixed(1) + ' / ' + night.toFixed(1)
+          ' · day / night / lit / away ' + [day, night, lit, away].map(v => v.toFixed(1)).join(' / ')
         reports.push(report)
         if (!(initial > near && near > distant && after > distant && tracking > distant &&
-          night < day * .6) || gl.getError() !== gl.NO_ERROR) throw Error(report)
+          night < day * .6 && lit > night + 5 && Math.abs(away - night) < 1) ||
+          gl.getError() !== gl.NO_ERROR) throw Error(report)
       } finally {
         layer.dispose()
       }

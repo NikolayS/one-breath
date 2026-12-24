@@ -2,14 +2,18 @@
 // fragment, so branches can emerge from the layer and the line can disappear
 // into it. The upper and lower faces share one displacement field.
 import * as T from 'three'
-import { V, group, mesh, randGen, valueNoise } from './ocean.ts'
+import { V, group, mesh, randGen, torchLight, valueNoise } from './ocean.ts'
 import { fallenTrees } from './deadwood.ts'
 
 // A sloping bank of leaves, soil and broken wood. The changing centre of
 // each contour keeps the line in open water even below the cloud.
 function island({ scene, sea, low }, cloud) {
   const rnd = randGen(20107)
+  // Look past the flank of the mound in the tracking camera. Keep the
+  // centre of the ascent clear of rock and overhanging branches.
   const bank = group(scene, -4.47, -cloud + 1.87, .06)
+  bank.rotation.y = -.598
+  bank.position.applyAxisAngle(V(0,1,0), bank.rotation.y)
   const edges = low ? 48 : 86,
     rings = low ? 36 : 74
   const shape = new T.PlaneGeometry(1, 1, edges, rings)
@@ -28,7 +32,7 @@ function island({ scene, sea, low }, cloud) {
     const flank = Math.sin(3.8 * r + z) * 0.11 + 0.19 * Math.sin(2.9 * z + r * 1.1)
     const ledge = .23 * Math.cos(5 * angle + .48 * r) + .21 * Math.sin(8 * angle - 1.1 * r)
     return V(x - .15 * r - .11 * r * r + flank + ledge * Math.min(1, r), y,
-      z + .18 * r + r*r*.154 + .21 * Math.sin(2.7 * x + y))
+      1.21*z + .18 * r + r*r*.154 + .21 * Math.sin(2.7 * x + y))
   }
   for (let i = 0; i < pos.count; i++) {
     const p = slope(
@@ -96,8 +100,9 @@ uniform vec4 layers;
 uniform vec2 clipRange;
 uniform mat4 rays;
 uniform float t,dusk,cameraFollow;
+uniform vec3 island;
 ` +
-  valueNoise +
+  valueNoise + torchLight +
   `
 // Drift in three dimensions to avoid stretching the billows into
 // horizontal lines when looking along the water divide.
@@ -127,18 +132,18 @@ void main(){
  focus.y+=mid;
  float swell=plume(focus*.73+drift);
  float eddy=plume(focus*2.21+vec3(-.047,.01,.022)*t+1.1*swell);
- float thread=plume(focus*6.7+1.91*eddy+drift);
  // Integrate on a finite section of this ray. Weight distant scattering by
  // how far the light must travel through the clear water in front of it.
- float bound=layers.z*.5+.98;
- float midDist=(mid-start)/(abs(delta)>.0001?delta:.0001);
- float halfSpan=bound/max(.0001,abs(delta));
+ float bound=layers.z*.5+1.18;
+ float slope=delta<0.?min(delta,-.0001):max(delta,.0001);
+ float midDist=(mid-start)/slope;
+ float halfSpan=bound/abs(slope);
  float nearT=max(0.,midDist-halfSpan);
  // Keep the sample boundaries fixed when a branch or limb occludes
  // the ray, clipping only the length and midpoint of the final step.
- float farT=min(26.,midDist+halfSpan);
- float travel=0., litDepth=0.;
  float reachLimit=mix(16.,24.,smoothstep(-.57,.57,start-mid));
+ float farT=min(reachLimit,midDist+halfSpan);
+ float travel=0., litDepth=0., torch=0., scatterWeight=0.;
  if(min(farT,dist)>nearT){
    float previous=nearT;
    for(int i=0;i<8;i++){
@@ -147,16 +152,34 @@ void main(){
      float stepLen=max(0.,min(dist,nextT)-previous);
      float path=previous+.5*stepLen;
      previous=nextT;
-     vec3 field=eye+dir*path;
+     if(stepLen<=0.)break;
+     vec3 point=eye+dir*path;
+     vec3 field=point;
      field.y+=mid;
-     float large=noise(field.xz*.72+flow+field.y*vec2(.17,.36));
-     float fine=noise(field.xz*1.84+.94*large-flow*.66-field.y*vec2(.36,.63));
-     float patchiness=.57*large+.43*fine;
-     float fall=abs(field.y-1.16*(patchiness-.5)-.21*(eddy-.5));
-     float amount=1.-smoothstep(.12*layers.z,.62*layers.z,fall);
+     // Long, slow rolls along the divide, with smaller curls at the
+     // upper edge. Both density and light move with the water, so a
+     // branch entering the frame can't move the fog in front of it.
+     vec3 q=vec3(.8*field.x-.6*field.z,field.y,.6*field.x+.8*field.z);
+     float roll=plume(q*vec3(.44,.62,.68)+drift);
+     float curl=plume(q*vec3(1.42,1.63,1.94)+2.1*roll-.76*drift);
+     float fine=plume(q*vec3(5.7,6.7,7.6)+1.69*curl+2.*drift);
+     float patchiness=.46*roll+.36*curl+.18*fine;
+     float bank=island.z*(1.-smoothstep(1.3,4.1,length(field.xz-island.xy)));
+     // Suspended wisps curl up the sloping island. A softer, wider
+     // upper boundary catches scattered light before the dense core.
+     float offset=(patchiness-.5)*(1.51+.58*bank);
+     float height=field.y-offset-bank*(.22+.29*curl);
+     float thickness=layers.z*(.59+.14*smoothstep(.05,.72,height));
+     float amount=1.-smoothstep(.12*layers.z,thickness,abs(height));
      float haze=1.-smoothstep(3.,reachLimit,path);
-     float mass=stepLen*amount*(.31+1.38*patchiness)*haze*haze;
-     litDepth+=mass*smoothstep(-.34,1.32,field.y+.43*(fine-large));
+     float mass=stepLen*amount*(.50+1.12*patchiness)*haze*haze;
+     // The nearest illuminated water dominates the return. The diffuse
+     // light falls off at the foot of the mound and under the deadwood.
+     float weight=mass/(1.+travel*layers.w*2.1);
+     float sunward=smoothstep(-.44,1.13,height+.37*(fine-curl));
+     litDepth+=weight*(.18+.82*sunward)*(1.-.41*bank)*(.32+.74*roll+.57*curl+.37*fine);
+     torch+=weight*torchIrradiance(point);
+     scatterWeight+=weight;
      travel+=mass;
    }
  }
@@ -170,7 +193,7 @@ void main(){
  // horizontal streaks. Reuse the cloud's flow to keep both effects aligned.
  float sheet=dir.y+(salt-start)*.29+.04*(swell-.5)+.018*(eddy-.5);
  float fringe=(1.-smoothstep(.0,.095,abs(sheet)))*nearLayer*smoothstep(.4,2.,dist);
- float ripple=sin(182.*sheet+13.*offset.x+6.*eddy+t*.75);
+ float ripple=2.*plume(focus*vec3(4.6,17.,4.6)+2.*eddy+2.6*drift)-1.;
  vec2 warp=offset*vec2(.014,.0045)*transition*nearLayer;
  warp.y+=.0038*fringe*ripple;
  vec2 pixel=clamp(at+warp,.001,.999);
@@ -180,9 +203,12 @@ void main(){
  float shade=smoothstep(mid-.35,mid+1.56,start);
  float reach=1.-smoothstep(8.,23.,max(0.,abs(start-mid)-1.));
  float dim=1.-.68*shade;
- vec3 fog=mix(vec3(.277,.361,.336),vec3(.755,.80,.754),smoothstep(.12,.86,.38*swell+.41*eddy+.21*thread));
+ float coat=litDepth/(scatterWeight+.001);
+ vec3 fog=mix(vec3(.057,.178,.202),vec3(.397,.665,.656),coat);
+ float distanceHaze=smoothstep(1.,12.,contact);
+ fog=mix(fog,vec3(.018,.176,.194),distanceHaze*.48);
  fog*=dim*(.89+.18*smoothstep(-.64,.75,dir.y))*(1.-.76*dusk);
- fog=mix(fog,vec3(.055,.179,.158)*dim,smoothstep(2.,12.,contact)*.49);
+ fog+=vec3(.77,.83,.90)*(torch/(scatterWeight+.001));
  // Light in the fresh water travels farther sideways than it does
  // through the cloud. Backlight the branch silhouettes as we approach.
  float upper=1.-smoothstep(cloud-.75,mid+.24,start);
@@ -191,11 +217,12 @@ void main(){
  float reachSky=(.38+.62*smoothstep(-.71,.68,dir.y))*(1.-exp(-.24*max(0.,dist-1.6)));
  vec2 surface=eye.xz+(dir.xz+vec2(.47,.26)*dir.y)*min(.61*dist,8.);
  float shaft=noise(vec2(.84*surface.x-.54*surface.y,.54*surface.x+.84*surface.y)*vec2(.51,.29)+flow*.22);
- c+=vec3(.025,.111,.130)*daylight*reachSky*(.69+.78*shaft);
+ c+=vec3(.018,.176,.209)*daylight*reachSky*(.65+.94*shaft);
+ // Light diffused back into clear water from the top of the cloud.
+ float halo=1.-smoothstep(.0,.29,abs(dir.y+.065));
+ c+=vec3(.014,.092,.093)*halo*daylight*smoothstep(3.,10.,dist)*(.51+shaft);
  c+=c*(1.-c)*.28*daylight;
- float coat=litDepth/(travel+.015);
- fog*=.86+.38*coat+.22*(thread-.5);
- fog+=vec3(.021,.022,.039)*daylight*(.55+thread);
+ fog+=vec3(.018,.088,.082)*daylight*(.39+.86*shaft);
  // Keep a faint nearby silhouette in the tracking camera. The eye camera
  // loses contrast across the entire volume.
  float nearBody=cameraFollow*(1.-smoothstep(5.1,6.8,dist))*.57;
@@ -215,7 +242,7 @@ void main(){
  // change the brightness of water in front of it.
  c*=1.-.68*shade*smoothstep(7.,22.,dist);
  c=mix(c,fog*(1.-.68*shade*smoothstep(7.,22.,contact)),cover*reach);
- c+=vec3(.014,.029,.027)*fringe*(.55+.45*ripple)*(1.-.8*dusk);
+ c+=vec3(.009,.016,.018)*fringe*(.55+.45*ripple)*(1.-.8*dusk);
  gl_FragColor=vec4(c,1.);
 }`
 export class Strata {
@@ -231,13 +258,16 @@ export class Strata {
     this.layer = layer
     if (world.dive.site.id === 2) this.bank = island(world, layer.cloud)
   }
-  setup() {
+  setup({ torchSource, torchAxis }: Record<string, T.IUniform>) {
     this.buffer = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
     this.quad = new T.Scene()
     this.camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
     const { salt, cloud, width, density } = this.layer
     this.u = {
       billows: { value: fogTexture() },
+      island: { value: this.bank ? V(this.bank.position.x, this.bank.position.z, 1) : V() },
+      torchSource,
+      torchAxis,
       sceneColor: { value: this.buffer.texture },
       sceneDepth: { value: this.buffer.depthTexture },
       layers: { value: new T.Vector4(salt, cloud, width, density) },
@@ -265,8 +295,8 @@ export class Strata {
     return depth > Math.min(this.layer.salt - 4.22, this.layer.cloud - 18)
   }
   render(world) {
-    if (!this.buffer) this.setup()
     const { renderer: r, scene, camera: c, sea } = world
+    if (!this.buffer) this.setup(sea.u)
     const { width: w, height: h } = r.domElement
     if (this.buffer.width !== w || this.buffer.height !== h) this.buffer.setSize(w, h)
     const target = r.getRenderTarget()

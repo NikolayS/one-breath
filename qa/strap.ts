@@ -66,6 +66,14 @@ const hood = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }))
 // does not run along the shared triangle edge at the back of the hood.
 const center = V(1e-6, 0.742, 0.054)
 const ray = new Raycaster()
+// A minimum gap alone missed the strap floating a centimetre above
+// the temple. Check both sides from the ear to the nape at rest.
+for (const {point} of samples) {
+  if (point.z > .096) continue
+  ray.set(center,point.clone().sub(center).normalize())
+  const gap = point.distanceTo(center) - ray.intersectObject(hood,false)[0].distance
+  assert(gap > .0004 && gap < .003, 'Band to hood gap in mm ' + gap * 1000)
+}
 const toHead = new Matrix4()
 const direction = V()
 function checkVertices() {

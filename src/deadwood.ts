@@ -145,6 +145,11 @@ export function fallenTrees(parent, sea, low, rng) {
   grow(V(0.37, -0.62, 0.14), V(-0.56, 0.63, -0.32), 3.78, 0.145, 3, false)
   grow(V(0.31, -0.74, -0.18), V(0.69, 0.25, -0.45), 2.33, 0.135, 2, false)
   grow(V(-1.12, -1.09, 0.15), V(-0.41, 0.62, 0.96), 3.61, 0.118, 2, false)
+  // Windfall draped down the long slope into Angelita's pale layer.
+  // Long low limbs cast a silhouette against the cloud as it rises.
+  grow(V(-.81, -.54, -.15), V(.27, -.09, -1), 4.04, .187, 2, false)
+  grow(V(-.32, -.39, .10), V(.4, -.16, 1), 4.44, .135, 2, false)
+  grow(V(.32, -.74, -.43), V(.25, .08, -.93), 3.98, .106, 2, false)
   for (let i = 0; i < (low ? 6 : 14); i++) {
     const angle = i * 2.4
     const len = 0.4 + rng() * 1.2

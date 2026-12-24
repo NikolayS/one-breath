@@ -5,6 +5,17 @@ const habitat = 'https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scri
 const y40 = 'https://www.y-40.com/en/y-40-studios-about/'
 export const pierViz = 'https://coollab.ucsd.edu/pierviz/'
 export const studies: Record<number, [string, string, string][]> = {
+  39: [
+    ['At the foot of the Casino',
+      'The concrete stairs face the protected water outside the harbor. In the game the steps, flag and boundary floats move past the ballroom as you swim. Look left from the water for the end of the breakwater.',
+      'https://wildlife.ca.gov/Conservation/Marine/MPAs/Casino-Point'],
+    ['A bronze memorial',
+      'A bronze plaque replaced the earlier Jacques Cousteau memorial in 2020. Look among the boulders on the 10 m line for the game’s smaller tribute.',
+      'https://www.catalinadiverssupply.com/post/there-s-a-new-cousteau-in-town'],
+    ['Windows in the sand',
+      'The remains of a glass-bottom boat lie off the point. On the 15 m line, orbit toward the sandy slope to see the open ribs and two rows of viewing wells. The game compresses the distance between landmarks.',
+      'https://cadivingnews.com/dive-spots/avalon-underwater-park-at-casino-point/'],
+  ],
   0: [
     ['From sand to limestone',
       'The opening measures about 45 by 55 m. A much narrower oval forms between 10 and 15 m. The game uses these dimensions to place the slope, rocky ledges and thin streams of falling sand.',
@@ -118,7 +129,7 @@ const sightings: Record<number,[string,string,string]> = {
   10: ['Open water', 'There is room between the two upper schools and the deeper pass of fusiliers. Their yellow tails are easiest to see broadside.', fusilier],
   11: ['Along the rock', 'Gold-striped salema hold the shallow levels here. Smaller silver fish in the game extend farther out into the blue.', salema],
   12: ['Crater lake fish', 'Apoyo has several species of cichlids. The game uses a barred, deep-bodied silhouette against the darker volcanic wall.', 'https://evolution.unibas.ch/salzburger/pub/063_Hydrobiologia_2012.pdf#page=2'],
-  13: ['Beyond the reef', 'The game leaves the reef behind. A pair of silver baitfish schools at different levels suggests the open Caribbean food web.', pelagic],
+  13: ['Beyond the reef', 'From the game line you can see staggered coral terraces across a blue channel. Two schools of silver baitfish pass at different depths. The terraces are an interpretation of the Seaflower reef system.', 'https://www.unesco.org/es/mab/mangres-colombia'],
   14: ['Flash of yellow', 'Look for the yellow area on the back running all the way to the tail. The game alternates these fusiliers with slender silver fish.', fusilier],
   19: ['Lake perch', 'Watch for bars across the olive backs of the perch. Flat ledges and cooler green light distinguish the lake from the Mediterranean scenes.', 'https://www.visitgarda.com/it/Pesca-Lago-di-Garda/'],
   20: ['Smelt', 'Smelt form shoals in Lake Taupō. Here the moving flashes above the volcanic blocks come from two groups of slender fish.', 'https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/where-to-fish/lake-taupo/'],

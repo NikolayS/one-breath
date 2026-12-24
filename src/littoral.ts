@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { randGen, vec, mesh, valueNoise } from './ocean.ts'
 import { dahabShore } from './reef-light.ts'
+import { casinoPoint } from './casino-point.ts'
 import { domeOptics } from './wave-optics.ts'
 import { seaState } from './swell.ts'
 import { smooth } from './engine.ts'
@@ -9,13 +10,13 @@ import { smooth } from './engine.ts'
 // and elevations describe the reconstruction, not navigable shorelines.
 type Fringe = [radius: number, arc: number, height: number, shore: 'limestone'|'sand'|'lava'|'reef'|'karst']
 const ledges: Record<number, Fringe> = {
-  0: [30,1.55,.54,'sand'], 1: [42,1.44,.37,'limestone'],
+  0: [30,1.46,.54,'sand'], 1: [42,1.44,.37,'limestone'],
   3: [90,1.08,.48,'sand'], 7: [98,1.08,1.44,'limestone'],
   9: [67,1.16,.36,'sand'], 21: [33,1.8,2.13,'karst'],
   24: [76,1.18,.88,'limestone'], 25: [77,1.15,.60,'limestone'],
   26: [110,1.04,1.48,'lava'], 27: [64,1.33,1.85,'limestone'],
   28: [80,1.11,.74,'lava'], 29: [83,1.17,1.02,'limestone'],
-  32: [24,1.61,.60,'limestone'], 39: [89,1.07,1.23,'limestone'],
+  32: [24,1.61,.60,'limestone'],
   40: [86,1.36,1.24,'lava'], 41: [96,1.14,.82,'lava'],
   42: [107,1.58,.18,'reef'], 43: [91,1.3,1.99,'limestone'],
   44: [74,1.15,.46,'limestone'], 45: [96,1.13,.79,'limestone'],
@@ -32,12 +33,24 @@ const beaches: Record<number, [number, number, number, number]> = {
   9: [-.86, .55, 12.4, .34],
   47: [-.68, .77, 16.2, .46],
 }
+// The wings of the limestone face run out to sea at ±1.52 radians.
+// Keep the beach bearings fixed and leave enough pixels per degree
+// on the wings. Both the 3D ledge and the sky use this projection.
+export const islandBearing = `
+float limestoneU(float a){
+ float arc=abs(a);
+ float beach=.28717*arc+.057*sin(2.*arc);
+ float rock=.229+.289*(arc-.607);
+ return .5+sign(a)*mix(beach,rock,smoothstep(.60,.86,arc));
+}
+`
 const { sin, cos } = Math
 // Two narrow inlets break up the exposed limestone. Keep the loose
 // blocks clear of the same openings as the continuous shelf mesh.
 const islandChannel=(a:number)=>smooth((Math.abs(a+.813)-.065)/.052)*smooth((Math.abs(a-1.09)-.095)/.071)
 export function littoral(world) {
   const { dive: { site }, sea, scene, low } = world
+  if (site.id === 39) return casinoPoint(world)
   const profile = ledges[site.id]
   if (!profile) return
   const [radius, arc, height, kind] = profile
@@ -66,7 +79,8 @@ export function littoral(world) {
     // like a breakwater, especially at the low recovery camera angle.
     const sand=sandAt(a)
     const ridge=margin(a)*(.104+.51*Math.max(.07,heightAt(a))+.09*rng())-.075
-    const top=ridge*(1-sand)-sand*(.078+.026*cos(9*a))
+    const cove=site.id===1 ? .14*smooth((cos(a*13+sin(a*19))-.32)/.45) : 0
+    const top=ridge*(1-sand)-sand*(.078+.026*cos(9*a))-cove
     const toe=footing-.34-.23*rng()
     const s=pos.length/3
     if(longIsland){
@@ -142,7 +156,7 @@ export function littoral(world) {
   geometry.computeVertexNormals()
   const mat = new T.ShaderMaterial({
     side:T.DoubleSide,
-    defines:{ BAHAMAS:longIsland },
+    defines:{ BAHAMAS:longIsland, BLUE_HOLE:site.id===1 },
     uniforms:{
       t:sea.u.t,dusk:sea.u.dusk, exposure:{value:exposure},
       lensPlane:sea.u.lensPlane, mirrorPass:sea.u.mirrorPass,
@@ -159,6 +173,7 @@ export function littoral(world) {
       uniform float t,dusk,exposure,mirrorPass;
       ${domeOptics}
       #ifdef BAHAMAS
+      ${islandBearing}
       uniform sampler2D coast;
       uniform float loaded;
       uniform vec3 nearShore;
@@ -189,28 +204,34 @@ export function littoral(world) {
         float scoured=smoothstep(.18,.86,P.y+.42*(toe-.5)+.22*(detail-.5));
         vec3 lime=mix(vec3(.39,.55,.54),vec3(1.08,1.09,1.1),scoured);
         float daylight=.61+.29*key+.13*max(0.,n.y);
-        stone*=lime*daylight*(.45+.32*toe+.29*detail+.32*grain);
+        stone*=lime*daylight*(.59+.36*toe+.18*detail+.14*grain);
         stone*=.87+.13*broken-.38*pocket;
         if(loaded>.5){
           // Project the lower cliff face in the same cylindrical
           // coordinates as the atlas. The projection stays fixed in
           // world space, so the shelf has parallax when swimming.
           float a=atan(P.x,-P.z);
-          float u=.5+.28717*a+.057*sin(2.*a);
+          float u=limestoneU(a);
           float v=nearShore.y-.011-3.76*(1.54*P.y+.28*toe-.08)/length(P.xz);
           vec3 cliff=texture2D(coast,vec2(u,1.-.25*(nearShore.x+v))).rgb;
           float join=smoothstep(.008,.19,P.y)*(1.-smoothstep(1.27,1.5,abs(a)));
           float coat=1.-.21*pocket-.15*(1.-broken)+.165*(grain-.72);
-          stone=mix(stone,cliff*coat,join*.58);
+          stone=mix(stone,cliff*coat,join*.77);
         }
         float glint=.5+.5*sin(P.x*6.+3.2*P.y+1.19*t+toe*4.);
         stone+=vec3(.029,.15,.14)*max(0.,.35-n.y)*(.41+.53*glint)*(1.-scoured);
-        stone*=1.-.43*wet;
+        stone*=1.-.27*wet;
         float lap=.01+.041*sin(2.32*t+.64*P.x-.39*P.z+toe)+.022*detail;
         float foam=(1.-smoothstep(.003,.07,abs(P.y-lap)))*smoothstep(.52,.99,grain);
         stone=mix(stone,vec3(.51,.77,.74),foam*.59);
         #else
+        #ifdef BLUE_HOLE
+        // The low reef is wet even between waves. Keep the exposed
+        // crests muted as they shrink to a few pixels at the buoy.
+        stone*=vec3(.85,.89,.98)*(.68+.39*key)*(.61+.27*toe+.14*detail+.18*grain);
+        #else
         stone*=(.52+.63*key)*(.33+.38*toe+.44*detail+.35*grain);
+        #endif
         stone*=.78+.22*smoothstep(.02,.13,band);
         stone=mix(stone,stone*vec3(.34,.46,.43),wet);
         #endif

@@ -29,7 +29,7 @@ try {
   })
   await context.addInitScript(() => {
     const test = (window['outputTest'] = {
-      hidden: false, frozen: false, failed: false, blocked: false,
+      hidden: false, frozen: false, failed: false, blocked: false, clockReads: 0,
       state: 'running', gain: 0, opened: 0, resets: 0, resumes: 0, denyOpen: true, attempts: 0,
     })
     const session = Object.assign(new EventTarget(), { state: 'active' })
@@ -49,6 +49,7 @@ try {
           get(target, key) {
             if (key === 'state') return test.state
             if (key === 'currentTime') {
+              test.clockReads++
               if (!test.frozen && test.state === 'running') last = performance.now() / 1000
               return last
             }
@@ -131,6 +132,23 @@ try {
     await foreground()
     assert.equal((await read()).state, 'running')
     assert((await read()).gain > 0)
+    // The page restores while still hidden. Simulate a missing second
+    // visibility event and a late window focus after the app switch.
+    await background()
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('pageshow'))
+      window.dispatchEvent(new Event('focus'))
+    })
+    assert.equal((await read()).gain, 0)
+    await page.evaluate(() => {
+      window['outputTest'].hidden = false
+      window.dispatchEvent(new Event('focus'))
+    })
+    const restored = await read()
+    assert.equal(restored.state, 'running')
+    assert(restored.gain > 0 && restored.opened === initial.opened)
+    await foreground()
+    assert.equal((await read()).resumes, restored.resumes)
     await page.evaluate(() => { window['outputTest'].frozen = true })
     await page.waitForFunction(() => window['outputTest'].resets && !window['outputTest'].frozen)
     assert.equal((await read()).opened, 1)
@@ -159,12 +177,79 @@ try {
     await retry.waitFor({ state: 'hidden' })
     assert.equal((await read()).opened, 2)
     assert((await read()).gain > 0)
+    // A visible window can lose its device without a page transition.
+    // Pair each focus with a real window blur. Focus inside the toolbar
+    // and duplicate focus events must leave the retry to the player.
+    const switchWindow = (state: string, denyOpen: boolean) => page.evaluate(({ state, denyOpen }) => {
+      window.dispatchEvent(new Event('blur'))
+      Object.assign(window['outputTest'], { state, denyOpen })
+      window.dispatchEvent(new Event('focus'))
+      return { ...window['outputTest'] }
+    }, { state, denyOpen })
+    // The audio session may be released without a statechange event
+    // after the page has already returned to the foreground.
+    await background()
+    const preCall = await read()
+    await page.evaluate(() => {
+      window['outputTest'].state = 'closed'
+      Object.assign(navigator['audioSession'], { state: 'interrupted' })
+    })
+    await foreground()
+    await retry.waitFor()
+    assert.equal((await read()).attempts, preCall.attempts)
+    await page.evaluate(() => { Object.assign(navigator['audioSession'], { state: 'active' }) })
+    await retry.waitFor({ state: 'hidden', timeout: 5000 })
+    const afterCall = await read()
+    assert.equal(afterCall.attempts, preCall.attempts + 1)
+    assert(afterCall.gain > 0 && afterCall.state === 'running')
+    // Keep the scene moving while a call owns the device. An apparently
+    // running clock must receive no mix updates until the call ends.
+    const atCall = await page.evaluate(() => {
+      const session = navigator['audioSession']
+      Object.assign(session, { state: 'interrupted' })
+      session.dispatchEvent(new Event('statechange'))
+      window['outputTest'].frozen = true
+      return window['outputTest'].clockReads
+    })
+    await page.evaluate(async () => {
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+    })
+    assert.equal((await read()).clockReads, atCall)
+    await page.evaluate(() => {
+      const session = navigator['audioSession']
+      window['outputTest'].frozen = false
+      Object.assign(session, { state: 'active' })
+      session.dispatchEvent(new Event('statechange'))
+    })
+    await page.waitForFunction(reads => window['outputTest'].clockReads > reads, atCall)
+    assert.equal((await read()).opened, afterCall.opened)
+    const active = await read()
+    const interrupted = await switchWindow('interrupted', false)
+    assert.equal(interrupted.state, 'running')
+    assert.equal(interrupted.attempts, active.attempts)
+    const renewed = await switchWindow('closed', false)
+    assert.equal(renewed.state, 'running')
+    assert(renewed.gain > 0 && renewed.opened === active.opened + 1)
+    const refused = await switchWindow('closed', true)
+    assert.equal(refused.attempts, renewed.attempts + 1)
+    await retry.waitFor()
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('focus'))
+      const control = document.querySelector('.audioWaiting')
+      control.dispatchEvent(new Event('blur'))
+      control.dispatchEvent(new Event('focus'))
+    })
+    assert.equal((await read()).attempts, refused.attempts)
+    const reopened = await switchWindow('closed', false)
+    assert.equal(reopened.state, 'running')
+    assert(reopened.gain > 0 && reopened.opened === renewed.opened + 1)
+    await retry.waitFor({ state: 'hidden' })
     if (hash.startsWith('surface')) {
       await page.evaluate(() => { Object.assign(window['outputTest'], { failed: true, frozen: true }) })
       await retry.waitFor()
       if (process.env.QA_CAPTURE) await page.screenshot({ path: process.env.QA_CAPTURE })
       await retry.tap()
-      assert.equal((await read()).opened, 3)
+      assert.equal((await read()).opened, reopened.opened + 1)
       assert((await read()).gain > 0)
       await page.locator('#thrust').tap()
       await background()
@@ -183,7 +268,7 @@ try {
         await page.touchscreen.tap(190, 340)
       } else {
         await speaker.tap()
-        assert.equal((await read()).opened, 3)
+        assert.equal((await read()).opened, reopened.opened + 1)
       }
       await page.waitForFunction(() => !document.querySelector('.audioWaiting'))
       assert.equal((await read()).state, 'running')
@@ -192,6 +277,8 @@ try {
     else await speaker.tap()
     assert.equal((await read()).gain, 0)
     const before = await read()
+    await switchWindow('closed', false)
+    assert.equal((await read()).attempts, before.attempts)
     await background()
     await foreground()
     assert.equal((await read()).gain, 0)
@@ -210,6 +297,12 @@ try {
     assert.deepEqual(errors, [])
     console.log('PASS', engine, hash, before)
   }
+  await page.goto(origin + '/?test=paused#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&pause=1')
+  await page.getByRole('button', { name: 'Play replay' }).waitFor()
+  await background()
+  await foreground()
+  assert.equal((await read()).attempts, 0, 'A link to a paused replay must not start an output')
+  assert.deepEqual(errors, [])
 } finally {
   await browser.close()
 }

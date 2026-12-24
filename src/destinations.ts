@@ -127,19 +127,19 @@ export const destinations: import('./world.ts').SiteRow[] = [
   ],
   [
     'Casino Point',
-    'Santa Catalina, California, USA',
+    'Avalon, Catalina Island, USA',
     'kelp',
     20,
     18,
     19,
     0.045,
-    'Avalon’s round Casino building overlooks this marine reserve. Golden kelp and rocky ledges fill the upper part of the simulated water column.',
+    'Look for the entry stairs below the Casino. Garibaldi patrol the rock shelves beneath the kelp. The deeper lines take you past the memorial toward the ribs of an old glass-bottom boat.',
     'https://wildlife.ca.gov/Conservation/Marine/MPAs/Casino-Point',
     {
       feature: 'forest',
       layer: 14,
       drop: -4,
-      aliases: 'Avalon Catalina Island dive park California kelp forest',
+      aliases: 'Avalon Underwater Park Casino Dive Park Santa Catalina Island California kelp forest Descanso Bay',
     },
   ],
   [

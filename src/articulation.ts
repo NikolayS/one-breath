@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Joint } from './suit.ts'
+import { floatCover } from './float-fit.ts'
 import type { Bifin } from './diver.ts'
 import { peelFrame, peelProgress, strapFall, strapSlack } from './strap.ts'
 import { FLUID, MEMBRANE } from './eyewear.ts'
@@ -16,6 +17,7 @@ interface Limb {
   end: T.Group
   shoulder?: Joint
   fingers?: Joint[][]
+  gripCurl?: readonly number[]
   span?: T.Vector3
   palm?: T.Vector3
   bind?: T.Quaternion
@@ -62,6 +64,7 @@ export function limb(body, index, arm) {
   const limb: Limb = { side: s, hi, mid, lo, a: hi.pos, b: mid.pos, c: lo.pos, end }
   if (arm) {
     limb.shoulder = b[suffix + 'Shoulder']
+    limb.gripCurl = floatCover(body.kit)?.curl
     limb.fingers = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].map((digit) =>
       [1, 2, 3].map((i) => b[suffix + 'Hand' + digit + i]),
     )
@@ -412,7 +415,7 @@ function upperBody(body, p) {
     0.24 * turn + .16 * p.gather + .285 * (p.reverse?.curl || 0) + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
-  const pitch = (lag, gain) => arch - wave * gain * sin(p.trunkPhase + lag) - 0.043 * pose +
+  const pitch = (lag, gain, amplitude = gain) => arch - wave * amplitude * sin(p.trunkPhase + lag) - 0.043 * pose +
     press * (.183 - .461 * gain) + finish * (gain * .33 - .172) + drive * (.057 + gain * .13)
   // Let the rib cage follow a glance toward the safety diver. The
   // shoulder stays mobile while the far hand supports the torso.
@@ -437,7 +440,8 @@ function upperBody(body, p) {
   // their return. Keep the snorkel and stationary tread independent.
   const trail = skim * cos(phi - .83)
   Hips.q.copy(xyz(
-    .094 * trail - .267 * p.pelvis * sin(p.trunkPhase + .22) + entry * .18 - .19 * p.gather + curl - .063 * draw,
+    .094 * trail - p.pelvis * (.267 * sin(p.trunkPhase + .22) + .04 * p.surge) +
+      entry * .18 - .19 * p.gather + curl - .063 * draw,
     pull ? p.hipRoll : -.05 * flutter * sin(phi - .08) - .031 * (press - finish),
   ))
   lowerBody(body, p)
@@ -448,14 +452,14 @@ function upperBody(body, p) {
   // The abdominal tuck and opposing upper-back movement keep the
   // shoulder over the tag. No air is added to the simulated lungs.
   const tuck = p.contraction
-  Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29 + .053 * trail - .065 * tuck, yaw * 0.25))
-  // These angles act over the entire length of each bone. Too large a
-  // phase gap cancels the shoulder motion and folds the lower back.
-  Spine1.child(Spine, xyz(pitch(1.12, .303) - lift * 0.65 + .048 * tuck, yaw * 0.7))
+  // Share the monofin wave between the lumbar and thoracic joints.
+  // Keep the shorter no-fins press independent of the travelling wave.
+  Spine.child(Hips, xyz(pitch(.73, .423, .409) * .78 - lift * .29 + .053 * trail - .065 * tuck, yaw * .25))
+  Spine1.child(Spine, xyz(pitch(1.19, .303, .288) - lift * .65 + .048 * tuck, yaw * .7))
   Spine2.child(
     Spine1,
     xyz(
-      pitch(1.51, .098) - lift + .026 * tuck + (p.finish?.lean ?? 0),
+      pitch(1.48, .098, .128) - lift + .026 * tuck + (p.finish?.lean ?? 0),
       yaw,
       -lean - .22 * p.shoulderRoll - support * (0.048 - 0.104 * p.breath) -
         .071 * p.supportLoad,
@@ -515,9 +519,22 @@ function upperBody(body, p) {
   body.suit.uniforms.mouth.value = p.mouth
   body.suit.uniforms.rounded.value = p.rounded
   body.suit.uniforms.relief.value = p.finish?.release ?? smooth((p.voice - 0.62) / 0.44)
-  body.suit.uniforms.expression.value.set(p.finish?.blink ?? 0, p.finish?.eyes ?? 0,
+  let eyes = p.finish?.eyes ?? 0, drop = p.finish?.eyeDrop ?? 0
+  if (p.finish?.judge) {
+    // A fixed sightline relative to the station, independent of the
+    // spectator camera. In the pool it turns toward the end of the lane.
+    // Convert the direction into corneal offsets in the moving head frame.
+    const line = V(.095,.044,1).applyAxisAngle(Y, p.lane?.shoulderTurn || 0)
+      .applyQuaternion(Head.q.clone().invert())
+    // Match the 11.7 mm corneal radius and iris travel in suit.ts.
+    const scale = .0117 / Math.max(.6, line.z)
+    const track = .95 * p.finish.judge
+    eyes = mix(eyes, clamp(line.x * scale / .00355, -1.14, 1.14), track)
+    drop = mix(drop, clamp(-line.y * scale / .00293, -.84, .84), track)
+  }
+  body.suit.uniforms.expression.value.set(p.finish?.blink ?? 0, eyes,
     p.finish?.strain ?? 0, p.finish?.drainage ?? 0)
-  body.suit.uniforms.focus.value.set(p.finish?.eyeDrop ?? 0, p.finish?.squint ?? 0)
+  body.suit.uniforms.focus.value.set(drop, p.finish?.squint ?? 0)
 }
 
 // Split the breaststroke into outsweep, pull, folded recovery and a long
@@ -676,7 +693,7 @@ function stroke(arm, p) {
   if (mono) {
     // The shoulders slide under the streamlined hands. Keep the
     // knuckles quiet as the rib cage starts each new undulation.
-    hand.z -= .039 * p.wave * stretch * sin(p.trunkPhase - 2) * (1 - p.drift)
+    hand.z -= .061 * p.wave * stretch * sin(p.trunkPhase - 2) * (1 - p.drift)
   }
   if (p.freefall) {
     const rest = p.freefall
@@ -1563,7 +1580,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (ok) {
     // The circle now sits diagonally across the palm. Turn the wrist
     // farther toward the deck to keep the opening visible at the wall.
-    const roll = pool ? .49 : .097
+    // Open the palm as the shoulders turn across the far gutter.
+    const wall = p.lane?.side === -1 ? p.lane.landing : 0
+    const roll = pool ? mix(.49, .11, wall) : .097
     twist += ((p.lane?.shoulderTurn || 0) - roll - .045 * sin(time * 3.8)) * ok
   }
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
@@ -1667,7 +1686,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const bar = stone ? 0 : bearing
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
     1 - flex(p.handle.load, .965, 1)) : 0
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time, s < 0 ? remove : 0, loaded)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip,
+    stone ? bearing : 0, time, s < 0 ? remove : 0, loaded, p.lane?.side === 1 && !!p.lane.landing)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
@@ -1777,7 +1797,16 @@ const pinchShape = [
 // Joint angles around the 42 mm rubber grip. The shorter outer
 // digits have less purchase on the far side of the bar.
 const barBend = [[.58, 1.60, .53], [.67, 1.24, 2.11], [.84, 1.21, 2.33], [.626, 1.24, 1.91], [.38, .8, 1.14]]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number, loaded: number) {
+// Arch the fingers over the rubber pad and soften the last joint over
+// the crown. The last number is the spread across the handle.
+const floatBend = [
+  [-.1135, .087, .14, .16],
+  [-.1131, .044, .173, .057],
+  [-.0249, .122, .216, 0],
+  [-.0851, .114, .22, -.017],
+  [-.086, .009, .048, -.038],
+]
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number, loaded: number, nearWall: boolean) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -1798,7 +1827,7 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
       // The index leads the reach. The shorter digits keep more curl.
       // The little finger is shorter. Reach around the far side of the
       // line before curling the tip, instead of closing through the cord.
-      const wrap = hold && i === 4 ? hold * curl * [.59, .60, .13][k] : 0
+      const wrap = hold && i === 4 ? hold * curl * [.62, .63, .16][k] : 0
       const angle = bend - wrap + (k + 1) * ((0.025 + i * 0.012) * scoop - (0.18 - i * 0.025) * skim)
       const desired = V((i - 2.2) * (0.06 - 0.121 * open), cos(angle), -s * sin(angle))
       if (thumb) {
@@ -1808,15 +1837,18 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         // Let the line enter the web of the hand before opposing the thumb.
         if (hold) desired.applyAxisAngle(X, -s * (.34 * hold + .38 * sin(PI * hold)))
         desired.z -= 0.176 * contact
-        desired.lerp(V([.79,.57,-.093][k], [.32,.64,.98][k], -s * [.559,.49,.110][k]), signal)
+        desired.lerp(V([.79,.69,-.089][k], [.32,.51,.98][k], -s * [.559,.485,.110][k]), signal)
       } else if (index) {
-        desired.lerp(V([.56,.787,.437][k], [.763,-.13,-.83][k], -s * [.487,.57,.412][k]), signal)
+        desired.lerp(V([.745,.87,.367][k], [.618,-.164,-.84][k], -s * [.51,.53,.48][k]), signal)
       } else if (signal) {
         // The ulnar fingers retain a little more bend. Open the base
         // joints before the tips and let the little finger lag.
         const u = i-2
         const settle = .024*cos(4.1*time-.57*u)
-        const relax = -.081 + .025*u + (.131 + .039*u + settle)*k
+        // With the elbow against the near wall, let the middle finger
+        // curl inwards and the outer knuckles fan away from the face.
+        const knuckle = nearWall ? [.28, .075, -.16][u] : -.071 + .042*u
+        const relax = knuckle + (.175 + (nearWall ? .007 : .071)*u + settle)*k
         const spread = (.166-.222*u) * (1-.085*k) + settle*.34
         desired.lerp(V(spread,cos(relax),-s*sin(relax)),flex(signal,.016*k,.88+.06*k))
       }
@@ -1826,11 +1858,10 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         const offset = [.025,.097,.041][outer] - .034 * ease * outer
         desired.lerp(V(offset, cos(close), sin(close)), carrying)
       }
-      // The buoy is a curved support. Settle the long middle digits over
-      // its crown and let the little finger rest on the near shoulder.
-      if (!thumb && contact > 0) {
-        const close = [0, 0.014, 0.078, 0.051, -0.021][i] * contact * [0.5, 1.4, 1.53][k]
-        desired.applyAxisAngle(X, close)
+      if (contact > 0) {
+        desired.x += contact * floatBend[i][3]
+        const bend = floatBend[i][k] + (arm.gripCurl?.[i] ?? 0)
+        desired.applyAxisAngle(X, contact * bend)
       }
       if (rim && !thumb) {
         const bend = [.225, .496, .802][k] + [0, .010, .049, .069, .126][i]

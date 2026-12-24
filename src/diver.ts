@@ -253,7 +253,7 @@ export class Athlete {
     // While the rim is peeling away it is still parented to the hood,
     // which is hidden from the eyes. Show the hand-held copy in exactly
     // the same pose until the fingers take over in articulate().
-    if (enabled && this.facegear.visible && this.facegear.position.z > .025) {
+    if (enabled && this.facegear.visible && this.facegear.position.z > .012) {
       const frame = this.heldMask
       frame.position.copy(this.facegear.position).applyQuaternion(this.head.quaternion).add(this.head.position)
       frame.quaternion.multiplyQuaternions(this.head.quaternion, this.facegear.quaternion)

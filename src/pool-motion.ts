@@ -107,7 +107,7 @@ export function laneMotion(d, root, pose, lane, t, water) {
   const brace = deck * (1 - release) * (1 - ramp(away, 0, .63))
   const edge = -side * 25
   const distance = abs(root.position.z - edge)
-  const wristY = mix(.1184, -.23, climb) + .149 * sin(PI * climb)
+  const wristY = mix(.11895, -.23, climb) + .149 * sin(PI * climb)
   const pad = .034 + .176 * ramp(climb, 0, .32)
   const inverse = distance < 1 || brace ? root.quaternion.clone().invert() : null
   pose.lane = {

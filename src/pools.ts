@@ -427,6 +427,41 @@ export function poolDesign(id) {
   const [style, upper, radius, accent, aliases] = established[id]
   return { design: { style, upper, radius, accent }, aliases }
 }
+// Art direction for the individual training basins. Glaze, guide paint,
+// tile sizes and spacing are interpretations, not surveyed specifications.
+// The shaft circumference is rounded to a whole number of courses to
+// avoid a seam where the bearing wraps.
+export const lining: Record<string, [
+  glaze: number, guide: number, tileWidth: number, tileHeight: number,
+  guides: number, guideWidth: number, light: number,
+]> = {
+  thermal:   [0xb4ded8, 0x1c5e65, .95, 1,    0, 0,   .20],
+  city:      [0x728789, 0x334447, .63, .32,  0, 0,   .24],
+  gallery:   [0x82c9df, 0x214e70, .32, .22,  4, .17, .44],
+  brussels:  [0x9cd3cf, 0x126062, .17, .17,  6, .24, .36],
+  capsule:   [0x799fc2, 0x173453, .82, .82,  8, .08, .92],
+  stage:     [0x789ac2, 0x423b68, .44, .25,  4, .24, .84],
+  mill:      [0x7aaea9, 0x315655, .64, .32,  6, .21, .53],
+  hub:       [0x78c5ed, 0x143e78, .50, .25,  8, .18, .65],
+  temple:    [0x8ab8bf, 0x47594f, .53, .40,  4, .11, .57],
+  terrace:   [0xb8e3e7, 0x266799, .34, .17,  6, .23, .43],
+  stripes:   [0x6dbaca, 0x0d3053, .25, .25,  8, .38, .70],
+  wreckage:  [0x65b8b9, 0x124c66, .36, .28,  0, 0,   .35],
+  arches:    [0x789d99, 0x354c43, .62, .36,  0, 0,   .26],
+  ladder:    [0xa4ddd9, 0x217582, .20, .15,  4, .14, .51],
+  rings:     [0x599ec6, 0x273e66, .27, .21,  0, 0,   .97],
+  steps:     [0x90c7e0, 0x1a4d7f, .36, .18,  4, .24, .32],
+  portholes: [0x88bfd1, 0x153858, .20, .20,  6, .17, .62],
+  cobalt:    [0x4479d8, 0x12316d, .24, .16,  4, .19, .77],
+  rails:     [0xa7ced5, 0x205478, .34, .19,  8, .13, .58],
+  twins:     [0xa7d5c9, 0x246567, .24, .20,  2, .27, .42],
+  aquarium:  [0x63897a, 0x304a43, .75, .54,  0, 0,   .14],
+  grotto:    [0x718d83, 0x354543, .62, .45,  0, 0,   .22],
+  skyline:   [0x6daece, 0x29517a, .64, .32,  4, .12, .72],
+  chess:     [0x8eafaa, 0x37574c, .42, .42,  4, .17, .43],
+  glacier:   [0x92c8ef, 0x486baf, .72, .52,  0, 0,   .65],
+  silo:      [0x7195ac, 0x263646, .42, .21, 10, .14, .78],
+}
 // Proposed or unconfirmed facilities never appear in playable lists.
 export const watchlist = [
   [

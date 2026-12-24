@@ -4,6 +4,9 @@ export const coreFloat = {
   source: 'https://www.molchanovs.com/products/core-freediving-buoy',
   outer: .70, inner: .50, height: .20, handles: 8, drains: 8,
   shiftX: -.195, shiftZ: .099, gripY: -.0221,
+  // Extra flexion in radians, thumb to little finger. The cover
+  // falls away sooner under the long fingers on the narrow tubes.
+  curl: [.0469, .0739, .1243, .0917, -.0022],
 }
 // The 2bFree outer diameter and top grip count are published. The inner
 // cut and contact offsets are fits. Each cover has a different curvature
@@ -11,9 +14,11 @@ export const coreFloat = {
 const covers = {
   2: coreFloat,
   3: { outer: .8, inner: .45, height: .2, handles: 6, drains: 8,
-    shiftX: -.15694, shiftZ: .07576, gripY: -.0252 },
+    shiftX: -.15694, shiftZ: .07576, gripY: -.0252,
+    curl: [.0305, .0406, .0713, .0564, .005] },
   4: { outer: .73, inner: .48, height: .2, handles: 8, drains: 8,
-    shiftX: -.18399, shiftZ: .09228, gripY: -.02295 },
+    shiftX: -.18399, shiftZ: .09228, gripY: -.02295,
+    curl: [.0405, .0633, .0969, .0805, .0015] },
 }
 export const floatCover = gear => covers[gear?.buoyModel]
 // Torus major and section radii at the waterline, shared by the

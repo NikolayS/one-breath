@@ -225,10 +225,92 @@ output.state = 'active'
 current.currentTime++
 tick()
 assert(!startup.waiting && startup.mixer && current.gain > 0)
+// WebKit can keep reporting a running context during a phone call.
+// Drop intervening cues even before the watchdog's first clock check.
+for (const notify of [true, false]) {
+  startup.mixer.resync = false
+  if (notify) sessionState('interrupted')
+  else output.state = 'interrupted'
+  assert(!startup.mixer, 'No cue should enter a paused output')
+  for (let i = 0; i < 4; i++) {
+    tick()
+    assert(!startup.mixer)
+  }
+  if (notify) sessionState('active')
+  else { output.state = 'active'; tick() }
+  assert(startup.mixer?.resync, 'Rejoin at the current stroke after a call')
+  assert.equal(current.state, 'running')
+  assert.equal(graphs.at(-1), current)
+}
 startup.resetOutput()
 assert(!current.detached)
 startup.mute()
 startup.resetOutput()
 assert(current.detached && !startup.mixer)
 assert.equal(timers.size, 0)
-console.log('PASS · 12 background returns, failed opens, frozen clocks, interrupted and closed contexts, late callbacks and mute')
+
+// The visible window can lose the whole graph while another window
+// has focus. Retry one failed open on the next return, never in a loop.
+const blur = () => win.dispatchEvent(new Event('blur'))
+const focus = () => win.dispatchEvent(new Event('focus'))
+startup.wake()
+const device = graphs.at(-1)
+const started = attempts
+blur()
+device.state = 'closed'
+device.onstatechange()
+denied = true
+focus()
+assert(device.detached && startup.waiting && !startup.mixer)
+assert.equal(attempts, started + 1)
+focus()
+tick()
+assert.equal(attempts, started + 1)
+blur()
+denied = false
+focus()
+assert(startup.mixer && !startup.waiting && graphs.at(-1).gain > 0)
+assert.equal(attempts, started + 2)
+blur()
+startup.mute()
+graphs.at(-1).state = 'closed'
+focus()
+assert.equal(attempts, started + 2)
+assert.equal(timers.size, 0)
+
+// A call may end without a statechange event. Returning from the
+// background can also leave no usable audio graph to check.
+for (const lost of ['missing', 'closed']) {
+  startup.resetOutput()
+  if (lost === 'closed') {
+    startup.wake()
+    startup.mute()
+    graphs.at(-1).state = 'closed'
+  }
+  sessionState('interrupted')
+  const before = attempts
+  startup.wake()
+  tick()
+  assert.equal(attempts, before)
+  assert(startup.waiting && !startup.mixer)
+  output.state = 'active'
+  tick()
+  assert.equal(attempts, before + 1, lost + ' graph should reopen when output is available')
+  assert(!startup.waiting && startup.mixer && graphs.at(-1).gain > 0)
+  startup.mute()
+}
+
+// An unavailable device should not turn the watchdog into a retry loop.
+startup.resetOutput()
+sessionState('interrupted')
+startup.wake()
+denied = true
+const beforeRelease = attempts
+output.state = 'active'
+for (let i = 0; i < 8; i++) tick()
+sessionState('active')
+assert.equal(attempts, beforeRelease + 1)
+assert(startup.waiting && !startup.mixer)
+startup.mute()
+assert.equal(timers.size, 0)
+console.log('PASS · Visible switches, 12 background returns, failed opens, frozen clocks, interrupted and closed contexts, late callbacks and mute')

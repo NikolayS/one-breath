@@ -1,6 +1,35 @@
 import * as T from 'three'
 import { mesh, group, ell, cube, cyl, connect, V, line, common, vertex } from './ocean.ts'
 
+// Recessed window reveals, linear house lights and a reflected waterline.
+// One opaque draw per venue avoids sorting each panel against the next.
+export function observationGlass(sea) {
+  return new T.ShaderMaterial({
+    vertexShader: vertex, uniforms: sea.u, side: T.DoubleSide,
+    fragmentShader: common + `
+      varying vec3 P,N;
+      varying vec2 vUv;
+      void main(){
+        vec3 v=normalize(cameraPosition-P);
+        vec3 n=normalize(N);
+        float rim=pow(1.-abs(dot(v,n)),3.);
+        vec3 ray=reflect(-v,n);
+        // Uneven room lights shift relative to the frame as the eye moves.
+        vec2 q=vUv+vec2(dot(v.xz,vec2(-n.z,n.x))*.18,v.y*.15);
+        float bay=floor(q.x*6.);
+        float blind=hash(vec2(bay,floor(-P.y*.093)));
+        vec2 panel=abs(vec2(fract(q.x*6.),q.y)-.5);
+        float back=(1.-smoothstep(.39,.49,panel.x))*(1.-smoothstep(.21,.4,panel.y));
+        float strip=(1.-smoothstep(.013,.029,abs(q.y-.789)))*(1.-smoothstep(.32,.426,panel.x));
+        float border=smoothstep(0.,.06,min(.5-abs(vUv.x-.5),.5-abs(vUv.y-.5)));
+        vec3 roomColor=vec3(.045,.129,.181)+vec3(.29,.29,.196)*back*(.13+.71*blind);
+        roomColor+=vec3(.79,.73,.5)*strip*(.53+.45*blind);
+        vec3 reflection=vec3(.14,.37,.41)*(.32+caustic(P))*(.18+rim+.28*smoothstep(-.16,.62,ray.y));
+        gl_FragColor=vec4(fogMix((roomColor+reflection)*(.52+.48*border)*(1.-.53*dusk),P),1.);
+      }`,
+  })
+}
+
 // Props are placed outside the swimmer's corridor. Bake stationary objects into
 // one indexed mesh per material so that arches and railings share draw calls.
 function bake(root) {
@@ -33,9 +62,8 @@ function bake(root) {
     mesh(root, g, material, 0, 0, 0)
   }
 }
-export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glass, neon, trim, wall }) {
+export function poolProps({ scene, sea, dive, low }, root: T.Group, { pale, steel, window: glass, neon, trim, wall }) {
   const { style, upper, radius: r } = dive.site.design
-  const root = group(scene, 0, 0, 0)
   const pearl = sea.mat(0xe4f6f4, 0.86, 0.3),
     gold = sea.mat(0xffbb38, 0.92, 0.6),
     stone = sea.mat(0x658878, 0.22, 0.16),
@@ -112,7 +140,104 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
       ).rotation.z = a
     }
   }
-  const base = stage(0.97, 6.3, -upper)
+  const base = stage(-.84, 6.95, -upper)
+  if (style === 'city') {
+    // Three tiers with four viewing windows apiece overlook the street.
+    // Leave the swept volume of the chase camera clear of the railings.
+    const iron = sea.mat(0x514d43, .58, .13)
+    const brick = sea.mat(0x94594b, .24, .23)
+    for (let bay=0; bay<8; bay++) {
+      const g = stage(-.86 + bay*Math.PI/4, 8.14, 0)
+      for (let level=0; level<3; level++) {
+        const floor = -6.4-5.75*level
+        const row = group(g, 0, floor, 0)
+        cube(row, stone, 0,-.16,.6,5.25,.32,2.62)
+        cube(row, iron, 0,-.16,1.94,5.28,.072,.083)
+        for (const side of [-1,1]) {
+          cube(row, stone, side*2.47,2.7,0,.36,5.42,.7)
+          cube(row, trim, side*2.47,5.18,0,.54,.21,.93)
+          for (let j=0;j<5;j++) cube(row, iron,side*(.63+j*.45),.49,1.79,.033,.98,.033)
+          cube(row,steel,side*1.55,1,1.79,1.96,.058,.061)
+        }
+        if (bay%2) {
+          gallery(group(row,0,2.63,0),4.26,2.6)
+          cube(row, stone,0,1.19,.14,4.64,.22,.74)
+        } else {
+          for(const x of [-1.6,0,1.6]){
+            const arch = group(row,x,0,.11)
+            cube(arch,glass,0,1.46,0,1.18,2.92,.22)
+            cube(arch,trim,0,2.91,.13,1.42,.16,.33)
+            cube(arch,iron,0,2.41,.13,1.17,.075,.11)
+          }
+        }
+        for (const x of [-1.72,1.72]) {
+          cube(row,iron,x,4.53,.3,.094,.084,.69)
+          cube(row,trim,x,4.42,.56,.52,.19,.4)
+          cube(row,neon,x,4.30,.56,.4,.07,.31)
+        }
+        if (bay===0) {
+          // Slatted park bench with wrought-iron end supports.
+          for (let j=0;j<4;j++) {
+            cube(row,wood,.45,.5,.88+j*.135,2.32,.065,.11)
+            cube(row,wood,.45,.62+j*.126,.79-j*.027,2.32,.095,.066)
+          }
+          for(const x of [-.53,1.43]) {
+            for(const z of [.79,1.31]) cube(row,iron,x,.26,z,.075,.52,.072)
+            cube(row,iron,x,.77,.73,.072,.61,.055)
+            cube(row,iron,x,.46,1.044,.072,.073,.63)
+          }
+        }
+        if (bay===1 && level===1) {
+          const booth=group(row,.73,0,.87)
+          booth.rotation.y=-.3
+          cube(booth,glass,0,1.16,0,.92,2.31,.92)
+          for (let side of [-1,1]) for(let i=-1;i<=1;i++){
+            cube(booth,brick,.48*side,1.16,.48*i,.056,2.32,.066)
+            cube(booth,brick,.48*i,1.16,.48*side,.066,2.32,.056)
+          }
+          for(let i=0;i<7;i++) cube(booth,brick,0,.08+.34*i,0,1.01,.068,1.01)
+          cube(booth,brick,0,2.31,0,1.11,.22,1.11)
+          cube(booth,pearl,0,2.31,.56,.84,.144,.028)
+        }
+      }
+      if (bay%2===0) {
+        for (const x of [-2.09,-1.48]) cube(g,iron,x,-11,.95,.051,19.2,.051)
+        for (let j=0;j<58;j++) cube(g,iron,-1.78,-1.5-j*.33,.95,.64,.035,.032)
+      }
+    }
+  }
+  if (style === 'brussels') {
+    // The Pearl dining pod, a historical detail from the 2017 exhibit.
+    const pod = stage(-.81,6.88,-5)
+    ell(pod,pearl,0,0,0,1,1,1,low?18:30)
+    for (const a of [-1.17,0,1.17]) {
+      const port = group(pod)
+      port.rotation.y = a
+      hoop(port,steel,0,.04,.874,.477,.047)
+      ell(port,glass,0,.04,.895,.46,.46,.12)
+      cube(port,pale,0,.24,1.01,.41,.026,.019)
+    }
+    cyl(pod,steel,0,-.94,0,.48,.28,.42)
+    for (const x of [-1,1]) rod(pod,steel,[.51*x,-.75,0],[x,-5,0],.031)
+    gallery(stage(-1.99,8.28,-2.3),5.61,2.9)
+  }
+  if (style === 'thermal') {
+    for (const h of [1.3,5,6,8]){
+      const g=stage(-1.13,7.1,-h)
+      cube(g,wall,0,-.19,0,3.6,.38,3.3)
+      cube(g,trim,0,-.086,1.654,3.61,.079,.025)
+      cube(g,pale,0,-.34,-1.63,3.6,.68,.55)
+    }
+    for (const side of [-1,1]) {
+      const pier=stage(-1.13,7.14,-10)
+      cube(pier,pale,side*1.36,4.17,-.65,.24,8.34,1.57)
+    }
+    for (const a of [-1.31,-.99]) {
+      const cave=stage(a,8.65,-10)
+      cube(cave,paint,0,.91,0,2.34,1.82,.25)
+      for (const side of [-1,1]) cube(cave,pale,side*1.06,.91,.15,.19,1.82,.33)
+    }
+  }
   if (style === 'capsule') {
     // Pressure shell, viewing port, hatches, copper landing struts and bolted flange.
     const g = group(base, 0, 1.99, 0)
@@ -153,7 +278,7 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
         cube(g, j === 1 ? gold : pearl, 0, 7.68 + j * 0.22, 0, 1.53 + j * 0.31, 0.23, 1.53 + j * 0.31)
       cube(g, pale, 0, 8.58, 0, 3.67, 0.64, 2.33)
     }
-    const t = stage(0.33, 5.54, -upper)
+    const t = stage(-1.01, 6.14, -upper)
     cyl(t, gold, 0, 3, 0, 0.09, 6)
     for (const x of [-1, 0, 1]) {
       rod(t, gold, [0, 4.25, 0], [0.68 * x, 4.7, 0], 0.086)
@@ -162,8 +287,25 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
     }
   }
   if (['arches', 'aquarium', 'grotto'].includes(style))
-    for (let i = -2; i <= 2; i++) arch(stage(0.45 + i * 0.49, 7.25, -upper))
-  if (['wreckage', 'grotto'].includes(style)) boat(stage(style === 'grotto' ? 1.72 : 0.55, 5.97, -upper))
+    for (let i = -2; i <= 2; i++) arch(stage(-.17+i*.49, style==='aquarium'?8.4:7.25,style==='aquarium'?-10:-upper))
+  if (['wreckage','grotto','gallery'].includes(style)) {
+    const wreck = stage(style==='grotto'?-1.68:-.86, 7.15, -upper)
+    wreck.rotation.z = style==='gallery'?-.094:.018
+    boat(wreck)
+  }
+  if (style==='wreckage') {
+    for(let i=0;i<6;i++) gallery(stage(.11+i*.89,8.65,-2.14),3.24,2.18)
+  }
+  if (style==='aquarium') {
+    for(let i=0;i<18;i++){
+      const g=stage(i*.349,11.4,-10)
+      for(let j=0;j<5;j++){
+        const rock=mesh(g,new T.DodecahedronGeometry(1,0),j%2?stone:trim,2.2*Math.sin(8*i+j),.51+j*.55,.77*Math.cos(j))
+        rock.rotation.set(i,j,i-j)
+        rock.scale.set(1.42,1.16,.9)
+      }
+    }
+  }
   if (['stage', 'gallery', 'thermal', 'twins'].includes(style)) {
     for (let i = 0; i < 3; i++)
       gallery(
@@ -203,7 +345,9 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
     pane.name = 'Y-40 tunnel'
   }
   if (style === 'gallery') {
-    const tunnel = stage(-0.29, 6.45, -6)
+    const tunnel = stage(-0.29, 6.68, -6)
+    cube(tunnel,trim,0,.075,0,9,.15,2.04)
+    for (const x of [-4.28,4.28]) cube(tunnel,pale,x,-5.5,0,.35,11,1.67)
     for (const z of [-1, 1]) for (const y of [0, 2.15]) cube(tunnel, pale, 0, y, z, 9, 0.18, 0.16)
     for (let i = -4; i <= 4; i++) for (let z of [-1, 1]) cube(tunnel, steel, i, 1, z, 0.064, 2.2, 0.065)
   }
@@ -217,8 +361,9 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
       stripes: [1.3, 2.5, 5, 10],
     }[style] || [1.3, 2.5, 4, upper]
     for (const [i, h] of levels.entries()) {
-      const a = 0.64 + 0.56 * (i - 1.4)
+      const a = .36 + .56 * (i - 1.4)
       const g = stage(a, 6.96, -h)
+      if (h===upper) continue // The landing itself is already tiled at this depth.
       cube(g, pale, 0, -0.17, 0, 3.66, 0.34, 3.23)
       cube(g, neon, 0, -0.09, 1.63, 3.65, 0.061, 0.04)
       if (upper - h > 0.3)
@@ -227,14 +372,14 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
     }
   }
   if (['rails', 'rings', 'ladder', 'mill', 'twins', 'portholes'].includes(style)) {
-    const g = stage(0.35, r + 0.73, -upper)
+    const g = stage(-.84, Math.max(r+.73,6.03), -upper)
     if (style === 'rails' || style === 'rings') rail(g, 0, 0, 0, 6.1)
     for (let i of [-1, 1]) cyl(g, steel, 0.53 * i, upper * 0.5, 0, 0.065, upper)
     for (let h = 0.18; h < upper; h += 0.35) rod(g, steel, [-0.53, h, 0], [0.53, h, 0], 0.046)
   }
   if (['twins', 'rails', 'portholes', 'stripes', 'terrace'].includes(style)) {
     const d = dive.site.max - 1.64
-    for (let a of [-0.3, 1.33]) {
+    for (let a of [-1.41, 1.33]) {
       const g = stage(a, r - 1.05, -d)
       cyl(g, neon, 0, d / 2, 0, 0.018, d)
       cyl(g, pale, 0, 0, 0, 0.28, 0.068)
@@ -276,7 +421,7 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
     }
   }
   if (style === 'chess') {
-    const g = stage(0.54, 6.38, -6.5)
+    const g = stage(-.89, 6.65, -6.5)
     cube(g, trim, 0, -0.16, 0, 6, 0.24, 3.62)
     for (let i = 0; i < 8; i++)
       for (let j = 0; j < 8; j++)
@@ -308,11 +453,17 @@ export function poolProps({ scene, sea, dive, low }, { pale, steel, window: glas
     for (let i = 0; i < 4; i++) arch(stage(1.59 + 0.49 * i, 7.43, -upper))
   }
   if (style === 'glacier') {
+    // A continuous, faceted ice wall with an opening onto the mall.
+    const frost=sea.mat(0xa7daef,.88,.23)
+    gallery(stage(-.70,8.17,-2.4),5.37,3.36)
     for (let j = 0; j < 40; j++) {
-      const g = stage(j * 2.4, 7.26 + 0.59 * Math.sin(j * 4.31), -2.43 - 1.35 * Math.sin(j))
-      const ice = mesh(g, new T.IcosahedronGeometry(1, 0), j % 2 ? pale : pearl, 0, 0, 0)
-      ice.rotation.set(0.19 * Math.sin(j), j, 0.4 * Math.cos(j * 3))
-      ice.scale.set(1.92, 2 + Math.sin(j * 7), 1.15)
+      const angle=j*2*Math.PI/40
+      const opening=Math.abs(Math.atan2(Math.sin(angle+.7),Math.cos(angle+.7)))<.36
+      const h=opening ? .7+.27*Math.cos(j*2) : 3.84+1.13*Math.sin(j*4.31)
+      const g=stage(angle,7.79+.27*Math.sin(j),-upper)
+      const ice=mesh(g,new T.IcosahedronGeometry(1,low?0:1),j%3?frost:pearl,0,.38*h,0)
+      ice.rotation.set(.08*Math.sin(j),j,.13*Math.cos(j*3))
+      ice.scale.set(1.25,.81*h,1.27)
     }
   }
   if (style === 'silo') {
