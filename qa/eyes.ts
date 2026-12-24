@@ -338,6 +338,7 @@ for (const system of ['AIDA', 'CMAS']) {
     const label = [code, target, system].join(' ') + (queued ? ' quick taps' : '')
     const previous = new Quaternion()
     let sawSignal = false, sawLift = false
+    let lastEye, clearFrames = 0
     function sample(t: number) {
       movie.sample(d, t)
       // The player may tap the next button during the mask animation.
@@ -352,10 +353,27 @@ for (const system of ['AIDA', 'CMAS']) {
     for (let i = -1; i <= Math.floor((movie.end - movie.finish) * 60); i++) {
       sample(movie.finish + i / 60)
       assert(!player.head.visible && player.suit.uniforms.firstPerson.value === 1, label)
-      assert(camera.position.distanceTo(player.head.localToWorld(V(0, .096, .155))) < .0001, label)
+      const pose = strokePose(d, 0, rig.time)
+      const eye = player.head.worldToLocal(camera.position.clone())
+      const lifting = pose.remove > .23 && pose.remove < .8
+      assert(eye.distanceTo(V(0, .096, .155)) < (lifting ? .034 : .0001), label)
+      if (lastEye) assert(eye.distanceTo(lastEye) < .0035, label + ' abrupt eye shift')
+      lastEye = eye
+      // The first clear view as the seal breaks should pass through a
+      // pane. A centred camera would look into the nose pocket instead.
+      if (pose.remove > .47 && pose.remove < .5) {
+        assert(player.heldMask.visible, label + ' mask appears late')
+        const local = (v) => player.heldMask.worldToLocal(v.applyMatrix4(camera.matrixWorld))
+          .add(player.suit.bones.Head.start)
+        const origin = local(V())
+        const ray = local(V(0, 0, -1)).sub(origin)
+        const pane = origin.addScaledVector(ray, (.171 - origin.z) / ray.z)
+        assert(pane.x > .024 && pane.x < .049 && Math.abs(pane.y - .739) < .012,
+          label + ' nose or rim obscures view')
+        clearFrames++
+      }
       if (i >= 0) assert(previous.angleTo(camera.quaternion) < .065, label + ' abrupt pan at ' + i)
       previous.copy(camera.quaternion)
-      const pose = strokePose(d, 0, rig.time)
       if (pose.remove > .61 && pose.remove < .80) {
         assert(player.heldMask.visible, label + ' mask vanished during lift')
         sawLift = true
@@ -370,6 +388,7 @@ for (const system of ['AIDA', 'CMAS']) {
       }
     }
     assert(sawSignal, label)
+    assert.equal(clearFrames >= 2, system === 'AIDA', label)
     assert.equal(sawLift, system === 'AIDA', label)
     sample(movie.finish + .1)
     assert(!player.heldMask.visible, label + ' duplicate mask after seek')

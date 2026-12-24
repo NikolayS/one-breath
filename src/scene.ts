@@ -1292,8 +1292,11 @@ export class DiveScene {
       // Move to its optical centre before the fingers close so the
       // near plane cannot slice through the palm between the eyes.
       const clearEye = smooth((pose.eq-.28)/.54)
-      const offset = -(pose.pinchSide || 1)*.027*clearEye
-      cam.position.copy(body.head.localToWorld(V(offset, .096+.008*clearEye, .155+.033*clearEye)))
+      // As the skirt breaks its seal, see through the lens opposite
+      // the grip. A midpoint camera looks through the nose pocket.
+      const unseal = surface ? smooth((pose.remove - .23) / .23) * (1 - smooth((pose.remove - .55) / .25)) : 0
+      const offset = -(pose.pinchSide || 1)*.027*clearEye + .032 * unseal
+      cam.position.copy(body.head.localToWorld(V(offset, .096+.008*clearEye+.009*unseal, .155+.033*clearEye-.004*unseal)))
       cam.up.copy(ahead).negate()
       const focus = cam.position
         .clone()

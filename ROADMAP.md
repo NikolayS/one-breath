@@ -1,5 +1,11 @@
 # One Breath · Make each dive feel different
 
+## 24 December · The view through the mask
+
+Both reviewers spotted [a dark flash](screenshots/lift-flash.jpg) during the [first-person surface protocol](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.2&view=first). The camera was looking straight into the nose pocket as the seal broke. The view now shifts to the eye opposite the hand, keeping [the horizon visible through the wet lens](screenshots/lift-clear.jpg). It returns to centre before the OK sign.
+
+The [camera test](qa/eyes.ts) follows the sightline through the lens in nine AIDA finishes, including both pool walls and closely spaced inputs. I checked the release in muted WebKit at 320 × 675, 390 × 764 and 844 × 390. The reviewer confirmed the flash was gone. The lower rim still looks angular very close to the eye.
+
 ## 24 December · The first three kicks after the turn
 
 Watch the [80 m ascent at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=95.13&view=side). The [monofin stroke](screenshots/monofin-load.jpg) now runs through the middle of the back. The hips follow the kick while the hands hold a steadier line. In the [old close-up](screenshots/monofin-waist-before.jpg) the weight belt stood away from the back. The [new strap](screenshots/monofin-waist.jpg) tapers in at the waist. A small lip is still visible at full extension.
