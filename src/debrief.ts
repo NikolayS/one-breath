@@ -1,25 +1,24 @@
-import { legTimes, previousDive } from './pace.ts'
+import { legStart, legTimes, lengthLabel, previousDive, splitTime, type Splits } from './pace.ts'
 import type { Kit } from './engine.ts'
 
-type Segment = { ms: number[], spent: number[] }
 type Attempt = {
   code: string, site: number, target: number, card: string, time: number, mode: string,
-  system: string, assist?: boolean, legs?: Segment, kit?: Kit, film?: number[][],
+  system: string, assist?: boolean, legs?: Splits, kit?: Kit, film?: number[][],
   coast?: { start: number, metres: number }, blackout?: boolean, intervention?: boolean,
   fillStop?: string, surface?: unknown, entryReserve?: number, weather?: { water?: number }
 }
 type Section = { at: number, end: number, seconds: number, points: number }
 type Pair = { label: string, index: number, current: Section, previous: Section }
-type Moment = { title: string, note: string, at: number, pair?: Pair }
+type Moment = { title: string, note: string, at: number, pair?: Pair, length?: number }
 const legs = ['descent', 'turn', 'ascent']
-const cost = (l: Segment) => l.spent.reduce((sum, pts) => sum + pts, 0)
+const cost = (l: Splits) => l.spent.reduce((sum, pts) => sum + pts, 0)
 const effects: (keyof Kit)[] = ['speed', 'eff', 'eq', 'glide', 'suitMm', 'beltKg', 'neckKg',
   'neoprene', 'trim', 'flex', 'optic']
 
 // Align the two recordings by metres travelled on the same leg. Use the
 // first crossing of each mark so a stall or a backslide stays in the
 // cost of the next metre. Reserve samples are in tenths of a point.
-function crossings(log: Attempt, split: Segment, leg: 0 | 2) {
+function crossings(log: Attempt, split: Splits, leg: 0 | 2) {
   const start = leg ? split.ms[0] + split.ms[1] : 0
   const end = start + split.ms[leg]
   const reserve = Math.round((log.entryReserve ?? 100) * 10) - (leg ? split.spent[0] + split.spent[1] : 0)
@@ -52,7 +51,7 @@ function compareSection(log: Attempt, prev: Attempt, index: number, leg: number,
   if (!prev.film?.length || Math.abs(change) < 5 || !Number.isInteger(log.target) || log.target < 5) return
   const here = legTimes(log), before = legTimes(prev)
   if (leg === 1) {
-    const turn = (s: Segment) => ({
+    const turn = (s: Splits) => ({
       at: Math.max(0, s.ms[0] / 1000 - 1.7), end: (s.ms[0] + s.ms[1]) / 1000,
       seconds: s.ms[1] / 1000, points: s.spent[1] / 10,
     })
@@ -82,6 +81,50 @@ function compareSection(log: Attempt, prev: Attempt, index: number, leg: number,
     best = { label, index, current, previous }
   }
   return best
+}
+
+// Show each swimmer arriving at the same wall, even when the swims
+// differ in pace. The numbers cover the whole length after that touch.
+function poolMoment(log: Attempt, here: Splits, prev?: Attempt, index?: number): Moment | undefined {
+  const before = prev && legTimes(prev)
+  const biggest = (changes: number[]) => changes.reduce((best, v, i) =>
+    Math.abs(v) > Math.abs(changes[best]) ? i : best, 0)
+  const wall = here.wait.map((v, i) => {
+    const old = before?.wait?.[i]
+    return v == null || (before && old == null) ? 0 : v - (old ?? 0)
+  })
+  const turn = biggest(wall)
+  if (!before) {
+    if (!turn) return
+    return { title: 'Turn at ' + turn * 50 + ' m',
+      note: 'You pressed Turn ' + (wall[turn] / 1000).toFixed(2) + ' s after contact. Watch the push-off and glide.',
+      length: turn, at: legStart(here, turn) }
+  }
+  const effort = here.spent.map((v, i) => v - before.spent[i])
+  const time = here.ms.map((v, i) => v - before.ms[i])
+  const change = biggest(effort)
+  const compareTurn = Math.abs(wall[turn]) >= 300
+  const i = compareTurn ? turn : Math.abs(effort[change]) >= 5 ? change : biggest(time)
+  const length = lengthLabel(i, log.target)
+  const section = (split: Splits) => ({
+    at: legStart(split, i), end: splitTime(split, i + 1),
+    seconds: split.ms[i] / 1000, points: split.spent[i] / 10,
+  })
+  const current = section(here)
+  const pair = prev.film?.length ? { label: length, index, current, previous: section(before) } : undefined
+  if (compareTurn) return {
+    title: 'Turn at ' + i * 50 + ' m',
+    note: 'You pressed Turn ' + (here.wait[i] / 1000).toFixed(2) + ' s after touching the wall, compared with ' +
+      (before.wait[i] / 1000).toFixed(2) + ' s last time.',
+    at: current.at, pair, length: i,
+  }
+  const duration = Math.abs(time[i]) < 50 ? 'the same time' :
+    (Math.abs(time[i]) / 1000).toFixed(1) + (time[i] > 0 ? ' s longer' : ' s less')
+  const points = !effort[i] ? 'the same reserve' :
+    (Math.abs(effort[i]) / 10).toFixed(1) + (effort[i] > 0 ? ' more points' : ' fewer points')
+  return { title: 'Pace over ' + length,
+    note: 'You took ' + duration + ' and used ' + points + ' compared with your last white card.',
+    at: current.at, pair, length: i }
 }
 
 // Compare reserve actually spent, in the film's integer tenths. A lower
@@ -120,11 +163,17 @@ export function diveMoment(logs: Attempt[], dive: Attempt): Moment | undefined {
   const split = legTimes(dive)
   const glide = dive.coast
   const glideCue = glide?.metres >= .5 ? Math.max(0, glide.start - 1.25) : undefined
+  const glideMoment = glideCue == null ? undefined : {
+    title: glide.metres.toFixed(1) + ' m in one glide',
+    note: 'Watch the last stroke before your longest glide.', at: glideCue,
+  }
   if (split && dive.mode === 'Training') {
-    const at = Math.max(0, split.ms[0] / 1000 - 1.7)
     const prev = previousDive(logs, dive, logs.indexOf(dive))
-    if (prev && prev.mode === dive.mode && prev.kit && dive.kit && prev.weather?.water === dive.weather?.water &&
-        !!prev.kit.clip === !!dive.kit.clip && effects.every(k => prev.kit[k] === dive.kit[k])) {
+    const sameKit = prev && prev.mode === dive.mode && prev.kit && dive.kit && prev.weather?.water === dive.weather?.water &&
+      !!prev.kit.clip === !!dive.kit.clip && effects.every(k => prev.kit[k] === dive.kit[k])
+    if (split.wait) return poolMoment(dive, split, sameKit ? prev : undefined, logs.indexOf(prev)) ?? glideMoment
+    const at = Math.max(0, split.ms[0] / 1000 - 1.7)
+    if (sameKit) {
       const before = legTimes(prev)
       const saved = cost(before) - cost(split)
       const delta = split.spent.map((value: number, i: number) => before.spent[i] - value)
@@ -151,8 +200,5 @@ export function diveMoment(logs: Attempt[], dive: Attempt): Moment | undefined {
       at: glideCue ?? at,
     }
   }
-  if (glideCue != null) return {
-    title: glide.metres.toFixed(1) + ' m in one glide',
-    note: 'Watch the last stroke before your longest glide.', at: glideCue,
-  }
+  return glideMoment
 }

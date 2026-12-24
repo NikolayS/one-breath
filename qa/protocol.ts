@@ -5,6 +5,12 @@ import { strokePose } from '../src/diver.ts'
 import { sites } from '../src/world.ts'
 
 assert.equal(rulesFor().name, 'AIDA')
+const clipped = new Dive({ code: 'DYN', target: 25, site: sites[4], perks: { clip: 1 } })
+clipped.surface()
+clipped.signal(0)
+clipped.signal(1)
+assert.equal(clipped.card, 'red')
+assert.match(clipped.reason, /goggles were still on/)
 for (const system of ['CMAS', 'AIDA']) {
   const hand = system === 'CMAS',
     seconds = hand ? 20 : 15

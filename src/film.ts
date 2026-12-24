@@ -4,7 +4,8 @@ import { ascentYaw } from './broadcast.ts'
 import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { signals, waterline } from './surface.ts'
-import { Dive, phases, events, clamp, mix, smooth, clock, rulesFor, replayLead } from './engine.ts'
+import { Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
+import { splitClock } from './pace.ts'
 import { sites, tour } from './world.ts'
 import { fresh, loadout, gear, slots } from './equipment.ts'
 import { sceneSite } from './conditions.ts'
@@ -420,6 +421,9 @@ export function playFilm(host, state, log, done, bindSound,
   const study = log.study
   const track = timeline(log)
   const { finish, sample, effects } = track
+  const lengthCue = Number.isFinite(log.cue?.contact)
+  const loggedTime = !log.preview && log.card && (log.race || s.sprint
+    ? raceClock(log.time) : splitClock(log) ?? clock(log.time))
   const start = study?.start ?? track.start, duration = study?.end ?? track.end
   const hasSurface = !study && track.hasSurface
   let form = study?.form
@@ -430,11 +434,12 @@ export function playFilm(host, state, log, done, bindSound,
     last = performance.now(),
     resumeFilm = false,
     resumeOrbit = false,
-    cinematic = initial.orbit || (!log.preview && !log.broadcast)
+    // A time-driven orbit would show different angles of the same wall.
+    cinematic = initial.orbit || (!log.preview && !log.broadcast && !log.cue)
   // Keep the whole film available for scrubbing, but open the shared
   // finish just before the camera begins moving alongside the athlete.
   if (log.finishPreview && hasSurface) now = Math.max(0, finish - (s.pool ? 8 : 6))
-  let atTime = Math.max(0, finish / 2)
+  let atTime = lengthCue ? log.cue.contact : Math.max(0, finish / 2)
   if (!s.pool) {
     const turn = log.film.find((x) => x[6] === 1 || x[6] === 2 || x[9] > 0)
     if (turn) atTime = turn[9] > 0 && !turn[10] ? Math.max(0, turn[9] / 100 - .45) : turn[0] / 1000
@@ -505,7 +510,7 @@ export function playFilm(host, state, log, done, bindSound,
       '</button><button class="chip" id="filmSpeed">' +
       rate +
       '×</button><button id="keyframe" class="chip">' +
-      (study ? 'Restart' : s.pool ? 'Midpoint' : 'Turn') +
+        (study ? 'Restart' : lengthCue ? (atTime ? 'Wall' : 'Start') : s.pool ? 'Midpoint' : 'Turn') +
       '</button>' +
       (hasSurface ? '<button class="chip" id="surfaceAt">Surface</button>' : '') +
       '</div><div id="stamp"></div></div></div></div>',
@@ -517,7 +522,7 @@ export function playFilm(host, state, log, done, bindSound,
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
   const cue = log.cue
-  const cueHeading = cue && cue.source + ' · ' + cue.label
+  const cueHeading = cue && cue.source + ' · ' + cue.label.replace(/(\d+)–(\d+) m/, '$1\u2060–\u2060$2\u00a0m')
   if (study) strip.insertAdjacentHTML('beforeend', '<div id="formReadout"></div>')
   const shade = get('.shade')
   const output = bindSound(() => running)
@@ -832,6 +837,9 @@ export function playFilm(host, state, log, done, bindSound,
           ? s.rules.name + ' · ' + s.surfaceTime.toFixed(1) + ' s at surface'
           : (log.blackout || log.intervention) && now >= duration - 0.18
             ? (log.blackout ? 'Blackout' : 'Dive stopped') + ' · safety intervention'
+            : s.phase === 'wall' && !s.sprint && s.wallTouch != null
+              ? 'Wall · ' + Math.max(0, now - s.wallTouch).toFixed(2) + ' s'
+            : lengthCue && s.laps && now - s.turnAt < 1.5 ? (s.pushTime < 0 ? 'Turning' : 'Push-off')
             : s.earlyTurn && s.t - s.turnAt < 1.26 ? 'Early turn'
             : s.recordedLock && s.phase === 'down'
               ? (s.fillEmpty ? 'Mouthfill empty · EQ locked' : 'Mouthfill missed · EQ locked')
@@ -845,10 +853,14 @@ export function playFilm(host, state, log, done, bindSound,
     )
     // Match the time in public links and the lane camera. The replay
     // can also be scrubbed back into the countdown before official top.
-    const origin = bookmark ? 0 : start
+    const origin = bookmark || loggedTime ? 0 : start
     const tenths = graph?.mode() === '10s' && copy.view !== 3 && now >= origin
       ? '.' + Math.floor(10 * (now - origin)) % 10 : ''
-    update('#stamp', clock(now - origin) + tenths + ' / ' + clock(duration - origin))
+    // The logged swim excludes preparation and the surface protocol.
+    // Keep both in the scrubber while the readout matches the judged time.
+    const elapsed = now < 0 ? '−' + clock(Math.ceil(-now)) : now >= finish ? loggedTime : clock(now) + tenths
+    update('#stamp', loggedTime ? elapsed + ' / ' + loggedTime :
+      clock(now - origin) + tenths + ' / ' + clock(duration - origin))
     graph?.setTime(now, copy.view === 3)
     slider.value = now
     if (now >= duration && running) {

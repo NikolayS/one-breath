@@ -947,7 +947,9 @@ export class Dive {
     // bound to absent controls. Protocol numbers describe the visual pose.
     if (this.rules.handOnly && i !== 0) return
     if (i !== this.protocol) {
-      this.finish('red', 'The surface signals were out of order.')
+      this.finish('red', this.gear.clip && this.clipAt != null && this.protocol === 0
+        ? 'The goggles were still on. After Nose clip, press Goggles before Show OK.'
+        : 'The surface signals were out of order.')
       return
     }
     this.cue('good')

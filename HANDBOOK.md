@@ -65,7 +65,7 @@ During a surface swim you can plan a change and select **Return to buoy & apply*
 
 **Using a nose clip** — Open **Depth & gear → Face gear**, select the free [Club fluid goggles](https://nikolays.github.io/one-breath/#gear/2-29) and apply. The [standard clip](https://nikolays.github.io/one-breath/#gear/6-0) comes with it. You can also select an owned clip. The avatar keeps both hands free while you tap **Equalize**. Mouthfill and EQ limits still apply. Choose a mask to switch back to the hand pinch. The pool defaults to swim goggles and a clip.
 
-The game distinguishes a covered nose, [fluid goggles](https://www.octopusfreediving.com/products/clear-fluid-googles-1) and the [flat lens and membrane design](https://www.hektometer.com/faq). The 3D fittings are approximations. One AIDA action removes both goggles and clip. Clip bonuses apply only in the pool and EQ bonuses only at depth.
+The game distinguishes a covered nose, [fluid goggles](https://www.octopusfreediving.com/products/clear-fluid-googles-1) and the [flat lens and membrane design](https://www.hektometer.com/faq). The 3D fittings are approximations. In AIDA mode the first button changes from **Nose clip** to **Goggles**. Tap it once for each item. Clip bonuses apply only in the pool and EQ bonuses only at depth.
 
 Select **Recline** or press **R** for a face-up rest against the buoy. **Sit up** returns you to the upright position. You can also start a dive directly from the rest pose. The diver returns upright during the countdown.
 
@@ -122,6 +122,10 @@ For a completed CWT, CWTB, FIM or CNF dive with a tag, **Dive splits** shows the
 [Try a 100 m dynamic with a monofin](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=100&system=AIDA) in the 50 m competition pool. Start with one hand on the gutter. Choose **Take one breath** to release, tuck and push away. A held stroke takes effect after the initial glide.
 
 At 50 m, wait for the underwater touch and the **Wall turn** prompt. Tap **Turn** or press **T**. Your swimmer rolls, folds the legs, plants at the wall and pushes into a glide. The clock runs through the turn. Pressing **T** while swimming instead ends the attempt early. Speed and endurance events include a surface recovery at each intermediate wall. In static apnea the swimmer stays by the edge.
+
+In **DYN**, **DYNB** and **DNF**, open **Pool splits** on the result or in the logbook. Each length ends at the first wall touch or at your target. The next length includes the wait, pivot and push-off. Tap a row to see the approach, then **Wall** to pause at contact. The replay clock shows swim time. You can scrub back through preparation or ahead into the signals.
+
+Repeat a distance with the same discipline, pool and rules in Training. The dashed gold marker follows the last matching white card with a saved replay, even if you choose Solo for the next lane. With matching equipment, the result can compare the same length from both recordings. The points below the replay buttons are reserve spent over that length.
 
 ## Stroke and glide
 
@@ -302,7 +306,7 @@ All fifteen blades on the [monofin shelf](https://nikolays.github.io/one-breath/
 | E           | Equalize at the gold gauge or respond to a static judge check. |
 | Q           | Charge mouthfill once, including when automatic EQ is on.      |
 | T           | Take the tag and turn, push off the wall, or end a swim early. |
-| 1, 2, 3     | AIDA uses all three keys in order. CMAS uses 1 for OK.        |
+| 1, 2, 3     | AIDA uses 1, 2, 3 with a mask or 1, 1, 2, 3 with goggles. CMAS uses 1 for OK. |
 | C           | Cycle through tracking, chase, first-person and broadcast.     |
 | V           | Toggle first person during a dive or replay.                  |
 | B           | Switch to or from broadcast during play or a replay.           |

@@ -1,5 +1,15 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Where did the seconds go in the pool?
+
+Repeat a [75 m swim](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=75&system=AIDA) in Training. The [gold tick](screenshots/pool-pace.jpg) follows your last matching white card. In the [Logbook](https://nikolays.github.io/one-breath/#logbook), tap a length to see the approach, wall contact and push-off. A length ends at first contact. Waiting and turning count toward the next length. This works for DYN, DYNB and DNF, including finishes halfway down the lane.
+
+The [old result](screenshots/pool-log-before.jpg) left a 6.1 s difference unexplained. In [two simulated 125 m swims](screenshots/pool-log.jpg), the diver pressed Turn after 0.15 s and 3.35 s at the second wall. Tap **Wall** to compare [this swim](screenshots/pool-turn-now.jpg) and the [previous swim](screenshots/pool-turn-previous.jpg) at contact from the same angle. The replay clock stops at the judged time, even as the surface protocol continues.
+
+In a silent, full-speed browser test the swimmer finished 75 m in 58.7 s. I also caught a mistake in the controls guide. In AIDA mode with a nose clip and goggles, press **1 twice** to remove them separately, then **2** and **3**. [Simulation checks](qa/debrief.ts) cover five distances in three disciplines. [Browser checks](qa/replay-layout.ts) cover both replays, the clock and returning to the same entry.
+
+An independent reviewer rated pool replayability and consistency **9/10**. Clarity scored **8.5** at 390 px and **8** at 320 px. The reviewer assessed screenshots. The results still take several screens to read on a small phone.
+
 ## 24 December · Leopard sharks at La Jolla Shores
 
 Watch the [10 m approach](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWT&target=10&system=AIDA&at=8&pause=1&view=side). The [old camera](screenshots/shores-approach-before.jpg) showed mostly green water. The [new angle](screenshots/shores-approach.jpg) reveals a leopard shark over sand ripples and clusters of partly buried sand dollars. Water clarity in [first person](screenshots/shores-leopard.jpg) stays the same. The sharks follow separate paths above the simulated 10 and 15 m flats and stay out of the deeper canyon.

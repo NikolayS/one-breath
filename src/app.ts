@@ -23,14 +23,14 @@ import { layerName } from './layers.ts'
 import { ambientDusk, torchPlan } from './head-torch.ts'
 import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
-import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock } from './pace.ts'
+import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock, splitTime, lengthLabel } from './pace.ts'
 import { diveMoment } from './debrief.ts'
 import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.ts'
 import { cups, medals, pots, standings, cupReward } from './cups.ts'
 import { key, restoreProfile, saveProfile } from './profile.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
-import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead, replayLead } from './engine.ts'
+import { events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
 import { sites, tour, guide, links, wisdom } from './world.ts'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.ts'
 import { slots, gear, bonus, loadout, fresh, buy, extendKit, applies, studioTiles } from './equipment.ts'
@@ -769,7 +769,7 @@ function settings() {
       '></label>' +
       '<label class="spread">Last dive marker<input type="checkbox" id="paceMarker" ' +
       (state.paceMarker !== false ? 'checked' : '') +
-      '></label><small>In depth training, a gold line follows your last matching white card.</small>' +
+      '></label><small>In depth and dynamic training, a gold line follows your last matching white card.</small>' +
       '<label class="spread">Graphics' +
       select('quality', ['Auto', 'High', 'Balanced', 'Low'], state.quality, 'Graphics') +
       '</label>' +
@@ -1015,7 +1015,12 @@ function action(raw) {
     const [idx, part] = b.split('-').map(Number)
     const log = state.logs[idx]
     const legs = log?.film?.length && legTimes(log)
-    if (legs && [0, 1, 2].includes(part)) return review({ ...log, cueAt: legStart(legs, part) })
+    if (legs && Number.isInteger(part) && part >= 0 && part < legs.ms.length) {
+      const cue = legs.wait && { source: 'Replay', label: lengthLabel(part, log.target),
+        end: splitTime(legs, part + 1), contact: splitTime(legs, part) }
+      return review({ ...log, cueAt: legStart(legs, part), cue }, false, log.site, null,
+        { fromEntry: modal === 'entry' ? idx : -1 })
+    }
     return
   }
   if (a === 'glideReplay') {
@@ -1030,7 +1035,11 @@ function action(raw) {
     const { pair } = moment
     const source = previous ? state.logs[pair.index] : log
     const cueAt = previous ? pair.previous.at : moment.at
-    const cue = pair ? {
+    const lengths = moment.length == null ? null : legTimes(source)
+    const cue = lengths?.wait ? {
+      source: previous ? 'Previous' : 'This dive', label: lengthLabel(moment.length, source.target),
+      end: splitTime(lengths, moment.length + 1), contact: splitTime(lengths, moment.length),
+    } : pair ? {
       source: previous ? 'Previous' : 'This dive', label: pair.label,
       end: (previous ? pair.previous : pair.current).end,
     } : undefined
@@ -1118,7 +1127,7 @@ const controls = [
   ],
   [
     '1 2 3',
-    'Choose a surface protocol in Dive setup. AIDA uses 1, 2, 3 for removing face gear, the OK sign and “I’m OK” within 15 seconds. CMAS uses 1 for the OK sign within 20 seconds.',
+    'In AIDA mode, press 1 for a mask or press 1 twice for the nose clip and goggles. Press 2 to show OK and 3 to say “I’m OK” within 15 seconds. CMAS mode uses 1 for the OK sign within 20 seconds.',
   ],
   [
     'C',
@@ -2667,7 +2676,7 @@ function resultHighlight(log) {
       '</small><div class="sectionLabel">Compare · ' + esc(pair.label) + '</div><div class="sectionPlays">' +
       play(false) + play(true) + '</div></section>'
   }
-  const stamp = clock(m.at + replayLead(log))
+  const stamp = clock(m.at)
   return btn(action, '<span><b>' + esc(m.title) + '</b><small>' + esc(m.note) +
     '</small></span><span class="momentPlay">' + icon('play', 16) + stamp + '</span>',
     'diveMoment', 'aria-label="Replay from ' + stamp + ' · ' + esc(m.title) + '"')
@@ -3510,7 +3519,7 @@ function field(t) {
       '<div class="playGrid"><div class="panel stack"><h3>Controls</h3>' +
       instructions() +
       '</div><div class="stack"><article class="panel stack"><h3>First white card</h3><p>Start a 10 m bifins dive. Hold the kick control to gain speed. Tap Equalize as the gauge fills. Follow the rope, take a tag at the bottom and swim back. Complete the surface prompts for your selected system. A white card builds endurance and bifins technique.</p>' +
-      '<p>Tap a dive split to replay your descent, time at the plate or ascent. Repeat the same depth, site, discipline, rules and assist setting in Training. The gold marker follows your last matching white card while the replay is saved.</p>' +
+      '<p>Tap a split to replay a pool length, descent, plate turn or ascent. In Training, repeat the same target, site, discipline and rules. For depth dives, match the EQ setting too. The gold marker follows your last matching white card while the replay is saved.</p>' +
       btn('log.Training', icon('water', 19) + 'My training goals', 'secondary') +
       '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, test suit thickness and belt weight at three depth sites. In the pool, split the load between the waist and neck to change trim. You can also adjust your setup at the surface before a dive. Positive buoyancy lifts your diver. Negative buoyancy pulls them down.</p>' +
       btn('shop', 'Gear shop', 'secondary') +

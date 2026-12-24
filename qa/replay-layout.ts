@@ -3,6 +3,10 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { resolve, sep } from 'node:path'
+import { ascentDemo } from '../src/film.ts'
+import { fresh } from '../src/equipment.ts'
+import { key as profileKey } from '../src/profile.ts'
+import { splitClock } from '../src/pace.ts'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const origin = 'http://127.0.0.1:5091'
@@ -203,7 +207,40 @@ try {
   await page.keyboard.press('Space')
   await page.locator('#hud.count').waitFor()
   assert.equal(await eyes.textContent(), 'Chase camera', 'Space toggled the camera back')
+
+  // Put the quicker turn first in a private logbook. Compare the final
+  // half-length, where the two elapsed clocks are already out of sync.
+  const plan = { site: 4, code: 'DYN', target: 125, system: 'AIDA' }
+  const logs = [.15, 3.35].map((hold, i) => {
+    const { film, kit, time, trace } = ascentDemo({ ...plan, hold })
+    return { ...plan, mode: 'Training', card: 'white', result: plan.target, film, kit, time, trace,
+      energy: Math.round(film.at(-1)[3] / 10), when: Date.now() - 3600000 * i, points: 62.5, credits: 130 }
+  })
+  const save = JSON.stringify({ ...fresh(), ...plan, sound: false, soundChosen: true, logs })
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [profileKey, save])
+  await page.goto(origin + '/?silent=1#logbook')
+  await page.locator('[data-do="entry.0"]').tap()
+  for (const [width, height] of [[320,568], [844,390], [390,800]]) {
+    await page.setViewportSize({ width, height })
+    assert(await page.locator('#sheet .lengths').evaluate(card =>
+      [card, ...card.querySelectorAll('.splitRow, .splitRow>*')].every(e => e.scrollWidth <= e.clientWidth + 1)))
+  }
+  for (const action of ['legReplay.0-2', 'momentReplay.0-1', 'momentReplay.0']) {
+    await page.locator('[data-do="' + action + '"]').tap()
+    assert.equal(await turn.innerText(), 'Wall')
+    assert.equal(await orbit.evaluate(el => el.classList.contains('selected')), false)
+    await turn.tap()
+    await page.waitForFunction(() => document.querySelector('#readout')?.textContent.startsWith('100.0 m'))
+    assert.equal(await page.locator('#filmStat').innerText(), 'Wall · 0.00 s')
+    assert.equal(await page.locator('#run').getAttribute('aria-label'), 'Play replay')
+    const total = splitClock(logs[action.endsWith('-1') ? 1 : 0])
+    await page.locator('#surfaceAt').tap()
+    await page.waitForFunction(v => document.querySelector('#stamp')?.textContent === v, total + ' / ' + total)
+    await page.locator('#exitFilm').tap()
+    await page.locator('#sheet .lengths').waitFor()
+  }
   assert.deepEqual(errors, [])
+  console.log('Pool splits · previous and current wall contact, camera alignment, finish time and return to entry')
   console.log('Buoy camera · ten viewports, first-person link, touch, keyboard and return to Chase')
   console.log('Speed graph · seek by touch and keyboard, reload, pool and broadcast layout')
   console.log('Replay controls · six viewports, orbit and broadcast, quarter speed, turn, surface and pool midpoint')
