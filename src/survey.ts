@@ -7,6 +7,7 @@ import * as T from 'three'
 import { V, Sea } from './ocean.ts'
 import { Athlete } from './diver.ts'
 import { bottom, habitat } from './habitat.ts'
+import { casinoPoint } from './casino-point.ts'
 import { animalAt, animalSize, reserves, wildlife } from './wildlife.ts'
 import { sharedRenderer, releaseTree, plankton, fishSchool } from './scene.ts'
 import { clamp, mix, smooth } from './engine.ts'
@@ -309,6 +310,13 @@ export class Swim {
     if (this.surface && this.v.y > 0) this.v.y = 0
   }
 }
+// The photo scenes use either the sand material (grit, optional rock)
+// or the kelp forest's triplanar stone material.
+export function reefReady(uniforms: T.ShaderMaterial['uniforms']) {
+  const ground = uniforms.stone ?? uniforms.grit
+  return !!ground?.value?.image && (!uniforms.rock || !!uniforms.rock.value?.image)
+}
+
 export class CameraReef {
   declare swim: (time: number) => void
   declare school: (time: number, depth: number) => void
@@ -323,7 +331,8 @@ export class CameraReef {
   declare scene: T.Scene
   declare camera: T.PerspectiveCamera
   declare sight: T.Raycaster
-  declare dive: { site: typeof sites[number] }
+  declare dive: { site: typeof sites[number], target?: number }
+  declare coastline?: T.Mesh
   declare sea: Sea
   declare renderer: T.WebGLRenderer
   declare actor: Athlete
@@ -346,12 +355,14 @@ export class CameraReef {
     this.camera = new T.PerspectiveCamera(61, 1, 0.035, 160)
     this.sight = new T.Raycaster()
     this.dive = { site: sites[reserves[zone].site] }
-    this.sea = new Sea(this.scene, { ...this.dive.site, water: 'open' })
+    const park = this.dive.site.id === 39
+    if (park) this.dive.target = 10
+    this.sea = new Sea(this.scene, park ? this.dive.site : { ...this.dive.site, water: 'open' })
     this.sea.u.dusk.value = state.lighting === 'Dusk' ? 0.37 : state.lighting === 'Low light' ? 0.57 : 0
     this.renderer = sharedRenderer()
     host.prepend(this.renderer.domElement)
     this.renderer.domElement.ondblclick = null
-    if (!this.sea.shelf) this.sea.u.abyss.value.setRGB(0.014, 0.225 + zone * 0.009, 0.365 + zone * 0.028)
+    if (!park && !this.sea.shelf) this.sea.u.abyss.value.setRGB(0.014, 0.225 + zone * 0.009, 0.365 + zone * 0.028)
     this.sea.u.fog.value = 1.73 / this.dive.site.vis
     this.actor = this.player = new Athlete(this.scene, this.sea, kit)
     this.swimmer = new Swim(zone, kit, first)
@@ -359,6 +370,7 @@ export class CameraReef {
     this.zoom = 1
     this.budget = new FrameBudget(host, state)
     habitat(this)
+    if (park) this.coastline = casinoPoint(this)
     wildlife(this)
     plankton(this)
     fishSchool(this)
@@ -464,7 +476,9 @@ export class CameraReef {
     c.lookAt(aim)
     this.sea.update(t, -p.y, c)
     this.particles.visible = this.state.motion && c.position.y < 0
-    if (this.horizon.expose(this)) this.horizon.render(this)
+    const split = this.horizon.expose(this)
+    if (this.coastline) this.coastline.visible = split
+    if (split) this.horizon.render(this)
     else this.renderer.render(this.scene, c)
     if (this.budget.sample(performance.now())) this.resize()
   }
@@ -863,9 +877,7 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
     view.render(dt)
     if (
       curtain.isConnected &&
-      ((view.sea.tex.image &&
-        view.bed.material.uniforms.grit.value.image &&
-        (!view.bed.material.uniforms.rock || view.bed.material.uniforms.rock.value.image)) ||
+      ((view.sea.tex.image && reefReady(view.bed.material.uniforms)) ||
         now - loadedAt > 5000)
     )
       curtain.remove()

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { randGen, vec, mesh, valueNoise } from './ocean.ts'
 import { dahabShore } from './reef-light.ts'
+import { casinoPoint } from './casino-point.ts'
 import { domeOptics } from './wave-optics.ts'
 import { seaState } from './swell.ts'
 import { smooth } from './engine.ts'
@@ -15,7 +16,7 @@ const ledges: Record<number, Fringe> = {
   24: [76,1.18,.88,'limestone'], 25: [77,1.15,.60,'limestone'],
   26: [110,1.04,1.48,'lava'], 27: [64,1.33,1.85,'limestone'],
   28: [80,1.11,.74,'lava'], 29: [83,1.17,1.02,'limestone'],
-  32: [24,1.61,.60,'limestone'], 39: [89,1.07,1.23,'limestone'],
+  32: [24,1.61,.60,'limestone'],
   40: [86,1.36,1.24,'lava'], 41: [96,1.14,.82,'lava'],
   42: [107,1.58,.18,'reef'], 43: [91,1.3,1.99,'limestone'],
   44: [74,1.15,.46,'limestone'], 45: [96,1.13,.79,'limestone'],
@@ -49,6 +50,7 @@ const { sin, cos } = Math
 const islandChannel=(a:number)=>smooth((Math.abs(a+.813)-.065)/.052)*smooth((Math.abs(a-1.09)-.095)/.071)
 export function littoral(world) {
   const { dive: { site }, sea, scene, low } = world
+  if (site.id === 39) return casinoPoint(world)
   const profile = ledges[site.id]
   if (!profile) return
   const [radius, arc, height, kind] = profile

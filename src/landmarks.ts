@@ -6,6 +6,7 @@ import { lilyPond } from './lily-pond.ts'
 import * as T from 'three'
 import { V, mesh, group, cube, cyl, ell, line, vertex, randGen } from './ocean.ts'
 import { kelp } from './kelp.ts'
+import { casinoLife } from './catalina-life.ts'
 import { shoreBed, lighthouseSlope } from './habitat.ts'
 import { passingAnimal, shoreAnimals } from './wildlife.ts'
 import { coastalTraffic } from './pacific-surface.ts'
@@ -302,6 +303,7 @@ export function landmarks(w) {
   const rng = randGen(613 * site.id)
   if (f === 'lighthouse') lighthouseSlope(w, rng)
   if (f === 'forest') kelp(w, rng)
+  if (site.id === 39) w.animalPass = casinoLife(w)
   if (f === 'casa') {
     shoreBed(w, w.dive.target)
     w.animalPass = harborSeal(w)

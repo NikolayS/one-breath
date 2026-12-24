@@ -2,14 +2,17 @@ import * as T from 'three'
 import { V, mesh, vertex, valueNoise, common, randGen, connect, vec } from './ocean.ts'
 import { asset } from './media.ts'
 import { coastalDepth } from './bathymetry.ts'
+import { casinoSurveyDepth } from './catalina-bed.ts'
+import { kelp } from './kelp.ts'
 import { lighthouseBed } from './tether.ts'
 import { canyonFans, colonyShadows, shoresColonies } from './shore-life.ts'
 import { clamp, smooth } from './engine.ts'
 const { sin, cos, abs, PI, exp } = Math
 
-// World units are metres. Swim physics, projected shadows and habitat anchors
-// all sample the same surface. The fourth survey area is the Pacific sand flat.
+// Metres below the surface. Casino Point uses a rounded collision surface
+// over the boulders and wreck so the lens can glide between them.
 export function bottom(x, z, zone = 0) {
+  if (zone === 4) return casinoSurveyDepth(x, z)
   if (zone === 3) return shoreDepth(x, z)
   const axis = z + 2.2 * sin(0.24 * x + zone)
   const width = zone === 1 ? 4.5 : zone === 2 ? 7.5 : 6
@@ -288,6 +291,7 @@ export function habitat(world) {
     region: { value: world.zone },
   }
   world.shadows = u.swimmers.value
+  if (world.zone === 4) return kelp(world, randGen(613 * world.dive.site.id))
   if (world.zone === 3) return shoreBed(world)
   sand(world, u)
   formation(world)

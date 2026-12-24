@@ -181,6 +181,7 @@ export function atlas({ $, link, btn, esc, label, bg, show, select, passport,cop
         (id===70?btn('site.30',icon('water',17)+'La Jolla Cove','secondary'):'') +
         ([30,31,70,1,9,2,8,32,33,41].includes(id) ? btn('guide.Communities',icon('pin',17)+'Shops & communities','chip') : '') +
         (s.id === 1 ? btn('arch', icon('water', 17) + 'Swim the Arch', 'secondary') : '') +
+        (s.id === 39 ? btn('parkSwim', icon('camera', 17) + 'Photograph wildlife', 'secondary') : '') +
         '<div class="buttons">' +
         btn('locationFilm.' + id, icon('camera', 17) + 'Preview · ' + previewTarget(s) + ' m', 'secondary') +
         btn('configure.' + id, 'Dive setup', 'primary full') +

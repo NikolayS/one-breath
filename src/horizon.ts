@@ -9,6 +9,7 @@ import { shoresView } from './bathymetry.ts'
 import { ShelfLight } from './shelf-light.ts'
 import { dahabShore } from './reef-light.ts'
 import { islandBearing } from './littoral.ts'
+import { avalonStation, avalonSky } from './avalon.ts'
 
 import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
@@ -63,6 +64,10 @@ function facing(row, level) {
   }
 }
 export function shoreViews(id) {
+  if (id === 39) return [
+    {path: 'assets/casino-point.webp', strip: 0, horizon: 620/724, pad: .012},
+    {path: 'assets/avalon-bay.webp', strip: 0, horizon: 434/512, pad: .012},
+  ]
   // The 3D platforms now occupy the foreground. Start the panorama
   // above the photographed blocks and the second strip's waterline.
   if (id === 4) return [facing(4, .647), facing(91, .763)]
@@ -101,7 +106,7 @@ export function shoreViews(id) {
 export function shoreRadius(site) {
   if (site.pool || site.indoor || forestSites.includes(site.id) || [30,31,70].includes(site.id)) return 0
   if (site.water === 'cenote') return 24
-  return ({ 0: 43, 1: 66, 9: 95, 21: 51, 27: 88, 39: 115 }[site.id] ??
+  return ({ 0: 43, 1: 66, 9: 95, 21: 51, 27: 88, 39: avalonStation(10).casino }[site.id] ??
     ({ reef: 135, blue: 160, lake: 320, med: 238, dahab: 130 }[site.water] || 280))
 }
 
@@ -237,11 +242,17 @@ vec3 overhead(vec3 ray,float lat){
  return sky+vec3(1.,.93,.72)*(smoothstep(.9998,.99992,solar)+.72*pow(solar,460.));
 }
 ${pacificSky}
+${avalonSky}
 vec3 originalSky(vec3 ray){
  float longitude=atan(ray.x,-ray.z)-north;
  longitude=mod(longitude+3.14159265,6.2831853)-3.14159265;
  float lat=atan(ray.y,length(ray.xz));
  float angle=abs(longitude);
+ #ifdef SITE_AVALON
+ vec3 bay=islandSky(ray,lat);
+ bay=mix(bay,bay*vec3(1.13,.69,.45)+vec3(.092,.034,.05),smoothstep(.0,.57,dusk));
+ return mix(bay,bay*vec3(.061,.175,.33)+vec3(.008,.028,.087),smoothstep(.56,1.,dusk));
+ #endif
  if(pacific>.5)return pacificSky(ray,longitude,lat);
  // Separate the near coast from the distant horizon. The image edges
  // correspond to the two tips of the headland, matched to sea level.
@@ -421,6 +432,19 @@ vec3 nightCoast(vec3 ray){
  lon=mod(lon+3.14159265,6.2831853)-3.14159265;
  float lat=asin(clamp(ray.y,-1.,1.));
  vec3 glow=vec3(.0);
+ #ifdef SITE_AVALON
+ if(lat<.27 && abs(lon)<1.32){
+   vec2 p=casinoPixel(ray);
+   glow=ballroom(p);
+   if(p.x>=4. && p.x<412. && p.y>321. && p.y<572.)
+     glow+=windows(p,22.,.39,1.23);
+   vec2 town=bayPixel(ray);
+   if(lon<-.30 && town.x>315. && town.x<1533. && town.y>298. && town.y<426.)
+     glow+=windows(town,17.,.55,1.26);
+   if(lon>.349 && town.x>744. && town.x<1077. && town.y>814. && town.y<854.)
+     glow+=windows(town,19.,.44,1.32);
+ }
+ #endif
  if(pacific>.5 && lat<.18){
    vec4 sight=shoreAngles(ray,lon,lat);
    lon=sight.z;
@@ -486,6 +510,9 @@ vec3 nightCoast(vec3 ray){
 // from the coast, so its displacement tends smoothly to zero. Distance
 // to land also changes the apparent height, keeping sea level fixed.
 vec3 coastRay(vec3 ray){
+ #ifdef SITE_AVALON
+ return ray;
+ #endif
  // The backdrop starts at the far edge of the apron. A higher
  // viewpoint should reveal more of it beyond the nearest wall.
  if(course>.5 && coastalEye.w>0. && ray.y<.28){
@@ -942,6 +969,9 @@ void main(){
  vec3 sea=mix(channel,tint,.53+.19*normal.z);
  // Scripps Pier view. The green return comes from within the water.
  // Keep the reflected sky and highlights on the wave faces.
+ #ifdef SITE_AVALON
+ sea=mix(sea*vec3(.68,.93,1.04),vec3(.047,.296,.344),.27);
+ #else
  if(atShores())sea=mix(sea*vec3(.72,.89,.92),vec3(.105,.26,.20),.33);
  else if(pacific>.5)sea=mix(sea*vec3(.82,.93,.75),vec3(.086,.24,.22),.38);
  else if(forest>.5){
@@ -951,6 +981,7 @@ void main(){
    sea=mix(sea,vec3(.056,.264,.213),.35)*(.93+.22*light);
    sea*=1.-.21*smoothstep(shoreRadius-2.65,shoreRadius+.1,length(spot.xz));
  } else sea=mix(sea,waterSky(vec3(ray.x,-.023,ray.z),1.12),.25);
+ #endif
  sea*=1.-.71*dusk;
  // Resolve the close submerged body before veiling the deeper scene.
  // At grazing angles the straight camera ray overestimates water depth.
@@ -983,6 +1014,9 @@ void main(){
    float a=atan(spot.x,-spot.z)-wash.y;
    a=atan(sin(a),cos(a));
    float bank=wash.x*(.94+.046*sin(a*6.75+beachPhase)+.019*cos(a*26.3));
+   #ifdef SITE_AVALON
+   bank=wash.x/max(.44,cos(a));
+   #endif
    float surge=.54+.46*sin(t*1.7-.59*spot.x+.29*spot.z);
    float span=.34+wash.w*(.6+.85*surge);
    float run=bank-length(spot.xz)-.48-surge*.46*wash.w;
@@ -1110,7 +1144,7 @@ export class Horizon {
       // The distant pier can occupy fewer than 100 pixels. Filter its
       // pilings and the houses above the beach as the camera orbits.
       const distant = row.path === 'assets/la-jolla-coast.webp' || row.path === 'assets/la-jolla-cove.webp' ||
-        row.path === 'assets/kellogg-park.webp'
+        row.path === 'assets/kellogg-park.webp' || id === 39
       map.minFilter = distant ? T.LinearMipmapLinearFilter : T.LinearFilter
       map.generateMipmaps = distant
       if (id === 30 && flag === 'offshore')
@@ -1128,11 +1162,13 @@ export class Horizon {
     const u = world.sea.u
     const site = world.dive.site
     const pier = id === 31 ? shoresView(world.dive.target || 10) : null
-    this.shoreDistance = pier?.shore ?? shoreRadius(site)
+    const avalon = id === 39 ? avalonStation(world.dive.target) : undefined
+    this.shoreDistance = avalon?.casino ?? pier?.shore ?? shoreRadius(site)
     const wx = seaState(site)
     const row = ({ strip, horizon, pad }) => ({ value: new T.Vector3(strip, horizon, pad) })
     this.texture = {
       coast: { value: this.image },
+      casinoScale: { value: avalon?.scale ?? 0 },
       course: { value: site.pool ? 1 : 0 },
       outlook: { value: this.outlook },
       leaves: { value: this.canopy || this.image },
@@ -1146,14 +1182,14 @@ export class Horizon {
       pacific: { value: back.path === 'assets/la-jolla-coast.webp' ? 1 : 0 },
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },
-      north: { value: world.swimmer ? -Math.PI / 2 : { 1: dahabShore, 30: coveBearing, 70: -0.083 }[id] || 0 },
+      north: { value: world.swimmer && !avalon ? -Math.PI / 2 : { 1: dahabShore, 30: coveBearing, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
       headland: { value: [70,71,73,74,75,76,77,78,79,81,118,119].includes(reverse[id]) || id===39 ? 1 : 0 },
       nearShore: row(front),
       farShore: row(back),
     }
-    if (id === 0 && world.coastline) {
+    if ((id === 0 || avalon) && world.coastline) {
       const { coast, loaded, nearShore } = this.texture
       Object.assign(world.coastline.material.uniforms, { coast, loaded, nearShore })
     }
@@ -1163,6 +1199,7 @@ export class Horizon {
     const coast = {
       SITE_OPEN_SKY: !this.canopy,
       SITE_BAHAMAS: id === 0,
+      SITE_AVALON: id === 39,
       SITE_AMED: id === 28,
       SITE_CAVERN: id === 33 || id === 38,
       SITE_KIN_HA: id === 38,
@@ -1287,7 +1324,7 @@ export class Horizon {
         const inv = 1 / Math.sqrt(radius * radius + 4 * (x*x + z*z))
         // z=0 disables projection. Store elevation above that flag so
         // the same correction also reaches the mask and reflection pass.
-        const lift = id === 0 || id === 1 ? Math.min(6, Math.max(0, y)) * inv : 0
+        const lift = id === 0 || id === 1 || id === 39 ? Math.min(6, Math.max(0, y)) * inv : 0
         offset.set(x * inv, z * inv, 1 + lift, back)
       }
     }

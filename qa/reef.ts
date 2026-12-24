@@ -4,7 +4,7 @@ import { animalAt, reserves, wildlife } from '../src/wildlife.ts'
 import { CameraReef, Swim, fitsFrame, photoSubject } from '../src/survey.ts'
 import { bottom } from '../src/habitat.ts'
 import { sites } from '../src/world.ts'
-import { Observation, dailySubject, fieldNote, recordSighting } from '../src/encounters.ts'
+import { Observation, dailySubject, fieldNote, recordSighting, silhouette } from '../src/encounters.ts'
 
 const vec = () => new T.Vector3()
 const swim = { subject: 0, swim: 1, back: 0, left: 0, right: 0, up: 0, down: 0, lookUp: 0, lookDown: 0, track: true }
@@ -23,6 +23,19 @@ for (let zone = 0; zone < reserves.length; zone++) {
   function pose(time) {
     view.swim(time)
     view.scene.updateMatrixWorld()
+  }
+  if (zone === 4) {
+    // Patrol the open channel at the shoreward line station. Include
+    // the ray's full reach and both directions of each fish's turn.
+    for (let j = 0; j < 1200; j++) {
+      pose(j / 10)
+      for (const [i, a] of view.animals.entries()) {
+        const p = a.root.position
+        assert(Math.abs(p.x) < 2.5 && p.y > a.reach - bottom(p.x, p.z, zone))
+        for (const other of view.animals.slice(i+1))
+          assert(p.distanceTo(other.root.position) > a.reach + other.reach)
+      }
+    }
   }
   // Check the full flipper, wing and tail stroke, including nested meshes.
   const point = vec()
@@ -148,6 +161,7 @@ for (let zone = 0; zone < reserves.length; zone++) {
   view.sea.shelf = zone === 3
   for (const [subject, name] of reserves[zone].species.entries()) {
     assert.match(fieldNote(zone, name)[2], /^https:\/\//)
+    assert.match(silhouette(fieldNote(zone, name)[0]), / d="M/)
     for (const aspect of [390/844, 1, 16/9]) {
       const swimmer = view.swimmer = new Swim(zone, {}, subject)
       swimmer.resize(camera.aspect = aspect)
@@ -199,12 +213,12 @@ for (let zone = 0; zone < reserves.length; zone++) {
     }
   }
 }
-assert.equal(sightings, 72)
-assert.equal(zoomShots, 36)
-console.log('PASS · 36 maximum-zoom journal shots, deep links, manual hints and phone rotation')
-console.log('PASS · 72 quiet shots using the game camera at three aspect ratios and two frame rates')
+assert.equal(sightings, 90)
+assert.equal(zoomShots, 45)
+console.log('PASS · 45 maximum-zoom journal shots, deep links, manual hints and phone rotation')
+console.log('PASS · 90 quiet shots using the game camera at three aspect ratios and two frame rates')
 assert(mantaMin > 7 && mantaMin < 9)
-console.log('PASS · ' + frames + ' free swim frames, 12 animated bounds, reverse, occlusion, framing and a ' +
+console.log('PASS · ' + frames + ' free swim frames, 15 animated bounds, reverse, occlusion, framing and a ' +
   mantaMin.toFixed(2) + ' m closest tracked portrait manta pass')
 
 // Exercise the actual chase transform without a GPU. Both repros used to
@@ -292,13 +306,16 @@ for (let i = 0; i < 60; i++) diver.tick(1/60, idle)
 assert(diver.power < .15 && lastPos.distanceTo(diver.pos) > .2)
 
 let profile: Pick<import('../src/equipment.ts').PlayerState, 'credits' | 'sightings' | 'surveyDay'> = {credits:0}
-for (let day = 0; day < 24; day++) {
+for (let day = 0; day < 30; day++) {
   const now = Date.UTC(2026, 0, day + 1)
-  const {key} = dailySubject(now)
-  assert.equal(recordSighting(profile, key, shot, 4, now).gain, day < 12 ? 120 : 80)
+  const {key, zone, subject} = dailySubject(now)
+  assert(reserves[zone].species[subject])
+  assert.notEqual(dailySubject(now - 86400000).zone, zone)
+  assert.equal(dailySubject(now + 15 * 86400000).key, key)
+  assert.equal(recordSighting(profile, key, shot, 4, now).gain, day < 15 ? 120 : 80)
   profile = JSON.parse(JSON.stringify(profile))
   assert.equal(recordSighting(profile, key, shot, 4, now + 86399999).gain, 0)
 }
-assert.equal(Object.keys(profile.sightings).length, 12)
-assert.equal(profile.credits, 2400)
+assert.equal(Object.keys(profile.sightings).length, 15)
+assert.equal(profile.credits, 3000)
 console.log('PASS · Fin impulse, quiet framing, interruptions and two daily rotations without duplicate awards')

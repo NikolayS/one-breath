@@ -5,6 +5,17 @@ const habitat = 'https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scri
 const y40 = 'https://www.y-40.com/en/y-40-studios-about/'
 export const pierViz = 'https://coollab.ucsd.edu/pierviz/'
 export const studies: Record<number, [string, string, string][]> = {
+  39: [
+    ['At the foot of the Casino',
+      'The concrete stairs face the protected water outside the harbor. In the game the steps, flag and boundary floats move past the ballroom as you swim. Look left from the water for the end of the breakwater.',
+      'https://wildlife.ca.gov/Conservation/Marine/MPAs/Casino-Point'],
+    ['A bronze memorial',
+      'A bronze plaque replaced the earlier Jacques Cousteau memorial in 2020. Look among the boulders on the 10 m line for the game’s smaller tribute.',
+      'https://www.catalinadiverssupply.com/post/there-s-a-new-cousteau-in-town'],
+    ['Windows in the sand',
+      'The remains of a glass-bottom boat lie off the point. On the 15 m line, orbit toward the sandy slope to see the open ribs and two rows of viewing wells. The game compresses the distance between landmarks.',
+      'https://cadivingnews.com/dive-spots/avalon-underwater-park-at-casino-point/'],
+  ],
   0: [
     ['From sand to limestone',
       'The opening measures about 45 by 55 m. A much narrower oval forms between 10 and 15 m. The game uses these dimensions to place the slope, rocky ledges and thin streams of falling sand.',

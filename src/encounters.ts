@@ -4,6 +4,8 @@ const noaa = 'https://www.fisheries.noaa.gov/species/'
 const florida = 'https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/'
 const monterey = 'https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/'
 const notes = {
+  'Giant sea bass': ['bass', 'Look for dark spots on a gray or brown flank. A giant sea bass can briefly change how strongly its spots stand out.', 'https://spottinggiantseabass.msi.ucsb.edu/aboutBass.jsp'],
+  'California sheephead': ['wrasse', 'The male has a white chin, a bulging forehead and an orange band between its black head and tail. Females are mostly pink.', monterey + 'california-sheephead'],
   'Green turtle': ['turtle', 'Adult green turtles feed mainly on seagrasses and algae. Their name comes from the green tint of their fat.', noaa + 'green-turtle'],
   'Hawksbill turtle': ['turtle', 'A narrow, hooked beak lets a hawksbill reach into gaps between corals to feed.', noaa + 'hawksbill-turtle'],
   'Spotted eagle ray': ['ray', 'Light dots and rings stand out against a dark, diamond-shaped back. The tail extends far beyond the disc.', florida + 'spotted-eagle-ray/'],
@@ -24,6 +26,8 @@ export function fieldNote(zone, name) {
 
 // Small original chart silhouettes for subjects the player has yet to see.
 const outlines = {
+  bass: 'M4 18L21 26L25 25Q28 12 42 13L48 16L57 7L61 9L64 6L71 11Q82 12 92 27L97 26Q98 37 86 41Q60 52 43 42Q33 44 26 37L20 34L4 43Z',
+  wrasse: 'M6 19Q12 20 22 26L28 25L26 18L40 14L48 13L52 11L56 13Q69 9 81 15Q86 17 88 26L96 32L92 38Q73 50 48 42L30 40L28 36L22 34Q13 41 6 41Q2 31 6 19Z',
   turtle: 'M71 27Q88 22 91 30Q88 38 71 33L65 38Q78 43 73 57Q59 52 53 42Q38 46 28 38Q15 46 12 41L22 33L16 30L22 27L12 19Q15 14 28 22Q38 14 53 18Q59 8 73 3Q78 17 65 22Z',
   shark: 'M4 10L17 27Q36 21 44 22L36 18L46 19Q59 18 52 5Q65 8 69 21Q89 23 97 30Q95 37 71 37Q54 51 43 51L56 38L33 36L28 40L30 35L16 32L5 44L10 30Z',
   manta: 'M49 37Q43 31 33 28Q15 23 3 10Q17 17 39 15L43 12Q41 7 43 4L47 10H53L57 4Q59 7 57 12L61 15Q83 17 97 10Q85 23 67 28Q57 31 51 37L50 58Z',
@@ -35,12 +39,12 @@ export function silhouette(kind) {
     outlines[kind] + '"/></svg>'
 }
 
-// All browsers get the same subject each UTC day. Advancing by five
-// visits all twelve pairings, changing the site every day.
+// Seven is coprime to fifteen. Visit a different site each UTC day and
+// cover all fifteen site and subject pairs before the cycle repeats.
 export function dailySubject(now = Date.now()) {
   const day = Math.floor(now / 86400000)
-  const slot = (day * 5) % 12
-  const zone = slot % 4, subject = Math.floor(slot / 4)
+  const slot = (day * 7) % 15
+  const zone = slot % 5, subject = Math.floor(slot / 5)
   return { day, zone, subject, key: zone + '-' + subject }
 }
 export const dailyBonus = 80

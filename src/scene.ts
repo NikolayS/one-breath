@@ -1795,6 +1795,16 @@ export class DiveScene {
     // The pier at La Jolla Shores puts the lens broadside to the swimmer.
     // Pull farther back there instead of turning away from the shoreline.
     const shore = d.site.id === 31
+    const casino = d.site.id === 39
+    // At water level the roof and lantern fit above the swimmer even
+    // on a wide screen. Keep the normal lift for the recovery shot.
+    const harborView = casino ? follow * (1-rest) * (1-prone) * (1-finish) * (1-arrival) : 0
+    // Leave the top of the cupola clear of the heart/breath strip in
+    // portrait, including the larger near-shore view at the 5 m line.
+    if (harborView) {
+      const near = clamp((10 - d.target) / 5)
+      center.y += (wide ? .105 : .177 + near*.04) * harborView
+    }
     const sideOn = shore ? 1 - rest : 0
     center.x -= kit * (wide ? .18 : .2 + .13 * rest + .09 * sideOn)
     center.z += kit * (rest * (wide ? .1 : .3) + sideOn * (wide ? .34 : .49))
@@ -1811,7 +1821,7 @@ export class DiveScene {
     // Keep the curved seawall and the tower in the same portrait shot.
     const dahab = d.site.id === 1
     const coastAngle = dahab ? .08 : shore ? shoresAngle(d.target, wide) :
-      d.site.id === 70 && !wide ? 0.026 : 0.236
+      casino ? (wide ? .127 : .018) : d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, dahab ? .14 : .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest + .8*prone -
@@ -1825,6 +1835,7 @@ export class DiveScene {
       clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + .78*prone + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
+    if (harborView) above.y = Math.max(.12, above.y - (wide ? .156 : .17) * harborView)
     if (judgeView) {
       above.y += judgeView * (wide ? .427 : .666)
       above.lerp(center, judgeView * (wide ? .047 : .088))

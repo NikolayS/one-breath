@@ -1,5 +1,17 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Casino Point, Catalina Island
+
+[Dive at Avalon](https://nikolays.github.io/one-breath/#surface-39?code=CWT&target=10) · [Photograph wildlife](https://nikolays.github.io/one-breath/#swim-39) · [Field study and comparisons](qa/catalina.md)
+
+The [previous camera](screenshots/catalina-before.jpg) cut off the roof. The new [surface view](screenshots/catalina-day.jpg) frames the ballroom, flag and stairs. The entry and harbor arm are 3D, with separate distances for the building and the bay. The [night view](screenshots/catalina-night.jpg) lights the arches and lantern. On a [phone](screenshots/catalina-entry.jpg) the vitals sit above the roof.
+
+The three line positions share one slope. Look for the [bronze memorial](screenshots/catalina-memorial.jpg) near the 10 m turn and the [boat ribs](screenshots/catalina-wreck.jpg) below the 15 m plate. The fifth photo location adds three subjects, bringing the journal to 15 sightings and 45 possible stars. Existing album keys stay in place.
+
+Silent WebKit and Chromium sessions covered the menu, [quiet shot](screenshots/catalina-camera.jpg), subject URLs, journal reload, album, site details and screen rotation. Testing the actual menu caught a loading failure that isolated renders missed. The loader now checks the texture used by each bed. The foreground fits one draw call per pass and stays below 6,000 triangles on Low and 20,000 on High.
+
+Independent still review scored daylight 8.8, night 8.4, underwater 8.7 and mobile controls 9.0 out of 10. The next visual targets are the bass fin edges and contrast between neighboring windows. Phone-sized browser checks leave hardware frame pacing on iPhone unmeasured.
+
 ## 24 December · La Jolla Shores and the view from the line
 
 [Start at La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10). On a phone, look along the beach from Scripps Pier to the lifeguard station. In landscape, both fit in the opening view. The station gets smaller as the line moves offshore. The sand gives way to darker clay on the deeper lines.

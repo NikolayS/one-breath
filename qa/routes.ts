@@ -37,7 +37,7 @@ for (const hash of [
   const { page, option } = route(hash, 0, sites)
   assert.equal(address(page, option), hash)
 }
-for (const site of [3, 9, 8, 31]) {
+for (const site of [3, 9, 8, 31, 39]) {
   assert.deepEqual(route('#swim-' + site, 0, sites), { page: 'swim', option: site })
   for (const subject of [0, 1, 2]) {
     const option = {site, subject}

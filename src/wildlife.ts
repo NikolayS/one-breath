@@ -2,6 +2,8 @@ import * as T from 'three'
 import { V, group, mesh, ell, line, common, vertex } from './ocean.ts'
 import { bottom, shoreDepth } from './habitat.ts'
 import { clamp, smooth } from './engine.ts'
+import { bassPortrait } from './catalina-life.ts'
+import { sheepheadPortrait } from './sheephead.ts'
 const { sin, cos, PI, abs, pow, sqrt } = Math
 const tau = 2 * PI
 export const reserves = [
@@ -33,6 +35,13 @@ export const reserves = [
       'Follow leopard sharks just above the sand. Look down for a camouflaged halibut. A small group of market squid occasionally passes through the green water.',
     species: ['Leopard shark', 'Bat ray', 'California halibut'],
   },
+  {
+    site: 39,
+    name: 'Casino Point',
+    brief:
+      'Look for the spotted flank of a giant sea bass along the kelp edge. A male sheephead patrols the shallows and a bat ray crosses the sandy channel.',
+    species: ['Giant sea bass', 'California sheephead', 'Bat ray'],
+  },
 ]
 // Full span for the finder, then furthest reach from the moving origin
 // in metres. The long tail of a ray or shark extends well past half its span.
@@ -48,6 +57,8 @@ const dimensions = {
   'Leopard shark': [1.6, 1.04],
   'Bat ray': [1.41, 1.02],
   'California halibut': [0.92, 0.55],
+  'Giant sea bass': [1.37, .76],
+  'California sheephead': [.74, .41],
 }
 export function animalSize(name) {
   const [length, reach] = dimensions[name]
@@ -100,6 +111,22 @@ function contour(zone: number, i: number, time: number) {
 // The survey is a fictional encounter. Slow variation of the route is
 // independent of the stroke frequency and survives replay seeks.
 export function animalAt(zone, i, t, p = V()) {
+  if (zone === 4) {
+    // Separate the subjects vertically in the park's open sand channel.
+    // The bass and sheephead cross the initial sight line in profile.
+    const sway = .12*sin(.16*t+i)
+    if (i === 0) {
+      const a = .154*t + sway
+      return p.set(-.42-1.48*cos(a), -6.24+.28*sin(2*a), .45+3.15*sin(a))
+    }
+    if (i === 1) {
+      const a = .246*t + sway
+      return p.set(-.34+1.89*sin(a), -4.03+.32*cos(1.7*a), -4.08+1.39*cos(a))
+    }
+    // https://divingcatalina.com/scuba-tours/bat-ray/
+    const a = .155*t + sway
+    return p.set(.33+1.98*sin(a), -9.39+.36*cos(2*a), 4.88-3.05*cos(a))
+  }
   if (zone === 3) {
     const drift = .13*sin(.073*t + i) + .087*sin(.169*t + zone)
     // The halibut settles over the sand while the leopard shark and bat
@@ -610,21 +637,21 @@ function shark(w, body, large, leopard = false) {
     tail.rotation.y = -Math.atan((bend(-0.98) - bend(-1.02)) / 0.04)
   }
 }
+function photoAnimal(w, root: T.Group, name: string): (time: number, bank: number, alarm: number) => void {
+  if (name === 'Giant sea bass') return bassPortrait(w, root)
+  if (name === 'California sheephead') return sheepheadPortrait(w, root)
+  if (name === 'Leopard shark') return shark(w, root, false, true)
+  if (name === 'California halibut') return halibut(w, root)
+  if (name === 'Bat ray') return ray(w, root, 9)
+  if (name.includes('turtle')) return turtle(w, root, name.startsWith('Hawksbill'))
+  if (name.includes('shark')) return shark(w, root, name.startsWith('Whale'))
+  return ray(w, root, name.startsWith('Reef') ? 5 : name.startsWith('Blue') ? 4 : 3)
+}
+
 export function wildlife(w) {
   const animals = reserves[w.zone].species.map((name, i) => {
     const root = group(w.scene)
-    const swim =
-      name === 'Leopard shark'
-        ? shark(w, root, false, true)
-        : name === 'California halibut'
-          ? halibut(w, root)
-          : name === 'Bat ray'
-            ? ray(w, root, 9)
-            : name.includes('turtle')
-              ? turtle(w, root, name.startsWith('Hawksbill'))
-              : name.includes('shark')
-                ? shark(w, root, name.startsWith('Whale'))
-                : ray(w, root, name.startsWith('Reef') ? 5 : name.startsWith('Blue') ? 4 : 3)
+    const swim = photoAnimal(w, root, name)
     return { name, root, ...animalSize(name), wings: name.endsWith('ray') || name === 'Reef manta', swim, i }
   })
   const tangent = V(), ahead = V()

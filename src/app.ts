@@ -210,7 +210,7 @@ function menuView() {
       link.as = 'image'
       document.head.append(link)
     }
-    const coast = s.id === 30 ? s.hero :
+    const coast = s.id === 30 || s.id === 39 ? s.hero :
       [1, 9, 24].includes(s.id) ? 'sinai' :
       s.id === 31 ? 'kellogg-park' : s.id === 70 ? 'la-jolla' : 'coast' + Math.floor(s.id / 4)
     link.href = asset('assets/' + coast + '.webp')
@@ -219,12 +219,13 @@ function menuView() {
   photo.style.backgroundImage = 'url(' + asset('assets/' + s.hero + '.webp') + ')'
   photo.classList.toggle('casa', s.feature === 'casa')
   photo.classList.toggle('cove', s.id === 30)
+  photo.classList.toggle('avalon', s.id === 39)
   $('#place').textContent = s.place
   $('#archLink').hidden = s.id !== 1
   const coast = $('#coveLink')
-  coast.hidden = s.id!==30 && s.id!==70
-  coast.dataset.do = s.id===70 ? 'site.30' : 'site.70'
-  coast.textContent = s.id===70 ? 'La Jolla Cove' : 'Children’s Pool · Offshore'
+  coast.hidden = ![30,39,70].includes(s.id)
+  coast.dataset.do = s.id===39 ? 'parkSwim' : s.id===70 ? 'site.30' : 'site.70'
+  coast.textContent = s.id===39 ? 'Photograph wildlife' : s.id===70 ? 'La Jolla Cove' : 'Children’s Pool · Offshore'
   const lines = titleLines(s.name)
   $('#name').classList.toggle('long', Math.max(...lines.map((x) => x.length)) > 9)
   $('#name').innerHTML = lines.map(esc).join('<br>')
@@ -283,8 +284,8 @@ function menuView() {
 function bg(s) {
   if (s.feature === 'casa')
     return 'background:url(' + asset('assets/la-jolla.webp') + ') 56% 100% / auto 334% no-repeat'
-  if (s.id === 30 || s.hero === 'shores') {
-    const position = s.id === 30 ? '48% 57%' : '68% 50%'
+  if (s.id === 30 || s.id === 39 || s.hero === 'shores') {
+    const position = s.id === 39 ? '50% 49%' : s.id === 30 ? '48% 57%' : '68% 50%'
     return 'background:url(' + asset('assets/' + s.hero + '.webp') + ') ' + position + ' / cover no-repeat'
   }
   if (s.id >= 66) {
@@ -401,7 +402,7 @@ function passportBoard() {
 }
 function allSites() {
   const stamps = passport()
-  const featured = [0, 1, 2, 48, 66, 49, 50, 51, 16, 52, 30, 32, 37, 31, 33, 38, 34, 35, 36, 9, 3, 4]
+  const featured = [0, 1, 2, 48, 66, 49, 50, 51, 16, 52, 30, 39, 32, 37, 31, 33, 38, 34, 35, 36, 9, 3, 4]
   const order = [...featured.map((i) => sites[i]), ...sites.filter((s) => s.parent == null && !featured.includes(s.id))]
   show(
     'sites',
@@ -1002,6 +1003,10 @@ function action(raw) {
   if (a === 'explore') {
     close()
     return exploration(b)
+  }
+  if (a === 'parkSwim') {
+    location.hash = '#swim-39'
+    return
   }
   if (a === 'survey') {
     close()
@@ -2296,7 +2301,8 @@ function drawHud() {
   $('#hud').classList.toggle('ready', ready)
   $('#hud').classList.toggle('count', count)
   game.classList.toggle('above', ready || count || protocol)
-  if (!away && (ready || count || protocol)) setText('location', d.site.place)
+  if (!away && (ready || count || protocol))
+    setText('location', d.site.id === 39 && innerWidth < 480 ? 'Avalon, Catalina Island' : d.site.place)
 }
 function absFocus(d) {
   return Math.abs(d.focus - 0.5) < 0.19
@@ -3529,7 +3535,7 @@ function field(t) {
       btn('log.Training', icon('water', 19) + 'My training goals', 'secondary') +
       '</article><article class="panel stack"><h3>Build a kit</h3><p>White cards and world tour stages earn credits. Bifins and monofins occupy separate slots. The game selects compatible equipment for each event. In Tune kit, test suit thickness and belt weight at three depth sites. In the pool, split the load between the waist and neck to change trim. You can also adjust your setup at the surface before a dive. Positive buoyancy lifts your diver. Negative buoyancy pulls them down.</p>' +
       btn('shop', 'Gear shop', 'secondary') +
-      '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore three reefs and the sand flats at La Jolla Shores. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
+      '</article><article class="panel stack"><h3>Underwater photography</h3><p>Explore the Catalina kelp forest, three tropical reefs or the sand flats at La Jolla Shores. Track a subject, swim closer and wait for a clear side view. Each new star earns 90 credits. Visit the album to save a photo.</p>' +
       '<p>For the field journal, stop kicking and keep the animal in frame until the ring fills. Take a photo to log your sighting. Look for a new daily subject in Explore.</p>' +
       btn('explore', 'Explore wildlife', 'secondary') +
       '</article><article class="panel stack"><h3>Chase a medal</h3><p>Each cup combines four events. Open any event in the standings, set your target and improve your best white card.</p>' +
@@ -3734,7 +3740,7 @@ async function exploration(section = 'Free swim') {
   if (section === 'Field journal') {
     const sightings = state.sightings || {}
     html += '<div class="journalIntro"><div><h3>' + Object.keys(sightings).length +
-      ' / 12 sightings</h3><p>Give the animal room. Release Swim, wait for the ring to fill and take a photo. ' +
+      ' / ' + reserves.reduce((count, r) => count + r.species.length, 0) + ' sightings</h3><p>Give the animal room. Release Swim, wait for the ring to fill and take a photo. ' +
       'Your first quiet shot of each subject earns ' + sightingBonus + ' credits.</p></div>' + copyAction() + '</div>' +
       '<div class="grid journal">'
     for (const [z, area] of reserves.entries()) for (const [i, name] of area.species.entries()) {
