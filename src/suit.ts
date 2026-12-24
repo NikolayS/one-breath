@@ -462,6 +462,11 @@ void main(){
     // Light scattered up off the upper walls fills the hands and
     // brow even when the primary light is behind the swimmer.
     surf+=skin*occlusion*transmission*vec3(.136,.203,.237)*(.53+.47*front);
+    // Daylight passes through the thin edges of the fingers. Give
+    // open palms a broader return from the bright surface window.
+    float scatter=transmission*bounce*(.31+.53*air);
+    surf+=hand*scatter*(vec3(.52,.29,.245)*(.49+.51*front)+rim*(.166*sky+.187*fres));
+    surf+=foot*scatter*rim*(.13+.22*sky+.17*rolloff);
     // A broad reflection across wet rubber fades with depth. It rolls
     // off the curved shoulder and calf rather than tracing every seam.
     float sheen=pow(max(.0,1.-abs(ref.y-.54)),3.);

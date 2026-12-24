@@ -1065,7 +1065,11 @@ export class DiveScene {
           this.diveLine.sample(station, l.position)
           // Put the flag on the side of the rope, clear of the mask
           // on the close return lane in free immersion and no fins.
-          const angle = d.finnedDepth ? 1.69 : d.sled ? 3.04 : 3.34
+          // Pressure ahead of the descending swimmer folds the
+          // marker away from the mask, then it streams back out.
+          const wash = d.code === 'FIM' ? smooth((5.9 - Math.abs(station - depth)) / 4.2) *
+            (1 - u) * smooth((d.target - station - 1.4) / 2) : 0
+          const angle = d.finnedDepth ? 1.69 : d.sled ? 3.04 : 3.34 - 1.29 * wash
           const drift = this.state.motion ? .047 * sin(.93 * t + station) : 0
           l.rotation.set((d.finnedDepth ? -.11 : .174) + drift, angle + drift, 0, 'YXZ')
         }
@@ -1367,7 +1371,10 @@ export class DiveScene {
         ? (.27 - .15 * smooth((atTurn - 3.4) / 4)) * (1 - showTag) : 0
       // Keep the team centred as the swimmer crosses between the
       // escorts. A wide sweep here drove the pilot's fins off screen.
-      const profileView = mix(start, .77 + (noFins ? .2 : 1) * autoArc, escort * framingIn) + catchAngle
+      // Stay off the line of the working forearm on the descent.
+      // Look across the knuckles, then yield to the plate camera.
+      const haul = immersion * (1 - u) * 1.016
+      const profileView = mix(start - haul, .77 + (noFins ? .2 : 1) * autoArc, escort * framingIn) + catchAngle
       const base = mix(profileView, pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0

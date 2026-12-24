@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 23 December · Following the pulling hand
+
+[Watch two pulls at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=4.86&view=side). The elbow rises as the fingers close. The wrist turns around the same spot on the rope as the face passes. The camera now looks across the knuckles on descent, so you can follow the [right hand](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=5.65&pause=1&view=side) and then the [watch hand](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=7.15&pause=1&view=side).
+
+The old contact check could pass with the heel of the palm near the rope and the fingers still open. The [new test](qa/pulls.ts) measures the nearest skin vertex on the three long fingers of the working hand. Across 704 samples on a 35 m dive, the median gap fell from **5.10 to 1.67 mm**, and the 95th percentile from 6.34 to 2.44 mm. [Peak wrist bend](qa/stroke-review.ts) on the nose clip swim fell from 37.8° to 31.2°. The glide between pulls still lasted 1.10–1.13 s.
+
+I compared 80 frames at 24 fps at each of two sites. The independent reviewer rated phone visibility **8.5/10**, up from 6, and flagged the 5 m marker turning edge-on. I adjusted how the marker swings past the diver. The safety diver’s fins leave the frame earlier in this view, and from [the side at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=40&system=AIDA&at=7.19&pause=1&view=side) the watch can still hide the fingertips as you orbit.
+
 ## 23 December · Taking off the mask
 
 Watch [the lift at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.18&pause=1&view=side) or [the goggles at the pool wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.90&pause=1&view=side). Press **H** and zoom in to see the thumb settle against the lower rim. The thumb now meets a different point on each of the four frames. The fingertip follows the bend of the previous joint as the wrist rolls.

@@ -1023,11 +1023,14 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Keep both open palms on the body side of the line. Too much
     // lateral offset projects the far hand straight onto the cable.
     const prepare = pulse(windup, .048, .11, .117, .18)
-    lead.x += s * (.064 + .044 * shorten + .017 * prepare)
+    // Let the reaching hand track inside the shoulder. Keep a
+    // sliver of water between an open palm and the line on the glide.
+    const narrow = p.rope.axis.y < 0 ? pulse((p.f + .224) % .5, .003, .09, .202, .296) : 0
+    lead.x += s * (.064 - .024 * narrow + .044 * shorten + .017 * prepare)
     // Approach the cable late in the glide. A constant clearance can
     // look like a sliding grip when viewed down the far forearm.
     const approach = pulse(p.f % .5, .25, .342, .39, .5)
-    lead.z -= .099 + .044 * approach - .008 * prepare
+    lead.z -= .099 + .011 * narrow + .044 * approach - .008 * prepare
     lead.y += .018 * approach
     target.lerp(lead, p.lineTrail * high * high * p.rope.grip)
   }
@@ -1047,13 +1050,15 @@ function arms(body, arm, p, correction = null, pass = 0) {
     target.lerp(support, bearing)
     pole.lerp(V(s * (stone ? .58 : .29), -.87, -.28), bearing)
   }
+  // Rotate the wrist and palm together about the contact point as
+  // the forearm passes the face. The grip stays on its station.
+  const purchase = hold && p.rope ? s * .21 * (1 - flex(p.f % .5, .108, .194)) : 0
   if (hold > 0 && p.rope) {
     const { point, axis, offset } = p.rope
     const station = point.clone().addScaledVector(axis, offset)
     // Put the cable in the hollow of the closing fingers. Aligning it
     // with the base of the middle finger put it inside the knuckles.
-    station.x += s * .1065
-    station.z -= .0165
+    station.add(V(s * .1065, 0, -.0165).applyAxisAngle(Y, purchase))
     target.lerp(station, hold * p.rope.grip)
     // Approach from the side of the line, then turn the palm in. On
     // release, clear the fingertips before drawing the wrist back.
@@ -1068,7 +1073,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Keep the elbow high at the catch. Finish with the elbow lower
     // than the wrist so the fingers can peel out without a side bend.
     const through = flex(station.y, .21, .82) + .51 * pulse(p.f % .5, .214, .267, .31, .399)
-    pole.lerp(V(s * .71, -.265 + .46 * through, -.35), hold)
+    pole.lerp(V(s * .82, -.26 + .775 * through, -.35), hold)
   }
   // Release early, then decelerate before the torso turns away. A late
   // release drags the wrist sharply across the chest on the return.
@@ -1499,6 +1504,17 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
   if (scull) palm.multiply(around(X, -s * scull * .29 * pulse(p.f, .035, .128, .184, .258)))
+  const loaded = hold && p.rope ? flex(hold, .84, 1) * p.rope.grip * (1 - flex(handCycle, .184, .218)) : 0
+  if (hold && p.rope) {
+    // Align the closed palm with the rope. Use the eventual grip as
+    // the reference even on approach so the wrist rolls in smoothly.
+    const axis = p.rope.axis.clone().multiplyScalar(p.rope.axis.y > 0 ? 1 : -1)
+    const closed = V(-s * .86, .054, .508).normalize()
+    const across = V(-s, 0, 0).applyQuaternion(align(Z, closed)).applyAxisAngle(closed, -s * 1.51)
+    const correct = align(across, axis)
+    correct.premultiply(around(Y, purchase))
+    palm.premultiply(q().slerp(correct, hold * p.rope.grip))
+  }
   if (paddleStroke) {
     const thumb = V(-s, 0, 0).applyQuaternion(align(Y, fore))
       .applyAxisAngle(fore, s * paddleStroke.roll)
@@ -1579,7 +1595,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const bar = stone ? 0 : bearing
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
     1 - flex(p.handle.load, .965, 1)) : 0
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time, s < 0 ? remove : 0)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time, s < 0 ? remove : 0, loaded)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
@@ -1644,7 +1660,7 @@ const pinchShape = [
 // Joint angles around the 42 mm rubber grip. The shorter outer
 // digits have less purchase on the far side of the bar.
 const barBend = [[.58, 1.60, .53], [.67, 1.24, 2.11], [.84, 1.21, 2.33], [.626, 1.24, 1.91], [.38, .8, 1.14]]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number, loaded: number) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -1712,6 +1728,12 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         const turn = mix(barBend[i][k], thumb ? .94 : -.27, openGrip)
         desired.lerp(V(thumb ? [.09, -.11, -.42][k] : (i - 2.2) * .03, cos(turn), -s * sin(turn)), bar)
       }
+      if (loaded) {
+        // Oppose the thumb and seat the three long fingers first.
+        // Leave the shorter little finger on the side of the line.
+        const angle = thumb ? [-.309,.295,.394][k] : [0,.231,.331,.127,.063][i]
+        desired.applyAxisAngle(X, -s * angle * loaded)
+      }
       desired.normalize().applyQuaternion(palm)
       if (pinch > 0)
         desired
@@ -1728,6 +1750,10 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
       // Roll from the base knuckle as the thumb comes across. Carry
       // that frame into the next two hinges. A separate rotation from
       // the palm at each joint spun the last segment by over 40°.
+      if (loaded && k) {
+        const along = bone.unit.clone().applyQuaternion(parent.q)
+        quat.slerp(align(along, desired).multiply(parent.q), loaded)
+      }
       if (signal && index) {
         if (!k) quat.premultiply(around(desired, -.41 * signal))
         else {
