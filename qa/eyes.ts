@@ -315,7 +315,7 @@ for (const [width, height] of [[390, 764], [1280, 720]]) {
     assert(count >= 19, label)
     sample(180)
     assert(camera.quaternion.angleTo(atLift) < 1e-6, label + ' seek moved the gaze')
-    if (code === 'DYN') {
+    if (code !== 'STA') {
       // A closed circle viewed edge-on reads as a vertical line.
       rig.switchView(1)
       sample(243)

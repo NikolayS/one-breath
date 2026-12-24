@@ -1469,7 +1469,12 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, .92 + (p.lane?.shoulderTurn || 0), doff) + .54 * carrying
   // Open the circle towards the officials along the deck even when
   // the wall is on the signalling side of the body.
-  if (ok) twist += ((p.lane?.shoulderTurn || 0) - .097 - .045 * sin(time * 3.8)) * ok
+  if (ok) {
+    // The circle now sits diagonally across the palm. Turn the wrist
+    // farther toward the deck to keep the opening visible at the wall.
+    const roll = pool ? .49 : .097
+    twist += ((p.lane?.shoulderTurn || 0) - roll - .045 * sin(time * 3.8)) * ok
+  }
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
   if (leadHand) twist = mix(twist, -.85, leadHand * (1 - flex(pose, .72, 1)))
   if (p.scooter) twist = 0
@@ -1656,15 +1661,15 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         // Let the line enter the web of the hand before opposing the thumb.
         if (hold) desired.applyAxisAngle(X, -s * (.34 * hold + .38 * sin(PI * hold)))
         desired.z -= 0.176 * contact
-        desired.lerp(V([.90,.67,-.048][k], [.32,.64,.98][k], -s * [.355,.34,.20][k]), signal)
+        desired.lerp(V([.79,.57,-.093][k], [.32,.64,.98][k], -s * [.559,.49,.110][k]), signal)
       } else if (index) {
-        desired.lerp(V([.66,.9,.422][k], [.715,-.088,-.83][k], -s * [.34,.367,.34][k]), signal)
+        desired.lerp(V([.56,.787,.437][k], [.763,-.13,-.83][k], -s * [.487,.57,.412][k]), signal)
       } else if (signal) {
         // The ulnar fingers retain a little more bend. Open the base
         // joints before the tips and let the little finger lag.
         const u = i-2
         const settle = .024*cos(4.1*time-.57*u)
-        const relax = -.074 + .011*u + (.099 + .017*u + settle)*k
+        const relax = -.081 + .025*u + (.131 + .039*u + settle)*k
         const spread = (.166-.222*u) * (1-.085*k) + settle*.34
         desired.lerp(V(spread,cos(relax),-s*sin(relax)),flex(signal,.016*k,.88+.06*k))
       }
@@ -1706,6 +1711,16 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
           .normalize()
       const worldAxis = bone.unit.clone().applyQuaternion(arm.lo.q)
       const quat = align(worldAxis, desired).multiply(arm.lo.q)
+      // Roll from the base knuckle as the thumb comes across. Carry
+      // that frame into the next two hinges. A separate rotation from
+      // the palm at each joint spun the last segment by over 40°.
+      if (signal && index) {
+        if (!k) quat.premultiply(around(desired, -.41 * signal))
+        else {
+          const along = bone.unit.clone().applyQuaternion(parent.q)
+          quat.slerp(align(along, desired).multiply(parent.q), signal)
+        }
+      }
       bone.child(parent, quat)
       parent = bone
     }

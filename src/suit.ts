@@ -229,6 +229,23 @@ void main(){
     float foldShade=.26+.29*(1.-smoothstep(.013,.044,abs(u)));
     flesh*=1.-inner*(pad*crease+heel)*foldShade;
     flesh+=inner*pad*vec3(.054,.018,.021)*(.45+.55*sin(95.*u+.8));
+    // A narrow free edge above the pink bed, recessed at the cuticle.
+    // Fade it before the nail shrinks to the size of a single pixel.
+    if(fabric.b>0. && footprint<.006){
+      vec2 bed=faceUV;
+      vec2 d=abs(bed)-vec2(.46,.50+.08*bed.y);
+      float edgeDist=length(max(d,0.))-.50;
+      float aa=clamp(footprint*90.,.054,.51);
+      float back=fabric.b*(1.-smoothstep(.0022,.006,footprint));
+      float nail=back*(1.-smoothstep(-aa,aa,edgeDist));
+      float fold=1.-smoothstep(.01,.12+aa,abs(edgeDist-.048));
+      float ridge=bed.y+3.32+.12*bed.x*bed.x;
+      float crease=1.-smoothstep(0.,.12+aa,abs(abs(ridge)-.14));
+      flesh*=1.-.11*back*crease;
+      float tip=smoothstep(.76-aa,.87+aa,bed.y+.21*bed.x*bed.x);
+      flesh*=1.-.14*back*fold;
+      flesh+=nail*(vec3(.054,.061,.057)+vec3(.109,.129,.118)*tip);
+    }
   }
   float eye=0.;
   float coveredLid=0.;
@@ -538,6 +555,41 @@ function skinTexture(sea) {
   return portraits.get(sea)
 }
 
+// Reuse the portrait UVs on the hands. Each nail is measured along
+// the last joint, so the nail bed bends and rolls with the fingertip.
+// The thumb's dorsal surface faces across the palm in the bind pose.
+function fingertips(uv: Float32Array, {position,joints: ids,detail}: typeof streams) {
+  const tips = joints.filter(([name]) => /^LeftHand.*3$/.test(name))
+  const frames = new Map(tips.map(([name, coords]) => {
+    const [x,y,z,u,v,w] = coords.map(n => n * .01) // mm
+    const thumb = name.includes('Thumb'), little = name.includes('Pinky')
+    const axis = V(u-x,v-y,w-z).normalize()
+    const back = thumb ? V(-.5065,.5785,.6394) : V(.7486,.663,-.0068)
+    const across = V().crossVectors(axis,back).normalize()
+    const dorsal = V().crossVectors(across,axis)
+    const length = little ? 5.2 : thumb ? 7.4 : 6.5
+    const width = little ? 4.1 : thumb ? 6.8 : 5.1
+    return [name, {tip: V(u,v,w), axis, across, dorsal, length, width}] as const
+  }))
+  const finger = joints.map(([name]) => frames.get(name.replace(/^Right/,'Left').replace(/[12]$/, '3')))
+  const p = V()
+  for (let i=0; i<ids.length; i+=4) {
+    // The unused cuff channel carries the back of each fingertip.
+    detail[i+2] = 0
+    const f = finger[ids[i]]
+    if (!f) {
+      if (detail[i+1] && !uv[i/2+1]) uv[i/2+1] = -8
+      continue
+    }
+    p.fromArray(position,3*i/4).multiplyScalar(1000)
+    p.x = Math.abs(p.x)
+    p.sub(f.tip)
+    uv[i/2] = p.dot(f.across)/f.width
+    uv[i/2+1] = (p.dot(f.axis)+f.length+2.6)/f.length
+    detail[i+2] = Math.round(255*T.MathUtils.smoothstep(p.dot(f.dorsal),-.7,2.6))
+  }
+}
+
 // Landmark measurements in metres in the unposed MakeHuman mesh. A separate
 // cheek corrective lifts both corners and firms the lower lids after speaking.
 function features(pos) {
@@ -578,6 +630,7 @@ function features(pos) {
       3 * i,
     )
   }
+  fingertips(uv, streams)
   return { uv, smile }
 }
 let expressions

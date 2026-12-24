@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 23 December · The OK sign up close
+
+[Raise the hand at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) or [watch from the safety diver’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=side). The index finger used to twist 46° at the last joint as the pads met. Now the finger rolls at the base and the next two joints bend in sequence. The outer fingers relax at different angles. The nail beds and creases follow the existing mesh without an extra draw call.
+
+The [surface test](qa/surface.ts) checked 20,160 poses. In 569 frames with the circle closed, the last two index joints stayed below 0.01° of axial twist and the pads stayed in contact. An independent reviewer preferred the fuller fingertips and subtler nails and flagged thin contact in the wide shot. I brought the thumb farther under the index finger and checked the result again in portrait and landscape. The sign reads clearly, though the silhouette at the knuckle still looks angular in close-up.
+
+The first revision made the circle look too narrow from the deck at the end of a 100 m swim. The wrist now turns toward the deck. I extended [the pool camera check](qa/eyes.ts) to bifins and no fins and compared [the near wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=50&system=AIDA&at=45.66&view=side&pause=1) with [the far wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYNB&target=100&system=AIDA&at=95.84&view=side&pause=1). The reviewer could read the signal in all six final frames. The wide replay controls still cover part of the watch.
+
 ## 23–24 December · Coming back to a dive
 
 The overnight session began at `cfb9863`. The first priority came from a phone playtest. After switching apps, the diver could keep swimming with a silent speaker. [WebKit has documented](https://bugs.webkit.org/show_bug.cgi?id=263627) a case where Web Audio reports that it is running while its clock stands still.
