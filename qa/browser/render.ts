@@ -5,6 +5,7 @@ import { events, Dive } from '../../src/engine.ts'
 import { sites } from '../../src/world.ts'
 import { fresh, loadout } from '../../src/equipment.ts'
 import { Race } from '../../src/race.ts'
+import { waterline } from './waterline.ts'
 
 const host = document.querySelector('main'),
   text = document.querySelector('pre'),
@@ -37,6 +38,11 @@ if (entry && params.has('site')) {
 const waitForFrame = () => new Promise(requestAnimationFrame)
 async function run() {
   button.disabled = true
+  if (params.get('suite') === 'waterline') {
+    text.textContent = 'Checking the shoreline…'
+    text.textContent = (await waterline(host, quality)) + '\nComplete'
+    return
+  }
   let results = []
   for (let [code, id, distance] of combos) {
     if (document.hidden)
@@ -243,9 +249,11 @@ async function run() {
     text.textContent = [header, ...results].join('\n')
   }
   text.textContent += '\nComplete'
-  button.disabled = false
 }
-button.onclick = run
-run().catch((err) => {
-  text.textContent = err.stack
-})
+function check() {
+  run().catch(err => {
+    text.textContent = err.stack || String(err)
+  }).finally(() => { button.disabled = false })
+}
+button.onclick = check
+check()

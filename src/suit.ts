@@ -421,7 +421,8 @@ void main(){
   surf*=occlusion*(1.-.56*fade)*(1.-.53*dusk);
   // Soft light through the water outlines the neoprene as the athlete
   // rolls. Keep the mask, skin and stitching out of the fabric highlights.
-  if(cameraPosition.y<=0. && mirrorPass<.5){
+  if(cameraPosition.y<.065 && mirrorPass<.5){
+    vec3 throughSurface=surf;
     float sky=clamp(.58+.42*n.y,0.,1.);
     if(depth<40. && isPool<.5){
       float sunBand=sunPatch(P);
@@ -465,7 +466,11 @@ void main(){
     // Daylight passes through the thin edges of the fingers. Give
     // open palms a broader return from the bright surface window.
     float scatter=transmission*bounce*(.31+.53*air);
-    surf+=hand*scatter*(vec3(.52,.29,.245)*(.49+.51*front)+rim*(.166*sky+.187*fres));
+    // The fingers transmit more sunlight when backlit. Deeper down,
+    // the diffuse fill dominates as the surface light falls away.
+    float direct=1.-smoothstep(1.,14.,depth);
+    float backlight=1.-.57*direct*(1.-smoothstep(0.,.72,-nl));
+    surf+=hand*scatter*backlight*(vec3(.52,.29,.245)*(.49+.51*front)+rim*(.166*sky+.187*fres));
     surf+=foot*scatter*rim*(.13+.22*sky+.17*rolloff);
     // A broad reflection across wet rubber fades with depth. It rolls
     // off the curved shoulder and calf rather than tracing every seam.
@@ -474,6 +479,16 @@ void main(){
       (.17*sheen+.11*(1.-front)*(.49+.51*sky));
     surf*=1.-closeArm*(kit*(.26+.13*sky)+skin*.08)*(1.-deepFill);
     surf*=mix(vec3(1.),vec3(.918,.951,.97),hand*firstPerson*housing*(1.-deepFill));
+    // Skin and dark rubber have different highlight ranges. Keep the
+    // hue as the brightest channel rolls off, preserving fine wrinkles.
+    float rubber=kit*(1.-ink)*(1.-smoothstep(.21,.52,max(paint.r,max(paint.g,paint.b))));
+    float peak=max(surf.r,max(surf.g,surf.b));
+    float onset=mix(.32,.53,hand);
+    float excess=max(.0,peak-onset);
+    float compressed=onset+excess/(1.+excess*mix(2.37,2.02,hand));
+    surf*=mix(1.,compressed/max(onset,peak),(hand*direct+rubber*air*air*.68)*(1.-firstPerson));
+    // Fade in the water column's fill light over the lens housing.
+    surf=mix(throughSurface,surf,smoothstep(-.065,.14,-cameraPosition.y));
   }
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));

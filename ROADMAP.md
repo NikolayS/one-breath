@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · The view through the waterline
+
+At [0.61 s into a Dahab dive](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=0.61&pause=1&view=side), a brown strip of distant rock used to run through the diver’s hood. Compare the [old frame](screenshots/waterline-before.jpg) and the [same moment now](screenshots/waterline.jpg). The shore follows the moving waterline across the lens. Its full outline still appears in reflections. Underwater light now builds over the crossing, and the hands keep their colour as they catch the sun.
+
+The new [shoreline test](qa/browser/waterline.ts) isolates the rocks before the buoy or swimmer can hide them. It compares 16 Chase camera positions per site at Dahab and Dean’s Blue Hole. On High at Dahab, the old shader drew all 21,109 samples below the waterline. Across High portrait, Balanced landscape and Low portrait, the new shader let through none of 56,915 submerged samples and kept all 121,253 above water. The test excludes 2 mm on either side of the wave to allow for small ripples.
+
+Independent review of the entry put lighting at 8.5/10, up from 6. The next visible issues are the straight cut across the buoy as seen from below and the weak wake at the shoulders. All 75 Bun checks passed. The three pixel tests ran in muted headless Chromium.
+
 ## 24 December · The first splash
 
 The [Chase camera at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=10&system=AIDA&at=0.04&view=chase) used to hitch just before the lens reached the water. At all four sites below, the slowest frame landed at 0.30 s, when the first drops appeared. Hiding only the spray removed that delay. The game now draws the drops after the submerged effects, from scene setup onward. This keeps the full spray and the same number of draws.

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { randGen, vec, mesh, valueNoise } from './ocean.ts'
 import { dahabShore } from './reef-light.ts'
+import { domeOptics } from './wave-optics.ts'
 import { seaState } from './swell.ts'
 import { smooth } from './engine.ts'
 
@@ -142,7 +143,10 @@ export function littoral(world) {
   const mat = new T.ShaderMaterial({
     side:T.DoubleSide,
     defines:{ BAHAMAS:longIsland },
-    uniforms:{ t:sea.u.t,dusk:sea.u.dusk, exposure:{value:exposure} },
+    uniforms:{
+      t:sea.u.t,dusk:sea.u.dusk, exposure:{value:exposure},
+      lensPlane:sea.u.lensPlane, mirrorPass:sea.u.mirrorPass,
+    },
     vertexShader:`
       varying vec3 P,N;
       varying vec3 C;
@@ -152,7 +156,8 @@ export function littoral(world) {
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
       }`,
     fragmentShader:valueNoise+`
-      uniform float t,dusk,exposure;
+      uniform float t,dusk,exposure,mirrorPass;
+      ${domeOptics}
       #ifdef BAHAMAS
       uniform sampler2D coast;
       uniform float loaded;
@@ -161,6 +166,9 @@ export function littoral(world) {
       varying vec3 P,N;
       varying vec3 C;
       void main(){
+        // The distant shore belongs only on the air side of the lens.
+        // Its reflection still needs the full outline on the mirror pass.
+        if(mirrorPass<.5 && lensPlane.w<.5 && domeLine(normalize(P-cameraPosition))<0.)discard;
         float toe=noise(P.xz*1.71+P.y);
         float splash=exposure*(.062+.087*sin(1.7*t-.59*P.x+.29*P.z));
         float wet=1.-smoothstep(.016,.20,P.y-splash-.076*toe);
