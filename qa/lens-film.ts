@@ -12,11 +12,14 @@ import { lensFilm } from '../src/lens-film.ts'
 import { Sea, V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
 
-for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
+for (const target of [25, 50, 100]) for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
+  const pool = target !== 25
+  if (pool && optic === MASK) continue
   const kit = optic ? { optic, clip: 0x48e0e0 } : {}
   const world = cameraScene(2,kit)
-  const dive = world.dive = new Dive({site:sites[0], code:'CWT', target:25, perks:kit, system:'AIDA'})
-  const movie = timeline(demo('CWT',0,25,kit,'AIDA'))
+  const code = pool ? 'DYN' : 'CWT', site = sites[pool ? 4 : 0]
+  const dive = world.dive = new Dive({site, code, target, perks:kit, system:'AIDA'})
+  const movie = timeline(demo(code,site.id,target,kit,'AIDA'))
   const sea = Object.assign(Object.create(Sea.prototype), {mats:new Map(), u:{}})
   const actor = world.player = new Athlete(new Group(),sea,kit)
   const { suit, heldMask } = actor
@@ -52,7 +55,7 @@ for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
     }
     glass.restore()
     assert.equal(shell.geometry,original)
-    if (i%3 || pose.remove < .5) continue
+    if (pose.remove < .5) continue
     assert(heldMask.visible)
     intoMask.copy(shell.matrixWorld).invert().multiply(actor.root.matrixWorld)
     const points = skin(suit,hand)
@@ -69,8 +72,8 @@ for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
     max = Math.max(max,closest)
     frames++
   }
-  assert(lifts>8 && frames>18)
-  console.log('Optic',optic,'· skin to glass', (1000*min).toFixed(2),'to',(1000*max).toFixed(2),'mm')
+  assert(lifts>8 && frames>80)
+  console.log(code,target,'· optic',optic,'· skin to glass', (1000*min).toFixed(2),'to',(1000*max).toFixed(2),'mm')
   assert(min>0 && max<.009, 'Finger pierced or lost the lens')
   // A frontal camera must still see mirrored glass. Seeking before
   // removal should leave neither holes in the frame nor a second mask.

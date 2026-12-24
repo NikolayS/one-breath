@@ -237,11 +237,34 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
       float datum=cove?mix(269.,279.,smoothstep(.0,.23,u)*(1.-smoothstep(.74,1.,u)))
                      :mix(814.,837.,smoothstep(.04,.45,u)*(1.-smoothstep(.93,.955,u)));
       float y=datum-h;
+      // The near cypress is cut off by the top of the atlas. Carry
+      // foliage from the crown across the lawn behind that edge, in
+      // shore coordinates so the reflection and the view stay aligned.
+      if(cove&&u>.174&&u<.365&&y<22.&&y>-23.){
+        float dx=u*1774.-475.;
+        vec2 leaf=vec2(975.-.81*dx,18.+y+.061*dx);
+        vec3 canopy=texture2D(coast,vec2(leaf.x/1774.,1.-max(leaf.y,1.)/887.),-.37).rgb;
+        float opacity=(1.-smoothstep(.084,.186,canopy.b-canopy.r))*
+          (1.-smoothstep(125.,156.,abs(dx)))*smoothstep(1.,3.,leaf.y)*(1.-smoothstep(13.,22.,y));
+        c=mix(c,canopy,opacity);
+      }
       vec3 frontPhoto=texture2D(coast,vec2(u,1.-clamp(y,casa?617.:3.,casa?878.:330.)/887.)).rgb;
       float cover=smoothstep(.012,.022,u)*(1.-smoothstep(.97,.986,u));
       // Colour separation only near the silhouette, so the sunlit beach
       // and wet shadows in the caves keep their native contrast.
       float blue=smoothstep(.115,.22,frontPhoto.b-frontPhoto.r)*smoothstep(.032,.093,frontPhoto.b-frontPhoto.g);
+      // A dark speck below the outer bough is isolated in the blue
+      // channel. Let the sky show through the entire gap.
+      if(cove&&y>66.&&y<87.&&abs(u*1774.-355.)<12.)blue=1.;
+      // At phone resolution the thinner palm drops below a pixel and
+      // the sky key eats its trunk. Preserve a continuous shaded core.
+      if(cove&&y>53.&&y<111.&&abs(u*1774.-771.)<5.){
+        float core=u*1774.-770.-2.*smoothstep(64.,91.,y);
+        float trunk=(1.-smoothstep(.41,1.47,abs(core)))*
+          smoothstep(53.,68.,y)*(1.-smoothstep(94.,111.,y));
+        frontPhoto=mix(frontPhoto,vec3(.245,.199,.152)+.082*core,trunk);
+        blue*=1.-trunk;
+      }
       if(cove&&u>.89)blue=max(blue,smoothstep(.73,.845,frontPhoto.b)*smoothstep(.04,.1,frontPhoto.b-frontPhoto.r));
       cover*=1.-blue*smoothstep(4.,33.,h);
       cover*=smoothstep(.0,12.,y-(casa?615.:1.)+noise(vec2(u*437.,h*.28))*5.);

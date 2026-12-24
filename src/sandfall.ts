@@ -79,7 +79,10 @@ export function bahamas(world, material) {
     shadow(j,ob.matrix)
     boulders.setMatrixAt(i, ob.matrix)
   }
+  // The last visible ledge leaves the diver’s view during the duck dive.
+  // Keep the transition into the expensive chamber shader stable.
   boulders.renderOrder = 4
+  boulders.userData.keepDraw = true
   scene.add(boulders)
   boulders.userData.sceneryMargin = .02
 }
@@ -101,28 +104,36 @@ export function sandfalls({ scene, low, sea }) {
       if(cameraPosition.y>=0. || mirrorPass>.5 || depth>32.) discard;
       float age=1.-vUv.y;
       float x=(vUv.x-.5)*2.;
-      float travel=-P.y-t*.81;
-      float slow=.81+.18*sin(travel*.62+t*.4+P.z);
-      float plume=smoothstep(1.3,11.,-P.y);
-      vec2 uv=vec2(x*3.4+P.z*.4,travel*.76+P.x*.34);
-      float churn=noise(uv*.67+vec2(.2,t*.14))-.5;
-      // Only the finer suspended sediment billows. Heavier grains
-      // travel in narrow descending streams, especially at the lip.
-      float stream=noise(vec2(uv.x*5.3+churn*2.4+sin(P.y*.82+uv.x),travel*1.92));
-      uv+=vec2(churn,noise(uv.yx+t*.022)-.5)*(.27+plume*.87);
+      float d=-P.y;
+      float plume=smoothstep(4.,14.,d);
+      float phase=dot(normalize(P.xz),vec2(2.1,2.7));
+      float travel=d*(1.12-.011*d)-t*.85;
+      // Narrow strands slide over the shelf. Once the ledge drops
+      // away, eddies widen the streaks into overlapping clouds.
+      // Offset neighbouring flows in space. Multiplying elapsed time
+      // by azimuth would stretch them into stripes on a long ascent.
+      vec2 uv=vec2(x*4.2+phase,travel*1.51+phase);
+      float curl=noise(uv*.67+phase)-.5;
+      float roll=noise(uv.yx*.89+phase)-.5;
+      uv+=vec2(curl,roll)*(.41+1.04*plume);
       float w=noise(uv);
-      float f=noise(uv*2.8+vec2(.12,-t*.22));
-      float s=noise(uv*vec2(13.,4.)+f);
-      float grains=noise(uv*vec2(42.,12.)+s);
-      float val=.48*w+.26*f+.17*s+.09*grains;
-      float band=smoothstep(.17,.93,val+(.36-.56*abs(x+.36*churn))+.42*churn);
-      float a=(1.-smoothstep(.26,1.,abs(x)))*smoothstep(.0,.074,age)*(1.-smoothstep(.49,1.,age));
-      float drift=.32+.68*smoothstep(.25,.86,w+.7*(f-.5));
-      a*=drift*(.43+.38*stream+.31*grains)*(1.-.46*plume);
-      if(a<.001) discard;
-      vec3 lit=mix(vec3(.25,.41,.45),vec3(1.,.91,.72),val);
-      lit*= (1.04+.74*caustic(P))*(1.-.29*plume)*exp(.028*P.y)*(1.-.91*dusk);
-      gl_FragColor=vec4(fogMix(lit,P),a*band*slow*(1.-smoothstep(19.,32.,depth)));
+      float f=noise(uv*2.8+vec2(.12,-t*.13));
+      float stream=noise(vec2(uv.x*5.3+f+sin(d*.82+uv.x),travel*.67));
+      float s=noise(uv*vec2(13.,4.)+.33*f);
+      float grains=noise(vec2(uv.x*25.,travel*9.7)+s);
+      float val=.34*w+.26*f+.19*s+.21*grains;
+      float edge=abs(x+(.12+.35*plume)*curl);
+      float core=(1.-smoothstep(.16,.89,edge))*(1.-smoothstep(.77,.99,abs(x)));
+      float flow=smoothstep(.26,.73,val+.26*curl+.24*roll+.26*(stream-.5));
+      float a=core*smoothstep(.09,.29,age)*(1.-smoothstep(.56,.98,age));
+      a*=mix(.16+.84*stream,.16+.70*flow,plume)*(.20+.80*flow);
+      // Thin gaps in the flow open as the grains spread over the drop.
+      a*=1.-plume*smoothstep(.61,.84,age)*(.84-.84*smoothstep(.14,.69,w+.27*curl));
+      a*=1.-smoothstep(21.,32.,depth);
+      if(a<.002) discard;
+      vec3 lit=mix(vec3(.29,.42,.46),vec3(1.,.95,.83),.19*flow+.81*val);
+      lit*=(1.36+.54*caustic(P))*(1.-.28*plume)*exp(-.024*d)*(1.-.91*dusk);
+      gl_FragColor=vec4(fogMix(lit,P),a);
     }`,
   })
   // Separate tongues of sand spill over different parts of the rim.
@@ -130,7 +141,7 @@ export function sandfalls({ scene, low, sea }) {
     [-1.71, 1.72, 21],
     [-2.16, 2.2, 26],
     [-2.55, 1.39, 17],
-    [-0.83, 0.89, 11],
+    [-0.62, 1.51, 23],
     [0.25, 1.27, 19],
     [2.61, 0.88, 13],
   ]
@@ -147,13 +158,16 @@ export function sandfalls({ scene, low, sea }) {
           d = 0.62 + height * (v * 0.29 + 0.71 * v * v)
         for (let x = 0; x <= m; x++) {
           const u = x / m
-          const a = az + (u - 0.5) * width * (0.17 + 0.25 * v) + 0.067 * sin(d * 0.42 + az) + layer * 0.063
+          const a = az + (u - 0.5) * width * (0.095 + 0.38 * v * v) + 0.036 * sin(d * 0.35 + az) + layer * 0.053
+          // The falling grains leave the ledge and no longer trace the
+          // grooves in the wall behind them.
+          const shelf = mix(deansSection(a, d), rim(a), smooth((d - 5) / 6))
           const r =
-            deansSection(a, Math.min(d, 14)) - .09 - 1.17 * smooth((d - .65) / 3.1) -
-            .065 * d +
-            0.23 * cos(a * 28 + d * 0.39) +
+            shelf - .09 - 1.17 * smooth((d - .65) / 3.1) -
+            .084 * d - 1.5 * smooth((d - 6) / 9) +
+            0.16 * cos(a * 28 + d * 0.39) +
             0.45 * layer +
-            0.22 * sin(v * 17 + u * 8)
+            0.17 * sin(v * 17 + u * 8)
           positions.push(r * sin(a), -d, r * cos(a))
           uv.push(u, 1 - v)
           const i = base + x + y * (m + 1)
@@ -168,5 +182,7 @@ export function sandfalls({ scene, low, sea }) {
   geo.setIndex(indices)
   geo.computeVertexNormals()
   mat.forceSinglePass = true
-  mesh(scene, geo, mat)
+  // The six spills cover most of the rim, but the lens usually sees
+  // only one or two. The motion lives entirely in the fragment shader.
+  mesh(scene, geo, mat).userData.sceneryMargin = .02
 }

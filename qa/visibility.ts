@@ -270,6 +270,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   const full = new T.Vector4(0, 0, 390, 812)
   const viewport = full.clone()
   const prepared = []
+  const passes: string[] = []
   let interrupt = false
   world.renderer = {
     domElement: { width: 390, height: 812 },
@@ -282,6 +283,21 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
     setRenderTarget(target) { active = target },
     setClearColor() {},
     render(object, eye) {
+      if (object === scene && eye === camera) {
+        assert.equal(active, horizon.cols)
+        assert.equal(u.mirrorPass.value, 0)
+        passes.push('colour')
+      }
+      if (object === scene && eye === horizon.cam) {
+        assert.equal(active, horizon.mirror)
+        assert.equal(u.mirrorPass.value, 1)
+        passes.push('reflection')
+      }
+      if (object === horizon.scene) {
+        assert.equal(active, null)
+        assert.equal(u.mirrorPass.value, 0)
+        passes.push('composite')
+      }
       if (object === horizon.resolve) {
         resolves++
         assert.equal(active, null)
@@ -350,7 +366,9 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   const render = () => {
     assert(horizon.expose(world))
     const ceiling = world.sea.top.position.y
+    passes.length = 0
     horizon.render(world)
+    assert.deepEqual(passes, horizon.reflect ? ['colour','reflection','composite'] : ['colour','composite'])
     assert.equal(world.sea.top.position.y, ceiling, 'split shot moved the underwater ceiling')
   }
   // Left wrist raised above a submerged elbow, right wrist in the water.

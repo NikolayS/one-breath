@@ -1,8 +1,9 @@
 import * as T from 'three'
 import type { Joint } from './suit.ts'
 import type { Bifin } from './diver.ts'
-import { peelFrame, peelProgress, strapSlack } from './strap.ts'
-import { FLUID } from './eyewear.ts'
+import { peelFrame, peelProgress, strapFall, strapSlack } from './strap.ts'
+import { FLUID, MEMBRANE } from './eyewear.ts'
+import { responseNod } from './resurface.ts'
 
 interface Limb {
   side: number
@@ -123,6 +124,11 @@ function lowerBody(body, p) {
     const fin = legPower * p.unfurl * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 +
       p.surge * (.033 * sin(ph - .42) + .022 * sin(2 * ph - 1.52)) : (.308 + .04 * load) * sin(ph - .43) + .059 + .017 * sin(2 * ph - .95)
+    // As the blade loads, a practised swimmer keeps the knees closer
+    // to the centre line. Share the change between the thigh and shin
+    // so the feet keep their sweep and the blade keeps its pitch.
+    const extend = mono ? .108 * fin * (1 - p.drift) * (1 - p.learning) *
+      (.5 + .5*sin(ph + .5))**2 * (1 - (p.lane?.fold || 0)) : 0
     // The line pull travels down the body. Knees soften after the hips
     // and toes follow last, with slight independent drift on the coast.
     const trail = p.lineTrail
@@ -140,7 +146,7 @@ function lowerBody(body, p) {
       // Keep the blade loaded below the surface as the ribs rise.
       driftAngle - .046 * p.lengthen - .037 * (frog?.trail || 0) + (shod ? .05 * p.trim * p.flow : 0) +
       trail * (.032 + power * (.068 * sin(follow - 1.38) - .027 * s * sin(phi))) +
-      fin * travel * (1 + load * (mono ? 0.085 : 0.053)) +
+      fin * travel * (1 + load * (mono ? 0.085 : 0.053)) - .5 * extend +
       recovery * (0.59 + 0.26 * p.drift) + (frog ? frog.lift - .043 * frog.drive : 0) +
       0.056 +
       sink +
@@ -155,7 +161,7 @@ function lowerBody(body, p) {
         power * (.08 * sin(follow - 2.42) + .021 * cos(phi + .45) * s)) +
       fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) +
         p.surge * (.037 * sin(ph + .11) - .042 * cos(2 * ph + .89)) : .17 + .157 * sin(ph + .43) + .026 * sin(2 * ph - 1.1)) +
-      1.53 * recovery + (frog ? frog.heel : 0) +
+      1.53 * recovery + (frog ? frog.heel : 0) - extend +
       0.71 * floating * (1 - 0.74 * p.rest) +
       0.124 * tread * sin(paddle + 0.94) +
       hang * (.194 + .06 * sin(time * .93)) +
@@ -171,14 +177,14 @@ function lowerBody(body, p) {
     if (trimKick) {
       const phase = ph + .17*sin(time*1.73)
       const brake = .5+.5*sin(phase+.75)
-      hip += trimKick*(.155*sin(phase-.24)+.089*s+.054)
-      knee += trimKick*(.073+.24*brake+.061*s)
+      hip += trimKick*(.135*sin(phase-.24)+.065*s+.106)
+      knee += trimKick*(.063+.20*brake+.044*s)
     } else if (tow) {
       // A loaded scooter pulls from the hands. The legs trail in its
       // wake with small, delayed trim corrections, not a second kick.
       const lag=.97*time+.37*sin(.74*time)+1.21*s
-      hip += tow*(.058+.071*sin(lag)+.037*s)
-      knee += tow*(.112+.067*sin(lag-.62)+.038*s)
+      hip += tow*(.053+.061*sin(lag)-.017*s)
+      knee += tow*(.105+.067*sin(lag-.62)+.035*s)
     }
     if (p.duck && !mono && shod) {
       const split = p.duck.blend * pulse(p.duck.time, .57, 1.03, 1.14, 1.86)
@@ -264,11 +270,14 @@ function lowerBody(body, p) {
     // The boot axis and the foot axis differ by the pocket rake.
     let pitch =
       trail * (.102 * power * sin(follow - 3.28) + .042 * sin(time * 1.69 + s)) - (hip - knee) - .08 * kneeLag -
-      0.056 -
+      0.056 + .5 * extend -
       fin * (mono ? .226 : .155) * (1 + load * .14) * sin(ph - 1.97) +
       hang * .038 * sin(time * .93 - .78) - .074 * (frog?.trail || 0) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
-    if(tow) pitch+=tow*.047*sin(time*.97+1.21*s-1.34)
+    if (tow) pitch += tow*(.045*sin(time*.97+1.21*s-1.34) + .023*s)
+    // Let the blades follow the hips while the chest turns toward
+    // the athlete. The outer ankle responds slightly later.
+    const feather = tow * (.17 + .056 * sin(.83 * time - 1.27 - .55 * s))
     if (a && !a.static) pitch = mix(pitch, bare ? .99 : 1.54,
       flex(a.phase, a.start ? .2 : .54, .83) * (1 - flex(a.push, .12, .65)))
     const yaw = mono || bifins ? s*trimKick*(.122+.053*sin(ph-1.3)) : s * (0.03 + 0.95 * sweep + .92 * (frog?.toe || 0))
@@ -277,7 +286,7 @@ function lowerBody(body, p) {
       // independently of that angle while treading or loading the wall.
       pitch + pocketAngle - (shod ? 0 : 0.84 * recovery + 1.08 * (frog?.flex || 0) +
         0.58 * floating * (1 - p.rest) + .75 * (a?.load || 0)),
-      yaw + p.hipRoll,
+      yaw + p.hipRoll + feather,
       s * (mono ? 0 : 0.21 * sweep + .27 * (frog?.toe || 0)),
     )
     if (frog) {
@@ -286,10 +295,12 @@ function lowerBody(body, p) {
       // down. Roll around each shin instead, loading the inside edges
       // before the knees extend, then lengthen through the toes.
       const swim = (1 - pose) * (1 - entry) * (1 - (a?.load || 0)) * (1 - (a?.fold || 0))
-      const out = s * .74 * frog.toe
+      const out = s * .83 * frog.toe
       const across = V(0, sin(hip - knee), cos(hip - knee)).cross(shin).normalize()
       const aligned = frame(shin.clone().negate(), across)
-      aligned.multiply(around(Y, out)).multiply(around(X, 1.15 - 1.225 * frog.flex))
+      // The model's toes already make a 7.7° angle with the shin at
+      // full extension. Add 83° of flex while the inside edge is loaded.
+      aligned.multiply(around(Y, out)).multiply(around(X, 1.15 - 1.45 * frog.flex))
       ankle.slerp(aligned, swim)
       // Carry some of the outward rotation through the lower leg so
       // the ankle doesn't twist abruptly at the wetsuit cuff.
@@ -357,7 +368,8 @@ function upperBody(body, p) {
   const flutter = Number(p.style === 'bi') * (1 - p.rideBlend) * power * (1 - turn) * (1 - pose) * (1 - entry)
   const rock = pull ? p.shoulderRoll : .073 * sin(phi - .57) * flutter
   const draw = p.lineTrail * linePull(f) * power
-  const arch = .082 * draw - .046 * p.lengthen + (p.frog ? .108 * p.frog.pull - .13 * p.frog.lift + .052 * p.frog.release :
+  const arch = .082 * draw - .046 * p.lengthen + (p.frog ? (.108 + .063 * p.frog.span) * p.frog.pull -
+    .13 * p.frog.lift + .052 * p.frog.release :
     bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry +
     0.24 * turn + .16 * p.gather + .285 * (p.reverse?.curl || 0) + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
@@ -371,12 +383,12 @@ function upperBody(body, p) {
   // palm changes direction and the neck compensates to hold a sightline.
   const rockBack = p.balance * (.053 * sin(p.paddle - .65) + .036 * sin(time * .84))
   const lean = .037 * p.heave - .028 * p.balance * cos(p.paddle)
-  const escortRoll = p.safety && !p.scooter
-    ? (1-pose)*(.062+.078*sin(phi-.62)+.096*sin(p.paddle-.81)) : 0
+  const escortRoll = p.scooter ? p.tow * (.13*sin(time*.83-.6) + .048*cos(time*.55)) :
+    p.safety ? (1-pose)*(.062+.078*sin(phi-.62)+.096*sin(p.paddle-.81)) : 0
   const yaw =
     rock + rockBack + escortRoll + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
-  const curl = p.frog ? .17 * p.frog.lift - .063 * p.frog.trail : 0
+  const curl = p.frog ? .17 * p.frog.lift - .063 * p.frog.trail - .074 * p.frog.span * p.frog.pull : 0
   const skim = p.trim * p.flow * (1 - p.snorkel)
   // Carry the lift past the waist after the shoulders have started
   // their return. Keep the snorkel and stationary tread independent.
@@ -394,11 +406,13 @@ function upperBody(body, p) {
   // shoulder over the tag. No air is added to the simulated lungs.
   const tuck = p.contraction
   Spine.child(Hips, xyz(pitch(0.88, 0.423) * 0.78 - lift * 0.29 + .053 * trail - .065 * tuck, yaw * 0.25))
-  Spine1.child(Spine, xyz(pitch(1.46, 0.315) - lift * 0.65 + .048 * tuck, yaw * 0.7))
+  // These angles act over the entire length of each bone. Too large a
+  // phase gap cancels the shoulder motion and folds the lower back.
+  Spine1.child(Spine, xyz(pitch(1.12, .303) - lift * 0.65 + .048 * tuck, yaw * 0.7))
   Spine2.child(
     Spine1,
     xyz(
-      pitch(2.31, 0.122) - lift + .026 * tuck + (p.finish?.lean ?? 0),
+      pitch(1.51, .098) - lift + .026 * tuck + (p.finish?.lean ?? 0),
       yaw,
       -lean - .22 * p.shoulderRoll - support * (0.048 - 0.104 * p.breath) -
         .071 * p.supportLoad,
@@ -412,9 +426,7 @@ function upperBody(body, p) {
   const tagPitch = p.checkTag * mix(-.44, mono || p.style === 'bi' ? -.31 : -.21, reach * reach) - .09 * power * p.checkTag
   const look = sight - 0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank +
     .24 * (p.lane?.reach || 0) - .17 * (p.lane?.fold || 0) - (.59 + .13 * power) * p.lineSight
-  const nod =
-    -.043 * pulse(p.voice, .02, .21, .26, .5) + .128 * pulse(p.voice, .36, .64, .69, 1.07)
-    + .131 * pulse(p.acknowledge, .59, .87, .89, 1.27)
+  const nod = responseNod(p.voice) + .131 * pulse(p.acknowledge, .59, .87, .89, 1.27)
   const chin =
     nod + (p.finish?.nod ?? 0) + .351 * skim * cos(phi - .064) -
     1.178 * p.trim * (1 - p.snorkel) + .073 * p.snorkel + p.tuckHead +
@@ -557,7 +569,9 @@ function stroke(arm, p) {
       // Catch wide, then bend the elbows and sweep the forearms
       // underneath the ribs. The hands finish close to the outer hip.
       const press = pulse(f, .083, .215, .235, .357)
-      path.x -= s * (.064 * sin(pullAngle) + .204 * press)
+      const span = p.frog.span
+      path.x -= s * ((.064 - (span < 0 ? .045 : .078) * span) * sin(pullAngle) + .204 * press)
+      path.y -= .047 * Math.max(0, span) * press
       path.z += .112 * press - .022 * flex(f, .26, .33)
     }
     path.lerp(high, Math.max(1 - (p.frog ? flex(f, .017, .086) : flex(f, 0.034, 0.106)), recover))
@@ -609,7 +623,7 @@ function stroke(arm, p) {
   if (mono) {
     // The shoulders slide under the streamlined hands. Keep the
     // knuckles quiet as the rib cage starts each new undulation.
-    hand.z -= .045 * p.wave * stretch * sin(p.trunkPhase - .62) * (1 - p.drift)
+    hand.z -= .039 * p.wave * stretch * sin(p.trunkPhase - 2) * (1 - p.drift)
   }
   if (p.freefall) {
     const rest = p.freefall
@@ -665,17 +679,22 @@ function stroke(arm, p) {
   // arm. Lead with an open hand instead of mirroring the racer's kick.
   if (p.safety) {
     const seek = .5 + .5 * sin(p.paddle - .37)
-    if (s > 0) hand.set(.29 + .079 * scull, .21 + .07 * seek, .44 - .06 * scull)
-    else {
+    if (s > 0) {
+      // Keep a bent elbow when following the athlete. Open the hand
+      // toward the approaching shoulder as both heads rise to the float.
+      const ready = (1 - pose) * (1 - p.watch)
+      hand.set(.29 + .079 * scull - (.139 + .043 * scull) * ready, .21 + .07 * seek - .013 * ready,
+        .44 - .06 * scull - .165 * ready)
+    } else {
       // Scull with the outboard arm while keeping the inside hand
       // available. The wrist leads a shallow oval ahead of the shoulder.
       const sweep = (1-pose)*(1-p.watch)
       hand.set(-.245-.034*seek-sweep*(.103+.087*sin(p.paddle)),
-        -.04+.018*scull+sweep*(.163+.078*cos(p.paddle)),
+        -.04+.018*scull+sweep*(.119+.078*cos(p.paddle)),
         .14+.065*seek+sweep*(.142-.059*sin(2*p.paddle+.47)))
     }
     stretch = 0
-    open = .43 + .23 * seek
+    open = .43 + .23 * seek + .22 * (1 - pose) * (1 - p.watch)
   }
   const settle = smooth((remove - 1.14) / 0.77)
   const restingHand =
@@ -686,6 +705,12 @@ function stroke(arm, p) {
           0.185 + 0.171 * smooth((remove - 0.81) / 0.43) - 0.084 * settle,
         )
       : V(s * (0.372 + 0.057 * scull), 0.263 + 0.031 * sin(time * 1.72), 0.286 + 0.055 * scull)
+  if (pool && s < 0 && remove > 0) {
+    // Keep the goggles beside the shoulder while the other hand signals.
+    // Dropping straight to a sculling pose made the wrist dive underwater.
+    restingHand.lerp(V(-.31 + .025 * scull, .52 - .094 * settle,
+      .38 - .066 * settle), flex(remove, .33, .83))
+  }
   if (p.balance && (p.safety || s > 0)) {
     // The free hand traces a flattened figure eight. Feather the palm
     // before it reverses so the fingers do not paddle straight backwards.
@@ -788,9 +813,15 @@ function stroke(arm, p) {
 // and the lip of the frame as the mask moves from the face to the hand.
 const lensEdge = V(-.049, .779, .190)
 const goggleEdge = V(-.043, .767, .194)
-const carryFrame = frame(V(.3, .954, 0).normalize(), V(-.06, 0, -1)).invert()
+// The membrane frame protrudes further at the temple. Leave room
+// for the pad of the index finger as the hand rolls off the hood.
+const membraneEdge = V(-.043, .767, .196)
+const carryFrame = frame(V(.3, .954, 0).normalize(), V(-.39, 0, -.935)).invert()
+function browEdge(optic: number) {
+  return optic === MEMBRANE ? membraneEdge : optic ? goggleEdge : lensEdge
+}
 function maskContact(body) {
-  return (body.kit.optic ? goggleEdge : lensEdge).clone().sub(body.suit.bones.Head.start)
+  return browEdge(body.kit.optic).clone().sub(body.suit.bones.Head.start)
 }
 
 // Curl over the brow and oppose the thumb against the outside, below
@@ -808,12 +839,17 @@ function frameGrip(body, remove: number) {
     joint.child(parent, bend.multiply(joint.q))
   }
   aim(index[1], index[0], V(.91,.15,-.36).applyQuaternion(basis))
-  aim(index[2], index[1], V(.48,-.24,-.84).applyQuaternion(basis))
-  const pad = body.kit.optic ? V(-.021,.728,body.kit.optic === FLUID ? .190 : .185) : V(-.026,.722,.188)
-  pad.sub(body.kit.optic ? goggleEdge : lensEdge).applyQuaternion(basis).add(index[1].pos)
+  aim(index[2], index[1], V(.25,-.365,-.9).applyQuaternion(basis))
+  const pad = body.kit.optic ? V(-.021,.728,body.kit.optic === FLUID ? .192 : .187) : V(-.026,.722,.189)
+  pad.sub(browEdge(body.kit.optic)).applyQuaternion(basis).add(index[1].pos)
   const pole = V(0,-.59,1).applyQuaternion(basis)
-  const reach = pad.clone().sub(thumb[0].pos).normalize()
-  aim(thumb[0], arm.lo, reach.addScaledVector(pole,.62))
+  // Let the base of the thumb oppose the fingers before flexing
+  // the tip. Share the available curl between both knuckles.
+  const reach = pad.clone().sub(thumb[0].pos)
+  const bend = clamp((reach.length() - thumb[1].length) / (thumb[0].length + thumb[2].length), 0, 1)
+  reach.normalize()
+  const oppose = pole.clone().addScaledVector(reach, -pole.dot(reach)).normalize()
+  aim(thumb[0], arm.lo, reach.multiplyScalar(bend).addScaledVector(oppose, sqrt(1-bend*bend)))
   const axis = pad.clone().sub(thumb[0].to)
   const a = thumb[1].length, b = thumb[2].length
   const distance = clamp(axis.length(),a-b+.001,a+b-.0001)
@@ -877,7 +913,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const pinch = clipGrip || (s === p.pinchSide ? eq * (1 - clearMask) * (s < 0 ? 1 - reach : 1) : 0)
   const ok = s > 0 ? signal : 0
   const lift = peelProgress(remove)
-  const doff = s < 0 ? pulse(remove, 0, 0.435, 0.84, 1.18) : 0
+  const doff = s < 0 ? pulse(remove, 0, .435, .84, pool ? 1.28 : 1.18) : 0
   const tag = s < 0 ? reach : 0
   const deck = p.lane?.side === s ? p.lane.brace : 0
   const rim = deck ? flex(deck, .48, 1) * (1 - flex(p.lane.climb, 0, .38)) : 0
@@ -1242,7 +1278,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const edge = body.facegear.position
     target.lerp(Head.point(V(-.104 + edge.x - .037 * lift, .65 + edge.y, .23 + edge.z - .027 * lift)), doff)
     if (correction) target.add(correction)
-    target.z += 0.092 * sin(PI * doff)
+    target.z += (pool && remove > .84 ? .016 : .092) * sin(PI * doff)
   }
   if (ok > 0) {
     // Bring the circle forward of the shoulder, clear of the cheek.
@@ -1262,11 +1298,19 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Keep the lowered arm and the signalling hand on the pool side.
     const { outward, distance } = p.lane
     const near = 1 - flex(p.drift, 0, .36)
-    const intrusion = target.dot(outward) + .221 - distance
+    // Above the deck the wrist can reach over the gutter. Keeping the
+    // underwater clearance here breaks the grip on the far-wall lift.
+    const intrusion = target.dot(outward) + .221 - distance - .24 * doff
     target.addScaledVector(outward, -near * .037 * Math.log1p(Math.exp(intrusion / .037)))
     const wall = near * (1 - flex(distance, .38, .86))
-    target.z += wall * .045 * sin(PI * doff)
+    if (remove < .84) target.z += wall * .045 * sin(PI * doff)
     pole.lerp(V(s * .58, -1, .07), wall)
+    // The hand can pass above the lip but the lower elbow must stay
+    // in the lane. Lead it away from the wall as the wrist lifts.
+    if (doff && p.lane.side === s) {
+      const clear = .16 + .66 * lift + .31 * flex(remove, .88, 1.12)
+      pole.addScaledVector(outward, -clear * wall * doff)
+    }
   }
   if (deck) {
     target.lerp(p.lane.wrist, deck)
@@ -1382,7 +1426,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (doff > 0) {
     // The fingers trace the rim while the elbow opens. Let the wrist
     // straighten as the seal clears the nose and the mask moves away.
-    point.lerp(V(.62, .71, -.39), (.735 - .365 * lift) * doff)
+    const alongRim = V(.62, .71, -.39)
+    if (p.lane?.shoulderTurn) alongRim.applyAxisAngle(Y, p.lane.shoulderTurn)
+    point.lerp(alongRim, (.735 - .365 * lift) * doff)
   }
   if (ok > 0) {
     // Settle the wrist behind the raised palm. The fingers reach the
@@ -1420,8 +1466,10 @@ function arms(body, arm, p, correction = null, pass = 0) {
   twist = mix(twist, -s * 2.93, pinch)
   // Oppose the thumb below the lens. The support hand rolls inward to
   // trap the rim between the index and thumb, then keeps that grip.
-  twist = mix(twist, .92, doff) + .54 * carrying
-  if (ok) twist -= (.097+.045*sin(time*3.8)) * ok
+  twist = mix(twist, .92 + (p.lane?.shoulderTurn || 0), doff) + .54 * carrying
+  // Open the circle towards the officials along the deck even when
+  // the wall is on the signalling side of the body.
+  if (ok) twist += ((p.lane?.shoulderTurn || 0) - .097 - .045 * sin(time * 3.8)) * ok
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
   if (leadHand) twist = mix(twist, -.85, leadHand * (1 - flex(pose, .72, 1)))
   if (p.scooter) twist = 0
@@ -1512,7 +1560,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const bar = stone ? 0 : bearing
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
     1 - flex(p.handle.load, .965, 1)) : 0
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time, s < 0 ? remove : 0)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
@@ -1529,13 +1577,17 @@ function arms(body, arm, p, correction = null, pass = 0) {
     if (correction) offset.add(correction)
     arms(body, arm, p, offset, pass + 1)
   }
-  if (doff > 0 && pass < 3) {
-    const fix = smooth((remove - 0.19) / 0.215) * (1 - smooth((remove - 0.86) / 0.26))
+  if (doff > 0 && pass < (p.lane?.side === s ? 4 : 3)) {
+    const fix = smooth((remove - 0.19) / 0.215) * (pool ? doff : 1 - smooth((remove - 0.86) / .26))
     if (fix > 0) {
       const edge = maskContact(body).applyQuaternion(body.facegear.quaternion).add(body.facegear.position)
       edge.applyQuaternion(body.head.quaternion).add(body.head.position)
-      const offset = edge.sub(arm.fingers[1][1].pos).multiplyScalar(pass < 2 ? fix : fix * lift)
-      if (correction) offset.add(correction)
+      const offset = edge.sub(arm.fingers[1][1].pos)
+      offset.multiplyScalar(pool || pass < 2 ? fix : fix * lift)
+      // Decay the accumulated correction as well. Otherwise three
+      // contact passes can hold the goggles in place until the last
+      // few frames of the downward sweep from the pool wall.
+      if (correction) offset.addScaledVector(correction, pool ? doff : 1)
       arms(body, arm, p, offset, pass + 1)
     }
   }
@@ -1573,7 +1625,7 @@ const pinchShape = [
 // Joint angles around the 42 mm rubber grip. The shorter outer
 // digits have less purchase on the far side of the bar.
 const barBend = [[.58, 1.60, .53], [.67, 1.24, 2.11], [.84, 1.21, 2.33], [.626, 1.24, 1.91], [.38, .8, 1.14]]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -1582,6 +1634,11 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
     const signal = ok ? flex(ok, i < 2 ? .076 : .03 * i, i < 2 ? .68 : 1) : 0
     const thumb = i === 0,
       index = i === 1
+    // The last two fingers close after the middle finger. Let them
+    // soften again, in sequence, when the mask returns to the water.
+    const outer = i - 2
+    const carrying = remove > .28 && outer >= 0 ? flex(remove, .3 + .04*outer, .54 + .072*outer) : 0
+    const ease = carrying && outer > 0 ? flex(remove, 1.32 + .11*outer, 1.83 + .12*outer) : 0
     let parent = arm.lo
     for (let k = 0; k < 3; k++) {
       const bone = chain[k]
@@ -1610,6 +1667,12 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         const relax = -.074 + .011*u + (.099 + .017*u + settle)*k
         const spread = (.166-.222*u) * (1-.085*k) + settle*.34
         desired.lerp(V(spread,cos(relax),-s*sin(relax)),flex(signal,.016*k,.88+.06*k))
+      }
+      if (carrying) {
+        const close = [.61,1.58,2.14][k] + [.144,.146,.133][k]*outer -
+          ease * outer * [.068,.128,.149][k]
+        const offset = [.025,.097,.041][outer] - .034 * ease * outer
+        desired.lerp(V(offset, cos(close), sin(close)), carrying)
       }
       // The buoy is a curved support. Settle the long middle digits over
       // its crown and let the little finger rest on the near shoulder.
@@ -1780,7 +1843,7 @@ export function articulate(body, params) {
     const powered = legs * (1 - p.freefall)
     p.armStroke = powered * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .06, .50, 1.36, 1.55))
     const effort = legs * (1 - .18 * p.freefall) * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .05, .49, .54, .91))
-    p.frog = frogPose(parked ? 0 : p.f, effort, pivotTime, p.kick)
+    p.frog = frogPose(parked ? 0 : p.f, effort, pivotTime, p.kick, params.noFinsSpan)
   }
   // Pull the thighs in before the heels. Resist the blade's inertia
   // until the legs unfold, even when Kick was pressed on the plate.
@@ -1817,11 +1880,10 @@ export function articulate(body, params) {
   const slack = strapSlack(remove)
   body.facegear.visible = mask
   body.suit.uniforms.masked.value = mask ? 1 - lift : 0
-  if (lift || body.facegear.position.y) {
-    const frame = peelFrame(lift, !!body.kit.optic)
+  const frame = lift || body.facegear.position.y ? peelFrame(lift, !!body.kit.optic) : null
+  if (frame) {
     body.facegear.position.set(frame.x,frame.y,frame.z)
     body.facegear.rotation.y = frame.yaw
-    body.moveStrap?.(lift, params.torch, slack, frame)
   }
   for (const arm of body.arms) arms(body, arm, p)
   if (body.heldMask) {
@@ -1829,7 +1891,7 @@ export function articulate(body, params) {
     held.visible = !mask && remove >= 0.86
     if (held.visible) {
       const arm = body.arms[0],
-        release = smooth((remove - .86) / .262)
+        release = smooth((remove - .86) / .407)
       // Once the rubber clears the hood, carry the frame in palm
       // space. A separate swing used to drive it through the fingers.
       const swing = arm.end.quaternion.clone().multiply(carryFrame)
@@ -1839,6 +1901,8 @@ export function articulate(body, params) {
       held.position.copy(gripPoint).sub(maskContact(body).applyQuaternion(held.quaternion))
     }
     if (remove > .25) frameGrip(body, remove)
+    if (frame) body.moveStrap(lift, params.torch, slack, frame,
+      strapFall(remove, body.root.quaternion, held.quaternion))
   }
   body.suit.upload()
 }

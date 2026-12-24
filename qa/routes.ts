@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { GameHistory, route, address, shopAddress } from '../src/routes.ts'
+import { cameraName, replayCamera } from '../src/replay-camera.ts'
 import { sites } from '../src/world.ts'
 import { communities } from '../src/communities.ts'
 import { slots } from '../src/equipment.ts'
@@ -57,7 +58,8 @@ for (const site of [0, 4]) {
 }
 for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']) {
   const option = { site: 0, code, target: 90, system: 'AIDA' }
-  const first = { ...option, firstPerson: true }
+  const first = { ...option, camera: 'first' }
+  assert(address('ascent', first).endsWith('&view=first'))
   assert.deepEqual(route(address('ascent', first), 2, sites), { page: 'ascent', option: first })
   for (const cueAt of [0, 52, 58.25, 168.22]) {
     const glance = { ...first, cueAt }
@@ -77,6 +79,33 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'VWT']) {
   const hold = { ...option, site: 1, hold: 10 }
   assert.deepEqual(route(address('ascent', hold), 2, sites), { page: 'ascent', option: hold })
 }
+for (const code of ['DYN', 'DYNB', 'DNF', 'STA']) {
+  for (const system of ['AIDA', 'CMAS']) {
+    const target = code === 'STA' ? 90 : 100
+    const dive = { site: 4, code, target, system }
+    for (const option of [dive, { ...dive, camera: 'first', cueAt: 87.9, paused: true }])
+      assert.deepEqual(route(address('finish', option), 2, sites), { page: 'finish', option })
+  }
+}
+for (const camera of ['first','side','chase','broadcast','orbit','fin','fin-orbit'] as const) {
+  const { view, orbit, fin } = replayCamera(camera)
+  assert.equal(cameraName(view, orbit, fin), camera)
+  for (const [page, site, code, target] of [['ascent',1,'CWT',80], ['finish',4,'DYN',100]] as const) {
+    const option = { site, code, target, system: 'AIDA', camera, cueAt: 6.58, paused: true }
+    assert.deepEqual(route(address(page, option), 2, sites), { page, option })
+    for (const graph of ['speed', '10s']) {
+      const chart = { ...option, graph }
+      assert.deepEqual(route(address(page, chart), 2, sites), { page, option: chart })
+    }
+  }
+}
+assert.equal(route('#ascent?site=1&code=FIM&target=40&view=fin', 2, sites), null)
+assert.equal(route('#ascent?site=1&code=FIM&target=40&graph=weight', 2, sites), null)
+assert.equal(route('#finish?site=4&code=STA&target=90&graph=speed', 2, sites), null)
+assert.equal(route('#finish?site=4&code=DYNB&target=100&view=fin-orbit', 2, sites), null)
+for (const extra of ['&early=15', '&delay=1', '&hold=5', '&pause=1', '&at=-7', '&view=unknown'])
+  assert.equal(route('#finish?site=4&code=DYN&target=50' + extra, 2, sites), null)
+assert.equal(route('#finish?site=0&code=CWT&target=40', 2, sites), null)
 for (const page of ['setup', 'ascent']) {
   const url = '#' + page + '?site=9&code=CWT&system=CMAS&target='
   const active = route(url + 40, 0, sites)

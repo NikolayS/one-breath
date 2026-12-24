@@ -39,6 +39,48 @@ for (const id of [1, 2, 31]) for (const aspect of [.48, 1.87]) {
   }
 }
 
+// Chase used to leave the water again between 0.90 and 1.61 s. At
+// Dahab the diver disappeared behind the reflection for the second dip.
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
+  const w = cameraScene(1)
+  for (const id of [0, 1, 2, 31]) {
+    const playback = timeline(demo(code, id, 10))
+    for (const aspect of [334 / 564, 16 / 9]) {
+      const d = w.dive = new Dive({ code, target: 10, site: sites[id] })
+      w.camera.aspect = aspect
+      w.host.clientWidth = w.w = aspect * w.h
+      w.camera.updateProjectionMatrix()
+      const label = [code, id, aspect].join(' ')
+      const height = (time: number) => {
+        playback.sample(d, time)
+        w.time = time - playback.start
+        w.render(0)
+        const p = w.camera.position
+        return p.y - displacement(d.site, p.x, p.z, w.time)
+      }
+      let last = height(.5), crossings = 0, atOne = 0
+      assert(last > 0, label)
+      for (let frame = 31; frame <= 150; frame++) {
+        const level = height(frame / 60)
+        if (level * last < 0) crossings++
+        if (frame === 60) atOne = level
+        if (frame >= 40) {
+          assert(level < -.08, label + ' chase resurfaced at ' + frame)
+          w.camera.updateMatrixWorld()
+          const face = w.player.head.getWorldPosition(V()).project(w.camera)
+          assert(Math.abs(face.z) < 1 && Math.max(Math.abs(face.x), Math.abs(face.y)) < .8,
+            label + ' head left chase frame at ' + frame)
+        }
+        assert(Math.abs(level - last) < .024, label + ' lens jumped at ' + frame)
+        last = level
+      }
+      assert.equal(crossings, 1, label)
+      assert(Math.abs(atOne - height(1)) < 1e-6, label + ' differed on rewind')
+    }
+  }
+}
+console.log('Chase camera crossed once in 32 entries and matched on rewind')
+
 // The second wake follows the foot pockets. Seeking through the same
 // time in either direction should restore its position and brightness.
 for (const low of [true, false]) {
@@ -57,6 +99,21 @@ for (const low of [true, false]) {
     draw(d)
     return [film.visible, ...film.position.toArray(), ...film.material.uniforms.immersion.value.toArray()]
   }
+  // The entry film is submitted before immersion so the first visible
+  // wave does not coincide with the first draw. It must stay transparent
+  // from above, then build smoothly as the eye goes under.
+  w.camera.position.y = .15
+  seek(.22)
+  const strength = () => film.material.uniforms.immersion.value.x
+  assert(film.visible && strength() === 0)
+  seek(.6)
+  assert.equal(strength(), 0)
+  w.camera.position.y = -.0215
+  seek(.6)
+  assert(Math.abs(strength() - .5) < .001)
+  w.camera.position.y = -1
+  seek(.6)
+  assert.equal(strength(), 1)
   const lift = seek(1.15)
   assert(film.visible && film.position.z < -.97)
   assert.equal(cloud.material.uniforms.kind.value, 3)

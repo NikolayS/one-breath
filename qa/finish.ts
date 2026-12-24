@@ -5,7 +5,7 @@ import { strokePose, Athlete } from '../src/diver.ts'
 import { demo, timeline } from '../src/film.ts'
 import { V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
-import { resurface } from '../src/resurface.ts'
+import { resurface, responseNod } from '../src/resurface.ts'
 import { finishLoad, breathingRate, recoveryPhase } from '../src/vitals.ts'
 import { cameraScene } from './camera-scene.ts'
 
@@ -17,6 +17,22 @@ assert(hardPose.chest > easyPose.chest + .27)
 assert(hardPose.breathing > easyPose.breathing + .2)
 for (const finish of [easy, hard]) {
   const load = finishLoad(finish)
+  for (const pool of [true, false]) {
+    // A long wait at the buoy should allow a glance, a quick signal
+    // should interrupt it, and looking ahead in a replay mustn't change it.
+    const mask = 1.1, midLook = mask + 2.32 + .43 * load
+    const glance = (at: number, hand = Infinity) => resurface({ ...finish, pool }, at, mask, hand, 0)
+    assert(glance(midLook).eyes * (pool ? 1 : -1) > .19)
+    assert(Math.abs(glance(midLook + .43).eyes) < .05)
+    assert.deepEqual(glance(midLook, midLook + .4), glance(midLook))
+    assert(glance(midLook + .23, midLook).eyes > .3)
+    assert.deepEqual(glance(midLook, midLook), glance(midLook))
+    const second = mask + 7.1 + .37 * load
+    assert(glance(second).eyes * (pool ? 1 : -1) > .11)
+    assert.equal(glance(second, midLook).eyes, 0)
+    // An unseen face (mask never removed) has no recovery glance.
+    assert.equal(resurface({ ...finish, pool }, second, Infinity, Infinity, 0).eyes, 0)
+  }
   // Check a hurried signal, the usual timing and a long wait for
   // the judge. A late blink should never freeze on the last frame.
   for (const handOnly of [true, false]) for (const delay of [.9, 1.4, 6.1, 10]) {
@@ -33,6 +49,20 @@ for (const finish of [easy, hard]) {
       last = blink
     }
     assert(peak > .99 && last === 0, 'eyes should reopen after the acknowledgement')
+    for (const pool of [false, true]) {
+      const reply = (age: number) => resurface({ ...finish, pool }, answer + age,
+        handOnly ? Infinity : 1.02, hand, handOnly ? 0 : age, handOnly)
+      if (!handOnly) {
+        assert(responseNod(.21) < 0 && reply(.21).eyeDrop > 0)
+        assert(responseNod(.65) > 0 && reply(.65).eyeDrop < -.3)
+      }
+      const side = pool ? 1 : -1
+      assert(Math.abs(reply(.72).glance) < .005, 'turned before finishing the signal')
+      const lead = reply(1.06), follow = reply(1.31)
+      assert(lead.eyes * side > .3 && Math.abs(lead.glance) < .02, 'eyes should turn first')
+      assert(follow.glance * side > .045 && follow.blink === 0, 'head should follow the glance')
+      assert.deepEqual(reply(1.06), lead)
+    }
   }
   for (let frame = 0; frame <= 20 * 30; frame++) {
     const t = frame / 30

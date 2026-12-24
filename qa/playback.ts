@@ -9,6 +9,41 @@ import { sites } from '../src/world.ts'
 import { readFileSync } from 'node:fs'
 
 import { shoreViews } from '../src/horizon.ts'
+import { speedCurve } from '../src/speed-curve.ts'
+
+const reversing = speedCurve([[0, 0, 100], [2000, 0, -100]], -1, 3)
+assert.equal(reversing.peak, 1)
+assert.equal(reversing.path, 'M250.00 0.0 500.00 100.0 750.00 0.0')
+assert.equal(reversing.speedAt(1), 0)
+assert.equal(reversing.speedAt(1.5), .5)
+assert.equal(reversing.speedAt(-.1), undefined)
+assert.equal(reversing.speedAt(2.2), undefined)
+const lane = speedCurve([[0, 0, 252], [2000, 0, 82], [6000, 0, 95],
+  [9900, 0, 101], [15000, 0, 131], [21000, 0, 90]], -3, 22)
+const lens = lane.windowAt(8)
+assert.deepEqual([lens.from, lens.to], [3, 13])
+assert.equal(lens.top, lane.speedAt(13))
+assert.equal(lane.windowAt(0).from, -3)
+assert.equal(lane.windowAt(21).to, 22)
+assert.equal(lane.windowAt(21).top, 1.31)
+assert.equal(lane.peak, 2.52)
+assert.equal(speedCurve([[0, 0, 0], [1000, 0, 0]], 0, 1), undefined)
+assert.equal(speedCurve([[1000, 0, 1], [500, 0, 1]], 0, 1), undefined)
+assert.equal(speedCurve([[0, 0, 1], [500, 0]], 0, 1), undefined)
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM', 'DNF', 'DYN']) {
+  const site = events[code].pool ? 4 : 2, target = site === 4 ? 100 : 25
+  const log = demo(code, site, target)
+  const { start, end, finish, sample } = timeline(log)
+  const diver = new Dive({ code, site: sites[site], target })
+  const curve = speedCurve(log.film, start, end)
+  assert.equal(curve.x(start), 0)
+  assert.equal(curve.x(end), 1000)
+  for (let at = finish - .01; at >= 0; at -= .13) {
+    sample(diver, at)
+    assert(Math.abs(curve.speedAt(at) - Math.abs(diver.v)) < .0001)
+  }
+}
+
 const sum = values => values.reduce((a,b) => a + b, 0)
 for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
   const log = { ...demo(code, 9, 20, {}, 'AIDA'), card: 'white', assist: false }
@@ -190,6 +225,17 @@ assert.equal(auto.scale, 0.6)
 run(60, 90)
 assert.equal(auto.scale, 1)
 assert.equal(balanced.scale, 1)
+const frozen = new FrameBudget(null, { quality: 'Auto' })
+frozen.tag = { textContent: '60 FPS' } as HTMLSpanElement
+frozen.suspend()
+frozen.measuring = false
+for (let i = 0; i < 30; i++) frozen.sample(200 * i)
+assert.equal(frozen.tag.textContent, '')
+assert.equal(frozen.scale, 1)
+assert.equal(frozen.clock.last, null)
+frozen.measuring = true
+for (let i = 0; i <= 60; i++) frozen.sample(6000 + i * 1000 / 60)
+assert.equal(frozen.tag.textContent, '60 FPS')
 console.log(
   'Playback and timing checks passed across',
   frames,

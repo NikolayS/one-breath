@@ -7,7 +7,7 @@ import { V } from '../src/ocean.ts'
 import { ascentDemo, demo, timeline } from '../src/film.ts'
 import { Dive, events, smooth } from '../src/engine.ts'
 import { strokePose } from '../src/diver.ts'
-import { FLUID } from '../src/eyewear.ts'
+import { FLUID, SWIM } from '../src/eyewear.ts'
 import { sites } from '../src/world.ts'
 
 const scene = cameraScene(2)
@@ -199,11 +199,12 @@ console.log('Relaxed gaze, portrait framing, deliberate glance, plate and seek v
 for (const system of ['AIDA', 'CMAS']) {
   for (const [code, target, queued] of [
     ['CWT', 10], ['FIM', 25], ['DYN', 50], ['DYN', 100], ['STA', 50],
-    ['CWT', 25, true], ['FIM', 25, true],
+    ['CWT', 25, true], ['FIM', 25, true], ['DYN', 50, true], ['DYN', 100, true],
   ] as const) {
     if (queued && system !== 'AIDA') continue
     const site = sites[events[code].pool ? 4 : 0]
-    const perks = code === 'FIM' ? { optic: FLUID, clip: 0x34afff } : {}
+    const perks = events[code].pool ? { optic: SWIM, clip: 0x48e0e0 } :
+      code === 'FIM' ? { optic: FLUID, clip: 0x34afff } : {}
     const movie = timeline(demo(code, site.id, target, perks, system))
     const rig = cameraScene(2, perks)
     const d = rig.dive = new Dive({ site, code, target, perks, system })
@@ -259,6 +260,75 @@ for (const system of ['AIDA', 'CMAS']) {
   }
 }
 console.log('First-person protocol · mask lift, OK framing, continuity and manual switching')
+
+// At the far end the goggle hand is also the bracing hand. Track the
+// rendered frame across the transfer from the face to the fingertips.
+for (const [width, height] of [[390, 764], [1280, 720]]) {
+  for (const [code, target] of [
+    ['DYN', 50], ['DYN', 100], ['DYNB', 100], ['DNF', 50], ['DNF', 25], ['STA', 45],
+  ] as const) {
+    const log = ascentDemo({ site: 4, code, target, system: 'AIDA' })
+    assert(log.finishPreview && !log.ascentPreview)
+    const rig = cameraScene(2, log.kit)
+    const { camera, player } = rig
+    const d = rig.dive = new Dive({ site: sites[4], code, target, perks: log.kit, system: 'AIDA' })
+    const movie = timeline(log), label = code + ' ' + target + ' at ' + width
+    rig.w = rig.host.clientWidth = width
+    rig.h = rig.host.clientHeight = height
+    camera.aspect = width / height
+    camera.updateProjectionMatrix()
+    const sample = (i: number) => {
+      const t = movie.finish + i / 60
+      movie.sample(d, t)
+      rig.time = t - movie.start
+      rig.render(0)
+      camera.updateMatrixWorld()
+    }
+    let previous = null, count = 0
+    const bridge = () => player.heldMask.localToWorld(V(0, .736, .17).sub(player.suit.bones.Head.start))
+    const atLift = new Quaternion()
+    for (let i = 160; i <= 221; i++) {
+      sample(i)
+      const { remove } = strokePose(d, 0, rig.time)
+      if (i === 180) atLift.copy(camera.quaternion)
+      if (remove < .53) continue
+      assert(player.heldMask.visible, label)
+      const center = bridge()
+      if (previous) assert(previous.distanceTo(center) < .03, label + ' goggle jump at ' + i)
+      previous = center
+      const grip = player.root.localToWorld(player.arms[0].fingers[1][1].pos.clone())
+      const elbow = player.root.localToWorld(player.arms[0].mid.pos.clone())
+      assert(25 - Math.abs(elbow.z) > .06, label + ' elbow crossed gutter at ' + i)
+      if (remove < .86) {
+        const rim = player.heldMask.localToWorld(V(-.043, .767, .194).sub(player.suit.bones.Head.start))
+        assert(grip.distanceTo(rim) < .003, label + ' goggle grip lost at ' + i)
+      }
+      if (remove > .64 && remove < .934) {
+        for (const point of [center.clone(), grip]) {
+          point.project(camera)
+          assert(Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) < 1,
+            label + ' goggle lift left view at ' + i)
+        }
+        count++
+      }
+    }
+    assert(count >= 19, label)
+    sample(180)
+    assert(camera.quaternion.angleTo(atLift) < 1e-6, label + ' seek moved the gaze')
+    if (code === 'DYN') {
+      // A closed circle viewed edge-on reads as a vertical line.
+      rig.switchView(1)
+      sample(243)
+      const joint = (i: number, j: number) =>
+        player.root.localToWorld(player.arms[1].fingers[i][j].pos.clone())
+      const index = joint(1, 1)
+      const normal = joint(0, 1).sub(index).cross(joint(1, 2).sub(index)).normalize()
+      const view = camera.position.clone().sub(index).normalize()
+      assert(Math.abs(normal.dot(view)) > .55, label + ' edge-on signal from deck')
+    }
+  }
+}
+console.log('Pool finishes · both walls, mid-lane and static, handover, rewind and deck signal')
 
 // A visible mesh can still be entirely off screen. Check the actual
 // centre of the moving mask and all five fingers of the raised hand.

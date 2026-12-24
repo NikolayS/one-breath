@@ -200,9 +200,13 @@ const stroke = `
       float drive=smoothstep(.292,.482,phase);
       float spread=recovery-drive;
       float dip=smoothstep(.26,.413,phase)-smoothstep(.437,.585,phase);
-      mat2 sweep=turn(side*(1.34-1.46*spread+.027*sin(2.4*t+side)));
-      mat2 roll=turn(side*(.128+.98*dip-.42*spread));
-      mat2 pitch=turn(-.44+.53*spread-1.23*dip+.27*span*sin(phase*6.283185));
+      // Ease the long blades alongside the belly during the glide.
+      // The old sweep buried both tips inside the rib cage. As the
+      // animal banks, the inside blade stays a little farther out.
+      float banked=side*sin(.81*t+.4);
+      mat2 sweep=turn(side*(1.076-1.21*spread+.032*banked));
+      mat2 roll=turn(side*(.27+.95*dip-.51*spread+.074*banked));
+      mat2 pitch=turn(.34+.17*spread-1.31*dip+.16*span*sin(phase*6.283185));
       vec3 root=vec3(.192,-.034,side*.121);
       p-=root;
       p.xy=pitch*p.xy;n.xy=pitch*n.xy;
@@ -256,6 +260,15 @@ const wetCoat =
     #endif
     c*=vec3(.96,1.05,.97)*(.89+.50*fleck);
     c+=vec3(.34,.68,.70)*(.47*rim+.43*sky+.14*fleck);
+    #ifndef HARBOR_SEAL
+      // A moving stripe of skylight follows the wet coat. The shadow
+      // under the flipper and the paler muzzle still show through it.
+      float key=max(0.,dot(n,normalize(vec3(-.47,1.,-.26))));
+      float wet=pow(max(0.,reflect(-v,n).y),14.);
+      float muzzle=smoothstep(.65,.78,local.x);
+      c+=dye*vec3(.88,.82,.65)*(.34+.52*key+.62*muzzle);
+      c+=vec3(.58,.84,.91)*(.24*wet+.33*rim)*(.57+.57*key);
+    #endif
     c*=1.-.69*dusk;
     gl_FragColor=vec4(fogMix(c,P),1.);
   }`

@@ -157,6 +157,14 @@ Choose a marker such as **Mouthfill**, **Plate**, **First wall** or **Peak effor
 
 **Reserve spent** separates the extra cost of sustained kicking from other movement. The bar shows how the total cost is divided. A race lists any reserve restored at the walls separately.
 
+### Inspect one stroke
+
+In a moving dive replay, tap the speed readout beside the little graph. Choose **Full** to find the turn or **10 s** to see individual pulls. Drag the line to pause and move through the stroke. With the graph focused, the left and right arrows step through hundredths of a second. Tap the readout again to close the graph.
+
+**Peak** is the highest recorded speed in the visible window. The signed number on the right compares your speed with one second earlier. It can stay positive even as you begin to slow down. The graph uses the magnitude of speed in both directions. Watch the dip at the plate in [a full free immersion replay](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&view=side&graph=speed), then compare [a no-fins kick in the pool](https://nikolays.github.io/one-breath/#finish?site=4&code=DNF&target=100&system=AIDA&at=13.01&pause=1&view=side&graph=10s).
+
+Public demo links keep the graph mode along with the camera and selected time. The graph hides in broadcast mode. Static apnea has no speed trace.
+
 ## Competition pace
 
 Open [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training) and scroll to **Competition pace**. A white card also shows published times in the same discipline within 10% of the recorded distance or depth. Select an athlete’s name to open the source. The comparison uses the full elapsed time, including turns. For depth disciplines the distance is twice the scored depth. For pool events it is the length swum.
@@ -240,6 +248,8 @@ The depth camera is inspired by [Diveye footage on AIDA’s channel](https://www
 
 During broadcast playback, move the pointer or tap to reveal the controls. In browsers with compatible video encoding, **Record** or **R** captures a silent clip from the current position, including the scoreboard. **Stop**, pausing, or the end of the replay opens a preview. Use **Save** to download an MP4 or WebM before closing it. Recording uses only the game's rendered scene. It sends nothing to YouTube.
 
+To compare the same instant from three angles, open [a paused fin view at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=41.2&pause=1&view=fin&graph=10s). Press **V** to look through the mask, then **B** for broadcast. Press **B** again to return to the mask and **V** to get the fin view back. In the same replay, manual zoom and drag angles come back too. A shared link includes the camera mode, time and graph range. Your manual angles stay on your device.
+
 ## Above the water
 
 Look up from below to see the same canopy, sky or pool roof through a moving circle of light. The model uses [Snell’s law and Fresnel reflection](https://www.oceanopticsbook.info/view/surfaces/level-2/fresnel-equations-for-polarization) with representative indices of 1.333 for fresh water and 1.340 for seawater. The window edges follow the local wave slope. Outside the window, reflection uses the underwater environment. It omits individual moving objects and approximates absorption along the viewing path.
@@ -252,7 +262,9 @@ You keep your chosen view as you surface, remove your face gear and signal OK. P
 
 In **Settings → Depth alarm**, choose an interval or turn the computer off. Listen for a single beep on descent and a rising pair on ascent. On line dives of 15 m or more, three quick beeps warn you when the plate is 5 m away. They replace any interval beep at that depth.
 
-[Join a 60 m freefall at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=60&system=AIDA&view=first&at=52). The replay opens 52 seconds into the dive. Change `at` in the link to share a different moment.
+[Join a 60 m freefall at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=60&system=AIDA&view=first&at=52). The replay opens 52 seconds into the dive. Pause, drag the timeline or change the camera, then copy the address to share that moment. The clock starts at official top.
+
+Public dive and pool replays remember the side, chase, first-person, broadcast and orbit cameras. Monofin replays also remember the fin camera with or without orbit. Compare [a stroke from the side](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=side) and [the blade at the same instant](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=fin). Your manual drag angle and zoom stay local.
 
 Drag right to look right and left to look left. The same directions apply in photo mode and when steering in free swim. The tracking camera opens wide at the shore, then moves in to the buoy. The diver turns beside the line at the plate and approaches the float with one arm reaching for support. In the pool the chase camera moves alongside as the swimmer approaches the wall. During preparation, the right elbow hangs below the surface while the palm and fingertips follow the outside curve of the rocking float. On return the fingers grasp the upper rim of the mask and carry it away from the face.
 
@@ -431,6 +443,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, reviewer 
 
 - `bun run test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 70 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `bun run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
+- With Playwright Chromium installed, run `bun qa/replay-layout.ts` against the files in `docs/`. This optional check uses a muted, isolated browser and blocks external requests. It checks the first-person shortcut at the buoy, nested camera changes in replay, graph controls, touch seeking, reloads and the pool finish. Set `PLAYWRIGHT_PATH` and `CHROME_BIN` for a custom installation.
 - `bun qa/snorkel.ts` checks the position of the mouthpiece, mask camera, snorkel tip and support hand through surface rests, swimming and the start of a dive.
 - `bun qa/arch.ts` checks the reef, both crossings, wall turns and fin clearance in portrait and landscape. With the preview server running, compare [nine frames from the Arch swim](http://127.0.0.1:5091/qa/critique.html?mode=Arch&site=1&code=CWT) or [the same opening from the line](http://127.0.0.1:5091/qa/critique.html?mode=Plate&site=1&code=CWT&target=60).
 - `bun qa/anchorage.ts` checks that the buoy and safety diver stay clear of the view of the player’s face across 13,032 camera positions.

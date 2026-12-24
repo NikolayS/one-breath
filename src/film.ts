@@ -1,6 +1,6 @@
 import { clipRecorder } from './record.ts'
 import { V } from './ocean.ts'
-import { archView } from './reef-light.ts'
+import { ascentYaw } from './broadcast.ts'
 import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { signals, waterline } from './surface.ts'
@@ -11,6 +11,8 @@ import { sceneSite } from './conditions.ts'
 import { icon } from './icons.ts'
 import { DiveScene } from './scene.ts'
 import { focusLabel, showExposure } from './vitals.ts'
+import { cameraName, replayCamera, type ReplayCamera } from './replay-camera.ts'
+import { bindSpeedTrace, frameIndex, type SpeedGraph } from './speed-curve.ts'
 // A compact keyframe every fifth of a game second, plus each state transition.
 // Positions, rig state and exact stroke phase are retained independently of FPS.
 export class Film {
@@ -107,13 +109,7 @@ function laneDrive(frames, lo, hi, u) {
     u * (1 - u) * ((1 - u) * slope(frames[lo - 1], a) - u * slope(b, frames[hi + 1]))
 }
 export function inspect(s, frames, second) {
-  let lo = 0,
-    hi = frames.length - 1
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1
-    if (frames[mid][0] <= second * 1000) lo = mid
-    else hi = mid
-  }
+  const lo = frameIndex(frames, second * 1000), hi = Math.min(lo + 1, frames.length - 1)
   const a = frames[lo],
     b = frames[hi],
     frac = clamp((second * 1000 - a[0]) / Math.max(1, b[0] - a[0]))
@@ -191,7 +187,12 @@ export function inspect(s, frames, second) {
   s.mouthfill = s.fillTime == null ? 0 : mix(a[14] ?? 100, b[14] ?? 100, frac) / 100
 }
 // Share a reproducible dive without reading or mutating the viewer's kit.
-export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, firstPerson = false, cueAt = undefined, paused = false }) {
+type ReplayPlan = {
+  code: string, site: number, target: number, system: string,
+  delay?: number, hold?: number, early?: number, camera?: ReplayCamera, cueAt?: number, paused?: boolean
+  graph?: SpeedGraph
+}
+export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, camera, cueAt, paused = false, graph }: ReplayPlan) {
   const kit = fresh()
   const avatar = eliteProfile(code)
   const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
@@ -208,8 +209,10 @@ export function ascentDemo({ code, site, target, system, delay = 0, hold = 0, ea
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
     log = run()
   }
-  return { ...log, ascentPreview: true, delay, hold, early, firstPerson, cueAt, paused, preview: true, lighting: 'Daylight' }
+  const pool = !!events[code].pool
+  return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, preview: true, lighting: 'Daylight' }
 }
+export { publicDemo as ascentDemo }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const film = new Film()
@@ -373,7 +376,7 @@ export function techniqueDemo(code: string, training: ReturnType<typeof import('
   const target = e.speedEvent ? 50 * e.speedEvent : code === 'STA' ? 45 : e.pool ? 50 : 30
   const log = demo(code, site, target, kit, 'AIDA', eliteProfile(code))
   const cue = e.style === 'pull' ? 'Watch the lead shoulder reach and the hips follow.' :
-    e.style === 'mono' ? 'Watch the kick travel from the hips into the blade.' :
+    e.style === 'mono' ? 'Watch the shoulders dip before the hips and the blade follow.' :
     e.style === 'bare' ? 'Watch the hands meet and the heels settle into glide.' :
     e.style === 'static' ? 'Watch the hands and knees settle during the hold.' :
     e.style === 'bi' && code !== 'VWT' ? 'Watch the knee bend and the width of each kick.' :
@@ -402,7 +405,7 @@ function formReadout(s: Dive, { arms, legs, suit }: DiveScene['player']) {
 }
 
 export function playFilm(host, state, log, done, bindSound,
-  bookmark?: (time: number, firstPerson: boolean, paused: boolean) => void) {
+  bookmark?: (time: number, camera: ReplayCamera, paused: boolean, graph?: SpeedGraph) => void) {
   const s = new Dive({
     code: log.code,
     target: log.target,
@@ -411,9 +414,9 @@ export function playFilm(host, state, log, done, bindSound,
     breath: log.breath,
     system: log.system,
   })
-  const viewMode = log.broadcast ? 3 : log.firstPerson ? 2 : log.finishPreview && s.pool ? 1 : 0
+  const initial = replayCamera(log.camera ?? (log.broadcast ? 'broadcast' : log.finishPreview && s.pool ? 'chase' : 'side'))
   const copy = { ...state, lighting: log.lighting || state.lighting,
-    headTorch: log.headTorch ?? (log.preview ? state.headTorch : true), view: viewMode }
+    headTorch: log.headTorch ?? (log.preview ? state.headTorch : true), view: initial.view }
   const study = log.study
   const track = timeline(log)
   const { finish, sample, effects } = track
@@ -427,7 +430,7 @@ export function playFilm(host, state, log, done, bindSound,
     last = performance.now(),
     resumeFilm = false,
     resumeOrbit = false,
-    cinematic = !log.preview && !log.broadcast
+    cinematic = initial.orbit || (!log.preview && !log.broadcast)
   // Keep the whole film available for scrubbing, but open the shared
   // finish just before the camera begins moving alongside the athlete.
   if (log.finishPreview && hasSurface) now = Math.max(0, finish - (s.pool ? 8 : 6))
@@ -444,19 +447,18 @@ export function playFilm(host, state, log, done, bindSound,
   sample(s, now)
   if (study) s.form = form
   const scene = new DiveScene(host, s, copy)
-  let previewYaw = 0, appliedYaw = 0
+  const trackSide = log.ascentPreview && !log.early && !log.delay && !log.hold && s.code !== 'CNF' && s.code !== 'FIM'
+  let sidePreview = trackSide && !initial.fin && !cinematic, appliedYaw = 0
   if (study) {
     scene.formStudy = true
     scene.distance = s.pool ? .87 : 1.01
     scene.yaw = s.pool ? -.28 : s.code === 'FIM' ? .24 : -.15
   } else if (log.ascentPreview) {
-    // A steady near-side view shows the whole blade through the pivot.
-    previewYaw = log.early || log.delay || log.hold || s.code === 'CNF' || s.code === 'FIM' ? 0 : 0.42
-    if (!log.firstPerson) {
-      scene.yaw = appliedYaw = previewYaw
+    if (copy.view === 0) {
+      scene.yaw = appliedYaw = sidePreview ? ascentYaw(s, finish - now, scene.camera.aspect) : 0
       scene.distance = 1.01
     }
-  } else if (log.preview && !log.finishPreview && !log.firstPerson) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
+  } else if (log.preview && !log.finishPreview && copy.view === 0) scene.pitch = s.site.id === 0 ? -0.53 : s.site.feature === 'wreck' ? -0.27 : -0.07
   host.insertAdjacentHTML(
     'beforeend',
     '<div class="shade"></div><div class="film"><div class="diveHead"><div><div class="label">' +
@@ -510,6 +512,8 @@ export function playFilm(host, state, log, done, bindSound,
   )
   const get = (x) => host.querySelector(x),
     slider = get('input')
+  const graph = study || s.sta || log.tryFloat || log.tryFin ? undefined :
+    bindSpeedTrace(get('#readout'), slider, log.film, start, duration, log.graph, () => { mark(); wake() })
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
   const cue = log.cue
@@ -534,8 +538,17 @@ export function playFilm(host, state, log, done, bindSound,
     last = performance.now()
     animation = requestAnimationFrame(frame)
   }
-  const resize = new ResizeObserver(wake)
+  // Keep the hands above the graph without reading layout every frame.
+  const bar = get('.scrub')
+  const resize = new ResizeObserver(() => {
+    const bottom = host.getBoundingClientRect().bottom
+    const box = bar.getBoundingClientRect()
+    scene.reviewInset = graph?.visible() && box.width > host.clientWidth * .51
+      ? clamp((bottom - box.top) / Math.max(1, host.clientHeight)) : 0
+    wake()
+  })
   resize.observe(host)
+  if (graph) resize.observe(bar)
   scene.horizon.onLoad = wake
   scene.sea.onLoad = wake
   const clip = clipRecorder(scene, play, () => {
@@ -549,6 +562,10 @@ export function playFilm(host, state, log, done, bindSound,
       scene.budget.suspend()
     }
     running = value
+    // Scrubbing and changing cameras redraw a paused still on demand.
+    // Counting these frames would report the player's input rate as FPS
+    // and lower Auto resolution while they inspect a single stroke.
+    scene.budget.measuring = running
     output.sync()
     reveal()
     get('#run').innerHTML = icon(running ? 'pause' : 'play')
@@ -556,7 +573,8 @@ export function playFilm(host, state, log, done, bindSound,
   }
   function mark() {
     // Public dive times start at zero, after the short countdown.
-    bookmark?.(Number(Math.max(0, now).toFixed(2)), copy.view === 2, !running)
+    bookmark?.(Number(Math.max(0, now).toFixed(2)), cameraName(copy.view, cinematic, !!scene.followFin),
+      !running, graph?.mode())
   }
   function toggle() {
     if (now >= duration) now = start
@@ -571,7 +589,7 @@ export function playFilm(host, state, log, done, bindSound,
   function orbit(on) {
     wake()
     cinematic = on
-    if (on) previewYaw = 0
+    if (on) sidePreview = false
     get('#orbit').classList.toggle('selected', on)
     if (on) copy.view = 0
   }
@@ -588,29 +606,48 @@ export function playFilm(host, state, log, done, bindSound,
     button.setAttribute('aria-pressed', String(enabled))
     copy.view = 0
     scene.reset()
-    previewYaw = 0
+    appliedYaw = 0
+    sidePreview = trackSide && !enabled && !cinematic
+    if (!enabled && log.ascentPreview) scene.distance = 1.01
   }
   if (get('#bladeView')) get('#bladeView').onclick = () => {
     follow(!scene.followFin)
     mark()
   }
-  if (log.tryFin) follow(true)
-  function view(next = (copy.view + 1) % 4) {
+  if (log.tryFin || initial.fin) follow(true)
+  // A player can check the broadcast while inside the mask, or vice
+  // versa. Each shortcut owns its return shot, including manual framing.
+  // Keep the automatic tracking offset out of the saved angle so that
+  // seeking to the surface during the comparison still follows the face.
+  const framing = () => ({
+    view: copy.view, fin: !!scene.followFin, orbit: cinematic, sidePreview,
+    yaw: scene.yaw - appliedYaw, pitch: scene.pitch, distance: scene.distance,
+  })
+  let outside: ReturnType<typeof framing>, offAir: ReturnType<typeof framing>
+  function view(target: number | ReturnType<typeof framing> = (copy.view + 1) % 4) {
     if (clip?.busy) {
       play(false)
       return
     }
+    const next = typeof target === 'number' ? target : target.view
+    if (target === 2) outside = framing()
+    if (target === 3) offAir = framing()
     if (scene.followFin) follow(false)
-    if (copy.view !== 3) {
-      scene.previousView = copy.view
-      scene.previousOrbit = cinematic
-    }
     orbit(false)
     scene.switchView(next)
     // switchView clears the lens transform. Never subtract the old
     // tracking offset from a new first-person or chase camera.
     appliedYaw = 0
+    sidePreview = trackSide && next === 0
     if (!next && log.ascentPreview) scene.distance = 1.01
+    if (typeof target !== 'number') {
+      if (target.fin) follow(true)
+      if (target.orbit) orbit(true)
+      sidePreview = target.sidePreview
+      scene.yaw = target.yaw
+      scene.pitch = target.pitch
+      scene.distance = target.distance
+    }
     reveal()
     mark()
   }
@@ -619,16 +656,13 @@ export function playFilm(host, state, log, done, bindSound,
       play(false)
       return
     }
-    if (copy.view !== 3) view(3)
-    else {
-      view(scene.previousView || 0)
-      if (scene.previousOrbit) orbit(true)
-    }
+    view(copy.view === 3 ? offAir ?? 0 : 3)
   }
   function key(e) {
     if (e.altKey || e.ctrlKey || e.metaKey || clip?.previewing) return
     reveal()
     if (cameraControls.key(e)) return
+    if (e.code === 'Space' && ['speedTrace', 'speedZoom', 'speedFull'].includes(e.target.id)) return
     if (e.code === 'KeyR' && !e.repeat) clip?.toggle()
     if (e.code === 'KeyB' && !e.repeat) broadcast()
     if (e.code === 'Escape') {
@@ -640,8 +674,9 @@ export function playFilm(host, state, log, done, bindSound,
       if (!e.repeat) toggle()
     }
     if (e.code === 'KeyC' && !e.repeat) view()
-    if (e.code === 'KeyV' && !e.repeat) view(copy.view === 2 ? scene.outsideView : 2)
+    if (e.code === 'KeyV' && !e.repeat) view(copy.view === 2 ? outside ?? 0 : 2)
     if (['ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      if (e.target === slider && graph?.visible()) return
       e.preventDefault()
       seek(now + (e.code === 'ArrowLeft' ? -1 : 1) * 2)
     }
@@ -729,12 +764,11 @@ export function playFilm(host, state, log, done, bindSound,
     if (running) now = Math.min(duration, now + dt * pace)
     if (study && running && now >= duration) now = start
     const phase = sample(s, now)
-    if (previewYaw && copy.view === 0 && !cinematic) {
+    if (sidePreview && copy.view === 0 && !cinematic) {
       // The blade's side view would line the escort up with the
       // swimmer's face at the surface. Return to the front over the last
       // few seconds, including on a seek. Keep any manual orbit offset.
-      const passage = s.sled ? 0 : archView(s.site.id, s.depth, s.target, s.up ? s.t - s.turnAt : 0)
-      const offset = previewYaw * (1-passage) * smooth((finish-now)/6)
+      const offset = ascentYaw(s, finish - now, scene.camera.aspect)
       scene.yaw += offset - appliedYaw
       appliedYaw = offset
     }
@@ -774,6 +808,10 @@ export function playFilm(host, state, log, done, bindSound,
       if (element.textContent !== text) element.textContent = text
     }
     if (cue) update('.diveHead .label', now >= log.cueAt && now <= cue.end ? cueHeading : cue.source)
+    else if (log.finishPreview && s.pool && !s.sta) {
+      update('.diveHead .label', phase ? (now < 0 ? 'Preparation' : 'Surface finish') :
+        s.phase === 'wall' ? 'Wall turn' : 'Length ' + (s.laps + 1))
+    }
     else if (log.ascentPreview && !log.early && !log.delay && !log.hold) {
       const stage = phase ? 'Surface' : s.up ? 'Ascent' : s.phase === 'plate' ? 'Plate'
         : s.d >= s.target - 5 ? 'Approach' : s.freefall > .7 && s.drive < .2 ? 'Freefall' : 'Descent'
@@ -805,7 +843,13 @@ export function playFilm(host, state, log, done, bindSound,
                 ? 'Gliding · ' + (now - log.coast.start).toFixed(1) + ' s'
                 : Math.round(s.energy) + '% reserve',
     )
-    update('#stamp', clock(now - start) + ' / ' + clock(duration - start))
+    // Match the time in public links and the lane camera. The replay
+    // can also be scrubbed back into the countdown before official top.
+    const origin = bookmark ? 0 : start
+    const tenths = graph?.mode() === '10s' && copy.view !== 3 && now >= origin
+      ? '.' + Math.floor(10 * (now - origin)) % 10 : ''
+    update('#stamp', clock(now - origin) + tenths + ' / ' + clock(duration - origin))
+    graph?.setTime(now, copy.view === 3)
     slider.value = now
     if (now >= duration && running) {
       play(false)
@@ -813,7 +857,7 @@ export function playFilm(host, state, log, done, bindSound,
     }
     if (running) animation = requestAnimationFrame(frame)
   }
-  if (log.ascentPreview && log.paused) play(false)
+  if ((log.ascentPreview || log.finishPreview) && log.paused) play(false)
   else wake()
   return (switching = true) => stop(switching)
 }

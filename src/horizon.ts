@@ -1344,6 +1344,17 @@ export class Horizon {
       this.skyTime = u.t.value
       this.skyEye.copy(u.coastalEye.value)
     }
+    // Keep the colour pass first on both sides of the waterline. Moving
+    // the reflection in front of it changes the render state just as the
+    // ceiling and the submerged effects first appear. Only the composite
+    // samples the reflection, so we can render it immediately afterwards.
+    r.setRenderTarget(this.cols)
+    this.glass?.prepare(c)
+    try {
+      r.render(scene, c)
+    } finally {
+      this.glass?.restore()
+    }
     if (u.mirrorOn.value) {
       const m = this.cam
       m.position.copy(c.position)
@@ -1359,16 +1370,12 @@ export class Horizon {
       r.setRenderTarget(this.mirror)
       sea.u.mirrorPass.value = 1
       r.setClearColor(0, 0)
-      r.render(scene, m)
-      sea.u.mirrorPass.value = 0
-      r.setClearColor(0, 1)
-    }
-    r.setRenderTarget(this.cols)
-    this.glass?.prepare(c)
-    try {
-      r.render(scene, c)
-    } finally {
-      this.glass?.restore()
+      try {
+        r.render(scene, m)
+      } finally {
+        sea.u.mirrorPass.value = 0
+        r.setClearColor(0, 1)
+      }
     }
     r.setRenderTarget(null)
     r.render(this.scene, this.ortho)

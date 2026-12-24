@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { cliffLight, ledgeShadows, outcropMesh } from '../src/seascape.ts'
-import { bahamas, deansSection } from '../src/sandfall.ts'
+import { bahamas, deansSection, sandfalls } from '../src/sandfall.ts'
+import { sceneryView } from '../src/visibility.ts'
 
 // Inspect the shared GPU geometry, including both cap fans. All edges
 // must have two faces with opposite winding and non-degenerate normals.
@@ -76,5 +77,51 @@ for (const low of [false,true]) {
     stones.getMatrixAt(i,matrix)
     assert(roots.has(matrix.elements.slice(12,15).join('/')))
   }
+  // Look straight down the empty shaft, then bring the bank back into
+  // frame. The one submitted stone must be outside the view each time.
+  const camera = new T.PerspectiveCamera(27, .6, .02, 160)
+  camera.position.set(0,-1,0)
+  const cull = sceneryView(world.scene)!
+  for (const down of [true, false, true, false]) {
+    camera.lookAt(down ? .1 : 15, -9, 0)
+    cull(camera)
+    if (!down) {
+      assert(stones.count > 1)
+      continue
+    }
+    assert.equal(stones.count, 1)
+    const cone = new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    stones.getMatrixAt(0, matrix)
+    assert(!cone.intersectsSphere(stones.geometry.boundingSphere!.clone().applyMatrix4(matrix)))
+  }
+  // Sand must pour into the chamber while leaving the line corridor
+  // clear, even in the lighter mesh used on smaller devices.
+  const scene = new T.Scene()
+  sandfalls({scene, low, sea:{u:{}}})
+  assert.equal(scene.children.length, 1)
+  const fall = scene.children[0] as T.Mesh<T.BufferGeometry, T.ShaderMaterial>
+  assert(fall.material.transparent && !fall.material.depthWrite && fall.material.forceSinglePass)
+  const sand = fall.geometry.attributes.position
+  assert(sand.count <= (low ? 1400 : 9000))
+  let deepest = 0
+  for(let i=0;i<sand.count;i++){
+    const radius=Math.hypot(sand.getX(i),sand.getZ(i))
+    assert(radius > 7 && radius < 30)
+    deepest=Math.max(deepest,-sand.getY(i))
+  }
+  assert(deepest>24 && deepest<30)
+  const frame = sceneryView(scene)!
+  let smallest = Infinity, largest = 0
+  for (let i=0;i<36;i++) {
+    camera.position.set(0,-10,0)
+    camera.lookAt(Math.sin(i*Math.PI/18),-10,Math.cos(i*Math.PI/18))
+    frame(camera)
+    const count=fall.geometry.drawRange.count
+    assert(Number.isFinite(count) && count % 3 === 0)
+    smallest=Math.min(smallest,count)
+    largest=Math.max(largest,count)
+  }
+  assert(largest>0 && largest<fall.geometry.index!.count && smallest<largest)
 }
 console.log('Rock lighting passed for both mesh budgets, ten closed meshes and 261 ledge roots')

@@ -117,6 +117,58 @@ for (let i = 0; i <= 90; i++) {
 console.log('Angelita first CNF catch on a 390 × 764 canvas', { samples, maskGap, span })
 assert(samples > 30 && maskGap > 26 && span > 140, 'Arm covers the mask or foreshortens the catch')
 
+// Compare the working limbs in the swimmer's frame. Zoom and the
+// arrival of the scooter should have no effect on stroke width.
+const deep = ascentDemo({ code: 'CNF', site: 1, target: 80, system: 'AIDA' })
+const reel = timeline(deep)
+const shot = cameraScene(0, deep.kit)
+const diver = shot.dive = new Dive({ code: 'CNF', site: sites[1], target: 80, perks: deep.kit })
+const { arms: hands, legs: feet } = shot.player
+const footPoint = V(), ropePoint = V()
+function measure(from: number, to: number) {
+  let wrists = 0, ankles = 0, knees = 0, catchFrames = 0, glides = 0
+  for (let frame = 0; frame <= (to - from) * 90; frame++) {
+    const t = from + frame / 90
+    reel.sample(diver, t)
+    shot.time = t - reel.start
+    shot.render(0)
+    const phase = diver.cycle % 1
+    const footGap = feet[0].c.distanceTo(feet[1].c)
+    if (phase < .35) wrists = Math.max(wrists, hands[0].c.distanceTo(hands[1].c))
+    if (phase >= .59 && phase <= .665) {
+      ankles = Math.max(ankles, footGap)
+      knees = Math.max(knees, feet[0].b.distanceTo(feet[1].b))
+      for (const leg of feet) {
+        const shin = leg.c.clone().sub(leg.b)
+        const foot = leg.toes.to.clone().sub(leg.c)
+        assert(Math.abs(shin.angleTo(foot) - Math.PI / 2) < .09, 'Toes pointed through the catch')
+        assert(leg.side * foot.x > .09, 'Foot turned back in too soon')
+        // In portrait one foot briefly appears to brush the line.
+        // Check in the moving line's coordinate system before projecting.
+        for (let i = 0; i <= 6; i++) {
+          footPoint.copy(leg.c).lerp(leg.toes.to, i / 6)
+            .applyMatrix4(shot.player.root.matrixWorld).sub(shot.lineGroup.position)
+          const gap = footPoint.distanceTo(shot.diveLine.sample(-footPoint.y, ropePoint))
+          assert(gap > .25, 'No-fins sweep too close to the line')
+        }
+      }
+      catchFrames++
+    }
+    if (phase > .87) {
+      assert(footGap < .2 && hands.every(arm => arm.c.y > 1), 'Loose glide on ascent')
+      glides++
+    }
+  }
+  assert(catchFrames >= 8 && glides >= 4 && knees < .5)
+  return { wrists, ankles }
+}
+const loaded = measure(97.64, 99.19)
+const late = measure(168.21, 170.65)
+assert.deepEqual(measure(97.64, 99.19), loaded, 'Scrubbing changed the stroke')
+assert(loaded.wrists > late.wrists + .15 && late.wrists > .73)
+assert(loaded.ankles > late.ankles + .13 && late.ankles > .76)
+console.log('Dahab CNF wrist and ankle separation in metres', { loaded, late })
+
 // A short freefall correction starts at the heels. Test the rendered
 // joints against a second run sampled in reverse from the compact film.
 const opts = { site: sites[2], code: 'CNF', target: 35, perks: { clip: 1 }, assist: true }

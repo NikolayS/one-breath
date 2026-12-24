@@ -69,15 +69,19 @@ export class DeepSafety {
     const station = Math.min(35, .8 * progress) * smooth((progress - 8) / 26)
     const returnTime = up ? elapsed + (d.surfaceTime || 0) + (d.presentation || 0) : 0
     const rise = smooth(returnTime / 3.2)
-    const y = mix(station, Math.min(station, Math.max(0, depth - .47)), rise)
+    // The scooter runs a little above the athlete's face. Leave the
+    // extra space at the sides for a broad no-fins recovery.
+    const lead = d.finnedDepth ? .32 : .16
+    const y = mix(station, Math.min(station, Math.max(0, depth - lead)), rise)
     root.visible = Math.abs(depth - y) < 13
     if (!root.visible) return
     const swimming = smooth(y / 2.6)
     const returning = rise * smooth((station + 5 - depth) / 7)
     const alongside = departure * swimming
     const track = departure * smooth(y / 5.1)
-    const x = mix(-1.54, 1.65, track) + .056*Math.sin(t*.8)
-    const z = -2.94 + track * 1.24 - .49 * Math.sin(Math.PI * track) + .078*Math.cos(t*.61)
+    const escort = track * returning
+    const x = mix(-1.54, 1.65, track) + .056*Math.sin(t*.8) - (d.finnedDepth ? .27 : .36) * escort
+    const z = -2.94 + track * 1.24 - .49 * Math.sin(Math.PI * track) + .078*Math.cos(t*.61) + .32 * escort
     const water = displacement(d.site,x,z,t)
     this.diver.suit.uniforms.waterY.value = water
     const bob = water + .016*Math.sin(1.46*t)
@@ -87,13 +91,13 @@ export class DeepSafety {
     const hold = 1 - returning
     const tow = smooth((y - .5) / 2.2) * (descending * hold + returning)
     // Trim toward the line, letting the fins and hips trail the tow bar.
-    const bank=returning*swimming*(.13+.054*Math.sin(.86*t))
+    const bank=returning*swimming*(.069+.054*Math.sin(.86*t))
     root.rotation.set(.045 + angle * 2.62 + .36 * swimming * hold + .07 * returning * swimming + bank,
-      .48 - 1.54 * alongside + .077 * Math.sin(.83*t), -.068 * Math.cos(t)+.57*bank, 'YXZ')
+      .48 - 1.54 * alongside + .45 * escort + .077 * Math.sin(.83*t), -.068 * Math.cos(t)+.57*bank, 'YXZ')
     this.diver.animate({
       scooter: true, tow, time: t + 3.2, cycle: t*.55 + .09*Math.sin(t*1.2),
       power: .17 - .09 * tow, balance: 1 - swimming, up: true,
-      pose: 1 - swimming, glance: -.2 * alongside + .12*Math.sin(.82*t),
+      pose: 1 - swimming, glance: -.2 * alongside - .36 * escort + .12*Math.sin(.82*t),
       tuckHead: (.28 * hold + .14 * returning) * swimming, breath: .22 * (1 - swimming) * Math.sin(t*1.5),
     })
     const {handle, prop} = this.unit
@@ -105,7 +109,7 @@ export class DeepSafety {
     // Integrate travel only on the powered sections. Phase is continuous
     // through the wait at depth, the turnaround and reverse replay seeks.
     const down = Math.max(0, Math.min(station, 26) - 2.7)
-    const climb = Math.max(0, station - .47 - Math.max(2.7, y))
+    const climb = Math.max(0, station - lead - Math.max(2.7, y))
     prop.rotation.y = (down + climb) * 23
   }
 }

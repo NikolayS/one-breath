@@ -86,7 +86,11 @@ function objects(mesh, margin) {
       }
       n++
     }
-    mesh.count = n
+    // An empty instanced draw changes the driver state for the next
+    // material. At Dean's that costs more than clipping one small rock.
+    // Slot zero still holds a real source transform, outside both views
+    // when nothing passed the frustum tests. Never bypass distance LOD.
+    mesh.count = n || (mesh.userData.keepDraw && count && !range ? 1 : 0)
     if (lastChange >= 0) {
       changed(attr, first * 16, (lastChange + 1) * 16)
     }

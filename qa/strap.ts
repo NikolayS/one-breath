@@ -7,7 +7,7 @@ import { DoubleSide, Matrix4, Mesh, MeshBasicMaterial, Raycaster } from 'three'
 import { Dive } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
 import { V } from '../src/ocean.ts'
-import { peelFrame, peelProgress, strapPoint, strapSlack } from '../src/strap.ts'
+import { peelFrame, peelProgress, strapFall, strapPoint, strapSlack } from '../src/strap.ts'
 import { strokePose } from '../src/diver.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
@@ -73,13 +73,20 @@ function checkVertices() {
   const lift = peelProgress(remove), slack = strapSlack(remove)
   const pose = peelFrame(lift, !!perks.optic)
   assert(Math.abs(facegear.position.y - pose.y) < .00001)
-  const deform = point => strapPoint(point.clone(), lift, origin, false, slack, pose)
+  const fall = strapFall(remove, player.root.quaternion, heldMask.quaternion)
+  const deform = point => strapPoint(point.clone(), lift, origin, false, slack, pose, fall)
   for (const { rest, position, normal, vertex, radialSegments, radius } of samples) {
     const actual = V().fromBufferAttribute(position, vertex)
       .lerp(V().fromBufferAttribute(position, vertex + radialSegments/2),.5)
     const expected = deform(rest)
     if (rest.z >= .153) assert(actual.distanceTo(rest) < 2e-6, 'Strap pulled out of the buckle')
-    if (slack > .98 && rest.z < .024) assert(Math.abs(actual.x) <= .3 * Math.abs(rest.x) + 1e-6)
+    if (slack > .98 && rest.z < .024) {
+      // The free end can swing off the centreline. Check the width
+      // between corresponding left and right rings as it swings.
+      const opposite = position.count - 1 - vertex - radialSegments
+      const x = (position.getX(opposite) + position.getX(opposite + radialSegments/2)) * .5
+      assert(Math.abs(actual.x - x) <= .6 * Math.abs(rest.x) + 1e-6)
+    }
     assert(actual.distanceTo(expected) < 0.000002, 'Strap deformation did not reach the mesh')
     for (let j=vertex; j<vertex+radialSegments; j++) {
       const outward=V().fromBufferAttribute(position,j).sub(actual)
@@ -95,7 +102,7 @@ function checkVertices() {
   }
   // Each slack loop should round off smoothly behind the head, with
   // no crease or reversal at the join between its two halves.
-  if (slack > .85) {
+  if (slack > .16) {
     for (const {position, vertex, radialSegments} of anchors) {
       if (vertex !== 0) continue
       const stride=radialSegments+1
@@ -112,7 +119,11 @@ function checkVertices() {
   return deform
 }
 let worst = Infinity, when = 0, jump = 0, hits = 0, frames = 0
+let swivel = 0, thumbBend = 0, drift = 0, vertical = 1, hanging = 0
+const lastMask = heldMask.quaternion.clone()
+const pad = perks.optic ? V(-.021,.728,.192) : V(-.026,.722,.189)
 let transferred = false
+let releasing = 0
 for (let frame = 0; frame <= 92; frame++) {
   const elapsed = (perks.optic ? 2.45 : 1.32) + frame / 60
   const time = movie.finish + elapsed
@@ -124,17 +135,46 @@ for (let frame = 0; frame <= 92; frame++) {
   const mask = facegear.visible ? facegear : heldMask
   toHead.copy(head.matrixWorld).invert().multiply(mask.matrixWorld)
   const deform = checkVertices()
-  if (heldMask.visible && !transferred) {
+  // Check both loops before the hand takes over. A loop can hang
+  // correctly after transfer and still stick out like a rod on the way.
+  const at = (i: number) => {
+    const { position, vertex } = samples[i]
+    return V().fromBufferAttribute(position, vertex).sub(origin).applyMatrix4(mask.matrixWorld)
+  }
+  const { remove } = strokePose(dive, 0, world.time)
+  if (remove >= .79 && remove < .86) {
+    for (const i of [0,26]) {
+      const down = at(i).lerp(at(i+13), .5).sub(at(i+12))
+      assert(down.length() > .12 && down.length() < .16, 'Loop collapsed or stretched during lift')
+      assert(down.y > .58*down.length(), 'Elastic remained horizontal until handover')
+    }
+    releasing++
+  }
+  if (heldMask.visible) {
     // At handover the rear elastic should already hang below both
     // buckles. Test the rendered tubes in world space, independently
     // of the slack curve and regardless of the swivel of the mask.
-    const at = (i: number) => {
-      const { position, vertex } = samples[i]
-      return V().fromBufferAttribute(position, vertex).sub(origin).applyMatrix4(mask.matrixWorld)
-    }
-    for (let i=0; i<samples.length; i+=13) {
+    if (!transferred) for (let i=0; i<samples.length; i+=13) {
       const fall = at(i).y - at(i+12).y
       assert(fall > .04 && fall < .14, 'Elastic drop at transfer in metres '+fall)
+    }
+    const [thumb] = player.arms[0].fingers
+    const contact = thumb[2].to.clone().applyMatrix4(player.root.matrixWorld)
+    const target = pad.clone().sub(origin).applyMatrix4(mask.matrixWorld)
+    drift = Math.max(drift, contact.distanceTo(target))
+    const segments = thumb.map(joint => joint.to.clone().sub(joint.pos))
+    thumbBend = Math.max(thumbBend, segments[1].angleTo(segments[2]))
+    if (transferred) swivel = Math.max(swivel, lastMask.angleTo(mask.quaternion) * 60)
+    lastMask.copy(mask.quaternion)
+    if (elapsed > (perks.optic ? 3.74 : 2.61)) {
+      // Measure the rendered bands in world space. Their midpoint
+      // should now hang below the two keepers as the wrist rolls.
+      for (const i of [0,26]) {
+        const buckle = at(i).lerp(at(i+13), .5)
+        const down = buckle.sub(at(i+12))
+        vertical = Math.min(vertical, down.y / down.length())
+        hanging++
+      }
     }
     transferred = true
   }
@@ -171,6 +211,12 @@ console.log(
     (jump * 1000).toFixed(1) + ' mm',
 )
 assert(transferred && Number.isFinite(worst), 'Expected a mask release with measured clearance')
+assert(releasing >= 4, 'Missed the interval when the loop recoils')
 assert(worst > .0004 && worst < .0024, 'The strap centre line must clear the hood without floating')
 assert.equal(hits, 0, 'A complete strap cross section sank into the hood')
 assert(jump < 0.06, 'A strap jumped more than 6 cm in a single frame')
+console.log('Carried frame', { drift, thumbBend, swivel, vertical, hanging })
+assert(drift < .002, 'Thumb slipped off the lower rim')
+assert(thumbBend < 1.16, 'Over-flexed the last thumb joint')
+assert(swivel < 5, 'Mask whipped around during handover')
+assert(hanging >= 24 && vertical > .94, 'Rubber loops stayed rigid on the tilted frame')

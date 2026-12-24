@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { Sea, V } from '../src/ocean.ts'
 import { fishSchool } from '../src/fish-school.ts'
+import { dahabAxis } from '../src/reef-light.ts'
 import { animalAt, wildlife } from '../src/wildlife.ts'
 import { seaLion, harborSeal } from '../src/sea-lion.ts'
 import { bottom } from '../src/habitat.ts'
@@ -18,7 +19,7 @@ function seaFixture() {
 const m = new T.Matrix4(), pos = V(), v = V(), nose = V()
 let samples = 0
 for (const [id, maxLength] of [
-  [2, .16], [3, .32], [9, .24], [30, .30], [31, .31], [38, .16],
+  [1, .286], [2, .16], [3, .32], [9, .24], [30, .30], [31, .31], [38, .16],
   [44, .22], [47, .58], [64, .5], [70, .31],
 ]) {
   const site = sites[id]
@@ -42,6 +43,15 @@ for (const [id, maxLength] of [
       nose.setFromMatrixColumn(m, 0).negate()
       assert(nose.length() * span < maxLength, site.name + ' length')
       assert(pos.y < 0 && pos.y > -site.max, site.name + ' habitat')
+      if (id === 1 && i%4 < 3) {
+        const along = -Math.sin(dahabAxis)*pos.x - Math.cos(dahabAxis)*pos.z
+        const across = Math.cos(dahabAxis)*pos.x - Math.sin(dahabAxis)*pos.z
+        assert(along > 4 && along < 8.25 && Math.abs(across) < 5.25, 'Outside the saddle approach')
+        if (i%4 < 2) {
+          assert(nose.length() * span <= .1411, 'Oversize anthias')
+          assert(pos.y > -6.6 && across * (i%4 ? 1 : -1) > 0, 'Anthias lost its side of the lip')
+        }
+      }
       assert(m.determinant() > 0)
       if (frame) {
         v.subVectors(pos, last[i])

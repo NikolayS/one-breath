@@ -34,6 +34,7 @@ export class FrameWindow {
 // Leave the CSS, text and hit areas in native resolution. Only the backing
 // store of the 3D canvas can change. Hysteresis avoids hunting at the limit.
 export class FrameBudget {
+  measuring = true
   declare clock: FrameWindow
   declare auto: boolean
   declare scale: number
@@ -52,7 +53,6 @@ export class FrameBudget {
       const tag = (this.tag = document.createElement('span'))
       tag.className = 'fps'
       tag.setAttribute('aria-hidden', 'true')
-      tag.textContent = '– FPS'
       host.append(tag)
     }
   }
@@ -62,6 +62,7 @@ export class FrameBudget {
     return Math.max(0.4, Math.min(ceiling, ratio, Math.sqrt(maxPixels / (width * height))) * this.scale)
   }
   sample(now) {
+    if (!this.measuring) return false
     const result = this.clock.add(now)
     if (!result) return false
     const { fps, slow } = result
@@ -87,7 +88,7 @@ export class FrameBudget {
   }
   suspend() {
     this.clock.reset()
-    if (this.tag) this.tag.textContent = '– FPS'
+    if (this.tag?.textContent) this.tag.textContent = ''
     this.hot = this.cool = 0
   }
   dispose() {
