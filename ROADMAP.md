@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Switching windows while the game stays visible
+
+I reproduced another way to lose sound. A window can lose focus without the page ever going into the background. When I simulated the browser closing the audio context during that switch, the game failed to reopen it in all six tests across WebKit and Chromium. The [buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) now recover on return.
+
+The game reuses a working mixer. If the browser closed it, the game tries to open a fresh one once per window switch. If the device is still unavailable, [Resume sound](screenshots/resume-sound.jpg) stays on screen. Moving focus between controls leaves the retry alone. A muted game stays muted and a timed dive waits for you to resume.
+
+The [browser checks](qa/audio-return.ts) and [clock tests](qa/audio-playback.ts) passed with simulated interruptions and silent offline audio. They verify the mixer state and volume. Actual speaker output after a switch in iPhone Safari and Chrome remains unverified.
+
 ## 24 December · A clear OK at both ends of the pool
 
 At the [100 m finish](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=89&pause=1&view=side), the lane number used to [show through the hand](screenshots/signal-block-before.jpg). Now the camera [rises from the water](screenshots/signal-block.jpg) as the swimmer recovers. The wrist turns with the shoulders at [the opposite wall](screenshots/signal-far.jpg). The starting blocks cast shadows across the tiles, and the backdrop follows the height of the camera above the deck.

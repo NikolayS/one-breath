@@ -231,4 +231,33 @@ startup.mute()
 startup.resetOutput()
 assert(current.detached && !startup.mixer)
 assert.equal(timers.size, 0)
-console.log('PASS · 12 background returns, failed opens, frozen clocks, interrupted and closed contexts, late callbacks and mute')
+
+// The visible window can lose the whole graph while another window
+// has focus. Retry one failed open on the next return, never in a loop.
+const blur = () => win.dispatchEvent(new Event('blur'))
+const focus = () => win.dispatchEvent(new Event('focus'))
+startup.wake()
+const device = graphs.at(-1)
+const started = attempts
+blur()
+device.state = 'closed'
+device.onstatechange()
+denied = true
+focus()
+assert(device.detached && startup.waiting && !startup.mixer)
+assert.equal(attempts, started + 1)
+focus()
+tick()
+assert.equal(attempts, started + 1)
+blur()
+denied = false
+focus()
+assert(startup.mixer && !startup.waiting && graphs.at(-1).gain > 0)
+assert.equal(attempts, started + 2)
+blur()
+startup.mute()
+graphs.at(-1).state = 'closed'
+focus()
+assert.equal(attempts, started + 2)
+assert.equal(timers.size, 0)
+console.log('PASS · Visible switches, 12 background returns, failed opens, frozen clocks, interrupted and closed contexts, late callbacks and mute')

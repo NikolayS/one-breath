@@ -100,7 +100,20 @@ export class AudioPlayback {
         const sea = this.sea
         if (sea && sea.c.state !== 'closed' && (!sea.active || sea.c.state !== 'running')) this.start()
       }
-      this.host.addEventListener('focus', resume, options)
+      // A window switch can leave the document visible throughout.
+      // Recover a lost device once per return. Captured focus on a
+      // button must not reopen it ahead of that button's click.
+      let away = false
+      this.host.addEventListener('blur', event => {
+        if (event.target === this.host) away = true
+      }, options)
+      this.host.addEventListener('focus', event => {
+        if (event.target !== this.host || document.hidden) return
+        const returned = away
+        away = false
+        if (returned && (!this.sea || this.sea.c.state === 'closed')) this.start()
+        else resume()
+      }, options)
       this.host.addEventListener('pageshow', resume, options)
       document.addEventListener('visibilitychange', resume, options)
       // A call can finish after focus and visibility have already returned.

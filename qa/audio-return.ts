@@ -176,12 +176,42 @@ try {
     await retry.waitFor({ state: 'hidden' })
     assert.equal((await read()).opened, 2)
     assert((await read()).gain > 0)
+    // A visible window can lose its device without a page transition.
+    // Pair each focus with a real window blur. Focus inside the toolbar
+    // and duplicate focus events must leave the retry to the player.
+    const switchWindow = (state: string, denyOpen: boolean) => page.evaluate(({ state, denyOpen }) => {
+      window.dispatchEvent(new Event('blur'))
+      Object.assign(window['outputTest'], { state, denyOpen })
+      window.dispatchEvent(new Event('focus'))
+      return { ...window['outputTest'] }
+    }, { state, denyOpen })
+    const active = await read()
+    const interrupted = await switchWindow('interrupted', false)
+    assert.equal(interrupted.state, 'running')
+    assert.equal(interrupted.attempts, active.attempts)
+    const renewed = await switchWindow('closed', false)
+    assert.equal(renewed.state, 'running')
+    assert(renewed.gain > 0 && renewed.opened === active.opened + 1)
+    const refused = await switchWindow('closed', true)
+    assert.equal(refused.attempts, renewed.attempts + 1)
+    await retry.waitFor()
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('focus'))
+      const control = document.querySelector('.audioWaiting')
+      control.dispatchEvent(new Event('blur'))
+      control.dispatchEvent(new Event('focus'))
+    })
+    assert.equal((await read()).attempts, refused.attempts)
+    const reopened = await switchWindow('closed', false)
+    assert.equal(reopened.state, 'running')
+    assert(reopened.gain > 0 && reopened.opened === renewed.opened + 1)
+    await retry.waitFor({ state: 'hidden' })
     if (hash.startsWith('surface')) {
       await page.evaluate(() => { Object.assign(window['outputTest'], { failed: true, frozen: true }) })
       await retry.waitFor()
       if (process.env.QA_CAPTURE) await page.screenshot({ path: process.env.QA_CAPTURE })
       await retry.tap()
-      assert.equal((await read()).opened, 3)
+      assert.equal((await read()).opened, reopened.opened + 1)
       assert((await read()).gain > 0)
       await page.locator('#thrust').tap()
       await background()
@@ -200,7 +230,7 @@ try {
         await page.touchscreen.tap(190, 340)
       } else {
         await speaker.tap()
-        assert.equal((await read()).opened, 3)
+        assert.equal((await read()).opened, reopened.opened + 1)
       }
       await page.waitForFunction(() => !document.querySelector('.audioWaiting'))
       assert.equal((await read()).state, 'running')
@@ -209,6 +239,8 @@ try {
     else await speaker.tap()
     assert.equal((await read()).gain, 0)
     const before = await read()
+    await switchWindow('closed', false)
+    assert.equal((await read()).attempts, before.attempts)
     await background()
     await foreground()
     assert.equal((await read()).gain, 0)
