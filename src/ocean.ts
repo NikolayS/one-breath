@@ -439,8 +439,11 @@ const bodyFragment =
    if(pattern>1.5){
      // Crossed plies and a darker tracer repeat in metres, independent
      // of the announced depth. Let distant threads blend into the braid.
-     float turn=vUv.x+P.y*6.25;
-     vec2 ply=vec2(vUv.x*5.)+vec2(87.,-87.)*P.y;
+     // A tether folds back on itself. Follow the sheath around the
+     // bend so the braid moves with the cuff instead of sliding past.
+     float along=pattern>3.5 ? 1.-vUv.y : P.y;
+     float turn=vUv.x+along*6.25;
+     vec2 ply=vec2(vUv.x*5.)+vec2(87.,-87.)*along;
      float thread=1.-smoothstep(.12,.56,fwidth(turn));
      vec2 fine=1.-smoothstep(.15,.52,fwidth(ply));
      vec2 weave=smoothstep(.02,.26,abs(fract(ply)-.5));
@@ -498,6 +501,9 @@ const bodyFragment =
      result*=1.-excess*excess/((.32+excess)*max(.65,peak));
      float range=length(cameraPosition-P);
      result*=mix(strand,1.,smoothstep(2.,7.,range));
+     // The lanyard's grey coating takes less direct light than the
+     // white competition rope. Keep the fill on the distant silhouette.
+     if(pattern>3.5)result*=mix(.51,1.,smoothstep(.36,1.8,range));
      result*=1.-.24*(1.-smoothstep(1.,3.,range))*(1.-max(0.,dot(n,v)));
    }
    gl_FragColor=vec4(result,coverage);

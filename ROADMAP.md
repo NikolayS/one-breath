@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Through the diver’s eyes
+
+Compare the [old grip](screenshots/first-grip-before.jpg) with [the same pull now](screenshots/first-grip.jpg) in [Angelita at 4.23 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=4.23&pause=1&view=first). The eyes lead the next hand, allowing for the rope bending under load and the other hand coming up to equalize. The fingers catch a little more light on the way up. During [entry at La Jolla Shores](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWTB&target=15&system=AIDA&at=0.74&pause=1&view=first), the diver glances toward the marked line before settling into a relaxed gaze. The grey wrist tether has a dimmer finish and the weave follows its bends.
+
+The [camera test](qa/eyes.ts) projects the marked rope into the middle 90% of the screen before objects can obscure it. Across four disciplines at Angelita, the rope missed that area in 208 of 552 entry frames at 390 × 764 and 299 in a narrower 360 × 808 crop. Both counts fell to zero. Between 3 and 36 m in a 40 m FIM dive, rope within 90 cm of eye depth stayed in frame for all 5,399 samples, up from 5,100. Minimum eye clearance grew from 94 to 118 mm. Peak camera speed rose from 58 to 66°/s and peak wrist bend from 31 to 34°.
+
+Independent review of the phone sequences scored entry 8.5/10, FIM descent 8.5 and ascent 8, up from 5.5, 4.5 and 4. The sleeve still crowds the top of the frame briefly and the lit knuckles look angular up close. The test covers the straight sections of the dive. The line can still leave view during the turn.
+
 ## 24 December · The view through the waterline
 
 At [0.61 s into a Dahab dive](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=0.61&pause=1&view=side), a brown strip of distant rock used to run through the diver’s hood. Compare the [old frame](screenshots/waterline-before.jpg) and the [same moment now](screenshots/waterline.jpg). The shore follows the moving waterline across the lens. Its full outline still appears in reflections. Underwater light now builds over the crossing, and the hands keep their colour as they catch the sun.

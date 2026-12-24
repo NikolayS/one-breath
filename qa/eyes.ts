@@ -163,6 +163,60 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
 }
 console.log('Relaxed gaze, portrait framing, deliberate glance, plate and seek verified')
 
+// Looking down is not enough on a narrow screen. Project the actual
+// marked line, independently of the lanyard, before any occlusion.
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
+  const log = ascentDemo({ site: 2, code, target: 40, system: 'AIDA' })
+  const film = timeline(log)
+  const rig = cameraScene(2, log.kit)
+  const d = rig.dive = new Dive({ site: sites[2], code, target: 40, perks: log.kit, breath: log.breath })
+  const lens = rig.camera
+  rig.w = rig.host.clientWidth = 390
+  rig.h = rig.host.clientHeight = 764
+  lens.aspect = rig.w / rig.h
+  lens.updateProjectionMatrix()
+  const line = V(), last = new Quaternion()
+  let entryMisses = 0, narrowMisses = 0, misses = 0, pulls = 0, rate = 0, nearest = Infinity
+  // Probe the first 3 m ahead on entry. During a pull, only count
+  // line within 90 cm of the eyes so the next catch is visible.
+  function inFrame(start: number, step: number, steps: number, width: number) {
+    for (let j = 0; j <= steps; j++) {
+      rig.diveLine.sample(start + j * step, line).add(rig.lineGroup.position).project(lens)
+      if (Math.abs(line.z) < 1 && Math.abs(line.x) < width && Math.abs(line.y) < .9) return true
+    }
+    return false
+  }
+  const end = code === 'FIM' ? film.finish * 60 : 169
+  for (let i = 30; i < end; i++) {
+    const t = i / 60
+    film.sample(d, t)
+    rig.time = 3 + t
+    rig.render(0)
+    lens.updateMatrixWorld()
+    const depth = -lens.position.y
+    if (i >= 31 && i <= 168) {
+      const start = Math.max(.33, depth - .6)
+      if (!inFrame(start, .1, 36, .9)) entryMisses++
+      if (!inFrame(start, .1, 36, .9 * (360/808) / lens.aspect)) narrowMisses++
+    }
+    if (code === 'FIM' && d.d >= 3 && d.d <= 36) {
+      pulls++
+      if (!inFrame(depth - .9, .045, 40, .9)) misses++
+      rig.diveLine.sample(depth, line).add(rig.lineGroup.position)
+      nearest = Math.min(nearest, line.distanceTo(lens.position))
+      rate = Math.max(rate, last.angleTo(lens.quaternion) * 60 * 180 / Math.PI)
+    }
+    last.copy(lens.quaternion)
+  }
+  console.log(code, 'entry frames missing the line on portrait and narrow screens', entryMisses, narrowMisses)
+  if (code === 'FIM') {
+    console.log('FIM frames missing the line', misses, 'of', pulls, 'closest eye to line (mm)',
+      (1000 * nearest).toFixed(1), 'peak pan (°/s)', rate.toFixed(1))
+    assert(pulls > 5000 && misses === 0 && nearest > .11 && rate < 85)
+  }
+  assert.equal(entryMisses + narrowMisses, 0)
+}
+
 // A palm used to pass directly across both eyes at 3.67 s. Check the
 // approach and the release as well as the moment of full contact.
 {

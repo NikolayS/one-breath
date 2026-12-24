@@ -472,6 +472,10 @@ void main(){
     float backlight=1.-.57*direct*(1.-smoothstep(0.,.72,-nl));
     surf+=hand*scatter*backlight*(vec3(.52,.29,.245)*(.49+.51*front)+rim*(.166*sky+.187*fres));
     surf+=foot*scatter*rim*(.13+.22*sky+.17*rolloff);
+    // The fingers wrap back towards the face. Close to the mask the
+    // underside catches a soft return through the surrounding water.
+    float palmFill=firstPerson*housing*hand*occlusion*transmission*smoothstep(9.,24.,depth);
+    surf+=palmFill*(paint*.36+rim*(.065+.095*front+.125*rolloff));
     // A broad reflection across wet rubber fades with depth. It rolls
     // off the curved shoulder and calf rather than tracing every seam.
     float sheen=pow(max(.0,1.-abs(ref.y-.54)),3.);

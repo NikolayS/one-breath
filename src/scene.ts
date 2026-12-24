@@ -146,7 +146,7 @@ function rig(world) {
   world.ring = carabiner(r, sea.mat(0xd5e4e7, 1, .36), orange)
   // Resolve the weave close to the wrist. The thin sheath still needs
   // some fill at depth but shouldn't glow white against the cuff.
-  world.cord = lanyard(scene, sea.mat(0xa7b7b4, .32, .47, 2))
+  world.cord = lanyard(scene, sea.mat(0xa7b7b4, .32, .47, 4))
   if (d.sled) Object.assign(world, sledRig(r, sea, d.code))
 }
 export function cliff(world) {
@@ -739,8 +739,10 @@ export class DiveScene {
       // pass outside that bow so the line clears a simultaneous pinch.
       const drawPhase = (d.filmPhase ?? d.cycle) % .5
       const outsideBow = d.e.style === 'pull' && !d.drift
-        ? d.drive * smooth((drawPhase - .072) / .082) * (1 - smooth((drawPhase - .18) / .109)) : 0
-      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + (.055 - .063 * outsideBow) * closeToLine : 0)
+        ? d.drive * smooth((drawPhase - .016) / .085) * (1 - smooth((drawPhase - .18) / .096)) : 0
+      // Save a little reach for the first, shorter pull off the plate.
+      const room = up && d.tag ? .063 + .036 * smooth((atTurn - 1.9) / 1.2) : .099
+      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + (.055 - room * outsideBow) * closeToLine : 0)
       // Clear the edge of the plate with the ankle and its line when
       // slipping back between pulls. Ease in again as the hand reaches.
       const ankleClearance = up && d.tag && d.e.lanyard === 'ankle'
@@ -1254,9 +1256,25 @@ export class DiveScene {
             // Bifins travel to one side of the rope. The hood light
             // pose already turns the head partway toward it.
             const offset = d.e.style === 'bi' ? (d.sled ? u : 1) : 0
-            cam.rotateY((.10 - .88 * offset + .42 * (pose.lineSight || 0)) * relaxed)
+            if (d.e.style !== 'pull') cam.rotateY((.10 - .88 * offset + .42 * (pose.lineSight || 0)) * relaxed)
           }
           cam.rotateX(-.064 * relaxed)
+          if (d.e.style === 'pull') {
+            // Lead the next hand with the eyes. Following the rope itself
+            // would snap the camera every time a loaded grip springs back.
+            const settle = reverse ? 1 - reverse.withdraw + smooth((atTurn - 1.4) / .7) : 1
+            const track = relaxed * smooth((d.d - 2) / 1.5) * settle
+            const work = track * d.drive * (1 - pose.freefall)
+            const stroke = 2 * PI * ((d.filmPhase ?? d.cycle) - .12)
+            const line = this.diveLine.sample(-cam.position.y, V()).add(this.lineGroup.position)
+            const eye = line.sub(cam.position).applyQuaternion(cam.quaternion.clone().invert())
+            const drift = Math.atan2(eye.x, Math.max(.17, -eye.z))
+            // As the pinching hand rises, sight past it through the
+            // other lens. Let the eyes lead the grip back into view.
+            const pinch = .115 * pose.eq * (pose.pinchSide || 1)
+            cam.rotateY(-.235 * cos(stroke) * work - (.32 * drift + pinch) * track)
+            cam.rotateX(.26 * work)
+          }
         }
       }
       // Preserve peripheral vision as the hands come up, especially
@@ -1308,6 +1326,13 @@ export class DiveScene {
         }
         // Match the moving head at the end of the fold, including its roll.
         cam.quaternion.slerp(swim, pool ? 1 - air : smooth((depart - 1.34) / 0.6))
+      }
+      if (!pool && !d.drift && !surface && depart > .17 && depart < 2.6) {
+        // Glance from the wrist tether to the marked dive line as the hood
+        // submerges. Ease back toward the hands as the arms straighten.
+        const check = (1 - rising) * smooth((depart - .17) / .56) * (1 - smooth((depart - .64) / 1.96))
+        cam.rotateY((-.405 + .155 * smooth((depart - .71) / .46)) * check)
+        cam.rotateX(-.24 * check * (1 - smooth((depart - .67) / .66)))
       }
       // Keep the lens at the eyes. Turn relative to the swimmer, even
       // during an inverted descent, without steering the body or torch.
