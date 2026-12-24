@@ -31,6 +31,23 @@ for (const low of [true, false]) for (const [id, target, count, zone] of [
   const geo = fish.geometry
   assert(geo.index.count/3 <= (low ? 500 : 900))
   assert(geo.hasAttribute('fishId') && geo.hasAttribute('fin'))
+  const {position, fin, normal} = geo.attributes
+  const eyes = new Set<number>(), seams = new Map<number, T.Vector3>()
+  for (let i = 0; i < position.count; i++) {
+    const part = fin.getX(i), u = fin.getY(i), v = fin.getZ(i)
+    if (part === 6 && v === 0) {
+      const z = position.getZ(i)
+      assert(Math.abs(z) > .095, 'cornea buried in cheek')
+      eyes.add(Math.sign(z))
+    }
+    if (part === 0 && v === 0) seams.set(u, new T.Vector3().fromBufferAttribute(normal,i))
+    if (part === 0 && v === 1) {
+      assert(seams.get(u)?.equals(p.fromBufferAttribute(normal,i)), 'dorsal lighting seam')
+      seams.delete(u)
+    }
+  }
+  assert.equal(eyes.size, 2)
+  assert.equal(seams.size, 0)
   const span = new T.Box3().setFromBufferAttribute(geo.attributes.position).getSize(p).x
   const prev = Array.from({length:count}, () => new T.Vector3())
   for (let k = 0; k <= 1200; k++) {

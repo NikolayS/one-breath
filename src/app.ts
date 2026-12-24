@@ -3757,36 +3757,35 @@ async function exploration(section = 'Free swim') {
     html += '</div>'
   } else if (section === 'Photo album') {
     html += '<div class="grid album">'
-    for (const [z, r] of reserves.entries()) {
-      for (const [i, nm] of r.species.entries()) {
-        const k = z + '-' + i,
-          m = marks[k],
-          picture = surveyTools.readPhoto(k)
-        html +=
-          '<article class="panel tourStage">' +
-          (picture
-            ? '<button class="photoOpen" data-do="photo.' +
-              k +
-              '" aria-label="Open ' +
-              nm +
-              '"><img src="' +
-              picture +
-              '" alt="' +
-              nm +
-              '"></button>'
-            : '<div class="albumEmpty">' + icon('camera', 36) + '</div>') +
-          '<div class="stack"><div class="spread">' +
-          label(r.name) +
-          '<span class="gold">' +
-          surveyTools.starText(m?.stars || 0) +
-          '</span></div><h3>' +
-          nm +
-          '</h3><small>' +
-          (m ? date(m.when) + ' · ' + m.depth + ' m' : 'Awaiting first photo') +
-          '</small>' +
-          btn(picture ? 'photo.' + k : 'survey.' + k, picture ? 'View shot' : 'Find subject', 'secondary') +
-          '</div></article>'
-      }
+    const visitor = surveyTools.rayPhoto
+    const album = reserves.flatMap((r, z) => r.species.map((name, i) => ({ key: z + '-' + i, name, zone: z })))
+    if (marks[visitor.key] && surveyTools.readPhoto(visitor.key)) album.unshift(visitor)
+    for (const { key: k, name: nm, zone } of album) {
+      const m = marks[k], r = reserves[zone], picture = surveyTools.readPhoto(k)
+      html +=
+        '<article class="panel tourStage">' +
+        (picture
+          ? '<button class="photoOpen" data-do="photo.' +
+            k +
+            '" aria-label="Open ' +
+            nm +
+            '"><img src="' +
+            picture +
+            '" alt="' +
+            nm +
+            '"></button>'
+          : '<div class="albumEmpty">' + icon('camera', 36) + '</div>') +
+        '<div class="stack"><div class="spread">' +
+        label(r.name) +
+        '<span class="gold">' +
+        (k === visitor.key ? 'Rare encounter' : surveyTools.starText(m?.stars || 0)) +
+        '</span></div><h3>' +
+        nm +
+        '</h3><small>' +
+        (m ? date(m.when) + ' · ' + m.depth + ' m' : 'Awaiting first photo') +
+        '</small>' +
+        btn(picture ? 'photo.' + k : 'survey.' + k, picture ? 'View shot' : 'Find subject', 'secondary') +
+        '</div></article>'
     }
     html += '</div>'
   } else {
@@ -3842,9 +3841,11 @@ async function exploration(section = 'Free swim') {
 }
 function viewPhoto(key) {
   const src = surveyTools.readPhoto(key)
-  const [z, i] = key.split('-').map(Number)
+  const visitor = key === surveyTools.rayPhoto.key ? surveyTools.rayPhoto : null
+  const revisit = visitor?.revisit ?? key
+  const [z, i] = revisit.split('-').map(Number)
   const r = reserves[z],
-    name = r.species[i],
+    name = visitor?.name ?? r.species[i],
     entry = state.surveys[key]
   if (!src || !entry) return
   show(
@@ -3859,13 +3860,13 @@ function viewPhoto(key) {
       ' · ' +
       entry.depth +
       ' m</span><b class="gold">' +
-      surveyTools.starText(entry.stars) +
+      (visitor ? 'Rare encounter' : surveyTools.starText(entry.stars)) +
       '</b></div><div class="buttons"><a class="download" download="One-Breath-' +
       name.replaceAll(' ', '-') +
       '.jpg" href="' +
       src +
       '">Save JPEG</a>' +
-      btn('survey.' + key, 'Revisit subject', 'secondary') +
+      btn('survey.' + revisit, visitor ? 'Revisit the Shores' : 'Revisit subject', 'secondary') +
       '</div></div>',
     true,
   )

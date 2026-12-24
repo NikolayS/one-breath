@@ -10,11 +10,11 @@ function build(low: boolean, seal: boolean, bull: boolean) {
     skin = [],
     rig = [],
     triangles = []
-  function rings(rows, sides, point, fin = 0) {
+  function rings(rows, sides, point, fin = 0, pole = false) {
     for (let j = 0; j <= rows; j++) {
       const start = points.length / 3
       for (let k = 0; k < sides; k++) {
-        const [x, y, z, c] = point(j / rows, (tau * k) / sides, j)
+        const [x, y, z, c, mark = 0] = point(j / rows, (tau * k) / sides, j)
         // Harbor seals have a rounded head and a short, broad muzzle.
         if (seal) {
           const muzzle = x < 0.615 ? x : 0.615 + 0.72 * (x - 0.615)
@@ -32,11 +32,14 @@ function build(low: boolean, seal: boolean, bull: boolean) {
           const crest = .036*Math.exp(-((x-.614)**2)/.0037-z*z/.004)*T.MathUtils.smoothstep(y,.062,.123)
           points.push(x, y*breadth+crest-throat, z*breadth)
         } else points.push(x, y, z)
-        skin.push(c.r, c.g, c.b)
-        rig.push(fin, j / rows)
+        // Preserve unstretched height for the mouth crease. The body
+        // does not use the span channel, so it carries facial masks.
+        skin.push(c.r, c.g, c.b, y)
+        rig.push(fin, fin ? j / rows : mark)
         const a = start + k,
           b = start + ((k + 1) % sides)
-        if (j) triangles.push(a - sides, b - sides, a, a, b - sides, b)
+        if (j && (!pole || j>1)) triangles.push(a - sides, b - sides, a)
+        if (j && (!pole || j<rows)) triangles.push(a, b - sides, b)
       }
     }
   }
@@ -44,10 +47,7 @@ function build(low: boolean, seal: boolean, bull: boolean) {
     chest = vec(seal ? 0xb0aa96 : bull ? 0x927355 : 0xa58b6b),
     belly = vec(seal ? 0xbbb6a4 : bull ? 0x705340 : 0x907961),
     blonde = vec(0xb3956c),
-    dark = vec(0x211d19)
-  const wing = vec(seal ? 0x564f45 : 0x39312c),
-    iris = vec(0x100e0d),
-    sparkle = vec(0x879894)
+    wing = vec(seal ? 0x564f45 : 0x39312c)
   // Metres along the spine, centre height, lateral and vertical radii.
   const outline = [
     [-0.672, -0.008, 0.004, 0.006],
@@ -70,11 +70,11 @@ function build(low: boolean, seal: boolean, bull: boolean) {
     [0.675, 0.026, 0.086, 0.086],
     [0.704, 0.021, 0.079, 0.071],
     [0.733, 0.011, 0.066, 0.054],
-    [0.749, 0.007, 0.058, 0.045],
-    [0.779, 0.006, 0.049, 0.041],
-    [0.809, 0.009, 0.039, 0.034],
-    [0.821, 0.011, 0.026, 0.022],
-    [0.825, 0.012, 0.006, 0.007],
+    [0.749, 0.006, 0.059, 0.048],
+    [0.779, 0.004, 0.054, 0.044],
+    [0.809, 0.004, 0.045, 0.036],
+    [0.821, 0.006, 0.031, 0.026],
+    [0.827, 0.009, 0.002, 0.003],
   ]
   // Blend from the shoulder to the nape and brow without hard collar edges.
   // Keep the extra profile sections around the forehead and muzzle.
@@ -97,45 +97,61 @@ function build(low: boolean, seal: boolean, bull: boolean) {
     const neck = seal ? 1 + 0.218 * Math.exp(-((x - 0.385) ** 2) / 0.035) :
       bull ? 1 : 1 - .092 * Math.exp(-((x - .457) ** 2) / .014)
     const shoulder = seal ? 0 : .017 * Math.exp(-((x-.18)**2/.012+(cos(a)+.22)**2/.185))
-    return [x, y + h * cos(a) * neck, (w*neck+shoulder)*sin(a), c]
+    // Round the paired whisker pads directly on the muzzle. A shallow
+    // fold below them runs into the corners of the mouth.
+    const pad = Math.exp(-((x-.797)**2)/.00116)
+    const fold = Math.exp(-((cos(a)+.55)**2)/.034)
+    const jaw = pad*(.0048-.0051*fold)*Math.max(0,1-1.4*cos(a)**2)
+    c.lerp(chest,.66*pad*(1-Math.max(0,cos(a))))
+    return [x, y + h*cos(a)*neck, (w*neck+shoulder+jaw)*sin(a), c]
   })
-  function detail(x, y, z, a, b, c, dye, n = 4, slope = 0) {
+  function detail(x, y, z, a, b, c, dye, n = 4) {
     rings(n, 2 * n, (u, t) => {
       const dome = sin(u * PI)
-      return [x - a * cos(u * PI), y + b * dome * cos(t),
-        z + dome * (c * sin(t)+slope*cos(t)), dye]
-    })
+      return [x - a*cos(u*PI), y+b*dome*cos(t), z+c*dome*sin(t), dye]
+    },0,true)
   }
-  // Recessed eyes with dark lids, paired nares and swept whiskers. The
-  // short seal snout is reshaped with the rest of the skull by rings().
-  detail(.816, .024, 0, .018, .014, .031, wing)
+  // The nasal pad tapers below the two closed nostril slits.
+  rings(6,low?10:16,(u,t)=>{
+    const h=sin(u*PI), y=.022+.017*h*cos(t)
+    return [.815-.019*cos(u*PI),y,.032*h*sin(t)*(1+.32*cos(t)),wing,3]
+  },0,true)
   for (const side of [-1, 1]) {
-    detail(.829,.024,side*.012,.006,.009,.004,dark,4,side*(seal?.007:.003))
-    detail(.704,.039,side*.067,.025,.019,.013,wing)
-    detail(.710,.04,side*.070,seal?.02:.017,seal?.0165:.015,.012,iris)
-    detail(.716,.046,side*.080,.0024,.0022,.0024,sparkle,3)
-    detail(.792,-.002,side*.023,.034,.023,.029,chest.clone().lerp(tawny,.28))
+    // Follow the real slope of the face from brow to cheek. The inner
+    // cap is the cornea, the outer two folds are the lid and socket.
+    const lid = [[.001,.008],[.45,.007],[.81,.004],[.93,.0025],[1,.0038],[1.16,.0021],[1.41,-.004]]
+    rings(lid.length-1,low?12:20,(_,a,j)=>{
+      const [r, offset]=lid[j]
+      const x=.705+r*(seal?.021:.018)*cos(a)
+      const y=.038+r*.014*sin(a)*(1-.16*cos(a)**2)-.12*(x-.705)
+      const k=outline.findIndex(row=>row[0]>=x)
+      const left=outline[k-1],right=outline[k]
+      const f=(x-left[0])/(right[0]-left[0])
+      const section=(key:number)=>T.MathUtils.lerp(left[key],right[key],f)
+      const flank=section(2)*Math.sqrt(1-((y-section(1))/section(3))**2)
+      return [x,y,side*(flank+offset),tawny,1+r]
+    })
     if (!seal) {
-      detail(.599,.031,side*.089,.023,.010,.010,tawny)
-      detail(.602,.033,side*.096,.014,.004,.0035,wing)
+      // The ear opening faces forward under a tapered, swept pinna.
+      rings(6,8,(u,t)=>{
+        const edge=sin(PI*u)
+        return [.563+.051*u,.031+.008*edge*cos(t)-.007*u,
+          side*(.102-.015*u+.007*edge*sin(t)),
+          tawny.clone().lerp(wing,.74*u*edge*(1+sin(t)))]
+      },0,true)
     } else detail(.604,.032,side*.088,.004,.007,.003,wing,4)
-    // The lip line curves underneath the whisker pads towards the chin.
-    rings(low?5:8,4,(u,a) => [
-      .744+.078*u, -.017-.007*sin(PI*u)+.0019*cos(a),
-      side*(.051-.022*u-.006*u*u+.002*sin(a)), dark,
-    ])
     const count = low ? 6 : 12
     for (let i = 0; i < count; i++) {
       const tilt = i/(count-1)-.5
       const len = (.064 + .024 * cos(3*tilt) + .017 * sin(7.72*i))*(seal?1.23:1)
       const root = .797 + .013*sin(i*17.2)
       rings(low ? 3 : 4,3,(u,t) => {
-        const thickness = .00108 * (1-.92*u)
+        const thickness = .00104 * (1-.92*u)
         return [
           root-len*u*(.42+.84*u) + thickness*cos(t),
-          -.005 + tilt*(.024+.095*u) + .009*sin(i*9.1)*u - .019*u*u + thickness*sin(t),
-          side*(.04 + len*u*(1.16-.27*u)+.007*sin(9.7*i)*u),
-          i%3 ? blonde : tawny,
+          -.002 + tilt*(.025+.069*u) + .009*sin(i*9.1)*u - .014*u*u + thickness*sin(t),
+          side*(.036 + len*u*(1.16-.18*u)+.007*sin(9.7*i)*u),
+          i%3 ? blonde : tawny, -u,
         ]
       })
     }
@@ -143,7 +159,7 @@ function build(low: boolean, seal: boolean, bull: boolean) {
     // foreflippers tucked against the sides, used mainly for steering.
     rings(
       low ? 10 : 15,
-      low ? 6 : 8,
+      low ? 8 : 10,
       (u, t) => {
         const chord = 0.126 * (.86 + .17 * sin(u * PI)) * (1 - .36*u) * Math.sqrt(1.0001 - u*u)
         if (seal) {
@@ -152,15 +168,15 @@ function build(low: boolean, seal: boolean, bull: boolean) {
           const width = .58*chord+.021*tip
           return [
             .288 - .154*u - .09*u*u + width*cos(t) - finger,
-            -.042 - .111*u - .11*u*u - .68*width*cos(t) + .023*(1.-.94*u)*sin(t),
-            side*(.093+.162*u+.03*(1-.94*u)*sin(t)+finger),
+            -.042 - .111*u - .11*u*u - .68*width*cos(t) + .023*(1.-u)*sin(t),
+            side*(.093+.162*u+.03*(1-u)*sin(t)+finger),
             wing.clone().lerp(belly, Math.max(0, .72-.67*u)),
           ]
         }
         // Soft, furred shoulder becoming a broad bare blade. Keep width
         // through the wrist, well before the tip begins tapering away.
         const x = 0.192 + .032*sin(PI*u) - .132*u*u + chord*(1+.12*u)*(bull?1.13:1)*cos(t)
-        const y = -0.034 + (.03+.041*Math.exp(-11*u*u))*(1-.9*u)*sin(t)
+        const y = -0.034 + (.03+.041*Math.exp(-11*u*u))*(1-u)*sin(t)
         const z = side * (.085 + (bull?.594:.555) * u)
         const c = tawny.clone().lerp(belly,.18-.18*sin(t))
           .lerp(wing,T.MathUtils.smoothstep(u,.15,.57))
@@ -173,21 +189,21 @@ function build(low: boolean, seal: boolean, bull: boolean) {
       low ? 7 : 9,
       low ? 8 : 12,
       (u, t) => {
-        const edge = Math.max(0, 1 - (1 - u) * 9)
-        const toe = -.013 * edge * cos(4 * PI * sin(t))
-        const width = (0.037 + 0.033 * sin(PI * u * 0.73)) * (1 - 0.18 * edge)
+        const edge = Math.max(0, 1 - (1 - u) * 6)
+        const toe = edge*(.02*sin(t)**2-.008*cos(4*PI*sin(t)))
+        const width = (.036+.038*sin(PI*u*.73))*(1-.21*edge)
         if (seal)
           return [
-            -0.549 - 0.346 * u + toe - 0.032 * edge * Math.abs(sin(t)),
-            (0.046 - 0.043 * u) * cos(t) + 0.102 * u * sin(t),
-            side * (0.039 + 0.047 * u) + width * 0.65 * sin(t),
-            wing.clone().lerp(tawny,Math.max(0,1-2.1*u)),
+            -.535-.361*u+toe-.038*edge*Math.abs(sin(t)),
+            (.046-.046*u)*cos(t)+.1*u*sin(t),
+            side*(.026+.053*u)+width*.65*sin(t),
+            tawny.clone().lerp(belly,.18-.18*cos(t)).lerp(wing,T.MathUtils.smoothstep(u,.24,.61)),
           ]
         return [
-          -0.553 - 0.385 * u + toe,
-          -0.008 + (0.046 - 0.045 * u) * cos(t) + 0.025 * u * u,
-          side * (0.037 + 0.081 * u) + width * sin(t),
-          wing.clone().lerp(tawny, Math.max(0, 1 - 1.97 * u)),
+          -.527-.409*u+toe,
+          -.008+(.054-.054*u)*cos(t)+.025*u*u,
+          side*(.024+.083*u)+width*sin(t),
+          tawny.clone().lerp(belly,.18-.18*cos(t)).lerp(wing,T.MathUtils.smoothstep(u,.24,.61)),
         ]
       },
       side * 2,
@@ -195,7 +211,7 @@ function build(low: boolean, seal: boolean, bull: boolean) {
   }
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  geometry.setAttribute('coat', new T.Float32BufferAttribute(skin, 3))
+  geometry.setAttribute('coat', new T.Float32BufferAttribute(skin, 4))
   geometry.setAttribute('flipper', new T.Float32BufferAttribute(rig, 2))
   geometry.setIndex(triangles)
   geometry.computeVertexNormals()
@@ -205,15 +221,25 @@ function build(low: boolean, seal: boolean, bull: boolean) {
 const stroke = `
   uniform float t;
   uniform float bull;
-  uniform vec2 gaze;
+  uniform vec2 gaze, lead;
   attribute vec2 flipper;
-  attribute vec3 coat;
+  attribute vec4 coat;
   varying vec3 P,N,dye,local;
+  varying vec2 feature;
   mat2 turn(float a) {float s=sin(a),c=cos(a);return mat2(c,s,-s,c);}
   void main(){
     vec3 p=position,n=normal;
+    dye=coat.rgb;
+    feature=vec2(flipper.x==0.?flipper.y:0.,coat.a);
     float side=sign(flipper.x),span=flipper.y;
     float axis=abs(flipper.x);
+    // Only the free ends of the vibrissae trail in the current.
+    if(span<0.) {
+      float drift=span*span*sin(3.1*t+137.*p.y+29.*p.z);
+      p.y+=.004*drift; p.z+=.006*drift;
+      n*=sign(position.z);
+    }
+    if(axis==0. && span>.5 && span<2.8) n*=-sign(position.z);
     #ifdef HARBOR_SEAL
       // Alternating hind-flipper thrust and glides, with the motion
       // travelling rearward through the flexible lower spine.
@@ -225,9 +251,7 @@ const stroke = `
       vec2 pivot=vec2(-.32,0.);
       p.xz=pivot+sweep*(p.xz-pivot);
       n.xz=sweep*n.xz;
-      p.y+=smoothstep(.28,.64,p.x)*(.051+.047*cos(t*1.23));
-      float glance=smoothstep(.28,.71,p.x);
-      p.z+=.078*glance*cos(.72*t);
+      vec2 scan=vec2(.145*cos(.72*t),.114+.119*cos(t*1.23));
       if(axis>1.5) {
         // Hind feet open into a fan on alternating strokes and fold
         // together as the seal coasts. The hips lead the webbing.
@@ -243,8 +267,9 @@ const stroke = `
       }
     #else
     float clock=t*(1.-.22*bull)+bull*(.91+.078*sin(.79*t));
+    float cycle=clock*.392+.69+.018*sin(clock*1.69);
     if(axis>.5&&axis<1.5){
-      float phase=fract(clock*.392+.69-.055*span+.012*side+.018*sin(clock*1.69));
+      float phase=fract(cycle-.055*span+.012*side);
       float recovery=smoothstep(.02,.274,phase);
       float drive=smoothstep(.292,.482,phase);
       float spread=recovery-drive;
@@ -265,60 +290,79 @@ const stroke = `
       p+=root;
       p.y-=span*(.083+.055*(1.-spread)*sin(phase*3.14159));
       p.z+=side*.037*sin(span*3.14159);
-      // Match the rib cage normal at the intersection. Both mirrored
-      // blades need the outward-facing normal for this interpolation.
-      vec3 shoulder=normalize(vec3(.36*p.x,p.y,p.z));
-      n=normalize(mix(shoulder,n*side,smoothstep(.115,.31,span)));
     }
-    float hind=smoothstep(.16,.81,-p.x),neck=smoothstep(.264,.611,p.x);
+    float hind=smoothstep(.16,.81,-p.x);
     float arc=sin(1.16*clock+2.21*p.x);
-    float curve=(.18-.069*bull)*neck*sin(clock*.92)+.162*hind*arc;
-    mat2 bank=turn(curve);
-    vec2 hinge=vec2(neck>.0?.32:-.18,0.);
-    p.xz=hinge+bank*(p.xz-hinge);
+    mat2 bank=turn(hind*(.162*arc-.45*lead.x));
+    p.xz=vec2(-.18,0.)+bank*vec2(p.x+.18,p.z);
     n.xz=bank*n.xz;
-    p.y+=neck*.038*cos(clock*1.67)+hind*.044*sin(clock*1.44+p.x*1.48);
+    p.y+=hind*.044*sin(clock*1.44+p.x*1.48);
+    vec2 scan=vec2((.172-.073*bull)*sin(clock*.92),
+      .042+.073*cos(clock*1.67)+.048*sin(6.283*cycle-1.25));
     if(axis>1.5){
       p.y+=side*.063*sin(clock*1.63-.8)*span+.28*side*span*(p.z-side*.115);
       p.z+=side*.043*span*sin(clock*1.21+span);
     }
     #endif
-    // Follow the swimmer with the eyes and muzzle, leaving the forebody
-    // on its swimming track. Weights soften the bend down the neck.
-    float attention=smoothstep(.27,.7,position.x)*(1.-step(.5,axis));
-    mat2 glanceSide=turn(gaze.x*attention), glanceUp=turn(gaze.y*attention);
-    p.x-=.29;
-    p.xz=glanceSide*p.xz;n.xz=glanceSide*n.xz;
-    p.xy=glanceUp*p.xy;n.xy=glanceUp*n.xy;
-    p.x+=.29;
+    // Blend the surface normals into the rib cage at the shoulder,
+    // fading to the blade normal only once the wrist clears the flank.
+    local=position;
+    if(axis==1.){
+      float joint=smoothstep(.20,.48,span);
+      vec3 shoulder=normalize(vec3(.23*p.x,p.y,p.z));
+      n=normalize(mix(shoulder,n*side,joint));
+      local=mix(p,position,joint);
+    } else if(axis==2.){
+      vec3 hip=normalize(vec3(-.032,p.y,p.z));
+      n=normalize(mix(hip,-n,smoothstep(.265,.52,span)));
+    } else {
+      // The skull anticipates a change of heading. A smaller share of
+      // the bend travels down to the chest, preserving a rigid muzzle.
+      vec2 aim=scan+gaze+lead;
+      float neck=smoothstep(.215,.512,position.x);
+      float skull=smoothstep(.453,.607,position.x);
+      mat2 pan=turn(aim.x*.61*neck),tilt=turn(aim.y*.63*neck);
+      p.x-=.267;
+      p.xz=pan*p.xz;n.xz=pan*n.xz;
+      p.xy=tilt*p.xy;n.xy=tilt*n.xy;
+      p.x-=.23;
+      pan=turn(aim.x*.39*skull);
+      tilt=turn(aim.y*.37*skull);
+      mat2 roll=turn(skull*(.17*aim.x+.082*sin(.96*t+1.8*bull)));
+      p.yz=roll*p.yz;n.yz=roll*n.yz;
+      p.xz=pan*p.xz;n.xz=pan*n.xz;
+      p.xy=tilt*p.xy;n.xy=tilt*n.xy;
+      p.x+=.497;
+    }
     P=(modelMatrix*vec4(p,1.)).xyz;
     N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
-    dye=coat;
-    local=position;
     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
   }`
 const wetCoat =
   common +
   `
   varying vec3 P,N,dye,local;
+  varying vec2 feature;
   void main(){
     vec3 n=normalize(N),v=normalize(cameraPosition-P);
-    if(dot(n,v)<0.)n=-n;
+    // Ring winding is corrected in the vertex pass. View-dependent
+    // normal flips produced a moving dark stripe across the shoulder.
     float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
     float sky=pow(max(0.,reflect(-v,n).y),10.);
     // Flow along the guard hairs, fading fine detail below pixel size.
-    float hair=noise(vec2(local.x*103.,(local.y-.73*local.z)*465.))-.5;
-    hair*=1.-smoothstep(.26,1.4,fwidth((local.y-.73*local.z)*465.));
-    float nap=noise(vec2(local.x*18.,local.y*66.+local.z*34.))-.5;
+    float grain=local.y-.73*sqrt(local.z*local.z+.00064);
+    float nap=noise(vec2(local.x*21.,local.y*66.+abs(local.z)*34.))-.5;
+    float hair=noise(vec2(local.x*123.,grain*379.+nap*2.5))-.5;
+    hair*=1.-smoothstep(.49,1.52,fwidth(grain*327.));
     float back=smoothstep(-.15,.062,local.y);
     vec3 coatColor=dye;
     #ifdef HARBOR_SEAL
       // Irregular slate freckles in a broken silver-grey ground. Project
       // across both flanks, shoulders and crown without stretched stripes.
       vec2 uv=vec2(local.x+.22*local.z,local.y-.86*abs(local.z));
-      vec2 grain=vec2(local.x-.27*local.z,local.y+.82*abs(local.z));
-      float cloudy=.62*noise(uv*14.)+.38*noise(grain*21.);
-      float seed=.57*noise(uv*56.+.42*cloudy)+.43*noise(grain*69.);
+      vec2 flank=vec2(local.x-.27*local.z,local.y+.82*abs(local.z));
+      float cloudy=.62*noise(uv*14.)+.38*noise(flank*21.);
+      float seed=.57*noise(uv*56.+.42*cloudy)+.43*noise(flank*69.);
       float spots=smoothstep(.58,.79,seed+.15*(cloudy-.5)+.046*hair);
       float mantle=(.41+.59*back)*(1.-.76*smoothstep(.40,.66,local.x));
       float mask=smoothstep(.52,.63,local.x)*(1.-smoothstep(.635,.703,local.x));
@@ -326,19 +370,52 @@ const wetCoat =
       coatColor*=.927+.34*(cloudy-.5)-.58*spots*mantle-.15*mask*cheeks;
       // Silver guard hairs at the throat, less pigment under the jaw.
       coatColor+=vec3(.066,.067,.063)*(1.-back)*smoothstep(.16,.5,local.x);
+      float x=.615+(local.x/.95-.615)/.72;
     #else
-      coatColor*=.93+.18*noise(vec2(local.x*9.,local.y*24.+local.z*7.));
+      coatColor*=.903+.226*noise(vec2(local.x*9.,local.y*24.+local.z*7.));
+      float x=local.x;
     #endif
+    float y=feature.y;
+    float mark=feature.x;
+    if(x>.615&&mark==0.){
+      vec2 eye=vec2(x-.705,y-.038);
+      float socket=length(eye*vec2(1.,1.22));
+      coatColor*=.62+.38*smoothstep(.015,.043,socket);
+      // Keep the lip on the jaw even when the whole head turns. The
+      // corners rise a little beneath the whisker pads.
+      float u=smoothstep(.727,.823,x);
+      float lip=abs(y+.011+.009*sin(2.72*u));
+      float fold=smoothstep(.718,.754,x)*(1.-smoothstep(.8,.824,x));
+      coatColor*=1.-fold*(.57*(1.-smoothstep(.00065,.0025,lip))+.17*(1.-smoothstep(.002,.006,lip)));
+      float pad=smoothstep(.749,.79,x)*(1.-smoothstep(.008,.02,abs(y+.002)));
+      coatColor*=1.+pad*(.14-.36*smoothstep(.68,.92,noise(vec2(x,y)*410.)));
+    }
     float face=smoothstep(.48,.71,local.x);
     float pigment=smoothstep(.1,.32,dye.r);
     vec3 key=normalize(vec3(-.32,1.,-.27));
     float top=max(.0,dot(n,key));
     float fleck=caustic(P)*(.12+.88*top);
-    vec3 c=coatColor*(1.+.165*hair+.132*nap)*(.70+.29*top+.09*n.y);
+    vec3 c=coatColor*(1.+.201*hair+.182*nap)*(.68+.34*top+.108*n.y);
     c*=vec3(.85,.97,1.)*(.94+.25*fleck);
     // Skylight grazes the wet upper coat and eyes. No bright outline
     // under the animal, nor a hard ring around its muzzle.
-    c+=vec3(.46,.76,.79)*(.15*rim*(.25+.75*top)+(.095+.12*(1.-pigment))*sky+.043*fleck);
+    c+=vec3(.46,.76,.79)*(.18*rim*(.25+.75*top)+(.116+.05*(1.-pigment))*sky+.043*fleck);
+    if(mark>2.8){
+      // Slanted, closed nostrils and the shallow midline groove.
+      float mid=abs(local.z);
+      float slit=abs(mid-.013-.55*(y-.022));
+      float fold=(1.-smoothstep(.0011,.004,slit))*(1.-smoothstep(.006,.011,abs(y-.022)));
+      c*=.81-.73*fold-.26*(1.-smoothstep(.0,.0026,mid));
+    } else if(mark>.5){
+      // Each eye is an oval patch on the cheek. Use the actual view
+      // direction for the waterline reflection instead of a fixed dot.
+      float r=mark-1.;
+      vec3 cornea=vec3(.022,.019,.017)+vec3(.075,.048,.022)*smoothstep(.51,.8,r);
+      vec3 reflection=reflect(-v,n);
+      float flash=pow(max(0.,dot(reflection,key)),48.);
+      cornea+=vec3(.233,.397,.423)*(.47*sky+1.55*flash+.22*max(0.,reflection.y));
+      c=mix(cornea,c*(.38+.62*smoothstep(.99,1.28,r)),smoothstep(.805,.94,r));
+    }
     c*=1.-.091*face*back;
     c*=1.-.69*dusk;
     gl_FragColor=vec4(fogMix(c,P),1.);
@@ -412,11 +489,11 @@ export const seaLion = (w) => {
 export const harborSeal = (w) => swim(w, true)
 
 function swim(w, seal:boolean, bull=false) {
-  const look = V(), gaze = new T.Vector2(), inverse = new T.Quaternion()
+  const look = V(), gaze = new T.Vector2(), lead = new T.Vector2(), inverse = new T.Quaternion()
   const animal = new T.Mesh(
     build(w.low, seal, bull),
     new T.ShaderMaterial({
-      uniforms: { ...w.sea.u, gaze: { value: gaze }, bull:{ value: Number(bull) } },
+      uniforms: { ...w.sea.u, gaze: { value: gaze }, lead:{ value:lead }, bull:{ value: Number(bull) } },
       defines: seal ? { HARBOR_SEAL: 1 } : {},
       vertexShader: stroke,
       fragmentShader: wetCoat,
@@ -454,9 +531,14 @@ function swim(w, seal:boolean, bull=false) {
       Math.asin(forward.y),
       'YZX',
     )
+    // Anticipate the next bend independently of tracking the swimmer.
+    // Sampling the path makes this deterministic at any replay time.
+    inverse.copy(animal.quaternion).invert()
+    step(t+.84,look).sub(here).normalize().applyQuaternion(inverse)
+    lead.set(look.z,look.y).multiplyScalar(bull?.65:.87).clampLength(0,.37)
     if (w.player) look.copy(w.player.root.position)
     else look.set(0, -d, -.49)
-    look.sub(here).applyQuaternion(inverse.copy(animal.quaternion).invert())
+    look.sub(here).applyQuaternion(inverse)
     const distance = look.length()
     look.normalize()
     const attention = T.MathUtils.smoothstep(6.4 - distance, 0, 4.3) * T.MathUtils.smoothstep(look.x, -.84, -.04)

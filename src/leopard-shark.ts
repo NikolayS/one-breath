@@ -30,11 +30,11 @@ function geometry(low: boolean) {
     [-.86,.045,.06,-.005],[-.77,.055,.070,-.01],[-.60,.082,.095,-.014],
     [-.40,.118,.131,-.008],[-.23,.143,.163,.003],[0,.167,.189,.013],
     [.175,.17,.182,.016],[.32,.165,.167,.013],[.455,.159,.149,.01],
-    [.564,.153,.127,.008],[.66,.134,.106,.007],[.74,.115,.087,.006],
-    [.798,.092,.067,.004],[.846,.067,.05,.005],[.88,.043,.035,.005],
-    [.9,.022,.019,.005],[.907,.001,.001,.005],
+    [.564,.153,.127,.008],[.66,.134,.111,.007],[.74,.119,.088,.007],
+    [.798,.101,.065,.009],[.846,.082,.048,.012],[.88,.061,.034,.012],
+    [.9,.036,.018,.011],[.907,.001,.001,.01],
   ]
-  rings(0, (stations.length-1)*(low?1:3), low?18:32, (u,a) => {
+  rings(0, (stations.length-1)*(low?1:3), low?18:28, (u,a) => {
     const j=u*(stations.length-1), k=Math.floor(j), f=j-k
     const [x,w,h,y] = stations[k].map((p,i) => {
       const q=stations[Math.min(k+1,stations.length-1)][i]
@@ -44,13 +44,16 @@ function geometry(low: boolean) {
     })
     const c=cos(a), s=sin(a)
     const flat=T.MathUtils.smoothstep(x,.38,.76)
-    const brow=.008*Math.exp(-(((x-.663)/.049)**2+((c-.47)/.29)**2))
-    return [x,y+h*c*(1+.16*flat*s*s),w*s*(1+.21*flat*c*c)+brow*s,c]
+    const brow=.011*Math.exp(-(((x-.668)/.047)**2+((c-.48)/.23)**2))
+    // Round out the cheek below the eye, bringing the jaw up into
+    // the mouth fissure on the underside of the flattened rostrum.
+    const crease=.008*Math.exp(-(((x-.763+5.5*(w*s)**2)/.019)**2))*Math.max(0,-c)
+    return [x,y+h*c*(1+.13*flat*s*s)+crease,w*s*(1+.2*flat*c*c)+brow*s,c]
   })
   // Leading and trailing edges have different curvature. Extend the
   // rear tip of the first dorsal and the pectorals past the fin base.
   const fin=(x:number,y:number,sweep:number,height:number,chord:number) =>
-    rings(1,low?10:20,low?6:10,(u,a)=>{
+    rings(1,low?10:17,low?6:8,(u,a)=>{
       const t=1-u, half=chord*(.76+.31*t)*sqrt(t)*(.77+.23*t**9)
       return [x-sweep*u+.052*sin(u*PI)-.031*t**6+half*cos(a), y+height*u,
         (half*.156+.005*sin(u*PI))*sin(a)]
@@ -61,7 +64,7 @@ function geometry(low: boolean) {
   for(const side of [-1,1]){
     // A continuous, deep fork, with a small subterminal notch on the
     // trailing edge of the upper caudal lobe, and a full ventral lobe.
-    rings(1,low?19:36,low?6:12,(u,a)=>{
+    rings(1,low?19:32,low?6:10,(u,a)=>{
       const top=side>0
       const notch=top?.04*Math.exp(-(((u-.746)/.044)**2)):0
       const half=(top?.161:.139)*(.91-.19*u)*sqrt(1-u*u*u)
@@ -69,11 +72,14 @@ function geometry(low: boolean) {
       const x=-1.008-sweep+.033*sin(PI*u)+half*cos(a)+notch*(1-cos(a))
       return [x,.005+u*(top?.32:-.162),.031*(1-u)*sin(a)]
     })
-    rings(2,low?12:22,low?8:14,(u,a)=>{
-      const half=(.153-.009*u+.012*sin(PI*u))*sqrt(1-u**3)
-      const x=.198-.297*u+.017*sin(PI*u)-.012*u**6
-      return [x+half*cos(a),-.068-.176*u+.017*u*u+half*(.157*sin(a)+.071*cos(a)),
-        side*(.092+.37*u+.012*sin(PI*u))]
+    rings(2,low?12:19,low?8:12,(u,a)=>{
+      const half=(.163+.044*(1-u)**7-.023*u)*sqrt(1-u**3)
+      const x=.174-.291*u+.052*sin(PI*u)-.009*u**6
+      const root=(1-u)**5
+      // A full, cambered leading edge thins towards the free rear tip.
+      const blade=half*(.135+.23*root+.058*cos(a))*sin(a)
+      return [x+half*cos(a),-.054-.21*u+.015*u*u+blade+.018*cos(a)*sqrt(1-u),
+        side*(.092+.37*u+.011*sin(PI*u))]
     })
     rings(2,low?9:15,8,(u,a)=>{
       const half=.11*sqrt(1-u**3)
@@ -82,9 +88,9 @@ function geometry(low: boolean) {
     // Bronze iris, dark pupil. Centres sit just under the orbital ridge.
     for (const pupil of [false,true]) {
       rings(pupil?4:3,low?6:8,12,(u,a)=>{
-        const r=sin(PI*u),x=.671-(pupil?.017:.025)*cos(PI*u)
-        return [x,.037+r*(pupil?.008:.017)*cos(a),
-          side*((pupil?.143:.133)-.16*(x-.671)+r*(pupil?.006:.014)*sin(a))]
+        const r=sin(PI*u),x=.671-(pupil?.013:.021)*cos(PI*u)
+        return [x,.036-.16*(x-.671)+r*(pupil?.0085:.016)*cos(a),
+          side*((pupil?.14:.133)-.22*(x-.671)+r*(pupil?.006:.011)*sin(a))]
       })
     }
   }
@@ -126,8 +132,9 @@ void main(){
   }
   if(part==2.){
     float a=trim*smoothstep(.117,.46,abs(L.z))*step(-.3,L.x);
-    p.y+=L.z*a;
-    n.z-=a*n.y;
+    float lift=.027*power*sin(beat*.52+6.*L.x)*smoothstep(.14,.47,abs(L.z));
+    p.y+=L.z*a+lift;
+    n.z-=(a+3.7*lift*sign(L.z))*n.y;
   }
   P=(modelMatrix*vec4(p,1.)).xyz;
   N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
@@ -151,24 +158,26 @@ void main(){
   if(dot(n,v)<0.) n=-n;
   float side=abs(L.z);
   vec2 flank=vec2(L.x,L.y-.62*side);
-  float grain=noise(flank*326.);
+  // Switch chart on the lower flank where the dorsal projection
+  // turns tangent to the surface. Avoid drawing pores into long streaks.
+  float grain=mix(noise(flank*326.),noise(vec2(L.x,L.y+.76*side)*326.),1.-smoothstep(-.035,.01,L.y));
   float mottling=noise(flank*37.);
   float cloud=noise(flank*12.+marking);
-  float warp=.068*(mottling-.5)+.155*(cloud-.5);
+  float warp=.079*(mottling-.5)+.164*(cloud-.5)+.015*(grain-.5);
   // The saddles narrow towards the tail. A second row of much smaller
   // rosettes follows the lateral line, staggered between the saddles.
   float x=.52-L.x;
   float idx=4.14*x+.85*x*x+.042*sin(14.*x+marking)+.054*marking;
   float row=floor(idx+.5);
-  float width=.219+.106*hash(vec2(row,marking));
-  float edge=.068+.13*hash(vec2(row,marking+8.));
-  float a=(idx-row)/width+.16*level+1.78*warp;
+  float width=.22+.109*hash(vec2(row,marking));
+  float edge=.048+.16*hash(vec2(row,marking+8.));
+  float a=(idx-row)/width+.18*level+1.62*warp+.082*sin(6.3*level+row*5.);
   float cap=max(0.,(.62-level)/(.62-edge));
-  float band=saddleTone(sqrt(a*a+cap*cap)+warp,.39+.10*cloud);
+  float band=saddleTone(sqrt(a*a+cap*cap)+warp,.34+.12*cloud);
   float individual=hash(vec2(floor(idx),4.+marking));
-  float rosetteX=(fract(idx)-.51+.17*(individual-.5))*(4.7+1.6*individual);
-  float rosetteY=(level+.196+.098*sin(19.*x))*(3.21+1.46*individual);
-  float rosette=saddleTone(length(vec2(rosetteX,rosetteY))+warp*2.21+.17*sin(5.*rosetteX+rosetteY),.52);
+  float rosetteX=(fract(idx)-.51+.17*(individual-.5))*(4.54+1.52*individual);
+  float rosetteY=(level+.202+.065*sin(19.*x))*(3.78+1.31*individual);
+  float rosette=saddleTone(length(vec2(rosetteX,rosetteY))+warp*1.58+.13*sin(4.*rosetteX+rosetteY)+.088*cos(6.*rosetteY),.38+.12*cloud);
   float head=smoothstep(.42,.806,L.x);
   float bandField=max(band,rosette*smoothstep(-.88,-.35,L.x)*(1.-smoothstep(.23,.32,L.x)));
   bandField*=1.-smoothstep(.42,.68,L.x);
@@ -178,12 +187,12 @@ void main(){
   vec2 uv=vec2(L.x+.21*L.y,L.y-.72*side+.09*L.z-.21*L.x)*vec2(19.4,22.5);
   uv+=vec2(.42*cloud,.33*mottling)+.36*marking;
   vec2 id=floor(uv);
-  float r=.11+.224*hash(id+4.);
+  float r=.115+.223*hash(id+4.);
   vec2 p=fract(uv)-.5+(.86-2.*r)*(vec2(hash(id),hash(id+8.))-.5);
   float d=length(p*vec2(.94,1.15))+warp*.52;
   float aa=min(.15,.023+fwidth(d)*.47);
   float dots=(1.-smoothstep(r-aa,r+aa,d))*(.55+.24*cloud);
-  float belly=smoothstep(-.7,-.39,level);
+  float belly=smoothstep(-.71,-.39,level+.08*head+warp);
   float pigment=0.;
   if(zone<.5){
     float between=smoothstep(.33,.51,abs(idx-row))*smoothstep(.2,.62,level);
@@ -196,27 +205,44 @@ void main(){
     pigment=.17+dots*.61+.13*smoothstep(.2,.415,L.y);
     belly=.93;
   }else{
-    pigment=.17+.26*smoothstep(.14,.46,side)+.14*mottling;
+    pigment=.185+.26*smoothstep(.14,.46,side)+.135*mottling+.029*sin(128.*L.x+111.*side+2.*cloud);
+    pigment*=.23+.77*smoothstep(.158,.23,side);
     belly=.37+.63*smoothstep(-.8,.27,n.y);
   }
-  vec3 bronze=vec3(.496,.481,.393)+.098*mottling+.066*grain+.066*(cloud-.5);
-  vec3 base=mix(vec3(.836,.812,.727),mix(bronze,vec3(.108,.079,.054)+.057*grain,pigment),belly);
+  vec3 bronze=vec3(.506,.482,.397)+.105*mottling+.112*(grain-.38)+.09*(cloud-.5);
+  bronze*=1.-.204*smoothstep(.21,.92,level);
+  vec3 base=mix(vec3(.776,.775,.703)+.095*(grain-.33)+.045*(cloud-.5),mix(bronze,vec3(.108,.079,.054)+.057*grain,pigment),belly);
   if(zone<.5){
-    float y=L.y+.008;
-    float row=(L.x-.317+.014*(1.-y*y*142.))/.034;
-    float slit=fract(row+.5)-.5;
-    float width=.048+min(.36,.51*fwidth(row));
-    float taper=1.-smoothstep(.039,.06+.003*clamp(row,0.,4.),abs(y));
-    float gills=step(-.5,row)*step(row,4.5)*taper;
-    base*=1.+gills*(.14*exp(-80.*(slit+.14)*(slit+.14))-.75*(1.-smoothstep(.0,width,abs(slit))));
-    float lip=abs(L.x-.774+side*side*6.1);
-    float jaw=(1.-smoothstep(.002,.009+fwidth(lip),lip))*(1.-smoothstep(.071,.108,side))*step(L.y,-.046);
-    float nares=1.-smoothstep(.004,.015,length(vec2(L.x-.827,side-.044)));
-    float socket=length(vec2(L.x-.67,L.y-.037)*vec2(.72,1.));
-    float orbit=(1.-smoothstep(.019,.043,socket))*.52;
-    base*=1.-max(max(jaw*.7,orbit),step(L.y,0.)*nares*.78);
+    // Five overlapping branchial flaps. The last two at the fin root
+    // sit closer together, with a raised lip on the forward edge.
+    float y=L.y+.015;
+    float g=(L.x-.326+.008*(1.-214.*y*y)+.086*y+.0011*(mottling-.5))/.036;
+    g+=.43*min(0.,g-1.7);
+    float slit=fract(g+.5)-.5;
+    float width=.046+min(.28,.43*fwidth(g));
+    float taper=1.-smoothstep(.034,.049+.005*clamp(g,0.,4.),abs(y+.008-.0032*g));
+    float gills=step(-.5,g)*step(g,4.5)*taper;
+    float dark=1.-smoothstep(.0,width+.047*taper,abs(slit));
+    float fold=exp(-42.*(slit-.166)*(slit-.166));
+    base*=1.+gills*(.27*fold-.83*dark-.23*exp(-17.*(slit+.117)*(slit+.117)));
+    float groove=L.x-.765+5.6*side*side;
+    float lip=abs(groove);
+    float jaw=(1.-smoothstep(.001,.007+fwidth(lip),lip))*(1.-smoothstep(.079,.108,side));
+    float nares=length(vec2(L.x-.823+.45*(side-.046),.71*(side-.046)));
+    float chin=1.-smoothstep(-.043,-.025,L.y);
+    base*=1.+chin*(.114*exp(-6100.*(groove+.01)*(groove+.01))-
+      max(.84*jaw,.86*(1.-smoothstep(.003,.011,nares))));
+    float socket=length(vec2((L.x-.67)*.71,L.y-.036+.16*(L.x-.67)));
+    float orbit=(1.-smoothstep(.014,.033,socket))*.43;
+    float pore=length(vec2(L.x-.601,L.y-.037)*vec2(.77,1.));
+    float freckles=head*smoothstep(.008,.04,side)*smoothstep(.75,.97,grain);
+    base*=1.-max(orbit,.65*(1.-smoothstep(.004,.011,pore)))-.34*freckles;
+    base*=1.+.112*exp(-8800.*(socket-.022)*(socket-.022));
   } else if(zone>2.5){
-    base=zone<3.5?vec3(.414,.348,.209):vec3(.027,.032,.024);
+    vec2 eye=vec2((L.x-.671)*.77,L.y-.036+.16*(L.x-.671));
+    float iris=.5+.5*sin(41.*atan(eye.y,eye.x)+4.*grain);
+    base=zone<3.5?mix(vec3(.67,.567,.341),vec3(.13,.105,.069),.28*iris+.63*smoothstep(.011,.016,length(eye))):vec3(.019,.023,.021);
+    base+=.77*(1.-smoothstep(.0006,.0034,length(eye-vec2(.003,.005))));
   }
   float sky=max(0.,n.y);
   float key=max(.0,dot(n,normalize(vec3(-.43,1.,.15))));
@@ -227,6 +253,18 @@ void main(){
   c+=caustic(P)*(.115+.38*base)*(.13+.87*sky)*exp(P.y*.055);
   gl_FragColor=vec4(fogMix(c*(1.-fade*.32)*(1.-dusk*.72),P),1.);
 }`
+
+// Same five midpoint samples as the vertex program. Only the sand needs
+// the lateral offsets, once per animal, even when it fills the screen.
+function castOffset(x:number,beat:number,power:number,turn:number) {
+  const dx=(x-.39)/5
+  let shift=0
+  for(let i=0;i<5;i++){
+    const p=.39+(i+.5)*dx, q=(.39-p)/1.98
+    shift+=sin(power*(q+.37*q*q)*sin(beat+3.84*p)+turn*q)
+  }
+  return .535*dx*shift
+}
 
 export function leopardShark(w,body:T.Group) {
   const uniforms={...w.sea.u,kind:{value:8},marking:{value:0},beat:{value:0},power:{value:0},trim:{value:0},turn:{value:0}}
@@ -240,5 +278,11 @@ export function leopardShark(w,body:T.Group) {
     uniforms.power.value=.66*(.85+.28*alarm+.17*(1-alarm)*sin(.94*t))
     uniforms.turn.value=-.67*bank
     uniforms.trim.value=-.48*bank+.063*sin(.86*t)
+    const cast=w.sharkCast?.[uniforms.marking.value]
+    if (cast) {
+      const beat=uniforms.beat.value, power=uniforms.power.value, turn=uniforms.turn.value
+      cast.set(castOffset(-.49,beat,power,turn),castOffset(-.98,beat,power,turn),
+        castOffset(-1.47,beat,power,turn),body.scale.x/.64)
+    }
   }
 }

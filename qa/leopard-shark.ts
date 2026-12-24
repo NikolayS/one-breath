@@ -6,7 +6,8 @@ import { animalSize } from '../src/wildlife.ts'
 
 for (const low of [true, false]) {
   const root = new T.Group()
-  const swim = leopardShark({low, sea:{u:{}}},root)
+  const cast = new T.Vector4()
+  const swim = leopardShark({low, sea:{u:{}}, sharkCast:[cast]},root)
   const skin = root.children[0]
   assert(root.children.length===1 && skin instanceof T.Mesh)
   const g = skin.geometry
@@ -16,7 +17,7 @@ for (const low of [true, false]) {
   assert(bounds.z>.48 && bounds.z<.51)
   assert.equal(position.count,section.count)
   assert.equal(position.count,part.count)
-  assert(g.index.count/3 <= (low?3800:9200))
+  assert(g.index.count/3 <= (low?2800:7600))
   for (const v of [position,section,part,normal]) assert(v.array.every(Number.isFinite))
 
   // Paired pectorals, two dorsals and the taller upper caudal lobe.
@@ -39,12 +40,16 @@ for (const low of [true, false]) {
 
   const values = () => ['beat','power','turn','trim'].map(key=>skin.material.uniforms[key].value)
   swim(5,.18)
-  const saved = values()
+  const saved = values(), shadow = cast.clone()
+  assert.equal(cast.w,1)
+  assert(cast.toArray().every(Number.isFinite))
   swim(5,.18,.9)
   assert(values()[1]>saved[1])
   swim(18,-.17)
   assert(values()[2]*saved[2]<0)
+  assert(Math.abs(cast.z-shadow.z)>.002)
   swim(5,.18)
   assert.deepEqual(values(),saved)
+  assert.deepEqual(cast,shadow)
   console.log('Leopard shark',low?'low':'high',bounds.toArray(),g.index.count/3,'triangles')
 }

@@ -12,13 +12,13 @@ const m = new T.Matrix4()
 const spans = new T.Vector3()
 const heading = new T.Vector3()
 
-for (const target of [0, 10, 15, 20, 65]) {
+for (const low of [false,true]) for (const target of [0, 10, 15, 20, 65]) {
   const sea = Object.create(Sea.prototype)
   sea.mats = new Map()
   sea.u = {}
   const scene = new T.Scene()
   const world = {
-    scene, sea, dive: { target }, zone: 3,
+    scene, sea, low, dive: { target }, zone: 3,
     shadows: Array.from({ length: 4 }, () => new T.Vector3()),
     sandHeading: Array.from({ length: 4 }, () => new T.Vector2()),
     swim: (t: number) => {},
@@ -31,7 +31,26 @@ for (const target of [0, 10, 15, 20, 65]) {
     continue
   }
   assert.equal(school.count, 5)
-  assert(school.geometry.index.count * school.count / 3 <= 1600)
+  const triangles = school.geometry.index.count * school.count / 3
+  if (low) assert(triangles <= 1580, 'low detail ray budget')
+  else assert(triangles > 1580 && triangles <= 4000, 'high detail ray budget')
+  for (const attribute of Object.values(school.geometry.attributes)) {
+    assert(attribute.array.every(Number.isFinite), 'finite ray mesh')
+  }
+  assert(school.geometry.index.array.every(index => index < school.geometry.attributes.position.count))
+  // Check the spanwise density responsible for smoothing the wing bend.
+  // Additional faces in the eyes or tail cannot compensate for long flat tips.
+  const { position, coat } = school.geometry.attributes
+  const stations = new Set<number>()
+  for (let i=0; i<position.count; i++) {
+    if (coat.getX(i) === 0) stations.add(position.getZ(i))
+  }
+  const widths = [...stations].sort((a,b) => a-b)
+  assert.equal(widths[0], -.5)
+  assert.equal(widths.at(-1), .5)
+  for (let i=1; i<widths.length; i++) {
+    assert(widths[i] - widths[i-1] < (low ? .085 : .046), 'spanwise resolution')
+  }
   assert(!school.visible)
   const cycle = target === 15 ? 24 : 12
   const pos = Array.from({length: 5}, () => new T.Vector3())

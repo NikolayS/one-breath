@@ -29,7 +29,10 @@ for (const low of [true, false]) {
   assert(m.neck>s.neck*1.4 && m.crown>s.crown+.03)
 
   const previous = new T.Vector3()
-  let closest = Infinity
+  assert(male instanceof T.Mesh)
+  const lead: T.Vector2 = male.material.uniforms.lead.value
+  const lastLead = new T.Vector2()
+  let closest = Infinity, bend = 0
   // Ten circuits. The paths repeat, but the individual stroke phases
   // advance on different clocks, shifting the exact crossing times.
   for (let i=0; i<=320*60; i++) {
@@ -38,16 +41,20 @@ for (const low of [true, false]) {
     assert(male.visible && y < -1 && y+coastalDepth(30,10,x,z)>2)
     assert(male.position.distanceTo(small.position) > 2.45, 'crossing collision')
     if (i) assert(previous.distanceTo(male.position)*60<2.5, 'speed discontinuity')
+    if (i) assert(lastLead.distanceTo(lead)<.04,'sudden head turn')
+    bend = Math.max(bend, lead.length())
+    lastLead.copy(lead)
     previous.copy(male.position)
     closest = Math.min(closest, Math.hypot(x,z+.49))
   }
   assert(closest>2.5 && closest<3.1, 'Cove line clearance')
+  assert(bend>.2 && bend<.371,'anticipation of bends')
   swim(10.7,5)
-  const pose = [male.position.toArray(), male.quaternion.toArray()]
+  const pose = [male.position.toArray(), male.quaternion.toArray(),lead.toArray()]
   swim(17.9,22)
   assert(!male.visible && !small.visible)
   swim(10.7,5)
-  assert.deepEqual([male.position.toArray(),male.quaternion.toArray()],pose,'rewind')
+  assert.deepEqual([male.position.toArray(),male.quaternion.toArray(),lead.toArray()],pose,'rewind')
 
   const reef = new T.Scene()
   harborSeal({...w,scene:reef})
