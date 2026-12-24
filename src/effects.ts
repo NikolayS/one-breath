@@ -254,6 +254,10 @@ export function surfaceSpray(world) {
   })
   const drops = new T.Points(geom, material)
   drops.frustumCulled = false
+  // These vertices are seeds, so the bounding sphere says nothing about
+  // the depth of the spray. Draw it after the submerged film and air on
+  // both the setup pass and the first splash. Keep opaque depth testing.
+  drops.renderOrder = 10
   world.scene.add(drops)
   return (d, depart, surface, remove: number) => {
     const pouring = surface && world.state.motion && world.camera.position.y > -.15 && remove > .5 && remove < 1.53

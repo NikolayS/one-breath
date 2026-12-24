@@ -81,6 +81,7 @@ async function run() {
       let firstLink = -1
       let peak = 0, slowest = 0, js = 0
       let slowFrame = ''
+      let splash = '', waterline = ''
       const samples: number[] = []
       for (let frame = 0; frame <= (chase ? 75 : 60); frame++) {
         if (document.hidden) throw Error('Keep the entry benchmark in the foreground')
@@ -94,6 +95,12 @@ async function run() {
         if (sync) gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
         await waitForFrame()
         const interval = performance.now() - start
+        // A peak elsewhere can hide a cold first draw. Locate each event
+        // from the scene so camera timing and local swell can vary.
+        if (!splash && world.horizon.uniforms.contact.value.w > 0)
+          splash = ' · first splash ' + interval.toFixed(1) + ' ms at ' + t.toFixed(2) + ' s'
+        if (!waterline && !world.horizon.dry)
+          waterline = ' · waterline ' + interval.toFixed(1) + ' ms at ' + t.toFixed(2) + ' s'
         if (firstLink === -1 && r.info.programs.length > programs.size) firstLink = t
         samples.push(interval)
         if (interval > peak) {
@@ -109,7 +116,8 @@ async function run() {
       results.push(label + ' · setup ' + Math.round(setup) + ' ms · first entry ' +
         peak.toFixed(1) + ' ms max at ' + slowest.toFixed(2) + ' s · ' + js.toFixed(1) +
         ' ms max JS · ' + (r.info.programs.length - programs.size) + ' new programs' + slowFrame +
-        ' · first p95 ' + samples[Math.ceil(samples.length * .95) - 1].toFixed(1) + ' ms')
+        ' · first p95 ' + samples[Math.ceil(samples.length * .95) - 1].toFixed(1) + ' ms' +
+        splash + waterline)
       // Diagnose late shader work after collecting timings. A new
       // material may be offscreen by the end of the entry sequence.
       if (firstLink >= 0) {

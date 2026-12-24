@@ -1,5 +1,20 @@
 # One Breath · Make each dive feel different
 
+## 24 December · The first splash
+
+The [Chase camera at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=10&system=AIDA&at=0.04&view=chase) used to hitch just before the lens reached the water. At all four sites below, the slowest frame landed at 0.30 s, when the first drops appeared. Hiding only the spray removed that delay. The game now draws the drops after the submerged effects, from scene setup onward. This keeps the full spray and the same number of draws.
+
+| Site | First splash before → after | Slowest frame before → after |
+| --- | ---: | ---: |
+| Dahab | 129.8 → 39.2 ms | 129.8 → 75.1 ms |
+| Dean’s Blue Hole | 120.2 → 34.3 ms | 120.2 → 68.5 ms |
+| Cenote Angelita | 194.1 → 82.0 ms | 194.1 → 82.0 ms |
+| La Jolla Shores | 106.1 → 37.3 ms | 106.1 → 91.9 ms |
+
+Each cell comes from one pair of cold [entry tests](qa/browser/render.ts) at 334 × 564 on Balanced. Muted headless Chromium used software rendering with a pixel readback on every frame. These timings vary with load. They leave iPhone performance unmeasured. At the Shores, the longest delay now occurs at 0.53 s as the lens crosses the water.
+
+I compared 76 frames of the Dahab entry, [Angelita in first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.26&view=first) and mask removal at Dean’s. Of those, 75 JPEGs matched byte for byte. The independent reviewer saw no loss of spray on the remaining frame. They spotted a strip of shoreline below the waterline in both Dahab clips and bright highlights on the hands.
+
 ## 23 December · The two sides of Dahab’s Blue Hole
 
 [Pause the ascent at 14.72 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&early=12&at=14.72&pause=1&view=side) and look below the diver’s left foot, just to the right of the rope. The landward wall used to end in a straight cut. Both ends now curve into the seaward reef, and the light fades at the same rate on both faces. I also moved plate corals off buried ledges and broke up the repeating shelves.

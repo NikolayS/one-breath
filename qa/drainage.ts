@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { Group, Points, Vector4 } from 'three'
 import { drainCapacity, drainCount, drainFlight } from '../src/drainage.ts'
-import { surfaceSpray } from '../src/effects.ts'
+import { entryCloud, surfaceSpray } from '../src/effects.ts'
 import { Dive } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
 import { sites } from '../src/world.ts'
@@ -30,6 +30,11 @@ for (const [site,code,target] of [[0,'CWT',30],[2,'FIM',30],[31,'CWTB',15],[4,'D
     const film=timeline(demo(code,site,target,perks,'AIDA'))
     w.spray=surfaceSpray(w)
     const drops=w.scene.children.find(o=>o instanceof Points)
+    w.bubbles=entryCloud(w)
+    const submerged=w.scene.children.filter(o=>o!==drops)
+    assert.equal(submerged.length,d.pool?1:2)
+    assert(submerged.every(o=>o.renderOrder<drops.renderOrder))
+    assert(drops.material.depthTest && !drops.material.depthWrite)
     const geo=drops.geometry
     const sample=(time: number) => {
       film.sample(d,film.finish+time)
@@ -70,7 +75,10 @@ for (const [site,code,target] of [[0,'CWT',30],[2,'FIM',30],[31,'CWTB',15],[4,'D
     w.state.motion=false
     assert(!sample(at).points.length && rings.every(r=>!r.w))
     w.state.motion=true
-    sample(.39-film.finish)
+    // The lane camera goes under earlier and the wall push comes later.
+    sample((d.pool ? .24 : .39) - film.finish)
+    assert(drops.visible)
+    if (!d.pool) assert(submerged.every(o=>o.visible))
     assert.equal(geo.drawRange.start,0)
     sample(.11)
     assert(drops.visible && geo.drawRange.start===0)
