@@ -86,10 +86,9 @@ export function ascentYaw(d: Dive, remaining: number, aspect: number) {
     // flattens the wings into a line during the long glide.
     const face = .07 - .15 * smooth((d.d - 4) / 10)
     const down = d.code === 'CWT' ? mix(face, .09 * narrow, outerCable(d)) : side
-    // Continue around the pivot. From the positive bearing a loaded
-    // monofin appears to pass through the rope on every strong kick.
+    // Both side cameras now share the monofin ascent angle.
     const escort = smooth((39 - d.d) / 10) * smooth((d.target - 35) / 5)
-    const up = d.code === 'CWT' ? -.54 + .2 * narrow * escort : mix(.09, -.28, escort)
+    const up = d.code === 'CWT' ? 0 : mix(.09, -.28, escort)
     side = mix(down * (1 - plateApproach(d)), up, smooth((turn - .35) / 2.8))
   }
   return side * (1 - passage) * smooth(remaining / 6)

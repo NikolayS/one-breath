@@ -295,3 +295,57 @@ for (const [code, target] of [['CWT',80], ['CWTB',80], ['CNF',80], ['FIM',80],
   assert(bend > .85 && bend < 1.5, 'Escort did not collect the legs before the turn')
   if (target === 80) assert(high - low > .19 && high - low < .45, 'Rigid or excessive lead on ascent')
 }
+
+// During a normal dive the phone camera used to see only the edge of
+// the monofin on the way past the arch and when the safety team arrived.
+// Check the real animated wing tips and cable with no manual orbit.
+for (const [site, target] of [[0,10], [31,15], [0,30], [2,40], [1,80], [0,100]]) {
+  const log = ascentDemo({ site, target, code: 'CWT', system: 'AIDA' })
+  const film = timeline(log)
+  const rig = cameraScene(0, log.kit)
+  const { camera, player } = rig
+  const d = rig.dive = new Dive({ code: 'CWT', site: sites[site], target, perks: log.kit, breath: log.breath })
+  const swimmer = rig.safety = new Athlete(scene, sea, {}, true)
+  if (scooterTeam(d)) rig.deepSafety = new DeepSafety(scene, sea)
+  rig.w = rig.host.clientWidth = 390
+  rig.h = rig.host.clientHeight = 764
+  rig.distance = 1.01
+  camera.aspect = rig.w / rig.h
+  camera.updateProjectionMatrix()
+  const half = rig.w / 2
+  const point = V(), rope = V()
+  const edge = (vertex: number) => point.fromBufferAttribute(player.mono.flexible[0].geometry.attributes.position, vertex)
+    .applyMatrix4(player.mono.object.matrixWorld)
+  let frames = 0, thin = 0, span = Infinity, clearance = Infinity, margin = Infinity
+  for (let time = 3; time < film.finish; time += .125) {
+    film.sample(d, time)
+    const approach = !d.up && site === 1 && d.d >= 38 && d.d <= 68
+    const rising = d.up && d.t - d.turnAt > 2.4 && d.d >= 4 && d.d <= 39
+    if (!approach && !rising) continue
+    rig.time = time + 3
+    rig.render(0)
+    camera.updateMatrixWorld()
+    const a = edge(28 * 37).project(camera).x
+    const b = edge(28 * 37 + 36).project(camera).x
+    const width = Math.abs(a - b) * half
+    span = Math.min(span, width)
+    if (width < 8) thin++
+    for (let row = 0; row <= 32; row += 4) for (const col of [0,18,36]) {
+      edge(row * 37 + col)
+      rig.diveLine.sample(-point.y, rope).add(rig.lineGroup.position)
+      const gap = (point.project(camera).x - rope.project(camera).x) * half
+      clearance = Math.min(clearance, rising ? gap : -gap)
+    }
+    if (rising) for (const escort of [swimmer, rig.deepSafety?.diver]) {
+      if (!escort?.root.visible || Math.abs(escort.head.localToWorld(point.set(0,.09,.06)).project(camera).y) > .93) continue
+      for (const { blade } of escort.legs) for (const col of [0,8,16]) {
+        point.fromBufferAttribute(blade.geo.attributes.position, 17 * 32 + col)
+        margin = Math.min(margin, (1 - Math.abs(blade.object.localToWorld(point).project(camera).x)) * half)
+      }
+    }
+    frames++
+  }
+  console.log('Training monofin', site, target, { frames, thin, span, clearance, margin })
+  assert(frames > 16 && span > 8, 'Monofin turns edge-on in training')
+  assert(clearance > 5 && margin > 3 && isFinite(margin), 'Blade overlaps the rope or an escort fin leaves the frame')
+}

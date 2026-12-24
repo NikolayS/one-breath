@@ -4419,6 +4419,14 @@ button.diveMoment:hover { border-color: var(--aqua); }
     max-width: 59vw;
     justify-content: flex-end;
   }
+  /* Keep the middle clear as the safety swimmer enters from above.
+     Let the speaker wrap beside the camera and close buttons. */
+  .film:not(.airing) .diveHead:has(#bladeView) .row {
+    max-width: clamp(174px, 45vw, 182px);
+  }
+  .film:not(.airing) .diveHead:has(#bladeView) > :first-child {
+    max-width: 34vw;
+  }
   #hud .diveHead .tools .icon {
     width: 31px;
     height: 31px;
