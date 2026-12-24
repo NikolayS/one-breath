@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 23–24 December · Coming back to a dive
+
+The overnight session began at `cfb9863`. The first priority came from a phone playtest. After switching apps, the diver could keep swimming with a silent speaker. [WebKit has documented](https://bugs.webkit.org/show_bug.cgi?id=263627) a case where Web Audio reports that it is running while its clock stands still.
+
+The game now checks the clock during active play. If it stalls, the game tries one restart. If the browser still needs a gesture, the speaker turns gold. Tap it to retry. A timed dive stays paused until **Resume**. A deliberate mute survives the trip away and back.
+
+I checked [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [a replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) in isolated Chromium and WebKit windows at 390 × 800. The [browser test](qa/audio-return.ts) uses offline audio nodes and simulated interruptions. The [clock test](qa/audio-playback.ts) covers repeated returns, a closed context and a late callback after mute. Neither test measures speaker output on an iPhone.
+
 ## 23 December 2026 · How close does it feel?
 
 The most convincing moment for me is [looking past the cuff at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=0.43&pause=1&view=first). As the water crosses the lens, the rope bends in the image and the ledge comes into focus below. The least convincing moment is [seeing the face in bright daylight](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1&view=side). The eyes track the mask now, but the cheeks and lips look too smooth.

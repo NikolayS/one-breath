@@ -583,6 +583,11 @@ input[type='checkbox'] {
   width: 22px;
   height: 22px;
 }
+button.icon.audioWaiting {
+  color: #ffe49b;
+  border-color: currentColor;
+  background: #312815d9;
+}
 .audioMix {
   border-radius: 14px;
   border: 1px solid var(--border);

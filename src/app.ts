@@ -11,6 +11,7 @@ import { prepareDiver, beatPhase, breathingRate, stateLabel, focusLabel, showExp
 import { watchPlay } from './play-focus.ts'
 import { SwimInput } from './swim-input.ts'
 import { AudioSea, soundChannels } from './sound.ts'
+import { AudioPlayback } from './audio-playback.ts'
 import { outdoor, sceneSite, snapshot } from './conditions.ts'
 import { weatherPanel } from './weather-panel.ts'
 import {depthPanel, drawMap} from './bathymetry.ts'
@@ -85,7 +86,6 @@ state.race ??= 'Club pace'
 let screen = 'home',
   modal = '',
   toastTimer,
-  soundscape: AudioSea,
   dive: Dive,
   scene: import('./scene.ts').DiveScene,
   held = false,
@@ -736,7 +736,7 @@ function bindAudioControls() {
     box.onchange = () => {
       const key = box.dataset.channel
       state.audioMix[key] = box.checked
-      soundscape?.setChannel(key, box.checked)
+      playback.setChannel(key, box.checked)
       save()
     }
   }
@@ -838,16 +838,23 @@ function settings() {
 function audioSwitch() {
   state.sound = !state.sound
   state.soundChosen = true
-  if (!state.sound) soundscape?.mute()
+  if (!state.sound) playback.mute()
   else if (inplay && !paused && !dive.finished) activateAudio()
   soundUI()
   save()
 }
+function speakerTap() {
+  if (state.sound && playback.waiting) playback.retry(true)
+  else audioSwitch()
+}
 function soundUI() {
   for (const b of document.querySelectorAll<HTMLElement>('[data-do=sound], [data-do=audioGame], #playSound')) {
-    b.innerHTML = icon(state.sound ? 'sound' : 'mute')
-    b.title = state.sound ? 'Mute' : 'Enable audio'
-    b.setAttribute('aria-pressed', String(state.sound))
+    const retry = state.sound && playback.waiting && b.dataset.do !== 'sound'
+    b.innerHTML = icon(retry ? 'resumeSound' : state.sound ? 'sound' : 'mute')
+    b.title = retry ? 'Tap to resume sound' : state.sound ? 'Mute' : 'Enable audio'
+    b.setAttribute('aria-label', retry ? b.title : 'Sound')
+    b.setAttribute('aria-pressed', String(state.sound && !retry))
+    b.classList.toggle('audioWaiting', retry)
   }
   if ($('#audio')) $('#audio').checked = state.sound
 }
@@ -857,18 +864,15 @@ function bindSound(playing) {
   const button = $('#playSound')
   button.setAttribute('aria-keyshortcuts', 'M')
   const output = {
-    mixer: null,
+    get mixer() { return playback.mixer },
     sync() {
-      if (playing() && state.sound && !document.hidden) output.mixer = activateAudio()
-      else {
-        soundscape?.mute()
-        output.mixer = null
-      }
+      if (playing() && state.sound && !document.hidden) activateAudio()
+      else playback.mute()
     },
   }
   button.onclick = () => {
-    audioSwitch()
-    output.sync()
+    speakerTap()
+    if (!playback.waiting) output.sync()
   }
   soundUI()
   output.sync()
@@ -879,12 +883,11 @@ function bindSound(playing) {
 // choice in the player's save. This applies to replays and resumes too.
 const silentPreview = (location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) &&
   new URLSearchParams(location.search).get('silent') === '1'
+const playback = new AudioPlayback(() => new AudioSea(state.audioMix), soundUI)
 function activateAudio() {
   if (silentPreview || !state.sound || document.hidden) return
   try {
-    if (!soundscape) soundscape = new AudioSea(state.audioMix)
-    soundscape.wake()
-    return soundscape
+    playback.wake()
   } catch {
     notify('Audio unavailable in this browser.')
   }
@@ -1274,7 +1277,7 @@ function freeSwim() {
   if (dive.drift) {
     dive.drift.returnHome()
   } else {
-    if (state.sound) soundscape?.wake()
+    activateAudio()
     dive.drift = new SurfaceSwim(dive, scene)
     dive.reclining = false
     scene.reset()
@@ -1290,8 +1293,8 @@ function powerDown() {
   if (dive.phase === 'ready') {
     dive.start(recoveryAt(state.recovery))
     if (state.sound) {
-      soundscape?.wake()
-      soundscape?.cue('tick')
+      activateAudio()
+      playback.mixer?.cue('tick')
     }
   }
   if(!starting)dive.strokes?.press(dive)
@@ -1655,7 +1658,7 @@ function loop(ts) {
           : elapsed >= clip + .57 ? 'Nose clip off' : 'Surface protocol'
       if (caption !== lastPrompt) {
         $('#trainer').textContent = lastPrompt = caption
-        if (speak && state.sound) soundscape?.confirm()
+        if (speak && state.sound) playback.mixer?.confirm()
       }
       scene.render(dt)
       frame = requestAnimationFrame(loop)
@@ -1690,7 +1693,7 @@ function loop(ts) {
     if (dive.rescueAt == null) {
       dive.rescueAt=ts
       powerUp()
-      soundscape?.mute()
+      playback.mute()
       $('#hud').hidden=true
       const message = dive.blackout ? 'Blackout' : 'Dive stopped'
       game.insertAdjacentHTML('beforeend','<div id="intervention" role="status"><div><b>' +
@@ -1706,8 +1709,9 @@ function loop(ts) {
   }
   if (!scene.framing) beatPhase(dive, dt)
   if (state.sound) {
-    for (const evt of dive.events) soundscape?.cue(evt)
-    soundscape?.update(dive, state.alarm ?? 10, scene.time)
+    const mixer = playback.mixer
+    for (const evt of dive.events) mixer?.cue(evt)
+    mixer?.update(dive, state.alarm ?? 10, scene.time)
   }
   dive.events.length = 0
   // Freeze the water, shoulder motion and light as well as the swim
@@ -2273,7 +2277,7 @@ function pause(value = true, background = false) {
   powerUp()
   cancelAnimationFrame(frame)
   if (paused) {
-    soundscape?.mute()
+    playback.mute()
     if (background) return
     cameraControls?.close()
     show(
@@ -2314,7 +2318,7 @@ function leave(switchingSite = false) {
   if (!switchingSite) returnToPage(['home', state.site])
   scene = null
   dive = null
-  soundscape?.mute()
+  playback.mute()
   game.hidden = true
   game.classList.remove('above')
   game.innerHTML = ''
@@ -2383,13 +2387,16 @@ function gameAction(a, b?) {
     const rates = dive.sta ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]
     simRate = rates[(rates.indexOf(simRate) + 1) % rates.length]
   }
-  if (a === 'audioGame') audioSwitch()
+  if (a === 'audioGame') speakerTap()
 }
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const k = e.code
   if (reviewing) {
-    if (k === 'KeyM' && !e.repeat && !document.querySelector('dialog[open]')) $('#playSound')?.click()
+    if (k === 'KeyM' && !e.repeat && !document.querySelector('dialog[open]')) {
+      if (playback.waiting) audioSwitch()
+      else $('#playSound')?.click()
+    }
     return
   }
   if (!inplay) {
@@ -2434,7 +2441,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 'KeyC') setCamera()
   if (k === 'KeyV') gameAction('firstView')
   if (k === 'KeyB' && !dive.drift) setCamera(scene.state.view === 3 ? scene.previousView || 0 : 3)
-  if (k === 'KeyM') gameAction('audioGame')
+  if (k === 'KeyM') audioSwitch()
   if (/^Digit[123]$/.test(k)) dive.signal(Number(k.slice(-1)) - 1)
 })
 document.addEventListener('keyup', (e) => {
@@ -2455,7 +2462,7 @@ const date = (format) =>
   new Date(format).toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' })
 function recordDive() {
   // Let the result chord finish, then fade out the water behind the scorecard.
-  if (state.sound && !dive.blackout) soundscape?.mute(1.4)
+  if (state.sound && !dive.blackout) playback.mute(1.4)
   scoreSaved = true
   const d = dive,
     achievement = d.sta ? Math.floor(d.t) : Math.floor(d.progress * 10) / 10,
@@ -3580,7 +3587,7 @@ async function review(log, previewSite: boolean | string = false, siteId = state
   $('#world').hidden = true
   game.innerHTML = ''
   function back(switching = false) {
-    soundscape?.mute()
+    playback.mute()
     reviewing = false
     retryView = null
     stopBroadcast = null
@@ -3837,7 +3844,7 @@ async function archTrip() {
   retryView = archTrip
   game.innerHTML = '<div class="loading">Dahab · The Arch</div>'
   function back() {
-    soundscape?.mute()
+    playback.mute()
     reviewing = false
     retryView = null
     stopBroadcast = null
@@ -3872,7 +3879,7 @@ async function expedition(zone, subject) {
   game.innerHTML = ''
   activateAudio()
   function back() {
-    soundscape?.mute()
+    playback.mute()
     reviewing = false
     retryView = null
     stopBroadcast = null
