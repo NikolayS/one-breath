@@ -222,6 +222,16 @@ void main(){
   // The breakup across wet skin is smaller than a pixel in wide shots.
   // Fade to its mean before it starts sparkling as the head turns.
   float skinDetail=1.-smoothstep(.00056,.00198,footprint);
+  float nailPlate=0.;
+  float palmSide=0.;
+  float mottling=.5;
+  if(skin>0.){
+    // Use the neutral mesh for both scales so the broken water film
+    // stays on the same area of skin when a wrist rolls over.
+    vec2 tissue=local.xy+local.z*vec2(.58,-.84);
+    mottling=.62*noise(119.*tissue)+.38*noise(281.*tissue);
+    mottling=mix(.5,mottling,1.-smoothstep(.002,.007,footprint));
+  }
   if(hand>0.){
     // Bind-space palm axes run from the wrist towards the middle
     // finger and across to the thumb. Folds follow the underlying skin.
@@ -231,10 +241,12 @@ void main(){
     // Project grain and water beads along the back of each hand.
     // The torso mapping stretches them into streaks on the wrist.
     organic=vec2(u,h);
-    float pores=hash(floor(organic*1140.))-.5;
-    float flush=exp(-abs(cuff-.105)*63.)+.64*smoothstep(.157,.187,cuff);
-    flesh*=vec3(.91,.98,1.)+.044*pores*skinDetail+vec3(.031,-.031,-.025)*flush;
+    float pores=(hash(floor(organic*1140.))-.5)*skinDetail;
+    float flush=exp(-abs(cuff-.105)*63.)+.85*smoothstep(.145,.18,cuff);
+    flesh*=vec3(.88,.94,.99)+.067*pores+vec3(.064,-.028,-.032)*flush;
+    flesh*=1.+(mottling-.5)*vec3(.108,.17,.20);
     float inner=smoothstep(.002,.014,dot(palm,vec3(-.749,-.663,.007)));
+    palmSide=inner;
     float pad=smoothstep(.017,.042,h)*(1.-smoothstep(.103,.119,h));
     float thenar=u-.004-9.*(h-.041)*(h-.041)+.14*(h-.052);
     float crossFold=h-.073-.20*u+.0009*sin(168.*u);
@@ -242,25 +254,28 @@ void main(){
     float crease=.25*edge(thenar,.00093)+.18*edge(crossFold,.00103)
       +.16*edge(distal,.00081)*(1.-smoothstep(.004,.023,u));
     float heel=.17*edge(h-.011+.092*u,.0012);
-    float foldShade=.26+.29*(1.-smoothstep(.013,.044,abs(u)));
+    float foldShade=.23+.25*(1.-smoothstep(.013,.044,abs(u)));
     flesh*=1.-inner*(pad*crease+heel)*foldShade;
     flesh+=inner*pad*vec3(.035,.024,.022)*(.45+.55*sin(95.*u+.8));
     // A narrow free edge above the pink bed, recessed at the cuticle.
     // Fade it before the nail shrinks to the size of a single pixel.
     if(fabric.b>0. && footprint<.006){
       vec2 bed=faceUV;
-      vec2 d=abs(bed)-vec2(.46,.50+.08*bed.y);
-      float edgeDist=length(max(d,0.))-.50;
+      // A curved cuticle and a narrower free edge. Keep the border
+      // soft where it rolls into the skin on either side of the nail.
+      vec2 d=abs(bed)-vec2(.28-.065*bed.y,.39+.055*bed.y);
+      float edgeDist=length(max(d,0.))-.64;
       float aa=clamp(footprint*90.,.054,.51);
       float back=fabric.b*(1.-smoothstep(.0022,.006,footprint));
-      float nail=back*(1.-smoothstep(-aa,aa,edgeDist));
+      nailPlate=back*(1.-smoothstep(-aa,aa,edgeDist));
       float fold=1.-smoothstep(.01,.12+aa,abs(edgeDist-.048));
       float ridge=bed.y+3.32+.12*bed.x*bed.x;
       float crease=1.-smoothstep(0.,.12+aa,abs(abs(ridge)-.14));
-      flesh*=1.-.11*back*crease;
-      float tip=smoothstep(.76-aa,.87+aa,bed.y+.21*bed.x*bed.x);
-      flesh*=1.-.14*back*fold;
-      flesh+=nail*(vec3(.054,.061,.057)+vec3(.109,.129,.118)*tip);
+      flesh*=1.-.082*back*crease;
+      float tip=smoothstep(.84-aa,.96+aa,bed.y+.17*bed.x*bed.x);
+      float moon=1.-smoothstep(.41-aa,.54+aa,length(bed+vec2(0.,1.07)));
+      flesh*=1.-.058*back*fold;
+      flesh+=nailPlate*(vec3(.036,.021,.035)+vec3(.069,.095,.09)*(tip+.39*moon));
     }
   }
   float eye=0.;
@@ -279,7 +294,7 @@ void main(){
     flesh=mix(flesh,albedo,available);
     float pore=(hash(floor(organic*1530.))-.5)*skinDetail;
     float stubble=(1.-smoothstep(.622,.655+.65*x,y));
-    flesh*=1.+pore*.064-stubble*.20+pore*.26*stubble;
+    flesh*=1.+pore*.057-stubble*.19+pore*.21*stubble+(mottling-.5)*.054;
     float strain=expression.z;
     float corners=(.00155-.00195*relief+.0006*strain+.0012*rounded)*smoothstep(.012,.03,x);
     float width=.026-.009*max(.0,rounded)-.002*rounded;
@@ -430,6 +445,16 @@ void main(){
   vec3 reflection=env*(skyGlow*.13+horizon*.036+fres*.115+glitter*.71);
   reflection+=vec3(.11,.21,.24)*pow(max(0.,dot(ref,normalize(vec3(.66,.48,-.67)))),14.);
   float occlusion=mix(fabric.x,1.,max(max(eye,coveredLid),.69*aperture))*(1.-seal*.24);
+  occlusion+=hand*.16*(1.-occlusion);
+  // Follow the split in the elastic over the ear. The soft shadow
+  // leaves the hood as soon as the bands begin to lift away.
+  if (masked>.92 && y>.697 && y<.79 && z<.132) {
+    float spread=smoothstep(.0,.175,.148-z);
+    float centre=.734+.012*spread+.004*sin(3.14159*spread);
+    float gap=abs(abs(y+.0018-centre)-(.006+.012*spread));
+    float shade=(1.-smoothstep(.004,.012,gap))*(1.-smoothstep(.092,.132,z));
+    occlusion*=1.-.46*shade*smoothstep(.92,1.,masked);
+  }
   vec3 radiance=vec3(.51+.14*n.y+.56*max(0.,nl+skin*.19));
   vec3 surf=paint*radiance+reflection*polish;
   surf+=env*flash*air*(.22+.66*max(0.,nl))*(.52+.48*polish);
@@ -512,7 +537,8 @@ void main(){
   }
   if(cameraPosition.y>0.||mirrorPass>.5){
     vec3 sun=normalize(vec3(-.55,.78,.53));
-    float key=max(0.,dot(n,sun)+.1*skin);
+    float daylight=dot(n,sun);
+    float key=mix(max(0.,daylight),smoothstep(-.39,1.12,daylight),skin);
     // Daylight scattered back by the water reaches the shadow side
     // of a raised wrist and the underside of the chin. Use the site's
     // tint and the live caustics already sampled for the wet suit.
@@ -540,7 +566,7 @@ void main(){
     float drop=coverage*(1.-smoothstep(.012,.026,radius2));
     float shine=coverage*(1.-smoothstep(.0006,.0031,dot(bead-vec2(-.044,.054),bead-vec2(-.044,.054))));
     // Break up the light more softly over stubble and the lip line.
-    shine*=1.-aperture*(.33+.54*(1.-smoothstep(.665,.708,y)));
+    shine*=1.-aperture*(.55+.33*(1.-smoothstep(.665,.708,y)))-.73*hand;
     warm*=1.-(.132-.087*hand)*drop;
     specular+=vec3(.76,.89,1.)*(.097*drop+.64*shine)*key;
     // Separate trails below the hood and down the neck. The film thins
@@ -564,7 +590,11 @@ void main(){
     // and knuckles, leaving the blinking eyelids matte.
     float wetSkin=skin*(1.-max(eye,coveredLid));
     float glint=pow(max(dot(ref,sun),0.),48.);
-    specular+=vec3(.86,.94,1.)*wetSkin*(.39+.38*weave)*(.32*glint+.09*flashSky+.12*fres);
+    float filmStrength=(.22+.33*weave)*(.51+1.02*mottling);
+    specular+=vec3(.86,.94,1.)*wetSkin*filmStrength*(.26*glint+.082*flashSky+.109*fres);
+    specular*=1.-hand*(.19+.21*palmSide);
+    specular+=vec3(.91,.96,1.)*nailPlate*(.068*flashSky+.19*glint);
+    warm+=hand*vec3(.067,.018,.011)*(1.-key)*smoothstep(.116,.164,cuff);
     specular+=tint*(.15+.09*flash)*fres*underside*(1.-eye);
     warm+=vec3(.036,.012,.006)*skin*(1.-front)*(1.-key);
     if(aperture>0.){
@@ -574,7 +604,7 @@ void main(){
       float wetness=mix(.5,film,1.-smoothstep(.001,.004,footprint));
       float cheek=(1.-smoothstep(.012,.033,length(vec2(x-.034,y-.708))));
       vec3 reflected=vec3(.76,.89,1.)*(.068+.09*flashSky+.071*key);
-      specular*=1.+aperture*(wetness-.53)*1.24;
+      specular*=1.+aperture*(wetness-.54)*1.03;
       specular+=reflected*(lidFilm+cheek*(.10+.35*wetness)*key*aperture);
       float nose=1.-smoothstep(.004,.019,length(vec2(x,(y-.703)*.71)));
       float lip=1.-smoothstep(.003,.015,length(vec2(x*.52,y-.68)));
@@ -748,6 +778,66 @@ function fitBackPanel(position: Float32Array) {
     position[i+2] -= .018 * back * ease(y, .045, .128) * (1 - ease(y, .135, .27))
   }
 }
+// Round long edges on the pads once in bind space. Both ends must
+// follow the same rigid phalanx, so the new point needs no new joint
+// weights. Sharing it across neighbouring triangles keeps the skin closed.
+function roundPads(body: typeof streams) {
+  const { position, joints: ids, weights, index } = body
+  const tip = joints.map(([name]) => /Hand.*3$/.test(name))
+  const source = new T.BufferGeometry()
+  source.setAttribute('position', new T.BufferAttribute(position,3))
+  source.setIndex(new T.BufferAttribute(index,1))
+  source.computeVertexNormals()
+  const normals = source.attributes.normal
+  const extra: number[] = [], copy: number[] = [], triangles: number[] = []
+  const midpoints = new Map<number,number>()
+  const p = V(), q = V(), n = V(), m = V(), offset = V()
+  function midpoint(a: number,b: number) {
+    if (!tip[ids[4*a]] || ids[4*a]!==ids[4*b] || weights[4*a]!==255 || weights[4*b]!==255) return 0
+    const key = Math.min(a,b)*65536 + Math.max(a,b)
+    const prev = midpoints.get(key)
+    if (prev) return prev
+    p.fromArray(position,3*a)
+    q.fromArray(position,3*b).sub(p)
+    if (q.lengthSq() < .0032**2) return 0
+    n.fromBufferAttribute(normals,a)
+    m.fromBufferAttribute(normals,b)
+    // Hermite midpoint using the two surface tangents. Bound the
+    // adjustment to preserve clearance under a gripping fingertip.
+    offset.copy(n).multiplyScalar(-q.dot(n)).addScaledVector(m,q.dot(m)).multiplyScalar(.125)
+    if (offset.lengthSq() < .00020**2 || offset.dot(n) <= 0 || offset.dot(m) <= 0) return 0
+    p.addScaledVector(q,.5).add(offset.clampLength(0,.00053))
+    const id = position.length/3+copy.length
+    extra.push(p.x,p.y,p.z)
+    copy.push(a)
+    midpoints.set(key,id)
+    return id
+  }
+  for (let i=0; i<index.length; i+=3) {
+    const a=index[i], b=index[i+1], c=index[i+2]
+    const ab=midpoint(a,b), bc=midpoint(b,c), ca=midpoint(c,a)
+    if (ab && bc && ca) triangles.push(a,ab,ca, ab,b,bc, ca,bc,c, ab,bc,ca)
+    else if (ab && bc) triangles.push(a,ab,c, ab,b,bc, ab,bc,c)
+    else if (bc && ca) triangles.push(b,bc,a, bc,c,ca, bc,ca,a)
+    else if (ca && ab) triangles.push(c,ca,b, ca,a,ab, ca,ab,b)
+    else if (ab) triangles.push(a,ab,c, ab,b,c)
+    else if (bc) triangles.push(b,bc,a, bc,c,a)
+    else if (ca) triangles.push(c,ca,b, ca,a,b)
+    else triangles.push(a,b,c)
+  }
+  body.position = new Float32Array(position.length+extra.length)
+  body.position.set(position)
+  body.position.set(extra, position.length)
+  body.index = new Uint16Array(triangles)
+  for (const field of ['joints','weights','detail'] as const) {
+    const values = body[field]
+    const extended = new Uint8Array(values.length+copy.length*4)
+    extended.set(values)
+    copy.forEach((i,k)=>extended.set(values.subarray(4*i,4*i+4),values.length+4*k))
+    body[field] = extended
+  }
+  source.dispose()
+}
 function geometry() {
   if (!streams)
     streams = {
@@ -759,6 +849,7 @@ function geometry() {
     }
   if (!streams.correction) {
     softenWrist(streams)
+    roundPads(streams)
     fitBackPanel(streams.position)
     const delta = unpack(Int16Array, data.corrective)
     streams.correction = new Float32Array(streams.position.length)

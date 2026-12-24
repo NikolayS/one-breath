@@ -29,8 +29,8 @@ function padContact() {
   }
   const q = hand.lo.q.clone().multiply(hand.bind.clone().invert())
   const axis = new Vector3(-.34,1,-.05).normalize().applyQuaternion(q)
-  const [thumb,index] = pads.map((ids,i)=>{
-    const xyz = skin(a.suit,ids)
+  const surfaces = pads.map(ids => skin(a.suit,ids))
+  const [thumb,index] = surfaces.map((xyz,i)=>{
     let extreme = -Infinity
     for (let j=0; j<xyz.length; j+=3) {
       const d = point.fromArray(xyz,j).dot(axis)
@@ -43,6 +43,21 @@ function padContact() {
   maxPad = Math.max(maxPad,overlap)
   contacts++
   assert(overlap >= 0 && overlap < .0045, 'Check thumb/index contact in mm ' + 1000*overlap)
+  // A single pair of touching vertices can still look like two sharp
+  // tips. Require contact across a patch at least 6 mm wide.
+  const [aPad,bPad] = surfaces
+  const other = new Vector3(), patch: Vector3[] = []
+  for (let i=0; i<aPad.length; i+=3) {
+    point.fromArray(aPad,i)
+    if (point.dot(axis) < -index - .0015) continue
+    for (let j=0; j<bPad.length; j+=3) {
+      if (point.distanceToSquared(other.fromArray(bPad,j)) > .0015**2) continue
+      if (patch.some(p => p.distanceToSquared(point) >= .006**2)) return
+      patch.push(point.clone())
+      break
+    }
+  }
+  assert.fail('OK sign has only point contact')
 }
 let peak = 0,
   count = 0

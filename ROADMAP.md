@@ -1,5 +1,19 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Skin, mask fit and Angelita’s cloud
+
+| View | Before | Current |
+| --- | --- | --- |
+| Mask from the side | [Straight bands](screenshots/strap-fit-before.jpg) | [Bands following the hood](screenshots/strap-fit.jpg) |
+| OK sign in daylight | [Old highlights](screenshots/daylight-ok-before.jpg) | [New contact and skin](screenshots/daylight-ok.jpg) · [Whole hand](screenshots/daylight-signal.jpg) |
+| Angelita at 28 m | [Flat layer](screenshots/angelita-billows-before.jpg) | [Billows and fallen branches](screenshots/angelita-billows.jpg) · [Torch at the divide](screenshots/angelita-torch.jpg) |
+
+The [surface replay at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=10&system=AIDA&at=22.43&pause=1&view=side) shows the thumb and index closing around an open circle. The close-ups above use the game renderer with a tighter camera. The hood now carries a shadow that lifts with the bands. The hand has softer highlights, curved nail beds and rounded pads. The extra 312 vertices are calculated once when the shared mesh loads.
+
+In the [side view at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=side), watch the cloud curl around the mound. I used [Angelita photos](https://www.cenoteangelita.com/cenote_info.htm) and [Deep Mexico’s site description](https://www.deepmexico.com/es/experiences/angelita-cenote-diving) as references for this interpretation. In [first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33.4&pause=1&view=first) the torch catches suspended particles before the branches disappear. The [browser test](qa/browser/cloud.ts) checks that aiming the beam away restores the unlit scene.
+
+I compared silent WebKit and Chromium captures and checked 569 OK signals, 2,855 pool frames and 1,708 tag transfers. Mesh tests now check [contact across at least 6 mm](qa/surface.ts) and a [band centreline within 3 mm of the hood](qa/strap.ts) from ear to nape. Independent visual review scored the straps 8.5/10, skin and cloud 8/10 and fingers 7.8/10. At an oblique angle the nails still appear to meet before the pads. Looking across the cloud, a faint horizontal band remains.
+
 ## 24 December · Finding the lifeguard tower at La Jolla Cove
 
 The [old phone view](screenshots/cove-before.jpg) showed a cypress and a grassy cliff. At [the buoy](https://nikolays.github.io/one-breath/#surface-30?code=CWTB&target=10) you can now see the [lifeguard station and both beach stairways](screenshots/cove-lookout.jpg). The [wider view](screenshots/cove-point.jpg) shows the cave mouths, the low sandstone shelf and the village behind the palms. The station is part of a [reconstructed panorama](qa/la-jolla.md#visual-references). The distant bluffs and Scripps Pier move more slowly than the nearby point as you swim.

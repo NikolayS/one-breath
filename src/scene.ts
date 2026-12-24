@@ -76,6 +76,8 @@ function carryTag(tag, body, elapsed) {
     tag.position.copy(tabGrip).negate()
     tag.position.y -= .009 * smooth((elapsed - .23) / .18)
     tag.position.z *= 1 - smooth((elapsed - .23) / .16)
+    // Flex the loose tab behind the thumb as the wrist rolls over.
+    tag.position.z -= .009 * sin(PI * smooth((elapsed - .22) / .11))
     tag.position.applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
     tag.position.lerp(wrist, fold)
     // Let the free end clear the knuckles and settle under the lip of the strap.

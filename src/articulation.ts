@@ -1827,7 +1827,7 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
       // The index leads the reach. The shorter digits keep more curl.
       // The little finger is shorter. Reach around the far side of the
       // line before curling the tip, instead of closing through the cord.
-      const wrap = hold && i === 4 ? hold * curl * [.59, .60, .13][k] : 0
+      const wrap = hold && i === 4 ? hold * curl * [.62, .63, .16][k] : 0
       const angle = bend - wrap + (k + 1) * ((0.025 + i * 0.012) * scoop - (0.18 - i * 0.025) * skim)
       const desired = V((i - 2.2) * (0.06 - 0.121 * open), cos(angle), -s * sin(angle))
       if (thumb) {
@@ -1837,9 +1837,9 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         // Let the line enter the web of the hand before opposing the thumb.
         if (hold) desired.applyAxisAngle(X, -s * (.34 * hold + .38 * sin(PI * hold)))
         desired.z -= 0.176 * contact
-        desired.lerp(V([.79,.57,-.093][k], [.32,.64,.98][k], -s * [.559,.49,.110][k]), signal)
+        desired.lerp(V([.79,.69,-.089][k], [.32,.51,.98][k], -s * [.559,.485,.110][k]), signal)
       } else if (index) {
-        desired.lerp(V([.56,.787,.437][k], [.763,-.13,-.83][k], -s * [.487,.57,.412][k]), signal)
+        desired.lerp(V([.745,.87,.367][k], [.618,-.164,-.84][k], -s * [.51,.53,.48][k]), signal)
       } else if (signal) {
         // The ulnar fingers retain a little more bend. Open the base
         // joints before the tips and let the little finger lag.
