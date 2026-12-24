@@ -1,5 +1,11 @@
 # One Breath · Make each dive feel different
 
+## 24 December · When focus returns last
+
+I found another way to lose sound on a window switch. If the browser showed the page while it still reported itself hidden, then sent only a focus event once visible, [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [replays](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) all stayed silent. All six simulated cases failed in headless WebKit and Chromium.
+
+The [same six cases](qa/audio-return.ts) now resume on focus using the existing audio device. Mute and manual pause still hold, and timed dives wait for Resume. Opening [a paused replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&pause=1) makes zero attempts to open a device in both browsers. These silent tests use offline audio nodes. I haven’t confirmed the event order or speaker output on a physical iPhone.
+
 ## 24 December · Keeping eye contact
 
 Watch the [last few seconds at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&view=side). The eyes follow the mask, settle on the judge and counter the nod during [“I’m OK”](screenshots/gaze-reply.jpg). The swimmer’s jaw now starts to close as the chest fills. Compare the same frame [before](screenshots/gaze-before.jpg) and [after](screenshots/gaze.jpg). The outer fingers curl a little more in the [OK signal](screenshots/gaze-signal.jpg).

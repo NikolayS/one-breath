@@ -4,6 +4,7 @@ import { ascentYaw } from './broadcast.ts'
 import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { signals, waterline } from './surface.ts'
+import { watchPlay } from './play-focus.ts'
 import { Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
 import { splitClock } from './pace.ts'
 import { sites, tour } from './world.ts'
@@ -429,7 +430,7 @@ export function playFilm(host, state, log, done, bindSound,
   let form = study?.form
   let rate = 1,
     now = log.tryFin ? 4.2 : log.highlight ? Math.max(0, log.coast.start - 1.6) : start,
-    running = true,
+    running = !((log.ascentPreview || log.finishPreview) && log.paused),
     animation = 0,
     last = performance.now(),
     resumeFilm = false,
@@ -525,7 +526,20 @@ export function playFilm(host, state, log, done, bindSound,
   const cueHeading = cue && cue.source + ' · ' + cue.label.replace(/(\d+)–(\d+) m/, '$1\u2060–\u2060$2\u00a0m')
   if (study) strip.insertAdjacentHTML('beforeend', '<div id="formReadout"></div>')
   const shade = get('.shade')
-  const output = bindSound(() => running)
+  // The browser can restore a cached page without a second visibility
+  // event. Park only the mixer, leaving pause and seek under user control.
+  const lifecycle = new AbortController()
+  let parked = false
+  const output = bindSound(() => running && !parked)
+  watchPlay({
+    signal: lifecycle.signal,
+    active: () => !parked,
+    pause(hidden: boolean) {
+      parked = hidden
+      output.sync()
+    },
+    releaseKeys() {},
+  })
   let lastHeard
   let visibleUntil = performance.now() + 3200
   const reveal = () => {
@@ -701,7 +715,7 @@ export function playFilm(host, state, log, done, bindSound,
     resize.disconnect()
     cancelAnimationFrame(animation)
     window.removeEventListener('keydown', key)
-    document.removeEventListener('visibilitychange', output.sync)
+    lifecycle.abort()
     scene.dispose()
     host.innerHTML = ''
     done(switching)
@@ -759,7 +773,6 @@ export function playFilm(host, state, log, done, bindSound,
     },
   })
   window.addEventListener('keydown', key)
-  document.addEventListener('visibilitychange', output.sync)
   function frame(ts) {
     animation = 0
     const dt = clamp((ts - last) / 1000, 0, 0.12)
@@ -869,7 +882,7 @@ export function playFilm(host, state, log, done, bindSound,
     }
     if (running) animation = requestAnimationFrame(frame)
   }
-  if ((log.ascentPreview || log.finishPreview) && log.paused) play(false)
+  if (!running) play(false)
   else wake()
   return (switching = true) => stop(switching)
 }

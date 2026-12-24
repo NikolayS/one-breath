@@ -54,9 +54,20 @@ for (let i = 0; i < 10; i++) {
   ])
 }
 assert.equal(swim.changes.length, 20)
+visibility(true)
+send('pageshow')
+send('focus')
+assert(swim.paused)
+doc.hidden = false
+send('focus')
+send('pageshow')
+visibility(false)
+assert(!swim.paused)
+assert.equal(swim.changes.length, 22, 'Focus must restore a visible swim exactly once')
 swim.paused = true
 visibility(true)
 visibility(false)
+send('focus')
 assert(swim.paused, 'Manual pause was cancelled')
 swim.leave()
 
@@ -70,6 +81,7 @@ const race = start(true)
 send('blur')
 visibility(true)
 visibility(false)
+send('focus')
 assert.deepEqual(race.changes, [[true, false]], 'Timed event must wait for Resume')
 race.leave()
 console.log('PASS · Visible swims, hidden tabs, manual pauses, navigation and timed dive protection')

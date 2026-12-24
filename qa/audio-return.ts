@@ -131,6 +131,23 @@ try {
     await foreground()
     assert.equal((await read()).state, 'running')
     assert((await read()).gain > 0)
+    // The page restores while still hidden. Simulate a missing second
+    // visibility event and a late window focus after the app switch.
+    await background()
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('pageshow'))
+      window.dispatchEvent(new Event('focus'))
+    })
+    assert.equal((await read()).gain, 0)
+    await page.evaluate(() => {
+      window['outputTest'].hidden = false
+      window.dispatchEvent(new Event('focus'))
+    })
+    const restored = await read()
+    assert.equal(restored.state, 'running')
+    assert(restored.gain > 0 && restored.opened === initial.opened)
+    await foreground()
+    assert.equal((await read()).resumes, restored.resumes)
     await page.evaluate(() => { window['outputTest'].frozen = true })
     await page.waitForFunction(() => window['outputTest'].resets && !window['outputTest'].frozen)
     assert.equal((await read()).opened, 1)
@@ -210,6 +227,12 @@ try {
     assert.deepEqual(errors, [])
     console.log('PASS', engine, hash, before)
   }
+  await page.goto(origin + '/?test=paused#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&pause=1')
+  await page.getByRole('button', { name: 'Play replay' }).waitFor()
+  await background()
+  await foreground()
+  assert.equal((await read()).attempts, 0, 'A link to a paused replay must not start an output')
+  assert.deepEqual(errors, [])
 } finally {
   await browser.close()
 }

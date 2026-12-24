@@ -3651,7 +3651,7 @@ async function review(log, previewSite: boolean | string = false, siteId = state
     }
   }
   try {
-    activateAudio()
+    if (!sharedDive?.paused) activateAudio()
     const { playFilm, demo, publicDemo, techniqueDemo } = await import('./film.ts')
     if (technique) {
       stopBroadcast = playFilm(game, state, techniqueDemo(technique, state.training), back, bindSound)
