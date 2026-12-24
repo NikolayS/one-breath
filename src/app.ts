@@ -1894,16 +1894,23 @@ function drawHud() {
   const ears = phase === 'down' && !d.braking
   const charge = $('#mouthfill')
   const locked = d.eqLocked
+  const turnWarning = !locked && d.lowDescentReserve
+  $('#hud').classList.toggle('turnWarning', locked || turnWarning)
+  const cue = d.fillCue
+  const chargeNow = !turnWarning && (cue === 'ready' || cue === 'closing')
+  const closing = chargeNow && cue === 'closing'
+  const fillAction = closing ? 'Charge now' : cue === 'early' ? 'Charge early' : 'Charge mouthfill'
   charge.hidden = !d.deepEvent || !ears
   if (!charge.hidden) {
     const used = d.fillTime != null
-    charge.disabled = !d.canFill
-    charge.classList.toggle('available', d.fillDue)
+    charge.disabled = !cue
+    charge.classList.toggle('available', chargeNow)
+    charge.classList.toggle('closing', closing)
     charge.classList.toggle('empty', locked)
     charge.classList.toggle('low', used && !d.fillEmpty && d.mouthfill <= 0.2)
     setText('fillText', used ? 'Mouthfill · ' + d.fillPercent + '%' :
-      locked ? 'Mouthfill missed' : eqStop ? 'Equalize first' : d.canFill
-      ? (touchHints.matches ? 'Charge mouthfill' : 'Q · Charge mouthfill') : 'Mouthfill · ' + d.eqProgress + '/2 EQ')
+      locked ? 'Mouthfill missed' : eqStop ? 'Equalize first' : cue
+      ? (touchHints.matches ? '' : 'Q · ') + fillAction : 'Mouthfill · ' + d.eqProgress + '/2 EQ')
     // Unlock progress is not a charge. Keep the bar empty until the player fills it.
     $('#fillBar').style.width = (100 * d.mouthfill) + '%'
   }
@@ -1924,7 +1931,7 @@ function drawHud() {
         ? locked ? 'Locked' : d.assist
           ? 'Auto'
           : eqWarn
-            ? 'EQ now'
+            ? turnWarning ? 'High' : chargeNow ? 'Charge' : 'EQ now'
             : 'Clear'
         : Math.floor(clamp(level) * 100) + '%',
   )
@@ -1986,8 +1993,8 @@ function drawHud() {
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
   turn.hidden = protocol || ready || count || d.up || d.braking || (!pool && d.d < 0.8)
   turn.disabled = !!(d.turnPending || d.tagQueued)
-  eq.classList.toggle('alert', !locked && (eqWarn || d.check > 0))
-  turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked)
+  eq.classList.toggle('alert', !locked && !turnWarning && !chargeNow && (eqWarn || d.check > 0))
+  turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked || turnWarning)
   let title = '',
     hint = ''
   if (ready) {
@@ -2082,17 +2089,24 @@ function drawHud() {
     title = d.fillEmpty ? 'Mouthfill empty' : 'Mouthfill missed'
     hint = (touchHints.matches ? 'Tap Turn early.' : 'Press T to turn early.') +
       ' Automatic turn in ' + left + ' s.'
-  } else if (d.fillDue) {
-    title = 'Mouthfill ready'
-    hint = touchHints.matches ? 'Tap Charge mouthfill. One charge per dive.' : 'Press Q to charge once.'
+  } else if (turnWarning) {
+    title = 'Low reserve'
+    hint = 'Press T to turn early.'
+  } else if (chargeNow) {
+    title = closing ? 'Mouthfill closes at ' + d.fillLockDepth.toFixed(1) + ' m' : 'Mouthfill ready'
+    hint = (touchHints.matches ? 'Tap ' + fillAction : 'Press Q') +
+      (closing ? ' before equalization locks.' : eqWarn && !d.assist ? ' to clear the gauge.' : '. One charge per dive.')
   } else if (ears && eqWarn && !d.assist) {
     title = eqStop ? 'Descent paused' : 'Equalize'
     hint = eqStop
       ? 'Tap E now. Automatic turn in ' + Math.ceil((4.5 - d.stress) / simRate) + ' s.'
       : 'Press E before the gauge fills.'
-  } else if (d.canFill && d.opts.mode === 'Training') {
+  } else if (cue === 'early' && d.opts.mode === 'Training') {
     title = 'Mouthfill unlocked'
-    hint = 'Wait for the button to light up. One charge per dive.'
+    hint = 'Save your charge until the button lights up.'
+  } else if (ears && d.fillTime != null && d.t - d.fillTime < 1.4) {
+    title = 'Mouthfill charged'
+    hint = 'Compression and equalization use this charge.'
   } else if (ears && d.fillTime != null && d.mouthfill <= 0.2) {
     title = 'Mouthfill low'
     hint = 'At zero, equalization locks and descent stops.'
@@ -2261,7 +2275,7 @@ function drawHud() {
     $('#trainer').innerHTML = message
     lastPrompt = message
   }
-  $('#trainer').classList.toggle('urgent', locked || (eqWarn && !d.assist) || d.check > 0 ||
+  $('#trainer').classList.toggle('urgent', locked || turnWarning || closing || (eqWarn && !chargeNow && !d.assist) || d.check > 0 ||
     (plate && d.plateDelay > 1) || d.sinking || d.atBottomStop)
   $('#hud').classList.toggle('protocol', protocol)
   $('#hud').classList.toggle('ready', ready)

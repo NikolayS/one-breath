@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · The last chance to charge
+
+On a [40 m Angelita attempt](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA&auto=1), a new diver with just 9% reserve was still getting the prompt to charge mouthfill. The game now highlights [Turn early](screenshots/turn-warning.jpg) when reserve falls below 35% beyond the diver’s practiced range, or below 16% during an ordinary descent. You can still choose what to do.
+
+The game distinguishes an early charge from the recommended window. A [gold button and cutoff depth](screenshots/mouthfill.jpg) show when that window is closing. In the phone test the trained diver saw 33.2 m, missed the charge and stopped at 33.2 m. Neither Q nor E cleared the lock. On a second run, tapping the button filled the meter. Automatic equalization leaves that decision to the player.
+
+The [regression test](qa/deep.ts) checks the cutoff across all sites and 42 maximum-depth attempts across seven disciplines. In a separate timing sweep, the shortest interval from the cue to lockout increased from 1.03 to 1.60 simulated seconds. Fast playback still shortens the time to react. Independent review scored the deadline 9.5/10 and the reserve warning 9/10, up from 4 and 2. These scores cover the prompts alone.
+
 ## 24 December · Sound after an app switch
 
 I reproduced a second failure by making the browser reject the audio device when the game opened. At [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), in [free swim](https://nikolays.github.io/one-breath/#float-2) and in [a replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA), the speaker looked active and the next tap muted the game. The game now listens for recovery before it asks for the device. It can also pick up a call ending after the window has regained focus.

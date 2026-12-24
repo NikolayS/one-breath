@@ -774,10 +774,36 @@ export class Dive {
     return this.deepEvent && this.phase === 'down' && !this.braking && this.fillTime == null &&
       this.eqProgress >= 2 && !this.eqLocked && this.ears < 1
   }
+  get fillCue() {
+    if (!this.canFill) return null
+    const pressure = this.pressure
+    const goal = this.pressureAt(this.target)
+    // Unlocking after two EQs and prompting the player are separate. On
+    // short lines leave time to save the charge. On long lines budget
+    // for compression and further EQs, including on the fastest sled.
+    const preferred = Math.max(1 + (this.eqLimit - 1) * .37, goal / 3.8)
+    const margin = clamp(this.eqLimit - goal / 5.45, .31, .5)
+    if (pressure < Math.min(this.eqLimit - margin, preferred)) return 'early'
+    return pressure >= this.eqLimit - .5 ? 'closing' : 'ready'
+  }
   get fillDue() {
-    // Budget for the remaining pressure rise and several EQ actions.
-    // Keep a margin for the input before ordinary EQ runs out.
-    return this.canFill && this.pressure >= Math.min(this.eqLimit - 0.2, this.pressureAt(this.target) / 3.8)
+    const cue = this.fillCue
+    return cue === 'ready' || cue === 'closing'
+  }
+  get fillLockDepth() {
+    // Invert the same water column as eqLocked. In fresh water or a
+    // halocline each correction leaves at most 3% of the previous error.
+    let depth = (this.eqLimit - 1) * 10
+    if (this.site.fresh) {
+      for (let i = 0; i < 3; i++) depth += (this.eqLimit - this.pressureAt(depth)) * 10
+    }
+    return depth
+  }
+  get lowDescentReserve() {
+    // Beyond this discipline's practiced range each new metre can spend
+    // several points. Leave time to react before a novice runs out.
+    return this.phase === 'down' && this.d > .8 && !this.braking && !this.canQueueTag &&
+      (this.energy < 16 || (this.fitness != null && this.best > this.fitness.familiar && this.energy < 35))
   }
   get fillPercent() {
     // Only an exhausted charge reads 0%, including in rounded replay frames.

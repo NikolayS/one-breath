@@ -4905,6 +4905,7 @@ header nav [data-do="shop"].active:after { content:none }
 /* The mouthfill charge takes the glide meter's place during a deep descent. */
 #mouthfill {
   position:absolute;
+  transition: box-shadow .14s, transform .16s;
   left:var(--g);
   bottom:calc(22% - 57px);
   width:clamp(170px,16vw,300px);
@@ -4918,9 +4919,26 @@ header nav [data-do="shop"].active:after { content:none }
   color:#ddf9ff;
 }
 #hud #mouthfill.available {
-  border-color:#6cf2dd;
-  background:#045257ef;
-  color:#caffe9;
+  border-color:#95ffef;
+  background:#65eddb;
+  color:#031f2c;
+}
+#hud #mouthfill.closing {
+  border-color:#ffe7a6;
+  background:#ffda80;
+  box-shadow:0 0 14px #ffcb5e42;
+}
+#hud.turnWarning #thrust {
+  background: #082539da;
+  color: #cef6f2;
+  box-shadow: none;
+}
+#hud.turnWarning #turn {
+  color: #281b02;
+  border-color: #fff0bc;
+  background: #ffda80;
+  box-shadow: 0 0 15px #ffcb5e42;
+  transition: transform .16s;
 }
 #hud #mouthfill.low { border-color: #ffcf69; color: #ffda87; }
 #mouthfill.low #fillBar {background: #ffcf69}
