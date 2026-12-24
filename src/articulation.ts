@@ -211,6 +211,13 @@ function lowerBody(body, p) {
     }
     // Less experienced swimmers drive more of a fin stroke from the knees.
     // As the wave moves to the hips the two fin tips trace a narrower path.
+    // Let the ankles trail the chest as the hands load. The thighs
+    // ease back toward the line before the heels fold for the kick.
+    if (frog && !p.pool && p.armStroke) {
+      const carry = p.armStroke * pulse(f, .089, .253, .274, .452)
+      hip += .079 * carry
+      knee += .067 * carry
+    }
     if (p.learning) {
       const trim = p.learning * (1 - fin)
       if (shod) {
@@ -295,7 +302,7 @@ function lowerBody(body, p) {
       // down. Roll around each shin instead, loading the inside edges
       // before the knees extend, then lengthen through the toes.
       const swim = (1 - pose) * (1 - entry) * (1 - (a?.load || 0)) * (1 - (a?.fold || 0))
-      const out = s * .83 * frog.toe
+      const out = s * (p.pool ? .83 : 1.05) * frog.toe
       const across = V(0, sin(hip - knee), cos(hip - knee)).cross(shin).normalize()
       const aligned = frame(shin.clone().negate(), across)
       // The model's toes already make a 7.7° angle with the shin at
@@ -368,13 +375,20 @@ function upperBody(body, p) {
   const flutter = Number(p.style === 'bi') * (1 - p.rideBlend) * power * (1 - turn) * (1 - pose) * (1 - entry)
   const rock = pull ? p.shoulderRoll : .073 * sin(phi - .57) * flutter
   const draw = p.lineTrail * linePull(f) * power
+  // The breastbone leads the catch. As the hands press back the
+  // rib cage settles first and the bend travels toward the waist.
+  const sweep = p.frog && !pool ? p.armStroke : 0
+  const press = sweep && sweep * pulse(f, .018, .145, .158, .313)
+  const finish = sweep && sweep * pulse(f, .155, .288, .308, .48)
+  const drive = sweep && sweep * pulse(f, .052, .191, .206, .398)
   const arch = .082 * draw - .046 * p.lengthen + (p.frog ? (.108 + .063 * p.frog.span) * p.frog.pull -
     .13 * p.frog.lift + .052 * p.frog.release :
     bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry +
     0.24 * turn + .16 * p.gather + .285 * (p.reverse?.curl || 0) + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
-  const pitch = (lag, gain) => arch - wave * gain * sin(p.trunkPhase + lag) - 0.043 * pose
+  const pitch = (lag, gain) => arch - wave * gain * sin(p.trunkPhase + lag) - 0.043 * pose +
+    press * (.183 - .461 * gain) + finish * (gain * .33 - .172) + drive * (.057 + gain * .13)
   // Let the rib cage follow a glance toward the safety diver. The
   // shoulder stays mobile while the far hand supports the torso.
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) * (1 - p.snorkel) : 0
@@ -386,7 +400,7 @@ function upperBody(body, p) {
   const escortRoll = p.scooter ? p.tow * (.13*sin(time*.83-.6) + .048*cos(time*.55)) :
     p.safety ? (1-pose)*(.062+.078*sin(phi-.62)+.096*sin(p.paddle-.81)) : 0
   const yaw =
-    rock + rockBack + escortRoll + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
+    rock + rockBack + escortRoll + .043 * (press - finish) + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
   const curl = p.frog ? .17 * p.frog.lift - .063 * p.frog.trail - .074 * p.frog.span * p.frog.pull : 0
   const skim = p.trim * p.flow * (1 - p.snorkel)
@@ -395,7 +409,7 @@ function upperBody(body, p) {
   const trail = skim * cos(phi - .83)
   Hips.q.copy(xyz(
     .094 * trail - .267 * p.pelvis * sin(p.trunkPhase + .22) + entry * .18 - .19 * p.gather + curl - .063 * draw,
-    pull ? p.hipRoll : -.05 * flutter * sin(phi - .08),
+    pull ? p.hipRoll : -.05 * flutter * sin(phi - .08) - .031 * (press - finish),
   ))
   lowerBody(body, p)
   // During a surface pull the breastbone rises first. Dip the face
@@ -444,7 +458,7 @@ function upperBody(body, p) {
   Head.child(
     Neck,
     xyz(
-      chin + 0.055 * wave * sin(phi + 3.31) - .075 * p.lineSight,
+      chin + 0.055 * wave * sin(phi + 3.31) - .075 * p.lineSight + .038 * (press - finish),
       yaw - .77 * rockBack - .72 * p.shoulderRoll + look + .116 * support + .05 * sin(time * .76),
       0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim,
     ),
@@ -967,6 +981,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const scull = p.armStroke * (1 - pinch) * (1 - brace) * (1 - tag)
     shift.y += scull * (.025 * p.frog.release - .019 * p.frog.pull)
     shift.z += scull * .025 * pulse(p.f, .42, .52, .58, .685)
+    if (!pool) shift.z -= scull * .014 * pulse(p.f, .089, .202, .245, .395)
   }
   if (p.trim) {
     // Slide the shoulder blade forward along the rib cage on extension
@@ -1503,7 +1518,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const ref = V(0, pose * 0.89, 1).normalize()
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
-  if (scull) palm.multiply(around(X, -s * scull * .29 * pulse(p.f, .035, .128, .184, .258)))
+  if (scull) palm.multiply(around(X, -s * scull * (pool ? .29 : .36) * pulse(p.f, .035, .128, .184, .258)))
   const loaded = hold && p.rope ? flex(hold, .84, 1) * p.rope.grip * (1 - flex(handCycle, .184, .218)) : 0
   if (hold && p.rope) {
     // Align the closed palm with the rope. Use the eventual grip as

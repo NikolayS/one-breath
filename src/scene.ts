@@ -814,10 +814,16 @@ export class DiveScene {
         root.position.z -= .34 * exit * smooth((d.d - 1.3) / 1.4) * (1 - smooth((d.d - 3.8) / 1.4))
       }
       let heading = .012 * air - .19 * settle - hips
-      if (up && d.tag && d.code === 'CNF') {
-        // Swing the hips around the supporting hand so the returning
-        // forearm clears the line as the legs open for the first kick.
-        root.position.x += .21 * smooth((atTurn - .65) / .57) * (1 - smooth((atTurn - 1.4) / .58))
+      if (up && d.code === 'CNF' && !d.drift) {
+        // Pivot around the supporting hand, then swim up the outside
+        // of the line. Rejoin the buoy gradually in the final metres.
+        const pivot = d.tag ? .21 * smooth((atTurn - .65) / .57) : 0
+        const release = smooth((atTurn - 1.17) / .93)
+        const clear = release * smooth((d.d - 3) / 5) * (1 - outside)
+        root.position.x += pivot * (1 - release) + .22 * clear
+        root.position.z -= .21 * clear
+        // Turn the chest back toward the line to keep it in view.
+        heading -= .23 * clear
       }
       if (immersionRoll) {
         // Roll the chest onto the left hand and let the hips travel
@@ -1325,8 +1331,8 @@ export class DiveScene {
       // kick. Look past the hip so both heels clear the silhouette.
       const noFins = d.code === 'CNF'
       // Start level with the tag so the hood doesn't hide the hand.
-      // Arc behind the hip in time to see the opening whip kick.
-      const showTag = noFins && !chase ? 1 - (up ? smooth((atTurn - .32) / 1.34) : 0) : 0
+      // Look across both shins before the opening whip kick.
+      const showTag = noFins && !chase ? 1 - (up ? smooth((atTurn - .12) / 1.09) : 0) : 0
       // From behind a VWT diver the hood hides both the tag and the
       // ballast. Show their separation until the swimmer rolls clear.
       const sideSled = d.sled && this.state.view === 0
@@ -1336,7 +1342,7 @@ export class DiveScene {
       const arch = d.site.id === 1 ? smooth((depth - 37) / 15) : 0
       const bifinExit = d.code === 'CWTB' && up && d.tag
         ? smooth((atTurn - .23) / 1.55) * smooth((d.target - 15) / 25) : 0
-      const plateAngle = noFins ? .79 - .47 * showTag
+      const plateAngle = noFins ? .84 - .52 * showTag
         : acrossLine ? mix(mix(-.42, PI / 2 - dahabAxis + .14, arch), .38, bifinExit)
         : d.code === 'FIM' ? mix(.1, -.51, arch) : .1
       // Look across the blade's sweep. Looking along it projects the wing
@@ -1364,11 +1370,11 @@ export class DiveScene {
         ? smooth((atTurn - 1.35) / 2) * smooth((escortDepth(d.best) + 6 - depth) / 5) : 0
       // Keep the gap between the open hand and line legible during FIM glides.
       const framingIn = d.code === 'FIM' && !this.deepSafety ? smooth((11 - depth) / 3) : 1
-      // See both forearms through the first no-fins catch. Looking
-      // straight down the near arm hides the hand against the mask.
-      // Ease back as the line comes closer to the hood on long dives.
+      // Sweep past the folding calves, then ease back before the first
+      // pull so the near arm doesn't hide the mask.
       const catchAngle = noFins && up && this.state.view === 0
-        ? (.27 - .15 * smooth((atTurn - 3.4) / 4)) * (1 - showTag) : 0
+        ? (1 - showTag) * (.25 + .29 * (1 - smooth((atTurn - 1.01) / .82)) -
+          .15 * smooth((atTurn - 3.4) / 4)) : 0
       // Keep the team centred as the swimmer crosses between the
       // escorts. A wide sweep here drove the pilot's fins off screen.
       // Stay off the line of the working forearm on the descent.
@@ -1408,7 +1414,7 @@ export class DiveScene {
         // First leave room on the scooter side, then recenter across
         // both sets of fins. Never chase the motion of individual kicks.
         const side = d.finnedDepth ? mix(-.18, -.065 - .65 * sin(this.yaw), escort)
-          : noFins ? -.184 : -.28
+          : noFins ? -.17 : -.28
         const shift = this.deepSafety ? side * formation * narrowTeam :
           .34 * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
         target.x -= shift * sin(bearing)
@@ -1425,7 +1431,7 @@ export class DiveScene {
       // hand in frame and the fin clears the replay controls.
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
-      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .687 : d.finnedDepth ? .42 : .47, narrowTeam)
+      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .73 : d.finnedDepth ? .42 : .47, narrowTeam)
       // A full-width speed graph can obscure the pulling hand. Widen
       // the side view and lower the aim as the available space shrinks.
       // Leave the eye camera, fin close-up and photograph untouched.

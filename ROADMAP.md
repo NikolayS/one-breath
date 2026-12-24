@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 23 December · Seeing the no-fins kick
+
+[Follow the turn at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=28.29&view=side). Both heels come up as the diver folds over the plate. The feet turn out, snap together and trail the next pull. The chest leans into the catch and the shoulders draw back as the hands pass the ribs. The diver now pushes clear of the rope and faces back toward it during the [first-person ascent](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=107.1&pause=1&view=first).
+
+At [the tightest part of the turn](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=29.5&pause=1&view=side), one shin used to shrink to **2.4 pixels** in the phone view. Its shortest visible length is now **16.7 pixels**. The [390 × 764 replay check](qa/cnf.ts) also measures the moving rope against the knees and toes during the next kick. The nearest toe stays 12.6 pixels away at Angelita and 11.5 at [Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=98.77&pause=1&view=side).
+
+The independent reviewer compared four seconds at 24 fps at each site, then checked the second pull from the side. They rated camera and line visibility **8.5/10** and body movement **7.5/10**. The thin waist lanyard still passes in front of the far foot briefly. The shoulder movement is easier to see in profile than on a phone.
+
 ## 23 December · Following the pulling hand
 
 [Watch two pulls at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=4.86&view=side). The elbow rises as the fingers close. The wrist turns around the same spot on the rope as the face passes. The camera now looks across the knuckles on descent, so you can follow the [right hand](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=5.65&pause=1&view=side) and then the [watch hand](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=7.15&pause=1&view=side).
