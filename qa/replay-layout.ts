@@ -8,10 +8,14 @@ import { fresh } from '../src/equipment.ts'
 import { key as profileKey } from '../src/profile.ts'
 import { splitClock } from '../src/pace.ts'
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
+const browsers = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
+const engine = process.argv[2] || 'chromium'
+assert(['webkit', 'chromium'].includes(engine))
 const origin = 'http://127.0.0.1:5091'
 const root = resolve(import.meta.dir, '../docs')
-const browser = await chromium.launch({
+const browser = await browsers[engine].launch(engine === 'webkit' ? {
+  headless: true, executablePath: process.env.WEBKIT_BIN,
+} : {
   headless: true, executablePath: process.env.CHROME_BIN,
   args: ['--mute-audio', '--disable-speech-api', '--disable-audio-output', '--disable-audio-input',
     '--disable-background-networking', '--enable-unsafe-swiftshader'],
@@ -25,6 +29,13 @@ try {
     const file = resolve(root, url.pathname === '/' ? 'index.html' : '.' + decodeURIComponent(url.pathname))
     if (url.origin !== origin || !file.startsWith(root + sep)) return route.abort()
     return route.fulfill({ path: file })
+  })
+  await context.addInitScript(() => {
+    const block = () => { throw Error('Audio output disabled in layout tests') }
+    for (const name of ['AudioContext', 'webkitAudioContext', 'Audio'])
+      Object.defineProperty(window, name, { value: class { constructor() { block() } } })
+    HTMLMediaElement.prototype.play = block
+    if (window.speechSynthesis) window.speechSynthesis.speak = block
   })
   const page = await context.newPage()
   page.setDefaultTimeout(45000)
@@ -79,6 +90,8 @@ try {
   assert(Math.abs(fraction - .25) < .02)
   await page.waitForFunction(() => document.querySelector('.variation')?.textContent.includes('m/s'))
   const savedTime = await scrub.inputValue()
+  assert.equal(new URLSearchParams(page.url().split('#')[1].split('?')[1]).get('at'), savedTime,
+    'The shared replay must keep the time selected by touch')
   await page.reload()
   await page.locator('.speedPlot').waitFor()
   assert.equal(await scrub.inputValue(), savedTime)

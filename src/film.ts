@@ -750,8 +750,21 @@ export function playFilm(host, state, log, done, bindSound,
   }
   // Record the final position once per drag. Replacing the fragment
   // on every input event can exhaust Safari's history update limit.
-  slider.oninput = () => seek(+slider.value, false)
-  slider.onchange = mark
+  // Mobile WebKit can send input and pointerup without change when
+  // tapping the track. Commit once, whichever release event comes first.
+  let scrubPending = false
+  slider.oninput = () => {
+    scrubPending = true
+    seek(+slider.value, false)
+  }
+  function finishScrub() {
+    if (!scrubPending) return
+    scrubPending = false
+    mark()
+  }
+  slider.onchange = finishScrub
+  slider.onpointerup = finishScrub
+  slider.ontouchend = finishScrub
   const cameraControls = bindCamera(scene, {
     canMove: () => copy.view !== 3,
     canShoot: () => !clip?.busy,

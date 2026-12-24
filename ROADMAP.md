@@ -1,5 +1,11 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Sharing the frame you tapped
+
+In mobile WebKit I tapped the [speed graph](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=38.59&pause=1&view=side&graph=speed) at 38.59 s. The diver moved, but reloading the page took me back to the turn at 92.25 s. WebKit delivered the new slider position and the finger release without a final change event.
+
+The game now saves the selected frame on release, once per gesture. The [replay test](qa/replay-layout.ts) checks the link immediately after the tap and reloads both the full graph and the ten-second view. It passed in silent mobile WebKit and Chromium, along with keyboard seeking, camera changes, both pool walls and the ten buoy layouts.
+
 ## 24 December · The view through the mask
 
 Both reviewers spotted [a dark flash](screenshots/lift-flash.jpg) during the [first-person surface protocol](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.2&view=first). The camera was looking straight into the nose pocket as the seal broke. The view now shifts to the eye opposite the hand, keeping [the horizon visible through the wet lens](screenshots/lift-clear.jpg). It returns to centre before the OK sign.
