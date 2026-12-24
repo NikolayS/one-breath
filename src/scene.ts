@@ -2,6 +2,7 @@ import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
 import { hasCliff, sceneryView } from './visibility.ts'
 import { archView, dahabAxis, splitCliff } from './reef-light.ts'
+import { fault } from './arch.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
 import { fishSchool } from './fish-school.ts'
 import { benthos, cliffLight, geology, ledgeShadows, outcropMesh, relief } from './seascape.ts'
@@ -187,11 +188,20 @@ export function cliff(world) {
       // back wall ends in a horizontal edge right at the 68 m tag.
       const skirt = Math.max(0, -2 * y / span - 1)
       y -= (dive.target + 55 - span) * skirt * skirt
-      const theta = dahabAxis + pos.getX(i) * .113
-      // Rock lips alternate with shaded pockets around the shaft.
-      const terrace = y + .46*sin(4*theta) + .16*cos(17*theta)
-      const ledge = Math.tanh(2.6*sin(1.72*terrace)) * (.38+.21*cos(theta*8 + y*.22))
-      const radius = 20.5 + (z - 5.8)*1.41 + 3*smooth((-y-14)/44) + ledge*smooth(-y/4)
+      // Wrap both ends into the seaward reef. A cut along one
+      // bearing exposed a vertical step where the two faces overlap.
+      const offset = pos.getX(i)
+      const flank = smooth((abs(offset) - 12) / 3)
+      const flare = .036 * sin(y * .54 + offset) + .024 * sin(y * 1.13 + .84)
+      const theta = dahabAxis + offset * .113 + Math.sign(offset) * flank * (.079 + flare)
+      // The landward face fractures on the same scales as the arch.
+      // Distort the beds before cutting them so no ledge runs in a ring.
+      const fold = fault(.32 * offset + y * .053, .3 * y - .12 * offset)
+      const level = y + .88 * fold + .37 * sin(offset * .8 - .19 * y)
+      const lip = fault(.53 * offset - .11 * y, .74 * level)
+      const ledge = .62 * Math.tanh(3.7 * lip) + .49 * fold
+      const radius = 20.5 + (z - 5.8) * 1.41 + 3 * smooth((-y - 14) / 44)
+        + ledge * smooth(-y / 4) + 2.15 * flank * flank
       x = radius * sin(theta)
       z = radius * cos(theta)
     } else if (dive.site.id === 2) {

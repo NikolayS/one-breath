@@ -1,5 +1,17 @@
 # One Breath · Make each dive feel different
 
+## 23 December · The two sides of Dahab’s Blue Hole
+
+[Pause the ascent at 14.72 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&early=12&at=14.72&pause=1&view=side) and look below the diver’s left foot, just to the right of the rope. The landward wall used to end in a straight cut. Both ends now curve into the seaward reef, and the light fades at the same rate on both faces. I also moved plate corals off buried ledges and broke up the repeating shelves.
+
+| Before | After |
+| --- | --- |
+| ![A rectangular step below the feet divides the two sides of the reef](screenshots/dahab-wall-before.jpg) | ![The ledges wrap around the diver and disappear into a shaded channel](screenshots/dahab-wall.jpg) |
+
+[The geometry test](qa/visibility.ts) looks out from the competition line at both ends of every row between 3.5 and 100 m. At Low detail the old edge protruded by **62 cm**. Across 704 checks on Low and High, the edge now sits at least **1.49 m** behind the visible rock. These are measurements of the game mesh. The individual ledges are an artistic reconstruction.
+
+Independent review rated continuity **9/10** and naturalism **8.5/10**, up from 4 and 5. Distant layers still soften together on Low. The change leaves the [deep arch opening](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=78&pause=1&view=side) intact.
+
 ## 23 December · Turning back before the plate
 
 Watch the [12 m reversal at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&early=12&at=12.06&view=side). The right hand catches the line while the left sweeps past the ribs. The hips start opening before the heels finish coming in. In [free immersion at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&early=25&at=33.15&view=side), the elbow leads the hand back up. The faster the diver glides upward, the higher they reach for the first pull.

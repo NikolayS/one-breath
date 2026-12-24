@@ -4,7 +4,7 @@ import * as T from 'three'
 import { V, group, mesh, common, surfaceLight, randGen, limestone as stoneShader } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
 import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
-import { cliffLight, ledgeShadows } from './seascape.ts'
+import { cliffLight, ledgeShadows, rockLight } from './seascape.ts'
 export { archRimDepth }
 const { PI, sin, cos, pow } = Math
 const near = 14,
@@ -40,7 +40,7 @@ export function section(s) {
 }
 // Sample fractures in the cliff's own plane. Radial bands would show
 // through the reef wherever the annular grid opens into the cliff face.
-function fault(x, y) {
+export function fault(x: number, y: number) {
   const i = Math.floor(x),
     j = Math.floor(y)
   const lattice = (u, v) => {
@@ -595,7 +595,7 @@ const reefVertex = `
   }
 `
 const limestone = (rim: boolean) =>
-  common + stoneShader +
+  '#define CLIFF_LIGHT\n#define BED_REEF\n' + common + stoneShader +
   (rim ? surfaceLight : '') +
   `
   uniform vec3 outward;
@@ -715,16 +715,16 @@ const limestone = (rim: boolean) =>
       vec3 water=deep(ray)*day;
       vec3 veil=water*(.83+.17*up)+vec3(.003,.017,.031)*day;
       color=mix(color,veil,upper*(1.-exp(-.043*max(0.,range-1.))));
-      // Dissolve the wing into the same water and diffuse stone as
-      // the opposite bank. Leave the channel and arch mouth in relief.
-      if(along<8.){
-        float wing=upper*(1.-smoothstep(1.,8.,along));
-        float visibility=exp(-pow(max(0.,range-1.)*fog,1.48));
-        vec3 bank=albedo*mix(vec3(.49,.89,.91),tint,.25)*(.66+.39*n.y+.21*n.x);
-        bank*=(.79+1.48*ripple*exp(-depth*.045))*(1.-.86*fade);
-        color=mix(color,mix(water,bank,visibility),wing);
-      }
-      color+=scatterLight(ray,range);
+      color+=scatterLight(ray,range)*(1.-smoothstep(26.,32.,-P.y));
+    }
+    // Where the arch wraps into the back wall, both faces share
+    // the same reef light and water column, even below the saddle.
+    if(along<9.){
+      float wing=1.-smoothstep(.0,9.,along);
+      float dapples=ripple*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,n.y));
+      vec3 col=albedo*mix(vec3(.49,.89,.91),tint,.25)*(.66+.39*n.y+.21*n.x)*(.79+1.48*dapples);
+      ${rockLight}
+      color=mix(color,fogMix(col*access*(1.-.86*fade),P),wing);
     }
     ${rim ? `if(P.y>-${archRimDepth}){
       color=mix(openRay(ray),color,${dahabFade});
