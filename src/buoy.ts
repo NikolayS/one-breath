@@ -96,6 +96,13 @@ void main(){
  float seam=1.-smoothstep(.015,.072,P.y);
  result*=1.-.75*shadow-.17*seam;
  result=mix(result,result*vec3(.58,.82,.90)+.28*caustic(P)*vec3(.63,.92,1.),smoothstep(.0,.115,-P.y));
+ // The wet contact band catches grazing rays and breaks the seam.
+ if(cameraPosition.y<0. && P.y>.0){
+   float cap=sin(27.*P.x+21.*P.z-5.*t)+.52*sin(58.*P.x-19.*P.z+7.*t);
+   float level=P.y-.046+.011*cap;
+   float wet=smoothstep(-.027,.014,level)*smoothstep(.02,.115,-cameraPosition.y);
+   result=mix(result,result*vec3(.58,.69,.71)+tint*.13,wet);
+ }
  gl_FragColor=vec4(fogMix(result*(1.-.47*dusk),P),1.);
 }`
 

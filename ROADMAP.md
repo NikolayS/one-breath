@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · The buoy from below
+
+Compare [before](screenshots/float-reflection-before.jpg) and [after](screenshots/float-reflection.jpg) at [Dahab, 1.03 s into a no-fins dive](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=1.03&pause=1&view=side). The surface used to cut straight through the float. Its ripples now reflect the equipped cover and the straps on the training model. At [Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=1.28&pause=1&view=side), follow the small bubbles around the shoulders and the reflection trailing the feet as the diver folds.
+
+The shader estimates the reflection from the tube dimensions and the positions of the shoulders, hips and ankles. The [waterline test](qa/browser/waterline.ts) changes the cover colour in isolation. Across two locations and three quality levels, 114,807 samples changed within the reflection, zero outside it and zero with the line hidden. Three paired entry runs in muted headless Chromium confirmed the same draw, triangle and shader program counts in all 69 frames. The slowest frames took 62–103 ms with software rendering and readback, so there’s still work to do on entry performance.
+
+Independent review of the 30 fps sequences rated contact at Angelita 8.6/10, up from 6.5, and Dahab 8.5. I softened distant streaks after review. The reflection still simplifies the shape of the fins. In the side view at Dahab, the two safety divers can line up behind the swimmer after entry.
+
 ## 24 December · Through the diver’s eyes
 
 Compare the [old grip](screenshots/first-grip-before.jpg) with [the same pull now](screenshots/first-grip.jpg) in [Angelita at 4.23 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=4.23&pause=1&view=first). The eyes lead the next hand, allowing for the rope bending under load and the other hand coming up to equalize. The fingers catch a little more light on the way up. During [entry at La Jolla Shores](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWTB&target=15&system=AIDA&at=0.74&pause=1&view=first), the diver glances toward the marked line before settling into a relaxed gaze. The grey wrist tether has a dimmer finish and the weave follows its bends.

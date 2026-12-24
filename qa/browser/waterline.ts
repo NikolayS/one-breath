@@ -64,6 +64,37 @@ export async function waterline(host: HTMLElement, quality: string) {
         ' underwater leaks · ' + missing + '/' + exposed + ' missing in air'
       if (!exposed || !submerged || missing || leaking || r.getContext().getError()) throw Error(report)
       reports.push(report)
+
+      // Look at the ceiling alone. Changing the cover colour should
+      // affect the near reflection, never the open water below it.
+      // A hidden line (fin camera) must take its reflection with it.
+      const fabric = horizon.uniforms.fabric.value
+      for (const visible of [true, false]) {
+        world.lineGroup.visible = visible
+        camera.position.set(0,-.42,2.3)
+        camera.lookAt(0,.065,-.49)
+        camera.updateMatrixWorld()
+        horizon.expose(world)
+        r.setRenderTarget(target)
+        for (const buffer of [direct, mirror]) {
+          fabric.setRGB(buffer===direct ? 1 : 0, .38, .08)
+          r.render(sea.top,camera)
+          r.readRenderTargetPixels(target,0,0,width,height,buffer)
+        }
+        r.setRenderTarget(null)
+        let changed = 0, outside = 0
+        for (let p=0; p<width*height; p++) {
+          if (direct[4*p]-mirror[4*p] < 8) continue
+          changed++
+          const x = (p%width+.5)/width, y = (Math.floor(p/width)+.5)/height
+          ray.set(2*x-1,2*y-1,.5).unproject(camera).sub(camera.position).normalize()
+          if (ray.y<=0 || ray.y>.72) outside++
+        }
+        const check = site.name + (visible ? ' · visible' : ' · hidden') +
+          ' float · ' + changed + ' reflected samples · ' + outside + ' outside the reflection'
+        if ((visible ? changed<32 : changed>0) || outside || r.getContext().getError()) throw Error(check)
+        reports.push(check)
+      }
     } finally {
       target.dispose()
       world.dispose()

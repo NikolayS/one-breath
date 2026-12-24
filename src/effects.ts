@@ -113,14 +113,16 @@ export function entryCloud(world) {
        float sink=max(0.,dt);
        float width=.26+.095*sink;
        float slip=smoothstep(.28,.89,part);
-       p=vec3(1.21+width*r.x,-.024,.04+r.z*.26);
+       // Air clings to the hood, then rolls out around the shoulders.
+       float shoulder=sign(r.x)*(.126+.075*abs(r.x)+.074*sink);
+       p=vec3(1.21+mix(width*r.x,shoulder,.66),-.024,-.28+.33*part+r.z*.16);
        if(pass>.5){
          p.x=1.17-.21*part+(.1+.22*slip+.065*sink)*r.x;
          p.z=-1.19+1.09*smoothstep(.0,.91,part)+r.z*(.085+.082*sink);
        }
        // The surface film is pulled down, then the entrained bubbles
        // lose the blade's speed and separate according to their size.
-       float speed=pass>.5?.056+.34*slip:.24+.23*part;
+       float speed=pass>.5?.056+.34*slip:.31+.32*part;
        p.y-=speed*(1.-exp(-6.3*sink))*(.4+.6*fract(r.x*137.));
        p.z+=.12*(1.-exp(-4.*sink));
      }else if(kind>0.5){
@@ -137,8 +139,9 @@ export function entryCloud(world) {
      gl_PointSize=clamp((.007+.023*rad*rad)*size/max(.22,-eye.z),1.,24.);
      amp=smoothstep(.0,.09,dt)*(1.-smoothstep(.78,1.,age01))*(1.-smoothstep(-.16,.02,p.y))*(.46+.38*rad);
      if(kind>2.5){
-       amp*=.72*(1.-smoothstep(.42,1.13,dt));
-       gl_PointSize*=.69;
+       float shoulderWake=1.-step(.32,r.y);
+       amp*=mix(.72,1.04,shoulderWake)*(1.-smoothstep(.42,1.13,dt));
+       gl_PointSize*=mix(.69,.96,shoulderWake);
      }else if(kind>.5){
        float launch=1.-step(1.5,kind);
        gl_PointSize*=.48;
@@ -152,7 +155,8 @@ export function entryCloud(world) {
      float r=length(uv);
      float rim=smoothstep(.58,.92,r)*(1.-smoothstep(.91,1.,r));
      float glint=1.-smoothstep(.025,.37,length(uv-vec2(-.27,-.49)));
-     float alpha=amp*(.82*rim+.95*glint+.044*(1.-smoothstep(.2,.91,r)));
+     float gleam=.21+.79*abs(.62*uv.x+.78*uv.y);
+     float alpha=amp*(.82*rim*gleam+1.18*glint+.065*(1.-smoothstep(.2,.91,r)));
      gl_FragColor=vec4(vec3(.62,.91,1.)*sun+glint*.36,alpha);
    }`,
   })
