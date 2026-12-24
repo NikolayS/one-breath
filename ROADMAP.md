@@ -1,5 +1,11 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Finding the lifeguard tower at La Jolla Cove
+
+The [old phone view](screenshots/cove-before.jpg) showed a cypress and a grassy cliff. At [the buoy](https://nikolays.github.io/one-breath/#surface-30?code=CWTB&target=10) you can now see the [lifeguard station and both beach stairways](screenshots/cove-lookout.jpg). The [wider view](screenshots/cove-point.jpg) shows the cave mouths, the low sandstone shelf and the village behind the palms. The station is part of a [reconstructed panorama](qa/la-jolla.md#visual-references). The distant bluffs and Scripps Pier move more slowly than the nearby point as you swim.
+
+I checked the menu at four screen sizes and the buoy in muted mobile WebKit and Chromium. I also checked dusk and low light. With time held fixed, a full camera rotation returned a pixel-identical frame. The [coastal test](qa/la-jolla.ts) now checks that the tower and stairs fit a narrow portrait view.
+
 ## 24 December · Sharing the frame you tapped
 
 In mobile WebKit I tapped the [speed graph](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=38.59&pause=1&view=side&graph=speed) at 38.59 s. The diver moved, but reloading the page took me back to the turn at 92.25 s. WebKit delivered the new slider position and the finger release without a final change event.

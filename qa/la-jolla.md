@@ -6,13 +6,15 @@ The three sites share one stretch of coast. The game changes the apparent size a
 
 | In-game view | Local references and visual choices |
 | --- | --- |
-| [La Jolla Cove](https://nikolays.github.io/one-breath/#info-30) | A pocket beach, stairway between ochre cliffs, wet rocks, cypress and a village skyline behind the point. Offshore, swaying giant kelp grows in clusters, with golden blades catching light through the canopy. Look for a California sea lion near the edge of the forest. |
+| [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30?code=CWTB&target=10) | Look for the wood-clad lifeguard tower above the left staircase. The narrow beach sits between pitted cliffs to the left and a low sandstone point to the right. Palms rise above the hotels. Below the surface, look for a California sea lion and golden blades of giant kelp. |
 | [La Jolla Shores](https://nikolays.github.io/one-breath/#info-31) | Scripps Pier against pale bluffs, sand and houses along the beach. Underwater, a green, hazy shelf with sand ripples, a few fish and occasional squid. The 10 and 15 m lines have leopard sharks close to the bottom. Deeper lines move toward the canyon, where the light turns cooler and the clay forms benches. The shallow wildlife survey includes clusters of tilted sand dollars. |
 | [Children’s Pool offshore](https://nikolays.github.io/one-breath/#info-70) | The curved wall and Casa Beach tower sit across open water. Incoming crests brighten over the rocks, with a lower band of returning foam. A Pacific harbor seal swims above broken sandstone reefs and sand channels offshore. The game line stays out of the pocket beach. |
 
 ## Visual references
 
 The following links are study references. The game contains original procedural geometry and [generated coast artwork](surface-art.md#la-jolla-coastwebp). No video frames or third-party photographs are bundled in the game.
+
+- The [city’s Cove overview](https://www.sandiego.gov/lifeguards/beaches/cove) describes the beach and permanent lifeguard station. [La Jolla by the Sea](https://lajollabythesea.com/place/lifeguard-la-jolla-cove/) shows the projecting roof, windows and wood panels. Compare the stairs, pocket beach and height of the two headlands in [these beach views](https://fundiegofamily.com/san-diego-fun/san-diego-activities/san-diego-beaches-la-jolla-cove/).
 
 - [La Jolla Cove Marine Life, underwater2web](https://www.youtube.com/watch?v=mmaCh1OT908) shows the shore at [00:17](https://www.youtube.com/watch?v=mmaCh1OT908&t=17s), the kelp at [02:43](https://www.youtube.com/watch?v=mmaCh1OT908&t=163s), the broken reef at [05:24](https://www.youtube.com/watch?v=mmaCh1OT908&t=324s) and the narrow face and whiskers of a sea lion at [24:14](https://www.youtube.com/watch?v=mmaCh1OT908&t=1454s).
 - [Ben Watson’s La Jolla footage](https://www.youtube.com/watch?v=xaIukkcB5cw) shows red kayaks on choppy water at the start, then blue-green haze behind the foreground kelp at [01:42](https://www.youtube.com/watch?v=xaIukkcB5cw&t=102s) and [05:08](https://www.youtube.com/watch?v=xaIukkcB5cw&t=308s).
@@ -31,6 +33,7 @@ The following links are study references. The game contains original procedural 
 
 ## Checking the Cove
 
+- Start at [the buoy](https://nikolays.github.io/one-breath/#surface-30?code=CWTB&target=10). In [portrait](../screenshots/cove-lookout.jpg) the lookout and both stairways should sit above the diver. In [landscape](../screenshots/cove-point.jpg) check that the caves, beach and flatter point meet the same waterline. Pan toward Scripps Pier. The bluffs across the bay should look hazier than the sandstone in the foreground.
 - Open the [10 m replay](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=7.1&view=side) and slow it to 0.5×. Watch the near flipper as the sea lion crosses behind the line. The blade should remain visible along the belly in the glide. Check around 9.3 seconds on a phone to see the whole animal.
 - Run `bun qa/la-jolla.ts` to check that the kelp fits one indexed mesh at both detail levels. The model leaves bare sections between groups of blades. Each flexible blade starts at a float on the nearby plants. Some rise and some bend down into the current. Their spacing and bend are artistic choices.
 - On the local [preview server](http://127.0.0.1:5091/qa/flippers.html), the flipper check runs both versions of the sea lion mesh through the game’s WebGL 2 vertex shader. Transform feedback gives each tip’s position during the glides of one 32-second circuit. The test compares the tip centre with an outline formed by the largest radius of each animated body ring. It uses a neutral gaze and a 20 mm clearance threshold.

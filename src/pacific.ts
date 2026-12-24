@@ -79,8 +79,15 @@ export function coastalView(out, id, position, distance = 365) {
   return out.set(x * a, z * a, x * b, z * b)
 }
 
+// The Cove has a dedicated 2172 × 724 panorama. Point La Jolla and
+// the cave mouths overlap a separate, more distant line of hills.
+export const coveHorizon = 497 / 724
+export const coveBearing = -.214
+export const coveSpan = 1.24
+
 // La Jolla. Treat each headland as a separate silhouette on a common sky.
 export const pacificSky = `
+const float coveSpan = ${coveSpan};
 uniform vec4 coastalEye;
 uniform vec4 pierView;
 bool atShores(){ return pierView.z>0.; }
@@ -125,6 +132,19 @@ vec4 shoreAngles(vec3 ray, float lon, float lat){
 
 // Overlap the tree-covered slopes, including their night lights.
 float villageStart(){ return atShores()?.174:.103; }
+// Shared with the reflected sky and the lights. Across the bay the
+// research pier subtends a much smaller angle than it does at the Shores.
+vec3 pacificLayout(bool cove,bool casa) {
+  return cove?vec3(-.946,1.78,1.184):casa?vec3(-.73,1.5,.90):vec3(.68,1.29,1.57);
+}
+float northShore(float lon,vec3 coastSize,bool cove){
+  float x=1.+(lon-coastSize.x-.065)/coastSize.z;
+  if(!cove)return x;
+  // The pier meets the beach at 52.4% of the strip. Ease into a
+  // near-linear map beyond it to keep the houses from stretching.
+  float r=max(0.,x-.262);
+  return 2.*min(x,.262)+.59*r+.04058*(1.-exp(-34.75*r));
+}
 vec3 coastalAir(vec3 ray, float lat) {
   float high=smoothstep(-.045,.258,lat);
   vec3 haze=mix(vec3(.643,.753,.857),vec3(.447,.658,.896),high);
@@ -196,19 +216,18 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
   bool cove=nearShore.x<.6, casa=nearShore.x>2.;
   // Two overlapping views from offshore. The pier sits in front of the
   // sandstone bluffs. The low village continues towards the point.
-  float headlandX=cove?-.66:casa?-.73:.68;
-  float width=cove?2.23:casa?1.5:1.29;
-  float northWidth=cove?1.25:casa?.90:1.57;
-  float pier=1.+(lon-headlandX-.065)/northWidth;
+  vec3 layoutData=pacificLayout(cove,casa);
+  float headlandX=layoutData.x,width=layoutData.y,northWidth=layoutData.z;
+  float pier=northShore(lon,layoutData,cove);
   float village=(lon-headlandX+villageStart())/width;
   float coastMask=0.;
   if(offshore>.5&&lat<.29&&lat>-.037){
     if(village>0.&&village<1.){
       float fall=smoothstep(.84,1.,village);
-      float h=lat*2172./width;
+      float h=lat*2172./width*(cove?1.47:1.);
       float y=652.-h*(1.+.63*fall);
       vec3 backPhoto=texture2D(outlook,vec2(village,1.-clamp(y,370.,706.)/724.),-.65).rgb;
-      float atmosphere=.10+.12*fall;
+      float atmosphere=(cove?.21:.10)+.12*fall;
       float cover=(1.-smoothstep(.962,1.,village))*smoothstep(.0,.049,village);
       float ridge=69.+75.*smoothstep(.015,.238,village)*(1.-smoothstep(.74,1.,village));
       cover*=coastalSilhouette(backPhoto,652.-y-ridge)*(1.-smoothstep(198.,268.,h));
@@ -218,8 +237,8 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
     }
     if(pier>0.&&pier<1.){
       float right=smoothstep(.74,1.,pier);
-      float h=lat*2172./northWidth;
-      float y=300.-h*(1.+(atShores()?.74:1.67)*right);
+      float h=lat*2172./northWidth*(cove?1.87:1.);
+      float y=300.-h*(1.+(atShores()?.74:cove?.17:1.67)*right);
       vec3 cliffs=texture2D(outlook,vec2(pier,1.-clamp(y,4.,356.)/724.),-.79).rgb;
       float merge=lon-headlandX+1.03*lat+.013*(noise(vec2(lon*134.,lat*212.))-.5);
       // Join on a sloping ridge well inside both strips. Keep roofs and
@@ -229,6 +248,11 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
       if(atShores())merge=lon-headlandX+.72*lat+.022*(noise(vec2(lon*91.,lat*152.))-.5);
       float cover=smoothstep(.0,.054,pier)*(1.-smoothstep(-lip,lip,merge));
       if(atShores())cliffs=mix(cliffs,sky,.18*right);
+      if(cove){
+        cliffs=mix(cliffs,sky,.34-.11*right);
+        merge=lon-headlandX+.53*lat+.021*(noise(vec2(lon*85.,lat*119.))-.5);
+        cover=smoothstep(.0,.054,pier)*(1.-smoothstep(-.051,.051,merge));
+      }
       float ridge=48.+128.*smoothstep(.025,.312,pier);
       cover*=coastalSilhouette(cliffs,300.-y-ridge)*(1.-smoothstep(224.,286.,h));
       cover*=smoothstep(-.024,-.002,lat);
@@ -239,51 +263,37 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
   c=breaker(c,lon,lat,coastMask,0.);
   lon=sight.x;
   lat=sight.y;
-  // Keep the cove close enough to read its stairway. The line outside
-  // Children's Pool looks across open water to the arc of the breakwater.
-  if(loaded>.5&&(cove||casa)&&lat<.31&&lat>-.04){
-    float span=cove?1.53:.54;
-    float u=.5+lon/span;
+  if(loaded>.5&&cove&&lat<.31&&lat>-.024){
+    float u=.5+lon/coveSpan;
+    if(u>.008&&u<.996){
+      // Keep both ends of the beach at sea level. The photographed
+      // waterline rises by 12 px where the two shelves recede.
+      float datum=nearShore.y*724.-12.*(1.-smoothstep(.01,.18,u))-9.*smoothstep(.81,.99,u);
+      float h=lat*2172./coveSpan;
+      vec3 face=texture2D(coast,vec2(u,1.-(datum-h)/724.),-.48).rgb;
+      // Key only clear sky. Keep dark blue windows, wet rock and
+      // reflections in the lifeguard station below the railing.
+      float blue=smoothstep(.17,.32,face.b-face.r)*smoothstep(.069,.13,face.b-face.g);
+      float key=blue*smoothstep(.68,.89,face.b)*smoothstep(2.,9.,h);
+      float cover=(1.-key)*smoothstep(.011,.022,u)*(1.-smoothstep(.982,.991,u));
+      cover*=smoothstep(-3.,.25,h)*(1.-smoothstep(263.,284.,h));
+      float rock=1.-smoothstep(.414,.47,u)*(1.-smoothstep(.542,.601,u));
+      c=mix(c,breaker(mix(face,sky,.051),lon,lat,1.,rock),cover);
+    }
+  }
+  if(loaded>.5&&casa&&lat<.31&&lat>-.04){
+    float u=.5+lon/.54;
     if(u>.003&&u<.997){
-      float h=lat*1774./span;
-      float datum=cove?mix(269.,279.,smoothstep(.0,.23,u)*(1.-smoothstep(.74,1.,u)))
-                     :mix(814.,837.,smoothstep(.04,.45,u)*(1.-smoothstep(.93,.955,u)));
+      float h=lat*1774./.54;
+      float datum=mix(814.,837.,smoothstep(.04,.45,u)*(1.-smoothstep(.93,.955,u)));
       float y=datum-h;
-      // The near cypress is cut off by the top of the atlas. Carry
-      // foliage from the crown across the lawn behind that edge, in
-      // shore coordinates so the reflection and the view stay aligned.
-      if(cove&&u>.174&&u<.365&&y<22.&&y>-23.){
-        float dx=u*1774.-475.;
-        vec2 leaf=vec2(975.-.81*dx,18.+y+.061*dx);
-        vec3 canopy=texture2D(coast,vec2(leaf.x/1774.,1.-max(leaf.y,1.)/887.),-.37).rgb;
-        float opacity=(1.-smoothstep(.084,.186,canopy.b-canopy.r))*
-          (1.-smoothstep(125.,156.,abs(dx)))*smoothstep(1.,3.,leaf.y)*(1.-smoothstep(13.,22.,y));
-        c=mix(c,canopy,opacity);
-      }
-      vec3 frontPhoto=texture2D(coast,vec2(u,1.-clamp(y,casa?617.:3.,casa?878.:330.)/887.)).rgb;
+      vec3 frontPhoto=texture2D(coast,vec2(u,1.-clamp(y,617.,878.)/887.)).rgb;
       float cover=smoothstep(.012,.022,u)*(1.-smoothstep(.97,.986,u));
-      // Colour separation only near the silhouette, so the sunlit beach
-      // and wet shadows in the caves keep their native contrast.
       float blue=smoothstep(.115,.22,frontPhoto.b-frontPhoto.r)*smoothstep(.032,.093,frontPhoto.b-frontPhoto.g);
-      // A dark speck below the outer bough is isolated in the blue
-      // channel. Let the sky show through the entire gap.
-      if(cove&&y>66.&&y<87.&&abs(u*1774.-355.)<12.)blue=1.;
-      // At phone resolution the thinner palm drops below a pixel and
-      // the sky key eats its trunk. Preserve a continuous shaded core.
-      if(cove&&y>53.&&y<111.&&abs(u*1774.-771.)<5.){
-        float core=u*1774.-770.-2.*smoothstep(64.,91.,y);
-        float trunk=(1.-smoothstep(.41,1.47,abs(core)))*
-          smoothstep(53.,68.,y)*(1.-smoothstep(94.,111.,y));
-        frontPhoto=mix(frontPhoto,vec3(.245,.199,.152)+.082*core,trunk);
-        blue*=1.-trunk;
-      }
-      if(cove&&u>.89)blue=max(blue,smoothstep(.73,.845,frontPhoto.b)*smoothstep(.04,.1,frontPhoto.b-frontPhoto.r));
       cover*=1.-blue*smoothstep(4.,33.,h);
-      cover*=smoothstep(.0,12.,y-(casa?615.:1.)+noise(vec2(u*437.,h*.28))*5.);
+      cover*=smoothstep(.0,12.,y-615.+noise(vec2(u*437.,h*.28))*5.);
       cover*=smoothstep(-.021,-.002,lat);
-      frontPhoto=mix(frontPhoto,sky,casa?.13:.042);
-      float rock=casa?smoothstep(.39,.57,u):1.-smoothstep(.36,.46,u)*(1.-smoothstep(.58,.71,u));
-      c=mix(c,breaker(frontPhoto,lon,lat,1.,rock),cover);
+      c=mix(c,breaker(mix(frontPhoto,sky,.13),lon,lat,1.,smoothstep(.39,.57,u)),cover);
     }
   }
   float warm=smoothstep(0.,.57,dusk);

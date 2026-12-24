@@ -210,11 +210,15 @@ function menuView() {
       link.as = 'image'
       document.head.append(link)
     }
-    link.href = asset([1,9,24].includes(s.id) ? 'assets/sinai.webp' : [30, 31, 70].includes(s.id) ? 'assets/la-jolla.webp' : 'assets/coast' + Math.floor(s.id / 4) + '.webp')
+    const coast = s.id === 30 ? s.hero :
+      [1, 9, 24].includes(s.id) ? 'sinai' :
+      [31, 70].includes(s.id) ? 'la-jolla' : 'coast' + Math.floor(s.id / 4)
+    link.href = asset('assets/' + coast + '.webp')
   }
   pageOf('home', '', s.id)
   photo.style.backgroundImage = 'url(' + asset('assets/' + s.hero + '.webp') + ')'
   photo.classList.toggle('casa', s.feature === 'casa')
+  photo.classList.toggle('cove', s.id === 30)
   $('#place').textContent = s.place
   $('#archLink').hidden = s.id !== 1
   const coast = $('#coveLink')
@@ -279,8 +283,10 @@ function menuView() {
 function bg(s) {
   if (s.feature === 'casa')
     return 'background:url(' + asset('assets/la-jolla.webp') + ') 56% 100% / auto 334% no-repeat'
-  if (s.hero === 'shores')
-    return 'background:url(' + asset('assets/shores.webp') + ') 68% 50% / cover no-repeat'
+  if (s.id === 30 || s.hero === 'shores') {
+    const position = s.id === 30 ? '48% 57%' : '68% 50%'
+    return 'background:url(' + asset('assets/' + s.hero + '.webp') + ') ' + position + ' / cover no-repeat'
+  }
   if (s.id >= 66) {
     const idx = tileIndex(s.id) - 63
     return (

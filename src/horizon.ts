@@ -2,7 +2,7 @@ import { waveOptics, domeOptics, lensHeight } from './wave-optics.ts'
 import { surfaceIndex, windowOptics, windowMain } from './window-optics.ts'
 import * as T from 'three'
 import { asset } from './media.ts'
-import { coastalView, pacificSky, pacificWaves } from './pacific.ts'
+import { coastalView, coveBearing, coveHorizon, pacificSky, pacificWaves } from './pacific.ts'
 import { V, valueNoise, common, surfaceLight } from './ocean.ts'
 import { bankRadius, forestSites, wakeCount } from './drift.ts'
 import { shoresView } from './bathymetry.ts'
@@ -66,13 +66,13 @@ export function shoreViews(id) {
   // The 3D platforms now occupy the foreground. Start the panorama
   // above the photographed blocks and the second strip's waterline.
   if (id === 4) return [facing(4, .647), facing(91, .763)]
-  // Offsets in the three-view San Diego panorama. The projection consumes
-  // quarter-atlas units, so a fractional strip preserves the native pixels.
-  const shore = { 30: [0, 282], 31: [337, 550], 70: [614, 833] }[id]
-  if (shore) {
-    const [y, base] = shore
+  // The Cove uses the full image. The Shores and Casa Beach still use
+  // fractional strips of the same atlas, measured in quarter-atlas units.
+  if (id === 30 || id === 31 || id === 70) {
+    const [y, base] = id === 31 ? [337, 550] : [614, 833]
     return [
-      { path: 'assets/la-jolla.webp', strip: (4 * y) / 887, horizon: (base - y) / 315, pad: 0.015 },
+      id === 30 ? { path: 'assets/la-jolla-cove.webp', strip: 0, horizon: coveHorizon, pad: 0.015 } :
+        { path: 'assets/la-jolla.webp', strip: (4 * y) / 887, horizon: (base - y) / 315, pad: 0.015 },
       {
         path:'assets/la-jolla-coast.webp',
         strip:id === 31 ? 0 : 2,
@@ -364,15 +364,25 @@ vec3 nightCoast(vec3 ray){
    lon=sight.z;
    lat=sight.w;
    bool cove=nearShore.x<.6,casa=nearShore.x>2.;
-   float edge=cove?-.66:casa?-.73:.68;
-   float u=(lon-edge+villageStart())/(cove?2.23:casa?1.5:1.29);
-   float pier=1.+(lon-edge-.065)/(cove?1.25:casa?.90:1.57);
-   float crest=(cove?.12:.062)*smoothstep(.055,.29,u)*(1.-smoothstep(.62,.88,u));
-   float clearing=cove?smoothstep(.33,.47,abs(sight.x)):casa?smoothstep(.16,.29,abs(sight.x)):1.;
+   vec3 layoutData=pacificLayout(cove,casa);
+   float u=(lon-layoutData.x+villageStart())/layoutData.y;
+   float pier=northShore(lon,layoutData,cove);
+   float crest=(cove?.058:.062)*smoothstep(.055,.29,u)*(1.-smoothstep(.62,.88,u));
+   float clearing=cove?smoothstep(.54,.61,abs(sight.x)):casa?smoothstep(.16,.29,abs(sight.x)):1.;
    float town=smoothstep(.04,.23,u)*(1.-smoothstep(.74,.96,u));
    glow+=vec3(.091,.067,.059)*town*exp(-abs(lat-.03)*22.)*clearing;
    if(u>.08 && u<.87 && lat>.011 && lat<crest)
       glow+=windows(vec2(lon,lat),.017,.54,1.)*clearing;
+   if(cove){
+     // Facades and the glass booth stay with the foreground headland.
+     vec2 p=vec2(.5+sight.x/coveSpan,sight.y/coveSpan)*2172.;
+     if((p.x>640.&&p.x<848.&&p.y>114.&&p.y<172.)||
+        (p.x>1047.&&p.x<1151.&&p.y>111.&&p.y<154.))
+       glow+=windows(p,15.,.55,1.32);
+     if(p.x>980.&&p.x<1035.&&p.y>80.&&p.y<90.)
+       glow+=vec3(.12,.075,.035);
+     lat*=1.87;
+   }
    if(pier>.14&&pier<.97&&lat<.055){
      float street=.019+.016*smoothstep(.38,.64,pier);
      float city=smoothstep(.4,.58,pier)*(1.-smoothstep(.76,.93,pier));
@@ -1029,9 +1039,11 @@ export class Horizon {
       })
       // The distant pier can occupy fewer than 100 pixels. Filter its
       // pilings and the houses above the beach as the camera orbits.
-      const distant = row.path === 'assets/la-jolla-coast.webp'
+      const distant = row.path === 'assets/la-jolla-coast.webp' || row.path === 'assets/la-jolla-cove.webp'
       map.minFilter = distant ? T.LinearMipmapLinearFilter : T.LinearFilter
       map.generateMipmaps = distant
+      if (id === 30 && flag === 'offshore')
+        map.anisotropy = Math.min(4, world.renderer.capabilities.getMaxAnisotropy())
       return map
     }
     this.image = loadStrip(front, 'loaded', 'image')
@@ -1058,10 +1070,10 @@ export class Horizon {
       forecast: { value: new T.Vector2(wx.cover, wx.rain) },
       loaded: { value: ready('loaded') },
       offshore: { value: ready('offshore') },
-      pacific: { value: front.path === 'assets/la-jolla.webp' ? 1 : 0 },
+      pacific: { value: back.path === 'assets/la-jolla-coast.webp' ? 1 : 0 },
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },
-      north: { value: world.swimmer ? -Math.PI / 2 : { 1: dahabShore, 30: 0.13, 70: -0.083 }[id] || 0 },
+      north: { value: world.swimmer ? -Math.PI / 2 : { 1: dahabShore, 30: coveBearing, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
       headland: { value: [70,71,73,74,75,76,78,79,118,119].includes(reverse[id]) ? 1 : 0 },

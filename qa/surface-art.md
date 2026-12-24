@@ -320,9 +320,13 @@ Turn away from shore to see the opposite bank, pool deck or open sea. Some offsh
 >
 > Row 4. Larnaca off the coast of Cyprus looking into the Mediterranean, infinite azure sea fading to misty silver at the horizon under blue sky. Very distant dark merchant ship, small sailboat in the haze, no land.
 
+### [la-jolla-cove.webp](../docs/assets/la-jolla-cove.webp)
+
+The Cove has a dedicated 2172 × 724 panorama. The built-in image generator created the view from the water and extended the cliffs on either side of the beach in a second pass. The [location study](la-jolla.md#visual-references) informed the placement of the lookout, stairs and hotels. The station is part of the panorama. The game projects the distant coast separately and animates the breaking waves, birds and kayak.
+
 ### [la-jolla.webp](../docs/assets/la-jolla.webp)
 
-Built-in image generator, three coastal views for La Jolla Cove, La Jolla Shores and Children's Pool. The views are artistic reconstructions.
+Built-in image generator, three coastal views for La Jolla Cove, La Jolla Shores and Children's Pool. The views are artistic reconstructions. Only the lower two strips are still in use.
 
 > Create one extremely photorealistic natural coastal landscape photography atlas, wide landscape 2:1 canvas. EXACTLY THREE edge-to-edge horizontal panoramas, one above the other in a single column. Each strip 1/3 canvas height, very wide 6:1 panoramic photo, no gaps, no line, no writing, no watermark. These are 180 degree wide field panoramic photos of three distinct La Jolla destinations by a professional marine photographer shooting at sunrise plus 3 hours, camera 30 cm ABOVE the water looking landward, level horizon exactly 78% down in each strip. Crisp coastal daylight, warm sun on pale stone, blue California sky with a little coastal haze, soft Pacific teal water with small natural ripples at bottom. Each row MUST have open sky and open ocean at both the far left and far right edges. Keep land silhouettes entirely contained within each row, no clipped trees or buildings. No people, no divers, no boats. Realistic scale. No aerial view. No foreground rocks.
 >

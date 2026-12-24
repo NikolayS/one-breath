@@ -67,7 +67,7 @@ let meshes = 0,
   previews = 0
 for (const s of sites) {
   assert.equal(sites[s.id], s)
-  const bg = s.id === 70 ? 'la-jolla' : s.id < 4 ? 'locations' : 'places' + (1 + Math.floor(tileIndex(s.id) / 9))
+  const bg = [30, 31, 70].includes(s.id) ? s.hero : s.id < 4 ? 'locations' : 'places' + (1 + Math.floor(tileIndex(s.id) / 9))
   assert(existsSync(new URL('../docs/assets/' + bg + '.webp', import.meta.url)), bg)
   assert.match(s.source, /^https:\/\//)
   const code = s.pool ? 'DYNB' : 'CWTB',

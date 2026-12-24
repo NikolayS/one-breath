@@ -118,6 +118,9 @@ p {
   background-size: auto 334%;
   background-position: 60% 100%;
 }
+#world #photo.cove {
+  background-position: 37% 0;
+}
 #world:after {
   content: '';
   background:
@@ -911,6 +914,12 @@ input::placeholder {
     background-position: 81% 0;
     background-color: #011020;
     mask-image: linear-gradient(#000 46%, transparent 63%);
+  }
+  /* Keep both stairways and the lookout above the location and weather controls. */
+  #world #photo.cove {
+    background-position: 47% 0;
+    background-size: auto clamp(40%, calc(85% - 268px), 50%);
+    mask-image: linear-gradient(#000 31%, transparent 50%);
   }
   #destinations {
     display: grid;
