@@ -1811,11 +1811,20 @@ export class DiveScene {
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, dahab ? .14 : .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest + .8*prone -
       (dahab ? .12 : .346) * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest)
+    // Start at water level. Rise with the recovering swimmer so the
+    // lane number and the rail clear the fingers before the OK signal.
+    const judgeView = d.pool && !d.sprint && !d.sta ?
+      smooth((d.surfaceTime + (d.presentation || 0) - .16) / 1.9) * finish * follow : 0
     const above = V(
       center.x + sin(orbit) * dist,
       clamp(mix(chase ? .78 : .355, .355, finish) + 0.52*rest + .78*prone + 0.196 * arrival + .24 * kit + bob * 2 + (d.drift ? 0 : this.pitch * 0.61), 0.12, 1.27),
       center.z + cos(orbit) * dist,
     )
+    if (judgeView) {
+      above.y += judgeView * (wide ? .427 : .666)
+      above.lerp(center, judgeView * (wide ? .047 : .088))
+      center.y += .025 * judgeView
+    }
     if (!d.pool && (!d.drift || d.drift.away < 1) && follow > .55) {
       const mouth = this.player.root.localToWorld(this.player.suit.bones.Head.point(V(0, .648, .11)))
       const initial = above.y

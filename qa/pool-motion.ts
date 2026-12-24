@@ -1,9 +1,11 @@
 // Exercise the live physics and skinned pose on both ends of a long-course lane.
 // No renderer, audio device, local storage or network access is needed.
 import assert from 'node:assert/strict'
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster } from 'three'
 import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
-import { demo, timeline } from '../src/film.ts'
+import { ascentDemo, demo, timeline } from '../src/film.ts'
+import { platformGeometry } from '../src/pool-deck.ts'
 import { V } from '../src/ocean.ts'
 import { finExtent } from '../src/pool-motion.ts'
 import { cameraScene } from './camera-scene.ts'
@@ -207,3 +209,58 @@ for (const code of [...codes, 'STA']) {
   }
 }
 console.log(frames, 'pool frames,', turns, 'wall changes, peak hip speed', maxSpeed.toFixed(2), 'm/s')
+
+// Looking straight through the OK sign used to put the lane number in
+// its centre. Check the sightline against both banks of starting blocks.
+const blocks: Mesh[] = []
+const platform = platformGeometry()
+const face = new MeshBasicMaterial({ side: DoubleSide })
+for (const z of [-25, 25]) for (let lane = -3; lane <= 4; lane++) {
+  const block = new Mesh(platform, face)
+  block.position.set(2.5 * lane, 0, z)
+  if (z > 0) block.rotation.y = Math.PI
+  block.updateMatrixWorld()
+  blocks.push(block)
+}
+const ray = new Raycaster()
+for (const [code, target] of [['DYN', 50], ['DYN', 100], ['DNF', 50], ['DYNB', 100]] as const) {
+  const log = ascentDemo({ site: 4, code, target, system: 'AIDA' })
+  const movie = timeline(log)
+  for (const view of [0, 2]) {
+    const w = cameraScene(view, log.kit)
+    const { camera, player } = w
+    const d = w.dive = new Dive({ site, code, target, perks: log.kit })
+    for (const [width, height] of [[390, 764], [812, 390], [320, 690], [1024, 768]]) {
+      w.w = w.host.clientWidth = width
+      w.h = w.host.clientHeight = height
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+      // In first person the last few frames follow the face past the
+      // lowering hand. Check the whole half-second from the deck.
+      for (let i = 0; i <= (view === 2 ? 10 : 15); i++) {
+        const t = movie.finish + 3.9 + i / 30
+        movie.sample(d, t)
+        w.time = t - movie.start
+        w.render(0)
+        camera.updateMatrixWorld()
+        const fingers = player.arms[1].fingers
+        const label = [code, target, view, width, i].join(' ')
+        const world = p => player.root.localToWorld(p.clone())
+        const index = world(fingers[1][1].pos)
+        const aperture = index.lerp(world(fingers[0][1].pos), .5)
+        let last = null
+        for (const [k, point] of [aperture, ...fingers.slice(1).map(f => world(f[2].to))].entries()) {
+          if (!view) {
+            ray.set(camera.position, point.clone().sub(camera.position).normalize())
+            assert.equal(ray.intersectObjects(blocks, false).length, 0, 'block behind signal ' + label)
+          }
+          point.project(camera)
+          assert(Math.max(Math.abs(point.x), Math.abs(point.y)) < .9, 'signal out of frame ' + label)
+          // The three extended fingers must read individually on a narrow phone.
+          if (k >= 3) assert(Math.abs(last - point.x) * width / 2 > (view === 2 ? 24 : 8), 'merged fingers ' + label)
+          last = point.x
+        }
+      }
+    }
+  }
+}

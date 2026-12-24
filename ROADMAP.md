@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · A clear OK at both ends of the pool
+
+At the [100 m finish](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=89&pause=1&view=side), the lane number used to [show through the hand](screenshots/signal-block-before.jpg). Now the camera [rises from the water](screenshots/signal-block.jpg) as the swimmer recovers. The wrist turns with the shoulders at [the opposite wall](screenshots/signal-far.jpg). The starting blocks cast shadows across the tiles, and the backdrop follows the height of the camera above the deck.
+
+In the [pool test](qa/pool-motion.ts), a starting block appeared behind the fingertips or the centre of the circle in 190 of 256 frames. The same 1,280 sightlines now clear the blocks in all 256 frames. The test also checks the spacing of the three raised fingers in 176 [first-person frames](screenshots/signal-pool-first.jpg) at four screen sizes.
+
+An independent reviewer scored readability from the deck 9.3/10, up from 6.5. The higher angle leaves less sky in view. Readability in [first person](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.9&pause=1&view=first) reached 8.5/10. The little finger still sits partly behind the ring finger.
+
 ## 24 December · Resting a hand on the buoy
 
 At [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10), the [resting hand](screenshots/buoy-grip-shores.jpg) opens at the thumb and curls around the float. Compare [the old shadow](screenshots/buoy-grip-before.jpg) with [the five contact points](screenshots/buoy-grip.jpg). Each finger flexes a little more on [the narrow CORE cover](screenshots/buoy-grip-compact.jpg). The close-ups isolate the hand and buoy for inspection.

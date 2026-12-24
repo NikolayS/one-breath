@@ -406,6 +406,17 @@ vec3 nightCoast(vec3 ray){
 // from the coast, so its displacement tends smoothly to zero. Distance
 // to land also changes the apparent height, keeping sea level fixed.
 vec3 coastRay(vec3 ray){
+ // The backdrop starts at the far edge of the apron. A higher
+ // viewpoint should reveal more of it beyond the nearest wall.
+ if(course>.5 && coastalEye.w>0. && ray.y<.28){
+   float horizontal=length(ray.xz);
+   vec2 plane=ray.xz/max(.0001,horizontal);
+   vec2 wall=vec2(15.05,30.)-sign(plane)*(coastalEye.xy-vec2(1.25,0.));
+   vec2 path=wall/max(abs(plane),vec2(.0001));
+   float drop=coastalEye.w/max(1.,min(path.x,path.y));
+   ray.y+=horizontal*drop*(1.-smoothstep(-.02,.28,ray.y));
+   return normalize(ray);
+ }
  if(pacific>.5||coastalEye.z<.5||ray.y>.42)return ray;
  vec2 d=normalize(ray.xz);
  float coast=dot(d,vec2(sin(north),-cos(north)));
@@ -603,7 +614,10 @@ void main(){
  float hor=max(.022,eye.y)/max(.0001,-ray.y);
  // A downward ray can hit the trees before it hits water. In that case
  // no water exists at the hypothetical intersection behind the shore.
- if(ray.y>=-.0005||hor>96.||(forest>.5&&length(eye.xz+ray.xz*hor)>shoreRadius+1.55)){
+ // Do not extend the water plane under the bleachers.
+ vec2 deck=abs(eye.xz+ray.xz*hor-vec2(1.25,0.));
+ bool beyondPool=course>.5 && (deck.x>11. || deck.y>25.5);
+ if(ray.y>=-.0005||hor>96.||beyondPool||(forest>.5&&length(eye.xz+ray.xz*hor)>shoreRadius+1.55)){
    gl_FragColor=vec4(mix(air(at,ray,sceneZ),boundary,lip),1.);
    return;
  }
@@ -1176,6 +1190,7 @@ export class Horizon {
     const offset = this.texture.coastalEye.value
     if (this.texture.pacific.value) world.sea.updateShore = pos =>
       coastalView(offset, id, pos, this.shoreDistance)
+    else if (site.pool) world.sea.updateShore = ({ x, y, z }) => offset.set(x, z, 0, Math.max(0, y - .35))
     else if (this.shoreDistance) {
       const radius = this.shoreDistance
       const back = site.water === 'cenote' ? 1 : this.texture.headland.value ? 0 : .45

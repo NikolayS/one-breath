@@ -1579,7 +1579,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (ok) {
     // The circle now sits diagonally across the palm. Turn the wrist
     // farther toward the deck to keep the opening visible at the wall.
-    const roll = pool ? .49 : .097
+    // Open the palm as the shoulders turn across the far gutter.
+    const wall = p.lane?.side === -1 ? p.lane.landing : 0
+    const roll = pool ? mix(.49, .11, wall) : .097
     twist += ((p.lane?.shoulderTurn || 0) - roll - .045 * sin(time * 3.8)) * ok
   }
   if (p.drift) twist += s * .31 * cos(2.83 * time + (s > 0 ? 1.5 : 0)) * p.drift * (1 - p.trim)
@@ -1683,7 +1685,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const bar = stone ? 0 : bearing
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
     1 - flex(p.handle.load, .965, 1)) : 0
-  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip, stone ? bearing : 0, time, s < 0 ? remove : 0, loaded)
+  fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip,
+    stone ? bearing : 0, time, s < 0 ? remove : 0, loaded, p.lane?.side === 1 && !!p.lane.landing)
   if (clipGrip > .4 && pass < 2) {
     const [thumb, index] = arm.fingers
     const grip = thumb.at(-1).to.clone().lerp(index.at(-1).to, .5)
@@ -1802,7 +1805,7 @@ const floatBend = [
   [-.0851, .114, .22, -.017],
   [-.086, .009, .048, -.038],
 ]
-function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number, loaded: number) {
+function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, scoop, rim, hold, bar, openGrip, edge, time, remove: number, loaded: number, nearWall: boolean) {
   const s = arm.side
   for (let i = 0; i < 5; i++) {
     const chain = arm.fingers[i]
@@ -1841,7 +1844,10 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         // joints before the tips and let the little finger lag.
         const u = i-2
         const settle = .024*cos(4.1*time-.57*u)
-        const relax = -.071 + .042*u + (.175 + .071*u + settle)*k
+        // With the elbow against the near wall, let the middle finger
+        // curl inwards and the outer knuckles fan away from the face.
+        const knuckle = nearWall ? [.28, .075, -.16][u] : -.071 + .042*u
+        const relax = knuckle + (.175 + (nearWall ? .007 : .071)*u + settle)*k
         const spread = (.166-.222*u) * (1-.085*k) + settle*.34
         desired.lerp(V(spread,cos(relax),-s*sin(relax)),flex(signal,.016*k,.88+.06*k))
       }
