@@ -247,8 +247,7 @@ console.log('PASS ·', poses, 'portrait turn frames · edge clearance', (50 * (1
 // A blade can stay entirely on screen and still look like a wire.
 // Sum projected triangle areas on one skin of the deforming wing.
 // This measures foreshortening, independently of light or occlusion.
-function bladeView(id: number, depth: number) {
-  const code = 'CWT'
+function bladeView(id: number, depth: number, code: 'CWT' | 'CWTB' = 'CWT') {
   const tape = ascentDemo({ code, site: id, target: depth, system: 'AIDA' })
   const movie = timeline(tape)
   const world = cameraScene(0, tape.kit)
@@ -259,9 +258,8 @@ function bladeView(id: number, depth: number) {
   lens.aspect = world.w / world.h
   lens.updateProjectionMatrix()
   world.render(0) // Attach the selected fin.
-  const mesh = world.player.mono.object
-  const { index, attributes: { position } } = mesh.geometry
-  const xy = Array.from({ length: position.count }, () => V())
+  const meshes = code === 'CWT' ? [world.player.mono.object] : world.player.legs.map(leg => leg.blade.object)
+  const xy = Array.from({ length: meshes[0].geometry.attributes.position.count }, () => V())
   const scale = V(world.w / 2, world.h / 2, 0)
   return (start: number, duration: number) => {
     let min = Infinity, sum = 0, count = 0
@@ -271,15 +269,18 @@ function bladeView(id: number, depth: number) {
       world.time = t - movie.start
       world.render(0)
       lens.updateMatrixWorld()
-      xy.forEach((p, i) => p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).project(lens).multiply(scale))
-      let area = 0
-      for (let i = 0; i < index.count; i += 3) {
-        const a = xy[index.array[i]], b = xy[index.array[i+1]], c = xy[index.array[i+2]]
-        area += Math.abs((b.x-a.x) * (c.y-a.y) - (b.y-a.y) * (c.x-a.x)) / 2
+      for (const mesh of meshes) {
+        const { index, attributes: { position } } = mesh.geometry
+        xy.forEach((p, i) => p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).project(lens).multiply(scale))
+        let area = 0
+        for (let i = 0; i < index.count; i += 3) {
+          const a = xy[index.array[i]], b = xy[index.array[i+1]], c = xy[index.array[i+2]]
+          area += Math.abs((b.x-a.x) * (c.y-a.y) - (b.y-a.y) * (c.x-a.x)) / 2
+        }
+        min = Math.min(min, area)
+        sum += area
+        count++
       }
-      min = Math.min(min, area)
-      sum += area
-      count++
     }
     return { min, mean: sum / count }
   }
@@ -288,3 +289,11 @@ const angelita = bladeView(2, 40), dahab = bladeView(1, 80)
 const fold = angelita(.55, .49), tag = dahab(93.4, .51), climb = dahab(96.1, 2.36)
 console.log('Projected wing in px²', { fold, tag, climb })
 assert(fold.min > 300 && tag.min > 950 && climb.mean > 800, 'Monofin turned edge-on for a sustained shot')
+for (const [id, depth, turn] of [[1, 80, 96.53], [2, 40, 59.94]]) {
+  const check = bladeView(id, depth, 'CWTB')
+  const approach = check(turn - .6, .59)
+  const pivot = check(turn + .38, .82)
+  const flutter = check(turn + 1.85, 2.5)
+  console.log('Bifins in px²', sites[id].name, { approach, pivot, flutter })
+  assert(approach.min > 450 && pivot.mean > 650 && flutter.min > 900, 'Lost a blade on the turn')
+}

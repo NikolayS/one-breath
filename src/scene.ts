@@ -1340,10 +1340,13 @@ export class DiveScene {
       // In the deep opening, sight along the arch with enough offset
       // for the monofin and cable to read as two separate silhouettes.
       const arch = d.site.id === 1 ? smooth((depth - 37) / 15) : 0
+      // Hold the side of the plate until the knees fold, then look
+      // across both blades before the first full flutter kick.
       const bifinExit = d.code === 'CWTB' && up && d.tag
-        ? smooth((atTurn - .23) / 1.55) * smooth((d.target - 15) / 25) : 0
+        ? smooth((atTurn - .49) / 1.65) * smooth((d.target - 6) / 14) : 0
       const plateAngle = noFins ? .84 - .52 * showTag
-        : acrossLine ? mix(mix(-.42, PI / 2 - dahabAxis + .14, arch), .38, bifinExit)
+        : d.code === 'CWTB' ? mix(-.76, .66, bifinExit)
+        : acrossLine ? mix(-.42, PI / 2 - dahabAxis + .14, arch)
         : d.code === 'FIM' ? mix(.1, -.51, arch) : .1
       // Look across the blade's sweep. Looking along it projects the wing
       // over the rope even when they are well separated in world space.
@@ -1392,6 +1395,7 @@ export class DiveScene {
       // Looking down the cable can superimpose the hood on the plate.
       // Meet the hand at its level, then track the upward extension.
       const plateView = profile * approach * (1 - u)
+      const overFins = d.code === 'CWTB' && up && d.tag && !chase ? .24 * turn * reveal : 0
       // Rise above the swimmer on approach to the arch roof. Pivot
       // around the athlete so the opening comes into view below the
       // hood without cropping the blade or moving a first-person gaze.
@@ -1402,7 +1406,7 @@ export class DiveScene {
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
           ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island -
-          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof
+          .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
       // The scooter bow rides above both sets of fingertips on ascent.
       // Open the view before the first rendezvous, easing out as it peels away.

@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 23 December · Bifins from the sole to the tip
+
+[Watch the turn at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWTB&target=40&system=AIDA&at=59.30&view=side). One knee folds ahead of the other. In the [first flutter kick at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=98.95&pause=1&view=side), the ankle carries the foot pocket with it and the free end of the blade bends last. The camera stays beside the plate a little longer before moving across the fins.
+
+The old blade could pull away from the sole. I measured up to **99 mm of separation** between the centre strip and the foot pocket. In [8,448 checks across 44 pairs](qa/worn-kit.ts) the strip now stays inside the pocket at all four stations. A separate [motion check](qa/stroke-quality.ts) follows the knee, heel and blade tip through a full cycle in open water and in the [pool](https://nikolays.github.io/one-breath/#finish?site=4&code=DYNB&target=100&system=AIDA&at=8.24&view=side).
+
+Independent review put the bifin sequence at **8.5/10**, up from 6.5. The fins can still turn edge-on in the pool. In the [deep turn](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=96.45&pause=1&view=side), the elbow can obscure the mask and the tag is hard to pick out against the plate.
+
 ## 23 December · Keeping the monofin in sight
 
 [Watch the first four seconds at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.1&view=side). The trailing edge now lags the ankles as the diver folds. The camera looks past the buoy straps while the scooter pilot dips their mask to follow the start. At the [80 m plate in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=93.6&pause=1&view=side) the fin sits against the blue opening. The view swings back towards a profile through the [first kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=96.97&view=side).

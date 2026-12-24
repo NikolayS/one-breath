@@ -191,6 +191,11 @@ function lowerBody(body, p) {
       hip += s * .159 * split
       knee += (s > 0 ? .20 : .035) * split
     }
+    if (style === 'bi' && p.pivot != null) {
+      // One knee leads the fold. The other leg follows onto the first kick.
+      hip += s * (.078 * p.gather - .048 * p.fold)
+      knee -= s * .119 * p.fold
+    }
     if (p.handle) {
       // Unpowered feet stream out behind the load. Let the two
       // knees settle separately when the line changes speed.
@@ -278,7 +283,7 @@ function lowerBody(body, p) {
     let pitch =
       trail * (.102 * power * sin(follow - 3.28) + .042 * sin(time * 1.69 + s)) - (hip - knee) - .08 * kneeLag -
       0.056 + .5 * extend -
-      fin * (mono ? .226 : .155) * (1 + load * .14) * sin(ph - 1.97) +
+      fin * (mono ? .226 : .093) * (1 + load * .14) * sin(ph - (mono ? 1.97 : 2.15)) +
       hang * .038 * sin(time * .93 - .78) - .074 * (frog?.trail || 0) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
     if (tow) pitch += tow*(.045*sin(time*.97+1.21*s-1.34) + .023*s)
@@ -343,7 +348,7 @@ function lowerBody(body, p) {
     // the passing water. Compute from pose only so scrubbing stays exact.
     if (show)
       leg.blade.flex(
-        ph - 1.93 - load * .075,
+        ph - 2.3 - load * .075,
         fin * (1 + 0.56 * (1 - power) + load * 0.11),
         turn + coast * 0.085 * sin(1.72 * time - 1.83 + s * 0.31),
       )

@@ -86,7 +86,7 @@ export function ascentYaw(d: Dive, remaining: number, aspect: number) {
     // Continue around the pivot. From the positive bearing a loaded
     // monofin appears to pass through the rope on every strong kick.
     const escort = smooth((39 - d.d) / 10) * smooth((d.target - 35) / 5)
-    const up = d.code === 'CWT' ? -.54 + .2 * narrow * escort : mix(side, -.28, escort)
+    const up = d.code === 'CWT' ? -.54 + .2 * narrow * escort : mix(.09, -.28, escort)
     side = mix(down * (1 - plateApproach(d)), up, smooth((turn - .35) / 2.8))
   }
   return side * (1 - passage) * smooth(remaining / 6)
@@ -103,9 +103,9 @@ export function pilot(d, chamber, motion, time) {
   // Begin easing round on approach instead of whipping round at the tag.
   const fins = !chamber && (d.code === 'CWT' || d.code === 'CWTB')
   const offset = .20 * outerCable(d)
-  // The monofin camera looks across the full blade. Keep the cable a
-  // little further out so its housing stays clear of the diver's chest.
-  const bottom = d.code === 'CWT' && !chamber ? 2.08 : 2.3
+  // Look across the full blade at the plate. Leave the second cable
+  // farther out so its housing stays clear of the diver's chest.
+  const bottom = fins ? 2.08 : 2.3
   const angle = motion ? mix(1.8 + offset, bottom, plateApproach(d)) : 1.86 + offset
   const az = (fins ? mix(angle, 1.14, rise) :
     -0.465 - 0.32 * rise + 0.195 * approach) + (motion ? 0.047 * Math.sin(time * 0.19) : 0)
