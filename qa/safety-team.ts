@@ -40,6 +40,11 @@ for(let frame=0;frame<=(movie.finish+2)*8;frame++){
   if(near.root.visible) fitted(near)
   if(!pilot.root.visible)continue
   fitted(pilot)
+  if (!d.up && d.d > 1.5 && d.d < 5) {
+    const level = pilot.suit.uniforms.waterY.value
+    assert(pilot.head.getWorldPosition(V()).y < level - .12, 'Pilot looking above the water during entry')
+    assert(pilot.snorkelTip.getWorldPosition(V()).y > level + .06, 'Pilot snorkel submerged at rest')
+  }
   const handle=back.unit.handle.getWorldPosition(V())
   for(const [i,arm] of pilot.arms.entries()){
     const grip=back.unit.handle.worldToLocal(pilot.root.localToWorld(arm.fingers[2][1].pos.clone()))

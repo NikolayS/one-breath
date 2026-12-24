@@ -103,7 +103,10 @@ export function pilot(d, chamber, motion, time) {
   // Begin easing round on approach instead of whipping round at the tag.
   const fins = !chamber && (d.code === 'CWT' || d.code === 'CWTB')
   const offset = .20 * outerCable(d)
-  const angle = motion ? mix(1.8 + offset, 2.3, plateApproach(d)) : 1.86 + offset
+  // The monofin camera looks across the full blade. Keep the cable a
+  // little further out so its housing stays clear of the diver's chest.
+  const bottom = d.code === 'CWT' && !chamber ? 2.08 : 2.3
+  const angle = motion ? mix(1.8 + offset, bottom, plateApproach(d)) : 1.86 + offset
   const az = (fins ? mix(angle, 1.14, rise) :
     -0.465 - 0.32 * rise + 0.195 * approach) + (motion ? 0.047 * Math.sin(time * 0.19) : 0)
   const span = 4.12 + 0.31 * rise - 0.42 * approach

@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 23 December · Keeping the monofin in sight
+
+[Watch the first four seconds at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.1&view=side). The trailing edge now lags the ankles as the diver folds. The camera looks past the buoy straps while the scooter pilot dips their mask to follow the start. At the [80 m plate in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=93.6&pause=1&view=side) the fin sits against the blue opening. The view swings back towards a profile through the [first kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=96.97&view=side).
+
+On the 390 × 764 gameplay camera, [the smallest projected area of the blade](qa/ascent.ts) rose from **13 to 398 px²** during the fold and **32 to 1,091 px²** on approach to the tag. This measures the mesh before shading and occlusion. A separate [replay test](qa/broadcast.ts) caught the camera pod overlapping the diver on a wide screen. After moving its cable, the closest gap in those shots was 21 px.
+
+Independent review of the 24 fps sequences rated the entry **8/10** and turn **8.5/10**, up from 6.5 and 7.5. The float briefly lines up with the fin during entry. The lower back still bends sharply at the belt in the first hard kick.
+
 ## 23 December · Seeing the no-fins kick
 
 [Follow the turn at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=28.29&view=side). Both heels come up as the diver folds over the plate. The feet turn out, snap together and trail the next pull. The chest leans into the catch and the shoulders draw back as the hands pass the ribs. The diver now pushes clear of the rope and faces back toward it during the [first-person ascent](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=107.1&pause=1&view=first).

@@ -243,3 +243,48 @@ for (const code of ['CWT', 'CWTB']) for (const [id, target] of [[1, 90], [2, 40]
 }
 assert(edge < .94, 'Fin clipped by the tracking camera')
 console.log('PASS ·', poses, 'portrait turn frames · edge clearance', (50 * (1 - edge)).toFixed(1) + '% of width')
+
+// A blade can stay entirely on screen and still look like a wire.
+// Sum projected triangle areas on one skin of the deforming wing.
+// This measures foreshortening, independently of light or occlusion.
+function bladeView(id: number, depth: number) {
+  const code = 'CWT'
+  const tape = ascentDemo({ code, site: id, target: depth, system: 'AIDA' })
+  const movie = timeline(tape)
+  const world = cameraScene(0, tape.kit)
+  const dive = world.dive = new Dive({ code, site: sites[id], target: depth, perks: tape.kit })
+  const lens = world.camera
+  world.w = world.host.clientWidth = 390
+  world.h = world.host.clientHeight = 764
+  lens.aspect = world.w / world.h
+  lens.updateProjectionMatrix()
+  world.render(0) // Attach the selected fin.
+  const mesh = world.player.mono.object
+  const { index, attributes: { position } } = mesh.geometry
+  const xy = Array.from({ length: position.count }, () => V())
+  const scale = V(world.w / 2, world.h / 2, 0)
+  return (start: number, duration: number) => {
+    let min = Infinity, sum = 0, count = 0
+    for (let f = 0; f < duration * 24; f++) {
+      const t = start + f / 24
+      movie.sample(dive, t)
+      world.time = t - movie.start
+      world.render(0)
+      lens.updateMatrixWorld()
+      xy.forEach((p, i) => p.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).project(lens).multiply(scale))
+      let area = 0
+      for (let i = 0; i < index.count; i += 3) {
+        const a = xy[index.array[i]], b = xy[index.array[i+1]], c = xy[index.array[i+2]]
+        area += Math.abs((b.x-a.x) * (c.y-a.y) - (b.y-a.y) * (c.x-a.x)) / 2
+      }
+      min = Math.min(min, area)
+      sum += area
+      count++
+    }
+    return { min, mean: sum / count }
+  }
+}
+const angelita = bladeView(2, 40), dahab = bladeView(1, 80)
+const fold = angelita(.55, .49), tag = dahab(93.4, .51), climb = dahab(96.1, 2.36)
+console.log('Projected wing in px²', { fold, tag, climb })
+assert(fold.min > 300 && tag.min > 950 && climb.mean > 800, 'Monofin turned edge-on for a sustained shot')

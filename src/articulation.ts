@@ -357,11 +357,12 @@ function lowerBody(body, p) {
     }
     body.monoRoot.position.copy(body.legs[0].c).lerp(body.legs[1].c, 0.5)
     body.monoRoot.rotation.set(body.legs[0].pitch, 0, PI)
+    // Water resists the trailing edge before the heels leave the surface.
+    const drag = p.duck ? (p.duck.flex * .84 + .91 * pulse(p.duck.time, .24, .58, .86, 1.23)) * p.duck.blend : 0
     body.mono.flex(
       phi + snap * sin(phi - .63) + .052 * sin(2 * phi - 1.07) * legPower - 2.06 - load * .093,
       legPower * (1 + 0.6 * (1 - power) + load * 0.145) * (1 - turn * 0.73) * p.bladeLoad * p.unfurl,
-      turn + .42 * p.gather - .63 * p.fold + coast * 0.106 * sin(1.72 * time - 1.83) -
-        (p.duck ? p.duck.flex * 0.84 * p.duck.blend : 0),
+      turn + .42 * p.gather - .63 * p.fold + coast * .106 * sin(1.72 * time - 1.83) - drag,
     )
   }
 }

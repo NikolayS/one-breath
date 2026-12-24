@@ -1348,7 +1348,11 @@ export class DiveScene {
       // Look across the blade's sweep. Looking along it projects the wing
       // over the rope even when they are well separated in world space.
       const alongLine = profile && up ? smooth((atTurn - .43 + .21 * arch) / 2.04) : 0
-      const diveBearing = mix(mix(-.54, Math.min(plateAngle, -.24), reveal), .54, alongLine)
+      // Near the tag, see the broad face of the blade against the open water.
+      // Swing towards a profile as the swimmer gains speed so the outside
+      // rail clears the line even on the widest kick.
+      const climbBearing = .36 + .16 * smooth((atTurn - 1.74) / 3.26)
+      const diveBearing = mix(mix(-.405, Math.min(plateAngle, -.24) - .24, reveal), climbBearing, alongLine)
       // Look just past the loaded line on ascent. The tag arm would
       // otherwise disappear behind the torso in the first glide.
       const immersion = !pool && d.code === 'FIM' && this.state.view === 0
@@ -1678,11 +1682,12 @@ export class DiveScene {
     // Follow the hands below the surface just ahead of the hips. Looking
     // almost horizontally through the interface briefly hides the whole body.
     const entry = d.pool || d.sled ? 0 : 1 - finish
+    const monoEntry = entry && d.e.style === 'mono' && this.state.view === 0
     if (entry) {
       const fold = smooth((d.t - 0.21) / 0.52) * (1 - smooth((d.t - 0.91) / 0.74)) * entry
       cam.position.x += 0.83 * fold
       cam.position.z += 0.52 * fold
-      cam.position.y -= .23 * fold
+      cam.position.y -= (monoEntry ? .33 : .23) * fold
       aim.y -= 0.245 * fold
     }
     cam.up.set(0, 1, 0)
@@ -1704,6 +1709,13 @@ export class DiveScene {
         cam.fov += 5 * extend * entry
       }
     }
+    if (monoEntry && d.t > .64 && d.t < 2.35) {
+      // Look past the bridle while the legs clear the water.
+      const angle = .405 * smooth((d.t - .64) / .81) * (1 - smooth((d.t - 1.49) / .86)) * entry
+      const x = cam.position.x - aim.x, z = cam.position.z - aim.z
+      cam.position.x = aim.x + x * cos(angle) + z * sin(angle)
+      cam.position.z = aim.z + z * cos(angle) - x * sin(angle)
+    }
     // Lead into the duck dive at the speed of the swimmer's shoulders.
     // Measure the crossing at the lens, including the swell after zoom
     // and orbit. Otherwise the viewer can duck before the athlete, or
@@ -1717,7 +1729,7 @@ export class DiveScene {
       const follow = smooth((d.t - .16) / .28) * (1 - release)
       const crest = pacificSwell(d.site, cam.position.x, cam.position.z, t)
       const elapsed = chase && d.t > .645 ? .645 + .13 * (1 - Math.exp((.645 - d.t) / .13)) : d.t
-      const crossing = crest + (.552 - elapsed) * 1.02
+      const crossing = crest + (.552 - elapsed) * (monoEntry ? .78 : 1.02)
       cam.position.y = mix(cam.position.y, crossing, entry * follow)
     }
     if (entry && this.safety?.root.visible && d.t > 0) {
