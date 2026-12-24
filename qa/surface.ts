@@ -3,7 +3,7 @@ import { Group, Mesh, Vector3, MeshBasicMaterial, ShaderMaterial } from 'three'
 import { Sea } from '../src/ocean.ts'
 import { Athlete, strokePose } from '../src/diver.ts'
 import { events, Dive } from '../src/engine.ts'
-import { skin } from './skin.ts'
+import { jointRoll, skin } from './skin.ts'
 const mat = new MeshBasicMaterial(),
   sea = { mat: () => mat },
   a = new Athlete(new Group(), sea)
@@ -23,10 +23,7 @@ function padContact() {
   const chain = hand.fingers[1]
   for (let k=1; k<chain.length; k++) {
     const bone = chain[k]
-    const delta = bone.q.clone().multiply(chain[k-1].q.clone().invert())
-    const axis = bone.unit.clone().applyQuaternion(bone.q)
-    const axial = axis.dot(point.set(delta.x,delta.y,delta.z))
-    const roll = 2 * Math.atan2(Math.abs(axial), Math.abs(delta.w))
+    const roll = jointRoll(bone, chain[k-1])
     maxRoll = Math.max(maxRoll, roll)
     assert(roll < Math.PI/36, 'Excess roll in the OK signal at ' + bone.name)
   }

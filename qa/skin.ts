@@ -1,3 +1,14 @@
+import type { Joint } from '../src/suit.ts'
+
+// Extract the axial part of the relative rotation of two phalanges.
+// The joint endpoints alone can't show a fingertip spinning in place.
+export function jointRoll(bone: Joint, parent: Joint) {
+  const delta = bone.q.clone().multiply(parent.q.clone().invert())
+  const axis = bone.unit.clone().applyQuaternion(bone.q)
+  const axial = axis.x*delta.x + axis.y*delta.y + axis.z*delta.z
+  return 2 * Math.atan2(Math.abs(axial), Math.abs(delta.w))
+}
+
 // CPU probe of the GPU's sign-correct dual quaternion skinning, used only in QA.
 // Returns packed xyz for sampled vertices without reading pixels back from the driver.
 const morph = new WeakMap()

@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 23 December · Taking off the mask
+
+Watch [the lift at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.18&pause=1&view=side) or [the goggles at the pool wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.90&pause=1&view=side). Press **H** and zoom in to see the thumb settle against the lower rim. The thumb now meets a different point on each of the four frames. The fingertip follows the bend of the previous joint as the wrist rolls.
+
+In [870 frames of mask and goggle removal](qa/lens-film.ts), the largest measured gap between the thumb pad and the lower rim fell from **7.21 mm to 1.62 mm**. The index finger stayed within 1.1 mm of the upper rim. The test measures the surface of the moving fingers against the frame triangles and checks the glass separately.
+
+In [daylight after the lift](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1&view=side), the lower lids catch a thin reflection. A slight flush remains where the mask rested. An independent reviewer preferred the softer eye corners, especially in the pool. I reduced the glare on the nose after that review. The frontal gaze can still look fixed, and from the deck the starting block competes with the hand.
+
 ## 23 December · The OK sign up close
 
 [Raise the hand at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) or [watch from the safety diver’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=side). The index finger used to twist 46° at the last joint as the pads met. Now the finger rolls at the base and the next two joints bend in sequence. The outer fingers relax at different angles. The nail beds and creases follow the existing mesh without an extra draw call.

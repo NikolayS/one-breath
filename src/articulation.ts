@@ -836,11 +836,25 @@ function frameGrip(body, remove: number) {
   function aim(joint: Joint, parent: Joint, direction: T.Vector3) {
     const from = joint.unit.clone().applyQuaternion(joint.q)
     const bend = q().slerp(align(from, direction.normalize()), weight)
-    joint.child(parent, bend.multiply(joint.q))
+    const rotation = bend.multiply(joint.q)
+    if (parent !== arm.lo) {
+      // Once the grip closes, bend in the preceding joint's frame.
+      // Keep the fingertip path unchanged through the handover.
+      const along = joint.unit.clone().applyQuaternion(parent.q)
+      const target = joint.unit.clone().applyQuaternion(rotation)
+      rotation.slerp(align(along, target).multiply(parent.q), weight)
+    }
+    joint.child(parent, rotation)
   }
   aim(index[1], index[0], V(.91,.15,-.36).applyQuaternion(basis))
   aim(index[2], index[1], V(.25,-.365,-.9).applyQuaternion(basis))
-  const pad = body.kit.optic ? V(-.021,.728,body.kit.optic === FLUID ? .192 : .187) : V(-.026,.722,.189)
+  // The thumb opposes the fingers on the lower rim. Allow for the
+  // raised dome of fluid goggles and the flatter membrane flange.
+  const optic = body.kit.optic
+  const pad = !optic ? V(-.026,.721,.1887)
+    : optic === FLUID ? V(-.021,.720,.1856)
+    : optic === MEMBRANE ? V(-.021,.7225,.1843)
+    : V(-.021,.724,.186)
   pad.sub(browEdge(body.kit.optic)).applyQuaternion(basis).add(index[1].pos)
   const pole = V(0,-.59,1).applyQuaternion(basis)
   // Let the base of the thumb oppose the fingers before flexing
