@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Keeping the monofin in view
+
+On the [way back up in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&view=side), watch the blade bend through the kick. The training camera [used to look along its edge](screenshots/wings-before.jpg) as the safety swimmer joined. The [new view](screenshots/wings.jpg) follows the turn and opens up for both escorts. On [short swims at La Jolla Shores](screenshots/wings-shores.jpg) the camera waits longer before moving across. The [phone controls](screenshots/wings-controls.jpg) leave room for the yellow hood.
+
+Compare the arch [before](screenshots/wings-arch-before.jpg) and [after](screenshots/wings-arch.jpg) at 64 m. The first adjustment lost the left rim, so I eased back the camera rotation. Independent review scored the revised composition **8.7/10** at the arch and **8.5** at La Jolla. Blade visibility improved from **4.5 to 8.5**.
+
+The [training camera test](qa/safety-team.ts) covers six dives on a 390 × 764 screen. The blade projected less than 8 px across in 778 of 1,487 samples before the change and none afterward. The closest sampled blade point stayed 7 px from the line. A wider check across 25 dive plans, three screen sizes and a second phone run with motion off still found 33 narrow views in 15,400 samples. The checks cover the arch and selected parts of the ascent. Rotating the camera manually can still hide a fin.
+
 ## 24 December · Meeting the safety swimmer
 
 Watch the yellow hood on a [25 m free immersion ascent](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=25&system=AIDA&at=42.25&view=side). The swimmer [approaches diagonally](screenshots/escort-fim.jpg), brakes with one palm and folds the knees to turn. As the diver glides, the escort eases off the kick and follows the diver’s face independently of the shoulders.

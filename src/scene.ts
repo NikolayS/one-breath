@@ -1166,7 +1166,8 @@ export class DiveScene {
         // Clear the approaching hand without closing the gap above
         // the long pulling arm in free immersion.
         const hauling = d.code === 'FIM'
-        const lineRoom = d.finnedDepth ? .49 * approach + .32 * turnScull + .226 * team
+        const incomingRoom = d.code === 'CWT' ? .22 * approach + .17 * turnScull : .49 * approach + .32 * turnScull
+        const lineRoom = d.finnedDepth ? incomingRoom + .226 * team
           : hauling ? .18 * (approach + turnScull) : 0
         const pullClearance = hauling && !this.deepSafety ? .345 * tracking * smooth((depth - 7) / 4) : 0
         const side = -.92 + (d.finnedDepth ? .11 : .05) * team - .33 * watch + .044 * standing * sin(t * .77) + 1.35 * join - room -
@@ -1484,8 +1485,10 @@ export class DiveScene {
         : profile ? mix(az, diveBearing + autoArc, smooth((d.t - 1.45) / 1.23)) : az
       // Start the side view before the two silhouettes meet. Keep
       // manual orbits relative to this bearing through the handover.
+      const meetAt = escortDepth(d.best)
+      const meeting = depth - meetAt
       const escort = !pool && up && this.state.view === 0
-        ? smooth((atTurn - 1.35) / 2) * smooth((escortDepth(d.best) + 6 - depth) / 5) : 0
+        ? smooth((atTurn - 1.35) / 2) * smooth((6 - meeting) / 5) : 0
       // Keep the gap between the open hand and line legible during FIM glides.
       const framingIn = d.code === 'FIM' && !this.deepSafety ? smooth((11 - depth) / 3) : 1
       // Sweep past the folding calves, then ease back before the first
@@ -1509,7 +1512,19 @@ export class DiveScene {
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
       // Look past the near arm to the open sand, then follow the swimmer up.
       const sandView = shelf * (noFins ? .49 : d.code === 'FIM' ? .19 : 0)
-      const bearing = mix(base, PI / 2 - dahabAxis - .05 + autoArc, passage) - this.yaw - sandView
+      // The monofin needs the same three-quarter view in training
+      // as in the replay. Open the angle through the pivot, then ease
+      // back to leave room for the arriving safety swimmer and scooter.
+      const mono = d.code === 'CWT' && this.state.view === 0
+      const ease = mono && up ? smooth((atTurn - .35) / 2.8) * smooth((depth - .9) / 5) : 0
+      const teamView = ease ? smooth((.8 - aspect) / .31) * smooth((30 - depth) / 7) : 0
+      const swingOut = ease ? mix(.23, .63 - .35 * teamView, smooth((d.best - 18) / 8)) : 0
+      const orbit = this.yaw - ease * swingOut * smooth((d.best - 8) / 5) * (1 - passage)
+      // Hold both sides of the Dahab arch as the camera starts to turn
+      // towards the plate, then hand control back to the tag view.
+      const exit = mono && passage ? smooth((depth - 57) / 9) * (1 - passage) : 0
+      const windowAngle = mono ? .015 + .09 * autoArc - .22 * exit : -.05 + autoArc
+      const bearing = mix(base, PI / 2 - dahabAxis + windowAngle, passage) - orbit - sandView
       // Looking down the cable can superimpose the hood on the plate.
       // Meet the hand at its level, then track the upward extension.
       const plateView = profile * approach * (1 - u)
@@ -1541,14 +1556,25 @@ export class DiveScene {
         target.x -= space * sin(bearing)
         target.z += space * cos(bearing)
       }
+      const rendezvous = mono && escort ? smooth((meeting + 3.4) / 3.2) * smooth((5.6 - meeting) / 3) : 0
+      // On a short swim the escort is still near the buoy. Keep the
+      // athlete centred until the escort starts down towards them.
+      const arrival = mono && escort && d.best <= meetAt + 5
+        ? .19 + .81 * smooth((atTurn / (1.32 + d.best * .62) - .38) / .31) : 1
+      if (portrait && mono && passage) {
+        const shift = .27 * passage * narrowTeam
+        target.x -= shift * sin(bearing)
+        target.z += shift * cos(bearing)
+      }
       if (portrait && (escort || formation)) {
         // First leave room on the scooter side, then recenter across
         // both sets of fins. Never chase the motion of individual kicks.
         const swing = smooth((depth - 20) / 2.5) * smooth((29 - depth) / 4)
-        const side = d.finnedDepth ? mix(-.18, .031 - .65 * sin(this.yaw) + .12 * swing, escort)
+        const side = d.finnedDepth ? mix(mono ? -.42 : -.18, .031 - .65 * sin(orbit) + (mono ? .62 : .12) * swing, escort)
           : noFins ? -.14 + .25 * swing : -.28 + .12 * swing
         const shift = this.deepSafety ? side * formation * narrowTeam :
-          (d.code === 'FIM' ? .5 : noFins ? .934 : .826) * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(this.yaw)
+          (d.code === 'FIM' ? .5 : noFins ? .934 : mono ? .82 + .47 * rendezvous : .826) *
+          arrival * escort * (1 - approachView) * smooth((.95 - aspect) / .27) * cos(orbit)
         target.x -= shift * sin(bearing)
         target.z += shift * cos(bearing)
       }
@@ -1563,11 +1589,11 @@ export class DiveScene {
       // hand in frame and the fin clears the replay controls.
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
-      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .74 : d.finnedDepth ? .46 : .47, narrowTeam)
+      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .74 : mono ? .54 : d.finnedDepth ? .46 : .47, narrowTeam)
       // Make space for the outside fin during the pivot. Ease the
       // camera back to the swimmer once the escort is alongside.
       const passing = this.deepSafety ? smooth((depth - 19.8) / 2.1) * smooth((28 - depth) / 2.7) : 1
-      const escortRoom = .15 * passing * escort * narrowTeam * smooth((depth - 2.3) / 3)
+      const escortRoom = (.15 * passing + .26 * rendezvous) * arrival * escort * narrowTeam * smooth((depth - 2.3) / 3)
       // A full-width speed graph can obscure the pulling hand. Widen
       // the side view and lower the aim as the available space shrinks.
       // Leave the eye camera, fin close-up and photograph untouched.
