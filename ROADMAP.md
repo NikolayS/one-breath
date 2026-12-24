@@ -1,5 +1,15 @@
 # One Breath · Make each dive feel different
 
+## 24 December · Meeting the safety swimmer
+
+Watch the yellow hood on a [25 m free immersion ascent](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=25&system=AIDA&at=42.25&view=side). The swimmer [approaches diagonally](screenshots/escort-fim.jpg), brakes with one palm and folds the knees to turn. As the diver glides, the escort eases off the kick and follows the diver’s face independently of the shoulders.
+
+In Dahab the line [used to cover the mask](screenshots/escort-in-before.jpg). Compare [the same instant now](screenshots/escort-in.jpg). At Dean’s Blue Hole the [old phone view](screenshots/escort-shallow-before.jpg) cut off a fin. The [wider view](screenshots/escort-shallow.jpg) keeps the turn visible at the cost of making the player a little smaller.
+
+[Seven training camera checks](qa/safety-team.ts) sampled 2,618 frames at 24 fps across CWT, CWTB, FIM and CNF. At 390 × 764 the point tracked on the hood stayed at least 14 px from the line. The sampled fin tips had at least 8 px of left margin. These measurements cover the approach and part of the ascent.
+
+Independent review of the phone sequences rated the approach **8/10** (previously 5.5), clarity **8.5** (previously 8) and movement **8** (previously 6). The escort still looks upright during a long glide and the two fins sometimes overlap in profile.
+
 ## 24 December · Where did the seconds go in the pool?
 
 Repeat a [75 m swim](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=75&system=AIDA) in Training. The [gold tick](screenshots/pool-pace.jpg) follows your last matching white card. In the [Logbook](https://nikolays.github.io/one-breath/#logbook), tap a length to see the approach, wall contact and push-off. A length ends at first contact. Waiting and turning count toward the next length. This works for DYN, DYNB and DNF, including finishes halfway down the lane.

@@ -235,3 +235,63 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) {
   assert(blade > 100 && face > 12, 'Safety fins behind swimmer or hand on scooter pilot')
   assert(drift < 1 && pan < 40, 'Swimmer slides sideways or camera swings past')
 }
+
+// Check the normal training camera separately from the public replay.
+// The replay rotates around the monofin. In play the escort's mask
+// used to disappear behind the line before the two swimmers met.
+for (const [code, target] of [['CWT',80], ['CWTB',80], ['CNF',80], ['FIM',80],
+  ['CWT',10], ['CNF',10], ['FIM',25]] as const) {
+  const site = target === 80 ? 1 : 0
+  const log = ascentDemo({ code, target, site, system: 'AIDA' })
+  const film = timeline(log)
+  const rig = cameraScene(0, log.kit)
+  const guard = rig.safety = new Athlete(scene, sea, {}, true)
+  if (target === 80) rig.deepSafety = new DeepSafety(scene, sea)
+  const d = rig.dive = new Dive({ code, site: sites[site], target, perks: log.kit, breath: log.breath })
+  const { camera } = rig
+  rig.w = rig.host.clientWidth = 390
+  rig.h = rig.host.clientHeight = 764
+  rig.distance = 1.01
+  camera.aspect = 390/764
+  camera.updateProjectionMatrix()
+  let gap = Infinity, sight = Infinity, margin = Infinity, rotation = 0, bend = 0, seen = 0
+  let high = -Infinity, low = Infinity
+  const meet = target === 80 ? 20 : target === 25 ? 15 : 3.8
+  const last = guard.root.quaternion.clone()
+  for (let i = Math.floor(film.finish * 24); i > 0; i--) {
+    const t = film.finish - i / 24
+    film.sample(d,t)
+    if (!d.up || d.d > 28 || d.d < (target === 80 ? 7 : meet)) continue
+    rig.time = t + 3
+    rig.render(0)
+    if (!guard.root.visible) continue
+    camera.updateMatrixWorld()
+    const hood = guard.head.localToWorld(V(0,.09,.06))
+    const screen = hood.clone().project(camera)
+    if (screen.y > .93) continue
+    const rope = rig.diveLine.sample(-hood.y,V()).add(rig.lineGroup.position)
+    gap = Math.min(gap, (rope.project(camera).x - screen.x) * 195)
+    const gaze = guard.head.getWorldDirection(V())
+    sight = Math.min(sight, gaze.dot(rig.player.head.localToWorld(V(0,.09,.06)).sub(hood).normalize()))
+    if (seen > 0) rotation = Math.max(rotation, last.angleTo(guard.root.quaternion))
+    seen++
+    last.copy(guard.root.quaternion)
+    for (const { hi,mid,lo,blade } of guard.legs) {
+      bend = Math.max(bend,mid.pos.clone().sub(hi.pos).angleTo(lo.pos.clone().sub(mid.pos)))
+      for (const col of [0,8,16]) {
+        const tip = V().fromBufferAttribute(blade.geo.attributes.position, 32 * 17 + col)
+        margin = Math.min(margin, (1 + blade.object.localToWorld(tip).project(camera).x) * 195)
+      }
+    }
+    if (target === 80 && d.d < 18) {
+      const lead = guard.root.position.y + d.d
+      high = Math.max(high,lead)
+      low = Math.min(low,lead)
+    }
+  }
+  console.log('Escort approach', code, target, { seen, gap, margin, sight, bend, rotation })
+  assert(seen > 65 && gap > 12 && margin > 5, 'Hood behind the rope or clipped safety fins')
+  assert(sight > .94 && rotation < .065, 'Escort lost sight of the athlete or turned abruptly')
+  assert(bend > .85 && bend < 1.5, 'Escort did not collect the legs before the turn')
+  if (target === 80) assert(high - low > .19 && high - low < .45, 'Rigid or excessive lead on ascent')
+}

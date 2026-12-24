@@ -114,14 +114,19 @@ function lowerBody(body, p) {
       { side: s, hi, mid, lo } = leg
     // The extension is quicker than the recovery. Both ankles stay locked
     // together in a monofin, while each bifin trails its own leg.
-    const cycle = phi * (p.drift && !mono ? 2 : 1) + (mono ? 0 : i * PI)
+    // A slow return leaves time for a glide between corrections.
+    // Carry the outside fin a little longer before changing legs.
+    const delay = p.escortGlide ? p.escortGlide * (.34 * s * sin(.93 * time) + .24 * sin(p.paddle - .43 * s)) : 0
+    const cycle = phi * (p.drift && !mono ? 2 : 1) + (mono ? 0 : i * PI) - delay
     const tread = p.drift * (1 - p.trim) + (mono ? .38 : .78) * p.balance
     const paddle = p.paddle + (mono ? 0 : i * PI)
     // A short, accelerating downbeat followed by a softer return.
     // Keep the stroke clock common to both blades. Only the local
     // load changes which way the flexible tip is catching up.
     const ph = cycle + snap * sin(cycle - .63) + .052 * sin(2 * cycle - 1.07) * legPower
-    const fin = legPower * p.unfurl * (1 - turn * 0.76) * (1 - entry * 0.58) * (1 - p.drift * (mono ? 0.23 : 0.31))
+    const pause = p.escortGlide ? p.escortGlide * smooth((sin(.79 * time + .33 * s) - .13) / .76) : 0
+    const fin = legPower * p.unfurl * (1 - turn * .76) * (1 - entry * .58) *
+      (1 - p.drift * (mono ? .23 : .31)) * (1 - .85 * pause)
     const travel = mono ? 0.354 * sin(ph - 0.59) + 0.103 +
       p.surge * (.033 * sin(ph - .42) + .022 * sin(2 * ph - 1.52)) : (.308 + .04 * load) * sin(ph - .43) + .059 + .017 * sin(2 * ph - .95)
     // As the blade loads, a practised swimmer keeps the knees closer
@@ -177,8 +182,9 @@ function lowerBody(body, p) {
     if (trimKick) {
       const phase = ph + .17*sin(time*1.73)
       const brake = .5+.5*sin(phase+.75)
-      hip += trimKick*(.135*sin(phase-.24)+.065*s+.106)
-      knee += trimKick*(.063+.20*brake+.044*s)
+      const tuck = p.escortTurn * (.85 - .15 * s)
+      hip += trimKick * (.088 * power * sin(phase - .24) + .031 * s + .084 + .68 * tuck)
+      knee += trimKick * (.047 + .112 * power * brake + .024 * s + .93 * tuck)
     } else if (tow) {
       // A loaded scooter pulls from the hands. The legs trail in its
       // wake with small, delayed trim corrections, not a second kick.
@@ -272,7 +278,7 @@ function lowerBody(body, p) {
       sweep * 0.39 + (frog ? frog.knee - .022 : 0) + (mono ? 0 : 0.062 * pose + 0.028 * turn)
     const hipPos = hi.start.clone().applyQuaternion(hips.q).add(center)
     const width = spread + (mono ? 0 : p.learning * (bare ? .061 : .042 + .048 * p.rideBlend)) +
-      trimKick*(.051+.019*sin(ph-.49))+tow*(.048+.024*sin(time*1.27+.86*s))
+      trimKick * (.026 + .012 * sin(ph - .49)) + tow * (.048 + .024 * sin(time * 1.27 + .86 * s))
     const d = V(s * sin(width), -cos(hip) * cos(width), sin(hip) * cos(width))
     // Pass both feet to the same side while reaching for the slab.
     if (p.stoneEntry) d.addScaledVector(X, .18 * p.stoneEntry).normalize()
@@ -302,7 +308,7 @@ function lowerBody(body, p) {
     const feather = tow * (.17 + .056 * sin(.83 * time - 1.27 - .55 * s))
     if (a && !a.static) pitch = mix(pitch, bare ? .99 : 1.54,
       flex(a.phase, a.start ? .2 : .54, .83) * (1 - flex(a.push, .12, .65)))
-    const yaw = mono || bifins ? s*trimKick*(.122+.053*sin(ph-1.3)) : s * (0.03 + 0.95 * sweep + .92 * (frog?.toe || 0))
+    const yaw = mono || bifins ? s * trimKick * (.071 + .038 * sin(ph - 1.3)) : s * (0.03 + 0.95 * sweep + .92 * (frog?.toe || 0))
     const ankle = xyz(
       // The pocket turns with the foot. Only an unshod foot can flex
       // independently of that angle while treading or loading the wall.
@@ -358,8 +364,8 @@ function lowerBody(body, p) {
     // the passing water. Compute from pose only so scrubbing stays exact.
     if (show)
       leg.blade.flex(
-        ph - 2.3 - load * .075,
-        fin * (1 + 0.56 * (1 - power) + load * 0.11),
+        ph - 2.3 - load * .075 - .23 * p.escortGlide,
+        fin * (1 + .56 * (1 - power) + load * .11 + .27 * p.escortGlide),
         turn + coast * 0.085 * sin(1.72 * time - 1.83 + s * 0.31),
       )
     leg.pitch = pitch
@@ -415,9 +421,13 @@ function upperBody(body, p) {
   // Let the shoulder follow the scull. The chest rotates after the
   // palm changes direction and the neck compensates to hold a sightline.
   const rockBack = p.balance * (.053 * sin(p.paddle - .65) + .036 * sin(time * .84))
-  const lean = .037 * p.heave - .028 * p.balance * cos(p.paddle)
+  // The swimmer rocks across the leading hip while sculling.
+  // The head still follows the athlete independently of the shoulders.
+  const scullRoll = p.escortGlide ? p.escortGlide * sin(p.paddle - 1.1) : 0
+  const lean = .037 * p.heave - .028 * p.balance * cos(p.paddle) +
+    (p.escortGlide ? p.escortGlide * (.139 * sin(p.paddle - .85) + .068 * sin(phi - 1.04)) : 0)
   const escortRoll = p.scooter ? p.tow * (.13*sin(time*.83-.6) + .048*cos(time*.55)) :
-    p.safety ? (1-pose)*(.062+.078*sin(phi-.62)+.096*sin(p.paddle-.81)) : 0
+    p.safety ? (1 - pose) * (.062 + .078 * sin(phi - .62) + .096 * sin(p.paddle - .81)) + .185 * scullRoll : 0
   const yaw =
     rock + rockBack + escortRoll + .043 * (press - finish) + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
@@ -478,10 +488,19 @@ function upperBody(body, p) {
     Neck,
     xyz(
       chin + 0.055 * wave * sin(phi + 3.31) - .075 * p.lineSight + .038 * (press - finish),
-      yaw - .77 * rockBack - .72 * p.shoulderRoll + look + .116 * support + .05 * sin(time * .76),
+      yaw - .135 * scullRoll - .77 * rockBack - .72 * p.shoulderRoll + look + .116 * support + .05 * sin(time * .76),
       0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim,
     ),
   )
+  if (p.focus) {
+    // Both shoulders and the neck have already turned. Follow the
+    // athlete with the remaining comfortable range of head movement.
+    const axis = Z.clone().applyQuaternion(Head.q)
+    const toMask = p.focus.clone().sub(Head.pos).normalize()
+    const angle = axis.angleTo(toMask)
+    const follow = q().slerp(align(axis, toMask), p.attention * Math.min(.57, .34 / (angle + .001)))
+    Head.set(Head.pos, follow.multiply(Head.q))
+  }
   body.head.position.copy(Head.pos)
   body.head.quaternion.copy(Head.q)
   // Follow the suit at the iliac crest. A spine-only mount swings through
@@ -731,6 +750,12 @@ function stroke(arm, p) {
         .14+.065*seek+sweep*(.142-.059*sin(2*p.paddle+.47)))
     }
     stretch = 0
+    // Brake with the outside palm while the knees collect under
+    // the hips. The other hand stays open toward the athlete.
+    if (p.escortTurn) {
+      hand.z += (s < 0 ? .171 : .06) * p.escortTurn
+      hand.y += (s < 0 ? .327 : .14) * p.escortTurn
+    }
     open = .43 + .23 * seek + .22 * (1 - pose) * (1 - p.watch)
   }
   const settle = smooth((remove - 1.14) / 0.77)
@@ -1931,6 +1956,10 @@ export function articulate(body, params) {
     scooter: !!params.scooter,
     tow: params.tow ?? 0,
     watch: params.watch || 0,
+    escortTurn: params.escortTurn || 0,
+    escortGlide: params.escortGlide || 0,
+    focus: params.focus,
+    attention: params.attention,
     response: params.response || 0,
     mouth: params.mouth || 0,
     rounded: params.rounded || 0,
