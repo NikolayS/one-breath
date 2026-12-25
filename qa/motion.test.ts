@@ -1,6 +1,9 @@
 import { suite } from './suite.ts'
 
 suite([
+  'fin-stroke',
+  'no-fins-stroke',
+  'free-immersion',
   'animation 110',
   'surface',
   'eyes',

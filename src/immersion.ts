@@ -1,4 +1,5 @@
 import { clamp, smooth, pullContact, type Dive } from './engine.ts'
+import { scatter } from './fin-stroke.ts'
 
 // How hard this catch has to work. A slow start or a backslide puts
 // more weight through the hand than a stroke with lift and speed to spare.
@@ -14,4 +15,32 @@ export function catchDemand(d: Dive) {
 export function gripWeight(d: Dive, side: number, brace: number, pinch: number) {
   return pullContact(d) * d.drive * smooth((d.d - .65) / 1.65) * (1 - smooth(d.freefall || 0)) *
     (1 - brace) * (side === d.pinchSide ? 1 - pinch : 1)
+}
+
+// How far ahead of the swimmer an outstretched hand closes on the line.
+export const catchReach = 1.22
+
+export interface Haul {
+  // 0 for a light pull with the water, 1 for a launch or a slow climb.
+  effort: number
+  // Metres added to the catch, fixed for the whole pull.
+  reach: number
+  // Fraction of a cycle the hand stays on the line past the shoulder.
+  carry: number
+  // Repeatable variation of this pull, -1..1.
+  tone: number
+}
+
+// Shape one pull from its number and the depth it was planted at. Both
+// are recorded, so the hand keeps a single station through the draw and a
+// replay finds the same pull again from either direction.
+export function haul(d: Dive, cycle: number): Haul {
+  const n = Math.floor(2 * cycle + 1e-6)
+  const plant = d.plantDepth ?? d.d
+  const tone = scatter(n, 5)
+  const launch = d.up ? 1 - smooth((d.best - plant - 1) / 9) : 1 - smooth((plant - 3) / 7)
+  const lift = d.buoyancyAt(plant)
+  const against = smooth(((d.up ? -lift : lift) + 6) / 30)
+  const effort = clamp(1 - (1 - against) * (1 - .8 * launch) + .11 * tone)
+  return { effort, tone, reach: .018 * scatter(n, 6), carry: .014 + .034 * effort + .006 * scatter(n, 7) }
 }

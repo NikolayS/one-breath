@@ -29,45 +29,65 @@ export function ascentStroke(t: number, depth: number, resistance: number, reser
     spent * (.96 - .55 * kick) + variation))
 }
 
-// The feet are the last part to close. The knees come forward just
-// a little while the heels fold behind, then the insides of the feet
-// sweep out, drive back and finally snap together.
-export function frogPose(f, power, pivot, load, span = 0) {
+// Work on the way down follows the lift that is left in the suit and
+// lungs. The strokes shorten toward neutral and are gone in freefall.
+export function descentStroke(t: number, depth: number, sink: number, freefall: number) {
+  const active = ease(2.2, 4.4, depth) * (1 - freefall)
+  const variation = .1 * Math.sin(.74 * t + .5) + .06 * Math.sin(1.43 * t)
+  return active * Math.max(-1, Math.min(1, 1.15 * opposingLoad(-sink) - .3 + variation))
+}
+
+// The hands set the catch slowly, then gather speed all the way past the
+// ribs. The fastest water is behind the elbows, just before they lock.
+const press = (start, stop, bite, f) => {
+  const t = Math.min(1, Math.max(0, (f - start) / (stop - start)))
+  return (1 - bite) * t * t * (3 - 2 * t) + bite * t ** 4 * (15 - 24 * t + 10 * t * t)
+}
+
+// The feet are the last part to close. The heels fold behind first and
+// the knees come forward after them. The insides of the feet catch wide,
+// stay wide while the knees drive back, then whip round and snap together.
+export function frogPose(f, power, pivot, load, span = 0, novice = 0) {
   const starting = pivot != null
   const turn = starting ? pulse(pivot, .56, 1.08, 1.13, 1.58) : 0
   const push = starting ? pulse(pivot, .8, 1.23, 1.3, 1.65) : 0
   const strength = power * (1 + .062 * load)
   // Under load the heels gather earlier, staying tucked as the ankles
   // open. The feet still snap together on the same beat as thrust ends.
-  const gather = pulse(f, .39 - .018 * span, .56, .586, .745)
-  const fold = pulse(f, .409 - .025 * span, .585 - .009 * span, .613 + .012 * span, .785)
-  const fan = pulse(f, .507, .65 - .013 * span, .674 + .013 * span, kickEnd)
-  const flex = pulse(f, .46 - .012 * span, .59, .665, .796)
+  const gather = pulse(f, .405 - .018 * span, .583, .607, .762)
+  const fold = pulse(f, .397 - .025 * span, .578 - .009 * span, .617 + .009 * span, .79)
+  const fan = pulse(f, .503, .648 - .01 * span, .692 + .006 * span, kickEnd)
+  const flex = pulse(f, .45 - .012 * span, .585, .671, .8)
   // The chest starts back toward streamline as the legs drive. The
   // pelvis and ankles follow in order, even with continuous input.
   const release = power * pulse(f, .62, .765, .785, .96)
-  // Ease into a broad catch without accelerating a second time at
-  // mid-pull. Let the elbows start the return before the knees fold.
-  const pullArc = ease(.002, .366, f) + .022 * Math.max(0, span) * pulse(f, .049, .169, .19, .342)
+  const arc = press(.01, .368 + .006 * novice, .5 - .4 * novice, f)
   return {
     span,
-    outsweep: Math.PI * (pullArc + .031 * Math.sin(2 * Math.PI * pullArc)),
-    recover: ease(.373 - .022 * span, .718, f),
-    foldElbows: pulse(f, .407, .529, .583, .706),
-    loadElbows: pulse(f, .072, .142, .181, .273),
+    novice,
+    arc,
+    outsweep: Math.PI * arc,
+    // Bend the elbows through the middle of the press. Tied to the travel
+    // of the hands, not the clock, so their speed never outruns the bend.
+    insweep: pulse(arc, .2, .6, .7, 1),
+    recover: ease(.362 - .022 * span, .725, f),
+    foldElbows: pulse(f, .39, .51, .622, .73),
+    loadElbows: pulse(arc, .06, .3, .46, .82),
     slide: pulse(f, .49, .578, .609, .702),
     streamline: power * pulse(f, .676, .768, .965, 1),
     // Keep the ankles together between strokes, including when a
     // continuous input wraps the clock back to the next arm catch.
     close: power * (1 - pulse(f, .35, .463, .712, .816)),
-    lift: strength * ((.48 + .071 * span) * gather + .24 * turn),
+    lift: strength * ((.55 + .04 * span + .07 * novice) * gather + .24 * turn),
     release,
-    trail: power * pulse(f, .73, .836, .855, .997),
-    heel: strength * ((1.94 + .095 * span) * fold + 1.14 * turn),
-    knee: power * (.224 * gather + .093 * fan + .18 * turn),
-    sweep: strength * ((.57 + .08 * span) * fan + .57 * push),
-    flex: power * (flex + .97 * turn),
-    toe: power * (pulse(f, .457, .581, .672, .802) + push),
+    // Both legs carry on past the line of the hips after the snap and are
+    // back in it before the next catch.
+    trail: power * pulse(f, .742, .826, .846, .985),
+    heel: strength * ((2.1 + .11 * span - .16 * novice) * fold + 1.14 * turn),
+    knee: power * ((.224 + .03 * novice) * gather + .093 * fan + .18 * turn),
+    sweep: strength * ((.565 + .045 * span - .07 * novice) * fan + .57 * push),
+    flex: power * (flex * (1 - .22 * novice) + .97 * turn),
+    toe: power * (pulse(f, .457, .581, .69, .806) * (1 - .25 * novice) + push),
     drive: power * (frogKick(f) + (starting ? turnKick(pivot) : 0)),
     pull: power * cnfPull(f),
   }

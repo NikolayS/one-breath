@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { type Dive, clamp, mix, smooth } from './engine.ts'
-import { catchDemand, gripWeight } from './immersion.ts'
+import { catchDemand, catchReach, gripWeight, haul } from './immersion.ts'
 
 // Metres in the line group's frame. The bridle and the weighted
 // end are fixed. Every fitting samples the same piecewise-linear centreline
@@ -97,9 +97,11 @@ export class DiveLine {
     const plant = d.plantDepth ?? d.d
     const fim = d.e.style === 'pull'
     // Shorten the first catch above the plate while the body unfolds.
-    const reach = 1.065 - .27 * smooth((plant - d.target + 1.25) / 1.05)
-    this.station = plant + mix(1.065, -reach, turn)
     const cycle = d.filmPhase ?? d.cycle
+    const shape = fim ? haul(d, cycle) : null
+    const span = catchReach + (shape?.reach ?? 0)
+    const reach = span - (span - .795) * smooth((plant - d.target + 1.25) / 1.05)
+    this.station = plant + mix(span, -reach, turn)
     const phase = cycle % .5
     const side = Math.floor(2 * cycle) % 2 ? 1 : -1
     const load = (d.drift || d.sled ? 0 : d.drive) * smooth((d.d - .65) / 1.65)
@@ -148,7 +150,8 @@ export class DiveLine {
         const f = phase - r * (.024 - .012 * taut)
         const rise = smooth((f - .039) / (.081 - .018 * demand))
         const draw = rise * (1 - smooth((f - .185) / (.076 + .024 * demand)))
-        const rebound = smooth((f - .263) / .07) * (1 - smooth((f - .333) / .11))
+        const free = .249 + (shape?.carry ?? 0)
+        const rebound = smooth((f - free) / .07) * (1 - smooth((f - free - .07) / .11))
         const spread = (1 - smooth(r / 5.9)) / (1 + (.99 - .63 * taut) * r + .07 * r * r)
         const force = pressure * taper * spread * (1 - smooth((phase - .417) / .073))
         x += force * (across * draw - side * .009 * rebound)
