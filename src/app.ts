@@ -13,7 +13,8 @@ import { SurfaceSwim } from './drift.ts'
 import { reefGuide } from './reef-guide.ts'
 import { prepareDiver, beatPhase, breathingRate, stateLabel, focusLabel, showExposure } from './vitals.ts'
 import { watchPlay, watchRest } from './play-focus.ts'
-import { SwimInput, secondFinger, strayLift } from './swim-input.ts'
+import { SwimInput, bindTaps, strayLift, strayStroke } from './swim-input.ts'
+import { EvenClock, tick } from './even-clock.ts'
 import { AudioSea, soundChannels } from './sound.ts'
 import { AudioPlayback } from './audio-playback.ts'
 import { outdoor, sceneSite, snapshot } from './conditions.ts'
@@ -1080,11 +1081,11 @@ function action(raw) {
   if (inplay || modal === 'results') return gameAction(a, b)
   more(a, b)
 }
+bindTaps('#eq, #turn, #mouthfill', '.signalButtons button', document, (signal) => strayStroke(dive, signal))
 const liftedOver = strayLift(document)
-const alreadyTapped = secondFinger(document, name => { if (inplay) action(name) })
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-do]')
-  if (!b || b.disabled || alreadyTapped(e) || liftedOver(e)) return
+  if (!b || b.disabled || liftedOver(e)) return
   // After a tap or click, Space should start the dive. Keep focus
   // when the camera button was reached and activated by keyboard.
   if (b.dataset.do === 'firstView' && e.detail > 0) b.blur()
@@ -1133,6 +1134,7 @@ let frame = 0,
   simRate = state.rate,
   focusBindings
 const input = new SwimInput()
+const evenClock = new EvenClock()
 // A phone can drop the WebGL context in the background or when memory is
 // low. The event doesn't bubble, so capture it for every view in the game.
 game.addEventListener('webglcontextlost', () => {
@@ -1669,15 +1671,16 @@ function loop(ts) {
     acc = 0
   } else if (dive.phase === 'protocol') acc += Math.min(dive.rules.seconds + 1, elapsed)
   else if (dive.phase !== 'ready') acc += dt * pace
-  while (acc >= 1 / 90 && !dive.finished) {
+  while (acc >= tick && !dive.finished) {
     const before = dive.phase
+    evenClock.note(dive)
     dive.playRate = pace
-    if (dive.strokes) dive.strokes.tick(dive, 1 / 90, held)
-    else dive.tick(1 / 90, held)
+    if (dive.strokes) dive.strokes.tick(dive, tick, held)
+    else dive.tick(tick, held)
     // A plate or wall touch may fit entirely between two display frames.
     if (before !== dive.phase || dive.earlyTurn || (dive.pool && !dive.sta && dive.pushTime < .9))
       film.take(dive, dive.cycle)
-    acc -= 1 / 90
+    acc -= tick
     if (dive.phase === 'protocol' && before !== dive.phase) {
       powerUp()
       acc = 0
@@ -1713,9 +1716,9 @@ function loop(ts) {
   dive.events.length = 0
   // Freeze the water, shoulder motion and light as well as the swim
   // path. A photograph should match the instant the player framed.
-  scene.render(scene.framing && dive.drift ? 0 : dt)
+  evenClock.draw(dive, acc, () => scene.render(scene.framing && dive.drift ? 0 : dt))
   onAir()
-  if (!dive.drift) film.take(dive, scene.alpha)
+  if (!dive.drift) film.take(dive, dive.cycle)
   if (dive.finished) {
     if (!scoreSaved) recordDive()
     return
@@ -1874,7 +1877,10 @@ function drawHud() {
   if ($('#value').innerHTML !== value) $('#value').innerHTML = value
   setText('energy', Math.ceil(d.energy) + '%')
   $('#gas').style.width = d.energy + '%'
-  $('#gas').style.background = d.energy < 18 ? '#ff9078' : d.energy < 32 ? '#ffda78' : ''
+  const locked = d.eqLocked
+  const stopSwim = (phase === 'swim' || sta) && d.returnCue
+  const turnWarning = !locked && (d.lowDescentReserve || stopSwim === 2)
+  $('#gas').style.background = d.energy < 18 ? '#ff9078' : turnWarning || d.energy < 32 ? '#ffda78' : ''
   $('#index').style.top = clamp((sta ? d.t : d.d) / d.target) * 100 + '%'
   if (d.pacer) {
     const marker = $('#paceMarkerTick')
@@ -1888,9 +1894,6 @@ function drawHud() {
   $('#secondaryGauge').hidden = protocol || ready || count
   const ears = phase === 'down' && !d.braking
   const charge = $('#mouthfill')
-  const locked = d.eqLocked
-  const stopSwim = (phase === 'swim' || sta) && d.returnCue
-  const turnWarning = !locked && (d.lowDescentReserve || stopSwim === 2)
   $('#hud').classList.toggle('turnWarning', locked || turnWarning)
   const cue = d.fillCue
   const gauge = equalizeHint(d, touchHints.matches, simRate)
@@ -1989,6 +1992,9 @@ function drawHud() {
   if (count) inhale.firstElementChild.style.transform = 'scaleX(' + smooth(1 - d.count / 2.56) + ')'
   eq.hidden = protocol || ready || count || (!ears && !sta) || (d.assist && !sta)
   turn.hidden = protocol || ready || count || d.up || d.braking || (!pool && d.d < 0.8)
+  // In the water a hidden control keeps its place, unless this dive has no use for it.
+  push.classList.toggle('unused', !!d.sled)
+  eq.classList.toggle('unused', pool || d.assist)
   turn.disabled = !!(d.turnPending || d.tagQueued)
   eq.classList.toggle('alert', !locked && !turnWarning && !chargeNow && (eqWarn || d.check > 0))
   turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked || turnWarning)
@@ -2132,7 +2138,9 @@ function drawHud() {
     hint = 'Full effort with no progress. Safety team standing by.'
   } else if (d.energy < 16) {
     title = 'Low reserve'
-    hint = pool ? 'Press T to surface.' : d.up ? 'Keep moving toward the surface.' : 'Press T to turn early.'
+    hint = pool ? 'Press T to surface.' : !d.up ? 'Press T to turn early.' :
+      !d.liftedHome ? 'Keep moving toward the surface.' :
+      (held || stroking ? 'Release ' + e.action + '. ' : '') + 'The water is lifting your diver.'
   } else if (d.code === 'SKA' && d.up && d.d > 2.6) {
     title = d.d < 4.5 ? 'Leaving the stone' : d.t - d.turnAt < 2.4 ? 'Catching the rope' : 'Team haul'
     hint = held ? 'Your teammate is pulling the line.' : 'Hold Space to haul the line from the surface.'
@@ -2155,7 +2163,7 @@ function drawHud() {
       title = rising ? 'Floating up' : d.up ? 'Gliding up' : pool ? 'Gliding' :
         d.b > 0.08 && !d.lineGlide ? 'Freefall' : 'Gliding down'
       hint = g.level === 3 ? 'All three glide marks reached' : 'Next glide mark at ' + g.marks[g.level] + ' m'
-    } else if (d.finalGlide && lift > 0 && held && !stroking && d.v < -0.45) {
+    } else if (d.liftedHome && held && !stroking) {
       title = 'Release to glide'
       hint = 'Positive buoyancy is lifting your diver.'
     } else if (d.up && lift > 0 && !d.finalGlide) {
@@ -2229,7 +2237,8 @@ function drawHud() {
     const steve = away.nearSteve && away.logDistance < 1.84
     const steer = touchHints.matches ? 'Drag' : 'Drag or use A and D'
     const towardLog = away.logAhead && away.age < 7
-    const reef = scene.residents && reefGuide(away, scene.residents.sights, !!d.snorkeling)
+    const reef = scene.residents && reefGuide(away, scene.residents.sights, d.snorkeling && scene.camera)
+    const toward = (o: NonNullable<typeof reef>) => o.next + ' ' + o.way + '.'
     const lead = towardLog ? 'Look for Steve on the log ahead.' : steer + ' to steer.'
     if (away.returning) {
       title = away.distance < 0.35 ? (pool ? 'At the start' : 'At the buoy') :
@@ -2237,22 +2246,22 @@ function drawHud() {
       hint = ''
     } else if (reef?.found) {
       title = reef.found.name
-      hint = reef.found.note
+      hint = reef.next ? reef.found.note + ' ' + toward(reef) : (reef.way && reef.way + '. ') + reef.found.note
     } else if (away.cruise) {
       title = away.guiding && pool ? 'Turning' : 'Cruising'
       hint = pool ? 'Automatic turns at both walls.' : steer + ' to change course.'
     } else if (away.atLaneLine || away.atWall || away.guiding) {
       title = away.atLaneLine ? 'Lane line' : pool ? 'Pool wall' :
         away.reef && away.z > 3 ? 'Following the reef' : away.guiding ? 'Following the edge' : 'Edge of swim area'
-      hint = pool ? 'Turn or tap Cruise to follow the lane.' : steer + ' to turn back toward the buoy.'
+      hint = reef?.next && d.snorkeling ? toward(reef) : pool ? 'Turn or tap Cruise to follow the lane.' : steer + ' to turn back toward the buoy.'
     } else if (steve || away.atLog || away.atBank) {
       title = steve ? 'Steve is sleeping' : away.atLog ? 'Fallen tree' : 'Jungle edge'
       hint = 'Turn or tap Cruise to follow the shore.'
     } else {
       title = 'Free swim'
       if (reef && !d.snorkeling) hint = touchHints.matches ? 'Tap Snorkel to see the reef below.' : 'Press S to see the reef below.'
-      else if (reef && away.age < 14 && !reef.seen)
-        hint = (touchHints.matches ? 'Hold Swim. ' : 'Hold Space or W. ') + 'Reef fish ' + Math.max(1, Math.round(reef.metres)) + ' m ' + reef.side + '.'
+      else if (reef?.next && (reef.seen || away.age < 14))
+        hint = (reef.seen ? '' : touchHints.matches ? 'Hold Swim. ' : 'Hold Space or W. ') + toward(reef)
       else hint = touchHints.matches && !towardLog ? 'Hold Swim and slide left or right to steer.' :
         (touchHints.matches ? 'Hold Swim. ' : 'Hold Space or W. ') + lead
     }
@@ -3767,10 +3776,13 @@ async function exploration(section = 'Free swim') {
     html += '</div>'
   } else if (section === 'Photo album') {
     html += '<div class="grid album">'
-    const visitor = surveyTools.rayPhoto
-    const album = reserves.flatMap((r, z) => r.species.map((name, i) => ({ key: z + '-' + i, name, zone: z })))
-    if (marks[visitor.key] && surveyTools.readPhoto(visitor.key)) album.unshift(visitor)
-    for (const { key: k, name: nm, zone } of album) {
+    // Animals that live in a reef are listed with its subjects. A passing
+    // school only appears once it has been photographed.
+    const bonus = surveyTools.bonusPhotos
+    const album = reserves.flatMap((r, z) => [...r.species.map((name, i) => ({ key: z + '-' + i, revisit: z + '-' + i, name, zone: z, label: '' })),
+      ...bonus.filter(b => b.resident && b.zone === z)])
+    album.unshift(...bonus.filter(b => !b.resident && marks[b.key] && surveyTools.readPhoto(b.key)))
+    for (const { key: k, name: nm, zone, revisit, label: kind } of album) {
       const m = marks[k], r = reserves[zone], picture = surveyTools.readPhoto(k)
       html +=
         '<article class="panel tourStage">' +
@@ -3788,13 +3800,13 @@ async function exploration(section = 'Free swim') {
         '<div class="stack"><div class="spread">' +
         label(r.name) +
         '<span class="gold">' +
-        (k === visitor.key ? 'Rare encounter' : surveyTools.starText(m?.stars || 0)) +
+        (kind || surveyTools.starText(m?.stars || 0)) +
         '</span></div><h3>' +
         nm +
         '</h3><small>' +
         (m ? date(m.when) + ' · ' + m.depth + ' m' : 'Awaiting first photo') +
         '</small>' +
-        btn(picture ? 'photo.' + k : 'survey.' + k, picture ? 'View shot' : 'Find subject', 'secondary') +
+        btn(picture ? 'photo.' + k : 'survey.' + revisit, picture ? 'View shot' : 'Find subject', 'secondary') +
         '</div></article>'
     }
     html += '</div>'
@@ -3819,7 +3831,7 @@ async function exploration(section = 'Free swim') {
       btn('arch', icon('water', 20) + 'Swim the Arch', 'primary') + '</div></article>' +
       reserves
         .map((r, z) => {
-          const s = sites[r.site],
+          const s = sites[r.site], residents = surveyTools.bonusPhotos.filter(b => b.resident && b.zone === z),
             stars = r.species.reduce((sum, n, i) => sum + (marks[z + '-' + i]?.stars || 0), 0)
           return (
             '<article class="panel tourStage"><div class="surveyPhoto" style="' +
@@ -3833,7 +3845,7 @@ async function exploration(section = 'Free swim') {
             '</h3><p>' +
             r.brief +
             '</p><small>' +
-            r.species.join(' · ') +
+            [...r.species, ...residents.map(b => b.name)].join('&nbsp;· ') +
             '</small>' +
             btn(
               'survey.' + z,
@@ -3841,6 +3853,8 @@ async function exploration(section = 'Free swim') {
               'primary',
               'aria-label="Swim at ' + r.name + '"',
             ) +
+            (residents.length ? '<div class="buttons">' + residents.slice(0, 2).map(b =>
+              btn('survey.' + b.revisit, b.name.replace('Red Sea l', 'L'), 'secondary', 'style="flex:1" aria-label="Find the ' + b.name + '"')).join('') + '</div>' : '') +
             '</div></article>'
           )
         })
@@ -3851,7 +3865,7 @@ async function exploration(section = 'Free swim') {
 }
 function viewPhoto(key) {
   const src = surveyTools.readPhoto(key)
-  const visitor = key === surveyTools.rayPhoto.key ? surveyTools.rayPhoto : null
+  const visitor = surveyTools.bonusPhotos.find(b => b.key === key)
   const revisit = visitor?.revisit ?? key
   const [z, i] = revisit.split('-').map(Number)
   const r = reserves[z],
@@ -3870,13 +3884,13 @@ function viewPhoto(key) {
       ' · ' +
       entry.depth +
       ' m</span><b class="gold">' +
-      (visitor ? 'Rare encounter' : surveyTools.starText(entry.stars)) +
+      (visitor ? visitor.label : surveyTools.starText(entry.stars)) +
       '</b></div><div class="buttons"><a class="download" download="One-Breath-' +
       name.replaceAll(' ', '-') +
       '.jpg" href="' +
       src +
       '">Save JPEG</a>' +
-      btn('survey.' + revisit, visitor ? 'Revisit the Shores' : 'Revisit subject', 'secondary') +
+      btn('survey.' + revisit, visitor?.again ?? 'Revisit subject', 'secondary') +
       '</div></div>',
     true,
   )

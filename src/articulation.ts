@@ -24,6 +24,7 @@ interface Limb {
   bind?: T.Quaternion
   hinge?: T.Vector3
   mount?: T.Group
+  card?: { turn: T.Quaternion, bend: T.Quaternion, at: T.Vector3 }
   toes?: Joint
   blade?: Bifin
 }
@@ -33,6 +34,7 @@ import { ankleY, ankleZ, Monofin } from './monofin.ts'
 import { surfaceStroke } from './surface-stroke.ts'
 import { frogPose } from './cnf.ts'
 import { finStroke } from './fin-stroke.ts'
+import type { TagCarry } from './plate-turn.ts'
 const { cos, sin, PI, sqrt, atan2 } = Math,
   TAU = PI * 2
 const X = V(1, 0, 0),
@@ -1026,7 +1028,7 @@ function stroke(arm, p) {
 
 // Centre of the bent index joint. Allow for the pad between the bone
 // and the lip of the frame as the mask moves from the face to the hand.
-const lensEdge = V(-.049, .779, .190)
+const lensEdge = V(-.049, .779, .1905)
 const goggleEdge = V(-.043, .767, .194)
 // The membrane frame protrudes further at the temple. Leave room
 // for the pad of the index finger as the hand rolls off the hood.
@@ -1071,7 +1073,7 @@ function frameGrip(body, remove: number) {
   const optic = body.kit.optic
   const pad = !optic ? V(-.026,.721,.1887)
     : optic === FLUID ? V(-.021,.720,.1856)
-    : optic === MEMBRANE ? V(-.021,.7225,.1843)
+    : optic === MEMBRANE ? V(-.021,.7225,.1847)
     : V(-.021,.724,.186)
   pad.sub(browEdge(body.kit.optic)).applyQuaternion(basis).add(index[1].pos)
   const pole = V(0,-.59,1).applyQuaternion(basis)
@@ -2034,9 +2036,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
     return arms(body, arm, p, offset, pass + 1)
   }
   // The index base is registered now. Only the final pose needs a pinch.
-  if (s < 0 && p.tab && !p.reverse) {
-    const weight = p.tabAt ? 1 - flex(p.tabAt, .202, .41) : flex(tag, .65, .97)
-    if (weight) gripTag(arm, palm, body.root.quaternion, p.tabAt, weight)
+  if (s < 0 && !p.reverse && (p.tagCarry || p.tab)) {
+    const closed = p.tagCarry ? p.tagCarry.thumb : flex(tag, .65, .97)
+    if (closed || p.tagCarry) gripTag(arm, palm, body.root.quaternion, p.tagCarry, closed)
   }
   if (doff > 0 && pass < (p.lane?.side === s ? 4 : 3)) {
     const fix = smooth((remove - 0.19) / 0.215) * (pool ? doff : 1 - smooth((remove - 0.86) / .26))
@@ -2054,37 +2056,50 @@ function arms(body, arm, p, correction = null, pass = 0) {
   }
 }
 
-// Bend the index behind the card and close the thumb over the eyelet.
-// The fingers follow only the start of its rotation toward the cuff.
-function gripTag(arm: Limb, palm: T.Quaternion, root: T.Quaternion, elapsed: number, weight: number) {
+// The angle of the card in the hand that has just taken it, in the axes of the palm.
+const inHand = new T.Quaternion(-.920, -.009, -.334, -.205).normalize()
+// Bend the index behind the card and close the thumb over the eyelet. From then on
+// the card belongs to the hand. The two pads stay closed on it wherever the arm goes.
+function gripTag(arm: Limb, palm: T.Quaternion, root: T.Quaternion, carry: TagCarry | null | undefined, closed: number) {
   const plane = root.clone().invert().multiply(around(X, .12))
-  const wrist = arm.mount.quaternion.clone().multiply(around(X, .32))
-  plane.slerp(wrist, .19 * flex(elapsed, .14, .33))
-  function pointTo(parent: Joint, bone: Joint, direction: T.Vector3) {
+  const [thumb, index] = arm.fingers, behind = carry ? carry.index : closed
+  if (carry) {
+    plane.slerp(palm.clone().multiply(inHand), carry.held)
+    const turn = plane.clone(), knuckle = around(X.clone().applyQuaternion(palm), carry.bend)
+    plane.premultiply(knuckle)
+    index[0].child(arm.lo, index[0].q.clone().premultiply(knuckle))
+    arm.card = { turn, bend: knuckle, at: V() }
+  }
+  function pointTo(parent: Joint, bone: Joint, direction: T.Vector3, weight: number) {
     const current = bone.unit.clone().applyQuaternion(bone.q)
     const target = align(current, direction.normalize()).multiply(bone.q)
     bone.child(parent, bone.q.clone().slerp(target, weight))
   }
-  const [thumb, index] = arm.fingers
-  pointTo(index[0], index[1], V(.29, -.95, .025).applyQuaternion(plane))
-  pointTo(index[1], index[2], V(.18, -.94, -.17).applyQuaternion(plane))
+  pointTo(index[0], index[1], V(.29, -.95, .025).applyQuaternion(plane), behind)
+  pointTo(index[1], index[2], V(.18, -.94, -.17).applyQuaternion(plane), behind)
   for (let j = 2; j < 5; j++) {
     const chain = arm.fingers[j]
     for (let k = 0; k < 3; k++) {
       const bend = [.60, 1.18, 1.54][k] + .09 * (j - 2)
       const direction = V(-.1 * (j - 2), cos(bend), sin(bend)).applyQuaternion(palm)
-      pointTo(k ? chain[k - 1] : arm.lo, chain[k], direction)
+      pointTo(k ? chain[k - 1] : arm.lo, chain[k], direction, behind)
     }
   }
-  // Soften the thumb as the distance to the index shortens. Lift the pad
-  // off the printed side before the tag slides past the middle knuckle.
-  const pad = V(-.006, -.024, .022 + .016 * flex(elapsed, .205, .29)).applyQuaternion(plane)
-  const axis = pad.add(index[1].pos).sub(thumb[0].pos)
+  // The pad presses on the printed side and lifts off as the card folds away under it.
+  // A thumb too short for its place by the eyelet meets the face of the card higher up.
+  const pad = V(-.006, -.024, .017 + (carry ? .004 * carry.bend + .055 * carry.open : 0))
   const length = thumb[0].length + thumb[1].length + thumb[2].length
-  const bend = mix(.18, .86, flex(1 - axis.length() / length, .02, .26))
+  const base = thumb[0].pos.clone().sub(index[1].pos).applyQuaternion(plane.clone().invert())
+  pad.y = Math.max(pad.y, base.y - sqrt(Math.max(0, length ** 2 - (pad.x - base.x) ** 2 - (pad.z - base.z) ** 2)))
+  const axis = pad.applyQuaternion(plane).add(index[1].pos).sub(thumb[0].pos)
+  // Soften the thumb as the distance to the index shortens.
+  const bend = mix(.05, .86, flex(1 - axis.length() / length, 0, .26))
   const hinge = V().crossVectors(axis, Z.clone().applyQuaternion(plane)).normalize()
   for (let k = 0; k < 3; k++)
-    pointTo(k ? thumb[k - 1] : arm.lo, thumb[k], axis.clone().applyAxisAngle(hinge, (1 - k) * bend))
+    pointTo(k ? thumb[k - 1] : arm.lo, thumb[k], axis.clone().applyAxisAngle(hinge, (1 - k) * bend), closed)
+  // Where the pads meet, for the card itself. Out of its slot they draw it in a little,
+  // so that the thumb has the edge of it well under the pad.
+  if (carry) arm.card.at.set(0, -.026 + (.006 * carry.held + .0075 * carry.bend) * (1 - carry.fold), .009).applyQuaternion(plane).add(index[1].pos)
 }
 
 // Art-direct the distal phalanges in palm space. Tip-to-tip contact
@@ -2306,7 +2321,7 @@ export function articulate(body, params) {
     stepOff: params.stepOff || 0,
     unhook: params.unhook || 0,
     tab: params.tab,
-    tabAt: params.tabAt || 0,
+    tagCarry: params.tagCarry,
     brace: params.brace,
     turnGrip: params.turnGrip,
     braceAxis: params.braceAxis,

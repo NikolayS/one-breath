@@ -310,15 +310,16 @@ for (const hz of [30, 60, 90, 120]) {
 }
 
 // At the back of the float, the lens used to travel through a thigh
-// during the pike. Check the camera itself and the path to the athlete.
+// during the pike, and through the monofin of the swimmer before that. Then it
+// leapt away. Check the camera itself, its pace and the path to the athlete.
 {
   const w = cameraScene(0)
   const material = new MeshBasicMaterial()
   const s = w.safety = new Athlete(new Group(), { mat: () => material }, {}, true)
   const d = w.dive = new Dive({ code: 'CWT', target: 30, site: sites[1] })
   const track = timeline(demo('CWT', 1, 30))
-  let lens = Infinity, tube = Infinity, sight = Infinity
-  const ray = V(), rel = V(), pt = V()
+  let lens = Infinity, tube = Infinity, sight = Infinity, blade = Infinity, pace = 0
+  const ray = V(), rel = V(), pt = V(), before = V(), fins = []
   for (const aspect of [.57, 1.78]) for (const zoom of [.75, 1, 1.75]) {
     w.w = w.host.clientWidth = 720 * aspect
     w.camera.aspect = aspect
@@ -331,6 +332,15 @@ for (const hz of [30, 60, 90, 120]) {
       w.time = t + 3
       w.render(0)
       const camera = w.camera.position
+      if (i > 9) pace = Math.max(pace, 30 * before.distanceTo(camera))
+      before.copy(camera)
+      if (!fins.length) w.player.monoRoot.traverse(o => o.geometry && fins.push(o))
+      for (const fin of fins) {
+        fin.updateWorldMatrix(true, false)
+        const verts = fin.geometry.attributes.position
+        for (let j = 0; j < verts.count; j += 9)
+          blade = Math.min(blade, pt.fromBufferAttribute(verts, j).applyMatrix4(fin.matrixWorld).distanceTo(camera))
+      }
       const local = w.buoy.worldToLocal(pt.copy(camera))
       tube = Math.min(tube, Math.hypot(Math.hypot(local.x, local.z) - .465, local.y - .014) - .154)
       ray.subVectors(w.player.root.localToWorld(V(0, .45, 0)), camera)
@@ -355,8 +365,10 @@ for (const hz of [30, 60, 90, 120]) {
       }
     }
   }
-  console.log('Reverse entry', { lens, tube, sight })
-  assert(lens > .1 && tube > .05 && sight > .05, 'Entry camera crossed the float or the escort')
+  console.log('Reverse entry', { lens, tube, sight, blade, pace })
+  assert(lens > .3 && tube > .05 && sight > .05, 'Entry camera crossed the float or the escort')
+  assert(blade > .6, `Entry camera came within ${blade.toFixed(2)} m of the swimmer's fin`)
+  assert(pace < 26, `Entry camera leapt at ${pace.toFixed(0)} m/s`)
 }
 
 // A short dive on a long line used to teleport the escort directly

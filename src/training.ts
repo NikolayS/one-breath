@@ -8,10 +8,13 @@ const bounded = (n, max) => Number.isFinite(n) ? Math.min(max, Math.max(0, Math.
 // use the fastest time (lower is better), never the length of the race.
 type Card = {
   code: string, card: string, training?: unknown, time?: number, t?: number, result?: number, target?: number
-  energy?: number
+  energy?: number, blackout?: boolean
 }
 // Reserve that a personal best must leave before the next step is offered.
 const spareReserve = 10
+// Kept in place of that reserve once the next step was tried and missed.
+// Old cards without a recorded reserve count as 0, which is no miss.
+const missed = -1
 function remember({ best, spare }: { best: Record<string, number>, spare: Record<string, number> }, log: Card) {
   const { code, card } = log
   if (card !== 'white' || !Object.hasOwn(trainingRules, code)) return
@@ -42,7 +45,7 @@ export function trainingProfile(saved?, logs: Card[] = []) {
   if (saved && !saved.best) for (const log of logs) if (log?.training) remember({ best, spare }, log)
   if (saved?.spare) {
     for (const [code, value] of Object.entries(saved.spare))
-      if (Object.hasOwn(best, code)) spare[code] = bounded(value, 100)
+      if (Object.hasOwn(best, code)) spare[code] = value === missed ? missed : bounded(value, 100)
   } else if (saved?.best) for (const log of logs) {
     // Saves from before this field can recover it from the logbook.
     if (log?.training && (log.result ?? log.target) === best[log.code]) remember({ best, spare }, log)
@@ -148,10 +151,11 @@ export function goalFor(profile, code, limits: number[]) {
   const { best, technique, rawGoal } = fitness(profile, code)
   // Capacity grows slowly after mastery. Never send a diver back below a
   // proven best, and offer the next step once that best left some reserve.
-  if (technique === 1 && best && trainingRules[code].step) {
+  const spare = profile.spare?.[code]
+  if ((technique === 1 || spare === missed) && best && trainingRules[code].step) {
     // At full technique the conditioning estimate can already be ahead
     // of the best in NLT and STA. Apply the same reserve gate to both.
-    const ready = (profile.spare?.[code] ?? 0) >= spareReserve
+    const ready = (spare ?? 0) >= spareReserve
     return onSlider(best + (ready ? limits[2] : 0), limits)
   }
   return onSlider(Math.max(rawGoal, best), limits)
@@ -180,6 +184,11 @@ export function settleTraining(profile, log, limits) {
     profile.practice[code] = Math.min(practiceCap, (profile.practice[code] || 0) + reward)
     profile.spare ??= {}
     remember(profile, log)
+  } else if (before.best && log.target > before.best && trainingRules[code].step &&
+    log.target === goalFor(profile, code, limits) && (log.blackout || log.result < log.target)) {
+    // The offered step was out of reach. Go back to the best, and open the
+    // step again once that is repeated. A slip at the surface doesn't count.
+    profile.spare = { ...profile.spare, [code]: missed }
   }
   const after = fitness(profile, code)
   return {

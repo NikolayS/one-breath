@@ -6,16 +6,25 @@ import * as T from 'three'
 // Nothing from the scene is downsampled into this buffer.
 const fragment = `
 uniform sampler2D lightField;
-uniform float fog, siltDepth, t, dusk, fade;
+uniform float fog, siltDepth, t, dusk, fade, north;
 uniform vec3 tint, abyss, eye;
 uniform vec2 forecast;
 varying vec3 direction;
 void main(){
   vec3 ray=normalize(direction);
-  vec3 key=normalize(vec3(-.47,1.,-.26));
+  float height=max(0.,-eye.y);
+  // The evening sun stands over the open sea. However low it is, the surface
+  // bends its light down to 42 degrees. The beams turn that way around the
+  // lens, or they would sweep past a diver who sinks out of the last light.
+  float lateSun=(1.-smoothstep(0.,12.,height))*(1.-smoothstep(.53,.57,dusk));
+  vec2 seaward=vec2(-sin(north),cos(north));
+  vec2 turn=smoothstep(0.,.2,dusk)*lateSun*(1.11*seaward-vec2(-.47,-.26));
+  vec2 noon=vec2(.47,.26), slant=noon-turn;
+  // Murk hides where the glow comes from sooner than it straightens a beam.
+  vec2 glow=noon-turn*(1.-smoothstep(3.,8.,height));
+  vec3 key=normalize(vec3(-glow.x,1.,-glow.y));
   float forward=max(0.,dot(ray,key));
   float vertical=smoothstep(-.55,.68,ray.y);
-  float height=max(0.,-eye.y);
   float reach=clamp(2.1/max(.06,fog),4.5,13.);
   float sky=1.-.78*forecast.x;
   // Any pattern sampled at a few distances from the lens turns into rings
@@ -33,7 +42,7 @@ void main(){
   mist/=weight;
   // Beams stay straight and meet in the sun, as in the open sea. Haze this
   // dense leaves a trace of them, and only on the way up to the light.
-  vec2 slant=vec2(.47,.26), across=ray.xz+ray.y*slant, lens=eye.xz+min(eye.y,0.)*slant;
+  vec2 across=ray.xz+ray.y*slant, lens=eye.xz+min(eye.y,0.)*noon;
   float rate=length(across);
   across/=max(.001,rate);
   float bearing=atan(across.y,across.x)*.1591549, offset=lens.x*across.y-lens.y*across.x;
@@ -79,14 +88,14 @@ export class ShelfLight {
   declare quad: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare water: T.IUniform<number>
 
-  constructor(world, forecast) {
+  constructor(world, forecast, north: T.IUniform<number>) {
     const { sea, camera } = world
     this.field = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
     this.scale = new T.Vector2()
     this.axes = new T.Matrix4()
     this.view = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-      uniforms: { ...sea.u, forecast, eye: {value: camera.position}, axes: {value: this.axes} },
+      uniforms: { ...sea.u, forecast, north, eye: {value: camera.position}, axes: {value: this.axes} },
       fragmentShader: fragment,
       vertexShader: `
         uniform mat4 axes;

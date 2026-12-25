@@ -24,6 +24,7 @@ export const playStyle = `
 .howTo summary { cursor:pointer; padding:12px 0; font-weight:700; color:var(--aqua) }
 .diveMoment { text-wrap:balance }
 #hud:has(.riskLine) #prepState { margin-bottom:46px }
+#hud:not(.ready, .count, .protocol) .command :is(#thrust, #eq, #turn)[hidden]:not(.unused) { display:flex !important; visibility:hidden }
 #hud.turnWarning #turn kbd { color:#281b02; background:#281b0214; border-color:#281b0280 }
 #hud.turnWarning #thrust kbd { color:#cef6f2; background:#86cdee14; border-color:#ffffff59 }
 #hud .diveHead .icon { position:relative }

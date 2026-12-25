@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import * as focus from '../src/play-focus.ts'
 import { watchPlay } from '../src/play-focus.ts'
 import * as inputs from '../src/swim-input.ts'
-import { SwimInput } from '../src/swim-input.ts'
+import { SwimInput, bindTaps, strayStroke } from '../src/swim-input.ts'
 
 const doc = Object.assign(new EventTarget(), { hidden: false })
 const win = Object.assign(new EventTarget(), { document: doc })
@@ -106,6 +106,7 @@ const button: { capture?: number, setPointerCapture(id: number): void } & Partia
   'onpointerdown' | 'onpointermove' | 'onpointerup' | 'onpointercancel' | 'onlostpointercapture', Handler
 >> = {
   setPointerCapture(id) {
+    if (id === 99) throw Error('No such pointer')
     this.capture = id
   },
 }
@@ -149,6 +150,29 @@ button.onlostpointercapture(pointer(3))
 assert(input.forward && Number(input.turn) === 0)
 button.onpointercancel(pointer(4))
 assert(!input.forward && Number(releases) === 2)
+// One thumb takes over from the other without a new stroke or a stop.
+button.onpointerdown(pointer(5))
+button.onpointermove(pointer(5, 150))
+button.onpointerdown(pointer(6, 60))
+button.onpointerup(pointer(5))
+button.onlostpointercapture(pointer(5))
+assert(input.forward && Number(steering) === 0 && Number(button.capture) === 6 && Number(presses) === 4 && Number(releases) === 2)
+button.onpointermove(pointer(6, 70))
+assert.equal(steering, 10)
+button.onpointerup(pointer(6))
+assert(!input.forward && Number(releases) === 3)
+// If the other finger has gone without a word, the stroke still has to end.
+button.onpointerdown(pointer(5))
+button.onpointerdown(pointer(99))
+button.onpointerup(pointer(5))
+assert(!input.forward && Number(releases) === 4)
+// Pausing lets go for both of them.
+button.onpointerdown(pointer(7))
+button.onpointerdown(pointer(8))
+input.reset()
+button.onpointerup(pointer(7))
+assert(!input.forward && Number(releases) === 4)
+button.onpointerup(pointer(8))
 console.log('PASS · Concurrent keys, steering, secondary fingers and stale pointer releases')
 
 // Fatigue must outlive the page. A phone can end a hidden game without
@@ -177,38 +201,6 @@ console.log('PASS · Concurrent keys, steering, secondary fingers and stale poin
 }
 console.log('PASS · A hidden or closed page keeps its fatigue and another tab passes it on')
 
-// One thumb holds Kick while the other taps Equalize, Charge or Turn. The
-// browser sends no click for that second finger, so the tap was lost.
-{
-  const { secondFinger } = inputs as any
-  assert(secondFinger, 'A tap is lost while another finger holds the stroke button')
-  const button = (name: string) => Object.assign({ dataset: { do: name }, disabled: false }, { closest() { return this } })
-  const eq = button('eq'), turn = button('turn'), taps: string[] = []
-  let under: unknown = eq
-  const page = Object.assign(new EventTarget(), { elementFromPoint: () => under })
-  const repeated = secondFinger(page, (name: string) => taps.push(name))
-  const lift = (target, extra = {}) => {
-    const event = new Event('pointerup')
-    for (const [name, value] of Object.entries({ target, pointerType: 'touch', isPrimary: false, clientX: 1, clientY: 1, timeStamp: 1000, ...extra }))
-      Object.defineProperty(event, name, { value })
-    page.dispatchEvent(event)
-  }
-  lift(eq)
-  assert.deepEqual(taps.splice(0), ['eq'])
-  // Some browsers do send the click as well. Never act on it twice.
-  assert(repeated({ target: eq, timeStamp: 1250 }) && !repeated({ target: turn, timeStamp: 1250 }))
-  assert(!repeated({ target: eq, timeStamp: 2500 }))
-  lift(eq, { isPrimary: true })
-  lift(eq, { pointerType: 'mouse' })
-  eq.disabled = true
-  lift(eq)
-  eq.disabled = false
-  under = turn
-  lift(eq)
-  assert.deepEqual(taps, [], 'A first finger, a mouse, a locked button or a slipped tap acted')
-}
-console.log('PASS · A second finger works the buttons while the first keeps swimming')
-
 // The scorecard opens where a thumb may still be resting. Lifting it used to
 // press Back to buoy, and the reason for the dive's end was never seen.
 {
@@ -235,3 +227,199 @@ const app = await Bun.file(import.meta.dir + '/../src/app.ts').text()
 const leaving = app.match(/\nfunction leave\([\s\S]*?\n}/)?.[0]
 assert(leaving)
 assert.match(leaving, /game\.classList\.remove\([^)]*'awaitScenery'/, 'The loading picture stays over whatever opens next')
+
+// One or two fingers on the other controls. A browser sends click only for a
+// finger that is alone, and then to whatever is under it by the time it lifts.
+type Listener = (e: Record<string, unknown>) => void
+const heard: Record<string, Listener> = {}
+let under = null
+const judged = { phase: 'up', protocol: 0, surfaceTime: 0 }
+bindTaps('timed', 'signal', {
+  addEventListener: (type: string, run: Listener) => { heard[type] = run },
+  elementFromPoint: () => under,
+} as unknown as Document, signal => strayStroke(judged, signal))
+const control = (name: string, kind = '') => {
+  const self = {
+    acts: 0, disabled: false, isConnected: true, dataset: { do: name }, onpointercancel: null as Listener,
+    matches: (kinds: string) => kinds.split(', ').includes(kind), closest: () => self, click() { self.acts++ },
+    getBoundingClientRect: () => ({ left: 20, right: 120, top: 20, bottom: 76 }),
+  }
+  return self
+}
+type Control = ReturnType<typeof control>
+const kick = control('thrust'), eq = control('eq', 'timed'), camera = control('view'), ok = control('signal.1', 'signal')
+const water = { closest: () => null }
+const press = (pointerId: number, target: Control | typeof water, more = {}) =>
+  heard.pointerdown({ pointerId, target, pointerType: 'touch', clientX: 50, clientY: 50, defaultPrevented: target === kick, ...more })
+const lift = (pointerId: number, over: Control | typeof water, clientX = 50) => {
+  under = over
+  heard.pointerup({ pointerId, clientX, clientY: 50 })
+}
+// Whether a click gets through to the control.
+const click = (target: Control, more = {}) => {
+  let through = true
+  heard.click({ target, isTrusted: true, detail: 1, preventDefault() {}, stopPropagation() { through = false }, ...more })
+  return through
+}
+const acts = () => [kick, eq, camera, ok].map(b => b.acts + (b.acts = 0))
+
+press(1, eq)
+assert.deepEqual(acts(), [0, 1, 0, 0], 'A timed control answers as the finger lands')
+lift(1, eq)
+assert(!click(eq), 'The click after a tap doubled it')
+assert(click(eq), 'Only one click belongs to a tap')
+press(1, camera)
+lift(1, camera)
+assert(click(camera), 'A lone tap elsewhere is left to the browser')
+assert.deepEqual(acts(), [0, 0, 0, 0])
+
+press(1, kick)
+for (const id of [2, 3, 4]) {
+  press(id, eq)
+  lift(id, eq)
+}
+press(5, camera)
+assert.equal(camera.acts, 0)
+lift(5, camera)
+assert.deepEqual(acts(), [0, 3, 1, 0], 'Second finger lost beside a held Kick')
+assert(!click(camera), 'A browser that does send this click must not double the tap')
+// The hold button minds its own press, whoever else is on the glass.
+press(6, camera)
+lift(1, kick)
+lift(6, camera)
+assert.deepEqual(acts(), [0, 0, 1, 0])
+// The camera button goes down first and Kick lands before it lifts.
+press(7, camera)
+press(8, kick)
+lift(7, camera)
+assert.deepEqual(acts(), [0, 0, 1, 0])
+// Sliding away, onto another control or out of reach is a change of mind.
+press(9, camera)
+lift(9, water)
+press(9, camera)
+lift(9, ok)
+press(9, camera)
+lift(9, camera, 90)
+press(9, camera)
+heard.pointercancel({ pointerId: 9 })
+lift(9, camera)
+assert.deepEqual(acts(), [0, 0, 0, 0])
+
+// WebKit can send Kick's cancel to the water it is over.
+let cancelled = 0
+kick.onpointercancel = () => cancelled++
+heard.pointercancel({ pointerId: 8, target: water })
+assert.equal(cancelled, 1)
+
+// A press counts for the control it began on, as that control was then.
+for (const late of [eq, camera]) {
+  late.disabled = true
+  press(1, late)
+  late.disabled = false
+  lift(1, late)
+  assert(!click(late), 'Pressed before it was ready')
+}
+press(1, kick)
+lift(1, ok)
+assert(!click(ok), 'A last kick pressed the button that replaced it')
+assert.deepEqual(acts(), [0, 0, 0, 0])
+// The same goes for a finger that was resting on open water. A tap that just
+// missed the button is different. The browser aims that one on purpose.
+press(1, water)
+lift(1, ok)
+assert(!click(ok), 'A button appeared under a finger and took it for a tap')
+press(1, water, { clientX: 16 })
+lift(1, water, 16)
+assert(click(ok))
+// A replay shows its hidden controls and takes the same tap for them.
+press(1, water)
+lift(1, camera)
+assert(click(camera))
+// Drawing the same control again is not a different control.
+const redrawn = control('view')
+press(1, camera)
+camera.isConnected = false
+lift(1, redrawn)
+assert(click(redrawn))
+camera.isConnected = true
+
+// A mouse, the keyboard and a screen reader have no finger on the glass.
+press(1, eq)
+lift(1, eq)
+assert(click(eq, { detail: 0 }) && click(eq, { isTrusted: false }))
+press(1, eq)
+lift(1, eq)
+press(1, eq, { pointerType: 'mouse' })
+assert(click(eq))
+assert.deepEqual(acts(), [0, 2, 0, 0])
+// A browser can forget to say that a finger has left.
+press(1, kick)
+press(2, camera)
+lift(2, camera)
+assert(!click(camera))
+assert.deepEqual(acts(), [0, 0, 1, 0])
+console.log('PASS · One tap, one action, with one finger or two, and nothing pressed before its time')
+
+// Show OK appears where Kick was. For a moment, a press on a signal that isn't
+// due is one more stroke. Counted as an answer it would be a red card.
+const mask = control('signal.0', 'signal'), voice = control('signal.2', 'signal')
+const answers = () => [mask, ok, voice].map(b => b.acts + (b.acts = 0))
+const tap = (target: Control, from: number, to: number, pointerType = 'touch') => {
+  judged.surfaceTime = from
+  press(1, target, { pointerType })
+  judged.surfaceTime = to
+  lift(1, target)
+  return click(target)
+}
+judged.phase = 'protocol'
+for (const pointerType of ['touch', 'pen', 'mouse']) {
+  for (const late of [ok, voice]) {
+    assert(!tap(late, .05, .15, pointerType), pointerType + ' · A stroke at the surface counted as a signal')
+    assert(!tap(late, .69, .8, pointerType), pointerType + ' · Lifting later made an answer of it')
+    assert(!tap(late, .3, 2, pointerType), pointerType + ' · Holding it made an answer of it')
+    // From here on a wrong answer is a wrong answer, also after a stray tap.
+    assert(tap(late, .7, .8, pointerType), pointerType + ' · A wrong signal was excused')
+  }
+  // The signal that is due never waits. After it, the next one is due.
+  for (const [protocol, due] of [mask, ok, voice].entries()) {
+    judged.protocol = protocol
+    assert(tap(due, .02, .1, pointerType), pointerType + ' · A prompt answer was ignored')
+  }
+  judged.protocol = 0
+}
+// Two hands. One still taps for Kick, or rests on it, and the other answers.
+judged.surfaceTime = .2
+press(1, ok)
+press(2, mask)
+lift(2, mask)
+lift(1, ok)
+assert(!click(ok))
+assert.deepEqual(answers(), [1, 0, 0])
+press(1, kick)
+press(2, ok)
+lift(2, ok)
+press(2, mask)
+lift(2, mask)
+assert.deepEqual(answers(), [1, 0, 0])
+judged.surfaceTime = .9
+press(2, ok)
+lift(2, ok)
+lift(1, kick)
+assert.deepEqual(answers(), [0, 1, 0])
+// A tap beside a signal, which the browser aims at it.
+judged.surfaceTime = .2
+for (const [target, counts] of [[ok, false], [mask, true]] as const) {
+  press(1, water, { clientX: 16 })
+  lift(1, water, 16)
+  assert.equal(click(target), counts)
+}
+// Every other control answers at once, and so do the keyboard and a screen reader.
+press(1, camera)
+lift(1, camera)
+assert(click(camera))
+press(1, ok)
+lift(1, ok)
+assert(click(ok, { detail: 0 }) && click(ok, { isTrusted: false }))
+for (const phase of ['up', 'done']) assert(!strayStroke({ ...judged, phase }, 'signal.1'))
+assert(!strayStroke(null, 'signal.1'))
+console.log('PASS · A stray tap for Kick is no signal, a prompt answer counts and a wrong one still costs the dive')

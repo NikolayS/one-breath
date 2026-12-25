@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { V, group, mesh, common, surfaceLight, randGen, limestone as stoneShader } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
-import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
+import { archRimDepth, dahabCover, dahabFade, splitRim } from './reef-light.ts'
 import { cliffLight, ledgeShadows, rockLight } from './seascape.ts'
 export { archRimDepth }
 const { PI, sin, cos, pow } = Math
@@ -640,12 +640,14 @@ const limestone = (rim: boolean) =>
   varying vec2 coral;
   varying vec2 opening;
   uniform float fan;
+  uniform float reefTop;
   ` + blue + seaward + `
   void main(){
     // The mesh, including the saddle, ends below the interface. No
     // fragment discard here so hidden stretches can fail depth early.
     vec3 ray=normalize(P-cameraPosition);
     float range=distance(P,cameraPosition);
+    float close=reefTop*step(cameraPosition.y,0.)*(1.-smoothstep(3.4,7.,range));
     vec3 n=normalize(N);
     // At a folded ledge the smoothed vertex normal can point behind
     // the face. Flipping it per pixel paints a bright seam on the lip.
@@ -701,7 +703,9 @@ const limestone = (rim: boolean) =>
     float exposure=max(.0,dot(n,normalize(vec3(-.47,1.,-.26))));
     float sunlight=smoothstep(.12,.87,exposure);
     float ripple=mix(.09,caustic(P),sunlight);
-    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day;
+    // It finds its way everywhere but into a hole. No other stone here is
+    // baked darker than a tenth.
+    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day*smoothstep(0.,.10,access);
     // A reef viewed into the light reads in silhouette. On a close
     // sideways pass the porous surface and ledges emerge from the shade.
     float backlit=smoothstep(.3,.96,abs(dot(outward,ray)));
@@ -783,10 +787,16 @@ const limestone = (rim: boolean) =>
       ${rockLight}
       color=mix(color,fogMix(col*access*(1.-.86*fade),P),wing);
     }
+    // Where the ripples focus on pale stone next to a swimmer, daylight
+    // rolls off before white, as it does on the walls. Dusk is left as it
+    // was, but for the lip that only a swimmer sees.
+    float solid=${rim ? `P.y>-${archRimDepth}?${dahabFade}:1.` : '1.'};
+    float peak=max(.72,max(color.r,max(color.g,color.b)));
+    color*=mix(1.,(.72+(peak-.72)/(1.+2.3*(peak-.72)))/peak,close*max(1.-dusk,1.-solid))*(1.-.4*close*dusk*(1.-solid));
     // Whatever is left of the far rim goes with the clear water before it.
     color=mix(color,open+haze,inside*(1.-exp(-pow(.55*span,4.))));
     ${rim ? `if(P.y>-${archRimDepth}){
-      color=mix(openRay(ray),color,${dahabFade});
+      color=mix(openRay(ray),color,${dahabCover});
     }` : ''}
     gl_FragColor=vec4(color,1.);
   }

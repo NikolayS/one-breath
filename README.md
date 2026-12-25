@@ -26,7 +26,7 @@
 2. **Equalize** when the gauge turns gold. At the plate, choose **Tag & turn** and swim back up.
 3. **Finish at the surface.** With the default AIDA setup, remove the mask, show the OK sign and say “I’m OK” using the buttons. Then watch your replay.
 
-On a keyboard, use **Space** to start and kick, **E** to equalize, **T** to turn and **1 → 2 → 3** to finish. Press **V** for [first person](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10&view=first), **C** to cycle cameras or **M** to mute.
+On a keyboard, use **Space** to start and kick, **E** to equalize, **T** to turn and **1 → 2 → 3** to finish. Press **V** for [first person](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10&view=first), **C** to cycle cameras or **M** to mute. Stay in first person as you surface and your safety diver comes around the float to return your sign.
 
 > [!IMPORTANT]
 > Breathe normally while playing. Only the avatar holds its breath. The simulation is for play and cannot tell you how to train, plan a dive or judge a safe surface interval.
@@ -86,9 +86,26 @@ These are in-game captures. Select a picture to open that session.
   </tr>
 </table>
 
+## 🤿 Look around
+
+Other divers and animals share the water. They come and go, so some dives are quiet.
+
+[![The lit ballroom at Casino Point across dark water from a diver at the orange buoy](screenshots/catalina-night.jpg)](https://nikolays.github.io/one-breath/#setup?site=39&code=CWT&target=15&system=AIDA&light=Low%20light)
+
+| Choose | Then | Look for |
+| --- | --- | --- |
+| [Sharm El Sheikh](https://nikolays.github.io/one-breath/#float-24) or [Shark Reef](https://nikolays.github.io/one-breath/#float-45) in Egypt | Tap **Snorkel**, hold **Swim** and follow the prompt to the next animal. If you start at the buoy, choose **Leave buoy** first. | Lionfish, a giant moray and orange sea goldies over the reef top |
+| [Coral garden](https://nikolays.github.io/one-breath/#swim-9?subject=3) in Dahab | Open it from **Explore**. Swim close and take the photo when the finder shows **Clear view**. | A lionfish and two kinds of moray for your album |
+| [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30?code=CWT&target=15) or [the Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=20) in daylight | Dive the line and watch the water beside it. A demo can show you [a pair going by](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=15&system=AIDA&at=20&pause=1). | Scuba divers trailing bubbles and freedivers at a second float |
+| [Casino Point](https://nikolays.github.io/one-breath/#setup?site=39&code=CWT&target=15&system=AIDA&light=Low%20light) on Catalina after dark | In **Dive setup**, change **Light conditions** to **Low light**, then dive. | On some nights, a white torch and a red one moving over the reef |
+| [Cenote Angelita](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA) in Mexico | Dive to 40 m through the cloud near 30 m, or [skip below it](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=47&pause=1) in a demo. | Daylight going out and your head torch finding the plate |
+| Any site in first person | Press **V** before you surface, then [give the OK sign](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.8&pause=1&view=first). | Your safety diver signing back, or a nod from the judge in competition |
+
+The divers you pass are on an outing of their own. Your safety team is separate and stays with your line. The handbook has more about [other divers and night dives](HANDBOOK.md#other-divers-and-night-dives) and [Red Sea snorkeling](HANDBOOK.md#snorkel-over-a-red-sea-reef).
+
 ## 🐠 Beyond the first dive
 
-- **Share a moment.** [Meet the safety team](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1), [give the OK sign in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) or [swim the last metres of a 100 m pool dive](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&view=first). In these public demos, drag the timeline, release it and copy the address. Press **V** to switch between first person and the outside view. Your own logbook stays private.
+- **Share a moment.** [Meet the safety team](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1), [trade OK signs in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.8&pause=1&view=first) or [swim the last metres of a 100 m pool dive](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&view=first). In these public demos, drag the timeline, release it and copy the address. Press **V** to switch between first person and the outside view. Your own logbook stays private.
 - **See your stroke change.** [Pause a free immersion pull](https://nikolays.github.io/one-breath/#technique/fim) and switch between **Beginner**, **You** and **Expert**. Watch the lead shoulder reach as the hips follow. [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training) tracks technique and personal bests for all 15 disciplines.
 - **Build a kit.** Spend earned credits on [gear](https://nikolays.github.io/one-breath/#shop), check [what you’re wearing](https://nikolays.github.io/one-breath/#shop/equipped) and tune suit thickness, ballast and blade stiffness.
 - **Change the rules.** Choose AIDA or CMAS. At the buoy, switch between bifins, monofin, no fins and free immersion. [Compare the disciplines](HANDBOOK.md#no-fins-and-free-immersion) or [swim the Arch in Dahab](https://nikolays.github.io/one-breath/#arch).

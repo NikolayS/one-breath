@@ -213,7 +213,9 @@ export function route(hash, current, sites) {
     }
     if (/^swim-\d{1,3}$/.test(key)) {
       const site = Number(key.slice(5)), subject = params.get('subject')
-      if (!sites[site] || !/^[012]$/.test(subject)) return null
+      // Three animals at every reserve. The Coral garden off Dahab also has a
+      // lionfish and two morays that can be looked for.
+      if (!sites[site] || !(site === 9 ? /^[0-5]$/ : /^[012]$/).test(subject)) return null
       return { page: 'swim', option: { site, subject: Number(subject) } }
     }
     if (/^surface-\d{1,3}$/.test(key)) {

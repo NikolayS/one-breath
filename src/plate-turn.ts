@@ -110,6 +110,44 @@ export function plateTurn(d: Dive): PlateTurn | null {
   }
 }
 
+// The tag on its way from the plate to the cuff. Thumb and index keep it until the
+// arm has passed the body and is on its way up again. The water then lays it back
+// over the hand, hinged where it was held, and it slides down onto the cuff. A hand
+// that pulls past the ribs has no room for it there and lays it back sooner. So does
+// one that the lift bag's sled or the stone goes by.
+// In seconds of the turn: it starts to fold, lies on the hand, sits on the cuff.
+export const carries: Record<string, [number, number, number]> = {
+  CWT: [1.1, 1.42, 1.85], CWTB: [.9, 1.2, 1.6], VWT: [.8, 1.06, 1.55], NLT: [.22, .4, .56],
+  CNF: [.3, .54, .72], FIM: [.265, .44, .62], SKA: [.28, .47, .88],
+}
+export interface TagCarry {
+  // The tag turns with the hand instead of the plate it stood in, 0..1.
+  held: number
+  // The pair bends at the knuckle and takes the tag clear of the hip.
+  bend: number
+  fold: number
+  slide: number
+  // How firmly each side of the pinch is still closed.
+  index: number
+  thumb: number
+  // The pad of the thumb lifts off first and lets the edge of the card pass.
+  open: number
+}
+export function tagCarry(code: string, age: number): TagCarry | null {
+  const [fold, lay, seat] = carries[code] ?? carries.FIM
+  if (age >= seat) return null
+  const back = smooth((age - fold) / (lay - fold))
+  return {
+    held: smooth((age - (code === 'CNF' ? .2 : code === 'FIM' ? .15 : .1)) / .18),
+    bend: code === 'CWT' || code === 'CWTB' ? .8 * smooth((age - .42) / .3) * (1 - back) : 0,
+    fold: back,
+    slide: smooth((age - lay + .06) / (seat - lay + .06)),
+    index: 1 - smooth((age - fold - .01) / .2),
+    thumb: 1 - smooth((age - fold - .05) / .2),
+    open: smooth((age - fold) / .09),
+  }
+}
+
 // Turning short of the plate leaves only the line to hold. One hand closes on
 // it, the hips carry on down past that hand, and the arm then lifts the swing.
 // The cable, the body and the arm all read this clock.

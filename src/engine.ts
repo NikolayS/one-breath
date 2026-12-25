@@ -238,10 +238,12 @@ export function pinchAmount(d: Pick<Dive, 'code' | 't' | 'lastEq' | 'pinchFrom' 
 const compressionDebit = 0.485
 export const mouthfillTarget = 35
 // What a held stroke spends on the way up from an early turn: points per
-// metre at the surface, and how much each metre grows with depth.
-const climb: Record<string, [metre: number, deeper: number]> = {
-  CWTB: [.335, .0032], CWT: [.297, .0027], FIM: [.30, .0025], CNF: [.35, .0038],
-  VWT: [.322, .0029], NLT: [.135, 0], SKA: [.172, 0],
+// metre at the surface, how much each metre grows with depth, what a
+// descent without any glide adds, and the share of its rated efficiency
+// that the gear saves. Fins save the most, a lift bag needs no strokes.
+const climb: Record<string, [metre: number, deeper: number, effort: number, gear: number]> = {
+  CWTB: [.335, .0032, 10.5, .9], CWT: [.297, .0027, 11, .9], FIM: [.30, .0025, 5.5, .5], CNF: [.35, .0038, 9.5, .6],
+  VWT: [.322, .0029, 0, .9], NLT: [.135, 0, 0, .1], SKA: [.172, 0, 0, .1],
 }
 // Points in hand at the surface when the last warning is given.
 const spareReturn = 6
@@ -659,6 +661,14 @@ export class Dive {
     const layer = waterColumn(this.site.id)
     return this.up && (!layer || this.depth <= layer.salt - (layer.half ?? 0.94)) && this.buoyancy >= 0
   }
+  // A lift bag or a teammate does the work. Easing off only costs time.
+  get hauled() {
+    return this.code === 'NLT' || this.code === 'SKA'
+  }
+  // The water already carries the diver up fast enough to save the stroke.
+  get liftedHome() {
+    return this.finalGlide && this.v < -.45 && !this.hauled
+  }
   get automatic() {
     return this.sled && this.phase === 'down'
   }
@@ -832,10 +842,15 @@ export class Dive {
   }
   // Reserve a diver kicking all the way would need from an early turn here.
   returnCost(depth = this.d) {
-    const [metre, deeper] = climb[this.code]
-    // Efficient gear saves on strokes, about half of the bill.
-    return this.reserveScale * (1 + (this.site.current || 0) * .25) * (1 - .45 * (this.gear.eff || 0)) *
-      (.3 + depth * (metre + deeper * depth) * (1 + .18 * (1 - this.technique)))
+    const [metre, deeper, effort, saves] = climb[this.code]
+    // Everyone swims down the first twenty metres. Below them the legs could
+    // rest. Kicking on instead is still in the muscles on the way up, until
+    // the effort is so high that holding the stroke gets there anyway.
+    const carried = Math.max(0, Math.min(.72, this.load ** 2) - .15 * clamp((35 - depth) / 15))
+    // From seventy metres down every metre costs the same.
+    const metres = depth * metre + deeper * (depth ** 2 - Math.max(0, depth - 70) ** 2)
+    return this.reserveScale * (1 + (this.site.current || 0) * .25) * (1 - saves * (this.gear.eff || 0)) *
+      (.3 + metres * (1 + .18 * (1 - this.technique)) + effort * carried)
   }
   // Holding on through the urge to breathe takes practice.
   get beginner() {
@@ -902,9 +917,14 @@ export class Dive {
       return this.energy - this.spending * time - this.returnCost(to) -
         this.reserveScale * this.rangeToll(this.best, Math.max(this.best, to))
     }
+    // In bursts a fin stroke costs a fifth less than this. A practised diver
+    // who glides down to a familiar plate can count on most of that, so say
+    // nothing while the whole plan still works out.
+    if ((this.finnedDepth || this.code === 'VWT') && this.target <= this.fitness.familiar &&
+      spare(999) + .15 * this.technique * (1 - this.load) * this.returnCost(this.target) > 1) return
     // On a practised target the diver knows the way. Speak up only when
-    // the return itself is in doubt.
-    const least = this.target > this.fitness.familiar ? spareReturn : 1
+    // the return itself is in doubt, a little sooner after a tired start.
+    const least = this.target > this.fitness.familiar ? spareReturn : this.entryReserve < 100 ? 3 : 1
     if (spare(1.7 * this.haste) < least) this.returnCue = 2
     else if (spare(4 * this.haste) < least) this.returnCue = 1
   }

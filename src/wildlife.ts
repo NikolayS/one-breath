@@ -145,6 +145,13 @@ export function animalAt(zone, i, t, p = V()) {
   if (zone < 2 && i > 0) p.y = -contour(zone, i, t)
   return p
 }
+// The water that the animals of a reserve swim through, out to their fins and
+// tails. Their rounds drift, so follow them for a quarter of an hour. Nothing
+// on the reef may grow into it.
+export function rounds(zone: number) {
+  return reserves[zone].species.flatMap((name, i) => Array.from({ length: 900 }, (_, t) =>
+    new T.Sphere(animalAt(zone, i, t), animalSize(name).reach + .05)))
+}
 function skin(w, pattern) {
   // Anchor markings to the rest mesh so a ray's spots stay fixed during every stroke.
   const vs = 'attribute vec3 skinRest;\n' + vertex

@@ -282,6 +282,7 @@ async function otherDivers(host: HTMLElement) {
         const { renderer, scene, sea, camera } = world, teams = world.teams as DiveTeams | undefined, gl = renderer.getContext()
         if (!teams?.scuba || !teams.crew) throw Error('Nobody else on the first visit to ' + site.name)
         world.budget.sample = () => false
+        await pictures(site.name, scene)
         world.render(0)
         renderer.setDrawingBufferSize(wide, high, 1)
         camera.fov = 40

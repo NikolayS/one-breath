@@ -1,7 +1,8 @@
 // Keep the outside cameras out of the wildlife. The animals follow the clock and
 // never react to a lens, so the lens makes room for them. How far it steps
-// aside depends on the present instant alone. Only a line straight through an
-// animal needs a memory, to walk round it instead of changing sides at once.
+// aside follows from the present instant. It needs a memory only to walk round
+// an animal on its line instead of changing sides at once, and to catch up
+// gently where metres would be due in a single frame.
 import { InstancedMesh, Matrix4, Vector3, type Object3D } from 'three'
 import { clamp, smooth } from './engine.ts'
 
@@ -14,16 +15,28 @@ export interface Girth {
   centre?: number
   margin?: number
 }
-// The side on which the lens passes one animal, and where it last was.
-interface Way { side: number[], was: number[], met: boolean, walking: boolean, gone: boolean }
+// The side on which the lens passes one animal, where it last was and how much
+// farther it had to move to be clear.
+interface Way { side: number[], was: number[], left: number, met: boolean, walking: boolean, gone: boolean }
 
 // Start moving this many seconds before the animal arrives.
 const lead = .9
 // Radians round the animal for each half extent that the lens travels.
 const swing = 1.1
+// The lens catches up this much faster than it settles after an animal.
+const hurry = 4.5
 const matrix = new Matrix4()
 const at = [0, 0, 0], go = [0, 0, 0], to = [0, 0, 0], size = [0, 0, 0], across = [0, 0, 0]
+const pull = new Vector3()
 const dot = (a: number[], b: number[]) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
+
+// Let a displacement die away without a jolt.
+function settle(offset: Vector3, speed: Vector3, h: number) {
+  const decay = Math.exp(-h)
+  pull.copy(speed).add(offset)
+  offset.addScaledVector(pull, h).multiplyScalar(decay)
+  speed.addScaledVector(pull, -h).multiplyScalar(decay)
+}
 
 // Keep the side a unit vector across the line of the lens.
 function square(side: number[]) {
@@ -65,7 +78,7 @@ function pass(eye: Vector3, aim: Vector3, offset: Vector3, rise: number, wet: nu
     at[i] = (x*a + y*b + z*c)/reach
     go[i] = (rise*b - (i ? 0 : pace*scale))/reach
     to[i] = ((aim.x - eye.x)*a + (aim.y - eye.y)*b + (aim.z - eye.z)*c)/reach
-    const here = at[i] - (offset.x*a + offset.y*b + offset.z*c)/reach
+    const here = at[i] - wet*(offset.x*a + offset.y*b + offset.z*c)/reach
     moved += (here - was[i])**2
     was[i] = here
   }
@@ -76,12 +89,17 @@ function pass(eye: Vector3, aim: Vector3, offset: Vector3, rise: number, wet: nu
   // Never less than the outline of the sphere, with a gentle start and end.
   const wide = Math.abs(along) < length ? wet*(1 - (along/length)**2)**2 : 0
   for (let i = 0; i < 3; i++) at[i] -= along*go[i]
-  const miss = Math.sqrt(dot(at, at)), soft = .6*wide
-  const fresh = !way.met || moved > 1
-  way.gone &&= !fresh && along > 1
-  way.met = miss < wide + soft || wide > 0 && way.walking && !fresh
-  if (!way.met) return way.walking = way.gone = false
-  if (way.gone) return false
+  const miss = Math.sqrt(dot(at, at)), soft = .6*wide, jump = moved > 1
+  if (!way.met) way.walking = way.gone = false
+  // Clear of the animal, forget it. A walk behind its middle may take longer.
+  const left = 1.6*(way.walking && along > 0 ? wet : wide) - miss
+  if (!wide || left <= 0) return way.met = false
+  if (way.gone && along > 1 && !jump) return false
+  const fresh = jump || way.gone || !way.met
+  // How much of the walk is due, to finish it by the time the lens is clear.
+  const due = fresh ? 0 : 1 - left/way.left
+  way.left = left
+  way.met = true
   // Straight at the snout, go over the back.
   if (fresh) for (let i = 0; i < 3; i++) side[i] = miss > .001 ? at[i] : i === 1 ? 1 : 0
   square(side)
@@ -101,7 +119,8 @@ function pass(eye: Vector3, aim: Vector3, offset: Vector3, rise: number, wet: nu
     // Outside the body follow every move. Inside it ease into the walk, but
     // not to the far side of an animal that has already gone by.
     const follow = smooth((miss - .6)/.5)*1.1/miss
-    const most = fresh ? 0 : moved*Math.max(follow, swing*Math.min(1, .25 + 2*Math.abs(lag))*(1 - smooth(2.5*along)))
+    const most = fresh ? 0 : Math.max(due*Math.abs(lag),
+      moved*Math.max(follow, swing*Math.min(1, .25 + 2*Math.abs(lag))*(1 - smooth(2.5*along))))
     const turn = clamp(lag, -most, most)
     lag -= turn
     const c = Math.cos(turn), s = Math.sin(turn)
@@ -119,9 +138,9 @@ function pass(eye: Vector3, aim: Vector3, offset: Vector3, rise: number, wet: nu
     eye.y += shift*m[i*4+1]
     eye.z += shift*m[i*4+2]
     if (!way.gone) continue
-    offset.x += shift*m[i*4]
-    offset.y += shift*m[i*4+1]
-    offset.z += shift*m[i*4+2]
+    offset.x += shift*m[i*4]/wet
+    offset.y += shift*m[i*4+1]/wet
+    offset.z += shift*m[i*4+2]/wet
   }
   return way.gone
 }
@@ -141,12 +160,14 @@ export function lensClearance(scene: Object3D) {
     if (girth) animals.push({ node, girth, ways: Array.from(
       // The visibility pass lowers `count`. Every pose is complete here.
       { length: node instanceof InstancedMesh ? node.instanceMatrix.count : 1 },
-      () => ({ side: [0, 0, 0], was: [0, 0, 0], met: false, walking: false, gone: false })) })
+      () => ({ side: [0, 0, 0], was: [0, 0, 0], left: 0, met: false, walking: false, gone: false })) })
   })
   if (!animals.length) return
-  const from = new Vector3(), last = new Vector3(), pull = new Vector3()
-  const offset = new Vector3(), speed = new Vector3(), detour = new Vector3()
-  let clock = -Infinity
+  const from = new Vector3(), last = new Vector3(), detour = new Vector3()
+  const offset = new Vector3(), speed = new Vector3()
+  const behind = new Vector3(), catching = new Vector3()
+  const flow = new Vector3(), jolt = new Vector3(), shift = new Vector3()
+  let clock = -Infinity, running = false
   return (eye: Vector3, aim: Vector3, rise: number, time: number) => {
     const step = Math.abs(time - clock), travel = eye.distanceTo(last)
     clock = time
@@ -154,18 +175,15 @@ export function lensClearance(scene: Object3D) {
     // A seek or a cut starts again. Otherwise settle with time and with the
     // travel of the lens, so nothing moves in a paused picture until it does.
     const cut = step > .5 || travel > 1.5, h = 2.2*(step + travel/1.6)
-    if (cut) {
-      offset.set(0, 0, 0)
-      speed.set(0, 0, 0)
-    } else {
-      const decay = Math.exp(-h)
-      pull.copy(speed).add(offset)
-      offset.addScaledVector(pull, h).multiplyScalar(decay)
-      speed.addScaledVector(pull, -h).multiplyScalar(decay)
+    if (cut) for (const v of [offset, speed, behind, catching]) v.set(0, 0, 0)
+    else {
+      settle(offset, speed, h)
+      settle(behind, catching, hurry*h)
     }
-    eye.add(offset)
-    let settle = false
+    // Nothing swims above the surface. Let go of every detour before it.
     const wet = smooth((-.5 - eye.y)/.9)
+    eye.addScaledVector(offset, wet)
+    let gone = false
     for (const { node, girth, ways } of animals) {
       const near = wet && shown(node)
       if (near && !(node instanceof InstancedMesh)) node.updateMatrix()
@@ -174,13 +192,35 @@ export function lensClearance(scene: Object3D) {
         if (!near) continue
         if (node instanceof InstancedMesh) node.getMatrixAt(i, matrix)
         else matrix.copy(node.matrix)
-        if (pass(eye, aim, offset, rise, wet, girth, ways[i])) settle = true
+        if (pass(eye, aim, offset, rise, wet, girth, ways[i])) gone = true
       }
     }
-    // Carry the pace of the walk into the way back.
+    // A fast swing past a long animal, or a fish met late, can ask for metres
+    // in a single frame. Never leap. Stay behind and catch up in a moment.
     pull.copy(detour)
     detour.copy(eye).sub(from)
-    if (settle && h) speed.copy(detour).sub(pull).divideScalar(h)
-    return detour.length()
+    pull.subVectors(detour, pull)
+    const most = 2*step + .75*travel, change = pull.length(), pace = Math.min(1, most/(change || 1))
+    if (!cut) {
+      behind.addScaledVector(pull, pace - 1)
+      pull.multiplyScalar(pace/(h || 1))
+      // Carry the pace of the walk into the way back.
+      if (gone && h) speed.copy(pull)
+      // In a moving picture do the same for a sudden change of pace. Every walk
+      // then starts and ends softly, all the more so when the lens is calm.
+      jolt.subVectors(pull, flow)
+      flow.copy(pull)
+      const rough = running && step ? Math.max(0, 1 - 2.3*(step + travel)/(jolt.length() || 1)) : 0
+      behind.addScaledVector(jolt, -rough*h)
+      catching.addScaledVector(jolt, -rough/hurry)
+    }
+    running = !cut && step > 0
+    // The way back from one animal and what is left of another can fall on the
+    // same moment. Together they keep to the same pace.
+    pull.addVectors(detour, behind).sub(shift)
+    const rush = pull.length()
+    if (!cut && rush > most) behind.addScaledVector(pull, most/rush - 1)
+    shift.addVectors(detour, behind)
+    return eye.addScaledVector(behind, wet).distanceTo(from)
   }
 }

@@ -89,6 +89,11 @@ export class Observation {
     else this.progress = Math.min(1, this.progress + dt / 1.6)
     return this.progress >= 1
   }
+  // Nothing to log just now.
+  rest() {
+    this.progress = 0
+    this.visible = false
+  }
   get hint() {
     if (this.close) return 'Back up to give it room'
     if (this.alert) return 'Startled · let it settle'

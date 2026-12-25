@@ -15,7 +15,7 @@ import { signals } from './surface.ts'
 import { displacement } from './swell.ts'
 import { printed } from './tags.ts'
 
-const { PI, abs, atan2, cos, log, max, sin, sqrt } = Math
+const { PI, abs, atan2, cos, log, max, min, sin } = Math
 
 export const official = (d: Dive) => !!d.opts.mode && d.opts.mode !== 'Training'
 
@@ -44,13 +44,18 @@ export function station(d: Dive, root: T.Vector3, to = V()) {
 }
 
 const onSurface = (d: Dive) => d.surfaceTime + (d.presentation || 0)
-const signAge = (d: Dive) => d.protocol >= 2
-  ? onSurface(d) - signals(d.maskAt, d.signalAt, d.deadline, d.rules, d.clipAt).sign : -Infinity
+const signed = (d: Dive) => {
+  const { sign, voice } = signals(d.maskAt, d.signalAt, d.deadline, d.rules, d.clipAt)
+  return { age: d.protocol >= 2 ? onSurface(d) - sign : -Infinity, words: d.protocol >= 3 ? voice - sign : Infinity }
+}
 
-// It takes a moment to read the sign before giving the same one back.
+// It takes a moment to read the sign before giving the same one back. Then
+// the hand stays up for as long as the athlete's does: until the words are
+// out, or to the end where the sign is all there is.
 export const reply = (d: Dive) => {
-  const age = signAge(d)
-  return smooth((age - .5) / .44) * (1 - smooth((age - 2.5) / .6))
+  const { age, words } = signed(d)
+  const until = d.rules.handOnly ? Infinity : words < 2.5 ? max(2.5, words + 1.25) : 2.5
+  return smooth((age - .5) / .44) * (1 - smooth((age - until) / .6))
 }
 
 // Quick taps overlap the lift of the mask with the raised hand. Pan at a
@@ -62,10 +67,19 @@ const steady = (x: number) => {
 // The same bearing on the turn of the circle nearest to a swimmer's heading.
 const beside = (angle: number, heading: number) => angle + 2 * PI * Math.round((heading - angle) / (2 * PI))
 
+const at = V()
+// Bearing of the fingertip that is furthest out, as the hand is right now.
+const outermost = (rig: Athlete, eye: T.Vector3) => min(...rig.arms[1].fingers.map(finger => {
+  rig.root.localToWorld(at.copy(finger[2].to))
+  return atan2(at.x - eye.x, at.z - eye.z)
+}))
+
 /** World yaw of the athlete's gaze from the last metres to the end of the
  * protocol. It settles on the person in front, follows the mask up and out,
- * then comes back to them along with the hand. */
-export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: number, rising: number, person: { x: number, z: number }) {
+ * then comes back to them along with the hand. `half` is the angle from the
+ * middle of the picture to its side. Only a buddy answers by hand. */
+export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: number, rising: number, half: number,
+  person: { x: number, z: number }, buddy?: Athlete) {
   const heading = root.rotation.y
   const arriving = heading - (d.pool ? 0 : .25 * narrow)
   // Look for them already as the head comes up for the last time. The
@@ -87,14 +101,17 @@ export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: 
   const answer = mix(mix(face, hand, .4), (face + hand) / 2 + toward * .08, narrow)
   const mask = heading + (d.pool ? (lane?.shoulderTurn || 0) - mix(.58, .79, narrow) : -mix(.40, .85, narrow))
   const lift = smooth(pose.remove / .78) * (1 - smooth((pose.remove - .844) / .78))
-  // Look back at them for the reply, a little ahead of the lowering hand.
-  // The root starts that turn early, so it does not have to hurry.
-  const age = signAge(d)
-  const back = d.rules.handOnly ? (age - .92) / .36 : 1.3 * sqrt(pose.handRelease)
-  const shown = steady(age / .55) * (1 - steady(back))
-  return mix(mix(mix(arriving, rest, settle), mask, lift), answer, shown)
+  const { age } = signed(d)
+  // A buddy gives the sign back with the hand on the far side of their face.
+  // Once the athlete's own has been seen, move over if the picture ends
+  // before it.
+  const back = buddy?.arms && age > .7 ? min(answer, beside(outermost(buddy, eye), face) + .97 * half) : answer
+  const sign = mix(answer, back, smooth((age - .74) / .4))
+  // Stay with the hand for as long as it is up, then be with them a little
+  // before it is down.
+  const shown = steady(age / .55) * (1 - smooth(pose.handRelease / .7))
+  return mix(mix(mix(arriving, rest, settle), mask, lift), sign, shown)
 }
-const at = V()
 
 /** The person to look at, where they are right now. After an early turn or
  * a finish between the walls they may still be on their way. */
@@ -250,6 +267,7 @@ export class Officials {
     uniforms.neoprene.value.set(.075, .225, .54)
     uniforms.hoodColor.value.set(.13, .42, .95)
     if (lead.tube) lead.tube.visible = false
+    lead.facegear.removeFromParent()
     judgeBand(lead, this.sea)
     if (d.pool) this.team.push(new Athlete(this.scene, this.sea, buddy, true))
   }

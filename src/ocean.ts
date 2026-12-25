@@ -1198,7 +1198,7 @@ export class Sea {
      // Its ledges must receive skylight on the same side as the boulders.
      if(!gl_FrontFacing)n=-n;
      vec3 facing=n;
-     #if defined(REEF_CREST) && !defined(SUBMERGED_REEF)
+     #if (defined(REEF_CREST) && !defined(SUBMERGED_REEF)) || defined(REEF_DEN)
      // Smoothed corners hide how steep a fold is, and the stone would run
      // down it in streaks. Project along the true face here, at arm's length.
      vec3 fold=normalize(cross(dFdx(P),dFdy(P)));
@@ -1235,7 +1235,7 @@ export class Sea {
      #ifdef CLIFF_LIGHT
      col*=access;
      #endif
-     #if defined(REEF_CREST) && !defined(SUBMERGED_REEF)
+     #if (defined(REEF_CREST) && !defined(SUBMERGED_REEF)) || defined(REEF_DEN)
      // Pink coralline algae and dull ochre crusts take the green off the stone.
      vec2 crusts=P.xz+P.y*vec2(.71,.53);
      vec2 growth=vec2(noise(crusts*3.1),noise(crusts*14.3+3.));

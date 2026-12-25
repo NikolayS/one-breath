@@ -24,10 +24,10 @@ T.ImageLoader.prototype.load = (() => undefined) as never
 const morays = ['Giant moray','Geometric moray'], lionfish = 'Red Sea lionfish'
 
 // The scenery of a dive or of the garden, in the order the game builds it.
-function world(id: number, target: number, low: boolean, zone?: number) {
+function world(id: number, target: number, low: boolean, zone?: number, dusk = 0) {
   const sea = Object.create(Sea.prototype)
   sea.mats = new Map()
-  sea.u = {}
+  sea.u = dusk ? { dusk: { value: dusk } } : {}
   sea.reefMaterial = () => new T.ShaderMaterial({ side: T.DoubleSide })
   const w: any = { scene: new T.Scene(), sea, low, zone, dive: { site: sites[id], target } }
   let formation, flat: T.Mesh | undefined
@@ -140,6 +140,18 @@ function place(id: number, target: number, low: boolean, zone?: number) {
     let deepest = 1
     for (let i = 0; i < shell.count; i++) if (hypot(shell.getX(i)/width,shell.getY(i)/height) < .5) deepest = min(deepest,light.getX(i))
     assert(deepest < .04,where+': the pocket is not dark')
+    // The neck lies on the sill just inside the opening. It may sink a
+    // little into a bump, but no light shows under it, and the brow is clear.
+    const eel = eels[n], size = uniforms(eel).girthScale.value, line: T.Vector3[] = uniforms(eel).joints.value
+    const k = line.findIndex(p => p.z < -.06), rest = line[k-1].clone().lerp(line[k],(line[k-1].z+.06)/(line[k-1].z-line[k].z)).applyMatrix4(rig.matrixWorld)
+    const [under,over] = [-1,1].map(up => {
+      ray.set(rest,vec(0,up,0))
+      ray.far = .6
+      return ray.intersectObject(den)[0]?.distance ?? Infinity
+    })
+    const lies = under-.068*size
+    assert(lies > -.022 && lies < .018,`${where}: ${eels[n].name} lies ${(100*lies).toFixed(1)} cm over the stone`)
+    assert(over-.093*size > .006,`${where}: the brow cuts into the ${eel.name}`)
   }
   // Open water around the fish, but reef within reach. Never mid-blue.
   const reach = [...solid,...dens]
@@ -169,7 +181,42 @@ function place(id: number, target: number, low: boolean, zone?: number) {
     const line = hypot(p.x,p.z+.49)
     assert(line > (id === 1 ? 6 : 1.9),`${where}: ${o.name} ${line.toFixed(2)} m from the line`)
     if (id === 24 || id === 45) assert(p.z > 3.45,`${where}: ${o.name} on the camera rail at ${p.z.toFixed(2)}`)
-    assert(p.y < -3 && p.y > (id === 9 ? -43 : -10.5),where+': depth')
+    // At both crests a moray and a lionfish live where a swimmer on the
+    // surface can see them, below the reach of the swell.
+    assert(p.y < (id === 24 || id === 45 ? -1.4 : -3) && p.y > (id === 9 ? -43 : -10.5),`${where}: ${o.name} at ${(-p.y).toFixed(1)} m`)
+  }
+  // Through a mask, from most of the water above and in front of them.
+  if (!photo && id !== 9) for (const name of [morays[0],lionfish]) {
+    const { p } = views.filter(v => v.o.name === name).sort((a,b) => b.p.y-a.p.y)[0], out = vec(0,0,1).transformDirection(dens[0].parent!.matrixWorld), side = vec(out.z,0,-out.x)
+    let clear = 0, near = Infinity
+    for (let i = -3; i <= 3; i++) for (let j = 0; j <= 4; j++) {
+      const eye = p.clone().addScaledVector(side,.6*i).addScaledVector(out,.6*j).setY(-.15)
+      if (blocked(eye,p,reach,.14)) continue
+      clear++
+      near = min(near,eye.distanceTo(p))
+    }
+    assert(clear >= 21,`${where}: ${name} seen from ${clear} of 35 places at the surface`)
+    assert(near < (id === 1 ? 4.2 : 2.8),`${where}: ${name} ${near.toFixed(1)} m from the nearest mask`)
+  }
+  // The photo swim ends where each of them shows well: in open water that a
+  // swimmer can hold, at arm's length, a moray half from the side.
+  if (photo) {
+    const swim = new Swim(1,{} as never), { portraits, refuges } = w.step
+    swim.refuges = refuges
+    assert.deepEqual(portraits.map(p => p.name),[lionfish,...morays])
+    for (const { name, pos, length, stand, clear } of portraits) {
+      const held = stand.clone(), far = stand.distanceTo(pos)
+      swim.keepClear(held,1.82,-.46)
+      assert(held.distanceTo(stand) < .05,`${where}: a swimmer drifts ${held.distanceTo(stand).toFixed(2)} m off the ${name}`)
+      assert(far > .55 && far < 1.35 && length/far > .24,`${where}: ${name} from ${far.toFixed(2)} m`)
+      assert(clear(stand) && !blocked(stand,pos,reach,.12),`${where}: ${name} is hidden from its portrait`)
+      if (name === lionfish) continue
+      const den = dens[morays.indexOf(name)].parent!, seen = stand.clone().applyMatrix4(den.matrixWorld.clone().invert())
+      const turn = abs(Math.atan2(seen.x-pos.clone().applyMatrix4(den.matrixWorld.clone().invert()).x,seen.z-.4*uniforms(eels[morays.indexOf(name)]).girthScale.value))
+      assert(turn > .6 && turn < 1.35,`${where}: ${name} from ${(turn*57.3).toFixed(0)}° to the side`)
+      // Nor does rock hide the back of its head.
+      assert(!blocked(stand,joints(eels[morays.indexOf(name)])[3],reach,.10),`${where}: only the snout of the ${name} shows`)
+    }
   }
   if (id === 24 || id === 45) for (const den of dens) {
     const box = new T.Box3().setFromObject(den)
@@ -257,9 +304,11 @@ for (const low of [false,true]) {
   assert(named(w,'Red Sea residents')[0].visible)
 }
 
-// Two minutes with nobody near, then a visitor at the crevice.
-for (const [id,zone] of [[24,undefined],[1,undefined],[9,1]] as const) {
-  const w = world(id,30,false,zone), eels = named(w,...morays), fish = named(w,lionfish), dt = 1/15
+// Two minutes with nobody near, then a visitor at the crevice. By night in
+// the garden as well, when both hunt.
+const active: Record<string, number[]> = {}
+for (const [id,zone,dusk] of [[24,undefined,0],[1,undefined,0],[9,1,0],[9,1,.57]] as const) {
+  const w = world(id,30,false,zone,dusk), eels = named(w,...morays), fish = named(w,lionfish), dt = 1/15
   for (const [n,eel] of eels.entries()) {
     const own = uniforms(eel), size = own.girthScale.value, inverse = eel.parent!.matrixWorld.clone().invert()
     const breaths: number[] = [], out: number[] = []
@@ -269,9 +318,12 @@ for (const [id,zone] of [[24,undefined],[1,undefined],[9,1]] as const) {
       const line = joints(eel), tip = line[0], reach = tip.clone().applyMatrix4(inverse), gape = own.gape.value
       out.push(reach.z)
       for (let j = 1; j < line.length; j++) assert(abs(line[j].distanceTo(line[j-1])/(.092*size)-1) < .09,'the neck stretches')
-      // Rests on the sill and never rises through the brow.
-      const height = { height: .13, ...(zone ? garden : residents[id]).dens[n].den }.height
-      assert(abs(reach.x) < .42*size && reach.y > -height && reach.y < .75*height+.10*size,'head outside the crevice')
+      // Rests on the sill and never rises through the brow. Where it climbs
+      // out of a den seen from above, the head goes up in front of it.
+      const { height, rise } = { height: .13, rise: 0, ...(zone ? garden : residents[id]).dens[n], ...(zone ? garden : residents[id]).dens[n].den }
+      assert(abs(reach.x) < .42*size && reach.y > -height && reach.y < .75*height+(.10+.42*rise)*size,`head outside the crevice at ${reach.toArray().map(x => x.toFixed(2)).join('/')}`)
+      if (k%30 === 0) for (let j = 1; j < line.length && line[j].clone().applyMatrix4(inverse).z > -.30*size; j++)
+        assert(!blocked(line[j],line[j-1],[eel.parent!.getObjectByName('Reef den')!]),'the neck passes through the rock')
       if (k) {
         assert(tip.distanceTo(was)/dt < .22*size+.05,`moray jumps ${(tip.distanceTo(was)/dt).toFixed(2)} m/s`)
         if (rising && gape < before && before < .28) breaths.push(k*dt)
@@ -282,12 +334,14 @@ for (const [id,zone] of [[24,undefined],[1,undefined],[9,1]] as const) {
       before = gape
     }
     assert(min(...out) > .16*size && max(...out) < .56*size,'reach')
-    assert(max(...out)-min(...out) > .14*size,'the moray never extends its neck')
+    // By night it rests further out and has less left to extend.
+    assert(max(...out)-min(...out) > (dusk ? .13 : .14)*size,'the moray never extends its neck')
+    if (zone) (active[eel.name] ??= []).push(out.reduce((a,b) => a+b)/out.length/size)
     const pace = 120/breaths.length
     assert(pace > 3.6 && pace < 5.4,`a breath every ${pace.toFixed(1)} s`)
   }
-  for (const o of fish) {
-    let speed = 0, spin = 0, was = vec(), turned = 0
+  for (const [n,o] of fish.entries()) {
+    let speed = 0, spin = 0, was = vec(), turned = 0, spread = 0
     const home = new T.Box3(), forward = vec()
     for (let k = 0; k < 1800; k++) {
       move(w,k*dt)
@@ -300,7 +354,9 @@ for (const [id,zone] of [[24,undefined],[1,undefined],[9,1]] as const) {
       was = p
       turned = yaw
       for (const u of ['beat','power','turn','flare','scull']) assert(Number.isFinite(uniforms(o)[u].value))
+      if (uniforms(o).flare.value > .90) spread++
     }
+    if (zone) (active['lionfish '+n] ??= []).push(spread/1800)
     assert(speed > .01 && speed < .14,`lionfish at ${speed.toFixed(2)} m/s`)
     assert(spin < .5,`lionfish turns ${spin.toFixed(2)} rad/s`)
     assert(home.getSize(vec()).length() < 1.1,'lionfish wanders off')
@@ -331,9 +387,11 @@ for (const [id,zone] of [[24,undefined],[1,undefined],[9,1]] as const) {
     move(w,50)
     const own = uniforms(o), rest = own.flare.value
     move(w,50,o.getWorldPosition(vec()).add(vec(0,0,-1.1)))
-    assert(own.flare.value > rest+.12,'the lionfish ignores a visitor')
+    // One that hunts by night may have its fins fully spread already.
+    assert(own.flare.value > rest+.12 || dusk > 0 && rest > .92,'the lionfish ignores a visitor')
   }
 }
+for (const [name,[day,night]] of Object.entries(active)) assert(night > (/moray/.test(name) ? day+.01 : 1.5*day),`${name} is no more active at night, ${day.toFixed(2)} and ${night.toFixed(2)}`)
 
 // The swimmer and the follow camera stay out of the rock and the fans, and
 // the tour's own animals never meet them there.

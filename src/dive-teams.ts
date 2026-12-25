@@ -178,7 +178,7 @@ const seen = new T.Frustum(), m = new T.Matrix4(), ball = new T.Sphere(), box = 
 
 export class DiveTeams {
   readonly company: Company
-  readonly scuba?: { course: Course, looks: Look[], troupe: Troupe, bones: Skeleton[], cast: ReturnType<typeof actor>[], exhaust: Exhaust }
+  readonly scuba?: { course: Course, stage: () => Course, looks: Look[], troupe: Troupe, bones: Skeleton[], cast: ReturnType<typeof actor>[], exhaust: Exhaust }
   readonly crew?: { team: LineTeam, plan: Cycle, looks: Look[], troupe: Troupe, bones: Skeleton[], cast: ReturnType<typeof actor>[] }
   readonly gear?: Troupe
   private fog = { value: 1 }
@@ -194,7 +194,7 @@ export class DiveTeams {
   // How far away anyone is drawn in the present water.
   reach = 0
 
-  constructor(private world, company: Company, who: { scuba: boolean, line: boolean }, course: Course | null, team: LineTeam | null) {
+  constructor(private world, company: Company, who: { scuba: boolean, line: boolean }, stage: (() => Course) | null, team: LineTeam | null) {
     const { sea, scene, low, dive } = world, site = dive.site.id, { visit } = company
     this.company = company
     this.swell = (x, z) => pacificSwell(dive.site, x, z, this.now)
@@ -209,9 +209,9 @@ export class DiveTeams {
       bones.fitted[bone.hair] = Number(!!look.ponytail); bones.fitted[bone.snorkel] = Number(!!look.snorkel); bones.fitted[bone.rig] = Number(!!look.camera)
       return bones
     })
-    if (who.scuba && course) {
+    if (who.scuba && stage) {
       const wear = looks(site, visit, 'scuba', 2)
-      this.scuba = { course, looks: wear, troupe: troupe(scubaDiver(low), 2, 'Scuba buddies', false), bones: fitted(wear), cast: wear.map(actor),
+      this.scuba = { course: stage(), stage, looks: wear, troupe: troupe(scubaDiver(low), 2, 'Scuba buddies', false), bones: fitted(wear), cast: wear.map(actor),
         exhaust: new Exhaust(sea, low, this.fog) }
       scene.add(this.scuba.exhaust.points)
     }
@@ -245,6 +245,12 @@ export class DiveTeams {
     const { world, scuba, crew } = this, { camera, dive, sea, player } = world
     const { c, since } = this.clock(t), { fresh } = this, passed = clamp(t - this.now, 0, .25)
     this.now = t
+    // A phone turned on its side before the dive shows another picture, so
+    // they wait for the athlete at another place.
+    if (scuba && world.w && this.company.wide !== world.w > world.h && this.company.lead == null && dive.phase === 'ready' && !dive.drift) {
+      this.company.wide = world.w > world.h
+      scuba.course = scuba.stage()
+    }
     // Pale kit and rising air carry a little farther than sand and rock.
     this.fog.value = (sea.u.fog?.value ?? .2) * (dive.site.vis < 15 ? .78 : .88)
     camera.updateMatrixWorld()
@@ -279,9 +285,12 @@ export class DiveTeams {
     if (scuba) {
       const { course, cast, bones, troupe, exhaust } = scuba, guest = dive.drift || (since > .8 && !dive.finished) ? player.root.position : null
       let rows = 0
+      // While the lens passes through the surface the air and the water are
+      // both drawn. The two far below join in once it is clear of it.
+      const under = dry ? ramp(.05, .12, lens.y) : ramp(.03, .3, -lens.y)
       cast.forEach((one, who) => {
         scubaBuddy(course, who, age, c, guest, !!scuba.looks[who].camera, one)
-        const open = veil(one.root)
+        const open = veil(one.root) * (one.root.y > -1 ? 1 : under)
         bones[who].pose(one.root, one.turn, one.pose)
         if (open > .015 || fresh) troupe.put(rows++, bones[who], scuba.looks[who], open)
       })
@@ -363,10 +372,12 @@ export class DiveTeams {
     } else { set(tackle.ring, 0, 0, 0, 0, 0, 0, 0); set(tackle.weight, 0, 0, 0, 0, 0, 0, 0) }
     if (this.marker && scuba) {
       const hand = scuba.bones[0].at[bone.hand]
-      // It lags a few metres behind, where the slack in the line lets it.
+      // It lags a few metres behind, and as far out from the competition
+      // buoy as the slack in the line lets it.
       const age = sinceTop(this.world.dive), { course } = scuba
       course.at(course.travelled((age ?? -1) - course.tour.from) - 2.6, b)
-      let x = b.x + .4 * sin(.11 * c), z = b.z + .4 * sin(.09 * c + 1)
+      const away = hypot(b.x, b.z) || 1, off = hypot(away, 5.6) / away
+      let x = b.x * off + .4 * sin(.11 * c), z = b.z * off + .4 * sin(.09 * c + 1)
       const { nudge } = this, { drift } = this.world.dive
       nudge.x *= exp(-passed / 4); nudge.z *= exp(-passed / 4)
       if (drift) {
@@ -410,12 +421,13 @@ export function diveTeams(world, previous?: DiveTeams): DiveTeams | undefined {
   // Older logs know nothing of them, so nobody's first meeting falls on
   // a quiet day.
   const earlier = previous?.company
-  dive.company ??= { visit: earlier?.visit ?? (world.state.logs?.filter(log => log.site === site && log.company).length || 0) }
-  const who = present(site, dive.company.visit, world.sea.u.dusk?.value ?? 0)
+  const company: Company = dive.company ??= { visit: earlier?.visit ?? (world.state.logs?.filter(log => log.site === site && log.company).length || 0) }
+  company.wide ??= !world.host || world.host.clientWidth > world.host.clientHeight
+  const who = present(site, company.visit, world.sea.u.dusk?.value ?? 0)
   if (!who.scuba && !who.line) return
   const bed = world.shoreFloor ?? (() => 95)
-  const plan = who.scuba ? tour(site, dive.code, dive.target, dive.company.visit, bed) : null
   const team = who.line ? lineTeam(site, bed) : null
-  if (!plan && !team) return
-  return new DiveTeams(world, dive.company, who, plan && new Course(plan), team)
+  if (!who.scuba && !team) return
+  const stage = () => new Course(tour(site, dive.code, dive.target, company.visit, bed, company.wide)!)
+  return new DiveTeams(world, company, who, who.scuba ? stage : null, team)
 }

@@ -6,6 +6,8 @@ import { casinoSurveyDepth } from './catalina-bed.ts'
 import { kelp } from './kelp.ts'
 import { lighthouseBed } from './tether.ts'
 import { canyonFans, colonyShadows, shoresColonies } from './shore-life.ts'
+import { plateCorals, type Colony } from './plate-coral.ts'
+import { rounds } from './wildlife.ts'
 import { clamp, smooth } from './engine.ts'
 const { sin, cos, abs, PI, exp } = Math
 
@@ -88,7 +90,7 @@ function formation(w) {
   )
   const instances = mats.map(() => []),
     stone = [],
-    plates = [],
+    colonies: Colony[] = [],
     grasses = [],
     fans = []
   const ob = new T.Object3D()
@@ -98,6 +100,13 @@ function formation(w) {
     ob.scale.set(sx, sy, sz)
     ob.updateMatrix()
     store.push(ob.matrix.clone())
+  }
+  // Plate corals grow on the boulder that was laid last. Each colony takes a
+  // fixed number of draws, so everything after it keeps its place.
+  const shelf = (size: number, draws: number) => {
+    let seed = 0
+    for (let i = 0; i < draws; i++) seed = (seed * 31 + Math.floor(rng() * 65536)) % 2147483647
+    colonies.push({ rock: stone.length - 1, size, seed })
   }
   const twig = (p, a, b, len, depth, shade) => {
     const tip = V(p.x + sin(a) * cos(b) * len, p.y + cos(a) * len, p.z + sin(a) * sin(b) * len)
@@ -135,21 +144,7 @@ function formation(w) {
       rng() * 0.26,
     )
     if (j % 5 === 0) {
-      for (let i = 0; i < 4; i++) {
-        const k = (0.18 + rng() * 0.4) * h
-        lay(
-          plates,
-          x + h * (rng() - 0.5),
-          y + 0.59 * h + i * 0.108,
-          z + h * (rng() - 0.5),
-          k,
-          0.037,
-          k * 0.83,
-          rng(),
-          rng() * 0.31 - 0.15,
-          rng() * 0.24,
-        )
-      }
+      shelf(h, 24)
     } else if (j % 5 === 2) {
       for (let i = 0; i < 7; i++) {
         const a = rng() * 6.28,
@@ -190,22 +185,7 @@ function formation(w) {
       for (let k = -2; k <= 2; k++)
         twig(V(x, y + h * 0.57, z), k * 0.39, theta, 0.14 + rng() * 0.14, low ? 2 : 3, shade)
     } else if (j % 3 === 1) {
-      for (let k = 0; k < 6; k++) {
-        const a = k * 2.4,
-          radius = h * (0.35 + 0.27 * rng())
-        lay(
-          plates,
-          x + h * 0.52 * cos(a),
-          y + h * 0.45 + k * 0.078,
-          z + h * 0.56 * sin(a) - side * 0.21,
-          radius,
-          0.034,
-          radius * 0.74,
-          a,
-          side * 0.27,
-          0.21 * sin(a),
-        )
-      }
+      shelf(h, 6)
     } else {
       for (let k = 0; k < 5; k++) {
         const a = k * 1.26,
@@ -264,9 +244,23 @@ function formation(w) {
   }
   rock.computeVertexNormals()
   batch(rock, hard, stone)
-  batch(new T.CylinderGeometry(1, 0.73, 1, 15), mats[2], plates)
+  // They face the water over the channel and down the slope of the bank.
+  plateCorals(w, {
+    stone: rock, rocks: stone, colonies,
+    // The small fish of the garden at Dahab live in a thicket of their own,
+    // on another ledge of the bank on Low. See garden in red-sea.ts, and
+    // qa/plate-coral.ts for the room it gets.
+    taken: [...rounds(zone), ...(zone === 1 ? [w.low ? new T.Sphere(V(0.85, -7.4, 3.25), 1.45) : new T.Sphere(V(-0.7, -7.45, 3.95), 1.3)] : [])],
+    ground: (x, z) => -bottom(x, z, zone),
+    open: (x, z) => V(
+      bottom(x + 0.7, z, zone) - bottom(x - 0.7, z, zone), 0,
+      bottom(x, z + 0.7, zone) - bottom(x, z - 0.7, zone) - 0.7 * Math.sign(z + 2.2 * sin(0.24 * x + zone)),
+    ).normalize(),
+  })
   batch(new T.CylinderGeometry(0.74, 1, 1, 12, 1, true), mats[0], fans)
-  const branch = new T.CylinderGeometry(0.56, 1, 1, 5)
+  // The next twig covers the end of the one before, and the last is a few
+  // millimetres wide. Closed ends would double their triangles.
+  const branch = new T.CylinderGeometry(0.56, 1, 1, 5, 1, true)
   instances.forEach((a, i) => batch(branch, mats[i], a))
   const blade = new T.PlaneGeometry(1, 1, 1, 5).translate(0, 0.38, 0)
   const grass = sea.mat(0x739942, 0.15, 0.06)

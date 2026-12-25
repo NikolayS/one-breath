@@ -2,7 +2,8 @@
 // place in the current above a coral and bolt into it. A pair of bluecheek
 // butterflyfish keeps to one table coral. Rusty parrotfish pass through and
 // browse, so not every dive meets them. Every position follows from the
-// time and from where the diver is, so a replay can be sought.
+// time and from where the diver is, so a replay can be sought. All three are
+// fish of the day. At dusk they go in one by one and at night they sleep.
 import * as T from 'three'
 import { group, randGen, V } from './ocean.ts'
 import { clamp, mix, smooth } from './engine.ts'
@@ -12,6 +13,12 @@ import { rockAhead, room } from './reef-rock.ts'
 
 const { sin, cos, PI, max, min, abs, atan2, floor, hypot, sqrt } = Math
 const TAU = 2*PI, up = V(0,1,0)
+// 0 by day, rather less than half at dusk and 1 after dark. A photo swim
+// never gets as dark as a dive.
+export const nightfall = (w) => {
+  const dusk = w.sea.u.dusk?.value ?? 0
+  return w.zone == null ? smooth((dusk-.35)/.45) : smooth((dusk-.24)/.28)
+}
 const hash = (x: number, y = 0) => { const s = sin(x*127.1+y*311.7+17.3)*43758.5453; return s-floor(s) }
 
 export type Home = { x: number, z?: number, depth: number, goldies: [number, number], males: number, size: number, pair?: boolean, grazers?: boolean }
@@ -22,8 +29,11 @@ export type Ground = { at: T.Vector3, out: T.Vector3, side: T.Vector3, rock: num
   // How far out the rock stands further along the reef, for fish that
   // come and go.
   beside?: (along: number, rise: number) => number }
-// An animal to look out for: where it lives, and where it is just now.
-export type Sight = { key: string, name: string, home: T.Vector3, pos: T.Vector3 }
+// An animal to look out for: where it lives, where it is just now and how
+// much of it there is to see, `spread` round it if it is a shoal. One that keeps close to the rock also has some
+// open water in front, and knows from which sides the rock hides it and how
+// far the rock is from a place near by, and where.
+export type Sight = { key: string, name: string, home: T.Vector3, pos: T.Vector3, length: number, spread?: number, front?: T.Vector3, clear?: (eye: T.Vector3) => boolean, room?: (at: T.Vector3, near?: T.Vector3) => number }
 
 type Cover = { at: T.Vector3, size: number, kind: Growth }
 type Basslet = { station: T.Vector3, hole: T.Vector3, length: number, own: number, slot: number, reach: number, roam: number, bold: number, male: boolean, home: number, phase: number }
@@ -279,38 +289,41 @@ export function reefLife(w, homes: { home: Home, ground: Ground }[]) {
       if (snug < .05) lair.copy(station)
       basslets.push({ station, hole: lair, length, own: rng(), slot: 2.3+2.2*rng(), reach, roam: clamp((wide-.07)/(reach+(male ? .30 : .11))), bold: 1.02+.62*rng(), male, home: n, phase: rng() })
     }
-    sights.push({ key: 'goldie', name: 'Sea goldies', home: top, pos: top })
+    sights.push({ key: 'goldie', name: 'Sea goldies', home: top, pos: top, length: .45, spread: .75*s })
   }
   // Males first, because the shader tells them apart by their number.
   basslets.sort((x,y) => +y.male-+x.male)
   const males = basslets.filter(o => o.male).length
   const shoal = reefFish(w,'goldie',basslets.length,males)
   reef.add(shoal)
-  const act = [goldies(basslets,shoal,planted.map(o => ({ side: o.ground.side, n: o.n })))]
+  const night = () => nightfall(w)
+  const act = [goldies(basslets,shoal,planted.map(o => ({ side: o.ground.side, n: o.n })),night)]
 
   for (const { home, ground, n, bed } of planted) {
     if (home.pair) {
       const stay = bluecheeks(ground,pairStops(ground,bed!.list,home.size),n+w.dive.site.id,.165)
       if (stay) {
-        const pair = reefFish(w,'bluecheek',2), { pos } = stay, step = stay.swim(pair)
+        const pair = reefFish(w,'bluecheek',2), { pos } = stay, step = stay.swim(pair,night)
         reef.add(pair)
         act.push(step)
-        sights.push({ key: 'bluecheek', name: 'Bluecheek butterflyfish', home: bed!.at, pos })
+        sights.push({ key: 'bluecheek', name: 'Bluecheek butterflyfish', home: bed!.at, pos, length: .22 })
       }
     }
     if (home.grazers) {
-      const troop = parrots(w,ground,bed!.at,low ? 2 : 3,n+w.dive.site.id+7*(zone+1)+3*(w.dive.target ?? 0))
+      const troop = parrots(w,ground,bed!.at,low ? 2 : 3,n+w.dive.site.id+7*(zone+1)+3*(w.dive.target ?? 0),night)
       if (troop) {
         reef.add(troop.school)
         act.push(troop.step)
-        sights.push({ key: 'parrot', name: 'Rusty parrotfish', home: bed!.at, pos: troop.pos })
+        sights.push({ key: 'parrot', name: 'Rusty parrotfish', home: bed!.at, pos: troop.pos, length: .285 })
       }
     }
   }
-  const range = w.dive.site.vis+4
+  const range = w.dive.site.vis+4, shows = sights.map(s => s.length)
   let was = -1
   const step = (t: number, diver: T.Vector3) => {
-    const slept = !reef.visible, dt = t-was
+    const slept = !reef.visible, dt = t-was, asleep = night() > .7
+    // After dark nobody is sent to look for fish that have gone in.
+    sights.forEach((s,i) => { s.length = asleep ? 0 : shows[i] })
     reef.visible = middle.distanceTo(diver) < range
     was = t
     // While the game is paused they stay as they are.
@@ -318,13 +331,13 @@ export function reefLife(w, homes: { home: Home, ground: Ground }[]) {
   }
   step(0,away.copy(middle).setY(middle.y+9))
   was = -1
-  return { step, refuges, sights, colonies }
+  return { step, refuges, sights, colonies, growth }
 }
 
 // Plankton pickers. Each holds a place in the current, facing into it, and
 // lunges for a morsel every few seconds before it falls back. A wave of
 // alarm now and then sends the whole cloud into the coral.
-function goldies(list: Basslet[], shoal: T.InstancedMesh, homes: { side: T.Vector3, n: number }[]) {
+function goldies(list: Basslet[], shoal: T.InstancedMesh, homes: { side: T.Vector3, n: number }[], night: () => number) {
   const alarm = new Float32Array(list.length), yaw = new Float32Array(list.length), bend = new Float32Array(list.length)
   const m = shoal.instanceMatrix.array as Float32Array, now = V(), later = V(), h = 1/30
   const sides = new Map(homes.map(o => [o.n,o.side]))
@@ -344,7 +357,7 @@ function goldies(list: Basslet[], shoal: T.InstancedMesh, homes: { side: T.Vecto
   }
   return (t: number, diver: T.Vector3, dt: number) => {
     // The current swings slowly and sometimes turns right round.
-    const flow = clamp(3*sin(t/61+1.1),-1,1), strength = .55+.45*abs(flow)
+    const flow = clamp(3*sin(t/61+1.1),-1,1), strength = .55+.45*abs(flow), late = night()
     for (const [i,o] of list.entries()) {
       const side = sides.get(o.home)!
       forage(o,side,t,now)
@@ -353,11 +366,13 @@ function goldies(list: Basslet[], shoal: T.InstancedMesh, homes: { side: T.Vecto
       const spell = 47+9*o.home, f = t/spell+.37+.21*o.home, since = (f-floor(f))*spell-.35*(1+o.station.dot(side)-o.hole.dot(side))-.25*o.own
       const scare = floor(f) < 1 ? 0 : (.62+.38*o.own)*smooth(since/.32)*(1-smooth((since-.8-1.6*o.own)/(2.2+2*o.phase)))
       const crowd = smooth((o.bold-a.copy(o.station).sub(diver).length())/.55)
-      const before = alarm[i], due = max(scare,crowd)-before
+      // Each has its own bedtime. Once in, it stays among the branches.
+      const asleep = smooth((late-.72*o.phase)/.28), hide = max(scare,crowd,asleep)
+      const before = alarm[i], due = hide-before
       a.copy(o.hole).sub(now)
       // Quick to hide, at twenty lengths a second and no more, and slow to
       // come out again.
-      alarm[i] = dt ? before+min(due*min(1,dt*(due > 0 ? 9 : .8)),1.4*dt/max(.05,a.length())) : max(scare,crowd)
+      alarm[i] = dt ? before+min(due*min(1,dt*(due > 0 ? 9 : .8)),1.4*dt/max(.05,a.length())) : hide
       const k = alarm[i], rate = dt ? (k-before)/dt : 0
       const v = later.sub(now).multiplyScalar((1-k)/h).addScaledVector(a,rate)
       now.addScaledVector(a,k)
@@ -366,7 +381,7 @@ function goldies(list: Basslet[], shoal: T.InstancedMesh, homes: { side: T.Vecto
       now.addScaledVector(side,.050*sway*sin(1.43*t+.89*now.z+.65*now.x))
       now.y += .012*sway*cos(1.43*t+.89*now.z+.65*now.x)
       // Heads up-current, with a little disorder and more of it in hiding.
-      const stray = (.30+.9*k)*sin(.37*t+TAU*o.own)+(o.own-.5)*(.45+1.6*k)
+      const stray = (.30+.9*k)*(1-.85*asleep)*sin(.37*t+TAU*o.own)+(o.own-.5)*(.45+1.6*k)
       const c0 = cos(stray), s0 = sin(stray), pull = .19*strength*(flow < 0 ? -1 : 1)*max(.35,abs(flow))
       ahead.set(side.x*c0-side.z*s0,.10*sin(.5*t+7*o.own),side.z*c0+side.x*s0).multiplyScalar(pull).add(v)
       const speed = ahead.length()
@@ -438,13 +453,14 @@ function bluecheeks(g: Ground, found: Stop[], seed: number, length: number) {
     }
     return far
   }
-  const swim = (pair: T.InstancedMesh) => (t: number, diver: T.Vector3, dt: number) => {
-    const m = pair.instanceMatrix.array as Float32Array
+  const swim = (pair: T.InstancedMesh, night: () => number) => (t: number, diver: T.Vector3, dt: number) => {
+    const m = pair.instanceMatrix.array as Float32Array, late = smooth((night()-.5)/.4)
     for (const who of [0,1]) {
       const far = path(t,who,now), { stop, u } = state, still = stop ? smooth(u/.10)*(1-smooth((u-.90)/.10)) : 0, rest = stop?.ahead
       path(t+h,who,later)
-      // Crowded, they slip under the table and wait there.
-      const target = .9*smooth((1.35+.15*who-a.copy(now).sub(diver).length())/.6), before = shy[who]
+      // Crowded, they slip under the table and wait there. They also spend
+      // the night in its shelter.
+      const target = max(.9*smooth((1.35+.15*who-a.copy(now).sub(diver).length())/.6),late), before = shy[who]
       shy[who] = ease(before,target,target > before ? 3.4 : .45,dt)
       a.copy(shelter).addScaledVector(g.side,who ? .15 : -.05).sub(now)
       const v = later.sub(now).multiplyScalar((1-shy[who])/h).addScaledVector(a,dt ? (shy[who]-before)/dt : 0), speed = v.length()
@@ -474,7 +490,7 @@ function bluecheeks(g: Ground, found: Stop[], seed: number, length: number) {
 
 // A male and his harem cross the reef from one patch of turf to the next.
 // They row with their pectorals and scrape the rock with a jerk of the head.
-function parrots(w, g: Ground, home: T.Vector3, count: number, seed: number) {
+function parrots(w, g: Ground, home: T.Vector3, count: number, seed: number, night: () => number) {
   const into = g.out.clone().negate(), down = into.clone().multiplyScalar(.80).addScaledVector(up,-.60).normalize(), from = V()
   const rounds: { r: Round, start: number, length: number }[] = [], here = hash(seed,5.7)
   const travels = !!g.beside
@@ -530,6 +546,8 @@ function parrots(w, g: Ground, home: T.Vector3, count: number, seed: number) {
   }
   const step = (t: number, diver: T.Vector3, dt: number) => {
     pos.set(0,99,0)
+    // After dark they lie asleep in crevices, out of sight.
+    const gone = night() > .7
     for (const [who,{ length }] of rounds.entries()) {
       // Crowded, they leave the turf and move on along the reef.
       if (!dt) rush[who] = 0
@@ -539,7 +557,7 @@ function parrots(w, g: Ground, home: T.Vector3, count: number, seed: number) {
       const pace = dt ? max(-.2*min(1,rush[who]),shy[who]*(browsing ? 5 : .7)) : 0
       rush[who] += pace*dt
       const far = path(t+rush[who],who,now), { stop, u } = state
-      if (far < 0) { setFish(m,who,now.set(0,99,0),ahead.set(1,0,0),0,length,0,0,0); continue }
+      if (far < 0 || gone) { setFish(m,who,now.set(0,99,0),ahead.set(1,0,0),0,length,0,0,0); continue }
       const still = stop ? smooth(u/.14)*(1-smooth((u-.86)/.14)) : 0, rest = stop?.ahead
       path(t+rush[who]+h,who,later)
       const v = later.sub(now).multiplyScalar((1+(stop ? 0 : pace))/h), speed = v.length()

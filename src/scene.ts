@@ -38,7 +38,7 @@ import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
 import { shoalFish } from './vedra-reef.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
-import { finsWide, type PlateTurn } from './plate-turn.ts'
+import { finsWide, tagCarry, type PlateTurn, type TagCarry } from './plate-turn.ts'
 import { chamber, reefGarden } from './architecture.ts'
 import { landmarks } from './landmarks.ts'
 import { redSeaLife } from './red-sea.ts'
@@ -78,33 +78,32 @@ const plateOffset = -0.959
 const tabHeight = plateOffset + 0.064
 const tabDepth = -0.49 + 0.227
 
-// Both meshes describe the same tab. At take-off pivot the loose end around
-// the knuckles, then let it lie flat against the wrist strap. All transforms
-// are derived from the current pose so that a backward seek is reversible.
-function carryTag(tag, body, elapsed, sled) {
-  const arm = body.arms[0]
-  const fold = smooth((elapsed - .26) / .48)
-  tag.quaternion.copy(arm.mount.quaternion)
-  tag.rotateX(0.14 + 0.016 * sin(7 * elapsed) + .18 * (1 - fold))
-  const wrist = V(0, -0.043, -0.04).applyQuaternion(arm.mount.quaternion).add(arm.mount.position)
-  if (fold < 1) {
-    const first = body.root.quaternion.clone().invert().multiply(tabTilt)
-    // Complete the handoff before the rotating wrist passes the half-turn
-    // where shortest-path interpolation would swap directions.
-    tag.quaternion.slerp(first, 1 - smooth((elapsed - .15) / .30))
-    // Keep the eyelet between the pads as the tag lifts out of its slot.
-    tag.position.copy(tabGrip).negate()
-    tag.position.y -= .003 * smooth((elapsed - .23) / .18)
-    tag.position.z *= 1 - smooth((elapsed - .23) / .16)
-    // Flex the loose tab behind the thumb as the wrist rolls over.
-    tag.position.z -= .0105 * sin(PI * smooth((elapsed - .22) / .12))
-    tag.position.applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
-    tag.position.lerp(wrist, fold)
-    // Let the free end clear the knuckles and settle under the lip of the strap.
-    const slide = sin(PI * smooth((elapsed - .32) / .17))
-    tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion),
-      -.005 * sin(2 * PI * fold) * (fold < .5 || sled ? 1 : .1) + .004 * slide * slide)
-  } else tag.position.copy(wrist)
+// Both meshes describe the same tab. In the hand it hangs from the pinch. Let go, it
+// folds back about that point, lies along the back of the hand and slides down onto
+// the cuff. All transforms are derived from the current pose so that a backward seek
+// is reversible.
+const pinchPoint = V(.012, .056, 0)
+function carryTag(tag, body, elapsed, carry: TagCarry | null) {
+  const { mount, card, end } = body.arms[0]
+  const tilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), .14 + .016 * sin(7 * elapsed))
+  // From the back of the hand to the outside of the cuff. The tab turns as it passes the
+  // wrist and keeps its distance from the bones, also in a hand rolled against the cuff.
+  const slide = carry ? carry.slide : 1
+  const lie = end.quaternion.clone().slerp(mount.quaternion, slide * slide)
+  const at = V(-.004, .094, 0).applyQuaternion(end.quaternion).add(end.position)
+    .lerp(V(0, -.043, 0).applyQuaternion(mount.quaternion).add(mount.position), slide)
+    .add(V(0, 0, -mix(.016, .04, slide)).applyQuaternion(lie))
+  const turn = lie.multiply(tilt)
+  if (carry && card) {
+    // The knuckle is still bent as the tab comes round. Left in, that angle would
+    // take the turn past half a circle, and the short way back is through the palm.
+    at.add(pinchPoint.clone().applyQuaternion(turn))
+    turn.copy(card.turn.clone().slerp(turn, carry.fold)).premultiply(card.bend)
+    at.copy(card.at.clone().lerp(at, carry.fold * carry.fold)).sub(pinchPoint.clone().applyQuaternion(turn))
+    at.add(V(0, 0, .002 * sin(PI * carry.fold)).applyQuaternion(turn))
+  }
+  tag.quaternion.copy(turn)
+  tag.position.copy(at)
 }
 const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre).applyQuaternion(aroundTube)
 const compactFrame = new T.Quaternion().setFromAxisAngle(V(-.522,0,-.853).normalize(),-.10).multiply(restingFrame)
@@ -1157,6 +1156,7 @@ export class DiveScene {
       const elbow = mix(.55, -1.1, smooth((atTurn - .68) / .27))
       pose.pivotPole = V(.73, -.285, .25).lerp(V(.74 - swing, elbow, -.88).applyQuaternion(inverse), smooth(atTurn / .24))
     }
+    pose.tagCarry = up && d.tag ? tagCarry(d.code, atTurn) : null
     if (!pool && pose.reach > 0) {
       // Approach with the fingers just above the orange tab. Stay registered
       // to it during a wait at the plate, including the idle torso motion.
@@ -1165,8 +1165,9 @@ export class DiveScene {
       // The hand then leaves this target as the shoulder rolls through.
       if (pose.pivotPalm && d.e.style === 'pull') contact.y += .22 * smooth((atTurn - .08) / .46)
       else if (up && d.tag && d.code === 'CNF') contact.y += .09 * smooth((atTurn - .145) / .145)
+      // With fins the shoulders swing at once. Draw the tab out of its slot first.
+      else if (up && d.tag && d.finnedDepth && !d.sled) contact.y += .045 * smooth((atTurn - .01) / .15)
       contact.add(tabGrip.clone().applyQuaternion(tabTilt))
-      pose.tabAt = up && d.tag ? atTurn : 0
       pose.tab = root.worldToLocal(contact)
       if (!d.sled && !pose.brace) {
         // The line passes through the curled fingers. Register a station
@@ -1319,7 +1320,7 @@ export class DiveScene {
       }
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
-      if (d.tag) carryTag(this.returnTag, body, atTurn, d.sled)
+      if (d.tag) carryTag(this.returnTag, body, atTurn, pose.tagCarry)
       this.plate.visible = depth > d.target - 13
       for (const l of this.labels) {
         l.visible = abs(depth + l.position.y) < 6
@@ -1467,8 +1468,13 @@ export class DiveScene {
         if (round && s.suit) meetEyes(s, body.head.localToWorld(V(0, .096, .155)), t, round, .7 * answering)
       }
     }
-    if (ownEyes) this.officials?.update(d, t, root, body.head.localToWorld(V(0, .096, .155)), water, sinceTurn, pose)
-    else this.officials?.hide()
+    if (ownEyes && this.officials) {
+      const { team } = this.officials, known = team.length
+      this.officials.update(d, t, root, body.head.localToWorld(V(0, .096, .155)), water, sinceTurn, pose)
+      // They join at the first look. Ask for their shaders then, and not when
+      // a judge first comes into view in the last metres of the ascent.
+      for (const one of team.slice(known)) this.renderer.compile(one.root, this.camera, this.scene)
+    } else this.officials?.hide()
     const portrait = this.w < this.h,
       aspect = this.w / this.h
     const target = root.position.clone()
@@ -1625,10 +1631,11 @@ export class DiveScene {
         cam.fov = fov
         cam.updateProjectionMatrix()
       }
+      const half = Math.atan(Math.tan(fov * PI / 360) * aspect)
       if (!pool && up && air > 0) {
         // Lift straight from the resting view to the horizon.
         const swim = cam.quaternion.clone()
-        const yaw = regard(d, root, cam.position, pose, narrow, rising, answerer(d, root.position, sinceTurn, this.safety))
+        const yaw = regard(d, root, cam.position, pose, narrow, rising, half, answerer(d, root.position, sinceTurn, this.safety), official(d) ? undefined : this.safety)
         const follow = .20*peel*(1-smooth((pose.remove-.95)/.21))
         aimPitch(cam, yaw, -.11 - .05*narrow + follow + .045*(1-narrow)*sign - .35*(pose.finish?.nod || 0))
         cam.quaternion.slerp(swim, 1 - air)
@@ -1637,7 +1644,7 @@ export class DiveScene {
         // During the pike the neck counter-rotates against the folding
         // torso. Start tracking the descending line before immersion.
         const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
-        const yaw = pool ? (d.drift ? wallHeading : regard(d, root, cam.position, pose, narrow, rising, answerer(d, root.position, sinceTurn)))
+        const yaw = pool ? (d.drift ? wallHeading : regard(d, root, cam.position, pose, narrow, rising, half, answerer(d, root.position, sinceTurn), official(d) ? undefined : this.officials?.lead))
           : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
         const pitch = pool ? -.08 - .25 * sin(PI * air) + .36 * peel + .045 * (1-narrow) * sign : -0.108 - 1.796 * entry
         aimPitch(cam, mix(yaw,0,rest + prone), pitch + rest*1.37 - 1.1*prone)
@@ -1904,16 +1911,19 @@ export class DiveScene {
       }
       if (this.shoreFloor) camAt.y = Math.max(camAt.y, 0.57 - this.shoreFloor(camAt.x, camAt.z))
       this.clearReef?.(camAt, target)
-      const boom = camAt.distanceTo(target)
-      if (giveWay(camAt, target)) {
-        // Hold the size of the athlete while the boom changes length.
-        cam.fov = 360 / PI * Math.atan(Math.tan(cam.fov * PI / 360) * boom / camAt.distanceTo(target))
-        cam.updateProjectionMatrix()
-      }
       cam.position.copy(camAt)
       cam.lookAt(target)
+      if (shot > 0 && !this.followFin) this.surfaceCamera(water, t, target, rest, deckAngle, prone)
+      // Make room for the animals last. The way to and from the surface
+      // would otherwise lead the lens back to them.
+      const boom = cam.position.distanceTo(target)
+      if (giveWay(cam.position, target)) {
+        // Hold the size of the athlete while the boom changes length.
+        cam.fov = 360 / PI * Math.atan(Math.tan(cam.fov * PI / 360) * boom / cam.position.distanceTo(target))
+        cam.updateProjectionMatrix()
+        cam.lookAt(target)
+      }
     }
-    if (shot > 0 && !this.followFin && !first && !airing && !deck) this.surfaceCamera(water, t, target, rest, deckAngle, prone)
     if (d.drift) driftCamera(this, prone)
     if (this.drone) runPod(this.drone, path, cam, airing)
     const framing = this.framing
@@ -1947,10 +1957,8 @@ export class DiveScene {
     }
     if (priming) this.animalPass?.(t, depth)
     this.residents?.(t, root.position)
-    if (this.reefFlat) {
-      this.reefFlat.top.visible = !!d.drift
-      this.sea.u.reefTop.value = d.drift ? d.drift.away : 0
-    }
+    if (this.reefFlat) this.reefFlat.top.visible = !!d.drift
+    if (this.reefFlat || this.arch) this.sea.u.reefTop.value = d.drift ? d.drift.away : 0
     this.teams?.update(t)
     this.shadows?.[3].copy(root.position)
     // Start the particle pass as the head tips, before the lens reaches
@@ -2144,8 +2152,10 @@ export class DiveScene {
     const monoEntry = entry && d.e.style === 'mono' && this.state.view === 0
     if (entry) {
       const fold = smooth((d.t - 0.21) / 0.52) * (1 - smooth((d.t - 0.91) / 0.74)) * entry
-      cam.position.x += 0.83 * fold
-      cam.position.z += 0.52 * fold
+      // Step back from the swimmer at every angle of the orbit.
+      const c = cos(this.yaw), s = sin(this.yaw)
+      cam.position.x += (0.83 * c + 0.52 * s) * fold
+      cam.position.z += (0.52 * c - 0.83 * s) * fold
       cam.position.y -= (monoEntry ? .33 : .23) * fold
       aim.y -= 0.245 * fold
     }
@@ -2210,8 +2220,8 @@ export class DiveScene {
         const scale = 1 + slide * extra / boom
         cam.position.x = aim.x + scale * x
         cam.position.z = aim.z + scale * z
-        const dip = smooth((d.t - .55) / .62) * (1 - smooth((d.t - 1.36) / .99))
-        cam.position.y -= behind * 1.76 * dip
+        const dip = smooth((d.t - .48) / .5) * (1 - smooth((d.t - 1.36) / .99))
+        cam.position.y -= behind * 2.1 * dip
       }
     }
     cam.updateProjectionMatrix()

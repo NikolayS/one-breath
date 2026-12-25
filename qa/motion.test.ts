@@ -43,5 +43,6 @@ suite([
   'facemask',
   'restart --strict',
   'orbit',
+  'even-clock',
   'transitions',
 ])

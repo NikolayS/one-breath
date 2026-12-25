@@ -21,6 +21,9 @@ export type Den = {
   // How much further uneven shoulders run out to either side. A head that
   // is seen from above would otherwise be round.
   shoulders?: number
+  // How much daylight reaches the stone. Where bleached rock throws it about
+  // the opening has to be darker still, or nobody would notice it.
+  light?: number
 }
 
 function noise3(seed: number) {
@@ -73,15 +76,21 @@ function outcrop(o: Den, low: boolean) {
     const broad = 1+(o.shoulders ?? 0)*smooth(2.2*half,1.5,abs(theta))*(1+.9*rough(theta*1.3,5.1,.7))
     const wander = .20*o.height*rough(theta*3.1,1.7,4.2)+o.climb*smooth(.4*half,2.4*half,theta)*theta*o.radius
     const pocket = smooth(0,.10,open)*open**.6
-    const brow = o.height*open*(1+.16*rough(theta*5.3,8.1,2.2))+wander, sill = -o.height*open*(1+.16*rough(theta*4.7,3.3,6.4))+wander
+    // Broken stone, not lips: neither edge runs smooth for more than a hand.
+    const brow = o.height*open*(1+.16*rough(theta*5.3,8.1,2.2)+.26*rough(theta*9.7,2.9,8.8))+wander
+    const sill = -o.height*open*(1+.16*rough(theta*4.7,3.3,6.4)+.17*rough(theta*8.3,6.2,1.9))+wander
+    const jut = .050*rough(theta*6.7,9.4,1.3)+.030*rough(theta*12.1,4.4,7.7), shelf = .060*rough(theta*5.9,1.2,3.6)+.035*rough(theta*11.3,7.1,5.2)
     // Away from the opening the same rows spread over unbroken rock.
     const closed = (v: number) => mix(o.above*.15,-o.below*.09,(v-.37)/.35)
-    const row = (v: number, r: number, y: number, a: number) => [v,mix(1.07,r,pocket),mix(closed(v),y,pocket**.7),mix(.98,a,pocket)]
+    // The shade reaches further into the corners than the opening does.
+    const row = (v: number, r: number, y: number, a: number) => [v,mix(1.07,r,pocket),mix(closed(v),y,pocket**.7),mix(.98,a,pocket**.45)]
     const lipped = [
-      [.31,1.00,o.above*.36,1.],row(.37,1.05,brow+.115,.99),row(.40,1.062,brow+.070,.93),row(.42,1.055,brow+.034,.80),row(.44,1.030,brow+.010,.62),
-      row(.46,.990,brow,.44),row(.50,1.07-deep*.42,brow*.86,.15),row(.53,1.07-deep*.80,brow*.55,.040),row(.56,1.07-deep,.02,.018),
-      row(.59,1.07-deep*.82,sill*.62,.045),row(.63,1.07-deep*.36,sill*.93,.24),row(.655,1.010,sill,.52),row(.675,1.055,sill-.012,.80),
-      row(.70,1.080,sill-.045,.98),row(.72,1.090,sill-.095,1.),[.78,1.10,-o.below*.26,.97],
+      // The brow is a ledge with a sharp edge and a flat underside. The sill
+      // runs out like a step before the rock falls away.
+      [.31,1.00,o.above*.36,1.],row(.37,1.055+jut,brow+.118,1.),row(.40,1.092+jut,brow+.062,.97),row(.42,1.100+jut,brow+.022,.84),row(.44,1.068+jut,brow+.002,.50),
+      row(.46,.995+.5*jut,brow,.36),row(.50,1.07-deep*.42,brow*.86,.15),row(.53,1.07-deep*.80,brow*.55,.040),row(.56,1.07-deep,.02,.018),
+      row(.59,1.07-deep*.82,sill*.62,.045),row(.63,1.07-deep*.36,sill*.95,.25),row(.655,1.030,sill,.56),row(.675,1.098+shelf,sill-.014,.88),
+      row(.70,1.128+shelf,sill-.050,1.),row(.72,1.118+shelf,sill-.105,.96),[.78,1.10,-o.below*.26,.94],
     ]
     for (let j = 0; j <= rows; j++) {
       const v = levels[j]
@@ -105,7 +114,7 @@ function outcrop(o: Den, low: boolean) {
       position.push(sin(theta)*out*o.radius*broad,y+.05*rough(x*2.7,y*2.7+5,z*2.7)*(1-inside),cos(theta)*out*o.radius)
       // Creases and hollows hold less light. The brow shades the sill.
       const crease = (1-.42*(1-smooth(0,.20,head)))*(1-.26*(1-smooth(0,.24,knob)))
-      light.push(T.MathUtils.clamp(a*mix(crease*(1+.55*lump),1,inside),max(.012,.44*(1-smooth(0,.4,inside))),1.15))
+      light.push((o.light ? o.light*(1-.74*inside) : 1)*T.MathUtils.clamp(a*mix(crease*(1+.55*lump),1,inside),max(.012,.44*(1-smooth(0,.4,inside))),1.15))
       if (i && j) {
         const k = i*(rows+1)+j
         index.push(k-rows-2,k-rows-1,k-1, k-1,k-rows-1,k)
@@ -120,6 +129,42 @@ function outcrop(o: Den, low: boolean) {
   g.setIndex(index)
   g.computeVertexNormals()
   return g
+}
+
+// The stone a tenant lies on, `lean` metres from the middle: its height just
+// inside the lip of the sill, and a function that takes the daylight off the
+// rock under a body. `spine` holds points along that body, `reach` is how
+// thick it is.
+export function underneath(rock: T.Mesh, o: Den, lean = 0) {
+  const { position: p, lightAccess: light } = rock.geometry.attributes as Record<string, T.BufferAttribute>
+  const open = Float32Array.from(light.array), near: number[] = []
+  let height = -o.height
+  for (let i = 0, found = -Infinity; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    if (y > .6*o.height || y < -.55*o.below || abs(x) > 2.1*o.width || z < -.7*o.depth || z > .62) continue
+    near.push(i)
+    if (y < -.3*o.height && y > -2.4*o.height && abs(x-lean) < .24*o.width && abs(z+.05) < .13) height = found = max(found,y)
+  }
+  light.setUsage(T.DynamicDrawUsage)
+  // The key light of the reef, seen from the den.
+  const sun = new T.Vector3(-.47,1,-.26).transformDirection(rock.matrixWorld.clone().invert())
+  return { height, shade(spine: T.Vector3[], count: number, reach: number) {
+    for (const i of near) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+      let clear = 1
+      for (let j = 0; j < 2*count-1; j++) {
+        // Joints, and the points half way between them.
+        const a = spine[j>>1], b = spine[j+1>>1], dx = (a.x+b.x)/2-x, dy = (a.y+b.y)/2-y, dz = (a.z+b.z)/2-z
+        const up = dx*sun.x+dy*sun.y+dz*sun.z
+        if (up < 0) continue
+        const beside = sqrt(max(0,dx*dx+dy*dy+dz*dz-up*up)), blur = .30*reach+.42*up
+        // Tight and dark where the body touches, wide and faint further down.
+        clear = min(clear,1-(.80-.62*smooth(0,5.5*reach,up-reach))*(1-smooth(reach-blur,reach+blur,beside)))
+      }
+      light.array[i] = open[i]*clear
+    }
+    light.needsUpdate = true
+  } }
 }
 
 // Rock in the same material as the reef around it.

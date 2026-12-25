@@ -23,13 +23,23 @@ export class SwimInput {
     enabled: () => boolean, press: () => void, release?: () => void, steer?: (dx: number) => void
   }) {
     let origin = 0
-    button.oncontextmenu = (e) => e.preventDefault()
-    button.onpointerdown = (e) => {
-      if (e.button !== 0 || this.pointer !== null || !enabled()) return
-      e.preventDefault()
+    let next: PointerEvent | null = null
+    const hold = (e: PointerEvent) => {
       button.setPointerCapture(e.pointerId)
       this.pointer = e.pointerId
       origin = e.clientX
+      next = null
+    }
+    button.oncontextmenu = (e) => e.preventDefault()
+    button.onpointerdown = (e) => {
+      if (e.button !== 0 || !enabled()) return
+      e.preventDefault()
+      // The other thumb can land here before the first one lifts.
+      if (this.pointer !== null) {
+        next = e
+        return
+      }
+      hold(e)
       press()
     }
     if (steer)
@@ -40,30 +50,106 @@ export class SwimInput {
       button.onpointerup =
       button.onpointercancel =
         (e) => {
+          if (e.pointerId === next?.pointerId) next = null
           if (e.pointerId !== this.pointer) return
+          if (next) {
+            try {
+              hold(next)
+              return steer?.(0)
+            } catch {
+              // That finger has left as well, and nobody said so.
+              next = null
+            }
+          }
           this.pointer = null
           release?.()
         }
   }
 }
 
-// Browsers send no click for a second finger while the first is down, so a
-// thumb on Kick used to block Equalize, Charge and Turn. Act as the second
-// finger lifts. The returned test spots a click that arrives after all.
-export function secondFinger(page: EventTarget & Pick<Document, 'elementFromPoint'>, act: (name: string) => void) {
-  const button = (node: EventTarget | null) => (node as Element)?.closest?.<HTMLButtonElement>('[data-do]')
-  let last: HTMLButtonElement, at = -Infinity
-  page.addEventListener('pointerup', event => {
-    const e = event as PointerEvent
-    if (e.pointerType !== 'touch' || e.isPrimary) return
-    const b = button(e.target)
-    if (!b || b.disabled || button(page.elementFromPoint(e.clientX, e.clientY)) !== b) return
-    last = b
-    at = e.timeStamp
-    act(b.dataset.do)
-  })
-  return (e: Pick<Event, 'target' | 'timeStamp'>) => button(e.target) === last && e.timeStamp - at < 400
+interface Tap {
+  down: PointerEvent
+  button: HTMLButtonElement | null
+  shared: boolean
+  settled: boolean
+  at: number
 }
+
+// A browser sends click only for a finger that is alone on the glass. With a
+// thumb on Kick, every other button would be dead. Timed controls answer as
+// the finger lands, any other button as it lifts, and never twice. A mouse,
+// the keyboard and a screen reader still send their own click.
+export function bindTaps(timed: string, signals: string, page: Document = document, early = (signal: string) => false) {
+  // Every finger on the glass, wherever it landed.
+  const taps = new Map<number, Tap>()
+  let last: Tap | null = null
+  const on = <K extends 'pointerdown' | 'pointerup' | 'pointercancel' | 'click'>(type: K, run: (e: DocumentEventMap[K]) => void) =>
+    page.addEventListener(type, run, true)
+  const buttonAt = (target: EventTarget | null) => (target as Element)?.closest?.<HTMLButtonElement>('button') ?? null
+  // The surface menu can be drawn again under a finger.
+  const same = (a: HTMLButtonElement, b: HTMLButtonElement | null) =>
+    a === b || (!!a.dataset.do && a.dataset.do === b?.dataset.do)
+  // Leave the edge out. A browser may aim a tap that just misses a button.
+  const covers = (button: HTMLButtonElement, { clientX: x, clientY: y }: PointerEvent) => {
+    const { left, right, top, bottom } = button.getBoundingClientRect()
+    return x > left + 6 && x < right - 6 && y > top + 6 && y < bottom - 6
+  }
+  const stray = (button: HTMLButtonElement | null) => !!button?.matches(signals) && early(button.dataset.do)
+
+  on('pointerdown', (e) => {
+    last = null
+    const button = buttonAt(e.target)
+    // What counts is when a press lands, however long it is held.
+    const dropped = stray(button)
+    if (e.pointerType === 'mouse' && !dropped) return
+    for (const tap of taps.values()) tap.shared = true
+    const now = !!button?.matches(timed)
+    last = { down: e, button, shared: taps.size > 0, settled: now || dropped || !!button?.disabled, at: performance.now() }
+    taps.set(e.pointerId, last)
+    if (now && !button.disabled) button.click()
+  })
+  on('pointerup', (e) => {
+    const tap = taps.get(e.pointerId)
+    taps.delete(e.pointerId)
+    if (!tap) return
+    tap.at = performance.now()
+    const { down, button } = tap
+    // Kick and Swim have already claimed their own press.
+    if (!button || tap.settled || !tap.shared || down.defaultPrevented) return
+    const under = buttonAt(page.elementFromPoint(e.clientX, e.clientY))
+    // Lifting elsewhere is a change of mind, or half of a pinch.
+    if (!same(button, under) || under.disabled || Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > 24) return
+    tap.settled = true
+    under.click()
+  })
+  on('pointercancel', (e) => {
+    const tap = taps.get(e.pointerId)
+    taps.delete(e.pointerId)
+    // WebKit sends this to whatever is under a still thumb by now. Kick has
+    // to hear it as well, or the stroke never ends.
+    tap?.button?.onpointercancel?.(e)
+  })
+  // The click after a lone tap goes to whatever is under the finger by then.
+  // Drop it if the press has been answered or began on another button. A turn
+  // or a signal can cost the dive, so those must have been there to be pressed.
+  on('click', (e) => {
+    const tap = last
+    if (!tap || !e.isTrusted || !e.detail || performance.now() - tap.at > 1000) return
+    last = null
+    const button = buttonAt(e.target)
+    const known = tap.button ? !tap.button.isConnected || same(tap.button, button) :
+      !button?.matches(timed + ', ' + signals) || !covers(button, tap.down)
+    if (known && !tap.settled && !stray(button)) return
+    e.preventDefault()
+    e.stopPropagation()
+  })
+}
+
+// The signals appear where Kick was, and one out of order is a red card. A
+// press that lands before the player can have read them was another stroke.
+// The signal that is due never waits, nor do the number keys or the clock.
+export const strayStroke = (dive: { phase: string, protocol: number, surfaceTime: number } | null, signal: string) =>
+  dive?.phase === 'protocol' && dive.surfaceTime < .7 && signal !== 'signal.' + dive.protocol
 
 // A sheet can open under a thumb that was already resting on the water. The
 // lift counts as a click on whatever is there now. Only accept a press that

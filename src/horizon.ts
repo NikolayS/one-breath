@@ -1190,7 +1190,12 @@ void main(){
  // Thin crests and faces turned to the light let the green through.
  float thin=clamp(.42+6.5*wave.x*(1.-lost)+1.1*dot(slope,ray.xz),0.,1.);
  sea=mix(sea,sunlit,thin*.62);
- sea*=mix(vec3(1.),vec3(.66,.60,.66),lowSun());
+ // Light spreads sideways in the water, so its colour follows the broad waves.
+ // The ripples on them only blur the cosine to the low sun.
+ vec2 leaning=wave.yz*(1.-.74*lost)+normalize(ray.xz)*lean;
+ float upright=keyLight.y-dot(leaning,keyLight.xz);
+ float facingSun=.5*(upright+sqrt(upright*upright+.64*(rough+.006)))*(1.-forecast.x);
+ sea=mix(sea,lateWater(sea,facingSun),lowSun());
  sea=mix(sea,vec3(.032,.074,.106)+.12*sea,nightfall());
  sea*=1.-.25*forecast.x;
  float throughWater=water*mix(1.29,2.63,smoothstep(.0,1.,-ray.y));
@@ -1704,7 +1709,7 @@ export class Horizon {
       dome.uniforms.bankStone = world.bank.material.uniforms.stone
     }
     if (id === 31 && world.sea.back.material)
-      this.shelf = new ShelfLight(world, this.texture.forecast)
+      this.shelf = new ShelfLight(world, this.texture.forecast, this.texture.north)
     if (world.canopyShade && world.sea.back.material)
       this.shelf = new ForestLight(world, world.canopyShade)
     for (const material of world.sea.rimMaterials) {

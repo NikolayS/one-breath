@@ -83,7 +83,7 @@ function shores(depth: number, hour = 0, time = 3) {
   camera.position.y = -depth
   sea.evening = sea.u.dusk.value = hour
   sea.update(time, depth, camera)
-  return (direction: number[]) => shelf({ ...sea.u, forecast: { value: 0 }, eye: { value: camera.position } }, { forecast: [0, 0], gl_FragCoord: [0, 0, 0, 1], direction }).pixel().slice(0, 3) as number[]
+  return (direction: number[]) => shelf({ ...sea.u, forecast: { value: 0 }, north: { value: 0 }, eye: { value: camera.position } }, { forecast: [0, 0], gl_FragCoord: [0, 0, 0, 1], direction }).pixel().slice(0, 3) as number[]
 }
 const around = (pitch: number, view: (rd: number[]) => number[], turns = 12) => mean(Array.from({ length: turns }, (_, i) => {
   const a = pitch * Math.PI / 180, b = 2 * Math.PI * i / turns

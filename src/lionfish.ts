@@ -18,7 +18,7 @@ const trunk = [
   [-.458, .056,-.058,.021,.96],[-.512, .059,-.060,.012,.90],
 ]
 const EYE = { x: .392, y: .073, r: .039 }
-const SPINES = 13, RAYS = 14
+const SPINES = 13, RAYS = 14, PLEAT = .42
 
 function station(u: number) {
   const last = trunk.length-1, f = u*last, i = min(last-1, Math.floor(f)), k = f-i
@@ -106,13 +106,14 @@ class Weave {
 
 type Ray = { at: (s: number) => T.Vector3, reach: (s: number) => number, length: number, i: number }
 // A fan of rays joined by skin. Neighbours share an edge while their webs
-// meet. Past that each ray carries its own narrow feather to a free tip.
-function fan(out: Weave, kind: number, rays: Ray[], rows: number, base: number[] | null = null) {
+// meet. Past that each ray carries its own narrow feather to a free tip,
+// where most of its rows are needed. `crowd` draws them out there.
+function fan(out: Weave, kind: number, rays: Ray[], rows: number, crowd = 0) {
   for (const [n, ray] of rays.entries()) {
     const root = ray.at(0)
     let above = 0
     for (let k = 0; k <= rows; k++) {
-      const s = (k/rows)**.92, p = ray.at(s)
+      const s = crowd ? 1-(1-k/rows)**crowd : (k/rows)**.92, p = ray.at(s)
       const along = ray.at(min(1,s+.02)).sub(ray.at(max(0,s-.02))).normalize()
       for (const side of [-1,0,1]) {
         const near = rays[n+side], far = rays[n-side], limit = ray.reach(s)
@@ -126,9 +127,9 @@ function fan(out: Weave, kind: number, rays: Ray[], rows: number, base: number[]
         if (side) q.addScaledVector(d,(1-free)*width/gap).addScaledVector(across,free*width)
         const normal = along.clone().cross(across).multiplyScalar(side < 0 ? -1 : 1).normalize()
         // Each ray is the ridge of a shallow pleat.
-        if (side) normal.addScaledVector(across,.42).normalize()
+        if (side) normal.addScaledVector(across,PLEAT).normalize()
         const at = near && side ? ray.i+(near.i-ray.i)*.5*min(1,width/gap) : ray.i
-        const pivot = base ?? (near && side ? near.at(0).add(root).multiplyScalar(.5).toArray() : root.toArray())
+        const pivot = near && side ? near.at(0).add(root).multiplyScalar(.5).toArray() : root.toArray()
         const id = out.add(q.toArray(), normal.toArray(), [kind,at,s,side], pivot, [side ? width : max(1e-4,min(limit,gap)),free,ray.length])
         if (k && side > -1) out.index.push(above+side,above+side+1,id-1, id-1,above+side+1,id)
       }
@@ -155,7 +156,7 @@ function solid(low: boolean) {
     // A domed eye in a raised socket, turned a little forward and up.
     const axis = V(.24,.17,side).normalize(), u = V(1,0,0).addScaledVector(axis,-axis.x).normalize(), w = axis.clone().cross(u)
     const c = V(EYE.x,EYE.y,side*(flank(EYE.x,EYE.y)-.021)).addScaledVector(axis,-.004)
-    const rings = low ? 4 : 7, around = low ? 10 : 18
+    const rings = low ? 4 : 5, around = low ? 10 : 15
     for (let j = 0; j <= rings; j++) for (let i = 0; i < around; i++) {
       const o = 1.62*j/rings, a = 2*PI*i/around
       const n = u.clone().multiplyScalar(sin(o)*cos(a)).addScaledVector(w,sin(o)*sin(a)).addScaledVector(axis,cos(o))
@@ -221,9 +222,11 @@ function webs(low: boolean) {
       const length = reach*(1+.13*v[3])
       // Every ray has its own set, and a tip that trails.
       return { i: t, length, at: curve(root,direction,length,V(-.12+.07*v[1],-.03-.05*t+.09*v[0],side*(.01-.05*t+.08*v[2]))),
-        reach: s => .0032+(.070-.0455*smooth(.24,.60,s))*(1-.62*smooth(.70,1,s))*(1-smooth(.90,1.04,s)) }
+        // Broad skin near the body, then a loose feather that narrows to a
+        // soft point. No two are equally wide.
+        reach: s => (.070-(.0445+.008*v[1])*smooth(.22,.58,s))*max(0,1-max(0,s-.52)/.48)**.52*(1+.10*sin(6*s+5.3*j)*smooth(.35,.6,s))+.0004 }
     })
-    fan(out,1,rays,low ? 6 : 11)
+    fan(out,1,rays,low ? 6 : 13,1.4)
   }
   const pelvic = (side: number) => {
     const rays: Ray[] = [.24,.315,.345,.335,.295,.235].map((length,j) => {
@@ -359,6 +362,7 @@ vec3 spin(vec3 p,vec3 k,float a){
   float c=cos(a),s=sin(a);
   return p*c+cross(k,p)*s+k*dot(k,p)*(1.-c);
 }
+float lot(float n){return fract(sin(n*12.9898+4.1)*4375.85);}
 void main(){
   L=position;F=fin;R=rim;
   vec3 p=position,n=normal,arm=p-root;
@@ -366,11 +370,21 @@ void main(){
   if(kind==1.){
     // The fans scull in turn. Each ray follows its root, the tips last,
     // and closes towards the middle of the fan when the fish swims off.
-    float own=fract(sin(i*91.7)*437.);
+    // Every ray has a beat of its own. The skin between two rays takes a
+    // share of each, or its edges would part from the ray that carries it.
+    float n0=floor(i*${(RAYS-1).toFixed(1)}),own=mix(lot(n0),lot(n0+1.),i*${(RAYS-1).toFixed(1)}-n0);
     float wave=scull-(1.7+.7*own)*s-1.5*i+.7*side+.5*own;
     float sweep=-.95*fold*(.55+.45*s)+(.035+.09*s+(.09+.10*own)*s*s)*sin(wave)+.06*s*s*sin(2.*wave+1.+4.*own);
     float shut=1.55*fold*(.45-i)+(.035+.05*own)*s*cos(wave+2.*i+3.*own);
     vec3 plane=vec3(.77,0.,.64*side);
+    // The free ends trail like ribbons. A ripple runs out along each one,
+    // and its thin edges cup against the stroke.
+    float loose=smoothstep(.34,.95,s),run=1.9*scull-6.2*s+11.*own;
+    vec3 ahead=normalize(arm+vec3(1e-5));
+    // Without the tilt of the pleat, or a ripple would spread the tips.
+    vec3 level=normalize(n+${PLEAT.toFixed(2)}*fin.w*cross(ahead,n));
+    arm+=level*loose*(rim.z*.024*sin(run)+abs(fin.w)*rim.x*.30*sin(wave-.8));
+    n=normalize(n+ahead*loose*.12*cos(run)+cross(ahead,n)*fin.w*loose*.20*sin(wave-.8));
     arm=spin(spin(arm,plane,side*shut),vec3(0.,1.,0.),side*sweep);
     n=spin(spin(n,plane,side*shut),vec3(0.,1.,0.),side*sweep);
   }else if(kind==2.){
@@ -548,7 +562,7 @@ void main(){
   float rim=pow(1.-clamp(dot(n,v),0.,1.),3.5);
   c+=vec3(.56,.72,.74)*cavity*(gloss*pow(max(0.,dot(mirror,normalize(vec3(-.47,1.,-.26)))),shine)+.075*rim*(.4+.6*max(0.,n.y)));
   if(F.x>6.5)c+=vec3(.40,.60,.68)*.30*smoothstep(.25,.95,mirror.y);
-  gl_FragColor=vec4(submerged(c),1.);
+  gl_FragColor=vec4(caught(c,vec3(.42,.42,.44)),1.);
 }`
 
 const webShader = shared + `
@@ -557,34 +571,44 @@ void main(){
   if(dot(n,v)<0.)n=-n;
   float kind=F.x,s=F.z,r=F.w,across=abs(r)*R.x,along=s*R.z,free=R.y;
   float px=fwidth(across)+1e-5;
-  float grain=noise(vec2(along*160.,F.y*90.+r*9.))-.5;
-  float bone=mix(.0040,.0017,s);
+  float grain=noise(vec2(along*48.,F.y*170.+r*7.))-.5;
+  float bone=mix(.0036,.0012,s);
   vec3 skin;
-  float a,web=1.;
+  float a,web=1.,glass=0.;
   if(kind<1.5){
-    // Every ray carries dark bands. They widen into blotches on the web,
-    // which grows clearer and paler towards the free tips.
-    float id=floor(F.y*${(RAYS-1).toFixed(1)}+.5),shift=hash(vec2(id,4.));
-    float loose=smoothstep(.12,.55,s),weave=F.y*${(RAYS-1).toFixed(1)};
-    float bands=along/.072+.62*(shift-.5)*loose-.30*r*r*loose+.42*(noise(vec2(along*30.,weave*2.3))-.5)+.20*(noise(vec2(along*95.,weave*7.))-.5);
-    float cycle=abs(fract(bands)-.5);
-    float soft=.085+.55*fwidth(bands);
-    float dark=smoothstep(-soft,soft,cycle-.235+.09*(noise(vec2(weave*1.7,floor(bands+.5)*3.1))-.5));
+    // Dark bands cross every ray. On the skin beside it they round off into
+    // blotches, further apart and paler towards the free tips. Between them
+    // the skin is clear.
+    float id=floor(F.y*${(RAYS-1).toFixed(1)}+.5),shift=hash(vec2(id,4.)),weave=F.y*${(RAYS-1).toFixed(1)};
+    float loose=smoothstep(.12,.55,s),drift=noise(vec2(along*21.,weave*1.9+7.))-.5;
+    float bands=along/.074+.70*(shift-.5)*loose+.46*drift+.10*(noise(vec2(along*70.,weave*4.))-.5);
+    float n0=floor(bands),size=hash(vec2(id,n0+9.)),off=abs(fract(bands)-.5);
+    // Half the length of this blotch, less towards the edge of the web.
+    float side_=r+.42*(hash(vec2(id,n0+2.))-.5)*loose;
+    float spread=(.282+.12*(size-.5)-.06*s)*sqrt(max(0.,1.-.72*loose*side_*side_*side_*side_))+.10*(noise(vec2(along*64.,F.y*110.+r*2.6))-.5);
+    float soft=.055+.9*fwidth(bands);
+    float dark=smoothstep(-soft,soft,spread-off)*(1.-.75*step(.88,size)*loose)*(1.-.85*smoothstep(.90,.97,s));
+    // Small dots in the clear windows close to the body.
+    vec2 dot_=vec2(fract(bands+.5)-.5,(abs(r)-.62)*2.2);
+    dark=max(dark,.75*(1.-smoothstep(.10,.17+.5*fwidth(bands),length(dot_)))*smoothstep(.16,.24,s)*(1.-smoothstep(.42,.58,s)));
     float ray=1.-smoothstep(bone-.5*px,bone+.75*px+.0006,across);
-    float base=1.-smoothstep(.02,.16,s);
-    vec3 clear=mix(vec3(.83,.63,.52),ivory,.35+.4*s);
-    skin=mix(clear,mix(maroon,rust,.42+.3*s),dark);
-    skin=mix(skin,mix(ivory,rust*.9,dark),.72*ray);
+    float base=1.-smoothstep(.02,.17,s);
+    vec3 clear=mix(vec3(.78,.56,.44),vec3(.82,.76,.68),smoothstep(.10,.60,s));
+    // Pigment is densest at the heart of a blotch and rusty at its rim.
+    vec3 ink=mix(rust*1.12,mix(maroon,rust,.18+.25*s),smoothstep(.0,.13,spread-off));
+    skin=mix(clear,ink,dark);
+    skin=mix(skin,mix(ivory,rust*.82,dark),.80*ray);
     skin=mix(skin,maroon*1.25,.62*base);
-    skin*=1.+.34*grain;
-    a=mix(.27-.08*s,.72-.12*s,dark);
-    a=mix(a,.97,ray*.92);
+    skin*=1.+.16*grain;
+    a=mix(.20-.05*s,.80-.14*s,dark);
+    a=mix(a,.94,ray*.86);
     a=mix(a,.96,base);
     // A thin pale hem runs along each separate feather.
-    float hem=smoothstep(.70,.92,abs(r))*free;
-    skin=mix(skin,ivory,.42*hem);
-    a*=1.-.35*hem*smoothstep(.9,1.,abs(r));
-    web=(1.-.7*ray)*(1.-base)*(1.-.45*dark);
+    float hem=smoothstep(.74,.95,abs(r))*free;
+    skin=mix(skin,ivory,.50*hem);
+    a=mix(a,.36,.55*hem*(1.-dark));
+    web=(1.-.6*ray)*(1.-base);
+    glass=(1.-base)*(1.-.55*dark);
   }else if(kind<2.5){
     float bands=along/.066+.23*sin(F.y*71.)-.20*r;
     float dark=smoothstep(-.09,.09,abs(fract(bands)-.5)-.20);
@@ -601,7 +625,7 @@ void main(){
     float ray=1.-smoothstep(bone*.8-.5*px,bone*.8+.8*px+.0005,across);
     float rows=along/.036+.5*mod(id,2.)+.25*hash(vec2(id,kind));
     vec2 at=vec2((fract(rows)-.5)*.036,across);
-    float size=(.0062+.0030*hash(vec2(id,floor(rows))))*(1.-.35*s);
+    float size=(.0052+.0044*hash(vec2(id,floor(rows))))*(1.-.35*s);
     float spot=(1.-smoothstep(size-.0018-px,size+.0012+px,length(at*vec2(.80,1.))))*smoothstep(.10,.24,s);
     float base=1.-smoothstep(.0,.20,s);
     skin=mix(vec3(.90,.80,.66),vec3(.96,.90,.80),s);
@@ -610,12 +634,13 @@ void main(){
     skin=mix(skin,mix(maroon,ivory,.45),.75*base);
     float spine=kind>3.5&&kind<4.5&&id<2.5?1.:0.;
     skin=mix(skin,mix(ivory,rust,smoothstep(-.08,.08,abs(fract(along/.05)-.5)-.22)),spine*ray);
-    a=.17+.42*ray+.10*grain;
+    a=.13+.30*ray;
     a=mix(a,.88,spot);
     a=mix(a,.96,base*base);
     a=mix(a,.95,spine*ray);
     a*=1.-.5*smoothstep(.94,1.,s);
     web=1.-.6*spot;
+    glass=.8*(1.-base)*(1.-spot);
   }else if(kind<6.5){
     // Broad dark pelvics with scattered white spots.
     float id=floor(F.y*5.+.5);
@@ -637,9 +662,14 @@ void main(){
     web=.4;
   }
   vec3 c=daylit(skin,n,web,1.);
-  float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+  float graze=1.-clamp(dot(n,v),0.,1.),rim=graze*graze*graze;
   c+=vec3(.52,.70,.74)*.05*rim;
-  gl_FragColor=vec4(submerged(c),clamp(a,0.,1.));
+  // Clear skin shows by the light that slides along it: a sheen under the
+  // sun and a brighter edge where it is seen on the slant.
+  float sheen=glass*(.15*pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.47,1.,-.26)))),10.)*(.35+caustic(P))+.05*rim);
+  c+=vec3(.74,.90,.92)*sheen;
+  a+=(1.-a)*min(.6,1.1*sheen+.12*glass*graze*graze);
+  gl_FragColor=vec4(caught(c,vec3(.42,.42,.44)),clamp(a,0.,1.));
 }`
 
 const shaped = new Map<boolean, T.BufferGeometry[]>()

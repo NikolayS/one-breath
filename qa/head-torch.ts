@@ -3,7 +3,7 @@ import { DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Raycaster, Vector4
 import { ambientDusk, fitTorch, torchPlan } from '../src/head-torch.ts'
 import { Sea, V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
-import { Dive } from '../src/engine.ts'
+import { Dive, smooth } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
 import { cameraScene } from './camera-scene.ts'
 import { skin } from './skin.ts'
@@ -213,3 +213,70 @@ for (const optic of [0, 1, 2, 3]) {
 console.log('Head torch', { hits, frames, hand, elastic, gaze })
 assert(hits > .98 * frames && frames > 320)
 assert(hand > .002 && elastic > .002)
+
+// The haze along a ray is drawn or hidden as a whole, by the depth of the far wall
+// of the cone. A hand that passed through that wall wore the beam on one half only,
+// with a hard edge across the skin. Follow both hands through the turn from all
+// around, with the wall where the shader puts it, and with the haze it draws there.
+{
+  const step = (a: number, b: number, x: number) => smooth((x - a) / (b - a))
+  const tall = 6.12, k = 1.87 / tall, base = .08 + .1 * k
+  let looks = 0, before = 0, now = 0, worst = 0
+  for (const [code, target] of [['CWT', 20], ['CWTB', 20], ['FIM', 20], ['CNF', 80]] as [string, number][]) {
+    const { w, turn, suit, head, sample } = fixture(code, target)
+    const lens = head.getObjectByName('Torch aperture'), shaft = lens.children[0] as Mesh<any, any>
+    // On the screen it is the plain cone it always was, from the barrel to 6 m.
+    const wall = shaft.geometry.attributes.position
+    for (let i = 0; i < wall.count; i++) {
+      const { x, y, z } = point.fromBufferAttribute(wall, i), r = Math.hypot(x, z)
+      assert(r < 1e-6 || Math.abs(r - base - k * y) < 1e-5 && y > -.101 && y < 6.021, 'Beam changed its outline')
+    }
+    const [, past, lo, hi] = /push=([.\d]+)\*smoothstep\(([.\d]+),([.\d]+),position\.y\)/.exec(shaft.material.vertexShader).map(Number)
+    const joints = suit.mesh.geometry.attributes.joints
+    const hands = ['LeftHand', 'RightHand'].map(side => Array.from({ length: joints.count }, (_, i) => i)
+      .filter(i => suit.list[joints.getX(i)].name.startsWith(side)))
+    const local = new Matrix4(), eye = V(), ray = V(), middle = V()
+    for (let i = -20; i <= 44; i += 4) {
+      sample(turn + i / 24)
+      local.copy(lens.matrixWorld).invert().multiply(w.player.root.matrixWorld)
+      for (const hand of hands) {
+        const out = new Float32Array(3 * hand.length)
+        skin(suit, hand, out)
+        for (let j = 0; j < out.length; j += 3) point.fromArray(out, j).applyMatrix4(local).toArray(out, j)
+        middle.fromArray(out, 0)
+        for (let a = 0; a < 24; a++) {
+          const up = [-.5, .1, .6][a % 3], turned = a * Math.PI / 12, flat = Math.sqrt(1 - up * up)
+          eye.set(Math.cos(turned) * flat, up, Math.sin(turned) * flat).multiplyScalar(.9).add(middle)
+          // The brightest haze over the part of the hand that wears it, and the
+          // brightest missing from the rest: with the plain wall, and pushed back.
+          const over = [0, 0], bare = [0, 0]
+          for (let j = 0; j < out.length; j += 9) {
+            ray.fromArray(out, j).sub(eye)
+            const far = ray.length()
+            ray.normalize()
+            const r = base + k * eye.y, A = ray.x ** 2 + ray.z ** 2 - (k * ray.y) ** 2
+            const B = eye.x * ray.x + eye.z * ray.z - k * r * ray.y, C = eye.x ** 2 + eye.z ** 2 - r * r, D = B * B - A * C
+            if (D <= 0 || A < 1e-6) continue
+            const leave = (Math.sqrt(D) - B) / A, y = eye.y + leave * ray.y
+            if (leave < 0 || y < -.1 || y > 6.02) continue
+            const aim = ray.y, closest = -eye.dot(ray)
+            const s = Math.min(6, Math.max(0, (eye.y + aim * closest) / Math.max(.012, 1 - aim * aim))), path = closest + aim * s
+            const radial = Math.hypot(eye.x + ray.x * path, eye.y + ray.y * path - s, eye.z + ray.z * path) / (.014 + .115 * s)
+            const haze = (.34 * (1 - step(0, 1.13, radial)) + .14 * (1 - step(0, 2.65, radial))) * Math.exp(-.65 * s) * step(0, .08, s) * step(0, .22, path)
+            for (const v of [0, 1]) {
+              const side = far - leave > v * past * Math.min(1, Math.max(0, (y - lo) / (hi - lo))) ? over : bare
+              side[v] = Math.max(side[v], haze)
+            }
+          }
+          looks++
+          if (Math.min(over[0], bare[0]) > .03) before++
+          if (Math.min(over[1], bare[1]) > .03) now++
+          worst = Math.max(worst, Math.min(over[1], bare[1]))
+        }
+      }
+    }
+  }
+  console.log('Beam and hands', { looks, before, now, worst })
+  assert(before > 100, 'No hand passed through the beam, so nothing was tested')
+  assert(now <= .001 * looks && worst < .06, 'The beam is drawn across half a hand')
+}
