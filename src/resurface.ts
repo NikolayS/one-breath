@@ -30,7 +30,15 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   // The jaw opens quickly on the intake and comes to rest between
   // breaths. Avoid holding it at half travel for the entire signal.
   const intake = start * (.38 + .34 * strain) * ramp(inhale,-.74,.89)
-  const chest = start * (.19 + .13 * strain + (.30 + .24 * strain) * recovery)
+  const settled = start * (.19 + .13 * strain + (.30 + .24 * strain) * recovery)
+  // The first breath after a dive is a gasp: the jaw drops at once and the ribs
+  // fill fast, more so the harder it was. The air falls out again by itself.
+  // One calmer breath follows before the resting rhythm takes over.
+  const first = 1 - ramp(time, 2.7, 3.3)
+  const filling = 1 - (1 - Math.min(1, time / 1.35)) ** 2
+  const heave = (.52 + .8 * strain) * filling * (1 - .8 * ramp(time, 1.4, 1.95) + .45 * ramp(time, 2, 2.65))
+  const chest = settled + (heave - settled) * first
+  const gape = (1.3 + .9 * strain) * ramp(time, .02, .2) * (1 - .82 * ramp(time, 1, 1.6) + .3 * ramp(time, 1.95, 2.2) * (1 - ramp(time, 2.5, 2.9)))
   const maskClear = time - mask
   const blinkAt = (t: number) => ramp(t, -.074, .005) * (1 - ramp(t, .036, .179))
   const acknowledged = handOnly ? Math.max(0, time - hand) : voice
@@ -74,7 +82,7 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   // the eyes for a moment. From the next one on the face lets go.
   const spent = (.11 + .17 * load) * (1 - ramp(time, .04, .5)), gasp = ramp(time, .02, .2) * (1 - ramp(time, .55, 1.3))
   const ease = (.20 + .22 * load) * ramp(time, 1.3, 2.9) * (1 - ramp(acknowledged, .3, .56))
-  const squint = spent - .09 * gasp + ramp(maskClear,.52,.81)*(1-ramp(maskClear,.97,1.44))*(.65+.32*strain)
+  const squint = spent - .16 * gasp + ramp(maskClear,.52,.81)*(1-ramp(maskClear,.97,1.44))*(.65+.32*strain)
     + .19*focus + .20*answer + .17*lookBack + rest*(.053+.16*strain)*(1+recovery)
     + (.17 + .18 * ramp(recovery, -.2, .83)) * ramp(handAge, .07, .49) * (1 - ramp(acknowledged, .13, .73))
   const eyeDrop = checkMask * (-.46 + 1.28*ramp(maskClear,1.07,1.26))-.12*focus -
@@ -82,7 +90,8 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   // Once the signal is up, the eyes track the judge through the nod.
   // The jaw starts to close before the chest reaches full expansion.
   const judge = ramp(handAge, .055, .24) * (1 - ramp(acknowledged, .74, .90))
-  const breathing = intake * (1 - .62 * focus) * (1 - .68 * ramp(recovery, .51, .98) * ramp(time, .4, 1.12))
+  const later = intake * (1 - .68 * ramp(recovery, .51, .98) * ramp(time, .4, 1.12))
+  const breathing = (later + (gape - later) * first) * (1 - .62 * focus)
   // Keep the head still when the face seal leaves the nose and let the
   // spoken response own the jaw. The rest of the body continues breathing.
   const handling = ramp(maskClear, -.12, .14) * (1 - ramp(maskClear, .61, .98))
@@ -91,7 +100,7 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
     start * (1 - .91 * handling) * settle
   const lean = start * (.019 + .05 * strain) * Math.sin(rhythm - .47) * (1 - .73 * handling)
   // The corners spread with the final vowel, before the nod is over.
-  const release = Math.max(ease, .26 * gasp) + (.25 * ramp(acknowledged, .41, .56) + .75 * ramp(acknowledged, .59, .99)) *
+  const release = Math.max(ease, .45 * gasp) + (.25 * ramp(acknowledged, .41, .56) + .75 * ramp(acknowledged, .59, .99)) *
     (.82 - .44 * strain) * (1-.21*turnBack)
   return { load, strain, drainage, breathing, chest, blink, eyes, eyeDrop, squint, glance, nod, lean, release, acknowledged, judge }
 }

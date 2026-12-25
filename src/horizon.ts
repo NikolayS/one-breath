@@ -799,6 +799,7 @@ uniform vec4 swimming;
 uniform vec4 wakes[${wakeCount}];
 uniform float swimTime;
 uniform vec4 contact;
+uniform float burst;
 uniform float buoy,bodyNear,escortNear;
 uniform vec2 tube;
 uniform vec3 fabric;
@@ -1201,20 +1202,32 @@ void main(){
      slope+=strength*(d/(.03+r)*ripple*.32+capillary(here*2.6)*2.8);
      crest+=strength*smoothstep(.13,.62,texture2D(lightField,here*1.35+wave.y*.03).b)*(.57+.36*ripple);
    }else if(contact.w<0.){
-     // Somebody came up here. The water they lifted falls back in a patch of
-     // foam and sends out rings, which flatten as they widen.
+     // Somebody came up here. The water they lifted falls back white and torn
+     // around the neck. What runs out from it is no circle: every stretch has a
+     // pace of its own, most are missing, and the waves soon swallow the rest.
      vec2 d=here-contact.xy;
-     float r=length(d), age=contact.z, power=-contact.w, front=.16+.52*age;
-     float inside=front-r+.05*wave.x;
-     float train=smoothstep(-.05,.03,inside)*exp(-1.9*max(0.,inside))*smoothstep(.09,.17,r)/(.62+1.7*r);
-     float ring=sin(52.*inside+.8)*train*power;
-     slope+=d/(.02+r)*ring*.62;
-     crest+=.10*max(0.,ring);
-     float churn=1.-smoothstep(.20,.46+.26*age,r+.10*wave.x);
-     vec4 fine=texture2D(windField,here*1.7+wave.xy*.05-t*.015);
-     float froth=smoothstep(.42,.70,texture2D(windField,here*.61+contact.xy).a)*smoothstep(.38,.72,fine.a+.7*(fine.r-.5));
-     float fresh=smoothstep(.0,.16,age)*(1.-smoothstep(.30,2.2,age));
-     crest+=power*fresh*churn*froth*1.3;
+     float r=length(d), age=contact.z, power=-contact.w;
+     if(r<1.9){
+       vec2 way=d/(.02+r);
+       vec4 uneven=texture2D(windField,way*.11+vec2(.37,.71)*burst);
+       vec4 fine=texture2D(windField,here*1.9+way*(.03-.12*age)+wave.xy*.05+burst);
+       vec4 grain=texture2D(windField,here*5.3-way*.16*age+fine.rg*.09);
+       float reach=.13+age*(.24+.44*uneven.g)+.16*(uneven.a-.5);
+       float inside=reach-r+.10*(fine.g-.5)+.16*wave.x;
+       float arc=smoothstep(.47,.60,uneven.b+.55*(fine.r-.5))*smoothstep(-.05,.05,inside)*exp(-5.*max(0.,inside));
+       float ring=sin(27.*inside+5.*fine.b)*arc*power*(1.-smoothstep(.35,1.7,age))/(.75+1.3*r);
+       slope+=way*ring*.42;
+       // The churned patch: lumps of foam with dark water between them.
+       float patchy=1.-smoothstep(.13,.36+.34*min(1.,age)+.40*(uneven.r-.5),r+.22*(fine.a-.5));
+       float white=smoothstep(.0,.07,age)*(1.-smoothstep(.80,1.9,age));
+       float clump=texture2D(windField,here*.83+way*.05*age+burst*.7).a;
+       // Bubbles finer than the wind map, so that close up no square of it shows.
+       float bubbly=.34*(noise(mat2(.8,.6,-.6,.8)*here*310.+9.*fine.rg)-.5)+.22*(noise(mat2(.5,.866,-.866,.5)*here*730.)-.5);
+       float lace=smoothstep(.0,.20,.40*fine.a+.42*grain.a+.34*clump+.26*(grain.g-.5)+bubbly-.80+.29*patchy*white);
+       slope+=(grain.gb-.5)*patchy*white*power*1.5;
+       crest+=min(1.,power*1.5)*white*smoothstep(0.,.35,patchy)*lace*1.25;
+       crest+=.5*power*max(0.,ring)*smoothstep(.5,.7,grain.a);
+     }
    }
    occlusion=clamp(occlusion*nearFade,0.,.74);
    bleed*=nearFade;
@@ -1850,6 +1863,7 @@ export class Horizon {
       bodyNear: { value: 0 },
       escortNear: { value: 0 },
       contact: { value: new T.Vector4(0, 0, 0, 0) },
+      burst: { value: 0 },
       swellExposure: { value: wx.strength },
       swellA: { value: new T.Vector4(...wx.trains[0]) },
       swellB: { value: new T.Vector4(...wx.trains[1]) },
@@ -2168,7 +2182,10 @@ export class Horizon {
     const id = world.dive.site.id
     if (moonlight[id]) keyOver(id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
     else if (nightAt(id)) moonOver(id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
-    if (world.impact) u.contact.value.copy(world.impact)
+    if (world.impact) {
+      u.contact.value.copy(world.impact)
+      u.burst.value = world.burst || 0
+    }
     // During a split-level shot the submerged part of the dome still
     // needs a water ceiling. Otherwise the whole float and the safety
     // diver's uncovered face appear underwater until the camera cuts.

@@ -111,5 +111,16 @@ export function skin(suit, indices = null, buffer?) {
       out[k * 3 + 2] += scale * (dz + qw * sz + qx * sy - qy * sx)
     }
   }
+  // The pads that hold the tag lie flat on it.
+  const press = suit.uniforms.press.value, [first, thumb, last] = ['Index1', 'Thumb1', 'Thumb3'].map(name => suit.bones['RightHand' + name].index)
+  if (press > 0) for (let k = 0; k < m; k++) {
+    const i = indices ? indices[k] : k, own = idx[i * 4], c = suit.uniforms.card.value.elements
+    if (p[i * 3] >= 0 || detail.getY(i) <= .5 || own < first || own > last) continue
+    const [x, y, z] = [out[k * 3], out[k * 3 + 1], out[k * 3 + 2]]
+    const [u, v, w] = [0, 1, 2].map(r => c[r] * x + c[4 + r] * y + c[8 + r] * z + c[12 + r]), side = own >= thumb ? 1 : -1
+    const gap = side * (w - .005 * u * u / .0049) - .0028
+    if (Math.abs(u) < .034 && Math.abs(v) < .069 && gap < 0 && gap > -.009)
+      for (let r = 0; r < 3; r++) out[k * 3 + r] -= side * gap * press * c[4 * r + 2]
+  }
   return out
 }

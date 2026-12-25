@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { randGen } from './ocean.ts'
-import { breach, runoff } from './breach.ts'
+import { breach, burst, runoff } from './breach.ts'
 import { drainCapacity, maskDrainage } from './drainage.ts'
 
 // Only shade the small disturbed patch under the contact. Subdividing
@@ -188,6 +188,108 @@ export function entryCloud(world) {
 
 // The surface plume has a much shorter lifetime than the entrained air.
 // Evaluate each ballistic trajectory from event time for reversible playback.
+// The hood lifts a dome of water. It tears open at the top, what is left stands for
+// a moment as a ragged crown and falls. The shoulders bring up a second, lower one.
+function tornSheet(light: T.IUniform) {
+  const around = 72, rows = 12, at: number[] = [], index: number[] = []
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= around; i++) at.push(i / around, j / rows, 0)
+  for (let j = 0; j < rows; j++) for (let i = 0; i < around; i++) {
+    const a = j * (around + 1) + i, b = a + around + 1
+    index.push(a, b, a + 1, a + 1, b, b + 1)
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  geometry.setIndex(index)
+  return new T.Mesh(geometry, new T.ShaderMaterial({
+    uniforms: { age: { value: 0 }, lift: { value: 1 }, seed: { value: 0 }, light },
+    side: T.DoubleSide,
+    vertexShader: `
+      uniform float age,lift,seed;
+      varying vec3 sheet;
+      varying float tall;
+      void main(){
+        float a=6.2831853*position.x, up=1.-position.y, late=step(.30,age), dt=age-.30*late;
+        float finger=.5+.27*sin(5.*a+seed)+.23*sin(11.*a-1.7*seed+2.*late);
+        float open=late>.5?1.:smoothstep(.03,.12,dt);
+        // Over the crown, just ahead of it.
+        float over=1.5708*position.y;
+        vec2 dome=vec2(.015+.135*sin(over),(.035+.05*lift+1.05*lift*dt)*cos(over));
+        float rise=max(0.,lift*mix(.62+.75*finger,.42+.55*finger,late)*dt-4.4*dt*dt)+.02*(1.-smoothstep(.0,.25,dt));
+        vec2 crown=vec2(mix(.135,.20,late)+dt*lift*(.30+.35*finger)+up*up*(.03+.22*dt),rise*up);
+        vec2 p=mix(dome,crown,open);
+        p.x*=1.+.07*sin(3.*a+2.3*seed);
+        sheet=vec3(position.x,position.y,dt);
+        tall=rise;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x*cos(a),p.y,p.x*sin(a),1.);
+      }`,
+    fragmentShader: `
+      uniform float light,seed;
+      varying vec3 sheet;
+      varying float tall;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float noise(vec2 p,float wrap){
+        vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);
+        vec2 e=vec2(mod(i.x,wrap),i.y+floor(seed*7.)), g=vec2(mod(i.x+1.,wrap),e.y);
+        return mix(mix(hash(e),hash(g),f.x),mix(hash(e+vec2(0.,1.)),hash(g+vec2(0.,1.)),f.x),f.y);
+      }
+      void main(){
+        float up=1.-sheet.y, dt=sheet.z;
+        // Threads drawn out by the fall, holes between them that grow from the top.
+        float n=.55*noise(vec2(sheet.x*26.,sheet.y*2.6-5.*dt),26.)+.30*noise(vec2(sheet.x*64.,sheet.y*6.-9.*dt),64.)+.15*noise(vec2(sheet.x*150.,sheet.y*17.),150.);
+        float torn=smoothstep(.015,.20,dt)*(.36+.42*up)+.42*smoothstep(.16,.42,dt);
+        if(n<torn||tall<.004)discard;
+        float edge=1.-smoothstep(.0,.13,n-torn);
+        vec3 c=mix(vec3(.20,.42,.46),vec3(.62,.80,.86),smoothstep(.25,.75,n)*.8+.2*up);
+        c=mix(c,vec3(.93,.97,.98),max(edge*.85,step(.80,noise(vec2(sheet.x*210.,sheet.y*26.-14.*dt),210.))));
+        gl_FragColor=vec4(light*c,1.);
+      }`,
+  }))
+}
+// Drops left on the glass before the eyes. Each shows the view upside down, holds
+// on for a moment, then lets go and runs.
+function lensDrops(light: T.IUniform) {
+  const count = 64, geometry = new T.BufferGeometry(), at = new Float32Array(3 * count)
+  for (let i = 0; i < at.length; i++) at[i] = Math.abs(Math.sin((i + 1) * 78.233) * 43758.5453) % 1
+  geometry.setAttribute('position', new T.BufferAttribute(at, 3))
+  return new T.Points(geometry, new T.ShaderMaterial({
+    uniforms: { age: { value: 0 }, seed: { value: 0 }, height: { value: 720 }, light },
+    transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: `
+      uniform float age,seed,height;
+      varying vec3 drop;
+      void main(){
+        vec3 s=fract(position+seed*vec3(.618,.381,.271));
+        float big=s.z*s.z*s.z, leave=.10+.9*fract(s.x*17.3)*(1.2-big), run=max(0.,age-leave);
+        float life=1.-smoothstep(.5+1.3*fract(s.y*9.7),1.1+1.5*fract(s.y*9.7),age);
+        float slide=run*run*(.25+2.4*big)+.04*run*sin(9.*run+20.*s.x);
+        // Wiped clean in the middle, where the water runs off first.
+        vec2 p=2.*s.xy-1.;
+        p.x+=.02*sin(14.*slide+30.*s.x);
+        p.y=p.y*1.05+.1-slide;
+        gl_Position=vec4(p,0.,1.);
+        // What poured down the glass draws together into single drops.
+        gl_PointSize=height*(.010+.085*big)*(1.+.25*min(1.,run*3.))*(1.+(.5+1.5*s.z)*exp(-6.*age));
+        drop=vec3(life,min(.55,1.3*run*big),30.*s.x);
+        if(life<.02||p.y<-1.15)gl_Position=vec4(2.,2.,2.,1.);
+      }`,
+    fragmentShader: `
+      uniform float light;
+      varying vec3 drop;
+      void main(){
+        vec2 v=2.*gl_PointCoord-1.;
+        v.x*=1.12+drop.y*(1.+.8*(-v.y));
+        float a=atan(v.y,v.x), r=length(v)*(1.10+.06*sin(3.*a+drop.z)+.08*sin(2.*a-1.7*drop.z));
+        if(r>1.)discard;
+        // The sky lies at the bottom of a drop and the sea at its top.
+        float below=smoothstep(-.35,.45,v.y+.2*v.x*v.x);
+        vec3 c=mix(vec3(.20,.42,.50),vec3(.72,.88,.99),below);
+        c*=1.-.45*smoothstep(.62,1.,r)*(1.-.6*below);
+        c+=.75*(1.-smoothstep(.05,.17,length(v-vec2(-.30,-.40))));
+        float alpha=(.14+.44*smoothstep(.10,.9,r))*smoothstep(0.,.05,drop.x)*(1.-smoothstep(.88,1.,r))*drop.x;
+        gl_FragColor=vec4(light*c,alpha);
+      }`,
+  }))
+}
 export function surfaceSpray(world) {
   const n = world.low ? 48 : 132,
     rng = randGen(705)
@@ -288,7 +390,17 @@ export function surfaceSpray(world) {
   // both the setup pass and the first splash. Keep opaque depth testing.
   drops.renderOrder = 10
   world.scene.add(drops)
+  // Low keeps to the foam and the drops.
+  const sheet = world.low ? null : tornSheet(uniforms.light), glass = world.low ? null : lensDrops(uniforms.light)
+  for (const extra of [sheet, glass]) if (extra) {
+    extra.frustumCulled = extra.visible = false
+    extra.renderOrder = extra === glass ? 900 : 9
+  }
+  if (sheet) world.scene.add(sheet)
+  if (glass) world.horizon.scene?.add(glass)
   return (d, depart, surface, remove: number) => {
+    if (sheet) sheet.visible = false
+    if (glass) glass.visible = false
     const pouring = surface && world.state.motion && world.camera.position.y > -.15 && remove > .5 && remove < 1.53
     if (pouring) {
       hit.w = 0
@@ -325,6 +437,25 @@ export function surfaceSpray(world) {
       uniforms.age.value = age
       uniforms.lift.value = Math.min(1.35, .30 + .58 * speed)
       uniforms.scale.value = world.renderer.domElement.height
+      world.burst = burst(d)
+      // From inside it is a wall of white too close to see. The glass has the water then.
+      if (sheet && age < .95 && world.state.view !== 2) {
+        sheet.visible = true
+        sheet.position.copy(drops.position)
+        const u = sheet.material.uniforms
+        u.age.value = age
+        u.lift.value = uniforms.lift.value
+        u.seed.value = world.burst
+      }
+      // The eyes come out of the water a moment after the crown.
+      const out = age - .17 / Math.max(.3, speed)
+      if (glass && world.state.view === 2 && world.camera.position.y > 0 && out > 0 && out < 2.7) {
+        glass.visible = true
+        const u = glass.material.uniforms
+        u.age.value = out
+        u.seed.value = world.burst
+        u.height.value = world.renderer.domElement.height
+      }
       return
     }
     uniforms.lift.value = 0

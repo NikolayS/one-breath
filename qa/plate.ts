@@ -77,7 +77,7 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
   const movie = timeline(log)
   const start = log.film.find((row) => row[6] === 1)[0] / 1000
   const turn = log.film.find((row) => row[6] === 2)[0] / 1000
-  const contact = V(.012, .082, -.009).applyAxisAngle(V(1, 0, 0), .12).add(V(0, -target - .895, -.263))
+  const contact = V(-.026, .036, -.023).applyAxisAngle(V(1, 0, 0), .12).add(V(0, -target - .895, -.263))
   let rotation, last, hand
   for (let i = target === 90 ? -630 : -96; i <= 130; i++) {
     const t = turn + i / 60

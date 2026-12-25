@@ -24,6 +24,9 @@ export function breach(d: Dive) {
   return left < crown ? { age: (crown - left) / speed, speed } : null
 }
 
+/** No two breaks are alike. Drawn from the dive itself, so a replay has the same one. */
+export const burst = (d: Dive) => (1.7 * (d.turnAt || 0) + .31 * d.target + 1) % 97
+
 // Where the water leaves the head once it is up, in metres in the bind pose. The
 // first is the chin, then the nose of the mask, its lower corners and the jaw.
 const outlets = [
@@ -33,7 +36,7 @@ const outlets = [
 const each = 26, gravity = 9.81
 const spread = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v) }
 // A thread of drops at first, then single ones farther and farther apart.
-const leaves = (i: number, k: number) => .40 + .05 * k + .042 * i * (1 + .062 * i) + .03 * spread(7 * i + k)
+const leaves = (i: number, k: number) => .16 + .04 * k + .034 * i * (1 + .062 * i) + .03 * spread(7 * i + k)
 /** Drops that fall from the head after it is through. Writes up to `room` of them
  * and one ring for the last to land from each of the first outlets. */
 export function runoff(actor: Athlete, age: number, water: number, rings: Vector4[], points: Float32Array, sizes: Float32Array, offset: number, room: number) {

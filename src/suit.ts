@@ -10,6 +10,7 @@ const joints = Object.entries(data.bind)
 const sizes = joints.length
 // Nothing of the swimmer comes closer than this to their own eyes, in metres.
 export const lensRoom = .055
+const finger = (name: string) => joints.findIndex(([n]) => n === name)
 const vertex = `
 attribute vec4 joints,weights,detail;
 attribute vec3 correction,normalFix;
@@ -17,10 +18,10 @@ uniform vec2 reach;
 uniform vec2 focus;
 uniform vec4 expression;
 uniform vec4 torsoQ;
-uniform mat4 tubeFrame;
+uniform mat4 tubeFrame,card;
 uniform vec3 tubeShape;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue,masked,firstPerson;
+uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue,masked,firstPerson,press;
 uniform vec4 frame;
 attribute vec2 portraitUV;
 attribute vec3 smile;
@@ -88,6 +89,17 @@ void main(){
     shape+=rescue*normalFix;
   }
   vec3 posed=rotateBy(p,r)+t+lift*rotateBy(correction,torsoQ);
+  // Skin gives way where it holds the tag. What would sink into the card lies
+  // flat on it, the thumb on its face and the other fingers on its back.
+  if(press>0. && position.x<0. && detail.g>.5 && i.x>=${finger('RightHandIndex1')} && i.x<=${finger('RightHandThumb3')}){
+    vec3 c=(card*vec4(posed,1.)).xyz;
+    float side=i.x>=${finger('RightHandThumb1')}?1.:-1.;
+    float gap=side*(c.z-.005*c.x*c.x/.0049)-.0028;
+    vec2 over=max(abs(c.xy)-vec2(.034,.069),0.);
+    if(over.x+over.y==0. && gap<0. && gap>-.009)
+      posed-=side*gap*press*vec3(card[0].z,card[1].z,card[2].z);
+    fabric.x*=1.-.5*press*(1.-smoothstep(0.,.011,length(vec3(over,max(gap,0.)))));
+  }
   if(detail.g>.2 && sleeve>-.1){
     // Project each wrist into the other hand's bind space. The palm
     // casts a small contact shadow on the fingers beneath it as the
@@ -528,7 +540,8 @@ vec3 wetsuit(){
     specular+=vec3(.76,.89,1.)*(.097*drop+.64*shine)*key;
     // Separate trails below the hood and down the neck. The film thins
     // into the stationary beads as the swimmer settles at the surface.
-    float drain=expression.w;
+    // The first second after the break the whole hood sheds a sheet the same way.
+    float pour=runoff>0.?min(1.,runoff/1.5):0., drain=expression.w>0.?expression.w:pour;
     if(drain>0. && drain<1.){
       float wet=smoothstep(0.,.06,drain)*(1.-smoothstep(.27,1.,drain));
       float lane=(local.x+.19*z+.0016*sin(70.*y+39.*x))*73.;
@@ -539,7 +552,7 @@ vec3 wetsuit(){
       float film=wet*smoothstep(.49,.61,y)*(1.-arm);
       float streak=line*trail*smoothstep(.12,.48,variation);
       warm*=1.-film*(.044+.073*streak);
-      specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak);
+      specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak)*(expression.w>0.?1.:2.2);
     }
     // Just out of the water the rubber is one mirror. It dulls as it drains.
     specular*=mix(1.,soaked(),kit*smoothstep(.50,.60,y));
@@ -583,7 +596,22 @@ vec3 wetsuit(){
     float dry=cameraPosition.y>0.||mirrorPass>.5?smoothstep(-.024,.009,P.y-waterY):0.;
     vec3 lit, flesh1=bareHand(flesh,n,v,occlusion,dry,lit);
     surf=mix(surf,flesh1+dry*damp,skin);
-    if(dusk>.42)ownLight=mix(ownLight,lamp(P)*lit*(cameraPosition.y<0.?.52:.36),skin);
+    if(dusk>.42){
+      // The lamp stands on its arm above and beside the lens. Close to it the back of
+      // the hand is round: bright over the knuckles, dark between the fingers, and on
+      // the far side only the water gives some light back.
+      if(hand>0.&&closeUp>0.){
+        vec3 toLamp=normalize(cameraPosition+vec3(.36,.30,0.)*mat3(viewMatrix)-P);
+        vec3 soft=clamp((dot(n,toLamp)+vec3(.22,.13,.10))/vec3(1.22,1.13,1.10),0.,1.);
+        float s=feature.y*3.6-.5, a=abs(feature.z*2.-1.), away=1.-soft.g;
+        float gap=smoothstep(.15,.42,s)*smoothstep(.5,1.,a);
+        float knuckle=smoothstep(.45,.75,feature.w)*exp(-60.*s*s)*(1.-a*a);
+        vec3 wet=vec3(.86,.95,1.)*pow(max(dot(n,normalize(toLamp+v)),0.),36.)*(.05+.13*knuckle);
+        lit=mix(lit,(ownSkin*(1.16*soft*soft*(1.+.5*knuckle)*(1.-.9*gap)+vec3(.05,.09,.12)*away)+wet)*occlusion,hand);
+        ownSkin*=mix(vec3(1.),vec3(.66,1.,1.26),.72*hand*away*away)*(1.+hand*(.10*knuckle+.08*palmSide));
+      }
+      ownLight=mix(ownLight,lamp(P)*lit*(cameraPosition.y<0.?.52:.36),skin);
+    }
     // A nail is smooth. It mirrors the sky, the window above, or the lamp over the lens.
     if(nailPlate>0.){
       surf+=nailPlate*surroundings(ref,dry)*(.10+.45*pow(1.-front,4.))*occlusion*(1.-.6*dusk);
@@ -1080,6 +1108,8 @@ export class Suit {
       waterY: { value: 0 },
       runoff: { value: -1 },
       tubeFrame: { value: new T.Matrix4() },
+      card: { value: new T.Matrix4() },
+      press: { value: 0 },
       tubeShape: { value: V() },
       inhale: { value: 0 },
       foamOffset: { value: 0 },

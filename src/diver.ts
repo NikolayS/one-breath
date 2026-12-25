@@ -325,6 +325,9 @@ interface PoseTargets {
   arrival?: number
   tab?: T.Vector3
   tagCarry?: import('./plate-turn.ts').TagCarry | null
+  // Who takes it, and how firmly the two pads have closed on it, 0..1.
+  tagCode?: string
+  tagPress?: number
   handle?: { center: T.Vector3, axis: T.Vector3, load: number, returning: boolean }
   turnGrip?: T.Vector3
   brace?: T.Vector3

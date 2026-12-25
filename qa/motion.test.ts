@@ -45,6 +45,10 @@ suite([
   'one-skin',
   'grip-skin',
   'lamp-skin',
+  // Takes the tag between thumb and index, open on the way in and closed after.
+  'pinch',
+  // By night the lamp stands beside the lens and models the back of the hand.
+  'lamp-shape',
   'low-skin',
   'living-face',
   'effort',

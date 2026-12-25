@@ -81,8 +81,8 @@ const gripRoll = new T.Quaternion().setFromAxisAngle(V().crossVectors(up, tubeRa
 const aroundTube = new T.Quaternion().setFromAxisAngle(up, 1.0)
 const restingFrame = aroundTube.clone().multiply(gripRoll)
 const tabTilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.12)
-// The index knuckle sits above the edge, behind the printed face.
-const tabGrip = V(.012, .082, -.009)
+// The middle joint of the index waits behind the card, below its top edge.
+const tabGrip = V(-.026, .036, -.023)
 const plateOffset = -0.959
 const tabHeight = plateOffset + 0.064
 const tabDepth = -0.49 + 0.227
@@ -91,7 +91,7 @@ const tabDepth = -0.49 + 0.227
 // folds back about that point, lies along the back of the hand and slides down onto
 // the cuff. All transforms are derived from the current pose so that a backward seek
 // is reversible.
-const pinchPoint = V(.012, .056, 0)
+const pinchPoint = V(-.001, .046, 0)
 function carryTag(tag, body, elapsed, carry: TagCarry | null) {
   const { mount, card, end } = body.arms[0]
   const tilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), .14 + .016 * sin(7 * elapsed))
@@ -106,10 +106,21 @@ function carryTag(tag, body, elapsed, carry: TagCarry | null) {
   if (carry && card) {
     // The knuckle is still bent as the tab comes round. Left in, that angle would
     // take the turn past half a circle, and the short way back is through the palm.
-    at.add(pinchPoint.clone().applyQuaternion(turn))
+    const pinch = pinchPoint.clone().add(V(0, .028 * carry.slip, 0))
+    at.add(pinch.clone().applyQuaternion(turn))
     turn.copy(card.turn.clone().slerp(turn, carry.fold)).premultiply(card.bend)
-    at.copy(card.at.clone().lerp(at, carry.fold * carry.fold)).sub(pinchPoint.clone().applyQuaternion(turn))
+    at.copy(card.at.clone().lerp(at, carry.fold * carry.fold)).sub(pinch.applyQuaternion(turn))
     at.add(V(0, 0, .002 * sin(PI * carry.fold)).applyQuaternion(turn))
+    // Its upper edge passes in front of the knuckles, never between them.
+    if (carry.fold > 0) {
+      const back = turn.clone().invert()
+      let past = 0
+      for (const j of [1, 2, 3]) for (const { pos } of body.arms[0].fingers[j]) {
+        const { x, y, z } = pos.clone().sub(at).applyQuaternion(back)
+        past = Math.max(past, (.077 - y) * smooth((.024 - abs(z)) / .013) * smooth((.052 - abs(x)) / .014))
+      }
+      at.add(V(0, -past * smooth(carry.fold / .2), 0).applyQuaternion(turn))
+    }
   }
   tag.quaternion.copy(turn)
   tag.position.copy(at)
@@ -1185,6 +1196,9 @@ export class DiveScene {
       const elbow = mix(.55, -1.1, smooth((atTurn - .68) / .27))
       pose.pivotPole = V(.73, -.285, .25).lerp(V(.74 - swing, elbow, -.88).applyQuaternion(inverse), smooth(atTurn / .24))
     }
+    pose.tagCode = d.code
+    // The hand comes down open. The pads close once it has arrived.
+    pose.tagPress = d.plateAt == null ? 0 : smooth((d.t - d.plateAt) / .15)
     pose.tagCarry = up && d.tag ? tagCarry(d.code, atTurn) : null
     if (!pool && pose.reach > 0) {
       // Approach with the fingers just above the orange tab. Stay registered
@@ -1355,6 +1369,12 @@ export class DiveScene {
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
       if (d.tag) carryTag(this.returnTag, body, atTurn, pose.tagCarry)
+      const { card, press } = body.suit.uniforms
+      press.value = pose.tab || pose.tagCarry ? pose.tagPress * (pose.tagCarry ? pose.tagCarry.thumb : +!up) : 0
+      if (press.value) {
+        if (d.tag) card.value.compose(this.returnTag.position, this.returnTag.quaternion, this.returnTag.scale).invert()
+        else card.value.compose(V(0, -d.target + tabHeight, tabDepth), tabTilt, this.returnTag.scale).invert().multiply(root.matrixWorld)
+      }
       this.plate.visible = depth > d.target - 13
       for (const l of this.labels) {
         l.visible = abs(depth + l.position.y) < 6

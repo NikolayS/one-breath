@@ -1,4 +1,4 @@
-import { passingSchool } from '../src/munk-rays.ts'
+import { munkPass, passingSchool } from '../src/munk-rays.ts'
 // bun qa/munk-rays.ts
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -215,5 +215,27 @@ for (const [pass, hz] of [60,30,120,60,24,60,120,30,60,60,30,60].entries()) {
 assert(closest > .95, `a ray ${closest.toFixed(2)} m from the lens`)
 assert(tightest > 1, `wings cross at ${tightest.toFixed(2)} m`)
 assert(sharpest < 190, `a ray spins at ${sharpest.toFixed(0)}°/s`)
+// A film may turn and shift the whole flight, to lead it over a diver. Play
+// never does, and without it the five keep the path that its lenses know.
+{
+  const scene = new T.Scene(), pass = munkPass({ scene, sea: { u: {} }, low: true }, 10)
+  const school = scene.getObjectByName(name) as T.InstancedMesh
+  const flight = (t: number) => {
+    pass(t)
+    return Array.from({ length: school.count }, (_, i) => {
+      school.getMatrixAt(i, m)
+      return { at: new T.Vector3().setFromMatrixPosition(m), nose: new T.Vector3(1,0,0).transformDirection(m) }
+    })
+  }
+  assert(!school.userData.lead, 'play leads no school')
+  const own = flight(22), turned = new T.Matrix4().makeRotationY(1.2).setPosition(3, -2, .5)
+  school.userData.lead = turned
+  for (const [i,{at,nose}] of flight(22).entries()) {
+    assert(at.distanceTo(own[i].at.clone().applyMatrix4(turned)) < 1e-6, `ray ${i} does not follow`)
+    assert(nose.angleTo(own[i].nose.clone().transformDirection(turned)) < 1e-3, `ray ${i} does not look ahead`)
+  }
+  delete school.userData.lead
+  assert.deepEqual(flight(22), own, 'the school returns to its own path')
+}
 console.log(`12 swims through the rays, nearest ${closest.toFixed(2)} m, ${tightest.toFixed(2)} m between them, ${sharpest.toFixed(0)}°/s at most`)
 console.log('Shores photo and shallow line transits, spacing, scale, budget and replay OK')

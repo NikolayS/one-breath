@@ -118,13 +118,21 @@ export function plateTurn(d: Dive): PlateTurn | null {
 // In seconds of the turn: it starts to fold, lies on the hand, sits on the cuff.
 export const carries: Record<string, [number, number, number]> = {
   CWT: [1.1, 1.42, 1.85], CWTB: [.9, 1.2, 1.6], VWT: [.8, 1.06, 1.55], NLT: [.22, .4, .56],
-  CNF: [.3, .54, .72], FIM: [.265, .44, .62], SKA: [.28, .47, .88],
+  CNF: [.3, .54, .72], FIM: [.265, .44, .62], SKA: [.28, .46, .87],
 }
 export interface TagCarry {
   // The tag turns with the hand instead of the plate it stood in, 0..1.
   held: number
+  // How much of the forearm's turn into the pinch is left.
+  roll: number
+  // The foot of the card swings to one side as it leaves the slot, in radians.
+  tilt: number
+  // The other fingers close on the back of it.
+  close: number
   // The pair bends at the knuckle and takes the tag clear of the hip.
   bend: number
+  // It first runs out between the pads until they hold only its top edge.
+  slip: number
   fold: number
   slide: number
   // How firmly each side of the pinch is still closed.
@@ -137,9 +145,16 @@ export function tagCarry(code: string, age: number): TagCarry | null {
   const [fold, lay, seat] = carries[code] ?? carries.FIM
   if (age >= seat) return null
   const back = smooth((age - fold) / (lay - fold))
+  // The foot of the card is out of its slot by then, and later the forearm turns back.
+  const free = code === 'CNF' ? .185 : code === 'FIM' ? .17 : code.length > 3 || code === 'CWT' ? .12 : .06
+  const rest = Math.max(free, .4 * fold)
   return {
-    held: smooth((age - (code === 'CNF' ? .2 : code === 'FIM' ? .15 : .1)) / .18),
+    held: smooth((age - free) / .18),
+    roll: 1 - smooth((age - rest) / (Math.min(1.2, seat) - rest)),
+    tilt: -.38 * smooth((age - free) / Math.min(.16, fold - free)),
+    close: smooth((age - free) / Math.min(.2, fold - free)),
     bend: code === 'CWT' || code === 'CWTB' ? .8 * smooth((age - .42) / .3) * (1 - back) : 0,
+    slip: smooth((age - fold) / Math.min(.12, .5 * (lay - fold))),
     fold: back,
     slide: smooth((age - lay + .06) / (seat - lay + .06)),
     index: 1 - smooth((age - fold - .01) / .2),
