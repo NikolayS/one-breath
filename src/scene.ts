@@ -27,7 +27,7 @@ import { Horizon, pacificSwell } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
 import { uploadWith } from './scene-image.ts'
 import * as T from 'three'
-import { Sea, V, group, mesh, cyl, ell, cube, randGen, torchLight } from './ocean.ts'
+import { Sea, V, group, mesh, cyl, ell, cube, randGen, torchLight, cloudLight } from './ocean.ts'
 import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
@@ -304,8 +304,10 @@ export function plankton(world, arch = false) {
       sediment ? { PACIFIC_DRIFT: 1, SHORE_SEDIMENT: 1 } :
       pacific ? { PACIFIC_DRIFT: 1 } : basin ? { BASIN_DRIFT: 1 } : {},
     vertexShader: `
- uniform float t,dusk,eyeShare;varying float opacity;
+ uniform float t,dusk,eyeShare,ownEyes;varying float opacity;
  ${torchLight}
+ #define VERTEX_LIGHT
+ ${cloudLight}
  void main(){
    vec3 p=position;
    #if defined(PACIFIC_DRIFT) || defined(BASIN_DRIFT)
@@ -328,7 +330,22 @@ export function plankton(world, arch = false) {
      cell=7.4+3.2*fract(position.z*35.71);
      p.y-=t*(.045+.032*grainKey);
    }
-   p=mod(p-cameraPosition+cell*.5,cell)-cell*.5;
+   vec3 centre=cameraPosition;
+   #ifdef BASIN_DRIFT
+     // Below a sulfide cloud nothing shows beyond the reach of the lamps.
+     // Gather the same grains there, around the lens and in the beam. The
+     // change falls in the middle of the layer, where no lens can see it.
+     bool gathering=shroud.w>0. && -cameraPosition.y>shroud.x+.6*shroud.y;
+     if(gathering){
+       cell=9.;
+       if(torchSource.w>0. && grainKey>.45) centre=torchSource.xyz+2.4*torchAxis.xyz;
+     }
+   #endif
+   p=mod(p-centre+cell*.5,cell)-cell*.5;
+   #ifdef BASIN_DRIFT
+     float border=gathering ? 1.-smoothstep(.27*cell,.49*cell,length(p)) : 1.;
+     p+=centre-cameraPosition;
+   #endif
    vec4 view=viewMatrix*vec4(p+cameraPosition,1.);
    gl_Position=projectionMatrix*view;
    gl_PointSize=clamp(11./max(.2,-view.z),1.15,11.);
@@ -344,6 +361,9 @@ export function plankton(world, arch = false) {
      #endif
      #ifdef BASIN_DRIFT
        opacity*=1.-.74*smoothstep(12.,32.,-cameraPosition.y);
+       // Below a sulfide cloud a flake shows only in the light of a lamp.
+       float shine=opacity;
+       opacity*=underCloud(cameraPosition.y).g;
      #endif
    #endif
    #ifdef REEF_DRIFT
@@ -364,9 +384,17 @@ export function plankton(world, arch = false) {
    if(dusk>.51){
      float beam=smoothstep(.82,.97,-normalize(view.xyz).z);
      float sparkle=.58+.42*pow(abs(sin(.68*t+position.y)),10.);
+     #ifdef BASIN_DRIFT
+       opacity=mix(opacity,.15*opacity+1.78*(1.-ownEyes)*beam*sparkle*shine,smoothstep(.51,.92,dusk));
+     #else
      opacity*=mix(1.,.15+1.78*beam*sparkle,smoothstep(.51,.92,dusk));
+     #endif
    }
    opacity+=.66*torchIrradiance(p+cameraPosition);
+   #ifdef BASIN_DRIFT
+     // A loose flake dims into the dark before its cell repeats.
+     opacity*=border;
+   #endif
    // The underwater part of a split frame already sees the suspension.
    // Let it appear through the surface without scattering in the air.
    opacity*=(1.-smoothstep(-.18,0.,p.y+cameraPosition.y))*(1.-smoothstep(-.06,.28,cameraPosition.y));
@@ -502,7 +530,7 @@ export class DiveScene {
     this.renderer = sharedRenderer()
     if (!previous) host.prepend(renderer.domElement)
     this.sea = new Sea(this.scene, dive.site)
-    if (!dive.pool) this.sea.u.dusk.value = ambientDusk(dive.site, state.lighting)
+    if (!dive.pool) this.sea.evening = this.sea.u.dusk.value = ambientDusk(dive.site, state.lighting)
     this.labels = []
     this.time = 0
     this.yaw = 0
@@ -1654,7 +1682,9 @@ export class DiveScene {
         const radius=cloud?bankRadius(2)-3.5:d.site.id===1?6.6:d.site.id===0?5.65:feature==='belize'?6.7
           :d.site.water==='cenote' && feature?(['bells','kinha'].includes(feature)?3.7:4.46):Infinity
         const rail = radius / distance
-        const bank = Math.min(rail, mix(1, Math.min(1, 2.43 / distance), behind))
+        // Whoever follows a diver into the cloud closes up, or loses them.
+        const close = cloud && chase ? smooth((depth - cloud + 7) / 3.5) * (1 - smooth((depth - cloud - 4) / 3)) : 0
+        const bank = Math.min(rail, mix(1, Math.min(1, 2.43 / distance), behind), mix(1, .58, close))
         const scale = Math.min(bank, Math.min(1, wall) - 0.045 * Math.max(0, 1 - Math.abs(wall - 1)/0.18)**2)
         if (scale < 1) {
           camAt.lerp(target,1-scale)
@@ -1698,8 +1728,13 @@ export class DiveScene {
     // float, including when the lens is still entirely underwater.
     const crest = !pool && up && shot > 0 ? smooth(shot / .65) *
       pacificSwell(d.site, root.position.x, root.position.z, t) : 0
+    // The head torch takes over from the fill light of the entry.
+    if (this.strata) {
+      this.sea.u.ownEyes.value = first ? smooth((-cam.position.y - 2) / 4) : 0
+      this.sea.u.lampLead.value = 1 - Math.min(1, 4.4 / Math.max(1, cam.position.distanceTo(root.position)))
+    }
     this.sea.update(t, depth, cam, crest)
-    this.updateTorch?.(this.plate, openingFrame)
+    this.updateTorch?.(this.plate, openingFrame, first ? cam : undefined)
     if (this.sea.u.nearField) {
       // Discount the extra oblique path from the raised orbit to the bed.
       const offset = Math.max(0, cam.position.distanceTo(root.position) - 1.7 + 1.65 * shelf)

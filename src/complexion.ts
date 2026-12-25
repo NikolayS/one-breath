@@ -423,7 +423,7 @@ vec4 complexion(){
   if(dusk>.42){
     float front=max(dot(v,n),0.);
     float boost=cameraPosition.y<0.?.52:.36;
-    surf+=lamp(P)*encode(albedo)*vec3(.95,1.,1.06)*(.18+.78*front)*shelter*boost;
+    ownLight=lamp(P)*encode(albedo)*vec3(.95,1.,1.06)*(.18+.78*front)*shelter*boost;
   }
   return vec4(surf,1.);
 }`

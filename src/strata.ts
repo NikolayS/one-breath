@@ -6,7 +6,8 @@
 // Colour, wisps, drift, wake and beams are an interpretation of them.
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
-import { V, common, group, limestone, mesh, randGen, torchLight } from './ocean.ts'
+import { V, cloudLight, common, group, limestone, mesh, randGen, torchLight } from './ocean.ts'
+import { cloudLoss, suspended } from './layers.ts'
 import { fallenTrees } from './deadwood.ts'
 
 // Lattice noise for modelling the bank. Smooth, repeatable and centred on 0.
@@ -267,17 +268,17 @@ export function stirredField() {
   return field
 }
 
-// Both passes share the geometry of the layer. Distances travel between
-// them as square roots, which keeps precision near the lens even where
-// only eight bits per channel can be rendered.
+// Both passes share the geometry of the layer. Distances and light travel
+// between them as square roots, which keeps precision near the lens and in
+// the dark even where only eight bits per channel can be rendered.
 const sight = `
 uniform vec3 eye;
 uniform vec4 layers;
 uniform mat4 rays;
-uniform float dusk,cameraFollow,mixing;
+uniform float dusk,mixing;
 // Drift of the refracted key per metre of height. Matches the materials.
 const vec2 key=vec2(.47,.26);
-` + torchLight
+` + torchLight + cloudLight
 
 // The cloud along one sight line, without any reference to the solid scene.
 // Its opacity is summarised by the mean and spread of the distance at which
@@ -292,20 +293,23 @@ uniform sampler2D silk;
 uniform vec3 island;
 uniform vec4 wake;
 uniform vec2 shaftSize;
-uniform float t,texel,swimmer;
+uniform float t,texel;
 ` + sight + `
 const mat2 turn=mat2(.8,.6,-.6,.8);
-// Integral of smoothstep(0,w,x). Exact between samples, so long grazing
+// Mean of smoothstep(0,w,x). Exact between samples, so long grazing
 // steps leave no terraces in the soft upper face.
-float area(float x,float w){
- x=max(0.,x);
- float y=min(x,w), q=y/w;
- return x-y+y*q*q*(1.-.5*q);
-}
 float mean(float a,float b,float w){
  float d=b-a;
  d=d<0.?min(d,-.006):max(d,.006);
- return (area(a+d,w)-area(a,w))/d;
+ return (gathered(a+d,w)-gathered(a,w))/d;
+}
+// The suspension swallows a lamp within a couple of metres and turns the
+// beam into one soft glow. A sharp cone would show the steps of the march.
+float swallowed(vec3 point,float share){
+ vec3 d=point-torchSource.xyz;
+ float r=length(d), ahead=dot(d,torchAxis.xyz)/max(.02,r);
+ float lobe=smoothstep(.55,1.,ahead);
+ return .42*torchSource.w*lobe*lobe*exp(-1.5*r*share)*(1.-smoothstep(4.,6.5,r))/(1.+1.9*r*r);
 }
 float level(float blur,float scale){return log2(max(1.,scale*blur));}
 void main(){
@@ -317,7 +321,7 @@ void main(){
  float slope=fall<0.?min(fall,-.0004):max(fall,.0004);
  // The march needs headroom for the column behind an ascending swimmer.
  float lid=1.3*swell+.75*max(0.,wake.z);
- float a=(-lid-s0)/slope, b=(thick+.8-s0)/slope;
+ float a=(-lid-s0)/slope, b=(thick+3.2-s0)/slope;
  float near=max(0.,min(a,b)), far=min(max(a,b),32.);
  float clear=1., lum=0., torch=0., weight=0., where=0., square=0., deepest=0.;
  float grazing=texel/max(.09,abs(fall));
@@ -327,7 +331,7 @@ void main(){
    float span=min(far-near,16.), previous=near, s=s0+fall*near, here=0.;
    for(int i=0;i<=STEPS;i++){
      float q=float(i)/float(STEPS);
-     float next=near+span*q*mix(.24,1.,q);
+     float next=near+span*q*mix(.12,1.,q);
      float len=next-previous, end=s0+fall*next;
      vec3 p=eye+dir*next;
      // Filter the field over the pixel and over the length of the step.
@@ -346,10 +350,11 @@ void main(){
      if(i>0){
        float A=s+here+.2, B=end+there+.2;
        float mass=mean(A,B,1.3)-mean(s-.35*here-thick+.3,end-.35*there-thick+.3,1.);
-       // Loose haze above the dense water softens every silhouette.
-       mass=max(0.,mass)*1.12+.10*mean(A+1.15,B+1.15,1.7)*smoothstep(.30,.86,small.y);
-       // The tracking lens looks through the first metres to the swimmer.
-       mass*=1.-cameraFollow*.982*(1.-smoothstep(swimmer,swimmer+3.2,previous+.5*len));
+       // Loose haze above the dense water softens every silhouette. Below
+       // it the water clears over the next three metres.
+       float thin=min(1.,mean(s-thick,end-thick,3.));
+       mass=max(0.,mass)*1.12+(.10*mean(A+1.15,B+1.15,1.7)*smoothstep(.30,.86,small.y)
+         +.13*mean(A,B,1.3)*(.55+.9*small.y))*(1.-thin);
        float gone=clear*(1.-exp(-layers.w*1.62*mass*len));
        // Light the segment one free path beyond the point of entry.
        float cross=clamp(-A/(abs(B-A)<.004?.004:B-A),0.,1.);
@@ -357,14 +362,17 @@ void main(){
        float u=first+(last-first)*min(.5,.42/max(.2,layers.w*len*(last-first)));
        float inside=max(0.,mix(A,B,u)-.2), path=previous+len*u;
        vec3 lit=eye+dir*path;
-       // Daylight arrives through the opening above and is scattered away
-       // within the first two metres.
-       lum+=gone*exp(-.86*inside)*(1.-.62*smoothstep(shaftSize.x,shaftSize.y,length(lit.xz)));
+       // Daylight arrives through the opening above and is lost on the way
+       // through, exactly as it is for the rope and the swimmer.
+       // It also spreads sideways on the way, so a dip in the upper face
+       // is no window in the lower one. The topmost haze has light on one
+       // side only.
+       float level=max(0.,mix(s,end,u));
+       lum+=gone*cloudGreen(mix(inside,level,smoothstep(.4,1.5,level)))*(.72+.28*smoothstep(0.,.9,inside))
+         *(1.-.62*smoothstep(shaftSize.x,shaftSize.y,length(lit.xz)));
        if(torchSource.w>0.){
-         // The suspension swallows the beam within a couple of metres.
          float into=.02+(below>0.?max(0.,thick-inside):inside);
-         float through=distance(lit,torchSource.xyz)*into/(into+above+below);
-         torch+=gone*torchIrradiance(lit)*exp(-1.4*max(0.,through-.6));
+         torch+=gone*swallowed(lit,into/(into+above+below));
        }
        where+=gone*path;
        square+=gone*path*path;
@@ -393,9 +401,13 @@ void main(){
    float sun=textureLod(silk,(q.xz+q.y*key)*.031+vec2(-.0016,.0023)*t,1.).x;
    float relief=dot(broad.zw-.5,key)*.62+dot((small.zw-.5)*turn,key)*.36+dot(curl.zw-.5,key)*.16;
    float wisps=.30*(broad.y-.5)+.46*(small.y-.5)+.34*(curl.y-.5);
-   lum*=(.90+(relief+wisps)*exp(-.4*deepest))*(.74+.62*smoothstep(.28,.76,sun));
+   // The folds of the base churn in the last of the light.
+   float folds=mix(exp(-.4*deepest),1.3,smoothstep(thick,thick+1.5,s0));
+   lum*=max(.15,.90+(relief+wisps)*folds)*(.74+.62*smoothstep(.28,.76,sun));
  }
- cloudOut=vec4(lum*.5,sqrt(where*.03125),sqrt(spread*.0625),1.-clear);
+ // The march stops at the last hundredth. Do not let the sun through it.
+ float cover=min(1.,(1.-clear)*1.0125);
+ cloudOut=vec4(sqrt(max(0.,lum)*.5),sqrt(where*.03125),sqrt(spread*.0625),cover);
  // One sight line crosses the shafts of light at a fixed bearing and
  // offset, so two lookups stand in for the integral. The beams stay
  // straight and converge on the sun.
@@ -415,15 +427,16 @@ void main(){
    vec4 two=textureLod(silk,q.yx*.31-vec2(.007,.013)*t+.09*one.xy,1.5);
    bend=(one.zw-.5)*.63+(two.zw-.5)*.37;
  }
- lightOut=vec4(torch*.5,shafts,bend+.5);
+ lightOut=vec4(sqrt(max(0.,torch)*.5),shafts,bend+.5);
 }`
 
 const composite = `
 varying vec2 at;
 uniform sampler2D sceneColor,sceneDepth,cloudIn,lightIn;
+uniform vec4 swimmer;
 uniform vec3 tint,abyss,lampAxis;
 uniform vec2 clipRange,shaftSize;
-uniform float arrive,basin;
+uniform float arrive,basin,video;
 ` + sight + `
 float range(vec2 uv,float stretch){
  float z=texture2D(sceneDepth,uv).r;
@@ -448,8 +461,12 @@ void main(){
     +smoothstep(from,to,range(at+vec2(0.,px.y),stretch))+smoothstep(from,to,range(at-vec2(0.,px.y),stretch)));
  }
  cover*=mist.w*arrive;
+ // A following lens keeps a murky outline of the swimmer inside the layer,
+ // and a little more of it in the dark, where only the lamp finds them.
+ // The water around them stays as closed as it is for everyone else.
+ float figure=swimmer.w*(1.-smoothstep(1.5,2.5,length(eye+dir*dist-swimmer.xyz)));
+ cover=mix(cover,min(cover,mix(.42,.70,cloudGreen(s0))),figure);
  where=min(where,dist);
- float deepest=max(0.,s0+fall*where);
  // Bend the picture where the sight line runs through the mixing layer
  // and soften it slightly, as through warm air.
  float top=max(cloud+thick*.55,layers.x-mixing), base=layers.x+mixing;
@@ -484,36 +501,32 @@ void main(){
  veil+=vec3(.055,.185,.180)*exp(-.27*height)*(1.-exp(-.09*reach))*day*(1.-smoothstep(-.06,.72,dir.y));
  // Roll off the brightest beams before they bleach the upper water.
  veil=(1.-exp(-1.18*veil))*(1.-under)*arrive;
- // Solid surfaces under the cloud keep only what filters through it.
- // The lamp's own reflection is already in the picture.
- vec3 stop=eye+dir*dist;
- float shade=smoothstep(.1,thick+.4,-stop.y-cloud);
- float spot=torchSource.w>0.&&shade>0.?min(1.,2.2*torchIrradiance(stop)):0.;
- c*=mix(mix(vec3(1.),vec3(.20,.27,.22)+.10*day,shade),vec3(1.),spot);
- float radius=length((at-.5)*vec2(1.25,1.));
- // The following camera brings its own light once it reaches the cloud.
- // It only makes up for the daylight that the layer took from a surface.
- float fill=cameraFollow*min(smoothstep(cloud-3.,cloud-1.,-eye.y),shade)
-  *(1.-smoothstep(5.2,10.,dist))*(1.-.45*smoothstep(.13,.62,radius));
- c+=fill*(vec3(.010,.020,.020)*day+c*mix(3.1,2.7,dusk));
- // Dim olive light from the underside of the layer.
- c+=vec3(.012,.026,.018)*under*day*smoothstep(-.35,1.,dir.y)*(1.-exp(-.2*dist));
+ // Every surface has already met its share of daylight and of the lamps.
+ // Nothing here may brighten the water below the cloud.
  c=c*(1.-.35*basin*(1.-exp(-.05*reach))*(1.-under)*arrive)+veil;
- vec3 lit=mix(vec3(.036,.122,.134),vec3(.70,.885,.855),clamp(mist.x*2.,0.,1.));
- lit=mix(lit,lit*vec3(.86,.96,.66),smoothstep(.9,2.6,deepest));
+ float left=mist.x*mist.x*2.;
+ // Relief shades the folds. Only the way down through the sulfur stains
+ // what is left of the light.
+ float depthLeft=cloudGreen(s0+fall*where);
+ vec3 lit=vec3(.505,.66,.632)*left*cloudTint(depthLeft)/depthLeft;
  lit*=mix(vec3(1.),vec3(.075,.185,.255),dusk);
- lit+=vec3(.77,.83,.80)*beams.x*2.;
+ lit+=vec3(.80,.80,.70)*beams.x*beams.x*2.;
  // The camera's video light falls on the cloud as it does on the bank.
- if(dusk>.42){
+ // From below it finds brown water instead of the pale upper face. It sits
+ // beside the lens and leaves the first haze in front of it dark.
+ if(video>0.){
    float cone=dot(dir,lampAxis);
-   float video=cameraFollow*smoothstep(.42,.94,dusk)*(.58*smoothstep(.78,.968,cone)+.42*smoothstep(.903,.998,cone));
-   lit+=vec3(.50,.66,.64)*video*(.35+mist.x)*(1.-smoothstep(5.,13.,where))/(1.+.05*where*where);
+   float pool=video*(.58*smoothstep(.78,.968,cone)+.42*smoothstep(.903,.998,cone));
+   lit+=mix(vec3(.060,.052,.034),vec3(.34,.45,.44)*(.35+.5*left),smoothstep(.04,.6,left))
+     *pool*smoothstep(.1,2.2,where)*(1.-smoothstep(5.,13.,where))/(1.+.05*where*where);
+   // The clear water on the way there scatters as much as it does elsewhere.
+   lit+=vec3(.013,.021,.020)*pool*under*(1.-exp(-.18*where));
  }
  // The far cloud recedes into the water it lies under.
- float away=1.-exp(-.082*max(0.,where-1.4));
+ float away=1.-exp(-mix(.082,.115,under)*max(0.,where-1.4));
  vec3 distant=mix(abyss*.55+tint*.10,skyWater*.22,.5)*day*(1.-under)+veil*.55;
- lit=mix(lit,distant,away*mix(1.,.72,under));
- gl_FragColor=vec4(mix(c,lit+veil*.35,cover),1.);
+ lit=mix(lit,distant,away);
+ gl_FragColor=vec4(mix(c,lit+veil*.35,cover)+dither(),1.);
 }`
 export class Strata {
   declare layer: ReturnType<typeof import('./layers.ts').waterColumn>
@@ -562,16 +575,18 @@ export class Strata {
       shaftSize: { value: this.bank ? new T.Vector2(3.4, 14.6) : new T.Vector2(4.2, 13) },
       basin: { value: this.bank ? 1 : 0 },
       wake: { value: new T.Vector4(0, 0, 0, 1) },
+      shroud: { value: new T.Vector4(cloud, width, cloudLoss(this.layer), 1) },
       lampAxis: { value: V(0, 0, -1) },
       eye: { value: V() },
       rays: { value: new T.Matrix4() },
       clipRange: { value: new T.Vector2() },
       texel: { value: .001 },
-      cameraFollow: { value: 1 },
-      swimmer: { value: 5 },
+      // The swimmer, and how clearly a following lens may find them.
+      swimmer: { value: new T.Vector4(0, 0, 0, 0) },
       arrive: { value: 1 },
       t: { value: 0 },
       dusk: { value: 0 },
+      video: { value: 0 },
     }
     const screen = new T.PlaneGeometry(2, 2)
     const pass = { uniforms: this.u, depthTest: false, depthWrite: false }
@@ -611,6 +626,12 @@ export class Strata {
     // The column spreads out and sinks back as the swimmer leaves.
     const age = smooth((Math.abs(below - 1) - .8) / 6)
     wake.set(x, z, -speed * reach * (speed > 0 ? .86 : 1.32), 2.3 - 1.5 * age)
+  }
+  // A following lens may make out the swimmer in the layer it shares with
+  // them. Once most of the cloud lies in between, they are gone.
+  found(lens: number, swimmer: number) {
+    const share = Math.abs(suspended(this.layer, lens) - suspended(this.layer, swimmer)) / (this.layer.width - .25)
+    return 1 - smooth((share - .5) / .45)
   }
   // Bake the field, size both targets and draw everything the dive will
   // meet, unseen, behind the opening frame. Some drivers finish a pipeline
@@ -661,6 +682,8 @@ export class Strata {
     this.prepare(world)
     const h = r.domElement.height
     const u = this.u
+    // The sight lines must belong to this frame, not to the last one.
+    c.updateMatrixWorld()
     u.eye.value.copy(c.position)
     u.lampAxis.value.set(.044, .041, -.9982).transformDirection(c.matrixWorld)
     u.rays.value.copy(c.matrixWorld).setPosition(0, 0, 0).multiply(c.projectionMatrixInverse)
@@ -668,13 +691,15 @@ export class Strata {
     // Width of one sample of the cloud, one metre in front of the lens.
     u.texel.value = 4 / (c.projectionMatrix.elements[5] * h)
     u.t.value = world.time
-    u.dusk.value = sea.u.dusk.value
-    u.cameraFollow.value = world.state.view === 2 ? 0 : 1
-    // Look through the haze as far as the swimmer. The chase and phone
-    // cameras stand further back, which only matters inside the cloud.
+    // Daylight on the cloud follows the hour. The lamp of the camera also
+    // comes on below the cloud, where the lens finds night at noon.
+    u.dusk.value = sea.evening ?? sea.u.dusk.value
+    const follow = world.state.view !== 2
+    u.video.value = follow ? smooth((sea.u.dusk.value - .42) / .52) : 0
     const swimmer = world.player?.root.position
-    u.swimmer.value = swimmer ? clamp(c.position.distanceTo(swimmer) + .5, 5,
-      7.5 + 2 * smooth((-swimmer.y - this.layer.cloud + .9) / 1.2)) : 5
+    if (follow && swimmer)
+      u.swimmer.value.set(swimmer.x, swimmer.y, swimmer.z, this.found(-c.position.y, -swimmer.y))
+    else u.swimmer.value.w = 0
     u.arrive.value = this.bank ? this.arrive : 1
     this.stir(world)
     const target = r.getRenderTarget()

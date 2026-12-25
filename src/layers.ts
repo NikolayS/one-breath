@@ -5,16 +5,42 @@ interface WaterColumn {
   cloud: number
   width: number
   density: number
+  // Share of the green daylight above the cloud that leaves its base.
+  passes: number
 }
 const columns: Partial<Record<number, WaterColumn>> = {
   // Angelita, Ritter 2019 §4.1.2.1 table 1. One survey profile, not a live reading.
-  2: { salt: 31.5, half: 2, cloud: 29.4, width: 2, density: 1.18 },
-  35: { salt: 13.4, cloud: 28.1, width: 1.35, density: 0.63 },
+  // Divers find no daylight and almost no visibility in this cloud, and only
+  // a faint brown glow above them once they are through:
+  // https://bluelife.com/dive-site-talk-cenote-angelita/
+  // https://advanceddivermagazine.com/articles/angelita/angelita.html
+  // Neither gives a reading. The density and the share of light are estimates.
+  2: { salt: 31.5, half: 2, cloud: 29.4, width: 2, density: 1.9, passes: .0008 },
+  35: { salt: 13.4, cloud: 28.1, width: 1.35, density: 0.63, passes: .06 },
   // El Zapote in the same survey. The cloudy horizon starts above the halocline.
-  37: { salt: 41.85, half: 5.15, cloud: 35.3, width: 1.2, density: 0.49 },
+  37: { salt: 41.85, half: 5.15, cloud: 35.3, width: 1.2, density: 0.49, passes: .12 },
 }
 export function waterColumn(id: number) {
   return columns[id] || null
+}
+
+// Column of suspended sulfur between the top of a cloud and some metres
+// below it. The faces are soft: 1.3 m above the dense water and 1 m below.
+function gathered(x: number, wide: number) {
+  const y = Math.min(wide, x = Math.max(0, x)), q = y / wide
+  return x - y + y * q * q * (1 - .5 * q)
+}
+export function suspended({ cloud, width }: WaterColumn, depth: number) {
+  return gathered(depth - cloud + .2, 1.3) - gathered(depth - cloud - width + .3, 1)
+}
+// The game paints display values. This is the exponent of the whole layer.
+export const cloudLoss = (layer: WaterColumn) => -Math.log(layer.passes) / 2.2
+// Daylight left at a depth, as a factor on the green display value. The
+// shaders repeat this curve in cloudLight. Light scattered back by the
+// dense water keeps the first half metre bright.
+export function daylightLeft(layer: WaterColumn, depth: number) {
+  const q = suspended(layer, depth) / (layer.width - .25)
+  return Math.exp(-cloudLoss(layer) * q * q * 1.5 / (q + .5) - .05 * Math.max(0, depth - layer.cloud - layer.width))
 }
 export function layerName(site, depth) {
   const layer = waterColumn(site.id)
