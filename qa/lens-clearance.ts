@@ -113,7 +113,7 @@ const casino = world(39, 'CWT', 10), cove = world(30, 'CNF', 15), coveFins = wor
 const framings = [
   [casino, 3, 8.6, 77, 0, 0, 1], [casino, 3, 9.2, 77, 0, 0, 1], [casino, 0, 12.78, 77, 4.712, -.55, .8],
   [casino, 0, 7.14, 77, 3.534, -.2, 1], [casino, 0, 7.14, 16, .393, -.55, 1.65], [cove, 0, 7.35, 104, 0, 0, 1],
-  [cove, 0, 17.85, 104, 0, 0, 1], [coveFins, 0, 26.29, 77, 2.356, .4, .8], [coveFins, 0, 26.29, 16, 1.178, .75, .57],
+  [cove, 0, 18, 104, 0, 0, 1], [coveFins, 0, 27.39, 75.9, 2.356, .4, .8], [coveFins, 0, 27.39, 14.9, 1.178, .75, .57],
 ] as const
 let tightest = Infinity
 framings.forEach(([set, view, at, wait, yaw, pitch, distance], i) => {
