@@ -608,7 +608,12 @@ export function driftCamera(world, prone = 0) {
   const frameLog = close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.43 * widen + .18 * oblique
   const side = (.26 * (1 - .86 * prone) + frameLog) * (1 - tight) - (d.pool ? 0 : .308 * travel)
   // Raise the gaze as the shore draws near, so the bluff and the palms fit.
-  const ahead = s.coast ? .29 * smooth((-s.z - 7) / 17) * smooth((-dz - .25) / .5) * (1 - prone) : 0
+  // In a jungle basin the lip stands over the swimmer. Look up at it on the
+  // way in, and level out again beside the log or with the bank behind.
+  const facing = smooth((back / Math.max(1, hypot(anchor.x, anchor.z)) - .1) / .7)
+  const ahead = s.coast ? .29 * smooth((-s.z - 7) / 17) * smooth((-dz - .25) / .5) * (1 - prone) :
+    s.forest ? (.24 * mix(1, facing, approach) + .36 * smooth((9 - s.bankDistance) / 7) * facing) *
+      (1 - close) * (1 - tight) * (1 - prone) : 0
   cam.lookAt(
     aim.lerp(
       home

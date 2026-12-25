@@ -51,6 +51,7 @@ suite([
   'offshore',
   'deep-pools',
   'excursion',
+  'jungle-bank',
   'rope-clearance',
   'play-focus',
   'audio-playback',

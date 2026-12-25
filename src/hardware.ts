@@ -1,6 +1,7 @@
 import { skyCode } from './horizon.ts'
 import { crystal, wristComputer } from './wrist-computer.ts'
-import { logAt } from './drift.ts'
+import { bankRadius, logAt } from './drift.ts'
+import { clearingLight, windfallLight } from './clearing.ts'
 import { bandSegments, bandSides, strapMotion, tapeSection } from './strap.ts'
 import { FLUID, MEMBRANE } from './eyewear.ts'
 import * as T from 'three'
@@ -30,6 +31,10 @@ const fragment =
   skyCode +
   `\n#endif\n` +
   `
+#if defined(WINDFALL) || defined(SCUTES)
+const float shoreRadius=${bankRadius(2).toFixed(1)};
+` + clearingLight + windfallLight(logAt.x, logAt.z) + `
+#endif
 varying vec3 P,N,paint,finish;
 void main(){
  vec3 n=normalize(N),v=normalize(cameraPosition-P);
@@ -74,6 +79,11 @@ void main(){
  }
  #endif
  #if defined(WINDFALL) || defined(SCUTES)
+   if(cameraPosition.y>0.||mirrorPass>.5){
+     vec3 dry=ashore(P,n,v,distance(cameraPosition,P),paint,finish.x);
+     gl_FragColor=vec4(P.y>-.18 && mirrorPass<.5 ? dry : fogMix(dry,P),1.);
+     return;
+   }
    vec2 uv=P.xy+vec2(.32,.73)*P.z;
    float canopy=noise(uv*5.1+.027*t)+.39*noise(uv*22.6);
    float dapple=.73+.46*smoothstep(.55,.87,canopy);
