@@ -1,10 +1,28 @@
 import * as T from 'three'
 import { common } from './ocean.ts'
 
+const { sin, cos, sqrt, PI } = Math
+
 // Mobula munkiana. Disc width is one local unit. The head projects
 // beyond the pectorals, with short rolled cephalic fins and no spine.
 // https://www.mantatrust.org/mobula-munkiana
 // https://biogeodb.stri.si.edu/sftep/en/thefishes/species/271
+//
+// Half span, leading and trailing edges, half thickness. The leading
+// edge leaves the head almost square and curls back to a swept tip. The
+// trailing edge is hollow all the way in to the root of the tail.
+const outline = [
+  [0,.222,-.262,.057], [.045,.220,-.257,.054], [.078,.209,-.243,.046],
+  [.098,.176,-.229,.038], [.118,.150,-.214,.031], [.15,.133,-.191,.026],
+  [.19,.117,-.165,.022], [.23,.101,-.142,.019], [.27,.083,-.124,.016],
+  [.31,.062,-.110,.0135], [.35,.037,-.101,.0115], [.39,.007,-.096,.009],
+  [.43,-.028,-.097,.0068], [.465,-.063,-.104,.0045], [.5,-.114,-.122,.001],
+]
+// Chord fraction and height around one section, nose first. A blunt
+// leading edge, the deepest point well forward and a thin rear margin.
+const fine = [[1,0],[.962,.54],[.81,.92],[.56,1],[.22,.42],[0,0],[.22,-.40],[.56,-.88],[.81,-.86],[.955,-.56]]
+const coarse = [[1,0],[.87,.80],[.45,.96],[0,0],[.45,-.86],[.87,-.76]]
+
 function munkiana(low: boolean) {
   const positions: number[] = [], coat: number[] = [], indices: number[] = []
   function point(x: number, y: number, z: number, type: number, side = 0) {
@@ -13,89 +31,89 @@ function munkiana(low: boolean) {
     coat.push(type, side)
     return positions.push(x,y,z)/3 - 1
   }
-  function join(start: number, n: number, open = false) {
+  function face(a: number, b: number, c: number, flip = false) {
+    indices.push(a, flip ? c : b, flip ? b : c)
+  }
+  function join(start: number, n: number, open = false, flip = false) {
     for (let j=0; j<(open ? n-1 : n); j++) {
       const a=start+j, b=start+(j+1)%n
-      indices.push(a-n,b-n,b,a-n,b,a)
+      face(a-n,b-n,b,flip)
+      face(a-n,b,a,flip)
     }
   }
-  // Half span, leading and trailing edges, half thickness. Keep a broad
-  // head and a small notch at the spiracle before the pectoral sweep.
-  const outline = [
-    [0,.217,-.214,.059], [.045,.214,-.204,.055], [.077,.201,-.178,.041],
-    [.089,.161,-.162,.031], [.112,.134,-.145,.025], [.15,.114,-.126,.022],
-    [.191,.095,-.113,.019], [.232,.078,-.103,.017], [.273,.061,-.095,.015],
-    [.314,.044,-.089,.013], [.355,.025,-.085,.011], [.396,.005,-.082,.009],
-    [.437,-.017,-.08,.007], [.474,-.04,-.079,.0044], [.5,-.069,-.074,.001],
-  ]
-  const chords=low ? [0,1,2,4,6,8,10,11,12,14].map(i=>outline[i]) : outline
-  const extent=chords.length-1, steps=low ? 6 : 10
+  const chords=low ? [0,1,2,4,5,7,9,11,13,14].map(i=>outline[i]) : outline
+  const section=low ? coarse : fine
+  const extent=chords.length-1, steps=section.length
   for (let k=-extent; k<=extent; k++) {
     const [z,front,rear,h]=chords[Math.abs(k)]
     const start=positions.length/3
-    for (let j=0; j<steps; j++) {
-      const a=j*2*Math.PI/steps
-      const u=.5+.5*Math.cos(a)
-      const head=Math.max(0,1-z/.11)
-      // Shape the lower jaw independently from the domed forehead.
-      const jaw=!low && j===steps-1 ? .45*head : 0
-      const x=rear+(u+(1-u)*jaw)*(front-rear)
-      const y=h*Math.sin(a)*(.63+.69*u)*(1-.52*jaw)+h*.19*u*(1-u)
-      point(x,y,Math.sign(k)*z,0,Math.sin(a))
+    for (const [u,v] of section) {
+      // The crown stands above the wings and the underside stays flat.
+      const y=h*v*(v>0 ? 1.08 : .84)+h*.16*u*(1-u)
+      point(rear+u*(front-rear),y,Math.sign(k)*z,0,v)
     }
     if (k>-extent) join(start,steps)
   }
   const bodyVertices=positions.length/3
   for (const s of [-1,1]) {
-    // Each cephalic lobe is a curled ribbon with an open, tapering
-    // channel, a trailing outer lip and a pale inner edge.
-    const folds=low ? 2 : 4, width=low ? 5 : 8
-    for (let k=0; k<=folds; k++) {
-      const t=k/folds, start=positions.length/3
+    const flip=s<0
+    // Each cephalic lobe is a blade rolled lengthwise into a horn. The
+    // outer lip overlaps the roll underneath and the tip closes softly.
+    // The first ring is buried in the corner of the head.
+    const rings=low ? [-.2,.55,1] : [-.3,.16,.62,.91,1], width=low ? 5 : 8
+    const girth=low ? [.8,.84,.07] : [.62,.98,.84,.52,.06]
+    rings.forEach((t,k) => {
+      const start=positions.length/3
       for (let j=0; j<width; j++) {
         const u=j/(width-1)
-        const angle=(u-.5)*(4.57+1.18*t)+.58-.19*t
-        const radius=(.026-.016*t)*(.72+.25*u+.12*Math.sin(u*Math.PI))
-        const x=.185+.091*t-.017*t*(1-Math.sin(u*Math.PI))
-        const y=-.003-.018*t+.004*Math.sin(4*t)+radius*Math.sin(angle)
-        const z=.056+.006*Math.sin(3.8*t)+radius*Math.cos(angle)
+        const angle=(low ? 2*u-.75 : 2.39*u-.75)*PI
+        const radius=girth[k]*(low ? 1 : .92+.09*u)
+        const x=.180+.116*t-.012*(1-t)*cos(angle)
+        const y=-.003-.022*t*t+.0235*radius*sin(angle)
+        const z=.0755-.017*t*t+(.0178-.001*t)*radius*cos(angle)
         point(x,y,z*s,1,u)
       }
-      if (k) join(start,width,true)
-    }
-    // Domed lateral eyes and the small pelvic fins at the tail root.
-    const eye=point(.174,.003,s*.097,2,0)
-    const sides=low ? 4 : 6
-    for (const r of low ? [1] : [.63,1]) {
+      if (k) join(start,width,true,!flip)
+    })
+    // Domed lateral eyes, set into the corner of the head.
+    const sides=low ? 4 : 8
+    const eye=point(.1665,.0025,s*.1155,2,0)
+    for (const r of low ? [1] : [.62,1]) {
       const start=positions.length/3
       for (let j=0;j<sides;j++) {
-        const a=j*2*Math.PI/sides
-        point(.174+.018*r*Math.cos(a),.003+.015*r*Math.sin(a),s*(.097-.018*r*r*r),2,r)
+        const a=j*2*PI/sides
+        point(.1665+.0146*r*cos(a),.0025+.0132*r*sin(a),s*(.1155-.0185*r*r*r),2,r)
       }
       if (start===eye+1) {
-        for (let j=0;j<sides;j++) indices.push(eye,start+j,start+(j+1)%sides)
-      } else join(start,sides)
+        for (let j=0;j<sides;j++) face(eye,start+j,start+(j+1)%sides,flip)
+      } else join(start,sides,false,!flip)
     }
-    const root=point(-.171,0,s*.022,3), end=point(-.248,-.007,s*.034,3)
-    indices.push(root,end,point(-.18,.001,s*.059,3))
-  }
-  // Dark-rimmed dorsal and flexible tapering tail, shorter than the disc.
-  const apex=point(-.221,.071,0,3), end=point(-.226,.004,0,3)
-  for (const s of [-1,1]) {
-    const base=point(-.143,.022,s*.009,3)
-    if (low) indices.push(apex,base,end)
+    // Small rounded pelvic fins beside the tail, seen from both sides.
+    for (const top of [true,false]) {
+      const y=top ? .0012 : -.0012, side=top ? .6 : -.6
+      const a=point(-.222,y,s*.010,3,side), b=point(-.224,y,s*.040,3,side)
+      const c=point(-.268,y-.004,s*.039,3,side)
+      face(a,c,b,flip===top)
+      if (!low) face(a,point(-.283,y-.006,s*.024,3,side),c,flip===top)
+    }
+    // Low, swept dorsal at the very back of the disc.
+    const fin=[[-.150,.022,.004],[-.196,.053,.003],[-.226,.069,0],[-.219,.036,.002],[-.238,.012,.002]]
+      .map(([x,y,z])=>point(x,y,s*z,4,y))
+    if (low) face(fin[0],fin[2],fin[4],flip)
     else {
-      const ridge=point(-.217,.032,s*.004,3,1)
-      indices.push(base,point(-.182,.056,s*.004,3),apex,base,apex,ridge,base,ridge,end)
+      face(fin[0],fin[1],fin[3],flip)
+      face(fin[1],fin[2],fin[3],flip)
+      face(fin[0],fin[3],fin[4],flip)
     }
   }
-  const segments=low ? 8 : 13
+  // A flexible whip, shorter than the disc is wide.
+  const segments=low ? 7 : 10
   for (let k=0; k<=segments; k++) {
     const start=positions.length/3, t=k/segments
-    const r=.0018+.0014*(1-t)+.009*Math.exp(-10*t)
+    const r=.0014+.0022*(1-t)+.0085*Math.exp(-9*t)
     for(let j=0;j<3;j++) {
-      const a=j*2*Math.PI/3
-      point(-.194-.69*t,.002+r*Math.sin(a),r*Math.cos(a),3)
+      const a=PI/2+j*2*PI/3
+      point(-.232-.64*t,.003*(1-t)+r*sin(a),r*cos(a),3,sin(a))
     }
     if (k) join(start,3)
   }
@@ -115,55 +133,67 @@ function munkiana(low: boolean) {
     span.fromBufferAttribute(pos,i+steps<bodyVertices ? i+steps : i)
       .sub(p.fromBufferAttribute(pos,i<steps ? i : i-steps))
     chord.cross(span).normalize()
+    // Both faces share the rear margin. A short normal there lets each
+    // keep its own light right up to the edge.
+    if (section[j][0]===0) chord.multiplyScalar(.12)
     g.attributes.normal.setXYZ(i,chord.x,chord.y,chord.z)
   }
   return g
 }
 
+// Each animal carries its phase, effort, turn and glide. The wave then
+// runs outward along the wings and back from the leading edge.
 const vertexShader=`
 attribute vec2 coat;
-uniform float passage;
+attribute vec4 drive;
 varying vec3 P,N,Q;
 varying vec2 surface;
-varying float range, shade;
+varying float range, shade, press;
 void main(){
   vec3 p=position, n=normal;
   Q=p;
   surface=coat;
-  float i=float(gl_InstanceID);
-  shade=sin(i*1.82+.57);
-  float beat=passage*(2.68+.16*cos(i*2.17))+i*2.48+.35*sin(passage*.85+1.86*i);
-  float stroke=.76+.23*sin(passage*.73+i);
-  float s=sign(p.z), reach=abs(p.z)-.086;
+  shade=sin(float(gl_InstanceID)*1.82+.57);
+  float s=sign(p.z), reach=abs(p.z)-.08;
+  // Positive on the wing inside the turn, negative on the outer one.
+  float inner=drive.z*s;
+  press=0.;
   if(reach>0. && coat.x<.5){
     // Integrate the continuously bending span with three-point Gaussian
     // quadrature. The fourth sample gives its local orientation for shading.
-    vec4 u=(reach/.414)*vec4(.112702,.5,.887298,1.);
-    float twist=.062*s*sin(.89*passage+i);
-    float drive=beat+2.13*p.x+twist;
-    vec4 phase=drive-1.59*u+.14*sin(drive+.58);
-    vec4 amp=u*(2.02-1.02*u);
-    vec4 angles=amp*(.115+twist+stroke*1.19*sin(phase));
+    vec4 u=(reach/.42)*vec4(.112702,.5,.887298,1.);
+    vec4 q=drive.x+2.7*p.x-1.95*u;
+    vec4 phase=q-.33*sin(q);
+    vec4 amp=u*(1.94-.94*u);
+    float effort=drive.y*(1.-.2*inner);
+    // The tips stay higher than the body between strokes. The inside wing
+    // folds under through a turn while the outside one reaches up and over.
+    vec4 angles=amp*(.1+drive.w-.4*inner+1.16*effort*sin(phase));
     vec4 c=cos(angles),b=sin(angles);
     vec3 lengthWeights=reach*vec3(.277778,.444444,.277778);
     p.yz=vec2(dot(lengthWeights,b.xyz)+p.y*c.w,
-              s*(.086+dot(lengthWeights,c.xyz)-p.y*b.w));
+              s*(.08+dot(lengthWeights,c.xyz)-p.y*b.w));
+    p.x-=u.w*u.w*(.05*inner+.022*effort*abs(b.w));
     // The trailing edge follows the leading edge through each reversal.
     // Correct the chordwise slope of the normal for that torsion too.
-    vec3 slope=lengthWeights*2.53*stroke*amp.xyz*cos(phase.xyz);
+    vec3 slope=lengthWeights*3.13*effort*amp.xyz*cos(phase.xyz)*(1.-.33*cos(q.xyz));
     n.yz=mat2(c.w,s*b.w,-s*b.w,c.w)*n.yz;
     n.x-=n.y*dot(slope,c.xyz)-s*n.z*dot(slope,b.xyz);
+    press=u.w*effort*cos(phase.w);
   }
   if(coat.x==1.){
-    float tip=smoothstep(.199,.276,p.x);
-    p.y+=.003*tip*sin(.8*passage+2.*i+1.8*s);
-    p.z+=s*.003*tip*cos(.64*passage+i);
+    float tip=smoothstep(.199,.29,p.x);
+    p.y+=tip*(.004*sin(.31*drive.x+1.8*s)-.006*abs(inner));
+    p.z+=tip*(s*.003*cos(.24*drive.x)+.012*drive.z);
   }
-  float whip=max(0.,-p.x-.246);
-  p.z+=.19*whip*sin(1.51*passage+i-6.*whip);
-  p.y+=.042*whip*cos(beat-7.*whip)+.017*cos(beat-.6);
+  // The body rises as the wings press down. The tail smooths the heave
+  // into a slow wave and swings along the path just taken.
+  float whip=max(0.,-p.x-.232);
+  float follow=drive.x-.5-5.4*whip;
+  p.y+=drive.y*(-.034*sin(follow)*(1.-.5*whip)+.05*p.x*cos(drive.x-.4)*(1.-smoothstep(0.,.3,whip)));
+  p.z+=whip*(.085*sin(.47*drive.x-5.*whip)+.42*whip*drive.z);
   P=(instanceMatrix*vec4(p,1.)).xyz;
-  N=normalize(mat3(instanceMatrix)*n);
+  N=mat3(instanceMatrix)*n;
   range=distance(cameraPosition,instanceMatrix[3].xyz);
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }
@@ -173,91 +203,164 @@ const fragmentShader=`
 ${common}
 varying vec3 P,N,Q;
 varying vec2 surface;
-varying float range, shade;
+varying float range, shade, press;
 uniform float passage;
 void main(){
   float strength=smoothstep(.0,2.8,min(passage,21.-passage))*smoothstep(.84,1.18,range);
   if(strength<1. && hash(gl_FragCoord.xy)>strength)discard;
   vec3 view=normalize(cameraPosition-P), n=normalize(N);
-  float facing=dot(view,n);
-  if(facing<0.) n=-n;
-  float z=abs(Q.z),x=Q.x;
-  float grain=noise(Q.xz*94.);
-  float mottling=noise(Q.xz*24.+shade*.5);
-  float rimlight=1.-max(0.,dot(n,view));
-  float shell=surface.x;
-  float upper=smoothstep(-.18,.11,surface.y);
-  // A warm grey mantle with the species' charcoal collar, a pale
-  // nape before it and a narrow ash-grey pectoral margin.
-  float neck=x-.105+.32*z+.004*sin(59.*z)+.005*(mottling-.5);
-  float shoulder=1.-smoothstep(.09,.167,z);
-  float edge=.183-.477*z+.004*sin(23.*z);
-  float rim=smoothstep(edge-.035,edge+.003,x)*smoothstep(.077,.135,z);
-  vec3 back=mix(vec3(.233,.251,.286),vec3(.294,.255,.258),.5+.36*shade);
-  back*=.82+.097*grain+.16*mottling;
-  back*=.9+.14*smoothstep(.031,.096,z);
-  back*=1.-.6*shoulder*(1.-smoothstep(.007,.026,abs(neck)));
-  back+=vec3(.16,.164,.153)*shoulder*(1.-smoothstep(.003,.019,abs(neck-.027)));
-  back+=rim*vec3(.11,.129,.14);
-  // A flash of white curls up behind each eye, beside the spiracle.
-  vec3 eyeOffset=vec3(x,Q.y,z)-vec3(.166,.015,.083);
-  float cheek=length(eyeOffset*vec3(.49,1.,1.72));
-  back+=vec3(.46,.49,.47)*(1.-smoothstep(.012,.029,cheek))*smoothstep(-.006,.012,Q.y);
-  float spiracle=length((vec2(x,z)-vec2(.133,.09))*vec2(.54,1.));
-  back*=1.-.73*(1.-smoothstep(.003,.008,spiracle));
-  // Five pairs of curved ventral slits, narrower at the rear, with soft
-  // folds and the dark throat patch just ahead of the foremost pair.
-  float tip=smoothstep(.234,.488,z);
-  vec3 belly=mix(vec3(.884,.895,.84),vec3(.26,.348,.38),tip+.37*rim*(1.-tip));
-  float u=(z-.043-.107*x)/(.016+.011*smoothstep(-.02,.096,x));
-  float ridges=(x-.012+.008*u*u+.003*u+.003*sin(47.*x))*49.;
-  float pixel=max(.04,fwidth(ridges)*.49);
-  float gill=abs(fract(ridges)-.5);
-  float fold=1.-smoothstep(.034,.117+pixel,gill);
-  float fan=(1.-smoothstep(.53,1.,abs(u)))*smoothstep(.0,.45,ridges)*(1.-smoothstep(4.5,5.,ridges));
-  belly*=1.-fan*(.16+.56*fold/(1.+pixel*2.));
-  belly*=1.-.23*(1.-smoothstep(.008,.032,length(vec2(x-.129,z*.43))));
-  float lip=x-.197+.009*pow(z/.043,2.);
-  float jaw=1.-smoothstep(.027,.046,z);
-  belly*=1.-jaw*(.58*(1.-smoothstep(.001,.005,abs(lip)))+.24*(1.-smoothstep(.003,.016,abs(lip))));
-  belly+=.073*jaw*(1.-smoothstep(.0,.006,abs(lip+.008)));
-  belly*=.91+.085*grain+.071*mottling;
-  vec3 c=mix(belly,back,upper);
-  if(shell>.5&&shell<1.5){
-    // Along the scroll the outer surface is dark and the folded rim
-    // pale. Reversing the side of the head also reverses its winding.
-    float foldShade=smoothstep(.07,.28,surface.y)*(1.-smoothstep(.67,.99,surface.y));
-    c=mix(vec3(.602,.644,.609),back*.91,foldShade);
-    if(facing*Q.z>0.) c*=.39;
-  }else if(shell>1.5&&shell<2.5){
-    float iris=smoothstep(.29,.46,surface.y)*(1.-smoothstep(.58,.7,surface.y));
-    c=mix(vec3(.023,.029,.034),vec3(.246,.211,.159),iris);
-    c=mix(c,back,smoothstep(.66,1.,surface.y));
-  }else if(shell>2.5){
-    c=back*(.55+.73*surface.y);
+  float z=abs(Q.z),x=Q.x,shell=surface.x;
+  float grain=noise(Q.xz*vec2(210.,150.));
+  float mottling=noise(Q.xz*19.+shade*3.);
+  float cloud=noise(Q.xz*vec2(6.,8.)+shade*7.);
+  // Each fold and slit fades to its average before it can shimmer.
+  float fineness=fwidth(x)+fwidth(z);
+  float upper=smoothstep(-.34,.14,surface.y+.16*(mottling-.5));
+
+  // Slate with a mauve cast. A broad black collar crosses the shoulders
+  // from one spiracle to the other, behind a slightly paler crown.
+  vec3 back=mix(vec3(.186,.198,.236),vec3(.226,.196,.222),.5+.36*shade);
+  back*=.80+.13*grain+.17*mottling+.20*cloud;
+  float neck=x-.079-3.5*z*z+.010*(mottling-.5)+.006*(cloud-.5);
+  float ends=1.-smoothstep(.088,.158,z);
+  float collar=ends*smoothstep(-.052,-.008,neck)*(1.-smoothstep(.006,.024,neck));
+  float crown=ends*smoothstep(.01,.045,neck);
+  back*=1.-.72*collar;
+  back*=1.+.30*crown+.16*ends*smoothstep(-.12,-.05,neck)*(1.-collar);
+  // Wing muscle sweeps out from the shoulder in long shallow bundles.
+  float sweep=x+.34*z;
+  float bundle=sin(118.*sweep+17.*cloud+5.*mottling)*smoothstep(.1,.2,z)*(1.-smoothstep(.36,.47,z))*(1.-smoothstep(.006,.018,fineness));
+  back*=1.+.035*bundle;
+  float spiracle=length((vec2(x,z)-vec2(.139,.1))*vec2(.6,1.));
+  back*=1.-.7*(1.-smoothstep(.002,.007,spiracle));
+
+  // Clean white below, washed with ash toward the tips. Five pairs of
+  // gill slits close in on the midline, each shorter than the one before.
+  float ash=smoothstep(.235,.46,z+.05*(cloud-.5));
+  ash=max(ash,.42*(1.-smoothstep(.0,.5,-surface.y))*smoothstep(.06,.2,z)*(1.-smoothstep(-.02,.06,x)));
+  vec3 belly=mix(vec3(.93,.925,.885),vec3(.30,.325,.355),ash);
+  belly*=.86+.05*grain+.07*mottling+.10*cloud;
+  belly*=1.+.017*bundle-.10*smoothstep(-.02,-.2,x)*(1.-smoothstep(.02,.16,z));
+  float relief=0.;
+  if(shell<.5 && surface.y<.1){
+    float row=(.128-x+.22*(z-.055))/.0265;
+    float index=clamp(floor(row),0.,4.);
+    float middle=.0635-.0052*index, half_=.0275-.0031*index;
+    float u=(z-middle)/half_;
+    float across=(row-index-.5+.16*u*u)*.0265;
+    float inside=(1.-smoothstep(.74,1.04,abs(u)))*step(-.001,row)*step(row,5.);
+    float soft=.0011+fineness*.7;
+    float slit=(1.-smoothstep(.0008,.0014+soft,abs(across)))*(.0021/(.0011+soft));
+    float flap=smoothstep(-.012,-.001,across)*(1.-smoothstep(-.001,.0015,across));
+    belly*=1.-inside*(.80*min(1.,slit)+.17*flap);
+    belly+=.05*inside*smoothstep(.0015,.003,across)*(1.-smoothstep(.003,.008,across));
+    relief=inside*(flap-.8*slit)*(1.-smoothstep(.003,.009,fineness));
+    // The mouth sits under the snout, behind a dusky upper lip.
+    float lip=x-.186+2.3*z*z;
+    float jaw=1.-smoothstep(.042,.060,z);
+    belly*=1.-jaw*.72*(1.-smoothstep(.0006,.0030+soft,abs(lip)));
+    belly*=1.-jaw*(.17*smoothstep(.004,.02,lip)+.16*smoothstep(-.02,-.002,lip)*(1.-step(0.,lip)));
+    relief+=jaw*.7*smoothstep(-.012,-.002,lip)*(1.-smoothstep(-.002,.004,lip));
+    // Paired hollows and a shallow keel give the broad chest some form.
+    belly*=1.-.07*(1.-smoothstep(.0,.05,abs(z-.105-.12*x)));
   }
+  vec3 c=mix(belly,back,upper);
+  float thin=0.;
+  if(shell<.5){
+    // White reaches up behind the eye in a soft flame.
+    vec3 patch_=(vec3(x,Q.y,z)-vec3(.143,-.004,.108))*vec3(.6,1.,1.);
+    c=mix(c,vec3(.80,.81,.78),.8*(1.-smoothstep(.007,.019,length(patch_))));
+    thin=(1.-smoothstep(.0,.36,abs(surface.y)))*smoothstep(.12,.3,z);
+  }else if(shell<1.5){
+    // Around the rolled lobe, dark on the outer face and pale inside.
+    float u=surface.y;
+    float outside=smoothstep(.10,.24,u)*(1.-smoothstep(.56,.74,u));
+    outside=max(outside,smoothstep(.262,.296,x)*.85);
+    outside=mix(smoothstep(-.012,.002,Q.y),outside,smoothstep(.186,.222,x));
+    c=mix(vec3(.74,.75,.72)*(.9+.1*mottling),back*.86,outside);
+    c*=1.-.62*(1.-smoothstep(.0,.05,u));
+    c*=1.-.40*smoothstep(.93,.985,u);
+  }else if(shell<2.5){
+    vec2 d=(Q.xy-vec2(.1665,.0025))/vec2(.0146,.0132);
+    float r=length(d);
+    c=mix(vec3(.010,.012,.016),vec3(.115,.098,.076),smoothstep(.56,.64,r));
+    c=mix(c,vec3(.03),smoothstep(.70,.76,r));
+    c=mix(c,mix(vec3(.55,.56,.54),back,smoothstep(-.5,.25,d.y)),smoothstep(.86,.95,r));
+  }else if(shell<3.5){
+    c=mix(vec3(.50,.51,.50),back*.8,smoothstep(-.5,.3,surface.y));
+    c=mix(c,back*.62,smoothstep(-.27,-.36,x));
+  }else c=back*(1.04-5.*surface.y);
+
+  // The sun reaches the back through moving water. The underside is lit
+  // by the bright column around it and by light returned from the sand.
   vec3 key=normalize(vec3(-.47,1.,-.26));
-  float light=max(0.,dot(n,key));
-  float glint=pow(max(0.,dot(n,normalize(key+view))),32.);
-  float dapple=caustic(P);
-  float bounce=max(.0,dot(n,normalize(vec3(.41,-1.,-.32))));
-  float fill=bounce*(.12+.12*sunPatch(P)+.13*dapple);
-  float wrap=smoothstep(-.94,.7,dot(n,key));
-  c*=vec3(.81,.97,.96)*(.31+.25*wrap+.42*light+.31*light*dapple+fill);
-  c+=vec3(.058,.091,.081)*bounce*rimlight*rimlight;
-  c+=vec3(.59,.76,.73)*(.12*glint+.086*rimlight*rimlight*rimlight);
-  if(shell>1.5&&shell<2.5) c+=vec3(.68,.86,.82)*glint*glint;
+  n.x+=.32*relief;
+  float facing=max(0.,dot(n,view));
+  float sun=max(0.,dot(n,key));
+  float sky=.5+.5*n.y;
+  float patch_=sunPatch(P);
+  float dapple=sun>.02?caustic(P):0.;
+  float rim=1.-facing; rim*=rim*rim;
+  vec3 light=vec3(.86,.99,.97)*(.20+.36*sky*sky+sun*(.30+.24*patch_+.46*dapple));
+  light+=vec3(.95,1.,.92)*(1.-sky)*(.61+.22*patch_);
+  c*=light;
+  // Sun shows through the thin trailing web when it stands overhead.
+  c+=vec3(.36,.40,.33)*thin*(1.-sky)*(.42+.58*patch_);
+  float glint=max(0.,dot(n,normalize(key+view)));
+  glint*=glint; glint*=glint; glint*=glint;
+  vec3 gloss=vec3(.62,.80,.77)*(.10*glint*(.55+.8*dapple)+.15*rim*sky+.025*press*sky);
+  if(shell>1.5&&shell<2.5){
+    float spark=max(0.,reflect(-view,n).y);
+    spark*=spark; spark*=spark;
+    gloss+=vec3(.7,.86,.82)*(.10*spark+.7*spark*spark*spark*spark);
+  }
+  c+=max(gloss,vec3(0.));
+  float torch=lamp(P);
+  c=c*(1.-1.05*dusk+.24*dusk*dusk)*mix(vec3(1.),vec3(.93,.96,.94),smoothstep(.1,.6,dusk))+c*torch*(.35+.5*facing);
   gl_FragColor=vec4(fogMix(c,P),1.);
 }
 `
+
+// Broad V, in disc order from the leader. Each follower sits behind and
+// beside the ray it watches, a little above or below it.
+const spans=[1.16,1.02,1.11,.95,1.06]
+const smooth=(x: number) => { x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x) }
+
+// The whole school is a function of the clock, so a replay can seek.
+// The turn starts with the leader and travels back through the ranks.
+function formation(t: number, line: boolean, out: T.Vector3[]) {
+  const travel=t-(line?8.45:7), course=line ? .27 : .35
+  const c=cos(course), s=sin(course)
+  for (let i=0; i<spans.length; i++) {
+    const rank=(i+1)>>1, side=i%2?1:-1
+    const ahead=travel*1.13-rank*1.13+.10*sin(.71*t+i*1.9)
+    const drift=.17*sin(.43*t+i*2.31)
+    const across=side*rank*1.14+drift-.74*cos(.385*ahead)+.42
+    out[i].set((line?-3.67:-2.15)+across*c+ahead*s,
+      (line?-2.8-.186*side*rank:-3.99-.234*side*rank)+.15*cos(i*2.9+.51*t)+.158*sin(.42*ahead),
+      ahead*c-across*s)
+  }
+  // Neighbours ease apart before their wingtips can meet.
+  for (let i=1; i<spans.length; i++) for (let j=0; j<i; j++) {
+    const a=out[i], b=out[j]
+    const x=a.x-b.x, y=a.y-b.y, z=a.z-b.z, r=sqrt(x*x+y*y+z*z)
+    if (r>=1.72) continue
+    const near=1-r/1.72, push=.62*near*near/r
+    a.x+=x*push; a.y+=y*push; a.z+=z*push
+    b.x-=x*push*.4; b.y-=y*push*.4; b.z-=z*push*.4
+  }
+}
 
 // A short, reproducible transit by five individuals in loose echelon.
 // Neither the album nor its subject clock depends on this encounter.
 export function munkPass(w, target: number) {
   const passage={value:0}, fog={value:0}
-  const spans=[1.16,1.02,1.11,.95,1.06]
-  const school=new T.InstancedMesh(munkiana(w.low),new T.ShaderMaterial({
-    uniforms:{...w.sea.u,passage,fog}, vertexShader, fragmentShader, side:T.DoubleSide,
+  const geometry=munkiana(w.low)
+  const drive=new T.InstancedBufferAttribute(new Float32Array(4*spans.length),4)
+  drive.setUsage(T.DynamicDrawUsage)
+  geometry.setAttribute('drive',drive)
+  const school=new T.InstancedMesh(geometry,new T.ShaderMaterial({
+    uniforms:{...w.sea.u,passage,fog}, vertexShader, fragmentShader,
   }),spans.length)
   school.instanceMatrix.setUsage(T.DynamicDrawUsage)
   school.name=munkName
@@ -265,31 +368,42 @@ export function munkPass(w, target: number) {
   school.visible=false
   w.scene.add(school)
   const pose=new T.Object3D()
+  const row=() => spans.map(()=>new T.Vector3())
+  const now=row(), next=row(), soon=row(), later=row()
   return (time: number) => {
     const t=passage.value=time%149-(target===15 ? 24 : 12)
     school.visible=t>0&&t<21
     if(!school.visible) return
     // The high contrast underside carries a little farther than the sand.
-    fog.value=(w.sea.u.fog?.value ?? .24)*.82
-    const travel=t-(target?8.45:7)
-    const course=target ? .27 : .35
-    const c=Math.cos(course),s=Math.sin(course)
+    fog.value=(w.sea.u.fog?.value ?? .24)*.72
+    formation(t,!!target,now)
+    formation(t+.02,!!target,next)
+    formation(t+.40,!!target,soon)
+    formation(t+.80,!!target,later)
     for(let i=0; i<spans.length; i++) {
-      const rank=(i+1)>>1, side=i%2?1:-1
-      const ahead=travel*1.14-rank*1.13+.13*Math.sin(.84*t+i)
-      const axis=.24*ahead+.12
-      const across=side*rank*1.12+.29*Math.sin(axis)+.086*Math.cos(.75*t+i*1.73)
-      const x=(target?-3.67:-2.15)+across*c+ahead*s
-      const z=ahead*c-across*s
-      const y=(target?-2.8-.186*side*rank:-3.99-.234*side*rank)+.15*Math.cos(i*2.9+.51*t)+.158*Math.sin(.42*ahead)
-      pose.position.set(x,y,z)
+      const rank=(i+1)>>1, p=now[i], v=next[i].sub(p)
+      const flat=Math.hypot(v.x,v.z)
+      // Lean ahead of the turn. The heading change over the next moment
+      // sets the bank and folds the wing on the inside.
+      const a=soon[i], b=later[i]
+      const ux=b.x-a.x, uz=b.z-a.z
+      const change=(v.x*uz-v.z*ux)/(flat*Math.hypot(ux,uz))
+      const turn=Math.tanh(change*8.2)
+      // Followers catch the beat of the ray ahead one rank late and
+      // wander a little around it. Hard strokes alternate with glides.
+      const beat=2.86*t+.42*sin(.61*t)-rank*1.02+(i%2 ? .34 : -.2)
+        +.42*sin(.37*t+i*2.13)+(i ? 0 : .2)
+      const bout=smooth(.62+.78*sin(.57*t-.46*rank+i*.83+2.35))
+      const effort=.36+.62*bout
+      drive.setXYZW(i,beat,effort,turn,.17*(1-bout))
+      pose.position.copy(p)
       pose.scale.setScalar(spans[i])
-      pose.rotation.set(.216*Math.cos(axis+i*.79),course-.5*Math.PI+.07*Math.cos(axis)-.054*Math.sin(.75*t+i*1.73),
-        .066*Math.cos(.42*ahead)-.067*Math.sin(i*2.9+.51*t),'YZX')
+      pose.rotation.set(.52*turn+.05*sin(.66*t+i*2.1),Math.atan2(-v.z,v.x),Math.atan2(v.y,flat),'YZX')
       pose.updateMatrix()
       school.setMatrixAt(i,pose.matrix)
     }
     school.instanceMatrix.needsUpdate=true
+    drive.needsUpdate=true
   }
 }
 

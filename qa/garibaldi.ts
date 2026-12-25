@@ -47,6 +47,21 @@ for (const low of [true, false]) for (const [id, target, count, zone] of [
     }
   }
   assert.equal(eyes.size, 2)
+  // Adults carry tall rounded soft fins that reach past the tail root,
+  // a blunt mouth and a deep oval body.
+  const reach = [0,0,0,0], deep = new T.Box3(), snout = new T.Box3()
+  for (let i = 0; i < position.count; i++) {
+    const part = fin.getX(i)
+    p.fromBufferAttribute(position,i)
+    if (part === 2 || part === 3) reach[part] = Math.max(reach[part],p.x)
+    if (part === 0) {
+      deep.expandByPoint(p)
+      if (p.x < -.45) snout.expandByPoint(p)
+    }
+  }
+  assert(reach[2] > .36 && reach[3] > .36, 'short soft fins')
+  assert(deep.max.y-deep.min.y > .42 && deep.max.y-deep.min.y < .46)
+  assert(snout.max.y-snout.min.y > .1, 'beaked snout')
   assert.equal(seams.size, 0)
   const span = new T.Box3().setFromBufferAttribute(geo.attributes.position).getSize(p).x
   const prev = Array.from({length:count}, () => new T.Vector3())
