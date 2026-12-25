@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { V, mesh, vertex, valueNoise, common, diffuseCaustic, randGen, connect, vec } from './ocean.ts'
-import { asset } from './media.ts'
+import { sceneImage } from './scene-image.ts'
 import { coastalDepth } from './bathymetry.ts'
 import { casinoSurveyDepth } from './catalina-bed.ts'
 import { kelp } from './kelp.ts'
@@ -36,12 +36,8 @@ function sand(w, uniforms) {
   const p = surface.attributes.position
   for (let i = 0; i < p.count; i++) p.setY(i, -bottom(p.getX(i), p.getZ(i), w.zone))
   surface.computeVertexNormals()
-  const load = (file) => {
-    const m = new T.TextureLoader().load(asset('assets/' + file + '.webp'))
-    m.wrapS = m.wrapT = T.RepeatWrapping
-    m.anisotropy = w.low ? 1 : 4
-    return { value: m }
-  }
+  const load = (file) => ({ value: sceneImage('assets/' + file + '.webp',
+    { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: w.low ? 1 : 4 }) })
   const bottomMat = new T.ShaderMaterial({
     vertexShader: vertex,
     uniforms: { ...w.sea.u, ...uniforms, grit: load('sand'), rock: load('stone') },
@@ -385,11 +381,8 @@ function sandFloor(w, floor, target, site) {
   for (let i = 0; i < p.count; i++) p.setY(i, -floor(p.getX(i), p.getZ(i)))
   surface.computeVertexNormals()
   w.shadows ??= Array.from({ length: 4 }, () => V(0, 85, 0))
-  const grit = typeof document === 'undefined' ? null : new T.TextureLoader().load(asset('assets/sand.webp'))
-  if (grit) {
-    grit.wrapS = grit.wrapT = T.RepeatWrapping
-    grit.anisotropy = w.low ? 1 : 4
-  }
+  const grit = typeof document === 'undefined' ? null : sceneImage('assets/sand.webp',
+    { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: w.low ? 1 : 4 })
   if (site === 31) w.sharkCast = [new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)]
   w.sandHeading = Array.from({ length: 4 }, () => new T.Vector2(1, 0))
   const sand = new T.ShaderMaterial({

@@ -307,7 +307,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   } finally {
     T.TextureLoader.prototype.load = loader
   }
-  let bakes = 0, mirrors = 0, active = null, resolves = 0, fineDraws = 0
+  let bakes = 0, mirrors = 0, active = null, resolves = 0, fineDraws = 0, compiles = 0
   const full = new T.Vector4(0, 0, 390, 812)
   const viewport = full.clone()
   const prepared = []
@@ -323,6 +323,11 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
     },
     setRenderTarget(target) { active = target },
     setClearColor() {},
+    // Scenery outside the view still needs its shaders during setup.
+    compile(object, eye) {
+      assert(object === scene && eye !== camera)
+      compiles++
+    },
     render(object, eye) {
       if (object === scene && eye === camera) {
         assert.equal(active, horizon.cols)
@@ -385,6 +390,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   assert.deepEqual(prepared, native ? [null, horizon.cols] : [horizon.cols])
   assert.equal(resolves, Number(supportsResolve))
   assert.equal(fineDraws, Number(supportsResolve))
+  assert.equal(compiles, 1, 'The deep plate would compile its shader on arrival')
   assert.equal(horizon.useResolve(world), !native)
   world.budget.scale = .81
   assert.equal(horizon.useResolve(world), supportsResolve)

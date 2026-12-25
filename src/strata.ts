@@ -294,6 +294,12 @@ export class Strata {
     if (this.bank) this.bank.visible = depth > 7
     return depth > Math.min(this.layer.salt - 4.22, this.layer.cloud - 18)
   }
+  // Compile the cloud with the rest of the scene. Its buffer stays at one
+  // pixel until the lens comes close enough to need it.
+  prime({ renderer, sea }) {
+    if (!this.buffer) this.setup(sea.u)
+    renderer.render(this.quad, this.camera)
+  }
   render(world) {
     const { renderer: r, scene, camera: c, sea } = world
     if (!this.buffer) this.setup(sea.u)

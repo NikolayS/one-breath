@@ -1,7 +1,7 @@
 import { layup } from './monofin.ts'
 import { optics, rockLight } from './seascape.ts'
 import { archRimDepth, cliffRimDepth, dahabFade } from './reef-light.ts'
-import { asset } from './media.ts'
+import { sceneImage } from './scene-image.ts'
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -638,7 +638,10 @@ export class Sea {
   constructor(scene, site) {
     const forest = site.water === 'cenote' || site.water === 'lake',
       pool = site.pool
-    const tex = new T.TextureLoader().load(asset('assets/' + waterTexture(site.water) + '.webp'), () => this.onLoad?.())
+    // ShelfLight paints the whole backdrop at the Shores without this
+    // photograph. Don't spend 6 MB on a phone for a picture nobody sees.
+    const tex = site.id === 31 ? new T.DataTexture(new Uint8Array(4), 1, 1)
+      : sceneImage('assets/' + waterTexture(site.water) + '.webp', {}, () => this.onLoad?.())
     this.scene = scene
     this.tex = tex
     lightField ||= lightMap()
@@ -802,11 +805,10 @@ export class Sea {
     return material
   }
   reefMaterial(sandBank = false) {
-    const texture = new T.TextureLoader().load(asset('assets/stone.webp'), () => this.onLoad?.())
-    texture.wrapS = texture.wrapT = T.RepeatWrapping
     // Triplanar weights already reject edge-on projections. Keep the
     // extra grazing samples for the close sand shelf only.
-    texture.anisotropy = sandBank ? 2 : 1
+    const texture = sceneImage('assets/stone.webp',
+      { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: sandBank ? 2 : 1 }, () => this.onLoad?.())
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: { ...this.u, stone: { value: texture } },
