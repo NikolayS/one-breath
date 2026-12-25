@@ -21,6 +21,7 @@ assert(ambientDusk({ ...ocean, weather: { day: 0 } }, 'Daylight') > .9)
 assert.equal(ambientDusk(ocean, 'Daylight'), 0)
 assert(torchPlan(ocean, 10, ambientDusk(ocean, 'Dusk')))
 
+let gaze = 0
 function fixture(code: string, target: number, optic = 0) {
   const kit = optic ? { optic, clip: 0x48e0e0 } : {}
   const w = cameraScene(0, kit)
@@ -50,8 +51,18 @@ function fixture(code: string, target: number, optic = 0) {
     inv.copy(lamp.matrixWorld).invert()
     assert(Math.abs(Math.hypot(axis.x, axis.y, axis.z) - 1) < 1e-6)
     ray.set(axis.x, axis.y, axis.z)
-    assert(ray.dot(forward.set(0, 0, 1).transformDirection(head.matrixWorld)) > .99, 'Light must face forward')
-    assert(ray.dot(forward.set(0, 1, 0).transformDirection(lamp.matrixWorld)) > .99999, 'Beam left barrel axis')
+    if (w.state.view === 2) {
+      // Through the diver's own eyes the lamp goes where they look, or the
+      // plate they are reaching for stays in the dark.
+      const off = Math.acos(Math.min(1, ray.dot(w.camera.getWorldDirection(forward)))) * 180 / Math.PI
+      if (source.w > 0) gaze = Math.max(gaze, off)
+      assert(source.w === 0 || off < 16, 'Lamp ' + off.toFixed(0) + ' degrees off the gaze at ' + d.d.toFixed(1) + ' m')
+      w.camera.updateMatrixWorld()
+    } else {
+      assert(ray.dot(forward.set(0, 0, 1).transformDirection(head.matrixWorld)) > .99, 'Light must face forward')
+      assert(ray.dot(forward.set(0, 1, 0).transformDirection(lamp.matrixWorld)) > .99999, 'Beam left barrel axis')
+    }
+    assert(ray.dot(forward.set(0, 1, 0).transformDirection(lens.matrixWorld)) > .99999, 'Shaft left the beam')
     assert(lens.getWorldPosition(origin).distanceTo(forward.set(source.x, source.y, source.z)) < 1e-6)
   }
   return { w, d, movie, turn, source, axis, suit, head, inv, sample }
@@ -157,9 +168,18 @@ for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of [15, 65, 
   sample(turn - .5)
   const saved = [source.toArray(), axis.toArray()]
   w.state.view = 2
+  for (let i = -150; i <= 90; i += 2) sample(turn + i / 30)
+  sample(turn - .5)
+  const own = [source.toArray(), axis.toArray()]
   sample(turn + 3)
   sample(turn - .5)
   assert(!head.visible)
+  assert.deepEqual(own, [source.toArray(), axis.toArray()])
+  // The lamp has not moved on the hood, and no trace of the diver's own
+  // gaze may stay behind in the other views.
+  assert.deepEqual(own[0], saved[0])
+  w.state.view = 0
+  sample(turn - .5)
   assert.deepEqual([source.toArray(), axis.toArray()], saved)
 }
 for (const optic of [0, 1, 2, 3]) {
@@ -178,6 +198,6 @@ for (const optic of [0, 1, 2, 3]) {
     })
   }
 }
-console.log('Head torch', { hits, frames, hand, elastic })
+console.log('Head torch', { hits, frames, hand, elastic, gaze })
 assert(hits > .98 * frames && frames > 320)
 assert(hand > .002 && elastic > .002)

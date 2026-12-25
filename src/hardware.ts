@@ -107,8 +107,11 @@ void main(){
      result+=.055*vec3(.91,.78,.22)*smoothstep(.48,.73,noise(uv*24.));
    #endif
  #endif
- result*= (1.-.48*fade)*(1.-.44*dusk);
- if(finish.z<-.5)result=mix(result,vec3(.93,.99,1.),torchSource.w);
+ float exposed=(1.-.48*fade)*(1.-.44*dusk);
+ result*=exposed;
+ ownLight*=exposed;
+ // The emitter of the head torch shines by itself.
+ if(finish.z<-.5){ result*=1.-torchSource.w; ownLight=vec3(.93,.99,1.)*torchSource.w; }
  gl_FragColor=vec4(fogMix(result,P),opacity);
 }`
 

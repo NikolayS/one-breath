@@ -2,6 +2,7 @@ import { layup } from './monofin.ts'
 import { optics, rockLight } from './seascape.ts'
 import { archRimDepth, cliffRimDepth, dahabFade } from './reef-light.ts'
 import { sceneImage } from './scene-image.ts'
+import { cloudLoss, daylightLeft, waterColumn } from './layers.ts'
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -78,6 +79,33 @@ float torchIrradiance(vec3 point){
  float bounce=.27*(1.-smoothstep(.11,.56,torchAxis.w))*(1.-smoothstep(.04,.26,radius));
  return torchSource.w*(.68*spot+.32*spill+bounce)*(1.-shadow)*(1.-smoothstep(3.,6.,axial))/(1.+.21*axial*axial);
 }`
+// What a hydrogen sulfide cloud leaves of the daylight. It takes the blue
+// first, so the last glow is brown. Same curve as daylightLeft in layers.ts.
+export const cloudLight = `
+// Depth of the top, thickness, loss through the layer, and 1 if there is one.
+uniform vec4 shroud;
+// Integral of smoothstep(0,w,x).
+float gathered(float x,float w){
+ x=max(0.,x);
+ float y=min(x,w), q=y/w;
+ return x-y+y*q*q*(1.-.5*q);
+}
+float cloudGreen(float below){
+ float q=(gathered(below+.2,1.3)-gathered(below-shroud.y+.3,1.))/(shroud.y-.25);
+ return exp(-shroud.z*q*q*1.5/(q+.5)-.05*max(0.,below-shroud.y));
+}
+vec3 cloudTint(float green){return pow(vec3(green),vec3(.88,1.,1.22));}
+vec3 underCloud(float y){
+ return shroud.w>0. ? cloudTint(cloudGreen(-y-shroud.x)) : vec3(1.);
+}
+#ifndef VERTEX_LIGHT
+// Half a step of an 8-bit channel. Without it the glow of a lamp fades
+// into the black water in visible rings.
+float dither(){
+ return (fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
+}
+#endif
+`
 // Both sides of the basin lip share the same stone and water staining.
 export const limestone = `
 uniform sampler2D stone;
@@ -107,9 +135,13 @@ vec3 bankTint(vec3 p,float reach){
 export const common = `
 ${torchLight}
 uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest, siltDepth;
-uniform float nearField,layered;
+uniform float nearField,layered,ownEyes,lampLead;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
+// Light that a material gives off, or reflects from a lamp. Daylight has
+// to cross any cloud above it, and this does not.
+vec3 ownLight=vec3(0.);
+${cloudLight}
 ${valueNoise}
 float caustic(vec3 P){
  vec2 uv=(P.xz+P.y*vec2(.37,.23))*.46;
@@ -131,16 +163,17 @@ uniform sampler2D sky;
 uniform float canopyVisibility;
 // Camera-mounted video light. Model the pool of light and the haze
 // separately so objects at the back of the scene still fall away.
+// Nobody films from behind the diver's own mask.
 float beam(vec3 direction){
  vec3 axis=mat3(viewMatrix)*direction;
  float cone=dot(axis,vec3(.044,.041,-.9982));
- return (.58*smoothstep(.78,.968,cone)+.42*smoothstep(.903,.998,cone))*smoothstep(.42,.94,dusk);
+ return (.58*smoothstep(.78,.968,cone)+.42*smoothstep(.903,.998,cone))*smoothstep(.42,.94,dusk)*(1.-ownEyes);
 }
 float lamp(vec3 p) {
  if(dusk<.42 || mirrorPass>.5) return 0.;
  vec3 travel=p-cameraPosition;
- float r=length(travel);
- return beam(travel/max(.0001,r))*(1.-smoothstep(6.,13.,r))/(.84+.017*r*r);
+ float far=length(travel), r=far*(1.-lampLead);
+ return beam(travel/max(.0001,far))*(1.-smoothstep(6.,13.,r))/(.84+.017*r*r);
 }
 // Project a submerged point back to the water along the refracted key.
 // Two moving patterns interfere across neighbouring shafts. Sampling in
@@ -167,7 +200,11 @@ vec3 daylight(vec3 rd,float extent){
 vec3 scatterLight(vec3 direction,float extent){
  if(dusk<.42 || cameraPosition.y>0.) return daylight(direction,extent);
  float veil=1.-exp(-extent*min(.5,fog+.069));
- return vec3(.032,.095,.114)*beam(direction)*veil;
+ vec3 back=vec3(.032,.095,.114);
+ // In the dark salt water a lamp only finds a few loose flakes.
+ if(shroud.w>0.)back=mix(vec3(.013,.021,.020),back,underCloud(cameraPosition.y).g);
+ vec3 glow=back*beam(direction)*veil;
+ return shroud.w>0. ? glow+dither() : glow;
 }
 vec3 waterBackdrop(vec3 rd){
  vec3 col=deep(rd);
@@ -204,6 +241,7 @@ vec3 waterBackdrop(vec3 rd){
  }
  col=mix(col,col*vec3(.92,.48,.49)+vec3(.15,.05,.065)*smoothstep(.02,.65,rd.y)*light,clamp(dusk*1.8,0.,1.));
  col=mix(col,col*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
+ if(shroud.w>0.)col*=underCloud(cameraPosition.y);
  return col;
 }
 #ifdef SHORES_LIGHT
@@ -225,6 +263,8 @@ vec3 fogMix(vec3 c,vec3 p){
  #if !defined(COVE_FLOOR) && !defined(PACIFIC_BED) && !defined(CLIFF_LIGHT)
  if(mirrorPass>.5&&p.y<-.01) discard;
  #endif
+ vec3 daylit=c;
+ c+=ownLight;
  vec3 r=p-cameraPosition;
  if((cameraPosition.y>0.&&p.y>-.18)||mirrorPass>.5) return c;
  // In tracking views the camera may be outside the simulated visibility
@@ -251,14 +291,23 @@ vec3 fogMix(vec3 c,vec3 p){
  // The path back to the eye filters even foreground objects. Surface
  // light loss is already applied by the materials. Keep this short-path
  // colour change separate from the contrast loss over the site visibility.
+ vec3 paint=c;
  #ifndef SHORES_LIGHT
  float path=span*(1.-isPool)*smoothstep(.0,.67,-cameraPosition.y);
  // One exponential supplies the three approximate absorption bands.
  float blue=exp(-.026*path), green=blue*blue;
- c*=mix(vec3(.28,.69,.84),vec3(1.),vec3(green*green,green,blue));
+ vec3 filterWater=mix(vec3(.28,.69,.84),vec3(1.),vec3(green*green,green,blue));
+ c*=filterWater;
+ // A lamp under the cloud finds the same colours that daylight has lost.
+ paint=c;
+ if(shroud.w>0.)c-=daylit*filterWater*(1.-underCloud(p.y));
  #endif
- if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));
- if(torchSource.w>0.)c+=torchIrradiance(p)*(c*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
+ // Nothing else lights the salt water under a cloud. The crew turns the
+ // lamp up until the line and the plate stand out from the dark.
+ float returned=.69;
+ if(shroud.w>0.)returned=2.4-1.71*underCloud(cameraPosition.y).g;
+ if(dusk>.42) c+=lamp(p)*(returned*paint+vec3(.009,.018,.024));
+ if(torchSource.w>0.)c+=torchIrradiance(p)*(paint*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
  #ifdef PACIFIC_BED
  // At the edge of the surveyed patch the last illuminated grains and
  // ledges must disappear into the same suspended light as open water.
@@ -283,7 +332,9 @@ vec3 fogMix(vec3 c,vec3 p){
  #endif
  return mix(c,underwater(dir),atten);
  #else
- return mix(c,deep(dir)*(1.-dusk*.82),min(.99,atten))+scatterLight(dir,length(r));
+ vec3 water=deep(dir)*(1.-dusk*.82);
+ if(shroud.w>0.)water*=underCloud(cameraPosition.y);
+ return mix(c,water,min(.99,atten))+scatterLight(dir,length(r));
  #endif
 }
 `
@@ -628,6 +679,9 @@ export class Sea {
   declare shelf: boolean
   declare visibility: number
   declare indoor: boolean
+  // The hour above the water, and a cloud that can turn it into night.
+  evening = 0
+  declare cloud: ReturnType<typeof waterColumn>
   declare u: Record<string, T.IUniform>
   declare mats: Map<string, T.ShaderMaterial>
   declare rimMaterials: Set<T.ShaderMaterial>
@@ -672,6 +726,7 @@ export class Sea {
               ? 0x01255b
               : 0x002757
     this.indoor = site.indoor
+    const cloud = this.cloud = waterColumn(site.id)
     this.u = {
       t: { value: 0 },
       lensPlane: { value: new T.Vector4(0, .115, 0, -1) },
@@ -685,6 +740,12 @@ export class Sea {
       nearField: { value: 0 },
       // Set by a layered cenote that integrates its own shafts of light.
       layered: { value: 0 },
+      shroud: { value: cloud ? new T.Vector4(cloud.cloud, cloud.width, cloudLoss(cloud), 1) : new T.Vector4(0, 1, 0, 0) },
+      // 1 when the picture is what the diver sees, without a camera's lamp.
+      ownEyes: { value: 0 },
+      // Share of the way to the swimmer that the lamp is carried ahead of
+      // a lens that has to stand far back, as it does on a phone.
+      lampLead: { value: 0 },
       isPool: { value: pool || site.indoor ? 1 : 0 },
       sandyShelf: { value: this.shelf ? 1 : 0 },
       siltDepth: { value: site.id === 31 ? site.layer : 0 },
@@ -749,6 +810,9 @@ export class Sea {
       this.u.fog.value = (1.42 + plume + .07 * Math.sin(d*.78 + t*.13)) / this.visibility
     }
     this.u.depth.value = d
+    // Under the cloud it is night at noon. Only the place of the lens
+    // decides, so a replay can cross the layer either way or start in it.
+    if (this.cloud) this.u.dusk.value = mix(1, this.evening, daylightLeft(this.cloud, -camera.position.y))
     this.u.fade.value =
       1 - (1 - 0.5 * this.u.dusk.value) * Math.exp(-Math.max(0, d - 4) * (this.indoor ? 0.012 : 0.031))
     this.back.position.copy(camera.position)

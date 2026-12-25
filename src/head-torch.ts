@@ -129,9 +129,19 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   const volume = mesh(lens, new T.CylinderGeometry(1.95, .08, 6.12, 12), material, 0, 2.96, 0)
   const source: T.Vector4 = sea.u.torchSource.value, axis: T.Vector4 = sea.u.torchAxis.value
   const at = V(), direction = V(), centre = V()
-  return (plate: T.Object3D, opening: boolean) => {
+  const barrel = V(0, 1, 0), turn = new T.Quaternion()
+  return (plate: T.Object3D, opening: boolean, eyes?: T.Camera) => {
     lens.getWorldPosition(at)
-    direction.set(0, 1, 0).transformDirection(lens.matrixWorld)
+    direction.copy(barrel).transformDirection(lamp.matrixWorld)
+    lens.quaternion.identity()
+    if (eyes) {
+      // Through the diver's own eyes the lens turns to the plate or up the
+      // line. Nobody looks that far aside without moving the head as well,
+      // so the lamp comes along. A little parallax stays.
+      direction.lerp(eyes.getWorldDirection(centre), .8).normalize()
+      lens.quaternion.setFromUnitVectors(barrel,
+        centre.copy(direction).applyQuaternion(lamp.getWorldQuaternion(turn).invert()))
+    }
     const power = plan.power * smooth((-at.y - plan.start) / plan.ramp)
     source.set(at.x, at.y, at.z, power)
     // Clip the shaft when its core hits the target disc. Ease the shadow

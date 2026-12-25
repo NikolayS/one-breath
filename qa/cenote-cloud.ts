@@ -2,10 +2,12 @@
 // Angelita's bank, timber and hydrogen sulfide layer, without a GL context.
 // The rendered cloud has its own browser check in qa/browser/cloud.ts.
 import assert from 'node:assert/strict'
-import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Scene, Triangle, Vector3 } from 'three'
+import { Box3, DoubleSide, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Texture, TextureLoader, Triangle, Vector3 } from 'three'
 import { Dive } from '../src/engine.ts'
 import { demo, timeline } from '../src/film.ts'
-import { thermalBand, waterColumn } from '../src/layers.ts'
+import { daylightLeft, thermalBand, waterColumn } from '../src/layers.ts'
+import { Sea } from '../src/ocean.ts'
+import { releaseTree } from '../src/scene.ts'
 import { stirredField, Strata } from '../src/strata.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
@@ -66,7 +68,7 @@ for (const low of [false, true]) {
 // the lens must never enter the soil or lose the diver behind the bank.
 {
   const ray = new Raycaster(), aim = new Vector3(), way = new Vector3()
-  let frames = 0
+  let frames = 0, following = 0
   for (const [code, view, width, height, low] of [
     ['CWT', 0, 1512, 861, false], ['CWT', 1, 1512, 861, false], ['FIM', 0, 390, 844, true], ['CNF', 1, 390, 844, true],
   ] as const) {
@@ -95,13 +97,18 @@ for (const low of [false, true]) {
         ray.near = 0
         ray.set(w.camera.position, way.normalize())
         frames++
+        // A following lens loses the diver within the length of an arm or
+        // two. It has to come in close before the cloud is between them.
+        if (view === 1 && width > height && !yaw && distance === 1 && d.d > profile.cloud - .5 && d.d < profile.cloud + profile.width + 1.4)
+          following = Math.max(following, ray.far)
         if (!ray.ray.intersectsBox(bounds)) continue
         const hit = ray.intersectObject(soil, false)[0]
         assert(!hit, [code, 'view', view, 'yaw', yaw, 'distance', distance, 'blocked at', d.d.toFixed(1), 'm'].join(' '))
       }
     }
   }
-  console.log(frames, 'lens positions between 19 and 40 m · bank never in the way')
+  assert(following > 1 && following < 3.2, 'The chase camera stays ' + following.toFixed(1) + ' m away in the cloud')
+  console.log(frames, 'lens positions between 19 and 40 m · bank never in the way · chase camera within', following.toFixed(1), 'm in the cloud')
 }
 
 // The field repeats every few metres, so a seam would draw a line across
@@ -177,6 +184,68 @@ for (const id of [2, 35, 37]) {
   if (id === 2) assert.equal(last, 1)
   assert.equal(layer.active(-.3), false)
   assert.equal(sea.u.layered.value, 0)
+}
+
+// Below the cloud it is night at any hour. The place of the lens alone
+// decides, so it must be the same after a seek, continuous on the way
+// through, and gone without a trace above the layer.
+{
+  const load = TextureLoader.prototype.load
+  TextureLoader.prototype.load = () => new Texture()
+  const scene = new Scene(), camera = new PerspectiveCamera()
+  try {
+    for (const id of [2, 35, 37, 36]) {
+      const layer = waterColumn(id), sea = new Sea(scene, sites[id])
+      const { dusk, fade, shroud } = sea.u
+      assert.equal(shroud.value.w, layer ? 1 : 0)
+      const at = (depth: number) => {
+        camera.position.y = -depth
+        sea.update(0, depth, camera)
+        return [dusk.value, fade.value]
+      }
+      for (const hour of [0, .53, 1]) {
+        sea.evening = dusk.value = hour
+        const record = []
+        for (let depth = -1; depth < 46; depth += .02) {
+          const [now, faded] = at(depth), before = record.at(-1)
+          assert(now >= hour - 1e-9 && now <= 1)
+          if (!layer || depth < layer.cloud - .2) assert.equal(now, hour, 'Site ' + id + ' darkens at ' + depth.toFixed(1) + ' m')
+          if (before) assert(now >= before[0] - 1e-9 && now - before[0] < .04 && Math.abs(faded - before[1]) < .03,
+            'Site ' + id + ' steps at ' + depth.toFixed(2) + ' m')
+          record.push([now, faded])
+        }
+        if (id === 2) assert(at(profile.cloud + profile.width + .8)[0] > .95, 'Daylight below the cloud at ' + hour)
+        for (const i of [2200, 1500, 1620, 40, 1558, 0]) {
+          const [now, faded] = at(-1 + .02 * i)
+          assert(Math.abs(now - record[i][0]) < 1e-6 && Math.abs(faded - record[i][1]) < 1e-6, 'A seek changed the light')
+        }
+      }
+    }
+  } finally {
+    TextureLoader.prototype.load = load
+    releaseTree(scene)
+  }
+  // Display values back to light: under a thousandth is left of the day.
+  const below = [31.4, 32.2, 33.5, 36, 40, 45].map(depth => daylightLeft(profile, depth) ** 2.2)
+  assert.equal(daylightLeft(profile, 28), 1)
+  assert(below[1] < .001 && below.every((v, i) => !i || v < below[i - 1]), 'Light below the cloud ' + below)
+  console.log('Daylight below the cloud, per mille of the light above:', below.map(v => (1000 * v).toFixed(2)).join(' / '))
+}
+
+// The outline that a following lens may keep in the murk ends where the
+// layer itself lies in between. Looking back up, the cloud has to be shut.
+{
+  const { layer } = build(2, true)
+  let last = layer.found(26, 26)
+  assert.equal(last, 1)
+  for (let depth = 26; depth < 40; depth += .02) {
+    assert(layer.found(depth, depth + .4) > .98)
+    assert.equal(layer.found(depth, 27), layer.found(27, depth))
+    const now = layer.found(27, depth)
+    assert(now <= last + 1e-9 && last - now < .04, 'Outline steps at ' + depth.toFixed(2) + ' m')
+    last = now
+  }
+  assert.equal(last, 0, 'The swimmer shows through the whole cloud')
 }
 
 // The unseen first draw must reach every hidden or distant mesh, and leave

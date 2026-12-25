@@ -460,8 +460,11 @@ void main(){
     vec3 cameraFill=paint*vec3(.95,1.,1.06)*(.18+.78*front);
     cameraFill+=vec3(.53,.78,.89)*polish*(.074+.21*fres+.24*pow(front,24.));
     float boost=cameraPosition.y<0.?.79:.54;
+    // The lamp is the only light under a cloud. Do not let the wet rubber
+    // glow against the black water.
+    if(shroud.w>0.)boost*=.56+.44*underCloud(cameraPosition.y).g;
     boost*=1.-.42*skin;
-    surf+=lamp(P)*cameraFill*occlusion*boost;
+    ownLight=lamp(P)*cameraFill*occlusion*boost;
   }
   gl_FragColor=vec4(fogMix(surf,P),1.);
 }`
