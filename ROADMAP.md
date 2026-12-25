@@ -2,24 +2,24 @@
 
 ## 25 December · Company in the water
 
-[Dive Casino Point after dark](https://nikolays.github.io/one-breath/#setup?site=39&code=CWT&target=15&system=AIDA&light=Low%20light) · [Snorkel at Shark Reef](https://nikolays.github.io/one-breath/#float-45) · [Go below the cloud at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=47&pause=1)
+[Dive Casino Point after dark](https://freediver.dev/#setup?site=39&code=CWT&target=15&system=AIDA&light=Low%20light) · [Snorkel at Shark Reef](https://freediver.dev/#float-45) · [Go below the cloud at Angelita](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=47&pause=1)
 
 These features are in the current build. Visits vary, so some dives are quiet. The [handbook](HANDBOOK.md#other-divers-and-night-dives) explains how to find each one.
 
 | In the game | Where to try it |
 | --- | --- |
-| Scuba pairs and freediving teams by day | [La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=15&system=AIDA&at=20&pause=1), [the Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=20&system=AIDA&at=5&pause=1), [Lighthouse Bay](https://nikolays.github.io/one-breath/#ascent?site=9&code=CWT&target=30&system=AIDA&at=12&pause=1), the Shores, Children’s Pool and Casino Point |
+| Scuba pairs and freediving teams by day | [La Jolla Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=15&system=AIDA&at=20&pause=1), [the Blue Hole](https://freediver.dev/#ascent?site=1&code=CWT&target=20&system=AIDA&at=5&pause=1), [Lighthouse Bay](https://freediver.dev/#ascent?site=9&code=CWT&target=30&system=AIDA&at=12&pause=1), the Shores, Children’s Pool and Casino Point |
 | White and red torches on some nights | The four California sites in **Low light** |
-| Lionfish, morays and reef fish in Egypt | A surface swim at [Sharm El Sheikh](https://nikolays.github.io/one-breath/#float-24), [Shark Reef](https://nikolays.github.io/one-breath/#float-45) or [the Blue Hole](https://nikolays.github.io/one-breath/#float-1), and [Coral garden](https://nikolays.github.io/one-breath/#swim-9?subject=3) in Explore |
-| An OK sign returned in first person | [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.8&pause=1&view=first) and every other site |
-| Daylight that follows water clarity | [El Pit](https://nikolays.github.io/one-breath/#ascent?site=35&code=CWT&target=30&system=AIDA&at=24&pause=1), [the Arch from the line](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=80&pause=1) and [Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33&pause=1) |
+| Lionfish, morays and reef fish in Egypt | A surface swim at [Sharm El Sheikh](https://freediver.dev/#float-24), [Shark Reef](https://freediver.dev/#float-45) or [the Blue Hole](https://freediver.dev/#float-1), and [Coral garden](https://freediver.dev/#swim-9?subject=3) in Explore |
+| An OK sign returned in first person | [Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.8&pause=1&view=first) and every other site |
+| Daylight that follows water clarity | [El Pit](https://freediver.dev/#ascent?site=35&code=CWT&target=30&system=AIDA&at=24&pause=1), [the Arch from the line](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=80&pause=1) and [Angelita](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33&pause=1) |
 
 **Easier to play and to watch**
 
 - On a phone, a second finger can press any button while your thumb holds **Kick**.
 - **Low reserve** comes in time to swim home with the button held, and says roughly what the way up takes. After a missed goal, the next one is your personal best again.
-- Plate corals grow out of the boulders at [West Bay](https://nikolays.github.io/one-breath/#swim-3?subject=1), [Panglao](https://nikolays.github.io/one-breath/#swim-8) and [Coral garden](https://nikolays.github.io/one-breath/#swim-9?subject=1).
-- At [Shark Reef](https://nikolays.github.io/one-breath/#float-45) and the other Red Sea swims, stop beside a lionfish or a moray for a closer look.
+- Plate corals grow out of the boulders at [West Bay](https://freediver.dev/#swim-3?subject=1), [Panglao](https://freediver.dev/#swim-8) and [Coral garden](https://freediver.dev/#swim-9?subject=1).
+- At [Shark Reef](https://freediver.dev/#float-45) and the other Red Sea swims, stop beside a lionfish or a moray for a closer look.
 - At the plate, thumb and index finger keep the tag until it folds back onto the wrist. Bare hands under water have the same light as the face.
 - During play every picture shows its own instant, so the water beside your diver no longer trembles.
 
@@ -27,7 +27,7 @@ Several details remain open. A slow answer to **Low reserve** can still end in a
 
 ## 24 December · Casino Point, Catalina Island
 
-[Dive at Avalon](https://nikolays.github.io/one-breath/#surface-39?code=CWT&target=10) · [Photograph wildlife](https://nikolays.github.io/one-breath/#swim-39) · [Field study and comparisons](qa/catalina.md)
+[Dive at Avalon](https://freediver.dev/#surface-39?code=CWT&target=10) · [Photograph wildlife](https://freediver.dev/#swim-39) · [Field study and comparisons](qa/catalina.md)
 
 The [previous camera](screenshots/catalina-before.jpg) cut off the roof. The new [surface view](screenshots/catalina-day.jpg) frames the ballroom, flag and stairs. The entry and harbor arm are 3D, with separate distances for the building and the bay. The [night view](screenshots/catalina-night.jpg) lights the arches and lantern. On a [phone](screenshots/catalina-entry.jpg) the vitals sit above the roof.
 
@@ -39,7 +39,7 @@ Independent still review scored daylight 8.8, night 8.4, underwater 8.7 and mobi
 
 ## 24 December · La Jolla Shores and the view from the line
 
-[Start at La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10). On a phone, look along the beach from Scripps Pier to the lifeguard station. In landscape, both fit in the opening view. The station gets smaller as the line moves offshore. The sand gives way to darker clay on the deeper lines.
+[Start at La Jolla Shores](https://freediver.dev/#surface-31?code=CWT&target=10). On a phone, look along the beach from Scripps Pier to the lifeguard station. In landscape, both fit in the opening view. The station gets smaller as the line moves offshore. The sand gives way to darker clay on the deeper lines.
 
 | View | Earlier build | Current game frames |
 | --- | --- | --- |
@@ -66,39 +66,39 @@ The independent still-frame review put the Shores at 8.3/10 above water and 8.1/
 | OK sign in daylight | [Old highlights](screenshots/daylight-ok-before.jpg) | [New contact and skin](screenshots/daylight-ok.jpg) · [Whole hand](screenshots/daylight-signal.jpg) |
 | Angelita at 28 m | [Flat layer](screenshots/angelita-billows-before.jpg) | [Billows and fallen branches](screenshots/angelita-billows.jpg) · [Torch at the divide](screenshots/angelita-torch.jpg) |
 
-The [surface replay at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=10&system=AIDA&at=22.43&pause=1&view=side) shows the thumb and index closing around an open circle. The close-ups above use the game renderer with a tighter camera. The hood now carries a shadow that lifts with the bands. The hand has softer highlights, curved nail beds and rounded pads. The extra 312 vertices are calculated once when the shared mesh loads.
+The [surface replay at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=10&system=AIDA&at=22.43&pause=1&view=side) shows the thumb and index closing around an open circle. The close-ups above use the game renderer with a tighter camera. The hood now carries a shadow that lifts with the bands. The hand has softer highlights, curved nail beds and rounded pads. The extra 312 vertices are calculated once when the shared mesh loads.
 
-In the [side view at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=side), watch the cloud curl around the mound. I used [Angelita photos](https://www.cenoteangelita.com/cenote_info.htm) and [Deep Mexico’s site description](https://www.deepmexico.com/es/experiences/angelita-cenote-diving) as references for this interpretation. In [first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33.4&pause=1&view=first) the torch catches suspended particles before the branches disappear. The [browser test](qa/browser/cloud.ts) checks that aiming the beam away restores the unlit scene.
+In the [side view at Angelita](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=side), watch the cloud curl around the mound. I used [Angelita photos](https://www.cenoteangelita.com/cenote_info.htm) and [Deep Mexico’s site description](https://www.deepmexico.com/es/experiences/angelita-cenote-diving) as references for this interpretation. In [first person](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33.4&pause=1&view=first) the torch catches suspended particles before the branches disappear. The [browser test](qa/browser/cloud.ts) checks that aiming the beam away restores the unlit scene.
 
 I compared silent WebKit and Chromium captures and checked 569 OK signals, 2,855 pool frames and 1,708 tag transfers. Mesh tests now check [contact across at least 6 mm](qa/surface.ts) and a [band centreline within 3 mm of the hood](qa/strap.ts) from ear to nape. Independent visual review scored the straps 8.5/10, skin and cloud 8/10 and fingers 7.8/10. At an oblique angle the nails still appear to meet before the pads. Looking across the cloud, a faint horizontal band remains.
 
 ## 24 December · Finding the lifeguard tower at La Jolla Cove
 
-The [old phone view](screenshots/cove-before.jpg) showed a cypress and a grassy cliff. At [the buoy](https://nikolays.github.io/one-breath/#surface-30?code=CWTB&target=10) you can now see the [lifeguard station and both beach stairways](screenshots/cove-lookout.jpg). The [wider view](screenshots/cove-point.jpg) shows the cave mouths, the low sandstone shelf and the village behind the palms. The station is part of a [reconstructed panorama](qa/la-jolla.md#visual-references). The distant bluffs and Scripps Pier move more slowly than the nearby point as you swim.
+The [old phone view](screenshots/cove-before.jpg) showed a cypress and a grassy cliff. At [the buoy](https://freediver.dev/#surface-30?code=CWTB&target=10) you can now see the [lifeguard station and both beach stairways](screenshots/cove-lookout.jpg). The [wider view](screenshots/cove-point.jpg) shows the cave mouths, the low sandstone shelf and the village behind the palms. The station is part of a [reconstructed panorama](qa/la-jolla.md#visual-references). The distant bluffs and Scripps Pier move more slowly than the nearby point as you swim.
 
 I checked the menu at four screen sizes and the buoy in muted mobile WebKit and Chromium. I also checked dusk and low light. With time held fixed, a full camera rotation returned a pixel-identical frame. The [coastal test](qa/la-jolla.ts) now checks that the tower and stairs fit a narrow portrait view.
 
 ## 24 December · Sharing the frame you tapped
 
-In mobile WebKit I tapped the [speed graph](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=38.59&pause=1&view=side&graph=speed) at 38.59 s. The diver moved, but reloading the page took me back to the turn at 92.25 s. WebKit delivered the new slider position and the finger release without a final change event.
+In mobile WebKit I tapped the [speed graph](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=38.59&pause=1&view=side&graph=speed) at 38.59 s. The diver moved, but reloading the page took me back to the turn at 92.25 s. WebKit delivered the new slider position and the finger release without a final change event.
 
 The game now saves the selected frame on release, once per gesture. The [replay test](qa/replay-layout.ts) checks the link immediately after the tap and reloads both the full graph and the ten-second view. It passed in silent mobile WebKit and Chromium, along with keyboard seeking, camera changes, both pool walls and the ten buoy layouts.
 
 ## 24 December · The view through the mask
 
-Both reviewers spotted [a dark flash](screenshots/lift-flash.jpg) during the [first-person surface protocol](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.2&view=first). The camera was looking straight into the nose pocket as the seal broke. The view now shifts to the eye opposite the hand, keeping [the horizon visible through the wet lens](screenshots/lift-clear.jpg). It returns to centre before the OK sign.
+Both reviewers spotted [a dark flash](screenshots/lift-flash.jpg) during the [first-person surface protocol](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.2&view=first). The camera was looking straight into the nose pocket as the seal broke. The view now shifts to the eye opposite the hand, keeping [the horizon visible through the wet lens](screenshots/lift-clear.jpg). It returns to centre before the OK sign.
 
 The [camera test](qa/eyes.ts) follows the sightline through the lens in nine AIDA finishes, including both pool walls and closely spaced inputs. I checked the release in muted WebKit at 320 × 675, 390 × 764 and 844 × 390. The reviewer confirmed the flash was gone. The lower rim still looks angular very close to the eye.
 
 ## 24 December · The first three kicks after the turn
 
-Watch the [80 m ascent at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=95.13&view=side). The [monofin stroke](screenshots/monofin-load.jpg) now runs through the middle of the back. The hips follow the kick while the hands hold a steadier line. In the [old close-up](screenshots/monofin-waist-before.jpg) the weight belt stood away from the back. The [new strap](screenshots/monofin-waist.jpg) tapers in at the waist. A small lip is still visible at full extension.
+Watch the [80 m ascent at Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=95.13&view=side). The [monofin stroke](screenshots/monofin-load.jpg) now runs through the middle of the back. The hips follow the kick while the hands hold a steadier line. In the [old close-up](screenshots/monofin-waist-before.jpg) the weight belt stood away from the back. The [new strap](screenshots/monofin-waist.jpg) tapers in at the waist. A small lip is still visible at full extension.
 
 The [stroke test](qa/stroke-quality.ts) samples 193 frames each at Dahab, Dean’s and Angelita. At 80 m, the largest bend between thigh and pelvis fell from 22.2° to 19.2°. Wrist travel fell from 35 to 21 mm with the same 574 mm of heel travel. The neck now moves a little more relative to the upper back, peaking at 15.3° instead of 13°. The [belt test](qa/belt.ts) measured mean clearance at the top of the lower back dropping from 14.3 to 8.6 mm in CWT. The outer surfaces stayed clear of the suit across 13,295 frames.
 
 ## 24 December · Switching windows while the game stays visible
 
-I reproduced another way to lose sound. A window can lose focus without the page ever going into the background. When I simulated the browser closing the audio context during that switch, the game failed to reopen it in all six tests across WebKit and Chromium. The [buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) now recover on return.
+I reproduced another way to lose sound. A window can lose focus without the page ever going into the background. When I simulated the browser closing the audio context during that switch, the game failed to reopen it in all six tests across WebKit and Chromium. The [buoy](https://freediver.dev/#surface-0?code=CWTB&target=10), [free swim](https://freediver.dev/#float-2) and [replay](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA) now recover on return.
 
 The game reuses a working mixer. If the browser closed it, the game tries to open a fresh one once per window switch. If the device is still unavailable, [Resume sound](screenshots/resume-sound.jpg) stays on screen. Moving focus between controls leaves the retry alone. A muted game stays muted and a timed dive waits for you to resume.
 
@@ -110,15 +110,15 @@ The [browser checks](qa/audio-return.ts) and [clock tests](qa/audio-playback.ts)
 
 ## 24 December · A clear OK at both ends of the pool
 
-At the [100 m finish](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=89&pause=1&view=side), the lane number used to [show through the hand](screenshots/signal-block-before.jpg). Now the camera [rises from the water](screenshots/signal-block.jpg) as the swimmer recovers. The wrist turns with the shoulders at [the opposite wall](screenshots/signal-far.jpg). The starting blocks cast shadows across the tiles, and the backdrop follows the height of the camera above the deck.
+At the [100 m finish](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=89&pause=1&view=side), the lane number used to [show through the hand](screenshots/signal-block-before.jpg). Now the camera [rises from the water](screenshots/signal-block.jpg) as the swimmer recovers. The wrist turns with the shoulders at [the opposite wall](screenshots/signal-far.jpg). The starting blocks cast shadows across the tiles, and the backdrop follows the height of the camera above the deck.
 
 In the [pool test](qa/pool-motion.ts), a starting block appeared behind the fingertips or the centre of the circle in 190 of 256 frames. The same 1,280 sightlines now clear the blocks in all 256 frames. The test also checks the spacing of the three raised fingers in 176 [first-person frames](screenshots/signal-pool-first.jpg) at four screen sizes.
 
-An independent reviewer scored readability from the deck 9.3/10, up from 6.5. The higher angle leaves less sky in view. Readability in [first person](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.9&pause=1&view=first) reached 8.5/10. The little finger still sits partly behind the ring finger.
+An independent reviewer scored readability from the deck 9.3/10, up from 6.5. The higher angle leaves less sky in view. Readability in [first person](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.9&pause=1&view=first) reached 8.5/10. The little finger still sits partly behind the ring finger.
 
 ## 24 December · Resting a hand on the buoy
 
-At [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10), the [resting hand](screenshots/buoy-grip-shores.jpg) opens at the thumb and curls around the float. Compare [the old shadow](screenshots/buoy-grip-before.jpg) with [the five contact points](screenshots/buoy-grip.jpg). Each finger flexes a little more on [the narrow CORE cover](screenshots/buoy-grip-compact.jpg). The close-ups isolate the hand and buoy for inspection.
+At [La Jolla Shores](https://freediver.dev/#surface-31?code=CWT&target=10), the [resting hand](screenshots/buoy-grip-shores.jpg) opens at the thumb and curls around the float. Compare [the old shadow](screenshots/buoy-grip-before.jpg) with [the five contact points](screenshots/buoy-grip.jpg). Each finger flexes a little more on [the narrow CORE cover](screenshots/buoy-grip-compact.jpg). The close-ups isolate the hand and buoy for inspection.
 
 The [surface test](qa/float.ts) measures all five fingertips at 40 points in the swell on four buoy shapes. Across the three compact covers, the largest measured gap fell from 5.30 mm to 0.21 mm. On the training buoy it rose from 0.28 mm to 0.49 mm as the knuckles relaxed. None of the 800 samples went through the cover.
 
@@ -126,7 +126,7 @@ Independent review rated the training grip 8.5/10, up from 6.5, and the compact 
 
 ## 24 December · Wind and foam at La Jolla
 
-At [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31?code=CWT&target=10) the foam used to form [a row of white patches](screenshots/swell-before.jpg). Now the wind carries [broken crests](screenshots/swell.jpg) across the green water. At [the Cove](screenshots/swell-cove.jpg) the swell continues into the distance. Reflections soften sooner [at eye level](screenshots/swell-diver.jpg).
+At [La Jolla Shores](https://freediver.dev/#surface-31?code=CWT&target=10) the foam used to form [a row of white patches](screenshots/swell-before.jpg). Now the wind carries [broken crests](screenshots/swell.jpg) across the green water. At [the Cove](screenshots/swell-cove.jpg) the swell continues into the distance. Reflections soften sooner [at eye level](screenshots/swell-diver.jpg).
 
 The new [Pacific swell check](qa/browser/swell.ts) tracks brightness in a patch of open water over 38 frames. At the Shores, the 99th percentile of brightness changes fell from 52 to 44 levels out of 255 in both Chromium and WebKit. At the Cove it fell from 46 to 44 in Chromium and 45 to 43 in WebKit. Contrast also fell slightly. The test includes camera motion and measures only that patch.
 
@@ -134,25 +134,25 @@ Independent visual review gave the Shores 8.4/10, the Cove 8.5 and first person 
 
 ## 24 December · Where the cliff meets the sea
 
-At [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10), turn toward the limestone. Compare [the old stretched bluff](screenshots/deans-cliff-before.jpg) with [the new outline](screenshots/deans-cliff.jpg) and [the portrait view](screenshots/deans-cliff-phone.jpg). The cliff and the rocks in front of it now share the same horizontal projection. At [Dahab](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=10), compare [the blue stripe under the shelters](screenshots/dahab-bank-before.jpg) with [the new reef edge](screenshots/dahab-bank.jpg). Both shores now shift vertically as the camera rises above the water.
+At [Dean’s Blue Hole](https://freediver.dev/#surface-0?code=CWT&target=10), turn toward the limestone. Compare [the old stretched bluff](screenshots/deans-cliff-before.jpg) with [the new outline](screenshots/deans-cliff.jpg) and [the portrait view](screenshots/deans-cliff-phone.jpg). The cliff and the rocks in front of it now share the same horizontal projection. At [Dahab](https://freediver.dev/#surface-1?code=CWT&target=10), compare [the blue stripe under the shelters](screenshots/dahab-bank-before.jpg) with [the new reef edge](screenshots/dahab-bank.jpg). Both shores now shift vertically as the camera rises above the water.
 
 An independent reviewer scored Dean’s 8.1/10 in landscape and 8/10 in portrait, and Dahab 8.5/10. The near rocks still look sharper than the distant image on a phone. In silent headless Chromium, [waterline checks](qa/browser/waterline.ts) found zero rocks leaking underwater or missing in air at both sites on Low, Balanced and High. All 75 Bun tests passed.
 
 ## 24 December · When focus returns last
 
-I found another way to lose sound on a window switch. If the browser showed the page while it still reported itself hidden, then sent only a focus event once visible, [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [replays](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) all stayed silent. All six simulated cases failed in headless WebKit and Chromium.
+I found another way to lose sound on a window switch. If the browser showed the page while it still reported itself hidden, then sent only a focus event once visible, [the buoy](https://freediver.dev/#surface-0?code=CWTB&target=10), [free swim](https://freediver.dev/#float-2) and [replays](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA) all stayed silent. All six simulated cases failed in headless WebKit and Chromium.
 
-The [same six cases](qa/audio-return.ts) now resume on focus using the existing audio device. Mute and manual pause still hold, and timed dives wait for Resume. Opening [a paused replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&pause=1) makes zero attempts to open a device in both browsers. These silent tests use offline audio nodes. I haven’t confirmed the event order or speaker output on a physical iPhone.
+The [same six cases](qa/audio-return.ts) now resume on focus using the existing audio device. Mute and manual pause still hold, and timed dives wait for Resume. Opening [a paused replay](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&pause=1) makes zero attempts to open a device in both browsers. These silent tests use offline audio nodes. I haven’t confirmed the event order or speaker output on a physical iPhone.
 
 ## 24 December · Keeping eye contact
 
-Watch the [last few seconds at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&view=side). The eyes follow the mask, settle on the judge and counter the nod during [“I’m OK”](screenshots/gaze-reply.jpg). The swimmer’s jaw now starts to close as the chest fills. Compare the same frame [before](screenshots/gaze-before.jpg) and [after](screenshots/gaze.jpg). The outer fingers curl a little more in the [OK signal](screenshots/gaze-signal.jpg).
+Watch the [last few seconds at La Jolla Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&view=side). The eyes follow the mask, settle on the judge and counter the nod during [“I’m OK”](screenshots/gaze-reply.jpg). The swimmer’s jaw now starts to close as the chest fills. Compare the same frame [before](screenshots/gaze-before.jpg) and [after](screenshots/gaze.jpg). The outer fingers curl a little more in the [OK signal](screenshots/gaze-signal.jpg).
 
 In [786 samples of AIDA and CMAS finishes](qa/finish.ts), the peak angle between the simulated gaze and the judge’s position fell from **17.71° to 0.82°**. That measures the direction sent to the eye shader. An independent reviewer scored eye contact and facial expression **8/10** each and the signal **9/10** after a second pass on the eyelids. The lips still pinch a little on the rounded vowel.
 
 ## 24 December · Keeping the monofin in view
 
-On the [way back up in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&view=side), watch the blade bend through the kick. The training camera [used to look along its edge](screenshots/wings-before.jpg) as the safety swimmer joined. The [new view](screenshots/wings.jpg) follows the turn and opens up for both escorts. On [short swims at La Jolla Shores](screenshots/wings-shores.jpg) the camera waits longer before moving across. The [phone controls](screenshots/wings-controls.jpg) leave room for the yellow hood.
+On the [way back up in Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&view=side), watch the blade bend through the kick. The training camera [used to look along its edge](screenshots/wings-before.jpg) as the safety swimmer joined. The [new view](screenshots/wings.jpg) follows the turn and opens up for both escorts. On [short swims at La Jolla Shores](screenshots/wings-shores.jpg) the camera waits longer before moving across. The [phone controls](screenshots/wings-controls.jpg) leave room for the yellow hood.
 
 Compare the arch [before](screenshots/wings-arch-before.jpg) and [after](screenshots/wings-arch.jpg) at 64 m. The first adjustment lost the left rim, so I eased back the camera rotation. Independent review scored the revised composition **8.7/10** at the arch and **8.5** at La Jolla. Blade visibility improved from **4.5 to 8.5**.
 
@@ -160,7 +160,7 @@ The [training camera test](qa/safety-team.ts) covers six dives on a 390 × 764 s
 
 ## 24 December · Meeting the safety swimmer
 
-Watch the yellow hood on a [25 m free immersion ascent](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=25&system=AIDA&at=42.25&view=side). The swimmer [approaches diagonally](screenshots/escort-fim.jpg), brakes with one palm and folds the knees to turn. As the diver glides, the escort eases off the kick and follows the diver’s face independently of the shoulders.
+Watch the yellow hood on a [25 m free immersion ascent](https://freediver.dev/#ascent?site=0&code=FIM&target=25&system=AIDA&at=42.25&view=side). The swimmer [approaches diagonally](screenshots/escort-fim.jpg), brakes with one palm and folds the knees to turn. As the diver glides, the escort eases off the kick and follows the diver’s face independently of the shoulders.
 
 In Dahab the line [used to cover the mask](screenshots/escort-in-before.jpg). Compare [the same instant now](screenshots/escort-in.jpg). At Dean’s Blue Hole the [old phone view](screenshots/escort-shallow-before.jpg) cut off a fin. The [wider view](screenshots/escort-shallow.jpg) keeps the turn visible at the cost of making the player a little smaller.
 
@@ -170,7 +170,7 @@ Independent review of the phone sequences rated the approach **8/10** (previousl
 
 ## 24 December · Where did the seconds go in the pool?
 
-Repeat a [75 m swim](https://nikolays.github.io/one-breath/#setup?site=4&code=DYN&target=75&system=AIDA) in Training. The [gold tick](screenshots/pool-pace.jpg) follows your last matching white card. In the [Logbook](https://nikolays.github.io/one-breath/#logbook), tap a length to see the approach, wall contact and push-off. A length ends at first contact. Waiting and turning count toward the next length. This works for DYN, DYNB and DNF, including finishes halfway down the lane.
+Repeat a [75 m swim](https://freediver.dev/#setup?site=4&code=DYN&target=75&system=AIDA) in Training. The [gold tick](screenshots/pool-pace.jpg) follows your last matching white card. In the [Logbook](https://freediver.dev/#logbook), tap a length to see the approach, wall contact and push-off. A length ends at first contact. Waiting and turning count toward the next length. This works for DYN, DYNB and DNF, including finishes halfway down the lane.
 
 The [old result](screenshots/pool-log-before.jpg) left a 6.1 s difference unexplained. In [two simulated 125 m swims](screenshots/pool-log.jpg), the diver pressed Turn after 0.15 s and 3.35 s at the second wall. Tap **Wall** to compare [this swim](screenshots/pool-turn-now.jpg) and the [previous swim](screenshots/pool-turn-previous.jpg) at contact from the same angle. The replay clock stops at the judged time, even as the surface protocol continues.
 
@@ -180,7 +180,7 @@ An independent reviewer rated pool replayability and consistency **9/10**. Clari
 
 ## 24 December · Leopard sharks at La Jolla Shores
 
-Watch the [10 m approach](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWT&target=10&system=AIDA&at=8&pause=1&view=side). The [old camera](screenshots/shores-approach-before.jpg) showed mostly green water. The [new angle](screenshots/shores-approach.jpg) reveals a leopard shark over sand ripples and clusters of partly buried sand dollars. Water clarity in [first person](screenshots/shores-leopard.jpg) stays the same. The sharks follow separate paths above the simulated 10 and 15 m flats and stay out of the deeper canyon.
+Watch the [10 m approach](https://freediver.dev/#ascent?site=31&code=CWT&target=10&system=AIDA&at=8&pause=1&view=side). The [old camera](screenshots/shores-approach-before.jpg) showed mostly green water. The [new angle](screenshots/shores-approach.jpg) reveals a leopard shark over sand ripples and clusters of partly buried sand dollars. Water clarity in [first person](screenshots/shores-leopard.jpg) stays the same. The sharks follow separate paths above the simulated 10 and 15 m flats and stay out of the deeper canyon.
 
 Each shark now has its own pattern of saddles, a feature [Birch Aquarium uses to tell individuals apart](https://aquarium.ucsd.edu/newsroom/caring-our-leopard-sharks). The long upper tail fin has a small notch based on the [Aquarium of the Pacific species profile](https://www.aquariumofpacific.org/onlinelearningcenter/species/leopard_shark). The swimming paths are invented.
 
@@ -190,7 +190,7 @@ Independent review of the 10 m monofin sequence rated framing 8.5/10, up from 6.
 
 ## 24 December · Descending through Angelita
 
-Follow the rope [in first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=first). Near 30 m the [marker blurs](screenshots/angelita-first-cloud.jpg) and the light drops as the diver [emerges below the cloud](screenshots/angelita-emerging.jpg). Compare the approach [before](screenshots/angelita-approach-before.jpg) and [after](screenshots/angelita-approach.jpg). Higher ground now supports the fallen trees. The backlit branches and leaves follow a [diver's account](https://www.anomadspassport.com/cenote-angelita-dive/). The relief is an estimate. The layer depths still use the [2019 survey profile](qa/field-study.md).
+Follow the rope [in first person](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=first). Near 30 m the [marker blurs](screenshots/angelita-first-cloud.jpg) and the light drops as the diver [emerges below the cloud](screenshots/angelita-emerging.jpg). Compare the approach [before](screenshots/angelita-approach-before.jpg) and [after](screenshots/angelita-approach.jpg). Higher ground now supports the fallen trees. The backlit branches and leaves follow a [diver's account](https://www.anomadspassport.com/cenote-angelita-dive/). The relief is an estimate. The layer depths still use the [2019 survey profile](qa/field-study.md).
 
 The [browser check](qa/browser/cloud.ts) at `/qa/render.html?suite=cloud` compares light and dark cards through three cenote layers. In the middle of Angelita’s cloud, both headless WebKit and Chromium measured 112 green-channel levels of contrast at 40 cm and just 1 at 4 m in first person. The tracking view keeps a silhouette visible. Independent review scored the scene 8.3/10, up from 6.5. A faint horizontal pattern remains in the haze.
 
@@ -200,7 +200,7 @@ The full test run also caught a jolt on a free immersion turn. Guiding the hand 
 
 ## 24 December · Taking the tag
 
-In the [40 m no-fins replay](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=40&system=AIDA&at=50.85&pause=1&view=first), the [old grip](screenshots/tag-lift-before.jpg) put a finger through the card. Now [the thumb covers the eyelet](screenshots/tag-lift.jpg) and the index supports the back until the tag clears the plate. The free fingers open as the card slides toward the cuff.
+In the [40 m no-fins replay](https://freediver.dev/#ascent?site=2&code=CNF&target=40&system=AIDA&at=50.85&pause=1&view=first), the [old grip](screenshots/tag-lift-before.jpg) put a finger through the card. Now [the thumb covers the eyelet](screenshots/tag-lift.jpg) and the index supports the back until the tag clears the plate. The free fingers open as the card slides toward the cuff.
 
 The [plate test](qa/plate.ts) follows the skin and curved card through 1,708 frames across seven depths in CWT, CWTB, FIM and CNF. It checks that the thumb and index start on opposite faces. The largest gap between the card and the sampled skin was 7.1 mm. The cuff itself fills part of that space. A small amount of clipping remains during the transfer.
 
@@ -208,7 +208,7 @@ In [free immersion](screenshots/tag-fim.jpg), starting the lift earlier let the 
 
 ## 24 December · Keep sight of the line through the turn
 
-At 59.33 seconds in the [Angelita free immersion replay](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=59.33&pause=1&view=first), the old [first-person frame](screenshots/turn-grip-before.jpg) was almost black. Now you can see [the hand holding the line](screenshots/turn-grip.jpg) as the plate moves away. The eyes follow that hand, lift briefly for [the next reach](screenshots/turn-reach.jpg), then settle back across the line. Dragging still lets you glance around.
+At 59.33 seconds in the [Angelita free immersion replay](https://freediver.dev/#ascent?site=2&code=FIM&target=40&system=AIDA&at=59.33&pause=1&view=first), the old [first-person frame](screenshots/turn-grip-before.jpg) was almost black. Now you can see [the hand holding the line](screenshots/turn-grip.jpg) as the plate moves away. The eyes follow that hand, lift briefly for [the next reach](screenshots/turn-reach.jpg), then settle back across the line. Dragging still lets you glance around.
 
 The torch also cut a [diagonal shadow](screenshots/turn-light-before.jpg) across the plate. The beam now fades [below the disc](screenshots/turn-light.jpg). On bifins, the shoulders settle before the legs stop, removing a sudden head movement on the 15 m approach.
 
@@ -218,7 +218,7 @@ Independent review of the 24 fps phone sequences scored free immersion 8.6/10, u
 
 ## 24 December · The last chance to charge
 
-On a [40 m Angelita attempt](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA&auto=1), a new diver with just 9% reserve was still getting the prompt to charge mouthfill. The game now highlights [Turn early](screenshots/turn-warning.jpg) when reserve falls below 35% beyond the diver’s practiced range, or below 16% during an ordinary descent. You can still choose what to do. Since 25 December the game works out what the swim back costs instead, and the picture shows that earlier call.
+On a [40 m Angelita attempt](https://freediver.dev/#setup?site=2&code=CWT&target=40&system=AIDA&auto=1), a new diver with just 9% reserve was still getting the prompt to charge mouthfill. The game now highlights [Turn early](screenshots/turn-warning.jpg) when reserve falls below 35% beyond the diver’s practiced range, or below 16% during an ordinary descent. You can still choose what to do. Since 25 December the game works out what the swim back costs instead, and the picture shows that earlier call.
 
 The game distinguishes an early charge from the recommended window. A [gold button and cutoff depth](screenshots/mouthfill.jpg) show when that window is closing. In the phone test the trained diver saw 33.2 m, missed the charge and stopped at 33.2 m. Neither Q nor E cleared the lock. On a second run, tapping the button filled the meter. Automatic equalization leaves that decision to the player.
 
@@ -226,7 +226,7 @@ The [regression test](qa/deep.ts) checks the cutoff across all sites and 42 maxi
 
 ## 24 December · Sound after an app switch
 
-I reproduced a second failure by making the browser reject the audio device when the game opened. At [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), in [free swim](https://nikolays.github.io/one-breath/#float-2) and in [a replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA), the speaker looked active and the next tap muted the game. The game now listens for recovery before it asks for the device. It can also pick up a call ending after the window has regained focus.
+I reproduced a second failure by making the browser reject the audio device when the game opened. At [the buoy](https://freediver.dev/#surface-0?code=CWTB&target=10), in [free swim](https://freediver.dev/#float-2) and in [a replay](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA), the speaker looked active and the next tap muted the game. The game now listens for recovery before it asks for the device. It can also pick up a call ending after the window has regained focus.
 
 If a gesture is needed, tap [**Resume sound**](screenshots/resume-sound.jpg). The button stays visible during a broadcast. Independent review scored the new label 9/10 for discoverability, up from 5 for the icon. If the speaker looks normal but stays silent, muting and unmuting opens a fresh output. An ordinary pause reuses the existing one.
 
@@ -234,15 +234,15 @@ All six scene and browser combinations passed with both ordinary startup and [si
 
 ## 24 December · Room for the first no-fins kick
 
-At [Dahab, 2.45 seconds in](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=2.45&pause=1&view=side), both safety divers used to disappear behind the swimmer. Compare [before](screenshots/cnf-entry-before.jpg) and [after](screenshots/cnf-entry.jpg). The shoulders now lead the hips toward the line. The swimmer turns the chest toward the rope and leaves space for the [first kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=3.32&pause=1&view=side). The camera holds that angle through the [third kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=7.07&pause=1&view=side).
+At [Dahab, 2.45 seconds in](https://freediver.dev/#ascent?site=1&code=CNF&target=40&system=AIDA&at=2.45&pause=1&view=side), both safety divers used to disappear behind the swimmer. Compare [before](screenshots/cnf-entry-before.jpg) and [after](screenshots/cnf-entry.jpg). The shoulders now lead the hips toward the line. The swimmer turns the chest toward the rope and leaves space for the [first kick](https://freediver.dev/#ascent?site=1&code=CNF&target=40&system=AIDA&at=3.32&pause=1&view=side). The camera holds that angle through the [third kick](https://freediver.dev/#ascent?site=1&code=CNF&target=40&system=AIDA&at=7.07&pause=1&view=side).
 
 The [phone test](qa/safety-team.ts) samples a 390 × 764 view at 60 Hz. Peak sideways speed fell from 1.40 to 0.82 m/s. The minimum gap between the mask centre and line grew from under 1 pixel to 62. At the first kick, the nearest toe stayed 21 pixels from the rope. The price is a faster opening camera sweep, peaking at 35°/s instead of 13°/s. The [early-turn test](qa/early-turn.ts) now covers reversals at 4, 6, 8 and 10 m as well as 12 m.
 
-Independent review rated the side view 8.5/10, up from 6.5. The new [first-person view at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=40&system=AIDA&at=4.34&pause=1&view=first) scored 8. The marked rope stayed in view through all 510 [entry samples](qa/eyes.ts) on both phone crops. I separated the safety diver’s hand from the pilot’s mask after review. The edge of the 5 m flag can still leave the frame, and a foot briefly lines up with the rope near 9 seconds.
+Independent review rated the side view 8.5/10, up from 6.5. The new [first-person view at Angelita](https://freediver.dev/#ascent?site=2&code=CNF&target=40&system=AIDA&at=4.34&pause=1&view=first) scored 8. The marked rope stayed in view through all 510 [entry samples](qa/eyes.ts) on both phone crops. I separated the safety diver’s hand from the pilot’s mask after review. The edge of the 5 m flag can still leave the frame, and a foot briefly lines up with the rope near 9 seconds.
 
 ## 24 December · The buoy from below
 
-Compare [before](screenshots/float-reflection-before.jpg) and [after](screenshots/float-reflection.jpg) at [Dahab, 1.03 s into a no-fins dive](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=1.03&pause=1&view=side). The surface used to cut straight through the float. Its ripples now reflect the equipped cover and the straps on the training model. At [Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=1.28&pause=1&view=side), follow the small bubbles around the shoulders and the reflection trailing the feet as the diver folds.
+Compare [before](screenshots/float-reflection-before.jpg) and [after](screenshots/float-reflection.jpg) at [Dahab, 1.03 s into a no-fins dive](https://freediver.dev/#ascent?site=1&code=CNF&target=40&system=AIDA&at=1.03&pause=1&view=side). The surface used to cut straight through the float. Its ripples now reflect the equipped cover and the straps on the training model. At [Angelita](https://freediver.dev/#ascent?site=2&code=FIM&target=40&system=AIDA&at=1.28&pause=1&view=side), follow the small bubbles around the shoulders and the reflection trailing the feet as the diver folds.
 
 The shader estimates the reflection from the tube dimensions and the positions of the shoulders, hips and ankles. The [waterline test](qa/browser/waterline.ts) changes the cover colour in isolation. Across two locations and three quality levels, 114,807 samples changed within the reflection, zero outside it and zero with the line hidden. Three paired entry runs in muted headless Chromium confirmed the same draw, triangle and shader program counts in all 69 frames. The slowest frames took 62–103 ms with software rendering and readback, so there’s still work to do on entry performance.
 
@@ -250,7 +250,7 @@ Independent review of the 30 fps sequences rated contact at Angelita 8.6/10, up 
 
 ## 24 December · Through the diver’s eyes
 
-Compare the [old grip](screenshots/first-grip-before.jpg) with [the same pull now](screenshots/first-grip.jpg) in [Angelita at 4.23 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=4.23&pause=1&view=first). The eyes lead the next hand, allowing for the rope bending under load and the other hand coming up to equalize. The fingers catch a little more light on the way up. During [entry at La Jolla Shores](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWTB&target=15&system=AIDA&at=0.74&pause=1&view=first), the diver glances toward the marked line before settling into a relaxed gaze. The grey wrist tether has a dimmer finish and the weave follows its bends.
+Compare the [old grip](screenshots/first-grip-before.jpg) with [the same pull now](screenshots/first-grip.jpg) in [Angelita at 4.23 s](https://freediver.dev/#ascent?site=2&code=FIM&target=40&system=AIDA&at=4.23&pause=1&view=first). The eyes lead the next hand, allowing for the rope bending under load and the other hand coming up to equalize. The fingers catch a little more light on the way up. During [entry at La Jolla Shores](https://freediver.dev/#ascent?site=31&code=CWTB&target=15&system=AIDA&at=0.74&pause=1&view=first), the diver glances toward the marked line before settling into a relaxed gaze. The grey wrist tether has a dimmer finish and the weave follows its bends.
 
 The [camera test](qa/eyes.ts) projects the marked rope into the middle 90% of the screen before objects can obscure it. Across four disciplines at Angelita, the rope missed that area in 208 of 552 entry frames at 390 × 764 and 299 in a narrower 360 × 808 crop. Both counts fell to zero. Between 3 and 36 m in a 40 m FIM dive, rope within 90 cm of eye depth stayed in frame for all 5,399 samples, up from 5,100. Minimum eye clearance grew from 94 to 118 mm. Peak camera speed rose from 58 to 66°/s and peak wrist bend from 31 to 34°.
 
@@ -258,7 +258,7 @@ Independent review of the phone sequences scored entry 8.5/10, FIM descent 8.5 a
 
 ## 24 December · The view through the waterline
 
-At [0.61 s into a Dahab dive](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&at=0.61&pause=1&view=side), a brown strip of distant rock used to run through the diver’s hood. Compare the [old frame](screenshots/waterline-before.jpg) and the [same moment now](screenshots/waterline.jpg). The shore follows the moving waterline across the lens. Its full outline still appears in reflections. Underwater light now builds over the crossing, and the hands keep their colour as they catch the sun.
+At [0.61 s into a Dahab dive](https://freediver.dev/#ascent?site=1&code=CNF&target=40&system=AIDA&at=0.61&pause=1&view=side), a brown strip of distant rock used to run through the diver’s hood. Compare the [old frame](screenshots/waterline-before.jpg) and the [same moment now](screenshots/waterline.jpg). The shore follows the moving waterline across the lens. Its full outline still appears in reflections. Underwater light now builds over the crossing, and the hands keep their colour as they catch the sun.
 
 The new [shoreline test](qa/browser/waterline.ts) isolates the rocks before the buoy or swimmer can hide them. It compares 16 Chase camera positions per site at Dahab and Dean’s Blue Hole. On High at Dahab, the old shader drew all 21,109 samples below the waterline. Across High portrait, Balanced landscape and Low portrait, the new shader let through none of 56,915 submerged samples and kept all 121,253 above water. The test excludes 2 mm on either side of the wave to allow for small ripples.
 
@@ -266,7 +266,7 @@ Independent review of the entry put lighting at 8.5/10, up from 6. The next visi
 
 ## 24 December · The first splash
 
-The [Chase camera at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=10&system=AIDA&at=0.04&view=chase) used to hitch just before the lens reached the water. At all four sites below, the slowest frame landed at 0.30 s, when the first drops appeared. Hiding only the spray removed that delay. The game now draws the drops after the submerged effects, from scene setup onward. This keeps the full spray and the same number of draws.
+The [Chase camera at Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=10&system=AIDA&at=0.04&view=chase) used to hitch just before the lens reached the water. At all four sites below, the slowest frame landed at 0.30 s, when the first drops appeared. Hiding only the spray removed that delay. The game now draws the drops after the submerged effects, from scene setup onward. This keeps the full spray and the same number of draws.
 
 | Site | First splash before → after | Slowest frame before → after |
 | --- | ---: | ---: |
@@ -279,11 +279,11 @@ Each cell comes from one pair of cold [entry tests](qa/browser/render.ts) at 334
 
 For the release check I ran two more pairs at each site, swapping which build ran first. Across eight runs per build the median time for the first splash fell from 108.8 to 40.1 ms. The median of the slowest frame in each run fell from 108.8 to 80.4 ms. The final build still took up to 91.6 ms at the Shores. The median of the repeat entry averages rose slightly from 36.9 to 37.6 ms. The improvement is concentrated at the first splash.
 
-I compared 76 frames of the Dahab entry, [Angelita in first person](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.26&view=first) and mask removal at Dean’s. Of those, 75 JPEGs matched byte for byte. The independent reviewer saw no loss of spray on the remaining frame. They spotted a strip of shoreline below the waterline in both Dahab clips and bright highlights on the hands.
+I compared 76 frames of the Dahab entry, [Angelita in first person](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.26&view=first) and mask removal at Dean’s. Of those, 75 JPEGs matched byte for byte. The independent reviewer saw no loss of spray on the remaining frame. They spotted a strip of shoreline below the waterline in both Dahab clips and bright highlights on the hands.
 
 ## 23 December · The two sides of Dahab’s Blue Hole
 
-[Pause the ascent at 14.72 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&early=12&at=14.72&pause=1&view=side) and look below the diver’s left foot, just to the right of the rope. The landward wall used to end in a straight cut. Both ends now curve into the seaward reef, and the light fades at the same rate on both faces. I also moved plate corals off buried ledges and broke up the repeating shelves.
+[Pause the ascent at 14.72 s](https://freediver.dev/#ascent?site=1&code=CNF&target=40&system=AIDA&early=12&at=14.72&pause=1&view=side) and look below the diver’s left foot, just to the right of the rope. The landward wall used to end in a straight cut. Both ends now curve into the seaward reef, and the light fades at the same rate on both faces. I also moved plate corals off buried ledges and broke up the repeating shelves.
 
 | Before | After |
 | --- | --- |
@@ -291,27 +291,27 @@ I compared 76 frames of the Dahab entry, [Angelita in first person](https://niko
 
 [The geometry test](qa/visibility.ts) looks out from the competition line at both ends of every row between 3.5 and 100 m. At Low detail the old edge protruded by **62 cm**. Across 704 checks on Low and High, the edge now sits at least **1.49 m** behind the visible rock. These are measurements of the game mesh. The individual ledges are an artistic reconstruction.
 
-Independent review rated continuity **9/10** and naturalism **8.5/10**, up from 4 and 5. Distant layers still soften together on Low. The change leaves the [deep arch opening](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=78&pause=1&view=side) intact.
+Independent review rated continuity **9/10** and naturalism **8.5/10**, up from 4 and 5. Distant layers still soften together on Low. The change leaves the [deep arch opening](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=78&pause=1&view=side) intact.
 
 ## 23 December · Turning back before the plate
 
-Watch the [12 m reversal at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=40&system=AIDA&early=12&at=12.06&view=side). The right hand catches the line while the left sweeps past the ribs. The hips start opening before the heels finish coming in. In [free immersion at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&early=25&at=33.15&view=side), the elbow leads the hand back up. The faster the diver glides upward, the higher they reach for the first pull.
+Watch the [12 m reversal at Dahab](https://freediver.dev/#ascent?site=1&code=CNF&target=40&system=AIDA&early=12&at=12.06&view=side). The right hand catches the line while the left sweeps past the ribs. The hips start opening before the heels finish coming in. In [free immersion at Angelita](https://freediver.dev/#ascent?site=2&code=FIM&target=40&system=AIDA&early=25&at=33.15&view=side), the elbow leads the hand back up. The faster the diver glides upward, the higher they reach for the first pull.
 
 The [phone replay test](qa/early-turn.ts) follows the same four turns at 60 frames per second. In the no-fins turn the nearest ankle used to pass within **4 pixels** of the mask centre. Now the gap stays above **158 pixels**. The first free immersion catch moved from **2 cm to 15 cm** above the mask. Easing the camera around the rope brought its peak speed in that shot from 430°/s down to 70°/s.
 
-An independent reviewer scored the four turns **7.5/10** overall, up from 6. They preferred the earlier hip extension in the final pass. There’s still a short pause before the fingers close in free immersion. The [bifin wrist](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWTB&target=40&system=AIDA&early=12&at=12.06&pause=1&view=side) briefly passes behind the hip. The [monofin](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=60&system=AIDA&early=25&at=26.82&view=side) is easiest to see just as the legs open.
+An independent reviewer scored the four turns **7.5/10** overall, up from 6. They preferred the earlier hip extension in the final pass. There’s still a short pause before the fingers close in free immersion. The [bifin wrist](https://freediver.dev/#ascent?site=2&code=CWTB&target=40&system=AIDA&early=12&at=12.06&pause=1&view=side) briefly passes behind the hip. The [monofin](https://freediver.dev/#ascent?site=0&code=CWT&target=60&system=AIDA&early=25&at=26.82&view=side) is easiest to see just as the legs open.
 
 ## 23 December · Bifins from the sole to the tip
 
-[Watch the turn at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWTB&target=40&system=AIDA&at=59.30&view=side). One knee folds ahead of the other. In the [first flutter kick at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=98.95&pause=1&view=side), the ankle carries the foot pocket with it and the free end of the blade bends last. The camera stays beside the plate a little longer before moving across the fins.
+[Watch the turn at Angelita](https://freediver.dev/#ascent?site=2&code=CWTB&target=40&system=AIDA&at=59.30&view=side). One knee folds ahead of the other. In the [first flutter kick at Dahab](https://freediver.dev/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=98.95&pause=1&view=side), the ankle carries the foot pocket with it and the free end of the blade bends last. The camera stays beside the plate a little longer before moving across the fins.
 
-The old blade could pull away from the sole. I measured up to **99 mm of separation** between the centre strip and the foot pocket. In [8,448 checks across 44 pairs](qa/worn-kit.ts) the strip now stays inside the pocket at all four stations. A separate [motion check](qa/stroke-quality.ts) follows the knee, heel and blade tip through a full cycle in open water and in the [pool](https://nikolays.github.io/one-breath/#finish?site=4&code=DYNB&target=100&system=AIDA&at=8.24&view=side).
+The old blade could pull away from the sole. I measured up to **99 mm of separation** between the centre strip and the foot pocket. In [8,448 checks across 44 pairs](qa/worn-kit.ts) the strip now stays inside the pocket at all four stations. A separate [motion check](qa/stroke-quality.ts) follows the knee, heel and blade tip through a full cycle in open water and in the [pool](https://freediver.dev/#finish?site=4&code=DYNB&target=100&system=AIDA&at=8.24&view=side).
 
-Independent review put the bifin sequence at **8.5/10**, up from 6.5. The fins can still turn edge-on in the pool. In the [deep turn](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=96.45&pause=1&view=side), the elbow can obscure the mask and the tag is hard to pick out against the plate.
+Independent review put the bifin sequence at **8.5/10**, up from 6.5. The fins can still turn edge-on in the pool. In the [deep turn](https://freediver.dev/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=96.45&pause=1&view=side), the elbow can obscure the mask and the tag is hard to pick out against the plate.
 
 ## 23 December · Keeping the monofin in sight
 
-[Watch the first four seconds at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.1&view=side). The trailing edge now lags the ankles as the diver folds. The camera looks past the buoy straps while the scooter pilot dips their mask to follow the start. At the [80 m plate in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=93.6&pause=1&view=side) the fin sits against the blue opening. The view swings back towards a profile through the [first kick](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=96.97&view=side).
+[Watch the first four seconds at Angelita](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=0.1&view=side). The trailing edge now lags the ankles as the diver folds. The camera looks past the buoy straps while the scooter pilot dips their mask to follow the start. At the [80 m plate in Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=93.6&pause=1&view=side) the fin sits against the blue opening. The view swings back towards a profile through the [first kick](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=96.97&view=side).
 
 On the 390 × 764 gameplay camera, [the smallest projected area of the blade](qa/ascent.ts) rose from **13 to 398 px²** during the fold and **32 to 1,091 px²** on approach to the tag. This measures the mesh before shading and occlusion. A separate [replay test](qa/broadcast.ts) caught the camera pod overlapping the diver on a wide screen. After moving its cable, the closest gap in those shots was 21 px.
 
@@ -319,35 +319,35 @@ Independent review of the 24 fps sequences rated the entry **8/10** and turn **8
 
 ## 23 December · Seeing the no-fins kick
 
-[Follow the turn at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=28.29&view=side). Both heels come up as the diver folds over the plate. The feet turn out, snap together and trail the next pull. The chest leans into the catch and the shoulders draw back as the hands pass the ribs. The diver now pushes clear of the rope and faces back toward it during the [first-person ascent](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=107.1&pause=1&view=first).
+[Follow the turn at Angelita](https://freediver.dev/#ascent?site=2&code=CNF&target=25&system=AIDA&at=28.29&view=side). Both heels come up as the diver folds over the plate. The feet turn out, snap together and trail the next pull. The chest leans into the catch and the shoulders draw back as the hands pass the ribs. The diver now pushes clear of the rope and faces back toward it during the [first-person ascent](https://freediver.dev/#ascent?site=1&code=CNF&target=80&system=AIDA&at=107.1&pause=1&view=first).
 
-At [the tightest part of the turn](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=29.5&pause=1&view=side), one shin used to shrink to **2.4 pixels** in the phone view. Its shortest visible length is now **16.7 pixels**. The [390 × 764 replay check](qa/cnf.ts) also measures the moving rope against the knees and toes during the next kick. The nearest toe stays 12.6 pixels away at Angelita and 11.5 at [Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=98.77&pause=1&view=side).
+At [the tightest part of the turn](https://freediver.dev/#ascent?site=2&code=CNF&target=25&system=AIDA&at=29.5&pause=1&view=side), one shin used to shrink to **2.4 pixels** in the phone view. Its shortest visible length is now **16.7 pixels**. The [390 × 764 replay check](qa/cnf.ts) also measures the moving rope against the knees and toes during the next kick. The nearest toe stays 12.6 pixels away at Angelita and 11.5 at [Dahab](https://freediver.dev/#ascent?site=1&code=CNF&target=80&system=AIDA&at=98.77&pause=1&view=side).
 
 The independent reviewer compared four seconds at 24 fps at each site, then checked the second pull from the side. They rated camera and line visibility **8.5/10** and body movement **7.5/10**. The thin waist lanyard still passes in front of the far foot briefly. The shoulder movement is easier to see in profile than on a phone.
 
 ## 23 December · Following the pulling hand
 
-[Watch two pulls at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=4.86&view=side). The elbow rises as the fingers close. The wrist turns around the same spot on the rope as the face passes. The camera now looks across the knuckles on descent, so you can follow the [right hand](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=5.65&pause=1&view=side) and then the [watch hand](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=40&system=AIDA&at=7.15&pause=1&view=side).
+[Watch two pulls at Angelita](https://freediver.dev/#ascent?site=2&code=FIM&target=40&system=AIDA&at=4.86&view=side). The elbow rises as the fingers close. The wrist turns around the same spot on the rope as the face passes. The camera now looks across the knuckles on descent, so you can follow the [right hand](https://freediver.dev/#ascent?site=2&code=FIM&target=40&system=AIDA&at=5.65&pause=1&view=side) and then the [watch hand](https://freediver.dev/#ascent?site=2&code=FIM&target=40&system=AIDA&at=7.15&pause=1&view=side).
 
 The old contact check could pass with the heel of the palm near the rope and the fingers still open. The [new test](qa/pulls.ts) measures the nearest skin vertex on the three long fingers of the working hand. Across 704 samples on a 35 m dive, the median gap fell from **5.10 to 1.67 mm**, and the 95th percentile from 6.34 to 2.44 mm. [Peak wrist bend](qa/stroke-review.ts) on the nose clip swim fell from 37.8° to 31.2°. The glide between pulls still lasted 1.10–1.13 s.
 
-I compared 80 frames at 24 fps at each of two sites. The independent reviewer rated phone visibility **8.5/10**, up from 6, and flagged the 5 m marker turning edge-on. I adjusted how the marker swings past the diver. The safety diver’s fins leave the frame earlier in this view, and from [the side at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=FIM&target=40&system=AIDA&at=7.19&pause=1&view=side) the watch can still hide the fingertips as you orbit.
+I compared 80 frames at 24 fps at each of two sites. The independent reviewer rated phone visibility **8.5/10**, up from 6, and flagged the 5 m marker turning edge-on. I adjusted how the marker swings past the diver. The safety diver’s fins leave the frame earlier in this view, and from [the side at Dean’s](https://freediver.dev/#ascent?site=0&code=FIM&target=40&system=AIDA&at=7.19&pause=1&view=side) the watch can still hide the fingertips as you orbit.
 
 ## 23 December · Taking off the mask
 
-Watch [the lift at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.18&pause=1&view=side) or [the goggles at the pool wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.90&pause=1&view=side). Press **H** and zoom in to see the thumb settle against the lower rim. The thumb now meets a different point on each of the four frames. The fingertip follows the bend of the previous joint as the wrist rolls.
+Watch [the lift at La Jolla Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.18&pause=1&view=side) or [the goggles at the pool wall](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.90&pause=1&view=side). Press **H** and zoom in to see the thumb settle against the lower rim. The thumb now meets a different point on each of the four frames. The fingertip follows the bend of the previous joint as the wrist rolls.
 
 In [870 frames of mask and goggle removal](qa/lens-film.ts), the largest measured gap between the thumb pad and the lower rim fell from **7.21 mm to 1.62 mm**. The index finger stayed within 1.1 mm of the upper rim. The test measures the surface of the moving fingers against the frame triangles and checks the glass separately.
 
-In [daylight after the lift](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1&view=side), the lower lids catch a thin reflection. A slight flush remains where the mask rested. An independent reviewer preferred the softer eye corners, especially in the pool. I reduced the glare on the nose after that review. The frontal gaze can still look fixed, and from the deck the starting block competes with the hand.
+In [daylight after the lift](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1&view=side), the lower lids catch a thin reflection. A slight flush remains where the mask rested. An independent reviewer preferred the softer eye corners, especially in the pool. I reduced the glare on the nose after that review. The frontal gaze can still look fixed, and from the deck the starting block competes with the hand.
 
 ## 23 December · The OK sign up close
 
-[Raise the hand at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) or [watch from the safety diver’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=side). The index finger used to twist 46° at the last joint as the pads met. Now the finger rolls at the base and the next two joints bend in sequence. The outer fingers relax at different angles. The nail beds and creases follow the existing mesh without an extra draw call.
+[Raise the hand at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) or [watch from the safety diver’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=side). The index finger used to twist 46° at the last joint as the pads met. Now the finger rolls at the base and the next two joints bend in sequence. The outer fingers relax at different angles. The nail beds and creases follow the existing mesh without an extra draw call.
 
 The [surface test](qa/surface.ts) checked 20,160 poses. In 569 frames with the circle closed, the last two index joints stayed below 0.01° of axial twist and the pads stayed in contact. An independent reviewer preferred the fuller fingertips and subtler nails and flagged thin contact in the wide shot. I brought the thumb farther under the index finger and checked the result again in portrait and landscape. The sign reads clearly, though the silhouette at the knuckle still looks angular in close-up.
 
-The first revision made the circle look too narrow from the deck at the end of a 100 m swim. The wrist now turns toward the deck. I extended [the pool camera check](qa/eyes.ts) to bifins and no fins and compared [the near wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=50&system=AIDA&at=45.66&view=side&pause=1) with [the far wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYNB&target=100&system=AIDA&at=95.84&view=side&pause=1). The reviewer could read the signal in all six final frames. The wide replay controls still cover part of the watch.
+The first revision made the circle look too narrow from the deck at the end of a 100 m swim. The wrist now turns toward the deck. I extended [the pool camera check](qa/eyes.ts) to bifins and no fins and compared [the near wall](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=45.66&view=side&pause=1) with [the far wall](https://freediver.dev/#finish?site=4&code=DYNB&target=100&system=AIDA&at=95.84&view=side&pause=1). The reviewer could read the signal in all six final frames. The wide replay controls still cover part of the watch.
 
 ## 23–24 December · Coming back to a dive
 
@@ -355,11 +355,11 @@ The overnight session began at `cfb9863`. The first priority came from a phone p
 
 The game now checks the clock during active play. If it stalls, the game tries one restart. If the browser still needs a gesture, the speaker turns gold. Tap it to retry. A timed dive stays paused until **Resume**. A deliberate mute survives the trip away and back.
 
-I checked [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10), [free swim](https://nikolays.github.io/one-breath/#float-2) and [a replay](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA) in isolated Chromium and WebKit windows at 390 × 800. The [browser test](qa/audio-return.ts) uses offline audio nodes and simulated interruptions. The [clock test](qa/audio-playback.ts) covers repeated returns, a closed context and a late callback after mute. Neither test measures speaker output on an iPhone.
+I checked [the buoy](https://freediver.dev/#surface-0?code=CWTB&target=10), [free swim](https://freediver.dev/#float-2) and [a replay](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA) in isolated Chromium and WebKit windows at 390 × 800. The [browser test](qa/audio-return.ts) uses offline audio nodes and simulated interruptions. The [clock test](qa/audio-playback.ts) covers repeated returns, a closed context and a late callback after mute. Neither test measures speaker output on an iPhone.
 
 ## 23 December 2026 · How close does it feel?
 
-The most convincing moment for me is [looking past the cuff at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=0.43&pause=1&view=first). As the water crosses the lens, the rope bends in the image and the ledge comes into focus below. The least convincing moment is [seeing the face in bright daylight](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1&view=side). The eyes track the mask now, but the cheeks and lips look too smooth.
+The most convincing moment for me is [looking past the cuff at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=0.43&pause=1&view=first). As the water crosses the lens, the rope bends in the image and the ledge comes into focus below. The least convincing moment is [seeing the face in bright daylight](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1&view=side). The eyes track the mask now, but the cheeks and lips look too smooth.
 
 This session concentrated on Dean’s Blue Hole, Dahab, Cenote Angelita and La Jolla, plus movements shared across all sites. In an independent review of nine stills, a Codex reviewer gave the game **6.5 for photographic realism** and **8.5 for gameplay legibility**. They called out angular finger joints during the OK signal and low contrast around the hands and feet at depth. The stills show poses. They leave the rhythm of each stroke open to review.
 
@@ -367,13 +367,13 @@ The table gives my own playtest ratings out of ten alongside the [earlier review
 
 | Area | Earlier | Now | What to look for |
 | --- | ---: | ---: | --- |
-| Immersion and pacing | 7.5 | 8 | [First-person freefall](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=41.2&pause=1&view=first) keeps the rope in view. It can still slip to the edge during entry. |
+| Immersion and pacing | 7.5 | 8 | [First-person freefall](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=41.2&pause=1&view=first) keeps the rope in view. It can still slip to the edge during entry. |
 | Character | 6.5 | 7 | The eyes move from the mask to the judge and back to safety. Close-ups expose the skin shading and joint shapes. |
 | Surface and protocol | 7 | 8 | The mask strap folds and the swimmer turns the OK sign toward the deck. Most finishes follow the same rhythm. |
-| Free immersion | 7 | 8 | [Compare the reach and pull](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s). The release looks softer. The hand can still look flat. |
-| No fins | 7 | 8 | [At the bottom](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=97.95&view=side) the first pull opens wider and the ankles sweep out. The far leg can hide behind the line. |
-| Monofin and bifins | 7.5 | 8 | The chest leads the [pool monofin kick](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&view=side). The lower back still creases. Bifins saw fewer changes. |
-| Wildlife | 7.5 | 8 | [Kelp and a sea lion at the Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=7.1&view=side) contrast with sand and green water at the Shores. Encounters still repeat. |
+| Free immersion | 7 | 8 | [Compare the reach and pull](https://freediver.dev/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s). The release looks softer. The hand can still look flat. |
+| No fins | 7 | 8 | [At the bottom](https://freediver.dev/#ascent?site=1&code=CNF&target=80&system=AIDA&at=97.95&view=side) the first pull opens wider and the ankles sweep out. The far leg can hide behind the line. |
+| Monofin and bifins | 7.5 | 8 | The chest leads the [pool monofin kick](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&view=side). The lower back still creases. Bifins saw fewer changes. |
+| Wildlife | 7.5 | 8 | [Kelp and a sea lion at the Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=7.1&view=side) contrast with sand and green water at the Shores. Encounters still repeat. |
 | Landscape | 6.5 | 7 | The rock faces at Dahab have more relief, sand falls at Dean’s and the cloud at Angelita no longer has a sharp seam. The far shore remains a panorama. |
 | Replayability | 7.5 | 7.5 | Recovery changes the cost of a second attempt. The escort arrives predictably. |
 | Feedback and review | 8 | 8.5 | The graph and camera shortcuts make a single stroke easy to study. Short peaks can fall between recorded frames. |
@@ -388,15 +388,15 @@ The table gives my own playtest ratings out of ten alongside the [earlier review
 
 ### One crossing in Chase
 
-[Watch the entry in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=10&system=AIDA&at=0.43&view=chase). The camera followed the hips back out of the water as the diver folded at the waist. Around 0.9 s the diver disappeared behind the reflection. The lens now settles about 23 cm below the swell until it can follow the shoulders down.
+[Watch the entry in Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=10&system=AIDA&at=0.43&view=chase). The camera followed the hips back out of the water as the diver folded at the waist. Around 0.9 s the diver disappeared behind the reflection. The lens now settles about 23 cm below the swell until it can follow the shoulders down.
 
-| Before · 1.00 s | [After · 1.00 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=10&system=AIDA&at=1&pause=1&view=chase) |
+| Before · 1.00 s | [After · 1.00 s](https://freediver.dev/#ascent?site=1&code=CWT&target=10&system=AIDA&at=1&pause=1&view=chase) |
 | --- | --- |
 | ![The chase lens resurfaced and lost sight of the diver](screenshots/chase-before.jpg) | ![The lens stays underwater as the diver folds into the descent](screenshots/chase-entry.jpg) |
 
 The [entry test](qa/entry.ts) samples 32 combinations of four disciplines, four sites and two screen shapes at 60 Hz. It checks that the lens crosses the water once, that the head stays in frame and that rewinding to one second restores the same lens depth.
 
-An independent reviewer compared the two 390 × 764 captures above and spotted a second problem half a second later. In portrait view the fingertips met the replay panel. I widened the shot by up to five degrees as the arms extend. The reviewer rechecked three frames at 390 × 800 and saw roughly 20–40 pixels between the fingers and the controls. The surface still cuts sharply across the feet. [Inspect the reach at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=10&system=AIDA&at=1.53&pause=1&view=chase).
+An independent reviewer compared the two 390 × 764 captures above and spotted a second problem half a second later. In portrait view the fingertips met the replay panel. I widened the shot by up to five degrees as the arms extend. The reviewer rechecked three frames at 390 × 800 and saw roughly 20–40 pixels between the fingers and the controls. The surface still cuts sharply across the feet. [Inspect the reach at Angelita](https://freediver.dev/#ascent?site=2&code=FIM&target=10&system=AIDA&at=1.53&pause=1&view=chase).
 
 ### Release checks
 
@@ -426,17 +426,17 @@ I repeated the benchmark on the final portrait framing (`bb764cb131c2a0fa`) whil
 
 ## 23 December · Return to the same angle
 
-[Pause beside the blade](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=41.2&pause=1&view=fin&graph=10s) and press **V → B → B → V**. The first two switches show the diver’s view and the broadcast. The next two retrace the route to the blade. Previously this sequence left the camera on broadcast. The [browser test](qa/replay-layout.ts) covers both orders from Fin, Orbit and their combination. It checks the time, camera controls and URL at a paused turn.
+[Pause beside the blade](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=41.2&pause=1&view=fin&graph=10s) and press **V → B → B → V**. The first two switches show the diver’s view and the broadcast. The next two retrace the route to the blade. Previously this sequence left the camera on broadcast. The [browser test](qa/replay-layout.ts) covers both orders from Fin, Orbit and their combination. It checks the time, camera controls and URL at a paused turn.
 
-In [Dahab at 6.2 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=6.2&pause=1&view=side&graph=10s), I dragged and zoomed the image before switching. The central 488 × 280 pixels matched on return in that shot and in the fin example above. The comparison used a 908 × 610 viewport. A manual angle still belongs to the current replay.
+In [Dahab at 6.2 s](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=6.2&pause=1&view=side&graph=10s), I dragged and zoomed the image before switching. The central 488 × 280 pixels matched on return in that shot and in the fin example above. The comparison used a 908 × 610 viewport. A manual angle still belongs to the current replay.
 
 A reviewer spotted an empty FPS label on paused frames. The counter now waits for a sample during playback. Inspecting a still used to make the renderer count camera changes as slow frames. Those updates no longer affect the Auto quality setting. The [timing test](qa/playback.ts) simulates 30 slow updates, then checks that the counter resumes.
 
 ## 23 December · Follow a pull on the speed graph
 
-At [13.44 s in Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s), the diver reaches for the rope at 0.62 m/s. [Four tenths of a second later](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.84&pause=1&view=side&graph=10s), the elbow has bent and speed has climbed to 1.30 m/s. Drag across the graph to compare the next two pulls. Each vertical line in the **10 s** view marks one second.
+At [13.44 s in Angelita](https://freediver.dev/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s), the diver reaches for the rope at 0.62 m/s. [Four tenths of a second later](https://freediver.dev/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.84&pause=1&view=side&graph=10s), the elbow has bent and speed has climbed to 1.30 m/s. Drag across the graph to compare the next two pulls. Each vertical line in the **10 s** view marks one second.
 
-| [Free immersion · Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s) | [No fins · 100 m pool swim](https://nikolays.github.io/one-breath/#finish?site=4&code=DNF&target=100&system=AIDA&at=13.4&pause=1&view=side&graph=10s) |
+| [Free immersion · Angelita](https://freediver.dev/#ascent?site=2&code=FIM&target=35&system=AIDA&at=13.44&pause=1&view=side&graph=10s) | [No fins · 100 m pool swim](https://freediver.dev/#finish?site=4&code=DNF&target=100&system=AIDA&at=13.4&pause=1&view=side&graph=10s) |
 | --- | --- |
 | ![The hand reaching the line as the curve bottoms out](screenshots/fim-speed.jpg) | ![Hands extended and ankles together after a kick](screenshots/pool-speed.jpg) |
 
@@ -446,19 +446,19 @@ An independent reviewer spotted a hand disappearing behind the panel on small ph
 
 ## 23 December · A glance after the mask comes off
 
-[Watch the finish at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.38). The eyes follow the mask down, settle on the judge and turn back toward the safety diver after the reply. During a longer wait in a playable dive, the swimmer can steal a glance toward the safety diver between signals. Showing OK interrupts the glance.
+[Watch the finish at La Jolla Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.38). The eyes follow the mask down, settle on the judge and turn back toward the safety diver after the reply. During a longer wait in a playable dive, the swimmer can steal a glance toward the safety diver between signals. Showing OK interrupts the glance.
 
-[![Following the mask with the eyes as it comes down at the Cove](screenshots/cove-mask.jpg)](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1)
+[![Following the mask with the eyes as it comes down at the Cove](screenshots/cove-mask.jpg)](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1)
 
-The lower lids curve under the iris and flatten as the cheeks rise. The wet highlights over the chin fade at a distance. An earlier version lifted the outer corners, making the near eye triangular [in profile at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.43&pause=1). The final version leaves both corners in place. The close-ups used manual zoom and orbit.
+The lower lids curve under the iris and flatten as the cheeks rise. The wet highlights over the chin fade at a distance. An earlier version lifted the outer corners, making the near eye triangular [in profile at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.43&pause=1). The final version leaves both corners in place. The close-ups used manual zoom and orbit.
 
 An independent reviewer preferred the final version to the previous release in all five pairs of stills. The difference on a phone was small. The outer corners still look sharp from the side. [Finish checks](qa/finish.ts) cover the timing of both glances, interruption by a signal, delayed mask removal and repeat seeks. The review was muted and did not assess voice delivery.
 
 ## 23 December · A sea lion in the kelp
 
-[Follow the sea lion at La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=7.1&view=side). The flippers sweep out, push and settle along its belly. Behind it, long blades curl over their floats, catch the sun and fall back into shadow. Compare [La Jolla Shores](https://nikolays.github.io/one-breath/#ascent?site=31&code=CWT&target=10&system=AIDA&at=8&view=side), where the line hangs over sand in green water.
+[Follow the sea lion at La Jolla Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=7.1&view=side). The flippers sweep out, push and settle along its belly. Behind it, long blades curl over their floats, catch the sun and fall back into shadow. Compare [La Jolla Shores](https://freediver.dev/#ascent?site=31&code=CWT&target=10&system=AIDA&at=8&view=side), where the line hangs over sand in green water.
 
-[![A sea lion passing behind the diver in La Jolla Cove](screenshots/cove-forest.jpg)](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=8&pause=1&view=side)
+[![A sea lion passing behind the diver in La Jolla Cove](screenshots/cove-forest.jpg)](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=8&pause=1&view=side)
 
 The [forest test](qa/la-jolla.ts) checks the clearance beside the line, the joins at the gas bladders and the spread of blade angles. In High, the patch fell from 75,384 to 67,608 triangles. It now fits 16-bit indices and uses 21% fewer bytes for geometry. That saving applies to the kelp alone.
 
@@ -468,21 +468,21 @@ An independent reviewer preferred the first forest revision in six of six compar
 
 ## 23 December · A monofin stroke from the side
 
-[Watch the shoulders in the pool](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=5.95&view=side) or [follow the kick down the line in Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=6.2&view=side). The hands stay quieter as the chest starts a wave that runs through the hips and legs into the blade. Experienced swimmers also bend the knees a little less as the blade loads.
+[Watch the shoulders in the pool](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=5.95&view=side) or [follow the kick down the line in Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=6.2&view=side). The hands stay quieter as the chest starts a wave that runs through the hips and legs into the blade. Experienced swimmers also bend the knees a little less as the blade loads.
 
-[![A monofin kick seen across the lane](screenshots/monofin-wave.jpg)](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=side)
+[![A monofin kick seen across the lane](screenshots/monofin-wave.jpg)](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=side)
 
 In the [stroke test](qa/stroke-quality.ts), the base of the neck used to reach its forward extreme two samples after the hips. It now leads by 24 of 120 samples in CWT and 21 in DYN. The wrist travels 30 mm across the stroke in CWT, down from 53 mm, and 24 mm in DYN, down from 43 mm. These are measurements of the animated joints at full effort. They do not establish an ideal stroke or change the simulated pace.
 
 An independent reviewer preferred the change in both disciplines, with a smaller difference on a phone. After a second pass on the knees and lower back, four of five comparisons favoured the refinement by small margins and one was a tie. A crease above the waist is still visible at full bend. The belt and harness were refitted around the revised back panel.
 
-Pause either public replay and change the camera. The link now keeps the preset, including [a close view of the blade](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=fin). The clock under the slider and the link both count from the start of the dive.
+Pause either public replay and change the camera. The link now keeps the preset, including [a close view of the blade](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=6.58&pause=1&view=fin). The clock under the slider and the link both count from the start of the dive.
 
 ## 23 December · The moment the straps let go
 
-[Watch the goggles lift in first person](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.25&view=first) or [watch the same movement with a mask at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.6). The lower band slips free first. The rubber bows as the loops pull towards the buckles and then swings with the wrist.
+[Watch the goggles lift in first person](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.25&view=first) or [watch the same movement with a mask at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.6). The lower band slips free first. The rubber bows as the loops pull towards the buckles and then swings with the wrist.
 
-[![The straps dropping below the swimmer’s goggles](screenshots/goggle-loops.jpg)](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.01&pause=1&view=first)
+[![The straps dropping below the swimmer’s goggles](screenshots/goggle-loops.jpg)](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.01&pause=1&view=first)
 
 At 87.92 seconds in the 100 m replay, the two loops used to project at 48° and 62° from vertical in portrait. They now sit at 33° and 46°. The [strap test](qa/strap.ts) measures both loops before handover and checks for sharp bends throughout the release. The closest sampled gap to the head torch was 2.8 mm.
 
@@ -490,9 +490,9 @@ An independent reviewer preferred the new shapes in four pool and four open-wate
 
 ## 23 December · Finishing at either end of the pool
 
-[Watch the last few seconds of a 100 m swim](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&view=first) through the swimmer’s eyes. As the goggles lift, the view follows the hand and comes back for the signal. [Try the opposite wall](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=50&system=AIDA&at=43.5&view=first). Here the hand holding the wall has to let go first. The wrist clears the gutter while the elbow stays inside the lane.
+[Watch the last few seconds of a 100 m swim](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&view=first) through the swimmer’s eyes. As the goggles lift, the view follows the hand and comes back for the signal. [Try the opposite wall](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=43.5&view=first). Here the hand holding the wall has to let go first. The wrist clears the gutter while the elbow stays inside the lane.
 
-| [50 m · Lifting the goggles](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=50&system=AIDA&at=44.68&pause=1) | [100 m · Showing OK](https://nikolays.github.io/one-breath/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.66&pause=1) |
+| [50 m · Lifting the goggles](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=44.68&pause=1) | [100 m · Showing OK](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.66&pause=1) |
 | --- | --- |
 | ![The elbow clears the gutter](screenshots/pool-goggles.jpg) | ![The swimmer turns the palm towards the deck](screenshots/pool-sign.jpg) |
 
@@ -504,9 +504,9 @@ Public finish links support DYN, DYNB, DNF and STA. Pause or drag the timeline t
 
 ## 23 December · A softer grip on the mask
 
-[Watch the mask come off](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=20.8) at La Jolla Cove. The thumb bends from the base, the middle finger follows the index onto the rim, and the last two fingers relax as the wrist comes back down. The loose straps lag behind the turn of the wrist and settle under the buckles.
+[Watch the mask come off](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=20.8) at La Jolla Cove. The thumb bends from the base, the middle finger follows the index onto the rim, and the last two fingers relax as the wrist comes back down. The loose straps lag behind the turn of the wrist and settle under the buckles.
 
-| [Lowering the mask](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.86&pause=1) | [Giving the signal](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=22.30&pause=1) |
+| [Lowering the mask](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.86&pause=1) | [Giving the signal](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=22.30&pause=1) |
 | --- | --- |
 | ![The loops swing as the wrist lowers](screenshots/lowering-mask.jpg) | ![Holding the mask while signalling with the free hand](screenshots/cove-held-mask.jpg) |
 
@@ -522,7 +522,7 @@ Zooming out at the hand signal exposed a straight, faded cut across the nearest 
 
 ## 23 December · Eye contact at the buoy
 
-[Watch from the hand signal](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=10&system=AIDA&at=22.30) at La Jolla Cove. As the swimmer says “I'm OK,” the eyes compensate for the nod to stay on the judge. After the reply, the swimmer blinks, glances back towards the safety diver and lets the head follow. The cheeks lift a little less after a taxing dive.
+[Watch from the hand signal](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=22.30) at La Jolla Cove. As the swimmer says “I'm OK,” the eyes compensate for the nod to stay on the judge. After the reply, the swimmer blinks, glances back towards the safety diver and lets the head follow. The cheeks lift a little less after a taxing dive.
 
 | Beginning the reply | Looking back |
 | --- | --- |
@@ -534,17 +534,17 @@ The [finish checks](qa/finish.ts) cover early and late signals, hand-only finish
 
 In Dahab's 80 m no-fins replay, compare the first full stroke with one at 20 m on the way up. The swimmer opens the arms wider against the load at the plate. The chest and hips move in opposite directions, then the heels draw up and the feet turn out. As the load and the game reserve fall, the same stroke becomes more compact. The foot now stays flexed longer in both pool and depth events. The propulsion and reserve calculations are unchanged.
 
-| [Pull · 97.95 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=97.95&pause=1) | [Kick · 98.77 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=98.77&pause=1) | [Glide · 170 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=170&pause=1) |
+| [Pull · 97.95 s](https://freediver.dev/#ascent?site=1&code=CNF&target=80&system=AIDA&at=97.95&pause=1) | [Kick · 98.77 s](https://freediver.dev/#ascent?site=1&code=CNF&target=80&system=AIDA&at=98.77&pause=1) | [Glide · 170 s](https://freediver.dev/#ascent?site=1&code=CNF&target=80&system=AIDA&at=170&pause=1) |
 | --- | --- | --- |
 | ![Wide pull near the plate](screenshots/cnf-loaded.jpg) | ![Ankles open as the arms extend](screenshots/cnf-ankles.jpg) | ![Gliding between the two safety divers](screenshots/cnf-team.jpg) |
 
 The [rig test](qa/cnf.ts) measures the distance between wrists and between ankles at 90 samples per second. Peak wrist separation used to be 85 cm in both strokes. It now reaches 103 cm in the first and 79 cm in the later one. The ankles reach 102 and 80 cm respectively. Seeking back reproduces both peaks. These figures describe only the animated swimmer.
 
-An independent reviewer preferred the more flexed ankles in both paired views. The wider phone view won three of four final comparisons with the old build. The line still overlaps the recovering knee and hand from some angles. At [169.75 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=169.75&pause=1) one foot appears to touch the line, although the toes are about 80 cm away in the scene. The comparisons used stills and leave the rhythm open for review.
+An independent reviewer preferred the more flexed ankles in both paired views. The wider phone view won three of four final comparisons with the old build. The line still overlaps the recovering knee and hand from some angles. At [169.75 s](https://freediver.dev/#ascent?site=1&code=CNF&target=80&system=AIDA&at=169.75&pause=1) one foot appears to touch the line, although the toes are about 80 cm away in the scene. The comparisons used stills and leave the rhythm open for review.
 
 ## 23 December · Sand falling at Dean’s Blue Hole
 
-[See the lip on descent](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=10&pause=1) · [Diver's view](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=12&view=first&pause=1) · [Return with the team](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1)
+[See the lip on descent](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=10&pause=1) · [Diver's view](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=12&view=first&pause=1) · [Return with the team](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1)
 
 ![Sediment spilling past the ledge to the left of the divers on ascent](screenshots/deans-sandfall.jpg)
 
@@ -563,7 +563,7 @@ One [muted Chromium run](qa/browser/render.ts) each, Balanced at 334 × 564 with
 
 ## 23 December · Crossing the surface in first person
 
-[Enter at Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The main camera now draws the swimmer and reef before the reflection. That keeps the same order as the mirror drops out. Suspended grains show through the submerged part of the frame as the head dips. The foam builds gradually over the first few centimetres of immersion.
+[Enter at Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The main camera now draws the swimmer and reef before the reflection. That keeps the same order as the mirror drops out. Suspended grains show through the submerged part of the frame as the head dips. The foam builds gradually over the first few centimetres of immersion.
 
 The [entry benchmark](qa/browser/render.ts) compared `b26bd6a` with bundle `ad331c4fedd878ae` in separate muted headless Chromium runs. Both used Balanced, 334 × 564, software rendering and synchronous pixel readback. The table shows milliseconds per frame. Lower is better.
 
@@ -578,13 +578,13 @@ Dahab's worst first frame moved from 0.47 to 0.37 seconds. Its repeated crossing
 
 ## 23 December · The ascent team on a phone
 
-| Before · 148 s | [CWT · 148 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=148&pause=1) | [CWTB · 163 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=163&pause=1) | [FIM · 178 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=FIM&target=80&system=AIDA&at=178&pause=1) |
+| Before · 148 s | [CWT · 148 s](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=148&pause=1) | [CWTB · 163 s](https://freediver.dev/#ascent?site=1&code=CWTB&target=80&system=AIDA&at=163&pause=1) | [FIM · 178 s](https://freediver.dev/#ascent?site=1&code=FIM&target=80&system=AIDA&at=178&pause=1) |
 | --- | --- | --- | --- |
 | ![Only part of each escort fits](screenshots/escort-before.jpg) | ![Both pairs of safety fins in view](screenshots/escort-mobile.jpg) | ![Bifins in the middle lane](screenshots/escort-bifins.jpg) | ![Clear view past the marker to the near swimmer](screenshots/escort-pull.jpg) |
 
 The camera leaves room for the scooter first, then widens to include the near swimmer. The athlete appears a little smaller during the rendezvous. The pilot retains a two-handed grip and extended arms under power while the chest turns and the ankles follow at slightly different times. The other safety diver keeps one hand available and sculls with the outside arm.
 
-The [safety team test](qa/safety-team.ts) sampled 2,183 frames of the four 80 m Dahab demos between 21 and 5 m on ascent, including [CNF](https://nikolays.github.io/one-breath/#ascent?site=1&code=CNF&target=80&system=AIDA&at=170&pause=1). At 390 × 764 the sampled fin edges stayed at least 6.4 pixels inside the sides, and the near swimmer’s fingers stayed at least 8.5 pixels clear of the rope. At 24 samples per second the largest change of camera angle between 34 and 5 m was under 0.3°.
+The [safety team test](qa/safety-team.ts) sampled 2,183 frames of the four 80 m Dahab demos between 21 and 5 m on ascent, including [CNF](https://freediver.dev/#ascent?site=1&code=CNF&target=80&system=AIDA&at=170&pause=1). At 390 × 764 the sampled fin edges stayed at least 6.4 pixels inside the sides, and the near swimmer’s fingers stayed at least 8.5 pixels clear of the rope. At 24 samples per second the largest change of camera angle between 34 and 5 m was under 0.3°.
 
 An independent Codex reviewer preferred the final pose in all five paired stills. The pilot’s blades can still look thin from the side, especially in CNF. A swimmer entering or leaving the shot can still be partially cropped.
 
@@ -592,7 +592,7 @@ An independent Codex reviewer preferred the final pose in all five paired stills
 
 | Camera pod · 13 s | Loaded kick · 113.05 s | Both escorts · 149 s |
 | --- | --- | --- |
-| [![Yellow housing clear of the swimmer](screenshots/camera-separation.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=13&pause=1) | [![Visible gap between the flexed blade and the line](screenshots/line-clearance.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=113.05&pause=1) | [![The scooter and near safety meet the swimmer](screenshots/escort-return.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=149&pause=1) |
+| [![Yellow housing clear of the swimmer](screenshots/camera-separation.jpg)](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=13&pause=1) | [![Visible gap between the flexed blade and the line](screenshots/line-clearance.jpg)](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=113.05&pause=1) | [![The scooter and near safety meet the swimmer](screenshots/escort-return.jpg)](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=149&pause=1) |
 
 On descent the yellow camera would disappear behind the swimmer. Coming up, the monofin could cover the rope by about 14 pixels even when the two meshes were clear. The side replay now looks across the two cables, follows the pod toward the plate and moves around the pivot to see the loaded blade. A soft blue reflection brings out the shoulder and hands against the rock.
 
@@ -602,7 +602,7 @@ An independent Codex reviewer preferred the new ascent angle in four paired comp
 
 ## 23 December · Looking down over the Saddle
 
-[![The shallow cut through the reef above the Dahab Arch](screenshots/dahab-entry-reef.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.57&view=first&pause=1)
+[![The shallow cut through the reef above the Dahab Arch](screenshots/dahab-entry-reef.jpg)](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.57&view=first&pause=1)
 
 [Dahab Divers Lodge](https://www.dahabdiverslodge.com/diving/diving-locations/bells-blue-hole) describes the shallow saddle above the deep passage. [Snorkeling Report](https://www.snorkeling-report.com/spot/snorkeling-blue-hole-dahab/) describes sea goldies sheltering around its coral. In the game two groups turn back towards opposite shoulders of the notch, with a longer pass of fusiliers below. Their routes and the placement of each colony are artistic choices.
 
@@ -610,7 +610,7 @@ A ray through the bright zigzag under the shelf revealed that a smoothed normal 
 
 An independent Codex reviewer preferred the less crowded plates in a blind desktop and portrait comparison. Some shelf edges still look angular and the central channel shows some stretching. The first-person High captures at 64 and 75 seconds matched `140b93f` byte for byte.
 
-The smaller fish now use 186 triangles each, down from 418. Both versions looked alike to the reviewer at [9.31 s](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1). The Balanced entry test at 334 × 564 dropped from 135k to 125k triangles on the slowest frame, still 53 draws. Timings were slightly worse. The old peaks were 232 and 231 ms, the new peaks 242 and 233 ms in software WebGL with readback during testing. Entry performance still needs attention.
+The smaller fish now use 186 triangles each, down from 418. Both versions looked alike to the reviewer at [9.31 s](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1). The Balanced entry test at 334 × 564 dropped from 135k to 125k triangles on the slowest frame, still 53 draws. Timings were slightly worse. The old peaks were 232 and 231 ms, the new peaks 242 and 233 ms in software WebGL with readback during testing. Entry performance still needs attention.
 
 ## 23 December · From the wrist to the rope
 
@@ -618,7 +618,7 @@ Three moments from the same 80 m Dahab replay. Select a frame to open the first-
 
 | Waterline · 0.43 s | Streamline · 1.14 s | Torch · 64 s |
 | --- | --- | --- |
-| [![Water passing over the lens](screenshots/lens-entry.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1) | [![Hands meeting above the hood](screenshots/palm-stack.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=1.14&view=first&pause=1) | [![Braid in the torch beam](screenshots/rope-light.jpg)](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=64&view=first&pause=1) |
+| [![Water passing over the lens](screenshots/lens-entry.jpg)](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1) | [![Hands meeting above the hood](screenshots/palm-stack.jpg)](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=1.14&view=first&pause=1) | [![Braid in the torch beam](screenshots/rope-light.jpg)](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=64&view=first&pause=1) |
 
 The surface film now refracts the scene on both sides of the waterline. Light returns gradually to the dark sleeve. At depth, a softer highlight preserves the weave of the lit rope. A blind comparison of three waterlines favored the narrower reflection. There is still some blur below the cuff, and the bright streaks on the Saddle need a separate pass.
 
@@ -628,7 +628,7 @@ Checks used muted headless Chromium at 390 × 764 on Balanced and 1280 × 720 on
 
 ## 23 December · The first half-second underwater
 
-[Enter the Blue Hole in first person](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The cuff sweeps past the lens just before the view opens over the Saddle. In a controlled test the slow frame at 0.57 s disappeared when I held the cuff in the draw list. The game now draws the wrist gear before the suit, keeping the suit and fins together as the hand leaves the picture.
+[Enter the Blue Hole in first person](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=0.43&view=first&pause=1). The cuff sweeps past the lens just before the view opens over the Saddle. In a controlled test the slow frame at 0.57 s disappeared when I held the cuff in the draw list. The game now draws the wrist gear before the suit, keeping the suit and fins together as the hand leaves the picture.
 
 At Dahab the renderer also skips parts of the tunnel hidden behind solid limestone. The [Arch test](qa/arch.ts) checks the obstruction with 200 rays across both mesh settings. It compares the visible rock indices with the original at 55 and 62 m, including a rewind. In 13 portrait captures of the 80 m replay, from 0.26 to 167.48 s, the JPEGs matched byte for byte against `a135ad7`.
 
@@ -647,7 +647,7 @@ In the portrait review the white edge on the water at 0.43 s, the saturated ligh
 
 ## 23 December · The OK signal from both sides
 
-[Watch the hand break the surface](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.06&view=first&pause=1) and [see the same gesture from the judge’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). The thumb and index finger now meet on the way up. The other three fingers open in succession, with a little more bend in the shorter fingers. The heel of the hand rolls into the wrist. A correction to the water refraction removed a second, pointed sleeve edge in the first-person shot.
+[Watch the hand break the surface](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.06&view=first&pause=1) and [see the same gesture from the judge’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). The thumb and index finger now meet on the way up. The other three fingers open in succession, with a little more bend in the shorter fingers. The heel of the hand rolls into the wrist. A correction to the water refraction removed a second, pointed sleeve edge in the first-person shot.
 
 | Through the diver’s eyes | From the front |
 | --- | --- |
@@ -659,7 +659,7 @@ I also ran the [first-person entry benchmark](qa/browser/render.ts) on this buil
 
 ## 23 December · The torch and the strap
 
-[Watch the lamp pick out the plate](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=92.12&pause=1) or [follow the loops as the mask comes off](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.58&view=first&pause=1). The forward-facing barrel now sits on a tapered pad shaped to the hood. Two flat bands run continuously between the mask buckles. They clear the torch, fold and hang from the frame. The lanyard by the wrist has a visible braid in place of the bright white line.
+[Watch the lamp pick out the plate](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=92.12&pause=1) or [follow the loops as the mask comes off](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.58&view=first&pause=1). The forward-facing barrel now sits on a tapered pad shaped to the hood. Two flat bands run continuously between the mask buckles. They clear the torch, fold and hang from the frame. The lanyard by the wrist has a visible braid in place of the bright white line.
 
 | At the surface | During removal |
 | --- | --- |
@@ -669,7 +669,7 @@ The [torch test](qa/head-torch.ts) measures the fit against the hood mesh at 305
 
 ## 23 December · Through the wet mask
 
-[Watch the mask come off in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.78&view=first&pause=1). The beach, buoy and fingers stay visible through the wet glass as it passes your eyes. From [the judge’s side](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.44&pause=1) the coating still reflects the sky. The thumb braces the lower frame while the index finger hooks over the top. The mask then follows the wrist.
+[Watch the mask come off in first person](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.78&view=first&pause=1). The beach, buoy and fingers stay visible through the wet glass as it passes your eyes. From [the judge’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.44&pause=1) the coating still reflects the sky. The thumb braces the lower frame while the index finger hooks over the top. The mask then follows the wrist.
 
 | Behind the glass | The strap falls | The buoy through the lens |
 | --- | --- | --- |
@@ -679,7 +679,7 @@ These are muted browser captures on High. A blind comparison caught a rigid stra
 
 ## 23 December · From limestone to white sand
 
-[Look past the OK signal at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). A dark ridge used to cut across the entire beach. The sand now slopes underwater between two limestone shelves. As you orbit, the near rocks move against the cliffs and the wash catches their lower edges. West Bay, Lighthouse Bay and Cabo Pulmo also have submerged beaches shaped to their own views.
+[Look past the OK signal at Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). A dark ridge used to cut across the entire beach. The sand now slopes underwater between two limestone shelves. As you orbit, the near rocks move against the cliffs and the wash catches their lower edges. West Bay, Lighthouse Bay and Cabo Pulmo also have submerged beaches shaped to their own views.
 
 | At the buoy, looking left | Looking across the opening | Surface protocol |
 | --- | --- | --- |
@@ -693,7 +693,7 @@ In a blind comparison, a reviewer preferred the broken shelf at all four angles.
 
 Watch the swimmer’s eyes as the mask clears. The lids meet in a curve, the cheeks lift into a brief squint and the gaze settles on the judge. After the reply, the mouth relaxes and the eyes reopen before the replay stops. The face now shades the moving lids separately from the eyes painted into the original skin texture.
 
-| [Mask clears · 167.10 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.1&pause=1) | [Hand signal · 168.22 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [Spoken reply · 169.86 s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.86&pause=1) |
+| [Mask clears · 167.10 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.1&pause=1) | [Hand signal · 168.22 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [Spoken reply · 169.86 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.86&pause=1) |
 | --- | --- | --- |
 | ![Closed lids as the mask lifts away](screenshots/surface-blink.jpg) | ![OK sign with both safety divers visible](screenshots/surface-judge.jpg) | ![The jaw opens for the final vowel](screenshots/surface-voice.jpg) |
 
@@ -703,7 +703,7 @@ These are game frames from the 80 m Dean’s Blue Hole demo on High, with the co
 
 Watch the wrist as the line straightens. The thumb rolls in before the catch, the shoulder passes outside the bend in the line and the hand opens before returning to the thigh. The knees relax at slightly different times as the hips roll. A wider angle on ascent keeps the tag hand in view, and the socks pick up a little light from above.
 
-| [Release · 7.54 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=7.54&pause=1) | [Follow-through · 7.66 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=7.66&pause=1) | [Ascent · 39.1 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=FIM&target=25&system=AIDA&at=39.1&pause=1) |
+| [Release · 7.54 s](https://freediver.dev/#ascent?site=2&code=FIM&target=25&system=AIDA&at=7.54&pause=1) | [Follow-through · 7.66 s](https://freediver.dev/#ascent?site=2&code=FIM&target=25&system=AIDA&at=7.66&pause=1) | [Ascent · 39.1 s](https://freediver.dev/#ascent?site=2&code=FIM&target=25&system=AIDA&at=39.1&pause=1) |
 | --- | --- | --- |
 | ![Fingers leaving the rope](screenshots/fim-release.jpg) | ![The free hand travels back toward the hip](screenshots/fim-recovery.jpg) | ![The other elbow folds as the tag hand takes the load](screenshots/fim-ascent.jpg) |
 
@@ -715,7 +715,7 @@ In a blind comparison, the reviewer could see the fingers leave the line more cl
 
 In the 25 m Cenote Angelita replay, the near hand used to sweep across the mask and both feet pointed inward as the knees folded. The elbows now lead the pull and fold behind the hands on recovery. Each foot turns around its own shin before the legs sweep in. The tracking camera moves far enough around the swimmer to show both arms, then eases back to keep the line clear of the hood.
 
-| [Catch · 30.12 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=30.12&pause=1) | [Kick · 31.19 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=31.19&pause=1) | [Glide · 31.55 s](https://nikolays.github.io/one-breath/#ascent?site=2&code=CNF&target=25&system=AIDA&at=31.55&pause=1) |
+| [Catch · 30.12 s](https://freediver.dev/#ascent?site=2&code=CNF&target=25&system=AIDA&at=30.12&pause=1) | [Kick · 31.19 s](https://freediver.dev/#ascent?site=2&code=CNF&target=25&system=AIDA&at=31.19&pause=1) | [Glide · 31.55 s](https://freediver.dev/#ascent?site=2&code=CNF&target=25&system=AIDA&at=31.55&pause=1) |
 | --- | --- | --- |
 | ![The arms open around the line](screenshots/cnf-catch.jpg) | ![Heels drawn up, feet turned out](screenshots/cnf-kick.jpg) | ![Hands stacked and feet together](screenshots/cnf-glide.jpg) |
 
@@ -742,7 +742,7 @@ An independent reviewer preferred the original picture in all four blind portrai
 
 ## 23 December · Inside Angelita's cloud
 
-[Approach the tree](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=32&pause=1) · [Enter the cloud](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=34&pause=1) · [Look back at the layer](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=38&pause=1)
+[Approach the tree](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=32&pause=1) · [Enter the cloud](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=34&pause=1) · [Look back at the layer](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=38&pause=1)
 
 ![The submerged tree at the top of the cloud](screenshots/angelita-cloud.jpg)
 
@@ -752,7 +752,7 @@ In the 1280 × 720 replay at 34 seconds, the largest mean green-channel change b
 
 ## 23 December · Seeing the line during entry
 
-[Watch the 5 m marker](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=3.67&view=first&pause=1) · [Open the frame](screenshots/first-equalize.jpg)
+[Watch the 5 m marker](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=3.67&view=first&pause=1) · [Open the frame](screenshots/first-equalize.jpg)
 
 At 3.67 seconds in Dahab the diver's palm used to fill most of the view. The wrist now arcs beside the temple. The camera shifts toward the free lens of the mask for the pinch, then centres again. An independent reviewer preferred both revised desktop frames and could see the line in both phone frames. In portrait the gesture itself can be hard to notice. The [eye test](qa/eyes.ts) checks the clearance of the palm and all five fingers over 1,257 frames of descent.
 
@@ -775,7 +775,7 @@ Each site linked one additional shader program on first entry in the initial run
 
 ## 23 December · The first seconds back at the buoy
 
-[Lift the mask](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.29&pause=1) · [Watch from inside the mask](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.29&view=first&pause=1) · [See the OK sign in first person](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&view=first&pause=1)
+[Lift the mask](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.29&pause=1) · [Watch from inside the mask](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.29&view=first&pause=1) · [See the OK sign in first person](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&view=first&pause=1)
 
 | [Recovery](screenshots/recovery.jpg) | [First-person signal](screenshots/signal-first.jpg) |
 | --- | --- |
@@ -795,7 +795,7 @@ An independent Codex reviewer compared five unlabelled pairs. They rated first-p
 
 ## 23 December · Mask removal
 
-[Watch the elastic leave the hood](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.25&pause=1) · [See the handover](screenshots/mask-lift.jpg) · [Check the OK sign](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1)
+[Watch the elastic leave the hood](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.25&pause=1) · [See the handover](screenshots/mask-lift.jpg) · [Check the OK sign](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1)
 
 An independent comparison favoured the hanging loop in both pairs of stills. Its lower corner still looks angular. The [strap test](qa/strap.ts) samples each band as it passes the head and checks that the rubber stays round under the changing light. The largest step at 60 Hz fell from 43.5 to 36.0 mm for the mask and from 48.3 to 41.8 mm for goggles. The motion follows the replay clock and works when seeking backwards.
 
@@ -803,7 +803,7 @@ An independent comparison favoured the hanging loop in both pairs of stills. Its
 
 ## 23 December · From the Saddle to the Arch
 
-[See the turtle above the Saddle](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1) · [Approach the roof](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=62&pause=1) · [Look through to the Gulf](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=75&pause=1)
+[See the turtle above the Saddle](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=9.31&pause=1) · [Approach the roof](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=62&pause=1) · [Look through to the Gulf](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=75&pause=1)
 
 ![The diver descends past the blue opening at Dahab](screenshots/dahab-arch.jpg)
 
@@ -816,7 +816,7 @@ An independent Codex reviewer compared stills from `e88973b` with the same momen
 | 13 s | 5 | 5.75 | Less streaking on the wall. The hands and mask still blend into the rock. |
 | 62 s | 5 | 6.5 | The diver stands out against the opening. The torch beam is too uniform. |
 
-The third-person camera follows the roof into view, then eases back towards the blade’s side before ascent. First-person gaze stays independent. After the comparison, the second cable moved around the rim to keep the yellow camera in the [portrait frame](screenshots/dahab-portrait.jpg). [Check it at 68 seconds](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=68&pause=1).
+The third-person camera follows the roof into view, then eases back towards the blade’s side before ascent. First-person gaze stays independent. After the comparison, the second cable moved around the rim to keep the yellow camera in the [portrait frame](screenshots/dahab-portrait.jpg). [Check it at 68 seconds](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=68&pause=1).
 
 The [Arch checks](qa/arch.ts) cover the roof, camera housing and mesh budgets at two detail levels. The [line test](qa/dive-line.ts) checks physical clearance and projected separation during kicks, turns and glides. The smallest projected gap in the 13,918 sampled frames was 6.7 pixels.
 
@@ -826,10 +826,10 @@ The [Arch checks](qa/arch.ts) cover the roof, camera housing and mesh budgets at
 
 | Scene | Earlier | Revised | What changed and what remains |
 | --- | ---: | ---: | --- |
-| [West Bay](https://nikolays.github.io/one-breath/#ascent?site=3&code=CWT&target=30&system=AIDA&at=9.86&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/west-bay-ray.jpg) | [6.5](screenshots/west-bay-ray.jpg) | Shelves meet the wall and shade the water beneath them. A strong green cast takes colour out of the coral. |
-| [Dahab](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=30&system=AIDA&at=9.31&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/dahab-hawksbill.jpg) | [5.5](screenshots/dahab-hawksbill.jpg) | Light from above separates the swimmer from the wall. The steep faces still have vertical streaks and haze mutes the turtle. |
-| [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1) | [4.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/deans-safety.jpg) | [6](screenshots/deans-safety.jpg) | The reef darkens into the distance and the escort leans in. The crest looks soft and the pilot’s suit loses colour. |
-| [OK signal](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [5.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/surface-ok.jpg) | [6.5](screenshots/surface-ok.jpg) | The raised wrist follows the forearm through the water. The edge is still sharp and both faces look waxy. [See the same instant from the diver’s eyes.](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) |
+| [West Bay](https://freediver.dev/#ascent?site=3&code=CWT&target=30&system=AIDA&at=9.86&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/west-bay-ray.jpg) | [6.5](screenshots/west-bay-ray.jpg) | Shelves meet the wall and shade the water beneath them. A strong green cast takes colour out of the coral. |
+| [Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=30&system=AIDA&at=9.31&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/dahab-hawksbill.jpg) | [5.5](screenshots/dahab-hawksbill.jpg) | Light from above separates the swimmer from the wall. The steep faces still have vertical streaks and haze mutes the turtle. |
+| [Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1) | [4.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/deans-safety.jpg) | [6](screenshots/deans-safety.jpg) | The reef darkens into the distance and the escort leans in. The crest looks soft and the pilot’s suit loses colour. |
+| [OK signal](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [5.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/surface-ok.jpg) | [6.5](screenshots/surface-ok.jpg) | The raised wrist follows the forearm through the water. The edge is still sharp and both faces look waxy. [See the same instant from the diver’s eyes.](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) |
 
 The phone check caught a faint cable where the escort crosses the line. After scoring we brightened the sheath and fitted a tapered carabiner with an orange locking sleeve. The screenshots include that last change. The [lanyard test](qa/lanyard.ts) checks the gate’s clearance over the depth tape and the cable attachment. The [geometry checks](qa/rock-light.ts) cover all 261 rock attachments across both detail levels at Dean’s.
 
@@ -921,11 +921,11 @@ Time windows set priorities. Independent reviews and fixes can overlap.
 
 ## Reproducible scenes
 
-- [Dean’s · 10 m bifins](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1) · First run, then a repeat with a glide.
-- [Angelita · free immersion](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10) · Catch, turn, return and jungle edge.
-- [Dahab · monofin](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90&hold=10) · Delayed turn, departure and light change.
-- [La Jolla Shores](https://nikolays.github.io/one-breath/#swim-31) · Sand, green water and wildlife scale.
-- [No fins](https://nikolays.github.io/one-breath/#technique/cnf) · Compare skill levels and slow playback.
+- [Dean’s · 10 m bifins](https://freediver.dev/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1) · First run, then a repeat with a glide.
+- [Angelita · free immersion](https://freediver.dev/#surface-2?code=FIM&target=10) · Catch, turn, return and jungle edge.
+- [Dahab · monofin](https://freediver.dev/#ascent?site=1&code=CWT&target=90&hold=10) · Delayed turn, departure and light change.
+- [La Jolla Shores](https://freediver.dev/#swim-31) · Sand, green water and wildlife scale.
+- [No fins](https://freediver.dev/#technique/cnf) · Compare skill levels and slow playback.
 
 Only the avatar holds its breath. All reserve, effort, breathing and recovery values are game systems.
 
@@ -967,17 +967,17 @@ In a close view of an early turn, the fingers were closing beside the rope. The 
 | FIM at the plate | The left hand anchors the turn. The other hand lifts the tag before the upward push builds. The orange tracer lies flat on the rope. | [Plate review](qa/plate.ts) across seven target depths found at least 18 mm of clearance above the disc. The largest gap between hip depth and the gauge fell from 89 cm to under 20 cm. [Pull tests](qa/pulls.ts) cover taps before, during and after the pivot at 30–120 Hz. |
 | Hand speed | The first revision lifted the tag too abruptly. Delaying that lift let the shoulder lead. | In the [interruption test](qa/interrupt.ts) the largest hand step at 90 Hz fell from 75.6 to 54.2 mm. All 69 tests passed on the second run. [Close views](qa/browser/critique.ts) now include both grips and the moving line. |
 
-The independent reviewer found no blocking regression. A separate 240 Hz check found the thumb and finger on opposite sides of the line in 600 of 600 loaded samples. Fingers can still brush through the rope briefly during approach or release. The elbow moves too quickly just after an early turn, especially around 0.9 seconds. In a muted [Angelita playthrough](https://nikolays.github.io/one-breath/#setup?site=2&code=FIM&target=10&system=AIDA&auto=1), the 10 m dive ended in a white card at 22.9 seconds. The highlight played twice and returned to the buoy. In portrait view a safety fin can overlap the diver’s head in the frame.
+The independent reviewer found no blocking regression. A separate 240 Hz check found the thumb and finger on opposite sides of the line in 600 of 600 loaded samples. Fingers can still brush through the rope briefly during approach or release. The elbow moves too quickly just after an early turn, especially around 0.9 seconds. In a muted [Angelita playthrough](https://freediver.dev/#setup?site=2&code=FIM&target=10&system=AIDA&auto=1), the 10 m dive ended in a white card at 22.9 seconds. The highlight played twice and returned to the buoy. In portrait view a safety fin can overlap the diver’s head in the frame.
 
 ### Fourth pass · No-fins corrections and sled contact
 
-In [CNF at Angelita](https://nikolays.github.io/one-breath/#setup?site=2&code=CNF&target=35&system=AIDA&auto=1), a tap from settled freefall previously sent both hands overhead. The feet only closed about 2.7 seconds later. A tap now gives a short kick with hands low. Holding Stroke continues into a full pull. The camera moves to the side at the tag and the gauge waits for the shoulders to turn before showing an ascent.
+In [CNF at Angelita](https://freediver.dev/#setup?site=2&code=CNF&target=35&system=AIDA&auto=1), a tap from settled freefall previously sent both hands overhead. The feet only closed about 2.7 seconds later. A tap now gives a short kick with hands low. Holding Stroke continues into a full pull. The camera moves to the side at the tag and the gauge waits for the shoulders to turn before showing an ascent.
 
 | Check | Evidence |
 | --- | --- |
 | Single tap, repeat tap, hold and interrupted kick | [CNF tests](qa/cnf.ts) at 30, 60, 90 and 120 Hz recorded the feet opening past 73 cm after 0.72–0.73 seconds. Seeking backwards through the same kicks kept joints within 27 mm of live playback. The glide after foot closure now counts even on a held input. |
 | Plate and line | [Skin samples](qa/plate.ts) at seven targets measured at least 36 mm clearance above the disc and 29 mm between the rope and the body outside the hands. The first revision put the tag fingers through the disc. Lifting the tag before moving the hips corrected that. |
-| [Dahab variable weight](https://nikolays.github.io/one-breath/#setup?site=1&code=VWT&target=10&system=AIDA&auto=1), no limits and skandalopetra | Both hands now meet a waiting load. The bar previously escaped until almost 5 m. The [rig](src/sled.ts) uses one draw for the stacked weights or stone, plus one for the NLT bag. Its straps stay attached through inflation and deflation. The returning equipment parks below the buoy. |
+| [Dahab variable weight](https://freediver.dev/#setup?site=1&code=VWT&target=10&system=AIDA&auto=1), no limits and skandalopetra | Both hands now meet a waiting load. The bar previously escaped until almost 5 m. The [rig](src/sled.ts) uses one draw for the stacked weights or stone, plus one for the NLT bag. Its straps stay attached through inflation and deflation. The returning equipment parks below the buoy. |
 | Release and equalization | An independent review found the hand sweeping through the ballast while reaching for the mask. Revised motion clears the load to the side. [Interrupted launches](qa/emergence.ts) at 90 Hz kept the largest wrist step below 50 mm and palm rotation below 5°. [Six 30 m runs](qa/stroke-quality.ts) sample the animated skin with and without a nose clip. |
 
 Two independent reviews covered the motion and replay changes. Fine contact is approximate. Faster sampling found millimetres of fingertip overlap on the bar during pickup. The stone return still uses hands in place of the full team technique. See the [references and comparison scenes](qa/stroke-study.md).
@@ -986,7 +986,7 @@ Muted Chromium playthroughs of the production bundle earned white cards at 10 m 
 
 ### First waterline crossing · 22 December
 
-The first fully submerged frame at [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1) linked 17 WebGL programs. Returning to the buoy and trying again repeated the stall. The old benchmark crossed the surface during warm-up and excluded long gaps.
+The first fully submerged frame at [Dean’s Blue Hole](https://freediver.dev/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1) linked 17 WebGL programs. Returning to the buoy and trying again repeated the stall. The old benchmark crossed the surface during warm-up and excluded long gaps.
 
 | 10 m bifins, 390 × 800 | First wet frame before | First wet frame after | New programs on that frame |
 | --- | ---: | ---: | ---: |
@@ -1003,7 +1003,7 @@ All 69 Bun tests passed. I reviewed 45 frames across those four sites and the co
 
 ### Light at the plate · 22 December
 
-The [80 m replay](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA) shows a crown light following the head through the reach, tag and first upstroke. [Low light at 10 m](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1&light=Low%20light) shows it without a deep career dive. The game selects the light from depth, dusk, night conditions and the cenote cloud profile. The beam lights nearby objects and suspended particles. The plate cuts off its core. Other objects use the ordinary depth buffer, so they can hide the shaft but do not cast individual shadows into it.
+The [80 m replay](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA) shows a crown light following the head through the reach, tag and first upstroke. [Low light at 10 m](https://freediver.dev/#setup?site=0&code=CWTB&target=10&system=AIDA&auto=1&light=Low%20light) shows it without a deep career dive. The game selects the light from depth, dusk, night conditions and the cenote cloud profile. The beam lights nearby objects and suspended particles. The plate cuts off its core. Other objects use the ordinary depth buffer, so they can hide the shaft but do not cast individual shadows into it.
 
 An independent review found a collision between the earlier forehead mount and the rising mask. The revised lamp sits on the crown. The elastic lifts clear of it. [The regression test](qa/head-torch.ts) checks four face kits at 120 Hz and samples CWT, CWTB, FIM and CNF at 15, 50, 70 and 90 m. Minimum sampled clearance was 3.5 mm for the mask assembly and 3.5 mm for the hands and arms. The centre of the beam hit the plate in 877 of 900 approach samples, between 2.5 and 0.4 m from target depth. Changing camera and seeking backward reproduced the light position and direction.
 
@@ -1011,7 +1011,7 @@ Muted Chromium completed a low-light 10 m dive, surface protocol, white card and
 
 ### 07:57 Pacific · The lamp at Dean’s
 
-The [Vertical Blue field report](https://us.molchanovs.com/blogs/latest/vertical-blue-2025-cmas-wrap-up) describes headlamps below 60 m, even with clear water. In the game the daylight option at Dean’s now appears above that target depth. Compare the [80 m setup](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=80&system=AIDA) with the [same dive without a torch](https://nikolays.github.io/one-breath/#setup?site=0&code=CWTB&target=80&system=AIDA&torch=off). The crown mount is lower and the unpowered lens is dark. The beam rotates with the diver’s head.
+The [Vertical Blue field report](https://us.molchanovs.com/blogs/latest/vertical-blue-2025-cmas-wrap-up) describes headlamps below 60 m, even with clear water. In the game the daylight option at Dean’s now appears above that target depth. Compare the [80 m setup](https://freediver.dev/#setup?site=0&code=CWTB&target=80&system=AIDA) with the [same dive without a torch](https://freediver.dev/#setup?site=0&code=CWTB&target=80&system=AIDA&torch=off). The crown mount is lower and the unpowered lens is dark. The beam rotates with the diver’s head.
 
 Independent review found the beam missing the rope on every sampled CWTB freefall frame. The diver now inclines the head and brings both arms across with it. In the [moving line test](qa/head-torch.ts) at 80 m the beam core reached the rope within 3 m of the diver on all 734 full-power samples across CWT, CWTB, FIM and CNF before the plate approach. During the 15 m low-light bifin descent it reached the rope in 42 of 62 frames, with gaps during active movement. The plate caught the centre of the beam in 857 of 890 approach frames. Sampled clearance at the housing was at least 8.4 mm for arms and 3.4 mm for the mask assembly.
 
@@ -1019,7 +1019,7 @@ Muted Chromium verified the 60 to 65 m change, the unchecked link across reload,
 
 ### 08:12 Pacific · The wildlife finder
 
-Try [the reef manta](https://nikolays.github.io/one-breath/#swim-8?subject=0) or [the whale shark](https://nikolays.github.io/one-breath/#swim-8?subject=2). A shared link opens looking toward its subject, with space for the whale shark’s first pass. Zoom now changes focal length consistently in portrait and landscape. The finder measures the actual animated fins, wings and tail. At 8.6 m and 2.25× the landscape manta fits and earns three stars. In portrait the same composition cuts off a wing and earns none. The quiet-shot ring now sits beside the stars, clear of the animal. Fish passing the lens fade according to their apparent size.
+Try [the reef manta](https://freediver.dev/#swim-8?subject=0) or [the whale shark](https://freediver.dev/#swim-8?subject=2). A shared link opens looking toward its subject, with space for the whale shark’s first pass. Zoom now changes focal length consistently in portrait and landscape. The finder measures the actual animated fins, wings and tail. At 8.6 m and 2.25× the landscape manta fits and earns three stars. In portrait the same composition cuts off a wing and earns none. The quiet-shot ring now sits beside the stars, clear of the animal. Fish passing the lens fade according to their apparent size.
 
 Independent review caught an incorrect manual target and a reverse stroke that lifted the swimmer toward the surface. Both have regression coverage. A repeat review found no false rejections across 43,431 eligible frames. The [reef tests](qa/reef.ts) passed 72 regular and 36 maximum-zoom journal shots. The [school tests](qa/wildlife-review.ts) passed 417,600 movement samples. In muted Chromium the swimmer backed away at 3.2 m depth, saved a two-star manta photo for 220 credits, and the JPEG showed the whole manta without the interface. Controls stayed on screen down to 320 × 568 and 568 × 320. Routes remain authored, and a passing animal can still enter an otherwise clean shot.
 
@@ -1029,7 +1029,7 @@ Build follow-up. The game and field guide now refresh their stylesheet URLs auto
 
 ### 08:37 Pacific · Swimming to the forest and back
 
-At [Angelita](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10), leave the buoy and swim straight ahead to Steve. Near the bank the palms now pass in front of a second layer of shrubs. The distant canopy moves more slowly and the same projection drives its reflection. The limestone grain follows a three-dimensional field through the undercuts. Fine pores fade out with distance. Each bank still takes one draw per pass. The largest of the four banks has 57,268 triangles at reduced detail and 119,868 at full detail.
+At [Angelita](https://freediver.dev/#surface-2?code=FIM&target=10), leave the buoy and swim straight ahead to Steve. Near the bank the palms now pass in front of a second layer of shrubs. The distant canopy moves more slowly and the same projection drives its reflection. The limestone grain follows a three-dimensional field through the undercuts. Fine pores fade out with distance. Each bank still takes one draw per pass. The largest of the four banks has 57,268 triangles at reduced detail and 119,868 at full detail.
 
 In muted Chromium the old portrait view looking back from the rim showed the hood and a patch of green water. The camera now moves down toward the shoulder and keeps the buoy in view. [Excursion checks](qa/excursion.ts) cover 72 turns across four basins at 390 × 844 and 884 × 455. The largest camera step during those turns was 13.5 cm at 60 Hz. Independent review caught a cropped snout and a tail buried in the log. The tests now check contact on the actual meshes and frame the swimmer, eye and snout on 44 portrait approaches.
 
@@ -1048,7 +1048,7 @@ The isolated run reproduced the long frame at Dahab 1.67 seconds into the dive. 
 
 ### 09:11 Pacific · Standing on the stone
 
-The [Dahab team event](https://nikolays.github.io/one-breath/#setup?site=1&code=SKA&target=30&system=CMAS) now follows the [standing return](https://www.herbertnitsch.com/world-records.html). The diver lets go of the edges, takes the rope at two heights and plants each foot separately. Knees flex on the haul. At the top the hands open and the diver sculls toward the float. The partner is still off camera. The tag and the underwater parking point are game conventions. A very short early turn can lead straight to the step off.
+The [Dahab team event](https://freediver.dev/#setup?site=1&code=SKA&target=30&system=CMAS) now follows the [standing return](https://www.herbertnitsch.com/world-records.html). The diver lets go of the edges, takes the rope at two heights and plants each foot separately. Knees flex on the haul. At the top the hands open and the diver sculls toward the float. The partner is still off camera. The tag and the underwater parking point are game conventions. A very short early turn can lead straight to the step off.
 
 Independent review caught a seven-second wait that pulled the diver through the stone, and a shin crossing the cable on entry. The plate now supports the slab, the wrist lead hangs slack, and the legs clear the rope together. The reviewer repeated eight 60 Hz runs from 10 to 60 m. The first full test run also caught a 39.7° wrist bend and a test that assumed the tether supported every diver. After correction, peak tag-hand flexion was 32.7°. The lanyard suite checks both kinds of support, including replay seeks.
 
@@ -1117,7 +1117,7 @@ The old animation applied nearly the same displacement to both spans for every c
 * FIM used to trigger a synthesized splash every half-cycle. The [water mix](src/sound.ts) now changes gently with the loaded hand. The glide returns to the ambient mix. A silent 48 kHz offline render measured alternating stereo levels, zero discrete splashes and zero output with effects disabled. Listening quality is still unverified.
 * Independent review caught an inverted sway term on ascent and an early-turn sound in replay. After both fixes, all 17 sampled early turns from 3.35 to 32 m were free of false pull sounds in live play and replay. Muted portrait and landscape checks covered a 35 m dive at Angelita and the first catch off the plate at Dean’s.
 
-All 70 Bun suites, type checking, the production build, bundle parity and the 115-asset offline check passed. A muted 390 × 800 run followed the [10 m Angelita link](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10) from preparation into the first two pulls. The prior release `6baa95f` matched the game and guide HTML, CSS and scripts on GitHub Pages.
+All 70 Bun suites, type checking, the production build, bundle parity and the 115-asset offline check passed. A muted 390 × 800 run followed the [10 m Angelita link](https://freediver.dev/#surface-2?code=FIM&target=10) from preparation into the first two pulls. The prior release `6baa95f` matched the game and guide HTML, CSS and scripts on GitHub Pages.
 
 ### 10:37 Pacific · Reviewing the turn in landscape
 
@@ -1130,7 +1130,7 @@ The 80 m Dean’s replay previously hid the tag behind a full-width control bar 
 
 ### 10:57 Pacific · Replaying the difference between two dives
 
-A training white card can now show both recordings at the same five metres of descent or ascent, or at the turn. Each button shows the time and reserve spent in that section. A comparison uses the same site, discipline, target, rules, assistance, water temperature and performance-related equipment. Opening a recording and closing it returns to the same result or [logbook](https://nikolays.github.io/one-breath/#logbook) entry. A change in the simulated cost does not establish why it happened.
+A training white card can now show both recordings at the same five metres of descent or ascent, or at the turn. Each button shows the time and reserve spent in that section. A comparison uses the same site, discipline, target, rules, assistance, water temperature and performance-related equipment. Opening a recording and closing it returns to the same result or [logbook](https://freediver.dev/#logbook) entry. A change in the simulated cost does not establish why it happened.
 
 * The [debrief tests](qa/debrief.ts) cover different starting reserves, a slip back while descending, skipped samples, a costlier ascent, a delayed turn, a missing film and changes in gear. The first run missed a metre between the final descent frame and the tag. Both phase boundaries now count when interpolating the crossings.
 * Independent review compared 12 pairs across the four depth disciplines. It also found a descent cue that could open on an ascent glide. The cue now stays on the correct leg, a credit bonus no longer rules out a match and the depth label clears on seeking outside the section.
@@ -1159,7 +1159,7 @@ Two paired runs at 334 × 564 in SwiftShader alternated the previous and new ree
 
 ### 11:31 Pacific · The last reach onto the buoy
 
-The previous reef release `ad25a50` matched the published game and guide. For this pass, the clearest comparison is the [Angelita FIM finish](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=35) with Dahab at 30 m. Inspect the last 1.5 seconds before the protocol.
+The previous reef release `ad25a50` matched the published game and guide. For this pass, the clearest comparison is the [Angelita FIM finish](https://freediver.dev/#surface-2?code=FIM&target=35) with Dahab at 30 m. Inspect the last 1.5 seconds before the protocol.
 
 * The supporting elbow now drops as the fingers travel around the tube. The other elbow relaxes into a scull. On the final approach, the hand, rope and water sound share the [same release](src/immersion.ts). Holding Pull previously made a fist even when the hand could no longer reach the line. The simulated pull sound is a change in the surrounding water noise. No audio played during testing.
 * The first independent review found the escort behind the wrist and the fingers off the left edge on a phone. The escort now waits a little farther out before closing in. Portrait framing widens by 5° through the landing and follows the face again for the signals. At contact on a 390 × 679 viewport the outer fingertip moved from 80 px outside to about 21 px inside. The second review confirmed both changes. A momentary overlap remains when the escort rises behind the float.
@@ -1170,7 +1170,7 @@ The previous reef release `ad25a50` matched the published game and guide. For th
 
 ### 11:47 Pacific · Following the hood out of the water
 
-The previous finish release `88d0826` matched the published game and guide. At Dahab, the [returning diver's](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=30) hood still hit a flat ceiling when the crown was 14 cm above still water and the lens was 9 cm below it. The effect lasted several frames.
+The previous finish release `88d0826` matched the published game and guide. At Dahab, the [returning diver's](https://freediver.dev/#surface-1?code=FIM&target=30) hood still hit a flat ceiling when the crown was 14 cm above still water and the lens was 9 cm below it. The effect lasted several frames.
 
 * The [camera](src/scene.ts) now follows the rising hood against the wave at the lens. The submerged ceiling moves with the swell at the float. The camera hands back to the ordinary orbit for the protocol. Pools and first person keep their own paths.
 * In 768 measured returns at 90 Hz, 524 previously put a hood vertex more than 2 mm through the ceiling in a fully submerged frame. The revised count was zero. All 768 crossed the surface once, with 57–69 mm of hood above the local swell on the first air frame. This covered four disciplines, six sites, four wave phases, four camera configurations and two screen shapes. The largest angular change stayed at 2.55° per 90 Hz frame. Peak vertical camera speed rose from 4.35 to 5.21 m/s in the stress test. Check the feel of the portrait chase view on a phone.
@@ -1179,7 +1179,7 @@ The previous finish release `88d0826` matched the published game and guide. At D
 
 ### 12:03 Pacific · The last free immersion pull
 
-The previous waterline release `54f9af5` matched the published game and guide. In [Angelita at 15 m](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=15), holding Pull could still drive the avatar and add a water sound after the hand had left the rope. Independent review measured 71 cm of daylight between the grip and cable with more than half the pull force remaining.
+The previous waterline release `54f9af5` matched the published game and guide. In [Angelita at 15 m](https://freediver.dev/#surface-2?code=FIM&target=15), holding Pull could still drive the avatar and add a water sound after the hand had left the rope. Independent review measured 71 cm of daylight between the grip and cable with more than half the pull force remaining.
 
 * [The swimmer](src/scene.ts) now stays under the final catch longer. The [simulation](src/engine.ts), cable deflection and underwater sound unload together as the hand opens. The Pull control disappears until the protocol, and the prompt distinguishes lift from momentum. A glide still spends time and reserve. Losing momentum under negative lift after release brings the safety team in. A stalled swimmer still on the rope retains the existing grace period.
 * [Final grip checks](qa/pulls.ts) measured 185 loaded frames across nine targets, with the grip centre within 4.4 mm of the moving line. Independent review also caught a rushed recovery when the trailing hand came forward. It now goes directly toward the float. In the two flagged cases, the reviewer's peak fingertip speeds fell from 7.81 to 4.68 m/s and from 7.90 to 5.01 m/s. All 96 combinations of finish inputs, venues, depths and covers cleared the float. The other arm still moves quickly past the mask on the 25 m return.
@@ -1189,16 +1189,16 @@ The previous waterline release `54f9af5` matched the published game and guide. I
 
 ### 12:17 Pacific · Where the headlands meet the water
 
-The previous free immersion release `409dc30` matched the published game and guide. On the left of [Lighthouse Bay](https://nikolays.github.io/one-breath/#surface-9?code=FIM&target=10), the photographed sea climbed uphill across a flat horizon. At [the Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=30), the hills on the far shore faded out before reaching the tip of the cape.
+The previous free immersion release `409dc30` matched the published game and guide. On the left of [Lighthouse Bay](https://freediver.dev/#surface-9?code=FIM&target=10), the photographed sea climbed uphill across a flat horizon. At [the Blue Hole](https://freediver.dev/#surface-1?code=FIM&target=30), the hills on the far shore faded out before reaching the tip of the cape.
 
 * Matched three [shore profiles](src/horizon.ts) to the source image and aligned the far coast to the water. In the 390 × 679 Lighthouse view looking −75°, the middle 80% of waterline samples occupied rows 394–410 before and 411–414 after. At +92°, the near cape now overlaps the far shore. The shore is an artistic reconstruction.
-* Independent review caught a slit in a blue hillside on the first revision. The sky cutout now preserves the darker ridge. The reviewer confirmed the repair in both directions at Lighthouse and at Sharm El Sheikh. At [La Jolla Shores](https://nikolays.github.io/one-breath/#swim-31), the [low cloud layer](src/pacific.ts) now varies with elevation. Checked the open sea and the Cove in muted Chromium. No new textures, draws or noise samples.
+* Independent review caught a slit in a blue hillside on the first revision. The sky cutout now preserves the darker ridge. The reviewer confirmed the repair in both directions at Lighthouse and at Sharm El Sheikh. At [La Jolla Shores](https://freediver.dev/#swim-31), the [low cloud layer](src/pacific.ts) now varies with elevation. Checked the open sea and the Cove in muted Chromium. No new textures, draws or noise samples.
 * Added daylight checks to [Joins](qa/browser/critique.ts) at −75° and +92°. Both failed against the previous shader. The new build passed five portrait and landscape sweeps across Low, Balanced and High. The checks look for the two specific gaps. Review other angles and lighting by eye.
 * All 70 Bun suites, type checking, production build, bundle comparison and the 115-asset offline check passed for game build `b5ce97617a1da20b`.
 
 ### 12:42 Pacific · The Dahab opening and the turn
 
-Matched the previous release `f4ecbcc` to all six live game and guide files. In the [Blue Hole](https://nikolays.github.io/one-breath/#surface-1?code=CWT&target=70), the exit used to point about 82° away from the middle of the beach. The [wall, rim and opening](src/reef-light.ts) now use a common bearing, with the opening opposite the shore. This is an artistic reconstruction. The [geometry check](qa/visibility.ts) casts rays into the actual Low and Balanced meshes to distinguish the wall at 30 m from the opening at 68 m.
+Matched the previous release `f4ecbcc` to all six live game and guide files. In the [Blue Hole](https://freediver.dev/#surface-1?code=CWT&target=70), the exit used to point about 82° away from the middle of the beach. The [wall, rim and opening](src/reef-light.ts) now use a common bearing, with the opening opposite the shore. This is an artistic reconstruction. The [geometry check](qa/visibility.ts) casts rays into the actual Low and Balanced meshes to distinguish the wall at 30 m from the opening at 68 m.
 
 * The triangular stripe on the left was a change of light at the junction of the two walls. Matched their shallow cutoff, attenuation and fog. No additional texture samples or draws. The normal mesh sends 2,424 cliff triangles through the detailed rim shader, down from 3,629. This is a geometry count, not a device timing.
 * Independent review flagged an apparent plate collision. The monofin was clear, but the inside bifin really did enter the plate during the departure from 65 m. The hips now travel farther out as the knees unfold. In a 120 Hz sweep of 14 depths per fin type, the closest sampled blade vertices stayed 118 mm clear with bifins and 158 mm with a monofin. Five more depths per type with a seven-second delay stayed at least 110 mm clear over nine seconds. These samples cannot rule out every possible contact.
@@ -1207,7 +1207,7 @@ Matched the previous release `f4ecbcc` to all six live game and guide files. In 
 
 ### 12:58 Pacific · Following the ascent on Diveye
 
-The previous release `60820c3` matched all six deployed game and guide files. In the [80 m Dean’s return](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA) the broadcast camera looked straight down the swimmer’s return lane. The line disappeared behind the head, trunk and blade. The [pilot](src/broadcast.ts) now films outdoor CWT and CWTB from across the line, tightens the shot over the plate and opens the frame towards the arriving safety diver. The escort and both cameras use the same meeting depth after an early turn.
+The previous release `60820c3` matched all six deployed game and guide files. In the [80 m Dean’s return](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA) the broadcast camera looked straight down the swimmer’s return lane. The line disappeared behind the head, trunk and blade. The [pilot](src/broadcast.ts) now films outdoor CWT and CWTB from across the line, tightens the shot over the plate and opens the frame towards the arriving safety diver. The escort and both cameras use the same meeting depth after an early turn.
 
 * Independent review caught a foreshortened turn, the bottom edge of the wall behind the 68 m plate, and a late cut at the surface. The revised turn shows the hands, knees and blade. The [landward wall](src/scene.ts) extends below the camera’s field of view with the same number of triangles. A [ray check](qa/visibility.ts) covers the wall at 68, 74 and 88 m. Its first run exposed a shared direction vector in the test. It now keeps the shore and offshore directions separate.
 * An initial test of the new camera path found boulders between the lens and its target in 20 site and quality combinations. Capped the approach to one-sided cliffs and checked 64,860 camera positions across multiple depths in Low and Balanced. No further intersections along the sampled sightlines. Reviewed West Bay and Sharm El Sheikh in muted landscape and portrait Chromium.
@@ -1216,7 +1216,7 @@ The previous release `60820c3` matched all six deployed game and guide files. In
 
 ### 13:16 Pacific · Reading speed and effort through the mask
 
-The last release `647bf3f` matched all six deployed game and guide files. On the [80 m descent at Dean’s](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA), the hands fall away and the view used to look almost stationary. In first person, the existing particle budget now includes nearby suspended grains. Their apparent motion follows the lens through the water. The [rope](src/ocean.ts) has a woven pattern and a tracer that repeats at a fixed distance at every target depth.
+The last release `647bf3f` matched all six deployed game and guide files. On the [80 m descent at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA), the hands fall away and the view used to look almost stationary. In first person, the existing particle budget now includes nearby suspended grains. Their apparent motion follows the lens through the water. The [rope](src/ocean.ts) has a woven pattern and a tracer that repeats at a fixed distance at every target depth.
 
 * Under heavy work or low reserve the edges of the first-person view gradually darken. This is game feedback only. The [replay](src/film.ts) reads recorded effort, including when seeking backwards. Tested the 80 m and 115 m examples in muted mobile Chromium. At 9 m on the return the demos had 39% and 13% reserve respectively. The buoy, line, controls and reserve remained visible. The new edge effect dropped to zero on Diveye, at the surface, and with motion off. The [checks](qa/vitals.ts) include old logbook entries.
 * The 20 m flag at Angelita used to sweep across the mask during FIM. The [marker](src/tags.ts) now turns about the binding on the side away from the swimmer. Checked seven disciplines across four test dives each at 90 Hz. The sampled minimum lens clearance increased from 1 to 71 mm in FIM, 11 to 163 mm in CNF and under 1 to 80 mm with the stone. This is a camera check. Fingers can still brush the edge of the flag.
@@ -1224,7 +1224,7 @@ The last release `647bf3f` matched all six deployed game and guide files. On the
 
 ### 13:28 Pacific · Smoother free immersion recovery
 
-Verified all six deployed files for `f115067`. The last FIM stroke depends on which arm reaches the buoy and when the player stops pulling. In [Angelita at 25 m](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=25), one setup coasted through 2.7 m while another brought an open hand toward the line just as the diver moved away. At [Dahab at 10 m](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=10) the recovering fingers travelled at 6.75 m/s while the other hand gripped the rope.
+Verified all six deployed files for `f115067`. The last FIM stroke depends on which arm reaches the buoy and when the player stops pulling. In [Angelita at 25 m](https://freediver.dev/#surface-2?code=FIM&target=25), one setup coasted through 2.7 m while another brought an open hand toward the line just as the diver moved away. At [Dahab at 10 m](https://freediver.dev/#surface-1?code=FIM&target=10) the recovering fingers travelled at 6.75 m/s while the other hand gripped the rope.
 
 * The [elbow](src/articulation.ts) now starts to fold as the trailing hand leaves the hip. The fingers extend through the glide and ease away from the last grip as the shoulder travels towards the buoy. Pull thrust, the length of the glide and the line load are unchanged.
 * In a 90 Hz sweep across two sites and nine depths with Pull held on the way up, the peak speed of the recovering fingers in the last 3.2 m fell from 6.75 to 5.17 m/s. The [regression](qa/pulls.ts) now checks both hands from 4.6 m, with different descent patterns. In 346 samples under load, grip centres stayed within 6.2 mm of the bent line. The underwater flow cue followed the pull and dropped to zero on release. The audio checks use signal values only.
@@ -1232,7 +1232,7 @@ Verified all six deployed files for `f115067`. The last FIM stroke depends on wh
 
 ### 14:11 Pacific · Seeing the jungle edge through the mask
 
-Verified the six deployed game and guide files for `bce69db`. At [Angelita](https://nikolays.github.io/one-breath/#surface-2?code=FIM&target=10), the shore used to disappear into turquoise water as soon as a swimmer put their face down. A distant fade hid the rock even at arm’s length. In the four open cenotes the [bank](src/bank.ts) now continues underwater. Follow a root from the tree across the surface to the limestone or turn around and watch it recede.
+Verified the six deployed game and guide files for `bce69db`. At [Angelita](https://freediver.dev/#surface-2?code=FIM&target=10), the shore used to disappear into turquoise water as soon as a swimmer put their face down. A distant fade hid the rock even at arm’s length. In the four open cenotes the [bank](src/bank.ts) now continues underwater. Follow a root from the tree across the surface to the limestone or turn around and watch it recede.
 
 * The [snorkel view](src/window-optics.ts) shares the cliff texture and approximates the reflected shelf at grazing angles. There is no second underwater scene render. The roots and shelf are modelled scenery. The reflection uses a cylinder and cannot reproduce individual branches.
 * The first independent check found a straight teal cut across the roots. Review of the rippled reflection confirmed the shelf remained visible and flagged a marbled effect. Reduced distortion, curved the fine roots and subdued the bright band below the overhang at El Pit. Rechecked in muted portrait and landscape Chromium, including Low detail. The bank stays within 57,268 triangles on Low and 123,480 on Balanced.
@@ -1240,7 +1240,7 @@ Verified the six deployed game and guide files for `bce69db`. At [Angelita](http
 
 ### 14:11 Pacific · Free immersion replay and recovery
 
-The recovering palm now turns slightly edge-on and the fingers relax on the way into the glide. In [the 10 m Dahab return](https://nikolays.github.io/one-breath/#surface-1?code=FIM&target=10), independent review had measured 8.8 cm between the live fingertips and their replay at 2.62 m. The [recorder](src/film.ts) now retains finer stroke timing, samples the last pull more often and distinguishes the effort on the rope from the motion continuing through the shoulders. This takes additional space in new FIM replays. Older entries still use the single recorded value.
+The recovering palm now turns slightly edge-on and the fingers relax on the way into the glide. In [the 10 m Dahab return](https://freediver.dev/#surface-1?code=FIM&target=10), independent review had measured 8.8 cm between the live fingertips and their replay at 2.62 m. The [recorder](src/film.ts) now retains finer stroke timing, samples the last pull more often and distinguishes the effort on the rope from the motion continuing through the shoulders. This takes additional space in new FIM replays. Older entries still use the single recorded value.
 
 * Checked the hands, rope and water sound on held and released strokes. Across 17,372 samples at 30, 60 and 90 Hz with nine targets at two sites, maximum fingertip drift was 23 mm, and 95% of samples stayed within 8 mm. The maximum difference in the water mix was below 0.013. These are signal checks only. All browser tests were muted.
 * [Permanent checks](qa/pulls.ts) include 1,270 backward seeks in saved replays and a switch to legacy frames. The 346 loaded grips near the surface stayed within 6.2 mm of the line centre. The second reviewer found the transfer smoother in the 10 m Dahab and 40 m Angelita views. At one angle the free palm still looks flat and the forearm can briefly pass in front of the escort.
@@ -1261,7 +1261,7 @@ P95 measures frame intervals through the repeated crossing. Each seven-second va
 
 ### 14:24 Pacific · Replay controls and repeat attempts
 
-GitHub Pages served the same game and guide HTML, scripts and styles as `37de315`. A local muted [10 m FIM attempt at Angelita](https://nikolays.github.io/one-breath/#setup?site=2&code=FIM&target=10&system=AIDA&auto=1&light=Daylight) released the line, accepted the protocol and awarded a white card in 20.5 s with 35% reserve. After opening the glide replay in landscape and returning to the buoy, the HUD reported 54% and flagged the low starting reserve. [Replay controls](qa/replay-layout.ts) passed at six screen sizes in both orbit and broadcast, including the quarter-speed label, bottom turn, surface and pool midpoint.
+GitHub Pages served the same game and guide HTML, scripts and styles as `37de315`. A local muted [10 m FIM attempt at Angelita](https://freediver.dev/#setup?site=2&code=FIM&target=10&system=AIDA&auto=1&light=Daylight) released the line, accepted the protocol and awarded a white card in 20.5 s with 35% reserve. After opening the glide replay in landscape and returning to the buoy, the HUD reported 54% and flagged the low starting reserve. [Replay controls](qa/replay-layout.ts) passed at six screen sizes in both orbit and broadcast, including the quarter-speed label, bottom turn, surface and pool midpoint.
 
 The [lanyard regression](qa/lanyard.ts) starts an elite game avatar at the 90 m Dahab plate. Across 15 monofins, 44 pairs of bifins, three flex settings and four simulation rates, all 708 delayed restarts left the stop. The diver reached 1 m above the tag in 2.37–3.07 seconds after resuming with a monofin and 2.77–3.63 seconds with bifins. With no restart, the game called the safety team in all 708 trials. This test isolates the rig and propulsion. It skips the descent and its reserve cost.
 
@@ -1271,7 +1271,7 @@ The final run passed all 70 suites in 140 seconds with the blade checks and the 
 
 The [torch](screenshots/hood-torch.jpg) sits lengthwise on the hood. Its lens and beam now turn together with the face. The old check expected the light to travel along the swimmer’s spine. The [new check](qa/head-torch.ts) measures the beam against the face and the barrel, checks the moving line to either side of eye level and follows the light onto the plate at pickup. The beam intersected the disc on all 344 sampled pickup frames across CWT, CWTB, FIM and CNF.
 
-Open [the buoy](https://nikolays.github.io/one-breath/#surface-0?code=CWT&target=10&view=first) or [the 80 m turn](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&view=first) in first person. A drag now pans the view from the eyes underwater. Let go to face forward again during play, or pause a replay to hold the angle. The [muted browser check](qa/replay-layout.ts) caught an overlap with the pulse display on short phones. All ten buoy layouts and six replay layouts passed after moving the control.
+Open [the buoy](https://freediver.dev/#surface-0?code=CWT&target=10&view=first) or [the 80 m turn](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&view=first) in first person. A drag now pans the view from the eyes underwater. Let go to face forward again during play, or pause a replay to hold the angle. The [muted browser check](qa/replay-layout.ts) caught an overlap with the pulse display on short phones. All ten buoy layouts and six replay layouts passed after moving the control.
 
 ### Follow-up checks
 

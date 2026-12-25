@@ -221,7 +221,7 @@ for (const [home, child] of [
 }
 const offline = new GameHistory({ location: new URL('file:///One-Breath.html'), history: {} })
 offline.write('#records')
-assert.equal(offline.url, 'https://nikolays.github.io/one-breath/#records')
+assert.equal(offline.url, 'https://freediver.dev/#records')
 console.log('PASS · Repeated exits, delayed browser Back, direct entry and read-only offline sharing')
 import { recordAddress, athleteSlug } from '../src/routes.ts'
 import { roster } from '../src/archive.ts'
@@ -310,7 +310,7 @@ console.log('PASS · ' + setups + ' shared setup limits and public settings')
 // the browser sees, including query parameters in HTML image links.
 for (const file of ['README.md', 'HANDBOOK.md', 'ROADMAP.md']) {
   const doc = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
-  const examples = [...doc.matchAll(/https:\/\/nikolays\.github\.io\/one-breath\/(#[^\s)"]+)/g)]
+  const examples = [...doc.matchAll(/https:\/\/freediver\.dev\/(#[^\s)"]+)/g)]
   assert(examples.length, file)
   for (const [, hash] of examples)
     assert(route(hash.replaceAll('&amp;', '&'), 0, sites), file + ' · invalid deep link ' + hash)

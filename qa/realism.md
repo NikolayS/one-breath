@@ -4,13 +4,13 @@
 
 | Open | What to check |
 | --- | --- |
-| [La Jolla Shores](https://nikolays.github.io/one-breath/#surface-31) | Turn the camera toward the pier, then look back at the grip. Recline, sit up and swim away. For leopard sharks, choose a 10 m line and look down near the plate. |
-| [Children’s Pool offshore](https://nikolays.github.io/one-breath/#surface-70) | The wall is in the distance across the water. Look for sandstone and the harbor seal. This shares the Cove’s stamp. |
-| [Dahab](https://nikolays.github.io/one-breath/#setup?site=1&code=CWT&target=30&system=AIDA&auto=1) | Hold the kick through the countdown. The diver folds, lifts the blade and waits for it to re-enter before loading the first kick. Release in descent, then tap again as the arms relax. |
-| [Cenote Angelita](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA) | Try the pressure meter and one mouthfill charge. Look for the submerged tree, cloud and refraction. On the surface, [swim toward Steve](https://nikolays.github.io/one-breath/#float-2). |
-| [90 m with automatic EQ](https://nikolays.github.io/one-breath/#setup?site=0&code=VWT&target=90&system=AIDA&auto=1) | Skip Mouthfill. The unfilled meter should stay empty, the descent should stop and the diver should turn early. Let the diver sink back and check that the result never exceeds the turn depth. Retry and tap Charge mouthfill to check the meter and logbook. A beginner may run out of reserve before finishing. |
-| [Free immersion](https://nikolays.github.io/one-breath/#setup?site=9&code=FIM&target=30&system=CMAS&auto=1) | Follow the hand as the body slides past it. Check the hand-only surface finish. |
-| [Diveye-inspired broadcast](https://nikolays.github.io/one-breath/#broadcast-0) | Watch the switch from the surface to the vertical tracking camera. The player and time display use the same replay. |
+| [La Jolla Shores](https://freediver.dev/#surface-31) | Turn the camera toward the pier, then look back at the grip. Recline, sit up and swim away. For leopard sharks, choose a 10 m line and look down near the plate. |
+| [Children’s Pool offshore](https://freediver.dev/#surface-70) | The wall is in the distance across the water. Look for sandstone and the harbor seal. This shares the Cove’s stamp. |
+| [Dahab](https://freediver.dev/#setup?site=1&code=CWT&target=30&system=AIDA&auto=1) | Hold the kick through the countdown. The diver folds, lifts the blade and waits for it to re-enter before loading the first kick. Release in descent, then tap again as the arms relax. |
+| [Cenote Angelita](https://freediver.dev/#setup?site=2&code=CWT&target=40&system=AIDA) | Try the pressure meter and one mouthfill charge. Look for the submerged tree, cloud and refraction. On the surface, [swim toward Steve](https://freediver.dev/#float-2). |
+| [90 m with automatic EQ](https://freediver.dev/#setup?site=0&code=VWT&target=90&system=AIDA&auto=1) | Skip Mouthfill. The unfilled meter should stay empty, the descent should stop and the diver should turn early. Let the diver sink back and check that the result never exceeds the turn depth. Retry and tap Charge mouthfill to check the meter and logbook. A beginner may run out of reserve before finishing. |
+| [Free immersion](https://freediver.dev/#setup?site=9&code=FIM&target=30&system=CMAS&auto=1) | Follow the hand as the body slides past it. Check the hand-only surface finish. |
+| [Diveye-inspired broadcast](https://freediver.dev/#broadcast-0) | Watch the switch from the surface to the vertical tracking camera. The player and time display use the same replay. |
 
 ## Findings and measurements
 
@@ -28,7 +28,7 @@ These are regression checks against the game rig and timing. They do not validat
 
 ## Plate and turn · December 20
 
-For the [Dahab tag and turn](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=90&hold=10), [plate checks](plate.ts) measure both hands in world space. Across 3,268 frames in CWT, CWTB, FIM and CNF, the supporting grip stayed within 2.4 mm of its station and wrist bend stayed under 15°. The test measures joint positions and the space between thumb and fingers. Individual fingertips can still compress into the line. [Pressure checks](deep.ts) cover the last movement step at five update rates. [Load checks](vitals.ts) compare both directions of simulated lift, neutral balance and a supported sled.
+For the [Dahab tag and turn](https://freediver.dev/#ascent?site=1&code=CWT&target=90&hold=10), [plate checks](plate.ts) measure both hands in world space. Across 3,268 frames in CWT, CWTB, FIM and CNF, the supporting grip stayed within 2.4 mm of its station and wrist bend stayed under 15°. The test measures joint positions and the space between thumb and fingers. Individual fingertips can still compress into the line. [Pressure checks](deep.ts) cover the last movement step at five update rates. [Load checks](vitals.ts) compare both directions of simulated lift, neutral balance and a supported sled.
 
 The [turn camera test](ascent.ts) projects both blades through the pivot at five portrait sizes. In 4,050 samples across Dahab, Angelita and La Jolla Shores, the smallest side margin was 4.8% of the screen width. Dragging the camera or zooming in can still crop the fins.
 

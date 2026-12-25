@@ -36,7 +36,7 @@ The inventory covers all real-world locations and every gear entry. A site sourc
 
 ## Dahab Arch · December 20, 2026
 
-[Scuba Seekers Dahab](https://scubaseekers.com/diving-blue-hole-dahab-egypt/) describes shifting light in the Blue Hole and the abrupt view into open blue beyond the Arch. Those are the visual cues to look for in [the untimed swim](https://nikolays.github.io/one-breath/#arch). The shape of the wall, the growth on it and the camera path are artistic reconstructions.
+[Scuba Seekers Dahab](https://scubaseekers.com/diving-blue-hole-dahab-egypt/) describes shifting light in the Blue Hole and the abrupt view into open blue beyond the Arch. Those are the visual cues to look for in [the untimed swim](https://freediver.dev/#arch). The shape of the wall, the growth on it and the camera path are artistic reconstructions.
 
 Start Cruise, then switch between the chase, first-person and side cameras. Check the wrists, blade and hood through a full stroke, then reverse direction and watch the shadows on the roof. The wall should have broken ledges with no radiating ribs. The small outcrops should meet real triangles on the rock. The [automated check](arch.ts) traces that contact, checks the view of the hood after launch, and measures changes in speed during the kick and glide.
 

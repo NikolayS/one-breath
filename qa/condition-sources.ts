@@ -8,7 +8,7 @@ import { stories } from '../src/research.ts'
 import { communityLinks } from '../src/reports.ts'
 import { decode, endpoints, isLocal, outdoor, regions } from '../src/conditions.ts'
 
-const origin = 'https://nikolays.github.io'
+const origin = 'https://freediver.dev'
 const checks = []
 const pages = new Set([pierViz])
 const panel = readFileSync(new URL('../src/weather-panel.ts', import.meta.url), 'utf8')

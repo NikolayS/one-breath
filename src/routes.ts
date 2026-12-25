@@ -68,7 +68,7 @@ export class GameHistory {
   }
   get url() {
     const { location } = this.browser
-    const base = location.protocol === 'file:' ? 'https://nikolays.github.io/one-breath/' : location.href.split('#')[0]
+    const base = location.protocol === 'file:' ? 'https://freediver.dev/' : location.href.split('#')[0]
     return base + this.current
   }
 }
