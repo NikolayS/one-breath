@@ -19,14 +19,14 @@ export function strokeEffort(d, up: boolean, turn: number) {
 
 // A repeatable value in -1..1 for each stroke. No two kicks are quite alike,
 // but seeking back to one always finds the same kick.
-function draw(n: number, channel: number) {
+export function scatter(n: number, channel: number) {
   let h = imul(n + 101 * channel + 7, 0x9e3779b1)
   h = imul(h ^ h >>> 15, 0x85ebca6b)
   return ((h ^ h >>> 13) >>> 0) / 0x80000000 - 1
 }
 export function strokeTone(cycle: number, channel: number) {
   const n = floor(cycle)
-  return mix(draw(n, channel), draw(n + 1, channel), smooth(cycle - n))
+  return mix(scatter(n, channel), scatter(n + 1, channel), smooth(cycle - n))
 }
 
 export interface FinStroke {

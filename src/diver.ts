@@ -13,6 +13,7 @@ import { compactFloat } from './float-fit.ts'
 import { group, mesh, line } from './ocean.ts'
 import { smooth, pinchAmount } from './engine.ts'
 import { strokeEffort } from './fin-stroke.ts'
+import { haul } from './immersion.ts'
 const { sin, cos, PI } = Math
 function grid(rows, cols) {
   const geo = new T.BufferGeometry(),
@@ -386,6 +387,7 @@ function basePose(d, cycle: number, time: number) {
     noFinsSpan: d.code === 'CNF' && d.up && !surface && !d.drift
       ? ascentStroke(turn, d.d, d.b, d.energy, d.kickAccent) : 0,
     contraction,
+    haul: d.e.style === 'pull' && !d.drift ? haul(d, cycle) : undefined,
     firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
     response: d.sta && d.lastEq >= 0 ? Math.max(0, d.t - d.lastEq) : 0,
     pressure: ready || surface ? 1 : d.pressure,
