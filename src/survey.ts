@@ -1,4 +1,5 @@
 import { munkName, passingSchool } from './munk-rays.ts'
+import { redSeaLife, type Refuge } from './red-sea.ts'
 import { Horizon } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
 import { watchPlay } from './play-focus.ts'
@@ -128,11 +129,14 @@ export class Swim {
   declare next: T.Vector3
   declare forward: T.Vector3
   declare normal: T.Vector3
+  // Rock and reef fish that stay in one place.
+  declare refuges: Refuge[]
   declare subjects: { range?: number; length: number; clearance: number; pos: T.Vector3; velocity: T.Vector3; alarm: number; clock: number; response: number; }[]
 
   constructor(zone, kit, first = 0) {
     this.zone = zone
     this.kit = kit
+    this.refuges = []
     this.pos = V(zone === 2 ? 4.65 : 1.85, -3.18, 0)
     this.v = V()
     this.speed = 0
@@ -178,6 +182,7 @@ export class Swim {
   keepClear(p, bedMargin, ceiling, slide = false) {
     // The terrain and animals can move the camera into each other's bounds.
     // Recheck after sliding along a body, including in an untracked pass.
+    const bodies = [...this.subjects, ...this.refuges]
     for (let pass = 0; pass < 4; pass++) {
       let moved = false
       const floor = -bottom(p.x, p.z, this.zone) + bedMargin
@@ -190,7 +195,7 @@ export class Swim {
         p.addScaledVector(n, (floor - p.y) / n.lengthSq())
         moved = true
       } else p.y = clamp(p.y, floor, ceiling)
-      for (const a of this.subjects) {
+      for (const a of bodies) {
         const delta = this.normal.copy(p).sub(a.pos)
         const d = delta.length()
         if (d >= a.clearance - .00001) continue
@@ -280,7 +285,7 @@ export class Swim {
     )
     // Brake only the component closing on a moving animal. Tangential
     // motion survives, so a manual swimmer can slide past a wing or tail.
-    for (const a of this.subjects) {
+    for (const a of [...this.subjects, ...this.refuges]) {
       const normal = this.normal.copy(p).sub(a.pos)
       const gap = normal.length() - a.clearance
       if (gap > 2) continue
@@ -321,6 +326,7 @@ export function reefReady(uniforms: T.ShaderMaterial['uniforms']) {
 export class CameraReef {
   declare swim: (time: number) => void
   declare school: (time: number, depth: number) => void
+  declare residents?: ReturnType<typeof redSeaLife>
   declare shadows: T.Vector3[]
   declare particles: T.Points
   declare animals: { name: string, root: T.Group, length: number, reach: number, wings: boolean }[]
@@ -373,6 +379,8 @@ export class CameraReef {
     habitat(this)
     if (park) this.coastline = casinoPoint(this)
     wildlife(this)
+    this.residents = redSeaLife(this)
+    if (this.residents) this.swimmer.refuges = this.residents.refuges
     plankton(this)
     fishSchool(this)
     this.horizon = new Horizon(this)
@@ -395,6 +403,7 @@ export class CameraReef {
       p = s.pos
     this.swim(t)
     this.school(t, -p.y)
+    this.residents?.(t, p)
     this.shadows[3].copy(p)
     a.root.visible = this.trail
     const air = smooth((p.y + 1.85) / 1.16)

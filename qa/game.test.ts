@@ -20,6 +20,7 @@ suite([
   'garibaldi',
   'california-benthos',
   'munk-rays',
+  'red-sea',
   'destinations',
   'casino-point',
   'catalina-bed',
