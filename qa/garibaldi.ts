@@ -65,6 +65,8 @@ for (const low of [true, false]) for (const [id, target, count, zone] of [
   assert.equal(seams.size, 0)
   const span = new T.Box3().setFromBufferAttribute(geo.attributes.position).getSize(p).x
   const prev = Array.from({length:count}, () => new T.Vector3())
+  const heading = Array.from({length:count}, () => new T.Vector3()), side = new T.Vector3()
+  let along = 0, turns = 0, leans = 0
   for (let k = 0; k <= 1200; k++) {
     view.school(k/15,target)
     for (let i=0; i<count; i++) {
@@ -80,10 +82,22 @@ for (const low of [true, false]) for (const [id, target, count, zone] of [
         const travel = prev[i].subVectors(p,prev[i])
         assert(travel.dot(nose) > 0 && travel.length() < .056, 'reverse or jump')
       }
+      // They hang level while they hover, and lean to the inside of a turn.
+      nose.normalize()
+      assert(Math.abs(nose.y) < .4, `fish ${i} stands on its ${nose.y>0 ? 'tail' : 'nose'} ${id} at ${target}m`)
+      if (k) {
+        const turn = heading[i].z*nose.x-heading[i].x*nose.z
+        const lean = -side.setFromMatrixColumn(matrix,2).normalize().y
+        along += turn*lean
+        turns += turn*turn
+        leans += lean*lean
+      }
+      heading[i].copy(nose)
       prev[i].copy(p)
       frames++
     }
   }
+  assert(along/Math.sqrt(turns*leans) > .6, `they lean out of their turns ${id} at ${target}m, ${along/Math.sqrt(turns*leans)}`)
   const saved = fish.instanceMatrix.array.slice()
   view.school(2,1)
   view.school(80,target)

@@ -18,6 +18,7 @@ suite([
   'leopard-shark',
   'pinnipeds',
   'garibaldi',
+  'topsmelt',
   'california-benthos',
   'munk-rays',
   'destinations',

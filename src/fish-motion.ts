@@ -1,0 +1,146 @@
+import type * as T from 'three'
+import { clamp, smooth } from './engine.ts'
+import { V } from './ocean.ts'
+const { atan2, ceil, cos, exp, hypot, max, sin, sqrt } = Math
+
+// The nose points along local -X. Build the frame from the actual direction
+// of travel so that the tail never leads the fish on the way back. Rolling
+// about this axis keeps the nose on course even when climbing or banking.
+export function place(mat: T.Matrix4, p: T.Vector3, v: T.Vector3, bank: number, length: number, height: number) {
+  const m = mat.elements
+  const flat = sqrt(v.x * v.x + v.z * v.z) || 1
+  const sx = v.z / flat, sz = -v.x / flat
+  v.normalize()
+  const ux = v.y * sz, uy = v.z * sx - v.x * sz, uz = -v.y * sx
+  const c = cos(bank), s = sin(bank)
+  m[0] = -v.x * length
+  m[1] = -v.y * length
+  m[2] = -v.z * length
+  m[4] = (ux * c + sx * s) * height
+  m[5] = uy * c * height
+  m[6] = (uz * c + sz * s) * height
+  m[8] = (sx * c - ux * s) * length
+  m[9] = -uy * s * length
+  m[10] = (sz * c - uz * s) * length
+  m[12] = p.x
+  m[13] = p.y
+  m[14] = p.z
+}
+
+// Bend a corridor around the swimmer, not around the orbiting camera.
+// Neighbours take the same side unless the swimmer goes through the middle
+// of a school. Smooth entry and falloff make the two streams rejoin. This is
+// a function of the current pose, so seeking backwards reproduces the split.
+export function avoid(p: T.Vector3, v: T.Vector3, diver: T.Vector3, travel: T.Vector3, member: { b: number }, radius: number) {
+  const x = p.x - diver.x, y = p.y - diver.y, z = p.z - diver.z
+  const distance2 = x*x + y*y + z*z
+  if (distance2 >= radius*radius) return 0
+  const approach = -((v.x - travel.x)*x + (v.y - travel.y)*y + (v.z - travel.z)*z)
+  const k = 1 - distance2 / (radius * radius)
+  const wide = sqrt(v.x * v.x + v.z * v.z) || 1
+  const nx = v.z / wide, nz = -v.x / wide
+  // A radial deflection lets even the tightest kelp patrol hold its turn.
+  // Its derivative gives the heading as each fish peels off and returns.
+  const push = .65 * k*k * (3 - 2*k)
+  const rate = .65 * 12 * k * (1 - k) * approach / (radius * radius)
+  const side = nx*x + nz*z
+  p.x += x * push
+  p.z += z * push
+  p.y += y * push * .21
+  v.x += (v.x - travel.x) * push + x * rate
+  v.z += (v.z - travel.z) * push + z * rate
+  v.y += ((v.y - travel.y) * push + y * rate) * .21
+  let turn = rate * side
+  if (distance2 < 4) {
+    // At the centre of a crossing there is no radial escape. The leading
+    // edge splits to pass on either side, including a truly head-on meet.
+    const near = 1 - .25 * distance2
+    const bias = side + (member.b > .5 ? .3 : -.3)
+    const across = .86 * bias / sqrt(.068 + bias*bias)
+    const spread = across * near*near * (3 - 2*near)
+    const bend = across * 3 * near * (1 - near) * approach
+    p.x += nx * spread
+    p.z += nz * spread
+    v.x += nx * bend
+    v.z += nz * bend
+    turn += bend
+  }
+  return clamp(turn / wide, -.96, .96)
+}
+
+// A photo swim is never rewound, and its swimmer can turn into the fish at any
+// moment. There each fish carries its own momentum. It moves off on the side
+// where it would pass anyway, stays clear of the whole length of the swimmer
+// and eases back to its course. The body turns at the pace of a real fish.
+export function giveWay(world, count: number) {
+  const fish = Array.from({ length: count }, () =>
+    ({ off: V(), drift: V(), yaw: 0, pitch: 0, turn: 0, swum: 0 }))
+  const near = V(), pass = V(), closing = V(), pull = V(), wake = V(), body = V()
+  let clock = NaN, step = 0, fresh = true, pace = 0
+  return {
+    begin(t: number) {
+      step = t - clock
+      fresh = !(step >= 0 && step < .5)
+      if (fresh) step = 0
+      clock = t
+      const { v, forward } = world.swimmer
+      wake.copy(v)
+      pace = v.length()
+      if (forward) body.copy(forward)
+      else body.copy(v).normalize()
+    },
+    // Move a pose off its course. `v` is the travel over a thirtieth of a
+    // second, `room` the space the fish keeps from someone who hardly moves.
+    steer(index: number, p: T.Vector3, v: T.Vector3, side: number, room: number) {
+      const f = fish[index], { off, drift } = f, { pos } = world.swimmer
+      v.multiplyScalar(30)
+      const speed = v.length() || 1, reach = room + .4 + 1.1*pace, want = room + .4*pace
+      if (fresh) {
+        off.set(0, 0, 0)
+        drift.set(0, 0, 0)
+        f.turn = 0
+      }
+      const parts = fresh ? 1 : ceil(step*60), h = step/parts
+      for (let k = parts - 1; k >= 0; k--) {
+        // From the nearest point of the swimmer, between the mask and the fins.
+        near.copy(p).addScaledVector(v, -k*h).add(off).sub(pos).addScaledVector(wake, k*h)
+        near.addScaledVector(body, -clamp(near.dot(body), -1.5, .35))
+        const d = near.length(), alarm = smooth(1 - (d - .5*room)/reach)
+        // Where will they pass? A fish dead ahead already has a favourite side.
+        closing.copy(v).add(drift).sub(wake)
+        const q = closing.lengthSq() + .02, sway = .14*side/sqrt(q)
+        pass.copy(near).addScaledVector(closing, clamp(-near.dot(closing)/q, 0, 1.3))
+        pass.x += closing.z*sway
+        pass.z -= closing.x*sway
+        pass.y *= .5
+        const miss = pass.length() || 1
+        // Home is a soft pull that waits for the swimmer to go by.
+        const home = 1.5*(1 - .8*alarm)
+        pull.copy(off).multiplyScalar(-home*home).addScaledVector(drift, -3)
+        pull.addScaledVector(pass, 10*alarm*max(0, 1 - miss/want)/miss)
+        if (d < room) pull.addScaledVector(near.setY(.5*near.y), 30*(1 - d/room)**2/(d || 1))
+        pull.clampLength(0, 16)
+        off.addScaledVector(drift.addScaledVector(pull, h).clampLength(0, 2.6), h)
+        // A fish held up almost to a stop keeps its nose on course.
+        closing.copy(v).multiplyScalar(1 + .12/speed).add(drift)
+        const flat = hypot(closing.x, closing.z)
+        const yaw = atan2(closing.x, closing.z), pitch = clamp(atan2(closing.y, flat), -.5, .5)
+        if (fresh) {
+          f.yaw = yaw
+          f.pitch = pitch
+          break
+        }
+        const settle = 1 - exp(-13*h), slew = 9*h
+        const turn = clamp(atan2(sin(yaw - f.yaw), cos(yaw - f.yaw))*settle, -slew, slew)
+        f.yaw += turn
+        f.pitch += clamp((pitch - f.pitch)*settle, -.5*slew, .5*slew)
+        f.turn += (turn/h - f.turn)*settle
+        f.swum += drift.length()*h
+      }
+      p.add(off)
+      const flat = cos(f.pitch), go = max(.2*speed, closing.copy(v).add(drift).length())/30
+      v.set(go*flat*sin(f.yaw), go*sin(f.pitch), go*flat*cos(f.yaw))
+      return f
+    },
+  }
+}

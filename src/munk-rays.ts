@@ -366,13 +366,14 @@ export function munkPass(w, target: number) {
   }),spans.length)
   school.instanceMatrix.setUsage(T.DynamicDrawUsage)
   school.name=munkName
+  school.userData.body={half:[.36,.12,.5],pace:1.13}
   school.frustumCulled=false
   school.visible=false
   w.scene.add(school)
   // The five fly as one loose sheet, tilted across the V. A lens goes over or
   // under all of them and never threads its way between the wingtips.
   const sheet=new T.Object3D()
-  sheet.userData.girth={half:[2.25,.46,3.4],pace:1.13}
+  sheet.userData={girth:{half:[2.25,.46,3.4],pace:1.13},formation:true}
   school.add(sheet)
   const pose=new T.Object3D()
   const row=() => spans.map(()=>new T.Vector3())

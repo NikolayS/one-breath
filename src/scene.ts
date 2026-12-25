@@ -1146,8 +1146,9 @@ export class DiveScene {
       if (this.bag) liftBag(this.bag, up ? atTurn : 0, d.d)
       this.steve?.(t,depth)
       if (this.bank) this.bank.visible = depth < 8
-      this.school?.(t, depth)
+      // The small fish part around the larger animals, so pose those first.
       if (!priming) this.animalPass?.(t, depth)
+      this.school?.(t, depth)
       this.reefSchool?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
       const s = this.safety
