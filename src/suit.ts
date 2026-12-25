@@ -4,6 +4,7 @@ import { asset } from './media.ts'
 import * as data from './assets/swimmer.ts'
 import { sculptHead, throatLine, type HeadStreams } from './face.ts'
 import { faceFragment, faceVertex } from './complexion.ts'
+import { sealCode } from './mask-fit.ts'
 
 const joints = Object.entries(data.bind)
 const sizes = joints.length
@@ -17,7 +18,8 @@ uniform vec4 torsoQ;
 uniform mat4 tubeFrame;
 uniform vec3 tubeShape;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue;
+uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue,masked;
+uniform vec4 frame;
 attribute vec2 portraitUV;
 attribute vec3 smile;
 varying vec2 faceUV;
@@ -29,6 +31,7 @@ vec3 rotateBy(vec3 p, vec4 q) {
   return p + 2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
 }
 ${faceVertex}
+${sealCode}
 void main(){
   // Hemisphere-correct normalized dual quaternion blend. Avoid the volume loss
   // of a linear matrix blend through the shoulders, wrists and hip flexors.
@@ -60,6 +63,8 @@ void main(){
     if(cheek>0. && local.y>.61 && local.y<.73) {
       vec3 cheekCoord=(vec3(abs(local.x),local.y,local.z)-vec3(.044,.677,.128))/vec3(.026,.032,.044);
       float fill=cheek*exp(-dot(cheekCoord,cheekCoord));
+      // A worn mask holds the skin down along its lower edge.
+      if(frame.w>.022)fill*=1.-masked*(1.-smoothstep(-.004,.016,maskSeal(abs(local.xy))));
       p+=vec3(.008*sign(local.x),-.0007,.006)*fill;
     }
     p+=smile*relief;
@@ -180,7 +185,10 @@ vec3 wetsuit(){
   float footprint=length(fwidth(local));
   float weave=1.-smoothstep(.12,.5,footprint*260.);
   float fibre=sin(2800.*(x+z))*sin(2800.*y);
-  float grain=.052*(hash(floor((local.xy+local.z*vec2(.19,.63))*1140.))-.5);
+  vec2 thread=(local.xy+local.z*vec2(.19,.63))*1140.;
+  // Up close the grain of the cloth is round, not square.
+  bool macro=footprint<.00045;
+  float grain=.052*((macro?noise(thread):hash(floor(thread)))-.5);
   float creases=exp(-abs(y+.432)*61.)+arm*exp(-abs(cuff+.257)*68.);
   creases+=.49*torso*exp(-abs(y-.172)*33.);
   float fold=creases*(.32+1.73*compression)*sin(420.*y+90.*z+42.*x+sin(46.*x)*3.1+compression*1.9);
@@ -189,7 +197,7 @@ vec3 wetsuit(){
   vec3 hairline=mix(vec3(.018,.029,.044),neoprene,.21);
   // The skirt of a worn mask lies over the edge of the hood, so its dark
   // silicone is all that shows through the glass there.
-  float skirt=y>.70&&z>.08?smoothstep(.9,1.,masked)*(1.-smoothstep(.10,.16,lensEdge(x,y))):0.;
+  float lap=frame.w>.022?0.:.13, skirt=y>.70&&z>.08?smoothstep(.9,1.,masked)*(1.-smoothstep(lap-.05,lap,cover(x,y))):0.;
   kit*=1.-skirt;
   vec3 paint=neoprene*baseS;
   paint=mix(paint,paint*.93+vec3(.047,.071,.094),panel*.81);
@@ -293,14 +301,14 @@ vec3 wetsuit(){
   reflection+=vec3(.11,.21,.24)*pow(max(0.,dot(ref,normalize(vec3(.66,.48,-.67)))),14.);
   float occlusion=fabric.x*(1.-seal*.24)*(1.-.65*skirt);
   occlusion+=hand*.16*(1.-occlusion);
-  // Follow the split in the elastic over the ear. The soft shadow
+  // The soft shadow of the elastic follows its split behind the ear, and
   // leaves the hood as soon as the bands begin to lift away.
-  if (masked>.92 && y>.697 && y<.79 && z<.132) {
-    float spread=smoothstep(.0,.175,.148-z);
-    float centre=.734+.012*spread+.004*sin(3.14159*spread);
-    float gap=abs(abs(y+.0018-centre)-(.006+.012*spread));
-    float shade=(1.-smoothstep(.004,.012,gap))*(1.-smoothstep(.092,.132,z));
-    occlusion*=1.-.46*shade*smoothstep(.92,1.,masked);
+  if(masked>.9 && y>.69 && y<.79 && z<.15){
+    bool slim=frame.w<.022;
+    float gap=strapGap(local+vec3(0.,.0016,0.),slim)-(slim?.0032:.0050);
+    float shade=1.-smoothstep(-.0012,.0075,gap);
+    shade=max(shade,(1.-smoothstep(0.,.22,cover(x,y)))*smoothstep(.10,.12,z));
+    occlusion*=1.-.52*shade*smoothstep(.92,1.,masked);
   }
   vec3 radiance=vec3(.51+.14*n.y+.56*max(0.,nl+skin*.19));
   vec3 surf=paint*radiance+reflection*polish;
@@ -434,7 +442,7 @@ vec3 wetsuit(){
       warm*=1.-film*(.044+.073*streak);
       specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak);
     }
-    float weave=.5+(hash(floor(organic*914.))-.5)*mix(1.,skinDetail,skin);
+    float weave=.5+((macro?noise(organic*914.):hash(floor(organic*914.)))-.5)*mix(1.,skinDetail,skin);
     specular*=1.-kit*(.30+.16*weave)-skin*(.24+.26*weave);
     // The thin film of water catches a broken highlight on the knuckles.
     float glint=pow(max(dot(ref,sun),0.),48.);

@@ -87,7 +87,7 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   lamp.name = 'Crown torch'
   // Toe the barrel a fraction of a degree toward the rope. The aperture
   // and the projected cone both inherit this physical adjustment.
-  lamp.rotation.set(Math.PI / 2 + .085, .010, 0, 'YXZ')
+  lamp.rotation.set(Math.PI / 2 + .075, .010, 0, 'YXZ')
   const rubber = sea.mat(0x10171f, .13), metal = sea.mat(0x202a34, .46)
   const ring = sea.mat(0x59646b, .55)
   // A flexible foot follows the curved hood beyond both ends of the
@@ -97,21 +97,28 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   const slope = Math.tan(lamp.rotation.x - Math.PI / 2)
   mesh(foot, torchFoot(false, slope), rubber)
   mesh(foot, torchFoot(true, slope), sea.mat(0x18212a, .34))
-  cyl(lamp, metal, 0, 0, 0, .0095, .074, .0093, 24)
+  cyl(lamp, metal, 0, -.0045, 0, .0095, .065, .0093, 24)
   cyl(lamp, rubber, 0, -.037, 0, .01, .006, .008, 24)
   for (const y of [-.024, .014]) {
-    cyl(lamp, rubber, 0, y, 0, .0106, .007, .0106, 24)
+    cyl(lamp, rubber, 0, y, 0, .0106, .007, .0106, 20)
     for (const offset of [-.0024,.0024])
-      cyl(lamp, sea.mat(0x26323b, .23), 0, y+offset, 0, .01084, .0008, .01084, 24)
+      cyl(lamp, sea.mat(0x26323b, .23), 0, y+offset, 0, .01084, .0008, .01084, 20)
   }
   cyl(lamp, ring, 0, .022, 0, .0099, .002, .0099, 24)
-  cyl(lamp, metal, 0, .032, 0, .011, .017, .0101, 24)
-  // Recess the reflector, emitter and glass inside the black bezel.
-  cyl(lamp, ring, 0, .0406, 0, .0087, .0005, .0087, 24)
-  const glass = sea.mat(0x254258, .23, 0, -1)
-  cyl(lamp, glass, 0, .041, 0, .0076, .0005, .0076, 24)
-  cyl(lamp, sea.mat(0x869396, .49, 0, -1), 0, .0413, 0, .0034, .0003, .0034, 16)
-  mesh(lamp, new T.TorusGeometry(.0096, .00145, 7, 24), rubber, 0, .041, 0).rotation.x = Math.PI / 2
+  // A hollow head with a groove round its waist.
+  const turned = (material: T.Material, profile: [number, number][], tones?: number[]) => {
+    const lathe = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 24)
+    if (tones) lathe.setAttribute('tone', new T.Float32BufferAttribute(
+      Array.from({ length: lathe.attributes.position.count }, (_, i) => tones[i % profile.length]), 1))
+    return mesh(lamp, lathe, material)
+  }
+  turned(metal, [[.0100, .0235], [.0102, .0262], [.0097, .0268], [.0097, .0276], [.0105, .0282], [.0110, .0405]],
+    [.9, 1, .5, .5, 1, 1])
+  mesh(lamp, new T.TorusGeometry(.0096, .00145, 6, 22), rubber, 0, .041, 0).rotation.x = Math.PI / 2
+  // The mirrored cone lies behind the bezel, with the emitter at its foot.
+  turned(sea.mat(0xb4c2c6, .9, 0, -1), [[.0017, .0338], [.0034, .0344], [.0056, .0369], [.0076, .0405], [.0086, .0412]],
+    [.34, .88, .50, .92, .16])
+  cyl(lamp, sea.mat(0xc8b064, .3, 0, -1), 0, .0338, 0, .0018, .0004, .0018, 8)
   batch(lamp, sea)
   const lens = group(lamp, 0, .0415, 0)
   lens.name = 'Torch aperture'

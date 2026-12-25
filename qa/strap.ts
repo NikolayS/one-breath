@@ -27,7 +27,7 @@ const movie = timeline(demo(code, site.id, target, perks, 'AIDA'))
 // The CPU scene retains the unbatched tubes. Sample their centerlines,
 // including the ends on the frame and the seam behind the head.
 const samples = [], keepers = []
-const thickness = perks.optic ? .00130 : .00175
+const thickness = perks.optic ? .00110 : .00125
 facegear.traverse(object => {
   const { geometry, userData } = object
   if (userData.keeper) keepers.push(object)
@@ -98,14 +98,14 @@ function checkVertices() {
     assert(actual.distanceTo(expected) < 0.000002, 'Strap deformation did not reach the mesh')
     for (let j=vertex; j<vertex+radialSegments; j++) {
       const outward=V().fromBufferAttribute(position,j).sub(actual)
-      // A flat band has an elliptical section. Its normal is the
-      // gradient of the ellipse, even as the band twists off the hood.
+      // A flat tape has the section of a superellipse of order 5.5. Its
+      // normal is the gradient there, even as the band twists off the hood.
       const a = (j-vertex)*2*Math.PI/radialSegments
-      const x = -Math.cos(a), y = Math.sin(a)
+      const x = Math.abs(Math.cos(a))**(1/2.75), y = Math.abs(Math.sin(a))**(1/2.75)
       const n = V().fromBufferAttribute(normal,j)
       assert(Math.abs(outward.length()-Math.hypot(thickness*x,radius*y))<2e-6, 'Rubber section pinched')
       assert(Math.abs(n.length()-1)<1e-5, 'Normal lost its unit length')
-      assert(Math.abs(outward.dot(n)-1/Math.hypot(x/thickness,y/radius))<2e-6, 'Elastic normal detached')
+      assert(Math.abs(outward.dot(n)-1/Math.hypot(x**4.5/thickness,y**4.5/radius))<2e-6, 'Elastic normal detached')
     }
   }
   // Each slack loop should round off smoothly behind the head, with

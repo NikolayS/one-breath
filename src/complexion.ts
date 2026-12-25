@@ -2,6 +2,7 @@
 // fragments that belong to skin, eyes, lashes and teeth, so a face still
 // draws with the body in a single call. Lengths are metres in bind space.
 import { EYE, globe } from './face.ts'
+import { bandCode, sealCode } from './mask-fit.ts'
 
 const f = (n: number) => n.toFixed(6)
 const eyeball = `vec3(${f(globe.x)},${f(globe.y)},${f(globe.z)})`
@@ -82,6 +83,23 @@ void shadeFace(vec3 world){
   feature.zw=vec2(light.z,trait.w);
 }`
 
+// Wet skin, cloth and rubber all carry the same water.
+export const beadCode = `// Beads of water. Sizes vary widely, most are tiny, and they gather where
+// the film has drained unevenly. Returns the slope, coverage and the soft
+// shadow that seats a bead on the skin.
+vec4 beads(vec2 p,float size,float amount,float pixel){
+  vec2 grid=mat2(.857,.515,-.515,.857)*p/size, seed=floor(grid);
+  float pick=hash(seed+3.7), spread=hash(seed+9.1);
+  float r=mix(.09,.40,spread*spread)*step(pick,amount);
+  if(r<.05)return vec4(0.);
+  vec2 d=fract(grid)-.5-(vec2(hash(seed+1.3),hash(seed+6.1))-.5)*(.92-2.*r);
+  d=d*mat2(.857,.515,-.515,.857)/r;
+  d*=vec2(1.+.25*pick/amount,1.-.18*spread);
+  float q=length(d), aa=clamp(1.4*pixel/(size*r),.08,.9);
+  float seen=1.-smoothstep(.35,.8,pixel/(size*r));
+  return vec4(d,seen*(1.-smoothstep(1.-aa,1.,q)),seen*(1.-smoothstep(.7,1.75,length(d-vec2(.28,-.42)))));
+}`
+
 export const faceFragment = `
 varying vec4 feature;
 uniform vec4 frame;
@@ -116,26 +134,17 @@ float shine(float nh,float rough){
 }
 float fresnel(float c,float base){float k=1.-c,s=k*k;return base+(1.-base)*s*s*k;}
 
-// Beads of water. Sizes vary widely, most are tiny, and they gather where
-// the film has drained unevenly. Returns the slope, coverage and the soft
-// shadow that seats a bead on the skin.
-vec4 beads(vec2 p,float size,float amount,float pixel){
-  vec2 grid=mat2(.857,.515,-.515,.857)*p/size, seed=floor(grid);
-  float pick=hash(seed+3.7), spread=hash(seed+9.1);
-  float r=mix(.09,.40,spread*spread)*step(pick,amount);
-  if(r<.05)return vec4(0.);
-  vec2 d=fract(grid)-.5-(vec2(hash(seed+1.3),hash(seed+6.1))-.5)*(.92-2.*r);
-  d=d*mat2(.857,.515,-.515,.857)/r;
-  d*=vec2(1.+.25*pick/amount,1.-.18*spread);
-  float q=length(d), aa=clamp(1.4*pixel/(size*r),.08,.9);
-  float seen=1.-smoothstep(.35,.8,pixel/(size*r));
-  return vec4(d,seen*(1.-smoothstep(1.-aa,1.,q)),seen*(1.-smoothstep(.7,1.75,length(d-vec2(.28,-.42)))));
-}
+${beadCode}
 
 // Distance from the outline of the glass, relative to its size.
 float lensEdge(float x,float y){
   vec2 rim=abs((vec2(x,y)-frame.xy)/frame.zw);
   return pow(pow(rim.x,2.6)+pow(rim.y,2.6),1./2.6)-1.;
+}
+${sealCode}${bandCode}
+// Distance outside whatever is worn over the eyes, in units of about 3 cm.
+float cover(float x,float y){
+  return frame.w>.022?maskSeal(vec2(x,y))*33.:lensEdge(x,y);
 }
 
 vec4 complexion(){
@@ -160,9 +169,7 @@ vec4 complexion(){
   sea+=isPool*(1.-dry)*filtered*vec3(.24,.27,.27)*(.7+.6*ripple);
   // A glass and its skirt keep direct light off the eyes and the brow.
   vec2 rim=(vec2(x,y)-frame.xy)/frame.zw;
-  float ring=lensEdge(x,y);
-  float bridge=length((vec2(x,y)-vec2(0.,.705))/vec2(.021,.027))-1.;
-  if(frame.w>.022)ring=min(ring,bridge*.8);
+  float ring=cover(x,y);
   float within=masked*(1.-smoothstep(-.06,.02,ring));
   float contact=masked*exp(-max(ring,0.)*7.)*(1.-within);
   float frameShade=masked*(1.-within)*(1.-smoothstep(0.,.75,ring))*smoothstep(.35,-.55,rim.y);

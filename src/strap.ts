@@ -1,33 +1,47 @@
 import { smooth } from './engine.ts'
 import { V } from './ocean.ts'
-import { Quaternion, type Vector3 } from 'three'
+import { Float32BufferAttribute, Quaternion, type Vector3 } from 'three'
 
 // TubeGeometry duplicates the final vertex on each ring for the UV seam.
 // The same layout survives the hardware batch used by the WebGL scene.
 export const bandSegments = 50, bandSides = 8
 
-// Broad silicone tape with a thin rolled edge. Keep the wide axis
-// upright around the hood, including the bend at the nape. Deformation
-// transports this entire section so a slack strap keeps its thickness.
+// Section of the silicone tape at an angle from its inner face: a
+// superellipse, flat on both sides with a small radius along each edge.
+// The point in metres, then the direction of the surface there.
+const squareness = 5.5
+export function tapeEdge(angle: number, thick: number, half: number) {
+  const round = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / squareness)
+  const slope = (v: number, size: number) => Math.sign(v) * Math.abs(v) ** (squareness - 1) / size
+  const x = -round(Math.cos(angle)), y = round(Math.sin(angle))
+  const u = slope(x, thick), v = slope(y, half), l = Math.hypot(u, v)
+  return { x: x * thick, y: y * half, u: u / l, v: v / l }
+}
+// Keep the wide axis upright around the hood, including the bend at the
+// nape. Deformation transports this entire section so a slack strap keeps
+// its thickness.
 export function tapeSection(mesh, halfThickness: number) {
   const { attributes, parameters } = mesh.geometry
   const { path, radius } = parameters
   const across = V(), up = V(), offset = V(), normal = V()
+  const place = new Float32Array(attributes.position.count)
   for (let i=0; i<=bandSegments; i++) {
     const p = path.getPointAt(i/bandSegments)
     const tangent = path.getTangentAt(i/bandSegments)
     across.set(tangent.z, 0, -tangent.x).normalize()
     up.crossVectors(tangent, across)
     for (let j=0; j<=bandSides; j++) {
-      const a = j*2*Math.PI/bandSides
-      const x = -Math.cos(a), y = Math.sin(a)
-      offset.copy(p).addScaledVector(across,x*halfThickness).addScaledVector(up,y*radius)
-      normal.copy(across).multiplyScalar(x/halfThickness).addScaledVector(up,y/radius).normalize()
+      const { x, y, u, v } = tapeEdge(j*2*Math.PI/bandSides, halfThickness, radius)
+      offset.copy(p).addScaledVector(across,x).addScaledVector(up,y)
+      normal.copy(across).multiplyScalar(u).addScaledVector(up,v)
       const k = i*(bandSides+1)+j
       attributes.position.setXYZ(k,offset.x,offset.y,offset.z)
       attributes.normal.setXYZ(k,normal.x,normal.y,normal.z)
+      // Tells the shader where the moulded grooves run.
+      place[k] = .4*y/radius
     }
   }
+  mesh.geometry.setAttribute('across', new Float32BufferAttribute(place, 1))
   mesh.userData.elastic = true
 }
 
