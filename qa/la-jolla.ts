@@ -10,7 +10,9 @@ import { habitat, shoreDepth } from '../src/habitat.ts'
 import { coastalDepth, lineStation, shoresAngle, shoresView } from '../src/bathymetry.ts'
 import { elevation } from '../src/assets/san-diego-dem.ts'
 import { pacificSwell, shoreViews } from '../src/horizon.ts'
-import { coastalView, coveBearing, coveSpan } from '../src/pacific.ts'
+import { coastalView, coastLimit, coveBearing, coveSpan, shoreTravel } from '../src/pacific.ts'
+import { coastMatte, coastPlates, matteStep } from '../src/coast-depth.ts'
+import { SurfaceSwim, coastSites } from '../src/drift.ts'
 import { plankton, releaseTree } from '../src/scene.ts'
 import { ShelfLight } from '../src/shelf-light.ts'
 import { fitLanyard } from '../src/hardware.ts'
@@ -652,7 +654,10 @@ function checkView(id) {
       coastalView(offsets, id, V(radius * Math.sin(a), 0.4, radius * Math.cos(a)))
       const near = Math.hypot(offsets.x, offsets.y)
       const far = Math.hypot(offsets.z, offsets.w)
-      assert(far <= near && near <= 0.2)
+      // Spectators stay well inside the cylinder however far they pull back.
+      // The training float itself keeps its original, almost exact scale.
+      assert(far <= near && near < coastLimit)
+      if (radius <= 1.7) assert(near < .012, 'The coast slides beside the float')
       if (radius === 15) {
         assert(near > 0.035, 'No visible shoreline movement')
         if (id === 31) assert.equal(near, far, 'Pier separated from the cliffs')
@@ -677,10 +682,12 @@ function checkView(id) {
           assert(Math.abs(wrap(Math.atan2(hitX, -hitZ) - north - angle)) < 1e-10)
           if (last != null) {
             const delta = wrap(angle - last)
-            assert(delta > 0.79 * step && delta < 1.21 * step, 'Coast folded during pan')
+            // Exact slope of the mapping at this offset, and never a fold.
+            const offset = Math.hypot(x, z)
+            assert(delta > (1 - offset) * .98 * step && delta < (1 + offset) * 1.02 * step, 'Coast folded during pan')
           }
           last = angle
-          assert(range >= 0.7999 && range <= 1.2001)
+          assert(range >= 1 - coastLimit && range <= 1 + coastLimit)
           // A fixed point on the shoreline must sample the same source
           // latitude from every viewing position, including sea level.
           for (const height of [-0.1, 0, 0.167]) {
@@ -688,14 +695,62 @@ function checkView(id) {
             const source = Math.atan2(Math.sin(latitude) * range, Math.cos(latitude))
             assert(Math.abs(source - Math.atan(height)) < 1e-10)
           }
-          // The shader skips parallax outside the support of the atlas.
-          // Even the largest camera offset must miss the texture there.
-          if (Math.abs(lon) > 2.46) assert(Math.abs(wrap(angle)) > 2.05)
-          assert(Math.atan2(Math.sin(0.42) * range, Math.cos(0.42)) > 0.31)
         }
       }
     }
   }
+}
+// Swimming in has to bring the shore closer all the way, without a lurch.
+function checkApproach(id) {
+  const offsets = new T.Vector4(), swim = new SurfaceSwim(new Dive({ code: 'CWTB', site: sites[id], target: 10 }))
+  let last = 0, reach = 0
+  for (let m = 0; m <= 32; m += .25) {
+    coastalView(offsets, id, V(0, .4, -m), shoresView(10).shore)
+    const near = -offsets.y
+    assert(near >= last && near - last < .012, 'Shore lurches at ' + m + ' m')
+    if (m <= 5) assert.equal(shoreTravel(id, m), m)
+    last = near
+  }
+  assert(last > .42, sites[id].name + ' never draws near')
+  for (let i = 0; i < 360; i++) {
+    const a = i * Math.PI / 180, x = Math.sin(a), z = Math.cos(a)
+    const edge = swim.edge(x, z)
+    // Open water keeps the original circle. The kayak never comes inside 35 m.
+    assert(edge >= 15 && edge <= 32)
+    if (z > -.4) assert.equal(edge, 15)
+    reach = Math.max(reach, edge)
+  }
+  assert.equal(reach, 32)
+}
+// Three nested distances. Hidden pixels must land on open scenery.
+function checkMatte(id) {
+  const { image } = coastMatte(id), { width: w, height: h } = image, data = image.data as Uint8Array
+  assert.equal(w, Math.ceil(coastPlates[id].width / matteStep))
+  assert(data.length < 720_000, 'coast matte memory')
+  const seen = [0, 0, 0]
+  let moved = 0
+  for (let i = 0; i < data.length; i += 4) {
+    assert(data[i] <= data[i + 1] && data[i + 1] <= data[i + 2], 'Nearer scenery missing from a farther mask')
+    for (let k = 0; k < 3; k++) if (data[i + k] > 200) seen[k]++
+    const shift = data[i + 3] - 128
+    if (!shift) continue
+    moved++
+    const x = i / 4 % w + shift, row = Math.floor(i / 4 / w)
+    assert(x >= 0 && x < w, 'Filled from outside the picture')
+    assert.equal(data[4 * (row * w + x) + 3], 128, 'Palm filled from another palm')
+  }
+  assert(seen[0] > 2000 && seen[1] > seen[0] && seen[2] > seen[1])
+  assert.equal(moved > 0, id === 31)
+}
+// The ray-traced deck joins the same two survey points as the painted bluff.
+for (let target = 10; target <= 65; target += 5) {
+  const { line: [x0, z0, x1, z1], end, base } = shoresView(target)
+  assert(Math.abs(Math.hypot(x1 - x0, z1 - z0) - 1084 * .3048) < 1e-6)
+  assert(Math.abs(Math.atan2(x0, -z0) - end) < 1e-9 && Math.abs(Math.atan2(x1, -z1) - base) < 1e-9)
+}
+for (const id of coastSites) {
+  checkApproach(id)
+  checkMatte(id)
 }
 // Protect the approach to the Cove from regressions to the generic cliffs.
 // The tower spans columns 956–1044. Keep it and the beach stairs in the

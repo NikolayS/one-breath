@@ -6,6 +6,7 @@ import { coastalView, coveBearing, coveHorizon, pacificSky, pacificWaves } from 
 import { V, valueNoise, common, surfaceLight } from './ocean.ts'
 import { bankRadius, forestSites, wakeCount } from './drift.ts'
 import { shoresView } from './bathymetry.ts'
+import { coastMatte, coastPlates } from './coast-depth.ts'
 import { ShelfLight } from './shelf-light.ts'
 import { dahabShore } from './reef-light.ts'
 import { islandBearing } from './littoral.ts'
@@ -445,63 +446,22 @@ vec3 nightCoast(vec3 ray){
      glow+=windows(town,19.,.44,1.32);
  }
  #endif
- if(pacific>.5 && lat<.18){
-   vec4 sight=shoreAngles(ray,lon,lat);
-   lon=sight.z;
-   lat=sight.w;
-   bool cove=!atShores()&&nearShore.x<.6,casa=nearShore.x>2.;
-   vec3 layoutData=pacificLayout(cove,casa);
-   float u=(lon-layoutData.x+villageStart())/layoutData.y;
-   float pier=northShore(lon,layoutData,cove);
-   float crest=(cove?.058:.062)*smoothstep(.055,.29,u)*(1.-smoothstep(.62,.88,u));
-   float clearing=cove?smoothstep(.54,.61,abs(sight.x)):casa?smoothstep(.16,.29,abs(sight.x)):1.;
-   float town=smoothstep(.04,.23,u)*(1.-smoothstep(.74,.96,u));
-   glow+=vec3(.091,.067,.059)*town*exp(-abs(lat-.03)*22.)*clearing;
-   if(u>.08 && u<.87 && lat>.011 && lat<crest)
-      glow+=windows(vec2(lon,lat),.017,.54,1.)*clearing;
-   if(atShores()){
-     vec2 p=beachPixel(sight.xy);
-     if(p.x>40.&&p.x<2132.&&p.y>40.&&p.y<565.){
-       glow*=1.-smoothstep(35.,158.,min(p.x,2172.-p.x));
-       if(p.x>1550.&&p.y>416.&&p.y<513.)glow+=windows(p,32.,.58,1.6);
-       if(p.x>1038.&&p.x<1133.&&p.y>433.&&p.y<455.)glow+=vec3(.14,.094,.038);
-     }
-   }
-   if(cove){
-     // Facades and the glass booth stay with the foreground headland.
-     vec2 p=vec2(.5+sight.x/coveSpan,sight.y/coveSpan)*2172.;
-     if((p.x>640.&&p.x<848.&&p.y>114.&&p.y<172.)||
-        (p.x>1047.&&p.x<1151.&&p.y>111.&&p.y<154.))
-       glow+=windows(p,15.,.55,1.32);
-     if(p.x>980.&&p.x<1035.&&p.y>80.&&p.y<90.)
-       glow+=vec3(.12,.075,.035);
-     lat*=1.87;
-   }
-   if(pier>.14&&pier<.97&&lat<.055){
-     float street=.019+.016*smoothstep(.38,.64,pier);
-     float city=smoothstep(.4,.58,pier)*(1.-smoothstep(.76,.93,pier));
-     glow+=windows(vec2(lon,lat-street+.008),.016,.72,1.2)*city*(1.-smoothstep(.007,.021,abs(lat-street)));
-     float y=.019+.006*(pier-.15);
-     if(pier<.46 && abs(lat-y)<.007){
-       vec2 dx=vec2((fract((pier-.14)*22.)-.5)*.042,lat-y);
-       glow+=vec3(.84,.777,.542)*(.67*exp(-dot(dx,dx)*625000.)+.132*exp(-dot(dx,dx)*94000.));
-     }
-   }
- }else if(sinai>.5 && abs(lon)<1.33 && lat>.003 && lat<.095){
+ if(sinai>.5 && abs(lon)<1.33 && lat>.003 && lat<.095){
    float street=.028+.006*sin(lon*28.);
    float h=nearShore.x<.1?.038:nearShore.x<2.?.024:.059;
    float district=1.-smoothstep(.9,1.31,abs(lon));
    glow+=vec3(.121,.071,.042)*district*exp(-abs(lat-street)*27.);
    glow+=windows(vec2(lon,lat),.023,.64,.86)*district*(1.-smoothstep(h*.52,h,abs(lat-street)));
  }
- if(ray.y>.32 && forecast.x<.6){
+ float clear=pacific>.5?.17:.32;
+ if(ray.y>clear && forecast.x<.6){
    vec2 g=ray.xz/(ray.y+.21)*49.;
    vec2 star=floor(g);
    float brightness=hash(star+3.56);
    if(brightness>.943){
      vec2 delta=fract(g)-.18-.64*vec2(hash(star+7.),hash(star+12.));
      glow+=vec3(.69,.83,.98)*exp(-dot(delta,delta)*219.)*smoothstep(.943,1.,brightness)
-       *smoothstep(.32,.54,ray.y)*smoothstep(.68,.95,dusk)*(1.-forecast.x);
+       *smoothstep(clear,clear+.22,ray.y)*smoothstep(.68,.95,dusk)*(1.-forecast.x);
    }
  }
  return glow*smoothstep(.38,.84,dusk);
@@ -1064,6 +1024,15 @@ void main(){
  c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-.4*course);
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
  if(dist>17.)c=mix(c,panorama(forestRay(eye,ray)),smoothstep(17.,82.,dist));
+ if(pacific>.5&&dist>6.){
+   // Toward the shore the backs of the swells vanish and the faces tip
+   // up to the bluff, its lamps and the low sky. Long upright streaks.
+   float band=textureLod(windField,vec2(1.4323945*atan(ray.x,-ray.z),.31*log2(dist)-.03*t),1.).b-.5;
+   vec3 up=waterSky(vec3(ray.x,.055+.09*band,ray.z),1.);
+   float bright=dot(up,vec3(.30,.58,.12));
+   float amount=smoothstep(6.,34.,dist)*(1.-smoothstep(48.,95.,dist))*(.17+.20*smoothstep(0.,.5,dusk)+.22*nightfall())*(1.-.5*forecast.x);
+   c=mix(c,up*vec3(.86,.94,.95)*(1.+.8*nightfall()),amount*(.72+.9*band+.35*bright));
+ }
  gl_FragColor=vec4(mix(c,boundary,lip),1.);
 }`
 
@@ -1158,6 +1127,8 @@ export class Horizon {
       this.canopy.generateMipmaps = true
       this.canopy.minFilter = T.LinearMipmapLinearFilter
     }
+    // Outdoor sites leave the canopy slot free. Here it holds the depths.
+    if (coastPlates[id]) this.canopy = coastMatte(id)
     this.windField = pacificWaves()
     const u = world.sea.u
     const site = world.dive.site
@@ -1182,6 +1153,7 @@ export class Horizon {
       pacific: { value: back.path === 'assets/la-jolla-coast.webp' ? 1 : 0 },
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },
+      pierAt: { value: pier ? new T.Vector4(...pier.line) : new T.Vector4(0,0,0,0) },
       north: { value: world.swimmer && !avalon ? -Math.PI / 2 : { 1: dahabShore, 30: coveBearing, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
@@ -1197,7 +1169,7 @@ export class Horizon {
     // unrelated coasts from every copy of the sky, including the reef
     // and the mask. Light, weather and texture readiness stay live.
     const coast = {
-      SITE_OPEN_SKY: !this.canopy,
+      SITE_OPEN_SKY: !forestSites.includes(id),
       SITE_BAHAMAS: id === 0,
       SITE_AVALON: id === 39,
       SITE_AMED: id === 28,

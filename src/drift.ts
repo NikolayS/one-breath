@@ -8,6 +8,10 @@ const wrap = (x) => atan2(sin(x), cos(x))
 // Open jungle basins have a fixed waterline shared by navigation and scenery.
 export const forestSites = [2, 35, 36, 37]
 export const bankRadius = (id) => id === 2 ? 15 : 9.45
+// Off San Diego the swim opens towards the beach. Sideways and out to sea it
+// keeps the original circle. Everything stays inside the kayak's course.
+export const coastSites = [30, 31, 70]
+const shoreward = 32
 export const logAt = { x: 1.19, z: bankRadius(2) - 1.65 }
 // Three pairs of small wakes left by the outward sweep and the recovery.
 // Keep the release positions in metres so they persist through a turn or stop.
@@ -43,6 +47,7 @@ export class SurfaceSwim {
   declare z: number
   declare radius: number
   declare limit: number
+  declare coast: boolean
   declare age: number
   declare heading: number
   declare gaze: number
@@ -85,6 +90,7 @@ export class SurfaceSwim {
     this.homeZ = this.z = this.pool ? -23.1 : -1.01 + (cover?.shiftZ ?? 0)
     this.radius = bankRadius(d.site.id)
     this.limit = this.forest ? this.radius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
+    this.coast = coastSites.includes(d.site.id)
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
     this.thrust = this.trim = this.trimRate = this.lean = this.glance = 0
     this.metres = this.pace = 0
@@ -134,9 +140,14 @@ export class SurfaceSwim {
   get atLaneLine() {
     return this.pool && this.x * sin(this.heading) > 0.59 && Math.abs(this.x) > 0.62
   }
+  // The outer edge of the swim area on this bearing. Land lies along -Z.
+  edge(x, z) {
+    if (!this.coast) return this.limit
+    return mix(this.limit, shoreward, smooth((-z / Math.max(.01, hypot(x, z)) - .4) / .5))
+  }
   get atWall() {
     if (this.pool) return Math.abs(this.z) > 22.9 && this.z * cos(this.heading) > 0
-    return !this.forest && this.limit - hypot(this.x, this.z) < 0.26
+    return !this.forest && this.edge(this.x, this.z) - hypot(this.x, this.z) < 0.26
   }
   // At open sites there is no visible wall at the edge of the scenery.
   // Ease onto a tangent before reaching it. A deliberate turn always wins.
@@ -159,7 +170,7 @@ export class SurfaceSwim {
         yaw += clamp(amount * 3.1, -1.54, 1.54) * dt
       } else this.lane = 0
     } else if (this.cruise || !this.forest) {
-      let gap = this.limit - hypot(this.x, this.z)
+      let gap = this.edge(this.x, this.z) - hypot(this.x, this.z)
       let outward = atan2(this.x, this.z)
       if (this.angelita) {
         const toLog = trunk(this.x, this.z) - 1.16
@@ -268,7 +279,8 @@ export class SurfaceSwim {
     f.pivot = wrap(direction - this.heading)
     f.wait = f.length > 0.25 ? Math.abs(f.pivot) * 0.25 : 0
     f.orbit = wrap(direction - f.gaze) * smooth((f.length - 0.9) / 1.3)
-    this.duration = f.wait + 1.34 + f.length / 1.5
+    // A long way back from the shoreline picks up to a brisk finning pace.
+    this.duration = f.wait + 1.34 + f.length / (1.5 + .8 * smooth((f.length - 15) / 13))
     this.elapsed = this.turn = 0
   }
   step(dt, swim, yaw) {
@@ -380,7 +392,7 @@ export class SurfaceSwim {
           const r = Math.max(0.01, hypot(px, pz))
           ease(this.limit - r, px / r, pz / r)
         }
-        const ratio = Math.min(1, this.limit / Math.max(0.01, hypot(this.x, this.z)))
+        const ratio = Math.min(1, this.edge(this.x, this.z) / Math.max(0.01, hypot(this.x, this.z)))
         this.x *= ratio
         this.z *= ratio
       }
@@ -595,13 +607,15 @@ export function driftCamera(world, prone = 0) {
   const lead = mix(0.83 + 0.38 * close, 0.49, tight) + .21 * shoulder - .84 * prone
   const frameLog = close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.43 * widen + .18 * oblique
   const side = (.26 * (1 - .86 * prone) + frameLog) * (1 - tight) - (d.pool ? 0 : .308 * travel)
+  // Raise the gaze as the shore draws near, so the bluff and the palms fit.
+  const ahead = s.coast ? .29 * smooth((-s.z - 7) / 17) * smooth((-dz - .25) / .5) * (1 - prone) : 0
   cam.lookAt(
     aim.lerp(
       home
         .clone()
         .set(
           anchor.x + dx * lead + dz * side,
-          0.079 + 0.012 * close - pitch * (0.47 - 0.33 * tight),
+          0.079 + ahead + 0.012 * close - pitch * (0.47 - 0.33 * tight),
           anchor.z + dz * lead - dx * side,
         ),
       k,
