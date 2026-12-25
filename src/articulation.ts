@@ -156,7 +156,8 @@ function lowerBody(body, p) {
       carry * (.52 + .98 * trailing) : 0
     let hip =
       // Keep the blade loaded below the surface as the ribs rise.
-      driftAngle - .046 * p.lengthen - .078 * p.haul + (.112 + .03 * s * p.tone) * p.follow - .037 * (frog?.trail || 0) + (shod ? .05 * p.trim * p.flow : 0) +
+      driftAngle - .046 * p.lengthen - .078 * p.haul + (.112 + .03 * s * p.tone) * p.follow - (.105 - .068 * p.freefall) * (frog?.trail || 0) + .05 * p.ebb * (1 + .35 * s) +
+      p.coasting * (.01 + .085 * p.ebb) * sin(.94 * time - 1.1 + .22 * s) + (shod ? .05 * p.trim * p.flow : 0) +
       trail * (.032 + power * (.068 * sin(follow - 1.38) - .027 * s * sin(phi))) +
       fin * travel * (1 + load * (mono ? 0.085 : 0.053)) - .5 * extend +
       recovery * (0.59 + 0.26 * p.drift) + (frog ? frog.lift - .043 * frog.drive : 0) +
@@ -173,7 +174,8 @@ function lowerBody(body, p) {
         power * (.08 * sin(follow - 2.42) + .021 * cos(phi + .45) * s)) +
       fin * (mono ? 0.274 + 0.253 * sin(ph + 0.5) +
         p.surge * (.037 * sin(ph + .11) - .042 * cos(2 * ph + .89)) : .17 + .157 * sin(ph + .43) + .026 * sin(2 * ph - 1.1)) +
-      1.53 * recovery + (frog ? frog.heel : 0) - extend +
+      1.53 * recovery + (frog ? frog.heel : 0) - extend + .15 * p.ebb * (1 + .3 * s) +
+      p.coasting * (.01 + .065 * p.ebb) * (1 + sin(.94 * time - 1.9 + .3 * s)) +
       0.71 * floating * (1 - 0.74 * p.rest) +
       0.124 * tread * sin(paddle + 0.94) +
       hang * (.194 + .06 * sin(time * .93)) +
@@ -425,13 +427,13 @@ function upperBody(body, p) {
   const finish = sweep && sweep * pulse(f, .155, .288, .308, .48)
   const drive = sweep && sweep * pulse(f, .052, .191, .206, .398)
   const arch = .082 * draw - .046 * p.lengthen + .098 * p.haul - .05 * p.follow + (p.frog ? (.108 + .063 * p.frog.span) * p.frog.pull -
-    .13 * p.frog.lift + .052 * p.frog.release :
+    .13 * p.frog.lift + .074 * p.frog.release :
     bare ? 0.084 * sin(TAU * f) * power : 0) + (p.duck ? 0.59 : 0.47) * entry +
     0.24 * turn + .16 * p.gather + .285 * (p.reverse?.curl || 0) + .255 * (p.lane?.fold || 0)
   // These are absolute bone orientations, not additive local rotations.
   // A travelling curvature leads the pelvis by progressively larger angles.
   const pitch = (lag, gain, amplitude = gain) => arch - wave * amplitude * sin(p.trunkPhase + lag) - 0.043 * pose +
-    press * (.183 - .461 * gain) + finish * (gain * .33 - .172) + drive * (.057 + gain * .13)
+    p.coasting * .02 * sin(.94 * time + .5) * (1 - 2 * gain) + press * (.183 - .461 * gain) + finish * (gain * .33 - .172) + drive * (.057 + gain * .13)
   // Let the rib cage follow a glance toward the safety diver. The
   // shoulder stays mobile while the far hand supports the torso.
   const support = p.gripFrame ? smooth((pose - 0.68) / 0.32) * (1 - p.drift) * (1 - p.rest) * (1 - p.snorkel) : 0
@@ -449,14 +451,14 @@ function upperBody(body, p) {
   const yaw =
     rock + rockBack + escortRoll + .043 * (press - finish) + 0.016 * sin(time * 0.67) + orient - .18 * p.gather + 0.094 * p.drift * power * sin(phi - 0.76) -
     .145 * p.bank + (p.lane?.shoulderTurn || 0) - p.coil
-  const curl = p.frog ? .17 * p.frog.lift - .063 * p.frog.trail - .074 * p.frog.span * p.frog.pull : 0
+  const curl = p.frog ? .17 * p.frog.lift - .085 * p.frog.trail - .074 * p.frog.span * p.frog.pull : 0
   const skim = p.trim * p.flow * (1 - p.snorkel)
   // Carry the lift past the waist after the shoulders have started
   // their return. Keep the snorkel and stationary tread independent.
   const trail = skim * cos(phi - .83)
   Hips.q.copy(xyz(
     .094 * trail - p.pelvis * (.267 * sin(p.trunkPhase + .22) + .04 * p.surge) +
-      entry * .18 - .19 * p.gather + curl - .063 * draw - .10 * p.haul + .094 * p.follow - .036 * p.settle -
+      entry * .18 - .19 * p.gather + curl + p.coasting * (.01 + .035 * p.ebb) * sin(.94 * time - .3) - .063 * draw - .10 * p.haul + .094 * p.follow - .036 * p.settle -
       .074 * beat * cos(2 * phi - 1.26),
     pull ? p.hipRoll : -.05 * (flutter - beat) * sin(phi - .08) + swivel - .031 * (press - finish),
     .046 * beat * sin(phi - .3) + .21 * p.stretch,
@@ -589,6 +591,9 @@ function stroke(arm, p) {
   const high = V(s * 0.021, 1.14, 0.103 + s * stack)
   // Let the streamline follow the sideways glance. This keeps the
   // forearms either side of the hood when the bifin diver sights the line.
+  // Speed holds a no-fins swimmer long. Squeeze the elbows in behind the
+  // reach, then let them soften as the glide dies away.
+  if (p.frog) high.y += .036 * (1 - p.learning) - .062 * p.ebb
   if (style === 'bi') high.x -= .058 * p.lineSight + .012 * p.checkTag
   const hand = resting.clone()
   let stretch = pool || mono || style === 'bi' || s < 0 ? 1 : 0,
@@ -663,32 +668,32 @@ function stroke(arm, p) {
     if (p.frog) {
       // Catch wide, then bend the elbows and sweep the forearms
       // underneath the ribs. The hands finish close to the outer hip.
-      const press = pulse(f, .083, .215, .235, .357)
-      const span = p.frog.span
-      path.x -= s * ((.064 - (span < 0 ? .045 : .078) * span) * sin(pullAngle) + .204 * press)
-      path.y -= .047 * Math.max(0, span) * press
-      path.z += .112 * press - .022 * flex(f, .26, .33)
+      const { span, insweep, novice } = p.frog
+      path.x -= s * ((.064 - (span < 0 ? .045 : .078) * span + .05 * novice) * sin(pullAngle) + .21 * insweep)
+      path.y -= (.02 + .035 * Math.max(0, span)) * insweep - .085 * novice * p.frog.arc
+      path.z += .1 * insweep - .022 * flex(f, .27, .34)
     }
     path.lerp(high, Math.max(1 - (p.frog ? flex(f, .017, .086) : flex(f, 0.034, 0.106)), recover))
-    path.z += 0.23 * arc
+    // Slide the hands up the midline, close to the ribs and the chin.
+    path.z += (p.frog ? .2 + .04 * p.frog.novice : .23) * arc
     // Keep a palm-width lane between the recovering hands. Closing
     // early crosses both wrists while the elbows are still flared.
-    path.x += s * (p.frog ? .087 : -.064) * arc
+    path.x += s * (p.frog ? .03 + .055 * p.frog.novice : -.064) * arc
     // Stack one hand over the other before the thumbs cross. Let the
     // palms settle together when both elbows have finished extending.
     if (p.frog) {
-      path.x += s * .034 * p.frog.slide
+      path.x += s * .02 * p.frog.slide
       // Separate the stacked hands in depth before turning the palms
       // out. Leave a small gap in streamline, even at full extension.
       const gap = .022 * pulse(f, .522, .584, .645, .723) -
-        .004 * p.frog.streamline + .011 * pulse(f, .006, .033, .053, .102)
+        .004 * p.frog.streamline + .02 * pulse(f, .006, .033, .06, .115)
       path.z += s * gap - .034 * p.frog.foldElbows
     }
     // Recover around the slack loop hanging from the waist harness.
     if (p.frog) {
       const clear = pulse(f, .24, .355, .54, .735) * p.harnessClearance
       const loop = pulse(f, .097, .175, .205, .35) * p.stopperClearance
-      const hip = pulse(f, .385, .433, .505, .57) * (1 - p.harnessClearance)
+      const hip = pulse(f, .385, .433, .468, .55) * (1 - p.harnessClearance)
       path.x += s * (.14 * Math.max(clear, loop) + .064 * hip)
       path.z -= Math.max(.09 * clear, .142 * loop) + .034 * hip
     }
@@ -1102,7 +1107,10 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // the wrists so the forearms slide past the ribs before extending.
     const stroke = p.armStroke * (1 - pinch) * (1 - tag) * (1 - brace)
     pole.y += .47 * p.frog.loadElbows * stroke
-    pole.lerp(V(s * .55, -.91, -.48), p.frog.foldElbows * stroke)
+    // Keep that fold square to the arm. The elbow trails behind a low
+    // hand, hangs under it at the chest and leads it past the chin.
+    const u = target.clone().sub(origin).normalize()
+    pole.lerp(V(s * (.62 + .3 * p.learning), -u.z, u.y), p.frog.foldElbows * stroke)
   }
   if (p.safety) pole.set(s * .44, -.96, -.24)
   if (p.scooter) pole.set(s * .83, -.96, -.24)
@@ -1615,7 +1623,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   // the hands edge-on beside the ribs before sliding them forward.
   const scull = p.frog ? p.armStroke * (1 - pinch) * (1 - tag) * (1 - brace) : 0
   if (scull) twist += s * scull * (.29 * pulse(p.f, .014, .083, .108, .19)
-    - .328 * pulse(p.f, .123, .195, .218, .32) - 1.16 * pulse(p.f, .319, .445, .522, .745))
+    - .328 * pulse(p.f, .123, .195, .218, .3) - 1.16 * pulse(p.f, .319, .445, .522, .745))
   if (p.lineTrail) {
     // Start rotating the forearm while the hand is still reaching.
     // A last-instant half turn at the rope looks like a wrist flick.
@@ -1648,7 +1656,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const ref = V(0, pose * 0.89, 1).normalize()
   const radial = V(-s, 0, 0).applyQuaternion(align(ref, point)).applyAxisAngle(point, twist)
   const palm = frame(point, radial)
-  if (scull) palm.multiply(around(X, -s * scull * (pool ? .29 : .36) * pulse(p.f, .035, .128, .184, .258)))
+  if (scull) palm.multiply(around(X, -s * scull * (pool ? .29 : .43) * pulse(p.f, .035, .128, .184, .235)))
   const loaded = hold && p.rope ? flex(hold, .84, 1) * p.rope.grip * (1 - flex(handCycle, .184 + p.carry, .218 + p.carry)) : 0
   if (hold && p.rope) {
     // Align the closed palm with the rope. Use the eventual grip as
@@ -2084,6 +2092,7 @@ export function articulate(body, params) {
     pull: style === 'pull',
   }
   const p: typeof base & {
+    ebb?: number, coasting?: number
     legs?: number, blade?: number, shaped?: number, beat?: number, settle?: number
     lineTrail?: number, shoulderRoll?: number, hipRoll?: number, lengthen?: number, armStroke?: number, frog?: ReturnType<typeof frogPose>
     pivot?: number, gather?: number, fold?: number, unfurl?: number, surge?: number
@@ -2094,6 +2103,7 @@ export function articulate(body, params) {
   // the surface swim keep their own rhythm.
   const shaped = p.shaped = params.effort == null || p.safety ? 0 : (1 - p.drift) * (1 - pose)
   p.legs = p.blade = 1
+  p.ebb = p.coasting = 0
   let pelvis = 1
   if (shaped) {
     const s = finStroke(cycle, power, params.effort, p.mono, p.learning)
@@ -2142,7 +2152,11 @@ export function articulate(body, params) {
     const powered = legs * (1 - p.freefall)
     p.armStroke = powered * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .06, .50, 1.36, 1.55))
     const effort = legs * (1 - .18 * p.freefall) * (pivotTime == null ? 1 : 1 - pulse(pivotTime, .05, .49, .54, .91))
-    p.frog = frogPose(parked ? 0 : p.f, effort, pivotTime, p.kick, params.noFinsSpan)
+    // Between strokes the body rides its own speed. It stays taut while
+    // the water is fast, then loosens and starts to drift as that ebbs.
+    p.coasting = (1 - power) * (1 - pose) * (1 - turn) * (1 - entry) * (1 - p.freefall) * (1 - reach)
+    p.ebb = (1 - p.flow) * p.coasting
+    p.frog = frogPose(parked ? 0 : p.f, effort, pivotTime, p.kick, params.noFinsSpan, p.learning)
   }
   // Pull the thighs in before the heels. Resist the blade's inertia
   // until the legs unfold, even when Kick was pressed on the plate.
