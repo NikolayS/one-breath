@@ -5,9 +5,10 @@ import { seaLion } from '../../src/sea-lion.ts'
 // positions before rasterization so a change to the shader is tested too.
 function measure(low: boolean) {
   const scene = new T.Scene()
-  seaLion({ scene, low, sea: { u: {} } })
+  const swim = seaLion({ scene, low, sea: { u: {} } })
   const mesh = scene.children[0] as T.Mesh<T.BufferGeometry, T.ShaderMaterial>
-  const { position, flipper } = mesh.geometry.attributes
+  const defines = Object.entries(mesh.material.defines).map(([name, value]) => `#define ${name} ${value}\n`).join('')
+  const { position, flipper, skin } = mesh.geometry.attributes
   const gl = document.createElement('canvas').getContext('webgl2')
   if (!gl) throw Error('WebGL 2 required')
   const program = gl.createProgram()
@@ -25,14 +26,17 @@ function measure(low: boolean) {
     in vec3 position,normal;
     const mat4 modelMatrix=mat4(1.),viewMatrix=mat4(1.),projectionMatrix=mat4(1.);
     const mat3 normalMatrix=mat3(1.);
+    const vec3 cameraPosition=vec3(0.,0.,9.);
+    ${defines}
     ${mesh.material.vertexShader}`)
   attach(gl.FRAGMENT_SHADER, 'out vec4 colour;void main(){colour=vec4(1.);}')
   gl.transformFeedbackVaryings(program, ['P'], gl.INTERLEAVED_ATTRIBS)
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  for (const [name, attr] of Object.entries({ position, flipper })) {
+  for (const [name, attr] of Object.entries({ position, flipper, skin })) {
     const slot = gl.getAttribLocation(program, name)
+    if (slot < 0) continue
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
     gl.bufferData(gl.ARRAY_BUFFER, attr.array, gl.STATIC_DRAW)
     gl.enableVertexAttribArray(slot)
@@ -44,6 +48,8 @@ function measure(low: boolean) {
   gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, capture)
   gl.enable(gl.RASTERIZER_DISCARD)
   const time = gl.getUniformLocation(program, 't')
+  const spine = gl.getUniformLocation(program, 'spine'), effort = gl.getUniformLocation(program, 'effort')
+  if (!spine || !effort) throw Error('Missing spine or stroke')
 
   // Ring centres and maximum radii give a conservative approximation
   // of the chest and belly. The neck and hind feet are outside the glide.
@@ -68,7 +74,12 @@ function measure(low: boolean) {
   for (let frame = 0; frame < 320; frame++) {
     const t = frame / 10, phase = (.392*t+.69-.036) % 1
     if (phase < .605 || phase > .985) continue
+    // The spine and stroke come from the same per-frame update as the game.
+    swim(t, 6)
+    if (!mesh.visible) throw Error('Sea lion out of range')
     gl.uniform1f(time, t)
+    gl.uniform4fv(spine, mesh.material.uniforms.spine.value)
+    gl.uniform4fv(effort, mesh.material.uniforms.effort.value.toArray())
     gl.beginTransformFeedback(gl.POINTS)
     gl.drawArrays(gl.POINTS, 0, position.count)
     gl.endTransformFeedback()
