@@ -24,7 +24,7 @@ const sleeve = (a: number) => a >= 1 ? .1 : outline(a) * 1.13 + .1
 // the tip, while a slower ripple runs out along the tissue.
 // The vertex stage shares the water's scattering terms, but not the backdrop
 // or the fog functions after them, which discard fragments.
-const scattering = common.slice(0, common.indexOf('vec3 waterBackdrop('))
+const scattering = '#define VERTEX_LIGHT\n' + common.slice(0, common.indexOf('vec3 waterBackdrop('))
 const surge =
   scattering +
   `

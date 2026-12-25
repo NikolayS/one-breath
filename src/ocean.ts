@@ -98,13 +98,16 @@ vec3 cloudTint(float green){return pow(vec3(green),vec3(.88,1.,1.22));}
 vec3 underCloud(float y){
  return shroud.w>0. ? cloudTint(cloudGreen(-y-shroud.x)) : vec3(1.);
 }
-#ifndef VERTEX_LIGHT
 // Half a step of an 8-bit channel. Without it the glow of a lamp fades
-// into the black water in visible rings.
+// into the black water in visible rings. A vertex stage has no pixel, so
+// a shader that shares this code there defines VERTEX_LIGHT.
 float dither(){
+ #ifdef VERTEX_LIGHT
+ return 0.;
+ #else
  return (fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
+ #endif
 }
-#endif
 `
 // Both sides of the basin lip share the same stone and water staining.
 export const limestone = `

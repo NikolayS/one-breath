@@ -159,6 +159,13 @@ function geometry(w) {
     bytes = 0
   w.scene.traverse((o) => {
     if (!o.geometry) return
+    // The kelp reads the light of the water in its vertex stage. Anything
+    // only a pixel knows has to stay out of there, or it does not compile.
+    for (const { vertexShader = '' } of [o.material].flat()) {
+      const own = /#define VERTEX_LIGHT\b/.test(vertexShader)
+      const stage = vertexShader.replace(/#ifdef VERTEX_LIGHT\n([^]*?)#else\n([^]*?)#endif/g, own ? '$1' : '$2')
+      assert(!/\b(gl_FragCoord|gl_FragColor|discard|dFdx|dFdy|fwidth)\b/.test(stage), o.name + ' vertex stage')
+    }
     const g = o.geometry
     triangles += ((g.index?.count ?? g.attributes.position.count) * (o.isInstancedMesh ? o.count : 1)) / 3
     for (const attr of Object.values((o.geometry as T.BufferGeometry).attributes)) {
