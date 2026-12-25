@@ -3,6 +3,7 @@ import * as T from 'three'
 import { animalAt, reserves, wildlife } from '../src/wildlife.ts'
 import { CameraReef, Swim, fitsFrame, photoSubject } from '../src/survey.ts'
 import { bottom } from '../src/habitat.ts'
+import { sheepheadPortrait } from '../src/sheephead.ts'
 import { sites } from '../src/world.ts'
 import { Observation, dailySubject, fieldNote, recordSighting, silhouette } from '../src/encounters.ts'
 
@@ -13,6 +14,28 @@ let frames = 0
 let mantaMin = Infinity
 let sightings = 0
 let zoomShots = 0
+// The jaw of an adult male is almost as deep as its cheek. Protect the
+// silhouette in both photo modes and the small contrasting canine pair.
+for (const low of [true, false]) {
+  const root = new T.Group()
+  sheepheadPortrait({ low, sea: {u:{}} }, root)
+  const fish = root.getObjectByName('California sheephead')
+  assert(fish instanceof T.Mesh && root.children.length === 1)
+  const {position, normal, fin}=fish.geometry.attributes
+  assert(normal.array.every(Number.isFinite) && position.array.every(Number.isFinite))
+  let crown = 0, chin = 0, teeth = 0, eye = 0
+  for (let i=0; i<position.count; i++) {
+    const x=position.getX(i), y=position.getY(i), part=fin.getX(i)
+    if(part===0 && x>.417) {
+      crown=Math.max(crown,y)
+      chin=Math.min(chin,y)
+    }
+    if (part===6) teeth++
+    if (part===5) eye++
+  }
+  assert(crown>.08 && chin<-.126 && teeth>0 && eye>0)
+  assert(fish.geometry.index.count/3 <= (low ? 1900 : 3000))
+}
 for (let zone = 0; zone < reserves.length; zone++) {
   const view = Object.assign(Object.create(CameraReef.prototype), {
     zone, scene: new T.Scene(), sea: { u: {}, mat: () => new T.MeshBasicMaterial() },

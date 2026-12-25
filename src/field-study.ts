@@ -80,6 +80,9 @@ export const studies: Record<number, [string, string, string][]> = {
     ['A moving veil of sediment',
       'Internal waves can stir fine sediment near the canyon. The game adds drifting flecks and a band of green haze around its simulated temperature change. Its timing and thickness are estimates.',
       'https://scripps.ucsd.edu/news/delicate-detailed-and-chilling-dynamics-underwater-waves'],
+    ['A rare formation',
+      'On 18 November 2026 a drone filmed Munk’s pygmy devil rays near the Marine Room. Look for a small V in midwater above the shallow lines or during a photo swim.',
+      'https://lajolla.ca/news/wildlife/la-jolla-sighting-of-munks-pygmy-devil-ray-is-the-first-in-the-us/'],
   ],
   37: [
     ['Hells Bells',

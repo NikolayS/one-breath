@@ -1,3 +1,4 @@
+import { munkName, passingSchool } from './munk-rays.ts'
 import { Horizon } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
 import { watchPlay } from './play-focus.ts'
@@ -553,6 +554,9 @@ export class CameraReef {
   }
 }
 export { readPhoto }
+// A visiting school can pass through a survey. Save the encounter outside
+// the scored subjects so it never replaces a shark photo or changes a daily.
+export const rayPhoto = { key: '3-munk', name: munkName, zone: 3, revisit: '3-0' } as const
 function imageFromCanvas(canvas) {
   const thumb = document.createElement('canvas'),
     f = Math.min(1, 1100 / Math.max(canvas.width, canvas.height))
@@ -580,6 +584,7 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
   const first = Math.max(0, pick)
   const view = new CameraReef(host, state, zone, kit, first)
   const s = view.swimmer
+  const visiting = zone === rayPhoto.zone ? passingSchool(view.scene) : null
   const focus = new Observation()
   let today = dailySubject()
   const controls = {
@@ -814,9 +819,17 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
   on(window, 'keyup', (e) => {
     if (input.keys.delete(e.code)) readInput()
   })
-  function capture(best, quiet) {
+  function capture(best, quiet, passing: boolean) {
     shot = false
     until = s.t + 2.45
+    if (passing) {
+      const saved = savePhoto(rayPhoto.key, imageFromCanvas(canvas))
+      state.surveys[rayPhoto.key] = { stars: 0, depth: +(-s.pos.y).toFixed(1), when: Date.now() }
+      save()
+      notice = saved ? 'Devil rays · Saved to photo album' : 'Devil rays · Saved for this session'
+      shutterFeedback()
+      return
+    }
     if (!best.stars) {
       notice = best.clear ? framingHint(best, view.zoom) : 'Find a clear view underwater'
       return
@@ -843,6 +856,9 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
       ' · ' +
       best.target.name +
       (reward ? ' · +' + reward + ' credits' : '')
+    shutterFeedback()
+  }
+  function shutterFeedback() {
     output.mixer?.cue('good')
     $('finder').animate(
       [
@@ -865,7 +881,9 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
       curtain.remove()
     const current = photoSubject(view, controls.subject, controls.track)
     const quiet = focus.tick(dt, current, s, controls.swim || controls.back || controls.up || controls.down, view.trail)
-    if (shot) capture(current, quiet)
+    const passing = !current.stars && !focus.visible && !s.surface && !s.ascending &&
+      !s.escaped && !view.trail && s.energy >= 22 && !!visiting?.(view.camera, view.dive.site.vis)
+    if (shot) capture(current, quiet, passing)
     if (Math.floor(Date.now() / 86400000) !== today.day) today = dailySubject()
     const key = entry(current.i)
     const daily = today.key === key && state.surveyDay !== today.day
@@ -877,13 +895,13 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
       text('quietLabel', quiet ? 'Ready' : daily ? 'Daily sighting' : 'Journal')
       $('quietArc').style.strokeDashoffset = Math.round(100 * (1 - focus.progress))
     }
-    $('sSnap').classList.toggle('steady', quiet && needsNote)
+    $('sSnap').classList.toggle('steady', passing || (quiet && needsNote))
     const stars = site.species.reduce((sum, _, i) => sum + (state.surveys[entry(i)]?.stars || 0), 0)
-    text('sCount', daily ? 'Daily sighting' : stars + ' / 9 stars')
-    text('sAnimal', current.target.name)
+    text('sCount', passing ? 'Rare encounter' : daily ? 'Daily sighting' : stars + ' / 9 stars')
+    text('sAnimal', passing ? munkName : current.target.name)
     text(
       'sRange',
-      current.distance.toFixed(1) + ' m · Best ' + starText(state.surveys[entry(current.i)]?.stars || 0),
+      passing ? 'Bonus photo' : current.distance.toFixed(1) + ' m · Best ' + starText(state.surveys[entry(current.i)]?.stars || 0),
     )
     text('sDepth', (s.surface ? 0 : -s.pos.y).toFixed(1) + ' m')
     text('sSpeed', s.speed.toFixed(2) + ' m/s')
@@ -892,11 +910,11 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
     $('sCharge').style.width = s.energy + '%'
     $('sCharge').style.background = s.energy < 23 ? '#ffad7a' : ''
     const show = notice && s.t < until
-    text('grade', s.surface ? 'Surface' : view.trail ? 'Chase view' : starText(current.stars))
+    text('grade', passing ? 'Passing school' : s.surface ? 'Surface' : view.trail ? 'Chase view' : starText(current.stars))
     text(
       'tip',
-      show
-        ? notice
+      show ? notice
+        : passing ? 'Press Photo to save the school'
         : s.ascending
           ? 'Returning to surface'
           : s.escaped
@@ -918,7 +936,7 @@ export function explore(host, state, zone, kit, save, done, bindSound, subject, 
                       : focus.visible && needsNote ? focus.hint : framingHint(current, view.zoom),
     )
     $('finder').hidden = view.trail || s.surface
-    $('finder').classList.toggle('locked', current.stars > 0)
+    $('finder').classList.toggle('locked', passing || current.stars > 0)
     $('sSwim').classList.toggle('pressed', !!controls.swim)
     $('sBack').classList.toggle('pressed', !!controls.back)
     if (output.mixer)

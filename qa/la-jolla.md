@@ -6,9 +6,17 @@ The three sites share one stretch of coast. The game changes the apparent size a
 
 | In-game view | Local references and visual choices |
 | --- | --- |
-| [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30?code=CWTB&target=10) | Look for the wood-clad lifeguard tower above the left staircase. The narrow beach sits between pitted cliffs to the left and a low sandstone point to the right. Palms rise above the hotels. Below the surface, look for a California sea lion and golden blades of giant kelp. |
+| [La Jolla Cove](https://nikolays.github.io/one-breath/#surface-30?code=CWTB&target=10) | Look for the wood-clad lifeguard tower above the left staircase. The narrow beach sits between pitted cliffs to the left and a low sandstone point to the right. Palms rise above the hotels. Two California sea lions cross the kelp. Look for the high forehead and heavier chest of the adult male. On the rocky shelf, look for a spiny lobster, a rock crab and bat stars. |
 | [La Jolla Shores](https://nikolays.github.io/one-breath/#info-31) | Scripps Pier against pale bluffs, sand and houses along the beach. Underwater, a green, hazy shelf with sand ripples, a few fish and occasional squid. The 10 and 15 m lines have leopard sharks close to the bottom. Deeper lines move toward the canyon, where the light turns cooler and the clay forms benches. The shallow wildlife survey includes clusters of tilted sand dollars. |
 | [Children’s Pool offshore](https://nikolays.github.io/one-breath/#info-70) | The curved wall and Casa Beach tower sit across open water. Incoming crests brighten over the rocks, with a lower band of returning foam. A Pacific harbor seal swims above broken sandstone reefs and sand channels offshore. The game line stays out of the pocket beach. |
+
+## The passing school
+
+In the [Shores photo swim](https://nikolays.github.io/one-breath/#swim-31?subject=0), leave the camera facing the first subject and watch the water above the sand around 20 seconds in. Five Munk’s pygmy devil rays cross the frame. They also pass the 10 m and 15 m lines. The [November Marine Room sighting](https://lajolla.ca/news/wildlife/la-jolla-sighting-of-munks-pygmy-devil-ray-is-the-first-in-the-us/) inspired this scripted encounter. It repeats every 149 seconds of scene time. The school has its own caption and leaves the three journal targets unchanged.
+
+The [reserve photographs](https://wildlife.ca.gov/Conservation/Marine/MPAs/San-Diego-Scripps-Coastal-Matlahuayl) show the outlines of the leopard shark’s saddles, the smaller markings along its sides and the shape of its fins above the sand. Compare the two sizes of shark on a shallow line with the 1.6 m photo subject. At the edge of the sandy shelf, a pair of garibaldi make short patrols. More hold territory in the rocky water of the Cove.
+
+Run **bun qa/munk-rays.ts** for spacing, clearance, camera detection and replay checks. **bun qa/leopard-shark.ts**, **bun qa/garibaldi.ts** and **bun qa/pinnipeds.ts** check geometry, individual patrols and motion at both detail levels.
 
 ## Visual references
 

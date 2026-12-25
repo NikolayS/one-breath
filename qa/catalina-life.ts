@@ -1,5 +1,5 @@
 // bun qa/catalina-life.ts
-// Trace two complete visits at all Casino Point line stations.
+// Trace an entire rare transit at all Casino Point line stations.
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { Dive } from '../src/engine.ts'
@@ -37,13 +37,23 @@ for (const target of [10, 15, 20]) for (const low of [true, false]) {
   const last = new T.Vector3(), travel = new T.Vector3(), forward = new T.Vector3()
   const matrix = new T.Matrix4(), p = new T.Vector3()
   let clearance = Infinity, line = Infinity, closest = Infinity, slowest = Infinity, fastest = 0
-  for (let i = 0; i <= 2400; i++) {
+  let visits=0, near=0, bodyGap=Infinity
+  for (let i = 0; i <= 4800; i++) {
     const t = i / 20
     world.animalPass(t, target)
     world.school(t, target)
     const { x, y, z } = bass.position
+    if (i && z<0 && last.z>=0) visits++
+    if (Math.hypot(x,z)<7) near++
     line = Math.min(line, Math.hypot(x,z+.49))
     clearance = Math.min(clearance, y + world.shoreFloor(x,z))
+    // Probe a conservative envelope around the head, tail and both fins
+    // every quarter second, including the far section beyond visibility.
+    if (i%5===0) {
+      for (const dz of [-.78,0,.78]) for (const dx of [-.78,0,.78]) {
+        bodyGap=Math.min(bodyGap,y-.46+world.shoreFloor(x+dx,z+dz))
+      }
+    }
     if (i) {
       travel.subVectors(bass.position, last)
       const speed = travel.length() * 20
@@ -60,6 +70,8 @@ for (const target of [10, 15, 20]) for (const low of [true, false]) {
       closest = Math.min(closest,p.distanceTo(bass.position))
     }
   }
+  assert(visits===1 && near>60 && near<1600, 'one short visit per loop')
+  assert(bodyGap>.25, 'bass silhouette clipped terrain')
   assert(line > 1.5 && clearance > 1.2, 'bass strayed into the line or ledge')
   assert(slowest > .05 && fastest < .87, 'bass stalled or accelerated abruptly')
   assert(closest > .85, 'smaller fish crossed bass')

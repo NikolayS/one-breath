@@ -12,6 +12,8 @@ import { legTimes } from '../src/pace.ts'
 import { settleTraining } from '../src/training.ts'
 import { afterDive } from '../src/recovery.ts'
 import { sites } from '../src/world.ts'
+import { rayPhoto } from '../src/survey.ts'
+import { reserves } from '../src/wildlife.ts'
 
 const json = v => JSON.parse(JSON.stringify(v))
 // Swim every discipline and store the same fields as the scorecard, so a
@@ -71,6 +73,11 @@ assert.deepEqual([back.savedAt, back.skipped], [1_800_000_000_000, 0])
 const settled = extendKit(restoreProfile(fresh(), back.profile))
 assert.equal(settled.credits, player.credits)
 assert.deepEqual(settled.training, json(player.training))
+// Every subject in the photo album, including the bonus ones.
+const subjects = [rayPhoto.key, ...reserves.flatMap((r, z) => r.species.map((_, i) => z + '-' + i))]
+const collector = { ...player, logs: [], surveys: Object.fromEntries(subjects.map(id => [id, { stars: 0, when: 5, depth: 3 }])) }
+const collected = readBackup(writeBackup(collector, () => picture))
+assert.deepEqual([Object.keys(collected.profile.surveys), collected.photos.map(([id]) => id)], [subjects, subjects])
 console.log('PASS · Backup round trip for ' + player.logs.length + ' disciplines, gear, training and photos')
 
 // A setting or dive field added later would vanish from backups unnoticed.

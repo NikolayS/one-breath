@@ -37,7 +37,13 @@ The free camera uses the same terrain as the 10 m line. Pick **Photograph wildli
 | ![Spotted bass passing kelp](../screenshots/catalina-bass.jpg) | ![Male sheephead in profile](../screenshots/catalina-sheephead.jpg) | ![Ray above the sand](../screenshots/catalina-ray.jpg) |
 | [UCSB spot patterns](https://spottinggiantseabass.msi.ucsb.edu/aboutBass.jsp) | [Monterey Bay Aquarium species guide](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/california-sheephead) | [Diving Catalina](https://divingcatalina.com/scuba-tours/bat-ray/) |
 
+## Small animals on the rocks
+
+At 10 or 15 m, or in the photo swim, look along the ledge for a California spiny lobster. Its long antennae move independently. The [National Park Service photograph](https://www.nps.gov/chis/learn/nature/california-spiny-lobster.htm) shows the banded tail and striped walking legs. A rock crab, bat stars, red urchins and purple urchins share another patch of reef. These small animals are scenery. The three journal subjects remain the same.
+
 ## Repeatable checks
+
+- **bun qa/california-benthos.ts** checks scale, substrate contact and species placement at both mesh budgets.
 
 - `bun qa/casino-point.ts` checks texture readiness, all 14 treads, three handrails, flag, light and marker clearance, as well as a single indexed mesh at both quality settings.
 - `bun qa/catalina-bed.ts` samples 3,456 turn views and 2,016 free-camera paths. The geometry suite includes a 5 m stress case in addition to the selectable lines.

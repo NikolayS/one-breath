@@ -4,6 +4,8 @@ import { bottom, shoreDepth } from './habitat.ts'
 import { clamp, smooth } from './engine.ts'
 import { bassPortrait } from './catalina-life.ts'
 import { sheepheadPortrait } from './sheephead.ts'
+import { leopardShark } from './leopard-shark.ts'
+import { munkPass } from './munk-rays.ts'
 const { sin, cos, PI, abs, pow, sqrt } = Math
 const tau = 2 * PI
 export const reserves = [
@@ -32,7 +34,7 @@ export const reserves = [
     site: 31,
     name: 'La Jolla Shores',
     brief:
-      'Follow leopard sharks just above the sand. Look down for a camouflaged halibut. A small group of market squid occasionally passes through the green water.',
+      'Follow leopard sharks above the sand and look down for a camouflaged halibut. Watch the green water for passing squid and a rare V of Munk’s pygmy devil rays.',
     species: ['Leopard shark', 'Bat ray', 'California halibut'],
   },
   {
@@ -143,8 +145,7 @@ export function animalAt(zone, i, t, p = V()) {
   return p
 }
 function skin(w, pattern) {
-  // Anchor markings to the rest mesh. Otherwise a leopard's saddles
-  // and a ray's spots slide across their skin during every stroke.
+  // Anchor markings to the rest mesh so a ray's spots stay fixed during every stroke.
   const vs = 'attribute vec3 skinRest;\n' + vertex
     .replace('varying vec3 P,N;', 'varying vec3 P,N,L;')
     .replace('vec4 p=vec4(position,1.);', 'L=dot(skinRest,skinRest)>0.?skinRest:position;vec4 p=vec4(position,1.);')
@@ -153,7 +154,7 @@ function skin(w, pattern) {
     `
  varying vec3 L,P,N;
  varying vec2 vUv;
- uniform float kind, marking;
+ uniform float kind;
  // Closest two centres in a perturbed grid produce scute borders.
  vec2 cells(vec2 p){
   vec2 k=floor(p);vec2 d=vec2(3.);
@@ -195,24 +196,6 @@ function skin(w, pattern) {
       base*=.65+.46*smoothstep(.12,.25,length(fract(q*10.+vec2(.4,.31))-.5));
    }else if(kind>8.5){
       base=mix(vec3(.84,.84,.75),vec3(.24,.245,.215)+.077*speck,smoothstep(-.66,.09,n.y));
-   }else if(kind>7.5){
-      // Dark saddles straddle the back. Smaller broken marks feather out
-      // along the flanks, leaving the underside a clean warm white.
-      float side=abs(L.z);
-      vec2 flank=vec2(L.x,L.y-side*.65)+vec2(.38,.61)*marking;
-      float variation=noise(flank*19.);
-      float u=(4.56-.39*marking)*L.x+.52+.34*marking+.172*variation+.103*sin(L.x*18.+side*11.);
-      float band=length(vec2((fract(u)-.5)*1.34,side*1.56+.34*(.135-L.y)));
-      float saddle=1.-smoothstep(.22,.32,band+.104*(variation-.5));
-      saddle*=smoothstep(.014,.093,L.y)*(1.-smoothstep(.51,.76,L.x));
-      vec2 uv=flank*vec2(9.4,11.2)+.38*noise(flank*10.);
-      vec2 specks=fract(uv)-.5+.31*(vec2(hash(floor(uv)),hash(floor(uv)+9.))-.5);
-      float size=.076+.166*hash(floor(uv)+5.);
-      float marks=max(saddle,.78*(1.-smoothstep(size-.062,size+.038,length(specks))));
-      vec3 grey=vec3(.53,.5,.397)+.097*speck+.048*variation;
-      float belly=smoothstep(-.134,-.047,L.y+min(0.,n.y)*.033);
-      if(side>.178) belly=smoothstep(-.68,.43,n.y);
-      base=mix(vec3(.82,.81,.686),mix(grey,vec3(.124,.125,.088)+.055*speck,marks),belly);
    }else if(kind<4.5){
     bool fan=kind>3.5;
     vec2 c=cells(L.xz*(fan?vec2(7.,3.3):vec2(6.6)));
@@ -258,7 +241,7 @@ function skin(w, pattern) {
    gl_FragColor=vec4(fogMix(lit*(1.-fade*.32)*(1.-dusk*.72),P),1.);
  }`
   const material = new T.ShaderMaterial({
-    uniforms: { ...w.sea.u, kind: { value: pattern }, marking: { value: 0 } },
+    uniforms: { ...w.sea.u, kind: { value: pattern } },
     side: T.DoubleSide,
     vertexShader: vs,
     fragmentShader: fs,
@@ -504,8 +487,8 @@ function ray(w, body, kind) {
     )
   }
 }
-function shark(w, body, large, leopard = false) {
-  const mat = skin(w, leopard ? 8 : large ? 7 : 6),
+function shark(w, body, large) {
+  const mat = skin(w, large ? 7 : 6),
     dark = w.sea.mat(0x0e2224, 0.91, 0.07)
   const g = sections(
     body,
@@ -535,34 +518,6 @@ function shark(w, body, large, leopard = false) {
   ])
   top.rotation.set(-PI/2, 0, 0, 'YXZ')
   top.position.y = 0.128
-  let rear
-  if (leopard) {
-    rear = group(body, -0.696, 0.049, 0)
-    const dorsal = foil(
-      rear,
-      mat,
-      1,
-      (u) => [-0.134 * u, 0, 0.196 * u, 0.107 * (1 - u) ** 1.31 + 0.004, 0.017 * (1 - u) + 0.003],
-      16,
-    )
-    dorsal.rotation.x = -PI / 2
-    for (const side of [-1, 1]) {
-      foil(
-        body,
-        mat,
-        side,
-        (u) => [
-          -0.423 - 0.184 * u,
-          -0.08 - 0.031 * u,
-          0.052 + 0.151 * u,
-          0.007 + 0.09 * (1 - u) ** 0.66,
-          0.002 + 0.017 * (1 - u),
-        ],
-        12,
-      )
-      ell(body, w.sea.mat(0x9c8d57, 0.6, 0.08), 0.692, 0.042, side * 0.14, 0.031, 0.029, 0.014, 12)
-    }
-  }
   const tail = group(body, -1, 0.025, 0)
   const pecs = []
   for (let side of [-1, 1]) {
@@ -570,28 +525,20 @@ function shark(w, body, large, leopard = false) {
       tail,
       mat,
       side,
-      (u) => {
-        // Cut the trailing edge of the long upper lobe, keeping the leading edge smooth.
-        const upper = leopard && side === 1
-        const notch = upper ? .023 * Math.exp(-(((u - .765) / .052) ** 2)) : 0
-        return [
-          -(upper ? 0.58 : 0.32) * u + notch,
-          0,
-          u * (side === 1 ? 0.45 : leopard ? 0.19 : 0.26),
-          0.003 + 0.123 * pow(1 - u, 0.67) - notch,
-          0.003 + 0.026 * (1 - u),
-        ]
-      },
+      (u) => [
+        -.32*u, 0, u*(side===1 ? .45 : .26),
+        .003 + .123*pow(1-u,.67), .003 + .026*(1-u),
+      ],
       17,
     )
     lobe.rotation.x = -PI / 2
-    const base = group(body, 0, leopard ? -.045 : -.067, side*.134)
+    const base = group(body, 0, -.067, side*.134)
     pecs.push(base)
     foil(base, mat, side, (u) => [
-      0.272 - (leopard ? 0.382 : 0.493) * u,
-      -(leopard ? 0.113 : 0.165) * u,
-      (leopard ? 0.348 : 0.476) * u,
-      0.005 + 0.126 * pow(1 - u, leopard ? 0.54 : 0.78),
+      0.272 - 0.493 * u,
+      -0.165 * u,
+      0.476 * u,
+      0.005 + 0.126 * pow(1 - u, 0.78),
       0.003 + 0.027 * (1 - u),
     ])
     ell(body, dark, large ? 0.837 : 0.692, 0.042, side * (large ? 0.214 : 0.144), 0.02, 0.017, 0.014)
@@ -614,14 +561,13 @@ function shark(w, body, large, leopard = false) {
         [0.428 - 0.035 * j, -0.052, 0.168 * side],
       ])
   }
-  if (leopard) body.scale.set(0.628, 0.441, 0.535)
-  else body.scale.setScalar(large ? 2.35 : 1.14)
+  body.scale.setScalar(large ? 2.35 : 1.14)
   return (t, bank = 0, alarm = 0) => {
-    const f = t * (large ? 1.79 : leopard ? 3.41 : 2.8) + .29*sin(.84*t)
+    const f = t * (large ? 1.79 : 2.8) + .29*sin(.84*t)
     // Quieter beats between bursts. The dorsal and the fork share the
     // centreline's displacement and tangent through each sweep.
-    const strength = (leopard ? .173 : .267) * (.82 + .18*alarm + .16*(1-alarm)*sin(t*.97))
-    const bend = (x) => strength * clamp((leopard ? .04 : .26) - x, 0, 1.25) ** 1.67 * sin(f + 2.99*x)
+    const strength = .267 * (.82 + .18*alarm + .16*(1-alarm)*sin(t*.97))
+    const bend = (x) => strength * clamp(.26 - x, 0, 1.25) ** 1.67 * sin(f + 2.99*x)
     const slope = (bend(-.085) - bend(-.105)) / .02
     top.position.z = bend(-.095) + slope*.095
     top.rotation.y = -Math.atan(slope)
@@ -629,10 +575,6 @@ function shark(w, body, large, leopard = false) {
     pecs[0].rotation.x = -.56*bank + trim
     pecs[1].rotation.x = -.56*bank - trim
     g.deform((p, i, x, y, z) => p.setXYZ(i, x, y, z + bend(x)))
-    if (rear) {
-      rear.position.z = bend(-0.696)
-      rear.rotation.y = -Math.atan((bend(-0.686) - bend(-0.706)) / 0.02)
-    }
     tail.position.z = bend(-1)
     tail.rotation.y = -Math.atan((bend(-0.98) - bend(-1.02)) / 0.04)
   }
@@ -640,7 +582,7 @@ function shark(w, body, large, leopard = false) {
 function photoAnimal(w, root: T.Group, name: string): (time: number, bank: number, alarm: number) => void {
   if (name === 'Giant sea bass') return bassPortrait(w, root)
   if (name === 'California sheephead') return sheepheadPortrait(w, root)
-  if (name === 'Leopard shark') return shark(w, root, false, true)
+  if (name === 'Leopard shark') return leopardShark(w, root)
   if (name === 'California halibut') return halibut(w, root)
   if (name === 'Bat ray') return ray(w, root, 9)
   if (name.includes('turtle')) return turtle(w, root, name.startsWith('Hawksbill'))
@@ -656,9 +598,11 @@ export function wildlife(w) {
   })
   const tangent = V(), ahead = V()
   const squid = w.zone === 3 ? squidRun(w, 0) : null
+  const rays = w.zone === 3 ? munkPass(w, 0) : null
   w.animals = animals
   w.swim = (t) => {
     squid?.(t)
+    rays?.(t)
     animals.forEach(({ root, swim, name }, i) => {
       const subject = w.swimmer?.subjects[i]
       const time = subject?.clock ?? t, alarm = subject?.alarm || 0
@@ -847,11 +791,12 @@ export function shoreAnimals(w) {
   // The deeper line stations are out over the canyon. Keep the leopards
   // over shallow sand rather than moving them down with the plate.
   if (target > 15) return squid
+  const rays = munkPass(w, target)
   const sharkFog = { value: 0 }
   const row = [0, 1].map((i) => {
     const root = group(w.scene)
     root.name = 'Leopard shark'
-    const swim = shark(w, root, false, true)
+    const swim = leopardShark(w, root)
     // Dark saddles remain legible against sunlit sand a little farther
     // than low-contrast shell grit. The visibility cycle still applies.
     root.traverse((part) => {
@@ -878,6 +823,7 @@ export function shoreAnimals(w) {
   const delta = V()
   return (t, d) => {
     squid(t)
+    rays(t)
     sharkFog.value = (w.sea.u.fog?.value ?? .24)*.78
     row.forEach(({ root, swim }, i) => {
       const near = smooth(1 - abs(d-target)/4.7)

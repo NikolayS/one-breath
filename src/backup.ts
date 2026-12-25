@@ -93,11 +93,11 @@ export function cleanLog(v: unknown) {
   return log
 }
 
-// One entry per survey subject, such as "2-1".
+// One entry per survey subject, such as "2-1", or bonus photo, "3-munk".
 function subjects(v: unknown, required: string[]) {
   const kept: Loose = {}
   for (const [id, entry] of Object.entries(record(v) || {})) {
-    const row = /^\d{1,2}-\d$/.test(id) && numbers(entry, required)
+    const row = /^\d{1,2}-[a-z\d]{1,16}$/.test(id) && numbers(entry, required)
     if (row) kept[id] = row
   }
   return kept

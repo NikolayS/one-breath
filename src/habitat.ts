@@ -390,6 +390,7 @@ function sandFloor(w, floor, target, site) {
     grit.wrapS = grit.wrapT = T.RepeatWrapping
     grit.anisotropy = w.low ? 1 : 4
   }
+  if (site === 31) w.sharkCast = [new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)]
   w.sandHeading = Array.from({ length: 4 }, () => new T.Vector2(1, 0))
   const sand = new T.ShaderMaterial({
     defines: { PACIFIC_BED: 1, ...(site === 31 && { SHORES_BED: 1 }), ...(site === 70 && { CASA_REEF: 1 }), ...(site === 9 && { LIGHTHOUSE: 1 }) },
@@ -399,6 +400,7 @@ function sandFloor(w, floor, target, site) {
       canyon: { value: target && site === 31 ? 1 : 0 },
       swimmers: { value: w.shadows },
       bearing: { value: w.sandHeading },
+      ...(site === 31 && { sharkCast: { value: w.sharkCast } }),
     },
     // Transport the slow variations in drift with the terrain. Only the
     // ripples, shell fragments and fine sand need pixel-scale detail.
@@ -418,6 +420,7 @@ function sandFloor(w, floor, target, site) {
     uniform sampler2D grit; uniform vec3 swimmers[4]; uniform vec2 bearing[4];
     uniform float canyon;
     #ifdef SHORES_BED
+      uniform vec4 sharkCast[2];
       uniform sampler2D colonyShade;
       uniform float colonySpan;
     #endif
@@ -502,6 +505,27 @@ function sandFloor(w, floor, target, site) {
         vec2 offset=q-a.xz-vec2(.33,.14)*h;
         vec2 d=vec2(dot(offset,bearing[i]),dot(offset,vec2(-bearing[i].y,bearing[i].x)));
         #ifdef SHORES_BED
+          if(i<2){
+            // The photo swim also uses this floor for the bat ray and
+            // halibut. Only the tagged shark slots have a positive scale.
+            vec4 tail=sharkCast[i];
+            if(tail.w>0.){
+              if(h>=0. && h<2.3 && dot(d,d)<1.9){
+                vec2 p=d/tail.w;
+                float s=clamp(-p.x/.314,0.,3.);
+                float z=mix(mix(0.,tail.x,min(s,1.)),tail.y,clamp(s-1.,0.,1.));
+                float blur=.036+.157*h;
+                float across=abs(p.y-mix(z,tail.z,max(0.,s-2.)));
+                float width=.093-.075*smoothstep(.0,.71,-p.x)-.069*smoothstep(.34,.59,p.x);
+                float ends=max(max(p.x-.527,-.87-p.x),0.);
+                float trunk=length(vec2(across,ends))-width;
+                float fin=length((vec2(p.x+.64*across-.11,across-.072))*vec2(1.,.39))-.084;
+                float ink=1.-smoothstep(-blur,1.6*blur,min(trunk,fin));
+                shade*=1.-.54*ink*exp(-1.49*h)*(1.-smoothstep(1.15,2.3,h));
+              }
+              continue;
+            }
+          }
           // Soft penumbra at the plate. Let it broaden with the gap
           // to the sloping bed, then dissolve in the deeper murk.
           if(i>=2 && canyon>.5){
