@@ -32,6 +32,7 @@ import { forestShade } from './forest-light.ts'
 import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
+import { finsWide, type PlateTurn } from './plate-turn.ts'
 import { chamber, reefGarden } from './architecture.ts'
 import { landmarks } from './landmarks.ts'
 import { redSeaLife } from './red-sea.ts'
@@ -44,6 +45,16 @@ const up = V(0, 1, 0),
   forward = V(0, 0, 1)
 // The rig faces +Z. A Three camera looks along its local -Z.
 const eyesForward = new T.Quaternion().setFromAxisAngle(up, PI)
+// Where the head is held as the hand meets the plate, how soon the eyes leave
+// it, and where they look while the body swings around the arm. The hips take
+// a different path in each discipline, so the eyes need their own.
+const plateGaze = {
+  CWT: { follow: .05, from: -.01, over: 1.18, yaw: -.26, pitch: -.93, startYaw: .10, startPitch: .57, startRoll: .19 },
+  CWTB: { follow: .10, from: -.03, over: 1.01, yaw: -.20, pitch: -.66, startYaw: -.23, startPitch: .54, startRoll: -.43 },
+  CNF: { follow: .14, from: -.07, over: .76, yaw: -.42, pitch: -.66, startYaw: -.01, startPitch: .52, startRoll: -.01 },
+  FIM: { follow: .12, from: .01, over: .55, yaw: -.39, pitch: -.69, startYaw: -.03, startPitch: .52, startRoll: -.05 },
+}
+const atThePlate = new T.Quaternion()
 // The resting hand follows the sloping outside of the tube. Roll the entire
 // contact patch about the local tube tangent so the wrist, palm and fingertips
 // stay registered to one surface even as the buoy pitches under the arm.
@@ -64,9 +75,9 @@ const tabDepth = -0.49 + 0.227
 // Both meshes describe the same tab. At take-off pivot the loose end around
 // the knuckles, then let it lie flat against the wrist strap. All transforms
 // are derived from the current pose so that a backward seek is reversible.
-function carryTag(tag, body, elapsed) {
+function carryTag(tag, body, elapsed, sled) {
   const arm = body.arms[0]
-  const fold = smooth((elapsed - 0.28) / 0.46)
+  const fold = smooth((elapsed - .26) / .48)
   tag.quaternion.copy(arm.mount.quaternion)
   tag.rotateX(0.14 + 0.016 * sin(7 * elapsed) + .18 * (1 - fold))
   const wrist = V(0, -0.043, -0.04).applyQuaternion(arm.mount.quaternion).add(arm.mount.position)
@@ -77,16 +88,16 @@ function carryTag(tag, body, elapsed) {
     tag.quaternion.slerp(first, 1 - smooth((elapsed - .15) / .30))
     // Keep the eyelet between the pads as the tag lifts out of its slot.
     tag.position.copy(tabGrip).negate()
-    tag.position.y -= .009 * smooth((elapsed - .23) / .18)
+    tag.position.y -= .003 * smooth((elapsed - .23) / .18)
     tag.position.z *= 1 - smooth((elapsed - .23) / .16)
     // Flex the loose tab behind the thumb as the wrist rolls over.
-    tag.position.z -= .009 * sin(PI * smooth((elapsed - .22) / .11))
+    tag.position.z -= .0105 * sin(PI * smooth((elapsed - .22) / .12))
     tag.position.applyQuaternion(tag.quaternion).add(arm.fingers[1][1].pos)
     tag.position.lerp(wrist, fold)
     // Let the free end clear the knuckles and settle under the lip of the strap.
     const slide = sin(PI * smooth((elapsed - .32) / .17))
     tag.position.addScaledVector(V(0, 0, 1).applyQuaternion(arm.mount.quaternion),
-      -.006 * sin(2 * PI * fold) + .004 * slide * slide)
+      -.005 * sin(2 * PI * fold) * (fold < .5 || sled ? 1 : .1) + .004 * slide * slide)
   } else tag.position.copy(wrist)
 }
 const gripPoint = V(0.524, 0.208, 0.241).sub(tubeCentre).applyQuaternion(gripRoll).add(tubeCentre).applyQuaternion(aroundTube)
@@ -469,6 +480,35 @@ export function releaseTree(scene, retained = null) {
   for (let g of geo) g.dispose()
   for (let t of tex) t.dispose()
 }
+// Swing about the hand on the line instead of the middle of the body. The
+// shoulder travels a short path around the grip and the pelvis hangs off
+// it, so the hips drop past the hand while the head comes up over it.
+const trunk = .40
+function swingFromHand(at: T.Vector3, turn: PlateTurn, pitch: number, age: number, lane: number, d) {
+  const w = turn.anchor
+  const rise = smooth((age - .47) / .88)
+  // With fins, wait for the legs to come over before the shoulders pass the
+  // line. That keeps the diver at arm's length and the head off the disc.
+  const pass = lane ? smooth((age - .52) / .95) : smooth((age - .16) / 1.02)
+  // As the arm straightens the push carries the whole body off the hand.
+  // It meets the rope nearly straight and gives as the weight comes onto it,
+  // so the head stays above the disc until the legs are on their way.
+  const reach = .055 * (1 - smooth(age / .42))
+  const shoulderY = -d.target - trunk + reach - .06 * turn.sink + .62 * rise + (d.target - d.d) * smooth((age - .66) / .5)
+  const shoulderZ = -.045 - .56 * pass
+  at.y = mix(at.y, shoulderY - trunk * Math.cos(pitch), w)
+  at.z = mix(at.z, shoulderZ - trunk * Math.sin(pitch), w)
+  // Give the shoulder on the near side room to pass over the cable.
+  const wide = .08 * smooth((age - .42) / .36)
+  if (lane) {
+    at.x = mix(at.x, .356 + .13 * smooth(age / .26) - (d.code === 'CWT' ? .13 : .16) * smooth((age - .3) / .4) + wide, d.up ? w : 0)
+    // Swing out around the line as the hand lets go, then settle back.
+    at.x += .1 * smooth((age - .78) / .3) * (1 - smooth((age - 1.25) / .45))
+  } else at.x = mix(at.x, .13 * turn.lead + .24 * smooth(age / .42) + wide, w)
+  // Hold that gap until the free arm has come forward past the cable.
+  if (!lane) at.x += .11 * smooth((age - .9) / .28) * (1 - smooth((age - (d.code === 'FIM' ? 1.2 : 1.32)) / .4))
+}
+
 export class DiveScene {
   declare dive: Dive
   declare state: ReturnType<typeof import('./equipment.ts').fresh>
@@ -727,6 +767,7 @@ export class DiveScene {
     const atTurn = d.t - d.turnAt,
       u = reverse?.rotation ?? (up ? smooth(atTurn / 1.68) : 0)
     const turn = pose.turn
+    const plant = pose.plant
     // Carry the no-fins swimmer diagonally off the buoy. Settle alongside
     // the line after the first few kicks, sooner on short announcements.
     const cnfEntry = d.code === 'CNF' && !d.drift
@@ -781,6 +822,7 @@ export class DiveScene {
       // Settle into the plate reach over the last metre and carry that
       // attitude into the first part of the turn.
       tilt = mix(tilt, PI - 0.057 - wrap, pose.reach * (1 - smooth(u / 0.25)))
+      if (plant) tilt = mix(tilt, (PI - .057) * (1 - plant.roll), up ? 1 - smooth((atTurn - 1.2) / .7) : plant.anchor)
       // Look down the last length of line, then tuck toward the tab.
       // The torch is rigid on the hood, including through the turn.
       if (this.updateTorch && !d.sled) {
@@ -795,7 +837,7 @@ export class DiveScene {
       // Pivot beside the cable at the plate. The head and trailing fin
       // pass on opposite sides of the plate, with the whole body to the
       // right of the line. Emerge from the turn facing the recovery side.
-      const cross = reverse ? smooth((atTurn - .42) / 1.13) : up ? smooth((atTurn - .18) / 1.33) : 0
+      const cross = reverse ? reverse.cross : up ? smooth((atTurn - .18) / 1.33) : 0
       // Sweep the trailing feet around the line, then keep the shoulder
       // outside it until the reaching elbow has passed the cable.
       const immersionTurn = up && d.e.style === 'pull' && !reverse
@@ -817,13 +859,12 @@ export class DiveScene {
       const pullingOff = up && d.tag && d.finnedDepth && atTurn < .9
       // Turn around the support hand. The torso stays close to the
       // line through the catch, then moves out to clear the blade.
-      const plant = pullingOff ? 1 - smooth((atTurn - .16) / .48) : 0
       const pivotIn = pullingOff ? smooth(atTurn / .37) * (1 - smooth((atTurn - .39) / .51)) : 0
       // The diver settles onto the supporting arm instead of bobbing
       // freely through the fixed grip. Keep a little motion in the legs.
       const secured = d.sled ? 0 : pose.reach
       pose.supportLoad = secured ? d.braceLoad * secured : 0
-      const arc = reverse ? (.50 - .82 * lane) * reverse.clear + (lane ? 0 : .287 * reverse.curl) : (.55 - .64 * lane) * bow + clearance
+      const arc = reverse ? (lane ? .60 - .82 * lane : .78) * reverse.clear : (.55 - .64 * lane) * bow + clearance
       const lateral = outside * 1.19 + arc * (1 - air)
       const closeToLine = smooth((d.d - 2) / 1.6) * (1 - pose.reach) * (reverse ? 1 - reverse.curl : up ? smooth(atTurn / 1.9) : 1)
       // The loaded cable follows the hand inward. Let the shoulder
@@ -905,7 +946,8 @@ export class DiveScene {
       // including trim kicks. Rotate around the long axis so the wide blade
       // sweeps in a radial plane. Hand off to the planted shoulder at the tag.
       const straight = up
-        ? 1 - smooth(atTurn / .69) + smooth((atTurn - 1.35) / 1.65) * smooth((d.d - 4.6) / 4.1)
+        // The bearing to the line flips over as the hips pass below it.
+        ? (d.tag ? 0 : 1 - smooth(atTurn / .69)) + smooth((atTurn - 1.35) / 1.65) * smooth((d.d - 4.6) / 4.1)
         : 1
       const align = d.e.style === 'mono' && !d.drift
         ? smooth((d.d - 1.6) / 2.8) * (1 - square) * straight * (1 - outside) : 0
@@ -933,6 +975,15 @@ export class DiveScene {
         // Turn the chest back toward the line to keep it in view.
         heading -= .23 * clear
       }
+      if (plant && up && d.e.style !== 'pull') {
+        // Turn the ribs toward the hand on the line. That brings its
+        // shoulder close enough to pull and takes the free arm clear.
+        const twist = smooth(lane ? (atTurn - .04) / .46 : (atTurn - .1) / .5) * (1 - smooth((atTurn - .88) / .6))
+        // Lead over from the square approach. Adding the two would wind the
+        // spine well past what a back can do.
+        pose.coil = mix(pose.coil, 1.02, twist)
+        heading -= .23 * twist
+      }
       if (immersionRoll) {
         // Roll the chest onto the left hand and let the hips travel
         // around that fixed grip. Unwind as the hand lets go.
@@ -943,21 +994,21 @@ export class DiveScene {
         root.position.y = mix(root.position.y, -d.target - .175,
           smooth((atTurn - .41) / .51) * (1 - smooth((atTurn - .92) / .62)))
       }
+      if (plant?.anchor) swingFromHand(root.position, plant, tilt, up ? atTurn : 0, lane, d)
       if (reverse) {
         // Lead with the near shoulder, then send the pelvis past the
         // stationary grip. Keep the long fin outboard as it follows.
         heading -= .28 * reverse.curl * (1 - align)
         pose.coil += .17 * reverse.curl
         const endStop = smooth((d.best - d.target + .38) / .36)
-        root.position.y += .11 * (reverse.curl * endStop - reverse.clear)
-        root.position.z += .385 * smooth((atTurn - .21) / .47) * (1 - smooth((atTurn - .72) / .81))
+        root.position.y += .11 * (reverse.curl * endStop - reverse.clear) - .27 * reverse.swing * (1 - endStop)
+        root.position.z += .39 * smooth(atTurn / .5) * (1 - smooth((atTurn - .74) / .81))
       }
       if (align) {
         const line = this.diveLine.sample(d.d, V()).add(this.lineGroup.position)
         heading += align * Math.atan2(line.x - root.position.x, abs(root.position.z - line.z))
       }
       if (up) {
-        if (pullingOff) pose.lineHold = Math.max(plant, pose.reach)
         pose.glance -= .34 * settle
         pose.arrival = near
       }
@@ -968,7 +1019,17 @@ export class DiveScene {
       // The shoulders lead the hips toward the rope as the feet submerge.
       const leadIn = cnfEntry
         ? .19 * smooth((d.t - 1.12) / .82) * (1 - smooth((d.t - 2.05) / .86)) * (1 - u) : 0
-      root.rotation.set(mix(tilt, -.036, rising), heading, bank + leadIn + .024 * sin(t * .76) * (1 - align) + .08 * settle)
+      // Bare legs have no blade to show the kick. Let the hips swing toward
+      // the line as they open, so neither shin points at the camera.
+      const open = d.code === 'CNF' ? .15 * smooth((atTurn - .8) / .3) * (1 - smooth((atTurn - 1.3) / .4)) : 0
+      root.rotation.set(mix(tilt, -.036, rising), heading, bank + leadIn + .024 * sin(t * .76) * (1 - align) + .08 * settle + (plant ? .32 * plant.lean - open : 0) + (reverse && d.code === 'CNF' ? .3 * reverse.lean : 0))
+      if (reverse) {
+        // Swing no further out than the holding arm reaches with a soft elbow.
+        const shoulder = V(-.213, .463, .12).applyQuaternion(root.quaternion).add(root.position)
+        const arm = shoulder.sub(this.diveLine.sample(this.diveLine.pivotDepth, V()).add(this.lineGroup.position))
+        const spare = arm.length() - .54
+        root.position.addScaledVector(arm.normalize(), -reverse.tether * .02 * Math.log1p(Math.exp(spare / .02)))
+      }
       // Rest diagonally behind the grip. The elbow can then hang in
       // front of the ribs, rather than pointing straight out to the side.
       // Keep the planted wrist independent of the torso drifting in the swell.
@@ -1019,17 +1080,27 @@ export class DiveScene {
       root.position.x += slide*sin(root.rotation.y)
       root.rotation.x -= angle
     }
-    if (up && d.tag && d.e.style === 'pull' && atTurn < 1.48) {
+    if (plant && up && plant.hold) {
       // The tag hand comes away first. Keep the other hand wrapped
       // around the same station while the elbow circles the cable.
       const swing = smooth((atTurn - .24) / .85)
       const inverse = root.quaternion.clone().invert()
-      pose.lineHold = 1 - smooth((atTurn - .90) / .58)
+      pose.lineHold = plant.hold
       pose.brace = root.worldToLocal(this.diveLine.sample(d.target + .44, V()).add(this.lineGroup.position))
       pose.braceAxis = V(0, -1, 0).applyQuaternion(inverse)
-      const angle = .735 - .79 * swing - .25 * sin(PI * smooth(atTurn / .72))
+      // Once the fingers are open the hand travels with the body. Chasing
+      // the old grip leaves it down at the hip with too far to go overhead.
+      if (d.code === 'CNF') pose.brace.lerp(V(-.16, .39, .49), smooth((atTurn - .9) / .12))
+      if (d.code === 'FIM') pose.brace.lerp(V(-.36, .48, .54), smooth((atTurn - .93) / .3))
+      // A fin diver arrives turned a little toward the line.
+      const palmAt = d.finnedDepth ? .32 + .415 * smooth(atTurn / .4) : .735
+      const angle = palmAt - .79 * swing - .25 * sin(PI * smooth(atTurn / .72))
       pose.pivotPalm = V(-cos(angle), 0, -sin(angle)).applyQuaternion(inverse)
-      pose.pivotPole = V(.73, -.285, .25).lerp(V(.74 - swing, -.04, -.88).applyQuaternion(inverse), smooth(atTurn / .24))
+      // The elbow stays up while the shoulder hangs below the hand, then
+      // drops under it as the body climbs past. That keeps the forearm level
+      // enough for the palm to hold its place on the rope.
+      const elbow = mix(.55, -1.1, smooth((atTurn - .68) / .27))
+      pose.pivotPole = V(.73, -.285, .25).lerp(V(.74 - swing, elbow, -.88).applyQuaternion(inverse), smooth(atTurn / .24))
     }
     if (!pool && pose.reach > 0) {
       // Approach with the fingers just above the orange tab. Stay registered
@@ -1037,7 +1108,7 @@ export class DiveScene {
       const contact = V(0, -d.d + tabHeight, tabDepth)
       // Lift the tag clear of the disc before the hips have started up.
       // The hand then leaves this target as the shoulder rolls through.
-      if (pose.pivotPalm) contact.y += .35 * smooth((atTurn - .08) / .46)
+      if (pose.pivotPalm && d.e.style === 'pull') contact.y += .22 * smooth((atTurn - .08) / .46)
       else if (up && d.tag && d.code === 'CNF') contact.y += .09 * smooth((atTurn - .145) / .145)
       contact.add(tabGrip.clone().applyQuaternion(tabTilt))
       pose.tabAt = up && d.tag ? atTurn : 0
@@ -1185,7 +1256,7 @@ export class DiveScene {
       }
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
-      if (d.tag) carryTag(this.returnTag, body, atTurn)
+      if (d.tag) carryTag(this.returnTag, body, atTurn, d.sled)
       this.plate.visible = depth > d.target - 13
       for (const l of this.labels) {
         l.visible = abs(depth + l.position.y) < 6
@@ -1391,7 +1462,10 @@ export class DiveScene {
         .clone()
         .addScaledVector(dir, 1.8)
         .addScaledVector(ahead, pool ? 0.23 : 0.62)
-      if (!pool) focus.lerp(V(0, -d.target - 0.92, -0.336), smooth((d.d - d.target + 1.9) / 1.9) * (1 - u))
+      // The plate is close enough here that a few centimetres of sway turn
+      // the head sharply. Let the point slide along as the shoulder moves off.
+      const aside = plant && up && (d.code === 'CNF' || d.code === 'FIM') ? root.position.x - .13 * plant.lead : 0
+      if (!pool) focus.lerp(V(aside, -d.target - 0.92, -0.336), smooth((d.d - d.target + 1.9) / 1.9) * (1 - u))
       cam.lookAt(focus)
       // The crown leads the dive. Rest the gaze across the line (or
       // toward the tiles) between the entry and the next plate/wall check.
@@ -1437,19 +1511,21 @@ export class DiveScene {
       // Keep this in body space so the eyes can move independently of the
       // hood light and a replay seek has no previous frame to depend on.
       if (up && d.tag && (d.finnedDepth || d.code === 'CNF' || d.code === 'FIM') && atTurn < 4.35) {
-        const follow = smooth(atTurn / .75) * (1 - smooth((atTurn - 1.95) / 2.4))
+        const gaze = plateGaze[d.code]
+        const follow = smooth(atTurn / gaze.follow) * (1 - smooth((atTurn - 1.95) / 2.4))
         const eyes = root.quaternion.clone().multiply(eyesForward)
-        // The free immersion swimmer rolls onto the grip. With fins or
-        // bare feet the head passes farther to the side of the cable.
-        const grip = d.code === 'FIM' ? -.25 : d.code === 'CNF' ? -.74 : -.67
         const line = this.lineGroup.position.clone()
         line.y = cam.position.y
         line.sub(cam.position).applyQuaternion(root.quaternion.clone().invert())
         const bearing = clamp(.86 * Math.atan2(line.x, Math.max(.32, line.z)), -.92, .32)
-        const yaw = mix(grip, bearing, smooth((atTurn - 1.13) / 1.02))
+        const yaw = mix(gaze.yaw, bearing, smooth((atTurn - (d.code === 'FIM' ? 1.25 : 1.13)) / 1.02))
         // Look ahead to the next catch as the stopper passes the face.
-        const pitch = mix(-.69, d.code === 'FIM' ? .98 : .60, smooth((atTurn - 1.26) / 1.2))
-        eyes.multiply(new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ')))
+        const pitch = mix(gaze.pitch, d.code === 'FIM' ? .98 : .60, smooth((atTurn - 1.26) / 1.2))
+        const aim = new T.Quaternion().setFromEuler(new T.Euler(pitch, yaw, 0, 'YXZ'))
+        // Start from the angle at which the head met the plate, so the eyes
+        // leave it at the pace of the body and not ahead of it.
+        aim.slerp(atThePlate.setFromEuler(new T.Euler(gaze.startPitch, gaze.startYaw, gaze.startRoll, 'YXZ')), 1 - smooth((atTurn - gaze.from) / gaze.over))
+        eyes.multiply(aim)
         cam.quaternion.slerp(eyes, follow)
       }
       // Preserve peripheral vision as the hands come up, especially
@@ -1687,6 +1763,7 @@ export class DiveScene {
       const sweep = portrait && acrossLine && !pool && !chase && up
         ? turn * (1 + .28 * cos(PI * u)) * smooth((.83 - aspect) / .22) : 0
       target.z += (reverse ? 1 : -1) * (d.e.style === 'bi' ? .39 : .14) * sweep
+      if (portrait && mono) target.z -= .15 * finsWide(d) * smooth((.83 - aspect) / .22)
       if ([31,70].includes(d.site.id)) target.y -= 0.3 * approach + .35 * shelf
       // Widen the shot as the rig loads so the clip stays above the
       // hand in frame and the fin clears the replay controls.

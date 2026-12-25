@@ -678,7 +678,9 @@ export function fitLanyard(body, point) {
   if (point === 'waist' && body.suit) {
     // The harness lies above the compressed seat of the weight belt.
     // Take up slack as the foam thins, keeping the line eye on the band.
-    const scale = 1 + 5 * (body.suit.uniforms.foamOffset.value - .004)
+    // It rides higher on the waist than the belt, so a twist over folded
+    // legs stretches the elastic further.
+    const scale = 1 + 5 * (body.suit.uniforms.foamOffset.value - .004) + 1.9 * (body.waist.scale.x - 1)
     fittings.waist.mount.scale.set(scale, 1, scale)
   }
   if (point === 'ankle') {

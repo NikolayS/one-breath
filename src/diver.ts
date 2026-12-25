@@ -13,6 +13,7 @@ import { compactFloat } from './float-fit.ts'
 import { group, mesh, line } from './ocean.ts'
 import { smooth, pinchAmount } from './engine.ts'
 import { strokeEffort } from './fin-stroke.ts'
+import { midwaterTurn, plateTurn } from './plate-turn.ts'
 import { haul } from './immersion.ts'
 const { sin, cos, PI } = Math
 function grid(rows, cols) {
@@ -306,19 +307,7 @@ function basePose(d, cycle: number, time: number) {
   const duck = duckDive(d)
   const early = d.earlyTurn
   const elapsed = d.t - d.turnAt
-  // The palm catches first, the shoulders curl over it, and only then
-  // do the heels gather. Both the cable and the rig use the same clock.
-  const unload = Math.max(0, elapsed - .69)
-  const reverse = early && !d.sled ? {
-    rotation: smooth((elapsed - .105) / 1.51),
-    withdraw: smooth(elapsed / .26),
-    hand: smooth((elapsed - .045) / .41) * (1 - smooth(unload / .44)),
-    unload,
-    curl: smooth((elapsed - .03) / .54) * (1 - smooth((elapsed - .68) / .64)),
-    heels: smooth((elapsed - .28) / .61) * (1 - smooth((elapsed - .94) / .59)),
-    clear: smooth((elapsed - .24) / .76) * (1 - smooth((elapsed - 1.04) / .8)),
-    trail: smooth((elapsed - .83) / .68) * (1 - smooth((elapsed - 1.56) / .54)),
-  } : null
+  const reverse = midwaterTurn(d)
   const since = d.surfaceTime + (d.presentation || 0)
   const up = d.up || early || (surface && !d.pool),
     turn = d.t - d.turnAt
@@ -367,6 +356,7 @@ function basePose(d, cycle: number, time: number) {
   return {
     style: d.e.style,
     reverse,
+    plant: plateTurn(d),
     // Only blend in differences during uninterrupted swimming. Leave
     // contacts at the float, plate, wall and entry exactly as rehearsed.
     learning: d.drift || surface || ready ? 0 : (1 - (d.form ?? 1)) * (d.sta ?
@@ -384,8 +374,10 @@ function basePose(d, cycle: number, time: number) {
     gatherLoad: d.finnedDepth && !surface && (!up || d.tag || early)
       ? smooth(1 - (d.target - d.d) / .58) * (up ? 1 - smooth(turn / .72) : 1) : 0,
     noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
+    // A stroke cut short by an early turn fades into the tuck.
     noFinsSpan: d.code !== 'CNF' || surface || ready || d.drift ? 0 :
-      d.up ? ascentStroke(turn, d.d, d.b, d.energy, d.kickAccent) : descentStroke(d.t, d.d, d.b, d.freefall || 0),
+      (d.up ? ascentStroke(turn, d.d, d.b, d.energy, d.kickAccent) : 0) +
+      (early ? 1 - smooth(turn / .9) : up ? 0 : 1) * descentStroke(d.t, d.d, d.b, d.freefall || 0),
     contraction,
     haul: d.e.style === 'pull' && !d.drift ? haul(d, cycle) : undefined,
     firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
