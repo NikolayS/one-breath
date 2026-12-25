@@ -101,31 +101,40 @@ export function sculptHead(body: HeadStreams) {
   // Head quads. Each one was written as a pair of triangles, half the
   // list apart, which keeps the loops around the eyes and lips intact.
   const half = index.length / 6
-  const quads: (number[] | null)[] = []
-  const around = new Map<number, number[]>()
+  const quads: (number[] | null)[] = [], rest: number[] = []
+  const members: number[] = [], fan: number[][] = new Array(total)
   const P = body.position
   for (let i = 0; i < half; i++) {
-    const q = [index[3 * i], index[3 * i + 1], index[3 * i + 2], index[3 * (i + half) + 2]]
-    if (min(...q.map(v => P[3 * v + 1])) < .56) continue
-    for (const v of q) {
-      if (!around.has(v)) around.set(v, [])
-      around.get(v)!.push(quads.length)
+    const a = index[3 * i], b = index[3 * i + 1], c = index[3 * i + 2], d = index[3 * (i + half) + 2]
+    if (P[3 * a + 1] < .56 || P[3 * b + 1] < .56 || P[3 * c + 1] < .56 || P[3 * d + 1] < .56) {
+      rest.push(i)
+      continue
+    }
+    const q = [a, b, c, d]
+    for (let k = 0; k < 4; k++) {
+      const v = q[k]
+      if (fan[v]) fan[v].push(quads.length)
+      else {
+        fan[v] = [quads.length]
+        members.push(v)
+      }
     }
     quads.push(q)
   }
   const sides = (v: number) => {
-    const s = new Set<number>()
-    for (const i of around.get(v)!) {
-      const q = quads[i]
+    const found: number[] = [], own = fan[v]
+    for (let i = 0; i < own.length; i++) {
+      const q = quads[own[i]]
       if (!q) continue
-      const k = q.indexOf(v)
-      s.add(q[(k + 1) % 4]).add(q[(k + 3) % 4])
+      const k = q.indexOf(v), a = q[k + 1 & 3], b = q[k + 3 & 3]
+      if (!found.includes(a)) found.push(a)
+      if (!found.includes(b)) found.push(b)
     }
-    return [...s]
+    return found
   }
   // Continue through a regular vertex along the same row of the mesh.
   const ahead = (a: number, b: number) => sides(b).find(v => v !== a &&
-    !around.get(b)!.some(i => quads[i]?.includes(a) && quads[i]!.includes(v)))!
+    !fan[b].some(i => quads[i]?.includes(a) && quads[i]!.includes(v)))!
   const loop = (a: number, b: number) => {
     const ring = [a, b]
     for (let c = ahead(a, b); c !== a; c = ahead(ring.at(-2)!, ring.at(-1)!)) ring.push(c)
@@ -142,19 +151,6 @@ export function sculptHead(body: HeadStreams) {
     }
     return all
   }
-  const mirror = new Map<number, number>()
-  const twin = (v: number) => {
-    if (!mirror.has(v)) {
-      let best = v, dist = Infinity
-      for (const w of around.keys()) {
-        const x = P[3 * w] + P[3 * v], y = P[3 * w + 1] - P[3 * v + 1], z = P[3 * w + 2] - P[3 * v + 2]
-        const d = x * x + y * y + z * z
-        if (d < dist) [best, dist] = [w, d]
-      }
-      mirror.set(v, best)
-    }
-    return mirror.get(v)!
-  }
   // Vertices enclosed by a ring, found from one of them.
   const inside = (ring: number[], seed: number) => {
     const fence = new Set(ring), found = new Set([seed]), queue = [seed]
@@ -168,7 +164,7 @@ export function sculptHead(body: HeadStreams) {
 
   // New vertices reuse the slots of the hidden ones before the buffers grow.
   const spare: number[] = []
-  const room = total + 900
+  const room = total + 1200
   const position = new Float32Array(room * 3)
   const joints = new Uint8Array(room * 4), weights = new Uint8Array(room * 4)
   const detail = new Uint8Array(room * 4), trait = new Int16Array(room * 4)
@@ -198,7 +194,7 @@ export function sculptHead(body: HeadStreams) {
   const wet = (v: number, a: number) => { trait[4 * v + 3] = -Math.round(32767 * a) }
   const shade = (v: number, a: number) => { detail[4 * v] = 255 * a }
   const drop = (gone: Set<number>) => {
-    for (const v of gone) for (const i of around.get(v)!) quads[i] = null
+    for (const v of gone) for (const i of fan[v]) quads[i] = null
     spare.push(...gone)
   }
   const tris: number[] = [], late: number[] = []
@@ -214,12 +210,12 @@ export function sculptHead(body: HeadStreams) {
     }
   }
 
-  const eyeSeeds = [7774, 7748, 13352, 6785, 11465, 6787, 6789, 11515, 6874, 6930, 6947, 6953, 6980]
+  // One vertex on each loop around the left eye, the right eye and the lips.
+  const eyes = [
+    { side: 1, pocket: 8030, seeds: [7774, 7748, 13352, 6785, 11465, 6787, 6789, 11515, 6874, 6930, 6947, 6953] },
+    { side: -1, pocket: 1338, seeds: [1082, 1056, 6756, 1, 4847, 3, 5, 4897, 90, 152, 171, 177] },
+  ].map(eye => ({ ...eye, rings: loops(eye.seeds) }))
   const lipSeeds = [571, 554, 537, 520, 474, 468, 509, 467, 466, 455, 362, 5342]
-  const eyes = [1, -1].map(side => {
-    const seeds = side > 0 ? eyeSeeds : eyeSeeds.map(twin)
-    return { side, seeds, rings: loops(seeds.slice(0, 12)), pocket: side > 0 ? 8030 : twin(8030) }
-  })
   const lips = loops(lipSeeds)
   const gum = loop(605, sides(605).find(v => v !== 588 && v !== 622)!)
   const throat = inside(gum, 673)
@@ -278,19 +274,16 @@ export function sculptHead(body: HeadStreams) {
 
   // Ease the jaw through the cheeks on the mesh itself. A blend by height
   // alone drags the upper lip along with the lower one.
-  const weight = new Map<number, number>()
   const loose: number[] = []
-  for (const v of around.keys()) {
-    const y = P[3 * v + 1], z = P[3 * v + 2]
-    const chin = ramp(y, .602, .632) * (1 - ramp(y, .660, .682))
-    weight.set(v, hinge.get(v) ?? chin)
-    if (!hinge.has(v) && !throat.has(v) && y > .648 && y < .694 && z > .1) loose.push(v)
+  const ease = new Float32Array(count)
+  for (const v of members) {
+    const y = P[3 * v + 1], z = P[3 * v + 2], set = hinge.get(v)
+    ease[v] = set ?? ramp(y, .602, .632) * (1 - ramp(y, .660, .682))
+    if (set == null && y > .648 && y < .694 && z > .1 && !throat.has(v)) loose.push(v)
   }
-  const ease = new Float32Array(total)
-  for (const [v, w] of weight) ease[v] = w
   relax(loose, loose.map(v => sides(v).filter(w => !throat.has(w))), ease, 1, 14, () => 1.55)
-  for (const v of loose) weight.set(v, min(1, max(0, ease[v])))
-  for (const [v, w] of weight) if (!throat.has(v)) jaw(v, w * ramp(P[3 * v + 2], .1, .152))
+  for (const v of members) if (ease[v] && P[3 * v + 2] > .1 && !throat.has(v))
+    jaw(v, min(1, max(0, ease[v])) * ramp(P[3 * v + 2], .1, .152))
 
   // Upper and lower teeth, set back from the lips on one shallow arch.
   for (const up of [true, false]) {
@@ -348,12 +341,14 @@ export function sculptHead(body: HeadStreams) {
     }
     const turns = Array.from({ length: cols }, (_, c) => (c + .5) * TAU / cols)
     const rows: number[][] = Array.from({ length: 6 }, () => [])
+    const plate = (s: number) => mm * lerp(.65, lerp(1.35, 1.55, ramp(s, -.25, .55)), sqrt(abs(s)))
     const closing = turns.map(a => {
-      // Both lids meet a little above the resting lower lid.
-      const [x, y] = margin(a), arc = max(0, sin(a > PI ? TAU - a : a))
-      const seam = margin(a > PI ? a : TAU - a)[1] + (a > PI ? .0008 : .0001) * arc * arc
-      const angle = (y: number) => atan2(y - globe.y, eyeSurface(x, y) + .0008 - globe.z)
-      return angle(y) - angle(seam)
+      // Both lids meet a little above the resting lower lid and overlap by
+      // a hair. Each margin turns at its own distance from the axis.
+      const [x, y] = margin(a), s = sin(a), below = s < 0
+      const seam = margin(below ? a : TAU - a)[1] + (below ? .0003 + .0008 * s * s : -.0002)
+      const dy = y - globe.y, dz = eyeSurface(x, y) + plate(s) - globe.z
+      return atan2(dy, dz) - Math.asin((seam - globe.y) / hypot(dy, dz))
     })
     turns.forEach((a, c) => {
       const [x, y] = margin(a), [x1, y1] = margin((a + .02) % TAU), [x0, y0] = margin((a - .02 + TAU) % TAU)
@@ -361,7 +356,7 @@ export function sculptHead(body: HeadStreams) {
       const s = sin(a), arc = sqrt(abs(s)), up = ramp(s, -.25, .55)
       const [bx, by, bz] = edgeAt(a)
       const far = hypot(bx * side - x, by - y)
-      const thick = mm * lerp(.65, lerp(1.35, 1.55, up), arc)
+      const thick = plate(s)
       const zm = eyeSurface(x, y) + thick
       const f = up < 1 ? 1 - up : 0
       const reach = [0, lerp(.045, .17, f), lerp(.18, .34, f), lerp(.31, .51, f), lerp(.42, .67, f), lerp(.67, .83, f)]
@@ -431,7 +426,7 @@ export function sculptHead(body: HeadStreams) {
       const fan = lerp(.62, -.3, i / across)
       const root = eyeSurface(x, y) + .0014
       const c = min(cols - 1, max(0, Math.round(a * cols / TAU - .5)))
-      hairs.push([[0, 0, 0], [2.9, .1, .22], [5.5, 1.4, .52], [7.3, 4.1, .92]].map(([out, rise, spread], k) => {
+      hairs.push([[0, -.25, 0], [2.8, .4, .22], [5.4, 1.9, .52], [7.2, 4.8, .92]].map(([out, rise, spread], k) => {
         const v = vertex(side * (x + mm * grow * spread * fan * 3.4), y + .0002 + mm * grow * rise, root + mm * grow * out)
         kind(v, LASH)
         lid(v, closing[c])
@@ -449,9 +444,10 @@ export function sculptHead(body: HeadStreams) {
 
   // Three millimetres of foam bridge the folds of the ear.
   const ears: number[] = [], beside: number[][] = [], hold: number[] = []
-  for (const v of around.keys()) {
-    const y = P[3 * v + 1], z = P[3 * v + 2]
-    const free = ramp(abs(P[3 * v]), .046, .06) * ramp(y, .655, .68) * (1 - ramp(y, .765, .787)) *
+  for (const v of members) {
+    const x = abs(P[3 * v]), y = P[3 * v + 1], z = P[3 * v + 2]
+    if (x < .046 || y < .655 || y > .787 || z < -.008 || z > .095) continue
+    const free = ramp(x, .046, .06) * ramp(y, .655, .68) * (1 - ramp(y, .765, .787)) *
       ramp(z, -.008, .014) * (1 - ramp(z, .078, .095))
     const near = free > .02 ? sides(v) : []
     if (!near.length) continue
@@ -472,7 +468,6 @@ export function sculptHead(body: HeadStreams) {
   // Split the triangles along the opening, seat the skin at the level of
   // the body and lift the foam over it with a rolled edge.
   for (const q of quads) if (q) tris.push(q[0], q[1], q[2], q[0], q[2], q[3])
-  const seen = new Set<number>()
   const brim = (x: number, y: number) => hypot(x / opening.x, (y - opening.at) / opening.y) - 1
   const front = (v: number) => position[3 * v + 2] > .1
   const level = (v: number) => {
@@ -481,20 +476,23 @@ export function sculptHead(body: HeadStreams) {
   }
   const normal = new Float32Array(3 * count)
   for (let i = 0; i < tris.length; i += 3) {
-    const [a, b, c] = [3 * tris[i], 3 * tris[i + 1], 3 * tris[i + 2]]
+    const a = 3 * tris[i], b = 3 * tris[i + 1], c = 3 * tris[i + 2]
     const ux = position[b] - position[a], uy = position[b + 1] - position[a + 1], uz = position[b + 2] - position[a + 2]
     const vx = position[c] - position[a], vy = position[c + 1] - position[a + 1], vz = position[c + 2] - position[a + 2]
-    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
-    for (const o of [a, b, c]) for (let k = 0; k < 3; k++) normal[o + k] += n[k]
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
+    normal[a] += nx, normal[a + 1] += ny, normal[a + 2] += nz
+    normal[b] += nx, normal[b + 1] += ny, normal[b + 2] += nz
+    normal[c] += nx, normal[c + 1] += ny, normal[c + 2] += nz
   }
   const facing = (v: number) => {
     const x = normal[3 * v], y = normal[3 * v + 1], z = normal[3 * v + 2], l = sqrt(x * x + y * y + z * z) || 1
     return [x / l, y / l, z / l]
   }
-  const state = new Map<number, number>()
+  // Skin is -1, cloth is 1 and the line between them 0.
+  const unknown = 2, state = new Int8Array(room).fill(unknown), ring: number[] = []
   const place = (v: number) => {
-    let s = state.get(v)
-    if (s != null) return s
+    let s = state[v]
+    if (s !== unknown) return s
     const x = position[3 * v], y = position[3 * v + 1]
     if (trait[4 * v + 2]) s = -1
     else if (!front(v) || y < .6) s = 1
@@ -503,13 +501,13 @@ export function sculptHead(body: HeadStreams) {
       // A vertex close to the line moves onto it instead of leaving slivers.
       if (abs(d) < .017) {
         s = 0
+        ring.push(v)
         const k = 1 / (1 + d)
         position[3 * v] = x * k
         position[3 * v + 1] = opening.at + (y - opening.at) * k
       } else s = sign(d)
     }
-    state.set(v, s)
-    return s
+    return state[v] = s
   }
   const cuts = new Map<number, number>()
   const cut = (a: number, b: number) => {
@@ -528,7 +526,8 @@ export function sculptHead(body: HeadStreams) {
     shade(v, lerp(detail[4 * a], detail[4 * b], lo) / 255)
     const n = facing(a), m = facing(b)
     grown.set(v, n.map((q, k) => lerp(q, m[k], lo)))
-    state.set(v, 0)
+    state[v] = 0
+    ring.push(v)
     cuts.set(key, v)
     return v
   }
@@ -539,16 +538,17 @@ export function sculptHead(body: HeadStreams) {
     const a = tris[i], b = tris[i + 1], c = tris[i + 2]
     if (!front(a) && !front(b) && !front(c)) {
       cloth.push(a, b, c)
-      for (const v of [a, b, c]) if (!state.has(v)) state.set(v, 1)
+      if (state[a] === unknown) state[a] = 1
+      if (state[b] === unknown) state[b] = 1
+      if (state[c] === unknown) state[c] = 1
       continue
     }
-    let t = [a, b, c]
-    const s = t.map(place)
-    if (min(...s) >= 0) { cloth.push(...t); continue }
-    if (max(...s) <= 0) { skin.push(...t); continue }
+    const s = [place(a), place(b), place(c)]
+    if (s[0] >= 0 && s[1] >= 0 && s[2] >= 0) { cloth.push(a, b, c); continue }
+    if (s[0] <= 0 && s[1] <= 0 && s[2] <= 0) { skin.push(a, b, c); continue }
     // Rotate the vertex that is alone on its side to the front.
     const lone = s.findIndex((v, k) => v !== 0 && s.every((w, j) => j === k || w !== v))
-    t = [0, 1, 2].map(k => t[(lone + k) % 3])
+    const t = [0, 1, 2].map(k => [a, b, c][(lone + k) % 3])
     const [, sb, sc] = [0, 1, 2].map(k => s[(lone + k) % 3]), own = s[lone] < 0 ? skin : cloth
     const other = own === skin ? cloth : skin
     const p = sb ? cut(t[0], t[1]) : t[1], q = sc ? cut(t[0], t[2]) : t[2]
@@ -558,8 +558,8 @@ export function sculptHead(body: HeadStreams) {
     else other.push(q, p, t[2])
   }
   // The cut follows the facets of the mesh. Ease it into one sweep.
-  const ring = [...state].filter(([, s]) => s === 0).map(([v]) => v)
-    .sort((a, b) => atan2(position[3 * a], position[3 * a + 1] - opening.at) - atan2(position[3 * b], position[3 * b + 1] - opening.at))
+  const round = new Map(ring.map(v => [v, atan2(position[3 * v], position[3 * v + 1] - opening.at)]))
+  ring.sort((a, b) => round.get(a)! - round.get(b)!)
   const depth = ring.map(v => position[3 * v + 2]), tilt = ring.map(v => grown.get(v) ?? facing(v))
   const gap = ring.map((v, i) => {
     const w = ring[(i + 1) % ring.length]
@@ -577,16 +577,19 @@ export function sculptHead(body: HeadStreams) {
     grown.set(v, tilt[i].map(q => q / l))
   })
   // Seat each side on its own surface, using the shared normals.
+  const seen = new Uint8Array(count)
   const lift = (v: number) => {
-    if (seen.has(v)) return
-    seen.add(v)
-    const n = facing(v), s = state.get(v)!
+    if (seen[v]) return
+    seen[v] = 1
+    const s = state[v]
+    if (!s || trait[4 * v + 2]) return
     // The foam stands proud of the mesh at the opening only. Away from
     // it the hood keeps the surface that the torch and straps sit on.
     const by = s < 0 ? -level(v) :
       (foam - level(v)) * (1 - ramp(brim(position[3 * v], position[3 * v + 1]), .12, .6))
-    if (trait[4 * v + 2] || !front(v) && s > 0 && by < 1e-6) return
-    if (s) for (let k = 0; k < 3; k++) position[3 * v + k] += by * n[k]
+    if (!by || !front(v) && s > 0 && by < 1e-6) return
+    const n = facing(v)
+    for (let k = 0; k < 3; k++) position[3 * v + k] += by * n[k]
   }
   for (const v of skin) lift(v)
   for (const v of cloth) lift(v)
@@ -608,7 +611,6 @@ export function sculptHead(body: HeadStreams) {
         p[2] + e[2] * out + n[2] * (up - base), v)
       kind(w, CLOTH)
       shade(w, light)
-      state.set(w, 1)
       return w
     })
     for (let k = 0; k < 3; k++) position[3 * v + k] -= base * n[k]
@@ -616,27 +618,65 @@ export function sculptHead(body: HeadStreams) {
     return row
   }
   const roll: number[] = []
-  const borders = new Set(ring)
   const seam = new Set<number>()
-  for (let i = 0; i < skin.length; i += 3) for (let k = 0; k < 3; k++)
-    seam.add(skin[i + (k + 1) % 3] * 65536 + skin[i + k])
+  for (let i = 0; i < skin.length; i += 3) for (let k = 0; k < 3; k++) {
+    const a = skin[i + k], b = skin[i + (k + 1) % 3]
+    if (!state[a] && !state[b]) seam.add(b * 65536 + a)
+  }
   for (let i = 0; i < cloth.length; i += 3) {
-    const t = cloth.slice(i, i + 3)
     for (let k = 0; k < 3; k++) {
-      const a = t[k], b = t[(k + 1) % 3]
-      if (!borders.has(a) || !borders.has(b) || !seam.has(a * 65536 + b)) continue
+      const a = cloth[i + k], b = cloth[i + (k + 1) % 3]
+      if (state[a] || state[b] || !seam.has(a * 65536 + b)) continue
       const p = edge(a), q = edge(b)
       for (let j = 1; j < 3; j++) roll.push(p[j - 1], p[j], q[j - 1], q[j - 1], p[j], q[j])
     }
   }
-  for (let i = 0; i < cloth.length; i++) if (borders.has(cloth[i])) cloth[i] = edge(cloth[i])[0]
+  for (let i = 0; i < cloth.length; i++) if (!state[cloth[i]]) cloth[i] = edge(cloth[i])[0]
+
+  // The scan left edges of up to 35 mm where there was hair. Halve those
+  // along the curve between their normals to round the outline of the hood.
+  const halves = new Map<number, number>()
+  const halve = (a: number, b: number) => {
+    if (state[a] !== 1 || state[b] !== 1 || position[3 * a + 1] < .66 || position[3 * b + 1] < .66) return 0
+    if (weights[4 * a] < 255 || weights[4 * b] < 255 || joints[4 * a] !== joints[4 * b]) return 0
+    const x = position[3 * b] - position[3 * a], y = position[3 * b + 1] - position[3 * a + 1], z = position[3 * b + 2] - position[3 * a + 2]
+    if (x * x + y * y + z * z < .012 ** 2) return 0
+    const key = min(a, b) * 65536 + max(a, b), known = halves.get(key)
+    if (known != null) return known
+    const n = facing(a), m = facing(b)
+    const f = -.125 * (x * n[0] + y * n[1] + z * n[2]), g = .125 * (x * m[0] + y * m[1] + z * m[2])
+    const off = n.map((q, k) => f * q + g * m[k])
+    let v = 0
+    if (f + g > .00046) {
+      v = vertex(position[3 * a] + .5 * x + off[0], position[3 * a + 1] + .5 * y + off[1], position[3 * a + 2] + .5 * z + off[2], a)
+      shade(v, (detail[4 * a] + detail[4 * b]) / 510)
+    }
+    halves.set(key, v)
+    return v
+  }
+  const hood: number[] = []
+  for (let i = 0; i < cloth.length; i += 3) {
+    let [a, b, c] = [cloth[i], cloth[i + 1], cloth[i + 2]]
+    let ab = halve(a, b), bc = halve(b, c), ca = halve(c, a)
+    if (ab && bc && ca) {
+      hood.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca)
+      continue
+    }
+    // Turn the triangle until its first edge is split and its last is not.
+    for (let k = 0; k < 2 && (!ab || ca); k++) [a, b, c, ab, bc, ca] = [b, c, a, bc, ca, ab]
+    if (!ab) hood.push(a, b, c)
+    else if (bc) hood.push(a, ab, c, ab, b, bc, ab, bc, c)
+    else hood.push(a, ab, c, ab, b, c)
+  }
 
   // Keep the original order of the rest of the body.
-  const kept: number[] = []
-  for (let i = 0; i < index.length; i += 3) {
-    const j = i < 3 * half ? i : i - 3 * half
-    if (min(P[3 * index[j] + 1], P[3 * index[j + 1] + 1], P[3 * index[j + 2] + 1],
-      P[3 * index[j + 3 * half + 2] + 1]) < .56) kept.push(index[i], index[i + 1], index[i + 2])
+  const start = 6 * rest.length
+  const all = new Uint16Array(start + hood.length + roll.length + skin.length + late.length)
+  let end = 0
+  for (const from of [0, half]) for (const i of rest) for (let k = 0; k < 3; k++) all[end++] = index[3 * (i + from) + k]
+  for (const list of [hood, roll, skin, late]) {
+    all.set(list, end)
+    end += list.length
   }
   body.position = position.slice(0, 3 * count)
   body.joints = joints.slice(0, 4 * count)
@@ -644,37 +684,84 @@ export function sculptHead(body: HeadStreams) {
   body.detail = detail.slice(0, 4 * count)
   body.trait = trait.slice(0, 4 * count)
   body.chart = chart.slice(0, 2 * count)
-  body.index = new Uint16Array([...kept, ...cloth, ...roll, ...skin, ...late])
-  relight(body)
+  body.index = all
+  relight(body, start)
+  return castSafety(body, start)
+}
+
+// The safety diver has features of their own: a wide jaw, a square chin and
+// full lips. The shift is kept in the channels that correct the shoulders,
+// which are empty above the neck, so both divers share every buffer.
+export const throatLine = .6135
+function castSafety({ position: P, index, trait }: HeadStreams, start: number) {
+  const moved = P.slice(), lump = (a: number, b: number) => exp(-a * a - b * b)
+  const top = .73, solid = 32767 * (SKIN + .5) / kinds
+  for (let i = 0; i < P.length; i += 3) {
+    const y = P[i + 1], z = P[i + 2]
+    if (y < throatLine || y > top || z < 0 || trait![4 * i / 3 + 2] > solid) continue
+    const x = abs(P[i]), front = ramp(z, .08, .125)
+    const fade = ramp(y, throatLine, .634) * (1 - ramp(y, .70, top))
+    const jaw = lump((x - .058) / .019, (y - .657) / .024) * ramp(z, 0, .05)
+    const chin = lump((x - .015) / .013, (y - .636) / .013) * front, tip = lump(x / .014, (y - .634) / .012) * front
+    const cheek = lump((x - .041) / .013, (y - .690) / .013) * front
+    const lips = lump(x / .021, (y - .6665) / .0115) * ramp(z, .135, .15)
+    moved[i] += sign(P[i]) * fade * (.0044 * jaw + .0026 * chin + .0010 * cheek)
+    moved[i + 1] += fade * (-.0016 * tip + lips * min(.0012, max(-.0014, .16 * (y - .6680))))
+    moved[i + 2] += fade * (.0011 * jaw + .0010 * chin + .0014 * cheek + .0016 * lips)
+  }
+  // The change of the smooth normals goes with it.
+  const normals = (at: Float32Array) => {
+    const sum = new Float32Array(at.length)
+    for (let i = start; i < index.length; i += 3) {
+      const a = 3 * index[i], b = 3 * index[i + 1], c = 3 * index[i + 2]
+      if (P[a + 1] < .6 || P[a + 1] > top + .02 || P[a + 2] < -.02) continue
+      const ux = at[b] - at[a], uy = at[b + 1] - at[a + 1], uz = at[b + 2] - at[a + 2]
+      const vx = at[c] - at[a], vy = at[c + 1] - at[a + 1], vz = at[c + 2] - at[a + 2]
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
+      sum[a] += nx, sum[a + 1] += ny, sum[a + 2] += nz
+      sum[b] += nx, sum[b + 1] += ny, sum[b + 2] += nz
+      sum[c] += nx, sum[c + 1] += ny, sum[c + 2] += nz
+    }
+    return sum
+  }
+  const from = normals(P), turn = normals(moved)
+  for (let i = 0; i < P.length; i += 3) {
+    const l = 1 / (hypot(from[i], from[i + 1], from[i + 2]) || 1), m = 1 / (hypot(turn[i], turn[i + 1], turn[i + 2]) || 1)
+    const still = P[i + 1] < throatLine || P[i + 1] > top
+    for (let k = i; k < i + 3; k++) {
+      moved[k] -= P[k]
+      turn[k] = still ? 0 : turn[k] * m - from[k] * l
+    }
+  }
+  return { shift: moved, turn }
 }
 
 // Record how high the face rises around every vertex in eight directions.
 // The shader compares this with the sun to cast soft shadows from the
 // brow, the nose, the lips and the hood, whichever way the head turns.
 const cell = .00125, across = 142, down = 180, west = -.0888, south = .588
-function relight(body: HeadStreams) {
+function relight(body: HeadStreams, start: number) {
   const { position: P, index, trait, detail } = body
   const count = P.length / 3
   const field = new Float32Array(across * down), normal = new Float32Array(3 * count)
-  for (let i = 0; i < index.length; i += 3) {
+  for (let i = start; i < index.length; i += 3) {
     const a = 3 * index[i], b = 3 * index[i + 1], c = 3 * index[i + 2]
     const az = P[a + 2], bz = P[b + 2], cz = P[c + 2]
-    if (P[a + 1] < south || min(az, bz, cz) < .05) continue
-    const kind = Math.round(trait![4 * index[i] + 2] / 32767 * kinds)
-    if (kind === LASH || kind === TOOTH) continue
+    if (P[a + 1] < south || az < .05 || bz < .05 || cz < .05) continue
+    // Lashes and teeth cast nothing.
+    if (trait![4 * index[i] + 2] > 32767 * (EYE + .5) / kinds) continue
     const ax = (P[a] - west) / cell, bx = (P[b] - west) / cell, cx = (P[c] - west) / cell
     const ay = (P[a + 1] - south) / cell, by = (P[b + 1] - south) / cell, cy = (P[c + 1] - south) / cell
     const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
     const nx = ((by - ay) * (cz - az) - (bz - az) * (cy - ay)) / cell
     const ny = ((bz - az) * (cx - ax) - (bx - ax) * (cz - az)) / cell
-    for (const o of [a, b, c]) {
-      normal[o] += nx
-      normal[o + 1] += ny
-      normal[o + 2] += area
-    }
+    normal[a] += nx, normal[a + 1] += ny, normal[a + 2] += area
+    normal[b] += nx, normal[b + 1] += ny, normal[b + 2] += area
+    normal[c] += nx, normal[c + 1] += ny, normal[c + 2] += area
     if (abs(area) < 1e-7) continue
-    const x1 = min(across - 1, max(ax, bx, cx)), y1 = min(down - 1, max(ay, by, cy))
-    for (let y = max(0, Math.ceil(min(ay, by, cy))); y <= y1; y++) for (let x = max(0, Math.ceil(min(ax, bx, cx))); x <= x1; x++) {
+    const x0 = max(0, Math.ceil(min(ax, bx, cx))), x1 = min(across - 1, max(ax, bx, cx))
+    const y0 = max(0, Math.ceil(min(ay, by, cy))), y1 = min(down - 1, max(ay, by, cy))
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const u = ((bx - x) * (cy - y) - (by - y) * (cx - x)) / area
       const v = ((cx - x) * (ay - y) - (cy - y) * (ax - x)) / area
       if (u < -1e-6 || v < -1e-6 || u + v > 1.000001) continue
@@ -682,37 +769,43 @@ function relight(body: HeadStreams) {
       if (z > field[k]) field[k] = z
     }
   }
-  const height = (x: number, y: number) => {
-    const u = min(across - 1.001, max(0, (x - west) / cell)), v = min(down - 1.001, max(0, (y - south) / cell))
-    const i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * across + i
-    return (field[k] * (1 - f) + field[k + 1] * f) * (1 - g) + (field[k + across] * (1 - f) + field[k + across + 1] * f) * g
-  }
-  const steps = [.0014, .0024, .0038, .0058, .0088, .013, .019, .028, .042]
-  const A = body.horizonA = new Uint8Array(4 * count), B = body.horizonB = new Uint8Array(4 * count)
-  const rise = new Float32Array(8)
+  const steps = Float32Array.of(.0014, .0024, .0038, .0058, .0088, .013, .019, .028, .042)
+  const horizons = [new Uint8Array(4 * count), new Uint8Array(4 * count)]
+  ;[body.horizonA, body.horizonB] = horizons
   const compass = Float32Array.from({ length: 16 }, (_, i) => (i % 2 ? sin : cos)((i >> 1) * PI / 4))
-  const girth = Float32Array.from({ length: 10 }, (_, j) => sqrt(1 - (.2 * j - .9) ** 2))
+  const right = across - 1.001, top = down - 1.001
+  // Light from a slice of the sky up to a given height, for a surface that
+  // leans towards that slice by `flat` and faces the viewer by `nz`.
+  const sky = (h: number, flat: number, nz: number) =>
+    .5 * (flat * (h * sqrt(max(0, 1 - h * h)) + Math.asin(h)) + nz * h * h)
   for (let i = 0; i < count; i++) {
-    const kind = Math.round(trait![4 * i + 2] / 32767 * kinds)
+    const kind = trait![4 * i + 2]
     if (!kind) continue
-    const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]
-    for (let k = 0; k < 8; k++) {
-      const c = compass[2 * k], s = compass[2 * k + 1]
-      let top = -4
-      for (const d of steps) top = max(top, (height(x + c * d, y + s * d) - z) / d)
-      rise[k] = top / sqrt(1 + top * top)
-      ;(k < 4 ? A : B)[4 * i + k % 4] = Math.round(127.5 * (rise[k] + 1))
-    }
-    if (kind > EYE) continue
+    const u0 = (P[3 * i] - west) / cell, v0 = (P[3 * i + 1] - south) / cell, z = P[3 * i + 2]
     const nx = normal[3 * i], ny = normal[3 * i + 1], nz = normal[3 * i + 2]
     let seen = 0, whole = 0
-    for (let k = 0; k < 8; k++) for (let j = 0; j < 10; j++) {
-      const h = .2 * j - .9
-      const w = (nx * compass[2 * k] + ny * compass[2 * k + 1]) * girth[j] + nz * h
-      if (w <= 0) continue
-      whole += w
-      seen += w * min(1, max(0, (h - rise[k]) * 5 + .5))
+    for (let k = 0; k < 8; k++) {
+      const c = compass[2 * k], s = compass[2 * k + 1]
+      let slope = -4
+      for (let j = 0; j < 9; j++) {
+        const d = steps[j], far = d / cell
+        let u = u0 + c * far, v = v0 + s * far
+        u = u < 0 ? 0 : u > right ? right : u
+        v = v < 0 ? 0 : v > top ? top : v
+        const a = u | 0, b = v | 0, f = u - a, g = v - b, o = b * across + a
+        const height = (field[o] * (1 - f) + field[o + 1] * f) * (1 - g) + (field[o + across] * (1 - f) + field[o + across + 1] * f) * g
+        const t = (height - z) / d
+        if (t > slope) slope = t
+      }
+      const rise = slope / sqrt(1 + slope * slope)
+      horizons[k >> 2][4 * i + (k & 3)] = Math.round(127.5 * (rise + 1))
+      // Leave out whatever lies behind the surface itself.
+      const flat = nx * c + ny * s, limit = flat / (sqrt(flat * flat + nz * nz) || 1)
+      const low = nz > 0 ? -limit : -1, high = nz > 0 ? 1 : limit
+      const full = sky(high, flat, nz)
+      whole += full - sky(low, flat, nz)
+      if (rise < high) seen += full - sky(max(low, rise), flat, nz)
     }
-    detail[4 * i] = min(detail[4 * i], Math.round(255 * seen / whole))
+    if (kind < 32767 * (EYE + .5) / kinds) detail[4 * i] = min(detail[4 * i], Math.round(255 * seen / whole))
   }
 }

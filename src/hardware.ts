@@ -3,7 +3,10 @@ import { crystal, wristComputer } from './wrist-computer.ts'
 import { bankRadius, logAt } from './drift.ts'
 import { clearingLight, windfallLight } from './clearing.ts'
 import { bandSegments, bandSides, strapMotion, tapeSection } from './strap.ts'
-import { FLUID, MEMBRANE } from './eyewear.ts'
+import { Moulding, bar, depthMask, rounded, type Point } from './facemask.ts'
+import { goggles } from './goggles.ts'
+import { bandPath, strapStyle } from './mask-fit.ts'
+import { beadCode } from './complexion.ts'
 import * as T from 'three'
 import { common, V, mesh, group, ell, line, cube, cyl } from './ocean.ts'
 const { PI, sin, cos } = Math
@@ -14,8 +17,9 @@ attribute vec3 surface;
 #ifdef COMPUTER
 varying vec2 dial;
 #endif
-varying vec3 P,N,paint,finish;
+varying vec3 P,N,paint,finish,spot;
 void main(){
+ spot=position;
  P=(modelMatrix*vec4(position,1.)).xyz;
  N=mat3(modelMatrix)*normal;
  finish=surface; paint=pigment;
@@ -30,13 +34,55 @@ const fragment =
   `\n#ifdef GLASS\n` +
   skyCode +
   `\n#endif\n` +
+  beadCode +
   `
 #if defined(WINDFALL) || defined(SCUTES)
 const float shoreRadius=${bankRadius(2).toFixed(1)};
 ` + clearingLight + windfallLight(logAt.x, logAt.z) + `
 #endif
-varying vec3 P,N,paint,finish;
+varying vec3 P,N,paint,finish,spot;
 uniform float worn;
+// Soft black rubber. Its shape shows in what it mirrors at a slant and in
+// the broad, dull highlight that it turns towards the light.
+vec3 silicone(vec3 n,vec3 v,vec3 r,float ripple){
+  float shine=finish.x, nv=max(dot(n,v),.001), sky=.5+.5*n.y;
+  // An edge that turns within a pixel would sparkle as it moves.
+  vec3 nx=dFdx(N), ny=dFdy(N);
+  shine*=1.-.78*min(1.,1.7*(dot(nx,nx)+dot(ny,ny)));
+  vec3 base=paint;
+  if(finish.z<1.95){
+    // Two shallow grooves run along the strap.
+    float across=(finish.z-1.5)*2.5, fine=1.-smoothstep(.10,.34,fwidth(across));
+    float groove=(1.-smoothstep(.05,.17,abs(abs(across)-.44)))*fine;
+    base*=1.-.6*groove; shine*=1.-.75*groove;
+  }
+  if(cameraPosition.y>0.||mirrorPass>.5){
+    vec3 sun=normalize(vec3(-.55,.78,.53)), h=normalize(sun+v);
+    float nh=max(dot(n,h),0.), key=max(dot(n,sun),0.), open=smoothstep(0.,.18,key);
+    vec3 around=mix(vec3(.62,.74,.86),vec3(.27,.46,.76),smoothstep(.02,.85,r.y));
+    around=mix(vec3(.07,.16,.19)+.20*tint,around,smoothstep(-.14,.10,r.y));
+    vec3 c=base*(vec3(.50,.58,.68)+.22*n.y+.95*key);
+    c+=shine*around*(.075+.74*pow(1.-nv,3.6));
+    c+=shine*open*vec3(1.,.95,.87)*(.20*pow(nh,18.)+.50*pow(nh,140.));
+    // The last of the water stands on it in beads.
+    float footprint=length(fwidth(spot));
+    if(footprint<.0011){
+      vec4 pearl=beads(vec2(abs(spot.x)-.7*spot.z,spot.y-.45*spot.z),.0056,.26,footprint);
+      vec2 catch1=pearl.xy-vec2(-.26,.34);
+      c+=pearl.z*shine*(.10*around+vec3(.95,1.,1.05)*(1.-smoothstep(.010,.11,dot(catch1,catch1)))*(.45+.9*key));
+    }
+    return c;
+  }
+  float reach=exp(-depth*.043);
+  vec3 above=mix(vec3(.50,.84,1.),tint,.25);
+  vec3 c=base*(vec3(.52,.62,.68)+.30*n.y+.9*ripple*max(0.,.25+.75*n.y));
+  // Light scattered in the water washes round the upper side and outlines it.
+  c+=above*shine*(.065+.25*sky*sky*(.45+.55*nv)+.46*pow(1.-nv,2.8)*smoothstep(-.7,.6,n.y));
+  c+=above*shine*(.17*pow(max(0.,1.-abs(r.y-.66)),4.)+.60*ripple*reach*pow(max(0.,r.y),6.));
+  // The red goes first on the way down, as it does on the suit.
+  c*=mix(vec3(.18,.63,.76),vec3(1.),exp(-vec3(.118,.062,.05)*max(-P.y,0.)*(1.-.72*isPool)));
+  return c*(.72+.28*reach);
+}
 void main(){
  float opacity=1.;
  vec3 n=normalize(N),v=normalize(cameraPosition-P);
@@ -56,12 +102,14 @@ void main(){
    result=paint*(vec3(.49,.56,.64)+.74*nl+.17*n.y+finish.y);
    result+=vec3(.69,.87,1.)*(rim*.48+.15*smoothstep(.35,.93,r.y)+.64*disc)*finish.x;
  }
+ if(finish.z>1.05&&finish.z<2.45)result=silicone(n,v,r,caustic(P));
  #ifdef COMPUTER
  float pixel=max(length(dFdx(dial)),length(dFdy(dial)));
  if(finish.z>9.5)result=readout(dial,r,edge,pixel);
  #endif
  #ifdef GLASS
- if(worn>0. && !gl_FrontFacing && finish.z<2.5)result*=1.-.6*worn;
+ // Light reaches the inside of the skirt only through the glass.
+ if(worn>0. && !gl_FrontFacing && finish.z<2.5)result*=1.-.84*worn;
  if(finish.z>2.5){
    // Mirrored diving glass. Reflection changes with the view, even in the
    // fitting room. Low-elevation light reads the bevel against the skirt.
@@ -79,15 +127,25 @@ void main(){
      result=env*metal*(.74+.18*edge)+vec3(.018,.07,.09)+.085*glint;
      result+=vec3(.6,.86,1.)*pow(max(0.,dot(r,normalize(vec3(-.46,.71,.51)))),142.);
    }
-   // On the face the coating gives way to clear glass. Near the normal
-   // the eyes show through, and the reflection closes in at an angle.
+   float facing=max(0.,dot(v,n)), aired=step(0.,cameraPosition.y);
+   // In the hand the dark hollow of the skirt lies behind the panes.
+   result=mix(vec3(.016,.034,.042),result,mix(1.,.34+.66*pow(1.-facing,2.4),step(.5,loaded)*(1.-worn)));
+   // Near the normal the eyes show through on the face. The reflection
+   // closes in at an angle.
    if(worn>0.){
      // Under water the outer face of the lens hardly reflects at all.
-     float facing=max(0.,dot(v,n)), aired=step(0.,cameraPosition.y);
-     float mirror=mix(mix(.055,.15,aired),1.,pow(1.-facing,mix(5.,3.2,aired)));
+     float mirror=mix(mix(.055,.11,aired),1.,pow(1.-facing,mix(5.,3.2,aired)));
      float bright=max(result.r,max(result.g,result.b));
-     mirror=clamp(mirror+.34*aired*smoothstep(.72,1.05,bright),0.,1.);
+     mirror=clamp(mirror+.34*aired*smoothstep(.60,1.,bright),0.,1.);
      opacity=mix(1.,mirror,worn);
+   }
+   if(aired>.5){
+     // A few drops cling to the outside.
+     vec4 pearl=beads(vec2(abs(spot.x)+.031,spot.y),.0078,.15,length(fwidth(spot)));
+     vec2 catch1=pearl.xy-vec2(-.30,.38);
+     float point=.72*pearl.z*(1.-smoothstep(.004,.075,dot(catch1,catch1))), lens=pearl.z*smoothstep(.25,1.,length(pearl.xy));
+     result=mix(result,mix(vec3(.10,.17,.20),vec3(.78,.88,.95),clamp(.5-.6*pearl.y,0.,1.)),.55*lens)+point;
+     opacity=max(opacity,min(1.,.34*lens+point));
    }
  }
  #endif
@@ -153,15 +211,17 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
     glass ||= u.pattern.value > 2.5
     const dial = !!part.userData.dial
     computer ||= dial
-    const index = part.geometry.index
+    const { index, attributes: { tone, across } } = part.geometry
     for (let i = 0; i < position.count; i++) {
       const k = offset + i
       v.fromBufferAttribute(position, i).applyMatrix4(m)
       dst.attributes.position.setXYZ(k, v.x, v.y, v.z)
       v.fromBufferAttribute(normal, i).applyMatrix3(nm).normalize()
       dst.attributes.normal.setXYZ(k, v.x, v.y, v.z)
-      dst.attributes.pigment.setXYZ(k, c.r, c.g, c.b)
-      dst.attributes.surface.setXYZ(k, u.shine.value, u.glow.value, dial ? 10 : u.pattern.value)
+      const lit = tone ? tone.getX(i) : 1
+      dst.attributes.pigment.setXYZ(k, c.r * lit, c.g * lit, c.b * lit)
+      dst.attributes.surface.setXYZ(k, u.shine.value * lit, u.glow.value,
+        dial ? 10 : u.pattern.value + (across ? across.getX(i) : 0))
     }
     // Glass goes last, over the face and the frame that are already drawn.
     const into = u.pattern.value > 2.5 ? panes : indices
@@ -192,277 +252,148 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
   return mesh(carrier, dst, m)
 }
 
-function optical(g, sea, kit, side) {
-  const compact = !!kit.optic
-  const fluid = kit.optic === FLUID
-  const membrane = kit.optic === MEMBRANE
-  // Closed, swept frame with a flat brow and generous inward cut around
-  // the nose pocket. Lens, silicone skirt and keeper share a common outline.
-  const contour = compact ? [
-      [.013, .003], [.018, .014], [.035, .018], [.052, .015],
-      [.058, .007], [.057, -.006], [.046, -.015], [.030, -.017], [.017, -.011],
-    ] : [
-      [0.009, 0.009],
-      [0.016, 0.022],
-      [0.037, 0.025],
-      [0.059, 0.022],
-      [0.068, 0.012],
-      [0.067, -0.007],
-      [0.053, -0.02],
-      [0.033, -0.026],
-      [0.022, -0.024],
-      [0.018, -0.013],
-    ]
-  const outline = new T.CatmullRomCurve3(
-    contour.map(([x, y]) => V(side * (membrane ? .035 + (x - .035) * 1.1 : x),
-      y * (fluid ? 1.1 : 1), 0)),
-    true,
-  )
-  const center = compact ? V(side * .035, .738, .173) : V(side * .038, .74, .177)
-  function lensPoint(t, scale, z) {
-    const w = outline.getPoint(t)
-    const x = (w.x - center.x) * scale + center.x
-    const curve = membrane && z >= .006 ? .004 : x * x * 4.55
-    return V(x, center.y + w.y * scale, center.z - curve + z)
-  }
-  function sweep(material, shape) {
-    const pos = [],
-      indices = [],
-      n = 36
-    for (let j = 0; j < shape.length; j++) {
-      for (let i = 0; i < n; i++) {
-        pos.push(...lensPoint(i / n, shape[j][0], shape[j][1]).toArray())
-        if (j === 0) continue
-        const k = n * j + i,
-          next = n * j + ((i + 1) % n)
-        // The outline runs the other way round on the mirrored side.
-        if (side > 0) indices.push(k - n, k, next, next, next - n, k - n)
-        else indices.push(k - n, next, k, next, k - n, next - n)
-      }
-    }
-    const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-    geo.setIndex(indices)
-    geo.computeVertexNormals()
-    mesh(g, geo, material)
-  }
-  const skirt = sea.mat(0x0b131a, 0.45),
-    plastic = sea.mat(0x202e38, 0.66, 0.035)
-  const glass = sea.mat(0x0c4b60, 1, 0.12, 3)
-  sweep(skirt, membrane ? [
-    [.92, -.032], [1.19, -.029], [1.21, -.023],
-    [1.01, -.019], [1.16, -.014], [1.02, -.009], [1.15, -.004],
-    [1.11, .003], [1.02, .01], [.94, .01],
-  ] : [
-    [0.92, -0.032],
-    [1.18, -0.027],
-    [1.15, -0.018],
-    [1.11, 0.003],
-    [1.02, 0.01],
-    [0.94, 0.01],
-  ])
-  sweep(plastic, [
-    [1.12, 0],
-    [1.1, 0.007],
-    [1.05, 0.012],
-    [0.97, 0.013],
-    [0.93, 0.011],
-    [0.91, 0.006],
-  ])
-  sweep(sea.mat(kit.mask || 0x5aebf2, 0.83, 0.37), [
-    [1.075, 0.01],
-    [1.031, 0.0124],
-  ])
-  sweep(glass, fluid ? [
-    [.94, .008], [.81, .013], [.57, .017], [.31, .020], [0, .021],
-  ] : membrane ? [[.94, .009], [0, .009]] : [
-    [0.94, 0.008],
-    [0.79, 0.0097],
-    [0.53, 0.011],
-    [0.15, 0.0118],
-    [0, 0.0119],
-  ])
-  // A pivot button on a rounded keeper. Both bands terminate inside
-  // the same rubber tab, even when their free ends drop past the jaw.
-  const x = compact ? .065 : .075, y = compact ? .735 : .736, z = compact ? .151 : .149
-  const keeper = ell(g, skirt, side*x, y, z, .0055, compact ? .012 : .014, compact ? .011 : .014, 14)
-  keeper.userData.keeper = true
-  const rim = side*(x+.006)
-  ell(g, plastic, rim, y, z, .0032, compact ? .008 : .010, compact ? .010 : .012, 12)
-  cyl(g, skirt, side*(x+.009), y, z, .0055, .0016, .0055, 16).rotation.z = PI/2
-  cyl(g, sea.mat(0x435863, .62), side*(x+.010), y, z, .0035, .0009, .0035, 16).rotation.z = PI/2
-  if (!compact) {
-    // The split strap passes through the ribbed release just aft of
-    // the pivot. This short tab is rigid and travels with the frame.
-    const tab = group(g, side*.076, y-.0017, z-.014)
-    tab.rotation.y = -side*.19
-    ell(tab, skirt, 0,0,0, .004,.013,.012, 12)
-    cube(tab, plastic, side*.002,0,0, .004,.019,.012)
-    for (const dz of [-.003,0,.003])
-      ell(tab, skirt, side*.004,0,dz, .00086,.007,.00084, 8)
-  }
-}
-
+// One continuous curve per band. Splitting the strap into left and right
+// halves left a slit and two different tangents at the nape.
 function maskBands(g, sea, compact: boolean) {
-  const skirt = sea.mat(0x1c252b, .34)
-  // Half-width in mm from the buckle to the nape. Measured from the
-  // hood mesh, leaving a straight run from the pivot to the temple.
-  const profile = [73,75,77,79,81,84,86.6,88,86.8,83.4,78.7,72.5,64.6,55.6,46,35,24,12,0]
-  // One continuous curve per band. Splitting the strap into left and
-  // right halves left a slit and two different tangents at the nape.
-  for (const bit of [-1, 1]) {
-    const pts = []
-    for (let j = -18; j <= 18; j++) {
-      const i = 18 - Math.abs(j)
-      const a = -.96 + (PI / 2 + .96)*i/18
-      const hinge = Math.max(0, 1 - i/3) ** 2
-      const z = .06 - .114*sin(a)
-      const spread = T.MathUtils.smoothstep(.148-z, 0, .175)
-      const temple = T.MathUtils.smoothstep(.105-z,0,.065)*T.MathUtils.smoothstep(z,-.04,.016)
-      const x = .001*profile[i] - (bit>0 ? .00164 : -.00021)*temple
-      const height = .734 + .012*spread + bit*(.006 + .012*spread) + .004*sin(PI*spread)
-      const anchor = compact ? .735 + bit*.0045 : .736 + bit*.0057
-      pts.push([
-        Math.sign(j)*(x + hinge*((compact ? .067 : .073)-x)),
-        height + hinge*(anchor-height),
-        z - (bit < 0 ? .0026 : .001)*Math.max(0,sin(a))**3,
-      ])
-    }
-    const strap = line(g, skirt, compact ? .0033 : .0052, pts, bandSegments, bandSides)
-    tapeSection(strap, compact ? .0013 : .00175)
-  }
+  const rubber = sea.mat(0x141b20, .46, 0, 1.5), { half, thick } = strapStyle(compact)
+  for (const upper of [false, true])
+    tapeSection(line(g, rubber, half, bandPath(upper, compact), bandSegments, bandSides), thick)
 }
-// A soft, hollow skirt is narrow at the bridge and flares over the
-// nostrils. Each ring follows its own width, depth and fore-aft offset.
-function pocket(parent, material) {
-  const rows = [
-    // Height, half width, back and front
-    [687, 6, 157, 174],
-    [688, 14, 150, 184],
-    [690, 20, 148, 190],
-    [693, 22, 147, 194],
-    [698, 21, 146, 196],
-    [703, 19, 146, 197],
-    [708, 16, 146, 196],
-    [718, 14, 148, 193],
-    [728, 12.6, 150, 190],
-    [736, 12, 151, 189],
-    [743, 14.2, 152, 188],
-    [749, 15, 158, 188],
-    [752, 13, 162, 186],
-    [754, 11, 164, 183],
-    [755, 6, 168, 180],
-    [755.5, 0.3, 172, 173],
-  ]
-  const pts = [],
-    indices = [],
-    n = 32
-  for (let j = 0; j < rows.length; j++) {
-    const [h, w, rear, front] = rows[j]
-    const flare = Math.exp(-(((h - 696) / 8.7) ** 2))
-    for (let i = 0; i < n; i++) {
-      const a = (TAU * i) / n,
-        s = sin(a),
-        c = cos(a)
-      const trough = 3.2 * flare * s * s * Math.max(c, 0)
-      pts.push(
-        0.001 * w * s * (1 + flare * 0.14 * c),
-        0.001 * (h + flare * s * s * 1.8),
-        0.001 * ((front + rear) * 0.5 + c * (front - rear) * 0.5 - trough),
-      )
-      if (j > 0) {
-        const k = j * n + i,
-          l = j * n + ((i + 1) % n)
-        indices.push(k - n, l - n, k, k, l - n, l)
-      }
-    }
-  }
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
-  mesh(parent, geo, material)
-}
-// The same geometry is used in the inspector and on the exposed nose.
-// The pad surfaces cant inwards to meet the sides of the sculpted nostrils.
+// The same geometry is used in the inspector and on the exposed nose. Two
+// rubber pads press on the wings of the nose, and a spring or a slide in
+// front of the tip holds them there.
 export function noseClip(parent, sea, kit) {
   const clip = group(parent)
   clip.name = 'Nose clip'
-  const pad = sea.mat(0x172330, .28)
-  const frame = sea.mat(kit.clip, .68, .065)
-  const metal = sea.mat(0x9baab2, .87)
-  const model = kit.clipModel
-  for (const s of [-1, 1]) {
-    const cushion = ell(clip, pad, s * .0185, .700, .171, .0045, .008, .008, 16)
-    cushion.rotation.y = -s * .48
-    ell(clip, frame, s * .0217, .700, .174, .0037, .0075, .0085, 14).rotation.y = -s * .48
-    if (model) {
-      line(clip, frame, .0035, [
-        [s * .022, .700, .174], [s * .023, .701, .183],
-        [s * .020, .703, .191], [s * .018, .703, .197],
-      ], 10, 9)
-      cube(clip, frame, s * .018, .703, .197, .009, .011, .009)
-      for (const i of [-1, 0, 1])
-        cube(clip, pad, s * .018, .703 + i * .0024, .2016, .006, .0007, .0008)
-    }
+  const pad = sea.mat(0x141b20, .46, 0, 2.1)
+  const frame = sea.mat(kit.clip, .68, .03)
+  const metal = sea.mat(0x9baab2, .87), dark = sea.mat(0x1b252d, .72)
+  const model = kit.clipModel, sides = [-1, 1]
+  const lean = s => -s * .30
+  for (const s of sides) {
+    const cushion = mesh(clip, rounded(), pad, s * .01895, .7022, .1690)
+    cushion.scale.set(.0019, .0056, .0048)
+    cushion.rotation.y = lean(s)
   }
+  const arms = new Moulding()
+  for (const s of sides) {
+    // The back of each pad is clipped into a slightly smaller shell.
+    const shell = mesh(clip, rounded(), frame, s * .0212, .7022, .1697)
+    shell.scale.set(.0011, .0045, .0039)
+    shell.rotation.y = lean(s)
+    if (!model) continue
+    const reach: Point[] = model === 2 ?
+      [[21.9, 702, 168], [21.6, 702, 176], [20.4, 701.6, 184], [17.4, 701.2, 190.4]] :
+      [[21.9, 702, 168], [22, 702, 176], [21.4, 701.5, 183.6], [19.2, 701, 190.2]]
+    arms.sheet(bar(reach, t => 3.4 - .5 * sin(PI * t), () => .95, [0, 1, 0], [1, 0, .3], true), () => 1, s, false)
+    mesh(clip, rounded(), frame, s * (model === 2 ? .0166 : .0184), .7011, .1902).scale.set(.0030, .0043, .0031)
+  }
+  if (model) mesh(clip, arms.geometry(), frame)
   if (model === 2) {
-    for (const y of [.701, .705]) cyl(clip, metal, .003, y, .197, .0014, .061).rotation.z = PI / 2
-    ell(clip, frame, .033, .703, .197, .002, .005, .003)
+    // Two steel rails and a knurled screw that sets the width.
+    for (const y of [.6990, .7032]) cyl(clip, metal, .0004, y, .1902, .00095, .0430, .00095, 8).rotation.z = PI / 2
+    cyl(clip, metal, .0236, .7011, .1902, .0031, .0040, .0031, 12).rotation.z = PI / 2
+    cyl(clip, dark, .0262, .7011, .1902, .0024, .0012, .0024, 12).rotation.z = PI / 2
   } else if (model) {
-    cube(clip, pad, .004, .703, .197, .060, .005, .004)
-    for (let i = 0; i < 7; i++) cube(clip, metal, .024 + i * .0015, .7054, .197, .0006, .001, .004)
-  } else {
-    line(clip, frame, .0026, [
-      [-.022,.700,.174], [-.021,.703,.186], [-.014,.709,.192], [0,.712,.193],
-      [.014,.709,.192], [.021,.703,.186], [.022,.700,.174],
-    ], 26, 9)
-  }
+    // A ratchet slides through the arm on one side.
+    cube(clip, dark, .0016, .7011, .1902, .0470, .0044, .0026)
+    for (let i = 0; i < 6; i++) cube(clip, metal, .0150 - .0016 * i, .7034, .1902, .0006, .0008, .0022)
+  } else line(clip, frame, .0013, [
+    [-.0220,.7022,.1672], [-.0221,.7034,.1745], [-.0196,.7062,.1822], [-.0118,.7092,.1877], [0,.7101,.1892],
+    [.0118,.7092,.1877], [.0196,.7062,.1822], [.0221,.7034,.1745], [.0220,.7022,.1672],
+  ], 26, 8)
   return clip
 }
 
-export function faceShell(shell, sea, kit) {
-  optical(shell, sea, kit, -1)
-  optical(shell, sea, kit, 1)
-  maskBands(shell, sea, !!kit.optic)
-  const dark = sea.mat(0x101923, 0.5)
-  const hard = sea.mat(0x212f3d, 0.63)
-  const trim = sea.mat(kit.mask || 0x42dad7, 0.65, 0.27)
-  if (kit.optic) {
-    line(shell, hard, .0027, [
-      [-.016,.742,.181], [-.008,.744,.184], [0,.744,.185],
-      [.008,.744,.184], [.016,.742,.181],
-    ], 14, 8)
-    return
-  }
-  pocket(shell, dark)
-  line(
-    shell,
-    hard,
-    0.0046,
-    [
-      [-0.017, 0.751, 0.182],
-      [-0.008, 0.75, 0.187],
-      [0, 0.748, 0.188],
-      [0.008, 0.75, 0.187],
-      [0.017, 0.751, 0.182],
-    ],
-    18,
-    9,
-  )
-  line(
-    shell,
-    trim,
-    0.00096,
-    [
-      [-0.012, 0.75, 0.191],
-      [0, 0.748, 0.192],
-      [0.012, 0.75, 0.191],
-    ],
-    12,
-    7,
-  )
+// The keeper cord of the clip, drawn through points that the animation
+// moves. It never gets thinner than a pixel, it fades instead. The two
+// strands are tied to the clip itself, wherever that turns.
+function keeperCord(mount: T.Object3D, tie: T.Vector3) {
+  const steps = 32, geo = new T.BufferGeometry(), thread = [], index = []
+  for (let i = 0; i <= steps; i++) for (const side of [-1, 1]) thread.push(8 * i / steps, side)
+  for (let i = 0; i < steps; i++) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3)
+  const points = new T.BufferAttribute(new Float32Array(9 * 3), 3)
+  geo.setAttribute('position', points)
+  geo.setAttribute('thread', new T.Float32BufferAttribute(thread, 2))
+  geo.setIndex(index)
+  const eyelet = V()
+  const cord = new T.Mesh(geo, new T.ShaderMaterial({
+    uniforms: { knots: { value: points.array }, eyelet: { value: eyelet } },
+    vertexShader: `
+      attribute vec2 thread;
+      uniform vec3 knots[9],eyelet;
+      varying vec3 N,V;
+      varying float across,cover;
+      vec3 knot(int i){return knots[i]+eyelet*max(0.,1.-.6*abs(float(i)-4.));}
+      void main(){
+        int i=int(min(floor(thread.x),7.));
+        float t=thread.x-float(i);
+        vec3 b=knot(i),c=knot(i+1);
+        vec3 a=i==0||i==4?2.*b-c:knot(i-1),d=i==3||i==7?2.*c-b:knot(i+2);
+        vec3 m=.5*(c-a),q=.5*(d-b);
+        vec3 p=b+t*(m+t*(3.*(c-b)-2.*m-q+t*(2.*(b-c)+m+q)));
+        vec3 along=m+t*(2.*(3.*(c-b)-2.*m-q)+t*3.*(2.*(b-c)+m+q));
+        vec4 world=modelMatrix*vec4(p,1.);
+        V=cameraPosition-world.xyz;
+        vec3 beside=normalize(cross(mat3(modelMatrix)*along,V));
+        N=normalize(cross(beside,mat3(modelMatrix)*along));
+        float pixel=length(V)/projectionMatrix[1][1]/440.;
+        float width=max(.0008,.6*pixel);
+        cover=.0008/width; across=thread.y;
+        vec4 view=viewMatrix*(world+vec4(beside*thread.y*width,0.));
+        V=beside;
+        gl_Position=projectionMatrix*view;
+      }`,
+    fragmentShader: `
+      varying vec3 N,V;
+      varying float across,cover;
+      void main(){
+        vec3 n=normalize(normalize(N)*sqrt(max(0.,1.-across*across))+normalize(V)*across);
+        float light=max(0.,dot(n,normalize(vec3(-.55,.78,.53))));
+        gl_FragColor=vec4(vec3(.055,.085,.115)*(.7+.3*n.y+1.3*light)+.30*pow(light,14.),min(1.,1.15*cover));
+      }`,
+    transparent: true, depthWrite: false,
+  }))
+  cord.frustumCulled = false
+  cord.onBeforeRender = () => { eyelet.copy(tie).applyQuaternion(mount.quaternion) }
+  return cord
 }
+
+export function faceShell(shell, sea, kit) {
+  maskBands(shell, sea, !!kit.optic)
+  if (kit.optic) goggles(shell, sea, kit)
+  else depthMask(shell, sea, kit)
+}
+// A tube with an oval section that may change along its way. The section
+// is carried along the curve without twisting, starting level.
+function hose(parent, material, path: T.Curve<T.Vector3>, from: number, to: number, steps: number,
+  size: (t: number) => [number, number], sides = 14) {
+  const pos: number[] = [], index: number[] = [], across = V(1), up = V(), along = V(), p = V()
+  // Carry the frame from the mouth, so that parts of one path share it.
+  const lead = Math.round(from * 40)
+  for (let i = -lead; i <= steps; i++) {
+    const t = i < 0 ? from * (1 + i / lead) : from + (to - from) * i / steps
+    path.getTangentAt(t, along)
+    across.addScaledVector(along, -across.dot(along)).normalize()
+    if (i < 0) continue
+    up.crossVectors(along, across)
+    path.getPointAt(t, p)
+    const [wide, high] = size(i / steps)
+    for (let j = 0; j < sides; j++) {
+      const a = TAU * j / sides, x = wide * cos(a), y = high * sin(a)
+      pos.push(p.x + across.x * x + up.x * y, p.y + across.y * x + up.y * y, p.z + across.z * x + up.z * y)
+      if (!i) continue
+      const k = sides * i + j, next = sides * i + (j + 1) % sides
+      index.push(k - sides, next, k, k - sides, next - sides, next)
+    }
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.setIndex(index)
+  geo.computeVertexNormals()
+  return mesh(parent, geo, material)
+}
+
 // The open end faces aft when upright. Rolling forward takes it above
 // the water. Build just once, and only for a diver actually using it.
 export function fitSnorkel(body, amount) {
@@ -473,32 +404,47 @@ export function fitSnorkel(body, amount) {
   if (!body.tube) {
     const { sea, kit } = body
     const mount = body.tube = group(body.head)
-    const soft = sea.mat(0x14212b, .46)
-    const tube = sea.mat(kit.snorkelColor ?? 0x42dfd3, .52, .06)
-    const lip = sea.mat(0xff913f, .54, .14)
+    const soft = sea.mat(0x141b20, .5, 0, 2.1)
+    const tube = sea.mat(kit.snorkelColor ?? 0x42dfd3, .62, .04)
+    const lip = sea.mat(0xff913f, .54, .10)
     const high = kit.snorkelModel === 2 ? .176 : .151
-    // A lookout keeps the J-tube on the strap. The mouthpiece hangs
-    // beside the jaw so the tube stays fitted throughout the rendezvous.
-    const path: [number, number, number][] = body.safety ? [
-      [.063,.009,.132], [.067,-.012,.131], [.093,-.022,.118],
-      [.113,.007,.092], [.113,.052,.055], [.111,.083,.018],
-      [.111,.176,-.069], [.113,.26,-.198],
+    // One soft bend and one rigid tube on the same curve, in the frame of
+    // the head. It lies against the strap over the ear. A lookout lets the
+    // mouthpiece hang beside the jaw throughout the rendezvous. The bend
+    // is as even as rubber takes it between the mouth and the tube.
+    const path = new T.CatmullRomCurve3((body.safety ? [
+      [.0585,.013,.1405], [.0699,-.0052,.129], [.0794,-.0122,.116], [.0876,-.0105,.1017], [.0932,.0003,.0877],
+      [.0945,.030,.071], [.0962,.095,.017], [.0975,.180,-.068], [.0985,.266,-.166],
     ] : [
-      [-.003,.027,.126], [-.002,.026,.164], [.024,.002,.173],
-      [.079,.013,.138], [.107,.047,.082], [.111,.083,.018],
-      [.111,.119,-.081], [.104,high,-.229],
-    ]
-    ell(mount, soft, ...path[0], .021,.011,.012)
-    line(mount, soft, .011, path.slice(0,4), 16, 12)
-    line(mount, tube, .013, path.slice(3), 24, 12)
-    ell(mount, tube, ...path[3], .013,.013,.013)
-    ell(mount, soft, .103,.083,.018, .026,.013,.017)
-    const tip = body.snorkelTip = group(mount, ...path.at(-1))
-    tip.quaternion.setFromUnitVectors(V(0,1,0), tip.position.clone().sub(V(...path.at(-2))).normalize())
-    cyl(tip, lip, 0,-.022,0,.0135,.023)
-    cyl(tip, soft, 0,-.006,0,.014,.009)
-    mesh(tip, new T.TorusGeometry(.0115, .0023, 6, 20), tube).rotation.x = PI/2
-    cyl(tip, sea.mat(0x04090c, .02), 0,-.001,0,.011,.001)
+      [-.0026,.027,.132], [-.0021,.0262,.1455], [.0051,.0242,.1637], [.0245,.021,.1779],
+      [.0593,.0182,.1765], [.0916,.0243,.1466], [.0971,.051,.0788], [.0962,.089,.018],
+      [.0985,.122,-.081], [.0985,high,-.229],
+    ]).map(p => V(...p)))
+    const bend = body.safety ? .271 : .4255, oval = .040 / (bend * path.getLength())
+    // The bite ends in an oval port, and the bend slips over the tube.
+    hose(mount, soft, path, 0, bend, 26, t => {
+      const port = 1 - T.MathUtils.smoothstep(t, 0, oval), cuff = T.MathUtils.smoothstep(t, .86, .90)
+      return [.0104 + .0050 * port + .0013 * cuff, .0104 - .0012 * port + .0013 * cuff]
+    })
+    hose(mount, tube, path, bend - .01, 1, 20, () => [.0105, .0105])
+    const teeth = path.getPointAt(0), out = path.getTangentAt(0)
+    const shield = mesh(mount, rounded(), soft, ...teeth.toArray())
+    shield.quaternion.setFromUnitVectors(V(1), out)
+    shield.scale.set(.0016, .0118, .0235)
+    // Two tabs to bite on.
+    if (body.safety) for (const s of [-1, 1]) {
+      const tab = mesh(shield, rounded(), soft, -3.4, 0, .60 * s)
+      tab.scale.set(3.2, .55, .17)
+    }
+    // A soft loop holds the tube to both bands of the strap.
+    const at = body.safety ? .4395 : .5535, hold = path.getPointAt(at)
+    hose(mount, soft, path, at - .016, at + .016, 3, t => [.0122 - .0006 * (2 * t - 1) ** 2, .0122 - .0006 * (2 * t - 1) ** 2])
+    mesh(mount, rounded(), soft, .0862, hold.y, hold.z).scale.set(.0030, .0145, .0062)
+    const tip = body.snorkelTip = group(mount, ...path.getPointAt(1).toArray())
+    tip.quaternion.setFromUnitVectors(V(0,1,0), path.getTangentAt(1))
+    cyl(tip, lip, 0,-.013,0,.0112,.026,.0112,18)
+    mesh(tip, new T.TorusGeometry(.0101, .0014, 6, 18), lip).rotation.x = PI/2
+    cyl(tip, sea.mat(0x04090c, .02), 0,-.0012,0,.0100,.001,.0100,18)
     batch(mount, sea)
   }
   const release = 1 - amount
@@ -518,12 +464,8 @@ function headgear(body) {
     body.noseClip = noseClip(body.clipMount, sea, kit)
     body.noseClip.position.set(0, -.703, -.195)
     batch(body.noseClip, sea)
-    const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(9 * 3), 3))
-    body.clipCord = new T.Line(geo, new T.LineBasicMaterial({
-      color: new T.Color(0x243343).convertLinearToSRGB(), transparent: true, opacity: .76, depthWrite: false,
-    }))
-    body.clipCord.frustumCulled = false
+    // Round the middle of the spring, or below the slide.
+    body.clipCord = keeperCord(body.clipMount, kit.clipModel ? V(0, -.0040, -.0048) : V(0, .0068, -.0052))
     body.root.add(body.clipCord)
   }
   body.facegear = group(head)

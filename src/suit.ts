@@ -2,8 +2,9 @@ import * as T from 'three'
 import { common, V, vec, mesh } from './ocean.ts'
 import { sceneImage } from './scene-image.ts'
 import * as data from './assets/swimmer.ts'
-import { sculptHead, type HeadStreams } from './face.ts'
+import { sculptHead, throatLine, type HeadStreams } from './face.ts'
 import { faceFragment, faceVertex } from './complexion.ts'
+import { sealCode } from './mask-fit.ts'
 
 const joints = Object.entries(data.bind)
 const sizes = joints.length
@@ -17,7 +18,8 @@ uniform vec4 torsoQ;
 uniform mat4 tubeFrame;
 uniform vec3 tubeShape;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief,cheek,rounded,foamOffset;
+uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue,masked;
+uniform vec4 frame;
 attribute vec2 portraitUV;
 attribute vec3 smile;
 varying vec2 faceUV;
@@ -29,6 +31,7 @@ vec3 rotateBy(vec3 p, vec4 q) {
   return p + 2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
 }
 ${faceVertex}
+${sealCode}
 void main(){
   // Hemisphere-correct normalized dual quaternion blend. Avoid the volume loss
   // of a linear matrix blend through the shoulders, wrists and hip flexors.
@@ -60,12 +63,20 @@ void main(){
     if(cheek>0. && local.y>.61 && local.y<.73) {
       vec3 cheekCoord=(vec3(abs(local.x),local.y,local.z)-vec3(.044,.677,.128))/vec3(.026,.032,.044);
       float fill=cheek*exp(-dot(cheekCoord,cheekCoord));
+      // A worn mask holds the skin down along its lower edge.
+      if(frame.w>.022)fill*=1.-masked*(1.-smoothstep(-.004,.016,maskSeal(abs(local.xy))));
       p+=vec3(.008*sign(local.x),-.0007,.006)*fill;
     }
     p+=smile*relief;
     p=expressFace(p,shape);
   }
+  // Above the neck the corrective holds the features of the safety diver.
   float lift=position.x<0.?reach.x:reach.y;
+  if(position.y>${throatLine}){
+    lift=0.;
+    p+=rescue*correction;
+    shape+=rescue*normalFix;
+  }
   vec3 posed=rotateBy(p,r)+t+lift*rotateBy(correction,torsoQ);
   if(detail.g>.2 && sleeve>-.1){
     // Project each wrist into the other hand's bind space. The palm
@@ -115,20 +126,15 @@ uniform float hasPortrait;
 uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
 uniform vec4 expression;
 uniform vec2 focus;
+float ripple; // moving light on this fragment, for skin and cloth alike
 float edge(float v,float w){
   float aa=max(.00012,fwidth(v));
   return 1.-smoothstep(w-aa,w+aa,abs(v));
 }
 ${faceFragment}
-void main(){
+vec3 wetsuit(){
   float x=abs(local.x), y=local.y, z=local.z;
   float arm=fabric.g, hood=smoothstep(.54,.63,y),foot=fabric.a;
-  if(firstPerson>.5 && y>.592)discard;
-  if(feature.x>.5){
-    vec4 face=complexion();
-    gl_FragColor=vec4(fogMix(face.rgb,P),face.a);
-    return;
-  }
   vec3 n=normalize(N), v=normalize(cameraPosition-P);
   float face=length(vec2(x/.068,(y-.709)/.081));
   float maskZone=smoothstep(.093,.127,z);
@@ -179,7 +185,10 @@ void main(){
   float footprint=length(fwidth(local));
   float weave=1.-smoothstep(.12,.5,footprint*260.);
   float fibre=sin(2800.*(x+z))*sin(2800.*y);
-  float grain=.052*(hash(floor((local.xy+local.z*vec2(.19,.63))*1140.))-.5);
+  vec2 thread=(local.xy+local.z*vec2(.19,.63))*1140.;
+  // Up close the grain of the cloth is round, not square.
+  bool macro=footprint<.00045;
+  float grain=.052*((macro?noise(thread):hash(floor(thread)))-.5);
   float creases=exp(-abs(y+.432)*61.)+arm*exp(-abs(cuff+.257)*68.);
   creases+=.49*torso*exp(-abs(y-.172)*33.);
   float fold=creases*(.32+1.73*compression)*sin(420.*y+90.*z+42.*x+sin(46.*x)*3.1+compression*1.9);
@@ -188,7 +197,7 @@ void main(){
   vec3 hairline=mix(vec3(.018,.029,.044),neoprene,.21);
   // The skirt of a worn mask lies over the edge of the hood, so its dark
   // silicone is all that shows through the glass there.
-  float skirt=y>.70&&z>.08?smoothstep(.9,1.,masked)*(1.-smoothstep(.10,.16,lensEdge(x,y))):0.;
+  float lap=frame.w>.022?0.:.13, skirt=y>.70&&z>.08?smoothstep(.9,1.,masked)*(1.-smoothstep(lap-.05,lap,cover(x,y))):0.;
   kit*=1.-skirt;
   vec3 paint=neoprene*baseS;
   paint=mix(paint,paint*.93+vec3(.047,.071,.094),panel*.81);
@@ -202,7 +211,8 @@ void main(){
   float ring=edge((length(uv)-.9)*.019,.0019);
   float wave=edge((uv.y-.23*sin(4.*uv.x))*.019,.0017);
   logo=max(wave*(1.-smoothstep(.99,1.07,length(uv))),ring)*smoothstep(.082,.132,z);
-  float ink=clamp(band*kit+logo,0.,1.)*(1.-skirt);
+  // The rubber binding of the opening lies over the piping.
+  float ink=clamp(band*kit*(1.-seal)+logo,0.,1.)*(1.-skirt);
   // The thin transfer sits flat on the suit. Keep its colour in air
   // but let it lose contrast with the backing as the light falls off.
   float wetInk=smoothstep(.0,5.,-P.y)*(1.-isPool);
@@ -212,7 +222,7 @@ void main(){
   paint=mix(paint,vec3(.030,.040,.048),skirt);
   // Orthographic albedo is registered to the neutral mesh. The UVs travel
   // with the lips and chin. The actual jaw movement is in the vertex stage.
-  vec3 flesh=mix(vec3(.691,.452,.337),vec3(.50,.274,.19),rescue);
+  vec3 flesh=mix(vec3(.688,.449,.316),vec3(.47,.264,.180),rescue);
   vec2 organic=local.xy+local.z*vec2(.192,.489);
   // The breakup across wet skin is smaller than a pixel in wide shots.
   // Fade to its mean before it starts sparkling as the head turns.
@@ -279,26 +289,26 @@ void main(){
   float front=max(dot(v,n),0.);
   float nl=dot(n,l);
   float fres=pow(1.-front,3.5);
-  float polish=(.71+.21*panel+.34*seal)*(1.-.68*skin)*(1.-.84*seam*(1.-seal));
+  float polish=(.71+.21*panel+.34*seal)*(1.-.68*skin)*(1.-.84*seam*(1.-seal))*(1.-.9*skirt);
   float lh=max(dot(l,ref),0.);
   float glitter=pow(lh,62.)*.43+pow(lh,8.)*.16;
   float skyGlow=smoothstep(.37,1.,ref.y);
   float horizon=exp(-abs(ref.y-.18)*13.);
-  float flash=caustic(P);
+  float flash=ripple;
   float air=exp(-depth*.043);
   vec3 env=mix(vec3(.48,.84,1.),tint,.25);
   vec3 reflection=env*(skyGlow*.13+horizon*.036+fres*.115+glitter*.71);
   reflection+=vec3(.11,.21,.24)*pow(max(0.,dot(ref,normalize(vec3(.66,.48,-.67)))),14.);
-  float occlusion=fabric.x*(1.-seal*.24);
+  float occlusion=fabric.x*(1.-seal*.24)*(1.-.65*skirt);
   occlusion+=hand*.16*(1.-occlusion);
-  // Follow the split in the elastic over the ear. The soft shadow
+  // The soft shadow of the elastic follows its split behind the ear, and
   // leaves the hood as soon as the bands begin to lift away.
-  if (masked>.92 && y>.697 && y<.79 && z<.132) {
-    float spread=smoothstep(.0,.175,.148-z);
-    float centre=.734+.012*spread+.004*sin(3.14159*spread);
-    float gap=abs(abs(y+.0018-centre)-(.006+.012*spread));
-    float shade=(1.-smoothstep(.004,.012,gap))*(1.-smoothstep(.092,.132,z));
-    occlusion*=1.-.46*shade*smoothstep(.92,1.,masked);
+  if(masked>.9 && y>.69 && y<.79 && z<.15){
+    bool slim=frame.w<.022;
+    float gap=strapGap(local+vec3(0.,.0016,0.),slim)-(slim?.0032:.0050);
+    float shade=1.-smoothstep(-.0012,.0075,gap);
+    shade=max(shade,(1.-smoothstep(0.,.22,cover(x,y)))*smoothstep(.10,.12,z));
+    occlusion*=1.-.52*shade*smoothstep(.92,1.,masked);
   }
   vec3 radiance=vec3(.51+.14*n.y+.56*max(0.,nl+skin*.19));
   vec3 surf=paint*radiance+reflection*polish;
@@ -432,7 +442,7 @@ void main(){
       warm*=1.-film*(.044+.073*streak);
       specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak);
     }
-    float weave=.5+(hash(floor(organic*914.))-.5)*mix(1.,skinDetail,skin);
+    float weave=.5+((macro?noise(organic*914.):hash(floor(organic*914.)))-.5)*mix(1.,skinDetail,skin);
     specular*=1.-kit*(.30+.16*weave)-skin*(.24+.26*weave);
     // The thin film of water catches a broken highlight on the knuckles.
     float glint=pow(max(dot(ref,sun),0.),48.);
@@ -466,7 +476,15 @@ void main(){
     boost*=1.-.42*skin;
     ownLight=lamp(P)*cameraFill*occlusion*boost;
   }
-  gl_FragColor=vec4(fogMix(surf,P),1.);
+  return surf;
+}
+void main(){
+  if(firstPerson>.5 && local.y>.592)discard;
+  ripple=caustic(P);
+  vec4 colour;
+  if(feature.x>.5)colour=complexion();
+  else colour=vec4(wetsuit(),1.);
+  gl_FragColor=vec4(fogMix(colour.rgb,P),colour.a);
 }`
 
 function unpack<A extends Int16Array | Uint8Array | Uint16Array>(type: new (buffer: ArrayBuffer) => A, src: string): A {
@@ -696,13 +714,15 @@ function geometry() {
       index: unpack(Uint16Array, data.triangles),
     }
   if (!streams.correction) {
-    sculptHead(streams)
+    const safety = sculptHead(streams)
     softenWrist(streams)
     roundPads(streams)
     fitBackPanel(streams.position)
     const delta = unpack(Int16Array, data.corrective)
     streams.correction = new Float32Array(streams.position.length)
     streams.normalFix = new Float32Array(streams.position.length)
+    streams.correction.set(safety.shift)
+    streams.normalFix.set(safety.turn)
     for (let k = 0; k < delta.length; k += 7) {
       for (let j = 0; j < 3; j++) {
         streams.correction[delta[k] * 3 + j] = 0.0001 * delta[k + j + 1]
