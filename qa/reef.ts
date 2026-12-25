@@ -35,6 +35,21 @@ for (const low of [true, false]) {
   }
   assert(crown>.08 && chin<-.126 && teeth>0 && eye>0)
   assert(fish.geometry.index.count/3 <= (low ? 1900 : 3000))
+  // The face stays full above the lips instead of sloping to a point, and
+  // the soft dorsal, anal fin and tail end in swept lobes.
+  let brow = 0, muzzle = 0, sail = 0, keel = 0, fork = 0, outward = 0, flank = 0
+  for (let i=0; i<position.count; i++) {
+    const x=position.getX(i), y=position.getY(i), z=position.getZ(i), part=fin.getX(i)
+    if (part===0 && x>.38 && x<.43) brow=Math.max(brow,y)
+    if (part===0 && y>.03 && y<.07) muzzle=Math.max(muzzle,x)
+    if (part===2 && y>0) sail=Math.min(sail,x)
+    if (part===2 && y<0) keel=Math.min(keel,x)
+    if (part===1) fork=Math.max(fork,Math.abs(y))
+    if (part===0 && x<.3 && Math.abs(z)>.03) { flank++; if (normal.getZ(i)*z>0) outward++ }
+  }
+  assert(brow>.13 && muzzle>.445, 'pointed snout')
+  assert(sail<-.29 && keel<-.24 && fork>.1, 'blunt fins')
+  assert.equal(outward, flank, 'flank lit from inside')
 }
 for (let zone = 0; zone < reserves.length; zone++) {
   const view = Object.assign(Object.create(CameraReef.prototype), {
