@@ -250,9 +250,7 @@ vec3 originalSky(vec3 ray){
  float lat=atan(ray.y,length(ray.xz));
  float angle=abs(longitude);
  #ifdef SITE_AVALON
- vec3 bay=islandSky(ray,lat);
- bay=mix(bay,bay*vec3(1.13,.69,.45)+vec3(.092,.034,.05),smoothstep(.0,.57,dusk));
- return mix(bay,bay*vec3(.061,.175,.33)+vec3(.008,.028,.087),smoothstep(.56,1.,dusk));
+ return islandSky(ray,lat,longitude);
  #endif
  if(pacific>.5)return pacificSky(ray,longitude,lat);
  // Separate the near coast from the distant horizon. The image edges
@@ -433,19 +431,6 @@ vec3 nightCoast(vec3 ray){
  lon=mod(lon+3.14159265,6.2831853)-3.14159265;
  float lat=asin(clamp(ray.y,-1.,1.));
  vec3 glow=vec3(.0);
- #ifdef SITE_AVALON
- if(lat<.27 && abs(lon)<1.32){
-   vec2 p=casinoPixel(ray);
-   glow=ballroom(p);
-   if(p.x>=4. && p.x<412. && p.y>321. && p.y<572.)
-     glow+=windows(p,22.,.39,1.23);
-   vec2 town=bayPixel(ray);
-   if(lon<-.30 && town.x>315. && town.x<1533. && town.y>298. && town.y<426.)
-     glow+=windows(town,17.,.55,1.26);
-   if(lon>.349 && town.x>744. && town.x<1077. && town.y>814. && town.y<854.)
-     glow+=windows(town,19.,.44,1.32);
- }
- #endif
  if(sinai>.5 && abs(lon)<1.33 && lat>.003 && lat<.095){
    float street=.028+.006*sin(lon*28.);
    float h=nearShore.x<.1?.038:nearShore.x<2.?.024:.059;
@@ -1161,7 +1146,7 @@ export class Horizon {
       nearShore: row(front),
       farShore: row(back),
     }
-    if ((id === 0 || avalon) && world.coastline) {
+    if (id === 0 && world.coastline) {
       const { coast, loaded, nearShore } = this.texture
       Object.assign(world.coastline.material.uniforms, { coast, loaded, nearShore })
     }

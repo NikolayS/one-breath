@@ -12,7 +12,7 @@ import * as T from 'three'
 // uncovering the hill never reveals a second copy of the tree.
 type Point = [number, number]
 // `lone` marks a tall outline with open hillside on both sides of it.
-type Shape = { near: number, area: Point[], lone?: true } | { near: number, palm: Point[], foot: Point }
+type Shape = { near: number, area: Point[], lone?: true } | { near: number, palm: Point[], foot: Point, crown?: number }
 const step = 3
 
 const cove: Shape[] = [
@@ -48,7 +48,29 @@ const casa: Shape[] = [
   { near: 1, area: [[0,274],[0,200],[150,152],[330,129],[660,127],[1000,150],[1340,200],[1340,274]] },
   { near: 2, area: [[318,136],[340,88],[540,8],[640,8],[780,0],[896,0],[930,90],[1010,118],[1010,160]] },
 ]
+// Casino Point. The ballroom is drawn as a solid tower, so the first channel
+// only marks the hillside it hides. The esplanade and its palms share the
+// tower's distance. The slopes above Avalon stand farther back.
+const ballroomSite: Shape[] = [
+  { near: 0, lone: true, area: [[702,572],[702,250],[704,184],[830,163],[900,146],[1036,112],[1042,70],[1068,38],[1092,38],[1118,70],[1124,112],[1262,163],
+    [1346,178],[1456,190],[1458,572]] },
+  { near: 1, area: [[0,724],[0,563],[2172,563],[2172,724]] },
+  { near: 1, lone: true, area: [[428,564],[428,250],[441,250],[444,340],[441,564]] },
+  { near: 1, palm: [[521,309]], foot: [527,564], crown: 38 },
+  { near: 1, palm: [[625,290],[603,320]], foot: [624,564], crown: 37 },
+  { near: 1, palm: [[1561,378]], foot: [1552,564], crown: 50 },
+  { near: 1, palm: [[1592,376]], foot: [1580,564], crown: 42 },
+]
+// Rows of the skylines in the two Avalon pictures, every 24 pixels.
+const ridgeStep = 24
+const avalonSkylines = [
+  [415,415,415,409,405,375,354,327,316,307,278,265,253,239,228,222,215,205,196,184,179,173,168,161,159,154,158,161,167,175,172,163,153,160,167,169,169,169,164,158,156,150,145,141,141,143,145,144,143,143,143,142,136,129,116,109,100,89,84,77,68,64,62,64,65],
+  [12,12,12,16,20,24,28,30,32,41,51,60,69,78,86,96,105,110,114,117,119,119,118,113,108,111,114,116,117,121,125,135,145,157,168,178,187,193,199,203,207,206,205,213,221,229,237,244,251,255,258,263,268,277,285,290,295,302,309,314,320,336,353,376,386],
+  [176,175,168,167,164,163,159,149,138,138,144,152,156,154,151,144,141,139,132,121,113,108,111,115,118,117,115,113,104,96,84,73,68,62,58,52,42,40,47,56,59,62,68,71,72,58,72,73,74,70,62,57,55,50,48,57,62,69,70,77,78,78,77,75,69,60,63,78,113,128,147,167,175,182,199,200,208,233,255,260,302,352,360,355,411,427,435,445,462,468,473],
+]
+export const skylineRows = 4
 export const coastPlates = {
+  39: { shapes: ballroomSite, width: 2172, height: 724, skylines: avalonSkylines },
   30: { shapes: cove, width: 2172, height: 724 },
   31: { shapes: park, width: 2172, height: 724 },
   70: { shapes: casa, width: 1774, height: 274 },
@@ -87,7 +109,7 @@ function crown(mask: Float32Array, w: number, h: number, [cx, cy]: Point, size: 
 }
 
 export function coastMatte(id: number) {
-  const { shapes, width, height } = coastPlates[id]
+  const { shapes, width, height, skylines } = coastPlates[id] as { shapes: Shape[], width: number, height: number, skylines?: number[][] }
   const w = Math.ceil(width / step), h = Math.ceil(height / step)
   const near = [0, 1, 2].map(() => new Float32Array(w * h))
   const trees = new Float32Array(w * h)
@@ -100,13 +122,13 @@ export function coastMatte(id: number) {
       const [x, y] = shape.foot
       // Clear a little more of the hill than the tree covers. A loose tip
       // of a frond would otherwise stay behind on the slope.
-      for (const [m, size, half] of [[mask, 32, 5], [trees, 41, 9]] as const) {
+      for (const [m, size, half] of [[mask, shape.crown ?? 32, 5], [trees, (shape.crown ?? 32) + 9, 9]] as const) {
         crown(m, w, h, top, size)
         fill(m, w, h, [[top[0] - half, top[1]], [top[0] + half, top[1]], [x + half, y], [x - half, y]])
       }
     }
   }
-  const data = new Uint8Array(4 * w * h)
+  const data = new Uint8Array(4 * w * (h + (skylines ? skylineRows : 0)))
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x
@@ -126,9 +148,13 @@ export function coastMatte(id: number) {
       let after = end
       while (after < w && trees[y * w + after] < .06) after++
       // Bounce inside that gap, or the copy would reach the next palm.
-      const left = x - previous > after - end
-      const open = Math.max(1, (left ? x - previous : after - end) - 1)
+      const before = x - previous > after - end
+      // Beside the ballroom roof, stop short of the villa on the hill.
+      const openLeft = Math.max(1, x - previous - 1), openRight = Math.max(1, Math.min(after - end - 1, id === 39 && y < 75 ? 13 : w))
       for (let j = x; j < end; j++) {
+        // Behind a whole building each half takes the hill on its own side.
+        const left = end - x > 120 ? j * 2 < x + end : before
+        const open = left ? openLeft : openRight
         const deep = left ? j - x : end - 1 - j
         const fold = deep % (2 * open)
         const inside = fold < open ? fold : 2 * open - 1 - fold
@@ -139,7 +165,15 @@ export function coastMatte(id: number) {
       x = end - 1
     }
   }
-  const map = new T.DataTexture(data, w, h)
+  // One value per column below the mask, in steps of three pixels.
+  if (skylines) for (let y = h; y < h + skylineRows; y++) for (let x = 0; x < w; x++) {
+    const at = (x + .5) * step / ridgeStep, i = Math.floor(at)
+    for (let k = 0; k < skylines.length; k++) {
+      const line = skylines[k], a = line[Math.min(i, line.length - 1)], b = line[Math.min(i + 1, line.length - 1)]
+      data[4 * (y * w + x) + k] = Math.round((a + (b - a) * (at - i)) / step)
+    }
+  }
+  const map = new T.DataTexture(data, w, h + (skylines ? skylineRows : 0))
   map.minFilter = map.magFilter = T.LinearFilter
   map.needsUpdate = true
   return map

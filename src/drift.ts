@@ -8,7 +8,7 @@ const wrap = (x) => atan2(sin(x), cos(x))
 // Open jungle basins have a fixed waterline shared by navigation and scenery.
 export const forestSites = [2, 35, 36, 37]
 export const bankRadius = (id) => id === 2 ? 15 : 9.45
-// Off San Diego the swim opens towards the beach. Sideways and out to sea it
+// Off San Diego and at Casino Point the swim opens towards the beach. Sideways and out to sea it
 // keeps the original circle. Everything stays inside the kayak's course.
 export const coastSites = [30, 31, 70]
 const shoreward = 32
@@ -90,7 +90,7 @@ export class SurfaceSwim {
     this.homeZ = this.z = this.pool ? -23.1 : -1.01 + (cover?.shiftZ ?? 0)
     this.radius = bankRadius(d.site.id)
     this.limit = this.forest ? this.radius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
-    this.coast = coastSites.includes(d.site.id)
+    this.coast = coastSites.includes(d.site.id) || d.site.id === 39
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
     this.thrust = this.trim = this.trimRate = this.lean = this.glance = 0
     this.metres = this.pace = 0

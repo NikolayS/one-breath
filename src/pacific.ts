@@ -119,6 +119,10 @@ float nightfall(){ return smoothstep(.56,1.,dusk); }
 // Cosine of the bearing from the setting sun. Inland is south at the
 // Cove, east at the Shores and south-east at Casa Beach.
 float westward(float lon){
+  #ifdef SITE_AVALON
+  // Off the north-west tip of the island, as in midsummer.
+  return cos(lon-1.24);
+  #endif
   return cos(lon-(atShores()?3.1416:nearShore.x>2.?2.54:1.785));
 }
 
@@ -155,8 +159,13 @@ vec3 nightSky(vec3 day,float lat,float w,float lon){
 vec3 skyLight(vec3 day,float lat,float lon){
   if(dusk<=0.)return day;
   float w=westward(lon);
-  vec3 c=mix(day,eveningSky(day,lat,w),lowSun());
   float n=nightfall();
+  // At full night nothing of the evening is left to work out.
+  vec3 c=n<1.?mix(day,eveningSky(day,lat,w),lowSun()):day;
+  #ifdef SITE_AVALON
+  // The big city is on the mainland, behind the diver.
+  lon+=3.1416;
+  #endif
   return n>0.?mix(c,nightSky(day,lat,w,lon),n):c;
 }
 // Raking light from the ocean warms whatever already faces it. Shaded

@@ -10,7 +10,11 @@ Look left from the staircase toward the breakwater and the moorings. Look right 
 
 The [Casino’s history and photos](https://www.lovecatalina.com/things-to-do/historic-landmarks/catalina-island-casino/) guided the tiled roof, lookout, flags, pillars and open arches. The [dive park layout](https://scubabydesign.com/visiting-casino-point/casino-point-dive-park/) and [description of the site](https://cadivingnews.com/dive-spots/avalon-underwater-park-at-casino-point/) informed the buoy boundary and the stairs. The red daymark and four-second flash come from the [US Coast Guard Light List, volume VI, entry 2620](https://www.navcen.uscg.gov/sites/default/files/pdf/lightLists/LightList_V6_2025.pdf#page=18).
 
-The [Casino](surface-art.md#casino-pointwebp) and [the two sides of the bay](surface-art.md#avalon-baywebp) use generated panoramas at different distances. Three.js draws the concrete treads, rails, moving flag, breakwater, flashing light and bobbing markers in one mesh. The same mesh appears in the water reflection. The night scene adds light under the arcade and along the edge of the roof.
+The [Casino](surface-art.md#casino-pointwebp) and [the two sides of the bay](surface-art.md#avalon-baywebp) use generated panoramas at different distances. Three.js draws the concrete treads, rails, moving flag, breakwater, flashing light, bobbing markers and a few moored sloops in one mesh. The same mesh appears in the water reflection.
+
+The ballroom is a solid of revolution, 28 bays around, wearing its painting. Swim sideways and it turns. Swim towards the stairs, up to 32 m, and it grows faster than the hill behind it. The esplanade palms, the slopes and the two arms of the bay each keep their own distance. At dusk the sun sets off the north-west tip of the island, so only that side of the tower and the ridges over Avalon still catch it. At night the light under the arcade follows the painted arches, and the lamps in town sit on painted houses. The glow of the mainland is out to sea.
+
+The entrance and its mosaics are not in this view, so they are not drawn. The size of the tower at its distance, the moorings and the lamp posts are approximations placed by eye.
 
 | Earlier view | Mobile game | Low light |
 | --- | --- | --- |
