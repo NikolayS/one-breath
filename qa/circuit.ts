@@ -132,7 +132,10 @@ for (let n = 0; seconds() < duration; n++) {
       if (before !== d.phase && d.phase === 'protocol') acc = 0
       d.events.length = 0
       assert(Number.isFinite(d.energy + d.d + d.v + d.t))
-      assert(d.energy >= 0 && d.energy <= 100 && d.d >= 0 && d.d <= goal)
+      // A tagged diver pushes off beside the plate and can settle a little
+      // below it. Give that moment the centimetre that qa/check.ts allows.
+      const room = d.up && d.tag ? .01 : 0
+      assert(d.energy >= 0 && d.energy <= 100 && d.d >= 0 && d.d <= goal + room)
     }
     if (d.t && !d.finished) {
       const t0 = performance.now(),
