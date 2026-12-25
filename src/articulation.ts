@@ -574,6 +574,11 @@ function upperBody(body, p) {
   body.suit.uniforms.focus.value.set(drop, p.finish?.squint ?? 0)
 }
 
+// How much of the no-fins arm stroke one arm still swims. On approach the near
+// arm only reaches ahead for the tube. Completing another insweep would hook
+// the waist line, and a palm that keeps sculling would cut into the float.
+const pulling = (p, s: number) => p.armStroke * (s < 0 ? 1 - flex(p.arrival, .065, .425) : 1)
+
 // Split the breaststroke into outsweep, pull, folded recovery and a long
 // extension. Defining a continuous wrist path before IK keeps length fixed.
 function stroke(arm, p) {
@@ -717,9 +722,7 @@ function stroke(arm, p) {
       path.x -= 0.218 * clear
       path.z -= 0.21 * clear
     }
-    // On approach leave the near arm reaching ahead for the tube.
-    // Completing another insweep here would hook the waist line.
-    const effort = p.frog ? p.armStroke * (s < 0 ? 1 - flex(p.arrival, .065, .425) : 1) : power
+    const effort = p.frog ? pulling(p, s) : power
     hand.copy(high).lerp(path, effort)
     stretch = 1 - effort * (1 - recover) * (0.5 - 0.5 * cos(pullAngle))
     // Keep a re-started stroke in front of the shoulders.
@@ -1156,7 +1159,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (p.frog && !p.lane?.pivot) {
     // Let the shoulder blade travel around the rib cage. It leads the
     // narrow recovery and rides the kick a beat before the feet close.
-    const scull = p.armStroke * (1 - pinch) * (1 - brace) * (1 - tag)
+    const scull = pulling(p, s) * (1 - pinch) * (1 - brace) * (1 - tag)
     shift.y += scull * (.025 * p.frog.release - .019 * p.frog.pull)
     shift.z += scull * .025 * pulse(p.f, .42, .52, .58, .685)
     if (!pool) shift.z -= scull * .014 * pulse(p.f, .089, .202, .245, .395)
@@ -1185,7 +1188,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (p.frog && !p.lane?.pivot) {
     // Lead the catch with a high elbow. On the return, fold behind
     // the wrists so the forearms slide past the ribs before extending.
-    const stroke = p.armStroke * (1 - pinch) * (1 - tag) * (1 - brace)
+    const stroke = pulling(p, s) * (1 - pinch) * (1 - tag) * (1 - brace)
     pole.y += .47 * p.frog.loadElbows * stroke
     // Keep that fold square to the arm. The elbow trails behind a low
     // hand, hangs under it at the chest and leads it past the chin.
@@ -1704,7 +1707,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   // At the chest the no-fins swimmer is still folding the elbows.
   // Keep the hand in line with the forearm until the fingers point
   // forward, then bring them together in the final extension.
-  const feather = p.frog ? pulse(p.f, .379, .521, .615, .72) * p.armStroke : 0
+  const feather = p.frog ? pulse(p.f, .379, .521, .615, .72) * pulling(p, s) : 0
   const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), p.scooter ? 0 : high * (.78 - .32 * feather))
   const paddle = p.balance * (!p.scooter && (p.safety || s > 0) ? 1 - Math.max(pinch, ok) : 0)
   if (paddle) point.lerp(V(s * .26 * sin(p.paddle), -.07, 1), .34 * paddle)
@@ -1744,7 +1747,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
   if (paddle) twist += s * paddle * .38 * cos(p.paddle + (s < 0 ? .67 : 0) + .23)
   // Set the palms outwards during the catch. On recovery turn
   // the hands edge-on beside the ribs before sliding them forward.
-  const scull = p.frog ? p.armStroke * (1 - pinch) * (1 - tag) * (1 - brace) : 0
+  const scull = p.frog ? pulling(p, s) * (1 - pinch) * (1 - tag) * (1 - brace) : 0
   if (scull) twist += s * scull * (.29 * pulse(p.f, .014, .083, .108, .19)
     - .328 * pulse(p.f, .123, .195, .218, .3) - 1.16 * pulse(p.f, .319, .445, .522, .745))
   if (p.lineTrail) {

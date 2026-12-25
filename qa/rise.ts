@@ -116,12 +116,15 @@ for (const code of ['FIM', 'CNF']) for (const restart of [false, true]) {
     const press = d.up ? !restart || !d.finalGlide || d.v > -.14 || d.d < 2.9 : d.d < 17 || d.v < .41
     control.tick(d, 1 / 90, press)
     if (!d.up || d.d > 1.65) continue
-    w.time = d.t
-    w.render(0)
-    const fingers = arm.fingers[2][2].pos.clone().sub(arm.c)
     if (code === 'FIM') assert.equal(strokeSound(d).flow, 0, 'rope wash after the hand leaves the line')
-    peak = Math.max(peak, fingers.angleTo(arm.c.clone().sub(arm.b)))
-    nearest = Math.min(nearest, gap())
+    // The float bobs at its own pace. Any part of a swell can meet the hand.
+    for (let swell = 0; swell < 16; swell += 2.1) {
+      w.time = d.t + swell
+      w.render(0)
+      const fingers = arm.fingers[2][2].pos.clone().sub(arm.c)
+      peak = Math.max(peak, fingers.angleTo(arm.c.clone().sub(arm.b)))
+      nearest = Math.min(nearest, gap())
+    }
     frames++
   }
   assert(d.phase === 'protocol' && frames > 60 && peak < .8 && nearest > -.001,
