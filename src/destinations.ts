@@ -12,7 +12,7 @@ export const destinations: import('./world.ts').SiteRow[] = [
     0.06,
     'Giant kelp frames a short Pacific line. Watch the amber blades drift across the sun and look for orange garibaldi between the stalks.',
     'https://www.sddivesites.com/la-jolla-cove.html',
-    { feature: 'forest', layer: 9, drop: -4, aliases: 'California kelp forest Children’s Pool childrens pool Casa Beach Seal Rock' },
+    { feature: 'forest', layer: 9, drop: -4, aliases: 'California kelp forest Children’s Pool childrens pool Casa Beach Seal Rock night dive after dark' },
   ],
   [
     'La Jolla Shores',
@@ -28,7 +28,7 @@ export const destinations: import('./world.ts').SiteRow[] = [
       feature: 'canyon',
       layer: 13,
       drop: -6,
-      aliases: 'La Jolla canyon California sand leopard sharks market squid',
+      aliases: 'La Jolla canyon California sand leopard sharks market squid night dive after dark',
     },
   ],
   [
@@ -146,7 +146,7 @@ export const destinations: import('./world.ts').SiteRow[] = [
       feature: 'forest',
       layer: 14,
       drop: -4,
-      aliases: 'Avalon Underwater Park Casino Dive Park Santa Catalina Island California kelp forest Descanso Bay',
+      aliases: 'Avalon Underwater Park Casino Dive Park Santa Catalina Island California kelp forest Descanso Bay night dive after dark',
     },
   ],
   [
@@ -157,7 +157,7 @@ export const destinations: import('./world.ts').SiteRow[] = [
     25,
     40,
     0.09,
-    'A crescent of volcanic rock rises from the water off Maui. Our game line hangs outside the rim, with dark ledges and long views into the blue.',
+    'The rim of a drowned crater stands 49 m above the sea off Maui, with Haleakalā behind it. Boats moor inside the crater and let divers drift along the outer wall, where there is no buoy. Our game line hangs there anyway, about 100 m off the rim.',
     'https://dlnr.hawaii.gov/dar/marine-managed-areas/hawaii-marine-life-conservation-districts/maui-molokini-shoal/',
     { feature: 'basalt', aliases: 'Hawaii back wall' },
   ],
@@ -246,7 +246,7 @@ export const destinations: import('./world.ts').SiteRow[] = [
     { feature: 'jacks', aliases: 'Baja Sea of Cortez Gulf of California' },
   ],
 ]
-export const shortcuts = ['Dahab', 'Bahamas', 'Ibiza', 'Maui', 'Florida', 'San Diego', 'Tulum', 'Cancún']
+export const shortcuts = ['Dahab', 'Bahamas', 'Ibiza', 'Maui', 'Florida', 'San Diego', 'Tulum', 'Cancún', 'Night']
 export function searchKey(value) {
   return String(value)
     .normalize('NFD')

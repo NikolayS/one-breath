@@ -6,16 +6,17 @@ import { cameraScene } from './camera-scene.ts'
 import { jointRoll, skin } from './skin.ts'
 import { Athlete, strokePose } from '../src/diver.ts'
 import { Dive } from '../src/engine.ts'
-import { MASK, SWIM, FLUID, MEMBRANE } from '../src/eyewear.ts'
+import { MASK, SPHERA, SWIM, FLUID, MEMBRANE } from '../src/eyewear.ts'
 import { demo, timeline } from '../src/film.ts'
 import { lensFilm } from '../src/lens-film.ts'
 import { Sea, V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
 
-for (const target of [25, 50, 100]) for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
+const worn = process.argv.includes('--curved') ? [[MASK, SPHERA]] : [[MASK, 0], [SWIM, 0], [FLUID, 0], [MEMBRANE, 0]]
+for (const target of [25, 50, 100]) for (const [optic, maskModel] of worn) {
   const pool = target !== 25
   if (pool && optic === MASK) continue
-  const kit = optic ? { optic, clip: 0x48e0e0 } : {}
+  const kit = optic ? { optic, clip: 0x48e0e0 } : maskModel ? { maskModel } : {}
   const world = cameraScene(2,kit)
   const code = pool ? 'DYN' : 'CWT', site = sites[pool ? 4 : 0]
   const dive = world.dive = new Dive({site, code, target, perks:kit, system:'AIDA'})
@@ -106,7 +107,7 @@ for (const target of [25, 50, 100]) for (const optic of [MASK, SWIM, FLUID, MEMB
     frames++
   }
   assert(lifts>8 && frames>80)
-  console.log(code,target,'· optic',optic,'· skin to glass', (1000*min).toFixed(2),'to',(1000*max).toFixed(2),'mm')
+  console.log(code,target,'· optic',optic,maskModel ? 'curved' : '','· skin to glass', (1000*min).toFixed(2),'to',(1000*max).toFixed(2),'mm')
   assert(min>0 && max<.009, 'Finger pierced or lost the lens')
   console.log('Maximum thumb and index gaps in mm',widest.map(d=>(1000*d).toFixed(2)))
   assert(widest[0]<.002 && widest[1]<.002,'Fingertip lifted off the rim')

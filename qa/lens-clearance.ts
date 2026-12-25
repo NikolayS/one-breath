@@ -109,11 +109,16 @@ for (const name of ['Giant sea bass', 'California sheephead', 'Garibaldi', 'Cali
 
 // 2. These framings used to be inside or against an animal. The first two were
 // the broadcast camera in the head of the sea bass and a photograph of its eyes.
+// The last three are within the blend with the camera at the surface.
 const casino = world(39, 'CWT', 10), cove = world(30, 'CNF', 15), coveFins = world(30, 'CWT', 15)
+const beach = world(70, 'CNF', 10)
 const framings = [
-  [casino, 3, 8.6, 77, 0, 0, 1], [casino, 3, 9.2, 77, 0, 0, 1], [casino, 0, 12.78, 77, 4.712, -.55, .8],
-  [casino, 0, 7.14, 77, 3.534, -.2, 1], [casino, 0, 7.14, 16, .393, -.55, 1.65], [cove, 0, 7.35, 104, 0, 0, 1],
-  [cove, 0, 18, 104, 0, 0, 1], [coveFins, 0, 27.39, 75.9, 2.356, .4, .8], [coveFins, 0, 27.39, 14.9, 1.178, .75, .57],
+  [casino, 3, 8.6, 77, 0, 0, 1], [casino, 3, 9.2, 77, 0, 0, 1], [casino, 0, 13.5, 77, 4.712, -.4, .8],
+  [casino, 0, 7.14, 77, 3.534, -.2, 1], [casino, 0, 7.14, 16, .393, -.55, 1.65], [cove, 0, 4.28, 40.5, 3.302, 0, 1],
+  [cove, 0, 32.29, 9, 4.127, .4, .57], [coveFins, 0, 6, 35, 2.197, 0, .57], [coveFins, 0, 29.29, 40, 2.365, .4, .8],
+  // Met on the way up, at the same depths as before the turn took longer.
+  [casino, 0, 13.34, 76.44, 4.712, -.55, .8], [cove, 0, 18.62, 103.38, 0, 0, 1], [coveFins, 0, 28.44, 105.5, 2.356, .4, .8],
+  [coveFins, 0, 2.5, 42, 1.468, -.2, 1], [coveFins, 0, 3.52, 9, 1.35, 0, .8], [casino, 0, 19.2, 40.2, 2.2, -.55, 1.65],
 ] as const
 let tightest = Infinity
 framings.forEach(([set, view, at, wait, yaw, pitch, distance], i) => {
@@ -171,7 +176,7 @@ console.log('Jumps into the turn at the plate keep the athlete in view')
 
 // 3. Play through the closest encounters. The way round takes the same line at
 // every frame rate, without a jump that the ordinary camera did not have.
-for (const [set, view, from, to, wait] of [[casino, 3, 7.2, 11.2, 77], [cove, 0, 6, 10, 104], [cove, 0, 17, 18.7, 104]] as const) {
+for (const [set, view, from, to, wait] of [[casino, 3, 7.2, 11.2, 77], [cove, 0, 6, 10, 104], [cove, 0, 17.62, 19.32, 103.38]] as const) {
   set.w.state.view = view
   const paths = [30, 60, 120].map(hz => {
     const path: Vector3[] = [], detour = V(), last = V()
@@ -193,15 +198,69 @@ for (const [set, view, from, to, wait] of [[casino, 3, 7.2, 11.2, 77], [cove, 0,
 }
 console.log('Encounters in play passed at 30, 60 and 120 Hz')
 
-// 4. Drag a paused orbit across the bass and back in small and large strokes.
-for (const stroke of [.012, .03, .08]) {
-  const { w, animals, frame } = casino
+// The same with the orbit turned by hand and held there. A fish that was long
+// out of reach used to pull the lens four metres aside in one frame.
+let quickest = 0
+for (const [set, from, to, wait, yaw, pitch, distance] of [
+  [coveFins, 13.2, 17.4, 134.2, 3.5, .1, .6], [coveFins, 13, 16.4, 135, 3.9, .1, .6], [coveFins, 11.4, 14.6, 104, 1.6, .1, .6],
+  [beach, 8.6, 11.6, 104, .8, -.5, .6], [beach, 8.6, 11.6, 77, .8, -.5, .6], [casino, 8, 12, 77, 3.1, .1, 1.6],
+  [coveFins, 29.2, 32, 16, 3.1, -.5, 1.6], [coveFins, 4.2, 7.8, 35, 2.197, 0, .57], [cove, 28.5, 31.5, 11, 4.127, .4, .57],
+] as const) {
+  const { w, animals, frame } = set, detour = V(), last = V(), before = V()
+  Object.assign(w, { yaw, pitch, distance })
+  frame(from, wait)
+  for (let i = 0; i <= (to - from)*30; i++) {
+    const at = from + i/30, plain = frame(at, wait, false), lens = frame(at, wait)
+    detour.copy(lens).sub(plain)
+    if (i) {
+      const speed = 30*detour.distanceTo(last), own = 30*plain.distanceTo(before)
+      quickest = Math.max(quickest, speed - own)
+      assert(speed < 3.5 + own, `the lens leapt at ${at.toFixed(2)} s: ${speed.toFixed(1)} m/s, ${own.toFixed(1)} of its own`)
+    }
+    last.copy(detour)
+    before.copy(plain)
+    const { nearest, inside } = gap(lens, animals)
+    assert(!inside && nearest > .2, `a held orbit came within ${nearest.toFixed(2)} m of an animal at ${at.toFixed(2)} s`)
+  }
+  Object.assign(w, { yaw: 0, pitch: 0, distance: 1 })
+}
+console.log(`Held orbits never leap, at most ${quickest.toFixed(1)} m/s faster than the camera itself`)
+
+// A calm lens sets off and comes to rest softly. It used to stop dead at the end
+// of a walk round a fish, or twitch aside for a single frame.
+let roughest = 0
+for (const [set, from, to, wait, yaw, pitch, distance] of [
+  [cove, 17.2, 18.4, 77, 1.6, .1, .6], [coveFins, 14.8, 16.2, 135, 1.05, .1, .6],
+  [beach, 15.7, 16.9, 16, .8, -.5, .6], [casino, 9.2, 10.4, 77, 3.1, .1, 1.6],
+] as const) {
+  const { w, frame } = set, detour = V(), last = V(), pace = V()
+  Object.assign(w, { yaw, pitch, distance })
+  for (let i = 0; i <= (to - from)*60; i++) {
+    const at = from + i/60, plain = frame(at, wait, false), lens = frame(at, wait)
+    detour.copy(lens).sub(plain)
+    const now = detour.clone().sub(last).multiplyScalar(60), change = now.distanceTo(pace)
+    if (i > 1) roughest = Math.max(roughest, change)
+    assert(i < 2 || change < 2, `the lens jolted by ${change.toFixed(1)} m/s at ${at.toFixed(2)} s, wait ${wait}`)
+    last.copy(detour)
+    pace.copy(now)
+  }
+  Object.assign(w, { yaw: 0, pitch: 0, distance: 1 })
+}
+console.log(`Walks start and end softly, at most ${roughest.toFixed(1)} m/s of change in a frame`)
+
+// 4. Drag a paused orbit past an animal and back in small and large strokes:
+// under the sea bass, then right round the athlete between several fish.
+for (const [set, at, wait, yaw, reach, pitch, distance] of [
+  [casino, 12.78, 77, 4.712, .95, -.55, 1], [casino, 13.34, 76.44, 4.712, .95, -.55, 1],
+  [coveFins, 6.8, 16, 5.64, 3.2, .6, .6],
+] as const) for (const stroke of [.012, .03, .08]) {
+  const { w, animals, frame } = set
   const last = V(), plain = V()
   w.framing = { yaw: 0, pitch: 0, orbit: 0, zoom: 1, free: false }
-  w.pitch = -.55
-  for (let i = 0; i < 2*1.9/stroke; i++) {
-    w.yaw = 4.712 - .95 + (i < 1.9/stroke ? i*stroke : 3.8 - i*stroke)
-    const before = frame(12.78, 77, false), lens = frame(12.78, 77)
+  Object.assign(w, { pitch, distance })
+  for (let i = 0; i < 4*reach/stroke; i++) {
+    w.yaw = yaw - reach + (i < 2*reach/stroke ? i*stroke : 4*reach - i*stroke)
+    const before = frame(at, wait, false), lens = frame(at, wait)
     if (i) {
       const step = lens.distanceTo(last), drag = before.distanceTo(plain)
       // Rounding the snout takes a longer line than the drag, never a jump.
@@ -213,9 +272,9 @@ for (const stroke of [.012, .03, .08]) {
     assert(!inside && nearest > .22, `the orbit came within ${nearest.toFixed(2)} m of an animal`)
   }
   delete w.framing
-  Object.assign(w, { yaw: 0, pitch: 0 })
+  Object.assign(w, { yaw: 0, pitch: 0, distance: 1 })
 }
-console.log('Paused orbits slide round the sea bass')
+console.log('Paused orbits slide round the animals')
 
 // 5. With no animal near the lens nothing changes, down to the last bit.
 let still = 0, frames = 0

@@ -1,6 +1,6 @@
 import { asset } from './media.ts'
 import { seaState } from './swell.ts'
-import { firstDrawAt, linePull, pinchAmount, smooth } from './engine.ts'
+import { turnAge, firstDrawAt, linePull, pinchAmount, smooth } from './engine.ts'
 import { catchDemand, gripWeight } from './immersion.ts'
 
 // Acoustic perspective follows the same swell components as the camera.
@@ -43,9 +43,9 @@ export function strokeSound(d) {
     const side = Math.floor(cycle * 2) % 2 ? 1 : -1
     let weight = 0
     // Film frames store the turn time but omit the motor's turnCycle.
-    const pivot = d.up && d.t - d.turnAt < firstDrawAt
+    const pivot = d.up && turnAge(d) < firstDrawAt
     if ((d.phase === 'down' || d.up) && !d.braking && !d.drift && !pivot) {
-      const brace = smooth((d.d - d.target + 1.65) / 1.65) * (d.up ? 1 - smooth((d.t - d.turnAt) / .69) : 1)
+      const brace = smooth((d.d - d.target + 1.65) / 1.65) * (d.up ? 1 - smooth(turnAge(d) / .69) : 1)
       const pinch = d.gear?.clip ? 0 : pinchAmount(d) * smooth((d.target - d.d) / 1.14)
       weight = linePull(cycle) * gripWeight(d, side, brace, pinch)
     }
@@ -55,7 +55,7 @@ export function strokeSound(d) {
   // No-fins has two separate washes. Ignore phase alignment during
   // the turn and wait for the legs to drive out of the tuck.
   if (d.code === 'CNF') {
-    const starting = (d.up || d.braking) && d.t - d.turnAt < 1.2
+    const starting = (d.up || d.braking) && turnAge(d) < 1.2
     // A freefall correction skips the arm wash, including on playback.
     const skipPull = !d.up && d.freefall >= .92 && d.cycle % 1 < .62
     const step = starting ? -1 : skipPull ? 2 * Math.floor(d.cycle) - 1 : Math.floor(2 * d.cycle - .24)

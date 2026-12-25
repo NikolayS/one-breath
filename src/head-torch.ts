@@ -56,6 +56,35 @@ void main(){
   gl_FragColor=vec4((haze*vec3(.48,.82,1.)+glow*vec3(.91,.99,1.))*vis,1.);
 }`
 
+// The haze of a ray is drawn whole or not at all, by the depth of the far wall of
+// the cone. A hand that reached through that wall wore the beam on one side and
+// not on the other, with a hard edge between them. Beyond the lamp itself the wall
+// stands past the reach of an arm. The cone keeps its outline on the screen.
+const past = 1.3
+const shaftVertex = `
+varying vec3 P;
+void main(){
+  P=(modelMatrix*vec4(position,1.)).xyz;
+  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+  float push=${past}*smoothstep(0.,.06,position.y);
+  gl_Position.z-=projectionMatrix[3].z*push/(max(gl_Position.w,0.)+push+1e-4);
+}`
+// About the axis of the lamp, from the back of the barrel to the end of the beam.
+// The wall steps back between the two rings close to the lens.
+function shaftCone() {
+  const near = -.1, far = 6.02, rings = [far, .06, 0, near], sides = 12
+  const cone = new T.CylinderGeometry(1.95, .08, far - near, sides, rings.length - 1)
+  const { position } = cone.attributes
+  // The two caps come after the side, and lie on its ends.
+  for (let i = 0; i < position.count; i++) {
+    const row = Math.floor(i / (sides + 1)), side = row < rings.length
+    const y = side ? rings[row] : position.getY(i) > 0 ? far : near
+    const grow = side ? (.08 + 1.87 * (y - near) / (far - near)) / Math.hypot(position.getX(i), position.getZ(i)) : 1
+    position.setXYZ(i, position.getX(i) * grow, y, position.getZ(i) * grow)
+  }
+  return cone
+}
+
 // The rounded crown of the hood in the coordinates of the lamp, fitted
 // along the centre seam of the bind pose. The brow falls away faster than
 // the back. Both the adhesive patch and the barrel saddle use this surface.
@@ -155,15 +184,10 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
     uniforms: sea.u, transparent: true, blending: T.CustomBlending, blendDst: T.OneFactor,
     blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     depthWrite: false, side: T.BackSide,
-    vertexShader: `
-      varying vec3 P;
-      void main(){
-        P=(modelMatrix*vec4(position,1.)).xyz;
-        gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
-      }`,
+    vertexShader: shaftVertex,
     fragmentShader: shaft,
   })
-  const volume = mesh(lens, new T.CylinderGeometry(1.95, .08, 6.12, 12), material, 0, 2.96, 0)
+  const volume = mesh(lens, shaftCone(), material)
   const source: T.Vector4 = sea.u.torchSource.value, axis: T.Vector4 = sea.u.torchAxis.value
   const at = V(), direction = V(), centre = V()
   const barrel = V(0, 1, 0), turn = new T.Quaternion()

@@ -350,7 +350,7 @@ const entries: SiteRow[] = [
     {
       feature: 'casa',
       parent: 30,
-      aliases: 'La Jolla childrens pool Casa Beach Seal Rock seawall',
+      aliases: 'La Jolla childrens pool Casa Beach Seal Rock seawall night dive after dark',
       extra: [
         'The breakwater',
         'A curved wall shelters this pocket beach south of La Jolla Cove. Harbor seals use the sand as a haul-out. The Cove, the Shores and Children’s Pool are three different San Diego places. Check the city’s current access restrictions.',
@@ -460,7 +460,7 @@ export const guide = [
   ],
   [
     'The glow rope',
-    'A layer of drifting seaweed blocked sunlight at Dean’s Blue Hole in 2009. The Vertical Blue archive describes the competition’s solution, a glow-in-the-dark rope. Try Low light in Dive setup for a fictional version.',
+    'A layer of drifting seaweed blocked sunlight at Dean’s Blue Hole in 2009. The Vertical Blue archive describes the competition’s solution, a glow-in-the-dark rope. Try Night in Dive setup for a fictional version.',
   ],
   [
     'The candy cane',

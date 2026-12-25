@@ -3,25 +3,39 @@
 // on its southern side:
 // https://dlnr.hawaii.gov/dar/marine-managed-areas/hawaii-marine-life-conservation-districts/maui-molokini-shoal/
 // Mountains stand at their true bearings and angular heights from the islet.
-// The distance from the line to the rim is composed for the game.
+//
+// Boats have no mooring on this side. They drift along the outer wall while
+// the divers swim. The game hangs its line there anyway, south-west of the
+// rim and about a hundred metres off it:
+// https://lahainadivers.com/scuba-charters/dive-backwall
 import { clamp, noise, reach, ridge, skyline, step, type Islet, type Outline } from './islet-paint.ts'
 
-export const rimRange = 1850
-const middle = -.236
+// The outer shore is an arc in plan. Bearing and range of its centre from the
+// line, and its radius, in radians and metres.
+const plan = { bearing: -1.13, range: 379, radius: 285 } as const, reachable = plan.radius*(Math.acos(plan.radius/plan.range))
+// Where a line of sight meets that shore: metres along it, the range and how
+// far the wall turns away from the diver.
+export function shoreAt(bearing: number) {
+  const { range, radius } = plan, turn = bearing-plan.bearing, side = range*Math.sin(turn)/radius
+  if (Math.abs(turn) > 1.5 || Math.abs(side) >= .9999) return null
+  return { x: radius*(Math.asin(side)-turn), range: range*Math.cos(turn)-radius*Math.sqrt(1-side*side), aside: side }
+}
+// The rim runs down to the sea at both ends of the part that is in view.
+const rimAt = (x: number) => { const u = x/reachable; return skyline(rim,282*u*(1.42-.42*Math.abs(u))) }
+// Overhangs that the sea and falling blocks have opened: middle, foot, half
+// the width and the height, in metres.
+const hollows = [[-126,1,17,21],[-72,16,15,7],[34,2,24,17],[86,13,13,7],[140,1,13,16]] as const
 // Metres along the rim and above the sea: two unequal humps, a saddle and
 // ends that fall into the water.
 export const rim: Outline = [
   [-282,0],[-279,13],[-272,23],[-261,30],[-245,35],[-222,39],[-198,43],[-172,47],[-146,49],[-118,48],[-92,43],[-66,37],[-40,32],[-14,29],
   [8,28],[30,29],[54,32],[80,36],[106,39],[134,40],[160,38],[184,33],[206,27],[228,21],[246,16],[260,10],[272,5],[282,0],
 ]
-// Tangents of elevation by bearing. The summit is 3055 m high and 27 km off,
-// the West Maui mountains to its left reach 1764 m at 30 km.
+// Tangents of elevation by bearing. The summit is 3055 m high and 27 km off.
+// The rim hides the West Maui mountains, and nobody sees the land behind it.
 export const haleakala: Outline = [
   [-1.25,0],[-1.12,.002],[-.98,.006],[-.84,.013],[-.70,.024],[-.56,.039],[-.43,.057],[-.32,.076],[-.23,.094],[-.17,.105],[-.12,.111],[-.07,.114],
   [-.02,.1135],[.03,.109],[.10,.099],[.18,.085],[.27,.069],[.36,.053],[.45,.038],[.54,.024],[.62,.013],[.70,.005],[.78,0],
-]
-const westMaui: Outline = [
-  [-2.0,0],[-1.95,.006],[-1.87,.018],[-1.80,.034],[-1.73,.048],[-1.67,.055],[-1.61,.056],[-1.55,.050],[-1.48,.040],[-1.40,.026],[-1.32,.012],[-1.22,.003],[-1.15,0],
 ]
 // The dry shore of Makena and the cinder cone of Puʻu ʻŌlaʻi.
 const makena: Outline = [
@@ -29,55 +43,76 @@ const makena: Outline = [
 ]
 export const molokini: Islet = {
   sun: -2.89, moon: [.17,.150],
-  front: { from: -.415, to: -.057, lift: .043 }, back: { from: -2.05, to: .85, lift: .134 },
+  range: 96, front: { from: -2.01, to: -.25, lift: .53 }, back: { from: -2.05, to: .85, lift: .134 },
   // The sun sets in the west, behind the diver, and turns the rim red.
   evening: [{ from: [-.42,.10,.90], tint: [1.45,.62,.30] }, { from: [-.45,.10,.88], tint: [.95,.46,.34] }],
   lamps: [-1.02,-.30],
   draw({ paint, mixInto }) {
     const far = 1300, side = (bearing: number) => bearing*far
-    const slope = (dry: number) => (x: number, y: number, h: number, out: number[]) => {
+    const beyond = (top: (x: number) => number) => (x: number) => x < -.62*far ? 0 : top(x)
+    const slope = (x: number, y: number, h: number, out: number[]) => {
       const patch = noise(x/150,y/26+5), high = y/far, fine = noise(x/21,y/8+20)
       out[0] = .37; out[1] = .34; out[2] = .27
       // Dry grass below, forest and ranch land in the middle, cinders on top.
-      mixInto(out,.17,.24,.17,.9*step(.008,.030,high+.022*(patch-.5))*(1-step(.066,.096,high+.03*(patch-.5)))*(1-.5*dry))
+      mixInto(out,.17,.24,.17,.9*step(.008,.030,high+.022*(patch-.5))*(1-step(.066,.096,high+.03*(patch-.5))))
       mixInto(out,.31,.25,.23,step(.076,.106,high+.012*(fine-.5)))
       mixInto(out,.25,.29,.18,.55*step(.40,.75,fine))
-      // Trade-wind clouds rest against the middle of the slope: a level base,
-      // rounded tops and gaps between them.
-      const mass = step(.40,.68,noise(x/130+3,2)), top = .046+.019*mass*(.45*noise(x/34,9)+.35*noise(x/14,17)+.20*noise(x/6,23))
-      const body = step(.036,.043,high+.004*noise(x/25,31))*(1-step(top-.004,top+.0015,high+.003*(noise(x/9,y/4)-.5)))
-      const white = .80+.20*step(.040,.056,high)
-      mixInto(out,white,white,white,(1-dry)*.84*mass*body)
+      // Trade-wind cumulus rests against the middle of the slope: a level
+      // base in shade, and rounded heads of very different heights.
+      const heap = noise(x/95+3,2), top = .040+.034*step(.34,.92,heap)*(.40+.42*noise(x/27,9)+.30*noise(x/10,17)+.16*noise(x/4,23))
+      const body = step(.034,.041,high+.007*noise(x/30,31))*(1-step(top-.0035,top+.001,high+.004*(noise(x/6,y/4)-.5)))*step(.30,.46,heap)
+      const white = .70+.30*step(.036,.060,high+.012*(noise(x/9,y/6+12)-.5))
+      mixInto(out,.97*white,.98*white,white,.90*body)
     }
     // Ravines spread out from the summit.
     const gullies = (deep: number) => (x: number, y: number) => deep*ridge((x+90)/(60+.9*Math.abs(y-150))+.8*noise(x/90,y/40),y/300)+.6*deep*noise(x/33,y/15)+.35*deep*noise(x/12,y/7)-1.3*y
-    paint(false,side,far,reach(westMaui,far,.16),(x,y) => 26*ridge(x/33+.5*noise(y/30,x/80),y/200)+12*noise(x/14,y/11)-1.3*y,slope(.55),.56)
-    paint(false,side,far,reach(haleakala,far,.018),gullies(15),slope(0),.48)
-    paint(false,side,far,reach(makena,far,.12),gullies(9),(x,y,h,out) => {
+    paint(false,side,far,beyond(reach(haleakala,far,.018)),gullies(19),slope,.36)
+    paint(false,side,far,beyond(reach(makena,far,.12)),gullies(9),(x,y,h,out) => {
       out[0] = .40+.10*noise(x/20,y/5); out[1] = .34; out[2] = .24
       mixInto(out,.27,.31,.18,.6*step(.4,.7,noise(x/14,y/4)))
       mixInto(out,.80,.72,.56,.6*(1-step(1.5,4,y))*step(.45,.6,noise(x/70,3)))
     },.38)
 
-    const crest = (x: number) => { const h = skyline(rim,x); return h <= 0 ? 0 : h+Math.min(1,h/12)*((noise(x/7,11)-.5)*2.4+(noise(x/2.4,19)-.5)*1.2) }
-    // Beds of ash dip away from the crater. Waves have cut a dark notch.
-    const bed = (x: number, y: number) => y+.05*x+5*noise(x/62,8)+1.2*noise(x/9,y/7)
-    paint(true,b => Math.tan(b-middle)*rimRange,rimRange,crest,(x,y) => {
-      const h = skyline(rim,x), wall = 1-step(.52,.92,y/Math.max(1,h))
-      let d = 300*Math.sqrt(Math.max(0,1-(x/292)**2))-(.32+.95*(1-wall))*y
-      d += 13*ridge(x/38+.35*noise(y/14,2),y/90)**1.5+6*ridge(x/13+4,y/36)**1.4
-      d += wall*(2.6*step(.25,.6,noise(x/33,bed(x,y)/3.1))+1.5*noise(x/12,bed(x,y)/1.5))+3*noise(x/8,y/6)+1.3*noise(x/3,y/2.4)
-      return d-5*Math.exp(-(((y-5.5)/2.4)**2))
+    // The rim, seen from close by. Every bearing meets the curved wall at its
+    // own range, so the beds run together as the shore bends away.
+    const crest = (x: number) => { const h = rimAt(x); return h <= 0 ? 0 : h+Math.min(1,h/12)*((noise(x/11,11)-.5)*2.6+(noise(x/3.1,19)-.5)*1.3+(noise(x/1.1,23)-.5)*.5) }
+    // Beds of ash dip gently along the shore and swell where a gully cuts in.
+    const bed = (x: number, y: number) => y+.05*x+9*noise(x/64,8)+1.7*noise(x/8,y/6)
+    // Hollows that the sea and falling blocks have opened under harder beds.
+    const hollow = (x: number, y: number) => {
+      let deep = 0
+      for (const [at, foot, wide, tall] of hollows) {
+        const u = (x-at)/wide, v = (y-foot)/tall
+        if (u < -1.4 || u > 1.4 || v > 1.4) continue
+        // A broken arch: steep under the roof, fading out over the rubble.
+        const edge = u*u+Math.max(0,v)**2.4+.80*(noise(x/8,y/3+at)-.5)+.22*(noise(x/2.4,y/1.1)-.5)
+        deep = Math.max(deep,(1-step(.42,1.05,edge))*step(-.9,.45,v))
+      }
+      return deep
+    }
+    paint(true,b => shoreAt(b)?.x ?? 1e4,b => shoreAt(b)?.range ?? 1,crest,(x,y,h) => {
+      const level = bed(x,y), joint = 1-(2*noise(x/11+.6*noise(y/9,4),y/40)-1)**2
+      // Hard beds stand out as ledges, soft ones wear back beneath them.
+      const hard = noise(x/46+40+.5*noise(x/9,y/3),level/4.3), thin = noise(x/19,level/1.25)
+      let d = -.30*y-9*step(.76,1.04,y/Math.max(1,rimAt(x)))
+      d += 9*noise(x/27+.5*noise(y/9,2),y/60)+3.2*joint**2*step(.35,.65,noise(x/19,y/14+9))
+      d += 3.3*step(.36,.55,hard)+1.25*step(.38,.60,thin)+2.6*noise(x/6,y/4.4)+.9*noise(x/2.1,y/1.6)
+      return d-6*hollow(x,y)-3*Math.exp(-(((y-3.2)/1.7)**2))
     },(x,y,h,out) => {
-      const layer = noise(x/90+4,bed(x,y)/2.3), fine = noise(x/5,y/3.4), broad = noise(x/48,y/19+30), light = .80+.22*layer+.26*(fine-.5)
-      out[0] = .56*light; out[1] = .455*light; out[2] = .365*light
-      mixInto(out,.54*light,.36*light,.27*light,.65*step(.45,.72,broad))
-      // Dry grass over the top and in the gullies.
-      const grass = step(.42,.60,.5*noise(x/11,y/6+50)+.5*noise(x/4,y/3)+.55*(y/Math.max(1,h)-.62))
-      mixInto(out,.46+.08*fine,.40+.07*fine,.27+.03*fine,.72*grass)
-      // Black where the swell keeps the foot wet, and a line of foam.
-      mixInto(out,.17,.15,.14,.88*(1-step(4,8.5,y+4*(noise(x/15,70)-.5))))
-      mixInto(out,.85,.89,.91,.8*(1-step(.5,1.5,y))*clamp(1.6*noise(x/9,5)-.3))
-    },.07)
+      const level = bed(x,y), layer = noise(x/80+4,level/2.3), fine = noise(x/2.2,y/1.5), broad = noise(x/34,y/15+30)
+      const thin = noise(x/30+60,level/.8), light = .60+.40*layer+.24*(thin-.5)+.22*(fine-.5)
+      out[0] = .640*light; out[1] = .530*light; out[2] = .410*light
+      // Rusty and grey beds between the tan ones, and dark streaks below them.
+      mixInto(out,.50*light,.365*light,.265*light,.62*step(.50,.74,broad))
+      mixInto(out,.24,.205,.18,.55*step(.55,.80,noise(x/2.9,y/19+70))*step(.35,.7,broad))
+      mixInto(out,.16,.13,.105,.62*hollow(x,y))
+      // Dry grass and a little shrub on the shoulder.
+      const grass = step(.52,.70,.5*noise(x/9,y/5+50)+.5*noise(x/3,y/2)+.60*(y/Math.max(1,h)-.80))
+      mixInto(out,.44+.10*fine,.385+.08*fine,.26+.04*fine,.60*grass)
+      // Black where the swell keeps the foot wet, and foam that breaks on it.
+      const splash = y+3*(noise(x/12,70)-.5)+1.2*(noise(x/2.4,75)-.5)
+      mixInto(out,.105,.095,.090,.92*(1-step(3.4,6.4,splash)))
+      mixInto(out,.90,.93,.95,.85*(1-step(.2,1.5,splash+2.6*noise(x/9,5)-.9))*step(.25,.55,noise(x/1.6,y/.6)))
+    },.035,b => shoreAt(b)?.aside ?? 0)
   },
 }

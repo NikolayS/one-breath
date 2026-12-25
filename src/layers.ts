@@ -120,7 +120,7 @@ export function daylight(site: { id: number, vis: number, pool?: unknown, indoor
   const down = Math.max(0, depth - 4)
   const fade = 1 - Math.exp(-down * (site.indoor ? .012 : dimming(site)))
   if (site.pool || site.indoor || tuned(site)) return { fade, gloom: 0 }
-  const deep = Math.min(1, Math.exp(-down * .77 / site.vis) / (1 - .77 * fade)) ** .4
+  const deep = Math.min(1, Math.exp(-down * (.77 - (openings[site.id] ? .1 : .27) * clarity(site)) / site.vis) / (1 - .77 * fade)) ** .4
   return { fade, gloom: 1 - deep * skyShare(site.id, depth) ** shade }
 }
 // First depth on the line where less than this share of the light near the
@@ -135,9 +135,22 @@ export function dimDepth(site, share: number) {
 // Display value of a shaded place, with part of the loss taken up by the eye.
 // The shaders use the same exponent for rock below an opening.
 export const shade = .8 / 2.2
-// Clear seas share one rate. Particles and plankton shorten the way down.
-export const dimming = (site: { id: number, vis: number }) =>
-  tuned(site) ? .031 : .031 * Math.max(1, 35 / site.vis)
+// Loss of display value per metre. In the clearest ocean blue light fades by
+// 0.0176 per metre at 460 nm and green by 0.0568 at 540 nm: Smith and Baker
+// (1981), table I, https://doi.org/10.1364/AO.20.000177. Stambler (2005) finds
+// 0.054 for all visible light down to 100 m in the Gulf of Aqaba. Jerlov's
+// types step up from there about as the square of what the visibility loses.
+// Particles and plankton shorten the way down faster, and murky water keeps
+// the rate that was matched to it. So does a chamber under a roof.
+export const particles = (site: { id: number, vis: number }) => tuned(site) ? 1 : Math.max(1, 35 / site.vis)
+export function clarity(site: { id: number, vis: number }) {
+  const share = tuned(site) || roofed(site) ? 0 : Math.min(1, Math.max(0, (site.vis - 15) / 13))
+  return share * share * (3 - 2 * share)
+}
+export const dimming = (site: { id: number, vis: number }) => {
+  const clear = clarity(site)
+  return .031 * particles(site) * (1 - clear) + .0176 / 2.2 * (40 / site.vis) ** 2 * clear
+}
 // Angelita and the California coast have their own light, matched to surveys,
 // photographs and the camera at the pier.
 export const tuned = ({ id }: { id: number }) => [2, 30, 31, 39, 70].includes(id)

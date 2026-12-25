@@ -4,6 +4,7 @@
 import * as T from 'three'
 import { FLUID, MEMBRANE } from './eyewear.ts'
 import { Moulding, Pane, along, bar, buckle, curve, lerp, ramp, rolled, unit, type Point } from './facemask.ts'
+import { rimward } from './mist.ts'
 import { mesh } from './ocean.ts'
 const { cos, hypot, max, min, sin } = Math
 
@@ -100,6 +101,6 @@ export function goggles(shell: T.Object3D, sea, kit) {
   mesh(shell, rubber.geometry(), silicone)
   mesh(shell, frame.geometry(), plastic)
   mesh(shell, inlay.geometry(), accent)
-  mesh(shell, lens.geometry(), glass)
+  mesh(shell, fluid ? lens.geometry() : rimward(lens.geometry(), pane.columns, [0, 1]), glass)
   for (const side of [-1, 1]) buckle(shell, sea, side, plastic, [.0664, .7350, .1494], [.0024, .0082, .0080], .24)
 }

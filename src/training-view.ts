@@ -21,8 +21,8 @@ export function trainingLink(profile, code) {
 export function rangeReason(code: string, f: { familiar: number, best: number, xp?: number,
   carried?: ReturnType<typeof fitness>['carried'] }) {
   const { carried } = f
-  const source = carried ? 'About ' + (code === 'CNF' ? 'a third' : 'half') + ' of your ' +
-      pretty(carried.from, carried.best) + ' ' + carried.from + ' best.' :
+  const source = carried ? (carried.other ? 'Breath-hold from your ' : 'About ' + (/^[CD]NF$/.test(code) ? 'a third' : 'half') + ' of your ') +
+      pretty(carried.from, carried.best) + ' ' + carried.from + ' best' + (carried.other ? ' helps here, but not in full.' : '.') :
     f.best && f.familiar > f.best ? 'One step past your ' + pretty(code, f.best) + ' best.' :
     f.xp ? 'From your general fitness.' : 'Every new diver starts here.'
   return source + ' White cards in ' + code + ' extend it.'
@@ -60,7 +60,10 @@ export function targetNote(node, profile, code, target, site, choose) {
   if (button) button.onclick = () => choose(goal)
 }
 
-export function trainingResult(log, current, button) {
+// After a white card the next goal is the way forward, outside the tour.
+export const onward = (log, free = true) => free && log.card === 'white' && log.training?.next > log.target
+
+export function trainingResult(log, current, button, free = true) {
   const r = log.training
   if (!r) return ''
   const f = fitness({ xp: r.xp }, log.code)
@@ -78,13 +81,15 @@ export function trainingResult(log, current, button) {
     (r.range ? '<div class="spread"><strong>' + log.code + ' range</strong><b class="aqua">' +
       (r.range > r.rangeBefore ? pretty(log.code, r.rangeBefore) + ' → ' : '') + pretty(log.code, r.range) + '</b></div><small>' +
       rangeReason(log.code, { familiar: r.range, best: r.best, xp: r.xp, carried: r.carried }) +
-      (r.helps?.length ? ' It also gives you ' + r.helps.map(([code, range]) => pretty(code, range) + ' in ' + code).join(', ') + '.' : '') +
+      (r.helps?.length ? ' It also gives you ' + r.helps.slice(0, 3).map(([code, range]) => pretty(code, range) + ' in ' + code).join(', ') +
+        (r.helps.length > 3 ? ' and more elsewhere.' : '.') : '') +
       '</small>' : '') +
     '<div class="spread"><small>' + (r.best ? mark(log.code, r.best) : '') +
     '</small><small>' + nextLevel + '</small></div>' +
     (current && log.card !== 'white' && !f.max ? '<small>Earn a white card to build endurance.</small>' : '') +
-    (current && r.next !== log.target ? button('trainNext', 'Train at ' + pretty(log.code, r.next),
-      'secondary full') : '') + '</div>'
+    (!current || r.next === log.target ? '' :
+      onward(log, free) ? button('restart', 'Repeat ' + pretty(log.code, log.target), 'secondary full') :
+        button('trainNext', 'Train at ' + pretty(log.code, r.next), 'secondary full')) + '</div>'
 }
 
 function lungPanel(f, button) {
@@ -110,8 +115,8 @@ export function trainingBoard(state, button) {
     '<div class="spread"><small>' + cards + (cards === 1 ? ' white card' : ' white cards') +
     '</small><b class="aqua">' + f.xp + ' / ' + total + ' XP</b></div></div>' +
     '<div class="trainingCopy"><p>Each discipline has its own technique and its own range, the distance your diver knows. ' +
-    'A best in CWT, CWTB, FIM or CNF gives about half of that depth in the others, less in CNF. White cards build the rest there. ' +
-    'Going past a range costs extra reserve. Pool events and races have their own.</p>' +
+    'A best also gives about half as much in the others, less without fins, and breath-hold helps between depth, pool and static. ' +
+    'White cards build the rest there. Going past a range costs extra reserve. Races and sleds teach nothing elsewhere.</p>' +
     '<small>' + (f.max ? 'Maximum XP. ' : (100 - f.progress) + ' XP to level ' + (f.level + 1) +
       '. Earn up to 50 XP per white card, or 50–75 in fixed races. Shorter dives can earn less. ') +
     'There’s no bonus for overshooting a goal or finishing low on reserve.' +

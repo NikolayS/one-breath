@@ -64,6 +64,7 @@ export const brands = [
     categories: ['Masks', 'Computers'],
     note: 'The i200C wrist computer supports a Free mode and wireless log transfers.',
     source: 'https://uk.aqualung.com/products/i200c-dive-computer',
+    // https://us.aqualung.com/products/sphera-x-freediving-mask
     // https://us.aqualung.com/products/micromask-x-freediving-mask
   },
   {

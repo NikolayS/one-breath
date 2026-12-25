@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { mesh, randGen } from './ocean.ts'
 import { shoal, shoalWall } from './vedra-reef.ts'
+import { craterWall } from './molokini-reef.ts'
+import { outcropMesh, solidNoise, speckle } from './seascape.ts'
 
 // Regional terrain studies, in metres relative to the game's buoy.
 // Each spur has a centre, crest depth, half-spans and a cross-section.
@@ -24,39 +26,8 @@ const ridges: Record<number,Spur[]> = {
   26: [[-16,14,9,9,5.7,'spur']],
 }
 
-// Molokini's back wall. A continuous outer face drops below the
-// shelf. Hide the ends and lower edge beyond the water's visibility.
-function craterWall(low: boolean) {
-  const sides=low ? 38 : 78, rows=low ? 42 : 86
-  const pos:number[]=[], indices:number[]=[], light:number[]=[]
-  const random=randGen(43820)
-  for(let j=0;j<=rows;j++){
-    for(let i=0;i<=sides;i++){
-      const u=2*i/sides-1, z=24*u+22*u**5
-      const d=1.3+j/rows*82+.21*Math.sin(1.23*z)+.15*random()
-      const lip=d-14.8+.71*Math.sin(.67*z)
-      const joint=Math.sin(z*.95+.12*d)+.52*Math.sin(z*2.5-.19*d)
-      const rift=.68*joint+.33*Math.cos(.89*z-.62*d)+.45*(random()-.5)
-      const offset=1.28*Math.exp(-.36*lip*lip)-.96*Math.exp(-.20*(lip-3.7)**2)
-      const x=-10.8-13*u**4-.044*d+rift+offset
-      pos.push(x,-d,z)
-      light.push(.87+.14*joint-.36*Math.exp(-.29*(lip-2.36)**2))
-      if(j && i){
-        const k=pos.length/3-1, b=k-sides-1
-        indices.push(b-1,b,k-1, k-1,b,k)
-      }
-    }
-  }
-  const geometry=new T.BufferGeometry()
-  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geometry.setAttribute('lightAccess',new T.Float32BufferAttribute(light,1))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
-}
-
 function craterLedges(scene, material, geometry:T.BufferGeometry, low:boolean) {
-  const formation=new T.InstancedMesh(new T.IcosahedronGeometry(1,low?0:1),material,216)
+  const formation=new T.InstancedMesh(low ? new T.IcosahedronGeometry(1,0) : outcropMesh('reef',true),material,216)
   const random=randGen(24520), point=new T.Object3D()
   const surface=geometry.getAttribute('position')
   const sockets:number[]=[]
@@ -71,9 +42,10 @@ function craterLedges(scene, material, geometry:T.BufferGeometry, low:boolean) {
     point.position.fromBufferAttribute(surface,sockets[k])
     sockets[k]=sockets[sockets.length-1]
     sockets.pop()
-    const r=.18+random()**2*1.15
-    point.scale.set(r,r*(.27+.72*random()),r*(.86+.62*random()))
-    point.rotation.set(.41*(random()-.5),.8*(random()-.5),.82*(random()-.5))
+    // Flat slabs of the harder beds, with their backs in the wall.
+    const r=.22+random()**2*.85
+    point.scale.set(r*(.8+.4*random()),r*(.16+.30*random()),r*(.9+.62*random()))
+    point.rotation.set(.16*(random()-.5),.7*(random()-.5),.20*(random()-.5)-.06)
     point.updateMatrix()
     formation.setMatrixAt(i,point.matrix)
   }
@@ -196,8 +168,12 @@ export function offshore(world) {
   const geometry=offshoreRelief(site.id,low)
   if (!geometry) return
   const material=sea.reefMaterial()
-  const bed = site.id===21 ? 'KARST' : site.id===71 ? 'CHALK' : [6,26,40].includes(site.id) ? 'LAVA' : 'REEF'
+  const bed = site.id===21 ? 'KARST' : site.id===71 ? 'CHALK' : site.id===40 ? 'TUFF' : [6,26].includes(site.id) ? 'LAVA' : 'REEF'
   material.defines={ ...material.defines, ['BED_'+bed]:1, SUBMERGED_REEF:1, CLIFF_LIGHT:1, ...(site.id===71 && { BED_PALE: 1 }) }
+  if (bed==='TUFF' || bed==='CHALK') {
+    material.uniforms.speckle={ value: speckle() }
+    material.fragmentShader=solidNoise+material.fragmentShader
+  }
   const terrain=mesh(scene,geometry,material)
   terrain.name='Offshore relief'
   if (site.id===40) craterLedges(scene,material,geometry,low)

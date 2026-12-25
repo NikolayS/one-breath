@@ -130,6 +130,15 @@ float westward(float lon){
   return cos(lon-(atShores()?3.1416:nearShore.x>2.?2.54:1.785));
 }
 
+// The colour that comes back out of the water in the evening. At the Shores
+// the sky still fills every wave with green. The low sun adds an olive glow,
+// but only to the faces that lean towards it. Takes their mean cosine to it.
+vec3 lateWater(vec3 body,float facing){
+  vec3 dim=body*vec3(.66,.60,.66);
+  if(!atShores())return dim;
+  return mix(dim,body*vec3(.78,.79,.78)+vec3(.19,.195,.11)*facing,clamp(6.-dusk/.12,0.,1.));
+}
+
 // The evening sky is brightest over the open sea. Opposite the sun the
 // shadow of the earth climbs out of the haze under a band of rose.
 vec3 eveningSky(vec3 day,float lat,float w){
@@ -162,6 +171,8 @@ vec3 nightSky(vec3 day,float lat,float w,float lon){
   float city=-cos(lon);
   #elif defined(SITE_ISLET)
   float city=-.55*cos(lon);
+  #elif defined(MOON_PATH)
+  float city=-1.;
   #else
   float city=cos(lon);
   #endif
@@ -290,12 +301,15 @@ vec3 offing(vec3 haze,float lon){
   #else
   vec3 body=atShores()?vec3(.125,.300,.310):vec3(.080,.262,.318);
   #endif
-  body*=mix(vec3(1.),vec3(.66,.60,.66),lowSun());
+  // Far out the waves in view lean towards the eye: into the sun when it is
+  // behind the diver, out of it when it is ahead.
+  float w=westward(lon);
+  body=mix(body,lateWater(body,.08-.072*w+.019*w*w),lowSun());
   float night=nightfall();
   body=mix(body,vec3(.030,.072,.106),night);
   vec3 c=mix(body,mix(above,haze,.3+.3*lowSun()),.55);
   if(dusk>0.){
-    float sun=acos(clamp(westward(lon),-1.,1.))/.024;
+    float sun=acos(clamp(w,-1.,1.))/.024;
     float moon=2.*sin(.5*(lon-moonAt.x))/.075;
     c=mix(c,vec3(1.,.86,.58),.92*exp(-.5*sun*sun)*lowSun()*(1.-night));
     c=mix(c,vec3(.66,.74,.82),.62*exp(-.5*moon*moon)*night);

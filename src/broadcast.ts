@@ -1,6 +1,6 @@
 // An original broadcast rig. Position is a function of the dive clock and
 // line geometry, so a replay can be scrubbed without simulating a camera lag.
-import { clamp, mix, smooth } from './engine.ts'
+import { turnAge, clamp, mix, smooth } from './engine.ts'
 import { V, group, cyl, ell, cube, connect } from './ocean.ts'
 import { batch } from './hardware.ts'
 import { wallHeading } from './pool-motion.ts'
@@ -76,7 +76,7 @@ function plateApproach(d: Dive) {
 // approach without moving it or the line to suit the observer. Compute
 // the bearing from the dive clock so a paused seek gives the same shot.
 export function ascentYaw(d: Dive, remaining: number, aspect: number) {
-  const turn = d.up ? d.t - d.turnAt : 0
+  const turn = d.up ? turnAge(d) : 0
   const passage = d.sled ? 0 : archView(d.site.id, d.depth, d.target, turn)
   let side = .42
   if (d.code === 'CWT' || d.code === 'CWTB') {
@@ -102,7 +102,7 @@ export function ascentYaw(d: Dive, remaining: number, aspect: number) {
 // The pilot travels parallel to the line, leading the descent. Brake ahead
 // of the tag, tilt the lens toward the plate and leave room for the safeties.
 export function pilot(d, chamber, motion, time) {
-  const rise = d.up ? smooth((d.t - d.turnAt) / 2.86) : 0
+  const rise = d.up ? smooth(turnAge(d) / 2.86) : 0
   const approach = smooth((d.d - d.target + 4.5) / 4.5)
   const full = smooth(d.d / 5)
   // The finned return lane runs almost directly down the usual sightline.
@@ -125,7 +125,7 @@ export function pilot(d, chamber, motion, time) {
   const lead = mix(0.26, -0.38, rise) * full * (1 - approach)
   const y = -Math.max(1.31, d.d + lead - 0.18 * approach)
   const location = V(Math.cos(az) * distance, y, Math.sin(az) * distance)
-  const turn = d.up ? smooth((d.t - d.turnAt) / 1.8) : 0
+  const turn = d.up ? smooth(turnAge(d) / 1.8) : 0
   const aim = V(0.36 * (1 - full), -Math.max(1.19, d.d) + mix(0.21, -0.287, turn), -0.16 - 0.18 * rise)
   // Track the change of side at the plate. A pilot in a narrow shaft
   // is closer to the return lane, so allow for the trailing blade.
@@ -220,9 +220,14 @@ export function broadcastShot(world, path, water) {
     world.feed = end ? 'Jury cam' : pool ? 'Deck cam' : 'Surface cam'
   } else if (pool) {
     const z = clamp(pos.z, -23.9, 23.9)
-    const level = d.sta ? -0.46 : -1.19
+    const level = -1.19
     cam.position.set(3.68, level - 0.07, z)
     focus.set(0, level, z)
+    // The safety diver stands on the near side of a static hold.
+    if (d.sta) {
+      cam.position.set(-3.1, -.72, z + 1.7)
+      focus.set(.3, -.32, z + .2)
+    }
     height = Math.max(3.17, 4.27 / cam.aspect)
     world.feed = 'Lane cam'
   } else {

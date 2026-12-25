@@ -1009,36 +1009,38 @@ const wetCoat =
 
 // A broad pass on the edge of the kelp bed, well outside the vertical line.
 // Sample from game time so a rewind restores both pose and position.
+// The lenses stand on the +X and +Z sides of the line. Both animals pass
+// on the other two, so they are seen beside or behind the athlete.
 const track = new T.CatmullRomCurve3(
   [
-    [8, -1.8, -8],
-    [5.5, -2.6, -8.4],
-    [3.2, -3.2, -7.4],
-    [1.9, -4.7, -5.4],
-    [0.58, -6.0, -3.49],
-    [-0.82, -7.08, -2.46],
-    [-2.18, -7.31, -0.68],
-    [-1.32, -6.92, 2.3],
-    [0.66, -7.61, 4.53],
-    [3.65, -8.52, 6.8],
-    [6.54, -9.22, 6.38],
-    [9.1, -8.89, 5.2],
-    [10.8, -7.8, 3.36],
-    [11.74, -6.4, 0.51],
-    [11.6, -4.34, -2.41],
-    [10.3, -2.1, -5.56],
+    [6.4, -2, -9.4],
+    [4.1, -2.77, -8.17],
+    [2.48, -3.97, -6.35],
+    [1.17, -5.42, -4.41],
+    [-0.54, -6.78, -2.75],
+    [-2.55, -7.36, -0.99],
+    [-4.63, -7.76, 0.76],
+    [-7.2, -8.34, 0.91],
+    [-8.76, -8.74, -1.23],
+    [-8.66, -8.72, -3.95],
+    [-7.39, -8.31, -6.33],
+    [-5.45, -7.62, -8.16],
+    [-3.21, -6.67, -9.43],
+    [-0.87, -5.44, -10.21],
+    [1.57, -4.2, -10.5],
+    [4.04, -3.01, -10.28],
   ].map(([x, y, z]) => V(x, y, z)),
   true,
 )
-// A mature male crosses the outer side of the line higher in the water.
-// Same period as the smaller swimmer so the two paths never intersect,
-// different stroke and banking rhythms. +X is the open-water side.
+// A mature male passes behind the line, higher in the water. Same period
+// as the smaller swimmer so the two paths never intersect, different
+// stroke and banking rhythms.
 const outerPass = new T.CatmullRomCurve3(
   [
-    [9.2,-3.7,2.4], [8.68,-3.3,4.6], [7.2,-2.65,5.35], [5.2,-2.8,4.52],
-    [3.56,-3.6,2.12], [2.76,-4.47,-.73], [1.34,-4.74,-3.45], [-.91,-4.05,-5.2],
-    [-.06,-3.13,-7.91], [2.31,-2.62,-9.4], [5.1,-2.02,-10.2], [7.85,-1.8,-9.57],
-    [9.4,-2.39,-7.89], [9.16,-3.21,-5.5], [8.62,-4.1,-2.89], [8.84,-4.05,-.21],
+    [-9.2,-3.7,2.4], [-8.68,-3.3,4.6], [-7.2,-2.65,5.35], [-5.2,-2.8,4.52],
+    [-3.56,-3.6,2.12], [-2.76,-4.47,-.73], [-1.34,-4.74,-3.45], [.91,-4.05,-5.2],
+    [.06,-3.13,-7.91], [-2.31,-2.62,-9.4], [-5.1,-2.02,-10.2], [-7.85,-1.8,-9.57],
+    [-9.4,-2.39,-7.89], [-9.16,-3.21,-5.5], [-8.62,-4.1,-2.89], [-8.84,-4.05,-.21],
   ].map(([x,y,z])=>V(x,y,z)), true,
 )
 const reefPass = new T.CatmullRomCurve3(

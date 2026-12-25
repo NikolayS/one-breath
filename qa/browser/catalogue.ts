@@ -1,5 +1,6 @@
 // Render once when the assets change. This page uses only the original
 // game geometry and the same WebGL materials as the interactive viewer.
+// Open it with ?id=2-37 for a single tile that lives in src/assets.
 import { WebGLRenderer } from 'three'
 import { studioTiles, gear } from '../../src/equipment.ts'
 import { showroom } from '../../src/fin-view.ts'
@@ -9,9 +10,12 @@ const canvas = document.querySelector('canvas')
 const ctx = canvas.getContext('2d', { alpha: false })
 const renderer = new WebGLRenderer({ antialias: true, alpha: true })
 const size = canvas.width / 4
-canvas.height = size * Math.ceil(studioTiles.length / 4)
+const single = new URLSearchParams(location.search).get('id')
+const tiles = single ? [single] : studioTiles
+if (single) canvas.width = size
+canvas.height = size * Math.ceil(tiles.length / 4)
 ctx.imageSmoothingQuality = 'high'
-for (const [index, id] of studioTiles.entries()) {
+for (const [index, id] of tiles.entries()) {
   const item = gear.find(g => g.id === id)
   const view = showroom({
     ...facePreview(item), showFloat: item.s === 10, finModel: item.model,
@@ -45,4 +49,4 @@ for (const [index, id] of studioTiles.entries()) {
 renderer.dispose()
 const save = document.querySelector('a')
 save.href = canvas.toDataURL('image/webp', .90)
-save.textContent = 'Save kit-studio-2.webp'
+save.textContent = single ? 'Save ' + single : 'Save kit-studio-2.webp'

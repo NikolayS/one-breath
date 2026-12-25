@@ -7,11 +7,13 @@ const steps = (touch: boolean): Rows => touch ? [
   ['Gauge', 'Tap Equalize each time it turns gold.'],
   ['Turn', 'Tap Tag & turn at the plate, then swim up.'],
   ['Finish', 'Tap the gold button until “I’m OK”.'],
+  ['Pool', 'Tap Turn at the wall, or Surface to come up.'],
 ] : [
   ['Space', 'Start, then hold to swim. Let go to glide and save reserve.'],
   ['E', 'Equalize each time the gauge turns gold.'],
   ['T', 'Take the tag and turn at the plate. Then swim up.'],
   ['1 2 3', 'Mask off, OK sign, “I’m OK” at the surface.'],
+  ['S T', 'In the pool, S surfaces. T only turns at the wall.'],
 ]
 const words: Rows = [
   ['Tag', 'It hangs at the target depth. Bring it up for a white card.'],
@@ -44,7 +46,7 @@ const more = (touch: boolean): Rows => [
   ['Turn soon', 'The way up will need most of your reserve. Turn now is the last call.'],
   ['Rest', 'A dive tires your diver. The gauge at the buoy shows when it is full.'],
   ['Technique', 'Each discipline has its own. White cards build it and strokes get cheaper.'],
-  ['Other depths', 'A depth best gives about half of that range in the other depth disciplines.'],
+  ['Carry-over', 'A depth best gives about half of that range in the other depth disciplines. Breath-hold also carries over between depth, pool and static.'],
   ['Glide', 'In training, each glide mark pays 15 credits with a white card.'],
   ['CO₂ urge', 'The need to breathe. When it is strong, a new diver turns alone.'],
 ]

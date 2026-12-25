@@ -156,6 +156,9 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
     // spreads over the path and ends as part of the wide glow around it.
     float hazy=path*fog, disc=isPool>.5 ? 780. : 24.+756.*exp(-.35*hazy*hazy);
     outside+=direct*vec3(1.,.94,.81)*(.39*pow(sun,34.)+2.3*disc/780.*pow(sun,disc));
+    // Clear water leaves the disc far brighter than anything a lens could
+    // hold. It burns out to white inside a wide halo, tens of metres down.
+    outside+=direct*max(0.,-waterStain.x)*exp(.09*min(path,30.))*(vec3(95.,8.,6.)*pow(sun,110.)+vec3(.5,.8,1.)*pow(sun,14.));
     // The whole sky is packed into this cone, so it is brighter than in the
     // air by the square of the index. The lens has settled on the light of
     // the water a few metres down, and from there the difference shows.
@@ -254,6 +257,34 @@ vec3 buoyImage(vec3 p,vec3 ray,vec3 water) {
   }
   return echo;
 }
+// Whoever else is upright in the surface. Total reflection doubles the
+// shoulders and chest over the waterline, and the water climbs a little
+// where the suit goes through it. Beyond the arms there is nothing to do.
+uniform vec4 waders[4];
+uniform vec3 waderSuit[4];
+vec3 waderImage(vec3 p,vec3 ray,vec3 water){
+  float near=0.;
+  for(int i=0;i<4;i++)near=max(near,waders[i].w*step(length(p.xz-waders[i].xy),2.6));
+  if(near<=0.)return water;
+  vec2 grain=texture2D(windField,p.xz*.9+t*vec2(.041,-.13)).gb-.5;
+  vec2 roll=texture2D(windField,p.xz*.31+t*vec2(-.05,.07)).ga-.5;
+  vec3 path=normalize(vec3(ray.x+.10*(grain.x+roll.x),-ray.y-.16*grain.y-.10*roll.y,ray.z+.10*(grain.y-roll.x)));
+  float fade=exp(-.07*length(p-cameraPosition))*(1.-smoothstep(3.,7.,-cameraPosition.y));
+  for(int i=0;i<4;i++){
+    if(waders[i].w<=0.)continue;
+    vec3 neck=vec3(waders[i].x,0.,waders[i].y)-p;
+    float body=max(silhouette(path,neck+vec3(0.,-.01,0.),neck+vec3(0.,-.16,0.),.125),
+                   silhouette(path,neck+vec3(0.,-.16,0.),neck+vec3(0.,-.85,0.),.31));
+    body*=waders[i].w*fade*clamp(.78+1.1*grain.x+.9*roll.y,.18,.94);
+    vec3 suit=(waderSuit[i]*max(.35,.95+1.7*grain.y+1.3*roll.x)+tint*.17)*(1.-.8*dusk);
+    water=mix(water,suit,body);
+    float rim=(length(neck.xz)-.098-.014*(grain.x+roll.y))/.016;
+    float trough=.73*rim-2.05;
+    float ring=exp(-rim*rim)-.45*exp(-trough*trough);
+    water+=ring*waders[i].w*fade*(tint*.42+.10)*(1.-.8*dusk);
+  }
+  return water;
+}
 void main(){
   vec3 path=P-cameraPosition;
   vec3 ray=normalize(path);
@@ -268,5 +299,6 @@ void main(){
   if(isPool<.5 && range*fog*.8>4.1)discard;
   vec3 color=windowView(P,ray,range,underwater(ray));
   if(buoy>.5 && cameraPosition.y>-7.)color=buoyImage(P,ray,color);
+  if(cameraPosition.y>-7.)color=waderImage(P,ray,color);
   gl_FragColor=vec4(color,1.);
 }`

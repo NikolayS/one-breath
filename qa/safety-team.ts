@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Group, MeshBasicMaterial } from 'three'
-import { Dive } from '../src/engine.ts'
+import { Dive, turnAge } from '../src/engine.ts'
 import { Athlete } from '../src/diver.ts'
 import { DeepSafety, scooterTeam } from '../src/safety.ts'
 import { ascentDemo, demo, timeline } from '../src/film.ts'
@@ -320,7 +320,7 @@ for (const [site, target] of [[0,10], [31,15], [0,30], [2,40], [1,80], [0,100]])
   for (let time = 3; time < film.finish; time += .125) {
     film.sample(d, time)
     const approach = !d.up && site === 1 && d.d >= 38 && d.d <= 68
-    const rising = d.up && d.t - d.turnAt > 2.4 && d.d >= 4 && d.d <= 39
+    const rising = d.up && turnAge(d) > 2.4 && d.d >= 4 && d.d <= 39
     if (!approach && !rising) continue
     rig.time = time + 3
     rig.render(0)

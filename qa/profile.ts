@@ -4,8 +4,21 @@ import { afterDive, recoveryAt } from '../src/recovery.ts'
 import { profileChart, readProfile, reserveBreakdown } from '../src/dive-profile.ts'
 import { Dive, phases } from '../src/engine.ts'
 import { trainingProfile } from '../src/training.ts'
-import { fresh } from '../src/equipment.ts'
+import { extendKit, fresh, slots } from '../src/equipment.ts'
 import { saveProfile, restoreProfile } from '../src/profile.ts'
+
+// A save with something else in place of a list still starts, and keeps the rest.
+for (const bad of [null, 0, 'x', {}]) for (const name of ['logs', 'owned', 'equipped', 'completed']) for (const career of [true, false]) {
+  const log = { code: 'CWT', card: 'white', target: 20, result: 20, energy: 40, training: {} }
+  const saved = { credits: 777, logs: [log], owned: ['5-1'], ...career && { training: { xp: 50, best: { CWT: 20 } } }, [name]: bad }
+  const state = extendKit(restoreProfile(fresh(), JSON.parse(JSON.stringify(saved))))
+  for (const list of ['logs', 'owned', 'equipped', 'completed']) assert(Array.isArray(state[list]), list + ' is ' + state[list])
+  assert.equal(state.credits, 777)
+  assert.equal(state.logs.length, name === 'logs' ? 0 : 1)
+  assert.equal(state.owned.includes('5-1'), name !== 'owned')
+  assert.equal(state.equipped.length, slots.length)
+}
+assert.deepEqual(restoreProfile(fresh(), { logs: [null, { code: 'CWT', card: 'red' }, 3] }).logs, [{ code: 'CWT', card: 'red' }])
 
 const date = 1_800_000_000_000
 const stats: number[] = []

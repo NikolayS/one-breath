@@ -230,7 +230,8 @@ for (const code of Object.keys(fittings)) {
       assert(dive.sinking && dive.v > .25)
       crossed = true
     }
-    if (i < 165 || i % 3) continue
+    // The cable hangs free once the turn is over, on the turn's own clock.
+    if (i < 165 * dive.turnPace || i % 3) continue
     const label = code + ' slip ' + (i / 90).toFixed(3)
     check(dive, dive.t)
     let length = 0

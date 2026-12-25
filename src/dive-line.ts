@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { type Dive, clamp, mix, smooth } from './engine.ts'
+import { turnAge, type Dive, clamp, mix, smooth } from './engine.ts'
 import { ascentReach, catchDemand, catchReach, gripWeight, haul } from './immersion.ts'
 import { midwaterTurn } from './plate-turn.ts'
 
@@ -91,7 +91,7 @@ export class DiveLine {
   }
 
   update(d: Dive, time: number, turn: number, swell: number, brace: number, pinch: number) {
-    const age = d.t - d.turnAt
+    const age = turnAge(d)
     const reversing = midwaterTurn(d)
     this.pivotDepth = Math.min(d.target - .04, d.best + .41)
     const plant = d.plantDepth ?? d.d

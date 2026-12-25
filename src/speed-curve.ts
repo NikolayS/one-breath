@@ -23,7 +23,7 @@ export function speedCurve(frames: readonly number[][], start: number, end: numb
     last = stamp
   }
   if (!peak || last <= frames[0][0]) return
-  const x = (seconds: number) => 1000 * (seconds - start) / (end - start)
+  const x = (seconds: number) => 1000 * ((seconds - start) / (end - start))
   const point = (ms: number, v: number) =>
     x(ms / 1000).toFixed(2) + ' ' + (100 - Math.abs(v) * 100 / peak).toFixed(1)
   function makePath() {

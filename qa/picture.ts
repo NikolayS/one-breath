@@ -30,7 +30,7 @@ export class Picture {
 }
 export const luma = ([r, g, b]: number[]) => .2126 * r + .7152 * g + .0722 * b
 
-async function browser() {
+export async function browser() {
   if (process.env.CHROME_BIN) return process.env.CHROME_BIN
   const linux = process.platform === 'linux'
   const cache = homedir() + (linux ? '/.cache' : '/Library/Caches') + '/ms-playwright/'
@@ -40,22 +40,11 @@ async function browser() {
     if (existsSync(cache + name + '/' + path)) return cache + name + '/' + path
 }
 
-// Undefined without a browser. The caller has to say so in its report.
-export async function pictures(shots: Shot[], size = [320, 200]): Promise<Picture[] | undefined> {
-  const bin = await browser()
-  if (!bin) return
-  const script = await bundle('qa/browser/picture.ts', false)
-  const page = '<!doctype html><style>html,body,main{margin:0;width:100%;height:100%;overflow:hidden}canvas{display:block}</style><main></main><script type=module src=/page.js></script>'
-  const server = Bun.serve({
-    hostname: '127.0.0.1', port: 0,
-    async fetch(request) {
-      const { pathname } = new URL(request.url)
-      if (pathname === '/') return new Response(page, { headers: { 'Content-Type': 'text/html' } })
-      if (pathname === '/page.js') return new Response(script, { headers: { 'Content-Type': 'text/javascript' } })
-      const file = Bun.file(root + '/docs' + pathname)
-      return await file.exists() ? new Response(file) : new Response('Not found', { status: 404 })
-    },
-  })
+// One page in a private browser, muted and without a window. The browser is
+// gone when the work is done.
+type Run = (expression: string) => Promise<any>
+type Send = (method: string, params: object) => Promise<{ result?: any, error?: unknown }>
+export async function tab<T>(bin: string, address: string, [width, height]: number[], work: (run: Run, send: Send) => Promise<T>): Promise<T> {
   const profile = await mkdtemp(tmpdir() + '/one-breath-')
   const chrome = Bun.spawn([bin, '--headless=new', '--mute-audio', '--disable-audio-output', '--disable-speech-api',
     ...process.platform === 'darwin' ? ['--use-angle=metal', '--use-mock-keychain'] : [], '--ignore-gpu-blocklist',
@@ -68,7 +57,7 @@ export async function pictures(shots: Shot[], size = [320, 200]): Promise<Pictur
       await Bun.sleep(100)
     }
     const port = (await Bun.file(note).text()).split('\n')[0]
-    const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?` + encodeURIComponent(server.url.href), { method: 'PUT' })).json()
+    const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?` + encodeURIComponent(address), { method: 'PUT' })).json()
     const socket = new WebSocket(tab.webSocketDebuggerUrl)
     await new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail })
     const waiting = new Map<number, (reply: { result?: any, error?: unknown }) => void>()
@@ -87,22 +76,47 @@ export async function pictures(shots: Shot[], size = [320, 200]): Promise<Pictur
       if (error || result.exceptionDetails) throw Error(result?.exceptionDetails?.exception?.description ?? JSON.stringify(error))
       return result.result.value
     }
-    await send('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: 1, mobile: false })
-    for (let i = 0; !await run('!!window.shoot'); i++) {
-      if (i > 300) throw Error('The page did not start')
-      await Bun.sleep(100)
-    }
-    const taken: Picture[] = []
-    for (const shot of shots) {
-      const { w, h, fov, pixels } = await run(`shoot(${JSON.stringify(shot)})`)
-      taken.push(new Picture(w, h, fov, new Uint8Array(Buffer.from(pixels, 'base64'))))
-    }
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+    const result = await work(run, send)
     socket.close()
-    return taken
+    return result
   } finally {
     chrome.kill()
     await chrome.exited
-    server.stop(true)
     await rm(profile, { recursive: true, force: true, maxRetries: 3 })
+  }
+}
+
+// Undefined without a browser. The caller has to say so in its report.
+export async function pictures(shots: Shot[], size = [320, 200]): Promise<Picture[] | undefined> {
+  const bin = await browser()
+  if (!bin) return
+  const script = await bundle('qa/browser/picture.ts', false)
+  const page = '<!doctype html><style>html,body,main{margin:0;width:100%;height:100%;overflow:hidden}canvas{display:block}</style><main></main><script type=module src=/page.js></script>'
+  const server = Bun.serve({
+    hostname: '127.0.0.1', port: 0,
+    async fetch(request) {
+      const { pathname } = new URL(request.url)
+      if (pathname === '/') return new Response(page, { headers: { 'Content-Type': 'text/html' } })
+      if (pathname === '/page.js') return new Response(script, { headers: { 'Content-Type': 'text/javascript' } })
+      const file = Bun.file(root + '/docs' + pathname)
+      return await file.exists() ? new Response(file) : new Response('Not found', { status: 404 })
+    },
+  })
+  try {
+    return await tab(bin, server.url.href, size, async run => {
+      for (let i = 0; !await run('!!window.shoot'); i++) {
+        if (i > 300) throw Error('The page did not start')
+        await Bun.sleep(100)
+      }
+      const taken: Picture[] = []
+      for (const shot of shots) {
+        const { w, h, fov, pixels } = await run(`shoot(${JSON.stringify(shot)})`)
+        taken.push(new Picture(w, h, fov, new Uint8Array(Buffer.from(pixels, 'base64'))))
+      }
+      return taken
+    })
+  } finally {
+    server.stop(true)
   }
 }

@@ -55,11 +55,14 @@ const rounds: Record<number, [Post[], Post[]]> = {
     [[-3.4, -2.9, 1.7, -2.3, -4.3], [-3.45, .55, 1.5, -2.3, .85], [-3.5, -2.0, 1.6, -3.7, -3.7]]],
   31: [[[-2.6, -3.6, 2.8, -3.6, -5.0], [-3.3, -2.2, 3.6, -4.4, -.2], [-1.5, -4.2, 3.8, -2.4, -6.3]],
     [[-4.1, -1.9, 1.6, -3.4, -3.9], [-3.9, .1, 1.15, -4.6, 1.4], [-3.5, -2.9, 1.6, -2.8, -5.1]]],
-  39: [[[-1.6, -5.5, 3.5, -.1, -5.2], [-3.7, -2.9, 3.4, -5.8, -2.0], [-3.2, -4.9, 5.0, -5.8, -6.6]],
-    [[-3.9, -3.2, 1.7, -4.4, -5.4], [-4.0, -.5, 1.6, -5.6, -.6], [-4.4, -2.9, 1.8, -5.4, -4.4]]],
+  39: [[[-1.6, -5.5, 3.5, -.1, -5.2], [-3.5, -3.1, 3.4, -3.5, -.6], [-3.2, -4.9, 5.0, -5.8, -6.6]],
+    [[-3.9, -3.2, 1.7, -2.5, -4.6], [-3.6, -.9, 1.6, -2.3, .5], [-3.7, -3.6, 1.8, -1.9, -4.6]]],
   70: [[[-2.4, -3.8, 1.9, -.7, -4.2], [-3.8, -1.0, 1.8, -2.7, .4], [-3.1, -2.3, 2.8, -1.0, -2.9]],
     [[-4.0, -1.3, 1.4, -2.7, .2], [-3.8, 1.5, 1.25, -2.5, .9], [-4.0, .1, 1.3, -2.8, .4]]],
 }
+// Hand over hand an athlete leaves the reef sooner. At the Cove the leader
+// then waits higher up and moves on farther out, to stay in the picture.
+const onTheRope: Record<number, Post[]> = { 30: [[-3.57, -1.95, 5.8, -2.6, .3], [-2.65, -6.25, 6.9, -4.4, -3.6]] }
 // In kelp the leader also runs the light slowly up a plant, given by its
 // holdfast: one behind the athlete's turn, when that is high above the
 // reef, and one beside the last of these places.
@@ -129,7 +132,8 @@ export class NightDive {
     }
     // Where the line ends high above the reef they stay in sight of it, the
     // leader level with the athlete and the buddy a little below.
-    this.stations = rounds[site].map((posts, who) => posts.map(([x, z, up, faceX, faceZ], i) => {
+    const higher = code === 'FIM' && onTheRope[site]
+    this.stations = rounds[site].map((posts, who) => (who || !higher ? posts : [posts[0], ...higher]).map(([x, z, up, faceX, faceZ], i) => {
       const reef = top(x, z) - up, below = who ? 3 - [.9, 1.8, 2.2][i] * clamp(reef - target - 3) : [-.6, -.9, -2.4][i]
       const y = -min(reef, cap, target + below), nooks = this.nooks(x, z, faceX, faceZ, rocks, bed)
       // Too far above the bottom to light it, they look into the water.

@@ -496,4 +496,28 @@ vec4 complexion(){
     ownLight=lamp(P)*encode(albedo)*vec3(.95,1.,1.06)*(.18+.78*front)*shelter*boost;
   }
   return vec4(surf,1.);
+}
+
+// Bare hands under water, in the light that falls on the face above. Light fills
+// a hand by way of its own colour. A fill of its own turned it grey beside the face.
+vec3 bareHand(vec3 tone,vec3 n,vec3 v,float shelter,out vec3 lit){
+  float reach=exp(-depth*.043), submersion=max(-P.y,0.)*(1.-.72*isPool);
+  vec3 filtered=mix(vec3(1.,.99,.96),vec3(.35,.81,1.115),1.-exp(-.19*submersion));
+  vec3 key=filtered*(.36+1.25*ripple*reach), sky=filtered*vec3(.62,.70,.74)*(.46+.54*reach);
+  vec3 sea=filtered*(vec3(.10,.16,.19)+isPool*vec3(.24,.27,.27)*(.7+.6*ripple));
+  vec3 albedo=decode(tone*vec3(1.,.985,.975)+vec3(.012,.008,.006));
+  albedo=mix(albedo,pow(albedo,vec3(1.18,1.16,1.15))*vec3(.74,.70,.68),rescue);
+  const vec3 wrap=vec3(.36,.17,.10);
+  float nl=dot(n,WINDOW), nv=max(dot(n,v),.001);
+  vec3 soft=clamp((nl+wrap)/((1.+wrap)*(1.+wrap)),0.,1.);
+  vec3 bounce=mix(sea,sky,smoothstep(-.10,1.08,.5+.5*n.y));
+  bounce=mix(bounce,dot(bounce,vec3(.3,.5,.2))*vec3(.72,1.02,.98),.8*smoothstep(.50,.12,shelter));
+  float room=mix(shelter,1.,.10);
+  vec3 near1=mix(vec3(.28,.128,.080),vec3(.10,.045,.028),rescue)*key*(1.-room);
+  vec3 c=albedo*(key*soft*mix(shelter,1.,.55)+bounce*pow(vec3(room),vec3(.74,.98,1.06))+near1);
+  c+=surroundings(reflect(-v,n),0.)*(.018+.42*pow(1.-nv,5.))*shelter*.10+albedo*sky*shelter*.24*pow(1.-nv,3.);
+  float peak=max(c.r,max(c.g,c.b)), limit=peak<.56?peak:.56+.44*(1.-exp(-(peak-.56)/.44));
+  c=mix(c*limit/max(peak,1e-4),min(c,1.),.25);
+  lit=encode(albedo)*vec3(.95,1.,1.06)*(.18+.78*nv)*shelter;
+  return encode(c)*(1.-.50*fade)*(1.-.53*dusk);
 }`

@@ -202,7 +202,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
       if (!inFrame(start, .1, 36, .9)) entryMisses++
       if (!inFrame(start, .1, 36, .9 * (360/808) / lens.aspect)) narrowMisses++
     }
-    if (code === 'FIM' && d.d >= 3 && d.d <= 36) {
+    if (code === 'FIM' && d.d >= 3 && d.d <= 37) {
       pulls++
       if (!inFrame(depth - .9, .045, 40, .9)) misses++
       rig.diveLine.sample(depth, line).add(rig.lineGroup.position)

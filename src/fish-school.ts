@@ -56,7 +56,7 @@ function garibaldiPatrol(world) {
 
 // Tapered body, forked tail, paired fins. Each fish bends along the local axis.
 // A site can add a second cast, on a route of its own.
-type Cast = { stock: Stock, route?: (time: number, member: Member, at: T.Vector3) => void }
+type Cast = { stock: Stock, glow?: number, small?: boolean, route?: (time: number, member: Member, at: T.Vector3) => void }
 export function fishSchool(world, offshore = false, cast?: Cast) {
   const { sea, scene, dive: { site } } = world
   const rng = randGen(122 + site.id + (cast ? 1000 + cast.stock[3] : 0))
@@ -90,7 +90,7 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
   // At the saddle the fish patrol several metres off the line. Keep
   // the fork, pectorals and full body length but use fewer rings for
   // these small silhouettes. Close-range photo subjects stay detailed.
-  const rings = saddle ? 12 : 18, sides = saddle ? 8 : 12
+  const rings = saddle || cast?.small ? 12 : 18, sides = saddle || cast?.small ? 8 : 12
   for (let j = 0; j < rings; j++) {
     const a = j / (rings-1),
       x = a - 0.43,
@@ -131,7 +131,7 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
     .mat(
       tank ? 0xf7cc47 : water === 'dahab' ? 0xe5ae66 : 0x8bb5c3,
       0.97,
-      0.09,
+      cast?.glow ?? 0.09,
     )
     .clone()
   Object.assign(mat.uniforms, sea.u, {
@@ -172,7 +172,7 @@ export function fishSchool(world, offshore = false, cast?: Cast) {
        float eye=distance(vUv,vec2(.145,.036));
        vec3 paint=flankPaint(vUv);
        paint=mix(paint,vec3(.89,.77,.53),.56*(1.-smoothstep(.029,.041,eye)));
-       paint=mix(vec3(.035,.023,.016),paint,smoothstep(.018,.028,eye));`,
+       paint=mix(vec3(.035,.023,.016),paint,smoothstep(.018,.028,eye));${cast?.glow && sea.u.dusk.value ? 'paint*=1.-.72*dusk;' : ''}`,
     )
   if (saddle) {
     // Sun on turning flanks. Apply this before the ordinary path loss

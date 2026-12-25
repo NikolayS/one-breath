@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { V, group, mesh, common, surfaceLight, randGen, limestone as stoneShader } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
-import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
+import { archRimDepth, dahabCover, dahabFade, splitRim } from './reef-light.ts'
 import { cliffLight, ledgeShadows, rockLight } from './seascape.ts'
 export { archRimDepth }
 const { PI, sin, cos, pow } = Math
@@ -579,7 +579,7 @@ const blue = `
     // light overhead is a wide soft glow, a little brighter than the view out.
     light+=.04*smoothstep(.34,1.,ray.y);
     // It fades with depth at the rate of any open sea with this visibility.
-    light*=wallShade*openSide*exp(-.54*fog*max(0.,-cameraPosition.y-57.));
+    light*=wallShade*openSide*exp(-.54*fog*max(0.,-cameraPosition.y-57.))*(1.-1.1*min(0.,waterStain.x));
     if(light>.58) light=.58+.40*(1.-exp((.58-light)/.40));
     // The longer the way through the water, the less green is left in it.
     // Red is gone at any brightness this far down.
@@ -630,7 +630,7 @@ const reefVertex = `
   }
 `
 const limestone = (rim: boolean) =>
-  '#define CLIFF_LIGHT\n#define BED_REEF\n#define ARCH_STONE\n' + common + stoneShader +
+  '#define CLIFF_LIGHT\n#define BED_REEF\n#define ARCH_STONE\n#define LIVING_ROCK\n' + common + stoneShader +
   (rim ? surfaceLight : '') +
   `
   uniform vec3 outward;
@@ -641,18 +641,21 @@ const limestone = (rim: boolean) =>
   varying vec2 opening;
   uniform float fan;
   ` + blue + seaward + `
+  uniform float reefTop;
   void main(){
     // The mesh, including the saddle, ends below the interface. No
     // fragment discard here so hidden stretches can fail depth early.
     vec3 ray=normalize(P-cameraPosition);
     float range=distance(P,cameraPosition);
+    float close=reefTop*step(cameraPosition.y,0.)*(1.-smoothstep(3.4,7.,range));
     vec3 n=normalize(N);
     // At a folded ledge the smoothed vertex normal can point behind
     // the face. Flipping it per pixel paints a bright seam on the lip.
     if(P.y>-32. ? !gl_FrontFacing : dot(n,ray)>0.)n=-n;
     float along=dot(P,outward);
     float seaSide=smoothstep(23.,34.,along);
-    float day=1.-.81*dusk;
+    // Clear water by day, seen by an eye that has settled on it.
+    float settled=1.-min(0.,waterStain.x), day=(1.-.81*dusk)*settled*mix(1.,mix(1.36*settled,.72,smoothstep(8.,19.,along)),smoothstep(3.,24.,-P.y)*clamp(4.*settled-4.,0.,1.));
     // Light from the two mouths decays independently inside the passage.
     float fromHole=incident.x, fromSea=incident.y;
     float cave=1.-max(fromHole,fromSea);
@@ -701,7 +704,9 @@ const limestone = (rim: boolean) =>
     float exposure=max(.0,dot(n,normalize(vec3(-.47,1.,-.26))));
     float sunlight=smoothstep(.12,.87,exposure);
     float ripple=mix(.09,caustic(P),sunlight);
-    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day;
+    // It finds its way everywhere but into a hole. No other stone here is
+    // baked darker than a tenth.
+    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day*smoothstep(0.,.10,access);
     // A reef viewed into the light reads in silhouette. On a close
     // sideways pass the porous surface and ledges emerge from the shade.
     float backlit=smoothstep(.3,.96,abs(dot(outward,ray)));
@@ -709,7 +714,8 @@ const limestone = (rim: boolean) =>
     lit*=(1.19+1.42*(1.-backlit))*(1.-.38*backlit*interior*smoothstep(3.,14.,range));
     vec3 fogColor=mix(vec3(.008,.037,.058),vec3(.006,.036,.105),seaSide);
     fogColor+=vec3(.005,.018,.052)*up*heightLight;
-    fogColor*=day*(1.-.22*cave)*(1.52-.91*backlit*interior);
+    // The passage keeps its shade, so that the opening stands out.
+    fogColor*=(1.-.81*dusk)*(1.-.22*cave)*(1.52-.91*backlit*interior);
     // The hole shades its own back walls, and level views stay dark. Toward
     // the round opening overhead the same path is full of light, so the rim
     // has to recede into that light and not into the shade.
@@ -764,6 +770,12 @@ const limestone = (rim: boolean) =>
       float direct=(.69+.71*sunPatch(P)+1.02*ripple*reef)*(.07+.57*sunlight+1.09*grainKey);
       vec3 bed=mix(albedo+.083,vec3(.37+.11*mottle),sand*.88);
       vec3 shelf=bed*ochre*(sky+direct)*access*day;
+      // Living cover right across the rock, and only sand in the channel.
+      float alive=fan<.5 && coral.x<=0.?grownCover(P.y)*(1.-sand):0.;
+      if(alive>0.){
+        color*=1.-.55*alive;
+        shelf=mix(shelf,.92*reefCrust(P,n,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
+      }
       color+=shelf*sqrt(trans)*reef*1.46;
       vec3 water=deep(ray)*day;
       vec3 veil=water*(.83+.17*up)+vec3(.003,.017,.031)*day;
@@ -781,12 +793,18 @@ const limestone = (rim: boolean) =>
       float dapples=ripple*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,n.y));
       vec3 col=albedo*mix(vec3(.49,.89,.91),tint,.25)*(.66+.39*n.y+.21*n.x)*(.79+1.48*dapples);
       ${rockLight}
-      color=mix(color,fogMix(col*access*(1.-.86*fade),P),wing);
+      color=mix(color,fogMix(col*access*(1.-.86*fade)*settled,P),wing);
     }
     // Whatever is left of the far rim goes with the clear water before it.
     color=mix(color,open+haze,inside*(1.-exp(-pow(.55*span,4.))));
+    // Where the ripples focus on pale stone next to a swimmer, daylight
+    // rolls off before white, as it does on the walls. Dusk is left as it
+    // was, but for the lip that only a swimmer sees.
+    float solid=${rim ? `P.y>-${archRimDepth}?${dahabFade}:1.` : '1.'};
+    float peak=max(.72,max(color.r,max(color.g,color.b)));
+    color*=mix(1.,(.72+(peak-.72)/(1.+2.3*(peak-.72)))/peak,close*max(1.-dusk,1.-solid))*(1.-.4*close*dusk*(1.-solid));
     ${rim ? `if(P.y>-${archRimDepth}){
-      color=mix(openRay(ray),color,${dahabFade});
+      color=mix(openRay(ray),color,${dahabCover});
     }` : ''}
     gl_FragColor=vec4(color,1.);
   }
@@ -882,6 +900,9 @@ export function archReef(w, angle = 0) {
   rim.uniforms = { ...uniforms, fan: { value: 0 } }
   rim.vertexShader = reefVertex
   rim.fragmentShader = limestone(true)
+  // Where the rim folds away overhead, the back of a face would hang in the
+  // open water as a loose bright splinter.
+  rim.side = T.FrontSide
   const rock = new T.ShaderMaterial({
     vertexShader: reefVertex, fragmentShader: limestone(false),
     uniforms: { ...uniforms, fan: { value: 0 } }, side: T.DoubleSide,
@@ -912,12 +933,9 @@ export function archReef(w, angle = 0) {
     reef.add(saddle, ...saddleShelves(saddle.geometry,rock,low))
     surfaces.push(saddle.geometry)
   }
-  // Each colony is a watertight, outward-wound stone. Only the front
-  // surface can be seen. The open reef and the fans stay two-sided.
-  const crust = new T.ShaderMaterial({
-    uniforms: rock.uniforms, vertexShader: reefVertex, fragmentShader: rock.fragmentShader, side: T.FrontSide,
-  })
-  reef.add(...colonies(low, anchor, crust))
+  // Each colony is a watertight stone, so its far side never shows. To leave
+  // that out would take a second copy of the largest shader of the reef.
+  reef.add(...colonies(low, anchor, rock))
   reef.add(fringe(low, anchor, gorgonian))
   const lace = mesh(reef, fans(low, anchor), gorgonian)
   lace.name = 'Sea fans'

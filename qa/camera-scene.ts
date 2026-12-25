@@ -9,7 +9,7 @@ import { displacement } from '../src/swell.ts'
 
 export function cameraScene(view, kit = {}) {
   const noop = () => {}
-  const dummy = { render: noop, expose: world => world.camera.position.y > -.147 }
+  const dummy = { render: noop, compile: noop, expose: world => world.camera.position.y > -.147 }
   const material = new MeshBasicMaterial()
   const actor = new Athlete(new Group(), { mat: () => material }, kit)
   const scene = Object.assign(Object.create(DiveScene.prototype), {

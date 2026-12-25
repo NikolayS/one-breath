@@ -150,6 +150,8 @@ export type PlayerState = ReturnType<typeof defaults> & {
   surveys?: Record<string, { stars: number, when: number, depth: number }>
   sightings?: Record<string, { when: number, depth: number, distance: number }>
   surveyDay?: number
+  // Counts changes of gear and tuning. An older version leaves it as it was.
+  rev?: number
   archVisited?: boolean
   tune?: Partial<ReturnType<typeof tuning>>
   podium?: Record<string, number>

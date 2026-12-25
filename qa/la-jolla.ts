@@ -4,18 +4,19 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import * as T from 'three'
 import { sites } from '../src/world.ts'
-import { Sea, V } from '../src/ocean.ts'
+import { Sea, V, common } from '../src/ocean.ts'
 import { landmarks } from '../src/landmarks.ts'
 import { habitat, shoreDepth } from '../src/habitat.ts'
 import { coastalDepth, lineStation, shoresAngle, shoresView } from '../src/bathymetry.ts'
 import { elevation } from '../src/assets/san-diego-dem.ts'
 import { keyOver, pacificSwell, shoreViews } from '../src/horizon.ts'
 import { ambientDusk } from '../src/head-torch.ts'
-import { coastalView, coastLimit, coveBearing, coveSpan, shoreTravel } from '../src/pacific.ts'
+import { coastalView, coastLimit, coveBearing, coveSpan, pacificSky, shoreTravel } from '../src/pacific.ts'
 import { coastMatte, coastPlates, matteStep } from '../src/coast-depth.ts'
 import { SurfaceSwim, coastSites } from '../src/drift.ts'
 import { plankton, releaseTree } from '../src/scene.ts'
-import { ShelfLight } from '../src/shelf-light.ts'
+import { ShelfLight, shelfEvening } from '../src/shelf-light.ts'
+import { surfaceIndex } from '../src/window-optics.ts'
 import { fitLanyard } from '../src/hardware.ts'
 import { cameraScene } from './camera-scene.ts'
 import { Dive } from '../src/engine.ts'
@@ -78,7 +79,7 @@ function checkShelfLight(low) {
   const grains = world.particles.geometry.attributes.position
   assert.equal(grains.count, low ? 960 : 3680)
   assert(grains.array.every(n => n >= -7 && n <= 7))
-  const light = new ShelfLight(world, {value: new T.Vector2()})
+  const light = new ShelfLight(world, {value: new T.Vector2()}, {value: 0})
   assert(!sea.u.shelfLight && !mats[2].uniforms.shelfLight)
   // Unlike the bifins, the competition blade joins the scene on demand.
   const late = [sea.mat(0x222222), sea.laminate(0x181818, 0x00ffff, false)]
@@ -818,6 +819,134 @@ function checkKeyLight() {
   assert.equal(color.x, 9)
 }
 checkKeyLight()
+// The low sun lights the waves at the Shores, which used to turn almost black
+// at dusk. Run the formula of the shader itself, one colour channel at a time.
+function checkLateWater() {
+  const source = pacificSky.match(/vec3 lateWater\(vec3 body,float facing\)\{([^]*?)\n\}/)?.[1]
+  assert(source, 'evening water not found')
+  const channel = new Function('body', 'facing', 'dusk', 'atShores', 'i',
+    'const mix=(a,b,u)=>a+(b-a)*u, clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));' + source
+      .replace(/vec3\(([^()]*)\)/g, '[$1][i]').replace(/\bbody\b/g, 'body[i]').replace(/vec3 (\w+)=/g, 'const $1='))
+  const late = (body, facing, dusk, shores = true) => [0, 1, 2].map(i => channel(body, facing, dusk, () => shores, i))
+  const light = (c: number[]) => .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+  const near = (a, b, gap) => a.every((v, i) => Math.abs(v - b[i]) < gap)
+  const evening = ambientDusk(sites[31], 'Dusk'), night = ambientDusk(sites[31], 'Low light')
+  // How far the swell and the lean of the distant waves turn towards the sun.
+  const sun = V(), color = V(), e = .01
+  keyOver(31, 0, evening, sun, color)
+  let most = 0
+  for (let i = 0; i < 6000; i++) {
+    const x = i * .37 % 41, z = i * .61 % 43, t = i * .083
+    const dx = (pacificSwell(31, x + e, z, t) - pacificSwell(31, x - e, z, t)) / (2 * e)
+    const dz = (pacificSwell(31, x, z + e, t) - pacificSwell(31, x, z - e, t)) / (2 * e)
+    most = Math.max(most, sun.y - dx * sun.x - dz * sun.z)
+  }
+  assert(most > sun.y && most < .1, 'swell at ' + most)
+  // Water in shade, a thin crest and the skyline, as they are by day.
+  for (const body of [[.092, .246, .240], [.150, .362, .318], [.125, .300, .310]]) {
+    const old = body.map((v, i) => v * [.66, .60, .66][i])
+    let warmth = 0
+    for (let facing = 0; facing <= most + .11; facing += .01) {
+      const c = late(body, facing, evening)
+      assert(light(c) > light(old) * 1.2, 'black water at dusk')
+      assert(light(c) < light(body), 'brighter at dusk than by day')
+      const green = c[1] / c[2] / (body[1] / body[2])
+      assert(green >= 1 && c[1] > c[0] * 1.6, 'no longer green')
+      assert(green < 1.15, 'neon green')
+      assert(c[0] / c[2] > warmth, 'the low sun has to warm the water')
+      warmth = c[0] / c[2]
+      for (const dark of [.72, .91, night]) assert(near(late(body, facing, dark), old, 1e-9), 'night water changed')
+      for (const dusk of [evening, night]) assert(near(late(body, facing, dusk, false), old, 1e-9), 'other sites changed')
+    }
+    for (let i = 1; i <= 1000; i++)
+      assert(near(late(body, .1, i / 1000), late(body, .1, (i - 1) / 1000), .002), 'light jumps in the water')
+  }
+}
+checkLateWater()
+// Under water the evening kept the red and lost the green, so the first metres
+// turned brown and almost black. Run the formula of the shader here as well.
+function checkShelfEvening() {
+  const { min, max, exp, sin, cos } = Math
+  const mix = (a, b, u) => a * (1 - u) + b * u
+  const smoothstep = (a, b, x) => { const u = min(1, max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u) }
+  const weights = shelfEvening.match(/vec3 bright=vec3\((.*?)\)/)![1].split(',').map(Number)
+  const light = (c: number[]) => c.reduce((sum, v, i) => sum + v * weights[i], 0)
+  const share = shelfEvening.match(/lateSun\(float height\)\{([^]*?)\n\}/)![1]
+  const body = shelfEvening.match(/vec3 shelfEvening\([^)]*\)\{([^]*?)\n\}/)![1]
+    .replace(/const vec3 bright=.*/, '').replace(/dot\((\w+),bright\)/g, 'light($1)').replace(/water\.g/g, 'water[1]')
+    .replace(/\b(water|dark)\b(?![)[])/g, '$1[i]').replace(/vec3\(([^()]*)\)/g, '[$1][i]').replace(/vec3 (\w+)=/g, 'const $1=')
+  const channel = new Function('water', 'dark', 'height', 'sun', 'dusk', 'i', 'exp', 'max', 'mix', 'smoothstep', 'light',
+    `const lateSun=height=>{${share}};${body}`)
+  const evening = (water, dark, height, sun, dusk) =>
+    [0, 1, 2].map(i => channel(water, dark, height, sun, dusk, i, exp, max, mix, smoothstep, light))
+  const dusk = ambientDusk(sites[31], 'Dusk'), day = 1 - .79 * .5 * dusk
+  // Water measured by day, less the share that every evening takes: down and
+  // away from the light, up from 3.5 m, and against the sun near the surface.
+  // Each with the part of the sky and the range of sun that this view can see.
+  const views: [number[], number, number[]][] =
+    [[[.114, .232, .188], .05, [0, .12]], [[.222, .390, .294], .9, [.35, .55]], [[.24, .46, .35], .8, [.9, 1.35]]]
+  for (const [water, vertical, suns] of views) {
+    const dark = height => water.map((v, i) => v * [.8, .57, .57][i] + [.11, .048, .028][i] * exp(-.083 * height) * vertical)
+    for (const sun of suns) for (const hour of [.37, dusk]) {
+      let last = Infinity, warmth = Infinity
+      for (let height = 0; height <= 60; height += .05) {
+        const old = dark(height), c = evening(water, old, height, sun, hour), seen = light(c)
+        assert(seen < last + 1e-9 && (last === Infinity || last - seen < .004), 'light jumps at ' + height)
+        last = seen
+        if (height <= 3.6) {
+          // Only straight at the sunset may the gold catch up with the green.
+          assert(c[1] > c[0] * (sun < .6 ? 1.15 : 1) && c[1] > c[2] * 1.15, 'the sea is green, not brown: ' + c)
+          assert(seen > light(old) * 1.2 && seen > .17, 'black water at dusk')
+          if (sun < .6) assert(seen < light(water) / day * .92, 'as bright as by day')
+          // Red goes first.
+          assert(c[0] / c[1] <= warmth + 1e-9, 'red outlasts the green')
+          warmth = c[0] / c[1]
+        } else if (height >= 12) assert(Math.abs(seen - light(old)) < 1e-9, 'darkness of the depths changed')
+        if (height >= 20) assert.deepEqual(c, old)
+        for (const night of [.57, .72, .91, 1]) assert.deepEqual(evening(water, old, height, sun, night), old, 'night changed')
+      }
+      if (sun) {
+        const near = evening(water, dark(.5), .5, sun, hour), away = evening(water, dark(.5), .5, 0, hour)
+        assert(near[0] / near[2] > away[0] / away[2] && light(near) > light(away), 'no sunset in the water')
+      }
+    }
+  }
+  // Other places never see any of it, and here it is skipped by day.
+  assert(common.includes(shelfEvening) && common.includes('if(dusk>0. && dusk<.57)evening=shelfEvening('))
+  assert(!common.replace(/#ifdef SHORES_LIGHT[^]*?#endif/g, '').includes('shelfEvening'))
+  // The light comes from the sun above the horizon, on the line and in the
+  // wildlife camera, where the panorama is turned. It enters as low as it can.
+  const sea = { u: {}, shelfLight: undefined }, north = { value: 0 }
+  const shelf = new ShelfLight({ sea, camera: new T.PerspectiveCamera(), scene: new T.Scene() }, { value: new T.Vector2() }, north)
+  assert.equal(shelf.quad.material.uniforms.north, north)
+  const source = shelf.quad.material.fragmentShader
+  const seaward = new Function('north', 'sin', 'cos', `return [${source.match(/vec2 seaward=vec2\((.*?)\);/)![1]}]`)
+  const sun = V(), color = V()
+  for (const turn of [0, -Math.PI / 2, .7]) {
+    keyOver(31, turn, dusk, sun, color)
+    const [x, z] = seaward(turn, sin, cos), flat = Math.hypot(sun.x, sun.z)
+    assert(Math.hypot(x - sun.x / flat, z - sun.z / flat) < 1e-9, 'light from the wrong side')
+    const lean = flat / surfaceIndex(sites[31]), slope = lean / Math.sqrt(1 - lean * lean)
+    assert(Math.abs(+source.match(/([\d.]+)\*seaward/)![1] - slope) < .02, 'light bent the wrong way')
+  }
+  // The beams turn upright on the way out of the last light. Seen from the
+  // lens they may not pass faster than when a diver sinks through real ones.
+  const glsl = (name, args) => new Function(...args, 'i', 'smoothstep', 'return ' + source.match(`vec2 ${name}=(.*?);`)![1]
+    .replace(/vec2\((-?[\d.]+,-?[\d.]+)\)/g, '[$1][i]').replace(/\b(seaward|turn)\b/g, '$1[i]')
+    .replace(/(ray|eye)\.xz/g, '0').replace(/min\(eye\.y,0\.\)/g, '-height').replace(/ray\.y/g, 'up'))
+  const lateSun = new Function('height', 'dusk', 'smoothstep', share), turn = glsl('turn', ['seaward', 'dusk', 'height', 'lateSun'])
+  // Where the beam that a view meets four metres away came in.
+  const across = glsl('across', ['up', 'turn']), lens = glsl('lens', ['height'])
+  const beams = (range, up, height, turn, i, smoothstep) => lens(height, i, smoothstep) + range * across(up, turn, i, smoothstep)
+  const at = (height, up) => [0, 1].map(i => beams(4, up, height,
+    [0, 1].map(k => turn(seaward(0, sin, cos), dusk, height, h => lateSun(h, dusk, smoothstep), k, smoothstep)), i, smoothstep))
+  for (let height = 0; height < 20; height += .1) for (const up of [-.8, -.3, 0, .3, .8]) {
+    const [a, b] = [at(height, up), at(height + .01, up)]
+    assert(Math.hypot(b[0] - a[0], b[1] - a[1]) / .01 < 1.2, 'beams sweep past the diver at ' + height)
+  }
+  shelf.dispose()
+}
+checkShelfEvening()
 for (const id of [30, 31, 70]) {
   checkView(id)
   for (const { path } of shoreViews(id)) assert(existsSync(new URL('../docs/' + path, import.meta.url)))

@@ -53,8 +53,10 @@ export const net = 16
 
 const white = new T.Color(.95, 1, .98), red = new T.Color(1, .055, .022), marker = new T.Color(.30, 1, .42)
 // Other divers farther along the reef. All that shows of them in this
-// water is a soft glow.
-const beyond: Record<number, P3[]> = { 30: [[-8.6, 4.4, 2.6], [-9.6, 2.2, 2.0]], 39: [[-9.2, 5.6, 3.6], [-10.6, 3.0, 2.8]] }
+// water is a soft glow. Off the steep park at Casino Point, where light
+// carries farthest, they are in open water about half way down the line:
+// two where the lens looks on the way down, one where it looks after.
+const beyond: Record<number, P3[]> = { 30: [[-8.6, 4.4, 2.6], [-9.6, 2.2, 2.0]], 39: [[-8.4, 4.6, 3.6], [-9.4, 2.6, 2.8], [-7.6, -11.0, 2.6]] }
 
 const seen = new T.Frustum(), m = new T.Matrix4(), ball = new T.Sphere(), a = new T.Vector3(), b = new T.Vector3(), lens = new T.Vector3(), sight = new T.Vector3()
 const hang = new T.Quaternion(), level = new T.Quaternion(), Y = new T.Vector3(0, 1, 0)
@@ -70,6 +72,7 @@ export class NightTeams {
   readonly looks: Look[]
   private targets = [new T.Vector3(), new T.Vector3()]
   private far: T.Vector3[]
+  private clear: boolean
   private fog = { value: 1 }
   // The first frame draws everyone unseen, so that no shader is left to
   // compile in the middle of a dive.
@@ -90,7 +93,8 @@ export class NightTeams {
     this.exhaust = new Exhaust(sea, low, this.fog)
     this.exhaust.points.material.defines.OWN_DIVE_LIGHT = 1
     scene.add(this.troupe.mesh, this.exhaust.points)
-    this.far = (low ? [] : beyond[site] ?? []).map(([x, z, up]) => new T.Vector3(x, up - reef.bed(x, z), z))
+    this.clear = site === 39
+    this.far = (low && !this.clear ? [] : beyond[site] ?? []).map(([x, z, up], i) => new T.Vector3(x, max(up - reef.bed(x, z), this.clear ? -(.5 * dive.target + 1.6 * i) : -99), z))
     this.lights = new DiveLights(world, reef.bed)
   }
 
@@ -138,7 +142,7 @@ export class NightTeams {
     if (!hidden && !dry) this.far.forEach((home, i) => {
       a.set(home.x + .9 * sin(.050 * c + i * 2), home.y + .35 * sin(.071 * c + i), home.z + 1.3 * sin(.041 * c + i * 1.7))
       const turned = .5 + .5 * sin(.21 * c + i * 2) * sin(.083 * c + 1 + i)
-      lights.glow(a, i ? red : white, lights.loss, .5 + 1.3 * turned * turned, 0, 1.5, a.distanceTo(lens))
+      lights.glow(a, i % 2 ? red : white, lights.loss, (.5 + 1.3 * turned * turned) * (this.clear ? i % 2 ? 6 : 2.6 : 1), 0, this.clear ? 2.2 : 1.5, a.distanceTo(lens))
     })
     // Pixels covered by a metre at one metre from the lens.
     const pixels = (world.renderer?.domElement?.height || world.h || 720) / (2 * tan(camera.fov * PI / 360)) * camera.zoom

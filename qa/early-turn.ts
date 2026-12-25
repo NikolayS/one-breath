@@ -75,8 +75,8 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     control.press(d)
     let prev, powered = false
     const measure = releaseMotion(hz)
-    for (let i = 0; i < 2.1 * hz; i++) {
-      const elapsed = d.t - time
+    for (let i = 0; i < 2.1 * d.turnPace * hz; i++) {
+      const elapsed = (d.t - time) / d.turnPace
       if (hz === 90) {
         scene.time = d.t
         scene.render(0)
@@ -111,19 +111,20 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     scene.time = time
     scene.render(0)
   }
+  const pace = copy.turnPace
   seek(turn + .1)
   assert(copy.braking)
-  seek(turn + .6)
+  seek(turn + .6 * pace)
   const anchor = grip()
-  seek(turn + 3)
+  seek(turn + 3 * pace)
   assert(!copy.earlyTurn)
-  seek(turn + .6)
+  seek(turn + .6 * pace)
   assert(grip().distanceTo(anchor) < .001)
   // At the release the old pole solve crossed the torso in two
   // frames. A smooth wrist alone doesn't guarantee a smooth elbow.
   const measure = releaseMotion(240)
-  for (let i = 0; i <= 106; i++) {
-    seek(turn + .69 + i / 240)
+  for (let i = 0; i <= 106 * pace; i++) {
+    seek(turn + .69 * pace + i / 240)
     measure()
   }
 }
@@ -152,10 +153,12 @@ for (const [code, site, target, early] of [
   const px = world => world.clone().project(camera).multiply(V(195, 382, 0))
   const point = v => player.root.localToWorld(v.clone())
   let speed = 0, previous, feet = Infinity, hand = Infinity, above = -Infinity
-  for (let i = -2; i <= 210; i++) {
-    const age = i / 60
-    clip.sample(d, pivot + age)
-    w.time = pivot + age - clip.start
+  clip.sample(d, pivot)
+  const pace = d.turnPace
+  for (let i = -2; i <= 210 * pace; i++) {
+    const age = i / 60 / pace
+    clip.sample(d, pivot + i / 60)
+    w.time = pivot + i / 60 - clip.start
     w.render(0)
     camera.updateMatrixWorld()
     if (previous) speed = Math.max(speed, previous.angleTo(camera.quaternion) * 60 * 180 / Math.PI)
@@ -194,10 +197,12 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) 
   let last, start, held = 0, sunk = 0, still = Infinity, spin = 0, near = Infinity, clear = Infinity, next = Infinity, thrown = 0, flick = 0
   let loop, whip = 0, arched = -Infinity
   const closed: Record<string, number> = {}, open: Record<string, number> = {}, throwOf = shock(hz), flickOf = shock(hz)
-  for (let i = -3; i < 2.3 * hz; i++) {
-    const age = i / hz
-    movie.sample(d, turn + age)
-    const now = draw(d, turn + age)
+  movie.sample(d, turn)
+  const pace = d.turnPace
+  for (let i = -3; i < 2.3 * pace * hz; i++) {
+    const age = i / hz / pace
+    movie.sample(d, turn + i / hz)
+    const now = draw(d, turn + i / hz)
     start ??= now
     thrown = Math.max(thrown, throwOf(now.joints))
     flick = Math.max(flick, flickOf(now.tips))
@@ -231,7 +236,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) 
   console.log(name, { held, sunk, still, spin, thrown, flick, near, clear, next, whip, arched, ...open })
   assert(held > .36, name + ': let go before the hips had passed the hand')
   assert(open.thumb < open.fingers && open.fingers < open.palm, name + ': the hand let go in the wrong order')
-  assert(sunk > .33 && still > .4, name + ': the body stopped before it turned')
+  assert(sunk > .33 && still > .4 / pace, name + ': the body stopped before it turned')
   assert(spin < 176 && thrown < 115, name + ': snapped around, or a limb skipped a frame')
   // The hand snaps shut on the line over three frames. A finger that flips
   // in a single one is thrown half as hard again.

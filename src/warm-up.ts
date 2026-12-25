@@ -69,7 +69,8 @@ export class WarmUp {
   private readonly jobs: Job[] = []
   private readonly port = new T.Vector4()
 
-  constructor(private readonly world: DiveScene) {
+  // Everything in the scene, or only what comes to it later.
+  constructor(private readonly world: DiveScene, late?: Drawn[]) {
     const { scene, camera, horizon, strata, renderer: r, state } = world
     const { cols, resolve, shelf } = horizon
     const all: Drawn[] = []
@@ -83,6 +84,15 @@ export class WarmUp {
       if (seen.has(key)) return
       seen.add(key)
       this.jobs.push({ object, material, target })
+    }
+    // Ask for every shader before anything waits for one.
+    const ask = () => {
+      for (const job of this.jobs) alone(job, () => r.compile(job.object, camera))
+    }
+    if (late) {
+      for (const object of late) for (const target of [cols, null, ...strata ? [strata.buffer] : []]) add(object, target)
+      ask()
+      return
     }
     const dry = new Set<object>()
     world.coastline?.traverse(object => dry.add(object))
@@ -104,20 +114,20 @@ export class WarmUp {
       add(strata.soft.children[0] as Drawn, strata.mist)
       add(strata.sheet as Drawn, null)
     }
-    // Ask for every shader before anything waits for one.
-    for (const job of this.jobs) alone(job, () => r.compile(job.object, camera))
+    ask()
   }
   get left() {
     return this.jobs.length
   }
-  // Draw whatever the driver has linked since the last call.
-  step() {
+  // Draw what the driver has linked since the last call. In a frame that
+  // somebody sees, draw only so many.
+  step(most = Infinity) {
     const { renderer: r } = this.world
     const linked = ({ material }: Job) => {
       const { currentProgram } = r.properties.get(material) as { currentProgram?: { isReady(): boolean } }
       return !currentProgram || currentProgram.isReady()
     }
-    const ready = this.jobs.filter(linked)
+    const ready = this.jobs.filter(linked).slice(0, most)
     for (const job of ready) this.jobs.splice(this.jobs.indexOf(job), 1)
     this.build(ready)
   }

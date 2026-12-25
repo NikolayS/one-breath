@@ -129,7 +129,7 @@ for (const [index, o] of cases.entries()) {
   for (const size of [phone, small, wide]) {
     screen(size)
     const label = name + ' at ' + size[0]
-    let previous: Quaternion | null = null, shown = 0, met = 0, answered = 0
+    let previous: Quaternion | null = null, shown = 0, whole = 0, met = 0, answered = 0
     const nod: number[] = []
     for (let i = -130; movie.finish + i / 60 <= movie.end; i++) {
       const pose = at(movie.finish + i / 60)
@@ -163,7 +163,13 @@ for (const [index, o] of cases.entries()) {
       if (raised > .98) {
         const tips = athlete.arms[1].fingers.slice(1).map(f => world(athlete, f[2].to).project(camera))
         const [x0, x1] = limits(tips, 'x')
-        assert(Math.max(Math.abs(x0), Math.abs(x1)) < .97, when + ' the signal is cropped')
+        // On the way back along a pool the free hand comes up across the lane,
+        // as far as it gets from the buddy's. A phone shows all of it first,
+        // then makes room for the answer and still holds most of it.
+        const edge = Math.max(Math.abs(x0), Math.abs(x1))
+        const crossing = d.pool && !judged && d.laps % 2 === 1 && size[0] < size[1]
+        assert(edge < .97 || crossing && reply(d) > .7 && Math.abs(x0 + x1) / 2 < .85, when + ' the signal is cropped')
+        if (edge < .97) whole++
         const [a, b] = limits(cheeks, 'x')
         assert(x0 > b || x1 < a, when + ' the hand hides the face')
         // The sign goes to one person. Nobody else is closer to its middle.
@@ -180,11 +186,12 @@ for (const [index, o] of cases.entries()) {
       }
     }
     assert(shown > 15 && met > 60, label + ' protocol not seen')
+    assert(whole > 14, label + ' all of the signal seen for ' + whole + ' frames')
     if (judged) assert(Math.max(...nod.slice(66)) - Math.min(...nod.slice(66)) > .16, label + ' the judge did not nod')
     else assert(answered > 9, label + ' reply seen for ' + answered + ' frames')
   }
 
-  // The same picture after a seek, and nobody extra from outside.
+  // The same picture after a seek, and the same people from outside.
   screen(wide)
   const picture = (t: number) => { at(t); return [...team().flatMap(who => [...who.root.position.toArray(), who.root.rotation.y]), ...camera.quaternion.toArray()] }
   const times = [-3, -.5, .6, 1.4, 2.4].map(s => movie.finish + s)
@@ -193,7 +200,7 @@ for (const [index, o] of cases.entries()) {
   for (const view of [0, 1, 3]) {
     rig.state.view = view
     at(movie.finish + 1)
-    assert(!rig.officials?.team.some((who: Athlete) => who.root.visible), name + ' extra people from outside')
+    assert(team().every(who => who.root.visible), name + ' somebody left when the camera changed')
   }
   rig.state.view = 2
   at(movie.finish + 1)

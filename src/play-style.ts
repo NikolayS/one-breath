@@ -23,9 +23,51 @@ export const playStyle = `
 .howTo details .keyline { margin-top:9px }
 .howTo summary { cursor:pointer; padding:12px 0; font-weight:700; color:var(--aqua) }
 .diveMoment { text-wrap:balance }
+/* One row for a whole dive. Three columns that never change, the first one as
+   wide as Take one breath, so a thumb can stay where it is. */
+#hud { --deck:min(690px, 100vw - 24px); --kick:236px; --deckTop:calc(5.75vh + 56px) }
+#game #hud#hud:not(.drifting) .command { width:var(--deck); max-width:none; left:50%; justify-content:flex-start }
+#game #hud#hud:not(.drifting) .command button { min-width:0; padding-inline:8px; white-space:nowrap }
+#game #hud#hud.ready:not(.drifting) #thrust { flex:0 0 var(--kick) }
+#game #hud#hud.ready:not(.drifting) .command button:not(#thrust) { flex:1 1 auto }
+#game #hud#hud:not(.ready, .drifting) .command { display:grid; grid-template-columns:var(--kick) 1fr 1fr }
+#hud:not(.ready, .drifting) #thrust { grid-column:1 }
+#hud:not(.ready, .drifting) #eq { grid-column:2 }
+#hud:not(.ready, .drifting) #turn { grid-column:3 }
+#hud .command #thrust.off { opacity:.5; box-shadow:none }
+#game #hud#hud.protocol #surfaceSignals { bottom:calc(var(--deckTop) + 18px) }
+#game #hud#hud.protocol #trainer { bottom:calc(var(--deckTop) + 145px) }
+/* On a phone the mouthfill has its own line above the row, near the thumb. */
+@media (max-width:600px) and (orientation:portrait) {
+  #game #hud#hud.filling #mouthfill { top:auto; bottom:calc(var(--deckTop) + 8px); right:12px; left:calc(19px + var(--kick)); width:auto; min-height:48px; font-size:14px }
+  #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer { bottom:calc(var(--deckTop) + 64px) }
+  #game #hud#hud.filling #ruler { top:34% }
+}
+@media (max-width:760px) { #hud { --kick:34vw } }
+@media (max-width:600px) { #hud { --kick:124px } }
+@media (max-width:760px) { #hud { --deckTop:calc(5.75vh + 52px) } }
+@media (max-height:580px) and (orientation:landscape) {
+  #hud { --deck:min(440px, 60vw); --kick:min(150px, 21vw); --deckTop:calc(4vh + 41px) }
+  #game #hud#hud:not(.drifting) .command { left:57% }
+  #game #hud#hud .command button { font-size:13px; padding-inline:5px }
+  #game #hud#hud .command kbd { display:none }
+}
 #hud:has(.riskLine) #prepState { margin-bottom:46px }
+#hud.turnWarning #turn:disabled { color:#cef6f2; background:#082539da; border-color:#ffffff2e; box-shadow:none }
+#hud.turnWarning #eq.alert { color:#281b02; border-color:#fff0bc; background:#ffda80; box-shadow:0 0 15px #ffcb5e42 }
+#hud.turnWarning #eq.alert kbd { color:#281b02; background:#281b0214; border-color:#281b0280 }
 #hud.turnWarning #turn kbd { color:#281b02; background:#281b0214; border-color:#281b0280 }
+#hud.turnWarning #turn:disabled kbd { color:#cef6f2; background:#86cdee14; border-color:#ffffff59 }
 #hud.turnWarning #thrust kbd { color:#cef6f2; background:#86cdee14; border-color:#ffffff59 }
+/* Out of the water the figures of a dive lie over sky, cloud and trees. */
+#hud::before { content:''; position:absolute; inset:0 auto 0 0; width:min(46vw, 620px); pointer-events:none; opacity:0; transition:opacity .22s;
+  background:linear-gradient(90deg, #031a2ba6 58%, #031a2b00) }
+#hud.inAir::before { opacity:1 }
+@media (max-width:600px) and (orientation:portrait) {
+  #hud::before { inset:0 0 auto; width:auto; height:max(42vh, 340px); background:linear-gradient(#031a2ba6 80%, #031a2b00) }
+}
+.entryNote p a { position:relative }
+.entryNote p a::after { content:''; position:absolute; inset:-16px -10px -10px }
 #hud .diveHead .icon { position:relative }
 #hud .diveHead .icon::after { content:''; position:absolute; height:44px; top:50%; left:-4px; right:-4px; transform:translateY(-50%) }
 #hud .diveHead .tools .icon:last-child::after { right:-11px }
@@ -34,6 +76,30 @@ export const playStyle = `
 #lineLength { padding-bottom:8px; margin:0 0 -8px }
 @media (max-height:570px) and (min-width:650px) { #lineLength { height:44px; padding-bottom:18px; margin-bottom:-18px } }
 @media (max-width:600px) { #hud:has(.riskLine) #prepState { margin-bottom:62px } }
+.cardBadge.abandoned{color:#b9d3dc}
+.cardBadge.abandoned::before{background:none;border:1.5px dashed #b9d3dc}
+#intervention{place-items:end center;padding:0 24px max(11vh,64px);background:radial-gradient(ellipse at 50% 46%,#02101a00 24%,#010b13d9 92%),linear-gradient(#0000 55%,#010b13c9);animation:rescue 6.4s both}
+#intervention div{text-shadow:0 1px 10px #000c;animation:rescueText 6.4s both}
+#intervention span{color:#dcf1f6;font-size:17px}
+@keyframes rescue{0%{box-shadow:inset 0 0 0 100vmax #01070ce6}16%,84%{box-shadow:inset 0 0 0 100vmax #01070c00}100%{box-shadow:inset 0 0 0 100vmax #01070c}}
+@keyframes rescueText{0%,9%{opacity:0}20%,90%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#intervention{animation:rescue 6.4s both}#intervention div{animation:none}}
+.nightCard{display:grid;grid-template-columns:minmax(150px,.62fr) 1fr 1.9fr;gap:22px;align-items:stretch;padding:0;overflow:hidden;margin:0 0 20px}
+.nightCard .surveyPhoto{position:relative;height:auto;min-height:150px}
+.nightCard .surveyPhoto::after{content:'';position:absolute;inset:0;background:linear-gradient(#1b3a78,#2b6496);mix-blend-mode:multiply}
+.nightCard .stack{padding:20px 0;align-content:center;gap:9px}
+.nightCard h3,.nightCard p{margin:0}
+.nightCard .nightPlaces{grid-template-columns:1fr 1fr;padding:16px 20px 16px 0;align-content:center}
+@media (max-width:980px){
+  .nightCard{grid-template-columns:1fr;gap:0}
+  .nightCard .stack{padding:18px 20px 14px}
+  .nightCard .nightPlaces{padding:0 20px 20px}
+}
+@media (max-width:600px){ .nightCard .nightPlaces{grid-template-columns:1fr} }
+.nightPlaces{display:grid;gap:8px}
+.nightPlaces button{display:flex;justify-content:space-between;align-items:center;gap:12px;height:auto;min-height:52px;padding:9px 14px;text-align:left;white-space:normal}
+.nightPlaces span{display:grid;gap:2px}
+.nightPlaces small{color:#c6e1e8;font-weight:500;font-size:13px;line-height:1.35}
 `
 export function addPlayStyle(page: Document) {
   const style = page.createElement('style')
