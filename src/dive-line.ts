@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { type Dive, clamp, mix, smooth } from './engine.ts'
 import { catchDemand, catchReach, gripWeight, haul } from './immersion.ts'
+import { midwaterTurn } from './plate-turn.ts'
 
 // Metres in the line group's frame. The bridle and the weighted
 // end are fixed. Every fitting samples the same piecewise-linear centreline
@@ -91,16 +92,17 @@ export class DiveLine {
 
   update(d: Dive, time: number, turn: number, swell: number, brace: number, pinch: number) {
     const age = d.t - d.turnAt
-    const reversing = d.earlyTurn && !d.sled
-    const pivot = reversing ? smooth((age - .32) / .23) * (1 - smooth((age - .72) / .28)) : 0
-    this.pivotDepth = Math.min(d.target - .04, d.best + .36)
+    const reversing = midwaterTurn(d)
+    this.pivotDepth = Math.min(d.target - .04, d.best + .41)
     const plant = d.plantDepth ?? d.d
     const fim = d.e.style === 'pull'
-    // Shorten the first catch above the plate while the body unfolds.
+    // Shorten the first catch above the plate while the body unfolds. After a
+    // turn in midwater the shoulder is still coming up into reach as well.
     const cycle = d.filmPhase ?? d.cycle
     const shape = fim ? haul(d, cycle) : null
     const span = catchReach + (shape?.reach ?? 0)
-    const reach = span - (span - .795) * smooth((plant - d.target + 1.25) / 1.05)
+    const first = fim && d.up && !d.tag ? .45 * (1 - smooth((d.best - plant - .5) / .8)) : 0
+    const reach = span - (span - .795) * Math.max(first, smooth((plant - d.target + 1.25) / 1.05))
     this.station = plant + mix(span, -reach, turn)
     const phase = cycle % .5
     const side = Math.floor(2 * cycle) % 2 ? 1 : -1
@@ -159,11 +161,11 @@ export class DiveLine {
       }
       if (reversing && Math.abs(y - this.pivotDepth) < 4) {
         const r = Math.abs(y - this.pivotDepth)
-        const delay = age - .04 * r
-        const rebound = smooth((delay - .87) / .23) * (1 - smooth((delay - 1.1) / .51))
+        const delay = age - .97 - .04 * r
+        const rebound = smooth(delay / .23) * (1 - smooth((delay - .23) / .51))
         // Leave a short straight section across the palm. The line bends
         // around the grip rather than making a sharp corner inside it.
-        const tension = (pivot - .22 * rebound) * taper * (1 - smooth(r / 4)) / (1 + .9 * Math.max(0, r - .16))
+        const tension = (reversing.load - .22 * rebound) * taper * (1 - smooth(r / 4)) / (1 + .9 * Math.max(0, r - .16))
         x += .076 * tension
         z += .082 * tension
       }

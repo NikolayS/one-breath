@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { Dive } from '../src/engine.ts'
-import { ascentDemo, timeline } from '../src/film.ts'
+import { ascentDemo, Film, timeline } from '../src/film.ts'
 import { strokeControl } from '../src/glide.ts'
 import { V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
 import { skin } from './skin.ts'
+import { turnRig } from './turn-rig.ts'
 
 const scene = cameraScene(0)
 const body = scene.player
@@ -181,4 +182,63 @@ for (const [code, site, target, early] of [
     assert(above > .12, 'The first pull closed at eye level')
   }
 }
-console.log('PASS · early turn braking, line contact, first ascent stroke and replay seeking')
+// Short of the plate everything hangs off one hand. The hips have to keep moving
+// past it, and once it opens the whole arm has to come away from the rope.
+const { draw, gap, fromLine, replay, shock } = turnRig(scene, { arm: /^Right(Hand|ForeArm)/, hands: /Hand/, body: /Leg|Foot|Toe|Hips|Spine|Head/ })
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) {
+  const log = ascentDemo({ code, site: 0, target: 40, system: 'AIDA', early: at })
+  const movie = timeline(log), turn = log.film.find(f => f[9] > 0)[9] / 100
+  const d = new Dive({ code, site: sites[0], target: 40 }), hz = 90, name = `${code} ${at} m`
+  let last, start, held = 0, sunk = 0, still = Infinity, spin = 0, near = Infinity, clear = Infinity, next = Infinity, thrown = 0
+  const closed: Record<string, number> = {}, open: Record<string, number> = {}, throwOf = shock(hz)
+  for (let i = -3; i < 2.3 * hz; i++) {
+    const age = i / hz
+    movie.sample(d, turn + age)
+    const now = draw(d, turn + age)
+    start ??= now
+    thrown = Math.max(thrown, throwOf(now.joints))
+    sunk = Math.max(sunk, start.pelvis.y - now.pelvis.y)
+    if (age > 0) {
+      spin = Math.max(spin, now.trunk.angleTo(last.trunk) * hz * 180 / Math.PI)
+      if (age < 1.3) still = Math.min(still, now.pelvis.distanceTo(last.pelvis) * hz)
+    }
+    last = now
+    const cable = scene.diveLine.sample(scene.diveLine.pivotDepth, V()).add(scene.lineGroup.position)
+    const palm = body.root.localToWorld(V(0, .099, .0378).applyQuaternion(arm.end.quaternion).add(arm.c))
+    if (palm.distanceTo(cable) < .003) held += 1 / hz
+    if (age > .55 && age < 1.5) {
+      // Each part of the hand has let go once it is 15 mm off its grip.
+      const parts = { thumb: fromLine(arm.fingers[0].at(-1).to), fingers: fromLine(arm.fingers[2].at(-1).to), palm: gap('arm') }
+      for (const key in parts) {
+        closed[key] ??= parts[key]
+        if (parts[key] > closed[key] + .015) open[key] ??= age
+      }
+      if (open.palm) clear = Math.min(clear, parts.palm)
+    }
+    if (age > 1.5 && age < 2) next = Math.min(next, gap('hands'))
+    near = Math.min(near, gap('body'))
+  }
+  console.log(name, { held, sunk, still, spin, thrown, near, clear, next, ...open })
+  assert(held > .36, name + ': let go before the hips had passed the hand')
+  assert(open.thumb < open.fingers && open.fingers < open.palm, name + ': the hand let go in the wrong order')
+  assert(sunk > .33 && still > .4, name + ': the body stopped before it turned')
+  assert(spin < 176 && thrown < 115, name + ': snapped around, or a limb skipped a frame')
+  assert(near > .13 && clear > .022, name + ': a leg or the free arm went through the rope')
+  assert(next > .009, name + ': the first pull closed through the rope')
+}
+for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
+  const options = { code, site: sites[0], target: 40, assist: true }
+  const d = new Dive(options), film = new Film()
+  d.start()
+  while (d.d < 24) {
+    film.take(d, d.cycle)
+    if (d.fillDue) d.chargeFill()
+    d.tick(1 / 90, d.d < 16 || d.v < .3)
+  }
+  d.requestTurn()
+  film.take(d, d.cycle)
+  const { off, when } = replay(d, new Dive(options), film)
+  console.log(code, 'replay off by (m)', off, 'at', when)
+  assert(off < .03, code + ': the replay shows a different turn')
+}
+console.log('PASS · early turn braking, line contact, swing, release, first ascent stroke and replay')

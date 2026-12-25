@@ -3,11 +3,10 @@
 // that let go in order, and a push that builds into the first stroke.
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
-import { skin } from './skin.ts'
+import { turnRig } from './turn-rig.ts'
 import { Dive, events } from '../src/engine.ts'
 import { fresh, loadout } from '../src/equipment.ts'
-import { demo, Film, inspect, timeline } from '../src/film.ts'
-import { V } from '../src/ocean.ts'
+import { demo, Film, timeline } from '../src/film.ts'
 import { eliteProfile } from '../src/training.ts'
 import { sites } from '../src/world.ts'
 
@@ -71,65 +70,37 @@ for (const code of disciplines) for (const [target, elite] of [[15, true], [40, 
   assert(Math.abs(slow.rise - live.rise) < .035 && Math.abs(fast.rise - live.rise) < .012, name + ': the push depends on the frame rate')
 }
 
-const scene = cameraScene(0), { player } = scene, { suit } = player
-const { joints } = suit.mesh.geometry.attributes
-const pick = (names: RegExp) => Array.from({ length: joints.count }, (_, i) => i)
-  .filter(i => names.test(suit.list[joints.getX(i)].name))
-const parts = { hand: pick(/^LeftHand/), body: pick(/Leg|Foot|Toe|Hips|Spine|Head/), head: pick(/^Head/) }
-const buffers = Object.fromEntries(Object.entries(parts).map(([key, list]) => [key, new Float32Array(3 * list.length)]))
-const p = V(), c = V()
-const world = v => player.root.localToWorld(v.clone())
-function* skinOf(part: string) {
-  const list = buffers[part]
-  skin(suit, parts[part], list)
-  for (let i = 0; i < list.length; i += 3)
-    yield p.fromArray(list, i).applyMatrix4(player.root.matrixWorld).sub(scene.lineGroup.position)
-}
-const offLine = q => q.distanceTo(scene.diveLine.sample(-q.y, c))
-// Distance of the nearest skin to the centre of the rope.
-function gap(part: string) {
-  let least = Infinity
-  for (const q of skinOf(part)) least = Math.min(least, offLine(q))
-  return least
-}
-const pose = () => {
-  const [tag, hold] = player.arms, [near, far] = player.legs
-  return {
-    pelvis: world(near.a).lerp(world(far.a), .5), chest: world(tag.a).lerp(world(hold.a), .5),
-    elbows: [world(tag.b), world(hold.b)], wrists: [world(tag.c), world(hold.c)], ankles: [world(near.c), world(far.c)],
-  }
-}
+const scene = cameraScene(0), { player } = scene
+const { gap, skinOf, fromLine, draw, replay, shock } = turnRig(scene, { hand: /^LeftHand/, body: /Leg|Foot|Toe|Hips|Spine|Head/, head: /^Head/ })
 
 // Turn at once, after a normal grab, and after hanging on the plate. A short
 // dive and a long one stop on opposite hands of the free immersion stroke.
 for (const code of disciplines) for (const [target, wait] of [[15, .1], [40, 0], [40, 2.6]]) {
   const log = demo(code, 0, target, {}, undefined, undefined, 0, wait), movie = timeline(log)
-  const d = scene.dive = new Dive({ code, target, site })
+  const d = new Dive({ code, target, site })
   const contact = log.film.find(f => f[6] === 1)[0] / 1000, turn = log.film.find(f => f[6] === 2)[0] / 1000
   const hz = 90, waited = turn - contact, name = `${code} ${target} m after ${waited.toFixed(1)} s`
   const [tagArm, arm] = player.arms
   let slip = 0, inside = Infinity, near = Infinity, low = Infinity, still = Infinity, drift = 0
-  let spin = 0, elbow = 0, wrist = 0, folded = Infinity, sunk = 0, last, station, settled
-  const open: Record<string, number> = {}, held = {}
+  let spin = 0, elbow = 0, wrist = 0, folded = Infinity, sunk = 0, thrown = 0, last, station, settled
+  const open: Record<string, number> = {}, held = {}, throwOf = shock(hz)
   for (let i = Math.round((-waited - .3) * hz); i < 2.1 * hz; i++) {
     const age = i / hz
     movie.sample(d, turn + age)
-    scene.time = turn + age
-    scene.render(0)
-    player.root.updateMatrixWorld(true)
-    const now = pose(), trunk = now.chest.clone().sub(now.pelvis).normalize()
+    const now = draw(d, turn + age)
+    thrown = Math.max(thrown, throwOf(now.joints))
     if (last) {
       const speed = now.pelvis.distanceTo(last.pelvis) * hz
       if (age > .12 && age < 1.2) still = Math.min(still, speed)
       if (age > 0) {
-        spin = Math.max(spin, trunk.angleTo(last.trunk) * hz * 180 / Math.PI)
+        spin = Math.max(spin, now.trunk.angleTo(last.trunk) * hz * 180 / Math.PI)
         for (const k of [0, 1]) {
           elbow = Math.max(elbow, now.elbows[k].distanceTo(last.elbows[k]) * hz)
           wrist = Math.max(wrist, now.wrists[k].distanceTo(last.wrists[k]) * hz)
         }
       }
     }
-    last = { ...now, trunk }
+    last = now
     if (age > .15 && age < 1.5) for (const a of [tagArm, arm]) folded = Math.min(folded, a.a.distanceTo(a.c))
     if (age > .02 - waited) {
       const grip = gap('hand')
@@ -140,8 +111,7 @@ for (const code of disciplines) for (const [target, wait] of [[15, .1], [40, 0],
       if (age < .74) slip = Math.max(slip, Math.abs(now.wrists[1].y - station.y))
       if (age > 0) sunk = Math.max(sunk, settled.pelvis.y - now.pelvis.y)
       // Each part of the hand has let go once it is 15 mm off its grip.
-      const tips = { thumb: offLine(world(arm.fingers[0].at(-1).to).sub(scene.lineGroup.position)),
-        fingers: offLine(world(arm.fingers[2].at(-1).to).sub(scene.lineGroup.position)), palm: grip }
+      const tips = { thumb: fromLine(arm.fingers[0].at(-1).to), fingers: fromLine(arm.fingers[2].at(-1).to), palm: grip }
       for (const key in tips) {
         held[key] ??= tips[key]
         if (age > 0 && tips[key] > held[key] + .015) open[key] ??= age
@@ -150,45 +120,25 @@ for (const code of disciplines) for (const [target, wait] of [[15, .1], [40, 0],
     near = Math.min(near, gap('body'))
     for (const q of skinOf('head')) if (Math.hypot(q.x, q.z) < .3) low = Math.min(low, q.y + target + .9475)
   }
-  report(name, { slip, inside, near, low, still, spin, elbow, wrist, folded, sunk, drift, ...open })
+  report(name, { slip, inside, near, low, still, spin, thrown, elbow, wrist, folded, sunk, drift, ...open })
   assert(slip < .003, name + ': the hand slid along the line')
   assert(inside > .0095, name + ': fingers went through the rope')
   assert(open.thumb < open.fingers && open.fingers < open.palm, name + ': the hand let go in the wrong order')
   // The hips carry on past the hand, and nothing stops until the push is over.
   assert(sunk > .16 && still > .38, name + ': the body stopped before it turned')
   if (waited > 1) assert(drift > .04 && drift < .14, name + ': frozen at the plate')
-  assert(spin < 180 && elbow < 4.7 && wrist < 5.3, name + ': snapped around')
+  assert(spin < 180 && elbow < 4.7 && wrist < 5.3 && thrown < 130, name + ': snapped around')
   assert(folded > .18, name + ': elbow closed further than an arm can')
   assert(near > (finned(code) ? .1 : .05) && low > .05, name + ': legs in the line or head on the disc')
 }
 
 // A replay shows the turn the player saw, and so does a seek back into it.
 for (const code of disciplines) {
-  const film = new Film(), hz = 90, seen = []
-  const { d } = arrive(code, 40, hz, false, .35, d => film.take(d, d.cycle))
+  const film = new Film()
+  const { d } = arrive(code, 40, 90, false, .35, d => film.take(d, d.cycle))
   d.turn()
   film.take(d, d.cycle)
-  const draw = (dive, t) => {
-    scene.dive = dive
-    scene.time = t
-    scene.render(0)
-    player.root.updateMatrixWorld(true)
-    return pose()
-  }
-  for (let i = 1; i <= 1.8 * hz; i++) {
-    d.tick(1 / hz, true)
-    film.take(d, d.cycle)
-    if (i % 12 === 0) seen.push({ t: d.t, ...draw(d, d.t) })
-  }
-  const copy = athlete(code, 40, false)
-  let off = 0, when = 0
-  for (const { t, pelvis, wrists, ankles } of seen.reverse()) {
-    inspect(copy, film.frames, t)
-    const again = draw(copy, t)
-    const error = Math.max(again.pelvis.distanceTo(pelvis),
-      ...[0, 1].flatMap(k => [again.wrists[k].distanceTo(wrists[k]), again.ankles[k].distanceTo(ankles[k])]))
-    if (error > off) [off, when] = [error, t - d.turnAt]
-  }
+  const { off, when } = replay(d, athlete(code, 40, false), film)
   report(code + ' replay', { off, when })
   assert(off < .03, code + ': the replay shows a different turn')
 }

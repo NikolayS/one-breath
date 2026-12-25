@@ -88,3 +88,34 @@ export function plateTurn(d: Dive): PlateTurn | null {
     lean: pulse(age, .04, .4, .5, 1.02) + (d.code === 'CWT' ? .45 * (arrive + drift) : .16 * arrive + (fins ? .16 : .5) * drift) * (1 - smooth(age / .5)),
   }
 }
+
+// Turning short of the plate leaves only the line to hold. One hand closes on
+// it, the hips carry on down past that hand, and the arm then lifts the swing.
+// The cable, the body and the arm all read this clock.
+export function midwaterTurn(d: Pick<Dive, 'earlyTurn' | 'sled' | 't' | 'turnAt'>) {
+  if (!d.earlyTurn || d.sled) return null
+  const age = d.t - d.turnAt
+  const unload = Math.max(0, age - .79) * .65
+  return {
+    age,
+    unload,
+    // The thumb opens, then the fingers, and only then does the palm lift off.
+    thumb: smooth((age - .69) / .1),
+    loosen: smooth((age - .72) / .1),
+    rotation: smooth(age / 1.74),
+    withdraw: smooth(age / .26),
+    // The hand, its pull on the line, and how firmly it tethers the shoulder.
+    hand: smooth((age - .03) / .37) * (1 - smooth(unload / .44)),
+    load: smooth((age - .24) / .22) * (1 - smooth((age - .79) / .28)),
+    tether: smooth((age - .04) / .36) * (1 - smooth((age - .72) / .2)),
+    // How far the hips have dropped below where a dead stop would leave them.
+    swing: smooth((age - .08) / .8) * (1 - smooth((age - .98) / 1.1)),
+    curl: smooth((age - .03) / .54) * (1 - smooth((age - .78) / .7)),
+    heels: smooth((age - .28) / .61) * (1 - smooth((age - 1) / .62)),
+    trail: smooth((age - .83) / .68) * (1 - smooth((age - 1.56) / .54)),
+    // Around the line: out to the side of it, the feet clear, and across.
+    clear: smooth((age - .02) / .85) * (1 - smooth((age - 1.04) / .72)),
+    lean: smooth((age - .86) / .42) * (1 - smooth((age - 1.34) / .5)),
+    cross: smooth((age - .6) / 1.15),
+  }
+}

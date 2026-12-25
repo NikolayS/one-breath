@@ -54,15 +54,17 @@ export class Film {
       (time - prev[0] < 195 || p === 6)
     )
       return
+    // Whole centimetres and percents are fine at five samples a second. The
+    // close samples in a turn need a tenth of that to keep the speeds smooth.
+    const close = nearPlate(d) || d.earlyTurn
+    const fine = (x: number) => Math.round(x * 1000) / 10
     this.frames.push([
       time,
-      // Whole centimetres are fine at five samples a second. The close
-      // samples at the plate need millimetres to keep the speed smooth.
-      nearPlate(d) || d.earlyTurn ? Math.round(d.d * 1000) / 10 : Math.round(d.d * 100),
+      close ? fine(d.d) : Math.round(d.d * 100),
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
       Math.round((d.phase === 'protocol' ? d.finalDrive : d.armDrive ?? d.drive) * 100),
-      d.code === 'CNF' || d.code === 'FIM' ? Math.round(phase * 1000) / 10 : Math.round(phase * 100),
+      close || d.code === 'CNF' || d.code === 'FIM' ? fine(phase) : Math.round(phase * 100),
       p,
       d.laps,
       Math.round(d.lastEq * 100),

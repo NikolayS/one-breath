@@ -1069,6 +1069,25 @@ function positionClip(body, p, t) {
   points.needsUpdate = true
 }
 
+// Directions of the upper arm and forearm as a hand comes off the line in an
+// early turn, evenly spaced in time. The palm backs away from the rope while the
+// body lifts, the arm trails beside the ribs and then sweeps out and overhead.
+const offLine = {
+  upper: through([[-.01, -1.51, -.28], [-.63, -1.42, -.12], [-1.77, -.37, -.26], [-1.10, .87, -.07], [-.30, .11, -.52]]),
+  lower: through([[-.71, .13, -.81], [-.76, .80, -.91], [-1.03, 1.07, -.29], [-.64, 1.29, .26], [.71, .12, -.20]]),
+}
+// A smooth direction through a row of keys. A longer key holds the path closer.
+function through(keys: number[][]) {
+  const n = keys.length - 1, out = V()
+  const key = (i: number) => keys[clamp(i, 0, n)]
+  return (at: number) => {
+    const u = clamp(at, 0, .9999) * n, i = Math.floor(u), t = u - i
+    const [a, b, c, d] = [key(i - 1), key(i), key(i + 1), key(i + 2)]
+    const on = (k: number) => b[k] + .5 * t * (c[k] - a[k] + t * (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k] +
+      t * (3 * (b[k] - c[k]) + d[k] - a[k])))
+    return out.set(on(0), on(1), on(2)).normalize()
+  }
+}
 // Transport shoulder landmarks with the ribcage. The scapula upwardly
 // rotates and elevates during reach, before solving the humerus and radius.
 // How the hand with the tag gets back to the hip in the turn at the plate: a
@@ -1237,6 +1256,13 @@ function arms(body, arm, p, correction = null, pass = 0) {
     target.x += s * .124 * returning
     target.z -= .032 * returning
   }
+  if (p.pull && p.reverse && s > 0) {
+    // This hand was reaching ahead or hauling when the turn began. Draw it
+    // back past the shoulder before the rolling chest takes it into the rope.
+    const back = .12 * pulse(p.reverse.age, 0, .2, .3, .55)
+    target.x += back
+    target.z -= back
+  }
   const bearing = (p.handle?.load || 0) * (1 - pinch)
   const stone = p.style === 'stone'
   const barRoll = bearing && !stone ? -.29 * flex(p.handle.center.y, .26, .5) : 0
@@ -1258,9 +1284,11 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const purchase = hold && p.rope ? s * .21 * (1 - flex(p.f % .5, .108, .194)) : 0
   // A hand hanging from a line takes it diagonally across the palm. That
   // spares the wrist while the forearm still points up the pull.
-  // The grip at the plate is square to the line.
-  const cant = arm.cant = hold && p.rope && !p.reverse
-    ? .34 * flex(p.rope.axis.y * p.rope.offset + p.rope.point.y, .52, .98) * (p.brace && s > 0 ? 1 - brace : 1) : 0
+  // The grip at the plate is square to the line. In an early turn the hand
+  // squares up as the body rolls, and is set again for the first pull.
+  const square = p.reverse ? flex(p.reverse.age, 0, .2) - flex(p.reverse.age, 1.2, 1.5) : p.brace && s > 0 ? brace : 0
+  const cant = arm.cant = hold && p.rope
+    ? .34 * flex(p.rope.axis.y * p.rope.offset + p.rope.point.y, .52, .98) * (1 - square) : 0
   const diagonal = around(V(-.508, 0, -s * .86).applyAxisAngle(Y, purchase), cant)
   if (hold > 0 && p.rope) {
     const { point, axis, offset } = p.rope
@@ -1413,13 +1441,23 @@ function arms(body, arm, p, correction = null, pass = 0) {
       // Approach the cable from the near shoulder. Put the elbow
       // outside the trunk while the forearm swings over the catch.
       const dir = p.turnGrip.clone().sub(origin)
-      const len = Math.max(.14, dir.length())
+      const radius = mid.length + .099, span = hi.length + radius
+      // The line can start out of reach. Ease up to that limit, or the elbow
+      // jerks as soon as the hand gets there.
+      const len = Math.max(.14, span - .015 * Math.log1p(Math.exp((span - dir.length()) / .015)))
       dir.normalize()
-      const bend = V(-.92, -.43, -.38).addScaledVector(p.braceAxis, 1.55 * flex(dir.dot(p.braceAxis) * len, .015, .18))
-      bend.addScaledVector(dir, -bend.dot(dir)).normalize()
-      const radius = mid.length + .099
       const half = clamp((hi.length ** 2 - radius ** 2 + len ** 2) / (2 * len), -hi.length, hi.length)
-      const elbow = origin.clone().addScaledVector(dir, half).addScaledVector(bend, sqrt(Math.max(0, hi.length ** 2 - half ** 2)))
+      const swivel = sqrt(Math.max(0, hi.length ** 2 - half ** 2))
+      // Of all the places the elbow could go, take the one level with the
+      // hand. The forearm then meets the line square and the wrist stays
+      // straight, whether the shoulder is still below the grip or past it.
+      const level = p.braceAxis.clone().addScaledVector(dir, -p.braceAxis.dot(dir))
+      const tip = .95 * Math.tanh((len - half) * dir.dot(p.braceAxis) / Math.max(.02, swivel * level.length()) / .95)
+      level.normalize()
+      const out = V(-.39, -.91, .17)
+      out.addScaledVector(dir, -out.dot(dir)).addScaledVector(level, -out.dot(level)).normalize()
+      const bend = level.multiplyScalar(tip).addScaledVector(out, sqrt(1 - tip * tip))
+      const elbow = origin.clone().addScaledVector(dir, half).addScaledVector(bend, swivel)
       const along = p.turnGrip.clone().sub(elbow).projectOnPlane(p.braceAxis).normalize()
       lineFrame = frame(along, p.braceAxis)
       // The right thumb closes from the opposite side of the line
@@ -1615,15 +1653,8 @@ function arms(body, arm, p, correction = null, pass = 0) {
     // Continuing the grip solve as the shoulder passes the cable
     // used to fold the elbow through the ribs and snap it back out.
     // Let the elbow lead a single arc into the first upward reach.
-    const free = pulse(unload, .005, .186, .29, .44)
-    const upper = V(-.27, -.84, -.55).normalize()
-    const reach = V(-.72, .26, .61).normalize()
-    upper.applyQuaternion(q().slerp(align(upper, reach), flex(unload, .063, .45)))
-    // Sweep the open palm past the flank, then lift the fingertips
-    // ahead of the shoulder. Rebuild both links at their true lengths.
-    const angle = -1.05 + 6.87 * (unload - .12)
-    const rise = .45 - .6 * flex(unload, .014, .162) + .66 * flex(unload, .12, .421)
-    const lower = V(sin(angle) * cos(rise), sin(rise), cos(angle) * cos(rise))
+    const free = pulse(unload, 0, .107, .24, .44)
+    const upper = offLine.upper(unload / .44), lower = offLine.lower(unload / .44)
     d.applyQuaternion(q().slerp(align(d, upper), free))
     fore.applyQuaternion(q().slerp(align(fore, lower), free))
     elbow.copy(origin).addScaledVector(d, A)
@@ -1643,9 +1674,10 @@ function arms(body, arm, p, correction = null, pass = 0) {
   hi.set(origin, humerus)
   // Let go of the float while the forearm still points toward it.
   const resting = smooth((pose - 0.64) / 0.33) * (1 - release) * (s < 0 && !pool && !p.safety ? 1 : 0)
-  const peel = p.pull ? flex(p.f % .5, .199 + p.carry, .257 + p.carry) : 0
+  const peel = p.pull ? Math.max(flex(p.f % .5, .199 + p.carry, .257 + p.carry),
+    p.reverse && !retained ? pulse(p.reverse.age, 0, .12, .5, .8) : 0) : 0
   const wrap = p.stoneRide ? grip * (1 - flex(p.stoneRide.catch, 0, .33)) : p.lineTrail ? mix(grip, grip * grip, p.lineTrail) : grip
-  const closing = rideGrip ? flex(brace, .91, 1) : catching ? Math.max(retained, flex(brace, .97, 1)) :
+  const closing = rideGrip ? flex(brace, .91, 1) : catching ? Math.max(retained, flex(brace, .97, 1)) * (1 - p.reverse.loosen) :
     (p.pivotPalm && !p.bare ? flex(brace, .805, 1) : p.brace ? flex(brace, .94, 1) : 1) * (1 - (p.plant?.fingers || 0))
   // Feather the returning palm through the water, relaxing the fingers
   // just before the thumb rotates into the next catch.
@@ -1779,7 +1811,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       palm.slerp(guide, flex(brace, 0, .62)).slerp(lineFrame, flex(brace, .32, 1))
     } else {
       // Release thumb rotation before the cable passes behind the hand.
-      const weight = unload > 0 ? 1 - smooth(unload / .285) : flex(brace, catching ? .08 : .28, 1)
+      const weight = unload > 0 ? 1 - smooth(unload / .29) : flex(brace, catching ? .08 : .28, 1)
       palm.slerp(lineFrame, weight)
     }
   }
@@ -1835,13 +1867,14 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const skim = s < 0 && !pool && !p.safety ? Math.max(pulse(p.drift, 0, 0.16, 0.22, 0.58),
     p.duck ? .38 * pulse(p.duck.time, .088, .19, .24, .41) : 0) : 0
   const scoop = p.trim * (0.5 + 0.5 * sin(p.phi - 0.54))
-  const ropeGrip = Math.max(hold, retained, rideGrip ? closing : catching ? flex(brace, .90, 1) :
+  const ropeGrip = Math.max(hold, retained, rideGrip ? closing : catching ? flex(brace, .90, 1) * (1 - p.reverse.loosen) :
     p.brace && !p.reverse ? p.pull && p.pivotPalm ? brace : flex(brace, .82, 1) : 0)
   const bar = stone ? 0 : bearing
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
     1 - flex(p.handle.load, .965, 1)) : 0
   arm.seated = p.plant && s > 0
-  arm.leaving = arm.seated && p.pivotPalm ? Math.max(1 - flex(brace, .84, .99), p.plant.thumb) : 0
+  arm.leaving = arm.seated && p.pivotPalm ? Math.max(1 - flex(brace, .84, .99), p.plant.thumb) :
+    catching ? 1.15 * p.reverse.thumb * brace : 0
   fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip,
     stone ? bearing : 0, time, s < 0 ? remove : 0, p.brace && s > 0 ? loaded * (1 - brace) : loaded, p.lane?.side === 1 && !!p.lane.landing)
   if (clipGrip > .4 && pass < 2) {
@@ -1992,8 +2025,8 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         desired.lerp(V(0.24 - 0.48 * k, 0.84, -s * (0.92 - 0.26 * k)), curl)
         // Let the line enter the web of the hand before opposing the thumb.
         if (hold) desired.applyAxisAngle(X, -s * (.34 * hold + .38 * sin(PI * hold)))
-        // Let go of the plate thumb first, so the line slides out past it.
-        if (arm.leaving) desired.applyAxisAngle(X, -arm.leaving)
+        // Let go of the line thumb first, so it slides out past it.
+        if (arm.leaving) desired.applyAxisAngle(X, -s * arm.leaving)
         desired.z -= 0.176 * contact
         desired.lerp(V([.79,.69,-.089][k], [.32,.51,.98][k], -s * [.559,.485,.110][k]), signal)
       } else if (index) {

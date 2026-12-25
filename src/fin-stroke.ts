@@ -7,13 +7,15 @@ const TAU = 2 * PI
 // them the strokes get softer. Everything comes from depth and the turn
 // clock, so a replay draws the same stroke in either direction.
 export function strokeEffort(d, up: boolean, turn: number) {
-  const direction = up ? 1 - 2 * smooth(turn / .9) : 1
+  // A turn can come in the middle of a kick. Change over gradually, or the
+  // feet jump to the size of the next stroke in one frame.
+  const turned = up ? smooth(turn / .9) : 0
   // Drag alone still needs a real kick at neutral buoyancy. A stroke is
   // only soft once the net force starts to carry the swimmer along.
-  const load = smooth((direction * d.buoyancy + 6) / 30)
-  const launch = up ? 1 - smooth((d.best - d.d - 2) / 9) : 1 - smooth((d.d - 4) / 7)
+  const load = smooth(((1 - 2 * turned) * d.buoyancy + 6) / 30)
+  const launch = 1 - mix(smooth((d.d - 4) / 7), smooth((d.best - d.d - 2) / 9), turned)
   // A correction in freefall is one deliberate kick, never a lazy one.
-  const trim = up ? 0 : .8 * smooth(d.freefall || 0)
+  const trim = .8 * smooth(d.freefall || 0) * (1 - turned)
   return 1 - (1 - load) * (1 - .8 * launch) * (1 - trim)
 }
 

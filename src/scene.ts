@@ -765,7 +765,7 @@ export class DiveScene {
       // Pivot beside the cable at the plate. The head and trailing fin
       // pass on opposite sides of the plate, with the whole body to the
       // right of the line. Emerge from the turn facing the recovery side.
-      const cross = reverse ? smooth((atTurn - .42) / 1.13) : up ? smooth((atTurn - .18) / 1.33) : 0
+      const cross = reverse ? reverse.cross : up ? smooth((atTurn - .18) / 1.33) : 0
       // Sweep the trailing feet around the line, then keep the shoulder
       // outside it until the reaching elbow has passed the cable.
       const immersionTurn = up && d.e.style === 'pull' && !reverse
@@ -792,7 +792,7 @@ export class DiveScene {
       // freely through the fixed grip. Keep a little motion in the legs.
       const secured = d.sled ? 0 : pose.reach
       pose.supportLoad = secured ? d.braceLoad * secured : 0
-      const arc = reverse ? (.50 - .82 * lane) * reverse.clear + (lane ? 0 : .287 * reverse.curl) : (.55 - .64 * lane) * bow + clearance
+      const arc = reverse ? (lane ? .60 - .82 * lane : .78) * reverse.clear : (.55 - .64 * lane) * bow + clearance
       const lateral = outside * 1.19 + arc * (1 - air)
       const closeToLine = smooth((d.d - 2) / 1.6) * (1 - pose.reach) * (reverse ? 1 - reverse.curl : up ? smooth(atTurn / 1.9) : 1)
       // The loaded cable follows the hand inward. Let the shoulder
@@ -929,8 +929,8 @@ export class DiveScene {
         heading -= .28 * reverse.curl * (1 - align)
         pose.coil += .17 * reverse.curl
         const endStop = smooth((d.best - d.target + .38) / .36)
-        root.position.y += .11 * (reverse.curl * endStop - reverse.clear)
-        root.position.z += .385 * smooth((atTurn - .21) / .47) * (1 - smooth((atTurn - .72) / .81))
+        root.position.y += .11 * (reverse.curl * endStop - reverse.clear) - .27 * reverse.swing * (1 - endStop)
+        root.position.z += .39 * smooth(atTurn / .5) * (1 - smooth((atTurn - .74) / .81))
       }
       if (align) {
         const line = this.diveLine.sample(d.d, V()).add(this.lineGroup.position)
@@ -950,7 +950,14 @@ export class DiveScene {
       // Bare legs have no blade to show the kick. Let the hips swing toward
       // the line as they open, so neither shin points at the camera.
       const open = d.code === 'CNF' ? .15 * smooth((atTurn - .8) / .3) * (1 - smooth((atTurn - 1.3) / .4)) : 0
-      root.rotation.set(mix(tilt, -.036, rising), heading, bank + leadIn + .024 * sin(t * .76) * (1 - align) + .08 * settle + (plant ? .32 * plant.lean - open : 0))
+      root.rotation.set(mix(tilt, -.036, rising), heading, bank + leadIn + .024 * sin(t * .76) * (1 - align) + .08 * settle + (plant ? .32 * plant.lean - open : 0) + (reverse && d.code === 'CNF' ? .3 * reverse.lean : 0))
+      if (reverse) {
+        // Swing no further out than the holding arm reaches with a soft elbow.
+        const shoulder = V(-.213, .463, .12).applyQuaternion(root.quaternion).add(root.position)
+        const arm = shoulder.sub(this.diveLine.sample(this.diveLine.pivotDepth, V()).add(this.lineGroup.position))
+        const spare = arm.length() - .54
+        root.position.addScaledVector(arm.normalize(), -reverse.tether * .02 * Math.log1p(Math.exp(spare / .02)))
+      }
       // Rest diagonally behind the grip. The elbow can then hang in
       // front of the ribs, rather than pointing straight out to the side.
       // Keep the planted wrist independent of the torso drifting in the swell.
