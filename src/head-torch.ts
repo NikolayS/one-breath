@@ -57,22 +57,43 @@ function crown(x: number, z: number) {
   return -.0112 - .001 * (u * (.925 + u * (12.415 + u * (.608 - .431 * u))) + .99 * Math.abs(x / .01) ** 1.6)
 }
 
-function torchFoot(saddle: boolean, slope: number) {
-  const length = saddle ? .064 : .120
-  const width = saddle ? .016 : .024
-  const pad = new T.BoxGeometry(width, 1, length, 4, 1, saddle ? 12 : 30)
+// The patch glued along the crown is a strip with round ends and a soft
+// edge. Its underside beds a little way into the neoprene.
+function torchPatch() {
+  const half = .0121, reach = .063, round = .012, middle = .006
+  const end = [0, .04, .15, .35, .65].map(d => d * round), run = 2 * (reach - round)
+  const stations = [...end.map(d => -reach + d), ...Array.from({ length: 13 }, (_, i) => -reach + round + run * i / 12),
+    ...end.reverse().map(d => reach - d)]
+  const pos: number[] = [], index: number[] = [], ring = 10
+  stations.forEach((at, j) => {
+    const past = Math.max(0, 1 - (reach - Math.abs(at)) / round), wide = half * (1 - past ** 2.6) ** (1 / 2.6)
+    const soft = Math.max(.7 * wide, wide - .0016), z = middle + at
+    for (const [x, up] of [[-wide, -.0009], [0, -.0009], [wide, -.0009], [wide, .0012], [soft, .0023],
+      [.5 * wide, .0025], [0, .0025], [-.5 * wide, .0025], [-soft, .0023], [-wide, .0012]])
+      pos.push(x, crown(x, z) + up, z)
+    for (let i = 0; j && i < ring; i++) {
+      const a = ring * j + i, b = ring * j + (i + 1) % ring
+      index.push(a - ring, a, b, a - ring, b, b - ring)
+    }
+  })
+  const pad = new T.BufferGeometry()
+  pad.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  pad.setIndex(index)
+  pad.computeVertexNormals()
+  return pad
+}
+
+// A moulded seat with narrower ends carries the two bands of the barrel.
+function torchSeat(slope: number) {
+  const length = .064
+  const pad = new T.BoxGeometry(.016, 1, length, 4, 1, 12)
   const pos = pad.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const z = pos.getZ(i)
     const taper = smooth((Math.abs(z)-length*.5+.008)/.008)
     const x = pos.getX(i)*(1-.28*taper)
-    const tip = saddle ? z*(pos.getY(i)>0 ? .77 : 1) - .003 : z+.006
-    const surface = crown(x, tip)
-    // Leave a small overlap on the underside. The two black bands
-    // around the barrel straddle a moulded seat with narrower ends.
-    const top = saddle ? -.007 - tip*slope + Math.abs(x)*.24 : surface + .0025 - .0006*taper
-    const base = surface + (saddle ? .0015 : -.0009)
-    pos.setXYZ(i, x, pos.getY(i)>0 ? top : base, tip)
+    const tip = z*(pos.getY(i)>0 ? .77 : 1) - .003
+    pos.setXYZ(i, x, pos.getY(i)>0 ? -.007 - tip*slope + Math.abs(x)*.24 : crown(x, tip) + .0015, tip)
   }
   pad.computeVertexNormals()
   return pad
@@ -95,8 +116,8 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   const foot = group(lamp, 0, 0, 0)
   foot.quaternion.copy(lamp.quaternion).invert()
   const slope = Math.tan(lamp.rotation.x - Math.PI / 2)
-  mesh(foot, torchFoot(false, slope), rubber)
-  mesh(foot, torchFoot(true, slope), sea.mat(0x18212a, .34))
+  mesh(foot, torchPatch(), rubber)
+  mesh(foot, torchSeat(slope), sea.mat(0x18212a, .34))
   cyl(lamp, metal, 0, -.0045, 0, .0095, .065, .0093, 24)
   cyl(lamp, rubber, 0, -.037, 0, .01, .006, .008, 24)
   for (const y of [-.024, .014]) {

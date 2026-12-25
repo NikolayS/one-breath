@@ -103,7 +103,8 @@ void main(){
  if(finish.z>9.5)result=readout(dial,r,edge,pixel);
  #endif
  #ifdef GLASS
- if(worn>0. && !gl_FrontFacing && finish.z<2.5)result*=1.-.6*worn;
+ // Light reaches the inside of the skirt only through the glass.
+ if(worn>0. && !gl_FrontFacing && finish.z<2.5)result*=1.-.84*worn;
  if(finish.z>2.5){
    // Mirrored diving glass. Reflection changes with the view, even in the
    // fitting room. Low-elevation light reads the bevel against the skirt.
@@ -123,7 +124,7 @@ void main(){
    }
    float facing=max(0.,dot(v,n)), aired=step(0.,cameraPosition.y);
    // In the hand the dark hollow of the skirt lies behind the panes.
-   result=mix(vec3(.016,.034,.042),result,mix(1.,.34+.66*pow(1.-facing,2.4),step(.5,loaded)));
+   result=mix(vec3(.016,.034,.042),result,mix(1.,.34+.66*pow(1.-facing,2.4),step(.5,loaded)*(1.-worn)));
    // Near the normal the eyes show through on the face. The reflection
    // closes in at an angle.
    if(worn>0.){
@@ -396,19 +397,20 @@ export function fitSnorkel(body, amount) {
     const high = kit.snorkelModel === 2 ? .176 : .151
     // One soft bend and one rigid tube on the same curve, in the frame of
     // the head. It lies against the strap over the ear. A lookout lets the
-    // mouthpiece hang beside the jaw throughout the rendezvous.
+    // mouthpiece hang beside the jaw throughout the rendezvous. The bend
+    // is as even as rubber takes it between the mouth and the tube.
     const path = new T.CatmullRomCurve3((body.safety ? [
-      [.060,.012,.136], [.0635,-.011,.136], [.076,-.026,.126], [.0905,-.013,.106],
+      [.0585,.013,.1405], [.0699,-.0052,.129], [.0794,-.0122,.116], [.0876,-.0105,.1017], [.0932,.0003,.0877],
       [.0945,.030,.071], [.0962,.095,.017], [.0975,.180,-.068], [.0985,.266,-.166],
     ] : [
-      [-.0026,.027,.132], [-.0020,.026,.158], [.012,.013,.174], [.045,.0045,.169],
-      [.079,.013,.138], [.0915,.046,.087], [.0962,.089,.018],
+      [-.0026,.027,.132], [-.0021,.0262,.1455], [.0051,.0242,.1637], [.0245,.021,.1779],
+      [.0593,.0182,.1765], [.0916,.0243,.1466], [.0971,.051,.0788], [.0962,.089,.018],
       [.0985,.122,-.081], [.0985,high,-.229],
     ]).map(p => V(...p)))
-    const bend = body.safety ? .30 : .42
+    const bend = body.safety ? .271 : .4255, oval = .040 / (bend * path.getLength())
     // The bite ends in an oval port, and the bend slips over the tube.
     hose(mount, soft, path, 0, bend, 26, t => {
-      const port = 1 - T.MathUtils.smoothstep(t, 0, .26), cuff = T.MathUtils.smoothstep(t, .86, .90)
+      const port = 1 - T.MathUtils.smoothstep(t, 0, oval), cuff = T.MathUtils.smoothstep(t, .86, .90)
       return [.0104 + .0050 * port + .0013 * cuff, .0104 - .0012 * port + .0013 * cuff]
     })
     hose(mount, tube, path, bend - .01, 1, 20, () => [.0105, .0105])
@@ -422,7 +424,7 @@ export function fitSnorkel(body, amount) {
       tab.scale.set(3.2, .55, .17)
     }
     // A soft loop holds the tube to both bands of the strap.
-    const at = body.safety ? .463 : .548, hold = path.getPointAt(at)
+    const at = body.safety ? .4395 : .5535, hold = path.getPointAt(at)
     hose(mount, soft, path, at - .016, at + .016, 3, t => [.0122 - .0006 * (2 * t - 1) ** 2, .0122 - .0006 * (2 * t - 1) ** 2])
     mesh(mount, rounded(), soft, .0862, hold.y, hold.z).scale.set(.0030, .0145, .0062)
     const tip = body.snorkelTip = group(mount, ...path.getPointAt(1).toArray())

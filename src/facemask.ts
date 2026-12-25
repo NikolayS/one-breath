@@ -59,8 +59,14 @@ export class Moulding {
     }
     return this
   }
-  geometry() {
-    const count = this.at.length / 3, geo = new T.BufferGeometry()
+  get size() {
+    return this.at.length / 3
+  }
+  // Vertices from the seam on belong to a sheet that runs into the ones
+  // before it. It takes on their slope as it nears them, so that the join
+  // shades as the soft fillet of a mould and not as a crease.
+  geometry(seam = 0) {
+    const count = this.size, geo = new T.BufferGeometry()
     const same = new Map<string, number>(), root = new Uint32Array(count), sum = new Float32Array(3 * count)
     for (let i = 0; i < count; i++) {
       const key = [0, 1, 2].map(k => Math.round(this.at[3 * i + k] * 2e4)).join()
@@ -78,6 +84,26 @@ export class Moulding {
     }
     const normal = new Float32Array(3 * count)
     for (let i = 0; i < count; i++) u.fromArray(sum, 3 * root[i]).normalize().toArray(normal, 3 * i)
+    for (let i = seam; seam && i < count; i++) {
+      const [px, py, pz] = [this.at[3 * i], this.at[3 * i + 1], this.at[3 * i + 2]]
+      let total = 0, ox = 0, oy = 0, oz = 0, nx = 0, ny = 0, nz = 0
+      for (let k = 0; k < 3 * seam; k += 3) {
+        const x = this.at[k] - px, y = this.at[k + 1] - py, z = this.at[k + 2] - pz, gap = x * x + y * y + z * z
+        // Only what is near counts, and not the rolled edge, which turns under.
+        if (gap > 4e-4 || normal[k + 2] < .1) continue
+        const w = 1 / (gap * gap + 1e-13)
+        total += w
+        ox += w * x, oy += w * y, oz += w * z
+        nx += w * normal[k], ny += w * normal[k + 1], nz += w * normal[k + 2]
+      }
+      if (!total) continue
+      const height = -o.set(ox, oy, oz).divideScalar(total).dot(v.set(nx, ny, nz).normalize())
+      // Above the cheek the two form a narrow valley beside the glass. There
+      // one can see what has passed through, in the dark.
+      const valley = ramp(py, .708, .720)
+      u.fromArray(normal, 3 * i).lerp(v, (1 - valley) * (1 - ramp(height, .0004, .0070))).normalize().toArray(normal, 3 * i)
+      this.tone[i] *= 1 - .95 * valley * ramp(-height, 0, .0014)
+    }
     geo.setAttribute('position', new T.Float32BufferAttribute(this.at, 3))
     geo.setAttribute('normal', new T.BufferAttribute(normal, 3))
     geo.setAttribute('tone', new T.Float32BufferAttribute(this.tone, 1))
@@ -273,7 +299,8 @@ function pocket(rubber: Moulding) {
       p[0] += wing - well
       rows[j].push(p)
     }
-    const spread = (1 + 1.1 * ramp(s, 7, 10)) * (.4 + .3 * min(2, s))
+    // Beside the glass the hem is short, since one looks in at it there.
+    const spread = (1 - .45 * ramp(s, 8, 10)) * (.4 + .3 * min(2, s)) * (1 - .38 * ramp(s, 1, 3) * (1 - ramp(s, 6, 9)))
     const fillet = [[.55 * min(1, spread), 1.5], [1.7 * spread, .55], [3.2 * spread, -.1], [4.4 * spread, -1.8]]
     fillet.forEach(([out, up], k) => {
       const flank = [x + dir[0] * out, y + dir[1] * out, z + up]
@@ -369,7 +396,8 @@ export function depthMask(shell: T.Object3D, sea, kit) {
   const plastic = sea.mat(0x1b252d, .78, .02)
   const accent = sea.mat(kit.mask || 0x5aebf2, .74, .05)
   const glass = sea.mat(0x0c4b60, 1, .12, 3)
-  mesh(shell, pocket(skirt(new Moulding())).geometry(), silicone)
+  const rubber = skirt(new Moulding()), seam = rubber.size
+  mesh(shell, pocket(rubber).geometry(seam), silicone)
 
   // The frame grips the edge of the glass and hides where the rubber starts.
   const frame = new Moulding(), inlay = new Moulding(), lens = new Moulding()

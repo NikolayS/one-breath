@@ -203,17 +203,17 @@ const size = (name: string, o: Object3D | undefined, limit: number) => {
   sizes[name] = triangles(o)
   assert(sizes[name] > 100 && sizes[name] <= limit, name + ' has ' + sizes[name] + ' triangles')
 }
-size('mask', athlete({}).facegear, 6400)
+size('mask', athlete({}).facegear, 6000)
 for (const optic of [SWIM, FLUID, MEMBRANE]) {
   const { facegear, clipMount } = athlete({ optic, clip: 0x48e0e0, clipModel: optic - 1 }) as Athlete & { clipMount: Object3D }
   size('goggles ' + optic, facegear, 5250)
-  size('clip ' + (optic - 1), clipMount, 1650)
+  size('clip ' + (optic - 1), clipMount, 1560)
 }
-size('safety snorkel', athlete({}, true).tube, 2784)
+size('safety snorkel', athlete({}, true).tube, 2500)
 const surface = athlete({})
 fitSnorkel(surface, 1)
-size('snorkel', surface.tube, 2784)
+size('snorkel', surface.tube, 2200)
 const crown = new Group()
 fitTorch(crown, water(), { start: 1, ramp: 1, power: 1 })
-size('torch', crown, 2472)
+size('torch', crown, 2300)
 console.log('Face gear ·', stations, 'seal stations on two faces ·', views >> 1, 'views,', pixels, 'pixels ·', sizes)
