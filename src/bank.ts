@@ -138,9 +138,16 @@ float palmFan(vec2 p,float seed,out vec3 at){
   if(abs(a)>2.7||r>len)return -1.;
   return w-abs(across)+.012;
 }
+// Four independent value noises for one tap. The texture holds a random value
+// for each lattice point and its filter interpolates between them.
+uniform sampler2D lattice;
+vec4 grains(vec2 p){
+  vec2 q=floor(p),f=p-q;
+  return textureLod(lattice,(q+f*f*(3.-2.*f)+.5)/128.,0.);
+}
 // Pores and beds from the photographed stone. Its reef crusts stay out of
 // the dry wall. Compare a second tap toward the light for relief.
-vec3 dryStone(vec3 n,out float relief,out float lum,out float hollow){
+vec3 dryStone(vec3 n,out float relief,out float lum,out float hollow,out float damp){
   const vec2 tile=vec2(941./1672.,1.);
   const vec3 luma=vec3(.30,.55,.15);
   float level=smoothstep(.52,.86,abs(n.y));
@@ -156,8 +163,10 @@ vec3 dryStone(vec3 n,out float relief,out float lum,out float hollow){
     float b=dot(texture2D(stone,top+vec2(-.0026,-.0026)).rgb,luma);
     lum+=a*level; relief+=(a-b)*level;
   }
-  float broadPatch=noise(leaf*vec2(.43,.72)+3.);
-  float bed=noise(vec2(leaf.x*.31+7.,P.y*6.3+1.7*broadPatch));
+  vec4 wide=grains(leaf*vec2(.43,.72)+vec2(38.3,45.2)); // Warm stone where the sun falls.
+  float broadPatch=wide.r;
+  damp=wide.g;
+  float bed=grains(vec2(leaf.x*.31+7.,P.y*6.3+1.7*broadPatch)).r;
   // Fresh breaks are cream, old faces grey. Lichen and algae cover the rest.
   vec3 fresh=vec3(.335,.268,.172), grey=vec3(.150,.146,.122), black=vec3(.024,.027,.021);
   vec3 c=mix(grey,fresh,smoothstep(.40,.74,broadPatch+.40*(lum-.42)+.13*(bed-.5)));
@@ -165,16 +174,17 @@ vec3 dryStone(vec3 n,out float relief,out float lum,out float hollow){
   hollow=0.;
   if(level<.99){
   // Solution pockets and the dark joints between the beds.
-  float old=.6*noise(leaf*vec2(.9,1.3)+11.)+.4*noise(leaf*vec2(3.7,4.6));
+  vec4 mid=grains(leaf*vec2(.9,1.3)+11.), small=grains(leaf*vec2(3.7,4.6)), deep=grains(leaf*vec2(2.3,4.4)+.9*broadPatch);
+  float old=.6*mid.r+.4*small.r;
   c=mix(c,vec3(.070,.088,.042),.55*smoothstep(.50,.72,old)*(1.-level));
-  float pocket=noise(leaf*vec2(2.3,4.4)+.9*broadPatch)*.62+noise(leaf*vec2(6.1,9.7))*.38;
-  float wander=.55*noise(vec2(leaf.x*1.1,3.))+.22*noise(vec2(leaf.x*5.3,9.));
+  float pocket=deep.r*.62+grains(leaf*vec2(6.1,9.7)).r*.38;
+  float wander=.55*mid.g+.22*small.g;
   float joint=abs(fract(P.y*1.9+2.1*broadPatch+wander)-.5);
-  float broken=smoothstep(.42,.70,noise(vec2(leaf.x*1.7,P.y*3.1)));
+  float broken=smoothstep(.42,.70,deep.g);
   hollow=max(smoothstep(.59,.80,pocket),.46*broken*(1.-smoothstep(.0,.13,joint)))*(1.-level);
   c*=1.-.62*hollow;
   // Dark films grow where rain runs down the face.
-  float streak=noise(vec2(leaf.x*3.3+.6*broadPatch,leaf.y*.42))*.62+noise(vec2(leaf.x*9.1,leaf.y*1.1))*.38;
+  float streak=grains(vec2(leaf.x*3.3+.6*broadPatch,leaf.y*.42)).b*.62+grains(vec2(leaf.x*9.1,leaf.y*1.1)).a*.38;
   c=mix(c,black,.84*kind.w*smoothstep(.47,.72,streak+.16*(broadPatch-.5)+.05*P.y)*(1.-level));
   }
   c*=.24+.85*lum+1.25*lum*lum;
@@ -268,20 +278,21 @@ void main(){
     float relief=0.,lum=.5,shine=0.,hollow=0.;
     vec3 coat;
     if(type<.5){
-      coat=dryStone(n,relief,lum,hollow);
-      float green=noise(P.xz*1.7+P.y)*.6+noise(P.xz*7.+3.*P.y)*.4;
+      float damp;
+      coat=dryStone(n,relief,lum,hollow,damp);
+      float green=grains(P.xz*1.7+P.y).r*.6+grains(P.xz*7.+3.*P.y).g*.4;
       // Moss on what faces the sky, then leaf litter farther back.
       // On the gentle banks it comes in cushions, with soil in between.
       float up=smoothstep(.38,.84,n.y+.9*(green-.55)+.35*(lum-.45))*smoothstep(-.01,.09,P.y);
       if(up>0.){
-      float cushion=smoothstep(.36,.60,.6*noise(P.xz*1.15+5.)+.4*noise(P.xz*3.7));
+      float cushion=smoothstep(.36,.60,.6*grains(P.xz*1.15+5.).b+.4*grains(P.xz*3.7).a);
       vec3 soil=mix(vec3(.030,.021,.012),vec3(.118,.082,.044),lum*lum*2.6);
       coat=mix(coat,soil,up*smoothstep(.70,.93,n.y)*.86);
       coat=mix(coat,mix(vec3(.020,.036,.007),vec3(.110,.165,.022),green*lum*2.),up*(1.-kind.y)*mix(.92,.92*cushion,smoothstep(.62,.9,n.y)));
-      float mat1=noise(P.xz*13.)*.6+noise(P.xz*31.)*.4;
+      float mat1=grains(P.xz*13.).r*.6+grains(P.zx*31.).g*.4;
       coat=mix(coat,mix(vec3(.028,.019,.011),vec3(.155,.095,.045),mat1*mat1*1.5),kind.y*smoothstep(.2,.7,n.y+.3*lum));
       }
-      float drip=P.y+.10*(green-.5)+.05*lum+kind.w*.34*(noise(leaf*vec2(.62,.25)+41.)-.5);
+      float drip=P.y+.10*(green-.5)+.05*lum+kind.w*.34*(damp-.5);
       // Algae and seepage keep the rock dark above the waterline.
       coat*=mix(vec3(.26,.31,.24),vec3(1.),smoothstep(.05,.42,drip));
       shine=1.-smoothstep(.02,.24,drip);
@@ -289,8 +300,8 @@ void main(){
       ao*=1.-.55*hollow;
     }else if(type>9.5){
       // Weathered sawn boards.
-      float grain=noise(vec2(leaf.x*26.,leaf.y*1.7)+kind.y*19.);
-      float fine=noise(vec2(leaf.x*88.,leaf.y*4.1)+kind.y*7.);
+      float grain=grains(vec2(leaf.x*26.,leaf.y*1.7)+kind.y*19.).r;
+      float fine=grains(vec2(leaf.x*88.,leaf.y*4.1)+kind.y*7.).g;
       coat=mix(vec3(.105,.074,.047),vec3(.36,.285,.20),.25+.42*grain+.3*fine*kind.y)*(.72+.5*kind.y);
       coat*=mix(vec3(.38,.43,.36),vec3(1.),smoothstep(-.02,.26,P.y));
       relief=.16*(fine-.5);
@@ -298,8 +309,8 @@ void main(){
     }else{
       if(type>1.5)n=normalize(N*leaf.x+v*sqrt(max(.04,1.-leaf.x*leaf.x)));
       float turn=type>1.5?leaf.x*.23:leaf.x;
-      float grain=noise(vec2(turn*17.,leaf.y*2.7)+kind.y*31.);
-      float ridge=noise(vec2(turn*41.,leaf.y*7.)+kind.y*13.+grain);
+      float grain=grains(vec2(turn*17.,leaf.y*2.7)+kind.y*31.).r;
+      float ridge=grains(vec2(turn*41.,leaf.y*7.)+kind.y*13.+grain).g;
       // Grey bark, pale chaka and rust brown roots.
       coat=mix(vec3(.088,.064,.042),vec3(.33,.285,.215),kind.y);
       coat=mix(coat,vec3(.20,.092,.047),.62*smoothstep(.42,.5,kind.y)*(1.-smoothstep(.55,.64,kind.y)));
@@ -308,14 +319,14 @@ void main(){
         // Fissures along the trunk and fine grain between them, as far as a
         // pixel can hold them. Lichen grows in small spots.
         vec2 bark=vec2(leaf.x*29.+.7*grain,leaf.y*3.4)+kind.y*17.;
-        float fine=noise(bark*vec2(3.7,6.1)), hold=1.-smoothstep(.25,.9,length(fwidth(bark))*3.);
-        float crack=smoothstep(.70,.96,1.-abs(2.*noise(bark)-1.));
+        float fine=grains(bark*vec2(3.7,6.1)).b, hold=1.-smoothstep(.25,.9,length(fwidth(bark))*3.);
+        float crack=smoothstep(.70,.96,1.-abs(2.*grains(bark).a-1.));
         coat*=(1.-.58*crack)*mix(1.,.62+.76*fine,hold);
-        float lichen=.52*noise(vec2(leaf.x*5.,leaf.y*1.6)+kind.y*47.)+.48*mix(.5,noise(bark*vec2(1.3,2.9)+5.),hold);
+        float lichen=.52*grains(vec2(leaf.x*5.,leaf.y*1.6)+kind.y*47.).r+.48*mix(.5,grains(bark*vec2(1.3,2.9)+5.).g,hold);
         coat=mix(coat,vec3(.235,.262,.198)*(.55+.8*fine),.58*smoothstep(.58,.70,lichen)*(1.-.7*crack));
         ridge=mix(ridge,.6*fine+.4*ridge-.3*crack,hold);
       }
-      float damp=noise(P.xz*4.+P.y*1.3);
+      float damp=grains(P.xz*4.+P.y*1.3).b;
       coat=mix(coat,vec3(.062,.094,.018)*(.4+ridge),smoothstep(.45,.95,n.y*.55+damp*.85)*(1.-smoothstep(1.,3.4,P.y))*step(type,1.5));
       coat*=mix(vec3(.34,.37,.30),vec3(1.),smoothstep(-.02,.22,P.y));
       shine=1.-smoothstep(.0,.12,P.y);
@@ -334,7 +345,7 @@ void main(){
     paint=coat*light;
     float edge=pow(1.-max(0.,dot(n,v)),4.);
     vec3 half1=normalize(v+sunAt);
-    float spark=shine>0.?smoothstep(.62,.86,noise(P.xz*41.+P.y*29.)):0.;
+    float spark=shine>0.?smoothstep(.62,.86,grains(P.xz*41.+P.y*29.).r):0.;
     paint+=shine*(key*direct*cover*.16*spark*pow(max(0.,dot(n,half1)),46.)+dome*(.03+.09*edge)*ao)
       +(key*.30)*vec3(.6,.95,.75)*ripple*shine*.09;
   }else{
@@ -542,7 +553,7 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
 
   // The rock. Texture coordinates run along the profile, so the pores keep
   // their size on overhangs and ledges.
-  const first = position.length / 3
+  const first = position.length / 3, before = indices.length
   for (let i = 0; i <= segments; i++) {
     const a = (i % segments) * tau / segments, s = columns[i % segments]
     let run = 0
@@ -553,6 +564,7 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
     })
   }
 
+  const rock = indices.splice(before)
   // Blocks that have come off the lip, half sunk into the slope or the water.
   function boulder(c: T.Vector3, size: number, seed: number) {
     const rings = low ? 5 : 7, sides = low ? 7 : 11, base = position.length / 3
@@ -945,6 +957,9 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
     butterfly(point((i + rand()) * tau / 7, rim + between(-1.4, 1.2), between(.8, 2.3)), point(rand() * tau, 1, 0), [.2, .5, .9, .5, .2, .5, .9][i], rand(), 1)
   if (id === 2) butterfly(V(logAt.x + .588, .1955, logAt.z + .019), V(-.52, .20, -.83).normalize(), .2, .31, 0)
 
+  // Draw the stone last. It takes the most work per pixel, and by then the
+  // leaves in front of it are in the depth buffer.
+  for (const i of rock) indices.push(i)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(position, 3))
   geo.setIndex(indices)
@@ -982,9 +997,14 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
   skyline.wrapS = T.RepeatWrapping
   skyline.minFilter = skyline.magFilter = T.LinearFilter
   skyline.needsUpdate = true
+  const dice = randGen(4177)
+  const lattice = new T.DataTexture(Uint8Array.from({ length: 128 * 128 * 4 }, () => 256 * dice()), 128, 128)
+  lattice.wrapS = lattice.wrapT = T.RepeatWrapping
+  lattice.minFilter = lattice.magFilter = T.LinearFilter
+  lattice.needsUpdate = true
   const mat = new T.ShaderMaterial({
-    // The outline is listed here so that it is released with the bank.
-    uniforms: { ...sea.u, shoreRadius: { value: rim }, stone: stoneMap, bankLine: { value: skyline } },
+    // Both textures are listed here so that they are released with the bank.
+    uniforms: { ...sea.u, shoreRadius: { value: rim }, stone: stoneMap, bankLine: { value: skyline }, lattice: { value: lattice } },
     vertexShader: vert,
     fragmentShader: frag,
     side: T.DoubleSide,

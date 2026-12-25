@@ -599,9 +599,8 @@ vec3 farAway(vec3 ray){
 // This view has no multisampling, and leaves and roots thinner than a pixel
 // would crawl as the swimmer moves. Average the finished image along each
 // edge on the bank. Alpha tells how much of a tap is open backdrop.
-vec3 bankEdges(vec3 ray,float along,bool above){
- vec4 m=texture2D(colorImage,at);
- bool open=above&&m.a<.5;
+vec3 bankEdges(vec3 ray,float along,bool above,bool open){
+ vec4 m=open?vec4(0.):texture2D(colorImage,at);
  vec3 spot=eye+ray*along;
  if(!open&&spot.y<1.3&&length(spot.xz)<shoreRadius-2.6)return m.rgb;
  const vec3 luma=vec3(.3,.59,.11);
@@ -625,7 +624,7 @@ vec3 bankEdges(vec3 ray,float along,bool above){
 #endif
 vec3 air(vec2 uv,vec3 ray,float range){
  #if !defined(SITE_OPEN_SKY)&&!defined(THRIFTY)
- return bankEdges(ray,range*length(eyeRay),true);
+ return bankEdges(ray,range*length(eyeRay),true,range>=farClip*.99);
  #endif
  return range<farClip*.99?texture2D(colorImage,uv).rgb:farAway(ray);
 }
@@ -746,7 +745,7 @@ void main(){
  }
  if(along<dist-.002) {
    #if !defined(SITE_OPEN_SKY)&&!defined(THRIFTY)
-   gl_FragColor=vec4(mix(bankEdges(ray,along,false),boundary,lip),1.);
+   gl_FragColor=vec4(mix(bankEdges(ray,along,false,false),boundary,lip),1.);
    #else
    gl_FragColor=vec4(mix(texture2D(colorImage,at).rgb,boundary,lip),1.);
    #endif
@@ -1609,12 +1608,13 @@ export class Horizon {
     // samples the reflection, so we can render it immediately afterwards.
     r.setRenderTarget(this.cols)
     this.glass?.prepare(c)
-    // Alpha marks the pixels of the jungle basins that only the backdrop fills.
-    if (u.forest.value) r.setClearColor(0, 0)
+    // In the jungle basins alpha marks what only the backdrop fills.
+    const jungle = forestSites.includes(world.dive.site.id)
+    if (jungle) r.setClearColor(0, 0)
     try {
       r.render(scene, c)
     } finally {
-      r.setClearColor(0, 1)
+      if (jungle) r.setClearColor(0, 1)
       this.glass?.restore()
     }
     if (u.mirrorOn.value) {

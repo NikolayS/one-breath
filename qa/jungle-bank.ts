@@ -107,11 +107,11 @@ for (const id of forestSites) for (const low of [true, false]) {
   }
   assert(narrow > patches * .85, `${name}: ${patches - narrow} of ${patches} patches span the clearing`)
 
-  // Leaving the site releases the outline together with the bank.
+  // Leaving the site releases the outline and the grain with the bank.
   let released = 0
-  outline.addEventListener('dispose', () => released++)
+  for (const map of [outline, bank.material.uniforms.lattice.value]) map.addEventListener('dispose', () => released++)
   releaseTree(world.scene)
-  assert.equal(released, 1, name + ' keeps the outline of its bank')
+  assert.equal(released, 2, name + ' keeps a texture of its bank')
 
   console.log(`${name} · ${g.index.count / 3} triangles · ${hanging} hanging root points · shaft ${Number.isFinite(nearest) ? nearest.toFixed(2) + ' m behind' : 'below the surface'}`)
 }

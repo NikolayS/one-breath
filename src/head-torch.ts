@@ -116,7 +116,9 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   const lens = group(lamp, 0, .0415, 0)
   lens.name = 'Torch aperture'
   const material = new T.ShaderMaterial({
-    uniforms: sea.u, transparent: true, blending: T.AdditiveBlending,
+    // Additive light that leaves alpha alone. It covers nothing behind it.
+    uniforms: sea.u, transparent: true, blending: T.CustomBlending, blendDst: T.OneFactor,
+    blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     depthWrite: false, side: T.BackSide,
     vertexShader: `
       varying vec3 P;
