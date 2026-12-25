@@ -7,7 +7,7 @@
 import * as T from 'three'
 import { common, limestone, V, randGen } from './ocean.ts'
 import { ease, lerp, curve, rough, round, sculpt, steps, reefRock, type Four, type Pt } from './reef-sculpt.ts'
-import { creviceLight, reefSun, shadowMap, surfaceUnder } from './crevice-light.ts'
+import { Cast, casters, creviceLight, heightMap, pack, place, reefSun, remember, shadowMap, slopes, spots, surfaceUnder, upTo } from './crevice-light.ts'
 
 const { sin, cos, PI, exp, abs, sign, max, min, hypot, pow, sqrt } = Math
 
@@ -54,7 +54,7 @@ function ledge(x: number, z: number) {
 
 export function lobsterDen(world, stone: T.IUniform, x: number, y: number, z: number, bearing: number) {
   const small = world.low, rng = randGen(3185), lod = (full: number, low: number) => small ? low : full
-  const { pos, part, rig, skin, ix, grid, limb, thorn, bead, boulder, prune } = sculpt(small)
+  const { grid, limb, thorn, bead, boulder, finish, count: made, body: shape, faces } = sculpt(small)
   // Shelter. A broken shelf, two leaning blocks and a slab across them.
   // Boulders are cut by random planes and then weathered.
   grid(Lobster.Rock, steps(lod(17, 9)), round(lod(42, 24)), true, (u, a) => {
@@ -64,14 +64,14 @@ export function lobsterDen(world, stone: T.IUniform, x: number, y: number, z: nu
     // Undercut lip, then a buried skirt that meets the sloping reef.
     return [X, ledge(X, Z)-1.05*fall**1.7-.024*f**9, Z]
   }, () => 1, () => [0, 0, 0, 0])
-  const under = surfaceUnder(pos, ix)
+  const shelf = made(), under = surfaceUnder(shape(), faces())
   const ground = (X: number, Z: number) => max(-.2, under(X, Z))
   boulder([-.285, .03, -.27], [.155, .165, .17], .5, .1, 11, lod(11, 6), lod(20, 11))
   boulder([.29, .03, -.35], [.19, .165, .15], -.4, -.08, 29, lod(11, 6), lod(20, 11))
   boulder([.02, .035, -.46], [.29, .15, .1], .1, 0, 5, lod(8, 5), lod(16, 9))
   boulder([-.02, .205, -.4], [.43, .125, .2], -.16, .16, 47, lod(13, 7), lod(26, 14))
   boulder([-.262, -.02, -.02], [.095, .075, .125], .3, .1, 71, lod(9, 5), lod(17, 9))
-  const animal = pos.length/3
+  const animal = made()
 
   // Carapace, closed in front by the plate between the antennae.
   grid(Lobster.Carapace, small ? [-.06, 0, .12, .25, .35, .42, .47, .53, .66, .82, .92, .95, 1]
@@ -223,36 +223,42 @@ export function lobsterDen(world, stone: T.IUniform, x: number, y: number, z: nu
       f => [1, Rig.Mouth, f, side])
   }
 
-  prune()
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  g.setIndex(ix)
-  g.computeVertexNormals()
+  const { geo: g, at, normal: n, index, part } = finish()
   // Sun direction in the frame of the den, then light at every vertex and a
   // finer map of the ledge between the feet.
-  const sun = reefSun.clone().applyAxisAngle(V(0, 1, 0), -bearing)
-  const light = creviceLight(pos, ix, i => part[3*i] !== Lobster.Flagellum && part[3*i] !== Lobster.Antennule,
-    { center: V(0, .05, -.06), radius: .36, sun, size: lod(192, 128), rays: lod(17, 12) })
-  const n = g.attributes.normal, glow = new Float32Array(2*n.count)
-  for (let i = 0; i < n.count; i++) {
-    const rock = i < animal
-    const [sky, direct] = light(pos[3*i], pos[3*i+1], pos[3*i+2], n.getX(i), n.getY(i), n.getZ(i), rock ? .008 : .0048)
-    glow[2*i] = sky
-    glow[2*i+1] = direct
-  }
-  const h = .006
-  const shade = shadowMap(lod(144, 88), lobsterGround, (X, Z) => {
-    const Y = ground(X, Z)
-    const N = V(ledge(X-h, Z)-ledge(X+h, Z), 2*h, ledge(X, Z-h)-ledge(X, Z+h)).normalize()
-    return light(X, Y, Z, N.x, N.y, N.z, .0032)
+  const { glow, map } = remember('den', [bearing, small].join(), at, index, () => {
+    const sun = reefSun.clone().applyAxisAngle(V(0, 1, 0), -bearing)
+    const light = creviceLight(at, casters(index, i => {
+      const kind = part[3*i]
+      return kind === Lobster.Flagellum || kind === Lobster.Antennule ? Cast.None : kind === Lobster.Spine ? Cast.Fine
+        : kind === Lobster.Tergite || kind === Lobster.Fan || kind === Lobster.Under ? Cast.Open : Cast.Closed
+    }), { center: V(0, .05, -.06), radius: .36, sun })
+    const count = made()
+    const rock = spots(animal, .008), body = spots(count-animal, .0048)
+    for (let i = 0, k = 0; i < count; i++, k += 3)
+      place(i < animal ? rock : body, i < animal ? i : i-animal, at[k], at[k+1], at[k+2], n[k], n[k+1], n[k+2])
+    // Skylight is soft, so it takes one point for every four texels. Its slope
+    // comes from the finer function that the drawn rock was cut from.
+    const size = lod(144, 88), half = size/2, [x0, z0, width, depth] = lobsterGround, floor = upTo(shelf, index)
+    const low = heightMap(at, floor, half, lobsterGround, -.2), high = heightMap(at, floor, size, lobsterGround, -.2)
+    const soft = spots(half*half, .0032), sharp = spots(size*size, .0032)
+    slopes(half, lobsterGround, ledge, (k, X, Z, ...normal) => place(soft, k, X, low[k], Z, ...normal))
+    for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k++)
+      place(sharp, k, x0+width*(i+.5)/size, high[k], z0+depth*(j+.5)/size, 0, 1, 0)
+    light.sky(lod(13, 10), lod(112, 80), rock, body, soft)
+    light.sun(lod(192, 128), rock, body, sharp)
+    const glow = new Float32Array(2*count)
+    for (let i = 0; i < count; i++) {
+      const list = i < animal ? rock : body, k = i < animal ? i : i-animal
+      glow[2*i] = list.sky[k]
+      glow[2*i+1] = list.sun[k]
+    }
+    return { glow, map: pack(size, [soft.sky, sharp.sun]) }
   })
-  g.setAttribute('part', new T.Float32BufferAttribute(part, 3))
-  g.setAttribute('rig', new T.Float32BufferAttribute(rig, 4))
-  g.setAttribute('skin', new T.Float32BufferAttribute(skin, 2))
   g.setAttribute('glow', new T.BufferAttribute(glow, 2))
 
   const den = new T.Mesh(g, new T.ShaderMaterial({
-    uniforms: { ...world.sea.u, stone: stone ?? { value: null }, shade: { value: shade }, sunward: { value: reefSun } },
+    uniforms: { ...world.sea.u, stone: stone ?? { value: null }, shade: { value: shadowMap(map) }, sunward: { value: reefSun } },
     side: T.DoubleSide, vertexShader: pose, fragmentShader: common+limestone+reefRock+paint
   }))
   den.name = 'California spiny lobster'

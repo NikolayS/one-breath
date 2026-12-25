@@ -1,8 +1,8 @@
 // Rendered contact and scale checks for the Cove and Casino Point.
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { crabRetreat, Part } from '../src/california-benthos.ts'
-import { Lobster } from '../src/spiny-lobster.ts'
+import { crabRetreat, Part, rockpool } from '../src/california-benthos.ts'
+import { Lobster, lobsterDen } from '../src/spiny-lobster.ts'
 import { kelp } from '../src/kelp.ts'
 import { randGen, V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
@@ -138,5 +138,37 @@ function denCheck(lobster:T.Mesh,low:boolean) {
   assert(outward>.97*shell,'carapace is wound inside out')
   assert(horn>eyes.max.z+.012 && eyes.max.x-eyes.min.x>.05,'horns shield both eyes')
   assert(feeler.max.z-.16>size,'feelers should outreach the body')
+}
+// Every dive builds its own geometry and texture, which its scene releases.
+// Only the solved light may be reused, and only for exactly the same rock.
+function ledges(low:boolean,lift=0) {
+  const scene=new T.Scene(), world={scene,low,dive:{site:sites[39],target:10},sea:{u:{}}}
+  lobsterDen(world,{value:null},0,0,0,-1.12)
+  rockpool(world,{value:null},(x,z)=>-10+.1*x+lift*(z+1.95))
+  return scene.children.map(o=>{
+    assert(o instanceof T.Mesh && o.material instanceof T.ShaderMaterial)
+    const map=o.material.uniforms.shade.value
+    assert(map instanceof T.DataTexture)
+    return {geometry:o.geometry,map,glow:Array.from(o.geometry.attributes.glow.array as Float32Array),texels:Array.from(map.image.data as Uint8Array)}
+  })
+}
+for(const low of [false,true]) {
+  const first=ledges(low), again=ledges(low)
+  first.forEach((a,i)=>{
+    const b=again[i]
+    assert(a.geometry!==b.geometry && a.map!==b.map,'scenes must not share GPU resources')
+    assert.deepEqual(a.glow,b.glow)
+    assert.deepEqual(a.texels,b.texels)
+    assert(a.glow.every(v=>Number.isFinite(v) && v>=0 && v<1.6))
+    // Shelter and open rock both exist in the solved light.
+    assert(a.texels.some((v,k)=>k%4===1 && v<20) && a.texels.some((v,k)=>k%4===1 && v>235))
+  })
+  // Other terrain under the skirt must not receive the remembered light,
+  // and returning to the first terrain must give the first answer.
+  const moved=ledges(low,1.5)[1], back=ledges(low)[1]
+  assert.notDeepEqual(moved.geometry.attributes.position.array,first[1].geometry.attributes.position.array)
+  assert.notDeepEqual(moved.glow,first[1].glow,'stale light on new terrain')
+  assert.deepEqual(back.glow,first[1].glow)
+  assert.deepEqual(back.texels,first[1].texels)
 }
 console.log('PASS · California reef ·',checks,'rim and toe samples · max air gap',Math.round(maxGap*1000),'mm · peak triangles',peakHigh,peakLow)

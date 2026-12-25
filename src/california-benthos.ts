@@ -2,7 +2,7 @@
 // for the entire community, including the contact surface under it.
 import * as T from 'three'
 import { common, limestone, randGen, V } from './ocean.ts'
-import { creviceLight, reefSun, shadowMap, surfaceUnder } from './crevice-light.ts'
+import { Cast, casters, creviceLight, heightMap, pack, place, reefSun, remember, shadowMap, slopes, spots, surfaceUnder, upTo } from './crevice-light.ts'
 import { curve, ease, lerp, reefRock, rough, round, sculpt, steps, type Four, type Pt } from './reef-sculpt.ts'
 
 const { cos, sin, PI, sqrt, abs, sign, max, min, exp, pow } = Math
@@ -21,7 +21,7 @@ export function rockpool(world, stone: T.IUniform, height: (x:number,z:number)=>
   const park = world.dive.site.id === 39, small = world.low
   const rng = randGen(53427)
   const lod = (full:number, low:number) => small ? low : full
-  const { pos, part, rig, skin, ix, grid, limb, thorn, bead, boulder, prune } = sculpt(small)
+  const { grid, limb, thorn, bead, boulder, finish, retag, count: made, body: shape, faces } = sculpt(small)
   // The Catalina shelf inclines toward the sand runnel.
   const bed = (x:number,z:number) => {
     const r = x*x+z*z, rib = 1-abs(rough(x*4.1-z*2.9+3, 5, z*5.1+x*1.7)), far = ease((sqrt(r)-.13)/.25)
@@ -41,12 +41,12 @@ export function rockpool(world, stone: T.IUniform, height: (x:number,z:number)=>
     const top = bed(x, z)-.026*f**9, foot = height(px+x*turnC+z*turnS, pz+z*turnC-x*turnS)-py-.05
     return [x, lerp(top, min(foot, top-.16), fall**1.35), z]
   }, () => 1, still)
-  const under = surfaceUnder(pos, ix)
+  const shelf = made(), under = surfaceUnder(shape(), faces())
   // Contacts use the drawn triangles, not the function they came from.
   const ground = (x:number, z:number) => { const y = under(x, z); return y > -9 ? y : bed(x, z)-.6 }
   boulder([-.17, .02, -.325], [.23, .16, .14], .22, .1, 23, lod(12, 7), lod(22, 12))
   boulder([-.07, .126, -.2], [.17, .05, .125], .34, .2, 61, lod(8, 5), lod(18, 10))
-  const rocks = pos.length/3
+  const rocks = made()
 
   // Pacific rock crab. A broad fan of a shell with nine forward teeth on each
   // side, short flat legs, and heavy black-tipped claws folded at the front.
@@ -114,7 +114,7 @@ export function rockpool(world, stone: T.IUniform, height: (x:number,z:number)=>
     limb(Part.Feelers, [[.0105*s, .0385, .0455], [.0135*s, .0435, .053], [.0175*s, .0465, .0625]], [.0013, .0009, .0002], 3, 1, f => [1, Rig.Feeler, f, s])
     limb(Part.Feelers, [[.0052*s, .0375, .046], [.0062*s, .0425, .053], [.0068*s, .0395, .0585]], [.0014, .0011, .0003], 3, 1, f => [1, Rig.Feeler, f, -s])
   }
-  const crabEnd = pos.length/3
+  const crabEnd = made()
 
   // Bat stars have a wide web between short rays. No two rays match: each has
   // its own length, bearing and bend, and the whole animal sags over the rock.
@@ -145,10 +145,12 @@ export function rockpool(world, stone: T.IUniform, height: (x:number,z:number)=>
   // short dense coat. Both settle into the rock with their lower spines
   // braced against it, and no spine passes through the stone.
   // https://seanet.stanford.edu/Echinoidea
+  const coats: Pt[] = [], quills = made()
   function urchin(kind: Part, x: number, z: number, r: number) {
-    const red = kind === Part.Red, y = ground(x, z)+.52*r, first = part.length
+    const red = kind === Part.Red, y = ground(x, z)+.52*r, first = made()
     bead(kind, [x, y, z], [r*.94, .66*r, r*.94], still(), lod(7, 4), lod(12, 8))
-    for (let i = first; i < part.length; i += 3) { part[i+1] = 0; part[i+2] = 2 }
+    retag(first, 0, 2)
+    coats.push([x, z, r*(red ? 2.1 : 1.5)])
     const n = red ? lod(430, 178) : lod(330, 118), lean = V(rng()-.5, 0, rng()-.5).multiplyScalar(.35)
     for (let j = 0; j < n; j++) {
       const a = j*2.39996+.16*rng(), h = 1-1.42*(j+.5)/n, d = sqrt(1-h*h), u = d*sin(a), v = d*cos(a)
@@ -173,39 +175,68 @@ export function rockpool(world, stone: T.IUniform, height: (x:number,z:number)=>
     urchin(Part.Purple, .028, -.222, .023)
   }
 
-  prune()
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  geo.setIndex(ix)
-  geo.computeVertexNormals()
-  const sun = reefSun.clone().applyAxisAngle(V(0, 1, 0), -bearing)
-  // The walking crab casts into its own channel, which travels with it.
-  const walker = (i: number) => i >= rocks && i < crabEnd
-  const scene = creviceLight(pos, ix, i => !walker(i), { center: V(0, .03, -.02), radius: .42, sun, size: lod(192, 128), rays: lod(15, 10) })
-  const alone = creviceLight(pos, ix, walker, { center: V(0, .03, 0), radius: .23, sun, size: lod(144, 96), rays: lod(13, 9) })
-  const n = geo.attributes.normal, glow = new Float32Array(2*n.count)
-  for (let i = 0; i < n.count; i++) {
-    const own = walker(i), at = [pos[3*i], pos[3*i+1], pos[3*i+2], n.getX(i), n.getY(i), n.getZ(i)] as const
-    const [sky, direct] = scene(...at, i < rocks ? .008 : .004)
-    const [a, b] = own ? alone(...at, .0045) : [1, 1]
-    glow[2*i] = own ? min(sky, a) : sky
-    glow[2*i+1] = direct*b
-  }
-  const h = .006
-  const shade = shadowMap(lod(176, 112), map, (X, Z) => {
-    const Y = ground(X, Z), N = V(bed(X-h, Z)-bed(X+h, Z), 2*h, bed(X, Z-h)-bed(X, Z+h)).normalize()
-    const [sky, direct] = scene(X, Y, Z, N.x, N.y, N.z, .003)
-    const [dim, block] = alone(X, Y, Z, 0, 1, 0, .003)
-    // Blue holds the height of the rock, for the feet of the crab.
-    return [sky, direct, .5+Y/(2*rise), .55*dim+.45*block]
+  const { geo, at, normal: n, index, rig } = finish()
+  const light = remember('pool', [park, small].join(), at, index, () => {
+    const sun = reefSun.clone().applyAxisAngle(V(0, 1, 0), -bearing)
+    // The walking crab casts into its own channel, which travels with it.
+    const walker = (i: number) => i >= rocks && i < crabEnd
+    // Quills are finer than the map of the sky. They block the sun one by one
+    // and dim the sky under their coat together.
+    const quill = (i: number) => i >= quills && rig[4*i+1] === Rig.Spine
+    const scene = creviceLight(at, casters(index, i => walker(i) ? Cast.None : quill(i) ? Cast.Fine : Cast.Closed), { center: V(0, .03, -.02), radius: .42, sun })
+    const alone = creviceLight(at, casters(index, i => walker(i) ? Cast.Closed : Cast.None), { center: V(0, .03, 0), radius: .23, sun })
+    const count = made(), sides = lod(5, 4)
+    const rock = spots(rocks, .008), own = spots(crabEnd-rocks, .0045), life = spots(count-rocks, .004)
+    // One answer serves a whole quill. Entry [vertex] says where to find it.
+    const entry = new Uint16Array(count)
+    let asked = 0
+    for (let i = 0, k = 0; i < count; i++, k += 3) {
+      if (i < rocks) place(rock, i, at[k], at[k+1], at[k+2], n[k], n[k+1], n[k+2])
+      else if (quill(i)) {
+        const tip = k+3*sides-3, dx = at[tip]-at[k], dy = at[tip+1]-at[k+1], dz = at[tip+2]-at[k+2], l = 1/sqrt(dx*dx+dy*dy+dz*dz)
+        place(life, asked, at[k]+.7*dx, at[k+1]+.7*dy, at[k+2]+.7*dz, dx*l, dy*l, dz*l)
+        entry.fill(asked++, i, i+sides)
+        i += sides-1; k = 3*i
+      }else {
+        place(life, asked, at[k], at[k+1], at[k+2], n[k], n[k+1], n[k+2])
+        if (walker(i)) place(own, i-rocks, at[k], at[k+1], at[k+2], n[k], n[k+1], n[k+2])
+        entry[i] = asked++
+      }
+    }
+    life.sky = life.sky.subarray(0, asked)
+    life.sun = life.sun.subarray(0, asked)
+    const coat = (X: number, Z: number) => coats.reduce((v, [x, z, r]) => v*(1-.52*exp(-((((X-x)**2+(Z-z)**2)/(r*r))**2))), 1)
+    const size = lod(176, 112), half = size/2, floor = upTo(shelf, index)
+    const low = heightMap(at, floor, half, map, -.6), high = heightMap(at, floor, size, map, -.6)
+    const soft = spots(half*half, .003), sharp = spots(size*size, .003), dim = spots(half*half, .003), block = spots(size*size, .003)
+    slopes(half, map, bed, (k, X, Z, ...normal) => {
+      place(soft, k, X, low[k], Z, ...normal)
+      place(dim, k, X, low[k], Z, 0, 1, 0)
+    })
+    for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k++)
+      place(sharp, k, map[0]+map[2]*(i+.5)/size, high[k], map[1]+map[3]*(j+.5)/size, 0, 1, 0)
+    block.at.set(sharp.at)
+    scene.sky(lod(12, 9), lod(112, 80), rock, life, soft)
+    scene.sun(lod(192, 128), rock, life, sharp)
+    alone.sky(lod(9, 7), lod(96, 64), own, dim)
+    alone.sun(lod(144, 96), own, block)
+    if (coats.length) for (let k = 0; k < soft.sky.length; k++) soft.sky[k] *= coat(soft.at[6*k], soft.at[6*k+2])
+    const glow = new Float32Array(2*count)
+    for (let i = 0; i < count; i++) {
+      const list = i < rocks ? rock : life, k = i < rocks ? i : entry[i]
+      glow[2*i] = walker(i) ? min(life.sky[k], own.sky[i-rocks]) : list.sky[k]*(i < rocks ? coat(at[3*i], at[3*i+2]) : 1)
+      glow[2*i+1] = walker(i) ? life.sun[k]*own.sun[i-rocks] : list.sun[k]
+    }
+    // Blue holds the height of the rock, for the feet of the crab. Alpha is
+    // the shadow of the crab alone, sky and sun together.
+    const texels = pack(size, [soft.sky, sharp.sun, high.map(y => .5+y/(2*rise)), dim.sky])
+    for (let k = 0; k < block.sun.length; k++) texels[4*k+3] = .55*texels[4*k+3]+.45*255*block.sun[k]
+    return { glow, map: texels }
   })
-  geo.setAttribute('part', new T.Float32BufferAttribute(part, 3))
-  geo.setAttribute('rig', new T.Float32BufferAttribute(rig, 4))
-  geo.setAttribute('skin', new T.Float32BufferAttribute(skin, 2))
-  geo.setAttribute('glow', new T.BufferAttribute(glow, 2))
+  geo.setAttribute('glow', new T.BufferAttribute(light.glow, 2))
   const patch = new T.Mesh(geo, new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { ...world.sea.u, stone: stone ?? { value: null }, shade: { value: shade }, sunward: { value: reefSun } },
+    uniforms: { ...world.sea.u, stone: stone ?? { value: null }, shade: { value: shadowMap(light.map) }, sunward: { value: reefSun } },
     vertexShader: motion,
     fragmentShader: common+limestone+reefRock+paint
   }))

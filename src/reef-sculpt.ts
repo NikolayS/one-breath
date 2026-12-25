@@ -19,27 +19,46 @@ const cell = (x: number, y: number, z: number) => { const h = sin(x*127.1+y*311.
 export function rough(x: number, y: number, z: number) {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = ease(x-i), g = ease(y-j), h = ease(z-k)
   const row = (b: number, c: number) => lerp(cell(i, b, c), cell(i+1, b, c), f)
+  // Height functions slice the field at a whole number. Skip the far half.
+  if (!g) return lerp(row(j, k), row(j, k+1), h)*2-1
   return lerp(lerp(row(j, k), row(j+1, k), g), lerp(row(j, k+1), row(j+1, k+1), g), h)*2-1
 }
 
 export function sculpt(small: boolean) {
   const lod = (full: number, low: number) => small ? low : full
-  const pos: number[] = [], part: number[] = [], rig: number[] = [], skin: number[] = [], ix: number[] = []
+  // Typed storage that doubles when it runs out, so a ledge of ten thousand
+  // points leaves no short-lived arrays behind.
+  let room = lod(12288, 4096), many = 0, faces = 0
+  const grown = (from: Float32Array | null, n: number) => { const to = new Float32Array(n*room); if (from) to.set(from); return to }
+  let pos = grown(null, 3), part = grown(null, 3), rig = grown(null, 4), skin = grown(null, 2), ix = new Uint16Array(6*room)
+  function point(x: number, y: number, z: number, kind: number, f: number, c: number, m: Four, s: number, l: number) {
+    if (many === room) {
+      room *= 2
+      pos = grown(pos, 3); part = grown(part, 3); rig = grown(rig, 4); skin = grown(skin, 2)
+    }
+    const i = 3*many, r = 4*many
+    pos[i] = x; pos[i+1] = y; pos[i+2] = z
+    part[i] = kind; part[i+1] = f; part[i+2] = c
+    rig[r] = m[0]; rig[r+1] = m[1]; rig[r+2] = m[2]; rig[r+3] = m[3]
+    skin[2*many] = s; skin[2*many+1] = l
+    return many++
+  }
+  function face(a: number, b: number, c: number) {
+    if (faces+3 > ix.length) { const more = new Uint16Array(2*ix.length); more.set(ix); ix = more }
+    ix[faces++] = a; ix[faces++] = b; ix[faces++] = c
+  }
 
   // rows run from the front backwards or from the root to the tip, columns
   // run around. Every closed surface comes out wound towards the water.
   function grid(kind: number, rows: number[], cols: number[], closed: boolean, at: (f: number, c: number) => Pt,
     tag: (f: number, c: number) => number = (_, c) => c, move: (f: number, c: number) => Four = () => [1, 0, 0, 0],
     cloth: (f: number, c: number, p: Pt) => [number, number] = (_f, _c, p) => [p[0], p[2]]) {
-    const first = pos.length/3, n = cols.length
-    rows.forEach((f, j) => cols.forEach((c, k) => {
-      const p = at(f, c), i = first+j*n+k, next = i+(k+1)%n-k
-      pos.push(...p)
-      part.push(kind, f, tag(f, c))
-      rig.push(...move(f, c))
-      skin.push(...cloth(f, c, p))
-      if (j && (closed || k < n-1)) ix.push(i-n, next-n, i, next-n, next, i)
-    }))
+    const first = many, n = cols.length
+    for (let j = 0, i = first; j < rows.length; j++) for (let k = 0; k < n; k++, i++) {
+      const f = rows[j], c = cols[k], p = at(f, c), m = move(f, c), s = cloth(f, c, p), next = i+(k+1)%n-k
+      point(p[0], p[1], p[2], kind, f, tag(f, c), m, s[0], s[1])
+      if (j && (closed || k < n-1)) { face(i-n, next-n, i); face(next-n, next, i) }
+    }
   }
 
   // Swept limb through a list of joints. The bending plane stays level, so
@@ -55,20 +74,18 @@ export function sculpt(small: boolean) {
       const r = radii[i], c = r*flat*cos(a), s = r*sin(a)
       return [p[i].x+u.x*c+v[i].x*s, p[i].y+u.y*c+v[i].y*s, p[i].z+u.z*c+v[i].z*s]
     }, (_, a) => sin(a), i => move(length[i]/length[last]), (i, a) => [a*radii[i], length[i]])
-    const base = part.length-3*(last+1)*cols
+    const base = 3*(many-(last+1)*cols)
     for (let i = 0; i <= last; i++) for (let k = 0; k < cols; k++) part[base+3*(i*cols+k)+1] = mark(length[i]/length[last])
   }
   // A four sided thorn with a shared point.
   function thorn(kind: number, root: Pt, lean: Pt, length: number, r: number, move: Four = [1, 0, 0, 0]) {
-    const n = 3+lod(1, 0), d = V(...lean).normalize(), u = V(d.y, -d.x, .01).normalize(), v = d.clone().cross(u)
-    const first = pos.length/3
+    const n = 3+lod(1, 0), l = 1/Math.hypot(lean[0], lean[1], lean[2]), dx = lean[0]*l, dy = lean[1]*l, dz = lean[2]*l
+    const g = 1/sqrt(dy*dy+dx*dx+1e-4), ux = dy*g, uy = -dx*g, uz = .01*g
+    const vx = dy*uz-dz*uy, vy = dz*ux-dx*uz, vz = dx*uy-dy*ux, first = many
     for (let k = 0; k <= n; k++) {
       const a = 2*PI*k/n, c = k === n ? 0 : r*cos(a), s = k === n ? 0 : r*sin(a), h = k === n ? length : -.25*r
-      pos.push(root[0]+u.x*c+v.x*s+d.x*h, root[1]+u.y*c+v.y*s+d.y*h, root[2]+u.z*c+v.z*s+d.z*h)
-      part.push(kind, k === n ? 1 : 0, cos(a))
-      rig.push(...move)
-      skin.push(root[0]+c, root[2]+s)
-      if (k < n) ix.push(first+k, first+(k+1)%n, first+n)
+      point(root[0]+ux*c+vx*s+dx*h, root[1]+uy*c+vy*s+dy*h, root[2]+uz*c+vz*s+dz*h, kind, k === n ? 1 : 0, cos(a), move, root[0]+c, root[2]+s)
+      if (k < n) face(first+k, first+(k+1)%n, first+n)
     }
   }
   function bead(kind: number, o: Pt, r: Pt, move: Four = [1, 0, 0, 0], rows = lod(6, 4), cols = lod(10, 7)) {
@@ -88,24 +105,50 @@ export function sculpt(small: boolean) {
     grid(0, steps(rows), round(cols), true, (f, a) => {
       const v = (f-.5)*PI, X = cos(a)*cos(v), Y = sin(v), Z = -sin(a)*cos(v)
       let sum = 0
-      for (const [i, j, k, d] of planes) sum += max(0, (X*i+Y*j+Z*k)/d)**15
+      for (const c of planes) {
+        const e = (X*c[0]+Y*c[1]+Z*c[2])/c[3]
+        if (e > .4) sum += e**15
+      }
       const chip = sum**(-1/15)*(1+.085*rough(X*2.6+seed, Y*2.6, Z*2.6)+.036*rough(X*7+seed, Y*7, Z*7))
       p.set(X*r[0]*chip, Y*r[1]*chip, Z*r[2]*chip).applyEuler(turn)
       return [o[0]+p.x, o[1]+p.y, o[2]+p.z]
     }, () => 0, () => [0, 0, 0, 0])
   }
   // Poles and closed tips leave triangles with two corners in one place.
-  function prune() {
+  // Drop them, then hand over arrays of the exact size with smooth normals.
+  function finish() {
     let n = 0
-    const same = (a: number, b: number) => a === b || Math.abs(pos[3*a]-pos[3*b])+Math.abs(pos[3*a+1]-pos[3*b+1])+Math.abs(pos[3*a+2]-pos[3*b+2]) < 1e-7
-    for (let i = 0; i < ix.length; i += 3) {
+    // Most triangles leave on the first coordinate.
+    const same = (a: number, b: number) => {
+      const x = Math.abs(pos[3*a]-pos[3*b])
+      return x < 1e-7 && (a === b || x+Math.abs(pos[3*a+1]-pos[3*b+1])+Math.abs(pos[3*a+2]-pos[3*b+2]) < 1e-7)
+    }
+    for (let i = 0; i < faces; i += 3) {
       const a = ix[i], b = ix[i+1], c = ix[i+2]
       if (same(a, b) || same(b, c) || same(a, c)) continue
       ix[n++] = a; ix[n++] = b; ix[n++] = c
     }
-    ix.length = n
+    const at = pos.slice(0, 3*many), index = ix.slice(0, n), normal = new Float32Array(3*many)
+    for (let i = 0; i < n; i += 3) {
+      const a = 3*index[i], b = 3*index[i+1], c = 3*index[i+2]
+      const ux = at[b]-at[a], uy = at[b+1]-at[a+1], uz = at[b+2]-at[a+2], vx = at[c]-at[a], vy = at[c+1]-at[a+1], vz = at[c+2]-at[a+2]
+      const x = uy*vz-uz*vy, y = uz*vx-ux*vz, z = ux*vy-uy*vx
+      normal[a] += x; normal[a+1] += y; normal[a+2] += z
+      normal[b] += x; normal[b+1] += y; normal[b+2] += z
+      normal[c] += x; normal[c+1] += y; normal[c+2] += z
+    }
+    for (let i = 0; i < normal.length; i += 3) {
+      const l = 1/(sqrt(normal[i]**2+normal[i+1]**2+normal[i+2]**2) || 1)
+      normal[i] *= l; normal[i+1] *= l; normal[i+2] *= l
+    }
+    const geo = new T.BufferGeometry(), own = { part: part.slice(0, 3*many), rig: rig.slice(0, 4*many) }
+    for (const [name, array, size] of [['position', at, 3], ['normal', normal, 3], ['part', own.part, 3], ['rig', own.rig, 4], ['skin', skin.slice(0, 2*many), 2]] as const)
+      geo.setAttribute(name, new T.BufferAttribute(array, size))
+    geo.setIndex(new T.BufferAttribute(index, 1))
+    return { geo, at, normal, index, ...own }
   }
-  return { pos, part, rig, skin, ix, grid, limb, thorn, bead, boulder, prune }
+  return { grid, limb, thorn, bead, boulder, finish, count: () => many, body: () => pos.subarray(0, 3*many), faces: () => ix.subarray(0, faces),
+    retag: (from: number, f: number, c: number) => { for (let i = 3*from; i < 3*many; i += 3) { part[i+1] = f; part[i+2] = c } } }
 }
 
 // Expects the shared water and limestone chunks. Projections follow the face
