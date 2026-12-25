@@ -1,231 +1,420 @@
-// Panulirus interruptus. Scale in metres, carapace facing local +Z.
+// Panulirus interruptus at the mouth of its shelter. Metres, facing +Z.
+// Spiny carapace with two horns over the eyes, no claws, thick spined
+// antennal bases, six shingled tail plates and a fan with soft ribbed ends.
+// The groove across each tail plate breaks at the midline, which is what
+// gives the species its name.
 // https://www.aquariumofpacific.org/reportcard/info/california_spiny_lobster
 import * as T from 'three'
 import { common, limestone, V, randGen } from './ocean.ts'
+import { ease, lerp, curve, rough, round, sculpt, steps, reefRock, type Four, type Pt } from './reef-sculpt.ts'
+import { creviceLight, reefSun, shadowMap, surfaceUnder } from './crevice-light.ts'
 
-const {sin,cos,PI}=Math
-type Pt=[number,number,number]
+const { sin, cos, PI, exp, abs, sign, max, min, hypot, pow, sqrt } = Math
 
-// One indexed mesh for the whole den, including the shadow inside it.
-// The two flagella flex independently, without animating a group per ring.
-export function lobsterDen(world, stone:T.IUniform, x:number,y:number,z:number,bearing:number) {
-  const small=world.low, rng=randGen(3185)
-  const pos:number[]=[], pattern:number[]=[], ix:number[]=[]
-  function rings(N:number,K:number,kind:number,point:(f:number,a:number)=>number[], motion=0) {
-    const first=pos.length/3
-    for(let j=0;j<=N;j++)for(let k=0;k<K;k++){
-      const f=j/N,a=k*2*PI/K,i=first+j*K+k,next=i+(k+1)%K-k
-      pos.push(...point(f,a))
-      pattern.push(kind,f,motion,cos(a))
-      if(j)ix.push(i-K,next-K,i,next-K,next,i)
+export const enum Lobster {
+  Rock, Carapace, Tergite, Leg, Eye, Spine, Flagellum, Antennule, Peduncle, Fan, Under
+}
+const enum Rig { Still, Antenna, Antennule, Leg, Mouth, Tail }
+
+// The part of the ledge that receives the detailed contact shadow.
+export const lobsterGround = [-.25, -.27, .5, .5]
+
+function profile(at: number, keys: number[], values: number[]) {
+  let i = 1
+  while (i < keys.length-1 && at > keys[i]) i++
+  return lerp(values[i-1], values[i], ease((at-keys[i-1])/(keys[i]-keys[i-1]))*.45+.55*max(0, min(1, (at-keys[i-1])/(keys[i]-keys[i-1]))))
+}
+
+// Carapace outline from the horns to the rear margin.
+const along = [0, .12, .3, .45, .6, .8, .93, 1]
+const wide = [.0205, .0262, .0318, .0338, .0376, .0386, .0358, .034]
+const crown = [.072, .0795, .0872, .0888, .0898, .0888, .0848, .083]
+const keel = [.038, .031, .026, .024, .023, .024, .028, .032]
+function carapace(u: number, a: number): Pt {
+  const s = sin(a), c = cos(a), w = profile(u, along, wide)
+  const top = profile(u, along, crown), low = profile(u, along, keel), mid = low+.43*(top-low)
+  // The neck groove runs forward and down each side to the antennae.
+  const neck = u-.475+.21*s*s, upper = ease((c+.35)/.5)
+  const groove = .0027*exp(-((neck/.026)**2))*upper-.0012*exp(-(((neck-.06)/.04)**2))*upper
+    +.0019*exp(-(((u-.935)/.013)**2))*upper
+  // Paired swellings over the stomach and gills, with a hollow between.
+  const flute = .0011*cos(3*a)*exp(-(((u-.7)/.2)**2))*max(0, c)+.0012*cos(5*a)*exp(-(((u-.26)/.13)**2))*max(0, c)
+  const inset = 1-(groove-flute)/w
+  const x = w*sign(s)*pow(abs(s), .88)*(c < 0 ? 1-.42*c*c : 1)*inset
+  const y = mid+(c > 0 ? (top-mid)*pow(c, .94)*inset : -(mid-low)*pow(-c, .72))
+  return [x, y, .113-.123*u]
+}
+
+function ledge(x: number, z: number) {
+  const r = x*x+z*z
+  // Long broken ribs cross the shelf. They stay low under the animal.
+  const rib = 1-abs(rough(x*4.6+z*2.7+9, 2, z*5.4-x*2.1)), far = ease((sqrt(r)-.09)/.22)
+  return .004-.17*r+(.008+.034*far)*(rib*rib-.55)+.0085*rough(x*9+3, 1, z*9)+.0058*rough(x*19, 4, z*19+2)+.0026*rough(x*41, 7, z*41)
+}
+
+export function lobsterDen(world, stone: T.IUniform, x: number, y: number, z: number, bearing: number) {
+  const small = world.low, rng = randGen(3185), lod = (full: number, low: number) => small ? low : full
+  const { pos, part, rig, skin, ix, grid, limb, thorn, bead, boulder, prune } = sculpt(small)
+  // Shelter. A broken shelf, two leaning blocks and a slab across them.
+  // Boulders are cut by random planes and then weathered.
+  grid(Lobster.Rock, steps(lod(17, 9)), round(lod(42, 24)), true, (u, a) => {
+    const f = min(1, u/.72), fall = max(0, (u-.72)/.28)
+    const edge = .47*(1+.13*sin(2*a+.7)+.09*sin(3*a+2.2)+.06*sin(7*a+1)+.035*sin(12*a))
+    const r = edge*(f**.86+.3*fall**1.4), X = 1.04*r*cos(a), Z = 1.1*r*sin(a)
+    // Undercut lip, then a buried skirt that meets the sloping reef.
+    return [X, ledge(X, Z)-1.05*fall**1.7-.024*f**9, Z]
+  }, () => 1, () => [0, 0, 0, 0])
+  const under = surfaceUnder(pos, ix)
+  const ground = (X: number, Z: number) => max(-.2, under(X, Z))
+  boulder([-.285, .03, -.27], [.155, .165, .17], .5, .1, 11, lod(11, 6), lod(20, 11))
+  boulder([.29, .03, -.35], [.19, .165, .15], -.4, -.08, 29, lod(11, 6), lod(20, 11))
+  boulder([.02, .035, -.46], [.29, .15, .1], .1, 0, 5, lod(8, 5), lod(16, 9))
+  boulder([-.02, .205, -.4], [.43, .125, .2], -.16, .16, 47, lod(13, 7), lod(26, 14))
+  boulder([-.262, -.02, -.02], [.095, .075, .125], .3, .1, 71, lod(9, 5), lod(17, 9))
+  const animal = pos.length/3
+
+  // Carapace, closed in front by the plate between the antennae.
+  grid(Lobster.Carapace, small ? [-.06, 0, .12, .25, .35, .42, .47, .53, .66, .82, .92, .95, 1]
+    : [-.06, -.02, 0, .05, .11, .17, .22, .27, .31, .35, .39, .43, .46, .49, .52, .57, .65, .73, .81, .88, .915, .935, .955, 1],
+    round(lod(34, 18)), true, (u, a) => {
+      const p = carapace(max(0, u), a)
+      if (u < 0) { const s = 1+u/.06*.96; return [p[0]*s, .056+(p[1]-.056)*s, .113-.05*u] }
+      return p
+    }, (_, a) => cos(a), undefined, (u, a) => [(a > PI ? a-2*PI : a)*.034, .123*u])
+
+  // Forward leaning spines in rows that spread behind the horns. Each has
+  // its own size. The longest line the neck and the edges of the back.
+  const row = (a: number, from: number, to: number, n: number, size: number) => {
+    for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
+      const jitter = rng(), u = lerp(from, to, (i+.24*jitter)/max(1, n-1)), at = side*(a+.09*(rng()-.5))
+      if (small && (i%2 || size < .7)) continue
+      const p = carapace(u, at), q = carapace(u, at+.05), h = carapace(u+.012, at)
+      const n1 = V(q[0]-p[0], q[1]-p[1], q[2]-p[2]).cross(V(h[0]-p[0], h[1]-p[1], h[2]-p[2])).normalize()
+      const tall = size*(.0042+.0022*rng())*(1-.35*u)
+      thorn(Lobster.Spine, p, [n1.x, n1.y+.12, n1.z+1.05], tall*1.25, tall*.36)
     }
   }
-  function oval(kind:number,center:Pt,radius:Pt,angle=0){
-    const [X,Y,Z]=center,[w,h,l]=radius,rock=kind===0
-    rings(rock?(small?7:13):small?4:6,rock?(small?12:21):small?7:10,kind,(u,a)=>{
-      const v=(u-.5)*PI,m=rock?1+(.096*sin(4*a+1.6*v+Y*25)+.034*sin(v*9+a*5)+.026*sin(11*a-12*v))*cos(v):1
-      const dx=m*w*cos(a)*cos(v), dz=m*l*sin(a)*cos(v)
-      return [X+dx*cos(angle)+dz*sin(angle),Y+h*sin(v)*m,Z+dz*cos(angle)-dx*sin(angle)]
+  row(.2, .13, .4, 4, 1.05)
+  row(.24, .55, .87, 5, .85)
+  row(.52, .09, .3, 4, 1.15)
+  row(.62, .5, .88, 6, .95)
+  row(.95, .13, .87, 9, .92)
+  row(1.27, .1, .9, 9, .8)
+  row(1.58, .2, .88, 8, .66)
+  row(.4, .5, .85, 6, .55)
+
+  // The tail swings slightly to one side as it follows the body out.
+  const swing = (p: Pt): Pt => p[2] < 0 ? [p[0]+.95*p[2]*p[2], p[1], p[2]] : p
+  const tail = (z: number): Four => [1, Rig.Tail, max(0, -z)/.2, 0]
+  // Tail rings. Each overlaps the next and ends in a hooked side plate.
+  for (let i = 0; i < 6; i++) {
+    const g = i/5, w = lerp(.0338, .0242, g**1.25), h = lerp(.0475, .029, g**1.1), z0 = -.0035-.0222*i
+    const base = lerp(.0358, .0235, g**.9), length = i === 5 ? .0285 : .0275
+    const wing = small ? [.72, .86, 1] : [.72, .775, .83, .9, 1], ridge = lod(10, 5)
+    const plate = [...wing.map(f => -f).reverse(), ...steps(ridge).slice(1, -1).map(f => 1.44*f-.72), ...wing]
+    grid(Lobster.Tergite, small ? [0, .22, .86, 1] : [0, .16, .34, .42, .5, .84, .95, 1], plate, false, (f, b) => {
+      const s = abs(b), arch = min(1, s/.72), q = max(0, (s-.72)/.28), a = arch*1.67
+      const cut = ease((s-.1)/.07)*(1-ease((s-.68)/.1))
+      const r = (.9+.1*ease(f/.24)-.042*cut*exp(-(((f-.42)/.055)**2))+.022*exp(-(((f-.86)/.1)**2))-.02*f**14)
+      const X = w*r*sin(a)*(1+.09*sin(2.4*q)), Y = base+h*r*cos(a)-(.0215-.0085*g)*q
+      return swing([sign(b)*X, Y-.0035*f*(.4+g), z0-length*lerp(f, .93, q**1.15)-.0085*q*q])
+    }, (_, b) => b, f => tail(z0-length*f), (f, b) => [b*.052, i*.03+f*length])
+  }
+  // Pale soft belly between the plates, with the swimmerets folded on it.
+  grid(Lobster.Under, steps(lod(6, 3)), round(lod(8, 5)), true, (f, a) => {
+    const w = lerp(.03, .018, f), z = .004-.142*f
+    return swing([w*sin(a), lerp(.037, .025, f)+lerp(.013, .0085, f)*cos(a), z])
+  }, () => 0, f => tail(.004-.142*f))
+  if (!small) for (let i = 1; i < 5; i++) for (const side of [-1, 1]) {
+    const z = -.012-.0222*i, Y = lerp(.026, .018, i/5)
+    grid(Lobster.Under, [0, .5, 1], [-1, 1], false, (f, c) =>
+      swing([side*(.013+.008*f), Y-.009*f, z-.013*f+c*.0045*(1-.7*f*f)]), () => 1, () => tail(z))
+  }
+
+  // Tail fan. Hard spiny roots, then flexible ribs that settle on the rock.
+  const fan = (side: number, yaw: number, length: number, width: number, root: Pt, lift: number) => {
+    grid(Lobster.Fan, steps(lod(7, 4)), steps(lod(6, 4)).map(f => 2*f-1), false, (f, c) => {
+      const open = width*(.4+.6*ease(f/.6))*sqrt(1-.62*max(0, (f-.62)/.38)**2.4)
+      const reach = length*f*(1-.11*c*c*f), l = c*open
+      const p = swing([root[0]+l*cos(yaw)*1+reach*sin(yaw)*side, 0, root[2]-reach*cos(yaw)+l*sin(yaw)*side])
+      const floor = ground(p[0], p[2])+.0025+lift, rise = root[1]+lift-.1*l*l/width
+      p[1] = max(floor, lerp(rise, floor+.0025*sin(c*4.2+yaw)*f, ease(f*1.12)))
+      return p
+    }, (_, c) => c, f => tail(root[2]-length*f), (f, c) => [c*width, f*length])
+  }
+  const stem = swing([0, 0, -.139])[0]
+  for (const side of [-1, 1]) {
+    fan(side, .86, .054, .0165, [stem*.6+side*.013, .026, -.136], 0)
+    fan(side, .4, .058, .0155, [stem*.6+side*.0075, .0285, -.139], .0016)
+    limb(Lobster.Tergite, [[stem*.6+side*.008, .03, -.128], [stem*.6+side*.015, .028, -.138], [stem*.6+side*.021, .024, -.147]],
+      [.006, .0066, .003], lod(7, 5), 1.1, () => tail(-.138), f => .3+.5*f)
+  }
+  fan(1, 0, .057, .0145, [stem*.55, .034, -.135], .0034)
+
+  for (const side of [-1, 1]) {
+    // Five walking legs, none with a claw. Merus up to the knee, a short
+    // wrist, then a long shin down to a hooked toe that bites the stone.
+    const feet = side > 0 ? [[.064, .158], [.106, .131], [.129, .064], [.118, -.014], [.086, -.07]]
+      : [[.077, .147], [.099, .136], [.131, .049], [.122, -.004], [.079, -.06]]
+    feet.forEach(([fx, fz], i) => {
+      const X = side*fx, from: Pt = [side*.0225, .0305, .086-.0172*i], knee = [.058, .0645, .067, .064, .055][i]+.003*side*cos(i*2)
+      const toe = ground(X, fz)
+      const thick = [1.17, 1.06, 1, .94, .84][i]
+      const at = (f: number, h: number): Pt => [lerp(from[0], X, f), h, lerp(from[2], fz, f)]
+      const points = small
+        ? [from, at(.17, .038), at(.52, knee), at(.61, knee-.002), at(.69, knee-.012), at(.915, toe+.0165), at(.975, toe+.007), at(1, toe-.0012)]
+        : [from, at(.12, .0335), at(.17, .0385), at(.32, lerp(.0385, knee, .56)), at(.505, knee-.0022), at(.54, knee+.0005), at(.575, knee+.0005),
+          at(.635, knee-.0052), at(.66, knee-.0085), at(.7, knee-.0145), at(.9, toe+.0195), at(.925, toe+.0145), at(.945, toe+.0115), at(.985, toe+.0045), at(1, toe-.0012)]
+      const radii = (small ? [.0066, .0052, .0052, .0047, .0039, .0028, .002, .0001]
+        : [.0066, .0058, .0041, .0052, .0056, .0035, .005, .0043, .003, .0039, .0029, .0019, .0024, .0015, .0001]).map(r => r*thick)
+      limb(Lobster.Leg, points, radii, lod(7, 5), .82, f => {
+        const free = ease((f-.02)/.98)
+        return [1-free, Rig.Leg, free, side*(i+1)]
+      })
+      if (!small) {
+        const [kx, ky, kz] = at(.51, knee+.004)
+        thorn(Lobster.Spine, [kx, ky-.001, kz], [side*.8, .5, .2], .0062, .0017, [.6, Rig.Leg, .4, side*(i+1)])
+      }
     })
-  }
-  function rod(kind:number,from:Pt,to:Pt,r:number,end:number,motion=0,bow=0){
-    const p=V(...from),d=V(...to).sub(p)
-    const u=V(0,1,0).cross(d).normalize(),v=u.clone().cross(d).normalize()
-    rings(motion?(small?12:29):1,small?5:9,kind,(f,a)=>{
-      const s=r+(end-r)*f, c=s*cos(a),b=s*sin(a)
-      return [p.x+d.x*f+u.x*c+v.x*b,p.y+d.y*f+v.y*b+bow*f*(1-f),p.z+d.z*f+u.z*c+v.z*b]
-    },motion)
-  }
-  // Low shelf with a lip behind the fan. All the appendages sit in
-  // the foreground so the shape is readable from a passing swim.
-  oval(0,[0,-.114,0],[.53,.123,.59])
-  oval(0,[-.236,.052,-.336],[.15,.21,.166],.24)
-  oval(0,[.255,.084,-.349],[.193,.189,.124],-.32)
-  oval(0,[.01,.057,-.365],[.29,.14,.103])
-  oval(0,[.013,.243,-.374],[.489,.106,.158],-.093)
-  // The plates are shingled crosswise instead of a row of beads.
-  for(let i=-2;i<=2;i++)oval(9,[i*.014,.022,-.173+Math.abs(i)*.007],[.014,.008,.038],-.25*i)
-  for(let i=0;i<6;i++){
-    const width=.038-.0023*i,z=-.006-.024*i
-    rings(small?4:7,small?10:18,2,(f,a)=>{
-      const bulge=1-.099*f+.098*sin(PI*f)
-      const pleura=Math.max(0,-cos(a)*sin(a)**2)*sin(PI*f)**.5
-      return [width*(bulge+.43*pleura)*sin(a),.05-i*.003-.003*f+.82*width*cos(a)*bulge-.035*pleura,z-.0245*f+.005*sin(a)**2-.007*pleura]
-    })
-  }
-  // Domed carapace, flared side plates and a sheltered ventral groove.
-  rings(small?10:19,small?13:24,1,(f,a)=>{
-    const r=.039+.004*sin(PI*f)-.016*f**5
-    return [r*sin(a),.051+r*cos(a)-.004*f,.128*f-.009]
-  })
-  oval(1,[0,.052,.107],[.03,.027,.019])
-  for(const side of [-1,1]){
-    // Gold lines run lengthwise along dark legs. Knees point out and
-    // each slender foot bends back toward the animal as it settles.
-    for(let i=0;i<5;i++){
-      const from:Pt=[.027*side,.036,.085-i*.021]
-      const angle=.063-.0265*i+.003*side
-      const knee:Pt=[side*(.065+.011*sin(i)),.046-.003*i,from[2]+angle*.6]
-      const ankle:Pt=[side*(.104+.011*sin(i)),.014,from[2]+angle*1.21]
-      const foot:Pt=[ankle[0]-side*.012,.002,from[2]+angle*1.35-.023]
-      rod(3,from,knee,.0072,.0058)
-      oval(3,knee,[.005,.005,.005])
-      rod(3,knee,ankle,.0059,.0036)
-      rod(3,ankle,foot,.0038,.0008)
+
+    // Horns curve forward over the eyes, flattened from side to side.
+    limb(Lobster.Spine, small ? [[.0125*side, .073, .098], [.0165*side, .0845, .118], [.0195*side, .096, .1345]]
+      : curve([[.0118*side, .073, .094], [.0145*side, .0805, .111], [.0172*side, .0862, .1255], [.0186*side, .0945, .1385]], 5),
+      small ? [.0068, .0046, .0002] : [.0068, .006, .0048, .0034, .0019, .0002], lod(7, 4), .66)
+    // Eyes stand out sideways on short stalks, dark right around.
+    limb(Lobster.Under, [[.011*side, .067, .1005], [.0205*side, .0705, .1085]], [.0042, .0038], lod(6, 4))
+    bead(Lobster.Eye, [side*.0238, .0716, .1105], [.0047, .005, .0058])
+    for (const [h, l, s] of [[.0615, .114, .0062], [.052, .1165, .0048]])
+      thorn(Lobster.Spine, [side*.0085, h, l], [side*.25, .25, 1], s, .0017)
+
+    // Antennal base in three stout, thorny segments.
+    const joints: Pt[] = [[.0145*side, .05, .099], [.0255*side, .0525, .1255], [.0355*side, .0595, .1475], [.0425*side, .0685, .1675]]
+    const steer = (p: number): Four => [1, Rig.Antenna, p, side]
+    const sizes = [.0138, .0122, .0098]
+    for (let i = 0; i < 3; i++) {
+      const a = V(...joints[i]), d = V(...joints[i+1]).sub(a), r = sizes[i], turn = i === 2 ? steer(.008) : steer(0)
+      const ends = small ? [0, .55, 1] : [-.02, .1, .5, .86, 1]
+      const fat = small ? [.94, 1.05, .82] : [.8, .98, 1.05, 1, .74]
+      limb(Lobster.Peduncle, ends.map(f => a.clone().addScaledVector(d, f).toArray() as Pt), fat.map(f => f*r), lod(11, 7), .95, () => turn)
+      for (let k = 0; k < lod(7, 3); k++) {
+        const f = .3+.6*((k*.618)%1), up = -.35+k*(lod(.42, .8)), o = a.clone().addScaledVector(d, f)
+        const out = V(cos(up)*side*(k%3 === 2 ? -1 : 1), sin(up)+.25, 0).normalize()
+        const at = o.addScaledVector(out, r*.94)
+        thorn(Lobster.Spine, at.toArray() as Pt, [out.x+.5*side, out.y, 1.15], (.0036+.0032*rng())*(1.1-.12*i), .0017, turn)
+      }
     }
-    for(let k=0;k<3;k++)for(let i=0;i<6;i++){
-      if(small && i%2)continue
-      const a=.27+k*.478+.07*rng(), z=.009+i*.014
-      const p:Pt=[side*.041*sin(a),.049+.041*cos(a),z]
-      rod(5,p,[p[0]+.002*side,p[1]+.003+.002*rng(),p[2]+.006],.0031,.00016)
+    // The flagellum is longer than the body, stiff and evenly tapered.
+    const whip = curve(side > 0
+      ? [[.0415, .067, .165], [.078, .092, .215], [.156, .13, .318], [.285, .166, .478]]
+      : [[-.0415, .067, .165], [-.07, .1, .22], [-.118, .165, .33], [-.158, .266, .497]], lod(24, 12))
+    limb(Lobster.Flagellum, whip, whip.map((_, i) => .0002+.0049*(1-i/(whip.length-1))**.82), lod(6, 4), 1, f => steer(f*.42))
+
+    // Antennules: a jointed stalk, then two fine branches that flick.
+    limb(Lobster.Antennule, [[.0062*side, .058, .112], [.0075*side, .0625, .135], [.0098*side, .0675, .158]], [.0024, .002, .0017], lod(5, 3), 1,
+      f => [1, Rig.Antennule, .25*f, side])
+    for (const twig of [0, 1]) {
+      const reach = curve([[.0098*side, .0675, .157], [side*(.0125+.006*twig), .076+.004*twig, .185], [side*(.018+.021*twig), .078+.017*twig, .236]], lod(7, 4))
+      limb(Lobster.Antennule, reach, reach.map((_, i) => .0014*(1-.88*i/(reach.length-1))*(twig ? 1 : .78)), lod(4, 3), 1,
+        f => [1, Rig.Antennule, .25+.75*f, side*(1+twig)])
     }
-    rod(1,[.019*side,.078,.077],[.025*side,.091,.124],.0104,.0005)
-    oval(7,[side*.025,.069,.105],[.0095,.0084,.012])
-    oval(4,[side*.027,.074,.11],[.0045,.0047,.0059])
-    // Large spotted antennal bases, short spines, then a tapered whip.
-    rod(8,[.013*side,.052,.106],[.033*side,.057,.147],.014,.0112)
-    rod(8,[.033*side,.057,.147],[.052*side,.068,.177],.0114,.0069)
-    for(let k=0;k<4;k++){
-      const stem:Pt=[side*(.029+.0049*k),.064+.003*k,.132+.011*k]
-      rod(5,stem,[stem[0]+side*.006,stem[1]+.005,stem[2]+.007],.0027,.00017)
-    }
-    rod(6,[.052*side,.068,.177],[side*(side>0?.18:.275),.126+.046*side,.51],.0052,.00048,side,.084)
-    rod(7,[.008*side,.054,.11],[.009*side,.057,.165],.0028,.0012)
-    for(const twig of [0,1])rod(7,[.009*side,.057,.165],[side*(.027+.024*twig),.036+.037*twig,.255],.0014,.00017,side*2,.03)
-    for(let i=0;i<3;i++)rod(1,[side*(.006+.004*i),.045,.101],[side*.004,.023,.136+.006*i],.0033,.0008)
+    // Mouthparts work under the head like a folded pair of short legs.
+    limb(Lobster.Leg, curve([[.013*side, .03, .088], [.0165*side, .029, .107], [.0145*side, .0235, .123], [.0068*side, .0215, .1175], [.0045*side, .028, .109]], lod(8, 4)),
+      small ? [.0045, .0043, .0036, .0028, .001] : [.0046, .0047, .0045, .0043, .0039, .0034, .003, .0023, .0008], lod(6, 4), 1,
+      f => [1, Rig.Mouth, f, side])
   }
 
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  g.setAttribute('part',new T.Float32BufferAttribute(pattern,4))
+  prune()
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   g.setIndex(ix)
   g.computeVertexNormals()
-  const den=new T.Mesh(g,new T.ShaderMaterial({
-    uniforms:{...world.sea.u,stone:stone ?? { value: null }},side:T.DoubleSide,
-    vertexShader:`
-      uniform float t;
-      attribute vec4 part;
-      varying vec3 P,N,q,kind; varying float flute;
-      void main(){
-        q=position;kind=part.xyz;flute=part.w;
-        vec3 p=position;
-        if(part.x>.5){
-          float head=smoothstep(-.06,.115,q.z);
-          p.y+=head*.0017*sin(t*2.65+q.z*13.);
-          p.x+=head*.0018*sin(t*1.7);
-        }
-        if(abs(part.z)>.1){
-          float s=sign(part.z), f=part.y, b=step(1.5,abs(part.z));
-          float phase=t*(1.34+.29*s+2.8*b)-.51*f+s*2.3;
-          p.x+=s*f*(.049-.035*b)*(sin(phase)+.36*sin(phase*2.13));
-          p.y+=f*f*(.021-.014*b)*cos(.86*phase+s);
-          p.z-=.016*f*f*sin(phase);
-        }
-        P=(modelMatrix*vec4(p,1.)).xyz;
-        N=mat3(modelMatrix)*normal;
-        gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
-      }`,
-    fragmentShader:common+limestone+`
-      varying vec3 P,N,q,kind; varying float flute;
-      void main(){
-        vec3 eye=normalize(cameraPosition-P),n=normalize(N);
-        if(dot(eye,n)<0.) n=-n;
-        vec2 uv=vec2(q.x+q.y*.39,q.z+q.y*.83);
-        float fleck=noise(uv*375.);
-        float broad=noise(uv*31.+.32*fleck);
-        vec3 l=normalize(vec3(.38,.74,.55));
-        float gloss=pow(max(0.,dot(n,normalize(l+eye))),37.);
-        vec3 c;
-        if(kind.x<.5){
-          vec3 rock=stoneAlbedo(q*3.81,n);
-          float d=noise(uv*94.+.73*broad);
-          c=mix(vec3(.133,.116,.13),vec3(.383,.393,.322),broad);
-          c=mix(c,vec3(.34,.201,.204),smoothstep(.56,.73,d*.49+broad*.51));
-          c=c*(.45+.38*fleck+.29*d)*(.61+2.53*rock.g);
-          c*=mix(vec3(.98,.96,.87),vec3(.41,.68,.49),smoothstep(.24,.84,rock.g+.36*d));
-          c*=.78+.22*n.y;
-          c*=.39+.61*smoothstep(.085,.17,length(q.xz*vec2(1.61,.91))+.56*q.y);
-          vec2 groupUV=uv*48.+.34*vec2(broad,d);
-          vec2 id=floor(groupUV);
-          vec2 cell=fract(groupUV)-.5+.55*(vec2(hash(id+21.),hash(id+14.))-.5);
-          float colony=smoothstep(.49,.72,d*.43+.57*broad);
-          float dotSize=.245*colony*hash(id);
-          c=mix(c,vec3(.94,.382,.046)*(.64+.55*fleck),.85*(1.-smoothstep(dotSize*.62,dotSize+.015,length(cell))));
-          // A thin contact shadow follows each bent leg, including
-          // the last joint where it disappears into the ledge.
-          vec2 ground=vec2(abs(q.x),q.z);
-          if(ground.x<.16 && abs(ground.y-.041)<.178 && q.y<.042){
-            float shade=0.;
-            for(int i=0;i<5;i++){
-              float k=float(i), a=.063-.0265*k+.003*sign(q.x);
-              float root=.085-k*.021;
-              vec2 ankle=vec2(.104+.011*sin(k),root+a*1.21);
-              vec2 tip=ankle+vec2(-.012,.14*a-.023);
-              vec2 delta=tip-ankle;
-              float u=clamp(dot(ground-ankle,delta)/dot(delta,delta),0.,1.);
-              float foot=length(ground-ankle-delta*u);
-              float leg=length(ground-mix(vec2(.034,root),ankle,clamp((ground.x-.034)/(ankle.x-.034),0.,1.)));
-              shade=max(shade,max(.57*(1.-smoothstep(.002,.013,foot)),.365*(1.-smoothstep(.0,.021,leg))));
-            }
-            c*=1.-shade;
-          }
-          gloss*=.08;
-        }else{
-          vec2 altUV=vec2(q.y-.43*q.x,q.z-.7*q.y);
-          float weight=smoothstep(.24,.83,abs(n.x));
-          float grain=mix(noise(uv*1120.+.2*fleck),noise(altUV*1175.),weight);
-          fleck=mix(fleck,noise(altUV*370.),weight);
-          float algal=smoothstep(.36,.69,broad*.44+fleck*.33+grain*.23);
-          vec3 ochre=vec3(.944,.577,.136),wine=vec3(.49,.108,.067);
-          c=mix(wine,vec3(.375,.317,.165),algal);
-          if(kind.x<1.5){
-            float forehead=smoothstep(.069,.093,q.z);
-            c=mix(c,vec3(.76,.16,.064),forehead*.81);
-            float raised=noise(altUV*163.+.24*fleck);
-            c=mix(c,vec3(.19,.062,.034),smoothstep(.57,.73,raised)*.9);
-            c+=.18*smoothstep(.71,.78,raised);
-            c+=.21*smoothstep(.66,.93,grain);
-          }else if(kind.x<2.5){
-            float f=kind.y;
-            c=mix(wine,vec3(.261,.08,.045),algal*.49);
-            c+=.105*smoothstep(.7,.97,grain);
-            c=mix(c,vec3(.094,.034,.044),1.-smoothstep(.037,.22,f));
-            c=mix(c,ochre,smoothstep(.78,.94,f));
-            float sides=1.-smoothstep(.028,.044,q.y);
-            c=mix(c,vec3(.102,.056,.074),sides*(1.-smoothstep(.87,.97,f)));
-            c=mix(c,ochre,sides*(1.-smoothstep(.085,.173,abs(f-.39)))*smoothstep(.018,.033,q.y));
-          }else if(kind.x<3.5){
-            float stripe=abs(flute);
-            c=mix(vec3(.084,.047,.028),ochre,smoothstep(.55,.79,stripe));
-            c+=vec3(.29,.175,.037)*(1.-smoothstep(.02,.14,kind.y));
-          }else if(kind.x<4.5){c=vec3(.031,.027,.033);gloss*=2.1;}
-          else if(kind.x<5.5)c=mix(vec3(.34,.077,.024),vec3(.225,.065,.034),kind.y);
-          else if(kind.x<6.5){
-            c=mix(vec3(.752,.339,.173),ochre,.3*kind.y);
-            c*=.81+.19*smoothstep(.0,.25,fract(kind.y*71.));
-          }else if(kind.x<7.5)c=ochre;
-          else if(kind.x<8.5){
-            float speck=noise(altUV*183.+.11*fleck);
-            c=mix(vec3(.81,.395,.271),vec3(.115,.038,.018),smoothstep(.61,.74,speck));
-          }
-          else c=vec3(.241,.046,.024)+vec3(.42,.22,.047)*smoothstep(.159,.207,-q.z);
-          if(abs(kind.x-4.)>.5){
-            c*=.563+.315*fleck+.48*grain;
-            gloss*=.49*grain+.047;
-          }
+  // Sun direction in the frame of the den, then light at every vertex and a
+  // finer map of the ledge between the feet.
+  const sun = reefSun.clone().applyAxisAngle(V(0, 1, 0), -bearing)
+  const light = creviceLight(pos, ix, i => part[3*i] !== Lobster.Flagellum && part[3*i] !== Lobster.Antennule,
+    { center: V(0, .05, -.06), radius: .36, sun, size: lod(192, 128), rays: lod(17, 12) })
+  const n = g.attributes.normal, glow = new Float32Array(2*n.count)
+  for (let i = 0; i < n.count; i++) {
+    const rock = i < animal
+    const [sky, direct] = light(pos[3*i], pos[3*i+1], pos[3*i+2], n.getX(i), n.getY(i), n.getZ(i), rock ? .008 : .0048)
+    glow[2*i] = sky
+    glow[2*i+1] = direct
+  }
+  const h = .006
+  const shade = shadowMap(lod(144, 88), lobsterGround, (X, Z) => {
+    const Y = ground(X, Z)
+    const N = V(ledge(X-h, Z)-ledge(X+h, Z), 2*h, ledge(X, Z-h)-ledge(X, Z+h)).normalize()
+    return light(X, Y, Z, N.x, N.y, N.z, .0032)
+  })
+  g.setAttribute('part', new T.Float32BufferAttribute(part, 3))
+  g.setAttribute('rig', new T.Float32BufferAttribute(rig, 4))
+  g.setAttribute('skin', new T.Float32BufferAttribute(skin, 2))
+  g.setAttribute('glow', new T.BufferAttribute(glow, 2))
 
-        }
-        float occlusion=.72+.28*smoothstep(-.232,.099,q.z+q.y*.47);
-        float light=.64+.55*max(0.,dot(n,l))+.32*caustic(P);
-        float fill=1.-smoothstep(.48,2.7,length(cameraPosition-P));
-        vec3 water=mix(vec3(.53,.829,.89),vec3(.93,.98,1.),max(fill,lamp(P)));
-        c=(c*light*water+.31*gloss)*occlusion*(1.-dusk*.74);
-        gl_FragColor=vec4(fogMix(c,P),1.);
-      }`
+  const den = new T.Mesh(g, new T.ShaderMaterial({
+    uniforms: { ...world.sea.u, stone: stone ?? { value: null }, shade: { value: shade }, sunward: { value: reefSun } },
+    side: T.DoubleSide, vertexShader: pose, fragmentShader: common+limestone+reefRock+paint
   }))
-  den.name='California spiny lobster'
-  den.position.set(x,y,z)
-  den.rotation.y=bearing
-  den.userData.sceneryMargin=.12
+  den.name = 'California spiny lobster'
+  den.position.set(x, y, z)
+  den.rotation.y = bearing
+  den.userData.sceneryMargin = .12
   world.scene.add(den)
 }
+
+const pose = `
+  uniform float t;
+  attribute vec3 part;
+  attribute vec4 rig;
+  attribute vec2 skin, glow;
+  varying vec3 P,N,q,kind,side; varying vec2 cloth,lit;
+  // A short, soft event once per period. Zero for the rest of the time.
+  float bout(float clock,float share){
+    float f=fract(clock)/share;
+    return f<1. ? pow(sin(3.14159*f),2.) : 0.;
+  }
+  void main(){
+    q=position; side=normal; kind=part; cloth=skin; lit=glow;
+    vec3 p=position;
+    float s=sign(rig.w), a=rig.z;
+    // The trunk shifts its weight over planted feet.
+    float lean=sin(t*.43)+.42*sin(t*.97+1.3);
+    p+=rig.x*vec3(.0021*sin(t*.31+.6)+.012*p.z*lean*.35, .0011*sin(t*1.25)+.0009*lean, .0026*lean);
+    if(rig.y>4.5){
+      p.y+=a*a*(.0028*sin(t*.83)+.0012*sin(t*1.25+.8));
+      p.x+=a*a*.0045*sin(t*.37+2.);
+    }else if(rig.y>3.5){
+      p.x+=a*.0024*sin(t*5.1+s*1.4)*(.35+.65*bout(t*.13,.6));
+      p.y+=a*.0016*cos(t*5.1+s*1.4);
+    }else if(rig.y>2.5){
+      // Now and then one leg tests the rock and settles in the same hold.
+      // The first pair does it most often, out in front of the mouth.
+      float leg=abs(rig.w), first=step(leg,1.5);
+      float probe=bout(t*mix(.041,.093,first)+leg*.29+s*.17,mix(.045,.21,first));
+      float tap=probe*(.7+.3*first*sin(t*7.));
+      p+=a*tap*vec3(-.004*s,.0105+.006*first,.009*(leg<3.5?1.:-1.));
+    }else if(rig.y>1.5){
+      // Antennules sample the water with quick downward flicks.
+      float flick=bout(t*(1.1+.13*s)+.2*rig.w,.24)*(.4+.6*step(.45,fract(t*.17+.3*s)));
+      p.y-=a*a*(.013*flick-.003*sin(t*1.7+rig.w));
+      p.x+=a*a*s*(.0045*sin(t*1.3+rig.w)+.004*flick);
+    }else if(rig.y>.5){
+      // Both feelers sweep from the base. The tips trail and stay soft.
+      float clock=t*(.47+.06*s)+s*1.7-2.1*a;
+      float yaw=.13*sin(clock)+.055*sin(clock*2.63+.8)+.035*sin(t*2.2-6.*a+s);
+      float rise=.075*sin(clock*1.37+1.1*s)+.035*sin(clock*3.1);
+      p+=a*yaw*vec3(.88,0.,-.42*s);
+      p.y+=a*rise+a*a*.13*sin(clock*1.9+s);
+    }
+    P=(modelMatrix*vec4(p,1.)).xyz;
+    N=mat3(modelMatrix)*normal;
+    gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+  }`
+
+const paint = `
+  uniform sampler2D shade;
+  varying vec3 N,q,kind,side; varying vec2 cloth,lit;
+  void main(){
+    vec3 look=cameraPosition-P;
+    float range=length(look);
+    vec3 eye=look/range,n=normalize(N);
+    if(!gl_FrontFacing)n=-n;
+    if(dot(n,eye)<-.2)n=-n;
+    float k=kind.x,f=kind.y,c=kind.z;
+    vec2 seen=lit;
+    vec3 col; float gloss=.05,power=28.,through=0.;
+    if(k<.5){
+      col=reefRock(q,normalize(side),lit.x,n);
+      vec2 at=(q.xz-vec2(-.25,-.27))/vec2(.5,.5);
+      vec2 rim=smoothstep(vec2(0.),vec2(.09),at)*smoothstep(vec2(0.),vec2(.09),1.-at);
+      seen=mix(seen,texture2D(shade,at).rg,rim.x*rim.y*c*step(-.1,q.y));
+      gloss=.02;
+    }else if(k>3.5 && k<4.5){
+      col=vec3(.022,.015,.015)+vec3(.13,.075,.04)*pow(1.-max(0.,dot(n,eye)),2.4);
+      gloss=.95;power=90.;
+    }else{
+      float detail=1.-smoothstep(.0004,.0021,length(fwidth(cloth)));
+      float fine=noise(cloth*1500.),mid=noise(cloth*430.+7.),broad=noise(cloth*95.+.8*mid);
+      vec3 brick=vec3(.565,.124,.052),maroon=vec3(.215,.042,.034),olive=vec3(.36,.225,.1),amber=vec3(.93,.47,.16);
+      col=mix(maroon,brick,.25+.75*smoothstep(.2,.75,broad));
+      float bump=.00022*mid+.00012*fine;
+      if(k<1.5){
+        // Small blunt tubercles lean forward out of a felt of short hairs.
+        vec2 p=cloth*vec2(205.,190.);
+        p.x+=.5*mod(floor(p.y),2.);
+        vec2 id=floor(p),d=fract(p)-.5-.46*(vec2(hash(id),hash(id+9.))-.5);
+        float knob=length(d*vec2(1.,.82)),size=.2+.17*hash(id+4.);
+        float raised=1.-smoothstep(size*.35,size+.1,knob);
+        col=mix(col,olive,.42*smoothstep(.45,.8,broad)*smoothstep(.1,.85,abs(c)));
+        col=mix(col,brick*1.25,.5*(1.-smoothstep(.0,.2,f)));
+        col=mix(col,maroon*1.1,.5*smoothstep(.42,.62,noise(cloth*38.+2.))*smoothstep(-.3,.3,c));
+        col*=1.-.5*detail*smoothstep(size+.24,size+.02,knob)*(1.-raised);
+        col=mix(col,mix(brick*1.35,amber,.55*hash(id+2.)),raised*(.3+.4*detail));
+        float neck=abs(f-.475+.21*(1.-c*c));
+        col*=1.-.55*(1.-smoothstep(.0,.03,neck))*smoothstep(-.4,.0,c);
+        col*=1.-.4*(1.-smoothstep(.0,.014,abs(f-.935)));
+        col=mix(col,amber*.8,smoothstep(.965,.99,f)*.6);
+        // Two pale streaks low on the flank, and a buff underside.
+        col=mix(col,vec3(.74,.45,.25),smoothstep(-.12,-.62,c)*.75);
+        bump+=.0011*raised*detail;
+        gloss=.13;power=22.;
+      }else if(k<2.5){
+        float b=abs(c),arch=1.-smoothstep(.66,.76,b);
+        col=mix(maroon*.95,brick*.74,.12+.68*broad);
+        col=mix(col,olive*.8,.35*smoothstep(.35,.0,b)*mid);
+        float cut=smoothstep(.1,.17,b)*(1.-smoothstep(.64,.74,b));
+        col=mix(col,maroon*.62,.5*(1.-smoothstep(.0,.16,b))*(1.-smoothstep(.7,.85,f)));
+        // A paler, blurred patch sits on each shoulder of the ring.
+        col=mix(col,vec3(.72,.33,.14),.5*(1.-smoothstep(.02,.13,length(vec2(b-.47,.35*(f-.66)))))*(.5+.5*mid));
+        col*=1.-.62*cut*(1.-smoothstep(.0,.055,abs(f-.42)));
+        col*=.55+.45*smoothstep(.0,.25,f);
+        // Fine pale dots, a warm rear margin and amber side points.
+        vec2 p=cloth*320.,id=floor(p);
+        col=mix(col,vec3(.8,.5,.26),.55*detail*step(.8,hash(id))*(1.-smoothstep(.12,.24,length(fract(p)-.5))));
+        col=mix(col,vec3(.66,.27,.085),smoothstep(.86,.93,f)*arch*.8);
+        col=mix(col,amber*.86,(1.-arch)*smoothstep(.74,.98,b)*.75);
+        col=mix(col,amber,(1.-smoothstep(.02,.05,abs(b-.735)))*smoothstep(.3,.42,f)*(1.-smoothstep(.6,.74,f))*.7);
+        gloss=.24;power=34.;
+      }else if(k<3.5){
+        // Warm lines run the length of each darker segment.
+        float line=smoothstep(.56,.8,abs(c))*step(0.,c)+.5*smoothstep(.75,.95,-c);
+        col=mix(col*.95,vec3(.77,.36,.115),line*.72);
+        // Pale skin shows at the knee and wrist.
+        col=mix(col,vec3(.79,.47,.23),.6*((1.-smoothstep(.0,.016,abs(f-.515)))+(1.-smoothstep(.0,.014,abs(f-.655)))+(1.-smoothstep(.0,.013,abs(f-.905)))));
+        col=mix(col,vec3(.2,.09,.04),smoothstep(.93,.99,f)*.8);
+        gloss=.17;power=30.;
+      }else if(k<5.5){
+        col=mix(maroon*1.2,vec3(.83,.36,.1),smoothstep(.12,.62,f+.15*mid));
+        col=mix(col,vec3(.17,.05,.03),smoothstep(.8,1.,f)*.7);
+        gloss=.2;
+      }else if(k<6.5){
+        float ring=fract(cloth.y*260.);
+        col=mix(vec3(.4,.115,.045),vec3(.56,.23,.1),f)*(.8+.35*mid);
+        col*=1.-.38*detail*smoothstep(.55,.95,ring);
+        bump=.0004*detail*ring;
+        gloss=.12;
+      }else if(k<7.5){
+        col=mix(vec3(.5,.17,.06),vec3(.76,.42,.18),f)*(.75+.25*step(.4,fract(cloth.y*110.)));
+      }else if(k<8.5){
+        float speck=smoothstep(.56,.72,noise(cloth*260.+3.*broad));
+        col=mix(brick*1.12,vec3(.68,.29,.12),.35+.4*broad);
+        col=mix(col,maroon*.9,speck*.62);
+        col=mix(col,vec3(.75,.43,.22),smoothstep(.9,1.,f)*.6);
+        bump+=.0005*speck;
+        gloss=.18;power=26.;
+      }else if(k<9.5){
+        float soft=smoothstep(.36,.47,f),rib=.5+.5*cos(c*46.);
+        col=mix(brick*.9,vec3(.34,.085,.035),broad);
+        vec3 web=mix(vec3(.3,.07,.03),vec3(.72,.27,.085),.35+.65*rib);
+        web*=1.-.42*smoothstep(.12,.0,abs(f-.72));
+        col=mix(col,web,soft);
+        col=mix(col,vec3(.83,.55,.27),smoothstep(.93,.985,f)*.8);
+        bump=mix(bump,.0004*rib,soft);
+        through=.55*soft;
+        gloss=.12;
+      }else col=mix(vec3(.56,.33,.17),vec3(.35,.12,.06),.6*broad+.3*c);
+      col*=.76+.3*fine*detail+.15*mid;
+      n=relief(n,bump*detail);
+    }
+    gl_FragColor=vec4(reefLight(col,n,eye,range,seen,gloss,power,through),1.);
+  }`

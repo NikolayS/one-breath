@@ -2,330 +2,388 @@
 // for the entire community, including the contact surface under it.
 import * as T from 'three'
 import { common, limestone, randGen, V } from './ocean.ts'
+import { creviceLight, reefSun, shadowMap, surfaceUnder } from './crevice-light.ts'
+import { curve, ease, lerp, reefRock, rough, round, sculpt, steps, type Four, type Pt } from './reef-sculpt.ts'
 
-type Point = [number, number, number]
-const { cos, sin, PI, sqrt, abs } = Math
-const tau = PI * 2
+const { cos, sin, PI, sqrt, abs, sign, max, min, exp, pow } = Math
 
 export const enum Part {
   Rock, Shell, Under, Leg, Claw, Tip, Orbit, Eye, Feelers,
   OrangeStar, MottledStar, Sieve, Purple, Red
 }
+const enum Rig { Still, Body, Leg, Claw, Feeler, Spine }
+
+// The crab backs this far under the lip of the boulder and out again.
+export const crabRetreat = [-.03, -.08]
+const map = [-.36, -.3, .72, .56], rise = .09
 
 export function rockpool(world, stone: T.IUniform, height: (x:number,z:number)=>number) {
   const park = world.dive.site.id === 39, small = world.low
   const rng = randGen(53427)
-  const pos:number[]=[], pattern:number[]=[], index:number[]=[]
   const lod = (full:number, low:number) => small ? low : full
-  // Work on the actual relief everywhere, including the ray tips and the
-  // animal's eight toes. The Catalina shelf inclines toward the sand runnel.
-  const bed = (x:number,z:number) => (park ? -.09*x+.14*z : -.035*z)
-    +.004*sin(27*x+12*z)+.002*cos(36*z-11*x)-.085*x*x-.09*z*z
-
-  function rings(rows:number, cols:number, kind:Part, point:(f:number,a:number)=>Point, motion=0) {
-    const first=pos.length/3
-    for(let j=0;j<=rows;j++)for(let k=0;k<cols;k++){
-      const f=j/rows, a=k*tau/cols
-      const i=first+j*cols+k, next=i+(k+1)%cols-k
-      pos.push(...point(f,a))
-      pattern.push(kind,f,cos(a),motion)
-      // Omit the collapsed triangle in each fan at a closed pole.
-      if(j){
-        const fan=kind===Part.Shell || kind===Part.Rock || kind===Part.OrangeStar || kind===Part.MottledStar
-        if(j!==1 || !fan) index.push(i-cols,next-cols,i)
-        index.push(next-cols,next,i)
-      }
-    }
+  const { pos, part, rig, skin, ix, grid, limb, thorn, bead, boulder, prune } = sculpt(small)
+  // The Catalina shelf inclines toward the sand runnel.
+  const bed = (x:number,z:number) => {
+    const r = x*x+z*z, rib = 1-abs(rough(x*4.1-z*2.9+3, 5, z*5.1+x*1.7)), far = ease((sqrt(r)-.13)/.25)
+    return (park ? -.09*x+.14*z : -.035*z)-.1*r
+      +(.006+.03*far)*(rib*rib-.55)+.0062*rough(x*11+7, 2, z*11)+.0042*rough(x*23, 6, z*23)
   }
-  function oval(kind:Part, o:Point, r:Point, motion=0, steps=lod(8,5)) {
-    rings(Math.max(3,Math.round(.62*steps)),steps,kind,(f,a)=>{
-      const v=(f-.5)*PI
-      return [o[0]+r[0]*cos(a)*cos(v),o[1]+r[1]*sin(v),o[2]+r[2]*sin(a)*cos(v)]
-    },motion)
-  }
-  // Swept bone. Opposed fingers, segmented legs and the stalks have
-  // different ellipticity and curvature, with no per-bone draw calls.
-  function joint(kind:Part, from:Point, to:Point, r:number, tip:number,
-      arch=0, swell=0, flat=1, motion=0, rows=lod(4,2), cols=lod(7,5)) {
-    const p=V(...from), d=V(...to).sub(p)
-    const u=V(0,1,0).cross(d).normalize(), v=d.clone().cross(u).normalize()
-    rings(rows,cols,kind,(f,a)=>{
-      const bowl=sin(PI*f)
-      const rad=r+(tip-r)*f+swell*bowl
-      const left=rad*cos(a), high=rad*sin(a)*flat
-      return [p.x+d.x*f+u.x*left+v.x*high,p.y+d.y*f+v.y*high+arch*bowl,
-        p.z+d.z*f+u.z*left+v.z*high]
-    },motion)
-  }
+  const px = park ? 1.42 : 1.78, pz = park ? -1.95 : -.87, bearing = park ? -2.47 : -1.24
+  const py = height(px, pz)+(park ? .188 : .144), turnC = cos(bearing), turnS = sin(bearing)
+  const still = (): Four => [0, 0, 0, 0]
 
-  // Irregular, gently crowned slab. The last ring is buried in the
-  // seabed so the shelf still connects when the floor mesh is coarser.
-  rings(lod(13,8),lod(36,22),Part.Rock,(u,a)=>{
-    const skirt=Math.max(0,(u-.72)/.28), lip=Math.min(1,u/.72)
-    const r=.97*lip*(1+lip**2*(.12*sin(3*a)+.046*cos(9*a)+.038*sin(17*a))-.13*skirt)
-    const x=.652*r*cos(a), z=.51*r*sin(a)
-    return [x,bed(x,z)-.71*skirt**2-.029*r**8,z]
-  })
+  // Low broken outcrop. The outer rings turn down and run into the sand.
+  grid(Part.Rock, steps(lod(16, 9)), round(lod(44, 24)), true, (u, a) => {
+    const f = min(1, u/.72), fall = max(0, (u-.72)/.28)
+    const edge = .5*(1+.12*sin(3*a+.5)+.08*sin(2*a+1.9)+.05*sin(7*a)+.034*sin(13*a+2))
+    const r = edge*(f**.88+.34*fall**1.3), x = 1.24*r*cos(a), z = .98*r*sin(a)
+    // The seabed falls away on the seaward side, so meet it where it is.
+    const top = bed(x, z)-.026*f**9, foot = height(px+x*turnC+z*turnS, pz+z*turnC-x*turnS)-py-.05
+    return [x, lerp(top, min(foot, top-.16), fall**1.35), z]
+  }, () => 1, still)
+  const under = surfaceUnder(pos, ix)
+  // Contacts use the drawn triangles, not the function they came from.
+  const ground = (x:number, z:number) => { const y = under(x, z); return y > -9 ? y : bed(x, z)-.6 }
+  boulder([-.17, .02, -.325], [.23, .16, .14], .22, .1, 23, lod(12, 7), lod(22, 12))
+  boulder([-.07, .126, -.2], [.17, .05, .125], .34, .2, 61, lod(8, 5), lod(18, 10))
+  const rocks = pos.length/3
 
-  // Brown rock crab. Broad toothed shield, red flecks on the pale
-  // ventral plates, black dactyls and an unequal pair of heavy chelae.
+  // Pacific rock crab. A broad fan of a shell with nine forward teeth on each
+  // side, short flat legs, and heavy black-tipped claws folded at the front.
   // https://wildlife.ca.gov/Fishing/Ocean/Dungeness-Crab
-  const back=(f:number,a:number):Point=>{
-    const s=sin(a), c=cos(a)
-    const teeth=Math.max(0,cos(28*a))**4*Math.min(1,Math.max(0,.71+s*6))
-    const edge=1+.049*teeth*f**4
-    const x=.081*c*f*edge*(1+.13*s-.24*s*s)
-    const z=.056*s*f*edge-.004+.005*sin(4*a)**2*f
-    const ridge=.0024*(sin(92*x+.37)*sin(z*107)+.6*cos(230*x))*f
-    return [x,.049+.031*sqrt(Math.max(0,1-f*f))+ridge+.0025*s*f,z]
+  const crab = (): Four => [1, Rig.Body, 0, 0]
+  const swell = (x:number,z:number,u:number,v:number,r:number) => exp(-((x-u)**2+(z-v)**2)/(r*r))
+  const columns = lod(72, 36)
+  const back = (f:number, a:number): Pt => {
+    const s = sin(a), c = cos(a), k = Math.round(a*columns/(2*PI))
+    // Alternate columns step out along the front corners. The brow has a
+    // smaller set of points between the eyes.
+    const corner = s > .04 && abs(c) > .3 ? 1 : 0, brow = s > 0 && abs(c) < .22 ? 1 : 0
+    const tooth = (k%2 ? 1 : 0)*(corner*.062+brow*.03)*f**6
+    const outline = 1+tooth-.055*(s > 0 && abs(abs(c)-.31) < .04 ? 1 : 0)*f**6
+    const x = .0775*sign(c)*pow(abs(c), .93)*f*outline*(1-.36*ease(-s*1.05))
+    const z = (s > 0 ? .047*pow(s, .9) : -.053*pow(-s, .84))*f*outline
+    const dome = .029*pow(max(0, 1-f**2.3), .62)
+    const X = abs(x), lobes = .0036*swell(X, z, 0, .013, .015)+.0031*swell(X, z, .036, .012, .015)
+      +.0034*swell(X, z, .043, -.014, .019)+.0024*swell(X, z, 0, -.028, .012)-.0021*swell(X, z, .02, -.004, .008)
+    return [x, .0355+dome+lobes*(1-f**4)+.0024*tooth*20*f, z]
   }
-  rings(lod(10,6),lod(72,36),Part.Shell,back)
-  rings(3,lod(72,36),Part.Under,(f,a)=>{
-    const [x,y,z]=back(1,a), r=1-.14*f-.82*f**3
-    return [x*r,y-.029*sin(f*1.8),z*r+.002*sin(f*PI)]
-  })
-  for(const s of [-1,1]){
-    // Each leg has a broad merus, a hinged carpus and a narrow foot
-    // hooked into stone. Stagger the two sides of the stance.
-    for(let k=0;k<4;k++){
-      const sweep=.5-.381*k+.064*s, reach=1-.069*k
-      const x=.176*s*cos(sweep)*reach, z=-.015+.166*sin(sweep)
-      const base:Point=[.047*s,.034,.025-.018*k]
-      const knee:Point=[s*(.112-.006*k),.063-.006*k,z*.56]
-      const shin:Point=[x*.91,.043-.004*k,z*.82]
-      const heel:Point=[x*1.049,bed(x,z)+.016,z*.94]
-      // Tuck the toe into the ledge, allowing for the height error of
-      // the coarser triangulation on mobile.
-      const toe:Point=[x,bed(x,z)-lod(.00225,.0046),z]
-      joint(Part.Leg,base,knee,.008,.006,.001,.003,1.17)
-      joint(Part.Leg,knee,shin,.0065,.005,.002,.0015)
-      joint(Part.Leg,shin,heel,.0059,.0035,.001,.0005,1.23)
-      joint(Part.Leg,heel,toe,.0037,.00019,.001,0,1,0,lod(3,2))
-      oval(Part.Leg,knee,[.0069,.0068,.0074],0,lod(7,5))
-    }
-    const hand:Point=[.094*s,.044+.005*s,.098-.011*s]
-    const elbow:Point=[.118*s,.05,.061-.009*s]
-    const base:Point=[.057*s,.032,.021]
-    const wrist:Point=[.051*s,.044+.005*s,.111-.009*s]
-    joint(Part.Leg,base,elbow,.014,.009,.003,.005,1.1)
-    joint(Part.Claw,elbow,hand,.011,.014,.004,.005,1.12,s)
-    oval(Part.Claw,elbow,[.011,.012,.011],0,lod(8,5))
-    joint(Part.Claw,hand,wrist,.014,.011,-.004,.007+.002*s,1.33,s,7,lod(12,7))
-    oval(Part.Claw,hand,[.017,.021,.0155],s)
-    oval(Part.Claw,[wrist[0]+s*.004,wrist[1],wrist[2]],[.014,.021,.012],s,lod(9,6))
-    // Taper both jaws independently. The movable finger closes toward
-    // a fixed finger with a pale grinding surface inside the dark horn.
-    const low:Point=[wrist[0]+s*.008,wrist[1]-.012,wrist[2]]
-    const high:Point=[wrist[0]+s*.004,wrist[1]+.013,wrist[2]-.003]
-    joint(Part.Tip,low,[.014*s,low[1]+.007,.116-.01*s],.011,.00055,-.004,.0008,.9,s,6)
-    joint(Part.Tip,high,[.018*s,high[1]-.006,.119-.01*s],.0105,.00065,.004,.001,.93,2*s,6)
-    for(let k=0;k<3;k++){
-      const x=.047-.009*k
-      const jaw=low[1]+.004+.0005*k
-      joint(Part.Under,[x*s,jaw,low[2]+.002], [x*s,jaw+.004,low[2]+.002],.002,.0002,0,0,1,s,1,4)
-    }
-    const orbit:Point=[.031*s,.061,.047]
-    joint(Part.Orbit,[.029*s,.051,.037],orbit,.0077,.0052)
-    oval(Part.Eye,orbit,[.0042,.0048,.0053],0,lod(10,6))
-    oval(Part.Under,[.008*s,.042,.054],[.009,.014,.0067],3*s)
-    joint(Part.Feelers,[.014*s,.059,.05],[.02*s,.072,.084],.0016,.00018,.003,0,1,3*s,4,4)
-    joint(Part.Feelers,[.007*s,.046,.057],[.012*s,.031,.069],.0022,.00031,.003,0,1,3*s,4,4)
-  }
+  grid(Part.Shell, steps(lod(10, 6)), round(columns).map(a => -a), true, back, () => 0, crab)
+  grid(Part.Under, steps(3), round(columns).map(a => -a), true, (f, a) => {
+    const [x, y, z] = back(1, a), r = 1-.1*f-.62*f**2.4
+    return [x*r, y-.0185*sin(f*1.62), z*r]
+  }, () => 0, crab)
 
-  // Bat stars have a wide web between the five rays, with a raised
-  // upper ridge and one off-axis madreporite. Curl each tip
-  // differently, especially over the lip of the rock.
-  // https://www.aquariumofpacific.org/onlinelearningcenter/species/bat_star
-  function star(kind:Part,x:number,z:number,r:number,rotation:number){
-    rings(lod(10,6),lod(60,30),kind,(f,a)=>{
-      const apex=.5+.5*cos(a*5)
-      const reach=.528+.475*apex**1.84
-      const spread=f*reach*r*(1+.067*cos(3*a)+.046*sin(2*a))
-      const u=a+rotation+.16*f*f*sin(a+rotation)
-      const X=x+spread*cos(u), Z=z+spread*sin(u)
-      const h=r*((.27+.088*apex*f)*(1-f**1.56)+.009-lod(.057,.078)*f**13)
-      return [X,bed(X,Z)+h,Z]
+  for (const s of [-1, 1]) {
+    const feet = s > 0 ? [[.139, .066], [.164, .02], [.156, -.031], [.121, -.077]]
+      : [[.147, .057], [.162, .028], [.151, -.04], [.126, -.071]]
+    feet.forEach(([fx, fz], k) => {
+      const x = s*fx, from: Pt = [s*(.055-.004*k), .0275, .022-.017*k], toe = ground(x, fz), knee = [.049, .054, .052, .047][k]
+      const at = (f:number, h:number): Pt => [lerp(from[0], x, f), h, lerp(from[2], fz, f)]
+      const points = small ? [from, at(.3, .043), at(.56, knee), at(.74, knee-.011), at(.88, toe+.017), at(1, toe-.0011)]
+        : [from, at(.14, .034), at(.36, .0455), at(.53, knee), at(.565, knee-.0004), at(.63, knee-.001), at(.7, knee-.0085),
+          at(.725, knee-.011), at(.79, toe+.0275), at(.87, toe+.0165), at(.885, toe+.0145), at(.945, toe+.006), at(1, toe-.0011)]
+      const radii = small ? [.0066, .0088, .0066, .0068, .0043, .0002]
+        : [.006, .0076, .0091, .0074, .0051, .0076, .0066, .005, .0068, .0051, .0035, .0031, .0002]
+      limb(Part.Leg, points, radii.map(r => r === .0002 ? r : r*(1.05-.06*k)), lod(8, 5), .66,
+        f => [1, Rig.Leg, ease((f-.05)/.95), s*(k+1)])
     })
-    const X=x+.19*r, Z=z+.09*r
-    oval(Part.Sieve,[X,bed(X,Z)+.245*r,Z],[r*.037,r*.024,r*.037])
-  }
-  star(Part.OrangeStar,-.278,-.078,.114,.14)
-  star(Part.MottledStar,.239,.141,.093,1.78)
 
-  // Catalina only. Distinct test sizes and spine lengths. Distribute
-  // mixed primary and secondary spines over a flattened dome. A few
-  // longer tube feet project from between the spines.
+    // The claws fold in under the front of the shell. One is a little larger.
+    const big = s > 0 ? 1.1 : 1, floor = ground(.05*s, .085)
+    const claw = (part: number) => (): Four => [1, Rig.Claw, part, s]
+    const y = max(floor+.0165*big, .0225)
+    limb(Part.Claw, [[.045*s, .027, .025], [.066*s, .0305, .04], [.0785*s, .0325, .0505]], [.009, .0115, .0085], lod(8, 5), .9, claw(0))
+    limb(Part.Claw, [[.0775*s, .0325, .0465], [.0815*s, .0325, .057], [.0785*s, .031, .068], [.0705*s, y+.003, .0745]], [.0068, .0122, .0125, .0072], lod(9, 6), .88, claw(.3))
+    thorn(Part.Claw, [.0885*s, .037, .066], [.6*s, .3, .7], .006, .0028, [1, Rig.Claw, .3, s])
+    const hand: Pt[] = [[.0755*s, y+.002, .071], [.0695*s, y+.002, .0785], [.0585*s, y+.001, .0845], [.047*s, y, .0868], [.0385*s, y-.0005, .087]]
+    limb(Part.Claw, small ? [hand[0], hand[1], hand[2], hand[4]] : hand,
+      (small ? [.007, .0138, .0162, .0105] : [.007, .0132, .0163, .0148, .0102]).map(r => r*big), lod(11, 7), .62, claw(1))
+    // Two blunt curved fingers meet at the tips with a gap behind them.
+    const jaw = (h:number, lift:number, r:number, part:number) => {
+      const line = curve([[.043*s, y+h, .087], [.031*s, y+h*1.16+lift*.4, .0895], [.0185*s, y+h*.72, .0885], [.0125*s, y+h*.18, .0865]], lod(6, 3))
+      limb(Part.Tip, line, line.map((_, i) => r*big*(1-(i/(line.length-1))**2.2)+.0003), lod(7, 5), .74, claw(part))
+    }
+    jaw(-.0068, -.001, .0054, 1)
+    jaw(.0068, .004, .0052, 2)
+
+    limb(Part.Orbit, [[.0205*s, .0365, .037], [.0243*s, .0415, .0462]], [.0038, .0032], lod(6, 4), 1, crab)
+    bead(Part.Eye, [.0249*s, .0427, .0476], [.0031, .0034, .0032], crab(), lod(5, 4), lod(8, 6))
+    // Paired mouth plates and the short feelers under the brow.
+    bead(Part.Under, [.0072*s, .0265, .041], [.0068, .0115, .0048], [1, Rig.Feeler, .12, s], lod(4, 3), lod(7, 5))
+    limb(Part.Feelers, [[.0105*s, .0385, .0455], [.0135*s, .0435, .053], [.0175*s, .0465, .0625]], [.0013, .0009, .0002], 3, 1, f => [1, Rig.Feeler, f, s])
+    limb(Part.Feelers, [[.0052*s, .0375, .046], [.0062*s, .0425, .053], [.0068*s, .0395, .0585]], [.0014, .0011, .0003], 3, 1, f => [1, Rig.Feeler, f, -s])
+  }
+  const crabEnd = pos.length/3
+
+  // Bat stars have a wide web between short rays. No two rays match: each has
+  // its own length, bearing and bend, and the whole animal sags over the rock.
+  // https://www.aquariumofpacific.org/onlinelearningcenter/species/bat_star
+  function star(kind: Part, x: number, z: number, r: number, turn: number, seed: number) {
+    const odd = randGen(seed), arms = Array.from({ length: 5 }, (_, i) => ({
+      a: turn+i*2*PI/5+.3*(odd()-.5), reach: r*(.87+.22*odd()), bend: .38*(odd()-.5), web: .56+.09*odd()
+    }))
+    const n = lod(12, 6)
+    grid(kind, steps(lod(10, 6)).map(f => f**.92), Array.from({ length: 5*n }, (_, k) => -k), true, (f, k) => {
+      const i = Math.floor(-k/n), q = (-k/n-i)*2-1, arm = arms[i]
+      const next = arms[(i+(q > 0 ? 1 : 4))%5], span = Math.atan2(sin(next.a-arm.a), cos(next.a-arm.a))
+      const web = r*.5*(arm.web+next.web), apex = pow(.5+.5*cos(q*PI), 1.55)
+      const reach = lerp(web, arm.reach, apex), a = arm.a+span*.5*abs(q)+arm.bend*f*f*apex
+      const X = x+f*reach*cos(a), Z = z+f*reach*sin(a)
+      // Low domed disc, a blunt ridge down each ray and a thin edge that
+      // tucks into the stone at both levels of detail.
+      const h = r*(.15*pow(max(0, 1-f**1.6), .92)+.07*apex*f*(1-f**4)+.012*rough(X*90, 3, Z*90)*(1-f))
+      return [X, ground(X, Z)+h-.0032*f**10, Z]
+    }, (_, k) => cos(((-k/n)%1*2-1)*PI), still, (_f, _k, p) => [p[0]-x, p[2]-z])
+    const X = x+.17*r, Z = z+.1*r
+    bead(Part.Sieve, [X, ground(X, Z)+.158*r, Z], [r*.036, r*.02, r*.032], still(), 3, lod(8, 6))
+  }
+  star(Part.OrangeStar, -.302, .012, .106, .34, 77)
+  star(Part.MottledStar, .239, .141, .088, 1.78, 912)
+
+  // Catalina only. The red urchin has long, sparse spines and the purple one a
+  // short dense coat. Both settle into the rock with their lower spines
+  // braced against it, and no spine passes through the stone.
   // https://seanet.stanford.edu/Echinoidea
-  function urchin(kind:Part,x:number,z:number,r:number) {
-    const red=kind===Part.Red
-    const y=bed(x,z)+.73*r
-    oval(kind,[x,y,z],[r,.83*r,r],5,lod(13,8))
-    const n=red?lod(383,128):lod(252,76)
-    for(let j=0;j<n;j++){
-      const a=j*2.39996+.095*rng(), h=1-1.36*(j+.5)/n, d=sqrt(1-h*h)
-      const u=d*sin(a),v=d*cos(a)
-      const root:Point=[x+u*r*.916,y+h*r*.77,z+v*r*.916]
-      const length=r*(red ? .45+1.22*rng() : .28+.57*rng())
-      const foot=j%23===2
-      const tip:Point=[root[0]+length*(u+.105*cos(j)),root[1]+length*h,root[2]+length*(v+.094*sin(j))]
-      joint(kind,root,tip,foot ? .00051 : r*(red ? .037 : .058),foot ? .00065 : .00024,0,0,1,foot?4:0,1,3)
+  function urchin(kind: Part, x: number, z: number, r: number) {
+    const red = kind === Part.Red, y = ground(x, z)+.52*r, first = part.length
+    bead(kind, [x, y, z], [r*.94, .66*r, r*.94], still(), lod(7, 4), lod(12, 8))
+    for (let i = first; i < part.length; i += 3) { part[i+1] = 0; part[i+2] = 2 }
+    const n = red ? lod(430, 178) : lod(330, 118), lean = V(rng()-.5, 0, rng()-.5).multiplyScalar(.35)
+    for (let j = 0; j < n; j++) {
+      const a = j*2.39996+.16*rng(), h = 1-1.42*(j+.5)/n, d = sqrt(1-h*h), u = d*sin(a), v = d*cos(a)
+      const root: Pt = [x+u*r*.9, y+h*r*.62, z+v*r*.9]
+      const long = red ? j%5 === 0 ? .6+.35*rng() : .95+.72*rng() : j%4 === 0 ? .3+.2*rng() : .55+.32*rng()
+      const dir = V(u+lean.x+.24*(rng()-.5), h*.92+.12*(rng()-.5), v+lean.z+.24*(rng()-.5)).normalize()
+      let length = r*long
+      if (root[1] < ground(root[0], root[2])+.001) continue
+      for (let i = 0; i < 5; i++) {
+        const X = root[0]+dir.x*length, Z = root[2]+dir.z*length, over = ground(X, Z)+.0006-(root[1]+dir.y*length)
+        if (over <= 0) break
+        if (i === 4) { length *= .5; break }
+        dir.y += over/length*1.05
+        dir.normalize()
+      }
+      thorn(kind, root, dir.toArray() as Pt, length, r*(red ? .034 : .047), [0, Rig.Spine, length, j*2.4+x*40])
     }
   }
-  if(park){
-    urchin(Part.Red,.22,-.154,.045)
-    urchin(Part.Purple,.314,-.019,.028)
-    urchin(Part.Purple,-.101,-.207,.022)
+  if (park) {
+    urchin(Part.Red, .222, -.15, .043)
+    urchin(Part.Purple, .322, -.02, .028)
+    urchin(Part.Purple, .028, -.222, .023)
   }
 
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geo.setAttribute('part',new T.Float32BufferAttribute(pattern,4))
-  geo.setIndex(index)
+  prune()
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.setIndex(ix)
   geo.computeVertexNormals()
-  const patch=new T.Mesh(geo,new T.ShaderMaterial({
-    side:T.DoubleSide,
-    uniforms:{...world.sea.u,stone:stone??{value:null}},
-    defines:park?{CATALINA:1}:{},
-    vertexShader:motion,
-    fragmentShader:common+limestone+paint
+  const sun = reefSun.clone().applyAxisAngle(V(0, 1, 0), -bearing)
+  // The walking crab casts into its own channel, which travels with it.
+  const walker = (i: number) => i >= rocks && i < crabEnd
+  const scene = creviceLight(pos, ix, i => !walker(i), { center: V(0, .03, -.02), radius: .42, sun, size: lod(192, 128), rays: lod(15, 10) })
+  const alone = creviceLight(pos, ix, walker, { center: V(0, .03, 0), radius: .23, sun, size: lod(144, 96), rays: lod(13, 9) })
+  const n = geo.attributes.normal, glow = new Float32Array(2*n.count)
+  for (let i = 0; i < n.count; i++) {
+    const own = walker(i), at = [pos[3*i], pos[3*i+1], pos[3*i+2], n.getX(i), n.getY(i), n.getZ(i)] as const
+    const [sky, direct] = scene(...at, i < rocks ? .008 : .004)
+    const [a, b] = own ? alone(...at, .0045) : [1, 1]
+    glow[2*i] = own ? min(sky, a) : sky
+    glow[2*i+1] = direct*b
+  }
+  const h = .006
+  const shade = shadowMap(lod(176, 112), map, (X, Z) => {
+    const Y = ground(X, Z), N = V(bed(X-h, Z)-bed(X+h, Z), 2*h, bed(X, Z-h)-bed(X, Z+h)).normalize()
+    const [sky, direct] = scene(X, Y, Z, N.x, N.y, N.z, .003)
+    const [dim, block] = alone(X, Y, Z, 0, 1, 0, .003)
+    // Blue holds the height of the rock, for the feet of the crab.
+    return [sky, direct, .5+Y/(2*rise), .55*dim+.45*block]
+  })
+  geo.setAttribute('part', new T.Float32BufferAttribute(part, 3))
+  geo.setAttribute('rig', new T.Float32BufferAttribute(rig, 4))
+  geo.setAttribute('skin', new T.Float32BufferAttribute(skin, 2))
+  geo.setAttribute('glow', new T.BufferAttribute(glow, 2))
+  const patch = new T.Mesh(geo, new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: { ...world.sea.u, stone: stone ?? { value: null }, shade: { value: shade }, sunward: { value: reefSun } },
+    vertexShader: motion,
+    fragmentShader: common+limestone+reefRock+paint
   }))
   // Clear of the drop line, lobster den and seeded boulder crowns
   // in both levels of detail. Keep +Z facing the open channel.
-  const x=park?1.42:1.78, z=park?-1.95:-.87
-  patch.position.set(x,height(x,z)+(park ? .188 : .144),z)
-  patch.rotation.y=park?-2.47:-1.24
-  patch.name='California rockpool'
-  patch.userData.sceneryMargin=.017
+  patch.position.set(px, py, pz)
+  patch.rotation.y = bearing
+  patch.name = 'California rockpool'
+  patch.userData.sceneryMargin = .017
   world.scene.add(patch)
 }
 
-const motion=`
+const vec = (v: number) => v.toFixed(5)
+const mapped = `vec2 onMap(vec2 p){return (p-vec2(${vec(map[0])},${vec(map[1])}))/vec2(${vec(map[2])},${vec(map[3])});}`
+const motion = `
   uniform float t;
-  attribute vec4 part;
-  varying vec3 P,N,q;
-  varying vec3 feature;
+  uniform sampler2D shade;
+  attribute vec3 part;
+  attribute vec4 rig;
+  attribute vec2 skin, glow;
+  varying vec3 P,N,q,kind,side;
+  varying vec2 cloth,lit;
+  varying vec3 walk;
+  ${mapped}
+  float rock(vec2 p){return (texture2D(shade,onMap(p)).b-.5)*${vec(2*rise)};}
   void main(){
-    feature=part.xyz;
-    q=position;
-    vec3 p=q;
-    float m=abs(part.w), s=sign(part.w);
-    if(m>4.5){
-      feature.y=.1;
-    }else if(m>3.5){
-      p.x+=.0016*part.y*sin(2.61*t+301.*q.z);
-      p.z+=.0018*part.y*cos(3.3*t+203.*q.x);
-    }else if(m>2.5){
-      float wave=sin(6.8*t+s);
-      p.x+=s*.0034*wave*part.y;
-      p.y+=.0017*wave*part.y;
-    }else if(m>.5){
-      float wrist=smoothstep(.06,.093,q.z+.009*s);
-      float phase=t*(1.8+.37*s)+1.91*s;
-      p.y+=.0053*wrist*sin(phase);
-      p.z+=.004*wrist*cos(phase*1.14);
-      if(m>1.5) p.y-=.009*part.y*pow(.5+.5*sin(phase*1.47),3.);
+    q=position; kind=part; side=normal; cloth=skin; lit=glow;
+    vec3 p=position;
+    float s=sign(rig.w),a=rig.z,role=rig.y;
+    // About twice a minute the crab backs in under the boulder, waits there,
+    // and comes back out by the same four steps.
+    float clock=fract(t/34.);
+    float stride=smoothstep(.36,.455,clock)-smoothstep(.72,.83,clock);
+    vec2 path=vec2(${vec(crabRetreat[0])},${vec(crabRetreat[1])});
+    walk=vec3(path*stride,stride);
+    if(role>.5 && role<4.5){
+      vec2 gone=path*stride;
+      // Weight settles between steps, and the shell sinks in its shelter.
+      p.y+=.0011*sin(t*1.1)-.0052*stride+rock(gone)-rock(vec2(0.));
+      p.x+=.0012*sin(t*.47);
+      p.xz+=gone;
+      if(role>1.5 && role<2.5){
+        // Every other leg swings while the rest hold their place on the rock.
+        float leg=abs(rig.w),beat=stride*4.,whole=floor(beat),part=beat-whole;
+        float early=step(.5,fract(leg*.5+.25*s+.25));
+        float swing=clamp(part*2.-1.+early,0.,1.);
+        vec2 foot=path*(whole+swing*swing*(3.-2.*swing))*.25;
+        vec3 planted=position;
+        planted.xz+=foot;
+        planted.y+=rock(position.xz+foot)-rock(position.xz)+.0125*sin(3.14159*swing);
+        p=mix(p,planted,a);
+      }else if(role>2.5 && role<3.5){
+        // The claws pick at the rock in turn and carry it to the mouth.
+        float bite=t*(.52+.07*s)+1.9*s,busy=1.-stride;
+        float reach=max(0.,sin(bite))*busy;
+        p.y+=min(a,1.)*(.0036*reach-.001);
+        p.x-=s*min(a,1.)*.003*reach;
+        if(a>1.5)p.y+=smoothstep(.045,.014,abs(q.x))*.0042*pow(.5+.5*sin(bite*3.),3.)*(.35+.65*reach);
+      }else if(role>3.5){
+        p.x+=s*a*.0021*sin(t*6.1+s)*step(.3,fract(t*.21));
+        p.y+=a*.0013*sin(t*7.3+2.*s);
+      }
+    }else if(role>4.5){
+      // Spines lean on their sockets, slowly and never all together.
+      float lean=part.y*a*.085;
+      p.x+=lean*sin(t*.61+rig.w);
+      p.z+=lean*cos(t*.53+rig.w*1.7);
     }
     P=(modelMatrix*vec4(p,1.)).xyz;
     N=mat3(modelMatrix)*normal;
     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
   }`
 
-const paint=`
-  varying vec3 P,N,q;
-  varying vec3 feature;
-  float shade(vec2 center,vec2 size){
-    vec2 d=(q.xz-center)/size;
-    return 1.-.63*(1.-smoothstep(.18,1.24,length(d)));
-  }
+const paint = `
+  uniform sampler2D shade;
+  varying vec3 N,q,kind,side;
+  varying vec2 cloth,lit;
+  varying vec3 walk;
+  ${mapped}
   void main(){
-    vec3 eye=normalize(cameraPosition-P),n=normalize(N);
-    if(dot(n,eye)<0.)n=-n;
-    float k=feature.x, f=feature.y;
-    vec2 uv=q.xz+q.y*vec2(.32,-.79);
-    vec2 across=q.zy+q.x*vec2(.36,.63);
-    float grain=.57*noise(uv*1057.)+.43*noise(across*1306.);
-    float speck=.53*noise(uv*251.+.33*grain)+.47*noise(across*316.+.24*grain);
-    float broad=.61*noise(uv*39.+.32*speck)+.39*noise(across*51.+.19*speck);
-    vec3 c;
-    float gloss=.062, power=25.;
+    vec3 look=cameraPosition-P;
+    float range=length(look);
+    vec3 eye=look/range,n=normalize(N);
+    if(!gl_FrontFacing)n=-n;
+    float k=kind.x,f=kind.y,c=kind.z;
+    vec2 seen=lit;
+    vec3 col; float gloss=.05,power=28.;
     if(k<.5){
-      vec3 stoneColor=stoneAlbedo(q*3.36,n);
-      float moss=noise(uv*19.+.21*speck);
-      c=mix(vec3(.142,.122,.123),vec3(.266,.333,.201),moss);
-      c=mix(c,vec3(.343,.196,.215),smoothstep(.52,.69,.54*broad+.34*(1.-moss)+.12*grain));
-      c*=.85*(.354+2.1*stoneColor.g)*(.43+.74*speck+.24*grain)*(.73+.39*noise(across*87.));
-      c+=vec3(.22,.141,.114)*smoothstep(.65,.82,speck)*smoothstep(.33,.53,broad);
-      c*=.78+.22*smoothstep(.128,.191,length(q.xz*vec2(.91,1.29)));
-      c*=shade(vec2(0.,.01),vec2(.129,.081))*shade(vec2(-.087,.103),vec2(.078,.057))*shade(vec2(.083,.089),vec2(.076,.049));
-      c*=shade(vec2(-.278,-.078),vec2(.099))*shade(vec2(.239,.141),vec2(.087));
-      #ifdef CATALINA
-      c*=shade(vec2(.22,-.154),vec2(.091))*shade(vec2(.314,-.019),vec2(.053));
-      c*=shade(vec2(-.101,-.207),vec2(.046));
-      #endif
-      c*=1.-.84*smoothstep(.68,.84,f);
-      gloss=.021;
-    }else if(k<8.5){
-      // Granulated shield, brighter incised facets at the front margin,
-      // enamel-like dark fingers and the polished eye on a short stalk.
-      float pigment=.34*broad+.38*speck+.28*grain;
-      vec3 russet=mix(vec3(.31,.11,.051),vec3(.824,.442,.161),pigment);
-      vec3 ivory=vec3(.89,.676,.407);
-      c=russet;
-      if(k<1.5){
-        float lobes=cos(186.*abs(q.x)-33.*q.z+sin(q.z*91.)*2.36);
-        c*=.78+.16*lobes+.21*grain;
-        c=mix(c,ivory,smoothstep(.615,.71,pigment)*.66+.56*smoothstep(.946,.997,f));
-        c*=1.-.54*smoothstep(.72,.86,speck);
-      }else if(k<2.5){
-        float dots=smoothstep(.73,.83,speck);
-        c=mix(ivory,vec3(.58,.14,.061),dots);
-        c*=.38+.28*grain;
-      }else if(k<4.5){
-        c=mix(russet,ivory,.7*smoothstep(.73,1.,abs(feature.z))+.23*f);
-        c*=.72+.43*grain;
-        if(k<3.5) c*=.63+.37*smoothstep(.04,.12,f);
-        gloss=.13;
-      }else if(k<5.5){
-        c=mix(ivory,vec3(.052,.031,.034),smoothstep(.04,.26,f+.073*speck));
-        gloss=.24;power=39.;
-        c+=vec3(.014,.019,.029)*smoothstep(.38,.79,n.y);
-      }else if(k<6.5)c=ivory;
-      else if(k<7.5){c=vec3(.019,.015,.016);gloss=.85;power=47.;}
-      else c=mix(ivory,russet,.41+.38*sin(29.*f));
-      c*=.68+.32*smoothstep(.0,.062,q.y)+.15*grain;
-    }else if(k<10.5){
-      // Tiled, crescent-like ossicles and scattered pores stand out on
-      // the thicker orange disc. The smaller star has a mottled dorsum.
-      vec2 p=uv*429.+.49*vec2(speck,broad)+.094*grain;
-      p.x+=.5*mod(floor(p.y),2.);
-      vec2 cell=fract(p)-.5;
-      float lip=length(vec2(cell.x,cell.y+.42*cell.x*cell.x));
-      float tiles=1.-smoothstep(.29,.51,lip);
-      float ocelli=hash(floor(p));
-      float detail=1.-smoothstep(.6,1.31,length(fwidth(p)));
-      c=k<9.5 ? mix(vec3(.731,.114,.036),vec3(1.,.517,.083),.48*broad+.52*speck)
-                : mix(vec3(.463,.136,.19),vec3(.967,.662,.372),smoothstep(.28,.71,.54*broad+.46*speck));
-      c*=.73+.46*grain+detail*(.43*tiles-.32+.17*ocelli);
-      c+=.21*smoothstep(.71,.9,speck);
-      c*=1.-.48*smoothstep(.87,1.,f);
-      gloss=.036;
-    }else if(k<11.5)c=vec3(.962,.719,.443)*(.74+.36*grain);
-    else{
-      float striation=smoothstep(.23,.96,feature.z);
-      c=k<12.5 ? mix(vec3(.108,.031,.17),vec3(.545,.303,.83),f)
-               : mix(vec3(.152,.014,.068),vec3(.873,.135,.157),f);
-      float mottling=.37+.72*speck+.47*grain;
-      c*=mix(.26+.72*speck,.62+.39*speck+.19*striation,smoothstep(.08,.4,f))*mottling;
-      c+=vec3(.47,.27,.22)*smoothstep(.71,.87,grain)*(1.-smoothstep(.09,.27,f));
-      c+=vec3(.167,.108,.091)*smoothstep(.86,.99,f);
-      gloss=.087;
+      col=reefRock(q,normalize(side),lit.x,n);
+      vec2 at=onMap(q.xz),rim=smoothstep(vec2(0.),vec2(.08),at)*smoothstep(vec2(0.),vec2(.08),1.-at);
+      vec4 fine=texture2D(shade,at);
+      float flat_=rim.x*rim.y*c;
+      seen=mix(seen,fine.rg,flat_)*mix(1.,texture2D(shade,onMap(q.xz-walk.xy)).a,flat_);
+      gloss=.02;
+    }else if(k>6.5 && k<7.5){
+      col=vec3(.014,.011,.013);gloss=.9;power=80.;
+    }else{
+      vec2 uv=k<8.5 && k>2.5 ? cloth : q.xz+q.y*vec2(.21,.34);
+      float pixel=length(fwidth(uv)),detail=1.-smoothstep(.0004,.0021,pixel);
+      float fine=noise(uv*1500.),mid=noise(uv*390.+3.),broad=noise(uv*74.+.7*mid);
+      float bump=.0002*mid+.00012*fine;
+      if(k<8.5){
+        // Dull brick and plum shell, buff joints and a cream, red-spotted
+        // underside. The fingers are nearly black to the tip.
+        vec3 plum=vec3(.135,.042,.05),brick=vec3(.41,.15,.088),cream=vec3(.79,.6,.4);
+        float edge=smoothstep(.93,1.,f);
+        if(k<1.5){
+          float marbled=smoothstep(.3,.72,.6*broad+.4*noise(vec2(abs(q.x),q.z)*46.));
+          col=mix(plum,brick,marbled);
+          vec2 g=uv*430.,id=floor(g);
+          float grain=1.-smoothstep(.12,.42,length(fract(g)-.5-.4*(vec2(hash(id),hash(id+8.))-.5)));
+          col=mix(col,vec3(.72,.4,.22),grain*detail*(.18+.42*smoothstep(.45,.95,f)));
+          col=mix(col,vec3(.71,.43,.26),edge*.62);
+          bump+=.00055*grain*detail;
+          // The branching groove behind the stomach.
+          float line=abs(abs(q.x)-.0165-.2*max(0.,-q.z-.004));
+          col*=1.-.36*(1.-smoothstep(.0,.0042,line))*(1.-smoothstep(.55,.8,f));
+          gloss=.085;power=18.;
+        }else if(k<2.5){
+          col=mix(cream*.8,vec3(.5,.1,.05),smoothstep(.62,.74,noise(uv*300.+2.*mid)));
+        }else if(k<3.5){
+          col=mix(plum*1.25,brick*1.05,.2+.75*broad);
+          col=mix(col,vec3(.68,.4,.24),.55*smoothstep(-.35,-.9,c));
+          // Short brown hair along the upper and lower edge of each segment.
+          float hair=smoothstep(.55,.95,abs(c))*(.4+.6*noise(vec2(cloth.y*2100.,3.)));
+          col=mix(col,vec3(.19,.11,.055),hair*.6*detail);
+          col=mix(col,vec3(.66,.36,.2),.5*(1.-smoothstep(.0,.014,abs(f-.58))));
+          col=mix(col,vec3(.07,.036,.03),smoothstep(.86,.95,f));
+          gloss=.07;
+        }else if(k<4.5){
+          col=mix(plum*1.2,brick*1.12,smoothstep(.15,.8,broad+.2*c));
+          col=mix(col,cream*.86,smoothstep(.1,-.75,c)*.85);
+          float spots=smoothstep(.6,.72,noise(uv*330.+1.6*mid));
+          col=mix(col,vec3(.41,.075,.045),spots*.7*smoothstep(.3,-.5,c));
+          float ridge=smoothstep(.62,.8,noise(uv*vec2(520.,210.)));
+          bump+=.0005*ridge*detail;
+          gloss=.12;power=24.;
+        }else if(k<5.5){
+          col=mix(cream*.62,vec3(.034,.024,.024),smoothstep(.02,.2,f+.05*mid));
+          gloss=.26;power=40.;
+        }else col=mix(brick,cream,.35);
+      }else if(k<11.5){
+        // Overlapping plates on a leathery web. Pigment clouds cross them,
+        // and the soft edge is paler where it lies on the rock.
+        vec2 g=uv*330.;
+        g.x+=.5*mod(floor(g.y),2.);
+        vec2 id=floor(g),d=fract(g)-.5-.42*(vec2(hash(id+2.),hash(id+7.))-.5);
+        float plate=1.-smoothstep(.2,.52,length(d*vec2(1.,1.25)+vec2(0.,.5*d.x*d.x)));
+        float cloud=noise(cloth*41.+1.4*broad+k*9.),blot=noise(cloth*17.+k*3.+.6*broad);
+        if(k<9.5)col=mix(vec3(.36,.07,.03),vec3(.7,.215,.055),.1+.62*cloud+.35*blot);
+        else if(k<10.5){
+          col=mix(vec3(.62,.37,.22),vec3(.42,.17,.11),cloud);
+          col=mix(col,vec3(.29,.083,.135),smoothstep(.46,.6,blot+.24*(cloud-.5)));
+        }else col=vec3(.86,.68,.46);
+        col=mix(col,col*mix(.45,1.26,plate)*(.88+.24*hash(id)),detail);
+        col=mix(col,vec3(.93,.66,.4),.3*detail*step(.86,hash(id+5.))*plate);
+        col*=.8+.2*smoothstep(-.9,.5,c)+.1*mid;
+        col=mix(col,col*1.25+vec3(.05,.03,.015),smoothstep(.86,.97,f));
+        bump+=.0007*plate;
+        gloss=.055;power=16.;
+      }else{
+        bool red=k>12.5;
+        float body=step(1.5,c);
+        vec3 deep_=red ? vec3(.085,.014,.024) : vec3(.075,.026,.105);
+        vec3 shaft=red ? vec3(.44,.055,.066) : vec3(.3,.13,.4);
+        vec3 tip=red ? vec3(.62,.2,.17) : vec3(.66,.5,.77);
+        // Spines start dark in the crowded coat, take their colour along the
+        // shaft and wear pale at the point.
+        col=mix(deep_,shaft,smoothstep(.02,.5,f));
+        col=mix(col,tip,smoothstep(.7,1.,f)*(red ? .55 : .75));
+        col*=.72+.5*noise(vec2(cloth.x*900.,cloth.y*900.));
+        col=mix(col,deep_*(.8+.8*mid),body);
+        seen*=mix(.3+.7*smoothstep(.0,.6,f),.4,body);
+        gloss=.1;power=22.;
+      }
+      n=relief(n,bump*detail);
+      if(k<8.5)seen*=mix(vec2(1.),texture2D(shade,onMap(q.xz+walk.xy)).rg/max(texture2D(shade,onMap(q.xz)).rg,vec2(.35)),walk.z*.85);
+      seen=min(seen,vec2(1.));
     }
-    vec3 key=normalize(vec3(-.42,.86,.32));
-    float flash=pow(max(0.,dot(n,normalize(key+eye))),power);
-    float light=.47+.515*max(0.,dot(n,key))+.345*caustic(P);
-    float fill=max(1.-smoothstep(.56,2.19,distance(P,cameraPosition)),lamp(P));
-    vec3 color=mix(vec3(.431,.798,.854),vec3(.894,.915,.984),fill);
-    float sky=1.-.82*dusk;
-    c=(c*light*color+flash*gloss)*max(sky,lamp(P));
-    gl_FragColor=vec4(fogMix(c,P),1.);
+    gl_FragColor=vec4(reefLight(col,n,eye,range,seen,gloss,power,0.),1.);
   }`
