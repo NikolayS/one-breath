@@ -237,12 +237,13 @@ const courses = {
   shores: level(4.9,5.9),
   // Above the rock fingers and the garibaldi that hold them.
   casa: level(6.5,7.5),
-  // Across the first view of the photo swim, behind the swimmer while the
-  // rays go by, then out over the shark's patrol. One lap to each visit.
+  // Ahead of the player's first strokes, on the line of sight to the shark.
+  // Then round behind while the rays go by, and out over the shark's patrol.
+  // One lap to each visit.
   survey: [
-    [1.8,-3.2],[1.35,-1.8],[1.2,-.2],[1.4,1.5],[2.4,2.9],[4.1,3.3],[5.6,2.3],[6.2,.3],[5.6,-1.8],[4.0,-3.3],[1.9,-3.9],[-.2,-3.6],
-    [-2.2,-2.9],[-4.3,-2.9],[-6.4,-2.9],[-8.1,-1.7],[-8.4,.3],[-7.1,1.8],[-5.0,2.0],[-3.0,1.3],[-1.6,-.2],[-1.7,-2.2],[-.9,-3.8],[.7,-4.2],
-  ].map(([x, z], i) => [x, -3.5 + .24*cos(2*PI*(i - 2)/24), z]),
+    [1.8,-1.3],[.35,.35],[-.85,1.75],[-.05,3],[1.9,2.8],[3.9,2.4],[5.6,1.4],[6.6,-.2],[6.3,-2.1],[4.9,-3.4],[3.1,-4],[1.1,-4.1],
+    [-1,-3.9],[-3,-3.6],[-5,-3.3],[-6.9,-2.7],[-8.3,-1.4],[-8.4,.5],[-7,1.7],[-5,1.5],[-3.5,.2],[-2.4,-1.6],[-.9,-3.1],[1,-3],
+  ].map(([x, z], i) => [x, -3.85 - .6*cos(2*PI*(i - 2)/24), z]),
 }
 
 type Animal = {
