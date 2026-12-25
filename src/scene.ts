@@ -33,6 +33,7 @@ import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
 import { chamber, reefGarden } from './architecture.ts'
 import { landmarks } from './landmarks.ts'
+import { redSeaLife } from './red-sea.ts'
 import { bahamas } from './sandfall.ts'
 import { Dive, clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
 export { fishSchool }
@@ -445,6 +446,7 @@ export class DiveScene {
   declare reefSchool?: (time: number, depth: number) => void
   declare school?: (time: number, depth: number) => void
   declare animalPass?: (time: number, depth: number) => void
+  declare residents?: ReturnType<typeof redSeaLife>
   declare arch?: T.Group
   declare cord: ReturnType<typeof lanyard>
   declare sled?: T.Group
@@ -543,6 +545,7 @@ export class DiveScene {
         // Place the coral using the original boulder order before
         // sorting the rock instances by their distance below the rim.
         if (formation) splitCliff(formation.wall, formation.rocks)
+        this.residents = redSeaLife(this, formation)
       }
       this.safety = new Athlete(this.scene, this.sea, { snorkelColor: 0xffdc33 }, true)
       if (scooterTeam(dive)) this.deepSafety = new DeepSafety(this.scene, this.sea)
@@ -1711,6 +1714,7 @@ export class DiveScene {
       this.strata?.prime(this)
     }
     this.animalPass?.(t, depth)
+    this.residents?.(t, root.position)
     this.shadows?.[3].copy(root.position)
     // Start the particle pass as the head tips, before the lens reaches
     // the water. The entry film follows as the hood goes under.

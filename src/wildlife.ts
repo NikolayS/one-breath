@@ -20,7 +20,7 @@ export const reserves = [
     site: 9,
     name: 'Coral garden',
     brief:
-      'Red Sea coral towers on either side of a winding gully. Look for the hawksbill close to the seagrass.',
+      'Red Sea coral towers on either side of a winding gully. Look for the hawksbill close to the seagrass. Morays watch from crevices in the bank and lionfish hang beside them.',
     species: ['Hawksbill turtle', 'Blue-spotted ray', 'Reef shark'],
   },
   {
