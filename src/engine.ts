@@ -7,6 +7,7 @@ import { referenceBreath } from './breath.ts'
 import { updateVitals, updateExposure } from './vitals.ts'
 import { bottomRig } from './tether.ts'
 import { legacySwimKit } from './eyewear.ts'
+import { scoreDive, type Score } from './scoring.ts'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
 import { drawUp, legDrive, reachSpeed } from './plate-turn.ts'
 import { standingCatch } from './immersion.ts'
@@ -245,6 +246,11 @@ export function pinchAmount(d: Pick<Dive, 'code' | 't' | 'lastEq' | 'pinchFrom' 
 // Game resources for one fictional diver. Pressure and EQ costs are
 // tuned to the game's longest lines, not a depth limit for real divers.
 const compressionDebit = 0.485
+// A charge taken before the button lights up is a small one. Down to 50 m
+// any charge will do. Below that, and below four times its own pressure,
+// the water takes the rest faster, by up to so much more. A charge taken
+// in time is never that small.
+const smallCharge = 4, enough = 6, earlyDebit = 1.1
 export const mouthfillTarget = 35
 // What a held stroke spends on the way up from an early turn: points per
 // metre at the surface, and how much each metre grows with depth.
@@ -458,6 +464,7 @@ export class Dive {
   declare card: string
   declare reason: string
   declare points: number
+  declare score: Score
   declare coins: number
   declare trimAt: number
   declare trimHold: number
@@ -691,6 +698,10 @@ export class Dive {
   get up() {
     return this.phase === 'up'
   }
+  // The face is still above the water while the body tips over.
+  get entering() {
+    return this.phase === 'down' && this.d < .65
+  }
   get finnedDepth() {
     return this.code === 'CWT' || this.code === 'CWTB'
   }
@@ -843,26 +854,35 @@ export class Dive {
   }
   get fillCue() {
     if (!this.canFill) return null
-    const pressure = this.pressure
+    if (this.pressure < this.fillPressure) return 'early'
+    return this.pressure >= this.eqLimit - .5 ? 'closing' : 'ready'
+  }
+  // Where the button lights up on this line.
+  get fillFrom() {
+    return this.deepEvent ? Math.round(this.depthAt(this.fillPressure)) : undefined
+  }
+  private get fillPressure() {
     const goal = this.pressureAt(this.target)
     // Unlocking after two EQs and prompting the player are separate. On
     // short lines leave time to save the charge. On long lines budget
     // for compression and further EQs, including on the fastest sled.
     const preferred = Math.max(1 + (this.eqLimit - 1) * .37, goal / 3.8)
     const margin = clamp(this.eqLimit - goal / 5.45, .31, .5)
-    if (pressure < Math.min(this.eqLimit - margin, preferred)) return 'early'
-    return pressure >= this.eqLimit - .5 ? 'closing' : 'ready'
+    return Math.min(this.eqLimit - margin, preferred)
   }
   get fillDue() {
     const cue = this.fillCue
     return cue === 'ready' || cue === 'closing'
   }
   get fillLockDepth() {
+    return this.depthAt(this.eqLimit)
+  }
+  private depthAt(pressure: number) {
     // Invert the same water column as eqLocked. In fresh water or a
     // halocline each correction leaves at most 3% of the previous error.
-    let depth = (this.eqLimit - 1) * 10
+    let depth = (pressure - 1) * 10
     if (this.site.fresh) {
-      for (let i = 0; i < 3; i++) depth += (this.eqLimit - this.pressureAt(depth)) * 10
+      for (let i = 0; i < 3; i++) depth += (pressure - this.pressureAt(depth)) * 10
     }
     return depth
   }
@@ -1012,12 +1032,28 @@ export class Dive {
     // regenerate the charge, and each accepted input draws from it.
     const extra = Math.max(0, pressure - this.fillPeak)
     this.fillPeak = Math.max(this.fillPeak, pressure)
-    this.mouthfill = Math.max(0, this.mouthfill - extra * compressionDebit - debit)
+    const thin = this.thinDebit ? Math.max(0, this.fillPeak - Math.max(this.fillPeak - extra, this.thinFrom)) : 0
+    this.mouthfill = Math.max(0, this.mouthfill - extra * compressionDebit - thin * this.thinDebit - debit)
     if (this.fillEmpty) {
       this.tagQueued = false
       this.v = 0
       this.ears = 1
     }
+  }
+  // How much faster an early charge runs out, and from which log pressure on.
+  private get thinDebit() {
+    return this.fillDepth == null ? 0 : earlyDebit * smooth(2.4 * (1 - this.pressureAt(this.fillDepth) / this.fillPressure))
+  }
+  private get thinFrom() {
+    return Math.log(Math.max(enough, smallCharge * this.pressureAt(this.fillDepth)))
+  }
+  // About how deep an early charge lasts, when that is short of the target.
+  // Equalizing on the way takes roughly a quarter of it.
+  get fillLasts() {
+    if (this.fillTime == null || !this.thinDebit) return undefined
+    const from = Math.log(this.pressureAt(this.fillDepth)), left = .85 - (this.thinFrom - from) * compressionDebit
+    const depth = Math.round(this.depthAt(Math.exp(left > 0 ? this.thinFrom + left / (compressionDebit + this.thinDebit) : from + .85 / compressionDebit)))
+    return depth < this.target ? depth : undefined
   }
   chargeFill() {
     if (!this.canFill) return false
@@ -1092,7 +1128,7 @@ export class Dive {
         // A compressed window shortens the catch, never awards a tag.
         let limit = Math.exp(this.equalized + this.eqAllowance)
         if (this.deepEvent && this.fillTime == null) limit = Math.min(limit, this.eqLimit)
-        if (this.fillTime != null) limit = Math.min(limit, Math.exp(this.fillPeak + this.mouthfill / compressionDebit))
+        if (this.fillTime != null) limit = Math.min(limit, Math.exp(this.fillPeak + this.mouthfill / (compressionDebit + this.thinDebit)))
         const room = Math.min(this.target - this.d, (limit - this.pressure) * 10) - .002
         const duration = Math.min(this.sled ? .24 : .34, 2 * room / this.v)
         if (duration > .01) {
@@ -1198,14 +1234,14 @@ export class Dive {
     if (this.phase !== 'protocol' || this.blackout) this.recordPoint()
     this.phase = 'done'
     this.card = card
-    this.reason = reason
+    // Everything else on this card follows from the start.
+    const lost = this.turned?.by === 'drift' && !this.blackout && !this.intervention &&
+      'You did not hold ' + this.e.action + ', so your diver floated back from ' + this.reached + '.'
+    this.reason = lost ? lost + (card === 'red' ? ' ' + reason : '') : reason
     this.v = 0
-    const units = this.sta ? 0.2 * this.t : this.pool ? 0.5 * this.d : this.best
-    const penalty =
-      card === 'yellow'
-        ? Math.max(1, Math.round((this.target - this.progress) * (this.pool ? 0.5 : 1))) + this.faults
-        : 0
-    this.points = card === 'red' ? 0 : Math.max(0, Math.floor((units - penalty) * 10) / 10)
+    const { points, score } = scoreDive({ ...this, reached: this.progress, card, tag: !!this.tag })
+    this.points = points
+    this.score = score
     this.coins =
       card === 'white'
         ? Math.round((120 + this.points * 3 + this.energy) * (this.opts.mode === 'Training' ? 1 : 1.4))

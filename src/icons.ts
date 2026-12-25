@@ -36,6 +36,7 @@ const paths = {
   book: '<path d="M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5Q17 2 12 6v14"/>',
   trophy: '<path d="M7 3h10v6q0 7-5 7T7 9ZM7 5H3q0 7 4 7m10-7h4q0 7-4 7m-5 4v5m-4 0h8"/>',
   clock: '<circle cx="12" cy="13" r="8.5"/><path d="M9 1h6m-3 0v3m0 5v5l3 2"/>',
+  suit: '<path d="M8 3 3 7l2 4 2-1v11h4l1-6 1 6h4V10l2 1 2-4-5-4-2 2h-4Z"/>',
   fin: '<path d="m6 19 3-6 5-11 7 4-9 11-2.5 4Q4 24 6 19Zm3-6 4 2"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   rotate: '<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>',

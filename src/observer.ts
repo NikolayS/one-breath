@@ -284,9 +284,22 @@ export class Officials {
     lead.root.add(this.card)
     if (d.pool) this.team.push(new Athlete(this.scene, this.sea, buddy, true))
   }
-  update(d: Dive, t: number, root: T.Object3D, eye: T.Vector3, water, sinceTurn: number, pose) {
+  // From outside, a phone held upright has room for one swimmer. `far` moves
+  // the others to the lanes behind the athlete, out of the pacer's. The lens
+  // that follows the feet looks along those lanes. There they come behind it.
+  update(d: Dive, t: number, root: T.Object3D, eye: T.Vector3, water, sinceTurn: number, pose, far?: 'side' | 'chase') {
     if (d.pool) {
       const lane = laneEscort(d, root.position, water.air)
+      if (far && !d.sta) {
+        if (far === 'chase' && water.air < .6) return this.hide()
+        // Behind the shoulder, where the way in to the wall leaves them clear
+        // of the distance and the time.
+        lane.x = -4.7
+        lane.z = softMax(lane.z - 2.9 * lane.dir, -22, .4)
+        if (this.team[1]) this.swimmer(this.team[1], d, t + 2.6, root, eye, -7.2, lane.z, lane, pose)
+        this.swimmer(this.lead, d, t, root, eye, lane.x, lane.z, lane, pose)
+        return
+      }
       this.swimmer(this.lead, d, t, root, eye, lane.x, lane.z, lane, pose)
       if (this.team[1]) {
         // In the lane on the other side of the athlete, a little behind, so

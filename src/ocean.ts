@@ -84,13 +84,18 @@ float torchIrradiance(vec3 point){
 }`
 // The eye opens up in black water. Stone shows in a torch well
 // beyond the short cone that serves for hands and plates.
-export const farTorch = `
+const farTorch = `
 vec3 farTorch(vec3 n,vec3 p,float reach){
  if(torchSource.w<=0.)return vec3(0.);
  vec3 d=p-torchSource.xyz;
  float r=length(d), ahead=dot(d,torchAxis.xyz)/max(.02,r);
  float cone=.62*smoothstep(.90,.99,ahead)+.38*smoothstep(.70,.96,ahead);
  return torchSource.w*cone*(.30+.70*abs(dot(n,d))/max(.02,r))*(1.-smoothstep(.65*reach,reach,r))/(1.+7.*r*r/(reach*reach))*vec3(2.5,2.05,1.62);
+}
+// In the open sea at night. Hands and the plate keep the short cone above.
+vec3 nightTorch(vec3 p,vec3 n){
+ vec3 light=2.*smoothstep(.7,1.6,distance(p,torchSource.xyz))*farTorch(n/max(1e-9,length(n)),p,12.);
+ return light/(1.+.3*light.r);
 }
 `
 // What a hydrogen sulfide cloud leaves of the daylight. It takes the blue
@@ -226,7 +231,7 @@ export function settle(material, water) {
 }
 
 export const common = `
-${torchLight}
+${torchLight}${farTorch}
 uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest, siltDepth;
 uniform float nearField,layered,ownEyes,lampLead;
 // Daylight that is missing below the depth where fade levels out. It stays
@@ -509,6 +514,15 @@ vec3 fogMix(vec3 c,vec3 p){
  // In open water both lamps add up on the line as they always have.
  if(shroud.w<=0.)paint=mix(c,paint,gloom);
  if(torchSource.w>0.)c+=torchIrradiance(p)*(paint*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
+ #if !defined(BED_CAVE) && !defined(BUBBLES)
+ // On a dark night the lamp of the diver finds the reef it points at.
+ #ifdef OWN_DIVE_LIGHT
+ const float finds=.3;
+ #else
+ const float finds=1.;
+ #endif
+ if(torchSource.w>0.&&dusk>.7)c+=finds*nightTorch(p,cross(dFdx(p),dFdy(p)))*paint;
+ #endif
  ${diveLightMix}
  // A reflector also spills a weak, wide light. Without a crew it is all the
  // diver has to see the near line and a hand that reaches for the tag.
@@ -1198,7 +1212,7 @@ export class Sea {
       defines: sandBank ? { SAND_BANK: 1 } : {},
       vertexShader: vertex,
       fragmentShader:
-        common + surfaceLight + limestone + farTorch +
+        common + surfaceLight + limestone +
         `
    varying vec3 P,N;
    #ifdef CLIFF_LIGHT

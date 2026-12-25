@@ -19,7 +19,7 @@ const TAU = 2*PI, mix = T.MathUtils.lerp, up = V(0,1,0)
 export const forms = ['finger','table','fire','head','soft'] as const
 export type Form = typeof forms[number]
 export const livingSites = [1, 24, 45]
-export type Planted = { form: Form, at: T.Vector3, size: number }
+export type Planted = { form: Form, at: T.Vector3, size: number, matrix: T.Matrix4 }
 
 // One colony of each growth form, about a unit across and rooted at zero.
 // `growth` holds the way from the root to the tip and how much of the sky

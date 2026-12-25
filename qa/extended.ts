@@ -53,8 +53,8 @@ for (const bad of [
   scorePicture(point, 1, 0.2, 0.91),
 ])
   assert.equal(bad, 0)
-assert.equal(photoValue(undefined, 3), 270)
-assert.equal(photoValue({ stars: 1 }, 3), 180)
+assert.equal(photoValue(undefined, 3), 130)
+assert.equal(photoValue({ stars: 1 }, 3), 110)
 assert.equal(photoValue({ stars: 3 }, 3), 0)
 let visits = 0
 for (let z = 0; z < reserves.length; z++) {

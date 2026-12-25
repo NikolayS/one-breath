@@ -7,7 +7,7 @@ import { Dive, range, rulesFor } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { key, restoreProfile, saveProfile } from '../src/profile.ts'
 import { fresh, extendKit, gear, buy } from '../src/equipment.ts'
-import { payShare, settleTraining, trainingProfile } from '../src/training.ts'
+import { goalFor, payShare, settleTraining, trainingProfile } from '../src/training.ts'
 import { moreTired, recoveryAt } from '../src/recovery.ts'
 import { watchRest } from '../src/play-focus.ts'
 import { learned } from '../src/first-dive.ts'
@@ -175,11 +175,11 @@ for (const asleep of [false, true]) {
   two.finish(dived(two, 'DYN', 25))
   assert.equal(two.state.logs.length, 3, 'The scorecard counts every dive' + how)
   recordSighting(one.state, '0-1', { distance: 3, stars: 2 }, 4)
-  one.state.surveys = { '0-1': { stars: 2, when: clock, depth: 4 } }
+  one.state.surveys = { '0-1': { stars: 2, when: clock, depth: 4, paid: photoValue(null, 2) } }
   one.state.credits += photoValue(null, 2)
   one.save(); b.settle()
   recordSighting(two.state, '1-2', { distance: 3, stars: 2 }, 4)
-  two.state.surveys = { ...two.state.surveys, '1-2': { stars: 1, when: clock, depth: 4 } }
+  two.state.surveys = { ...two.state.surveys, '1-2': { stars: 1, when: clock, depth: 4, paid: photoValue(null, 1) } }
   two.state.credits += photoValue(null, 1)
   two.save(); b.settle()
   const before = b.saved
@@ -187,7 +187,7 @@ for (const asleep of [false, true]) {
   assert.deepEqual(Object.keys(before.sightings).sort(), ['0-1', '1-2'], 'Journal' + how)
   assert.deepEqual(Object.keys(before.surveys).sort(), ['0-1', '1-2'], 'Photos' + how)
   assert(before.training.best.DYN >= 25 && before.training.best.CWTB >= 10, 'Both personal bests' + how)
-  assert.equal(before.credits, credits + earned - fins.price + before.logs[0].credits + 3 * 90 + 2 * 40 + (before.surveyDay ? 80 : 0), 'All credits' + how)
+  assert.equal(before.credits, credits + earned - fins.price + before.logs[0].credits + photoValue(null, 2) + photoValue(null, 1) + 2 * 40 + (before.surveyDay ? 80 : 0), 'All credits' + how)
   two.wake(); b.settle()
   const bonus = discoverArch(one.state)
   one.save(); b.settle()
@@ -232,6 +232,23 @@ for (const asleep of [false, true]) {
   two.press('buy', dear[1].id); b.settle()
   assert(b.saved.credits >= 0 && b.saved.owned.includes(dear[0].id))
   assert(!b.saved.owned.includes(dear[1].id), 'The same credits bought two things')
+}
+{
+  // A step that failed in one tab is not offered again by the other.
+  for (const asleep of [false, true]) {
+    const b = new Browser(), one = b.open(), limits = range('DYN', 200)
+    one.state.training = trainingProfile({ xp: 1100, practice: { DYN: 300 }, best: { DYN: 200 }, spare: { DYN: 20 } })
+    one.save(); b.settle()
+    const two = b.open()
+    assert.equal(goalFor(two.state.training, 'DYN', limits), 225)
+    two.me.awake = !asleep
+    settleTraining(one.state.training, { code: 'DYN', card: 'red', blackout: true, target: 225, result: 215 }, limits)
+    one.save(); b.settle()
+    two.state.credits++
+    two.wake(); two.save(); b.settle()
+    for (const training of [one.state.training, two.state.training, trainingProfile(b.saved.training)])
+      assert.equal(goalFor(training, 'DYN', limits), 200, 'The failed step is offered again')
+  }
 }
 {
   // An unreadable save is put aside before the first write over it.

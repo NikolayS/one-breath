@@ -61,6 +61,8 @@ const beyond: Record<number, P3[]> = { 30: [[-8.6, 4.4, 2.6], [-9.6, 2.2, 2.0]],
 const seen = new T.Frustum(), m = new T.Matrix4(), ball = new T.Sphere(), a = new T.Vector3(), b = new T.Vector3(), lens = new T.Vector3(), sight = new T.Vector3()
 const hang = new T.Quaternion(), level = new T.Quaternion(), Y = new T.Vector3(0, 1, 0)
 
+// How far beside the pair a phone looks past the athlete, in radians.
+const aside: Record<number, number> = { 30: -.2, 31: -.15, 39: -.28, 70: .2 }
 export class NightTeams {
   readonly plan: NightDive
   readonly cast = [actor(), actor()]
@@ -91,7 +93,7 @@ export class NightTeams {
     this.troupe = new Troupe(sea, nightDiver(low, hunting), 2, this.fog, 'Night divers', false)
     this.troupe.mesh.material.defines.OWN_DIVE_LIGHT = 1
     this.exhaust = new Exhaust(sea, low, this.fog)
-    this.exhaust.points.material.defines.OWN_DIVE_LIGHT = 1
+    Object.assign(this.exhaust.points.material.defines, { OWN_DIVE_LIGHT: 1, BUBBLES: 1 })
     scene.add(this.troupe.mesh, this.exhaust.points)
     this.clear = site === 39
     this.far = (low && !this.clear ? [] : beyond[site] ?? []).map(([x, z, up], i) => new T.Vector3(x, max(up - reef.bed(x, z), this.clear ? -(.5 * dive.target + 1.6 * i) : -99), z))
@@ -105,6 +107,26 @@ export class NightTeams {
     if (dive.company !== company) return { c: t, since: top ?? waiting }
     if (top !== null && top >= 0 && dive.phase !== 'count') company.lead ??= Math.round((t - top) * 100) / 100
     return { c: top === null || company.lead == null ? t : company.lead + top, since: top ?? waiting }
+  }
+
+  // For the camera of a phone, while the athlete swims home past them: the
+  // way to look, the ends of both divers, and how much it should care.
+  readonly ends = Array.from({ length: 4 }, () => new T.Vector4())
+  meeting(t: number, atTurn: number, way: T.Vector3) {
+    const { plan, ends, world: { dive } } = this, { c, since } = this.clock(t)
+    way.set(0, 0, 0)
+    for (const who of [0, 1]) {
+      plan.place(who, since, c, a)
+      way.addScaledVector(a, .5)
+      const yaw = plan.heading(who, since, c)
+      ends[2 * who].set(a.x + 1.1 * sin(yaw), a.y - .15, a.z + 1.1 * cos(yaw), .3)
+      ends[2 * who + 1].set(a.x - 1.2 * sin(yaw), a.y, a.z - 1.2 * cos(yaw), .3)
+    }
+    const above = -way.y - dive.d, side = atan2(way.x, way.z) + aside[dive.site.id]
+    // The higher the athlete, the more it looks down, so all three stay near.
+    const tilt = Math.max(-.1, Math.min(.6, .1 + .12 * above))
+    way.set(sin(side) * cos(tilt), -sin(tilt), cos(side) * cos(tilt))
+    return ramp(.4, 2.5, atTurn) * ramp(-6, -3, above) * (1 - ramp(6, 8.4, above))
   }
 
   update(t: number) {

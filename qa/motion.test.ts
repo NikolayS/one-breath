@@ -29,6 +29,7 @@ suite([
   'observer --part=1/4',
   'observer --part=2/4',
   'observer --part=3/4',
+  'pool-view',
   'gesture',
   'drainage',
   'pulls',

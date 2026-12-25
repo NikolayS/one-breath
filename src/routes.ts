@@ -205,6 +205,14 @@ export function address(page, option) {
   const slug = Object.keys(group).find((x) => group[x] === option)
   return '#' + key + (slug ? '/' + slug : '')
 }
+// A buoy named with an event but no target means the player's own next goal.
+export function withGoal(hash: string, sites, goal: (code: string, site) => number) {
+  const found = hash.match(/^#surface-(\d{1,3})\?(.*)$/i), params = new URLSearchParams(found?.[2]), site = sites[found?.[1]]
+  const code = params.get('code')?.toUpperCase()
+  if (!site || params.has('target') || !Object.hasOwn(events, code) || !!events[code].pool !== !!site.pool) return hash
+  params.set('target', String(goal(code, site)))
+  return '#surface-' + found[1] + '?' + params
+}
 export function route(hash, current, sites) {
   if (!hash || hash === '#' || hash === '#home') return { page: 'home' }
   const [base, ...tail] = hash.slice(1).split('?')

@@ -4,7 +4,7 @@ import { sites, tour } from '../src/world.ts'
 import { buy, fresh, gear, loadout, slots } from '../src/equipment.ts'
 import { restoreProfile, saveProfile } from '../src/profile.ts'
 import { SurfacePlan } from '../src/at-buoy.ts'
-import { eliteProfile, fitness, goalFor, cardXP, settleTraining, trainingProfile, trainingRules } from '../src/training.ts'
+import { eliteProfile, fitness, goalFor, cardXP, settleTraining, nextStep, trainingProfile, trainingRules } from '../src/training.ts'
 import { trainingGoal, trainingBoard } from '../src/training-view.ts'
 
 const base = fresh()
@@ -266,10 +266,13 @@ for (const kit of [base, full]) for (const code of Object.keys(events).filter(c 
   const limits = range(code, sites[0].limit)
   const t = eliteProfile(code)
   t.best[code] = trainingRules[code].form
-  t.spare[code] = 9
+  // As much as the longer dive costs, and never less than 10%.
+  const { left } = nextStep(t, code, limits)
+  assert(left >= 10 && (100 - left) * (t.best[code] + limits[2]) / t.best[code] <= 96, code + ' opens at ' + left + '%')
+  t.spare[code] = left - 1
   assert.equal(goalFor(t, code, limits), t.best[code], code + ' advanced after a narrow finish')
-  t.spare[code] = 10
-  assert.equal(goalFor(t, code, limits), t.best[code] + limits[2], code + ' missed a step at 10%')
+  t.spare[code] = left
+  assert.equal(goalFor(t, code, limits), t.best[code] + limits[2], code + ' missed a step at ' + left + '%')
   for (let i = 0; i < 40; i++) {
     const best = t.best[code], goal = goalFor(t, code, limits)
     assert(goal >= best, code + ' goal fell behind its best')

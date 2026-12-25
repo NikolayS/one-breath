@@ -4,6 +4,7 @@
 import { trainingProfile, goalFor } from './training.ts'
 import { range, events } from './engine.ts'
 import { sites } from './world.ts'
+import { keepsGain } from './equipment.ts'
 export const key = 'abyss.game.v1'
 export function restoreProfile(state, saved) {
   const { logs, owned, equipped, completed } = state
@@ -11,6 +12,7 @@ export function restoreProfile(state, saved) {
   Object.assign(state, saved)
   for (const name in lists) if (!Array.isArray(state[name])) state[name] = lists[name]
   state.logs = state.logs.filter(l => l && typeof l === 'object')
+  if (!Array.isArray(saved?.earlier)) state.earlier = keepsGain(state.owned)
   state.training = trainingProfile(saved?.training, state.logs)
   // Pre-career results used a different reserve model. Keep every log,
   // credit and unlock, starting the new avatar with a playable first goal.

@@ -11,7 +11,7 @@ import { range } from '../src/engine.ts'
 import { cupReward } from '../src/cups.ts'
 import { recordSighting } from '../src/encounters.ts'
 import { discoverArch } from '../src/arch-swim.ts'
-import { photoValue } from '../src/survey.ts'
+import { keepPhoto } from '../src/survey.ts'
 import { sites, tour } from '../src/world.ts'
 
 let clock = 1.8e12
@@ -26,8 +26,8 @@ class Disk {
   }
   get saved() { return JSON.parse(this.data.get(key) ?? '{}') }
 }
-// What a tab does with its own profile. Both versions do this alike.
-const deeds = (s: any) => ({
+// What a tab does with its own profile. Only photos pay less than they did.
+const deeds = (s: any, isNew = false) => ({
   dive(credits: number, { code = 'CWTB', target = 10, site = 0, mode = 'Training', stage = -1, points = target, card = 'white', firstPool = 0 } = {}) {
     const done = tour.find(t => t.id === stage), bonus = done && !s.completed.includes(stage) ? done.bonus : 0
     if (bonus) s.completed.push(stage)
@@ -48,8 +48,10 @@ const deeds = (s: any) => ({
   },
   photo(id: string, stars: number) {
     s.surveys ??= {}
-    s.credits += photoValue(s.surveys[id], stars)
-    s.surveys[id] = { stars: Math.max(stars, s.surveys[id]?.stars || 0), when: clock }
+    if (isNew) return void keepPhoto(s, id, stars)
+    const had = s.surveys[id]?.stars || 0
+    s.credits += 90 * Math.max(0, stars - had)
+    s.surveys[id] = { stars: Math.max(stars, had), when: clock }
   },
   arch: () => discoverArch(s),
 })
@@ -65,7 +67,7 @@ function oldTab(disk: Disk) {
 function newTab(disk: Disk) {
   const s = load(disk), shared = new SharedSave(s, disk.getItem(key), () => disk as any)
   shared.read(s)
-  const all = deeds(s) as any
+  const all = deeds(s, true) as any
   // The game reads before it pays or sells anything.
   for (const [name, run] of Object.entries(all)) all[name] = (...a) => { shared.read(s); return (run as any)(...a) }
   return { s, ...all, look: (hold = false) => shared.read(s, hold), save: (hold = false) => shared.write(s, hold) }

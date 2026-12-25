@@ -58,6 +58,22 @@ export const gear = slots.flatMap(([, base], s) => [
 ])
 gear.push(product([clubGoggles, 'One Breath', 'Club fluid goggles', 0, 0, null, { color: 0x89cedc }]))
 
+// In each category the bonus follows the price, up to the most it can give.
+// `gains` is what an item gave before that. Whoever had it by then keeps it.
+export const gains = new Map(gear.map(g => [g.id, g.val]))
+for (const [s, [, , , most]] of slots.entries()) {
+  const items = gear.filter(g => g.s === s && g.price), prices = items.map(g => g.price), least = Math.max(1, .15 * most)
+  const low = Math.min(...prices), high = Math.max(...prices)
+  for (const g of items) g.val = Math.round(least + (most - least) * (g.price - low) / (high - low))
+}
+export const gain = (state: { earlier?: string[] }, g: typeof gear[number]) =>
+  state.earlier?.includes(g.id) ? Math.max(g.val, gains.get(g.id)) : g.val
+// Owned under the old numbers, and better then than now.
+export const keepsGain = (owned: string[] = []) => gear.filter(g => owned.includes(g.id) && gains.get(g.id) > g.val).map(g => g.id)
+// Strong gear also asks for the level of a diver who can use it. The best of
+// each category comes with level 12, after some twenty good dives.
+export const needs = (g: typeof gear[number]) => g.price ? Math.max(1, Math.round(14 * g.val / slots[g.s][3] - 2)) : 1
+
 // Four columns of original WebGL renders. Indices stay independent of shop sorting.
 export const studioTiles = [
   '1-0', '1-1', '1-2', '1-3',
@@ -126,7 +142,7 @@ export function loadout(state, ev, site: Partial<typeof sites[number]> = sites[s
   }
   for (const g of set) {
     if (!applies(g.s, ev) || (g.s === 7 && !fit.beltKg) || (g.s === 8 && !fit.neckKg)) continue
-    for (const perk of [g, g.extra]) if (perk) perks[perk.stat] = (perks[perk.stat] || 0) + perk.val / 100
+    for (const perk of [{ stat: g.stat, val: gain(state, g) }, g.extra]) if (perk) perks[perk.stat] = (perks[perk.stat] || 0) + perk.val / 100
   }
   if (tune.color) {
     const c = [0, 0x52f5e7, 0xff774a, 0xf6da56, 0xa8a6ff, 0xfefefe][tune.color]
@@ -147,7 +163,7 @@ export type PlayerState = ReturnType<typeof defaults> & {
   rateChosen?: boolean
   soundChosen?: boolean
   recovery?: ReturnType<typeof import('./recovery.ts').afterDive>
-  surveys?: Record<string, { stars: number, when: number, depth: number }>
+  surveys?: Record<string, { stars: number, when: number, depth: number, paid?: number }>
   sightings?: Record<string, { when: number, depth: number, distance: number }>
   surveyDay?: number
   // Counts changes of gear and tuning. An older version leaves it as it was.
@@ -164,6 +180,8 @@ function defaults() {
   return {
     credits: 1250,
     owned: [...kit, clubGoggles],
+    // Gear bought before the bonus followed the price. See gain().
+    earlier: [] as string[],
     equipped: kit,
     site: 0,
     code: 'CWTB',

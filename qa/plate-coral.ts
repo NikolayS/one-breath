@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { bottom, habitat } from '../src/habitat.ts'
+import { coralGuards } from '../src/coral-guard.ts'
 import { fishSchool } from '../src/fish-school.ts'
 import { Sea } from '../src/ocean.ts'
 import { livingReef } from '../src/living-reef.ts'
@@ -96,7 +97,9 @@ for (const zone of [0,1,2]) for (const low of [false,true]) {
   // Bodies, wings and tails stay within the reach of an animal, and no shelf
   // comes into that reach for half an hour, at any stroke and any heading.
   const life = dahab ? w.residents = redSeaLife(w)! : undefined
-  if (dahab) livingReef(w)
+  const planted = dahab ? livingReef(w)!.colonies : []
+  // The game tells the swimmer about the dens and the tall corals.
+  const refuges = life ? [...life.refuges,...coralGuards(planted,zone,life.portraits.map(p => p.stand))] : []
   const corals: T.Object3D[] = dahab ? [] : [reef]
   if (dahab) w.scene.traverse((o: T.Object3D) => { if (/^Living /.test(o.name) && o instanceof T.Mesh) corals.push(o) })
   assert(corals.length,where+': no corals')
@@ -135,6 +138,7 @@ for (const zone of [0,1,2]) for (const low of [false,true]) {
   for (const subject of [0,1,2]) for (const swimming of [0,1]) {
     const s = new Swim(zone,{} as never,subject)
     s.resize(16/9)
+    s.refuges = refuges
     for (let k = 0; k < 90*20; k++) {
       s.tick(1/20,{ subject, swim: swimming, back: 0, left: 0, right: 0, up: 0, down: 0, lookUp: 0, lookDown: 0, track: true, zoom: 1 })
       if (k%4 === 0) lens = min(lens,room(plates,s.pos,2))

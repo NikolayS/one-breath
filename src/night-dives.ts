@@ -1,5 +1,6 @@
 // The California nights: four places after dark, what is special at each,
 // and one bonus for every first white card there.
+import { casinoNight } from './casino-night.ts'
 import { huntingGround, lobsterSeason, nightSites } from './night-plan.ts'
 import { sites } from './world.ts'
 
@@ -22,9 +23,9 @@ const special = (id: number) => ({
   [huntingGround]: lobsterSeason() ? 'Outside the reserves. Lobster divers work here in season' : 'Slabs and ledges outside the reserves',
 }[id])
 
-export function nightCard(logs: Log[], button: (go: string, text: string, style?: string) => string, icon: (name: string, size?: number) => string, picture: string) {
+export function nightCard(logs: Log[], button: (go: string, text: string, style?: string) => string, icon: (name: string, size?: number) => string, photo: string) {
   const done = nightStamps(logs)
-  return '<section class="panel nightCard"><div class="surveyPhoto" style="' + picture + '"></div><div class="stack"><div class="spread">' +
+  return '<section class="panel nightCard">' + casinoNight(photo) + '<div class="stack"><div class="spread">' +
     '<div class="label">California, USA</div><span class="gold">' + done.size + ' / ' + nightSites.length + ' nights</span></div>' +
     '<h3>California by night</h3><p>Dive the line by head torch. On your first night at each place, two divers search the reef with torches.</p>' +
     '<small>' + (done.size === nightSites.length ? 'All four nights done. Dive them again whenever you like.' :

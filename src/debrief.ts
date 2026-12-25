@@ -5,7 +5,7 @@ type Attempt = {
   code: string, site: number, target: number, card: string, time: number, mode: string,
   system: string, assist?: boolean, legs?: Splits, kit?: Kit, film?: number[][],
   coast?: { start: number, metres: number }, blackout?: boolean, intervention?: boolean,
-  fillStop?: string, surface?: { end?: number }, turned?: Dive['turned'], result?: number, training?: { next?: number, range?: number }, entryReserve?: number, weather?: { water?: number }
+  fillStop?: string, fillFrom?: number, fillDepth?: number, surface?: { end?: number }, turned?: Dive['turned'], result?: number, training?: { next?: number, range?: number }, entryReserve?: number, weather?: { water?: number }
 }
 type Section = { at: number, end: number, seconds: number, points: number }
 type Pair = { label: string, index: number, current: Section, previous: Section }
@@ -18,6 +18,9 @@ const effects: (keyof Kit)[] = ['speed', 'eff', 'eq', 'glide', 'suitMm', 'beltKg
 // A goal and a range are different numbers. Say how they belong together.
 const goalLine = (code: string, goal: number, range?: number) => 'Your ' + code + ' goal is ' + pretty(code, goal) +
   (range > goal ? ', the next step inside your ' + pretty(code, range) + ' range.' : '.')
+// Before anything else a card tells a tired diver that the rest was missing.
+export const tiredStart = (log: { card: string, entryReserve?: number, reason: string }) =>
+  log.card !== 'white' && log.entryReserve < 60 && !/started/.test(log.reason) ? 'You started tired, with ' + log.entryReserve + '% reserve. ' : ''
 // A diver who ran out after a proper rest would only run out again. Say
 // what else has to change. An empty string leaves the usual countdown.
 export function repeatNote(log: { code: string, target: number, blackout?: boolean, entryReserve?: number, training?: { range?: number } },
@@ -166,6 +169,8 @@ function stopMoment(dive: Attempt): Moment | undefined {
   if (turned?.by === 'eq') return { title: 'Equalization missed at ' + mark,
     note: 'The gauge filled and your diver turned. Equalize when it turns gold.', at: Math.max(0, at - 5) }
   if (turned?.by === 'urge') return { title: 'Your diver had to breathe at ' + mark, note: next, at }
+  if (turned?.by === 'drift') return { title: 'Floated back up from ' + mark,
+    note: 'Hold ' + event.action + ' through the first metres. The water stops lifting you deeper down.', at }
   if (dive.card === 'red' && Number.isFinite(dive.surface?.end)) {
     const rules = rulesFor(dive.system)
     const late = dive.surface.end <= 0
@@ -175,8 +180,6 @@ function stopMoment(dive: Attempt): Moment | undefined {
   }
   if (!turned) return
   if (turned.by === 'warning') return { title: (event.pool ? 'Stopped in time at ' : 'Turned in time at ') + mark, note: 'Good call. ' + next, at }
-  if (turned.by === 'drift') return { title: 'Floated back up from ' + mark,
-    note: 'Keep kicking through the first metres. The water stops lifting you deeper down.', at }
   return event.pool ? { title: 'Surfaced early at ' + mark, note: 'Go on to the target. The dive ends there by itself.', at } :
     { title: 'Turned early at ' + mark, note: 'The tag is at the plate. Go on down and turn there.', at }
 }
@@ -197,8 +200,11 @@ export function diveMoment(logs: Attempt[], dive: Attempt): Moment | undefined {
   if (dive.fillStop) {
     const stop = frames.find(f => f[17] && f[6] === 0)
     if (stop) return {
-      title: 'Equalization stopped at ' + (stop[1] / 100).toFixed(1) + ' m',
-      note: dive.fillStop === 'missed' ? 'The mouthfill window closed before a charge.'
+      title: 'Equalization stopped at ' + (dive.turned ? dive.result : stop[1] / 100).toFixed(1) + ' m',
+      note: dive.fillStop === 'missed' ? 'The mouthfill window closed before a charge. Press Mouthfill (Q) when it lights up' +
+        (dive.fillFrom ? ', from about ' + dive.fillFrom + ' m.' : '.')
+        : dive.fillFrom && dive.fillDepth < dive.fillFrom - 1 ? 'You charged at ' + Math.round(dive.fillDepth) + ' m, too early for ' + dive.target +
+          ' m. Wait until Mouthfill (Q) lights up, from about ' + dive.fillFrom + ' m.'
         : 'The final charge ran out before the turn.',
       at: Math.max(0, stop[0] / 1000 - 4),
     }

@@ -84,18 +84,12 @@ export class Observation {
     this.quiet = !paddling && !swimmer.push && swimmer.power < .22 && !this.close && !this.alert
     this.visible = framed
     if (!framed || !this.quiet) this.progress = 0
-    else this.progress = Math.min(1, this.progress + dt / 1.6)
+    else this.progress = Math.min(1, this.progress + dt / 1.6, shot.trust ?? 1)
     return this.progress >= 1
   }
   // Nothing to log just now.
   rest() {
     this.progress = 0
     this.visible = false
-  }
-  get hint() {
-    if (this.close) return 'Back up to give it room'
-    if (this.alert) return 'Startled · let it settle'
-    if (!this.quiet) return 'Release Swim for a quiet shot'
-    return this.progress >= 1 ? 'Take a photo for your journal' : 'Coast and keep it in frame'
   }
 }

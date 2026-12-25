@@ -116,7 +116,8 @@ for (let zone = 0; zone < reserves.length; zone++) {
   }
 
   // A daily sighting or the journal can ask for any animal. The swim begins
-  // within sight of it, and a player who just waits can take its picture.
+  // within sight of it, in the frame but out of photo range. The first star
+  // may need a stroke or two. qa/photo-swim.ts earns the others.
   for (const [subject, animal] of view.animals.entries()) {
     for (const aspect of [portrait, 320/568, 16/9]) {
       const s = view.swimmer = new Swim(zone, {}, subject), a = s.subjects[subject]
@@ -137,12 +138,12 @@ for (let zone = 0; zone < reserves.length; zone++) {
         camera.position.copy(s.pos)
         camera.lookAt(point.copy(s.pos).add(s.forward))
         camera.updateMatrixWorld()
-        const { stars } = photoSubject(view, subject, true)
+        const { stars, centered, clear, cropped, blocked } = photoSubject(view, subject, true)
         best = Math.max(best, stars)
-        if (stars) kept++
+        if (centered && clear && !cropped && !blocked) kept++
         openings++
       }
-      assert(best >= 2 && kept >= 8, `${name} cannot be photographed from the start, ${best} stars in ${kept} of 9 looks`)
+      assert(best < 3 && kept >= 8, `${name}: ${best} stars at the start, in the frame in ${kept} of 9 looks`)
     }
   }
   camera.aspect = portrait
@@ -336,7 +337,7 @@ function chase(zone, hz) {
   for (let j = 0; j < hz * (surfacing ? 19 : 57); j++) {
     if (surfacing) {
       // Rise and switch subjects twice as the lens approaches the water.
-      if (j === 16 * hz) {
+      if (j === Math.round(16.4 * hz)) {
         s.ascending = true
         s.aim = .14
         input.track = false
@@ -348,8 +349,8 @@ function chase(zone, hz) {
       if (s.surface) input.swim = 0
     } else {
       // A shark swims over the lens where the Coral garden floor rises.
-      // Switch a tenth earlier to meet the accelerating shark near the lens.
-      input.subject = Math.floor(s.t / 18.06) % 3
+      // Switch every 18 s to meet the accelerating shark near the lens.
+      input.subject = Math.floor(s.t / 18) % 3
       input.swim = Number(s.t % 7 < 6)
       input.back = Number(s.t % 16 > 15)
       input.track = s.t % 13 < 8

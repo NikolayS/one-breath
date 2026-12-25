@@ -18,7 +18,7 @@ type Marks = Record<string, any>
 // No older version touches this second copy of the records, without replays.
 const keptKey = key + '.kept'
 // As paid by arch-swim.ts and survey.ts, which load later than this.
-const archBonus = 120, starBonus = 90
+const archBonus = 120, paidFor = photo => photo.paid ?? 90 * (photo.stars || 0)
 const worn = (s: PlayerState) => structuredClone({ equipped: s.equipped, tune: s.tune, lungs: s.training.lungs })
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const either = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
@@ -47,7 +47,7 @@ function worth(s: PlayerState, logs: any[] = s.logs) {
   for (const id of s.completed as any[]) sum += tour.find(t => t.id === id)?.bonus || 0
   for (const rank of Object.values(s.podium || {})) for (const pot of pots.slice(0, rank)) sum += pot
   sum += sightingBonus * Object.keys(s.sightings || {}).length
-  for (const photo of Object.values(s.surveys || {})) sum += starBonus * (photo.stars || 0)
+  for (const photo of Object.values(s.surveys || {})) sum += paidFor(photo)
   for (const id of s.owned) sum -= gear.find(g => g.id === id)?.price || 0
   return sum
 }
@@ -111,6 +111,9 @@ export class SharedSave {
       this.base = worn(theirs)
       state.rev = theirs.rev
     } else theirs.equipped.forEach((id, i) => { if (!state.owned.includes(id)) state.equipped[i] = id })
+    // A tab of an older version does not know which gear is from before.
+    const earlier = Array.isArray(saved.earlier) ? theirs.earlier : theirs.earlier.filter(id => !state.owned.includes(id))
+    state.earlier = either(earlier, state.earlier ?? [])
     state.owned = either(theirs.owned, state.owned)
     state.completed = either(theirs.completed, state.completed) as typeof state.completed
     state.guided ||= theirs.guided
@@ -119,7 +122,11 @@ export class SharedSave {
     state.recovery = moreTired(state.recovery, theirs.recovery)
     state.podium = best(state.podium, theirs.podium, (x, y) => x >= y)
     state.sightings = best(state.sightings, theirs.sightings, (x, y) => x.when <= y.when)
-    state.surveys = best(state.surveys, theirs.surveys, (x, y) => x.stars > y.stars || (x.stars === y.stars && x.when >= y.when))
+    const { surveys } = state
+    state.surveys = best(surveys, theirs.surveys, (x, y) => x.stars > y.stars || (x.stars === y.stars && x.when >= y.when))
+    // Older versions pay more for a photo. The better pay stays.
+    for (const id in surveys) if (theirs.surveys?.[id])
+      state.surveys[id] = { ...state.surveys[id], paid: Math.max(paidFor(surveys[id]), paidFor(theirs.surveys[id])) }
 
     // At the level cap a dive still adds practice, though its gain says 0.
     const learnt = (l) => l.card !== 'white' || !l.training || !trainingRules[l.code] ? 0
@@ -132,10 +139,16 @@ export class SharedSave {
       const was = mine.best[code], left = other.spare[code]
       if (was === mark) {
         if (left > (mine.spare[code] ?? -1)) mine.spare[code] = left
+        // A step that failed in either stays failed.
+        const [a, b] = [mine.steps?.[code], other.steps?.[code]]
+        if (b && (b.failed > (a?.failed ?? 0) || (b.failed === (a?.failed ?? 0) && b.easy > (a?.easy ?? 0))))
+          mine.steps = { ...mine.steps, [code]: b }
       } else if (was == null || (trainingRules[code].step ? mark > was : mark < was)) {
         mine.best[code] = mark
         if (left == null) delete mine.spare[code]
         else mine.spare[code] = left
+        if (other.steps?.[code]) mine.steps = { ...mine.steps, [code]: other.steps[code] }
+        else delete mine.steps?.[code]
       }
     }
 

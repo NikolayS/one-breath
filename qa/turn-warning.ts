@@ -171,9 +171,10 @@ for (const code of ['CWT', 'CWTB']) for (const obey of [true, false]) {
     if (miss) missed++
     last = miss
   }
-  assert(missed > 2, code + ' no longer stalls. Find a harder career for this check.')
+  assert(missed < 2, code + ' was sent into the same failure ' + missed + ' times')
 }
-for (const [form, reopens] of [[0, 12], [-5, 3]]) for (const code of ['CWT', 'CWTB']) {
+// The step opens again once the best leaves clearly more than the usual 10%.
+for (const form of [0, -5]) for (const code of ['CWT', 'CWTB']) {
   const limits = range(code, sites[0].limit), best = trainingRules[code].form + form
   const training = trainingProfile({ xp: 1100, practice: { [code]: 300 }, best: { [code]: best }, spare: { [code]: 14 } })
   const next = best + limits[2]
@@ -191,8 +192,8 @@ for (const [form, reopens] of [[0, 12], [-5, 3]]) for (const code of ['CWT', 'CW
     assert.equal(settleTraining(training, { ...card, ...miss }, limits).next, best)
     assert.deepEqual([training.xp, training.practice, training.best[code]], [xp, practice, best])
     assert.equal(goalFor(trainingProfile(JSON.parse(JSON.stringify(training))), code, limits), best, 'Lost on reload')
-    if (!form) assert.equal(settleTraining(training, { ...card, card: 'white', target: best, result: best, energy: 6 }, limits).next, best)
-    assert.equal(settleTraining(training, { ...card, card: 'white', target: best, result: best, energy: reopens }, limits).next, next)
+    for (const energy of [6, 15]) assert.equal(settleTraining(training, { ...card, card: 'white', target: best, result: best, energy }, limits).next, best)
+    assert.equal(settleTraining(training, { ...card, card: 'white', target: best, result: best, energy: 21 }, limits).next, next)
   }
 }
 // A race is a fixed distance. Its best is a time and never a depth to go back to.

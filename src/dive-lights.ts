@@ -37,6 +37,13 @@ vec3 diveLight(vec3 p,vec3 n){
 export const diveLightMix = `
  #if defined(DIVE_LIGHTS) && !defined(OWN_DIVE_LIGHT)
  c+=diveLight(p,normalize(cross(dFdx(p),dFdy(p))))*(5.*paint/(1.+8.*lamp(p))+.012);
+ #elif defined(DIVE_LIGHTS) && !defined(BUBBLES)
+ // The water throws some of its light back at whoever holds the lamp. The
+ // beam stays the brightest thing in the picture, also beside a white tank.
+ { vec3 back=vec3(0.);
+ for(int i=0;i<${lit};i++){ vec3 d=lampAt[i].xyz-p; back+=lampHue[i]*(lampAt[i].w/(.9+dot(d,d))); }
+ back*=.18*paint/(1.+8.*lamp(p));
+ c+=back/(1.+9.*max(back.r,back.g)); }
  #endif`
 
 // Seen from the air, a torch under water is a slow pale patch that the

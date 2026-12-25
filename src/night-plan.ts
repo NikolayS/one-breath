@@ -209,7 +209,7 @@ export class NightDive {
   }
   // Where they look, and most of the way round to where they swim when
   // they change places.
-  private heading(who: number, since: number, c: number) {
+  heading(who: number, since: number, c: number) {
     const [first, second] = this.legs[who], { from, to, turn: [a, b, d] } = since < second.from ? first : second, half = .5 * (from + to)
     return mix(mix(a, b, ramp(from, half, since)), d, ramp(half, to, since)) + .10 * sin(.19 * c + who * 2)
   }

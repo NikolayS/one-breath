@@ -2,7 +2,8 @@ import { poolScene } from './pool-deck.ts'
 import { hasCliff, sceneryView } from './visibility.ts'
 import { WarmUp, shareInstanced } from './warm-up.ts'
 import { type DiveTeams, diveTeams } from './dive-teams.ts'
-import { type NightTeams, nightTeams } from './night-teams.ts'
+import { NightTeams, nightTeams } from './night-teams.ts'
+import { holdAll } from './pair-view.ts'
 import { archView, dahabAxis, splitCliff } from './reef-light.ts'
 import { fault } from './arch.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
@@ -1499,7 +1500,8 @@ export class DiveScene {
     }
     // In a pool the one who stood beside the athlete is the one who helps.
     if (d.drift || pool && this.rescue) this.officials?.hide()
-    else this.officials?.update(d, t, root, body.head.localToWorld(V(0, .096, .155)), water, sinceTurn, pose)
+    else this.officials?.update(d, t, root, body.head.localToWorld(V(0, .096, .155)), water, sinceTurn, pose,
+      first || this.w > this.h ? undefined : this.state.view === 1 ? 'chase' : 'side')
     if (this.rescue) {
       const helper = this.safety ?? (this.helper ??= new Athlete(this.scene, this.sea, { snorkelColor: 0xffdc33 }, true))
       this.rescue.place(helper.root, root)
@@ -1910,6 +1912,17 @@ export class DiveScene {
       let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(
         target,
       )
+      // A phone cannot hold two night divers beside the athlete. On the way up
+      // look past the athlete to them, from as far as all three need.
+      if (portrait && up && !chase && !surface && this.teams instanceof NightTeams) {
+        const way = V(), k = this.teams.meeting(t, atTurn, way) * (1 - approachView) * smooth(1 - 1.4 * Math.abs(this.yaw))
+        if (k > 0) {
+          const { x, y, z } = root.position, room = [1, -1].map(end => new T.Vector4(x, y + end, z, .2))
+          const from = holdAll([...room, ...this.teams.ends], way, [-.96, .72, -.58, .39], Math.tan(26 * PI / 180), aspect, V())
+          target.lerp(way.multiplyScalar(from.distanceTo(root.position)).add(from), k)
+          camAt.lerp(from, k)
+        }
+      }
       camAt.y = Math.min(camAt.y, -0.23)
       if (pool) {
         camAt.y = Math.max(-2.32, camAt.y)
@@ -2110,9 +2123,9 @@ export class DiveScene {
    * person who is answered and never through them. */
   beside() {
     const { dive: d } = this
-    if (d.drift || d.sta || !d.pool && !official(d) || !this.officials?.lead) return 0
     const wide = this.w > this.h
-    return d.pool ? (wide ? .42 : .26) * Math.sign(this.player.root.position.z || 1) : wide ? .82 : .74
+    if (d.drift || d.sta || d.pool && !wide || !d.pool && !official(d) || !this.officials?.lead) return 0
+    return d.pool ? .42 * Math.sign(this.player.root.position.z || 1) : wide ? .82 : .74
   }
   surfaceCamera(water, t, target, rest, deckAngle, prone) {
     const { air, approach, shot } = water
@@ -2146,7 +2159,7 @@ export class DiveScene {
       center.z += .122 * Math.sign(anchor.z) * edge
     }
     // Whoever the sign goes to belongs in the picture with the athlete.
-    const answered = !d.drift && this.officials?.lead && (!d.sta || !wide && official(d)) ? finish * follow : 0
+    const answered = !d.drift && this.officials?.lead && (d.pool && !wide ? d.sta && official(d) : !d.sta) ? finish * follow : 0
     const pair = d.sta && !d.drift ? follow : answered
     if (answered) {
       const { x, z } = this.officials.lead.root.position
