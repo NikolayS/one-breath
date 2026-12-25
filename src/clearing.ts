@@ -22,16 +22,18 @@ float sunGap(vec3 p){
   float edge=canopyEdge(p,q);
   if(edge<-3.)return 1.;
   float high=smoothstep(3.6,9.5,p.y);
-  if(edge>9.&&high<=0.)return 0.;
+  if(edge>13.&&high<=0.)return 0.;
   vec2 wind=vec2(.11*sin(t*.43),.08*sin(t*.61+1.3));
   float bough=noise(q*.46);
   float leaves=noise(q*1.9+wind);
   float ragged=edge+3.4*(bough-.5)+1.5*(leaves-.5);
   float open=1.-smoothstep(-.34,.42,ragged);
-  float fleck=smoothstep(.63,.80,.58*leaves+.42*noise(q*4.7-wind*1.7));
+  // Farther in the flecks are rarer, not fainter.
+  float rare=.07*smoothstep(1.,9.,edge);
+  float fleck=smoothstep(.61+rare,.71+rare,.58*leaves+.42*noise(q*4.7-wind*1.7));
   // Every crown above head height has its own share of the sky.
   float roof=high*smoothstep(.30,.62,.5*bough+.5*leaves);
-  return max(max(open,roof),.82*fleck*(1.-smoothstep(1.5,8.5,edge)));
+  return max(max(open,roof),.86*fleck*(1.-smoothstep(9.,13.,edge)));
 }
 // The same gap without its leaf edges, for light that has scattered in
 // the water or in the air. No noise, so it is steady at any distance.
@@ -48,25 +50,25 @@ vec3 show(vec3 c){return pow(max(c,vec3(0.)),vec3(.4545));}
 // After sunset the last warm light only reaches the tops of the trees.
 vec3 keyLight(float height){
   vec3 day=vec3(5.6,4.75,3.25);
-  vec3 low=vec3(1.9,.98,.58)*smoothstep(2.4,8.5,height)+vec3(.20,.13,.12);
-  vec3 moon=vec3(.25,.35,.50);
+  vec3 low=vec3(2.9,1.36,.66)*smoothstep(2.4,8.5,height)+vec3(.19,.12,.12);
+  vec3 moon=vec3(.30,.47,.76);
   return mix(mix(day,low,evening()),moon,nightfallHere());
 }
 vec3 domeLight(){
-  return mix(mix(vec3(.60,.78,.84),vec3(.56,.48,.70),evening()),vec3(.066,.102,.164),nightfallHere());
+  return mix(mix(vec3(.60,.78,.84),vec3(.45,.40,.64),evening()),vec3(.045,.080,.150),nightfallHere());
 }
 // Damp air between the ranks of trees. Green by day, violet after sunset.
 vec4 forestAir(float dist){
   return vec4(domeLight()*mix(vec3(.026,.062,.018),vec3(.085,.076,.110),evening()*(1.-.6*nightfallHere())),
-    1.-exp(-max(0.,dist-3.)*mix(.0062,.0125,evening()*(1.-.6*nightfallHere()))));
+    1.-exp(-max(0.,dist-3.)*mix(.0046,.0100,evening()*(1.-.6*nightfallHere()))));
 }
 vec3 leafLight(){
-  return mix(mix(vec3(.20,.27,.085),vec3(.115,.092,.098),evening()),vec3(.015,.024,.035),nightfallHere());
+  return mix(mix(vec3(.135,.190,.060),vec3(.085,.070,.082),evening()),vec3(.008,.016,.030),nightfallHere());
 }
-// The sky behind the trees where the sun went down, for a sightline v
-// that runs from the leaf to the eye.
-float afterglow(vec3 v){
-  return smoothstep(.05,.97,dot(normalize(v.xz+vec2(.0001)),vec2(.875,.484)))*evening()*(1.-nightfallHere());
+// 1 when the eye looks towards the sun, for a sightline v that runs from
+// the leaf to the eye. Leaves on that side are lit from behind.
+float againstSun(vec3 v){
+  return smoothstep(.05,.97,dot(normalize(v.xz+vec2(.0001)),vec2(.875,.484)));
 }
 // Sunlight leaves the water at the angle it arrived. Follow it back down
 // from a leaf or an overhang to the ripples that focused it.
@@ -183,8 +185,11 @@ vec3 ashore(vec3 p,vec3 n,vec3 v,float dist,vec3 pigment,float shine){
   // Small scales in offset rows, dark saddles on the back and a pale throat.
   vec2 row=uv*vec2(79.,113.)+.39*vec2(noise(uv*72.),noise(uv.yx*49.));
   row.x+=.5*mod(floor(row.y),2.);
-  float seam=smoothstep(.33,.50,length(fract(row)-.5))*(1.-smoothstep(1.5,5.,dist));
-  float saddle=smoothstep(.36,.62,noise(vec2(p.x*8.6+.55*noise(uv*17.),uv.y*2.1+4.)));
+  float close=1.-smoothstep(1.5,5.,dist);
+  float seam=smoothstep(.33,.50,length(fract(row)-.5))*close;
+  // The saddles break up along the scales. Up close every scale has one tone.
+  float saddle=smoothstep(.43,.63,.50*noise(vec2(p.x*8.6+1.7*noise(uv*9.),uv.y*2.1+4.))
+    +.32*noise(uv*27.)+.18*mix(.5,hash(floor(row)),close));
   float hide=smoothstep(.17,.27,luma);
   vec3 back=coat*mix(vec3(.66,.60,.52),vec3(.23,.225,.20),saddle*hide)*(.74+.52*noise(uv*64.));
   coat=mix(back,mix(back,vec3(.34,.285,.150),.86),hide*smoothstep(.22,-.46,n.y));
@@ -194,7 +199,8 @@ vec3 ashore(vec3 p,vec3 n,vec3 v,float dist,vec3 pigment,float shine){
   float lam=dot(n,sunAt), edge=pow(1.-max(0.,dot(n,v)),4.), reach;
   float ripple=waterBounce(p,n,reach);
   #ifndef WINDFALL
-  ripple*=.6;
+  // A lens gets close to him. Keep the glow from the water, not its lines.
+  ripple=.6*mix(ripple,.42*reach,.7);
   #endif
   vec3 light=key*max(0.,lam)*direct*smoothstep(.1,.6,ao);
   float open=.5+.5*n.y;
@@ -206,7 +212,7 @@ vec3 ashore(vec3 p,vec3 n,vec3 v,float dist,vec3 pigment,float shine){
   c+=dome*(gloss*.16*edge+wet*(.012+.07*edge))*ao;
   vec4 air=forestAir(dist);
   c=mix(c,air.rgb,air.a);
-  return show(c+key*vec3(.00034,.00050,.00028)*.34*dist);
+  return show(c+key*vec3(.00016,.00023,.00013)*.34*dist);
 }
 `
 

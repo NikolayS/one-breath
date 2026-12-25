@@ -591,7 +591,7 @@ vec3 farAway(vec3 ray){
  vec3 far=panorama(forestRay(eye,ray));
  #ifndef SITE_OPEN_SKY
  // The same veil of lit air that the bank computes for each of its points.
- if(forest>.5)far=show(pow(far,vec3(2.2))+keyLight(4.)*vec3(.0024,.0035,.0020));
+ if(forest>.5)far=show(pow(far,vec3(2.2))+keyLight(4.)*vec3(.0011,.0016,.0009));
  #endif
  return far;
 }

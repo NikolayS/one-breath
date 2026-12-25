@@ -383,9 +383,11 @@ void main(){
     paint=pigment*light;
     if(!front)paint+=thin*key*abs(lam)*direct*cover*.50*(.72+.4*vein);
     paint+=thin*(dome*.17+under*.30)*ao*ao*(.35+.65*sky);
-    // The west glows through the leaves for a while after sunset.
-    if(dusk>.12)paint+=mix(thin,vec3(.24,.22,.16),.55)*vec3(.92,.45,.26)*afterglow(v)*smoothstep(.3,3.8,P.y)*(.25+.75*vein)
-      *smoothstep(.38,.70,noise(P.xz*.83+P.y*.6))*cover;
+    // Against the sun the outer leaves glow and the ones behind stay dark.
+    // After sunset the western sky shines through them for a while.
+    float glow=againstSun(v)*(1.-nightfallHere())*cover;
+    if(glow>0.)paint+=mix(thin*key*.085,mix(thin,vec3(.24,.22,.16),.55)*vec3(.92,.45,.26),evening())
+      *glow*smoothstep(.3,mix(2.2,3.8,evening()),P.y)*(.25+.75*vein)*smoothstep(.42,.66,grains(P.xz*.83+P.y*.6).r);
     // Waxy cuticle. A broad cool sheen of sky and a small hot glint.
     vec3 face=dot(n,v)<0.?-n:n;
     float edge=pow(1.-max(0.,dot(face,v)),4.);
@@ -396,8 +398,8 @@ void main(){
   }
   // Haze separates the ranks of trees. It glows where the sun enters.
   vec4 air=forestAir(dist);
-  paint=mix(paint,vec3(dot(paint,vec3(.2,.6,.2)))*vec3(.74,1.,1.32),.66*night);
-  paint=mix(paint,air.rgb,air.a)+key*vec3(.00034,.00050,.00028)*lit.x;
+  paint=mix(paint,vec3(dot(paint,vec3(.2,.6,.2)))*vec3(.46,.93,1.62),.86*night);
+  paint=mix(paint,air.rgb,air.a)+key*vec3(.00016,.00023,.00013)*lit.x;
   paint=show(paint);
   // The upper half is still in air even when the centre of the lens
   // dips a few millimetres below the waterline.
