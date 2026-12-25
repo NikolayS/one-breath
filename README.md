@@ -17,14 +17,14 @@
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=DFadHL1vZQk"><b>▶ Watch the teaser</b></a> · 84 seconds at La Jolla Shores, La Jolla Cove and Casino Point
+  <a href="https://www.youtube.com/watch?v=DFadHL1vZQk"><img src="screenshots/teaser.webp" width="100%" alt="Watch the One Breath teaser on YouTube: a freediver meets a leopard shark, devil rays, a sea lion and a giant sea bass, takes the tag at 20 m by lamplight and surfaces with a gasp"></a>
 </p>
-
-[![Two divers at the orange One Breath buoy off the white sand of Dean’s Blue Hole in the Bahamas](screenshots/deans-blue-hole.jpg)](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10)
 
 ## 🫧 Your first 10 metres
 
 [Meet your safety diver at Dean’s Blue Hole](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10). The goal is to bring back a tag and earn a white card from the judges.
+
+[![Two divers at the orange One Breath buoy off the white sand of Dean’s Blue Hole in the Bahamas](screenshots/deans-blue-hole.jpg)](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10)
 
 1. **Take one breath** starts the countdown. Tap **Kick** for one stroke or hold it to swim. Release to glide.
 2. **Equalize** when the gauge turns gold. At the plate, choose **Tag & turn** and swim back up.
