@@ -72,7 +72,8 @@ for (const site of sites) {
   }
 }
 novice.start()
-for (let i = 0; i < steps * 30 && !novice.finished && !novice.lowDescentReserve; i++) novice.tick(dt, true)
+// The warning can now come first. Both have to be up at once, as before.
+for (let i = 0; i < steps * 30 && !novice.finished && !(novice.lowDescentReserve && novice.fillDue); i++) novice.tick(dt, true)
 assert(novice.lowDescentReserve && novice.fillDue && novice.energy > 30)
 novice.turn()
 assert(!novice.lowDescentReserve)
@@ -318,7 +319,10 @@ assert.equal(layerName(d.site, 26), 'Fresh water')
 assert.equal(layerName(d.site, 30.4), 'H₂S cloud')
 assert.equal(layerName(d.site, 32), 'Halocline')
 assert.equal(layerName(d.site, 34), 'Salt water')
-assert.equal(layerName(sites[35], 13), 'Halocline')
+// El Pit has a published halocline at about 14 to 16 m.
+assert.equal(layerName(sites[35], 13.7), 'Fresh water')
+assert.equal(layerName(sites[35], 15), 'Halocline')
+assert.equal(layerName(sites[35], 16.3), 'Salt water')
 d.d = 24
 assert(Math.abs(d.pressure - (1 + 0.097 * 24)) < 0.001)
 d.d = 37

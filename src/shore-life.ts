@@ -378,7 +378,7 @@ export function sandstoneLedges(w, rng) {
     vec3 sandstone=vec3(.54,.46,.319)*(.74+.55*albedo.g+.154*tier);
     vec3 algae=mix(vec3(.165,.247,.093),vec3(.54,.232,.211),noise(P.xy*2.61));
     vec3 cover=mix(sandstone,algae,turf)*(1.-.36*cleft);
-    col=mix(.81*col,cover,.68)*(.85+.24*n.y+.56*caustic(P));
+    col=mix(.81*col,cover,.68)*(1.19+.34*n.y+.78*caustic(P));
     vec3 rock=fogMix(`,
   )
 

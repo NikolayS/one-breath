@@ -270,6 +270,7 @@ export class Monofin {
   declare phase: number
   declare force: number
   declare turn: number
+  declare swum: boolean
 
   constructor(parent, materials, kit, worn = true) {
     const model = kit.finModel || 0
@@ -404,12 +405,25 @@ export class Monofin {
 
   // Integrate tangent angle along the material, keeping the length of each
   // strip constant. Each skin, stripe and side rail samples the same curve.
-  flex(phase, force, turn = 0) {
+  // Loads at the buoy are not part of the dive. A blade that has not swum
+  // yet goes back to its own shape afterwards, to the last bit.
+  flex(phase, force, turn = 0, loose = false) {
     if (this.phase === phase && this.force === force && this.turn === turn) return
     if (this.force === 0 && this.turn === 0 && force === 0 && turn === 0) return
+    if (!loose && (force || turn)) this.swum = true
     this.phase = phase
     this.force = force
     this.turn = turn
+    if (!loose && !force && !turn && !this.swum) {
+      this.spine.fill(0)
+      for (const { geometry, rest, normals } of this.flexible) {
+        const { position, normal } = geometry.attributes
+        position.array.set(rest)
+        normal.array.set(normals)
+        position.needsUpdate = normal.needsUpdate = true
+      }
+      return
+    }
     const curve = this.spine,
       ds = this.step
     const amplitude = force * (0.99 - 0.018 * this.model - 0.19 * this.stiffness)

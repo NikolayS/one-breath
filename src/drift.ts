@@ -3,11 +3,20 @@ import type { Vector3, Quaternion } from 'three'
 // reserve or records. X/Z are in metres in the same space as the float.
 import { clamp, smooth, mix } from './engine.ts'
 import { floatCover } from './float-fit.ts'
+import { detour, type Berth } from './team-plan.ts'
 const { atan2, sin, cos, hypot, PI } = Math
 const wrap = (x) => atan2(sin(x), cos(x))
 // Open jungle basins have a fixed waterline shared by navigation and scenery.
 export const forestSites = [2, 35, 36, 37]
 export const bankRadius = (id) => id === 2 ? 15 : 9.45
+// Off San Diego and at Casino Point the swim opens towards the beach. Sideways and out to sea it
+// keeps the original circle. Everything stays inside the kayak's course.
+export const coastSites = [30, 31, 70]
+const shoreward = 32
+// Off Sharm and Ras Mohammed the wall tops out a metre under the surface.
+// The swim crosses its crest and ends over the reef flat behind it.
+export const reefSites = [24, 45]
+export const crest = 9.2
 export const logAt = { x: 1.19, z: bankRadius(2) - 1.65 }
 // Three pairs of small wakes left by the outward sweep and the recovery.
 // Keep the release positions in metres so they persist through a turn or stop.
@@ -43,6 +52,10 @@ export class SurfaceSwim {
   declare z: number
   declare radius: number
   declare limit: number
+  declare coast: boolean
+  declare reef: boolean
+  declare overReef: boolean
+  declare sightings?: Map<string, number>
   declare age: number
   declare heading: number
   declare gaze: number
@@ -69,11 +82,13 @@ export class SurfaceSwim {
   declare lane: number
   declare returning: boolean
   declare from: { x: number, z: number, heading: number, angle: number, radius: number, away: number, orbitStart?: number, landing?: number,
-    r?: number, arc?: number, join?: number, x1?: number, z1?: number, straight?: number, length?: number, gaze?: number, pivot?: number, wait?: number, orbit?: number }
+    r?: number, arc?: number, join?: number, way?: ReturnType<typeof detour>, x1?: number, z1?: number, straight?: number, length?: number, gaze?: number, pivot?: number, wait?: number, orbit?: number }
   declare duration: number
   declare elapsed: number
   declare done: boolean
   declare clearance: number
+  // Another team on its own float nearby. Swim around them.
+  declare neighbours?: Berth
 
   constructor(d, world?) {
     this.pool = d.pool
@@ -85,6 +100,9 @@ export class SurfaceSwim {
     this.homeZ = this.z = this.pool ? -23.1 : -1.01 + (cover?.shiftZ ?? 0)
     this.radius = bankRadius(d.site.id)
     this.limit = this.forest ? this.radius - 1.15 : d.site.indoor ? 5.7 : d.site.water === 'cenote' ? 8.2 : 15
+    this.coast = coastSites.includes(d.site.id) || d.site.id === 39
+    this.reef = reefSites.includes(d.site.id)
+    this.overReef = this.reef || d.site.id === 1
     this.age = this.heading = this.gaze = this.speed = this.cycle = this.turn = this.away = 0
     this.thrust = this.trim = this.trimRate = this.lean = this.glance = 0
     this.metres = this.pace = 0
@@ -134,9 +152,14 @@ export class SurfaceSwim {
   get atLaneLine() {
     return this.pool && this.x * sin(this.heading) > 0.59 && Math.abs(this.x) > 0.62
   }
+  // The outer edge of the swim area on this bearing. Land lies along -Z.
+  edge(x, z) {
+    if (!this.coast) return this.limit
+    return mix(this.limit, shoreward, smooth((-z / Math.max(.01, hypot(x, z)) - .4) / .5))
+  }
   get atWall() {
     if (this.pool) return Math.abs(this.z) > 22.9 && this.z * cos(this.heading) > 0
-    return !this.forest && this.limit - hypot(this.x, this.z) < 0.26
+    return !this.forest && (this.edge(this.x, this.z) - hypot(this.x, this.z) < 0.26 || (this.reef && crest - this.z < 0.26))
   }
   // At open sites there is no visible wall at the edge of the scenery.
   // Ease onto a tangent before reaching it. A deliberate turn always wins.
@@ -159,7 +182,7 @@ export class SurfaceSwim {
         yaw += clamp(amount * 3.1, -1.54, 1.54) * dt
       } else this.lane = 0
     } else if (this.cruise || !this.forest) {
-      let gap = this.limit - hypot(this.x, this.z)
+      let gap = this.edge(this.x, this.z) - hypot(this.x, this.z)
       let outward = atan2(this.x, this.z)
       if (this.angelita) {
         const toLog = trunk(this.x, this.z) - 1.16
@@ -169,7 +192,13 @@ export class SurfaceSwim {
           outward = atan2(nearest - this.x, logAt.z - this.z)
         }
       }
-      const margin = Math.min(3.75, this.limit * 0.48)
+      let margin = Math.min(3.75, this.limit * 0.48)
+      // The far side of the reef is a line along the shore, not a circle.
+      if (this.reef && crest - this.z < 1.7 && crest - this.z < gap) {
+        gap = crest - this.z
+        outward = 0
+        margin = 1.7
+      }
       if (gap < margin) {
         const offset = wrap(yaw - outward)
         const angle = Math.max(0, PI / 2 + 0.11 - Math.abs(offset))
@@ -261,14 +290,16 @@ export class SurfaceSwim {
     f.join = f.angle + delta - f.arc
     f.x1 = f.arc ? f.r * sin(f.join) : this.homeX
     f.z1 = f.arc ? f.r * cos(f.join) - 0.49 : this.homeZ
-    f.straight = hypot(f.x1 - f.x, f.z1 - f.z)
+    f.way = detour(f.x, f.z, f.x1, f.z1, this.neighbours)
+    f.straight = f.way?.length ?? hypot(f.x1 - f.x, f.z1 - f.z)
     f.length = f.straight + Math.abs(f.arc) * f.r
     f.gaze = this.gaze
-    const direction = f.straight > 0.01 ? atan2(f.x1 - f.x, f.z1 - f.z) : f.join + (Math.sign(f.arc) * PI) / 2
+    const direction = f.way ? f.way.heading : f.straight > 0.01 ? atan2(f.x1 - f.x, f.z1 - f.z) : f.join + (Math.sign(f.arc) * PI) / 2
     f.pivot = wrap(direction - this.heading)
     f.wait = f.length > 0.25 ? Math.abs(f.pivot) * 0.25 : 0
     f.orbit = wrap(direction - f.gaze) * smooth((f.length - 0.9) / 1.3)
-    this.duration = f.wait + 1.34 + f.length / 1.5
+    // A long way back from the shoreline picks up to a brisk finning pace.
+    this.duration = f.wait + 1.34 + f.length / (1.5 + .8 * smooth((f.length - 15) / 13))
     this.elapsed = this.turn = 0
   }
   step(dt, swim, yaw) {
@@ -299,8 +330,8 @@ export class SurfaceSwim {
       const straight = f.straight > 0 ? clamp(travelled / f.straight) : 1
       const arc = Math.max(0, travelled - f.straight) / f.r
       const angle = f.join + Math.sign(f.arc) * arc
-      this.x = arc && f.arc ? f.r * sin(angle) : mix(f.x, f.x1, straight)
-      this.z = arc && f.arc ? f.r * cos(angle) - 0.49 : mix(f.z, f.z1, straight)
+      this.x = arc && f.arc ? f.r * sin(angle) : f.way?.x(travelled) ?? mix(f.x, f.x1, straight)
+      this.z = arc && f.arc ? f.r * cos(angle) - 0.49 : f.way?.z(travelled) ?? mix(f.z, f.z1, straight)
       const reach = this.pool ? Math.min(this.duration, 1.76) : 1.32
       const settle = smooth((this.elapsed - this.duration + reach) / reach)
       this.away = f.away * (1 - settle)
@@ -355,6 +386,7 @@ export class SurfaceSwim {
           }
         }
         avoid(-0.92, -0.97, 0.81)
+        if (this.neighbours) avoid(this.neighbours.x, this.neighbours.z, this.neighbours.r)
         // Leave room for the outside hand at full reach when circling
         // the buoy. Increase clearance gradually as the swimmer leaves.
         avoid(0, -0.49, (this.compact ? 1.03 : 1.25) + 0.18 * this.away * this.trim)
@@ -380,9 +412,10 @@ export class SurfaceSwim {
           const r = Math.max(0.01, hypot(px, pz))
           ease(this.limit - r, px / r, pz / r)
         }
-        const ratio = Math.min(1, this.limit / Math.max(0.01, hypot(this.x, this.z)))
+        const ratio = Math.min(1, this.edge(this.x, this.z) / Math.max(0.01, hypot(this.x, this.z)))
         this.x *= ratio
         this.z *= ratio
+        if (this.reef) this.z = Math.min(this.z, crest)
       }
     }
     // A blocked swimmer stops stroking. The legs float up a little after
@@ -568,8 +601,13 @@ export function driftCamera(world, prone = 0) {
   // near arm and its wake visible, then settle back to eye level at rest.
   const travel = s.trim * (1 - tight) * (1 - close) * (1 - approach)
   const offset = k * (d.pool ? 0.12 : (0.21 + 0.35 * close + 0.11 * approach) * (1 - tight) + .108 * travel)
-  const x = anchor.x - r * dx + dz * offset,
-    z = anchor.z - r * dz - dx * offset
+  // Off a shallow reef the lens follows the mask under water, where the
+  // swimmer glides over the corals. Seen from one side, so that the blades
+  // do not hide what lies ahead.
+  const dip = s.overReef ? prone * k : 0
+  const tall = cam.aspect < .75, beside = a - (tall ? .37 : .56) * dip
+  const x = anchor.x - r * sin(beside) + dz * offset,
+    z = anchor.z - r * cos(beside) - dx * offset
   const y = mix(
     clamp(0.66 + 0.24 * close + .39 * travel + .36 * prone + pitch * 0.78 + 0.022 * sin(world.time * 1.55), 0.24, 1.48),
     0.99 - .44 * shoulder + 0.19 * pitch,
@@ -584,24 +622,33 @@ export function driftCamera(world, prone = 0) {
     cam.position.y = mix(cam.position.y, launch.y, retain)
     cam.fov = mix(cam.fov, launch.fov, retain)
   }
+  // It stays above the crest and the heads of coral on it.
+  const under = clamp(s.reef ? mix(-.60, -.40, smooth((z - 4.6) / 1.6)) + .3 * pitch : -.95 + .5 * pitch, s.reef ? -.95 : -1.8, -.36)
   cam.position.set(
     d.pool ? mix(x, clamp(x, -2.48, 2.48), k) : x,
-    mix(cam.position.y, y, k),
+    mix(cam.position.y, mix(y, under, dip), k),
     d.pool ? mix(z, clamp(z, -24.69, 24.69), k) : z,
   )
-  cam.fov = mix(cam.fov, mix(cam.aspect < 0.75 ? 59 : 48, 72, shoulder), k)
+  cam.fov = mix(cam.fov, mix(mix(cam.aspect < 0.75 ? 59 : 48, 72, shoulder), tall ? 76 : s.reef ? 62 : 72, dip), k)
   cam.updateProjectionMatrix()
 
-  const lead = mix(0.83 + 0.38 * close, 0.49, tight) + .21 * shoulder - .84 * prone
+  const lead = mix(mix(0.83 + 0.38 * close, 0.49, tight) + .21 * shoulder - .84 * prone, 2.3, dip)
   const frameLog = close * (clamp(shift, -1.2, 0.35) * 0.83 - 0.28) + 0.43 * widen + .18 * oblique
-  const side = (.26 * (1 - .86 * prone) + frameLog) * (1 - tight) - (d.pool ? 0 : .308 * travel)
+  const side = ((.26 * (1 - .86 * prone) + frameLog) * (1 - tight) - (d.pool ? 0 : .308 * travel)) * (1 - dip)
+  // Raise the gaze as the shore draws near, so the bluff and the palms fit.
+  // In a jungle basin the lip stands over the swimmer. Look up at it on the
+  // way in, and level out again beside the log or with the bank behind.
+  const facing = smooth((back / Math.max(1, hypot(anchor.x, anchor.z)) - .1) / .7)
+  const ahead = s.coast ? .29 * smooth((-s.z - 7) / 17) * smooth((-dz - .25) / .5) * (1 - prone) :
+    s.forest ? (.24 * mix(1, facing, approach) + .36 * smooth((9 - s.bankDistance) / 7) * facing) *
+      (1 - close) * (1 - tight) * (1 - prone) : 0
   cam.lookAt(
     aim.lerp(
       home
         .clone()
         .set(
           anchor.x + dx * lead + dz * side,
-          0.079 + 0.012 * close - pitch * (0.47 - 0.33 * tight),
+          mix(0.079 + ahead + 0.012 * close, s.reef ? tall ? -1.18 : -.98 : tall ? -3 : -2.7, dip) - pitch * (0.47 - 0.33 * tight),
           anchor.z + dz * lead - dx * side,
         ),
       k,

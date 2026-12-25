@@ -8,6 +8,8 @@ export function surfaceIndex(site) {
 
 export const windowOptics = `
 uniform float waterIndex, planeHeight;
+// Loss of colour on the way down, per metre of display value.
+uniform vec3 absorb;
 
 #ifdef BASIN_REFLECTION
 uniform sampler2D bankStone;
@@ -77,27 +79,40 @@ float interfaceLight(float ci, float ct){
 vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   // The flat support mesh ends at 80 m. Fade into the volume before
   // its silhouette and suppress subpixel ripples in the distance.
-  float visibility=(1.-smoothstep(59.,78.,length(P.xz-cameraPosition.xz)))
-                 *(1.-smoothstep(52.,74.,depth));
+  float visibility=1.-smoothstep(59.,78.,length(P.xz-cameraPosition.xz));
   if(visibility<=.001 || ray.y<=.025) return env;
   float path=max(0.,range-.4);
-  float clarity=exp(-path*fog*.65);
-  #ifdef SHORES_LIGHT
+  // Particles scatter mostly forward and hold the image of the sky together
+  // for a few metres. After that its contrast falls faster and faster. Light
+  // still arrives from above long after the ripples, the shore and the hole
+  // around them are gone, so it belongs to the water and not to this image.
+  float clarity=exp(-pow(path*fog*.8,1.3));
+  // The water below the surface is the water in every other direction.
   vec3 veil=env;
   vec3 scattered=vec3(.0);
-  #else
-  vec3 veil=deep(ray)*(1.-.81*dusk);
-  vec3 scattered=tint*(1.-clarity)*.19*max(0.,ray.y)*(1.-fade)*(1.-dusk);
-  if(dusk>.42)scattered+=scatterLight(ray,range);
+  #ifdef FOREST_LIGHT
+  // Leave out the beams behind the surface, as for a leaf that floats on it.
+  veil=vec3(.0);
+  scattered=forestHaze(openWater(ray),ray,range,1.-clarity);
   #endif
+  if(isPool>.5){
+    clarity=exp(-path*fog*.65);
+    veil=deep(ray)*(1.-.81*dusk);
+    scattered=tint*(1.-clarity)*.19*max(0.,ray.y)*(1.-fade)*(1.-dusk);
+  }
   float weight=visibility*smoothstep(.025,.31,ray.y);
   #ifdef BASIN_REFLECTION
   float nearRim=smoothstep(shoreRadius-7.,shoreRadius-2.,length(cameraPosition.xz));
   weight=mix(weight,visibility*smoothstep(.025,.095,ray.y),nearRim);
   #endif
+  #ifndef FOREST_LIGHT
+  // A lamp also lights the water in front of a clear view of the surface.
+  // The haze of the kelp forest already has it.
+  if(dusk>.42)scattered+=scatterLight(ray,min(12.,range))*clarity;
+  #endif
   // An almost opaque water path hides the coast, wave normals and
   // reflected light. Stop only below half a display step.
-  if(weight*clarity<.00045)return mix(env,veil+scattered,weight);
+  if(weight*clarity<mix(.002,.00045,isPool))return mix(env,veil+scattered,weight);
   float detail=exp(-.062*max(0.,range-2.));
   vec3 wave=heightField(P.xz);
   mat2 wind=mat2(windAxis.x,windAxis.y,-windAxis.y,windAxis.x);
@@ -111,12 +126,14 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   vec3 bounce=reflect(ray,n);
   #ifdef SHORES_LIGHT
   // Reflected rays point back down into a darker part of the column.
-  vec3 reflected=mix(deep(bounce)*(1.-.81*dusk),env,.47);
+  vec3 reflected=mix(openWater(bounce),env,.47);
+  #elif defined(FOREST_LIGHT)
+  vec3 reflected=openWater(bounce);
   #else
   vec3 reflected=underwater(bounce);
   #endif
   float fleck=caustic(P);
-  reflected=mix(reflected,deep(ray),.18)+tint*(.073*fleck+.095*gradient.y);
+  reflected=mix(reflected,openWater(ray),.18)+tint*(.073*fleck+.095*gradient.y);
   if(isPool>.5) reflected=mix(reflected,abyss+tint*(.22+.13*fleck+.23*gradient.y),.63);
   #ifdef BASIN_REFLECTION
   if(nearRim>0. && k<.05)
@@ -135,7 +152,14 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
     if(isPool>.5) outside=mix(outside,vec3(.44,.8,.96)*dot(outside,vec3(.33,.46,.21)),.45);
     float sun=max(.0,dot(exitRay,normalize(vec3(-.62,.49,-.62))));
     float direct=(1.-forest)*(1.-enclosed)*(1.-forecast.x)*(1.-dusk);
-    outside+=direct*vec3(1.,.94,.81)*(.39*pow(sun,34.)+2.3*pow(sun,780.));
+    // Particles turn the light of the sun by a few degrees at a time. The disc
+    // spreads over the path and ends as part of the wide glow around it.
+    float hazy=path*fog, disc=isPool>.5 ? 780. : 24.+756.*exp(-.35*hazy*hazy);
+    outside+=direct*vec3(1.,.94,.81)*(.39*pow(sun,34.)+2.3*disc/780.*pow(sun,disc));
+    // The whole sky is packed into this cone, so it is brighter than in the
+    // air by the square of the index. The lens has settled on the light of
+    // the water a few metres down, and from there the difference shows.
+    if(isPool<.5)outside*=1.+.28*smoothstep(2.,14.,path);
     vec3 airLight=outside*vec3(.92,1.08,1.12)+tint*.062*(1.-dusk);
     // Smooth only inside the critical cone, preserving total reflection.
     light=mix(reflected,airLight,interfaceLight(ci,ct)*smoothstep(.0,.065,ct));
@@ -148,7 +172,7 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   // skylight as the distance to the surface increases.
   vec3 filterColor=exp(-path*vec3(.125,.027,.068));
   #else
-  vec3 filterColor=exp(-path*vec3(.125,.027,.009)*(1.-.6*isPool));
+  vec3 filterColor=exp(-path*absorb*(1.-.6*isPool));
   #endif
   vec3 color=mix(veil,light*filterColor,clarity);
   return mix(env,color+scattered,weight);
@@ -238,7 +262,11 @@ void main(){
   // rays can straddle infinity and select the coarsest backdrop mip.
   // Let the background sphere supply the same water with stable UVs.
   if(ray.y<=.025 && dot(path,path)>225.)discard;
-  vec3 color=windowView(P,ray,length(path),underwater(ray));
+  // It also takes over where the surface is out of sight, half a display
+  // step from nothing. Only the backdrop knows the sea beyond an opening.
+  float range=length(path);
+  if(isPool<.5 && range*fog*.8>4.1)discard;
+  vec3 color=windowView(P,ray,range,underwater(ray));
   if(buoy>.5 && cameraPosition.y>-7.)color=buoyImage(P,ray,color);
   gl_FragColor=vec4(color,1.);
 }`

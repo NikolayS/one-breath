@@ -6,6 +6,7 @@ import { strokePose } from '../src/diver.ts'
 import { Dive, events } from '../src/engine.ts'
 import { FrameBudget, FrameWindow } from '../src/performance.ts'
 import { sites } from '../src/world.ts'
+import { islets } from '../src/islets.ts'
 import { readFileSync } from 'node:fs'
 
 import { shoreViews } from '../src/horizon.ts'
@@ -89,6 +90,19 @@ console.log('PASS · Depth splits, training pace, phase replays and legacy turn 
 const rows = new Set()
 for (const site of sites) {
   const views = shoreViews(site.id)
+  if (islets[site.id]) {
+    // Painted by the program: no strip to load, and land in both pictures.
+    assert.equal(views.length, 0, site.name + ' still names a photograph')
+    const { width, height, colour } = islets[site.id].picture(true)
+    for (const [side, from, to] of [['front', 0, .6], ['back', .6, 1]] as const) {
+      let land = 0
+      for (let i = Math.round(from*height)*width; i < Math.round(to*height)*width; i++) if (colour[4*i+3] === 255) land++
+      const share = land/(width*height*(to-from))
+      assert(share > .1 && share < .9, site.name + ' ' + side + ' picture ' + share)
+      rows.add('painted/' + site.id + '/' + side)
+    }
+    continue
+  }
   assert.notEqual(views[0].path, views[1].path)
   for (const { path, strip, horizon, pad } of views) {
     const bytes = readFileSync(new URL('../docs/' + path, import.meta.url))
@@ -102,7 +116,8 @@ for (const site of sites) {
     rows.add(path + '/' + strip)
   }
 }
-assert.equal(rows.size, 123)
+// Molokini gave up one strip of its own. Two islets bring four pictures.
+assert.equal(rows.size, 126)
 let frames = 0
 for (const [code, e] of Object.entries(events)) {
   const site = e.pool ? 4 : 0

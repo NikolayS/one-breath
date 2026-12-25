@@ -1,4 +1,5 @@
 import type { Joint } from '../src/suit.ts'
+import { throatLine } from '../src/face.ts'
 
 // Extract the axial part of the relative rotation of two phalanges.
 // The joint endpoints alone can't show a fingertip spinning in place.
@@ -12,7 +13,7 @@ export function jointRoll(bone: Joint, parent: Joint) {
 // CPU probe of the GPU's sign-correct dual quaternion skinning, used only in QA.
 // Returns packed xyz for sampled vertices without reading pixels back from the driver.
 const morph = new WeakMap()
-function faceAndChest(position, detail) {
+function faceAndChest(position, detail, trait) {
   const key = position.array
   if (morph.has(key)) return morph.get(key)
   function ramp(low, high, value) {
@@ -26,7 +27,8 @@ function faceAndChest(position, detail) {
       z = key[3 * i + 2]
     const arm = detail.getY(i)
     a[3 * i] = ramp(0.13, 0.36, y) * (1 - ramp(0.43, 0.54, y)) * (1 - arm)
-    a[3 * i + 1] = ramp(0.602, 0.632, y) * (1 - ramp(0.666, 0.673, y)) * ramp(0.11, 0.16, z)
+    // The jaw follows weights eased across the mesh, not a band of heights.
+    a[3 * i + 1] = trait.getY(i)
     // Match the pressure-dependent neoprene and the taper under hardware in suit.js.
     const sleeve = (x - .515) * .503 - (y - .151) * .485 + (z - .227) * .716
     a[3 * i + 2] = (1 - detail.getW(i)) * (1 - ramp(.47, .55, y)) *
@@ -40,7 +42,8 @@ export function skin(suit, indices = null, buffer?) {
   const foam = suit.uniforms.foamOffset.value, normals = normal.array
   const a = suit.real,
     b = suit.dual
-  const blend = faceAndChest(position, suit.mesh.geometry.attributes.detail)
+  const { detail, trait } = suit.mesh.geometry.attributes
+  const blend = faceAndChest(position, detail, trait)
   const breath = suit.uniforms.inhale.value,
     mouth = suit.uniforms.mouth.value
   const corr = suit.mesh.geometry.attributes.correction.array
@@ -82,17 +85,20 @@ export function skin(suit, indices = null, buffer?) {
     const rib = blend[3 * i] * breath,
       chin = blend[3 * i + 1] * mouth,
       neoprene = blend[3 * i + 2] * foam
-    const X = p[i * 3] * (1 + rib * 0.03) + relief * smile[i * 3] + neoprene * normals[i * 3]
-    const Y = p[i * 3 + 1] + rib * 0.003 - chin * 0.012 + relief * smile[i * 3 + 1] + neoprene * normals[i * 3 + 1]
+    // Above the neck the corrective shapes the safety diver's face instead.
+    const head = p[i * 3 + 1] > throatLine, cast = head ? suit.uniforms.rescue.value : 0
+    const X = p[i * 3] * (1 + rib * 0.03) + relief * smile[i * 3] + neoprene * normals[i * 3] + cast * corr[i * 3]
+    const Y = p[i * 3 + 1] + rib * 0.003 - chin * 0.012 + relief * smile[i * 3 + 1] + neoprene * normals[i * 3 + 1] +
+      cast * corr[i * 3 + 1]
     const Z = p[i * 3 + 2] + rib * (p[i * 3 + 2] - 0.03) * 0.061 - chin * 0.003 +
-      relief * smile[i * 3 + 2] + neoprene * normals[i * 3 + 2]
+      relief * smile[i * 3 + 2] + neoprene * normals[i * 3 + 2] + cast * corr[i * 3 + 2]
     const ax = y * Z - z * Y + w * X,
       ay = z * X - x * Z + w * Y,
       az = x * Y - y * X + w * Z
     out[k * 3] = X + inv * (y * az - z * ay + w * u - t * x + y * r - z * v)
     out[k * 3 + 1] = Y + inv * (z * ax - x * az + w * v - t * y + z * u - x * r)
     out[k * 3 + 2] = Z + inv * (x * ay - y * ax + w * r - t * z + x * v - y * u)
-    const scale = X < 0 ? reach.x : reach.y
+    const scale = head ? 0 : X < 0 ? reach.x : reach.y
     const dx = corr[i * 3],
       dy = corr[i * 3 + 1],
       dz = corr[i * 3 + 2]

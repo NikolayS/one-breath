@@ -75,6 +75,21 @@ export const trainingRules: Record<string, TrainingRule> = {
   '2×50': race, '4×50': race, '8×50': race, '16×50': race,
 }
 
+// Swimming down teaches a diver about depth itself: equalizing, falling,
+// staying calm. About half of the best in one of these disciplines holds in
+// the others, less without fins or a line to pull on. Sleds teach none of it.
+const swims = ['CWT', 'CWTB', 'FIM', 'CNF']
+const helped = (code: string) => code === 'CNF' ? .375 : .5
+export function carriedDepth(profile, code: string): { depth: number, from?: string, best?: number } {
+  if (trainingRules[code].step !== depth.step) return { depth: 0 }
+  let from: string, best = 0
+  for (const other of swims) {
+    const mark = other === code ? 0 : profile?.best?.[other] ?? 0
+    if (mark > best) [from, best] = [other, mark]
+  }
+  return { depth: Math.floor(best * helped(code) / depth.step) * depth.step, from, best }
+}
+
 export function eliteProfile(code) {
   const best = trainingRules[code].limit
   return trainingProfile({ xp: maxXP, practice: { [code]: practiceCap }, best: { [code]: best } })
@@ -96,8 +111,12 @@ export function fitness(profile, code) {
   // cannot buy another event's full range. A race always permits one leg.
   const conditioning = start + gain * (step === depth.step ? trained ** 1.24 : trained)
   const transfer = start + gain * .10 * trained
+  // Depth carried over from another discipline counts like a best one step
+  // short of it. Technique still starts from nothing here.
+  const carried = carriedDepth(profile, code)
+  const known = Math.max(best, carried.depth - step)
   const specific = fixed ? start + gain * practice :
-    best ? Math.max((best + step) * cost * 1.32, (start + gain) * progress) : 0
+    known > 0 ? Math.max((known + step) * cost * 1.32, (start + gain) * progress) : 0
   // Mastering a stroke used to unlock the entire event budget at once.
   // Earn the last portion through personal bests in this event, up to the
   // penultimate step. Announcing a longer attempt never grants endurance.
@@ -106,7 +125,8 @@ export function fitness(profile, code) {
   const capacity = Math.min(conditioning, ceiling, Math.max(transfer, specific))
   // Keep a first goal for transferable fitness. After that each white
   // card establishes one more step, even once form has reached 100%.
-  const familiar = fixed ? 0 : Math.max(10, best + step, Math.floor(transfer * .84 / cost / step) * step)
+  const own = Math.max(10, best + step, Math.floor(transfer * .84 / cost / step) * step)
+  const familiar = fixed ? 0 : Math.max(own, carried.depth)
   // The specialist ceiling must not strand a fully trained avatar one
   // step short of mastery. Keep this inside the same one-PB-step bound.
   const milestone = specialist ? trained * practice * form : 0
@@ -118,6 +138,8 @@ export function fitness(profile, code) {
     // Leave a margin above the local goal for stretch attempts. The
     // extra cost only applies to new metres or seconds actually earned.
     rawGoal, familiar, sustained, deep,
+    // Name the source only while it decides the range.
+    carried: !fixed && carried.depth > own ? carried : undefined,
     endurance: specialist ? Math.round(100 * capacity / (start + gain)) : undefined,
     technique, best, breath, capacity, cost: 100 / (capacity * breath.budget),
   }
@@ -151,6 +173,7 @@ export function cardXP(profile, code, target, [min, , step]: number[]) {
 export function settleTraining(profile, log, limits) {
   const { code } = log
   const before = fitness(profile, code)
+  const elsewhere = swims.filter(other => other !== code).map(other => [other, fitness(profile, other).familiar] as const)
   const reward = log.card === 'white' ? cardXP(profile, code, log.target, limits) : 0
   profile.xp = Math.min(maxXP, before.xp + reward)
   if (reward) {
@@ -163,6 +186,10 @@ export function settleTraining(profile, log, limits) {
     from: before.level, level: after.level, gain: after.xp - before.xp, xp: after.xp,
     initial: before.technique, practice: Math.round(100 * after.technique), best: after.best,
     enduranceBefore: before.endurance, endurance: after.endurance,
+    rangeBefore: before.familiar, range: after.familiar, carried: after.carried,
+    // Depth earned here can open up the other disciplines as well.
+    helps: elsewhere.map(([other, was]) => [other, fitness(profile, other).familiar, was] as const)
+      .filter(([, now, was]) => now > was).map(([other, now]) => [other, now] as const),
     next: goalFor(profile, code, limits),
   }
 }

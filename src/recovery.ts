@@ -1,6 +1,11 @@
 // Avatar stamina between scored attempts. All coefficients and times are
 // for play, independent of the render clock and simulation speed.
-const cap = 480
+const cap = 600
+// Waits grow in full up to this point, then ever more slowly to the cap.
+// A hard stop here made a clean 100 m dive and a blackout cost the same.
+const easy = 420
+const settle = (seconds: number) => seconds <= easy ? seconds :
+  easy + (cap - easy) * -Math.expm1((easy - seconds) / (cap - easy))
 const rested = Object.freeze({ energy: 100, remaining: 0, load: 0 })
 
 export function recoveryAt(saved?, now = Date.now()) {
@@ -35,13 +40,34 @@ export function afterDive(d, now = Date.now()) {
   const carry = d.restOwed + .25 * spent + .16 * d.t
   // A short, hard effort can arrive earlier than an efficient glide.
   // Account for actual propulsion separately from elapsed game time.
-  const effort = .55 * deficit + .38 * d.t + .034 * depth ** 2 + .26 * (d.workSeconds || 0)
+  // Waiting at depth has already cost extra reserve. Carry it up as well.
+  const effort = .55 * deficit + .38 * d.t + .034 * depth ** 2 + .26 * (d.workSeconds || 0) +
+    6 * (d.deepCost || 0)
   const stop = d.blackout ? 60 : d.intervention ? 30 : 0
-  const seconds = Math.min(cap, Math.ceil(Math.max(carry, effort) + stop))
+  const seconds = Math.min(cap, Math.ceil(Math.max(carry + stop, settle(effort + stop))))
   // Saturating game cost of active work. Preserve unfinished effort if
   // the next attempt is short, or the player changes event and gear.
   const load = .7 - (.7 - (d.entryLoad || 0)) * Math.exp(-(d.workSeconds || 0) / 75)
   return { since: now, seconds, deficit, load }
+}
+
+// Two open tabs each hold a copy of the save. The diver is as tired as
+// the harder of the two efforts, whichever tab it happened in.
+export function moreTired(a, b, now = Date.now()) {
+  const x = recoveryAt(a, now), y = recoveryAt(b, now)
+  return y.energy < x.energy || (y.energy === x.energy && y.remaining > x.remaining) ? b : a
+}
+
+// Put the fatigue into the stored save and leave the rest of it alone. False
+// means that there is no save to put it in.
+export function keepRecovery(store: Pick<Storage, 'getItem' | 'setItem'>, key: string, recovery) {
+  try {
+    const saved = JSON.parse(store.getItem(key) || 'null')
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return false
+    saved.recovery = moreTired(recovery, saved.recovery)
+    store.setItem(key, JSON.stringify(saved))
+    return true
+  } catch { return false }
 }
 
 // Reserve to wait for before a repeat. The last white card at this target

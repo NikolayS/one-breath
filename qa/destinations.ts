@@ -14,8 +14,9 @@ import { chamber } from '../src/architecture.ts'
 import { shoreDepth } from '../src/habitat.ts'
 import { coastalDepth } from '../src/bathymetry.ts'
 import { Sea, waterTexture } from '../src/ocean.ts'
+import { packaged } from './packaged.ts'
 const real = sites.filter((x) => !x.pool)
-assert.equal(real.length, 70)
+assert.equal(real.length, 71)
 assert.equal(findIndoor().length, 26)
 function findIndoor() {
   return sites.filter((s) => s.indoor)
@@ -36,7 +37,7 @@ assert.deepEqual(
 const find = (q) => sites.filter((s) => matchesSite(s, q))
 assert.deepEqual(
   shortcuts.map((q) => find(q).length),
-  [2, 1, 3, 3, 3, 2],
+  [2, 1, 1, 1, 3, 3, 3, 2],
 )
 assert.deepEqual(
   find("Dean's blue hole").map((s) => s.id),
@@ -67,8 +68,8 @@ let meshes = 0,
   previews = 0
 for (const s of sites) {
   assert.equal(sites[s.id], s)
-  const bg = [30, 31, 70].includes(s.id) ? s.hero : s.id < 4 ? 'locations' : 'places' + (1 + Math.floor(tileIndex(s.id) / 9))
-  assert(existsSync(new URL('../docs/assets/' + bg + '.webp', import.meta.url)), bg)
+  const bg = [30, 31, 70, 71].includes(s.id) ? s.hero : s.id < 4 ? 'locations' : 'places' + (1 + Math.floor(tileIndex(s.id) / 9))
+  assert(packaged(bg), bg)
   assert.match(s.source, /^https:\/\//)
   const code = s.pool ? 'DYNB' : 'CWTB',
     target = previewTarget(s),
@@ -163,6 +164,7 @@ for (const s of sites) {
     }
     fishSchool(w)
     assert.equal(!!w.school, !s.indoor || s.design?.style === 'aquarium', 'Wildlife at ' + s.name)
+    assert.equal(!!waterTexture(s.water), s.water === 'kelp', 'A picture behind open water at ' + s.name)
     if (s.water === 'kelp') {
       const backdrop = waterTexture(s.water)
       assert.notEqual(backdrop, s.hero, 'The menu close-up has a fish baked in')

@@ -17,7 +17,7 @@ const ledges: Record<number, Fringe> = {
   26: [110,1.04,1.48,'lava'], 27: [64,1.33,1.85,'limestone'],
   28: [80,1.11,.74,'lava'], 29: [83,1.17,1.02,'limestone'],
   32: [24,1.61,.60,'limestone'],
-  40: [86,1.36,1.24,'lava'], 41: [96,1.14,.82,'lava'],
+  41: [96,1.14,.82,'lava'],
   42: [107,1.58,.18,'reef'], 43: [91,1.3,1.99,'limestone'],
   44: [74,1.15,.46,'limestone'], 45: [96,1.13,.79,'limestone'],
   47: [101,1.03,.77,'sand'],
@@ -237,8 +237,8 @@ export function littoral(world) {
         #endif
         float haze=.27*smoothstep(30.,118.,length(P-cameraPosition));
         vec3 color=mix(stone,vec3(.65,.76,.84),haze);
-        color*=mix(vec3(1.),vec3(1.08,.72,.57),smoothstep(.0,.56,dusk));
-        color*=mix(vec3(1.),vec3(.078,.24,.46),smoothstep(.56,1.,dusk));
+        color*=mix(vec3(1.),vec3(.54,.52,.62),smoothstep(.0,.56,dusk));
+        color*=mix(vec3(1.),vec3(.156,.332,.423),smoothstep(.56,1.,dusk));
         gl_FragColor=vec4(color,1.);
       }`,
   })

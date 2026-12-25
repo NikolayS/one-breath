@@ -1,11 +1,11 @@
 import { legStart, legTimes, lengthLabel, previousDive, splitTime, type Splits } from './pace.ts'
-import type { Kit } from './engine.ts'
+import { clock, events, pretty, rulesFor, type Kit, type Dive } from './engine.ts'
 
 type Attempt = {
   code: string, site: number, target: number, card: string, time: number, mode: string,
   system: string, assist?: boolean, legs?: Splits, kit?: Kit, film?: number[][],
   coast?: { start: number, metres: number }, blackout?: boolean, intervention?: boolean,
-  fillStop?: string, surface?: unknown, entryReserve?: number, weather?: { water?: number }
+  fillStop?: string, surface?: { end?: number }, turned?: Dive['turned'], result?: number, training?: { next?: number, range?: number }, entryReserve?: number, weather?: { water?: number }
 }
 type Section = { at: number, end: number, seconds: number, points: number }
 type Pair = { label: string, index: number, current: Section, previous: Section }
@@ -14,6 +14,21 @@ const legs = ['descent', 'turn', 'ascent']
 const cost = (l: Splits) => l.spent.reduce((sum, pts) => sum + pts, 0)
 const effects: (keyof Kit)[] = ['speed', 'eff', 'eq', 'glide', 'suitMm', 'beltKg', 'neckKg',
   'neoprene', 'trim', 'flex', 'optic']
+
+// A goal and a range are different numbers. Say how they belong together.
+const goalLine = (code: string, goal: number, range?: number) => 'Your ' + code + ' goal is ' + pretty(code, goal) +
+  (range > goal ? ', the next step inside your ' + pretty(code, range) + ' range.' : '.')
+// A diver who ran out after a proper rest would only run out again. Say
+// what else has to change. An empty string leaves the usual countdown.
+export function repeatNote(log: { code: string, target: number, blackout?: boolean, entryReserve?: number, training?: { range?: number } },
+  goal: number) {
+  if (!log.blackout || (log.entryReserve ?? 100) < 90) return ''
+  const event = events[log.code]
+  return 'Rest alone won’t be enough for ' + pretty(log.code, log.target) + '. ' +
+    (event.speedEvent ? 'Recover longer at the walls.' :
+      goal < log.target ? goalLine(log.code, goal, log.training?.range) :
+      event.style === 'static' ? 'Steady focus saves reserve.' : 'Glide more to save reserve.')
+}
 
 // Align the two recordings by metres travelled on the same leg. Use the
 // first crossing of each mark so a stall or a backslide stays in the
@@ -127,12 +142,53 @@ function poolMoment(log: Attempt, here: Splits, prev?: Attempt, index?: number):
     at: current.at, pair, length: i }
 }
 
+// Name the mistake and give one tip. Older logs have no cause to name.
+function stopMoment(dive: Attempt): Moment | undefined {
+  const { code, turned, target, time } = dive
+  const event = events[code]
+  const goal = dive.training?.next
+  const next = goal < target ? goalLine(code, goal, dive.training.range) :
+    dive.entryReserve < 90 ? 'You started with ' + dive.entryReserve + '% reserve. Rest longer first.' :
+    'Glide more to save reserve.'
+  const flip = dive.film.find(f => f[6] === 2)
+  const at = Math.max(0, (flip ? flip[0] / 1000 : time) - 3)
+  // The same number as the result above it, also after the last of the way down.
+  const mark = turned && pretty(code, dive.result ?? Math.floor(turned.at * 10) / 10)
+  if (dive.blackout) {
+    // The line about the next dive already gives the goal.
+    const more = repeatNote(dive, goal) ? '' : ' ' + next
+    if (turned && !event.pool) return { title: 'Turned too late at ' + mark, note: 'Turn at the first warning.' + more, at }
+    if (event.pool && !event.speedEvent) return { title: 'Went on too long', at: Math.max(0, time - 7),
+      note: 'Surface at the first warning.' + more }
+    return
+  }
+  if (dive.intervention) return
+  if (turned?.by === 'eq') return { title: 'Equalization missed at ' + mark,
+    note: 'The gauge filled and your diver turned. Equalize when it turns gold.', at: Math.max(0, at - 5) }
+  if (turned?.by === 'urge') return { title: 'Your diver had to breathe at ' + mark, note: next, at }
+  if (dive.card === 'red' && Number.isFinite(dive.surface?.end)) {
+    const rules = rulesFor(dive.system)
+    const late = dive.surface.end <= 0
+    return { title: late ? 'Signals out of time' : 'Signals out of order', at: Math.max(0, time - 2),
+      note: late ? 'You have ' + rules.seconds + ' s at the surface. Press the gold button each time.' :
+        'Mask off, OK sign, then “I’m OK”. The next button is gold.' }
+  }
+  if (!turned) return
+  if (turned.by === 'warning') return { title: (event.pool ? 'Stopped in time at ' : 'Turned in time at ') + mark, note: 'Good call. ' + next, at }
+  if (turned.by === 'drift') return { title: 'Floated back up from ' + mark,
+    note: 'Keep kicking through the first metres. The water stops lifting you deeper down.', at }
+  return event.pool ? { title: 'Surfaced early at ' + mark, note: 'Go on to the target. The dive ends there by itself.', at } :
+    { title: 'Turned early at ' + mark, note: 'The tag is at the plate. Go on down and turn there.', at }
+}
+
 // Compare reserve actually spent, in the film's integer tenths. A lower
 // starting reserve should never appear as an expensive ascent. Ignore
 // cosmetic equipment, and make no causal claim about differences in form.
 export function diveMoment(logs: Attempt[], dive: Attempt): Moment | undefined {
   const frames = dive.film
   if (!frames?.length) return
+  const stopped = dive.card !== 'white' && !dive.fillStop && stopMoment(dive)
+  if (stopped) return stopped
   if (dive.blackout || dive.intervention) return {
     title: 'Before the safety intervention',
     note: 'Review the last seconds of movement and the reserve gauge.',

@@ -1,8 +1,21 @@
-import { Box3, type Camera, DynamicDrawUsage, Frustum, Matrix4, Sphere, Vector3 } from 'three'
+import { Box3, type Camera, DynamicDrawUsage, Frustum, Matrix4, type Object3D, Sphere, Vector3 } from 'three'
 
 export function hasCliff(site) {
   return !site.indoor && !site.pool && site.feature !== 'lighthouse' &&
     ['lake', 'cenote', 'dahab', 'blue', 'reef', 'med'].includes(site.water)
+}
+
+// Animals still on their way are hidden. Include them in the draw that warms up
+// the opening, or each would hold the picture still on its arrival while the
+// driver builds its shader.
+export function withVisitors(scene: Object3D, draw: () => void) {
+  const coming = scene.children.filter(({ visible, userData }) => !visible && (userData.girth || userData.body))
+  for (const animal of coming) animal.visible = true
+  try {
+    draw()
+  } finally {
+    for (const animal of coming) animal.visible = false
+  }
 }
 
 // An invisible parent may defer a GPU upload. Preserve its pending
@@ -20,9 +33,10 @@ function changed(attr, start, end) {
 // The school rewrites every matrix each frame. Pack the visible members
 // in place after that animation, keeping the original tail phase as an
 // explicit attribute, independent of who else has left the camera view.
+// A gait written along with the matrices moves with its owner.
 function fish(mesh) {
   const matrices = mesh.instanceMatrix,
-    ids = mesh.geometry.attributes.fishId
+    { fishId: ids, gait } = mesh.geometry.attributes
   const sphere = new Sphere(),
     transform = new Matrix4()
   matrices.setUsage(DynamicDrawUsage)
@@ -36,12 +50,16 @@ function fish(mesh) {
       sphere.radius = 0.87 * transform.getMaxScaleOnAxis()
       if (!f.intersectsSphere(sphere)) continue
       ids.array[n] = i
-      if (n !== i) matrices.array.copyWithin(n * 16, i * 16, i * 16 + 16)
+      if (n !== i) {
+        matrices.array.copyWithin(n * 16, i * 16, i * 16 + 16)
+        gait?.array.copyWithin(n * 4, i * 4, i * 4 + 4)
+      }
       n++
     }
     mesh.count = n
     if (n) {
       changed(ids, 0, n)
+      if (gait) changed(gait, 0, n * 4)
       changed(matrices, 0, n * 16)
     }
   }

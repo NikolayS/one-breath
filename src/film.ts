@@ -13,6 +13,7 @@ import { sceneSite } from './conditions.ts'
 import { icon } from './icons.ts'
 import { DiveScene } from './scene.ts'
 import { focusLabel, showExposure } from './vitals.ts'
+import { turnsOnLine } from './plate-turn.ts'
 import { cameraName, replayCamera, type ReplayCamera } from './replay-camera.ts'
 import { bindSpeedTrace, frameIndex, type SpeedGraph } from './speed-curve.ts'
 // A compact keyframe every fifth of a game second, plus each state transition.
@@ -27,7 +28,8 @@ export class Film {
     if (!d.t || d.phase === 'done') return
     const prev = this.frames.at(-1),
       p = phases.indexOf(d.phase),
-      time = Math.round(d.t * 1000),
+      // The hand can take the plate part way through a step.
+      time = Math.round((d.phase === 'plate' && prev?.[6] === 0 ? d.plateAt ?? d.t : d.t) * 1000),
       lastPull = d.code === 'FIM' && d.up && d.d < 4.9
     if (
       prev &&
@@ -44,6 +46,8 @@ export class Film {
         (!d.trimKick || time - prev[0] < 55)
       )) &&
       (!d.earlyTurn || time - prev[0] < 62) &&
+      // The catch, the pivot and the push all happen within a second or so.
+      (!nearPlate(d) || time - prev[0] < 62) &&
       // Positive buoyancy changes the tempo through the last draw.
       // Capture the release before the reaching arm coasts past it.
       (!lastPull || time - prev[0] < 65) &&
@@ -51,13 +55,17 @@ export class Film {
       (time - prev[0] < 195 || p === 6)
     )
       return
+    // Whole centimetres and percents are fine at five samples a second. The
+    // close samples in a turn need a tenth of that to keep the speeds smooth.
+    const close = nearPlate(d) || d.earlyTurn
+    const fine = (x: number) => Math.round(x * 1000) / 10
     this.frames.push([
       time,
-      Math.round(d.d * 100),
+      close ? Math.round(d.d * 1e4) / 100 : Math.round(d.d * 100),
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
       Math.round((d.phase === 'protocol' ? d.finalDrive : d.armDrive ?? d.drive) * 100),
-      d.code === 'CNF' || d.code === 'FIM' ? Math.round(phase * 1000) / 10 : Math.round(phase * 100),
+      close || d.code === 'CNF' || d.code === 'FIM' ? fine(phase) : Math.round(phase * 100),
       p,
       d.laps,
       Math.round(d.lastEq * 100),
@@ -110,6 +118,29 @@ function laneDrive(frames, lo, hi, u) {
   return a[4] + delta * smooth(u) +
     u * (1 - u) * ((1 - u) * slope(frames[lo - 1], a) - u * slope(b, frames[hi + 1]))
 }
+const nearPlate = (d: Dive) => turnsOnLine(d) &&
+  (d.phase === 'down' ? d.target - d.d < .8 : d.up && d.tag && d.t - d.turnAt < 2.1)
+// The first frame on the plate, in seconds. Films never change once saved.
+const contacts = new WeakMap<object, number>()
+function plateContact(frames): number {
+  let at = contacts.get(frames)
+  if (at == null) {
+    const first = frames.find(row => row[6] === 1)
+    at = first ? first[0] / 1000 : Infinity
+    contacts.set(frames, at)
+  }
+  return at
+}
+// The arm slows the diver over the last stretch. A straight blend between two
+// samples would hold the speed and then drop it, and the hips and feet swing by
+// that depth. Follow the recorded speeds, and brake evenly up to the contact.
+function arrival(a, b, u: number): number {
+  const span = (b[0] - a[0]) / 1000
+  if (a[6] !== 0 || b[6] > 1 || span <= 0 || span > .08) return mix(a[1], b[1], u)
+  const rise = b[1] - a[1], from = a[2] * span - rise
+  const to = b[6] ? -from : b[2] * span - rise
+  return a[1] + rise * u + u * (1 - u) * ((1 - u) * from - u * to)
+}
 export function inspect(s, frames, second) {
   const lo = frameIndex(frames, second * 1000), hi = Math.min(lo + 1, frames.length - 1)
   const a = frames[lo],
@@ -118,7 +149,7 @@ export function inspect(s, frames, second) {
   const at = (i) => mix(a[i], b[i], frac),
     f = frac >= 0.999 ? b : a
   s.t = second
-  s.d = at(1) / 100
+  s.d = arrival(a, b, frac) / 100
   s.v = at(2) / 100
   s.energy = at(3) / 10
   // A surface keyframe in older saves reset drive to zero in a single
@@ -182,6 +213,8 @@ export function inspect(s, frames, second) {
   s.pinchFrom = (s.pinchSide < 0 ? -1 - pinchFrame[12] : pinchFrame[12] || 0) / 100
   s.turnAt = f[9] / 100
   s.tag = !!f[10]
+  const contact = plateContact(frames)
+  s.plateAt = second >= contact ? contact : undefined
   // Old films could keep equalizing at zero. Only show a lock that
   // actually occurred in the recorded dive.
   s.recordedLock = !!f[17]
@@ -227,7 +260,10 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
     if (d.ears > 0.71 || d.check > 1) d.equalize()
     if (d.phase === 'plate' || d.phase === 'wall') {
       inside += 1 / 90
-      if (inside > (hold || (d.finnedDepth ? .14 : .98)) && (!d.sprint || d.energy > 65)) d.turn()
+      // Long enough to close two fingers on the tag, no longer. The hips are
+      // still drifting over the hand when it comes away.
+      const pause = turnsOnLine(d) ? d.finnedDepth ? .24 : .58 : d.finnedDepth ? .14 : .98
+      if (inside > (hold || pause) && (!d.sprint || d.energy > 65)) d.turn()
     } else inside = 0
     // An elite preview spends the same reserve as the player. Alternate
     // pushes with coasts on long returns instead of holding to the finish.
@@ -305,6 +341,8 @@ export function timeline(log) {
     d.rest = log.rest || 0
     d.snorkel = log.snorkel || 0
     d.clipAt = d.maskAt = d.signalAt = undefined
+    // From the sign to the words, so the hand can stay up for them.
+    d.reply = spoken ? action.voice - action.sign : undefined
     d.count = 0
     if (now < 0) {
       d.t = d.d = d.v = d.drive = d.cycle = d.filmPhase = d.best = d.freefall = 0
@@ -415,7 +453,12 @@ export function playFilm(host, state, log, done, bindSound,
     perks: log.kit,
     breath: log.breath,
     system: log.system,
+    // The people in the water depend on whether the dive was judged.
+    mode: log.mode,
   })
+  // Meet the same teams on the water as during the dive. Night dives from
+  // before there was company after dark stay as they were.
+  s.company = { visit: 0, night: -1, ...log.company }
   const initial = replayCamera(log.camera ?? (log.broadcast ? 'broadcast' : log.finishPreview && s.pool ? 'chase' : 'side'))
   const copy = { ...state, lighting: log.lighting || state.lighting,
     headTorch: log.headTorch ?? (log.preview ? state.headTorch : true), view: initial.view }

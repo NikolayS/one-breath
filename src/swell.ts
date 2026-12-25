@@ -7,7 +7,7 @@ const exposure = { 30: 0.52, 31: 0.73, 70: 1 }
 // Keep these separate from the multipliers for a measured sea state.
 const calm = new Map<number, number>()
 for (const id of [6,8,10,13,14,23,26,34,40,42,43,45,46]) calm.set(id, .42)
-for (const id of [3,5,7,11,24,25,27,28,29,39,41,44,47]) calm.set(id, .24)
+for (const id of [3,5,7,11,24,25,27,28,29,39,41,44,47,71]) calm.set(id, .24)
 for (const id of [9,22]) calm.set(id, .13)
 const sets = [
   [0.032, -0.207, 1.43, 0.071],
@@ -63,4 +63,15 @@ export function displacement(site, x, z, t) {
   let h = 0
   for (const [kx, kz, f, a] of trains) h += a * Math.sin(x * kx + z * kz - f * t)
   return h * strength
+}
+// How fast that swell carries the water just below it, along x and z. The
+// crests move forward and the troughs move back.
+export function current(site, x, z, t) {
+  const { strength, trains } = seaState(site), flow = { x: 0, z: 0 }
+  for (const [kx, kz, f, a] of trains) {
+    const v = strength * a * f * Math.sin(x * kx + z * kz - f * t) / Math.hypot(kx, kz)
+    flow.x += v * kx
+    flow.z += v * kz
+  }
+  return flow
 }

@@ -52,6 +52,8 @@ for (const code of Object.keys(events)) {
   }
   log.legs = legTimes(log) || undefined
   log.training = settleTraining(player.training, log, limits)
+  log.company = { visit: 2, lead: 1.25, night: 0, season: true }
+  log.turned = { by: 'warning', at: 12.5 }
   assert.deepEqual(cleanLog(json(log)), JSON.parse(JSON.stringify(log), (k, v) =>
     k === 'training' && v ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined)) : v), code)
   player.logs.unshift(log)
@@ -170,13 +172,17 @@ assert(saveProfile(a, write))
 assert(adoptProgress(b, stored))
 a.credits = 9999
 a.logs.unshift(json(good))
+a.recovery = { since: Date.now(), seconds: 100, deficit: 20, load: 0 }
+a.guided = true
 assert(saveProfile(a, write))
+b.recovery = { since: Date.now(), seconds: 300, deficit: 80, load: 0 }
 b.target = 25
 b.surveys = {}
 assert(adoptProgress(b, stored) && !adoptProgress(b, stored))
 b.showFPS = false
 assert(saveProfile(b, write))
 const merged = JSON.parse(stored)
+assert.deepEqual([merged.recovery.seconds, merged.guided], [300, true], 'Keep the harder effort')
 assert.deepEqual([merged.credits, merged.logs.length, merged.target, merged.showFPS], [9999, 1, 25, false])
 assert(!adoptProgress(b, JSON.stringify({ ...merged, savedAt: b.savedAt - 1, credits: 1 })))
 assert.deepEqual(b.surveys, {}, 'A free swim in progress needs its album')

@@ -150,7 +150,7 @@ for (const invalid of [
   '#surface-2?code=FIM',
   '#surface-2?code=DYN&target=50',
   '#surface-4?code=FIM&target=10',
-  '#surface-4?code=DYN&target=50',
+  '#surface-4?code=DYN&target=60',
   '#constructor',
   '#toString',
 ])

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mesh, randGen } from './ocean.ts'
+import { shoal, shoalWall } from './vedra-reef.ts'
 
 // Regional terrain studies, in metres relative to the game's buoy.
 // Each spur has a centre, crest depth, half-spans and a cross-section.
@@ -83,6 +84,7 @@ function craterLedges(scene, material, geometry:T.BufferGeometry, low:boolean) {
 
 export function offshoreRelief(id: number, low: boolean) {
   if (id===40) return craterWall(low)
+  if (id===71) return shoalWall(low)
   if (!ridges[id]) return
   const pos:number[] = [], indices:number[] = [], light:number[] = []
   const {cos,sin,PI} = Math
@@ -194,10 +196,12 @@ export function offshore(world) {
   const geometry=offshoreRelief(site.id,low)
   if (!geometry) return
   const material=sea.reefMaterial()
-  const bed = site.id===21 ? 'KARST' : [6,26,40].includes(site.id) ? 'LAVA' : 'REEF'
-  material.defines={ ...material.defines, ['BED_'+bed]:1, SUBMERGED_REEF:1, CLIFF_LIGHT:1 }
-  mesh(scene,geometry,material).name='Offshore relief'
+  const bed = site.id===21 ? 'KARST' : site.id===71 ? 'CHALK' : [6,26,40].includes(site.id) ? 'LAVA' : 'REEF'
+  material.defines={ ...material.defines, ['BED_'+bed]:1, SUBMERGED_REEF:1, CLIFF_LIGHT:1, ...(site.id===71 && { BED_PALE: 1 }) }
+  const terrain=mesh(scene,geometry,material)
+  terrain.name='Offshore relief'
   if (site.id===40) craterLedges(scene,material,geometry,low)
+  if (site.id===71) shoal(world,terrain)
   // Keep wide, manually orbited tracking shots inside the wall. Preserve
   // the athlete's framing by widening the lens as the camera comes in.
   world.clearReef=(camera:T.Vector3,target:T.Vector3)=>{

@@ -37,6 +37,18 @@ function rows(v: unknown, size: number, gaps = false) {
   return ok ? table as number[][] : []
 }
 
+// What a dive did for training, including the depth it opened up elsewhere.
+const event = (v: unknown) => typeof v === 'string' && Object.hasOwn(events, v)
+function progress(v: unknown) {
+  const kept: Loose = numbers(v, ['from', 'level', 'gain', 'xp', 'practice'])
+  if (!kept) return undefined
+  const { helps, carried } = record(v)
+  if (Array.isArray(helps)) kept.helps = helps.filter(h => Array.isArray(h) && h.length === 2 && event(h[0]) && finite(h[1]))
+  const source = numbers(carried, ['depth', 'best']), from = record(carried)?.from
+  if (source && event(from)) kept.carried = { ...source, from }
+  return kept
+}
+
 const flags = ['pb', 'headTorch', 'stamp', 'assist', 'blackout', 'intervention']
 const amounts = ['points', 'credits', 'when', 'energy', 'entryReserve', 'entryLoad', 'glide', 'eq', 'bonus',
   'firstPool', 'peakDepth', 'fillDepth', 'mouthfill', 'rest', 'snorkel']
@@ -64,12 +76,16 @@ export function cleanLog(v: unknown) {
     surface: numbers(l.surface, [], ['clip', 'mask', 'hand', 'voice', 'end']),
     kit: numbers(l.kit, [], ['finVariant', 'bifinVariant', 'collar', 'clip', 'clipModel']),
     weather: numbers(l.weather, [], ['manual', 'observed', 'model']),
-    training: numbers(l.training, ['from', 'level', 'gain', 'xp', 'practice']),
+    training: progress(l.training),
+    // Which divers were out, so a replay meets the same ones.
+    company: numbers(l.company, ['visit'], ['season']),
     splits: numeric(l.splits),
   }
   // The first films had 11 columns, and replays still accept them.
   const film = rows(l.film, 11, true)
   if (film.length) optional.film = film
+  const by = oneOf(record(l.turned)?.by, ['eq', 'urge', 'warning', 'drift', 'choice']), at = record(l.turned)?.at
+  if (by && finite(at) && at >= 0 && at <= 1e4) optional.turned = { by, at }
   const coast = numbers(l.coast, ['metres', 'start', 'end', 'level', 'bonus'])
   const marks = numeric(record(l.coast)?.marks, 3)
   if (coast && marks) optional.coast = { ...coast, marks }
@@ -130,7 +146,7 @@ function cleanProfile(v: Loose) {
     view: [0, 1, 2, 3].includes(v.view as number) ? v.view : undefined,
   }
   for (const k of ['rate', 'alarm', 'surveyDay']) if (finite(v[k])) optional[k] = v[k]
-  for (const k of ['sound', 'headTorch', 'soundChosen', 'rateChosen', 'showFPS', 'paceMarker', 'assist', 'motion', 'contrast', 'archVisited'])
+  for (const k of ['sound', 'headTorch', 'soundChosen', 'rateChosen', 'showFPS', 'paceMarker', 'assist', 'motion', 'contrast', 'archVisited', 'guided'])
     if (typeof v[k] === 'boolean') optional[k] = v[k]
   const site = finite(v.site) && sites[v.site], event = typeof v.code === 'string' && Object.hasOwn(events, v.code) && events[v.code]
   if (site && event && !!site.pool === !!event.pool && finite(v.target) && v.target > 0)

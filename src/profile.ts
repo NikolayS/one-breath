@@ -5,6 +5,7 @@ import { trainingProfile, goalFor } from './training.ts'
 import { range, events } from './engine.ts'
 import { sites } from './world.ts'
 import { dropReplaced } from './photos.ts'
+import { moreTired } from './recovery.ts'
 export const key = 'abyss.game.v1'
 export const damagedKey = key + '.damaged'
 
@@ -56,7 +57,7 @@ export function keepCopy(storage: Storage, text: string) {
 // over what another tab earned, or the next save here would erase it.
 // The site, event and settings on screen stay as they are in this tab.
 const progress = ['credits', 'owned', 'equipped', 'tune', 'completed', 'logs', 'training', 'recovery',
-  'surveys', 'sightings', 'surveyDay', 'archVisited', 'podium']
+  'surveys', 'sightings', 'surveyDay', 'archVisited', 'podium', 'guided']
 export function adoptProgress(state, text: string | null) {
   const { saved, damaged } = readSave(text)
   const at = state.savedAt || 0
@@ -64,6 +65,8 @@ export function adoptProgress(state, text: string | null) {
   const tied = saved.savedAt === at && saved.saveId !== state.saveId
   if (damaged || !(saved.savedAt > at || tied)) return false
   dropReplaced(state.surveys || {}, saved.surveys || {})
+  // A dive left open here may have tired the diver more.
+  saved.recovery = moreTired(saved.recovery, state.recovery)
   for (const k of progress) {
     if (saved[k] === undefined) delete state[k]
     else state[k] = saved[k]
@@ -101,6 +104,8 @@ export function restoreProfile(state, saved) {
   // The old default wrote false even when the speaker was never touched.
   // Only an explicit mute in the new controls should persist.
   state.sound = !(state.soundChosen && state.sound === false)
+  // Every channel, including the heartbeat, is on unless it was switched off.
+  state.audioMix = Object.fromEntries(Object.entries(state.audioMix ?? {}).filter(([, on]) => typeof on === 'boolean'))
   return state
 }
 

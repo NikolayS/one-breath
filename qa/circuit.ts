@@ -1,5 +1,7 @@
-// End-to-end real-time playtest of the tour, kit progression and animation.
+// End-to-end playtest of the tour, kit progression and animation in real time.
 // Keeps an independent in-memory profile. Never reads a player's saves.
+// With --fast it runs on a clock of its own. An hour of play then takes about
+// half a minute, and comes out the same however busy the computer is.
 import { setTimeout as sleep } from 'node:timers/promises'
 import { appendFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
@@ -10,10 +12,17 @@ import { Film, inspect, timeline } from '../src/film.ts'
 import { randGen } from '../src/ocean.ts'
 import { saveProfile } from '../src/profile.ts'
 import { fresh } from '../src/equipment.ts'
-const file = process.argv[3],
-  duration = +(process.argv[2] || 3600)
-const start = performance.now(),
-  seconds = () => (performance.now() - start) / 1000
+const fast = process.argv.includes('--fast')
+const [length = '3600', file] = process.argv.slice(2).filter(arg => arg !== '--fast')
+const duration = +length
+let played = 0
+const clock = () => (fast ? played : performance.now())
+const pause = async (ms: number) => {
+  if (fast) played += ms
+  else await sleep(ms)
+}
+const start = clock(),
+  seconds = () => (clock() - start) / 1000
 const rng = randGen(9238)
 let state = fresh(),
   total = 0,
@@ -75,7 +84,7 @@ for (let n = 0; seconds() < duration; n++) {
     samples = []
   const rate = d.sta ? 8 : [2, 1, 2, 3, 4][n % 5],
     hz = [45, 60, 24, 30, 72][n % 5]
-  let last = performance.now(),
+  let last = clock(),
     phase = d.phase,
     delay = 0,
     wait = 0,
@@ -92,7 +101,7 @@ for (let n = 0; seconds() < duration; n++) {
     glideAt = 16 + rng() * 7
   d.start()
   while (!d.finished && seconds() < duration && d.elapsed < 1500) {
-    const now = performance.now(),
+    const now = clock(),
       dt = Math.max(0.001, Math.min(0.16, (now - last) / 1000))
     last = now
     acc += dt * (waterline(d).shot > 0 ? 1 : rate)
@@ -132,7 +141,10 @@ for (let n = 0; seconds() < duration; n++) {
       if (before !== d.phase && d.phase === 'protocol') acc = 0
       d.events.length = 0
       assert(Number.isFinite(d.energy + d.d + d.v + d.t))
-      assert(d.energy >= 0 && d.energy <= 100 && d.d >= 0 && d.d <= goal)
+      // A tagged diver pushes off beside the plate and can settle a little
+      // below it. Give that moment the centimetre that qa/check.ts allows.
+      const room = d.up && d.tag ? .01 : 0
+      assert(d.energy >= 0 && d.energy <= 100 && d.d >= 0 && d.d <= goal + room)
     }
     if (d.t && !d.finished) {
       const t0 = performance.now(),
@@ -156,7 +168,7 @@ for (let n = 0; seconds() < duration; n++) {
       frames++
       poses++
     }
-    await sleep(Math.max(1, 1000 / hz - (performance.now() - now) + rng() * 2))
+    await pause(Math.max(1, 1000 / hz - (clock() - now) + rng() * 2))
   }
   let err = 0,
     energyErr = 0

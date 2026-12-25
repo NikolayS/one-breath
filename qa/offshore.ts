@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { offshore, offshoreRelief } from '../src/offshore.ts'
 
-const sites=[6,8,10,13,14,21,26,40]
+const sites=[6,8,10,13,14,21,26,40,71]
 const ray=new T.Raycaster()
 let views=0
 for(const id of sites) for(const low of [true,false]) {
@@ -14,7 +14,7 @@ for(const id of sites) for(const low of [true,false]) {
     clearReef:undefined as undefined | ((position:T.Vector3,target:T.Vector3)=>void)
   }
   offshore(world)
-  assert.equal(scene.children.length,id===40?2:1)
+  assert.equal(scene.children.length,id===40||id===71?2:1)
   const terrain=scene.children[0] as T.Mesh<T.BufferGeometry,T.ShaderMaterial>
   const geometry=terrain.geometry
   const vertex=geometry.getAttribute('position')

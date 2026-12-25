@@ -1,7 +1,10 @@
 import { layup } from './monofin.ts'
 import { optics, rockLight } from './seascape.ts'
-import { archRimDepth, cliffRimDepth, dahabFade } from './reef-light.ts'
-import { asset } from './media.ts'
+import { archRimDepth, cliffRimDepth, dahabFade, lipCover } from './reef-light.ts'
+import { sceneImage } from './scene-image.ts'
+import { cloudLoss, daylight, daylightLeft, dimming, openings, roofed, shade, tuned, waterColumn } from './layers.ts'
+import { forestShade, forestVeil, forestWater } from './forest-light.ts'
+import { diveLight, diveLightMix } from './dive-lights.ts'
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -78,6 +81,95 @@ float torchIrradiance(vec3 point){
  float bounce=.27*(1.-smoothstep(.11,.56,torchAxis.w))*(1.-smoothstep(.04,.26,radius));
  return torchSource.w*(.68*spot+.32*spill+bounce)*(1.-shadow)*(1.-smoothstep(3.,6.,axial))/(1.+.21*axial*axial);
 }`
+// The eye opens up in black water. Stone shows in a torch well
+// beyond the short cone that serves for hands and plates.
+export const farTorch = `
+vec3 farTorch(vec3 n,vec3 p,float reach){
+ if(torchSource.w<=0.)return vec3(0.);
+ vec3 d=p-torchSource.xyz;
+ float r=length(d), ahead=dot(d,torchAxis.xyz)/max(.02,r);
+ float cone=.62*smoothstep(.90,.99,ahead)+.38*smoothstep(.70,.96,ahead);
+ return torchSource.w*cone*(.30+.70*abs(dot(n,d))/max(.02,r))*(1.-smoothstep(.65*reach,reach,r))/(1.+7.*r*r/(reach*reach))*vec3(2.5,2.05,1.62);
+}
+`
+// What a hydrogen sulfide cloud leaves of the daylight. It takes the blue
+// first, so the last glow is brown. Same curve as daylightLeft in layers.ts.
+export const cloudLight = `
+// Depth of the top, thickness, loss through the layer, and 1 if there is one.
+uniform vec4 shroud;
+// Integral of smoothstep(0,w,x).
+float gathered(float x,float w){
+ x=max(0.,x);
+ float y=min(x,w), q=y/w;
+ return x-y+y*q*q*(1.-.5*q);
+}
+float cloudGreen(float below){
+ float q=(gathered(below+.2,1.3)-gathered(below-shroud.y+.3,1.))/(shroud.y-.25);
+ return exp(-shroud.z*q*q*1.5/(q+.5)-.05*max(0.,below-shroud.y));
+}
+vec3 cloudTint(float green){return pow(vec3(green),vec3(.88,1.,1.22));}
+vec3 underCloud(float y){
+ return shroud.w>0. ? cloudTint(cloudGreen(-y-shroud.x)) : vec3(1.);
+}
+// Half a step of an 8-bit channel. Without it the glow of a lamp fades
+// into the black water in visible rings. A vertex stage has no pixel, so
+// a shader that shares this code there defines VERTEX_LIGHT.
+float dither(){
+ #ifdef VERTEX_LIGHT
+ return 0.;
+ #else
+ return (fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
+ #endif
+}
+`
+// Turf, coralline crust and bare stone, for every rock on a kelp reef. Any
+// single projection would draw them out into streaks on one slope or
+// another. Lay them on from above and, on a steep face, from its sides.
+const laid = (axis: string, plane: string) => `if(faces.${axis}>0.){
+    patches+=faces.${axis}*textureGrad(cover,at.${plane}*.205,stepX.${plane}*.205,stepY.${plane}*.205);
+    if(close>0.)fine+=faces.${axis}*textureGrad(cover,coverTurn*at.${plane},coverTurn*stepX.${plane},coverTurn*stepY.${plane});
+  }`
+export const reefCover = `
+uniform sampler2D cover;
+const mat2 coverTurn=mat2(.744,.558,-.558,.744);
+vec3 reefCover(vec3 albedo,vec3 at,inout vec3 n,float range,out float growth){
+  float close=1.-smoothstep(3.,8.,range);
+  vec3 faces=n*n*n*n;
+  faces=max(faces/(faces.x+faces.y+faces.z)-.06,0.);
+  faces/=faces.x+faces.y+faces.z;
+  vec3 stepX=dFdx(at), stepY=dFdy(at);
+  // Most of the reef faces up and needs a single view.
+  vec4 patches=faces.y*texture2D(cover,at.xz*.205), fine=faces.y*texture2D(cover,coverTurn*at.xz);
+  ${laid('x', 'zy')}
+  ${laid('z', 'xy')}
+  growth=.74*patches.r+.26*mix(.5,fine.r,close);
+  float grain=dot(albedo,vec3(.34,.46,.2));
+  float fuzz=mix(.5,fine.b,close);
+  // Turf holds on to the lit tops. Pink coralline crust takes the edges
+  // and the shaded faces that are too poor for anything taller.
+  float turf=smoothstep(.41,.59,growth+.15*n.y+.17*(fuzz-.5));
+  float crust=(1.-turf)*smoothstep(.36,.58,patches.g+.22*(grain-.4)+.10*(fuzz-.5));
+  vec3 weed=mix(vec3(.325,.212,.115),vec3(.365,.168,.12),smoothstep(.36,.66,patches.a));
+  vec3 body=albedo*vec3(.74,.70,.62);
+  body=mix(body,vec3(.50,.345,.32)*(.34+.98*grain),.66*crust);
+  body=mix(body,weed*(.42+.62*grain+.85*fuzz),.86*turf);
+  // Height of the cover, for relief that the coarse mesh cannot hold. Right
+  // at the lens it would only show the grid of the texture. Grit and
+  // threads of turf carry the last metre instead.
+  if(close>0.){
+    float height=.030*grain+turf*(.012+.018*fuzz)+.006*crust;
+    vec3 r1=cross(stepY,n), r2=cross(n,stepX);
+    float area=dot(stepX,r1);
+    vec3 slope=sign(area)*(dFdx(height)*r1+dFdy(height)*r2)/max(1e-12,abs(area));
+    slope*=close*mix(.22,.85,smoothstep(.7,2.6,range))/(1.+.55*length(slope));
+    n=normalize(n-slope);
+    if(range<1.9){
+      float grit=.62*noise(at.xz*340.+at.y*vec2(210.,-160.))+.38*noise(at.zx*118.+at.y*vec2(-71.,93.));
+      body*=mix(1.,.5+1.05*grit,(1.-smoothstep(.9,1.9,range))*(.55+.45*turf));
+    }
+  }
+  return body;
+}`
 // Both sides of the basin lip share the same stone and water staining.
 export const limestone = `
 uniform sampler2D stone;
@@ -87,6 +179,11 @@ vec3 stoneAlbedo(vec3 p,vec3 n){
   p.xy=mat2(.8,.6,-.6,.8)*p.xy;
   n.xy=mat2(.8,.6,-.6,.8)*n.xy;
   vec3 axis=abs(n)*n*n;
+  #if defined(DAHAB_RIM) || defined(ARCH_STONE)
+  // Turned like this, a face still takes a third of its grain from a sheet
+  // that it cuts at a slant. Leave that one out.
+  axis*=axis;
+  #endif
   axis/=max(dot(axis,vec3(1.)),.001);
   // Match the 1672 x 941 source so a porous patch stays round across
   // adjacent faces. Offset each projection to break up repeats.
@@ -104,13 +201,49 @@ vec3 bankTint(vec3 p,float reach){
 }
 `
 
+// What a place doesn't have. A plain zero lets the driver drop the pool from
+// every shader of the sea, and the cloud and the kelp from most, instead of
+// building them first and stepping over them in every pixel. What a place does
+// have stays a uniform, so that places of a kind still share their programs.
+const switches = { isPool: 'float', kelpForest: 'float', sandyShelf: 'float', siltDepth: 'float', shroud: 'vec4', skyOpening: 'vec3' }
+export function settle(material, water) {
+  for (const [name, type] of Object.entries(switches)) {
+    const { value } = water[name]
+    if (material.uniforms?.[name] !== water[name] || (type === 'float' ? value : value.w ?? value.x)) continue
+    const declared = new RegExp(`uniform ${type} ([\\w, ]*\\b)?${name}\\b([\\w, ]*);`), none = type === 'float' ? '0.' : type + '(0.)'
+    for (const stage of ['vertexShader', 'fragmentShader'])
+      material[stage] = material[stage].replace(declared, (_, before = '', after) => {
+        const rest = (before + after).split(',').map(word => word.trim()).filter(Boolean)
+        return `${rest.length ? `uniform ${type} ${rest.join()};` : ''}const ${type} ${name}=${none};`
+      })
+  }
+}
+
 export const common = `
 ${torchLight}
 uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest, siltDepth;
-uniform float nearField;
+uniform float nearField,layered,ownEyes,lampLead;
+// Daylight that is missing below the depth where fade levels out. It stays
+// at zero in a lit pool and wherever a material has no such uniform.
+uniform float gloom;
+// Share of the crew's lamp that the dark of the water calls for by day.
+uniform float crewLight;
+// Radius of the rock opening overhead, depth of its narrowest part and the
+// share of light that its walls return. A radius of zero is the open sky.
+uniform vec3 skyOpening;
+// Share of each colour that green water has taken from the daylight.
+uniform vec3 waterStain;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
+// Light that a material gives off, or reflects from a lamp. Daylight has
+// to cross any cloud above it, and this does not.
+vec3 ownLight=vec3(0.);
+${cloudLight}
 ${valueNoise}
+#ifdef FOREST_LIGHT
+${forestShade}
+${forestWater}
+#endif
 float caustic(vec3 P){
  vec2 uv=(P.xz+P.y*vec2(.37,.23))*.46;
  vec2 a=texture2D(lightField,uv+vec2(t*.033,t*.017)).rg;
@@ -118,77 +251,162 @@ float caustic(vec3 P){
  return (texture2D(lightField,uv+b.gr*.049+vec2(-.013,.021)*t).r*.95+b.g*.65);
 }
 vec3 deep(vec3 rd){
+ #ifdef FOREST_LIGHT
+ return forestWater(rd);
+ #else
  float sun=pow(max(0.,dot(rd,normalize(vec3(-.28,1.,-.19)))),6.);
  vec3 interior=abyss+tint*(.08+.18*rd.y+sun*.54);
- // Side-looking broadcast shots see only a narrow slice of the water
- // column. Resolve the falloff even in that slice, with the brightest
- // scattered light in the direction of the surface.
- float skylight=smoothstep(-.38,.52,rd.y);
- vec3 openWater=abyss*(.39+.74*skylight)+tint*(.018+.32*skylight+.39*sun);
- return mix(openWater,interior,isPool)*(1.-.77*fade);
+ // Brightest in the direction of the surface. The water below scatters
+ // light back up. That is about half of what comes from the side and a
+ // deeper blue, without any edge at the horizon.
+ float skylight=smoothstep(-.62,.64,rd.y);
+ vec3 open=abyss*(.92+.23*skylight)+tint*(.06+.28*skylight+.39*sun);
+ // Far down the bearing of the sun is lost. What still arrives comes from
+ // straight above, as a wide glow without any edge.
+ if(gloom>0.){
+   float up=max(0.,rd.y);
+   up*=up;
+   up*=up;
+   // Under a rock opening the sky is one patch, blurred by the water below
+   // it. The walls take the light from the side and not the light from there.
+   vec3 returned=vec3(0.);
+   if(skyOpening.x>0.){
+     float below=max(0.,depth-skyOpening.y)/skyOpening.x, walls=1.-1./(1.+below*below);
+     up=mix(up,up*up,walls)*(1.+.55*walls);
+     // The reef around a wide hole is pale. It lights the water beside it
+     // and leaves the mouth a soft bright patch far down.
+     float pale=walls*walls*(1.-gloom);
+     returned=max(0.,skyOpening.z-.2)*pale*pale*((abyss*3.6+tint*.9)*(1.+skylight)
+      +mix(tint,vec3(.25,.75,.9),.65)*5.2*up);
+   }
+   vec3 last=abyss*(.72+.23*skylight+.42*up)+tint*(.036+.186*skylight+.55*up);
+   open=mix(open,last,smoothstep(0.,.4,gloom))+returned;
+ }
+ return mix(open,interior,isPool)*(1.-.77*fade)*(1.-gloom);
+ #endif
 }
+// Daylight on an upright wall below a small opening, by the depth of the wall
+// and not of the diver. The sky shrinks to a disc overhead and grazes the
+// rock. fogMix takes away what is missing at the diver, so return that here.
+float wallLight(float y){
+ if(skyOpening.x<=0.)return 1.;
+ float below=max(0.,-y-skyOpening.y)/skyOpening.x, wide=1./(1.+below*below), seen=1.778*wide;
+ float share=pow(1.1779/(1.+1./(seen*seen*seen)),.33333);
+ share=mix(share,1.,skyOpening.z)*sqrt(wide);
+ return pow(share,${shade.toFixed(4)})/max(.1,1.-gloom);
+}
+// The hour, and any cloud overhead, turn the colour of the water. A low
+// sun reddens only the top of the column. Further down that light is gone
+// and the evening is as blue as the day.
+vec3 hour(vec3 col,vec3 rd){
+ vec3 warm=exp(-depth*vec3(.115,.05,.034));
+ vec3 evening=col*mix(vec3(.45,.51,.54),vec3(.92,.48,.49),warm.g)
+  +vec3(.15,.05,.065)*warm*smoothstep(.02,.65,rd.y);
+ col=mix(col,evening,clamp(dusk*1.8,0.,1.));
+ // At night the eye finds blue first, but a green lake does not turn into
+ // the sea. What is left has the colour of the deep water of the place.
+ vec3 dark=col*vec3(.04,.23,.16+.6*min(.37,abyss.b))+.115*abyss*(1.-.8*gloom);
+ col=mix(col,dark,smoothstep(.55,1.,dusk));
+ // No starlight comes through the small hole in a roof.
+ if(skyOpening.x>0.&&skyOpening.x<10.)col*=1.-.8*smoothstep(.55,1.,dusk);
+ if(shroud.w>0.)col*=underCloud(cameraPosition.y);
+ return col;
+}
+// What a sight line returns when it meets nothing. The backdrop, the water
+// under the surface and everything too far away to be seen must end in this
+// same colour. Anything that fades into another one keeps its outline at
+// any distance, whatever the visibility.
+#ifdef FOREST_LIGHT
+// The water of the kelp forest already has the colour of the hour.
+vec3 openWater(vec3 rd){return deep(rd);}
+#else
+vec3 openWater(vec3 rd){return hour(deep(rd),rd);}
+#endif
 uniform sampler2D sky;
 uniform float canopyVisibility;
 // Camera-mounted video light. Model the pool of light and the haze
 // separately so objects at the back of the scene still fall away.
+// Nobody films from behind the diver's own mask.
 float beam(vec3 direction){
  vec3 axis=mat3(viewMatrix)*direction;
  float cone=dot(axis,vec3(.044,.041,-.9982));
- return (.58*smoothstep(.78,.968,cone)+.42*smoothstep(.903,.998,cone))*smoothstep(.42,.94,dusk);
+ float on=max(smoothstep(.42,.94,dusk),crewLight);
+ return (.58*smoothstep(.78,.968,cone)+.42*smoothstep(.903,.998,cone))*on*(1.-ownEyes);
 }
 float lamp(vec3 p) {
- if(dusk<.42 || mirrorPass>.5) return 0.;
+ if((dusk<.42 && crewLight<=0.) || mirrorPass>.5) return 0.;
  vec3 travel=p-cameraPosition;
- float r=length(travel);
- return beam(travel/max(.0001,r))*(1.-smoothstep(6.,13.,r))/(.84+.017*r*r);
+ float far=length(travel), r=far*(1.-lampLead);
+ return beam(travel/max(.0001,far))*(1.-smoothstep(6.,13.,r))/(.84+.017*r*r);
 }
 // Project a submerged point back to the water along the refracted key.
 // Two moving patterns interfere across neighbouring shafts. Sampling in
 // world space keeps the light on the reef as the spectator orbits.
 float sunPatch(vec3 point){
+ #ifdef FOREST_LIGHT
+ return forestSunlight(point);
+ #else
  vec2 hit=point.xz+point.y*vec2(.47,.26);
  vec2 uv=vec2(.92*hit.x+.39*hit.y,hit.y-.3*hit.x)*vec2(.058,.036);
  float broad=texture2D(lightField,uv+vec2(.0047,-.0073)*t).a;
  return smoothstep(.32,.88,broad);
+ #endif
 }
 vec3 daylight(vec3 rd,float extent){
- if(isPool>.5||cameraPosition.y>.0||depth>46.||dusk>.68||extent<1.1)return vec3(.0);
- float reach=min(12.,extent);
- float through=smoothstep(1.1,8.,reach);
+ if(isPool>.5||cameraPosition.y>.0||depth>46.||dusk>.68||extent<1.1||layered>=1.)return vec3(.0);
+ float through=smoothstep(1.1,8.,min(12.,extent));
  float angle=max(.0,dot(rd,normalize(vec3(-.47,1.,-.26))));
  float absorption=exp(.055*min(.0,cameraPosition.y))*(1.-smoothstep(21.,46.,depth));
- float nearBeam=sunPatch(cameraPosition+rd*(.36*reach));
- float farBeam=sunPatch(cameraPosition+rd*(.78*reach));
- float silver=nearBeam*.64+farBeam*.36;
+ // A sight line crosses the parallel shafts at one bearing around the sun
+ // and at one offset from the lens, whatever its length. Two lookups stand
+ // in for the integral. The shafts stay straight and meet in the sun.
+ vec2 key=vec2(.47,.26), across=rd.xz+rd.y*key, eye=cameraPosition.xz+cameraPosition.y*key;
+ float rate=length(across);
+ across/=max(.001,rate);
+ float bearing=atan(across.y,across.x)*.1591549, offset=eye.x*across.y-eye.y*across.x;
+ float broad=textureLod(lightField,vec2(bearing*2.+.009*offset,.021*offset+.0043*t),2.5).a;
+ float thin=textureLod(lightField,vec2(bearing*5.-.014*offset,.37+.034*offset-.0061*t),2.5).a;
+ float silver=smoothstep(.30,.92,.58*broad+.42*thin);
+ // Along the axis of the light they run together into an even glow. Haze
+ // blurs them on the way down, the sooner the less one can see.
+ float crisp=exp(.45*fog*min(0.,cameraPosition.y))*(1.-.62*smoothstep(.22,.78,rd.y));
+ silver=mix(.32,silver,crisp*smoothstep(.12,.62,rate));
  float shafts=(.28+1.4*angle*angle)*silver*(.52+.48*silver);
- float path=through*absorption*(1.-smoothstep(.08,.68,dusk));
+ float path=through*absorption*(1.-smoothstep(.08,.68,dusk))*(1.-layered);
  return mix(tint,vec3(.48,.89,.98),.36)*path*(.009+.46*shafts)*smoothstep(-.53,.31,rd.y);
 }
 vec3 scatterLight(vec3 direction,float extent){
- if(dusk<.42 || cameraPosition.y>0.) return daylight(direction,extent);
+ vec3 day=dusk<.42 ? daylight(direction,extent)*(1.-gloom) : vec3(0.);
+ if((dusk<.42 && crewLight<=0.) || cameraPosition.y>0.) return day;
  float veil=1.-exp(-extent*min(.5,fog+.069));
- return vec3(.032,.095,.114)*beam(direction)*veil;
+ vec3 back=vec3(.032,.095,.114);
+ // In the dark salt water a lamp only finds a few loose flakes.
+ if(shroud.w>0.)back=mix(vec3(.013,.021,.020),back,underCloud(cameraPosition.y).g);
+ vec3 glow=back*beam(direction)*veil+day;
+ return shroud.w>0. ? glow+dither() : glow;
 }
 vec3 waterBackdrop(vec3 rd){
  vec3 col=deep(rd);
- float light=1.-smoothstep(1.,42.,depth);
- // No backdrop is visible over the open sand. Avoid sampling the
- // photographic dome or converting these directions to latitude.
- if(sandyShelf<.5){
+ // Only a kelp forest has a photograph behind it. Whatever is far away fades
+ // into openWater, so in clear water a picture would show every outline. No
+ // backdrop is visible over the open sand of the shelf.
+ if(kelpForest>.5 && sandyShelf<.5){
    vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(clamp(rd.y,-1.,1.))/1.38+.512);
    vec2 at=clamp(uv,.003,.997);
+   // Only the far half of the canopy photograph belongs on the horizon.
+   // Its foreground blades would span several metres at this distance.
+   at.x*=.47;
    vec3 pic=texture2D(sky,at).rgb;
    float coverage=smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y)*smoothstep(0.,.16,uv.y);
+   coverage*=canopyVisibility;
    // The canopy recedes above the diver on the way down. Below it the
    // background dissolves into open water behind the rooted geometry.
-   if(kelpForest>.5){
-     float elevation=rd.y-.023*depth;
-     coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
-     coverage*=1.-.63*smoothstep(3.,20.,depth);
-   }
-   coverage*=canopyVisibility;
+   float elevation=rd.y-.023*depth;
+   coverage*=mix(.12,1.,smoothstep(-.48,.28,elevation));
+   coverage*=1.-.63*smoothstep(3.,20.,depth);
+   float light=1.-smoothstep(1.,42.,depth);
    float lower=mix(.25,1.,smoothstep(-.44,.19,rd.y));
-   col=mix(col,pic*lower,coverage*(.22+light*.78)*(1.-.76*fade)*(1.-isPool));
+   col=mix(col,pic*lower,coverage*(.22+light*.78)*(1.-.76*fade));
  }
  // Project the same moving shelf plume onto the backdrop and distant bed.
  if(siltDepth>0.){
@@ -199,16 +417,22 @@ vec3 waterBackdrop(vec3 rd){
    float haze=(.044+.13*layer)*(.34*roll+.66*strand);
    col=mix(col,vec3(.29,.52,.41),haze*(1.-.65*fade));
  }
- col=mix(col,col*vec3(.92,.48,.49)+vec3(.15,.05,.065)*smoothstep(.02,.65,rd.y)*light,clamp(dusk*1.8,0.,1.));
- col=mix(col,col*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
- return col;
+ // The last of the daylight spans only a few steps of the display.
+ return hour(col,rd)+(isPool>.5 || shroud.w>0. ? 0. : dither());
 }
 #ifdef SHORES_LIGHT
 uniform sampler2D shelfLight;
 uniform vec2 shelfScale;
 #endif
+#ifdef FOREST_LIGHT
+${forestVeil}
+// How far a surface that ends out there has already gone into open water.
+float dissolved=0.;
+#endif
 vec3 underwater(vec3 rd){
- #ifdef SHORES_LIGHT
+ #ifdef FOREST_LIGHT
+ return forestHaze(openWater(rd),rd,1000.,1.);
+ #elif defined(SHORES_LIGHT)
  vec3 volume=shelfScale.x>0.?texture2D(shelfLight,gl_FragCoord.xy*shelfScale).rgb:deep(rd);
  if(dusk>.42)volume+=scatterLight(rd,12.);
  return volume;
@@ -216,12 +440,15 @@ vec3 underwater(vec3 rd){
  return waterBackdrop(rd)+scatterLight(rd,12.);
  #endif
 }
+${diveLight}
 vec3 fogMix(vec3 c,vec3 p){
  // Submerged formations never enter the reflection layer. Avoid
  // inhibiting early depth rejection on the largest opaque surfaces.
  #if !defined(COVE_FLOOR) && !defined(PACIFIC_BED) && !defined(CLIFF_LIGHT)
  if(mirrorPass>.5&&p.y<-.01) discard;
  #endif
+ vec3 daylit=c;
+ c+=ownLight;
  vec3 r=p-cameraPosition;
  if((cameraPosition.y>0.&&p.y>-.18)||mirrorPass>.5) return c;
  // In tracking views the camera may be outside the simulated visibility
@@ -248,14 +475,39 @@ vec3 fogMix(vec3 c,vec3 p){
  // The path back to the eye filters even foreground objects. Surface
  // light loss is already applied by the materials. Keep this short-path
  // colour change separate from the contrast loss over the site visibility.
+ vec3 paint=c;
  #ifndef SHORES_LIGHT
  float path=span*(1.-isPool)*smoothstep(.0,.67,-cameraPosition.y);
  // One exponential supplies the three approximate absorption bands.
  float blue=exp(-.026*path), green=blue*blue;
- c*=mix(vec3(.28,.69,.84),vec3(1.),vec3(green*green,green,blue));
+ vec3 filterWater=mix(vec3(.28,.69,.84),vec3(1.),vec3(green*green,green,blue))*(1.-waterStain);
+ c*=filterWater;
+ // A lamp in the dark finds the same colours that daylight has lost.
+ paint=c/(1.-waterStain);
+ if(shroud.w>0.)c-=daylit*filterWater*(1.-(1.-gloom)*underCloud(p.y));
+ else c-=daylit*filterWater*gloom;
  #endif
- if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));
- if(torchSource.w>0.)c+=torchIrradiance(p)*(c*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
+ // Nothing else lights the salt water under a cloud. The crew turns the
+ // lamp up until the line and the plate stand out from the dark.
+ float returned=.69;
+ if(shroud.w>0.)returned=2.4-1.71*underCloud(cameraPosition.y).g;
+ if(dusk>.42 || crewLight>0.) c+=lamp(p)*(returned*paint+vec3(.009,.018,.024));
+ // In open water both lamps add up on the line as they always have.
+ if(shroud.w<=0.)paint=mix(c,paint,gloom);
+ if(torchSource.w>0.)c+=torchIrradiance(p)*(paint*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
+ // A reflector also spills a weak, wide light. Without a crew it is all the
+ // diver has to see the near line and a hand that reaches for the tag.
+ if(ownEyes*torchSource.w>0.){
+   vec3 d=p-torchSource.xyz;
+   float gap=dot(d,d), ahead=dot(d,torchAxis.xyz)/sqrt(gap+.001);
+   c+=ownEyes*torchSource.w*.5*smoothstep(.0,.62,ahead)/(1.+2.6*gap)*paint;
+ }
+ ${diveLightMix}
+ #ifdef FOREST_LIGHT
+ // A surface that ends out there dissolves into open water on the way.
+ atten=1.-(1.-atten)*(1.-dissolved);
+ return c*(1.-atten)+forestHaze(openWater(dir),dir,mix(length(r),1000.,dissolved),atten);
+ #else
  #ifdef PACIFIC_BED
  // At the edge of the surveyed patch the last illuminated grains and
  // ledges must disappear into the same suspended light as open water.
@@ -265,7 +517,7 @@ vec3 fogMix(vec3 c,vec3 p){
  #ifndef SHORES_LIGHT
  if(farBed>0.){
    // One optical path through the water, continuous across the fade.
-   vec3 local=mix(c,deep(dir)*(1.-dusk*.82),atten);
+   vec3 local=mix(c,openWater(dir),atten);
    return mix(local,waterBackdrop(dir),farBed)+scatterLight(dir,mix(length(r),12.,farBed));
  }
  #else
@@ -280,10 +532,22 @@ vec3 fogMix(vec3 c,vec3 p){
  #endif
  return mix(c,underwater(dir),atten);
  #else
- return mix(c,deep(dir)*(1.-dusk*.82),min(.99,atten))+scatterLight(dir,length(r));
+ // Nothing may outlast the water in front of it. A bright line that kept
+ // one part in a hundred could be followed all the way to the float.
+ return mix(c,openWater(dir),min(mix(1.,.99,isPool),atten))+scatterLight(dir,min(12.,length(r)));
+ #endif
  #endif
 }
 `
+// Turbid water blurs the focused lines into soft patches. Reuse the two
+// moving layers from their coarser mip levels, and keep a trace of the folds.
+export const diffuseCaustic = `
+float shelfCaustic(vec3 P){
+ vec2 uv=(P.xz+P.y*vec2(.37,.23))*.46;
+ float broad=texture2D(lightField,uv+vec2(t*.033,t*.017),3.2).r*.95
+  +texture2D(lightField,uv*1.4-vec2(t*.019,t*.028),3.2).g*.65;
+ return mix(min(caustic(P),1.1),broad,.68);
+}`
 // Build a tileable light field by refracting an even sheet of rays through waves.
 // Concentrations near folds produce the curved caustic edges on the suit and reef.
 export function lightMap() {
@@ -292,11 +556,18 @@ export function lightMap() {
     dim = n * k,
     rand = randGen(),
     pixels = new Uint8Array(n * n * 4)
+  // Trace a grid of rays through a sum of waves and count where they land.
+  // No wave repeats more than five times across the map, so along one row
+  // the whole sum is a short Fourier series. Its even and odd halves give
+  // the rays on both sides of the middle at once.
+  const orders = [1, 2, 3, 4, 5], half = dim / 2
+  const turn = (h: number, shift: number) =>
+    Float64Array.from({ length: half + 1 }, (_, x) => Math.sin((Math.PI * 2 * ((h * x) % dim)) / dim + shift))
+  const sine = orders.map(h => turn(h, 0)), cosine = orders.map(h => turn(h, Math.PI / 2))
+  const cell = Uint16Array.from({ length: 5 * n }, (_, i) => i % n)
   for (let chan = 0; chan < 2; chan++) {
-    const hits = new Float32Array(n * n),
-      dx = new Float32Array(dim),
-      dy = new Float32Array(dim)
-    const waves = []
+    const hits = new Float32Array(n * n)
+    const waves: { a: number, b: number, row: Float32Array }[] = []
     for (let i = 0; i < 17; i++) {
       let a = Math.round(rand() * 10 - 5),
         b = Math.round(rand() * 10 - 5)
@@ -309,23 +580,57 @@ export function lightMap() {
       )
       waves.push({ a, b, row })
     }
-    for (let y = 0; y < dim; y++) {
-      dx.fill(0)
-      dy.fill(0)
+    // Wave by wave in single precision. This decides the few rays that end
+    // so close to the edge of a cell that the order of the sum matters.
+    function trace(x: number, y: number) {
+      let dx = 0, dy = 0
       for (const { a, b, row } of waves) {
-        let p = (y * b + dim * 10) % dim
-        for (let x = 0; x < dim; x++) {
-          dx[x] += a * row[p]
-          dy[x] += b * row[p]
-          p += a
-          if (p < 0) p += dim
-          else if (p >= dim) p -= dim
+        const lift = row[(y * b + x * a + dim * 10) % dim]
+        dx = Math.fround(dx + a * lift)
+        dy = Math.fround(dy + b * lift)
+      }
+      const i = ((x / k + dx + n * 2) | 0) % n, j = ((y / k + dy + n * 2) | 0) % n
+      hits[j * n + i]++
+    }
+    function land(x: number, y: number, u: number, v: number) {
+      const i = u | 0, j = v | 0, p = u - i, q = v - j
+      if (p < .001 || p > .999 || q < .001 || q > .999) trace(x, y)
+      else hits[cell[j] * n + cell[i]]++
+    }
+    const even = new Float64Array(2 * half + 2), odd = new Float64Array(2 * half + 2)
+    const terms = new Float64Array(4 * orders.length)
+    for (let y = 0; y < dim; y++) {
+      terms.fill(0)
+      let level = 0
+      for (const { a, b, row } of waves) {
+        const p = (y * b + dim * 10) % dim
+        const s = row[p], c = row[(p + dim / 4) % dim]
+        if (!a) level += b * s
+        else {
+          const h = 4 * Math.abs(a) - 4, way = Math.sign(a)
+          terms[h] += a * s
+          terms[h + 1] += b * s
+          terms[h + 2] += a * way * c
+          terms[h + 3] += b * way * c
         }
       }
-      for (let x = 0; x < dim; x++) {
-        const i = ((x / k + dx[x] + n * 2) | 0) % n,
-          j = ((y / k + dy[x] + n * 2) | 0) % n
-        hits[j * n + i]++
+      even.fill(0)
+      odd.fill(0)
+      for (let h = 0; h < orders.length; h++) {
+        const co = cosine[h], si = sine[h]
+        const a = terms[4 * h], b = terms[4 * h + 1], c = terms[4 * h + 2], d = terms[4 * h + 3]
+        for (let x = 0; x <= half; x++) {
+          even[2 * x] += a * co[x]
+          even[2 * x + 1] += b * co[x]
+          odd[2 * x] += c * si[x]
+          odd[2 * x + 1] += d * si[x]
+        }
+      }
+      const across = n * 2, down = y / k + level + n * 2
+      for (let x = 0; x <= half; x++) {
+        const ex = even[2 * x], ey = even[2 * x + 1], ox = odd[2 * x], oy = odd[2 * x + 1]
+        land(x, y, x / k + ex + ox + across, ey + oy + down)
+        if (x && x < half) land(dim - x, y, (dim - x) / k + ex - ox + across, ey - oy + down)
       }
     }
     for (let i = 0; i < hits.length; i++)
@@ -377,9 +682,11 @@ export const vertex = `
    // Vary erosion in world space. Every instance keeps its shape when
    // culling changes the instance order. Only cut into the CPU bounds.
    vec3 center=instanceMatrix[3].xyz;
+   // The wall itself is a single copy at the origin. It stays as it is.
+   bool whole=center==vec3(0.);
    float seam=dot(center,vec3(.72,1.03,.84));
    float cut=sin(seam+dot(p.xyz,vec3(2.3,3.2,-2.)));
-   p.xyz*=.937+.063*cut;
+   if(!whole)p.xyz*=.937+.063*cut;
    #endif
    p=instanceMatrix*p;
    // Inverse transpose for a rotation times a nonuniform scale.
@@ -388,9 +695,9 @@ export const vertex = `
  #endif
  #ifdef CLIFF_LIGHT
    #ifdef USE_INSTANCING
-   vec3 delta=p.xyz-center;
+   vec3 delta=whole ? vec3(0.,1.,0.) : p.xyz-center;
    float exposure=dot(normalize(delta),normalize(vec3(-center.x,.62,-center.z)));
-   access=.44+.68*smoothstep(-.34,.71,exposure+.24*normal.y);
+   access=whole ? lightAccess : .44+.68*smoothstep(-.34,.71,exposure+.24*normal.y);
    #else
    access=lightAccess;
    #endif
@@ -601,21 +908,39 @@ const surfaceFragment = common + surfaceLight + `
  void main(){
    gl_FragColor=vec4(surfaceLight(P,underwater(normalize(P-cameraPosition))),1.);
  }`
-// The menu's kelp close-up includes a foreground fish. The distant environment
-// needs an empty forest so that only the instanced fish appear during dives.
+// Blue water keeps blue light longest. Algae and dissolved matter take it
+// first and leave the green, so the same sky looks green from below a lake.
+export function absorption(site, tint: T.Color) {
+  if (site.pool || site.indoor || tuned(site)) return V(.125, .027, .009)
+  // Whatever limits the view, silt or plankton, also moves the clearest
+  // colour from blue toward green. Part of it only scatters, so the colour
+  // shifts more slowly than the light is lost.
+  const green = clamp(Math.max((1.15 - tint.b / tint.g) / .35, (30 - site.vis) / 20)), rate = Math.sqrt(dimming(site) / .031)
+  return V(mix(.125, .098, green), mix(.027, .024, green), mix(.009, .036, green)).multiplyScalar(rate)
+}
+// The photograph behind the scene, which only a kelp forest needs. The menu's
+// close-up includes a foreground fish. The distant environment needs an empty
+// forest so that only the instanced fish appear during dives.
 export function waterTexture(water) {
-  if (water === 'kelp') return 'kelp-forest'
-  return ['open','reef', 'dahab', 'med', 'blue', 'shaft'].includes(water) ? 'pelagic' : water
+  return water === 'kelp' ? 'kelp-forest' : undefined
 }
 export class Sea {
   declare updateShore?: (position: T.Vector3) => void
-  declare shelfLight?: import('./shelf-light.ts').ShelfLight
+  declare shelfLight?: import('./shelf-light.ts').ShelfLight | import('./forest-light.ts').ForestLight
+  declare diveLights?: import('./dive-lights.ts').DiveLights
+  declare settled?: (material: T.ShaderMaterial) => void
   declare portraitReady?: () => void
   declare scene: T.Scene
   declare tex: T.Texture
   declare shelf: boolean
   declare visibility: number
-  declare indoor: boolean
+  declare site: { id: number, vis: number, pool?: unknown, indoor?: unknown }
+  // Colour of the light near the surface, and how fast each part of it fades
+  // against the part that lasts longest.
+  declare hue?: { tint: T.Color, loss: T.Vector3 }
+  // The hour above the water, and a cloud that can turn it into night.
+  evening = 0
+  declare cloud: ReturnType<typeof waterColumn>
   declare u: Record<string, T.IUniform>
   declare mats: Map<string, T.ShaderMaterial>
   declare rimMaterials: Set<T.ShaderMaterial>
@@ -626,12 +951,17 @@ export class Sea {
   constructor(scene, site) {
     const forest = site.water === 'cenote' || site.water === 'lake',
       pool = site.pool
-    const tex = new T.TextureLoader().load(asset('assets/' + waterTexture(site.water) + '.webp'), () => this.onLoad?.())
+    // ShelfLight paints the whole backdrop at the Shores without this
+    // photograph. Don't spend 6 MB on a phone for a picture nobody sees.
+    const photo = site.id === 31 ? undefined : waterTexture(site.water)
+    const tex = photo ? sceneImage('assets/' + photo + '.webp', {}, () => this.onLoad?.())
+      : new T.DataTexture(new Uint8Array(4), 1, 1)
     this.scene = scene
     this.tex = tex
     lightField ||= lightMap()
     this.shelf = site.feature === 'canyon'
     this.visibility = site.vis
+    this.site = site
     const kelp = site.water === 'kelp'
     const spring = site.feature === 'platform' || site.feature === 'skylight'
     const shallow = kelp
@@ -656,7 +986,7 @@ export class Sea {
             : site.water === 'med'
               ? 0x01255b
               : 0x002757
-    this.indoor = site.indoor
+    const cloud = this.cloud = waterColumn(site.id)
     this.u = {
       t: { value: 0 },
       lensPlane: { value: new T.Vector4(0, .115, 0, -1) },
@@ -666,21 +996,39 @@ export class Sea {
       mirrorPass: { value: 0 },
       depth: { value: 0 },
       fade: { value: 0 },
+      gloom: { value: 0 },
+      crewLight: { value: 0 },
+      skyOpening: { value: (site.water === 'cenote' || site.id === 1) && openings[site.id]
+        ? V(openings[site.id].radius, openings[site.id].neck, openings[site.id].bounce) : V() },
       fog: { value: 1.96 / site.vis },
       nearField: { value: 0 },
+      // Set by a layered cenote that integrates its own shafts of light.
+      layered: { value: 0 },
+      shroud: { value: cloud ? new T.Vector4(cloud.cloud, cloud.width, cloudLoss(cloud), 1) : new T.Vector4(0, 1, 0, 0) },
+      // 1 when the picture is what the diver sees, without a camera's lamp.
+      ownEyes: { value: 0 },
+      // Share of the way to the swimmer that the lamp is carried ahead of
+      // a lens that has to stand far back, as it does on a phone.
+      lampLead: { value: 0 },
       isPool: { value: pool || site.indoor ? 1 : 0 },
       sandyShelf: { value: this.shelf ? 1 : 0 },
       siltDepth: { value: site.id === 31 ? site.layer : 0 },
+      // 1 while a swimmer is over the shallow top of a reef.
+      reefTop: { value: 0 },
       kelpForest: { value: kelp ? 1 : 0 },
       // Let the moving suspended blades at the Cove carry the close
       // highlights, keeping the photographic layer in the distance.
-      canopyVisibility: { value: site.id === 30 ? .32 : site.water==='lake'
-        ? ({12:.16,19:.33,20:.12,21:0}[site.id] ?? 1) : 1 },
+      canopyVisibility: { value: site.id === 30 ? .32 : 1 },
+      waterStain: { value: V() },
       tint: { value: this.shelf ? sunlit.clone() : vec(optics[site.id]?.[0] ?? shallow) },
+      absorb: { value: absorption(site, vec(optics[site.id]?.[0] ?? shallow)) },
       abyss: { value: this.shelf ? inshore.clone() : vec(optics[site.id]?.[1] ?? deep) },
       lightField: { value: lightField },
       sky: { value: tex },
     }
+    const loss: T.Vector3 = this.u.absorb.value
+    const least = Math.min(loss.x, loss.y, loss.z)
+    if (!pool && !site.indoor && !tuned(site)) this.hue = { tint: this.u.tint.value.clone(), loss: loss.clone().subScalar(least) }
     this.mats = new Map()
     this.rimMaterials = new Set()
     this.back = mesh(
@@ -732,13 +1080,34 @@ export class Sea {
       this.u.fog.value = (1.42 + plume + .07 * Math.sin(d*.78 + t*.13)) / this.visibility
     }
     this.u.depth.value = d
-    this.u.fade.value =
-      1 - (1 - 0.5 * this.u.dusk.value) * Math.exp(-Math.max(0, d - 4) * (this.indoor ? 0.012 : 0.031))
+    // Under the cloud it is night at noon. Only the place of the lens
+    // decides, so a replay can cross the layer either way or start in it.
+    if (this.cloud) this.u.dusk.value = mix(1, this.evening, daylightLeft(this.cloud, -camera.position.y))
+    const { fade, gloom } = daylight(this.site, d)
+    this.u.fade.value = 1 - (1 - 0.5 * this.u.dusk.value) * (1 - fade)
+    this.u.gloom.value = gloom
+    // The crew brings a lamp up as the last of the day goes, sooner in a
+    // green lake than in a clear sea and sooner still in a roofed cave. It
+    // finds the diver against the dark.
+    const left = (1 - .77 * this.u.fade.value) * (1 - gloom)
+    const from = Math.max(roofed(this.site) ? .5 : 0, .36 + .2 * smooth((30 - this.site.vis) / 14))
+    this.u.crewLight.value = this.hue ? smooth((from - left) / .26) : 0
+    // Clear seas turn from cyan to a deep blue on the way down, green water
+    // to a dark green. The distance to the lens has nothing to do with it.
+    if (this.hue) {
+      const { tint, loss } = this.hue, down = Math.max(0, d - 4)
+      this.u.tint.value.setRGB(tint.r * Math.exp(-loss.x * down), tint.g * Math.exp(-loss.y * down), tint.b * Math.exp(-loss.z * down))
+      // The palette of the gear and the reef was mixed for blue water.
+      this.u.waterStain.value.z = 1 - Math.exp(-loss.z * down)
+    }
     this.back.position.copy(camera.position)
     this.top.position.set(camera.position.x, .065 + crest, camera.position.z)
     const plane = this.top.material.uniforms.planeHeight
     if (plane) plane.value = this.top.position.y
-    this.top.visible = d < 74
+    // The image of the surface goes with the clear water in front of it. This
+    // is the same curve as in windowView, and it stops below half a display
+    // step, so nothing changes on the frame that no longer draws the ceiling.
+    this.top.visible = !!(this.site.pool || this.site.indoor) || (d - .4) * this.u.fog.value * .8 < 4.1
   }
   laminate(color, stripe, race) {
     const key = 'fin-' + [color, stripe, race].join('-')
@@ -765,6 +1134,8 @@ export class Sea {
     const material = this.mats.get(key)
     // The monofin is built lazily on its first stroke, after the horizon.
     this.shelfLight?.attach(material)
+    this.diveLights?.attach(material)
+    this.settled?.(material)
     return material
   }
   mat(color, shine = 0.44, glow = 0, pattern = 0) {
@@ -787,28 +1158,31 @@ export class Sea {
       )
     const material = this.mats.get(key)
     this.shelfLight?.attach(material)
+    this.diveLights?.attach(material)
+    this.settled?.(material)
     return material
   }
   reefMaterial(sandBank = false) {
-    const texture = new T.TextureLoader().load(asset('assets/stone.webp'), () => this.onLoad?.())
-    texture.wrapS = texture.wrapT = T.RepeatWrapping
     // Triplanar weights already reject edge-on projections. Keep the
     // extra grazing samples for the close sand shelf only.
-    texture.anisotropy = sandBank ? 2 : 1
+    const texture = sceneImage('assets/stone.webp',
+      { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: sandBank ? 2 : 1 }, () => this.onLoad?.())
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: { ...this.u, stone: { value: texture } },
       defines: sandBank ? { SAND_BANK: 1 } : {},
       vertexShader: vertex,
       fragmentShader:
-        common + surfaceLight + limestone +
+        common + surfaceLight + limestone + farTorch +
         `
    varying vec3 P,N;
    #ifdef CLIFF_LIGHT
    varying float access;
    #endif
+   ${lipCover}
    #ifdef COVE_FLOOR
    varying vec2 vUv;
+   ${reefCover}
    #endif
    void main(){
      #ifdef COVE_FLOOR
@@ -823,7 +1197,28 @@ export class Sea {
      // From inside a sinkhole we see the reverse of the wall grid.
      // Its ledges must receive skylight on the same side as the boulders.
      if(!gl_FrontFacing)n=-n;
-     vec3 albedo=stoneAlbedo(P,n);
+     vec3 facing=n;
+     #if defined(REEF_CREST) && !defined(SUBMERGED_REEF)
+     // Smoothed corners hide how steep a fold is, and the stone would run
+     // down it in streaks. Project along the true face here, at arm's length.
+     vec3 fold=normalize(cross(dFdx(P),dFdy(P)));
+     facing=normalize(mix(n,dot(fold,n)<0.?-fold:fold,.8));
+     #endif
+     #ifdef DAHAB_RIM
+     // Rows of a tall wall shear past each other, and the smooth normal does
+     // not know. Lay the stone on along the true face.
+     vec3 fold=normalize(cross(dFdx(P),dFdy(P)));
+     facing=normalize(mix(n,dot(fold,n)<0.?-fold:fold,.8));
+     #endif
+     vec3 albedo=stoneAlbedo(P,facing);
+     #ifdef DAHAB_RIM
+     // Twenty metres off, the pores are gone and the ledges carry the wall.
+     float remote=smoothstep(6.,17.,length(P-cameraPosition));
+     if(remote>0.){
+       vec3 ledges=stoneAlbedo(P*.21+7.3,facing);
+       albedo=mix(albedo,ledges*(.35+1.5*ledges.g),.66*remote);
+     }
+     #endif
      float diffuse=.66+.39*n.y+.21*n.x;
      vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
      #ifdef SAND_BANK
@@ -831,7 +1226,7 @@ export class Sea {
      // near-vertical faces. Keep the undercuts shaded.
      float dapples=caustic(P)*exp(min(0.,P.y)*.119)*(.29+.71*smoothstep(-.57,.54,n.y));
      #else
-     float dapples=caustic(P)*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,n.y));
+     float dapples=caustic(P)*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,facing.y));
      #endif
      vec3 col=albedo*paint*(.79+dapples*1.48)*diffuse;
      #if defined(BED_LAVA) || defined(BED_CAVE) || defined(BED_KARST) || defined(BED_REEF) || defined(BED_SHELF) || defined(BED_CHALK)
@@ -840,6 +1235,31 @@ export class Sea {
      #ifdef CLIFF_LIGHT
      col*=access;
      #endif
+     #if defined(REEF_CREST) && !defined(SUBMERGED_REEF)
+     // Pink coralline algae and dull ochre crusts take the green off the stone.
+     vec2 crusts=P.xz+P.y*vec2(.71,.53);
+     vec2 growth=vec2(noise(crusts*3.1),noise(crusts*14.3+3.));
+     float crust=smoothstep(.36,.72,.5*(growth.x+growth.y));
+     vec3 dye=mix(vec3(1.34,.91,1.00),vec3(1.30,1.06,.80),smoothstep(-.42,.42,growth.y-growth.x));
+     col*=mix(vec3(1.04,.98,.96),dye*(.78+.40*growth.y),crust*(.35+.65*smoothstep(-.3,.6,facing.y)));
+     // Where the ripples focus on pale stone, the light rolls off before white.
+     float peak=max(.72,max(col.r,max(col.g,col.b)));
+     col*=(.72+(peak-.72)/(1.+2.3*(peak-.72)))/peak;
+     #endif
+     #ifdef BED_CAVE
+     // A lamp finds the stone itself, and not what daylight left of it.
+     float reached=wallLight(P.y);
+     #ifdef SKYLIGHT
+     // The sun falls through the round roof and lands beside the rock pile.
+     vec2 aside=P.xz-vec2(-.3+.19*P.y,-.25);
+     col*=1.55+1.1*exp(-.4*dot(aside,aside));
+     #endif
+     // The hour reaches a cave only through its opening.
+     float night=smoothstep(.55,1.,dusk);
+     reached*=(1.-.3*smoothstep(0.,.5,dusk))*(1.-.97*night);
+     ownLight=(.69*max(0.,1.-reached)*lamp(P))*col+1.25*night*farTorch(n,P,17.)*vec3(1.22,.94,.84)*mix(vec3(dot(albedo,vec3(.3,.5,.2))),albedo,.5);
+     col*=reached;
+     #endif
      #ifdef SAND_BANK
      float ledge=1.-smoothstep(1.65,3.8,-P.y-.85*noise(P.xz*1.53));
      float ribbon=sin(P.z*26.+sin(P.x*1.3+P.z)*2.1+noise(P.zx*.83)*5.);
@@ -847,19 +1267,37 @@ export class Sea {
      col=mix((.8+.47*albedo)*col*vec3(.83,1.08,.98),sugar,ledge);
      #endif
      #ifdef COVE_FLOOR
-     float algal=clamp(.54*noise(P.xz*.94)+.46*noise(P.xy*4.)+.14*n.y,0.,1.);
-     float red=smoothstep(.58,.79,algal);
-     vec3 moss=mix(vec3(.21,.34,.14),vec3(.41,.143,.16),red);
-     col=mix(col,moss*(.57+albedo.g+.45*caustic(P)),smoothstep(.29,.63,algal)*.59);
-     // Light filtered through the drifting canopy and lost under ledges.
-     col*=vUv.x*(.87+.6*sunPatch(P));
+     float range=length(P-cameraPosition);
+     float close=1.-smoothstep(3.,8.,range);
+     float growth;
+     vec3 body=reefCover(albedo,P,n,range,growth);
+     // Dim, green light from every side, more of it from above, and the
+     // sun that the moving canopy lets through. None of it reaches the
+     // cracks between the stones.
+     float shelter=min(1.25,vUv.x)*(.80+.36*smoothstep(.25,.62,growth)*close+.22*(1.-close));
+     vec3 around=mix(abyss*1.1+tint*.15,mix(vec3(.70,.86,.77),tint,.2),smoothstep(-.7,1.,n.y));
+     // Close to the lens the reef shows its own colours, as the animals do.
+     around=mix(around,vec3(.40,.385,.35)*(around.g+around.b),.75*(1.-smoothstep(.6,2.7,range)));
+     float direct=max(0.,dot(n,vec3(-.5108,.6915,-.5108)));
+     // Most of the reef is turned away from the sun or shaded.
+     if(direct>.02)direct*=sunPatch(P)*(.42+1.25*(range<11.?caustic(P):.22));
+     vec3 beams=vec3(1.62,1.62,1.32)*exp(-.043*max(0.,-P.y))*direct;
+     // Local materials.
+     col=body*(around*pow(shelter,1.3)*1.48*(1.-.5*smoothstep(.5,1.,dusk))+beams*shelter*(1.-smoothstep(.1,.8,dusk)));
+     // Light from the lens has crossed little water. It brings back the
+     // reds and golds that the sea has filtered from the daylight.
+     if(dusk>.42)col+=body*lamp(P)*vec3(1.55,1.32,1.12)*shelter*(.3+.7*max(0.,-dot(n,viewRay)));
+     #endif
+     #ifdef COVE_FLOOR
+     float blend=edge>7.5?smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge):0.;
+     #ifdef FOREST_LIGHT
+     dissolved=blend;
+     blend=0.;
+     #endif
      #endif
      vec3 rock=fogMix(col*(1.-.86*fade),P);
      #ifdef COVE_FLOOR
-     if(edge>7.5){
-       float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
-       rock=mix(rock,underwater(viewRay),blend);
-     }
+     if(blend>0.)rock=mix(rock,underwater(viewRay),blend);
      #elif !defined(SUBMERGED_REEF)
      // Both ends of the bank fade to the same ray. One lookup keeps
      // the shader compiler from inlining the entire refracted sky twice.
@@ -879,8 +1317,7 @@ export class Sea {
      if(P.y>-${archRimDepth}) opacity=${dahabFade};
      #else
      if(P.y>-${cliffRimDepth}){
-       float margin=.62+noise(P.xz*.72)*1.61;
-       opacity=smoothstep(margin-.36,margin+2.7,-P.y);
+       opacity=lipCover(P);
        #ifdef FOREST_RIM
        // At the rim the snorkeler can see the stone under the roots.
        // Keep the offshore falloff for the view from the buoy.

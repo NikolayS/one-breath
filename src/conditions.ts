@@ -45,6 +45,7 @@ export const regions = {
   46: [7.13, 134.22],
   47: [23.44, -109.4],
   70: [32.85, -117.29],
+  71: [38.88, 1.21],
 }
 export const isLocal = (id) => id === 30 || id === 31 || id === 70
 export const outdoor = (s) => !!regions[s.id] && !s.pool && !s.indoor

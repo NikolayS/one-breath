@@ -45,6 +45,7 @@ function shaft(w, rng, feature) {
   const height = w.dive.site.max + (belize ? 20 : 7)
   const hard = sea.reefMaterial()
   hard.defines = { ...hard.defines, [belize ? 'BED_CHALK' : 'BED_CAVE']: 1 }
+  if (feature === 'skylight') hard.defines = { ...hard.defines, SKYLIGHT: 1 }
   if (forestSites.includes(w.dive.site.id)) hard.defines = { ...hard.defines, FOREST_RIM: 1 }
   hard.fragmentShader = hard.fragmentShader.replace(
     'vec3 col=albedo*paint*',
@@ -56,8 +57,11 @@ function shaft(w, rng, feature) {
    #ifdef FOREST_RIM
    light=smoothstep(.3,3.8,-P.y);
    #endif
-   vec3 col=vec3(.02,.095,.10)*(1.-fade*.57)*light+
-     albedo*(paint+vec3(.09,.23,.2)*light)*mix(.95,1.25+.42*shine,light)*`,
+   // The even glow of the shaft is light scattered from the water in it. It
+   // ends with the daylight. Rock far below stays dark until a lamp finds it.
+   float glow=light*min(1.,wallLight(P.y)*(1.-gloom));
+   vec3 col=vec3(.02,.095,.10)*(1.-fade*.57)*glow+
+     albedo*(paint+vec3(.09,.23,.2)*glow)*mix(.95,1.25+.42*shine,light)*`,
   )
   const wall = new T.CylinderGeometry(1, 1, height, low ? 80 : 150, low ? 75 : 160, true, PI * 0.83, tau)
   const pos = wall.attributes.position
@@ -142,7 +146,15 @@ function shaft(w, rng, feature) {
       `
       float rimStone=1.-smoothstep(.001,.045,abs(vUv.y-.5));
       float streak=.59+.36*noise(vec2(vUv.x*64.,vUv.y*5.))+.2*noise(P.xy*23.);
-      vec3 paint=base*streak*(.38+.68*smoothstep(.3,.55,vUv.y))*(.68+.43*abs(dot(n,v)))+.22*rimStone;`,
+      // What light there is comes from above or from a lamp beside the eye. It
+      // catches the shoulder of the stone and leaves the hollow below it dark.
+      float above=smoothstep(-.62,.68,normalize(N).y), hollow=${bells ? 'smoothstep(.52,.9,vUv.y)' : '0.'};
+      vec3 paint=base*streak*(.42+.95*above)*(1.-.56*hollow)*(.38+.76*abs(dot(n,v)))+.2*rimStone;
+      // Lamps find the stone however little daylight reaches it. Calcite is
+      // almost white and returns far more of them than the rock behind.
+      float sky=min(1.,wallLight(P.y));
+      ownLight=(1.-sky)*paint*(2.6*lamp(P)+(torchSource.w>0. ? 1.8*torchIrradiance(P) : 0.));
+      paint*=sky;`,
     )
     const out = new T.InstancedMesh(lathe, calcite, count),
       ob = new T.Object3D()
@@ -324,8 +336,17 @@ export function landmarks(w) {
 
 // The cavern aperture casts a cluster of shafts. The falloff is calculated
 // in view space for a soft cross section when viewed from the side.
+// Length and lean of the beams that fall through a small opening.
+const beams = (f: string) => ({ length: f === 'pit' ? 32 : f === 'skylight' ? 16 : 22, spread: f === 'pit' ? .142 : .19 })
+// The middle of the patch of sunlight that they leave on a cloud, or nothing
+// where they end above it.
+export function beamFoot(f: string, depth: number) {
+  const { length, spread } = beams(f)
+  if (!['pit', 'skylight', 'bells', 'kinha'].includes(f) || depth > length) return null
+  return { x: -.3 - spread * length / 2 - Math.tan(spread) * (depth - length * .49), z: -.25 }
+}
 function lightShaft({ scene, sea, low }, rng, f) {
-  const length = f === 'pit' ? 32 : f === 'skylight' ? 16 : 22
+  const { length, spread } = beams(f)
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -342,12 +363,11 @@ function lightShaft({ scene, sea, low }, rng, f) {
        float profile=pow(abs(dot(normalize(N),v)),1.75);
        float shimmer=.79+.12*sin(t*.83+P.x*3.)+.09*sin(t*.31+P.z*4.);
        float weight=mix(.14,1.,vUv.y)*smoothstep(.0,.13,vUv.y);
-       float alpha=shimmer*profile*weight*.119*(1.-dusk*.94);
+       float alpha=shimmer*profile*weight*${f === 'skylight' ? '.26' : '.119'}*(1.-dusk*.94);
        gl_FragColor=vec4(.49,.98,1.,alpha);
     }`,
   })
   const count = low ? 5 : 10
-  const spread = f === 'pit' ? 0.142 : 0.19
   for (let i = 0; i < count; i++) {
     const r = 0.055 + rng() ** 2 * 0.32
     const s = cyl(

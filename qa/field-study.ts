@@ -31,7 +31,7 @@ for (const site of venues) {
   secure(fieldNote(site)[2])
   if (!site.indoor || site.design?.style==='aquarium') assert(studies[site.id]?.length,site.name)
 }
-for (const id of [0, 1, 2, 9, 15, 30, 31, 37, 42, 70]) assert(studies[id]?.length >= 2)
+for (const id of [0, 1, 2, 9, 15, 20, 30, 31, 35, 36, 37, 38, 42, 70]) assert(studies[id]?.length >= 2)
 for (const [id, entries] of Object.entries(studies)) {
   assert(venues.some(s => s.id === +id))
   for (const [title, text, url] of entries) {
@@ -149,6 +149,23 @@ for (const [id, top, bottom, peak] of [[2, 29.5, 33.5, 30.4], [37, 36.7, 47, 35.
   close(cloud + width / 2, peak)
 }
 assert(thermalBand(sites[37]).bottom < waterColumn(37).cloud)
+// A dive center gives El Pit's halocline and the sulfide in round numbers.
+close(waterColumn(35).salt - waterColumn(35).half, 14)
+close(waterColumn(35).salt + waterColumn(35).half, 16)
+close(waterColumn(35).cloud + waterColumn(35).width / 2, 30, 1.5)
+// Zapote's one temperature step, 24.42 to 24.55 °C between 30 and 32 m.
+close(thermalBand(sites[37]).change, .13)
+close((thermalBand(sites[37]).top + thermalBand(sites[37]).bottom) / 2, 31)
+// The guide to Kin Ha lists no halocline. A lake that mixes once a year has one
+// temperature below its warm layer, down to the end of the line.
+assert.equal(thermalBand(sites[38]), null)
+for (const [id, cold] of [[12, 27], [19, 9], [20, 11]] as const) {
+  const lake = new Dive({ site: sites[id], code: 'CWT', target: sites[id].limit })
+  for (const depth of [17, 56, sites[id].limit]) {
+    lake.d = depth
+    close(lake.temperature, cold)
+  }
+}
 
 // Check the vertices and fittings delivered to both renderers.
 const shell = coreShell()

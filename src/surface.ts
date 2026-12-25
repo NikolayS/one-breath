@@ -59,7 +59,9 @@ export function signals(maskAt, signalAt, voiceAt, rules = rulesFor(), clipAt?) 
 export function waterline(d) {
   const ready = d.phase === 'ready' || d.phase === 'count'
   const returningUp = d.up || d.braking
-  const surface = d.phase === 'protocol' || (d.finished && d.protocol > 0)
+  // A wrong first signal or none at all still ends the dive up here. The
+  // window only runs at the surface.
+  const surface = d.phase === 'protocol' || (d.finished && (d.protocol > 0 || d.surfaceTime > 0))
   const depart = d.sprint ? Math.min(d.t, d.t - d.turnAt) : d.t
   const entry = d.pool ? 1.48 : 1.94
   const prep = ready ? 1 : surface ? 0 : 1 - smooth(depart / entry)

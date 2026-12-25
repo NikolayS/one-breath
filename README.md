@@ -94,7 +94,7 @@ These are in-game captures. Select a picture to open that session.
 - **Change the rules.** Choose AIDA or CMAS. At the buoy, switch between bifins, monofin, no fins and free immersion. [Compare the disciplines](HANDBOOK.md#no-fins-and-free-immersion) or [swim the Arch in Dahab](https://nikolays.github.io/one-breath/#arch).
 - **Find the moment that changed your dive.** Drag across a [logbook](https://nikolays.github.io/one-breath/#logbook) profile, jump to peak effort or the turn and launch the 3D replay from there.
 - **Compare your pace.** Open [Logbook → Training](https://nikolays.github.io/one-breath/#logbook/training) to explore 22 published times in seven disciplines. A white card shows nearby performances, including the source for each time.
-- **Explore the sport.** Browse 70 destinations, [26 deep pools](https://nikolays.github.io/one-breath/#guide/pools), [athlete profiles](https://nikolays.github.io/one-breath/#records/athletes) and [local communities](https://nikolays.github.io/one-breath/#guide/communities). Copy the address to share a site, setup or record.
+- **Explore the sport.** Browse 71 destinations, [26 deep pools](https://nikolays.github.io/one-breath/#guide/pools), [athlete profiles](https://nikolays.github.io/one-breath/#records/athletes) and [local communities](https://nikolays.github.io/one-breath/#guide/communities). Copy the address to share a site, setup or record.
 
 No account required. Progress, credits and replays stay in your browser. Save a backup file from [Settings](https://nikolays.github.io/one-breath/#settings). [Full controls](HANDBOOK.md#controls) · [Surface swimming](HANDBOOK.md#swim-at-the-surface) · [Deep dives](HANDBOOK.md#deep-dives) · [Settings](https://nikolays.github.io/one-breath/#settings)
 

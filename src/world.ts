@@ -358,6 +358,25 @@ const entries: SiteRow[] = [
       ],
     },
   ],
+  [
+    'Es Vedrà',
+    'Ibiza, Balearic Islands, Spain',
+    'open',
+    55, 25, 30, 0.12,
+    'The limestone islet off the south-west of Ibiza rises almost 400 m from the sea, with Es Vedranell beside it. Our fictional line hangs off a drowned shoal in front of them. Follow the pale wall down from the seagrass to the red gorgonians.',
+    'https://www.caib.es/sites/xarxanatura/es/es0000078_es_vedra_-_es_vedranell_lic_zepa/',
+    {
+      feature: 'vedra',
+      layer: 30,
+      drop: -8,
+      aliases: 'Eivissa Balearics Baleares Illes Balears Pitiusas Vedranell Cala d’Hort La Bota Sant Josep Mediterranean',
+      extra: [
+        'Champions in 2001',
+        'Ibiza hosted the third AIDA Team World Championship in 2001. Italy won it with Umberto Pelizzari on the team.',
+        'https://www.laureus.com/world-sports-awards/2002/laureus-world-action-sportsperson-of-the-year/umberto-pelizzari',
+      ],
+    },
+  ],
 ]
 export const sites = entries.map(
   ([name, place, water, max, temp, vis, current, note, source = travel, details = {}], id) => ({
@@ -377,7 +396,7 @@ export const sites = entries.map(
     fresh: ['cenote', 'pool', 'lake', 'shaft', 'sunken'].includes(water),
     limit: id === 2 ? 40 : ['shaft', 'sunken'].includes(water) ? max - 1.75 : max,
     pool: water === 'pool',
-    hero: { 0: 'deans', 30: 'la-jolla-cove', 31: 'shores', 39: 'casino-point', 48: 'cygnus', 52: 'temple', 70: 'la-jolla' }[id] || water,
+    hero: { 0: 'deans', 30: 'la-jolla-cove', 31: 'shores', 39: 'casino-point', 48: 'cygnus', 52: 'temple', 70: 'la-jolla', 71: 'es-vedra' }[id] || water,
   }),
 )
 const stages: [number, string, number, string, string][] = [

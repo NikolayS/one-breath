@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { smooth, type Dive } from './engine.ts'
-import { waterColumn } from './layers.ts'
+import { dimDepth, roofed, waterColumn } from './layers.ts'
 import { batch } from './hardware.ts'
 import { V, group, cyl, mesh, type Sea } from './ocean.ts'
 
@@ -13,6 +13,13 @@ export function ambientDusk(site: Dive['site'], lighting: string) {
 export function torchPlan(site: Dive['site'], target: number, dusk: number) {
   if (site.indoor || site.pool) return null
   if (dusk > 0) return { start: .16, ramp: 1.2, power: dusk < .7 ? .74 : 1 }
+  // A green lake and a cave under a roof are dark long before a clear sea is.
+  // The lamp starts where half of the light is left and is up at a third. At
+  // Dahab the same two shares fall at the 32 m and 48 m used below.
+  if (site.water === 'lake' || roofed(site)) {
+    const start = dimDepth(site, .5), full = dimDepth(site, 1 / 3)
+    if (full < Infinity && target > start + 3) return { start, ramp: full - start, power: 1 }
+  }
   const cloud = waterColumn(site.id)?.cloud
   if (cloud && target >= cloud - 2) return { start: cloud - 7, ramp: 5, power: 1 }
   // Dean's has clear water but a narrow opening. Vertical Blue competitors
@@ -49,30 +56,51 @@ void main(){
   gl_FragColor=vec4((haze*vec3(.48,.82,1.)+glow*vec3(.91,.99,1.))*vis,1.);
 }`
 
-// Tangent planes measured along the centre seam of the hood in the
-// bind pose. The brow falls away faster than the back of the crown.
-// Both the adhesive patch and the barrel saddle use this same surface.
+// The rounded crown of the hood in the coordinates of the lamp, fitted
+// along the centre seam of the bind pose. The brow falls away faster than
+// the back. Both the adhesive patch and the barrel saddle use this surface.
 function crown(x: number, z: number) {
-  return .0016 + Math.min(.420*z-.00307, .121*z-.01270, -.149*z-.01277,
-    -.434*z-.00463, -.552*z+.00140) - Math.abs(x)*(.135+.052*smooth((z-.05)/.016))
+  const u = z / .05
+  return -.0112 - .001 * (u * (.925 + u * (12.415 + u * (.608 - .431 * u))) + .99 * Math.abs(x / .01) ** 1.6)
 }
 
-function torchFoot(saddle: boolean, slope: number) {
-  const length = saddle ? .064 : .120
-  const width = saddle ? .016 : .024
-  const pad = new T.BoxGeometry(width, 1, length, 4, 1, saddle ? 12 : 30)
+// The patch glued along the crown is a strip with round ends and a soft
+// edge. Its underside beds a little way into the neoprene.
+function torchPatch() {
+  const half = .0121, reach = .063, round = .012, middle = .006
+  const end = [0, .04, .15, .35, .65].map(d => d * round), run = 2 * (reach - round)
+  const stations = [...end.map(d => -reach + d), ...Array.from({ length: 13 }, (_, i) => -reach + round + run * i / 12),
+    ...end.reverse().map(d => reach - d)]
+  const pos: number[] = [], index: number[] = [], ring = 10
+  stations.forEach((at, j) => {
+    const past = Math.max(0, 1 - (reach - Math.abs(at)) / round), wide = half * (1 - past ** 2.6) ** (1 / 2.6)
+    const soft = Math.max(.7 * wide, wide - .0016), z = middle + at
+    for (const [x, up] of [[-wide, -.0009], [0, -.0009], [wide, -.0009], [wide, .0012], [soft, .0023],
+      [.5 * wide, .0025], [0, .0025], [-.5 * wide, .0025], [-soft, .0023], [-wide, .0012]])
+      pos.push(x, crown(x, z) + up, z)
+    for (let i = 0; j && i < ring; i++) {
+      const a = ring * j + i, b = ring * j + (i + 1) % ring
+      index.push(a - ring, a, b, a - ring, b, b - ring)
+    }
+  })
+  const pad = new T.BufferGeometry()
+  pad.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  pad.setIndex(index)
+  pad.computeVertexNormals()
+  return pad
+}
+
+// A moulded seat with narrower ends carries the two bands of the barrel.
+function torchSeat(slope: number) {
+  const length = .064
+  const pad = new T.BoxGeometry(.016, 1, length, 4, 1, 12)
   const pos = pad.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const z = pos.getZ(i)
     const taper = smooth((Math.abs(z)-length*.5+.008)/.008)
     const x = pos.getX(i)*(1-.28*taper)
-    const tip = saddle ? z*(pos.getY(i)>0 ? .77 : 1) - .003 : z+.006
-    const surface = crown(x, tip)
-    // Leave a small overlap on the underside. The two black bands
-    // around the barrel straddle a moulded seat with narrower ends.
-    const top = saddle ? -.007 - tip*slope + Math.abs(x)*.24 : surface + .0025 - .0006*taper
-    const base = surface + (saddle ? .0015 : -.0009)
-    pos.setXYZ(i, x, pos.getY(i)>0 ? top : base, tip)
+    const tip = z*(pos.getY(i)>0 ? .77 : 1) - .003
+    pos.setXYZ(i, x, pos.getY(i)>0 ? -.007 - tip*slope + Math.abs(x)*.24 : crown(x, tip) + .0015, tip)
   }
   pad.computeVertexNormals()
   return pad
@@ -87,7 +115,7 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   lamp.name = 'Crown torch'
   // Toe the barrel a fraction of a degree toward the rope. The aperture
   // and the projected cone both inherit this physical adjustment.
-  lamp.rotation.set(Math.PI / 2 + .085, .010, 0, 'YXZ')
+  lamp.rotation.set(Math.PI / 2 + .075, .010, 0, 'YXZ')
   const rubber = sea.mat(0x10171f, .13), metal = sea.mat(0x202a34, .46)
   const ring = sea.mat(0x59646b, .55)
   // A flexible foot follows the curved hood beyond both ends of the
@@ -95,28 +123,37 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   const foot = group(lamp, 0, 0, 0)
   foot.quaternion.copy(lamp.quaternion).invert()
   const slope = Math.tan(lamp.rotation.x - Math.PI / 2)
-  mesh(foot, torchFoot(false, slope), rubber)
-  mesh(foot, torchFoot(true, slope), sea.mat(0x18212a, .34))
-  cyl(lamp, metal, 0, 0, 0, .0095, .074, .0093, 24)
+  mesh(foot, torchPatch(), rubber)
+  mesh(foot, torchSeat(slope), sea.mat(0x18212a, .34))
+  cyl(lamp, metal, 0, -.0045, 0, .0095, .065, .0093, 24)
   cyl(lamp, rubber, 0, -.037, 0, .01, .006, .008, 24)
   for (const y of [-.024, .014]) {
-    cyl(lamp, rubber, 0, y, 0, .0106, .007, .0106, 24)
+    cyl(lamp, rubber, 0, y, 0, .0106, .007, .0106, 20)
     for (const offset of [-.0024,.0024])
-      cyl(lamp, sea.mat(0x26323b, .23), 0, y+offset, 0, .01084, .0008, .01084, 24)
+      cyl(lamp, sea.mat(0x26323b, .23), 0, y+offset, 0, .01084, .0008, .01084, 20)
   }
   cyl(lamp, ring, 0, .022, 0, .0099, .002, .0099, 24)
-  cyl(lamp, metal, 0, .032, 0, .011, .017, .0101, 24)
-  // Recess the reflector, emitter and glass inside the black bezel.
-  cyl(lamp, ring, 0, .0406, 0, .0087, .0005, .0087, 24)
-  const glass = sea.mat(0x254258, .23, 0, -1)
-  cyl(lamp, glass, 0, .041, 0, .0076, .0005, .0076, 24)
-  cyl(lamp, sea.mat(0x869396, .49, 0, -1), 0, .0413, 0, .0034, .0003, .0034, 16)
-  mesh(lamp, new T.TorusGeometry(.0096, .00145, 7, 24), rubber, 0, .041, 0).rotation.x = Math.PI / 2
+  // A hollow head with a groove round its waist.
+  const turned = (material: T.Material, profile: [number, number][], tones?: number[]) => {
+    const lathe = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 24)
+    if (tones) lathe.setAttribute('tone', new T.Float32BufferAttribute(
+      Array.from({ length: lathe.attributes.position.count }, (_, i) => tones[i % profile.length]), 1))
+    return mesh(lamp, lathe, material)
+  }
+  turned(metal, [[.0100, .0235], [.0102, .0262], [.0097, .0268], [.0097, .0276], [.0105, .0282], [.0110, .0405]],
+    [.9, 1, .5, .5, 1, 1])
+  mesh(lamp, new T.TorusGeometry(.0096, .00145, 6, 22), rubber, 0, .041, 0).rotation.x = Math.PI / 2
+  // The mirrored cone lies behind the bezel, with the emitter at its foot.
+  turned(sea.mat(0xb4c2c6, .9, 0, -1), [[.0017, .0338], [.0034, .0344], [.0056, .0369], [.0076, .0405], [.0086, .0412]],
+    [.34, .88, .50, .92, .16])
+  cyl(lamp, sea.mat(0xc8b064, .3, 0, -1), 0, .0338, 0, .0018, .0004, .0018, 8)
   batch(lamp, sea)
   const lens = group(lamp, 0, .0415, 0)
   lens.name = 'Torch aperture'
   const material = new T.ShaderMaterial({
-    uniforms: sea.u, transparent: true, blending: T.AdditiveBlending,
+    // Additive light that leaves alpha alone. It covers nothing behind it.
+    uniforms: sea.u, transparent: true, blending: T.CustomBlending, blendDst: T.OneFactor,
+    blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     depthWrite: false, side: T.BackSide,
     vertexShader: `
       varying vec3 P;
@@ -129,9 +166,19 @@ export function fitTorch(head: T.Group, sea: Sea, plan: ReturnType<typeof torchP
   const volume = mesh(lens, new T.CylinderGeometry(1.95, .08, 6.12, 12), material, 0, 2.96, 0)
   const source: T.Vector4 = sea.u.torchSource.value, axis: T.Vector4 = sea.u.torchAxis.value
   const at = V(), direction = V(), centre = V()
-  return (plate: T.Object3D, opening: boolean) => {
+  const barrel = V(0, 1, 0), turn = new T.Quaternion()
+  return (plate: T.Object3D, opening: boolean, eyes?: T.Camera) => {
     lens.getWorldPosition(at)
-    direction.set(0, 1, 0).transformDirection(lens.matrixWorld)
+    direction.copy(barrel).transformDirection(lamp.matrixWorld)
+    lens.quaternion.identity()
+    if (eyes) {
+      // Through the diver's own eyes the lens turns to the plate or up the
+      // line. Nobody looks that far aside without moving the head as well,
+      // so the lamp comes along. A little parallax stays.
+      direction.lerp(eyes.getWorldDirection(centre), .8).normalize()
+      lens.quaternion.setFromUnitVectors(barrel,
+        centre.copy(direction).applyQuaternion(lamp.getWorldQuaternion(turn).invert()))
+    }
     const power = plan.power * smooth((-at.y - plan.start) / plan.ramp)
     source.set(at.x, at.y, at.z, power)
     // Clip the shaft when its core hits the target disc. Ease the shadow

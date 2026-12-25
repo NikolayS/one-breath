@@ -8,6 +8,7 @@ import { Race } from '../../src/race.ts'
 import { waterline } from './waterline.ts'
 import { cloudCheck } from './cloud.ts'
 import { checkSwell } from './swell.ts'
+import { depthCheck } from './depth.ts'
 
 const host = document.querySelector('main'),
   text = document.querySelector('pre'),
@@ -47,6 +48,11 @@ async function run() {
   }
   if (params.get('suite') === 'cloud') {
     text.textContent = cloudCheck() + '\nComplete'
+    return
+  }
+  if (params.get('suite') === 'depth') {
+    text.textContent = 'Looking up from the deep…'
+    text.textContent = (await depthCheck(host)) + '\nComplete'
     return
   }
   if (params.get('suite') === 'waterline') {

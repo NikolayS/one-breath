@@ -89,7 +89,13 @@ export const destinations: import('./world.ts').SiteRow[] = [
     0,
     'Also called Aktun Ha, this open pool is known for water lilies and tangled roots. The game puts a short line just beyond the floating leaves.',
     'https://divecenotesmexico.com/cenote-dive-sites/cenote-carwash/',
-    { feature: 'lilies', layer: 4, drop: -2, aliases: 'Aktun Ha Car Wash Quintana Roo Riviera Maya' },
+    {
+      feature: 'lilies',
+      // The sun warms the pond a little above the 24 °C the groundwater keeps all year.
+      layer: 4,
+      drop: -1,
+      aliases: 'Aktun Ha Car Wash Quintana Roo Riviera Maya',
+    },
   ],
   [
     'Cenote Zapote',
@@ -97,14 +103,15 @@ export const destinations: import('./world.ts').SiteRow[] = [
     'cenote',
     35,
     25,
-    23,
+    30,
     0,
     'On the Ruta de los Cenotes south of Cancún. Look out from the line near the bottom of the dive to spot the flared mineral formations known as Hells Bells.',
     'https://bg.copernicus.org/articles/16/2285/2019/',
     {
       feature: 'bells',
-      layer: 24,
-      drop: 1,
+      // The survey found one narrow step at 30 to 32 m, from 24.42 to 24.55 °C.
+      layer: 31,
+      drop: .13,
       aliases: 'El Zapote Hells Bells Cancún Ruta de los Cenotes Quintana Roo Riviera Maya',
     },
   ],
@@ -120,8 +127,8 @@ export const destinations: import('./world.ts').SiteRow[] = [
     'https://rigothecenoteguide.com/cenote-kin-ha',
     {
       feature: 'kinha',
-      layer: 18,
-      drop: 1,
+      // The guide above lists no halocline, so nothing here warms the deep water.
+      drop: 0,
       aliases: 'Kin-Ha Kinha Cancún Ruta de los Cenotes Quintana Roo Riviera Maya',
     },
   ],
@@ -239,7 +246,7 @@ export const destinations: import('./world.ts').SiteRow[] = [
     { feature: 'jacks', aliases: 'Baja Sea of Cortez Gulf of California' },
   ],
 ]
-export const shortcuts = ['Dahab', 'Bahamas', 'Florida', 'San Diego', 'Tulum', 'Cancún']
+export const shortcuts = ['Dahab', 'Bahamas', 'Ibiza', 'Maui', 'Florida', 'San Diego', 'Tulum', 'Cancún']
 export function searchKey(value) {
   return String(value)
     .normalize('NFD')
@@ -285,6 +292,7 @@ export function previewTarget(s) {
     sardines: 15,
     jacks: 15,
     turtle: 15,
+    vedra: 40,
   }
   return Math.min(range('CWTB', s.limit)[1], depth[s.feature] ?? (s.id === 1 ? 60 : 30))
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { animalAt, reserves, wildlife } from '../src/wildlife.ts'
-import { CameraReef, Swim, fitsFrame, photoSubject } from '../src/survey.ts'
+import { CameraReef, Swim, fitsFrame, glideZoom, photoSubject } from '../src/survey.ts'
 import { bottom } from '../src/habitat.ts'
 import { sheepheadPortrait } from '../src/sheephead.ts'
 import { sites } from '../src/world.ts'
@@ -14,6 +14,7 @@ let frames = 0
 let mantaMin = Infinity
 let sightings = 0
 let zoomShots = 0
+let openings = 0
 // The jaw of an adult male is almost as deep as its cheek. Protect the
 // silhouette in both photo modes and the small contrasting canine pair.
 for (const low of [true, false]) {
@@ -35,6 +36,21 @@ for (const low of [true, false]) {
   }
   assert(crown>.08 && chin<-.126 && teeth>0 && eye>0)
   assert(fish.geometry.index.count/3 <= (low ? 1900 : 3000))
+  // The face stays full above the lips instead of sloping to a point, and
+  // the soft dorsal, anal fin and tail end in swept lobes.
+  let brow = 0, muzzle = 0, sail = 0, keel = 0, fork = 0, outward = 0, flank = 0
+  for (let i=0; i<position.count; i++) {
+    const x=position.getX(i), y=position.getY(i), z=position.getZ(i), part=fin.getX(i)
+    if (part===0 && x>.38 && x<.43) brow=Math.max(brow,y)
+    if (part===0 && y>.03 && y<.07) muzzle=Math.max(muzzle,x)
+    if (part===2 && y>0) sail=Math.min(sail,x)
+    if (part===2 && y<0) keel=Math.min(keel,x)
+    if (part===1) fork=Math.max(fork,Math.abs(y))
+    if (part===0 && x<.3 && Math.abs(z)>.03) { flank++; if (normal.getZ(i)*z>0) outward++ }
+  }
+  assert(brow>.13 && muzzle>.445, 'pointed snout')
+  assert(sail<-.29 && keel<-.24 && fork>.1, 'blunt fins')
+  assert.equal(outward, flank, 'flank lit from inside')
 }
 for (let zone = 0; zone < reserves.length; zone++) {
   const view = Object.assign(Object.create(CameraReef.prototype), {
@@ -47,6 +63,27 @@ for (let zone = 0; zone < reserves.length; zone++) {
     view.swim(time)
     view.scene.updateMatrixWorld()
   }
+  // No animal may be drawn for the first time in mid-swim, where building its
+  // shader holds the picture still. The warm-up shows them all on both sides
+  // of the surface, wherever they are, and leaves no trace.
+  const passes: number[] = []
+  const flags = () => {
+    const list: boolean[] = []
+    view.scene.traverse((node) => list.push(node.visible, node.frustumCulled))
+    return list
+  }
+  const look = () => {
+    passes.push(camera.position.y)
+    for (const animal of view.scene.children) assert(animal.visible, `${reserves[zone].name}: ${animal.name} is not warmed up`)
+    view.scene.traverse((node) => assert(!node.frustumCulled, `${node.name} may be out of the warm-up's view`))
+  }
+  const tidy = flags()
+  Object.assign(Object.create(view), {
+    horizon: { primeWater: look, expose: () => camera.position.y > .5, render: look },
+  }).prime()
+  assert.deepEqual(flags(), tidy)
+  assert.deepEqual(passes, [0, 1])
+  assert.equal(camera.position.y, 0)
   if (zone === 4) {
     // Patrol the open channel at the shoreward line station. Include
     // the ray's full reach and both directions of each fish's turn.
@@ -77,6 +114,40 @@ for (let zone = 0; zone < reserves.length; zone++) {
       assert(farthest <= a.reach, a.name + ' exceeds clearance at ' + farthest)
     }
   }
+
+  // A daily sighting or the journal can ask for any animal. The swim begins
+  // within sight of it, and a player who just waits can take its picture.
+  for (const [subject, animal] of view.animals.entries()) {
+    for (const aspect of [portrait, 320/568, 16/9]) {
+      const s = view.swimmer = new Swim(zone, {}, subject), a = s.subjects[subject]
+      const name = `${reserves[zone].name}: ${animal.name}`
+      s.resize(aspect)
+      assert(s.pos.distanceTo(a.pos) < .77 * sites[reserves[zone].site].vis, name + ' starts beyond visibility')
+      assert(-s.pitch < [.42, .42, .42, .6, .26][zone], name + ' is seen from too far above')
+      assert(s.pos.y > -bottom(s.pos.x, s.pos.z, zone) + 1.819, name + ' starts at the bed')
+      camera.aspect = aspect
+      camera.fov = 61 + Math.max(0, 1 - aspect) * 31
+      camera.updateProjectionMatrix()
+      let best = 0, kept = 0
+      for (let j = 1; j <= 90; j++) {
+        s.tick(1/30, { ...swim, subject, swim: 0 })
+        for (const body of s.subjects) assert(s.pos.distanceTo(body.pos) >= body.clearance, name + ' starts too close')
+        if (j % 10) continue
+        pose(s.t)
+        camera.position.copy(s.pos)
+        camera.lookAt(point.copy(s.pos).add(s.forward))
+        camera.updateMatrixWorld()
+        const { stars } = photoSubject(view, subject, true)
+        best = Math.max(best, stars)
+        if (stars) kept++
+        openings++
+      }
+      assert(best >= 2 && kept >= 8, `${name} cannot be photographed from the start, ${best} stars in ${kept} of 9 looks`)
+    }
+  }
+  camera.aspect = portrait
+  camera.fov = 74
+  camera.updateProjectionMatrix()
 
   for (const [subject, animal] of view.animals.entries()) {
     for (const [aspect, dt] of [[portrait, 1/60], [16/9, 1/30], [320/568, .11]]) {
@@ -239,6 +310,7 @@ for (let zone = 0; zone < reserves.length; zone++) {
 assert.equal(sightings, 90)
 assert.equal(zoomShots, 45)
 console.log('PASS · 45 maximum-zoom journal shots, deep links, manual hints and phone rotation')
+console.log('PASS · ' + openings + ' opening views, one for every animal in every reserve on three screens')
 console.log('PASS · 90 quiet shots using the game camera at three aspect ratios and two frame rates')
 assert(mantaMin > 7 && mantaMin < 9)
 console.log('PASS · ' + frames + ' free swim frames, 15 animated bounds, reverse, occlusion, framing and a ' +
@@ -307,6 +379,55 @@ for (const hz of [30, 60, 120]) {
   chase(1, hz)
 }
 console.log('PASS · Chase camera through subject changes, surfacing and a shark crossing a reef slope')
+
+// Track holds a moving animal in the middle of the longest lens on a phone.
+// A change of subject gathers speed instead of starting with a jolt.
+let widest = 0
+for (const [zone, reserve] of reserves.entries()) for (const hz of [30, 60, 120]) {
+  const s = new Swim(zone, {}), camera = new T.PerspectiveCamera(74, portrait, .035, 160), at = vec(), gaze = vec()
+  s.resize(portrait)
+  camera.zoom = 2.25
+  camera.updateProjectionMatrix()
+  const input = { ...swim }, offsets: number[] = []
+  let pan = 0
+  for (let j = 0; j < 75 * hz; j++) {
+    const t = j / hz, since = t % 25
+    input.subject = Math.floor(t / 25)
+    input.swim = Number(t % 12 < 7)
+    gaze.copy(s.forward)
+    s.tick(1 / hz, input)
+    const now = s.forward.angleTo(gaze) * hz
+    if (t > .5) assert(now - pan < 25 / hz, reserve.name + ' view jolts at ' + t.toFixed(2))
+    pan = now
+    if (since < 3) continue
+    camera.position.copy(s.pos)
+    camera.lookAt(at.copy(s.pos).add(s.forward))
+    camera.updateMatrixWorld()
+    at.copy(s.subjects[input.subject].pos).project(camera)
+    offsets.push(Math.hypot(at.x, at.y))
+  }
+  offsets.sort((a, b) => a - b)
+  widest = Math.max(widest, offsets[Math.floor(.95 * offsets.length)])
+}
+assert(widest < .12, 'Track trails its subject by ' + widest.toFixed(2))
+// Turning by hand slows down with the magnification. The zoom itself glides.
+const turned = [1, 2.25].map(zoom => {
+  const s = new Swim(0, {}), start = s.bearing
+  for (let j = 0; j < 30; j++) s.tick(1 / 60, { ...swim, swim: 0, track: false, right: 1, zoom })
+  return s.bearing - start
+})
+assert(Math.abs(turned[0] / turned[1] - 2.25) < .001)
+for (const hz of [24, 60, 120]) for (const [from, to] of [[1, 2.25], [2.25, 1], [1, 1.5]]) {
+  let zoom = from, last = from, elapsed = 0
+  while (zoom !== to) {
+    zoom = glideZoom(zoom, to, 1 / hz)
+    elapsed += 1 / hz
+    assert((zoom - last) * (to - from) >= 0 && Math.abs(Math.log(zoom / last)) < 8 / hz, 'Zoom cuts')
+    last = zoom
+    assert(elapsed < .8, 'Zoom crawls')
+  }
+}
+console.log('PASS · Track within ' + widest.toFixed(2) + ' of the centre at 2.25×, eased subject changes and zoom')
 
 const observer = new Observation(), diver = new Swim(0, {})
 const shot = {i:0, clear:true, detail:.4, distance:6, stars:3}

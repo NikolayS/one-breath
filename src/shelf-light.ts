@@ -18,35 +18,27 @@ void main(){
   float height=max(0.,-eye.y);
   float reach=clamp(2.1/max(.06,fog),4.5,13.);
   float sky=1.-.78*forecast.x;
-  vec2 drift=vec2(.018,-.011)*t;
-  vec3 origin=vec3(eye.x,min(eye.y,0.),eye.z);
-  float light=.0, weight=.0, mist=.0;
+  // Any pattern sampled at a few distances from the lens turns into rings
+  // around it. The murk is even, and only the silt varies with the depth.
+  float weight=.0, mist=.0;
   for(int i=0;i<7;i++){
-    // More samples near the observer. Suspended streaks are advected in
-    // metres and projected back toward the same light as the rippled sand.
     float u=(float(i)+.48)/7.;
     float range=reach*u*(.64+.36*u);
-    vec3 p=origin+range*ray;
-    vec2 surface=p.xz+p.y*vec2(.47,.26);
-    vec2 beam=vec2(.92*surface.x+.39*surface.y,surface.y-.3*surface.x);
-    vec4 broad=texture2D(lightField,beam*vec2(.058,.036)+drift*.24);
-    vec4 strand=texture2D(lightField,beam*vec2(.117,.064)-drift*.31+broad.ag*.054);
-    float thin=smoothstep(.32,.93,strand.a);
-    vec2 ripple=beam*vec2(.21,.096)+drift*.41+strand.gb*.032;
-    float fine=texture2D(lightField,ripple).a;
-    float pattern=smoothstep(.32,.9,broad.a)*(.22+.67*thin+.53*fine)
-                 +.13*strand.r+.26*smoothstep(.42,.93,fine);
     float w=exp(-range*fog*.71)*(.65+.72*u);
-    light+=w*pattern;
     weight+=w;
     // Slumped sheets of suspended sand collect around the game's layer.
-    vec2 parcel=p.xz*vec2(.019,.027)+p.y*vec2(-.014,.106)+drift*.09;
-    float roll=texture2D(lightField,parcel).a;
-    float layer=1.-smoothstep(.34,3.04,abs(p.y+siltDepth+(roll-.5)*1.58));
-    mist+=w*(.14+.86*layer)*(.28+.81*roll);
+    float layer=1.-smoothstep(.34,3.04,abs(min(eye.y,0.)+range*ray.y+siltDepth));
+    mist+=w*(.14+.86*layer)*.66;
   }
-  light/=weight;
   mist/=weight;
+  // Beams stay straight and meet in the sun, as in the open sea. Haze this
+  // dense leaves a trace of them, and only on the way up to the light.
+  vec2 slant=vec2(.47,.26), across=ray.xz+ray.y*slant, lens=eye.xz+min(eye.y,0.)*slant;
+  float rate=length(across);
+  across/=max(.001,rate);
+  float bearing=atan(across.y,across.x)*.1591549, offset=lens.x*across.y-lens.y*across.x;
+  float broad=textureLod(lightField,vec2(bearing*2.+.009*offset,.021*offset+.0043*t),2.5).a;
+  float light=.27+.85*(broad-.5)*smoothstep(.12,.62,rate)*smoothstep(.38,.85,ray.y)*exp(-.05*height);
   float sunlit=(1.-smoothstep(3.,43.,height))*sky;
   float top=exp(-height*.083);
   float nearSun=forward*forward;
@@ -62,16 +54,22 @@ void main(){
   base+=vec3(.036,.056,.048)*bottomBounce*(.76+.61*light);
   base+=mix(tint,vec3(.82,.96,.72),.43)*shafts*(.38+.23*vertical);
   base+=vec3(.59,.8,.69)*nearSun*sunlit*(.12+.21*nearSun);
-  base+=vec3(.081,.116,.078)*top*smoothstep(-.1,.24,ray.y);
+  base+=vec3(.081,.116,.078)*top*smoothstep(-.45,.6,ray.y);
   // Cool the deeper light. Keep green dominant under the silt.
   base*=mix(vec3(.92,.94,1.05),vec3(.65,.95,1.06),smoothstep(4.,30.,height));
   base*=1.-.32*forecast.x;
   base*=1.-.79*fade;
-  vec3 twilight=mix(base,base*vec3(.8,.57,.57)+vec3(.11,.048,.028)*top*vertical,
-                     smoothstep(.0,.55,dusk));
+  // Green water takes the red out of a low sun within a few metres. Below
+  // that the evening is a dim blue green, with nothing brown left in it.
+  float low=exp(-.62*height)*vertical;
+  vec3 evening=base*mix(vec3(.25,.43,.57),vec3(.62,.55,.57),low)+vec3(.105,.034,.022)*low*vertical;
+  vec3 twilight=mix(base,evening,smoothstep(.0,.55,dusk));
   vec3 water=mix(twilight,base*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
+  // Without a pattern in it the even haze would show the steps of 8 bits.
+  water+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
   gl_FragColor=vec4(water,1.);
 }`
+export { fragment as shelfWater }
 
 export class ShelfLight {
   declare field: T.WebGLRenderTarget<T.Texture>

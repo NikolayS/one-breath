@@ -51,6 +51,19 @@ try {
   assert.equal(JSON.parse(await main(c)).credits, 1250)
   console.log('PASS · A damaged save stays put until the player has it')
 
+  // Leaving a dive open stores its fatigue, but never in a damaged save.
+  const partly = JSON.stringify({ credits: 9, logs: ' '.repeat(40000) })
+  const e = await fresh(fill, { save: partly, free: 12000 })
+  await e.goto(origin + '/docs/#surface-0?code=CWTB&target=10')
+  await e.locator('#thrust').waitFor()
+  await e.waitForTimeout(1500)
+  await e.locator('body').press('Space')
+  await e.locator('#game', { hasText: /Hold Space/ }).waitFor({ timeout: 60000 })
+  await e.waitForTimeout(2000)
+  await e.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  assert(await main(e) === partly, 'A dive left open must not touch a damaged save')
+  console.log('PASS · A dive left open leaves a damaged save alone')
+
   // The same full storage for a restore with a replay in it.
   const film = Array.from({ length: 600 }, (_, i) => [i * 50, 100, 0, 900, 0, 0, i < 300 ? 0 : i < 599 ? 2 : 6, 0, 0, i * 5, 1, 0, 0])
   const trace = Array.from({ length: 112 }, (_, i) => [i / 4, i / 12, 100 - i / 4])

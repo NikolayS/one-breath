@@ -4,6 +4,7 @@ import * as T from 'three'
 import { randGen, group, mesh, ell, line } from './ocean.ts'
 import { batch } from './hardware.ts'
 import { logAt } from './drift.ts'
+import { mix } from './engine.ts'
 const { sin, cos, PI } = Math
 export function restingCroc(world) {
   const { scene, sea } = world,
@@ -104,11 +105,11 @@ export function restingCroc(world) {
   const g = group(bank, 0, 0.139, .011)
   g.rotation.y = -.038
   g.rotation.z = -.041
-  const hide = sea.mat(0x55593a, 0.36),
-    dark = sea.mat(0x313927, 0.32),
-    belly = sea.mat(0xa9a172, 0.26),
-    scales = sea.mat(0x737348, 0.32),
-    black = sea.mat(0x191b11, 0.25)
+  const hide = sea.mat(0x7d8250, 0.36),
+    dark = sea.mat(0x4a5233, 0.32),
+    belly = sea.mat(0xb7ac79, 0.26),
+    scales = sea.mat(0x969560, 0.32),
+    crease = sea.mat(0x2b2a1c, 0.1)
   // Smooth spine from the bent tail into the flat, rounded snout.
   const rows = [
     [-0.97, -0.123, 0.209, 0.003, 0.004],
@@ -123,31 +124,61 @@ export function restingCroc(world) {
     [0.245, 0.069, 0.008, 0.077, 0.071],
     [0.31, 0.082, 0.009, 0.089, 0.072],
     [0.375, 0.068, 0.012, 0.083, 0.058],
-    [0.406, 0.052, 0.008, 0.07, 0.039],
-    [0.49, 0.038, -0.001, 0.052, 0.029],
-    [0.578, 0.035, -0.014, 0.046, 0.029],
-    [0.613, 0.037, -0.016, 0.031, 0.03],
-    [0.622, 0.038, -0.015, 0.002, 0.002],
+    [0.406, 0.053, 0.008, 0.076, 0.042],
+    [0.49, 0.041, -0.001, 0.062, 0.033],
+    [0.578, 0.036, -0.014, 0.048, 0.03],
+    [0.61, 0.036, -0.016, 0.037, 0.027],
+    [0.63, 0.037, -0.015, 0.021, 0.018],
+    [0.638, 0.037, -0.015, 0.002, 0.002],
   ]
+  // Sections between the rows, so neither the back nor the snout has corners.
+  const section = (x: number) => {
+    let i = 0
+    while (i < rows.length - 2 && rows[i + 1][0] <= x) i++
+    const [p, q] = [rows[i], rows[i + 1]], before = rows[Math.max(0, i - 1)], after = rows[Math.min(rows.length - 1, i + 2)]
+    const span = q[0] - p[0], f = Math.min(1, Math.max(0, (x - p[0]) / span))
+    return p.map((v, k) => {
+      if (!k) return x
+      // Limited tangents. The curve never leaves the range of its two rows.
+      const slope = (q[k] - v) / span
+      const bend = (u: number[], w: number[], s: number) => {
+        const other = (w[k] - u[k]) / Math.max(.0001, w[0] - u[0])
+        return other * s <= 0 ? 0 : 2 * other * s / (other + s)
+      }
+      const m0 = i ? bend(before, p, slope) : slope, m1 = i < rows.length - 2 ? bend(q, after, slope) : slope
+      const f2 = f * f, f3 = f2 * f
+      return (2 * f3 - 3 * f2 + 1) * v + (f3 - 2 * f2 + f) * span * m0 + (3 * f2 - 2 * f3) * q[k] + (f3 - f2) * span * m1
+    })
+  }
+  // A point on the hide. 0 is the spine and PI the belly.
+  const onHide = (x: number, a: number, side: number, lift = 0): [number, number, number] => {
+    const [, y, z, w, h] = section(x)
+    return [x, y + (h + lift) * cos(a), z + side * (w + lift) * sin(a)]
+  }
   const geo = new T.BufferGeometry(),
     coords = [],
     indices = []
-  for (const [i, [x, y, z, w, h]] of rows.entries()) {
-    for (let j = 0; j < 14; j++) {
-      const a = (j * PI) / 7
-      coords.push(x, y + h * cos(a), z + w * sin(a))
+  const sides = 18, stations: number[] = []
+  for (let i = 0; i < rows.length - 1; i++) {
+    const parts = Math.max(1, Math.round((rows[i + 1][0] - rows[i][0]) / .035))
+    for (let j = 0; j < parts; j++) stations.push(mix(rows[i][0], rows[i + 1][0], j / parts))
+  }
+  stations.push(rows[rows.length - 1][0])
+  stations.forEach((x, i) => {
+    for (let j = 0; j < sides; j++) {
+      coords.push(...onHide(x, (j * 2 * PI) / sides, 1))
       if (i > 0) {
-        const j0 = i * 14 + j,
-          j1 = i * 14 + ((j + 1) % 14)
-        indices.push(j0 - 14, j1 - 14, j0, j1 - 14, j1, j0)
+        const j0 = i * sides + j,
+          j1 = i * sides + ((j + 1) % sides)
+        indices.push(j0 - sides, j1 - sides, j0, j1 - sides, j1, j0)
       }
     }
-  }
+  })
   geo.setAttribute('position', new T.Float32BufferAttribute(coords, 3))
   geo.setIndex(indices)
   geo.computeVertexNormals()
   mesh(g, geo, hide)
-  for (let i = 1; i < rows.length - 3; i++) {
+  for (let i = 1; i < rows.length - 4; i++) {
     const [x, y, z, w, h] = rows[i]
     const next = rows[i + 1]
     const n = Math.ceil((next[0] - x) / 0.034)
@@ -193,36 +224,22 @@ export function restingCroc(world) {
   }
   for (const side of [-1, 1]) {
     const z = 0.01 + side * 0.061
-    ell(g, scales, 0.36, 0.108, z, 0.044, 0.039, 0.029, 10)
-    line(
-      g,
-      black,
-      0.003,
-      [
-        [0.339, 0.114, z + side * 0.027],
-        [0.365, 0.11, z + side * 0.029],
-        [0.387, 0.115, z + side * 0.023],
-      ],
-      7,
-      4,
-    )
-    ell(g, dark, 0.59, 0.06, -0.014 + side * 0.024, 0.017, 0.011, 0.014, 7)
-    const muzzle = [
-      [0.34, 0.042, 0.01 + side * 0.08],
-      [0.406, 0.036, 0.008 + side * 0.069],
-      [0.49, 0.029, side * 0.052],
-      [0.566, 0.028, -0.012 + side * 0.047],
-      [0.617, 0.033, -0.016 + side * 0.018],
-    ]
-    line(g, black, 0.0027, muzzle, 13, 5)
-    line(
-      g,
-      belly,
-      0.005,
-      muzzle.map(([x, y, z]) => [x, y - 0.009, z - side * 0.006]),
-      12,
-      4,
-    )
+    ell(g, hide, 0.36, 0.106, z, 0.047, 0.038, 0.031, 14)
+    ell(g, hide, 0.318, 0.108, z - side * 0.004, 0.052, 0.03, 0.026, 10)
+    // Eyes shut. The lids meet in a curve that sags in the middle, with a
+    // softer fold above it.
+    const lid = (width: number, low: number, sag: number, r: number, thick: number) =>
+      line(g, crease, thick, Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 3 - 1) * width, tilt = low + sag * (1 - cos(a * 1.25))
+        return [0.361 + 0.047 * r * sin(a) * cos(tilt), 0.106 + 0.038 * r * sin(tilt),
+          z + side * 0.031 * r * cos(a) * cos(tilt)] as [number, number, number]
+      }), 12, 5)
+    lid(1.12, -.30, .62, 1.015, .0036)
+    lid(.86, .34, .30, 1.0, .0016)
+    ell(g, dark, 0.603, 0.066, -0.014 + side * 0.021, 0.014, 0.008, 0.011, 8)
+    // One closed line for the mouth. It turns up below the eye.
+    line(g, crease, 0.0023, [0.318, 0.336, 0.366, 0.42, 0.49, 0.555, 0.605, 0.628].map((x, i) =>
+      onHide(x, [1.40, 1.66, 1.83, 1.88, 1.86, 1.84, 1.80, 1.74][i], side, .0002)), 26, 5)
     for (const hind of [-1, 1]) {
       const x = hind === 1 ? 0.186 : -0.215
       const joints = [
@@ -231,21 +248,32 @@ export function restingCroc(world) {
         [x - hind * 0.041, 0.009, side * 0.148],
         [x + hind * 0.031, -0.039, side * 0.152],
       ]
-      const limb = line(g, hide, 0.028, joints, 12, 7)
+      const round = 10
+      const limb = line(g, hide, 0.028, joints, 12, round)
       const verts = limb.geometry.attributes.position
       const center = new T.Vector3(),
         point = new T.Vector3()
       for (let j = 0; j <= 12; j++) {
         const f = j / 12
         limb.geometry.parameters.path.getPointAt(f, center)
-        const taper = (hind === 1 ? 0.94 : 1.15) * (1 - 0.57 * f * f + 0.14 * sin(2 * PI * f))
-        for (let i = 0; i <= 7; i++) {
-          const k = j * 8 + i
+        // Shoulder and thigh swell where the limb leaves the body.
+        const taper = (hind === 1 ? 0.94 : 1.15) * (1 - 0.57 * f * f + 0.14 * sin(2 * PI * f) + 0.42 * Math.exp(-9 * f))
+        for (let i = 0; i <= round; i++) {
+          const k = j * (round + 1) + i
           point.fromBufferAttribute(verts, k).lerp(center, 1 - taper)
           verts.setXYZ(k, point.x, point.y, point.z)
         }
       }
       limb.geometry.computeVertexNormals()
+      // The first and last vertex of a ring coincide. Share their normal, or
+      // an edge runs down the limb.
+      const soft = limb.geometry.attributes.normal
+      for (let j = 0; j <= 12; j++) {
+        const k = j * (round + 1), l = k + round
+        point.fromBufferAttribute(soft, k).add(center.fromBufferAttribute(soft, l)).normalize()
+        soft.setXYZ(k, point.x, point.y, point.z)
+        soft.setXYZ(l, point.x, point.y, point.z)
+      }
       ell(g, hide, x + hind * 0.046, -0.044, side * 0.153, 0.026, 0.011, 0.021, 9).rotation.z = -hind * 0.32
       const toes = hind === 1 ? 5 : 4
       for (let digit = 0; digit < toes; digit++) {
@@ -254,20 +282,20 @@ export function restingCroc(world) {
         const reach = (0.054 - 0.006 * i * i) * hind
         line(
           g,
-          scales,
-          0.004,
+          hide,
+          0.0068,
           [
-            [base, -0.044, side * (0.153 + i * 0.006)],
-            [base + reach * 0.58, -0.053, side * (0.153 + i * 0.012)],
-            [base + reach, -0.065, side * (0.153 + i * 0.018)],
+            [base - hind * 0.012, -0.043, side * (0.153 + i * 0.006)],
+            [base + reach * 0.52, -0.05, side * (0.154 + i * 0.0115)],
+            [base + reach * 0.86, -0.061, side * (0.154 + i * 0.0155)],
           ],
           4,
-          4,
+          5,
         )
       }
     }
   }
-  ell(g, belly, 0.49, 0.022, -0.001, 0.12, 0.015, 0.045, 12)
+  ell(g, belly, 0.49, 0.022, -0.001, 0.12, 0.014, 0.043, 12)
   batch(g, sea).material.defines.SCUTES = 1
   bank.traverse((o) => o.layers.enable(1))
   return (t, depth) => {

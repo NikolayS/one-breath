@@ -101,11 +101,15 @@ assert.equal(failures.length, 0, 'Buoy penetrations relative to surfacing\n' + f
 // The demos glide home. Holding Pull or starting another stroke just
 // before the surface used to close a fist in empty water. An active CNF
 // finish can also bring the wrist in under the buoy at a different angle.
-for (const code of ['FIM', 'CNF']) for (const restart of [false, true]) {
+// The stroke, the swell and the drift along the line meet differently at each
+// depth, so try the ones that bring the hand closest.
+for (const [code, target, restart] of [
+  ['FIM', 30, false], ['FIM', 30, true], ['CNF', 35, false], ['CNF', 35, true],
+  ['CNF', 13.9, false], ['CNF', 26.6, false], ['CNF', 35.15, false],
+] as const) {
   if (args.length && !args.includes(code)) continue
   const w = cameraScene(0)
-  const id = code === 'FIM' ? 1 : 2
-  const d = w.dive = new Dive({ code, site: sites[id], target: id === 1 ? 30 : 35, assist: true })
+  const d = w.dive = new Dive({ code, site: sites[code === 'FIM' ? 1 : 2], target, assist: true })
   const control = strokeControl(d), gap = probePalm(w), arm = w.player.arms[0]
   let frames = 0, peak = 0, nearest = Infinity
   d.start()
@@ -116,16 +120,19 @@ for (const code of ['FIM', 'CNF']) for (const restart of [false, true]) {
     const press = d.up ? !restart || !d.finalGlide || d.v > -.14 || d.d < 2.9 : d.d < 17 || d.v < .41
     control.tick(d, 1 / 90, press)
     if (!d.up || d.d > 1.65) continue
-    w.time = d.t
-    w.render(0)
-    const fingers = arm.fingers[2][2].pos.clone().sub(arm.c)
     if (code === 'FIM') assert.equal(strokeSound(d).flow, 0, 'rope wash after the hand leaves the line')
-    peak = Math.max(peak, fingers.angleTo(arm.c.clone().sub(arm.b)))
-    nearest = Math.min(nearest, gap())
+    // The float bobs at its own pace. Any part of a swell can meet the hand.
+    for (let swell = 0; swell < 16; swell += 2.1) {
+      w.time = d.t + swell
+      w.render(0)
+      const fingers = arm.fingers[2][2].pos.clone().sub(arm.c)
+      peak = Math.max(peak, fingers.angleTo(arm.c.clone().sub(arm.b)))
+      nearest = Math.min(nearest, gap())
+    }
     frames++
   }
   assert(d.phase === 'protocol' && frames > 60 && peak < .8 && nearest > -.001,
-    [code, restart ? 'restart' : 'hold', frames, peak, mm(nearest)].join(' '))
+    [code, target, restart ? 'restart' : 'hold', frames, peak, mm(nearest)].join(' '))
 }
 
 // Releasing the button, holding it or tapping it after the last real

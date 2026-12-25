@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { sites } from '../src/world.ts'
-import { avalonStation } from '../src/avalon.ts'
+import { avalonSky, avalonStation, tower } from '../src/avalon.ts'
+import { coastMatte, coastPlates, matteStep, skylineRows } from '../src/coast-depth.ts'
+import { SurfaceSwim } from '../src/drift.ts'
+import { Dive } from '../src/engine.ts'
+import { casinoSurveyDepth } from '../src/catalina-bed.ts'
 import { shoreViews } from '../src/horizon.ts'
 import { littoral } from '../src/littoral.ts'
 import { V } from '../src/ocean.ts'
@@ -62,5 +66,50 @@ for(const low of [true,false]) for(const target of [5,10,15,20]) {
   }
   g.dispose()
   shore.material.dispose()
+}
+// The hillside behind the ballroom is filled from open slopes, never from
+// the building, the flagpole or a palm. Ridge lines sit below the mask.
+{
+  const { image }=coastMatte(39), { width:w, height:h }=image, data=image.data as Uint8Array
+  const { width, height, skylines }=coastPlates[39]
+  assert.equal(w,Math.ceil(width/matteStep))
+  assert.equal(h,Math.ceil(height/matteStep)+skylineRows)
+  assert.ok(data.length<720_000)
+  const rows=h-skylineRows
+  let hidden=0
+  for(let y=0;y<rows;y++)for(let x=0;x<w;x++){
+    const i=4*(y*w+x), move=data[i+3]-128
+    assert.ok(data[i]<=data[i+1] && data[i+1]<=data[i+2])
+    if(!move)continue
+    hidden++
+    assert.ok(x+move>=0 && x+move<w)
+    // Only the core of the tower, a full 15 m swim from any edge, is out of reach.
+    const reach=Math.abs(x*matteStep-tower.axis)
+    if(reach>tower.wall-130 && y*matteStep>230)
+      assert.equal(data[4*(y*w+x+move)+3],128,'Hill filled from something in front of it')
+  }
+  assert.ok(hidden>20000)
+  for(const [k,line] of skylines.entries())for(const x of [120,480,960,1440]){
+    const seen=data[4*((rows+1)*w+x/matteStep)+k]*matteStep
+    assert.ok(Math.abs(seen-line[x/24])<=matteStep+3,'Skyline table out of register')
+  }
+  // Four decimals once shifted this lookup by a twelfth of the picture.
+  const scale=Number(avalonSky.match(/leaves,vec2\(x\*([\d.]+),/)?.[1])
+  assert.ok(Math.abs(scale*w*matteStep-1)<1e-4)
+}
+// The solid tower is no wider than what the mask removes from the hill.
+assert.ok(tower.wall<tower.gallery && tower.drum<tower.gallery)
+assert.ok(tower.axis-tower.gallery>702 && tower.axis+tower.gallery<1458)
+// Swimming in ends well short of the stairs, over water of a safe depth.
+for(const target of [5,10,15,20]){
+  const swim=new SurfaceSwim(new Dive({code:'CWTB',site,target})), {stairs}=avalonStation(target)
+  for(let i=0;i<360;i++){
+    const a=i*Math.PI/180, x=Math.sin(a), z=Math.cos(a), edge=swim.edge(x,z)
+    assert.ok(edge>=15 && edge<=32)
+    if(z>-.4)assert.equal(edge,15)
+    assert.ok(stairs+edge*z>14)
+    assert.ok(casinoSurveyDepth(x*edge,z*edge-(stairs-avalonStation(10).stairs))>=3)
+  }
+  assert.equal(swim.edge(0,-1),32)
 }
 console.log('PASS · Four Casino Point stations at both qualities. One draw,', maxCount, 'triangles max, nearest marker at',minRange.toFixed(1),'m')

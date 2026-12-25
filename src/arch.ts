@@ -504,12 +504,40 @@ function fringe(low, anchor, material) {
   return result
 }
 
+// Share of a sight line that leaves through the arch, or starts outside it.
+// What counts is the height at which it crosses the reef. The roof of the
+// arch is at 53 to 55 m. Above it the rock is solid up to the Saddle, and
+// the change to the water of the hole happens where nobody can see it.
+const seaward = `
+  float seaward(vec3 ray){
+    float s=dot(cameraPosition,outward), axial=dot(ray,outward);
+    float crossing=cameraPosition.y+ray.y*max(0.,27.-s)/max(.08,axial);
+    float through=smoothstep(-150.,-98.,crossing)*(1.-smoothstep(-50.,-44.,crossing));
+    return mix(smoothstep(-.34,.10,axial)*through,1.,smoothstep(31.,49.,s))*smoothstep(34.,41.,depth);
+  }
+  // Dark water lies between the lens and the sea beyond the arch. x is the
+  // share of the far light that comes straight through it, almost by the law
+  // that fades a wall. An outline against bright water carries a bit further.
+  // The rest is scattered on the way. y spreads it into a glow, wider the
+  // longer the path, over the opening and the rock around it. Seen from the
+  // line the outer mouth of the passage frames the view.
+  vec2 mouth(vec3 ray){
+    float s=dot(cameraPosition,outward), axial=max(.08,dot(ray,outward));
+    float span=max(0.,max(0.,27.-s)/axial-1.)*fog;
+    vec3 at=cameraPosition+ray*max(0.,${far.toFixed(1)}-s)/axial;
+    vec2 off=vec2(dot(at,cross(outward,vec3(0.,1.,0.)))+1.,at.y+72.)/vec2(11.5,18.9);
+    float blur=min(.85,.2+.42*span);
+    float glow=(1.-smoothstep(1.-blur,1.+blur,length(off)))*smoothstep(.0,.25,dot(ray,outward));
+    return vec2(exp(-pow(.8*span,1.48)),glow*smoothstep(34.,41.,depth));
+  }
+`
 // The brightest part of the far water is just under the roof. Vertical
 // attenuation and the shadow of the reef give the view its depth. No sky
 // photograph or light shafts drawn in screen space.
 const blue = `
-  uniform vec3 outward;
-  vec3 archOffshore(vec3 ray){
+  // The fine pattern comes with the direct light, and crisp is its share.
+  // At 0 only the mean is left, and nothing is looked up for it.
+  vec3 archOffshore(vec3 ray,float crisp){
     float s=dot(cameraPosition,outward);
     float axial=dot(ray,outward);
     float across=dot(ray,cross(outward,vec3(0.,1.,0.)));
@@ -517,43 +545,47 @@ const blue = `
     float outdoors=smoothstep(31.,49.,s);
     float openSide=mix(.78,1.,max(exitLight,outdoors));
     float tilt=ray.y+.045*across+.011*sin(15.*across+ray.y*.4);
-    // Looking through from the Blue Hole, the far opening still has
-    // diffuse light overhead even when the camera tilts down at the roof.
-    float elevation=tilt+.018*(cameraPosition.y+63.)+.084*exitLight*(1.-outdoors);
+    // From above, the sight line through the arch points into the dark. It
+    // turns toward the light as the diver sinks past the roof.
+    float elevation=tilt+.084*exitLight*(1.-outdoors);
     float reach=clamp((43.-s)/40.,.59,1.);
-    float top=1.-exp(-exp(min(2.,(elevation*reach-.115)*7.9)));
+    float top=1.-exp(-exp(min(2.,(elevation*reach-.15)*5.2)));
     float wallShade=1.-.42*smoothstep(.018,.52,abs(across+.03))*(1.-outdoors);
-    float scatter=noise(vec2(12.*across+.032*t,2.2*elevation+.016*t));
-    float sheen=.91+.171*scatter;
-    // The cliff screens diffuse skylight from the edges of open water.
-    float key=across/(1.4-tilt)+.07*axial;
-    float screen=mix(.87,1.,noise(vec2(key*11.-.005*t,elevation*1.9+.01*t)));
-    sheen*=mix(1.,screen*1.078,smoothstep(-.31,.16,elevation));
-    float cone=exp(-1.6*across*across);
-    float altitude=smoothstep(-.36,.4,elevation);
-    vec3 water=vec3(.006,.026,.095)+vec3(.021,.18,.435)*altitude;
-    water+=vec3(.081,.337,.53)*top*sheen;
-    water+=vec3(.29,.275,.128)*smoothstep(.035,.46,elevation)*cone;
-    // Broad bands survive the long path down from the sunlit surface.
-    // Sample a fixed patch offshore, rather than locking the shimmer to
-    // the screen. Let the lower water fall away into a uniform blue.
-    vec3 crossing=cameraPosition+ray*mix(17.,31.,reach);
-    float veil=sunPatch(crossing*vec3(.57,.32,.57));
-    float soft=smoothstep(-.29,.39,elevation)*cone;
-    float streak=sunPatch(crossing*vec3(1.36,.49,.92)+vec3(.013*t,0.,0.));
-    float shaft=soft*(.16+.47*veil+.37*streak);
-    water*=1.+.084*(shaft-.42*soft);
-    water+=vec3(.029,.046,.066)*shaft;
-    // The distant surface only resolves into ripples looking steeply up.
-    // Use the same moving water texture as the upper part of the reef.
-    float window=smoothstep(.46,.89,ray.y)*outdoors;
-    if(window>0.){
-      vec3 ceiling=cameraPosition+ray*(-cameraPosition.y/max(.42,ray.y));
-      float swell=caustic(ceiling*.27);
-      water+=vec3(.063,.182,.059)*window*(.78+.51*swell);
+    float scatter=.5, screen=.5, veil=.4, streak=.4;
+    if(crisp>0.){
+      scatter=mix(scatter,noise(vec2(12.*across+.032*t,2.2*elevation+.016*t)),crisp);
+      // The cliff screens diffuse skylight from the edges of open water.
+      float key=across/(1.4-tilt)+.07*axial;
+      screen=mix(screen,noise(vec2(key*11.-.005*t,elevation*1.9+.01*t)),crisp);
+      // Broad bands survive the long path down from the sunlit surface.
+      // Sample a fixed patch offshore, rather than locking the shimmer to
+      // the screen. Let the lower water fall away into a uniform blue.
+      vec3 crossing=cameraPosition+ray*mix(17.,31.,reach);
+      veil=mix(veil,sunPatch(crossing*vec3(.57,.32,.57)),crisp);
+      streak=mix(streak,sunPatch(crossing*vec3(1.36,.49,.92)+vec3(.013*t,0.,0.)),crisp);
     }
-    if(water.b>.82) water.b=1.-.18*exp(-((water.b-.82)/.18));
-    return water*wallShade*openSide*(1.-.81*dusk);
+    float sheen=.91+.171*scatter;
+    sheen*=mix(1.,mix(.87,1.,screen)*1.078,smoothstep(-.31,.16,elevation));
+    float cone=exp(-1.6*across*across);
+    float altitude=smoothstep(-.5,.58,elevation);
+    float light=.15+.42*altitude+.40*top*sheen;
+    // A swimmer who nears the mouth has less dark water in front of it, and
+    // the middle of the opening starts to glow.
+    light+=.20*smoothstep(.02,.62,elevation)*cone*mix(.55,1.5,smoothstep(3.,33.,s));
+    float soft=smoothstep(-.29,.39,elevation)*cone;
+    float shaft=soft*(.16+.47*veil+.37*streak);
+    light=light*(1.+.084*(shaft-.42*soft))+.09*shaft;
+    // Some sixty metres down no ripple of the surface can be made out. The
+    // light overhead is a wide soft glow, a little brighter than the view out.
+    light+=.04*smoothstep(.34,1.,ray.y);
+    // It fades with depth at the rate of any open sea with this visibility.
+    light*=wallShade*openSide*exp(-.54*fog*max(0.,-cameraPosition.y-57.));
+    if(light>.58) light=.58+.40*(1.-exp((.58-light)/.40));
+    // The longer the way through the water, the less green is left in it.
+    // Red is gone at any brightness this far down.
+    float near=smoothstep(.1,.95,light);
+    vec3 water=light*vec3(mix(.035,.15,near),mix(.36,.61,near),1.);
+    return hour(water,ray);
   }
 `
 const reefVertex = `
@@ -572,8 +604,11 @@ const reefVertex = `
       p=instanceMatrix*p;
       // Give each colony its own pigment and a lighter growing edge.
       // Derive both from the rock contact so they stay put on a replay.
-      coral.x=.01+.99*fract(dot(instanceMatrix[3].xyz,vec3(.72,2.03,1.51)));
-      coral.y=smoothstep(.56,1.12,length(position.xz));
+      // The rock itself is a single copy at the origin.
+      if(instanceMatrix[3].xyz!=vec3(0.)){
+        coral.x=.01+.99*fract(dot(instanceMatrix[3].xyz,vec3(.72,2.03,1.51)));
+        coral.y=smoothstep(.56,1.12,length(position.xz));
+      }
       mat3 m=mat3(instanceMatrix);
       n=m*(n/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
     #endif
@@ -595,7 +630,7 @@ const reefVertex = `
   }
 `
 const limestone = (rim: boolean) =>
-  '#define CLIFF_LIGHT\n#define BED_REEF\n' + common + stoneShader +
+  '#define CLIFF_LIGHT\n#define BED_REEF\n#define ARCH_STONE\n' + common + stoneShader +
   (rim ? surfaceLight : '') +
   `
   uniform vec3 outward;
@@ -605,6 +640,7 @@ const limestone = (rim: boolean) =>
   varying vec2 coral;
   varying vec2 opening;
   uniform float fan;
+  ` + blue + seaward + `
   void main(){
     // The mesh, including the saddle, ends below the interface. No
     // fragment discard here so hidden stretches can fail depth early.
@@ -635,8 +671,15 @@ const limestone = (rim: boolean) =>
       // The wall follows the bearing of the saddle. Project its grain
       // across that plane, including on the rotated competition line.
       vec3 samplePoint=vec3(across,P.y,along);
-      vec3 localN=vec3(dot(n,tangent),n.y,dot(n,outward));
+      // Where the wall folds, the smooth normal picks the wrong side and
+      // the grain runs down the corner in strands. Use the true face.
+      vec3 fold=normalize(cross(dFdx(P),dFdy(P)));
+      vec3 face=normalize(mix(n,dot(fold,n)<0.?-fold:fold,.8));
+      vec3 localN=vec3(dot(face,tangent),face.y,dot(face,outward));
       vec3 texel=stoneAlbedo(samplePoint*.83+.14*mineral,localN);
+      // The pores blur together with distance. Ledges and hollows remain.
+      float remote=smoothstep(5.,16.,range);
+      if(remote>0.)texel=mix(texel,1.12*stoneAlbedo(samplePoint*.17+5.1,localN),.55*remote);
       albedo=(texel+.026)*(.73+.42*mineral);
     } else albedo=vec3(.27,.18,.14);
     // Rough stone catches grazing light on broken edges. Use the same
@@ -667,6 +710,12 @@ const limestone = (rim: boolean) =>
     vec3 fogColor=mix(vec3(.008,.037,.058),vec3(.006,.036,.105),seaSide);
     fogColor+=vec3(.005,.018,.052)*up*heightLight;
     fogColor*=day*(1.-.22*cave)*(1.52-.91*backlit*interior);
+    // The hole shades its own back walls, and level views stay dark. Toward
+    // the round opening overhead the same path is full of light, so the rim
+    // has to recede into that light and not into the shade.
+    vec3 open=openWater(ray);
+    float inside=1.-seaward(ray), span=max(0.,range-1.)*fog;
+    fogColor=mix(fogColor,open,inside*smoothstep(-.08,.5,ray.y)*(1.-exp(-pow(span,1.48))));
     vec3 trans=exp(-max(.0,range-.8)*vec3(.089,.061,.047));
     vec3 color=mix(fogColor,lit,trans);
     vec3 indirect=normalize((seaSide*2.-1.)*outward+vec3(.0,.48,.0));
@@ -679,6 +728,10 @@ const limestone = (rim: boolean) =>
     color+=vec3(.005,.023,.061)*day*opening.x*(1.-trans);
     color+=vec3(.001,.003,.009)*day;
     color+=lamp(P)*(albedo*.56+vec3(.009,.012,.016));
+    // The beam of a lamp lights up the water in front of any rock, as it
+    // does in front of open water. Sun shafts only reach the upper reef.
+    bool lampOnly=dusk>=.42 || crewLight>0.;
+    vec3 haze=lampOnly || P.y>-32. ? scatterLight(ray,min(12.,range)) : vec3(0.);
     // The inner wall is relatively bare. Reserve warm coral colour for
     // shallow ridges and let the sunlit water show through the cut.
     if(P.y>-32.){
@@ -715,8 +768,12 @@ const limestone = (rim: boolean) =>
       vec3 water=deep(ray)*day;
       vec3 veil=water*(.83+.17*up)+vec3(.003,.017,.031)*day;
       color=mix(color,veil,upper*(1.-exp(-.043*max(0.,range-1.))));
-      color+=scatterLight(ray,range)*(1.-smoothstep(26.,32.,-P.y));
+      if(!lampOnly)haze*=1.-smoothstep(26.,32.,-P.y);
     }
+    // The glow of the opening lies in front of the rock around it.
+    float glare=mouth(ray).y*(1.-exp(-pow(span,1.48)));
+    if(glare>.003) color=mix(color,archOffshore(ray,0.),glare);
+    color+=haze;
     // Where the arch wraps into the back wall, both faces share
     // the same reef light and water column, even below the saddle.
     if(along<9.){
@@ -726,6 +783,8 @@ const limestone = (rim: boolean) =>
       ${rockLight}
       color=mix(color,fogMix(col*access*(1.-.86*fade),P),wing);
     }
+    // Whatever is left of the far rim goes with the clear water before it.
+    color=mix(color,open+haze,inside*(1.-exp(-pow(.55*span,4.))));
     ${rim ? `if(P.y>-${archRimDepth}){
       color=mix(openRay(ray),color,${dahabFade});
     }` : ''}
@@ -872,18 +931,24 @@ export function archReef(w, angle = 0) {
     sky.uniforms = { ...sky.uniforms, outward }
     sky.fragmentShader =
       common +
-      blue +
       `
+      uniform vec3 outward;
       varying vec3 P;
+      ` +
+      blue +
+      seaward +
+      `
       void main(){
         vec3 ray=normalize(P-cameraPosition);
-        // Only blend both environments while crossing the arch roof.
+        // The opening first comes into view a little above the arch roof.
         // Depth is uniform over the draw so texture derivatives stay valid.
-        vec3 water;
-        if(depth<=38.) water=underwater(ray);
-        else if(depth>=56.) water=archOffshore(ray);
-        else water=mix(underwater(ray),archOffshore(ray),smoothstep(38.,56.,depth));
-        gl_FragColor=vec4(water,1.);
+        vec3 water=waterBackdrop(ray);
+        if(depth>34.){
+          vec2 light=mouth(ray);
+          water=mix(water,archOffshore(ray,sqrt(light.x)),seaward(ray)*mix(light.y,1.,light.x));
+        }
+        // A lamp lights up the water in front of the opening as well.
+        gl_FragColor=vec4(water+scatterLight(ray,12.),1.);
       }`
   }
   return reef

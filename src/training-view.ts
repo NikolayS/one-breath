@@ -1,6 +1,6 @@
 import { events, pretty, raceClock, range } from './engine.ts'
 import { paceLibrary } from './competition-times.ts'
-import { fitness, goalFor, cardXP } from './training.ts'
+import { fitness, goalFor, cardXP, trainingRules } from './training.ts'
 import { sites } from './world.ts'
 import { lungSizes, litres } from './breath.ts'
 
@@ -17,17 +17,42 @@ export function trainingLink(profile, code) {
     '<span>' + code + ' <b>' + percent(f.technique) + '</b></span>'
 }
 
+// Where a range comes from, and what makes it longer.
+export function rangeReason(code: string, f: { familiar: number, best: number, xp?: number,
+  carried?: ReturnType<typeof fitness>['carried'] }) {
+  const { carried } = f
+  const source = carried ? 'About ' + (code === 'CNF' ? 'a third' : 'half') + ' of your ' +
+      pretty(carried.from, carried.best) + ' ' + carried.from + ' best.' :
+    f.best && f.familiar > f.best ? 'One step past your ' + pretty(code, f.best) + ' best.' :
+    f.xp ? 'From your general fitness.' : 'Every new diver starts here.'
+  return source + ' White cards in ' + code + ' extend it.'
+}
+
+// What to expect past the range. A step or two is a gamble. Further than
+// that the dive cannot come back with a tag.
+export function beyondRange(profile, code: string, target: number) {
+  const f = fitness(profile, code)
+  if (events[code].speedEvent || target <= f.familiar) return
+  const far = target > f.familiar + 2 * trainingRules[code].step
+  return {
+    title: (far ? 'Far beyond' : 'Beyond') + ' your ' + pretty(code, f.familiar) + ' range in ' + code,
+    note: !far ? 'This can end in a blackout.' :
+      f.level <= 3 ? 'Expect an early stop or a blackout.' : 'Expect a blackout.',
+  }
+}
+
 // Shared by the setup sheet and the editor at the buoy or pool wall.
 export function targetNote(node, profile, code, target, site, choose) {
   const f = fitness(profile, code)
   const goal = trainingGoal(profile, code, site)
   const fixed = !!events[code].speedEvent
   const gain = Math.min(cardXP(profile, code, target, range(code, site.limit)), f.left)
-  node.className = 'targetNote' + (target > goal ? ' overGoal' : '')
-  const over = !fixed && target > f.familiar
-  node.innerHTML = '<span><b>' + code + ' technique ' + percent(f.technique) + ' · ' + mark(code, f.best) + '</b><small>' +
-    (fixed ? 'Recover at each pool wall.' : over ? 'Extra reserve cost past ' + pretty(code, f.familiar) :
-      target > goal ? 'Above your ' + code + ' goal' : 'Training goal · ' + pretty(code, goal)) + '</small></span>' +
+  const risk = beyondRange(profile, code, target)
+  node.className = 'targetNote' + (target > goal ? ' overGoal' : '') + (risk ? ' danger' : '')
+  node.innerHTML = '<span><b>' + (risk ? risk.title : fixed ? code + ' · ' + mark(code, f.best) :
+    code + ' range ' + pretty(code, f.familiar)) + '</b><small>' +
+    (fixed ? 'Recover at each pool wall.' : risk ? risk.note :
+      target > goal ? 'Above your ' + pretty(code, goal) + ' goal, still inside your range.' : rangeReason(code, f)) + '</small></span>' +
     (target !== goal ? '<button type="button">Use ' + pretty(code, goal) + '</button>' :
       '<small>' + (gain ? 'White card +' + gain + ' XP' :
         f.endurance ? code + ' endurance ' + f.endurance + '%' : f.technique === 1 ? 'Full technique' : 'Endurance Lv. ' + f.level) + '</small>')
@@ -50,6 +75,11 @@ export function trainingResult(log, current, button) {
     meter(r.practice) +
     (r.endurance != null ? '<div class="spread"><strong>' + log.code + ' endurance</strong><b class="aqua">' +
       (r.endurance > r.enduranceBefore ? r.enduranceBefore + '% → ' : '') + r.endurance + '%</b></div>' : '') +
+    (r.range ? '<div class="spread"><strong>' + log.code + ' range</strong><b class="aqua">' +
+      (r.range > r.rangeBefore ? pretty(log.code, r.rangeBefore) + ' → ' : '') + pretty(log.code, r.range) + '</b></div><small>' +
+      rangeReason(log.code, { familiar: r.range, best: r.best, xp: r.xp, carried: r.carried }) +
+      (r.helps?.length ? ' It also gives you ' + r.helps.map(([code, range]) => pretty(code, range) + ' in ' + code).join(', ') + '.' : '') +
+      '</small>' : '') +
     '<div class="spread"><small>' + (r.best ? mark(log.code, r.best) : '') +
     '</small><small>' + nextLevel + '</small></div>' +
     (current && log.card !== 'white' && !f.max ? '<small>Earn a white card to build endurance.</small>' : '') +
@@ -79,9 +109,9 @@ export function trainingBoard(state, button) {
     f.level + '</div><h2>' + f.title + '</h2>' + meter(100 * f.xp / total) +
     '<div class="spread"><small>' + cards + (cards === 1 ? ' white card' : ' white cards') +
     '</small><b class="aqua">' + f.xp + ' / ' + total + ' XP</b></div></div>' +
-    '<div class="trainingCopy"><p>General fitness carries across events. Each discipline tracks its own technique and personal best. ' +
-    'White cards improve technique. New personal bests can still build event endurance after technique reaches 100%. ' +
-    'Going more than one step beyond your best costs extra reserve. Fixed races use wall recovery.</p>' +
+    '<div class="trainingCopy"><p>Each discipline has its own technique and its own range, the distance your diver knows. ' +
+    'A best in CWT, CWTB, FIM or CNF gives about half of that depth in the others, less in CNF. White cards build the rest there. ' +
+    'Going past a range costs extra reserve. Pool events and races have their own.</p>' +
     '<small>' + (f.max ? 'Maximum XP. ' : (100 - f.progress) + ' XP to level ' + (f.level + 1) +
       '. Earn up to 50 XP per white card, or 50–75 in fixed races. Shorter dives can earn less. ') +
     'There’s no bonus for overshooting a goal or finishing low on reserve.' +
@@ -99,11 +129,11 @@ export function trainingBoard(state, button) {
     const home = events[codes[0]].pool ? sites[4] : place.pool ? sites[0] : place
     html += '<section class="panel"><h3>' + title + '</h3><small>' + home.name + '</small>'
     for (const id of codes) {
-      const { technique, best, endurance } = fitness(profile, id)
+      const { technique, best, endurance, familiar } = fitness(profile, id)
       const goal = pretty(id, trainingGoal(profile, id, home))
       html += '<div class="eventPractice">' +
         button('practice.' + id, '<span><b>' + id + '</b> · ' + percent(technique) +
-        '<small>' + mark(id, best) + (endurance ? '<br>Endurance ' + endurance + '%' : '') + '</small></span>' + meter(100 * technique) + '<b class="aqua">' + goal + ' ›</b>', 'skillRow',
+        '<small>' + mark(id, best) + (familiar ? ' · Range ' + pretty(id, familiar) : '') + (endurance ? '<br>Endurance ' + endurance + '%' : '') + '</small></span>' + meter(100 * technique) + '<b class="aqua">' + goal + ' ›</b>', 'skillRow',
         'aria-label="Train ' + id + ' at ' + goal + ' · ' + percent(technique) + ' technique"') +
         button('technique.' + id, '3D', 'formWatch', 'aria-label="Compare ' + id + ' technique in 3D"') + '</div>'
     }

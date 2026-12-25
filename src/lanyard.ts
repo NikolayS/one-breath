@@ -73,7 +73,7 @@ export function lanyard(parent, sheath) {
     const angle = (2 * Math.PI * i) / sides
     return [Math.cos(angle), Math.sin(angle)]
   })
-  cord.follow = (eye, slider, dive, turn, rest, line: DiveLine) => {
+  cord.follow = (eye, slider, dive, turn, rest, line: DiveLine, braced = 0) => {
     const { target, e } = dive
     eye.getWorldPosition(a)
     // The clip can trail a backslide even during ascent. Beside the plate
@@ -118,8 +118,15 @@ export function lanyard(parent, sheath) {
     // As the cuff lifts above a stiff cover, let the hanging span drop
     // past the outer seam before it curves back toward the slider.
     const shoulder = cover ? 2.08 - .265 * smooth((a.y - .035) / .155) : 1.2
-    const wrap = e.lanyard === 'waist' ? 1.5 * rest - .50 * swim :
-      e.lanyard === 'wrist' ? shoulder * smooth((horizontal - edge + .15) / .25) * sag + .27 * swim :
+    // The thighs fold up beside the harness at the plate. Bring the loose
+    // span in front of them, on the diver's side of the rope.
+    const tucked = Math.max(braced, smooth((turn + .05) / .13)) * (1 - smooth((turn - .45) / .3))
+    // Short of the plate the tag arm has only just left the rope as the
+    // slider drops past it. Keep the span on the near side of that elbow.
+    const passing = dive.earlyTurn ? smooth((turn - .4) / .15) * (1 - smooth((turn - .9) / .08)) : 0
+    const wrap = e.lanyard === 'waist' ? 1.5 * rest - .50 * swim * (1 - braced) + .9 * tucked + .8 * passing :
+      // With a monofin both arms stay locked overhead. Clear the sleeve.
+      e.lanyard === 'wrist' ? shoulder * smooth((horizontal - edge + .15) / .25) * sag + (e.style === 'mono' ? .6 : .27) * swim :
       // Lead slack away from the outside ankle before curving to the
       // slider, so the trailing toes can rotate with the pelvis.
       e.lanyard === 'ankle' ? .31 * swim : 0
@@ -136,7 +143,14 @@ export function lanyard(parent, sheath) {
       // the thighs, through the gap between the two recovering hands.
       const angle = mix(-.2, 3.45, smooth((.52 - r.y) / .85))
       bow.multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle))
-    } else bow.addScaledVector(side, hauling ? 3 : 1.2)
+    } else {
+      // After an early turn the slider drops down the line past an arm
+      // or foot on its way up. The loop follows it on the line's side of
+      // them, then swings around to trail the diver as soon as it is by.
+      const inboard = dive.earlyTurn && !hauling ? 1 - smooth((dive.t - dive.turnAt - 1.2) / .5) : 0
+      const angle = mix(Math.atan(hauling ? 3 : 1.2), 2.62, inboard)
+      bow.multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle))
+    }
     bow.normalize()
       .multiplyScalar(hanging * bowSize(chord, dive.rig.length))
     // During the duck dive, the hand travels forward across the lip.

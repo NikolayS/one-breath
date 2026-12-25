@@ -11,11 +11,14 @@ export class GameHistory {
   declare browser: Window
   declare current: string
   declare returning: string
+  declare staying: string
+  declare parent: string
 
   constructor(browser) {
     this.browser = browser
     this.current = browser.location.hash
-    this.returning = null
+    this.returning = this.staying = null
+    this.parent = browser.history.state?.oneBreathParent ?? null
   }
   write(hash, replace = false) {
     if (!hash || hash === this.returning) return
@@ -24,7 +27,10 @@ export class GameHistory {
     if (hash === location.hash) return
     try {
       if (replace) history.replaceState(history.state, '', hash)
-      else history.pushState({ oneBreathParent: location.hash }, '', hash)
+      else {
+        this.parent = location.hash
+        history.pushState({ oneBreathParent: location.hash }, '', hash)
+      }
     } catch {
       // Keep the destination available to Copy link on read-only file URLs.
     }
@@ -42,9 +48,23 @@ export class GameHistory {
       history.back()
     } else this.write(target, true)
   }
+  // Back with a panel open: the address returns to the page under the panel.
+  get steppedBack() {
+    const { hash } = this.browser.location
+    return hash !== this.current && hash === this.parent
+  }
+  stay() {
+    this.returning = this.staying = this.current
+    this.browser.history.forward()
+  }
   changed() {
-    this.returning = null
-    return this.browser.location.hash !== this.current
+    const { history, location: { hash } } = this.browser
+    const from = this.current
+    const stayed = this.staying === hash
+    this.returning = this.staying = null
+    // A link followed inside the game has no state. It came from this page.
+    if (!stayed) this.parent = history.state?.oneBreathParent ?? (hash === from || hash === this.parent ? null : from)
+    return hash !== from
   }
   get url() {
     const { location } = this.browser
@@ -75,6 +95,9 @@ const sections = {
   },
 }
 const singles = ['setup', 'sites', 'settings', 'help', 'arch', 'monofin']
+// These panels have their own address, so Back leaves them by itself.
+export const panelAddress = (hash: string) =>
+  /^#(setup|sites|settings|help|conditions|info|athlete|progress|gear|monofin)\b/.test(hash)
 const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'finish', 'conditions']
 export function athleteSlug(name) {
   return name
@@ -199,7 +222,7 @@ export function route(hash, current, sites) {
       if (firstPerson && params.size === 1 && sites[site]) return { page: 'surface', option: { site, firstPerson } }
       params.set('site', String(site))
       const setup = sharedSetup(params, sites)
-      if (!setup || events[setup.option.code].pool) return null
+      if (!setup) return null
       if (setup.previousTarget) return setup
       const { code, target } = setup.option
       return { page: 'surface', option: { site, code, target, ...(firstPerson ? { firstPerson } : {}) } }
