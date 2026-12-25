@@ -564,7 +564,8 @@ export class DiveScene {
     }
     if (dive.gear.stowed) this.parked = stowFins(this)
     this.horizon = new Horizon(this, previous?.horizon)
-    if (!previous && host.id === 'game') {
+    const live = !previous && host.id === 'game'
+    if (live) {
       this.opening = true
       host.classList.add('awaitScenery')
     }
@@ -572,8 +573,8 @@ export class DiveScene {
     this.bubbles = entryCloud(this)
     this.spray = surfaceSpray(this)
     this.resize()
-    if (this.opening && state.quality !== 'High') rehearse(this)
     this.render(0, true)
+    if (live && state.quality !== 'High') rehearse(this)
   }
   resize() {
     const w = this.host.clientWidth || innerWidth,
@@ -1994,7 +1995,8 @@ export class DiveScene {
 // the roll off the buoy, the entry camera. Compiling it made the second
 // frame of the first dive take four times as long. Let a stand-in swim it
 // behind the loading screen. Every pose follows from the clock of the dive
-// alone, so the opening frame that comes next looks exactly the same.
+// alone, so the opening frame looks exactly the same afterwards. Draw that
+// one first: it warms up the scenery before the first culling hides some.
 const rehearsed = new Set<string>()
 function rehearse(world: DiveScene) {
   const { dive, opening, budget } = world
@@ -2018,6 +2020,7 @@ function rehearse(world: DiveScene) {
     world.opening = opening
     budget.measuring = measuring
   }
+  world.render(0)
 }
 // Pitch through vertical in a moving frame. lookAt with a fixed world up
 // would roll the picture by half a turn as the eyes sweep over the line.

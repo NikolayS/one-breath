@@ -55,6 +55,7 @@ suite([
   'rope-clearance',
   'play-focus',
   'audio-playback',
+  'audio-lifecycle',
   'deep',
   'vitals',
   'weather',

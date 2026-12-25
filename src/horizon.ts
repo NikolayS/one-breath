@@ -1577,6 +1577,9 @@ export class Horizon {
         r.setRenderTarget(null)
         r.render(this.resolve, this.ortho)
       }
+      // The plate and its tags stay out of view until the last metres.
+      // The cloud of a cenote warms up on its own, right after this.
+      r.compile(scene, eye)
       // The film first shows when the athlete lifts the mask after the
       // dive. Its shader used to compile then, in the judged protocol.
       if (this.glass) {
