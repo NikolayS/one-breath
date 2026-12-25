@@ -51,7 +51,40 @@ for (const low of [false,true]) for (const target of [0, 10, 15, 20, 65]) {
   for (let i=1; i<widths.length; i++) {
     assert(widths[i] - widths[i-1] < (low ? .085 : .046), 'spanwise resolution')
   }
+  // The skin is drawn from one side only, so each face must agree with its
+  // light, and the bulk of the body must enclose a positive volume.
+  const { normal } = school.geometry.attributes, faces = school.geometry.index.array
+  const [a,b,c,n] = Array.from({length: 4}, () => new T.Vector3())
+  let volume = 0, lobe = 0, eyes = 0
+  for (let k=0; k<faces.length; k+=3) {
+    a.fromBufferAttribute(position,faces[k])
+    b.fromBufferAttribute(position,faces[k+1])
+    c.fromBufferAttribute(position,faces[k+2])
+    if (coat.getX(faces[k]) === 0) volume += a.dot(n.crossVectors(b,c)) / 6
+    b.sub(a)
+    c.sub(a)
+    b.cross(c)
+    n.set(0,0,0)
+    for (let j=0; j<3; j++) n.add(a.fromBufferAttribute(normal,faces[k+j]))
+    assert(b.dot(n) >= 0, 'face lit from inside')
+  }
+  assert(volume > .003, 'body turned inside out')
+  for (let i=0; i<position.count; i++) {
+    if (coat.getX(i) === 1) lobe = Math.max(lobe,position.getX(i))
+    if (coat.getX(i) === 2) eyes = Math.max(eyes,position.getZ(i))
+  }
+  // Closed horns: the last ring draws in to a rounded point.
+  const tip = new T.Box3()
+  for (let i=0; i<position.count; i++) {
+    if (coat.getX(i) === 1 && position.getZ(i) > 0 && position.getX(i) > lobe-.002) {
+      tip.expandByPoint(a.fromBufferAttribute(position,i))
+    }
+  }
+  assert(tip.max.y-tip.min.y < .006, 'open cephalic lobe')
+  assert(eyes > .105 && eyes < .125, 'eyes at the corners of the head')
   assert(!school.visible)
+  let left = 0, right = 0, glide = 1, power = 0
+  const course = Array.from({length: 5}, () => 0)
   const cycle = target === 15 ? 24 : 12
   const pos = Array.from({length: 5}, () => new T.Vector3())
   const prev = pos.map(p => p.clone())
@@ -76,10 +109,32 @@ for (const low of [false,true]) for (const target of [0, 10, 15, 20, 65]) {
         assert(movement.length()*60 < 1.34)
         heading.set(1,0,0).transformDirection(m)
         assert(movement.normalize().dot(heading) > .998, 'swims forward')
+        // Lean into the bend. The inner wing drops on the same side that
+        // the path is curving toward, and the effort comes in bouts.
+        const drive = school.geometry.attributes.drive
+        const turn = drive.getZ(i), effort = drive.getY(i)
+        left = Math.min(left,turn)
+        right = Math.max(right,turn)
+        glide = Math.min(glide,effort)
+        power = Math.max(power,effort)
+        assert(Math.abs(turn) <= 1 && effort > .3 && effort < 1.05)
+        const now = Math.atan2(movement.z,movement.x)
+        const curve = (now-course[i])*60
+        if (step > 2 && Math.abs(turn) > .35 && Math.abs(curve) > .05) {
+          assert(curve*turn > 0, 'banks out of the turn')
+          assert(-m.elements[9]*turn > 0, 'inside wing lifted')
+        }
+        course[i] = now
+        if (i) {
+          const ahead = Math.max(0,i-2), lag = drive.getX(ahead)-drive.getX(i)
+          assert(lag > -.4 && lag < 2.4, 'lost the beat of the ray ahead')
+        }
       }
       prev[i].copy(p)
     }
   }
+  assert(left < -.4 && right > .4, 'both turns')
+  assert(glide < .45 && power > .9, 'glides between strokes')
   update(cycle+9,3)
   const inView = passingSchool(scene)
   const camera = new T.PerspectiveCamera(55,1,.1,100)
