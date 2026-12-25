@@ -248,6 +248,15 @@ for (const id of [2, 35, 37]) {
   assert.equal(last, 0, 'The swimmer shows through the whole cloud')
 }
 
+// The driver starts on the shaders of the cloud before anything is drawn.
+{
+  const { layer, sea } = build(2, true)
+  const asked: object[] = []
+  layer.request({ sea, low: true, renderer: {
+    domElement: { width: 960, height: 540 }, extensions: { has: () => true }, compile: (pass: object) => asked.push(pass) } })
+  assert(asked.length === 2 && asked[0] === layer.soft && asked[1] === layer.quad)
+  assert.equal(layer.buffer.width, 960)
+}
 // The unseen first draw must reach every hidden or distant mesh, and leave
 // no trace in the renderer even when a driver gives up halfway.
 for (const fail of [Infinity, 1, 2, 3]) {

@@ -633,6 +633,12 @@ export class Strata {
     const share = Math.abs(suspended(this.layer, lens) - suspended(this.layer, swimmer)) / (this.layer.width - .25)
     return 1 - smooth((share - .5) / .45)
   }
+  // The two passes of the cloud belong to no other scene. The horizon asks
+  // for their shaders along with all the others, before anything is drawn.
+  request(world) {
+    this.prepare(world)
+    for (const pass of [this.soft, this.quad]) world.renderer.compile(pass, this.camera)
+  }
   // Bake the field, size both targets and draw everything the dive will
   // meet, unseen, behind the opening frame. Some drivers finish a pipeline
   // only at its first draw, which used to hold up the descent for a quarter

@@ -1648,6 +1648,15 @@ export class Horizon {
     const viewport = r.getViewport(new T.Vector4())
     const target = r.getRenderTarget()
     try {
+      // Ask for every shader before the first draw stops to wait for one, in
+      // the order of the draws. Drivers compile several at a time. The plate
+      // and its tags stay out of view until the last metres and would
+      // otherwise compile there.
+      if (this.shelf) r.compile(this.shelf.quad, this.ortho)
+      r.compile(scene, eye)
+      for (const pass of [this.resolve, this.scene, this.skySheet])
+        if (pass) r.compile(pass, this.ortho)
+      world.strata?.request(world)
       this.shelf?.render(world, false)
       r.setRenderTarget(null)
       r.setViewport(0, 0, 3, 3)
@@ -1657,9 +1666,6 @@ export class Horizon {
         r.setRenderTarget(null)
         r.render(this.resolve, this.ortho)
       }
-      // The plate and its tags stay out of view until the last metres.
-      // The cloud of a cenote warms up on its own, right after this.
-      r.compile(scene, eye)
       // The film first shows when the athlete lifts the mask after the
       // dive. Its shader used to compile then, in the judged protocol.
       if (this.glass) {

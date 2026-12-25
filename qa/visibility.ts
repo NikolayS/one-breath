@@ -307,10 +307,10 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   } finally {
     T.TextureLoader.prototype.load = loader
   }
-  let bakes = 0, mirrors = 0, active = null, resolves = 0, fineDraws = 0, compiles = 0
+  let bakes = 0, mirrors = 0, active = null, resolves = 0, fineDraws = 0, draws = 0
   const full = new T.Vector4(0, 0, 390, 812)
   const viewport = full.clone()
-  const prepared = []
+  const prepared = [], requested = []
   const passes: string[] = []
   let interrupt = false
   world.renderer = {
@@ -323,12 +323,15 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
     },
     setRenderTarget(target) { active = target },
     setClearColor() {},
-    // Scenery outside the view still needs its shaders during setup.
+    // The first draw waits for its shader. Ask for all of them before that, so
+    // the driver can work on several. Scenery outside the view needs one too.
     compile(object, eye) {
-      assert(object === scene && eye !== camera)
-      compiles++
+      assert.equal(draws, 0, 'A draw stopped the other shaders from starting')
+      assert(eye !== camera)
+      requested.push(object)
     },
     render(object, eye) {
+      draws++
       if (object === scene && eye === camera) {
         assert.equal(active, horizon.cols)
         assert.equal(u.mirrorPass.value, 0)
@@ -382,6 +385,8 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   }
   camera.up.set(0,0,-1)
   camera.zoom=2
+  const cloud = { request(w) { assert.equal(w, world); w.renderer.compile(cloud, null) } }
+  Object.assign(world, { strata: cloud })
   horizon.primeWater(world)
   assert.deepEqual(camera.up.toArray(),[0,0,-1])
   assert.equal(camera.zoom,2)
@@ -390,7 +395,10 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   assert.deepEqual(prepared, native ? [null, horizon.cols] : [horizon.cols])
   assert.equal(resolves, Number(supportsResolve))
   assert.equal(fineDraws, Number(supportsResolve))
-  assert.equal(compiles, 1, 'The deep plate would compile its shader on arrival')
+  assert.equal(requested.filter(part => part === scene).length, 1, 'The deep plate would compile its shader on arrival')
+  const screens = [horizon.shelf?.quad, horizon.resolve, horizon.scene, horizon.skySheet, cloud].filter(Boolean)
+  assert(requested.length === 1 + screens.length && screens.every(pass => requested.includes(pass)),
+    'A screen pass compiles its shader on its own')
   assert.equal(horizon.useResolve(world), !native)
   world.budget.scale = .81
   assert.equal(horizon.useResolve(world), supportsResolve)
@@ -404,6 +412,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   assert.ok(viewport.equals(full))
   assert.equal(active, null)
   interrupt = true
+  draws = 0
   assert.throws(() => horizon.primeWater(world), /test interrupted draw/)
   assert.ok(viewport.equals(full))
   assert.equal(active, null)
