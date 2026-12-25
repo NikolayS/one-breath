@@ -310,7 +310,16 @@ vec3 fogMix(vec3 c,vec3 p){
  float returned=.69;
  if(shroud.w>0.)returned=2.4-1.71*underCloud(cameraPosition.y).g;
  if(dusk>.42) c+=lamp(p)*(returned*paint+vec3(.009,.018,.024));
+ // In open water both lamps add up on the line as they always have.
+ if(shroud.w<=0.)paint=c;
  if(torchSource.w>0.)c+=torchIrradiance(p)*(paint*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
+ // A reflector also spills a weak, wide light. Without a crew it is all the
+ // diver has to see the near line and a hand that reaches for the tag.
+ if(ownEyes*torchSource.w>0.){
+   vec3 d=p-torchSource.xyz;
+   float gap=dot(d,d), ahead=dot(d,torchAxis.xyz)/sqrt(gap+.001);
+   c+=ownEyes*torchSource.w*.5*smoothstep(.0,.62,ahead)/(1.+2.6*gap)*paint;
+ }
  #ifdef PACIFIC_BED
  // At the edge of the surveyed patch the last illuminated grains and
  // ledges must disappear into the same suspended light as open water.

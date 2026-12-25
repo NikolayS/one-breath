@@ -1,7 +1,9 @@
-import { DoubleSide, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, WebGLRenderer } from 'three'
+import { DoubleSide, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, Vector4, WebGLRenderer } from 'three'
 import { cloudLoss, daylightLeft, waterColumn } from '../../src/layers.ts'
-import { cloudLight } from '../../src/ocean.ts'
+import { cloudLight, Sea } from '../../src/ocean.ts'
 import { Strata } from '../../src/strata.ts'
+import { plateFace } from '../../src/tags.ts'
+import { sites } from '../../src/world.ts'
 
 // Place the same light and dark reference card at two ranges. Measuring
 // their difference isolates light from the card even in brightly lit fog.
@@ -47,6 +49,40 @@ export function cloudCheck() {
     quad.material.dispose()
     if (off > 1.6) throw Error('Shader and simulation differ by ' + off.toFixed(1) + ' / 255 in the light under the cloud')
     return '  light curve within ' + off.toFixed(1) + ' / 255 of the simulation'
+  }
+  // The plate marks the turn. Far below the cloud the lamp on the diver's
+  // own head has to find it, and nothing else may light it.
+  function turning(id: number) {
+    const dark = new Scene(), sea = new Sea(dark, sites[id]), at = -waterColumn(id).cloud - 11
+    dark.clear()
+    const tray = new Group()
+    dark.add(tray)
+    const disc = plateFace(tray, sea)
+    tray.position.y = at
+    camera.position.set(0, at + 1.25, 0)
+    camera.rotation.x = -Math.PI / 2
+    sea.update(3, -at, camera)
+    sea.u.ownEyes.value = 1
+    const look = (power: number, down: number) => {
+      sea.u.torchSource.value.set(0, at + 1.25, 0, power)
+      sea.u.torchAxis.value.set(Math.sqrt(1 - down * down), -down, 0, down > 0 ? 1.24 / down : 6)
+      renderer.setRenderTarget(null)
+      renderer.render(dark, camera)
+      gl.readPixels(w / 2 - 24, h / 2 - 24, 48, 48, gl.RGBA, gl.UNSIGNED_BYTE, block)
+      let total = 0
+      for (let i = 1; i < block.length; i += 4) total += block[i]
+      return total / 48 / 48
+    }
+    const lit = look(1, 1), unlit = look(0, 1), away = look(1, -.1)
+    camera.rotation.x = 0
+    camera.position.set(0, 0, 0)
+    disc.geometry.dispose()
+    ;(disc.material as ShaderMaterial).dispose()
+    const report = '  plate by torch / unlit / torch away ' + [lit, unlit, away].map(v => v.toFixed(1)).join(' / ')
+    // The thin clouds of the other two still pass a trace of daylight.
+    if (!(lit > unlit + 70 && lit < 190 && Math.abs(away - unlit) < 1 && unlit < (id === 2 ? 3 : 20)))
+      throw Error('Site ' + id + report)
+    return report
   }
   try {
     for (const id of [2, 35, 37]) {
@@ -145,6 +181,7 @@ export function cloudCheck() {
         if (id === 2 && !(leak < 1 && ceiling[0] < 28 && ceiling[0] > 2 && ceiling[3] < 6 && peak < 185 && peak < onto * 1.35))
           throw Error(report)
         reports.push(curve(profile))
+        reports.push(turning(id))
       } finally {
         layer.dispose()
       }
