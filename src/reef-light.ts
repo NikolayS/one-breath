@@ -18,6 +18,9 @@ export function archView(site: number, depth: number, target: number, turnAge: n
 // surface. An earlier cutoff on one side leaves a visible mesh edge.
 export const archRimDepth = 3.5
 export const dahabFade = `smoothstep(1.+.95*noise(P.xz*.85),${archRimDepth},-P.y)`
+// A swimmer who has left the buoy sees the stone that is right below, as on
+// the walls. `close` is 0 in every view from the line.
+export const dahabCover = `mix(${dahabFade},smoothstep(.0,.25,-P.y),close)`
 
 // Only the lip blends into the refracted sky. A per-pixel branch still
 // incurred the cost of the water shader across much of the shallow wall.

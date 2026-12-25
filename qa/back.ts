@@ -40,18 +40,18 @@ function browser(...hashes: string[]) {
 function game(...hashes: string[]) {
   const b = browser(...hashes)
   const linksHistory = new GameHistory(b)
-  const calls: string[] = []
+  const calls: string[] = [], play = { inplay: false, dive: null, paused: false, notify: text => calls.push('say ' + text) }
   const sheet = { open: false, locked: false, querySelector: () => sheet.locked ? null : {} }
   const source = src.match(/^window\.addEventListener\('hashchange', (\(\) => \{[\s\S]*?^\})\)/m)
   assert(source, 'The address handler')
-  const handler = new Function('linksHistory', 'sheet', 'action', 'followLink', 'panelAddress',
-    'return ' + js.transformSync('export default ' + source[1]).replace(/^export default /, '').replace(/;\s*$/, ''),
-  )(linksHistory, sheet, a => { calls.push(a); sheet.open = false }, () => {
+  const handler = new Function('play', 'linksHistory', 'sheet', 'action', 'followLink', 'panelAddress',
+    'with (play) return ' + js.transformSync('export default ' + source[1]).replace(/^export default /, '').replace(/;\s*$/, ''),
+  )(play, linksHistory, sheet, a => { calls.push(a); sheet.open = false }, () => {
     linksHistory.current = b.location.hash
     sheet.open = false
     calls.push('open ' + b.location.hash)
   }, (routes as any).panelAddress)
-  return { b, linksHistory, sheet, calls, settle: () => b.settle(handler), back() { b.history.back(); b.settle(handler) } }
+  return { b, linksHistory, sheet, calls, play, settle: () => b.settle(handler), back() { b.history.back(); b.settle(handler) } }
 }
 
 // Start a dive, open Depth & gear, then Back twice: the panel, then the buoy.
@@ -83,6 +83,24 @@ for (const home of ['', '#site-2', '#logbook']) {
     assert.deepEqual(g.calls.splice(0), ['close'])
     assert.equal(g.b.location.hash, '#surface-4?code=STA&target=60')
   }
+}
+// Closing the pause sheet starts the clock again, with no stroke held. Back
+// leaves it open in a dive, and says what to do. At the buoy it may close.
+{
+  const g = game('#site-2')
+  g.linksHistory.write('#surface-2')
+  for (const phase of ['down', 'up', 'protocol']) {
+    Object.assign(g.play, { inplay: true, paused: true, dive: { phase } })
+    g.sheet.open = true
+    g.back()
+    assert(g.sheet.open && !g.calls.includes('close'), 'Back on a paused dive starts it again: ' + phase)
+    assert.match(g.calls.splice(0).join(), /^say Finish or exit this dive/)
+    assert.equal(g.b.location.hash, '#surface-2')
+  }
+  g.play.dive.phase = 'ready'
+  g.sheet.open = true
+  g.back()
+  assert.deepEqual(g.calls.splice(0), ['close'])
 }
 // Pages that are panels with their own address close by leaving it, and a
 // sheet that has to be answered is left to followLink as before.

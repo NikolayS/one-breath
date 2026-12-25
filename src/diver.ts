@@ -11,7 +11,7 @@ import { accessories, batch, finBoot, fitLanyard, fitSnorkel } from './hardware.
 import * as T from 'three'
 import { Monofin } from './monofin.ts'
 import { compactFloat } from './float-fit.ts'
-import { group, mesh, line } from './ocean.ts'
+import { group, mesh, line, V } from './ocean.ts'
 import { turnAge, mix, smooth, pinchAmount } from './engine.ts'
 import { strokeEffort } from './fin-stroke.ts'
 import { midwaterTurn, plateTurn } from './plate-turn.ts'
@@ -224,6 +224,7 @@ export class Athlete {
   declare neck: T.Group
   declare linePoint: string
   declare beltAt: T.Vector3
+  declare gone?: boolean
 
   constructor(scene, sea, kit: Kit = {}, safety = false) {
     this.root = group(scene)
@@ -266,6 +267,34 @@ export class Athlete {
       frame.visible = true
       this.facegear.visible = false
     }
+  }
+  // A free lens can turn further than any neck and would see the shoulders end
+  // where the head is left out. Dissolve the whole body before that point comes
+  // into the picture. Returns whether the body is gone.
+  unseen(cam?: T.PerspectiveCamera) {
+    const { suit, root } = this
+    let veil = 0
+    if (cam) {
+      root.updateMatrixWorld()
+      cam.updateMatrixWorld()
+      const { elements: e } = cam.projectionMatrix
+      const wide = Math.atan(1 / e[0]), tall = Math.atan(1 / e[5])
+      let clear = PI
+      for (let i = 0; i < 16; i++) {
+        const bone = i < 8 ? suit.bones.Spine2 : suit.bones.Head, a = i * PI / 4
+        const rim = cam.worldToLocal(root.localToWorld(bone.point(V(.075 * cos(a), .592, .02 + .075 * sin(a)))))
+        clear = Math.min(clear, Math.max(Math.atan2(Math.abs(rim.x), -rim.z) - wide, Math.atan2(Math.abs(rim.y), -rim.z) - tall))
+      }
+      veil = 1 - smooth((clear - .14) / .045)
+    }
+    suit.uniforms.veil.value = veil
+    const gone = veil > .5
+    if (gone !== !!this.gone) {
+      // Fins, belt and watch have no dissolve of their own.
+      this.gone = gone
+      root.traverse(part => { if (part !== suit.mesh) part.layers.set(gone ? 2 : 0) })
+    }
+    return gone
   }
 }
 // Derive the pose directly from simulation time, including the independently

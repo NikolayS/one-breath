@@ -1172,6 +1172,19 @@ let frame = 0,
   focusBindings
 const input = new SwimInput()
 const evenClock = new EvenClock()
+const retryButton = '<button class="primary" id="retryView">Retry</button>'
+function onRetry(reopen: () => void) {
+  $('#retryView').onclick = () => {
+    close()
+    reopen()
+  }
+}
+// A replay, the Arch or a free swim that could not open.
+function noView(err: Error, reopen: () => void) {
+  show('compat', '3D view unavailable',
+    '<p>Couldn’t open the 3D view. Check your connection and try again. It needs WebGL 2.</p><p class="sub">' + esc(err.message) + '</p>' + retryButton)
+  onRetry(reopen)
+}
 // A phone can drop the WebGL context in the background or when memory is
 // low. The event doesn't bubble, so capture it for every view in the game.
 game.addEventListener('webglcontextlost', () => {
@@ -1180,11 +1193,8 @@ game.addEventListener('webglcontextlost', () => {
   if (reviewing) {
     const reopen = retryView
     if (stopBroadcast?.(false)) {
-      lost(reopen ? '<button class="primary" id="retryView">Retry</button>' : '')
-      if (reopen) $('#retryView').onclick = () => {
-        close()
-        reopen()
-      }
+      lost(reopen ? retryButton : '')
+      if (reopen) onRetry(reopen)
     }
     return
   }
@@ -1193,7 +1203,13 @@ game.addEventListener('webglcontextlost', () => {
     if (!scoreSaved) recordDive()
     return
   }
-  // Losing the picture isn't the player's effort. Don't charge recovery.
+  // Losing the picture isn't the player's effort. Don't charge recovery,
+  // and take back what a hidden page has saved for this dive.
+  if (charge?.dive === dive) {
+    saved.read(state, true)
+    state.recovery = owedBefore()
+    save()
+  }
   dive.intervalSaved = scoreSaved = true
   const floating = !!dive.drift
   leave()
@@ -1588,23 +1604,32 @@ function bindDiveView() {
     ruler.append(mark)
   }
 }
+// What a hidden page saved for a dive that may still go on.
+let charge: { dive: Dive, before, after } = null
+const owedBefore = () => charge?.dive === dive && JSON.stringify(charge.after) === JSON.stringify(state.recovery)
+  ? charge.before : state.recovery
 // The interval begins on surfacing, before judging or the results animation.
 // Page exit mid-dive also saves the work so a reload cannot erase it.
 function saveRecovery(leavingPage = false) {
   if (!inplay || !dive || dive.intervalSaved || !(dive.t > 0)) return
+  const before = owedBefore()
   state.recovery = moreTired(state.recovery, afterDive(dive))
   // A page restored from browser history may resume its paused dive, and
   // another tab may have saved one of its own since this page last wrote.
   if (leavingPage) {
+    charge = { dive, before, after: state.recovery }
     try { if (keepRecovery(localStorage, key, state.recovery)) return } catch {}
   } else dive.intervalSaved = true
   save()
 }
 watchRest({
   key,
-  keep() {
+  keep(gone) {
     if (inplay && dive?.finished && !scoreSaved) return recordDive()
-    if (inplay && !scoreSaved && underWay(dive)) unfinished.keep(abandonedLog(dive, state))
+    if (inplay && !scoreSaved && underWay(dive)) {
+      if (gone) logAbandoned()
+      else unfinished.keep(abandonedLog(dive, state))
+    }
     saveRecovery(true)
   },
   read() {
@@ -2423,15 +2448,17 @@ function pause(value = true, background = false) {
     frame = requestAnimationFrame(loop)
   }
 }
+function logAbandoned() {
+  unfinished.drop()
+  scoreSaved = true
+  state.logs.unshift(abandonedLog(dive, state))
+  save()
+}
 function leave(switchingSite = false) {
   unfinished.drop()
   if (inplay && !scoreSaved && underWay(dive)) {
     if (dive.finished) recordDive()
-    else {
-      scoreSaved = true
-      state.logs.unshift(abandonedLog(dive, state))
-      save()
-    }
+    else logAbandoned()
   }
   saveRecovery()
   inplay = false
@@ -3830,8 +3857,9 @@ async function review(log, previewSite: boolean | string = false, siteId = state
     stopBroadcast = stop
   } catch (err) {
     console.error(err)
+    const reopen = retryView
     back()
-    notify('Unable to open the 3D replay.')
+    noView(err, reopen)
   }
 }
 
@@ -4028,7 +4056,7 @@ async function archTrip() {
   } catch (error) {
     console.error(error)
     back()
-    notify('Couldn’t open the Arch. Check the connection and reload.')
+    noView(error, archTrip)
   }
 }
 async function expedition(zone, subject) {
@@ -4072,7 +4100,7 @@ async function expedition(zone, subject) {
   } catch (e) {
     console.error(e)
     back()
-    notify('Couldn’t open free swim. Check the connection and reload.')
+    noView(e, () => expedition(zone, subject))
   }
 }
 
@@ -4369,6 +4397,8 @@ window.addEventListener('hashchange', () => {
   if (sheet.open && linksHistory.steppedBack && !panelAddress(linksHistory.current) &&
     sheet.querySelector('[data-do="close"]')) {
     linksHistory.stay()
+    // Closing the pause sheet would start the clock with no stroke held.
+    if (inplay && paused && dive.phase !== 'ready') return notify('Finish or exit this dive before switching pages.')
     return action('close')
   }
   // Dismissing a sheet already restored its underlying view and scroll.

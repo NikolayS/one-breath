@@ -76,11 +76,11 @@ const steady = (x: number) => {
 const beside = (angle: number, heading: number) => angle + 2 * PI * Math.round((heading - angle) / (2 * PI))
 
 const at = V()
-// Bearing of the fingertip that is furthest out, as the hand is right now.
-const outermost = (rig: Athlete, eye: T.Vector3) => min(...rig.arms[1].fingers.map(finger => {
+// Bearings of the fingertips, as the hand is right now.
+const tips = (rig: Athlete, eye: T.Vector3) => rig.arms[1].fingers.map(finger => {
   rig.root.localToWorld(at.copy(finger[2].to))
   return atan2(at.x - eye.x, at.z - eye.z)
-}))
+})
 
 /** World yaw of the athlete's gaze from the last metres to the end of the
  * protocol. It settles on the person in front, follows the mask up and out,
@@ -113,7 +113,7 @@ export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: 
   // A buddy gives the sign back with the hand on the far side of their face.
   // Once the athlete's own has been seen, move over if the picture ends
   // before it.
-  const back = buddy?.arms && age > .7 ? min(answer, beside(outermost(buddy, eye), face) + .97 * half) : answer
+  const back = buddy?.arms && age > .7 ? min(answer, beside(min(...tips(buddy, eye)), face) + .97 * half) : answer
   const sign = mix(answer, back, smooth((age - .74) / .4))
   // Stay with the hand for as long as it is up, then be with them a little
   // before it is down.

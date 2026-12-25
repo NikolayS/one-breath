@@ -113,10 +113,10 @@ for (const name of ['Giant sea bass', 'California sheephead', 'Garibaldi', 'Cali
 const casino = world(39, 'CWT', 10), cove = world(30, 'CNF', 15), coveFins = world(30, 'CWT', 15)
 const beach = world(70, 'CNF', 10)
 const framings = [
-  [casino, 3, 8.6, 77, 0, 0, 1], [casino, 3, 9.2, 77, 0, 0, 1], [casino, 0, 12.78, 77, 4.712, -.55, .8],
+  [casino, 3, 8.6, 77, 0, 0, 1], [casino, 3, 9.2, 77, 0, 0, 1], [casino, 0, 13.5, 77, 4.712, -.4, .8],
   [casino, 0, 7.14, 77, 3.534, -.2, 1], [casino, 0, 7.14, 16, .393, -.55, 1.65], [cove, 0, 4.28, 40.5, 3.302, 0, 1],
-  [cove, 0, 30.29, 11, 4.127, .4, .57], [coveFins, 0, 6, 35, 2.197, 0, .57], [coveFins, 0, 27.54, 42, 2.365, .4, .8],
-  [coveFins, 0, 2.5, 42, 1.468, -.2, 1], [coveFins, 0, 3.52, 9, 1.35, 0, .8], [casino, 0, 18.6, 40.2, 2.2, -.55, 1.65],
+  [cove, 0, 32.29, 9, 4.127, .4, .57], [coveFins, 0, 6, 35, 2.197, 0, .57], [coveFins, 0, 29.29, 40, 2.365, .4, .8],
+  [coveFins, 0, 2.5, 42, 1.468, -.2, 1], [coveFins, 0, 3.52, 9, 1.35, 0, .8], [casino, 0, 19.2, 40.2, 2.2, -.55, 1.65],
 ] as const
 let tightest = Infinity
 framings.forEach(([set, view, at, wait, yaw, pitch, distance], i) => {

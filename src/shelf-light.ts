@@ -3,7 +3,8 @@ import * as T from 'three'
 // Evening in the green water of the Shores. The sea takes the red out of the
 // light first, so what the whole sky still sends down stays green. A low sun
 // adds gold near the surface, which turns green as well on the way down.
-// From 12 m down it stays as dark as it was, and from 20 m in the same colour.
+// Further down than 4 m this gives way, and from 8 m the water is as dim and as
+// blue green as it was.
 // Takes the water by day, the dark evening of the depths, the depth of the
 // lens and how far the view turns to the sun.
 export const shelfEvening = `
@@ -15,7 +16,7 @@ vec3 shelfEvening(vec3 water,vec3 dark,float height,float sun){
   vec3 gold=vec3(1.,.68,.38)*exp(-height*vec3(.19,.04,.10));
   vec3 lit=water*vec3(.68,.66,.65)+vec3(.054,.052,.050)+gold*(.04+.55*water.g)*sun;
   vec3 late=mix(water*dot(dark,bright)/dot(water,bright),lit,lateSun(height));
-  return mix(late,dark,max(smoothstep(12.,20.,height),smoothstep(.53,.57,dusk)));
+  return mix(late,dark,max(smoothstep(4.,8.,height),smoothstep(.53,.57,dusk)));
 }`
 
 // In the turbid water at the Shores, the broad light in the water
@@ -90,7 +91,8 @@ void main(){
   vec3 evening=base*mix(vec3(.25,.43,.57),vec3(.62,.55,.57),low)+vec3(.105,.034,.022)*low*vertical;
   float toSun=.5+.5*dot(ray,key);
   float glow=toSun*toSun*toSun*toSun+.35*smoothstep(-.4,.3,ray.y);
-  evening=shelfEvening(base,evening,height,glow*sky);
+  // The beams that turned towards the sun gather overhead. Take that back.
+  evening=shelfEvening(base,evening*(1.-.08*(1.-smoothstep(.53,.57,dusk))*smoothstep(4.,8.,height)*sky),height,glow*sky);
   vec3 twilight=mix(base,evening,smoothstep(.0,.55,dusk));
   vec3 water=mix(twilight,base*vec3(.04,.23,.38)+vec3(.001,.011,.041),smoothstep(.55,1.,dusk));
   // Without a pattern in it the even haze would show the steps of 8 bits.

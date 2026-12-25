@@ -17,8 +17,9 @@ const covered = (x: number, y: number, tall: boolean) => tall ? y < -.47 : y < -
 // gives on a phone.
 export const shallow = (sights: Sight[]) => sights.filter(s => s.length/(-2*s.home.y*tan(43*PI/180)) > LEGIBLE)
 
-// Only the first sentence while there is a way on to show beside it. When a
-// swimmer rests, the lens goes to look at a lionfish or a moray by itself.
+// Only the first sentence while there is a way on to show beside it, or once
+// the lens is there. When a swimmer rests, it goes to look at a lionfish or a
+// moray by itself.
 const notes: Record<string, string[]> = {
   goldie: ['Startled, they hide in the coral.'],
   bluecheek: ['A pair that shares one coral.','Found only in and near the Red Sea.'],
@@ -58,8 +59,9 @@ export function reefGuide(away: Swimmer, all: Sight[], lens?: PerspectiveCamera 
   if (lens && shown > 2) {
     const rank = (s: Sight) => tour.includes(s.key) ? tour.indexOf(s.key) : tour.length
     // The camera follows a few metres behind. Nobody turns round for what it
-    // has just caught at the swimmer's back.
-    const next = sights.filter(s => !seen.has(s.key) && (shown > 5 || sought(s.key) && !sought(key)) && abs(bearing(s.pos)) < 2 && inView(s,lens))
+    // has just caught at the swimmer's back, unless it went there to look.
+    const next = sights.filter(s => !seen.has(s.key) && (shown > 5 || sought(s.key) && !sought(key)) &&
+      (abs(bearing(s.pos)) < 2 || away.subject?.sight === s) && inView(s,lens))
       .sort((a,b) => rank(a)-rank(b))[0]
     // A glimpse is not enough to tell what it was.
     if (next !== away.glimpse?.sight) away.glimpse = next && { sight: next, since: away.age }
@@ -73,7 +75,7 @@ export function reefGuide(away: Swimmer, all: Sight[], lens?: PerspectiveCamera 
   const last = away.spotted, next = nearest(tour.find(k => kinds.has(k) && !seen.has(k)))
   // Time to look at a lionfish or a moray. The line about a smaller fish, or
   // one that has been passed, only stays until it has been read.
-  const small = !sought(key), stay = small && next || last && abs(bearing(last.pos)) > 2 ? 4 : 7
+  const { subject } = away, small = !sought(key), stay = small && next || last && last !== subject?.sight && abs(bearing(last.pos)) > 2 ? 4 : 7
   // What has gone does not come back.
   if (shown >= stay) away.spotted = undefined
   const found = away.spotted
@@ -86,8 +88,8 @@ export function reefGuide(away: Swimmer, all: Sight[], lens?: PerspectiveCamera 
   const side = metres < .5 ? 'below you' : abs(turn) < .5 ? 'ahead' : abs(turn) > 2.5 ? 'behind you' : turn > 0 ? 'to your left' : 'to your right'
   // Nobody needs to be told where the animal under their nose is, or one
   // that they have passed.
-  const plain = !onward && (small || metres < 1.5 || side === 'behind you' || away.subject?.sight === goal), far = metres < .9 ? '' : Math.round(metres)+' m '
-  return { found: found && { name: found.name, note: onward ? notes[key!][0] : notes[key!].join(' ') }, next: onward ? next?.name : undefined, metres, seen: [...kinds].filter(k => seen.has(k)).length, total: kinds.size,
+  const plain = !onward && (small || metres < 1.5 || side === 'behind you' || subject?.sight === goal), far = metres < .9 ? '' : Math.round(metres)+' m '
+  return { found: found && { name: found.name, note: onward || subject?.sight.key === key ? notes[key!][0] : notes[key!].join(' ') }, next: onward ? next?.name : undefined, metres, seen: [...kinds].filter(k => seen.has(k)).length, total: kinds.size,
     // The way to what is looked for or looked at, if words are of any use.
     way: plain ? '' : far+side }
 }

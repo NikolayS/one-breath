@@ -8,16 +8,21 @@ import { asset } from './media.ts'
 // Decode in the background, then upload while the diver is at the surface.
 type Frame = ImageBitmap | ImageData
 type Sampling = Partial<Pick<T.Texture, 'wrapS' | 'wrapT' | 'minFilter' | 'generateMipmaps' | 'anisotropy'>>
-type Arrival = { key: string, texture: T.Texture, frame: Frame, ready?: () => void }
+type Picture = { key: string, url: string, ready?: () => void }
+// A photograph on its way to every handle that still wants it.
+type Arrival = Picture & { wanted: () => T.Texture[], frame: Frame }
 const arrivals: Arrival[] = []
 const released = new WeakSet<T.Texture>()
 // The newest handle on every photograph the GPU holds.
 const shown = new Map<string, T.Texture>()
+// Every handle whose pixels are only there.
+const freed = new Map<T.Texture, Picture>()
 const stripRows = 64
 let renderer: T.WebGLRenderer, spent: ImageData
 
 export function uploadWith(shared: T.WebGLRenderer) {
   renderer = shared
+  shared.domElement?.addEventListener('webglcontextrestored', () => { if (renderer === shared) reload() })
 }
 
 // Like TextureLoader.load, but `ready` runs once the picture is on the GPU.
@@ -32,28 +37,56 @@ export function sceneImage(path: string, sampling: Sampling = {}, ready?: () => 
   const twin = shown.get(key)
   if (twin && uploaded(twin)) {
     if (ready) queueMicrotask(ready)
-    return keep(key, shareImage(twin))
+    const copy = shareImage(twin)
+    free(copy, { key, url, ready })
+    return keep(key, copy)
   }
   const texture = Object.assign(new T.Texture(), sampling)
   // Both kinds of frame already start with the bottom row.
   texture.flipY = false
   texture.addEventListener('dispose', () => released.add(texture))
-  const wanted = () => !released.has(texture)
-  decode(url, wanted).then(frame => {
+  request({ key, url, ready }, () => released.has(texture) ? [] : [texture])
+  return texture
+}
+
+function request(picture: Picture, wanted: () => T.Texture[]) {
+  const { url, ready } = picture
+  decoder()(url, () => wanted().length > 0).then(frame => {
     if (!frame) return
-    arrivals.push({ key, texture, frame, ready })
+    arrivals.push({ ...picture, wanted, frame })
     if (arrivals.length === 1) requestAnimationFrame(deliver)
   }, () => {
     // Show the picture even where the page may not fetch or copy it.
     new T.ImageLoader().load(url, image => {
-      if (!wanted()) return
-      texture.flipY = true
-      texture.image = image
-      texture.needsUpdate = true
-      ready?.()
+      const textures = wanted()
+      for (const texture of textures) {
+        texture.flipY = true
+        texture.image = image
+        texture.needsUpdate = true
+      }
+      if (textures.length) ready?.()
+      // These keep their pixels.
+      for (const texture of textures) freed.delete(texture)
     })
   })
-  return texture
+}
+
+// The browser took the graphics context and gave it back empty. Three.js
+// sends every picture again, but of these it has only the stand-in. The
+// first upload fixes the size, so hold it back until the picture is here.
+function reload() {
+  shown.clear()
+  for (const texture of freed.keys()) texture.version = 0
+  for (const source of new Set([...freed.keys()].map(texture => texture.source))) {
+    const wanted = () => [...freed.keys()].filter(texture => texture.source === source)
+    const textures = wanted(), { key, url } = freed.get(textures[0])
+    request({ key, url, ready: () => { for (const texture of textures) freed.get(texture)?.ready?.() } }, wanted)
+  }
+}
+
+function free(texture: T.Texture, picture: Picture) {
+  if (!freed.has(texture)) texture.addEventListener('dispose', () => freed.delete(texture))
+  freed.set(texture, picture)
 }
 
 // Another handle on the same pixels. A plain clone marks the shared source
@@ -64,29 +97,39 @@ export function shareImage(texture: T.Texture) {
   const copy = texture.clone()
   source.version = version
   renderer?.initTexture(copy)
+  if (freed.has(texture)) free(copy, { ...freed.get(texture), ready: undefined })
   return copy
 }
 
 // One photograph a frame. A fast connection can finish them all together.
 function deliver() {
-  const { key, texture, frame, ready } = arrivals[0]
+  const { wanted, frame, ...picture } = arrivals[0], { key, ready } = picture
   try {
-    if (released.has(texture)) return close(frame)
+    const textures = wanted(), [texture, ...others] = textures
+    if (!texture) return close(frame)
     const twin = shown.get(key)
     if (twin && uploaded(twin)) {
       // Two rock faces at one site asked for the same stone.
-      texture.source = twin.source
-      texture.version++
-      renderer.initTexture(texture)
+      for (const texture of textures) {
+        texture.source = twin.source
+        texture.version++
+        renderer.initTexture(texture)
+        if (!freed.has(texture)) free(texture, picture)
+      }
       close(frame)
     } else {
       texture.image = frame
       texture.needsUpdate = true
       renderer?.initTexture(texture)
       if (uploaded(texture)) {
+        for (const other of others) {
+          other.version++
+          renderer.initTexture(other)
+        }
         // A phone needs those 6 MB more than an idle second copy does.
         texture.source.data = spent ??= new ImageData(1, 1)
         close(frame)
+        if (!freed.has(texture)) free(texture, picture)
         keep(key, texture)
       }
     }

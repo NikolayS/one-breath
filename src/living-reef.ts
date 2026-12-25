@@ -453,10 +453,10 @@ export function livingReef(w, formation?: any) {
     const deepest = low ? -17 : -26, front = nearest(rocks as T.Mesh[]), near = faces(rocks as T.Mesh[],deepest,p => abs(off(p)) < .95 && hypot(p.x,p.z) < 17,front), round = faces(rocks as T.Mesh[],deepest,p => abs(off(p)) >= .95 && hypot(p.x,p.z) < 26,front)
     sectors = low ? 2 : 7
     const inner = (p: T.Vector3) => abs(off(p)) < .52 && p.y > -10.5
-    const ask: Ask = { count: low ? 290 : 2900, sectors, sector: p => inner(p) || low && abs(off(p)) < 1.05 ? 0 : abs(off(p)) < 1.05 ? off(p) > 0 ? 1 : 2 : low ? 1 : 3+min(3,floor(((off(p)+TAU)%TAU-1.05)/(TAU-2.1)*4)), plain: p => inner(p) ? 0 : !low && abs(off(p)) < 1.05 ? 1 : 2, grow: 1.42, thicket: p => abs(off(p)) < 1.05 ? low ? 1.2 : 1 : low ? 2.6 : 1.55,
+    const ask: Ask = { count: low ? 290 : 2900, sectors, sector: p => inner(p) || low && abs(off(p)) < 1.05 ? 0 : abs(off(p)) < 1.05 ? off(p) > 0 ? 1 : 2 : low ? 1 : 3+min(3,floor(((off(p)+TAU)%TAU-1.05)/(TAU-2.1)*4)), plain: p => inner(p) ? 0 : !low && abs(off(p)) < 1.05 ? 1 : 2, grow: 1.42, thicket: p => abs(off(p)) < 1.05 ? low ? 1.35 : 1 : low ? 2.6 : 1.55,
       spot: (rng,at,normal) => (rng() < .5 ? near : round)(rng,at,normal) }
     list = plant(w,[],ask,taken,quiet,p => p.y < -3.6 && !(low && inner(p)))
-    if (low) list.push(...plant(w,[],{ ...ask, count: 250, grow: 1.05, spot: near },taken,quiet,p => p.y < -3.6 && inner(p)))
+    if (low) list.push(...plant(w,[],{ ...ask, count: 250, grow: 1.12, spot: near },taken,quiet,p => p.y < -3.6 && inner(p)))
   } else {
     const rock = indexed(rockAround(rocks,V(-2,-11,7),19,new Map(),true))
     sectors = 3

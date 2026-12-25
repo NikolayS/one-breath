@@ -1405,6 +1405,13 @@ function arms(body, arm, p, correction = null, pass = 0) {
     const above = flex(station.y, .5, .98), below = 1 - flex(station.y, .22, .56)
     pole.lerp(V(s * (.84 - .16 * above), -.13 - .62 * above + .34 * below, -.34 - .12 * below), hold)
   }
+  if (s > 0 && p.reverse?.meets) {
+    // The rolling body carries the rope past the far shoulder and back. Wait for
+    // it low on the near side, or the sleeve sweeps right in front of the mask.
+    const { age } = p.reverse, short = .2 - target.x
+    target.x += (short + Math.hypot(short, .04)) / 2 * (1 - smooth((age - 1.33) / .17))
+    target.y -= .2 * smooth((age - 1.1) / .2) * (1 - smooth((age - 1.3) / .19))
+  }
   // Release early, then decelerate before the torso turns away. A late
   // release drags the wrist sharply across the chest on the return.
   const slip = 1 - (1 - smooth(p.drift / 0.61)) ** 3

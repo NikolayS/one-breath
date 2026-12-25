@@ -8,6 +8,8 @@ import { sealCode } from './mask-fit.ts'
 
 const joints = Object.entries(data.bind)
 const sizes = joints.length
+// Nothing of the swimmer comes closer than this to their own eyes, in metres.
+export const lensRoom = .055
 const vertex = `
 attribute vec4 joints,weights,detail;
 attribute vec3 correction,normalFix;
@@ -18,7 +20,7 @@ uniform vec4 torsoQ;
 uniform mat4 tubeFrame;
 uniform vec3 tubeShape;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue,masked;
+uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue,masked,firstPerson;
 uniform vec4 frame;
 attribute vec2 portraitUV;
 attribute vec3 smile;
@@ -108,7 +110,13 @@ void main(){
   }
   N=mat3(modelMatrix)*(rotateBy(shape,r)+lift*rotateBy(normalFix,torsoQ));
   shadeFace(P);
-  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+  vec4 seen=viewMatrix*vec4(P,1.);
+  // A hand at the nose is closer than the front of the lens, which would slice
+  // it open. Step back along the line of sight. The picture stays the same.
+  float near=length(seen.xyz);
+  if(firstPerson>.5 && near<${(2 * lensRoom).toFixed(3)})
+    seen.xyz*=${lensRoom.toFixed(3)}/max(near,1e-4)+near*${(.25 / lensRoom).toFixed(4)};
+  gl_Position=projectionMatrix*seen;
 }`
 const fragment =
   common +
@@ -123,7 +131,7 @@ uniform vec3 neoprene,piping,hoodColor;
 varying vec2 faceUV;
 uniform sampler2D portrait;
 uniform float hasPortrait;
-uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
+uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded,veil;
 uniform vec4 expression;
 uniform vec2 focus;
 float ripple; // moving light on this fragment, for skin and cloth alike
@@ -495,6 +503,7 @@ vec3 wetsuit(){
 }
 void main(){
   if(firstPerson>.5 && local.y>.592)discard;
+  if(veil>0. && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<veil)discard;
   ripple=caustic(P);
   vec4 colour;
   if(feature.x>.5)colour=complexion();
@@ -872,6 +881,7 @@ export class Suit {
       rounded: { value: 0 },
       masked: { value: 1 },
       firstPerson: { value: 0 },
+      veil: { value: 0 },
       neoprene: { value: vec(safety ? 0x192130 : paint[kit.suitModel] || paint[0]) },
       piping: { value: vec(kit.suit || (safety ? 0xffdd38 : 0x6be6eb)) },
       livery: { value: kit.livery || safety ? 1 : 0 },

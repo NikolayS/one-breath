@@ -17,13 +17,20 @@ const frame = () => { for (const tick of frames.splice(0)) tick() }
 // handle asks for different sampling.
 const uploads: Texture[] = []
 const gpu = () => {
-  const handles = new WeakMap<Texture, { __version?: number }>(), sources = new Map<string, number>()
+  const handles = new WeakMap<Texture, { __version?: number }>(), sources = new Map<string, number>(), rows = new Map<string, number>()
+  const name = ({ source, wrapS, wrapT, minFilter, anisotropy, flipY, generateMipmaps }: Texture) =>
+    [source.uuid, wrapS, wrapT, minFilter, anisotropy, flipY, generateMipmaps].join()
   return {
+    // How many rows of the picture the GPU has for this handle.
+    holds: (texture: Texture) => handles.has(texture) ? rows.get(name(texture)) : 0,
     initTexture(texture: Texture) {
       if (texture.version === 0 || handles.get(texture)?.__version === texture.version) return
-      const { source, wrapS, wrapT, minFilter, anisotropy, flipY, generateMipmaps } = texture
-      const key = [source.uuid, wrapS, wrapT, minFilter, anisotropy, flipY, generateMipmaps].join()
-      if (sources.get(key) !== source.version) uploads.push(texture)
+      const { source } = texture, key = name(texture)
+      if (sources.get(key) !== source.version) {
+        uploads.push(texture)
+        // The first upload fixes the size. A larger picture does not go in later.
+        if (!rows.has(key)) rows.set(key, (source.data as { height: number }).height)
+      }
       sources.set(key, source.version)
       handles.set(texture, { __version: texture.version })
     },
@@ -203,6 +210,49 @@ late.dispose()
 frame()
 assert.equal(uploads.length, 0)
 assert.equal(open, 0, 'A closed scene leaves no bitmap behind')
+
+// The browser can take the graphics context and give it back. Three.js then
+// sends every picture again, but the page has freed these. The diver's face
+// in Tune kit turned black.
+{
+  let card = gpu(), shows = 0
+  const canvas = new EventTarget()
+  const shared = { domElement: canvas, initTexture: t => card.initTexture(t), properties: { get: t => card.properties.get(t) } }
+  uploadWith(shared as any)
+  const face = sceneImage('assets/complexion.webp', {}, () => shows++), sand = sceneImage('assets/sand.webp', stone)
+  const closed = sceneImage('assets/closed.webp')
+  const show = async () => { await settle(); for (let i = 0; i < 8; i++) frame() }
+  await show()
+  const copy = shareImage(face), twin = sceneImage('assets/sand.webp', stone)
+  await show()
+  closed.dispose()
+  for (let time = 0; time < 2; time++) {
+    const living = [face, copy, sand, twin]
+    for (const texture of living) assert.equal(card.holds(texture), height)
+    card = gpu()
+    requests.length = 0
+    canvas.dispatchEvent(new Event('webglcontextrestored'))
+    // The view goes on drawing, and another one opens in the meantime.
+    for (const texture of living) shared.initTexture(texture)
+    const soon = sceneImage('assets/sand.webp', stone)
+    await show()
+    for (const texture of [...living, soon]) {
+      shared.initTexture(texture)
+      assert.equal(card.holds(texture), height, 'A picture is gone after the browser restored the 3D view')
+      assert.equal(texture.image.height, 1, 'Free the 6 MB copy again')
+    }
+    assert(!requests.some(url => url.includes('closed')), 'A closed scene asks for nothing')
+    soon.dispose()
+  }
+  assert.equal(shows, 3, 'A view that draws on demand hears about it')
+  // Closed while the pictures are on their way back.
+  canvas.dispatchEvent(new Event('webglcontextrestored'))
+  for (const texture of [face, copy, sand, twin]) texture.dispose()
+  uploads.length = 0
+  await show()
+  assert.deepEqual([uploads.length, open], [0, 0])
+  uploadWith(renderer as any)
+}
 
 // The saved single-file game and an odd server can refuse fetch. A plain
 // <img> still shows the picture there, right way up.

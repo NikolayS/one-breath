@@ -58,9 +58,10 @@ const rates: Record<string, [kick: number, glide: number, home: number]> = {
 }
 const rate = (code: string) => rates[code] ?? rates.CWT
 export const passing = (code: string, depth: number) => min(depth, 18) / rate(code)[0] + max(0, depth - 18) / rate(code)[1] + .2
-// Every athlete slows down over the last sixteen metres.
+// Every athlete slows down over the last sixteen metres, less so where the
+// arms still pull on the rope. The turn itself is unhurried.
 export const climbing = (code: string, from: number, to: number) =>
-  max(0, from - 16) / rate(code)[2] + max(0, min(16, from) - to) / .66 + .5
+  max(0, from - 16) / rate(code)[2] + max(0, min(16, from) - to) / (code === 'FIM' ? .92 : .66) + 1.5
 
 // A place on the route, how far apart the pair can swim there, and the
 // point where they mean to be when the athlete comes back up to a depth.

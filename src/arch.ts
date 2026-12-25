@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { V, group, mesh, common, surfaceLight, randGen, limestone as stoneShader } from './ocean.ts'
 import { clamp, smooth, mix } from './engine.ts'
-import { archRimDepth, dahabFade, splitRim } from './reef-light.ts'
+import { archRimDepth, dahabCover, dahabFade, splitRim } from './reef-light.ts'
 import { cliffLight, ledgeShadows, rockLight } from './seascape.ts'
 export { archRimDepth }
 const { PI, sin, cos, pow } = Math
@@ -641,11 +641,13 @@ const limestone = (rim: boolean) =>
   varying vec2 opening;
   uniform float fan;
   ` + blue + seaward + `
+  uniform float reefTop;
   void main(){
     // The mesh, including the saddle, ends below the interface. No
     // fragment discard here so hidden stretches can fail depth early.
     vec3 ray=normalize(P-cameraPosition);
     float range=distance(P,cameraPosition);
+    float close=reefTop*step(cameraPosition.y,0.)*(1.-smoothstep(3.4,7.,range));
     vec3 n=normalize(N);
     // At a folded ledge the smoothed vertex normal can point behind
     // the face. Flipping it per pixel paints a bright seam on the lip.
@@ -795,8 +797,14 @@ const limestone = (rim: boolean) =>
     }
     // Whatever is left of the far rim goes with the clear water before it.
     color=mix(color,open+haze,inside*(1.-exp(-pow(.55*span,4.))));
+    // Where the ripples focus on pale stone next to a swimmer, daylight
+    // rolls off before white, as it does on the walls. Dusk is left as it
+    // was, but for the lip that only a swimmer sees.
+    float solid=${rim ? `P.y>-${archRimDepth}?${dahabFade}:1.` : '1.'};
+    float peak=max(.72,max(color.r,max(color.g,color.b)));
+    color*=mix(1.,(.72+(peak-.72)/(1.+2.3*(peak-.72)))/peak,close*max(1.-dusk,1.-solid))*(1.-.4*close*dusk*(1.-solid));
     ${rim ? `if(P.y>-${archRimDepth}){
-      color=mix(openRay(ray),color,${dahabFade});
+      color=mix(openRay(ray),color,${dahabCover});
     }` : ''}
     gl_FragColor=vec4(color,1.);
   }

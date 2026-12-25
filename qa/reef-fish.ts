@@ -49,7 +49,7 @@ function world(id: number, target: number, low: boolean, zone?: number) {
     }
   }
   w.solid = zone != null ? [w.bed,...w.scene.children.filter(o => o instanceof T.InstancedMesh && o.geometry.type === 'IcosahedronGeometry')] :
-    id === 1 ? [w.arch.getObjectByName('Saddle')] : formation ? [formation.wall,...formation.wall.children,formation.rocks,...formation.rocks.children,w.top?.flat].filter(Boolean) : []
+    id === 1 ? ['Saddle','Refracting rim'].map(n => w.arch.getObjectByName(n)) : formation ? [formation.wall,...formation.wall.children,formation.rocks,...formation.rocks.children,w.top?.flat].filter(Boolean) : []
   w.step = redSeaLife(w,formation,w.top?.flat)
   w.scene.traverse(o => { if (o.name === 'Reef den') w.solid.push(o) })
   w.scene.updateMatrixWorld(true)
@@ -295,24 +295,30 @@ for (const id of reefSites) for (const low of [false,true]) {
   for (const c of w.top.colonies) assert(c.at.y+c.size < -.75,'coral at the surface')
   for (const { p } of poses(w,'goldie')) assert(p.y < -.5)
 }
+// At the buoy, about to swim off, on a screen of this size.
+function afloat(w, id: number, width: number, height: number, view = 0) {
+  const scene = cameraScene(view,{}), lens = scene.camera, d = scene.dive = new Dive({ site: sites[id], code: 'CWT', target: 30 })
+  scene.w = scene.host.clientWidth = width
+  scene.h = scene.host.clientHeight = height
+  lens.aspect = width/height
+  scene.time = 0
+  scene.residents = w.step
+  scene.render(0)
+  const swim = d.drift = new SurfaceSwim(d,scene)
+  scene.yaw = 0
+  return { scene, lens, d, swim }
+}
 // Somebody who does only what the words on the screen say meets the shoal, a
 // lionfish and a moray. Each is named when it can be made out in the picture
 // they have just then, on a phone and on a desk, over the shoulder and
 // through the mask, and nothing hides it. On a phone the same holds for
 // somebody who swims on at every find, and only lets up to turn round.
 for (const id of [...reefSites,1]) for (const low of [false,true]) {
-  const w = world(id,30,low), dt = 1/30, ray = new T.Raycaster()
+  const w = world(id,30,low), dt = 1/30, ray = new T.Raycaster(), growth = ['Hard corals','Reef flat corals'].flatMap(n => w.scene.getObjectByName(n) ?? [])
+  assert.equal(growth.length,id === 1 ? 1 : 2)
   for (const view of [0,2]) for (const [width,height,restless] of low ? [[390,844,0]] : [[390,844,0],[1170,660,0],[390,844,1]]) {
-    const scene = cameraScene(view,{}), where = `${sites[id].name} ${low ? 'Low' : 'High'} ${view ? 'mask' : 'follow'} ${width}x${height}${restless ? ' without a stop' : ''}`
-    scene.w = scene.host.clientWidth = width
-    scene.h = scene.host.clientHeight = height
-    scene.camera.aspect = width/height
-    const d = scene.dive = new Dive({ site: sites[id], code: 'CWT', target: 30 })
-    scene.time = 0
-    scene.residents = w.step
-    scene.render(0)
-    const swim = d.drift = new SurfaceSwim(d,scene), wanted = ['Sea goldies','Red Sea lionfish','Giant moray'], met: string[] = []
-    scene.yaw = 0
+    const { scene, d, swim } = afloat(w,id,width,height,view), wanted = ['Sea goldies','Red Sea lionfish','Giant moray'], met: string[] = []
+    const where = `${sites[id].name} ${low ? 'Low' : 'High'} ${view ? 'mask' : 'follow'} ${width}x${height}${restless ? ' without a stop' : ''}`
     const limit = restless ? 45 : 34, course = { side: 0, turn: 1, held: 0, gaze: 0 }
     for (let k = 0, last = '', since = -9; k < limit/dt && !wanted.every(n => met.includes(n)); k++) {
       d.snorkeling = k*dt > 1
@@ -327,15 +333,20 @@ for (const id of [...reefSites,1]) for (const low of [false,true]) {
           // There is a second lionfish at every site. The nearest of those
           // in the picture counts.
           const away = (s) => { const p = s.pos.clone().project(scene.camera); return s.pos.distanceTo(scene.camera.position)+(p.z < 1 && max(abs(p.x),abs(p.y)) < .9 ? 0 : 99) }
-          const { pos } = w.step.sights.filter(s => s.name === name).sort((a,b) => away(a)-away(b))[0]
+          const { pos, home } = w.step.sights.filter(s => s.name === name).sort((a,b) => away(a)-away(b))[0]
           const p = pos.clone().project(scene.camera), eye = scene.camera.position, far = pos.distanceTo(eye)
           const tall = .30*height/(2*far*Math.tan(scene.camera.fov*Math.PI/360))
           assert(p.z < 1 && abs(p.x) < .9 && abs(p.y) < .9 && tall > 22,`${where}: ${name} named at ${p.x.toFixed(2)}/${p.y.toFixed(2)}, ${tall.toFixed(0)} px`)
           assert(eye.y < displacement(sites[id],eye.x,eye.z,scene.time),`${where}: ${name} named from above the water`)
           assert(width < height ? p.y > -.5 : abs(p.x) > .5 || p.y > -.33,`${where}: ${name} named behind the buttons at ${p.x.toFixed(2)}/${p.y.toFixed(2)}`)
-          ray.set(eye,pos.clone().sub(eye).normalize())
-          ray.far = far-.16
-          assert(!ray.intersectObjects(w.solid,true).length,`${where}: rock hides the ${name}`)
+          // Nor is it hidden by the rock or by a coral. The tip of a snout
+          // is not enough to go by.
+          for (const part of name === 'Giant moray' ? [pos,pos.clone().lerp(home,.4)] : [pos]) {
+            ray.set(eye,part.clone().sub(eye).normalize())
+            ray.far = part.distanceTo(eye)-.16
+            const [{ object } = {} as never] = ray.intersectObjects([...w.solid,...growth],true)
+            assert(!object,`${where}: ${object?.name || 'rock'} hides the ${part === pos ? '' : 'neck of the '}${name}`)
+          }
         }
       }
       // They turn towards what they read, swim when it is ahead, and stay
@@ -358,21 +369,33 @@ for (const id of [...reefSites,1]) for (const low of [false,true]) {
     for (const n of wanted) assert(met.includes(n),`${where}: no ${n} within ${limit} s, only ${met.join(', ')}`)
   }
 }
+// Whatever counts as seen does show, from anywhere at the surface: past the
+// rock and the corals, and of a moray more than the tip of its snout.
+for (const id of [...reefSites,1]) {
+  const w = world(id,30,false), ray = new T.Raycaster(), solid = [...w.solid,...['Hard corals','Reef flat corals'].flatMap(n => w.scene.getObjectByName(n) ?? [])], all = { seen: 0, tip: 0 }
+  for (let t = 0; t < 8; t += .5) w.step(t,vec(0,11,0))
+  for (const { name, pos, home, clear } of w.step.sights.filter(s => s.room && s.home.y > -7)) for (let turn = 0; turn < 2*Math.PI; turn += Math.PI/16) for (let away = 1.2; away < 4.5; away += .4) {
+    const eye = vec(pos.x+away*Math.sin(turn),-.5,pos.z+away*Math.cos(turn))
+    if (gap(stone(w,eye,.45),eye) < .44) continue
+    const open = [pos,pos.clone().lerp(home,.4)].map(part => {
+      ray.set(eye,part.clone().sub(eye).normalize())
+      ray.far = part.distanceTo(eye)-.20
+      return !ray.intersectObjects(solid,true).length
+    })
+    const seen = clear(eye), moray = name === 'Giant moray'
+    assert(!seen || open[0] && (!moray || open[1]),`${sites[id].name}: ${name} ${open[0] ? 'shows only its snout' : 'is hidden'} from ${eye.toArray().map(x => x.toFixed(1)).join('/')}`)
+    if (seen) all.seen++
+    if (moray && open[0] && !open[1]) all.tip++
+  }
+  assert(all.seen > 300 && all.tip > 2,`${sites[id].name}: ${JSON.stringify(all)}`)
+  if (process.env.SHOW) console.log(sites[id].name,all)
+}
 // With the mask in the water the lens follows below the surface. It keeps
 // clear of the rock and the corals, and dips and rises without a jump.
 for (const id of [...reefSites,1]) for (const [width,height] of [[390,844],[844,390]]) {
   const w = world(id,30,false), corals = [...w.step.colonies,...(w.top?.colonies ?? [])], where = `${sites[id].name} ${width}x${height}`
-  const scene = cameraScene(0,{}), lens = scene.camera, dt = 1/60
-  scene.w = scene.host.clientWidth = width
-  scene.h = scene.host.clientHeight = height
-  lens.aspect = width/height
-  const d = scene.dive = new Dive({ site: sites[id], code: 'CWT', target: 30 })
-  scene.time = 0
-  scene.render(0)
-  const swim = d.drift = new SurfaceSwim(d,scene), look = vec()
-  scene.residents = w.step
+  const { scene, lens, d, swim } = afloat(w,id,width,height), dt = 1/60, look = vec()
   let was: T.Vector3 | undefined, wet = false, crossings = 0, frames = 0, swing = 0, aimed = 0
-  scene.yaw = 0
   for (let k = 0; k < 60*36; k++) {
     const t = k*dt, goal = id === 1 ? dahabAxis+Math.PI/2 : t < 9 ? 0 : t < 14 ? 1.3 : t < 20 ? -1.9 : 2.9, turn = Math.atan2(Math.sin(goal-scene.yaw),Math.cos(goal-scene.yaw))
     // Down, a look above the water on the way, and down again.
@@ -403,6 +426,38 @@ for (const id of [...reefSites,1]) for (const [width,height] of [[390,844],[844,
   if (process.env.SHOW) console.log(where,'lens turns at up to',swing.toFixed(2),'rad/s against the swimmer')
   assert(swing < .8,`${where}: the view swings at ${swing.toFixed(2)} rad/s`)
 }
+// Past the animals of the Blue Hole the reef rises almost to the surface.
+// Whoever swims on, along its edge and back to the buoy, has water to swim
+// in, and the lens stays off the rock.
+for (const low of [false,true]) {
+  const w = world(1,30,low), ray = new T.Raycaster(), dt = 1/30
+  let least = Infinity, near = Infinity
+  for (const [width,height] of [[390,844],[1170,660]]) for (let bearing = -150; bearing <= 30; bearing += low ? 18 : 12) {
+    const { scene, lens, d, swim } = afloat(w,1,width,height)
+    let far = 0
+    for (let k = 0; k < 36/dt; k++) {
+      const t = k*dt, back = t > 22, where = `Blue Hole ${low ? 'Low' : 'High'} ${width}x${height} on ${bearing}° after ${t.toFixed(1)} s`
+      // They steer out, hold Swim until the edge has turned them, and return.
+      const off = (back ? Math.atan2(-swim.x,-swim.z) : bearing*Math.PI/180)-scene.yaw
+      if (t < 5 || back) scene.yaw += max(-1.2,min(1.2,3*Math.atan2(Math.sin(off),Math.cos(off))))*dt
+      d.snorkeling = t > 1
+      scene.time += dt
+      advanceRest(d,dt)
+      scene.yaw = swim.advance(dt,hypot(swim.x,swim.z) > 4 || !back,scene.yaw)
+      scene.render(0)
+      far = max(far,hypot(swim.x,swim.z))
+      if (k%3 || t < 2) continue
+      ray.set(vec(swim.x,1,swim.z),vec(0,-1,0))
+      const water = (ray.intersectObjects(w.solid,true)[0]?.distance ?? 99)-1, eye = lens.position, room = gap(stone(w,eye,.6),eye)
+      least = min(least,water)
+      near = min(near,room)
+      assert(water > 1.2,`${where}: a swimmer in ${water.toFixed(2)} m of water`)
+      assert(room > .42,`${where}: rock ${room.toFixed(2)} m from the lens`)
+    }
+    assert(far > 11.5,`Blue Hole on ${bearing}°: only ${far.toFixed(1)} m from the buoy`)
+  }
+  if (process.env.SHOW) console.log(`Blue Hole edge, ${low ? 'Low' : 'High'}: at least ${least.toFixed(2)} m of water, rock ${near.toFixed(2)} m from the lens`)
+}
 // Whoever stops beside a lionfish or a moray gets a closer look at it. The
 // lens goes there and back without a jolt, clear of the rock, the corals and
 // the swimmer, and shows the animal above the buttons.
@@ -411,16 +466,8 @@ for (const id of [...reefSites,1]) for (const [width,height] of [[390,844],[1170
   const homes = w.step.sights.filter(s => s.room && s.home.y > -7), turns: string[] = []
   assert(homes.length > 1)
   for (const who of homes) {
-    const scene = cameraScene(0,{}), lens = scene.camera, where = `${sites[id].name} ${width}x${height} beside the ${who.name} at ${who.home.x.toFixed(1)}/${who.home.z.toFixed(1)}`
-    scene.w = scene.host.clientWidth = width
-    scene.h = scene.host.clientHeight = height
-    lens.aspect = width/height
-    const d = scene.dive = new Dive({ site: sites[id], code: 'CWT', target: 30 })
-    scene.time = 0
-    scene.residents = w.step
-    scene.render(0)
-    const swim = d.drift = new SurfaceSwim(d,scene), { front } = who, size = (s) => s.length*height/(2*s.pos.distanceTo(lens.position)*Math.tan(lens.fov*Math.PI/360))
-    scene.yaw = 0
+    const { scene, lens, d, swim } = afloat(w,id,width,height), where = `${sites[id].name} ${width}x${height} beside the ${who.name} at ${who.home.x.toFixed(1)}/${who.home.z.toFixed(1)}`
+    const { front } = who, size = (s) => s.length*height/(2*s.pos.distanceTo(lens.position)*Math.tan(lens.fov*Math.PI/360))
     let stopped = 0, was: { eye: T.Vector3, look: T.Vector3 } | undefined, small = 0, seen = ''
     for (let k = 0; k < 40*60 && !(stopped && k*dt > stopped+22); k++) {
       const t = k*dt, rest = stopped && t < stopped+16, way = Math.atan2(front.x-swim.x,front.z-swim.z)-swim.gaze, far = hypot(front.x-swim.x,front.z-swim.z)
@@ -468,6 +515,34 @@ for (const id of [...reefSites,1]) for (const [width,height] of [[390,844],[1170
   assert(turns.some(s => /lionfish moray|moray lionfish/.test(s)),`${sites[id].name}: only${turns.join(',')}`)
   if (process.env.SHOW) console.log(`${sites[id].name} ${width}x${height} looks at:${turns.join(',')}`)
 }
+// Whoever stops when they read the name of a lionfish or a moray is shown the
+// one that they read about, even if it is at the edge of the picture or if a
+// coral stands in between.
+for (const id of [...reefSites,1]) for (const [width,height] of [[390,844],[1170,660]]) {
+  const w = world(id,30,false), dt = 1/40, stops: boolean[] = []
+  for (const key of ['lionfish','moray']) for (const { front, name } of w.step.sights.filter(s => s.room && s.home.y > -7)) for (const aside of [-1.4,0,1.4]) {
+    const { scene, lens, d, swim } = afloat(w,id,width,height), far = hypot(front.x,front.z), to = vec(front.x-aside*front.z/far,0,front.z+aside*front.x/far)
+    let read = 0
+    for (let k = 0; k < 40*45 && !(read && k*dt > read+4.5); k++) {
+      const t = k*dt, off = Math.atan2(to.x-swim.x,to.z-swim.z)-swim.gaze
+      d.snorkeling = t > 1
+      w.step(t,vec(swim.x,-.15,swim.z))
+      reefGuide(swim,w.step.sights,d.snorkeling && lens)
+      if (!read && swim.spotted?.key === key) read = t
+      if (!read && hypot(to.x-swim.x,to.z-swim.z) > .8) scene.yaw += max(-.8,min(.8,3*Math.atan2(Math.sin(off),Math.cos(off))))*dt
+      scene.time += dt
+      advanceRest(d,dt)
+      scene.yaw = swim.advance(dt,t > 1.2 && !read,scene.yaw)
+      scene.render(0)
+      lens.updateMatrixWorld()
+    }
+    stops.push(!!read)
+    if (read) assert.equal(swim.subject?.sight.key,key,`${sites[id].name} ${width}x${height}: a stop at the ${key} on the way to the ${name}, ${aside} m to its side`)
+  }
+  const read = stops.filter(Boolean).length
+  if (process.env.SHOW) console.log(`${sites[id].name} ${width}x${height}: ${read} of ${stops.length} stops at a name`)
+  assert(read > .75*stops.length,`${sites[id].name} ${width}x${height}: only ${read} of ${stops.length} came to read a name`)
+}
 // Below the reach of a mask nothing is promised.
 assert.equal(shallow(world(9,40,false).step.sights).length,0)
 assert.deepEqual(Object.keys(residents).map(Number).filter(id => /Egypt/.test(sites[id].place)).length,Object.keys(residents).length)
@@ -481,4 +556,4 @@ for (const low of [false,true]) {
   releaseTree(w.scene)
   assert.equal(left.size,0,'leaks on leaving the site')
 }
-console.log('Reef fish: homes at four sites and the garden, size, room, current, cover, visitors, visits, the swim out, its camera, a closer look and release OK')
+console.log('Reef fish: homes at four sites and the garden, size, room, current, cover, visitors, visits, the swim out, its camera, the edge of the Saddle, a closer look and release OK')

@@ -78,7 +78,13 @@ const rocks = new Map<string, T.Vector3[][]>(), cell = (x: number, y: number, z:
 for (const o of stone as T.InstancedMesh[]) for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
   one.copy(o.matrixWorld)
   if (o.isInstancedMesh) one.multiply(m.fromArray(o.instanceMatrix.array,16*k))
-  const { index, attributes: { position } } = o.geometry, corners = Array.from({ length: position.count },(_,i) => new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(one))
+  // The boulders of a wall are worn as they are drawn, up to an eighth of their
+  // size. See rockAround in reef-rock.ts and the vertex shader in ocean.ts.
+  const worn = o.isInstancedMesh && !!(o.material as T.ShaderMaterial).defines?.CLIFF_LIGHT && m.elements.slice(12,15).some(Boolean), seam = .72*m.elements[12]+1.03*m.elements[13]+.84*m.elements[14]
+  const { index, attributes: { position } } = o.geometry, corners = Array.from({ length: position.count },(_,i) => {
+    const p = new T.Vector3().fromBufferAttribute(position,i)
+    return (worn ? p.multiplyScalar(.937+.063*sin(seam+2.3*p.x+3.2*p.y-2*p.z)) : p).applyMatrix4(one)
+  })
   for (let i = 0; i < (index ?? position).count; i += 3) {
     const own = [0,1,2].map(j => corners[index ? index.getX(i+j) : i+j]), { min: from, max: to } = box.setFromPoints(own).expandByScalar(.5)
     if (from.y > 0 || to.y < -32 || to.x-from.x > 40) continue

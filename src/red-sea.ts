@@ -36,7 +36,7 @@ export const residents: Record<number, Reef> = {
   // On the shallow rim beside the Saddle, where a surface swim passes over.
   1: { dens: [{ x: 6.2, depth: 3.9, species: 'giant', size: 1.05, rise: .34, den: { foot: .75, below: 2, above: .70, shoulders: .55, light: .70 } }],
     lions: [{ x: 4.4, depth: 4.2, off: .50, length: .34, facing: 1, seed: 1, turned: 1.4 }, { x: 7.7, depth: 3.7, off: .48, length: .32, facing: -1, seed: 4 }],
-    homes: [{ x: 1.2, depth: 5.0, goldies: [60,28], males: 7, size: 1, pair: true, grazers: true }] },
+    homes: [{ x: 4.5, depth: 3.7, goldies: [60,28], males: 7, size: 1, pair: true, grazers: true }] },
   9: { dens: [{ x: -2.95, z: -1.95, depth: .68, species: 'giant', size: 1,
       den: { above: .74, below: 1.75, foot: 1, sweep: PI } }],
     lions: [{ x: -2.55, z: -3.35, depth: 1.15, off: 0, length: .34, facing: 1, seed: 2 }],
@@ -256,7 +256,9 @@ export function redSeaLife(w, reefFace?: { wall: T.Mesh, rocks: T.InstancedMesh 
   const centre = met.reduce((sum,s) => sum.addScaledVector(s.home,1/met.length),V()), wide = 4.6+max(0,...met.map(s => s.home.distanceTo(centre)))
   const rock = met.length ? indexed(rockAround([...rocks,...flat?.parent?.children ?? [],...life?.growth ? [life.growth] : []],centre,wide,placed)) : []
   for (const s of met) {
-    const { size, out, pos } = s, lion = s.key === 'lionfish', giant = s.name === 'Giant moray', clear = s.clear = plain(rock,pos)
+    const { size, out, pos } = s, lion = s.key === 'lionfish', giant = s.name === 'Giant moray', snout = plain(rock,pos), throat = V(), neck = plain(rock,throat)
+    // The tip of a snout above a coral does not show anybody a moray.
+    const clear = s.clear = lion ? snout : (from) => snout(from) && (throat.lerpVectors(pos,s.home,.4), neck(from))
     s.room = (at,near) => room(rock,at,.8,near)
     if (w.zone == null || lion && portraits.length) continue
     // A moray at rest shows its head and neck, best seen half from the side.

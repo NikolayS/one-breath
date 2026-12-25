@@ -120,6 +120,7 @@ suite([
   'pool-keys',
   'pay',
   'bright-sky',
+  'lost-view',
   'equalize',
   'routes',
   'depth-map',

@@ -14,20 +14,24 @@ import { learned } from '../src/first-dive.ts'
 import { discoverArch } from '../src/arch-swim.ts'
 import { recordSighting } from '../src/encounters.ts'
 import { cupReward } from '../src/cups.ts'
-import { Unfinished } from '../src/abandoned.ts'
+import { Unfinished, abandonedLog, underWay } from '../src/abandoned.ts'
+import { afterDive } from '../src/recovery.ts'
 const shared = await import('../src/tabs.ts').catch(() => ({}))
 
 const app = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
 const part = (what: RegExp) => { const found = app.match(what); assert(found, String(what)); return found }
 const code = new Bun.Transpiler({ loader: 'ts' }).transformSync([
   part(/^const state = fresh\(\)[\s\S]*?(?=^function notify)/m)[0],
+  part(/^let charge\b[\s\S]*?^function saveRecovery\([\s\S]*?^\}/m)[0],
+  part(/^function logAbandoned\([\s\S]*?^\}/m)[0],
   part(/^watchRest\(\{[\s\S]*?^\}\)/m)[0],
   part(/^function recordDive\(\) \{[\s\S]*?^\}/m)[0],
   // The home page redraws itself and may write, as menuView does at its end.
   part(/^function menuView\(.*\{$/m)[0] + 'drawn.count++\n' + part(/^function menuView[\s\S]*?(^ +[^\n]*save\(\)\n\}$)/m)[1],
   'function press(a, b) {\n' + part(/^  if \(a === 'buy'\) \{[\s\S]*?^  \}/m)[0] + '\n}',
   'const finish = d => { dive = d; inplay = true; recordDive(); inplay = false; }',
-  'globalThis.__tab = { state, save, press, finish, go: to => { screen = to } }',
+  'const swim = d => { dive = d; inplay = true; scoreSaved = false }',
+  'globalThis.__tab = { state, save, press, finish, swim, go: to => { screen = to } }',
 ].join('\n').replaceAll('import.meta.env', '({})'))
 
 class Browser {
@@ -51,7 +55,7 @@ class Browser {
     }
     const nothing: any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : nothing, set: () => true, apply: () => nothing })
     const known: any = {
-      ...shared, key, restoreProfile, saveProfile, fresh, extendKit, gear, buy, payShare, settleTraining, moreTired, learned, cupReward, range, rulesFor, Unfinished,
+      ...shared, key, restoreProfile, saveProfile, fresh, extendKit, gear, buy, payShare, settleTraining, moreTired, learned, cupReward, range, rulesFor, Unfinished, abandonedLog, underWay, afterDive,
       sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
       watchRest: (o: any) => watchRest(o, window), window, document, localStorage, sheet: { open: false }, reviewing: false,
       tour: [], film: { frames: [[0, 0]] }, drawn: { count: 0 }, passport: () => new Set(), poolAward: () => 0, legTimes: () => null,
@@ -64,7 +68,13 @@ class Browser {
     })
     new Function('env', 'with (env) {' + code + '}')(env)
     const tab = (globalThis as any).__tab
-    return Object.assign(tab, { me, drawn: known.drawn, sheet: known.sheet, wake: () => { me.awake = true; document.dispatchEvent(new Event('visibilitychange')) } })
+    const look = (visible: boolean) => { document.hidden = !visible; document.dispatchEvent(new Event('visibilitychange')) }
+    const close = (persisted = false) => {
+      window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted }))
+      if (!document.hidden) look(false)
+      if (!persisted) this.tabs.splice(this.tabs.indexOf(me), 1)
+    }
+    return Object.assign(tab, { me, look, close, drawn: known.drawn, sheet: known.sheet, wake: () => { me.awake = true; document.dispatchEvent(new Event('visibilitychange')) } })
   }
   settle() {
     for (let i = 0; this.queue.length; i++) {
@@ -79,6 +89,9 @@ Date.now = () => (clock += 7)
 function dived(tab, code = 'CWTB', target = 10) {
   const d = new Dive({ code, target, site: sites[code === 'DYN' ? 4 : 0], system: 'AIDA', training: tab.state.training } as any)
   d.start()
+  return ended(d)
+}
+function ended(d) {
   for (let i = 0; i < 60 * 200 && !d.finished; i++) {
     if (d.ears > .7) d.equalize()
     if (d.phase === 'plate' || d.phase === 'wall') d.turn()
@@ -87,6 +100,50 @@ function dived(tab, code = 'CWTB', target = 10) {
   }
   return d
 }
+// A dive left open in tab A, a white card in tab B, a look at A and away
+// again. Whichever tab closes first, both dives and the credits stay.
+for (const order of ['A first', 'B first', 'A finishes', 'A comes back']) {
+  const b = new Browser(), A = b.open()
+  A.save(); b.settle()
+  const B = b.open(), open = new Dive({ code: 'CWTB', target: 20, site: sites[0], system: 'AIDA', training: A.state.training } as any)
+  open.start()
+  for (let i = 0; i < 60 * 14; i++) { if (open.ears > .7) open.equalize(); open.tick(1 / 60, true) }
+  assert(underWay(open) && !open.finished)
+  const credits = A.state.credits, abandoned = () => b.saved.logs.filter(l => l.abandoned).length
+  A.swim(open)
+  A.look(false); b.settle()
+  B.finish(dived(B)); b.settle()
+  const earned = B.state.logs[0].credits
+  const whole = (logs: number) => {
+    assert.equal(b.saved.logs.filter(l => l.card === 'white').length, 1, 'The dive of tab B is gone, ' + order)
+    assert.equal(b.saved.credits, credits + earned, 'Its credits, ' + order)
+    assert.equal(b.saved.training.xp, B.state.training.xp)
+    assert.equal(b.saved.logs.length, logs, 'Dives in the logbook, ' + order)
+  }
+  whole(1)
+  B.look(false); A.sheet.open = true; A.look(true); A.look(false); B.look(true); b.settle()
+  whole(1)
+  if (order === 'A finishes') {
+    A.look(true); A.sheet.open = false
+    A.finish(ended(open)); b.settle()
+    whole(2)
+    assert.equal(abandoned(), 0)
+    continue
+  }
+  if (order === 'A comes back') {
+    // Browser history can keep the page and bring the same dive back.
+    A.close(true); b.settle()
+    whole(1)
+    A.look(true); b.settle()
+    whole(1)
+    continue
+  }
+  for (const tab of order === 'A first' ? [A, B] : [B, A]) { tab.close(); b.settle() }
+  whole(2)
+  assert.equal(abandoned(), 1, 'The dive left open in tab A is nowhere, ' + order)
+  assert(b.saved.recovery, 'It still costs its rest')
+}
+
 const fins = gear.find(g => g.s === 5 && g.price > 100 && g.price < 1000)!
 
 for (const asleep of [false, true]) {

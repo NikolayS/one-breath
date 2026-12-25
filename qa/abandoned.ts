@@ -14,7 +14,7 @@ const m = await import('../src/abandoned.ts').catch(() => null) as any
 const src = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
 const part = (what: RegExp) => { const found = src.match(what); assert(found, String(what)); return found[0] }
 const code = new Bun.Transpiler({ loader: 'ts' }).transformSync([
-  part(/^function leave\([\s\S]*?^\}/m), part(/^function saveRecovery\([\s\S]*?^\}/m), part(/^watchRest\(\{[\s\S]*?^\}\)/m),
+  part(/^function logAbandoned\([\s\S]*?^\}/m), part(/^function leave\([\s\S]*?^\}/m), part(/^function saveRecovery\([\s\S]*?^\}/m), part(/^watchRest\(\{[\s\S]*?^\}\)/m),
 ].join('\n'))
 
 const kept = new Map<string, string>()

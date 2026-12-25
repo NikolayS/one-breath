@@ -99,7 +99,7 @@ function carryTag(tag, body, elapsed, carry: TagCarry | null) {
   const lie = end.quaternion.clone().slerp(mount.quaternion, slide * slide)
   const at = V(-.004, .094, 0).applyQuaternion(end.quaternion).add(end.position)
     .lerp(V(0, -.043, 0).applyQuaternion(mount.quaternion).add(mount.position), slide)
-    .add(V(0, 0, -mix(.016, .04, slide)).applyQuaternion(lie))
+    .add(V(0, 0, -mix(.016, .0397, slide)).applyQuaternion(lie))
   const turn = lie.multiply(tilt)
   if (carry && card) {
     // The knuckle is still bent as the tab comes round. Left in, that angle would
@@ -733,14 +733,20 @@ export class DiveScene {
   // Get the driver ready without holding up the page. False if the player has
   // left in the meantime.
   async prepare(wanted: () => boolean) {
-    while (this.warmUp?.left) {
+    const gl = this.renderer.getContext()
+    while (this.warmUp?.left && !gl.isContextLost()) {
       await new Promise(resume => setTimeout(resume))
       if (!wanted()) return false
       this.warmUp.step()
     }
+    if (gl.isContextLost()) {
+      // The page hears of it and leaves. If not, no shader will ever be done.
+      await new Promise(resume => setTimeout(resume, 250))
+      if (!wanted()) return false
+      throw Error('The browser stopped the 3D view.')
+    }
     this.render(0)
     // The driver may still be building. A pixel is only there once it is done.
-    const gl = this.renderer.getContext()
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
     return true
   }
@@ -1648,10 +1654,10 @@ export class DiveScene {
       const peel = surface ? (pool ? smooth((pose.remove-.08)/.70) : smooth((pose.remove-.34)/.44))*(1-back) : 0
       // By a pool wall the raised hand opens away from the person it is
       // meant for. Keep enough of the lane across a phone to hold both.
-      const across = pool && sign ? 360/PI*Math.atan(mix(.53,.58,pose.lane.landing)/aspect) : 0
+      const across = pool && sign ? 360/PI*Math.atan(mix(.60,.64,pose.lane.landing)/aspect) : 0
       // A lens that turns back round the face opens the view a little to the
       // sides, until it is lifted off.
-      const wrap = d.gear.maskModel ? 3.5 * (1 - smooth(pose.remove / .7)) : 0
+      const wrap = d.gear.maskModel ? 3.5 * (1 - smooth(pose.remove / .62)) : 0
       const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air) + wrap +
         10*peel + (pool ? Math.max(0,across-88) : 6*(1-narrow))*sign
       if (cam.fov !== fov) {
@@ -1982,6 +1988,8 @@ export class DiveScene {
       cam.rotateOnWorldAxis(axis, framing.yaw)
       cam.rotateX(framing.pitch)
     }
+    // A lanyard without its diver would hang from nothing.
+    if (body.unseen(first ? cam : undefined)) this.cord.visible = false
     this.updatePool?.()
     // The underside of the waves should rise with the diver at the
     // float, including when the lens is still entirely underwater.
@@ -2007,10 +2015,8 @@ export class DiveScene {
     this.residents?.(t, root.position)
     // From the air nothing of it shows through the surface.
     if (this.alive) this.alive.visible = openingFrame || cam.position.y < -.05
-    if (this.reefFlat) {
-      this.reefFlat.top.visible = !!d.drift
-      this.sea.u.reefTop.value = d.drift ? d.drift.away : 0
-    }
+    if (this.reefFlat) this.reefFlat.top.visible = !!d.drift
+    if (this.reefFlat || this.arch) this.sea.u.reefTop.value = d.drift ? d.drift.away : 0
     this.teams?.update(t)
     this.shadows?.[3].copy(root.position)
     // Start the particle pass as the head tips, before the lens reaches

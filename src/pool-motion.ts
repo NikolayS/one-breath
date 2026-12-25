@@ -30,6 +30,9 @@ export function laneMotion(d, root, pose, lane, t, water) {
   const dir = d.laps % 2 ? -1 : 1
   const start = !d.laps || d.sprint
   const push = d.pushTime
+  // The knees and ankles open over most of a second. Any faster and the hips
+  // shoot off the wall ahead of the recorded speed.
+  const drive = start || !d.calm ? push : (push + .1) / 1.7 - .1
   const age = d.laps ? d.t - d.turnAt : d.t
   const setup = age - push
   const phase = clamp(age / setup)
@@ -50,8 +53,8 @@ export function laneMotion(d, root, pose, lane, t, water) {
       (d.phase === 'wall' ? 1 : 1 - ramp(phase, .11, .43))
     : 0
   const draw = Math.max(approach, start ? 0 : 1 - ramp(phase, .4, .92))
-  const fold = start ? 0 : ramp(phase, .07, .55) * (1 - ramp(push, -.1, .41))
-  const load = d.sta ? 0 : ramp(push, start ? -.76 : -.35, -.04) * (1 - ramp(push, 0, .44))
+  const fold = start ? 0 : ramp(phase, .07, .55) * (1 - ramp(drive, -.1, .41))
+  const load = d.sta ? 0 : ramp(push, start ? -.76 : -.35, -.04) * (1 - ramp(drive, 0, .44))
   const poised = d.sta ? 0 : Math.max(first, pivot)
   const surface = Math.max(first, lift)
   // On the last length meet the vertical pad underwater, then slide
@@ -90,12 +93,14 @@ export function laneMotion(d, root, pose, lane, t, water) {
   // Ease out the feet-to-pelvis offset after release and bring the leading
   // hand to the actual wall as the distance counter reaches the next 50.
   const exit = d.e.style === 'bi' ? 1.48 : d.e.style === 'mono' ? 1.35 : .91
-  const trailing = mix(.60, exit, ramp(push, -.10, .62)) * (1 - ramp(along, 1, 9))
+  const trailing = mix(.60, exit, ramp(drive, -.10, .62)) * (1 - ramp(along, 1, 9))
   const lead = mix(1.228, finishInset, lift)
   let z = along - 25 + trailing - lead * ramp(left, 8, 1.3)
   if (finish) z = mix(z, 25 - finishInset - .52 * left, ramp(left, 4.6, .96))
   if (start) z = mix(z, -25 + (d.laps ? finishInset : startInset), first)
-  else z += (1 - ramp(phase, 0, .64)) * .744
+  // Tumble at arm's length and draw in to plant the feet once the blade has
+  // swung past. Closer in, the wall would push the hips back out with a jolt.
+  else z += d.calm ? (1 - ramp(phase, .66, 1)) * .46 : (1 - ramp(phase, 0, .64)) * .744
   if (float) z = -25 + float.away
   const x = float ? lane + float.side : lane + .042 * sin(t) * (1 - poised) * (1 - surface) * (1 - approach)
     - dir * .165 * sin(turn * PI)

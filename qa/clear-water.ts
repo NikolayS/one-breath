@@ -69,7 +69,8 @@ if (!taken) console.log('NOT RENDERED · Clear water · no Chromium, see CHROME_
 else for (const [q, quality] of ['High', 'Low'].entries()) {
   const part = taken.slice(q * shots.length)
   // The brightest hundredth of the picture, and how much its cells differ.
-  const cells = (p: Picture) => Array.from({ length: 200 }, (_, i) => p.mean([(i % 20) / 20, (i / 20 | 0) / 10, (i % 20 + 1) / 20, ((i / 20 | 0) + 1) / 10]))
+  // Cells overlap by half, or a fin at the edge of one would dim the sun.
+  const cells = (p: Picture) => Array.from({ length: 39 * 19 }, (_, i) => p.mean([(i % 39) / 40, (i / 39 | 0) / 20, (i % 39 + 2) / 40, ((i / 39 | 0) + 2) / 20]))
   const brightest = (p: Picture) => cells(p).sort((a, b) => luma(b) - luma(a))[0]
   const side: [number, number, number, number] = [.55, .15, .95, .85]
   const [wall, deep, sun, deans, sun2] = part, at20 = wall.mean(side), at50 = deep.mean(side), chamber = deans.mean([.55, .5, .95, .95])

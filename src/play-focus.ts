@@ -36,12 +36,13 @@ export function watchPlay({ signal, active, pause, releaseKeys, timed = () => fa
 
 // Fatigue belongs to the player, not to one page. Keep it as soon as the
 // page is hidden, since a phone may close it without another event. Read
-// it again when a different tab saves, or when this one comes back.
-export function watchRest({ key, keep, read }: { key: string, keep: () => void, read: () => void },
+// it again when a different tab saves, or when this one comes back. `gone`
+// says that it cannot: a closed tab takes its own storage with it.
+export function watchRest({ key, keep, read }: { key: string, keep: (gone: boolean) => void, read: () => void },
   win: EventTarget & { document: EventTarget & { hidden: boolean } } = window) {
   const doc = win.document
-  doc.addEventListener('visibilitychange', () => (doc.hidden ? keep() : read()))
-  win.addEventListener('pagehide', keep)
+  doc.addEventListener('visibilitychange', () => (doc.hidden ? keep(false) : read()))
+  win.addEventListener('pagehide', e => keep((e as PageTransitionEvent).persisted === false))
   win.addEventListener('pageshow', e => { if ((e as PageTransitionEvent).persisted) read() })
   win.addEventListener('storage', e => { if ((e as StorageEvent).key === key) read() })
 }

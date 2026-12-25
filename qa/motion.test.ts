@@ -38,6 +38,8 @@ suite([
   'early-turn',
   'unhurried-turns',
   'last-pulls',
+  'own-eyes',
+  'wall-steps',
   'plate-turn',
   'belt',
   'worn-kit',

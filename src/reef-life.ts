@@ -276,8 +276,9 @@ export function reefLife(w, homes: { home: Home, ground: Ground }[]) {
       // A place of its own among the branches, clear of the stone.
       const lair = V(), spread = [.5*(rng()-.5),.3*(rng()-.5),.25*rng()]
       let snug = -1
-      for (const k of [1,.6,.25,0,-.5]) {
-        b.copy(hole.at).addScaledVector(side,spread[0]*hole.size*k).addScaledVector(up,spread[1]*hole.size*k+.02).addScaledVector(out,spread[2]*hole.size*abs(k))
+      // Its own coral first, then any other that it can reach.
+      for (const { at, size } of [hole,...covers]) for (const k of snug < .05 ? [1,.6,.25,0,-.5] : []) {
+        b.copy(at).addScaledVector(side,spread[0]*size*k).addScaledVector(up,spread[1]*size*k+.02).addScaledVector(out,spread[2]*size*abs(k))
         a.copy(b).sub(station)
         // Nor may the dash itself brush past a corner.
         const far = a.length(), gap = rockAhead(rock,station,c.copy(a).divideScalar(far)) < far+.03 ? -1 :
