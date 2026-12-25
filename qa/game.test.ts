@@ -26,6 +26,7 @@ suite([
   'catalina-life',
   'visibility',
   'rock-light',
+  'cenote-cloud',
   'head-torch',
   'safety-team',
   'archive',

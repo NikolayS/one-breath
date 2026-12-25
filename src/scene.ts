@@ -1698,7 +1698,10 @@ export class DiveScene {
     }
     // Prime entry effects and shallow wildlife before depth tests hide
     // them, and before scenery culling packs the dry view's instances.
-    if (openingFrame && cam.position.y > 0) this.horizon.primeWater(this)
+    if (openingFrame && cam.position.y > 0) {
+      this.horizon.primeWater(this)
+      this.strata?.prime(this)
+    }
     this.animalPass?.(t, depth)
     this.shadows?.[3].copy(root.position)
     // Start the particle pass as the head tips, before the lens reaches
