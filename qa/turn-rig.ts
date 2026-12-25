@@ -32,7 +32,8 @@ export function turnRig(scene: ReturnType<typeof cameraScene>, parts: Record<str
     const pelvis = world(near.a).lerp(world(far.a), .5), chest = world(tag.a).lerp(world(hold.a), .5)
     const elbows = [world(tag.b), world(hold.b)], wrists = [world(tag.c), world(hold.c)], ankles = [world(near.c), world(far.c)]
     return { pelvis, chest, elbows, wrists, ankles, trunk: chest.clone().sub(pelvis).normalize(),
-      joints: [pelvis, chest, ...elbows, ...wrists, ...ankles] }
+      joints: [pelvis, chest, ...elbows, ...wrists, ...ankles],
+      tips: [tag, hold].flatMap(arm => arm.fingers.map(digit => world(digit.at(-1).to))) }
   }
   // The hardest any joint is thrown from frame to frame, in m/s². A limb that
   // skips from one pose to the next can pass every other check.

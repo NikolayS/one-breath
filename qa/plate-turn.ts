@@ -82,13 +82,14 @@ for (const code of disciplines) for (const [target, wait] of [[15, .1], [40, 0],
   const hz = 90, waited = turn - contact, name = `${code} ${target} m after ${waited.toFixed(1)} s`
   const [tagArm, arm] = player.arms
   let slip = 0, inside = Infinity, near = Infinity, low = Infinity, still = Infinity, drift = 0
-  let spin = 0, elbow = 0, wrist = 0, folded = Infinity, sunk = 0, thrown = 0, last, station, settled
-  const open: Record<string, number> = {}, held = {}, throwOf = shock(hz)
+  let spin = 0, elbow = 0, wrist = 0, folded = Infinity, sunk = 0, thrown = 0, flick = 0, last, station, settled
+  const open: Record<string, number> = {}, held = {}, throwOf = shock(hz), flickOf = shock(hz)
   for (let i = Math.round((-waited - .3) * hz); i < 2.1 * hz; i++) {
     const age = i / hz
     movie.sample(d, turn + age)
     const now = draw(d, turn + age)
     thrown = Math.max(thrown, throwOf(now.joints))
+    flick = Math.max(flick, flickOf(now.tips))
     if (last) {
       const speed = now.pelvis.distanceTo(last.pelvis) * hz
       if (age > .12 && age < 1.2) still = Math.min(still, speed)
@@ -120,7 +121,7 @@ for (const code of disciplines) for (const [target, wait] of [[15, .1], [40, 0],
     near = Math.min(near, gap('body'))
     for (const q of skinOf('head')) if (Math.hypot(q.x, q.z) < .3) low = Math.min(low, q.y + target + .9475)
   }
-  report(name, { slip, inside, near, low, still, spin, thrown, elbow, wrist, folded, sunk, drift, ...open })
+  report(name, { slip, inside, near, low, still, spin, thrown, flick, elbow, wrist, folded, sunk, drift, ...open })
   assert(slip < .003, name + ': the hand slid along the line')
   assert(inside > .0095, name + ': fingers went through the rope')
   assert(open.thumb < open.fingers && open.fingers < open.palm, name + ': the hand let go in the wrong order')
@@ -128,6 +129,8 @@ for (const code of disciplines) for (const [target, wait] of [[15, .1], [40, 0],
   assert(sunk > .16 && still > .38, name + ': the body stopped before it turned')
   if (waited > 1) assert(drift > .04 && drift < .14, name + ': frozen at the plate')
   assert(spin < 180 && elbow < 4.7 && wrist < 5.3 && thrown < 130, name + ': snapped around')
+  // The thumb once stayed open until the hold ran out, then shut in one frame.
+  assert(flick < 260, name + ': a finger skipped a frame')
   assert(folded > .18, name + ': elbow closed further than an arm can')
   assert(near > (finned(code) ? .1 : .05) && low > .05, name + ': legs in the line or head on the disc')
 }

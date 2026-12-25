@@ -1876,7 +1876,9 @@ function arms(body, arm, p, correction = null, pass = 0) {
   const openGrip = bar ? Math.max(flex(pinch, 0, .12), flex(intended - len, 0, .043),
     1 - flex(p.handle.load, .965, 1)) : 0
   arm.seated = p.plant && s > 0
-  arm.leaving = arm.seated && p.pivotPalm ? Math.max(1 - flex(brace, .84, .99), p.plant.thumb) :
+  // Clear of the line the thumb falls back in as the hold fades. Left open to
+  // the end, it would snap shut in the one frame in which the hold runs out.
+  arm.leaving = arm.seated && p.pivotPalm ? Math.max(1 - flex(brace, .84, .99), p.plant.thumb) * flex(brace, 0, .3) :
     catching ? 1.15 * p.reverse.thumb * brace : 0
   fingers(arm, palm, open, curl, pinch, ok, high, Head.q, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip,
     stone ? bearing : 0, time, s < 0 ? remove : 0, p.brace && s > 0 ? loaded * (1 - brace) : loaded, p.lane?.side === 1 && !!p.lane.landing)

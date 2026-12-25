@@ -189,14 +189,15 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) 
   const log = ascentDemo({ code, site: 0, target: 40, system: 'AIDA', early: at })
   const movie = timeline(log), turn = log.film.find(f => f[9] > 0)[9] / 100
   const d = new Dive({ code, site: sites[0], target: 40 }), hz = 90, name = `${code} ${at} m`
-  let last, start, held = 0, sunk = 0, still = Infinity, spin = 0, near = Infinity, clear = Infinity, next = Infinity, thrown = 0
-  const closed: Record<string, number> = {}, open: Record<string, number> = {}, throwOf = shock(hz)
+  let last, start, held = 0, sunk = 0, still = Infinity, spin = 0, near = Infinity, clear = Infinity, next = Infinity, thrown = 0, flick = 0
+  const closed: Record<string, number> = {}, open: Record<string, number> = {}, throwOf = shock(hz), flickOf = shock(hz)
   for (let i = -3; i < 2.3 * hz; i++) {
     const age = i / hz
     movie.sample(d, turn + age)
     const now = draw(d, turn + age)
     start ??= now
     thrown = Math.max(thrown, throwOf(now.joints))
+    flick = Math.max(flick, flickOf(now.tips))
     sunk = Math.max(sunk, start.pelvis.y - now.pelvis.y)
     if (age > 0) {
       spin = Math.max(spin, now.trunk.angleTo(last.trunk) * hz * 180 / Math.PI)
@@ -218,11 +219,14 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) 
     if (age > 1.5 && age < 2) next = Math.min(next, gap('hands'))
     near = Math.min(near, gap('body'))
   }
-  console.log(name, { held, sunk, still, spin, thrown, near, clear, next, ...open })
+  console.log(name, { held, sunk, still, spin, thrown, flick, near, clear, next, ...open })
   assert(held > .36, name + ': let go before the hips had passed the hand')
   assert(open.thumb < open.fingers && open.fingers < open.palm, name + ': the hand let go in the wrong order')
   assert(sunk > .33 && still > .4, name + ': the body stopped before it turned')
   assert(spin < 176 && thrown < 115, name + ': snapped around, or a limb skipped a frame')
+  // The hand snaps shut on the line over three frames. A finger that flips
+  // in a single one is thrown half as hard again.
+  assert(flick < 600, name + ': a finger skipped a frame')
   assert(near > .13 && clear > .022, name + ': a leg or the free arm went through the rope')
   assert(next > .009, name + ': the first pull closed through the rope')
 }
