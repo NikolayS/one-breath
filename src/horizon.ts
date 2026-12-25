@@ -1,3 +1,4 @@
+import { waders, waderSlots } from './wading.ts'
 import { waveOptics, domeOptics, lensHeight } from './wave-optics.ts'
 import { surfaceIndex, windowOptics, windowMain } from './window-optics.ts'
 import * as T from 'three'
@@ -13,6 +14,7 @@ import { dahabShore } from './reef-light.ts'
 import { islandBearing } from './littoral.ts'
 import { avalonStation, avalonSky } from './avalon.ts'
 import { islets, isletSky } from './islets.ts'
+import { nightSea, openNight } from './nights.ts'
 import { clearingLight, clearingSky, clearingWater } from './clearing.ts'
 
 import { tubeRadii } from './float-fit.ts'
@@ -133,7 +135,65 @@ const shoreBearing: Record<number, number> = {
   19: 335, 20: 45, 21: 330, 22: 10, 23: 350, 24: 300, 25: 95, 26: 300, 27: 100, 28: 250, 29: 90, 32: 215,
   34: 315, 40: 180, 41: 60, 42: 145, 43: 40, 44: 95, 45: 320, 46: 45, 47: 280,
 }
+const nightAt = (id: number) => openNight(id, shoreBearing[id] ?? 180)
 const sunsetAt = (id: number) => (270 - (shoreBearing[id] ?? 180)) * Math.PI / 180
+
+// What the sky of each region usually carries on a fair day. Share of the
+// sky under cumulus, size of the heaps, and strength and grain of the high
+// sheet. Trade cumulus grow in small, even flocks below the inversion, the
+// tropics of Asia pile them higher under cirrus, the desert has next to none.
+const climates: [number[], number[]][] = [
+  [[0, 3, 6, 13, 25, 34, 42], [.34, 2.1, .16, 1]],
+  [[40, 41], [.38, 2.5, .10, 1]],
+  [[8, 10, 14, 21, 28, 29, 32, 43, 44, 46], [.38, 1.6, .28, 1]],
+  [[1, 9, 24, 45], [0, 1, .30, 1]],
+  [[5, 7, 11, 22, 23, 26, 27, 71], [.18, 2.7, .28, 1]],
+  [[12, 19, 20], [.36, 1.8, .22, 1]],
+  [[47], [.13, 2.3, .34, 1]],
+  // The broken sheet over a cool ocean.
+  [[30, 31, 39, 70], [0, 1, .87, 0]],
+]
+// A tile of cloud noise, computed once. Sixteen cells across, with the finer
+// octaves already summed: heaps, their frayed rims, and the high sheet.
+let cloudTile: T.DataTexture | undefined
+function cloudField() {
+  if (cloudTile) return cloudTile
+  const n = 128, sum = new Float32Array(3 * n * n)
+  const octave = (channel: number, cells: number, weight: number) => {
+    const salt = 31 * cells + 7 * channel, corner = (x: number, y: number) => {
+      const h = Math.imul(x % cells + salt, 374761393) ^ Math.imul(y % cells + salt, 668265263), m = Math.imul(h ^ h >>> 13, 1274126177)
+      return ((m ^ m >>> 16) >>> 0) / 4294967296
+    }
+    const grid = Float32Array.from({ length: (cells + 1) ** 2 }, (_, i) => corner(i % (cells + 1), i / (cells + 1) | 0))
+    const at = Array.from({ length: n }, (_, i) => { const u = i * cells / n, f = u % 1; return [u | 0, f * f * (3 - 2 * f)] })
+    for (let y = 0, i = channel; y < n; y++) {
+      const [j, v] = at[y], row = j * (cells + 1), next = row + cells + 1
+      for (let x = 0; x < n; x++, i += 3) {
+        const [k, u] = at[x], a = grid[row + k], b = grid[next + k]
+        sum[i] += weight * ((a + (grid[row + k + 1] - a) * u) * (1 - v) + (b + (grid[next + k + 1] - b) * u) * v)
+      }
+    }
+  }
+  for (const [channel, cells, weight] of [[0, 16, .64], [0, 43, .36], [1, 16, .52], [1, 35, .31], [1, 61, .17], [2, 16, .66], [2, 38, .34]]) octave(channel, cells, weight)
+  const pixels = new Uint8Array(4 * n * n).fill(255)
+  for (let i = 0; i < n * n; i++) for (let c = 0; c < 3; c++) pixels[4 * i + c] = 255 * sum[3 * i + c]
+  cloudTile = new T.DataTexture(pixels, n, n)
+  cloudTile.wrapS = cloudTile.wrapT = T.RepeatWrapping
+  cloudTile.magFilter = T.LinearFilter
+  cloudTile.minFilter = T.LinearMipmapLinearFilter
+  cloudTile.generateMipmaps = true
+  cloudTile.needsUpdate = true
+  return cloudTile
+}
+export function fairSky(id: number) {
+  const [, [heaps, size, sheet, grain]] = climates.find(([ids]) => ids.includes(id)) ?? climates[4]
+  // No two neighbours in the list look at the same part of the clouds.
+  const turn = id * 2.399963
+  return {
+    clouds: [heaps && heaps + .03 * Math.sin(5 * id), size, id === 30 ? 0 : 17.3 + 7.13 * id, sheet],
+    grain: [Math.cos(turn), Math.sin(turn), grain],
+  }
+}
 
 // Bearings of the evening sun and of a waxing moon at the California
 // sites, in the coordinates of each panorama. Both agree with the sky.
@@ -163,6 +223,14 @@ export function keyOver(id: number, north: number, dusk: number, dir: T.Vector3,
     aim(...place.moon)
     color.set(.66, .74, .82).multiplyScalar(Math.min(1, (dusk - .72) / .15))
   }
+}
+
+// Elsewhere only the moon has a path. By day and at dusk those waters keep
+// a glitter of their own.
+function moonOver(id: number, north: number, dusk: number, dir: T.Vector3, color: T.Vector3) {
+  const [lon, lat] = nightAt(id).moon, up = Math.cos(lat)
+  dir.set(Math.sin(lon + north) * up, Math.sin(lat), -Math.cos(lon + north) * up)
+  color.set(.66, .74, .82).multiplyScalar(T.MathUtils.clamp((dusk - .72) / .15, 0, 1))
 }
 
 export const skyCode = `
@@ -242,6 +310,30 @@ vec2 shoreline(vec3 row,float lon,float lat,float curve,float local){
  return vec2(clamp(u,.004,.996),1.-(row.x+clamp(h,row.z,min(.975,row.y+.114))*mix(1.,315.*4./887.,local))*.25);
 }
 uniform float sunsetAt;
+uniform vec4 clouds;
+uniform vec3 grain;
+uniform sampler2D cloudField;
+// Fair-weather cumulus. The heaps stand on one level and are cut there, so
+// from below a grey base shows first and the white flanks rise behind it.
+// Three levels of one field stand in for their height.
+vec3 heaps(vec3 ray,vec3 sky){
+ vec2 way=ray.xz/(max(0.,ray.y)+.075)*clouds.y, at=vec2(clouds.z+.014*t,.61*clouds.z);
+ float limit=.69-.40*clouds.x;
+ float curl=.325*(texture2D(cloudField,(way*5.3+at)*.0625).g-.5);
+ vec3 field;
+ for(int i=0;i<3;i++){
+   vec2 q=way*(1.+.13*float(i))+at;
+   float f=texture2D(cloudField,q*.0625).r+curl;
+   if(i==0)field.x=f-limit;else if(i==1)field.y=f-limit-.035;else field.z=f-limit-.10;
+ }
+ // A flank seen from the side is crisp. The frayed rim overhead is not.
+ float heap=smoothstep(0.,mix(.055,.15,ray.y),max(field.x,max(field.y,field.z)));
+ float base=smoothstep(.0,.34,field.x+curl), crown=smoothstep(0.,.16,max(field.y,field.z));
+ vec3 c=mix(vec3(.90,.945,.99),vec3(.995,.995,.99),crown);
+ c=mix(c,vec3(.64,.71,.80),.86*base);
+ // Far heaps stand in the haze of the horizon.
+ return mix(sky,mix(vec3(.74,.85,.95),c,smoothstep(.03,.30,ray.y)),heap*smoothstep(.02,.12,ray.y)*.96);
+}
 // Above the angular range of the shoreline, intersect a horizontal layer.
 // Both the camera and the mirror lenses see the same patterns in world space.
 vec3 overhead(vec3 ray,float lat){
@@ -300,26 +392,40 @@ vec3 overhead(vec3 ray,float lat){
    roof+=vec3(.83,.92,1.)*(1.-smoothstep(.72,1.,max(light.x*3.,light.y*19.)));
    return roof;
  }
- // Every coast has its own part of the clouds. California keeps the old one.
- vec2 cloud=p*vec2(1.7,2.6)+vec2(2.23+.012*t,5.23+7.7*(sunsetAt-1.5707963));
- float shade=.52*noise(cloud)+.265*noise(cloud*2.4)+.142*noise(cloud*5.73)+.073*noise(cloud*14.37);
- float vapor=smoothstep(.53,.71,shade);
+ // Every coast has its own part of the clouds. The Cove keeps the old one.
  vec3 sky=mix(vec3(.457,.711,.948),vec3(.101,.33,.661),smoothstep(.13,1.36,lat));
  float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
  sky+=vec3(.47,.389,.28)*pow(solar,19.);
- sky=mix(sky,mix(vec3(.85,.92,1.),vec3(.98,.99,1.),shade),.87*vapor);
+ // The high sheet. Broken over a cool ocean, combed into fibres elsewhere.
+ float shade, vapor;
+ if(grain.z>.5){
+   vec2 q=mat2(grain.x,grain.y,-grain.y,grain.x)*ray.xz/max(.16,ray.y);
+   q=(q+.55*texture2D(cloudField,q*.05+clouds.z).rb)*vec2(.0387,.194)+vec2(.00075*t+clouds.z,.327);
+   shade=.785*texture2D(cloudField,q).b+.215*texture2D(cloudField,q*5.73).b;
+   vapor=2.*smoothstep(.44,.86,shade);
+ }else{
+   vec2 q=p*vec2(1.7,2.6)+vec2(2.23+.012*t+clouds.z,5.23);
+   shade=.52*noise(q)+.265*noise(q*2.4)+.142*noise(q*5.73)+.073*noise(q*14.37);
+   vapor=smoothstep(.53,.71,shade);
+ }
+ sky=mix(sky,mix(vec3(.85,.92,1.),vec3(.98,.99,1.),shade),clouds.w*vapor);
+ if(clouds.x>0.&&ray.y>.02)sky=heaps(ray,sky);
  return sky+vec3(1.,.93,.72)*(smoothstep(.9998,.99992,solar)+.72*pow(solar,460.));
 }
 ${pacificSky}
+${nightSea}
 ${avalonSky}
 ${isletSky}
 #ifndef SITE_OPEN_SKY
 ${clearingSky}
 #endif
 // Blue air and white clouds in a photograph taken by day.
-float openAir(vec3 c,float lat){
+float openAir(vec3 c,float lat,float far){
  #ifdef SITE_BAHAMAS
- float blue=smoothstep(.06,.16,c.b-c.r)*smoothstep(.42,.58,c.b);
+ // The limestone of the near shore is as pale as a cloud. Only a clear blue
+ // counts as sky there, or the evening shines through holes in the cliff.
+ float tint=c.b-c.r-.16*(1.-far);
+ float blue=smoothstep(.06,.16,tint)*smoothstep(.42,.58,c.b);
  #else
  // Distant mountains are as blue, but never as bright.
  float blue=smoothstep(.03,.11,c.b-c.r)*smoothstep(1.05,1.17,c.b+.6*c.g);
@@ -327,7 +433,11 @@ float openAir(vec3 c,float lat){
  #ifdef SITE_SNOW
  lat-=.10;
  #endif
- return max(blue,smoothstep(.50,.62,c.r)*smoothstep(.64,.76,c.b)*smoothstep(.02,.07,lat));
+ float cloud=smoothstep(.50,.62,c.r)*smoothstep(.64,.76,c.b)*smoothstep(.02,.07,lat);
+ #ifdef SITE_BAHAMAS
+ cloud*=mix(smoothstep(-.1,-.03,tint),1.,far);
+ #endif
+ return max(blue,cloud);
 }
 // Later hours in the same photograph. The glow stays on the side of the sun.
 // Land in front of it turns a cool, dark face to the diver. Across from it
@@ -347,7 +457,11 @@ vec3 lateLight(vec3 day,float air,float lat,float lon){
    #endif
    c=mix(day,c,lowSun());
  }
+ #ifdef MOON_PATH
+ return n>0.?mix(c,mix(day*vec3(.086,.118,.172)+vec3(.005,.012,.030),seaNight(day,lat,lon),air),n):c;
+ #else
  return n>0.?mix(c,day*vec3(.080,.140,.178)+vec3(.010,.026,.087),n):c;
+ #endif
 }
 vec3 originalSky(vec3 ray){
  float longitude=atan(ray.x,-ray.z)-north;
@@ -485,15 +599,25 @@ vec3 originalSky(vec3 ray){
    vec2 seaUV=shoreline(farShore,back,lat,curve,0.);
    vec3 other=texture2D(outlook,seaUV).rgb;
    #ifdef SITE_AMED
-   float sunset=smoothstep(.0,.60,back)*(1.-smoothstep(.0,.33,lat));
+   float sunset=lowSun()*smoothstep(.0,.60,back)*(1.-smoothstep(.0,.33,lat));
    other=mix(other,other*vec3(1.17,.76,.61)+vec3(.22,.064,.0),sunset);
    #endif
    c=mix(c,other,side);
  }
- float air=openAir(c,lat);
+ #ifdef SITE_BAHAMAS
+ // Above the outline of the cliff every pale patch is a cloud again.
+ float brow=.08+.21*smoothstep(.3,.95,abs(longitude-.14));
+ float air=openAir(c,lat,max(side,smoothstep(brow,brow+.04,lat)));
+ #else
+ float air=openAir(c,lat,side);
+ #endif
  #ifdef SITE_AMED
  // These photographs were taken late. The red haze left of Agung is sky.
  air=max(air,smoothstep(.60,.75,c.r)*smoothstep(.02,.06,lat)*smoothstep(.25,.5,-longitude));
+ // At noon the same haze and cloud are white over blue.
+ float late=smoothstep(-.16,.03,c.r-c.b)*smoothstep(.34,.56,c.r)*max(side,smoothstep(.25,.5,-longitude));
+ vec3 noon=mix(vec3(.38,.56,.76),vec3(.80,.88,.95),smoothstep(.45,.86,dot(c,vec3(.3,.59,.11))));
+ c=mix(c,noon,late*(1.-lowSun()));
  #endif
  // The lowest strip sits back in the shade behind the sunlit bank.
  if(forest>.5)c*=mix(vec3(.46,.55,.58),vec3(1.),smoothstep(.015,.144,lat));
@@ -557,6 +681,9 @@ vec3 nightCoast(vec3 ray){
    glow+=vec3(.121,.071,.042)*district*exp(-abs(lat-street)*27.);
    glow+=windows(vec2(lon,lat),.023,.64,.86)*district*(1.-smoothstep(h*.52,h,abs(lat-street)));
  }
+ #ifdef MOON_PATH
+ return glow*smoothstep(.38,.84,dusk)+shoreLamps(lat,lon);
+ #endif
  float clear=pacific>.5?.17:.32;
  if(ray.y>clear && forecast.x<.6){
    vec2 g=ray.xz/(ray.y+.21)*49.;
@@ -678,7 +805,7 @@ uniform vec3 fabric;
 uniform float nearClip,farClip,mirrorOn,planeHeight;
 varying vec3 eyeRay;
 varying vec2 at;
-#ifdef OPEN_PACIFIC
+#if defined(OPEN_PACIFIC) || defined(MOON_PATH)
 uniform vec3 keyLight,keyColor;
 #endif
 ${diveGlow}
@@ -1190,7 +1317,12 @@ void main(){
  // Thin crests and faces turned to the light let the green through.
  float thin=clamp(.42+6.5*wave.x*(1.-lost)+1.1*dot(slope,ray.xz),0.,1.);
  sea=mix(sea,sunlit,thin*.62);
- sea*=mix(vec3(1.),vec3(.66,.60,.66),lowSun());
+ // Light spreads sideways in the water, so its colour follows the broad waves.
+ // The ripples on them only blur the cosine to the low sun.
+ vec2 leaning=wave.yz*(1.-.74*lost)+normalize(ray.xz)*lean;
+ float upright=keyLight.y-dot(leaning,keyLight.xz);
+ float facingSun=.5*(upright+sqrt(upright*upright+.64*(rough+.006)))*(1.-forecast.x);
+ sea=mix(sea,lateWater(sea,facingSun),lowSun());
  sea=mix(sea,vec3(.032,.074,.106)+.12*sea,nightfall());
  sea*=1.-.25*forecast.x;
  float throughWater=water*mix(1.29,2.63,smoothstep(.0,1.,-ray.y));
@@ -1314,7 +1446,14 @@ void main(){
  #elif defined(SITE_OPEN_SKY)
  if(atShores())sea=mix(sea*vec3(.72,.89,.92),vec3(.105,.26,.20),.33);
  else if(pacific>.5)sea=mix(sea*vec3(.82,.93,.75),vec3(.086,.24,.22),.38);
- else sea=mix(sea,waterSky(vec3(ray.x,-.023,ray.z),1.12),.25);
+ else{
+  // Light from every side feeds the colour that comes up from below. Only
+  // far out does the water take on the shore that stands behind it. One
+  // bearing for both drew the end of a cliff as a line down to the lens.
+  vec3 around=.25*(waterSky(vec3(1.,-.023,.3),4.5)+waterSky(vec3(-.3,-.023,1.),4.5)
+   +waterSky(vec3(-1.,-.023,-.3),4.5)+waterSky(vec3(.3,-.023,-1.),4.5));
+  sea=mix(sea,mix(around,waterSky(vec3(ray.x,-.023,ray.z),1.12),smoothstep(12.,70.,dist)),.25);
+ }
  #endif
  #ifdef SITE_OPEN_SKY
  sea*=1.-.71*dusk;
@@ -1340,6 +1479,22 @@ void main(){
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,fresnel);
+ #ifdef MOON_PATH
+ // Facets that send the moon to the eye: glints near by, a path far off.
+ if(keyColor.b>0.){
+   vec3 halfway=normalize(keyLight-ray);
+   vec2 needed=-halfway.xz/max(.05,halfway.y)-slope;
+   if(dist<9.){
+     // Finer ripples than the wave field holds break the light into needles.
+     vec2 needles=texture2D(windField,spot.xz*2.3+vec2(-.31,.52)*t+slope*.05).gb+.8*texture2D(windField,spot.zx*5.3+vec2(.63,-.38)*t).gb-.9;
+     needed-=needles*.40*swell*(1.-smoothstep(3.,9.,dist));
+   }
+   float spread=.0026+.0125*smoothstep(1.5,18.,dist);
+   float glint=exp(-dot(needed,needed)/(2.*spread))/(6.2832*spread)*(.02+.98*pow(1.-max(0.,dot(keyLight,halfway)),5.))/max(.12,-ray.y);
+   float dazzle=(1.-exp(-glint*.042))*(1.-occlusion)*(1.-.9*forecast.x);
+   c=c*(1.-dazzle)+keyColor*dazzle;
+ }
+ #endif
  #endif
  #ifdef DIVE_LIGHTS
  // Light from below leaves by the wave faces that turn towards the eye,
@@ -1549,11 +1704,13 @@ export class Horizon {
     if (moonlight[id]) this.windField.anisotropy = world.low ? 1 : 2
     const u = world.sea.u
     const site = world.dive.site
+    const night = moonlight[id] ? undefined : nightAt(id)
     const pier = id === 31 ? shoresView(world.dive.target || 10) : null
     const avalon = id === 39 ? avalonStation(world.dive.target) : undefined
     this.shoreDistance = avalon?.casino ?? pier?.shore ?? shoreRadius(site)
     const wx = seaState(site)
     const row = ({ strip, horizon, pad }) => ({ value: new T.Vector3(strip, horizon, pad) })
+    const sky = fairSky(id)
     this.texture = {
       coast: { value: this.image },
       casinoScale: { value: avalon?.scale ?? 0 },
@@ -1571,8 +1728,12 @@ export class Horizon {
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },
       pierAt: { value: pier ? new T.Vector4(...pier.line) : new T.Vector4(0,0,0,0) },
-      moonAt: { value: new T.Vector2(...(moonlight[id]?.moon ?? [0, 0])) },
+      moonAt: { value: new T.Vector2(...((moonlight[id] ?? night)?.moon ?? [0, 0])) },
+      ...(night && { lamps: { value: night.lamps.map(l => new T.Vector4(...l)) } }),
       sunsetAt: { value: sunsetAt(id) },
+      clouds: { value: new T.Vector4(...sky.clouds as [number, number, number, number]) },
+      cloudField: { value: cloudField() },
+      grain: { value: new T.Vector3(...sky.grain as [number, number, number]) },
       north: { value: world.swimmer && !avalon ? -Math.PI / 2 : { 1: dahabShore, 30: coveBearing, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
@@ -1596,6 +1757,7 @@ export class Horizon {
       SITE_BLUE_HOLE: id === 1 && !world.swimmer,
       SITE_SNOW: id === 20,
       OPEN_PACIFIC: !!moonlight[id],
+      MOON_PATH: !!night,
       SITE_CAVERN: id === 33 || id === 38,
       SITE_KIN_HA: id === 38,
       SITE_PACIFIC: this.texture.pacific.value.toFixed(1),
@@ -1627,6 +1789,12 @@ export class Horizon {
         }
       })
     }
+    // Their glass shows the same sky, with the shader of the other masks.
+    for (const { root } of world.officials?.team ?? []) root.traverse(({ material }: any) => {
+      if (!material?.userData.optical) return
+      Object.assign(material.uniforms, this.texture)
+      Object.assign(material.defines, coast)
+    })
     const unis: Record<string, T.IUniform> = (this.uniforms = {
       ...this.texture,
       t: u.t,
@@ -1698,13 +1866,15 @@ export class Horizon {
     dome.uniforms.shoulder = { value: V(0,-10,0) }
     dome.uniforms.ankles = { value: V(0,-10,0) }
     dome.uniforms.hips = { value: V(0,-10,0) }
+    dome.uniforms.waders = { value: Array.from({ length: waderSlots }, () => new T.Vector4()) }
+    dome.uniforms.waderSuit = { value: Array.from({ length: waderSlots }, () => new T.Color()) }
     Object.assign(dome.defines, coast)
     if (world.bank) {
       dome.defines.BASIN_REFLECTION = 1
       dome.uniforms.bankStone = world.bank.material.uniforms.stone
     }
     if (id === 31 && world.sea.back.material)
-      this.shelf = new ShelfLight(world, this.texture.forecast)
+      this.shelf = new ShelfLight(world, this.texture.forecast, this.texture.north)
     if (world.canopyShade && world.sea.back.material)
       this.shelf = new ForestLight(world, world.canopyShade)
     for (const material of world.sea.rimMaterials) {
@@ -1715,6 +1885,11 @@ export class Horizon {
     const offset = this.texture.coastalEye.value
     if (this.texture.pacific.value) world.sea.updateShore = pos =>
       coastalView(offset, id, pos, this.shoreDistance)
+    else if (islets[id]?.range) world.sea.updateShore = ({ x, z }) => {
+      // Metres, for a cliff close enough to move. Bounded for wide cameras.
+      const near = 1/Math.sqrt(1 + (x*x + z*z)/2500)
+      offset.set(x*near, z*near, 0, 0)
+    }
     else if (site.pool) world.sea.updateShore = ({ x, y, z }) => offset.set(x, z, 0, Math.max(0, y - .35))
     else if (this.shoreDistance) {
       const radius = this.shoreDistance
@@ -1853,6 +2028,15 @@ export class Horizon {
       athlete.legs[0].end.getWorldPosition(ankles.value)
       ankles.value.lerp(athlete.legs[1].end.getWorldPosition(this.elbow),.5)
     }
+    const { waders: places, waderSuit } = world.sea.top.material.uniforms
+    if (places && !this.dry) {
+      const list = world.camera.position.y > -7 ? waders(world) : []
+      places.value.forEach((slot, i) => {
+        const one = list[i]
+        slot.set(one?.x || 0, one?.z || 0, 0, one?.width || 0)
+        if (one) waderSuit.value[i].copy(one.colour)
+      })
+    }
     this.shelf?.render(world, this.dry, surface && this.uniforms.unproject.value)
     return surface
   }
@@ -1960,7 +2144,9 @@ export class Horizon {
       }
       hand.y -= water
     }
-    keyOver(world.dive.site.id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
+    const id = world.dive.site.id
+    if (moonlight[id]) keyOver(id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
+    else if (nightAt(id)) moonOver(id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
     if (world.impact) u.contact.value.copy(world.impact)
     // During a split-level shot the submerged part of the dome still
     // needs a water ceiling. Otherwise the whole float and the safety
@@ -1981,7 +2167,8 @@ export class Horizon {
     const sources = u.loaded.value + 2 * u.offshore.value + 4 * u.forest.value
     if (this.skySources !== sources || this.skyDusk !== u.dusk.value ||
         Math.abs(this.skyTime - u.t.value) > 1.6 ||
-        ((u.pacific.value || this.shoreDistance) && this.skyTravel.subVectors(this.skyEye, u.coastalEye.value).lengthSq() > .0001)) {
+        ((u.pacific.value || this.shoreDistance) && this.skyTravel.subVectors(this.skyEye, u.coastalEye.value).lengthSq() > .0001) ||
+        (islets[world.dive.site.id]?.range && this.skyTravel.subVectors(this.skyEye, u.coastalEye.value).lengthSq() > 1)) {
       r.setRenderTarget(this.sky)
       r.render(this.skySheet, this.ortho)
       this.skySources = sources

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { DiveLine } from './dive-line.ts'
 import { V, mesh, group, cyl, connect } from './ocean.ts'
-import { clamp, smooth, mix } from './engine.ts'
+import { turnAge, clamp, smooth, mix } from './engine.ts'
 import { clipRadius, stopOffset, cableSpan } from './tether.ts'
 import { floatCover, trainingTube } from './float-fit.ts'
 
@@ -30,7 +30,7 @@ const fitting = V()
 export function settleRig(body, dive) {
   if (!dive.up || !dive.tag || dive.rig.onFloor) return
   const remaining = dive.atBottomStop ? 0 : dive.rig.limit - dive.d
-  const blend = smooth(1 - remaining / .38) * smooth((dive.t - dive.turnAt - 1.25) / .48)
+  const blend = smooth(1 - remaining / .38) * smooth((turnAge(dive) - 1.25) / .48)
   if (!blend) return
   const { eye } = body.lineFittings[body.linePoint]
   eye.getWorldPosition(fitting)
@@ -73,8 +73,13 @@ export function lanyard(parent, sheath) {
     const angle = (2 * Math.PI * i) / sides
     return [Math.cos(angle), Math.sin(angle)]
   })
-  cord.follow = (eye, slider, dive, turn, rest, line: DiveLine, braced = 0) => {
+  cord.follow = (eye, slider, dive, turned, rest, line: DiveLine, braced = 0) => {
     const { target, e } = dive
+    // The slider cannot pass a hand that is closed on the rope. In an unhurried
+    // early turn it waits just above, and drops past once the fingers are open.
+    const calm = dive.earlyTurn && dive.calm, age = turnAge(dive)
+    const turn = calm ? smooth((age - .3) / 1.6) : turned
+    const stopped = calm ? smooth((age - .3) / .3) * (1 - smooth((age - 1.2) / .3)) : 0
     eye.getWorldPosition(a)
     // The clip can trail a backslide even during ascent. Beside the plate
     // it settles on the stopper as the cuff sinks through the slack.
@@ -90,6 +95,7 @@ export function lanyard(parent, sheath) {
       const span = cableSpan(dive.rig.length, horizontal)
       const trail = mix(.72 * (1 - 2 * turn), span * (1.98 * reverse - .99), returning)
       height = clamp(a.y + .17 * (1 - load) + trail * load, -target + stopOffset, -.59)
+      if (stopped) height = mix(height, Math.min(Math.max(height, .12 - line.pivotDepth), a.y + .99 * span), stopped)
     }
     line.sample(-height, slider.position)
     b.copy(slider.position).z -= .49
@@ -147,7 +153,7 @@ export function lanyard(parent, sheath) {
       // After an early turn the slider drops down the line past an arm
       // or foot on its way up. The loop follows it on the line's side of
       // them, then swings around to trail the diver as soon as it is by.
-      const inboard = dive.earlyTurn && !hauling ? 1 - smooth((dive.t - dive.turnAt - 1.2) / .5) : 0
+      const inboard = dive.earlyTurn && !hauling ? 1 - smooth((age - (calm ? 1.5 : 1.2)) / .5) : 0
       const angle = mix(Math.atan(hauling ? 3 : 1.2), 2.62, inboard)
       bow.multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle))
     }

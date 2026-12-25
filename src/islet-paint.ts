@@ -20,6 +20,8 @@ export type Window = { from: number, to: number, lift: number }
 type Light = { from: readonly [number, number, number], tint: readonly [number, number, number] }
 export type Islet = {
   sun: number, moon: [number, number], front: Window, back: Window,
+  // Metres to a shore so close that it moves as the diver swims.
+  range?: number,
   // Direction and colour of the low sun on either picture, then the bearings
   // between which lamps come on along the far shore.
   evening: [Light, Light], lamps: [number, number], draw: (brush: Brush, low: boolean) => void,
@@ -45,21 +47,26 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
   }
   const width = low ? 1024 : 2048, height = low ? 320 : 640, front = Math.round(height*split)
   const colour = new Uint8Array(width*height*4), form = new Uint8Array(width*height*4)
-  // Paint one slab of land, hiding whatever is already behind it.
-  function paint(ahead: boolean, toMetres: (bearing: number) => number, unit: number,
-    top: (x: number) => number, carve: (x: number, y: number, rise: number) => number, stone: (x: number, y: number, rise: number, out: number[]) => void, air: number) {
+  // Paint one slab of land, hiding whatever is already behind it. Far land is
+  // a flat sheet at one range. A shore close by gives the range of every
+  // bearing, and the sine of the angle by which its face turns aside.
+  function paint(ahead: boolean, toMetres: (bearing: number) => number, range: number | ((bearing: number) => number),
+    top: (x: number) => number, carve: (x: number, y: number, rise: number) => number, stone: (x: number, y: number, rise: number, out: number[]) => void, air: number,
+    turn?: (bearing: number) => number) {
     const { from, to, lift } = windows[ahead ? 0 : 1], row = ahead ? 0 : front, rows = ahead ? front : height-front
     const depth = new Float32Array(width*rows).fill(NaN), rise = new Float32Array(width)
-    const metres = (j: number) => ((j+.5)/rows*(lift+foot)-foot)*unit
-    const pitch = (lift+foot)/rows*unit
-    let first = width, last = -1
+    const near = typeof range === 'number' ? null : range, tangent = (j: number) => (j+.5)/rows*(lift+foot)-foot
+    const bearing = (i: number) => from+(to-from)*(i+.5)/width, spot = new Float32Array(width), units = new Float32Array(width)
+    let unit = near ? 0 : range as number, pitch = (lift+foot)/rows*unit, first = width, last = -1
     for (let i = 0; i < width; i++) {
-      const x = toMetres(from+(to-from)*(i+.5)/width), h = rise[i] = top(x)
+      const x = spot[i] = toMetres(bearing(i)), h = rise[i] = top(x)
+      if (near) { unit = units[i] = near(bearing(i)); pitch = (lift+foot)/rows*unit }
       if (h <= 0) continue
       first = min(first,i); last = i
-      for (let j = 0; j < rows && metres(j) < h+pitch; j++) depth[j*width+i] = carve(x,min(h,max(0,metres(j))),h)
+      for (let j = 0; j < rows && tangent(j)*unit < h+pitch; j++) depth[j*width+i] = carve(x,min(h,max(0,tangent(j)*unit)),h)
     }
-    const across = abs(toMetres(from+(to-from)/width)-toMetres(from)), at = (i: number, j: number, own: number) => {
+    let across = abs(toMetres(from+(to-from)/width)-toMetres(from))
+    const at = (i: number, j: number, own: number) => {
       const d = i < 0 || i >= width || j < 0 || j >= rows ? NaN : depth[j*width+i]
       return d === d ? d : own-1.4*pitch
     }
@@ -67,21 +74,30 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
     for (let j = 0; j < rows; j++) for (let i = first; i <= last; i++) {
       const own = depth[j*width+i]
       if (own !== own) continue
-      const cover = clamp((rise[i]-metres(j))/pitch+.5)
+      if (near) {
+        unit = units[i]; pitch = (lift+foot)/rows*unit
+        across = max(.02,abs(spot[min(last,i+1)]-spot[max(first,i-1)])/2)
+      }
+      const cover = clamp((rise[i]-tangent(j)*unit)/pitch+.5)
       if (cover <= 0) continue
-      const x = toMetres(from+(to-from)*(i+.5)/width), y = max(0,metres(j))
-      const nx = -(at(i+1,j,own)-at(i-1,j,own))/(2*across), ny = -(at(i,j+1,own)-at(i,max(0,j-1),own))/(2*pitch), long = 1/sqrt(1+nx*nx+ny*ny)
+      const x = spot[i], y = max(0,tangent(j)*unit)
+      let nx = -(at(i+1,j,own)-at(i-1,j,own))/(2*across), ny = -(at(i,j+1,own)-at(i,max(0,j-1),own))/(2*pitch)
+      // The same row climbs the face as the shore recedes.
+      if (near) nx -= ny*tangent(j)*(units[min(last,i+1)]-units[max(first,i-1)])/(2*across)
+      const long = 1/sqrt(1+nx*nx+ny*ny)
+      let bend = nx*long
+      if (turn) { const k = turn(bearing(i)); bend = min(.995,bend*sqrt(1-k*k)+k*long) }
       // How far neighbours at three distances stand in front of this point.
       let shade = 0
       for (const r of low ? [2,5,11] : [3,9,22]) {
-        const v = max(1,Math.round(r*across/pitch))
+        const v = near ? r : max(1,Math.round(r*across/pitch))
         shade += max(0,(at(i-r,j,own)+at(i+r,j,own)+at(i,min(rows-1,j+v),own))/3-own)/(r*across+6)
       }
       stone(x,y,rise[i],out)
       const k = 4*((row+j)*width+i), stay = 1-cover, put = (into: Uint8Array, c: number, v: number) => { into[k+c] = Math.round(into[k+c]*stay+255*clamp(v)*cover) }
       for (let c = 0; c < 3; c++) put(colour,c,out[c])
       put(colour,3,1)
-      put(form,0,.5+.5*nx*long); put(form,1,.5+.5*ny*long); put(form,2,exp(-1.25*shade)); put(form,3,air)
+      put(form,0,.5+.5*bend); put(form,1,.5+.5*ny*long); put(form,2,exp(-1.25*shade)); put(form,3,air)
     }
   }
   const mixInto = (out: number[], r: number, g: number, b: number, k: number) => { out[0] += (r-out[0])*k; out[1] += (g-out[1])*k; out[2] += (b-out[2])*k }

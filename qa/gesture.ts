@@ -38,7 +38,11 @@ function browProbe(suit) {
   const { Head } = suit.bones
   // The backs of the eyelids face into the head and are not skin to touch.
   const face = Array.from({ length: position.count }, (_, i) => i)
-    .filter(i => suit.list[joints.getX(i)] === Head && weights.getX(i) > .95 && position.getY(i) > .69 && normal.getZ(i) > 0)
+    .filter(i => suit.list[joints.getX(i)] === Head && weights.getX(i) > .95 && position.getY(i) > .69)
+    // The lids and the hood roll inwards at their edges. That side faces into
+    // the head, where it would turn a gap into a depth.
+    .filter(i => position.getX(i) * normal.getX(i) + (position.getY(i) - .74) * normal.getY(i) +
+      (position.getZ(i) - .075) * normal.getZ(i) > 0)
   return (finger) => {
     const tip = finger.at(-1).to.clone().sub(Head.point(V())).applyQuaternion(Head.q.clone().invert())
     let nearest = Infinity, height = 0
@@ -171,6 +175,15 @@ for (const [code, site, target, perks, system, early] of cases) {
   // Both arms are at ease by the last frame. The mask hangs from a half open elbow.
   assert(pads(arms[1]) > 24 && arms[1].lo.pos.y < arms[1].hi.pos.y - .1, name + ' ends with the sign up')
   assert(holding.elbow > 75 && signing.elbow > 70, name + ' ends with an arm folded')
+  // Nor may it fold a moment later. The free hand sways in 2.2 s, so follow one
+  // whole sway instead of trusting the moment at which this film stops.
+  const stopped = d.t
+  for (let k = 1; k < 10; k++) {
+    scene.time = movie.end + k * .222
+    d.t = stopped + k * .222
+    scene.render(0)
+    assert(joints(arms[1]).elbow > 70, name + ' folds the free arm as it sways')
+  }
 }
 
 // Live, nobody knows when the words will come. The sign outlasts a prompt answer,

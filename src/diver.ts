@@ -1,5 +1,6 @@
 import type { Kit } from './engine.ts'
 import { laneStroke } from './pool-motion.ts'
+import { urge } from './static.ts'
 import { waterline, signals, duckDive } from './surface.ts'
 import { restPhase, recoveryPhase } from './vitals.ts'
 import { resurface } from './resurface.ts'
@@ -11,7 +12,7 @@ import * as T from 'three'
 import { Monofin } from './monofin.ts'
 import { compactFloat } from './float-fit.ts'
 import { group, mesh, line } from './ocean.ts'
-import { mix, smooth, pinchAmount } from './engine.ts'
+import { turnAge, mix, smooth, pinchAmount } from './engine.ts'
 import { strokeEffort } from './fin-stroke.ts'
 import { midwaterTurn, plateTurn } from './plate-turn.ts'
 import { haul } from './immersion.ts'
@@ -203,6 +204,8 @@ export function stowFins(world) {
 export class Athlete {
   declare root: T.Group
   declare heldMask: T.Group
+  // Fog on the inside of the lenses.
+  declare mist?: T.IUniform<number>
   declare kit: Kit
   declare lineFittings: Record<string, { mount: T.Group, eye: T.Group }>
   declare sea: import('./ocean.ts').Sea
@@ -284,7 +287,7 @@ interface PoseTargets {
   lineHold?: number
   arrival?: number
   tab?: T.Vector3
-  tabAt?: number
+  tagCarry?: import('./plate-turn.ts').TagCarry | null
   handle?: { center: T.Vector3, axis: T.Vector3, load: number, returning: boolean }
   turnGrip?: T.Vector3
   brace?: T.Vector3
@@ -315,11 +318,11 @@ function basePose(d, cycle: number, time: number) {
   const lane = d.pool ? laneStroke(d, water) : null
   const duck = duckDive(d)
   const early = d.earlyTurn
-  const elapsed = d.t - d.turnAt
+  const elapsed = turnAge(d)
   const reverse = midwaterTurn(d)
   const since = d.surfaceTime + (d.presentation || 0)
   const up = d.up || early || (surface && !d.pool),
-    turn = d.t - d.turnAt
+    turn = turnAge(d)
   // An early turn can interrupt the roll, the initial reach, or a
   // loaded grip. Release from the pose that was actually on screen.
   const leaving = d.sled && early
@@ -362,7 +365,8 @@ function basePose(d, cycle: number, time: number) {
   const strain = smooth(((d.deepStrain || 0) - .15) / .7)
   const cycleTime = d.t * .43 + .09 * sin(d.t * .71) + .04 * sin(d.t * 1.37)
   const beat = cycleTime - Math.floor(cycleTime)
-  const contraction = strain * smooth(beat / .095) * (1 - smooth((beat - .095) / .21)) *
+  const contraction = d.sta ? urge(d) * (1 - air) :
+    strain * smooth(beat / .095) * (1 - smooth((beat - .095) / .21)) *
     (1 - .75 * d.drive) * (1 - air)
   return {
     style: d.e.style,

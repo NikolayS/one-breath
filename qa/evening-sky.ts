@@ -46,3 +46,37 @@ else {
   assert(luma(evening) < .75 * luma(noon) && luma(evening) > luma(night), 'Daylight in the cave after sunset')
   console.log(`PASS · Evening sky · ${ids.length} coasts · shade ${stops.toFixed(1)} stops down · cave ${evening.map(Math.round)}`)
 }
+
+// Night on the sites over open water. The moon lays a path on the sea, stars
+// stand in the clear sky and lamps burn only where people live. The water
+// beside the path stays dark enough for a torch.
+const lived: Record<number, boolean> = { 0: true, 20: true, 28: true, 34: true, 42: false }
+const open = Object.keys(lived).map(Number), views = 8, wide = [480, 300]
+const nights = await pictures(open.flatMap(site => Array.from({ length: views }, (_, i): Shot => ({ site, light: 'Low light', yaw: i * 2 * Math.PI / views }))), wide)
+if (!nights) console.log('NOT RENDERED · open water at night · no Chromium, see CHROME_BIN')
+else for (const [n, id] of open.entries()) {
+  const round = nights.slice(n * views, (n + 1) * views)
+  let path = 0, lamps = 0, stars = 0
+  const dark: number[] = []
+  for (const view of round) {
+    // Upright strips of water below the skyline, without the orange buoy.
+    const strips = Array.from({ length: 24 }, (_, i) => view.mean([i / 24, .14, (i + 1) / 24, .44])).filter(c => c[0] < c[2] + 4).map(luma).sort((a, b) => a - b)
+    const middle = strips[strips.length >> 1]
+    dark.push(middle)
+    path = Math.max(path, strips.at(-1) - middle)
+    const at = (x: number, y: number) => 4 * (y * view.w + x), { pixels, w, h } = view
+    for (let y = Math.ceil(.495 * h); y < h - 3; y++) for (let x = 3; x < w - 3; x++) {
+      const k = at(x, y), light = luma([pixels[k], pixels[k + 1], pixels[k + 2]])
+      const around = [[-3, 0], [3, 0], [0, -3], [0, 3]].map(([u, v]) => { const j = at(x + u, y + v); return luma([pixels[j], pixels[j + 1], pixels[j + 2]]) })
+      if (light < Math.max(...around) + 18) continue
+      if (y > .62 * h) stars++
+      else if (light > 60 && pixels[k] > pixels[k + 2] + 20) lamps++
+    }
+  }
+  const report = `${sites[id].name}: path +${path.toFixed(0)} over ${Math.max(...dark).toFixed(0)}, ${stars} star and ${lamps} lamp pixels`
+  assert(path > 14, 'No moon on the water · ' + report)
+  assert(Math.max(...dark) < 45, 'Too bright for a torch · ' + report)
+  assert(stars > 400, 'An empty sky · ' + report)
+  assert(lived[id] ? lamps > 14 : lamps < 11, (lived[id] ? 'Nobody lives here · ' : 'Lamps on an empty atoll · ') + report)
+  console.log('  ' + report)
+}

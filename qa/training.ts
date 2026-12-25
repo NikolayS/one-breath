@@ -228,14 +228,19 @@ assert.equal(fitness(specialist, '4×50').technique, 0)
 assert.deepEqual(trainingProfile(JSON.parse(JSON.stringify(specialist))), specialist)
 console.log('PASS · CWT 125 m / FIM 20 m, practice after level 12, PB migration and race times')
 
-// A depth specialist also needs local practice for pool events.
+// Swimmers without a long breath-hold behind them need local practice for
+// pool events. A deep best helps with about half (see qa/carry-over.ts), so
+// that diver runs out farther along, and never gets the whole for free.
 for (const code of ['DYN','DYNB','DNF','STA']) {
   const isStatic = code === 'STA'
-  const t = trainingProfile({ xp: 1100, lungs: 7, practice: { CWT: 300, [code]: 300 },
-    best: { CWT: 125, [code]: isStatic ? 45 : 25 } })
-  for (const hz of [30,120]) {
-    const { d } = play(code, isStatic ? 240 : 100, t, { kit: full, coast: true, hz })
-    assert(d.blackout && d.rangeCost > 0 && !d.depthCost && d.progress < d.target)
+  for (const [deep, target] of [[20, isStatic ? 240 : 100], [125, isStatic ? 720 : 275]] as const) {
+    const t = trainingProfile({ xp: 1100, lungs: 7, practice: { CWT: 300, [code]: 300 },
+      best: { CWT: deep, [code]: isStatic ? 45 : 25 } })
+    for (const hz of [30,120]) {
+      const { d } = play(code, target, t, { kit: full, coast: true, hz })
+      assert(d.blackout && d.rangeCost > 0 && !d.depthCost && d.progress < d.target, code + ' ' + target + ' after ' + deep + ' m CWT')
+      if (deep > 20) assert(d.progress < target * .7, code + ' came for free')
+    }
   }
 }
 // Every discipline has a path to full technique using the suggested

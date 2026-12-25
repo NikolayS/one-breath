@@ -1,5 +1,6 @@
 import { clamp, mix, smooth } from './engine.ts'
 import { V } from './ocean.ts'
+import { facing, floatPose } from './static.ts'
 
 const { PI, sin, cos, abs } = Math
 const ramp = (v, a, b) => smooth((v - a) / (b - a))
@@ -57,7 +58,7 @@ export function laneMotion(d, root, pose, lane, t, water) {
   // up onto the rim. A 25 m mid-lane finish has no wall to grasp.
   const landing = finish ? ramp(left, 1.96, .94) : 0
   const climb = landing * (1 - ramp(left, .89, .1))
-  const deck = d.sta ? water.air : Math.max(start ? 1 - ramp(age, .01, .31) : 0, landing)
+  const deck = d.sta ? ramp(water.air, .55, 1) : Math.max(start ? 1 - ramp(age, .01, .31) : 0, landing)
   const away = d.drift?.away || 0
   pose.flow *= 1 - poised
   pose.turn = pose.entry = 0
@@ -68,8 +69,9 @@ export function laneMotion(d, root, pose, lane, t, water) {
   // blade sideways. Retrace this stance on a sprint restart.
   const restart = d.laps && d.sprint
   const shoulderTurn = dir * .56 * (landing * lift - (restart ? first : 0))
+  const float = d.sta ? floatPose(d, t, lift, pose.breath) : null
   const heading = rotation + dir * (first * (restart ? PI - finishHeading : wallHeading) +
-    lift * (d.sta ? wallHeading : mix(.72, finishHeading, landing)))
+    (float ? float.facing * facing(d) : lift * mix(.72, finishHeading, landing)))
   const roll = .61 * reach + 1.27 * (1 - reach) * fold * (1 - ramp(phase, .59, .95))
   const trim = (1 - .42 * d.drive) * (1 - surface) * (1 - poised) * (1 - approach)
   // The two halves of a flutter kick counterbalance one another.
@@ -80,7 +82,7 @@ export function laneMotion(d, root, pose, lane, t, water) {
   const pitch = (d.lane?.pitch || 0) * trim +
     (d.e.style === 'mono' ? .012 : .06) * pose.power * heave *
       (finish ? ramp(left, 1.96, 4.6) : 1)
-  const level = d.sta ? -.33 : -1.23 + (d.lane?.offset || 0) * trim +
+  const level = -1.23 + (d.lane?.offset || 0) * trim +
     .048 * heave * pose.power + .14 * fold
   const y = mix(level, -.492 + .014 * sin(t * 2.25) + .028 * pose.breath, surface)
   const angle = mix(PI / 2 + pitch, -.068, surface)
@@ -94,13 +96,13 @@ export function laneMotion(d, root, pose, lane, t, water) {
   if (finish) z = mix(z, 25 - finishInset - .52 * left, ramp(left, 4.6, .96))
   if (start) z = mix(z, -25 + (d.laps ? finishInset : startInset), first)
   else z += (1 - ramp(phase, 0, .64)) * .744
-  if (d.sta) z = -25 + mix(1.24, startInset, surface)
-  const x = lane + .042 * sin(t) * (1 - poised) * (1 - surface) * (1 - approach)
+  if (float) z = -25 + float.away
+  const x = float ? lane + float.side : lane + .042 * sin(t) * (1 - poised) * (1 - surface) * (1 - approach)
     - dir * .165 * sin(turn * PI)
-  root.position.set(x, y, dir * z)
+  root.position.set(x, float?.y ?? y, dir * z)
   // Keep the pelvis by the wall. A small lean away from the rim gives
   // the support shoulder room to rise with the incoming breath.
-  root.rotation.set(angle, heading, home ? side * .046 * deck * surface : 0, 'YXZ')
+  root.rotation.set(float?.angle ?? angle, heading + (float?.turn || 0), home ? side * .046 * deck * surface + (float?.roll || 0) : 0, 'YXZ')
   if (roll) root.rotateY(roll)
   // Keep hold with the free hand until that hand has a job to do.
   const release = side < 0 ? ramp(pose.remove || 0, 0, .38) : ramp(pose.signal || 0, 0, .8)
@@ -113,7 +115,7 @@ export function laneMotion(d, root, pose, lane, t, water) {
   pose.lane = {
     phase, dir, side, brace, draw, reach, absorb, fold, load, first, push, climb, landing, static: d.sta,
     start, pivot, approach, left, along, heading, edge, shoulderTurn,
-    wrist: brace ? root.worldToLocal(V(lane + mix(home ? .536 : .435, .238, climb), wristY, edge + side * pad)) : null,
+    wrist: brace ? root.worldToLocal(V(lane + mix(home ? .536 + (d.sta ? .19 * (wallHeading - facing(d)) : 0) : .435, .238, climb), wristY, edge + side * pad)) : null,
     // Use the wall normal and the level rim, independent of breathing.
     distance,
     outward: inverse && V(0, 0, -side).applyQuaternion(inverse),

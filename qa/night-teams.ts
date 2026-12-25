@@ -15,6 +15,7 @@ import { landmarks } from '../src/landmarks.ts'
 import { common, Sea, V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
+import { bloom, shaft } from './torch-sight.ts'
 
 const { hypot, max, min, abs, PI } = Math
 const p = V(), q = V(), deg = 180 / PI, reserves = [30, 31, 39]
@@ -221,7 +222,7 @@ for (const low of [true, false]) for (const hunting of [false, true]) {
 // A fair chance to meet them: how long a torch or a diver is clear in the
 // default picture, away from the readouts and buttons and from the
 // athlete, on a wide screen and on a phone.
-const sightings: string[] = [], hints: string[] = []
+const sightings: string[] = [], hints: string[] = [], glances: string[] = [], faint: string[] = []
 const views: [site: number, target: number, wide: number, phone: number, code?: string][] = [
   [30, 10, 6, 2.5], [30, 15, 9, 7], [30, 15, 14, 10, 'CNF'], [30, 15, 14, 8, 'FIM'], [31, 10, 8, 7.5], [31, 15, 9, 7], [31, 20, 5.5, 3.5], [31, 30, 15, 10], [31, 60, 15, 10],
   [39, 10, 12, 7], [39, 15, 14, 10], [39, 20, 8, 6], [70, 10, 6, 5], [70, 10, 10, 8, 'FIM']]
@@ -233,7 +234,8 @@ for (const [id, target, wide, phone, code = 'CWT'] of views) for (const [w, h, w
   Object.assign(scene.sea.u, other.sea.u)
   Object.assign(scene, { scene: other.scene, shoreFloor: other.shoreFloor, low: true, state: { ...scene.state, logs: [] } })
   scene.dive = Object.assign(new Dive({ code, target, site: sites[id] }), { company: { visit: 0, night: 0, season: true } })
-  const teams: NightTeams = scene.teams = nightTeams(scene), step = .5, seen = [0, 0, 0], eye = V()
+  const teams: NightTeams = scene.teams = nightTeams(scene), step = .5, seen = [0, 0, 0], plain = [0, 0, 0], eye = V()
+  let under = 0
   // Before that, while the player breathes at the buoy, their light shows on
   // the water that neither the float nor the athlete covers.
   if (target === 10 && code === 'CWT') {
@@ -276,13 +278,32 @@ for (const [id, target, wide, phone, code = 'CWT'] of views) for (const [w, h, w
     const lights = [light(0), light(1)]
     lights.forEach((on, i) => { if (on) seen[i] += step })
     if (lights.some(Boolean) || teams.cast.some(({ root }) => clear(root, .4))) seen[2] += step
+    // In sight is not yet noticed. A light is plain when nobody has to look
+    // for it: a shaft as bright as the red one at the Cove, or the soft
+    // glow of a diver farther off, several pixels wide.
+    if (scene.dive.depth < 2) continue
+    const lens = scene.camera.position, pixels = h / (2 * Math.tan(scene.camera.fov * PI / 360)) * scene.camera.zoom, { spot, halo } = teams.lights.glows.geometry.attributes as Record<string, T.BufferAttribute>
+    const shown = teams.lamps.map(({ at, way }, i) => [.4, .8].some(out => clear(q.copy(at).addScaledVector(way, out), 0) && shaft(teams.lights, i, .4, lens) > .30))
+    for (let j = 4; j < teams.lights.glows.geometry.instanceCount; j++) {
+      q.fromBufferAttribute(spot, j)
+      if (clear(q, 0) && bloom(teams.lights, j, 3, pixels, q.distanceTo(lens)) > .06) shown[Number(halo.getX(j) > halo.getY(j))] = true
+    }
+    under += step
+    shown.forEach((on, i) => { if (on) plain[i] += step })
+    if (shown.some(Boolean)) plain[2] += step
   }
   const name = `${sites[id].name} ${target} m ${code}`
   if (w > h) sightings.push(`${name} ${seen.join(', ')} s`); else sightings[sightings.length - 1] += ` | ${seen.join(', ')} s`
   assert(seen[2] >= wanted, `${name}, ${w > h ? 'wide' : 'phone'}: ${seen[2]} s, wanted ${wanted}`)
+  const glance = `${plain.join(', ')} of ${under} s`
+  // The clearest water of the four. Both colours reach the line there.
+  if (id === 39 && (plain[0] < 6 || plain[1] < 4 || plain[2] < .4 * under)) faint.push(`${name}, ${w > h ? 'wide' : 'phone'}: ${glance}`)
+  if (w > h) glances.push(`${name} ${glance}`); else glances[glances.length - 1] += ` | ${glance}`
 }
 console.log('Light on the water from the buoy, wide | phone: ' + hints.join(', '))
 console.log('In clear view: white torch, red torch, anyone, on a wide screen | on a phone\n  ' + sightings.join('\n  '))
+console.log('Plain to see: white, red, either, on a wide screen | on a phone\n  ' + glances.join('\n  '))
+assert(!faint.length, 'Torches nobody would notice from the line at\n  ' + faint.join('\n  '))
 
 // The processor's share of a frame.
 {

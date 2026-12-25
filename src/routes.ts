@@ -111,12 +111,15 @@ const fields = ['q', 'discipline', 'federation', 'division', 'group']
 export function setupAddress({ site, code, target, system, mode, lighting, assist, race = undefined, headTorch = true }) {
   const query = new URLSearchParams({ site, code, target, system })
   if (mode === 'Competition') query.set('mode', mode)
-  if (lighting && lighting !== 'Daylight') query.set('light', lighting)
+  if (lights[lighting]) query.set('light', lights[lighting])
   if (!events[code].pool && !headTorch) query.set('torch', 'off')
   if (!events[code].pool && assist) query.set('auto', '1')
   if (events[code].pool && ['Club pace', 'Pro pace'].includes(race)) query.set('lane', race)
   return '#setup?' + query
 }
+// Night was called low light in saves and in older links.
+const lights = { Dusk: 'Dusk', 'Low light': 'Night' }
+const lightOf = (name: string) => Object.keys(lights).find(key => name && (key === name || lights[key] === name))
 function sharedSetup(params, sites) {
   const site = Number(params.get('site'))
   const code = params.get('code')?.toUpperCase()
@@ -140,7 +143,7 @@ function sharedSetup(params, sites) {
       target: Math.min(target, hi),
       system: params.get('system') === 'CMAS' ? 'CMAS' : 'AIDA',
       mode: params.get('mode') === 'Competition' ? 'Competition' : 'Training',
-      lighting: ['Dusk', 'Low light'].includes(light) ? light : 'Daylight',
+      lighting: lightOf(light) ?? 'Daylight',
       headTorch: events[code].pool || params.get('torch') !== 'off',
       assist: !events[code].pool && params.get('auto') === '1',
       race: events[code].pool && ['Club pace', 'Pro pace'].includes(lane) ? lane : 'Solo',
@@ -163,14 +166,15 @@ export function shopAddress(slot, brand, query) {
   return address('shop', slot) + (params.size ? '?' + params : '')
 }
 export function address(page, option) {
-  if (page === 'surface' && (option?.code || option?.firstPerson)) {
+  if (page === 'surface' && option && typeof option === 'object') {
     const query = new URLSearchParams()
     if (option.code) {
       query.set('code', option.code)
       query.set('target', option.target)
     }
     if (option.firstPerson) query.set('view', 'first')
-    return '#surface-' + option.site + '?' + query
+    if (lights[option.lighting]) query.set('light', lights[option.lighting])
+    return '#surface-' + option.site + (query.size ? '?' + query : '')
   }
   if (page === 'swim' && option?.subject != null)
     return '#swim-' + option.site + '?subject=' + option.subject
@@ -213,19 +217,23 @@ export function route(hash, current, sites) {
     }
     if (/^swim-\d{1,3}$/.test(key)) {
       const site = Number(key.slice(5)), subject = params.get('subject')
-      if (!sites[site] || !/^[012]$/.test(subject)) return null
+      // Three animals at every reserve. The Coral garden off Dahab also has a
+      // lionfish and two morays that can be looked for.
+      if (!sites[site] || !(site === 9 ? /^[0-5]$/ : /^[012]$/).test(subject)) return null
       return { page: 'swim', option: { site, subject: Number(subject) } }
     }
     if (/^surface-\d{1,3}$/.test(key)) {
       const site = Number(key.slice(8))
       const firstPerson = params.get('view') === 'first'
-      if (firstPerson && params.size === 1 && sites[site]) return { page: 'surface', option: { site, firstPerson } }
+      const lighting = lightOf(params.get('light'))
+      const look = { ...(firstPerson ? { firstPerson } : {}), ...(lighting ? { lighting } : {}) }
+      if (Object.keys(look).length === params.size && sites[site]) return params.size ? { page: 'surface', option: { site, ...look } } : null
       params.set('site', String(site))
       const setup = sharedSetup(params, sites)
       if (!setup) return null
       if (setup.previousTarget) return setup
       const { code, target } = setup.option
-      return { page: 'surface', option: { site, code, target, ...(firstPerson ? { firstPerson } : {}) } }
+      return { page: 'surface', option: { site, code, target, ...look } }
     }
     if (key === 'setup') return sharedSetup(params, sites)
     if (key === 'ascent' || key === 'finish') {

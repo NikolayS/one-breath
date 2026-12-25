@@ -6,9 +6,10 @@
 import assert from 'node:assert/strict'
 import { BufferGeometry, CatmullRomCurve3, DoubleSide, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3, Vector4, type Object3D } from 'three'
 import { Athlete } from '../src/diver.ts'
-import { FLUID, MASK, MEMBRANE, SWIM } from '../src/eyewear.ts'
-import { curve, foot, pane, reach, rolled, type Point } from '../src/facemask.ts'
+import { FLUID, MASK, MEMBRANE, SPHERA, SWIM } from '../src/eyewear.ts'
+import { curve, foot, pane, seat, rolled, type Point } from '../src/facemask.ts'
 import { goggles, sockets } from '../src/goggles.ts'
+import * as sphera from '../src/sphera.ts'
 import { faceShell, fitSnorkel } from '../src/hardware.ts'
 import { fitTorch } from '../src/head-torch.ts'
 import { bandPath, hoodAxis, maskSeal, strapStyle } from '../src/mask-fit.ts'
@@ -51,21 +52,25 @@ function bedded(name: string, at: number[], normal: Point, about: number[], rise
   }
 }
 let stations = 0
-for (let bearing = 0; bearing < 360; bearing += 4) {
-  const [x, y, z, nx, ny, nz, kind] = curve(reach, bearing, 360)
-  if (Math.abs(kind) < .02) {
-    bedded('Mask skirt', [Math.max(0, x), y, z], [nx, ny, nz], [0, 730], 4.6, -2.4)
+const lines = [{ name: 'Mask', line: seat, lip: foot }, { name: 'Sphera', line: sphera.seal, lip: sphera.foot }]
+for (const [model, { name, line, lip }] of lines.entries()) {
+  for (let bearing = 0; bearing < 360; bearing += 4) {
+    const [x, y, z, nx, ny, nz, kind] = curve(line, bearing, 360)
+    if (Math.abs(kind) > .02) continue
+    bedded(name + ' skirt', [Math.max(0, x), y, z], [nx, ny, nz], [0, 730], 4.6, -2.4)
     // The shadow on the skin is drawn along the same line.
-    assert(Math.abs(maskSeal(x * .001, y * .001)) < .0008, 'Shadow and skirt part at ' + bearing)
+    assert(Math.abs(maskSeal(x * .001, y * .001, model)) < .0008, name + ': shadow and skirt part at ' + bearing)
     stations++
   }
+  for (let s = 12.2; s <= 16; s += .2) {
+    const [x, y, z, nx, ny, nz] = curve(lip, s)
+    bedded(name + ' nose pocket', [x, y, z], [nx, ny, nz], [0, 730], 4.6, -2.4)
+    stations++
+  }
+}
+for (let bearing = 0; bearing < 360; bearing += 4) {
   const [sx, sy, sz, ax, ay, az] = curve(sockets, bearing, 360)
   bedded('Goggle gasket', [sx, sy, sz], [ax, ay, az], [35, 738], 3.4, -1.9)
-  stations++
-}
-for (let s = 12.2; s <= 16; s += .2) {
-  const [x, y, z, nx, ny, nz] = curve(foot, s)
-  bedded('Nose pocket', [x, y, z], [nx, ny, nz], [0, 730], 4.6, -2.4)
   stations++
 }
 
@@ -74,9 +79,9 @@ for (let s = 12.2; s <= 16; s += .2) {
 // ever show through the glass, and no skin may poke out through the rubber.
 const soft = (hex: number, _shine?: number, _glow?: number, pattern = 0) =>
   Object.assign(new MeshBasicMaterial({ side: DoubleSide }), { hex, pattern })
-function parts(optic: number) {
+function parts(optic: number, maskModel = 0) {
   const root = new Group()
-  faceShell(root, { mat: soft }, { optic })
+  faceShell(root, { mat: soft }, { optic, maskModel })
   root.updateMatrixWorld(true)
   const list: Mesh[] = []
   root.traverse(o => { if (o instanceof Mesh && o.geometry.attributes.position?.count) list.push(o) })
@@ -131,12 +136,12 @@ function draw(layers: Float32Array[], azimuth: number, height: number) {
 }
 const skins = heads.map(soup)
 let views = 0, pixels = 0
-for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
-  const worn = parts(optic)
+for (const [optic, model] of [[MASK, 0], [MASK, SPHERA], [SWIM, 0], [FLUID, 0], [MEMBRANE, 0]]) {
+  const worn = parts(optic, model)
   const rubber = worn.filter(o => pattern(o) === 2.1)
   const layers = [...rubber, ...worn.filter(o => !rubber.includes(o))].map(soup)
   const covered = (x: number, y: number) => {
-    if (!optic) return maskSeal(x, y) < -.003
+    if (!optic) return maskSeal(x, y, model) < -.003
     const dx = Math.abs(x) * 1000 - 35, dy = y * 1000 - 738
     const [sx, sy] = curve(sockets, (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, 360)
     return Math.hypot(dx, dy) < Math.hypot(sx - 35, sy - 738) - 3
@@ -183,7 +188,7 @@ for (const optic of [MASK, SWIM, FLUID, MEMBRANE]) {
     }
   }
   assert(least > .0001, 'Strap cuts into the skirt of optic ' + optic + ' ' + least)
-  console.log('Optic', optic, '· eye', (clear * 1000).toFixed(1), 'mm · strap past the skirt', (least * 1000).toFixed(2), 'mm')
+  console.log('Optic', optic, model ? 'curved' : 'flat', '· eye', (clear * 1000).toFixed(1), 'mm · strap past the skirt', (least * 1000).toFixed(2), 'mm')
 }
 // The flat panes must be flat, or they would bend the view.
 for (let i = 0; i < pane.columns; i++) {
@@ -204,6 +209,7 @@ const size = (name: string, o: Object3D | undefined, limit: number) => {
   assert(sizes[name] > 100 && sizes[name] <= limit, name + ' has ' + sizes[name] + ' triangles')
 }
 size('mask', athlete({}).facegear, 6000)
+size('curved mask', athlete({ maskModel: SPHERA }).facegear, 6000)
 for (const optic of [SWIM, FLUID, MEMBRANE]) {
   const { facegear, clipMount } = athlete({ optic, clip: 0x48e0e0, clipModel: optic - 1 }) as Athlete & { clipMount: Object3D }
   size('goggles ' + optic, facegear, 5250)

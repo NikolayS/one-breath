@@ -289,6 +289,9 @@ export const catalog: ProductRow[] = [
   ['2-36', 'SEAC', 'Eagle', 8, 6,
     listing('USD', 72.68, 'https://www.divers-supply.com/seac-eagle-mask.html'),
     { color: 0x343638 }],
+  ['2-37', 'Aqualung', 'Sphera X', 12, 1,
+    listing('USD', 79, 'https://us.aqualung.com/products/sphera-x-freediving-mask', 'White and gold. Some colors cost more.'),
+    { color: 0xf3f1ea, note: 'Two curved Plexisol lenses in a one-piece frame. Aqualung claims a 180° view and lists an anti-fog, anti-scratch treatment.' }],
   // Suits
   ['3-1', 'Beuchat', 'Zento', 2, 1,
     listing('USD', 291.99, 'https://www.nootica.com/beuchat-zento-2mm-men-one-piece-suit-swimming-wetsuit.html', '2 mm men’s one-piece, regular price')],

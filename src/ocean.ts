@@ -1,10 +1,11 @@
 import { layup } from './monofin.ts'
 import { optics, rockLight } from './seascape.ts'
-import { archRimDepth, cliffRimDepth, dahabFade, lipCover } from './reef-light.ts'
+import { archRimDepth, cliffRimDepth, dahabFade, lipCover, reefCrust } from './reef-light.ts'
 import { sceneImage } from './scene-image.ts'
-import { cloudLoss, daylight, daylightLeft, dimming, openings, roofed, shade, tuned, waterColumn } from './layers.ts'
+import { clarity, cloudLoss, daylight, daylightLeft, dimming, openings, particles, roofed, shade, tuned, waterColumn } from './layers.ts'
 import { forestShade, forestVeil, forestWater } from './forest-light.ts'
 import { diveLight, diveLightMix } from './dive-lights.ts'
+import { shelfEvening } from './shelf-light.ts'
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -195,6 +196,9 @@ vec3 stoneAlbedo(vec3 p,vec3 n){
   // three faces. That stretched into parallel streaks at grazing angles.
   return albedo*(.89+.95*albedo.r);
 }
+#ifdef LIVING_ROCK
+${reefCrust}
+#endif
 vec3 bankTint(vec3 p,float reach){
   float moss=reach*(1.-smoothstep(.16,2.1,-p.y+.23*noise(p.xz*.9)));
   return mix(vec3(1.),vec3(.89,.65,.44),moss);
@@ -276,8 +280,10 @@ vec3 deep(vec3 rd){
      // The reef around a wide hole is pale. It lights the water beside it
      // and leaves the mouth a soft bright patch far down.
      float pale=walls*walls*(1.-gloom);
-     returned=max(0.,skyOpening.z-.2)*pale*pale*((abyss*3.6+tint*.9)*(1.+skylight)
-      +mix(tint,vec3(.25,.75,.9),.65)*5.2*up);
+     // An eye that has settled on clear water needs less of it.
+     float settled=min(1.,max(0.,-2.4*waterStain.x));
+     returned=max(0.,skyOpening.z-.2)*pale*pale*(1.-.45*settled)*((abyss*3.6+tint*.9)*(1.+skylight)
+      +mix(tint,vec3(.25,.75,.9),mix(.65,.3,settled))*5.2*up);
    }
    vec3 last=abyss*(.72+.23*skylight+.42*up)+tint*(.036+.186*skylight+.55*up);
    open=mix(open,last,smoothstep(0.,.4,gloom))+returned;
@@ -295,6 +301,9 @@ float wallLight(float y){
  share=mix(share,1.,skyOpening.z)*sqrt(wide);
  return pow(share,${shade.toFixed(4)})/max(.1,1.-gloom);
 }
+#ifdef SHORES_LIGHT
+${shelfEvening}
+#endif
 // The hour, and any cloud overhead, turn the colour of the water. A low
 // sun reddens only the top of the column. Further down that light is gone
 // and the evening is as blue as the day.
@@ -302,6 +311,9 @@ vec3 hour(vec3 col,vec3 rd){
  vec3 warm=exp(-depth*vec3(.115,.05,.034));
  vec3 evening=col*mix(vec3(.45,.51,.54),vec3(.92,.48,.49),warm.g)
   +vec3(.15,.05,.065)*warm*smoothstep(.02,.65,rd.y);
+ #ifdef SHORES_LIGHT
+ if(dusk>0. && dusk<.57)evening=shelfEvening(col,evening,max(0.,-cameraPosition.y),0.);
+ #endif
  col=mix(col,evening,clamp(dusk*1.8,0.,1.));
  // At night the eye finds blue first, but a green lake does not turn into
  // the sea. What is left has the colour of the deep water of the place.
@@ -495,6 +507,7 @@ vec3 fogMix(vec3 c,vec3 p){
  // In open water both lamps add up on the line as they always have.
  if(shroud.w<=0.)paint=mix(c,paint,gloom);
  if(torchSource.w>0.)c+=torchIrradiance(p)*(paint*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
+ ${diveLightMix}
  // A reflector also spills a weak, wide light. Without a crew it is all the
  // diver has to see the near line and a hand that reaches for the tag.
  if(ownEyes*torchSource.w>0.){
@@ -908,14 +921,15 @@ const surfaceFragment = common + surfaceLight + `
  void main(){
    gl_FragColor=vec4(surfaceLight(P,underwater(normalize(P-cameraPosition))),1.);
  }`
-// Blue water keeps blue light longest. Algae and dissolved matter take it
+// Blue water keeps blue light longest: 0.275, 0.059 and 0.020 per metre for
+// red, green and blue in display values, after Smith and Baker. Algae and dissolved matter take it
 // first and leave the green, so the same sky looks green from below a lake.
 export function absorption(site, tint: T.Color) {
   if (site.pool || site.indoor || tuned(site)) return V(.125, .027, .009)
   // Whatever limits the view, silt or plankton, also moves the clearest
   // colour from blue toward green. Part of it only scatters, so the colour
   // shifts more slowly than the light is lost.
-  const green = clamp(Math.max((1.15 - tint.b / tint.g) / .35, (30 - site.vis) / 20)), rate = Math.sqrt(dimming(site) / .031)
+  const green = clamp(Math.max((1.15 - tint.b / tint.g) / .35, (30 - site.vis) / 20)), rate = Math.sqrt(particles(site))
   return V(mix(.125, .098, green), mix(.027, .024, green), mix(.009, .036, green)).multiplyScalar(rate)
 }
 // The photograph behind the scene, which only a kelp forest needs. The menu's
@@ -937,7 +951,10 @@ export class Sea {
   declare site: { id: number, vis: number, pool?: unknown, indoor?: unknown }
   // Colour of the light near the surface, and how fast each part of it fades
   // against the part that lasts longest.
-  declare hue?: { tint: T.Color, loss: T.Vector3 }
+  declare hue?: { tint: T.Color, abyss: T.Color, loss: T.Vector3 }
+  // 1 for a swimmer who lies at the surface and looks down, so that the eyes
+  // have settled on the water.
+  adapted = 0
   // The hour above the water, and a cloud that can turn it into night.
   evening = 0
   declare cloud: ReturnType<typeof waterColumn>
@@ -1028,7 +1045,7 @@ export class Sea {
     }
     const loss: T.Vector3 = this.u.absorb.value
     const least = Math.min(loss.x, loss.y, loss.z)
-    if (!pool && !site.indoor && !tuned(site)) this.hue = { tint: this.u.tint.value.clone(), loss: loss.clone().subScalar(least) }
+    if (!pool && !site.indoor && !tuned(site)) this.hue = { tint: this.u.tint.value.clone(), abyss: this.u.abyss.value.clone(), loss: loss.clone().subScalar(least) }
     this.mats = new Map()
     this.rimMaterials = new Set()
     this.back = mesh(
@@ -1095,10 +1112,16 @@ export class Sea {
     // Clear seas turn from cyan to a deep blue on the way down, green water
     // to a dark green. The distance to the lens has nothing to do with it.
     if (this.hue) {
-      const { tint, loss } = this.hue, down = Math.max(0, d - 4)
-      this.u.tint.value.setRGB(tint.r * Math.exp(-loss.x * down), tint.g * Math.exp(-loss.y * down), tint.b * Math.exp(-loss.z * down))
+      const { tint, abyss, loss } = this.hue, down = Math.max(0, d - 4), clear = clarity(this.site)
+      // An eye or a camera that has settled on clear water by day exposes for
+      // it. That takes the first metres, and nobody in the air sees it.
+      const lens = camera.position.y < 0 ? Math.max(smooth(d / 5), this.adapted) : smooth(d / 5)
+      const gain = 1 + .44 * clear * lens * (1 - smooth(this.u.dusk.value / .5))
+      this.u.tint.value.setRGB(tint.r * Math.exp(-loss.x * down), tint.g * Math.exp(-loss.y * down), tint.b * Math.exp(-loss.z * down)).multiplyScalar(gain)
+      // The light that comes back from below has crossed the same water.
+      this.u.abyss.value.setRGB(abyss.r, abyss.g * Math.exp(-.42 * clear * loss.y * down), abyss.b).multiplyScalar(gain)
       // The palette of the gear and the reef was mixed for blue water.
-      this.u.waterStain.value.z = 1 - Math.exp(-loss.z * down)
+      this.u.waterStain.value.set(1 - gain, 1 - gain, 1 - gain * Math.exp(-loss.z * down))
     }
     this.back.position.copy(camera.position)
     this.top.position.set(camera.position.x, .065 + crest, camera.position.z)
@@ -1198,7 +1221,7 @@ export class Sea {
      // Its ledges must receive skylight on the same side as the boulders.
      if(!gl_FrontFacing)n=-n;
      vec3 facing=n;
-     #if defined(REEF_CREST) && !defined(SUBMERGED_REEF)
+     #if (defined(REEF_CREST) && !defined(SUBMERGED_REEF)) || defined(REEF_DEN)
      // Smoothed corners hide how steep a fold is, and the stone would run
      // down it in streaks. Project along the true face here, at arm's length.
      vec3 fold=normalize(cross(dFdx(P),dFdy(P)));
@@ -1229,19 +1252,27 @@ export class Sea {
      float dapples=caustic(P)*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,facing.y));
      #endif
      vec3 col=albedo*paint*(.79+dapples*1.48)*diffuse;
-     #if defined(BED_LAVA) || defined(BED_CAVE) || defined(BED_KARST) || defined(BED_REEF) || defined(BED_SHELF) || defined(BED_CHALK)
+     #if defined(BED_LAVA) || defined(BED_CAVE) || defined(BED_KARST) || defined(BED_REEF) || defined(BED_SHELF) || defined(BED_CHALK) || defined(BED_TUFF)
      ${rockLight}
      #endif
      #ifdef CLIFF_LIGHT
      col*=access;
      #endif
-     #if defined(REEF_CREST) && !defined(SUBMERGED_REEF)
+     #if (defined(REEF_CREST) && !defined(SUBMERGED_REEF)) || defined(REEF_DEN)
+     #ifdef LIVING_ROCK
+     // Where corals cover all of the stone nothing is left to dye.
+     float bare=1.-grown;
+     #else
+     const float bare=1.;
+     #endif
+     if(bare>0.){
      // Pink coralline algae and dull ochre crusts take the green off the stone.
      vec2 crusts=P.xz+P.y*vec2(.71,.53);
      vec2 growth=vec2(noise(crusts*3.1),noise(crusts*14.3+3.));
      float crust=smoothstep(.36,.72,.5*(growth.x+growth.y));
      vec3 dye=mix(vec3(1.34,.91,1.00),vec3(1.30,1.06,.80),smoothstep(-.42,.42,growth.y-growth.x));
-     col*=mix(vec3(1.04,.98,.96),dye*(.78+.40*growth.y),crust*(.35+.65*smoothstep(-.3,.6,facing.y)));
+     col*=mix(vec3(1.04,.98,.96),dye*(.78+.40*growth.y),bare*crust*(.35+.65*smoothstep(-.3,.6,facing.y)));
+     }
      // Where the ripples focus on pale stone, the light rolls off before white.
      float peak=max(.72,max(col.r,max(col.g,col.b)));
      col*=(.72+(peak-.72)/(1.+2.3*(peak-.72)))/peak;
@@ -1295,7 +1326,8 @@ export class Sea {
      blend=0.;
      #endif
      #endif
-     vec3 rock=fogMix(col*(1.-.86*fade),P);
+     // The eye that has settled on clear water finds the pale rock in it.
+     vec3 rock=fogMix(col*(1.-.86*fade)*(1.-3.*min(0.,waterStain.x)),P);
      #ifdef COVE_FLOOR
      if(blend>0.)rock=mix(rock,underwater(viewRay),blend);
      #elif !defined(SUBMERGED_REEF)

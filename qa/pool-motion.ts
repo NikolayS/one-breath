@@ -33,7 +33,7 @@ for (const code of codes) {
       const cycle = d.cycle
       const wait = -d.pushTime
       assert.equal(d.v, 0)
-      assert.equal(wait.toFixed(2), wall && !d.sprint ? code === 'DNF' ? '0.84' : '1.03' : '0.86')
+      assert.equal(wait.toFixed(2), wall && !d.sprint ? code === 'DNF' ? '1.50' : '1.75' : '0.86')
       while (d.pushTime < .56) {
         const before = d.d
         d.tick(1 / hz, true)
@@ -173,7 +173,7 @@ for (const code of [...codes, 'STA']) {
       }
     }
     // Seek backwards into the plant from the subsequent glide.
-    sample(t + (!lap || d.sprint ? .86 : code === 'DNF' ? .84 : 1.03))
+    sample(t + (!lap || d.sprint ? .86 : code === 'DNF' ? 1.5 : 1.75))
     const foot = gap(root.position) - finExtent(body, Math.sign(root.position.z))
     assert(foot >= 0 && foot < .02, code + ' missed plant ' + foot)
     for (const leg of body.legs)

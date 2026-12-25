@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
 import { V } from '../src/ocean.ts'
-import { Dive, linePull, pinchAmount, pullContact } from '../src/engine.ts'
+import { Dive, linePull, pinchAmount, pullContact, turnAge } from '../src/engine.ts'
 import { strokeSound } from '../src/sound.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film, inspect } from '../src/film.ts'
@@ -121,9 +121,9 @@ for (const hz of [30, 60, 90, 120]) for (const target of [20, 35])
     for (let i = 0; i < 6 * hz; i++) {
       if (i === Math.ceil(hz * delay)) control.press(dive)
       control.tick(dive, 1 / hz, false)
-      const age = dive.t - dive.turnAt
+      const age = turnAge(dive)
       if (age < .71) assert(dive.d === target && dive.v === 0, 'Rose before the support hand took the load')
-      if (age > 1.21 && age < 1.35) assert(dive.v < -.32, 'Lost the push into the first pull')
+      if (age > 1.21 && age < 1.35) assert(dive.v < -.32 / dive.turnPace, 'Lost the push into the first pull')
       if (dive.cycle - start <= .125 || dive.cycle - start >= .205) continue
       const point = draw(dive, start * 2 % 2)
       station ??= point
@@ -151,7 +151,8 @@ assert(grip < .023 && travel < .018)
       if (early ? dive.d >= early && !dive.braking : dive.phase === 'plate') dive.turn()
       control.tick(dive, 1 / hz, true)
     }
-    const start = Math.ceil(dive.cycle * 2 - 1e-6) / 2
+    // Whichever hand is free after the turn takes the first hold.
+    const start = dive.catchCycle
     while (dive.cycle - start < .105) control.tick(dive, 1 / hz, true)
     const hand = draw(dive, start * 2 % 2)
     heights.push(hand.y - w.player.head.localToWorld(V(0, .1, .04)).y)
@@ -452,7 +453,7 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
     until(dive, () => dive.phase === 'plate', () => { care(dive); control.tick(dive, 1 / hz, true) })
     for (let i = 0; i < .6 * hz; i++) control.tick(dive, 1 / hz, true)
     dive.turn()
-    until(dive, () => dive.t - dive.turnAt > 1.3, () => control.tick(dive, 1 / hz, true))
+    until(dive, () => turnAge(dive) > 1.3, () => control.tick(dive, 1 / hz, true))
     worst.plate = Math.min(worst.plate, follow(dive, 3, () => control.tick(dive, 1 / hz, true)).least)
   }
   console.log('FIM open hands · nearest skin to line centre (mm) after letting go, into freefall, equalizing, leaving the plate',

@@ -165,9 +165,10 @@ frame()
 assert.deepEqual(uploads, [fine])
 
 // Both rock faces at Dahab ask before the first answer arrives.
-uploads.length = 0
+uploads.length = requests.length = 0
 const [face, cliff] = [0, 1].map(() => sceneImage('assets/twice.webp', stone))
 await settle()
+assert.equal(requests.length, 1, 'The same photograph comes over the network twice')
 frame()
 frame()
 assert(face.image && cliff.image && face !== cliff)

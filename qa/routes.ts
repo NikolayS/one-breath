@@ -46,6 +46,13 @@ for (const site of [3, 9, 8, 31, 39]) {
 }
 for (const invalid of ['-1','3','a','1.5',''])
   assert.equal(route('#swim-8?subject=' + invalid, 0, sites), null)
+// The Coral garden's lionfish and two morays, and no fourth resident.
+for (const subject of [0, 1, 2, 3, 4, 5]) {
+  const option = {site: 9, subject}
+  assert.deepEqual(route(address('swim', option), 0, sites), {page:'swim', option})
+}
+for (const invalid of ['-1','6','35','a','1.5',''])
+  assert.equal(route('#swim-9?subject=' + invalid, 0, sites), null)
 for (const [i] of slots.entries()) assert.equal(route(address('shop', i), 0, sites).option, i)
 for (const place of sites)
   for (const page of ['site', 'surface', 'float', 'broadcast', 'info', 'preview', 'finish', 'conditions']) {

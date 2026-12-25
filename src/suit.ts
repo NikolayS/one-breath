@@ -476,6 +476,21 @@ vec3 wetsuit(){
     boost*=1.-.42*skin;
     ownLight=lamp(P)*cameraFill*occlusion*boost;
   }
+  // One skin, one light. Under water the hands follow the face, whatever is near them.
+  float bare=skin*(1.-(cameraPosition.y>0.||mirrorPass>.5?smoothstep(-.024,.009,P.y-waterY):0.));
+  if(bare>0.){
+    vec3 lit, flesh1=bareHand(flesh,n,v,occlusion,lit);
+    surf=mix(surf,flesh1,bare);
+    if(dusk>.42)ownLight=mix(ownLight,lamp(P)*lit*(cameraPosition.y<0.?.52:.36),bare);
+    // Through the mask the diver's own torch lights the hand that reaches for the
+    // tag, beside its beam. It finds the colour of the skin, not the little that
+    // daylight has left of it. At night the lamp above already does.
+    if(firstPerson>.5&&torchSource.w>0.){
+      vec3 d=P-torchSource.xyz;
+      float gap=dot(d,d), ahead=dot(d,torchAxis.xyz)/sqrt(gap+.001);
+      ownLight+=bare*torchSource.w*mix(step(dusk,.42),.42,ownEyes)*smoothstep(.0,.62,ahead)/(1.+2.6*gap)*lit;
+    }
+  }
   return surf;
 }
 void main(){
@@ -863,7 +878,8 @@ export class Suit {
       rescue: { value: safety ? 1 : 0 },
       hoodColor: { value: vec(kit.suit || 0xffa309) },
       // Centre and half-size of one lens, to shade the skin around it.
-      frame: { value: kit.optic ? new T.Vector4(.036, .738, .0245, .0185) : new T.Vector4(.041, .740, .034, .0265) },
+      frame: { value: kit.optic ? new T.Vector4(.036, .738, .0245, .0185) :
+        kit.maskModel ? new T.Vector4(.040, .7395, .0335, .0285) : new T.Vector4(.041, .740, .034, .0265) },
     }
     const material = new T.ShaderMaterial({
       uniforms: this.uniforms,

@@ -1,5 +1,30 @@
 # One Breath · Make each dive feel different
 
+## 25 December · Company in the water
+
+[Dive Casino Point after dark](https://nikolays.github.io/one-breath/#setup?site=39&code=CWT&target=15&system=AIDA&light=Low%20light) · [Snorkel at Shark Reef](https://nikolays.github.io/one-breath/#float-45) · [Go below the cloud at Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=47&pause=1)
+
+These features are in the current build. Visits vary, so some dives are quiet. The [handbook](HANDBOOK.md#other-divers-and-night-dives) explains how to find each one.
+
+| In the game | Where to try it |
+| --- | --- |
+| Scuba pairs and freediving teams by day | [La Jolla Cove](https://nikolays.github.io/one-breath/#ascent?site=30&code=CWT&target=15&system=AIDA&at=20&pause=1), [the Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=20&system=AIDA&at=5&pause=1), [Lighthouse Bay](https://nikolays.github.io/one-breath/#ascent?site=9&code=CWT&target=30&system=AIDA&at=12&pause=1), the Shores, Children’s Pool and Casino Point |
+| White and red torches on some nights | The four California sites in **Low light** |
+| Lionfish, morays and reef fish in Egypt | A surface swim at [Sharm El Sheikh](https://nikolays.github.io/one-breath/#float-24), [Shark Reef](https://nikolays.github.io/one-breath/#float-45) or [the Blue Hole](https://nikolays.github.io/one-breath/#float-1), and [Coral garden](https://nikolays.github.io/one-breath/#swim-9?subject=3) in Explore |
+| An OK sign returned in first person | [Dean’s Blue Hole](https://nikolays.github.io/one-breath/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.8&pause=1&view=first) and every other site |
+| Daylight that follows water clarity | [El Pit](https://nikolays.github.io/one-breath/#ascent?site=35&code=CWT&target=30&system=AIDA&at=24&pause=1), [the Arch from the line](https://nikolays.github.io/one-breath/#ascent?site=1&code=CWT&target=80&system=AIDA&at=80&pause=1) and [Angelita](https://nikolays.github.io/one-breath/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33&pause=1) |
+
+**Easier to play and to watch**
+
+- On a phone, a second finger can press any button while your thumb holds **Kick**.
+- **Low reserve** comes in time to swim home with the button held, and says roughly what the way up takes. After a missed goal, the next one is your personal best again.
+- Plate corals grow out of the boulders at [West Bay](https://nikolays.github.io/one-breath/#swim-3?subject=1), [Panglao](https://nikolays.github.io/one-breath/#swim-8) and [Coral garden](https://nikolays.github.io/one-breath/#swim-9?subject=1).
+- At [Shark Reef](https://nikolays.github.io/one-breath/#float-45) and the other Red Sea swims, stop beside a lionfish or a moray for a closer look.
+- At the plate, thumb and index finger keep the tag until it folds back onto the wrist. Bare hands under water have the same light as the face.
+- During play every picture shows its own instant, so the water beside your diver no longer trembles.
+
+Several details remain open. A slow answer to **Low reserve** can still end in a blackout near the surface if you keep kicking. Scuba pairs carry no torches at dusk. The reef fish at the Blue Hole look small from the surface because they live 4–6 m down on the Saddle. Sea goldies, butterflyfish and parrotfish have no photo cards. The California shoreline still uses painted layers beside the 3D pier and Casino. Frame pacing on a physical phone is unmeasured.
+
 ## 24 December · Casino Point, Catalina Island
 
 [Dive at Avalon](https://nikolays.github.io/one-breath/#surface-39?code=CWT&target=10) · [Photograph wildlife](https://nikolays.github.io/one-breath/#swim-39) · [Field study and comparisons](qa/catalina.md)
@@ -193,7 +218,7 @@ Independent review of the 24 fps phone sequences scored free immersion 8.6/10, u
 
 ## 24 December · The last chance to charge
 
-On a [40 m Angelita attempt](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA&auto=1), a new diver with just 9% reserve was still getting the prompt to charge mouthfill. The game now highlights [Turn early](screenshots/turn-warning.jpg) when reserve falls below 35% beyond the diver’s practiced range, or below 16% during an ordinary descent. You can still choose what to do.
+On a [40 m Angelita attempt](https://nikolays.github.io/one-breath/#setup?site=2&code=CWT&target=40&system=AIDA&auto=1), a new diver with just 9% reserve was still getting the prompt to charge mouthfill. The game now highlights [Turn early](screenshots/turn-warning.jpg) when reserve falls below 35% beyond the diver’s practiced range, or below 16% during an ordinary descent. You can still choose what to do. Since 25 December the game works out what the swim back costs instead, and the picture shows that earlier call.
 
 The game distinguishes an early charge from the recommended window. A [gold button and cutoff depth](screenshots/mouthfill.jpg) show when that window is closing. In the phone test the trained diver saw 33.2 m, missed the charge and stopped at 33.2 m. Neither Q nor E cleared the lock. On a second run, tapping the button filled the meter. Automatic equalization leaves that decision to the player.
 

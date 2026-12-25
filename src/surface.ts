@@ -1,5 +1,5 @@
 import type { Vector3 } from 'three'
-import { clamp, smooth, rulesFor, snorkelLead, snorkelRelease } from './engine.ts'
+import { turnAge, clamp, smooth, rulesFor, snorkelLead, snorkelRelease } from './engine.ts'
 
 // Sight line from the mouth to the camera. Keep the lens above the
 // float or safety diver only when the orbit crosses behind them.
@@ -53,6 +53,10 @@ export function signals(maskAt, signalAt, voiceAt, rules = rulesFor(), clipAt?) 
   return { clip, mask, sign, voice }
 }
 
+// How long the picture stays after the last signal. A judge watches it to
+// the end first, then holds up the card.
+export const afterword = (mode?: string) => mode && mode !== 'Training' ? 3.6 : 1.31
+
 // Lift the head before the wall, not after the official surface clock starts.
 // The intermediate walls of distance events stay submerged. In speed events
 // the athlete floats between every length and rolls into the next push-off.
@@ -63,17 +67,18 @@ export function waterline(d) {
   // window only runs at the surface.
   const surface = d.phase === 'protocol' || (d.finished && (d.protocol > 0 || d.surfaceTime > 0))
   const depart = d.sprint ? Math.min(d.t, d.t - d.turnAt) : d.t
-  const entry = d.pool ? 1.48 : 1.94
+  // A static hold starts with the face. The legs float up behind it.
+  const entry = d.sta ? 4.4 : d.pool ? 1.48 : 1.94
   const prep = ready ? 1 : surface ? 0 : 1 - smooth(depart / entry)
   let remaining = Infinity,
     lift = 1.84
   if (d.pool) {
     const wall = d.sprint ? (d.laps + 1) * 50 : d.target
     remaining = Math.max(0, wall - (d.sta ? d.t : d.d))
-    lift = d.sta ? 1.49 : d.sprint ? 2.93 : 2.23
+    lift = d.sta ? 4.2 : d.sprint ? 2.93 : 2.23
   } else if (returningUp) remaining = d.d
   // When the diver turns early, interpolate from the actual entry pose.
-  const rotate = returningUp ? smooth((d.t - d.turnAt) / 0.64) : 1
+  const rotate = returningUp ? smooth(turnAge(d) / 0.64) : 1
   const amount = surface ? 1 : smooth(1 - remaining / lift) * rotate
   const rising = Math.max(amount, d.exitBlend ?? 0)
   const launch = ready ? 1 : 1 - smooth(depart / (entry + .41))
@@ -84,7 +89,7 @@ export function waterline(d) {
   const lane = d.pool ? smooth((10 - remaining) / 8) : 0
   const approach = d.pool
     ? Math.max(rising, lane)
-    : surface ? 1 : returningUp ? smooth(1 - remaining / 5.8) * smooth((d.t - d.turnAt) / 1.68) : 0
+    : surface ? 1 : returningUp ? smooth(1 - remaining / 5.8) * smooth(turnAge(d) / 1.68) : 0
   // A manual finish mid-lane leaves under one second to move out from
   // behind the feet. Finish the arc over the first recovery breath.
   const early = Math.max(0, (d.exitBlend || 0) - lane)
@@ -130,7 +135,7 @@ function entryPose(d) {
     a[k] +
     (b[k] - a[k]) * smooth(u) +
     span * u * (1 - u) * ((1 - u) * derivative(i, k) - u * derivative(i + 1, k))
-  const blend = d.up || d.braking ? 1 - smooth((d.t - d.turnAt) / 0.59) : 1
+  const blend = d.up || d.braking ? 1 - smooth(turnAge(d) / 0.59) : 1
   const fold = smooth((t - 0.55) / 0.51) * (1 - smooth((t - 1.06) / 0.51))
   return {
     time: t,

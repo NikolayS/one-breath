@@ -118,3 +118,38 @@ export function splitCliff(wall: T.Mesh<T.BufferGeometry, T.ShaderMaterial>,
     rocks.add(fringe)
   }
 }
+
+// What covers old coral rock in the sun off Sinai: small colonies packed side
+// by side, turf and coralline crust. The larger corals stand on it.
+export const reefCrust = `
+float grownCover(float y){return 1.-smoothstep(9.,23.,-y);}
+vec3 crustSkin=vec3(-1.);
+vec3 reefCrust(vec3 P,vec3 n,float grain){
+  // Where two rocks blend, both ask for the same place.
+  if(crustSkin.x<0.){
+    vec3 a=abs(n);
+    vec2 q=a.y>.74?P.xz:a.x>a.z?P.zy:P.xy;
+    q+=.10*sin(q.yx*2.9+1.3*sin(q*1.7));
+    vec2 g=q*3.1;
+    float step_=max(length(dFdx(g)),length(dFdy(g))),far=smoothstep(.05,.34,step_),dome=.52,own=.5;
+    if(far<1.){
+      vec2 low=floor(g-.5),home=low;
+      float best=9.;
+      for(int i=0;i<4;i++){
+        vec2 c=low+vec2(float(i&1),float(i>>1));
+        float h=hash(c+3.1);
+        vec2 to=g-c-.5-.6*(vec2(h,fract(h*7.31))-.5);
+        float d=dot(to,to)/((.50+.55*h)*(.50+.55*h));
+        if(d<best){best=d;home=c;}
+      }
+      own=mix(hash(home+1.3),.5,far);
+      dome=mix(1.-smoothstep(.02,1.10,best),.52,far);
+    }
+    float kind=fract(3.1*texture2D(lightField,q*.021).a+.30*own),knob=step_<.28?mix(noise(q*31.),.5,smoothstep(.06,.28,step_)):.5;
+    vec3 s=kind<.40?mix(vec3(.50,.37,.21),vec3(.66,.54,.35),own):kind<.60?mix(vec3(.37,.34,.18),vec3(.47,.45,.27),own):
+      kind<.76?mix(vec3(.50,.27,.27),vec3(.60,.40,.38),own):mix(vec3(.38,.33,.34),vec3(.50,.44,.44),own);
+    s*=mix(vec3(1.30,1.,.82),vec3(1.),smoothstep(4.5,15.,-P.y));
+    crustSkin=s*(.36+.82*dome)*(.52+.96*knob);
+  }
+  return crustSkin*(.70+.72*grain);
+}`

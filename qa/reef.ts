@@ -449,6 +449,12 @@ const lastPos = diver.pos.clone()
 for (let i = 0; i < 60; i++) diver.tick(1/60, idle)
 assert(diver.power < .15 && lastPos.distanceTo(diver.pos) > .2)
 
+// The shark at Dahab's Coral garden is the whitetip of the Red Sea, with white
+// tips on its dorsal fins and tail. Nobody reports blacktips there.
+assert.equal(reserves[1].species[2], 'Whitetip reef shark')
+assert(/white tips/i.test(fieldNote(1, 'Whitetip reef shark')[1]))
+for (const [zone, { species }] of reserves.entries()) for (const name of species) assert(!/blacktip/i.test(fieldNote(zone, name)[1]))
+
 let profile: Pick<import('../src/equipment.ts').PlayerState, 'credits' | 'sightings' | 'surveyDay'> = {credits:0}
 for (let day = 0; day < 30; day++) {
   const now = Date.UTC(2026, 0, day + 1)

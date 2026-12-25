@@ -274,8 +274,8 @@ export const brandDetails = {
     'https://www.apneamanshop.cz/gallery/downloads/31.pdf#page=1',
   ],
   Aqualung: [
-    'The Micromask X integrates its lenses, frame and silicone skirt into one assembly. Its two lenses sit close to the eyes to extend peripheral vision.',
-    'https://www.scuba.com/p-udrmx/aqualung-micromask-x',
+    'The Sphera X is the current version of the Sphera freediving mask. Its hard zippered case is there to protect the Plexisol lenses, which are plastic instead of glass.',
+    'https://us.aqualung.com/products/sphera-x-freediving-mask',
   ],
   Aropec: [
     'Aropec joins the panels of its 3 mm Super-Stretch suit with glue and blind stitching. The hooded jacket overlaps high-waisted trousers.',

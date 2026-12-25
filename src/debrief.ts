@@ -1,5 +1,5 @@
 import { legStart, legTimes, lengthLabel, previousDive, splitTime, type Splits } from './pace.ts'
-import { clock, events, pretty, rulesFor, type Kit, type Dive } from './engine.ts'
+import { clock, events, pretty, rulesFor, saveReserve, type Kit, type Dive } from './engine.ts'
 
 type Attempt = {
   code: string, site: number, target: number, card: string, time: number, mode: string,
@@ -27,7 +27,7 @@ export function repeatNote(log: { code: string, target: number, blackout?: boole
   return 'Rest alone won’t be enough for ' + pretty(log.code, log.target) + '. ' +
     (event.speedEvent ? 'Recover longer at the walls.' :
       goal < log.target ? goalLine(log.code, goal, log.training?.range) :
-      event.style === 'static' ? 'Steady focus saves reserve.' : 'Glide more to save reserve.')
+      saveReserve(log.code))
 }
 
 // Align the two recordings by metres travelled on the same leg. Use the
@@ -149,7 +149,7 @@ function stopMoment(dive: Attempt): Moment | undefined {
   const goal = dive.training?.next
   const next = goal < target ? goalLine(code, goal, dive.training.range) :
     dive.entryReserve < 90 ? 'You started with ' + dive.entryReserve + '% reserve. Rest longer first.' :
-    'Glide more to save reserve.'
+    saveReserve(code)
   const flip = dive.film.find(f => f[6] === 2)
   const at = Math.max(0, (flip ? flip[0] / 1000 : time) - 3)
   // The same number as the result above it, also after the last of the way down.

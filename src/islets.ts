@@ -6,7 +6,7 @@ const plans: Record<number, Islet> = { 40: molokini, 71: esVedra }
 export const islets: Record<number, Islet & { picture: (low: boolean) => Picture, defines: Record<string, string | boolean> }> = {}
 const f = (x: number) => x.toFixed(5), v = (...x: readonly number[]) => 'vec'+x.length+'('+x.map(f).join()+')'
 for (const [id, plan] of Object.entries(plans)) {
-  const { front, back, sun, evening: [near, far], lamps } = plan, drawn = new Map<boolean, Picture>()
+  const { front, back, sun, evening: [near, far], lamps, range } = plan, drawn = new Map<boolean, Picture>()
   islets[id] = {
     ...plan,
     picture: low => {
@@ -20,7 +20,8 @@ for (const [id, plan] of Object.entries(plans)) {
     defines: {
       SITE_ISLET: true, ISLET_SUN: f(sun), ISLET_LAMPS: v(...lamps),
       // Bearings that run through north or south without a jump.
-      ISLET_SEAM: f(back.to > Math.PI ? 0 : -4),
+      ISLET_SEAM: f(back.to > Math.PI ? 0 : -4), ISLET_TOP: f(Math.max(front.lift,back.lift)),
+      ...(range && { ISLET_RANGE: f(range) }),
       ISLET_FRONT: v(front.from,front.to-front.from,front.lift), ISLET_BACK: v(back.from,back.to-back.from,back.lift),
       ISLET_NEAR: v(...near.from), ISLET_NEAR_TINT: v(...near.tint), ISLET_FAR: v(...far.from), ISLET_FAR_TINT: v(...far.tint),
     },
@@ -28,18 +29,26 @@ for (const [id, plan] of Object.entries(plans)) {
 }
 export const isletSky = `
 #ifdef SITE_ISLET
-vec3 isletLand(vec3 sky,float lat,float lon,float at,vec2 pixel,vec3 view,vec2 rows,vec3 lowSide,vec3 lowTint,vec2 lamps){
-  if(lat>view.z-.009||at<view.x||at>view.x+view.y)return sky;
-  float tall=(tan(max(lat,-.0025))+${f(foot)})/(view.z+${f(foot)});
+vec3 isletLand(vec3 sky,float lat,float rise,float lon,float at,vec2 pixel,vec3 view,vec2 rows,vec3 lowSide,vec3 lowTint,vec2 lamps){
+  if(rise>view.z-.009||at<view.x||at>view.x+view.y)return sky;
+  float tall=(max(rise,-.0025)+${f(foot)})/(view.z+${f(foot)});
   vec2 uv=vec2((at-view.x)/view.y,rows.x+tall*rows.y);
-  vec2 gx=vec2(pixel.x/view.y,0.),gy=vec2(0.,pixel.y*rows.y/(view.z+${f(foot)}));
+  vec2 gx=vec2(pixel.x/view.y,0.),gy=vec2(0.,pixel.y*(1.+rise*rise)*rows.y/(view.z+${f(foot)}));
   vec4 paint=textureGrad(coast,uv,gx,gy);
   // Reach nothing before the edges, where a texture gradient is undefined.
-  float cover=paint.a*smoothstep(-.0012,.0002,lat)*(1.-smoothstep(view.z-.013,view.z-.0105,lat));
+  float cover=paint.a*smoothstep(-.0012,.0002,lat)*(1.-smoothstep(view.z-.013,view.z-.0105,rise));
   cover*=smoothstep(.0,.006,uv.x)*(1.-smoothstep(.994,1.,uv.x));
   if(cover<.004)return sky;
   vec4 shape=textureGrad(outlook,uv,gx,gy)/paint.a;
   vec3 stone=paint.rgb/paint.a;
+  #ifdef ISLET_RANGE
+  // A hundred metres off the ash shows its grain, finer than the picture.
+  if(view.z>.3){
+    vec2 grit=vec2(at,rise)*vec2(190.,260.);
+    float near=1.-smoothstep(.0012,.006,pixel.y);
+    stone*=1.+near*(.34*(noise(grit)-.5)+.30*(noise(grit*2.7+9.)-.5));
+  }
+  #endif
   stone*=stone*1.12;
   vec3 n=vec3(2.*shape.xy-1.,0.);
   n.z=sqrt(max(.02,1.-dot(n.xy,n.xy)));
@@ -62,9 +71,15 @@ vec3 isletLand(vec3 sky,float lat,float lon,float at,vec2 pixel,vec3 view,vec2 r
 vec3 isletSky(vec3 ray,float lat,float lon){
   vec3 sky=coastalAir(ray,lat,lon);
   vec2 pixel=min(fwidth(vec2(abs(lon),lat)),vec2(.02));
-  if(loaded<.5||lat>.15||lat<-.0025)return sky;
-  sky=isletLand(sky,lat,lon,lon<ISLET_SEAM?lon+6.2831853:lon,pixel,ISLET_BACK,vec2(${f(split)},${f(1-split)}),ISLET_FAR,ISLET_FAR_TINT,ISLET_LAMPS);
-  return isletLand(sky,lat,lon,lon,pixel,ISLET_FRONT,vec2(0.,${f(split)}),ISLET_NEAR,ISLET_NEAR_TINT,vec2(9.));
+  float rise=tan(min(lat,1.));
+  if(loaded<.5||rise>ISLET_TOP||lat<-.0025)return sky;
+  sky=isletLand(sky,lat,rise,lon,lon<ISLET_SEAM?lon+6.2831853:lon,pixel,ISLET_BACK,vec2(${f(split)},${f(1-split)}),ISLET_FAR,ISLET_FAR_TINT,ISLET_LAMPS);
+  vec2 near=vec2(lon,rise);
+  #ifdef ISLET_RANGE
+  // Swimming towards the cliff raises it, and swimming along it turns it.
+  near=coastPlane(normalize(ray.xz),rise,lon,coastalEye.xy/ISLET_RANGE);
+  #endif
+  return isletLand(sky,lat,near.y,lon,near.x,pixel,ISLET_FRONT,vec2(0.,${f(split)}),ISLET_NEAR,ISLET_NEAR_TINT,vec2(9.));
 }
 #endif
 `

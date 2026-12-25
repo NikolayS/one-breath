@@ -15,11 +15,12 @@ const mix = T.MathUtils.lerp
 export type Species = 'giant' | 'geometric'
 
 // Metres back from the snout, then the back, the throat and half the width
-// of a giant moray some 1.8 m long. Heavy jaw muscles raise the nape.
+// of a giant moray some 1.8 m long. The forehead dips behind the eyes, then
+// heavy jaw muscles raise the nape.
 const profile = [
-  [ .000,.0095,-.0090,.0075],[ .005,.0205,-.0175,.0172],[ .016,.0320,-.0260,.0252],[ .034,.0435,-.0330,.0312],
-  [ .056,.0550,-.0390,.0365],[ .082,.0700,-.0450,.0415],[ .112,.0840,-.0520,.0470],[ .146,.0935,-.0600,.0515],
-  [ .186,.0965,-.0675,.0530],[ .230,.0930,-.0710,.0512],[ .300,.0870,-.0710,.0482],[ .420,.0820,-.0695,.0455],
+  [ .000,.0100,-.0094,.0082],[ .005,.0212,-.0184,.0184],[ .016,.0328,-.0274,.0262],[ .034,.0432,-.0346,.0314],
+  [ .056,.0506,-.0402,.0352],[ .082,.0618,-.0452,.0402],[ .112,.0796,-.0516,.0466],[ .146,.0938,-.0598,.0520],
+  [ .186,.0988,-.0680,.0538],[ .230,.0952,-.0716,.0518],[ .300,.0880,-.0712,.0484],[ .420,.0820,-.0695,.0455],
   [ .620,.0785,-.0675,.0440],[ .860,.0740,-.0645,.0425],[1.100,.0690,-.0610,.0400],
 ]
 const LENGTH = 1.1, CORNER = .106, HINGE = .114, HALF = .215
@@ -37,16 +38,21 @@ function rung(x: number, species: Species) {
     const m0 = i > 1 ? (c[n]-a[n])/(c[0]-a[0])*span : (c[n]-b[n]), m1 = d === c ? c[n]-b[n] : (d[n]-b[n])/(d[0]-b[0])*span
     return b[n]*(2*k**3-3*k*k+1)+m0*(k**3-2*k*k+k)+c[n]*(3*k*k-2*k**3)+m1*(k**3-k*k)
   })
-  // The smaller species has a slim neck and a longer, flatter head.
+  // The smaller species has flat sides and a longer, slimmer head.
   const slim = species === 'geometric' ? smooth(.04,.17,x) : 0
-  return { top: top*(1-.20*slim), base: base*(1-.10*slim), half: half*(1-.10*slim) }
+  return { top: top*(1-.12*slim), base: base*(1-.05*slim), half: half*(1-.20*slim) }
 }
 const shape = (x: number, a: number, species: Species, { top, base, half } = rung(x,species)) => {
   const mid = (top+base)/2, h = (top-base)/2
   const c = cos(a), s = sin(a)
-  // Cheeks bulge over the jaw muscles. The snout stays blunt.
-  const cheek = 1+.09*exp(-(((x-.150)/.050)**2)-((c-.25)/.5)**2)
-  return [x, mid+h*c, half*Math.sign(s)*abs(s)**.88*cheek]
+  // The jaw muscles swell on either side of a furrow down the nape, and
+  // again behind the corner of the mouth. The snout stays blunt.
+  const cheek = 1+.13*exp(-(((x-.158)/.050)**2)-((c-.50)/.36)**2)+.075*exp(-(((x-.142)/.030)**2)-((c+.30)/.28)**2)
+  const furrow = c > 0 ? .0062*exp(-((s/.30)**2))*smooth(.075,.125,x)*(1-smooth(.22,.33,x)) : 0
+  const y = mid+h*c-furrow
+  // A ridge of bone over each eye.
+  const brow = .0030*exp(-(((x-.050)/.017)**2)-((y-.0415)/.0085)**2)
+  return [x, y, Math.sign(s)*(half*abs(s)**.88*cheek+brow*abs(s))]
 }
 // Angle round the body at which the skin meets the lips.
 function parting(x: number, species: Species) {
@@ -104,48 +110,59 @@ function geometry(species: Species, low: boolean) {
     const wide = abs(shape(x,parting(x,species),species)[2])*(x > CORNER-.004 ? .90 : 1)*(.12+.88*shrink)
     const deep = min(.013,.34*(lower ? lips(x)-rung(x,species).base : rung(x,species).top-lips(x)))*shrink
     for (let k = 0; k <= cols; k++) {
-      const a = PI*k/cols, ridge = lower ? 1-.30*sin(a)**6 : 1
-      const id = put([x,lips(x)+(lower ? -1 : 1)*deep*sin(a)**.8*ridge,wide*cos(a)],2,
+      // A thick fold of the floor and the ridge of the palate all but meet
+      // down the middle, so there is no seeing through a mouth ajar.
+      const a = PI*k/cols, fold = sin(a)**8*smooth(.004,.030,x)*(1-smooth(.094,.130,x))
+      const id = put([x,lips(x)+(lower ? -1 : 1)*(deep*sin(a)**.8-(lower ? deep+.0035 : .85*deep)*fold),wide*cos(a)],2,
         lower ? 1-smooth(CORNER,.150,x) : 0,sin(a),x/end)
       if (j && k) index.push(...(lower ? [id-cols-2,id-cols-1,id-1, id-1,id-cols-1,id] : [id-cols-2,id-1,id-cols-1, id-cols-1,id-1,id]))
     }
   }
+  // A tube, or a cone that bends back to a point.
   const round = (from: number[], to: number[], r0: number, r1: number, sides: number, steps: number, kind: number, jaw: number, bow = 0) => {
     const a = V(...from as [number,number,number]), b = V(...to as [number,number,number]), axis = b.clone().sub(a).normalize()
     const u = V(0,0,1).addScaledVector(axis,-axis.z).normalize(), w = axis.clone().cross(u)
-    for (let j = 0; j <= steps; j++) for (let k = 0; k < sides; k++) {
-      const s = j/steps, o = 2*PI*k/sides, r = mix(r0,r1,s)
-      const p = a.clone().lerp(b,s).addScaledVector(u,r*cos(o)).addScaledVector(w,r*sin(o))
-      p.x += bow*sin(PI*s*.5)*s
-      const id = put(p.toArray(),kind,jaw,0,s)
-      if (j) {
-        const next = id-k+(k+1)%sides
-        index.push(id-sides,next-sides,id, id,next-sides,next)
+    for (let j = 0; j <= steps; j++) {
+      const s = j/steps, c = a.clone().lerp(b,s)
+      c.x += bow*s*s
+      if (!r1 && j === steps) {
+        const tip = put(c.toArray(),kind,jaw,0,1)
+        for (let k = 0; k < sides; k++) index.push(tip-sides+k,tip-sides+(k+1)%sides,tip)
+        break
+      }
+      for (let k = 0; k < sides; k++) {
+        const o = 2*PI*k/sides, r = mix(r0,r1,r1 ? s : s**1.4)
+        const id = put(c.clone().addScaledVector(u,r*cos(o)).addScaledVector(w,r*sin(o)).toArray(),kind,jaw,0,s)
+        if (j) {
+          const next = id-k+(k+1)%sides
+          index.push(id-sides,next-sides,id, id,next-sides,next)
+        }
       }
     }
   }
-  // Curved canines inside the lips, longest at the front, and a pair of
-  // fangs down the middle of the palate.
-  // Needles of uneven length, raked back, with gaps where some were lost.
+  // A single row of stout canines on each side, raked back, longest just
+  // behind the snout. One or two are short, grown in where others were lost.
   // Most of each one stands behind the lip.
-  const count = low ? 5 : 8, bite = randGen(species === 'giant' ? 71 : 29)
+  const count = low ? 4 : 6, bite = randGen(species === 'giant' ? 71 : 29)
   for (const side of [-1,1]) for (const lower of [false,true]) for (let i = 0; i < count; i++) {
-    const f = i/(count-1), x = (lower ? .0105 : .0080)+.076*f**1.15+.0052*(bite()-.5), lost = i > 1 && bite() < .24
-    const z = side*abs(shape(x,parting(x,species),species)[2])*(lower ? .70 : .78)*(1-.10*bite())
-    const tall = (lower ? .0056 : .0064)*(1-.52*f)*(.45+.75*bite())*(lost ? .25 : 1)
-    const y = lips(x)+(lower ? -.0030 : .0022), rake = .0030+.0034*bite()
-    round([x,y,z],[x+rake,y+(lower ? tall : -tall),z*.90],.00125*(.8+.4*bite()),.00006,3,1,3,+lower,.0008)
+    const f = i/(count-1), x = (lower ? .0125 : .0085)+.068*f**1.1+.0030*(bite()-.5), front = i < count/2
+    const z = side*abs(shape(x,parting(x,species),species)[2])*(lower ? .72 : .80)*(1-.05*bite())
+    const tall = (lower ? .0076 : .0092)*(1-.50*f)*(.74+.40*bite())*(front ? sin(PI*min(1,.36+f)) : 1)
+    const y = lips(x)+(lower ? -.0034 : .0026), rake = .0010+.0016*bite()
+    round([x,y,z],[x+rake,y+(lower ? tall : -tall),z*.93],.00175-.0006*f,0,low ? 3 : front ? 5 : 4,!low && front ? 2 : 1,3,+lower,.0022)
   }
-  for (const x of [.018,.030]) round([x,lips(x)+.010,0],[x+.004,lips(x)-.0010,0],.0017,.00012,3,1,3,0,.0010)
+  // Fangs stand down the middle of the palate.
+  for (const x of low ? [.022] : [.016,.030]) round([x,lips(x)+.0095,0],[x+.0025,lips(x)-.0022,0],.0019,0,low ? 3 : 5,low ? 1 : 2,3,0,.0030)
   for (const side of [-1,1]) {
-    // Tubular front nostrils, flared at the open end.
-    round([.0050,.0125,side*.0090],[-.0045,.0185,side*.0135],.0023,.0026,low ? 4 : 7,2,5,0)
+    // Short fleshy tubes carry the front nostrils.
+    round([.0052,.0122,side*.0090],[-.0026,.0172,side*.0124],.0027,.0019,low ? 4 : 6,2,5,0)
     const a = Math.acos(T.MathUtils.clamp((EYE.y-(rung(EYE.x,species).top+rung(EYE.x,species).base)/2)/((rung(EYE.x,species).top-rung(EYE.x,species).base)/2),-1,1))
-    const [,,z] = shape(EYE.x,a,species), axis = V(-.30,.20,side).normalize()
-    const c = V(EYE.x,EYE.y,side*z).addScaledVector(axis,-.0050), u = V(1,0,0).addScaledVector(axis,-axis.x).normalize(), w = axis.clone().cross(u)
-    const rings = low ? 3 : 6, around = low ? 9 : 16
+    // Set well into the head, under clear skin.
+    const [,,z] = shape(EYE.x,a,species), axis = V(-.26,.16,side).normalize()
+    const c = V(EYE.x,EYE.y,side*z).addScaledVector(axis,-.0062), u = V(1,0,0).addScaledVector(axis,-axis.x).normalize(), w = axis.clone().cross(u)
+    const rings = low ? 3 : 5, around = low ? 9 : 14
     for (let j = 0; j <= rings; j++) for (let k = 0; k < around; k++) {
-      const o = 1.5*j/rings, b = 2*PI*k/around
+      const o = 1.25*j/rings, b = 2*PI*k/around
       const n = u.clone().multiplyScalar(sin(o)*cos(b)).addScaledVector(w,sin(o)*sin(b)).addScaledVector(axis,cos(o))
       const id = put(c.clone().addScaledVector(n,EYE.r).toArray(),4,0,k/around,j/rings)
       if (j) {
@@ -159,8 +176,8 @@ function geometry(species: Species, low: boolean) {
   // A fleshy fin starts on the nape and runs the length of the back.
   const strip = low ? 13 : 30
   for (let j = 0; j <= strip; j++) {
-    const x = .118+(LENGTH-.118)*(j/strip)**1.25, { top } = rung(x,species)
-    const tall = (species === 'giant' ? .027 : .021)*smooth(.10,.34,x)
+    const x = .118+(LENGTH-.118)*(j/strip)**1.25, top = shape(x,0,species)[1]
+    const tall = .027*smooth(.10,.34,x)
     for (const s of [0,1]) put([x+.012*s,top-.0035+s*(tall+.0030),0],1,0,s,0)
     if (j) index.push(crest+2*j-2,crest+2*j,crest+2*j-1, crest+2*j-1,crest+2*j,crest+2*j+1)
   }
@@ -194,12 +211,12 @@ function paint(species: Species, low: boolean) {
     return mix(mix(at(i,j,0),at(i+1,j,0),a),mix(at(i,j+1,0),at(i+1,j+1,0),a),b)
   }
   // The spots grow towards the tail. Count them off along the body.
-  const cell = (x: number) => .0060+.0270*smooth(.05,.40,x)
+  const cell = (x: number) => .0078+.0272*smooth(.03,.27,x)
   const columns: { x: number, size: number, count: number, big: number }[] = []
   for (let i = 0, count = 0; i < w; i++) {
     const x0 = LENGTH*(max(0,i-.5)/w)**2, x1 = LENGTH*((i+.5)/w)**2, x = LENGTH*((i+.5)/w)**2
     if (i) count += (x1-x0)/cell((x0+x1)/2)
-    columns.push({ x, size: cell(x), count, big: smooth(.10,.34,x) })
+    columns.push({ x, size: cell(x), count, big: smooth(.06,.22,x) })
   }
   // Rows of dots along the sensory canals of the geometric moray's face.
   const dots: number[][] = []
@@ -240,8 +257,8 @@ function paint(species: Species, low: boolean) {
       away = (away+.16*(soft(u*3.1,v*3.1)-.5))*size
     } else {
       away = marked[n/4]
-      const marble = smooth(.20,.32,x)*(soft(x*95,arc*95)*.6+soft(x*210,arc*210)*.4)
-      if (away < -.004) away = max(away,-.010+.0135*smooth(.50,.70,marble)*smooth(.24,.36,x))
+      const marble = smooth(.15,.27,x)*(soft(x*95,arc*95)*.6+soft(x*210,arc*210)*.4)
+      if (away < -.004) away = max(away,-.010+.0135*smooth(.46,.66,marble)*smooth(.17,.30,x))
     }
     data[n] = 255*T.MathUtils.clamp(away/.020+.5,0,1)
     data[n+1] = 255*(.6*soft(x*30,arc*30)+.4*soft(x*77,arc*77))
@@ -254,23 +271,26 @@ const JOINTS = 13, GAP = .092
 const vertexShader = `
 attribute vec4 part;
 uniform vec3 joints[${JOINTS}];
-uniform float gape,breath,ripple,girthScale;
+uniform float gape,breath,vent,ripple,girthScale;
 varying vec3 P,N,L;
 varying vec4 F;
 varying vec3 forward;
 void main(){
   L=position;F=part;
   vec3 p=position,n=normal;
-  // The lower jaw turns about a hinge well behind the eye.
-  float turn=gape*part.y,c=cos(turn),s=sin(turn);
+  // The lower jaw turns about a hinge well behind the eye. As it drops the
+  // skull tips back a little on the neck.
+  float turn=gape*(part.y-.26*(1.-part.y)*(1.-smoothstep(.085,.205,p.x))),c=cos(turn),s=sin(turn);
   vec2 d=p.xy-vec2(${HINGE.toFixed(4)},${lips(HINGE).toFixed(4)});
   p.xy+=vec2(c*d.x-s*d.y,s*d.x+c*d.y)-d;
   n.xy=vec2(c*n.x-s*n.y,s*n.x+c*n.y);
   if(part.x<.5){
-    // Water is drawn in with the jaws open and pumped out past the gills.
-    float chamber=exp(-pow((p.x-.185)/.048,2.))*(1.-smoothstep(-.030,.045,p.y));
-    p.z*=1.+.120*breath*chamber;
-    p.y-=.0085*breath*chamber*(1.-smoothstep(-.06,.0,p.y));
+    // The floor of the mouth sinks to draw water in. The chamber behind it
+    // swells next, then drives the water out past the gills.
+    float below=1.-smoothstep(-.055,-.012,p.y);
+    float chamber=exp(-pow((p.x-.190)/.050,2.))*(1.-smoothstep(-.025,.055,p.y));
+    p.y-=below*(.060*gape*exp(-pow((p.x-.112)/.040,2.))+.0110*breath*chamber);
+    p.z*=1.+.150*breath*chamber-.045*vent*exp(-pow((p.x-.215)/.040,2.));
   }else if(part.x<1.5){
     p.z+=part.z*.0075*sin(17.*p.x-ripple)*smoothstep(.15,.5,p.x);
   }
@@ -295,7 +315,8 @@ varying vec3 forward;
 uniform sampler2D coat;
 uniform vec4 shelter;
 uniform vec3 outward;
-uniform float breath,gape;
+uniform vec2 sill;
+uniform float breath,vent,gape,girthScale;
 `+reefSkin+`
 void main(){
   vec3 v=normalize(cameraPosition-P),n=normalize(N);
@@ -303,7 +324,7 @@ void main(){
   float px=max(length(dFdx(L)),length(dFdy(L)))+1e-5;
   float near=1.-smoothstep(.0007,.0022,px);
   vec3 skin;
-  float cavity=1.,gloss=.13,shine=16.;
+  float cavity=1.,gloss=.20,shine=19.;
   if(F.x<1.5){
     float arc=F.x>.5?.030*F.z:F.z;
     // The skin turns in towards the tip of the snout. Follow its length
@@ -318,10 +339,10 @@ void main(){
     // Pigment thins out at the edge of a spot.
     float soft=.0015+.8*px,dark=smoothstep(-soft,soft,inside+.0012*grain);
     // Fine folds cross the loose skin of the throat and neck.
-    float fold=near*(noise(vec2(L.x*330.,arc*36.))-.5);
+    float fold=near*(noise(vec2(L.x*300.,arc*85.))-.5);
     float back=smoothstep(-.035,.055,L.y),nape=smoothstep(.09,.30,L.x);
     #ifdef GEOMETRIC
-      vec3 ground=mix(vec3(.560,.440,.310),vec3(.800,.765,.745),smoothstep(.085,.255,L.x+.05*cloud));
+      vec3 ground=mix(vec3(.560,.440,.310),vec3(.740,.700,.655),smoothstep(.060,.300,L.x+.13*cloud));
       ground=mix(ground,vec3(.660,.560,.430),.45*(1.-back)*(1.-nape));
       ground*=1.+.18*cloud+.10*grain;
       vec3 ink=mix(vec3(.085,.060,.050),vec3(.470,.390,.350),smoothstep(.225,.250,L.x));
@@ -341,34 +362,61 @@ void main(){
       // Gill opening: a small dark slot in a black patch, wider as the
       // pharynx empties.
       vec2 g=vec2(L.x-${GILL.x.toFixed(3)},L.y-(${GILL.y.toFixed(3)}));
-      float hole=length(g/vec2(.0062+.0022*breath,.0110+.0034*breath));
+      float hole=length(g/vec2(.0050+.0042*vent,.0098+.0052*vent));
       #ifdef GEOMETRIC
         skin=mix(skin,vec3(.300,.235,.200),.50*exp(-hole*hole*.30));
       #else
         skin=mix(skin,vec3(.060,.048,.042),.93*exp(-pow(length(g/vec2(.024,.021))+.22*cloud,4.)));
       #endif
       cavity*=1.-.90*(1.-smoothstep(.72,1.05+px*90.,hole));
-      n=normalize(n+forward*.35*exp(-pow((hole-1.25)/.30,2.))*sign(g.x));
-      // Lips, eye socket, rear nostril and the pores along the jaw.
+      n=normalize(n+forward*.45*exp(-pow((hole-1.25)/.30,2.))*sign(g.x));
+      // Up the flank, along the skin.
+      vec3 rise=cross(n,forward);
+      rise*=rise.y<0.?-1.:1.;
+      // Fleshy lips roll out on either side of the line where they meet,
+      // with a crease between lip and cheek.
       float lip=L.y+.0012+.105*L.x+.0036*sin(3.14159*min(1.,L.x/${CORNER.toFixed(3)}));
-      float mouth=1.-smoothstep(${(CORNER-.004).toFixed(3)},${(CORNER+.012).toFixed(3)},L.x);
-      skin=mix(skin,skin*.55,mouth*exp(-pow(lip/.0016,2.)));
-      skin=mix(skin,vec3(.70,.62,.50),.26*mouth*exp(-pow((abs(lip)-.0042)/.0020,2.)));
+      float mouth=1.-smoothstep(${(CORNER-.006).toFixed(3)},${(CORNER+.010).toFixed(3)},L.x);
+      float edge=lip<0.?-1.:1.,off=abs(lip)-.0036;
+      n=normalize(n+rise*edge*330.*mouth*off*exp(-off*off/.0000094));
+      cavity*=1.-mouth*(.34*exp(-pow((off-.0056)/.0017,2.))+.55*(1.-smoothstep(.0,.0022,abs(lip))));
+      skin=mix(skin,skin*.62+vec3(.05,.03,.025),.8*mouth*(1.-smoothstep(.0004,.0030,abs(lip))));
+      skin=mix(skin,vec3(.660,.575,.450),.22*mouth*exp(-off*off/.0000050));
+      // A thick lid of skin frames the eye.
       vec2 e=L.xy-vec2(${EYE.x.toFixed(4)},${EYE.y.toFixed(4)});
-      float socket=length(e);
-      cavity*=.56+.44*smoothstep(.0070,.0125,socket);
-      skin=mix(skin,vec3(.200,.150,.100),.55*(1.-smoothstep(.0098,.0128,socket)));
-      cavity*=1.-.80*(1.-smoothstep(.0012,.0026,length(L.xy-vec2(.0375,.0395))));
-      float pore=length(vec2((fract(L.x/.0135)-.5)*.0135,lip-.0085));
-      cavity*=1.-.55*mouth*near*(1.-smoothstep(.0007,.0017,pore))*step(.008,L.x);
-      // Furrows fan back from the corner of the mouth.
+      float socket=length(e),lid=socket-.0104;
+      n=normalize(n+(rise*e.y-forward*e.x)/max(.001,socket)*340.*lid*exp(-lid*lid/.0000060));
+      cavity*=(.40+.60*smoothstep(.0066,.0098,socket))*(1.-.30*exp(-pow((lid-.0046)/.0018,2.)));
+      skin=mix(skin,vec3(.120,.090,.062),.70*(1.-smoothstep(.0082,.0108,socket)));
+      float rear=length((L.xy-vec2(.0350,.0372))*vec2(.8,1.));
+      cavity*=1.-.88*(1.-smoothstep(.0011,.0022,rear));
+      n=normalize(n+rise*.5*exp(-pow((rear-.0030)/.0011,2.))*sign(L.y-.0372));
+      // A few sensory pores along either jaw, no two alike.
+      float cell=floor(L.x/.0165+.3*edge),slip=hash(vec2(cell,edge));
+      float pore=length(vec2((fract(L.x/.0165+.3*edge)-.32-.36*slip)*.0165,abs(lip)-.0088-.0030*slip));
+      cavity*=1.-.38*mouth*near*(1.-smoothstep(.0004,.0014,pore))*step(.010,L.x);
+      // Creases fan back from the corner of the mouth over the jaw muscle.
       vec2 q=L.xy-vec2(${CORNER.toFixed(3)},${lips(CORNER).toFixed(4)});
-      cavity*=1.-.30*exp(-pow((q.y+.30*q.x)/.0022,2.))*smoothstep(-.004,.004,q.x)*(1.-smoothstep(.012,.036,q.x));
+      float r=length(q),angle=atan(q.y,q.x+1e-5),pleat=8.5*angle+.8+2.4*noise(vec2(r*120.,angle*1.7));
+      float fan=smoothstep(.001,.007,r)*(1.-smoothstep(.016,.046,r))*smoothstep(-2.0,-1.1,angle)*(1.-smoothstep(.15,.75,angle));
+      cavity*=1.-.40*fan*smoothstep(.35,1.,sin(pleat));
+      n=normalize(n+rise*.42*fan*cos(pleat));
+      // Loose skin hangs in long pleats under the jaw and round the throat.
+      float slack=smoothstep(.007,.022,-lip)*smoothstep(.016,.045,L.x)*(1.-smoothstep(.19,.31,L.x));
+      if(near>0.){
+        float hang=arc*560.+5.*noise(vec2(L.x*17.,arc*38.)),loose=near*slack*smoothstep(.22,.70,noise(vec2(L.x*13.+3.,arc*70.)));
+        n=normalize(n+rise*.34*loose*cos(hang));
+        cavity*=1.-.24*loose*smoothstep(.2,1.,sin(hang));
+        // Leathery grain, so that light breaks up over a wet head.
+        vec2 hide=vec2(L.x,arc)*340.;
+        float flat_=noise(hide);
+        n=normalize(n+.36*near*(forward*(noise(hide+vec2(.5,0.))-flat_)-rise*(noise(hide+vec2(0.,.5))-flat_)));
+      }
       #ifdef GEOMETRIC
         fold*=.4;
       #endif
-      n=normalize(n+forward*(.34*fold*smoothstep(.06,.16,L.x)+.10*grain));
-      cavity*=1.-.10*abs(fold);
+      n=normalize(n+forward*(.26*fold*smoothstep(.06,.16,L.x)+.10*grain));
+      cavity*=1.-.12*abs(fold);
     }else{
       // The fin is an extension of the back, dusky with a paler margin.
       n=normalize(vec3(n.x,max(.15,n.y),n.z));
@@ -379,42 +427,56 @@ void main(){
   }else if(F.x<2.5){
     // Pale, veined lining that falls into shadow towards the throat.
     float deep=smoothstep(.22,.98,F.w);
-    skin=mix(vec3(.590,.480,.420),vec3(.240,.130,.105),deep);
-    skin*=1.+.22*(noise(L.xz*vec2(240.,420.))-.5)-.14*exp(-pow((abs(L.z)-.006)/.0022,2.));
-    cavity=mix(.84,.05,smoothstep(.12,.92,F.w))*(.42+.58*smoothstep(.02,.30,gape));
-    gloss=.20;shine=30.;
+    skin=mix(vec3(.560,.420,.360),vec3(.250,.125,.100),deep);
+    skin*=1.+.24*(noise(L.xz*vec2(240.,420.))-.5)-.20*exp(-pow((abs(L.z)-.0075)/.0022,2.));
+    cavity=mix(.72,.04,smoothstep(.10,.86,F.w))*(.34+.66*smoothstep(.02,.30,gape));
+    gloss=.30;shine=34.;
   }else if(F.x<3.5){
-    skin=mix(vec3(.78,.74,.62),vec3(.98,.97,.90),F.w);
-    cavity=.62+.38*smoothstep(.03,.24,gape);
-    gloss=.45;shine=40.;
+    skin=mix(vec3(.640,.560,.420),vec3(.900,.870,.770),smoothstep(.05,.75,F.w));
+    cavity=(.52+.30*smoothstep(.03,.24,gape))*(1.-.35*smoothstep(.02,.09,L.x));
+    gloss=.50;shine=44.;
   }else if(F.x<4.5){
-    // Small ringed eye with a round pupil.
-    float r=F.w,spoke=noise(vec2(F.z*46.,r*5.));
+    // A small dark eye. Only a thin ring round the pupil is bright.
+    float r=F.w,spoke=noise(vec2(F.z*46.,r*7.));
     #ifdef GEOMETRIC
-      vec3 iris=mix(vec3(.93,.92,.86),vec3(.72,.70,.64),spoke);
+      vec3 iris=mix(vec3(.840,.820,.740),vec3(.560,.530,.460),spoke);
     #else
-      vec3 iris=mix(vec3(.60,.50,.32),vec3(.33,.25,.16),smoothstep(.30,.70,spoke));
+      vec3 iris=mix(vec3(.330,.235,.120),vec3(.150,.098,.055),smoothstep(.25,.75,spoke));
     #endif
-    skin=mix(iris,vec3(.86,.76,.50),.62*exp(-pow((r-.43)/.050,2.)));
-    skin=mix(vec3(.010,.013,.016),skin,smoothstep(.35,.40,r));
-    skin*=1.-.70*smoothstep(.74,.98,r);
-    gloss=1.1;shine=110.;
+    skin=mix(iris,vec3(.660,.545,.330),.72*exp(-pow((r-.362)/.024,2.)));
+    skin=mix(vec3(.008,.010,.013),skin,smoothstep(.310,.350,r));
+    // The upper lid shades it.
+    skin*=1.-.72*smoothstep(.50,.72,r);
+    cavity=.74+.26*smoothstep(-.004,.004,${EYE.y.toFixed(4)}+.004-L.y);
+    gloss=1.0;shine=130.;
   }else{
-    skin=mix(vec3(.43,.35,.23),vec3(.62,.52,.33),F.w);
+    skin=mix(vec3(.290,.230,.155),vec3(.520,.440,.300),smoothstep(.45,1.,F.w));
     #ifdef GEOMETRIC
-      skin=mix(vec3(.50,.42,.34),vec3(.84,.78,.70),F.w);
+      skin=mix(vec3(.50,.42,.34),vec3(.76,.69,.60),F.w);
     #endif
+    // The bend along the spine mirrors the winding, so this is the bore.
+    if(gl_FrontFacing)cavity=.12;
   }
   if(F.x<1.5)cavity*=.74+.26*smoothstep(0.,.60,dot(n,v));
   // The overhang keeps the sun off the neck. Further in, the den is dark.
   float out_=dot(P-shelter.xyz,outward)/shelter.w;
   float shade=smoothstep(-1.15,.42,out_);
+  // No light gets in where the belly lies on the stone.
+  float lies=1.-smoothstep(sill.y-.02,sill.y+.12,dot(P-shelter.xyz,outward));
+  cavity*=1.-.80*lies*(1.-smoothstep(-.004,.062*girthScale,P.y-sill.x));
   vec3 c=daylit(skin,n,0.,cavity*mix(.045,1.,shade*shade));
   vec3 mirror=reflect(-v,n);
   float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
   float sky=smoothstep(-.1,.9,mirror.y);
-  c+=vec3(.58,.74,.76)*cavity*shade*(gloss*pow(max(0.,dot(mirror,normalize(vec3(-.47,1.,-.26)))),shine)*(.5+caustic(P))+.10*rim*(.25+.75*sky)+.045*gloss*sky);
-  gl_FragColor=vec4(submerged(c),1.);
+  c+=vec3(.58,.74,.76)*cavity*shade*(gloss*pow(max(0.,dot(mirror,normalize(vec3(-.47,1.,-.26)))),shine)*(.5+caustic(P))+.10*rim*(.25+.75*sky)+.085*gloss*sky);
+  if(F.x>3.5&&F.x<4.5)c+=vec3(.40,.60,.68)*.10*smoothstep(.55,.98,mirror.y);
+  // The blue of the water takes the gold out of a brown skin, more so in
+  // the glare over pale stone.
+  #ifdef PALE_GROUND
+  gl_FragColor=vec4(caught(c,vec3(.06,.33,.66)),1.);
+  #else
+  gl_FragColor=vec4(caught(c,vec3(.24,.39,.50)),1.);
+  #endif
 }`
 
 const coats = new Map<string, ReturnType<typeof paint>>(), shapes = new Map<string, T.BufferGeometry>()
@@ -434,8 +496,10 @@ export function moray(w, parent: T.Object3D, species: Species, size = 1) {
   coat.needsUpdate = true
   const own = {
     joints: { value: Array.from({length:JOINTS},() => V()) }, girthScale: { value: size },
-    gape: { value: .06 }, breath: { value: 0 }, ripple: { value: 0 },
-    shelter: { value: new T.Vector4(0,0,0,.3) }, outward: { value: V(0,0,1) },
+    gape: { value: .06 }, breath: { value: 0 }, vent: { value: 0 }, ripple: { value: 0 },
+    // Where the overhang starts to shade it, and the stone it lies on:
+    // its height, and how far that runs out from the shelter.
+    shelter: { value: new T.Vector4(0,0,0,.3) }, outward: { value: V(0,0,1) }, sill: { value: new T.Vector2(-99,0) },
   }
   const skin = new T.ShaderMaterial({
     uniforms: { ...w.sea.u, ...own, coat: { value: coat } }, defines: species === 'geometric' ? { GEOMETRIC: 1, ...glare(w) } : glare(w),

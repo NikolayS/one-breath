@@ -123,10 +123,19 @@ function decoder() {
   return typeof createImageBitmap === 'function' ? bitmap : undefined
 }
 
+// Two rock faces at one site ask for the same stone at the same time. It
+// comes over the network once.
+const coming = new Map<string, Promise<Blob>>()
+function download(url: string) {
+  if (!coming.has(url)) coming.set(url, fetch(url).then(response => {
+    if (!response.ok) throw Error(response.status + ' ' + url)
+    return response.blob()
+  }).finally(() => coming.delete(url)))
+  return coming.get(url)
+}
+
 async function bitmap(url: string, wanted: () => boolean): Promise<Frame | undefined> {
-  const response = await fetch(url)
-  if (!response.ok) throw Error(response.status + ' ' + url)
-  const file = await response.blob()
+  const file = await download(url)
   if (!wanted()) return
   return createImageBitmap(file, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
 }

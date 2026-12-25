@@ -1,6 +1,7 @@
 // Fictional signals for a single avatar. Neither a blood oxygen estimate nor
 // a pace to follow. Heart rate is an output only. Never charge for it twice.
 import { updateUrge } from './breath.ts'
+import { turnAge } from './engine.ts'
 const approach = (from, target, dt, tau) => from + (target - from) * -Math.expm1(-dt / tau)
 const perMinute = 60 / (2 * Math.PI)
 const resting = d => Math.max(d.rest || 0, (d.snorkel || 0) * (1 - (d.drift?.speed || 0)))
@@ -51,7 +52,7 @@ export function updateExposure(d, dt) {
   // Allow the tag reach, pivot and normal glide. A missed first stroke
   // or hanging on the stopper continues the strain of waiting to turn.
   const waiting = plate ? d.atPlateTime > 1.5 :
-    d.up && d.t - d.turnAt > 1.5 && d.v > -.08
+    d.up && turnAge(d) > (!d.calm ? 1.5 : d.code === 'FIM' ? 1.9 : 1.7) && d.v > -.08 / d.turnPace
   if (waiting && load > 0) {
     d.deepDelay += dt
     if (plate) d.plateDelay += load * dt

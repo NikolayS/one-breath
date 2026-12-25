@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
-import { V } from '../src/ocean.ts'
+import { Sea, V } from '../src/ocean.ts'
+import { sledRig } from '../src/sled.ts'
 import { Dive } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { demo, timeline } from '../src/film.ts'
-import { InstancedMesh, Group, Matrix4 } from 'three'
+import { InstancedMesh, Group, Matrix4, Mesh } from 'three'
 import { plateFace, plateTags } from '../src/tags.ts'
+import { carries } from '../src/plate-turn.ts'
 
 // Inspect the actual geometry separately from the camera fixture. The
 // spare rack must still align with all seven seats when a tag is taken.
@@ -64,6 +66,11 @@ let holds = 0, gripError = 0, wristBend = 0, knuckleGap = 0
 const takingHand = names.flatMap((name, i) => /^Right(Hand|ForeArm)/.test(name) ? [i] : [])
 const pads = new Float32Array(takingHand.length * 3)
 let transfers = 0, peakOverlap = 0, widestGap = 0, maxPinch = 0
+// The hold and the way out of the slot, for every tag and both ways of diving.
+const corners = [-1, 1].flatMap(x => [-1, 1].map(y => V(.034 * x, .069 * y, 0)))
+let dragged = 0, inSlot = 0
+const pinch = ['Thumb', 'Index'].map(f => takingHand.flatMap((v, j) => names[v].startsWith('RightHand' + f) ? [3 * j] : []))
+const lifted = [0, 0]
 for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', 'CWT', 'CNF', 'FIM', 'VWT', 'NLT', 'SKA']) {
   const d = (scene.dive = new Dive({ site: sites[1], code, target }))
   const log = demo(code, 1, target, {}, 'AIDA', undefined, 0, target === 90 ? 10 : 0)
@@ -137,6 +144,30 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
     assert.equal(scene.tag.visible, !d.tag)
     if (returnTag.visible) {
       const q = returnTag.quaternion
+      // Thumb on the printed side and index behind it until the tag folds back over
+      // the hand. With fins that has to outlast the pass beside the hip.
+      const seen = v => v.clone().sub(returnTag.position).applyQuaternion(q.clone().invert())
+      const before = seen(arm.fingers[0][2].to), behind = seen(arm.fingers[1][2].pos)
+      const pinched = before.z > 0 && behind.z < 0 && before.distanceTo(behind) < .034
+        && [before, behind].every(v => Math.abs(v.x) < .042 && Math.abs(v.y) < .08)
+      if (i / 60 < carries[code][0]) {
+        assert(pinched, code + ' ' + target + ' let go of the tag at frame ' + i)
+        // Around the card is not on it. The skin of both has to reach its faces.
+        const inv = q.clone().invert()
+        skin(suit, takingHand, pads)
+        pinch.forEach((ids, f) => lifted[f] = Math.max(lifted[f], Math.min(...ids.map(j => {
+          const { x, y, z } = point.fromArray(pads, j).sub(returnTag.position).applyQuaternion(inv)
+          return Math.hypot(Math.max(0, Math.abs(x) - .034), Math.max(0, Math.abs(y) - .069),
+            Math.max(0, Math.abs(z - .005 * (x / .07) ** 2) - .00275))
+        }))))
+      }
+      // While its foot is still in the slot the tag may only go up.
+      const foot = Math.min(...corners.map(v => world(v.clone().applyQuaternion(q).add(returnTag.position)).y))
+      if (foot + target + .9475 < 0) {
+        const at = world(returnTag.position)
+        dragged = Math.max(dragged, Math.hypot(at.x, at.z + .263))
+        inSlot++
+      }
       if (!d.sled && i <= 60) {
         // A well-placed knuckle can still hide a thumb penetrating the card.
         // Probe the bowed face in tag space through a second of the transfer.
@@ -179,6 +210,10 @@ console.log({ transfers, peakOverlap, widestGap, maxPinch })
 assert.equal(transfers, 7 * 4 * 61, 'Missing handoff samples')
 assert(peakOverlap < 15 && widestGap < .008, 'Tag cuts through the hand or floats away')
 assert(maxPinch < .032, 'Fingers lost their hold during the lift')
+console.log('In the pinch', { thumb: lifted[0], index: lifted[1] })
+assert(lifted[0] < .003 && lifted[1] < .003, 'Thumb or index hovers over the tag')
+console.log('Out of the slot', { inSlot, dragged })
+assert(inSlot > 100 && dragged < .003, 'Tag dragged sideways through the plate')
 assert(cnfPlate > .02 && Number.isFinite(cnfPlate), 'CNF tag arm crossed the disc')
 assert(cnfLine > .015 && Number.isFinite(cnfLine), 'CNF forearm crossed the cable')
 assert(cnfSupport > .010 && cnfSupport < .013, 'CNF support hand missed or crossed the cable')
@@ -197,3 +232,46 @@ assert(deviation < 30 && flexion < 34, 'Tag hand bends too far from the forearm'
 console.log({ holds, gripError, wristBend, knuckleGap })
 assert(holds > 2500 && gripError < .002, 'Supporting hand lost the line')
 assert(wristBend < 19 && knuckleGap < .046, 'Spare arm twisted or missed its grip')
+
+// The sled or the stone goes by the same hand early in the turn. A tag still hanging
+// from the fingers there would pass straight through it. Follow the edges of the rig
+// in the frame of the tag, past every depth the start of the turn differs in.
+{
+  Object.assign(scene.sea, { mat: Sea.prototype.mat, mats: new Map() })
+  const into = new Matrix4(), corner = V()
+  let edges = 0, through = 0, where = ''
+  for (const target of [10, 20, 55, 90]) for (const code of ['VWT', 'NLT', 'SKA']) {
+    const d = scene.dive = new Dive({ site: sites[1], code, target })
+    const rig = sledRig(scene.lineGroup, scene.sea, code), meshes: Mesh[] = []
+    Object.assign(scene, rig)
+    for (const part of [rig.sled, rig.bag]) part?.traverse(o => { if (o instanceof Mesh && !meshes.includes(o)) meshes.push(o) })
+    const log = demo(code, 1, target, {}, 'AIDA', undefined, 0, target === 90 ? 10 : 0), movie = timeline(log)
+    const turn = log.film.find((row) => row[6] === 2)[0] / 1000
+    for (let i = 1; i <= 60; i++) {
+      movie.sample(d, turn + i / 60)
+      scene.time = turn + i / 60
+      scene.render(0)
+      scene.lineGroup.updateMatrixWorld(true)
+      player.root.updateMatrixWorld(true)
+      for (const part of meshes) {
+        into.copy(returnTag.matrixWorld).invert().multiply(part.matrixWorld)
+        const { position: points } = part.geometry.attributes, faces = part.geometry.index
+        const at = Array.from({ length: points.count }, (_, k) => corner.fromBufferAttribute(points, k).applyMatrix4(into).toArray())
+        for (let k = 0; k < faces.count; k++) {
+          const a = at[faces.getX(k)], b = at[faces.getX(k % 3 === 2 ? k - 2 : k + 1)]
+          if (a[2] * b[2] >= 0) continue
+          edges++
+          const s = a[2] / (a[2] - b[2])
+          if (Math.abs(a[0] + s * (b[0] - a[0])) < .034 && Math.abs(a[1] + s * (b[1] - a[1])) < .069) {
+            through++
+            where ||= code + ' ' + target + ' at frame ' + i
+          }
+        }
+      }
+    }
+    for (const part of [rig.sled, rig.bag]) part?.removeFromParent()
+  }
+  console.log('Past the sled', { edges, through })
+  assert(edges > 1000, 'No sled went by the tag')
+  assert.equal(through, 0, 'Tag passed through the sled: ' + where)
+}

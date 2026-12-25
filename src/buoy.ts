@@ -225,7 +225,7 @@ export function flotation(r, world, black, metal) {
     vertexShader: vertex,
     fragmentShader: nylon,
   })
-  const skin = mesh(float, compact ? coreShell(compact) : new T.TorusGeometry(...trainingTube, 40, 96), cover, 0, 0.014, 0)
+  const skin = mesh(float, compact ? coreShell(compact) : new T.TorusGeometry(...trainingTube, ...world.low ? [20, 56] as const : [40, 96] as const), cover, 0, 0.014, 0)
   skin.rotation.x = Math.PI / 2
   const fittings = group(float)
   if(compact){

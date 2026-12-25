@@ -1,10 +1,10 @@
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Texture, Vector3, WebGLRenderer } from 'three'
-import type { DiveTeams } from '../../src/dive-teams.ts'
 import { Dive } from '../../src/engine.ts'
 import { fresh } from '../../src/equipment.ts'
 import { demo, timeline } from '../../src/film.ts'
 import { Sea } from '../../src/ocean.ts'
 import { DiveScene } from '../../src/scene.ts'
+import { DiveTeams } from '../../src/dive-teams.ts'
 import { waterColumn } from '../../src/layers.ts'
 import { teamSites } from '../../src/team-plan.ts'
 import { sites } from '../../src/world.ts'
@@ -279,9 +279,10 @@ async function otherDivers(host: HTMLElement) {
       timeline(demo('CWT', id, target, {})).sample(dive, 0)
       const world = new DiveScene(view, dive, { ...fresh(), sound: false, lighting: 'Daylight', quality: 'Low', motion: true, view: 0 })
       try {
-        const { renderer, scene, sea, camera } = world, teams = world.teams as DiveTeams | undefined, gl = renderer.getContext()
-        if (!teams?.scuba || !teams.crew) throw Error('Nobody else on the first visit to ' + site.name)
+        const { renderer, scene, sea, teams, camera } = world, gl = renderer.getContext()
+        if (!(teams instanceof DiveTeams) || !teams.scuba || !teams.crew) throw Error('Nobody else on the first visit to ' + site.name)
         world.budget.sample = () => false
+        await pictures(site.name, scene)
         world.render(0)
         renderer.setDrawingBufferSize(wide, high, 1)
         camera.fov = 40

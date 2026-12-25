@@ -72,8 +72,8 @@ for (const site of sites) {
   }
 }
 novice.start()
-// The warning can now come first. Both have to be up at once, as before.
-for (let i = 0; i < steps * 30 && !novice.finished && !(novice.lowDescentReserve && novice.fillDue); i++) novice.tick(dt, true)
+// The warning has to be up by the time the mouthfill comes due, never after it.
+for (let i = 0; i < steps * 30 && !novice.finished && !novice.fillDue; i++) novice.tick(dt, true)
 assert(novice.lowDescentReserve && novice.fillDue && novice.energy > 30)
 novice.turn()
 assert(!novice.lowDescentReserve)

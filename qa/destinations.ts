@@ -37,7 +37,7 @@ assert.deepEqual(
 const find = (q) => sites.filter((s) => matchesSite(s, q))
 assert.deepEqual(
   shortcuts.map((q) => find(q).length),
-  [2, 1, 1, 1, 3, 3, 3, 2],
+  [2, 1, 1, 1, 3, 3, 3, 2, 4],
 )
 assert.deepEqual(
   find("Dean's blue hole").map((s) => s.id),

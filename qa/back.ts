@@ -113,10 +113,10 @@ console.log('PASS · Back closes the open panel first')
   const body = src.match(/^  if \(a === 'buy'\) \{\n([\s\S]*?)^  \}/m)
   assert(body, 'The purchase')
   const page = { scrollTop: 40 }
-  new Function('page', 'buy', 'save', 'close', 'shop', 'notify', 'gear', 'returnToPage', 'state', 'b',
+  new Function('page', 'buy', 'save', 'close', 'shop', 'notify', 'gear', 'returnToPage', 'state', 'saved', 'b',
     'shopSlot', 'shopQuery', 'shopFilter', 'shopBrand', js.transformSync(body[1]),
   )(page, () => true, () => {}, () => { g.sheet.open = false }, () => g.linksHistory.write('#shop'), () => {},
-    [{ id: '1-7', name: 'Monofin' }], () => g.linksHistory.dismiss('#shop'), {}, '1-7', -2, '', 'All items', '')
+    [{ id: '1-7', name: 'Monofin' }], () => g.linksHistory.dismiss('#shop'), {}, { read() {} }, '1-7', -2, '', 'All items', '')
   g.settle()
   assert.equal(g.b.location.hash, '#shop')
   g.back()

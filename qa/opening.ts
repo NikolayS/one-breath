@@ -1,4 +1,4 @@
-// bun qa/opening.ts <site> <High|Low|Auto> [view] [mono] [night]
+// bun qa/opening.ts <site> <High|Low|Auto> [view] [mono] [night] [fog]
 // What a first visit asks of the graphics driver, counted without one. The
 // time it takes depends on the computer. These numbers don't.
 import assert from 'node:assert/strict'
@@ -6,11 +6,12 @@ import { downloaded, openPage, work } from './counting-gl.ts'
 import { Dive, events } from '../src/engine.ts'
 import { fresh, loadout } from '../src/equipment.ts'
 import { demo, timeline } from '../src/film.ts'
+import { mist } from '../src/mist.ts'
 import { DiveScene } from '../src/scene.ts'
 import { sites } from '../src/world.ts'
 
 const [place = '1', quality = 'High', ...more] = process.argv.slice(2)
-const id = Number(place), phone = quality === 'Low', view = Number(more.find(flag => /^\d$/.test(flag)) ?? 0), mono = more.includes('mono'), night = more.includes('night')
+const id = Number(place), phone = quality === 'Low', view = Number(more.find(flag => /^\d$/.test(flag)) ?? 0), mono = more.includes('mono'), night = more.includes('night'), fog = more.includes('fog')
 // Programs to link, builds behind the curtain, and for the worst frame of a
 // dive draws and thousands of triangles. Then photographs in MB on the GPU
 // and KB over the network, and KB sent again in a frame, such as the poses of
@@ -60,9 +61,20 @@ assert.deepEqual([...asks], [], label + ' asks for what the place lacks')
 
 // From here on nothing may be left to build, through both crossings of the
 // surface, at the plate and in the protocol. That would freeze the dive.
-const reel = timeline(demo(code, id, target, perks)), late: string[] = []
+const late: string[] = [], lens = { waited: 0, luck: .97 }
+// The lens can fog on a long wait. That takes a while, and by then it is ready.
+if (fog) for (dive.lens = lens; lens.waited < 60; lens.waited += .1) {
+  const before = { ...work }
+  world.render(.1)
+  if (mist(dive) && (work.programs > before.programs || work.pipelines > before.pipelines)) late.push(`fog after ${lens.waited.toFixed(1)} s`)
+}
+if (fog) assert(world.eyeMist?.dry.visible, 'No fog to look at')
+const reel = timeline({ ...demo(code, id, target, perks), ...(fog && { lens }) })
 let draws = 0, triangles = 0, frames = 0
-for (let t = reel.start; t < reel.finish; t += t > -.5 && t < 3 ? .1 : .5) {
+// People meet at the end, so the limits hold until the answer. Only the pool
+// on High is counted up to the wall, where the water starts to mirror it all.
+const counts = pool && !phone ? reel.finish : reel.end
+for (let t = reel.start; t < reel.end; t += t > -.5 && t < 3 ? .1 : .5) {
   const before = { ...work }
   reel.sample(dive, t)
   world.time = t - reel.start
@@ -70,6 +82,7 @@ for (let t = reel.start; t < reel.finish; t += t > -.5 && t < 3 ? .1 : .5) {
   frames++
   if (work.programs > before.programs || work.pipelines > before.pipelines)
     late.push(`${t.toFixed(1)} s, lens at ${world.camera.position.y.toFixed(1)} m`)
+  if (t >= counts) continue
   draws = Math.max(draws, work.draws - before.draws)
   triangles = Math.max(triangles, (work.triangles - before.triangles) / 1000)
 }

@@ -21,7 +21,7 @@ export class Race {
     const pb = kind === 'My fastest replay' && fastest(logs, code, target)
     this.name = pb ? 'Replay' : kind === 'Pro pace' ? 'Pro' : 'Club'
     const elite = { eff: 0.27, glide: 0.1, speed: d.e.style === 'bare' ? 0 : 0.12 }
-    const ref = pb || demo(code, site.id, target, elite)
+    const ref = pb || demo(code, site.id, target, elite, undefined, undefined, 0, 0, undefined, true)
     this.frames = ref.film
     const end = this.frames.at(-1)[0] / 1000
     this.time = pb ? pb.time : end * (this.name === 'Club' ? (d.sprint ? 1.35 : 1.29) : 1.035)
@@ -36,6 +36,7 @@ export class Race {
       perks: { ...ref.kit, suit: 0xfc5948, suitModel: 3, fin: 0xffce62, watch: 0xffce62, mask: 0xff8554 },
     })
     this.ghost.form = pb?.training?.initial ?? 1
+    this.ghost.turnForm = ref.turnForm ?? 1
     this.at(0)
   }
   at(sec) {
