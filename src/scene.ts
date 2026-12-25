@@ -686,7 +686,10 @@ export class DiveScene {
       // A line reversal rolls forward over the catch. Unwrap the
       // descending angle before interpolating to avoid a backward flip.
       const wrap = reverse ? 2 * PI : 0
-      tilt = mix(down - wrap, 0, u) + sin(d.cycle * PI * 2) * d.drive * (d.e.style === 'mono' ? 0.018 : 0.051)
+      // Alternating fins cancel in pitch. The pelvis and ribs take up the
+      // rest, so the hands keep pointing down the line.
+      const nodding = d.e.style === 'mono' ? .018 : d.finnedDepth ? .009 : .051
+      tilt = mix(down - wrap, 0, u) + sin(d.cycle * PI * 2) * d.drive * nodding
       const swell = (x,z) => pacificSwell(d.site,x,z,t)
       this.buoy.position.y = swell(0,-0.49) + 0.011 + 0.011 * sin(2.1 * t + 0.39)
       this.buoy.rotation.set(0.018 * sin(1.81 * t), 0.014 * sin(t * 0.84), 0.026 * cos(t * 1.58))
@@ -758,7 +761,10 @@ export class DiveScene {
         ? d.drive * smooth((drawPhase - .016) / .085) * (1 - smooth((drawPhase - .18) / .096)) : 0
       // Save a little reach for the first, shorter pull off the plate.
       const room = up && d.tag ? .063 + .036 * smooth((atTurn - 1.9) / 1.2) : .099
-      const lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + (.055 - room * outsideBow) * closeToLine : 0)
+      let lineZ = .026 * sin(t * .64) - (d.e.style === 'pull' ? .044 + (.055 - room * outsideBow) * closeToLine : 0)
+      // The pelvis carries each bifin a little further forward. Swim a hand's
+      // width back from the line so the blade still passes it wide.
+      if (d.code === 'CWTB' && !d.drift) lineZ += .066 * closeToLine
       // Clear the edge of the plate with the ankle and its line when
       // slipping back between pulls. Ease in again as the hand reaches.
       const ankleClearance = up && d.tag && d.e.lanyard === 'ankle'

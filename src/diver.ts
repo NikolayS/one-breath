@@ -12,6 +12,7 @@ import { Monofin } from './monofin.ts'
 import { compactFloat } from './float-fit.ts'
 import { group, mesh, line } from './ocean.ts'
 import { smooth, pinchAmount } from './engine.ts'
+import { strokeEffort } from './fin-stroke.ts'
 const { sin, cos, PI } = Math
 function grid(rows, cols) {
   const geo = new T.BufferGeometry(),
@@ -377,6 +378,8 @@ function basePose(d, cycle: number, time: number) {
     pivot: up && d.tag && d.e.style === 'mono' && turn < 1.94 ? Math.max(0, turn) : null,
     // Load the hips as the hand takes the line. The ankles follow later.
     finnedDepth: d.finnedDepth,
+    // Shape the kicks only between leaving and regaining the surface.
+    effort: d.finnedDepth && !surface && !ready ? strokeEffort(d, up, turn) : undefined,
     gatherLoad: d.finnedDepth && !surface && (!up || d.tag || early)
       ? smooth(1 - (d.target - d.d) / .58) * (up ? 1 - smooth(turn / .72) : 1) : 0,
     noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,

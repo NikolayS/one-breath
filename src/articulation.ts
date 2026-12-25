@@ -31,6 +31,7 @@ import { clamp, smooth, mix, linePull } from './engine.ts'
 import { ankleY, ankleZ, Monofin } from './monofin.ts'
 import { surfaceStroke } from './surface-stroke.ts'
 import { frogPose } from './cnf.ts'
+import { finStroke } from './fin-stroke.ts'
 const { cos, sin, PI, sqrt, atan2 } = Math,
   TAU = PI * 2
 const X = V(1, 0, 0),
@@ -88,7 +89,7 @@ function lowerBody(body, p) {
   const kicking = p.drift && !mono && style !== 'bi'
   // Ease the blade out of its last stroke before the body rolls
   // inwards toward the tag. Let the ankles trail the bracing hand.
-  const legPower = power * (mono || style === 'bi' ? 1 : 0) *
+  const legPower = power * (mono || style === 'bi' ? 1 : 0) * p.legs *
     (p.finnedDepth || p.brace ? 1 - flex(p.reach, 0, .75) : 1)
   // At the deep turn, lead with the trunk, then snap the ankles through
   // the sweep. The blade bends behind the foot and recoils on reversal.
@@ -109,7 +110,7 @@ function lowerBody(body, p) {
   const hang = Math.max(0, p.supportLoad)
   // The hips ride across the swimming axis while the upper chest stays
   // comparatively quiet. Translate both legs and the waist together.
-  const center = V(0, 0, 0.119 * p.pelvis * sin(p.trunkPhase + 1.1))
+  const center = V(0, 0, 0.119 * p.pelvis * sin(p.trunkPhase + 1.1) - .013 * p.beat * cos(2 * phi - 1.75))
   const H = hips.start.clone().applyQuaternion(hips.q).add(center)
   hips.set(H, hips.q)
   for (let i = 0; i < 2; i++) {
@@ -161,7 +162,7 @@ function lowerBody(body, p) {
       tread * (0.067 * sin(paddle) - 0.068) +
       coast * 0.027 * sin(1.72 * time + 0.25) +
       hang * (.093 + .033 * sin(time * .93 + .55)) +
-      tuck * 0.93 + p.gather * .39 +
+      tuck * 0.93 + p.gather * .39 + p.settle * (.088 + .021 * sin(.71 * time + .4 * s)) +
       (p.duck ? p.duck.hip * p.duck.blend : 0) +
       (mono ? 0 : rest * 0.094 * sin(time * 0.77 + i * PI))
     let knee =
@@ -173,7 +174,7 @@ function lowerBody(body, p) {
       0.71 * floating * (1 - 0.74 * p.rest) +
       0.124 * tread * sin(paddle + 0.94) +
       hang * (.194 + .06 * sin(time * .93)) +
-      0.83 * turn + .56 * p.fold +
+      0.83 * turn + .56 * p.fold + p.settle * (.152 + .035 * sin(.71 * time - .8 + .5 * s)) +
       (p.duck ? 0.026 : 0.24) * entry
     // Bring the second heel through after the leading leg on entry.
     // A single pocket keeps both feet together for the entire pike.
@@ -297,11 +298,15 @@ function lowerBody(body, p) {
     if (p.stoneEntry) shin.addScaledVector(X, .18 * p.stoneEntry).normalize()
     if (trail) shin.applyAxisAngle(Y, p.hipRoll)
     mid.set(hi.to, align(mid.unit, shin))
+    // Water lengthens a relaxed ankle on the downbeat. On the way back the
+    // calf holds the foot, so the blade bends instead of the heel hinging.
+    const press = sin(ph - (mono ? 1.97 : 2.15))
+    const ankleSwing = mono ? press - .2 * p.shaped * press * press : press
     // The boot axis and the foot axis differ by the pocket rake.
     let pitch =
       trail * (.102 * power * sin(follow - 3.28) + .042 * sin(time * 1.69 + s)) - (hip - knee) - .08 * kneeLag -
       0.056 + .5 * extend -
-      fin * (mono ? .226 : .093) * (1 + load * .14) * sin(ph - (mono ? 1.97 : 2.15)) +
+      fin * (mono ? .226 : .093) * (1 + load * .14) * ankleSwing +
       hang * .038 * sin(time * .93 - .78) - .074 * (frog?.trail || 0) +
       coast * (0.024 * sin(1.72 * time - 0.84) + 0.012 * sin(time * 3.26))
     if (p.reverse && shod) pitch -= .115 * p.reverse.trail * (1 - fin)
@@ -368,7 +373,7 @@ function lowerBody(body, p) {
     if (show)
       leg.blade.flex(
         ph - 2.3 - load * .075 - .23 * p.escortGlide,
-        fin * (1 + .56 * (1 - power) + load * .11 + .27 * p.escortGlide),
+        fin * p.blade * (1 + .56 * (1 - power) + load * .11 + .27 * p.escortGlide),
         turn + coast * 0.085 * sin(1.72 * time - 1.83 + s * 0.31),
       )
     leg.pitch = pitch
@@ -385,7 +390,7 @@ function lowerBody(body, p) {
     const drag = p.duck ? (p.duck.flex * .84 + .91 * pulse(p.duck.time, .24, .58, .86, 1.23)) * p.duck.blend : 0
     body.mono.flex(
       phi + snap * sin(phi - .63) + .052 * sin(2 * phi - 1.07) * legPower - 2.06 - load * .093,
-      legPower * (1 + 0.6 * (1 - power) + load * 0.145) * (1 - turn * 0.73) * p.bladeLoad * p.unfurl,
+      legPower * (1 + 0.6 * (1 - power) + load * 0.145) * (1 - turn * 0.73) * p.bladeLoad * p.unfurl * p.blade,
       turn + .42 * p.gather - .63 * p.fold + coast * .106 * sin(1.72 * time - 1.83) - drag,
     )
   }
@@ -401,7 +406,11 @@ function upperBody(body, p) {
   // them before the kick clock resets for the first ascent stroke.
   const flutter = Number(p.style === 'bi') * (1 - p.rideBlend) * power * (1 - turn) * (1 - pose) *
     (1 - entry) * (p.finnedDepth ? 1 - reach : 1)
-  const rock = pull ? p.shoulderRoll : .073 * sin(phi - .57) * flutter
+  // In depth bifins the hip travels forward with its own thigh and the
+  // shoulders answer the other way. The twist runs through the whole spine.
+  const { beat } = p
+  const swivel = beat * .118 * sin(phi + .22)
+  const rock = pull ? p.shoulderRoll : .073 * sin(phi - .57) * (flutter - beat) - .058 * beat * sin(phi - .35)
   const draw = p.lineTrail * linePull(f) * power
   // The breastbone leads the catch. As the hands press back the
   // rib cage settles first and the bend travels toward the waist.
@@ -441,8 +450,10 @@ function upperBody(body, p) {
   const trail = skim * cos(phi - .83)
   Hips.q.copy(xyz(
     .094 * trail - p.pelvis * (.267 * sin(p.trunkPhase + .22) + .04 * p.surge) +
-      entry * .18 - .19 * p.gather + curl - .063 * draw,
-    pull ? p.hipRoll : -.05 * flutter * sin(phi - .08) - .031 * (press - finish),
+      entry * .18 - .19 * p.gather + curl - .063 * draw - .036 * p.settle -
+      .074 * beat * cos(2 * phi - 1.26),
+    pull ? p.hipRoll : -.05 * (flutter - beat) * sin(phi - .08) + swivel - .031 * (press - finish),
+    .046 * beat * sin(phi - .3),
   ))
   lowerBody(body, p)
   // During a surface pull the breastbone rises first. Dip the face
@@ -454,12 +465,17 @@ function upperBody(body, p) {
   const tuck = p.contraction
   // Share the monofin wave between the lumbar and thoracic joints.
   // Keep the shorter no-fins press independent of the travelling wave.
-  Spine.child(Hips, xyz(pitch(.73, .423, .409) * .78 - lift * .29 + .053 * trail - .065 * tuck, yaw * .25))
-  Spine1.child(Spine, xyz(pitch(1.19, .303, .288) - lift * .65 + .048 * tuck, yaw * .7))
+  // The waist gives a beat after each kick tilts the pelvis. It takes up
+  // the travel of the hips, so the neck and hands stay on the line.
+  const ripple = (lag, gain) => beat * gain * cos(2 * phi - lag)
+  Spine.child(Hips, xyz(pitch(.73, .423, .409) * .78 - lift * .29 + .053 * trail - .065 * tuck +
+    ripple(1.5, .098), yaw * .25 + .52 * swivel, .017 * beat * sin(phi - .5)))
+  Spine1.child(Spine, xyz(pitch(1.19, .303, .288) - lift * .65 + .048 * tuck + .028 * p.settle +
+    ripple(1.75, .104), yaw * .7 + .16 * swivel, -.008 * beat * sin(phi - .7)))
   Spine2.child(
     Spine1,
     xyz(
-      pitch(1.48, .098, .128) - lift + .026 * tuck + (p.finish?.lean ?? 0),
+      pitch(1.48, .098, .128) - lift + .026 * tuck + (p.finish?.lean ?? 0) + .062 * p.settle,
       yaw,
       -lean - .22 * p.shoulderRoll - support * (0.048 - 0.104 * p.breath) -
         .071 * p.supportLoad,
@@ -472,7 +488,7 @@ function upperBody(body, p) {
   // A forward-facing light follows this glance over the forehead.
   const tagPitch = p.checkTag * mix(-.44, mono || p.style === 'bi' ? -.31 : -.21, reach * reach) - .09 * power * p.checkTag
   const look = sight - 0.053 + 0.16 * eq + 0.095 * reach + 0.107 * signal + p.glance + 0.3 * p.bank +
-    .24 * (p.lane?.reach || 0) - .17 * (p.lane?.fold || 0) - (.59 + .13 * power) * p.lineSight
+    .24 * (p.lane?.reach || 0) - .17 * (p.lane?.fold || 0) - .59 * p.lineSight
   const nod = responseNod(p.voice) + .131 * pulse(p.acknowledge, .59, .87, .89, 1.27)
   const chin =
     nod + (p.finish?.nod ?? 0) + .351 * skim * cos(phi - .064) -
@@ -486,7 +502,7 @@ function upperBody(body, p) {
     0.064 * pose -
     0.135 * reach + tagPitch -
     0.13 * p.breath * (1 - p.snorkel) -
-    0.072 * p.rest
+    0.072 * p.rest + .085 * p.settle
   Neck.child(Spine2, xyz(pitch(2.8, 0.083) * 0.59 + chin * 0.63, yaw - .32 * rockBack - .45 * p.shoulderRoll + look * 0.5, -0.17 * p.bank * p.trim))
   Head.child(
     Neck,
@@ -2020,11 +2036,31 @@ export function articulate(body, params) {
     pull: style === 'pull',
   }
   const p: typeof base & {
+    legs?: number, blade?: number, shaped?: number, beat?: number, settle?: number
     lineTrail?: number, shoulderRoll?: number, hipRoll?: number, lengthen?: number, armStroke?: number, frog?: ReturnType<typeof frogPose>
     pivot?: number, gather?: number, fold?: number, unfurl?: number, surge?: number
     trunkPhase?: number, pelvis?: number, bladeLoad?: number, press?: number
     grasp?: number, tubePoint?: T.Vector3
   } = base
+  // Depth fins shape every stroke to the load. Pools, sleds, escorts and
+  // the surface swim keep their own rhythm.
+  const shaped = p.shaped = params.effort == null || p.safety ? 0 : (1 - p.drift) * (1 - pose)
+  p.legs = p.blade = 1
+  let pelvis = 1
+  if (shaped) {
+    const s = finStroke(cycle, power, params.effort, p.mono, p.learning)
+    p.phi += shaped * s.shift
+    p.wave *= mix(1, s.ribs, shaped)
+    pelvis = mix(1, s.pelvis / s.ribs, shaped)
+    p.legs = mix(1, s.legs, shaped)
+    p.blade = mix(1, s.blade, shaped)
+  }
+  // The hips and the spine that steadies them have to fade as one, or the
+  // eyes swing as the hand reaches for the plate.
+  p.beat = p.mono ? 0 : shaped * power * p.legs * (1 + .3 * p.learning) * (1 - turn) * (1 - entry) * (1 - reach) ** 2
+  // Unlock the knees and round the shoulders a little in freefall. The
+  // body hangs in the flow instead of lying at attention.
+  p.settle = shaped && p.freefall * shaped * (1 - turn) * (1 - reach) * (1 - .7 * power)
   // Finish the last long reach below the float so the buoy-side arm
   // can sweep around the tube, whichever hand made the last pull.
   p.lineTrail = p.pull && !p.drift
@@ -2070,7 +2106,7 @@ export function articulate(body, params) {
   p.surge = swimming ? (1 - pose) * (1 - reach) * (1 - turn) : 0
   p.trunkPhase = p.phi + p.surge * (.135 * sin(p.phi + .61) - .36 * anticipation)
     + (pool && p.mono ? .115 * sin(p.phi + .61) * power : 0)
-  p.pelvis = p.wave * (1 - .32 * p.learning) * (1 + .15 * p.surge + (pool ? .10 : 0)) + anticipation * .92 * flex(start, 1.71, 2.16)
+  p.pelvis = p.wave * pelvis * (1 - .32 * p.learning) * (1 + .15 * p.surge + (pool ? .10 : 0)) + anticipation * .92 * flex(start, 1.71, 2.16)
   p.wave = p.wave * (1 - .21 * p.learning) * (1 + .22 * p.surge + (pool ? .115 : 0)) + anticipation * .99
   p.bladeLoad = swimming && p.duck ? 1 - .58 * (1 - flex(start, 2.09, 2.53)) * p.duck.blend : 1
   p.press = p.drift ? p.trim * pulse(p.f, .09, .29, .4, .6) : 0
