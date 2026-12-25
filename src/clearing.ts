@@ -65,6 +65,16 @@ vec4 forestAir(float dist){
 vec3 leafLight(){
   return mix(mix(vec3(.135,.190,.060),vec3(.085,.070,.082),evening()),vec3(.008,.016,.030),nightfallHere());
 }
+// After sunset the sky in the west still lights what faces it across the
+// pool, low and warm. The trees behind the west bank keep it from that side.
+vec3 lastLight(vec3 p,vec3 n){
+  float hour=evening()*(1.-nightfallHere());
+  if(hour<=0.)return vec3(0.);
+  float face=max(0.,.10+.92*dot(n,vec3(-.866,.180,-.466))); // It grazes level ground.
+  float across=smoothstep(-.55,.45,dot(p.xz,vec2(.875,.484))/shoreRadius);
+  float inside=1.-smoothstep(shoreRadius+1.5,shoreRadius+9.+p.y,length(p.xz));
+  return vec3(1.75,.82,.42)*face*across*(.12+.88*inside)*hour;
+}
 // 1 when the eye looks towards the sun, for a sightline v that runs from
 // the leaf to the eye. Leaves on that side are lit from behind.
 float againstSun(vec3 v){
@@ -128,7 +138,7 @@ vec3 groveLight(vec3 c,vec3 ray,float lat){
   vec3 low=mix(vec3(.62,.47,.58),vec3(1.,.66,.40),smoothstep(-.35,.95,toSun));
   vec3 sky=mix(low,vec3(.21,.31,.55),up)*(.90+.18*luma);
   // The last sun is on the crowns across from it. Everything below is cool.
-  float crown1=smoothstep(.34,.85,lat)*smoothstep(.25,-.6,toSun);
+  float crown1=smoothstep(.12,.70,lat)*smoothstep(.25,-.6,toSun);
   vec3 grey=vec3(luma);
   vec3 foliage=mix(c,grey,.42)*mix(vec3(.27,.32,.35),vec3(.96,.62,.36),crown1*.75);
   foliage=mix(foliage,vec3(.205,.185,.250),.26*(1.-.5*up));
@@ -204,7 +214,7 @@ vec3 ashore(vec3 p,vec3 n,vec3 v,float dist,vec3 pigment,float shine){
   #endif
   vec3 light=key*max(0.,lam)*direct*smoothstep(.1,.6,ao);
   float open=.5+.5*n.y;
-  light+=dome*open*open*ao*1.05+under*(.66-.34*n.y)*ao;
+  light+=dome*open*open*ao*1.05+under*(.66-.34*n.y)*ao+lastLight(p,n)*ao;
   light+=(key*.30+dome*.16)*vec3(.55,.92,.70)*ripple;
   light+=lamp(p)*vec3(.72,.66,.55)*(.3+.7*max(0.,dot(n,v)))*ao;
   vec3 c=coat*light+thin*key*max(0.,-lam)*direct*ao*.42+thin*(dome*.10+under*.22)*ao;
@@ -272,7 +282,7 @@ vec3 bankImage(vec3 spot,vec3 bounce,vec3 sky){
   if(cover>=1.)return sky;
   float lam=max(0.,dot(normalize(vec3(-hit.x,3.,-hit.z)),sunAt));
   vec3 stone=mix(vec3(.030,.034,.024),vec3(.20,.175,.125),streak*smoothstep(.1,.65,y))*mix(1.,.55,shape.g);
-  vec3 face=stone*(keyLight(y)*lam*skyGap(vec3(hit.x,y,hit.z))+domeLight()*.42+leafLight()*.5);
+  vec3 face=stone*(keyLight(y)*lam*skyGap(vec3(hit.x,y,hit.z))+domeLight()*.42+leafLight()*.5+lastLight(vec3(hit.x,y,hit.z),normalize(vec3(-hit.x,3.,-hit.z)))*.7);
   return mix(show(face),sky,cover);
 }
 `

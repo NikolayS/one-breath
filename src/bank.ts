@@ -341,7 +341,7 @@ void main(){
     float ripple=waterBounce(P,n,reach);
     float cover=smoothstep(.12,.55,ao);
     vec3 light=key*lam*direct*cover*(1.+1.7*relief);
-    light+=dome*open*open*ao*sky*1.1+under*(.62-.38*n.y)*ao;
+    light+=dome*open*open*ao*sky*1.1+under*(.62-.38*n.y)*ao+lastLight(P,n)*cover*(1.+1.7*relief);
     light+=(key*.30+dome*.16)*vec3(.55,.92,.70)*ripple*(1.+1.6*relief);
     light+=torch*vec3(.62,.56,.46)*(.25+.75*max(0.,dot(n,v)))*(1.+1.7*relief)*ao;
     paint=coat*light;
@@ -377,7 +377,7 @@ void main(){
     float cover=smoothstep(.05,.8,ao);
     vec3 light=front?key*abs(lam)*direct*cover*1.08:vec3(0.);
     float open=.5+.5*dot(faceforward(n,-v,n),opening);
-    light+=dome*open*ao*sky*.98+under*ao*(.72-.2*n.y);
+    light+=dome*open*ao*sky*.98+under*ao*(.72-.2*n.y)+lastLight(P,faceforward(n,-v,n))*cover;
     float reach;
     float ripple=waterBounce(P,-n*sign(n.y+.0001),reach);
     light+=(key*.24+dome*.12)*vec3(.6,.95,.7)*ripple*.8;
