@@ -261,6 +261,8 @@ void main(){
       inside=max(inside,.13-abs(leaf.x));
     }
     if(inside<=0.)discard;
+    // A flat leaf seen from its edge is a line that no plant would draw.
+    if((type<3.5||(type>5.5&&type<6.5))&&abs(dot(normalize(cross(dpx,dpy)),v))<.075)discard;
     // Dissolve what brushes past the lens.
     if(dist<.40&&hash(floor(gl_FragCoord.xy*.5))>smoothstep(.14,.40,dist))discard;
   }else if(type>1.5&&type<2.5&&dist<.35&&hash(floor(gl_FragCoord.xy*.5))>smoothstep(.12,.35,dist))discard;
@@ -426,7 +428,7 @@ type Leaf = { hue?: number, ao?: number, sway?: number, fold?: number, droop?: n
 // One indexed mesh for the stone, the wood and every leaf.
 export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { value: null }) {
   const id: number = dive.site.id
-  const rand = randGen(6234 + 981 * id)
+  const rand = randGen(6234 + 981 * id), pick = randGen(3307 + 419 * id) // Leaves have their own dice.
   const rim = bankRadius(id)
   const plan = plans[id] ?? plans[2]
   const grain = relief(911 + id * 37)
@@ -537,6 +539,12 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
     for (let k = s.length - 2; k > 4; k--) if (s[k].r <= r)
       return mix(s[k].y, s[k + 1].y, min(1, (r - s[k].r) / max(.001, s[k + 1].r - s[k].r)))
     return s[5].y
+  }
+  // It rises behind the lip and has humps. What grows there stays on top.
+  function clear(p: T.Vector3, above: number) {
+    const a = Math.atan2(p.x, p.z), r = hypot(p.x, p.z), step = tau / segments
+    p.y = max(p.y, above + max(ground(a, r), ground(a - step, r), ground(a + step, r)))
+    return p
   }
 
   // Leaves on the water. A few reach the middle and pass the swimmer.
@@ -675,19 +683,38 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
       }
     }
   }
-  // Twigs over the surface of an ellipsoid. The ones underneath are dim.
+  // A twig with a pair of leaves halfway and three at the tip. Nothing green
+  // hangs in the air alone.
+  const span = (a: number, b: number) => a + (b - a) * pick()
+  function spray(root: T.Vector3, node: T.Vector3, heading: T.Vector3, size: number,
+    { ao = .9, hue = .5, sway = .7, out = heading, type = twig, stem = .007 } = {}) {
+    const bend = V(mix(root.x, node.x, .40), mix(root.y, node.y, .62), mix(root.z, node.z, .40))
+    // A twig moves as much as the leaves it carries.
+    strand([root, bend, node], stem, .3, { ao: ao * .7, sway: sway * .25, taper: .5 })
+    const across = V().crossVectors(heading, up)
+    if (across.lengthSq() < .01) across.set(1, 0, 0)
+    across.normalize()
+    for (let k = 0; k < 5; k++) {
+      const tip = k < 3, turn = tip ? (k - 1) * span(.6, 1.15) + span(-.15, .15) : (k * 2 - 7) * span(.9, 1.5)
+      const dir = heading.clone().multiplyScalar(cos(turn)).addScaledVector(across, sin(turn))
+      dir.y = tip ? dir.y + span(-.28, .2) : dir.y * .4 + span(-.1, .35)
+      const length = size * span(.78, 1.2) * [.92, 1.1, .92, .84, .84][k] * (type === broad ? .74 : 1)
+      blade(tip ? node : bend, dir.normalize(), length, length * (type === broad ? .40 : span(.28, .36)), type,
+        { hue: (hue + .34 * pick()) % .92, ao: ao * (tip ? span(.8, 1) : span(.55, .8)), out, sway: tip ? sway : sway * .6, droop: span(.12, .4), roll: span(-.5, .5) })
+    }
+  }
+  // Sprays over the surface of an ellipsoid. The ones underneath are dim.
   function crown(center: T.Vector3, rx: number, ry: number, count: number, size: number,
-    { ao = .9, hue = rand(), steps = 1, floor: base = -.35, sway = .7 } = {}) {
-    for (let i = 0; i < count; i++) {
-      const y = mix(base, 1, (i + rand()) / count), a = i * 2.39996 + rand()
+    { ao = .9, hue = rand(), floor: base = -.35, sway = .7, root = center, type = twig, stem = .007 } = {}) {
+    const sprays = Math.round(count / 5)
+    for (let i = 0; i < sprays; i++) {
+      const y = mix(base, 1, (i + pick()) / sprays), a = i * 2.39996 + pick()
       const flat = Math.sqrt(max(0, 1 - y * y))
-      const out = V(flat * sin(a), y, flat * cos(a))
-      const inner = between(.34, .86)
-      const p = center.clone().add(V(out.x * rx * inner, out.y * ry * inner, out.z * rx * inner))
-      const dir = out.clone().add(V((rand() - .5) * .9, .1 - .35 * rand(), (rand() - .5) * .9)).normalize()
-      const length = size * between(.72, 1.25)
-      blade(p, dir, length, length * between(.27, .36), twig,
-        { hue: (hue + .34 * rand()) % .92, ao: ao * mix(.42, 1, smooth((y + .45) / 1.1)) * mix(.62, 1, inner), steps, out, sway })
+      const out = V(flat * sin(a), y, flat * cos(a)), inner = span(.3, .8)
+      const node = clear(center.clone().add(V(out.x * rx * inner, out.y * ry * inner, out.z * rx * inner)), .07)
+      const heading = out.clone().add(V(span(-.35, .35), span(-.25, .1), span(-.35, .35))).normalize()
+      spray(root, node, heading, size, { hue, out, sway, type, stem,
+        ao: ao * mix(.42, 1, smooth((y + .45) / 1.1)) * mix(.62, 1, inner) })
     }
   }
   const ferny = (p: T.Vector3, heading: number, count: number, size: number, ao: number, hang = 0) => {
@@ -778,7 +805,7 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
         const twigEnd = p.clone().add(V(sin(bearing) * between(.3, .75), between(.02, .4), cos(bearing) * between(.3, .75)))
         if (k < shoots - 1) strand([p, p.clone().lerp(twigEnd, .5).add(V(0, .06, 0)), twigEnd], .012, hue, { sway: .3 })
         crown(k === shoots - 1 ? p : twigEnd, between(.42, .62) * leafy, between(.2, .32) * leafy,
-          Math.round((low ? 9 : 15) * leafy * (pale ? .75 : 1)), low ? .42 : .34, { hue: green, ao: .95, steps: 1, floor: -.6 })
+          Math.round((low ? 10 : 15) * leafy * (pale ? .75 : 1)), low ? .42 : .34, { hue: green, ao: .95, floor: -.6 })
       }
       // Lianas. Some trail in the water, others stop above it.
       if (n > 2) return
@@ -869,11 +896,13 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
     const p = point(a, r, onFace ? y : ground(a, r) - .01)
     const inside = a + PI
     if (i % 3 === 0) ferny(p, inside, low ? 4 : 7, onFace ? between(.2, .38) : between(.30, .54), .82, onFace ? .8 : .35)
-    else if (i % 3 === 1) crown(p.add(V(0, .1, 0)), between(.24, .46), between(.2, .36), low ? 8 : 14, low ? .32 : .25, { ao: .85, steps: 1, floor: -.2 })
+    else if (i % 3 === 1) crown(p.clone().add(V(0, .1, 0)), between(.24, .46), between(.2, .36), low ? 10 : 20, low ? .30 : .24,
+      { ao: .85, floor: -.2, root: p, type: i % 2 ? broad : twig, stem: .005 })
     else for (let j = 0, n = low ? 4 : 7; j < n; j++) {
       const b = inside + (rand() - .5) * 2.7, len = between(.1, onFace ? .17 : .24)
       const dir = V(sin(b), between(-.2, .7), cos(b)).normalize()
       const stalk = p.clone().addScaledVector(dir, len * .7)
+      if (!onFace) clear(stalk, .03)
       strand([p, stalk], .007, .2, { sway: .2, ao: .6 })
       dir.y -= .8
       blade(stalk, dir.normalize(), len, len * .42, broad, { ao: .82, fold: .3, steps: 2, droop: .3, roll: (rand() - .5) * .6 })
@@ -895,15 +924,24 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
     const r = cove(a) + between(.95, 2.3), h = ground(a, r) - .02
     palm(point(a, r, h), a + PI, i % 3 ? between(.1, .7) : between(1.2, 2.3), between(.55, .82), low ? 5 : 8, .85)
   }
-  // Shrubs close the gaps between trunks and slip behind the nearer plants.
-  const shrubs = low ? 62 : 118
+  // Shrubs in three ranks close the gaps between the trunks. Each rank slides
+  // behind the one in front as the swimmer moves.
+  const shrubs = low ? 138 : 246
   for (let i = 0; i < shrubs; i++) {
-    const a = (i + rand()) * tau / shrubs, near = i % 2 === 0
-    const r = cove(a) + (near ? between(1.2, 2.2) : between(2.6, 4.6)), h = ground(a, r)
+    const a = (i + pick()) * tau / shrubs, rank = i % 3
+    const r = cove(a) + [span(1.2, 2.2), span(2.5, 4), span(4, 6.8)][rank]
     if (plan.steps !== undefined && abs(wrap(a - plan.steps)) < .11 && r < rim + 3.6) continue
-    const size = near ? between(.45, .85) : between(.8, 1.45)
-    crown(point(a, r, h + (near ? .25 : .55) * size + .12), size, size * between(.75, 1.2), low ? 13 : 22, (low ? .62 : .5) * mix(.8, 1.15, size),
-      { ao: near ? .8 : .66 })
+    const h = ground(a, r), size = [span(.45, .85), span(.7, 1.2), span(1, 1.7)][rank]
+    crown(point(a, r, h + (rank ? .5 : .25) * size + .12), size, size * span(.75, 1.2), low ? 15 : 25, (low ? .58 : .46) * mix(.8, 1.15, size),
+      { ao: [.8, .72, .62][rank], hue: pick(), root: point(a, r, h - .03), type: pick() < .68 ? twig : broad, stem: .009 })
+  }
+  // Sprouts on the forest floor.
+  for (let i = 0, count = low ? 84 : 190; i < count; i++) {
+    const a = (i + pick()) * tau / count, r = cove(a) + span(1.1, 5.4), b = pick() * tau
+    if (plan.steps !== undefined && abs(wrap(a - plan.steps)) < .09) continue
+    const root = point(a, r, ground(a, r) - .03), tall = span(.14, .42)
+    const node = clear(root.clone().add(V(sin(b) * tall * .4, tall, cos(b) * tall * .4)), .1)
+    spray(root, node, V(sin(b), span(.1, .8), cos(b)).normalize(), span(.26, .42) * (low ? 1.25 : 1), { ao: .72, hue: pick(), type: i % 3 ? broad : twig, stem: .005 })
   }
   // The second rank. Trunks of every girth, with their crowns out of reach.
   const trees = low ? 26 : 44
@@ -922,19 +960,20 @@ export function forestBank({ scene, dive, sea, low }, stoneMap: T.IUniform = { v
       const f = mix(.62, 1, k / (heads - 1)), p = bow(f), turn = b + k * 2.4
       const wide = between(.95, 1.7)
       p.add(V(sin(turn) * wide * .6, .3, cos(turn) * wide * .6))
-      crown(p, wide, wide * .62, low ? 14 : 21, low ? .98 : .84, { hue: green, ao: .85, floor: -.7, sway: 1 })
+      crown(p, wide, wide * .62, low ? 20 : 30, low ? .94 : .80, { hue: green, ao: .85, floor: -.7, sway: 1, root: bow(f), stem: .016 })
     }
   }
   // Beyond them the forest is a mass of leaves with light behind it.
-  const mass = low ? 900 : 1560
+  const mass = low ? 300 : 540
   for (let i = 0; i < mass; i++) {
-    const a = (i + rand()) * tau / mass
-    const r = rim + between(5.6, 13), y = height(a) * .7 + 1 + 8.4 * rand() ** 1.25
+    const a = (i + pick()) * tau / mass
+    const r = rim + span(5.6, 13), y = height(a) * .7 + 1 + 8.4 * pick() ** 1.25
     if (plan.steps !== undefined && abs(wrap(a - plan.steps)) < .05 && y < 3) continue
-    const out = V(-sin(a) * .7 + (rand() - .5), .5 + .5 * rand(), -cos(a) * .7 + (rand() - .5)).normalize()
-    const dir = V((rand() - .5) * 2, between(-.5, .5), (rand() - .5) * 2).normalize()
-    const length = between(.95, 1.55) * (low ? 1.3 : 1)
-    blade(point(a, r, y), dir, length, length * .37, twig, { ao: mix(.34, .85, smooth(y / 7)), out, sway: .8, hue: rand() * .9, roll: (rand() - .5) * 2.4 })
+    const out = V(-sin(a) * .7 + span(-.5, .5), span(.5, 1), -cos(a) * .7 + span(-.5, .5)).normalize()
+    // Boughs reach for the light of the clearing.
+    const heading = V(-sin(a) * .5 + span(-1, 1), span(-.35, .5), -cos(a) * .5 + span(-1, 1)).normalize()
+    const node = point(a, r, y), root = node.clone().addScaledVector(heading, -span(.7, 1.3)).add(V(0, -.25, 0))
+    spray(root, node, heading, 1.22 * (low ? 1.3 : 1), { ao: mix(.36, .9, smooth(y / 7)), out, sway: .8, hue: .9 * pick(), stem: .014, type: i % 4 ? twig : broad })
   }
   for (let i = 0, count = low ? 26 : 52; i < count; i++) {
     const a = (i + rand()) * tau / count, r = rim + between(5, 11), lean = between(-.6, .6)

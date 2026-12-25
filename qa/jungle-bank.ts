@@ -11,7 +11,7 @@ import { sites } from '../src/world.ts'
 import { V } from '../src/ocean.ts'
 import { cameraScene } from './camera-scene.ts'
 
-const [stone, wood, cord, vine, timber, wing] = [0, 1, 2, 8, 10, 11]
+const [stone, wood, cord, twig, broad, vine, timber, wing] = [0, 1, 2, 3, 6, 8, 10, 11]
 const plain = () => new T.MeshBasicMaterial({ side: T.DoubleSide })
 const painted = () => new T.ShaderMaterial({ side: T.DoubleSide })
 
@@ -53,6 +53,8 @@ for (const id of forestSites) for (const low of [true, false]) {
     new T.Raycaster(V(r * Math.sin(a), y, r * Math.cos(a)), V(Math.sin(a), 0, Math.cos(a)), 0, 12)
 
   // Hanging roots drape over the stone. None may start halfway up a wall.
+  // On level ground the way out is up, so a point counts as buried only when
+  // it is under the surface as well as behind it.
   let hanging = 0, buried = 0
   for (let i = 0; i < pos.count; i += 7) {
     const type = kind.getX(i), y = pos.getY(i), r = Math.hypot(pos.getX(i), pos.getZ(i))
@@ -61,10 +63,31 @@ for (const id of forestSites) for (const low of [true, false]) {
     const a = Math.atan2(pos.getX(i), pos.getZ(i))
     const hit = outward(a, y).intersectObject(face, false)[0]
     hanging++
-    if (hit && hit.distance + rim - 1.15 < r - .045) buried++
+    if (!hit || hit.distance + rim - 1.15 >= r - .045) continue
+    const lid = new T.Raycaster(V().fromBufferAttribute(pos, i), V(0, 1, 0), 0, 12).intersectObject(face, false)[0]
+    if (lid && lid.distance > .045) buried++
   }
   assert(hanging > (low ? 25 : 70), name + ' has too few roots to check: ' + hanging)
-  assert(buried <= hanging * .02, `${name}: ${buried} of ${hanging} root points are inside the rock`)
+  assert(buried <= hanging * .005, `${name}: ${buried} of ${hanging} root points are inside the rock`)
+
+  // Every leaf grows from a stem. Loose ones once hung over the forest floor.
+  const cell = (p: T.Vector3) => [p.x, p.y, p.z].map((x) => Math.round(x * 50)).join()
+  const joints = new Set<string>(), joint = V()
+  for (let i = 0; i < pos.count; i++) if (kind.getX(i) === cord) {
+    joint.fromBufferAttribute(pos, i)
+    // Neighbouring cells too, for a joint that lies on a border.
+    for (const x of [-.01, .01]) for (const y of [-.01, .01]) for (const z of [-.01, .01]) joints.add(cell(V(x, y, z).add(joint)))
+  }
+  const uv = g.attributes.uv as T.BufferAttribute
+  let leaves = 0
+  for (let i = 0; i < pos.count; i++) {
+    if (![twig, broad].includes(kind.getX(i)) || uv.getX(i) !== -1 || uv.getY(i) !== 0) continue
+    joint.fromBufferAttribute(pos, i + 1)
+    if (uv.getX(i + 1)) joint.lerp(V().fromBufferAttribute(pos, i), .5)
+    leaves++
+    assert(joints.has(cell(joint)), name + ' has a leaf without a stem at ' + joint.toArray().map((x) => x.toFixed(2)))
+  }
+  assert(leaves > (low ? 1000 : 3000), name + ' has only ' + leaves + ' leaves')
 
   // The rim of the flooded shaft may not show in front of the undercut.
   cliff(world)
@@ -113,7 +136,7 @@ for (const id of forestSites) for (const low of [true, false]) {
   releaseTree(world.scene)
   assert.equal(released, 2, name + ' keeps a texture of its bank')
 
-  console.log(`${name} · ${g.index.count / 3} triangles · ${hanging} hanging root points · shaft ${Number.isFinite(nearest) ? nearest.toFixed(2) + ' m behind' : 'below the surface'}`)
+  console.log(`${name} · ${g.index.count / 3} triangles · ${hanging} hanging root points · ${leaves} leaves on stems · shaft ${Number.isFinite(nearest) ? nearest.toFixed(2) + ' m behind' : 'below the surface'}`)
 }
 
 // The butterfly sits on Steve's snout, not in the air beside it.
