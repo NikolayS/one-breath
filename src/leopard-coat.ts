@@ -45,12 +45,20 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
   const N = 128, cloud = new Float32Array(N*N)
   for (const [cells, weight] of [[8,.5],[16,.3],[32,.2]]) {
     const knots = Float32Array.from({length:cells*cells}, rand), scale = cells/N
-    for (let j=0;j<N;j++) {
-      const v=j*scale, y=floor(v), f=v-y, g=f*f*(3-2*f), r0=y*cells, r1=(y+1)%cells*cells
-      for (let i=0;i<N;i++) {
-        const u=i*scale, x=floor(u), h=u-x, e=h*h*(3-2*h), x1=(x+1)%cells
-        const a=knots[r0+x], b=knots[r0+x1], c=knots[r1+x], d=knots[r1+x1]
-        cloud[j*N+i]+=weight*(a+(b-a)*e+(c-a+(a-b-c+d)*e)*g)
+    // Along the rows of knots first, then from row to row.
+    const lines = new Float32Array(cells*N)
+    for (let i=0;i<N;i++) {
+      const u=i*scale, x=u|0, h=u-x, e=h*h*(3-2*h), x1=(x+1)%cells
+      for (let y=0;y<cells;y++) {
+        const a=knots[y*cells+x]
+        lines[y*N+i]=weight*(a+(knots[y*cells+x1]-a)*e)
+      }
+    }
+    for (let j=0,k=0;j<N;j++) {
+      const v=j*scale, y=v|0, f=v-y, g=f*f*(3-2*f), r0=y*N, r1=(y+1)%cells*N
+      for (let i=0;i<N;i++,k++) {
+        const a=lines[r0+i]
+        cloud[k]+=a+(lines[r1+i]-a)*g
       }
     }
   }
@@ -200,6 +208,7 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
     })
   }
 
+  // Texels away from every mark keep the zeros they start with.
   const data = new Uint8Array(count*4), byte = new Uint8ClampedArray(data.buffer)
   // Whole periods of the cloud across the chart, so it can also tile the
   // paired fins, which have no strip of their own.
@@ -208,11 +217,14 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
   for (let r=0,i=0;r<rows;r++) {
     const slow=(r*cy&127)*N, fast=(r*cy*3&127)*N
     for (let c=0;c<columns;c++,i++) {
-      const l=large[i], f=first[i], near=min(second[i],-l), d=max(f, .5*(f-near)+.00135)
-      byte[4*i]=127.5+127.5/LARGE*l
-      byte[4*i+1]=127.5-127.5/SMALL*d
-      byte[4*i+2]=255*shade[i]
-      byte[4*i+3]=255*(.8*cloud[slow+wide[c]]+.45*cloud[fast+tight[c]]-.125)
+      const l=large[i], f=first[i], k=4*i
+      if (l>-LARGE) byte[k]=127.5+127.5/LARGE*l
+      if (f<SMALL) {
+        const s=second[i], near=s<-l?s:-l, d=.5*(f-near)+.00135
+        byte[k+1]=127.5-127.5/SMALL*(d>f?d:f)
+      }
+      byte[k+2]=255*shade[i]
+      byte[k+3]=204*cloud[slow+wide[c]]+114.75*cloud[fast+tight[c]]-31.875
     }
   }
   return { data, columns, rows }

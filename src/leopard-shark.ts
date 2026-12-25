@@ -60,22 +60,28 @@ function geometry(low: boolean) {
     return p+f*(m+f*(3*(q-p)-2*m-n+f*(2*(p-q)+m+n)))
   })
   const bump=(u:number,at:number,width:number) => exp(-(((u-at)/width)**2))
-  // The skin of the trunk, by section and by angle from the ridge.
-  function trunk(j: number, a: number) {
-    const k=min(stations.length-1,Math.floor(j))
-    const [x,w,h,y] = spline(stations,k,j-k)
-    const c=cos(a), s=sin(a), flat=T.MathUtils.smoothstep(x,.38,.76)
+  // One cross section: its place and size, and how strongly each feature of
+  // the head shows there. Most points share a section with the one before.
+  let cut=-1, ring: number[]=[]
+  function trunkAt(j: number) {
+    if (j===cut) return ring
+    const k=min(stations.length-1,Math.floor(j)), [x,w,h,y]=spline(stations,k,j-k)
+    cut=j
     // A shelf of bone over the eye, the jaw muscle behind and below it and
     // the gill chamber swelling ahead of the pectoral root.
-    const brow=.0095*bump(x,.768,.085)*bump(c,.55,.24)
-    const jaw=.0075*bump(x,.655,.062)*bump(c,-.22,.42)
-    const chamber=.0065*bump(x,.460,.072)*bump(c,-.35,.42)
-    const temple=-.0050*bump(x,.690,.040)*bump(c,.30,.20)
+    return ring=[x,w,h,y,T.MathUtils.smoothstep(x,.38,.76),.0095*bump(x,.768,.085),.0075*bump(x,.655,.062),
+      .0065*bump(x,.460,.072),-.0050*bump(x,.690,.040),-.0045*bump(x,.775,.060)]
+  }
+  // The skin of the trunk, by section and by angle from the ridge.
+  function trunk(j: number, a: number) {
+    const [x,w,h,y,flat,shelf,muscle,gills,hollow,level]=trunkAt(j), c=cos(a), s=sin(a)
+    const brow=shelf*bump(c,.55,.24), jaw=muscle*bump(c,-.22,.42)
+    const chamber=gills*bump(c,-.35,.42), temple=hollow*bump(c,.30,.20)
     // Round out the cheek below the eye, bringing the jaw up into
     // the mouth fissure on the underside of the flattened rostrum.
-    const crease=.008*bump(x,.783-5.5*(w*s)**2,.019)*max(0,-c)
+    const crease=c<0 ? -.008*c*bump(x,.783-5.5*(w*s)**2,.019) : 0
     // The crown is level between the brows.
-    const crown=-.0045*bump(x,.775,.060)*max(0,c)**7
+    const crown=level*max(0,c)**7
     return [x,y+h*c*(1+.13*flat*s*s)+crease+crown,w*s*(1+.2*flat*c*c)+(brow+jaw+chamber+temple)*Math.sign(s)*min(1,abs(s)*2.5),c]
   }
   const metres=(p: number[],q: number[]) => Math.hypot((p[1]-q[1])*.471,(p[2]-q[2])*.535)
@@ -99,7 +105,7 @@ function geometry(low: boolean) {
     let a=0, b=sections3
     for (let i=0;i<24;i++) {
       const m=(a+b)/2
-      if (trunk(m,0)[0]<x) a=m; else b=m
+      if (trunkAt(m)[0]<x) a=m; else b=m
     }
     return a
   }
@@ -175,11 +181,11 @@ function geometry(low: boolean) {
     }
     // An oval eyeball under a pair of lids. The lids are skin: they rise from
     // the cheek, roll over the edge of the eye and shade its upper third.
-    const ex=EYE.x, ey=EYE.y
+    const ex=EYE.x, ey=EYE.y, socket=onSkin(ex,ey)[2]
     const tilt=(x: number) => EYE.tilt*(x-ex)
     rings(3,low?3:5,low?8:12,(u,a)=>{
       const f=sin(PI*u), x=ex-.0212*cos(PI*u), y=ey+tilt(x)+.0240*f*cos(a)
-      return [x,y,side*(onSkin(ex,ey)[2]+.42*(x-ex)*-.62-.0052+.0125*f*sin(a)*(1-.25*cos(PI*u)**2)),0]
+      return [x,y,side*(socket+.42*(x-ex)*-.62-.0052+.0125*f*sin(a)*(1-.25*cos(PI*u)**2)),0]
     })
     const rims=low ? [[1,.0052,.0034],[1.95,-.0012,-.0012]] : [[.93,.0022,.0006],[1.03,.0062,.0042],[1.38,.0046,.0026],[2.0,-.0010,-.0010]]
     const around=low?10:16, from=points.length/3, normals: number[]=[]
@@ -222,6 +228,14 @@ function geometry(low: boolean) {
     g.attributes.normal.setXYZ(from+i,normals[3*i],normals[3*i+1],normals[3*i+2])
   g.boundingSphere=new T.Sphere(V(-.27,0,0),1.46)
   return g
+}
+
+// Shape the animal once. Every scene owns and releases a copy.
+const shaped = new Map<boolean, T.BufferGeometry>()
+function shape(low: boolean) {
+  let g = shaped.get(low)
+  if (!g) shaped.set(low, g = geometry(low))
+  return g.clone()
 }
 
 const vertexShader=`
@@ -524,7 +538,7 @@ export function leopardShark(w,body:T.Group,individual=0) {
   const uniforms={...w.sea.u,kind:{value:8},marking:{value:individual},coat:{value:coatMap(individual,w.low)},
     beat:{value:0},power:{value:0},trim:{value:0},turn:{value:0},forage:{value:0},breath:{value:0}}
   const skin=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader})
-  mesh(body,geometry(w.low),skin)
+  mesh(body,shape(w.low),skin)
   body.scale.set(.64,.471,.535)
   return (t:number,bank=0,alarm=0,pace=1)=>{
     // Single travelling wave from the trunk right out to the terminal

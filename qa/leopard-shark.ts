@@ -286,6 +286,13 @@ for (const target of [0,10,15]) {
   }
   assert(least>.02, `route ${target}: shark ${(least*100).toFixed(1)} cm from the sand`)
   assert(mean/n<.24, 'not hunting close to the sand')
+  // Beyond its range the animal is hidden, and its shadow goes with it.
+  if (target) {
+    const cast=world.shadows.slice(0,2), aloft=() => cast.map((c,k)=>c.y-roots[k].position.y)
+    assert(roots.every(r=>r.visible) && aloft().every(y=>y===0))
+    update(20,target+30)
+    assert(roots.every(r=>!r.visible) && aloft().every(y=>y>50), 'a hidden shark still casts a shadow')
+  }
   console.log('Clearance at',target||'the photo swim',(least*100).toFixed(1),'cm least,',(100*mean/n).toFixed(1),'cm typical')
 }
 }

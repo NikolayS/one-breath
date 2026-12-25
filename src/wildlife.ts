@@ -836,7 +836,8 @@ export function shoreAnimals(w) {
       root.visible = abs(d + p.y - below) < 10
       if (!root.visible) {
         p.y -= below
-        w.shadows[i].copy(p)
+        // A hidden animal leaves no shadow behind on the sand.
+        w.shadows[i].set(0, 85, 0)
         return
       }
       at(t + 0.06, i, delta, smooth(1 - abs(d + .06*(w.dive.v || 0) - target)/4.7))
