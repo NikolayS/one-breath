@@ -353,8 +353,52 @@ function checkKelp(w) {
   assert(lifted > blades * .2 && folded > blades * .3, 'uniform blade direction')
 }
 
+// The strips stay cheap because the shader draws their round sections and
+// their outlines. Check the data it relies on for every vertex.
+function checkTissue(w) {
+  const forest = w.scene.getObjectByName('Giant kelp')
+  const { position: p, normal, uv, blade, trait } = forest.geometry.attributes
+  assert(p.count <= (w.low ? 27220 : 62282), 'kelp vertices ' + p.count)
+  assert(forest.geometry.index.count / 3 <= (w.low ? 26360 : 67608), 'kelp triangles')
+  assert(forest.material.alphaToCoverage && !forest.material.transparent)
+  const a = V(), b = V()
+  let round = 0, tissue = 0, length = 0, widest = 0
+  for (let i = 0; i < p.count; i++) {
+    const seed = trait.getX(i)
+    assert(Math.abs(a.fromBufferAttribute(normal, i).length() - 1) < .16, 'unusable normal or axis')
+    if (seed === 0) {
+      // Both edges share the centreline until the vertex shader opens them.
+      if (uv.getY(i) === -1) {
+        assert.equal(uv.getY(i + 1), 1)
+        assert(a.fromBufferAttribute(p, i).distanceTo(b.fromBufferAttribute(p, i + 1)) < 1e-6)
+      }
+      const radius = trait.getW(i) * .04
+      assert(radius > .002 && radius < .021, 'stipe or bladder radius ' + radius)
+      assert.equal(blade.getX(i), 0)
+      round++
+      continue
+    }
+    tissue++
+    if (uv.getY(i) !== -1 || blade.getY(i) < 0) continue
+    if (uv.getX(i) === 0) length = widest = 0
+    else {
+      length += a.fromBufferAttribute(p, i).distanceTo(b)
+      let j = i
+      while (uv.getY(j) !== 1) j++
+      widest = Math.max(widest, a.distanceTo(V().fromBufferAttribute(p, j)))
+      if (uv.getX(i) === 1) {
+        assert(length > .1 && length < 1.5, 'blade length ' + length)
+        assert(widest < .32 && widest / length < .42, 'a paddle instead of a blade')
+      }
+    }
+    b.fromBufferAttribute(p, i)
+  }
+  assert(round > 2000 && tissue > round)
+}
+
 function coveFloor(w) {
   checkKelp(w)
+  checkTissue(w)
   const fish = w.scene.getObjectByName('California sheephead')
   assert(fish?.isInstancedMesh && fish.count === 3)
   const frame = new T.Matrix4(), prior = [V(), V(), V()], now = V(), face = V()

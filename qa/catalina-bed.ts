@@ -62,21 +62,26 @@ for(const low of [true,false]) for(const target of [5,10,15,20]){
     const shift=avalonStation(target).stairs-avalonStation(target-5).stairs
     assert.ok(Math.abs(casinoDepth(target,-2.3,-5)-casinoDepth(target-5,-2.3,shift-5))<1e-6)
   }
-  const {blade,position:p,rootY,uv}=kelps.geometry.attributes
-  let holdfasts=0
+  const {blade,position:p,rootY,uv,trait}=kelps.geometry.attributes
+  let holdfasts=0, forks=0
   for(let i=0;i<p.count;i++){
     if(blade.getY(i)<0)continue
     position.fromBufferAttribute(p,i)
     assert.ok(position.x< -3.6,site('kelp in blue channel'))
-    if(blade.getX(i)!==0||uv.getY(i)!==-1||uv.getX(i)!==0||blade.getY(i)!==Math.fround(.56))continue
+    if(blade.getX(i)!==0||uv.getY(i)!==-1||uv.getX(i)!==0)continue
+    // Main stipes and the forks from their base. Blades have a seed.
+    const fork=blade.getY(i)===Math.fround(.54)
+    if(trait.getX(i)!==0||!fork&&blade.getY(i)!==Math.fround(.56))continue
     assert.ok(Math.abs(position.y-rootY.getX(i))<1e-5)
     ray.set(V(position.x,0,position.z),V(0,-1,0))
     ray.far=40
     const hit=ray.intersectObject(bed,false)[0]
     assert.ok(hit && hit.point.y>=position.y,site('floating kelp holdfast'))
-    holdfasts++
+    if(fork)forks++
+    else holdfasts++
   }
   assert.equal(holdfasts,casinoClumps(target,low).length)
+  assert.equal(forks,low?0:holdfasts/3)
   for(const drop of [0,.67]) for(const radius of [3.9,6.2,11]){
     aim.set(.35,-target-drop,-.49)
     for(let i=0;i<72;i++){

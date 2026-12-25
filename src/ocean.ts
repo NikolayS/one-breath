@@ -177,6 +177,9 @@ vec3 waterBackdrop(vec3 rd){
  if(sandyShelf<.5){
    vec2 uv=vec2(atan(rd.z,-rd.x)/1.95+.76,asin(clamp(rd.y,-1.,1.))/1.38+.512);
    vec2 at=clamp(uv,.003,.997);
+   // Only the far half of the canopy photograph belongs on the horizon.
+   // Its foreground blades would span several metres at this distance.
+   if(kelpForest>.5)at.x*=.47;
    vec3 pic=texture2D(sky,at).rgb;
    float coverage=smoothstep(.01,.18,uv.x)*smoothstep(.02,.2,1.-uv.x)*smoothstep(.0,.16,1.-uv.y)*smoothstep(0.,.16,uv.y);
    // The canopy recedes above the diver on the way down. Below it the
