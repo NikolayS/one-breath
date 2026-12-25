@@ -549,6 +549,7 @@ export function seaBass(world, parent: T.Object3D, fishTime: T.IUniform<number>,
   }))
   bass.name = 'Giant sea bass'
   bass.scale.setScalar(1.37)
+  bass.userData.girth = { half: [.5, .23, .2], pace: .64 }
   parent.add(bass)
   return bass
 }

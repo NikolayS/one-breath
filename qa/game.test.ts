@@ -24,6 +24,7 @@ suite([
   'casino-point',
   'catalina-bed',
   'catalina-life',
+  'lens-clearance',
   'visibility',
   'rock-light',
   'head-torch',

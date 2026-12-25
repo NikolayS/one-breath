@@ -88,12 +88,20 @@ for (const low of [false,true]) for (const target of [0, 10, 15, 20, 65]) {
   const cycle = target === 15 ? 24 : 12
   const pos = Array.from({length: 5}, () => new T.Vector3())
   const prev = pos.map(p => p.clone())
+  // An outside lens goes round one flat shape that stands for all five.
+  const sheet = school.children[0], { half } = sheet.userData.girth, room = new T.Matrix4()
   for (let step = 1; step < 21 * 60; step++) {
     const t = cycle + step/60
     update(t, 3)
     assert(school.visible)
+    sheet.updateWorldMatrix(true,false)
+    room.copy(sheet.matrixWorld).invert()
     for (const [i,p] of pos.entries()) {
       school.getMatrixAt(i,m)
+      for (const [x,z] of [[.3,0],[-.35,0],[-.1,.5],[-.1,-.5]]) {
+        p.set(x,0,z).applyMatrix4(m).applyMatrix4(room)
+        assert(Math.hypot(p.x/(half[0]+.35),p.y/(half[1]+.35),p.z/(half[2]+.35)) < 1.03, 'a ray left the sheet')
+      }
       p.setFromMatrixPosition(m)
       spans.setFromMatrixScale(m)
       assert(spans.x > .91 && spans.x < 1.22)

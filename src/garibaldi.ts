@@ -243,6 +243,8 @@ export function garibaldiMesh(world,count:number) {
     uniforms:world.sea.u, vertexShader, fragmentShader, side:T.DoubleSide,
   }),count)
   fish.name = 'Garibaldi'
+  // This mesh faces the other way, with the snout along -X.
+  fish.userData.girth = { half: [.5, .3, .16], pace: -.25, margin: .32 }
   fish.frustumCulled = false
   fish.instanceMatrix.setUsage(T.DynamicDrawUsage)
   world.scene.add(fish)

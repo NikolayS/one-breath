@@ -640,6 +640,10 @@ export function passingAnimal(w, kind, transitDepth?: number) {
   const speed = shelled ? 0.111 : kind === 'shark' ? .18 : .142
   const scale = kind === 'manta' ? 1.6 : shelled ? .78 : kind === 'eagle ray' ? 1.02 : 1.24
   node.scale.setScalar(scale)
+  // Room for the beating wings, but not for the last thin half of a ray's tail.
+  node.userData.girth = shelled ? { half: [.7, .5, .78], pace: .33 } :
+    kind === 'shark' ? { half: [1.3, .54, .72], centre: -.16, pace: .69 } :
+      { half: [.93, .38, 1.14], centre: -.3, pace: .57 }
   const tangent = V()
   function guide(t: number, p: T.Vector3) {
     const a = t*speed + w.dive.site.id*.82 + .18*sin(.231*t)
@@ -723,6 +727,7 @@ function squidRun(w, target) {
   const animals = []
   for (let i = 0; i < 2; i++) {
     const node = group(pod)
+    node.userData.girth = { half: [.16, .05, .06], pace: .91, margin: .22 }
     sections(
       node,
       pearl,
@@ -792,10 +797,12 @@ export function shoreAnimals(w) {
   // over shallow sand rather than moving them down with the plate.
   if (target > 15) return squid
   const rays = munkPass(w, target)
-  const sharkFog = { value: 0 }
+  // Read on upload. The sharks are posed before the sea knows the lens depth.
+  const sharkFog = { get value() { return (w.sea.u.fog?.value ?? .24)*.78 } }
   const row = [0, 1].map((i) => {
     const root = group(w.scene)
     root.name = 'Leopard shark'
+    root.userData.girth = { half: [1.24, .34, .45], centre: -.34, pace: .5 }
     const swim = leopardShark(w, root, i)
     // Dark saddles remain legible against sunlit sand a little farther
     // than low-contrast shell grit. The visibility cycle still applies.
@@ -828,7 +835,6 @@ export function shoreAnimals(w) {
   return (t, d) => {
     squid(t)
     rays(t)
-    sharkFog.value = (w.sea.u.fog?.value ?? .24)*.78
     row.forEach(({ root, swim }, i) => {
       const near = smooth(1 - abs(d-target)/4.7)
       const p = at(t, i, root.position, near)

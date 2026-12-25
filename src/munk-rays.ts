@@ -354,7 +354,9 @@ function formation(t: number, line: boolean, out: T.Vector3[]) {
 // A short, reproducible transit by five individuals in loose echelon.
 // Neither the album nor its subject clock depends on this encounter.
 export function munkPass(w, target: number) {
-  const passage={value:0}, fog={value:0}
+  const passage={value:0}
+  // The high contrast underside carries a little farther than the sand.
+  const fog={ get value() { return (w.sea.u.fog?.value ?? .24)*.72 } }
   const geometry=munkiana(w.low)
   const drive=new T.InstancedBufferAttribute(new Float32Array(4*spans.length),4)
   drive.setUsage(T.DynamicDrawUsage)
@@ -367,6 +369,11 @@ export function munkPass(w, target: number) {
   school.frustumCulled=false
   school.visible=false
   w.scene.add(school)
+  // The five fly as one loose sheet, tilted across the V. A lens goes over or
+  // under all of them and never threads its way between the wingtips.
+  const sheet=new T.Object3D()
+  sheet.userData.girth={half:[2.25,.46,3.4],pace:1.13}
+  school.add(sheet)
   const pose=new T.Object3D()
   const row=() => spans.map(()=>new T.Vector3())
   const now=row(), next=row(), soon=row(), later=row()
@@ -374,12 +381,13 @@ export function munkPass(w, target: number) {
     const t=passage.value=time%149-(target===15 ? 24 : 12)
     school.visible=t>0&&t<21
     if(!school.visible) return
-    // The high contrast underside carries a little farther than the sand.
-    fog.value=(w.sea.u.fog?.value ?? .24)*.72
     formation(t,!!target,now)
     formation(t+.02,!!target,next)
     formation(t+.40,!!target,soon)
     formation(t+.80,!!target,later)
+    sheet.position.set(0,0,0)
+    for(const p of now) sheet.position.addScaledVector(p,1/now.length)
+    sheet.rotation.set(-Math.atan((target?.186:.234)/1.14),(target?.27:.35)-PI/2,0,'YZX')
     for(let i=0; i<spans.length; i++) {
       const rank=(i+1)>>1, p=now[i], v=next[i].sub(p)
       const flat=Math.hypot(v.x,v.z)
