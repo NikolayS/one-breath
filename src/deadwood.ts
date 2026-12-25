@@ -137,30 +137,159 @@ export function rootCurtain({ scene, sea, low, dive }) {
   }
   return finish()
 }
-export function fallenTrees(parent, sea, low, rng) {
-  const { grow, finish } = stand(parent, sea, low, rng)
-  // A broken trunk with a bare crown, a fallen fork and snapped saplings.
-  grow(V(-0.74, -1.39, 0.05), V(0.36, .86, .53), 4.82, 0.23, 3, false)
-  grow(V(-0.43, -0.08, 0.17), V(0.49, 0.8, 0.16), 3.84, 0.126, 3, false)
-  grow(V(0.37, -0.62, 0.14), V(-0.56, 0.63, -0.32), 3.78, 0.145, 3, false)
-  grow(V(0.31, -0.74, -0.18), V(0.69, 0.25, -0.45), 2.33, 0.135, 2, false)
-  grow(V(-1.12, -1.09, 0.15), V(-0.41, 0.62, 0.96), 3.61, 0.118, 2, false)
-  // Windfall draped down the long slope into Angelita's pale layer.
-  // Long low limbs cast a silhouette against the cloud as it rises.
-  grow(V(-.81, -.54, -.15), V(.27, -.09, -1), 4.04, .187, 2, false)
-  grow(V(-.32, -.39, .10), V(.4, -.16, 1), 4.44, .135, 2, false)
-  grow(V(.32, -.74, -.43), V(.25, .08, -.93), 3.98, .106, 2, false)
-  for (let i = 0; i < (low ? 6 : 14); i++) {
-    const angle = i * 2.4
-    const len = 0.4 + rng() * 1.2
-    grow(
-      V(0.46 * sin(angle), -0.43, 0.48 * cos(angle)),
-      V(0.67 * sin(angle), 0.38 + rng(), 0.64 * cos(angle)),
-      len,
-      0.021 + 0.055 * rng(),
-      1,
-      false,
-    )
+// Waterlogged trunks from the forest above. Each limb is swept along a
+// wandering path. At a fork the parent leans away from the new arm, and a
+// collar of thicker wood covers the joint.
+const phi = 2.39996
+function drowned(low: boolean, random: () => number) {
+  const position: number[] = [], grain: number[] = [], index: number[] = []
+  function limb(start: T.Vector3, heading: T.Vector3, length: number, radius: number, order: number,
+    { broken = false, forks = (low ? [4, 3, 2, 0] : [5, 3, 3, 0])[order], sag = 0, bare = 0 } = {}) {
+    const sides = (low ? [6, 4, 3, 3] : [10, 7, 4, 3])[order]
+    const steps = Math.max(low ? 2 : 3, Math.min(low ? 8 : 16, Math.round(length / (low ? [.62, .5, .42, .42] : [.38, .28, .22, .22])[order])))
+    const tangent = heading.clone().normalize(), across = V(.33, .65, .38).cross(tangent).normalize(), over = V()
+    const p = start.clone(), base = position.length / 3
+    const phase = 6.28 * random(), pace = 1.6 + 2.4 * random(), offset = 20 * random()
+    const wander = [.10, .19, .34, .52][order]
+    const arms: Parameters<typeof limb>[] = []
+    let next = 0
+    for (let j = 0; j <= steps; j++) {
+      const u = j / steps
+      across.addScaledVector(tangent, -tangent.dot(across)).normalize()
+      over.crossVectors(tangent, across)
+      const collar = 1 + (order ? .62 : .5) * Math.exp(-u * length / ((order ? 1.5 : 2.3) * radius))
+      const r = radius * collar * (broken ? 1 - .4 * u : 1 - .93 * Math.pow(u, 1.12)) *
+        (1 + .05 * sin(9 * u + phase))
+      for (let k = 0; k <= sides; k++) {
+        const angle = 2 * PI * k / sides
+        const rib = order < 2 ? 1 + .075 * sin(3 * angle + phase + 2 * u) + .05 * sin(5 * angle - 3 * u) : 1
+        const v = p.clone().addScaledVector(across, r * rib * cos(angle)).addScaledVector(over, r * rib * sin(angle))
+        // Splinters stand up around a snapped end.
+        if (broken && j === steps) v.addScaledVector(tangent, radius * (.2 + 1.7 * Math.abs(sin(2.3 * (k % sides) + phase))))
+        position.push(v.x, v.y, v.z)
+        grain.push(k / sides, offset + u * length)
+        if (j < steps && k < sides) {
+          const m = base + j * (sides + 1) + k
+          index.push(m, m + 1, m + sides + 1, m + sides + 1, m + 1, m + sides + 2)
+        }
+      }
+      if (j === steps) break
+      while (next < forks && u >= bare + (.93 - bare) * (next + .55) / forks - .5 / steps && j) {
+        const azimuth = next * phi + phase, open = .55 + .55 * random()
+        const out = across.clone().multiplyScalar(cos(azimuth)).addScaledVector(over, sin(azimuth))
+        const share = .44 + .3 * random()
+        const arm = tangent.clone().multiplyScalar(cos(open)).addScaledVector(out, sin(open))
+        arm.y += .1
+        arms.push([p.clone().addScaledVector(arm, .3 * r), arm, length * (.27 + .34 * random() + (order > 1 ? .12 : 0)) * (1.12 - .55 * u),
+          Math.max(.0035, r * share * (order > 1 ? .62 : 1)), Math.min(3, order + 1), { broken: order < 2 && random() < .3, sag }])
+        tangent.addScaledVector(out, -.3 * share)
+        next++
+      }
+      // A slow wander with an abrupt change of direction at old scars.
+      tangent.addScaledVector(across, wander * sin(pace * u * 3 + phase) / Math.sqrt(steps) + .3 * wander * (random() - .5))
+        .addScaledVector(over, wander * cos(pace * u * 2.3 - phase) / Math.sqrt(steps) + .3 * wander * (random() - .5))
+      tangent.y -= sag / steps
+      tangent.normalize()
+      p.addScaledVector(tangent, length / steps)
+    }
+    if (broken) {
+      // Close the hollow heart below the splinters.
+      const m = base + steps * (sides + 1), heart = position.length / 3
+      p.addScaledVector(tangent, -.5 * radius)
+      position.push(p.x, p.y, p.z)
+      grain.push(.5, offset + length)
+      for (let k = 0; k < sides; k++) index.push(m + k, m + k + 1, heart)
+    }
+    for (const arm of arms) limb(...arm)
   }
-  return finish()
+  return { limb, position, grain, index }
 }
+export function fallenTrees(parent, sea, low: boolean, random: () => number, ground: (reach: number, bearing: number) => T.Vector3) {
+  const { limb, position, grain, index } = drowned(low, random)
+  // The local +X axis points at the line. Everything leans or lies away
+  // from it, along the ridge and out over the cloud.
+  // A leaning snag with most of its crown, the tallest silhouette.
+  limb(V(-1.28, -.62, .55), V(-.16, .86, .44), 5.4, .20, 0, { bare: .3, forks: 5 })
+  // The windfall. Its trunk rests on the crest and dips into the layer.
+  limb(V(-.52, -.02, -.95), V(.20, -.045, 1), 6.9, .235, 0, { bare: .34, forks: low ? 4 : 5, sag: .30 })
+  // Torn roots at the butt of the same trunk.
+  for (let i = 0; i < (low ? 5 : 9); i++) {
+    const a = i * phi
+    limb(V(-.54 + .1 * cos(a), .02 + .1 * sin(a), -.90), V(.92 * cos(a) - .1, .86 * sin(a) + .16, -.52 - .5 * random()),
+      .55 + .75 * random(), .05 + .035 * random(), 2, { forks: low ? 1 : 2, sag: .3 })
+  }
+  // A second trunk, snapped, falls the other way.
+  limb(V(-.62, -.10, .30), V(.05, .03, -1), 5.4, .165, 0, { broken: true, bare: .22, forks: 4, sag: .42 })
+  limb(V(-.75, -.3, -.55), V(.12, .92, -.44), 3.6, .105, 1, { forks: 4 })
+  limb(V(-2.3, -.9, -.8), V(-.62, .72, -.30), 3.3, .115, 1, { broken: true, forks: 3 })
+  limb(V(-.05, -.62, .75), V(.30, .52, .80), 2.0, .062, 1, { forks: 3 })
+  // Drowned trunks stand on the slope beneath and break the surface of
+  // the cloud. Below it they lead the eye down into the dark.
+  for (const [reach, bearing, tall, girth, x, z] of [
+    [.40, .02, 6.1, .15, .02, .16], [.36, -2.72, 5.3, .125, -.05, -.2],
+    [.45, -.78, 6.4, .17, -.12, .08], [.53, -2.02, 5.6, .14, -.16, -.12], [.30, .42, 3.6, .085, -.05, .24],
+  ] as const) limb(ground(reach, bearing).add(V(0, -.3, 0)), V(x, 1, z), tall, girth, 0, { broken: girth > .13, bare: .5, forks: low ? 3 : 4 })
+  // Timber wedged in the scarp below the cloud, clear of the line.
+  for (const [reach, bearing, x, y, z, length, girth] of [
+    [.46, .72, -.10, -.42, 1, 3.4, .13], [.55, 2.45, .02, .50, -1, 2.9, .10],
+    [.68, .95, -.05, .34, 1, 2.6, .085], [.76, 2.2, -.12, -.30, -1, 3.1, .12],
+  ] as const) limb(ground(reach, bearing).add(V(-.35, 0, -.25 * z)), V(x, y, z), length, girth, 1, { broken: girth > .11, forks: 3, sag: .2 })
+  // Brushwood caught along the crest.
+  for (let i = 0; i < (low ? 5 : 18); i++) {
+    const bearing = PI * (.98 + 1.1 * random()), reach = .04 + .24 * random(), turn = i * phi
+    limb(ground(reach, bearing).add(V(0, .02, 0)), V(sin(turn), .22 + .5 * random(), cos(turn)),
+      .5 + 1.3 * random(), .014 + .026 * random(), 2, { forks: low ? 1 : 3 })
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(grain, 2))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return mesh(parent, g, new T.ShaderMaterial({
+    side: T.DoubleSide,
+    uniforms: sea.u,
+    vertexShader: vertex,
+    fragmentShader: common + drownedWood,
+  }))
+}
+const drownedWood = `
+varying vec3 P,N;
+varying vec2 vUv;
+void main(){
+  vec3 n=normalize(N);
+  if(!gl_FrontFacing)n=-n;
+  // Mirror the grain around the trunk. Long fibres, deep checks along
+  // them and a coarser pattern where bark still holds.
+  float around=abs(fract(vUv.x)*2.-1.);
+  // Fade each band of grain before it reaches the pixel grid. Twigs keep
+  // the shading of their round section only.
+  vec2 rate=fwidth(vUv);
+  float fine=1.-smoothstep(.16,.50,max(rate.x*62.,rate.y*2.6));
+  float coarse=1.-smoothstep(.16,.55,max(rate.x*27.,rate.y*1.2));
+  float bark=mix(.5,noise(vec2(around*5.,vUv.y*1.7)+7.*floor(vUv.y*.07)),1.-smoothstep(.3,1.,rate.x*10.));
+  float fibre=mix(.5,noise(vec2(around*31.+1.3*bark,vUv.y*2.6)),fine);
+  // A crack thinner than a pixel keeps its colour and loses its relief.
+  float seam=4.*noise(vec2(around*13.+2.*bark,vUv.y*1.1+9.))-2., wide=.72+1.1*fwidth(seam);
+  float check=coarse*(1.-smoothstep(0.,wide,abs(seam))), thin=.72/wide;
+  float relief=.34*fibre-.40*check*thin*thin*thin+.30*bark;
+  vec3 dx=dFdx(P), dy=dFdy(P);
+  vec3 r1=cross(dy,n), r2=cross(n,dx);
+  float det=dot(dx,r1);
+  n=normalize(abs(det)*n-.010*coarse*sign(det)*(dFdx(relief)*r1+dFdy(relief)*r2));
+  // Silt settles on whatever faces up. In the layer itself a pale film
+  // coats the wood.
+  float silt=smoothstep(.12,.86,n.y+.5*(bark-.5)+.25*(fibre-.5));
+  vec3 wood=mix(vec3(.054,.042,.030),vec3(.215,.172,.120),.22+.58*bark+.4*(fibre-.5));
+  wood*=1.-.55*check;
+  wood=mix(wood,vec3(.37,.345,.255)*(.7+.6*fibre),silt*(.42+.5*smoothstep(.3,.7,bark)));
+  float film=smoothstep(28.2,29.5,-P.y)*(1.-smoothstep(31.2,32.6,-P.y));
+  wood=mix(wood,vec3(.53,.57,.49)*(.7+.5*bark),film*(.22+.4*silt)*(.45+.55*fibre));
+  // Skylight from the opening, and light returned by the cloud below.
+  float up=.5+.5*n.y;
+  float key=max(0.,dot(n,normalize(vec3(-.47,1.,-.26))));
+  float bounce=smoothstep(24.6,29.,-P.y)*(1.-smoothstep(29.6,30.6,-P.y))*(1.-up)*(1.-dusk);
+  vec3 lit=wood*mix(vec3(.30,.57,.60),vec3(.68,1.02,.93),up)*(.30+.56*up+.82*key*(.55+.75*sunPatch(P)));
+  lit+=wood*vec3(.74,1.08,.98)*bounce*1.25;
+  lit*=1.-.46*fade;
+  gl_FragColor=vec4(fogMix(lit,P),1.);
+}`

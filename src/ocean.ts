@@ -107,7 +107,7 @@ vec3 bankTint(vec3 p,float reach){
 export const common = `
 ${torchLight}
 uniform float t, depth, fog, fade, isPool, dusk, mirrorPass, sandyShelf, kelpForest, siltDepth;
-uniform float nearField;
+uniform float nearField,layered;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
 ${valueNoise}
@@ -152,7 +152,7 @@ float sunPatch(vec3 point){
  return smoothstep(.32,.88,broad);
 }
 vec3 daylight(vec3 rd,float extent){
- if(isPool>.5||cameraPosition.y>.0||depth>46.||dusk>.68||extent<1.1)return vec3(.0);
+ if(isPool>.5||cameraPosition.y>.0||depth>46.||dusk>.68||extent<1.1||layered>=1.)return vec3(.0);
  float reach=min(12.,extent);
  float through=smoothstep(1.1,8.,reach);
  float angle=max(.0,dot(rd,normalize(vec3(-.47,1.,-.26))));
@@ -161,7 +161,7 @@ vec3 daylight(vec3 rd,float extent){
  float farBeam=sunPatch(cameraPosition+rd*(.78*reach));
  float silver=nearBeam*.64+farBeam*.36;
  float shafts=(.28+1.4*angle*angle)*silver*(.52+.48*silver);
- float path=through*absorption*(1.-smoothstep(.08,.68,dusk));
+ float path=through*absorption*(1.-smoothstep(.08,.68,dusk))*(1.-layered);
  return mix(tint,vec3(.48,.89,.98),.36)*path*(.009+.46*shafts)*smoothstep(-.53,.31,rd.y);
 }
 vec3 scatterLight(vec3 direction,float extent){
@@ -680,6 +680,8 @@ export class Sea {
       fade: { value: 0 },
       fog: { value: 1.96 / site.vis },
       nearField: { value: 0 },
+      // Set by a layered cenote that integrates its own shafts of light.
+      layered: { value: 0 },
       isPool: { value: pool || site.indoor ? 1 : 0 },
       sandyShelf: { value: this.shelf ? 1 : 0 },
       siltDepth: { value: site.id === 31 ? site.layer : 0 },
