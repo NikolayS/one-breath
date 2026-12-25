@@ -638,10 +638,13 @@ function reef(world, rng, bottom, clumps?:number[][]) {
     rockpool(world,mat.uniforms.stone,height)
     overgrow(scene, mat.uniforms.cover)
   }
-  if (cove) world.clearReef = cameraRail(rocks)
+  if (cove) world.clearReef = world.clearRocks = cameraRail(rocks)
   if (park) {
     casinoMarkersMesh(world, mat)
-    if (!swimming) world.clearReef = casinoRail(world,cameraRail(rocks))
+    if (!swimming) {
+      world.clearRocks = cameraRail(rocks)
+      world.clearReef = casinoRail(world,world.clearRocks)
+    }
   }
   rocks.userData.sceneryMargin = .02
   return { height, perches: perches.filter((_, k) => !buried.has(k)) }

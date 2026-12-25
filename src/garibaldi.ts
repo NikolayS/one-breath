@@ -103,6 +103,8 @@ const vertexShader = `
 uniform float t;
 attribute vec3 fin;
 attribute float fishId;
+// Phase of the tail, effort of the stroke and bend of the body in a turn.
+attribute vec4 gait;
 varying vec3 P,N,q,wing;
 varying float variation,coverage;
 void main(){
@@ -111,21 +113,26 @@ void main(){
   vec3 p=q, n=normal;
   variation=fract(.32+.618*fishId);
   float pace=t*(.77+.46*variation)+fishId*4.81;
-  // The paired pectorals scull during a hover. A burst of the caudal
-  // fin propagates down the rear half of the body, followed by a coast.
-  float thrust=.19+.81*smoothstep(-.26,.82,sin(pace*1.51)+.23*sin(pace*3.05));
-  float phase=pace*12.2-6.3*p.x+.4*sin(pace*3.1);
+  // The paired pectorals scull during a hover. The caudal fin takes over
+  // as the fish gets under way, and its wave runs down the rear half.
+  float thrust=gait.y;
+  float phase=gait.x-6.3*p.x;
   float bend=clamp((p.x+.14)/.66,0.,1.);
   float beat=.126*thrust*sin(phase);
   p.z+=bend*bend*beat;
   p.x-=bend*bend*2.7*beat*beat;
   n.x-=n.z*bend*(3.03*beat-.794*bend*thrust*cos(phase));
+  // Head and tail both swing to the inside of a turn.
+  float arc=p.x+.09;
+  p.z+=.5*gait.z*arc*arc;
+  p.x-=.5*gait.z*gait.z*arc*arc*arc*step(0.,arc);
+  n.x-=n.z*gait.z*arc;
   if(fin.x==4.){
     // Slow sweep and quick recovery. Propagate the twist out to the
     // free edge, rotating normals with the blade so the light travels.
     float scull=pace*9.1+.46*sign(p.z)-1.15*fin.z+.36*sin(1.86*pace);
     float push=.5+.5*sin(scull+.31*sin(scull));
-    float angle=sign(q.z)*(.51*push-.093+.17*(fin.y-.5))*(1.-.33*thrust);
+    float angle=sign(q.z)*(.51*push-.093+.17*(fin.y-.5))*(1.12-.62*thrust);
     mat2 stroke=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
     vec2 root=vec2(-.195,sign(q.z)*.094);
     p.xz=root+stroke*(p.xz-root);
@@ -239,10 +246,15 @@ export function garibaldiMesh(world,count:number) {
   const geo = shape(world.low)
   // The visibility pass preserves source IDs when compacting instances.
   geo.setAttribute('fishId',new T.InstancedBufferAttribute(Float32Array.from({length:count},(_,i)=>i),1))
+  const gait = new T.InstancedBufferAttribute(new Float32Array(4*count),4)
+  gait.setUsage(T.DynamicDrawUsage)
+  geo.setAttribute('gait',gait)
   const fish = new T.InstancedMesh(geo,new T.ShaderMaterial({
     uniforms:world.sea.u, vertexShader, fragmentShader, side:T.DoubleSide,
   }),count)
   fish.name = 'Garibaldi'
+  // This mesh faces the other way, with the snout along -X.
+  fish.userData.girth = { half: [.5, .3, .16], pace: -.25, margin: .32 }
   fish.frustumCulled = false
   fish.instanceMatrix.setUsage(T.DynamicDrawUsage)
   world.scene.add(fish)
@@ -283,13 +295,21 @@ export function territories(world) {
     const rate = .327+.165*rng()
     const floor = world.shoreFloor?.(x,z) ?? (world.zone===3 ? shoreDepth(x,z) : site.max)
     const center = Math.min(level,floor-1.46,site.max-.38,29.6)
+    const bearing = (t:number, cycle = start+t*rate) => cycle+.23*sin(cycle*2)+.1*sin(t*.62+start)
+    const swum = new Float64Array(65)
+    for (let i=1; i<65; i++) swum[i] = swum[i-1]+Math.hypot(reach*sin((i-.5)*PI/32),sweep*cos((i-.5)*PI/32))*PI/32
     return {
       index, b, length: min+(max-min)*(.32+.68*rng()),
+      // Metres covered along the circuit, to keep the tail in step.
+      travelled(t:number) {
+        const laps = bearing(t)/(2*PI), whole = Math.floor(laps), f = (laps-whole)*64, i = Math.min(63,Math.floor(f))
+        return whole*swum[64]+swum[i]+(f-i)*(swum[i+1]-swum[i])
+      },
       path(t:number,p:T.Vector3) {
         // Speed up through the crossing, pause at a territory boundary
         // and angle down to inspect the substrate before returning.
         const cycle = start+t*rate
-        const a = cycle+.23*sin(cycle*2)+.1*sin(t*.62+start)
+        const a = bearing(t,cycle)
         const dip = .5+.5*cos(cycle*1.55+b*6.28)
         return p.set(x+reach*cos(a),-center+.087*sin(1.23*cycle)-.103*dip**4,
           z+side*sweep*sin(a)+.058*sin(2.3*a))

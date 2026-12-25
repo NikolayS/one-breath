@@ -571,6 +571,7 @@ export function sheepheadPortrait(world, root: T.Group) {
 export function sheephead(world, levels = [14.51, 12.36, 15.1]) {
   const fish = new T.InstancedMesh(wrasse(world.low), wrasseSkin(world, world.sea.u.t), 3)
   fish.name = 'California sheephead'
+  fish.userData.girth = { half: [.5, .19, .17], pace: .35, margin: .3 }
   fish.frustumCulled = false
   fish.instanceMatrix.setUsage(T.DynamicDrawUsage)
   world.scene.add(fish)

@@ -5,6 +5,7 @@ import { clamp, smooth } from './engine.ts'
 import { bassPortrait } from './catalina-life.ts'
 import { sheepheadPortrait } from './sheephead.ts'
 import { leopardShark } from './leopard-shark.ts'
+import { marketSquid } from './market-squid.ts'
 import { munkPass } from './munk-rays.ts'
 const { sin, cos, PI, abs, pow, sqrt } = Math
 const tau = 2 * PI
@@ -597,7 +598,7 @@ export function wildlife(w) {
     return { name, root, ...animalSize(name), wings: name.endsWith('ray') || name === 'Reef manta', swim, i }
   })
   const tangent = V(), ahead = V()
-  const squid = w.zone === 3 ? squidRun(w, 0) : null
+  const squid = w.zone === 3 ? marketSquid(w, 0) : null
   const rays = w.zone === 3 ? munkPass(w, 0) : null
   w.animals = animals
   w.swim = (t) => {
@@ -640,6 +641,10 @@ export function passingAnimal(w, kind, transitDepth?: number) {
   const speed = shelled ? 0.111 : kind === 'shark' ? .18 : .142
   const scale = kind === 'manta' ? 1.6 : shelled ? .78 : kind === 'eagle ray' ? 1.02 : 1.24
   node.scale.setScalar(scale)
+  // Room for the beating wings, but not for the last thin half of a ray's tail.
+  node.userData.girth = shelled ? { half: [.7, .5, .78], pace: .33 } :
+    kind === 'shark' ? { half: [1.3, .54, .72], centre: -.16, pace: .69 } :
+      { half: [.93, .38, 1.14], centre: -.3, pace: .57 }
   const tangent = V()
   function guide(t: number, p: T.Vector3) {
     const a = t*speed + w.dive.site.id*.82 + .18*sin(.231*t)
@@ -713,89 +718,19 @@ function halibut(w, body) {
     )
 }
 
-// A short, infrequent passage. The squid are incidental wildlife, never an
-// album requirement. A fixed clock also makes the sighting repeatable in a replay.
-function squidRun(w, target) {
-  const pod = group(w.scene)
-  const pearl = w.sea.mat(0xded1bd, 0.88, 0.22),
-    silver = w.sea.mat(0x9ca999, 0.62, 0.21)
-  const dark = w.sea.mat(0x17181c, 1, 0.07)
-  const animals = []
-  for (let i = 0; i < 2; i++) {
-    const node = group(pod)
-    sections(
-      node,
-      pearl,
-      [
-        [-0.068, 0, 0.016, 0.016],
-        [-0.045, 0, 0.022, 0.023],
-        [0.036, 0, 0.02, 0.02],
-        [0.092, 0, 0.013, 0.013],
-        [0.124, 0, 0.002, 0.002],
-      ],
-      12,
-    )
-    ell(node, silver, -0.081, 0, 0, 0.026, 0.019, 0.021, 12)
-    const wings = []
-    for (const s of [-1, 1]) {
-      ell(node, dark, -0.084, 0.004, s * 0.02, 0.008, 0.008, 0.004, 10)
-      wings.push(
-        foil(
-          node,
-          silver,
-          s,
-          (u) => [0.05 + 0.012 * u, 0, 0.058 * u, 0.004 + 0.059 * (1 - u) ** 0.74, 0.002],
-          8,
-        ),
-      )
-      for (let j = -1; j <= 1; j++) {
-        line(
-          node,
-          pearl,
-          0.0027,
-          [
-            [-0.091, j * 0.006, s * 0.009],
-            [-0.132, j * 0.008, s * 0.008],
-            [-0.169 - 0.018 * Number(j === 0), j * 0.006 - 0.007, s * (0.003 + 0.002 * j)],
-          ],
-          5,
-          4,
-        )
-      }
-    }
-    animals.push({ node, wings })
-  }
-  const offset = target ? (target * 13 + 118) % 147 : 0
-  return (t) => {
-    const span = ((t + offset + 147) % 147) - 47
-    pod.visible = abs(span) < 9
-    if (!pod.visible) return
-    animals.forEach(({ node, wings }, i) => {
-      const phase = span * 3 + i * 2
-      node.position.set(
-        -1.1 - 0.24 * i + 0.18 * cos(phase * 0.46),
-        -Math.min(4.52, target || 4.52) + 0.13 * sin(phase * 0.54) - 0.21 * i,
-        span * 0.91 + 0.16 * sin(phase) + 0.39 * i,
-      )
-      node.rotation.set(0.07 * cos(phase), -PI / 2 + 0.12 * sin(phase * 0.5), 0.16 * cos(phase * 0.54), 'YXZ')
-      wings.forEach((wing, j) => {
-        wing.rotation.x = (j ? 1 : -1) * 0.32 * sin(phase * 1.61)
-      })
-    })
-  }
-}
-
 export function shoreAnimals(w) {
   const target = w.dive.target
-  const squid = squidRun(w, target)
+  const squid = marketSquid(w, target)
   // The deeper line stations are out over the canyon. Keep the leopards
   // over shallow sand rather than moving them down with the plate.
   if (target > 15) return squid
   const rays = munkPass(w, target)
-  const sharkFog = { value: 0 }
+  // Read on upload. The sharks are posed before the sea knows the lens depth.
+  const sharkFog = { get value() { return (w.sea.u.fog?.value ?? .24)*.78 } }
   const row = [0, 1].map((i) => {
     const root = group(w.scene)
     root.name = 'Leopard shark'
+    root.userData.girth = { half: [1.24, .34, .45], centre: -.34, pace: .5 }
     const swim = leopardShark(w, root, i)
     // Dark saddles remain legible against sunlit sand a little farther
     // than low-contrast shell grit. The visibility cycle still applies.
@@ -828,7 +763,6 @@ export function shoreAnimals(w) {
   return (t, d) => {
     squid(t)
     rays(t)
-    sharkFog.value = (w.sea.u.fog?.value ?? .24)*.78
     row.forEach(({ root, swim }, i) => {
       const near = smooth(1 - abs(d-target)/4.7)
       const p = at(t, i, root.position, near)

@@ -37,6 +37,7 @@ import { landmarks } from './landmarks.ts'
 import { redSeaLife } from './red-sea.ts'
 import { bahamas } from './sandfall.ts'
 import { Dive, clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
+import { lensClearance } from './lens-clearance.ts'
 export { fishSchool }
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
@@ -503,6 +504,9 @@ export class DiveScene {
   declare chamber?: { radius: number, upper: number }
   declare shoreFloor?: (x: number, z: number) => number
   declare clearReef?: (camera: T.Vector3, target: T.Vector3) => void
+  declare clearRocks?: (camera: T.Vector3, target: T.Vector3) => void
+  declare clearAnimals?: ReturnType<typeof lensClearance>
+  declare clearPod?: ReturnType<typeof lensClearance>
   declare updatePool?: () => void
   declare safety: Athlete
   declare deepSafety?: DeepSafety
@@ -599,6 +603,8 @@ export class DiveScene {
       if (scooterTeam(dive)) this.deepSafety = new DeepSafety(this.scene, this.sea)
       this.drone = cameraPod(this)
     }
+    this.clearAnimals = lensClearance(this.scene)
+    this.clearPod = lensClearance(this.scene)
     this.frameScenery = sceneryView(this.scene)
     // Skinned suits have no static bounding box. Keep a conservative
     // reach around the safety swimmer, including the bifin tips.
@@ -683,6 +689,16 @@ export class DiveScene {
     this.pitch = this.yaw = 0
     this.distance = 1
   }
+  // Pass round an animal at the lens. If the way round leads down to the bed
+  // or into a boulder, ease back up as far as the detour went.
+  passWildlife(eye: T.Vector3, aim: T.Vector3, moved: number) {
+    if (!moved) return false
+    const y = eye.y = Math.min(eye.y, -.23)
+    if (this.shoreFloor) eye.y = Math.max(y, .57 - this.shoreFloor(eye.x, eye.z))
+    this.clearRocks?.(eye, aim)
+    eye.y = mix(y, eye.y, smooth(moved / .3))
+    return true
+  }
   render(dt, openingFrame = false) {
     if (this.w !== this.host.clientWidth || this.h !== this.host.clientHeight) this.resize()
     const d = this.dive,
@@ -694,6 +710,8 @@ export class DiveScene {
     const t = this.time,
       depth = d.depth,
       pool = d.pool
+    // An opening above the water first draws every hidden animal once.
+    const priming = openingFrame && depth < 3
     this.parked?.(t, depth)
     if (!this.framing) {
       const showKit = this.parked && !pool && d.phase === 'ready' && !d.drift && !this.state.view
@@ -1188,6 +1206,8 @@ export class DiveScene {
       if (this.bag) liftBag(this.bag, up ? atTurn : 0, d.d)
       this.steve?.(t,depth)
       if (this.bank) this.bank.visible = depth < 8
+      // The small fish part around the larger animals, so pose those first.
+      if (!priming) this.animalPass?.(t, depth)
       this.school?.(t, depth)
       this.reefSchool?.(t, depth)
       if(this.silversides)this.silversides.visible=depth<38
@@ -1316,6 +1336,12 @@ export class DiveScene {
     const airing = this.state.view === 3 && !this.followFin && !d.drift
     const deck = this.state.view === 3 && d.drift && !first && d.drift.away < 1
     const path = !pool && (this.drone || airing) ? pilot(d, this.chamber, this.state.motion, t) : null
+    // Speed of the lens along the line. Start and end each leg at rest, so a
+    // hard stop at the plate cannot turn the camera's way round an animal.
+    const climb = -(d.v || 0) * (up ? smooth(atTurn / 1.2) : smooth((d.target - d.d) / 1.4))
+    const giveWay = (eye: T.Vector3, aim: T.Vector3, steer = this.clearAnimals) =>
+      !!steer && !priming && this.passWildlife(eye, aim, steer(eye, climb, t))
+    if (path) giveWay(path.location, path.aim, this.clearPod)
     this.feed = ''
     if (airing || deck) {
       broadcastShot(this, path, water)
@@ -1346,6 +1372,7 @@ export class DiveScene {
         cam.position.y = Math.max(-2.36, cam.position.y)
         cam.position.z = clamp(cam.position.z, -24.83, 24.83)
       }
+      giveWay(cam.position, target)
       cam.lookAt(target)
     } else if (first) {
       const dir = V(0, 1, 0).applyQuaternion(root.quaternion)
@@ -1730,6 +1757,12 @@ export class DiveScene {
       }
       if (this.shoreFloor) camAt.y = Math.max(camAt.y, 0.57 - this.shoreFloor(camAt.x, camAt.z))
       this.clearReef?.(camAt, target)
+      const boom = camAt.distanceTo(target)
+      if (giveWay(camAt, target)) {
+        // Hold the size of the athlete while the boom changes length.
+        cam.fov = 360 / PI * Math.atan(Math.tan(cam.fov * PI / 360) * boom / camAt.distanceTo(target))
+        cam.updateProjectionMatrix()
+      }
       cam.position.copy(camAt)
       cam.lookAt(target)
     }
@@ -1769,7 +1802,7 @@ export class DiveScene {
       this.horizon.primeWater(this)
       this.strata?.prime(this)
     }
-    this.animalPass?.(t, depth)
+    if (priming) this.animalPass?.(t, depth)
     this.residents?.(t, root.position)
     this.shadows?.[3].copy(root.position)
     // Start the particle pass as the head tips, before the lens reaches

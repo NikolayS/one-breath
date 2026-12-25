@@ -17,6 +17,7 @@ export const fish = {
   smelt:    [0x89a8a7, 0xc2d6cf,  .64, .081, .148, 6],
   jack:     [0x829da0, 0xadbb8b, 1.01, .340, .570, 6],
   bait:     [0x87aebe, 0xc3decd,  .71, .126, .218, 6],
+  topsmelt: [0x8fa59b, 0xdbe8e0, 1,    .152, .196, 6],
 } as const
 
 // The last four values are shoal centres. Separate the shallow grazers
@@ -49,7 +50,7 @@ export const schools: Record<number, Stock> = {
   28: ['damselfish','fusilier', 85, 3, 6, 9, 17],
   29: ['fusilier','damselfish', 77, 4, 7, 11, 14],
   30: ['garibaldi','garibaldi', 10, 1, 3, 5, 7],
-  31: ['bait','bait', 4, 3, 4, 6, 7],
+  31: ['topsmelt','topsmelt', 8, 5, 5, 6, 6],
   32: ['cichlid','tetra', 9, 1, 2, 3, 5],
   33: ['tetra','tetra', 8, 1, 2, 3, 4],
   34: ['grunt','jack', 54, 7, 15, 20, 26],
@@ -67,7 +68,7 @@ export const schools: Record<number, Stock> = {
   46: ['fusilier','damselfish', 87, 5, 7, 12, 22],
   47: ['jack','jack', 540, 5, 7, 9, 11],
   64: ['cichlid','cichlid', 71, 2, 3, 5, 6],
-  70: ['bait','bait', 9, 8, 9, 10, 11],
+  70: ['topsmelt','topsmelt', 17, 6, 7, 7, 8],
 }
 
 // Constant palette selected at scene creation. Derive the group from the

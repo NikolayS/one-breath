@@ -1121,6 +1121,8 @@ function swim(w, seal:boolean, bull=false) {
     if (camera instanceof T.PerspectiveCamera)
       texelAngle.value = 2/(camera.projectionMatrix.elements[5]*renderer.getDrawingBufferSize(pixels).y)
   }
+  animal.userData.girth = seal ? { half: [.81, .24, .26], centre: -.07, pace: 1.5 }
+    : { half: [.89, .24, .5], centre: -.05, pace: bull ? 1.4 : 1.5 }
   w.scene.add(animal)
   const pixels = new T.Vector2(), forward = V()
   const step = (t, p) => {
