@@ -6,7 +6,7 @@
 // https://www.aquariumofpacific.org/reportcard/info/california_spiny_lobster
 import * as T from 'three'
 import { common, limestone, V, randGen } from './ocean.ts'
-import { ease, lerp, curve, rough, round, sculpt, steps, reefRock, type Four, type Pt } from './reef-sculpt.ts'
+import { ease, lerp, curve, growth, rough, round, sculpt, steps, reefRock, type Four, type Pt } from './reef-sculpt.ts'
 import { Cast, casters, creviceLight, heightMap, pack, place, reefSun, remember, shadowMap, slopes, spots, surfaceUnder, upTo } from './crevice-light.ts'
 
 const { sin, cos, PI, exp, abs, sign, max, min, hypot, pow, sqrt } = Math
@@ -63,7 +63,7 @@ export function lobsterDen(world, stone: T.IUniform, x: number, y: number, z: nu
     const r = edge*(f**.86+.3*fall**1.4), X = 1.04*r*cos(a), Z = 1.1*r*sin(a)
     // Undercut lip, then a buried skirt that meets the sloping reef.
     return [X, ledge(X, Z)-1.05*fall**1.7-.024*f**9, Z]
-  }, () => 1, () => [0, 0, 0, 0])
+  }, () => 1, () => [0, 0, 0, 0], (_u, _a, p) => growth(p))
   const shelf = made(), under = surfaceUnder(shape(), faces())
   const ground = (X: number, Z: number) => max(-.2, under(X, Z))
   boulder([-.285, .03, -.27], [.155, .165, .17], .5, .1, 11, lod(11, 6), lod(20, 11))
@@ -120,6 +120,8 @@ export function lobsterDen(world, stone: T.IUniform, x: number, y: number, z: nu
       return swing([sign(b)*X, Y-.0035*f*(.4+g), z0-length*lerp(f, .93, q**1.15)-.0085*q*q])
     }, (_, b) => b, f => tail(z0-length*f), (f, b) => [b*.052, i*.03+f*length])
   }
+  // The last ring closes over the root of the fan.
+  bead(Lobster.Under, swing([0, .0315, -.1375]), [.0185, .0125, .006], tail(-.139), lod(5, 3), lod(10, 6))
   // Pale soft belly between the plates, with the swimmerets folded on it.
   grid(Lobster.Under, steps(lod(6, 3)), round(lod(8, 5)), true, (f, a) => {
     const w = lerp(.03, .018, f), z = .004-.142*f
@@ -200,14 +202,14 @@ export function lobsterDen(world, stone: T.IUniform, x: number, y: number, z: nu
         const f = .3+.6*((k*.618)%1), up = -.35+k*(lod(.42, .8)), o = a.clone().addScaledVector(d, f)
         const out = V(cos(up)*side*(k%3 === 2 ? -1 : 1), sin(up)+.25, 0).normalize()
         const at = o.addScaledVector(out, r*.94)
-        thorn(Lobster.Spine, at.toArray() as Pt, [out.x+.5*side, out.y, 1.15], (.0036+.0032*rng())*(1.1-.12*i), .0017, turn)
+        thorn(Lobster.Spine, at.toArray() as Pt, [out.x+.4*side, out.y, 1.0], (.0036+.0036*rng())*(1.2-.12*i), .00135, turn)
       }
     }
     // The flagellum is longer than the body, stiff and evenly tapered.
     const whip = curve(side > 0
       ? [[.0415, .067, .165], [.078, .092, .215], [.156, .13, .318], [.285, .166, .478]]
-      : [[-.0415, .067, .165], [-.07, .1, .22], [-.118, .165, .33], [-.158, .266, .497]], lod(24, 12))
-    limb(Lobster.Flagellum, whip, whip.map((_, i) => .0002+.0049*(1-i/(whip.length-1))**.82), lod(6, 4), 1, f => steer(f*.42))
+      : [[-.0415, .067, .165], [-.07, .1, .22], [-.118, .165, .33], [-.158, .266, .497]], lod(21, 12))
+    limb(Lobster.Flagellum, whip, whip.map((_, i) => .0002+.0049*(1-i/(whip.length-1))**.82), lod(9, 4), 1, f => steer(f*.42))
 
     // Antennules: a jointed stalk, then two fine branches that flick.
     limb(Lobster.Antennule, [[.0062*side, .058, .112], [.0075*side, .0625, .135], [.0098*side, .0675, .158]], [.0024, .002, .0017], lod(5, 3), 1,
@@ -330,7 +332,7 @@ const paint = `
     vec2 seen=lit;
     vec3 col; float gloss=.05,power=28.,through=0.;
     if(k<.5){
-      col=reefRock(q,normalize(side),lit.x,n);
+      col=reefRock(q,normalize(side),cloth,lit.x,n);
       vec2 at=(q.xz-vec2(-.25,-.27))/vec2(.5,.5);
       vec2 rim=smoothstep(vec2(0.),vec2(.09),at)*smoothstep(vec2(0.),vec2(.09),1.-at);
       seen=mix(seen,texture2D(shade,at).rg,rim.x*rim.y*c*step(-.1,q.y));
@@ -340,34 +342,50 @@ const paint = `
       gloss=.95;power=90.;
     }else{
       float detail=1.-smoothstep(.0004,.0021,length(fwidth(cloth)));
-      float fine=noise(cloth*1500.),mid=noise(cloth*430.+7.),broad=noise(cloth*95.+.8*mid);
-      vec3 brick=vec3(.565,.124,.052),maroon=vec3(.215,.042,.034),olive=vec3(.36,.225,.1),amber=vec3(.93,.47,.16);
+      // Wear and growth follow the whole animal, not its separate plates,
+      // and never match from side to side.
+      float wear=noise(q.xz*vec2(33.,27.)+q.y*vec2(19.,-23.)+2.),stain=noise(q.zx*vec2(61.,74.)+q.y*51.+8.);
+      float fine=detail>.02 ? noise(cloth*1500.) : .5,mid=noise(cloth*430.+7.),broad=noise(cloth*95.+.8*mid);
+      vec3 brick=vec3(.6,.135,.054),maroon=vec3(.215,.042,.034),olive=vec3(.36,.225,.1),amber=vec3(.93,.47,.16);
       col=mix(maroon,brick,.25+.75*smoothstep(.2,.75,broad));
       float bump=.00022*mid+.00012*fine;
       if(k<1.5){
         // Small blunt tubercles lean forward out of a felt of short hairs.
-        vec2 p=cloth*vec2(205.,190.);
+        // They crowd and shrink towards the flanks and fade on the face.
+        vec2 p=cloth*vec2(215.,200.)*(1.12-.2*c)+.8*wear;
         p.x+=.5*mod(floor(p.y),2.);
-        vec2 id=floor(p),d=fract(p)-.5-.46*(vec2(hash(id),hash(id+9.))-.5);
-        float knob=length(d*vec2(1.,.82)),size=.2+.17*hash(id+4.);
-        float raised=1.-smoothstep(size*.35,size+.1,knob);
-        col=mix(col,olive,.42*smoothstep(.45,.8,broad)*smoothstep(.1,.85,abs(c)));
+        vec2 id=floor(p),d=fract(p)-.5-.5*(vec2(hash(id),hash(id+9.))-.5);
+        float dice=hash(id+4.),knob=length(d*vec2(1.,.8)),size=.09+.27*dice*sqrt(dice);
+        float raised=(1.-smoothstep(size*.3,size+.1,knob))*smoothstep(-.004,.035,f);
+        // Olive brown over the stomach and heart, brighter brick on the
+        // cheeks, with dull worn areas between them.
+        float back=smoothstep(.15,.95,c);
+        col=mix(col*1.08,mix(vec3(.17,.062,.036),olive*.72,.75*stain),back*smoothstep(.34,.74,.6*wear+.4*broad)*.74);
+        col=mix(col,vec3(.42,.21,.13),.5*smoothstep(.55,.78,stain)*(1.-back));
         col=mix(col,brick*1.25,.5*(1.-smoothstep(.0,.2,f)));
         col=mix(col,maroon*1.1,.5*smoothstep(.42,.62,noise(cloth*38.+2.))*smoothstep(-.3,.3,c));
         col*=1.-.5*detail*smoothstep(size+.24,size+.02,knob)*(1.-raised);
-        col=mix(col,mix(brick*1.35,amber,.55*hash(id+2.)),raised*(.3+.4*detail));
+        col=mix(col,mix(col*1.7,mix(brick*1.3,amber,.75*hash(id+2.)),.25+.6*dice),raised*(.22+.4*detail));
+        // A few old spots of pink crust and pale worm tubes on the shell.
+        float crusty=smoothstep(.76,.9,noise(cloth*118.+31.)+.3*(mid-.5))*smoothstep(-.1,.3,c)*smoothstep(.08,.2,f);
+        col=mix(col,mix(vec3(.27,.15,.14),vec3(.5,.31,.28),mid),crusty*.6);
+        bump+=.0005*crusty;
         float neck=abs(f-.475+.21*(1.-c*c));
         col*=1.-.55*(1.-smoothstep(.0,.03,neck))*smoothstep(-.4,.0,c);
         col*=1.-.4*(1.-smoothstep(.0,.014,abs(f-.935)));
         col=mix(col,amber*.8,smoothstep(.965,.99,f)*.6);
         // Two pale streaks low on the flank, and a buff underside.
         col=mix(col,vec3(.74,.45,.25),smoothstep(-.12,-.62,c)*.75);
-        bump+=.0011*raised*detail;
+        bump+=.0011*raised*(.45+.9*dice);
         gloss=.13;power=22.;
       }else if(k<2.5){
         float b=abs(c),arch=1.-smoothstep(.66,.76,b);
         col=mix(maroon*.95,brick*.74,.12+.68*broad);
-        col=mix(col,olive*.8,.35*smoothstep(.35,.0,b)*mid);
+        // The back of the tail is nearly brown, no two rings alike.
+        float ring=hash(vec2(floor(cloth.y/.03+.02),3.));
+        col=mix(col,mix(vec3(.15,.05,.032),olive*.62,stain),(.3+.45*ring)*smoothstep(.62,.05,b)*smoothstep(.2,.62,wear+.3*(mid-.5)));
+        col*=.86+.3*ring;
+        col=mix(col,vec3(.47,.25,.16),.4*smoothstep(.62,.8,stain)*arch);
         float cut=smoothstep(.1,.17,b)*(1.-smoothstep(.64,.74,b));
         col=mix(col,maroon*.62,.5*(1.-smoothstep(.0,.16,b))*(1.-smoothstep(.7,.85,f)));
         // A paler, blurred patch sits on each shoulder of the ring.
@@ -383,7 +401,9 @@ const paint = `
         gloss=.24;power=34.;
       }else if(k<3.5){
         // Warm lines run the length of each darker segment.
-        float line=smoothstep(.56,.8,abs(c))*step(0.,c)+.5*smoothstep(.75,.95,-c);
+        float line=smoothstep(.5,.86,c+.35*(mid-.5))+.5*smoothstep(.75,.95,-c);
+        line*=.55+.6*smoothstep(.2,.7,stain);
+        col*=.72+.5*wear;
         col=mix(col*.95,vec3(.77,.36,.115),line*.72);
         // Pale skin shows at the knee and wrist.
         col=mix(col,vec3(.79,.47,.23),.6*((1.-smoothstep(.0,.016,abs(f-.515)))+(1.-smoothstep(.0,.014,abs(f-.655)))+(1.-smoothstep(.0,.013,abs(f-.905)))));
@@ -394,25 +414,35 @@ const paint = `
         col=mix(col,vec3(.17,.05,.03),smoothstep(.8,1.,f)*.7);
         gloss=.2;
       }else if(k<6.5){
-        float ring=fract(cloth.y*260.);
-        col=mix(vec3(.4,.115,.045),vec3(.56,.23,.1),f)*(.8+.35*mid);
-        col*=1.-.38*detail*smoothstep(.55,.95,ring);
-        bump=.0004*detail*ring;
-        gloss=.12;
+        // Hundreds of short rings, each with a fringe of fine bristles, under
+        // slow bands of darker and paler shell.
+        float ring=.5+.5*sin(cloth.y*2700.),band=noise(vec2(cloth.y*46.+20.*step(0.,q.x),1.7));
+        col=mix(vec3(.24,.066,.034),vec3(.45,.165,.07),smoothstep(.25,.75,band)*.8+.2*mid);
+        col=mix(col,vec3(.5,.27,.13),.55*f);
+        col*=1.-.2*detail*ring;
+        col=mix(col,vec3(.52,.3,.17),.32*detail*step(.72,hash(floor(cloth*vec2(2300.,860.))))*smoothstep(.2,.7,ring));
+        bump=.00016*ring+.00008*fine;
+        gloss=.1;power=20.;
       }else if(k<7.5){
         col=mix(vec3(.5,.17,.06),vec3(.76,.42,.18),f)*(.75+.25*step(.4,fract(cloth.y*110.)));
       }else if(k<8.5){
-        float speck=smoothstep(.56,.72,noise(cloth*260.+3.*broad));
-        col=mix(brick*1.12,vec3(.68,.29,.12),.35+.4*broad);
-        col=mix(col,maroon*.9,speck*.62);
-        col=mix(col,vec3(.75,.43,.22),smoothstep(.9,1.,f)*.6);
-        bump+=.0005*speck;
+        // Swollen, thinner shell. Cream marbling lies over warm brick, with
+        // low grains between the thorns and a soft pale joint.
+        float speck=smoothstep(.4,.78,noise(cloth*170.+1.3*broad));
+        col=mix(brick*.82,vec3(.6,.25,.115),smoothstep(.2,.8,.5*broad+.5*wear));
+        col=mix(col,maroon*.95,speck*.5);
+        col=mix(col,vec3(.68,.43,.27),.45*smoothstep(.6,.82,stain));
+        vec2 grain=detail>.02 ? plates(cloth*380.) : vec2(.3,.5);
+        float raised=smoothstep(.1,.5,grain.x)*step(.45,grain.y);
+        col=mix(col,vec3(.7,.38,.19),raised*.35*detail);
+        col=mix(col,vec3(.66,.38,.21),smoothstep(.9,1.,f)*.5);
+        bump+=.00045*raised;
         gloss=.18;power=26.;
       }else if(k<9.5){
-        float soft=smoothstep(.36,.47,f),rib=.5+.5*cos(c*46.);
+        float soft=smoothstep(.36,.47,f),rib=.5+.5*cos(c*34.+1.1*f)*(1.-smoothstep(.02,.07,fwidth(c)));
         col=mix(brick*.9,vec3(.34,.085,.035),broad);
         vec3 web=mix(vec3(.3,.07,.03),vec3(.72,.27,.085),.35+.65*rib);
-        web*=1.-.42*smoothstep(.12,.0,abs(f-.72));
+        web*=(1.-.36*smoothstep(.14,.0,abs(f-.72-.05*broad)))*(.74+.5*wear);
         col=mix(col,web,soft);
         col=mix(col,vec3(.83,.55,.27),smoothstep(.93,.985,f)*.8);
         bump=mix(bump,.0004*rib,soft);

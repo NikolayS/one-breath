@@ -24,6 +24,11 @@ export function rough(x: number, y: number, z: number) {
   return lerp(lerp(row(j, k), row(j+1, k), g), lerp(row(j, k+1), row(j+1, k+1), g), h)*2-1
 }
 
+// Broad patches of growth change over a hand's width, so rock carries them on
+// its vertices: crust in x, and how thickly the cup corals crowd in y.
+export const growth = (p: Pt): [number, number] =>
+  [.5+.5*rough(p[0]*6.3+4, p[1]*6.3, p[2]*6.3), .5+.5*rough(p[0]*9+5, p[1]*9, p[2]*9+8)]
+
 export function sculpt(small: boolean) {
   const lod = (full: number, low: number) => small ? low : full
   // Typed storage that doubles when it runs out, so a ledge of ten thousand
@@ -112,7 +117,7 @@ export function sculpt(small: boolean) {
       const chip = sum**(-1/15)*(1+.085*rough(X*2.6+seed, Y*2.6, Z*2.6)+.036*rough(X*7+seed, Y*7, Z*7))
       p.set(X*r[0]*chip, Y*r[1]*chip, Z*r[2]*chip).applyEuler(turn)
       return [o[0]+p.x, o[1]+p.y, o[2]+p.z]
-    }, () => 0, () => [0, 0, 0, 0])
+    }, () => 0, () => [0, 0, 0, 0], (_f, _c, p) => growth(p))
   }
   // Poles and closed tips leave triangles with two corners in one place.
   // Drop them, then hand over arrays of the exact size with smooth normals.
@@ -162,35 +167,66 @@ vec3 relief(vec3 n,float h){
   float d=dot(dx,r);
   return normalize(abs(d)*n-sign(d)*(dFdx(h)*r+dFdy(h)*u));
 }
-vec3 reefRock(vec3 q,vec3 face,float open,inout vec3 n){
-  vec3 axis=abs(face);
-  vec2 uv=axis.y>.62 ? q.xz : (axis.x>axis.z ? q.zy : q.xy);
-  vec3 stoneColor=stoneAlbedo(q*3.4,face);
-  // Grain and relief fade out before they would shimmer. Skip them there.
-  float close=1.-smoothstep(.0006,.0032,length(fwidth(uv)));
-  float fine=close>.02 ? mix(.5,noise(uv*420.),close) : .5;
-  float mid=noise(uv*96.+3.),broad=noise(uv*17.+.6*mid);
+// Noise through the solid, so a patch wraps an edge without a seam.
+float solid(vec3 p){
+  float k=floor(p.z),f=p.z-k;
+  return mix(noise(p.xy+k*vec2(37.2,17.4)),noise(p.xy+(k+1.)*vec2(37.2,17.4)),f*f*(3.-2.*f));
+}
+// Rounded plates or grains that fill a surface. Returns the height of the
+// one under the pixel, and a number that stays the same all over it.
+vec2 plates(vec2 p){
+  vec2 cell=floor(p),f=p-cell,owner=cell;
+  float first=9.,second=9.;
+  for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){
+    vec2 g=vec2(float(i),float(j)),id=cell+g;
+    vec2 d=g+.14+.72*vec2(hash(id+2.3),hash(id+7.9))-f;
+    float far=dot(d,d);
+    if(far<first){second=first;first=far;owner=id;}
+    else second=min(second,far);
+  }
+  return vec2(sqrt(second)-sqrt(first),hash(owner+4.7));
+}
+vec3 reefRock(vec3 q,vec3 face,vec2 patches,float open,inout vec3 n){
+  vec3 coarse=stoneAlbedo(q*3.4,face),dx=dFdx(q)*4.2,dy=dFdy(q)*4.2;
+  float close=1.-smoothstep(.0006,.0032,length(fwidth(q)));
+  // The photographed stone supplies both grains. It is blended over three
+  // sides and filtered, so steep faces show neither streaks nor a lattice.
+  float grain=clamp(coarse.g*2.1-.12,0.,1.),mid=grain;
+  if(close>.02){
+    vec3 p=q*4.2+.4,side=face*face;
+    side*=side; side/=side.x+side.y+side.z;
+    float fine=side.x*textureGrad(stone,p.zy,dx.zy,dy.zy).g+side.y*textureGrad(stone,p.xz,dx.xz,dy.xz).g+side.z*textureGrad(stone,p.xy,dx.xy,dy.xy).g;
+    mid=mix(grain,clamp(fine*2.5-.12,0.,1.),close);
+  }
+  float broad=solid(q*15.5+.9*grain),wide=patches.x;
   // Turf in the hollows, pink crust on the worn faces, bare stone in
   // the shelter where little light arrives.
-  vec3 turf=mix(vec3(.072,.07,.047),vec3(.212,.19,.118),fine*.6+.4*mid);
-  vec3 crust=mix(vec3(.15,.082,.1),vec3(.325,.2,.218),mid*.55+.35*fine);
-  vec3 bare=mix(vec3(.11,.1,.09),vec3(.29,.265,.225),.5*mid+.5*fine);
-  float worn=smoothstep(.46,.72,broad+.3*(mid-.5)+.16*(fine-.5));
-  vec3 col=mix(turf,crust,worn*.82);
+  vec3 turf=mix(vec3(.06,.063,.041),vec3(.178,.166,.1),mid*.6+.4*grain);
+  vec3 crust=mix(vec3(.135,.076,.082),vec3(.275,.168,.172),mid*.6+.25*wide);
+  vec3 bare=mix(vec3(.1,.092,.08),vec3(.3,.272,.23),mid);
+  float worn=smoothstep(.44,.66,.55*broad+.45*wide+.24*(mid-.5));
+  vec3 col=mix(turf,crust,worn*.8);
   col=mix(bare,col,smoothstep(.18,.62,open)*(.55+.45*smoothstep(-.1,.5,n.y)));
-  col*=.42+1.72*stoneColor.g;
+  col*=.56+1.3*coarse.g;
   // Clumps of small orange cup corals under the overhang.
+  float cup=0.;
   if(open<.8){
-    float clump=smoothstep(.52,.66,noise(uv*9.+5.))*(1.-smoothstep(.35,.8,open));
+    vec3 axis=abs(face);
+    vec2 uv=axis.y>.62 ? q.xz : (axis.x>axis.z ? q.zy : q.xy);
+    float clump=smoothstep(.42,.6,patches.y)*(1.-smoothstep(.35,.8,open))
+      *smoothstep(.0,.07,axis.y>.62 ? axis.y-.62 : min(.62-axis.y,abs(axis.x-axis.z)));
     if(clump>.05){
-      vec2 spot=uv*74.+.4*mid,id=floor(spot);
-      float cup=length(fract(spot)-.5-.4*(vec2(hash(id+21.),hash(id+14.))-.5));
-      float size=.33*step(.62,hash(id+3.))*clump;
-      col=mix(col,vec3(.74,.27,.07)*(.78+.3*smoothstep(0.,.2,cup)),.8*(1.-smoothstep(size*.7,size+.02,cup)));
+      vec2 spot=uv*82.+.5*broad,id=floor(spot),d=fract(spot)-.5-.4*(vec2(hash(id+21.),hash(id+14.))-.5);
+      float size=(.17+.2*hash(id+8.))*step(.55,hash(id+3.))*clump;
+      float r=length(d)*(1.+.09*sin(atan(d.y,d.x)*9.));
+      cup=1.-smoothstep(size*.72,size+.02,r);
+      // A dark mouth, a pale ring of tentacle bases and a deep orange wall.
+      vec3 polyp=mix(vec3(.3,.085,.02),vec3(.72,.27,.075),smoothstep(size*.12,size*.5,r));
+      col=mix(col,polyp*(.72+.4*hash(id+31.)),.86*cup);
     }
   }
   // Derivatives are taken for every pixel, so neighbours always agree.
-  vec3 worked=relief(n,.0017*mid+.0007*fine*close+.0019*stoneColor.g);
+  vec3 worked=relief(n,.0006*mid+.0019*grain+.0003*worn+.0011*cup);
   n=normalize(mix(n,worked,close));
   return col;
 }
