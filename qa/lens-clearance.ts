@@ -79,11 +79,12 @@ for (const [site, target] of [[39, 10], [30, 15], [31, 10], [70, 10], [1, 20], [
     seen.add(node.name)
     // Pose the parts in the animal's own frame.
     node.updateWorldMatrix(true, true)
-    if (node instanceof InstancedMesh) scale.setFromMatrixScale(matrix.fromArray(node.instanceMatrix.array, 0))
-    else scale.copy(node.scale)
     inverse.copy(node.matrixWorld).invert()
     let total = 0, beyond = 0, length = 0
-    node.traverse(part => {
+    // Every member of a school at its own size.
+    for (let k = 0; k < (node instanceof InstancedMesh ? node.instanceMatrix.count : 1); k++) node.traverse(part => {
+      if (node instanceof InstancedMesh) scale.setFromMatrixScale(matrix.fromArray(node.instanceMatrix.array, 16*k))
+      else scale.copy(node.scale)
       if (!(part instanceof Mesh)) return
       const { position } = part.geometry.attributes
       if (part !== node) matrix.multiplyMatrices(inverse, part.matrixWorld)
@@ -103,7 +104,7 @@ for (const [site, target] of [[39, 10], [30, 15], [31, 10], [70, 10], [1, 20], [
   }
 }
 for (const name of ['Giant sea bass', 'California sheephead', 'Garibaldi', 'California sea lion', 'California sea lion bull',
-  'Pacific harbor seal', 'Leopard shark', 'Passing hawksbill', 'Passing eagle ray', 'Passing shark', 'Passing manta'])
+  'Pacific harbor seal', 'Leopard shark', 'Market squid', 'Passing hawksbill', 'Passing eagle ray', 'Passing shark', 'Passing manta'])
   assert(seen.has(name), name + ' is invisible to the camera clearance')
 
 // 2. These framings used to be inside or against an animal. The first two were

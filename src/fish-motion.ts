@@ -2,7 +2,7 @@ import type * as T from 'three'
 import { clamp, smooth } from './engine.ts'
 import { bottom } from './habitat.ts'
 import { V } from './ocean.ts'
-const { atan2, ceil, cos, exp, hypot, max, min, sin, sqrt } = Math
+const { atan2, ceil, cos, exp, floor, hypot, max, min, sin, sqrt } = Math
 
 // The nose points along local -X. Build the frame from the actual direction
 // of travel so that the tail never leads the fish on the way back. Rolling
@@ -26,6 +26,46 @@ export function place(mat: T.Matrix4, p: T.Vector3, v: T.Vector3, bank: number, 
   m[12] = p.x
   m[13] = p.y
   m[14] = p.z
+}
+
+// A closed course through a few marks. The curvature of a uniform cubic
+// B-spline is continuous, so the fish ease into each turn and out again.
+export function course(marks: number[][]) {
+  const n = marks.length, steps = 24*n
+  // Position, heading and the signed curvature on the level, positive to the left.
+  function spline(s: number, p: T.Vector3, v: T.Vector3) {
+    const i = floor(s), f = s - i, g = 1 - f
+    const a = marks[i%n], b = marks[(i + 1)%n], c = marks[(i + 2)%n], d = marks[(i + 3)%n]
+    const mix = (j: number, wa: number, wb: number, wc: number, wd: number) => wa*a[j] + wb*b[j] + wc*c[j] + wd*d[j]
+    const pa = g*g*g/6, pb = 2/3 - f*f*(1 - f/2), pd = f*f*f/6, pc = 1 - pa - pb - pd
+    p.set(mix(0,pa,pb,pc,pd), mix(1,pa,pb,pc,pd), mix(2,pa,pb,pc,pd))
+    const va = -g*g/2, vb = f*(1.5*f - 2), vd = f*f/2, vc = -va - vb - vd
+    v.set(mix(0,va,vb,vc,vd), mix(1,va,vb,vc,vd), mix(2,va,vb,vc,vd))
+    const ax = mix(0, g, 3*f - 2, 1 - 3*f, f), az = mix(2, g, 3*f - 2, 1 - 3*f, f)
+    const curve = (v.z*ax - v.x*az)/hypot(v.x, v.z)**3
+    v.normalize()
+    return curve
+  }
+  // The marks are not evenly spaced. Look the parameter up by distance.
+  const far = new Float64Array(steps + 1), even = new Float64Array(steps + 1), p = V(), q = V(), v = V()
+  spline(0, q, v)
+  for (let i = 1; i <= steps; i++, q.copy(p)) {
+    spline(i*n/steps, p, v)
+    far[i] = far[i - 1] + p.distanceTo(q)
+  }
+  const length = far[steps]
+  for (let i = 1, j = 0; i <= steps; i++) {
+    const s = length*i/steps
+    while (j < steps - 1 && far[j + 1] < s) j++
+    even[i] = (j + (s - far[j])/(far[j + 1] - far[j]))*n/steps
+  }
+  return {
+    length,
+    at(distance: number, p: T.Vector3, v: T.Vector3) {
+      const s = distance/length, f = (s - floor(s))*steps, i = min(steps - 1, floor(f))
+      return spline(even[i] + (f - i)*(even[i + 1] - even[i]), p, v)
+    },
+  }
 }
 
 // Bend a corridor around the swimmer, not around the orbiting camera.

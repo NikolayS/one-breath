@@ -21,6 +21,7 @@ suite([
   'topsmelt',
   'california-benthos',
   'munk-rays',
+  'market-squid',
   'destinations',
   'casino-point',
   'catalina-bed',
