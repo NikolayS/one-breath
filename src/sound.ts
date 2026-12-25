@@ -84,6 +84,10 @@ export const soundChannels = {
   effects: 'Sound effects',
 }
 
+// Replacing a lost output happens inside a tap. Share the recordings between
+// contexts so it doesn't cost a frame. A buffer outlives the context it came from.
+const recordings: { rate?: number, water?: AudioBuffer, fine?: AudioBuffer, voice?: AudioBuffer } = {}
+
 // Local synthesized water, transients, regulator-free underwater ambience.
 export class AudioSea {
   declare c: AudioContext
@@ -102,6 +106,7 @@ export class AudioSea {
   declare fine: AudioBuffer
   declare resync: boolean
   declare active: boolean
+  declare parked: boolean
   declare dive: import('./engine.ts').Dive
   declare lastHeart: number
   declare swept: boolean
@@ -120,7 +125,17 @@ export class AudioSea {
   constructor(mix = {}) {
     const C = AudioSea.contextType
     if (!C) throw new Error('Web Audio unavailable')
-    const c = (this.c = new C())
+    this.c = new C()
+    try {
+      this.connect(mix)
+    } catch (error) {
+      // Browsers limit the number of open contexts. Don't leave one behind.
+      void this.c.close().catch(() => {})
+      throw error
+    }
+  }
+  private connect(mix) {
+    const c = this.c
     const master = (this.master = c.createGain())
     master.gain.value = 0
     master.connect(c.destination)
@@ -132,25 +147,35 @@ export class AudioSea {
       level.connect(master)
       this.channels[name] = level
     }
-    const data = c.createBuffer(1, c.sampleRate * 6, c.sampleRate),
-      samples = data.getChannelData(0)
-    let y = 0
-    for (let i = 0; i < samples.length; i++) {
-      y = 0.982 * y + 0.017 * (Math.random() - 0.5)
-      samples[i] = y
+    if (recordings.rate !== c.sampleRate) {
+      const data = c.createBuffer(1, c.sampleRate * 6, c.sampleRate),
+        samples = data.getChannelData(0)
+      let y = 0
+      for (let i = 0; i < samples.length; i++) {
+        y = 0.982 * y + 0.017 * (Math.random() - 0.5)
+        samples[i] = y
+      }
+      const fine = c.createBuffer(1, c.sampleRate * 1.6, c.sampleRate)
+      const texture = fine.getChannelData(0)
+      for (let i = 0; i < texture.length; i++) texture[i] = Math.random() * 2 - 1
+      Object.assign(recordings, { rate: c.sampleRate, water: data, fine, voice: undefined })
     }
-    this.data = data
+    this.data = recordings.water
+    this.fine = recordings.fine
+    this.voice = recordings.voice
     // Pre-rendered locally so pitch, phrasing and mouth timing are consistent
     // on phones, without requesting a microphone or an online voice.
-    fetch(asset('assets/okay.wav'))
-      .then((response) => response.arrayBuffer())
-      .then((bytes) => c.decodeAudioData(bytes))
-      .then((buffer) => {
-        this.voice = buffer
-      })
-      .catch(() => {}) // the caption and gesture still play with audio disabled
+    if (!this.voice)
+      fetch(asset('assets/okay.wav'))
+        .then((response) => response.arrayBuffer())
+        .then((bytes) => c.decodeAudioData(bytes))
+        .then((buffer) => {
+          this.voice = buffer
+          if (recordings.rate === c.sampleRate) recordings.voice = buffer
+        })
+        .catch(() => {}) // the caption and gesture still play with audio disabled
     const water = c.createBufferSource()
-    water.buffer = data
+    water.buffer = this.data
     water.loop = true
     const filter = (this.filter = c.createBiquadFilter())
     filter.type = 'lowpass'
@@ -168,22 +193,28 @@ export class AudioSea {
     this.pulse = 0
     this.beat = -1
     this.zone = -1
-    const fine = (this.fine = c.createBuffer(1, c.sampleRate * 1.6, c.sampleRate))
-    const texture = fine.getChannelData(0)
-    for (let i = 0; i < texture.length; i++) texture[i] = Math.random() * 2 - 1
   }
   setChannel(name, enabled) {
     // Adjust the whole channel, including tails queued before pausing.
     this.channels[name].gain.setTargetAtTime(enabled ? 1 : 0, this.c.currentTime, 0.008)
   }
-  wake() {
+  // Restart an output that may have stopped while it still says "running".
+  wake(restart = false) {
     const c = this.c
-    if (this.active && c.state === 'running') return
+    if (this.active && c.state === 'running' && !this.parked && !restart) return
     this.resync = true
     this.active = true
-    if (c.state !== 'running') c.resume().catch(() => {})
+    if (restart && c.state === 'running' && !this.parked) this.park().catch(() => {})
+    // The state can still say "running" just after suspend(). Resume anyway.
+    if (this.parked || c.state !== 'running') c.resume().catch(() => {})
+    this.parked = false
     this.master.gain.cancelScheduledValues(c.currentTime)
     this.master.gain.setTargetAtTime(0.49, c.currentTime, 0.12)
+  }
+  // Stop the device. Its clock and everything queued on it wait for wake().
+  park() {
+    this.parked = true
+    return this.c.suspend()
   }
   mute(after = 0) {
     const t = this.c.currentTime

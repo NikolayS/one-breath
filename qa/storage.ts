@@ -71,6 +71,11 @@ assert.equal(restoreProfile(fresh(), { ...stored, sound: true }).sound, true)
 assert.deepEqual(restoreProfile(fresh(), { ...stored, sound: true }).audioMix,
   { heartbeat: false, voice: true })
 assert.deepEqual(fresh().audioMix, {})
+// A damaged mix must not break Settings or stop the mixer from opening.
+for (const audioMix of [null, 'off', 7, [], { heartbeat: null, voice: 0 }])
+  assert.deepEqual(restoreProfile(fresh(), { sound: true, audioMix }).audioMix, {})
+assert.deepEqual(restoreProfile(fresh(), { audioMix: { heartbeat: true, music: false, voice: 'no' } }).audioMix,
+  { heartbeat: true, music: false })
 console.log('PASS · Sound and real-time defaults, legacy saves, explicit mute and speed preferences')
 assert.equal(
   saveProfile(session, () => {

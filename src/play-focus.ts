@@ -29,5 +29,7 @@ export function watchPlay({ signal, active, pause, releaseKeys, timed = () => fa
   // the only later event, recover the auto-paused scene and its mixer.
   // show() ignores early focus, manual pauses and timed dives.
   win.addEventListener('focus', show, { signal })
+  // If none of them arrive, the first touch brings the swim back.
+  win.addEventListener('pointerdown', show, { signal, capture: true, passive: true })
   if (doc.hidden) hide()
 }

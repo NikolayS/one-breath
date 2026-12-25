@@ -848,13 +848,13 @@ function audioSwitch() {
   if (!state.sound) playback.mute()
   else {
     playback.resetOutput()
-    if (inplay && !paused && !dive.finished) activateAudio()
+    if (inplay && !paused && !dive.finished) activateAudio(true)
   }
   soundUI()
   save()
 }
 function speakerTap() {
-  if (state.sound && playback.waiting) playback.retry(true)
+  if (state.sound && (playback.waiting || playback.justBack)) playback.retry(true)
   else audioSwitch()
 }
 function soundUI() {
@@ -877,14 +877,14 @@ function bindSound(playing) {
   const output = {
     get mixer() { return playback.mixer },
     get waiting() { return playback.waiting },
-    sync() {
-      if (playing() && state.sound && !document.hidden) activateAudio()
+    sync(tap = false) {
+      if (playing() && state.sound && !document.hidden) activateAudio(tap)
       else playback.mute()
     },
   }
   button.onclick = () => {
     speakerTap()
-    if (!playback.waiting) output.sync()
+    if (!playback.waiting) output.sync(true)
   }
   soundUI()
   output.sync()
@@ -896,10 +896,10 @@ function bindSound(playing) {
 const silentPreview = (location.protocol === 'file:' || ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) &&
   new URLSearchParams(location.search).get('silent') === '1'
 const playback = new AudioPlayback(() => new AudioSea(state.audioMix), soundUI)
-function activateAudio() {
+function activateAudio(tap = false) {
   if (silentPreview || !state.sound || document.hidden) return
   if (!AudioSea.contextType) return notify('Audio unavailable in this browser.')
-  playback.wake()
+  playback.wake(tap)
 }
 let exitWeather
 function conditions(id) {
@@ -2337,7 +2337,7 @@ function pause(value = true, background = false) {
     bindAudioControls()
   } else {
     if (!background) close()
-    activateAudio()
+    activateAudio(!background)
     lastFrame = performance.now()
     frame = requestAnimationFrame(loop)
   }
@@ -2431,7 +2431,7 @@ document.addEventListener('keydown', (e) => {
   const k = e.code
   if (reviewing) {
     if (k === 'KeyM' && !e.repeat && !document.querySelector('dialog[open]')) {
-      if (playback.waiting) audioSwitch()
+      if (state.sound) audioSwitch()
       else $('#playSound')?.click()
     }
     return

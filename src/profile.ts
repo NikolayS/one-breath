@@ -31,6 +31,8 @@ export function restoreProfile(state, saved) {
   // The old default wrote false even when the speaker was never touched.
   // Only an explicit mute in the new controls should persist.
   state.sound = !(state.soundChosen && state.sound === false)
+  // Every channel, including the heartbeat, is on unless it was switched off.
+  state.audioMix = Object.fromEntries(Object.entries(state.audioMix ?? {}).filter(([, on]) => typeof on === 'boolean'))
   return state
 }
 
