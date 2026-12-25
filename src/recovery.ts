@@ -58,6 +58,18 @@ export function moreTired(a, b, now = Date.now()) {
   return y.energy < x.energy || (y.energy === x.energy && y.remaining > x.remaining) ? b : a
 }
 
+// Put the fatigue into the stored save and leave the rest of it alone. False
+// means that there is no save to put it in.
+export function keepRecovery(store: Pick<Storage, 'getItem' | 'setItem'>, key: string, recovery) {
+  try {
+    const saved = JSON.parse(store.getItem(key) || 'null')
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return false
+    saved.recovery = moreTired(recovery, saved.recovery)
+    store.setItem(key, JSON.stringify(saved))
+    return true
+  } catch { return false }
+}
+
 // Reserve to wait for before a repeat. The last white card at this target
 // shows what it costs the player. Without one, ask for a nearly full gauge.
 export function reserveNeeded(logs, code: string, target: number) {

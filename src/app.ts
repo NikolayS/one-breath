@@ -1,7 +1,7 @@
 import { lungSize, litres, urgeLabel } from './breath.ts'
 import { settleTraining } from './training.ts'
 import { bindProfile, profileChart, reserveBreakdown } from './dive-profile.ts'
-import { afterDive, moreTired, recoveryAt, reserveNeeded, restUntil } from './recovery.ts'
+import { afterDive, keepRecovery, moreTired, recoveryAt, reserveNeeded, restUntil } from './recovery.ts'
 import { trainingLink, targetNote, trainingGoal, trainingBoard, trainingResult } from './training-view.ts'
 import { stock, tuning, fitKeys, kitLabel, pitchLabel } from './balance.ts'
 import { fitFields, forceLabel, balanceReport } from './balance-panel.ts'
@@ -1528,8 +1528,11 @@ function bindDiveView() {
 function saveRecovery(leavingPage = false) {
   if (!inplay || !dive || dive.intervalSaved || !(dive.t > 0)) return
   state.recovery = moreTired(state.recovery, afterDive(dive))
-  // A page restored from browser history may resume its paused dive.
-  if (!leavingPage) dive.intervalSaved = true
+  // A page restored from browser history may resume its paused dive, and
+  // another tab may have saved one of its own since this page last wrote.
+  if (leavingPage) {
+    try { if (keepRecovery(localStorage, key, state.recovery)) return } catch {}
+  } else dive.intervalSaved = true
   save()
 }
 watchRest({

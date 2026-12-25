@@ -208,4 +208,25 @@ console.log('PASS · Recovery at 60–130 m', waits.join(' / '), 's, blackout', 
   assert.equal(repeatNote(card(clean[0]), 60), '')
   assert.match(repeatNote(card(novice, { code: '8×50', target: 400 }), 400), /Recover longer at the walls/)
 }
+// Leaving a page in mid-dive keeps its fatigue. Another tab may have saved a
+// dive since, so nothing else in the stored save may change.
+{
+  const { keepRecovery } = recovery as any
+  assert(keepRecovery, 'A page that is left in mid-dive writes its old profile over the other tab')
+  const tired = afterDive(clean[0], now), theirs = { logs: [{ code: 'CWTB', card: 'white' }], credits: 1171, training: { xp: 50 } }
+  const kept: Record<string, string> = { save: JSON.stringify(theirs) }
+  const store = { getItem: k => kept[k] ?? null, setItem: (k, text) => { kept[k] = text } }
+  assert.equal(keepRecovery(store, 'save', tired), true)
+  assert.deepEqual(JSON.parse(kept.save), { ...theirs, recovery: JSON.parse(JSON.stringify(tired)) })
+  // The more tired of both stays, whichever page is left last.
+  assert.equal(keepRecovery(store, 'save', undefined), true)
+  assert.deepEqual(JSON.parse(kept.save).recovery, JSON.parse(JSON.stringify(tired)))
+  // Nothing readable is stored: the caller has to write a whole save.
+  for (const text of [undefined, 'null', '7', '[]', '{"logs":']) {
+    if (text == null) delete kept.save
+    else kept.save = text
+    assert.equal(keepRecovery(store, 'save', tired), false, String(text))
+    assert.equal(kept.save, text)
+  }
+}
 console.log('PASS · Two tabs share one recovery, and a blackout names its cause')
