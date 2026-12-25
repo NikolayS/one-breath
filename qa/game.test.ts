@@ -20,6 +20,7 @@ suite([
   'garibaldi',
   'topsmelt',
   'california-benthos',
+  'california-light',
   'munk-rays',
   'red-sea',
   'market-squid',

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mesh, common, reefCover, vertex, randGen } from './ocean.ts'
+import { mesh, common, vertex, randGen } from './ocean.ts'
 import { smooth } from './engine.ts'
 import { canopyShade } from './forest-light.ts'
 import { coverMap, tissueMap, tissueSlope, tissueSpan } from './kelp-detail.ts'
@@ -434,25 +434,11 @@ const V3 = (from: T.BufferAttribute | T.InterleavedBufferAttribute, i: number) =
 // The lobster den and the tide pool stand on small stones of their own. Let
 // the cover of the reef around them grow on across those, under the animals
 // and their shadows.
-const strays = [
-  ['California spiny lobster', 'rock', 'c*=.39+.61*smoothstep(.085,.17'],
-  ['California rockpool', 'stoneColor', 'c*=.78+.22*smoothstep(.128,.191'],
-]
 function overgrow(scene: T.Scene, cover: T.IUniform) {
-  for (const [name, stone, details] of strays) {
-    const material = (scene.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>)?.material
-    // Without its place in the shader the stone keeps a colour of its own.
-    if (!material?.fragmentShader.includes(details)) continue
+  for (const name of ['California spiny lobster', 'California rockpool']) {
+    const { material } = scene.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>
     material.uniforms.cover = cover
-    material.fragmentShader = material.fragmentShader
-      .replace('void main(){', `${reefCover}\nvoid main(){`)
-      // These stones are lit for a lens beside the animals. From further
-      // away they need the brighter daylight of the reef around them.
-      .replace(details, `float growth, range=length(cameraPosition-P), apart=smoothstep(.9,3.,range);
-        c=mix(c,reefCover(${stone},P,n,range,growth)*mix(vec3(.62,.76,.61),vec3(1.5,1.32,1.06),apart),.74+.2*apart);
-        ${details}`)
-      // The buried edge of the slab is a side of the reef, not a hole in it.
-      .replace('1.-.84*smoothstep(.68,.84,f)', '1.-.45*smoothstep(.78,.97,f)')
+    material.defines.REEF_COVER = 1
   }
 }
 

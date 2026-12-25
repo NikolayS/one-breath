@@ -1,7 +1,7 @@
 // Small procedural sculpting kit for the animals of the rocky reef. Everything
 // on one ledge goes into a single indexed mesh with a tag per material.
 import * as T from 'three'
-import { V, randGen } from './ocean.ts'
+import { V, randGen, reefCover } from './ocean.ts'
 
 const { sin, cos, PI, max, min, sqrt } = Math
 export type Pt = [number, number, number]
@@ -157,10 +157,14 @@ export function sculpt(small: boolean) {
 }
 
 // Expects the shared water and limestone chunks. Projections follow the face
-// in the frame of the model, so a rotated ledge is never streaked.
+// in the frame of the model, so a rotated ledge is never streaked. A ledge
+// that stands in a kelp reef defines REEF_COVER and shares its cover map.
 export const reefRock = `
 uniform vec3 sunward;
 varying vec3 P;
+#ifdef REEF_COVER
+${reefCover}
+#endif
 // Bend the normal by a height in metres without storing tangents.
 vec3 relief(vec3 n,float h){
   vec3 dx=dFdx(P),dy=dFdy(P),r=cross(dy,n),u=cross(n,dx);
@@ -206,8 +210,17 @@ vec3 reefRock(vec3 q,vec3 face,vec2 patches,float open,inout vec3 n){
   vec3 bare=mix(vec3(.1,.092,.08),vec3(.3,.272,.23),mid);
   float worn=smoothstep(.44,.66,.55*broad+.45*wide+.24*(mid-.5));
   vec3 col=mix(turf,crust,worn*.8);
-  col=mix(bare,col,smoothstep(.18,.62,open)*(.55+.45*smoothstep(-.1,.5,n.y)));
+  float settled=smoothstep(.18,.62,open);
+  col=mix(bare,col,settled*(.55+.45*smoothstep(-.1,.5,n.y)));
   col*=.56+1.3*coarse.g;
+  #ifdef REEF_COVER
+  // What covers the reef grows on across the ledge, but not into its shelter.
+  // The factors make up for the difference between the light in here and the
+  // light on the reef, close to the lens and further away.
+  float range=length(cameraPosition-P),apart=smoothstep(.9,3.,range),growth;
+  vec3 grown=reefCover(coarse,P,n,range,growth)*mix(vec3(.80,.71,.62),vec3(1.12,.93,.86),apart);
+  col=mix(col,grown,mix(.55,.95,apart)*(.25+.75*settled));
+  #endif
   // Clumps of small orange cup corals under the overhang.
   float cup=0.;
   if(open<.8){
@@ -231,12 +244,16 @@ vec3 reefRock(vec3 q,vec3 face,vec2 patches,float open,inout vec3 n){
   return col;
 }
 // Blue light from above, a green return from the reef, the moving sun where
-// the overhang lets it in, and a weak light from the diver up close.
+// the overhang and the kelp let it in, and a weak light from the diver up close.
 vec3 reefLight(vec3 col,vec3 n,vec3 eye,float range,vec2 seen,float gloss,float power,float through){
+  float near=1.-smoothstep(.5,2.6,range);
+  #ifdef FOREST_LIGHT
+  // Seen from the line the ledge lies in the same shade as its surroundings.
+  seen.y*=mix(sunPatch(P),1.,.35+.65*near);
+  #endif
   float facing=dot(n,sunward);
   float direct=max(0.,facing)+through*max(0.,-facing);
   float ripple=seen.y>.01 ? caustic(P) : 0.;
-  float near=1.-smoothstep(.5,2.6,range);
   vec3 sky=mix(vec3(.2,.27,.23),vec3(.62,.86,.92),.5+.5*n.y)*(.1+.9*seen.x);
   vec3 beamed=vec3(.97,1.,.89)*seen.y*(direct*(.66+.78*ripple)+.1*ripple);
   vec3 light=sky*.92+beamed;

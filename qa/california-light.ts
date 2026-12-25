@@ -216,14 +216,20 @@ function checkMask(plants: T.Mesh) {
   assert.deepEqual(calls, [[true, true, true, false], [true, true, true, true]])
 }
 
-// The den and the pool stand on stones of their own. A renamed mesh or an
-// edited line in their shaders would quietly leave those bare.
+// The den and the pool stand on stones of their own. A renamed mesh or a lost
+// switch would quietly leave those bare in the middle of a green reef.
 function checkStones(world: World) {
+  let reef: T.ShaderMaterial | undefined
+  world.scene.traverse(o => { if (o instanceof T.Mesh && o.material.defines?.COVE_FLOOR) reef = o.material })
   for (const name of ['California spiny lobster', 'California rockpool']) {
     const { material } = world.scene.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>
-    assert.equal(material.fragmentShader.split('vec3 reefCover(').length, 2, name + ' lost the cover of the reef')
-    assert.equal(material.fragmentShader.split('c=mix(c,reefCover(').length, 2, name)
+    assert.equal(material.defines.REEF_COVER, 1, name + ' lost the cover of the reef')
+    // Declared once and laid on once, where the stone gets its colour.
+    assert.equal(material.fragmentShader.split('vec3 reefCover(').length, 2, name)
+    assert.equal(material.fragmentShader.split('=reefCover(').length, 2, name)
+    assert.equal(material.fragmentShader.split('col=reefRock(').length, 2, name)
     assert(material.uniforms.cover.value instanceof T.DataTexture, name)
+    assert.equal(material.uniforms.cover, reef.uniforms.cover, name + ' wears the cover of another reef')
     assert(!material.fragmentShader.includes('.84*smoothstep(.68,.84,f)'), name + ' has a black skirt')
   }
 }
