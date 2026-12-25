@@ -141,6 +141,31 @@ for (const low of [true, false]) {
   const chord=pick((x,_y,z,_l,kind)=>kind===2 && x>-.1 && z>.26 && z<.34)
   const spread=Math.max(...chord.map(p=>p.x))-Math.min(...chord.map(p=>p.x))
   assert(spread>.15 && spread<.27, 'pectoral chord '+spread)
+  // Its outline, seen through the camera fitted to the landmarks of the
+  // profile photograph, against the points traced there. In photo pixels.
+  const lens=new T.Vector3(0.2411,0.0304,0.7242), aim=new T.Vector3(-0.1366,-0.1584,0.0054), focal=371.2
+  const facing=new T.Quaternion().setFromAxisAngle(aim.clone().normalize(),aim.length())
+  const edge=(c: number) => {
+    const line: {level: number, at: T.Vector2}[]=[]
+    for (let i=0;i<position.count;i++) {
+      if (part.getX(i)!==2 || position.getX(i)<-.1 || position.getZ(i)<0 || Math.abs(g.attributes.girth.getX(i)-c)>1e-5) continue
+      const p=new T.Vector3().fromBufferAttribute(position,i).multiply(new T.Vector3(.64,.471,.535)).sub(lens).applyQuaternion(facing)
+      line.push({level:section.getX(i),at:new T.Vector2(412.5-focal*p.x/p.z,275+focal*p.y/p.z)})
+    }
+    return line.sort((p,q)=>p.level-q.level).map(p=>p.at)
+  }
+  const off=(line: T.Vector2[],traced: number[][]) => traced.map(([x,y]) => {
+    let best=1e9
+    for (let i=1;i<line.length;i++) {
+      const p=new T.Vector2(x,y).sub(line[i-1]), d=line[i].clone().sub(line[i-1])
+      best=Math.min(best,p.distanceTo(d.multiplyScalar(Math.max(0,Math.min(1,p.dot(d)/Math.max(1e-9,d.lengthSq()))))))
+    }
+    return best
+  })
+  const errors=[...off(edge(1),[[480,394],[460,406],[440,422],[420,437],[400,449],[380,457]]),
+    ...off(edge(-1),[[388,378],[386,398],[380,420],[366,444],[355,460]])]
+  const mean=errors.reduce((sum,e)=>sum+e,0)/errors.length
+  assert(mean<4, `pectoral outline ${mean.toFixed(1)} px from the photograph`)
   // The web narrows to a notch ahead of a deeper terminal lobe.
   const web=(from: number,to: number) => {
     const strip=pick((x,_y,_z,level,kind)=>kind===1 && level< -3 && x<from && x>to)

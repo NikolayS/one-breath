@@ -144,17 +144,17 @@ function geometry(low: boolean) {
 
   const lids: { from: number; count: number; normals: number[] }[] = []
   for(const side of [-1,1]){
-    // Broad, triangular pectorals. The swept leading edge is convex, and
-    // the rear edge runs almost square to the trunk.
+    // Broad pectorals with a blunt tip, their outline fitted to the profile
+    // photograph through its own wide lens. The base climbs from the belly
+    // line at the front to a square inner corner at the rear.
     rings(2,low?11:18,low?8:12,(v,a)=>{
-      const u=1-(1-v)**1.3, c=cos(a)
-      const front=.415-.292*u**1.15+.047*sin(PI*u)-.034*u**4
-      const rear=.080-.040*u+.034*sin(PI*u)+.17*max(0,1-u/.2)**2
-      const half=.5*(front-rear)*sqrt(1-u**7)
+      const u=1-(1-v)**1.6, c=cos(a)
+      const front=.460-.270*u**.9+.006*sin(PI*u)
+      const rear=.105+.014*u+.048*sin(PI*u)+.12*max(0,1-u/.22)**2
+      const half=.5*(front-rear)*sqrt(1-u**9)
       const thick=(.010+.036*(1-u)**2.2)*sqrt(1-u**6)*(.6+.4*c)*sin(a)
-      // Cambered blade, drooping further towards the tip.
-      return [.5*(front+rear)+half*c, -.072-.185*u-.050*u*u+thick+.014*c*(1-u),
-        side*(.098+.365*u), u, c]
+      return [.5*(front+rear)+half*c, -.113-.205*u+.020*u*u+thick-.017*c*(1-u),
+        side*(.075+.388*u), u, c]
     })
     rings(2,low?7:11,low?6:8,(v,a)=>{
       const u=1-(1-v)**1.3, c=cos(a)
@@ -313,15 +313,15 @@ void main(){
   // Strong marks are crisp. Faint ones melt into the skin around them.
   float faint=trunk?1.-skin.b:0.;
   float saddle=anal?0.:smoothstep(-soft-.004*faint,soft+.042*faint,inside+.010*faint*(cloud-.5))*skin.b;
-  // The smudge over the gills is what is left of a saddle, worn through.
-  if(faint>.25&&saddle>0.)saddle*=1.-1.05*smoothstep(.34,.72,noise(q*62.+1.7)*.7+.3*cloud);
+  // The bar over the gills wears through on its way down to the slits.
+  if(faint>.12&&saddle>0.)saddle*=1.-.62*smoothstep(.12,.46,faint)*smoothstep(.34,.76,noise(q*62.+1.7)*.7+.3*cloud);
   float spot=anal?0.:smoothstep(-soft,soft,(skin.g-.5)*.016+.0011*(grain-.5))*skin.b;
   float patchy=cloud-.5;
   vec3 ink=vec3(.182,.162,.116)*(1.+.50*patchy)+.055*grain;
   // Dark outline, warmer and paler towards the middle of each saddle.
   float heart=smoothstep(-.0015,.0110-.0030*step(down,.05),inside+.008*patchy);
-  vec3 fill=mix(vec3(.180,.160,.114),vec3(.425,.384,.284)*(1.+.42*patchy),heart*(1.-.22*smoothstep(.02,.11,down)*(1.-smoothstep(.12,.135,down))))+.10*(grain-.5)*(.4+.6*heart);
-  fill=mix(fill,vec3(.385,.305,.185)*(1.+.9*patchy),smoothstep(.30,.55,faint));
+  vec3 fill=mix(vec3(.180,.160,.114),vec3(.528,.488,.386)*(1.+.42*patchy),heart*(1.-.22*smoothstep(.02,.11,down)*(1.-smoothstep(.12,.135,down))))+.10*(grain-.5)*(.4+.6*heart);
+  fill=mix(fill,vec3(.372,.292,.176)*(1.+.9*patchy),smoothstep(.10,.46,faint));
 
   vec3 base;
   float belly=1., gloss=1., cavity=1., web=0.;
@@ -329,9 +329,9 @@ void main(){
     float fore=smoothstep(.48,.62,L.x);
     float girthward=level+.30*patchy;
     // Grey-fawn flanks, a dusky ridge and a white belly.
-    vec3 ground=mix(vec3(.700,.678,.578),vec3(.560,.520,.412),smoothstep(-.05,.95,girthward));
+    vec3 ground=mix(vec3(.822,.812,.755),vec3(.648,.612,.516),smoothstep(-.05,.95,girthward));
     ground*=1.+.22*patchy+.20*(grain-.5);
-    vec3 pale=vec3(.930,.925,.865)*(1.+.05*(grain-.5)+.05*patchy);
+    vec3 pale=vec3(1.05,1.05,.985)*(1.+.05*(grain-.5)+.05*patchy);
     // The white comes up to a crisp line along the jaw that climbs to the
     // tip of the snout, as traced from the profile photograph.
     float over=L.y+.116-.118*pow(clamp((L.x-.56)*2.9,0.,1.),1.9);
@@ -357,7 +357,7 @@ void main(){
       // Gold cheek between the streak and the jaw, and a pale comma of skin
       // behind the eye.
       float cheek=smoothstep(.530,.630,L.x)*(1.-smoothstep(.735,.815,L.x))*(1.-smoothstep(-.034,-.008,L.y+.03*patchy));
-      base=mix(base,vec3(.850,.755,.565)*(1.+.34*patchy+.22*(dapple-.5)+.16*(grain-.5)),.66*cheek);
+      base=mix(base,vec3(1.15,1.08,.890)*(1.+.34*patchy+.30*(dapple-.5)+.16*(grain-.5)),.88*cheek);
       base=mix(base,vec3(.620,.580,.470),.42*exp(-pow((L.x-.733)/.016,2.)-pow((L.y-.037)/.0065,2.)));
       // A few dark specks of different sizes drift across the cheek.
       if(px<.0018){
@@ -378,16 +378,16 @@ void main(){
     // dark along the front. Behind it the next arch shows a thin cream rim
     // that hooks back at the foot.
     float back=.520-L.x;
-    if(back>-.022&&back<.158&&abs(L.y+.070)<.062){
+    if(back>-.022&&back<.158&&abs(L.y+.068)<.062){
       float slot=clamp(floor((.0405-sqrt(max(0.,.00164-.0072*back)))/.0036+.5),0.,4.);
-      float t=(L.y+.077-.0060*slot)/(.041-.0046*(slot-1.6)*(slot-1.6));
+      float t=(L.y+.073-.0035*slot)/(.048-.0030*(slot-1.2)*(slot-1.2));
       float taper=1.-smoothstep(.60,1.,abs(t)),foot=max(0.,-t);
       float along=.64*(.0405*slot-.0018*slot*slot-back-.0020*t*t-.0050*foot*foot*foot+.0010*patchy);
       float w=(.0008+.0008*breath)*taper, wide=w+.5*px+.0001;
       float slit=(1.-smoothstep(wide*.5,wide+.0005,abs(along)))*min(1.,1.2*w/wide)*smoothstep(0.,.25,taper);
-      float lip=.0012+.0008*smoothstep(.3,-.9,t);
+      float lip=.0012+.0008*(1.-smoothstep(-.9,.3,t));
       float rim=exp(-pow((along+w+lip)/(lip+.4*px),2.))*lip/(lip+.4*px)*(1.-smoothstep(.82,1.05,abs(t)));
-      float roll=taper*smoothstep(.0090,.0,along)*step(0.,along);
+      float roll=taper*(1.-smoothstep(.0,.0090,along))*step(0.,along);
       base=mix(base,vec3(1.,.945,.790),.90*rim);
       cavity*=(1.-.78*slit)*(1.-.20*roll*roll)*(1.-.18*taper*exp(-pow((along+w+.0055)/.0026,2.)));
       n=normalize(n+normalize(F)*(.50*rim-.55*roll*roll+.20*taper*exp(-pow((along-.0085)/.0040,2.))));
@@ -413,7 +413,7 @@ void main(){
     float orbit=length(e);
     if(orbit<3.){
       cavity*=1.-.66*(1.-smoothstep(.92,1.10,orbit));
-      base=mix(base,vec3(.76,.70,.53),.66*exp(-pow((orbit-1.28)/.17,2.))*smoothstep(.05,-.5,e.y));
+      base=mix(base,vec3(.76,.70,.53),.66*exp(-pow((orbit-1.28)/.17,2.))*(1.-smoothstep(-.5,.05,e.y)));
       base*=1.-.38*exp(-pow((orbit-1.5)/.38,2.))*smoothstep(.0,.8,e.y);
     }
     float spiracle=length(vec2(L.x-.713,L.y-.020)*vec2(.72,1.));
@@ -425,23 +425,23 @@ void main(){
   }else if(upright){
     float free=tailfin?-level-4.:0.;
     // The dorsals begin in the colour of the back, so the root disappears.
-    vec3 ground=dorsal?mix(vec3(.560,.520,.412),vec3(.525,.496,.408),smoothstep(.0,.20,level)):mix(vec3(.640,.615,.515),vec3(.500,.468,.380),smoothstep(-1.15,-1.55,L.x));
+    vec3 ground=dorsal?mix(vec3(.648,.612,.516),vec3(.592,.570,.496),smoothstep(.0,.20,level)):mix(vec3(.734,.718,.650),vec3(.562,.536,.458),1.-smoothstep(-1.55,-1.15,L.x));
     ground*=1.+.22*patchy+.20*(grain-.5);
-    if(anal)ground=vec3(.735,.720,.640)*(1.+.16*patchy);
+    if(anal)ground=vec3(.850,.835,.750)*(1.+.16*patchy);
     base=mix(ground,fill,saddle);
     base=mix(base,ink*1.25,spot*(1.-saddle)*(tailfin?.74:.92));
     if(tailfin){
       // Pale web below the spine, dusky at its margin and at the tip.
       float pale=smoothstep(.34,.66,free)*smoothstep(-1.42,-1.14,L.x);
-      base=mix(base,vec3(.700,.680,.590)*(1.+.24*patchy),pale*(.85-.35*spot));
-      base=mix(base,vec3(.285,.256,.194),(.60*smoothstep(-1.44,-1.56,L.x)+.46*smoothstep(.72,1.,free))*(.75+.5*cloud));
+      base=mix(base,vec3(.815,.795,.695)*(1.+.24*patchy),pale*(.85-.35*spot));
+      base=mix(base,vec3(.285,.256,.194),(.60*(1.-smoothstep(-1.56,-1.44,L.x))+.46*smoothstep(.72,1.,free))*(.75+.5*cloud));
       belly=1.-.55*pale;
       web=smoothstep(.15,.6,free);
     }else if(dorsal){
       // Soft dusky tip, rear margin and free corner, and a fine dark line
       // along the leading edge.
       base=mix(base,vec3(.330,.302,.236),.52*smoothstep(.14,.31,level));
-      float corner=L.x>-.4?smoothstep(-.165,-.205,L.x):smoothstep(-.885,-.925,L.x);
+      float corner=L.x>-.4?1.-smoothstep(-.205,-.165,L.x):1.-smoothstep(-.925,-.885,L.x);
       base=mix(base,vec3(.330,.302,.236),.60*corner);
       base*=1.-.42*smoothstep(.35,.85,dot(n,normalize(F)))*smoothstep(.01,.05,level);
       web=smoothstep(.05,.26,level);
@@ -451,19 +451,21 @@ void main(){
       web=.8;
     }
   }else if(paired){
-    // Clouded brown above with a dark, thick leading edge. The inner rear
-    // corner is paler, where the blade thins to a soft web.
-    float reach=smoothstep(.0,.9,level), aft=smoothstep(.45,-.8,down);
+    // Dark along the thick leading edge, tan across the middle, and as pale
+    // as the flank at the inner corner, where the blade is a soft web.
+    float reach=smoothstep(.0,.9,level), aft=1.-smoothstep(-.70,.70,down);
     vec2 blade=L.xz*vec2(.64,.535);
     float blotch=texture2D(coat,blade*vec2(1.5,3.8)+.31).a-.5;
     float mottle=texture2D(coat,blade.yx*vec2(3.6,9.)+.17).a-.5;
-    base=mix(vec3(.330,.296,.224),vec3(.480,.442,.348),aft*(1.-.40*reach));
-    base*=1.+.52*blotch+.40*mottle+.30*(grain-.5);
-    base=mix(base,vec3(.190,.166,.120),.58*smoothstep(.55,1.,down)*(.9-.2*reach));
-    base=mix(base,vec3(.650,.612,.500),.46*smoothstep(-.60,-1.,down)*(1.-.5*reach));
-    base=mix(base,vec3(.300,.272,.210),.40*smoothstep(.70,1.,level));
+    // Fine rays fan out from the base and close up towards the tip.
+    float ray=px<.0030?(noise(vec2(down*19.+2.*level,level*3.7+5.))-.5)*(1.-smoothstep(.0012,.0030,px)):0.;
+    base=mix(vec3(.318,.284,.220),vec3(.580,.540,.452),aft*(1.-.22*reach));
+    base*=1.+.46*blotch+.30*mottle+.20*(grain-.5)+.26*ray*smoothstep(.12,.45,level);
+    base=mix(base,vec3(.180,.156,.112),.70*smoothstep(.22,1.,down)*(.95-.2*reach));
+    base=mix(base,vec3(.840,.812,.725),.34*(1.-smoothstep(-1.,-.55,down))*(1.-.6*reach));
+    base=mix(base,vec3(.380,.345,.268),.26*smoothstep(.72,1.,level));
     vec3 under=vec3(.850,.840,.770)*(1.+.14*blotch);
-    under=mix(under,vec3(.44,.41,.33),.55*smoothstep(.72,1.,level)+.30*smoothstep(-.75,-1.,down));
+    under=mix(under,vec3(.44,.41,.33),.55*smoothstep(.72,1.,level)+.30*(1.-smoothstep(-1.,-.75,down)));
     base=mix(under,base,smoothstep(-.30,.12,n.y));
     cavity*=1.-.22*(1.-smoothstep(.0,.16,level));
     web=smoothstep(.2,.8,level)*aft;
@@ -476,8 +478,8 @@ void main(){
     float r=length(e),spoke=atan(e.y,e.x);
     float pupil=length(e*vec2(1.55,2.00));
     float fibre=noise(vec2(spoke*9.,r*2.6+3.))*.6+noise(vec2(spoke*23.,r*4.))*.4;
-    vec3 iris=mix(vec3(.215,.172,.090),vec3(.600,.500,.290),fibre*.75+.30*smoothstep(.95,.62,r));
-    iris=mix(iris,vec3(.74,.67,.46),.50*exp(-pow((pupil-1.12)/.10,2.))*smoothstep(.5,-.5,e.y));
+    vec3 iris=mix(vec3(.215,.172,.090),vec3(.600,.500,.290),fibre*.75+.30*(1.-smoothstep(.62,.95,r)));
+    iris=mix(iris,vec3(.74,.67,.46),.50*exp(-pow((pupil-1.12)/.10,2.))*(1.-smoothstep(-.5,.5,e.y)));
     base=mix(vec3(.010,.013,.012),iris,smoothstep(.93,1.05,pupil));
     base*=1.-.78*smoothstep(.72,1.05,r);
     cavity=1.-.66*smoothstep(.0,.80,e.y);
@@ -488,7 +490,7 @@ void main(){
   // Broad light from the surface, a soft key from the sun and dimmer green
   // light returned by the sand, strong enough in the shallows to whiten the
   // jaw and belly. The body turns through all three.
-  vec3 light=vec3(.93,.985,.92)*(.37+.40*up*up+.41*key)+vec3(.300,.372,.262)*(1.-up)*(1.-up);
+  vec3 light=vec3(.93,.985,.92)*(.37+.40*up*up+.41*key)+vec3(.385,.455,.345)*(1.-up)*(1.-up);
   // Thin webs glow a little when the light is behind them.
   light+=vec3(.15,.17,.12)*web*(1.-key)*up;
   vec3 c=base*light*cavity;

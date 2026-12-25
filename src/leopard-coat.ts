@@ -13,21 +13,23 @@ const X = .64
 // Order, spacing and proportions of the saddles follow two photographs of
 // local animals. Bars take up a little under half of the ridge. Position and
 // half width are in model units. Depth down the flank and height up the fin
-// are metres. Faint marks (the last number) also have soft edges.
+// are metres. Then the strength: faint marks also have soft edges. The bar
+// over the gills runs on, forward and down to the slits, wearing to its last
+// number on the way.
 const saddles = [
   // broken bar behind the eye, nape, over the gills, ahead of the first dorsal
-  [.697,.020,.046,0,.88], [.578,.037,.104,0,.94], [.432,.049,.120,0,1], [.238,.048,.132,0,1],
+  [.697,.020,.046,0,.88], [.578,.037,.104,0,.94], [.432,.049,.112,0,1,.52], [.238,.048,.132,0,1],
   // two under the first dorsal, two between the fins
-  [.046,.041,.138,.064,1], [-.122,.047,.128,.030,1], [-.298,.047,.112,0,1], [-.460,.042,.096,0,1],
+  [.046,.041,.138,.054,1], [-.122,.047,.128,.030,1], [-.298,.047,.112,0,1], [-.460,.042,.096,0,1],
   // two under the second dorsal, the tail stalk
   [-.628,.036,.081,.047,1], [-.781,.033,.065,.034,1], [-.914,.028,.049,0,.96],
   // upper lobe of the tail
   [-1.035,.027,.042,0,.94], [-1.142,.024,.034,0,.88], [-1.243,.021,.029,0,.82], [-1.345,.022,.024,0,.72], [-1.452,.018,.017,0,.6],
 ]
 // Blotches sit in the gaps, large at mid flank behind the shoulder and
-// smaller and lower towards the tail. The first is a smudge over the gills.
+// smaller and lower towards the tail.
 const blotches = [
-  [.452,.138,.0390,.60], [.335,.163,.0262,1], [.142,.160,.0290,1], [-.036,.163,.0275,1], [-.210,.157,.0215,1],
+  [.335,.163,.0262,1], [.142,.160,.0290,1], [-.036,.163,.0275,1], [-.210,.157,.0215,1],
   [-.379,.139,.0190,1], [-.545,.119,.0140,.95], [-.704,.095,.0110,.9], [-.850,.071,.0080,.85],
 ]
 
@@ -69,7 +71,7 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
 
   // Saddles are broad at the ridge, pinched on the shoulder and round at
   // the bottom. Both flanks share the ridge and differ further down.
-  for (const [at,half,deep,climb,tone] of saddles) {
+  for (const [at,half,deep,climb,tone,worn] of saddles) {
     const centre=(at+.016*(rand()-.5))*X, w=half*X*(.93+.16*rand())
     const lean=.10*(rand()-.35), phase=40*rand()
     for (const side of [-1,1]) {
@@ -83,13 +85,20 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
         const nx=x-mid, low=s-(depth-wide)+skew*nx*min(1,q)
         return wide-(low>0 ? sqrt(nx*nx+low*low) : abs(nx))
       }
-      const pad=LARGE+.006
-      box(centre-w-pad-.012, centre+w+pad+.012, side<0?chart.ridge-depth-pad:chart.ridge, side<0?chart.ridge:chart.ridge+depth+pad,
+      const pad=LARGE+.006, run=worn?.052:0, ahead=worn?.026+.012*rand():0
+      box(centre-w-pad-.012, centre+w+pad+.012+ahead, side<0?chart.ridge-depth-pad-run:chart.ridge, side<0?chart.ridge:chart.ridge+depth+pad+run,
         (i,x,v) => {
-          const s=abs(v-chart.ridge), k=min(1,s/.022), d=field(x,s)
-          if (d<-LARGE-.006 || d>LARGE+.006) return stamp(i,d,tone)
+          const s=abs(v-chart.ridge), k=min(1,s/.022)
+          let d=field(x,s), t=tone
+          if (worn) {
+            const p=(x-centre-ahead)/.037, q=(s-depth-.020)/.032, lobe=.032*(1-sqrt(p*p+q*q))
+            const h=min(1,max(0,.5+(d-lobe)/.044)), e=min(1,max(0,(s-depth+.022)/.050))
+            d=lobe+(d-lobe)*h+.022*h*(1-h)
+            t-=(tone-worn)*e*e*(3-2*e)
+          }
+          if (d<-LARGE-.006 || d>LARGE+.006) return stamp(i,d,t)
           const a=wave(x*760+phase,v*760), b=wave(x*2300,v*2300+phase)
-          stamp(i, d+.0085*a*(.35+.65*k)+.0026*b, tone)
+          stamp(i, d+.0085*a*(.35+.65*k)+.0026*b, t)
         })
       // Pigment thins as it climbs into the soft web of a dorsal fin.
       if (climb && side>0) box(centre-w-pad, centre+w+pad, chart.fin-.02, chart.fin+climb+pad, (i,x,v) => {
@@ -103,7 +112,6 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
   for (const [at,down,radius,tone] of blotches) for (const side of [-1,1]) {
     const x0=(at+.034*(rand()-.5))*X, s0=down-.010+.012*(rand()-.5), r=radius*(.80+.32*rand())
     const tilt=.7*(rand()-.5), notch=rand()<.4?.13:.0, lobes=.10+.08*rand(), wide=.98+.25*rand(), ct=cos(tilt), st=sin(tilt)
-    const rough=tone<.7 ? .034 : .0075
     const pad=r*1.5+LARGE, phase=50*rand()
     const drop=(x: number,s: number,shift: number,size: number) => {
       const p=(x-x0-shift)/wide, q=s-s0, l=sqrt(p*p+q*q)+1e-6
@@ -118,7 +126,7 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
       if (s<0) return
       let d=drop(x,s,0,twin?r*.82:r)
       if (twin) d=max(d,drop(x,s,twin,r*.50))
-      stamp(i, d+rough*wave(x*900+phase,v*900)+.0022*wave(x*2300,v*2300), tone)
+      stamp(i, d+.0075*wave(x*900+phase,v*900)+.0022*wave(x*2300,v*2300), tone)
     })
   }
 
@@ -141,7 +149,7 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
       const dx=o.x-x, dv=o.v-v, reach=o.r+r+gap
       if (dx*dx+dv*dv<reach*reach) return
     }
-    const s={x,v,r,tone,ax:1+.42*rand()*rand(),turn:PI*rand()}
+    const s={x,v,r,tone,ax:1+.62*rand(),turn:PI*rand()}
     spots.push(s)
     bins[k]?.push(s)
   }
