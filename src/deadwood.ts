@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { common, mesh, randGen, V, vertex } from './ocean.ts'
 import { bankRadius, forestSites } from './drift.ts'
+import { smooth } from './engine.ts'
 const { sin, cos, PI } = Math
 function stand(parent, sea, low, rng) {
   const indices = [],
@@ -93,6 +94,11 @@ function stand(parent, sea, low, rng) {
         float grain=noise(vUv*vec2(62.,13.)-.58*bark);
         float silt=smoothstep(-.23,.92,n.y+.76*(bark-.5));
         vec3 wood=mix(vec3(.108,.084,.053),vec3(.27,.218,.157),bark*.65+grain*.35);
+        // The crowns of the roots reach into the undercut of the dry bank.
+        if(P.y>0.&&cameraPosition.y>0.){
+          gl_FragColor=vec4(wood*.40*(1.-.72*dusk),1.);
+          return;
+        }
         wood=mix(wood,vec3(.38,.384,.264),silt*.76);
         float shallow=exp(.078*min(P.y,0.));
         vec3 lit=wood*mix(vec3(.25,.61,.57),vec3(.79,.95,.82),shallow);
@@ -135,7 +141,18 @@ export function rootCurtain({ scene, sea, low, dive }) {
       )
     }
   }
-  return finish()
+  const curtain = finish()
+  if (forest) {
+    // The crowns bend back into the undercut of the bank at the waterline.
+    const g = curtain.geometry, p = g.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+      const k = 1 + .75 * smooth((y + .32) / .32) / Math.hypot(x, z)
+      p.setXYZ(i, x * k, y, z * k)
+    }
+    g.computeVertexNormals()
+  }
+  return curtain
 }
 // Waterlogged trunks from the forest above. Each limb is swept along a
 // wandering path. At a fork the parent leans away from the new arm, and a

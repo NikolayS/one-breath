@@ -12,6 +12,7 @@ import { ForestLight } from './forest-light.ts'
 import { dahabShore } from './reef-light.ts'
 import { islandBearing } from './littoral.ts'
 import { avalonStation, avalonSky } from './avalon.ts'
+import { clearingLight, clearingSky, clearingWater } from './clearing.ts'
 
 import { tubeRadii } from './float-fit.ts'
 import { seaState, displacement } from './swell.ts'
@@ -273,6 +274,9 @@ vec3 overhead(vec3 ray,float lat){
 }
 ${pacificSky}
 ${avalonSky}
+#ifndef SITE_OPEN_SKY
+${clearingSky}
+#endif
 vec3 originalSky(vec3 ray){
  float longitude=atan(ray.x,-ray.z)-north;
  longitude=mod(longitude+3.14159265,6.2831853)-3.14159265;
@@ -435,6 +439,9 @@ vec3 originalSky(vec3 ray){
    float blending=mix(1.-smoothstep(-.035,.105,line),1.-smoothstep(.0,.039,line+ridge-.005),trees);
    c=mix(c,overhead(ray,lat),blending*smoothstep(.167,.223,lat));
  }
+ #ifndef SITE_OPEN_SKY
+ if(forest>.5)return groveLight(c,ray,lat);
+ #endif
  float warm=smoothstep(0.,.57,dusk);
  c=mix(c,c*vec3(1.13,.698,.498)+vec3(.072,.021,.04),warm);
  c=mix(c,c*vec3(.071,.20,.358)+vec3(.005,.022,.073),smoothstep(.56,1.,dusk));
@@ -593,6 +600,9 @@ uniform vec3 keyLight,keyColor;
 #endif
 ${waveOptics}
 ${domeOptics}
+#ifndef SITE_OPEN_SKY
+${clearingLight}
+#endif
 
 vec3 waterSky(vec3 direction,float blur){
  float az=atan(direction.x,-direction.z);
@@ -607,14 +617,54 @@ vec3 skyAt(vec2 aim,float blur){
  return textureLod(reflectionSky,vec2(.5+.15915494*aim.x,(aim.y+.0792)/1.65),max(.0,skyLevel+blur)).rgb;
 }
 #endif
+#ifndef SITE_OPEN_SKY
+${clearingWater}
+#endif
 
 float linearZ(vec2 uv){
  float d=texture2D(distances,uv).r;
  return nearClip*farClip/(farClip-d*(farClip-nearClip));
 }
+vec3 farAway(vec3 ray){
+ vec3 far=panorama(forestRay(eye,ray));
+ #ifndef SITE_OPEN_SKY
+ // The same veil of lit air that the bank computes for each of its points.
+ if(forest>.5)far=show(pow(far,vec3(2.2))+keyLight(4.)*vec3(.0011,.0016,.0009));
+ #endif
+ return far;
+}
+#if !defined(SITE_OPEN_SKY)&&!defined(THRIFTY)
+// This view has no multisampling, and leaves and roots thinner than a pixel
+// would crawl as the swimmer moves. Average the finished image along each
+// edge on the bank. Alpha tells how much of a tap is open backdrop.
+vec3 bankEdges(vec3 ray,float along,bool above,bool open){
+ vec4 m=open?vec4(0.):texture2D(colorImage,at);
+ vec3 spot=eye+ray*along;
+ if(!open&&spot.y<1.3&&length(spot.xz)<shoreRadius-2.6)return m.rgb;
+ const vec3 luma=vec3(.3,.59,.11);
+ vec2 px=1./vec2(textureSize(colorImage,0));
+ vec4 a=texture2D(colorImage,at-px), b=texture2D(colorImage,at+px),
+  c=texture2D(colorImage,at+vec2(px.x,-px.y)), d=texture2D(colorImage,at+vec2(-px.x,px.y));
+ vec3 far=above&&min(min(a.a,b.a),min(min(c.a,d.a),m.a))<1.?farAway(ray):m.rgb;
+ vec3 mid=m.rgb+far*(1.-m.a);
+ vec4 l=vec4(dot(a.rgb,luma),dot(b.rgb,luma),dot(c.rgb,luma),dot(d.rgb,luma))+dot(far,luma)*(1.-vec4(a.a,b.a,c.a,d.a));
+ float own=dot(mid,luma);
+ float low=min(own,min(min(l.x,l.y),min(l.z,l.w))), high=max(own,max(max(l.x,l.y),max(l.z,l.w)));
+ if(high-low<max(.025,high*.10))return mid;
+ vec2 way=vec2(l.w+l.y-l.x-l.z,l.x+l.w-l.z-l.y);
+ way=clamp(way/(min(abs(way.x),abs(way.y))+max(.0078,.03125*(l.x+l.y+l.z+l.w))),-8.,8.)*px;
+ vec4 near=.5*(texture2D(colorImage,at-way*.1667)+texture2D(colorImage,at+way*.1667));
+ vec4 wide=.5*near+.25*(texture2D(colorImage,at-way*.5)+texture2D(colorImage,at+way*.5));
+ float level=dot(wide.rgb+far*(1.-wide.a),luma);
+ if(level<low||level>high)wide=near;
+ return wide.rgb+far*(1.-wide.a);
+}
+#endif
 vec3 air(vec2 uv,vec3 ray,float range){
- vec3 b=texture2D(colorImage,uv).rgb;
- return range<farClip*.99?b:panorama(forestRay(eye,ray));
+ #if !defined(SITE_OPEN_SKY)&&!defined(THRIFTY)
+ return bankEdges(ray,range*length(eyeRay),true,range>=farClip*.99);
+ #endif
+ return range<farClip*.99?texture2D(colorImage,uv).rgb:farAway(ray);
 }
 // Short, dispersive ripples created by the actual moving hands.
 vec2 wake(vec2 spot,vec3 hand){
@@ -715,7 +765,7 @@ void main(){
  #else
  bool sky=ray.y>=-.0005||hor>96.;
  #endif
- if(sky||beyondPool||(forest>.5&&length(eye.xz+ray.xz*hor)>shoreRadius+1.55)){
+ if(sky||beyondPool||(forest>.5&&length(eye.xz+ray.xz*hor)>shoreRadius+2.7)){
    gl_FragColor=vec4(mix(air(at,ray,sceneZ),boundary,lip),1.);
    return;
  }
@@ -746,7 +796,11 @@ void main(){
    dist=max(.063,dist-lift/max(.12,-ray.y));
  }
  if(along<min(dist,farClip*.98)-.002) {
+   #if !defined(SITE_OPEN_SKY)&&!defined(THRIFTY)
+   gl_FragColor=vec4(mix(bankEdges(ray,along,false,false),boundary,lip),1.);
+   #else
    gl_FragColor=vec4(mix(texture2D(colorImage,at).rgb,boundary,lip),1.);
+   #endif
    return;
  }
  vec3 spot=eye+dist*ray;
@@ -1060,20 +1114,34 @@ void main(){
    // mip level can blur a whole row of beach houses into the sky.
    float sheltered=wash.w>.001 ? 1.-smoothstep(.16,.76,swellExposure) : 0.;
    float blur=mix(.87-.49*sinai,.19,sheltered);
+   #ifndef SITE_OPEN_SKY
+   // Trees shelter the pond. Their image stays dark and distinct out to the bank.
+   vec3 sky=waterSky(forestRay(spot,bounce),.35*rough+.55*footprint);
+   if(mirrorOn<.5)sky=bankImage(spot,bounce,sky);
+   #else
    vec3 sky=waterSky(forestRay(spot,bounce),rough+blur*footprint);
    sky=mix(sky,seaGlare,(.39-.21*sheltered)*smoothstep(5.,26.,dist));
+   #endif
    reflected=mix(reflected,sky,smoothstep(-.093,.044,returnAngle));
  }
  if(mirrorOn>0.){
    vec4 projected=mirrorView*vec4(spot,1.);
-   vec2 uv=.5+.5*projected.xy/projected.w;
+   vec2 uv=.5+.5*projected.xy/projected.w, calm=uv;
    uv+=slope*vec2(.31,.43)*min(1.,dist)*(.98+.28*contactWave);
    if(min(uv.x,uv.y)>0.&&max(uv.x,uv.y)<1.){
      vec4 creature=texture2D(reflection,uv);
+     #ifndef SITE_OPEN_SKY
+     // A ripple can push the lookup past the foot of the bank, where the
+     // mirror is empty. Turn it back up the rock, or far leaves shine there.
+     if(creature.a<1.)creature=mix(texture2D(reflection,2.*calm-uv),creature,creature.a);
+     #endif
      // A planar reflection is sharp at contact. Farther across a wave
      // successive ripples show more of the sky between partial images.
      float coherence=.34+.49*max(contactWave,bleed)+.15*occlusion;
      if(wash.w>.001)coherence+=.39*smoothstep(.35,.96,dist/wash.x);
+     #ifndef SITE_OPEN_SKY
+     coherence+=.58*smoothstep(1.2,3.,dist);
+     #endif
      reflected=mix(reflected,creature.rgb,creature.a*min(1.,coherence));
    }
  }
@@ -1105,18 +1173,17 @@ void main(){
  // Keep the reflected sky and highlights on the wave faces.
  #ifdef SITE_AVALON
  sea=mix(sea*vec3(.68,.93,1.04),vec3(.047,.296,.344),.27);
- #else
+ #elif defined(SITE_OPEN_SKY)
  if(atShores())sea=mix(sea*vec3(.72,.89,.92),vec3(.105,.26,.20),.33);
  else if(pacific>.5)sea=mix(sea*vec3(.82,.93,.75),vec3(.086,.24,.22),.38);
- else if(forest>.5){
-   // In deep water the transmitted colour comes from below. Sampling
-   // the coast at the viewing azimuth smeared trees into radial streaks.
-   float light=texture2D(lightField,spot.xz*.055+wave.yz*.018).r;
-   sea=mix(sea,vec3(.056,.264,.213),.35)*(.93+.22*light);
-   sea*=1.-.21*smoothstep(shoreRadius-2.65,shoreRadius+.1,length(spot.xz));
- } else sea=mix(sea,waterSky(vec3(ray.x,-.023,ray.z),1.12),.25);
+ else sea=mix(sea,waterSky(vec3(ray.x,-.023,ray.z),1.12),.25);
  #endif
+ #ifdef SITE_OPEN_SKY
  sea*=1.-.71*dusk;
+ #else
+ // In a deep basin the transmitted colour comes from the sunlit water below.
+ sea=basinWater(spot,ray,slope,dist);
+ #endif
  // Resolve the close submerged body before veiling the deeper scene.
  // At grazing angles the straight camera ray overestimates water depth.
  float throughWater=water*mix(1.29,2.63,smoothstep(.0,1.,-ray.y));
@@ -1142,6 +1209,11 @@ void main(){
  float film=1.-smoothstep(.0008,.0045,contactDepth);
  float ring=1.-smoothstep(.004,.018,contactDepth);
  c*=1.-.26*ring;
+ #ifndef SITE_OPEN_SKY
+ // Beside dark rock that hairline reflects the rock.
+ float ashore=smoothstep(shoreRadius-3.,shoreRadius-1.8,length(spot.xz));
+ seaGlare=mix(seaGlare,reflected*.8,ashore);
+ #endif
  c+=film*(.17+.58*fresnel)*seaGlare*(.76+.24*sin(108.*spot.x+97.*spot.z+5.*t));
  // A foamy edge is part of the water surface. Integrate it over the
  // footprint of a pixel at grazing angles, without a second depth edge.
@@ -1215,7 +1287,11 @@ void main(){
  }
  c=mix(c,vec3(.8,.96,1.)*(1.-.65*dusk),min(1.,crest*.73));
  c+=vec3(1.,.94,.78)*sparkle*(1.-forecast.x*.9)*(1.-dusk)*(1.-.4*course);
+ #ifndef SITE_OPEN_SKY
+ c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93)*(1.-ashore);
+ #else
  c+=.086*exp(-thickness*180.)*vec3(.56,.87,.93);
+ #endif
  if(dist>17.)c=mix(c,panorama(forestRay(eye,ray)),smoothstep(17.,82.,dist));
  if(pacific>.5&&dist>6.){
    // Toward the shore the backs of the swells vanish and the faces tip
@@ -1423,6 +1499,7 @@ export class Horizon {
       pilotAt: { value: V() },
       wash: { value: world.coastline?.userData.wash ?? new T.Vector4(0,0,0,0) },
       beach: { value: world.coastline?.userData.beach },
+      bankLine: world.bank?.material.uniforms.bankLine ?? { value: null },
       beachPhase: { value: world.coastline?.userData.phase ?? 0 },
       handL: { value: V() },
       handR: { value: V() },
@@ -1502,7 +1579,7 @@ export class Horizon {
       new T.PlaneGeometry(2, 2),
       new T.ShaderMaterial({
         uniforms: unis,
-        defines: { ...coast, SAND_SHELF: !!world.coastline?.userData.beach },
+        defines: { ...coast, SAND_SHELF: !!world.coastline?.userData.beach, THRIFTY: !!world.low },
         vertexShader: vert,
         fragmentShader: frag,
         depthTest: false,
@@ -1755,9 +1832,13 @@ export class Horizon {
     // samples the reflection, so we can render it immediately afterwards.
     r.setRenderTarget(this.cols)
     this.glass?.prepare(c)
+    // In the jungle basins alpha marks what only the backdrop fills.
+    const jungle = forestSites.includes(world.dive.site.id)
+    if (jungle) r.setClearColor(0, 0)
     try {
       r.render(scene, c)
     } finally {
+      if (jungle) r.setClearColor(0, 1)
       this.glass?.restore()
     }
     if (u.mirrorOn.value) {

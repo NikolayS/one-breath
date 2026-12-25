@@ -224,7 +224,8 @@ export function cliff(world) {
       const angle = pos.getX(i) * PI / 15
       const join = smooth((15 - abs(pos.getX(i))) / 1.65)
       const relief = (z - 5.8) * join * smooth(-y / 3.5)
-      const radius = bankRadius(2) + 0.48 + relief + 3.2 * smooth((-y - 29.5) / 14)
+      // The rim runs back into the undercut of the bank at the waterline.
+      const radius = bankRadius(2) + 0.48 + relief + 3.2 * smooth((-y - 29.5) / 14) + 1.1 * smooth((y + 1.05) / 0.85)
       x = radius * sin(angle)
       z = radius * cos(angle)
       y = mix(pos.getY(i) - span / 2 + 0.08, y, join * smooth(-y / 2))
