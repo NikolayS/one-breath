@@ -2,7 +2,7 @@ import * as T from 'three'
 import { common, V, vec, mesh } from './ocean.ts'
 import { asset } from './media.ts'
 import * as data from './assets/swimmer.ts'
-import { sculptHead, type HeadStreams } from './face.ts'
+import { sculptHead, throatLine, type HeadStreams } from './face.ts'
 import { faceFragment, faceVertex } from './complexion.ts'
 
 const joints = Object.entries(data.bind)
@@ -17,7 +17,7 @@ uniform vec4 torsoQ;
 uniform mat4 tubeFrame;
 uniform vec3 tubeShape;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief,cheek,rounded,foamOffset;
+uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue;
 attribute vec2 portraitUV;
 attribute vec3 smile;
 varying vec2 faceUV;
@@ -65,7 +65,13 @@ void main(){
     p+=smile*relief;
     p=expressFace(p,shape);
   }
+  // Above the neck the corrective holds the features of the safety diver.
   float lift=position.x<0.?reach.x:reach.y;
+  if(position.y>${throatLine}){
+    lift=0.;
+    p+=rescue*correction;
+    shape+=rescue*normalFix;
+  }
   vec3 posed=rotateBy(p,r)+t+lift*rotateBy(correction,torsoQ);
   if(detail.g>.2 && sleeve>-.1){
     // Project each wrist into the other hand's bind space. The palm
@@ -115,20 +121,15 @@ uniform float hasPortrait;
 uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
 uniform vec4 expression;
 uniform vec2 focus;
+float ripple; // moving light on this fragment, for skin and cloth alike
 float edge(float v,float w){
   float aa=max(.00012,fwidth(v));
   return 1.-smoothstep(w-aa,w+aa,abs(v));
 }
 ${faceFragment}
-void main(){
+vec3 wetsuit(){
   float x=abs(local.x), y=local.y, z=local.z;
   float arm=fabric.g, hood=smoothstep(.54,.63,y),foot=fabric.a;
-  if(firstPerson>.5 && y>.592)discard;
-  if(feature.x>.5){
-    vec4 face=complexion();
-    gl_FragColor=vec4(fogMix(face.rgb,P),face.a);
-    return;
-  }
   vec3 n=normalize(N), v=normalize(cameraPosition-P);
   float face=length(vec2(x/.068,(y-.709)/.081));
   float maskZone=smoothstep(.093,.127,z);
@@ -202,7 +203,8 @@ void main(){
   float ring=edge((length(uv)-.9)*.019,.0019);
   float wave=edge((uv.y-.23*sin(4.*uv.x))*.019,.0017);
   logo=max(wave*(1.-smoothstep(.99,1.07,length(uv))),ring)*smoothstep(.082,.132,z);
-  float ink=clamp(band*kit+logo,0.,1.)*(1.-skirt);
+  // The rubber binding of the opening lies over the piping.
+  float ink=clamp(band*kit*(1.-seal)+logo,0.,1.)*(1.-skirt);
   // The thin transfer sits flat on the suit. Keep its colour in air
   // but let it lose contrast with the backing as the light falls off.
   float wetInk=smoothstep(.0,5.,-P.y)*(1.-isPool);
@@ -212,7 +214,7 @@ void main(){
   paint=mix(paint,vec3(.030,.040,.048),skirt);
   // Orthographic albedo is registered to the neutral mesh. The UVs travel
   // with the lips and chin. The actual jaw movement is in the vertex stage.
-  vec3 flesh=mix(vec3(.691,.452,.337),vec3(.50,.274,.19),rescue);
+  vec3 flesh=mix(vec3(.688,.449,.316),vec3(.47,.264,.180),rescue);
   vec2 organic=local.xy+local.z*vec2(.192,.489);
   // The breakup across wet skin is smaller than a pixel in wide shots.
   // Fade to its mean before it starts sparkling as the head turns.
@@ -279,17 +281,17 @@ void main(){
   float front=max(dot(v,n),0.);
   float nl=dot(n,l);
   float fres=pow(1.-front,3.5);
-  float polish=(.71+.21*panel+.34*seal)*(1.-.68*skin)*(1.-.84*seam*(1.-seal));
+  float polish=(.71+.21*panel+.34*seal)*(1.-.68*skin)*(1.-.84*seam*(1.-seal))*(1.-.9*skirt);
   float lh=max(dot(l,ref),0.);
   float glitter=pow(lh,62.)*.43+pow(lh,8.)*.16;
   float skyGlow=smoothstep(.37,1.,ref.y);
   float horizon=exp(-abs(ref.y-.18)*13.);
-  float flash=caustic(P);
+  float flash=ripple;
   float air=exp(-depth*.043);
   vec3 env=mix(vec3(.48,.84,1.),tint,.25);
   vec3 reflection=env*(skyGlow*.13+horizon*.036+fres*.115+glitter*.71);
   reflection+=vec3(.11,.21,.24)*pow(max(0.,dot(ref,normalize(vec3(.66,.48,-.67)))),14.);
-  float occlusion=fabric.x*(1.-seal*.24);
+  float occlusion=fabric.x*(1.-seal*.24)*(1.-.65*skirt);
   occlusion+=hand*.16*(1.-occlusion);
   // Follow the split in the elastic over the ear. The soft shadow
   // leaves the hood as soon as the bands begin to lift away.
@@ -463,7 +465,15 @@ void main(){
     boost*=1.-.42*skin;
     surf+=lamp(P)*cameraFill*occlusion*boost;
   }
-  gl_FragColor=vec4(fogMix(surf,P),1.);
+  return surf;
+}
+void main(){
+  if(firstPerson>.5 && local.y>.592)discard;
+  ripple=caustic(P);
+  vec4 colour;
+  if(feature.x>.5)colour=complexion();
+  else colour=vec4(wetsuit(),1.);
+  gl_FragColor=vec4(fogMix(colour.rgb,P),colour.a);
 }`
 
 function unpack<A extends Int16Array | Uint8Array | Uint16Array>(type: new (buffer: ArrayBuffer) => A, src: string): A {
@@ -692,13 +702,15 @@ function geometry() {
       index: unpack(Uint16Array, data.triangles),
     }
   if (!streams.correction) {
-    sculptHead(streams)
+    const safety = sculptHead(streams)
     softenWrist(streams)
     roundPads(streams)
     fitBackPanel(streams.position)
     const delta = unpack(Int16Array, data.corrective)
     streams.correction = new Float32Array(streams.position.length)
     streams.normalFix = new Float32Array(streams.position.length)
+    streams.correction.set(safety.shift)
+    streams.normalFix.set(safety.turn)
     for (let k = 0; k < delta.length; k += 7) {
       for (let j = 0; j < 3; j++) {
         streams.correction[delta[k] * 3 + j] = 0.0001 * delta[k + j + 1]

@@ -29,6 +29,7 @@ suite([
   'strap --goggles',
   'lens-film',
   'eyewear',
+  'face',
   'restart --strict',
   'orbit',
   'transitions',

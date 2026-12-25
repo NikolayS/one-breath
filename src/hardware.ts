@@ -79,7 +79,7 @@ void main(){
    if(worn>0.){
      // Under water the outer face of the lens hardly reflects at all.
      float facing=max(0.,dot(v,n)), aired=step(0.,cameraPosition.y);
-     float mirror=mix(mix(.055,.15,aired),1.,pow(1.-facing,mix(5.,3.2,aired)));
+     float mirror=mix(mix(.055,.11,aired),1.,pow(1.-facing,mix(5.,3.2,aired)));
      float bright=max(result.r,max(result.g,result.b));
      mirror=clamp(mirror+.34*aired*smoothstep(.72,1.05,bright),0.,1.);
      opacity=mix(1.,mirror,worn);
@@ -140,15 +140,16 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
     glass ||= u.pattern.value > 2.5
     const dial = !!part.userData.dial
     computer ||= dial
-    const index = part.geometry.index
+    const index = part.geometry.index, tone = part.geometry.attributes.tone
     for (let i = 0; i < position.count; i++) {
       const k = offset + i
       v.fromBufferAttribute(position, i).applyMatrix4(m)
       dst.attributes.position.setXYZ(k, v.x, v.y, v.z)
       v.fromBufferAttribute(normal, i).applyMatrix3(nm).normalize()
       dst.attributes.normal.setXYZ(k, v.x, v.y, v.z)
-      dst.attributes.pigment.setXYZ(k, c.r, c.g, c.b)
-      dst.attributes.surface.setXYZ(k, u.shine.value, u.glow.value, dial ? 10 : u.pattern.value)
+      const lit = tone ? tone.getX(i) : 1
+      dst.attributes.pigment.setXYZ(k, c.r * lit, c.g * lit, c.b * lit)
+      dst.attributes.surface.setXYZ(k, u.shine.value * lit, u.glow.value, dial ? 10 : u.pattern.value)
     }
     // Glass goes last, over the face and the frame that are already drawn.
     const into = u.pattern.value > 2.5 ? panes : indices
@@ -179,6 +180,14 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
   return mesh(carrier, dst, m)
 }
 
+// Parts of the buckle are set into the skirt. Their backs lie inside the
+// mask, where they should be as dark as the wall that they come through.
+function shadeBack(part: T.Mesh, side: number) {
+  const { normal } = part.geometry.attributes
+  const tones = Array.from({ length: normal.count }, (_, i) =>
+    1 - 0.86 * T.MathUtils.smoothstep(-side * normal.getX(i), -0.1, 0.5))
+  part.geometry.setAttribute('tone', new T.Float32BufferAttribute(tones, 1))
+}
 function optical(g, sea, kit, side) {
   const compact = !!kit.optic
   const fluid = kit.optic === FLUID
@@ -257,8 +266,9 @@ function optical(g, sea, kit, side) {
     [0.91, 0.006],
   ])
   sweep(sea.mat(kit.mask || 0x5aebf2, 0.83, 0.37), [
-    [1.075, 0.01],
-    [1.031, 0.0124],
+    [1.068, 0.0113],
+    [1.05, 0.01245],
+    [1.034, 0.01262],
   ])
   sweep(glass, fluid ? [
     [.94, .008], [.81, .013], [.57, .017], [.31, .020], [0, .021],
@@ -274,6 +284,7 @@ function optical(g, sea, kit, side) {
   const x = compact ? .065 : .075, y = compact ? .735 : .736, z = compact ? .151 : .149
   const keeper = ell(g, skirt, side*x, y, z, .0055, compact ? .012 : .014, compact ? .011 : .014, 14)
   keeper.userData.keeper = true
+  shadeBack(keeper, side)
   const rim = side*(x+.006)
   ell(g, plastic, rim, y, z, .0032, compact ? .008 : .010, compact ? .010 : .012, 12)
   cyl(g, skirt, side*(x+.009), y, z, .0055, .0016, .0055, 16).rotation.z = PI/2
@@ -283,7 +294,7 @@ function optical(g, sea, kit, side) {
     // the pivot. This short tab is rigid and travels with the frame.
     const tab = group(g, side*.076, y-.0017, z-.014)
     tab.rotation.y = -side*.19
-    ell(tab, skirt, 0,0,0, .004,.013,.012, 12)
+    shadeBack(ell(tab, skirt, 0,0,0, .004,.013,.012, 12), side)
     cube(tab, plastic, side*.002,0,0, .004,.019,.012)
     for (const dz of [-.003,0,.003])
       ell(tab, skirt, side*.004,0,dz, .00086,.007,.00084, 8)
@@ -331,32 +342,40 @@ function pocket(parent, material) {
     [698, 21, 146, 196],
     [703, 19, 146, 197],
     [708, 16, 146, 196],
-    [718, 14, 148, 193],
-    [728, 12.6, 150, 190],
-    [736, 12, 151, 189],
-    [743, 14.2, 152, 188],
-    [749, 15, 158, 188],
-    [752, 13, 162, 186],
-    [754, 11, 164, 183],
+    [718, 13.9, 148, 193],
+    [728, 12.9, 149, 190],
+    [736, 12.9, 150, 189],
+    [743, 13.5, 153, 188],
+    [749, 13.7, 158, 188],
+    [752, 12.6, 162, 186],
+    [754, 10.6, 164, 183],
     [755, 6, 168, 180],
     [755.5, 0.3, 172, 173],
   ]
   const pts = [],
+    tones = [],
     indices = [],
     n = 32
   for (let j = 0; j < rows.length; j++) {
     const [h, w, rear, front] = rows[j]
     const flare = Math.exp(-(((h - 696) / 8.7) ** 2))
+    // Soft wells above the nostrils take the fingers during equalisation.
+    const well = Math.exp(-(((h - 712) / 8) ** 2))
     for (let i = 0; i < n; i++) {
       const a = (TAU * i) / n,
         s = sin(a),
         c = cos(a)
-      const trough = 3.2 * flare * s * s * Math.max(c, 0)
+      // A groove on either side parts the round tip from the nostrils.
+      const groove = Math.exp(-(((Math.abs(s) - 0.56) / 0.22) ** 2))
+      const trough = Math.max(c, 0) * (flare * (3.2 * s * s + 1.9 * groove) + 1.3 * well * groove)
       pts.push(
-        0.001 * w * s * (1 + flare * 0.14 * c),
+        0.001 * w * s * (1 + flare * 0.14 * c - 0.05 * well * s * s),
         0.001 * (h + flare * s * s * 1.8),
         0.001 * ((front + rear) * 0.5 + c * (front - rear) * 0.5 - trough),
       )
+      // The wall beside the bridge lies in the shade of the mask.
+      const inside = T.MathUtils.smoothstep(h, 716, 730) * (1 - T.MathUtils.smoothstep(c, 0.45, 0.9))
+      tones.push(1 - 0.86 * inside)
       if (j > 0) {
         const k = j * n + i,
           l = j * n + ((i + 1) % n)
@@ -366,6 +385,7 @@ function pocket(parent, material) {
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3))
+  geo.setAttribute('tone', new T.Float32BufferAttribute(tones, 1))
   geo.setIndex(indices)
   geo.computeVertexNormals()
   mesh(parent, geo, material)
@@ -412,7 +432,7 @@ export function faceShell(shell, sea, kit) {
   optical(shell, sea, kit, -1)
   optical(shell, sea, kit, 1)
   maskBands(shell, sea, !!kit.optic)
-  const dark = sea.mat(0x101923, 0.5)
+  const dark = sea.mat(0x1b252e, 0.86)
   const hard = sea.mat(0x212f3d, 0.63)
   const trim = sea.mat(kit.mask || 0x42dad7, 0.65, 0.27)
   if (kit.optic) {

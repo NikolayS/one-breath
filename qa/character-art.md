@@ -2,7 +2,7 @@
 
 [Complexion texture](../docs/assets/complexion.webp) · WebP · made with the built-in image generation tool.
 
-The fictional adult portrait supplies surface colour for the game’s 3D head. The mesh carries UV coordinates aligned to its neutral eye, lip, nose and jaw landmarks. The skin shader provides light, stubble, moving eyelids, irises, jaw movement, the cheek lift and water droplets. The two swimmers share one texture per scene.
+The fictional adult portrait supplies surface colour for the game’s 3D head. The mesh carries UV coordinates aligned to its neutral eye, lip, nose and jaw landmarks. The skin shader provides light, stubble, moving eyelids, irises, jaw movement, the cheek lift and water droplets. The two swimmers share one texture per scene. The safety diver wears it mirrored, with a straighter brow, a trimmed beard laid from its own stubble, darker eyes and skin, and a jaw, chin and lips of their own.
 
 ## Generation prompt
 

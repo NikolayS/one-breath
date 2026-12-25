@@ -49,12 +49,12 @@ void main(){
   gl_FragColor=vec4((haze*vec3(.48,.82,1.)+glow*vec3(.91,.99,1.))*vis,1.);
 }`
 
-// Tangent planes measured along the centre seam of the hood in the
-// bind pose. The brow falls away faster than the back of the crown.
-// Both the adhesive patch and the barrel saddle use this same surface.
+// The rounded crown of the hood in the coordinates of the lamp, fitted
+// along the centre seam of the bind pose. The brow falls away faster than
+// the back. Both the adhesive patch and the barrel saddle use this surface.
 function crown(x: number, z: number) {
-  return .0016 + Math.min(.420*z-.00307, .121*z-.01270, -.149*z-.01277,
-    -.434*z-.00463, -.552*z+.00140) - Math.abs(x)*(.135+.052*smooth((z-.05)/.016))
+  const u = z / .05
+  return -.0112 - .001 * (u * (.925 + u * (12.415 + u * (.608 - .431 * u))) + .99 * Math.abs(x / .01) ** 1.6)
 }
 
 function torchFoot(saddle: boolean, slope: number) {
