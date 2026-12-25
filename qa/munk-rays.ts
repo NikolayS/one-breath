@@ -165,4 +165,55 @@ for (const low of [false,true]) for (const target of [0, 10, 15, 20, 65]) {
   update(cycle+9,3)
   assert.deepEqual(school.instanceMatrix.array, original, 'replay seeks')
 }
+
+// A player may swim straight through them. The rays bank around the lens at
+// their own pace, keep their wings apart and stay between the sand and the air.
+let closest = Infinity, tightest = Infinity, sharpest = 0
+for (const [pass, hz] of [60,30,120,60,24,60,120,30,60,60,30,60].entries()) {
+  const sea = Object.create(Sea.prototype), scene = new T.Scene(), v = new T.Vector3()
+  sea.mats = new Map()
+  sea.u = {}
+  const swimmer = { pos: new T.Vector3(0,60,0), v, forward: new T.Vector3(0,0,-1),
+    subjects: [0,1,2].map(() => ({ clock: 3, alarm: 0 })) }
+  const world = { scene, sea, low: true, dive: {}, zone: 3, swimmer, swim: (_t: number) => {},
+    shadows: Array.from({ length: 4 }, () => new T.Vector3()),
+    sandHeading: Array.from({ length: 4 }, () => new T.Vector2()) }
+  wildlife(world)
+  const school = scene.getObjectByName(name) as T.InstancedMesh, { drive } = school.geometry.attributes
+  const meet = 12+7+pass*.6, around = pass*2.399, speed = [.35,1,1.62][pass%3]
+  world.swim(meet)
+  school.getMatrixAt(pass%5,m)
+  const centre = new T.Vector3().setFromMatrixPosition(m)
+  swimmer.forward.set(Math.cos(around),.3*(pass%4-1.5),Math.sin(around)).normalize()
+  v.copy(swimmer.forward).multiplyScalar(speed)
+  const rows = [0,1,2].map(() => Array.from({length:5}, () => ({ at: new T.Vector3(), nose: new T.Vector3() })))
+  for (let k = 0; k < 9*hz; k++) {
+    const t = k/hz-5
+    swimmer.pos.copy(centre).addScaledVector(v,t)
+    world.swim(meet+t)
+    const [older, last, now] = rows
+    for (const [i,{at,nose}] of now.entries()) {
+      school.getMatrixAt(i,m)
+      at.setFromMatrixPosition(m)
+      nose.set(1,0,0).transformDirection(m)
+      closest = Math.min(closest,at.distanceTo(swimmer.pos))
+      assert(at.y < -.45 && at.y+shoreDepth(at.x,at.z) > .4, `ray ${i} left the water at ${at.toArray()}`)
+      for (let j=0; j<i; j++) tightest = Math.min(tightest,at.distanceTo(now[j].at))
+      if (k > 1) {
+        const step = at.distanceTo(last[i].at)*hz, before = last[i].at.distanceTo(older[i].at)*hz
+        assert(step < 2.7, `ray ${i} at ${step.toFixed(1)} m/s`)
+        assert(Math.abs(step-before) < .2, `ray ${i} jerks by ${Math.abs(step-before).toFixed(2)} m/s in a frame`)
+        const turn = nose.angleTo(last[i].nose)*hz*180/Math.PI
+        sharpest = Math.max(sharpest,turn)
+        const curve = (last[i].nose.x*nose.z-last[i].nose.z*nose.x)*hz
+        if (Math.abs(curve) > .5 && Math.abs(drive.getZ(i)) > .5) assert(curve*drive.getZ(i) > 0, 'banks out of the turn')
+      }
+    }
+    rows.push(rows.shift())
+  }
+}
+assert(closest > .95, `a ray ${closest.toFixed(2)} m from the lens`)
+assert(tightest > 1, `wings cross at ${tightest.toFixed(2)} m`)
+assert(sharpest < 190, `a ray spins at ${sharpest.toFixed(0)}°/s`)
+console.log(`12 swims through the rays, nearest ${closest.toFixed(2)} m, ${tightest.toFixed(2)} m between them, ${sharpest.toFixed(0)}°/s at most`)
 console.log('Shores photo and shallow line transits, spacing, scale, budget and replay OK')

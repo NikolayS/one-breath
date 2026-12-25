@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { giveWay } from './fish-motion.ts'
 import { common } from './ocean.ts'
 
 const { sin, cos, sqrt, PI } = Math
@@ -194,7 +195,7 @@ void main(){
   p.z+=whip*(.085*sin(.47*drive.x-5.*whip)+.42*whip*drive.z);
   P=(instanceMatrix*vec4(p,1.)).xyz;
   N=mat3(instanceMatrix)*n;
-  range=distance(cameraPosition,instanceMatrix[3].xyz);
+  range=distance(cameraPosition,P);
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }
 `
@@ -206,7 +207,8 @@ varying vec2 surface;
 varying float range, shade, press;
 uniform float passage;
 void main(){
-  float strength=smoothstep(.0,2.8,min(passage,21.-passage))*smoothstep(.84,1.18,range);
+  // Only the parts about to touch the lens dissolve.
+  float strength=smoothstep(.0,2.8,min(passage,21.-passage))*smoothstep(.12,.30,range);
   if(strength<1. && hash(gl_FragCoord.xy)>strength)discard;
   vec3 view=normalize(cameraPosition-P), n=normalize(N);
   float z=abs(Q.z),x=Q.x,shell=surface.x;
@@ -340,7 +342,11 @@ function formation(t: number, line: boolean, out: T.Vector3[]) {
       (line?-2.8-.186*side*rank:-3.99-.234*side*rank)+.15*cos(i*2.9+.51*t)+.158*sin(.42*ahead),
       ahead*c-across*s)
   }
-  // Neighbours ease apart before their wingtips can meet.
+  spread(out)
+}
+
+// Neighbours ease apart before their wingtips can meet.
+function spread(out: T.Vector3[]) {
   for (let i=1; i<spans.length; i++) for (let j=0; j<i; j++) {
     const a=out[i], b=out[j]
     const x=a.x-b.x, y=a.y-b.y, z=a.z-b.z, r=sqrt(x*x+y*y+z*z)
@@ -378,6 +384,8 @@ export function munkPass(w, target: number) {
   const pose=new T.Object3D()
   const row=() => spans.map(()=>new T.Vector3())
   const now=row(), next=row(), soon=row(), later=row()
+  // A swimmer may go anywhere. The rays bank around one like large animals do.
+  const yielding=w.swimmer && giveWay(w,spans.length,.35)
   return (time: number) => {
     const t=passage.value=time%149-(target===15 ? 24 : 12)
     school.visible=t>0&&t<21
@@ -389,21 +397,25 @@ export function munkPass(w, target: number) {
     sheet.position.set(0,0,0)
     for(const p of now) sheet.position.addScaledVector(p,1/now.length)
     sheet.rotation.set(-Math.atan((target?.186:.234)/1.14),(target?.27:.35)-PI/2,0,'YZX')
+    for(let i=0; i<spans.length; i++) next[i].sub(now[i])
+    yielding?.begin(t)
+    const steered=yielding && now.map((p,i)=>yielding.steer(i,p,next[i].multiplyScalar(5/3),i%2 ? 1 : -1,1.3))
+    if(steered) for(let k=0; k<2; k++) spread(now)
     for(let i=0; i<spans.length; i++) {
-      const rank=(i+1)>>1, p=now[i], v=next[i].sub(p)
+      const rank=(i+1)>>1, p=now[i], v=next[i]
       const flat=Math.hypot(v.x,v.z)
       // Lean ahead of the turn. The heading change over the next moment
       // sets the bank and folds the wing on the inside.
       const a=soon[i], b=later[i]
       const ux=b.x-a.x, uz=b.z-a.z
-      const change=(v.x*uz-v.z*ux)/(flat*Math.hypot(ux,uz))
+      const change=steered ? -.6*steered[i].turn : (v.x*uz-v.z*ux)/(flat*Math.hypot(ux,uz))
       const turn=Math.tanh(change*8.2)
       // Followers catch the beat of the ray ahead one rank late and
       // wander a little around it. Hard strokes alternate with glides.
       const beat=2.86*t+.42*sin(.61*t)-rank*1.02+(i%2 ? .34 : -.2)
         +.42*sin(.37*t+i*2.13)+(i ? 0 : .2)
       const bout=smooth(.62+.78*sin(.57*t-.46*rank+i*.83+2.35))
-      const effort=.36+.62*bout
+      const effort=Math.min(1,.36+.62*bout+(steered ? .3*steered[i].drift.length() : 0))
       drive.setXYZW(i,beat,effort,turn,.17*(1-bout))
       pose.position.copy(p)
       pose.scale.setScalar(spans[i])

@@ -1,7 +1,8 @@
 import type * as T from 'three'
 import { clamp, smooth } from './engine.ts'
+import { bottom } from './habitat.ts'
 import { V } from './ocean.ts'
-const { atan2, ceil, cos, exp, hypot, max, sin, sqrt } = Math
+const { atan2, ceil, cos, exp, hypot, max, min, sin, sqrt } = Math
 
 // The nose points along local -X. Build the frame from the actual direction
 // of travel so that the tail never leads the fish on the way back. Rolling
@@ -71,12 +72,36 @@ export function avoid(p: T.Vector3, v: T.Vector3, diver: T.Vector3, travel: T.Ve
 // A photo swim is never rewound, and its swimmer can turn into the fish at any
 // moment. There each fish carries its own momentum. It moves off on the side
 // where it would pass anyway, stays clear of the whole length of the swimmer
-// and eases back to its course. The body turns at the pace of a real fish.
-export function giveWay(world, count: number) {
+// and eases back to its course. The body turns at the pace of a real animal,
+// a ray at a third of the pace of a small fish.
+export function giveWay(world, count: number, nimble = 1) {
   const fish = Array.from({ length: count }, () =>
     ({ off: V(), drift: V(), yaw: 0, pitch: 0, turn: 0, swum: 0 }))
   const near = V(), pass = V(), closing = V(), pull = V(), wake = V(), body = V()
   let clock = NaN, step = 0, fresh = true, pace = 0
+  type Fish = (typeof fish)[number]
+  // One step of its flight, `ago` seconds before the pose at hand.
+  function flee({ off, drift }: Fish, p: T.Vector3, v: T.Vector3, side: number, room: number, reach: number, want: number, ago: number, h: number) {
+    // From the nearest point of the swimmer, between the mask and the fins.
+    near.copy(p).addScaledVector(v, -ago).add(off).sub(world.swimmer.pos).addScaledVector(wake, ago)
+    near.addScaledVector(body, -clamp(near.dot(body), -1.5, .35))
+    const d = near.length(), alarm = smooth(1 - (d - .5*room)/reach)
+    // Where will they pass? A fish dead ahead already has a favourite side.
+    closing.copy(v).add(drift).sub(wake)
+    const q = closing.lengthSq() + .02, sway = .14*side/sqrt(q)
+    pass.copy(near).addScaledVector(closing, clamp(-near.dot(closing)/q, 0, 1.3))
+    pass.x += closing.z*sway
+    pass.z -= closing.x*sway
+    pass.y *= .5
+    const miss = pass.length() || 1
+    // Home is a soft pull that waits for the swimmer to go by.
+    const home = 1.5*(1 - .8*alarm)
+    pull.copy(off).multiplyScalar(-home*home).addScaledVector(drift, -3)
+    pull.addScaledVector(pass, 10*alarm*max(0, 1 - miss/want)/miss)
+    if (d < room) pull.addScaledVector(near.setY(.5*near.y), 30*(1 - d/room)**2/(d || 1))
+    pull.clampLength(0, 16*nimble)
+    off.addScaledVector(drift.addScaledVector(pull, h).clampLength(0, 2.6), h)
+  }
   return {
     begin(t: number) {
       step = t - clock
@@ -100,27 +125,18 @@ export function giveWay(world, count: number) {
         drift.set(0, 0, 0)
         f.turn = 0
       }
-      const parts = fresh ? 1 : ceil(step*60), h = step/parts
+      // Out of sight of the swimmer and back on course, only the heading counts.
+      const calm = off.lengthSq() + drift.lengthSq() < 1e-7 && p.distanceToSquared(pos) > (reach + 2)**2
+      const parts = fresh ? 1 : calm ? 1 : ceil(step*60), h = step/parts
+      // Nobody is driven into the bed or out of the water.
+      const low = calm ? 0 : min(.3/nimble, p.y + bottom(p.x, p.z, world.zone)) - bottom(p.x + off.x, p.z + off.z, world.zone) - p.y
+      const high = max(low, -.5 - p.y)
       for (let k = parts - 1; k >= 0; k--) {
-        // From the nearest point of the swimmer, between the mask and the fins.
-        near.copy(p).addScaledVector(v, -k*h).add(off).sub(pos).addScaledVector(wake, k*h)
-        near.addScaledVector(body, -clamp(near.dot(body), -1.5, .35))
-        const d = near.length(), alarm = smooth(1 - (d - .5*room)/reach)
-        // Where will they pass? A fish dead ahead already has a favourite side.
-        closing.copy(v).add(drift).sub(wake)
-        const q = closing.lengthSq() + .02, sway = .14*side/sqrt(q)
-        pass.copy(near).addScaledVector(closing, clamp(-near.dot(closing)/q, 0, 1.3))
-        pass.x += closing.z*sway
-        pass.z -= closing.x*sway
-        pass.y *= .5
-        const miss = pass.length() || 1
-        // Home is a soft pull that waits for the swimmer to go by.
-        const home = 1.5*(1 - .8*alarm)
-        pull.copy(off).multiplyScalar(-home*home).addScaledVector(drift, -3)
-        pull.addScaledVector(pass, 10*alarm*max(0, 1 - miss/want)/miss)
-        if (d < room) pull.addScaledVector(near.setY(.5*near.y), 30*(1 - d/room)**2/(d || 1))
-        pull.clampLength(0, 16)
-        off.addScaledVector(drift.addScaledVector(pull, h).clampLength(0, 2.6), h)
+        if (!calm) flee(f, p, v, side, room, reach, want, k*h, h)
+        if (!calm && (off.y < low || off.y > high)) {
+          off.y = clamp(off.y, low, high)
+          drift.y = 0
+        }
         // A fish held up almost to a stop keeps its nose on course.
         closing.copy(v).multiplyScalar(1 + .12/speed).add(drift)
         const flat = hypot(closing.x, closing.z)
@@ -130,11 +146,11 @@ export function giveWay(world, count: number) {
           f.pitch = pitch
           break
         }
-        const settle = 1 - exp(-13*h), slew = 9*h
-        const turn = clamp(atan2(sin(yaw - f.yaw), cos(yaw - f.yaw))*settle, -slew, slew)
-        f.yaw += turn
-        f.pitch += clamp((pitch - f.pitch)*settle, -.5*slew, .5*slew)
-        f.turn += (turn/h - f.turn)*settle
+        // The turn has to build up, and the lean goes with it.
+        const ask = 9*nimble*clamp(atan2(sin(yaw - f.yaw), cos(yaw - f.yaw)), -1, 1)
+        f.turn += (ask - f.turn)*(1 - exp(-32*nimble*h))
+        f.yaw += f.turn*h
+        f.pitch += clamp((pitch - f.pitch)*(1 - exp(-13*nimble*h)), -4*nimble*h, 4*nimble*h)
         f.swum += drift.length()*h
       }
       p.add(off)

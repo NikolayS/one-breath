@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { animalAt, reserves, wildlife } from '../src/wildlife.ts'
-import { CameraReef, Swim, fitsFrame, photoSubject } from '../src/survey.ts'
+import { CameraReef, Swim, fitsFrame, glideZoom, photoSubject } from '../src/survey.ts'
 import { bottom } from '../src/habitat.ts'
 import { sheepheadPortrait } from '../src/sheephead.ts'
 import { sites } from '../src/world.ts'
@@ -322,6 +322,55 @@ for (const hz of [30, 60, 120]) {
   chase(1, hz)
 }
 console.log('PASS · Chase camera through subject changes, surfacing and a shark crossing a reef slope')
+
+// Track holds a moving animal in the middle of the longest lens on a phone.
+// A change of subject gathers speed instead of starting with a jolt.
+let widest = 0
+for (const [zone, reserve] of reserves.entries()) for (const hz of [30, 60, 120]) {
+  const s = new Swim(zone, {}), camera = new T.PerspectiveCamera(74, portrait, .035, 160), at = vec(), gaze = vec()
+  s.resize(portrait)
+  camera.zoom = 2.25
+  camera.updateProjectionMatrix()
+  const input = { ...swim }, offsets: number[] = []
+  let pan = 0
+  for (let j = 0; j < 75 * hz; j++) {
+    const t = j / hz, since = t % 25
+    input.subject = Math.floor(t / 25)
+    input.swim = Number(t % 12 < 7)
+    gaze.copy(s.forward)
+    s.tick(1 / hz, input)
+    const now = s.forward.angleTo(gaze) * hz
+    if (t > .5) assert(now - pan < 25 / hz, reserve.name + ' view jolts at ' + t.toFixed(2))
+    pan = now
+    if (since < 3) continue
+    camera.position.copy(s.pos)
+    camera.lookAt(at.copy(s.pos).add(s.forward))
+    camera.updateMatrixWorld()
+    at.copy(s.subjects[input.subject].pos).project(camera)
+    offsets.push(Math.hypot(at.x, at.y))
+  }
+  offsets.sort((a, b) => a - b)
+  widest = Math.max(widest, offsets[Math.floor(.95 * offsets.length)])
+}
+assert(widest < .12, 'Track trails its subject by ' + widest.toFixed(2))
+// Turning by hand slows down with the magnification. The zoom itself glides.
+const turned = [1, 2.25].map(zoom => {
+  const s = new Swim(0, {}), start = s.bearing
+  for (let j = 0; j < 30; j++) s.tick(1 / 60, { ...swim, swim: 0, track: false, right: 1, zoom })
+  return s.bearing - start
+})
+assert(Math.abs(turned[0] / turned[1] - 2.25) < .001)
+for (const hz of [24, 60, 120]) for (const [from, to] of [[1, 2.25], [2.25, 1], [1, 1.5]]) {
+  let zoom = from, last = from, elapsed = 0
+  while (zoom !== to) {
+    zoom = glideZoom(zoom, to, 1 / hz)
+    elapsed += 1 / hz
+    assert((zoom - last) * (to - from) >= 0 && Math.abs(Math.log(zoom / last)) < 8 / hz, 'Zoom cuts')
+    last = zoom
+    assert(elapsed < .8, 'Zoom crawls')
+  }
+}
+console.log('PASS · Track within ' + widest.toFixed(2) + ' of the centre at 2.25×, eased subject changes and zoom')
 
 const observer = new Observation(), diver = new Swim(0, {})
 const shot = {i:0, clear:true, detail:.4, distance:6, stars:3}
