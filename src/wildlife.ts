@@ -137,7 +137,7 @@ export function animalAt(zone, i, t, p = V()) {
       (i ? .119*t + 1.74 : .176*t + .08) + drift
     const x = [-4.86, -9.1, -3.75][i] + [3.68, 4.1, .6][i]*cos(a) + (i === 2 ? 0 : .47*sin(.137*t))
     const z = [-.22, -6.36, 5.4][i] + [2.83, 4.37, .27][i]*sin(a) + (i === 2 ? 0 : .42*cos(.073*t))
-    const lift = [.43 + .091*sin(a*2), .9 + .14*cos(2*a), .086][i]
+    const lift = [.37 + .06*sin(a*2), .9 + .14*cos(2*a), .086][i]
     return p.set(x, -bottom(x, z, zone) + lift, z)
   }
   reefTrack(zone, i, t, p)
@@ -818,7 +818,7 @@ export function shoreAnimals(w) {
     const stretch = i ? .24*cos(.21*t) + .085*sin(.47*t) : .18 + .18*sin(.42*t) + .43*near
     const x = ((i ? 3.28 : 1.68) + stretch)*cos(a)
     const z = -.49 + ((i ? 3.12 : 1.57) + stretch)*sin(a)
-    return p.set(x, -shoreDepth(x, z, target) + 0.39 + 0.083 * sin(a * 2.7), z)
+    return p.set(x, -shoreDepth(x, z, target) + 0.375 + 0.06 * sin(a * 2.7), z)
   }
   const delta = V()
   return (t, d) => {

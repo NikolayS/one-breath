@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { V, mesh, vertex, valueNoise, common, randGen, connect, vec } from './ocean.ts'
+import { V, mesh, vertex, valueNoise, common, diffuseCaustic, randGen, connect, vec } from './ocean.ts'
 import { asset } from './media.ts'
 import { coastalDepth } from './bathymetry.ts'
 import { casinoSurveyDepth } from './catalina-bed.ts'
@@ -412,7 +412,7 @@ function sandFloor(w, floor, target, site) {
         driftBed=vec4(s,noise(q*.97),noise(q*.61));
         grains=vec2(noise(s*vec2(.42,1.79)),noise(q*.94));`),
     fragmentShader:
-      common +
+      common + diffuseCaustic +
       `
     varying vec3 P,N;
     varying vec2 vUv;
@@ -465,7 +465,11 @@ function sandFloor(w, floor, target, site) {
         float drift=grains.x;
         float shell=smoothstep(.8,.94,chips)*smoothstep(.36,.67,drift);
         sand*=vec3(.92,.952,.997)*(.81+.32*drift);
-        sand+=vec3(.28,.24,.21)*shell;
+        #ifdef SHORES_BED
+          sand+=vec3(.09,.08,.07)*shell;
+        #else
+          sand+=vec3(.28,.24,.21)*shell;
+        #endif
         if(clay>.0){
           float level=14.75*P.y+1.8*noise(s*.51);
           float strata=cos(level)*.12+sin(level*3.1+.83)*.09+cos(level*5.28)*.052;
@@ -483,7 +487,7 @@ function sandFloor(w, floor, target, site) {
         float deposit=sediment*mix(leeward,1.,wall);
         sand*=vec3(.91,.972,1.058)*(.94+.25*speck-.118*deposit);
         float fragments=smoothstep(.65,.89,chips)*sediment*leeward;
-        sand+=vec3(.21,.22,.19)*fragments;
+        sand+=vec3(.07,.075,.065)*fragments-.10*smoothstep(.76,.96,chips);
         shade*=texture2D(colonyShade,.5+q/colonySpan).r;
         if(wall>.0){
           // Trace clay seams through the bench cut by the survey.
@@ -514,14 +518,14 @@ function sandFloor(w, floor, target, site) {
                 vec2 p=d/tail.w;
                 float s=clamp(-p.x/.314,0.,3.);
                 float z=mix(mix(0.,tail.x,min(s,1.)),tail.y,clamp(s-1.,0.,1.));
-                float blur=.036+.157*h;
+                float blur=.03+.115*h;
                 float across=abs(p.y-mix(z,tail.z,max(0.,s-2.)));
                 float width=.093-.075*smoothstep(.0,.71,-p.x)-.069*smoothstep(.34,.59,p.x);
                 float ends=max(max(p.x-.527,-.87-p.x),0.);
                 float trunk=length(vec2(across,ends))-width;
-                float fin=length((vec2(p.x+.64*across-.11,across-.072))*vec2(1.,.39))-.084;
+                float fin=length((vec2(p.x+.6*across-.20,across-.15))*vec2(1.,.5))-.058;
                 float ink=1.-smoothstep(-blur,1.6*blur,min(trunk,fin));
-                shade*=1.-.54*ink*exp(-1.49*h)*(1.-smoothstep(1.15,2.3,h));
+                shade*=1.-.66*ink*exp(-1.05*h)*(1.-smoothstep(1.15,2.3,h));
               }
               continue;
             }
@@ -539,7 +543,11 @@ function sandFloor(w, floor, target, site) {
         shade*=1.-.64*exp(-dot(d,d)-.63*abs(h));
       }
       float sun=max(0.,dot(n,normalize(vec3(.53,1.,.33))));
-      float flash=caustic(P);
+      #ifdef SHORES_BED
+        float flash=shelfCaustic(P);
+      #else
+        float flash=caustic(P);
+      #endif
       // Suspended sediment diffuses the sharp, high-frequency caustics
       // on the shelf. At depth broad moving light remains on the sand.
       if(canyon>.5){

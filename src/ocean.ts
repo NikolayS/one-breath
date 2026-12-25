@@ -287,6 +287,15 @@ vec3 fogMix(vec3 c,vec3 p){
  #endif
 }
 `
+// Turbid water blurs the focused lines into soft patches. Reuse the two
+// moving layers from their coarser mip levels, and keep a trace of the folds.
+export const diffuseCaustic = `
+float shelfCaustic(vec3 P){
+ vec2 uv=(P.xz+P.y*vec2(.37,.23))*.46;
+ float broad=texture2D(lightField,uv+vec2(t*.033,t*.017),3.2).r*.95
+  +texture2D(lightField,uv*1.4-vec2(t*.019,t*.028),3.2).g*.65;
+ return mix(min(caustic(P),1.1),broad,.68);
+}`
 // Build a tileable light field by refracting an even sheet of rays through waves.
 // Concentrations near folds produce the curved caustic edges on the suit and reef.
 export function lightMap() {
