@@ -137,7 +137,7 @@ export function animalAt(zone, i, t, p = V()) {
       (i ? .119*t + 1.74 : .176*t + .08) + drift
     const x = [-4.86, -9.1, -3.75][i] + [3.68, 4.1, .6][i]*cos(a) + (i === 2 ? 0 : .47*sin(.137*t))
     const z = [-.22, -6.36, 5.4][i] + [2.83, 4.37, .27][i]*sin(a) + (i === 2 ? 0 : .42*cos(.073*t))
-    const lift = [.37 + .06*sin(a*2), .9 + .14*cos(2*a), .086][i]
+    const lift = [.343 + .035*sin(a*2), .9 + .14*cos(2*a), .086][i]
     return p.set(x, -bottom(x, z, zone) + lift, z)
   }
   reefTrack(zone, i, t, p)
@@ -796,14 +796,13 @@ export function shoreAnimals(w) {
   const row = [0, 1].map((i) => {
     const root = group(w.scene)
     root.name = 'Leopard shark'
-    const swim = leopardShark(w, root)
+    const swim = leopardShark(w, root, i)
     // Dark saddles remain legible against sunlit sand a little farther
     // than low-contrast shell grit. The visibility cycle still applies.
     root.traverse((part) => {
       const uniforms = part.material?.uniforms
       if (uniforms?.kind?.value === 8) {
         uniforms.fog = sharkFog
-        uniforms.marking.value = i
       }
     })
     if (i) root.scale.multiplyScalar(0.84)
@@ -818,8 +817,13 @@ export function shoreAnimals(w) {
     const stretch = i ? .24*cos(.21*t) + .085*sin(.47*t) : .18 + .18*sin(.42*t) + .43*near
     const x = ((i ? 3.28 : 1.68) + stretch)*cos(a)
     const z = -.49 + ((i ? 3.12 : 1.57) + stretch)*sin(a)
-    return p.set(x, -shoreDepth(x, z, target) + 0.375 + 0.06 * sin(a * 2.7), z)
+    return p.set(x, .357 + .030*sin(a*2.7), z)
   }
+  // The charted slope is made of flat facets. Reading the sand at points
+  // under the body, and never its gradient, carries the animal smoothly
+  // over their edges. Offsets run along the heading, in metres.
+  const sand = (p, along, across = 0) =>
+    shoreDepth(p.x + along*delta.x - across*delta.z, p.z + along*delta.z + across*delta.x, target)
   const delta = V()
   return (t, d) => {
     squid(t)
@@ -828,16 +832,31 @@ export function shoreAnimals(w) {
     row.forEach(({ root, swim }, i) => {
       const near = smooth(1 - abs(d-target)/4.7)
       const p = at(t, i, root.position, near)
-      root.visible = abs(d + p.y) < 10
-      w.shadows[i].copy(p)
-      if (!root.visible) return
+      const below = shoreDepth(p.x, p.z, target)
+      root.visible = abs(d + p.y - below) < 10
+      if (!root.visible) {
+        p.y -= below
+        w.shadows[i].copy(p)
+        return
+      }
       at(t + 0.06, i, delta, smooth(1 - abs(d + .06*(w.dive.v || 0) - target)/4.7))
         .sub(p)
-        .normalize()
+        .setY(0)
+      // Ease off the tail while the animal slows along its arc.
+      const pace = Math.min(1.15, .56 + .73*delta.length()/.06)
+      delta.normalize()
+      let bed = 0
+      for (let k = -3; k < 4; k++) bed += (4 - abs(k))*sand(p, .11*k)
+      p.y -= bed/16
+      w.shadows[i].copy(p)
       w.sandHeading[i].set(delta.x, delta.z)
       const bank = .091 + .054*sin(t*1.31 + i) + (i ? 0 : .081*near)
-      root.rotation.set(bank, Math.atan2(-delta.z, delta.x), Math.asin(delta.y), 'YZX')
-      swim(t + 1.8*i, bank, i ? 0 : near)
+      // Lie along the sand from snout to tail, and roll with a cross slope
+      // so the uphill pectoral does not drag through it.
+      const climb = Math.atan((sand(p, -.70) - sand(p, .45))/1.15)
+      const lean = .75*Math.atan((sand(p, 0, -.29) - sand(p, 0, .29))/.58)
+      root.rotation.set(bank - lean, Math.atan2(-delta.z, delta.x), climb, 'YZX')
+      swim(t + 1.8*i, bank, i ? 0 : near, pace)
     })
   }
 }

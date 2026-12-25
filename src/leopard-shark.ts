@@ -1,25 +1,41 @@
 import * as T from 'three'
 import { common, diffuseCaustic, mesh, V } from './ocean.ts'
-const { PI, sin, cos, sqrt } = Math
+import { chart, coatMap } from './leopard-coat.ts'
+const { PI, abs, sin, cos, sqrt, exp, max, min } = Math
 
 // Triakis semifasciata. +X towards the short, rounded snout. Build every
 // fin in body space so skin markings and tail movement cross the joins.
 // NOAA's central California specimen, including the underside of the jaw
 // https://library.oarcloud.noaa.gov/noaa_documents.lib/NOAA_historic_documents/Bureau_Commercial_Fisheries/circular/circular_271.pdf#page=34
+// The eye sits high on the side of the head. Centre, tilt and half extents.
+const EYE = { x: .770, y: .022, tilt: .04, long: .0170, high: .0168 }
 function geometry(low: boolean) {
   const points: number[] = [], parts: number[] = [], sections: number[] = [], triangles: number[] = []
+  // Distance in metres from the ridge of the back, following the skin down
+  // the flank. It is negative up a dorsal fin. The coat is drawn in it.
+  const girths: number[] = []
   function rings(part: number, rows: number, sides: number, point: (u: number, a: number) => number[]) {
+    const from = points.length/3, start = triangles.length
     for (let i=0;i<=rows;i++) {
       const base = points.length/3
       for (let j=0;j<sides;j++) {
-        const [x,y,z,level=0]=point(i/rows, 2*PI*j/sides)
+        const [x,y,z,level=0,girth=0]=point(i/rows, 2*PI*j/sides)
         points.push(x,y,z)
         sections.push(level)
+        girths.push(girth)
         parts.push(part)
         const p=base+j, q=base+(j+1)%sides
         if (i) triangles.push(p-sides,q-sides,p, p,q-sides,q)
       }
     }
+    // Every part is a closed shell. Wind it outwards, including the fins
+    // mirrored to the other side, so a silhouette never shows an inner face.
+    let volume=0
+    const a=V(), b=V(), c=V(), at=(v: T.Vector3,i: number) => v.fromArray(points,3*triangles[i])
+    for (let i=start;i<triangles.length;i+=3) volume+=at(a,i).dot(at(b,i+1).cross(at(c,i+2)))
+    if (volume<0) for (let i=start;i<triangles.length;i+=3)
+      [triangles[i],triangles[i+1]]=[triangles[i+1],triangles[i]]
+    return from
   }
   // Lengths are fractions of the total measured along the profile of the
   // local animals, 2.5 units from the snout to the tip of the tail.
@@ -30,10 +46,12 @@ function geometry(low: boolean) {
     [-1.13,.001,.003,.03],[-1.07,.024,.042,.018],[-.985,.037,.053,.004],
     [-.86,.046,.061,-.004],[-.77,.056,.070,-.008],[-.60,.082,.094,-.012],
     [-.40,.118,.130,-.008],[-.23,.143,.162,.002],[0,.167,.187,.012],
-    [.175,.170,.183,.015],[.32,.166,.172,.013],[.455,.158,.156,.01],
-    [.564,.151,.137,.008],[.66,.138,.118,.003],[.74,.124,.093,-.005],
-    [.798,.108,.070,-.014],[.846,.087,.050,-.022],[.88,.064,.034,-.028],
-    [.9,.038,.021,-.032],[.907,.001,.001,-.033],
+    // A level wedge: straight along the crown, the jaw rising to a snout
+    // that ends on a line with the eye.
+    [.175,.170,.183,.015],[.32,.166,.174,.012],[.455,.158,.162,.009],
+    [.564,.151,.151,.003],[.66,.138,.133,-.003],[.74,.124,.108,-.006],
+    [.798,.108,.083,-.004],[.846,.087,.060,.000],[.88,.064,.040,.005],
+    [.9,.038,.023,.009],[.907,.001,.001,.010],
   ]
   const spline=(rows:number[][],k:number,f:number) => rows[k].map((p,i) => {
     const q=rows[Math.min(k+1,rows.length-1)][i]
@@ -41,36 +59,70 @@ function geometry(low: boolean) {
     const n=.5*(rows[Math.min(k+2,rows.length-1)][i]-p)
     return p+f*(m+f*(3*(q-p)-2*m-n+f*(2*(p-q)+m+n)))
   })
-  rings(0, (stations.length-1)*(low?1:3), low?18:28, (u,a) => {
-    const j=u*(stations.length-1), k=Math.floor(j)
+  const bump=(u:number,at:number,width:number) => exp(-(((u-at)/width)**2))
+  // The skin of the trunk, by section and by angle from the ridge.
+  function trunk(j: number, a: number) {
+    const k=min(stations.length-1,Math.floor(j))
     const [x,w,h,y] = spline(stations,k,j-k)
-    const c=cos(a), s=sin(a)
-    const flat=T.MathUtils.smoothstep(x,.38,.76)
-    const brow=.010*Math.exp(-(((x-.770)/.043)**2+((c-.46)/.23)**2))
+    const c=cos(a), s=sin(a), flat=T.MathUtils.smoothstep(x,.38,.76)
+    // A shelf of bone over the eye, the jaw muscle behind and below it and
+    // the gill chamber swelling ahead of the pectoral root.
+    const brow=.0095*bump(x,.768,.085)*bump(c,.55,.24)
+    const jaw=.0075*bump(x,.655,.062)*bump(c,-.22,.42)
+    const chamber=.0065*bump(x,.460,.072)*bump(c,-.35,.42)
+    const temple=-.0050*bump(x,.690,.040)*bump(c,.30,.20)
     // Round out the cheek below the eye, bringing the jaw up into
     // the mouth fissure on the underside of the flattened rostrum.
-    const crease=.008*Math.exp(-(((x-.783+5.5*(w*s)**2)/.019)**2))*Math.max(0,-c)
-    return [x,y+h*c*(1+.13*flat*s*s)+crease,w*s*(1+.2*flat*c*c)+brow*s,c]
-  })
+    const crease=.008*bump(x,.783-5.5*(w*s)**2,.019)*max(0,-c)
+    // The crown is level between the brows.
+    const crown=-.0045*bump(x,.775,.060)*max(0,c)**7
+    return [x,y+h*c*(1+.13*flat*s*s)+crease+crown,w*s*(1+.2*flat*c*c)+(brow+jaw+chamber+temple)*Math.sign(s)*min(1,abs(s)*2.5),c]
+  }
+  const metres=(p: number[],q: number[]) => Math.hypot((p[1]-q[1])*.471,(p[2]-q[2])*.535)
+  function skin(j: number, a: number) {
+    const p=trunk(j,a), way=min(a,2*PI-a)
+    let girth=0
+    for (let i=0,q=trunk(j,0);i<8;i++) {
+      const next=trunk(j,way*(i+1)/8)
+      girth+=metres(q,next)
+      q=next
+    }
+    return [...p,girth]
+  }
+  const sections3=stations.length-1
+  // Spend the rows where the outline turns, above all on the head.
+  const steps=Array.from({length:sections3},(_,k) => low ? (k>11?2:1) : k<3?2:k>11?4:3)
+  const stops=steps.flatMap((n,k) => Array.from({length:n},(_,i) => k+i/n)).concat(sections3)
+  rings(0, stops.length-1, low?18:28, (u,a) => skin(stops[Math.round(u*(stops.length-1))],a))
+  // Find the section that passes through x.
+  const section=(x: number) => {
+    let a=0, b=sections3
+    for (let i=0;i<24;i++) {
+      const m=(a+b)/2
+      if (trunk(m,0)[0]<x) a=m; else b=m
+    }
+    return a
+  }
+  const ridge=(x: number) => trunk(section(x),0)[1]
   // Each fin follows its own leading and trailing edge from root to tip.
   // The section is a teardrop, thickest a third of the way back. level is
   // the height above the skin, so markings can climb out of the trunk.
-  const bump=(u:number,at:number,width:number) => Math.exp(-(((u-at)/width)**2))
-  const fin=(y:number,height:number,back:number,thick:number,
+  const fin=(y:number,height:number,thick:number,
     lead:(u:number)=>number, trail:(u:number)=>number, rows=low?9:20) =>
     rings(1,rows,low?6:8,(v,a)=>{
       const u=1-(1-v)**1.35, front=lead(u), rear=trail(u), c=cos(a)
-      const half=.5*(front-rear)*sqrt(1-u**5)
-      return [.5*(front+rear)+half*c, y+height*u,
-        thick*(1-.8*u)*(.62+.38*c)*sin(a), Math.abs(y+height*u-back)*Math.sign(height)]
+      const half=.5*(front-rear)*sqrt(1-u**6)
+      const x=.5*(front+rear)+half*c, top=y+height*u
+      const above=height>0 ? top-ridge(x) : -max(.0001,abs(top+.078))
+      return [x, top, thick*(1-.8*u)*(.62+.38*c)*sin(a), above, -.471*above]
     })
   // The first dorsal starts behind the pectoral insertion. Its rear edge
   // drops straight down from a blunt apex to a short free tip.
-  fin(.13,.325,.2,.034,u=>.19-.262*u+.030*sin(PI*u),
+  fin(.13,.325,.034,u=>.19-.262*u+.030*sin(PI*u),
     u=>-.163+.050*sin(PI*u)-.060*bump(u,.185,.15))
-  fin(.025,.236,.068,.024,u=>-.585-.236*u+.018*sin(PI*u),
+  fin(.025,.236,.024,u=>-.585-.236*u+.018*sin(PI*u),
     u=>-.885+.068*sin(PI*u)-.050*bump(u,.16,.15))
-  fin(-.05,-.146,-.078,.019,u=>-.70-.175*u+.012*sin(PI*u),
+  fin(-.05,-.146,.019,u=>-.70-.175*u+.012*sin(PI*u),
     u=>-.905+.050*sin(PI*u)-.030*bump(u,.17,.15),low?6:12)
 
   // One blade carries the spine into the upper caudal lobe. Below it are
@@ -79,7 +131,7 @@ function geometry(low: boolean) {
   const caudal=[
     [0,.040],[.045,.066],[.10,.143],[.145,.196],[.172,.204],[.20,.186],[.25,.128],
     [.32,.099],[.42,.087],[.54,.080],[.64,.074],[.72,.067],[.755,.046],[.785,.050],
-    [.835,.067],[.88,.078],[.92,.073],[.955,.053],[.982,.029],[1,.002],
+    [.832,.070],[.868,.090],[.902,.080],[.940,.053],[.975,.025],[1,.001],
   ]
   rings(1,(caudal.length-1)*(low?1:2),low?6:10,(v,a)=>{
     const j=v*(caudal.length-1), k=Math.floor(j)
@@ -87,56 +139,96 @@ function geometry(low: boolean) {
     const top=.035*(1-.62*u)*sqrt(1-u**8)
     return [-.97-.62*u-(.47-.25*u)*depth*below,
       .006+.235*u**1.08+top-(top+depth)*below,
-      (.031*(1-u)**1.4+.0045)*(1-.68*below)*sin(a), -4-below]
+      (.031*(1-u)**1.4+.0045)*(1-.68*below)*sin(a), -4-below, .50*(top+depth)*below]
   })
 
+  const lids: { from: number; count: number; normals: number[] }[] = []
   for(const side of [-1,1]){
     // Broad, triangular pectorals. The swept leading edge is convex, and
     // the rear edge runs almost square to the trunk.
     rings(2,low?11:18,low?8:12,(v,a)=>{
       const u=1-(1-v)**1.3, c=cos(a)
-      const front=.415-.292*u**1.15+.047*sin(PI*u)
-      const rear=.080-.040*u+.034*sin(PI*u)+.17*Math.max(0,1-u/.2)**2
-      const half=.5*(front-rear)*sqrt(1-u**4)
-      const thick=(.012+.034*(1-u)**2.2)*(.6+.4*c)*sin(a)
+      const front=.415-.292*u**1.15+.047*sin(PI*u)-.034*u**4
+      const rear=.080-.040*u+.034*sin(PI*u)+.17*max(0,1-u/.2)**2
+      const half=.5*(front-rear)*sqrt(1-u**7)
+      const thick=(.010+.036*(1-u)**2.2)*sqrt(1-u**6)*(.6+.4*c)*sin(a)
       // Cambered blade, drooping further towards the tip.
       return [.5*(front+rear)+half*c, -.072-.185*u-.050*u*u+thick+.014*c*(1-u),
-        side*(.098+.365*u), u]
+        side*(.098+.365*u), u, c]
     })
     rings(2,low?7:11,low?6:8,(v,a)=>{
       const u=1-(1-v)**1.3, c=cos(a)
       const front=-.215-.222*u+.018*sin(PI*u)
-      const rear=-.462+.036*sin(PI*u)+.10*Math.max(0,1-u/.3)**2
+      const rear=-.462+.036*sin(PI*u)+.10*max(0,1-u/.3)**2
       const half=.5*(front-rear)*sqrt(1-u**8)
-      return [.5*(front+rear)+half*c, -.072-.150*u+.017*(1-u)*(.6+.4*c)*sin(a), side*(.045+.150*u), u]
+      return [.5*(front+rear)+half*c, -.072-.150*u+.017*(1-u)*(.6+.4*c)*sin(a), side*(.045+.150*u), u, c]
     })
-    // Dark, narrow iris under the orbital ridge.
-    for (const pupil of [false,true]) {
-      rings(pupil?4:3,low?6:8,low?8:12,(u,a)=>{
-        const r=sin(PI*u),x=.77-(pupil?.013:.019)*cos(PI*u)
-        return [x,.020-.16*(x-.77)+r*(pupil?.0085:.0135)*cos(a),
-          side*((pupil?.1255:.1185)-.31*(x-.77)+r*(pupil?.006:.011)*sin(a))]
-      })
+    // Set the eye in the skin. Walk down the flank to the point at (x,y).
+    const onSkin=(x: number,y: number) => {
+      const j=section(x)
+      let a=.02, b=PI-.02
+      for (let i=0;i<22;i++) {
+        const m=(a+b)/2
+        if (trunk(j,m)[1]>y) a=m; else b=m
+      }
+      return skin(j,a)
     }
-    // The pointed nasal flap hangs across each nostril, ahead of the mouth.
-    rings(5,2,4,(u,a)=>[.852-.03*u+.012*(1-u)*cos(a),-.066-.026*u,side*(.05+.008*u+.004*(1-u)*sin(a)),u])
+    // An oval eyeball under a pair of lids. The lids are skin: they rise from
+    // the cheek, roll over the edge of the eye and shade its upper third.
+    const ex=EYE.x, ey=EYE.y
+    const tilt=(x: number) => EYE.tilt*(x-ex)
+    rings(3,low?3:5,low?8:12,(u,a)=>{
+      const f=sin(PI*u), x=ex-.0212*cos(PI*u), y=ey+tilt(x)+.0240*f*cos(a)
+      return [x,y,side*(onSkin(ex,ey)[2]+.42*(x-ex)*-.62-.0052+.0125*f*sin(a)*(1-.25*cos(PI*u)**2)),0]
+    })
+    const rims=low ? [[1,.0052,.0034],[1.95,-.0012,-.0012]] : [[.93,.0022,.0006],[1.03,.0062,.0042],[1.38,.0046,.0026],[2.0,-.0010,-.0010]]
+    const around=low?10:16, from=points.length/3, normals: number[]=[]
+    for (const [scale,upper,lower] of rims) for (let i=0;i<around;i++) {
+      const a=2*PI*i/around, c=cos(a), s=sin(a), over=T.MathUtils.smoothstep(s,-.5,.6)
+      // Almond opening, drawn out a little at the front and back corners.
+      const x=ex+EYE.long*scale*c*(1+.06*c*c), y=ey+tilt(x)+scale*(s>0?1.04:.96)*EYE.high*s*(1-.12*c*c)
+      const p=onSkin(x,y), q=onSkin(x,y+.004), r=onSkin(x+.004,y)
+      const n=V(r[0]-p[0],r[1]-p[1],r[2]-p[2]).cross(V(q[0]-p[0],q[1]-p[1],q[2]-p[2])).normalize()
+      const lift=lower+(upper-lower)*over
+      points.push(p[0]+n.x*lift,p[1]+n.y*lift,side*(p[2]+n.z*lift))
+      sections.push(p[3])
+      girths.push(p[4])
+      parts.push(0)
+      normals.push(n.x,n.y,n.z*side)
+      const k=points.length/3-1, next=k-i+(i+1)%around
+      if (k>=from+around) {
+        const quad=[k-around,next-around,k, k,next-around,next]
+        triangles.push(...(side>0 ? quad.reverse() : quad))
+      }
+    }
+    lids.push({from:from+around*(rims.length-1),count:around,normals:normals.slice(-3*around)})
+    // A flat, pointed flap of skin hangs over each nostril: a small
+    // triangle from the front, a thin spike in profile.
+    rings(5,low?3:5,low?4:6,(u,a)=>{
+      const wide=.0088*(1-u)**.8+.0008
+      return [.858-.012*u-.012*u*u+(.30*wide+.0006)*cos(a),-.034-.037*u+.002*u*u,side*(.049+.005*u+wide*sin(a)),u]
+    })
   }
 
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(points,3))
   g.setAttribute('part',new T.Float32BufferAttribute(parts,1))
   g.setAttribute('section',new T.Float32BufferAttribute(sections,1))
+  g.setAttribute('girth',new T.Float32BufferAttribute(girths,1))
   g.setIndex(triangles)
   g.computeVertexNormals()
+  // Lids blend into the skin around them without a visible seam.
+  for (const {from,count,normals} of lids) for (let i=0;i<count;i++)
+    g.attributes.normal.setXYZ(from+i,normals[3*i],normals[3*i+1],normals[3*i+2])
   g.boundingSphere=new T.Sphere(V(-.27,0,0),1.46)
   return g
 }
 
 const vertexShader=`
-attribute float part, section;
-uniform float beat, power, trim, turn;
-varying vec3 P,N,L;
-varying float zone, level;
+attribute float part, section, girth;
+uniform float beat, power, trim, turn, forage, breath;
+varying vec3 P,N,L,F;
+varying float zone, level, down;
 // Integrate the tangent from the shoulders back to each section. Straight
 // translation at fixed X used to stretch the tail on every active beat.
 vec2 tangent(float x){
@@ -147,163 +239,270 @@ vec2 tangent(float x){
 void main(){
   L=position;
   level=section;
+  down=girth;
   zone=part;
   vec3 p=position,n=normal;
+  // Webs trail the spine. A dorsal bows away from each sweep towards its
+  // tip, and the lower lobe of the tail follows behind the upper one.
+  if(part==1.){
+    float reach=level<-3.?.62*(-4.-level):2.7*level;
+    float sway=power*cos(beat+3.84*L.x-.35)*reach*abs(reach);
+    p.z+=(level<-3.?.052:.046)*sway;
+    if(level>0.)n.y-=.24*power*cos(beat+3.84*L.x-.35)*reach*n.z;
+  }
+  if(part==2.){
+    float span=smoothstep(.10,.47,abs(L.z)), front=step(-.1,L.x);
+    float a=trim*smoothstep(.117,.46,abs(L.z))*front;
+    // The stiff leading edge works first. The soft rear corner and the
+    // tip feather after it, so the blade twists as well as bends. The two
+    // edges meet at the tip and move as one there.
+    float chord=down*(1.-level*level*level);
+    float lag=beat*.52+5.*L.x+1.1*chord;
+    float load=power*span*span*(.70+.30*(1.-chord));
+    float lift=load*(.034*sin(lag)+.012*sin(beat+2.*chord))+.020*span*span*span;
+    p.y+=L.z*a+lift;
+    n.z-=(a+5.2*lift*sign(L.z))*n.y;
+    n.x+=.16*load*cos(lag)*n.y;
+  }
+  // The gill chamber fills and empties, a few millimetres at the most.
+  if(part==0.)p.z+=.0032*breath*sign(p.z)*exp(-pow((p.x-.45)/.080,2.)-pow((level+.35)/.45,2.));
   // The head recoils a few degrees against each sweep of the tail.
   float dx=(p.x-.39)/5.;
   vec2 spine=vec2(.39,0.);
   for(int i=0;i<5;i++)spine+=dx*tangent(.39+(float(i)+.5)*dx);
   vec2 axis=tangent(p.x);
+  // Hunting low, the whole animal tips forward until the snout sweeps just
+  // over the sand. The neck adds only a little, so the head stays level.
+  float reach=max(0.,L.x-.30);
+  p.y-=forage*(.080*(L.x-.08)+.070*reach*reach);
+  n.x+=forage*(.080+.140*reach)*n.y;
   p.xz=spine+vec2(-axis.y,axis.x)*p.z;
   n.xz=mat2(axis,vec2(-axis.y,axis.x))*n.xz;
-  if(part==2.){
-    float a=trim*smoothstep(.117,.46,abs(L.z))*step(-.1,L.x);
-    float lift=.027*power*sin(beat*.52+6.*L.x)*smoothstep(.14,.47,abs(L.z));
-    p.y+=L.z*a+lift;
-    n.z-=(a+3.7*lift*sign(L.z))*n.y;
-  }
+  F=(modelMatrix*vec4(axis.x,0.,axis.y,0.)).xyz;
   P=(modelMatrix*vec4(p,1.)).xyz;
   N=normalize((vec4(normalMatrix*n,0.)*viewMatrix).xyz);
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
 
 const fragmentShader=common+diffuseCaustic+`
-varying vec3 P,N,L;
-varying float zone,level;
-uniform float marking;
+varying vec3 P,N,L,F;
+varying float zone,level,down;
+uniform sampler2D coat;
+uniform float breath;
 
-// Irregular dark outlines surround bronze-grey pigmentation. Signed
-// distances keep the border from collapsing into dots at grazing angles.
-float saddleTone(float d,float shade){
-  float aa=min(.17,.065+.5*fwidth(d));
-  float rim=smoothstep(.52,.94,d);
-  return mix(shade,.794,rim)*(1.-smoothstep(.975-aa,1.025+aa,d));
-}
 void main(){
   vec3 v=normalize(cameraPosition-P),n=normalize(N);
-  if(dot(n,v)<0.) n=-n;
+  // Interpolated normals can point away just inside the outline. Bring
+  // them back to the edge, never through to the lighting on the far side.
+  n=normalize(n-v*min(0.,dot(n,v)-.02));
+  bool trunk=zone<.5, upright=zone>.5&&zone<1.5, tailfin=upright&&level<-3., paired=zone>1.5&&zone<2.5;
+  bool dorsal=upright&&!tailfin&&L.y>0., anal=upright&&!tailfin&&!dorsal;
   // Skin runs up from the back into the dorsals without a crease.
-  if(zone>.5&&zone<1.5&&level>=0.)n=normalize(n+vec3(0.,1.7,0.)*(1.-smoothstep(0.,.075,level)));
-  bool trunk=zone<.5, upright=zone>.5&&zone<1.5, tailfin=upright&&level<-3.;
+  if(dorsal)n=normalize(n+vec3(0.,2.6,0.)*(1.-smoothstep(0.,.085,level)));
   float side=abs(L.z);
-  vec2 flank=vec2(L.x,L.y-.62*side);
-  // Switch chart on the lower flank where the dorsal projection
-  // turns tangent to the surface. Avoid drawing pores into long streaks.
-  bool paired=zone>1.5&&zone<2.5;
-  if(paired)flank=L.xz;
-  float grain=mix(noise(flank*326.),noise(vec2(L.x,L.y+.76*side)*326.),paired?0.:1.-smoothstep(-.035,.01,L.y));
-  float mottling=noise(flank*37.);
-  float cloud=noise(flank*12.+marking);
-  float warp=.079*(mottling-.5)+.164*(cloud-.5)+.015*(grain-.5);
-  // Saddles climb from the back into both dorsals and along the spine of
-  // the tail. below is the height on the flank, continued over the fins.
-  float height=tailfin?0.:max(0.,level);
-  float below=trunk?level:tailfin?1.05+2.1*(level+4.):1.;
-  float x=.60-L.x-(upright&&!tailfin?.2*height:0.);
-  // The saddles narrow towards the tail. A second row of much smaller
-  // rosettes follows the lateral line, staggered between the saddles.
-  float idx=4.14*x+.85*x*x+.042*sin(14.*x+marking)+.054*marking;
-  float row=floor(idx+.5);
-  float width=.20+.08*hash(vec2(row,marking));
-  if(row<.5)width*=.68;
-  float edge=-.02+.17*hash(vec2(row,marking+8.));
-  float a=(idx-row)/width+.18*below+1.62*warp+.082*sin(6.3*below+row*5.);
-  float cap=trunk||tailfin?max(0.,(.58-below)/(.58-edge)):max(0.,(height-.01)/.075);
-  float band=saddleTone(sqrt(a*a+cap*cap)+warp,.40+.14*cloud);
-  float individual=hash(vec2(floor(idx),4.+marking));
-  float rosetteX=(fract(idx)-.51+.17*(individual-.5))*(3.7+1.2*individual);
-  float rosetteY=(below+.235+.065*sin(19.*x))*(3.5+1.*individual);
-  float rosette=saddleTone(length(vec2(rosetteX,rosetteY))+warp*1.1+.13*sin(3.*atan(rosetteY,rosetteX)+6.*individual)*min(1.,length(vec2(rosetteX,rosetteY))),.27+.15*cloud);
-  float head=smoothstep(.56,.83,L.x);
-  float bandField=max(band*(1.-smoothstep(.66,.73,L.x)),
-    rosette*smoothstep(-.88,-.35,L.x)*(1.-smoothstep(.36,.45,L.x)));
+  // Unrolled skin in metres: x along the body, y down the flank.
+  vec2 q=vec2(L.x*.64,paired?L.z*.535:down);
+  float px=max(length(dFdx(q)),length(dFdy(q)));
+  float row=dorsal?${chart.fin.toFixed(3)}-down:paired?.24+.4*q.y:${chart.ridge.toFixed(3)}+clamp(down,0.,${chart.flank.toFixed(3)})*(L.z<0.?-1.:1.);
+  vec4 skin=texture2D(coat,vec2((q.x-(${chart.left.toFixed(3)}))/${chart.width.toFixed(3)},row/${chart.height.toFixed(3)}));
+  float cloud=skin.a;
+  float grain=.5;
+  if(px<.0034)grain=mix(noise(mat2(.83,.56,-.56,.83)*(L.x>.72&&trunk?(L.x>.868?L.zy*vec2(.535,.471):abs(level)>.45?L.xz*vec2(.64,.535):L.xy*vec2(.64,.471)):vec2(q.x,q.y*(L.z<0.?-1.:1.)))*690.),.5,smoothstep(.0012,.0034,px));
+  float soft=.0010+.60*px;
+  float inside=(skin.r-.5)*.048+.0016*(grain-.5);
+  // Strong marks are crisp. Faint ones melt into the skin around them.
+  float faint=trunk?1.-skin.b:0.;
+  float saddle=anal?0.:smoothstep(-soft-.004*faint,soft+.042*faint,inside+.010*faint*(cloud-.5))*skin.b;
+  // The smudge over the gills is what is left of a saddle, worn through.
+  if(faint>.25&&saddle>0.)saddle*=1.-1.05*smoothstep(.34,.72,noise(q*62.+1.7)*.7+.3*cloud);
+  float spot=anal?0.:smoothstep(-soft,soft,(skin.g-.5)*.016+.0011*(grain-.5))*skin.b;
+  float patchy=cloud-.5;
+  vec3 ink=vec3(.182,.162,.116)*(1.+.50*patchy)+.055*grain;
+  // Dark outline, warmer and paler towards the middle of each saddle.
+  float heart=smoothstep(-.0015,.0110-.0030*step(down,.05),inside+.008*patchy);
+  vec3 fill=mix(vec3(.180,.160,.114),vec3(.425,.384,.284)*(1.+.42*patchy),heart*(1.-.22*smoothstep(.02,.11,down)*(1.-smoothstep(.12,.135,down))))+.10*(grain-.5)*(.4+.6*heart);
+  fill=mix(fill,vec3(.385,.305,.185)*(1.+.9*patchy),smoothstep(.30,.55,faint));
 
-  // Round spots pack the pale net between the saddles. They thin out
-  // on the snout, the lower flank and the tail.
-  // Measure around the girth in metres, so they stay round on the flank.
-  float girth=trunk?acos(clamp(level,-1.,1.))*length(L.yz*vec2(.471,.535))*sign(L.z):L.y*.471+4.*sign(L.z);
-  vec2 uv=vec2(L.x*.64+.2*girth,girth-.13*L.x)*(upright?50.:41.);
-  uv+=vec2(.42*cloud,.33*mottling)+.36*marking;
-  vec2 id=floor(uv);
-  float r=.215+.155*hash(id+4.);
-  vec2 p=fract(uv)-.5+(.94-2.*r)*(vec2(hash(id),hash(id+8.))-.5);
-  float d=length(p*vec2(1.+.25*(cloud-.5),1.04))+warp*.6;
-  float aa=min(.15,.023+fwidth(d)*.47);
-  float dots=(1.-smoothstep(r-aa,r+aa,d))*(.72+.2*cloud);
-  float belly=smoothstep(-.60,-.30,below+.10*head+warp);
-  float pigment=0.;
+  vec3 base;
+  float belly=1., gloss=1., cavity=1., web=0.;
   if(trunk){
-    float between=smoothstep(.27,.36,abs(idx-row))*smoothstep(-.1,.15,level);
-    float open=smoothstep(.04,.3,abs(level+.2));
-    dots*=max(between,max(.6,open))*(1.-.92*smoothstep(.68,.82,L.x));
-    dots*=.18+.82*smoothstep(.064,.137,length(vec2(L.x-.46,L.y+.01)));
-    dots*=smoothstep(.039,.07,length(vec2(L.x-.77,L.y-.020)));
-    pigment=max(bandField,dots*(1.-smoothstep(.05,.28,bandField)));
-    // A dusky cap covers the head, breaking up into freckles on the cheek.
-    float cheek=level+.55*(mottling-.5)+.34*(grain-.5);
-    pigment=max(pigment,head*(.30+.13*cloud)*smoothstep(-.12,.5,cheek));
+    float fore=smoothstep(.48,.62,L.x);
+    float girthward=level+.30*patchy;
+    // Grey-fawn flanks, a dusky ridge and a white belly.
+    vec3 ground=mix(vec3(.700,.678,.578),vec3(.560,.520,.412),smoothstep(-.05,.95,girthward));
+    ground*=1.+.22*patchy+.20*(grain-.5);
+    vec3 pale=vec3(.930,.925,.865)*(1.+.05*(grain-.5)+.05*patchy);
+    // The white comes up to a crisp line along the jaw that climbs to the
+    // tip of the snout, as traced from the profile photograph.
+    float over=L.y+.116-.118*pow(clamp((L.x-.56)*2.9,0.,1.),1.9);
+    float edge=.007+.013*(1.-smoothstep(.70,.82,L.x))+1.1*px;
+    belly=mix(smoothstep(-.80,-.52,girthward),smoothstep(-edge,edge,over+.016*patchy+.006*(grain-.5)),fore);
+    float marks=smoothstep(-.80,-.56,level);
+    base=mix(ground,fill,saddle);
+    base=mix(base,ink,spot*(1.-saddle)*marks);
+    if(fore>0.){
+      // Umber snout and crown, reaching down to the white ahead of the eye
+      // and only to the dark streak behind it.
+      float ahead=smoothstep(.750,.830,L.x);
+      float cap=max(ahead*smoothstep(.002,.034,over+.03*patchy),
+        smoothstep(.650,.765,L.x)*smoothstep(.0,.050,L.y-.010+.05*patchy));
+      vec2 m=vec2(q.x,down*(L.z<0.?-1.:1.));
+      float dapple=noise(m*88.+3.)*.62+noise(m*205.)*.38;
+      vec3 crown=vec3(.285,.250,.182)*(1.+.70*patchy+.75*(dapple-.5)+.30*(grain-.5));
+      crown=mix(crown,ink,.50*smoothstep(.56,.74,dapple));
+      crown=mix(crown,vec3(.350,.246,.170),.40*exp(-pow((L.x-.806)/.030,2.)-pow((L.y+.012)/.022,2.)));
+      base=mix(base,mix(crown,ink,.62*spot+.66*saddle),.90*cap);
+      float streak=exp(-pow((L.y-.002-.03*(.77-L.x))/.0145,2.))*smoothstep(.555,.67,L.x)*(1.-smoothstep(.80,.87,L.x));
+      base=mix(base,vec3(.205,.172,.118),.66*streak*(.45+.5*cloud+.6*dapple));
+      // Gold cheek between the streak and the jaw, and a pale comma of skin
+      // behind the eye.
+      float cheek=smoothstep(.530,.630,L.x)*(1.-smoothstep(.735,.815,L.x))*(1.-smoothstep(-.034,-.008,L.y+.03*patchy));
+      base=mix(base,vec3(.850,.755,.565)*(1.+.34*patchy+.22*(dapple-.5)+.16*(grain-.5)),.66*cheek);
+      base=mix(base,vec3(.620,.580,.470),.42*exp(-pow((L.x-.733)/.016,2.)-pow((L.y-.037)/.0065,2.)));
+      // A few dark specks of different sizes drift across the cheek.
+      if(px<.0018){
+        vec2 f=vec2(q.x,L.y*.471)*300.;
+        f+=1.3*vec2(noise(f*.37),noise(f.yx*.41+9.));
+        vec2 id=floor(f);
+        float size=hash(id),fine=300.*px;
+        float d=length(fract(f)-.5-.55*(vec2(hash(id+7.),hash(id+19.))-.5));
+        float r=.06+.17*size*size;
+        float fleck=(1.-smoothstep(r-.05,r+.05+.6*fine,d))*step(hash(id+31.),.10+.62*noise(f*.13+4.));
+        base*=1.-.62*fleck*(1.-smoothstep(.0007,.0018,px))*smoothstep(.55,.64,L.x)*(1.-.5*ahead)
+          *(1.-smoothstep(-.004,.020,L.y))*smoothstep(.0,.016,over);
+      }
+    }
+    base=mix(pale,base,belly);
+
+    // Five gill slits, closer together towards the pectoral. The opening is
+    // dark along the front. Behind it the next arch shows a thin cream rim
+    // that hooks back at the foot.
+    float back=.520-L.x;
+    if(back>-.022&&back<.158&&abs(L.y+.070)<.062){
+      float slot=clamp(floor((.0405-sqrt(max(0.,.00164-.0072*back)))/.0036+.5),0.,4.);
+      float t=(L.y+.077-.0060*slot)/(.041-.0046*(slot-1.6)*(slot-1.6));
+      float taper=1.-smoothstep(.60,1.,abs(t)),foot=max(0.,-t);
+      float along=.64*(.0405*slot-.0018*slot*slot-back-.0020*t*t-.0050*foot*foot*foot+.0010*patchy);
+      float w=(.0008+.0008*breath)*taper, wide=w+.5*px+.0001;
+      float slit=(1.-smoothstep(wide*.5,wide+.0005,abs(along)))*min(1.,1.2*w/wide)*smoothstep(0.,.25,taper);
+      float lip=.0012+.0008*smoothstep(.3,-.9,t);
+      float rim=exp(-pow((along+w+lip)/(lip+.4*px),2.))*lip/(lip+.4*px)*(1.-smoothstep(.82,1.05,abs(t)));
+      float roll=taper*smoothstep(.0090,.0,along)*step(0.,along);
+      base=mix(base,vec3(1.,.945,.790),.90*rim);
+      cavity*=(1.-.78*slit)*(1.-.20*roll*roll)*(1.-.18*taper*exp(-pow((along+w+.0055)/.0026,2.)));
+      n=normalize(n+normalize(F)*(.50*rim-.55*roll*roll+.20*taper*exp(-pow((along-.0085)/.0040,2.))));
+    }
+    // A broad crescent of a mouth and the nostrils, under the snout. The
+    // upper lip shades the gape, the lower jaw stands out behind it, and a
+    // short furrow runs forward from each corner.
+    float groove=L.x-.785+5.6*side*side,thin=fwidth(groove);
+    float chin=smoothstep(.62,.68,L.x)*(1.-smoothstep(-.030,-.008,over));
+    if(chin>0.){
+      float ends=1.-smoothstep(.066,.106,side),gape=.0012+.0036*ends+thin;
+      float jaw=(1.-smoothstep(gape*.30,gape,abs(groove)))*smoothstep(0.,.30,ends);
+      float furrow=exp(-pow((side-.0985)/(.0026+thin),2.))*smoothstep(-.010,.002,groove)*(1.-smoothstep(.012,.030,groove));
+      float nares=length(vec2(L.x-.861+.45*(side-.054),.71*(side-.054)));
+      base*=1.+chin*ends*.09*exp(-pow((groove+.0115)/.0080,2.));
+      cavity*=1.-chin*ends*.30*exp(-pow((groove-.0062)/.0070,2.));
+      cavity*=1.-chin*ends*.10*smoothstep(-.050,-.016,groove)*step(groove,0.);
+      cavity*=1.-chin*max(max(.80*jaw,.40*furrow),.82*(1.-smoothstep(.004,.012,nares)));
+    }
+    // Orbit: dark rim against the eye, a pale lower lid, a shaded brow and
+    // the small spiracle behind.
+    vec2 e=vec2(L.x-${EYE.x.toFixed(3)},L.y-${EYE.y.toFixed(3)}-${EYE.tilt.toFixed(3)}*(L.x-${EYE.x.toFixed(3)}))/vec2(${EYE.long.toFixed(4)},${EYE.high.toFixed(4)});
+    float orbit=length(e);
+    if(orbit<3.){
+      cavity*=1.-.66*(1.-smoothstep(.92,1.10,orbit));
+      base=mix(base,vec3(.76,.70,.53),.66*exp(-pow((orbit-1.28)/.17,2.))*smoothstep(.05,-.5,e.y));
+      base*=1.-.38*exp(-pow((orbit-1.5)/.38,2.))*smoothstep(.0,.8,e.y);
+    }
+    float spiracle=length(vec2(L.x-.713,L.y-.020)*vec2(.72,1.));
+    cavity*=1.-.78*(1.-smoothstep(.0022,.0058,spiracle));
+    // The brown of the pectoral spreads over the shoulder, in contact shade.
+    float shoulder=exp(-pow((L.y+.070)/.027,2.))*smoothstep(.07,.17,L.x)*(1.-smoothstep(.375,.425,L.x));
+    base=mix(base,vec3(.400,.365,.280)*(1.+.5*patchy),.50*shoulder);
+    cavity*=1.-.20*shoulder;
   }else if(upright){
     float free=tailfin?-level-4.:0.;
-    // Pale web with a dusky margin on the lower lobe and the anal fin.
-    float pale=tailfin?smoothstep(.30,.62,free)*smoothstep(-1.30,-1.08,L.x):step(level,-.0001);
-    float tip=tailfin?smoothstep(-1.36,-1.58,L.x):smoothstep(.08,.25,abs(level));
-    pigment=max(band*(1.-pale),dots*(1.-.8*pale)*(1.-.55*tip)*.86);
-    pigment=max(pigment,.10+(tailfin?.20:.36)*tip+.08*mottling);
-    float margin=tailfin?smoothstep(.70,.98,free)*(1.-tip):smoothstep(.03,.09,-level);
-    pigment=max(pigment,pale*(.10+.36*margin));
-    belly=1.-.62*pale*(1.-tip)*(1.-.8*margin);
+    // The dorsals begin in the colour of the back, so the root disappears.
+    vec3 ground=dorsal?mix(vec3(.560,.520,.412),vec3(.525,.496,.408),smoothstep(.0,.20,level)):mix(vec3(.640,.615,.515),vec3(.500,.468,.380),smoothstep(-1.15,-1.55,L.x));
+    ground*=1.+.22*patchy+.20*(grain-.5);
+    if(anal)ground=vec3(.735,.720,.640)*(1.+.16*patchy);
+    base=mix(ground,fill,saddle);
+    base=mix(base,ink*1.25,spot*(1.-saddle)*(tailfin?.74:.92));
+    if(tailfin){
+      // Pale web below the spine, dusky at its margin and at the tip.
+      float pale=smoothstep(.34,.66,free)*smoothstep(-1.42,-1.14,L.x);
+      base=mix(base,vec3(.700,.680,.590)*(1.+.24*patchy),pale*(.85-.35*spot));
+      base=mix(base,vec3(.285,.256,.194),(.60*smoothstep(-1.44,-1.56,L.x)+.46*smoothstep(.72,1.,free))*(.75+.5*cloud));
+      belly=1.-.55*pale;
+      web=smoothstep(.15,.6,free);
+    }else if(dorsal){
+      // Soft dusky tip, rear margin and free corner, and a fine dark line
+      // along the leading edge.
+      base=mix(base,vec3(.330,.302,.236),.52*smoothstep(.14,.31,level));
+      float corner=L.x>-.4?smoothstep(-.165,-.205,L.x):smoothstep(-.885,-.925,L.x);
+      base=mix(base,vec3(.330,.302,.236),.60*corner);
+      base*=1.-.42*smoothstep(.35,.85,dot(n,normalize(F)))*smoothstep(.01,.05,level);
+      web=smoothstep(.05,.26,level);
+    }else{
+      base=mix(base,vec3(.36,.33,.26),.60*smoothstep(.045,.12,-level));
+      belly=.55;
+      web=.8;
+    }
+  }else if(paired){
+    // Clouded brown above with a dark, thick leading edge. The inner rear
+    // corner is paler, where the blade thins to a soft web.
+    float reach=smoothstep(.0,.9,level), aft=smoothstep(.45,-.8,down);
+    vec2 blade=L.xz*vec2(.64,.535);
+    float blotch=texture2D(coat,blade*vec2(1.5,3.8)+.31).a-.5;
+    float mottle=texture2D(coat,blade.yx*vec2(3.6,9.)+.17).a-.5;
+    base=mix(vec3(.330,.296,.224),vec3(.480,.442,.348),aft*(1.-.40*reach));
+    base*=1.+.52*blotch+.40*mottle+.30*(grain-.5);
+    base=mix(base,vec3(.190,.166,.120),.58*smoothstep(.55,1.,down)*(.9-.2*reach));
+    base=mix(base,vec3(.650,.612,.500),.46*smoothstep(-.60,-1.,down)*(1.-.5*reach));
+    base=mix(base,vec3(.300,.272,.210),.40*smoothstep(.70,1.,level));
+    vec3 under=vec3(.850,.840,.770)*(1.+.14*blotch);
+    under=mix(under,vec3(.44,.41,.33),.55*smoothstep(.72,1.,level)+.30*smoothstep(-.75,-1.,down));
+    base=mix(under,base,smoothstep(-.30,.12,n.y));
+    cavity*=1.-.22*(1.-smoothstep(.0,.16,level));
+    web=smoothstep(.2,.8,level)*aft;
+  }else if(zone>4.5){
+    base=mix(vec3(.840,.815,.730),vec3(.880,.860,.780),smoothstep(.10,.75,level));
   }else{
-    // Plain brown-grey paired fins, clouded near the shoulder.
-    pigment=(.36+.20*smoothstep(.05,.6,level)+.19*(mottling-.5)+.13*(cloud-.5))*smoothstep(-.05,.2,level);
-    belly=.27+.73*smoothstep(-.35,.2,n.y);
+    // Bronze iris in a dark limbus, around a wide oval pupil. The brow
+    // shades the top, and the cornea catches the bright water overhead.
+    vec2 e=vec2(L.x-${EYE.x.toFixed(3)},L.y-${EYE.y.toFixed(3)}-${EYE.tilt.toFixed(3)}*(L.x-${EYE.x.toFixed(3)}))/vec2(${(EYE.long*1.02).toFixed(4)},${(EYE.high*1.02).toFixed(4)});
+    float r=length(e),spoke=atan(e.y,e.x);
+    float pupil=length(e*vec2(1.55,2.00));
+    float fibre=noise(vec2(spoke*9.,r*2.6+3.))*.6+noise(vec2(spoke*23.,r*4.))*.4;
+    vec3 iris=mix(vec3(.215,.172,.090),vec3(.600,.500,.290),fibre*.75+.30*smoothstep(.95,.62,r));
+    iris=mix(iris,vec3(.74,.67,.46),.50*exp(-pow((pupil-1.12)/.10,2.))*smoothstep(.5,-.5,e.y));
+    base=mix(vec3(.010,.013,.012),iris,smoothstep(.93,1.05,pupil));
+    base*=1.-.78*smoothstep(.72,1.05,r);
+    cavity=1.-.66*smoothstep(.0,.80,e.y);
+    gloss=0.;
   }
-  vec3 bronze=vec3(.622,.590,.492)+.10*(mottling-.5)+.112*(grain-.5)+.09*(cloud-.5);
-  bronze*=1.-.17*smoothstep(.21,.92,below)*float(trunk);
-  vec3 umber=vec3(.338,.304,.232)+.07*(mottling-.5)+.07*(grain-.5);
-  vec3 base=mix(vec3(.832,.834,.774)+.07*(grain-.5)+.045*(cloud-.5),pigment<.5?mix(bronze,umber,pigment*2.):mix(umber,vec3(.112,.088,.060)+.04*grain,pigment*2.-1.),belly);
-  if(trunk){
-    // Five short branchial slits. The last two sit close together over
-    // the pectoral root. Each is a thin crease behind a pale, raised lip.
-    float y=L.y+.022;
-    float g=(L.x-.404+.007*(1.-190.*y*y)+.07*y+.0011*(mottling-.5))/.034;
-    g+=.43*min(0.,g-1.7);
-    float slit=fract(g+.5)-.5;
-    float gw=.032+min(.28,.43*fwidth(g));
-    float taper=1.-smoothstep(.021,.036+.003*clamp(g,0.,4.),abs(y-.002*g));
-    float gills=step(-.5,g)*step(g,4.5)*taper;
-    float dark=1.-smoothstep(0.,gw+.035*taper,abs(slit));
-    base*=1.+gills*(.26*exp(-60.*(slit-.14)*(slit-.14))-.70*dark-.10*exp(-17.*(slit+.12)*(slit+.12)));
-    float groove=L.x-.785+5.6*side*side;
-    float lip=abs(groove);
-    float jaw=(1.-smoothstep(.0005,.0045+fwidth(lip),lip))*(1.-smoothstep(.079,.108,side));
-    float nares=length(vec2(L.x-.848+.45*(side-.05),.71*(side-.05)));
-    float chin=1.-smoothstep(-.043,-.025,L.y);
-    base*=1.+chin*(.114*exp(-6100.*(groove+.01)*(groove+.01))-
-      max(.66*jaw,.8*(1.-smoothstep(.003,.011,nares))));
-    float socket=length(vec2((L.x-.77)*.71,L.y-.020+.16*(L.x-.77)));
-    float orbit=(1.-smoothstep(.010,.021,socket))*.36;
-    float pore=length(vec2(L.x-.713,L.y-.020)*vec2(.77,1.));
-    float freckles=head*smoothstep(-.55,-.1,level)*(1.-smoothstep(.1,.5,level))*smoothstep(.62,.86,grain);
-    base*=1.-max(orbit,.65*(1.-smoothstep(.004,.010,pore)))-.42*freckles;
-    // Pale skin under the eye.
-    base*=1.+.30*exp(-9800.*(socket-.021)*(socket-.021))*step(L.y,.020);
-  } else if(zone>4.5){
-    base=vec3(.84,.83,.76);
-  } else if(zone>2.5){
-    vec2 eye=vec2((L.x-.77)*.77,L.y-.020+.16*(L.x-.77));
-    float iris=.5+.5*sin(41.*atan(eye.y,eye.x)+4.*grain);
-    base=zone<3.5?mix(vec3(.50,.43,.29),vec3(.17,.14,.095),.28*iris+.63*smoothstep(.008,.013,length(eye))):vec3(.019,.023,.021);
-    base+=.6*(1.-smoothstep(.0006,.0030,length(eye-vec2(.003,.0045))));
+  vec3 sun=normalize(vec3(-.43,1.,.15));
+  float up=.5+.5*n.y, key=max(0.,dot(n,sun)), facing=max(0.,dot(n,v));
+  // Broad light from the surface, a soft key from the sun and dimmer green
+  // light returned by the sand, strong enough in the shallows to whiten the
+  // jaw and belly. The body turns through all three.
+  vec3 light=vec3(.93,.985,.92)*(.37+.40*up*up+.41*key)+vec3(.300,.372,.262)*(1.-up)*(1.-up);
+  // Thin webs glow a little when the light is behind them.
+  light+=vec3(.15,.17,.12)*web*(1.-key)*up;
+  vec3 c=base*light*cavity;
+  float shine=pow(max(0.,dot(reflect(-v,n),sun)),gloss>.5?18.:150.);
+  float rim=pow(1.-facing,4.);
+  if(gloss>.5)c+=vec3(.58,.72,.68)*cavity*(.075*shine*(.6+.8*grain)+.055*rim*up);
+  else{
+    vec3 mirror=reflect(-v,n);
+    c+=vec3(.70,.85,.80)*(.90*shine+.10*smoothstep(.25,.95,mirror.y)+.16*rim)*(.35+.65*cavity);
+    vec2 glint=vec2(L.x-${(EYE.x+.0040).toFixed(4)},L.y-${(EYE.y+.0056).toFixed(4)})/vec2(${EYE.long.toFixed(4)},${EYE.high.toFixed(4)});
+    c+=vec3(.75,.88,.84)*.70*(1.-smoothstep(.10,.21,length(glint)));
   }
-  float sky=max(0.,n.y);
-  float key=max(.0,dot(n,normalize(vec3(-.43,1.,.15))));
-  float shine=pow(max(0.,reflect(-v,n).y),23.);
-  float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-  // Skylight from above, dimmer green light returned by the sand below.
-  float dome=.5+.5*n.y;
-  vec3 c=base*(vec3(.934,.99,.924)*(.50+.30*dome+.25*key)+vec3(.075,.115,.070)*(1.-dome));
-  c+=vec3(.61,.76,.73)*(shine*(zone>2.5&&zone<4.5?.55:.089)+.076*rim);
-  c+=shelfCaustic(P)*(.115+.38*base)*(.13+.87*sky)*exp(P.y*.055);
+  // The light net thrown by the waves slides along the back.
+  c+=shelfCaustic(P)*(.12+.66*base)*(.08+.92*max(0.,n.y))*cavity*exp(P.y*.055);
   gl_FragColor=vec4(fogMix(c*(1.-fade*.32)*(1.-dusk*.72),P),1.);
 }`
 
@@ -319,18 +518,23 @@ function castOffset(x:number,beat:number,power:number,turn:number) {
   return .535*dx*shift
 }
 
-export function leopardShark(w,body:T.Group) {
-  const uniforms={...w.sea.u,kind:{value:8},marking:{value:0},beat:{value:0},power:{value:0},trim:{value:0},turn:{value:0}}
-  const skin=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,side:T.DoubleSide})
+export function leopardShark(w,body:T.Group,individual=0) {
+  const uniforms={...w.sea.u,kind:{value:8},marking:{value:individual},coat:{value:coatMap(individual,w.low)},
+    beat:{value:0},power:{value:0},trim:{value:0},turn:{value:0},forage:{value:0},breath:{value:0}}
+  const skin=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader})
   mesh(body,geometry(w.low),skin)
   body.scale.set(.64,.471,.535)
-  return (t:number,bank=0,alarm=0)=>{
+  return (t:number,bank=0,alarm=0,pace=1)=>{
     // Single travelling wave from the trunk right out to the terminal
     // lobe. Coasting and renewed effort follow the same clock on replay.
     uniforms.beat.value=3.76*t+.52*sin(.86*t)+.12*sin(2.64*t)
-    uniforms.power.value=.66*(.85+.28*alarm+.17*(1-alarm)*sin(.94*t))
+    uniforms.power.value=.66*pace*(.85+.28*alarm+.17*(1-alarm)*sin(.94*t))
     uniforms.turn.value=-.67*bank
     uniforms.trim.value=-.48*bank+.063*sin(.86*t)
+    // Search the bottom in unhurried spells. A close diver ends the search.
+    const search=.5+.5*sin(.47*t+.9)+.22*sin(1.31*t)
+    uniforms.forage.value=max(0,min(1,search))*(1-.85*alarm)
+    uniforms.breath.value=.5+.5*sin(2.3*t+.6*sin(.7*t))
     const cast=w.sharkCast?.[uniforms.marking.value]
     if (cast) {
       const beat=uniforms.beat.value, power=uniforms.power.value, turn=uniforms.turn.value
