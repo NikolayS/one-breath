@@ -26,6 +26,7 @@ suite([
   'snorkel',
   'interrupt',
   'early-turn',
+  'plate-turn',
   'belt',
   'worn-kit',
   'strap',

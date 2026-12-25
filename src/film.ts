@@ -13,6 +13,7 @@ import { sceneSite } from './conditions.ts'
 import { icon } from './icons.ts'
 import { DiveScene } from './scene.ts'
 import { focusLabel, showExposure } from './vitals.ts'
+import { turnsOnLine } from './plate-turn.ts'
 import { cameraName, replayCamera, type ReplayCamera } from './replay-camera.ts'
 import { bindSpeedTrace, frameIndex, type SpeedGraph } from './speed-curve.ts'
 // A compact keyframe every fifth of a game second, plus each state transition.
@@ -44,6 +45,8 @@ export class Film {
         (!d.trimKick || time - prev[0] < 55)
       )) &&
       (!d.earlyTurn || time - prev[0] < 62) &&
+      // The catch, the pivot and the push all happen within a second or so.
+      (!nearPlate(d) || time - prev[0] < 62) &&
       // Positive buoyancy changes the tempo through the last draw.
       // Capture the release before the reaching arm coasts past it.
       (!lastPull || time - prev[0] < 65) &&
@@ -53,7 +56,9 @@ export class Film {
       return
     this.frames.push([
       time,
-      Math.round(d.d * 100),
+      // Whole centimetres are fine at five samples a second. The close
+      // samples at the plate need millimetres to keep the speed smooth.
+      nearPlate(d) || d.earlyTurn ? Math.round(d.d * 1000) / 10 : Math.round(d.d * 100),
       Math.round(d.v * 100),
       Math.round(d.energy * 10),
       Math.round((d.phase === 'protocol' ? d.finalDrive : d.armDrive ?? d.drive) * 100),
@@ -109,6 +114,19 @@ function laneDrive(frames, lo, hi, u) {
   }
   return a[4] + delta * smooth(u) +
     u * (1 - u) * ((1 - u) * slope(frames[lo - 1], a) - u * slope(b, frames[hi + 1]))
+}
+const nearPlate = (d: Dive) => turnsOnLine(d) &&
+  (d.phase === 'down' ? d.target - d.d < .8 : d.up && d.tag && d.t - d.turnAt < 2.1)
+// The first frame on the plate, in seconds. Films never change once saved.
+const contacts = new WeakMap<object, number>()
+function plateContact(frames): number {
+  let at = contacts.get(frames)
+  if (at == null) {
+    const first = frames.find(row => row[6] === 1)
+    at = first ? first[0] / 1000 : Infinity
+    contacts.set(frames, at)
+  }
+  return at
 }
 export function inspect(s, frames, second) {
   const lo = frameIndex(frames, second * 1000), hi = Math.min(lo + 1, frames.length - 1)
@@ -182,6 +200,8 @@ export function inspect(s, frames, second) {
   s.pinchFrom = (s.pinchSide < 0 ? -1 - pinchFrame[12] : pinchFrame[12] || 0) / 100
   s.turnAt = f[9] / 100
   s.tag = !!f[10]
+  const contact = plateContact(frames)
+  s.plateAt = second >= contact ? contact : undefined
   // Old films could keep equalizing at zero. Only show a lock that
   // actually occurred in the recorded dive.
   s.recordedLock = !!f[17]
@@ -227,7 +247,10 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
     if (d.ears > 0.71 || d.check > 1) d.equalize()
     if (d.phase === 'plate' || d.phase === 'wall') {
       inside += 1 / 90
-      if (inside > (hold || (d.finnedDepth ? .14 : .98)) && (!d.sprint || d.energy > 65)) d.turn()
+      // Long enough to close two fingers on the tag, no longer. The hips are
+      // still drifting over the hand when it comes away.
+      const pause = turnsOnLine(d) ? d.finnedDepth ? .22 : .64 : d.finnedDepth ? .14 : .98
+      if (inside > (hold || pause) && (!d.sprint || d.energy > 65)) d.turn()
     } else inside = 0
     // An elite preview spends the same reserve as the player. Alternate
     // pushes with coasts on long returns instead of holding to the finish.

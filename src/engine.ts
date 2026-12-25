@@ -8,6 +8,7 @@ import { updateVitals, updateExposure } from './vitals.ts'
 import { bottomRig } from './tether.ts'
 import { legacySwimKit } from './eyewear.ts'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
+import { drawUp, legDrive } from './plate-turn.ts'
 // Stable indices shared by saved films and profile samples.
 export const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
 const bottomTimeout = 6
@@ -312,6 +313,8 @@ export class Dive {
   declare rig: ReturnType<typeof bottomRig>
   declare heldAtBottom: number
   declare atPlateTime: number
+  // When the hand took the plate. A replay recovers it from the film.
+  declare plateAt: number | undefined
   declare plateDelay: number
   declare deepDelay: number
   declare braceCost: number
@@ -463,6 +466,7 @@ export class Dive {
     this.rig = this.pool ? null : bottomRig(this.e, site, target)
     this.heldAtBottom = 0
     this.atPlateTime = this.plateDelay = this.deepDelay = this.braceCost = 0
+    this.plateAt = undefined
     this.deepStrain = this.deepCost = this.haze = 0
     this.peakDepth = 0
     this.sta = code === 'STA'
@@ -1461,16 +1465,20 @@ export class Dive {
       const pivot = this.t - this.turnAt
       if (pivot < 1.36 + dt) {
         // In CNF transfer to the opening kick before the feet close.
-        const impulse = (t: number) => this.code === 'CNF' ? smooth((t - .58) / .55) : smooth((t - .72) / .64)
-        dv = dv * impulse(pivot) - .62 * (impulse(pivot) - impulse(pivot - dt)) / dt
+        const impulse = (t: number) => this.code === 'CNF' ? smooth((t - .58) / .55) : smooth((t - .72) / .5)
+        dv = dv * impulse(pivot) - (this.code === 'CNF' ? .62 : .67) * (impulse(pivot) - impulse(pivot - dt)) / dt
       }
     }
     if (this.up && this.tag && this.finnedDepth) {
       const pivot = this.t - this.turnAt
-      if (pivot < .52 + dt) {
-        // Integrate the impulse analytically so a brief frame stall or
-        // a faster display cannot change the push off the rope.
-        dv -= .62 * (smooth(pivot / .52) - smooth((pivot - dt) / .52)) / dt
+      if (pivot < 1.58 + dt && dt > 0) {
+        // The planted hand carries the load while the hips swing below
+        // it, then draws the body up. A swimmer who asks for the first kick
+        // hauls harder and opens the legs into it. Anyone else gets just the
+        // lift and sinks back. Integrate both analytically so a brief frame
+        // stall cannot change the push off the rope.
+        const given = (f: (t: number) => number) => (f(pivot) - f(pivot - dt)) / dt
+        dv = dv * drawUp(pivot) - .59 * given(drawUp) - this.drive * (.10 * given(drawUp) + .32 * given(legDrive))
       }
     }
     const incoming = this.v
@@ -1496,7 +1504,7 @@ export class Dive {
       // A cleared final-step stop is already at the tag. Keep contact
       // for this step even if the avatar would otherwise float back up.
       if (this.d >= this.target) this.v = 0
-      if (this.finnedDepth && this.v > 0) {
+      if (!this.sled && this.v > 0) {
         // Brake against the support arm as the plate comes into reach.
         // v² = 2as sets a stopping envelope, without imposing a minimum
         // speed on a passive glide or moving through a pressure stop.
@@ -1582,6 +1590,7 @@ export class Dive {
         this.ears = this.pressureLoad(Math.log(this.pressure))
         if (this.ears < 1) {
           this.phase = 'plate'
+          this.plateAt = this.t
           if (this.finnedDepth) {
             // Both legs are already trailing straight behind the grip.
             // Park here so a powered arrival never spends half a cycle

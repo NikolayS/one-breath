@@ -13,6 +13,7 @@ import { compactFloat } from './float-fit.ts'
 import { group, mesh, line } from './ocean.ts'
 import { smooth, pinchAmount } from './engine.ts'
 import { strokeEffort } from './fin-stroke.ts'
+import { plateTurn } from './plate-turn.ts'
 import { haul } from './immersion.ts'
 const { sin, cos, PI } = Math
 function grid(rows, cols) {
@@ -367,6 +368,7 @@ function basePose(d, cycle: number, time: number) {
   return {
     style: d.e.style,
     reverse,
+    plant: plateTurn(d),
     // Only blend in differences during uninterrupted swimming. Leave
     // contacts at the float, plate, wall and entry exactly as rehearsed.
     learning: d.drift || surface || ready ? 0 : (1 - (d.form ?? 1)) * (d.sta ?

@@ -118,7 +118,10 @@ export function lanyard(parent, sheath) {
     // As the cuff lifts above a stiff cover, let the hanging span drop
     // past the outer seam before it curves back toward the slider.
     const shoulder = cover ? 2.08 - .265 * smooth((a.y - .035) / .155) : 1.2
-    const wrap = e.lanyard === 'waist' ? 1.5 * rest - .50 * swim :
+    // The thighs fold up beside the harness at the plate. Bring the loose
+    // span in front of them, on the diver's side of the rope.
+    const tucked = smooth((turn + .05) / .13) * (1 - smooth((turn - .3) / .2))
+    const wrap = e.lanyard === 'waist' ? 1.5 * rest - .50 * swim + .9 * tucked :
       e.lanyard === 'wrist' ? shoulder * smooth((horizontal - edge + .15) / .25) * sag + .27 * swim :
       // Lead slack away from the outside ankle before curving to the
       // slider, so the trailing toes can rotate with the pelvis.
