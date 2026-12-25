@@ -37,7 +37,7 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   // A blink as the lenses clear, then a second, shallower squeeze in
   // bright light. Leave the gaze steady for the actual OK signal.
   const waiting = 1 - ramp(time - hand, 0, .16)
-  const blink = Math.max(blinkAt(maskClear - .73), waiting * strain * blinkAt(maskClear - 1.06),
+  const blink = Math.max(blinkAt(time - .95), blinkAt(maskClear - .73), waiting * strain * blinkAt(maskClear - 1.06),
     blinkAt(acknowledged - .84 - .10 * load), waiting * blinkAt(maskClear - 6.3 + .54 * load))
   // A hurried signal or an early mask lift shortens the look to the side.
   const attend = 1.56 + .41 * load
@@ -70,7 +70,11 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
     (1 - ramp(time, attend - .64, attend - .46)) * (1 - ramp(handAge, 0, .12))
     - .94*checkMask + .32*focus + .16*answer + glanceBack*(.72*lookBack - .29*turnBack)
     + checkSafety + .046*rest*Math.sin(rhythm - .61)
-  const squint = ramp(maskClear,.52,.81)*(1-ramp(maskClear,.97,1.44))*(.65+.32*strain)
+  // What the climb has left on the brow eases with the first breath. It opens
+  // the eyes for a moment. From the next one on the face lets go.
+  const spent = (.11 + .17 * load) * (1 - ramp(time, .04, .5)), gasp = ramp(time, .02, .2) * (1 - ramp(time, .55, 1.3))
+  const ease = (.20 + .22 * load) * ramp(time, 1.3, 2.9) * (1 - ramp(acknowledged, .3, .56))
+  const squint = spent - .09 * gasp + ramp(maskClear,.52,.81)*(1-ramp(maskClear,.97,1.44))*(.65+.32*strain)
     + .19*focus + .20*answer + .17*lookBack + rest*(.053+.16*strain)*(1+recovery)
     + (.17 + .18 * ramp(recovery, -.2, .83)) * ramp(handAge, .07, .49) * (1 - ramp(acknowledged, .13, .73))
   const eyeDrop = checkMask * (-.46 + 1.28*ramp(maskClear,1.07,1.26))-.12*focus -
@@ -87,7 +91,7 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
     start * (1 - .91 * handling) * settle
   const lean = start * (.019 + .05 * strain) * Math.sin(rhythm - .47) * (1 - .73 * handling)
   // The corners spread with the final vowel, before the nod is over.
-  const release = (.25 * ramp(acknowledged, .41, .56) + .75 * ramp(acknowledged, .59, .99)) *
+  const release = Math.max(ease, .26 * gasp) + (.25 * ramp(acknowledged, .41, .56) + .75 * ramp(acknowledged, .59, .99)) *
     (.82 - .44 * strain) * (1-.21*turnBack)
   return { load, strain, drainage, breathing, chest, blink, eyes, eyeDrop, squint, glance, nod, lean, release, acknowledged, judge }
 }

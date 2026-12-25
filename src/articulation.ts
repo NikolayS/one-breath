@@ -864,11 +864,12 @@ function stroke(arm, p) {
     if (p.pull && p.braceAxis) hand.addScaledVector(p.braceAxis, -.18 * pulse(p.plant.age, .22, .36, .42, .60))
   }
   if (p.plant?.age && s > 0 && !p.pull && !p.bare) {
-    // Finish the pull with a long arm beside the thigh. Then send the hand
-    // up in front of the ribs, a little ahead of the one with the tag.
+    // The thighs are still folded across the way to the hip. Finish the pull over
+    // the lap. Then send the hand up in front of the ribs, a little ahead of the
+    // one with the tag.
     const rise = smooth(clamp((p.plant.age - .84) / 1.25) ** 1.4)
     const arc = sin(PI * rise ** 1.5)
-    hand.lerp(V(.23, -.07, .06), 1 - rise)
+    hand.lerp(V(.15, .13, .31), 1 - rise)
     hand.z += .16 * arc
     hand.x += .06 * arc
     stretch *= rise
@@ -1170,7 +1171,36 @@ const tagReturn: Record<string, { elbow: [number, number, number], load: number,
   pull: { elbow: [-.54, .36, -.13], load: .87, fold: [.12, .45, .8, 1.7], wide: [.06, -.11, -.12], pass: [.31, .6, .77, 1.29] },
   bare: { elbow: [-.49, -.39, -.39], load: .72, fold: [.28, .53, 1.15, 1.45], wide: [.06, .09, .16], pass: [.34, .6, .95, 1.3] },
 }
-function arms(body, arm, p, correction = null, pass = 0) {
+// The thighs are still folded across the way as both hands come off the plate. The
+// hand from the rope passes over the lap, the one with the tag stays outside its own
+// thigh. Returns how far the wrist has to move for that, measured at the bones of the
+// hand itself, or nothing where they are clear.
+// Measured on the mesh from the bone out, with half a hand on top: in front of the hip,
+// less of it towards the knee, and at the side.
+const lap = { front: .163, taper: .42, side: .098 }
+function pastThighs(body, arm: Limb, age: number) {
+  const s = arm.side, [right, left] = body.legs[0].side < 0 ? body.legs : [...body.legs].reverse()
+  const across = left.a.clone().sub(right.a).normalize(), push = V(), room = (s > 0 ? flex(age, .92, 1.2) : flex(age, .5, .95)) * (1 - flex(age, 1.75, 2.08))
+  if (!room) return null
+  const bones = [arm.lo.pos, ...[1, 2, 4].flatMap(i => [arm.fingers[i][0].pos, arm.fingers[i][2].to]), arm.fingers[0][2].to]
+  let over = 0, beside = 0
+  for (const leg of s > 0 ? [right, left] : [right]) {
+    const way = leg.b.clone().sub(leg.a), length = way.length(), up = way.divideScalar(length).clone().cross(across).normalize()
+    for (const bone of bones) {
+      const at = bone.clone().sub(leg.a), along = at.dot(way) / length
+      // Past the hip and the knee there is less and less to go round.
+      const near = flex(along, -.3, .02) * (1 - flex(along, 1, 1.3))
+      if (!near) continue
+      const x = at.dot(across), y = at.dot(up), bell = (v: number) => .5 + .5 * cos(PI * clamp(Math.abs(v) / (1.9 * lap.side)))
+      if (s > 0) over = Math.max(over, near * flex(bell(x), 0, .15) * (lap.front * (1 - lap.taper * clamp(along)) * bell(x) - y))
+      else beside = Math.max(beside, near * flex(bell(y), 0, .5) * (lap.side * bell(y) + x))
+    }
+    push.add(up)
+  }
+  if (over <= 0 && beside <= 0) return null
+  return s > 0 ? push.normalize().multiplyScalar(over * room) : across.multiplyScalar(-beside * room)
+}
+function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null = null, tries = 0) {
   const { side: s, hi, mid, lo, shoulder } = arm
   const { Head, Spine2 } = body.suit.bones
   const { pose, remove, signal, eq, turn, reach, time, pool, entry } = p
@@ -1742,6 +1772,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     elbowGuide.lerp(V(s * .33, -.95, .29), flex(p.lane.climb, .04, .92))
     pole.lerp(elbowGuide, deck)
   }
+  if (aside) target.add(aside)
   // Smoothly saturate the reach and leave a few degrees of elbow flex.
   const u = target.sub(origin)
   const A = hi.length,
@@ -2028,6 +2059,13 @@ function arms(body, arm, p, correction = null, pass = 0) {
   arm.hook = closed * (peel - ending)
   fingers(arm, palm, open, curl, unwind ? pinch * p.clipPinch : pinch, ok, high, face, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip,
     stone ? bearing : 0, time, s < 0 ? remove : 0, p.brace && s > 0 ? loaded * (1 - brace) : loaded, p.lane?.side === 1 && !!p.lane.landing, p.lowering)
+  if (p.plant?.age && tries < 7) {
+    const push = pastThighs(body, arm, p.plant.age)
+    // Moving out can bring more of the hand beside the leg. Give way at the
+    // pace of an arm, never from one frame to the next.
+    if (push && push.length() > .0004) return arms(body, arm, p, correction, pass,
+      push.add(aside ?? V()).clampLength(0, s < 0 ? .36 * flex(p.plant.age, .5, 1.2) : 1), tries + 1)
+  }
   // Follow the clip exactly while the fingers hold it, no longer.
   const holding = unwind ? p.clipPinch : 1
   const near = toClip ? 0 : .4
@@ -2038,7 +2076,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
     if (toClip) offset.sub(toClip)
     offset.multiplyScalar(flex(clipGrip, near, 1) * holding)
     if (correction) offset.add(correction)
-    return arms(body, arm, p, offset, pass + 1)
+    return arms(body, arm, p, offset, pass + 1, aside, tries)
   }
   // Re-solve for the curved index finger as the wrist rolls into contact.
   // The sled holds the shoulder farther back in variable weight. Ease in
@@ -2054,7 +2092,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       .multiplyScalar(.74 * smooth((tag - releaseAt) / (1 - releaseAt)) * (1 - (p.reverse?.withdraw || 0)))
     if (pass >= 4) offset.multiplyScalar(smooth((tag - .77) / .23) ** 4)
     if (correction) offset.add(correction)
-    return arms(body, arm, p, offset, pass + 1)
+    return arms(body, arm, p, offset, pass + 1, aside, tries)
   }
   // The index base is registered now. Only the final pose needs a pinch.
   if (s < 0 && !p.reverse && (p.tagCarry || p.tab)) {
@@ -2072,7 +2110,7 @@ function arms(body, arm, p, correction = null, pass = 0) {
       // contact passes can hold the goggles in place until the last
       // few frames of the downward sweep from the pool wall.
       if (correction) offset.addScaledVector(correction, pool ? doff : 1)
-      arms(body, arm, p, offset, pass + 1)
+      arms(body, arm, p, offset, pass + 1, aside, tries)
     }
   }
 }

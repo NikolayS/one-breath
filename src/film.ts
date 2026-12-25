@@ -215,6 +215,7 @@ export function inspect(s, frames, second) {
   s.tag = !!f[10]
   const contact = plateContact(frames)
   s.plateAt = second >= contact ? contact : undefined
+  s.risen = Math.abs(frames.findLast(row => row[6] !== 6)?.[2] ?? 0) / 100
   // Old films could keep equalizing at zero. Only show a lock that
   // actually occurred in the recorded dive.
   s.recordedLock = !!f[17]

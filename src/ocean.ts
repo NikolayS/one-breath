@@ -1026,6 +1026,8 @@ export class Sea {
       shroud: { value: cloud ? new T.Vector4(cloud.cloud, cloud.width, cloudLoss(cloud), 1) : new T.Vector4(0, 1, 0, 0) },
       // 1 when the picture is what the diver sees, without a camera's lamp.
       ownEyes: { value: 0 },
+      // 0 on Low, where nobody works out what only a close lens can see.
+      closeUp: { value: 1 },
       // Share of the way to the swimmer that the lamp is carried ahead of
       // a lens that has to stand far back, as it does on a phone.
       lampLead: { value: 0 },

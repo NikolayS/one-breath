@@ -62,7 +62,7 @@ void main(){
   if(local.y>.56){
     float jaw=smoothstep(.608,.638,local.y)*(1.-smoothstep(.65,.707,local.y))*step(.093,local.z);
     p.x+=local.x*jaw*(.018*mouth+.009*inhale);
-    if(cheek>0. && local.y>.61 && local.y<.73) {
+    if(cheek!=0. && local.y>.61 && local.y<.73) {
       vec3 cheekCoord=(vec3(abs(local.x),local.y,local.z)-vec3(.044,.677,.128))/vec3(.026,.032,.044);
       float fill=cheek*exp(-dot(cheekCoord,cheekCoord));
       // A worn mask holds the skin down along its lower edge.
@@ -71,6 +71,14 @@ void main(){
     }
     p+=smile*relief;
     p=expressFace(p,shape);
+  }
+  // How far the finger that starts at this knuckle has closed. The knuckle
+  // rises as it does, and so does the next one where the finger itself bends.
+  float closed=0.;
+  if(horizonB.x>0. && detail.g>.5){
+    closed=smoothstep(.008,.09,1.-abs(dot(realQ[int(horizonB.x*255.+.5)],
+      realQ[position.x<0.?${joints.findIndex(([name])=>name==='RightHand')}:${joints.findIndex(([name])=>name==='LeftHand')}])));
+    p+=normal*(.0030*horizonA.w*closed+.0011*horizonB.y*compression);
   }
   // Above the neck the corrective holds the features of the safety diver.
   float lift=position.x<0.?reach.x:reach.y;
@@ -110,6 +118,8 @@ void main(){
   }
   N=mat3(modelMatrix)*(rotateBy(shape,r)+lift*rotateBy(normalFix,torsoQ));
   shadeFace(P);
+  // The hands carry their own map: along a digit, across it, towards its back.
+  if(horizonB.x>0. && detail.g>.5)feature=vec4(.4*closed,horizonA.xyz);
   vec4 seen=viewMatrix*vec4(P,1.);
   // A hand at the nose is closer than the front of the lens, which would slice
   // it open. Step back along the line of sight. The picture stays the same.
@@ -131,7 +141,7 @@ uniform vec3 neoprene,piping,hoodColor;
 varying vec2 faceUV;
 uniform sampler2D portrait;
 uniform float hasPortrait;
-uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded,veil;
+uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded,veil,closeUp;
 uniform vec4 expression;
 uniform vec2 focus;
 float ripple; // moving light on this fragment, for skin and cloth alike
@@ -140,6 +150,45 @@ float edge(float v,float w){
   return 1.-smoothstep(w-aa,w+aa,abs(v));
 }
 ${faceFragment}
+// How far an ear lifts the rubber that lies over it, in metres, over depth and
+// height of the head.
+float earRelief(vec2 at){
+  vec2 p=at-vec2(.046,.727);
+  p=vec2(p.x*.97+p.y*.24,p.y*.97-p.x*.24)/vec2(.0150-.0040*smoothstep(.0,-.026,p.y),.0290);
+  float r=length(p), hollow=length((p-vec2(.16,-.08))/vec2(.60,.56));
+  return .0030*(1.-smoothstep(.55,1.42,r))+.0011*exp(-pow((r-.80)/.22,2.))-.0017*(1.-smoothstep(.35,1.15,hollow));
+}
+// The skin of a hand close up. Folds over the knuckles lie loose on a straight
+// finger and pull flat as it bends, while those of the palm close. The cords of
+// the back run from the wrist to the knuckles. Returns the height in metres.
+float handRelief(vec2 palm,out float folds,out float tight,out float vein,out float strung){
+  float s=feature.y*3.6-.5, a=feature.z*2.-1., bent=smoothstep(.10,.62,compression), closed=feature.x*2.5;
+  float back=smoothstep(.42,.70,feature.w), front=1.-smoothstep(.24,.44,feature.w);
+  float warp=noise(palm*430.)-.5, body=1.-smoothstep(-.12,.06,s);
+  // Distance from each joint in mm.
+  vec3 q=vec3(s-.52,s-1.,s-2.)*vec3(35.,s<1.?35.:28.,s<2.?28.:26.);
+  vec2 loose=pow(.5+.5*cos(q.yz*(1.+.3*a*a)*vec2(3.1,4.)+3.2*warp),vec2(4.))*exp(-q.yz*q.yz/vec2(24.,8.));
+  vec3 one=q+.5*warp-vec3(0.,.8,0.), two=q+.5*warp+vec3(1.7,1.2,0.);
+  vec3 crease=exp(-one*one/.13)+vec3(.7,.8,0.)*exp(-two*two/.10);
+  // The thumb has one joint less.
+  float finger=1.-smoothstep(.042,.049,palm.x);
+  crease.xy*=finger;loose.x*=finger;
+  float rough=noise(palm*vec2(980.,1500.))-.5;
+  folds=back*(1.-bent)*(loose.x+.7*loose.y)*(1.-.55*a*a)+front*dot(crease,vec3(.55,.6+.4*bent,.6+.4*bent));
+  // One cord for each finger, fanned out from the wrist.
+  vec4 along=vec4(palm.y)-vec4(.1199,.1192,.1123,.1011), aside=vec4(palm.x)-vec4(.0302,0.,-.0225,-.044);
+  vec4 off=vec4((palm.x+.002)/(palm.y+.030))-vec4(.2148,.0134,-.1441,-.3204);
+  off*=palm.y+.030;
+  vec4 cord=exp(-off*off/.0000050)*(1.-smoothstep(vec4(-.016),vec4(-.004),along));
+  vec4 head=exp(-(along*along+aside*aside)/.000062);
+  strung=back*body*max(max(cord.x,cord.y),max(cord.z,cord.w))*smoothstep(.014,.040,palm.y);
+  float knuckle=back*max(max(head.x,head.y),max(head.z,head.w));
+  tight=max(knuckle*closed,back*bent*exp(-q.y*q.y/38.));
+  float winding=abs(noise(palm*vec2(88.,37.)+vec2(7.,2.))-.5);
+  vein=back*body*(1.-smoothstep(.0,.10,winding))*smoothstep(.022,.045,palm.y)*(1.-smoothstep(.085,.105,palm.y))*(1.-strung);
+  strung*=.45+.55*abs(closed-.3)/.7;
+  return .00125*strung+.00020*vein+.0006*knuckle*closed-.00020*folds+(.000022+.000016*back*(1.-tight))*rough;
+}
 vec3 wetsuit(){
   float x=abs(local.x), y=local.y, z=local.z;
   float arm=fabric.g, hood=smoothstep(.54,.63,y),foot=fabric.a;
@@ -201,6 +250,16 @@ vec3 wetsuit(){
   creases+=.49*torso*exp(-abs(y-.172)*33.);
   float fold=creases*(.32+1.73*compression)*sin(420.*y+90.*z+42.*x+sin(46.*x)*3.1+compression*1.9);
   n=normalize(n+vec3(.022,.046,.028)*fold);
+  // An ear lies flat under the hood and still lifts it, rim, hollow and lobe.
+  float ear=closeUp*hood*(1.-seal)*(1.-smoothstep(.0007,.0020,footprint));
+  if(ear>0.){
+    vec2 at=vec2(z,y);
+    if(abs(at.x-.046)<.034 && abs(at.y-.727)<.050 && x>.05){
+      float lift=earRelief(at);
+      vec2 slope=vec2(earRelief(at+vec2(.0004,0.)),earRelief(at+vec2(0.,.0004)))-lift;
+      n=normalize(n-ear*(slope.x*turnHead(vec3(0.,0.,1.))+slope.y*turnHead(vec3(0.,1.,0.)))/.0004);
+    }
+  }
   float baseS=.74+.38*panel+.08*shoulder+.22*fold;
   vec3 hairline=mix(vec3(.018,.029,.044),neoprene,.21);
   // The skirt of a worn mask lies over the edge of the hood, so its dark
@@ -230,7 +289,8 @@ vec3 wetsuit(){
   paint=mix(paint,vec3(.030,.040,.048),skirt);
   // Orthographic albedo is registered to the neutral mesh. The UVs travel
   // with the lips and chin. The actual jaw movement is in the vertex stage.
-  vec3 flesh=mix(vec3(.688,.449,.316),vec3(.47,.264,.180),rescue);
+  // The mean of both cheeks on that map: the hands belong to the same person.
+  vec3 flesh=vec3(.755,.502,.378);
   vec2 organic=local.xy+local.z*vec2(.192,.489);
   // The breakup across wet skin is smaller than a pixel in wide shots.
   // Fade to its mean before it starts sparkling as the head turns.
@@ -255,8 +315,9 @@ vec3 wetsuit(){
     // The torso mapping stretches them into streaks on the wrist.
     organic=vec2(u,h);
     float pores=(hash(floor(organic*1140.))-.5)*skinDetail;
+    float close=feature.w>0.||feature.y>0.?closeUp*(1.-smoothstep(.00045,.0013,footprint)):0.;
     float flush=exp(-abs(cuff-.105)*63.)+.85*smoothstep(.145,.18,cuff);
-    flesh*=vec3(.88,.94,.99)+.067*pores+vec3(.064,-.028,-.032)*flush;
+    flesh*=1.+.067*pores+vec3(.034,-.018,-.018)*flush;
     flesh*=1.+(mottling-.5)*vec3(.108,.17,.20);
     float inner=smoothstep(.002,.014,dot(palm,vec3(-.749,-.663,.007)));
     palmSide=inner;
@@ -268,8 +329,34 @@ vec3 wetsuit(){
       +.16*edge(distal,.00081)*(1.-smoothstep(.004,.023,u));
     float heel=.17*edge(h-.011+.092*u,.0012);
     float foldShade=.23+.25*(1.-smoothstep(.013,.044,abs(u)));
-    flesh*=1.-inner*(pad*crease+heel)*foldShade;
+    // Palms and the inner side of the fingers are paler and pinker than the back.
+    // The three big folds are darker than any light in the hollow explains.
+    float inside=max(inner*(1.-smoothstep(.10,.16,feature.y)),step(.139,feature.y)*(1.-smoothstep(.24,.44,feature.w)));
+    flesh*=1.+inside*vec3(.015,.085,.095);
+    flesh*=1.-inner*(pad*crease+heel)*foldShade*vec3(1.25,1.75,1.8);
     flesh+=inner*pad*vec3(.035,.024,.022)*(.45+.55*sin(95.*u+.8));
+    if(close>0.){
+      float folds, tight, vein, strung, height=close*handRelief(organic,folds,tight,vein,strung);
+      vec3 px=dFdx(P), py=dFdy(P), r1=cross(py,n), r2=cross(n,px);
+      float det=dot(px,r1), firm=smoothstep(.06,.35,abs(det)/max(1e-12,length(px)*length(py)));
+      vec3 slope=sign(det)*(dFdx(height)*r1+dFdy(height)*r2)*firm;
+      n=normalize(abs(det)*n-clamp(slope,-.6*abs(det),.6*abs(det)));
+      // Loose skin over a joint is darker. Stretched over the bone it turns pale.
+      flesh*=1.-close*(vec3(.21,.28,.30)*min(1.,folds)-tight*vec3(.07,.12,.14)+vein*vec3(.055,.022,-.005)-strung*vec3(.06,.075,.08));
+      // Blood shows through in patches, most of all at the pads and the joints.
+      float blot=.55*noise(organic*47.+3.)+.45*noise(organic*131.)-.5;
+      flesh*=1.+close*blot*(1.-.8*tight)*vec3(.12,.24,.24);
+      flesh*=1.+close*inside*vec3(.012,-.028,-.022)*smoothstep(.25,.85,noise(organic*29.+11.));
+      // A net of fine lines runs over the back, and is stretched out over the bone. Across the palm they lie along it.
+      float fine1=close*(1.-smoothstep(.00016,.00040,footprint));
+      if(fine1>0.){
+        vec2 bend=organic+.0021*(vec2(noise(organic*230.),noise(organic*210.+7.))-.5)+.0009*(vec2(noise(organic*730.),noise(organic*690.+7.))-.5);
+        vec2 net=vec2(dot(bend,mix(vec2(.80,.60),vec2(.99,.12),inside)),dot(bend,mix(vec2(-.70,.71),vec2(.95,-.31),inside)))*vec2(760.,670.);
+        vec2 line=abs(fract(net)-.5);
+        float cut=(1.-smoothstep(.02,.17,min(line.x,line.y)))*smoothstep(.15,.85,noise(organic*190.+5.));
+        flesh*=1.-fine1*cut*(1.-tight)*vec3(.08,.11,.115);
+      }
+    }
     // A narrow free edge above the pink bed, recessed at the cuticle.
     // Fade it before the nail shrinks to the size of a single pixel.
     if(fabric.b>0. && footprint<.006){
@@ -288,7 +375,8 @@ vec3 wetsuit(){
       float tip=smoothstep(.84-aa,.96+aa,bed.y+.17*bed.x*bed.x);
       float moon=1.-smoothstep(.41-aa,.54+aa,length(bed+vec2(0.,1.07)));
       flesh*=1.-.058*back*fold;
-      flesh+=nailPlate*(vec3(.036,.021,.035)+vec3(.069,.095,.09)*(tip+.39*moon));
+      flesh=mix(flesh,flesh*vec3(1.02,1.05,1.08)+vec3(.020,.018,.024),nailPlate);
+      flesh=mix(flesh,vec3(.94,.86,.77),nailPlate*(.44*tip+.15*moon));
     }
   }
   paint=mix(paint,flesh,skin);
@@ -318,6 +406,7 @@ vec3 wetsuit(){
     shade=max(shade,(1.-smoothstep(0.,.22,cover(x,y)))*smoothstep(.10,.12,z));
     occlusion*=1.-.52*shade*smoothstep(.92,1.,masked);
   }
+  vec3 damp=vec3(0.); // the wet shine of a hand in the air
   vec3 radiance=vec3(.51+.14*n.y+.56*max(0.,nl+skin*.19));
   vec3 surf=paint*radiance+reflection*polish;
   surf+=env*flash*air*(.22+.66*max(0.,nl))*(.52+.48*polish);
@@ -427,7 +516,9 @@ vec3 wetsuit(){
     float shine=coverage*(1.-smoothstep(.0006,.0031,dot(bead-vec2(-.044,.054),bead-vec2(-.044,.054))));
     if(y>.58){
       // The same beads as on the face run on across the hood.
-      vec4 pearl=beads(vec2(atan(local.x,z-.045)*.108,y),.0052,.30,footprint);
+      vec2 round=vec2(atan(local.x,z-.045)*.108,y);
+      vec4 pearl=beads(round,.0052,.30,footprint), run=runnels(round,footprint);
+      if(run.z>pearl.z)pearl=run;
       vec2 spot=pearl.xy-vec2(-.26,.34);
       drop=pearl.z;
       shine=pearl.z*(1.-smoothstep(.012,.10,dot(spot,spot)));
@@ -450,6 +541,8 @@ vec3 wetsuit(){
       warm*=1.-film*(.044+.073*streak);
       specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak);
     }
+    // Just out of the water the rubber is one mirror. It dulls as it drains.
+    specular*=mix(1.,soaked(),kit*smoothstep(.50,.60,y));
     float weave=.5+((macro?noise(organic*914.):hash(floor(organic*914.)))-.5)*mix(1.,skinDetail,skin);
     specular*=1.-kit*(.30+.16*weave)-skin*(.24+.26*weave);
     // The thin film of water catches a broken highlight on the knuckles.
@@ -462,6 +555,7 @@ vec3 wetsuit(){
     specular+=tint*(.15+.09*flash)*fres*underside;
     warm+=vec3(.036,.012,.006)*skin*(1.-front)*(1.-key);
     vec3 top=(warm+specular)*occlusion*(1.-dusk*.5);
+    damp=specular*occlusion*(1.-dusk*.5);
     float line=P.y-waterY;
     top*=1.-kit*.32*(1.-smoothstep(.006,.065,abs(line)));
     float wavelet=sin(63.*P.x+46.*P.z+5.*t)+.55*sin(111.*P.z-64.*P.x-8.2*t);
@@ -484,19 +578,26 @@ vec3 wetsuit(){
     boost*=1.-.42*skin;
     ownLight=lamp(P)*cameraFill*occlusion*boost;
   }
-  // One skin, one light. Under water the hands follow the face, whatever is near them.
-  float bare=skin*(1.-(cameraPosition.y>0.||mirrorPass>.5?smoothstep(-.024,.009,P.y-waterY):0.));
-  if(bare>0.){
-    vec3 lit, flesh1=bareHand(flesh,n,v,occlusion,lit);
-    surf=mix(surf,flesh1,bare);
-    if(dusk>.42)ownLight=mix(ownLight,lamp(P)*lit*(cameraPosition.y<0.?.52:.36),bare);
+  // One skin, one light. The hands follow the face, whatever is near them.
+  if(skin>0.){
+    float dry=cameraPosition.y>0.||mirrorPass>.5?smoothstep(-.024,.009,P.y-waterY):0.;
+    vec3 lit, flesh1=bareHand(flesh,n,v,occlusion,dry,lit);
+    surf=mix(surf,flesh1+dry*damp,skin);
+    if(dusk>.42)ownLight=mix(ownLight,lamp(P)*lit*(cameraPosition.y<0.?.52:.36),skin);
+    // A nail is smooth. It mirrors the sky, the window above, or the lamp over the lens.
+    if(nailPlate>0.){
+      surf+=nailPlate*surroundings(ref,dry)*(.10+.45*pow(1.-front,4.))*occlusion*(1.-.6*dusk);
+      float mirrored=nailPlate*pow(max(dot(n,normalize(v+vec3(0.,.22,0.))),0.),70.)*step(.42,dusk);
+      ownSkin=mix(ownSkin,vec3(.90,.97,1.),.62*mirrored);
+      ownLight+=lamp(P)*mirrored*vec3(.30,.34,.36);
+    }
     // Through the mask the diver's own torch lights the hand that reaches for the
     // tag, beside its beam. It finds the colour of the skin, not the little that
     // daylight has left of it. At night the lamp above already does.
     if(firstPerson>.5&&torchSource.w>0.){
       vec3 d=P-torchSource.xyz;
       float gap=dot(d,d), ahead=dot(d,torchAxis.xyz)/sqrt(gap+.001);
-      ownLight+=bare*torchSource.w*mix(step(dusk,.42),.42,ownEyes)*smoothstep(.0,.62,ahead)/(1.+2.6*gap)*lit;
+      ownLight+=skin*torchSource.w*mix(step(dusk,.42),.42,ownEyes)*smoothstep(.0,.62,ahead)/(1.+2.6*gap)*lit;
     }
   }
   return surf;
@@ -508,7 +609,7 @@ void main(){
   vec4 colour;
   if(feature.x>.5)colour=complexion();
   else colour=vec4(wetsuit(),1.);
-  gl_FragColor=vec4(fogMix(colour.rgb,P),colour.a);
+  gl_FragColor=vec4(underLamps(fogMix(colour.rgb,P),colour.rgb),colour.a);
 }`
 
 function unpack<A extends Int16Array | Uint8Array | Uint16Array>(type: new (buffer: ArrayBuffer) => A, src: string): A {
@@ -657,6 +758,52 @@ function softenWrist({position,joints:ids,weights}: typeof streams) {
     }
   }
 }
+// Between the thumb and the first finger the mesh hands over from one bone to
+// the next within a few millimetres. A closing grip folded that web through
+// itself, which left a dark nick. Spread the change over the whole web.
+function softenWeb({position,joints:ids,weights,index}: typeof streams) {
+  const ease = T.MathUtils.smoothstep, hand = joints.map(([name]) => name.includes('Hand'))
+  const first = new Map<string,number>(), twin = new Map<number,number>()
+  const near = new Map<number,Set<number>>(), pull = new Map<number,number>()
+  const mix = new Map<number,Float32Array>()
+  for (let i=0;i<ids.length/4;i++) {
+    if (!hand[ids[4*i]]) continue
+    const p = position.subarray(3*i,3*i+3), key = p.join()
+    if (!first.has(key)) first.set(key,i)
+    const own = first.get(key)
+    twin.set(i,own)
+    if (own!==i) continue
+    const x=Math.abs(p[0])-.51543, y=p[1]-.15066, z=p[2]-.22695
+    const u=-.5065*x+.5785*y+.6394*z, h=.4279*x-.4752*y+.7689*z
+    // The pad below the first finger stays with the palm: it bears on the rope.
+    const pad=(1-ease(u,.022,.034))*ease(h,.088,.098)
+    const share=ease(u,.002,.014)*(1-ease(u,.058,.07))*ease(h,.032,.050)*(1-ease(h,.094,.109))*(1-pad)
+    if (share) pull.set(i,.5*share)
+    const part = new Float32Array(sizes)
+    for (let k=4*i;k<4*i+4;k++) part[ids[k]]+=weights[k]/255
+    mix.set(i,part)
+    near.set(i,new Set())
+  }
+  for (let i=0;i<index.length;i+=3) for (let k=0;k<3;k++) {
+    const a=twin.get(index[i+k]), b=twin.get(index[i+(k+1)%3])
+    if (a===undefined || b===undefined) continue
+    near.get(a).add(b)
+    near.get(b).add(a)
+  }
+  for (let pass=0;pass<18;pass++) for (const [i,share] of pull) {
+    const own=mix.get(i), around=near.get(i)
+    for (let j=0;j<sizes;j++) {
+      let mean=0
+      for (const n of around) mean+=mix.get(n)[j]
+      own[j]+=share*(mean/around.size-own[j])
+    }
+  }
+  for (const [i,own] of twin) if (pull.has(own)) {
+    const top=[...mix.get(own)].map((v,j)=>[v,j]).sort((a,b)=>b[0]-a[0]).slice(0,4)
+    const sum=top.reduce((n,[v])=>n+v,0)
+    top.forEach(([v,j],k)=>{ ids[4*i+k]=j; weights[4*i+k]=Math.round(255*v/sum) })
+  }
+}
 // The rest mesh narrows abruptly above the pelvis. Bridge that hollow
 // with the back panel of the suit before computing the surface normals.
 function fitBackPanel(position: Float32Array) {
@@ -728,6 +875,66 @@ function roundPads(body: typeof streams) {
   }
   source.dispose()
 }
+// Find every point of the bare hands on its digit, for the folds, cords and
+// knuckles above. The head's light tables are free there. On the way give the
+// fingers their joints: they were as even as sausages in the source mesh.
+function mapHands({position,joints:ids,detail,horizonA,horizonB}: typeof streams) {
+  const ease = T.MathUtils.smoothstep, bell = (x: number, w: number) => Math.exp(-((x/w)**2))
+  const wrist = V(.51543,.15066,.22695), thumbward = V(-.5065,.5785,.6394), ahead = V(.428,-.475,.769), up = V(.749,.663,-.007)
+  const digits = joints.map(([name, coords]) => {
+    const phalanx = /^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/.exec(name)
+    if (!phalanx) return null
+    const [x,y,z,u,v,w] = coords.map((n: number) => n*.00001)
+    const axis = V(Math.abs(u)-Math.abs(x),v-y,w-z), length = axis.length(), thumb = phalanx[2]==='Thumb'
+    axis.normalize()
+    const back = (thumb ? thumbward : up).clone().addScaledVector(axis,-axis.dot(thumb ? thumbward : up)).normalize()
+    return { start: V(Math.abs(x),y,z), axis, length, back, across: V().crossVectors(axis,back), nth: +phalanx[3]-1, thumb,
+      root: joints.findIndex(([n]) => n===phalanx[1]+'Hand'+phalanx[2]+'1') }
+  })
+  const p = V(), radial = V()
+  const byte = (v: number) => Math.round(255*T.MathUtils.clamp(v,0,1))
+  for (let i=0;i<ids.length/4;i++) {
+    const own = joints[ids[4*i]][0], k = 3*i, side = Math.sign(position[k])
+    p.set(Math.abs(position[k]),position[k+1],position[k+2])
+    if (!/Hand|ForeArm/.test(own) || !detail[4*i+1] || p.y>.19) continue
+    let digit = digits[ids[4*i]], s: number, knuckle = 0, joint = 0
+    const from = V().subVectors(p,wrist), h = from.dot(ahead), u = from.dot(thumbward)
+    if (digit) {
+      const t = radial.subVectors(p,digit.start).dot(digit.axis)
+      radial.addScaledVector(digit.axis,-t)
+      s = digit.nth+t/digit.length
+      // The ball of the thumb is part of the palm up to its knuckle.
+      if (digit.thumb && !digit.nth) s = -.5+1.45*ease(s,.6,1)
+    } else {
+      // The back of the hand belongs to the finger whose knuckle lies ahead.
+      const rays = digits.filter(d => d && d.nth===0 && !d.thumb && joints[d.root][0].startsWith(own.slice(0,4)))
+      const lean = (d: typeof digit) => Math.abs((u+.002)/(h+.03)-(radial.subVectors(d.start,wrist).dot(thumbward)+.002)/(radial.dot(ahead)+.03))
+      digit = rays.reduce((a,b) => lean(b)<lean(a) ? b : a)
+      s = radial.subVectors(p,digit.start).dot(digit.axis)/digit.length
+      radial.copy(from).addScaledVector(ahead,-h)
+    }
+    const dorsal = .5+.5*radial.dot(digits[ids[4*i]] ? digit.back : up)/Math.max(1e-6,radial.length())
+    const across = radial.dot(digit.across)/.009
+    if (!digit.thumb) {
+      const rise = p.clone().sub(digit.start), off = Math.hypot(rise.dot(ahead),rise.dot(thumbward))
+      knuckle = s<.4 ? ease(rise.dot(up),.002,.008)*bell(off,.0095) : 0
+      // Hollows between the knuckles.
+      const hollow = s<.4 ? ease(rise.dot(up),.0,.006)*bell(rise.dot(ahead)+.002,.011)*ease(Math.abs(rise.dot(thumbward)),.006,.011) : 0
+      p.addScaledVector(up,.0009*knuckle-.0011*hollow)
+    }
+    if (s>.3 && digits[ids[4*i]]) {
+      const top = ease(dorsal,.12,.5)
+      joint = ease(dorsal,.55,.9)*(bell(s-1,.16)+.6*bell(s-2,.12))
+      const slim = .085*bell(s-.6,.2)+.075*bell(s-1.5,.24)-.03*bell(s-1,.13), fold = .05*(bell(s-1,.09)+bell(s-2,.1))
+      p.addScaledVector(radial,-(fold+(slim-fold)*top)*(digit.thumb ? .6 : 1))
+    }
+    position[k] = side*p.x
+    position[k+1] = p.y
+    position[k+2] = p.z
+    horizonA.set([byte((s+.5)/3.6), byte(.5+.5*across), byte(dorsal), byte(knuckle)],4*i)
+    horizonB.set([digit.root,byte(joint),0,0],4*i)
+  }
+}
 function geometry() {
   if (!streams)
     streams = {
@@ -740,7 +947,9 @@ function geometry() {
   if (!streams.correction) {
     const safety = sculptHead(streams)
     softenWrist(streams)
+    softenWeb(streams)
     roundPads(streams)
+    mapHands(streams)
     fitBackPanel(streams.position)
     const delta = unpack(Int16Array, data.corrective)
     streams.correction = new Float32Array(streams.position.length)
@@ -869,6 +1078,7 @@ export class Suit {
       torsoQ: { value: this.bones.Spine2.q },
       headQ: { value: this.bones.Head.q },
       waterY: { value: 0 },
+      runoff: { value: -1 },
       tubeFrame: { value: new T.Matrix4() },
       tubeShape: { value: V() },
       inhale: { value: 0 },

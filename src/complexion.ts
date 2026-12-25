@@ -17,12 +17,16 @@ vec2 lids(){
   return mix(rest,vec2(1.),expression.x);
 }`
 
+// An effort, as the brows and the lips show it.
+const effort = `
+float effort(){return clamp(.95*expression.z+1.05*focus.y-.10,0.,1.);}`
+
 export const faceVertex = `
 attribute vec4 trait,horizonA,horizonB;
 uniform vec4 headQ;
 uniform float waterY;
 varying vec4 feature;
-${sources}
+${sources}${effort}
 // Lids turn about the centre of the eye. The jaw, the brow and the lips
 // follow weights that were eased across the mesh itself.
 vec3 expressFace(vec3 p,inout vec3 n){
@@ -37,6 +41,12 @@ vec3 expressFace(vec3 p,inout vec3 n){
     float ease=relief+max(0.,-rounded)*.56;
     p.y+=bare*width*(tension*(.00167*pad-.00109*brow)
       +(.00128+position.x*.013)*brow*ease+.00119*pad*ease);
+    // The brows draw down and together. Their inner ends go farthest.
+    float tight=bare*effort()*(1.-smoothstep(.002,.0215,abs(y-.7565)));
+    float inner=1.-smoothstep(.012,.040,x);
+    p.y-=tight*(.0012+.0032*inner);
+    p.x-=sign(position.x)*tight*.0026*smoothstep(.003,.013,x)*inner;
+    p.z+=tight*.0010*inner;
   }
   if(trait.x!=0.){
     vec2 shut=lids();
@@ -63,6 +73,10 @@ vec3 expressFace(vec3 p,inout vec3 n){
     p.x-=lips*rounded*.39*position.x;
     p.z+=lips*(.0046*rounded+.0012*mouth);
     float corner=smoothstep(.009,.023,x);
+    // Lips pressed together, against the urge to breathe.
+    float press=lips*effort()*(1.-smoothstep(.02,.18,mouth));
+    p.y+=press*.22*(.6667-y);
+    p.z-=press*.0011;
     p.y+=lips*(mouth*.0011*(1.-2.*trait.y)+corner*(relief-.48*rounded)*(.0029-.066*x));
   }
   return p;
@@ -84,7 +98,11 @@ void shadeFace(vec3 world){
 }`
 
 // Wet skin, cloth and rubber all carry the same water.
-export const beadCode = `// Beads of water. Sizes vary widely, most are tiny, and they gather where
+export const beadCode = `// Seconds since this diver came up through the water. Below zero before that.
+uniform float runoff;
+// How much water still stands on them. It leaves at once at first, then slowly.
+float soaked(){return runoff<0.?1.:.50+1.35*exp(-runoff*.115);}
+// Beads of water. Sizes vary widely, most are tiny, and they gather where
 // the film has drained unevenly. Returns the slope, coverage and the soft
 // shadow that seats a bead on the skin.
 vec4 beads(vec2 p,float size,float amount,float pixel){
@@ -98,12 +116,33 @@ vec4 beads(vec2 p,float size,float amount,float pixel){
   float q=length(d), aa=clamp(1.4*pixel/(size*r),.08,.9);
   float seen=1.-smoothstep(.35,.8,pixel/(size*r));
   return vec4(d,seen*(1.-smoothstep(1.-aa,1.,q)),seen*(1.-smoothstep(.7,1.75,length(d-vec2(.28,-.42)))));
+}
+// Water on its way down, in the same terms as a bead: heavy drops that each draw
+// a thread behind them, fewer and slower as the diver drains.
+vec4 runnels(vec2 p,float pixel){
+  vec4 best=vec4(0.);
+  if(runoff<.03||runoff>16.||pixel>.0022)return best;
+  float fallen=.36*(1.-exp(-1.7*runoff))+.034*runoff;
+  for(int k=0;k<2;k++){
+    float layer=float(k), pitch=.0118-.0041*layer;
+    float x=p.x/pitch+17.3*layer+.17*sin(p.y*103.+layer)+.11*sin(p.y*247.+2.*layer);
+    float r=hash(vec2(floor(x),2.+layer)), along=(fallen*(.62+.76*r)+p.y)/.112+7.*r;
+    float w=fract(along), left=.84*exp(-runoff*.30)+.09-hash(vec2(floor(x),floor(along)+.5));
+    if(left<=0.)continue;
+    float size=(.00125+.0011*r)*smoothstep(0.,.14,left), nose=size/.112;
+    float ahead=max(0.,1.-w/nose), half1=size*(w<nose?sqrt(1.-ahead*ahead):mix(1.,.40,smoothstep(nose,3.6*nose,w))*(1.-smoothstep(.34,.92,w)));
+    if(half1<1e-5)continue;
+    float across=(fract(x)-.5-.42*(hash(vec2(floor(x),9.))-.5))*pitch/half1, aa=clamp(1.3*pixel/half1,.08,.9);
+    float seen=(1.-smoothstep(.45,1.5,pixel/half1))*(1.-smoothstep(1.-aa,1.+.4*aa,abs(across)));
+    if(seen>best.z)best=vec4(clamp(across,-1.,1.),w<nose?-ahead:.34*sin(p.y*540.+9.*r),seen,seen);
+  }
+  return best;
 }`
 
 export const faceFragment = `
 varying vec4 feature;
 uniform vec4 frame;
-${sources}
+${sources}${effort}
 vec3 decode(vec3 c){c=max(c,0.);return c*(c*(c*.3053+.6822)+.0125);}
 vec3 encode(vec3 c){
   vec3 a=sqrt(max(c,0.)),b=sqrt(a);
@@ -112,6 +151,20 @@ vec3 encode(vec3 c){
 vec3 turnHead(vec3 a){
   a+=2.*cross(headQ.xyz,cross(headQ.xyz,a)+headQ.w*a);
   return normalize(mat3(modelMatrix)*a);
+}
+// The colour of the bare skin at this fragment, for the light of a lamp.
+vec3 ownSkin=vec3(0.);
+// A lamp near the lens is brighter than the picture can hold. Let it show the
+// colour of the skin and roll off, where it bleached a brown face to chalk.
+vec3 underLamps(vec3 c,vec3 before){
+  if(ownSkin.r<=0.||dusk<.42&&crewLight<=0.&&torchSource.w<=0.)return c;
+  float peak=max(c.r,max(c.g,c.b)), was=max(before.r,max(before.g,before.b));
+  float share=clamp(1.-was/max(peak,1e-4),0.,1.), top=max(ownSkin.r,max(ownSkin.g,ownSkin.b));
+  // It is the light that rolls off. The pores and veins keep their contrast.
+  float strong=.78*peak/max(top,.05);
+  float held=min(peak,(strong>.44?.44+.32*(1.-exp((.44-strong)/.32)):strong)*max(top,.05)/.78);
+  vec3 hue=mix(c/max(peak,1e-4),ownSkin/max(top,1e-4),.8*share);
+  return mix(c,hue*held,smoothstep(0.,.35,share));
 }
 vec3 intoHead(vec3 a){
   a=normalize(a*mat3(modelMatrix));
@@ -208,7 +261,7 @@ vec4 complexion(){
   vec3 ray=n;
   float mirror=0., recess=0.;
   vec3 wrap=vec3(.36,.17,.10);
-  float rough=.50, wet=.0, oil=1.;
+  float rough=.50, wet=.0, oil=1., lampPoint=0.;
   vec3 h=normalize(toLight+v), nx=dFdx(n), ny=dFdy(n);
   spread=kind<1.5?min(.18,.5*(dot(nx,nx)+dot(ny,ny))):0.;
 
@@ -279,6 +332,9 @@ vec4 complexion(){
       albedo*=1.+folded*(vec3(.02,-.03,-.02)+(fine-.5)*.16);
     }
     float strain=expression.z;
+    // Two folds stand between the brows when they draw together.
+    float between=x-.0062-.10*(y-.7555);
+    albedo*=1.-effort()*.34*exp(-between*between/.0000016)*(1.-smoothstep(.004,.0155,abs(y-.7570)));
     vec2 cheekUV=(vec2(x,y)-vec2(.039,.701))/vec2(.022,.017);
     albedo*=1.+strain*vec3(.16,-.09,-.07)*exp(-dot(cheekUV,cheekUV));
 
@@ -299,6 +355,10 @@ vec4 complexion(){
     // The nostrils are deeper than the mesh. Only skin lights them.
     float pit=smoothstep(.34,.15,luma)*step(abs(y-.6945),.011)*step(x,.020);
     shelter*=1.-.80*pit;
+    // The lids are the thinnest skin there is. Light from behind comes through
+    // them, and only the red of it is left.
+    float thin=.27*lid*(1.-.45*shut.x)*(1.-lining)*(1.-crease);
+    glow+=vec3(.34,.062,.026)*key*thin*sunlit*(1.-.55*rescue)*smoothstep(.62,-.30,dot(n,toLight));
 
     // Fine relief: pores, the grain of the lips and the map itself.
     float relief1=(fine-.5)*.000030+(grit-.5)*.000014;
@@ -322,13 +382,17 @@ vec4 complexion(){
     vec3 tangent=normalize(cross(vec3(0.,1.,.001),n)), rise=cross(n,tangent);
     vec3 lh=vec3(dot(toLight,tangent),dot(toLight,rise),0.);
     float facing=smoothstep(-.02,.07,open)*sunlit;
+    float fresh=clamp(soaked()-1.,0.,1.);
     vec4 drops=vec4(0.);
     if(near>.02 && wet>.3){
       float clear=(1.-smoothstep(.12,.55,lips+lining))*smoothstep(.0100,.0150,length(vec2((x-.0305)*.62,y-.7385)));
       float gather=smoothstep(.30,.62,noise(sheet*46.+3.));
-      vec4 a=beads(sheet,.0068,.36*gather+.05,pixel), b=beads(sheet+.0117,.0031,.40*gather+.08,pixel);
+      vec4 a=beads(sheet,.0068,.36*gather+.05+.20*fresh,pixel), b=beads(sheet+.0117,.0031,.40*gather+.08+.22*fresh,pixel);
       drops=a.z>.01?a:b.z>.01?b:a.w>b.w?a:b;
       drops.zw*=clear*wet*near;
+      vec4 run=runnels(sheet,pixel);
+      run.zw*=min(1.,wet+.35)*clear*step(folded,.05);
+      if(run.z>drops.z)drops=run;
     }
     albedo*=1.-.20*drops.w*(1.-drops.z)*facing;
     if(drops.z>.01){
@@ -347,7 +411,7 @@ vec4 complexion(){
     vec3 damp=n;
     if(wet>.01){
       float veil=smoothstep(.36,.70,.65*broad+.35*noise(sheet*74.));
-      film=wet*(.22+.78*veil)*(1.-drops.z)*(1.-.6*lid);
+      film=wet*soaked()*(.22+.78*veil)*(1.-drops.z)*(1.-.6*lid);
       vec2 jitter=near>.02?near*.17*(vec2(noise(sheet*640.+5.),noise(sheet*640.+31.))-.5):vec2(0.);
       damp=normalize(n+tangent*jitter.x+rise*jitter.y);
     }
@@ -356,11 +420,11 @@ vec4 complexion(){
     float lit=facing*smoothstep(0.,.12,nl)*mix(smoothstep(.40,.80,fabric.x),1.,max(lips,lining));
     float fh=fresnel(vh,.028);
     spec+=key*lit*nl*fh*oil*(.72*shine(nh,rough)+.28*shine(nh,rough*.62));
-    spec+=key*lit*nl*fresnel(vh,.02)*(film*.62+.26*lips+.35*lining)*shine(max(dot(damp,h),0.),.21+.09*max(lips,lining));
+    spec+=key*lit*nl*fresnel(vh,.02)*(film*.62+.26*lips+.35*lining)*shine(max(dot(damp,h),0.),.21+.09*max(lips,lining)-.05*fresh);
     // Rough skin never mirrors like glass, least of all inside a fold.
     float grazing=.028+.42*pow(1.-nv,5.);
     float hidden=clamp(pow(nv+shelter,1.6)-1.+shelter,0.,1.)*shelter;
-    mirror+=(1.-pit)*hidden*(grazing-.010)*(.34*oil+.55*film+.35*lips+.4*lining);
+    mirror+=(1.-pit)*hidden*(grazing-.010)*(.34*oil+(.55+.75*fresh)*film+.35*lips+.4*lining);
     float matte=mix(.20+.20*rescue,1.,dry);
     spec*=matte; mirror*=matte;
     // Fine hairs and the outer skin brighten a grazing view.
@@ -435,6 +499,8 @@ vec4 complexion(){
     float over=faceUV.x-shut.x*max(0.,gap-.8), under=faceUV.y-.8*shut.y;
     float lidShade=mix(.20,1.,smoothstep(-.2,3.1,over));
     lidShade*=mix(.62,1.,smoothstep(-.1,.9,under));
+    // The ball turns away into both corners, where the lids keep the light out.
+    lidShade*=1.-.42*smoothstep(.0058,.0128,rho);
     shelter=mix(shelter,1.,.45)*lidShade;
     sunlit*=lidShade;
     wrap=mix(vec3(.42,.30,.26),vec3(.25),inside1);
@@ -450,10 +516,20 @@ vec4 complexion(){
     float glint=shine(max(dot(ne,h),0.),.085)*smoothstep(-.10,.02,open)*smoothstep(.05,.6,over);
     spec+=key*glint*.030*(1.-.6*within);
     // A small soft catch of light high on the cornea, from the open sky.
-    vec2 spark=q-vec2(-.00170,.00205), pane=abs(spark+vec2(.00012,-.0002)*spark.x/.0006)-vec2(.00036,.00026);
+    // Under water it is the bright surface, and follows it as the head turns over.
+    vec3 hh=intoHead(h);
+    vec2 over1=.0079*vec2(dot(hh,right),dot(hh,top));
+    over1*=min(1.,.0022/max(length(over1),1e-6));
+    vec2 spark=q-mix(over1,vec2(-.00170,.00205),dry), pane=abs(spark+vec2(.00012,-.0002)*spark.x/.0006)-mix(vec2(.00072,.00034),vec2(.00036,.00026),dry);
     float catch1=(1.-smoothstep(.00008,.00046+.8*pixel,length(max(pane,0.))))*smoothstep(.1,.9,over);
     catch1+=.05*(1.-smoothstep(.0002,.0011+pixel,length(q-vec2(.0021,-.0023))));
-    spec+=mix(vec3(.30,.46,.52),vec3(.86,.93,1.),dry)*catch1*(1.-.5*within)*(1.-.5*dusk);
+    spec+=mix(vec3(.60,.80,.86)*(.45+.55*reach),vec3(.86,.93,1.),dry)*catch1*(1.-.5*within*dry)*(1.-.5*dusk);
+    // A lamp beside the lens stands in the wet eye as one hard point.
+    if(dusk>.42){
+      vec3 hl=intoHead(v+vec3(0.,.22,0.));
+      vec2 to=.0079*vec2(dot(hl,right),dot(hl,top))/length(hl);
+      lampPoint=(1.-smoothstep(.00018,.00056+.8*pixel,length(q-to)))*smoothstep(.1,.8,over)*(1.-expression.x);
+    }
     // The tear film climbs the lower lid and shines along its edge.
     float tear=(1.-smoothstep(.05,.42+.4*pixel*1000.,abs(under-.16)))*(1.-expression.x);
     spec+=mix(sea,sky,.75)*tear*.34*(.45+.55*noise(vec2(x*820.,1.)));
@@ -490,34 +566,40 @@ vec4 complexion(){
   surf=encode(surf);
   surf*=mix((1.-.50*fade)*(1.-.53*dusk),1.-.5*dusk,dry);
 
+  ownSkin=encode(albedo);
   if(dusk>.42){
     float front=max(dot(v,n),0.);
     float boost=cameraPosition.y<0.?.52:.36;
-    ownLight=lamp(P)*encode(albedo)*vec3(.95,1.,1.06)*(.18+.78*front)*shelter*boost;
+    ownLight=lamp(P)*ownSkin*vec3(.95,1.,1.06)*(.18+.78*front)*shelter*boost;
+    ownLight=mix(ownLight,.80*ownLight,step(1.5,kind))+lamp(P)*lampPoint*vec3(.86,.95,1.);
+    // A wet point mirrors the lamp itself, not the colour of what lies below.
+    ownSkin=mix(ownSkin,vec3(.90,.97,1.),lampPoint);
   }
   return vec4(surf,1.);
 }
 
-// Bare hands under water, in the light that falls on the face above. Light fills
-// a hand by way of its own colour. A fill of its own turned it grey beside the face.
-vec3 bareHand(vec3 tone,vec3 n,vec3 v,float shelter,out vec3 lit){
+// Bare hands, in the light that falls on the face above. Light fills a hand by
+// way of its own colour. A fill of its own turned it grey beside the face.
+vec3 bareHand(vec3 tone,vec3 n,vec3 v,float shelter,float dry,out vec3 lit){
   float reach=exp(-depth*.043), submersion=max(-P.y,0.)*(1.-.72*isPool);
   vec3 filtered=mix(vec3(1.,.99,.96),vec3(.35,.81,1.115),1.-exp(-.19*submersion));
-  vec3 key=filtered*(.36+1.25*ripple*reach), sky=filtered*vec3(.62,.70,.74)*(.46+.54*reach);
-  vec3 sea=filtered*(vec3(.10,.16,.19)+isPool*vec3(.24,.27,.27)*(.7+.6*ripple));
+  vec3 key=mix(filtered*(.36+1.25*ripple*reach),vec3(1.16,1.0,.83),dry);
+  vec3 sky=mix(filtered*vec3(.62,.70,.74)*(.46+.54*reach),vec3(.40,.47,.58),dry);
+  vec3 sea=mix(filtered*(vec3(.10,.16,.19)+isPool*vec3(.24,.27,.27)*(.7+.6*ripple)),vec3(.075,.12,.14)+.30*tint*tint*(.6+.8*ripple),dry);
   vec3 albedo=decode(tone*vec3(1.,.985,.975)+vec3(.012,.008,.006));
-  albedo=mix(albedo,pow(albedo,vec3(1.18,1.16,1.15))*vec3(.74,.70,.68),rescue);
+  albedo=mix(albedo,pow(albedo,vec3(1.18,1.16,1.15))*mix(vec3(.74,.70,.68),vec3(.43,.392,.370),dry),rescue);
   const vec3 wrap=vec3(.36,.17,.10);
-  float nl=dot(n,WINDOW), nv=max(dot(n,v),.001);
+  float nl=dot(n,mix(WINDOW,SUN,dry)), nv=max(dot(n,v),.001);
   vec3 soft=clamp((nl+wrap)/((1.+wrap)*(1.+wrap)),0.,1.);
   vec3 bounce=mix(sea,sky,smoothstep(-.10,1.08,.5+.5*n.y));
-  bounce=mix(bounce,dot(bounce,vec3(.3,.5,.2))*vec3(.72,1.02,.98),.8*smoothstep(.50,.12,shelter));
+  bounce=mix(bounce,dot(bounce,vec3(.3,.5,.2))*mix(vec3(.72,1.02,.98),vec3(1.25,.92,.80),dry),.8*smoothstep(.50,.12,shelter));
   float room=mix(shelter,1.,.10);
   vec3 near1=mix(vec3(.28,.128,.080),vec3(.10,.045,.028),rescue)*key*(1.-room);
   vec3 c=albedo*(key*soft*mix(shelter,1.,.55)+bounce*pow(vec3(room),vec3(.74,.98,1.06))+near1);
-  c+=surroundings(reflect(-v,n),0.)*(.018+.42*pow(1.-nv,5.))*shelter*.10+albedo*sky*shelter*.24*pow(1.-nv,3.);
+  c+=surroundings(reflect(-v,n),dry)*(.018+.42*pow(1.-nv,5.))*shelter*mix(.10,.34,dry)+albedo*sky*shelter*.24*pow(1.-nv,3.);
   float peak=max(c.r,max(c.g,c.b)), limit=peak<.56?peak:.56+.44*(1.-exp(-(peak-.56)/.44));
   c=mix(c*limit/max(peak,1e-4),min(c,1.),.25);
-  lit=encode(albedo)*vec3(.95,1.,1.06)*(.18+.78*nv)*shelter;
-  return encode(c)*(1.-.50*fade)*(1.-.53*dusk);
+  ownSkin=encode(albedo);
+  lit=ownSkin*vec3(.95,1.,1.06)*(.18+.78*nv)*shelter;
+  return encode(c)*mix((1.-.50*fade)*(1.-.53*dusk),1.-.5*dusk,dry);
 }`

@@ -1200,6 +1200,21 @@ void main(){
      float ripple=sin(57.*band+wave.x*54.);
      slope+=strength*(d/(.03+r)*ripple*.32+capillary(here*2.6)*2.8);
      crest+=strength*smoothstep(.13,.62,texture2D(lightField,here*1.35+wave.y*.03).b)*(.57+.36*ripple);
+   }else if(contact.w<0.){
+     // Somebody came up here. The water they lifted falls back in a patch of
+     // foam and sends out rings, which flatten as they widen.
+     vec2 d=here-contact.xy;
+     float r=length(d), age=contact.z, power=-contact.w, front=.16+.52*age;
+     float inside=front-r+.05*wave.x;
+     float train=smoothstep(-.05,.03,inside)*exp(-1.9*max(0.,inside))*smoothstep(.09,.17,r)/(.62+1.7*r);
+     float ring=sin(52.*inside+.8)*train*power;
+     slope+=d/(.02+r)*ring*.62;
+     crest+=.10*max(0.,ring);
+     float churn=1.-smoothstep(.20,.46+.26*age,r+.10*wave.x);
+     vec4 fine=texture2D(windField,here*1.7+wave.xy*.05-t*.015);
+     float froth=smoothstep(.42,.70,texture2D(windField,here*.61+contact.xy).a)*smoothstep(.38,.72,fine.a+.7*(fine.r-.5));
+     float fresh=smoothstep(.0,.16,age)*(1.-smoothstep(.30,2.2,age));
+     crest+=power*fresh*churn*froth*1.3;
    }
    occlusion=clamp(occlusion*nearFade,0.,.74);
    bleed*=nearFade;

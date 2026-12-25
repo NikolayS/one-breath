@@ -11,6 +11,7 @@ import { benthos, cliffLight, geology, ledgeShadows, outcropMesh, relief } from 
 import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
+import { type Sight, creatures, liveFace, watchful } from './gaze.ts'
 import { Officials, answerer, comeRound, meetEyes, official, regard, reply, roundFront, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
@@ -42,6 +43,7 @@ import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
 import { shoalFish } from './vedra-reef.ts'
 import { shoalGrowth } from './vedra-growth.ts'
 import { craterFish, craterReef } from './molokini-reef.ts'
+import { breach } from './breach.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
 import { finsWide, tagCarry, type PlateTurn, type TagCarry } from './plate-turn.ts'
@@ -583,6 +585,7 @@ export class DiveScene {
   declare clearReef?: (camera: T.Vector3, target: T.Vector3) => void
   declare clearRocks?: (camera: T.Vector3, target: T.Vector3) => void
   declare clearAnimals?: ReturnType<typeof lensClearance>
+  declare creatures?: ReturnType<typeof creatures>
   declare clearPod?: ReturnType<typeof lensClearance>
   declare updatePool?: () => void
   declare eyeMist?: EyeMist
@@ -639,6 +642,7 @@ export class DiveScene {
     this.renderer = sharedRenderer()
     if (!previous) host.prepend(renderer.domElement)
     this.sea = new Sea(this.scene, dive.site)
+    this.sea.u.closeUp.value = Number(!this.low)
     if (!dive.pool) this.sea.evening = this.sea.u.dusk.value = ambientDusk(dive.site, state.lighting)
     this.labels = []
     this.time = 0
@@ -696,6 +700,7 @@ export class DiveScene {
     // In depth training the near safety swimmer is the one to answer.
     if (dive.pool || official(dive)) this.officials = new Officials(this.scene, this.sea, dive, this.low)
     this.clearAnimals = lensClearance(this.scene)
+    this.creatures = creatures(this.scene)
     this.clearPod = lensClearance(this.scene)
     this.frameScenery = sceneryView(this.scene)
     // Skinned suits have no static bounding box. Keep a conservative
@@ -1500,6 +1505,7 @@ export class DiveScene {
     // In a pool the one who stood beside the athlete is the one who helps.
     if (d.drift || pool && this.rescue) this.officials?.hide()
     else this.officials?.update(d, t, root, body.head.localToWorld(V(0, .096, .155)), water, sinceTurn, pose)
+    if (!this.rescue && !priming) this.liven(d, t, pose, first)
     if (this.rescue) {
       const helper = this.safety ?? (this.helper ??= new Athlete(this.scene, this.sea, { snorkelColor: 0xffdc33 }, true))
       this.rescue.place(helper.root, root)
@@ -2025,6 +2031,9 @@ export class DiveScene {
     this.particles.visible = this.state.motion && (cam.position.y < 0 || (!pool && d.phase === 'down' && d.t > .08))
     if (this.eyeShare) this.eyeShare.value = first && !d.drift && this.particles.visible ? (this.low ? .52 : .26) : 0
     if (body.mist) body.mist.value = mist(d)
+    body.suit.uniforms.runoff.value = this.low || first ? -1 : breach(d)?.age ?? -1
+    // Whoever escorts the diver on the last metres comes up at the same moment.
+    if (this.safety?.suit) this.safety.suit.uniforms.runoff.value = d.pool ? -1 : body.suit.uniforms.runoff.value
     // The people around breathed at the same buoy, each behind their own lens.
     for (const [i, guard] of [this.safety, this.deepSafety?.diver, ...this.officials?.team || []].entries())
       if (guard?.mist) guard.mist.value = mist(d, guard.kit, i + 1)
@@ -2105,6 +2114,36 @@ export class DiveScene {
         this.budget.clock.reset()
       }
     }
+  }
+  /** The faces of the athlete and of their safety divers, now that everything they
+   * can look at is in its place. */
+  liven(d: Dive, t: number, pose: ReturnType<typeof strokePose>, first: boolean) {
+    const { player, safety, deepSafety } = this, mask = player.head.localToWorld(V(0, .096, .155))
+    const crew = [safety, deepSafety?.diver].filter(rig => rig?.suit && rig.head && rig.root.visible)
+    if (!first && !pose.finish) {
+      const sights: Sight[] = [{ at: player.head.localToWorld(V(.12, -.25, 2)), weight: .8 }]
+      const add = (at: T.Vector3, weight: number) => { sights.push({ at, weight }) }
+      const waiting = d.phase === 'ready' || d.phase === 'count', way = pose.up ? -1 : 1
+      if (!d.pool && !d.drift) {
+        const rope = (depth: number) => this.diveLine.sample(depth, V()).add(this.lineGroup.position)
+        const near = clamp(1 - (d.target - d.d) / 6), sinceTurn = pose.up ? turnAge(d) : 0
+        add(rope(Math.max(.2, d.d + way * 1.1)), 2.2)
+        add(rope(clamp(d.d + way * 3.4, .2, d.target)), 1.2 + 3 * near * Number(!pose.up))
+        // The hand on its way to the tag, and the tag as it comes away.
+        const hand = pose.up ? smooth(sinceTurn / .1) * (1 - smooth((sinceTurn - .9) / .4)) : smooth((pose.reach - .25) / .3)
+        if (hand) add(player.root.localToWorld(player.arms[0].fingers[1][2].to.clone()), 30 * hand)
+      }
+      for (const { root, head } of crew) {
+        const far = root.position.distanceTo(mask)
+        if (far < 9) add(head.localToWorld(V(0, .09, .1)), waiting ? 1.2 : 5 * (1 - far / 9))
+      }
+      sights.push(...this.creatures?.(mask) ?? [])
+      liveFace(player, d, t, waiting || !!d.drift, sights)
+    }
+    if (!(this.officials && d.pool)) crew.forEach((rig, i) => {
+      if (rig === safety && first && !d.drift && pose.up) return
+      watchful(rig, t, 3 + 2 * i, mask, [{ at: rig.head.localToWorld(V(.3, -.3, 2)), weight: .9 }])
+    })
   }
   /** How far the finish camera moves round, to look past the shoulder of the
    * person who is answered and never through them. */

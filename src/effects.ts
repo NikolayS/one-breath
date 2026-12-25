@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { randGen } from './ocean.ts'
+import { breach, runoff } from './breach.ts'
 import { drainCapacity, maskDrainage } from './drainage.ts'
 
 // Only shade the small disturbed patch under the contact. Subdividing
@@ -207,6 +208,7 @@ export function surfaceSpray(world) {
     age: { value: 0 },
     scale: { value: 720 },
     strength: { value: 1 },
+    lift: { value: 0 },
     light: { value: 1 - world.sea.u.dusk.value * 0.63 },
   }
   const material = new T.ShaderMaterial({
@@ -214,7 +216,7 @@ export function surfaceSpray(world) {
     transparent: true,
     depthWrite: false,
     vertexShader: `
-      uniform float age,strength,scale;
+      uniform float age,strength,scale,lift;
       attribute vec2 bead;
       varying float gloss,aspect;
       void main(){
@@ -233,17 +235,34 @@ export function surfaceSpray(world) {
         float speed=position.z;
         float r=.082+.113*position.y+dt*(.28+.69*speed);
         float height=dt*(strength*(.56+1.17*speed)-4.905*dt);
+        if(lift>0.){
+          // The hood brings up a collar of water that breaks off its sides. The
+          // shoulders follow with a second, wider and lower one.
+          // Both tear into fingers, and each finger into drops of its own.
+          float late=step(.56,position.y), part=late>.5?(position.y-.56)/.44:position.y/.56;
+          float finger=floor(position.x*12.), own=fract(sin(finger*7.13+late*3.1)*437.58);
+          theta=(finger+.5+.55*(fract(position.x*120.)-.5))*.5236+late;
+          speed=mix(own,speed,.42);
+          dt=age-mix(.01+.09*own+.05*part,.30+.16*own+.06*part,late);
+          r=mix(.092,.17+.05*own,late)+dt*lift*(.16+.66*speed*speed);
+          height=dt*(lift*mix(.70+1.12*speed*speed,.46+.86*speed,late)-4.905*dt);
+        }
         vec3 p=vec3(r*cos(theta),height,r*sin(theta));
         vec4 view=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*view;
         float s=fract(position.y*173.);
         gloss=.32+.62*s;
         gl_PointSize=clamp(scale*(.0026+.0066*s*s)/max(.33,-view.z),1.,8.);
+        if(lift>0.){
+          // Torn water: mostly fine, a few heavy drops, drawn out by their speed.
+          aspect=1.15+.5*speed;
+          gl_PointSize=clamp(scale*(.0024+.0066*s*s*s*s)*aspect/max(.33,-view.z),1.4,15.);
+        }
         if(dt<.0||height<.003||view.z>-.30)gl_Position=vec4(2.,2.,2.,1.);
       }`,
     fragmentShader: `
       varying float gloss,aspect;
-      uniform float light;
+      uniform float light,lift;
       void main(){
         vec2 v=2.*gl_PointCoord-1.;
         v.x*=aspect;
@@ -253,6 +272,12 @@ export function surfaceSpray(world) {
         vec3 c=vec3(.72,.92,1.)*(.22+.64*r+.49*gloss+.12*v.y);
         // Backlit rim and a small glint around a translucent core.
         float alpha=aspect>1.?(.25+.5*r+.66*shine)*gloss:1.;
+        if(lift>0.){
+          // Clear, with the sky in its lower half and one hard point of sun.
+          c=mix(vec3(.34,.50,.57),vec3(.80,.91,.97),clamp(.40+.62*v.y+.25*r,0.,1.));
+          shine=1.-smoothstep(.10,.34,length(v-vec2(-.22,-.36)));
+          alpha=clamp(.38+.30*r+.22*v.y+.9*shine,0.,1.);
+        }
         gl_FragColor=vec4(light*(c+shine*.74),alpha);
       }`,
   })
@@ -277,28 +302,44 @@ export function surfaceSpray(world) {
       return
     }
     for (const ring of rings) ring.w = 0
-    const returning = d.up || surface || d.exitBlend > 0
-    const time = surface
-      ? d.surfaceTime + (d.presentation || 0) + 0.18
-      : returning
-        ? 0.18 - d.d
-        : depart - (d.pool ? 0.18 : 0.27)
+    if (geom.drawRange.start) geom.setDrawRange(0,n)
+    // The sea is painted over whatever has left no depth. Drops in front of open
+    // water have to leave theirs. The entry is seen against the diver.
+    const through = breach(d)
+    material.depthWrite = !!through
+    // On the way up the splash starts where the hood comes through, as hard as
+    // it comes. Then the water runs off and falls from the head in drops.
+    if (through) {
+      hit.w = 0
+      const { age, speed } = through, player = world.player, water = player.suit.uniforms.waterY.value
+      drops.visible = false
+      // On Low nothing is drawn on top of what floats before the lens under water.
+      if (!world.state.motion || world.camera.position.y <= (world.low ? 0 : -.15) || age > 5) return
+      player.head.localToWorld(drops.position.set(0, .17, .02)).y = water
+      const falling = runoff(player, age, water, rings, seed, sizes, n, drainCapacity)
+      drops.visible = age < 1.15 || falling > 0
+      geom.setDrawRange(0, n + falling)
+      if (falling) locations.needsUpdate = beads.needsUpdate = true
+      // Below zero tells the water that somebody came up here, and how fast.
+      hit.set(drops.position.x, drops.position.z, age, -Math.min(1.2, .22 + .62 * speed) * (1 - T.MathUtils.smoothstep(age, 1.4, 4.4)))
+      uniforms.age.value = age
+      uniforms.lift.value = Math.min(1.35, .30 + .58 * speed)
+      uniforms.scale.value = world.renderer.domElement.height
+      return
+    }
+    uniforms.lift.value = 0
+    const returning = d.up || surface
+    const time = returning ? -1 : depart - (d.pool ? 0.18 : 0.27)
     const on = world.state.motion && world.camera.position.y > -0.15 && time >= 0 && time < 1.34
     drops.visible = on && time < 0.614
     hit.w = 0
-    if (geom.drawRange.start) geom.setDrawRange(0,n)
+    geom.setDrawRange(0,n)
     if (!on) return
     // World-space impact at the point of immersion. Do not follow the
     // athlete once underwater or the wave travels with the hips.
-    const z = d.pool
-      ? returning
-        ? world.player.root.position.z
-        : (d.laps % 2 ? 1 : -1) * (d.sta ? 24.12 : 24.30)
-      : returning
-        ? -0.29
-        : 0.149
-    drops.position.set(d.pool ? 0 : returning ? 0.91 : 0.935, 0, z)
-    const energy = d.sta ? 0.46 : returning ? 0.72 : 1
+    const z = d.pool ? (d.laps % 2 ? 1 : -1) * (d.sta ? 24.12 : 24.30) : 0.149
+    drops.position.set(d.pool ? 0 : 0.935, 0, z)
+    const energy = d.sta ? 0.46 : 1
     hit.set(
       drops.position.x,
       z,

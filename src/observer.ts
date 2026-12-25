@@ -11,6 +11,7 @@ import { Outfit } from './companion.ts'
 import { Athlete } from './diver.ts'
 import { clamp, mix, smooth, type Dive } from './engine.ts'
 import { floatCover } from './float-fit.ts'
+import { blinks, sightline } from './gaze.ts'
 import { V } from './ocean.ts'
 import { holdPost } from './static.ts'
 import { afterword, signals } from './surface.ts'
@@ -146,23 +147,14 @@ export function comeRound(d: Dive, w: number, side: number, fore: number) {
 /** Bearing toward the athlete, without a seam along the escort's way round. */
 export const turnTo = (dx: number, dz: number) => atan2(dx, dz) + (dx < 0 ? 2 * PI : 0)
 
-const eyeLine = V()
-const inverse = new T.Quaternion()
 const nodAt = (x: number) => smooth((x - .55) / .3) * (1 - smooth((x - .88) / .4))
-const blinkAt = (x: number) => smooth(x / .075) * (1 - smooth((x - .11) / .15))
 /** Turn the eyes the last few degrees, after the neck has done its share. */
 export function meetEyes(rig: Athlete, eye: T.Vector3, t: number, attention = 1, warmth = 0) {
-  const { uniforms } = rig.suit
-  rig.head.localToWorld(eyeLine.set(0, .09, .10)).subVectors(eye, eyeLine).normalize()
-    .applyQuaternion(inverse.multiplyQuaternions(rig.root.quaternion, rig.head.quaternion).invert())
-  // Invert the axis of the eye in complexion.ts, which rests five degrees
-  // below level, so the pupils end up on the athlete and not on their chin.
-  const depth = .0806 * max(.6, eyeLine.z)
-  const beat = t / 3.7 + .21 * sin(t * .43)
-  uniforms.expression.value.x = blinkAt((beat - Math.floor(beat)) * 3.7)
-  uniforms.expression.value.y = attention * clamp(eyeLine.x / depth / 3.55, -1.14, 1.14)
+  const { uniforms } = rig.suit, { aside, down } = sightline(rig, eye)
+  uniforms.expression.value.x = blinks(t, 7)
+  uniforms.expression.value.y = attention * aside
   // Outdoors the lids stay a little narrowed.
-  uniforms.focus.value.set(attention * clamp((-eyeLine.y / depth - 1.05) / 2.93, -.84, .84), .20)
+  uniforms.focus.value.set(attention * down, .20)
   uniforms.relief.value = .34 + warmth
 }
 

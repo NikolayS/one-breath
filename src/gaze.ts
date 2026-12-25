@@ -1,0 +1,139 @@
+// A face that is alive for the length of one breath: when it blinks, what the
+// eyes rest on, and how calm or strained it is. All of it follows from the clock
+// and the state of the dive, so a replay or a seek shows the same face again.
+import type { Object3D } from 'three'
+import { InstancedMesh, Matrix4, Quaternion } from 'three'
+import type { Athlete } from './diver.ts'
+import { type Dive, clamp, mix, pinchAmount, smooth, turnAge } from './engine.ts'
+import { V } from './ocean.ts'
+import { urge } from './static.ts'
+import { finishLoad } from './vitals.ts'
+
+type Point = ReturnType<typeof V>
+export type Sight = { at: Point, weight: number }
+
+// The same number for the same moment on every machine.
+function chance(n: number, seed: number) {
+  let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(seed + 17, 0xc2b2ae35)
+  h = Math.imul(h ^ h >>> 13, 0x5bd1e995)
+  return ((h ^ h >>> 15) >>> 0) / 4294967296
+}
+
+// Lids fall faster than they rise.
+const lid = (x: number) => smooth(x / .075) * (1 - smooth((x - .11) / .16))
+/** How far the eyes are shut. One blink falls somewhere in every few seconds,
+ * some come in pairs and some are half done. `haste` brings on more of them. */
+export function blinks(t: number, seed: number, haste = 0) {
+  let shut = 0
+  for (const [span, extra] of [[4.4, 0], [2.7, 40]]) for (let k = Math.floor(t / span) - 1; k <= t / span; k++) {
+    if (extra && chance(k, seed + 41) >= haste) continue
+    const x = t - (k + .9 * chance(k, seed + extra)) * span
+    shut = Math.max(shut, lid(x) * (chance(k, seed + 3) < .18 ? .7 : 1), chance(k, seed + 5) > .8 ? lid(x - .37) : 0)
+  }
+  return shut
+}
+
+const line = V(), turned = new Quaternion()
+/** Turn the eyes of a rig towards a point: aside and down, in units of their
+ * travel, and how squarely it lies in front of the face. */
+export function sightline(rig: Athlete, at: Point) {
+  rig.head.localToWorld(line.set(0, .09, .10)).subVectors(at, line).normalize()
+    .applyQuaternion(turned.multiplyQuaternions(rig.root.quaternion, rig.head.quaternion).invert())
+  // Invert the axis of the eye in complexion.ts, which rests five degrees
+  // below level, so the pupils end up on the point and not under it.
+  const depth = .0806 * Math.max(.6, line.z)
+  return { aside: clamp(line.x / depth / 3.55, -1.25, 1.25), down: clamp((-line.y / depth - 1.05) / 2.93, -1.1, 1.35), ahead: line.z }
+}
+
+// The eyes rest on one thing for a third of a second up to two and a half, then
+// jump. The next thing is drawn by its weight among all there is to see.
+const pace = 1.45
+const starts = (k: number, seed: number) => (k + .76 * (chance(k, seed + 7) - .5)) * pace
+function gaze(rig: Athlete, t: number, seed: number, sights: Sight[]) {
+  let k = Math.round(t / pace)
+  if (t < starts(k, seed)) k--
+  else if (t >= starts(k + 1, seed)) k++
+  const seen = sights.filter(s => s.weight > 0).map(s => ({ ...sightline(rig, s.at), weight: s.weight }))
+  for (const s of seen) s.weight *= smooth((s.ahead - .25) / .3)
+  const total = seen.reduce((sum, s) => sum + s.weight, 0)
+  const pick = (k: number) => {
+    let left = chance(k, seed + 11) * total
+    const found = seen.find(s => (left -= s.weight) < 0) ?? { aside: 0, down: 0 }
+    return { aside: found.aside + .10 * (chance(k, seed + 13) - .5), down: found.down + .12 * (chance(k, seed + 19) - .5) }
+  }
+  const from = pick(k - 1), to = pick(k), age = t - starts(k, seed)
+  const far = Math.hypot(to.aside - from.aside, to.down - from.down), jump = smooth(age / (.028 + .026 * far))
+  // While they rest they still move a little.
+  const beat = Math.floor(t / .47), slip = smooth((t / .47 - beat) / .06)
+  const stir = (n: number) => .045 * (mix(chance(beat - 1, seed + n), chance(beat, seed + n), slip) - .5)
+  return {
+    aside: mix(from.aside, to.aside, jump) + stir(23), down: mix(from.down, to.down, jump) + stir(29),
+    // A long look across often takes a blink along.
+    blink: far > .85 && chance(k, seed + 31) > .6 ? lid(age + .03) : 0,
+  }
+}
+
+/** What an effort of this size shows on the way: nothing on the way down, then
+ * the climb, and near its end the pull of the diaphragm. */
+export function mood(d: Dive) {
+  const swim = d.pool && !d.sta
+  const since = d.sta ? d.t : swim ? Math.max(0, d.t - 12) : d.up ? Math.max(0, turnAge(d)) : 0
+  const climb = d.sta ? smooth((d.t / d.target - .45) / .5) : swim ? smooth((d.d / d.target - .3) / .6) : smooth((since - .5) / 5)
+  // Nobody comes up from a dive without feeling the last of it. A hard one adds to that.
+  const hard = finishLoad(d), load = hard + (1 - hard) * .42 * climb * smooth(d.t / 42)
+  const want = climb * smooth((load - .22) / .5)
+  const beats = since / 3.6 + Math.min(since, 50) ** 2 / 190, x = (beats - Math.floor(beats)) * 2.6
+  const pull = d.sta ? urge(d) : want * smooth(x / .22) * (1 - smooth((x - .3) / .55))
+  const calm = 1 - climb, deep = d.pool ? 0 : smooth((d.pressure - 1.5) / 3.4)
+  const drowsy = calm * (.5 + .5 * smooth(d.freefall || 0))
+  return { load, climb, want, pull, calm, deep, drowsy }
+}
+
+/** Bring the face of the athlete to life until the surface protocol takes it. */
+export function liveFace(rig: Athlete, d: Dive, t: number, waiting: boolean, sights: Sight[]) {
+  const { expression, focus, relief, rounded, cheek } = rig.suit.uniforms
+  const clock = waiting ? t : d.t, { climb, want, pull, calm, deep, drowsy, load } = mood(d)
+  const look = gaze(rig, clock, 1, sights), pinch = waiting || d.pool ? 0 : pinchAmount(d)
+  const lull = waiting ? .10 : .13 * drowsy
+  const shut = Math.max(blinks(clock, 1, .8 * want), look.blink, .5 * pull * want)
+  expression.value.set(lull + (1 - lull) * shut, look.aside, climb * (.10 + .55 * load) + .28 * pull, 0)
+  focus.value.set(look.down, .05 + climb * (.06 + .17 * load) + .22 * pull + .10 * pinch)
+  relief.value = waiting ? .16 : calm * (.15 + .10 * drowsy)
+  rounded.value = Math.max(rounded.value, climb * .12 + .30 * pull)
+  // Pressure draws in the cheeks, unless the mouth is full of air for the ears.
+  cheek.value += deep * (.16 * pinch - .42 * (1 - smooth(cheek.value * 4)))
+}
+
+/** The same for whoever looks after them, with an eye on the athlete. */
+export function watchful(rig: Athlete, t: number, seed: number, athlete: Point, sights: Sight[] = []) {
+  const { expression, focus, relief } = rig.suit.uniforms
+  const look = gaze(rig, t, seed, [{ at: athlete, weight: 5 }, ...sights])
+  expression.value.set(Math.max(.06, blinks(t, seed), look.blink), look.aside, 0, 0)
+  focus.value.set(look.down, .12)
+  relief.value = .14
+}
+
+const matrix = new Matrix4()
+/** Everything alive in a scene that is worth a look, by how near it is. */
+export function creatures(scene: Object3D) {
+  const all: Object3D[] = []
+  scene.traverse(node => { if (node.userData.girth) all.push(node) })
+  return (eye: Point, reach = 9): Sight[] => {
+    const near: Sight[] = []
+    for (const node of all) {
+      let shown = true
+      for (let n: Object3D | null = node; n; n = n.parent) shown &&= n.visible
+      if (!shown) continue
+      for (let i = node instanceof InstancedMesh ? node.instanceMatrix.count - 1 : 0; i >= 0; i--) {
+        const at = V()
+        if (node instanceof InstancedMesh) {
+          node.getMatrixAt(i, matrix)
+          at.setFromMatrixPosition(matrix).applyMatrix4(node.matrixWorld)
+        } else node.getWorldPosition(at)
+        const far = at.distanceTo(eye)
+        if (far < reach) near.push({ at, weight: 1.6 * (1 - far / reach) * node.userData.girth.half[0] ** .3 })
+      }
+    }
+    return near.sort((a, b) => b.weight - a.weight).slice(0, 2)
+  }
+}
