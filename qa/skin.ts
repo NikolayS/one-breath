@@ -12,7 +12,7 @@ export function jointRoll(bone: Joint, parent: Joint) {
 // CPU probe of the GPU's sign-correct dual quaternion skinning, used only in QA.
 // Returns packed xyz for sampled vertices without reading pixels back from the driver.
 const morph = new WeakMap()
-function faceAndChest(position, detail) {
+function faceAndChest(position, detail, trait) {
   const key = position.array
   if (morph.has(key)) return morph.get(key)
   function ramp(low, high, value) {
@@ -26,7 +26,8 @@ function faceAndChest(position, detail) {
       z = key[3 * i + 2]
     const arm = detail.getY(i)
     a[3 * i] = ramp(0.13, 0.36, y) * (1 - ramp(0.43, 0.54, y)) * (1 - arm)
-    a[3 * i + 1] = ramp(0.602, 0.632, y) * (1 - ramp(0.666, 0.673, y)) * ramp(0.11, 0.16, z)
+    // The jaw follows weights eased across the mesh, not a band of heights.
+    a[3 * i + 1] = trait.getY(i)
     // Match the pressure-dependent neoprene and the taper under hardware in suit.js.
     const sleeve = (x - .515) * .503 - (y - .151) * .485 + (z - .227) * .716
     a[3 * i + 2] = (1 - detail.getW(i)) * (1 - ramp(.47, .55, y)) *
@@ -40,7 +41,8 @@ export function skin(suit, indices = null, buffer?) {
   const foam = suit.uniforms.foamOffset.value, normals = normal.array
   const a = suit.real,
     b = suit.dual
-  const blend = faceAndChest(position, suit.mesh.geometry.attributes.detail)
+  const { detail, trait } = suit.mesh.geometry.attributes
+  const blend = faceAndChest(position, detail, trait)
   const breath = suit.uniforms.inhale.value,
     mouth = suit.uniforms.mouth.value
   const corr = suit.mesh.geometry.attributes.correction.array

@@ -31,7 +31,9 @@ const fragment =
   `\n#endif\n` +
   `
 varying vec3 P,N,paint,finish;
+uniform float worn;
 void main(){
+ float opacity=1.;
  vec3 n=normalize(N),v=normalize(cameraPosition-P);
  if(dot(n,v)<0.)n=-n;
  vec3 L=normalize(vec3(-.49,1.,.24)),r=reflect(-v,n);
@@ -54,6 +56,7 @@ void main(){
  if(finish.z>9.5)result=readout(dial,r,edge,pixel);
  #endif
  #ifdef GLASS
+ if(worn>0. && !gl_FrontFacing && finish.z<2.5)result*=1.-.6*worn;
  if(finish.z>2.5){
    // Mirrored diving glass. Reflection changes with the view, even in the
    // fitting room. Low-elevation light reads the bevel against the skirt.
@@ -70,6 +73,16 @@ void main(){
      vec3 metal=vec3(.43,.83,.92)+vec3(.43,.17,.03)*edge;
      result=env*metal*(.74+.18*edge)+vec3(.018,.07,.09)+.085*glint;
      result+=vec3(.6,.86,1.)*pow(max(0.,dot(r,normalize(vec3(-.46,.71,.51)))),142.);
+   }
+   // On the face the coating gives way to clear glass. Near the normal
+   // the eyes show through, and the reflection closes in at an angle.
+   if(worn>0.){
+     // Under water the outer face of the lens hardly reflects at all.
+     float facing=max(0.,dot(v,n)), aired=step(0.,cameraPosition.y);
+     float mirror=mix(mix(.055,.15,aired),1.,pow(1.-facing,mix(5.,3.2,aired)));
+     float bright=max(result.r,max(result.g,result.b));
+     mirror=clamp(mirror+.34*aired*smoothstep(.72,1.05,bright),0.,1.);
+     opacity=mix(1.,mirror,worn);
    }
  }
  #endif
@@ -96,7 +109,7 @@ void main(){
  #endif
  result*= (1.-.48*fade)*(1.-.44*dusk);
  if(finish.z<-.5)result=mix(result,vec3(.93,.99,1.),torchSource.w);
- gl_FragColor=vec4(fogMix(result,P),1.);
+ gl_FragColor=vec4(fogMix(result,P),opacity);
 }`
 
 // Merge static attachments in the coordinate system of their carrier into
@@ -113,7 +126,7 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
   const dst = new T.BufferGeometry()
   const attributes = ['position', 'normal', 'pigment', 'surface']
   for (const key of attributes) dst.setAttribute(key, new T.BufferAttribute(new Float32Array(3 * count), 3))
-  const indices = []
+  const indices = [], panes = []
   let glass = false
   let computer = false
   let offset = 0
@@ -137,19 +150,28 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
       dst.attributes.pigment.setXYZ(k, c.r, c.g, c.b)
       dst.attributes.surface.setXYZ(k, u.shine.value, u.glow.value, dial ? 10 : u.pattern.value)
     }
-    if (index) for (let j = 0; j < index.count; j++) indices.push(offset + index.getX(j))
-    else for (let j = 0; j < position.count; j++) indices.push(offset + j)
+    // Glass goes last, over the face and the frame that are already drawn.
+    const into = u.pattern.value > 2.5 ? panes : indices
+    if (index) for (let j = 0; j < index.count; j++) into.push(offset + index.getX(j))
+    else for (let j = 0; j < position.count; j++) into.push(offset + j)
     offset += position.count
     part.removeFromParent()
     part.geometry.dispose()
   }
-  dst.setIndex(indices)
+  dst.setIndex([...indices, ...panes])
   const m = new T.ShaderMaterial({
-    uniforms: { ...sea.u },
+    uniforms: { ...sea.u, worn: { value: 0 } },
     defines: glass ? { GLASS: 1 } : computer ? { COMPUTER: 1 } : {},
     side: T.DoubleSide,
     vertexShader: vertex,
     fragmentShader: fragment,
+    ...(glass && {
+      blending: T.CustomBlending,
+      blendSrc: T.SrcAlphaFactor,
+      blendDst: T.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: T.OneFactor,
+      blendDstAlpha: T.OneMinusSrcAlphaFactor,
+    }),
   })
   m.userData.optical = glass
   // A new line fitting can be assembled after the rest of the kit.
@@ -200,7 +222,9 @@ function optical(g, sea, kit, side) {
         if (j === 0) continue
         const k = n * j + i,
           next = n * j + ((i + 1) % n)
-        indices.push(k - n, k, next, next, next - n, k - n)
+        // The outline runs the other way round on the mirrored side.
+        if (side > 0) indices.push(k - n, k, next, next, next - n, k - n)
+        else indices.push(k - n, next, k, next, k - n, next - n)
       }
     }
     const geo = new T.BufferGeometry()
@@ -497,7 +521,9 @@ function headgear(body) {
     const combined = batch(shell, sea, elastic)
     body.moveStrap = strapMotion(combined ? [combined] : shell.children.filter(elastic), origin)
   }
-  batch(shell, sea)
+  const frame = batch(shell, sea)
+  // The lens clears only while there is a face behind it.
+  if (frame) (frame.material as T.ShaderMaterial).uniforms.worn = body.suit.uniforms.masked
   shell.position.copy(origin).negate()
   // Worn and hand-held versions share their material and geometry.
   if (!body.safety) {
