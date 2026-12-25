@@ -4,10 +4,11 @@
 // lens either, which would slice a hand or a sleeve open.
 import assert from 'node:assert/strict'
 import { Dive } from '../src/engine.ts'
-import { ascentDemo, timeline } from '../src/film.ts'
+import { ascentDemo, demo, timeline } from '../src/film.ts'
 import { V } from '../src/ocean.ts'
 import * as suits from '../src/suit.ts'
 import { sites } from '../src/world.ts'
+import { SWIM } from '../src/eyewear.ts'
 import { cameraScene } from './camera-scene.ts'
 import { skin } from './skin.ts'
 
@@ -29,7 +30,7 @@ function parts(suit: any) {
 // Turn all the way round, and as far up and down as the controls go.
 function lookAround(w: any, name: string, low: number, high: number, turn: (yaw: number, pitch: number) => void) {
   const { root, suit } = w.player, cam = w.camera
-  let seen = 0, shown = 0, worst = ''
+  let seen = 0, shown = 0, faint = 0, worst = ''
   for (const aspect of [1.6, .46]) for (let a = 0; a < 16; a++) for (let b = 0; b < 7; b++) {
     const yaw = a * PI / 8, pitch = low + (high - low) * b / 6
     turn(yaw, pitch)
@@ -40,6 +41,7 @@ function lookAround(w: any, name: string, low: number, high: number, turn: (yaw:
     cam.updateMatrixWorld()
     const veil = suit.uniforms.veil?.value ?? 0
     if (!veil) shown++
+    else if (veil < 1) faint++
     const edge = skin(suit, rim)
     let inside = 0
     for (let i = 0; i < edge.length; i += 3) {
@@ -51,7 +53,8 @@ function lookAround(w: any, name: string, low: number, high: number, turn: (yaw:
       worst ||= `yaw ${yaw.toFixed(1)}, pitch ${pitch.toFixed(1)}`
     }
   }
-  console.log(name.padEnd(26), { seen, shown })
+  console.log(name.padEnd(26), { seen, shown, faint })
+  check(!faint, `${name}: the body is half gone, the water shows through it in ${faint} of 224 directions`)
   check(!seen, `${name}: the open neck is in the picture in ${seen} of 224 directions, first at ${worst}`)
   check(shown > 60, `${name}: the body shows in only ${shown} of 224 directions`)
 }
@@ -96,6 +99,28 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     lookAround(w, `${code} ${name}`, -1.2, 1.2, (yaw, pitch) => { w.framing = { free: true, yaw, pitch, orbit: 0, zoom: 1 } })
     w.framing = undefined
   }
+}
+
+// A pool has no rope and no lanyard to hide together with the body.
+for (const code of ['DYN', 'DYNB', 'DNF', 'STA']) {
+  const target = code === 'STA' ? 180 : 100, movie = timeline(demo(code, 4, target, {}))
+  const w = cameraScene(2, { optic: SWIM, clip: 0x222222 }), d = w.dive = new Dive({ code, site: sites[4], target })
+  delete w.cord
+  // The nose is left out with the head. A clip shows once it is in the hand.
+  const { clipMount, suit } = w.player
+  const clip = (t: number) => {
+    movie.sample(d, w.time = t)
+    w.render(0)
+    return { shown: clipMount.visible, away: clipMount.position.distanceTo(suit.bones.Head.point(V(0, .703, .195))) }
+  }
+  const worn = clip(20), held = clip(movie.finish + 1.8)
+  console.log(code.padEnd(26), { worn, held })
+  check(worn.away < .001 && !worn.shown, `${code}: the clip floats in front of the eyes without a nose`)
+  check(held.away > .12 && held.shown, `${code}: the clip is missing from the hand that took it off`)
+  movie.sample(d, w.time = 20)
+  try {
+    lookAround(w, code + ' in the pool', -1.2, 1.2, (yaw, pitch) => { w.framing = { free: true, yaw, pitch, orbit: 0, zoom: 1 } })
+  } catch (error) { check(false, `${code} in the pool: the picture stops, ${error}`) }
 }
 
 // In an early turn the first arm to the rope passes the mask at a distance.

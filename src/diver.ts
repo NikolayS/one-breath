@@ -218,6 +218,8 @@ export class Athlete {
   declare mono: Monofin
   declare head: T.Group
   declare facegear: T.Group
+  declare clipMount?: T.Group
+  declare clipCord: T.Object3D
   declare tube?: T.Group
   declare snorkelTip?: T.Group
   declare waist: T.Group
@@ -257,6 +259,12 @@ export class Athlete {
   firstPerson(enabled) {
     this.head.visible = !enabled
     this.suit.uniforms.firstPerson.value = enabled ? 1 : 0
+    // A clip goes with the nose it sits on, until the hand has taken it off.
+    if (this.clipMount) {
+      const nose = this.suit.bones.Head.point(V(0, .703, .195))
+      this.clipMount.visible = !enabled || nose.distanceTo(this.clipMount.position) > .02
+      this.clipCord.visible &&= this.clipMount.visible
+    }
     // While the rim is peeling away it is still parented to the hood,
     // which is hidden from the eyes. Show the hand-held copy in exactly
     // the same pose until the fingers take over in articulate().
@@ -269,11 +277,12 @@ export class Athlete {
     }
   }
   // A free lens can turn further than any neck and would see the shoulders end
-  // where the head is left out. Dissolve the whole body before that point comes
-  // into the picture. Returns whether the body is gone.
+  // where the head is left out. Leave out the whole body before that point comes
+  // into the picture, at once: a lens can rest at any angle, and half a body is
+  // worse than none. Returns whether the body is gone.
   unseen(cam?: T.PerspectiveCamera) {
     const { suit, root } = this
-    let veil = 0
+    let gone = false
     if (cam) {
       root.updateMatrixWorld()
       cam.updateMatrixWorld()
@@ -285,12 +294,11 @@ export class Athlete {
         const rim = cam.worldToLocal(root.localToWorld(bone.point(V(.075 * cos(a), .592, .02 + .075 * sin(a)))))
         clear = Math.min(clear, Math.max(Math.atan2(Math.abs(rim.x), -rim.z) - wide, Math.atan2(Math.abs(rim.y), -rim.z) - tall))
       }
-      veil = 1 - smooth((clear - .14) / .045)
+      gone = clear < .16
     }
-    suit.uniforms.veil.value = veil
-    const gone = veil > .5
+    suit.uniforms.veil.value = Number(gone)
     if (gone !== !!this.gone) {
-      // Fins, belt and watch have no dissolve of their own.
+      // Fins, belt and watch go with it.
       this.gone = gone
       root.traverse(part => { if (part !== suit.mesh) part.layers.set(gone ? 2 : 0) })
     }

@@ -60,6 +60,9 @@ const rounds: Record<number, [Post[], Post[]]> = {
   70: [[[-2.4, -3.8, 1.9, -.7, -4.2], [-3.8, -1.0, 1.8, -2.7, .4], [-3.1, -2.3, 2.8, -1.0, -2.9]],
     [[-4.0, -1.3, 1.4, -2.7, .2], [-3.8, 1.5, 1.25, -2.5, .9], [-4.0, .1, 1.3, -2.8, .4]]],
 }
+// Hand over hand an athlete leaves the reef sooner. At the Cove the leader
+// then waits higher up and moves on farther out, to stay in the picture.
+const onTheRope: Record<number, Post[]> = { 30: [[-3.57, -1.95, 5.8, -2.6, .3], [-2.65, -6.25, 6.9, -4.4, -3.6]] }
 // In kelp the leader also runs the light slowly up a plant, given by its
 // holdfast: one behind the athlete's turn, when that is high above the
 // reef, and one beside the last of these places.
@@ -129,7 +132,8 @@ export class NightDive {
     }
     // Where the line ends high above the reef they stay in sight of it, the
     // leader level with the athlete and the buddy a little below.
-    this.stations = rounds[site].map((posts, who) => posts.map(([x, z, up, faceX, faceZ], i) => {
+    const higher = code === 'FIM' && onTheRope[site]
+    this.stations = rounds[site].map((posts, who) => (who || !higher ? posts : [posts[0], ...higher]).map(([x, z, up, faceX, faceZ], i) => {
       const reef = top(x, z) - up, below = who ? 3 - [.9, 1.8, 2.2][i] * clamp(reef - target - 3) : [-.6, -.9, -2.4][i]
       const y = -min(reef, cap, target + below), nooks = this.nooks(x, z, faceX, faceZ, rocks, bed)
       // Too far above the bottom to light it, they look into the water.

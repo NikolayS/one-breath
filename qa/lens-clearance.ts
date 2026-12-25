@@ -116,6 +116,8 @@ const framings = [
   [casino, 3, 8.6, 77, 0, 0, 1], [casino, 3, 9.2, 77, 0, 0, 1], [casino, 0, 13.5, 77, 4.712, -.4, .8],
   [casino, 0, 7.14, 77, 3.534, -.2, 1], [casino, 0, 7.14, 16, .393, -.55, 1.65], [cove, 0, 4.28, 40.5, 3.302, 0, 1],
   [cove, 0, 32.29, 9, 4.127, .4, .57], [coveFins, 0, 6, 35, 2.197, 0, .57], [coveFins, 0, 29.29, 40, 2.365, .4, .8],
+  // Met on the way up, at the same depths as before the turn took longer.
+  [casino, 0, 13.34, 76.44, 4.712, -.55, .8], [cove, 0, 18.62, 103.38, 0, 0, 1], [coveFins, 0, 28.44, 105.5, 2.356, .4, .8],
   [coveFins, 0, 2.5, 42, 1.468, -.2, 1], [coveFins, 0, 3.52, 9, 1.35, 0, .8], [casino, 0, 19.2, 40.2, 2.2, -.55, 1.65],
 ] as const
 let tightest = Infinity
@@ -174,7 +176,7 @@ console.log('Jumps into the turn at the plate keep the athlete in view')
 
 // 3. Play through the closest encounters. The way round takes the same line at
 // every frame rate, without a jump that the ordinary camera did not have.
-for (const [set, view, from, to, wait] of [[casino, 3, 7.2, 11.2, 77], [cove, 0, 6, 10, 104], [cove, 0, 17, 18.7, 104]] as const) {
+for (const [set, view, from, to, wait] of [[casino, 3, 7.2, 11.2, 77], [cove, 0, 6, 10, 104], [cove, 0, 17.62, 19.32, 103.38]] as const) {
   set.w.state.view = view
   const paths = [30, 60, 120].map(hz => {
     const path: Vector3[] = [], detour = V(), last = V()
@@ -249,7 +251,8 @@ console.log(`Walks start and end softly, at most ${roughest.toFixed(1)} m/s of c
 // 4. Drag a paused orbit past an animal and back in small and large strokes:
 // under the sea bass, then right round the athlete between several fish.
 for (const [set, at, wait, yaw, reach, pitch, distance] of [
-  [casino, 12.78, 77, 4.712, .95, -.55, 1], [coveFins, 6.8, 16, 5.64, 3.2, .6, .6],
+  [casino, 12.78, 77, 4.712, .95, -.55, 1], [casino, 13.34, 76.44, 4.712, .95, -.55, 1],
+  [coveFins, 6.8, 16, 5.64, 3.2, .6, .6],
 ] as const) for (const stroke of [.012, .03, .08]) {
   const { w, animals, frame } = set
   const last = V(), plain = V()

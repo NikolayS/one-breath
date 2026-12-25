@@ -1989,7 +1989,7 @@ export class DiveScene {
       cam.rotateX(framing.pitch)
     }
     // A lanyard without its diver would hang from nothing.
-    if (body.unseen(first ? cam : undefined)) this.cord.visible = false
+    if (body.unseen(first ? cam : undefined) && this.cord) this.cord.visible = false
     this.updatePool?.()
     // The underside of the waves should rise with the diver at the
     // float, including when the lens is still entirely underwater.

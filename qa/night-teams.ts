@@ -136,7 +136,7 @@ for (const [id, target] of [[30, 15], [31, 20], [70, 10], [39, 15], [39, 20]]) {
 
 // How they move, how far they keep from the reef, from each other and
 // from the line, and where the light goes.
-const dives: [number, number, string?][] = [[30, 15], [30, 10], [30, 15, 'CNF'], [31, 10], [31, 20], [31, 30], [31, 40, 'FIM'], [39, 10], [39, 15], [39, 20], [70, 10]]
+const dives: [number, number, string?][] = [[30, 15], [30, 10], [30, 15, 'CNF'], [30, 15, 'FIM'], [30, 10, 'FIM'], [31, 10], [31, 20], [31, 30], [31, 40, 'FIM'], [39, 10], [39, 15], [39, 20], [70, 10]]
 const pace: string[] = []
 for (const [id, target, code = 'CWT'] of dives) {
   const { w, teams } = night(id, target, { season: true }, { code }), { plan } = teams, reef = reefAround(w), step = 1 / 20

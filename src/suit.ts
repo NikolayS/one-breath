@@ -503,7 +503,7 @@ vec3 wetsuit(){
 }
 void main(){
   if(firstPerson>.5 && local.y>.592)discard;
-  if(veil>0. && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<veil)discard;
+  if(veil>.5)discard;
   ripple=caustic(P);
   vec4 colour;
   if(feature.x>.5)colour=complexion();
