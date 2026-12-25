@@ -8,6 +8,7 @@ import { bankRadius, forestSites, wakeCount } from './drift.ts'
 import { shoresView } from './bathymetry.ts'
 import { coastMatte, coastPlates } from './coast-depth.ts'
 import { ShelfLight } from './shelf-light.ts'
+import { ForestLight } from './forest-light.ts'
 import { dahabShore } from './reef-light.ts'
 import { islandBearing } from './littoral.ts'
 import { avalonStation, avalonSky } from './avalon.ts'
@@ -1273,7 +1274,7 @@ export class Horizon {
   declare scene: T.Scene
   declare ortho: T.OrthographicCamera
   declare uniforms: Record<string, T.IUniform>
-  declare shelf: ShelfLight
+  declare shelf: ShelfLight | ForestLight
   declare sheet: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare skySheet: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   declare resolve?: T.Mesh<T.BufferGeometry, T.ShaderMaterial>
@@ -1478,6 +1479,8 @@ export class Horizon {
     }
     if (id === 31 && world.sea.back.material)
       this.shelf = new ShelfLight(world, this.texture.forecast)
+    if (world.canopyShade && world.sea.back.material)
+      this.shelf = new ForestLight(world, world.canopyShade)
     for (const material of world.sea.rimMaterials) {
       material.fragmentShader = material.fragmentShader.replace(surfaceLight, windowCode)
       Object.assign(material.uniforms, throughWater)

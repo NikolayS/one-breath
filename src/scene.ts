@@ -28,6 +28,7 @@ import { Horizon, pacificSwell } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
 import * as T from 'three'
 import { Sea, V, group, mesh, cyl, ell, cube, randGen, torchLight } from './ocean.ts'
+import { forestShade } from './forest-light.ts'
 import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
@@ -305,6 +306,10 @@ export function plankton(world, arch = false) {
     vertexShader: `
  uniform float t,dusk,eyeShare;varying float opacity;
  ${torchLight}
+ #ifdef FOREST_LIGHT
+ uniform sampler2D lightField;
+ ${forestShade}
+ #endif
  void main(){
    vec3 p=position;
    #if defined(PACIFIC_DRIFT) || defined(BASIN_DRIFT)
@@ -352,6 +357,19 @@ export function plankton(world, arch = false) {
      float rim=smoothstep(3.,14.,abs(cameraPosition.z+p.z+27.));
      gl_PointSize*=.7+.37*glint+.43*(1.-smoothstep(.4,2.1,distanceToLens));
      opacity*=glint*(.91+.84*rim)*smoothstep(.24,1.3,distanceToLens);
+   #endif
+   #ifdef FOREST_LIGHT
+   {
+     // A grain flares up as it drifts through a beam, most of all against
+     // the sun, and fades in the shade of the canopy.
+     vec3 at=p+cameraPosition;
+     float towards=max(0.,dot(normalize(p),forestSun));
+     float lit=forestSunlight(at)*(.55+1.5*towards*towards)*(1.-smoothstep(.08,.68,dusk));
+     float body=fract(position.x*7.13+position.y*3.71);
+     opacity*=mix(.42+1.9*lit,1.,smoothstep(.3,.7,dusk));
+     // Mostly fine silt, with a few flakes and shreds of kelp.
+     gl_PointSize*=.62+.55*body+1.5*smoothstep(.965,.99,body);
+   }
    #endif
    if(closeGrain){
      float range=length(p);
@@ -407,6 +425,7 @@ export function releaseTree(scene, retained = null) {
       if (
         u.value?.isTexture &&
         k !== 'shelfLight' &&
+        k !== 'forestLight' &&
         k !== 'lightField' &&
         k !== 'coast' &&
         k !== 'outlook' &&

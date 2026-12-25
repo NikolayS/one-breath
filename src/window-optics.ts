@@ -85,6 +85,11 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   #ifdef SHORES_LIGHT
   vec3 veil=env;
   vec3 scattered=vec3(.0);
+  #elif defined(FOREST_LIGHT)
+  // All the light scattered in front of the surface, beams included, as
+  // for a leaf that floats on it.
+  vec3 veil=vec3(.0);
+  vec3 scattered=forestHaze(deep(ray),ray,range,1.-clarity);
   #else
   vec3 veil=deep(ray)*(1.-.81*dusk);
   vec3 scattered=tint*(1.-clarity)*.19*max(0.,ray.y)*(1.-fade)*(1.-dusk);
@@ -112,6 +117,8 @@ vec3 windowView(vec3 P,vec3 ray,float range,vec3 env){
   #ifdef SHORES_LIGHT
   // Reflected rays point back down into a darker part of the column.
   vec3 reflected=mix(deep(bounce)*(1.-.81*dusk),env,.47);
+  #elif defined(FOREST_LIGHT)
+  vec3 reflected=deep(bounce);
   #else
   vec3 reflected=underwater(bounce);
   #endif

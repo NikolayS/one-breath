@@ -2,6 +2,7 @@ import { layup } from './monofin.ts'
 import { optics, rockLight } from './seascape.ts'
 import { archRimDepth, cliffRimDepth, dahabFade } from './reef-light.ts'
 import { asset } from './media.ts'
+import { forestShade, forestVeil, forestWater } from './forest-light.ts'
 import * as T from 'three'
 import { clamp, mix, smooth } from './engine.ts'
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -78,6 +79,55 @@ float torchIrradiance(vec3 point){
  float bounce=.27*(1.-smoothstep(.11,.56,torchAxis.w))*(1.-smoothstep(.04,.26,radius));
  return torchSource.w*(.68*spot+.32*spill+bounce)*(1.-shadow)*(1.-smoothstep(3.,6.,axial))/(1.+.21*axial*axial);
 }`
+// Turf, coralline crust and bare stone, for every rock on a kelp reef. Any
+// single projection would draw them out into streaks on one slope or
+// another. Lay them on from above and, on a steep face, from its sides.
+const laid = (axis: string, plane: string) => `if(faces.${axis}>0.){
+    patches+=faces.${axis}*textureGrad(cover,at.${plane}*.205,stepX.${plane}*.205,stepY.${plane}*.205);
+    if(close>0.)fine+=faces.${axis}*textureGrad(cover,coverTurn*at.${plane},coverTurn*stepX.${plane},coverTurn*stepY.${plane});
+  }`
+export const reefCover = `
+uniform sampler2D cover;
+const mat2 coverTurn=mat2(.744,.558,-.558,.744);
+vec3 reefCover(vec3 albedo,vec3 at,inout vec3 n,float range,out float growth){
+  float close=1.-smoothstep(3.,8.,range);
+  vec3 faces=n*n*n*n;
+  faces=max(faces/(faces.x+faces.y+faces.z)-.06,0.);
+  faces/=faces.x+faces.y+faces.z;
+  vec3 stepX=dFdx(at), stepY=dFdy(at);
+  // Most of the reef faces up and needs a single view.
+  vec4 patches=faces.y*texture2D(cover,at.xz*.205), fine=faces.y*texture2D(cover,coverTurn*at.xz);
+  ${laid('x', 'zy')}
+  ${laid('z', 'xy')}
+  growth=.74*patches.r+.26*mix(.5,fine.r,close);
+  float grain=dot(albedo,vec3(.34,.46,.2));
+  float fuzz=mix(.5,fine.b,close);
+  // Turf holds on to the lit tops. Pink coralline crust takes the edges
+  // and the shaded faces that are too poor for anything taller.
+  float turf=smoothstep(.41,.59,growth+.15*n.y+.17*(fuzz-.5));
+  float crust=(1.-turf)*smoothstep(.36,.58,patches.g+.22*(grain-.4)+.10*(fuzz-.5));
+  vec3 weed=mix(vec3(.325,.212,.115),vec3(.365,.168,.12),smoothstep(.36,.66,patches.a));
+  vec3 body=albedo*vec3(.74,.70,.62);
+  body=mix(body,vec3(.50,.345,.32)*(.34+.98*grain),.66*crust);
+  body=mix(body,weed*(.42+.62*grain+.85*fuzz),.86*turf);
+  // Height of the cover, for relief that the coarse mesh cannot hold. Right
+  // at the lens it would only show the grid of the texture. Grit and
+  // threads of turf carry the last metre instead.
+  if(close>0.){
+    float height=.030*grain+turf*(.012+.018*fuzz)+.006*crust;
+    vec3 r1=cross(stepY,n), r2=cross(n,stepX);
+    float area=dot(stepX,r1);
+    vec3 slope=sign(area)*(dFdx(height)*r1+dFdy(height)*r2)/max(1e-12,abs(area));
+    slope*=close*mix(.22,.85,smoothstep(.7,2.6,range))/(1.+.55*length(slope));
+    n=normalize(n-slope);
+    if(range<1.9){
+      float grit=.62*noise(at.xz*340.+at.y*vec2(210.,-160.))+.38*noise(at.zx*118.+at.y*vec2(-71.,93.));
+      body*=mix(1.,.5+1.05*grit,(1.-smoothstep(.9,1.9,range))*(.55+.45*turf));
+    }
+  }
+  return body;
+}`
+
 // Both sides of the basin lip share the same stone and water staining.
 export const limestone = `
 uniform sampler2D stone;
@@ -111,6 +161,10 @@ uniform float nearField;
 uniform vec3 tint, abyss;
 uniform sampler2D lightField;
 ${valueNoise}
+#ifdef FOREST_LIGHT
+${forestShade}
+${forestWater}
+#endif
 float caustic(vec3 P){
  vec2 uv=(P.xz+P.y*vec2(.37,.23))*.46;
  vec2 a=texture2D(lightField,uv+vec2(t*.033,t*.017)).rg;
@@ -118,6 +172,9 @@ float caustic(vec3 P){
  return (texture2D(lightField,uv+b.gr*.049+vec2(-.013,.021)*t).r*.95+b.g*.65);
 }
 vec3 deep(vec3 rd){
+ #ifdef FOREST_LIGHT
+ return forestWater(rd);
+ #else
  float sun=pow(max(0.,dot(rd,normalize(vec3(-.28,1.,-.19)))),6.);
  vec3 interior=abyss+tint*(.08+.18*rd.y+sun*.54);
  // Side-looking broadcast shots see only a narrow slice of the water
@@ -126,6 +183,7 @@ vec3 deep(vec3 rd){
  float skylight=smoothstep(-.38,.52,rd.y);
  vec3 openWater=abyss*(.39+.74*skylight)+tint*(.018+.32*skylight+.39*sun);
  return mix(openWater,interior,isPool)*(1.-.77*fade);
+ #endif
 }
 uniform sampler2D sky;
 uniform float canopyVisibility;
@@ -146,10 +204,14 @@ float lamp(vec3 p) {
 // Two moving patterns interfere across neighbouring shafts. Sampling in
 // world space keeps the light on the reef as the spectator orbits.
 float sunPatch(vec3 point){
+ #ifdef FOREST_LIGHT
+ return forestSunlight(point);
+ #else
  vec2 hit=point.xz+point.y*vec2(.47,.26);
  vec2 uv=vec2(.92*hit.x+.39*hit.y,hit.y-.3*hit.x)*vec2(.058,.036);
  float broad=texture2D(lightField,uv+vec2(.0047,-.0073)*t).a;
  return smoothstep(.32,.88,broad);
+ #endif
 }
 vec3 daylight(vec3 rd,float extent){
  if(isPool>.5||cameraPosition.y>.0||depth>46.||dusk>.68||extent<1.1)return vec3(.0);
@@ -210,8 +272,14 @@ vec3 waterBackdrop(vec3 rd){
 uniform sampler2D shelfLight;
 uniform vec2 shelfScale;
 #endif
+#ifdef FOREST_LIGHT
+${forestVeil}
+float openWater=0.;
+#endif
 vec3 underwater(vec3 rd){
- #ifdef SHORES_LIGHT
+ #ifdef FOREST_LIGHT
+ return forestHaze(deep(rd),rd,1000.,1.);
+ #elif defined(SHORES_LIGHT)
  vec3 volume=shelfScale.x>0.?texture2D(shelfLight,gl_FragCoord.xy*shelfScale).rgb:deep(rd);
  if(dusk>.42)volume+=scatterLight(rd,12.);
  return volume;
@@ -259,6 +327,11 @@ vec3 fogMix(vec3 c,vec3 p){
  #endif
  if(dusk>.42) c+=lamp(p)*(.69*c+vec3(.009,.018,.024));
  if(torchSource.w>0.)c+=torchIrradiance(p)*(c*vec3(1.54,1.23,1.08)+vec3(.047,.084,.115));
+ #ifdef FOREST_LIGHT
+ // A surface that ends out there dissolves into open water on the way.
+ atten=1.-(1.-atten)*(1.-openWater);
+ return c*(1.-atten)+forestHaze(deep(dir),dir,mix(length(r),1000.,openWater),atten);
+ #else
  #ifdef PACIFIC_BED
  // At the edge of the surveyed patch the last illuminated grains and
  // ledges must disappear into the same suspended light as open water.
@@ -285,6 +358,7 @@ vec3 fogMix(vec3 c,vec3 p){
  #else
  return mix(c,deep(dir)*(1.-dusk*.82),min(.99,atten))+scatterLight(dir,length(r));
  #endif
+ #endif
 }
 `
 // Turbid water blurs the focused lines into soft patches. Reuse the two
@@ -304,11 +378,18 @@ export function lightMap() {
     dim = n * k,
     rand = randGen(),
     pixels = new Uint8Array(n * n * 4)
+  // Trace a grid of rays through a sum of waves and count where they land.
+  // No wave repeats more than five times across the map, so along one row
+  // the whole sum is a short Fourier series. Its even and odd halves give
+  // the rays on both sides of the middle at once.
+  const orders = [1, 2, 3, 4, 5], half = dim / 2
+  const turn = (h: number, shift: number) =>
+    Float64Array.from({ length: half + 1 }, (_, x) => Math.sin((Math.PI * 2 * ((h * x) % dim)) / dim + shift))
+  const sine = orders.map(h => turn(h, 0)), cosine = orders.map(h => turn(h, Math.PI / 2))
+  const cell = Uint16Array.from({ length: 5 * n }, (_, i) => i % n)
   for (let chan = 0; chan < 2; chan++) {
-    const hits = new Float32Array(n * n),
-      dx = new Float32Array(dim),
-      dy = new Float32Array(dim)
-    const waves = []
+    const hits = new Float32Array(n * n)
+    const waves: { a: number, b: number, row: Float32Array }[] = []
     for (let i = 0; i < 17; i++) {
       let a = Math.round(rand() * 10 - 5),
         b = Math.round(rand() * 10 - 5)
@@ -321,23 +402,57 @@ export function lightMap() {
       )
       waves.push({ a, b, row })
     }
-    for (let y = 0; y < dim; y++) {
-      dx.fill(0)
-      dy.fill(0)
+    // Wave by wave in single precision. This decides the few rays that end
+    // so close to the edge of a cell that the order of the sum matters.
+    function trace(x: number, y: number) {
+      let dx = 0, dy = 0
       for (const { a, b, row } of waves) {
-        let p = (y * b + dim * 10) % dim
-        for (let x = 0; x < dim; x++) {
-          dx[x] += a * row[p]
-          dy[x] += b * row[p]
-          p += a
-          if (p < 0) p += dim
-          else if (p >= dim) p -= dim
+        const lift = row[(y * b + x * a + dim * 10) % dim]
+        dx = Math.fround(dx + a * lift)
+        dy = Math.fround(dy + b * lift)
+      }
+      const i = ((x / k + dx + n * 2) | 0) % n, j = ((y / k + dy + n * 2) | 0) % n
+      hits[j * n + i]++
+    }
+    function land(x: number, y: number, u: number, v: number) {
+      const i = u | 0, j = v | 0, p = u - i, q = v - j
+      if (p < .001 || p > .999 || q < .001 || q > .999) trace(x, y)
+      else hits[cell[j] * n + cell[i]]++
+    }
+    const even = new Float64Array(2 * half + 2), odd = new Float64Array(2 * half + 2)
+    const terms = new Float64Array(4 * orders.length)
+    for (let y = 0; y < dim; y++) {
+      terms.fill(0)
+      let level = 0
+      for (const { a, b, row } of waves) {
+        const p = (y * b + dim * 10) % dim
+        const s = row[p], c = row[(p + dim / 4) % dim]
+        if (!a) level += b * s
+        else {
+          const h = 4 * Math.abs(a) - 4, way = Math.sign(a)
+          terms[h] += a * s
+          terms[h + 1] += b * s
+          terms[h + 2] += a * way * c
+          terms[h + 3] += b * way * c
         }
       }
-      for (let x = 0; x < dim; x++) {
-        const i = ((x / k + dx[x] + n * 2) | 0) % n,
-          j = ((y / k + dy[x] + n * 2) | 0) % n
-        hits[j * n + i]++
+      even.fill(0)
+      odd.fill(0)
+      for (let h = 0; h < orders.length; h++) {
+        const co = cosine[h], si = sine[h]
+        const a = terms[4 * h], b = terms[4 * h + 1], c = terms[4 * h + 2], d = terms[4 * h + 3]
+        for (let x = 0; x <= half; x++) {
+          even[2 * x] += a * co[x]
+          even[2 * x + 1] += b * co[x]
+          odd[2 * x] += c * si[x]
+          odd[2 * x + 1] += d * si[x]
+        }
+      }
+      const across = n * 2, down = y / k + level + n * 2
+      for (let x = 0; x <= half; x++) {
+        const ex = even[2 * x], ey = even[2 * x + 1], ox = odd[2 * x], oy = odd[2 * x + 1]
+        land(x, y, x / k + ex + ox + across, ey + oy + down)
+        if (x && x < half) land(dim - x, y, (dim - x) / k + ex - ox + across, ey - oy + down)
       }
     }
     for (let i = 0; i < hits.length; i++)
@@ -621,7 +736,7 @@ export function waterTexture(water) {
 }
 export class Sea {
   declare updateShore?: (position: T.Vector3) => void
-  declare shelfLight?: import('./shelf-light.ts').ShelfLight
+  declare shelfLight?: import('./shelf-light.ts').ShelfLight | import('./forest-light.ts').ForestLight
   declare portraitReady?: () => void
   declare scene: T.Scene
   declare tex: T.Texture
@@ -821,6 +936,7 @@ export class Sea {
    #endif
    #ifdef COVE_FLOOR
    varying vec2 vUv;
+   ${reefCover}
    #endif
    void main(){
      #ifdef COVE_FLOOR
@@ -859,19 +975,37 @@ export class Sea {
      col=mix((.8+.47*albedo)*col*vec3(.83,1.08,.98),sugar,ledge);
      #endif
      #ifdef COVE_FLOOR
-     float algal=clamp(.54*noise(P.xz*.94)+.46*noise(P.xy*4.)+.14*n.y,0.,1.);
-     float red=smoothstep(.58,.79,algal);
-     vec3 moss=mix(vec3(.21,.34,.14),vec3(.41,.143,.16),red);
-     col=mix(col,moss*(.57+albedo.g+.45*caustic(P)),smoothstep(.29,.63,algal)*.59);
-     // Light filtered through the drifting canopy and lost under ledges.
-     col*=vUv.x*(.87+.6*sunPatch(P));
+     float range=length(P-cameraPosition);
+     float close=1.-smoothstep(3.,8.,range);
+     float growth;
+     vec3 body=reefCover(albedo,P,n,range,growth);
+     // Dim, green light from every side, more of it from above, and the
+     // sun that the moving canopy lets through. None of it reaches the
+     // cracks between the stones.
+     float shelter=min(1.25,vUv.x)*(.80+.36*smoothstep(.25,.62,growth)*close+.22*(1.-close));
+     vec3 around=mix(abyss*1.1+tint*.15,mix(vec3(.70,.86,.77),tint,.2),smoothstep(-.7,1.,n.y));
+     // Close to the lens the reef shows its own colours, as the animals do.
+     around=mix(around,vec3(.40,.385,.35)*(around.g+around.b),.75*(1.-smoothstep(.6,2.7,range)));
+     float direct=max(0.,dot(n,vec3(-.5108,.6915,-.5108)));
+     // Most of the reef is turned away from the sun or shaded.
+     if(direct>.02)direct*=sunPatch(P)*(.42+1.25*(range<11.?caustic(P):.22));
+     vec3 beams=vec3(1.62,1.62,1.32)*exp(-.043*max(0.,-P.y))*direct;
+     // Local materials.
+     col=body*(around*pow(shelter,1.3)*1.48*(1.-.5*smoothstep(.5,1.,dusk))+beams*shelter*(1.-smoothstep(.1,.8,dusk)));
+     // Light from the lens has crossed little water. It brings back the
+     // reds and golds that the sea has filtered from the daylight.
+     if(dusk>.42)col+=body*lamp(P)*vec3(1.55,1.32,1.12)*shelter*(.3+.7*max(0.,-dot(n,viewRay)));
+     #endif
+     #ifdef COVE_FLOOR
+     float blend=edge>7.5?smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge):0.;
+     #ifdef FOREST_LIGHT
+     openWater=blend;
+     blend=0.;
+     #endif
      #endif
      vec3 rock=fogMix(col*(1.-.86*fade),P);
      #ifdef COVE_FLOOR
-     if(edge>7.5){
-       float blend=smoothstep(7.5+noise(.53*P.xz)*1.6,15.4,edge);
-       rock=mix(rock,underwater(viewRay),blend);
-     }
+     if(blend>0.)rock=mix(rock,underwater(viewRay),blend);
      #elif !defined(SUBMERGED_REEF)
      // Both ends of the bank fade to the same ray. One lookup keeps
      // the shader compiler from inlining the entire refracted sky twice.
