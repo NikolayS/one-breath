@@ -1,7 +1,7 @@
 import { waveOptics, domeOptics, lensHeight } from './wave-optics.ts'
 import { surfaceIndex, windowOptics, windowMain } from './window-optics.ts'
 import * as T from 'three'
-import { asset } from './media.ts'
+import { sceneImage, shareImage } from './scene-image.ts'
 import { coastalView, coveBearing, coveHorizon, pacificSky, pacificWaves } from './pacific.ts'
 import { V, valueNoise, common, surfaceLight } from './ocean.ts'
 import { bankRadius, forestSites, wakeCount } from './drift.ts'
@@ -1084,33 +1084,29 @@ export class Horizon {
   constructor(world, previous?) {
     const id = world.dive.site.id
     const [front, back] = shoreViews(id)
-    const loader = new T.TextureLoader()
     // Refitting at this site keeps the decoded shoreline. The new
     // material owns its texture handles even after the old scene closes.
     const ready = flag => previous?.texture[flag].value || 0
     const loadStrip = (row, flag, channel) => {
-      if (ready(flag)) return previous[channel].clone()
-      const map = loader.load(asset(row.path), () => {
+      if (ready(flag)) return shareImage(previous[channel])
+      // The distant pier can occupy fewer than 100 pixels. Filter its
+      // pilings and the houses above the beach as the camera orbits.
+      const distant = row.path === 'assets/la-jolla-coast.webp' || row.path === 'assets/la-jolla-cove.webp' ||
+        row.path === 'assets/kellogg-park.webp' || id === 39 || flag === 'forest'
+      return sceneImage(row.path, {
+        minFilter: distant ? T.LinearMipmapLinearFilter : T.LinearFilter,
+        generateMipmaps: distant,
+        ...(id === 30 && flag === 'offshore' && { anisotropy: Math.min(4, world.renderer.capabilities.getMaxAnisotropy()) }),
+      }, () => {
         if (this.disposed) return
         this.texture[flag].value = 1
         this.onLoad?.()
       })
-      // The distant pier can occupy fewer than 100 pixels. Filter its
-      // pilings and the houses above the beach as the camera orbits.
-      const distant = row.path === 'assets/la-jolla-coast.webp' || row.path === 'assets/la-jolla-cove.webp' ||
-        row.path === 'assets/kellogg-park.webp' || id === 39
-      map.minFilter = distant ? T.LinearMipmapLinearFilter : T.LinearFilter
-      map.generateMipmaps = distant
-      if (id === 30 && flag === 'offshore')
-        map.anisotropy = Math.min(4, world.renderer.capabilities.getMaxAnisotropy())
-      return map
     }
     this.image = loadStrip(front, 'loaded', 'image')
     this.outlook = loadStrip(back, 'offshore', 'outlook')
     if (forestSites.includes(id)) {
       this.canopy = loadStrip({ path: 'assets/canopy.webp' }, 'forest', 'canopy')
-      this.canopy.generateMipmaps = true
-      this.canopy.minFilter = T.LinearMipmapLinearFilter
     }
     // Outdoor sites leave the canopy slot free. Here it holds the depths.
     if (coastPlates[id]) this.canopy = coastMatte(id)
@@ -1367,7 +1363,15 @@ export class Horizon {
         r.setRenderTarget(null)
         r.render(this.resolve, this.ortho)
       }
+      // The film first shows when the athlete lifts the mask after the
+      // dive. Its shader used to compile then, in the judged protocol.
+      if (this.glass) {
+        this.glass.film.visible = true
+        r.setRenderTarget(null)
+        r.render(this.scene, this.ortho)
+      }
     } finally {
+      if (this.glass) this.glass.film.visible = false
       r.setViewport(viewport)
       r.setRenderTarget(target)
     }
