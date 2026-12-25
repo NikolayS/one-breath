@@ -8,7 +8,7 @@ function measure(low: boolean) {
   const swim = seaLion({ scene, low, sea: { u: {} } })
   const mesh = scene.children[0] as T.Mesh<T.BufferGeometry, T.ShaderMaterial>
   const defines = Object.entries(mesh.material.defines).map(([name, value]) => `#define ${name} ${value}\n`).join('')
-  const { position, flipper, skin } = mesh.geometry.attributes
+  const { position, normal, coat, flipper, skin } = mesh.geometry.attributes
   const gl = document.createElement('canvas').getContext('webgl2')
   if (!gl) throw Error('WebGL 2 required')
   const program = gl.createProgram()
@@ -34,7 +34,7 @@ function measure(low: boolean) {
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  for (const [name, attr] of Object.entries({ position, flipper, skin })) {
+  for (const [name, attr] of Object.entries({ position, normal, coat, flipper, skin })) {
     const slot = gl.getAttribLocation(program, name)
     if (slot < 0) continue
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
@@ -49,7 +49,8 @@ function measure(low: boolean) {
   gl.enable(gl.RASTERIZER_DISCARD)
   const time = gl.getUniformLocation(program, 't')
   const spine = gl.getUniformLocation(program, 'spine'), effort = gl.getUniformLocation(program, 'effort')
-  if (!spine || !effort) throw Error('Missing spine or stroke')
+  const breath = gl.getUniformLocation(program, 'breath')
+  if (!spine || !effort || !breath) throw Error('Missing spine, stroke or breath')
 
   // Ring centres and maximum radii give a conservative approximation
   // of the chest and belly. The neck and hind feet are outside the glide.
@@ -80,6 +81,8 @@ function measure(low: boolean) {
     gl.uniform1f(time, t)
     gl.uniform4fv(spine, mesh.material.uniforms.spine.value)
     gl.uniform4fv(effort, mesh.material.uniforms.effort.value.toArray())
+    // The chest swells with the breath, and skin gathers round the arms.
+    gl.uniform3fv(breath, mesh.material.uniforms.breath.value.toArray())
     gl.beginTransformFeedback(gl.POINTS)
     gl.drawArrays(gl.POINTS, 0, position.count)
     gl.endTransformFeedback()
