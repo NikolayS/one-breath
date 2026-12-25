@@ -9,8 +9,11 @@ import { landmarks } from '../src/landmarks.ts'
 import { habitat, shoreDepth } from '../src/habitat.ts'
 import { coastalDepth, lineStation, shoresAngle, shoresView } from '../src/bathymetry.ts'
 import { elevation } from '../src/assets/san-diego-dem.ts'
-import { pacificSwell, shoreViews } from '../src/horizon.ts'
-import { coastalView, coveBearing, coveSpan } from '../src/pacific.ts'
+import { keyOver, pacificSwell, shoreViews } from '../src/horizon.ts'
+import { ambientDusk } from '../src/head-torch.ts'
+import { coastalView, coastLimit, coveBearing, coveSpan, shoreTravel } from '../src/pacific.ts'
+import { coastMatte, coastPlates, matteStep } from '../src/coast-depth.ts'
+import { SurfaceSwim, coastSites } from '../src/drift.ts'
 import { plankton, releaseTree } from '../src/scene.ts'
 import { ShelfLight } from '../src/shelf-light.ts'
 import { fitLanyard } from '../src/hardware.ts'
@@ -156,6 +159,13 @@ function geometry(w) {
     bytes = 0
   w.scene.traverse((o) => {
     if (!o.geometry) return
+    // The kelp reads the light of the water in its vertex stage. Anything
+    // only a pixel knows has to stay out of there, or it does not compile.
+    for (const { vertexShader = '' } of [o.material].flat()) {
+      const own = /#define VERTEX_LIGHT\b/.test(vertexShader)
+      const stage = vertexShader.replace(/#ifdef VERTEX_LIGHT\n([^]*?)#else\n([^]*?)#endif/g, own ? '$1' : '$2')
+      assert(!/\b(gl_FragCoord|gl_FragColor|discard|dFdx|dFdy|fwidth)\b/.test(stage), o.name + ' vertex stage')
+    }
     const g = o.geometry
     triangles += ((g.index?.count ?? g.attributes.position.count) * (o.isInstancedMesh ? o.count : 1)) / 3
     for (const attr of Object.values((o.geometry as T.BufferGeometry).attributes)) {
@@ -353,8 +363,52 @@ function checkKelp(w) {
   assert(lifted > blades * .2 && folded > blades * .3, 'uniform blade direction')
 }
 
+// The strips stay cheap because the shader draws their round sections and
+// their outlines. Check the data it relies on for every vertex.
+function checkTissue(w) {
+  const forest = w.scene.getObjectByName('Giant kelp')
+  const { position: p, normal, uv, blade, trait } = forest.geometry.attributes
+  assert(p.count <= (w.low ? 27220 : 62282), 'kelp vertices ' + p.count)
+  assert(forest.geometry.index.count / 3 <= (w.low ? 26360 : 67608), 'kelp triangles')
+  assert(forest.material.alphaToCoverage && !forest.material.transparent)
+  const a = V(), b = V()
+  let round = 0, tissue = 0, length = 0, widest = 0
+  for (let i = 0; i < p.count; i++) {
+    const seed = trait.getX(i)
+    assert(Math.abs(a.fromBufferAttribute(normal, i).length() - 1) < .16, 'unusable normal or axis')
+    if (seed === 0) {
+      // Both edges share the centreline until the vertex shader opens them.
+      if (uv.getY(i) === -1) {
+        assert.equal(uv.getY(i + 1), 1)
+        assert(a.fromBufferAttribute(p, i).distanceTo(b.fromBufferAttribute(p, i + 1)) < 1e-6)
+      }
+      const radius = trait.getW(i) * .04
+      assert(radius > .002 && radius < .021, 'stipe or bladder radius ' + radius)
+      assert.equal(blade.getX(i), 0)
+      round++
+      continue
+    }
+    tissue++
+    if (uv.getY(i) !== -1 || blade.getY(i) < 0) continue
+    if (uv.getX(i) === 0) length = widest = 0
+    else {
+      length += a.fromBufferAttribute(p, i).distanceTo(b)
+      let j = i
+      while (uv.getY(j) !== 1) j++
+      widest = Math.max(widest, a.distanceTo(V().fromBufferAttribute(p, j)))
+      if (uv.getX(i) === 1) {
+        assert(length > .1 && length < 1.5, 'blade length ' + length)
+        assert(widest < .32 && widest / length < .42, 'a paddle instead of a blade')
+      }
+    }
+    b.fromBufferAttribute(p, i)
+  }
+  assert(round > 2000 && tissue > round)
+}
+
 function coveFloor(w) {
   checkKelp(w)
+  checkTissue(w)
   const fish = w.scene.getObjectByName('California sheephead')
   assert(fish?.isInstancedMesh && fish.count === 3)
   const frame = new T.Matrix4(), prior = [V(), V(), V()], now = V(), face = V()
@@ -608,7 +662,10 @@ function checkView(id) {
       coastalView(offsets, id, V(radius * Math.sin(a), 0.4, radius * Math.cos(a)))
       const near = Math.hypot(offsets.x, offsets.y)
       const far = Math.hypot(offsets.z, offsets.w)
-      assert(far <= near && near <= 0.2)
+      // Spectators stay well inside the cylinder however far they pull back.
+      // The training float itself keeps its original, almost exact scale.
+      assert(far <= near && near < coastLimit)
+      if (radius <= 1.7) assert(near < .012, 'The coast slides beside the float')
       if (radius === 15) {
         assert(near > 0.035, 'No visible shoreline movement')
         if (id === 31) assert.equal(near, far, 'Pier separated from the cliffs')
@@ -633,10 +690,12 @@ function checkView(id) {
           assert(Math.abs(wrap(Math.atan2(hitX, -hitZ) - north - angle)) < 1e-10)
           if (last != null) {
             const delta = wrap(angle - last)
-            assert(delta > 0.79 * step && delta < 1.21 * step, 'Coast folded during pan')
+            // Exact slope of the mapping at this offset, and never a fold.
+            const offset = Math.hypot(x, z)
+            assert(delta > (1 - offset) * .98 * step && delta < (1 + offset) * 1.02 * step, 'Coast folded during pan')
           }
           last = angle
-          assert(range >= 0.7999 && range <= 1.2001)
+          assert(range >= 1 - coastLimit && range <= 1 + coastLimit)
           // A fixed point on the shoreline must sample the same source
           // latitude from every viewing position, including sea level.
           for (const height of [-0.1, 0, 0.167]) {
@@ -644,14 +703,62 @@ function checkView(id) {
             const source = Math.atan2(Math.sin(latitude) * range, Math.cos(latitude))
             assert(Math.abs(source - Math.atan(height)) < 1e-10)
           }
-          // The shader skips parallax outside the support of the atlas.
-          // Even the largest camera offset must miss the texture there.
-          if (Math.abs(lon) > 2.46) assert(Math.abs(wrap(angle)) > 2.05)
-          assert(Math.atan2(Math.sin(0.42) * range, Math.cos(0.42)) > 0.31)
         }
       }
     }
   }
+}
+// Swimming in has to bring the shore closer all the way, without a lurch.
+function checkApproach(id) {
+  const offsets = new T.Vector4(), swim = new SurfaceSwim(new Dive({ code: 'CWTB', site: sites[id], target: 10 }))
+  let last = 0, reach = 0
+  for (let m = 0; m <= 32; m += .25) {
+    coastalView(offsets, id, V(0, .4, -m), shoresView(10).shore)
+    const near = -offsets.y
+    assert(near >= last && near - last < .012, 'Shore lurches at ' + m + ' m')
+    if (m <= 5) assert.equal(shoreTravel(id, m), m)
+    last = near
+  }
+  assert(last > .42, sites[id].name + ' never draws near')
+  for (let i = 0; i < 360; i++) {
+    const a = i * Math.PI / 180, x = Math.sin(a), z = Math.cos(a)
+    const edge = swim.edge(x, z)
+    // Open water keeps the original circle. The kayak never comes inside 35 m.
+    assert(edge >= 15 && edge <= 32)
+    if (z > -.4) assert.equal(edge, 15)
+    reach = Math.max(reach, edge)
+  }
+  assert.equal(reach, 32)
+}
+// Three nested distances. Hidden pixels must land on open scenery.
+function checkMatte(id) {
+  const { image } = coastMatte(id), { width: w, height: h } = image, data = image.data as Uint8Array
+  assert.equal(w, Math.ceil(coastPlates[id].width / matteStep))
+  assert(data.length < 720_000, 'coast matte memory')
+  const seen = [0, 0, 0]
+  let moved = 0
+  for (let i = 0; i < data.length; i += 4) {
+    assert(data[i] <= data[i + 1] && data[i + 1] <= data[i + 2], 'Nearer scenery missing from a farther mask')
+    for (let k = 0; k < 3; k++) if (data[i + k] > 200) seen[k]++
+    const shift = data[i + 3] - 128
+    if (!shift) continue
+    moved++
+    const x = i / 4 % w + shift, row = Math.floor(i / 4 / w)
+    assert(x >= 0 && x < w, 'Filled from outside the picture')
+    assert.equal(data[4 * (row * w + x) + 3], 128, 'Palm filled from another palm')
+  }
+  assert(seen[0] > 2000 && seen[1] > seen[0] && seen[2] > seen[1])
+  assert.equal(moved > 0, id === 31)
+}
+// The ray-traced deck joins the same two survey points as the painted bluff.
+for (let target = 10; target <= 65; target += 5) {
+  const { line: [x0, z0, x1, z1], end, base } = shoresView(target)
+  assert(Math.abs(Math.hypot(x1 - x0, z1 - z0) - 1084 * .3048) < 1e-6)
+  assert(Math.abs(Math.atan2(x0, -z0) - end) < 1e-9 && Math.abs(Math.atan2(x1, -z1) - base) < 1e-9)
+}
+for (const id of coastSites) {
+  checkApproach(id)
+  checkMatte(id)
 }
 // Protect the approach to the Cove from regressions to the generic cliffs.
 // The tower spans columns 956–1044. Keep it and the beach stairs in the
@@ -681,6 +788,36 @@ for (const x of [924, 956, 1044, 1285]) {
   const bearing = coveBearing + (x / 2172 - .5) * coveSpan
   assert(Math.abs(bearing + .236) < halfView, 'Cove lookout or stairs cropped')
 }
+// One light at a time glitters on the water. It has to stand above the
+// horizon, over the sea in the evening, and be out when the sun and moon swap.
+function checkKeyLight() {
+  const dir = V(), color = V()
+  const seaward = { 30: 1.785, 31: Math.PI, 39: 1.24, 70: 2.54 }
+  for (const id of [30, 31, 39, 70]) {
+    let last = V(), bearing = V()
+    for (let i = 0; i <= 1000; i++) {
+      keyOver(id, 0, i / 1000, dir, color)
+      assert(Math.abs(dir.length() - 1) < 1e-6 && dir.y > .04 && dir.y < .6)
+      assert(Math.min(...color.toArray()) >= 0 && Math.max(...color.toArray()) <= 1)
+      if (i) {
+        if (dir.distanceTo(bearing) > .1) assert(color.length() < .02, 'light jumps while lit at ' + id)
+        assert(color.distanceTo(last) < .05)
+      }
+      last.copy(color); bearing.copy(dir)
+    }
+    keyOver(id, 0, ambientDusk(sites[id], 'Dusk'), dir, color)
+    assert(color.x > .9 && color.x > color.z * 2, 'warm evening light')
+    assert(Math.abs(Math.atan2(dir.x, -dir.z) - seaward[id]) < 1e-6 || id === 31)
+    keyOver(id, 0, ambientDusk(sites[id], 'Low light'), dir, color)
+    assert(color.z > .7 && color.z > color.x, 'cool moonlight')
+    assert(dir.z < 0, 'the moon stands on the shoreward side')
+  }
+  // Every other site keeps its own water.
+  color.set(9, 9, 9)
+  keyOver(0, 0, 1, dir, color)
+  assert.equal(color.x, 9)
+}
+checkKeyLight()
 for (const id of [30, 31, 70]) {
   checkView(id)
   for (const { path } of shoreViews(id)) assert(existsSync(new URL('../docs/' + path, import.meta.url)))

@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { common, vertex, mesh } from './ocean.ts'
 
-function printed(sea, canvas) {
+export function printed(sea, canvas) {
   const ink = new T.CanvasTexture(canvas)
   ink.anisotropy = 4
   return new T.ShaderMaterial({
@@ -27,6 +27,9 @@ function printed(sea, canvas) {
       vec3 c=base*lambert+.08*edge+.16*pow(max(0.,dot(normalize(l+v),n)),35.);
       if(P.y<.0) c*=mix(vec3(.81,.95,1.),vec3(.36,.68,.92),fade)*(.82+.48*caustic(P));
       c*=1.-.68*dusk;
+      // The dark takes the daylight off a print, not its paint. Under a
+      // cloud only the diver's own torch is left to find the plate with.
+      if(shroud.w>0.)ownLight=.3*dusk*torchIrradiance(P)*base*vec3(1.,.97,.92);
       gl_FragColor=vec4(fogMix(c,P),1.);
     }`,
   })

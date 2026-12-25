@@ -5,7 +5,7 @@ import { sites, tour } from '../src/world.ts'
 import { records } from '../src/records.ts'
 import { brands } from '../src/brands.ts'
 import { athletes } from '../src/athletes.ts'
-import { existsSync } from 'node:fs'
+import { packaged } from './packaged.ts'
 const base = fresh(),
   pro = fresh()
 pro.credits = 200000
@@ -38,7 +38,7 @@ const poor = { ...fresh(), credits: 0 }
 assert.equal(buy(poor, '0-2'), false)
 for (const s of sites)
   for (const file of [s.water, s.hero])
-    assert(existsSync(new URL('../docs/assets/' + file + '.webp', import.meta.url)), file)
+    assert(packaged(file), file)
 assert.equal(new Set(gear.map((g) => g.id)).size, gear.length)
 assert.equal(slots.length, pro.equipped.length)
 for (const collection of [records, athletes, brands])
@@ -82,8 +82,11 @@ export function run(
   }
   return d
 }
+// Taupō mixes in winter at 11 °C, four degrees below this line's surface.
 for (const [site, delta] of [
-  [20, -8],
+  [20, -4],
+  [19, -8],
+  [12, -1],
   [21, 6],
   [15, 0],
 ]) {

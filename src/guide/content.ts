@@ -6,11 +6,14 @@ import { resultId } from '../progression.ts'
 import { brands } from '../brands.ts'
 import { brandDetails } from '../research.ts'
 import { tileIndex } from '../destinations.ts'
+import { asset } from '../media.ts'
 import { gear } from '../equipment.ts'
 import { events } from '../engine.ts'
 import { watchlist } from '../pools.ts'
 
 function photo(id) {
+  // The picture travels with the page, enlarged to fill the card.
+  if (id === 71) return [1, 1.2, 40, 0, asset('assets/es-vedra.webp')]
   if (id === 70) return [10, 1, 56, 100]
   if (id === 31) return [9, 1, 68, 50]
   const n = id < 4 || id >= 66 ? 2 : 3
@@ -162,7 +165,7 @@ export function mountGuide(db, recordNotes, images = {}, imageRoot = '..') {
     )
   }
   function card(a) {
-    const [id, n, x, y] = a.photo || []
+    const [id, n, x, y, file] = a.photo || []
     const p = a.portrait
     const portrait = p
       ? '<span class="guideFace"><img alt="" loading="lazy" decoding="async" src="' +
@@ -186,7 +189,7 @@ export function mountGuide(db, recordNotes, images = {}, imageRoot = '..') {
           n * 101 +
           '% ' +
           n * 101 +
-          '%"></div>'
+          '%' + (file ? ';background-image:url(' + file + ')' : '') + '"></div>'
         : '') +
       '<section>' + portrait + '<small>' +
       esc(a.place) +

@@ -8,6 +8,8 @@ import { updateVitals, updateExposure } from './vitals.ts'
 import { bottomRig } from './tether.ts'
 import { legacySwimKit } from './eyewear.ts'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
+import { drawUp, legDrive, reachSpeed } from './plate-turn.ts'
+import { standingCatch } from './immersion.ts'
 // Stable indices shared by saved films and profile samples.
 export const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
 const bottomTimeout = 6
@@ -235,6 +237,14 @@ export function pinchAmount(d: Pick<Dive, 'code' | 't' | 'lastEq' | 'pinchFrom' 
 // tuned to the game's longest lines, not a depth limit for real divers.
 const compressionDebit = 0.485
 export const mouthfillTarget = 35
+// What a held stroke spends on the way up from an early turn: points per
+// metre at the surface, and how much each metre grows with depth.
+const climb: Record<string, [metre: number, deeper: number]> = {
+  CWTB: [.335, .0032], CWT: [.297, .0027], FIM: [.30, .0025], CNF: [.35, .0038],
+  VWT: [.322, .0029], NLT: [.135, 0], SKA: [.172, 0],
+}
+// Points in hand at the surface when the last warning is given.
+const spareReturn = 6
 // Against negative lift, the opening strokes are stronger than the
 // rhythm that follows. The line setting never determines the effort.
 const cruisingKick = 0.44
@@ -312,9 +322,23 @@ export class Dive {
   declare rig: ReturnType<typeof bottomRig>
   declare heldAtBottom: number
   declare atPlateTime: number
+  // When the hand took the plate. A replay recovers it from the film.
+  declare plateAt: number | undefined
   declare plateDelay: number
   declare deepDelay: number
   declare braceCost: number
+  // 0 clear, 1 turn soon, 2 turn now. Never steps back during a descent.
+  returnCue = 0
+  // When the last warning came, whether the player chose to go on past it,
+  // and when the urge to breathe took over.
+  cueAt?: number
+  pushedOn = false
+  resisting?: number
+  gaveInAt?: number
+  // What ended the attempt short of the target, and how far along.
+  turned?: { by: 'eq' | 'urge' | 'warning' | 'drift' | 'choice', at: number }
+  private spending = 0
+  private cruise = 0
   declare deepStrain: number
   declare deepCost: number
   declare haze: number
@@ -335,6 +359,7 @@ export class Dive {
   declare phase: 'ready' | 'count' | 'down' | 'plate' | 'up' | 'wall' | 'swim' | 'static' | 'protocol' | 'done'
   declare changing?: boolean
   declare pendingPlan?: import('./at-buoy.ts').SurfacePlan
+  declare company?: import('./team-plan.ts').Company
   declare pacer?: false | ReturnType<typeof import('./pace.ts').previousDive>
   declare intervalSaved?: boolean
   declare playRate?: number
@@ -367,6 +392,7 @@ export class Dive {
   declare bpm: number
   declare equalized: number
   declare lastEq: number
+  declare wastedAt: number
   declare pinchFrom: number
   declare ears: number
   declare eqCount: number
@@ -463,6 +489,7 @@ export class Dive {
     this.rig = this.pool ? null : bottomRig(this.e, site, target)
     this.heldAtBottom = 0
     this.atPlateTime = this.plateDelay = this.deepDelay = this.braceCost = 0
+    this.plateAt = undefined
     this.deepStrain = this.deepCost = this.haze = 0
     this.peakDepth = 0
     this.sta = code === 'STA'
@@ -513,7 +540,7 @@ export class Dive {
     this.blockedTime = this.strainCost = this.strokeCost = this.burn = 0
     this.bpm = 74
     this.equalized = 0
-    this.lastEq = -8
+    this.lastEq = this.wastedAt = -8
     this.pinchFrom = 0
     this.ears = 0
     this.eqCount = 0
@@ -568,11 +595,11 @@ export class Dive {
   get temperature() {
     const temp = this.site.temp ?? 27
     if (!this.thermal) return temp
-    const { top, bottom, change, cooling } = this.thermal
+    const { top, bottom, change, cooling, deep } = this.thermal
     return (
       temp - cooling * smooth(this.depth / top) +
       change * smooth((this.depth - top) / (bottom - top)) -
-      Math.min(4, Math.max(0, this.depth - 55) * 0.048)
+      Math.min(4, Math.max(0, this.depth - 55) * deep)
     )
   }
   get inThermocline() {
@@ -800,10 +827,86 @@ export class Dive {
     return depth
   }
   get lowDescentReserve() {
-    // Beyond this discipline's practiced range each new metre can spend
-    // several points. Leave time to react before a novice runs out.
     return this.phase === 'down' && this.d > .8 && !this.braking && !this.canQueueTag &&
-      (this.energy < 16 || (this.fitness != null && this.best > this.fitness.familiar && this.energy < 35))
+      (this.energy < 16 || this.returnCue === 2)
+  }
+  // Reserve a diver kicking all the way would need from an early turn here.
+  returnCost(depth = this.d) {
+    const [metre, deeper] = climb[this.code]
+    // Efficient gear saves on strokes, about half of the bill.
+    return this.reserveScale * (1 + (this.site.current || 0) * .25) * (1 - .45 * (this.gear.eff || 0)) *
+      (.3 + depth * (metre + deeper * depth) * (1 + .18 * (1 - this.technique)))
+  }
+  // Holding on through the urge to breathe takes practice.
+  get beginner() {
+    return !!this.fitness && this.fitness.level <= 3
+  }
+  // A beginner gives in to it soon after the last warning, unless the
+  // player decides to go on. Past their range, anyone turns once the way up
+  // is out of reach, so a reserve that runs out does so on the way up.
+  private urgeToTurn(held: boolean) {
+    if (this.gaveInAt != null) {
+      // In the pool the live view lifts the head first.
+      if (!this.pool || this.t - this.gaveInAt <= .2) return
+      this.turn()
+      return true
+    }
+    if (this.returnCue < 2 || this.braking || this.tagQueued) return
+    const swimming = this.phase === 'swim' || this.phase === 'static'
+    if (!swimming && (this.phase !== 'down' || this.d <= .8)) return
+    if (held && !this.sta) this.pushedOn = true
+    const yields = this.beginner && !this.pushedOn && this.resisting == null && !this.automatic && this.t - this.cueAt > 1.4 * this.haste
+    const lost = !swimming && this.best > this.fitness.familiar &&
+      this.energy - this.returnCost() < (this.beginner ? -15 : -42)
+    if (!yields && !lost) return
+    this.gaveInAt = this.t
+    if (!swimming) this.turn()
+  }
+  // Give a player at double speed the same time to read.
+  private get haste() {
+    return clamp(this.playRate || 1, 1, 3)
+  }
+  // A fixed reserve cannot say whether there is time to turn. Ten metres
+  // take a beginner half the gauge and a trained diver a tenth of it. Look
+  // a few seconds ahead instead, at what would be left at the surface.
+  private watchReserve(dt: number, burn: number) {
+    if (!this.fitness || this.sprint || this.braking) return
+    const swimming = this.phase === 'swim' || this.phase === 'static'
+    if (!swimming && this.phase !== 'down') {
+      if (!this.pool) this.returnCue = 0
+      return
+    }
+    this.spending = this.t < 1 ? burn : acceleration(this.spending, burn, dt, 1.5)
+    this.cruise = acceleration(this.cruise, this.sta ? 1 : Math.max(0, this.v), dt, 1.5)
+    if (this.returnCue && this.target > this.fitness.familiar) {
+      // The feeling follows the missing reserve. It costs nothing itself.
+      this.urge = Math.max(this.urge, acceleration(this.urge, this.returnCue === 2 ? .97 : .8, dt, 1.1))
+      this.peakUrge = Math.max(this.peakUrge, this.urge)
+    }
+    if (this.returnCue === 2) {
+      this.cueAt ??= this.t
+      return
+    }
+    if (this.t < 3) return
+    if (swimming) {
+      const left = this.energy / Math.max(.01, this.spending)
+      const need = (this.target - this.progress) / Math.max(.2, this.cruise)
+      // Seconds matter to a sprinting beginner, points to a slow, long swim.
+      const short = (seconds: number) => left < seconds * this.haste || this.energy < seconds
+      if (left < need + 1 && short(8)) this.returnCue = short(5) ? 2 : 1
+      return
+    }
+    const spare = (seconds: number) => {
+      const to = Math.min(this.target, this.d + Math.max(0, this.v) * seconds)
+      const time = this.v > .05 ? (to - this.d) / this.v : seconds
+      return this.energy - this.spending * time - this.returnCost(to) -
+        this.reserveScale * this.rangeToll(this.best, Math.max(this.best, to))
+    }
+    // On a practised target the diver knows the way. Speak up only when
+    // the return itself is in doubt.
+    const least = this.target > this.fitness.familiar ? spareReturn : 1
+    if (spare(1.7 * this.haste) < least) this.returnCue = 2
+    else if (spare(4 * this.haste) < least) this.returnCue = 1
   }
   get fillPercent() {
     // Only an exhausted charge reads 0%, including in rounded replay frames.
@@ -854,12 +957,21 @@ export class Dive {
     }
     if (this.phase !== 'down' || this.braking || this.eqLocked || this.t - this.lastEq < 0.45) return false
     const pressure = Math.log(this.pressure)
-    if (this.fillTime != null) {
-      this.spendFill(pressure, this.breath?.eqCost ?? 0.05)
-      if (this.fillEmpty) return false
-    } else if (this.ears >= 0.39) this.eqProgress++
-    this.equalized = pressure
-    this.ears = 0
+    // With the gauge still nearly clear there is nothing to equalize. The
+    // hand goes up all the same, and the attempt costs a little reserve.
+    const wasted = this.fillTime == null && this.pressureLoad(pressure) < .2
+    if (wasted) {
+      this.wastedAt = this.t
+      // It never ends a dive by itself.
+      if (this.energy > 1.3) this.energy -= .3
+    } else {
+      if (this.fillTime != null) {
+        this.spendFill(pressure, this.breath?.eqCost ?? 0.05)
+        if (this.fillEmpty) return false
+      } else if (this.ears >= 0.39) this.eqProgress++
+      this.equalized = pressure
+      this.ears = 0
+    }
     this.pinchFrom = pinchAmount(this)
     if (this.e.style === 'pull' && this.pinchFrom === 0) {
       // Leave the hand loading the line free to complete its pull. Keep
@@ -868,7 +980,7 @@ export class Dive {
       this.pinchSide = this.target - this.d > 4 && atPinch >= 0.406 && atPinch < 0.906 ? -1 : 1
     }
     this.lastEq = this.t
-    this.eqCount++
+    if (!wasted) this.eqCount++
     this.stress = 0
     this.cue('eq')
     return true
@@ -886,6 +998,7 @@ export class Dive {
       this.turnPending = false
       this.tagQueued = false
       this.tag = this.phase === 'plate'
+      if (!this.tag) this.noteStop()
       this.turnAt = this.t
       this.stalled = 0
       this.cue(this.tag ? 'tag' : 'turn')
@@ -911,7 +1024,14 @@ export class Dive {
       this.v = 0
       this.wallTime = 0
       this.cue('turn')
-    } else if (this.phase === 'swim' || this.phase === 'static') this.surface()
+    } else if (this.phase === 'swim' || this.phase === 'static') {
+      if (this.progress < this.target) this.noteStop()
+      this.surface()
+    }
+  }
+  private noteStop() {
+    this.turned = { at: this.progress, by: this.stress > 4.5 ? 'eq' : this.gaveInAt != null ? 'urge' :
+      this.drifted ? 'drift' : this.returnCue ? 'warning' : 'choice' }
   }
   private beginAscent() {
     this.brake = undefined
@@ -964,9 +1084,11 @@ export class Dive {
     this.protocol++
     if (this.surfaceAccepted) {
       if (this.progress + 0.001 < this.target || (!this.pool && !this.tag))
-        this.finish('yellow', this.pool ? 'Surfaced before the target.' :
+        this.finish('yellow', this.gaveInAt != null ? this.breathReason :
+          this.pool ? 'Surfaced before the target.' :
           this.fillStop === 'empty' ? 'Early turn · Mouthfill depleted. Equalization was unavailable.' :
           this.fillStop === 'missed' ? 'Early turn · No mouthfill charge at the pressure stop.' :
+          this.turned?.by === 'eq' ? 'You missed the equalization at ' + this.reached + ', so the diver turned.' :
           'Early turn • no tag returned.')
       else if (this.faults > 0)
         this.finish(
@@ -1005,6 +1127,26 @@ export class Dive {
           : 0
     this.cue(card)
   }
+  // Rounded down, as the logbook does.
+  private get reached() {
+    return pretty(this.code, this.sta ? Math.floor(this.t) : Math.floor(this.progress * 10) / 10)
+  }
+  private get breathReason() {
+    const missing = 100 - this.entryReserve
+    return 'Your diver had to breathe and ' + (this.sta ? 'stopped at ' : this.pool ? 'surfaced at ' : 'turned at ') +
+      this.reached + '. ' + (this.target > this.fitness.familiar
+        ? pretty(this.code, this.target) + ' is beyond your ' + pretty(this.code, this.fitness.familiar) +
+          ' range in ' + this.code + '.'
+        : missing >= 10 ? 'The dive started with ' + this.entryReserve + '% reserve.' : 'Glide more to save reserve.')
+  }
+  // Name what the player can change, if one thing clearly emptied the gauge.
+  private get emptyReason() {
+    const missing = 100 - this.entryReserve
+    if (missing >= 10 && missing >= this.rangeCost) return 'The dive started with ' + this.entryReserve + '% reserve.'
+    if (this.rangeCost >= 2)
+      return 'The reserve ran out beyond your ' + pretty(this.code, this.fitness.familiar) + ' range in ' + this.code + '.'
+    return 'The safety team stopped the dive when the reserve ran out.'
+  }
   private recordPoint() {
     // Preserve the original time, position, reserve, pulse and exposure
     // columns. Later fields are optional when reading older logbooks.
@@ -1021,12 +1163,15 @@ export class Dive {
   }
   // Charge only new metres (or seconds in static). The gradual ramp
   // leaves room to set a new best. Fixed races use their own recovery.
-  private rangeEffort(from: number, to: number) {
+  private rangeToll(from: number, to: number) {
     const f = this.fitness
     if (!f || this.sprint || to <= from || to <= f.familiar) return 0
     const ramp = this.sta ? 30 : this.pool ? 25 : 10
     const rate = this.sta ? .21 : this.pool ? .64 : 1.5
-    const cost = (to - from) * rate * smooth(((from + to) / 2 - f.familiar) / ramp)
+    return (to - from) * rate * smooth(((from + to) / 2 - f.familiar) / ramp)
+  }
+  private rangeEffort(from: number, to: number) {
+    const cost = this.rangeToll(from, to)
     this.rangeCost += cost * this.reserveScale
     return cost
   }
@@ -1056,6 +1201,7 @@ export class Dive {
     }
     this.t += dt
     if (this.turnPending && this.t >= 2.34) this.turn()
+    if (this.returnCue && this.urgeToTurn(held)) return
     if (this.tagQueued && this.phase === 'plate' && this.atPlateTime >= .11) this.turn()
     const elapsed = this.t - this.turnAt
     const cnf = this.code === 'CNF'
@@ -1232,10 +1378,12 @@ export class Dive {
     ) {
       // A new hand loads the line at each half-cycle. Keep its catch in
       // metres, independent of changing body speed or pressure stops.
-      // After an early turn the hips keep rising as the fingers
-      // close. Allow for that glide on the first overhead catch.
-      const glide = this.earlyTurn && previousCycle === this.catchCycle ? clamp(-this.v * .22, 0, .135) : 0
-      this.plantDepth = this.d - glide
+      // After a turn the body keeps rising as the fingers close. Allow for
+      // that glide, or the first pull only starts once the hand is at the chest.
+      const first = this.up && previousCycle === this.catchCycle
+      const glide = !first ? 0 : this.earlyTurn ? clamp(-this.v * .44 - .107, 0, .28) : clamp(-this.v * .8 - .35, 0, .17)
+      const nearer = restart || (previousCycle && previousCycle !== this.catchCycle) ? standingCatch(this) : 0
+      this.plantDepth = this.d - glide + (this.up ? nearer : -nearer)
     }
     if (this.sta) {
       this.focus = clamp(this.focus + dt * ((held ? 0.17 : -0.093) + 0.046 * Math.sin(this.t * 0.33)))
@@ -1261,6 +1409,7 @@ export class Dive {
       const extra = this.rangeEffort(this.t - dt, Math.min(this.t, this.target))
       this.burn = (focus + (dt > 0 ? extra / dt : 0)) * this.reserveScale
       this.energy -= dt * this.burn
+      this.watchReserve(dt, this.burn)
       updateVitals(this, dt, 0)
       if (this.t >= this.target) {
         this.t = this.target
@@ -1333,6 +1482,7 @@ export class Dive {
         this.burn = (time + movement + strain + delay + grip +
           (dt > 0 ? (descent + extra) / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
+        this.watchReserve(dt, this.burn - (dt > 0 ? extra / dt * this.reserveScale : 0))
         if (!pushing && (this.lineGlide || (power < 0.18 && Math.abs(this.v) > 0.46))) this.glide += dt
       }
     }
@@ -1340,7 +1490,7 @@ export class Dive {
       this.energy = 0
       this.blackout = true
       this.failurePhase = this.phase
-      this.finish('red', 'Simulated blackout. The safety team stopped the dive when the reserve ran out.')
+      this.finish('red', 'Simulated blackout. ' + this.emptyReason)
     } else if (!grip && this.up && !opening && this.v >= 0 && this.buoyancy <= 0) {
       // No hand is on the line and the diver has run out of upward
       // momentum. Repeating Pull mustn't load an unreachable catch.
@@ -1461,16 +1611,20 @@ export class Dive {
       const pivot = this.t - this.turnAt
       if (pivot < 1.36 + dt) {
         // In CNF transfer to the opening kick before the feet close.
-        const impulse = (t: number) => this.code === 'CNF' ? smooth((t - .58) / .55) : smooth((t - .72) / .64)
-        dv = dv * impulse(pivot) - .62 * (impulse(pivot) - impulse(pivot - dt)) / dt
+        const impulse = (t: number) => this.code === 'CNF' ? smooth((t - .58) / .55) : smooth((t - .72) / .5)
+        dv = dv * impulse(pivot) - (this.code === 'CNF' ? .62 : .67) * (impulse(pivot) - impulse(pivot - dt)) / dt
       }
     }
     if (this.up && this.tag && this.finnedDepth) {
       const pivot = this.t - this.turnAt
-      if (pivot < .52 + dt) {
-        // Integrate the impulse analytically so a brief frame stall or
-        // a faster display cannot change the push off the rope.
-        dv -= .62 * (smooth(pivot / .52) - smooth((pivot - dt) / .52)) / dt
+      if (pivot < 1.58 + dt && dt > 0) {
+        // The planted hand carries the load while the hips swing below
+        // it, then draws the body up. A swimmer who asks for the first kick
+        // hauls harder and opens the legs into it. Anyone else gets just the
+        // lift and sinks back. Integrate both analytically so a brief frame
+        // stall cannot change the push off the rope.
+        const given = (f: (t: number) => number) => (f(pivot) - f(pivot - dt)) / dt
+        dv = dv * drawUp(pivot) - .595 * given(drawUp) - this.drive * (.10 * given(drawUp) + .32 * given(legDrive))
       }
     }
     const incoming = this.v
@@ -1496,16 +1650,15 @@ export class Dive {
       // A cleared final-step stop is already at the tag. Keep contact
       // for this step even if the avatar would otherwise float back up.
       if (this.d >= this.target) this.v = 0
-      if (this.finnedDepth && this.v > 0) {
+      if (!this.sled && this.v > 0) {
         // Brake against the support arm as the plate comes into reach.
         // v² = 2as sets a stopping envelope, without imposing a minimum
         // speed on a passive glide or moving through a pressure stop.
         const gap = this.target - this.d
         // Use momentum *before* this frame's propulsion. A strong kick
         // mustn't bypass the brake unless contact is already inevitable.
-        const brake = 1.25
-        if (gap > (incoming - brake * dt) * dt)
-          this.v = Math.min(this.v, Math.sqrt(2 * brake * gap))
+        if (gap > (incoming - 1.25 * dt) * dt)
+          this.v = Math.min(this.v, reachSpeed(gap))
       }
       // A missed start used to pin the athlete upside down at one metre.
       // Give a new stroke time to catch, then carry the drift into a turn.
@@ -1520,6 +1673,7 @@ export class Dive {
       }
     }
     this.d += dt * this.v
+    const past = this.v > 0 ? Math.max(0, this.d - this.target) / this.v : 0
     // A turn ends the descent. Negative lift can still carry the diver
     // back down, but crossing the early-turn point would bypass every
     // pressure check and give credit for depth gained without EQ.
@@ -1582,6 +1736,8 @@ export class Dive {
         this.ears = this.pressureLoad(Math.log(this.pressure))
         if (this.ears < 1) {
           this.phase = 'plate'
+          // Contact came part way through this step.
+          this.plateAt = this.t - past
           if (this.finnedDepth) {
             // Both legs are already trailing straight behind the grip.
             // Park here so a powered arrival never spends half a cycle

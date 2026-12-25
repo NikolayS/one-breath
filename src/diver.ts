@@ -5,13 +5,16 @@ import { restPhase, recoveryPhase } from './vitals.ts'
 import { resurface } from './resurface.ts'
 import { Suit } from './suit.ts'
 import { articulate, limb } from './articulation.ts'
-import { ascentStroke } from './cnf.ts'
+import { ascentStroke, descentStroke } from './cnf.ts'
 import { accessories, batch, finBoot, fitLanyard, fitSnorkel } from './hardware.ts'
 import * as T from 'three'
 import { Monofin } from './monofin.ts'
 import { compactFloat } from './float-fit.ts'
 import { group, mesh, line } from './ocean.ts'
-import { smooth, pinchAmount } from './engine.ts'
+import { mix, smooth, pinchAmount } from './engine.ts'
+import { strokeEffort } from './fin-stroke.ts'
+import { midwaterTurn, plateTurn } from './plate-turn.ts'
+import { haul } from './immersion.ts'
 const { sin, cos, PI } = Math
 function grid(rows, cols) {
   const geo = new T.BufferGeometry(),
@@ -273,6 +276,7 @@ interface PoseTargets {
   supportLoad?: number
   balance?: number
   heave?: number
+  wash?: T.Vector3
   checkTag?: number
   lineSight?: number
   torch?: boolean
@@ -294,29 +298,25 @@ interface PoseTargets {
   stopperClearance?: number
   lane?: { heading: number, side: number, landing: number, shoulderTurn: number }
 }
+// Keep the sign up until the judge has heard the words. A replay knows when
+// they come. Live, the arm tires after a moment unless they arrive first.
+function lowerSign(age: number, voice: number, reply?: number) {
+  const answered = smooth((voice - .62) / .67)
+  if (reply < 2.4) return answered
+  const tired = smooth((age - 1.27) / .62)
+  return mix(tired, answered, smooth(voice / .2) * (1 - smooth((age - voice - 1.3) / .1)))
+}
 export function strokePose(d, cycle: number, time: number): ReturnType<typeof basePose> & PoseTargets {
   return basePose(d, cycle, time)
 }
 function basePose(d, cycle: number, time: number) {
   const water = waterline(d)
-  const { ready, surface, air, depart } = water
+  const { ready, surface, air, prep, depart } = water
   const lane = d.pool ? laneStroke(d, water) : null
   const duck = duckDive(d)
   const early = d.earlyTurn
   const elapsed = d.t - d.turnAt
-  // The palm catches first, the shoulders curl over it, and only then
-  // do the heels gather. Both the cable and the rig use the same clock.
-  const unload = Math.max(0, elapsed - .69)
-  const reverse = early && !d.sled ? {
-    rotation: smooth((elapsed - .105) / 1.51),
-    withdraw: smooth(elapsed / .26),
-    hand: smooth((elapsed - .045) / .41) * (1 - smooth(unload / .44)),
-    unload,
-    curl: smooth((elapsed - .03) / .54) * (1 - smooth((elapsed - .68) / .64)),
-    heels: smooth((elapsed - .28) / .61) * (1 - smooth((elapsed - .94) / .59)),
-    clear: smooth((elapsed - .24) / .76) * (1 - smooth((elapsed - 1.04) / .8)),
-    trail: smooth((elapsed - .83) / .68) * (1 - smooth((elapsed - 1.56) / .54)),
-  } : null
+  const reverse = midwaterTurn(d)
   const since = d.surfaceTime + (d.presentation || 0)
   const up = d.up || early || (surface && !d.pool),
     turn = d.t - d.turnAt
@@ -340,7 +340,9 @@ function basePose(d, cycle: number, time: number) {
   const restMouth = 0.1 + 0.11 * Math.cos(rhythm)
   const finish = surface ? resurface(d, since, maskTime, handTime, voice, d.rules.handOnly) : null
   const recovery = d.recover ? Math.sin(recoveryPhase(d.wallTime)) : 0
-  const breath = finish?.chest ?? (d.recover ? 0.28 + 0.47 * recovery : air * (rest * (1 - filled) + filled * 1.23))
+  // The resting rhythm belongs to the preparation. On the way up the lips stay
+  // shut and the ribs still, so the first breath starts from there in the air.
+  const breath = finish?.chest ?? (d.recover ? 0.28 + 0.47 * recovery : prep * (rest * (1 - filled) + filled * 1.23))
   // Match the local recording. Seal the lips on /m/, round and
   // advance them on /oʊ/, then widen through the last diphthong.
   const vowel = (peak, width) => Math.exp(-(((voice - peak) / width) ** 2))
@@ -354,7 +356,7 @@ function basePose(d, cycle: number, time: number) {
       ? breathing + (speech - breathing) * smooth(voice / 0.052)
       : surface || d.recover
         ? breathing
-        : air * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
+        : prep * (restMouth * (1 - filled) + 0.79 * Math.sin(Math.PI * final))
   // A small, uneven abdominal contraction during a stalled deep turn.
   // Tie it to the dive clock so a pause or seek preserves the pose.
   const strain = smooth(((d.deepStrain || 0) - .15) / .7)
@@ -365,6 +367,7 @@ function basePose(d, cycle: number, time: number) {
   return {
     style: d.e.style,
     reverse,
+    plant: plateTurn(d),
     // Only blend in differences during uninterrupted swimming. Leave
     // contacts at the float, plate, wall and entry exactly as rehearsed.
     learning: d.drift || surface || ready ? 0 : (1 - (d.form ?? 1)) * (d.sta ?
@@ -377,12 +380,17 @@ function basePose(d, cycle: number, time: number) {
     pivot: up && d.tag && d.e.style === 'mono' && turn < 1.94 ? Math.max(0, turn) : null,
     // Load the hips as the hand takes the line. The ankles follow later.
     finnedDepth: d.finnedDepth,
+    // Shape the kicks only between leaving and regaining the surface.
+    effort: d.finnedDepth && !surface && !ready ? strokeEffort(d, up, turn) : undefined,
     gatherLoad: d.finnedDepth && !surface && (!up || d.tag || early)
       ? smooth(1 - (d.target - d.d) / .58) * (up ? 1 - smooth(turn / .72) : 1) : 0,
     noFinsTurn: up && d.code === 'CNF' && turn < 1.78 ? Math.max(0, turn) : null,
-    noFinsSpan: d.code === 'CNF' && d.up && !surface && !d.drift
-      ? ascentStroke(turn, d.d, d.b, d.energy, d.kickAccent) : 0,
+    // A stroke cut short by an early turn fades into the tuck.
+    noFinsSpan: d.code !== 'CNF' || surface || ready || d.drift ? 0 :
+      (d.up ? ascentStroke(turn, d.d, d.b, d.energy, d.kickAccent) : 0) +
+      (early ? 1 - smooth(turn / .9) : up ? 0 : 1) * descentStroke(d.t, d.d, d.b, d.freefall || 0),
     contraction,
+    haul: d.e.style === 'pull' && !d.drift ? haul(d, cycle) : undefined,
     firstPull: d.e.style === 'pull' && up ? smooth(turn / .15) * (1 - smooth((turn - 1.72) / .27)) : 0,
     response: d.sta && d.lastEq >= 0 ? Math.max(0, d.t - d.lastEq) : 0,
     pressure: ready || surface ? 1 : d.pressure,
@@ -407,7 +415,9 @@ function basePose(d, cycle: number, time: number) {
     rideBlend: d.code === 'VWT' ? (up ? 1 - smooth(turn / 1.22) : 1) : 0,
     stepOff: d.code === 'SKA' && up && !surface
       ? smooth((turn - 1.21) / .92) * smooth((4.4 - d.d) / 1.87) * (1 - air) : 0,
-    handRelease: d.protocol >= 2 ? smooth((since - handTime - 0.88) / 0.67) : 0,
+    // With no words to follow, the sign is the last thing the judge needs. It
+    // stays up and only settles a little as the answer comes.
+    handRelease: d.protocol < 2 ? 0 : d.rules.handOnly ? .1 * smooth((since - handTime - .84) / .3) : lowerSign(since - handTime, voice, d.reply),
     signal: d.protocol >= 2 ? smooth((since - handTime) / 0.55) : 0,
     cycle,
     kick: d.kickAccent || 0,
@@ -415,6 +425,9 @@ function basePose(d, cycle: number, time: number) {
     power: (lane?.power ?? 1) * (surface
       ? (d.finalDrive ?? 0) * (1 - smooth(since / 0.88))
       : (d.armDrive ?? d.drive) * (duck ? 1 - duck.blend * (1 - duck.kick) : 1)),
+    // The drive falls ahead of the arms when a pull is let go, and leads
+    // them into the next one. Replays keep both.
+    easing: d.e.style === 'pull' && !surface ? smooth(((d.armDrive ?? d.drive) - d.drive) / .2) : 0,
     flow: smooth(Math.abs(d.v) / 1.2) * (1 - air),
     time,
     up,
@@ -439,5 +452,8 @@ function basePose(d, cycle: number, time: number) {
     unclip: Math.max(0, since - clipTime),
     mask: remove < 0.86,
     remove,
+    // The fins hang loose at the buoy. They are still by the official top
+    // and stay with the stroke until the surface protocol.
+    idle: d.pool ? 0 : ready ? d.phase === 'count' ? smooth(d.count / 1.4) : 1 : surface ? smooth(since / 1.6) : 0,
   }
 }

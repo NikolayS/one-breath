@@ -9,6 +9,7 @@ import { hasCliff } from './visibility.ts'
 import type { Athlete } from './diver.ts'
 import type { Dive } from './engine.ts'
 import { archView } from './reef-light.ts'
+import { finsWide } from './plate-turn.ts'
 
 export function cameraPod(world) {
   const { sea, scene } = world
@@ -89,7 +90,11 @@ export function ascentYaw(d: Dive, remaining: number, aspect: number) {
     // Both side cameras now share the monofin ascent angle.
     const escort = smooth((39 - d.d) / 10) * smooth((d.target - 35) / 5)
     const up = d.code === 'CWT' ? 0 : mix(.09, -.28, escort)
-    side = mix(down * (1 - plateApproach(d)), up, smooth((turn - .35) / 2.8))
+    // Over a shallow bottom the camera looks down on the plate, and the wing
+    // leaning over the hand would cross the line. Step round it a little.
+    const near = plateApproach(d)
+    const above = d.code === 'CWT' ? ([31, 70].includes(d.site.id) ? .35 : .04) * near : 0
+    side = mix(down * (1 - near) + above, up, smooth((turn - .35) / 2.8))
   }
   return side * (1 - passage) * smooth(remaining / 6)
 }
@@ -126,7 +131,7 @@ export function pilot(d, chamber, motion, time) {
   // is closer to the return lane, so allow for the trailing blade.
   const pivot = Math.sin(Math.PI * turn)
   aim.x += .37 * turn + .31 * pivot
-  aim.z -= .58 * turn
+  aim.z -= .58 * turn + .2 * finsWide(d)
   if (fins && d.up) aim.x -= .36 * rise * smooth((escortDepth(d.best) + 5 - d.d) / 9)
   // Lead the hands as the athlete moves around the float on ascent.
   const exit = rise * smooth((4.2 - d.d) / 2.7)

@@ -14,11 +14,12 @@ export const optics: Record<number, [number, number]> = {
   23: [0x37aff2,0x00245a], 24: [0x24bbe8,0x00265c], 25: [0x46d6e3,0x033664],
   26: [0x279bcb,0x0b2c50], 27: [0x38b7dc,0x022454], 28: [0x53bdc7,0x093844],
   29: [0x61cabe,0x07384a], 32: [0x56cfff,0x023053], 33: [0x5bbedb,0x042741],
-  34: [0x42b3d3,0x023159], 35: [0x47c8de,0x042d42], 36: [0x81c898,0x123833],
-  37: [0x5ebfae,0x062932], 38: [0x49b8c6,0x042f41], 39: [0x43bbbf,0x06344e],
+  34: [0x42b3d3,0x023159], 35: [0x47c8de,0x042d42], 36: [0x79c9b0,0x0e3939],
+  37: [0x55c2c6,0x052c3a], 38: [0x49b8c6,0x042f41], 39: [0x43bbbf,0x06344e],
   40: [0x3cbde2,0x012c5d], 41: [0x51cdd6,0x023658], 42: [0x40c4c9,0x052450],
   43: [0x57c2be,0x073348], 44: [0x43b5ce,0x00345b], 45: [0x37c2eb,0x00225d],
   46: [0x27bce4,0x012c59], 47: [0x68bcac,0x08384b],
+  71: [0x3fb2ee,0x01235e],
 }
 
 // Bands of bedded limestone, volcanic blocks or porous reef framework.
@@ -178,7 +179,11 @@ export const rockLight = `
   #ifdef SAND_BANK
     float grain=albedo.r;
   #else
+    #ifdef DAHAB_RIM
+    float grain=albedo.r;
+    #else
     float grain=mix(albedo.r,.42,smoothstep(10.,28.,length(cameraPosition-P)));
+    #endif
   #endif
   float bands=outcrop.y+.35*wash+.19*sin(outcrop.x*.94);
   float lace=abs(fract(bands*.73)-.5);
@@ -197,6 +202,26 @@ export const rockLight = `
   #elif defined(BED_REEF)
     substrate=mix(vec3(.25,.154,.124),vec3(.81,.67,.46),smoothstep(.22,.65,mottled));
     substrate=mix(substrate,vec3(.64,.196,.26),smoothstep(.49,.73,wash)*lit*(1.-top));
+  #elif defined(BED_PALE)
+    // Bare limestone in thin beds. Seams, joints and grain tilt the normal,
+    // so that every small edge catches the light from above.
+    float layer=P.y*1.15+.9*wash+.21*P.z+.3*sin(P.z*.6)+.55*sin(P.y*.83+1.), row=floor(layer), part=layer-row;
+    float worn=smoothstep(.30,.62,noise(vec2(P.z*.55+row*3.7,row*1.9)));
+    float joint=abs(fract(P.z*.46+.37*sin(row*2.4)+.10*wash)-.5);
+    float seam=1.-(1.-smoothstep(.0,.05+.16*worn,part)*(1.-smoothstep(.93,1.,part)))*(.16+.84*worn);
+    seam*=.55+.45*smoothstep(.01,.05,joint+.05*worn);
+    float relief=.19*seam+.13*grain+.10*wash;
+    vec3 px=dFdx(P), py=dFdy(P), ax=cross(py,n), ay=cross(n,px);
+    float area=dot(px,ax);
+    float reach=1.-smoothstep(9.,24.,length(cameraPosition-P));
+    n=normalize(abs(area)*n-reach*sign(area)*(dFdx(relief)*ax+dFdy(relief)*ay)+.0000001);
+    top=smoothstep(-.50,.75,n.y+.4*(grain-.36));
+    lit=1.-smoothstep(6.,120.,-P.y);
+    substrate=mix(vec3(.50,.50,.43),vec3(1.12,1.08,.93),smoothstep(.16,.66,mottled));
+    substrate*=.50+.50*mix(.8,seam,.35+.65*reach);
+    // Short brown algae on the sunlit tops, crusts of sponge in the shade.
+    substrate=mix(substrate,vec3(.40,.39,.23),.62*smoothstep(.50,.78,wash+.25*top)*(1.-smoothstep(12.,30.,-P.y)));
+    substrate=mix(substrate,vec3(.86,.40,.27),.55*smoothstep(.60,.80,noise(vec2(P.z*.9,P.y*1.3)+7.))*(1.-top)*smoothstep(12.,24.,-P.y));
   #else
     substrate=mix(vec3(.234,.23,.18),vec3(.84,.78,.61),smoothstep(.18,.73,mottled));
     substrate*=1.-.34*groove;
@@ -204,7 +229,11 @@ export const rockLight = `
   vec3 filtered=mix(vec3(.36,.72,.84),vec3(.71,.95,.93),lit);
   float shade=(.35+.87*top+.16*n.x)*(.77+.53*window);
   vec3 bed=substrate*filtered*shade*(.54+grain)*(.46+.59*lit+1.46*dapples*lit);
+  #ifdef BED_PALE
+  col=1.62*substrate*filtered*(.46+.62*top+.20*n.x)*mix(1.,.77+.53*window,exp(.05*min(P.y,0.)))*(.34+.70*lit+1.25*dapples*lit);
+  #else
   col=mix(col,bed,.71);
+  #endif
 `
 
 // Blade length, half-width and tip deflection in metres. These dimensions
@@ -231,6 +260,7 @@ export function benthos(world) {
     : [0,3,25].includes(site.id) ? [0x9d4662,0xcd5e39,0xc89845,0xab7c63]
     : [0x977b4b,0x9a8945,0x8d6562,0xdcb781]).map(vec)
   const plants = [0x507321,0x6d8c2b,0x8b9846,0x4e722e].map(vec)
+  const soft = [24,45].includes(site.id) ? [0xb43a4c,0xd05f42,0xb85f82,0xd68f60,0x944a78].map(vec) : []
   function put(x: number, y: number, z: number, color: T.Color, light: number, bend = 0) {
     xyz.push(anchor.x + x,anchor.y + y,anchor.z + z)
     rgb.push(color.r*light,color.g*light,color.b*light)
@@ -291,6 +321,46 @@ export function benthos(world) {
       }
     }
   }
+  // Dendronephthya, the soft coral of the current-swept walls off Sinai.
+  // Bunches of polyps on a pale trunk that is held up by water alone. It
+  // leans out from the rock and sways as one.
+  function softCoral(share=1) {
+    const color=soft[Math.floor(rng()*soft.length)], trunk=color.clone().lerp(vec(0xe8d6d0),.66), pale=color.clone().lerp(vec(0xf0dcd4),.34)
+    const tall=share*(.34+.28*rng()), turn=rng()*Math.PI*2
+    const grow=V(axis.x*.8,.72,axis.z*.8).normalize(), left=V().crossVectors(grow,V(0,1,0)).normalize(), front=V().crossVectors(left,grow)
+    const at=(from: T.Vector3,a: number,tilt: number,r: number) => from.clone().addScaledVector(grow,r*Math.cos(tilt))
+      .addScaledVector(left,r*Math.sin(tilt)*Math.cos(a)).addScaledVector(front,r*Math.sin(tilt)*Math.sin(a))
+    // The sign tells the shader that this one is soft.
+    const set=(paint: T.Color,light: number) => put(point.x,point.y,point.z,paint,light,-.0001-.9*Math.max(0,point.dot(grow))**2/tall)
+    // Rings of a stem or a bunch along the way, and the end that closes it.
+    function lathe(from: T.Vector3,to: T.Vector3,rings: number[][],sides: number,paint: T.Color,rough: number,end=0) {
+      const go=to.clone().sub(from), u=V().crossVectors(go,Math.abs(go.y)<.8*go.length() ? V(0,1,0) : V(1,0,0)).normalize(), v=V().crossVectors(go,u).normalize()
+      for (const [j,[k,r,light]] of rings.entries()) for (let i=0;i<sides;i++) {
+        const angle=Math.PI*2*(i+.5*(j%2))/sides, w=r*(1+rough*(rng()-.5)), l=flex.length, next=l-i+(i+1)%sides
+        point.copy(from).addScaledVector(go,k+.3*rough*(rng()-.5)).addScaledVector(u,w*Math.cos(angle)).addScaledVector(v,w*Math.sin(angle))
+        set(paint,light*(1+.5*rough*(rng()-.5)))
+        if (j) tri.push(l-sides,next-sides,l,l,next-sides,next)
+      }
+      if (!end) return
+      const tip=flex.length
+      point.copy(to)
+      set(pale,end)
+      for (let i=0;i<sides;i++) tri.push(tip-sides+i,tip-sides+(i+1)%sides,tip)
+    }
+    const root=V(), top=at(root,turn,.10,.64*tall)
+    lathe(root,top,[[-.15,.095*tall,.32],[.5,.075*tall,.70],[1,.045*tall,.95]],low ? 5 : 6,trunk,.1)
+    const arms=low ? 5 : 8
+    for (let n=0;n<=arms;n++) {
+      const share=n/arms, a=turn+n*2.4, tilt=(1.15+.45*rng())*Math.sqrt(1-share)
+      const from=root.clone().lerp(top,.30+.64*share), end=at(from,a,tilt,tall*(.54-.20*share)*(.75+.5*rng()))
+      if (!low) lathe(from,end,[[0,.036*tall,.62],[1,.026*tall,.9]],4,trunk,.1)
+      for (let k=0;k<(low ? 2 : 3+n%2);k++) {
+        const r=tall*(low ? .115 : .064+.054*rng()), heart=k ? at(from.clone().lerp(end,.90-.17*k),a+(k%2 ? 1.4 : -1.4),1.2,(.11+.06*rng())*tall) : end.clone()
+        const out=heart.clone().sub(root.clone().lerp(top,.30+.3*share)).normalize()
+        lathe(heart.clone().addScaledVector(out,-.9*r),heart.clone().addScaledVector(out,r),[[0,.30*r,.18],[.55,r,.84]],5,color,.8,1.42)
+      }
+    }
+  }
   // Forked sea fans rooted on the same shelves as the Caribbean
   // sponges. The entire branching network shares one displacement field
   // so branch junctions never separate with the current.
@@ -339,7 +409,17 @@ export function benthos(world) {
     if(garden) meadow()
     else if ([0,3,25].includes(site.id) && rng()<.42) seaFan()
     else if ([28,45,46].includes(site.id) && rng()<.29) seaFan()
-    else colony(rng()<([0,3,25].includes(site.id) ? .72 : .22))
+    else if (soft.length && rng()<.78) {
+      softCoral()
+      // Now and then a smaller one beside it, on the same boulder.
+      if (rng()<.34) {
+        ray.addScaledVector(V(-axis.z,0,axis.x),rng()<.5 ? .55 : -.55).normalize()
+        local.copy(ray).add(point).applyMatrix4(pivot.clone().invert())
+        anchor.copy(point).addScaledVector(ray,.79 / local.length())
+        if (anchor.y < -3.83) softCoral(.62)
+      }
+    }
+    else colony(soft.length > 0 || rng()<([0,3,25].includes(site.id) ? .72 : .22))
     n++
   }
   if (!n) return
@@ -350,26 +430,43 @@ export function benthos(world) {
   geometry.setIndex(tri)
   geometry.computeVertexNormals()
   const material = new T.ShaderMaterial({
-    defines: site.id === 1 ? { DAHAB_COLONY: 1 } : {},
+    defines: site.id === 1 ? { DAHAB_COLONY: 1 } : soft.length ? { SOFT_CORAL: 1 } : {},
     uniforms: sea.u, side: T.DoubleSide,
     vertexShader: `
     uniform float t;
     attribute vec3 pigment;
     attribute float flex;
     varying vec3 P,N,albedo;
+    #ifdef SOFT_CORAL
+    varying float soft;
+    #endif
     void main(){
       P=position;
+      #ifdef SOFT_CORAL
+      soft=flex<0.?1.:0.;
+      #endif
       float phase=t*1.43+.89*P.z+.65*P.x;
-      P.xz+=flex*vec2(.094+.09*sin(phase),.069*cos(phase*.87));
+      P.xz+=abs(flex)*vec2(.094+.09*sin(phase),.069*cos(phase*.87));
       N=normal;
       albedo=pigment;
       gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
     }`,
     fragmentShader: common+`
     varying vec3 P,N,albedo;
+    #ifdef SOFT_CORAL
+    varying float soft;
+    #endif
     void main(){
       vec3 n=normalize(N);
       float pore=noise(P.xy*69.+P.z*31.);
+      #ifdef SOFT_CORAL
+      // Polyps a few millimetres across, each with a pale crown.
+      if(soft>.5){
+        float near=1.-smoothstep(.0015,.006,length(fwidth(P))),polyp=noise(P.xy*vec2(290.,270.)+P.z*vec2(210.,-230.));
+        pore=mix(pore,2.7*polyp*polyp-1.1,near);
+        n=normalize(n+.8*near*(polyp-.5)*normalize(cameraPosition-P));
+      }
+      #endif
       float daylight=.28+.72*exp(.052*P.y);
       float lit=.57+.66*abs(dot(n,vec3(-.36,.9,.26)))+.55*caustic(P)*exp(.1*min(P.y,0.));
       vec3 c=albedo*(.94+.31*pore)*vec3(.38+1.03*daylight,.94,1.)*lit*daylight;

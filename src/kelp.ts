@@ -1,52 +1,86 @@
 import * as T from 'three'
 import { mesh, common, vertex, randGen } from './ocean.ts'
 import { smooth } from './engine.ts'
+import { canopyShade } from './forest-light.ts'
+import { coverMap, tissueMap, tissueSlope, tissueSpan } from './kelp-detail.ts'
+import { frondAtlas, frondReach, frondSpan, outline } from './frond-atlas.ts'
 import { coastalDepth } from './bathymetry.ts'
 import { rockpool } from './california-benthos.ts'
 import { lobsterDen } from './spiny-lobster.ts'
 import { seaLion } from './sea-lion.ts'
 import { sheephead } from './sheephead.ts'
 import { seaState } from './swell.ts'
-import { casinoClumps, casinoDepth, casinoMarkers, casinoMarkersMesh, casinoMaterial, casinoRail, casinoSand } from './catalina-bed.ts'
+import { casinoClumps, casinoDepth, casinoMarkers, casinoMarkersMesh, casinoMaterial, casinoRail, casinoSand, casinoSurveyDepth } from './catalina-bed.ts'
 
 const { PI, sin, cos, pow, hypot } = Math
 const tau = 2 * PI
+// Half the width of the pictured fronds and their blades, in metres.
+const clusterWidth = .7
 
-// The swell propagates through stipes, floats and blades together. The local
-// flex term starts at zero at the petiole and increases towards the tip.
+// The fragment shader cuts the outline of a blade from a slightly larger
+// strip, so a handful of triangles still has a smooth silhouette.
+const sleeve = (a: number) => a >= 1 ? .1 : outline(a) * 1.13 + .1
+
+// The swell propagates through stipes, floats and blades together. A blade
+// repeats the motion of its stipe a moment later, further behind towards
+// the tip, while a slower ripple runs out along the tissue.
+// The vertex stage shares the water's scattering terms, but not the backdrop
+// or the fog functions after them, which discard fragments.
+const scattering = '#define VERTEX_LIGHT\n' + common.slice(0, common.indexOf('vec3 waterBackdrop('))
 const surge =
+  scattering +
   `
-  uniform float t;
   attribute vec2 blade;
+  // Seed, exposure, age and width. A seed of zero marks a round stipe or
+  // bladder. Its normal holds the axis and the strip turns to the lens.
+  attribute vec4 trait;
   #ifdef AVALON
     attribute float rootY;
   #endif
-  varying float hue;
+  varying float hue,lateral;
+  varying vec4 tissue;
+  // Light and haze change over metres, not across a blade. Evaluate them
+  // at the vertices and leave the pixels for outline, relief and caustics.
+  varying vec4 veil,haze;
+  varying vec3 key;
   uniform vec4 trainA,trainB;
 ` +
   vertex.replace(
     'P=(modelMatrix*p).xyz;',
     `
   hue=blade.y;
-  float freeEnd=blade.x*blade.x;
-  bool floating=hue>2.;
-  if(floating){
+  tissue=trait;
+  bool rounded=trait.x==0.;
+  // A hue below -1 marks a picture of many blades instead of a single one:
+  // -2 for a distant frond, -3 for a patch of the floating canopy and -4
+  // for a bush of low algae.
+  bool distant=hue<-1.5&&!(hue<-2.5&&hue>-3.5);
+  float a=blade.x;
+  float freeEnd=a*a;
+  bool floating=hue>2.||(hue<-2.5&&hue>-3.5);
+  if(hue>2.){
     hue-=2.;
     freeEnd*=.11;
   }
-  if(hue<0.) freeEnd*=.12;
-  float surge=.73*t+p.z*.22+.32*p.y;
-  float drag=.44*sin(surge)+.21*sin(.49*t+.15*p.x-p.y*.31);
-  float crossFlow=.24*sin(.55*t+p.y*.38+p.x*.31);
-  float bend=sin(2.8*t+3.4*p.z+3.2*p.y-3.8*blade.x);
+  if(hue<0.) freeEnd*=hue<-3.5?.34:.2;
+  float lag=floating?0.:.95*a;
+  float surge=.73*t+p.z*.22+.32*p.y-lag;
+  float drag=.44*sin(surge)+.21*sin(.49*t+.15*p.x-p.y*.31-.6*lag);
+  float crossFlow=.24*sin(.55*t+p.y*.38+p.x*.31-.7*lag);
+  float phase=6.283*trait.x;
+  float bend=sin((1.35+.5*trait.x)*t-5.2*a+phase+p.y*.7);
   #ifdef AVALON
   float height=smoothstep(rootY+.63,rootY+5.4,p.y);
   #else
   float height=smoothstep(-BOTTOM,-BOTTOM+6.,p.y);
   #endif
-  p.x+=drag*height+freeEnd*(.17*sin(surge)+.05*bend);
-  p.z+=crossFlow*height+freeEnd*(.13*cos(surge)+.055*bend);
-  p.y+=freeEnd*(.105*bend+.19*cos(surge)+.045*uv.y*sin(5.3*t+p.z*4.));
+  p.x+=drag*height;
+  p.z+=crossFlow*height;
+  // The tip stays at the end of the same length of tissue. It swings
+  // across the surge and lifts at either end of the stroke.
+  p.xyz+=n*freeEnd*.10*bend;
+  p.x+=freeEnd*.15*cos(surge);
+  p.y+=freeEnd*(.07*cos(2.*surge+phase)+.03*uv.y*sin(3.1*t+phase-7.*a));
   if(floating){
     // Follow the same long waves as the diver and float. The flexible
     // tips ride on top while the stronger stipe stays just submerged.
@@ -54,9 +88,50 @@ const surge =
               +trainB.w*sin(dot(p.xz,trainB.xy)-t*trainB.z);
     p.y+=smoothstep(-.15,-.027,position.y)*lift;
   }else p.y=min(p.y,-.111+.018*cos(t+position.x));
-  n.y-=.16*height*cos(surge)*n.x;
-  n.x+=freeEnd*.34*bend*n.y;
-  P=(modelMatrix*p).xyz;`,
+  if(rounded||distant){
+    vec3 eye=cameraPosition-p.xyz;
+    vec3 across=cross(n,eye);
+    // Drawing a plant that the haze has swallowed would only cost time. It
+    // narrows to nothing over the last tenth of its contrast.
+    float seen=distant?CLUSTER*(1.-smoothstep(1.6,1.95,(length(eye)-1.)*fog*.66)):.04;
+    p.xyz+=across*(uv.y*trait.w*seen/max(.0001,length(across)));
+  }else if(hue>-1.)n+=a*.42*cos((1.35+.5*trait.x)*t-5.2*a+phase+p.y*.7)*vec3(-n.y,n.x,.3*n.x);
+  // Lateral distance in units of the widest half of the blade. A picture
+  // tells how far it is to the growing tip instead.
+  float reach=max(0.,sin(3.14159*pow(a,.6)));
+  lateral=distant?a:uv.y*(a>.999?.1:1.13*pow(reach,.8)*(1.-.3*a*a)+.1);
+  P=(modelMatrix*p).xyz;
+  vec3 sight=P-cameraPosition;
+  float range=length(sight);
+  sight/=max(.0001,range);
+  float path=max(0.,range-1.), below=max(0.,-P.y);
+  #ifndef FOREST_LIGHT
+  // The water ceiling behind the canopy has no shafts of its own. Adding
+  // them to the highest blades alone would frost the tips.
+  veil=vec4(scatterLight(sight,path+1.)*mix(.2,1.,smoothstep(.4,4.5,below)),exp(-.047*below));
+  haze=vec4(deep(sight)*(1.-.77*dusk),1.-exp(-pow(path*fog*.63,1.55)));
+  #else
+  veil=vec4(0.,0.,0.,exp(-.047*below));
+  haze=vec4(deep(sight),1.-exp(-pow(path*fog*.74,1.9)));
+  if(hue<-1.5&&hue>-2.5){
+    // The foot of a distant plant fades with the bed that it stands on. The
+    // crown stays in sight for longer, against the light.
+    float foot=1.-smoothstep(0.,.42,(trait.y-.55)*2.5);
+    #ifdef SWIMMING
+    float edge=range;
+    #else
+    float edge=max(range,max(abs(P.x),abs(P.z)));
+    #endif
+    #ifdef AVALON
+    veil.x=foot*smoothstep(11.,18.6,edge);
+    #else
+    veil.x=foot*smoothstep(8.3,15.4,edge);
+    #endif
+    haze.w=mix(haze.w,1.-exp(-pow(path*fog,1.48)),foot);
+  }
+  #endif
+  // The sun after the same column of water has taken most of its red.
+  key=vec3(1.72,1.42,.95)*exp(-vec3(.058,.047,.045)*below)*(.1+2.15*sunPatch(P));`,
   )
 
 const frond =
@@ -64,66 +139,262 @@ const frond =
   `
   varying vec3 P,N;
   varying vec2 vUv;
-  varying float hue;
-  void main(){
-    #ifdef SWIMMING
-    // A passing frond should brush past the housing instead of filling
-    // the whole view as the lens crosses the thin sheet.
-    if(distance(P,cameraPosition)<.34) discard;
+  varying float hue,lateral;
+  varying vec4 tissue,veil,haze;
+  varying vec3 key;
+  uniform sampler2D clusters, tissueMap;
+  // Skylight from above, the dim blue return from below. Between the plants
+  // most of it has passed other leaves and is as golden as they are.
+  vec3 skylight(float surface){return mix(vec3(.85,.70,.50),tint,.12)*surface;}
+  vec3 upwelling(float surface){return (abyss*.5+tint*.08+vec3(.07,.05,.018))*surface;}
+  // Red is filtered out on the way to the lens before contrast fades. Up
+  // close the leaves are golden brown. Distant plants turn to olive, then
+  // to silhouettes in the haze.
+  vec3 throughWater(vec3 col,vec3 v,float range){
+    float path=max(0.,range-1.);
+    float blue=exp(-.027*path), green=blue*blue;
+    col*=mix(vec3(.40,.44,.40),vec3(1.),vec3(green*blue,green,blue));
+    #ifdef FOREST_LIGHT
+    // The eye adapts to the forest and finds the gold in its shade.
+    col*=1.+(.2+.68*smoothstep(4.,15.,-P.y))*smoothstep(1.5,6.,range);
+    float lost=1.-(1.-haze.w)*(1.-veil.x);
+    return col*(1.-lost)+forestHaze(haze.rgb,-v,mix(range,1000.,veil.x),lost);
+    #else
+    return mix(col,haze.rgb,haze.w)+veil.rgb;
     #endif
-    vec3 n=normalize(N);
-    vec3 v=normalize(cameraPosition-P);
-    if(dot(n,v)<0.) n=-n;
-    float side=abs(vUv.y);
-    float margin=smoothstep(.74,.99,side);
-    float midrib=1.-smoothstep(.015,.1,side);
-    float tissue=noise(P.xz*3.7+P.y*.71);
-    // Fade the corrugations before a single pixel covers a full fold.
-    // A fixed number of stripes shimmered on the receding fronds.
-    vec2 footprint=fwidth(vUv);
-    float veins=sin(vUv.x*46.-side*4.)*(1.-smoothstep(.02,.081,footprint.x));
-    vec3 leaf=mix(vec3(.34,.27,.063),vec3(.82,.61,.119),hue);
-    leaf*=.77+.36*tissue+.18*midrib+.068*veins+.27*margin;
-    vec3 sun=normalize(vec3(-.47,1.,-.26));
-    float transmission=max(0.,dot(-n,sun));
-    float wrap=clamp(.53+.47*dot(n,sun),0.,1.);
-    float shine=pow(max(dot(reflect(-v,n),sun),0.),23.);
-    float surface=exp(min(0.,P.y)*.046);
-    float caustics=caustic(P);
-    float light=surface*(.36+.45*wrap+.47*caustics);
-    vec3 col;
-    // Corrugated golden blades, brighter air bladders and the olive
-    // understorey all belong to a single batch.
-    if(hue<0.) col=vec3(.19,.27,.078)*(.74+tissue*.48+.48*light);
-    else if(hue>1.) col=vec3(.88,.58,.096)*(.29+.77*light+.44*wrap);
-    else {
-      float ribs=sin(23.*vUv.y+8.*vUv.x+4.5*tissue)*(1.-smoothstep(.04,.17,footprint.y));
-      float sunward=smoothstep(.02,.93,dot(-v,sun));
-      // Backlight glows through the thin outer edges. Older, thicker
-      // tissue and the folded bases stay dark against the open water.
-      float thin=.43+.43*tissue+.19*margin+.21*hue-.16*midrib+.083*ribs;
-      float lit=surface*sunward*thin*(.19+.71*transmission+.32*light);
-      col=leaf*(vec3(.18,.32,.26)+vec3(.98,.92,.69)*light*(.52+.59*wrap));
-      col+=vec3(1.,.67,.081)*lit;
-      col*=.8+.26*tissue+.08*ribs+.13*margin;
+  }
+  // The far columns are dark against the light, with a little brown left.
+  // The floating canopy is seen from its shaded side.
+  float distantShade(float range,float crown){
+    return smoothstep(4.4-2.*crown,13.5-4.5*crown,range)*(1.-dusk);
+  }
+  // A strip or a patch that shows many blades at once.
+  void pictured(){
+    float seed=tissue.x;
+    bool bush=hue<-3.5, raft=!bush&&hue<-2.5;
+    vec2 look;
+    if(bush){
+      float kind=floor(seed*4.);
+      float mirror=fract(seed*4.)>.5?-1.:1.;
+      look=vec2(.625+.25*mod(kind,2.)+.118*mirror*vUv.y,.5+.25*floor(kind*.5)+.246*clamp(vUv.x,.012,.99));
+    }else{
+      float mirror=fract(seed*2.)>.5?-1.:1.;
+      // The leaves get shorter towards the growing tip. Without this the
+      // frond would end in a straight cut, like the picture it comes from.
+      float slim=1.-.9*lateral*lateral*lateral;
+      look=raft?vec2(.75+.245*mirror*vUv.y,.5*clamp(seed>.5?vUv.x:1.-vUv.x,.006,.994))
+        :vec2(.25*(floor(seed*2.)+.5+.485*clamp(mirror*vUv.y/slim,-1.,1.)),vUv.x);
     }
-    col+=vec3(.69,.92,.84)*shine*.24*surface;
-    col*=1.-.7*dusk;
-    if(dusk>.42) col+=lamp(P)*leaf*(.67+.33*abs(dot(n,v)));
-    // Thin fronds catch the backlight much farther out than opaque rock.
-    float path=max(0.,length(cameraPosition-P)-1.);
-    float fogAmount=1.-exp(-pow(path*fog*.67,1.63));
-    vec3 water=deep(-v)*(1.-.77*dusk);
+    vec4 cut=texture2D(clusters,look);
+    float pixel=max(length(dFdx(P)),length(dFdy(P)));
+    // Crisp leaves up close, the average cover of a clump far away.
+    float crisp=clamp((cut.a-.46)/max(.06,fwidth(cut.a))+.5,0.,1.);
+    float coverage=mix(crisp,min(1.,1.3*cut.a),smoothstep(.005,.016,pixel));
+    if(coverage<.04)discard;
+    vec3 eye=cameraPosition-P;
+    float range=length(eye);
+    vec3 v=eye/range;
+    float surface=veil.w, open=tissue.y;
+    vec3 leaf, pigment;
+    if(bush){
+      // Red bushes, olive straps, a rusty fan and golden sargassum.
+      float kind=floor(seed*4.);
+      leaf=kind<.5?vec3(.40,.15,.135):kind<1.5?vec3(.30,.27,.10):kind<2.5?vec3(.50,.25,.13):vec3(.37,.235,.085);
+      leaf*=(.62+1.1*cut.r)*(.72+.56*tissue.z);
+      pigment=leaf*.55;
+    }else{
+      leaf=mix(vec3(.33,.20,.07),vec3(.50,.37,.105),clamp(.25+.5*tissue.z,0.,1.))*(1.5*cut.r);
+      leaf=mix(leaf,vec3(.52,.34,.10),.7*cut.b);
+      pigment=mix(vec3(.62,.38,.06),vec3(.36,.22,.03),cut.g)*mix(1.,.45,cut.b)*(.3+cut.r);
+    }
+    vec3 above=skylight(surface), under=upwelling(surface);
+    float towards=max(0.,dot(-v,vec3(-.5108,.6915,-.5108)));
+    vec3 col=leaf*(mix(under,above,.62)*open*open*.74+key*.24*open)
+      +pigment*(mix(above,under,.62)*.8*open+key*.13*(.62+9.*towards*towards*towards*towards));
+    if(bush)col+=leaf*vec3(.46,.46,.40)*open*(1.-smoothstep(.6,2.7,range));
+    col=1.42*col/(1.+.66*col);
+    float crown=bush?0.:smoothstep(-2.4,-.3,P.y);
+    col*=mix(vec3(1.),mix(vec3(.58,.44,.38),vec3(.46,.34,.17),crown),distantShade(range,crown)*(bush?.35:1.));
+    col*=1.-.64*dusk;
     if(P.y>-.145 && cameraPosition.y>0.){
-      vec3 exposed=col*vec3(.73,.63,.43)+vec3(.32,.38,.47)*shine;
-      gl_FragColor=vec4(exposed,1.);
+      gl_FragColor=vec4(leaf*.92*(1.-.7*dusk),coverage);
       return;
     }
-    // Keep the blades luminous at the surface. Deep stipes lose the
-    // orange-red component, and the same shafts cross plant and rock.
-    col*=mix(vec3(1.),vec3(.48,.78,.94),smoothstep(2.,18.,-P.y));
-    col*=.51+.93*sunPatch(P)+.14*smoothstep(4.,12.,-P.y);
-    gl_FragColor=vec4(mix(col,water,fogAmount)+scatterLight(-v,path+1.),1.);
+    // The leaves of a bush face every way and shade each other.
+    vec3 lit=(leaf+.22*pigment)*(bush?.46:1.);
+    if(dusk>.42)col+=lamp(P)*lit*open;
+    if(torchSource.w>0.)col+=torchIrradiance(P)*lit*1.5;
+    #ifdef DIVE_LIGHTS
+    col+=diveLight(P,v)*lit*1.15*open;
+    #endif
+    gl_FragColor=vec4(throughWater(col,v,range),coverage);
+  }
+  void main(){
+    if(hue<-1.5){pictured();return;}
+    vec3 eye=cameraPosition-P;
+    float range=length(eye);
+    vec3 v=eye/range;
+    vec3 n=normalize(N);
+    float pixel=max(length(dFdx(P)),length(dFdy(P)));
+    float side=abs(vUv.y);
+    bool rounded=tissue.x<.001;
+    float seed=tissue.x, age=tissue.z;
+    float coverage=1., thickness=1., crust=0., relief=0.;
+    vec2 slant=vec2(0.);
+    vec2 at=vec2(0.);
+    if(rounded){
+      // A cylinder or a pear lit from its true rounded surface.
+      float x=vUv.y, slope=0.;
+      if(hue>1.){
+        float u=vUv.x;
+        float body=.17+.83*pow(max(0.,sin(3.14159*pow(clamp(u,0.,1.),1.55))),.72);
+        body=mix(body,.17,smoothstep(.94,1.,u));
+        coverage=clamp((body-abs(x))/max(.0001,fwidth(x))+.5,0.,1.);
+        slope=.75*(u-.63)*smoothstep(.25,.4,u);
+        x/=body;
+      }
+      x=clamp(x,-1.,1.);
+      vec3 s=normalize(cross(n,v));
+      n=normalize(s*x+cross(s,n)*sqrt(max(0.,1.-x*x))+n*slope);
+    }else{
+      float a=vUv.x;
+      float body=pow(max(0.,sin(3.14159*pow(a,.6))),.8)*(1.-.3*a*a);
+      float wide=tissue.w*.1;
+      // Most of the sleeve lies outside the outline. Leave before the noise.
+      if(abs(lateral)>body+.03)discard;
+      // Physical coordinates along and across the blade, in metres.
+      at=vec2(a*wide*9.,lateral*wide/max(.24,body));
+      float edgeSide=vUv.y<0.?0.:7.3;
+      float fine=1.-smoothstep(.001,.0042,pixel);
+      float ragged=noise(vec2(a*13.+seed*51.,edgeSide+seed*9.));
+      // Short forward-pointing teeth on a scalloped, ruffled margin.
+      float tooth=fract(a*31.+1.7*ragged);
+      float margin=body*(1.-(.10+.14*age)*ragged-.075*fine*tooth);
+      // The oldest tissue at the end of a blade erodes and splits away.
+      float torn=1.05-.30*age*age;
+      if(a>.55 && age>.12){
+        float fray=noise(vec2(lateral*7.+seed*190.,a*5.+seed*70.));
+        torn-=.34*age*fray*fray*smoothstep(.55,.72,a);
+      }
+      float gap=min(margin-abs(lateral),(torn-a)*2.6);
+      #ifndef LEAN
+      if(age>.55 && pixel<.012){
+        float hole=noise(vec2(a*17.+seed*23.,lateral*3.7+seed*41.));
+        gap=min(gap,(.9-.15*age-hole)*1.2);
+      }
+      #endif
+      coverage=clamp(gap/max(.0001,fwidth(gap))+.5,0.,1.);
+      if(coverage<.04)discard;
+      float rim=1.-smoothstep(.0,.2,gap);
+      // Rugae and puckers, with a slope that settles as they shrink.
+      vec4 skin=texture2D(tissueMap,at*vec2(${(1 / tissueSpan[0]).toFixed(3)},${(1 / tissueSpan[1]).toFixed(3)})+seed*vec2(3.7,9.1));
+      slant=(skin.rg-.5)*vec2(${tissueSlope.map(v => v.toFixed(1))});
+      relief=1.55*skin.b;
+      // Finer ruffles in the margin are shaded, not modelled.
+      float curl=a*30.+edgeSide*2.+seed*40.+3.*ragged;
+      float frill=smoothstep(.25,1.,side)*(1.-smoothstep(.006,.03,pixel));
+      relief+=.5*sin(curl)*frill;
+      slant.x+=5.5*cos(curl)*frill/max(.3,wide*9.);
+      float midline=1.-smoothstep(.0,.23,abs(lateral));
+      thickness=.55+.5*age+.35*midline*(1.-a)+.4*(1.-smoothstep(0.,.16,a))+.55*(relief-.55)-.24*rim;
+      // Worn, darker patches break the even colour of a blade.
+      relief-=.5*(skin.a-.45)*(.5+age);
+      thickness+=.55*(skin.a-.42)*(.4+age);
+      #ifndef LEAN
+      if(pixel<.009){
+        // Encrusting bryozoans settle on the older blades as round, pale
+        // lace. Each colony keeps a bright growing edge around broken cells.
+        float settled=smoothstep(.22,.6,age)*smoothstep(.35,.8,fract(seed*13.7)+.35*age);
+        vec2 cell=at*21.+seed*61.;
+        vec2 home=floor(cell);
+        float grow=hash(home+7.);
+        if(grow<.72*settled){
+          float spot=length(fract(cell)-.32-.36*vec2(hash(home),hash(home+3.)))/(.12+.36*grow);
+          float lace=noise(at*330.);
+          crust=(1.-smoothstep(.78,1.,spot))*mix(.45+.55*smoothstep(.35,.62,lace),1.,smoothstep(.6,.86,spot))*(1.-smoothstep(.003,.009,pixel));
+        }
+        thickness+=.8*smoothstep(.74,.86,noise(at*vec2(62.,71.)+seed*17.))*age;
+      }
+      #endif
+    }
+    // A blade that brushes the lens dissolves instead of filling the view.
+    coverage*=smoothstep(.25,.46,range);
+    if(coverage<.04)discard;
+    if(!rounded && pixel<.02){
+      // Recover the directions along and across this piece of the strip.
+      vec3 px=dFdx(P), py=dFdy(P);
+      vec2 tx=vec2(dFdx(vUv.x),dFdx(lateral)), ty=vec2(dFdy(vUv.x),dFdy(lateral));
+      float flip=tx.x*ty.y-ty.x*tx.y;
+      vec3 along=(px*ty.y-py*tx.y)*sign(flip), across=(py*tx.x-px*ty.x)*sign(flip);
+      along/=max(1e-7,length(along));
+      across/=max(1e-7,length(across));
+      n=normalize(n-.0062*(slant.x*along+slant.y*across));
+    }
+    if(dot(n,v)<0.)n=-n;
+    vec3 sun=normalize(vec3(-.47,1.,-.26));
+    float surface=veil.w;
+    // Two crossing layers of the caustic field are enough on thin tissue.
+    float dapple=.21;
+    if(range<9.){
+      vec2 net=(P.xz+P.y*vec2(.37,.23))*.46;
+      vec2 first=texture2D(lightField,net+vec2(t*.033,t*.017)).rg;
+      dapple=mix(first.r*.95+texture2D(lightField,net*1.4-vec2(t*.019,t*.028)+first*.034).g*.65,.21,smoothstep(6.,9.,range));
+    }
+    vec3 above=skylight(surface), under=upwelling(surface);
+    vec3 sunlight=key*(.36+.7*dapple);
+    vec3 young=vec3(.50,.37,.105), old=vec3(.33,.20,.07);
+    vec3 leaf=mix(old,young,clamp(hue+.25-.5*age,0.,1.))*(.62+.42*relief);
+    // Plants differ. Some fronds are olive, others a warm chestnut.
+    leaf*=mix(vec3(.90,1.,.94),vec3(1.12,.86,.72),fract(seed*7.31));
+    vec3 pigment=exp(-thickness*mix(vec3(.42,1.02,3.1),vec3(.30,.60,2.6),clamp(hue,0.,1.)));
+    if(hue<0.){
+      leaf=mix(vec3(.23,.27,.09),vec3(.30,.16,.10),step(.62,seed))*(.8+.35*relief);
+      pigment*=vec3(.62,.8,.8);
+    }
+    if(rounded){
+      // Gas-filled bladders glow like amber. A stipe is almost opaque.
+      bool bladder=hue>1.;
+      leaf=bladder?vec3(.60,.40,.11):vec3(.44,.30,.10);
+      pigment=bladder?vec3(.80,.47,.08):vec3(.22,.13,.025);
+    }
+    leaf=mix(leaf,vec3(.66,.62,.53),crust*.86);
+    pigment*=1.-.8*crust;
+    float open=tissue.y;
+    float towards=max(0.,dot(-v,sun));
+    float glow=towards*towards;
+    vec3 col=leaf*(mix(under,above,.5+.5*n.y)*open*open*.74+sunlight*max(0.,dot(n,sun))*open*1.02);
+    col+=pigment*(mix(above,under,.5+.5*n.y)*.8*open
+      +sunlight*(.24+max(0.,dot(-n,sun)))*(.62+9.*glow*glow)*mix(open,1.,.4));
+    float shine=max(dot(reflect(-v,n),sun),0.);
+    shine*=shine;shine*=shine;shine*=shine;shine*=shine;
+    col+=vec3(.55,.76,.70)*shine*.13*surface*open;
+    #ifdef FOREST_LIGHT
+    if(hue<0.)col+=leaf*vec3(.40,.40,.34)*open*(1.-smoothstep(.6,2.7,range));
+    #endif
+    // Compress the brightest tissue in the shallows like a camera would.
+    col=1.42*col/(1.+.66*col);
+    // A distant pixel spans lit tissue and the shaded gaps behind it.
+    #ifdef FOREST_LIGHT
+    float crown=hue<0.?0.:smoothstep(-2.4,-.3,P.y);
+    col*=mix(vec3(1.),mix(vec3(.58,.44,.38),vec3(.46,.34,.17),crown),distantShade(range,crown)*(hue<0.?.35:1.));
+    #else
+    col*=1.-.24*smoothstep(3.5,11.,range)*(1.-dusk);
+    #endif
+    col*=1.-.64*dusk;
+    if(P.y>-.145 && cameraPosition.y>0.){
+      // Wet tissue on the surface reflects the sky like the water does.
+      vec3 exposed=leaf*(.52+.5*max(0.,n.y))*(1.-.7*dusk)+vec3(.32,.38,.47)*shine*(1.-dusk);
+      gl_FragColor=vec4(exposed,coverage);
+      return;
+    }
+    vec3 lit=leaf+.22*pigment;
+    if(dusk>.42)col+=lamp(P)*lit*(.24+1.05*abs(dot(n,v)))*open;
+    if(torchSource.w>0.)col+=torchIrradiance(P)*lit*1.5;
+    #ifdef DIVE_LIGHTS
+    // A torch behind a blade shines through it.
+    col+=(diveLight(P,n)*lit+diveLight(P,-n)*pigment*.8)*1.15*open;
+    #endif
+    gl_FragColor=vec4(throughWater(col,v,range),coverage);
   }`
 
 // Measure each transformed boulder once before visibility culling changes
@@ -167,6 +438,19 @@ function cameraRail(rocks) {
   }
 }
 
+const V3 = (from: T.BufferAttribute | T.InterleavedBufferAttribute, i: number) => new T.Vector3().fromBufferAttribute(from, i)
+
+// The lobster den and the tide pool stand on small stones of their own. Let
+// the cover of the reef around them grow on across those, under the animals
+// and their shadows.
+function overgrow(scene: T.Scene, cover: T.IUniform) {
+  for (const name of ['California spiny lobster', 'California rockpool']) {
+    const { material } = scene.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>
+    material.uniforms.cover = cover
+    material.defines.REEF_COVER = 1
+  }
+}
+
 // Broken ledges slope down toward the blue. Keep the plate clear and place
 // each rock on the same terrain sampled by the ground vertices.
 function reef(world, rng, bottom, clumps?:number[][]) {
@@ -181,6 +465,7 @@ function reef(world, rng, bottom, clumps?:number[][]) {
     // Their reverse faces are behind the surface of the stone.
     mat.side = T.FrontSide
     mat.defines.COVE_FLOOR = 1
+    mat.uniforms.cover = { value: coverMap() }
     if (park) casinoMaterial(mat,swimming)
     // All of this patch lies well below the surface. It never needs
     // to refract a view of the land or sample the reflection atlas.
@@ -228,13 +513,31 @@ function reef(world, rng, bottom, clumps?:number[][]) {
   const bed=mesh(scene, ground, mat, 0, 0, 0)
   bed.userData.sceneryMargin = .02
   if(swimming)world.bed=bed
-  const geo = new T.IcosahedronGeometry(1, low ? 1 : 2)
+  // Weld the stone before bending it. Its loose triangles would otherwise
+  // each keep their own flat normal and show every facet.
+  const loose = new T.IcosahedronGeometry(1, low ? 1 : 2).attributes.position
+  const corners = new Map<string, number>(), welded: number[] = [], faces: number[] = []
+  for (let i = 0; i < loose.count; i++) {
+    const corner = [loose.getX(i), loose.getY(i), loose.getZ(i)]
+    const key = corner.map(v => Math.round(v * 1e4)).join()
+    if (!corners.has(key)) {
+      corners.set(key, welded.length / 3)
+      welded.push(...corner)
+    }
+    faces.push(corners.get(key))
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(welded, 3))
+  geo.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(welded.length / 3 * 2), 2))
+  geo.setIndex(faces)
   const pos = geo.attributes.position
+  const bulge = (x: number, y: number, z: number) =>
+    1 + 0.17 * sin(x * 6 + y * 4) * cos(z * 5 + x * 3) + 0.06 * cos(y * 9 - x * 4)
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       y = pos.getY(i),
       z = pos.getZ(i)
-    const ripple = 1 + 0.17 * sin(x * 6 + y * 4) * cos(z * 5 + x * 3) + 0.065 * cos(y * 15 - x * 4)
+    const ripple = bulge(x, y, z)
     pos.setXYZ(i, x * ripple, y * ripple, z * ripple)
   }
   geo.computeVertexNormals()
@@ -249,6 +552,8 @@ function reef(world, rng, bottom, clumps?:number[][]) {
   }
   const rocks = new T.InstancedMesh(geo, mat, low ? 80 : 190)
   const pivot = new T.Object3D()
+  // Places on the stones where low algae can hold on, with the slope there.
+  const perches: { at: T.Vector3, up: T.Vector3, size: number, stone: number }[] = []
   for (let i = 0; i < rocks.count; i++) {
     const az = rng() * tau
     const r = 1.45 + 10 * rng()
@@ -272,8 +577,24 @@ function reef(world, rng, bottom, clumps?:number[][]) {
     pivot.scale.set(size, 0.34 * size + 0.35 * rng() * size, size * (0.65 + 0.57 * rng()))
     pivot.rotation.set(rng() * 0.38, az + 0.6 * rng(), 0.43 * (rng() - 0.5))
     pivot.updateMatrix()
+    if (swimming) {
+      // The free camera slides over a smoothed bed. Settle a stone whose
+      // crown would stand up into the gap below the lens.
+      let proud = 0
+      for (let k = 0; k < pos.count; k++) {
+        const crown = V3(pos, k).applyMatrix4(pivot.matrix)
+        proud = Math.max(proud, crown.y + casinoSurveyDepth(crown.x, crown.z) - .16)
+      }
+      pivot.position.y -= proud
+      pivot.updateMatrix()
+    }
     rocks.setMatrixAt(i, pivot.matrix)
     if (cove || park) {
+      if (size > .3) for (let k = i % 7; k < pos.count; k += 7) {
+        const at = V3(pos, k).applyMatrix4(pivot.matrix)
+        const up = V3(geo.attributes.normal, k).divide(pivot.scale).normalize().applyQuaternion(pivot.quaternion)
+        if (up.y > .45 && at.y > height(at.x, at.z) + .08) perches.push({ at, up, size, stone: i })
+      }
       const step = 40 / count
       const reach = 1.7 * size + step
       const left = Math.max(0, Math.ceil((x + 20 - reach) / step))
@@ -283,24 +604,46 @@ function reef(world, rng, bottom, clumps?:number[][]) {
           const k = row * (count + 1) + col
           const d = hypot(x - p.getX(k), z - p.getZ(k))
           const contact = smooth((d - .42 * size) / (reach - .42 * size))
-          shade.setX(k, Math.max(.32, shade.getX(k) * (.47 + .53 * contact)))
+          // A pebble is smaller than a cell of the bed. Its shade must not
+          // spread into a halo as dark as the one under a boulder.
+          const weight = .1 + .43 * smooth(size / .6)
+          shade.setX(k, Math.max(.32, shade.getX(k) * (1 - weight * (1 - contact))))
         }
     }
   }
   scene.add(rocks)
+  // Many stones lean on each other. Forget the places inside a neighbour,
+  // where a bush would only show the tips of its branches.
+  const buried = new Set<number>()
+  if (cove || park) for (let i = 0; i < rocks.count; i++) {
+    rocks.getMatrixAt(i, pivot.matrix)
+    const { x, z } = pivot.position.setFromMatrixPosition(pivot.matrix)
+    const reach = 1.25 * pivot.matrix.getMaxScaleOnAxis()
+    pivot.matrix.invert()
+    perches.forEach(({ at, stone }, k) => {
+      if (stone === i || hypot(at.x - x, at.z - z) > reach) return
+      const q = pivot.position.set(at.x, at.y + .12, at.z).applyMatrix4(pivot.matrix), r = q.length()
+      if (r < bulge(q.x / r, q.y / r, q.z / r)) buried.add(k)
+    })
+  }
   // Keep the den on rock. The 20 m park station is a deeper sand flat.
   if (cove || (park && dive.target <= 15)) {
     const x = park ? 3.38 : -2.46, z = park ? -.86 : .72
     lobsterDen(world,mat.uniforms.stone,x,height(x,z)+.089,z,park ? -1.12 : 1.86)
     rockpool(world,mat.uniforms.stone,height)
+    overgrow(scene, mat.uniforms.cover)
   }
-  if (cove) world.clearReef = cameraRail(rocks)
+  if (cove) world.clearReef = world.clearRocks = cameraRail(rocks)
   if (park) {
     casinoMarkersMesh(world, mat)
-    if (!swimming) world.clearReef = casinoRail(world,cameraRail(rocks))
+    if (!swimming) {
+      world.clearRocks = cameraRail(rocks)
+      world.clearReef = casinoRail(world,world.clearRocks)
+    }
   }
   rocks.userData.sceneryMargin = .02
-  return height
+  rocks.name = 'Reef boulders'
+  return { height, perches: perches.filter((_, k) => !buried.has(k)) }
 }
 
 export function kelp(w, rng) {
@@ -309,7 +652,7 @@ export function kelp(w, rng) {
   const cove = w.dive.site.id === 30
   const park = w.dive.site.id === 39
   const clumps = park ? casinoClumps(w.dive.target,low) : null
-  const ground = reef(w, rng, bottom, clumps)
+  const { height: ground, perches } = reef(w, rng, bottom, clumps)
   if (park) {
     w.shoreFloor = (x, z) => -ground(x, z)
     if (sea.u.canopyVisibility) sea.u.canopyVisibility.value = .2
@@ -322,227 +665,437 @@ export function kelp(w, rng) {
       fish(t, depth)
     }
   }
-  const positions = [],
-    uv = [],
-    blade = [],
-    indices = []
+  const positions: number[] = [],
+    normals: number[] = [],
+    traits: number[] = [],
+    uv: number[] = [],
+    blade: number[] = [],
+    indices: number[] = [],
+    pictures: number[] = []
   const roots: number[] = []
   let rootY = 0
-  // Each blade has a rolled edge and a raised central vein. The primary
-  // stipe has a triangular cross section to keep it visible from the side.
-  function strip(steps, hue, stipe, path, cols = stipe ? 4 : low ? 2 : 3) {
-    let i = positions.length / 3
+  function vertexAt(p: number[], n: number[], a: number, side: number, free: number, hue: number, trait: number[]) {
+    positions.push(p[0], p[1], p[2])
+    normals.push(n[0], n[1], n[2], 0)
+    traits.push(trait[0], trait[1], trait[2], trait[3])
+    uv.push(a, side)
+    blade.push(free, hue)
+    if (park) roots.push(rootY)
+  }
+  function ladder(steps: number, columns = 2, into = indices) {
+    const i = positions.length / 3 - columns * (steps + 1)
+    for (let j = 0; j < steps; j++) for (let k = 0; k < columns - 1; k++) {
+      const a = i + j * columns + k, b = a + columns
+      into.push(a, a + 1, b + 1, a, b + 1, b)
+    }
+  }
+  // Both sides of a stipe or a bladder start on its centreline. The vertex
+  // shader opens the strip towards the lens and shades it as a solid.
+  function round(steps: number, hue: number, light: number, radius: (a: number) => number, path: (a: number) => number[]) {
     for (let j = 0; j <= steps; j++) {
       const a = j / steps
-      for (let k = 0; k < cols; k++, i++) {
-        const side = (2 * k) / (cols - 1) - 1
-        positions.push(...path(a, side))
-        if (park) roots.push(rootY)
-        uv.push(a, side)
-        blade.push(stipe ? 0 : a, hue)
-        if (j && k) indices.push(i - cols - 1, i - 1, i, i - cols - 1, i, i - cols)
+      const p = path(a), q = path(Math.min(1, a + .01)), o = path(Math.max(0, a - .01))
+      const span = hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) || 1
+      const axis = [(q[0] - o[0]) / span, (q[1] - o[1]) / span, (q[2] - o[2]) / span]
+      const trait = [0, light, 0, radius(a) / .04]
+      vertexAt(p, axis, a, -1, 0, hue, trait)
+      vertexAt(p, axis, a, 1, 0, hue, trait)
+    }
+    ladder(steps)
+  }
+  interface Leaf {
+    base: number[], length: number, width: number, hue: number, seed: number, age: number
+    light: number, steps: number, gutter?: boolean, azimuth: number, turn: number, pitch: number, fall: number
+    roll: number, twist: number, wave: number
+  }
+  // Walk along the midrib in short straight lengths. The blade can hang,
+  // stream or fold without stretching. Splay the normals of each margin so
+  // one quad across still shades like a shallow gutter.
+  function sheet(leaf: Leaf, limit = -.03) {
+    const { base, length, width, hue, seed, age, light, steps, gutter, azimuth, turn, pitch, fall, roll, twist, wave } = leaf
+    const [x, y, z] = base
+    let cx = x, cy = y, cz = z, last = 0
+    const start = positions.length
+    for (let j = 0; j <= steps; j++) {
+      const a = pow(j / steps, 1.3)
+      const direction = (u: number) => {
+        const p = pitch - fall * pow(u, .72) + wave * sin(6.4 * u + seed * 19)
+        const h = azimuth + turn * u + .5 * wave * sin(5 * u + seed * 37)
+        return [cos(p) * cos(h), sin(p), cos(p) * sin(h), h, p]
+      }
+      const [mx, my, mz] = direction((a + last) / 2)
+      const step = (a - last) * length
+      cx += mx * step
+      cy += my * step
+      cz += mz * step
+      last = a
+      const [tx, ty, tz, h] = direction(a)
+      const sx = -sin(h), sz = cos(h)
+      const nx = ty * sz, ny = tz * sx - tx * sz, nz = -ty * sx
+      const r = roll + twist * a + (gutter ? .34 : .14) * sin(7 * a + seed * 29)
+      const c = cos(r), q = sin(r)
+      const wx = sx * c + nx * q, wy = ny * q, wz = sz * c + nz * q
+      const fx = nx * c - sx * q, fy = ny * c, fz = nz * c - sz * q
+      const half = width * sleeve(a)
+      const bowl = gutter ? width * (.34 + .3 * sin(4 * a + seed * 13)) * smooth(a * 5) : 0
+      for (const k of gutter ? [-1, 0, 1] : [-1, 1]) {
+        // The midrib of a blade beside the camera sits below its margins,
+        // so a fold shows a curved edge. Opposite margins ripple apart.
+        const lift = k ? width * (gutter ? .5 : .26) * smooth(a * 3) * sin(10.5 * a + seed * 43 + k * 1.3) : -bowl
+        const d = k * half
+        vertexAt([cx + wx * d + fx * lift, Math.min(limit, cy + wy * d + fy * lift), cz + wz * d + fz * lift],
+          [fx * .86 + wx * k * .5, fy * .86 + wy * k * .5, fz * .86 + wz * k * .5],
+          a, k, a, hue, [seed, light * (.66 + .34 * smooth(a * 2.6)), age, width / .1])
+      }
+    }
+    // Leave the swimmers' channel and the view down the line unobstructed.
+    for (let i = start; i < positions.length; i += 3) {
+      const px = positions[i], pz = positions[i + 2]
+      if (park ? px > -3.68 : hypot(px, pz + .49) < 2.66) {
+        const n = start / 3
+        positions.length = start
+        normals.length = traits.length = n * 4
+        uv.length = blade.length = n * 2
+        if (park) roots.length = n
+        return false
+      }
+    }
+    ladder(steps, gutter ? 3 : 2)
+    return true
+  }
+
+  // Fronds from one holdfast rise together in a loose, twisting bundle.
+  // Their combined blades form the dense columns seen across the forest.
+  const random = randGen(8975 + w.dive.site.id)
+  const holdfasts: { x: number, z: number, plant: number, member: number }[] = []
+  if (park) clumps.forEach(([x, z], j) => holdfasts.push({ x, z, plant: Math.floor(j / 3), member: j % 3 }))
+  else {
+    // Frame the line from both the shore and the seaward side. The front
+    // row marks the edge of the clearing, with open lanes between plants
+    // into the darker forest behind. Low detail keeps the first eight.
+    const stand = [
+      [-4.35, .9], [-4.65, 4.2], [-6.9, -1.1], [-4.4, -3.6], [-7.3, 2.7], [-4.6, 7.3],
+      [-7.1, -5.5], [-6.7, 5.9], [-5, -7.4], [-8.9, .8], [-8.4, 8.5],
+    ]
+    const place = randGen(4882)
+    for (let j = 0; j < (low ? 24 : 33); j++) {
+      const plant = Math.floor(j / 3), member = j % 3
+      if (!member) {
+        const [x, z] = stand[plant]
+        holdfasts.push({ x, z, plant, member })
+      } else {
+        const root = holdfasts[3 * plant]
+        const a = 2.1 * member + 5 * place()
+        holdfasts.push({ x: root.x + .13 * cos(a), z: root.z + .13 * sin(a), plant, member })
       }
     }
   }
-  const anchors = []
-  const drift = randGen(4882)
-  // A separate sequence leaves the positions of fish and neighbouring
-  // holdfasts unchanged when a blade is shortened or missing.
-  const growth = randGen(8975)
-  for (let j = 0; j < (clumps?.length ?? (low ? 16 : 28)); j++) {
-    const az = j * 2.39996 + 0.53
-    const radius = 4.85 + rng() * 6.5
-    let x = -1.5 - Math.abs(cos(az)) * radius,
-      z = sin(az) * radius
-    if (park) {
-      x=clumps[j][0]
-      z=clumps[j][1]
-    } else if (cove) {
-      // Neighbouring stipes emerge in groups from a common rocky patch.
-      if (j % 3 === 2) {
-        x = anchors[j - 1][0] + 0.17 * cos(az)
-        z = anchors[j - 1][1] + 0.19 * sin(az)
-      } else if (j % 5 === 0) {
-        x = -4.08 - 0.95 * rng()
-        z = (rng() - 0.5) * 9
+  interface Frond {
+    stem: (a: number) => number[], height: number, near: boolean, surface: boolean
+    flow: number, root: number, main: boolean, tone: number, steps: number, away: number
+  }
+  const fronds: Frond[] = []
+  for (const { x, z, plant, member } of holdfasts) {
+    const root = ground(x, z) - .41
+    const own = randGen(311 + 97 * plant)
+    const phase = own() * tau
+    const flow = 2.5 + 1.1 * (own() - .5)
+    const lean = park ? -.5 + .75 * own() : -1.1 + 1.2 * own()
+    const along = 1.5 * (own() - .5)
+    const bow = .5 + .75 * own()
+    const tone = own()
+    const near = hypot(x, z) < 6.4
+    const steps = low ? 5 : near ? 11 : hypot(x, z) < 8.2 ? 6 : 5
+    // Two of the young fronds fork from the base of the first stipe.
+    for (let k = 0; k < (member === 0 && !low ? 2 : 1); k++) {
+      const surface = member === 0 && !k
+      const vary = random()
+      const height = surface ? -root - .15 : -root * (member === 1 ? .76 + .2 * vary : k ? .5 + .3 * vary : .32 + .44 * vary)
+      const spread = member * 2.1 + k * 1.2 + phase
+      const full = -root
+      const stem = (a: number) => {
+        const h = height * a, u = h / full
+        const loose = smooth(h / 1.6) * (.06 + .2 * u)
+        const angle = spread + h * .33
+        return [
+          x + lean * u - .42 * bow * sin(PI * u) + (.24 * (sin(h * .62 + phase) - sin(phase)) + .07 * sin(h * 1.9 + spread * 3)) * smooth(h) + loose * cos(angle),
+          root + h,
+          z + along * u + bow * sin(PI * u) * .8 + (.29 * (cos(h * .53 + phase) - cos(phase)) + .08 * sin(h * 1.6 + spread * 5)) * smooth(h) + loose * sin(angle),
+        ]
       }
-      if (Math.abs(z) < 3.2) x = Math.min(-4.15, x)
-      anchors.push([x, z])
+      fronds.push({ stem, height, near, surface, flow, root, main: !k, tone, steps, away: hypot(x, z) })
     }
-    const root = ground(x, z) - 0.41
+  }
+  // Work outwards from the line, where the cameras are.
+  fronds.sort((a, b) => a.away - b.away)
+  for (const { stem, height, root, main } of fronds) {
     rootY = root
-    const phase = rng() * tau
-    const height = j % 3 === 1 ? -root - 0.15 : -root * (j % 4 === 0 ? 0.38 + 0.36 * rng() : 0.8 + 0.2 * rng())
-    const lean = park ? -.28 + .74*rng() : -0.93 + 2.42 * rng()
-    const close = hypot(x, z) < (low ? 6.1 : 8)
-    const sway = 0.84 + 1.47 * rng()
-    const bow = 1.14 + .74 * cos(phase + x)
-    const stem = (a: number) => {
-      const pull = bow * sin(PI*a)
-      return [
-        x + 0.36 * (sin(height * a * 0.66 + phase) - sin(phase)) + a * lean - .47*pull,
-        root + height * a,
-        z + 0.43 * (cos(height * a * 0.44 + phase) - cos(phase)) + a * sway * sin(phase) + pull,
-      ]
+    round(Math.ceil(height * 2.2), main ? .56 : .54, .74, a => .0074 - .003 * a, stem)
+  }
+  // Giant kelp turns along the surface once it reaches daylight. Values
+  // over 2 in the hue channel identify floating blades.
+  for (const { stem, surface, root, tone } of fronds) if (surface) {
+    rootY = root
+    const [startX, , startZ] = stem(1)
+    const length = 2.1 + random() * 1.7
+    const azimuth = 2.36 + .94 * random()
+    const dx = cos(azimuth), dz = sin(azimuth)
+    const tip = (a: number) => {
+      const curve = .24 * sin(6.1 * a) + .17 * a * sin(4 * a + tone * tau)
+      return [startX + length * a * dx + curve * dz, -.15 + .139 * smooth(a * 5), startZ + length * a * dz - curve * dx]
     }
-    strip(36, 0.56, true, (a, k) => {
-      const [X, Y, Z] = stem(a)
-      const r = 0.012
-      return [X + r * cos(k * PI), Y, Z + r * sin(k * PI)]
-    })
-    if (j % 3 === 1) {
-      // Giant kelp turns along the surface once it reaches daylight.
-      // Keep the crown connected to the last stipe ring in the same draw.
-      // Values over 2 in the hue channel identify floating blades.
-      const [startX, , startZ] = stem(1)
-      const length = 1.76 + drift() * 1.87
-      const azimuth = 2.36 + .94 * drift()
-      const dx = cos(azimuth), dz = sin(azimuth)
-      const tip = (a: number) => {
-        const curve = .21 * sin(7.3 * a) + .14 * a * sin(4 * a + phase)
-        return [
-          startX + length * a * dx + curve * dz,
-          -.15 + .139 * smooth(a * 6.4),
-          startZ + length * a * dz - curve * dx,
-        ]
-      }
-      strip(18, 2.42, true, (a, k) => {
-        const [X, Y, Z] = tip(a)
-        const roll = k * PI, width = .012 * cos(roll)
-        return [X + width * dz, Y + .012 * sin(roll), Z - width * dx]
-      })
-      const pairs = low ? 10 : 13
-      for (let i = 0; i < pairs; i++) {
-        const [X, Y, Z] = tip(.13 + .87 * i / pairs)
-        const side = i % 2 ? 1 : -1
-        const length = .43 + drift() * .49
-        const curl = drift() * tau
-        const width = .037 + drift() * .043
-        strip(4, 3.12, true, (a, k) => {
-          const r = .003 + .019 * sin(PI * a)
-          return [X + side * dz * .061 * a + dx * r * cos(k * PI),
-            Y + r * sin(k * PI), Z - side * dx * .061 * a + dz * r * cos(k * PI)]
-        })
-        strip(low ? 7 : 9, 2.15 + .58 * drift(), false, (a, k) => {
-          const rib = sin(PI * a ** .71)
-          const fold = sin(14*a+curl)
-          const near = (.061 + length*a*(.87-.36*a)) * side
-          const wave = width*k*rib*(1+.26*fold)
-          const run = length*a*a*.82
-          return [X + dx*(run+wave) + dz*near,
-            Y + .028*fold*a + .019*wave/width + .014*rib, Z + dz*(run+wave) - dx*near]
-        })
-      }
-    }
-    let angle = phase
-    const length = .94 + .46 * growth()
-    // Adjacent stipes at Casino Point vary in age and exposure. Short,
-    // broad blades sit in the lee, narrower ribbons stream in the surge.
-    const stream=park ? .5+.5*sin(phase*2.71+x*.4) : .5
-    const vigor=park ? .5+.5*cos(phase+z*.42) : .5
-    const spacing = park && !close ? .163 : .127
-    for (let h = 0.17; h < height; h += spacing + 0.176 * rng()) {
-      const [X, Y, Z] = stem(h / height)
-      angle += 2.49 + 1.17 * rng() + (park ? .42*sin(1.68*h+phase) : 0)
-      const width = (0.054 + 0.091 * rng())*(1.25-.5*stream),
-        span = 0.46 + 0.58 * rng(),
-        twist = 2.07 * rng() - 1
-      const hue = 0.17 + 0.65 * rng()+.29*(vigor-.5)
-      const lift = .19 + .57 * rng()
-      const bend = .65 + rng() * 1.7
-      const towards = cos(angle), across = sin(angle)
-      // Bare sections vary with age, including short runs of missing
-      // blades on the shaded lower stipe. Keep the growing tip dense.
-      const patch = sin(h*2.13 + phase) + .58 * cos(h*3.84 + angle*.05)
-      if (h < height-.46 && growth() < .035+.41*smooth((patch-.01)/1.15)) continue
-      // Each lateral blade has a tiny pear-shaped gas bladder at its base.
-      // Merge it with the frond, and elide the geometry on distant plants.
-      if (close)
-        strip(low ? 3 : 4, 1.12, true, (a, k) => {
-          const r = 0.006 + 0.017 * sin(PI * pow(a, 1.36))
-          return [
-            X + 0.054 * a * towards + r * cos(PI * k),
-            Y + 0.084 * a,
-            Z + 0.054 * a * across + r * sin(PI * k),
-          ]
-        })
-      // Cap long canopy detail to keep even the deep line on 16-bit indices.
-      const steps = !close ? 6 : low ? 7 : park && height > 16 ? 9 : 11
-      // A float lifts the blade at its base. Farther out, its weight
-      // and the shared current fold the tip back through the clump.
-      const reach = span * length * (.8+.4*stream)
-      const sweep = .33 + .28 * cos(h*.93 + x*.61) + .44*(stream-.5)
-      const drop = .405 + 1.24*lift - .14*patch + .65*(.5-vigor)
-      const curl = growth() * tau
-      strip(steps, hue, false, (a, k) => {
-        const rib = sin(PI * a**.84)
-        const edge = k * width * (.03 + rib**.75) * (1 + .16*sin(16*a+curl+k))
-        const roll = twist + a*1.56*bend + .42*sin(5*a+angle)
-        const ripple = .035 * a * sin(12*a+curl)
-        const run = reach * a
-        const axis = (close ? .054 : 0) + run*(.62+.22*sin(a*PI)) + ripple
-        // Rotate across the curved midline rather than around a fixed
-        // horizontal axis. Both margins can roll over the tip together.
-        const slope = .97-2*drop*a
-        const normal = (edge*sin(roll) - .024*rib*k*k) / hypot(.78, slope)
-        const along = axis - slope*normal
-        const wide = edge * cos(roll) + .059 * rib * sin(7*a+curl)
-        return [
-          X + towards*along + across*wide - .37*sweep*run*a,
-          Math.min(-.03, Y + (close ? .084 : 0) + run*(.97-drop*a) +
-            .78*normal + ripple),
-          Z + across*along - towards*wide + sweep*run*a,
-        ]
-      }, close && !low ? 3 : 2)
+    round(low ? 9 : 14, 2.42, .95, a => .006 - .003 * a, tip)
+    const count = Math.round(length * (low ? 5.4 : 8))
+    for (let i = 0; i < count; i++) {
+      const u = .06 + .94 * i / count
+      const [X, Y, Z] = tip(u)
+      const side = i % 2 ? 1 : -1
+      const heading = azimuth + side * (.5 + .75 * random())
+      const bx = cos(heading) * .055, bz = sin(heading) * .055
+      round(1, 3.12, 1, () => .0165 - .005 * u, a => [X + bx * a, Y, Z + bz * a])
+      const long = (.52 + .42 * random()) * (1 - .5 * u)
+      sheet({
+        base: [X + bx, Y, Z + bz], length: long, width: long * (.09 + .035 * random()), hue: 2.3 + .55 * random(),
+        seed: .02 + .97 * random(), age: .1 + .5 * random() * (1 - u), light: 1, steps: low ? 4 : 5,
+        azimuth: heading, turn: -side * .5, pitch: .02, fall: .05, roll: .1 * (random() - .5), twist: .25 * (random() - .5), wave: .05,
+      }, .012)
     }
   }
-  {
-    // Short blades on the irregular reef, separate from the tall canopy.
-    for (let j = 0; j < (low ? 54 : 112); j++) {
-      const az = rng() * tau,
-        r = 2.1 + 6.7 * rng()
-      const x = r * cos(az),
-        z = r * sin(az)
-      const y = ground(x, z) - 0.037
-      if(park && (Math.abs(x)<2.51 || y < -19.5))continue
+  if (cove || park) {
+    // Southern sea palms grow in stands on the ledges. A stiff stipe forks
+    // once and each arm carries a crown of long, drooping blades.
+    const place = randGen(1207)
+    const palms = low ? 15 : 34
+    for (let j = 0, tries = 0; j < palms && tries < 400; tries++) {
+      const az = place() * tau, r = 2.2 + 6.6 * pow(place(), .8)
+      const x = r * cos(az), z = r * sin(az)
+      const stand = sin(x * 1.1 + 2.3) + sin(z * 1.27 - .8) + .6 * sin(x * .53 - z * .71)
+      const y = ground(x, z) - .05
+      if (stand < .35 || (park && (Math.abs(x) < 2.51 || y < -19.5))) continue
+      j++
       rootY = y
-      for (let i = 0; i < 6; i++) {
-        const direction = tau * rng(),
-          h = 0.17 + 0.39 * rng()
-        strip(
-          4,
-          -0.14,
-          false,
-          (a, k) => {
-            const side = 0.026 * k * (1 - 0.77 * a)
-            return [
-              x + h * a * cos(direction) * 0.54 + side * sin(direction) + a * a * 0.13,
-              y + h * a * (1 - 0.37 * a),
-              z + h * a * sin(direction) * 0.61 - side * cos(direction),
-            ]
-          },
-          2,
-        )
+      const tall = .34 + .4 * place(), heading = place() * tau, tilt = .16 * tall
+      const seed = .02 + .55 * place(), light = .62 + .3 * place()
+      const top = [x + tilt * cos(heading), y + tall, z + tilt * sin(heading)]
+      round(2, -.14, light, a => .0155 - .005 * a, a => [x + tilt * a * a * cos(heading), y + tall * a, z + tilt * a * a * sin(heading)])
+      for (const arm of [-1, 1]) {
+        const way = heading + 1.57 * arm + .4 * (place() - .5)
+        const long = .07 + .06 * place()
+        const crown = [top[0] + long * cos(way), top[1] + .055, top[2] + long * sin(way)]
+        round(1, -.14, light, () => .0075, a => top.map((v, k) => v + (crown[k] - v) * a))
+        const count = low ? 4 : 6
+        for (let i = 0; i < count; i++)
+          strap(crown, .26 + .28 * place(), way + (i - (count - 1) / 2) * .95 + .5 * (place() - .5), seed, light, place())
       }
+    }
+    // Bushes of red and brown algae hold on to the stones between them.
+    const next = randGen(6061 + w.dive.site.id)
+    const clear = ({ at }) => hypot(at.x, at.z) < 10.5 && !(park && (Math.abs(at.x) < 2.2 || at.y < -21))
+    const spots = perches.filter(clear)
+    const bushes = Math.min(spots.length, low ? 90 : 330)
+    for (let j = 0; j < bushes; j++) {
+      const { at, up, size } = spots[Math.floor((j + next()) * spots.length / bushes)]
+      const kind = Math.floor(4 * next()), tall = (.15 + .25 * next() * next() + .06 * next()) * Math.min(1.3, .75 + .45 * size)
+      const axis = up.clone().multiplyScalar(.5).add(new T.Vector3(.3 * (next() - .5), .8, .3 * (next() - .5))).normalize()
+      const trait = [(kind + .04 + .92 * next()) / 4, .55 + .35 * next(), next(), tall * (.95 + .5 * next()) / 2 / clusterWidth]
+      rootY = at.y
+      for (const a of [0, 1]) for (const side of [-1, 1])
+        vertexAt([at.x + axis.x * (tall * a - .02), at.y + axis.y * (tall * a - .02), at.z + axis.z * (tall * a - .02)],
+          axis.toArray(), a, side, a, -4, trait)
+      ladder(1, 2, pictures)
+    }
+  }
+  // One stiff blade of a sea palm. It has no float, arches over and hangs.
+  function strap(base: number[], length: number, azimuth: number, seed: number, light: number, own: number) {
+    const steps = low ? 2 : 3
+    const cx = cos(azimuth), cz = sin(azimuth)
+    let out = 0, up = 0, last = 0
+    for (let j = 0; j <= steps; j++) {
+      const a = j / steps
+      const pitch = .75 - (1.7 + .7 * own) * (a + last) / 2, now = .75 - (1.7 + .7 * own) * a
+      out += cos(pitch) * (a - last) * length
+      up += sin(pitch) * (a - last) * length
+      last = a
+      const half = length * .095 * sleeve(a)
+      const lift = .35 * half * sin(6 * a + own * 9)
+      for (const k of [-1, 1])
+        vertexAt([base[0] + out * cx - k * half * cz, base[1] + up + k * lift, base[2] + out * cz + k * half * cx],
+          [-sin(now) * cx * .87 - k * .48 * cz, cos(now) * .87, -sin(now) * cz * .87 + k * .48 * cx],
+          a, k, a, -.14, [seed, light * (.7 + .3 * a), .04 + .16 * own, length * .95])
+    }
+    ladder(steps)
+  }
+
+  // The forest goes on behind the plants that are modelled blade by blade.
+  // There a whole frond is one strip that turns to the lens. The floating
+  // canopy spreads over both in broken mats.
+  const clusters: number[][] = []
+  if (cove || park) {
+    const place = randGen(5113 + w.dive.site.id)
+    const plants = low ? 12 : 22
+    for (let j = 0; j < plants; j++) {
+      let x: number, z: number
+      if (park) {
+        x = -11.6 - 6.4 * place()
+        z = (j / plants - .5) * 29 + 1.6 * (place() - .5)
+      } else {
+        // Most of them stand inshore. A few close the far side of the bay.
+        const wide = j % 6 === 5
+        const bearing = wide ? -1.9 + 3.8 * j / plants : PI - 1.62 + 3.24 * (j + .8 * (place() - .5)) / plants
+        const r = wide ? 13.6 + 1.8 * place() : 10.8 + 4.6 * place()
+        x = r * cos(bearing)
+        z = r * sin(bearing)
+      }
+      const phase = place() * tau, lean = place() - .5, tone = place()
+      const members = low || place() < .75 ? 1 : 2
+      for (let k = 0; k < members; k++) {
+        const reach = k ? .5 + .35 * place() : 1
+        const along = (h: number): [number, number] => [
+          x + lean * h / 9 + .42 * sin(h * .37 + phase) + .3 * k * cos(phase),
+          z + .4 * cos(h * .31 + phase) + .3 * k * sin(phase),
+        ]
+        // Look for the bed below the foot, which the bends move off the centre.
+        const base = ground(...along(0)) - .3
+        const height = -base * reach - .1
+        const steps = Math.ceil(height / 1.5)
+        const at = (h: number) => {
+          const [px, pz] = along(h)
+          return [px, base + h, pz]
+        }
+        rootY = base
+        const offset = place(), seed = (k ? .5 : 0) + .02 + .46 * place()
+        for (let i = 0; i <= steps; i++) {
+          const h = height * i / steps, p = at(h), q = at(h + .1)
+          const span = hypot(q[0] - p[0], .1, q[2] - p[2])
+          const axis = [(q[0] - p[0]) / span, .1 / span, (q[2] - p[2]) / span]
+          // Fronds taper towards the growing tip and thin out near the rock.
+          const wide = (.4 + .6 * smooth(h / 3.5)) * (k ? 1 - .4 * i / steps : 1)
+          const trait = [seed, .55 + .4 * h / -base, .25 + .5 * tone, wide]
+          for (const side of [-frondReach, frondReach]) vertexAt(p, axis, h / frondSpan + offset, side, i === steps ? 1 : 0, -2, trait)
+          if (i) clusters.push([p[0], p[1] - height / steps / 2, p[2], clusterWidth * .7 * height / steps, clusterWidth * wide])
+        }
+        ladder(steps, 2, pictures)
+      }
+    }
+    // Patches of canopy where the fronds of neighbouring plants meet.
+    const raft = low ? 9 : 17
+    for (let j = 0; j < raft; j++) {
+      let x: number, z: number
+      if (park) {
+        x = -6.7 - 7.8 * place()
+        z = (j / raft - .5) * 25 + 2 * (place() - .5)
+      } else {
+        const bearing = PI - 1.25 + 2.5 * (j + place()) / raft
+        const r = 6.1 + 7.2 * place()
+        x = r * cos(bearing)
+        z = r * sin(bearing)
+      }
+      const size = 1.3 + .7 * place(), turn = 2.4 + .8 * place()
+      const seed = (j % 2 ? .5 : 0) + .02 + .46 * place(), tone = place()
+      rootY = -9
+      for (let row = 0; row < 3; row++) for (let col = -1; col <= 1; col++) {
+        const u = (row - 1) * size, v = col * size
+        const y = -.012 - .034 * place()
+        vertexAt([x + u * cos(turn) - v * sin(turn), y, z + u * sin(turn) + v * cos(turn)], [0, 1, 0], row / 2, col, 0, -3,
+          [seed, 1, .1 + .5 * tone, 1])
+      }
+      ladder(2, 3, pictures)
+      clusters.push([x, -.03, z, 2.4 * size * size, size * .9])
+    }
+  }
+
+  // Fit the blades to the same vertex budget at every station. Deeper
+  // plants lengthen the gaps between their blades rather than adding more.
+  const ceiling = low ? (park ? (w.dive.target < 20 ? 15400 : 21000) : 25800) : park && w.dive.target < 20 ? 38500 : 61500
+  const nodes = (spacing: number) => {
+    const list: { frond: Frond, h: number }[] = []
+    for (const frond of fronds) {
+      const next = randGen(Math.floor(1e4 * frond.height) + 7)
+      const { height } = frond
+      for (let h = .5 + .5 * next(); h < height - .04;) {
+        const rest = height - h
+        const lower = 1 - smooth((h / height - .1) / .38)
+        const missing = sin(h * 1.9 + frond.tone * 21) + .5 * sin(h * 4.3 + frond.flow * 9)
+        if (next() > lower * .42 + .3 * smooth((missing - .7) / .7) || rest < 1.2) list.push({ frond, h })
+        // New blades split from the growing tip and separate with age.
+        h += spacing * (.72 + .56 * next()) * (.36 + .64 * smooth(rest / 1.4))
+      }
+    }
+    return list
+  }
+  const cost = (list: { frond: Frond }[]) =>
+    list.reduce((sum, { frond }) => sum + 4 + (frond.steps + 1) * (frond.steps > 8 ? 3 : 2), positions.length / 3)
+  let spacing = .15, list = nodes(spacing)
+  while (cost(list) > ceiling) list = nodes(spacing *= 1.05)
+  let previous: Frond | undefined, count = 0
+  for (const { frond, h } of list) {
+    if (frond !== previous) count = 0
+    previous = frond
+    const { stem, height, near, flow, root, tone, steps } = frond
+    rootY = root
+    const u = h / height, rest = height - h
+    const [X, Y, Z] = stem(u)
+    // Blades arise alternately and trail to the same side of the stipe.
+    // The direction of the trail turns slowly with height.
+    const side = count++ % 2 ? 1 : -1
+    const stream = flow + .75 * sin(Y * .42 + tone * tau) + .3 * sin(Y * 1.3)
+    const stray = random()
+    const heading = stream + side * (stray > .74 ? 1.2 + 1.5 * random() : .2 + 1.05 * random())
+    const young = 1 - smooth(rest / 1.7)
+    const size = (1 - .52 * young) * (.66 + .5 * random())
+    const up = .055 * (.75 + .25 * size)
+    const bx = cos(heading) * .034, bz = sin(heading) * .034
+    const tilt = random()
+    const long = (park ? 1.04 : .96) * size
+    const lifted = random() < .27 + .5 * young
+    const shade = .62 + .38 * smooth(random() * .7 + .55 * u)
+    const start = positions.length / 3, faces = indices.length
+    round(1, 1.12, shade, () => .0125 + .0065 * size, a => [X + bx * a, Math.min(-.04, Y + up * a), Z + bz * a])
+    const kept = sheet({
+      base: [X + bx, Math.min(-.04, Y + up), Z + bz], length: long, width: Math.min(.11, long * (.074 + .034 * random())),
+      hue: Math.min(.98, .12 + .5 * u + .2 * tone + .25 * random()),
+      seed: .02 + .97 * random(), age: Math.max(.02, Math.min(1, (.95 - .75 * u) * (.6 + .75 * random()) * (1 - young))),
+      light: shade, steps, gutter: near && !low,
+      azimuth: heading, turn: -side * (.2 + .7 * random()),
+      pitch: .35 + .6 * tilt, fall: lifted ? .1 + .5 * random() : 1.3 + (near ? 1.15 : .85) * random(),
+      roll: side * (.25 + .8 * random()), twist: 1.7 * (random() - .5), wave: (near ? .1 : .06) + (near ? .2 : .1) * random(),
+    })
+    if (!kept) {
+      positions.length = 3 * start
+      normals.length = traits.length = 4 * start
+      uv.length = blade.length = 2 * start
+      if (park) roots.length = start
+      indices.length = faces
     }
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('normal', new T.Int8BufferAttribute(normals.map(n => Math.round(127 * Math.max(-1, Math.min(1, n)))), 4, true))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setAttribute('blade', new T.Float32BufferAttribute(blade, 2))
+  geo.setAttribute('trait', new T.Uint8BufferAttribute(traits.map(n => Math.round(255 * Math.max(0, Math.min(1, n)))), 4, true))
   if (park) geo.setAttribute('rootY', new T.Float32BufferAttribute(roots, 1))
-  geo.setIndex(indices)
-  geo.computeVertexNormals()
+  // Nearer leaves are drawn first and hide much of what stands behind them.
+  geo.setIndex([...indices, ...pictures])
+  if (cove || park) w.canopyShade = canopyShade(geo, bottom, low, clusters)
   const { trains, strength } = seaState(w.dive.site)
   const train = ([x, z, rate, lift]) => ({ value: new T.Vector4(x, z, rate, lift * strength) })
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { ...sea.u, trainA: train(trains[0]), trainB: train(trains[1]) },
-    defines: { BOTTOM: bottom.toFixed(1), ...(park ? { AVALON: 1 } : {}), ...(w.zone===4 ? {SWIMMING:1} : {}) },
+    // Antialias the outlines cut by the shader with the existing samples.
+    alphaToCoverage: true,
+    uniforms: { ...sea.u, trainA: train(trains[0]), trainB: train(trains[1]), clusters: { value: frondAtlas(low) }, tissueMap: { value: tissueMap() } },
+    defines: { BOTTOM: bottom.toFixed(1), CLUSTER: clusterWidth.toFixed(2), ...(park ? { AVALON: 1 } : {}), ...(low ? { LEAN: 1 } : {}), ...(w.zone===4 ? {SWIMMING:1} : {}) },
     vertexShader: surge,
     fragmentShader: frond,
   })
   const plants = mesh(scene, geo, material, 0, 0, 0)
   plants.name = 'Giant kelp'
+  // Coverage is not transparency. In the canvas it would clip the brightest
+  // leaves of a saved photo. Mask it, as blending it away would make the GPU
+  // shade every hidden leaf.
+  const alpha = (write: boolean) => (r: T.WebGLRenderer) => r.getContext().colorMask(true, true, true, write)
+  plants.onBeforeRender = alpha(false)
+  plants.onAfterRender = alpha(true)
   plants.userData.sceneryMargin = 1.1 // Include both surge and blade bend.
 }

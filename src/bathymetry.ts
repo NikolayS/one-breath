@@ -75,7 +75,9 @@ export function shoresView(target) {
   // carry the same offset into the panorama, mirror and night lighting.
   let shore = 0
   while (shore < 790 && coastalDepth(31, target, 0, -shore) > 0.35) shore++
-  const view = {end, base, shore, range: Math.hypot(tipN, tipX)}
+  // Both ends on the scene's axes, east along -Z and south along +X.
+  const line = [-tipN, -tipX, -tipN - pier * Math.sin(axis), -tipX - pier * Math.cos(axis)] as const
+  const view = {end, base, shore, range: Math.hypot(tipN, tipX), line}
   shoresViews.set(target, view)
   return view
 }

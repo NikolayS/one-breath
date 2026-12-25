@@ -46,3 +46,32 @@ export class SwimInput {
         }
   }
 }
+
+// Browsers send no click for a second finger while the first is down, so a
+// thumb on Kick used to block Equalize, Charge and Turn. Act as the second
+// finger lifts. The returned test spots a click that arrives after all.
+export function secondFinger(page: EventTarget & Pick<Document, 'elementFromPoint'>, act: (name: string) => void) {
+  const button = (node: EventTarget | null) => (node as Element)?.closest?.<HTMLButtonElement>('[data-do]')
+  let last: HTMLButtonElement, at = -Infinity
+  page.addEventListener('pointerup', event => {
+    const e = event as PointerEvent
+    if (e.pointerType !== 'touch' || e.isPrimary) return
+    const b = button(e.target)
+    if (!b || b.disabled || button(page.elementFromPoint(e.clientX, e.clientY)) !== b) return
+    last = b
+    at = e.timeStamp
+    act(b.dataset.do)
+  })
+  return (e: Pick<Event, 'target' | 'timeStamp'>) => button(e.target) === last && e.timeStamp - at < 400
+}
+
+// A sheet can open under a thumb that was already resting on the water. The
+// lift counts as a click on whatever is there now. Only accept a press that
+// started in the same sheet. Keyboard clicks have no press behind them.
+export function strayLift(page: EventTarget) {
+  const sheet = (node: EventTarget | null) => (node as Element)?.closest?.('dialog') ?? null
+  let pressed: Element | null | undefined
+  page.addEventListener('pointerdown', e => { pressed = sheet(e.target) }, true)
+  return (e: Pick<MouseEvent, 'target' | 'detail'>) =>
+    e.detail > 0 && pressed !== undefined && sheet(e.target) !== null && sheet(e.target) !== pressed
+}

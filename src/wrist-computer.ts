@@ -53,7 +53,9 @@ vec3 readout(vec2 p,vec3 r,float edge,float pixel){
   float arches=abs(length(vec2(m.x-1.3,max(0.,m.y-.12)))-1.3);
   float label=1.-smoothstep(.38-.5*pixel,.38+.5*pixel,min(stems,m.y>0.?arches:9.));
   marks+=label*(1.-smoothstep(.47,1.25,pixel));
-  return tint+near*(marks*vec3(.49,.73,.78)+numeral*vec3(.77,.98,.93));
+  // The digits are lit from behind. The glass only mirrors the water.
+  ownLight=near*(marks*vec3(.49,.73,.78)+numeral*vec3(.77,.98,.93));
+  return tint;
 }
 #endif
 `

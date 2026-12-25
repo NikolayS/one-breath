@@ -1,14 +1,18 @@
-// Optional browser integration test. Real Web Audio nodes, no audio device.
+// Optional browser integration test on the current source. Real Web Audio
+// nodes, no audio device.
 // Run with bun qa/audio-return.ts [webkit|chromium] and Playwright installed.
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve, sep } from 'node:path'
+import { bundle, entries } from '../tools/bundle.ts'
 
 const browsers = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const engine = process.argv[2] || 'chromium'
 assert(['webkit', 'chromium'].includes(engine))
 const origin = 'http://127.0.0.1:5091'
 const root = resolve(import.meta.dir, '../docs')
+const game = await bundle(entries.game)
 const browser = await browsers[engine].launch({
   headless: true,
   executablePath: engine === 'webkit' ? process.env.WEBKIT_BIN : process.env.CHROME_BIN,
@@ -25,12 +29,20 @@ try {
     const u = new URL(route.request().url())
     const file = resolve(root, u.pathname === '/' ? 'index.html' : '.' + decodeURIComponent(u.pathname))
     if (u.origin !== origin || !file.startsWith(root + sep)) return route.abort()
-    return route.fulfill({ path: file })
+    if (u.pathname === '/build/game.js') return route.fulfill({ contentType: 'text/javascript', body: game })
+    return existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 })
   })
   await context.addInitScript(() => {
     const test = (window['outputTest'] = {
       hidden: false, frozen: false, failed: false, blocked: false, clockReads: 0,
       state: 'running', gain: 0, opened: 0, resets: 0, resumes: 0, denyOpen: true, attempts: 0,
+      call: false, frame: false,
+    })
+    // Count clock readings by the scene's own frames, not by the watchdog.
+    const draw = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = run => draw(time => {
+      test.frame = true
+      try { run(time) } finally { test.frame = false }
     })
     const session = Object.assign(new EventTarget(), { state: 'active' })
     Object.defineProperty(navigator, 'audioSession', { value: session })
@@ -49,7 +61,7 @@ try {
           get(target, key) {
             if (key === 'state') return test.state
             if (key === 'currentTime') {
-              test.clockReads++
+              if (test.frame) test.clockReads++
               if (!test.frozen && test.state === 'running') last = performance.now() / 1000
               return last
             }
@@ -60,8 +72,9 @@ try {
             if (key === 'resume') return async () => {
               test.resumes++
               if (test.blocked) throw Error('Touch required')
+              if (test.call) return new Promise(() => {})
               test.state = 'running'
-              test.frozen = false
+              if (!test.failed) test.frozen = false
             }
             if (key === 'close') return async () => {}
             if (key === 'createGain' && master) return () => {
@@ -208,7 +221,7 @@ try {
       const session = navigator['audioSession']
       Object.assign(session, { state: 'interrupted' })
       session.dispatchEvent(new Event('statechange'))
-      window['outputTest'].frozen = true
+      Object.assign(window['outputTest'], { frozen: true, call: true })
       return window['outputTest'].clockReads
     })
     await page.evaluate(async () => {
@@ -217,12 +230,41 @@ try {
     assert.equal((await read()).clockReads, atCall)
     await page.evaluate(() => {
       const session = navigator['audioSession']
-      window['outputTest'].frozen = false
+      Object.assign(window['outputTest'], { frozen: false, call: false })
       Object.assign(session, { state: 'active' })
       session.dispatchEvent(new Event('statechange'))
     })
     await page.waitForFunction(reads => window['outputTest'].clockReads > reads, atCall)
     assert.equal((await read()).opened, afterCall.opened)
+    // iOS can forget to report the end of a call or of an app switch. The game
+    // has to say that it is silent, and one tap on it has to reach the browser.
+    await page.evaluate(() => {
+      const session = navigator['audioSession']
+      Object.assign(session, { state: 'interrupted' })
+      session.dispatchEvent(new Event('statechange'))
+      Object.assign(window['outputTest'], { state: 'interrupted', call: true })
+    })
+    await retry.waitFor()
+    const forgotten = await read()
+    await page.evaluate(() => { window['outputTest'].call = false })
+    if (hash.startsWith('ascent')) await page.keyboard.press('Shift')
+    else await page.touchscreen.tap(190, 340)
+    assert.equal((await read()).state, 'running', 'A tap was turned away')
+    assert((await read()).resumes > forgotten.resumes && (await read()).gain > 0)
+    await retry.waitFor({ state: 'hidden' })
+    assert.equal(await page.evaluate(() => navigator['audioSession'].state), 'interrupted')
+    assert.equal((await read()).opened, forgotten.opened)
+    await page.waitForFunction(reads => window['outputTest'].clockReads > reads, (await read()).clockReads)
+    await page.evaluate(() => { Object.assign(navigator['audioSession'], { state: 'active' }) })
+    // The device stops with the page, and starts again when it returns.
+    await page.evaluate(() => {
+      window['outputTest'].hidden = true
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    assert.equal((await read()).gain, 0)
+    await page.waitForFunction(() => window['outputTest'].state === 'suspended')
+    await foreground()
+    assert((await read()).state === 'running' && (await read()).gain > 0)
     const active = await read()
     const interrupted = await switchWindow('interrupted', false)
     assert.equal(interrupted.state, 'running')
@@ -269,6 +311,16 @@ try {
       } else {
         await speaker.tap()
         assert.equal((await read()).opened, reopened.opened + 1)
+        // An impatient second tap must not mute it again. The M key always does.
+        await speaker.evaluate(async (button: HTMLElement) => {
+          while (document.querySelector('.audioWaiting')) await new Promise(requestAnimationFrame)
+          button.click()
+        })
+        assert((await read()).gain > 0)
+        await page.keyboard.press('m')
+        assert.equal((await read()).gain, 0)
+        await page.keyboard.press('m')
+        assert((await read()).gain > 0)
       }
       await page.waitForFunction(() => !document.querySelector('.audioWaiting'))
       assert.equal((await read()).state, 'running')

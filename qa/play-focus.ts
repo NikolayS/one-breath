@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import * as focus from '../src/play-focus.ts'
 import { watchPlay } from '../src/play-focus.ts'
+import * as inputs from '../src/swim-input.ts'
 import { SwimInput } from '../src/swim-input.ts'
 
 const doc = Object.assign(new EventTarget(), { hidden: false })
@@ -64,10 +66,20 @@ send('pageshow')
 visibility(false)
 assert(!swim.paused)
 assert.equal(swim.changes.length, 22, 'Focus must restore a visible swim exactly once')
+// iOS can bring the page back without any of those events.
+visibility(true)
+doc.hidden = false
+assert(swim.paused)
+send('pointerdown')
+assert(!swim.paused)
+send('pointerdown')
+visibility(false)
+assert.equal(swim.changes.length, 24, 'The first touch must restore a visible swim exactly once')
 swim.paused = true
 visibility(true)
 visibility(false)
 send('focus')
+send('pointerdown')
 assert(swim.paused, 'Manual pause was cancelled')
 swim.leave()
 
@@ -82,6 +94,7 @@ send('blur')
 visibility(true)
 visibility(false)
 send('focus')
+send('pointerdown')
 assert.deepEqual(race.changes, [[true, false]], 'Timed event must wait for Resume')
 race.leave()
 console.log('PASS · Visible swims, hidden tabs, manual pauses, navigation and timed dive protection')
@@ -137,3 +150,88 @@ assert(input.forward && Number(input.turn) === 0)
 button.onpointercancel(pointer(4))
 assert(!input.forward && Number(releases) === 2)
 console.log('PASS · Concurrent keys, steering, secondary fingers and stale pointer releases')
+
+// Fatigue must outlive the page. A phone can end a hidden game without
+// another event, and a second tab keeps the copy it opened with.
+{
+  const doc = Object.assign(new EventTarget(), { hidden: false })
+  const win = Object.assign(new EventTarget(), { document: doc })
+  const calls: string[] = []
+  const { watchRest } = focus as any
+  assert(watchRest, 'Nothing saves a dive when the page is hidden, or reads one from another tab')
+  watchRest({ key: 'save', keep: () => calls.push('keep'), read: () => calls.push('read') }, win)
+  const storage = key => win.dispatchEvent(Object.assign(new Event('storage'), { key }))
+  storage('save')
+  storage('something else')
+  assert.deepEqual(calls.splice(0), ['read'])
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  assert.deepEqual(calls.splice(0), ['keep'])
+  doc.hidden = false
+  doc.dispatchEvent(new Event('visibilitychange'))
+  assert.deepEqual(calls.splice(0), ['read'])
+  win.dispatchEvent(new Event('pagehide'))
+  win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }))
+  win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+  assert.deepEqual(calls, ['keep', 'read'])
+}
+console.log('PASS · A hidden or closed page keeps its fatigue and another tab passes it on')
+
+// One thumb holds Kick while the other taps Equalize, Charge or Turn. The
+// browser sends no click for that second finger, so the tap was lost.
+{
+  const { secondFinger } = inputs as any
+  assert(secondFinger, 'A tap is lost while another finger holds the stroke button')
+  const button = (name: string) => Object.assign({ dataset: { do: name }, disabled: false }, { closest() { return this } })
+  const eq = button('eq'), turn = button('turn'), taps: string[] = []
+  let under: unknown = eq
+  const page = Object.assign(new EventTarget(), { elementFromPoint: () => under })
+  const repeated = secondFinger(page, (name: string) => taps.push(name))
+  const lift = (target, extra = {}) => {
+    const event = new Event('pointerup')
+    for (const [name, value] of Object.entries({ target, pointerType: 'touch', isPrimary: false, clientX: 1, clientY: 1, timeStamp: 1000, ...extra }))
+      Object.defineProperty(event, name, { value })
+    page.dispatchEvent(event)
+  }
+  lift(eq)
+  assert.deepEqual(taps.splice(0), ['eq'])
+  // Some browsers do send the click as well. Never act on it twice.
+  assert(repeated({ target: eq, timeStamp: 1250 }) && !repeated({ target: turn, timeStamp: 1250 }))
+  assert(!repeated({ target: eq, timeStamp: 2500 }))
+  lift(eq, { isPrimary: true })
+  lift(eq, { pointerType: 'mouse' })
+  eq.disabled = true
+  lift(eq)
+  eq.disabled = false
+  under = turn
+  lift(eq)
+  assert.deepEqual(taps, [], 'A first finger, a mouse, a locked button or a slipped tap acted')
+}
+console.log('PASS · A second finger works the buttons while the first keeps swimming')
+
+// The scorecard opens where a thumb may still be resting. Lifting it used to
+// press Back to buoy, and the reason for the dive's end was never seen.
+{
+  const { strayLift } = inputs as any
+  assert(strayLift, 'Lifting a resting thumb presses a button that has just appeared')
+  const page = new EventTarget(), sheet = {}
+  const within = (dialog: unknown) => ({ closest: () => dialog })
+  const water = within(null), button = within(sheet)
+  const stray = strayLift(page)
+  const down = target => page.dispatchEvent(Object.defineProperty(new Event('pointerdown'), 'target', { value: target }))
+  assert(!stray({ target: button, detail: 1 }), 'A page that never saw a press blocked a click')
+  down(water)
+  assert(stray({ target: button, detail: 1 }))
+  assert(!stray({ target: button, detail: 0 }), 'The keyboard still works')
+  assert(!stray({ target: water, detail: 1 }))
+  down(button)
+  assert(!stray({ target: button, detail: 1 }) && !stray({ target: water, detail: 1 }))
+}
+console.log('PASS · A resting thumb cannot dismiss the scorecard')
+
+// A dive can be left while its shaders are still in the works. The scene that
+// put up the loading picture never opens then, so leaving takes it down.
+const app = await Bun.file(import.meta.dir + '/../src/app.ts').text()
+const leaving = app.match(/\nfunction leave\([\s\S]*?\n}/)?.[0]
+assert(leaving)
+assert.match(leaving, /game\.classList\.remove\([^)]*'awaitScenery'/, 'The loading picture stays over whatever opens next')

@@ -176,11 +176,15 @@ const specialist = migrated.training
 assert.deepEqual(specialist.best, { CWT: 125, FIM: 20 })
 assert.equal(fitness(specialist, 'CWT').technique, 1)
 assert(fitness(specialist, 'FIM').technique < .7)
-assert.equal(trainingGoal(specialist, 'FIM', sites[0]), 25)
+// Owner's decision, 25 Dec 2026: depth earned in one discipline gives about
+// half of it in the others. This goal was 25 m, and the 100 m attempts below
+// had to end above 60 m, which is now the range itself. They still never
+// reach the tag, and 85 m in the best kit is a red card. See also qa/carry-over.ts.
+assert.equal(trainingGoal(specialist, 'FIM', sites[0]), 60)
 assert.equal(play('CWT', 125, specialist, { kit: full, coast: true }).d.card, 'white')
 const draft = new SurfacePlan(new Dive({ code: 'CWT', target: 125, site: sites[0], training: specialist }), migrated)
 draft.discipline('FIM')
-assert.equal(draft.target, 25)
+assert.equal(draft.target, 60)
 draft.aim(30)
 draft.discipline('CWT')
 assert.equal(draft.target, 125)
@@ -190,10 +194,11 @@ assert.equal(draft.preview().form, fitness(specialist, 'FIM').technique)
 assert.equal(draft.build().next.reserveScale, draft.preview().reserveScale)
 for (const mode of ['Training','Competition','World tour']) for (const hz of [30, 90, 120]) {
   const { d } = play('FIM', 100, specialist, { mode, hz, kit: full, coast: true })
-  assert(d.blackout && !d.tag && d.best < 60 && d.rangeCost > 0)
+  assert(d.blackout && !d.tag && d.rangeCost > 0)
   assert.equal(settleTraining(specialist, d, range('FIM')).gain, 0)
   assert.equal(specialist.best.FIM, 20)
 }
+assert.equal(play('FIM', 85, specialist, { kit: full, coast: true }).d.card, 'red', '85 m without practice in FIM')
 const own = fitness(specialist, 'FIM')
 for (let i = 0; i < 30; i++)
   settleTraining(specialist, { code:'FIM', card:'white', target:10 }, range('FIM'))

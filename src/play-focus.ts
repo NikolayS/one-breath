@@ -29,5 +29,19 @@ export function watchPlay({ signal, active, pause, releaseKeys, timed = () => fa
   // the only later event, recover the auto-paused scene and its mixer.
   // show() ignores early focus, manual pauses and timed dives.
   win.addEventListener('focus', show, { signal })
+  // If none of them arrive, the first touch brings the swim back.
+  win.addEventListener('pointerdown', show, { signal, capture: true, passive: true })
   if (doc.hidden) hide()
+}
+
+// Fatigue belongs to the player, not to one page. Keep it as soon as the
+// page is hidden, since a phone may close it without another event. Read
+// it again when a different tab saves, or when this one comes back.
+export function watchRest({ key, keep, read }: { key: string, keep: () => void, read: () => void },
+  win: EventTarget & { document: EventTarget & { hidden: boolean } } = window) {
+  const doc = win.document
+  doc.addEventListener('visibilitychange', () => (doc.hidden ? keep() : read()))
+  win.addEventListener('pagehide', keep)
+  win.addEventListener('pageshow', e => { if ((e as PageTransitionEvent).persisted) read() })
+  win.addEventListener('storage', e => { if ((e as StorageEvent).key === key) read() })
 }

@@ -17,21 +17,28 @@ export const fish = {
   smelt:    [0x89a8a7, 0xc2d6cf,  .64, .081, .148, 6],
   jack:     [0x829da0, 0xadbb8b, 1.01, .340, .570, 6],
   bait:     [0x87aebe, 0xc3decd,  .71, .126, .218, 6],
+  // Mediterranean. Two-banded bream, damselfish, barracuda and dusky grouper.
+  twoband:  [0xa9b3ad, 0x14171b, 1.34, .160, .270, 7],
+  chromis:  [0x3f3a3c, 0x1c1a20, 1.36, .080, .125, 4],
+  barracuda:[0x93a6ad, 0xc8b45a,  .44, .520, .840, 6],
+  grouper:  [0x6e5236, 0xc4b187, 1.20, .640, .880, 8],
+  topsmelt: [0x8fa59b, 0xdbe8e0, 1,    .152, .196, 6],
 } as const
 
 // The last four values are shoal centres. Separate the shallow grazers
-// from the larger passing fish and leave the deep layers empty.
-type Stock = [Guild, Guild, number, number, number, number, number]
+// from the larger passing fish and leave the deep layers empty. Egypt's sea
+// goldies live over their corals in reef-life.ts, not out in the blue.
+export type Stock = [Guild, Guild, number, number, number, number, number]
 export const schools: Record<number, Stock> = {
   0:  ['grunt','bait', 40, 2, 4, 8, 11],
-  1:  ['anthias','fusilier', 78, 3, 6, 9, 14],
+  1:  ['fusilier','fusilier', 48, 3, 6, 9, 14],
   2:  ['tetra','tetra', 11, 1, 1.8, 2.7, 4],
   3:  ['grunt','bait', 66, 3, 6, 11, 18],
   5:  ['salema','bream', 35, 4, 9, 13, 19],
   6:  ['bait','bait', 38, 3, 5, 13, 14],
   7:  ['bream','salema', 47, 2, 6, 8, 15],
   8:  ['fusilier','bait', 58, 4, 7, 11, 19],
-  9:  ['anthias','damselfish', 55, 2, 5, 9, 13],
+  9:  ['fusilier','damselfish', 44, 2, 5, 9, 13],
   10: ['bait','fusilier', 34, 2, 5, 12, 16],
   11: ['salema','bait', 37, 3, 4, 11, 17],
   12: ['cichlid','cichlid', 21, 1, 3, 5, 8],
@@ -42,14 +49,14 @@ export const schools: Record<number, Stock> = {
   21: ['bait','bait', 6, 2, 3, 4, 6],
   22: ['salema','bream', 51, 3, 7, 12, 18],
   23: ['bait','bream', 27, 3, 6, 12, 14],
-  24: ['anthias','fusilier', 93, 2, 6, 10, 19],
+  24: ['fusilier','fusilier', 56, 2, 6, 10, 19],
   25: ['grunt','bait', 82, 3, 6, 10, 14],
   26: ['bream','bait', 38, 4, 7, 9, 17],
   27: ['bream','salema', 43, 3, 8, 13, 17],
   28: ['damselfish','fusilier', 85, 3, 6, 9, 17],
   29: ['fusilier','damselfish', 77, 4, 7, 11, 14],
   30: ['garibaldi','garibaldi', 10, 1, 3, 5, 7],
-  31: ['bait','bait', 4, 3, 4, 6, 7],
+  31: ['topsmelt','topsmelt', 8, 5, 5, 6, 6],
   32: ['cichlid','tetra', 9, 1, 2, 3, 5],
   33: ['tetra','tetra', 8, 1, 2, 3, 4],
   34: ['grunt','jack', 54, 7, 15, 20, 26],
@@ -63,11 +70,12 @@ export const schools: Record<number, Stock> = {
   42: ['grunt','bait', 29, 2, 4, 6, 9],
   43: ['damselfish','fusilier', 38, 3, 6, 8, 12],
   44: ['bait','bait', 540, 4, 6, 8, 10],
-  45: ['fusilier','anthias', 92, 4, 6, 11, 18],
+  45: ['fusilier','fusilier', 60, 4, 6, 11, 18],
   46: ['fusilier','damselfish', 87, 5, 7, 12, 22],
   47: ['jack','jack', 540, 5, 7, 9, 11],
   64: ['cichlid','cichlid', 71, 2, 3, 5, 6],
-  70: ['bait','bait', 9, 8, 9, 10, 11],
+  70: ['topsmelt','topsmelt', 17, 6, 7, 7, 8],
+  71: ['salema','twoband', 36, 4, 7, 11, 17],
 }
 
 // Constant palette selected at scene creation. Derive the group from the
@@ -98,6 +106,15 @@ vec3 flankPaint(vec2 uv) {
     mark=smoothstep(.003,.031,line+.15*smoothstep(.48,1.,x))*smoothstep(.18,.67,x)+tail;
   }else if(type<5.5){
     mark=.69*tail+.96*(1.-smoothstep(.009,.025,distance(uv,vec2(.838,.0))));
+  }else if(type>7.5){
+    // Pale blotches over brown, and a light edge to the tail.
+    vec2 q=vec2(x*7.+.7*sin(y*30.),y*22.);
+    mark=.62*mask*smoothstep(.45,.95,sin(q.x*2.1+individual)*sin(q.y+1.7*sin(q.x)))+.30*smoothstep(1.06,1.16,x);
+  }else if(type>6.5){
+    // One dark band behind the head and one before the tail.
+    float nape=smoothstep(.215,.235,x+.12*y)*(1.-smoothstep(.285,.31,x+.12*y))*smoothstep(-.06,.02,y);
+    float stalk=smoothstep(.76,.79,x)*(1.-smoothstep(.86,.89,x));
+    mark=.94*max(nape,stalk);
   }else{
     mark=.82*mask*(1.-smoothstep(.004,.023,abs(line)))+.33*tail;
   }

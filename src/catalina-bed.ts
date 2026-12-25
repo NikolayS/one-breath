@@ -96,20 +96,19 @@ export function casinoMaterial(mat:T.ShaderMaterial,swimming=false) {
     .replace('edge>=15.4','edge>=18.6')
     .replace('1.6,15.4,edge','1.6,18.6,edge')
     .replace('7.5+noise(.53*P.xz)','10.2+noise(.53*P.xz)')
-    .replace('col*=vUv.x*(.87+.6*sunPatch(P));',`
+    .replace('// Local materials.',`
     if (vUv.y>=0. && vUv.y<=1.) {
-      float wave=sin(P.x*30.+2.3*sin(P.z*1.35+P.x*.7)+5.*algal);
-      float coarse=noise(P.xz*36.);
-      vec3 grit=vec3(.37,.51,.395)*(.65+.27*coarse+.062*wave+.48*dapples+.24*albedo.g);
-      float rim=smoothstep(.72,.95,n.y+.15*algal-.08);
-      col=mix(col,grit,vUv.y*rim);
+      // Coarse pale sand between the ledges, combed by the surge.
+      float wave=sin(P.x*30.+2.3*sin(P.z*1.35+P.x*.7)+5.*growth);
+      vec3 grit=vec3(.63,.60,.49)*(.66+mix(.15,.30*noise(P.xz*36.),close)+.07*wave*close+.26*albedo.g);
+      float rim=smoothstep(.72,.95,normalize(N).y+.15*growth-.08);
+      body=mix(body,grit,vUv.y*rim);
     } else if(vUv.y>1.){
-      vec3 oxide=mix(vec3(.21,.34,.21),vec3(.58,.316,.153),algal);
-      vec3 alloy=vUv.y<2.5 ? oxide : (vUv.y<3.5 ? vec3(.094,.24,.178) : vec3(.86,.73,.36));
-      col=alloy*(.49+.81*albedo.g+.37*dapples)*(.74+.26*n.y+.21*n.x);
-      if(vUv.y<2.5)col*=.63+.79*noise(P.xz*14.+P.y*12.);
+      vec3 oxide=mix(vec3(.25,.27,.19),vec3(.58,.316,.153),growth);
+      vec3 alloy=vUv.y<2.5 ? oxide : (vUv.y<3.5 ? vec3(.115,.24,.185) : vec3(1.06,.60,.235));
+      body=alloy*(.62+.9*albedo.g);
+      if(vUv.y<2.5)body*=.63+.79*noise(P.xz*14.+P.y*12.);
     }
-    col*=vUv.x*(.88+.61*sunPatch(P));
   `)
 }
 

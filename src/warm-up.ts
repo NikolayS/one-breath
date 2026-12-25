@@ -1,0 +1,145 @@
+import * as T from 'three'
+import type { DiveScene } from './scene.ts'
+
+// The driver links a program once and builds it again for every kind of
+// target it draws to, at the first draw. Links run several at a time, builds
+// one by one on the thread that shows the page. A build that is left for the
+// dive holds the picture still, so everything the dive can meet is drawn once
+// behind the curtain. Draw each thing as soon as its own shader is linked.
+// The builds then overlap with the links and don't come after the last one.
+type Drawn = T.Mesh<T.BufferGeometry, T.ShaderMaterial>
+type Job = { object: Drawn, material: T.ShaderMaterial, target: T.WebGLRenderTarget | null }
+
+const names = new Map<string, number>()
+const name = (text: string) => {
+  if (!names.has(text)) names.set(text, names.size)
+  return names.get(text)
+}
+// Two objects with the same recipe share everything the driver builds.
+function recipe({ geometry: g, isInstancedMesh }: Drawn & { isInstancedMesh?: boolean }, m: T.ShaderMaterial) {
+  const shape = Object.entries(g.attributes).map(([key, a]) => {
+    const { data } = a as T.InterleavedBufferAttribute
+    return [key, a.itemSize, a.array.constructor.name, a.normalized, data?.stride ?? 0].join(' ')
+  }).sort().join()
+  return [name(m.vertexShader ?? m.type), name(m.fragmentShader ?? m.type), JSON.stringify(m.defines), m.side, m.transparent, m.blending,
+    m.alphaToCoverage, m.premultipliedAlpha, m.colorWrite, !!isInstancedMesh, name(shape)].join('|')
+}
+// Three.js links a shader twice when it draws single objects and instances.
+// As the only copy of itself, at its own origin, a single one takes the
+// program of the others.
+export function shareInstanced(scene: T.Scene) {
+  const single: Drawn[] = [], copied = new Set<string>()
+  const shader = (m: T.ShaderMaterial) => [name(m.vertexShader), name(m.fragmentShader), JSON.stringify(m.defines), m.side, m.transparent, m.alphaToCoverage].join('|')
+  scene.traverse((object: any) => {
+    // Plain parts in one colour are also built during the dive. They keep both.
+    const { vertexShader, uniforms } = object.material ?? {}
+    if (!object.isMesh || !vertexShader?.includes('p=instanceMatrix*p') || uniforms.base) return
+    if (object.isInstancedMesh) copied.add(shader(object.material))
+    else single.push(object)
+  })
+  for (const object of single) if (copied.has(shader(object.material))) Object.assign(object, {
+    isInstancedMesh: true, count: 1, instanceMatrix: new T.InstancedBufferAttribute(new Float32Array(new T.Matrix4().elements), 16),
+    instanceColor: null, morphTexture: null, dispose: () => object.dispatchEvent({ type: 'dispose' } as never),
+  })
+}
+// Draw one object on its own, wherever it is and however little of it the
+// view has left to draw.
+function alone({ object, material }: Job, draw: () => void) {
+  const { visible, frustumCulled, children, geometry: g, material: own } = object, { start, count } = g.drawRange
+  const mesh = object as unknown as T.InstancedMesh, batch = g as T.InstancedBufferGeometry
+  const copies = mesh.count, instances = batch.instanceCount
+  object.visible = true
+  object.frustumCulled = false
+  object.children = []
+  object.material = material
+  if (!count) g.setDrawRange(0, 3)
+  if (mesh.isInstancedMesh && !copies) mesh.count = 1
+  if (batch.isInstancedBufferGeometry && !instances) batch.instanceCount = 1
+  try {
+    draw()
+  } finally {
+    Object.assign(object, { visible, frustumCulled, children, material: own })
+    g.setDrawRange(start, count)
+    if (mesh.isInstancedMesh) mesh.count = copies
+    if (batch.isInstancedBufferGeometry) batch.instanceCount = instances
+  }
+}
+
+export class WarmUp {
+  private readonly jobs: Job[] = []
+  private readonly port = new T.Vector4()
+
+  constructor(private readonly world: DiveScene) {
+    const { scene, camera, horizon, strata, renderer: r, state } = world
+    const { cols, resolve, shelf } = horizon
+    const all: Drawn[] = []
+    scene.traverse((object: any) => {
+      if ((object.isMesh || object.isPoints || object.isLine) && object.material) all.push(object)
+    })
+    scene.updateMatrixWorld()
+    const seen = new Set<string>()
+    const add = (object: Drawn, target: Job['target'], material = object.material) => {
+      const key = recipe(object, material) + (target ? target.texture.id : '')
+      if (seen.has(key)) return
+      seen.add(key)
+      this.jobs.push({ object, material, target })
+    }
+    const dry = new Set<object>()
+    world.coastline?.traverse(object => dry.add(object))
+    const wet = all.filter(object => !dry.has(object))
+    for (const object of all) add(object, cols)
+    // Under water the picture goes straight to the canvas, or through the
+    // resolve pass where the canvas has fewer pixels than the screen.
+    if (!resolve || state.quality === 'Auto') for (const object of wet) add(object, null)
+    if (resolve) add(resolve as Drawn, null)
+    for (const { tube, fine } of horizon.cords) add(tube as Drawn, cols, fine)
+    if (shelf) add(shelf.quad as Drawn, shelf.field)
+    add(horizon.sheet as Drawn, null)
+    add(horizon.skySheet as Drawn, horizon.sky)
+    // The film first shows when the athlete lifts the mask after the dive.
+    if (horizon.glass) add(horizon.glass.film as Drawn, null)
+    if (strata) {
+      strata.prepare(world)
+      for (const object of wet) add(object, strata.buffer)
+      add(strata.soft.children[0] as Drawn, strata.mist)
+      add(strata.sheet as Drawn, null)
+    }
+    // Ask for every shader before anything waits for one.
+    for (const job of this.jobs) alone(job, () => r.compile(job.object, camera))
+  }
+  get left() {
+    return this.jobs.length
+  }
+  // Draw whatever the driver has linked since the last call.
+  step() {
+    const { renderer: r } = this.world
+    const linked = ({ material }: Job) => {
+      const { currentProgram } = r.properties.get(material) as { currentProgram?: { isReady(): boolean } }
+      return !currentProgram || currentProgram.isReady()
+    }
+    const ready = this.jobs.filter(linked)
+    for (const job of ready) this.jobs.splice(this.jobs.indexOf(job), 1)
+    this.build(ready)
+  }
+  // Everything that is left, in one go, for a scene that has to show at once.
+  finish() {
+    this.build(this.jobs.splice(0))
+  }
+  private build(jobs: Job[]) {
+    const { renderer: r, camera } = this.world
+    const { autoClear } = r, before = r.getRenderTarget()
+    r.getViewport(this.port)
+    r.autoClear = false
+    try {
+      for (const job of jobs) {
+        r.setRenderTarget(job.target)
+        if (!job.target) r.setViewport(0, 0, 3, 3)
+        alone(job, () => r.render(job.object, camera))
+      }
+    } finally {
+      r.autoClear = autoClear
+      r.setRenderTarget(before)
+      r.setViewport(this.port)
+    }
+  }
+}

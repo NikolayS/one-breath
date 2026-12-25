@@ -45,6 +45,12 @@ class StrokeControl {
       return
     }
     if (!['down', 'up', 'swim'].includes(d.phase)) return
+    if (this.wavering(d)) {
+      // Going on past the last warning takes a new press, held down. A
+      // tap that keeps the old rhythm is not an answer to it.
+      if (d.cueAt != null && d.t - d.cueAt > .3) d.resisting = d.t
+      return
+    }
     if (this.leg !== d.phase) this.reset()
     this.leg = d.phase
     // Account for the stroke that continues under inertia after release.
@@ -63,8 +69,20 @@ class StrokeControl {
     }
     if (d.cycle >= this.until) this.until = start + stroke - carry / d.e.period
   }
+  // A beginner's legs stop at the last warning, even with Kick held down.
+  wavering(d) {
+    return d.returnCue === 2 && d.beginner && !d.pushedOn && d.phase !== 'up'
+  }
   tick(d, dt, held) {
     if (d.sled && !d.up) return d.tick(dt, held)
+    if (this.wavering(d)) {
+      if (!held) d.resisting = undefined
+      if (d.t - d.resisting > .5) d.pushedOn = true
+      else {
+        held = false
+        this.until = 0
+      }
+    }
     // Carry a held swim control across a tag just like a press during
     // the turn. Releasing before the first catch still earns one stroke.
     if (held && d.openingStroke && this.leg !== d.phase) this.press(d)

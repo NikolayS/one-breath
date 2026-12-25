@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { V, mesh, randGen, vec, valueNoise } from './ocean.ts'
-import { avalonStation } from './avalon.ts'
+import { avalonStation, islandLight } from './avalon.ts'
 import { domeOptics } from './wave-optics.ts'
 
 // The park sits on the outside of the harbor arm. All distances here
 // are stage dimensions in metres. The line moves away from the concrete
 // landing with depth, at the same rate as the reef below it.
-const enum Finish { Basalt, Concrete, Steel, Float, Lamp, Cloth, Step }
+const enum Finish { Basalt, Concrete, Steel, Float, Lamp, Cloth, Step, Boat }
 export function casinoApron(target: number, low: boolean) {
   const z = -avalonStation(target).stairs
   const rand = randGen(1929)
@@ -53,23 +53,31 @@ export function casinoApron(target: number, low: boolean) {
   }
   // Loose armor on both sides of the entry, then a longer, lower arm
   // running seaward to port. Cross-sections overlap below the water.
-  const granites=[0x9b907b,0x746654,0x514c42,0x907c68,0x494345,0x8a7966]
-  // Chip a set of outlines once. For duplicated vertices on opposite
-  // sides of a hard edge, the same displacement keeps the faces sealed.
-  const quarry=Array.from({length:low ? 0 : 7},(_,k)=>{
-    const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position
+  const granites=[0xb3a68f,0x98897a,0x857767,0xa89a88,0x7d756d,0x9f8d77]
+  // Quarried stone: round blanks split along a few flat planes. Shared
+  // vertices land on the same plane, so every face stays closed.
+  const quarry=Array.from({length:low ? 4 : 9},()=>{
+    const g=new T.IcosahedronGeometry(1,low ? 0 : 1),p=g.attributes.position
+    const cuts=Array.from({length:7},(_,k)=>{
+      const side=k*2*Math.PI/5+.5*rand()
+      const n=k<5 ? V(Math.cos(side),.34*rand()-.12,Math.sin(side)) : V(.24*rand()-.12,k===5 ? 1 : -1,.24*rand()-.12)
+      return {n:n.normalize(),d:k<5 ? .60+.24*rand() : .50+.17*rand()}
+    })
     for(let i=0;i<p.count;i++){
-      const x=p.getX(i),y=p.getY(i),u=p.getZ(i)
-      const r=.92+.19*Math.sin(6*x+2*y+k)*Math.cos(k*3+5*u)+.13*Math.cos(y*6+k)
-      p.setXYZ(i,r*x+u*.13,Math.min(.77,r*y),r*u+.21*y)
+      v.fromBufferAttribute(p,i).multiplyScalar(1.16)
+      for(const {n,d} of cuts){
+        const over=v.dot(n)-d
+        if(over>0)v.addScaledVector(n,-over)
+      }
+      p.setXYZ(i,v.x,v.y,v.z)
     }
     return g
   })
   function block(x:number,y:number,d:number,size:number){
-    q.setFromEuler(new T.Euler(rand()*2,rand()*5,rand()*.8))
-    const form=low || size<.79 ? stone : quarry[Math.floor(rand()*quarry.length)]
-    put(form,Finish.Basalt,granites[Math.floor(rand()*granites.length)],V(x,y,d),
-      size*(.89+.56*rand()),size*(.59+.32*rand()),size,q,.74+.46*rand())
+    q.setFromEuler(new T.Euler((rand()-.5)*.62,rand()*6.3,(rand()-.5)*.62))
+    const form=quarry[Math.floor(rand()*quarry.length)]
+    put(!low && size<.80 ? stone : form,Finish.Basalt,granites[Math.floor(rand()*granites.length)],V(x,y,d),
+      size*(1.02+.46*rand()),size*(.92+.34*rand()),size*(1+.2*rand()),q,.80+.34*rand())
   }
   for(let side=-1;side<=1;side+=2){
     for(let i=0;i<(side<0?19:31);i+=1.03){
@@ -77,16 +85,17 @@ export function casinoApron(target: number, low: boolean) {
       const tail=Math.max(0, i-(side<0?14:20))
       const h=1-.066*tail
       block(x,(.42+.45*rand())*h,z+.54-.4*tail,(.74+.54*rand())*h)
-      block(x+.2*side,.16*h,z+1.92-.44*tail,(.61+.43*rand())*h)
+      if(!low||i<20)block(x+.2*side,.16*h,z+1.92-.44*tail,(.61+.43*rand())*h)
       if(!low)block(x+.4*side,.09,z+2.53-.44*tail+.48*rand(),.24+.51*rand())
     }
   }
   const tip=V(-63,0,z+35)
   for(let i=0;i<=52;i++){
     const p=V(-17,0,z).lerp(tip,i/52)
-    block(p.x,.31+rand()*.39,p.z,1.21+rand()*.31)
-    block(p.x+.72,.15,p.z+1.53,.81+rand()*.39)
-    if(!low)block(p.x+1.13,.03,p.z+2.15+rand()*.58,.44+rand()*.44)
+    // Two courses of armor with a flatter crown, smaller rubble at the toe.
+    block(p.x+(rand()-.5)*.5,.52+rand()*.30,p.z,.98+rand()*.24)
+    block(p.x+.66,.10+rand()*.12,p.z+1.42,.80+rand()*.30)
+    if(!low)block(p.x+1.13,.03,p.z+2.15+rand()*.58,.44+rand()*.26)
   }
   // Avalon Bay Light 2, a triangular red daymark and a four-second flash.
   const mast=(y:number)=>V(tip.x,y,tip.z)
@@ -109,6 +118,33 @@ export function casinoApron(target: number, low: boolean) {
     }
   }
   flag(entry-2.85,5.31,z-.6)
+  // Sloops on their moorings behind the harbor arm, all lying to the same
+  // breeze. The pivot travels with each vertex so the GPU can roll them.
+  const trim=[0x24507d,0x2d5e54,0x7c2f2c,0x24507d]
+  const berths=[[-80,12,9.6],[-66,-6,8.4],[-76,1,10.4],[-54,-13,7.8]]
+  for(const [k,[bx,bz,length]] of berths.slice(0,low?1:4).entries()){
+    const at=V(bx,0,z+bz), first=pos.length/3, turn=new T.Quaternion().setFromAxisAngle(up,.62+.10*k)
+    const local=(x:number,y:number,d:number)=>V(x,y,d).multiplyScalar(length/9).applyQuaternion(turn).add(at)
+    const stations=[[-4.4,.95,.92],[-2.4,1.42,.86],[.2,1.52,.90],[2.6,1.0,1.06],[4.7,.03,1.28]]
+    const hull=pos.length/3
+    for(const [along,beam,sheer] of stations)for(const [side,level,color] of [[-1,1,0xf2f1ec],[-1,.16,0xf2f1ec],[-.55,-.35,0x23384f],[.55,-.35,0x23384f],[1,.16,0xf2f1ec],[1,1,0xf2f1ec]]){
+      const p=local(along*(level<0?.86:1),level<0?level:sheer*level,side*beam), c=vec(color)
+      pos.push(p.x,p.y,p.z);rgb.push(c.r,c.g,c.b);properties.push(Finish.Boat,0,0)
+    }
+    for(let i=1;i<5;i++)for(let j=0;j<6;j++){
+      const n=hull+6*i+j,m=hull+6*i+(j+1)%6
+      indices.push(n-6,n,m,n-6,m,m-6)
+    }
+    for(let j=1;j<5;j++)indices.push(hull,hull+j,hull+j+1)
+    put(box,Finish.Boat,0xe9e6dc,local(.2,1.18,0),3.4*length/9,.62*length/9,1.7*length/9,turn)
+    put(box,Finish.Boat,0x1d2b36,local(.2,1.24,0),3.0*length/9,.2*length/9,1.74*length/9,turn)
+    pipe(local(.9,.9,0),local(.9,12.4,0),.075,0xe6e5df,Finish.Boat)
+    pipe(local(.8,2.1,0),local(-3.5,2.2,0),.17,trim[k],Finish.Boat)
+    // A furled jib. Bare wire would be a fraction of a pixel out here.
+    pipe(local(4.5,1.5,0),local(1.0,11.4,0),.062,0xdfe0dc,Finish.Boat)
+    pipe(local(.9,12.4,0),local(.9,12.75,0),.12,0xffffff,Finish.Boat)
+    for(let i=first;i<pos.length/3;i++){properties[3*i+1]=at.x;properties[3*i+2]=at.z}
+  }
   // Park boundary floats outside the swim area. Their motion is evaluated
   // on the GPU, including in the reflection pass.
   for(const side of [-1,1])for(let i=0;i<10;i++){
@@ -142,12 +178,20 @@ export function casinoPoint({dive,sea,scene,low}){
           P.z+=F.y*(.19*sin(ripple)+.037*cos(1.71*ripple));
           P.y+=F.y*(.063*sin(.8*ripple)-.12);
         }
+        if(F.x>6.5){
+          // Roll about the fore-and-aft line, with a slow heave.
+          float beat=F.y*.71+F.z*.37;
+          float roll=.034*sin(1.13*t+beat)+.013*sin(2.03*t+1.7*beat);
+          vec2 keel=vec2(sin(.62),cos(.62));
+          P.xz+=keel*roll*P.y;
+          P.y+=.05*sin(.83*t+beat)-roll*dot(position.xz-F.yz,keel);
+        }
         gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
       }`,
     fragmentShader:valueNoise+`
-      uniform float t,dusk,mirrorPass,loaded;
-      uniform sampler2D coast;
+      uniform float t,dusk,mirrorPass;
       ${domeOptics}
+      ${islandLight}
       varying vec3 P,N,C,F;
       void main(){
         if(mirrorPass<.5 && lensPlane.w<.5 && domeLine(normalize(P-cameraPosition))<0.)discard;
@@ -155,18 +199,24 @@ export function casinoPoint({dive,sea,scene,low}){
         if(dot(n,eye)<0.)n=-n;
         float key=max(0.,dot(n,normalize(vec3(-.74,.79,.39))));
         vec3 c=C;
-        if(F.x<1.5 || F.x>5.5){
+        float gleam=0.;
+        if(F.x<1.5 || abs(F.x-6.)<.5){
           vec2 p=vec2(P.x-P.z*.56,P.y+.2*P.z);
-          float grain=noise(p*4.8)+.6*noise(p*21.);
+          float near=1.-smoothstep(.10,.34,fwidth(P.x)+fwidth(P.z));
+          float grain=noise(p*4.8)+.6*mix(.5,noise(p*21.),near);
           float tide=.26+.083*sin(P.x*4.+P.z*.64)+.12*grain+.05*cos(2.7*t+P.z);
           float dry=smoothstep(tide-.18,tide+.07,P.y);
-          float value=F.x<.5 ? .45+.62*key+.24*grain : .61+.34*key+.12*grain;
-          if(F.x<.5 && loaded>.5){
-            // Reuse the waterline stone surface below the ballroom.
-            float u=.48+.272*sin(p.x*.16+.16*P.y);
-            float h=599.+10.*sin(2.81*p.y+.6*P.x)+2.*grain;
-            vec3 crust=texture2D(coast,vec2(u,1.-h/724.),-.35).rgb;
-            c=mix(c,crust,.54)*(.75+.29*grain);
+          float value=.61+.34*key+.12*grain;
+          if(F.x<.5){
+            // Crystalline faces, bleached on top, dark in the gaps between
+            // the stones and rust-brown where the seams run.
+            float seam=noise(vec2(p.x*1.7+3.*p.y,p.y*6.1-P.z));
+            float open=.5+.5*n.y;
+            value=.30+.52*key+.30*open*open+.19*(grain-.8);
+            value*=mix(.46,1.,smoothstep(-.1,.95,P.y+.55*n.y+.18*grain));
+            c=mix(c,c*vec3(1.08,.90,.74),.55*smoothstep(.48,.80,seam));
+            c=mix(c,vec3(.74,.72,.67),.34*smoothstep(.62,.95,n.y)*smoothstep(.5,.95,grain));
+            gleam=(1.-dry)*pow(max(0.,dot(reflect(-eye,n),normalize(vec3(-.62,.49,-.62)))),18.);
           }
           if(F.x>5.5){
             // The upper edge catches light, the nosing shadows the
@@ -177,16 +227,35 @@ export function casinoPoint({dive,sea,scene,low}){
             value*=.91+sharp*(.27*light-.115*sin(6.28318*tread));
             value*=.77+.23*smoothstep(.01,.17,abs(mod(P.x+1.55+.89+.12*P.y,1.78)-.89));
           }
-          c*=value*mix(vec3(.21,.32,.29),vec3(1.),dry);
+          // Algae below the splash line, over a wet band.
+          c*=value*mix(vec3(.24,.30,.20),vec3(1.),dry);
+          c+=.10*gleam*(1.-dusk);
         }else if(F.x<2.5){
           c*=.68+.32*key+.24*abs(n.y);
+        }else if(F.x>6.5){
+          c*=.56+.40*key+.16*max(0.,n.y);
+          // The light returned by the water plays along the topsides.
+          c+=vec3(.05,.10,.10)*(1.-smoothstep(.2,1.1,P.y))*(.5+.5*sin(P.x*3.1+P.z*2.3+2.7*t))*(1.-dusk);
         }else if(F.x>4.5){
           float slash=1.-smoothstep(.081,.17,abs(F.y-F.z));
           c=mix(c,vec3(1.),slash)*(.90+.10*sin(9.*F.y-.7*F.z-5.3*t));
         }else c*=.62+.49*key;
-        c=mix(c,vec3(.69,.77,.85),.22*smoothstep(32.,110.,length(P-cameraPosition)));
-        c*=mix(vec3(1.),vec3(1.08,.72,.57),smoothstep(.0,.56,dusk));
-        c*=mix(vec3(1.),vec3(.078,.24,.46),smoothstep(.56,1.,dusk));
+        c=mix(c,vec3(.69,.77,.85),.17*smoothstep(32.,110.,length(P-cameraPosition)));
+        if(dusk>0.){
+          vec3 day=c;
+          // The bluff takes the last sun off the wall. Only the upper faces and
+          // the far end of the arm still catch some of it.
+          float shade=F.x<2.5||abs(F.x-6.)<.5?.34+.26*smoothstep(-20.,-60.,P.x):.8;
+          c=islandLight(c,shade*smoothstep(-.02,.75,dot(n,lastSun)+.25*n.y));
+          float lamps=lamplight();
+          // The esplanade lamps catch the crown of the wall. An anchor
+          // light burns at each masthead.
+          if(F.x<2.5||abs(F.x-6.)<.5)c+=vec3(1.,.70,.39)*day*lamps*(.10+.26*max(0.,n.y))*smoothstep(.5,1.9,P.y)*smoothstep(50.,20.,abs(P.x));
+          if(F.x>6.5){
+            c+=vec3(1.,.93,.78)*lamps*step(.99,min(C.r,C.b));
+            c+=vec3(1.,.66,.34)*lamps*.55*step(C.r,.125)*step(.6,P.y);
+          }
+        }
         if(abs(F.x-4.)<.5)c+=vec3(1.,.07,.025)*(1.-smoothstep(.36,.56,mod(t,4.)));
         gl_FragColor=vec4(c,1.);
       }`

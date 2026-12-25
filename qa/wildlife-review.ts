@@ -19,7 +19,7 @@ function seaFixture() {
 const m = new T.Matrix4(), pos = V(), v = V(), nose = V()
 let samples = 0
 for (const [id, maxLength] of [
-  [1, .286], [2, .16], [3, .32], [9, .24], [30, .30], [31, .31], [38, .16],
+  [1, .286], [2, .16], [3, .32], [9, .286], [30, .30], [31, .31], [38, .16],
   [44, .22], [47, .58], [64, .5], [70, .31],
 ]) {
   const site = sites[id]
@@ -47,10 +47,11 @@ for (const [id, maxLength] of [
         const along = -Math.sin(dahabAxis)*pos.x - Math.cos(dahabAxis)*pos.z
         const across = Math.cos(dahabAxis)*pos.x - Math.sin(dahabAxis)*pos.z
         assert(along > 4 && along < 8.25 && Math.abs(across) < 5.25, 'Outside the saddle approach')
-        if (i%4 < 2) {
-          assert(nose.length() * span <= .1411, 'Oversize anthias')
-          assert(pos.y > -6.6 && across * (i%4 ? 1 : -1) > 0, 'Anthias lost its side of the lip')
-        }
+        // Three runs of fusiliers, one above the other. The goldies of this
+        // reef keep to their corals and are checked in reef-fish.ts.
+        assert(nose.length() * span > .15, 'Undersize fusilier')
+        const layer = pos.y + 5.15 + 1.15*(i%4)
+        assert(layer > -1.5 && layer < 1.5, 'Fusilier left its run')
       }
       assert(m.determinant() > 0)
       if (frame) {

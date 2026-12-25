@@ -63,6 +63,21 @@ export function splitRim(parts: T.BufferGeometry[], rimDepth: number) {
 // Give the rest of the wall and any fully submerged boulders the same
 // stone, light field and fog without compiling a sky lookup into them.
 export const cliffRimDepth = 5.2
+// How much of the stone shows at the lip. A swimmer who has left the buoy
+// sees what is right below. The view from the line is kept.
+export const lipCover = `
+#ifdef REEF_CREST
+uniform float reefTop;
+#endif
+float lipCover(vec3 P){
+  float margin=.62+noise(P.xz*.72)*1.61;
+  float cover=smoothstep(margin-.36,margin+2.7,-P.y);
+  #ifdef REEF_CREST
+  float close=reefTop*step(cameraPosition.y,0.)*(1.-smoothstep(3.4,7.,distance(cameraPosition,P)));
+  cover=mix(cover,smoothstep(.0,.25,-P.y),close);
+  #endif
+  return cover;
+}`
 
 export function splitCliff(wall: T.Mesh<T.BufferGeometry, T.ShaderMaterial>,
   rocks: T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial>) {
@@ -78,6 +93,10 @@ export function splitCliff(wall: T.Mesh<T.BufferGeometry, T.ShaderMaterial>,
   lip.renderOrder = wall.renderOrder
   lip.userData.sceneryMargin = wall.userData.sceneryMargin
   wall.add(lip)
+  // The driver builds a shader again for every shape of vertex. Give the
+  // boulders the one the wall has. They light themselves and ignore this.
+  wall.geometry.deleteAttribute('uv')
+  rocks.geometry.setAttribute('lightAccess', new T.BufferAttribute(new Float32Array(rocks.geometry.attributes.position.count), 1))
 
   // Classify by transformed bounds so a rock spanning the blend keeps
   // refraction across its entire silhouette, even after it rotates.

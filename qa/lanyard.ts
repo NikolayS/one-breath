@@ -5,7 +5,7 @@ import { clipRadius } from '../src/tether.ts'
 import { Dive, events } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { shoreDepth } from '../src/habitat.ts'
-import { demo, timeline, Film, inspect } from '../src/film.ts'
+import { ascentDemo, demo, timeline, Film, inspect } from '../src/film.ts'
 import { strokeControl } from '../src/glide.ts'
 import { fresh, gear, loadout } from '../src/equipment.ts'
 import { eliteProfile } from '../src/training.ts'
@@ -137,6 +137,18 @@ for (const [code, event] of Object.entries(events)) {
     const t = movie.start + n / 30
     movie.sample(d, t)
     check(d, t + 4, !d.sled)
+  }
+}
+// Hanging on the plate folds the legs up against the cable. Short of the plate
+// the slider drops past an arm or a foot that is on its way up.
+for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const early of [0, 6, 12, 24]) {
+  const log = early ? ascentDemo({ code, site: 2, target: 40, early, system: 'AIDA' }) :
+    demo(code, 2, 40, {}, undefined, undefined, 0, 2)
+  const movie = timeline(log), dive = new Dive({ site: sites[2], code, target: 40 })
+  const turn = early ? log.film.find(f => f[9] > 0)[9] / 100 : log.film.find(f => f[6] === 2)[0] / 1000
+  for (let n = early ? 0 : -75; n <= 90; n++) {
+    movie.sample(dive, turn + n / 30)
+    check(dive, turn + n / 30, true)
   }
 }
 // Sample more densely as the wrist rolls from the buoy onto the mask.

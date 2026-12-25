@@ -249,7 +249,8 @@ export function bindCamera(scene, { canMove, canShoot, onMove, wake, freeze, res
   canvas.onlostpointercapture = canvas.onpointercancel = (e) => pointers.delete(e.pointerId)
   canvas.onwheel = (e) => {
     e.preventDefault()
-    zoom(Math.exp(-e.deltaY * 0.001))
+    // A trackpad reports a pinch as small steps of the wheel with Control.
+    zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.001)))
   }
   canvas.ondblclick = reset
   return {

@@ -1,4 +1,4 @@
-import { trainingGoal, targetNote } from './training-view.ts'
+import { trainingGoal, targetNote, beyondRange } from './training-view.ts'
 import { fitKeys, kitLabel, stock, tuning } from './balance.ts'
 import { fitFields, balanceReport } from './balance-panel.ts'
 import { Dive, events, range, clamp, pretty } from './engine.ts'
@@ -35,6 +35,13 @@ const quickDepth = new Map(depthStyles.map(([code]) => [code, depthChoices(code,
 const exhibition = depthChoices(null, true)
 export function buoyControls(code, button) {
   return '<div class="buoyOptions">' + (quickDepth.get(code) ?? exhibition) + button + '</div>'
+}
+// The same warning at the buoy or wall, with the goal one tap away.
+export function riskLine(d: Dive, profile, button: (action: string, label: string, cls?: string) => string) {
+  const risk = d.fitness && beyondRange(profile, d.code, d.target)
+  if (!risk) return ''
+  return '<div class="riskLine"><span><b>' + risk.title + '</b><small>' + risk.note + '</small></span>' +
+    button('goalDepth', 'Use ' + pretty(d.code, trainingGoal(profile, d.code, d.site)), 'riskGoal') + '</div>'
 }
 const barefoot = {
   CNF: 'Breaststroke and glide',

@@ -137,6 +137,29 @@ for (const hz of [30, 60, 90, 120]) for (const target of [20, 35])
 console.log('FIM ascent · max line offset and slip during catch (mm)', (grip * 1000).toFixed(1), (travel * 1000).toFixed(1))
 assert(grip < .023 && travel < .018)
 
+// The body is already rising when the fingers close. Off the plate the hand used
+// to reach overhead, then wait for the line at the chest and pull half as far.
+{
+  const heights: number[] = [], hz = 60
+  for (const [target, early] of [[10, 0], [20, 0], [40, 0], [75, 0], [40, 5], [40, 9], [40, 16], [40, 30]]) {
+    const dive = new Dive({ code: 'FIM', site: sites[1], target, assist: true })
+    const control = strokeControl(dive)
+    dive.start()
+    for (let i = 0; i < 200 * hz && !dive.up; i++) {
+      if (dive.fillDue) assert(dive.chargeFill())
+      if (dive.ears > .6 || dive.check > 1) dive.equalize()
+      if (early ? dive.d >= early && !dive.braking : dive.phase === 'plate') dive.turn()
+      control.tick(dive, 1 / hz, true)
+    }
+    const start = Math.ceil(dive.cycle * 2 - 1e-6) / 2
+    while (dive.cycle - start < .105) control.tick(dive, 1 / hz, true)
+    const hand = draw(dive, start * 2 % 2)
+    heights.push(hand.y - w.player.head.localToWorld(V(0, .1, .04)).y)
+  }
+  console.log('FIM first pull · grip over the mask after the plate and early turns (m)', heights.map(h => h.toFixed(2)).join(' '))
+  assert(Math.min(...heights) > .12 && Math.max(...heights) < .4, 'The first pull after a turn started from the chest')
+}
+
 // Follow complete alternating strokes in both directions. Use a nose clip
 // to isolate the line hand from the separate mask equalization animation.
 const range = values => Math.max(...values) - Math.min(...values)
@@ -334,6 +357,110 @@ for (const phase of ['down', 'up']) for (const first of [0, .5]) {
   assert(clearances.length > 200 && percentile(.95) < .003, 'Fingers hovered around the rope during the pull')
   console.log('FIM closed hand · nearest skin to line centre (mm)', (closest * 1000).toFixed(1))
   assert(closest > .010 && closest < .013, 'Fingers cut through or floated off the line')
+}
+
+// A grip can also end wrongly. Let go at any point of a pull, change your
+// mind, equalize or leave the plate, and the open hand has to come away
+// around the line. It used to be dragged straight through while still closed.
+{
+  let hz = 60
+  const { suit, root } = w.player
+  const { joints, position } = suit.mesh.geometry.attributes
+  const hands = Array.from({ length: position.count }, (_, i) => i)
+    .filter(i => suit.list[joints.getX(i)].name.includes('Hand'))
+  const vertices = new Float32Array(hands.length * 3)
+  const vertex = V(), centre = V()
+  function follow(dive: Dive, seconds: number, move: (second: number) => void) {
+    let least = Infinity, fastest = 0
+    const last: ReturnType<typeof V>[] = []
+    for (let i = 0; i < seconds * hz; i++) {
+      move(i / hz)
+      draw(dive, 0)
+      skin(suit, hands, vertices)
+      // Measure from the line itself. Under load it bends 15 cm off its axis.
+      for (let j = 0; j < vertices.length; j += 3) {
+        vertex.fromArray(vertices, j).applyMatrix4(root.matrixWorld).sub(w.lineGroup.position)
+        least = Math.min(least, vertex.distanceTo(w.diveLine.sample(-vertex.y, centre)))
+      }
+      w.player.arms.forEach(({ c }, k) => {
+        if (last[k]) fastest = Math.max(fastest, hz * c.distanceTo(last[k]))
+        last[k] = c.clone()
+      })
+    }
+    return { least, fastest }
+  }
+  const begin = (target: number) => {
+    const dive = new Dive({ code: 'FIM', site: sites[1], target, assist: true })
+    dive.start()
+    return { dive, control: strokeControl(dive) }
+  }
+  const care = (dive: Dive) => {
+    if (dive.fillDue) assert(dive.chargeFill())
+    if (!dive.up && (dive.ears > .6 || dive.check > 1)) dive.equalize()
+  }
+  const until = (dive: Dive, done: () => boolean, step: () => void) => {
+    for (let i = 0; !done(); i++) {
+      assert(i < 200 * hz && !dive.finished && dive.phase !== 'protocol', 'The swimmer never got there')
+      step()
+    }
+  }
+  // Swim until a hand has carried this much of its pull.
+  const reach = (dive: Dive, phase: number, step: () => void) => {
+    const next = Math.ceil(dive.cycle - phase) + phase
+    until(dive, () => dive.cycle >= next, step)
+  }
+  const worst = { release: Infinity, freefall: Infinity, equalize: Infinity, plate: Infinity }
+  let rush = 0
+  for (const up of [false, true]) for (const again of [Infinity, .5, 1, 2, 3, 5])
+    for (const hand of [0, .5]) for (const phase of [.02, .06, .1, .14, .18, .22, .28, .4]) {
+      const { dive, control } = begin(60)
+      const swim = (held = true) => { care(dive); control.tick(dive, 1 / hz, held) }
+      until(dive, () => dive.d > (up ? 24 : 7), swim)
+      if (up) {
+        dive.turn()
+        until(dive, () => dive.up && dive.t - dive.turnAt > 5, swim)
+      }
+      reach(dive, hand + phase, swim)
+      const hands = follow(dive, again < 9 ? again + 1.6 : 1.7, second => swim(second >= again))
+      worst.release = Math.min(worst.release, hands.least)
+      rush = Math.max(rush, hands.fastest)
+    }
+  // Deeper down, letting go starts the freefall. The other hand was already
+  // reaching for its next hold and folds back past the line to the thigh.
+  for (const depth of [17, 24, 30, 45]) for (const again of [Infinity, 3])
+    for (const hand of [0, .5]) for (const phase of [.02, .14, .26, .4]) {
+      const { dive, control } = begin(60)
+      const swim = (held = true) => { care(dive); control.tick(dive, 1 / hz, held) }
+      until(dive, () => dive.d > depth, swim)
+      reach(dive, hand + phase, swim)
+      const hands = follow(dive, again < 9 ? again + 1.6 : 2.4, second => swim(second >= again))
+      worst.freefall = Math.min(worst.freefall, hands.least)
+      rush = Math.max(rush, hands.fastest)
+    }
+  for (const hand of [0, .5]) for (const phase of [.16, .19, .21, .23, .26, .3]) {
+    const { dive, control } = begin(60)
+    until(dive, () => dive.d > 14, () => { care(dive); control.tick(dive, 1 / hz, true) })
+    dive.equalize()
+    for (let i = 0; i < 2 * hz; i++) control.tick(dive, 1 / hz, true)
+    reach(dive, hand + phase, () => control.tick(dive, 1 / hz, true))
+    assert(dive.equalize())
+    worst.equalize = Math.min(worst.equalize,
+      follow(dive, 1.2, () => control.tick(dive, 1 / hz, true)).least)
+  }
+  for (hz of [30, 60]) for (const target of [12, 20, 33, 50, 72]) {
+    const { dive, control } = begin(target)
+    until(dive, () => dive.phase === 'plate', () => { care(dive); control.tick(dive, 1 / hz, true) })
+    for (let i = 0; i < .6 * hz; i++) control.tick(dive, 1 / hz, true)
+    dive.turn()
+    until(dive, () => dive.t - dive.turnAt > 1.3, () => control.tick(dive, 1 / hz, true))
+    worst.plate = Math.min(worst.plate, follow(dive, 3, () => control.tick(dive, 1 / hz, true)).least)
+  }
+  console.log('FIM open hands · nearest skin to line centre (mm) after letting go, into freefall, equalizing, leaving the plate',
+    ...Object.values(worst).map(x => (x * 1000).toFixed(1)), 'fastest wrist (m/s)', rush.toFixed(2))
+  // A closing finger can press into the 21 mm line by a couple of millimetres.
+  for (const [when, gap] of Object.entries(worst))
+    assert(gap > .008, 'A hand went through the line on ' + when + ', ' + (gap * 1000).toFixed(1) + ' mm from its centre')
+  assert(rush < 4, 'Threw the hand off the line at ' + rush + ' m/s')
 }
 
 // The last draw lands at a different depth for each target. Check a

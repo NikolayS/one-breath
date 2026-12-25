@@ -56,7 +56,9 @@ export function reefGarden(world) {
   const { scene, sea, reefRocks } = world
   if (!reefRocks) return
   const colors = [0xd85e29, 0xe6973c, 0x966842, 0x827445, 0xcd7355]
-  const mats = colors.map((c) => sea.mat(c, 0.09, 0.11))
+  // The twigs off Sinai are matt, and rusty enough to stay brown under water.
+  const sinai = [24, 45].includes(world.dive.site.id)
+  const mats = (sinai ? [0xff5e20, 0xff9730, 0xf0843a, 0xd8853c, 0xff7350] : colors).map((c) => sea.mat(c, sinai ? 0 : 0.09, sinai ? 0.24 : 0.11))
   const chunks = mats.map(() => []),
     ob = new T.Object3D()
   let seed = 405
