@@ -44,10 +44,16 @@ assert.equal(loose.size, 0, 'Skin without baked shadows')
 // between the lids, at the corners of the mouth or along the hood.
 const both = new MeshBasicMaterial({ side: DoubleSide })
 const ray = new Raycaster()
-const probe = (at: Float32Array | ArrayLike<number>) => {
-  const g = geo.clone()
+// Only the triangles that reach into the view can be hit by its rays.
+const probe = (at: Float32Array | ArrayLike<number>, wide = .066, low = .628, high = .79) => {
+  const g = geo.clone(), near: number[] = []
   g.setAttribute('position', position.clone())
   ;(g.attributes.position.array as Float32Array).set(at)
+  for (let i = 0; i < index.length; i += 3) {
+    const t = [index[i], index[i + 1], index[i + 2]], x = t.map(v => at[3 * v]), y = t.map(v => at[3 * v + 1])
+    if (Math.min(...x) < wide && Math.max(...x) > -wide && Math.min(...y) < high && Math.max(...y) > low) near.push(...t)
+  }
+  g.setIndex(near)
   const target = new Mesh(g, both)
   return (x: number, y: number) => {
     ray.set(V(x, y, .4), V(0, 0, -1))
@@ -85,7 +91,7 @@ const blink = (shut: number) => {
 }
 const looks: number[] = []
 for (const shut of [0, .5, 1]) {
-  const look = probe(blink(shut))
+  const look = probe(blink(shut), .044, .73, .745)
   let eye = 0
   for (const side of [-1, 1]) for (let x = .0175; x < .0425; x += .0007) for (let y = .7305; y < .7445; y += .0004)
     if (look(side * x, y)?.kind === EYE) eye++
@@ -106,13 +112,13 @@ for (let v = 0; v < count; v++) {
   } else if (y > .70 || kind(v) === EYE || kind(v) === LASH) assert(w < .02, 'The jaw moves the upper face')
 }
 assert(teeth.up && teeth.down)
-const front = (x: number, y: number, parted: Float32Array) => probe(parted)(x, y)
 player.uniforms.mouth.value = 1
 const parted = skin(player)
 player.uniforms.mouth.value = 0
 const calm = skin(player)
+const speaking = probe(parted), silent = probe(calm)
 for (const x of [-.012, 0, .012]) {
-  const open = [.655, .66, .664].map(y => front(x, y, parted)!), shut = front(x, .6675, calm)!
+  const open = [.655, .66, .664].map(y => speaking(x, y)!), shut = silent(x, .6675)!
   assert(shut.kind === SKIN, 'Lips do not meet')
   assert(open.some(h => h.z < .160), 'The mouth does not open at ' + x)
 }
