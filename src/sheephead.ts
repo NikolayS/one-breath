@@ -22,10 +22,10 @@ const rings = [
   [.005, .155, .005, .020, .005, -.116, .084, 1],
   [.080, .164, .080, .018, .080, -.128, .092, 1],
   [.155, .165, .155, .015, .155, -.136, .097, 1],
-  [.222, .166, .222, .012, .222, -.138, .099, 1],
-  [.290, .172, .279, .006, .283, -.137, .098, 1],
-  [.348, .174, .315, -.002, .338, -.137, .095, 1.05],
-  [.396, .154, .341, -.012, .385, -.138, .091, 1.1],
+  [.222, .168, .222, .012, .222, -.138, .099, 1],
+  [.290, .179, .279, .006, .283, -.137, .098, 1],
+  [.348, .180, .315, -.002, .338, -.137, .095, 1.05],
+  [.396, .157, .341, -.012, .385, -.138, .091, 1.1],
   [.425, .121, .359, -.021, .421, -.137, .086, 1.17],
   [.444, .088, .371, -.030, .450, -.129, .080, 1.25],
   [.457, .059, .380, -.038, .472, -.115, .073, 1.35],
@@ -50,7 +50,7 @@ function contour(x: number, below = false) {
   return p[below ? 5 : 1]
 }
 // Free margin of the gill cover, shared with the paint in the shader.
-const gill = (y: number) => .165 + .042*smooth(-y, .016, .1) + .057*smooth(y, .0, .083) + .0026*sin(88*y) + .0016*sin(171*y+1)
+const gill = (y: number) => .165 + .042*smooth(-y, .016, .1) + .057*smooth(y, .0, .083) - .0042*max(0, sin(74*y+.5))**3 + .0022*sin(163*y+1)
 
 type Detail = {
   rows: number[], cols: number, tail: number[], dorsal: number, anal: number, web: number,
@@ -62,7 +62,7 @@ const details: Record<string, Detail> = {
   // The subject of a photograph. Most rings follow the forehead and lips.
   high: { rows: [...span(0, 9, 9), ...span(9, 14, 10), ...span(14, 17, 5), ...span(17, all, 5), all], cols: 28,
     tail: [18, 4], dorsal: 34, anal: 14, web: 3, pec: [12, 5], pelvic: 6, eye: [5, 16], tooth: 5, flap: 12 },
-  low: { rows: [...span(0, 9, 8), ...span(9, 17, 8), 17, 18, 19, 20, 21, all], cols: 20,
+  low: { rows: [...span(0, 9, 7), 9, 9.9, 10.6, 11.2, 11.8, 12.4, 13.1, 14.2, 15.6, 17, 18, 19, 20, 21, all], cols: 20,
     tail: [12, 3], dorsal: 20, anal: 9, web: 2, pec: [8, 3], pelvic: 4, eye: [3, 12], tooth: 4, flap: 7 },
   // The patrol keeps to the background of the line dives.
   patrol: { rows: [...span(0, 9, 7), 9, 10.4, 11.6, 12.7, 14, 15.5, 17, 19, 20, all], cols: 16,
@@ -168,7 +168,7 @@ function wrasse(low: boolean, portrait = false) {
       return [x, y, side*(flank(x, y)-.0016+.0068*(1-r**2.6))]
     })
     if (detail.flap) grid(detail.flap, 2, 7, (s, b) => {
-      const y = .076-.200*s, x = gill(y)+.030*(1-b)
+      const y = .076-.200*s, x = gill(y)+.030-.037*b
       return [x, y, side*(flank(x, y)-.0015+.0085*b*sin(PI*s)**.6)]
     })
     // Two pairs of canines show between the lips.
@@ -274,7 +274,7 @@ flat varying vec3 along,above;
 flat varying vec2 gaze;
 flat varying float male;
 float gill(float y){
-  return .165+.042*smoothstep(.016,.1,-y)+.057*smoothstep(.0,.083,y)+.0026*sin(88.*y)+.0016*sin(171.*y+1.);
+  return .165+.042*smoothstep(.016,.1,-y)+.057*smoothstep(.0,.083,y)-.0042*pow(max(0.,sin(74.*y+.5)),3.)+.0022*sin(163.*y+1.);
 }
 // Overlapping scales in staggered rows. Free edges face the tail. Returns the
 // distance in front of the edge and a number for the scale.
@@ -288,7 +288,33 @@ vec3 scale(vec2 p){
   }
   return vec3(inside,best,id);
 }
+#ifdef PORTRAIT
+// Bell curves without the cost of an exponential.
+float bell(float d){d=max(0.,1.-.25*d);d*=d;return d*d;}
+float mound(vec2 p,vec2 at,vec2 size){vec2 d=(p-at)/size;return bell(dot(d,d));}
+float fold(float d,float width){d/=width;return bell(d*d);}
+// Relief of the bare head, in body lengths. Jaw muscle behind the mouth, a
+// heavy brow, the bony edge of the cheek and loose folds in the skin.
+float form(vec2 p){
+  float h=.0125*mound(p,vec2(.318,-.050),vec2(.047,.036))+.0085*mound(p,vec2(.366,.093),vec2(.050,.018));
+  h-=.0060*mound(p,vec2(.268,.076),vec2(.022,.042))+.0052*mound(p,vec2(.398,.047),vec2(.030,.012));
+  h+=.0062*mound(p,vec2(.432,.020),vec2(.030,.018));
+  // Edge of the cheek, from behind the eye around to the jaw.
+  vec2 c=(p-vec2(.330,.004))/vec2(1.,1.35);
+  float arc=length(c)-.074,back=smoothstep(.010,-.045,p.x-.300);
+  h+=back*(.0021*smoothstep(-.004,.004,-arc)-.0011*fold(arc,.0035));
+  // Creases above and behind the eye.
+  vec2 e=p-vec2(.343,.060);
+  float r=length(e);
+  h-=.0011*fold(r-.026-.004*e.x/max(.001,r),.0022)*smoothstep(.010,-.012,e.x);
+  h-=.0008*fold(length((p-vec2(.300,.116))*vec2(1.,.8))-.016,.0042)*smoothstep(-.004,.016,p.x-.300+.3*(p.y-.116));
+  h-=.0010*fold(p.y+.004-.55*(p.x-.385),.0030)*mound(p,vec2(.390,.000),vec2(.022,.020));
+  return h;
+}
+#endif
 void main(){
+  // The far side of the closed body is always hidden. Skip its shading.
+  if(part.x<.5&&!gl_FrontFacing)discard;
   // Only the part of a fish that touches the lens dissolves.
   float proximity=smoothstep(.12,.25,length(cameraPosition-P));
   if(proximity<1.&&fract(dot(gl_FragCoord.xy,vec2(.443,.743)))>=proximity)discard;
@@ -305,6 +331,12 @@ void main(){
   vec3 charcoal=mix(vec3(.030,.074,.102),vec3(.078,.148,.182),.6*broad+.4*stain)*(.88+.24*grain);
   vec3 rose=mix(vec3(.63,.335,.30),vec3(.50,.235,.215),.5*stain+.5*broad);
   vec3 body;
+  // The mesh of the raised flap runs a little past its free margin.
+  if(kind>6.5){
+    float past=q.x-gill(q.y);
+    alpha=smoothstep(-.8,.8,past/max(1e-5,fwidth(past)));
+    if(alpha<.06)discard;
+  }
   if(kind>5.5&&kind<6.5){
     body=vec3(.80,.80,.70)*(.72+.28*part.z);
   }else if(kind>4.5&&kind<5.5){
@@ -317,7 +349,7 @@ void main(){
     vec3 iris=mix(vec3(.36,.105,.085),vec3(.58,.26,.20),fibre);
     iris=mix(iris,vec3(.56,.56,.57),smoothstep(.14,.60,-deep_.y-.35*abs(deep_.x))*.7);
     iris=mix(iris,vec3(.66,.42,.34),smoothstep(.055,.015,abs(r-.385)));
-    iris*=1.-.62*smoothstep(.56,.72,r);
+    iris*=.80-.52*smoothstep(.52,.72,r);
     iris=mix(iris,mix(vec3(.022,.095,.122),vec3(.006,.018,.026),smoothstep(.0,.30,r)),smoothstep(.375,.335,r));
     vec3 socket=mix(charcoal*1.25,vec3(.30,.13,.13),.5*smoothstep(.74,.86,lid)*smoothstep(1.,.90,lid));
     body=mix(iris,socket,smoothstep(.66,.72,lid));
@@ -338,19 +370,21 @@ void main(){
     line=mix(line,kind>2.5?.72:.35,smoothstep(.22,.75,width));
     float ragged=noise(vec2(s*count*2.,3.*side));
     if(kind<1.5){
-      float edge=smoothstep(.875,.915,b+.03*ragged);
-      body=mix(charcoal*(.78+.42*line),vec3(.52,.66,.70)*(.72+.36*line),edge*(.50+.38*ragged));
+      float worn=noise(vec2(s*7.,2.+3.*side));
+      float edge=smoothstep(.845,.945,b+.05*(worn-.5)+.022*ragged);
+      body=mix(charcoal*(.84+.30*line),vec3(.46,.60,.65)*(.82+.20*line),edge*(.36+.52*worn+.12*ragged));
       through=.18*b+.35*edge*(1.-line);
-      alpha=1.-smoothstep(.955+.045*line,.975+.05*line,b+.02*ragged);
+      alpha=1.-smoothstep(.955+.012*line,.985+.015*line,b+.034*worn+.012*ragged);
     }else if(kind<2.5){
       float spiny=q.y>0.?smoothstep(-.06,.0,q.x):0.;
-      body=charcoal*(.72+.5*line);
+      body=charcoal*(.82+.30*line);
       vec3 web=mix(vec3(.17,.145,.145),vec3(.36,.215,.19),(1.-b)*.8);
       web=mix(web,vec3(.44,.55,.60),line*.75);
       body=mix(body,web,spiny);
       through=mix(.10+.42*smoothstep(.35,1.,b)*(1.-line),.45*(1.-line)*b,spiny);
       // Skin sinks between the tips of the spines.
-      float notch=mix(.05*smoothstep(-.13,-.2,q.x),.23,spiny)*(1.-line)+mix(.018,.05,spiny)*ragged;
+      float worn=noise(vec2(s*9.,4.));
+      float notch=mix(.012+.045*worn*smoothstep(-.17,-.26,q.x),.23,spiny)*(1.-line)+mix(.026*worn,.05*ragged,spiny);
       alpha=1.-smoothstep(.96-notch,1.005-notch,b);
     }else if(kind<3.5){
       vec3 root=mix(vec3(.66,.29,.21),vec3(.47,.25,.215),stain);
@@ -371,7 +405,7 @@ void main(){
   }else{
     float x=q.x,y=q.y;
     // Large scales behind the gill cover, their rows parallel to the flank.
-    vec2 plate=vec2(x/.0149,part.z/.0104);
+    vec2 plate=vec2(x/.0149,part.z/.0104)+.62*(vec2(broad,noise(skin*19.+3.))-.5)+.22*(stain-.5);
     vec3 cell=scale(plate);
     float seed=hash(cell.yz+19.*side);
     float cover=kind>6.5?0.:smoothstep(.0,.02,gill(y)-x)*(1.-smoothstep(.205,.235,x));
@@ -407,7 +441,8 @@ void main(){
 
     // Shadow in front of every overlapping edge, then its thin pale rim.
     float streak=lattice>0.?noise(skin*vec2(238.,64.)):.5;
-    float overlap=smoothstep(.36,1.05,cell.x+.34*(streak-.5))*(.45+.9*seed),rim=smoothstep(.20,.02,cell.x)*(.4+.9*streak);
+    float worn=.30+.95*smoothstep(.25,.75,noise(skin*13.+11.)*.7+.3*stain);
+    float overlap=smoothstep(.22,1.25,cell.x+.44*(streak-.5))*worn*(.75+.4*seed),rim=smoothstep(.26,.0,cell.x)*(.2+.9*streak)*worn;
     body*=1.+cover*sharp*(1.-max(ahead,behind))*(.24*(streak-.5)+.16*(grain-.5));
     float dark=max(ahead,behind)*male;
     body*=1.-lattice*overlap*mix(vec3(.20,.29,.27),vec3(.26),dark);
@@ -420,10 +455,11 @@ void main(){
       float mouth=-.021+.337*(x-.495);
       float lipward=smoothstep(.375,.41,x);
       vec2 vein=skin*vec2(1.,.84)+.011*vec2(stain,noise(skin*63.+5.));
-      float border=x-.385-1.12*(y+.055)+.030*(noise(vein*41.)-.5)+.017*(noise(vein*118.)-.5)+.009*(grain-.5);
-      chin=smoothstep(-.0035,.0045,border)*smoothstep(.003,-.003,y-mix(-.050,mouth,lipward));
+      float border=x-.385-1.12*(y+.055)+.036*(noise(vein*41.)-.5)+.017*(noise(vein*118.)-.5)+.009*(grain-.5);
+      chin=smoothstep(-.0050,.0065,border)*smoothstep(.003,-.003,y-mix(-.050,mouth,lipward));
       float fleck=noise(vein*vec2(86.,104.)+9.)*.62+.24*noise(vein*231.)+.14*grain;
-      chin*=1.-smoothstep(.0,.085,fleck-.50-3.3*max(0.,border));
+      float mark=fleck-.50-3.3*max(0.,border);
+      chin*=1.-.86*smoothstep(-.004,.060,mark)-.14*smoothstep(-.075,.0,mark)*stain;
       float lining=part.y*step(kind,.5);
       chin*=1.-smoothstep(.02,.3,lining);
       vec3 enamel=mix(vec3(.74,.80,.80),vec3(.90,.905,.88),.35*stain+.65*broad)*(.93+.10*grain);
@@ -451,20 +487,22 @@ void main(){
       body+=hood*.028*smoothstep(.0095,.005,length(nostril+vec2(.002,-.003)));
       vec2 pore=vec2(x,y)*vec2(74.,81.)+.6*vec2(stain,broad);
       float pit=length(fract(pore)-.5-.5*(hash(floor(pore))-.5));
-      body+=hood*fine*vec3(.030,.042,.048)*smoothstep(.13,.04,pit)*step(.62,hash(floor(pore)+3.));
+      body+=hood*fine*vec3(.030,.042,.048)*smoothstep(.13,.04,pit)*step(.62,hash(floor(pore)+3.))*smoothstep(.35,.7,broad);
       float scratch=abs(fract(x*7.+y*19.+.6*broad+.31*side)-.5);
-      body+=hood*vec3(.040,.052,.056)*smoothstep(.012,.002,scratch)*smoothstep(.60,.75,noise(skin*vec2(23.,41.)+3.));
+      body+=hood*vec3(.026,.036,.040)*smoothstep(.016,.002,scratch)*smoothstep(.66,.84,noise(skin*vec2(43.,51.)+3.));
       float base=noise(skin*96.),bump=base-noise(skin*96.+vec2(.4,0.)),bulge=base-noise(skin*96.+vec2(0.,.4));
       n=normalize(n+hood*fine*.20*(along*bump+above*bulge));
 
       // Jaw muscle behind the mouth, the brow over the eye and a hollow
       // between them give the broad face its form.
-      vec2 jaw=(vec2(x,y)-vec2(.322,-.058))/vec2(.055,.043),brow=(vec2(x,y)-vec2(.352,.096))/vec2(.052,.021);
-      vec2 temple=(vec2(x,y)-vec2(.262,.088))/vec2(.030,.045);
-      vec2 slope=.34*jaw*exp(-dot(jaw,jaw))+.24*brow*exp(-dot(brow,brow))-.17*temple*exp(-dot(temple,temple));
+      vec2 at=vec2(x,y);
+      float high=form(at);
+      vec2 slope=(vec2(form(at+vec2(.0012,0.)),form(at+vec2(0.,.0012)))-high)/.0012;
       float lump=noise(skin*27.+.3);
-      n=normalize(n+along*(slope.x+.16*(lump-noise(skin*27.+vec2(.6,.3))))+
-        above*(slope.y+.16*(lump-noise(skin*27.+vec2(.3,.9)))));
+      n=normalize(n-hood*(along*slope.x+above*slope.y)+hood*(along*.20*(lump-noise(skin*27.+vec2(.6,.3)))+
+        above*.20*(lump-noise(skin*27.+vec2(.3,.9)))));
+      // Raised skin is worn paler and the folds between keep their pigment.
+      body*=1.+hood*clamp(30.*high,-.30,.36);
     }
     #endif
 
@@ -482,7 +520,7 @@ void main(){
     float axil=length((vec2(x,y)-vec2(.166,-.066))*vec2(1.,.72));
     body=mix(body,mix(vec3(.72,.27,.15),vec3(.33,.055,.045),smoothstep(.020,.004,abs(gap)+.3*abs(y+.055))),
       male*(1.-ahead)*.75*smoothstep(.034,.012,axil));
-    sheen=mix(.55,1.,dark)*(1.-.5*chin);
+    sheen=mix(.55,1.45,dark)*(1.-.62*chin);
   }
 
   // Broad light from the surface, a weak return from the reef and the soft
@@ -495,7 +533,7 @@ void main(){
   float facing=max(0.,dot(n,v)),edgeLight=pow(1.-facing,3.);
   vec3 halfway=normalize(v+normalize(vec3(-.30,1.,-.20)));
   float gloss=pow(max(0.,dot(n,halfway)),9.);
-  col+=sheen*shade*(vec3(.055,.125,.155)*edgeLight*(.25+.75*sky)+vec3(.016,.056,.074)*smoothstep(.40,1.,sky)
+  col+=sheen*shade*(vec3(.055,.135,.170)*edgeLight*(.30+.75*sky)+vec3(.019,.066,.088)*smoothstep(.36,.98,sky)*(.72+.5*stain)
     +vec3(.044,.066,.072)*gloss*(.55+.9*grain));
   // Light crosses the thin web from the brighter side.
   if(through>0.){
