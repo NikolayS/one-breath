@@ -179,7 +179,10 @@ void main(){
   float torch=lamp(P);
   col*=mix(vec3(.96,.97,.98),vec3(.70,.82,.95),smoothstep(3.,18.,-P.y));
   col*=mix(vec3(1.),vec3(1.1),smoothstep(0.,.7,torch))*(1.-.78*dusk);
-  col+=skin*shade*torch*(.35+.9*mirror*max(0.,dot(n,v)));
+  // The lamp sits beside the lens. Only plates that face it send it back.
+  float flash=max(0.,dot(n,v));
+  flash*=flash*flash;
+  col+=skin*shade*torch*(.14+.28*mirror*flash*flash);
   gl_FragColor=vec4(fogMix(col,P),1.);
 }`
 
