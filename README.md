@@ -16,6 +16,10 @@
   <a href="HANDBOOK.md">Handbook</a>
 </p>
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=DFadHL1vZQk"><b>▶ Watch the teaser</b></a> · 84 seconds at La Jolla Shores, La Jolla Cove and Casino Point
+</p>
+
 [![Two divers at the orange One Breath buoy off the white sand of Dean’s Blue Hole in the Bahamas](screenshots/deans-blue-hole.jpg)](https://nikolays.github.io/one-breath/#surface-0?code=CWTB&target=10)
 
 ## 🫧 Your first 10 metres
