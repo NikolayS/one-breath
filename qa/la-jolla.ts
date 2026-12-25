@@ -9,7 +9,8 @@ import { landmarks } from '../src/landmarks.ts'
 import { habitat, shoreDepth } from '../src/habitat.ts'
 import { coastalDepth, lineStation, shoresAngle, shoresView } from '../src/bathymetry.ts'
 import { elevation } from '../src/assets/san-diego-dem.ts'
-import { pacificSwell, shoreViews } from '../src/horizon.ts'
+import { keyOver, pacificSwell, shoreViews } from '../src/horizon.ts'
+import { ambientDusk } from '../src/head-torch.ts'
 import { coastalView, coastLimit, coveBearing, coveSpan, shoreTravel } from '../src/pacific.ts'
 import { coastMatte, coastPlates, matteStep } from '../src/coast-depth.ts'
 import { SurfaceSwim, coastSites } from '../src/drift.ts'
@@ -780,6 +781,36 @@ for (const x of [924, 956, 1044, 1285]) {
   const bearing = coveBearing + (x / 2172 - .5) * coveSpan
   assert(Math.abs(bearing + .236) < halfView, 'Cove lookout or stairs cropped')
 }
+// One light at a time glitters on the water. It has to stand above the
+// horizon, over the sea in the evening, and be out when the sun and moon swap.
+function checkKeyLight() {
+  const dir = V(), color = V()
+  const seaward = { 30: 1.785, 31: Math.PI, 39: 1.24, 70: 2.54 }
+  for (const id of [30, 31, 39, 70]) {
+    let last = V(), bearing = V()
+    for (let i = 0; i <= 1000; i++) {
+      keyOver(id, 0, i / 1000, dir, color)
+      assert(Math.abs(dir.length() - 1) < 1e-6 && dir.y > .04 && dir.y < .6)
+      assert(Math.min(...color.toArray()) >= 0 && Math.max(...color.toArray()) <= 1)
+      if (i) {
+        if (dir.distanceTo(bearing) > .1) assert(color.length() < .02, 'light jumps while lit at ' + id)
+        assert(color.distanceTo(last) < .05)
+      }
+      last.copy(color); bearing.copy(dir)
+    }
+    keyOver(id, 0, ambientDusk(sites[id], 'Dusk'), dir, color)
+    assert(color.x > .9 && color.x > color.z * 2, 'warm evening light')
+    assert(Math.abs(Math.atan2(dir.x, -dir.z) - seaward[id]) < 1e-6 || id === 31)
+    keyOver(id, 0, ambientDusk(sites[id], 'Low light'), dir, color)
+    assert(color.z > .7 && color.z > color.x, 'cool moonlight')
+    assert(dir.z < 0, 'the moon stands on the shoreward side')
+  }
+  // Every other site keeps its own water.
+  color.set(9, 9, 9)
+  keyOver(0, 0, 1, dir, color)
+  assert.equal(color.x, 9)
+}
+checkKeyLight()
 for (const id of [30, 31, 70]) {
   checkView(id)
   for (const { path } of shoreViews(id)) assert(existsSync(new URL('../docs/' + path, import.meta.url)))

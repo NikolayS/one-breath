@@ -111,6 +111,34 @@ export function shoreRadius(site) {
     ({ reef: 135, blue: 160, lake: 320, med: 238, dahab: 130 }[site.water] || 280))
 }
 
+// Bearings of the evening sun and of a waxing moon at the California
+// sites, in the coordinates of each panorama. Both agree with the sky.
+const moonlight: Record<number, { sun: number, moon: [number, number] }> = {
+  30: { sun: 1.785, moon: [.36, .31] },
+  31: { sun: Math.PI, moon: [.42, .31] },
+  39: { sun: 1.24, moon: [-.52, .36] },
+  70: { sun: 2.54, moon: [.30, .33] },
+}
+
+// One light for the glitter on the water. Its strength passes through
+// zero at the change from the sun to the moon.
+export function keyOver(id: number, north: number, dusk: number, dir: T.Vector3, color: T.Vector3) {
+  const place = moonlight[id]
+  if (!place) return
+  const aim = (lon: number, lat: number) => dir.set(
+    Math.sin(lon + north) * Math.cos(lat), Math.sin(lat), -Math.cos(lon + north) * Math.cos(lat))
+  if (dusk < .2) {
+    dir.set(-.62, .49, -.62).normalize()
+    color.set(1, .99, .95).multiplyScalar(1 - dusk / .2)
+  } else if (dusk < .72) {
+    aim(place.sun, .052)
+    color.set(1, .70, .38).multiplyScalar(Math.min(1, (dusk - .2) / .2, (.72 - dusk) / .12))
+  } else {
+    aim(...place.moon)
+    color.set(.66, .74, .82).multiplyScalar(Math.min(1, (dusk - .72) / .15))
+  }
+}
+
 export const skyCode = `
 uniform sampler2D coast,outlook;
 uniform sampler2D leaves;
@@ -559,6 +587,9 @@ uniform vec3 fabric;
 uniform float nearClip,farClip,mirrorOn,planeHeight;
 varying vec3 eyeRay;
 varying vec2 at;
+#ifdef OPEN_PACIFIC
+uniform vec3 keyLight,keyColor;
+#endif
 ${waveOptics}
 ${domeOptics}
 
@@ -568,6 +599,13 @@ vec3 waterSky(vec3 direction,float blur){
  vec2 uv=vec2(.5+.15915494*az,(lat+.0792)/1.65);
  return textureLod(reflectionSky,uv,max(.0,skyLevel+blur)).rgb;
 }
+
+#ifdef OPEN_PACIFIC
+// The same picture by bearing and elevation, for directions already known.
+vec3 skyAt(vec2 aim,float blur){
+ return textureLod(reflectionSky,vec2(.5+.15915494*aim.x,(aim.y+.0792)/1.65),max(.0,skyLevel+blur)).rgb;
+}
+#endif
 
 float linearZ(vec2 uv){
  float d=texture2D(distances,uv).r;
@@ -669,13 +707,27 @@ void main(){
  // Do not extend the water plane under the bleachers.
  vec2 deck=abs(eye.xz+ray.xz*hor-vec2(1.25,0.));
  bool beyondPool=course>.5 && (deck.x>11. || deck.y>25.5);
- if(ray.y>=-.0005||hor>96.||beyondPool||(forest>.5&&length(eye.xz+ray.xz*hor)>shoreRadius+1.55)){
+ #ifdef OPEN_PACIFIC
+ // The picture of the coast ends in surf just below sea level. Everything
+ // under it is this surface, out to where a crest is thinner than a pixel.
+ bool sky=ray.y>-.0052;
+ #else
+ bool sky=ray.y>=-.0005||hor>96.;
+ #endif
+ if(sky||beyondPool||(forest>.5&&length(eye.xz+ray.xz*hor)>shoreRadius+1.55)){
    gl_FragColor=vec4(mix(air(at,ray,sceneZ),boundary,lip),1.);
    return;
  }
  vec2 xz=eye.xz+ray.xz*hor;
  float distant=pacific>.5?smoothstep(4.,28.,hor):smoothstep(2.,13.,hor);
- float height=distant<1.?heightField(xz).x*(1.-distant):0.;
+ float height=0.;
+ #ifdef OPEN_PACIFIC
+ // A first guess at the distance. Past arm's length the long swell is enough.
+ if(distant<1.)height=(1.-distant)*(hor<3.?heightField(xz).x:swellExposure*(
+   swellA.w*sin(dot(xz,swellA.xy)-swellA.z*t)+swellB.w*sin(dot(xz,swellB.xy)-swellB.z*t)));
+ #else
+ if(distant<1.)height=heightField(xz).x*(1.-distant);
+ #endif
  float dist=max(.063,(max(eye.y,.03)-height)/max(.00001,-ray.y));
  xz=eye.xz+ray.xz*dist;
  vec3 wave=heightField(xz);
@@ -692,7 +744,7 @@ void main(){
    float lift=swimming.z*push*bank*.021*(1.-smoothstep(4.1,5.,dist));
    dist=max(.063,dist-lift/max(.12,-ray.y));
  }
- if(along<dist-.002) {
+ if(along<min(dist,farClip*.98)-.002) {
    gl_FragColor=vec4(mix(texture2D(colorImage,at).rgb,boundary,lip),1.);
    return;
  }
@@ -702,10 +754,12 @@ void main(){
  slope+=windRot*windRipple(spot.xz*windRot)*swell;
  // Short cross-ripples break up the bright bands on near facets. The
  // wind map's mip levels damp them as their footprint falls below a pixel.
+ #ifndef OPEN_PACIFIC
  if(dist<3.8) {
    vec2 crosswind=texture2D(windField,spot.zx*1.43+vec2(.24,-.61)*t).gb-.5;
    slope+=crosswind*(.11+.16*swellExposure)*swell*(1.-smoothstep(.63,3.8,dist));
  }
+ #endif
  if(forecast.y>.01 && dist<8.){
    // A field of short-lived capillary rings around raindrop impacts.
    vec2 grid=spot.xz*4.7;
@@ -775,7 +829,8 @@ void main(){
      float train=exp(-abs(ridge-.11)*9.)*sin(43.*ridge+.42*rolls);
      slope+=energy*outward*(band*rolls*.135+.255*crestLine*clamp(ridge*69.,-1.,1.)+.091*train);
      float kick=exp(-abs(trail-1.81)*2.8-abs(x)*3.7)*(.67+.33*cos(13.*trail-swimming.w));
-     slope+=energy*capillary(here*1.53+vec2(t*.02))*(2.4*band+5.1*kick);
+     if(energy*(band+kick)>.004)slope+=energy*capillary(here*1.53+vec2(t*.02))*(2.4*band+5.1*kick);
+     if(energy>.002){
      // Fine bubbles on the breaking edge and behind each fin beat.
      // Advect the patches in world space, so they trail behind the suit.
      // Use a low frequency field to vary the density and retain glints
@@ -788,6 +843,7 @@ void main(){
      crest+=energy*(.61*breaking+kick*.61)*foam;
      crest+=energy*(band*.19+kick*.32)*smoothstep(.43,.72,air.b);
      crest+=energy*.13*crestLine*(1.-smoothstep(.8,1.53,trail));
+     }
      occlusion+=.26*energy*exp(-abs(x)*5.)*smoothstep(.0,.38,trail);
    }
    if(swimTime>0.){
@@ -830,6 +886,138 @@ void main(){
    occlusion=clamp(occlusion*nearFade,0.,.74);
    bleed*=nearFade;
  }
+ #ifdef OPEN_PACIFIC
+ // Metres of water behind one pixel, along the line of sight. Waves
+ // shorter than that turn from shape into roughness.
+ float pixelSize=2.*length(unproject[1].xyz)/float(textureSize(colorImage,0).y);
+ float stretch=pixelSize*dist*dist/max(.10,eye.y);
+ float lost=clamp(.143*log2(stretch)+1.,0.,1.);
+ float sea01=clamp(.42+.62*swell*swellExposure,.4,1.15);
+ float rough=mix(.0007,.0195*sea01,lost*lost);
+ float rms=sqrt(rough);
+ slope*=1.-.74*lost;
+ // Only waves longer than a hand bend what is seen through them.
+ vec2 bend=mix(wave.yz,slope,.25);
+ vec2 ruffle=vec2(0.);
+ if(dist<5.){
+   // Centimetre ripples break the glare into needles close to the lens.
+   vec2 fine=texture2D(windField,spot.xz*3.7+vec2(-.31,.52)*t+slope*.05).gb-.5;
+   ruffle=fine*.42*(1.-smoothstep(1.8,5.,dist));
+   if(dist<2.6){
+     vec2 needles=texture2D(windField,spot.zx*6.7+vec2(.63,-.38)*t+slope.yx*.04).gb-.5;
+     ruffle+=needles*.62*(1.-smoothstep(.9,2.6,dist));
+   }
+   ruffle*=swell;
+   slope+=ruffle*.42;
+ }
+ // Metre-space samples converge to their average far out. Carry on with
+ // crests in angular space, closed around the camera, whose spacing
+ // recedes with distance. Bearing and range stay independent.
+ float turn=0.;
+ if(dist>3.5){
+   float range=log2(dist);
+   turn=atan(ray.x,-ray.z)*.15915494;
+   float lod=.2+2.1*lost;
+   vec2 crossSea=textureLod(windField,vec2(5.*turn+.024*t,.157*range-.028*t),lod).gb-.5;
+   vec2 roll=textureLod(windField,vec2(19.*turn+.031*t,.339*range-.046*t)+crossSea*.052,lod+.3).gb-.5;
+   vec2 chop=textureLod(windField,vec2(47.*turn-.043*t,.93*range-.083*t)+roll*.09,lod+.3).gb-.5;
+   float strength=smoothstep(3.5,11.,dist)*swell;
+   slope+=strength*(ray.xz*(.15*roll.y+.16*crossSea.y+.13*chop.y)+vec2(ray.z,-ray.x)*(.15*roll.x+.10*chop.x));
+ }
+ float sight=max(.004,-ray.y);
+ // Crests hide the far side of every wave, so the faces in view lean
+ // towards the eye, the more so the lower it is.
+ float lean=.8*rough/(.8*rms+sight);
+ vec2 tipped=slope+normalize(ray.xz)*lean;
+ vec3 normal=normalize(vec3(-tipped.x,1.,-tipped.y));
+ vec3 bounce=reflect(ray,normal);
+ // A ray sent down meets the next wave, which passes on the sky.
+ float second=smoothstep(.03,-.16,bounce.y);
+ bounce.y=sqrt(bounce.y*bounce.y+.0030);
+ // Where a wave sweeps the reflection over a wide angle within a pixel,
+ // take the average, or every patch of sky gets a dark outline.
+ float swept=log2(max(1.,78.*exp2(skyLevel)*length(vec2(dFdx(bounce.y),dFdy(bounce.y)))));
+ // One sharp image for the coast, its lamps and the low sun. One wide
+ // image for the sky over all the facets too small to see.
+ vec2 aim=vec2(atan(bounce.x,-bounce.z),atan(bounce.y,length(bounce.xz)));
+ vec3 image=skyAt(aim,max(mix(1.7,.5,min(1.,dusk*2.))+1.2*lost,swept+.6));
+ vec3 glow=skyAt(aim+vec2(0.,.03+.9*rms),2.6+1.4*lost);
+ vec3 reflected=mix(image,glow,.34+.22*lost)*(1.-.22*second);
+ // Whatever outshines the sky behind it, a lamp, a lit wall or a pale
+ // bluff, leaves a broken column. Some facet always finds it.
+ vec3 beacon=vec3(0.);
+ #ifdef SITE_AVALON
+ const float daylit=.55;
+ #else
+ const float daylit=0.;
+ #endif
+ if(dusk+daylit>0.&&dist>3.5){
+   float column=.062+.042*sin(11.*slope.x+17.*slope.y);
+   float aside=dot(slope,vec2(-ray.z,ray.x));
+   beacon=skyAt(vec2(6.2831853*turn+.55*aside,column),.25+.9*lost);
+   // At night only lamplight counts, not the paler sky low over the sea.
+   float warm=mix(1.,smoothstep(-.13,.0,beacon.r-beacon.b),nightfall());
+   beacon=max(vec3(0.),beacon-glow)*warm*smoothstep(3.5,8.,dist);
+   beacon=vec3(beacon.r,clamp(beacon.g,beacon.r*.73,beacon.r*.86),max(beacon.b,beacon.r*.40));
+ }
+ if(mirrorOn>0.){
+   vec4 projected=mirrorView*vec4(spot,1.);
+   vec2 uv=.5+.5*projected.xy/projected.w;
+   uv+=slope*vec2(.31,.43)*min(1.,dist)*(.98+.28*contactWave);
+   if(min(uv.x,uv.y)>0.&&max(uv.x,uv.y)<1.){
+     vec4 creature=texture2D(reflection,uv);
+     float coherence=.40+.49*max(contactWave,bleed)+.15*occlusion;
+     if(wash.w>.001)coherence+=.39*smoothstep(.35,.96,dist/wash.x);
+     reflected=mix(reflected,creature.rgb,creature.a*min(1.,coherence));
+   }
+ }
+ // Fresnel averaged over the unresolved facets.
+ float facing=clamp(dot(-ray,normal),0.,1.);
+ float fresnel=.02+.98*pow(1.-facing,5.*exp(-2.69*rms))/(1.+13.*rough/sqrt(rms));
+ float thickness=max(.0,along-dist);
+ // Bend the image by the shorter of the two paths, where the ray leaves
+ // and where it lands. Both sides of a silhouette then move together.
+ vec2 lens=bend*vec2(.145,.170)/max(1.,dist*.7)*(1.-rim);
+ float reachable=min(thickness,max(0.,linearZ(clamp(at+lens*.5,.001,.999))*rayLength-dist));
+ vec2 rf=clamp(at+lens*clamp(reachable*2.2,.03,1.),.001,.999);
+ float behind=linearZ(rf);
+ if(behind*rayLength<dist){rf=at;behind=sceneZ;}
+ float water=max(0.,behind*rayLength-dist);
+ // Four metres of this water hide everything behind it.
+ vec3 through=vec3(0.);
+ if(water<4.5||rim>0.)through=texture2D(colorImage,rf).rgb;
+ // Light scattered back out of the water. The Shores shelf is the
+ // greenest, over sand. Catalina looks into clear blue depth.
+ #ifdef SITE_AVALON
+ vec3 sea=vec3(.022,.225,.325), sunlit=vec3(.045,.34,.41);
+ #else
+ vec3 sea=atShores()?vec3(.092,.246,.240):vec3(.050,.212,.242);
+ vec3 sunlit=atShores()?vec3(.150,.362,.318):vec3(.108,.335,.325);
+ #endif
+ // Thin crests and faces turned to the light let the green through.
+ float thin=clamp(.42+6.5*wave.x*(1.-lost)+1.1*dot(slope,ray.xz),0.,1.);
+ sea=mix(sea,sunlit,thin*.62);
+ sea*=mix(vec3(1.),vec3(.66,.60,.66),lowSun());
+ sea=mix(sea,vec3(.032,.074,.106)+.12*sea,nightfall());
+ sea*=1.-.25*forecast.x;
+ float throughWater=water*mix(1.29,2.63,smoothstep(.0,1.,-ray.y));
+ vec3 transmitted=mix(through*vec3(.70,.92,.97),sea,1.-exp(-throughWater));
+ transmitted=mix(transmitted,sea,smoothstep(2.,10.,dist));
+ transmitted*=1.-occlusion;
+ reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
+ vec3 c=mix(transmitted,reflected,fresnel);
+ c+=beacon*(1.-occlusion)*mix(mix(daylit,.42,min(1.,dusk*3.)),1.9,nightfall())*(.35+.65*lost);
+ // Sun, evening sun or moon: the share of facets that send it to the eye.
+ // Near by it is a few hard glints, far off the same light is a path.
+ vec3 halfway=normalize(keyLight-ray);
+ vec2 needed=-halfway.xz/max(.05,halfway.y)-slope-ruffle;
+ float spread=rough+.0025;
+ float share=exp(-dot(needed,needed)/(2.*spread))/(6.2832*spread);
+ float glint=share*(.02+.98*pow(1.-max(0.,dot(keyLight,halfway)),5.))/max(.12,sight);
+ float dazzle=(1.-exp(-glint*mix(.017,.05,min(1.,dusk*2.))))*(1.-occlusion)*(1.-forecast.x*.9);
+ c=c*(1.-dazzle)+mix(keyColor,vec3(1.,.95,.84)*max(keyColor.r,keyColor.b),.6*dazzle*dazzle)*dazzle;
+ vec3 seaGlare=glow;
+ #else
  // Suppress the fine wind-ripple normals once a single pixel spans
  // more than one ripple. The larger waves still carry the reflection.
  // Looking through the mask puts the eye close to the surface,
@@ -946,6 +1134,7 @@ void main(){
  transmitted*=1.-occlusion;
  reflected=mix(reflected,fabric*(1.-.61*dusk),bleed*.53);
  vec3 c=mix(transmitted,reflected,fresnel);
+ #endif
  // Pin a hairline of reflected sky to the actual depth intersection,
  // including the fingers and mask. Nothing glows in the open water.
  float contactDepth=thickness*max(.12,-ray.y);
@@ -987,6 +1176,24 @@ void main(){
    c=mix(c,vec3(.78,.88,.89)*(1.-.8*dusk),coverage);
  }
  if(rim>0.)c=mix(c,through*vec3(.63,.85,.91),.68*rim*(1.-smoothstep(3.8,6.5,along)));
+ #ifdef OPEN_PACIFIC
+ if(swellExposure>.07&&dist>1.7&&dist<38.&&lost<.98){
+   // The odd small crest breaks in a light wind. Mostly it is a thin
+   // line of bubbles along the top.
+   vec2 crestUV=spot.xz*windRot+t*vec2(-.148,1.596);
+   vec4 foam=sampleWind(crestUV/13.25);
+   float froth=smoothstep(2.0,2.9,.62*foam.a+.46*foam.r);
+   if(froth>0.){
+     vec4 spindrift=texture2D(windField,crestUV/1.21+vec2(.022,-.088)*t);
+     froth*=.10+.9*smoothstep(.45,.72,spindrift.a+.6*(spindrift.r-.5));
+   }
+   crest+=smoothstep(1.7,4.,dist)*(1.-smoothstep(18.,38.,dist))*froth*swellExposure;
+ }
+ c=mix(c,vec3(.86,.93,.95)*mix(vec3(1.),vec3(.80,.66,.62),lowSun())*(1.-.78*nightfall()),min(1.,crest*.7));
+ c+=.06*exp(-thickness*180.)*glow;
+ // The surf and the horizon belong to the picture of the coast.
+ if(ray.y>-.0125)c=mix(c,panorama(ray),smoothstep(-.0125,-.0054,ray.y));
+ #else
  if(pacific>.5){
    // A low camera catches many reflected highlights in each pixel.
    float low=1.-smoothstep(.19,.42,eye.y);
@@ -1018,6 +1225,7 @@ void main(){
    float amount=smoothstep(6.,34.,dist)*(1.-smoothstep(48.,95.,dist))*(.17+.20*smoothstep(0.,.5,dusk)+.22*nightfall())*(1.-.5*forecast.x);
    c=mix(c,up*vec3(.86,.94,.95)*(1.+.8*nightfall()),amount*(.72+.9*band+.35*bright));
  }
+ #endif
  gl_FragColor=vec4(mix(c,boundary,lip),1.);
 }`
 
@@ -1115,6 +1323,8 @@ export class Horizon {
     // Outdoor sites leave the canopy slot free. Here it holds the depths.
     if (coastPlates[id]) this.canopy = coastMatte(id)
     this.windField = pacificWaves()
+    // Keep the shape of the ripples along a grazing line of sight.
+    if (moonlight[id]) this.windField.anisotropy = world.low ? 1 : 2
     const u = world.sea.u
     const site = world.dive.site
     const pier = id === 31 ? shoresView(world.dive.target || 10) : null
@@ -1139,6 +1349,7 @@ export class Horizon {
       coastalEye: { value: new T.Vector4(0, 0, 0, 0) },
       pierView: { value: pier ? new T.Vector4(pier.end,pier.base,pier.shore/pier.range,pier.shore) : new T.Vector4(0,0,0,0) },
       pierAt: { value: pier ? new T.Vector4(...pier.line) : new T.Vector4(0,0,0,0) },
+      moonAt: { value: new T.Vector2(...(moonlight[id]?.moon ?? [0, 0])) },
       north: { value: world.swimmer && !avalon ? -Math.PI / 2 : { 1: dahabShore, 30: coveBearing, 70: -0.083 }[id] || 0 },
       enclosed: { value: (site.indoor && id !== 55) || id === 38 || id === 33 ? 1 : 0 },
       sinai: { value: front.path === 'assets/sinai.webp' ? 1 : 0 },
@@ -1158,6 +1369,7 @@ export class Horizon {
       SITE_BAHAMAS: id === 0,
       SITE_AVALON: id === 39,
       SITE_AMED: id === 28,
+      OPEN_PACIFIC: !!moonlight[id],
       SITE_CAVERN: id === 33 || id === 38,
       SITE_KIN_HA: id === 38,
       SITE_PACIFIC: this.texture.pacific.value.toFixed(1),
@@ -1197,6 +1409,8 @@ export class Horizon {
       channel: u.abyss,
       lensPlane: u.lensPlane,
       lightField: u.lightField,
+      keyLight: { value: V(0, 1, 0) },
+      keyColor: { value: V() },
       nearClip: { value: world.camera.near },
       farClip: { value: world.camera.far },
       colorImage: { value: this.cols.texture },
@@ -1496,6 +1710,7 @@ export class Horizon {
       }
       hand.y -= water
     }
+    keyOver(world.dive.site.id, u.north.value, u.dusk.value, u.keyLight.value, u.keyColor.value)
     if (world.impact) u.contact.value.copy(world.impact)
     // During a split-level shot the submerged part of the dome still
     // needs a water ceiling. Otherwise the whole float and the safety

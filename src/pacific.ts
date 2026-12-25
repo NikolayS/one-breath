@@ -112,6 +112,7 @@ const float coveSpan = ${coveSpan};
 uniform vec4 coastalEye;
 uniform vec4 pierView;
 uniform vec4 pierAt;
+uniform vec2 moonAt;
 vec3 windows(vec2 p,float spacing,float probability,float spread);
 bool atShores(){ return pierView.z>0.; }
 float lowSun(){ return smoothstep(0.,.57,dusk); }
@@ -148,13 +149,31 @@ vec3 eveningSky(vec3 day,float lat,float w){
 }
 vec3 nightSky(vec3 day,float lat,float w,float lon){
   float h=max(0.,lat);
-  vec3 c=mix(vec3(.082,.134,.246),vec3(.014,.034,.098),smoothstep(-.02,.75,h));
+  vec3 c=mix(vec3(.130,.196,.318),vec3(.034,.068,.158),smoothstep(-.02,.75,h));
   float vapor=(1.-smoothstep(.07,.34,day.b-day.r))*smoothstep(.10,.24,h);
-  c+=vec3(.021,.025,.033)*vapor;
+  c+=vec3(.046,.053,.064)*vapor;
   // The city lights the haze behind the hills. The last of the dusk
   // stays low over the ocean.
-  c+=vec3(.088,.050,.018)*exp(-h*7.5)*smoothstep(-.35,.9,cos(lon));
-  return c+vec3(.052,.034,.049)*exp(-h*9.)*max(0.,w);
+  #ifdef SITE_AVALON
+  // The big city is on the mainland, behind the diver.
+  float city=-cos(lon);
+  #else
+  float city=cos(lon);
+  #endif
+  c+=vec3(.105,.062,.026)*exp(-h*7.5)*smoothstep(-.35,.9,city);
+  c+=vec3(.060,.042,.056)*exp(-h*9.)*max(0.,w);
+  // A few days before full. Its own haze, then the disc and the seas.
+  vec2 away=vec2(2.*sin(.5*(lon-moonAt.x))*cos(lat),lat-moonAt.y);
+  float r=length(away);
+  if(r<1.2){
+    c+=vec3(.105,.135,.175)*exp(-r*4.6)+vec3(.19,.22,.25)*exp(-r*26.);
+    if(r<.0112){
+      float disc=1.-smoothstep(.0098,.0112,r);
+      disc*=smoothstep(-.0085,-.0045,away.x*.92+away.y*.38+.35*r);
+      c=mix(c,vec3(.98,.97,.91)*(.80+.24*noise(away*340.+3.)),disc);
+    }
+  }
+  return c;
 }
 vec3 skyLight(vec3 day,float lat,float lon){
   if(dusk<=0.)return day;
@@ -162,10 +181,6 @@ vec3 skyLight(vec3 day,float lat,float lon){
   float n=nightfall();
   // At full night nothing of the evening is left to work out.
   vec3 c=n<1.?mix(day,eveningSky(day,lat,w),lowSun()):day;
-  #ifdef SITE_AVALON
-  // The big city is on the mainland, behind the diver.
-  lon+=3.1416;
-  #endif
   return n>0.?mix(c,nightSky(day,lat,w,lon),n):c;
 }
 // Raking light from the ocean warms whatever already faces it. Shaded
@@ -176,7 +191,8 @@ vec3 landLight(vec3 face){
   float lit=smoothstep(.21,.67,v);
   vec3 low=face*mix(vec3(.53,.47,.60),vec3(1.17,.86,.585),lit)+mix(vec3(.030,.018,.050),vec3(.040,.014,.0),lit);
   vec3 c=mix(face,low,lowSun());
-  vec3 dark=face*mix(vec3(.075,.099,.165),vec3(.122,.140,.196),lit)+vec3(.004,.008,.019);
+  // Moonlight keeps the shapes of the bluffs and the trees.
+  vec3 dark=face*mix(vec3(.125,.160,.235),vec3(.225,.262,.335),lit)+vec3(.006,.011,.023);
   return mix(c,dark,nightfall());
 }
 // Lamps behind the panes that are dark blue in daylight, and porch light
@@ -257,6 +273,28 @@ float northShore(float lon,vec3 coastSize,bool cove){
   float r=max(0.,x-.262);
   return 2.*min(x,.262)+.59*r+.04058*(1.-exp(-34.75*r));
 }
+// Water at the horizon. Half is its own colour and half the sky well above
+// it, because only the faces of the waves are in view. The path under the
+// sun or the moon runs on to the skyline.
+vec3 offing(vec3 haze,float lon){
+  vec3 above=skyLight(vec3(.50,.69,.89),.24,lon);
+  #ifdef SITE_AVALON
+  vec3 body=vec3(.040,.250,.350);
+  #else
+  vec3 body=atShores()?vec3(.125,.300,.310):vec3(.080,.262,.318);
+  #endif
+  body*=mix(vec3(1.),vec3(.66,.60,.66),lowSun());
+  float night=nightfall();
+  body=mix(body,vec3(.030,.072,.106),night);
+  vec3 c=mix(body,mix(above,haze,.3+.3*lowSun()),.55);
+  if(dusk>0.){
+    float sun=acos(clamp(westward(lon),-1.,1.))/.024;
+    float moon=2.*sin(.5*(lon-moonAt.x))/.075;
+    c=mix(c,vec3(1.,.86,.58),.92*exp(-.5*sun*sun)*lowSun()*(1.-night));
+    c=mix(c,vec3(.66,.74,.82),.62*exp(-.5*moon*moon)*night);
+  }
+  return c;
+}
 vec3 coastalAir(vec3 ray, float lat, float lon) {
   float high=smoothstep(-.045,.258,lat);
   vec3 haze=mix(vec3(.643,.753,.857),vec3(.447,.658,.896),high);
@@ -277,10 +315,7 @@ vec3 coastalAir(vec3 ray, float lat, float lon) {
   float solar=max(0.,dot(normalize(ray),normalize(vec3(-.62,.49,-.62))));
   haze+=vec3(.245,.209,.146)*pow(solar,15.);
   haze=skyLight(haze,lat,lon);
-  vec3 distantSea=(atShores()?vec3(.272,.427,.453):vec3(.267,.41,.544))+.05*solar;
-  float low=lowSun()*(1.-nightfall());
-  distantSea=mix(distantSea,distantSea*vec3(.42,.40,.42)+haze*.40,lowSun());
-  distantSea=mix(distantSea,vec3(.018,.036,.062)+haze*.36,nightfall());
+  vec3 distantSea=lat<.004?offing(haze,lon):haze;
   // Look along a low swell through the marine layer. Vary the
   // separation of the distant crests with the elevation of the ray.
   if(lat<.004){
@@ -293,10 +328,6 @@ vec3 coastalAir(vec3 ray, float lat, float lon) {
     float veil=smoothstep(-.055,.0,lat);
     distantSea*=1.+(.09*(lift-.5)+.118*(wind-.5)+.29*(waves-.5))*(1.-.36*veil);
     distantSea=mix(distantSea,haze,.16*veil);
-    if(low>0.){
-      float path=max(0.,westward(lon));
-      distantSea+=vec3(.86,.51,.22)*low*pow(path,90.)*smoothstep(.36,.72,waves);
-    }
     lat+=.0011*(lift-.5)+.00053*(waves-.5);
   }
   return mix(distantSea,haze,smoothstep(-.002,.001,lat));

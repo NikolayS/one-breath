@@ -184,11 +184,8 @@ vec3 islandSky(vec3 ray,float lat,float lon){
   float pixel=clamp(length(vec2(dFdx(rise),dFdy(rise))),.00004,.02);
   if(dusk>0.){
     haze=lat>.08?skyLight(haze,lat,lon):sky;
-    // Open water is a shade darker than the glow above it.
-    float below=1.-smoothstep(-.0016,.0004,lat);
-    vec3 sea=mix(sky*vec3(.54,.55,.62),sky*.60,night);
-    sky=mix(sky,sea,below*evening);
   }
+  if(lat<.0004)sky=mix(sky,offing(sky,lon),1.-smoothstep(-.0016,.0004,lat));
   vec3 view=sky;
   // A blue-grey mainland is just visible across the channel.
   if(abs(angle)>1.06 && abs(lat)<.042){
