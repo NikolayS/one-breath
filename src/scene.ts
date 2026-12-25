@@ -1,4 +1,3 @@
-import type { Dive } from './engine.ts'
 import { poolScene } from './pool-deck.ts'
 import { hasCliff, sceneryView } from './visibility.ts'
 import { archView, dahabAxis, splitCliff } from './reef-light.ts'
@@ -26,6 +25,7 @@ import { waterline, snorkelPose, clearSurface } from './surface.ts'
 import { laneMotion, seatAtWall, wallHeading } from './pool-motion.ts'
 import { Horizon, pacificSwell } from './horizon.ts'
 import { FrameBudget } from './performance.ts'
+import { uploadWith } from './scene-image.ts'
 import * as T from 'three'
 import { Sea, V, group, mesh, cyl, ell, cube, randGen, torchLight } from './ocean.ts'
 import { ambientDusk, fitTorch, torchPlan } from './head-torch.ts'
@@ -34,7 +34,7 @@ import { Athlete, strokePose, stowFins } from './diver.ts'
 import { chamber, reefGarden } from './architecture.ts'
 import { landmarks } from './landmarks.ts'
 import { bahamas } from './sandfall.ts'
-import { clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
+import { Dive, clamp, mix, smooth, stoneOffset, stoneStop, floatApproach } from './engine.ts'
 export { fishSchool }
 const { PI, sin, cos, abs } = Math
 const up = V(0, 1, 0),
@@ -103,6 +103,7 @@ export function sharedRenderer() {
     // target transfer so stepping off the split view doesn't invalidate
     // every program. The browser drawing buffer remains sRGB.
     renderer.outputColorSpace = T.LinearSRGBColorSpace
+    uploadWith(renderer)
   }
   return renderer
 }
@@ -571,6 +572,7 @@ export class DiveScene {
     this.bubbles = entryCloud(this)
     this.spray = surfaceSpray(this)
     this.resize()
+    if (this.opening && state.quality !== 'High') rehearse(this)
     this.render(0, true)
   }
   resize() {
@@ -1986,6 +1988,35 @@ export class DiveScene {
       c.onwheel =
         null
     c.remove()
+  }
+}
+// The first second of a dive reaches code that has never run: the stroke,
+// the roll off the buoy, the entry camera. Compiling it made the second
+// frame of the first dive take four times as long. Let a stand-in swim it
+// behind the loading screen. Every pose follows from the clock of the dive
+// alone, so the opening frame that comes next looks exactly the same.
+const rehearsed = new Set<string>()
+function rehearse(world: DiveScene) {
+  const { dive, opening, budget } = world
+  if (rehearsed.has(dive.code)) return
+  rehearsed.add(dive.code)
+  const standIn = new Dive(dive.opts)
+  standIn.race = dive.race
+  standIn.start()
+  standIn.count = 0
+  // Leave the curtain and the frame rate to the real dive.
+  const { measuring } = budget
+  world.opening = budget.measuring = false
+  world.dive = standIn
+  try {
+    for (let frame = 0; frame < 10; frame++) {
+      for (let i = 0; i < 9; i++) standIn.tick(1 / 90, true)
+      world.render(0)
+    }
+  } finally {
+    world.dive = dive
+    world.opening = opening
+    budget.measuring = measuring
   }
 }
 // Pitch through vertical in a moving frame. lookAt with a fixed world up

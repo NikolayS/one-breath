@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { common, V, vec, mesh } from './ocean.ts'
-import { asset } from './media.ts'
+import { sceneImage } from './scene-image.ts'
 import * as data from './assets/swimmer.ts'
 import { sculptHead, type HeadStreams } from './face.ts'
 import { faceFragment, faceVertex } from './complexion.ts'
@@ -480,10 +480,11 @@ function skinTexture(sea) {
     const image =
       typeof document === 'undefined'
         ? null
-        : new T.TextureLoader().load(asset('assets/complexion.webp'), () => {
+        : sceneImage('assets/complexion.webp', {}, () => {
             ready.value = 1
             sea.portraitReady?.()
           })
+    if (image?.image) ready.value = 1
     portraits.set(sea, { portrait: { value: image }, hasPortrait: ready })
   }
   return portraits.get(sea)

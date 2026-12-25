@@ -25,6 +25,7 @@ suite([
   'catalina-bed',
   'catalina-life',
   'visibility',
+  'scene-image',
   'rock-light',
   'cenote-cloud',
   'head-torch',
