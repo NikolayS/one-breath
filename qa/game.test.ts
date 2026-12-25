@@ -13,6 +13,7 @@ suite([
   'races',
   'storage',
   'extended',
+  'circuit 3605 --fast',
   'reef',
   'wildlife-review',
   'leopard-shark',
