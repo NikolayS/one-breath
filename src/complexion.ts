@@ -588,7 +588,9 @@ vec3 bareHand(vec3 tone,vec3 n,vec3 v,float shelter,float dry,out vec3 lit){
   vec3 sky=mix(filtered*vec3(.62,.70,.74)*(.46+.54*reach),vec3(.40,.47,.58),dry);
   vec3 sea=mix(filtered*(vec3(.10,.16,.19)+isPool*vec3(.24,.27,.27)*(.7+.6*ripple)),vec3(.075,.12,.14)+.30*tint*tint*(.6+.8*ripple),dry);
   vec3 albedo=decode(tone*vec3(1.,.985,.975)+vec3(.012,.008,.006));
-  albedo=mix(albedo,pow(albedo,vec3(1.18,1.16,1.15))*mix(vec3(.74,.70,.68),vec3(.43,.392,.370),dry),rescue);
+  // The face of a safety diver is lifted under water, where mask and hood shade it.
+  // Their hands are out in the light and need little of that.
+  albedo=mix(albedo,pow(albedo,vec3(1.18,1.16,1.15))*mix(vec3(.61,.574,.558),vec3(.43,.392,.370),dry),rescue);
   const vec3 wrap=vec3(.36,.17,.10);
   float nl=dot(n,mix(WINDOW,SUN,dry)), nv=max(dot(n,v),.001);
   vec3 soft=clamp((nl+wrap)/((1.+wrap)*(1.+wrap)),0.,1.);
