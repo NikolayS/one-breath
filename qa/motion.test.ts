@@ -41,6 +41,7 @@ suite([
   'own-eyes',
   'wall-steps',
   'plate-turn',
+  'tag-hand',
   'belt',
   'worn-kit',
   'strap',

@@ -9,6 +9,7 @@ import { demo, timeline } from '../src/film.ts'
 import { InstancedMesh, Group, Matrix4, Mesh } from 'three'
 import { plateFace, plateTags } from '../src/tags.ts'
 import { carries } from '../src/plate-turn.ts'
+import { pinch as held, pinchOn } from '../src/tag-grip.ts'
 
 // Inspect the actual geometry separately from the camera fixture. The
 // spare rack must still align with all seven seats when a tag is taken.
@@ -77,7 +78,8 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
   const movie = timeline(log)
   const start = log.film.find((row) => row[6] === 1)[0] / 1000
   const turn = log.film.find((row) => row[6] === 2)[0] / 1000
-  const contact = V(.012, .082, -.009).applyAxisAngle(V(1, 0, 0), .12).add(V(0, -target - .895, -.263))
+  // Where the hand holds the card, between the thumb and the index.
+  const contact = pinchOn(code).applyAxisAngle(V(1, 0, 0), .12).add(V(0, -target - .895, -.263))
   let rotation, last, hand
   for (let i = target === 90 ? -630 : -96; i <= 130; i++) {
     const t = turn + i / 60
@@ -110,7 +112,7 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
         }
       }
     }
-    const finger = world(arm.fingers[1][1].pos)
+    const finger = world(held.clone().applyQuaternion(arm.end.quaternion).add(arm.c))
     const forearm = arm.c.clone().sub(arm.b).normalize().applyQuaternion(arm.end.quaternion.clone().invert())
     deviation = Math.max(deviation, Math.abs(Math.asin(forearm.x)) * 180 / Math.PI)
     flexion = Math.max(flexion, Math.abs(Math.atan2(forearm.z, forearm.y)) * 180 / Math.PI)
@@ -147,7 +149,7 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
       // Thumb on the printed side and index behind it until the tag folds back over
       // the hand. With fins that has to outlast the pass beside the hip.
       const seen = v => v.clone().sub(returnTag.position).applyQuaternion(q.clone().invert())
-      const before = seen(arm.fingers[0][2].to), behind = seen(arm.fingers[1][2].pos)
+      const before = seen(arm.fingers[0][2].to), behind = seen(arm.fingers[1][2].to)
       const pinched = before.z > 0 && behind.z < 0 && before.distanceTo(behind) < .034
         && [before, behind].every(v => Math.abs(v.x) < .042 && Math.abs(v.y) < .08)
       if (i / 60 < carries[code][0]) {
@@ -185,7 +187,7 @@ for (const target of [10, 15, 25, 30, 50, 55, 90]) for (const code of ['CWTB', '
         widestGap = Math.max(widestGap, closest)
         if (i <= 9) {
           const local = v => v.clone().sub(returnTag.position).applyQuaternion(inv)
-          const thumb = local(arm.fingers[0][2].to), index = local(arm.fingers[1][2].pos)
+          const thumb = local(arm.fingers[0][2].to), index = local(arm.fingers[1][2].to)
           assert(thumb.z > .003 && index.z < -.003, 'Tag slipped out of the pinch')
           maxPinch = Math.max(maxPinch, thumb.distanceTo(index))
         }

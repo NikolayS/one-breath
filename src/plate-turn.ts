@@ -118,13 +118,13 @@ export function plateTurn(d: Dive): PlateTurn | null {
 // In seconds of the turn: it starts to fold, lies on the hand, sits on the cuff.
 export const carries: Record<string, [number, number, number]> = {
   CWT: [1.1, 1.42, 1.85], CWTB: [.9, 1.2, 1.6], VWT: [.8, 1.06, 1.55], NLT: [.22, .4, .56],
-  CNF: [.3, .54, .72], FIM: [.265, .44, .62], SKA: [.28, .47, .88],
+  CNF: [.3, .54, .72], FIM: [.265, .44, .62], SKA: [.42, .62, .92],
 }
 export interface TagCarry {
   // The tag turns with the hand instead of the plate it stood in, 0..1.
   held: number
-  // The pair bends at the knuckle and takes the tag clear of the hip.
-  bend: number
+  // The hand keeps its place on the card, and then goes with the arm again, 1..0.
+  kept: number
   fold: number
   slide: number
   // How firmly each side of the pinch is still closed.
@@ -138,14 +138,22 @@ export function tagCarry(code: string, age: number): TagCarry | null {
   if (age >= seat) return null
   const back = smooth((age - fold) / (lay - fold))
   return {
+    kept: 1 - smooth((age - .2) / Math.min(.5, lay - .15)),
     held: smooth((age - (code === 'CNF' ? .2 : code === 'FIM' ? .15 : .1)) / .18),
-    bend: code === 'CWT' || code === 'CWTB' ? .8 * smooth((age - .42) / .3) * (1 - back) : 0,
     fold: back,
     slide: smooth((age - lay + .06) / (seat - lay + .06)),
     index: 1 - smooth((age - fold - .01) / .2),
     thumb: 1 - smooth((age - fold - .05) / .2),
     open: smooth((age - fold) / .09),
   }
+}
+
+// The hand comes down open over the lower end of the card and closes on it in the
+// last moments, so that it holds the card when it gets there.
+export function tagClose(d: Dive) {
+  if (d.up || d.phase === 'plate') return 1
+  const gap = Math.max(0, d.target - d.d)
+  return turnsOnLine(d) ? smooth(1 + (touch - reachSpeed(gap)) / brake / .2) : 1 - smooth(gap / .11)
 }
 
 // Turning short of the plate leaves only the line to hold. One hand closes on

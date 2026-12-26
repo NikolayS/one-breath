@@ -45,7 +45,8 @@ import { shoalGrowth } from './vedra-growth.ts'
 import { craterFish, craterReef } from './molokini-reef.ts'
 import { entryCloud, surfaceSpray } from './effects.ts'
 import { Athlete, strokePose, stowFins } from './diver.ts'
-import { finsWide, tagCarry, type PlateTurn, type TagCarry } from './plate-turn.ts'
+import { finsWide, tagCarry, tagClose, type PlateTurn, type TagCarry } from './plate-turn.ts'
+import { pinchOn } from './tag-grip.ts'
 import { chamber, reefGarden } from './architecture.ts'
 import { landmarks } from './landmarks.ts'
 import { redSeaLife } from './red-sea.ts'
@@ -80,8 +81,6 @@ const gripRoll = new T.Quaternion().setFromAxisAngle(V().crossVectors(up, tubeRa
 const aroundTube = new T.Quaternion().setFromAxisAngle(up, 1.0)
 const restingFrame = aroundTube.clone().multiply(gripRoll)
 const tabTilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.12)
-// The index knuckle sits above the edge, behind the printed face.
-const tabGrip = V(.012, .082, -.009)
 const plateOffset = -0.959
 const tabHeight = plateOffset + 0.064
 const tabDepth = -0.49 + 0.227
@@ -90,8 +89,8 @@ const tabDepth = -0.49 + 0.227
 // folds back about that point, lies along the back of the hand and slides down onto
 // the cuff. All transforms are derived from the current pose so that a backward seek
 // is reversible.
-const pinchPoint = V(.012, .056, 0)
-function carryTag(tag, body, elapsed, carry: TagCarry | null) {
+function carryTag(tag, body, elapsed, carry: TagCarry | null, code: string) {
+  const pinchPoint = pinchOn(code)
   const { mount, card, end } = body.arms[0]
   const tilt = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), .14 + .016 * sin(7 * elapsed))
   // From the back of the hand to the outside of the cuff. The tab turns as it passes the
@@ -103,12 +102,12 @@ function carryTag(tag, body, elapsed, carry: TagCarry | null) {
     .add(V(0, 0, -mix(.016, .0397, slide)).applyQuaternion(lie))
   const turn = lie.multiply(tilt)
   if (carry && card) {
-    // The knuckle is still bent as the tab comes round. Left in, that angle would
-    // take the turn past half a circle, and the short way back is through the palm.
     at.add(pinchPoint.clone().applyQuaternion(turn))
-    turn.copy(card.turn.clone().slerp(turn, carry.fold)).premultiply(card.bend)
-    at.copy(card.at.clone().lerp(at, carry.fold * carry.fold)).sub(pinchPoint.clone().applyQuaternion(turn))
-    at.add(V(0, 0, .002 * sin(PI * carry.fold)).applyQuaternion(turn))
+    turn.copy(card.turn.clone().slerp(turn, carry.fold))
+    // The fingers are behind the tab and open as it leaves. It goes round them on the
+    // side of the thumb: first out of the hand, then behind it.
+    at.copy(card.at.clone().lerp(at, carry.fold * carry.fold))
+      .add(V(.044 * sin(PI * carry.fold ** .7), 0, -.05 * sin(PI * carry.fold ** .9)).applyQuaternion(end.quaternion)).sub(pinchPoint.clone().applyQuaternion(turn))
   }
   tag.quaternion.copy(turn)
   tag.position.copy(at)
@@ -1184,8 +1183,10 @@ export class DiveScene {
       pose.pivotPole = V(.73, -.285, .25).lerp(V(.74 - swing, elbow, -.88).applyQuaternion(inverse), smooth(atTurn / .24))
     }
     pose.tagCarry = up && d.tag ? tagCarry(d.code, atTurn) : null
+    pose.tagCode = d.code
+    pose.tagClose = tagClose(d)
     if (!pool && pose.reach > 0) {
-      // Approach with the fingers just above the orange tab. Stay registered
+      // Approach with the open hand just above the orange tab. Stay registered
       // to it during a wait at the plate, including the idle torso motion.
       const contact = V(0, -d.d + tabHeight, tabDepth)
       // Lift the tag clear of the disc before the hips have started up.
@@ -1194,7 +1195,7 @@ export class DiveScene {
       else if (up && d.tag && d.code === 'CNF') contact.y += .09 * smooth((atTurn - .145) / .145)
       // With fins the shoulders swing at once. Draw the tab out of its slot first.
       else if (up && d.tag && d.finnedDepth && !d.sled) contact.y += .045 * smooth((atTurn - .01) / .15)
-      contact.add(tabGrip.clone().applyQuaternion(tabTilt))
+      contact.add(pinchOn(d.code).applyQuaternion(tabTilt))
       pose.tab = root.worldToLocal(contact)
       if (!d.sled && !pose.brace) {
         // The line passes through the curled fingers. Register a station
@@ -1352,7 +1353,7 @@ export class DiveScene {
       }
       this.tag.visible = !d.tag
       this.returnTag.visible = d.tag
-      if (d.tag) carryTag(this.returnTag, body, atTurn, pose.tagCarry)
+      if (d.tag) carryTag(this.returnTag, body, atTurn, pose.tagCarry, d.code)
       this.plate.visible = depth > d.target - 13
       for (const l of this.labels) {
         l.visible = abs(depth + l.position.y) < 6
