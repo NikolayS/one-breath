@@ -44,6 +44,7 @@ suite([
   'plate-turn',
   'tag-hand',
   'hands',
+  'hand-outline',
   'one-skin',
   'grip-skin',
   'lamp-skin',

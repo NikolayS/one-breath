@@ -1,6 +1,7 @@
 // bun qa/hands.ts
 // The bare hands on the live rig: clear of the thighs as they swing past in the
-// turn at the plate, and no skin folded through itself while a finger bends.
+// turn at the plate and as the diver comes up for the first breath, and no skin
+// folded through itself while a finger bends.
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
 import { skin } from './skin.ts'
@@ -61,6 +62,22 @@ for (const [code, id, target] of [['CWT', 39, 20], ['CWT', 0, 40], ['CWTB', 30, 
     return b.dot(want) < 0 ? area + b.length() / 2 : area
   }, 0)
   const start = demo(code, id, target, {}).film.find(f => f[6] === 2)![0] / 1000, hz = 48
+  // From the last rest at the hip, six seconds before the surface, until the hand is up with the signal.
+  const top = { left: 0, right: 0, when: 0 }
+  for (let i = -6 * 24; i < 5 * 24; i++) {
+    const t = movie.finish + i / 24
+    movie.sample(d, t)
+    scene.time = t - movie.start
+    scene.render(0)
+    for (const { side, list, at } of hands) {
+      skin(suit, list, at)
+      let deep = 0
+      for (let k = 0; k < at.length; k += 3) for (const leg of legs) deep = Math.max(deep, leg.depth(p.fromArray(at, k)))
+      const key = side === 'Left' ? 'left' : 'right'
+      if (deep > Math.max(top.left, top.right)) top.when = i / 24
+      top[key] = Math.max(top[key], deep)
+    }
+  }
   for (let i = -hz; i < 2.6 * hz; i++) {
     movie.sample(d, start + i / hz)
     scene.time = start + i / hz
@@ -78,6 +95,8 @@ for (const [code, id, target] of [['CWT', 39, 20], ['CWT', 0, 40], ['CWTB', 30, 
   }
   const label = `${code} ${target} m`
   console.log(label, hands.map(h => `${h.side} hand ${(1000 * h.sunk).toFixed(1)} mm into a thigh at ${h.when.toFixed(2)} s, ${h.frames} frames, ${(1e6 * h.folded).toFixed(0)} mm² folded at ${h.fold.toFixed(2)} s`).join(' · '))
+  console.log(`${label} at the surface: left hand ${(1000 * top.left).toFixed(1)} mm, right hand ${(1000 * top.right).toFixed(1)} mm into a thigh, deepest at ${top.when.toFixed(2)} s`)
+  for (const side of ['left', 'right'] as const) expect(top[side] < .006, `${label}: the ${side} hand goes ${(1000 * top[side]).toFixed(0)} mm into a thigh ${top.when.toFixed(2)} s from the first breath`)
   for (const h of hands) expect(h.sunk < .006, `${label}: the ${h.side.toLowerCase()} hand goes ${(1000 * h.sunk).toFixed(0)} mm into a thigh ${h.when.toFixed(2)} s into the turn`)
   for (const h of hands) expect(h.folded < 200e-6, `${label}: ${(1e6 * h.folded).toFixed(0)} mm² of the ${h.side.toLowerCase()} hand is folded through itself ${h.fold.toFixed(2)} s into the turn`)
 }

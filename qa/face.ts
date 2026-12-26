@@ -14,10 +14,12 @@ const kind = (v: number) => Math.round(trait.getZ(v) * kinds)
 const height = (v: number) => P[3 * v + 1]
 
 // The face trades hidden geometry for visible geometry. The whole diver
-// stays below the 27,380 triangles and 13,692 vertices it had before.
-const triangles = index.length / 3
+// stays below the 27,380 triangles and 13,692 vertices it had before. The points that
+// round the hands from close by are counted in hand-outline.ts. Low does without them.
+const plain = new Suit(new Group(), { ...sea, u: { closeUp: { value: 0 } } }, {}, false).mesh.geometry.index!.array
+const triangles = plain.length / 3, used = new Set(plain).size
 assert(triangles <= 27380, triangles + ' triangles')
-assert(count <= 13692, count + ' vertices')
+assert(used <= 13692, used + ' vertices')
 for (const [name, { array }] of Object.entries(geo.attributes))
   for (const v of array) assert(Number.isFinite(v), name + ' is not finite')
 for (const v of index) assert(v < count)
