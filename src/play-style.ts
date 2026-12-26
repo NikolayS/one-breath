@@ -53,6 +53,14 @@ export const playStyle = `
   #game #hud#hud .command kbd { display:none }
 }
 #hud:has(.riskLine) #prepState { margin-bottom:46px }
+.film #filmStat.gold { color:#ffda80 }
+/* The slider's thumb is 16 px wide, so its centre stops 8 px from each end. */
+.timeMarks { position:relative; height:0; grid-column:1 / -1; pointer-events:none }
+.timeMarks i { position:absolute; top:-9px; left:calc(8px + (100% - 16px) * var(--u, 0)); width:3px; height:7px; margin-left:-1.5px;
+  border-radius:2px; background:#fff }
+.timeMarks .warning { background:#ffda80 }
+.profileChart .markWarning, .profileChart .markTurn { stroke:#ffffff8c; stroke-width:1.5; stroke-dasharray:4 4; vector-effect:non-scaling-stroke }
+.profileChart .markWarning { stroke:#ffda80 }
 #hud.turnWarning #turn:disabled { color:#cef6f2; background:#082539da; border-color:#ffffff2e; box-shadow:none }
 #hud.turnWarning #eq.alert { color:#281b02; border-color:#fff0bc; background:#ffda80; box-shadow:0 0 15px #ffcb5e42 }
 #hud.turnWarning #eq.alert kbd { color:#281b02; background:#281b0214; border-color:#281b0280 }

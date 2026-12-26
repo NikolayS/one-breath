@@ -13,7 +13,7 @@ export function abandonedLog(d: Dive, state) {
     lighting: state.lighting, headTorch: state.headTorch, weather: d.site.weather, kit: d.gear,
     result, peakDepth: d.peakDepth, when: Date.now(), time: Math.round(d.t * 100) / 100,
     entryReserve: d.entryReserve, entryLoad: Math.round(100 * d.entryLoad), energy: Math.round(d.energy),
-    trace: d.trace, splits: d.splits, turned: d.turned,
+    trace: d.trace, splits: d.splits, turned: d.turned, warned: d.warned,
     reason: 'You left this dive at ' + pretty(d.code, result) + '. It used ' + Math.round(d.entryReserve - d.energy) + '% reserve.',
   }
   return Object.assign(log, { training: settleTraining(state.training, log, range(d.code, d.site.limit)) })

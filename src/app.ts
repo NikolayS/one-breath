@@ -41,6 +41,7 @@ import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock, splitTime, lengthLabel } from './pace.ts'
 import { diveMoment, repeatNote, tiredStart } from './debrief.ts'
+import { call, titleOf } from './warnings.ts'
 import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.ts'
 import { cups, medals, pots, standings, cupReward } from './cups.ts'
 import { key, restoreProfile, readSave, damagedKey, keepCopy } from './profile.ts'
@@ -2426,7 +2427,7 @@ function drawHud() {
     hint = d.strokes?.until > d.cycle && d.strokes.leg === 'up' ? 'First ' + action + ' queued' :
       held ? 'Driving out of the turn' : 'Tap ' + e.action + ' to begin the ascent.'
   } else if (stopSwim && !(d.check > 0)) {
-    title = stopSwim === 2 ? 'Surface now' : 'Strong urge to breathe'
+    title = titleOf(stopSwim === 2 ? call.surfaceNow : call.surfaceSoon)
     hint = stopSwim === 2 ? 'Press S to surface.' + (d.beginner && !d.pushedOn ? ' Your diver can’t hold on.' : '') :
       'The reserve won’t last to ' + pretty(d.code, d.target) + '. Surface soon.'
   } else if (sta) {
@@ -2449,14 +2450,14 @@ function drawHud() {
       ' Automatic turn in ' + left + ' s.'
   } else if (turnWarning) {
     const late = d.energy < d.returnCost
-    title = late ? 'Blackout ahead' : 'Turn now'
+    title = titleOf(late ? call.tooLate : call.turnNow)
     hint = late ? 'Press T to turn early. The way back already takes more than you have.' :
       d.beginner && !d.pushedOn && !d.automatic ? 'Press T, or the urge to breathe will turn your diver.' :
         'Press T to turn early. There is just enough to get back.'
   } else if (gauge) {
     ({ title, hint } = gauge)
   } else if (ears && d.returnCue) {
-    title = d.target > (d.fitness?.familiar ?? Infinity) ? 'Urge to breathe' : 'Turn soon'
+    title = titleOf(d.target > (d.fitness?.familiar ?? Infinity) ? call.breathe : call.turnSoon)
     hint = 'Turn soon. The way up will need most of your reserve.'
   } else if (cue === 'early' && d.opts.mode === 'Training') {
     title = 'Mouthfill unlocked'
@@ -2904,6 +2905,7 @@ function recordDive() {
     lighting: state.lighting,
     headTorch: state.headTorch,
     film: film.frames,
+    warned: d.warned,
     rest: d.rest || undefined,
     snorkel: d.snorkel || undefined,
     company: d.company,
