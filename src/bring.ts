@@ -42,8 +42,9 @@ export function joinBackup(now: PlayerState, backup: Backup, picture: (id: strin
   const returned = [...new Set([...now.owned, ...backup.profile.owned])].filter(id => !profile.owned.includes(id))
   const pictures = new Map(backup.photos)
   const photos = Object.entries(profile.surveys || {}).flatMap(([id, mark]): [string, string][] => {
-    const mine = picture(id), theirs = pictures.get(id)
-    const kept = mark === now.surveys?.[id] ? mine || theirs : theirs || mine
+    const mine = picture(id), theirs = pictures.get(id), was = now.surveys?.[id]
+    // Joining notes what a photo paid, so the mark here may be a copy.
+    const kept = mark.when === was?.when && mark.stars === was.stars ? mine || theirs : theirs || mine
     return kept ? [[id, kept]] : []
   })
   return { ...backup, profile, photos, returned, rings: Math.max(rings, backup.rings || 0) }

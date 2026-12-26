@@ -4,7 +4,7 @@
 import { copies, key, keepCopy, keptKey, olderKey, replaysKey, restoreProfile, saveProfile, trims, trimLogs } from './profile.ts'
 import { dropReplaced } from './photos.ts'
 import { rollbackTime } from './restore.ts'
-import { extendKit, fresh, gear } from './equipment.ts'
+import { extendKit, fresh, gear, keepsGain } from './equipment.ts'
 import { cardXP, trainingProfile, trainingRules, maxXP, practiceCap } from './training.ts'
 import { moreTired } from './recovery.ts'
 import { range } from './engine.ts'
@@ -303,6 +303,8 @@ export class SharedSave {
     const mixed = { ...state, recovery: moreTired(state.recovery, next.recovery) }
     for (const k of progress) mixed[k] = next[k]
     mixed.logs ??= []
+    // An older version restored it and does not know which gear is from before.
+    mixed.earlier ??= keepsGain(mixed.owned)
     // A dive finished here since then is part of it. It joins without the
     // state on screen, which follows when the sheet closes.
     const since = [...state.logs, ...this.held].filter((l: any) => l.when > mark(next))

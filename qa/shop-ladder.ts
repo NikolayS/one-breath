@@ -74,4 +74,12 @@ disk.set(key, JSON.stringify(old))
 tab.read(mine)
 assert(mine.owned.includes(euros.id) && mine.owned.includes(wettie.id))
 assert.deepEqual([gain(mine, wettie), gain(mine, euros)], [11, euros.val], 'After an older tab saved')
+// It restores a backup while a sheet is open here, which waits for the sheet.
+// A dive finished here meanwhile joins, and the restored fins stay as good.
+const sheet = restoreProfile(fresh(), {}), waiting = new SharedSave(sheet, disk.get(key)!, () => store as any)
+sheet.logs = [{ code: 'CWTB', site: 0, card: 'white', target: 10, result: 10, time: 60, when: 2000, credits: 20, points: 10, trace: [], reason: '' }] as any
+disk.set(key, JSON.stringify({ ...old, restored: 1000 }))
+assert(waiting.write(sheet, true))
+const waited = restoreProfile(fresh(), JSON.parse(disk.get(key)!))
+assert.deepEqual([waited.logs.length, waited.credits, gain(waited, wettie)], [1, 341, 11], 'After an older tab restored a backup')
 console.log('PASS · Shop ladder ·', slots.length, 'categories, the best fins at level', needs(top), 'for', top.price, 'credits, earlier gear as good as before')
