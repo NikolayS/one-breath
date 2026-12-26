@@ -8,9 +8,9 @@ import type { PlayerState } from './equipment.ts'
 import type { readBackup } from './backup.ts'
 
 // The page at the old address that saves the file. It is published apart
-// from the game. Until it is approved and online this stays false, and the
-// game shows neither the button nor the link. Restore backup always works.
-export const recoveryLive: boolean = false
+// from the game. If it ever goes offline, set this to false, and the game
+// shows neither the button nor the link. Restore backup always works.
+export const recoveryLive: boolean = true
 export const recoveryPage = 'https://nikolays.github.io/one-breath-recovery/'
 
 type Backup = ReturnType<typeof readBackup>

@@ -17,14 +17,14 @@ const id = Number(place), phone = quality === 'Low', view = Number(more.find(fla
 // and KB over the network, and KB sent again in a frame, such as the poses of
 // the other divers. Raise a limit only for something players can see.
 // The last to do so were the crown of water that the diver breaks through, one
-// program, and hands without corners from close by, 1600 triangles for a body.
+// program, and hands without corners from close by, 900 triangles for a body.
 type Limits = [programs: number, builds: number, draws: number, triangles: number, pictures: number, files: number, again: number]
 const limits: Record<string, Limits> = {
   '1 High': [35, 72, 92, 289, 30, 2180, 4], '1 Low': [37, 40, 78, 145, 29, 2180, 2],
-  '2 High': [29, 80, 71, 309, 36, 3480, .5], '2 Low': [30, 55, 52, 130, 36, 3480, .5],
+  '2 High': [29, 80, 71, 306, 36, 3480, .5], '2 Low': [30, 55, 52, 130, 36, 3480, .5],
   '31 High': [28, 54, 73, 251, 30, 1900, 4.5], '31 Low': [30, 31, 54, 129, 30, 1900, 4],
   '39 High': [26, 49, 74, 275, 39, 2620, 3.5], '39 Low': [28, 29, 57, 126, 38, 2620, 3],
-  '4 High': [20, 37, 42, 143, 20, 1740, .5], '4 Low': [20, 20, 36, 71, 20, 1740, .5],
+  '4 High': [20, 37, 42, 141, 20, 1740, .5], '4 Low': [20, 20, 36, 71, 20, 1740, .5],
 }
 const page = phone ? openPage(390, 844, 2) : openPage(1280, 720, 2)
 const pool = id === 4, code = pool ? 'DYN' : 'CWT', target = pool ? 50 : 20, state = { ...fresh(), quality, view, lighting: night ? 'Low light' : 'Daylight' }

@@ -1,5 +1,6 @@
 // Optional integration check against a local preview, set up like
 // webgl-loss.ts. Damaged saves and restores when browser storage is full.
+// One part swims a real dive, which takes a minute or more without a GPU.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -7,7 +8,8 @@ import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const port = Number(process.argv[2] || 5091)
 const origin = 'http://127.0.0.1:' + port
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN, args: ['--mute-audio'] })
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN,
+  args: ['--mute-audio', '--disable-audio-output', '--disable-speech-api', '--enable-unsafe-swiftshader'] })
 const errors: string[] = []
 const dive = (target: number, when: number) => ({
   code: 'CWTB', site: 0, card: 'white', target, result: target, time: 40, points: target, credits: 10, energy: 60,
@@ -16,8 +18,8 @@ const dive = (target: number, when: number) => ({
 try {
   // Fill storage so a small new save fits but a copy of the damaged one doesn't.
   const broken = '{"credits":9,"logs":[' + ' '.repeat(40000)
-  const fresh = async (setup: (args) => void, args: unknown) => {
-    const context = await browser.newContext({ serviceWorkers: 'block', acceptDownloads: true })
+  const fresh = async (setup: (args) => void, args: unknown, options = {}) => {
+    const context = await browser.newContext({ serviceWorkers: 'block', acceptDownloads: true, ...options })
     const page = await context.newPage()
     page.setDefaultTimeout(15000)
     page.on('pageerror', e => errors.push(e.message))
@@ -49,19 +51,37 @@ try {
   assert.equal(await main(c), broken, 'A download alone must not release it')
   await c.locator('#damagedDone').click()
   assert.equal(JSON.parse(await main(c)).credits, 1250)
+  await c.context().close()
   console.log('PASS · A damaged save stays put until the player has it')
 
   // Leaving a dive open stores its fatigue, but never in a damaged save.
-  const partly = JSON.stringify({ credits: 9, logs: ' '.repeat(40000) })
-  const e = await fresh(fill, { save: partly, free: 12000 })
+  const quiet = { sound: false, soundChosen: true, quality: 'Low' }
+  const partly = JSON.stringify({ ...quiet, credits: 9, logs: ' '.repeat(40000) })
+  // Without a GPU the page stands still while the scene is built, longest in
+  // a large window. Nothing can be found or pressed until then.
+  const e = await fresh(fill, { save: partly, free: 12000 }, { viewport: { width: 400, height: 300 } })
+  e.setDefaultTimeout(90000)
   await e.goto(origin + '/docs/#surface-0?code=CWTB&target=10')
   await e.locator('#thrust').waitFor()
   await e.waitForTimeout(1500)
   await e.locator('body').press('Space')
-  await e.locator('#game', { hasText: /Hold Space/ }).waitFor({ timeout: 60000 })
-  await e.waitForTimeout(2000)
+  // Hold on through the countdown, as a player does. The prompts are worded
+  // for touch in a small window, so follow the dive's own clock and depth.
+  await e.locator('#hud:not(.ready)').waitFor()
+  await e.keyboard.down('Space')
+  await e.waitForFunction(() => {
+    const [minutes, seconds] = document.querySelector('#timer').textContent.split(':').map(Number)
+    return minutes * 60 + seconds >= 3 && parseFloat(document.querySelector('#value').textContent) >= 2
+  })
+  await e.keyboard.up('Space')
+  assert(await main(e) === partly, 'A dive must not touch a damaged save')
   await e.evaluate(() => window.dispatchEvent(new Event('pagehide')))
   assert(await main(e) === partly, 'A dive left open must not touch a damaged save')
+  // The same dive does leave its fatigue in a healthy save.
+  await e.evaluate((save: string) => localStorage.setItem('abyss.game.v1', save), JSON.stringify({ ...quiet, credits: 9 }))
+  await e.goto(origin + '/docs/assets/three.LICENSE.txt')
+  assert(JSON.parse(await main(e)).recovery?.deficit > 0, 'The dive was under way')
+  await e.context().close()
   console.log('PASS · A dive left open leaves a damaged save alone')
 
   // The same full storage for a restore with a replay in it.
