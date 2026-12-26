@@ -68,9 +68,27 @@ export const playStyle = `
 }
 .entryNote p a { position:relative }
 .entryNote p a::after { content:''; position:absolute; inset:-16px -10px -10px }
+[data-do=restSwim] { margin-top:12px }
+/* Far too tired: the rest is the bright button and the breath the quiet one. */
+#hud.tired #thrust { background:#0c2b41e6; color:#e9f7fb; border:1px solid #ffffff59; box-shadow:none }
+#hud.tired #thrust kbd { color:#cef6f2; background:#86cdee14; border-color:#ffffff59 }
+#hud.tired #rest, #hud.tired #rest[aria-pressed=true] { background:var(--aqua); color:#03222e; border-color:var(--aqua); font-weight:700 }
 #hud .diveHead .icon { position:relative }
 #hud .diveHead .icon::after { content:''; position:absolute; height:44px; top:50%; left:-4px; right:-4px; transform:translateY(-50%) }
 #hud .diveHead .tools .icon:last-child::after { right:-11px }
+/* A finger needs 44 px. What does not fit on a phone is on the pause screen. */
+@media (max-width:760px), (pointer:coarse) {
+  #hud .diveHead .tools { gap:4px }
+  #hud .diveHead .tools .icon { width:44px; height:44px }
+}
+@media (max-width:600px) {
+  #hud:not(.survey) .diveHead [data-do="audioGame"], #hud:not(.airing) .diveHead .broadcastSwitch, #hud.airing .diveHead [data-do="view"] { display:none }
+  .above #vitals { translate:0 7px }
+}
+@media (max-width:720px) and (orientation:portrait) {
+  #destinations .thumb:nth-child(3) { display:none }
+  #destinations .thumb:nth-child(5) { display:flex }
+}
 #target, #lineLength { display:block; position:relative; height:44px }
 #target { margin:-6px 0 }
 #lineLength { padding-bottom:8px; margin:0 0 -8px }
@@ -85,8 +103,8 @@ export const playStyle = `
 @keyframes rescueText{0%,9%{opacity:0}20%,90%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#intervention{animation:rescue 6.4s both}#intervention div{animation:none}}
 .nightCard{display:grid;grid-template-columns:minmax(150px,.62fr) 1fr 1.9fr;gap:22px;align-items:stretch;padding:0;overflow:hidden;margin:0 0 20px}
-.nightCard .surveyPhoto{position:relative;height:auto;min-height:150px}
-.nightCard .surveyPhoto::after{content:'';position:absolute;inset:0;background:linear-gradient(#1b3a78,#2b6496);mix-blend-mode:multiply}
+.nightCard .surveyPhoto{display:block;width:100%;height:100%;min-height:150px}
+@media (max-width:980px){ .nightCard .surveyPhoto{height:176px} }
 .nightCard .stack{padding:20px 0;align-content:center;gap:9px}
 .nightCard h3,.nightCard p{margin:0}
 .nightCard .nightPlaces{grid-template-columns:1fr 1fr;padding:16px 20px 16px 0;align-content:center}
@@ -100,6 +118,19 @@ export const playStyle = `
 .nightPlaces button{display:flex;justify-content:space-between;align-items:center;gap:12px;height:auto;min-height:52px;padding:9px 14px;text-align:left;white-space:normal}
 .nightPlaces span{display:grid;gap:2px}
 .nightPlaces small{color:#c6e1e8;font-weight:500;font-size:13px;line-height:1.35}
+.nextLine { color:var(--aqua); font-weight:700; text-wrap:balance }
+.nextLine:empty { display:none }
+/* The points of a dive, line by line. */
+.scoreTable { display:grid; gap:3px; margin:0; font-size:14px; color:#c0dce5; font-variant-numeric:tabular-nums }
+.scoreTable div { display:flex; justify-content:space-between; gap:12px }
+.scoreTable dd { margin:0; font-weight:700; color:#fff }
+.scoreTable div:last-child:not(:only-child) { border-top:1px solid #ffffff2e; padding-top:4px; color:#fff; font-weight:700 }
+/* What a photo of an animal still needs for its third star. */
+#sMoment { display:flex; justify-content:center; gap:6px; margin:2px 0 7px }
+#sMoment[hidden] { display:none }
+#sMoment i { font-style:normal; font-size:12px; font-weight:700; line-height:1; padding:6px 10px; border-radius:20px; color:#d6e8ee;
+  background:linear-gradient(90deg, #1f7f7a var(--trust, 0%), #001827c4 var(--trust, 0%)) }
+#sMoment i.met { color:#03262c; background:var(--aqua) }
 `
 export function addPlayStyle(page: Document) {
   const style = page.createElement('style')

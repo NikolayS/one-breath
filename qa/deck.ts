@@ -8,6 +8,8 @@ import { trainingProfile } from '../src/training.ts'
 import * as inputs from '../src/swim-input.ts'
 const decks = await import('../src/dive-deck.ts' as string).catch(() => ({}))
 import { playStyle } from '../src/play-style.ts'
+import { restAdvice } from '../src/recovery.ts'
+import { fresh } from '../src/equipment.ts'
 
 const app = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
 const js = new Bun.Transpiler({ loader: 'ts' })
@@ -17,16 +19,17 @@ assert(row, 'The row of buttons')
 const node = (id: string) => Object.assign({ id, hidden: false, disabled: false, title: '', innerHTML: '', off: false, firstElementChild: { style: {} } }, {
   attributes: {} as Record<string, string>, classList: { toggle(name, on) { if (name === 'off') this.owner.off = on }, owner: null as any },
   setAttribute(k, v) { this.attributes[k] = v }, getAttribute(k) { return this.attributes[k] ?? null } })
+const rested = fresh()
 function hud() {
   const nodes = new Map<string, any>()
   const $ = (id: string) => { if (!nodes.has(id)) { const n = node(id); n.classList.owner = n; nodes.set(id, n) } return nodes.get(id) }
-  const names = ['$', 'd', 'e', 'sta', 'pool', 'ready', 'count', 'protocol', 'plate', 'wall', 'ears', 'locked', 'turnWarning', 'chargeNow', 'eqWarn', 'setText', 'icon', 'smooth', 'deckOf']
+  const names = ['$', 'd', 'e', 'sta', 'pool', 'ready', 'count', 'protocol', 'plate', 'wall', 'ears', 'locked', 'turnWarning', 'chargeNow', 'eqWarn', 'setText', 'icon', 'smooth', 'deckOf', 'restAdvice', 'state']
   const run = new Function(...names, js.transformSync(row.replace(/\bdeck\(d\)/g, 'deckOf(d)')))
   const labels: Record<string, string> = {}
   return (d: any) => {
     const ears = d.phase === 'down' && !d.braking
     run($, d, d.e, d.sta, d.pool, d.phase === 'ready', d.phase === 'count', d.phase === 'protocol', d.phase === 'plate', d.phase === 'wall',
-      ears, d.eqLocked, d.lowDescentReserve, d.fillDue, d.ears > .61, (id, text) => { labels[id] = String(text) }, () => '', x => x, (decks as any).deck)
+      ears, d.eqLocked, d.lowDescentReserve, d.fillDue, d.ears > .61, (id, text) => { labels[id] = String(text) }, () => '', x => x, (decks as any).deck, restAdvice, rested)
     const [kick, eq, turn] = ['#thrust', '#eq', '#turn'].map($)
     return { shown: [kick, eq, turn].map(b => !b.hidden), off: [kick.off || kick.disabled, eq.disabled, turn.disabled], labels }
   }

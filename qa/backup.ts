@@ -5,7 +5,7 @@ import { damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile } from
 import { SharedSave, keptKey } from '../src/tabs.ts'
 import { applyRestore, markAfterFailure, planRestore } from '../src/restore.ts'
 import { photoKey, readPhoto, savePhoto } from '../src/photos.ts'
-import { buy, extendKit, fresh, loadout } from '../src/equipment.ts'
+import { buy, extendKit, fresh, keepsGain, loadout } from '../src/equipment.ts'
 import { Dive, events, range } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film } from '../src/film.ts'
@@ -44,10 +44,10 @@ for (const code of Object.keys(events)) {
     firstPool: 0, lighting: 'Dusk', film: film.frames, weather: { manual: true, water: 27, vis: 30 },
     surface: { clip: d.clipAt, mask: d.maskAt, hand: d.signalAt, voice: null, end: d.deadline },
     kit: d.gear, breath: { ...d.breath, peakUrge: d.peakUrge, minimum: 1 }, peakDepth: d.peakDepth,
-    code, system: d.rules.name, target: d.target, site: site.id, card: d.card, points: d.points, credits: 10,
+    code, system: d.rules.name, target: d.target, site: site.id, card: d.card, points: d.points, score: d.score, credits: 10,
     result: d.progress, when: 1_800_000_000_000, entryReserve: 100, entryLoad: 0, time: d.t, energy: Math.round(d.energy),
     glide: 0, coast: d.strokes?.result(d) ?? undefined, eq: d.eqCount, blackout: d.blackout, intervention: d.intervention,
-    mouthfill: d.fillTime ?? undefined, fillDepth: d.fillDepth ?? undefined, trace: d.trace,
+    mouthfill: d.fillTime ?? undefined, fillFrom: d.fillFrom, fillDepth: d.fillDepth ?? undefined, trace: d.trace,
     cost: { time: d.timeCost, work: d.strokeCost }, splits: d.splits, reason: d.reason, mode: 'Training',
     pb: true, bonus: 0, assist: true, headTorch: false, medal: 'Gold · Depth Cup · +400', stamp: true,
   }
@@ -62,7 +62,13 @@ for (const code of Object.keys(events)) {
   player.logs.unshift(log)
   player.recovery = afterDive(d)
 }
-player.surveys = { '0-1': { stars: 2, when: 5, depth: 3.1 }, '1-0': { stars: 1, when: 6, depth: 2 } }
+// What an earlier version paid for the first photo stays with it, and so do
+// the bonus of gear bought back then and the step that was tried and missed.
+player.surveys = { '0-1': { stars: 2, when: 5, depth: 3.1, paid: 180 }, '1-0': { stars: 1, when: 6, depth: 2 } }
+player.owned.push('0-24')
+player.earlier = keepsGain(player.owned)
+assert(player.earlier.includes('0-24') && player.training.steps && player.logs.every(l => l.score))
+player.training.steps.CWT = { easy: 1, failed: player.training.best.CWT + 5 }
 player.sightings = { '0-1': { when: 5, depth: 3.1, distance: 2 } }
 player.podium = { depth: 2 }
 player.archVisited = true
@@ -70,7 +76,7 @@ player.completed = [0, 1]
 const picture = 'data:image/jpeg;base64,AAAA'
 const file = writeBackup(player, id => id === '0-1' ? picture : '', 7, 1_800_000_000_000)
 const back = readBackup(file)
-for (const k of ['credits', 'owned', 'equipped', 'training', 'surveys', 'sightings', 'podium', 'recovery', 'archVisited', 'completed'])
+for (const k of ['credits', 'owned', 'earlier', 'equipped', 'training', 'surveys', 'sightings', 'podium', 'recovery', 'archVisited', 'completed'])
   assert.deepEqual(back.profile[k], json(player[k]), k)
 assert.equal(back.profile.logs.length, Object.keys(events).length)
 assert.deepEqual(back.photos, [['0-1', picture]])
@@ -78,6 +84,11 @@ assert.deepEqual([back.savedAt, back.skipped, back.rings], [1_800_000_000_000, 0
 const settled = extendKit(restoreProfile(fresh(), back.profile))
 assert.equal(settled.credits, player.credits)
 assert.deepEqual(settled.training, json(player.training))
+assert.deepEqual(settled.earlier, player.earlier)
+// A backup from before that has no such list. Its gear is all from back then.
+const older = json({ ...player, earlier: undefined })
+assert.deepEqual(extendKit(restoreProfile(fresh(), readBackup(writeBackup(older, () => '')).profile)).earlier, player.earlier)
+assert(!('score' in cleanLog({ ...json(player.logs[0]), score: { full: 10, faults: 0 } })), 'Points without a word on the tag')
 // Every subject in the photo album, including the bonus ones.
 const subjects = [...bonusPhotos.map(b => b.key), ...reserves.flatMap((r, z) => r.species.map((_, i) => z + '-' + i))]
 const collector = { ...player, logs: [], surveys: Object.fromEntries(subjects.map(id => [id, { stars: 0, when: 5, depth: 3 }])) }
@@ -194,7 +205,7 @@ assert(two.save.write(two.state))
 one.save.read(one.state, true)
 assert.equal(one.save.held.length, 1)
 assert.deepEqual(readBackup(writeBackup(one.save.whole(one.state), () => '')).profile.logs.map(l => l.when), [2, 1])
-const replacement = extendKit(restoreProfile(fresh(), { credits: 77, logs: [dived(9)], restored: 5000, surveys: undefined }))
+const replacement = extendKit(restoreProfile(fresh(), { credits: 77, logs: [dived(9)], restored: 5000, surveys: undefined, owned: [...fresh().owned, '0-24'], earlier: ['0-24'] }))
 for (const k of Object.keys(one.state)) delete one.state[k]
 Object.assign(one.state, structuredClone(replacement))
 one.save.restart(one.state)
@@ -216,6 +227,7 @@ assert.deepEqual([two.state.logs.length, two.state.restored], [2, undefined])
 two.save.read(two.state)
 assert.deepEqual([...progressOf(two.state), two.state.target], [77, [9], 5000, 25])
 assert.deepEqual(two.state.surveys, {}, 'A free swim in progress needs its album')
+assert.deepEqual(two.state.earlier, ['0-24'], 'Restored gear lost its bonus in another tab')
 // A sleeping tab that never heard of it saves next.
 const asleep = openTab()
 assert(one.save.write(Object.assign(one.state, { restored: 6000, credits: 88, logs: [] })))

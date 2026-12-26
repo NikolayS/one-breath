@@ -7,9 +7,11 @@ import { luma, pictures, type Shot } from './picture.ts'
 
 // The pair searches the reef, well below the athlete. At Casino Point they are
 // seen on the way up, with the beam beside the pale sand rather than on it.
+// At the Cove the line and its label hang in front of the beam. The athlete's
+// own torch is off there, or it would light them up and be measured as well.
 const shots: Shot[] = [
   { site: 39, light: 'Low light', code: 'CWT', target: 20, depth: 14, up: true, yaw: -.3, pitch: -1, zoom: 1.8, quality: 'High' },
-  { site: 30, light: 'Low light', code: 'CWT', target: 15, depth: 8, yaw: .11, pitch: -1.02, zoom: 2.2, quality: 'High' }]
+  { site: 30, light: 'Low light', code: 'CWT', target: 15, depth: 8, yaw: .11, pitch: -1.02, zoom: 2.2, quality: 'High', torch: false }]
 const taken = await pictures(shots, [640, 400])
 if (!taken) console.log('NOT RENDERED · Torch beam · no Chromium, see CHROME_BIN')
 else {
