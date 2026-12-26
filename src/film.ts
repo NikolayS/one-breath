@@ -16,6 +16,7 @@ import { focusLabel, showExposure } from './vitals.ts'
 import { turnsOnLine } from './plate-turn.ts'
 import { cameraName, replayCamera, type ReplayCamera } from './replay-camera.ts'
 import { bindSpeedTrace, frameIndex, type SpeedGraph } from './speed-curve.ts'
+import { cueOf, noteWarning, titleOf, warningAt, warningsIn } from './warnings.ts'
 // A compact keyframe every fifth of a game second, plus each state transition.
 // Positions, rig state and exact stroke phase are retained independently of FPS.
 export class Film {
@@ -26,6 +27,7 @@ export class Film {
   }
   take(d, phase) {
     if (!d.t || d.phase === 'done') return
+    if (d.warned) noteWarning(d)
     const prev = this.frames.at(-1),
       p = phases.indexOf(d.phase),
       // The hand can take the plate part way through a step.
@@ -251,6 +253,8 @@ export { publicDemo as ascentDemo }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number, race = false) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const film = new Film()
+  // Nobody reads the prompts of a demonstration.
+  d.warned = undefined
   d.start()
   let phase = 0,
     inside = 0
@@ -310,10 +314,12 @@ export function timeline(log) {
   const completed = Number.isFinite(lastAction)
   const stamp = completed ? (handOnly ? stamps.hand : stamps.voice) : stamps?.end
   const stop = stamps ? clamp(seconds - (stamp ?? 0), 0, seconds) : 0
+  const warned = warningsIn(log)
   const end = finish + (completed ? lastAction + afterword(log.mode) : stamps ? stop : hasSurface ? 0.69 : 0)
   function sample(d, now) {
     d.rules = rules
     d.card = log.card
+    d.returnCue = 0
     d.turnForm = log.turnForm ?? 1
     // A replay always shows the form used to earn that card. Older
     // films predate graded poses, so keep their original full reach.
@@ -358,6 +364,11 @@ export function timeline(log) {
       d.count = -now
       return d.count > 2.56 ? 'Preparation' : 'Final breath'
     }
+    // As in the dive, until the turn, the plate or the surface. A diver who
+    // obeyed at once leaves it up just long enough to read.
+    const warning = warningAt(warned, now)
+    if (warning && (now - warning[0] < 1.2 || (['down', 'swim', 'static'].includes(d.phase) && !d.braking && !d.canQueueTag)))
+      d.returnCue = cueOf(warning)
     if (now < finish || !hasSurface) return ''
     const elapsed = now - finish
     d.phase = 'protocol'
@@ -412,7 +423,7 @@ export function timeline(log) {
       }
     }
   }
-  return { start, finish, end, sample, hasSurface, effects }
+  return { start, finish, end, sample, hasSurface, effects, warned }
 }
 
 // Compare the same phase in one live rig. Equipment, camera, timing,
@@ -432,6 +443,28 @@ export function techniqueDemo(code: string, training: ReturnType<typeof import('
   const last = log.film.find(row => row[1] >= (e.pool ? 4100 : 1650))
   return { ...log, preview: true, study: { cue, form: fitness(training, code).technique,
     start, end: last ? Math.min(last[0] / 1000, start + 10) : start + 10 } }
+}
+
+// Small ticks under the slider. They follow it when the speed graph zooms in.
+function timeMarks(slider: HTMLInputElement, times: [label: string, at: number | undefined][]) {
+  const shown = times.filter(([, at]) => Number.isFinite(at))
+  if (!shown.length) return
+  const strip = document.createElement('div')
+  strip.className = 'timeMarks'
+  strip.setAttribute('role', 'img')
+  strip.setAttribute('aria-label', shown.map(([label, at]) => label + ' at ' + clock(at)).join(', '))
+  strip.innerHTML = shown.map(([label]) => '<i class="' + label.toLowerCase() + '"></i>').join('')
+  slider.after(strip)
+  let range = ''
+  return { place() {
+    if (range === (range = slider.min + ' ' + slider.max)) return
+    const from = +slider.min, span = +slider.max - from
+    shown.forEach(([, at], i) => {
+      const tick = strip.children[i] as HTMLElement, u = (at - from) / span
+      tick.hidden = u < 0 || u > 1
+      tick.style.setProperty('--u', String(u))
+    })
+  } }
 }
 
 // Read the articulated joints after the solve, including a paused seek.
@@ -570,6 +603,11 @@ export function playFilm(host, state, log, done, bindSound,
     slider = get('input')
   const graph = study || s.sta || log.tryFloat || log.tryFin ? undefined :
     bindSpeedTrace(get('#readout'), slider, log.film, start, duration, log.graph, () => { mark(); wake() })
+  const turnedAt = log.film.find(x => x[6] === 1 || x[6] === 2 || (x[9] > 0 && !x[10]))
+  const marks = study || log.preview ? undefined : timeMarks(slider, [
+    ['Warning', track.warned?.[0]?.[0]],
+    ['Turn', s.pool ? undefined : turnedAt?.[9] > 0 ? turnedAt[9] / 100 : turnedAt?.[0] / 1000],
+  ])
   const onAir = broadcastDisplay(scene, true)
   const strip = get('.film')
   const cue = log.cue
@@ -899,6 +937,8 @@ export function playFilm(host, state, log, done, bindSound,
       update('.diveHead .label', 'Elite demo · ' + stage)
     }
     if (study) update('#formReadout', formReadout(s, scene.player))
+    // The words the player saw then, for as long as they still applied.
+    const message = s.returnCue ? titleOf(warningAt(track.warned, now)[2]) : ''
     const focus = focusLabel(s.haze)
     update('#filmFocus', focus ? focus + ' · ' + Math.round(s.bpm) + ' bpm' : '')
     update(
@@ -916,6 +956,7 @@ export function playFilm(host, state, log, done, bindSound,
             : s.phase === 'wall' && !s.sprint && s.wallTouch != null
               ? 'Wall · ' + Math.max(0, now - s.wallTouch).toFixed(2) + ' s'
             : lengthCue && s.laps && now - s.turnAt < 1.5 ? (s.pushTime < 0 ? 'Turning' : 'Push-off')
+            : message && !s.recordedLock ? message + ' · ' + Math.round(s.energy) + '%'
             : s.earlyTurn && turnAge(s) < 1.26 ? 'Early turn'
             : s.recordedLock && s.phase === 'down'
               ? (s.fillEmpty ? 'Mouthfill empty · EQ locked' : 'Mouthfill missed · EQ locked')
@@ -927,6 +968,8 @@ export function playFilm(host, state, log, done, bindSound,
                 ? 'Gliding · ' + (now - log.coast.start).toFixed(1) + ' s'
                 : Math.round(s.energy) + '% reserve',
     )
+    get('#filmStat').classList.toggle('gold', !!message)
+    marks?.place()
     // Match the time in public links and the lane camera. The replay
     // can also be scrubbed back into the countdown before official top.
     const origin = bookmark || loggedTime ? 0 : start

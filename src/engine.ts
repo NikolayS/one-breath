@@ -11,6 +11,7 @@ import { scoreDive, type Score } from './scoring.ts'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
 import { drawUp, legDrive, reachSpeed } from './plate-turn.ts'
 import { standingCatch } from './immersion.ts'
+import { noteWarning, type Warned } from './warnings.ts'
 // Stable indices shared by saved films and profile samples.
 export const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
 const bottomTimeout = 6
@@ -355,8 +356,12 @@ export class Dive {
   pushedOn = false
   resisting?: number
   gaveInAt?: number
-  // What ended the attempt short of the target, and how far along.
-  turned?: { by: 'eq' | 'urge' | 'warning' | 'drift' | 'choice', at: number }
+  // Each warning the player saw. The recorder fills it in, once a frame. A
+  // rehearsal has none.
+  warned?: Warned[] = []
+  // What ended the attempt short of the target, and how far along. In depth
+  // also the reserve then, and what the way back was going to take.
+  turned?: { by: 'eq' | 'urge' | 'warning' | 'drift' | 'choice', at: number, reserve?: number, cost?: number }
   private spending = 0
   private cruise = 0
   declare deepStrain: number
@@ -891,7 +896,7 @@ export class Dive {
   // return, so the discipline, kit, buoyancy, water and effort so far count.
   private swimHome(seconds: number) {
     const copy: Dive = Object.assign(new Dive(this.opts), this,
-      { trace: [[0, 0, 0, 0]], events: [], energy: 1e3, assist: true })
+      { trace: [[0, 0, 0, 0]], events: [], energy: 1e3, assist: true, warned: undefined })
     const kicking = this.drive > .5
     while (copy.phase === 'down' && copy.t < this.t + seconds) copy.tick(.1, kicking || copy.v < .5)
     // With the plate in reach, the same input takes the tag first.
@@ -1151,8 +1156,14 @@ export class Dive {
     }
   }
   private noteStop() {
+    if (this.warned) noteWarning(this)
     this.turned = { at: this.progress, by: this.stress > 4.5 ? 'eq' : this.gaveInAt != null ? 'urge' :
-      this.drifted ? 'drift' : this.returnCue ? 'warning' : 'choice' }
+      this.drifted ? 'drift' : this.returnCue || this.warned?.length ? 'warning' : 'choice' }
+    if (!this.warned || !this.fitness) return
+    const tenths = (points: number) => Math.round(points * 10) / 10
+    this.turned.reserve = tenths(this.energy)
+    // A rig that can't lift the diver has no answer.
+    if (this.returnCost) this.turned.cost = tenths(this.returnCost)
   }
   private beginAscent() {
     this.brake = undefined

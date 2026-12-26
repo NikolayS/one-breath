@@ -1,11 +1,13 @@
 import { legStart, legTimes, lengthLabel, previousDive, splitTime, type Splits } from './pace.ts'
 import { clock, events, pretty, rulesFor, saveReserve, type Kit, type Dive } from './engine.ts'
+import { lastCall, titleOf, warningsIn, type Warned } from './warnings.ts'
 
 type Attempt = {
   code: string, site: number, target: number, card: string, time: number, mode: string,
   system: string, assist?: boolean, legs?: Splits, kit?: Kit, film?: number[][],
   coast?: { start: number, metres: number }, blackout?: boolean, intervention?: boolean,
-  fillStop?: string, fillFrom?: number, fillDepth?: number, surface?: { end?: number }, turned?: Dive['turned'], result?: number, training?: { next?: number, range?: number }, entryReserve?: number, weather?: { water?: number }
+  fillStop?: string, fillFrom?: number, fillDepth?: number, surface?: { end?: number }, turned?: Dive['turned'], result?: number, training?: { next?: number, range?: number }, entryReserve?: number, weather?: { water?: number },
+  warned?: Warned[], energy?: number
 }
 type Section = { at: number, end: number, seconds: number, points: number }
 type Pair = { label: string, index: number, current: Section, previous: Section }
@@ -154,23 +156,30 @@ function stopMoment(dive: Attempt): Moment | undefined {
     dive.entryReserve < 90 ? 'You started with ' + dive.entryReserve + '% reserve. Rest longer first.' :
     saveReserve(code)
   const flip = dive.film.find(f => f[6] === 2)
-  const at = Math.max(0, (flip ? flip[0] / 1000 : time) - 3)
+  // Start where the decision did, two seconds before the first warning.
+  const warned = warningsIn(dive), first = warned?.[0]
+  const lead = first && Math.max(0, first[0] - 2)
+  const turn = Math.max(0, (flip ? flip[0] / 1000 : time) - 3), at = lead ?? turn
   // The same number as the result above it, also after the last of the way down.
   const mark = turned && pretty(code, dive.result ?? Math.floor(turned.at * 10) / 10)
   if (dive.blackout) {
     // The line about the next dive already gives the goal.
     const more = repeatNote(dive, goal) ? '' : ' ' + next
-    if (turned && !event.pool) return { title: 'Turned too late at ' + mark, note: 'Turn at the first warning.' + more, at }
-    if (event.pool && !event.speedEvent) return { title: 'Went on too long', at: Math.max(0, time - 7),
-      note: 'Surface at the first warning.' + more }
+    // A dive that turned with enough left ran out for some other reason, and
+    // one without a warning had nothing to miss.
+    if ((warned && !first) || turned?.reserve >= turned?.cost) return
+    const came = first ? ' It came at ' + pretty(code, first[1]) + '.' : ''
+    if (turned && !event.pool) return { title: 'Turned too late at ' + mark, note: 'Turn at the first warning.' + came + more, at }
+    if (event.pool && !event.speedEvent) return { title: 'Went on too long', at: lead ?? Math.max(0, time - 7),
+      note: 'Surface at the first warning.' + came + more }
     return
   }
   if (dive.intervention) return
   if (turned?.by === 'eq') return { title: 'Equalization missed at ' + mark,
-    note: 'The gauge filled and your diver turned. Equalize when it turns gold.', at: Math.max(0, at - 5) }
+    note: 'The gauge filled and your diver turned. Equalize when it turns gold.', at: Math.max(0, turn - 5) }
   if (turned?.by === 'urge') return { title: 'Your diver had to breathe at ' + mark, note: next, at }
   if (turned?.by === 'drift') return { title: 'Floated back up from ' + mark,
-    note: 'Hold ' + event.action + ' through the first metres. The water stops lifting you deeper down.', at }
+    note: 'Hold ' + event.action + ' through the first metres. The water stops lifting you deeper down.', at: turn }
   if (dive.card === 'red' && Number.isFinite(dive.surface?.end)) {
     const rules = rulesFor(dive.system)
     const late = dive.surface.end <= 0
@@ -179,7 +188,20 @@ function stopMoment(dive: Attempt): Moment | undefined {
         'Mask off, OK sign, then “I’m OK”. The next button is gold.' }
   }
   if (!turned) return
-  if (turned.by === 'warning') return { title: (event.pool ? 'Stopped in time at ' : 'Turned in time at ') + mark, note: 'Good call. ' + next, at }
+  if (turned.by === 'warning') {
+    const done = event.pool ? 'Stopped ' : 'Turned '
+    // Older logs can't tell how late it was. No praise, and no blame.
+    const known = Number.isFinite(turned.reserve) && (event.pool ? warned : Number.isFinite(turned.cost))
+    if (!known) return { title: done + 'at ' + mark, note: 'You ' + done.toLowerCase() + 'after a warning. ' + next, at }
+    // In depth the reserve has to cover the way back. In a pool the air is
+    // right there, so late means half of what the last call left is gone.
+    const called = lastCall(warned ?? [])
+    const late = event.pool ? called && turned.reserve < called[3] / 2 : turned.reserve < turned.cost
+    const left = Number.isFinite(dive.energy) ? 'You surfaced with ' + dive.energy + '%. ' : ''
+    if (late) return { title: done + 'late at ' + mark, at,
+      note: (called ? '“' + titleOf(called[2]) + '” came at ' + pretty(code, called[1]) + '. ' : '') + left + next }
+    return { title: done + 'in time at ' + mark, note: (dive.energy < 5 ? left : 'Good call. ') + next, at }
+  }
   return event.pool ? { title: 'Surfaced early at ' + mark, note: 'Go on to the target. The dive ends there by itself.', at } :
     { title: 'Turned early at ' + mark, note: 'The tag is at the plate. Go on down and turn there.', at }
 }

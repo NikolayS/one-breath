@@ -2,10 +2,11 @@
 // have just elapsed seconds, depth/distance and reserve. Never reconstruct
 // missing measurements using today's equipment or avatar.
 import { clamp, clock, events, mix } from './engine.ts'
+import { warningsIn, type Warned } from './warnings.ts'
 
 type Log = {
   code: string, trace: number[][], film?: number[][], mouthfill?: number,
-  blackout?: boolean, intervention?: boolean, target: number
+  blackout?: boolean, intervention?: boolean, target: number, warned?: Warned[]
 }
 const names = ['Descent', 'Plate', 'Ascent', 'Swim', 'Wall', 'Static', 'Surface']
 const elapsed = (seconds: number) => {
@@ -36,6 +37,8 @@ function landmarks(log: Log) {
   const marks: [string, number][] = []
   const surface = trace.at(-1)[0]
   if (Number.isFinite(log.mouthfill)) marks.push(['Mouthfill', log.mouthfill])
+  const warned = warningsIn(log)?.[0]
+  if (warned) marks.push(['Warning', warned[0]])
   const turn = trace.find(r => r[8] === 1 || r[8] === 2)
   if (turn) marks.push([turn[8] === 1 ? 'Plate' : 'Turn', turn[0]])
   const wall = trace.find(r => r[8] === 4)
@@ -73,6 +76,8 @@ export function profileChart(log: Log) {
     (sta ? '' : '<polygon class="diveArea" points="0,7 ' + points(pos) + ' 400,7"/>' + curve('positionLine', pos)) +
     curve('reserveLine', r => 107 - r[2]) +
     (active ? curve('effortLine', r => 155 - r[6] * .4) : '') +
+    markers.filter(([name]) => name === 'Warning' || name === 'Turn').map(([name, t]) =>
+      '<path class="mark' + name + '" d="M' + (t / end * 400).toFixed(2) + ' 7V107"/>').join('') +
     (hasPulse ? curve('pulseLine', r => 155 - clamp((r[3] - 35) / 90) * 40) : '') +
     '</svg><i class="profileCursor"><i class="reserveDot"></i>' +
     (sta ? '' : '<i class="positionDot"></i>') + '</i>' +

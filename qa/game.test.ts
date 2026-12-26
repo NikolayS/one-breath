@@ -104,6 +104,7 @@ suite([
   'playback',
   'debrief',
   'failures',
+  'decision-moment',
   'first-dive',
   'how-to-play',
   'glide',
