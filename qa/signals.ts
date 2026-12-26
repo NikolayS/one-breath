@@ -10,10 +10,11 @@ const decks = await import('../src/dive-deck.ts') as any
 const app = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
 const line = app.match(/^  if \(a === 'signal'(.*)$/m)?.[1]
 assert(line, 'The signal action')
+// The judges' clock runs in real time at every game speed.
 const act = new Function('dive', 'b', 'simRate', 'early', 'if (true' + line.replace(/\bstraySignal\(/g, 'early('))
 const press = (dive: Dive, step: number, simRate = 1) => act(dive, String(step), simRate, decks.straySignal)
 function surfaced(code: string, system: string, clip = false) {
-  const d = new Dive({ code, target: code === 'DYN' ? 25 : 10, site: sites[code === 'DYN' ? 4 : 0], system, training: trainingProfile(),
+  const d = new Dive({ code, target: code === 'STA' ? 30 : code === 'DYN' ? 25 : 10, site: sites[code === 'DYN' || code === 'STA' ? 4 : 0], system, training: trainingProfile(),
     ...(clip ? { perks: { clip: true, optic: 'goggles' } } : {}) } as any)
   d.start()
   for (let i = 0; i < 60 * 120 && d.phase !== 'protocol' && !d.finished; i++) {
@@ -25,12 +26,12 @@ function surfaced(code: string, system: string, clip = false) {
   return d
 }
 const wait = (d: Dive, seconds: number) => { for (let i = 0; i < Math.round(seconds * 60); i++) d.tick(1 / 60, false) }
-for (const [code, system, window] of [['FIM', 'AIDA', 15], ['CWTB', 'AIDA', 15], ['DYN', 'AIDA', 15], ['CWT', 'CMAS', 20]] as const) {
+for (const [code, system, window] of [['FIM', 'AIDA', 15], ['CWTB', 'AIDA', 15], ['DYN', 'AIDA', 15], ['STA', 'AIDA', 15], ['CWT', 'CMAS', 20]] as const) {
   // Every tap that a swimmer's rhythm can still send in the first second.
-  for (const rhythm of [.15, .5, .9]) for (const rate of [1, 4]) for (const wrong of system === 'CMAS' ? [] : [1, 2]) {
+  for (const rhythm of [.15, .5, .9]) for (const rate of code === 'STA' ? [1, 4, 12] : [1, 4]) for (const wrong of system === 'CMAS' ? [] : [1, 2]) {
     const d = surfaced(code, system), began = d.deadline
     for (let t = rhythm; t < .95; t += rhythm) {
-      wait(d, rhythm * rate)
+      wait(d, rhythm)
       press(d, wrong, rate)
       assert(!d.finished, code + ' · a tap ' + t.toFixed(2) + ' s after the last stroke is a red card: ' + d.reason)
     }
@@ -47,10 +48,13 @@ for (const [code, system, window] of [['FIM', 'AIDA', 15], ['CWTB', 'AIDA', 15],
   assert.equal(quick.card, 'white')
   // After that the order counts as it did.
   if (system === 'CMAS') continue
-  const late = surfaced(code, system)
-  wait(late, 1.3)
-  press(late, 1)
-  assert(late.finished && late.card === 'red' && /order/.test(late.reason), 'The order of the signals no longer counts: ' + late.reason)
+  // A faster dive buys no more time.
+  for (const rate of code === 'STA' ? [1, 2, 3, 4, 8, 12] : [1, 2, 3, 4]) for (const wrong of [1, 2]) for (const after of [1.05, 1.5, 3.5]) {
+    const late = surfaced(code, system)
+    wait(late, after)
+    press(late, wrong, rate)
+    assert(late.finished && late.card === 'red' && /order/.test(late.reason), code + ' · ' + rate + '× · the order of the signals no longer counts after ' + after + ' s: ' + late.reason)
+  }
 }
 assert(!/dive\.signal\(Number/.test(app), 'The number keys go the same way as the buttons')
 console.log('PASS · The first second at the surface forgives a stray tap, and costs a clean player nothing')

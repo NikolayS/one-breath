@@ -66,7 +66,7 @@ export function bodyRadius(height: number, raise: number) {
   return height > .2 && height < .7 ? mix(.82, slim, smooth(raise / .8)) : slim
 }
 
-export type RingEvent = { type: 'ring' | 'burst' | 'pass' | 'touch' | 'thread' | 'tangle' | 'fade' | 'surface', ring?: Ring, other?: Ring, chain?: number, why?: string }
+export type RingEvent = { type: 'ring' | 'burst' | 'pass' | 'touch' | 'thread' | 'tangle' | 'fade' | 'empty' | 'surface', ring?: Ring, other?: Ring, chain?: number, why?: string }
 
 // The mouth is in the air here.
 const afloat = -.64
@@ -172,18 +172,17 @@ export class RingSwim {
         }
       }
       if (drive && this.hold != null) this.hold = null
-      this.air -= dt * (1.05 + 1.35 * drive)
-      if (under && this.air <= 0) {
-        this.air = 0
+      this.air = Math.max(0, this.air - dt * (1.05 + 1.35 * drive))
+      if (under && !this.air) {
         this.phase = 'rising'
         this.hold = null
+        events.push({ type: 'empty' })
       }
       this.move(dt, drive, under ? steer : 0)
       if (this.y > afloat) {
         this.y = afloat
         this.phase = 'breathing'
         this.hold = null
-        this.air = Math.max(0, this.air)
         events.push({ type: 'surface' })
       }
     }
