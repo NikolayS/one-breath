@@ -875,7 +875,7 @@ function fitBackPanel(position: Float32Array) {
 // Round long edges once in bind space with a new point halfway, wherever the skin
 // curves away from them by more than `most.from` metres. Sharing the point across
 // neighbouring triangles keeps the skin closed.
-type Rounding = { from: number, reach: number, of: (a: number, b: number) => boolean }
+type Rounding = { from: number, reach: number, of: (a: number, b: number, normals: T.BufferAttribute) => boolean }
 function roundEdges(body: typeof streams, most: Rounding) {
   const { position, joints: ids, weights, index } = body
   const source = new T.BufferGeometry()
@@ -887,7 +887,7 @@ function roundEdges(body: typeof streams, most: Rounding) {
   const midpoints = new Map<number,number>()
   const p = V(), q = V(), n = V(), m = V(), offset = V()
   function midpoint(a: number,b: number) {
-    if (!most.of(a,b)) return 0
+    if (!most.of(a,b,normals as T.BufferAttribute)) return 0
     const key = Math.min(a,b)*65536 + Math.max(a,b)
     const prev = midpoints.get(key)
     if (prev) return prev
@@ -951,12 +951,17 @@ function roundPads(body: typeof streams) {
     of: (a,b) => tip[ids[4*a]] && ids[4*a]===ids[4*b] && weights[4*a]===255 && weights[4*b]===255 })
 }
 // From a hand's breadth the outline of the knuckles, the thumb and the edge of the palm
-// was a row of straight lines. Low has no such lens, and keeps the coarse triangles.
+// was a row of straight lines. The side that holds the rope and the bar stays as it is.
+// Low has no such lens, and keeps the coarse triangles.
 function roundHand(body: typeof streams) {
-  const { joints: ids, detail } = body, hand = joints.map(([name]) => name.includes('Hand'))
+  const { position, joints: ids, detail } = body, hand = joints.map(([name]) => name.includes('Hand')), thumb = joints.map(([name]) => name.includes('Thumb'))
   body.coarse = body.index
-  const bare = (i: number) => hand[ids[4*i]] && detail[4*i+1]>127
-  roundEdges(body, { from: .00040, reach: .0010, of: (a,b) => bare(a) && bare(b) })
+  // The back of the thumb faces across the palm.
+  const outside = (i: number, normals: T.BufferAttribute) => {
+    const [x,y,z] = thumb[ids[4*i]] ? [-.5065,.5785,.6394] : [.749,.663,-.007]
+    return hand[ids[4*i]] && detail[4*i+1]>127 && normals.getX(i)*Math.sign(position[3*i])*x+normals.getY(i)*y+normals.getZ(i)*z > -.2
+  }
+  roundEdges(body, { from: .00040, reach: .0010, of: (a,b,normals) => outside(a,normals) && outside(b,normals) })
 }
 // Find every point of the bare hands on its digit, for the folds, cords and
 // knuckles above. The head's light tables are free there. On the way give the

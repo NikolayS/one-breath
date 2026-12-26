@@ -411,6 +411,8 @@ function basePose(d, cycle: number, time: number) {
   return {
     style: d.e.style,
     reverse,
+    // Both turns lead the hands past the folded thighs in a way of their own.
+    laps: up ? Math.max(1 - smooth(turn / .2), smooth((turn - 1.9) / .6)) : 1,
     plant: plateTurn(d),
     // Only blend in differences during uninterrupted swimming. Leave
     // contacts at the float, plate, wall and entry exactly as rehearsed.

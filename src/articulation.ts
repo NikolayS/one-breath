@@ -1201,6 +1201,24 @@ function pastThighs(body, arm: Limb, age: number) {
   if (over <= 0 && beside <= 0) return null
   return s > 0 ? push.normalize().multiplyScalar(over * room) : across.multiplyScalar(-beside * room)
 }
+// After a pull the hand comes to rest at the hip, on its own thigh and not in it.
+// Returns the way out to the front and the side. It follows from where the hand would
+// be, and from nothing else, so that the hand gives way at the pace of the arm.
+function onThigh(body, arm: Limb, room: number) {
+  if (room <= 0) return null
+  const s = arm.side, leg = body.legs.find(l => l.side === s), other = body.legs.find(l => l.side !== s)
+  const out = leg.a.clone().sub(other.a).normalize(), way = leg.b.clone().sub(leg.a), length = way.length()
+  const front = way.divideScalar(length).clone().cross(out).multiplyScalar(s).normalize()
+  const bones = [arm.lo.pos, ...[1, 2, 4].flatMap(i => [arm.fingers[i][0].pos, arm.fingers[i][2].to]), arm.fingers[0][1].to, arm.fingers[0][2].to]
+  let clear = 1
+  for (const bone of bones) {
+    const at = bone.clone().sub(leg.a), along = at.dot(way) / length, y = at.dot(front)
+    const near = flex(along, -.9, .2) * (1 - flex(along, 1, 1.5))
+    const deep = 1 - (at.dot(out) / lap.side) ** 2 - (y / (y > 0 ? lap.front * (1 - lap.taper * clamp(along)) : lap.side)) ** 2
+    clear *= 1 - near * flex(deep, -2, .6)
+  }
+  return clear < 1 ? out.multiplyScalar(.6).addScaledVector(front, .8).multiplyScalar(.065 * room * (1 - clear)) : null
+}
 function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null = null, tries = 0) {
   const { side: s, hi, mid, lo, shoulder } = arm
   const { Head, Spine2 } = body.suit.bones
@@ -2071,6 +2089,10 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   arm.hook = closed * (peel - ending)
   fingers(arm, palm, open, curl, unwind ? pinch * p.clipPinch : pinch, ok, high, face, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip,
     stone ? bearing : 0, time, s < 0 ? remove : 0, p.brace && s > 0 ? loaded * (1 - brace) : loaded, p.lane?.side === 1 && !!p.lane.landing, p.lowering)
+  if (p.pull && !tries) {
+    const rest = onThigh(body, arm, (1 - clamp(hold)) * p.laps)
+    if (rest) return arms(body, arm, p, correction, pass, rest, 1)
+  }
   if (p.plant?.age && tries < 7) {
     const push = pastThighs(body, arm, p.plant.age)
     // Moving out can bring more of the hand beside the leg. Give way at the
@@ -2344,6 +2366,7 @@ export function articulate(body, params) {
     learning: params.learning || 0,
     coil: params.coil || 0,
     reverse: params.reverse,
+    laps: params.laps ?? 1,
     plant: params.plant,
     supportLoad: params.supportLoad || 0,
     balance: params.balance || 0,
