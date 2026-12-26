@@ -20,6 +20,7 @@ suite([
   'races',
   'storage',
   'backup',
+  'bring',
   'extended',
   'circuit 3605 --fast',
   'reef',

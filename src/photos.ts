@@ -32,6 +32,12 @@ type Marks = Record<string, { when: number }>
 export function dropReplaced(before: Marks, after: Marks) {
   for (const id of Object.keys(current)) if (before[id]?.when !== after[id]?.when) delete current[id]
 }
+// Work out a joined album without dropping the pictures held here. The
+// player may still decide against it.
+export function keepSession(work: () => void) {
+  const session = { ...current }
+  try { work() } finally { Object.assign(current, session) }
+}
 // Restoring a backup replaces the album. Remove the other pictures first to
 // make room for the incoming ones.
 export function keepPhotos(ids: string[]) {

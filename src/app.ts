@@ -44,6 +44,7 @@ import { cups, medals, pots, standings, cupReward } from './cups.ts'
 import { key, restoreProfile, readSave, damagedKey, keepCopy } from './profile.ts'
 import { readBackup, writeBackup, maxBackup } from './backup.ts'
 import { readPhoto } from './photos.ts'
+import { hasProgress, joinBackup, recoveryLive, recoveryPage } from './bring.ts'
 import { planRestore, applyRestore, markAfterFailure } from './restore.ts'
 import { SharedSave } from './tabs.ts'
 import { asset } from './media.ts'
@@ -924,12 +925,15 @@ function settings() {
 }
 // A toast sits behind an open sheet. Report problems inside it.
 const backupNote = '<small id="backupNote" class="gold" role="status"></small>'
+const backupInput = '<input type="file" id="backupFile" accept=".json,application/json" aria-label="Backup file" hidden>' + backupNote
 function progressControls() {
   return '<section class="stack progressControls"><h3>Your progress</h3>' +
     '<small>Everything is saved in this browser only. Keep a file to move it to another device or in case the browser clears its data.</small>' +
     '<div class="buttons"><button type="button" class="secondary" id="saveBackup">Save backup</button>' +
     '<button type="button" class="secondary" id="openBackup">Restore backup</button></div>' +
-    '<input type="file" id="backupFile" accept=".json,application/json" aria-label="Backup file" hidden>' + backupNote +
+    (recoveryLive ? '<small>Played at the old address, nikolays.github.io/one-breath? Your dives are still there.</small>' +
+      '<button type="button" class="secondary" id="bringProgress">Bring my progress</button>' : '') +
+    backupInput +
     damagedControls() +
     '</section>'
 }
@@ -991,7 +995,23 @@ function downloadBackup() {
 function bindProgress() {
   if (!$('#saveBackup')) return
   $('#saveBackup').onclick = downloadBackup
+  if (recoveryLive) $('#bringProgress').onclick = bringProgress
   bindDamaged(settings)
+  bindBackupFile()
+}
+// Another address can't be read from here, so the player carries a file.
+function bringProgress() {
+  show('bring', 'Bring my progress', '<div class="stack">' +
+    '<p>Your browser keeps progress apart for each address. A small page at the old address saves yours to a file, and you open that file here.</p>' +
+    '<p><b>1.</b> Open the page in this same browser and save the file.</p>' +
+    '<a class="secondary" id="recoveryPage" href="' + recoveryPage + '" target="_blank" rel="noopener noreferrer">Open the old address</a>' +
+    '<p><b>2.</b> Come back and choose the file. You see what is in it before anything changes.</p>' +
+    '<button type="button" class="primary" id="openBackup">Choose the file</button>' + backupInput +
+    '<small>The file stays on your device. Neither page sends it anywhere.</small>' +
+    btn('settings', 'Back to Settings', 'secondary') + '</div>')
+  bindBackupFile()
+}
+function bindBackupFile() {
   const input = $('#backupFile')
   $('#openBackup').onclick = () => input.click()
   input.onchange = async () => {
@@ -1013,59 +1033,72 @@ function omittedText({ films, graphs, photos }: Omitted) {
   const count = (many: number, one: string) => many ? [many + ' ' + one + (many === 1 ? '' : 's')] : []
   return [...count(films, 'replay'), ...count(graphs, 'dive profile'), ...count(photos, 'photo')].join(', ')
 }
-function preparedRestore({ profile, photos }: Backup) {
-  const next = extendKit(restoreProfile(fresh(), { ...profile }))
-  next.race ??= 'Club pace'
-  // Other open tabs join their progress with this one's. The mark tells
-  // them to follow the restore instead.
-  next.restored = Math.max(Date.now(), (state.restored || 0) + 1)
+function preparedRestore(backup: Backup, join = false) {
+  const { profile, photos, rings } = join ? joinBackup(saved.whole(state), backup, readPhoto, bestRings()) : backup
+  const next = join ? profile : extendKit(restoreProfile(fresh(), { ...profile }))
+  if (!join) {
+    next.race ??= 'Club pace'
+    // Other open tabs join their progress with this one's. The mark tells
+    // them to follow the restore instead.
+    next.restored = Math.max(Date.now(), (state.restored || 0) + 1)
+  }
   let plan: ReturnType<typeof planRestore> = null
   try { plan = planRestore(localStorage, next, photos) } catch {}
-  return { next, plan }
+  return { next, plan, rings }
 }
 function confirmRestore(backup: Backup) {
+  const now = saved.whole(state)
   const { plan } = preparedRestore(backup)
-  const omitted = plan && omittedText(plan.omitted)
+  // With progress on both sides nobody has to choose.
+  const both = hasProgress(now) ? preparedRestore(backup, true) : null
+  const omitted = plan && omittedText(plan.omitted), left = both?.plan && omittedText(both.plan.omitted)
   const row = (name, p) => '<div class="spread"><b>' + name + '</b><span>' + p.logs.length +
     (p.logs.length === 1 ? ' dive · ' : ' dives · ') + n(p.credits) + ' credits</span></div>'
-  show('restore', 'Restore backup?', '<div class="stack">' + row('Now', saved.whole(state)) +
+  const short = (id: string, what: string, advice: string) => what ? '<p class="gold" id="' + id +
+    '">There isn’t room for everything. This would be left out: ' + what + '. ' + advice + '</p>' : ''
+  show('restore', 'Restore backup?', '<div class="stack">' + row('Now', now) +
     row(backup.savedAt ? 'Backup · ' + date(backup.savedAt) : 'Backup', backup.profile) +
+    (both?.plan ? row('Together', both.next) : '') +
     (backup.skipped ? '<small class="gold">Unreadable dives left out: ' + backup.skipped + '</small>' : '') +
-    (!plan ? '<p class="gold">This browser can’t store the backup. Your progress hasn’t changed.</p>' :
-      (omitted ? '<p class="gold" id="omitted">Not enough browser storage for everything. This would be left out: ' + omitted +
-        '. Keep the backup file, which still has all of it.</p>' : '') +
-      '<p>This replaces the progress in this browser. Save a backup of it first if you want to keep it.' +
-      (savingPaused() ? ' It also replaces the damaged save. Download that in Settings first if you may need it.' : '') + '</p>' +
-      '<button type="button" class="secondary" id="saveFirst">Save current progress</button>' +
-      '<button type="button" class="primary" id="restoreNow">' + (omitted ? 'Restore without them' : 'Restore') + '</button>') +
+    (both?.plan ? '<p>Keep both to add the backup to your progress. What is in both counts once, and your settings stay.</p>' +
+      short('leftOut', left, 'Save your current progress first and keep both files, which still have all of it.') +
+      '<button type="button" class="primary" id="keepBoth">' + (left ? 'Keep both without them' : 'Keep both') + '</button>' : '') +
+    (!plan ? '<p class="gold">This browser can’t store the backup' + (both?.plan ? ' on its own' : '') + '. Your progress hasn’t changed.</p>' :
+      short('omitted', omitted, 'Keep the backup file, which still has all of it.') +
+      '<p>' + (both?.plan ? 'Or replace' : 'This replaces') + ' the progress in this browser. Save a backup of it first if you want to keep it.</p>') +
+    (savingPaused() && (plan || both?.plan) ? '<p class="gold">' + (both?.plan ? 'Either choice' : 'It') +
+      ' also replaces the damaged save. Download that in Settings first if you may need it.</p>' : '') +
+    (plan || both?.plan ? '<button type="button" class="secondary" id="saveFirst">Save current progress</button>' : '') +
+    (plan ? '<button type="button" class="' + (both?.plan ? 'secondary' : 'primary') + '" id="restoreNow">' +
+      (both?.plan ? 'Replace my progress' : 'Restore') + (omitted ? ' without them' : '') + '</button>' : '') +
     backupNote + btn('close', 'Cancel', 'secondary') + '</div>')
-  if (!plan) return
-  $('#saveFirst').onclick = downloadBackup
-  $('#restoreNow').onclick = () => restoreBackup(backup, omitted)
+  if ($('#saveFirst')) $('#saveFirst').onclick = downloadBackup
+  if (plan) $('#restoreNow').onclick = () => restoreBackup(backup, omitted)
+  if (both?.plan) $('#keepBoth').onclick = () => restoreBackup(backup, left, true)
 }
-function restoreBackup(backup: Backup, agreed: string) {
-  const { next, plan } = preparedRestore(backup)
+function restoreBackup(backup: Backup, agreed: string, join = false) {
+  const { next, plan, rings } = preparedRestore(backup, join)
   // Another tab may have used the space since the player agreed.
   if (!plan || omittedText(plan.omitted) !== agreed) return confirmRestore(backup)
   if (!applyRestore(localStorage, plan)) {
-    state.restored = markAfterFailure(localStorage, next.restored, state.restored)
+    state.restored = markAfterFailure(localStorage, next.restored || 0, state.restored)
     return $('#backupNote').textContent = 'This browser couldn’t store the backup. Your progress hasn’t changed.'
   }
   heldSave = ''
   next.logs = plan.logs
   // The sound mixer keeps a reference to its settings.
-  const mix = state.audioMix
+  const mix = state.audioMix, channels = { ...next.audioMix }
   for (const k of [...Object.keys(mix)]) delete mix[k]
-  Object.assign(mix, next.audioMix)
+  Object.assign(mix, channels)
   for (const k of Object.keys(state)) delete state[k]
   Object.assign(state, next, { audioMix: mix })
   saved.restart(state)
-  if (backup.rings != null) writeRings(localStorage, { ...readRings(localStorage), best: backup.rings })
+  if (rings != null) writeRings(localStorage, { ...readRings(localStorage), best: rings })
   $('#balance').textContent = n(state.credits)
   soundUI()
   close()
   menuView()
-  notify(agreed ? 'Progress restored without ' + agreed : 'Progress restored')
+  notify((join ? 'Your progress is together' : 'Progress restored') + (agreed ? ' without ' + agreed : ''))
 }
 function audioSwitch() {
   state.sound = !state.sound
