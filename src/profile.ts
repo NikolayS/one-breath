@@ -5,6 +5,53 @@ import { trainingProfile, goalFor } from './training.ts'
 import { range, events } from './engine.ts'
 import { sites } from './world.ts'
 export const key = 'abyss.game.v1'
+export const damagedKey = key + '.damaged'
+
+// A cut-off or hand-edited save must not stop the game from opening. Keep
+// each part that still has the right shape and report that some was lost.
+const object = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const shapes: Record<string, (v) => boolean> = {
+  // Two tabs can spend the same credits, which leaves less than nothing.
+  credits: v => Number.isFinite(v),
+  target: v => Number.isFinite(v) && v > 0,
+  site: v => Number.isInteger(v) && !!sites[v],
+  code: v => Object.hasOwn(events, v),
+  recovery: v => v === null || object(v),
+}
+for (const k of ['owned', 'equipped', 'completed', 'logs']) shapes[k] = Array.isArray
+for (const k of ['training', 'audioMix', 'surveys', 'sightings', 'podium', 'tune']) shapes[k] = object
+const readable = l => object(l) && Object.hasOwn(events, l.code) && !!sites[l.site] && typeof l.card === 'string'
+export function readSave(text: string | null) {
+  if (text === null) return { saved: {}, damaged: false }
+  let saved
+  try {
+    saved = JSON.parse(text)
+  } catch {}
+  if (!object(saved)) return { saved: {}, damaged: true }
+  let damaged = false
+  for (const [k, valid] of Object.entries(shapes)) if (saved[k] !== undefined && !valid(saved[k])) {
+    delete saved[k]
+    damaged = true
+  }
+  const logs = saved.logs?.filter(readable)
+  if (logs && logs.length < saved.logs.length) {
+    saved.logs = logs
+    damaged = true
+  }
+  return { saved, damaged }
+}
+
+// Copy a damaged save before the next save replaces it. Report false if the
+// copy didn't fit, or if it would replace a different one made earlier.
+export function keepCopy(storage: Pick<Storage, 'getItem' | 'setItem'>, text: string) {
+  try {
+    if (storage.getItem(damagedKey) === null) storage.setItem(damagedKey, text)
+    return storage.getItem(damagedKey) === text
+  } catch {
+    return false
+  }
+}
+
 export function restoreProfile(state, saved) {
   const { logs, owned, equipped, completed } = state
   const lists = { logs, owned, equipped, completed }
@@ -40,22 +87,25 @@ export function restoreProfile(state, saved) {
   return state
 }
 
+// Replays kept, then dive profiles kept, from generous to none.
+export const trims = [
+  [15, 100],
+  [8, 75],
+  [4, 40],
+  [1, 10],
+  [0, 0],
+]
+export const trimLogs = (logs, films: number, graphs: number) => logs.map((entry, i) => {
+  if (i < films) return entry
+  const shortened = { ...entry }
+  delete shortened.film
+  if (i >= graphs) shortened.trace = []
+  return shortened
+})
+
 export function saveProfile(profile, write) {
-  const attempts = [
-    [15, 100],
-    [8, 75],
-    [4, 40],
-    [1, 10],
-    [0, 0],
-  ]
-  for (const [films, graphs] of attempts) {
-    const logs = profile.logs.map((entry, i) => {
-      if (i < films) return entry
-      const shortened = { ...entry }
-      delete shortened.film
-      if (i >= graphs) shortened.trace = []
-      return shortened
-    })
+  for (const [films, graphs] of trims) {
+    const logs = trimLogs(profile.logs, films, graphs)
     try {
       write(key, JSON.stringify({ ...profile, logs }))
       profile.logs = logs

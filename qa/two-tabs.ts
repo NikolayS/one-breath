@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Dive, range, rulesFor } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
-import { key, restoreProfile, saveProfile } from '../src/profile.ts'
+import { key, keepCopy, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
 import { fresh, extendKit, gear, buy } from '../src/equipment.ts'
 import { payShare, settleTraining, trainingProfile } from '../src/training.ts'
 import { moreTired, recoveryAt } from '../src/recovery.ts'
@@ -56,7 +56,7 @@ class Browser {
     }
     const nothing: any = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : nothing, set: () => true, apply: () => nothing })
     const known: any = {
-      ...shared, key, restoreProfile, saveProfile, fresh, extendKit, gear, buy, payShare, settleTraining, moreTired, learned, cupReward, range, rulesFor, Unfinished, abandonedLog, underWay, afterDive,
+      ...shared, key, keepCopy, readSave, restoreProfile, saveProfile, fresh, extendKit, gear, buy, payShare, settleTraining, moreTired, learned, cupReward, range, rulesFor, Unfinished, abandonedLog, underWay, afterDive,
       sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
       watchRest: (o: any) => watchRest(o, window), window, document, localStorage, sheet: { open: false }, reviewing: false,
       tour: [], film: { frames: [[0, 0]] }, drawn: { count: 0 }, passport: () => new Set(), poolAward: () => 0, legTimes: () => null,
@@ -243,7 +243,7 @@ for (const asleep of [false, true]) {
   assert.equal(b.saved.credits, 1250)
   // Saves from before the training career merge as well.
   b.data.clear()
-  b.data.set(key, JSON.stringify({ credits: 77, logs: [{ code: 'CWT', card: 'white', target: 20, result: 20 }] }))
+  b.data.set(key, JSON.stringify({ credits: 77, logs: [{ code: 'CWT', site: 0, card: 'white', target: 20, result: 20 }] }))
   const old = b.open()
   old.state.credits += 5
   old.save()

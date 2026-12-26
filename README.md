@@ -119,7 +119,7 @@ The divers you pass are on an outing of their own. Your safety team is separate 
 - **Compare your pace.** Open [Logbook → Training](https://freediver.dev/#logbook/training) to explore 22 published times in seven disciplines. A white card shows nearby performances, including the source for each time.
 - **Explore the sport.** Browse 71 destinations, [26 deep pools](https://freediver.dev/#guide/pools), [athlete profiles](https://freediver.dev/#records/athletes) and [local communities](https://freediver.dev/#guide/communities). Copy the address to share a site, setup or record.
 
-No account required. Progress, credits and replays stay in your browser, and two open tabs share them. [Full controls](HANDBOOK.md#controls) · [Surface swimming](HANDBOOK.md#swim-at-the-surface) · [Deep dives](HANDBOOK.md#deep-dives) · [Settings](https://freediver.dev/#settings)
+No account required. Progress, credits and replays stay in your browser, and two open tabs share them. Save a backup file from [Settings](https://freediver.dev/#settings). [Full controls](HANDBOOK.md#controls) · [Surface swimming](HANDBOOK.md#swim-at-the-surface) · [Deep dives](HANDBOOK.md#deep-dives)
 
 ## 🛠 Run locally
 

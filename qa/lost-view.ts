@@ -28,7 +28,7 @@ function tab(disk: Map<string, string>, dive) {
   const text = disk.get(key) ?? null, state = restoreProfile(fresh(), JSON.parse(text ?? '{}')) as any
   let watch, lose
   const sheets: string[] = []
-  const known: any = { key, state, dive, inplay: true, scoreSaved: false, reviewing: false, sheet: { open: false }, moreTired, afterDive, abandonedLog, underWay,
+  const known: any = { key, state, dive, inplay: true, scoreSaved: false, reviewing: false, sheet: { open: false }, moreTired, afterDive, abandonedLog, underWay, savingPaused: () => false,
     keepRecovery, localStorage: store(disk),
     saved: new SharedSave(state, text, () => store(disk) as any), unfinished: new Unfinished(() => store(session) as any),
     game: { addEventListener: (_, run) => { lose = run }, classList: { remove() {} } }, watchRest: w => { watch = w },

@@ -5832,3 +5832,6 @@ header nav [data-do="shop"].active:after { content:none }
   #hints button { position:relative }
   #hints button::after { content:''; position:absolute; inset:50% 0 auto; height:44px; transform:translateY(-50%) }
 }
+.progressControls .buttons { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.progressControls .buttons button { min-width:0; padding-inline:8px }
+#backupNote:empty { display:none }

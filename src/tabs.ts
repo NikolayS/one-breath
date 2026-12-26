@@ -1,7 +1,8 @@
 // Open tabs share one save. Some may run an older version, which never reads
 // the save again and writes all it knows over it. So totals are not compared:
 // whatever pays leaves a record, the records are joined, and each pays once.
-import { key, restoreProfile, saveProfile } from './profile.ts'
+import { key, keepCopy, restoreProfile, saveProfile } from './profile.ts'
+import { dropReplaced } from './photos.ts'
 import { extendKit, fresh, gear } from './equipment.ts'
 import { cardXP, trainingRules, maxXP, practiceCap } from './training.ts'
 import { moreTired } from './recovery.ts'
@@ -16,12 +17,16 @@ import type { PlayerState } from './equipment.ts'
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 type Marks = Record<string, any>
 // No older version touches this second copy of the records, without replays.
-const keptKey = key + '.kept'
+export const keptKey = key + '.kept'
 // As paid by arch-swim.ts and survey.ts, which load later than this.
 const archBonus = 120, starBonus = 90
 const worn = (s: PlayerState) => structuredClone({ equipped: s.equipped, tune: s.tune, lungs: s.training.lungs })
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const either = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
+// A restored backup replaces progress instead of joining it.
+const progress = ['credits', 'owned', 'equipped', 'tune', 'completed', 'logs', 'training', 'surveys', 'sightings',
+  'surveyDay', 'archVisited', 'podium', 'guided', 'rev', 'restored']
+const mark = (s) => s?.restored || 0
 // Per name, keep the entry that wins against the other tab's.
 function best(a: Marks | undefined, b: Marks | undefined, wins: (x, y) => boolean) {
   if (!a || !b) return a || b
@@ -65,6 +70,21 @@ export class SharedSave {
     this.read(state)
   }
 
+  // The player restored a backup here. Forget what waited to be joined.
+  restart(state: PlayerState) {
+    this.held = []
+    this.base = worn(state)
+  }
+
+  // A copy with everything that still waits behind an open sheet, dives of
+  // other tabs as well as a restore. The state on screen stays as it is.
+  whole(state: PlayerState): PlayerState {
+    const copy = { ...state, equipped: [...state.equipped], training: structuredClone(state.training),
+      logs: [...state.logs, ...this.held].sort((a, b) => (b.when || 0) - (a.when || 0)) }
+    new SharedSave(copy, this.texts[0], this.store)
+    return copy
+  }
+
   // Take in what other tabs saved. An open scorecard or replay names its
   // dive by place in the logbook, so `hold` leaves the list for later.
   // Site, event and settings stay with the tab.
@@ -75,9 +95,14 @@ export class SharedSave {
     texts.forEach((text, i) => {
       if (!text || text === this.texts[i]) return
       this.texts[i] = text
-      try { this.join(state, JSON.parse(text), i === 1) } catch {
+      try {
+        const saved = JSON.parse(text)
+        // A restore also replaces the list, so it waits as a whole.
+        if (hold && mark(saved) > mark(state)) return void (this.texts[i] = null)
+        this.join(state, saved, i === 1)
+      } catch {
         // Unreadable. Put it aside before the next save writes over it.
-        if (i === 0) try { this.store().setItem(key + '.damaged', text) } catch {}
+        if (i === 0) keepCopy(this.store(), text)
         return
       }
       news = true
@@ -92,6 +117,19 @@ export class SharedSave {
 
   private join(state: PlayerState, saved, kept: boolean) {
     const theirs: PlayerState = extendKit(restoreProfile(fresh(), saved))
+    const marks = state.surveys || {}
+    // An older copy, or a tab that never heard of the restore.
+    if (mark(theirs) < mark(state)) return
+    if (mark(theirs) > mark(state)) {
+      for (const k of progress) {
+        if (theirs[k] === undefined) delete state[k]
+        else state[k] = theirs[k]
+      }
+      state.surveys ??= {}
+      state.recovery = moreTired(state.recovery, theirs.recovery)
+      dropReplaced(marks, state.surveys)
+      return this.restart(state)
+    }
     const mine = state.training, other = theirs.training
     const logs = [...state.logs, ...this.held], known = new Set(logs.map(logId))
     const news = theirs.logs.filter(l => !known.has(logId(l)))
@@ -120,6 +158,7 @@ export class SharedSave {
     state.podium = best(state.podium, theirs.podium, (x, y) => x >= y)
     state.sightings = best(state.sightings, theirs.sightings, (x, y) => x.when <= y.when)
     state.surveys = best(state.surveys, theirs.surveys, (x, y) => x.stars > y.stars || (x.stars === y.stars && x.when >= y.when))
+    dropReplaced(marks, state.surveys || {})
 
     // At the level cap a dive still adds practice, though its gain says 0.
     const learnt = (l) => l.card !== 'white' || !l.training || !trainingRules[l.code] ? 0
@@ -144,7 +183,26 @@ export class SharedSave {
     state.credits = rest + worth(state, [...logs, ...news])
   }
 
+  // A restore that still waits here is the stored progress. Save this tab's
+  // settings and fatigue with it, never the progress it replaced.
+  private writeAround(state: PlayerState) {
+    let next
+    for (const name of [key, keptKey]) try {
+      const saved = JSON.parse(this.store().getItem(name))
+      if (mark(saved) > mark(next || state)) next = saved
+    } catch {}
+    if (!next) return
+    const mixed = { ...state, recovery: moreTired(state.recovery, next.recovery) }
+    for (const k of progress) mixed[k] = next[k]
+    mixed.logs ??= []
+    const kept = saveProfile(mixed, (k, text: string) => this.store().setItem(k, text))
+    this.texts = [null, null]
+    return { kept }
+  }
+
   write(state: PlayerState, hold = false) {
+    const around = hold && this.writeAround(state)
+    if (around) return around.kept
     const shown = state.logs
     this.read(state)
     if (!same(this.base, worn(state))) state.rev = (state.rev || 0) + 1

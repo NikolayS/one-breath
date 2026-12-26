@@ -28,7 +28,7 @@ import { deck, straySignal } from './dive-deck.ts'
 import { Rescue } from './rescue.ts'
 import { Unfinished, abandonedLog, underWay } from './abandoned.ts'
 import { GameHistory, address, route, athleteSlug, panelAddress, recordAddress, setupAddress, shopAddress } from './routes.ts'
-import { readRings, ringRoom, ringSite } from './rings.ts'
+import { readRings, writeRings, ringRoom, ringSite } from './rings.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { advanceRest, afterword, signals, waterline } from './surface.ts'
 import { layerName } from './layers.ts'
@@ -41,7 +41,10 @@ import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock, splitT
 import { diveMoment, repeatNote } from './debrief.ts'
 import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.ts'
 import { cups, medals, pots, standings, cupReward } from './cups.ts'
-import { key, restoreProfile } from './profile.ts'
+import { key, restoreProfile, readSave, damagedKey, keepCopy } from './profile.ts'
+import { readBackup, writeBackup, maxBackup } from './backup.ts'
+import { readPhoto } from './photos.ts'
+import { planRestore, applyRestore, markAfterFailure } from './restore.ts'
 import { SharedSave } from './tabs.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
@@ -94,11 +97,21 @@ const n = (x) => Number(x).toLocaleString('en-US')
 const coins = (x) => icon('credits', 20) + ' ' + n(x)
 const label = (t) => '<div class="label">' + t + '</div>'
 const state = fresh()
+// A damaged save that couldn't be copied. While it is still the stored one,
+// nothing may replace it until the player saves the file or discards it.
+let damagedSave = false,
+  heldSave = ''
 let opened: string | null = null
 try {
   const text = localStorage.getItem(key)
-  restoreProfile(state, JSON.parse(text || '{}'))
+  const found = readSave(text)
+  // Copy it first. The next save replaces the original.
+  if (found.damaged) {
+    damagedSave = true
+    if (!keepCopy(localStorage, text)) heldSave = text
+  }
   opened = text
+  restoreProfile(state, found.saved)
 } catch {}
 extendKit(state)
 state.system = rulesFor(state.system).name
@@ -119,7 +132,18 @@ let screen = 'home',
 const saved = new SharedSave(state, opened, () => localStorage)
 const unfinished = new Unfinished(() => sessionStorage), left = unfinished.take()
 if (left) state.logs.unshift(left)
+const savingPaused = () => {
+  try {
+    return !!heldSave && localStorage.getItem(key) === heldSave
+  } catch {
+    return false
+  }
+}
 const save = () => {
+  if (savingPaused()) {
+    $('#balance').textContent = n(state.credits)
+    return notify('Saving is paused to protect a damaged save. Open Settings.')
+  }
   if (!saved.write(state, inplay || reviewing || sheet.open))
     notify('Browser storage unavailable. This session is temporary.')
   $('#balance').textContent = n(state.credits)
@@ -861,11 +885,13 @@ function settings() {
       '</label>' +
       '<p class="sub">Dives start at your selected speed. Tap the multiplier during a dive to change it for that attempt. Countdowns and surface signals always run in real time.</p>' +
       safety +
+      (inplay || reviewing ? '' : progressControls()) +
       btn('close', 'Done', 'primary') +
       homeLink +
       '</div>',
   )
   bindAudioControls()
+  bindProgress()
   $('#alarm').onchange = (ev) => {
     state.alarm = Number(ev.target.value)
     save()
@@ -895,6 +921,151 @@ function settings() {
     state.view = +ev.target.value
     save()
   }
+}
+// A toast sits behind an open sheet. Report problems inside it.
+const backupNote = '<small id="backupNote" class="gold" role="status"></small>'
+function progressControls() {
+  return '<section class="stack progressControls"><h3>Your progress</h3>' +
+    '<small>Everything is saved in this browser only. Keep a file to move it to another device or in case the browser clears its data.</small>' +
+    '<div class="buttons"><button type="button" class="secondary" id="saveBackup">Save backup</button>' +
+    '<button type="button" class="secondary" id="openBackup">Restore backup</button></div>' +
+    '<input type="file" id="backupFile" accept=".json,application/json" aria-label="Backup file" hidden>' + backupNote +
+    damagedControls() +
+    '</section>'
+}
+// Describe the save still in its slot first, then any copy made earlier.
+function damagedText() {
+  if (savingPaused()) return heldSave
+  try {
+    return localStorage.getItem(damagedKey) || ''
+  } catch {
+    return ''
+  }
+}
+function damagedControls() {
+  if (!damagedText()) return ''
+  return '<small class="gold">' + (savingPaused()
+    ? 'Part of your save was damaged, and this browser has no room for a copy. Nothing new is saved until you download the original or discard it.'
+    : 'An earlier save was damaged. The original is still here.') + '</small>' +
+    '<div class="buttons"><button type="button" class="secondary" id="damagedCopy">Download original</button>' +
+    '<button type="button" class="secondary" id="damagedDone">Discard it</button></div>'
+}
+function bindDamaged(refresh: () => void) {
+  const done = $('#damagedDone')
+  if (!done) return
+  let sure = false
+  $('#damagedCopy').onclick = () => {
+    download('One-Breath-damaged.json', damagedText())
+    // The browser doesn't report whether the file was kept. Let the player say.
+    sure = true
+    done.textContent = 'I have the file'
+  }
+  done.onclick = () => {
+    if (!sure) {
+      sure = true
+      done.textContent = 'Discard for good'
+      return
+    }
+    if (savingPaused()) {
+      heldSave = ''
+      save()
+    } else localStorage.removeItem(damagedKey)
+    refresh()
+  }
+}
+function download(name: string, text: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+}
+// Blocked storage can throw on any access. The backup doesn't depend on it.
+function bestRings() {
+  try { return readRings(localStorage).best } catch {}
+}
+function downloadBackup() {
+  saved.read(state, true)
+  download('One-Breath-' + new Date().toISOString().slice(0, 10) + '.json', writeBackup(saved.whole(state), readPhoto, bestRings()))
+}
+function bindProgress() {
+  if (!$('#saveBackup')) return
+  $('#saveBackup').onclick = downloadBackup
+  bindDamaged(settings)
+  const input = $('#backupFile')
+  $('#openBackup').onclick = () => input.click()
+  input.onchange = async () => {
+    const file: File = input.files[0]
+    input.value = ''
+    if (!file) return
+    try {
+      if (file.size > maxBackup) throw Error('This file is too large to be a One Breath backup.')
+      const backup = readBackup(await file.text())
+      if (input.isConnected) confirmRestore(backup)
+    } catch (error) {
+      if (input.isConnected) $('#backupNote').textContent = error.message
+    }
+  }
+}
+type Backup = ReturnType<typeof readBackup>
+type Omitted = { films: number, graphs: number, photos: number }
+function omittedText({ films, graphs, photos }: Omitted) {
+  const count = (many: number, one: string) => many ? [many + ' ' + one + (many === 1 ? '' : 's')] : []
+  return [...count(films, 'replay'), ...count(graphs, 'dive profile'), ...count(photos, 'photo')].join(', ')
+}
+function preparedRestore({ profile, photos }: Backup) {
+  const next = extendKit(restoreProfile(fresh(), { ...profile }))
+  next.race ??= 'Club pace'
+  // Other open tabs join their progress with this one's. The mark tells
+  // them to follow the restore instead.
+  next.restored = Math.max(Date.now(), (state.restored || 0) + 1)
+  let plan: ReturnType<typeof planRestore> = null
+  try { plan = planRestore(localStorage, next, photos) } catch {}
+  return { next, plan }
+}
+function confirmRestore(backup: Backup) {
+  const { plan } = preparedRestore(backup)
+  const omitted = plan && omittedText(plan.omitted)
+  const row = (name, p) => '<div class="spread"><b>' + name + '</b><span>' + p.logs.length +
+    (p.logs.length === 1 ? ' dive · ' : ' dives · ') + n(p.credits) + ' credits</span></div>'
+  show('restore', 'Restore backup?', '<div class="stack">' + row('Now', saved.whole(state)) +
+    row(backup.savedAt ? 'Backup · ' + date(backup.savedAt) : 'Backup', backup.profile) +
+    (backup.skipped ? '<small class="gold">Unreadable dives left out: ' + backup.skipped + '</small>' : '') +
+    (!plan ? '<p class="gold">This browser can’t store the backup. Your progress hasn’t changed.</p>' :
+      (omitted ? '<p class="gold" id="omitted">Not enough browser storage for everything. This would be left out: ' + omitted +
+        '. Keep the backup file, which still has all of it.</p>' : '') +
+      '<p>This replaces the progress in this browser. Save a backup of it first if you want to keep it.' +
+      (savingPaused() ? ' It also replaces the damaged save. Download that in Settings first if you may need it.' : '') + '</p>' +
+      '<button type="button" class="secondary" id="saveFirst">Save current progress</button>' +
+      '<button type="button" class="primary" id="restoreNow">' + (omitted ? 'Restore without them' : 'Restore') + '</button>') +
+    backupNote + btn('close', 'Cancel', 'secondary') + '</div>')
+  if (!plan) return
+  $('#saveFirst').onclick = downloadBackup
+  $('#restoreNow').onclick = () => restoreBackup(backup, omitted)
+}
+function restoreBackup(backup: Backup, agreed: string) {
+  const { next, plan } = preparedRestore(backup)
+  // Another tab may have used the space since the player agreed.
+  if (!plan || omittedText(plan.omitted) !== agreed) return confirmRestore(backup)
+  if (!applyRestore(localStorage, plan)) {
+    state.restored = markAfterFailure(localStorage, next.restored, state.restored)
+    return $('#backupNote').textContent = 'This browser couldn’t store the backup. Your progress hasn’t changed.'
+  }
+  heldSave = ''
+  next.logs = plan.logs
+  // The sound mixer keeps a reference to its settings.
+  const mix = state.audioMix
+  for (const k of [...Object.keys(mix)]) delete mix[k]
+  Object.assign(mix, next.audioMix)
+  for (const k of Object.keys(state)) delete state[k]
+  Object.assign(state, next, { audioMix: mix })
+  saved.restart(state)
+  if (backup.rings != null) writeRings(localStorage, { ...readRings(localStorage), best: backup.rings })
+  $('#balance').textContent = n(state.credits)
+  soundUI()
+  close()
+  menuView()
+  notify(agreed ? 'Progress restored without ' + agreed : 'Progress restored')
 }
 function audioSwitch() {
   state.sound = !state.sound
@@ -1119,7 +1290,8 @@ function action(raw) {
     return review({ ...source, cueAt, cue }, false, source.site, null,
       { fromEntry: modal === 'entry' ? index : -1 })
   }
-  if (a === 'replay' || a === 'demo') return review(a === 'demo' ? null : state.logs[+b])
+  if (a === 'demo') return review(null)
+  if (a === 'replay') return state.logs[+b] && review(state.logs[+b])
   if (a === 'shop' || a === 'records' || a === 'guide' || a === 'log' || a === 'tour') {
     close()
     return navigate(a, b)
@@ -1644,6 +1816,8 @@ function saveRecovery(leavingPage = false) {
   // A page restored from browser history may resume its paused dive, and
   // another tab may have saved one of its own since this page last wrote.
   if (leavingPage) {
+    // A damaged save must stay exactly as it was found.
+    if (savingPaused()) return
     try { if (keepRecovery(localStorage, key, state.recovery)) return } catch {}
   } else dive.intervalSaved = true
   save()
@@ -2476,6 +2650,7 @@ function pause(value = true, background = false) {
 }
 function logAbandoned() {
   unfinished.drop()
+  saved.read(state)
   scoreSaved = true
   state.logs.unshift(abandonedLog(dive, state))
   save()
@@ -3379,6 +3554,7 @@ function more(a, b) {
   if (a === 'stage') startStage(+b)
   if (a === 'entry') {
     const l = state.logs[+b]
+    if (!l) return
     show('entry', cardName(l), resultBody(l))
     connectProfile(l)
   }
@@ -3939,7 +4115,7 @@ async function exploration(section = 'Free swim') {
       ...bonus.filter(b => b.resident && b.zone === z)])
     album.unshift(...bonus.filter(b => !b.resident && marks[b.key] && surveyTools.readPhoto(b.key)))
     for (const { key: k, name: nm, zone, revisit, label: kind } of album) {
-      const m = marks[k], r = reserves[zone], picture = surveyTools.readPhoto(k)
+      const m = marks[k], r = reserves[zone], picture = m && surveyTools.readPhoto(k)
       html +=
         '<article class="panel tourStage">' +
         (picture
@@ -4498,3 +4674,9 @@ window.addEventListener('hashchange', () => {
   if (linksHistory.changed()) followLink()
 })
 if (location.hash) followLink()
+if (damagedSave && !heldSave) notify('Part of your save was damaged. Open Settings to restore a backup.')
+if (heldSave && !location.hash) {
+  show('damaged', 'Your save is damaged', '<div class="stack progressControls">' + damagedControls() +
+    btn('settings', 'Open Settings', 'secondary') + '</div>')
+  bindDamaged(close)
+}

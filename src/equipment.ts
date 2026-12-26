@@ -155,6 +155,8 @@ export type PlayerState = ReturnType<typeof defaults> & {
   archVisited?: boolean
   tune?: Partial<ReturnType<typeof tuning>>
   podium?: Record<string, number>
+  // When a backup was last restored here. Other tabs then follow it.
+  restored?: number
 }
 export function fresh(): PlayerState {
   return defaults()
