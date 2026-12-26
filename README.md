@@ -83,7 +83,7 @@ These are in-game captures. Select a picture to open that session.
       Drag to inspect the torch on the hood. Tap <b>First person</b> to look across the float at your safety diver.
     </td>
     <td valign="top">
-      <a href="https://freediver.dev/#ascent?site=0&amp;code=CWT&amp;target=80&amp;system=AIDA&amp;view=first"><img src="https://freediver.dev/screenshots/readme/first-person.jpg" alt="First-person view of a hand taking the 80 m tag from the lit plate"></a>
+      <a href="https://freediver.dev/#ascent?site=0&amp;code=CWT&amp;target=80&amp;system=AIDA&amp;view=first"><img src="https://freediver.dev/screenshots/readme/tag-80.jpg" alt="First-person view of a hand taking the 80 m tag from the lit plate"></a>
       <br><b>Through the mask · 80 m replay</b><br>
       Tap <b>Turn</b> to pause at the tag. Drag to look around or press <b>V</b> to see the same moment from outside.
     </td>
