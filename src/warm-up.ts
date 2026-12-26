@@ -121,16 +121,22 @@ export class WarmUp {
     return this.jobs.length
   }
   // Draw what the driver has linked since the last call. In a frame that
-  // somebody sees, draw only so many.
+  // somebody sees, draw only so many. The driver works on by itself while
+  // the land on the horizon is painted. What shows that land comes after it.
   step(most = Infinity) {
-    const { renderer: r } = this.world
+    const { renderer: r, horizon } = this.world, wet = horizon.paint && !horizon.paint(0)
+    const land = ({ material }: Job) => wet && Object.values(material.uniforms ?? {}).some(({ value }) => value === horizon.image || value === horizon.outlook)
     const linked = ({ material }: Job) => {
       const { currentProgram } = r.properties.get(material) as { currentProgram?: { isReady(): boolean } }
       return !currentProgram || currentProgram.isReady()
     }
-    const ready = this.jobs.filter(linked).slice(0, most)
+    const dry = wet ? this.jobs.filter(job => !land(job)) : this.jobs
+    const ready = dry.filter(linked).slice(0, most)
     for (const job of ready) this.jobs.splice(this.jobs.indexOf(job), 1)
     this.build(ready)
+    // Look after the driver every few milliseconds, until all it still has
+    // to do is waiting for the land as well.
+    if (wet) horizon.paint!(dry.length > ready.length ? 12 : Infinity)
   }
   // Everything that is left, in one go, for a scene that has to show at once.
   finish() {

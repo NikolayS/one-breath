@@ -35,6 +35,7 @@ export function noise(x: number, y: number) {
 }
 export const ridge = (x: number, y: number) => 1-abs(2*noise(x,y)-1)
 
+export const size = (low: boolean) => ({ width: low ? 1024 : 2048, height: low ? 320 : 640 })
 export type Picture = { width: number, height: number, colour: Uint8Array, form: Uint8Array }
 // Colour with coverage, then the slope, the open sky and the haze of every
 // texel. One picture serves day, dusk and night.
@@ -45,60 +46,88 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
     let seed = 71388
     for (let i = 0; i < lattice.length; i++) { seed = Math.imul(seed^seed>>>15,0x2c1b3c6d)+0x9e3779b9|0; lattice[i] = ((seed^seed>>>13)>>>0)/2**32 }
   }
-  const width = low ? 1024 : 2048, height = low ? 320 : 640, front = Math.round(height*split)
+  const { width, height } = size(low), front = Math.round(height*split)
   const colour = new Uint8Array(width*height*4), form = new Uint8Array(width*height*4)
+  // Each paints a little more and says whether its slab is done.
+  const strokes: (() => boolean)[] = []
+  const spans = low ? [2,5,11] : [3,9,22]
   // Paint one slab of land, hiding whatever is already behind it. Far land is
   // a flat sheet at one range. A shore close by gives the range of every
   // bearing, and the sine of the angle by which its face turns aside.
-  function paint(ahead: boolean, toMetres: (bearing: number) => number, range: number | ((bearing: number) => number),
+  function stroke(ahead: boolean, toMetres: (bearing: number) => number, range: number | ((bearing: number) => number),
     top: (x: number) => number, carve: (x: number, y: number, rise: number) => number, stone: (x: number, y: number, rise: number, out: number[]) => void, air: number,
     turn?: (bearing: number) => number) {
     const { from, to, lift } = windows[ahead ? 0 : 1], row = ahead ? 0 : front, rows = ahead ? front : height-front
     const depth = new Float32Array(width*rows).fill(NaN), rise = new Float32Array(width)
-    const near = typeof range === 'number' ? null : range, tangent = (j: number) => (j+.5)/rows*(lift+foot)-foot
+    const near = typeof range === 'number' ? null : range, tangents = Float64Array.from({ length: rows },(_,j) => (j+.5)/rows*(lift+foot)-foot)
     const bearing = (i: number) => from+(to-from)*(i+.5)/width, spot = new Float32Array(width), units = new Float32Array(width)
-    let unit = near ? 0 : range as number, pitch = (lift+foot)/rows*unit, first = width, last = -1
-    for (let i = 0; i < width; i++) {
-      const x = spot[i] = toMetres(bearing(i)), h = rise[i] = top(x)
-      if (near) { unit = units[i] = near(bearing(i)); pitch = (lift+foot)/rows*unit }
-      if (h <= 0) continue
+    // How far the face turns aside is the same all the way up a column.
+    const aside = turn && Float64Array.from({ length: width },(_,i) => turn(bearing(i)))
+    const flat = near ? 0 : range as number, sheet = abs(toMetres(from+(to-from)/width)-toMetres(from))
+    let first = width, last = -1
+    const column = (i: number) => {
+      const x = spot[i] = toMetres(bearing(i)), h = rise[i] = top(x), unit = near ? near(bearing(i)) : flat, pitch = (lift+foot)/rows*unit
+      units[i] = unit
+      if (h <= 0) return
       first = min(first,i); last = i
-      for (let j = 0; j < rows && tangent(j)*unit < h+pitch; j++) depth[j*width+i] = carve(x,min(h,max(0,tangent(j)*unit)),h)
-    }
-    let across = abs(toMetres(from+(to-from)/width)-toMetres(from))
-    const at = (i: number, j: number, own: number) => {
-      const d = i < 0 || i >= width || j < 0 || j >= rows ? NaN : depth[j*width+i]
-      return d === d ? d : own-1.4*pitch
+      for (let j = 0; j < rows && tangents[j]*unit < h+pitch; j++) depth[j*width+i] = carve(x,min(h,max(0,tangents[j]*unit)),h)
     }
     const out = [0,0,0]
-    for (let j = 0; j < rows; j++) for (let i = first; i <= last; i++) {
-      const own = depth[j*width+i]
-      if (own !== own) continue
-      if (near) {
-        unit = units[i]; pitch = (lift+foot)/rows*unit
-        across = max(.02,abs(spot[min(last,i+1)]-spot[max(first,i-1)])/2)
+    const line = (j: number) => {
+      // Past the edge of the slab the ground lies at `drop`.
+      const start = j*width, tangent = tangents[j], a = first, b = last
+      const beside = (i: number, drop: number) => { const d = i < 0 || i >= width ? NaN : depth[start+i]; return d === d ? d : drop }
+      const above = (i: number, k: number, drop: number) => { const d = k >= rows ? NaN : depth[k*width+i]; return d === d ? d : drop }
+      for (let i = a; i <= b; i++) {
+        const own = depth[start+i]
+        if (own !== own) continue
+        const unit = near ? units[i] : flat, pitch = (lift+foot)/rows*unit
+        const cover = clamp((rise[i]-tangent*unit)/pitch+.5)
+        if (cover <= 0) continue
+        const across = near ? max(.02,abs(spot[min(b,i+1)]-spot[max(a,i-1)])/2) : sheet
+        const x = spot[i], y = max(0,tangent*unit), drop = own-1.4*pitch
+        let nx = -(beside(i+1,drop)-beside(i-1,drop))/(2*across), ny = -(above(i,j+1,drop)-above(i,max(0,j-1),drop))/(2*pitch)
+        // The same row climbs the face as the shore recedes.
+        if (near) nx -= ny*tangent*(units[min(b,i+1)]-units[max(a,i-1)])/(2*across)
+        const long = 1/sqrt(1+nx*nx+ny*ny)
+        let bend = nx*long
+        if (aside) { const k = aside[i]; bend = min(.995,bend*sqrt(1-k*k)+k*long) }
+        // How far neighbours at three distances stand in front of this point.
+        let shade = 0
+        for (let n = 0; n < 3; n++) {
+          const r = spans[n], v = near ? r : max(1,Math.round(r*across/pitch))
+          shade += max(0,(beside(i-r,drop)+beside(i+r,drop)+above(i,min(rows-1,j+v),drop))/3-own)/(r*across+6)
+        }
+        stone(x,y,rise[i],out)
+        const k = 4*((row+j)*width+i), stay = 1-cover
+        colour[k] = Math.round(colour[k]*stay+255*clamp(out[0])*cover)
+        colour[k+1] = Math.round(colour[k+1]*stay+255*clamp(out[1])*cover)
+        colour[k+2] = Math.round(colour[k+2]*stay+255*clamp(out[2])*cover)
+        colour[k+3] = Math.round(colour[k+3]*stay+255*cover)
+        form[k] = Math.round(form[k]*stay+255*clamp(.5+.5*bend)*cover)
+        form[k+1] = Math.round(form[k+1]*stay+255*clamp(.5+.5*ny*long)*cover)
+        form[k+2] = Math.round(form[k+2]*stay+255*clamp(exp(-1.25*shade))*cover)
+        form[k+3] = Math.round(form[k+3]*stay+255*clamp(air)*cover)
       }
-      const cover = clamp((rise[i]-tangent(j)*unit)/pitch+.5)
-      if (cover <= 0) continue
-      const x = spot[i], y = max(0,tangent(j)*unit)
-      let nx = -(at(i+1,j,own)-at(i-1,j,own))/(2*across), ny = -(at(i,j+1,own)-at(i,max(0,j-1),own))/(2*pitch)
-      // The same row climbs the face as the shore recedes.
-      if (near) nx -= ny*tangent(j)*(units[min(last,i+1)]-units[max(first,i-1)])/(2*across)
-      const long = 1/sqrt(1+nx*nx+ny*ny)
-      let bend = nx*long
-      if (turn) { const k = turn(bearing(i)); bend = min(.995,bend*sqrt(1-k*k)+k*long) }
-      // How far neighbours at three distances stand in front of this point.
-      let shade = 0
-      for (const r of low ? [2,5,11] : [3,9,22]) {
-        const v = near ? r : max(1,Math.round(r*across/pitch))
-        shade += max(0,(at(i-r,j,own)+at(i+r,j,own)+at(i,min(rows-1,j+v),own))/3-own)/(r*across+6)
-      }
-      stone(x,y,rise[i],out)
-      const k = 4*((row+j)*width+i), stay = 1-cover, put = (into: Uint8Array, c: number, v: number) => { into[k+c] = Math.round(into[k+c]*stay+255*clamp(v)*cover) }
-      for (let c = 0; c < 3; c++) put(colour,c,out[c])
-      put(colour,3,1)
-      put(form,0,.5+.5*bend); put(form,1,.5+.5*ny*long); put(form,2,exp(-1.25*shade)); put(form,3,air)
     }
+    // First the relief, column by column, then the light and the stone on it.
+    let i = 0, j = 0
+    return () => {
+      if (i < width) for (const end = min(width,i+64); i < end; i++) column(i)
+      else for (const end = min(rows,j+8); j < end; j++) line(j)
+      return j >= rows
+    }
+  }
+  // An islet asks for its slabs from the back to the front. They are painted
+  // a few columns and rows at a time, in the time that `work` gets.
+  const paint = (...slab: Parameters<typeof stroke>) => { strokes.push(stroke(...slab)) }
+  function work(ms = Infinity) {
+    const end = performance.now()+ms
+    while (strokes.length) {
+      if (strokes[0]()) strokes.shift()
+      if (performance.now() >= end) break
+    }
+    return !strokes.length
   }
   const mixInto = (out: number[], r: number, g: number, b: number, k: number) => { out[0] += (r-out[0])*k; out[1] += (g-out[1])*k; out[2] += (b-out[2])*k }
   // Grey limestone stained with ochre, scrub on whatever is not too steep and
@@ -114,7 +143,7 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
     mixInto(out,.74,.70,.62,.62*(1-step(5,17,y+9*(fine-.5))))
     mixInto(out,.16,.15,.14,.75*(1-step(1.2,4,y)))
   }
-  return { width, height, colour, form, paint, limestone, mixInto }
+  return { width, height, colour, form, paint, work, limestone, mixInto }
 }
 // Land around the horizon, from an outline of elevations by bearing.
 export const reach = (edge: Outline, range: number, rough: number) => (x: number) => {

@@ -1,6 +1,8 @@
 import { bundle, entries, root } from './bundle.ts'
+import { checkAddress } from './pages-address.ts'
 
 const check = Bun.argv.includes('--check')
+await checkAddress(root + '/docs')
 for (const [key, entry] of Object.entries(entries)) {
   const banner = '// Generated from ' + entry + ' by bun run build. See LICENSE and docs/assets/three.LICENSE.txt.\n'
   const code = banner + await bundle(entry)
