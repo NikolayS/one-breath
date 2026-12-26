@@ -1130,7 +1130,10 @@ function swim(w, seal:boolean, bull=false) {
   const pixels = new T.Vector2(), forward = V()
   const kind = seal ? 'seal' : bull ? 'bull' : 'sea lion'
   let met: Visit | null | undefined
-  const step = (at, p) => {
+  // A film may lead an animal round the diver. Nothing in play sets a route,
+  // because the lenses there stand where such a loop would pass.
+  const step = (at, p) => (animal.userData.route ?? habit)(at, p)
+  const habit = (at, p) => {
     const t = met ? along(met, at) : at
     const clock = bull ? t*.78+.91+.078*sin(.79*t) : t
     const u = seal ? (t - .15*cos(.83*t+.37))/36 : (t - .083*sin((clock*.392 + .69)*tau))/32

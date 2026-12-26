@@ -70,7 +70,7 @@ export class WarmUp {
   private readonly port = new T.Vector4()
 
   // Everything in the scene, or only what comes to it later.
-  constructor(private readonly world: DiveScene, late?: Drawn[]) {
+  constructor(private readonly world: DiveScene, late?: Drawn[], targets?: Job['target'][]) {
     const { scene, camera, horizon, strata, renderer: r, state } = world
     const { cols, resolve, shelf } = horizon
     const all: Drawn[] = []
@@ -90,7 +90,7 @@ export class WarmUp {
       for (const job of this.jobs) alone(job, () => r.compile(job.object, camera))
     }
     if (late) {
-      for (const object of late) for (const target of [cols, null, ...strata ? [strata.buffer] : []]) add(object, target)
+      for (const object of late) for (const target of targets ?? [cols, null, ...strata ? [strata.buffer] : []]) add(object, target)
       ask()
       return
     }
@@ -108,6 +108,7 @@ export class WarmUp {
     add(horizon.skySheet as Drawn, horizon.sky)
     // The film first shows when the athlete lifts the mask after the dive.
     if (horizon.glass) add(horizon.glass.film as Drawn, null)
+    if (world.paneDrops && state.view === 2) add(world.paneDrops as unknown as Drawn, null)
     if (strata) {
       strata.prepare(world)
       for (const object of wet) add(object, strata.buffer)

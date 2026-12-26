@@ -16,6 +16,16 @@ const hardPose = resurface(hard, .30, Infinity, Infinity, 0)
 assert(hardPose.chest > easyPose.chest + .27)
 assert(hardPose.breathing > easyPose.breathing + .2)
 for (const finish of [easy, hard]) {
+  // The first breath is a gasp: wide open at once, the ribs still filling after
+  // it, then a short fall. The second one is calmer.
+  const at = (t: number) => resurface(finish, t, Infinity, Infinity, 0)
+  let second = 0, deepest = 0
+  for (let t = 2.4; t < 6; t += .02) second = Math.max(second, at(t).breathing), deepest = Math.max(deepest, at(t).chest)
+  assert(at(0).breathing === 0 && at(.25).breathing > 1.2, 'the first breath should open the mouth wide')
+  assert(second > .2 && second < .6 * at(.25).breathing, 'the second breath should be calmer')
+  assert(at(1.3).chest > at(.4).chest && at(1.3).chest > deepest && at(1.95).chest < .6 * at(1.3).chest)
+}
+for (const finish of [easy, hard]) {
   const load = finishLoad(finish)
   for (const pool of [true, false]) {
     // A long wait at the buoy should allow a glance, a quick signal

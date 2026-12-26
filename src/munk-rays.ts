@@ -387,16 +387,22 @@ export function munkPass(w, target: number) {
   const now=row(), next=row(), soon=row(), later=row()
   // A swimmer may go anywhere. The rays bank around one like large animals do.
   const yielding=w.swimmer && giveWay(w,spans.length,.35)
+  // A film may turn and shift the whole flight, to lead it over a diver. Play
+  // never does, because its lenses know the path beside the line.
+  const fly=(t: number, out: T.Vector3[]) => {
+    formation(t,!!target,out)
+    if(school.userData.lead) for(const p of out) p.applyMatrix4(school.userData.lead)
+  }
   return (time: number) => {
     // On a planned dive the middle of the passage falls on the visit.
     const met=visit(w,'rays')
     const t=passage.value=met ? 10.5+met.now : time%149-(target===15 ? 24 : 12)
     school.visible=met!==null&&t>0&&t<21
     if(!school.visible) return
-    formation(t,!!target,now)
-    formation(t+.02,!!target,next)
-    formation(t+.40,!!target,soon)
-    formation(t+.80,!!target,later)
+    fly(t,now)
+    fly(t+.02,next)
+    fly(t+.40,soon)
+    fly(t+.80,later)
     // On a dive line they leave more room for the safety diver.
     if(met) for(const row of [now,next,soon,later]) for(const p of row) p.x-=.8
     sheet.position.set(0,0,0)

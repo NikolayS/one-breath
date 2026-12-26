@@ -31,9 +31,12 @@ for (const [site,code,target] of [[0,'CWT',30],[2,'FIM',30],[31,'CWTB',15],[4,'D
     w.spray=surfaceSpray(w)
     const drops=w.scene.children.find(o=>o instanceof Points)
     w.bubbles=entryCloud(w)
-    const submerged=w.scene.children.filter(o=>o!==drops)
+    // The crown that the hood lifts is drawn on High and has long fallen by now.
+    const crown=w.scene.children.filter(o=>o.name==='crown of water')
+    assert.equal(crown.length,w.low?0:1)
+    const submerged=w.scene.children.filter(o=>o!==drops && !crown.includes(o))
     assert.equal(submerged.length,d.pool?1:2)
-    assert(submerged.every(o=>o.renderOrder<drops.renderOrder))
+    assert([...submerged,...crown].every(o=>o.renderOrder<drops.renderOrder))
     assert(drops.material.depthTest && !drops.material.depthWrite)
     const geo=drops.geometry
     const sample=(time: number) => {
@@ -43,6 +46,7 @@ for (const [site,code,target] of [[0,'CWT',30],[2,'FIM',30],[31,'CWTB',15],[4,'D
       frames++
       const {start,count}=geo.drawRange
       const active=drops.visible && start>0
+      assert(!active || crown.every(o=>!o.visible),'The crown stands while the mask drains')
       const water=w.player.suit.uniforms.waterY.value
       const {position,bead}=geo.attributes
       if (active) {

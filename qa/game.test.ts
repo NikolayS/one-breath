@@ -80,6 +80,7 @@ suite([
   'opening 2 Auto 2 mono',
   'opening 31 High night',
   'opening 31 High 2 fog',
+  'opening 31 High eyes',
   'rock-light',
   'cenote-cloud',
   'cloud-edge',

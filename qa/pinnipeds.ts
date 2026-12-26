@@ -269,4 +269,27 @@ for (const low of [true, false]) {
     console.log(animal.name, 'spine wring', flex.wring.toFixed(2), 'rad, tail sweep', flex.bend.toFixed(2), 'm,', life.blinks, 'blinks and', life.breaths, 'breaths in 90 s')
   }
 }
+// A film may lead an animal along a route of its own. Play never sets one, so
+// without it every animal must keep to the path that the lenses there know.
+{
+  const w = {scene:new T.Scene(), sea:{u:{}}, low:true}
+  const swim = seaLion(w)
+  const small = w.scene.getObjectByName('California sea lion'), male = w.scene.getObjectByName('California sea lion bull')
+  const pose = (animal: T.Object3D) => [animal.position.toArray(), animal.quaternion.toArray()]
+  const at = (t: number) => { swim(t, 5); return [pose(small), pose(male)] }
+  const habit = at(40), point = new T.Vector3()
+  assert(!small.userData.route && !male.userData.route, 'play leads no animal')
+  const loop = (t: number, p: T.Vector3) => p.set(1.4*Math.cos(t), -5, 1.4*Math.sin(t))
+  small.userData.route = loop
+  for (let t=40; t<48; t+=.25) {
+    swim(t, 5)
+    assert(small.position.distanceTo(loop(t, point)) < 1e-6, 'the sea lion leaves its route')
+    // It swims nose first, also on a borrowed path.
+    const nose = new T.Vector3(1, 0, 0).applyQuaternion(small.quaternion)
+    assert(nose.dot(loop(t + .12, new T.Vector3()).sub(loop(t, point)).normalize()) > .99, 'the sea lion drifts sideways')
+  }
+  assert.deepEqual(at(40)[1], habit[1], 'a route belongs to one animal')
+  delete small.userData.route
+  assert.deepEqual(at(40), habit, 'the sea lion returns to its own path')
+}
 console.log('PASS · California sea lion size, crest, separation, rewind, harbor seal scale, eyes, whiskers and breath')

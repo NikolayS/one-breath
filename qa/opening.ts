@@ -1,4 +1,4 @@
-// bun qa/opening.ts <site> <High|Low|Auto> [view] [mono] [night] [fog]
+// bun qa/opening.ts <site> <High|Low|Auto> [view] [mono] [night] [fog] [eyes]
 // What a first visit asks of the graphics driver, counted without one. The
 // time it takes depends on the computer. These numbers don't.
 import assert from 'node:assert/strict'
@@ -11,18 +11,20 @@ import { DiveScene } from '../src/scene.ts'
 import { sites } from '../src/world.ts'
 
 const [place = '1', quality = 'High', ...more] = process.argv.slice(2)
-const id = Number(place), phone = quality === 'Low', view = Number(more.find(flag => /^\d$/.test(flag)) ?? 0), mono = more.includes('mono'), night = more.includes('night'), fog = more.includes('fog')
+const id = Number(place), phone = quality === 'Low', view = Number(more.find(flag => /^\d$/.test(flag)) ?? 0), mono = more.includes('mono'), night = more.includes('night'), fog = more.includes('fog'), eyes = more.includes('eyes')
 // Programs to link, builds behind the curtain, and for the worst frame of a
 // dive draws and thousands of triangles. Then photographs in MB on the GPU
 // and KB over the network, and KB sent again in a frame, such as the poses of
 // the other divers. Raise a limit only for something players can see.
+// The last to do so were the crown of water that the diver breaks through, one
+// program, and hands without corners from close by, 1600 triangles for a body.
 type Limits = [programs: number, builds: number, draws: number, triangles: number, pictures: number, files: number, again: number]
 const limits: Record<string, Limits> = {
   '1 High': [35, 72, 92, 289, 30, 2180, 4], '1 Low': [37, 40, 78, 145, 29, 2180, 2],
-  '2 High': [28, 77, 71, 302, 36, 3480, .5], '2 Low': [30, 55, 52, 130, 36, 3480, .5],
+  '2 High': [29, 80, 71, 309, 36, 3480, .5], '2 Low': [30, 55, 52, 130, 36, 3480, .5],
   '31 High': [28, 54, 73, 251, 30, 1900, 4.5], '31 Low': [30, 31, 54, 129, 30, 1900, 4],
   '39 High': [26, 49, 74, 275, 39, 2620, 3.5], '39 Low': [28, 29, 57, 126, 38, 2620, 3],
-  '4 High': [19, 35, 42, 139, 20, 1740, .5], '4 Low': [20, 20, 36, 71, 20, 1740, .5],
+  '4 High': [20, 37, 42, 143, 20, 1740, .5], '4 Low': [20, 20, 36, 71, 20, 1740, .5],
 }
 const page = phone ? openPage(390, 844, 2) : openPage(1280, 720, 2)
 const pool = id === 4, code = pool ? 'DYN' : 'CWT', target = pool ? 50 : 20, state = { ...fresh(), quality, view, lighting: night ? 'Low light' : 'Daylight' }
@@ -72,6 +74,22 @@ if (fog) for (dive.lens = lens; lens.waited < 60; lens.waited += .1) {
   if (mist(dive) && (work.programs > before.programs || work.pipelines > before.pipelines)) late.push(`fog after ${lens.waited.toFixed(1)} s`)
 }
 if (fog) assert(world.eyeMist?.dry.visible, 'No fog to look at')
+// Whoever changes over to the diver's own eyes gets the drops on the glass then,
+// one build in a frame, and nothing is left for the surface.
+if (eyes) {
+  assert(!world.paneUp && !work.late.length, 'The drops on the glass are built for a view from outside')
+  world.switchView(2)
+  world.render(1 / 60)
+  assert(world.paneUp, 'Nobody asks for the drops on the glass')
+  // The driver links in its own time, and no frame waits for it.
+  for (let i = 0; world.paneUp.left && i < 120; i++) {
+    const before = work.pipelines
+    await new Promise(resume => setTimeout(resume))
+    world.render(1 / 60)
+    assert(work.pipelines - before <= 1, `${work.pipelines - before} builds in one frame for the drops on the glass`)
+  }
+  assert.equal(world.paneUp.left, 0, 'The drops on the glass are still on their way')
+}
 const reel = timeline({ ...demo(code, id, target, perks), ...(fog && { lens }) })
 let draws = 0, triangles = 0, frames = 0
 // People meet at the end, so the limits hold until the answer. Only the pool

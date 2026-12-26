@@ -377,7 +377,7 @@ vec3 wetsuit(){
       float moon=1.-smoothstep(.41-aa,.54+aa,length(bed+vec2(0.,1.07)));
       flesh*=1.-.058*back*fold;
       flesh=mix(flesh,flesh*vec3(1.02,1.05,1.08)+vec3(.020,.018,.024),nailPlate);
-      flesh=mix(flesh,vec3(.94,.86,.77),nailPlate*(.44*tip+.15*moon));
+      flesh=mix(flesh,vec3(.94,.86,.77),nailPlate*(.47*tip+.15*moon));
     }
   }
   paint=mix(paint,flesh,skin);
@@ -529,7 +529,8 @@ vec3 wetsuit(){
     specular+=vec3(.76,.89,1.)*(.097*drop+.64*shine)*key;
     // Separate trails below the hood and down the neck. The film thins
     // into the stationary beads as the swimmer settles at the surface.
-    float drain=expression.w;
+    // The first second after the break the whole hood sheds a sheet the same way.
+    float pour=runoff>0.?min(1.,runoff/1.5):0., drain=expression.w>0.?expression.w:pour;
     if(drain>0. && drain<1.){
       float wet=smoothstep(0.,.06,drain)*(1.-smoothstep(.27,1.,drain));
       float lane=(local.x+.19*z+.0016*sin(70.*y+39.*x))*73.;
@@ -540,7 +541,7 @@ vec3 wetsuit(){
       float film=wet*smoothstep(.49,.61,y)*(1.-arm);
       float streak=line*trail*smoothstep(.12,.48,variation);
       warm*=1.-film*(.044+.073*streak);
-      specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak);
+      specular+=film*vec3(.77,.9,1.)*(.25*flashSky+.68*fres+.27*key)*(.095+.38*streak)*(expression.w>0.?1.:2.2);
     }
     // Just out of the water the rubber is one mirror. It dulls as it drains.
     specular*=mix(1.,soaked(),kit*smoothstep(.50,.60,y));
@@ -585,7 +586,22 @@ vec3 wetsuit(){
     vec3 lit, flesh1=bareHand(flesh,n,v,occlusion,dry,lit);
     ownSkin.a=skin;
     surf=mix(surf,flesh1+dry*damp,skin);
-    if(dusk>.42)ownLight=mix(ownLight,lamp(P)*lit*(cameraPosition.y<0.?.52:.36),skin);
+    if(dusk>.42){
+      // The lamp stands on its arm above and beside the lens. Close to it the back of
+      // the hand is round: bright over the knuckles, dark between the fingers, and on
+      // the far side only the water gives some light back.
+      if(hand>0.&&closeUp>0.){
+        vec3 toLamp=normalize(cameraPosition+vec3(.36,.30,0.)*mat3(viewMatrix)-P);
+        vec3 soft=clamp((dot(n,toLamp)+vec3(.22,.13,.10))/vec3(1.22,1.13,1.10),0.,1.);
+        float s=feature.y*3.6-.5, a=abs(feature.z*2.-1.), away=1.-soft.g;
+        float gap=smoothstep(.15,.42,s)*smoothstep(.5,1.,a);
+        float knuckle=smoothstep(.45,.75,feature.w)*exp(-60.*s*s)*(1.-a*a);
+        vec3 wet=vec3(.86,.95,1.)*pow(max(dot(n,normalize(toLamp+v)),0.),36.)*(.05+.13*knuckle);
+        lit=mix(lit,(ownSkin.rgb*(1.16*soft*soft*(1.+.5*knuckle)*(1.-.9*gap)+vec3(.05,.09,.12)*away)+wet)*occlusion,hand);
+        ownSkin.rgb*=mix(vec3(1.),vec3(.66,1.,1.26),.72*hand*away*away)*(1.+hand*(.10*knuckle+.08*palmSide));
+      }
+      ownLight=mix(ownLight,lamp(P)*lit*(cameraPosition.y<0.?.52:.36),skin);
+    }
     // A nail is smooth. It mirrors the sky, the window above, or the lamp over the lens.
     if(nailPlate>0.){
       surf+=nailPlate*surroundings(ref,dry)*(.10+.45*pow(1.-front,4.))*occlusion*(1.-.6*dusk);
@@ -733,7 +749,7 @@ function features(pos) {
   return { uv, smile }
 }
 let expressions
-let streams: HeadStreams & { correction?: Float32Array, normalFix?: Float32Array }
+let streams: HeadStreams & { correction?: Float32Array, normalFix?: Float32Array, coarse?: Uint16Array }
 // The mesh has a row of fully hand-weighted vertices at the base
 // of the little finger, immediately beside a row shared with the
 // forearm. Ease this transition once, in bind space. Leave the actual
@@ -799,7 +815,8 @@ function roundHeel({position,joints:ids,index}: typeof streams) {
 }
 // Between the thumb and the first finger the mesh hands over from one bone to
 // the next within a few millimetres. A closing grip folded that web through
-// itself, which left a dark nick. Spread the change over the whole web.
+// itself, which left a dark nick. Spread the change over the whole web, and do the
+// same in the palm where the ring finger and the little one curl in.
 function softenWeb({position,joints:ids,weights,index}: typeof streams) {
   const ease = T.MathUtils.smoothstep, hand = joints.map(([name]) => name.includes('Hand'))
   const first = new Map<string,number>(), twin = new Map<number,number>()
@@ -817,6 +834,7 @@ function softenWeb({position,joints:ids,weights,index}: typeof streams) {
     // The pad below the first finger stays with the palm: it bears on the rope.
     const pad=(1-ease(u,.022,.034))*ease(h,.088,.098)
     const share=ease(u,.002,.014)*(1-ease(u,.058,.07))*ease(h,.032,.050)*(1-ease(h,.094,.109))*(1-pad)
+      + ease(-u,.014,.021)*(1-ease(-u,.032,.040))*ease(h,.080,.089)*(1-ease(h,.100,.110))*ease(-(.749*x+.663*y-.007*z),.010,.017)
     if (share) pull.set(i,.5*share)
     const part = new Float32Array(sizes)
     for (let k=4*i;k<4*i+4;k++) part[ids[k]]+=weights[k]/255
@@ -854,22 +872,22 @@ function fitBackPanel(position: Float32Array) {
     position[i+2] -= .018 * back * ease(y, .045, .128) * (1 - ease(y, .135, .27))
   }
 }
-// Round long edges on the pads once in bind space. Both ends must
-// follow the same rigid phalanx, so the new point needs no new joint
-// weights. Sharing it across neighbouring triangles keeps the skin closed.
-function roundPads(body: typeof streams) {
+// Round long edges once in bind space with a new point halfway, wherever the skin
+// curves away from them by more than `most.from` metres. Sharing the point across
+// neighbouring triangles keeps the skin closed.
+type Rounding = { from: number, reach: number, of: (a: number, b: number) => boolean }
+function roundEdges(body: typeof streams, most: Rounding) {
   const { position, joints: ids, weights, index } = body
-  const tip = joints.map(([name]) => /Hand.*3$/.test(name))
   const source = new T.BufferGeometry()
   source.setAttribute('position', new T.BufferAttribute(position,3))
   source.setIndex(new T.BufferAttribute(index,1))
   source.computeVertexNormals()
   const normals = source.attributes.normal
-  const extra: number[] = [], copy: number[] = [], triangles: number[] = []
+  const extra: number[] = [], copy: [number, number][] = [], triangles: number[] = []
   const midpoints = new Map<number,number>()
   const p = V(), q = V(), n = V(), m = V(), offset = V()
   function midpoint(a: number,b: number) {
-    if (!tip[ids[4*a]] || ids[4*a]!==ids[4*b] || weights[4*a]!==255 || weights[4*b]!==255) return 0
+    if (!most.of(a,b)) return 0
     const key = Math.min(a,b)*65536 + Math.max(a,b)
     const prev = midpoints.get(key)
     if (prev) return prev
@@ -881,11 +899,11 @@ function roundPads(body: typeof streams) {
     // Hermite midpoint using the two surface tangents. Bound the
     // adjustment to preserve clearance under a gripping fingertip.
     offset.copy(n).multiplyScalar(-q.dot(n)).addScaledVector(m,q.dot(m)).multiplyScalar(.125)
-    if (offset.lengthSq() < .00020**2 || offset.dot(n) <= 0 || offset.dot(m) <= 0) return 0
-    p.addScaledVector(q,.5).add(offset.clampLength(0,.00053))
+    if (offset.lengthSq() < most.from**2 || offset.dot(n) <= 0 || offset.dot(m) <= 0) return 0
+    p.addScaledVector(q,.5).add(offset.clampLength(0,most.reach))
     const id = position.length/3+copy.length
     extra.push(p.x,p.y,p.z)
-    copy.push(a)
+    copy.push([a,b])
     midpoints.set(key,id)
     return id
   }
@@ -909,10 +927,36 @@ function roundPads(body: typeof streams) {
     const values = body[field]
     const extended = new (values.constructor as typeof Uint8Array)(values.length+copy.length*4)
     extended.set(values)
-    copy.forEach((i,k)=>extended.set(values.subarray(4*i,4*i+4),values.length+4*k))
+    copy.forEach(([i],k)=>extended.set(values.subarray(4*i,4*i+4),values.length+4*k))
     body[field] = extended as never
   }
+  // Between two bones the new point goes with both, as its neighbours do.
+  copy.forEach(([a,b],k) => {
+    const share = new Map<number,number>(), at = position.length/3*4+4*k
+    for (const i of [a,b]) for (let j=4*i;j<4*i+4;j++) if (weights[j]) share.set(ids[j],(share.get(ids[j])??0)+weights[j])
+    const top = [...share].sort((u,v)=>v[1]-u[1]).slice(0,4), sum = top.reduce((n,[,w])=>n+w,0)
+    for (let j=0;j<4;j++) {
+      body.joints[at+j] = top[j]?.[0] ?? 0
+      body.weights[at+j] = Math.round(255*(top[j]?.[1] ?? 0)/sum)
+      body.detail[at+j] = (body.detail[4*a+j]+body.detail[4*b+j])/2
+    }
+  })
   source.dispose()
+}
+// The pads grip things, so their skin stays close to what it was. Both ends follow the
+// same rigid phalanx there.
+function roundPads(body: typeof streams) {
+  const { joints: ids, weights } = body, tip = joints.map(([name]) => /Hand.*3$/.test(name))
+  roundEdges(body, { from: .00020, reach: .00053,
+    of: (a,b) => tip[ids[4*a]] && ids[4*a]===ids[4*b] && weights[4*a]===255 && weights[4*b]===255 })
+}
+// From a hand's breadth the outline of the knuckles, the thumb and the edge of the palm
+// was a row of straight lines. Low has no such lens, and keeps the coarse triangles.
+function roundHand(body: typeof streams) {
+  const { joints: ids, detail } = body, hand = joints.map(([name]) => name.includes('Hand'))
+  body.coarse = body.index
+  const bare = (i: number) => hand[ids[4*i]] && detail[4*i+1]>127
+  roundEdges(body, { from: .00040, reach: .0010, of: (a,b) => bare(a) && bare(b) })
 }
 // Find every point of the bare hands on its digit, for the folds, cords and
 // knuckles above. The head's light tables are free there. On the way give the
@@ -974,7 +1018,7 @@ function mapHands({position,joints:ids,detail,horizonA,horizonB}: typeof streams
     horizonB.set([digit.root,byte(joint),0,0],4*i)
   }
 }
-function geometry() {
+function geometry(low = false) {
   if (!streams)
     streams = {
       position: Float32Array.from(unpack(Int16Array, data.position), (v) => v / 32767),
@@ -989,6 +1033,7 @@ function geometry() {
     roundHeel(streams)
     softenWeb(streams)
     roundPads(streams)
+    roundHand(streams)
     mapHands(streams)
     fitBackPanel(streams.position)
     const delta = unpack(Int16Array, data.corrective)
@@ -1005,7 +1050,7 @@ function geometry() {
   }
   const g = new T.BufferGeometry()
   for (const [name, array] of Object.entries(streams)) {
-    if (name === 'chart') continue
+    if (name === 'chart' || name === 'coarse') continue
     if (name === 'index') g.setIndex(new T.BufferAttribute(array, 1))
     else
       g.setAttribute(
@@ -1021,6 +1066,7 @@ function geometry() {
   g.setAttribute('portraitUV', new T.BufferAttribute(expressions.uv, 2))
   g.setAttribute('smile', new T.BufferAttribute(expressions.smile, 3))
   g.computeVertexNormals()
+  if (low) g.setIndex(new T.BufferAttribute(streams.coarse, 1))
   return g
 }
 
@@ -1153,7 +1199,7 @@ export class Suit {
       blendSrcAlpha: T.OneFactor,
       blendDstAlpha: T.OneMinusSrcAlphaFactor,
     })
-    this.mesh = mesh(parent, geometry(), material)
+    this.mesh = mesh(parent, geometry(sea.u?.closeUp?.value === 0), material)
     this.mesh.frustumCulled = false
     this.upload()
   }

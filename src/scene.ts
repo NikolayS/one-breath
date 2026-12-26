@@ -592,6 +592,10 @@ export class DiveScene {
   declare updatePool?: () => void
   declare eyeMist?: EyeMist
   declare fogUp?: WarmUp
+  declare paneDrops?: T.Points<T.BufferGeometry, T.ShaderMaterial>
+  declare paneUp?: WarmUp
+  // The view that the curtain rose on.
+  declare openedAs?: number
   declare safety: Athlete
   // Set while the safety diver brings the diver up after a blackout.
   declare rescue?: import('./rescue.ts').Rescue
@@ -2042,6 +2046,11 @@ export class DiveScene {
     for (const [i, guard] of [this.safety, this.deepSafety?.diver, ...this.officials?.team || []].entries())
       if (guard?.mist) guard.mist.value = mist(d, guard.kit, i + 1)
     this.bubbles(d)
+    // The drops on the glass are only for the diver's own eyes. Whoever changes over
+    // to them during a dive gets their shader then, long before the surface.
+    if (openingFrame) this.openedAs = this.state.view
+    else if (this.paneDrops && !this.paneUp && !d.drift && first && (this.openedAs ?? 2) !== 2) this.paneUp = new WarmUp(this, [this.paneDrops as never], [null])
+    this.paneUp?.step(1)
     this.spray(d, depart, surface, pose.remove)
     const splitView = this.horizon.expose(this)
     // No lens fogs in less than six seconds. The first picture does not wait

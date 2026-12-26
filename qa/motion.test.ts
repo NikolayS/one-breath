@@ -46,6 +46,8 @@ suite([
   'one-skin',
   'grip-skin',
   'lamp-skin',
+  // By night the lamp stands beside the lens and models the back of the hand.
+  'lamp-shape',
   'low-skin',
   'living-face',
   'effort',
