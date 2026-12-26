@@ -68,13 +68,16 @@ const pool = { start: 15, step: 25 }
 const race = { start: 66, gain: 27, step: 0, cost: 0, form: 0, limit: 0 }
 type TrainingRule = {
   start: number, gain: number, step: number, cost: number, form: number, limit: number,
-  sustained?: number, deep?: number, specialist?: number
+  sustained?: number, rushed?: number, deep?: number, specialist?: number
 }
+// Sustained is the extra cost of driving a loaded fin. Rushed is the same for
+// the line and for bare hands and feet. It follows the fatigue that a glide
+// lets go, so pacing hardly pays it, and a specialist has learned to avoid it.
 export const trainingRules: Record<string, TrainingRule> = {
   CWT:  { ...depth, cost: 1.15, form: 85, limit: 150, gain: 119, sustained: .115, deep: .16, specialist: .24 },
   CWTB: { ...depth, cost: 1.21, form: 80, limit: 150, gain: 121, sustained: .105, deep: .05, specialist: .23 },
-  FIM:  { ...depth, cost: 1.31, form: 75, limit: 140, gain: 119, specialist: .22 },
-  CNF:  { ...depth, cost: 1.59, form: 60, limit: 110, gain: 121, deep: .33, specialist: .27 },
+  FIM:  { ...depth, cost: 1.31, form: 75, limit: 140, gain: 119, rushed: .25, specialist: .22 },
+  CNF:  { ...depth, cost: 1.59, form: 60, limit: 110, gain: 121, rushed: .24, deep: .33, specialist: .27 },
   VWT:  { ...depth, cost: 1.11, form: 90, limit: 170, sustained: .075, specialist: .24 },
   NLT:  { ...depth, cost: .61, form: 150, limit: 200, gain: 97 },
   SKA:  { ...depth, cost: .62, form: 75, limit: 90, gain: 39 },
@@ -116,7 +119,7 @@ export function fitness(profile, code) {
   const rank = Math.floor(xp / 100)
   const practice = bounded(profile?.practice?.[code], practiceCap) / practiceCap
   const best = profile?.best?.[code] ?? 0
-  const { start, gain, step, cost, form, limit, specialist = 0, sustained = 0, deep = 0 } = trainingRules[code]
+  const { start, gain, step, cost, form, limit, specialist = 0, sustained = 0, rushed = 0, deep = 0 } = trainingRules[code]
   const fixed = step === 0
   const progress = fixed ? 1 : Math.min(1, best / form)
   const technique = practice - Math.max(0, practice - 1/3) * .75 * (1 - progress)
@@ -137,6 +140,7 @@ export function fitness(profile, code) {
   // penultimate step. Announcing a longer attempt never grants endurance.
   const mastery = specialist ? Math.min(1, Math.max(0, (best - form) / (limit - step - form))) : 1
   const ceiling = start + gain * (1 - specialist * (1 - mastery))
+  const hurry = rushed * (1 - mastery)
   const capacity = Math.min(conditioning, ceiling, Math.max(transfer, specific))
   // Keep a first goal for transferable fitness. After that each white
   // card establishes one more step, even once form has reached 100%.
@@ -152,7 +156,7 @@ export function fitness(profile, code) {
     title: rank < 3 ? 'Beginner' : rank < 6 ? 'Club' : rank < 9 ? 'Competitive' : rank < 11 ? 'Advanced' : 'Elite',
     // Leave a margin above the local goal for stretch attempts. The
     // extra cost only applies to new metres or seconds actually earned.
-    rawGoal, familiar, sustained, deep,
+    rawGoal, familiar, sustained: sustained + hurry, hurry, deep,
     // Name the source only while it decides the range.
     carried: !fixed && carried.range > own ? carried : undefined,
     endurance: specialist ? Math.round(100 * capacity / (start + gain)) : undefined,
