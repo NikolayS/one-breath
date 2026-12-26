@@ -57,7 +57,10 @@ says('Signals too late, CMAS', dive('CWTB', 10, { signals: 'late', system: 'CMAS
 says('Signals in the wrong order', dive('CWTB', 10, { signals: 'wrong' }), /order/, /[Mm]ask.*OK/)
 for (const code of ['CWTB', 'CNF']) {
   says('Turned too late', dive(code, 30, { ignore: true }), /Turned too late at 1\d\.\d m/, /first warning/)
-  says('Turned by the urge to breathe', dive(code, 30), /had to breathe at 1\d\.\d m/, /10 m/)
+  // The very depth, to the tenth. A whole number of metres has no decimal.
+  const urged = dive(code, 30), depth = Math.floor(urged.d.best * 10) / 10
+  assert(depth > 10 && depth < 13, code + ' turned at ' + depth)
+  says('Turned by the urge to breathe', urged, new RegExp('had to breathe at ' + String(depth).replace('.', '\\.') + ' m\\b'), /10 m/)
   says('Turned on the warning', dive(code, 30, { obey: true }), /Turned in time at \d+\.\d m/, /10 m/)
 }
 says('Turned by choice', dive('CWTB', 10, { turnAt: 6 }), /Turned early at 6\.\d m/, /plate/)

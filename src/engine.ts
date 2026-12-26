@@ -255,12 +255,15 @@ const smallCharge = 4, enough = 6, earlyDebit = 1.1
 export const mouthfillTarget = 35
 // What a held stroke spends on the way up from an early turn: points per
 // metre at the surface, and how much each metre grows with depth.
-const climb: Record<string, [metre: number, deeper: number]> = {
-  CWTB: [.335, .0032], CWT: [.297, .0027], FIM: [.30, .0025], CNF: [.35, .0038],
+const climb: Record<string, [metre: number, deeper: number, hurry?: number]> = {
+  CWTB: [.335, .0032], CWT: [.297, .0027], FIM: [.30, .0025, .00012], CNF: [.35, .0038, .00019],
   VWT: [.322, .0029], NLT: [.135, 0], SKA: [.172, 0],
 }
 // Points in hand at the surface when the last warning is given.
 const spareReturn = 6
+// Bent knees and wide arms hold more water. At depth a career diver without
+// any technique has this much more drag than one in a full streamline.
+const looseDrag = .2
 // Against negative lift, the opening strokes are stronger than the
 // rhythm that follows. The line setting never determines the effort.
 const cruisingKick = 0.44
@@ -943,11 +946,18 @@ export class Dive {
   }
   // The same for any depth ahead, as a formula. Many of these are asked for
   // in every step, where a rehearsal of the way up would cost too much.
+  // Loose form takes longer over the same metres, and a hurried return tires.
   private climbCost(depth = this.d) {
-    const [metre, deeper] = climb[this.code]
+    const [metre, deeper, hurry = 0] = climb[this.code]
     // Efficient gear saves on strokes, about half of the bill.
     return this.reserveScale * (1 + (this.site.current || 0) * .25) * (1 - .45 * (this.gear.eff || 0)) *
-      (.3 + depth * (metre + deeper * depth) * (1 + .18 * (1 - this.technique)))
+      (.3 + depth * (metre + deeper * depth + hurry * this.fitness.hurry * depth ** 2) *
+        (1 + .18 * (1 - this.technique) + .6 * this.looseness))
+  }
+  // The pool keeps its own drag, set by the lane, and a hauled diver doesn't
+  // swim. Reference swimmers have no career, and their form is complete.
+  private get looseness() {
+    return this.fitness && !this.pool && !this.hauled ? looseDrag * (1 - this.technique) : 0
   }
   // Holding on through the urge to breathe takes practice.
   get beginner() {
@@ -1722,7 +1732,7 @@ export class Dive {
     // Use the actual velocity, including during a backslide. Merely
     // turning around cannot change the direction of the water's force.
     const relative = Math.sqrt(this.v * this.v + this.crossflowSquared)
-    const drag = this.v * relative * (1 - (this.gear.glide || 0)) * resistance
+    const drag = this.v * relative * (1 - (this.gear.glide || 0)) * resistance * (1 + this.looseness)
     let dv = (dir * force + this.b - drag) * 0.74
     // Carry entry momentum through the pike, including a tap-only start.
     if (this.phase === 'down' && !this.automatic && this.t < 1.8) {

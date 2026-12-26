@@ -6,6 +6,7 @@ suite([
   'shop-ladder',
   'training',
   'carry-over',
+  'pacing',
   'setup-warning',
   'reserve',
   'turn-warning',

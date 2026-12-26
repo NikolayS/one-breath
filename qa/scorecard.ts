@@ -49,7 +49,7 @@ const read = (code, target, stop?, signals?) => {
   assert.equal(Math.max(0, round(rest.reduce((sum, [, n]) => sum + n, 0))), d.points, JSON.stringify(lines))
   return lines.map(l => l.join(' ')).join(' · ')
 }
-assert.match(read('CWTB', 20, 13.8), /^14 full metres 14 · 6 m short of 20 m -6 · No tag -1 · Points 7$/)
+assert.match(read('CWTB', 20, 13.9), /^14 full metres 14 · 6 m short of 20 m -6 · No tag -1 · Points 7$/)
 assert.match(read('DYN', 75, 61), /^6\d full metres, half a point each 3\d(\.5)? · 1\d m short of 75 m -\d(\.5)? · Points \d+(\.5)?$/)
 assert.match(read('CWTB', 20), /^20 m, one point each 20 · Points 20$/)
 assert.match(read('CWTB', 10, Infinity, false), /^Red card 0 · Points 0$/)
