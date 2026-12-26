@@ -7,6 +7,7 @@ import { sites, tour } from './world.ts'
 import { gear, slots } from './equipment.ts'
 import { trainingProfile } from './training.ts'
 import { isPhoto } from './photos.ts'
+import { cleanWarnings } from './warnings.ts'
 import type { PlayerState } from './equipment.ts'
 
 const app = 'one-breath', version = 1
@@ -81,7 +82,7 @@ export function cleanLog(v: unknown) {
     training: progress(l.training),
     // Which divers were out, so a replay meets the same ones.
     lens: numbers(l.lens, ['waited', 'luck']),
-    company: numbers(l.company, ['visit'], ['season']),
+    company: numbers(l.company, ['visit'], ['season', 'wide']),
     splits: numeric(l.splits),
   }
   // The first films had 11 columns, and replays still accept them.
@@ -90,8 +91,15 @@ export function cleanLog(v: unknown) {
   // Where the points came from. Older dives only have the total.
   const score = numbers(l.score, ['full', 'faults'], ['tag'])
   if (typeof score?.tag === 'boolean') optional.score = score
-  const by = oneOf(record(l.turned)?.by, ['eq', 'urge', 'warning', 'drift', 'choice']), at = record(l.turned)?.at
-  if (by && finite(at) && at >= 0 && at <= 1e4) optional.turned = { by, at }
+  // An empty list says that no warning came, so a damaged one is left out.
+  optional.warned = cleanWarnings(l)
+  const turned = record(l.turned), by = oneOf(turned?.by, ['eq', 'urge', 'warning', 'drift', 'choice'])
+  const measured = (v: unknown): v is number => finite(v) && v >= 0 && v <= 1e4
+  if (by && measured(turned.at)) {
+    // The reserve then and the cost of the way back. Older dives have neither.
+    const known = ['reserve', 'cost'].filter(k => measured(turned[k])).map(k => [k, turned[k]])
+    optional.turned = { by, at: turned.at, ...Object.fromEntries(known) }
+  }
   const coast = numbers(l.coast, ['metres', 'start', 'end', 'level', 'bonus'])
   const marks = numeric(record(l.coast)?.marks, 3)
   if (coast && marks) optional.coast = { ...coast, marks }

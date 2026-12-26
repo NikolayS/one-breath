@@ -49,14 +49,14 @@ for (const code of Object.keys(events)) {
     glide: 0, coast: d.strokes?.result(d) ?? undefined, eq: d.eqCount, blackout: d.blackout, intervention: d.intervention,
     mouthfill: d.fillTime ?? undefined, fillFrom: d.fillFrom, fillDepth: d.fillDepth ?? undefined, trace: d.trace,
     cost: { time: d.timeCost, work: d.strokeCost }, splits: d.splits, reason: d.reason, mode: 'Training',
-    pb: true, bonus: 0, assist: true, headTorch: false, medal: 'Gold · Depth Cup · +400', stamp: true,
+    pb: true, bonus: 0, assist: true, headTorch: false, medal: 'Gold · Depth Cup · +400', stamp: true, warned: d.warned,
   }
   log.legs = legTimes(log) || undefined
   log.training = settleTraining(player.training, log, limits)
-  log.company = { visit: 2, lead: 1.25, night: 0, season: true }
+  log.company = { visit: 2, lead: 1.25, night: 0, season: true, wide: false }
   log.lens = { waited: 4.5, luck: .25 }
   Object.assign(log, { afterDark: 150, share: .5, turnForm: 2, abandoned: false })
-  log.turned = { by: 'warning', at: 12.5 }
+  log.turned = { by: 'warning', at: 12.5, reserve: 38.4, cost: 31.2 }
   assert.deepEqual(cleanLog(json(log)), JSON.parse(JSON.stringify(log), (k, v) =>
     k === 'training' && v ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined)) : v), code)
   player.logs.unshift(log)
@@ -149,6 +149,28 @@ assert.deepEqual(cleanLog(json({ ...good, legs: splits })).legs, { ms: splits.ms
 // The first films had 11 columns. See legacyTurn in playback.ts.
 const early = { ...good, film: good.film.map(r => r.slice(0, 11)) }
 assert.deepEqual(cleanLog(json(early)).film, early.film)
+// The warnings in a replay. An empty list says that none came, so a damaged
+// one must go completely. Otherwise the card would tell another story.
+const heard = [[9.5, 17.2, 1, 55.1], [12.25, 24, 3, 41], [14, 27.9, 4, 28.3]]
+const calls = warned => cleanLog(json({ ...good, warned }))
+for (const list of [[], heard.slice(0, 1), heard]) assert.deepEqual(calls(list).warned, list)
+const instead = (row: number, column: number, value: unknown) =>
+  heard.map((w, i) => i === row ? w.map((x, j) => j === column ? value : x) : w)
+for (const bad of [undefined, null, {}, evil, [null], [[]], [evil], [...heard, heard[2]], [heard[1], heard[0]], [heard[0], heard[0]],
+  heard.map(w => w.slice(0, 3)), heard.map(w => [...w, 1]), { 0: heard[0], length: 1 },
+  ...[evil, null, -1, 1e5, [1], '9'].flatMap(x => [0, 1, 2, 3].map(column => instead(1, column, x))),
+  instead(1, 2, 0), instead(1, 2, 1.5), instead(1, 2, 99), instead(1, 3, 101), instead(1, 0, 9)])
+  assert(!('warned' in calls(bad)), JSON.stringify(bad))
+const stopped = turned => cleanLog(json({ ...good, turned })).turned
+const overdue = { by: 'warning', at: 27.9, reserve: 12.4, cost: 30.1 }
+for (const by of ['eq', 'urge', 'warning', 'drift', 'choice']) assert.deepEqual(stopped({ ...overdue, by }), { ...overdue, by })
+assert.deepEqual(stopped({ ...overdue, reserve: 0, cost: undefined, extra: evil, [evil]: 1 }), { by: 'warning', at: 27.9, reserve: 0 })
+assert.deepEqual(stopped({ by: 'warning', at: 27.9 }), { by: 'warning', at: 27.9 })
+for (const bad of [evil, null, -1, 1e5, {}, [1], '9', true]) {
+  assert.deepEqual(stopped({ ...overdue, reserve: bad, cost: bad }), { by: 'warning', at: 27.9 })
+  assert.equal(stopped({ ...overdue, at: bad }), undefined)
+  assert.equal(stopped({ ...overdue, by: bad }), undefined)
+}
 assert.deepEqual([1e9, -4, .4].map(snorkel => cleanLog({ ...good, snorkel }).snorkel), [1, 0, .4])
 const polluted = readBackup('{"app":"one-breath","version":1,"profile":{"credits":1,"logs":[],"__proto__":{"x":1},"podium":{"__proto__":{"x":1}}}}')
 assert.equal((polluted.profile as { x?: number }).x, undefined)

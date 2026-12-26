@@ -4,8 +4,12 @@ import { Film, demo, timeline } from '../src/film.ts'
 import { diveMoment } from '../src/debrief.ts'
 import { profileChart } from '../src/dive-profile.ts'
 import { trainingProfile } from '../src/training.ts'
-import { fresh, loadout } from '../src/equipment.ts'
+import { extendKit, fresh, loadout } from '../src/equipment.ts'
 import { sites } from '../src/world.ts'
+import { readBackup, writeBackup } from '../src/backup.ts'
+import { abandonedLog } from '../src/abandoned.ts'
+import { joinBackup } from '../src/bring.ts'
+import { readSave, restoreProfile } from '../src/profile.ts'
 import { shownWarning, titleOf, warningAt } from '../src/warnings.ts'
 
 // A new diver goes on for a while after the first warning and then turns. The
@@ -39,6 +43,17 @@ function dive(code: string, target: number, delay: number, { site = events[code]
   // What the logbook gives back after a reload.
   return { d, seen, atTurn, stopped, log: JSON.parse(JSON.stringify(log)) as typeof log }
 }
+// The same dive after a backup, restored in an empty browser, saved and opened
+// again there, and after joining the progress of someone who already plays.
+const player = (saved: object) => extendKit(restoreProfile(fresh(), saved))
+function brought(log) {
+  const backup = readBackup(writeBackup(player({ logs: [{ ...log, when: 500 }] }), () => ''))
+  assert.equal(backup.skipped, 0)
+  const restored = player(readSave(JSON.stringify(player(backup.profile))).saved)
+  const joined = joinBackup(player({ logs: [{ ...log, when: 900, warned: undefined, turned: undefined }] }), backup, () => '').profile
+  assert.deepEqual(joined.logs.map(l => l.when), [900, 500])
+  return [restored.logs[0], joined.logs[1]] as any[]
+}
 const card = (log) => {
   const m = diveMoment([log], log)
   return { ...m, text: m.title + ' · ' + m.note }
@@ -58,6 +73,12 @@ function checkReplay({ d, seen, stopped, log }: ReturnType<typeof dive>, what: s
   }
   assert.equal(at(1), '', what)
   if (Number.isFinite(stopped)) assert.equal(at(stopped + 1.3), '', what + ' still warns after the turn')
+  for (const back of brought(log)) {
+    assert.deepEqual([back.warned, back.turned], [log.warned, log.turned], what + ' came back different')
+    // The goals here are made up, and a backup only keeps complete ones.
+    assert.deepEqual(card({ ...back, training: log.training }), card(log), what)
+    assert.deepEqual(timeline(back).warned, track.warned, what)
+  }
   assert(log.warned.length <= 3 && JSON.stringify(log.warned).length < 90, 'A warning record should stay small')
   const first = profileChart(log as any).match(/data-seek="([\d.]+)">Warning</)
   assert(Math.abs(Number(first[1]) - seen[0].at) < .1, what + ' has no mark in the profile')
@@ -126,6 +147,21 @@ for (const [code, delay] of [['CWT', 0], ['CWT', 4], ['CWT', 4.5], ['DYN', 3]] a
 const calm = dive('CWT', 10, 0)
 assert.deepEqual([calm.log.card, calm.log.warned], ['white', []])
 assert.equal(timeline(demo('CWT', 1, 20)).warned, undefined)
+for (const back of brought(calm.log)) assert.deepEqual(back.warned, [], 'No warning is not the same as not known')
+// A dive that the player left has them as well.
+{
+  const d = new Dive({ code: 'CWT', target: 40, site: sites[1], training: trainingProfile(), perks: loadout(fresh(), events.CWT, sites[1]).perks })
+  const film = new Film()
+  d.start()
+  for (let i = 0; i < 60 * 120 && !d.warned.length; i++) {
+    if (d.check || d.ears > .72) d.equalize()
+    d.tick(1 / 60, true)
+    film.take(d, d.cycle)
+  }
+  const left = JSON.parse(JSON.stringify(abandonedLog(d, fresh())))
+  assert.equal(left.warned.length, 1)
+  for (const back of brought(left)) assert.deepEqual([back.abandoned, back.warned], [true, left.warned])
+}
 // A blackout after a turn with enough in hand was not a late turn.
 const { log: slow } = dive('CWT', 40, 4.5)
 assert.doesNotMatch(card({ ...slow, turned: { ...slow.turned, reserve: 60, cost: 35 } }).text, /too late|first warning/)

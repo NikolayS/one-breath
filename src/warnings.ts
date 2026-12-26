@@ -35,6 +35,13 @@ export function noteWarning(d: Dive) {
 // warning came, so a damaged list counts as none. Never make one up.
 export const warningsIn = (log: Log): Warned[] | undefined => Array.isArray(log.warned) &&
   log.warned.every(w => Array.isArray(w) && w.length > 3 && w.every(Number.isFinite) && level(w[2])) ? log.warned : undefined
+// The same for a backup, which can come from anyone. Only what noteWarning
+// can write passes: in order, each a step up, and no other columns.
+export function cleanWarnings(log: Log): Warned[] | undefined {
+  const within = (x: number, max: number) => x >= 0 && x <= max
+  return warningsIn(log)?.every((w, i, all) => w.length === 4 && within(w[0], 1e4) && within(w[1], 1e4) && within(w[3], 100) &&
+    (!i || (w[0] >= all[i - 1][0] && level(w[2]) > level(all[i - 1][2])))) ? log.warned : undefined
+}
 // The call to turn or surface, or the only warning there was.
 export const lastCall = (warned: Warned[]) => warned.find(w => level(w[2]) === 2) ?? warned.at(-1)
 export const warningAt = (warned: Warned[] | undefined, now: number) => warned?.filter(w => w[0] <= now).at(-1)
