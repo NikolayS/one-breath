@@ -61,16 +61,31 @@ assert.equal(joinBackup(dressed, file(old), none).profile.equipped[1], '1-0')
 // mark, so that other open tabs join too.
 const marked = joinBackup(player({ ...structuredClone(here), restored: 7000 }), file(old), none).profile
 assert.deepEqual([marked.restored, marked.logs.length], [7000, 4])
-// Both spent the start. Nobody ends up in debt for bringing progress.
+// Both spent the start. It pays only once, so nobody ends up in debt or with
+// gear for free. What is here stays, and gear of the file goes back.
 const first = player(), second = player()
 assert(buy(first, '1-1') && buy(second, '3-1'))
-const spent = joinBackup(first, file(second), none).profile
-assert(spent.credits >= 0 && spent.owned.includes('1-1') && spent.owned.includes('3-1'))
-// A debt that two tabs ran up stays what it was.
-const debt = { ...player(first), credits: -330 }
-assert.equal(joinBackup(debt, file(debt), none).profile.credits, -330)
+const cost = (s: PlayerState) => s.owned.reduce((sum, id) => sum + (gear.find(g => g.id === id)?.price || 0), 0)
+for (const [mine, other, stays, back] of [[first, second, '1-1', '3-1'], [second, first, '3-1', '1-1']] as const)
+  // Also if only the file knows when its gear was bought.
+  for (const bought of [mine.bought, undefined]) {
+    const spent = joinBackup({ ...mine, bought }, file(other), none)
+    assert.deepEqual([spent.returned, spent.profile.credits + cost(spent.profile)], [[back], 1250])
+    assert(spent.profile.credits >= 0 && spent.profile.owned.includes(stays) && !spent.profile.owned.includes(back))
+    assert.deepEqual(spent.profile.equipped, mine.equipped)
+    const twice = joinBackup(spent.profile, file(other), none).profile
+    assert.deepEqual([twice.credits, twice.owned], [spent.profile.credits, spent.profile.owned])
+  }
+// With credits for both, both stay and both are paid.
+const rich = joinBackup(player({ ...structuredClone(first), credits: first.credits + 5000, logs: [dive(9, 1, { credits: 5000 })] }), file(second), none)
+assert.deepEqual([rich.returned, rich.profile.credits + cost(rich.profile)], [[], 6250])
+assert(rich.profile.owned.includes('1-1') && rich.profile.owned.includes('3-1'))
+// A debt that two tabs ran up is settled, not carried along or forgiven.
+const debt = { ...player(first), credits: 100 - price }
+const cleared = joinBackup(debt, file(debt), none)
+assert.deepEqual([cleared.profile.credits, cleared.returned], [100, ['1-1']])
 assert.deepEqual([player(), old, player({ surveys: { '0-1': mark(1, 1) } }), first].map(hasProgress), [false, true, true, true])
-console.log('PASS · The same file can come twice, and nobody ends up in debt')
+console.log('PASS · The same file can come twice, with no debt and no free gear')
 
 // The first published version had no training, a silent default and films
 // with 11 columns. Every dive counts, and the next goal is within reach.
@@ -137,6 +152,30 @@ const full = joinBackup(player({ logs: filmed(900) }), file(player({ logs: filme
 const cut = planRestore(new Shelf(), full.profile, full.photos)
 assert.deepEqual([cut.omitted.films, cut.omitted.graphs, cut.logs.length], [15, 0, 30])
 assert(cut.logs.every(l => !!l.film?.length === l.when > 800))
+
+// A dive in both keeps the replay and the profile that one side has dropped.
+const bare = player({ logs: [dive(12, 900, { trace: [] })] }), taped = player({ logs: [dive(12, 900, { film })] })
+for (const [mine, other] of [[bare, taped], [taped, bare]]) {
+  const { logs } = joinBackup(mine, file(other), none).profile
+  assert.deepEqual([logs.length, logs[0].film, logs[0].trace], [1, film, taped.logs[0].trace])
+}
+assert(!bare.logs[0].film && !bare.logs[0].trace.length, 'A preview must not change the progress here')
+
+// A tab of an older version is open while both are kept, and writes over the
+// save afterwards. All of it comes back, with replays, and nothing pays twice.
+shelf.clear()
+shelf.setItem(key, JSON.stringify(here))
+const stale = shelf.getItem(key), keeper = open()
+const kept = joinBackup(keeper.save.whole(keeper.state), file(player({ ...structuredClone(old), logs: old.logs.map(l => ({ ...l, film })) })), readPhoto)
+assert(applyRestore(shelf, planRestore(shelf, kept.profile, kept.photos)))
+Object.assign(keeper.state, kept.profile)
+keeper.save.restart(keeper.state)
+assert(keeper.save.write(keeper.state, true))
+for (const name of [key, key + '.kept']) shelf.setItem(name, stale)
+const reopened = open().state
+assert.deepEqual([whens(reopened), reopened.credits, reopened.owned.includes('1-1')], [[9000, 300, 200, 100], kept.profile.credits, true])
+assert(reopened.logs.slice(1).every(l => l.film?.length === film.length))
+console.log('PASS · Replays of either side stay, also when an older tab writes over the save')
 
 // No room halfway through. The save here and its album come back.
 shelf.clear()

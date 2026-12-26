@@ -1,5 +1,6 @@
 // Survey pictures live beside the profile, one storage entry per subject.
 // Keep the original storage key so existing players retain their photos.
+import { replaysKey } from './profile.ts'
 const prefix = 'abyss.survey.v1.'
 export const photoKey = (id: string) => prefix + id
 export const photoKeys = (storage: Storage) =>
@@ -17,11 +18,21 @@ export function readPhoto(id: string) {
   }
 }
 export function savePhoto(id: string, img: string) {
-  try {
+  const put = () => {
     localStorage.setItem(photoKey(id), img)
     delete current[id]
     return true
+  }
+  try {
+    return put()
   } catch {
+    // The only copy of a picture is worth more than a second copy of replays.
+    try {
+      if (localStorage.getItem(replaysKey)) {
+        localStorage.removeItem(replaysKey)
+        return put()
+      }
+    } catch {}
     current[id] = img
     return false
   }

@@ -152,6 +152,10 @@ export type PlayerState = ReturnType<typeof defaults> & {
   surveyDay?: number
   // Counts changes of gear and tuning. An older version leaves it as it was.
   rev?: number
+  // When gear was bought, and when gear went back because another tab had
+  // already spent the credits. See settle() in tabs.ts.
+  bought?: Record<string, number>
+  refused?: Record<string, number>
   archVisited?: boolean
   tune?: Partial<ReturnType<typeof tuning>>
   podium?: Record<string, number>
@@ -198,6 +202,8 @@ export function buy(state, id) {
     if (state.credits < g.price) return false
     state.credits -= g.price
     state.owned.push(id)
+    // Later than a refusal of the same item, or it would go back again.
+    state.bought = { ...state.bought, [id]: Math.max(Date.now(), (state.refused?.[id] || 0) + 1) }
   }
   state.equipped[g.s] = id
   return true

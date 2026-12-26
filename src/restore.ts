@@ -1,7 +1,6 @@
 // Decide what fits before touching the current save. Writing and undoing
 // would show other open tabs a restore that the player hasn't agreed to.
-import { key, readSave, trims, trimLogs } from './profile.ts'
-import { keptKey } from './tabs.ts'
+import { copies, key, readSave, trims, trimLogs } from './profile.ts'
 import { photoKeys, photoKey, savePhoto, keepPhotos, albumUndo } from './photos.ts'
 import type { PlayerState } from './equipment.ts'
 
@@ -31,7 +30,7 @@ function fits(storage: Storage, text: string, photos: Photos, replaced: number) 
 const count = (logs: Logs, field: 'film' | 'trace') => logs.filter(l => l[field]?.length).length
 export function planRestore(storage: Storage, profile: PlayerState, photos: Photos) {
   try {
-    const replaced = [key, keptKey, ...photoKeys(storage)].reduce((sum, k) => sum + size(k, storage.getItem(k)), 0)
+    const replaced = [key, ...copies, ...photoKeys(storage)].reduce((sum, k) => sum + size(k, storage.getItem(k)), 0)
     const attempt = (films: number, graphs: number, album: Photos) => {
       const logs: Logs = trimLogs(profile.logs, films, graphs)
       const text = JSON.stringify({ ...profile, logs })
@@ -55,7 +54,7 @@ export function planRestore(storage: Storage, profile: PlayerState, photos: Phot
 
 export function applyRestore(storage: Storage, { text, photos }: NonNullable<ReturnType<typeof planRestore>>) {
   const before = storage.getItem(key)
-  const kept = storage.getItem(keptKey)
+  const kept = copies.map(k => [k, storage.getItem(k)])
   const undoAlbum = albumUndo()
   try {
     // Rewriting the same text needs no space. If even that fails, storage has
@@ -72,8 +71,8 @@ export function applyRestore(storage: Storage, { text, photos }: NonNullable<Ret
   const shrinks = before !== null && text.length < before.length
   try {
     keepPhotos([])
-    // The copy of the old records. The next save writes a new one.
-    storage.removeItem(keptKey)
+    // Copies of the old records and replays. The next save writes new ones.
+    for (const k of copies) storage.removeItem(k)
     if (!shrinks) writeAlbum()
     storage.setItem(key, text)
     if (shrinks) writeAlbum()
@@ -82,7 +81,7 @@ export function applyRestore(storage: Storage, { text, photos }: NonNullable<Ret
     keepPhotos([])
     if (storage.getItem(key) !== before) rollBack(storage, before, text)
     undoAlbum()
-    try { if (kept) storage.setItem(keptKey, kept) } catch {}
+    for (const [k, copy] of kept.reverse()) try { if (copy) storage.setItem(k, copy) } catch {}
     return false
   }
 }

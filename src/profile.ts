@@ -6,6 +6,12 @@ import { range, events } from './engine.ts'
 import { sites } from './world.ts'
 export const key = 'abyss.game.v1'
 export const damagedKey = key + '.damaged'
+// Second copies of the records and of the replays. See tabs.ts.
+export const keptKey = key + '.records'
+export const replaysKey = key + '.replays'
+// The live version before these writes its own copy here, over this one too.
+export const olderKey = key + '.kept'
+export const copies = [replaysKey, olderKey, keptKey]
 
 // A cut-off or hand-edited save must not stop the game from opening. Keep
 // each part that still has the right shape and report that some was lost.

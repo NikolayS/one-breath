@@ -4,7 +4,8 @@
 // or paid twice.
 import assert from 'node:assert/strict'
 import { SharedSave } from '../src/tabs.ts'
-import { key, restoreProfile, saveProfile } from '../src/profile.ts'
+import { key, keptKey, olderKey, replaysKey, restoreProfile, saveProfile } from '../src/profile.ts'
+import { photoKey, readPhoto, savePhoto } from '../src/photos.ts'
 import { buy, extendKit, fresh, gear } from '../src/equipment.ts'
 import { settleTraining } from '../src/training.ts'
 import { range } from '../src/engine.ts'
@@ -24,6 +25,7 @@ class Disk {
     if (used + text.length > this.room) throw Object.assign(Error('full'), { name: 'QuotaExceededError' })
     this.data.set(k, text)
   }
+  removeItem = (k: string) => void this.data.delete(k)
   get saved() { return JSON.parse(this.data.get(key) ?? '{}') }
 }
 // What a tab does with its own profile. Both versions do this alike.
@@ -59,8 +61,20 @@ function load(disk: Disk) {
   return extendKit(s)
 }
 function oldTab(disk: Disk) {
-  const s = load(disk)
-  return { s, ...deeds(s), save: () => saveProfile(s, disk.setItem) }
+  const s = load(disk), all = deeds(s)
+  // Only the current version notes when gear was bought.
+  const bought = (id: string) => { const noted = s.bought, done = buy(s, id); s.bought = noted; return done }
+  return { s, ...all, buy: bought, save: () => saveProfile(s, disk.setItem) }
+}
+// The version before this one also writes its own copy, and knows nothing of
+// a restore, of refused gear or of the other copies.
+function liveTab(disk: Disk) {
+  const tab = oldTab(disk)
+  delete tab.s.restored
+  return { ...tab, save: () => {
+    tab.save()
+    disk.setItem(olderKey, JSON.stringify({ ...tab.s, logs: tab.s.logs.map(l => ({ ...l, film: undefined, trace: [] })) }))
+  } }
 }
 function newTab(disk: Disk) {
   const s = load(disk), shared = new SharedSave(s, disk.getItem(key), () => disk as any)
@@ -68,7 +82,7 @@ function newTab(disk: Disk) {
   const all = deeds(s) as any
   // The game reads before it pays or sells anything.
   for (const [name, run] of Object.entries(all)) all[name] = (...a) => { shared.read(s); return (run as any)(...a) }
-  return { s, ...all, look: (hold = false) => shared.read(s, hold), save: (hold = false) => shared.write(s, hold) }
+  return { s, shared, ...all, look: (hold = false) => shared.read(s, hold), save: (hold = false) => shared.write(s, hold) }
 }
 const same = (disk: Disk, tab, credits: number, logs: number, how: string) => {
   assert.equal(tab.s.credits, credits, how + ': credits in the tab')
@@ -136,15 +150,113 @@ for (const reopened of [false, true]) {
   old.spot('0-1', 9001); old.save(); a.look(); a.spot('0-1', 9002); a.save(); old.spot('0-1', 9003); old.save(); a.look(); a.save()
   same(disk, a, before + 480 + tour[0].bonus + 125 + 120 + 4 * 80 + 80 + 270 + 400, 12, 'Daily sightings')
 }
-// Both spend the same credits. The gear is there, and so is the debt.
-{
-  const disk = start(1010), old = oldTab(disk), a = newTab(disk)
+// Both spend the same credits. The one that the credits still covered stays,
+// the other goes back, and no later save of the old tab brings it in unpaid.
+const other = gear.find(g => g.s !== dear.s && g.price > 700 && g.price <= 1000)!
+for (const open of [oldTab, liveTab]) for (const closed of [false, true]) {
+  const disk = start(1010), old = open(disk)
+  let a = newTab(disk)
+  const has = (id: string) => [a.s, disk.saved].map(s => s.owned.includes(id) && s.equipped.includes(id))
   assert(a.buy(dear.id)); a.save()
-  const other = gear.find(g => g.s !== dear.s && g.price > 700 && g.price <= 1000)!
-  assert(old.buy(other.id)); old.save(); a.look(); a.save()
-  same(disk, a, 1010 - dear.price - other.price, 0, 'The same credits twice')
-  a.dive(500); a.save()
-  same(disk, a, 1510 - dear.price - other.price, 1, 'The next dive pays it back')
+  assert(old.buy(other.id)); old.save()
+  if (closed) a = newTab(disk)
+  a.look(); a.save()
+  same(disk, a, 1010 - dear.price, 0, 'The same credits twice')
+  assert.deepEqual([...has(dear.id), ...has(other.id)], [true, true, false, false])
+  if (!closed) assert.deepEqual(a.shared.returned, [other.id], 'The player is told once')
+  old.save(); a.look(); a.dive(500); a.save(); old.save(); a.look(); a.save()
+  same(disk, a, 1510 - dear.price, 1, 'It was not bought later without a word')
+  assert.deepEqual(has(other.id), [false, false])
+  // Bought again with new credits it stays, also against tabs that refused it.
+  const b = newTab(disk)
+  a.dive(500); assert(a.buy(other.id)); a.save(); b.look(); b.save(); old.save(); b.look(); b.save()
+  const last = newTab(disk)
+  last.save()
+  same(disk, last, 2010 - dear.price - other.price, 2, 'Bought again')
+  assert.deepEqual(has(other.id), [true, true])
+}
+// The version before saved such a debt. Now the last purchase goes back.
+{
+  const disk = start(1010), live = liveTab(disk), left = 1010 - dear.price - other.price
+  assert(left < 0)
+  live.s.owned.push(dear.id, other.id); live.s.credits = left; live.save()
+  const a = newTab(disk)
+  a.save()
+  same(disk, a, 1010 - dear.price, 0, 'An old debt')
+  assert(a.s.owned.includes(dear.id) && !a.s.owned.includes(other.id))
+  live.save(); a.look(); a.save()
+  same(disk, a, 1010 - dear.price, 0, 'An old debt that an old tab saves again')
+}
+// An older tab saves when no new one is open. Dives keep replay and profile.
+for (const open of [oldTab, liveTab]) {
+  const disk = start(), old = open(disk), a = newTab(disk)
+  for (let i = 0; i < 4; i++) { const log = a.dive(20 + i); log.film = [[i, 1, 2, 3]]; log.trace = [[i, 5, 6]]; a.save() }
+  const swum = a.s.logs.map(l => [l.when, l.film, l.trace])
+  old.dive(50, { code: 'FIM' }); old.save()
+  assert.equal(disk.saved.logs.filter(l => l.film).length, 1, 'The older tab wrote over them')
+  for (let visit = 0; visit < 2; visit++) {
+    const next = newTab(disk)
+    assert.deepEqual(next.s.logs.slice(1).map(l => [l.when, l.film, l.trace]), swum, 'Replays after an older tab saved last')
+    assert(next.s.logs[0].film?.length)
+    next.save()
+    assert.equal(disk.saved.logs.filter(l => l.film?.length && l.trace.length).length, 5)
+    old.save()
+  }
+}
+// A restore stays, whichever older tab saves afterwards and whoever is open.
+// Dives that tab finishes later are new progress and count.
+for (const open of [oldTab, liveTab]) for (const closed of [false, true]) {
+  const disk = start(5000), old = open(disk)
+  old.dive(100, { target: 30 }); old.save()
+  let a = newTab(disk)
+  const backup = newTab(start(77))
+  backup.dive(0, { target: 12 })
+  for (const k of ['credits', 'owned', 'equipped', 'completed', 'logs', 'training']) a.s[k] = structuredClone(backup.s[k])
+  a.s.restored = clock += 1000
+  a.shared.restart(a.s); a.save()
+  same(disk, a, 77, 1, 'Restored')
+  for (let i = 0; i < 2; i++) {
+    old.save()
+    if (closed) a = newTab(disk)
+    else { a.look(); assert(a.shared.behind, 'An idle tab has to save it once more'); a.save(); a.look(); assert(!a.shared.behind) }
+    assert.deepEqual([a.s.credits, a.s.logs.map(l => l.target), a.s.restored], [77, [12], clock], 'The restore was undone')
+  }
+  const { xp } = a.s.training, late = old.dive(40, { code: 'FIM' })
+  old.save()
+  if (closed) a = newTab(disk)
+  for (let i = 0; i < 2; i++) { a.look(); a.save(); old.save() }
+  a.look(); a.save()
+  same(disk, a, 117, 2, 'A dive after the restore')
+  assert.equal(a.s.logs[0].when, late.when)
+  assert.deepEqual([a.s.training.xp - xp, a.s.training.best], [late.training.gain, { CWTB: 12, FIM: 10 }])
+}
+// A tab that slept through both the restore and the older tab's save follows
+// the restore, and knows that the save has lost it.
+{
+  const disk = start(5000), old = liveTab(disk), a = newTab(disk), slept = newTab(disk)
+  Object.assign(a.s, { credits: 77, restored: clock += 1000 })
+  a.shared.restart(a.s); a.save(); old.save()
+  slept.look()
+  assert.equal(slept.s.credits, 77)
+  assert(slept.shared.behind)
+  slept.save()
+  same(disk, slept, 77, 0, 'Asleep during the restore')
+}
+// A dive that ends while a restore waits behind its scorecard counts too,
+// even if the tab is then closed.
+{
+  const disk = start(500), a = newTab(disk), b = newTab(disk)
+  b.dive(10); b.save()
+  a.look()
+  Object.assign(a.s, { credits: 77, logs: [], restored: clock += 1000 })
+  a.shared.restart(a.s); a.save()
+  b.look(true)
+  deeds(b.s).dive(30, { code: 'FIM' }); b.save(true)
+  assert.equal(b.s.logs.length, 2, 'The scorecard keeps its list')
+  const next = newTab(disk)
+  same(disk, next, 107, 1, 'The dive under the scorecard')
+  b.look(); b.save(); a.look()
+  same(disk, a, 107, 1, 'After the scorecard')
 }
 // An open scorecard keeps its list, and nothing is counted twice when it closes.
 {
@@ -186,6 +298,41 @@ for (let round = 0; round < 150; round++) {
   last.save()
   assert.equal(newTab(disk).s.credits, credits)
 }
+// The same with little money and three versions at once: what is owned is paid
+// for, no dive is lost, and no credits appear or vanish.
+let refusals = 0
+for (let round = 0; round < 150; round++) {
+  // Either one older tab, and new tabs that notice nothing until they are used.
+  // Or two that write over each other, while a new tab hears of every save.
+  const heard = round % 3 === 2, disk = start(900), said: string[] = []
+  const olds = heard ? [oldTab(disk), liveTab(disk)] : [round % 3 ? oldTab(disk) : liveTab(disk)]
+  let tabs = [newTab(disk)], earned = 900, dives = 0
+  const shop = gear.filter(g => g.price > 250 && g.price < 900).slice(0, 14)
+  const paidFor = (s) => earned - s.owned.reduce((sum, id) => sum + (gear.find(g => g.id === id)?.price || 0), 0)
+  for (let step = 0; step < 14; step++, steps++) {
+    const which = heard ? pick(5) : pick(5) < 2 ? 0 : 2, tab: any = olds[which] ?? tabs[pick(tabs.length)] ?? (tabs.push(newTab(disk)), tabs[0]), what = pick(7)
+    said.push((which < 2 ? 'old ' + which : 'new') + ' ' + ['dive', 'buy', 'buy', 'click', 'open', 'close', 'look'][what])
+    if (what === 0) { const pay = 20 + pick(200); earned += pay; dives++; tab.dive(pay); tab.save() }
+    else if (what < 3) { tab.buy(shop[pick(shop.length)].id); tab.save() }
+    else if (what === 3) tab.save()
+    else if (what === 4 && tabs.length < 3) tabs.push(newTab(disk))
+    else if (what === 5 && which > 1 && (!heard || tabs.length > 1)) tabs = tabs.filter(t => t !== tab)
+    else if (which > 1) tab.look()
+    // As syncTabs does in app.ts.
+    if (heard && which < 2) for (const t of tabs) { t.look(); if (t.shared.behind) t.save() }
+    if ((which > 1 || heard) && what < 4) assert(disk.saved.credits >= 0, 'Below zero after\n' + said.join(', '))
+  }
+  const last = newTab(disk), how = '\n' + said.join(', ')
+  refusals += Object.keys(last.s.refused || {}).length
+  assert(last.s.credits >= 0, 'Below zero after' + how)
+  assert.equal(last.s.credits, paidFor(last.s), 'Credits and gear do not add up after' + how)
+  assert.equal(last.s.logs.length, dives, 'Dives after' + how)
+  assert(last.s.equipped.every(id => last.s.owned.includes(id)), 'Wears what it does not own after' + how)
+  last.save()
+  const again = newTab(disk)
+  assert.deepEqual([again.s.credits, again.s.owned.toSorted()], [last.s.credits, last.s.owned.toSorted()], 'Another visit differs after' + how)
+}
+assert(refusals > 50, 'Hardly any purchase was contested: ' + refusals)
 // A later version may ask another price. What was paid stays paid.
 {
   const disk = start(), a = newTab(disk), item = gear.find(g => g.id === dear.id)!, { price } = item
@@ -208,5 +355,37 @@ for (let round = 0; round < 150; round++) {
   assert(next.s.credits <= 3340 && next.s.credits >= 3300, 'Credits from nowhere: ' + next.s.credits)
   a.look(); a.save()
   same(disk, a, 3340, 34, 'Little room')
+}
+// The copy of the replays leaves room for tabs that cannot clear it, and goes
+// first when a save or a photo needs the space.
+{
+  const disk = start(), a = newTab(disk), used = () => [...disk.data.values()].reduce((sum, text) => sum + text.length, 0)
+  a.dive(10).film = Array(20000).fill([1, 2, 3, 4]); a.save()
+  const whole = disk.data.get(replaysKey).length
+  assert(whole > 180000)
+  for (const [free, copied] of [[whole + 510000, true], [whole + 400000, false], [2000, false]] as const) {
+    disk.data.delete(replaysKey)
+    disk.room = used() + free
+    const tab = newTab(disk)
+    tab.save()
+    assert.equal(!!disk.data.get(replaysKey), copied, free + ' free')
+    assert.equal(disk.saved.logs[0].film.length, 20000, 'The copy cost a replay')
+    if (copied) assert(disk.room - used() >= 500000, 'Too little left for an older tab')
+    disk.room = Infinity
+  }
+  newTab(disk).save()
+  globalThis.localStorage = disk as any
+  disk.room = used() + 1000
+  const picture = 'data:image/jpeg;base64,' + 'A'.repeat(5000)
+  assert(savePhoto('0-1', picture) && disk.getItem(photoKey('0-1')) === picture && readPhoto('0-1') === picture, 'The copy cost a photo')
+  assert.equal(disk.getItem(replaysKey), null)
+  assert(disk.getItem(keptKey) && disk.saved.logs[0].film.length === 20000)
+  // A save that grows takes the room of the copies before it drops a replay.
+  disk.room = Infinity
+  const b = newTab(disk)
+  b.save()
+  disk.room = used() + 1000
+  b.dive(10).film = Array(5000).fill([1, 2, 3, 4]); b.save()
+  assert.deepEqual(disk.saved.logs.map(l => l.film.length), [5000, 20000])
 }
 console.log('PASS · An old tab, new tabs, ' + steps + ' steps in any order: nothing lost, nothing paid twice')

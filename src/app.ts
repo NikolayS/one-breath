@@ -140,6 +140,10 @@ const savingPaused = () => {
     return false
   }
 }
+const tellReturned = () => {
+  const names = saved.returned.splice(0).map(id => gear.find(g => g.id === id).name)
+  if (names.length) notify(names.join(', ') + ' returned. Another tab had already spent the credits.')
+}
 const save = () => {
   if (savingPaused()) {
     $('#balance').textContent = n(state.credits)
@@ -148,12 +152,16 @@ const save = () => {
   if (!saved.write(state, inplay || reviewing || sheet.open))
     notify('Browser storage unavailable. This session is temporary.')
   $('#balance').textContent = n(state.credits)
+  tellReturned()
 }
-// Another tab saved. Show it without writing, or the tabs would wake each other.
+// Another tab saved. Show it without writing, or the tabs would wake each
+// other. Only what it wrote over goes back in, once.
 function syncTabs() {
   const busy = inplay || reviewing || sheet.open
   if (!saved.read(state, busy)) return
+  if (saved.behind && !savingPaused()) save()
   $('#balance').textContent = n(state.credits)
+  tellReturned()
   if (busy) return
   const keep = page.scrollTop
   if (screen === 'home') menuView(false)
@@ -1034,7 +1042,7 @@ function omittedText({ films, graphs, photos }: Omitted) {
   return [...count(films, 'replay'), ...count(graphs, 'dive profile'), ...count(photos, 'photo')].join(', ')
 }
 function preparedRestore(backup: Backup, join = false) {
-  const { profile, photos, rings } = join ? joinBackup(saved.whole(state), backup, readPhoto, bestRings()) : backup
+  const { profile, photos, rings, returned } = join ? joinBackup(saved.whole(state), backup, readPhoto, bestRings()) : { ...backup, returned: [] }
   const next = join ? profile : extendKit(restoreProfile(fresh(), { ...profile }))
   if (!join) {
     next.race ??= 'Club pace'
@@ -1044,7 +1052,8 @@ function preparedRestore(backup: Backup, join = false) {
   }
   let plan: ReturnType<typeof planRestore> = null
   try { plan = planRestore(localStorage, next, photos) } catch {}
-  return { next, plan, rings }
+  const back = returned.map(id => gear.find(g => g.id === id)?.name).filter(Boolean).join(', ')
+  return { next, plan, rings, back }
 }
 function confirmRestore(backup: Backup) {
   const now = saved.whole(state)
@@ -1061,6 +1070,7 @@ function confirmRestore(backup: Backup) {
     (both?.plan ? row('Together', both.next) : '') +
     (backup.skipped ? '<small class="gold">Unreadable dives left out: ' + backup.skipped + '</small>' : '') +
     (both?.plan ? '<p>Keep both to add the backup to your progress. What is in both counts once, and your settings stay.</p>' +
+      (both.back ? '<p class="gold" id="goesBack">The credits don’t cover all the gear of both. This goes back for its full price: ' + both.back + '.</p>' : '') +
       short('leftOut', left, 'Save your current progress first and keep both files, which still have all of it.') +
       '<button type="button" class="primary" id="keepBoth">' + (left ? 'Keep both without them' : 'Keep both') + '</button>' : '') +
     (!plan ? '<p class="gold">This browser can’t store the backup' + (both?.plan ? ' on its own' : '') + '. Your progress hasn’t changed.</p>' :
@@ -1093,6 +1103,8 @@ function restoreBackup(backup: Backup, agreed: string, join = false) {
   for (const k of Object.keys(state)) delete state[k]
   Object.assign(state, next, { audioMix: mix })
   saved.restart(state)
+  // Now also in the copy, which a tab of an older version can't write over.
+  save()
   if (rings != null) writeRings(localStorage, { ...readRings(localStorage), best: rings })
   $('#balance').textContent = n(state.credits)
   soundUI()
@@ -3614,7 +3626,7 @@ function more(a, b) {
     returnToPage()
     shop(shopSlot, shopQuery, shopFilter, shopBrand)
     page.scrollTop = keep
-    notify(gear.find((g) => g.id === b).name + ' equipped')
+    if (state.owned.includes(b)) notify(gear.find((g) => g.id === b).name + ' equipped')
   }
   if (a === 'joke') {
     joke = (joke + 1) % wisdom.length
