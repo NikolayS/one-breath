@@ -1,10 +1,11 @@
 // Open tabs share one save. Some may run an older version, which never reads
 // the save again and writes all it knows over it. So totals are not compared:
 // whatever pays leaves a record, the records are joined, and each pays once.
-import { key, keepCopy, restoreProfile, saveProfile } from './profile.ts'
+import { copies, key, keepCopy, keptKey, olderKey, replaysKey, restoreProfile, saveProfile, trims, trimLogs } from './profile.ts'
 import { dropReplaced } from './photos.ts'
+import { rollbackTime } from './restore.ts'
 import { extendKit, fresh, gear } from './equipment.ts'
-import { cardXP, trainingRules, maxXP, practiceCap } from './training.ts'
+import { cardXP, trainingProfile, trainingRules, maxXP, practiceCap } from './training.ts'
 import { moreTired } from './recovery.ts'
 import { range } from './engine.ts'
 import { sites, tour } from './world.ts'
@@ -14,10 +15,14 @@ import { nightAward } from './night-dives.ts'
 import { dailyBonus, sightingBonus } from './encounters.ts'
 import type { PlayerState } from './equipment.ts'
 
-type Store = Pick<Storage, 'getItem' | 'setItem'>
+type Store = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>
 type Marks = Record<string, any>
-// No older version touches this second copy of the records, without replays.
-export const keptKey = key + '.kept'
+// No older version touches the second copy of the records, without replays,
+// nor the copy of the replays. Both are read when the save itself was written
+// over. The replays leave this much free, enough for a few photos and dives.
+export { keptKey }
+const headroom = 500_000
+const names = [key, keptKey, olderKey]
 // As paid by arch-swim.ts and survey.ts, which load later than this.
 const archBonus = 120, starBonus = 90
 const worn = (s: PlayerState) => structuredClone({ equipped: s.equipped, tune: s.tune, lungs: s.training.lungs })
@@ -25,7 +30,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const either = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
 // A restored backup replaces progress instead of joining it.
 const progress = ['credits', 'owned', 'equipped', 'tune', 'completed', 'logs', 'training', 'surveys', 'sightings',
-  'surveyDay', 'archVisited', 'podium', 'guided', 'rev', 'restored']
+  'surveyDay', 'archVisited', 'podium', 'guided', 'rev', 'restored', 'bought', 'refused']
 const mark = (s) => s?.restored || 0
 // Per name, keep the entry that wins against the other tab's.
 function best(a: Marks | undefined, b: Marks | undefined, wins: (x, y) => boolean) {
@@ -35,6 +40,16 @@ function best(a: Marks | undefined, b: Marks | undefined, wins: (x, y) => boolea
   return all
 }
 const logId = (l) => [l.when, l.code, l.target, l.card, l.time].join()
+const price = (id: string) => gear.find(g => g.id === id)?.price || 0
+const lean = (l) => ({ ...l, film: undefined, trace: [] })
+// What the logbook lists and what pays, for when even that has little room.
+const briefly = ['when', 'code', 'target', 'card', 'time', 'site', 'result', 'points', 'credits', 'bonus', 'firstPool',
+  'afterDark', 'lighting', 'medal', 'energy', 'reason', 'mode', 'system', 'abandoned', 'training']
+const brief = (l) => ({ ...Object.fromEntries(briefly.filter(k => k in l).map(k => [k, l[k]])), trace: [] })
+// Dives finished after a restore, in a tab that had not heard of it. They
+// count with their pay and practice. Nothing else of that tab does.
+const after = (state: PlayerState, logs: any[], recovery): PlayerState => ({ ...state, rev: -1, credits: -Infinity, recovery,
+  training: trainingProfile({ lungs: state.training.lungs }, logs), logs })
 
 // Credits that all records of a save add up to. A stage, a medal, a first
 // pool or night, a find and a photo count once, however many dives name them.
@@ -61,13 +76,22 @@ export class SharedSave {
   declare base: ReturnType<typeof worn>
   // Dives of other tabs that wait until an open scorecard is closed.
   declare held: PlayerState['logs']
-  declare texts: (string | null)[]
+  declare texts: Record<string, string | null>
+  // Another tab wrote over records that this one still has. Save once more.
+  behind = false
+  // Gear that went back, until the player was told.
+  returned: string[] = []
+  // The dives in the copy of the replays.
+  private filmed = ''
   // `text` is the save this tab started from, or null if it could not be read.
   constructor(state: PlayerState, text: string | null, public store: () => Store) {
     this.base = worn(state)
     this.held = []
-    this.texts = [text, null]
+    this.texts = { [key]: text }
     this.read(state)
+    this.fill(state)
+    // The version before let two tabs spend the same credits.
+    if (state.credits < 0) this.settle(state)
   }
 
   // The player restored a backup here. Forget what waited to be joined.
@@ -81,7 +105,7 @@ export class SharedSave {
   whole(state: PlayerState): PlayerState {
     const copy = { ...state, equipped: [...state.equipped], training: structuredClone(state.training),
       logs: [...state.logs, ...this.held].sort((a, b) => (b.when || 0) - (a.when || 0)) }
-    new SharedSave(copy, this.texts[0], this.store)
+    new SharedSave(copy, this.texts[key], this.store)
     return copy
   }
 
@@ -90,16 +114,17 @@ export class SharedSave {
   // Site, event and settings stay with the tab.
   read(state: PlayerState, hold = false) {
     let texts: (string | null)[]
-    try { texts = [key, keptKey].map(name => this.store().getItem(name)) } catch { return false }
-    let news = false
+    try { texts = names.map(name => this.store().getItem(name)) } catch { return false }
+    let news = false, stored
     texts.forEach((text, i) => {
-      if (!text || text === this.texts[i]) return
-      this.texts[i] = text
+      if (!text || text === this.texts[names[i]]) return
+      this.texts[names[i]] = text
       try {
         const saved = JSON.parse(text)
         // A restore also replaces the list, so it waits as a whole.
-        if (hold && mark(saved) > mark(state)) return void (this.texts[i] = null)
-        this.join(state, saved, i === 1)
+        if (hold && mark(saved) > mark(state)) return void (this.texts[names[i]] = null)
+        this.join(state, saved, i > 0)
+        if (i === 0) stored = saved
       } catch {
         // Unreadable. Put it aside before the next save writes over it.
         if (i === 0) keepCopy(this.store(), text)
@@ -107,6 +132,9 @@ export class SharedSave {
       }
       news = true
     })
+    // Only now, since a copy may hold a restore that the save has lost.
+    this.behind = !!stored && this.lacks(stored, state)
+    if (news) this.fill(state)
     if (this.held.length && !hold) {
       state.logs = [...state.logs, ...this.held].sort((a, b) => (b.when || 0) - (a.when || 0))
       this.held = []
@@ -115,12 +143,44 @@ export class SharedSave {
     return news
   }
 
+  // Whether the stored save misses records of this tab, or undoes a restore
+  // or the return of gear.
+  private lacks(saved, state: PlayerState) {
+    const list = (v): any[] => Array.isArray(v) ? v.filter(Boolean) : []
+    const dives = new Set(list(saved.logs).map(logId)), owned = list(saved.owned)
+    return mark(saved) < mark(state) || [...state.logs, ...this.held].some(l => !dives.has(logId(l))) ||
+      state.owned.some(id => !owned.includes(id)) || owned.some(id => price(id) && !state.owned.includes(id)) ||
+      ['sightings', 'surveys'].some(k => Object.keys(state[k] || {}).some(id => !saved[k]?.[id]))
+  }
+
+  // Dives that came back from the copy of the records get their replays back.
+  private fill(state: PlayerState) {
+    const logs: any[] = [...state.logs, ...this.held], [films, graphs] = trims[0]
+    if (!logs.some((l, i) => (i < films && !l.film?.length) || (i < graphs && !l.trace?.length))) return
+    try {
+      const replays = JSON.parse(this.store().getItem(replaysKey) || '{}')
+      for (const l of logs) {
+        const id = logId(l), replay = Object.hasOwn(replays, id) && replays[id]
+        if (!replay) continue
+        if (!l.film?.length && replay.film) l.film = replay.film
+        if (!l.trace?.length && replay.trace) l.trace = replay.trace
+      }
+    } catch {}
+  }
+
   private join(state: PlayerState, saved, kept: boolean) {
-    const theirs: PlayerState = extendKit(restoreProfile(fresh(), saved))
+    let theirs: PlayerState = extendKit(restoreProfile(fresh(), saved))
     const marks = state.surveys || {}
     // An older copy, or a tab that never heard of the restore.
-    if (mark(theirs) < mark(state)) return
+    if (mark(theirs) < mark(state)) {
+      const since = theirs.logs.filter((l: any) => l.when > mark(state))
+      if (!since.length) return
+      theirs = after(state, since, theirs.recovery)
+    }
     if (mark(theirs) > mark(state)) {
+      // After a restore that failed, the dives here are those of the backup.
+      const undone = mark(theirs) === rollbackTime(mark(state))
+      const since = undone ? [] : [...state.logs, ...this.held].filter((l: any) => l.when > mark(theirs))
       for (const k of progress) {
         if (theirs[k] === undefined) delete state[k]
         else state[k] = theirs[k]
@@ -128,8 +188,11 @@ export class SharedSave {
       state.surveys ??= {}
       state.recovery = moreTired(state.recovery, theirs.recovery)
       dropReplaced(marks, state.surveys)
-      return this.restart(state)
+      this.restart(state)
+      if (!since.length) return
+      theirs = after(state, since, state.recovery)
     }
+    const had = { owned: state.owned, equipped: state.equipped }
     const mine = state.training, other = theirs.training
     const logs = [...state.logs, ...this.held], known = new Set(logs.map(logId))
     const news = theirs.logs.filter(l => !known.has(logId(l)))
@@ -179,15 +242,47 @@ export class SharedSave {
     }
 
     this.held.push(...news)
-    // Both may have spent the same credits. Then the balance is below zero.
     state.credits = rest + worth(state, [...logs, ...news])
+    const later = (x, y) => x >= y
+    state.bought = best(state.bought, theirs.bought, later)
+    state.refused = best(state.refused, theirs.refused, later)
+    this.settle(state, had, theirs.owned, kept ? theirs.owned : had.owned)
+  }
+
+  // Both may have spent the same credits. Then what was bought last goes back
+  // for its full price. It stays back, however often a tab of an older version
+  // still lists it, until it is bought again. Every tab decides alike: gear of
+  // both first, then by time. An older version doesn't note the time, so its
+  // gear comes after that, starting with what `first` already had.
+  private settle(state: PlayerState, had = { owned: state.owned, equipped: state.equipped }, other = had.owned, first = had.owned) {
+    const { bought = {}, refused = {} } = state
+    const rank = (id: string) => bought[id] ?? (had.owned.includes(id) && other.includes(id) ? 0 : first.includes(id) ? 1e15 : 2e15)
+    const paid = state.owned.filter(price), back = new Set(paid.filter(id => refused[id] >= (bought[id] || 0)))
+    let left = state.credits
+    for (const id of back) left += price(id)
+    if (left < 0) {
+      const wanted = paid.filter(id => !back.has(id)).sort((a, b) => rank(a) - rank(b))
+      for (const id of wanted) left += price(id)
+      for (const id of wanted) {
+        if (price(id) <= left) { left -= price(id); continue }
+        back.add(id)
+        state.refused = { ...state.refused, [id]: Math.max(Date.now(), bought[id] || 0) }
+        if (!had.owned.includes(id)) this.returned.push(id)
+      }
+      left = Math.max(0, left)
+    }
+    if (!back.size) return
+    this.returned.push(...had.owned.filter(id => back.has(id)))
+    state.credits = left
+    state.owned = state.owned.filter(id => !back.has(id))
+    state.equipped = state.equipped.map((id, i) => [id, had.equipped[i]].find(x => state.owned.includes(x)) ?? i + '-0')
   }
 
   // A restore that still waits here is the stored progress. Save this tab's
   // settings and fatigue with it, never the progress it replaced.
   private writeAround(state: PlayerState) {
     let next
-    for (const name of [key, keptKey]) try {
+    for (const name of names) try {
       const saved = JSON.parse(this.store().getItem(name))
       if (mark(saved) > mark(next || state)) next = saved
     } catch {}
@@ -195,9 +290,74 @@ export class SharedSave {
     const mixed = { ...state, recovery: moreTired(state.recovery, next.recovery) }
     for (const k of progress) mixed[k] = next[k]
     mixed.logs ??= []
-    const kept = saveProfile(mixed, (k, text: string) => this.store().setItem(k, text))
-    this.texts = [null, null]
+    // A dive finished here since then is part of it. It joins without the
+    // state on screen, which follows when the sheet closes.
+    const since = [...state.logs, ...this.held].filter((l: any) => l.when > mark(next))
+    if (since.length) {
+      mixed.training = structuredClone(mixed.training)
+      const joined = new SharedSave(mixed, null, () => ({ getItem: () => null, setItem() {} }))
+      joined.join(mixed, { ...state, restored: 0, logs: since }, true)
+      mixed.logs = [...mixed.logs, ...joined.held].sort((a, b) => (b.when || 0) - (a.when || 0))
+    }
+    const kept = this.save(mixed)
+    if (kept) this.copy(mixed)
+    this.texts = {}
     return { kept }
+  }
+
+  private put(name: string, text: string) {
+    this.store().setItem(name, text)
+    this.texts[name] = text
+  }
+
+  // Removing always works, even if storage is over its limit already.
+  private drop(name: string) {
+    const store = this.store()
+    if (store.removeItem) store.removeItem(name)
+    else store.setItem(name, '')
+    this.texts[name] = store.getItem(name)
+  }
+
+  private save(state: PlayerState) {
+    return saveProfile(state, (_, text: string) => {
+      const spare = copies.filter(name => this.store().getItem(name))
+      for (;;) try { return this.put(key, text) } catch (error) {
+        // Replays in the save are worth more than any copy.
+        if (error.name !== 'QuotaExceededError' || !spare.length) throw error
+        this.drop(spare.shift())
+      }
+    })
+  }
+
+  private copy(state: PlayerState) {
+    const rest = state.credits - worth(state), { logs } = state
+    for (const some of [() => logs.map(lean), () => logs.map((l, i) => i < 10 ? lean(l) : brief(l)),
+      () => logs.slice(0, 100).map(brief), () => logs.slice(0, 10).map(brief)]) try {
+      const kept = some()
+      // Without the older dives, also without what they paid.
+      this.put(keptKey, JSON.stringify({ ...state, credits: rest + worth(state, kept), logs: kept }))
+      // All that the older copy knows is in this one now.
+      if (kept.length === logs.length && this.store().getItem(olderKey)) this.drop(olderKey)
+      break
+    } catch {}
+    this.copyReplays(logs)
+  }
+
+  // Large, so written only when there is another dive or the copy is gone.
+  private copyReplays(logs: any[]) {
+    try {
+      const filmed = logs.map(l => l.film?.length || l.trace?.length ? logId(l) + !!l.film?.length : '').join('|')
+      if (filmed === this.filmed && this.store().getItem(replaysKey) === this.texts[replaysKey]) return
+      this.filmed = filmed
+      for (const [films, graphs] of trims) try {
+        if (!graphs) return this.drop(replaysKey)
+        const text = JSON.stringify(Object.fromEntries((trimLogs(logs, films, graphs) as any[]).slice(0, graphs)
+          .filter(l => l.film?.length || l.trace?.length).map(l => [logId(l), { film: l.film, trace: l.trace }])))
+        // An older version cannot clear this copy when it needs the room.
+        this.store().setItem(replaysKey, text + ' '.repeat(headroom))
+        return this.put(replaysKey, text)
+      } catch {}
+    } catch {}
   }
 
   write(state: PlayerState, hold = false) {
@@ -206,28 +366,12 @@ export class SharedSave {
     const shown = state.logs
     this.read(state)
     if (!same(this.base, worn(state))) state.rev = (state.rev || 0) + 1
-    const put = (i: number, text: string) => {
-      this.store().setItem([key, keptKey][i], text)
-      this.texts[i] = text
-    }
-    const kept = saveProfile(state, (_, text: string) => {
-      try { put(0, text) } catch (error) {
-        // Replays are worth more than the copy.
-        if (error.name !== 'QuotaExceededError' || !this.texts[1]) throw error
-        put(1, '')
-        put(0, text)
-      }
-    })
+    const kept = this.save(state)
     if (kept) {
       this.base = worn(state)
-      const rest = state.credits - worth(state)
-      for (const count of [Infinity, 100, 10]) try {
-        const logs = state.logs.slice(0, count).map((l: any) => ({ ...l, film: undefined, trace: [] }))
-        // Without the older dives, also without what they paid.
-        put(1, JSON.stringify({ ...state, credits: rest + worth(state, logs), logs }))
-        break
-      } catch {}
+      this.copy(state)
     }
+    this.behind = false
     if (hold && state.logs.length > shown.length) {
       const seen = new Set(shown.map(logId))
       this.held = state.logs.filter(l => !seen.has(logId(l)))

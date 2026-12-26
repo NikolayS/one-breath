@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Dive, range, rulesFor } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
-import { key, keepCopy, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
+import { key, keepCopy, keptKey, olderKey, replaysKey, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
 import { fresh, extendKit, gear, buy } from '../src/equipment.ts'
 import { payShare, settleTraining, trainingProfile } from '../src/training.ts'
 import { moreTired, recoveryAt } from '../src/recovery.ts'
@@ -39,6 +39,7 @@ class Browser {
   data = new Map<string, string>()
   tabs: { window: any, awake: boolean }[] = []
   writes = 0
+  perKey: Record<string, number> = {}
   queue: (() => void)[] = []
   open() {
     const document = Object.assign(new EventTarget(), { hidden: false })
@@ -50,6 +51,7 @@ class Browser {
         if (this.data.get(k) === text) return
         this.data.set(k, text)
         this.writes++
+        this.perKey[k] = (this.perKey[k] || 0) + 1
         for (const other of this.tabs) if (other !== me)
           this.queue.push(() => { if (other.awake) other.window.dispatchEvent(Object.assign(new Event('storage'), { key: k })) })
       },
@@ -203,9 +205,15 @@ for (const asleep of [false, true]) {
   const b = new Browser(), one = b.open(), two = b.open()
   one.state.site = 0; two.state.site = 4
   one.save(); two.save(); b.settle()
-  const writes = b.writes
+  b.perKey = {}
   one.finish(dived(one)); b.settle()
-  assert(b.writes - writes <= 2, (b.writes - writes) + ' writes for one dive')
+  // Tabs answer to the save alone. The copy of the replays is written with
+  // room to spare first, and then without.
+  assert.deepEqual(b.perKey, { [key]: 1, [keptKey]: 1, [replaysKey]: 2 }, 'Writes for one dive')
+  const { writes } = b
+  for (const tab of [one, two, one]) { tab.look(false); tab.look(true); b.settle() }
+  one.state.showFPS = true; one.save(); b.settle()
+  assert.equal(b.writes - writes, 2, 'A setting needs no new copy of the replays')
   assert(two.drawn.count > 0, 'The other home page still shows the old goal')
   assert.equal(two.state.site, 4, 'Each tab keeps the place it is looking at')
   two.state.recovery = { energy: 40, at: clock, energyDuration: 200000, balance: 100 } as any
@@ -232,6 +240,45 @@ for (const asleep of [false, true]) {
   two.press('buy', dear[1].id); b.settle()
   assert(b.saved.credits >= 0 && b.saved.owned.includes(dear[0].id))
   assert(!b.saved.owned.includes(dear[1].id), 'The same credits bought two things')
+  // Now both write in the same moment, before the browser shows either the
+  // other's save. The first purchase stands in both tabs, whoever hears first.
+  for (const last of [0, 1]) {
+    const b = new Browser(), tabs = [b.open(), b.open()]
+    tabs[0].save(); b.settle()
+    const before = new Map(b.data), saves = tabs.map((tab, i) => {
+      b.data = new Map(before)
+      tab.press('buy', dear[i].id)
+      return b.data
+    })
+    b.data = saves[last]
+    b.settle()
+    for (const tab of tabs) tab.save()
+    b.settle()
+    for (const { credits, owned } of [b.saved, tabs[0].state, tabs[1].state, b.open().state]) {
+      assert.equal(credits, 1250 - dear[0].price, 'Credits after both bought')
+      assert.deepEqual(dear.map(g => owned.includes(g.id)), [true, false], 'The second purchase has no credits')
+    }
+    assert.match(tabs[1].me.said, /returned/, 'The player is told')
+    assert(tabs.every(tab => tab.state.equipped.every(id => tab.state.owned.includes(id))))
+  }
+}
+{
+  // A tab of the live version writes over a restore, both the save and its
+  // copy, while an idle new tab watches. The tab puts it back by itself.
+  const b = new Browser(), live = b.open()
+  live.finish(dived(live)); b.settle()
+  const old = JSON.stringify(live.state)
+  live.close(); b.settle()
+  const one = b.open(), two = b.open()
+  Object.assign(one.state, { credits: 77, logs: [], restored: clock += 7, training: trainingProfile() })
+  one.save(); b.settle()
+  assert.deepEqual([two.state.credits, two.state.logs.length], [77, 0])
+  for (let i = 0; i < 3; i++) {
+    b.data.set(key, old); b.data.set(olderKey, old)
+    for (const tab of b.tabs) b.queue.push(() => tab.window.dispatchEvent(Object.assign(new Event('storage'), { key })))
+    b.settle()
+    assert.deepEqual([b.saved.credits, b.saved.logs.length, b.saved.restored], [77, 0, one.state.restored], 'The restore was undone')
+  }
 }
 {
   // An unreadable save is put aside before the first write over it.
