@@ -21,7 +21,12 @@ export function shoreAt(bearing: number) {
   return { x: radius*(Math.asin(side)-turn), range: range*Math.cos(turn)-radius*Math.sqrt(1-side*side), aside: side }
 }
 // The rim runs down to the sea at both ends of the part that is in view.
-const rimAt = (x: number) => { const u = x/reachable; return skyline(rim,282*u*(1.42-.42*Math.abs(u))) }
+// A column of the picture asks for one and the same place hundreds of times.
+let lastX = NaN, lastRim = 0
+const rimAt = (x: number) => {
+  if (x !== lastX) { lastX = x; const u = x/reachable; lastRim = skyline(rim,282*u*(1.42-.42*Math.abs(u))) }
+  return lastRim
+}
 // Overhangs that the sea and falling blocks have opened: middle, foot, half
 // the width and the height, in metres.
 const hollows = [[-126,1,17,21],[-72,16,15,7],[34,2,24,17],[86,13,13,7],[140,1,13,16]] as const

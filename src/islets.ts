@@ -1,20 +1,32 @@
-import { canvas, foot, split, type Islet, type Picture } from './islet-paint.ts'
+import { canvas, foot, size, split, type Brush, type Islet, type Picture } from './islet-paint.ts'
 import { molokini } from './molokini.ts'
 import { esVedra } from './vedra.ts'
 
 const plans: Record<number, Islet> = { 40: molokini, 71: esVedra }
-export const islets: Record<number, Islet & { picture: (low: boolean) => Picture, defines: Record<string, string | boolean> }> = {}
+// `picture` is there at once and paints whatever is still missing. `work`
+// paints for so many milliseconds and tells whether the picture is done.
+type Painted = { size: typeof size, work: (low: boolean, ms?: number) => boolean, picture: (low: boolean) => Picture, defines: Record<string, string | boolean> }
+export const islets: Record<number, Islet & Painted> = {}
 const f = (x: number) => x.toFixed(5), v = (...x: readonly number[]) => 'vec'+x.length+'('+x.map(f).join()+')'
 for (const [id, plan] of Object.entries(plans)) {
-  const { front, back, sun, evening: [near, far], lamps, range } = plan, drawn = new Map<boolean, Picture>()
+  const { front, back, sun, evening: [near, far], lamps, range } = plan, begun = new Map<boolean, Brush>(), drawn = new Map<boolean, Picture>()
   islets[id] = {
     ...plan,
-    picture: low => {
-      if (!drawn.has(low)) {
-        const brush = canvas(low,[front,back]), { width, height, colour, form } = brush
+    size,
+    work(low, ms) {
+      if (drawn.has(low)) return true
+      let brush = begun.get(low)
+      if (!brush) {
+        begun.set(low,brush = canvas(low,[front,back]))
         plan.draw(brush,low)
-        drawn.set(low,{ width, height, colour, form })
       }
+      if (!brush.work(ms)) return false
+      const { width, height, colour, form } = brush
+      drawn.set(low,{ width, height, colour, form })
+      return begun.delete(low)
+    },
+    picture(low) {
+      this.work(low)
       return drawn.get(low)
     },
     defines: {

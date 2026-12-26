@@ -8,6 +8,27 @@ const { min, max, abs, floor } = Math
 // Whether a triangle lies wholly on one side of a slab, by its three corners.
 export const beyond = (a: number, b: number, c: number, middle: number, reach: number) =>
   min(a,b,c) > middle+reach || max(a,b,c) < middle-reach
+// The box round every few dozen triangles in a row. A question about one corner
+// of a reef then passes over the rest of the wall without a look at it. A loose
+// boulder is only read when it is near, so it does without.
+const batch = 32, boxes = new WeakMap<Float32Array, Float32Array>()
+function boxesOf(at: Float32Array, index: T.BufferAttribute | null, count: number) {
+  let box = boxes.get(at)
+  if (box || count < 24*batch) return box
+  boxes.set(at,box = new Float32Array(6*Math.ceil(count/3/batch)))
+  const corner = index?.array
+  for (let b = 0, i = 0; b < box.length; b += 6) {
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity
+    for (const end = min(count,i+3*batch); i < end; i++) {
+      const k = 3*(corner ? corner[i] : i), x = at[k], y = at[k+1], z = at[k+2]
+      if (x < x0) x0 = x; if (x > x1) x1 = x
+      if (y < y0) y0 = y; if (y > y1) y1 = y
+      if (z < z0) z0 = z; if (z > z1) z1 = z
+    }
+    box[b] = x0; box[b+1] = y0; box[b+2] = z0; box[b+3] = x1; box[b+4] = y1; box[b+5] = z1
+  }
+  return box
+}
 // World triangles of the rock within reach of a point, nine numbers each.
 // Boulders have broad faces, so their corners alone would miss them. One is
 // moved into the world once and `placed` keeps it for the next resident.
@@ -26,11 +47,15 @@ export function rockAround(rocks: T.Object3D[], middle: T.Vector3, reach: number
         p.applyMatrix4(matrix).toArray(at,3*i)
       }
     }
-    const count = index ? index.count : position.count, corner = (i: number) => 3*(index ? index.getX(i) : i)
+    const count = index ? index.count : position.count, box = boxesOf(at,index,count)
+    const { x, y, z } = middle
     for (let i = 0; i < count; i += 3) {
-      const a = corner(i), b = corner(i+1), c = corner(i+2)
-      if (beyond(at[a],at[b],at[c],middle.x,reach) || beyond(at[a+1],at[b+1],at[c+1],middle.y,reach) ||
-        beyond(at[a+2],at[b+2],at[c+2],middle.z,reach)) continue
+      if (box && i%(3*batch) === 0) {
+        const b = 2*i/batch
+        if (box[b] > x+reach || box[b+3] < x-reach || box[b+1] > y+reach || box[b+4] < y-reach || box[b+2] > z+reach || box[b+5] < z-reach) { i += 3*batch-3; continue }
+      }
+      const a = 3*(index ? index.getX(i) : i), b = 3*(index ? index.getX(i+1) : i+1), c = 3*(index ? index.getX(i+2) : i+2)
+      if (beyond(at[a],at[b],at[c],x,reach) || beyond(at[a+1],at[b+1],at[c+1],y,reach) || beyond(at[a+2],at[b+2],at[c+2],z,reach)) continue
       found.push(at[a],at[a+1],at[a+2],at[b],at[b+1],at[b+2],at[c],at[c+1],at[c+2])
     }
   }
@@ -64,21 +89,27 @@ export function rockThrough(rock: number[], { x, y, z }: T.Vector3, side: T.Vect
 type Cells = { lo: number[], n: number[], first: Uint32Array, list: Uint32Array }
 const cell = .42, cells = new WeakMap<number[], Cells>()
 export function indexed(rock: number[]) {
-  const lo = [Infinity,Infinity,Infinity], hi = [-Infinity,-Infinity,-Infinity]
-  for (let i = 0; i < rock.length; i++) { lo[i%3] = min(lo[i%3],rock[i]); hi[i%3] = max(hi[i%3],rock[i]) }
   if (!rock.length) return rock
-  const n = lo.map((v,k) => floor((hi[k]-v)/cell)+1), first = new Uint32Array(n[0]*n[1]*n[2]+1)
-  const visit = (act: (at: number, i: number) => void) => {
-    for (let i = 0; i < rock.length; i += 9) {
-      const from = (k: number) => floor((min(rock[i+k],rock[i+3+k],rock[i+6+k])-lo[k])/cell), to = (k: number) => floor((max(rock[i+k],rock[i+3+k],rock[i+6+k])-lo[k])/cell)
-      const x1 = to(0), y0 = from(1), y1 = to(1), z0 = from(2), z1 = to(2)
-      for (let x = from(0); x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) act((x*n[1]+y)*n[2]+z,i)
-    }
+  const lo = [Infinity,Infinity,Infinity], hi = [-Infinity,-Infinity,-Infinity]
+  for (let k = 0; k < 3; k++) {
+    let least = Infinity, most = -Infinity
+    for (let i = k; i < rock.length; i += 3) { const v = rock[i]; if (v < least) least = v; if (v > most) most = v }
+    lo[k] = least; hi[k] = most
   }
-  visit(at => first[at+1]++)
+  const n = lo.map((v,k) => floor((hi[k]-v)/cell)+1), first = new Uint32Array(n[0]*n[1]*n[2]+1), ny = n[1], nz = n[2]
+  // The first and the last cell of every triangle along each axis.
+  const span = new Uint16Array(rock.length/9*6)
+  for (let i = 0, s = 0; i < rock.length; i += 9, s += 6) for (let k = 0; k < 3; k++) {
+    const a = rock[i+k], b = rock[i+3+k], c = rock[i+6+k]
+    span[s+k] = floor((min(a,b,c)-lo[k])/cell)
+    span[s+k+3] = floor((max(a,b,c)-lo[k])/cell)
+  }
+  for (let s = 0; s < span.length; s += 6)
+    for (let x = span[s]; x <= span[s+3]; x++) for (let y = span[s+1]; y <= span[s+4]; y++) for (let z = span[s+2]; z <= span[s+5]; z++) first[(x*ny+y)*nz+z+1]++
   for (let k = 1; k < first.length; k++) first[k] += first[k-1]
   const list = new Uint32Array(first[first.length-1]), next = first.slice()
-  visit((at,i) => { list[next[at]++] = i })
+  for (let s = 0, i = 0; s < span.length; s += 6, i += 9)
+    for (let x = span[s]; x <= span[s+3]; x++) for (let y = span[s+1]; y <= span[s+4]; y++) for (let z = span[s+2]; z <= span[s+5]; z++) list[next[(x*ny+y)*nz+z]++] = i
   cells.set(rock,{ lo, n, first, list })
   return rock
 }
@@ -107,6 +138,8 @@ export function room(rock: number[], p: T.Vector3, reach: number, near?: T.Vecto
   }
   return least
 }
+// Where a ray is on its way through the cells. Thousands of them ask in a row.
+const start = new Float64Array(3), go = new Float64Array(3), next = new Float64Array(3), pace = new Float64Array(3), c = new Int32Array(3)
 // Distance along a ray to the nearest of those triangles. `face` receives
 // the direction it looks in, towards the start of the ray.
 export function rockAhead(rock: number[], from: T.Vector3, along: T.Vector3, face?: T.Vector3) {
@@ -128,18 +161,23 @@ export function rockAhead(rock: number[], from: T.Vector3, along: T.Vector3, fac
   if (!grid) for (let i = 0; i < rock.length; i += 9) meet(i)
   else {
     // From cell to cell along the ray, until the next begins behind a hit.
-    const { lo, n, first, list } = grid, at = [from.x,from.y,from.z], go = [x,y,z]
+    const { lo, n, first, list } = grid
+    from.toArray(start); along.toArray(go)
     let enter = 0, exit = Infinity
     for (let k = 0; k < 3; k++) {
       const top = lo[k]+n[k]*cell
-      if (abs(go[k]) < 1e-12) { if (at[k] < lo[k] || at[k] > top) return Infinity; continue }
-      const u = (lo[k]-at[k])/go[k], v = (top-at[k])/go[k]
+      if (abs(go[k]) < 1e-12) { if (start[k] < lo[k] || start[k] > top) return Infinity; continue }
+      const u = (lo[k]-start[k])/go[k], v = (top-start[k])/go[k]
       enter = max(enter,min(u,v))
       exit = min(exit,max(u,v))
     }
     if (enter > exit) return Infinity
-    const c = at.map((v,k) => max(0,min(n[k]-1,floor((v+go[k]*enter-lo[k])/cell))))
-    const next = go.map((g,k) => abs(g) < 1e-12 ? Infinity : (lo[k]+(c[k]+ +(g > 0))*cell-at[k])/g), pace = go.map(g => abs(g) < 1e-12 ? Infinity : cell/abs(g))
+    for (let k = 0; k < 3; k++) {
+      const still = abs(go[k]) < 1e-12
+      c[k] = max(0,min(n[k]-1,floor((start[k]+go[k]*enter-lo[k])/cell)))
+      next[k] = still ? Infinity : (lo[k]+(c[k]+(go[k] > 0 ? 1 : 0))*cell-start[k])/go[k]
+      pace[k] = still ? Infinity : cell/abs(go[k])
+    }
     for (let reached = enter; reached <= near;) {
       const k = (c[0]*n[1]+c[1])*n[2]+c[2]
       for (let i = first[k]; i < first[k+1]; i++) meet(list[i])

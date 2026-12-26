@@ -70,10 +70,12 @@ function facing(row, level) {
     pad: topMargin[row] || 0.024,
   }
 }
-// These islets are computed instead of downloaded and need no waiting.
+// These islets are computed instead of downloaded. That takes a few hundred
+// milliseconds, so it is left to the warm-up, which has to wait for the driver
+// anyway. Whoever draws one before that gets it finished on the spot.
 function isletImage(id: number, low: boolean, layer: 'colour' | 'form') {
-  const picture = islets[id].picture(low)
-  const texture = new T.DataTexture(picture[layer], picture.width, picture.height)
+  const islet = islets[id], texture = new T.DataTexture()
+  texture.image = { ...islet.size(low), get data() { return islet.picture(low)[layer] } }
   texture.magFilter = T.LinearFilter
   texture.minFilter = T.LinearMipmapLinearFilter
   texture.generateMipmaps = texture.needsUpdate = true
@@ -1640,6 +1642,8 @@ export class Horizon {
   declare onLoad?: () => void
   declare image: T.Texture
   declare outlook: T.Texture
+  // Paints the land for so many milliseconds. True once it is all there.
+  declare paint?: (ms?: number) => boolean
   declare canopy: T.Texture
   declare windField: T.DataTexture
   declare shoreDistance: number
@@ -1694,6 +1698,7 @@ export class Horizon {
     }
     this.image = painted ? isletImage(id, world.low, 'colour') : loadStrip(front, 'loaded', 'image')
     this.outlook = painted ? isletImage(id, world.low, 'form') : loadStrip(back, 'offshore', 'outlook')
+    if (painted) this.paint = ms => islets[id].work(world.low, ms)
     if (forestSites.includes(id)) {
       this.canopy = loadStrip({ path: 'assets/canopy.webp' }, 'forest', 'canopy')
     }
