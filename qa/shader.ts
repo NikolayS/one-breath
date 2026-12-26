@@ -71,8 +71,9 @@ const places = 'xyzwrgbastpq'
 const slot = (c: string) => places.indexOf(c) % 4
 const library: Record<string, any> = {
   vec2: build(2), vec3: build(3), vec4: build(4), mat2: matrix(2), mat3: matrix(3), mat4: matrix(4),
+  ivec4: (...parts: Value[]) => build(4)(...parts).map(Math.trunc), equal: each((a, b) => +(a === b)), inversesqrt: each(v => 1 / Math.sqrt(v)),
   float: (v: Value) => Array.isArray(v) ? v[0] : +v, int: (v: Value) => Math.trunc(Array.isArray(v) ? v[0] : +v),
-  sin: each(Math.sin), cos: each(Math.cos), tan: each(Math.tan), asin: each(Math.asin), acos: each(Math.acos),
+  degrees: each(v => 180 * v / Math.PI), sin: each(Math.sin), cos: each(Math.cos), tan: each(Math.tan), asin: each(Math.asin), acos: each(Math.acos),
   atan: each((a, b) => b === undefined ? Math.atan(a) : Math.atan2(a, b)),
   exp: each(Math.exp), log: each(Math.log), log2: each(Math.log2), sqrt: each(Math.sqrt), abs: each(Math.abs),
   sign: each(Math.sign), floor: each(Math.floor), fract: each(v => v - Math.floor(v)), mod: each((a, b) => a - b * Math.floor(a / b)),
@@ -111,10 +112,10 @@ function preprocess(source: string, defines: Record<string, string | number>) {
   return out.join('\n').replace(/\b[A-Z][A-Z_\d]+\b/g, name => name in defines ? String(defines[name]) : name)
 }
 
-const types = /^(void|float|int|bool|vec[234]|mat[234]|sampler2D)$/
+const types = /^(void|float|int|bool|i?vec[234]|mat[234]|sampler2D)$/
 const powers: Record<string, number> = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '>': 4, '<=': 4, '>=': 4, '+': 5, '-': 5, '*': 6, '/': 6 }
 const names: Record<string, string> = { '+': '$add', '-': '$sub', '*': '$mul', '/': '$div' }
-type Program = (uniforms: Record<string, { value: any }>, given?: Record<string, Given>) => Record<string, (...args: any[]) => any>
+type Program = (uniforms: Record<string, { value: any }>, given?: Record<string, Given>, own?: Record<string, (...args: any[]) => any>) => Record<string, (...args: any[]) => any>
 
 // Compile once and bind to any set of uniforms. Functions are picked by the
 // width of their arguments, as GLSL does.
@@ -122,6 +123,8 @@ export function shader(source: string, defines: Record<string, string | number> 
   const tokens = preprocess(source, { ...defines }).match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+(?:e[+-]?\d+)?|\w+|[-+*/]=|[<>=!]=|&&|\|\||\+\+|--|\S/g) ?? []
   let i = 0
   const uniforms: string[] = [], given: string[] = [], functions = new Set<string>()
+  // Where a function hands results back through its parameters.
+  const outs = new Map<string, number[]>()
   const take = (want?: string) => { const now = tokens[i++]; if (want && now !== want) throw Error(`Expected ${want}, found ${now} after ${tokens.slice(Math.max(0, i - 9), i - 1).join(' ')}`); return now }
   const is = (text: string) => tokens[i] === text && !!++i
   const type = () => { while (/^(const|highp|mediump|lowp|in)$/.test(tokens[i])) i++; const word = take(); if (!types.test(word)) throw Error('Unknown type ' + word); return word }
@@ -135,6 +138,10 @@ export function shader(source: string, defines: Record<string, string | number> 
     else if (word === '!') return '!' + unary()
     else if (/^[\d.]/.test(word)) out = String(Number(word))
     else if (word === 'true' || word === 'false') out = word
+    else if (/^\w+$/.test(word) && outs.has(word) && is('(')) {
+      const args = list(')')
+      out = `($r=_${word}(${args.join(',')}),${outs.get(word).map((at, k) => `${args[at]}=$out[${k}]`).join(',')},$r)`
+    }
     else if (/^\w+$/.test(word)) out = is('(') ? (word in library ? '$.' + word : '_' + word) + '(' + list(')').join(',') + ')' : '_' + word
     else throw Error('Unexpected ' + word + ' after ' + tokens.slice(Math.max(0, i - 9), i - 1).join(' '))
     for (;;) {
@@ -210,7 +217,10 @@ export function shader(source: string, defines: Record<string, string | number> 
     if (!is('(')) { i = start; globals += declaration() + ';\n'; take(';'); continue }
     const params: string[] = [], widths: string[] = []
     if (!is(')')) do {
-      if (/^(out|inout)$/.test(tokens[i])) throw Error('No support for out parameters in ' + name)
+      if (/^(out|inout)$/.test(tokens[i])) {
+        i++
+        outs.set(name, [...outs.get(name) ?? [], params.length])
+      }
       const word = type()
       if (word === 'void') continue
       widths.push(/^(vec|mat)/.test(word) ? word.at(-1) : '1')
@@ -221,14 +231,15 @@ export function shader(source: string, defines: Record<string, string | number> 
     const own = `_${name}$${widths.join('')}`
     functions.add(name)
     overloads.set(name, [...overloads.get(name) ?? [], own])
-    bodies += `function ${own}(${params.join(',')})${statement()}\n`
+    const body = statement(), back = outs.get(name)
+    bodies += `function ${own}(${params.join(',')})${back ? `{try${body}finally{$out=[${back.map(at => params[at])}]}}` : body}\n`
   }
   for (const [name, all] of overloads) bodies += `function _${name}(...a){${all.length < 2 ? '' :
     `const w=a.map(v=>Array.isArray(v)?v.length:1).join('');${all.slice(1).map(own => `if(w==='${own.split('$')[1]}')return ${own}(...a);`).join('')}`}return ${all[0]}(...a)}\n`
   const unique = (all: string[]) => [...new Set(all)].map(name => `let _${name}=$in(${JSON.stringify(name)});\n`).join('')
   const make = new Function('$', '$in', unique([...uniforms, ...given, 'cameraPosition', 'viewMatrix', 'gl_FragCoord',
-    'position', 'normal', 'uv', 'modelMatrix', 'modelViewMatrix', 'normalMatrix', 'projectionMatrix']) + 'let _gl_FragColor=[0,0,0,1],_gl_Position=[0,0,0,1];\n' + globals + bodies +
-    `return {pixel(){_main();return _gl_FragColor},vertex(){_main();return {${[...new Set(given)].map(name => `${name}:_${name}`).join(',')}}},${[...functions].map(name => `${name}:_${name}`).join(',')}}`)
+    'position', 'normal', 'uv', 'modelMatrix', 'modelViewMatrix', 'normalMatrix', 'projectionMatrix']) + 'let $r,$out=[],_gl_FragColor=[0,0,0,1],_gl_Position=[0,0,0,1];\n' + globals + bodies +
+    `return {pixel(){_main();return _gl_FragColor},vertex(){_main();return {gl_Position:_gl_Position,${[...new Set(given)].map(name => `${name}:_${name}`).join(',')}}},${[...functions].map(name => `${name}:_${name}`).join(',')}}`)
   const plain = (value: any): any => {
     if (Array.isArray(value)) return value.map(plain)
     if (value instanceof DataTexture) return sampler(value)
@@ -239,5 +250,6 @@ export function shader(source: string, defines: Record<string, string | number> 
     // A uniform without a value reads as zero on the GPU. A texture does not.
     return 0
   }
-  return (values, extra = {}) => make(library, (name: string) => name in extra ? extra[name] : plain(values[name]?.value))
+  // A check that knows how large its pixel is brings derivatives of its own.
+  return (values, extra = {}, own = {}) => make({ ...library, ...own }, (name: string) => name in extra ? extra[name] : plain(values[name]?.value))
 }

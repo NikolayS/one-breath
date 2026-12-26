@@ -386,6 +386,8 @@ export class Dive {
   declare t: number
   declare elapsed: number
   declare turnAt: number
+  // How fast the diver came up through the surface, in m/s.
+  declare risen?: number
   /** Which timing the turns follow. Films saved without it keep the first. */
   turnForm = 2
   declare turnDepth: number
@@ -1136,6 +1138,7 @@ export class Dive {
     if (this.phase === 'protocol' || this.finished) return
     this.phase = 'protocol'
     this.finalDrive = this.armDrive ?? this.drive
+    this.risen = Math.abs(this.v)
     this.v = 0
     this.drive = 0
     this.haze = this.deepStrain = 0

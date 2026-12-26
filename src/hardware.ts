@@ -68,11 +68,14 @@ vec3 silicone(vec3 n,vec3 v,vec3 r,float ripple){
     around=mix(vec3(.07,.16,.19)+.20*tint,around,smoothstep(-.14,.10,r.y));
     vec3 c=base*(vec3(.50,.58,.68)+.22*n.y+.95*key);
     c+=shine*around*(.075+.74*pow(1.-nv,3.6));
+    shine*=soaked();
     c+=shine*open*vec3(1.,.95,.87)*(.20*pow(nh,18.)+.50*pow(nh,140.));
     // The last of the water stands on it in beads.
     float footprint=length(fwidth(spot));
     if(footprint<.0011){
-      vec4 pearl=beads(vec2(abs(spot.x)-.7*spot.z,spot.y-.45*spot.z),.0056,.26,footprint);
+      vec2 at=vec2(abs(spot.x)-.7*spot.z,spot.y-.45*spot.z);
+      vec4 pearl=beads(at,.0056,.26,footprint), run=runnels(vec2(atan(spot.x,spot.z-.045)*.125,spot.y),footprint);
+      if(run.z>pearl.z)pearl=run;
       vec2 catch1=pearl.xy-vec2(-.26,.34);
       c+=pearl.z*shine*(.10*around+vec3(.95,1.,1.05)*(1.-smoothstep(.010,.11,dot(catch1,catch1)))*(.45+.9*key));
     }
@@ -159,7 +162,9 @@ void main(){
    }
    if(aired>.5){
      // A few drops cling to the outside.
-     vec4 pearl=beads(vec2(abs(spot.x)+.031,spot.y),.0078,.15,length(fwidth(spot)));
+     float footprint=length(fwidth(spot));
+     vec4 pearl=beads(vec2(abs(spot.x)+.031,spot.y),.0078,.15,footprint), run=runnels(vec2(atan(spot.x,spot.z-.045)*.125,spot.y),footprint);
+     if(run.z>pearl.z)pearl=run;
      vec2 catch1=pearl.xy-vec2(-.30,.38);
      float point=.72*pearl.z*(1.-smoothstep(.004,.075,dot(catch1,catch1))), lens=pearl.z*smoothstep(.25,1.,length(pearl.xy));
      result=mix(result,mix(vec3(.10,.17,.20),vec3(.78,.88,.95),clamp(.5-.6*pearl.y,0.,1.)),.55*lens)+point;
@@ -249,7 +254,7 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
   }
   dst.setIndex([...indices, ...panes])
   const m = new T.ShaderMaterial({
-    uniforms: { ...sea.u, worn: { value: 0 }, ...(glass && { mist: { value: 0 } }) },
+    uniforms: { ...sea.u, worn: { value: 0 }, runoff: { value: -1 }, ...(glass && { mist: { value: 0 } }) },
     // Every part can show the dial. Only its own pixels ask for it.
     defines: glass ? { GLASS: 1 } : { COMPUTER: 1 },
     side: T.DoubleSide,
@@ -501,6 +506,7 @@ function headgear(body) {
   if (frame) {
     const { uniforms } = frame.material as T.ShaderMaterial
     uniforms.worn = body.suit.uniforms.masked
+    uniforms.runoff = body.suit.uniforms.runoff
     body.mist = uniforms.mist
   }
   shell.position.copy(origin).negate()
