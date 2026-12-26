@@ -8,6 +8,10 @@ export function strokeControl(d) {
   return new StrokeControl(d)
 }
 
+// A swimmer in rhythm taps a little before the stroke has run out. Seconds of
+// the dive, so the same part of a stroke counts at any game speed.
+const early = .7
+
 class StrokeControl {
   declare training: boolean
   declare marks: number[]
@@ -21,6 +25,8 @@ class StrokeControl {
   declare leg: string
   declare queued: boolean
   declare since: number
+  // When the next stroke was tapped, if that was before the end of this one.
+  declare tapped: number | null
 
   constructor(d) {
     this.training = !d.sled && d.opts.mode === 'Training'
@@ -35,7 +41,7 @@ class StrokeControl {
   reset() {
     this.until = this.distance = 0
     this.armed = false
-    this.leg = null
+    this.leg = this.tapped = null
   }
   press(d) {
     // VWT swims back in bifins. Never queue a kick on the sled.
@@ -59,15 +65,38 @@ class StrokeControl {
     // Re-indexing at the turn is part of the tuck. It must not
     // consume a stroke the player queued before the legs opened.
     const start = d.openingStroke ? d.catchCycle : d.cycle
+    // Fins keep the next kick for a new tap: two in a row reach forward.
+    if (d.cycle < this.until) {
+      if ((d.e.style === 'pull' || d.e.style === 'bare') && !this.turning(d)) this.tapped = d.t
+      return
+    }
     if (d.code === 'CNF') {
       // Commit only to foot closure. A tap in the glide loads the
       // next catch, but an input mid-recovery mustn't add an entire
       // extra stroke after the player has stopped pressing.
       const cycle = Math.floor(start) + (start % 1 >= kickEnd ? 1 : 0)
-      if (d.cycle >= this.until) this.until = cycle + kickEnd
+      this.until = cycle + kickEnd
       return
     }
-    if (d.cycle >= this.until) this.until = start + stroke - carry / d.e.period
+    this.until = start + stroke - carry / d.e.period
+  }
+  turning(d) {
+    return d.lineReleased || d.braking || (!d.up && (d.turnPending || d.tagQueued))
+  }
+  // One early tap waits for the end of the stroke, and not for long.
+  chain(d) {
+    if (this.tapped == null || d.cycle < this.until) return false
+    if (this.turning(d) || d.t - this.tapped > early) {
+      this.tapped = null
+      return false
+    }
+    // After a short kick in freefall the legs let go first. Without that
+    // the next one would be a full stroke, with the arms overhead.
+    if (d.trimKick) return true
+    this.tapped = null
+    // Each tap is one stroke, so the hands keep their beat.
+    this.until += d.e.style === 'pull' ? .5 : 1
+    return false
   }
   // A beginner's legs stop at the last warning, even with Kick held down.
   wavering(d) {
@@ -81,6 +110,7 @@ class StrokeControl {
       else {
         held = false
         this.until = 0
+        this.tapped = null
       }
     }
     // Carry a held swim control across a tag just like a press during
@@ -91,13 +121,19 @@ class StrokeControl {
     const from = d.d
     const fromCycle = d.cycle
     const wasSettled = d.settled
-    const active = (held || fromCycle < this.until) && !d.lineReleased
+    const cue = d.returnCue
+    const active = !this.chain(d) && (held || fromCycle < this.until) && !d.lineReleased
     d.tick(dt, active, held)
+    // The last warning is a new question. An older tap is no answer to it.
+    if (d.returnCue === 2 && cue !== 2) this.tapped = null
     // During a freefall recovery the previous stroke can still park
     // before the new one starts. The phase jump is pose alignment and
     // must not consume a queued tap, even after the player lets go.
     if (d.code !== 'CNF' && fromCycle < this.until && !wasSettled && d.settled) this.until += d.cycle - fromCycle
-    if (d.lineReleased) this.until = 0
+    if (d.lineReleased) {
+      this.until = 0
+      this.tapped = null
+    }
     if ((phase === 'count' && d.phase !== 'count' && (held || this.queued)) || (phase === 'down' && d.up && this.queued)) {
       this.queued = false
       this.press(d)

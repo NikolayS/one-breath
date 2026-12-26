@@ -136,10 +136,30 @@ for (const seed of [7, 8, 9, 10, 11]) {
   const events = run(s, 140)
   assert.deepEqual(kinds(events).filter(k => k === 'surface'), ['surface'])
   assert.equal(s.phase, 'breathing')
-  assert(s.air <= 0 && s.t > 45, 'A breath is long enough to play')
+  assert(s.air === 0 && s.t > 45, 'A breath is long enough to play')
   s.again()
   assert.equal(s.phase, 'under')
   assert.deepEqual([s.air, s.count, s.rings.length], [100, 0, 0])
+}
+// Out of air is told once, on the way up, and the bar never goes below empty.
+for (const kick of [false, true]) {
+  const s = swim(), order: string[] = []
+  let least = 100, up = 0
+  run(s, 100, () => ({ kick: kick && s.air < 3 }), () => { least = Math.min(least, s.air); if (s.phase === 'rising') up += dt })
+  assert.equal(least, 0, 'Air went to ' + least)
+  assert(up > 1, 'The way up without air')
+  s.again()
+  s.air = .4
+  order.push(...kinds(run(s, 30)))
+  assert.deepEqual(order, ['empty', 'surface'])
+}
+// A last puff that costs more than is left ends at zero as well.
+{
+  const s = swim()
+  s.air = 5
+  const seen = kinds([...puff(s, middle), ...run(s, .1)])
+  assert.deepEqual(seen, ['ring', 'empty'])
+  assert.equal(s.air, 0)
 }
 console.log('PASS · Through the middle counts, a touch breaks it, and a breath is only a breath')
 
@@ -258,6 +278,101 @@ for (const late of ['opens', 'breaks']) {
   assert.equal(p.known.stopBroadcast, visits[1].stop)
   assert.equal(p.location.hash, '#rings-0')
 }
+// The handlers as they stand in ring-scene.ts, on stand-ins. A best counts
+// from the ring that made it, whichever way the player leaves.
+{
+  const own = [/^  const speak = [\s\S]*?^  \}/m, /^  function learned\([\s\S]*?^  \}/m, /^  function teach\([\s\S]*?^  \}/m, /^  function happened\([\s\S]*?^  \}/m, /^  function board3\([\s\S]*?^  \}/m,
+    /^  function stopInput\([\s\S]*?^  \}/m, /^  function stop\([\s\S]*?^  \}/m, /^  async function open\([\s\S]*?^  \}/m, /^  function again\([\s\S]*?^  \}/m, /^const outOfAir = .*$/m, /^const praise = .*$/m]
+    .map(p => { const found = scene.match(p); assert(found, String(p)); return found[0] }).join('\n')
+  const body = new Bun.Transpiler({ loader: 'ts' }).transformSync(own + '\nexport { happened, board3, stop, open, again }').replace(/export \{[^}]*\};?/, '')
+  const box = (): any => {
+    const names = new Set<string>(), set: any = {}
+    return Object.assign(set, { textContent: '', hidden: false, style: { setProperty() {} }, focus() {}, offsetWidth: 0,
+      setAttribute(k, v) { set[k] = v }, getAttribute: k => set[k],
+      classList: { add: k => names.add(k), remove: k => names.delete(k), contains: k => names.has(k), toggle: (k, on) => (on ? names.add(k) : names.delete(k), on) } })
+  }
+  const visit = (best: number) => {
+    const disk = new Map([[ringsKey, JSON.stringify({ best, told: ['blow', 'wait', 'steer', 'sink', 'art'] })]])
+    const localStorage: any = { getItem: k => disk.get(k) ?? null, setItem: (k, v) => void disk.set(k, String(v)) }
+    const [title, line, say, count, board, blowing, kicking, veil, bar, meter] = Array.from({ length: 10 }, box)
+    const stage = () => ({ swim: swim(), dispose() {}, clearWater() {}, prepare: async () => true, renderer: { domElement: {} } })
+    const reset = () => ({ resets: 0, keys: new Set(), pointer: null, forward: false, reset() { this.resets++ } })
+    const rest = Object.assign(box(), { querySelector: (q: string) => q === 'strong' ? title : line })
+    const kept = readRings(localStorage)
+    const known: any = { localStorage, readRings, writeRings, holds, zone: String, kept, before: kept.best, min: Math.min, say, count, board, blowing, kicking, veil, bar, meter, rest, pads: box(), cover: box(), place: box(),
+      kick: reset(), puff: reset(), scene: stage(), sites, RingScene: function () { return stage() }, canvasInput() {}, play() {}, requestAnimationFrame() {}, cancelAnimationFrame() {}, setTimeout: (run) => setTimeout(run, 0),
+      find: box, session: 0, closed: false, paused: false, camera: 0, slide: .5, drag: null, until: 0, clock: 0, hint: '', shown: -1, touch: false,
+      bindings: { abort() {} }, host: { replaceChildren() {} }, done() {}, gear() {}, state: {}, view: {} }
+    const run = new Function('env', 'with (env) {' + body + '\nreturn { happened, board3, stop, open, again } }')(around(known))
+    const pass = () => { const s = known.scene.swim; s.count++; s.chain++; run.happened({ type: 'pass', chain: s.chain }) }
+    return { known, say, line, board, blowing, kicking, ...run, pass, stored: () => readRings(localStorage).best }
+  }
+  // Leave with X or Escape under water.
+  let v = visit(0)
+  v.pass()
+  assert.equal(v.stored(), 1, 'The best is kept with the ring')
+  v.stop()
+  assert.equal(v.stored(), 1, 'Leaving lost the best')
+  // Choose another site under water. The next breath is measured against it.
+  v = visit(0)
+  v.pass(); v.pass()
+  await v.open(39)
+  assert.equal(v.known.scene.swim.count, 0)
+  assert.equal(v.stored(), 2, 'Another site lost the best')
+  v.pass()
+  v.happened({ type: 'surface' })
+  assert.equal(v.line.textContent, 'Your best is 2')
+  // The card still knows what the best was before this breath.
+  for (const [old, rings, card] of [[0, 1, 'Your best yet!'], [1, 3, 'Your best yet!'], [3, 3, 'Your best is 3'], [3, 1, 'Your best is 3'], [0, 0, 'The next one is yours']] as const) {
+    v = visit(old)
+    for (let i = 0; i < rings; i++) v.pass()
+    v.happened({ type: 'surface' })
+    assert.equal(v.line.textContent, card, old + ' then ' + rings)
+    assert.equal(v.stored(), Math.max(old, rings))
+  }
+  // And again on the next breath of the same visit.
+  v = visit(1)
+  v.pass(); v.pass()
+  v.happened({ type: 'surface' })
+  v.known.scene.swim.phase = 'breathing'
+  v.again()
+  await new Promise(resume => setTimeout(resume, 5))
+  assert.equal(v.known.scene.swim.phase, 'under')
+  v.pass(); v.pass()
+  v.happened({ type: 'surface' })
+  assert.equal(v.line.textContent, 'Your best is 2', 'The same number again is no new best')
+
+  // Without air the hint gives way to the reason, and both buttons go dim
+  // until the next breath.
+  v = visit(0)
+  const { known } = v, s = known.scene.swim
+  known.kept.told = []
+  v.board3()
+  assert.equal(v.say.textContent, 'Hold Blow. Release in gold.')
+  assert(!v.board.classList.contains('out'))
+  s.air = 0
+  s.phase = 'rising'
+  v.happened({ type: 'empty' })
+  v.board3()
+  assert.equal(v.say.textContent, 'Out of air. Heading up.')
+  assert(v.board.classList.contains('out') && v.blowing['aria-disabled'] === 'true' && v.kicking['aria-disabled'] === 'true')
+  assert(known.kick.resets && known.puff.resets && !known.slide, 'A thumb still down does nothing now')
+  // A ring that is passed on the way up is praised, then the reason is back.
+  v.pass()
+  v.board3()
+  assert.equal(v.say.textContent, 'Through!')
+  known.clock += 5
+  v.board3()
+  assert.equal(v.say.textContent, 'Out of air. Heading up.')
+  assert(!v.say.classList.contains('good'))
+  v.happened({ type: 'surface' })
+  s.phase = 'breathing'
+  v.board3()
+  assert.equal(v.say.textContent, '')
+  assert(!v.board.classList.contains('out') && v.blowing['aria-disabled'] === 'false')
+  assert(/#rings\.out \.rPads button \{ opacity:/.test(scene), 'The buttons look as they work')
+}
+console.log('PASS · The best is safe from the ring on, and no air says why')
 // Every way in is there: a card, both menus and the link.
 assert(/btn\('rings'/.test(app.slice(app.indexOf('async function exploration('))), 'A card in Explore')
 assert(/if \(a === 'rings'\) return ringTrip\(/.test(app) && /page === 'rings'\) return ringTrip\(option\)/.test(app))

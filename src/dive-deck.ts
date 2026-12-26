@@ -16,5 +16,6 @@ export function deck(d: Dive) {
 
 // For a second after the last stroke a tap may still be meant for swimming.
 // Only the signal that is due counts then. The clock runs on as always.
-export const straySignal = (d: Dive, step: number, rate = 1) =>
-  step !== d.protocol && d.surfaceTime / Math.max(1, rate) < 1
+// The judges keep real time, whatever the speed of the dive was.
+export const straySignal = (d: Dive, step: number, _rate?: number) =>
+  step !== d.protocol && d.surfaceTime < 1

@@ -551,6 +551,7 @@ const style = `
 #rings .rPads { position:absolute; bottom:max(26px, env(safe-area-inset-bottom)); left:max(24px, env(safe-area-inset-left)); right:max(24px, env(safe-area-inset-right)); display:flex; justify-content:space-between }
 #rings .rPads button { position:relative; width:98px; height:98px; padding:0; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:17px; font-weight:700;
   touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+#rings.out .rPads button { opacity:.4 }
 #rBlow { color:#fff; background:#03192cc2; border:0 }
 #rBlow::before, #rBlow::after { content:''; position:absolute; inset:-7px; border-radius:50%; pointer-events:none; -webkit-mask:radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask:radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)) }
 #rBlow::before { background:conic-gradient(#ffffff40 var(--from), #ffda78a8 0 var(--to), #ffffff40 0) }
@@ -582,6 +583,7 @@ const style = `
 }`
 
 const praise = ['', 'Through!', 'Two in one go!', 'Three in one go!', 'Four in one go!']
+const outOfAir = 'Out of air. Heading up.'
 const blunders = { short: ['Too short. Blub.', 'Just a burp.'], long: ['Too long. Bubble party!', 'That was a jacuzzi.'] }
 type Trip = {
   gear: (id: number) => any
@@ -593,6 +595,8 @@ type Trip = {
 }
 export async function playRings(host: HTMLElement, state, at: number, { gear, bindSound, moved, link, done }: Trip) {
   let kept = readRings(localStorage)
+  // The best before this breath.
+  let before = kept.best
   const bindings = new AbortController()
   const on = (element: EventTarget, event: string, handler) => element.addEventListener(event, handler, { signal: bindings.signal })
   const tool = (id: string, name: string, glyph: string) => `<button type="button" class="icon" id="${id}" title="${name}" aria-label="${name}">${icon(glyph)}</button>`
@@ -670,7 +674,14 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
     if (event.type === 'touch') speak('Touched. A necklace!')
     if (event.type === 'tangle') speak('Two rings, one necklace')
     if (event.type === 'thread') speak('Ring through ring!', 2.4, true)
+    if (event.type === 'empty') {
+      // The diver swims up alone from here.
+      stopInput()
+      speak(outOfAir)
+    }
     if (event.type === 'pass') {
+      // Now, because the player can leave or change the site on any breath.
+      if (s.count > kept.best) writeRings(localStorage, kept = { ...kept, best: s.count })
       learned('kick')
       learned('steer')
       speak(praise[min(event.chain, 4)], 2, true)
@@ -679,13 +690,11 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
       count.classList.add('up')
     }
     if (event.type === 'surface') {
-      const record = s.count > kept.best
-      if (record) writeRings(localStorage, kept = { ...kept, best: s.count })
+      const record = s.count > before
       rest.querySelector('strong').textContent = s.count + (s.count === 1 ? ' ring' : ' rings') + ' on one breath'
       rest.querySelector('p').textContent = record ? 'Your best yet!' : kept.best ? 'Your best is ' + kept.best : 'The next one is yours'
       say.textContent = hint = ''
-      kick.reset()
-      puff.reset()
+      stopInput()
       pads.hidden = true
       rest.hidden = false
       find('#rAgain').focus({ preventScroll: true })
@@ -703,7 +712,17 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
     blowing.style.setProperty('--hold', zone(min(holds.burst, s.hold ?? 0)))
     blowing.classList.toggle('sweet', s.hold >= holds.short && s.hold <= holds.long)
     kicking.classList.toggle('pressed', kick.forward)
-    if (clock > until && !hint) say.textContent = ''
+    const out = s.phase === 'rising'
+    if (board.classList.contains('out') !== out) {
+      board.classList.toggle('out', out)
+      for (const pad of [blowing, kicking]) pad.setAttribute('aria-disabled', String(out))
+    }
+    if (clock > until && !hint) {
+      // Praise for a last ring may come between. Then say it again.
+      const idle = out ? outOfAir : ''
+      if (say.textContent !== idle) say.textContent = idle
+      if (out) say.classList.remove('good')
+    }
     if (s.phase !== 'under') return
     const ring = s.next
     if (!ring && !s.rings.length && s.y - s.home < .5) teach('blow', 'Hold Blow. Release in gold.')
@@ -781,6 +800,7 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
       throw error
     }
     scene = next
+    before = kept.best
     shown = -1
     rest.hidden = true
     pads.hidden = false
@@ -795,6 +815,7 @@ export async function playRings(host: HTMLElement, state, at: number, { gear, bi
     setTimeout(() => {
       if (closed || scene?.swim !== s) return veil.classList.remove('on')
       s.again()
+      before = kept.best
       scene.clearWater()
       rest.hidden = true
       pads.hidden = false
