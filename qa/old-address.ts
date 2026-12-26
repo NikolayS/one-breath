@@ -15,7 +15,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH 
 const [pageFile, pictures] = process.argv.slice(2)
 const root = resolve(import.meta.dir, '../docs'), game = 'https://freediver.dev'
 const source = await bundle(entries.game, false)
-// The button and the link wait for one word in bring.ts. Try both.
+// One word in bring.ts shows the button and the link. Try both.
 const flag = 'var recoveryLive = ' + recoveryLive
 assert.equal(source.split(flag).length, 2)
 const built = (live: boolean) => source.replace(flag, 'var recoveryLive = ' + live)
@@ -88,7 +88,7 @@ async function saveFile(someone: Awaited<ReturnType<typeof visitor>>, items: Rec
 }
 const upload = (buffer: Buffer) => ({ name: 'old.json', mimeType: 'application/json', buffer })
 try {
-  // Until the page is approved, the game doesn't mention it.
+  // Switched off, the game doesn't mention the page.
   const off = await visitor(false)
   await off.seed(plain, { [key]: JSON.stringify(quiet) })
   const silent = await off.open(game + '/#settings')
@@ -110,6 +110,8 @@ try {
   const file = await saveFile(on, oldItems)
   const a = await on.open(game + '/#settings'), b = await on.open(game + '/')
   await a.locator('#bringProgress').scrollIntoViewIfNeeded()
+  // The browser may have cleared the old save, so the game can't promise it.
+  assert.match(await a.locator('.progressControls').innerText(), /may still have your progress/)
   await shot(a, 'settings')
   await a.locator('#bringProgress').click()
   const link = a.locator('#recoveryPage')

@@ -931,7 +931,7 @@ function progressControls() {
     '<small>Everything is saved in this browser only. Keep a file to move it to another device or in case the browser clears its data.</small>' +
     '<div class="buttons"><button type="button" class="secondary" id="saveBackup">Save backup</button>' +
     '<button type="button" class="secondary" id="openBackup">Restore backup</button></div>' +
-    (recoveryLive ? '<small>Played at the old address, nikolays.github.io/one-breath? Your dives are still there.</small>' +
+    (recoveryLive ? '<small>Played at the old address, nikolays.github.io/one-breath? This browser may still have your progress from there.</small>' +
       '<button type="button" class="secondary" id="bringProgress">Bring my progress</button>' : '') +
     backupInput +
     damagedControls() +
@@ -1002,7 +1002,7 @@ function bindProgress() {
 // Another address can't be read from here, so the player carries a file.
 function bringProgress() {
   show('bring', 'Bring my progress', '<div class="stack">' +
-    '<p>Your browser keeps progress apart for each address. A small page at the old address saves yours to a file, and you open that file here.</p>' +
+    '<p>Your browser keeps progress apart for each address. If it still has yours from the old address, a small page there saves it to a file, and you open that file here.</p>' +
     '<p><b>1.</b> Open the page in this same browser and save the file.</p>' +
     '<a class="secondary" id="recoveryPage" href="' + recoveryPage + '" target="_blank" rel="noopener noreferrer">Open the old address</a>' +
     '<p><b>2.</b> Come back and choose the file. You see what is in it before anything changes.</p>' +
