@@ -5,6 +5,7 @@ import { clamp, smooth } from './engine.ts'
 import { bassPortrait } from './catalina-life.ts'
 import { sheepheadPortrait } from './sheephead.ts'
 import { leopardShark } from './leopard-shark.ts'
+import { along, beyond, clock, visit, type Visit } from './visitors.ts'
 import { marketSquid } from './market-squid.ts'
 import { munkPass } from './munk-rays.ts'
 const { sin, cos, PI, abs, pow, sqrt } = Math
@@ -22,7 +23,7 @@ export const reserves = [
     name: 'Coral garden',
     brief:
       'Red Sea coral towers on either side of a winding gully. Look for the hawksbill close to the seagrass. Morays watch from crevices in the bank and lionfish hang beside them.',
-    species: ['Hawksbill turtle', 'Blue-spotted ray', 'Reef shark'],
+    species: ['Hawksbill turtle', 'Blue-spotted ray', 'Whitetip reef shark'],
   },
   {
     site: 8,
@@ -53,6 +54,7 @@ const dimensions = {
   'Green turtle': [1.6, .93],
   'Spotted eagle ray': [2.49, 1.78],
   'Reef shark': [2.6, 1.7],
+  'Whitetip reef shark': [1.86, 1.2],
   'Hawksbill turtle': [1.38, .81],
   'Blue-spotted ray': [.7, .55],
   'Reef manta': [4.21, 3.01],
@@ -145,6 +147,13 @@ export function animalAt(zone, i, t, p = V()) {
   if (zone < 2 && i > 0) p.y = -contour(zone, i, t)
   return p
 }
+// The water that the animals of a reserve swim through, out to their fins and
+// tails. Their rounds drift, so follow them for a quarter of an hour. Nothing
+// on the reef may grow into it.
+export function rounds(zone: number) {
+  return reserves[zone].species.flatMap((name, i) => Array.from({ length: 900 }, (_, t) =>
+    new T.Sphere(animalAt(zone, i, t), animalSize(name).reach + .05)))
+}
 function skin(w, pattern) {
   // Anchor markings to the rest mesh so a ray's spots stay fixed during every stroke.
   const vs = 'attribute vec3 skinRest;\n' + vertex
@@ -226,8 +235,17 @@ function skin(w, pattern) {
     base=mix(belly,back,smoothstep(-.32,.15,n.y));
    }else{
     float back=smoothstep(-.49,.04,n.y+.03*speck);
-    vec3 dorsal=kind<7.?vec3(.28,.39,.44):vec3(.13,.21,.25)+.6*(1.-smoothstep(.10,.15,length(fract(vec2(L.x,L.z+L.y*.69)*15.+.28*noise(q*15.))-.5)));
+    vec3 dorsal=kind<6.05?vec3(.28,.39,.44):kind<6.45?vec3(.35,.37,.38):kind<7.?vec3(.37,.335,.285)*(.90+.16*noise(q*7.)):vec3(.13,.21,.25)+.6*(1.-smoothstep(.10,.15,length(fract(vec2(L.x,L.z+L.y*.69)*15.+.28*noise(q*15.))-.5)));
     base=mix(vec3(.83,.83,.78),dorsal,back);
+    // Fins run from the root to the tip along v and around the edge along u,
+    // with the trailing edge at one half. Black margin and dusky tips of the
+    // grey reef shark, white tips of the whitetip.
+    if(kind>6.05&&kind<7.){
+      float tip=vUv.y, trailing=smoothstep(-.05,.30,-cos(6.2831853*vUv.x));
+      if(kind>6.55)base=mix(base,vec3(1.95,1.85,1.75),smoothstep(.63,.70,tip+.03*(speck-.5)));
+      else if(kind>6.25&&kind<6.45)base=mix(base,vec3(.022,.026,.030),max(trailing,smoothstep(.80,.92,tip)));
+      else if(kind>6.15&&kind<6.45)base=mix(base,vec3(.045,.050,.055),smoothstep(.74,.95,tip));
+    }
    }
    vec3 light=normalize(vec3(-.65,1.,.25));
    float shine=pow(max(.0,dot(normalize(v+light),n)),29.);
@@ -488,8 +506,10 @@ function ray(w, body, kind) {
     )
   }
 }
-function shark(w, body, large) {
-  const mat = skin(w, large ? 7 : 6),
+function shark(w, body, name: string) {
+  const large = name.startsWith('Whale'), grey = name.startsWith('grey'), white = name.startsWith('Whitetip')
+  const coat = large ? 7 : grey ? 6.1 : white ? 6.5 : 6
+  const mat = skin(w, coat), tips = white ? skin(w, 6.6) : mat, dusky = grey ? skin(w, 6.2) : mat, margin = grey ? skin(w, 6.3) : tips,
     dark = w.sea.mat(0x0e2224, 0.91, 0.07)
   const g = sections(
     body,
@@ -504,17 +524,26 @@ function shark(w, body, large) {
       [0.28, 0, 0.195, 0.175],
       [0.49, 0.006, 0.153, large ? 0.227 : 0.171],
       [0.72, 0.017, 0.119, large ? 0.226 : 0.146],
-      [0.84, 0.022, large ? 0.098 : 0.072, large ? 0.218 : 0.113],
-      [0.93, 0.012, large ? 0.064 : 0.017, large ? 0.196 : 0.039],
-      [0.95, 0.012, 0.005, large ? 0.17 : 0.008],
-    ],
+      // The whitetip has a short, broad and flattened snout.
+      [0.84, 0.022, large ? 0.098 : 0.072, large ? 0.218 : white ? .136 : 0.113],
+      [0.93, 0.012, large ? 0.064 : white ? .034 : 0.017, large ? 0.196 : white ? .096 : 0.039],
+      [0.95, 0.012, 0.005, large ? 0.17 : white ? .060 : 0.008],
+    ].map(([x, y, h, width]) => white ? [x, y, h*.84, width*(x > .6 ? 1 : .88)] : [x, y, h, width]),
     32,
   )
-  const top = foil(body, mat, 1, (u) => [
+  // A small second dorsal over the anal fin, both close to the tail.
+  const rear = large ? [] : [1, -1].map(side => {
+    const s = white ? 1.35 : 1
+    const fin = foil(body, side > 0 ? tips : dusky, 1, (u) => [-.045 - .13*s*u, .002, .125*s*u, .002 + .062*s*(1-u)**1.2, .003 + .011*(1-u)], 12)
+    fin.rotation.set(-side*PI/2, 0, 0, 'YXZ')
+    fin.position.set(-.60, side*(white ? .078 : .092), 0)
+    return fin
+  })
+  const top = foil(body, tips, 1, (u) => [
     -0.033 - 0.256 * u,
     0.002,
     u * 0.375,
-    0.002 + 0.163 * (1 - u) ** 1.3,
+    0.002 + 0.163 * (1 - u) ** (white ? 1. : 1.3),
     0.004 + 0.028 * (1 - u),
   ])
   top.rotation.set(-PI/2, 0, 0, 'YXZ')
@@ -524,10 +553,11 @@ function shark(w, body, large) {
   for (let side of [-1, 1]) {
     const lobe = foil(
       tail,
-      mat,
+      side > 0 ? margin : grey ? margin : mat,
       side,
       (u) => [
-        -.32*u, 0, u*(side===1 ? .45 : .26),
+        // The upper lobe of a reef shark is long and swept back.
+        -(coat > 6 && coat < 7 && side > 0 ? .44 : .32)*u, 0, u*(side===1 ? grey ? .52 : .45 : .26),
         .003 + .123*pow(1-u,.67), .003 + .026*(1-u),
       ],
       17,
@@ -535,7 +565,7 @@ function shark(w, body, large) {
     lobe.rotation.x = -PI / 2
     const base = group(body, 0, -.067, side*.134)
     pecs.push(base)
-    foil(base, mat, side, (u) => [
+    foil(base, dusky, side, (u) => [
       0.272 - 0.493 * u,
       -0.165 * u,
       0.476 * u,
@@ -562,7 +592,7 @@ function shark(w, body, large) {
         [0.428 - 0.035 * j, -0.052, 0.168 * side],
       ])
   }
-  body.scale.setScalar(large ? 2.35 : 1.14)
+  body.scale.setScalar(large ? 2.35 : white ? .75 : 1.14)
   return (t, bank = 0, alarm = 0) => {
     const f = t * (large ? 1.79 : 2.8) + .29*sin(.84*t)
     // Quieter beats between bursts. The dorsal and the fork share the
@@ -572,6 +602,11 @@ function shark(w, body, large) {
     const slope = (bend(-.085) - bend(-.105)) / .02
     top.position.z = bend(-.095) + slope*.095
     top.rotation.y = -Math.atan(slope)
+    const aft = (bend(-.70) - bend(-.64)) / -.06
+    for (const fin of rear) {
+      fin.position.z = bend(-.60)
+      fin.rotation.y = -Math.atan(aft)
+    }
     const trim = .052*sin(.71*t) + .07*alarm
     pecs[0].rotation.x = -.56*bank + trim
     pecs[1].rotation.x = -.56*bank - trim
@@ -587,7 +622,7 @@ function photoAnimal(w, root: T.Group, name: string): (time: number, bank: numbe
   if (name === 'California halibut') return halibut(w, root)
   if (name === 'Bat ray') return ray(w, root, 9)
   if (name.includes('turtle')) return turtle(w, root, name.startsWith('Hawksbill'))
-  if (name.includes('shark')) return shark(w, root, name.startsWith('Whale'))
+  if (name.includes('shark')) return shark(w, root, name)
   return ray(w, root, name.startsWith('Reef') ? 5 : name.startsWith('Blue') ? 4 : 3)
 }
 
@@ -633,17 +668,17 @@ export function wildlife(w) {
 // Wildlife transits sit to one side of the line, leaving the return route clear.
 export function passingAnimal(w, kind, transitDepth?: number) {
   const node = group(w.scene)
-  node.name = 'Passing ' + kind
-  const shelled = kind === 'turtle' || kind === 'hawksbill'
+  node.name = 'Passing ' + (kind.endsWith('shark') ? 'shark' : kind)
+  const shelled = kind === 'turtle' || kind === 'hawksbill', toothed = kind.endsWith('shark'), grey = kind.startsWith('grey')
   const flap = shelled ? turtle(w, node, kind === 'hawksbill') :
-    kind === 'shark' ? shark(w, node, false) : ray(w, node, kind === 'manta' ? 5 : 3)
+    toothed ? shark(w, node, kind) : ray(w, node, kind === 'manta' ? 5 : 3)
   const base = transitDepth ?? (shelled ? 5 : kind === 'manta' ? 10 : 14)
-  const speed = shelled ? 0.111 : kind === 'shark' ? .18 : .142
-  const scale = kind === 'manta' ? 1.6 : shelled ? .78 : kind === 'eagle ray' ? 1.02 : 1.24
+  const speed = shelled ? 0.111 : toothed ? .18 : .142
+  const scale = kind === 'manta' ? 1.6 : shelled ? .78 : kind === 'eagle ray' ? 1.02 : grey ? .76 : 1.24
   node.scale.setScalar(scale)
   // Room for the beating wings, but not for the last thin half of a ray's tail.
   node.userData.girth = shelled ? { half: [.7, .5, .78], pace: .33 } :
-    kind === 'shark' ? { half: [1.3, .54, .72], centre: -.16, pace: .69 } :
+    toothed ? { half: [1.3, .54, .72], centre: -.16, pace: .69 } :
       { half: [.93, .38, 1.14], centre: -.3, pace: .57 }
   const tangent = V()
   function guide(t: number, p: T.Vector3) {
@@ -743,15 +778,19 @@ export function shoreAnimals(w) {
     if (i) root.scale.multiplyScalar(0.84)
     return { root, swim }
   })
-  const at = (t, i, p, near) => {
+  let met: Visit | null | undefined
+  const at = (time, i, p, near) => {
+    const t = met ? along(met, time) : time
     // The outer animal follows a broader arc. The nearer shark moves
     // out along the sand when the diver arrives at the bottom.
     const a = i
       ? .135*t + .624 - .199*(target - 10) + .21*sin(.46*t + .63)
       : .236*t + 2.04 - .19*(target - 10) + .15*sin(.33*t)
     const stretch = i ? .24*cos(.21*t) + .085*sin(.47*t) : .18 + .18*sin(.42*t) + .43*near
-    const x = ((i ? 3.28 : 1.68) + stretch)*cos(a)
-    const z = -.49 + ((i ? 3.12 : 1.57) + stretch)*sin(a)
+    // They come in over the sand from one side and leave it on the other.
+    const out = met ? beyond(met, time, .55) : 0
+    const x = ((i ? 3.28 : 1.68) + stretch + out)*cos(a)
+    const z = -.49 + ((i ? 3.12 : 1.57) + stretch + out)*sin(a)
     return p.set(x, .357 + .030*sin(a*2.7), z)
   }
   // The charted slope is made of flat facets. Reading the sand at points
@@ -763,11 +802,13 @@ export function shoreAnimals(w) {
   return (t, d) => {
     squid(t)
     rays(t)
+    met = visit(w, 'sharks')
+    if (met) t = clock(met)
     row.forEach(({ root, swim }, i) => {
       const near = smooth(1 - abs(d-target)/4.7)
       const p = at(t, i, root.position, near)
       const below = shoreDepth(p.x, p.z, target)
-      root.visible = abs(d + p.y - below) < 10
+      root.visible = met !== null && abs(d + p.y - below) < 10
       if (!root.visible) {
         p.y -= below
         // A hidden animal leaves no shadow behind on the sand.

@@ -313,6 +313,23 @@ float swallowed(vec3 point,float share){
  float lobe=smoothstep(.55,1.,ahead);
  return .42*torchSource.w*lobe*lobe*exp(-1.5*r*share)*(1.-smoothstep(4.,6.5,r))/(1.+1.9*r*r);
 }
+// Around a lens inside the layer the lamp is summed over distances that are
+// the same for every sight line, so its glow cannot break into bands.
+float halo(vec3 dir,float s0,float fall,float lift,float above,float below){
+ float sum=0., clear=1., from=0., to=.09, thick=layers.z;
+ for(int i=0;i<9;i++){
+   float A=s0+fall*from+lift+.2, B=s0+fall*to+lift+.2;
+   float mass=max(0.,mean(A,B,1.3)-mean(A-thick+.1,B-thick+.1,1.));
+   float gone=clear*(1.-exp(-layers.w*1.81*mass*(to-from)));
+   float r=mix(from,to,.45), inside=max(0.,mix(A,B,.45)-.2);
+   float into=.02+(below>0.?max(0.,thick-inside):inside);
+   sum+=gone*swallowed(eye+dir*r,into/(into+above+below));
+   clear-=gone;
+   from=to;
+   to*=1.62;
+ }
+ return sum;
+}
 float level(float blur,float scale){return log2(max(1.,scale*blur));}
 void main(){
  vec3 dir=normalize((rays*vec4(at*2.-1.,1.,1.)).xyz);
@@ -330,10 +347,15 @@ void main(){
  // Clear water between the lamp and either face of the cloud.
  float above=max(0.,torchSource.y+cloud), below=max(0.,-torchSource.y-cloud-thick);
  if(far>near){
-   float span=min(far-near,16.), previous=near, s=s0+fall*near, here=0.;
+   // Ease into the longest march. A plain limit draws a line across the
+   // haze where the lower face comes within reach.
+   float room=(far-near)*.0625, span=(far-near)*pow(1.+room*room*room*room,-.25);
+   // Within the haze the first metre holds nearly all of the light.
+   float within=smoothstep(-1.6,.3,s0)*smoothstep(thick+3.2,thick+1.,s0);
+   float lift=0., previous=near, s=s0+fall*near, here=0.;
    for(int i=0;i<=STEPS;i++){
      float q=float(i)/float(STEPS);
-     float next=near+span*q*mix(.12,1.,q);
+     float next=near+span*mix(q*mix(.12,1.,q),q*mix(.03,1.,q*q),within);
      float len=next-previous, end=s0+fall*next;
      vec3 p=eye+dir*next;
      // Filter the field over the pixel and over the length of the step.
@@ -347,8 +369,8 @@ void main(){
      float there=swell*(1.12*(broad.x-.5)+.50*(small.x-.5)+shore*(.16+.5*(small.y-.5)));
      // Round the column off below that lid, or the march slices it flat.
      float rise=wake.z*exp(-dot(away,away)*wake.w)*(.55+.9*small.y);
-     float room=max(.05,lid-.12-there);
-     there+=rise>0.?rise*room/(rise+room):rise;
+     float head=max(.05,lid-.12-there);
+     there+=rise>0.?rise*head/(rise+head):rise;
      if(i>0){
        float A=s+here+.2, B=end+there+.2;
        float mass=mean(A,B,1.3)-mean(s-.35*here-thick+.3,end-.35*there-thick+.3,1.);
@@ -383,10 +405,12 @@ void main(){
        clear-=gone;
        if(clear<.012)break;
      }
+     else lift=there;
      previous=next;
      s=end;
      here=there;
    }
+   if(torchSource.w>0.&&within>0.)torch=mix(torch,halo(dir,s0,fall,lift,above,below),within);
  }
  float inv=1./max(.0001,weight);
  lum*=inv; torch*=inv; where*=inv; deepest*=inv;
@@ -462,6 +486,23 @@ void main(){
    vec2 px=1./vec2(textureSize(sceneDepth,0));
    cover=.6*cover+.1*(smoothstep(from,to,range(at+vec2(px.x,0.),stretch))+smoothstep(from,to,range(at-vec2(px.x,0.),stretch))
     +smoothstep(from,to,range(at+vec2(0.,px.y),stretch))+smoothstep(from,to,range(at-vec2(0.,px.y),stretch)));
+ }
+ // Where the wall of the shaft comes up through the cloud, only the thin
+ // haze that laps against it is in front of the stone. Look a little way
+ // around as well, or every ledge would cut it off sharply.
+ if(basin>0.&&mist.w>.01&&s0<0.){
+   float lap=smoothstep(6.5,9.5,length((eye+dir*dist).xz)), own=clamp((dist-from)*.1,0.,1.), open=own;
+   if(lap>0.){
+     vec2 size=vec2(textureSize(sceneDepth,0)), wide=.019*vec2(size.y/size.x,1.);
+     for(int i=0;i<6;i++){
+       float a=1.0472*float(i);
+       float there=range(at+wide*vec2(cos(a),sin(a)),stretch)-from;
+       // An arm or the line beside this pixel says nothing about the wall.
+       open+=there<-4.?own:clamp(there*.1,0.,1.);
+     }
+     open/=7.;
+     cover*=mix(1.,open*open*(3.-2.*open),lap*smoothstep(0.,1.5,-s0));
+   }
  }
  // The floor of the shaft is there before the beams have changed hands.
  cover*=mist.w*smoothstep(0.,.58,arrive);

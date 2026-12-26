@@ -1,4 +1,4 @@
-import { type Dive, clamp, mix, smooth } from './engine.ts'
+import { turnAge, type Dive, clamp, mix, smooth } from './engine.ts'
 
 // One clock for the turn at the plate in the four line disciplines. The
 // motor uses the push, the scene swings the body and the rig folds it, so
@@ -53,17 +53,17 @@ export const turnsOnLine = (d: Dive) => !d.pool && !d.sled && !d.sta && !d.drift
 // The fins are widest early in the turn, while the hips drop past the hand.
 // Both cameras lead them by this much instead of chasing the blade.
 export const finsWide = (d: Dive) => turnsOnLine(d) && d.finnedDepth && d.up && d.tag
-  ? pulse(d.t - d.turnAt, .05, .42, .5, 1.1) : 0
+  ? pulse(turnAge(d), .05, .42, .5, 1.1) : 0
 
 // The first contact comes well before the body stops. The arm slows the
 // shoulders while the hips and legs keep travelling and begin to fold.
 export function plateTurn(d: Dive): PlateTurn | null {
   if (!turnsOnLine(d) || d.earlyTurn || (d.phase !== 'down' && d.phase !== 'plate' && !(d.up && d.tag))) return null
-  const age = d.up ? Math.max(0, d.t - d.turnAt) : 0
+  const age = d.up ? Math.max(0, turnAge(d)) : 0
   if (d.up ? age > 2.1 : d.target - d.d > .8) return null
   // Seconds since the hand took the plate. On the way in the time left follows
   // from the distance, because the arm brakes evenly.
-  const since = d.up || d.phase === 'plate' ? Math.max(0, d.t - (d.plateAt ?? d.turnAt))
+  const since = d.up ? Math.max(0, d.turnAt - (d.plateAt ?? d.turnAt)) + age : d.phase === 'plate' ? Math.max(0, d.t - (d.plateAt ?? d.turnAt))
     : (touch - reachSpeed(d.target - d.d)) / brake
   // The hips and legs keep the speed that the arm takes off the shoulders. They
   // swing fastest as the hand reaches the plate and are still swinging when the
@@ -110,29 +110,82 @@ export function plateTurn(d: Dive): PlateTurn | null {
   }
 }
 
+// The tag on its way from the plate to the cuff. Thumb and index keep it until the
+// arm has passed the body and is on its way up again. The water then lays it back
+// over the hand, hinged where it was held, and it slides down onto the cuff. A hand
+// that pulls past the ribs has no room for it there and lays it back sooner. So does
+// one that the lift bag's sled or the stone goes by.
+// In seconds of the turn: it starts to fold, lies on the hand, sits on the cuff.
+export const carries: Record<string, [number, number, number]> = {
+  CWT: [1.1, 1.42, 1.85], CWTB: [.9, 1.2, 1.6], VWT: [.8, 1.06, 1.55], NLT: [.22, .4, .56],
+  CNF: [.3, .54, .72], FIM: [.265, .44, .62], SKA: [.42, .62, .92],
+}
+export interface TagCarry {
+  // The tag turns with the hand instead of the plate it stood in, 0..1.
+  held: number
+  // The hand keeps its place on the card, and then goes with the arm again, 1..0.
+  kept: number
+  fold: number
+  slide: number
+  // How firmly each side of the pinch is still closed.
+  index: number
+  thumb: number
+  // The pad of the thumb lifts off first and lets the edge of the card pass.
+  open: number
+}
+export function tagCarry(code: string, age: number): TagCarry | null {
+  const [fold, lay, seat] = carries[code] ?? carries.FIM
+  if (age >= seat) return null
+  const back = smooth((age - fold) / (lay - fold))
+  return {
+    kept: 1 - smooth((age - .2) / Math.min(.5, lay - .15)),
+    held: smooth((age - (code === 'CNF' ? .2 : code === 'FIM' ? .15 : .1)) / .18),
+    fold: back,
+    slide: smooth((age - lay + .06) / (seat - lay + .06)),
+    index: 1 - smooth((age - fold - .01) / .2),
+    thumb: 1 - smooth((age - fold - .05) / .2),
+    open: smooth((age - fold) / .09),
+  }
+}
+
+// The hand comes down open over the lower end of the card and closes on it in the
+// last moments, so that it holds the card when it gets there.
+export function tagClose(d: Dive) {
+  if (d.up || d.phase === 'plate') return 1
+  const gap = Math.max(0, d.target - d.d)
+  return turnsOnLine(d) ? smooth(1 + (touch - reachSpeed(gap)) / brake / .2) : 1 - smooth(gap / .11)
+}
+
 // Turning short of the plate leaves only the line to hold. One hand closes on
 // it, the hips carry on down past that hand, and the arm then lifts the swing.
 // The cable, the body and the arm all read this clock.
-export function midwaterTurn(d: Pick<Dive, 'earlyTurn' | 'sled' | 't' | 'turnAt'>) {
+export function midwaterTurn(d: Pick<Dive, 'earlyTurn' | 'sled' | 't' | 'turnAt'> & { turnPace?: number, code?: string }) {
   if (!d.earlyTurn || d.sled) return null
-  const age = d.t - d.turnAt
-  const unload = Math.max(0, age - .79) * .65
+  const age = turnAge(d)
+  // The hand stays until the chest is up and the head well above it. Without
+  // fins to take over it stays a little longer, for the other one to come in.
+  const wait = d.code === 'FIM' && d.turnPace! > 1 ? .1 : 0
+  const unload = Math.max(0, age - 1.09 - wait) * .65
   return {
     age,
     unload,
+    // How upright the body is by the time this hand opens.
+    turned: (d.turnPace ?? 1) > 1 ? 1 : 0,
     // The thumb opens, then the fingers, and only then does the palm lift off.
-    thumb: smooth((age - .69) / .1),
-    loosen: smooth((age - .72) / .1),
+    thumb: smooth((age - .99 - wait) / .1),
+    loosen: smooth((age - 1.02 - wait) / .1),
     rotation: smooth(age / 1.74),
     withdraw: smooth(age / .26),
     // The hand, its pull on the line, and how firmly it tethers the shoulder.
     hand: smooth((age - .03) / .37) * (1 - smooth(unload / .44)),
-    load: smooth((age - .24) / .22) * (1 - smooth((age - .79) / .28)),
-    tether: smooth((age - .04) / .36) * (1 - smooth((age - .72) / .2)),
+    load: smooth((age - .24) / .22) * (1 - smooth((age - 1.09 - wait) / .28)),
+    tether: smooth((age - .04) / .36) * (1 - smooth((age - 1.02 - wait) / (.2 + wait / 2))),
     // How far the hips have dropped below where a dead stop would leave them.
-    swing: smooth((age - .08) / .8) * (1 - smooth((age - .98) / 1.1)),
-    curl: smooth((age - .03) / .54) * (1 - smooth((age - .78) / .7)),
-    heels: smooth((age - .28) / .61) * (1 - smooth((age - 1) / .62)),
+    swing: smooth((age - .08) / .8) * (1 - smooth((age - 1.16) / 1.05)),
+    curl: .92 * smooth((age - .03) / .54) * (1 - smooth((age - .78) / .7)),
+    heels: (d.turnPace! > 1 ? .85 : 1) * smooth((age - .28) / .61) * (1 - smooth((age - 1) / .62)),
+    // In FIM the free hand closes on the rope while the body still comes round.
+    meets: d.code === 'FIM' && (d.turnPace ?? 1) > 1 ? smooth((age - .9) / .3) : 0,
     trail: smooth((age - .83) / .68) * (1 - smooth((age - 1.56) / .54)),
     // Around the line: out to the side of it, the feet clear, and across.
     clear: smooth((age - .02) / .85) * (1 - smooth((age - 1.04) / .72)),

@@ -3,9 +3,9 @@ import { V } from './ocean.ts'
 import { ascentYaw } from './broadcast.ts'
 import { eliteProfile, fitness } from './training.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
-import { signals, waterline } from './surface.ts'
+import { afterword, signals, waterline } from './surface.ts'
 import { watchPlay } from './play-focus.ts'
-import { Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
+import { turnAge, Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
 import { splitClock } from './pace.ts'
 import { sites, tour } from './world.ts'
 import { fresh, loadout, gear, slots } from './equipment.ts'
@@ -119,7 +119,7 @@ function laneDrive(frames, lo, hi, u) {
     u * (1 - u) * ((1 - u) * slope(frames[lo - 1], a) - u * slope(b, frames[hi + 1]))
 }
 const nearPlate = (d: Dive) => turnsOnLine(d) &&
-  (d.phase === 'down' ? d.target - d.d < .8 : d.up && d.tag && d.t - d.turnAt < 2.1)
+  (d.phase === 'down' ? d.target - d.d < .8 : d.up && d.tag && turnAge(d) < 2.1)
 // The first frame on the plate, in seconds. Films never change once saved.
 const contacts = new WeakMap<object, number>()
 function plateContact(frames): number {
@@ -248,7 +248,7 @@ export function publicDemo({ code, site, target, system, delay = 0, hold = 0, ea
   return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, preview: true, lighting: 'Daylight' }
 }
 export { publicDemo as ascentDemo }
-export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number) {
+export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number, race = false) {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const film = new Film()
   d.start()
@@ -271,19 +271,23 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
     const coast = training && d.target >= 100 && returning > 3 && (
       code === 'CWTB' ? (returning - 3) % 1.9 >= 1.3 :
       ['CWT', 'FIM', 'VWT'].includes(code) && (returning - 3) % 3.2 >= 2.2)
+    // With the water lifting, a pull every 2.35 s down to about 5 m, let go early
+    // for a longer glide in between. A race opponent keeps its pace.
+    const f = d.cycle % .5
+    const lastPulls = !race && code === 'FIM' && d.d > 6.2 && (returning % 2.35 < .3 || f > .02 && f < .1)
     const press = d.sta
       ? d.focus < 0.49
       : d.pool
         ? d.sprint || d.v < d.maxSpeed * 0.94
         : d.up
-          ? returning >= 0 && !coast && (!d.finalGlide || d.v > -0.14)
+          ? returning >= 0 && (d.finalGlide && lastPulls || !coast && (!d.finalGlide || d.v > -0.14))
           : d.d < 17 || d.v < 0.41
     d.tick(1 / 90, Boolean(press))
     if (d.t) phase = d.cycle
     film.take(d, phase)
   }
   return { code, site, target, system: d.rules.name, kit: perks, intervention: d.intervention, blackout: d.blackout,
-    film: film.frames, trace: d.trace, time: d.t, form: d.form, demo: true, breath: d.breath }
+    film: film.frames, trace: d.trace, time: d.t, form: d.form, turnForm: d.turnForm, demo: true, breath: d.breath }
 }
 // Keep race time separate from the preparation and post-dive sequences.
 // Older saves have no signal timestamps. Never award them imaginary gestures.
@@ -306,9 +310,11 @@ export function timeline(log) {
   const completed = Number.isFinite(lastAction)
   const stamp = completed ? (handOnly ? stamps.hand : stamps.voice) : stamps?.end
   const stop = stamps ? clamp(seconds - (stamp ?? 0), 0, seconds) : 0
-  const end = finish + (completed ? lastAction + 1.31 : stamps ? stop : hasSurface ? 0.69 : 0)
+  const end = finish + (completed ? lastAction + afterword(log.mode) : stamps ? stop : hasSurface ? 0.69 : 0)
   function sample(d, now) {
     d.rules = rules
+    d.card = log.card
+    d.turnForm = log.turnForm ?? 1
     // A replay always shows the form used to earn that card. Older
     // films predate graded poses, so keep their original full reach.
     d.form = log.training?.initial ?? log.form ?? 1
@@ -344,6 +350,7 @@ export function timeline(log) {
     // From the sign to the words, so the hand can stay up for them.
     d.reply = spoken ? action.voice - action.sign : undefined
     d.count = 0
+    d.lens = log.lens && { ...log.lens, waited: log.lens.waited + Math.min(0, now) }
     if (now < 0) {
       d.t = d.d = d.v = d.drive = d.cycle = d.filmPhase = d.best = d.freefall = 0
       d.energy = log.entryReserve ?? 100
@@ -458,7 +465,7 @@ export function playFilm(host, state, log, done, bindSound,
   })
   // Meet the same teams on the water as during the dive. Night dives from
   // before there was company after dark stay as they were.
-  s.company = { visit: 0, night: -1, ...log.company }
+  s.company = { visit: 0, night: -1, ...log.preview && { tour: true }, ...log.company }
   const initial = replayCamera(log.camera ?? (log.broadcast ? 'broadcast' : log.finishPreview && s.pool ? 'chase' : 'side'))
   const copy = { ...state, lighting: log.lighting || state.lighting,
     headTorch: log.headTorch ?? (log.preview ? state.headTorch : true), view: initial.view }
@@ -909,7 +916,7 @@ export function playFilm(host, state, log, done, bindSound,
             : s.phase === 'wall' && !s.sprint && s.wallTouch != null
               ? 'Wall · ' + Math.max(0, now - s.wallTouch).toFixed(2) + ' s'
             : lengthCue && s.laps && now - s.turnAt < 1.5 ? (s.pushTime < 0 ? 'Turning' : 'Push-off')
-            : s.earlyTurn && s.t - s.turnAt < 1.26 ? 'Early turn'
+            : s.earlyTurn && turnAge(s) < 1.26 ? 'Early turn'
             : s.recordedLock && s.phase === 'down'
               ? (s.fillEmpty ? 'Mouthfill empty · EQ locked' : 'Mouthfill missed · EQ locked')
               : s.atBottomStop ? s.stopLabel

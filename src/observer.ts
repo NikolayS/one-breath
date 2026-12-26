@@ -7,15 +7,17 @@
 // close by. Positions and glances follow the dive clock. A replay seek has
 // no earlier frame to catch up with.
 import * as T from 'three'
+import { Outfit } from './companion.ts'
 import { Athlete } from './diver.ts'
 import { clamp, mix, smooth, type Dive } from './engine.ts'
 import { floatCover } from './float-fit.ts'
 import { V } from './ocean.ts'
-import { signals } from './surface.ts'
+import { holdPost } from './static.ts'
+import { afterword, signals } from './surface.ts'
 import { displacement } from './swell.ts'
 import { printed } from './tags.ts'
 
-const { PI, abs, atan2, cos, log, max, sin, sqrt } = Math
+const { PI, abs, atan2, cos, log, max, min, sin } = Math
 
 export const official = (d: Dive) => !!d.opts.mode && d.opts.mode !== 'Training'
 
@@ -35,6 +37,7 @@ const beyond = -.32
 /** Where the person being answered ends up, in metres on the surface. */
 export function station(d: Dive, root: T.Vector3, to = V()) {
   if (d.pool) {
+    if (d.sta && !official(d)) return to.set(holdPost(d).x, 0, holdPost(d).z)
     const z = root.z + ahead(d)
     return to.set(nextLane(d), 0, z > wallMark ? root.z + beyond : max(z, -wallMark))
   }
@@ -44,14 +47,24 @@ export function station(d: Dive, root: T.Vector3, to = V()) {
 }
 
 const onSurface = (d: Dive) => d.surfaceTime + (d.presentation || 0)
-const signAge = (d: Dive) => d.protocol >= 2
-  ? onSurface(d) - signals(d.maskAt, d.signalAt, d.deadline, d.rules, d.clipAt).sign : -Infinity
-
-// It takes a moment to read the sign before giving the same one back.
-export const reply = (d: Dive) => {
-  const age = signAge(d)
-  return smooth((age - .5) / .44) * (1 - smooth((age - 2.5) / .6))
+const signed = (d: Dive) => {
+  const { sign, voice } = signals(d.maskAt, d.signalAt, d.deadline, d.rules, d.clipAt)
+  return { age: d.protocol >= 2 ? onSurface(d) - sign : -Infinity, words: d.protocol >= 3 ? voice - sign : Infinity }
 }
+
+// It takes a moment to read the sign before giving the same one back. Then
+// the hand stays up for as long as the athlete's does: until the words are
+// out, or to the end where the sign is all there is.
+export const reply = (d: Dive) => {
+  const { age, words } = signed(d)
+  const until = d.rules.handOnly ? Infinity : words < 2.5 ? max(2.5, words + 1.25) : 2.5
+  return smooth((age - .5) / .44) * (1 - smooth((age - until) / .6))
+}
+
+// The judge sees the protocol out before a hand comes up with the card.
+const verdict = (d: Dive, acknowledged: number) => official(d) && d.card
+  ? smooth((acknowledged - 1.32) / .7) * (1 - smooth((acknowledged - afterword(d.opts.mode)) / .5)) : 0
+const cardColours: Record<string, number> = { white: 0xf6f8f7, yellow: 0xffd21c, red: 0xe5222b }
 
 // Quick taps overlap the lift of the mask with the raised hand. Pan at a
 // nearly steady rate there, with a short start and stop.
@@ -62,10 +75,19 @@ const steady = (x: number) => {
 // The same bearing on the turn of the circle nearest to a swimmer's heading.
 const beside = (angle: number, heading: number) => angle + 2 * PI * Math.round((heading - angle) / (2 * PI))
 
+const at = V()
+// Bearings of the fingertips, as the hand is right now.
+const tips = (rig: Athlete, eye: T.Vector3) => rig.arms[1].fingers.map(finger => {
+  rig.root.localToWorld(at.copy(finger[2].to))
+  return atan2(at.x - eye.x, at.z - eye.z)
+})
+
 /** World yaw of the athlete's gaze from the last metres to the end of the
  * protocol. It settles on the person in front, follows the mask up and out,
- * then comes back to them along with the hand. */
-export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: number, rising: number, person: { x: number, z: number }) {
+ * then comes back to them along with the hand. `half` is the angle from the
+ * middle of the picture to its side. Only a buddy answers by hand. */
+export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: number, rising: number, half: number,
+  person: { x: number, z: number }, buddy?: Athlete) {
   const heading = root.rotation.y
   const arriving = heading - (d.pool ? 0 : .25 * narrow)
   // Look for them already as the head comes up for the last time. The
@@ -87,14 +109,17 @@ export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: 
   const answer = mix(mix(face, hand, .4), (face + hand) / 2 + toward * .08, narrow)
   const mask = heading + (d.pool ? (lane?.shoulderTurn || 0) - mix(.58, .79, narrow) : -mix(.40, .85, narrow))
   const lift = smooth(pose.remove / .78) * (1 - smooth((pose.remove - .844) / .78))
-  // Look back at them for the reply, a little ahead of the lowering hand.
-  // The root starts that turn early, so it does not have to hurry.
-  const age = signAge(d)
-  const back = d.rules.handOnly ? (age - .92) / .36 : 1.3 * sqrt(pose.handRelease)
-  const shown = steady(age / .55) * (1 - steady(back))
-  return mix(mix(mix(arriving, rest, settle), mask, lift), answer, shown)
+  const { age } = signed(d)
+  // A buddy gives the sign back with the hand on the far side of their face.
+  // Once the athlete's own has been seen, move over if the picture ends
+  // before it.
+  const back = buddy?.arms && age > .7 ? min(answer, beside(min(...tips(buddy, eye)), face) + .97 * half) : answer
+  const sign = mix(answer, back, smooth((age - .74) / .4))
+  // Stay with the hand for as long as it is up, then be with them a little
+  // before it is down.
+  const shown = steady(age / .55) * (1 - smooth(pose.handRelease / .7))
+  return mix(mix(mix(arriving, rest, settle), mask, lift), sign, shown)
 }
-const at = V()
 
 /** The person to look at, where they are right now. After an early turn or
  * a finish between the walls they may still be on their way. */
@@ -188,6 +213,8 @@ const softMax = (a: number, b: number, k: number) => -softMin(-a, -b, k)
 /** Where the officials are along the pool. One waits a few metres down the
  * next lane, goes along with the swimmer and stops short of a turn. */
 export function laneEscort(d: Dive, root: T.Vector3, air: number) {
+  // Nobody has to swim to a static hold. The judge waits in the next lane.
+  if (d.sta) return { ...(official(d) ? { x: nextLane(d), z: -23.88 } : holdPost(d)), swim: 0, dir: 1 }
   const dir = direction(d)
   const last = d.target <= (d.laps + 1) * 50
   const swing = d.laps && !d.sta ? smooth((d.t - d.turnAt) / 5.2) : 1
@@ -197,16 +224,10 @@ export function laneEscort(d: Dive, root: T.Vector3, air: number) {
   const along = root.z + mix(ahead(d, -dir), ahead(d), swing) - wait
   const since = onSurface(d)
   let z = along, swim = 0
-  if (d.sta) {
-    const w = smooth((d.t - 1) / 11)
-    z = mix(-15, along, w)
-    swim = 4 * w * (1 - w)
-  } else {
-    const room = wallMark - (last ? 3 * (1 - smooth((dir * root.z + 17) / 28)) : 3)
-    if (!d.laps) z = softMax(z, -15, .25)
-    z = softMin(softMax(z, -room, .8), room, .8)
-    swim = (1 - smooth(abs(z - along) / 1.6)) * (1 - air)
-  }
+  const room = wallMark - (last ? 3 * (1 - smooth((dir * root.z + 17) / 28)) : 3)
+  if (!d.laps) z = softMax(z, -15, .25)
+  z = softMin(softMax(z, -room, .8), room, .8)
+  swim = (1 - smooth(abs(z - along) / 1.6)) * (1 - air)
   // Wherever the swimmer stops, close the last gap at a swimmer's pace.
   const close = smooth(since / 3.2)
   z = mix(z, station(d, root, at).z, close)
@@ -228,16 +249,21 @@ export class Officials {
   private readonly scene: T.Object3D
   private readonly sea
   private readonly judged: boolean
-  constructor(scene: T.Object3D, sea, d: Dive) {
+  /** In the judge's hand at the end of an official attempt. */
+  card?: T.Mesh & { width: number, height: number }
+  private readonly outfits = new Map<Athlete, Outfit>()
+  constructor(scene: T.Object3D, sea, d: Dive, light = false) {
     this.scene = scene
     this.sea = sea
     this.judged = official(d)
+    this.assemble(d)
+    // The parts of a real scene are painted by the vertex and can be joined.
+    if (sea.mats) for (const rig of this.team) this.outfits.set(rig, new Outfit(rig, light))
   }
   get lead() { return this.team[0] }
   hide() {
     for (const { root } of this.team) root.visible = false
   }
-  // The other cameras never need them, so wait for the first look.
   private assemble(d: Dive) {
     const buddy = { snorkelColor: 0xffdc33 }
     const lead = new Athlete(this.scene, this.sea, this.judged ? { suit: 0xe9f1f4 } : buddy, true)
@@ -250,19 +276,25 @@ export class Officials {
     uniforms.neoprene.value.set(.075, .225, .54)
     uniforms.hoodColor.value.set(.13, .42, .95)
     if (lead.tube) lead.tube.visible = false
+    lead.facegear.removeFromParent()
     judgeBand(lead, this.sea)
+    const width = .125, height = .18
+    this.card = Object.assign(new T.Mesh(new T.BoxGeometry(width, height, .002)), { width, height })
+    this.card.visible = false
+    lead.root.add(this.card)
     if (d.pool) this.team.push(new Athlete(this.scene, this.sea, buddy, true))
   }
   update(d: Dive, t: number, root: T.Object3D, eye: T.Vector3, water, sinceTurn: number, pose) {
-    if (!this.lead) this.assemble(d)
     if (d.pool) {
       const lane = laneEscort(d, root.position, water.air)
       this.swimmer(this.lead, d, t, root, eye, lane.x, lane.z, lane, pose)
       if (this.team[1]) {
-        // Further out, on the side of the judge away from the raised hand.
-        // At the far wall that means stopping early and letting them pass.
-        const z = softMin(lane.z + (d.sta ? 1.15 : mix(.8, 1.9, (lane.dir + 1) / 2)), 22.9, .4)
-        this.swimmer(this.team[1], d, t + 2.6, root, eye, 3.12, z, lane, pose)
+        // In the lane on the other side of the athlete, a little behind, so
+        // nobody is between them and the judge or the lens. Stop short of the
+        // wall, where the athlete turns.
+        const z = softMax(softMin(lane.z - 1.1 * lane.dir, 22.9, .4), -22.9, .4)
+        const { x, z: beside } = d.sta ? holdPost(d) : { x: -nextLane(d), z }
+        this.swimmer(this.team[1], d, t + 2.6, root, eye, x, beside, lane, pose)
       }
       return
     }
@@ -295,8 +327,9 @@ export class Officials {
     // The swimmer is always on the same side, so this has no seam either.
     const facing = atan2(athlete.position.x - x, athlete.position.z - z)
     // Right beside a wall, turn the chest away to leave the arms room.
-    const open = -.42 * Math.sign(z) * smooth((abs(z) - 24.1) / .5)
-    const yaw = mix(facing + open + .05 * sin(t * .58), dir > 0 ? 0 : -PI, swim)
+    const side = Math.sign(x)
+    const open = -.42 * side * Math.sign(z) * smooth((abs(z) - 24.1) / .5)
+    const yaw = mix(facing + open + .05 * sin(t * .58), dir > 0 ? 0 : -PI * side, swim)
     rig.root.position.set(x, mix(-.486 + .017 * sin(t * 1.83), -.13, swim), z)
     rig.root.rotation.set(mix(.036 + .02 * cos(t * 1.31), 1.42, swim), yaw, .04 * sin(t * .93), 'YXZ')
     this.pose(rig, d, t, eye, { glance: (facing - yaw) * (1 - swim), attention: 1 - swim, swim }, pose)
@@ -304,6 +337,7 @@ export class Officials {
   private pose(rig: Athlete, d: Dive, t: number, eye: T.Vector3,
     { glance, attention, swim = 0 }: { glance: number, attention: number, swim?: number }, pose) {
     const answers = rig === this.lead && !!pose.finish
+    const raise = answers && this.judged ? verdict(d, pose.finish.acknowledged) : 0
     rig.animate({
       cycle: t * .52, power: .5 * swim, time: t, up: true, pose: 1 - swim, balance: 1 - swim,
       glance, focus: attention ? rig.root.worldToLocal(V().copy(eye)) : undefined, attention,
@@ -311,10 +345,24 @@ export class Officials {
       // The neck holds the athlete's gaze and takes back most of a nod.
       // It is all a judge gives, so make it one that can be seen.
       tuckHead: answers && this.judged ? .34 * nodAt(pose.finish.acknowledged) : 0,
-      signal: answers && !this.judged ? reply(d) : 0,
+      signal: answers && !this.judged ? reply(d) : raise,
       mask: !(this.judged && rig === this.lead),
       breath: .3 * (1 - swim) * sin(t * 1.28),
     })
     meetEyes(rig, eye, t, attention, answers && !this.judged ? .7 * reply(d) : 0)
+    this.outfits.get(rig)?.update()
+    if (rig === this.lead && this.card) this.show(rig, d, raise)
+  }
+  // Between finger and thumb, upright, the other fingers behind it. Turned a
+  // little out of the athlete's line, it can be read from the side as well.
+  private show(rig: Athlete, d: Dive, raise: number) {
+    const card = this.card
+    card.visible = raise > .04
+    if (!card.visible) return
+    const [thumb, index] = rig.arms[1].fingers
+    card.position.lerpVectors(thumb[2].to, index[2].to, .5)
+    card.position.y += .40 * card.height * smooth(raise * 2)
+    card.rotation.set(-.12, .62, (1 - raise) * .9)
+    card.material = this.sea.mat(cardColours[d.card] ?? cardColours.white, .9, .7)
   }
 }

@@ -301,7 +301,7 @@ function wreck({ scene, sea }, rng) {
 // baitfish in the upper bowl at Belize and the shark farther down.
 export const transits: Record<number,[string,number]> = {
   1: ['hawksbill',8], 3: ['eagle ray',11], 24: ['hawksbill',6], 25: ['eagle ray',12],
-  40: ['shark',16], 42: ['shark',21], 44: ['turtle',4],
+  40: ['grey reef shark',16], 42: ['shark',21], 44: ['turtle',4],
 }
 export function landmarks(w) {
   const { site } = w.dive,

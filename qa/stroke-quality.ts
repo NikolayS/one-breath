@@ -108,7 +108,7 @@ for (const [id, target] of [[1, 80], [0, 60], [2, 25]]) {
   const w = cameraScene(0, log.kit)
   const d = w.dive = new Dive({ code: 'CWT', site: sites[id], target, perks: log.kit })
   movie.sample(d, movie.finish)
-  const start = d.turnAt + 2.2
+  const start = d.turnAt + 2.2 * d.turnPace
   const { arms, legs, suit } = w.player
   const { Hips, Spine, Spine1, Spine2, Neck } = suit.bones
   const peak = [0, 0, 0, 0, 0]

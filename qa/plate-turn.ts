@@ -48,19 +48,24 @@ for (const code of disciplines) for (const [target, elite] of [[15, true], [40, 
   const runs = [30, 90, 120].map(hz => {
     const { d, hardest } = arrive(code, target, hz, elite)
     d.turn()
-    const speed = [], depth = []
+    // Everything in the turn is timed on its own clock, and its speeds with it.
+    const speed = [], depth = [], pace = d.turnPace
     let last = d.v, falter = 0, jolt = 0
-    for (let i = 0; i < 2.4 * hz; i++) {
+    for (let i = 0; i < 2.4 * pace * hz; i++) {
       d.tick(1 / hz, true)
       // The push builds without a pause. FIM lets go before the next pull.
-      if (i < (code === 'FIM' ? 1.15 : 1.4) * hz) falter = Math.max(falter, d.v - last)
+      if (i < (code === 'FIM' ? 1.15 : 1.4) * pace * hz) falter = Math.max(falter, d.v - last)
       jolt = Math.max(jolt, Math.abs(d.v - last) * hz)
       last = d.v
       speed.push(-d.v)
       depth.push(d.target - d.d)
     }
-    const at = (list, t) => list[Math.round(t * hz) - 1]
-    return { hardest, falter, jolt, push: at(speed, 1.2), first: Math.max(...speed), rise: at(depth, 1.6) }
+    // The turn's clock need not fall on a frame, so read between two of them.
+    const at = (list, t) => {
+      const i = t * pace * hz - 1, k = Math.floor(i)
+      return list[k] + (list[k + 1] - list[k]) * (i - k)
+    }
+    return { hardest, falter, jolt, push: at(speed, 1.2) * pace, first: Math.max(...speed), rise: at(depth, 1.6) }
   })
   const [slow, live, fast] = runs, name = `${code} ${target} m`
   report(name, { ...live, uneven: Math.max(Math.abs(slow.rise - live.rise), Math.abs(fast.rise - live.rise)) })
@@ -79,15 +84,16 @@ for (const code of disciplines) for (const [target, wait] of [[15, .1], [40, 0],
   const log = demo(code, 0, target, {}, undefined, undefined, 0, wait), movie = timeline(log)
   const d = new Dive({ code, target, site })
   const contact = log.film.find(f => f[6] === 1)[0] / 1000, turn = log.film.find(f => f[6] === 2)[0] / 1000
-  const hz = 90, waited = turn - contact, name = `${code} ${target} m after ${waited.toFixed(1)} s`
+  movie.sample(d, turn)
+  const hz = 90, pace = d.turnPace, waited = turn - contact, name = `${code} ${target} m after ${waited.toFixed(1)} s`
   const [tagArm, arm] = player.arms
   let slip = 0, inside = Infinity, near = Infinity, low = Infinity, still = Infinity, drift = 0
   let spin = 0, elbow = 0, wrist = 0, folded = Infinity, sunk = 0, thrown = 0, flick = 0, slowest = Infinity, last, station, settled
   const open: Record<string, number> = {}, held = {}, throwOf = shock(hz), flickOf = shock(hz)
-  for (let i = Math.round((-waited - 1) * hz); i < 2.1 * hz; i++) {
-    const age = i / hz
-    movie.sample(d, turn + age)
-    const now = draw(d, turn + age)
+  for (let i = Math.round((-waited - 1) * hz); i < 2.1 * pace * hz; i++) {
+    const real = i / hz, age = i > 0 ? real / pace : real
+    movie.sample(d, turn + real)
+    const now = draw(d, turn + real)
     thrown = Math.max(thrown, throwOf(now.joints))
     flick = Math.max(flick, flickOf(now.tips))
     if (last) {
@@ -130,9 +136,9 @@ for (const code of disciplines) for (const [target, wait] of [[15, .1], [40, 0],
   assert(inside > .0095, name + ': fingers went through the rope')
   assert(open.thumb < open.fingers && open.fingers < open.palm, name + ': the hand let go in the wrong order')
   // The hips carry on past the hand, and nothing stops until the push is over.
-  assert(sunk > .16 && still > .38, name + ': the body stopped before it turned')
+  assert(sunk > .16 && still > .38 / pace, name + ': the body stopped before it turned')
   if (waited > 1) assert(drift > .04 && drift < .14, name + ': frozen at the plate')
-  else assert(slowest > .25, name + ': stopped dead between the descent and the turn')
+  else assert(slowest > .25 / pace, name + ': stopped dead between the descent and the turn')
   assert(spin < 180 && elbow < 4.7 && wrist < 5.3 && thrown < 130, name + ': snapped around')
   // The thumb once stayed open until the hold ran out, then shut in one frame.
   assert(flick < 260, name + ': a finger skipped a frame')

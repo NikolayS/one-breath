@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { GameHistory, route, address, shopAddress } from '../src/routes.ts'
 import { cameraName, replayCamera } from '../src/replay-camera.ts'
-import { sites } from '../src/world.ts'
+import { sites, tour } from '../src/world.ts'
 import { communities } from '../src/communities.ts'
 import { slots } from '../src/equipment.ts'
 import { records } from '../src/records.ts'
@@ -46,6 +46,13 @@ for (const site of [3, 9, 8, 31, 39]) {
 }
 for (const invalid of ['-1','3','a','1.5',''])
   assert.equal(route('#swim-8?subject=' + invalid, 0, sites), null)
+// The Coral garden's lionfish and two morays, and no fourth resident.
+for (const subject of [0, 1, 2, 3, 4, 5]) {
+  const option = {site: 9, subject}
+  assert.deepEqual(route(address('swim', option), 0, sites), {page:'swim', option})
+}
+for (const invalid of ['-1','6','35','a','1.5',''])
+  assert.equal(route('#swim-9?subject=' + invalid, 0, sites), null)
 for (const [i] of slots.entries()) assert.equal(route(address('shop', i), 0, sites).option, i)
 for (const place of sites)
   for (const page of ['site', 'surface', 'float', 'broadcast', 'info', 'preview', 'finish', 'conditions']) {
@@ -214,7 +221,7 @@ for (const [home, child] of [
 }
 const offline = new GameHistory({ location: new URL('file:///One-Breath.html'), history: {} })
 offline.write('#records')
-assert.equal(offline.url, 'https://nikolays.github.io/one-breath/#records')
+assert.equal(offline.url, 'https://freediver.dev/#records')
 console.log('PASS · Repeated exits, delayed browser Back, direct entry and read-only offline sharing')
 import { recordAddress, athleteSlug } from '../src/routes.ts'
 import { roster } from '../src/archive.ts'
@@ -303,9 +310,56 @@ console.log('PASS · ' + setups + ' shared setup limits and public settings')
 // the browser sees, including query parameters in HTML image links.
 for (const file of ['README.md', 'HANDBOOK.md', 'ROADMAP.md']) {
   const doc = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
-  const examples = [...doc.matchAll(/https:\/\/nikolays\.github\.io\/one-breath\/(#[^\s)"]+)/g)]
+  const examples = [...doc.matchAll(/https:\/\/freediver\.dev\/(#[^\s)"]+)/g)]
   assert(examples.length, file)
   for (const [, hash] of examples)
     assert(route(hash.replaceAll('&amp;', '&'), 0, sites), file + ' · invalid deep link ' + hash)
   console.log(file, examples.length, 'playable links')
+}
+// A reload opens the address its own dive wrote. A stage of the World tour, a
+// cup or competition dive and a night dive go on as what they were.
+{
+  const src = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
+  const find = (what: RegExp) => { const found = src.match(what); assert(found, String(what)); return found[0] }
+  const code = new Bun.Transpiler({ loader: 'ts' }).transformSync(find(/^function selectSite\([\s\S]*?^\}/m) +
+    '\nfunction follow(page, option) {\n' + find(/^    if \(page === 'surface' \|\| page === 'float'\) \{[\s\S]*?^    \}/m) + '\n}')
+  const follow = (state, hash: string) => {
+    const { page, option } = route(hash, state.site, sites) as any
+    let started = 0
+    new Function('state', 'sites', 'events', 'range', 'trainingGoal', 'previewTarget', 'close', 'menuView', 'start', code + '\nreturn follow')(
+      state, sites, events, range, () => 10, () => 15, () => {}, () => {}, () => started++)(page, option)
+    assert.equal(started, 1)
+    return state
+  }
+  const dives = [
+    ...tour.map((t, i) => ({ site: t.site, code: t.code, target: t.target, tour: i, mode: 'World tour', lighting: 'Daylight' })),
+    { site: 0, code: 'CWT', target: 40, tour: -1, mode: 'Competition', lighting: 'Daylight' },
+    { site: 4, code: 'DYN', target: 100, tour: -1, mode: 'Competition', lighting: 'Daylight' },
+    { site: 30, code: 'CWTB', target: 15, tour: -1, mode: 'Training', lighting: 'Low light' },
+    { site: 30, code: 'CWTB', target: 15, tour: -1, mode: 'Competition', lighting: 'Dusk' },
+  ]
+  for (const dive of dives) for (const firstPerson of [false, true])
+    assert.deepEqual(follow({ ...dive }, address('surface', { ...dive, firstPerson })), dive, 'A reload changed the dive')
+  // Another dive ends the stage, as choosing it on the page does.
+  const other = follow({ ...dives[0] }, '#surface-0?code=FIM&target=20')
+  assert.deepEqual([other.site, other.code, other.target, other.tour, other.mode], [0, 'FIM', 20, -1, 'Training'])
+}
+// iOS 16.4 has no URLSearchParams.size. The links are the same there.
+{
+  const links = () => [
+    address('surface', { site: 0, code: 'CWT', target: 45 }), address('surface', { site: 30, lighting: 'Low light' }),
+    address('surface', { site: 1, firstPerson: true }), address('surface', { site: 1 }),
+    shopAddress(5, 'Molchanovs', ''), shopAddress(5, '', ''), recordAddress('Leading marks', { q: 'Ana' }), recordAddress('Leading marks', {}),
+  ]
+  const open = () => ['#surface-0?code=CWT&target=45', '#surface-1?light=Night', '#surface-1?view=first', '#surface-1?light=Night&view=first',
+    '#surface-1?', '#surface-1?nothing=1'].map(hash => route(hash, 0, sites))
+  const here = [links(), open()], Now = URLSearchParams
+  ;(globalThis as any).URLSearchParams = class extends Now { override get size() { return undefined } }
+  try {
+    assert.equal(new URLSearchParams('a=1').size, undefined)
+    assert.deepEqual([links(), open()], here, 'A link lost its dive without URLSearchParams.size')
+  } finally { globalThis.URLSearchParams = Now }
+  assert.equal(here[0][0], '#surface-0?code=CWT&target=45')
+  assert.deepEqual(here[1][1], { page: 'surface', option: { site: 1, lighting: 'Low light' } })
+  assert.deepEqual(here[1][2], { page: 'surface', option: { site: 1, firstPerson: true } })
 }

@@ -36,6 +36,14 @@ const exhibition = depthChoices(null, true)
 export function buoyControls(code, button) {
   return '<div class="buoyOptions">' + (quickDepth.get(code) ?? exhibition) + button + '</div>'
 }
+// At a full reserve. The same goal as on the scorecard and in Dive setup.
+export function goalLine(d: Pick<Dive, 'code' | 'target' | 'fitness'>, goal: number) {
+  const { best } = d.fitness, yours = 'Your ' + d.code + ' best is ' + pretty(d.code, best)
+  return d.target === best ? goal > best ? yours + '. Your next goal is ' + pretty(d.code, goal) + '.' :
+      'Matching your ' + d.code + ' personal best.' :
+    d.target === goal ? 'Your next ' + d.code + ' goal. Your best is ' + pretty(d.code, best) + '.' :
+      yours + ' · New personal best attempt.'
+}
 // The same warning at the buoy or wall, with the goal one tap away.
 export function riskLine(d: Dive, profile, button: (action: string, label: string, cls?: string) => string) {
   const risk = d.fitness && beyondRange(profile, d.code, d.target)
@@ -158,6 +166,8 @@ export class SurfacePlan {
     const next = new Dive({ ...d.opts, ...changes, perks })
     for (const key of ['rest', 'reclining', 'snorkel', 'snorkeling', 'surfaceWork', 'breathOffset', 'bpm', 'heartBeat', 'heartPhase'])
       next[key] = d[key]
+    // The same mask keeps its fog.
+    if (equipped[2] === this.state.equipped[2]) next.lens = d.lens
     next.strokes = strokeControl(next)
     return { next, changes }
   }

@@ -1,5 +1,6 @@
 import type { Kit } from './engine.ts'
 import { laneStroke } from './pool-motion.ts'
+import { urge } from './static.ts'
 import { waterline, signals, duckDive } from './surface.ts'
 import { restPhase, recoveryPhase } from './vitals.ts'
 import { resurface } from './resurface.ts'
@@ -10,8 +11,8 @@ import { accessories, batch, finBoot, fitLanyard, fitSnorkel } from './hardware.
 import * as T from 'three'
 import { Monofin } from './monofin.ts'
 import { compactFloat } from './float-fit.ts'
-import { group, mesh, line } from './ocean.ts'
-import { mix, smooth, pinchAmount } from './engine.ts'
+import { group, mesh, line, V } from './ocean.ts'
+import { turnAge, mix, smooth, pinchAmount } from './engine.ts'
 import { strokeEffort } from './fin-stroke.ts'
 import { midwaterTurn, plateTurn } from './plate-turn.ts'
 import { haul } from './immersion.ts'
@@ -203,6 +204,8 @@ export function stowFins(world) {
 export class Athlete {
   declare root: T.Group
   declare heldMask: T.Group
+  // Fog on the inside of the lenses.
+  declare mist?: T.IUniform<number>
   declare kit: Kit
   declare lineFittings: Record<string, { mount: T.Group, eye: T.Group }>
   declare sea: import('./ocean.ts').Sea
@@ -215,12 +218,15 @@ export class Athlete {
   declare mono: Monofin
   declare head: T.Group
   declare facegear: T.Group
+  declare clipMount?: T.Group
+  declare clipCord: T.Object3D
   declare tube?: T.Group
   declare snorkelTip?: T.Group
   declare waist: T.Group
   declare neck: T.Group
   declare linePoint: string
   declare beltAt: T.Vector3
+  declare gone?: boolean
 
   constructor(scene, sea, kit: Kit = {}, safety = false) {
     this.root = group(scene)
@@ -253,6 +259,12 @@ export class Athlete {
   firstPerson(enabled) {
     this.head.visible = !enabled
     this.suit.uniforms.firstPerson.value = enabled ? 1 : 0
+    // A clip goes with the nose it sits on, until the hand has taken it off.
+    if (this.clipMount) {
+      const nose = this.suit.bones.Head.point(V(0, .703, .195))
+      this.clipMount.visible = !enabled || nose.distanceTo(this.clipMount.position) > .02
+      this.clipCord.visible &&= this.clipMount.visible
+    }
     // While the rim is peeling away it is still parented to the hood,
     // which is hidden from the eyes. Show the hand-held copy in exactly
     // the same pose until the fingers take over in articulate().
@@ -263,6 +275,34 @@ export class Athlete {
       frame.visible = true
       this.facegear.visible = false
     }
+  }
+  // A free lens can turn further than any neck and would see the shoulders end
+  // where the head is left out. Leave out the whole body before that point comes
+  // into the picture, at once: a lens can rest at any angle, and half a body is
+  // worse than none. Returns whether the body is gone.
+  unseen(cam?: T.PerspectiveCamera) {
+    const { suit, root } = this
+    let gone = false
+    if (cam) {
+      root.updateMatrixWorld()
+      cam.updateMatrixWorld()
+      const { elements: e } = cam.projectionMatrix
+      const wide = Math.atan(1 / e[0]), tall = Math.atan(1 / e[5])
+      let clear = PI
+      for (let i = 0; i < 16; i++) {
+        const bone = i < 8 ? suit.bones.Spine2 : suit.bones.Head, a = i * PI / 4
+        const rim = cam.worldToLocal(root.localToWorld(bone.point(V(.075 * cos(a), .592, .02 + .075 * sin(a)))))
+        clear = Math.min(clear, Math.max(Math.atan2(Math.abs(rim.x), -rim.z) - wide, Math.atan2(Math.abs(rim.y), -rim.z) - tall))
+      }
+      gone = clear < .16
+    }
+    suit.uniforms.veil.value = Number(gone)
+    if (gone !== !!this.gone) {
+      // Fins, belt and watch go with it.
+      this.gone = gone
+      root.traverse(part => { if (part !== suit.mesh) part.layers.set(gone ? 2 : 0) })
+    }
+    return gone
   }
 }
 // Derive the pose directly from simulation time, including the independently
@@ -284,7 +324,10 @@ interface PoseTargets {
   lineHold?: number
   arrival?: number
   tab?: T.Vector3
-  tabAt?: number
+  tagCarry?: import('./plate-turn.ts').TagCarry | null
+  // Which arm takes it, and how far the hand has closed on it, 0..1.
+  tagCode?: string
+  tagClose?: number
   handle?: { center: T.Vector3, axis: T.Vector3, load: number, returning: boolean }
   turnGrip?: T.Vector3
   brace?: T.Vector3
@@ -315,11 +358,11 @@ function basePose(d, cycle: number, time: number) {
   const lane = d.pool ? laneStroke(d, water) : null
   const duck = duckDive(d)
   const early = d.earlyTurn
-  const elapsed = d.t - d.turnAt
+  const elapsed = turnAge(d)
   const reverse = midwaterTurn(d)
   const since = d.surfaceTime + (d.presentation || 0)
   const up = d.up || early || (surface && !d.pool),
-    turn = d.t - d.turnAt
+    turn = turnAge(d)
   // An early turn can interrupt the roll, the initial reach, or a
   // loaded grip. Release from the pose that was actually on screen.
   const leaving = d.sled && early
@@ -362,7 +405,8 @@ function basePose(d, cycle: number, time: number) {
   const strain = smooth(((d.deepStrain || 0) - .15) / .7)
   const cycleTime = d.t * .43 + .09 * sin(d.t * .71) + .04 * sin(d.t * 1.37)
   const beat = cycleTime - Math.floor(cycleTime)
-  const contraction = strain * smooth(beat / .095) * (1 - smooth((beat - .095) / .21)) *
+  const contraction = d.sta ? urge(d) * (1 - air) :
+    strain * smooth(beat / .095) * (1 - smooth((beat - .095) / .21)) *
     (1 - .75 * d.drive) * (1 - air)
   return {
     style: d.e.style,

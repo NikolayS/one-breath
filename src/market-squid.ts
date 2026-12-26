@@ -1,6 +1,7 @@
 // Doryteuthis opalescens, the market squid that comes up from La Jolla's
 // canyon. A slim mantle with two fins at its pointed end, a large eye on each
 // side and a cone of short arms. It travels fins first, one jet after another.
+import { visit } from './visitors.ts'
 import * as T from 'three'
 import { clamp, smooth } from './engine.ts'
 import { avoid, course, giveWay, place } from './fish-motion.ts'
@@ -298,8 +299,10 @@ export function marketSquid(w, target: number) {
   const dt = 1/30
   let clock = NaN
   return (time: number) => {
-    const t = ((time - middle)%149 + 149 + 74.5)%149 - 74.5
-    mesh.visible = Math.abs(t) < half
+    // On a planned dive they come with the visit, or not at all.
+    const met = visit(w, 'squid')
+    const t = met ? met.now : ((time - middle)%149 + 149 + 74.5)%149 - 74.5
+    mesh.visible = met !== null && Math.abs(t) < half
     if (!mesh.visible) return
     const step = t - clock
     clock = t

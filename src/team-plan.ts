@@ -9,23 +9,46 @@ const mix = (a: number, b: number, k: number) => a + (b - a) * k
 const ramp = (a: number, b: number, x: number) => ease((x - a) / (b - a))
 
 // Other people in the water. Everything here is a function of the dive
-// clock and of a number kept with the dive, so a replay meets the same
+// clock and of a few facts kept with the dive, so a replay meets the same
 // divers in the same places and can jump to any moment.
-export interface Company { visit: number, lead?: number, night?: number, season?: boolean }
+// `tour` marks a shared demo, which shows what a place is known for.
+export interface Company { visit: number, lead?: number, wide?: boolean, night?: number, season?: boolean, tour?: boolean }
 
 // What each visit finds, in turn: a scuba pair (s), a freediving team on
 // its own float (l), both (b), or nobody. The first visit always has
 // company. Later ones follow how busy a place is, with quiet days between.
+// Most dives in California are quiet. There a large animal (a) comes by on
+// about one in three, on a day without a scuba pair, and a pair on one in five.
+// A few squid (q) cross the Shores now and then.
 const daytime: Record<number, string> = {
-  1: 'blbs-bls', 9: 'bsl-sb-', 30: 'bs-lb-s-', 31: 'bslb-sbl-', 39: 'bs-sbs-l', 70: 'b-sl--b',
+  1: 'blbs-bls', 9: 'bsl-sb-',
+  30: 's-a--as-al--a-ba', 31: 'a-s--aqab-a--sal', 39: 'a--s--l-a-b--s-a', 70: 'a-s-a--bal-a-s-a',
 }
 // By dusk the freedivers are ashore and only some pairs are still out.
-const evening: Record<number, string> = { 1: 's-s--', 9: 's--s-', 30: 's---', 31: 's-s-', 39: 's-s--', 70: '---' }
+const evening: Record<number, string> = { 1: 's-s--', 9: 's--s-' }
+for (const site of [30, 31, 39, 70]) evening[site] = daytime[site].replace(/[bl]/g, '-')
+export const coastal = (site: number) => site === 30 || site === 31 || site === 39 || site === 70
+// What a visit to California finds besides other people, and how many animals
+// came by on earlier visits.
+export function wildlifeOn(site: number, { visit, tour }: Company) {
+  if (!coastal(site)) return { who: '-', nth: 0 }
+  const days = daytime[site], n = days.length, at = ((visit % n) + n) % n
+  const animals = (list: string) => list.length - list.replaceAll('a', '').length
+  return { who: tour ? 'a' : days[at], nth: tour ? 0 : max(0, floor(visit / n)) * animals(days) + animals(days.slice(0, at)) }
+}
 export const teamSites = Object.keys(daytime).map(Number)
-export function present(site: number, visit: number, dusk: number) {
+export function present(site: number, visit: number, dusk: number, tour = false) {
+  if (tour && coastal(site)) return { scuba: dusk < .7, line: false }
   const order = dusk > .7 ? undefined : (dusk > .3 ? evening : daytime)[site]
   const who = order ? order[((visit % order.length) + order.length) % order.length] : '-'
   return { scuba: who === 'b' || who === 's', line: who === 'b' || who === 'l' }
+}
+// How many pairs came past on earlier visits, so that the next one can go
+// about it another way.
+export function pairsBefore(site: number, visit: number) {
+  const days = [...daytime[site]].map(who => Number(who === 'b' || who === 's')), whole = floor(visit / days.length)
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0)
+  return whole * sum(days) + sum(days.slice(0, visit - whole * days.length))
 }
 // A repeatable fraction for a whole number.
 export const chance = (n: number, salt = 0) => {
@@ -51,120 +74,202 @@ const rates: Record<string, [kick: number, glide: number, home: number]> = {
 }
 const rate = (code: string) => rates[code] ?? rates.CWT
 export const passing = (code: string, depth: number) => min(depth, 18) / rate(code)[0] + max(0, depth - 18) / rate(code)[1] + .2
-// Every athlete slows down over the last sixteen metres.
+// Every athlete slows down over the last sixteen metres, less so where the
+// arms still pull on the rope. The turn itself is unhurried.
 export const climbing = (code: string, from: number, to: number) =>
-  max(0, from - 16) / rate(code)[2] + max(0, min(16, from) - to) / .66 + .5
+  max(0, from - 16) / rate(code)[2] + max(0, min(16, from) - to) / (code === 'FIM' ? .92 : .66) + 1.5
 
 // A place on the route, how far apart the pair can swim there, and the
 // point where they mean to be when the athlete comes back up to a depth.
 type Stop = [x: number, depth: number, z: number, abreast: number]
 export interface Tour { stops: Stop[], from: number, side: number, code: string, begin?: number
-  meet: [x: number, z: number, depth: number], expect: number, again?: boolean, pause?: [after: number, seconds: number] }
+  meet: [x: number, z: number, depth: number], expect: number, pause?: [after: number, seconds: number], bed?: Bed }
 // Metres below the surface to the bed, where the route follows one.
 export type Bed = (x: number, z: number) => number
 
-// Out along a way, round to the right (1) or left (-1) and back again
-// beside it a little shallower, as on any good second dive. Then home.
-function thereAndBack(way: Stop[], far: number, join: number, lift: number, home: Stop[], hand = 1, beside = 2.3): Stop[] {
-  const s = [0], inside = 1.15 * hand
-  for (let i = 1; i < way.length; i++) s.push(s[i - 1] + hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]))
-  far = clamp(far, join + 4, s[s.length - 1] - .1)
-  let n = 1
-  while (s[n] < far) n++
-  const a = way[n - 1], b = way[n], k = (far - s[n - 1]) / (s[n] - s[n - 1])
-  const [x, depth, z, room] = a.map((q, i) => mix(q, b[i], k)), ux = (b[0] - a[0]) / (s[n] - s[n - 1]), uz = (b[2] - a[2]) / (s[n] - s[n - 1])
-  const stops: Stop[] = [...way.filter((_, i) => s[i] < far - 1.8), [x, depth, z, room],
-    [x + ux * 1.15 - uz * inside, depth - .3 * lift, z + uz * 1.15 + ux * inside, room],
-    [x - uz * 2 * inside, depth - .6 * lift, z + ux * 2 * inside, room]]
-  for (let i = way.length - 1; i >= 0; i--) if (s[i] < far - 1.8 && s[i] > join) {
-    const p = way[max(0, i - 1)], q = way[min(way.length - 1, i + 1)], h = hypot(q[0] - p[0], q[2] - p[2])
-    const w = hand * mix(beside, 2.3, ramp(far - 6, far - 2, s[i])) * ramp(join, join + 5, s[i]) / h
-    stops.push([way[i][0] - (q[2] - p[2]) * w, way[i][1] - lift, way[i][2] + (q[0] - p[0]) * w, way[i][3]])
+// The lanes, from the open sea towards the beach. Off a sandy shore they
+// pass about four metres to the side of the line and far behind it, coming
+// up with the bed.
+const shore: [x: number, z: number, rise: number, abreast: number][] = [[-2.2, 9, 0, 1], [-2.7, 6.4, 0, .8], [-3.2, 3.6, 0, .5], [-3.9, 1.7, 0, .4],
+  [-4.4, -1.3, 0, .4], [-4.0, -3.6, 0, .4], [-2.7, -5.6, .1, .5], [-1.0, -6.6, .3, .6], [.9, -7.1, .5, .7], [2.7, -8.3, .9, .9], [3.9, -11.1, 1.6, 1], [4.3, -15.9, 2.8, 1], [4.1, -22.5, 4, 1]]
+// At the Cove they keep to the edge of the forest.
+const edge: typeof shore = [[-3.28, 2.2, 0, .1], [-3.38, .5, 0, .1], [-3.42, -1.3, 0, .1], [-3.1, -3.2, .1, .2]]
+const beach: typeof shore = [[-2.0, -5.3, .4, .7], [.4, -7.9, .8, 1], [2.6, -11.6, 1.2, 1], [3.8, -17, 1.6, 1]]
+const sea: typeof shore = [[-1.9, 12, -.4, 1], [-2.7, 7.6, -.4, .7], [-2.95, 5.6, -.3, .5], [-3.2, 3.6, -.1, .2]]
+// A channel through the plants from the open sea behind them, with room for
+// one at a time. It is widest below eight metres, and this is the share of
+// the way down to there.
+const gap: [x: number, z: number, share: number, abreast: number][] = [[-10.6, 5.2, 1, .3], [-10.2, 4.2, 1, .2], [-9.6, 3.3, 1, 0], [-9.0, 2.75, 1, 0], [-8.4, 2.25, 1, 0], [-7.8, 2.1, 1, 0], [-7.1, 2.25, .85, 0],
+  [-6.5, 2.8, .7, 0], [-6.0, 3.35, .5, 0], [-5.4, 3.65, .25, 0], [-4.7, 3.65, .05, 0], [-4.1, 3.45, 0, 0], [-3.6, 2.9, 0, 0]]
+// In over the saddle of the Blue Hole and round the inner wall, two or
+// three metres off the coral. It ends well short of the other team's line.
+// On the saddle it keeps more than a metre and a half from the rock, and
+// from the corals and the shoal on its edge.
+const wall: [x: number, z: number, drop: number, abreast: number][] = [[-15.6, 12.6, 0, .3], [-14, 10.9, 0, .3], [-12.2, 9.0, 0, .2], [-10.3, 7.65, 0, .3], [-8.4, 6.5, 0, .4], [-7.3, 4.7, .03, .6],
+  [-7.2, 2.3, .12, .8], [-7.4, -.3, .3, .9], [-7.6, -3, .47, .9], [-7.7, -5.8, .64, .9], [-8.0, -8.9, .83, .9], [-7.9, -11.8, 1, .9], [-6.4, -14.2, 1, .9], [-3.1, -15.5, 1, .9], [.6, -16.0, 1, .9]]
+
+// Where the leader is, in z, as the athlete goes by and again as they come
+// back, how deep the pair swims (as a share of the dive, or in metres at the
+// wall), and how much nearer to the line than the lane. Every pair is clear
+// of the athlete and of the safety team, in the picture and in the water.
+// Where the second place lies behind the first they stay and watch.
+// The camera is elsewhere on a short or a long dive, and for each way of
+// swimming. It follows a monofin down from one side of the line, and bifins
+// or a sled from the other. Each pair heads the opposite way to the last
+// one. After two of them both happen again at another depth or by another
+// route.
+type Mark = [down: number, back: number, deep: number, closer?: number]
+const marks: Record<string, Record<string, Mark[]>> = {
+  shore: {
+    'CWT short': [[-2.5, -3.75, .62, .8], [0, .65, .62, .8], [-3, -4, .62, .4], [-1.25, 1.25, .62, .8]],
+    CWT: [[-2.5, -3.15, .7, .4], [-1.9, -1.25, .7, .4], [-3.1, -4.35, .5, .4], [-1.25, -.6, .7]],
+    'CWT long': [[-2.5, -3.75, .7, .8], [-1.25, 1.25, .2, .4], [-2.5, -3.15, .2, .8], [-.65, 0, .7, .4]],
+    'fins short': [[-1.25, -3.1, .62, .8], [-3.15, 1.25, .7, .8], [0, -2.5, .62, .4], [-1.25, 1.25, .7, .8]],
+    fins: [[-1.25, -2.5, .7], [1.9, 3.75, .5, .4], [-.65, -3.75, .6], [3.1, 5.6, .6, .4]],
+    'fins long': [[-.6, -1.25, .45, .4], [1.85, 2.5, .2, .4], [-1.25, -1.9, .2, .4], [1.9, 3.15, .45, .8]],
+    'FIM short': [[-1.85, -2.5, .7], [-.65, 1.25, .7], [3.75, -.3, .78, .8], [-1.25, 1.9, .62, .4]],
+    FIM: [[-1.9, -5.6, .7, .4], [1.85, 2.9, .7], [4.7, .1, .72], [0, 3.15, .7]],
+    'FIM long': [[-1.25, -1.9, .7], [.65, 3.1, .7, .4], [4.4, -.65, .2, .4], [1.25, 1.9, .7]],
+    'CNF short': [[-.65, -2.5, .7, .8], [-3.1, 0, .7, .4], [.6, -3.1, .7, .4], [-3.75, 0, .78, .8]],
+    CNF: [[-2.5, -3, .75], [0, .65, .7], [-2.5, -3, .65, .2], [0, .65, .6]],
+    'CNF long': [[-1.25, -1.9, .7], [1.85, 3.15, .7, .8], [-1.85, -3.75, .7, .8], [1.25, 1.9, .7, .4]],
+  },
+  // Along the bottom of California. The share of the depth has no part in it.
+  bottom: {
+    'CWT short': [[-3.2, -3.2, 1], [-2.2, -1.2, 1], [-4.2, -5.2, 1, .5], [-1.2, .8, 1]],
+    CWT: [[-3.2, -1.2, 1, .5], [-2.2, -4.2, 1], [-5.2, -.2, 1, .5], [-1.2, -.2, 1, .5]],
+    'fins short': [[-3.2, -5.2, 1, .5], [-1.2, -.2, 1], [-2.2, -5.2, 1, .5], [-2.2, -3.2, 1, .5]],
+    fins: [[-3.2, -4.2, 1, .5], [-1.2, -.2, 1, .5], [-4.2, 1.8, 1, .5], [-.2, .8, 1, .5]],
+    'FIM short': [[1.8, .8, 1, .5], [-2.2, -5.2, 1, .5], [3, .8, 1, .5], [3, 1.8, 1, .5]],
+    FIM: [[1.8, .8, 1, .5], [-3.2, -3.2, 1, .5], [3, .8, 1, .5], [-4.2, -5.2, 1, .5]],
+    'CNF short': [[-.2, -1.2, 1], [-5.2, -1.2, 1, .5], [.8, -2.2, 1], [-4.2, -1.2, 1, .5]],
+    CNF: [[4.5, -2.2, 1], [-2.2, -.2, 1, .5], [3, -2.2, 1], [-3.2, -5.2, 1, .5]],
+  },
+  cove: {
+    CWT: [[-4.2, -5.2, 1], [-.2, -3.2, 1], [-2.2, -3.2, 1], [.8, -.2, 1]],
+    fins: [[-4.2, -5.2, 1], [-2.2, -2.2, 1], [-3.2, 4.5, 1], [-.2, -1.2, 1]],
+    FIM: [[-5.2, -5.2, 1], [-4.2, -5.2, 1], [4.5, 1.8, 1], [-1.2, -5.2, 1]],
+    CNF: [[-5.2, -1.2, 1], [-2.2, -1.2, 1], [-4.2, -2.2, 1], [-5.2, -.2, 1]],
+  },
+  // On a short dive the saddle is gone from the picture too soon.
+  reef: {
+    'CWT short': [[-3.6, -5.5, 7.5], [-1.6, -9, 10.5], [-2.4, -9.6, 10.5], [-2.5, -9, 6]],
+    CWT: [[-3.9, -9.6, 7.5], [2, 8, 10.5], [5.4, -9, 7.5], [-2.5, -9, 6]],
+    'fins short': [[-2.4, -.9, 10.5], [0, -6, 9], [-3, -4.5, 9], [0, 3, 9]],
+    fins: [[-2.4, -1.5, 10.5], [0, -6, 7.5], [-3.6, -.9, 6], [0, 7.5, 9]],
+    FIM: [[-2.4, -.6, 7.5], [1.5, -3, 10.5], [0, -12.9, 10.5], [0, -.9, 7.5]],
+    CNF: [[-6, -7, 11], [-12.6, -4, 10.5], [-3.9, 3, 10.5], [-1.05, -5.2, 10.4]],
+  },
+}
+// A phone held upright shows little to either side of the line, and what a
+// wide screen has beside the safety team is not in its picture at all. These
+// meetings have another place there.
+const upright: Record<string, Record<string, (Mark | undefined)[]>> = {
+  shore: {
+    'CWT short': [[-1.17, -2.79, .65, .8], [-1.47, -.24, .69, .8], [-1.2, -2.4, .67, .8], [-4.35, .6, .62, .8]],
+    CWT: [[3.75, -3.9, .6], , [-2.5, -3.15, .7, .4], [-1.9, -1.3, .7, .8]],
+    'CWT long': [[3.15, -3.75, .7, .8], [0, .65, .2, .4], [3.15, -3.75, .2, .8]],
+    'fins short': [[0, -1.85, .7, .8]],
+    fins: [, [-3.75, -.65, .7, .4], , [-3.75, -2.5, .7, .8]],
+    'fins long': [, [1.9, 3.15, .2, .8]],
+    'FIM short': [[4.45, -1.76, .71, .8], [-.65, .9, .7, .8], [4.35, -1.5, .78, .4], [-1.25, .65, .7, .4]],
+    FIM: [[4.7, 0, .72], [1.85, 2.5, .7], [4.7, 1, .7, .4], [-5, -3.5, .7, .8]],
+    'FIM long': [[4.4, -.65, .2, .4], [1.85, 2.5, .7], [4.4, -1.25, .7, .4], [-5.6, -3.15, .45, .8]],
+    'CNF long': [[-2.5, -3, .75], [0, .65, .7], [-2.5, -3, .65, .2], [0, .65, .6]],
+  },
+  bottom: {
+    'CWT short': [[-1.2, -2.2, 1], [-.2, -1.2, 1, .5], [-.2, -3.2, 1, .5], [.8, -1.2, 1, .5]],
+    CWT: [[-.2, -3.2, 1, .5], [.8, -3.2, 1, .5], [.8, -3.2, 1, .5], [-.2, -3.2, 1]],
+    'fins short': [[-.2, -1.2, 1], [-.2, -.2, 1], [-2.2, -.2, 1], [-1.2, -.2, 1]],
+    fins: [[-1.2, -2.2, 1, .5], [-.2, -1.2, 1, .5], [-.2, -1.2, 1, .5], [1.8, -5.2, 1, .5]],
+    'FIM short': [[.8, -.2, 1, .5], [1.8, -1.2, 1, .5], [4.5, -1.2, 1, .5], [-1.2, -.2, 1, .5]],
+    FIM: [[1.8, -.2, 1, .5], [-.2, -5.2, 1, .5], [4.5, -1.2, 1], [1.8, .8, 1, .5]],
+    'CNF short': [[-.2, -1.2, 1], [-5.2, -1.2, 1, .5], [.8, -2.2, 1, .5], [-4.2, -1.2, 1, .5]],
+    CNF: [[-3.2, -5.2, 1, .5], [-3.2, -5.2, 1, .5], [-4.2, -3.2, 1, .5], [-2.2, -2.2, 1, .5]],
+  },
+  cove: {
+    CWT: [[4.5, -3.2, 1], [.8, -2.2, 1], [-1.2, -2.2, 1], [1.8, 3, 1]],
+    fins: [[-.2, -1.2, 1], [.8, -2.2, 1], [.8, -1.2, 1], [3, -2.2, 1]],
+    FIM: [[1.8, 3, 1], [.8, -5.2, 1], [.8, 3, 1], [-5.2, .8, 1]],
+    CNF: [[-3.2, -3.2, 1], [-2.2, -1.2, 1], [-4.2, -2.2, 1], [-1.2, -1.2, 1]],
+  },
+  reef: {
+    'CWT short': [[-2.1, -6.7, 10.5], [1.5, 3, 9], [-1.5, -6.6, 9], [2.25, 10, 10.9]],
+    CWT: [[5.1, -6, 10.5], , [-1.5, -6.6, 10.5], [2, -8, 10.5]],
+    'fins short': [[-3.9, -3, 10.5]],
+    fins: [[-3.9, -2.1, 10.5]],
+    FIM: [[.6, -3.1, 10.5], [3.95, 3.75, 10.5], [.63, -3.5, 10.5], [3.4, -10.6, 7.5]],
+    CNF: [[-12.55, -8.95, 10.5], , [-9, -5, 10.5], [-2, -7.6, 10.5]],
+  },
+}
+// Divers in California look at the reef or the sand from this far above it. The
+// buddy is a little lower, and a rise in the ground lifts them both in time.
+const cruise = 1.45, lower = 1.25
+// Nobody follows a bottom deeper than a recreational dive.
+export const withinReach = (bed: Bed) => bed(-3.4, -1) - cruise < 28
+// An easy swimming speed, in metres a second.
+const easy = .42
+
+export function tour(site: number, code: string, target: number, visit: number, bed: Bed, wide = true): Tour | null {
+  if (!daytime[site]) return null
+  const nth = pairsBefore(site, visit) & 3, opposite = (nth & 1) === 1, reef = site === 1, cove = site === 30
+  const where = reef ? 'reef' : cove ? 'cove' : site === 9 ? 'shore' : 'bottom', place = marks[where], size = target < (reef ? 25 : 13) ? ' short' : target < 40 ? '' : ' long'
+  const kind = code in place ? code : 'fins', row = kind + size in place ? kind + size : kind
+  const [down, back, deep, closer = 0] = (!wide && upright[where][row]?.[nth]) || place[row][nth]
+  let way: Stop[], first: number, up: number
+  if (reef) {
+    // The saddle is shallow. Along the wall they drop to below the last
+    // dozen metres of the athlete's way home. On the way in the buddy would
+    // be hidden behind the leader, so they follow the wall in file.
+    way = wall.map(([x, z, drop, room]) => [x, mix(3.6, deep, drop), z, opposite ? room : min(room, .3)])
+    first = passing(code, 5); up = 10.5
+  } else {
+    // At the lighthouse about as deep as the safety diver waits, to be seen
+    // below the fins of both. In California they keep to the bottom.
+    const h = coastal(site) ? max(4.2, bed(-3.4, -1) - cruise) : clamp(deep * target, 4.2, nth > 2 ? .84 * 17 : 17)
+    const channel: typeof sea = gap.map(([x, z, share, room]) => [x, z, -share * max(.3, 8.5 - h), room])
+    const lane = !cove ? shore : [...(nth % 3 || code === 'FIM' ? sea : channel), ...edge, ...(nth === 2 ? [] : beach)]
+    // At Casino Point a tall plant leans over the lane.
+    const shift = site === 39 ? max(.2, closer) : closer
+    way = lane.map(([x, z, rise, room]) => {
+      const out = x + shift * clamp((z + 7) / 4)
+      return [out, max(2.6, coastal(site) ? bed(out, z) - cruise : min(h - rise, bed(x, z) - 1.8)), z, room]
+    })
+    if (cove && nth === 2) {
+      // Round the last plant at the edge, to vanish among the others. They
+      // lean, so the way between them lies farther out higher up.
+      const wide = clamp((9.85 - h) / 3.1)
+      way.push([-3.8, h - .1, -4.35, .1], [-5.0, h - .1, -4.4, .1], [-5.65 - 1.05 * wide, h - .2, -3.95, .1],
+        [-6.4 - .7 * wide, h - .2, -2.95, .1], [-7.35 - .1 * wide, h - .2, -2.2, .1], [-9.2, h - .3, -2.3, .4], [-11.5, h - .4, -2.5, .8], [-18, h - .6, -4, 1])
+    }
+    // Over a bottom far below the plate, they are in the picture around the turn.
+    const level = coastal(site) ? min(h, target) : h
+    first = passing(code, level); up = max(3, level - 1.4)
   }
-  return [...stops, ...home]
+  if (opposite) way.reverse()
+  const expect = passing(code, target) + climbing(code, target, up), between = expect - first
+  // On a dive too short to cover the way between the two they come on
+  // farther along. Past the saddle it is the first view that counts.
+  const reach = easy * between, one = reef ? along(way, down) : max(along(way, down), along(way, back) - reach), two = reef ? min(along(way, back), one + reach) : along(way, back)
+  // With time to spare they stop to watch the athlete go by.
+  const pace = clamp((two - one) / between, .26, .46), spare = max(0, between + .5 - (two - one) / pace), run = max(0, first - (spare ? 2 : 1.5))
+  const from = max(0, run - one / pace), [x, z] = point(way, two)
+  return { stops: way, from, begin: max(0, one - pace * run), side: reef === opposite ? 1 : -1, code, meet: [x, z, up], expect, pause: [run - from, spare], ...coastal(site) && { bed } }
 }
-
-// The place so many metres along a way.
-function along(way: Stop[], s: number): [x: number, z: number] {
-  let i = 1, leg = 0
-  while (s > (leg = hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2])) && i < way.length - 1) { s -= leg; i++ }
-  return [mix(way[i - 1][0], way[i][0], s / leg), mix(way[i - 1][2], way[i][2], s / leg)]
-}
-
-// The inner wall of the Blue Hole on the side of the saddle, about two
-// metres off the coral. It ends well short of the other team's line.
-const wall: Stop[] = [[-8.4, 5.8, .2, .9], [-8.6, 6.1, -2.5, .9], [-8.7, 6.4, -5.6, .9], [-9.1, 7.0, -8.9, .9], [-8.6, 7.5, -12.1, .9],
-  [-6.6, 7.4, -14.6, .9], [-3.1, 7.1, -15.7, .9], [.6, 6.8, -16.0, .9]]
-// The way over the Saddle keeps more than a metre and a half from the rock,
-// and from the corals and the shoal on its edge.
-const saddle: Stop[] = [[-12.5, 3.8, 8.8, .2], [-10.3, 3.8, 7.8, .3], [-8.3, 3.9, 6.5, .4], [-7.1, 4.5, 3.9, .6]]
-// Round behind the line on the way to a beach. The depth is less than
-// the middle of the dive, coming up with the bed.
-const shoreward: [x: number, z: number, rise: number, abreast: number][] = [[-3.5, 3.6, 0, .35], [-3.85, 1.7, 0, .4], [-4.0, -.3, 0, .4], [-3.7, -2.3, 0, .4],
-  [-2.6, -4.0, .1, .5], [-1.0, -5.0, .3, .6], [.9, -5.6, .5, .7], [2.7, -6.8, .9, .9], [3.9, -9.6, 1.6, 1], [4.3, -14.4, 2.8, 1], [4.1, -21, 4, 1]]
-
-// When to start, or how far along, to have covered so many metres as the
-// athlete goes by on the way down.
-function setOff(passed: number, pace: number, first: number) {
-  const run = max(0, first - 1.5)
-  return { from: max(0, run - passed / pace), begin: max(0, passed - pace * run) }
-}
-// The first meeting is `near` metres along the way and the second at
-// `back`, at an easy swimming speed. When the dive is too short for that
-// they take the start (0), the middle or the end (1) of the stretch, and
-// when it is long they stop halfway and look around.
-function timing(near: number, back: number, first: number, between: number, late: number) {
-  const drift = clamp(.36 * between, 2.6, back - near), passed = mix(near, back - drift, late)
-  const pace = clamp(drift / between, .26, .44), spare = max(0, between - drift / pace), start = setOff(passed, pace, first)
-  return { met: passed + drift, pause: [first - start.from + (between - spare) / 2, spare] as Tour['pause'], ...start }
-}
-
-export function tour(site: number, code: string, target: number, visit: number, bed: Bed): Tour | null {
-  // Two ways past in turn, the more open one first.
-  const other = visit % 2 === 1, turn = passing(code, target)
-  if (site === 1) {
-    // Along the wall beside the line, or in over the saddle first when
-    // there is time. They come back past the shore side of the hole with
-    // the athlete in the last dozen metres, and leave the way they came.
-    const expect = turn + climbing(code, target, 10.5), entering = other && expect > 48, lead = entering ? 11.9 : 0, met = 10.1
-    const far = (.36 * (expect - 1.5) - lead - 3.6 + met) / 2
-    return { from: 0, side: -1, code, meet: [-7.8, -9.3, 10.5], expect, again: true, stops: [...entering ? saddle : [],
-      ...thereAndBack(wall, far, -1, clamp(.11 * far, .5, 1.7), [[-7.0, 4.4, 3.9, .5], [-8.3, 4.0, 6.5, .4], [-10.3, 3.8, 7.8, .3], [-12.8, 3.8, 8.9, .3]], 1, 1.3)] }
+const leg = (way: Stop[], i: number) => hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2])
+// Metres along a way to where it first crosses z, and the place so many
+// metres along it.
+function along(way: Stop[], z: number) {
+  for (let i = 1, s = 0; i < way.length; s += leg(way, i++)) {
+    const a = way[i - 1][2], b = way[i][2]
+    if ((a - z) * (b - z) <= 0) return s + (z - a) / (b - a) * leg(way, i)
   }
-  if (site === 30) {
-    // Out of the forest through a gap in its front row, along the edge and
-    // off across the open water. Or in from the sea, along the same edge
-    // and round the last plant, to vanish among the others.
-    const h = clamp(.60 * target, 4.2, 9), up = h + 2.1, expect = turn + climbing(code, target, up), first = passing(code, h)
-    const [near, back] = code === 'FIM' ? [2.2, 7.2] : code === 'CNF' ? [6.7, 10.3] : [3, 9], start = other ? 2.4 : 0
-    // The plants lean, so the way between them lies farther out higher up.
-    const gap = .5 * clamp((9 - h) / 3)
-    const { met, ...set } = timing(near + start, back + start, first, expect - first, .5)
-    const way: Stop[] = other ? [[-2.7, h + .4, 7.6, .9], [-2.95, h + .3, 5.6, .6], [-3.2, h + .1, 3.6, .3], [-3.3, h, 1.6, .15], [-3.42, h, -.2, .1],
-      [-3.4, h, -1.7, .1], [-3.2, h, -3.2, .1], [-3.8, h - .1, -4.4, .1], [-5.1, h - .1, -4.5, .1], [-6.2 - gap, h - .2, -4.0 - gap, .1],
-      [-6.95 - gap, h - .2, -3.0 - .5 * gap, .1], [-7.7 - gap, h - .2, -2.0, .1], [-9.2, h - .3, -1.6, .4], [-11.5, h - .4, -2.0, .8], [-18, h - .6, -4, 1]]
-      : [[-3.95, h + .3, 5.15, 0], [-3.42, h + .1, 4.0, 0], [-3.28, h, 2.2, .1], [-3.38, h, .5, .1], [-3.42, h, -1.3, .1], [-3.1, h - .1, -3.2, .2],
-      [-2.0, h - .4, -5.3, .7], [.4, h - .8, -7.9, 1], [2.6, h - 1.2, -11.6, 1], [3.8, h - 1.6, -17, 1]]
-    return { ...set, side: 1, code, meet: [...along(way, met), up], expect, stops: way }
-  }
-  if (![9, 31, 39, 70].includes(site)) return null
-  // Level with the middle of the dive, where the athlete meets them on the
-  // way down and again on the way up. Well off the bottom throughout, and
-  // at the Shores above the layer of silt.
-  const wish = site === 70 ? clamp(.76 * target, 4, 7.6) : clamp(.60 * target, 4.5, { 31: 10, 39: 11 }[site] ?? 14)
-  const way = shoreward.map(([x, z, rise, room]): Stop => [x, max(2.6, min(wish - rise, bed(x, z) - 1.8)), z, room])
-  const first = passing(code, wish), up = max(3, wish - 1.4), expect = turn + climbing(code, target, up), between = expect - first
-  // They stay where both a wide screen and a phone can see them: beside
-  // the line on the way down, behind it to the left on the way up. The
-  // camera stands elsewhere for an athlete who pulls or swims without
-  // fins. On a long dive they go up the slope in between and return.
-  const long = between > 48, [near, back, late] = code === 'FIM' ? [1.2, 5.8, .5] : code === 'CNF' ? [5.2, 8.8, 1] : [2.6, 8.2, 0]
-  const { met, ...set } = long ? { met: 12.3, ...setOff(near, .36, first) } : timing(near, back, first, between, late)
-  const [x, z] = !long ? along(way, met) : code === 'FIM' ? [-3.9, -2.6] : [-3.3, -3.6]
-  const far = (.36 * (between + first - set.from - 1.5) - (code === 'FIM' ? 10.4 : 9.1) + met) / 2
-  return { ...set, side: 1, code, meet: [x, z, up], expect, again: long, stops: long ? thereAndBack(way, far, met - 1.2, 1,
-    [[-1.1, way[4][1] - .8, -5.8, .7], [-2.9, way[3][1] - .8, -4.3, .7], [-3.9, way[3][1] - .9, -2.6, .7], [-5.2, way[2][1] - 1, -.6, .9],
-      [-7.0, way[1][1] - 1, 1.6, 1], [-8.6, way[0][1] - 1, 6, 1], [-9.4, way[0][1] - 1, 12, 1]], -1, .45) : way }
+  throw Error('No such place on the way')
+}
+function point(way: Stop[], s: number): [x: number, z: number] {
+  let i = 1
+  while (s > leg(way, i) && i < way.length - 1) s -= leg(way, i++)
+  return [0, 2].map(axis => mix(way[i - 1][axis], way[i][axis], s / leg(way, i))) as [number, number]
 }
 
 // A second float with its own line, well clear of the competition.
@@ -268,9 +373,13 @@ export class Course {
   readonly pace: number
   // From the moment the athlete turns, the pair can judge how long the
   // return will take, and swims a little faster or slower to suit.
+  // Those who are waiting change their speed when they set off again.
   private bend = Infinity
   private later = 0
+  private wait = 0
   private table: Float64Array
+  // How deep the buddy swims at each step, where both follow the bottom.
+  private below?: Float64Array
   private n: number
   constructor(readonly tour: Tour) {
     const curve = new T.CatmullRomCurve3(tour.stops.map(([x, d, z]) => new T.Vector3(x, -d, z)), false, 'centripetal')
@@ -285,12 +394,13 @@ export class Course {
       curve.getPoint(f, v)
       const k = min(last - 1, floor(f * last)), away = hypot(v.x - tour.meet[0], v.z - tour.meet[1])
       this.table.set([v.x, v.y, v.z, mix(tour.stops[k][3], tour.stops[k + 1][3], ease(f * last - k))], i * 4)
-      // On a route that doubles back, the second time past.
-      if (away < near && !(tour.again && i < .5 * this.n)) { near = away; meet = i / this.n * this.length }
+      if (away < near) { near = away; meet = i / this.n * this.length }
     }
     this.fallIn()
+    if (tour.bed) this.follows(tour.bed)
     this.meet = meet
     this.pace = clamp((meet - (tour.begin ?? 0)) / max(3, tour.expect - tour.from - 1.5 - (tour.pause?.[1] ?? 0)), .19, .44)
+    this.wait = tour.pause?.[1] ?? 0
   }
   // The buddy drops back in good time for a bend or a narrow place, and
   // draws level again without having to race.
@@ -312,6 +422,35 @@ export class Course {
       a[i * 4 + 3] = sum / 9
     }
   }
+  // Read the ground under each of the two, take the highest of it nearby and
+  // even that out, so that neither hops over every stone.
+  private follows(bed: Bed) {
+    const a = this.table, n = this.n, step = this.length / n, reach = Math.round(1 / step)
+    const level = (height: number, wide: number) => {
+      const ground = Float64Array.from({ length: n + 1 }, (_, i) => {
+        const j = i * 4, k = min(n - 1, i) * 4, dx = a[k + 4] - a[k], dz = a[k + 6] - a[k + 2], r = hypot(dx, dz) || 1, out = wide * a[j + 3]
+        return bed(a[j] + dz / r * out, a[j + 2] - dx / r * out) - height
+      })
+      const over = ground.map((_, i) => min(...ground.subarray(max(0, i - (reach >> 1)), i + (reach >> 1) + 1)))
+      // They start to climb well before a ledge, no steeper than this.
+      const steep = .36 * step
+      for (let i = 1; i <= n; i++) over[i] = min(over[i], over[i - 1] + steep)
+      for (let i = n - 1; i >= 0; i--) over[i] = min(over[i], over[i + 1] + steep)
+      return over.map((_, i) => {
+        let sum = 0, all = 0
+        for (let k = -reach; k <= reach; k++) { const w = reach + 1 - Math.abs(k); sum += w * over[clamp(i + k, 0, n)]; all += w }
+        return -max(2.6, sum / all)
+      })
+    }
+    const lead = level(cruise, 0)
+    // Beside a drop the buddy stays within easy reach of the leader.
+    this.below = level(lower, this.tour.side * 1.38).map((y, i) => max(y, lead[i] - .3))
+    for (let i = 0; i <= n; i++) a[i * 4 + 1] = lead[i]
+  }
+  buddyLevel(s: number) {
+    const u = s / this.length * this.n, i = min(this.n - 1, max(0, floor(u)))
+    return this.below && mix(this.below[i], this.below[i + 1], clamp(u - i))
+  }
   // The route runs on in a straight line past both ends.
   at(s: number, out: T.Vector3) {
     const u = s / this.length * this.n, i = min(this.n - 1, max(0, floor(u))), k = u - i, a = this.table, j = i * 4
@@ -319,16 +458,22 @@ export class Course {
     return mix(a[j + 3], a[j + 7], clamp(k))
   }
   follow(turned: number, deepest: number) {
+    const { from, code, meet: [, , depth], pause: [stop, wait] = [0, 0] } = this.tour
     this.bend = Infinity
+    this.wait = wait
     if (!(turned > 0)) return
-    const { from, code, meet: [, , depth] } = this.tour
     const turn = Math.round(turned * 100) / 100, age = turn + climbing(code, max(depth, Math.round(deepest * 100) / 100), depth) - from
     this.bend = max(0, turn - from)
+    // Those who are still to stop, or have, move on when it suits.
+    if (wait && this.bend < stop + wait) {
+      this.wait = max(0, this.bend - stop, age - 1.5 - stop - (this.meet - this.open(stop) - this.pace * 1.5) / this.pace)
+      if (this.wait) this.bend = stop + this.wait
+    }
     this.later = clamp(this.pace + (this.meet - this.open(age)) / max(2, age - this.bend - 2.5), .16, .46)
   }
   private open(age: number) {
-    const { begin = 0, pause: [stop, wait] = [0, 0] } = this.tour
-    return begin + this.pace * (gained(age, 3) - gained(age - stop, 3) + gained(age - stop - wait, 3))
+    const { begin = 0, pause: [stop] = [0] } = this.tour
+    return begin + this.pace * (gained(age, 3) - gained(age - stop, 3) + gained(age - stop - this.wait, 3))
   }
   private raw(age: number) {
     return this.open(age) + (age > this.bend ? (this.later - this.pace) * gained(age - this.bend, 5) : 0)
@@ -340,9 +485,9 @@ export class Course {
   }
   // How much of the cruising speed they have on.
   going(age: number) {
-    const over = this.raw(age) - (this.length - settle), [stop, wait] = this.tour.pause ?? [0, 0]
+    const over = this.raw(age) - (this.length - settle), stop = this.tour.pause?.[0] ?? 0
     const extra = age > this.bend ? (this.later / this.pace - 1) * ramp(0, 5, age - this.bend) : 0
-    return clamp(ramp(0, 3, age) - ramp(0, 3, age - stop) + ramp(0, 3, age - stop - wait) + extra) * (over > 0 ? Math.exp(-over / settle) : 1)
+    return clamp(ramp(0, 3, age) - ramp(0, 3, age - stop) + ramp(0, 3, age - stop - this.wait) + extra) * (over > 0 ? Math.exp(-over / settle) : 1)
   }
 }
 
@@ -360,15 +505,19 @@ export function pairPlace(course: Course, who: number, age: number, c: number, o
     // and on the side away from the competition, and drops behind where
     // it is narrow, clear of the fins in front.
     abreast *= .94 + .06 * sin(.21 * c)
-    course.at(s - mix(2.45, 1.05, clamp((abreast - .35) / .6)) - .10 * sin(.27 * c + 1), out)
+    const behind = mix(course.tour.bed ? 2.3 : 2.42, 1.05, clamp((abreast - .35) / .6)) + .08 * sin(.27 * c + 1)
+    course.at(s - behind, out)
     course.at(s - .9, v); course.at(s + .2, w)
     const dx = w.x - v.x, dz = w.z - v.z, r = hypot(dx, dz) || 1
     const wide = side * abreast * 1.38
     out.x += dz / r * wide; out.z -= dx / r * wide
-    out.y -= mix(.20, .40, abreast) - .14 * sin(.19 * c + 2)
+    const own = course.buddyLevel(s - behind)
+    if (own != null) out.y = own + .08 * sin(.19 * c + 2)
+    else out.y -= mix(.20, .40, abreast) - .14 * sin(.19 * c + 2)
   }
-  // Waiting at either end they look around within a metre or so.
-  out.x += idle * .16 * sin(.13 * c + who); out.z += idle * .34 * sin(.11 * c + 1.3 + who * .8)
+  // Waiting, they look around within a metre or so, or less among plants.
+  const stray = idle * mix(.3, 1, clamp(2 * abreast))
+  out.x += stray * .16 * sin(.13 * c + who); out.z += stray * .34 * sin(.11 * c + 1.3 + who * .8)
   out.y += .045 * sin(c * 2 * PI / everyBreath - 1.4 + who * 2) + idle * .10 * sin(.17 * c + who)
   return out
 }
@@ -379,14 +528,22 @@ export function scubaBuddy(course: Course, who: number, age: number, c: number, 
   // Course and slope from the water just covered and the water ahead.
   pairPlace(course, who, age - 1.1, c, before); pairPlace(course, who, age + 1.1, c, after); pairPlace(course, who, age + 3.2, c, later)
   let dx = after.x - before.x, dz = after.z - before.z, dy = after.y - before.y
-  if (going < .999) {
+  // About to stop, they already cover too little ground to tell the way by.
+  const still = max(1 - going, course.tour.bed ? 1 - ramp(.1, .3, hypot(dx, dz)) : 0)
+  if (still > .001) {
     course.at(course.travelled(age) - .8, v); course.at(course.travelled(age) + .8, w)
-    const k = 1 - going
-    dx = mix(dx, (w.x - v.x) * .5, k); dz = mix(dz, (w.z - v.z) * .5, k); dy *= going
+    dx = mix(dx, (w.x - v.x) * .5, still); dz = mix(dz, (w.z - v.z) * .5, still); dy *= 1 - still
   }
   const flat = hypot(dx, dz) || 1, yaw = atan2(dx, dz) + (1 - going) * .5 * sin(.09 * c + who * 2)
-  const ux = later.x - after.x, uz = later.z - after.z
-  const veer = going * (dx * uz - dz * ux) / (flat * max(.4, hypot(ux, uz)))
+  let ax = dx, az = dz, ux = later.x - after.x, uz = later.z - after.z
+  if (course.tour.bed) {
+    // Lean into the bend that comes next on the route. When the athlete turns
+    // early the pair changes its pace at once, but never its lean.
+    const s = course.travelled(age)
+    course.at(s - .4, v); course.at(s + .4, w); course.at(s + 1.4, later)
+    ax = w.x - v.x; az = w.z - v.z; ux = later.x - w.x; uz = later.z - w.z
+  }
+  const veer = going * (ax * uz - az * ux) / ((hypot(ax, az) || 1) * max(.4, hypot(ux, uz)))
   const trim = who ? .15 : .05
   const pitch = PI / 2 - clamp(atan2(dy, flat), -.5, .5) * .8 - trim - (1 - going) * .16
   attitude(turn, yaw, pitch, clamp(veer * .55, -.3, .3) + .03 * sin(.4 * c + who))

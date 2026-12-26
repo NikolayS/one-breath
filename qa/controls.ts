@@ -53,6 +53,10 @@ console.log('PASS · Key labels on the yellow and the dimmed button')
 const area = rules.find(r => r.names.includes('#hud .diveHead .icon::after'))?.body ?? ''
 assert(/height:\s*44px/.test(area) && /position:\s*absolute/.test(area) && !/background|border/.test(area),
   'The round buttons are 31 px on a phone and need a 44 px touch area that does not show')
+const guide = rules.find(r => r.names.includes('.entryNote p a::after'))?.body ?? ''
+assert(/position:\s*absolute/.test(guide) && !/background|border/.test(guide), 'Species guide is 18 px high and needs a taller touch area')
+const [up, , down] = guide.match(/inset:\s*([^;]+)/)![1].trim().split(/\s+/).map(parseFloat)
+assert(18 - up - down >= 44, 'Species guide is ' + (18 - up - down) + ' px high to touch')
 // Taller to touch, with the height given back in the margins.
 for (const [id, was] of [['#target', 32], ['#lineLength', 36]] as const) {
   const body = rules.filter(r => r.names.some(n => n.endsWith(id))).map(r => r.body).join(';')

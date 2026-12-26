@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { siteName } from './address.ts'
 import { common, vertex, vec, mesh, cyl, group, line, ell, V, connect } from './ocean.ts'
 import { asset } from './media.ts'
 import { batch } from './hardware.ts'
@@ -26,6 +27,9 @@ function printing(compact) {
     const left = 512 - (width + 15 + w) / 2
     ctx.drawImage(mark, left, compact ? 475 : 433, w, h)
     ctx.fillText('ONE BREATH', left + w + 15 + width / 2, compact ? 502 : 477, width)
+    // The low cover has no dry room under the name. There it goes beside it.
+    ctx.font = '700 ' + (compact ? 25 : 26) + 'px Manrope, Arial, sans-serif'
+    ctx.fillText(siteName, compact ? 128 : 512, compact ? 501 : 505)
     print.needsUpdate = true
   }
   if (!mark.src) mark.src = asset('assets/mark.svg')
@@ -225,7 +229,7 @@ export function flotation(r, world, black, metal) {
     vertexShader: vertex,
     fragmentShader: nylon,
   })
-  const skin = mesh(float, compact ? coreShell(compact) : new T.TorusGeometry(...trainingTube, 40, 96), cover, 0, 0.014, 0)
+  const skin = mesh(float, compact ? coreShell(compact) : new T.TorusGeometry(...trainingTube, ...world.low ? [20, 56] as const : [40, 96] as const), cover, 0, 0.014, 0)
   skin.rotation.x = Math.PI / 2
   const fittings = group(float)
   if(compact){

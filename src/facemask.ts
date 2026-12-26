@@ -3,6 +3,7 @@
 // the nose pocket drawn out of the same sheet, a slim frame and two flat
 // panes. Everything is in millimetres in the bind space of the head.
 import * as T from 'three'
+import { rimward } from './mist.ts'
 import { V, cube, cyl, group, mesh } from './ocean.ts'
 const { PI, abs, acos, cos, hypot, max, min, sign, sin } = Math
 const mm = .001
@@ -112,9 +113,18 @@ export class Moulding {
   }
 }
 
+// What a skirt has to know about the glass it hangs on.
+export interface Rim {
+  readonly columns: number
+  readonly bearing: number[]
+  readonly face: Point
+  outward(i: number): Point
+  point(i: number, out: number, up: number): Point
+}
+
 // A pane and its rim. Points are given by their distance out from the edge
 // of the glass, within its plane, and by their height in front of it.
-export class Pane {
+export class Pane implements Rim {
   readonly at: Point[] = []
   readonly out: Point[] = []
   readonly bearing: number[] = []
@@ -151,6 +161,9 @@ export class Pane {
   ring(out: number, up: number) {
     return this.at.map((_, i) => this.point(i, out, up))
   }
+  outward(i: number) {
+    return this.out[i]
+  }
 }
 
 // The edge of the glass from the front.
@@ -164,7 +177,7 @@ export const pane = new Pane(glassEdge, [40.5, 740, 180], .325, .07, 48)
 // in degrees, then the point and the normal of the head there. The last
 // column is 0 on the head, 1 at the foot of the nose pocket and 2 on the
 // midline of the brow. Measured on the hood and on both divers' skin.
-export const reach = [
+export const seat = [
   [0, 71.2, 736, 124.2, .92, .01, .39, 0],
   [20, 69.5, 746, 127.6, .92, .03, .39, 0],
   [40, 64, 758, 139.3, .90, .08, .42, 0],
@@ -205,7 +218,7 @@ export function rolled(to: Point, normal: Point, rise: number, spread: number, a
 }
 const roll = [[4.6, 1.2], [2.3, 2.4], [.4, 2], [-2.4, .2]]
 
-function skirt(rubber: Moulding) {
+export function skirt(rubber: Moulding, pane: Rim, reach: readonly number[][] = seat, { saddle = .5, belly = .15 } = {}) {
   const n = pane.columns
   const station = pane.bearing.map(a => curve(reach, a, 360))
   const rows: Point[][] = Array.from({ length: 8 }, () => [])
@@ -227,16 +240,17 @@ function skirt(rubber: Moulding) {
     const brim = edge(roll[0])
     // Leave square to the glass, then settle on the head like a sheet. The
     // side wall stays flat, since the strap and its buckle lie against it.
-    const lead = deep * lerp(lerp(.34, .46, temple), .06, brow), sink = deep * lerp(lerp(.30, .15, temple), .12, brow)
-    const a = along(along(from, pane.face, -lead), pane.out[i], .10 * deep * onHead)
+    const lead = deep * lerp(lerp(.34, .46, temple), .06, brow), sink = deep * lerp(lerp(.30, belly, temple), .12, brow)
+    const a = along(along(from, pane.face, -lead), pane.outward(i), .10 * deep * onHead)
     // Both halves of the brow arrive level at the midline and make a saddle.
-    const level = max(middle, ramp(y, 764, 772) * (1 - ramp(x, 0, 17)))
-    const b = along(along(brim, unit(up), sink * onHead * (1 - level)), [1, 0, 0], deep * .5 * level)
+    const level = max(middle, 2 * saddle * ramp(y, 764, 772) * (1 - ramp(x, 0, 17)))
+    const b = along(along(brim, unit(up), sink * onHead * (1 - level)), [1, 0, 0], deep * saddle * level)
     rows[0].push(from)
     for (let j = 1; j < 4; j++) {
       const t = j / 4, s = 1 - t
-      rows[j].push([0, 1, 2].map(k =>
-        s * s * s * from[k] + 3 * s * s * t * a[k] + 3 * s * t * t * b[k] + t * t * t * brim[k]) as Point)
+      const p = [0, 1, 2].map(k => s * s * s * from[k] + 3 * s * s * t * a[k] + 3 * s * t * t * b[k] + t * t * t * brim[k]) as Point
+      // What starts on the midline stays on it.
+      rows[j].push([from[0] ? p[0] : 0, p[1], p[2]])
     }
     rows[4].push(brim)
     for (let j = 1; j < 4; j++) rows[4 + j].push(edge(roll[j]))
@@ -268,11 +282,21 @@ export const foot = [
   [16, 0, 684.1, 173.4, 0, .05, 1, 1],
 ]
 // Height of the crest above the bridge and the tip of the nose.
-const crest = [
+export const crest = [
   [684, 195.6], [699.5, 196.6], [704, 196.8], [712, 194.8], [722, 191.6], [735, 188.6], [744, 187.6], [750, 186.4], [755, 184],
 ]
 
-function pocket(rubber: Moulding) {
+// How the pocket falls from the crest to its foot: the share of the way out
+// and the share of the height left there, for each row.
+export type Section = (t: number, lip: number, s: number) => readonly [number, number]
+const soft: Section = (t, lip) => {
+  const square = lerp(.90, .96, lip), a = PI / 2 * t
+  return [sin(a) ** square, cos(a) ** square]
+}
+
+const nose = { foot, crest, section: soft }
+
+export function pocket(rubber: Moulding, { foot, crest, section }: { foot: readonly number[][], crest: readonly number[][], section: Section } = nose) {
   const dome = 6, rows: Point[][] = Array.from({ length: dome + 5 }, () => [])
   const sealed: number[] = []
   for (let s = 0; s <= 16; s++) {
@@ -284,13 +308,11 @@ function pocket(rubber: Moulding) {
     const top = curve(crest, ridge)[0]
     const length = hypot(x, y - ridge) || 1
     const dir = [x / length, (y - ridge) / length]
-    const square = lerp(.90, .96, lip)
     const brim = rolled([x, y, z], [nx, ny, nz], roll[0][0], roll[0][1])
     const end = [x, y, z + 2.6].map((v, k) => lerp(v, brim[k], lip))
     sealed.push(lip)
     for (let j = 0; j <= dome; j++) {
-      const a = PI / 2 * j / dome
-      const wide = sin(a) ** square, high = cos(a) ** square
+      const [wide, high] = section(j / dome, lip, s)
       const p: Point = [end[0] * wide, ridge + (end[1] - ridge) * wide, lerp(end[2], top, high)]
       // Shallow wells on either side take the finger and the thumb.
       const well = 1.5 * Math.exp(-(((p[1] - 706.5) / 7) ** 2) - ((p[2] - 181) / 8.5) ** 2) * ramp(p[0], 6, 15)
@@ -314,7 +336,7 @@ function pocket(rubber: Moulding) {
     return j > dome ? lerp(crease, [.86, .42, .2, .2][j - dome - 1], sealed[i]) : lerp(1, .93, ramp(j, 3, 6))
   }
   for (const side of [1, -1]) rubber.sheet(rows.map(row => [...row].reverse()), (j, i) => shade(j, 16 - i), side, false)
-  return rubber
+  return rows
 }
 
 // A bar with a rounded section, swept along a path. Rows of the section are
@@ -367,6 +389,14 @@ export function rounded() {
   return block
 }
 
+// Straps end within this box, in the coordinates of the mask itself.
+export function keeper(parent: T.Object3D, shell: T.Material, at: Point | number[], high: number) {
+  const box = mesh(parent, new T.BufferGeometry(), shell, at[0], at[1], at[2])
+  box.scale.set(.0055, 1.19 * high, .014)
+  box.userData.keeper = true
+  for (const key of ['position', 'normal']) box.geometry.setAttribute(key, new T.Float32BufferAttribute([], 3))
+}
+
 // The plate that carries the end of the strap, scaled to its half sizes so
 // that the fit of the strap can be measured against it.
 export function buckle(parent: T.Object3D, sea, side: number, shell: T.Material, at: Point, size: Point, yaw: number) {
@@ -374,12 +404,7 @@ export function buckle(parent: T.Object3D, sea, side: number, shell: T.Material,
   const holder = group(parent, side * at[0], at[1], at[2])
   holder.rotation.y = -side * yaw
   mesh(holder, rounded(), shell).scale.set(thick, high, long)
-  // Straps end within this box, in the coordinates of the mask itself.
-  const keeper = mesh(parent, new T.BufferGeometry(), shell)
-  keeper.position.copy(holder.position)
-  keeper.scale.set(.0055, 1.19 * high, .014)
-  keeper.userData.keeper = true
-  for (const key of ['position', 'normal']) keeper.geometry.setAttribute(key, new T.Float32BufferAttribute([], 3))
+  keeper(parent, shell, holder.position.toArray(), high)
   const well = sea.mat(0x04070a, .12), steel = sea.mat(0x6b7880, .9), grip = sea.mat(0x0d1318, .5)
   // The strap doubles back over a steel bar in a recess of the plate.
   const face = side * (thick + .0009)
@@ -396,8 +421,9 @@ export function depthMask(shell: T.Object3D, sea, kit) {
   const plastic = sea.mat(0x1b252d, .78, .02)
   const accent = sea.mat(kit.mask || 0x5aebf2, .74, .05)
   const glass = sea.mat(0x0c4b60, 1, .12, 3)
-  const rubber = skirt(new Moulding()), seam = rubber.size
-  mesh(shell, pocket(rubber).geometry(seam), silicone)
+  const rubber = skirt(new Moulding(), pane), seam = rubber.size
+  pocket(rubber)
+  mesh(shell, rubber.geometry(seam), silicone)
 
   // The frame grips the edge of the glass and hides where the rubber starts.
   const frame = new Moulding(), inlay = new Moulding(), lens = new Moulding()
@@ -420,7 +446,7 @@ export function depthMask(shell: T.Object3D, sea, kit) {
   frame.sheet(arch, j => [.45, .85, 1, 1, .85, .45][j], 1, false)
   mesh(shell, frame.geometry(), plastic)
   mesh(shell, inlay.geometry(), accent)
-  mesh(shell, lens.geometry(), glass)
+  mesh(shell, rimward(lens.geometry(), pane.columns, [0, 1]), glass)
   // The buckles lie against the skirt, in line with the strap.
   for (const side of [-1, 1]) buckle(shell, sea, side, plastic, [.0764, .7360, .1488], [.0031, .0118, .0102], .19)
 }

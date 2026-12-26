@@ -43,10 +43,19 @@ export function floatApproach(depth: number, sinceTurn: number, pulling = false)
   const path = smooth(pulling ? (3.14 - depth) / 2.65 : 1 - depth / 4.6)
   return path * smooth(sinceTurn / 1.45)
 }
+// Seconds into a turn on the line, on the clock of the pose and the push.
+// Nobody hurries underwater, so a turn takes longer than these seconds. The
+// limbs and the hips slow down together and meet at the same places. Films from
+// before keep the pace they were swum at. Once the turn is over, seconds are
+// seconds again.
+export function turnAge(d: Pick<Dive, 't' | 'turnAt'> & { turnPace?: number }) {
+  const age = d.t - d.turnAt, pace = d.turnPace ?? 1
+  return age < 2.2 * pace ? age / pace : age - 2.2 * (pace - 1)
+}
 // The line unloads before the fingers open. Waiting until the hand
 // reaches the float allows a pull with the palm far outside the rope.
 export const pullContact = (d: Dive) => d.up
-  ? 1 - smooth((floatApproach(d.d, d.t - d.turnAt, true) - .07) / .095) : 1
+  ? 1 - smooth((floatApproach(d.d, turnAge(d), true) - .07) / .095) : 1
 export const clock = (s: number) =>
   Math.floor(Math.max(0, s) / 60)
     .toString()
@@ -224,14 +233,14 @@ export const rulesFor = (system?: string) => (system === 'CMAS' ? cmas : aida)
 const acceleration = (old: number, v: number, dt: number, tau: number) => mix(old, v, 1 - Math.exp(-dt / tau))
 // Input scoring and hand animation use different clocks. A quick repeat
 // extends a pinch from the position already reached rather than resetting it.
-export function pinchAmount(d: Pick<Dive, 'code' | 't' | 'lastEq' | 'pinchFrom' | 'up' | 'braking' | 'turnAt'>) {
+export function pinchAmount(d: Pick<Dive, 'code' | 't' | 'lastEq' | 'pinchFrom' | 'up' | 'braking' | 'turnAt'> & { turnPace?: number }) {
   const t = d.t - d.lastEq
   if (t < 0 || t >= 1.5) return 0
   const start = d.pinchFrom || 0
   // In FIM the hand needs to clear the mask before its next catch.
   const release = d.code === 'FIM' ? .48 : .71
   const activation = mix(start, 1, smooth(t / .71)) * (1 - smooth((t - .79) / release))
-  return activation * (d.up || d.braking ? 1 - smooth((d.t - d.turnAt) / 0.52) : 1)
+  return activation * (d.up || d.braking ? 1 - smooth(turnAge(d) / 0.52) : 1)
 }
 // Game resources for one fictional diver. Pressure and EQ costs are
 // tuned to the game's longest lines, not a depth limit for real divers.
@@ -274,6 +283,8 @@ export interface Kit {
   belt?: number
   watch?: number
   mask?: number
+  maskModel?: number
+  antifog?: number
   optic?: number
   clip?: number
   clipModel?: number
@@ -299,6 +310,9 @@ export interface DiveOptions {
   breath?: ReturnType<typeof import('./breath.ts').breathProfile>
 }
 
+// Static has no strokes to glide after.
+export const saveReserve = (code: string) => events[code].style === 'static' ?
+  'Keep focus in the middle with short presses.' : 'Glide more to save reserve.'
 export class Dive {
   declare rules: ReturnType<typeof rulesFor>
   declare opts: DiveOptions
@@ -360,6 +374,7 @@ export class Dive {
   declare changing?: boolean
   declare pendingPlan?: import('./at-buoy.ts').SurfacePlan
   declare company?: import('./team-plan.ts').Company
+  declare lens?: import('./mist.ts').Lens
   declare pacer?: false | ReturnType<typeof import('./pace.ts').previousDive>
   declare intervalSaved?: boolean
   declare playRate?: number
@@ -371,6 +386,8 @@ export class Dive {
   declare t: number
   declare elapsed: number
   declare turnAt: number
+  /** Which timing the turns follow. Films saved without it keep the first. */
+  turnForm = 2
   declare turnDepth: number
   private brake?: { start: number, speed: number, duration: number }
   declare entryReserve: number
@@ -450,6 +467,7 @@ export class Dive {
   declare armDrive: number
   declare plantDepth: number
   declare failurePhase: string
+  private homeward?: { energy: number, cost: number, cue: number, plan?: number }
   declare drifted: boolean
   declare lastAdvance: number
   declare drift?: import('./drift.ts').SurfaceSwim
@@ -651,13 +669,21 @@ export class Dive {
     return this.sled || this.pool ? 0 : clamp(-this.buoyancy / 32, -1, 1)
   }
   get kickAccent() {
-    return this.kickLoad * (this.code === 'CNF' ? smooth((this.t - this.turnAt - .63) / .5)
-      : unfoldKick(this.t - this.turnAt))
+    return this.kickLoad * (this.code === 'CNF' ? smooth((turnAge(this) - .63) / .5)
+      : unfoldKick(turnAge(this)))
   }
   get finalGlide() {
     // Lift in the denser lower layer can reverse in fresh water above it.
     const layer = waterColumn(this.site.id)
     return this.up && (!layer || this.depth <= layer.salt - (layer.half ?? 0.94)) && this.buoyancy >= 0
+  }
+  // A lift bag or a teammate does the work. Easing off only costs time.
+  get hauled() {
+    return this.code === 'NLT' || this.code === 'SKA'
+  }
+  // The water already carries the diver up fast enough to save the stroke.
+  get liftedHome() {
+    return this.finalGlide && this.v < -.45 && !this.hauled
   }
   get automatic() {
     return this.sled && this.phase === 'down'
@@ -670,7 +696,7 @@ export class Dive {
   }
   get earlyTurn() {
     return !this.pool && !this.tag && this.turnAt >= 0 &&
-      (this.up || this.phase === 'down') && this.t - this.turnAt < 2.1
+      (this.up || this.phase === 'down') && turnAge(this) < 2.1
   }
   get braking() {
     return this.earlyTurn && this.phase === 'down'
@@ -701,7 +727,7 @@ export class Dive {
       this.target - this.d > 2.6 && this.ears < 1 && !this.eqLocked
   }
   get openingStroke() {
-    return this.up && this.turnCycle != null && this.t - this.turnAt < (this.code === 'FIM' ? firstDrawAt : openAt)
+    return this.up && this.turnCycle != null && turnAge(this) < (this.code !== 'FIM' ? openAt : !this.calm ? firstDrawAt : this.earlyTurn ? 1.05 : 1.5)
   }
   get sinking() {
     return this.up && this.v > .05
@@ -739,11 +765,25 @@ export class Dive {
   get recover() {
     return this.sprint && this.phase === 'wall'
   }
+  // Nobody races an apnea turn. A sled and a speed event keep their own time.
+  get calm() {
+    return this.turnForm > 1 && !this.sled && !this.sprint
+  }
+  get turnPace() {
+    return this.calm && !this.pool ? 1.45 : 1
+  }
+  // A calm turn takes longer without being harder work. It spends the breath of
+  // the quicker turn it replaced, so nobody's range or record gets shorter.
+  private get turnEase() {
+    if (!this.calm) return 1
+    if (this.pool) return !this.laps || this.pushTime >= 0 ? 1 : this.e.style === 'bare' ? .84 / 1.5 : 1.03 / 1.75
+    return this.turnAt >= 0 && (this.up || this.braking) && turnAge(this) < 2.1 ? 1 / this.turnPace : 1
+  }
   // Zero is the start of leg extension, after the roll and tuck.
   // Keep this clock independent of render rate, camera and stroke input.
   get pushTime() {
     const turn = this.laps && !this.sprint
-    const setup = turn ? (this.e.style === 'bare' ? .84 : 1.03) : .86
+    const setup = turn ? (this.e.style === 'bare' ? this.calm ? 1.5 : .84 : this.calm ? 1.75 : 1.03) : .86
     return this.t - (this.laps ? this.turnAt : 0) - setup
   }
   get maxSpeed() {
@@ -826,12 +866,57 @@ export class Dive {
     }
     return depth
   }
-  get lowDescentReserve() {
-    return this.phase === 'down' && this.d > .8 && !this.braking && !this.canQueueTag &&
-      (this.energy < 16 || this.returnCue === 2)
+  // Reserve it takes to carry on for this many seconds, turn and swim home
+  // with the stroke held all the way. A copy of this dive makes the actual
+  // return, so the discipline, kit, buoyancy, water and effort so far count.
+  private swimHome(seconds: number) {
+    const copy: Dive = Object.assign(new Dive(this.opts), this,
+      { trace: [[0, 0, 0, 0]], events: [], energy: 1e3, assist: true })
+    const kicking = this.drive > .5
+    while (copy.phase === 'down' && copy.t < this.t + seconds) copy.tick(.1, kicking || copy.v < .5)
+    // With the plate in reach, the same input takes the tag first.
+    copy.requestTurn()
+    while (copy.phase !== 'protocol' && !copy.finished) {
+      if (copy.phase === 'plate') copy.turn()
+      // Finer steps where the lift changes fastest. Good to within a point.
+      copy.tick(copy.d > 25 ? .15 : .1, true)
+    }
+    // A rig that can't lift the diver has its own warnings.
+    return copy.phase === 'protocol' ? 1e3 - copy.energy : 0
   }
-  // Reserve a diver kicking all the way would need from an early turn here.
-  returnCost(depth = this.d) {
+  get returnCost() {
+    if (!this.fitness || this.phase !== 'down') return 0
+    // Nothing can change the answer while plenty is left. Look again after
+    // spending a quarter of the spare, about a dozen times in a descent, and
+    // when a warning comes up.
+    const last = this.homeward, cue = this.target > this.fitness.familiar ? this.returnCue : 0
+    if (!last || last.cue !== cue || last.energy - this.energy > Math.max(1, (last.energy - last.cost) / 4))
+      // Reading takes real time, even when the game runs faster. Past the
+      // practiced range each new metre can spend several points.
+      this.homeward = { energy: this.energy, cue, cost: this.swimHome(1.6 * (this.playRate || 1)) }
+    return this.homeward.cost
+  }
+  // Time to turn. Past the practiced range the running estimate can say so
+  // first. Everywhere else a rehearsal of the way up decides.
+  get lowDescentReserve() {
+    if (this.phase !== 'down' || this.d <= .8 || this.braking || this.canQueueTag) return false
+    if (this.energy < 16 || (this.returnCue === 2 && this.target > this.fitness.familiar)) return true
+    const inHand = 5
+    if (this.energy >= this.returnCost + inHand) return false
+    // Stay quiet while the announced depth and the way back are both within
+    // reach. A depth inside the practiced range needs hardly any margin. A
+    // practiced diver who coasted down can also pace the return for a little
+    // less than holding the stroke, and may plan to spend it all.
+    const paced = this.hauled ? 0 : this.technique * (1 - this.load)
+    const known = this.target <= this.fitness.familiar
+    if (!paced && !known) return true
+    const now = this.homeward
+    now.plan ??= this.swimHome((this.target - this.d) * 2) || Infinity
+    return now.energy < now.plan * (1 - .05 * paced) + (known ? 1 : inHand) * (1 - paced)
+  }
+  // The same for any depth ahead, as a formula. Many of these are asked for
+  // in every step, where a rehearsal of the way up would cost too much.
+  private climbCost(depth = this.d) {
     const [metre, deeper] = climb[this.code]
     // Efficient gear saves on strokes, about half of the bill.
     return this.reserveScale * (1 + (this.site.current || 0) * .25) * (1 - .45 * (this.gear.eff || 0)) *
@@ -857,7 +942,7 @@ export class Dive {
     if (held && !this.sta) this.pushedOn = true
     const yields = this.beginner && !this.pushedOn && this.resisting == null && !this.automatic && this.t - this.cueAt > 1.4 * this.haste
     const lost = !swimming && this.best > this.fitness.familiar &&
-      this.energy - this.returnCost() < (this.beginner ? -15 : -42)
+      this.energy - this.climbCost() < (this.beginner ? -15 : -42)
     if (!yields && !lost) return
     this.gaveInAt = this.t
     if (!swimming) this.turn()
@@ -899,7 +984,7 @@ export class Dive {
     const spare = (seconds: number) => {
       const to = Math.min(this.target, this.d + Math.max(0, this.v) * seconds)
       const time = this.v > .05 ? (to - this.d) / this.v : seconds
-      return this.energy - this.spending * time - this.returnCost(to) -
+      return this.energy - this.spending * time - this.climbCost(to) -
         this.reserveScale * this.rangeToll(this.best, Math.max(this.best, to))
     }
     // On a practised target the diver knows the way. Speak up only when
@@ -1041,6 +1126,8 @@ export class Dive {
       this.turnCycle = this.cycle
       const hands = this.code === 'FIM' ? 2 : 1
       this.catchCycle = Math.ceil(this.cycle * hands) / hands
+      // The right hand still holds the rope, so the left takes the next hold.
+      if (hands === 2 && this.earlyTurn && this.calm) this.catchCycle = Math.ceil(this.cycle - .5) + .5
     }
     this.v = this.earlyTurn ? Math.min(0, this.v) : this.tag && !this.sled ? 0 : -.62
     this.ears = this.stress = 0
@@ -1137,7 +1224,7 @@ export class Dive {
       this.reached + '. ' + (this.target > this.fitness.familiar
         ? pretty(this.code, this.target) + ' is beyond your ' + pretty(this.code, this.fitness.familiar) +
           ' range in ' + this.code + '.'
-        : missing >= 10 ? 'The dive started with ' + this.entryReserve + '% reserve.' : 'Glide more to save reserve.')
+        : missing >= 10 ? 'The dive started with ' + this.entryReserve + '% reserve.' : saveReserve(this.code))
   }
   // Name what the player can change, if one thing clearly emptied the gauge.
   private get emptyReason() {
@@ -1203,7 +1290,7 @@ export class Dive {
     if (this.turnPending && this.t >= 2.34) this.turn()
     if (this.returnCue && this.urgeToTurn(held)) return
     if (this.tagQueued && this.phase === 'plate' && this.atPlateTime >= .11) this.turn()
-    const elapsed = this.t - this.turnAt
+    const elapsed = turnAge(this)
     const cnf = this.code === 'CNF'
     const noFins = cnf || this.code === 'DNF'
     const opening = this.openingStroke
@@ -1334,7 +1421,9 @@ export class Dive {
     if (opening) {
       // Re-index while folded. Never spend the opening arm pull while
       // the diver is still inverted or reaching for the tag.
-      this.cycle = mix(this.turnCycle, this.catchCycle, smooth((elapsed - .60) / .32))
+      // With the left hand next, the arm may have most of a cycle to make.
+      const unhurried = pull && this.earlyTurn && this.calm
+      this.cycle = mix(this.turnCycle, this.catchCycle, unhurried ? smooth((elapsed - .2) / .82) : smooth((elapsed - .60) / .32))
     } else if (pull && !this.settled) {
       // As the body runs past the grip the elbow must follow the water
       // speed. Leave time to glide, shortening the pause against load.
@@ -1471,15 +1560,16 @@ export class Dive {
         const metres = this.fitness && !this.pool ? this.peakDepth - previous : 0
         const descent = metres > 0 ? metres * (.30 + this.fitness.deep * smooth((previous + metres / 2 - 42) / 64)) : 0
         this.depthCost += descent * this.reserveScale
-        this.strainCost += dt * strain * this.reserveScale
-        this.deepCost += dt * delay * this.reserveScale
-        this.braceCost += dt * grip * this.reserveScale
+        const ease = this.turnEase, spent = dt * ease
+        this.strainCost += spent * strain * this.reserveScale
+        this.deepCost += spent * delay * this.reserveScale
+        this.braceCost += spent * grip * this.reserveScale
         const time = base * timeScale + (this.automatic ? stroke * scale : 0)
         const movement = (this.automatic ? 0 : stroke * scale) + .22 * (this.lane?.penalty || 0)
-        this.timeCost += dt * time * this.reserveScale
-        this.strokeCost += dt * movement * this.reserveScale
-        this.sustainedCost += dt * overwork * scale * this.reserveScale
-        this.burn = (time + movement + strain + delay + grip +
+        this.timeCost += spent * time * this.reserveScale
+        this.strokeCost += spent * movement * this.reserveScale
+        this.sustainedCost += spent * overwork * scale * this.reserveScale
+        this.burn = ((time + movement + strain + delay + grip) * ease +
           (dt > 0 ? (descent + extra) / dt : 0)) * this.reserveScale
         this.energy -= dt * this.burn
         this.watchReserve(dt, this.burn - (dt > 0 ? extra / dt * this.reserveScale : 0))
@@ -1537,9 +1627,9 @@ export class Dive {
     let force, resistance
     if (this.code === 'CNF' && power) {
       const f = this.cycle % 1
-      const pivot = this.up && this.t - this.turnAt < 1.65
+      const pivot = this.up && turnAge(this) < 1.65
       const catchForce = pivot ? 0 : cnfPull(f)
-      const legForce = pivot ? turnKick(this.t - this.turnAt) : frogKick(f) * (this.trimKick ? .82 : 1)
+      const legForce = pivot ? turnKick(turnAge(this)) / this.turnPace : frogKick(f) * (this.trimKick ? .82 : 1)
       // Two distinct accelerations, with no thrust at the hips or in
       // streamline. The opening kick drives out of the tuck. Recovery
       // presents a larger cross-section than either gliding posture.
@@ -1595,35 +1685,36 @@ export class Dive {
       dv = mix(dv, (-rate - this.v) * 2, power)
     }
     if (this.pool && this.code !== 'DNF') dv += drag * .37 * (1 - power)
-    if (this.up && this.earlyTurn && dt > 0 && this.turnDepth - this.d < .85 && this.t - this.turnAt < 1.06 + dt) {
+    if (this.up && this.earlyTurn && dt > 0 && this.turnDepth - this.d < .85 && turnAge(this) < 1.06 + dt) {
       // The planted hand holds the load until the hips are clear. Then
       // release into lift/drag, leaving the next stroke to the player.
-      const age = this.t - this.turnAt
-      const catchAt = this.sled ? .24 : .34
-      const duration = this.sled ? .49 : .72
+      const age = turnAge(this), step = dt / this.turnPace
+      const waits = this.code === 'FIM' && this.calm
+      const catchAt = this.sled ? .24 : waits ? .52 : .34
+      const duration = this.sled ? .49 : waits ? .54 : .72
       const push = (s: number) => smooth((s - catchAt) / duration)
-      const transfer = push(age) - push(age - dt)
-      dv = dv * smooth((age - catchAt - .1) / (duration - .15)) - .74 * transfer / dt
+      const transfer = (push(age) - push(age - step)) / this.turnPace
+      dv = dv * smooth((age - catchAt - .1) / (duration - .15)) - (waits ? .44 : .74) * transfer / dt
     }
     if (this.up && this.tag && (this.code === 'FIM' || this.code === 'CNF') && dt > 0) {
       // The planted hand holds the line while the hips swing under it.
       // Transfer that load to upward motion as the shoulders unwind.
-      const pivot = this.t - this.turnAt
+      const pivot = turnAge(this), step = dt / this.turnPace
       if (pivot < 1.36 + dt) {
         // In CNF transfer to the opening kick before the feet close.
         const impulse = (t: number) => this.code === 'CNF' ? smooth((t - .58) / .55) : smooth((t - .72) / .5)
-        dv = dv * impulse(pivot) - (this.code === 'CNF' ? .62 : .67) * (impulse(pivot) - impulse(pivot - dt)) / dt
+        dv = dv * impulse(pivot) - (this.code === 'CNF' ? this.calm ? .7 : .62 : .67) * (impulse(pivot) - impulse(pivot - step)) / dt / this.turnPace
       }
     }
     if (this.up && this.tag && this.finnedDepth) {
-      const pivot = this.t - this.turnAt
+      const pivot = turnAge(this), step = dt / this.turnPace
       if (pivot < 1.58 + dt && dt > 0) {
         // The planted hand carries the load while the hips swing below
         // it, then draws the body up. A swimmer who asks for the first kick
         // hauls harder and opens the legs into it. Anyone else gets just the
         // lift and sinks back. Integrate both analytically so a brief frame
         // stall cannot change the push off the rope.
-        const given = (f: (t: number) => number) => (f(pivot) - f(pivot - dt)) / dt
+        const given = (f: (t: number) => number) => (f(pivot) - f(pivot - step)) / dt / this.turnPace
         dv = dv * drawUp(pivot) - .595 * given(drawUp) - this.drive * (.10 * given(drawUp) + .32 * given(legDrive))
       }
     }

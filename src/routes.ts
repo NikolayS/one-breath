@@ -3,6 +3,7 @@
 import { gear, slots } from './equipment.ts'
 import { events, range } from './engine.ts'
 import { isReplayCamera } from './replay-camera.ts'
+import { ringRoom, ringSite } from './rings.ts'
 
 // The browser emits hashchange asynchronously on Back. A screen can redraw
 // in the meantime (including after a dynamic import), so avoid pushing the
@@ -68,7 +69,7 @@ export class GameHistory {
   }
   get url() {
     const { location } = this.browser
-    const base = location.protocol === 'file:' ? 'https://nikolays.github.io/one-breath/' : location.href.split('#')[0]
+    const base = location.protocol === 'file:' ? 'https://freediver.dev/' : location.href.split('#')[0]
     return base + this.current
   }
 }
@@ -98,7 +99,7 @@ const singles = ['setup', 'sites', 'settings', 'help', 'arch', 'monofin']
 // These panels have their own address, so Back leaves them by itself.
 export const panelAddress = (hash: string) =>
   /^#(setup|sites|settings|help|conditions|info|athlete|progress|gear|monofin)\b/.test(hash)
-const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'finish', 'conditions']
+const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'finish', 'conditions', 'rings']
 export function athleteSlug(name) {
   return name
     .normalize('NFKD')
@@ -111,12 +112,15 @@ const fields = ['q', 'discipline', 'federation', 'division', 'group']
 export function setupAddress({ site, code, target, system, mode, lighting, assist, race = undefined, headTorch = true }) {
   const query = new URLSearchParams({ site, code, target, system })
   if (mode === 'Competition') query.set('mode', mode)
-  if (lighting && lighting !== 'Daylight') query.set('light', lighting)
+  if (lights[lighting]) query.set('light', lights[lighting])
   if (!events[code].pool && !headTorch) query.set('torch', 'off')
   if (!events[code].pool && assist) query.set('auto', '1')
   if (events[code].pool && ['Club pace', 'Pro pace'].includes(race)) query.set('lane', race)
   return '#setup?' + query
 }
+// Night was called low light in saves and in older links.
+const lights = { Dusk: 'Dusk', 'Low light': 'Night' }
+const lightOf = (name: string) => Object.keys(lights).find(key => name && (key === name || lights[key] === name))
 function sharedSetup(params, sites) {
   const site = Number(params.get('site'))
   const code = params.get('code')?.toUpperCase()
@@ -140,7 +144,7 @@ function sharedSetup(params, sites) {
       target: Math.min(target, hi),
       system: params.get('system') === 'CMAS' ? 'CMAS' : 'AIDA',
       mode: params.get('mode') === 'Competition' ? 'Competition' : 'Training',
-      lighting: ['Dusk', 'Low light'].includes(light) ? light : 'Daylight',
+      lighting: lightOf(light) ?? 'Daylight',
       headTorch: events[code].pool || params.get('torch') !== 'off',
       assist: !events[code].pool && params.get('auto') === '1',
       race: events[code].pool && ['Club pace', 'Pro pace'].includes(lane) ? lane : 'Solo',
@@ -156,21 +160,24 @@ export function recordAddress(section, filters) {
   const suffix = query.toString()
   return address('records', section) + (suffix ? '?' + suffix : '')
 }
+// iOS 16.4 has no URLSearchParams.size.
+const asQuery = (params: URLSearchParams) => String(params) && '?' + params
 export function shopAddress(slot, brand, query) {
   const params = new URLSearchParams()
   if (brand) params.set('brand', brand)
   if (query) params.set('q', query)
-  return address('shop', slot) + (params.size ? '?' + params : '')
+  return address('shop', slot) + asQuery(params)
 }
 export function address(page, option) {
-  if (page === 'surface' && (option?.code || option?.firstPerson)) {
+  if (page === 'surface' && option && typeof option === 'object') {
     const query = new URLSearchParams()
     if (option.code) {
       query.set('code', option.code)
       query.set('target', option.target)
     }
     if (option.firstPerson) query.set('view', 'first')
-    return '#surface-' + option.site + '?' + query
+    if (lights[option.lighting]) query.set('light', lights[option.lighting])
+    return '#surface-' + option.site + asQuery(query)
   }
   if (page === 'swim' && option?.subject != null)
     return '#swim-' + option.site + '?subject=' + option.subject
@@ -213,19 +220,24 @@ export function route(hash, current, sites) {
     }
     if (/^swim-\d{1,3}$/.test(key)) {
       const site = Number(key.slice(5)), subject = params.get('subject')
-      if (!sites[site] || !/^[012]$/.test(subject)) return null
+      // Three animals at every reserve. The Coral garden off Dahab also has a
+      // lionfish and two morays that can be looked for.
+      if (!sites[site] || !(site === 9 ? /^[0-5]$/ : /^[012]$/).test(subject)) return null
       return { page: 'swim', option: { site, subject: Number(subject) } }
     }
     if (/^surface-\d{1,3}$/.test(key)) {
       const site = Number(key.slice(8))
       const firstPerson = params.get('view') === 'first'
-      if (firstPerson && params.size === 1 && sites[site]) return { page: 'surface', option: { site, firstPerson } }
+      const lighting = lightOf(params.get('light'))
+      const look = { ...(firstPerson ? { firstPerson } : {}), ...(lighting ? { lighting } : {}) }
+      const count = [...params].length
+      if (Object.keys(look).length === count && sites[site]) return count ? { page: 'surface', option: { site, ...look } } : null
       params.set('site', String(site))
       const setup = sharedSetup(params, sites)
       if (!setup) return null
       if (setup.previousTarget) return setup
       const { code, target } = setup.option
-      return { page: 'surface', option: { site, code, target, ...(firstPerson ? { firstPerson } : {}) } }
+      return { page: 'surface', option: { site, code, target, ...look } }
     }
     if (key === 'setup') return sharedSetup(params, sites)
     if (key === 'ascent' || key === 'finish') {
@@ -274,8 +286,9 @@ export function route(hash, current, sites) {
   if (singles.includes(key)) return { page: key }
   const venue = /^([a-z]+)(?:-(\d{1,3}))?$/.exec(key)
   if (venue && venues.includes(venue[1])) {
-    const id = venue[2] === undefined ? current : Number(venue[2])
-    if (sites[id]) return { page: venue[1], option: id }
+    const rings = venue[1] === 'rings'
+    const id = venue[2] === undefined ? rings ? ringSite : current : Number(venue[2])
+    if (rings ? ringRoom(sites[id]) : sites[id]) return { page: venue[1], option: id }
     return null
   }
   const [page, slug = '', ...extra] = key.split('/')

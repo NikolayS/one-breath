@@ -8,6 +8,8 @@ import { sealCode } from './mask-fit.ts'
 
 const joints = Object.entries(data.bind)
 const sizes = joints.length
+// Nothing of the swimmer comes closer than this to their own eyes, in metres.
+export const lensRoom = .055
 const vertex = `
 attribute vec4 joints,weights,detail;
 attribute vec3 correction,normalFix;
@@ -18,7 +20,7 @@ uniform vec4 torsoQ;
 uniform mat4 tubeFrame;
 uniform vec3 tubeShape;
 uniform vec4 realQ[${sizes}],dualQ[${sizes}];
-uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue,masked;
+uniform float inhale,mouth,relief,cheek,rounded,foamOffset,rescue,masked,firstPerson;
 uniform vec4 frame;
 attribute vec2 portraitUV;
 attribute vec3 smile;
@@ -108,7 +110,13 @@ void main(){
   }
   N=mat3(modelMatrix)*(rotateBy(shape,r)+lift*rotateBy(normalFix,torsoQ));
   shadeFace(P);
-  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+  vec4 seen=viewMatrix*vec4(P,1.);
+  // A hand at the nose is closer than the front of the lens, which would slice
+  // it open. Step back along the line of sight. The picture stays the same.
+  float near=length(seen.xyz);
+  if(firstPerson>.5 && near<${(2 * lensRoom).toFixed(3)})
+    seen.xyz*=${lensRoom.toFixed(3)}/max(near,1e-4)+near*${(.25 / lensRoom).toFixed(4)};
+  gl_Position=projectionMatrix*seen;
 }`
 const fragment =
   common +
@@ -123,7 +131,7 @@ uniform vec3 neoprene,piping,hoodColor;
 varying vec2 faceUV;
 uniform sampler2D portrait;
 uniform float hasPortrait;
-uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded;
+uniform float livery,firstPerson,masked,mouth,rescue,relief,rounded,veil;
 uniform vec4 expression;
 uniform vec2 focus;
 float ripple; // moving light on this fragment, for skin and cloth alike
@@ -132,6 +140,16 @@ float edge(float v,float w){
   return 1.-smoothstep(w-aa,w+aa,abs(v));
 }
 ${faceFragment}
+// The bare hand at this fragment: its own colour, and how much of it there is.
+vec4 ownSkin=vec4(0.);
+// A torch an arm away is brighter than the picture can hold. The light rolls off, and
+// the hand keeps its colour and its shape where a thumb used to burn out to white.
+vec3 underTorch(vec3 c,vec3 before){
+  float peak=max(c.r,max(c.g,c.b)), top=max(ownSkin.r,max(ownSkin.g,ownSkin.b));
+  float share=clamp(1.-max(before.r,max(before.g,before.b))/max(peak,1e-4),0.,1.);
+  float held=peak<.66?peak:.66+.29*(1.-exp((.66-peak)/.45));
+  return mix(c,mix(c/max(peak,1e-4),ownSkin.rgb/top,.35*share)*held,ownSkin.a*smoothstep(0.,.35,share));
+}
 vec3 wetsuit(){
   float x=abs(local.x), y=local.y, z=local.z;
   float arm=fabric.g, hood=smoothstep(.54,.63,y),foot=fabric.a;
@@ -245,7 +263,8 @@ vec3 wetsuit(){
     float h=dot(palm,vec3(.428,-.475,.769));
     // Project grain and water beads along the back of each hand.
     // The torso mapping stretches them into streaks on the wrist.
-    organic=vec2(u,h);
+    // Along the sides of a finger they would do the same, so lean them over there.
+    organic=vec2(u,h)+dot(palm,vec3(-.749,-.663,.007))*vec2(.71,.43);
     float pores=(hash(floor(organic*1140.))-.5)*skinDetail;
     float flush=exp(-abs(cuff-.105)*63.)+.85*smoothstep(.145,.18,cuff);
     flesh*=vec3(.88,.94,.99)+.067*pores+vec3(.064,-.028,-.032)*flush;
@@ -476,15 +495,34 @@ vec3 wetsuit(){
     boost*=1.-.42*skin;
     ownLight=lamp(P)*cameraFill*occlusion*boost;
   }
+  // One skin, one light. Under water the hands follow the face, whatever is near them.
+  float bare=skin*(1.-(cameraPosition.y>0.||mirrorPass>.5?smoothstep(-.024,.009,P.y-waterY):0.));
+  if(bare>0.){
+    ownSkin=vec4(flesh,bare);
+    vec3 lit, flesh1=bareHand(flesh,n,v,occlusion,lit);
+    surf=mix(surf,flesh1,bare);
+    if(dusk>.42)ownLight=mix(ownLight,lamp(P)*lit*(cameraPosition.y<0.?.52:.36),bare);
+    // Through the mask the diver's own torch lights the hand that reaches for the
+    // tag, beside its beam. It finds the colour of the skin, not the little that
+    // daylight has left of it. At night the lamp above already does.
+    if(firstPerson>.5&&torchSource.w>0.){
+      vec3 d=P-torchSource.xyz;
+      float gap=dot(d,d), ahead=dot(d,torchAxis.xyz)/sqrt(gap+.001);
+      ownLight+=bare*torchSource.w*mix(step(dusk,.42),.42,ownEyes)*smoothstep(.0,.62,ahead)/(1.+2.6*gap)*lit;
+    }
+  }
   return surf;
 }
 void main(){
   if(firstPerson>.5 && local.y>.592)discard;
+  if(veil>.5)discard;
   ripple=caustic(P);
   vec4 colour;
   if(feature.x>.5)colour=complexion();
   else colour=vec4(wetsuit(),1.);
-  gl_FragColor=vec4(fogMix(colour.rgb,P),colour.a);
+  vec3 seen=fogMix(colour.rgb,P);
+  if(ownSkin.a>0.)seen=underTorch(seen,colour.rgb);
+  gl_FragColor=vec4(seen,colour.a);
 }`
 
 function unpack<A extends Int16Array | Uint8Array | Uint16Array>(type: new (buffer: ArrayBuffer) => A, src: string): A {
@@ -633,6 +671,43 @@ function softenWrist({position,joints:ids,weights}: typeof streams) {
     }
   }
 }
+// The outer edge of the hand and the root of the thumb are folded sharply where they
+// meet the wrist, and show as corners in the outline. Draw each point there towards its
+// neighbours, and back out by as much as that would shrink the hand.
+function roundHeel({position,joints:ids,index}: typeof streams) {
+  const ease = T.MathUtils.smoothstep, palm = joints.map(([name]) => /(Hand|ForeArm|HandThumb1)$/.test(name))
+  const first = new Map<number,number>(), twin = new Int32Array(ids.length/4).fill(-1)
+  const near = new Map<number,Set<number>>(), pull = new Map<number,number>()
+  for (let i=0;i<twin.length;i++) {
+    const x=Math.abs(position[3*i])-.51543, y=position[3*i+1]-.15066, z=position[3*i+2]-.22695
+    if (x*x+y*y+z*z > .13**2) continue
+    const u=-.5065*x+.5785*y+.6394*z, h=.4279*x-.4752*y+.7689*z
+    // Stored as 16 bit integers, so three of them fit in one exact number.
+    const key = ((position[3*i]+1)*65536*32767+(position[3*i+1]+1)*32767)*65536+(position[3*i+2]+1)*32767
+    if (!first.has(key)) first.set(key,i)
+    twin[i] = first.get(key)
+    const share = ease(h,-.03,0)*(u<0 ? ease(-u,.018,.032)*(1-ease(h,.072,.086)) : ease(u,.018,.032)*(1-ease(h,.045,.062)))
+    if (palm[ids[4*i]] && share) pull.set(twin[i],share), near.has(twin[i]) || near.set(twin[i],new Set())
+  }
+  for (let i=0;i<index.length;i++) {
+    const a=twin[index[i]], b=a<0 ? a : twin[index[i%3===2 ? i-2 : i+1]]
+    if (b>=0 && a!==b) near.get(a)?.add(b), near.get(b)?.add(a)
+  }
+  const points = [...pull].map(([i,share]) => ({ at: 3*i, share, around: Uint16Array.from(near.get(i)) }))
+  const next = new Float32Array(3*points.length)
+  for (let pass=0;pass<12;pass++) {
+    const by = pass%2 ? -.52 : .5
+    points.forEach(({at,share,around},n) => {
+      for (let k=0;k<3;k++) {
+        let mean = 0
+        for (const j of around) mean += position[3*j+k]
+        next[3*n+k] = position[at+k]+(mean/around.length-position[at+k])*share*by
+      }
+    })
+    points.forEach(({at},n) => { for (let k=0;k<3;k++) position[at+k]=next[3*n+k] })
+  }
+  twin.forEach((own,i) => { if (own>=0 && own!==i && pull.has(own)) position.copyWithin(3*i,3*own,3*own+3) })
+}
 // The rest mesh narrows abruptly above the pelvis. Bridge that hollow
 // with the back panel of the suit before computing the surface normals.
 function fitBackPanel(position: Float32Array) {
@@ -716,6 +791,7 @@ function geometry() {
   if (!streams.correction) {
     const safety = sculptHead(streams)
     softenWrist(streams)
+    roundHeel(streams)
     roundPads(streams)
     fitBackPanel(streams.position)
     const delta = unpack(Int16Array, data.corrective)
@@ -857,13 +933,15 @@ export class Suit {
       rounded: { value: 0 },
       masked: { value: 1 },
       firstPerson: { value: 0 },
+      veil: { value: 0 },
       neoprene: { value: vec(safety ? 0x192130 : paint[kit.suitModel] || paint[0]) },
       piping: { value: vec(kit.suit || (safety ? 0xffdd38 : 0x6be6eb)) },
       livery: { value: kit.livery || safety ? 1 : 0 },
       rescue: { value: safety ? 1 : 0 },
       hoodColor: { value: vec(kit.suit || 0xffa309) },
       // Centre and half-size of one lens, to shade the skin around it.
-      frame: { value: kit.optic ? new T.Vector4(.036, .738, .0245, .0185) : new T.Vector4(.041, .740, .034, .0265) },
+      frame: { value: kit.optic ? new T.Vector4(.036, .738, .0245, .0185) :
+        kit.maskModel ? new T.Vector4(.040, .7395, .0335, .0285) : new T.Vector4(.041, .740, .034, .0265) },
     }
     const material = new T.ShaderMaterial({
       uniforms: this.uniforms,

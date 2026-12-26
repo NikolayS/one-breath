@@ -108,19 +108,31 @@ void main(){
   if(hi<=lo)discard;
   float mid=-dot(e,ray), D=max(.012,length(e+ray*mid));
   float ta=atan(lo-mid,D), tb=atan(hi-mid,D);
+  // The eye settles on a white lamp, so the water tints its beam only a little.
+  vec3 fade=hue.g>.5?mix(loss,vec3(.5*(loss.g+loss.b)),.85):loss;
   vec3 sum=vec3(0.);
   for(int i=0;i<STEPS;i++){
     float s=D*tan(mix(ta,tb,(float(i)+.5)/float(STEPS))), d=mid+s, r=sqrt(D*D+s*s);
     float axial=dot(e+ray*d,a), off=1.-axial/r;
     // Without a bed in its way it dies out in the open water.
     float ends=smoothstep(.0,.05,axial)*(bed.w>900.?1.-smoothstep(.45*way.w,way.w,axial):1.);
-    sum+=(${spread})*(1.-smoothstep(.016,.034,off))*ends*exp(-loss*(r+.80*d));
+    // A lens throws no edge. The light thins out all the way to the side,
+    // and a metre from the lamp the water has already scattered it wider.
+    float rim=max(0.,1.-off/.034), wider=min(1.,axial*.45);
+    float shape=mix(exp(-off/.0030),.80*exp(-off/.0040),wider)+.27*exp(-off/.02);
+    sum+=shape*rim*rim*ends*exp(-fade*(r+.80*d))*(r/(r+.28));
   }
   // Fine matter throws most of the light forward, so a torch turned
   // towards the lens shows a brighter shaft than one that leaves it.
   float phase=pow(1.17/(1.17+.80*m),1.5);
   vec2 drift=(at.xz+a.xz*2.+ray.xz*mid)*.11+at.y*.07;
   float cloud=.66+.75*texture2D(lightField,drift+vec2(.011,-.017)*t).a;
+  // Drifting matter breaks the shaft up. Follow it where the ray passes
+  // closest to the axis, in the metres of the water.
+  vec3 pass=e+ray*clamp(mid,lo,hi);
+  vec2 motes=vec2(dot(pass,a),dot(pass,normalize(cross(a,vec3(.37,.11,.92)))));
+  float grain=texture2D(lightField,motes*vec2(.11,.55)+vec2(.013,.007)*t).a+.7*texture2D(lightField,motes.yx*vec2(1.3,.27)-vec2(.009,.016)*t).a;
+  cloud*=.95+.75*grain;
   // A lens inside the shaft adapts to it, and sees no edge around it.
   float inside=within?smoothstep(${cos(wide).toFixed(4)},${cos(wide * .7).toFixed(4)},n/length(e)):0.;
   sum*=at.w*murk*phase*cloud*(tb-ta)/(D*float(STEPS))*mix(1.,.06,inside);
@@ -128,6 +140,7 @@ void main(){
   // The brightest water close to the lamp burns out towards white.
   float peak=max(c.r,max(c.g,c.b));
   c=mix(c,vec3(peak),.34*peak*peak)*(1.-.62*inside);
+  if(hue.g>.5)c*=vec3(.97,.94,1.08);
   gl_FragColor=vec4(c,1.);
 }`
 
@@ -210,7 +223,7 @@ export class DiveLights {
     const { t, lightField, mirrorPass } = sea.u
     const paint = { transparent: true, depthWrite: false, blending: T.AdditiveBlending }
     this.beams = new T.Mesh(cone, new T.ShaderMaterial({ ...paint, side: T.DoubleSide, defines: { STEPS: low ? 5 : 8 },
-      uniforms: { t, lightField, mirrorPass, murk: { value: dive.site.vis < 10 ? .24 : dive.site.vis < 15 ? .19 : .16 }, beamAt: { value: this.at }, beamWay: { value: this.way },
+      uniforms: { t, lightField, mirrorPass, murk: { value: dive.site.vis < 10 ? .24 : dive.site.vis < 15 ? .19 : .20 }, beamAt: { value: this.at }, beamWay: { value: this.way },
         beamBed: { value: this.bed }, beamHue: { value: this.hue }, beamLoss: { value: this.fade } },
       vertexShader: beamVertex, fragmentShader: beamFragment }))
     this.beams.name = 'Torch beams'
@@ -264,7 +277,7 @@ export class DiveLights {
     // An eye used to the water sees a white torch as nearly white. The deep
     // red filter gives up brightness, not all of its range.
     const loss = this.fade[i].copy(this.loss)
-    if (red) loss.set(this.loss.x * .82, 1, 1); else loss.x *= .72
+    if (red) loss.set(this.loss.x * .60, 1, 1); else loss.x *= .72
     const most = red ? 6 : 10, far = this.reach(at, way, most)
     this.at[i].set(at.x, at.y, at.z, power)
     this.way[i].set(way.x, way.y, way.z, min(most, far + .5))

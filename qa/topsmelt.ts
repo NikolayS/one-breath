@@ -92,7 +92,7 @@ function watcher(place: string, turning: number, pull: number) {
 
 let samples = 0
 for (const [id, target, count, animals, zone] of [
-  [31,10,8,'devil ray'], [31,40,8,''], [70,10,17,'harbor seal'], [31,0,8,'',3],
+  [31,10,8,'devil ray'], [31,40,8,''], [70,10,12,'harbor seal'], [31,0,8,'',3],
 ] as const) for (const low of [false, true]) {
   const set = world(id, target, low, zone), { shoal, garibaldi, gait } = set
   const place = `${sites[id].name}${zone == null ? ` ${target} m` : ' photo swim'}`

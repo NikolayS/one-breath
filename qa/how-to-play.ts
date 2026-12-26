@@ -20,6 +20,12 @@ for (const touch of [true, false]) {
     assert(!/Space|\b[Pp]ress\b|[Kk]eyboard/.test(plain(html)), 'Keys on a touch screen: ' + plain(html))
     assert.match(plain(open), /Tap Equalize/)
   } else assert.match(plain(open), /Space/)
+  // In the pool one control surfaces and the other only turns at the wall.
+  if (touch) assert.match(plain(open), /Pool Tap Turn at the wall\b[^.]*\bSurface\b/)
+  else assert.match(plain(open), /S T In the pool, S surfaces\. T only turns at the wall\./)
+  // What a best gives elsewhere, between depths, pool swims and holds.
+  assert.match(plain(html), /about half of that range[^.]*other depth disciplines/)
+  assert.match(plain(html), /carries over between depth, pool and static/i)
   console.log(touch ? 'Touch' : 'Keys', plain(open).length, 'characters open,', plain(html).length, 'in all')
 }
 console.log('PASS · How to play')

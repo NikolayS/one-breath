@@ -171,6 +171,29 @@ export function ledgeShadows(surface: T.BufferGeometry, columns: number) {
   }
 }
 
+// Solid noise for the walls, so that nothing smears where a face turns. One
+// lookup replaces eight hashes. The second channel holds the next layer.
+export const solidNoise = `
+uniform sampler2D speckle;
+float solid(vec3 p){
+ vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);
+ vec2 layers=texture2D(speckle,(i.zy+f.zy+i.x*vec2(37.,17.)+.5)/64.).rg;
+ return mix(layers.x,layers.y,f.x);
+}
+`
+export function speckle() {
+  const rng = randGen(6407), n = 64, one = Array.from({ length: n*n }, () => Math.floor(256*rng())), two = new Uint8Array(2*n*n)
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    two[2*(y*n+x)] = one[y*n+x]
+    two[2*(y*n+x)+1] = one[(y+17)%n*n+(x+37)%n]
+  }
+  const texture = new T.DataTexture(two,n,n,T.RGFormat)
+  texture.wrapS = texture.wrapT = T.RepeatWrapping
+  texture.minFilter = texture.magFilter = T.LinearFilter
+  texture.needsUpdate = true
+  return texture
+}
+
 export const rockLight = `
   // Large bedding planes and fractured mineral streaks interrupt the
   // tiled grain. Use the refracted surface footprint for broad shadows.
@@ -189,7 +212,8 @@ export const rockLight = `
   float lace=abs(fract(bands*.73)-.5);
   float groove=1.-smoothstep(.008,.048+fwidth(bands),lace);
   float top=smoothstep(-.45,.82,n.y+.57*(grain-.36));
-  float lit=1.-smoothstep(2.,32.,-P.y);
+  // Clear water carries the light on the rock twice as far down.
+  float lit=1.-smoothstep(2.,32.+80.*max(0.,-waterStain.x),-P.y);
   float mottled=.48*wash+.52*grain+.21*top;
   float window=sunPatch(P);
   vec3 substrate;
@@ -202,37 +226,73 @@ export const rockLight = `
   #elif defined(BED_REEF)
     substrate=mix(vec3(.25,.154,.124),vec3(.81,.67,.46),smoothstep(.22,.65,mottled));
     substrate=mix(substrate,vec3(.64,.196,.26),smoothstep(.49,.73,wash)*lit*(1.-top));
-  #elif defined(BED_PALE)
-    // Bare limestone in thin beds. Seams, joints and grain tilt the normal,
-    // so that every small edge catches the light from above.
-    float layer=P.y*1.15+.9*wash+.21*P.z+.3*sin(P.z*.6)+.55*sin(P.y*.83+1.), row=floor(layer), part=layer-row;
-    float worn=smoothstep(.30,.62,noise(vec2(P.z*.55+row*3.7,row*1.9)));
-    float joint=abs(fract(P.z*.46+.37*sin(row*2.4)+.10*wash)-.5);
-    float seam=1.-(1.-smoothstep(.0,.05+.16*worn,part)*(1.-smoothstep(.93,1.,part)))*(.16+.84*worn);
-    seam*=.55+.45*smoothstep(.01,.05,joint+.05*worn);
-    float relief=.19*seam+.13*grain+.10*wash;
+  #elif defined(BED_TUFF) || defined(BED_PALE)
+    // Rock under a crowded skin.
+    vec3 q=vec3(P.x,P.y*1.45+.10*P.z,P.z*.85);
+    float coarse=noise(q.zy*.8+q.x*vec2(.3,.4)), mid=solid(q*2.9+3.), fine=solid(q*7.7+11.);
+    // Colours follow the shape of the rock itself. The tilt below comes in
+    // blocks of four pixels, which would show at their edges.
+    float level=smoothstep(-.55,.75,n.y+.4*(grain-.36));
+    float relief=.46*coarse+.24*mid+.10*fine+.03*grain;
     vec3 px=dFdx(P), py=dFdy(P), ax=cross(py,n), ay=cross(n,px);
-    float area=dot(px,ax);
-    float reach=1.-smoothstep(9.,24.,length(cameraPosition-P));
+    float area=dot(px,ax), reach=1.-smoothstep(9.,26.,length(cameraPosition-P));
     n=normalize(abs(area)*n-reach*sign(area)*(dFdx(relief)*ax+dFdy(relief)*ay)+.0000001);
-    top=smoothstep(-.50,.75,n.y+.4*(grain-.36));
-    lit=1.-smoothstep(6.,120.,-P.y);
-    substrate=mix(vec3(.50,.50,.43),vec3(1.12,1.08,.93),smoothstep(.16,.66,mottled));
-    substrate*=.50+.50*mix(.8,seam,.35+.65*reach);
-    // Short brown algae on the sunlit tops, crusts of sponge in the shade.
-    substrate=mix(substrate,vec3(.40,.39,.23),.62*smoothstep(.50,.78,wash+.25*top)*(1.-smoothstep(12.,30.,-P.y)));
-    substrate=mix(substrate,vec3(.86,.40,.27),.55*smoothstep(.60,.80,noise(vec2(P.z*.9,P.y*1.3)+7.))*(1.-top)*smoothstep(12.,24.,-P.y));
+    top=smoothstep(-.55,.75,n.y+.4*(grain-.36));
+    lit=1.-smoothstep(4.,105.,-P.y);
+    float patchy=fract(coarse*2.7+.15*mid), film=.55*(1.-coarse)+.45*mid;
+    patchy=1.-abs(2.*patchy-1.);
+    #ifdef BED_TUFF
+    // Brown ash with pink crusts, olive turf, sheets of yellow lobe coral in
+    // the light and orange cup coral in the shade.
+    substrate=mix(vec3(.34,.25,.21),vec3(.88,.68,.60),smoothstep(.18,.70,.6*mottled+.4*fine));
+    substrate=mix(substrate,vec3(1.02,.55,.68),.70*smoothstep(.46,.66,.55*patchy+.45*mid));
+    substrate=mix(substrate,vec3(.52,.45,.31),.55*smoothstep(.50,.70,film+.16*level)*(1.-smoothstep(18.,42.,-P.y)));
+    substrate=mix(substrate,vec3(1.06,.76,.50),.70*smoothstep(.58,.66,.62*wash+.38*fine+.10*level)*(1.-smoothstep(20.,38.,-P.y)));
+    substrate=mix(substrate,vec3(1.45,.58,.26),.75*smoothstep(.70,.80,fine)*smoothstep(.50,.62,patchy)*(1.-smoothstep(.30,.62,level)));
+    #else
+    // Pale limestone shows through in places. Brown algae cover what the
+    // light reaches, pink crusts and orange sponge what it does not, and
+    // yellow anemones crowd together under the ledges.
+    float shady=(1.-smoothstep(.34,.66,level))*smoothstep(7.,16.,-P.y);
+    substrate=mix(vec3(.46,.42,.35),vec3(1.10,1.02,.86),smoothstep(.20,.66,.6*mottled+.4*fine));
+    substrate=mix(substrate,vec3(.84,.50,.58),.62*smoothstep(.44,.66,.55*patchy+.45*mid)*(.45+.55*smoothstep(8.,24.,-P.y)));
+    substrate=mix(substrate,mix(vec3(.30,.27,.14),vec3(.62,.54,.30),fine),.80*smoothstep(.42,.64,film+.20*level)*(1.-smoothstep(16.,40.,-P.y)));
+    substrate=mix(substrate,vec3(1.20,.44,.22),.80*smoothstep(.60,.70,.55*wash+.45*fine)*(.25+.75*shady));
+    substrate=mix(substrate,vec3(1.42,1.02,.24),.85*smoothstep(.64,.76,fine)*smoothstep(.52,.64,mid)*shady);
+    #endif
+    substrate*=.42+.72*smoothstep(.20,.62,.45*mid+.30*fine+.25*coarse);
   #else
     substrate=mix(vec3(.234,.23,.18),vec3(.84,.78,.61),smoothstep(.18,.73,mottled));
     substrate*=1.-.34*groove;
   #endif
   vec3 filtered=mix(vec3(.36,.72,.84),vec3(.71,.95,.93),lit);
+  #if defined(BED_TUFF) || defined(BED_PALE)
+  // The brown and pink of the skin survive in clear water.
+  filtered=mix(filtered,vec3(.98,.84,.76),.55);
+  #ifdef BED_TUFF
+  substrate*=.86;
+  #else
+  substrate*=1.34;
+  #endif
+  #endif
+  #ifdef LIVING_ROCK
+    float grown=grownCover(P.y);
+    if(grown>0.)substrate=mix(substrate,reefCrust(P,n,grain),.90*grown);
+    filtered=mix(filtered,vec3(1.02,.98,.86),.72*grown);
+  #endif
   float shade=(.35+.87*top+.16*n.x)*(.77+.53*window);
   vec3 bed=substrate*filtered*shade*(.54+grain)*(.46+.59*lit+1.46*dapples*lit);
-  #ifdef BED_PALE
+  #if defined(BED_TUFF) || defined(BED_PALE)
+  // After dark the rock goes with everything that grows on it.
+  substrate*=1.-.74*smoothstep(.35,1.,dusk);
+  #endif
+  #if defined(BED_PALE) || defined(BED_TUFF)
   col=1.62*substrate*filtered*(.46+.62*top+.20*n.x)*mix(1.,.77+.53*window,exp(.05*min(P.y,0.)))*(.34+.70*lit+1.25*dapples*lit);
   #else
   col=mix(col,bed,.71);
+  #ifdef LIVING_ROCK
+  col=mix(col,1.25*bed,grown);
+  #endif
   #endif
 `
 

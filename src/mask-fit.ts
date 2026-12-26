@@ -10,18 +10,26 @@ const ramp = (x: number, a: number, b: number) => {
 // Seen from the front, the seal is a closed curve around the brow, the
 // temples, the cheeks and the upper lip. Its radius is a cosine series of
 // the angle from straight up, fitted to the stations of the skirt.
-export const seal = { at: .731, series: [.056417, .002922, -.012519, -.005122, .001474, -.000784, -.000516, .000884] }
+// The first series is the flat mask, the second the curved one, which sits
+// higher on the brow and lower on the cheeks.
+export const seal = { at: .731, series: [
+  [.056417, .002922, -.012519, -.005122, .001474, -.000784, -.000516, .000884, 0, 0],
+  [.064037, .005784, -.007803, .002554, -.001803, .001158, -.000310, -.001221, .000841, -.000332],
+] }
 const f = (n: number) => n.toFixed(6)
-const { series } = seal
+const { series: [flat, curved] } = seal
+// Half the height of the lens tells the shaders which of them is worn.
+const model = (k: number) => curved[k] === flat[k] ? f(flat[k]) : `mix(${f(flat[k])},${f(curved[k])},tall)`
 export const sealCode = `
 // Metres outside the seal of the mask. Negative on the covered face.
 float maskSeal(vec2 p){
   vec2 d=p-vec2(0.,${f(seal.at)});
-  float l=length(d)+1e-6, c=2.*d.y/l, a=${f(series.at(-1)!)}, b=0., s;
-  ${series.slice(1, -1).reverse().map(v => `s=${f(v)}+c*a-b;b=a;a=s;`).join('')}
-  return l-(${f(series[0])}+.5*c*a-b);
+  float tall=step(.0275,frame.w), l=length(d)+1e-6, c=2.*d.y/l, a=${model(flat.length - 1)}, b=0., s;
+  ${flat.map((_, k) => k).slice(1, -1).reverse().map(k => `s=${model(k)}+c*a-b;b=a;a=s;`).join('')}
+  return l-(${model(0)}+.5*c*a-b);
 }`
-export function maskSeal(x: number, y: number) {
+export function maskSeal(x: number, y: number, model = 0) {
+  const series = seal.series[model]
   const l = Math.hypot(x, y - seal.at) + 1e-9, c = (y - seal.at) / l
   let a = 0, b = 0
   for (let k = series.length - 1; k; k--) [a, b] = [series[k] + 2 * c * a - b, a]

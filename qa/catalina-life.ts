@@ -24,7 +24,7 @@ for (const target of [10, 15, 20]) for (const low of [true, false]) {
   const damselfish = scene.getObjectByName('Garibaldi')
   assert(bass instanceof T.Mesh && !(bass instanceof T.InstancedMesh))
   assert(wrasse instanceof T.InstancedMesh && wrasse.count === 3)
-  assert(damselfish instanceof T.InstancedMesh && damselfish.count === 10)
+  assert(damselfish instanceof T.InstancedMesh && damselfish.count === 7)
   assert(world.shoreFloor && world.animalPass && world.school)
   const triangles = bass.geometry.index.count / 3
   assert(triangles <= (low ? 760 : 1390), 'bass exceeded triangle budget')

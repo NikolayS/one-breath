@@ -31,7 +31,8 @@ for (const hz of [30, 60, 90, 120]) {
     control.tick(d, 1 / hz, false)
     const { step } = strokeSound(d)
     if (step >= 0) beats.add(step)
-    if (i > hz * 4) continue
+    // Watch the glide as long after the pivot as before.
+    if (i > hz * (4 + 1.53 * (d.turnPace - 1))) continue
     scene.time = d.t
     scene.render(0)
     const f = d.cycle - 6
@@ -39,9 +40,11 @@ for (const hz of [30, 60, 90, 120]) {
     // Measure the feet, not just the ankle centres. Rotating a folded
     // leg around the body axis used to leave both toes facing inward.
     const roll = Math.min(...legs.map(leg => leg.side * (leg.toes.to.x - leg.c.x)))
-    if (i / hz < .57) assert(d.v === 0 && d.d === d.target, 'Unsupported rise during the tuck')
-    if (Math.abs(i / hz - 1.13) <= .016) assert(d.v < -.4, 'No transfer into the opening kick')
-    if (i / hz < 1.53) {
+    // The pivot runs on the turn's own clock, and its speeds with it.
+    const pace = d.turnPace, age = i / hz / pace
+    if (age < .57) assert(d.v === 0 && d.d === d.target, 'Unsupported rise during the tuck')
+    if (Math.abs(age - 1.13) <= .016) assert(d.v < -.4 / pace, 'No transfer into the opening kick')
+    if (age < 1.53) {
       assert(f <= 0, 'Arms pulled through the turn')
       extension = Math.max(extension, feet)
       openingRoll = Math.max(openingRoll, roll)
@@ -93,7 +96,7 @@ const pixel = p => athlete.root.localToWorld(p.clone()).project(track.camera).mu
 let maskGap = Infinity, span = 0, samples = 0
 const turn = log.film.find(row => row[9] > 0)[9] / 100
 for (let i = 0; i <= 90; i++) {
-  const t = turn + 1.55 + i / 90
+  const t = turn + 1.55 * replay.turnPace + i / 90
   movie.sample(replay, t)
   if (replay.cycle % 1 < .075 || replay.cycle % 1 > .275) continue
   track.time = t - movie.start
@@ -135,12 +138,16 @@ function silhouette(film: typeof log, site: number, target: number) {
   camera.updateProjectionMatrix()
   const half = V(view.w / 2, view.h / 2, 0)
   let calf = Infinity, clearance = Infinity, toeGap = Infinity, frames = 0
-  for (let i = 45; i <= 175; i++) {
+  clip.sample(dive, pivot + .1)
+  // The same moments of the opening and of the kick after it, however long the
+  // pivot takes.
+  const pace = dive.turnPace
+  for (let i = Math.round(45 * pace); i <= 175 + 78 * (pace - 1); i++) {
     const elapsed = i / 50
     clip.sample(dive, pivot + elapsed)
     const phase = dive.cycle % 1
-    const opening = elapsed < 1.43
-    if (!opening && (elapsed < 1.55 || phase <= .52 || phase >= .71)) continue
+    const opening = elapsed < 1.43 * pace
+    if (!opening && (elapsed < 1.55 * pace || phase <= .52 || phase >= .71)) continue
     view.time = pivot + elapsed - clip.start
     view.render(0)
     camera.updateMatrixWorld()
@@ -209,9 +216,9 @@ function measure(from: number, to: number) {
   assert(catchFrames >= 8 && glides >= 4 && knees < .5)
   return { wrists, ankles }
 }
-const loaded = measure(97.64, 99.19)
-const late = measure(168.21, 170.65)
-assert.deepEqual(measure(97.64, 99.19), loaded, 'Scrubbing changed the stroke')
+const loaded = measure(98.33, 99.88)
+const late = measure(168.75, 171.18)
+assert.deepEqual(measure(98.33, 99.88), loaded, 'Scrubbing changed the stroke')
 assert(loaded.wrists > late.wrists + .15 && late.wrists > .73)
 assert(loaded.ankles > late.ankles + .13 && late.ankles > .76)
 console.log('Dahab CNF wrist and ankle separation in metres', { loaded, late })

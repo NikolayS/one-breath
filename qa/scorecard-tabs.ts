@@ -54,7 +54,7 @@ try {
   await b.evaluate((row: string) => {
     const s = JSON.parse(localStorage.getItem('abyss.game.v1'))
     s.logs.unshift(JSON.parse(row))
-    localStorage.setItem('abyss.game.v1', JSON.stringify({ ...s, credits: 4321, savedAt: s.savedAt + 1000 }))
+    localStorage.setItem('abyss.game.v1', JSON.stringify({ ...s, credits: 4321 }))
   }, JSON.stringify({ ...swims[0], when: 4000, site: 1 }))
   await a.waitForFunction(() => document.querySelector('#balance').textContent === '4,321')
   for (const [button, name] of [[0, 'This dive'], [1, 'Previous']] as const) {

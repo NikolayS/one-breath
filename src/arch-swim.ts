@@ -1,6 +1,7 @@
 // An untimed scenic swim. This space is deliberately separate from the
 // competition model. No dive profile, respiratory clock or performance score.
 import * as T from 'three'
+import { signedCopy } from './address.ts'
 import { V, Sea } from './ocean.ts'
 import { Athlete } from './diver.ts'
 import { sharedRenderer, releaseTree, plankton, fishSchool } from './scene.ts'
@@ -450,7 +451,7 @@ export function exploreArch(host, state, kit, style, save, done, bindSound) {
   function photo() {
     view.render(s)
     const a = document.createElement('a')
-    a.href = canvas.toDataURL('image/jpeg', 0.95)
+    a.href = signedCopy(canvas).toDataURL('image/jpeg', 0.95)
     a.download = 'One-Breath-Dahab-Arch.jpg'
     a.click()
     say('Photo captured')

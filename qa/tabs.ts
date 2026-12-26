@@ -53,7 +53,7 @@ try {
   const profile = await a.evaluate(() => JSON.parse(localStorage.getItem('abyss.game.v1')))
   profile.logs.unshift(dive(13, 3000))
   await a.evaluate((save: string) => localStorage.setItem('abyss.game.v1', save),
-    JSON.stringify({ ...profile, credits: 4321, savedAt: profile.savedAt + 1000 }))
+    JSON.stringify({ ...profile, credits: 4321 }))
   await b.waitForFunction(() => document.querySelector('#balance').textContent === '4,321')
   await b.locator('#sheet [data-do=close]').first().click()
   await b.locator('.logRow').nth(1).click()

@@ -333,7 +333,11 @@ stroke('visitor partner coming up', follow(crew(1), rota.up - 6, 3.4, long, gap.
 }
 const course = new Course(tour(31, 'CWT', 65, 0, () => 95)!)
 const buddy = (who: number) => (t: number) => scubaBuddy(course, who, t, t, null, false, one)
-const kick = follow(buddy(1), 20, 14, short, gap.scuba, V()), frog = follow(buddy(0), 20, 15.6, short, gap.scuba, V())
+// Not where they hang in the water to watch: a stretch on which they swim.
+const under = (from: number) => Array.from({ length: 19 }, (_, i) => course.going(from + i)).every(k => k > .999)
+const away = Array.from({ length: 200 }, (_, i) => i).find(under)
+assert(away !== undefined, 'The pair never swims for long')
+const kick = follow(buddy(1), away + 1, 14, short, gap.scuba, V()), frog = follow(buddy(0), away + 1, 15.6, short, gap.scuba, V())
 // Short, stiff blades. They give less than the long ones and answer sooner.
 stroke('scuba flutter kick', kick, { swing: [30, 64] })
 stroke('scuba frog kick', frog, { swing: [20, 50], together: true })

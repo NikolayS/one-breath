@@ -4,8 +4,6 @@
 import { trainingProfile, goalFor } from './training.ts'
 import { range, events } from './engine.ts'
 import { sites } from './world.ts'
-import { dropReplaced } from './photos.ts'
-import { moreTired } from './recovery.ts'
 export const key = 'abyss.game.v1'
 export const damagedKey = key + '.damaged'
 
@@ -44,7 +42,7 @@ export function readSave(text: string | null) {
 
 // Copy a damaged save before the next save replaces it. Report false if the
 // copy didn't fit, or if it would replace a different one made earlier.
-export function keepCopy(storage: Storage, text: string) {
+export function keepCopy(storage: Pick<Storage, 'getItem' | 'setItem'>, text: string) {
   try {
     if (storage.getItem(damagedKey) === null) storage.setItem(damagedKey, text)
     return storage.getItem(damagedKey) === text
@@ -53,34 +51,13 @@ export function keepCopy(storage: Storage, text: string) {
   }
 }
 
-// Every tab holds the whole profile in memory and writes all of it. Take
-// over what another tab earned, or the next save here would erase it.
-// The site, event and settings on screen stay as they are in this tab.
-const progress = ['credits', 'owned', 'equipped', 'tune', 'completed', 'logs', 'training', 'recovery',
-  'surveys', 'sightings', 'surveyDay', 'archVisited', 'podium', 'guided']
-export function adoptProgress(state, text: string | null) {
-  const { saved, damaged } = readSave(text)
-  const at = state.savedAt || 0
-  // Two tabs can save in the same millisecond. Storage holds the later one.
-  const tied = saved.savedAt === at && saved.saveId !== state.saveId
-  if (damaged || !(saved.savedAt > at || tied)) return false
-  dropReplaced(state.surveys || {}, saved.surveys || {})
-  // A dive left open here may have tired the diver more.
-  saved.recovery = moreTired(saved.recovery, state.recovery)
-  for (const k of progress) {
-    if (saved[k] === undefined) delete state[k]
-    else state[k] = saved[k]
-  }
-  // A free swim in progress reads this, even before the first photo.
-  state.surveys ??= {}
-  state.training = trainingProfile(saved.training, saved.logs)
-  state.savedAt = saved.savedAt
-  state.saveId = saved.saveId
-  return true
-}
 export function restoreProfile(state, saved) {
+  const { logs, owned, equipped, completed } = state
+  const lists = { logs, owned, equipped, completed }
   Object.assign(state, saved)
-  state.training = trainingProfile(saved?.training, saved?.logs)
+  for (const name in lists) if (!Array.isArray(state[name])) state[name] = lists[name]
+  state.logs = state.logs.filter(l => l && typeof l === 'object')
+  state.training = trainingProfile(saved?.training, state.logs)
   // Pre-career results used a different reserve model. Keep every log,
   // credit and unlock, starting the new avatar with a playable first goal.
   if (!saved?.training && Object.hasOwn(events, state.code)) {
@@ -126,15 +103,11 @@ export const trimLogs = (logs, films: number, graphs: number) => logs.map((entry
 })
 
 export function saveProfile(profile, write) {
-  const savedAt = Math.max(Date.now(), (profile.savedAt || 0) + 1)
-  const saveId = Math.random().toString(36).slice(2)
   for (const [films, graphs] of trims) {
     const logs = trimLogs(profile.logs, films, graphs)
     try {
-      write(key, JSON.stringify({ ...profile, logs, savedAt, saveId }))
+      write(key, JSON.stringify({ ...profile, logs }))
       profile.logs = logs
-      profile.savedAt = savedAt
-      profile.saveId = saveId
       return true
     } catch (error) {
       if (error.name !== 'QuotaExceededError') return false

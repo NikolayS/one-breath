@@ -49,9 +49,9 @@ function progress(v: unknown) {
   return kept
 }
 
-const flags = ['pb', 'headTorch', 'stamp', 'assist', 'blackout', 'intervention']
+const flags = ['pb', 'headTorch', 'stamp', 'assist', 'blackout', 'intervention', 'abandoned']
 const amounts = ['points', 'credits', 'when', 'energy', 'entryReserve', 'entryLoad', 'glide', 'eq', 'bonus',
-  'firstPool', 'peakDepth', 'fillDepth', 'mouthfill', 'rest', 'snorkel']
+  'firstPool', 'peakDepth', 'fillDepth', 'mouthfill', 'rest', 'snorkel', 'afterDark', 'share', 'turnForm']
 export function cleanLog(v: unknown) {
   const l = record(v)
   if (!l || typeof l.code !== 'string' || !Object.hasOwn(events, l.code) || !sites[l.site as number] || !finite(l.site) ||
@@ -78,6 +78,7 @@ export function cleanLog(v: unknown) {
     weather: numbers(l.weather, [], ['manual', 'observed', 'model']),
     training: progress(l.training),
     // Which divers were out, so a replay meets the same ones.
+    lens: numbers(l.lens, ['waited', 'luck']),
     company: numbers(l.company, ['visit'], ['season']),
     splits: numeric(l.splits),
   }
@@ -155,13 +156,13 @@ function cleanProfile(v: Loose) {
   return profile as PlayerState
 }
 
-export function writeBackup(state: PlayerState, photo: (id: string) => string, now = Date.now()) {
+export function writeBackup(state: PlayerState, photo: (id: string) => string, rings = 0, now = Date.now()) {
   const photos: Record<string, string> = {}
   for (const id of Object.keys(state.surveys || {})) {
     const picture = photo(id)
     if (picture) photos[id] = picture
   }
-  return JSON.stringify({ app, version, savedAt: now, profile: state, photos })
+  return JSON.stringify({ app, version, savedAt: now, profile: state, photos, rings })
 }
 
 export function readBackup(json: string) {
@@ -177,5 +178,7 @@ export function readBackup(json: string) {
   const clean = cleanProfile(profile)
   const photos = Object.entries(record(file.photos) || {}).filter((entry): entry is [string, string] =>
     Object.hasOwn(clean.surveys, entry[0]) && isPhoto(entry[1]))
-  return { profile: clean, photos, savedAt: count(file.savedAt, 8e15), skipped: profile.logs.length - clean.logs.length }
+  // The best run of bubble rings, which older files don't have.
+  const rings = finite(file.rings) ? count(file.rings, 1000) : undefined
+  return { profile: clean, photos, rings, savedAt: count(file.savedAt, 8e15), skipped: profile.logs.length - clean.logs.length }
 }

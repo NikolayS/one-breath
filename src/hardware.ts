@@ -5,6 +5,8 @@ import { clearingLight, windfallLight } from './clearing.ts'
 import { bandSegments, bandSides, strapMotion, tapeSection } from './strap.ts'
 import { Moulding, bar, depthMask, rounded, type Point } from './facemask.ts'
 import { goggles } from './goggles.ts'
+import { silicone, sphera } from './sphera.ts'
+import { SPHERA } from './eyewear.ts'
 import { bandPath, strapStyle } from './mask-fit.ts'
 import { beadCode } from './complexion.ts'
 import * as T from 'three'
@@ -42,6 +44,9 @@ const float shoreRadius=${bankRadius(2).toFixed(1)};
 #endif
 varying vec3 P,N,paint,finish,spot;
 uniform float worn;
+#ifdef GLASS
+uniform float mist;
+#endif
 // Soft black rubber. Its shape shows in what it mirrors at a slant and in
 // the broad, dull highlight that it turns towards the light.
 vec3 silicone(vec3 n,vec3 v,vec3 r,float ripple){
@@ -108,8 +113,9 @@ void main(){
  if(finish.z>9.5)result=readout(dial,r,edge,pixel);
  #endif
  #ifdef GLASS
- // Light reaches the inside of the skirt only through the glass.
- if(worn>0. && !gl_FrontFacing && finish.z<2.5)result*=1.-.84*worn;
+ // Light reaches the inside of a dark skirt only through the glass. A white
+ // one lets some of it through.
+ if(worn>0. && !gl_FrontFacing && finish.z<2.5)result*=1.-mix(.84,.42,smoothstep(.45,.85,paint.g))*worn;
  if(finish.z>2.5){
    // Mirrored diving glass. Reflection changes with the view, even in the
    // fitting room. Low-elevation light reads the bevel against the skirt.
@@ -138,6 +144,18 @@ void main(){
      float bright=max(result.r,max(result.g,result.b));
      mirror=clamp(mirror+.34*aired*smoothstep(.60,1.,bright),0.,1.);
      opacity=mix(1.,mirror,worn);
+   }
+   float misted=mist*worn;
+   if(misted>.002){
+     // Breath settles on the inside, from the rim and the top inwards. Skin
+     // and eyes stay visible through it.
+     float high=clamp((spot.y-.738)*42.,-1.,1.);
+     float near=(finish.z-3.)*2.5+.24*high+.17*(noise(spot.xy*vec2(190.,230.)+7.)-.5);
+     float veil=worn*.60*smoothstep(1.04-.80*misted,1.50-.62*misted,near);
+     vec3 pale=mix(light*(.26+.34*atSurface),vec3(.74,.81,.84),aired);
+     float cover=1.-(1.-opacity)*(1.-veil);
+     result=mix(opacity*result,pale,veil)/max(cover,.001);
+     opacity=cover;
    }
    if(aired>.5){
      // A few drops cling to the outside.
@@ -231,7 +249,7 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
   }
   dst.setIndex([...indices, ...panes])
   const m = new T.ShaderMaterial({
-    uniforms: { ...sea.u, worn: { value: 0 } },
+    uniforms: { ...sea.u, worn: { value: 0 }, ...(glass && { mist: { value: 0 } }) },
     // Every part can show the dial. Only its own pixels ask for it.
     defines: glass ? { GLASS: 1 } : { COMPUTER: 1 },
     side: T.DoubleSide,
@@ -255,8 +273,8 @@ export function batch(carrier, sea, select = (_part: T.Object3D) => true) {
 
 // One continuous curve per band. Splitting the strap into left and right
 // halves left a slit and two different tangents at the nape.
-function maskBands(g, sea, compact: boolean) {
-  const rubber = sea.mat(0x141b20, .46, 0, 1.5), { half, thick } = strapStyle(compact)
+function maskBands(g, sea, compact: boolean, hex = 0x141b20) {
+  const rubber = sea.mat(hex, .46, 0, 1.5), { half, thick } = strapStyle(compact)
   for (const upper of [false, true])
     tapeSection(line(g, rubber, half, bandPath(upper, compact), bandSegments, bandSides), thick)
 }
@@ -361,8 +379,9 @@ function keeperCord(mount: T.Object3D, tie: T.Vector3) {
 }
 
 export function faceShell(shell, sea, kit) {
-  maskBands(shell, sea, !!kit.optic)
+  maskBands(shell, sea, !!kit.optic, kit.maskModel === SPHERA ? silicone : undefined)
   if (kit.optic) goggles(shell, sea, kit)
+  else if (kit.maskModel === SPHERA) sphera(shell, sea, kit)
   else depthMask(shell, sea, kit)
 }
 // A tube with an oval section that may change along its way. The section
@@ -479,7 +498,11 @@ function headgear(body) {
   }
   const frame = batch(shell, sea)
   // The lens clears only while there is a face behind it.
-  if (frame) (frame.material as T.ShaderMaterial).uniforms.worn = body.suit.uniforms.masked
+  if (frame) {
+    const { uniforms } = frame.material as T.ShaderMaterial
+    uniforms.worn = body.suit.uniforms.masked
+    body.mist = uniforms.mist
+  }
   shell.position.copy(origin).negate()
   // Worn and hand-held versions share their material and geometry.
   if (!body.safety) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { eliteProfile } from '../src/training.ts'
 import { cameraScene } from './camera-scene.ts'
-import { Dive } from '../src/engine.ts'
+import { Dive, turnAge } from '../src/engine.ts'
 import { Film, inspect } from '../src/film.ts'
 import { strokeControl } from '../src/glide.ts'
 import { sites } from '../src/world.ts'
@@ -103,9 +103,9 @@ for (const code of ['CWT', 'CWTB']) for (const hz of rates)
         touched = true
       }
       if (queued && !d.up) assert(d.tagQueued, label + ' lost its queued turn')
-      if (d.up && d.t - d.turnAt >= .5) break
+      if (d.up && turnAge(d) >= .5) break
     }
-    assert(touched && queued && d.up && d.tag && d.v < -.32, label)
+    assert(touched && queued && d.up && d.tag && d.v < -.32 / d.turnPace, label)
     assert(d.atPlateTime >= .11 && d.atPlateTime < .16, label)
     turns++
   }

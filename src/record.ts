@@ -1,3 +1,4 @@
+import { sign } from './address.ts'
 import { clock, pretty } from './engine.ts'
 import { icon } from './icons.ts'
 
@@ -18,6 +19,7 @@ function paint(c, scene) {
   c.fillStyle = '#011424'
   c.fillRect(0, 0, w, h)
   c.drawImage(source, (w - a) / 2, (h - b) / 2, a, b)
+  sign(c, w, h)
   const d = scene.dive
   c.save()
   const scale = Math.min(w / 620, h / 720)

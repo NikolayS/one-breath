@@ -1,6 +1,7 @@
 // Decide what fits before touching the current save. Writing and undoing
 // would show other open tabs a restore that the player hasn't agreed to.
 import { key, readSave, trims, trimLogs } from './profile.ts'
+import { keptKey } from './tabs.ts'
 import { photoKeys, photoKey, savePhoto, keepPhotos, albumUndo } from './photos.ts'
 import type { PlayerState } from './equipment.ts'
 
@@ -30,7 +31,7 @@ function fits(storage: Storage, text: string, photos: Photos, replaced: number) 
 const count = (logs: Logs, field: 'film' | 'trace') => logs.filter(l => l[field]?.length).length
 export function planRestore(storage: Storage, profile: PlayerState, photos: Photos) {
   try {
-    const replaced = [key, ...photoKeys(storage)].reduce((sum, k) => sum + size(k, storage.getItem(k)), 0)
+    const replaced = [key, keptKey, ...photoKeys(storage)].reduce((sum, k) => sum + size(k, storage.getItem(k)), 0)
     const attempt = (films: number, graphs: number, album: Photos) => {
       const logs: Logs = trimLogs(profile.logs, films, graphs)
       const text = JSON.stringify({ ...profile, logs })
@@ -54,6 +55,7 @@ export function planRestore(storage: Storage, profile: PlayerState, photos: Phot
 
 export function applyRestore(storage: Storage, { text, photos }: NonNullable<ReturnType<typeof planRestore>>) {
   const before = storage.getItem(key)
+  const kept = storage.getItem(keptKey)
   const undoAlbum = albumUndo()
   try {
     // Rewriting the same text needs no space. If even that fails, storage has
@@ -70,6 +72,8 @@ export function applyRestore(storage: Storage, { text, photos }: NonNullable<Ret
   const shrinks = before !== null && text.length < before.length
   try {
     keepPhotos([])
+    // The copy of the old records. The next save writes a new one.
+    storage.removeItem(keptKey)
     if (!shrinks) writeAlbum()
     storage.setItem(key, text)
     if (shrinks) writeAlbum()
@@ -78,19 +82,20 @@ export function applyRestore(storage: Storage, { text, photos }: NonNullable<Ret
     keepPhotos([])
     if (storage.getItem(key) !== before) rollBack(storage, before, text)
     undoAlbum()
+    try { if (kept) storage.setItem(keptKey, kept) } catch {}
     return false
   }
 }
 
-// Another tab may have taken over the new profile already. It only accepts a
-// newer save, so date the original after the one it replaces. A damaged
+// Another tab may have taken over the new profile already. It only
+// follows a newer mark, so give the original one. A damaged
 // original must stay exactly as it was.
-export const rollbackTime = (savedAt: number) => savedAt + 1
+export const rollbackTime = (restored: number) => restored + 1
 function rollBack(storage: Storage, before: string, text: string) {
   const { saved, damaged } = readSave(before)
   try {
     if (damaged) throw Error('Keep the original')
-    storage.setItem(key, JSON.stringify({ ...saved, savedAt: rollbackTime(JSON.parse(text).savedAt || 0) }))
+    storage.setItem(key, JSON.stringify({ ...saved, restored: rollbackTime(JSON.parse(text).restored || 0) }))
   } catch {
     storage.setItem(key, before)
   }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { eliteProfile } from '../src/training.ts'
-import { Dive, events, range } from '../src/engine.ts'
+import { Dive, events, range, turnAge } from '../src/engine.ts'
 import { sites } from '../src/world.ts'
 import { loadout, fresh } from '../src/equipment.ts'
 import { strokeControl } from '../src/glide.ts'
@@ -71,14 +71,16 @@ for (const code of ['CWT', 'CWTB', 'VWT']) {
   const turn = d.t
   const atPivot = d.cycle
   let first, rate, cruise, sample, firstComplete
-  for (let i = 1; i <= 15 * 90; i++) {
+  // A calm turn takes longer. Follow the same strokes after it.
+  const later = Math.round(2.2 * (d.turnPace - 1) * 90)
+  for (let i = 1; i <= 15 * 90 + later; i++) {
     d.tick(1 / 90, true)
     even.tick(1 / 90, true)
     film.take(d, d.cycle)
-    if (d.cycle >= atPivot + 1) firstComplete ??= i / 90
+    if (d.cycle >= atPivot + 1) firstComplete ??= turnAge(d)
     if (i === 90) assert(d.kickAccent < .12)
-    if (i === 180) first = d.cycle
-    if (i === 270) {
+    if (i === 180 + later) first = d.cycle
+    if (i === 270 + later) {
       rate = d.cycle - first
       assert(rate * d.e.period > 1.58)
       assert(d.kickAccent > .97)
@@ -87,16 +89,16 @@ for (const code of ['CWT', 'CWTB', 'VWT']) {
       const steady = strokeSound({ cycle: d.cycle, drive: d.drive, e: d.e })
       assert(strokeSound(d).gain > steady.gain)
     }
-    if (i === 540) {
+    if (i === 540 + later) {
       assert(d.d < even.d - .4, 'The opening strokes must actually accelerate the diver')
       assert(d.strokeCost > even.strokeCost && d.energy < even.energy && d.urge > even.urge)
     }
-    if (i === 1260) cruise = d.cycle
+    if (i === 1260 + later) cruise = d.cycle
   }
   assert(d.cycle - cruise < rate && d.cycle - cruise > 1 / d.e.period)
   const replay = new Dive({ code, site, target: 90, perks: d.gear, breath: d.breath })
   for (const second of [10, 3, 1, 3]) {
-    inspect(replay, film.frames, turn + second)
+    inspect(replay, film.frames, turn + second + later / 90)
     if (second === 3) {
       assert(Math.abs(replay.cycle - sample.cycle) < .02)
       assert(Math.abs(replay.kickAccent - sample.kick) < .01)
@@ -292,8 +294,10 @@ assert(fold.min > 300 && tag.min > 950 && climb.mean > 800, 'Monofin turned edge
 for (const [id, depth, turn] of [[1, 80, 96.53], [2, 40, 59.94]]) {
   const check = bladeView(id, depth, 'CWTB')
   const approach = check(turn - .6, .59)
-  const pivot = check(turn + .38, .82)
-  const flutter = check(turn + 1.85, 2.5)
+  // The pivot and the first kicks after it, on the turn's own clock.
+  const pace = atTurn('CWTB').turnPace
+  const pivot = check(turn + .38 * pace, .82 * pace)
+  const flutter = check(turn + 1.85 * pace, 2.5)
   console.log('Bifins in px²', sites[id].name, { approach, pivot, flutter })
   assert(approach.min > 450 && pivot.mean > 650 && flutter.min > 900, 'Lost a blade on the turn')
 }

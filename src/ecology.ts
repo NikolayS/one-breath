@@ -19,9 +19,13 @@ export const fish = {
   bait:     [0x87aebe, 0xc3decd,  .71, .126, .218, 6],
   // Mediterranean. Two-banded bream, damselfish, barracuda and dusky grouper.
   twoband:  [0xa9b3ad, 0x14171b, 1.34, .160, .270, 7],
-  chromis:  [0x3f3a3c, 0x1c1a20, 1.36, .080, .125, 4],
+  chromis:  [0x3f3a3c, 0x1c1a20, 1.36, .105, .150, 4],
   barracuda:[0x93a6ad, 0xc8b45a,  .44, .520, .840, 6],
   grouper:  [0x6e5236, 0xc4b187, 1.20, .640, .880, 8],
+  // Hawaii. Pyramid butterflyfish, black durgon and chocolate-dip chromis.
+  pyramid:  [0xf4f3ea, 0xffc52e, 1.78, .145, .180, 9],
+  durgon:   [0x0e141b, 0xa9d8f2, 1.32, .210, .290, 10],
+  dip:      [0x3b271c, 0xf3f0e6, 1.42, .062, .088, 11],
   topsmelt: [0x8fa59b, 0xdbe8e0, 1,    .152, .196, 6],
 } as const
 
@@ -65,7 +69,7 @@ export const schools: Record<number, Stock> = {
   37: ['tetra','tetra', 7, 1, 2, 3, 4],
   38: ['tetra','tetra', 12, 1, 2, 3, 5],
   39: ['garibaldi','garibaldi', 10, 2, 4, 6, 8],
-  40: ['tang','bait', 38, 3, 6, 9, 16],
+  40: ['pyramid','durgon', 46, 3, 6, 9, 16],
   41: ['tang','damselfish', 58, 3, 5, 8, 11],
   42: ['grunt','bait', 29, 2, 4, 6, 9],
   43: ['damselfish','fusilier', 38, 3, 6, 8, 12],
@@ -74,7 +78,7 @@ export const schools: Record<number, Stock> = {
   46: ['fusilier','damselfish', 87, 5, 7, 12, 22],
   47: ['jack','jack', 540, 5, 7, 9, 11],
   64: ['cichlid','cichlid', 71, 2, 3, 5, 6],
-  70: ['topsmelt','topsmelt', 17, 6, 7, 7, 8],
+  70: ['topsmelt','topsmelt', 12, 6, 7, 7, 8],
   71: ['salema','twoband', 36, 4, 7, 11, 17],
 }
 
@@ -106,6 +110,17 @@ vec3 flankPaint(vec2 uv) {
     mark=smoothstep(.003,.031,line+.15*smoothstep(.48,1.,x))*smoothstep(.18,.67,x)+tail;
   }else if(type<5.5){
     mark=.69*tail+.96*(1.-smoothstep(.009,.025,distance(uv,vec2(.838,.0))));
+  }else if(type>10.5){
+    // Brown in front, white behind, as if it had been dipped.
+    mark=smoothstep(.585,.615,x);
+  }else if(type>9.5){
+    // Pale blue lines at the roots of the long fins.
+    mark=.9*smoothstep(.30,.36,x)*(1.-smoothstep(.80,.86,x))*smoothstep(.076,.084,abs(y))*(1.-smoothstep(.094,.104,abs(y)));
+  }else if(type>8.5){
+    // A white pyramid with a dark head before it and yellow above its sides.
+    float head=1.-smoothstep(.235,.265,x+.10*y);
+    mark=(1.-head)*smoothstep(-.008,.012,y-.115+.42*abs(x-.55))*(1.-smoothstep(.84,.88,x));
+    body=mix(body,vec3(.115,.062,.030),head);
   }else if(type>7.5){
     // Pale blotches over brown, and a light edge to the tail.
     vec2 q=vec2(x*7.+.7*sin(y*30.),y*22.);

@@ -12,16 +12,14 @@ const notes = {
   'Blue-spotted ray': ['ray', 'Look for the electric blue spots of the bluespotted fantail ray. Its disc has a rounded outline.', 'https://australian.museum/learn/animals/fishes/bluespotted-fantail-ray-taeniura-lymma-forsskal-1775/'],
   'Reef manta': ['manta', 'Researchers use photographs of the spot patterns on the belly to identify individual mantas.', 'https://www.mantatrust.org/mantabase'],
   'Whale shark': ['shark', 'The patterns of spots and stripes differ between individuals. Photos can help researchers recognize a returning shark.', 'https://www.georgiaaquarium.org/resource-center/deep-dive/whale-sharks/'],
+  'Whitetip reef shark': ['shark', 'White tips mark the dorsal fins and the tail of this slender, grey-brown shark. By day it often rests under a ledge. Around Dahab any shark is a rare sight.', florida + 'whitetip-reef-shark/'],
   'Leopard shark': ['shark', 'Dark saddles cross the back, with smaller spots scattered along the sides. Watch for the pattern against the sand.', monterey + 'leopard-shark'],
   'Bat ray': ['ray', 'Bat rays have broad plates of fused teeth. They can crush a clam and separate the shell from the soft tissue.', monterey + 'bat-ray'],
   'California halibut': ['flatfish', 'Adult California halibut favor soft sand and mud. Their mottled color helps hide the outline of the body.', 'https://www.aquariumofpacific.org/onlinelearningcenter/species/california_halibut'],
 }
 export function fieldNote(zone, name) {
   if (name !== 'Reef shark') return notes[name]
-  // The same stylized shark mesh represents different regional species.
-  return zone === 0
-    ? ['shark', 'The Caribbean reef shark has a short, rounded snout. The game uses a simplified reef shark model.', florida + 'caribbean-reef-shark/']
-    : ['shark', 'A blacktip reef shark has dark fin tips edged with pale markings. The game uses a simplified reef shark model.', florida + 'blacktip-reef-shark/']
+  return ['shark', 'The Caribbean reef shark has a short, rounded snout. The game uses a simplified reef shark model.', florida + 'caribbean-reef-shark/']
 }
 
 // Small original chart silhouettes for subjects the player has yet to see.
@@ -88,6 +86,11 @@ export class Observation {
     if (!framed || !this.quiet) this.progress = 0
     else this.progress = Math.min(1, this.progress + dt / 1.6)
     return this.progress >= 1
+  }
+  // Nothing to log just now.
+  rest() {
+    this.progress = 0
+    this.visible = false
   }
   get hint() {
     if (this.close) return 'Back up to give it room'

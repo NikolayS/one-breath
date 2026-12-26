@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { cleanLog, readBackup, writeBackup } from '../src/backup.ts'
-import { adoptProgress, damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
+import { damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
+import { SharedSave, keptKey } from '../src/tabs.ts'
 import { applyRestore, planRestore } from '../src/restore.ts'
 import { photoKey, readPhoto, savePhoto } from '../src/photos.ts'
 import { buy, extendKit, fresh, loadout } from '../src/equipment.ts'
@@ -12,7 +13,7 @@ import { legTimes } from '../src/pace.ts'
 import { settleTraining } from '../src/training.ts'
 import { afterDive } from '../src/recovery.ts'
 import { sites } from '../src/world.ts'
-import { rayPhoto } from '../src/survey.ts'
+import { bonusPhotos } from '../src/survey.ts'
 import { reserves } from '../src/wildlife.ts'
 
 const json = v => JSON.parse(JSON.stringify(v))
@@ -53,6 +54,8 @@ for (const code of Object.keys(events)) {
   log.legs = legTimes(log) || undefined
   log.training = settleTraining(player.training, log, limits)
   log.company = { visit: 2, lead: 1.25, night: 0, season: true }
+  log.lens = { waited: 4.5, luck: .25 }
+  Object.assign(log, { afterDark: 150, share: .5, turnForm: 2, abandoned: false })
   log.turned = { by: 'warning', at: 12.5 }
   assert.deepEqual(cleanLog(json(log)), JSON.parse(JSON.stringify(log), (k, v) =>
     k === 'training' && v ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined)) : v), code)
@@ -65,18 +68,18 @@ player.podium = { depth: 2 }
 player.archVisited = true
 player.completed = [0, 1]
 const picture = 'data:image/jpeg;base64,AAAA'
-const file = writeBackup(player, id => id === '0-1' ? picture : '', 1_800_000_000_000)
+const file = writeBackup(player, id => id === '0-1' ? picture : '', 7, 1_800_000_000_000)
 const back = readBackup(file)
 for (const k of ['credits', 'owned', 'equipped', 'training', 'surveys', 'sightings', 'podium', 'recovery', 'archVisited', 'completed'])
   assert.deepEqual(back.profile[k], json(player[k]), k)
 assert.equal(back.profile.logs.length, Object.keys(events).length)
 assert.deepEqual(back.photos, [['0-1', picture]])
-assert.deepEqual([back.savedAt, back.skipped], [1_800_000_000_000, 0])
+assert.deepEqual([back.savedAt, back.skipped, back.rings], [1_800_000_000_000, 0, 7])
 const settled = extendKit(restoreProfile(fresh(), back.profile))
 assert.equal(settled.credits, player.credits)
 assert.deepEqual(settled.training, json(player.training))
 // Every subject in the photo album, including the bonus ones.
-const subjects = [rayPhoto.key, ...reserves.flatMap((r, z) => r.species.map((_, i) => z + '-' + i))]
+const subjects = [...bonusPhotos.map(b => b.key), ...reserves.flatMap((r, z) => r.species.map((_, i) => z + '-' + i))]
 const collector = { ...player, logs: [], surveys: Object.fromEntries(subjects.map(id => [id, { stars: 0, when: 5, depth: 3 }])) }
 const collected = readBackup(writeBackup(collector, () => picture))
 assert.deepEqual([Object.keys(collected.profile.surveys), collected.photos.map(([id]) => id)], [subjects, subjects])
@@ -164,41 +167,52 @@ assert(!intact.damaged)
 assert.deepEqual(intact.saved, base)
 console.log('PASS · Damaged saves keep readable progress')
 
-// Two tabs share one storage entry.
-let stored: string
-const write = (_, text) => { stored = text }
-const a = fresh(), b = fresh()
-assert(saveProfile(a, write))
-assert(adoptProgress(b, stored))
-a.credits = 9999
-a.logs.unshift(json(good))
-a.recovery = { since: Date.now(), seconds: 100, deficit: 20, load: 0 }
-a.guided = true
-assert(saveProfile(a, write))
-b.recovery = { since: Date.now(), seconds: 300, deficit: 80, load: 0 }
-b.target = 25
-b.surveys = {}
-assert(adoptProgress(b, stored) && !adoptProgress(b, stored))
-b.showFPS = false
-assert(saveProfile(b, write))
-const merged = JSON.parse(stored)
-assert.deepEqual([merged.recovery.seconds, merged.guided], [300, true], 'Keep the harder effort')
-assert.deepEqual([merged.credits, merged.logs.length, merged.target, merged.showFPS], [9999, 1, 25, false])
-assert(!adoptProgress(b, JSON.stringify({ ...merged, savedAt: b.savedAt - 1, credits: 1 })))
-assert.deepEqual(b.surveys, {}, 'A free swim in progress needs its album')
-assert(!adoptProgress(b, '{') && !adoptProgress(b, null) && b.credits === 9999)
-assert(!saveProfile(a, () => { throw Error('denied') }))
-// Both tabs save in the same millisecond. The first writer follows the second.
-const clock = Date.now
-Date.now = () => 9e12
-a.credits = 1
-b.credits = 2
-assert(saveProfile(a, write) && saveProfile(b, write))
-Date.now = clock
-assert.equal(a.savedAt, b.savedAt)
-assert(!adoptProgress(b, stored) && adoptProgress(a, stored) && !adoptProgress(a, stored))
-assert.equal(a.credits, 2)
-console.log('PASS · Progress carries between tabs and older saves never win')
+// Open tabs join their progress. A restore replaces it instead, and no tab
+// may bring the old progress back.
+const shared = new Map<string, string>()
+const store = () => ({ getItem: (k: string) => shared.get(k) ?? null, setItem: (k: string, v: string) => void shared.set(k, v) })
+const openTab = () => {
+  const text = store().getItem(key), state = extendKit(restoreProfile(fresh(), readSave(text).saved))
+  return { state, save: new SharedSave(state, text, store) }
+}
+const dived = (when: number) => ({ ...json(good), when, credits: 10, bonus: 0, firstPool: 0, medal: undefined })
+const one = openTab(), two = openTab()
+two.state.logs.unshift(dived(1))
+two.state.credits += 10
+assert(two.save.write(two.state) && one.save.read(one.state))
+assert.equal(one.state.logs.length, 1)
+two.state.target = 25
+two.state.logs.unshift(dived(2))
+two.state.credits += 10
+assert(two.save.write(two.state))
+// The other tab's second dive still waits behind an open sheet here.
+one.save.read(one.state, true)
+assert.equal(one.save.held.length, 1)
+const replacement = extendKit(restoreProfile(fresh(), { credits: 77, logs: [dived(9)], restored: 5000, surveys: undefined }))
+for (const k of Object.keys(one.state)) delete one.state[k]
+Object.assign(one.state, structuredClone(replacement))
+one.save.restart(one.state)
+shared.set(key, JSON.stringify(replacement))
+const progressOf = (s) => [s.credits, s.logs.map(l => l.when), s.restored]
+assert(one.save.write(one.state))
+assert.deepEqual(progressOf(one.state), [77, [9], 5000], 'Waiting dives came back after a restore')
+two.save.read(two.state, true)
+assert.equal(two.state.logs.length, 2, 'An open scorecard keeps its list')
+two.save.read(two.state)
+assert.deepEqual([...progressOf(two.state), two.state.target], [77, [9], 5000, 25])
+assert.deepEqual(two.state.surveys, {}, 'A free swim in progress needs its album')
+// A sleeping tab that never heard of it saves next.
+const asleep = openTab()
+assert(one.save.write(Object.assign(one.state, { restored: 6000, credits: 88, logs: [] })))
+asleep.state.showFPS = true
+assert(asleep.save.write(asleep.state))
+assert.deepEqual(progressOf(JSON.parse(shared.get(key))), [88, [], 6000])
+// A tab of the version before writes all it knows, without the mark.
+shared.set(key, JSON.stringify({ ...fresh(), credits: 5, logs: [dived(1), dived(2)] }))
+assert(one.save.write(one.state))
+assert.deepEqual(progressOf(JSON.parse(shared.get(key))), [88, [], 6000])
+assert.equal(JSON.parse(shared.get(keptKey)).restored, 6000)
+console.log('PASS · Every open tab follows a restore')
 
 // Storage with a fixed size, counted the way browsers do.
 class Limited implements Storage {
@@ -279,29 +293,33 @@ racing.setItem = allowed
   full.quota = full.used
   assert(!savePhoto('1-1', session) && !savePhoto('2-1', session))
   full.quota = 1e8
-  const viewer = extendKit(restoreProfile(fresh(), { savedAt: 1, surveys: { '1-1': mark(5), '2-1': mark(5) } }))
-  assert(adoptProgress(viewer, JSON.stringify({ ...viewer, savedAt: 2, surveys: { '1-1': mark(6), '2-1': mark(5) } })))
+  const viewer = extendKit(restoreProfile(fresh(), { surveys: { '1-1': mark(5), '2-1': mark(5) } })), tab = new SharedSave(viewer, null, () => full)
+  const follow = (change: object) => {
+    full.setItem(key, JSON.stringify({ ...viewer, ...change }))
+    assert(tab.read(viewer))
+  }
+  follow({ surveys: { '1-1': mark(6), '2-1': mark(5) } })
   assert.deepEqual([readPhoto('1-1'), readPhoto('2-1')], [picture, session])
-  assert(adoptProgress(viewer, JSON.stringify({ ...viewer, savedAt: 3, surveys: {} })))
+  follow({ restored: 3, surveys: {} })
   assert.equal(readPhoto('2-1'), '')
 }
 // Other tabs read the profile the moment it is written. After a failed
 // restore they must end up with the original, or never see the backup.
-const original = extendKit(restoreProfile(fresh(), { credits: 777, savedAt: 1000 }))
-const backup = { ...incoming, savedAt: 2000 }
+const original = extendKit(restoreProfile(fresh(), { credits: 777, restored: 1000 }))
+const backup = { ...incoming, restored: 2000 }
 for (const [label, before] of [['smaller', JSON.stringify(original)], ['none', null],
   ['larger', JSON.stringify({ ...original, note: 'x'.repeat(JSON.stringify(backup).length) })]] as const) {
   const storage = shelf(1e8)
   if (before === null) storage.removeItem(key)
   else storage.setItem(key, before)
-  const other = structuredClone(original), seen: number[] = []
+  const other = structuredClone(original), tab = new SharedSave(other, before, () => storage), seen: number[] = []
   const plan = planRestore(storage, backup as typeof incoming, album(3))
   const write = storage.setItem
   storage.setItem = function (k: string, v: string) {
     if (k === photoKey('0-2')) throw Error('full')
     write.call(this, k, v)
     if (k === key) {
-      adoptProgress(other, v)
+      tab.read(other)
       seen.push(other.credits)
     }
   }
@@ -310,7 +328,7 @@ for (const [label, before] of [['smaller', JSON.stringify(original)], ['none', n
   assert.equal(seen.includes(incoming.credits), label === 'larger', label)
   const kept = storage.getItem(key)
   if (before === null) assert.equal(kept, null)
-  else assert.deepEqual({ ...JSON.parse(kept), savedAt: 0 }, { ...JSON.parse(before), savedAt: 0 })
+  else assert.deepEqual({ ...JSON.parse(kept), restored: 0 }, { ...JSON.parse(before), restored: 0 })
   assert.equal(readPhoto('1-1'), picture)
 }
 console.log('PASS · Restores announce omissions and leave the old save intact on failure')
