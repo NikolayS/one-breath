@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="226" height="48" viewBox="0 0 226 48" role="img" aria-label="Play in your browser">
+  <rect x=".5" y=".5" width="225" height="47" rx="14" fill="#61f5e2" stroke="#19bcaf"/>
+  <path d="M26 16.7q0-1.9 1.7-.9l12 7.2q1.6 1 0 2l-12 7.2q-1.7 1-1.7-.9z" fill="#052132"/>
+  <text x="50" y="30" fill="#052132" font-family="system-ui, sans-serif" font-weight="700" font-size="16">Play in your browser</text>
+</svg>
