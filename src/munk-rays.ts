@@ -1,3 +1,4 @@
+import { visit } from './visitors.ts'
 import * as T from 'three'
 import { giveWay } from './fish-motion.ts'
 import { common } from './ocean.ts'
@@ -387,13 +388,17 @@ export function munkPass(w, target: number) {
   // A swimmer may go anywhere. The rays bank around one like large animals do.
   const yielding=w.swimmer && giveWay(w,spans.length,.35)
   return (time: number) => {
-    const t=passage.value=time%149-(target===15 ? 24 : 12)
-    school.visible=t>0&&t<21
+    // On a planned dive the middle of the passage falls on the visit.
+    const met=visit(w,'rays')
+    const t=passage.value=met ? 10.5+met.now : time%149-(target===15 ? 24 : 12)
+    school.visible=met!==null&&t>0&&t<21
     if(!school.visible) return
     formation(t,!!target,now)
     formation(t+.02,!!target,next)
     formation(t+.40,!!target,soon)
     formation(t+.80,!!target,later)
+    // On a dive line they leave more room for the safety diver.
+    if(met) for(const row of [now,next,soon,later]) for(const p of row) p.x-=.8
     sheet.position.set(0,0,0)
     for(const p of now) sheet.position.addScaledVector(p,1/now.length)
     sheet.rotation.set(-Math.atan((target?.186:.234)/1.14),(target?.27:.35)-PI/2,0,'YZX')

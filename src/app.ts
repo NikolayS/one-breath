@@ -1,3 +1,4 @@
+import { siteName, homepage } from './address.ts'
 import { lungSize, litres, urgeLabel } from './breath.ts'
 import { payShare, settleTraining } from './training.ts'
 import { bindProfile, profileChart, reserveBreakdown } from './dive-profile.ts'
@@ -27,6 +28,7 @@ import { deck, straySignal } from './dive-deck.ts'
 import { Rescue } from './rescue.ts'
 import { Unfinished, abandonedLog, underWay } from './abandoned.ts'
 import { GameHistory, address, route, athleteSlug, panelAddress, recordAddress, setupAddress, shopAddress } from './routes.ts'
+import { readRings, ringRoom, ringSite } from './rings.ts'
 import { bindCamera, photoButton, broadcastButton, broadcastDisplay } from './camera.ts'
 import { advanceRest, afterword, signals, waterline } from './surface.ts'
 import { layerName } from './layers.ts'
@@ -72,6 +74,7 @@ const esc = (s) =>
     .replaceAll('"', '&quot;')
 const link = (src, title = 'Source') =>
   '<a href="' + esc(asset(src)) + '" target="_blank" rel="noopener noreferrer">' + esc(title) + '</a>'
+const homeLink = '<small style="text-align:center">' + link(homepage, siteName) + '</small>'
 const btn = (doWhat, txt, cls = '', x = '') =>
   '<button class="' + cls + '" data-do="' + doWhat + '" ' + x + '>' + txt + '</button>'
 const select = (id, list, sel, label) =>
@@ -256,6 +259,10 @@ function menuView(keep = true) {
   photo.classList.toggle('avalon', s.id === 39)
   $('#place').textContent = s.place
   $('#archLink').hidden = s.id !== 1
+  if (!$('#ringsLink')) $('#archLink').insertAdjacentHTML('beforebegin', btn('rings', icon('goal') + 'Bubble rings', '', 'id="ringsLink"') +
+    // The narrowest phones have room for it in the menu sheet only.
+    '<style>@media(max-width:359px){#ringsLink{display:none}}</style>')
+  $('#ringsLink').dataset.do = ringsHere()
   const coast = $('#coveLink')
   coast.hidden = ![30,39,70].includes(s.id)
   coast.dataset.do = s.id===39 ? 'parkSwim' : s.id===70 ? 'site.30' : 'site.70'
@@ -855,6 +862,7 @@ function settings() {
       '<p class="sub">Dives start at your selected speed. Tap the multiplier during a dive to change it for that attempt. Countdowns and surface signals always run in real time.</p>' +
       safety +
       btn('close', 'Done', 'primary') +
+      homeLink +
       '</div>',
   )
   bindAudioControls()
@@ -980,6 +988,7 @@ function action(raw) {
   }
   if (a === 'sound') return audioSwitch()
   if (a === 'arch') return archTrip()
+  if (a === 'rings') return ringTrip(b === undefined ? undefined : +b)
   if (a === 'fullscreen') {
     if (document.fullscreenElement) document.exitFullscreen()
     else if (document.documentElement.requestFullscreen)
@@ -1049,6 +1058,8 @@ function action(raw) {
         Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'), (v) =>
           btn(v.dataset.do, v.textContent, 'secondary'),
         ).join('') +
+        btn(ringsHere(), 'Bubble rings', 'secondary') +
+        homeLink +
         '</div>',
     )
   if (a === 'explore') {
@@ -1137,6 +1148,9 @@ sheet.addEventListener('click', (e) => {
 })
 addPlayStyle(document)
 hydrate()
+// The page's address under the game's name, on every page of the menu.
+$('.logo span').insertAdjacentHTML('beforeend', '<small style="display:block;margin-top:2px;font-size:11px;font-weight:600;line-height:1.1;' +
+  'letter-spacing:.02em;text-transform:none;text-align:left;color:var(--muted)">' + siteName + '</small>')
 soundUI()
 menuView()
 floaters()
@@ -2933,6 +2947,7 @@ function resultBody(l, just = false) {
       : '') +
     (l.splits?.length ? '<small>Push-offs &nbsp; ' + l.splits.map(raceClock).join(' · ') + '</small>' : '') +
     (just && l.card === 'white' ? '<p class="sub">' + diveQuip(l) + '</p>' : '') +
+    homeLink +
     '</div>'
   )
 }
@@ -3964,6 +3979,12 @@ async function exploration(section = 'Free swim') {
     html += nightCard(state.logs, btn, icon, bg(sites[39]))
     html +=
       '<div class="grid journeys">' +
+      '<article class="panel tourStage"><div class="surveyPhoto" style="' + bg(sites[ringSite]) +
+      '"></div><div class="stack"><div class="spread">' + label('Any open-water site') +
+      '<span class="gold">' + (readRings(localStorage).best ? 'Best ' + readRings(localStorage).best : 'New') +
+      '</span></div><h3>Bubble rings</h3><p>Blow a silver ring under water, let it widen and swim up through the middle.</p>' +
+      '<small>Just for fun · No cards or credits</small>' +
+      btn('rings', icon('goal', 20) + 'Blow rings', 'primary') + '</div></article>' +
       '<article class="panel tourStage"><div class="surveyPhoto" style="' +
       bg(sites[1]) +
       '"></div><div class="stack"><div class="spread">' + label(sites[1].place) +
@@ -4069,6 +4090,60 @@ async function archTrip() {
     console.error(error)
     back()
     noView(error, archTrip)
+  }
+}
+// From the menu it opens at the site on the page, if that has room for it.
+function ringsHere() {
+  return ringRoom(sites[state.site]) ? 'rings.' + state.site : 'rings'
+}
+// Bubble rings, at any site with open water. It is not a dive, and nothing of
+// it goes into the save.
+async function ringTrip(site = ringSite) {
+  if (reviewing || inplay) return
+  close()
+  reviewing = true
+  game.hidden = false
+  menu.hidden = true
+  $('#world').hidden = true
+  share('rings', site)
+  retryView = () => ringTrip(site)
+  game.innerHTML = '<div class="loading">Bubble rings</div>'
+  let left = false
+  function back() {
+    left = true
+    playback.mute()
+    reviewing = false
+    retryView = null
+    stopBroadcast = null
+    if (currentPage) returnToPage()
+    game.replaceChildren()
+    game.hidden = true
+    menu.hidden = false
+    $('#world').hidden = false
+    if (!linking && screen === 'explore') exploration(String(currentPage[1] ?? 'Free swim'))
+  }
+  try {
+    activateAudio()
+    const { playRings } = await import('./ring-scene.ts')
+    await painted()
+    game.replaceChildren()
+    const stop = await playRings(game, state, site, {
+      gear: id => loadout(state, events.CWTB, sites[id]).perks,
+      bindSound,
+      moved(id) {
+        site = id
+        share('rings', id, true)
+      },
+      link: () => linksHistory.url,
+      done: back,
+    })
+    // Somebody can leave, and start again, while the scene still opens.
+    if (!left) stopBroadcast = stop
+  } catch (error) {
+    console.error(error)
+    if (left) return
+    back()
+    noView(error, () => ringTrip(site))
   }
 }
 async function expedition(zone, subject) {
@@ -4387,6 +4462,9 @@ async function followLink() {
     }
     if (page === 'broadcast') return review(null, false, option, null, { broadcast: true })
     if (page === 'arch') return archTrip()
+    // The address always names the site, also when the link left it out.
+    if (page === 'rings') linksHistory.write(address(page, option), true)
+    if (page === 'rings') return ringTrip(option)
     if (page === 'swim') {
       await exploration()
       if (hash !== location.hash || screen !== 'explore' || !reserves || inplay) return

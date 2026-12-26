@@ -1,3 +1,4 @@
+import { sign } from './address.ts'
 import { munkName, passingSchool } from './munk-rays.ts'
 import { redSeaLife, type Portrait, type Refuge } from './red-sea.ts'
 import { livingReef } from './living-reef.ts'
@@ -708,7 +709,9 @@ function imageFromCanvas(canvas) {
     f = Math.min(1, 1100 / Math.max(canvas.width, canvas.height))
   thumb.width = Math.round(canvas.width * f)
   thumb.height = Math.round(canvas.height * f)
-  thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height)
+  const ctx = thumb.getContext('2d')
+  ctx.drawImage(canvas, 0, 0, thumb.width, thumb.height)
+  sign(ctx, thumb.width, thumb.height)
   return thumb.toDataURL('image/jpeg', 0.86)
 }
 const make = (id, body, cls = 'chip', label = '') =>

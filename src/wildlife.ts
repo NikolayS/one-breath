@@ -5,6 +5,7 @@ import { clamp, smooth } from './engine.ts'
 import { bassPortrait } from './catalina-life.ts'
 import { sheepheadPortrait } from './sheephead.ts'
 import { leopardShark } from './leopard-shark.ts'
+import { along, beyond, clock, visit, type Visit } from './visitors.ts'
 import { marketSquid } from './market-squid.ts'
 import { munkPass } from './munk-rays.ts'
 const { sin, cos, PI, abs, pow, sqrt } = Math
@@ -777,15 +778,19 @@ export function shoreAnimals(w) {
     if (i) root.scale.multiplyScalar(0.84)
     return { root, swim }
   })
-  const at = (t, i, p, near) => {
+  let met: Visit | null | undefined
+  const at = (time, i, p, near) => {
+    const t = met ? along(met, time) : time
     // The outer animal follows a broader arc. The nearer shark moves
     // out along the sand when the diver arrives at the bottom.
     const a = i
       ? .135*t + .624 - .199*(target - 10) + .21*sin(.46*t + .63)
       : .236*t + 2.04 - .19*(target - 10) + .15*sin(.33*t)
     const stretch = i ? .24*cos(.21*t) + .085*sin(.47*t) : .18 + .18*sin(.42*t) + .43*near
-    const x = ((i ? 3.28 : 1.68) + stretch)*cos(a)
-    const z = -.49 + ((i ? 3.12 : 1.57) + stretch)*sin(a)
+    // They come in over the sand from one side and leave it on the other.
+    const out = met ? beyond(met, time, .55) : 0
+    const x = ((i ? 3.28 : 1.68) + stretch + out)*cos(a)
+    const z = -.49 + ((i ? 3.12 : 1.57) + stretch + out)*sin(a)
     return p.set(x, .357 + .030*sin(a*2.7), z)
   }
   // The charted slope is made of flat facets. Reading the sand at points
@@ -797,11 +802,13 @@ export function shoreAnimals(w) {
   return (t, d) => {
     squid(t)
     rays(t)
+    met = visit(w, 'sharks')
+    if (met) t = clock(met)
     row.forEach(({ root, swim }, i) => {
       const near = smooth(1 - abs(d-target)/4.7)
       const p = at(t, i, root.position, near)
       const below = shoreDepth(p.x, p.z, target)
-      root.visible = abs(d + p.y - below) < 10
+      root.visible = met !== null && abs(d + p.y - below) < 10
       if (!root.visible) {
         p.y -= below
         // A hidden animal leaves no shadow behind on the sand.

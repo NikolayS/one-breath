@@ -1,3 +1,4 @@
+import { signedCopy } from './address.ts'
 import { poolScene } from './pool-deck.ts'
 import { hasCliff, sceneryView } from './visibility.ts'
 import { WarmUp, shareInstanced } from './warm-up.ts'
@@ -573,6 +574,8 @@ export class DiveScene {
   declare reefFlat?: ReturnType<typeof reefTop>
   declare alive?: T.Group
   declare teams?: DiveTeams | NightTeams
+  // The bottom as divers follow it, boulders included.
+  declare seabed?: (x: number, z: number) => number
   declare arch?: T.Group
   declare cord: ReturnType<typeof lanyard>
   declare sled?: T.Group
@@ -2085,8 +2088,8 @@ export class DiveScene {
     }
     if (!this.capturing && this.budget.sample(performance.now())) this.resize()
   }
-  // Re-render at print resolution only for the exposure. toBlob snapshots
-  // immediately even on browsers that release WebGL's back buffer at paint.
+  // Re-render at print resolution only for the exposure. The copy is taken
+  // immediately, even on browsers that release WebGL's back buffer at paint.
   photograph(ready) {
     const r = this.renderer
     const density = r.getPixelRatio()
@@ -2095,7 +2098,7 @@ export class DiveScene {
     try {
       r.setPixelRatio(Math.max(density, target))
       this.render(0)
-      r.domElement.toBlob(ready, 'image/png')
+      signedCopy(r.domElement).toBlob(ready, 'image/png')
     } finally {
       try {
         r.setPixelRatio(density)

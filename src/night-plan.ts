@@ -9,8 +9,8 @@ const wrap = (a: number) => atan2(sin(a), cos(a))
 
 // After dark in California. On some nights a pair with torches searches
 // the reef near the line (s). On others nobody is out (-). A diver's
-// first night at each place always has company.
-const nights: Record<number, string> = { 30: 's-ss--', 31: 's--s-', 39: 's-s--s', 70: 's-s--' }
+// first night at each place always has company, and later about one in four.
+const nights: Record<number, string> = { 30: 's---s--', 31: 's--s----', 39: 's----s-', 70: 's---s---' }
 export const nightSites = Object.keys(nights).map(Number)
 export const outAtNight = (site: number, night: number) => {
   const order = nights[site]
@@ -56,12 +56,12 @@ const rounds: Record<number, [Post[], Post[]]> = {
   31: [[[-2.6, -3.6, 2.8, -3.6, -5.0], [-3.3, -2.2, 3.6, -4.4, -.2], [-1.5, -4.2, 3.8, -2.4, -6.3]],
     [[-4.1, -1.9, 1.6, -3.4, -3.9], [-3.9, .1, 1.15, -4.6, 1.4], [-3.5, -2.9, 1.6, -2.8, -5.1]]],
   39: [[[-1.6, -5.5, 3.5, -.1, -5.2], [-3.5, -3.1, 3.4, -3.5, -.6], [-3.2, -4.9, 5.0, -5.8, -6.6]],
-    [[-3.9, -3.2, 1.7, -2.5, -4.6], [-3.6, -.9, 1.6, -2.3, .5], [-3.7, -3.6, 1.8, -1.9, -4.6]]],
+    [[-3.9, -3.2, 1.7, -2.5, -4.6], [-3.6, -.9, 1.6, -2.3, .5], [-4.1, -2.6, 1.8, -2.3, -3.9]]],
   70: [[[-2.4, -3.8, 1.9, -.7, -4.2], [-3.8, -1.0, 1.8, -2.7, .4], [-3.1, -2.3, 2.8, -1.0, -2.9]],
     [[-4.0, -1.3, 1.4, -2.7, .2], [-3.8, 1.5, 1.25, -2.5, .9], [-4.0, .1, 1.3, -2.8, .4]]],
 }
 // Hand over hand an athlete leaves the reef sooner. At the Cove the leader
-// then waits higher up and moves on farther out, to stay in the picture.
+// then moves on farther out, to stay in the picture.
 const onTheRope: Record<number, Post[]> = { 30: [[-3.57, -1.95, 5.8, -2.6, .3], [-2.65, -6.25, 6.9, -4.4, -3.6]] }
 // In kelp the leader also runs the light slowly up a plant, given by its
 // holdfast: one behind the athlete's turn, when that is high above the
@@ -69,9 +69,9 @@ const onTheRope: Record<number, Post[]> = { 30: [[-3.57, -1.95, 5.8, -2.6, .3], 
 const plants: Record<number, [number, number][]> = { 30: [[-4.35, .9], [-4.4, -3.6]], 39: [[-5.6, 1.6], [-7.2, -7.2]] }
 // At the Cove the buddy keeps coming back to the lobster at home there.
 const den: Record<number, [number, number]> = { 30: [-2.26, .66] }
-// Nobody follows a deep line down. Off a steep shore they stay in open
-// water at these depths and sweep the slope below.
-const deepest: Record<number, number> = { 30: 18, 31: 21.6, 39: 19, 70: 14 }
+// They stay with the reef, a metre or two above its highest point nearby, even
+// where the line ends far higher. A light carries up from there.
+const low = (up: number) => min(2, 1.4 + .18 * (up - 1.15))
 
 // Highest point of the reef over a spot, and the foot of a boulder or
 // slab seen from there. Both come from the scenery that is drawn.
@@ -101,6 +101,23 @@ export function reefAround(world): Reef {
   } }
 }
 
+// The bottom for somebody who swims along it. A boulder counts as ground, from
+// a little above its top, so that a diver clears it by about a metre.
+export function seabed(world): Bed {
+  const { bed, roof } = reefAround(world), known = new Map<number, number>()
+  const grid = .45, top = (i: number, k: number) => {
+    const key = 1000 * i + k
+    if (!known.has(key)) known.set(key, roof(i * grid, k * grid) + .35)
+    return known.get(key)!
+  }
+  return (x, z) => {
+    if (hypot(x, z) > 14) return bed(x, z)
+    // The highest of the four corners round this spot.
+    const i = floor(x / grid), k = floor(z / grid)
+    return min(bed(x, z), top(i, k), top(i + 1, k), top(i, k + 1), top(i + 1, k + 1))
+  }
+}
+
 interface Station { x: number, y: number, z: number, faceX: number, faceZ: number, nooks: T.Vector3[], high: boolean }
 // `turn` holds the headings before, during and after, without a jump.
 interface Leg { from: number, to: number, lift: number, turn: [number, number, number] }
@@ -124,21 +141,19 @@ export class NightDive {
   private bed: Bed
   constructor(readonly site: number, code: string, target: number, { bed, roof, rocks }: Reef, readonly hunting: boolean) {
     this.bed = bed
-    const cap = deepest[site]
     const top = (x: number, z: number) => {
       let least = roof(x, z)
       for (let i = 0; i < 12; i++) least = min(least, roof(x + (i % 2 ? .5 : .95) * cos(i * PI / 6), z + (i % 2 ? .5 : .95) * sin(i * PI / 6)))
       return least
     }
-    // Where the line ends high above the reef they stay in sight of it, the
-    // leader level with the athlete and the buddy a little below.
     const higher = code === 'FIM' && onTheRope[site]
     this.stations = rounds[site].map((posts, who) => (who || !higher ? posts : [posts[0], ...higher]).map(([x, z, up, faceX, faceZ], i) => {
-      const reef = top(x, z) - up, below = who ? 3 - [.9, 1.8, 2.2][i] * clamp(reef - target - 3) : [-.6, -.9, -2.4][i]
-      const y = -min(reef, cap, target + below), nooks = this.nooks(x, z, faceX, faceZ, rocks, bed)
+      const y = low(up) - top(x, z), nooks = this.nooks(x, z, faceX, faceZ, rocks, bed)
       // Too far above the bottom to light it, they look into the water.
       for (const p of nooks) if (y - p.y > 6) p.y = y - 2.4 + .5 * sin(5 * p.x)
-      return { x, y, z, faceX, faceZ, nooks, high: reef + y > .2 }
+      // And low on a rock as tall as they swim, so the light never swings up.
+      for (const p of nooks) p.y = min(p.y, y - .8)
+      return { x, y, z, faceX, faceZ, nooks, high: false }
     }))
     const level = -.5 * (this.stations[0][1].y + this.stations[1][1].y)
     this.near = passing(code, min(target, level + 2))
@@ -264,7 +279,7 @@ export class NightDive {
   // An arm that floats in water never moves with a jerk.
   aim(who: number, since: number, c: number, out: T.Vector3) {
     out.set(0, 0, 0)
-    for (let i = -2; i <= 2; i++) out.addScaledVector(this.spot(who, since + .3 * i, c + .3 * i, point), (3 - abs(i)) / 9)
+    for (let i = -2; i <= 2; i++) out.addScaledVector(this.spot(who, since + .45 * i, c + .45 * i, point), (3 - abs(i)) / 9)
     return out
   }
   // Now and then a lobster diver sinks to a ledge, tries it by hand and

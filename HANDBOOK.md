@@ -120,19 +120,19 @@ Scoring uses the time of your input. The animation plays to completion even if y
 
 ## Other divers and night dives
 
-Six sites can have other people in the water. In Dahab, try [the Blue Hole](https://freediver.dev/#surface-1?code=CWT&target=20) or [Lighthouse Bay](https://freediver.dev/#surface-9?code=CWT&target=30). In California, try [La Jolla Cove](https://freediver.dev/#surface-30?code=CWT&target=15), [the Shores](https://freediver.dev/#surface-31?code=CWT&target=20), [Children’s Pool](https://freediver.dev/#surface-70?code=CWT&target=10) or [Casino Point](https://freediver.dev/#surface-39?code=CWT&target=15). The company changes as you log dives, and some days are quiet.
+Six sites can have other people in the water. In Dahab, try [the Blue Hole](https://freediver.dev/#surface-1?code=CWT&target=20) or [Lighthouse Bay](https://freediver.dev/#surface-9?code=CWT&target=30). In California, try [La Jolla Cove](https://freediver.dev/#surface-30?code=CWT&target=15), [the Shores](https://freediver.dev/#surface-31?code=CWT&target=20), [Children’s Pool](https://freediver.dev/#surface-70?code=CWT&target=10) or [Casino Point](https://freediver.dev/#surface-39?code=CWT&target=15). The company changes as you log dives. In California most dives are quiet. A large animal comes by on about one in three and a scuba pair on about one in five.
 
-- **Scuba pairs** can pass on your way down and again on your way up. Look for their bubbles. They sometimes hover to watch you go by. You may also spot a pair below you while you snorkel.
+- **Scuba pairs** can pass on your way down and again on your way up. Look for their bubbles. In California they keep a metre or two above the sand and rock, so look down. Where the line ends far above the bottom you may not see them. They sometimes hover to watch you go by. You may also spot a pair below you while you snorkel.
 - **Freediving teams** of two or three rest, breathe up and duck dive at a second float about 13 m from yours. Choose **Leave buoy**, turn around toward the shore and swim over for a look.
 - **Your safety team** is separate from both. The visitors take no part in your dive or its score.
 
-Pause a demo on [a pair beside the kelp at the Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=15&system=AIDA&at=20&pause=1), [bubbles over the Blue Hole reef](https://freediver.dev/#ascent?site=1&code=CWT&target=20&system=AIDA&at=5&pause=1) or [a pair at Lighthouse Bay](https://freediver.dev/#ascent?site=9&code=CWT&target=30&system=AIDA&at=12&pause=1). Your own replays keep the people who were there on that dive. At dusk the freedivers have gone ashore and only some scuba pairs stay out.
+Pause a demo on [a pair beside the kelp at the Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=15&system=AIDA&at=15.5&pause=1), [bubbles over the Blue Hole reef](https://freediver.dev/#ascent?site=1&code=CWT&target=20&system=AIDA&at=5&pause=1) or [a pair at Lighthouse Bay](https://freediver.dev/#ascent?site=9&code=CWT&target=30&system=AIDA&at=12&pause=1). Your own replays keep the people who were there on that dive. At dusk the freedivers have gone ashore and only some scuba pairs stay out.
 
 ### California after dark
 
 Choose La Jolla Cove, the Shores, Children’s Pool or Casino Point. In **Dive setup**, change **Light conditions** to **Night** and start the dive. [Casino Point at 15 m](https://freediver.dev/#setup?site=39&code=CWT&target=15&system=AIDA&light=Night) is ready to go from this link.
 
-On some nights a pair searches the reef around your line. The leader carries a white torch and the buddy a red one. Watch for the two colours below you on the way down, then look again as you leave the plate.
+On about one night in four a pair searches the reef around your line. The leader carries a white torch and the buddy a red one. They stay low over the rock. Watch for the two colours below you on the way down, then look again as you leave the plate.
 
 At the Cove, the red light keeps returning to a spiny lobster’s den. Off Children’s Pool, the buddy may carry a mesh bag and try a ledge for lobster. The bag stays empty. That scene follows the date on your device and appears only in lobster season. The game treats the Cove, the Shores and Casino Point as no-take reserves, so the divers there only look.
 
@@ -282,6 +282,12 @@ Try [Cenote Angelita](https://freediver.dev/#site-2) at a 40 m game target. Its 
 The cloud is about 2 m thick and holds back almost all the daylight. Under it the water clears and the torch takes over. Step through the dive at [the edge of the cloud](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33&pause=1), [in the dark below it](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=47&pause=1) and [at the plate through the mask](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=54&pause=1&view=first).
 
 During a depth dive, the coloured band on the depth scale marks the thermocline. Amber means warmer water below, blue means cooler. Temperature, pressure and net buoyancy appear under the timer. A positive number in newtons (N) means upward lift. The arrow shows the direction of the force, so it can point up even while your diver is still moving down. Pressure changes the volume of the diver’s air and suit, and salinity changes the lift on the whole body. In the game, release the stroke control on ascent to feel how momentum and buoyancy interact. Your suit and trim affect where the lift changes sign.
+
+## Bubble rings
+
+[**Blow bubble rings**](https://freediver.dev/#rings) and swim up through them, just for fun. The link opens La Jolla Shores under water; [the Cove](https://freediver.dev/#rings-30), [Casino Point](https://freediver.dev/#rings-39), [Dean’s](https://freediver.dev/#rings-0) and every other open-water site have their own. Hold **Blow** and release in the gold for a clean ring, let it widen, then hold **Kick** and steer through the middle. Touch it and it breaks into a necklace of bubbles. A small ring sent after a big one can pass through it.
+
+The camera button changes between above, first person and the side. On a keyboard use B, Space, the arrows and C. Air only sends you up for a breath: there are no cards, credits or records of dives. Your best number of rings on one breath stays in this browser, beside your save.
 
 ## Dahab · The Arch
 

@@ -3,6 +3,7 @@
 import { gear, slots } from './equipment.ts'
 import { events, range } from './engine.ts'
 import { isReplayCamera } from './replay-camera.ts'
+import { ringRoom, ringSite } from './rings.ts'
 
 // The browser emits hashchange asynchronously on Back. A screen can redraw
 // in the meantime (including after a dynamic import), so avoid pushing the
@@ -98,7 +99,7 @@ const singles = ['setup', 'sites', 'settings', 'help', 'arch', 'monofin']
 // These panels have their own address, so Back leaves them by itself.
 export const panelAddress = (hash: string) =>
   /^#(setup|sites|settings|help|conditions|info|athlete|progress|gear|monofin)\b/.test(hash)
-const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'finish', 'conditions']
+const venues = ['surface', 'float', 'swim', 'broadcast', 'site', 'info', 'preview', 'finish', 'conditions', 'rings']
 export function athleteSlug(name) {
   return name
     .normalize('NFKD')
@@ -285,8 +286,9 @@ export function route(hash, current, sites) {
   if (singles.includes(key)) return { page: key }
   const venue = /^([a-z]+)(?:-(\d{1,3}))?$/.exec(key)
   if (venue && venues.includes(venue[1])) {
-    const id = venue[2] === undefined ? current : Number(venue[2])
-    if (sites[id]) return { page: venue[1], option: id }
+    const rings = venue[1] === 'rings'
+    const id = venue[2] === undefined ? rings ? ringSite : current : Number(venue[2])
+    if (rings ? ringRoom(sites[id]) : sites[id]) return { page: venue[1], option: id }
     return null
   }
   const [page, slug = '', ...extra] = key.split('/')

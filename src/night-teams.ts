@@ -6,7 +6,7 @@ import { pacificSwell } from './horizon.ts'
 import { huntingGround, lobsterSeason, NightDive, nightSites, outAtNight, pointTorch, reefAround, waiting } from './night-plan.ts'
 import { cloth, scubaDiver, Weaver, type Look } from './team-figure.ts'
 import { bone, clamp, ease, joints, Skeleton } from './team-motion.ts'
-import { actor, breaths, breathStart, exhales, looks, sinceTop, type Company } from './team-plan.ts'
+import { actor, breaths, breathStart, exhales, looks, sinceTop, withinReach, type Company } from './team-plan.ts'
 
 const { max, min, ceil, tan, PI, sin, cos, hypot, atan2 } = Math
 const ramp = (a: number, b: number, x: number) => ease((x - a) / (b - a))
@@ -200,7 +200,8 @@ export function nightTeams(world, previous?: { company: Company }): NightTeams |
   const earlier = previous?.company, logs = world.state.logs?.filter(log => log.site === site && log.company) ?? []
   const company: Company = dive.company ??= { visit: earlier?.visit ?? logs.length }
   company.night ??= earlier?.night ?? logs.filter(log => (log.company.night ?? -1) >= 0).length
-  if (!outAtNight(site, company.night)) return
+  // Over the canyon the bottom is out of their reach.
+  if (!outAtNight(site, company.night) || !withinReach(world.shoreFloor ?? (() => 95))) return
   if (site === huntingGround) company.season ??= earlier?.season ?? lobsterSeason()
   return new NightTeams(world, company, !!company.season && site === huntingGround)
 }

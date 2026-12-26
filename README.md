@@ -92,7 +92,7 @@ These are in-game captures. Select a picture to open that session.
 
 ## 🤿 Look around
 
-Other divers and animals share the water. They come and go, so some dives are quiet.
+Other divers and animals share the water. They come and go. Off California most dives are quiet, so a sea lion or a leopard shark is something to remember.
 
 [![The lit ballroom at Casino Point across dark water from a diver at the orange buoy](screenshots/catalina-night.jpg)](https://freediver.dev/#setup?site=39&code=CWT&target=15&system=AIDA&light=Night)
 
@@ -100,7 +100,8 @@ Other divers and animals share the water. They come and go, so some dives are qu
 | --- | --- | --- |
 | [Sharm El Sheikh](https://freediver.dev/#float-24) or [Shark Reef](https://freediver.dev/#float-45) in Egypt | Tap **Snorkel**, hold **Swim** and follow the prompt to the next animal. If you start at the buoy, choose **Leave buoy** first. | Lionfish, a giant moray and orange sea goldies over the reef top |
 | [Coral garden](https://freediver.dev/#swim-9?subject=3) in Dahab | Open it from **Explore**. Swim close and take the photo when the finder shows **Clear view**. | A lionfish and two kinds of moray for your album |
-| [La Jolla Cove](https://freediver.dev/#surface-30?code=CWT&target=15) or [the Blue Hole](https://freediver.dev/#surface-1?code=CWT&target=20) in daylight | Dive the line and watch the water beside it. A demo can show you [a pair going by](https://freediver.dev/#ascent?site=30&code=CWT&target=15&system=AIDA&at=20&pause=1). | Scuba divers trailing bubbles and freedivers at a second float |
+| [La Jolla Cove](https://freediver.dev/#surface-30?code=CWT&target=15) or [the Blue Hole](https://freediver.dev/#surface-1?code=CWT&target=20) in daylight | Dive the line and watch the water beside it. A demo can show you [a pair going by](https://freediver.dev/#ascent?site=30&code=CWT&target=15&system=AIDA&at=15.5&pause=1). | Scuba divers low over the reef, trailing bubbles, and freedivers at a second float |
+| [Bubble rings](https://freediver.dev/#rings-31) at La Jolla Shores, or at [Casino Point](https://freediver.dev/#rings-39) | Hold **Blow** and release in the gold. Let the ring widen, then hold **Kick** and swim up through it. | A silver ring sliding over your whole body, or a burst of bubbles |
 | [Casino Point](https://freediver.dev/#setup?site=39&code=CWT&target=15&system=AIDA&light=Night) on Catalina after dark | In **Dive setup**, change **Light conditions** to **Night**, then dive. | On some nights, a white torch and a red one moving over the reef |
 | [Es Vedrà](https://freediver.dev/#surface-71?code=CWT&target=20) off Ibiza or [Molokini](https://freediver.dev/#surface-40?code=CWT&target=30) off Maui | Look around at the buoy, then follow the wall down. | Seagrass and grouper in Ibiza, a grey reef shark and clouds of butterflyfish in Maui |
 | [Cenote Angelita](https://freediver.dev/#setup?site=2&code=CWT&target=40&system=AIDA) in Mexico | Dive to 40 m through the cloud near 30 m, or [skip below it](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=47&pause=1) in a demo. | Daylight going out and your head torch finding the plate |

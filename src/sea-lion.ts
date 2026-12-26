@@ -1,3 +1,4 @@
+import { along, beyond, clock, visit, type Visit } from './visitors.ts'
 import * as T from 'three'
 import { common, diffuseCaustic, randGen, V, vec } from './ocean.ts'
 const { PI, sin, cos, exp, sqrt, abs } = Math
@@ -1127,13 +1128,16 @@ function swim(w, seal:boolean, bull=false) {
     : { half: [.89, .24, .5], centre: -.05, pace: bull ? 1.4 : 1.5 }
   w.scene.add(animal)
   const pixels = new T.Vector2(), forward = V()
-  const step = (t, p) => {
+  const kind = seal ? 'seal' : bull ? 'bull' : 'sea lion'
+  let met: Visit | null | undefined
+  const step = (at, p) => {
+    const t = met ? along(met, at) : at
     const clock = bull ? t*.78+.91+.078*sin(.79*t) : t
     const u = seal ? (t - .15*cos(.83*t+.37))/36 : (t - .083*sin((clock*.392 + .69)*tau))/32
     const course = seal ? reefPass : bull ? outerPass : track
     course.getPoint(u - Math.floor(u), p)
     // A second pass crosses a slightly different patch of kelp or reef.
-    const spread = (.16 + .16*sin(.257*t+(bull?2.2:0))) / Math.hypot(p.x, p.z + .49)
+    const spread = (.16 + .16*sin(.257*t+(bull?2.2:0)) + (met ? beyond(met, at, 1.25) : 0)) / Math.hypot(p.x, p.z + .49)
     p.x += p.x*spread
     p.z += (p.z + .49)*spread
     p.y += .117*cos(.342*t)
@@ -1282,7 +1286,10 @@ function swim(w, seal:boolean, bull=false) {
     const wink = (t*(seal ? .27 : .2) + .15*sin(.37*t) + .2) % 1
     blink.value = smooth(wink, .9, .925) - smooth(wink, .94, .975)
   }
-  return (t: number, d: number) => {
+  return (time: number, d: number) => {
+    met = visit(w, kind)
+    if (met === null) { animal.visible = false; return }
+    const t = met ? clock(met) : time
     const start = first + every*Math.floor((t - first)/every), since = t - start
     pose(t, d)
     const spent = smooth(since, 0, puff), refill = smooth(since, 6, every - 3)

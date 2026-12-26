@@ -261,27 +261,25 @@ export function garibaldiMesh(world,count:number) {
   return fish
 }
 
-// The four areas have very different substrates. Only a pair strays
-// over the sand at the Shores. Casa fish stay above the rock fingers.
+// They hold a patch of rock or kelp and rest in a crevice at night. There is
+// neither on the sand of the Shores. Casa fish stay above the rock fingers.
 function stations(world): number[][] {
   const { site, target = 10 } = world.dive
-  if (site.id === 31) {
-    if (world.zone === 3) return [[-3.64,2.78,4.52],[-5.62,-2.96,4.71]]
-    return [[-1.48,-2.12,target+.19],[-1.77,2.12,target+.28]]
-  }
+  if (site.id === 31 || (world.sea.u.dusk?.value ?? 0) > .7) return []
   if (site.id === 70) return [
-    [.74,-2.68,9.34],[-2.39,.83,9.24],[-1.14,-2.51,9.46],[2.08,-1.84,9.22],
+    [.74,-2.68,9.34],[-2.39,.83,9.24],[-1.14,-2.51,9.46],
   ]
   // The Avalon line moves seaward with a deeper announcement. Leave
   // room in the channel for the sea bass on both legs of its patrol.
-  const park = site.id === 39
+  const park = site.id === 39, survey = world.zone != null
   const span = park ? target-1.96 : site.max-2.55
   const count = schools[site.id][2]
   return Array.from({length:count}, (_,i) => {
     const d = 1.34+span*i/(count-1)
-    if (i===2 || i===6 || i===9) return [1.95,-1.97,d]
+    // On the open side of the line only the rock below is worth holding.
+    if (i===2 || i===6 || i===9) return [1.95,-1.97,survey ? d : 99]
     return [park && i>=7 ? -4.72 : -2.22-.63*(i%3),[-.69,2.26,-2.09,.81][i%4],d]
-  })
+  }).filter((_,i) => survey || ![0,3,6].includes(i))
 }
 
 export function territories(world) {

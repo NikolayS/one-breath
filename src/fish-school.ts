@@ -18,6 +18,7 @@ type Member = {
 // schooling fish, but each patrol has its own fixed centre and duration.
 function garibaldiPatrol(world) {
   const stations = territories(world)
+  if (!stations.length) return () => {}
   const group = garibaldiMesh(world,stations.length)
   const matrix = new T.Matrix4(), p = V(), v = V(), ahead = V(), travel = V()
   const { gait } = group.geometry.attributes

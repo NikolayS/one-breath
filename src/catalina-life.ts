@@ -5,6 +5,7 @@
 import * as T from 'three'
 import { seaBass } from './sea-bass.ts'
 import { sheephead } from './sheephead.ts'
+import { visit } from './visitors.ts'
 
 export { bassPortrait } from './sea-bass.ts'
 
@@ -20,8 +21,11 @@ export function casinoLife(world) {
   // moving beyond the haze, so even a long orbit never sees it pop in.
   const turn=target===15 ? 35 : target===10 ? 118 : 187
   const heading = (a: number) => Math.atan2(-24.4*sin(a), -.75*3.46*cos(a)/Math.cosh(3.46*sin(a))**2)
-  return (t: number, depth: number) => {
-    patrol(t, depth)
+  return (time: number, depth: number) => {
+    patrol(time, depth)
+    const met = visit(world, 'bass'), t = met ? turn+met.now : time
+    bass.visible = met !== null
+    if (!bass.visible) return
     const a = (t-turn)*PI/120
     // The trunk follows the arc of the turn. Out along the straights the
     // tail beats keep pace with the distance covered.
@@ -32,7 +36,9 @@ export function casinoLife(world) {
     const s = sin(a), c = cos(a)
     const side = Math.tanh(3.46*s)
     const x = -2.43-.75*side, z = 19.16-24.4*c
-    const d = 2.17+.744*target+.11*z+.16*sin(a*2)
+    // A shared demo has the scuba pair out as well. It passes above them.
+    const over = met && world.dive.company.tour ? 1.1 : 0
+    const d = 2.17-over+.744*target+.11*z+.16*sin(a*2)
     bass.position.set(x,-d,z)
     const dx = -.75*3.46*c*(1-side*side), dz = 24.4*s, dy = -.11*dz-.32*cos(2*a)
     bass.rotation.set(.044*sin(t*1.08)-.15*c**12,Math.atan2(-dz,dx),Math.atan2(dy,Math.hypot(dx,dz)),'YZX')

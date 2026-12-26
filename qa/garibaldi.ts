@@ -10,9 +10,9 @@ import { casinoDepth } from '../src/catalina-bed.ts'
 const matrix = new T.Matrix4(), p = new T.Vector3(), nose = new T.Vector3()
 let frames = 0
 for (const low of [true, false]) for (const [id, target, count, zone] of [
-  [30, 10, 10], [30, 15, 10], [39, 10, 10], [39, 15, 10], [39, 20, 10],
-  [70, 10, 4], [31, 10, 2], [31, 15, 2], [31, 20, 2], [31, 25, 2], [31, 30, 2],
-  [31, 45, 0], [31, 65, 0], [39, 10, 10, 4], [31, 0, 2, 3],
+  [30, 10, 7], [30, 15, 7], [39, 10, 7], [39, 15, 7], [39, 20, 7],
+  [70, 10, 3], [31, 10, 0], [31, 15, 0], [31, 20, 0], [31, 25, 0], [31, 30, 0],
+  [31, 45, 0], [31, 65, 0], [39, 10, 10, 4], [31, 0, 0, 3],
 ]) {
   const scene = new T.Scene(), site = sites[id], sea = Object.create(Sea.prototype)
   sea.mats = new Map()
@@ -24,7 +24,7 @@ for (const low of [true, false]) for (const [id, target, count, zone] of [
   const fish = scene.getObjectByName('Garibaldi')
   if (id === 31 || id === 70) assert(scene.getObjectByName('School'), 'baitfish lost')
   if (!count) {
-    assert(!fish, 'deep canyon is outside the usual shelf range')
+    assert(!fish, 'a garibaldi over bare sand')
     continue
   }
   assert(fish instanceof T.InstancedMesh && fish.count === count)
@@ -103,4 +103,14 @@ for (const low of [true, false]) for (const [id, target, count, zone] of [
   view.school(80,target)
   assert.deepEqual(fish.instanceMatrix.array,saved)
 }
-console.log('PASS · Garibaldi across four California locations, both quality levels and two photo swims,', frames, 'samples')
+// They sleep in the rock at night.
+for (const id of [30, 39, 70]) {
+  const scene = new T.Scene(), sea = Object.create(Sea.prototype)
+  sea.mats = new Map()
+  sea.u = { dusk: { value: 1 } }
+  const view: any = { scene, dive: { site: sites[id], target: 10 }, sea, low: true, shoreFloor: () => 14 }
+  fishSchool(view)
+  view.school(3, 8)
+  assert(!scene.getObjectByName('Garibaldi'), 'a garibaldi out at night')
+}
+console.log('PASS · Garibaldi across three California locations, both quality levels and two photo swims,', frames, 'samples')

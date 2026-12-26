@@ -53,11 +53,11 @@ const dry = (id: number, dusk = 1) => ({ scene: new T.Scene(), sea: { u: { dusk:
   assert(open('2026-12-25T12:00:00Z') && open('2027-01-01T07:30:00Z') && !open('2026-07-04T12:00:00Z'))
 }
 
-// Who is out. The first night always finds company, others are quiet, and
+// Who is out. The first night always finds company, most others are quiet, and
 // by day, at dusk and in other seas nothing here is built.
 for (const id of nightSites) {
   const nights = Array.from({ length: 24 }, (_, n) => outAtNight(id, n)), share = nights.filter(Boolean).length / 24
-  assert(nights[0] && share >= .4 && share <= .67, `${sites[id].name}: ${share}`)
+  assert(nights[0] && share >= .2 && share <= .34, `${sites[id].name}: ${share}`)
   assert(!outAtNight(id, -1), 'Company in a replay from before')
   for (const dusk of [0, ambientDusk(sites[id], 'Dusk')]) assert.equal(nightTeams(dry(id, dusk)), undefined)
   assert(ambientDusk(sites[id], 'Low light') > .7)
@@ -78,10 +78,10 @@ for (let id = 0; id < sites.length; id++) if (!nightSites.includes(id)) assert.e
   // Whoever is there stays for the next dive from the same buoy.
   const next = stage(30, 15)
   next.state.logs = [{ site: 30, company: { visit: 0, night: 0 } }]
-  assert.equal(nightTeams(next, { company: { visit: 5, night: 2 } })!.company.night, 2)
+  assert.equal(nightTeams(next, { company: { visit: 5, night: 4 } })!.company.night, 4)
   const later = stage(30, 15)
-  later.state.logs = [...Array.from({ length: 2 }, (_, night) => ({ site: 30, company: { visit: night, night } }))]
-  assert.equal(nightTeams(later)!.company.night, 2)
+  later.state.logs = [...Array.from({ length: 4 }, (_, night) => ({ site: 30, company: { visit: night, night } }))]
+  assert.equal(nightTeams(later)!.company.night, 4)
 }
 
 // Nothing is taken in the reserves, whatever a log says. Lobster divers
@@ -136,7 +136,9 @@ for (const [id, target] of [[30, 15], [31, 20], [70, 10], [39, 15], [39, 20]]) {
 
 // How they move, how far they keep from the reef, from each other and
 // from the line, and where the light goes.
-const dives: [number, number, string?][] = [[30, 15], [30, 10], [30, 15, 'CNF'], [30, 15, 'FIM'], [30, 10, 'FIM'], [31, 10], [31, 20], [31, 30], [31, 40, 'FIM'], [39, 10], [39, 15], [39, 20], [70, 10]]
+// Over the canyon the bottom is far below, and nobody hangs in mid-water there.
+for (const target of [30, 60]) assert(!nightTeams(stage(31, target)), 'A pair in open water over the canyon')
+const dives: [number, number, string?][] = [[30, 15], [30, 10], [30, 15, 'CNF'], [30, 15, 'FIM'], [30, 10, 'FIM'], [31, 10], [31, 20], [31, 25], [39, 10], [39, 15], [39, 20], [70, 10]]
 const pace: string[] = []
 for (const [id, target, code = 'CWT'] of dives) {
   const { w, teams } = night(id, target, { season: true }, { code }), { plan } = teams, reef = reefAround(w), step = 1 / 20
@@ -221,11 +223,12 @@ for (const low of [true, false]) for (const hunting of [false, true]) {
 
 // A fair chance to meet them: how long a torch or a diver is clear in the
 // default picture, away from the readouts and buttons and from the
-// athlete, on a wide screen and on a phone.
+// athlete, on a wide screen and on a phone. The pair is down on the reef. From
+// the 10 m line at the Cove that is too far to see more than their light.
 const sightings: string[] = [], hints: string[] = [], glances: string[] = [], faint: string[] = []
 const views: [site: number, target: number, wide: number, phone: number, code?: string][] = [
-  [30, 10, 6, 2.5], [30, 15, 9, 7], [30, 15, 14, 10, 'CNF'], [30, 15, 14, 8, 'FIM'], [31, 10, 8, 7.5], [31, 15, 9, 7], [31, 20, 5.5, 3.5], [31, 30, 15, 10], [31, 60, 15, 10],
-  [39, 10, 12, 7], [39, 15, 14, 10], [39, 20, 8, 6], [70, 10, 6, 5], [70, 10, 10, 8, 'FIM']]
+  [30, 15, 7, 6], [30, 15, 9.5, 8, 'CNF'], [30, 15, 8.5, 7.5, 'FIM'], [31, 10, 8, 7], [31, 15, 9, 7], [31, 20, 5.5, 2.5], [31, 25, 9, 4],
+  [39, 10, 10, 7], [39, 15, 13.5, 10], [39, 20, 8, 4], [70, 10, 6, 5], [70, 10, 8, 8, 'FIM']]
 for (const [id, target, wide, phone, code = 'CWT'] of views) for (const [w, h, wanted] of [[1280, 720, wide], [390, 844, phone]]) {
   const scene: any = cameraScene(0), movie = timeline(publicDemo({ code, site: id, target, system: 'AIDA' })), other = stage(id, target, { code })
   scene.w = scene.host.clientWidth = w; scene.h = scene.host.clientHeight = h

@@ -5,7 +5,8 @@ import { pacificSwell } from './horizon.ts'
 import { bone, clamp, ease, joints, Skeleton } from './team-motion.ts'
 import { dress, figureMaterial, floats, freediver, poseTexture, rowLength, scubaDiver, tackle, type Look } from './team-figure.ts'
 import { actor, berth, breaths, breathStart, chance, Course, crewMember, cycle, exhales, lineTeam, looks, pairPlace, present, scubaBuddy,
-  sinceTop, teamSites, tour, type Berth, type Company, type Cycle, type LineTeam } from './team-plan.ts'
+  coastal, sinceTop, teamSites, tour, withinReach, type Berth, type Company, type Cycle, type LineTeam } from './team-plan.ts'
+import { seabed } from './night-plan.ts'
 
 const { max, min, ceil, tan, PI, hypot, sin, cos, exp } = Math
 const ramp = (a: number, b: number, x: number) => ease((x - a) / (b - a))
@@ -424,10 +425,12 @@ export function diveTeams(world, previous?: DiveTeams): DiveTeams | undefined {
   const earlier = previous?.company
   const company: Company = dive.company ??= { visit: earlier?.visit ?? (world.state.logs?.filter(log => log.site === site && log.company).length || 0) }
   company.wide ??= !world.host || world.host.clientWidth > world.host.clientHeight
-  const who = present(site, company.visit, world.sea.u.dusk?.value ?? 0)
+  const who = present(site, company.visit, world.sea.u.dusk?.value ?? 0, company.tour)
+  const floor = world.shoreFloor ?? (() => 95), bed = who.scuba && coastal(site) ? world.seabed ??= seabed(world) : floor
+  // Over the canyon the bottom is out of their reach.
+  if (coastal(site) && !withinReach(floor)) who.scuba = false
   if (!who.scuba && !who.line) return
-  const bed = world.shoreFloor ?? (() => 95)
-  const team = who.line ? lineTeam(site, bed) : null
+  const team = who.line ? lineTeam(site, floor) : null
   if (!who.scuba && !team) return
   const stage = () => new Course(tour(site, dive.code, dive.target, company.visit, bed, company.wide)!)
   return new DiveTeams(world, company, who, who.scuba ? stage : null, team)

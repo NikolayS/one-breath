@@ -6,7 +6,7 @@ import { diveTeams, type DiveTeams } from '../src/dive-teams.ts'
 import { floats, freediver, rowLength, scubaDiver, tackle } from '../src/team-figure.ts'
 import { attitude, blend, bone, field, joints, legStep, Skeleton, stance } from '../src/team-motion.ts'
 import { actor, berth, breaths, breathStart, Course, crewMember, cycle, detour, lineTeam, looks, pairPlace, pairsBefore, present,
-  scubaBuddy, sinceTop, teamSites, tour, type Company } from '../src/team-plan.ts'
+  coastal, scubaBuddy, sinceTop, teamSites, tour, wildlifeOn, withinReach, type Company } from '../src/team-plan.ts'
 import { SurfaceSwim } from '../src/drift.ts'
 import { Dive, events, range } from '../src/engine.ts'
 import { fresh } from '../src/equipment.ts'
@@ -20,6 +20,7 @@ import { reefGarden } from '../src/architecture.ts'
 import { redSeaLife } from '../src/red-sea.ts'
 import { dahabAxis } from '../src/reef-light.ts'
 import { cliff, releaseTree } from '../src/scene.ts'
+import { reefAround, seabed } from '../src/night-plan.ts'
 import { DeepSafety } from '../src/safety.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
@@ -27,7 +28,7 @@ import { cameraScene } from './camera-scene.ts'
 const { hypot, max, min, abs, sin, cos, PI } = Math
 const p = V()
 const deg = (q: T.Quaternion, r: T.Quaternion) => q.angleTo(r) * 180 / PI
-interface Place { bed: (x: number, z: number) => number, plants?: (at: T.Vector3) => number }
+interface Place { bed: (x: number, z: number) => number, roof?: (x: number, z: number) => number, plants?: (at: T.Vector3) => number }
 const places = new Map<string, Place>()
 // The seabed that the player sees at a site for a target, and the kelp.
 function place(id: number, target: number) {
@@ -40,11 +41,13 @@ function place(id: number, target: number) {
       if (i) landmarks(forest)
       return room(forest.scene, /kelp/i, 5)
     }) : null
-    places.set(key, { bed: w.shoreFloor ?? (() => 95), plants: plants ? at => min(...plants.map(near => near(at))) : undefined })
+    // Along the coast of California the pair swims over the boulders and slabs too.
+    places.set(key, { bed: coastal(id) ? seabed(w) : w.shoreFloor ?? (() => 95), roof: coastal(id) ? reefAround(w).roof : undefined, plants: plants ? at => min(...plants.map(near => near(at))) : undefined })
   }
   return places.get(key)!
 }
 const floor = (id: number, target: number) => place(id, target).bed
+const grounded = (w: any, id: number, target: number) => Object.assign(w, { shoreFloor: floor(id, target), seabed: floor(id, target) })
 // How far it is to the nearest part of the scenery, as built.
 function room(scene: T.Scene, wanted: RegExp, sparse = 1) {
   const points: number[] = [], m = new T.Matrix4()
@@ -84,7 +87,7 @@ function stage(id: number, target: number, low: boolean, code = 'CWT', dusk = 0)
 }
 function company(id: number, target: number, visit: number, { low = false, code = 'CWT', lead = undefined as number | undefined, dusk = 0, wide = undefined as boolean | undefined } = {}) {
   const w = stage(id, target, low, code, dusk)
-  w.shoreFloor = floor(id, target)
+  grounded(w, id, target)
   w.dive.company = { visit, ...lead != null && { lead }, ...wide != null && { wide } }
   w.teams = diveTeams(w)
   return w
@@ -93,14 +96,25 @@ function company(id: number, target: number, visit: number, { low = false, code 
 const calm = (w: any) => { w.teams.swell = () => 0; return w }
 
 // Who is out. The first visit always finds company, every shore has its
-// quiet days and nobody dives for fun in the dark.
+// quiet days and nobody dives for fun in the dark. In California most days are
+// quiet, and the company of a first visit may be an animal.
 assert.deepEqual([...teamSites].sort((a, b) => a - b), [1, 9, 30, 31, 39, 70])
 for (const site of teamSites) {
   const days = Array.from({ length: 80 }, (_, visit) => present(site, visit, 0))
   const nights = days.map((_, visit) => present(site, visit, .37))
-  assert(days[0].scuba && days[0].line, 'Nobody about on the first visit to ' + sites[site].name)
+  const coast = coastal(site), animal = days.map((_, visit) => wildlifeOn(site, { visit }).who === 'a')
+  assert(coast ? days[0].scuba || animal[0] : days[0].scuba && days[0].line, 'Nobody about on the first visit to ' + sites[site].name)
   const out = days.filter(d => d.scuba || d.line).length / days.length
-  assert(out > .55 && out < .88, sites[site].name + ' is busy on ' + out)
+  assert(coast ? out > .18 && out < .32 : out > .55 && out < .88, sites[site].name + ' is busy on ' + out)
+  if (coast) {
+    const pairs = days.filter(d => d.scuba).length / days.length, animals = animal.filter(Boolean).length / days.length
+    // The giant sea bass at Casino Point is rarer than the animals elsewhere.
+    const [least, most] = site === 39 ? [.12, .25] : [.25, .38]
+    assert(pairs > .15 && pairs < .25 && animals > least && animals < most, `${sites[site].name}: pairs on ${pairs}, animals on ${animals}`)
+    assert(!days.some((d, visit) => animal[visit] && (d.scuba || d.line)), 'A large animal among the divers')
+    // A demo shows both, whatever the day.
+    assert(present(site, 0, 0, true).scuba && wildlifeOn(site, { visit: 1, tour: true }).who === 'a')
+  }
   assert(days.some(d => d.scuba && !d.line) && days.some(d => d.line && !d.scuba), 'The two teams always come together')
   assert(!nights.some(d => d.line), 'Line training at dusk')
   assert(nights.filter(d => d.scuba).length < days.filter(d => d.scuba).length)
@@ -119,8 +133,15 @@ for (const site of teamSites) {
     if (present(site, visit, 0).scuba) met++
   }
   assert(kinds(site).every((visit, n) => visit >= n) && Number.isFinite(pairsBefore(site, -3)) && pairsBefore(site, 1e6) > 1e5)
-  assert.equal(kinds(site)[0], 0)
+  if (!coastal(site)) assert.equal(kinds(site)[0], 0)
 }
+// A visit with a pair and the second float both, or the nth way past.
+const both = (site: number) => Array.from({ length: 40 }, (_, visit) => visit).find(visit => { const d = present(site, visit, 0); return d.scuba && d.line })!
+const way = (site: number, n: number) => kinds(site)[n]
+// Over the canyon nobody follows the bottom down.
+const reached = (site: number, target: number) => !coastal(site) || withinReach(floor(site, target))
+assert(reached(31, 25) && !reached(31, 40) && [30, 39, 70].every(site => reached(site, range('CWT', sites[site].limit)[1])))
+assert.equal(company(31, 40, way(31, 0)).teams?.scuba, undefined, 'A pair in open water over the canyon')
 for (const [id, code, target] of [[0, 'CWT', 40], [2, 'CWT', 20], [27, 'CWT', 20], [30, 'DYN', 50]] as [number, string, number][]) {
   const w = stage(id, target, false, code)
   assert(w.dive.pool || !teamSites.includes(id))
@@ -134,20 +155,20 @@ for (const [id, code, target] of [[0, 'CWT', 40], [2, 'CWT', 20], [27, 'CWT', 20
   assert.equal(w.teams, undefined)
   assert.equal(w.scene.children.length, 0, 'A quiet day still costs something')
   const again = stage(30, 10, false)
-  again.shoreFloor = floor(30, 10)
+  grounded(again, 30, 10)
   again.state.logs = [...Array.from({ length: 6 }, (_, visit) => ({ site: 30, company: { visit } })), { site: 31, company: { visit: 0 } }]
-  const first = company(30, 15, 3).teams as DiveTeams
-  assert.equal(diveTeams(again, first)!.company.visit, 3)
+  const first = company(30, 15, 14).teams as DiveTeams
+  assert.equal(diveTeams(again, first)!.company.visit, 14)
   const later = stage(30, 10, false)
-  later.shoreFloor = floor(30, 10)
+  grounded(later, 30, 10)
   later.state.logs = again.state.logs
   assert.equal(diveTeams(later)!.company.visit, 6)
   // However full an older logbook is, the first dive now meets them.
   const regular = stage(30, 10, false)
-  regular.shoreFloor = floor(30, 10)
+  grounded(regular, 30, 10)
   regular.state.logs = Array.from({ length: quiet! }, () => ({ site: 30 }))
-  const { scuba, crew, company: met } = diveTeams(regular)!
-  assert(met.visit === 0 && scuba && crew, 'An experienced player finds nobody')
+  const { scuba, company: met } = diveTeams(regular)!
+  assert(met.visit === 0 && scuba, 'An experienced player finds nobody')
 }
 
 // Every number the shaders see.
@@ -169,7 +190,7 @@ const same = (a: number[], b: number[], tolerance: number, message: string) => {
   assert.equal(a.length, b.length, message)
   for (let i = 0; i < a.length; i++) if (abs(a[i] - b[i]) > tolerance) assert.fail(`${message}: ${a[i]} and ${b[i]} at ${i}`)
 }
-for (const [id, target, visit] of [[1, 60, 0], [30, 15, 0], [31, 40, 0], [70, 10, 0]]) {
+for (const [id, target, visit] of [[1, 60, 0], [30, 15, both(30)], [31, 20, both(31)], [70, 10, both(70)]]) {
   const movie = timeline(publicDemo({ code: 'CWT', site: id, target, system: 'AIDA' }))
   const view = (w: any, now: number, time: number) => {
     movie.sample(w.dive, now)
@@ -215,7 +236,7 @@ for (const [id, target, visit] of [[1, 60, 0], [30, 15, 0], [31, 40, 0], [70, 10
   const [site, target] = [1, 60], movie = timeline(publicDemo({ code: 'CWT', site, target, system: 'AIDA' }))
   const scene = (screen: typeof flat, kept: Company) => {
     const w = stage(site, target, true)
-    Object.assign(w, screen, { shoreFloor: floor(site, target) })
+    grounded(Object.assign(w, screen), site, target)
     w.dive.company = { ...kept }
     w.teams = diveTeams(w)
     return calm(w)
@@ -248,9 +269,9 @@ for (const [id, target, visit] of [[1, 60, 0], [30, 15, 0], [31, 40, 0], [70, 10
 }
 // A replay stores hundredths. Both must steer by the same number.
 {
-  const plan = tour(31, 'CWT', 30, 0, floor(31, 30))!
+  const plan = tour(31, 'CWT', 25, 0, floor(31, 25))!
   const [a, b] = [new Course(plan), new Course(plan)]
-  a.follow(33.41873, 30.00312); b.follow(33.42, 30)
+  a.follow(33.41873, 25.00312); b.follow(33.42, 25)
   for (let t = 0; t < 90; t += 1.7) assert.equal(a.travelled(t), b.travelled(t))
   assert.equal(sinceTop({ phase: 'ready', t: 0, count: 0, surfaceTime: 0, presentation: 0 }), null)
   assert.equal(sinceTop({ phase: 'count', t: 0, count: 2, surfaceTime: 0, presentation: 0 }), -2)
@@ -263,7 +284,8 @@ for (const [id, target, visit] of [[1, 60, 0], [30, 15, 0], [31, 40, 0], [70, 10
 for (const [id, target, code] of [[30, 15, 'CWT'], [1, 30, 'CNF'], [31, 20, 'FIM']] as [number, number, string][]) {
   const name = sites[id].name + ' ' + code, dt = 1 / 90, record = new Film()
   const w = stage(id, target, false, code)
-  w.shoreFloor = floor(id, target)
+  grounded(w, id, target)
+  w.dive.company = { visit: both(id) }
   w.teams = diveTeams(w)
   calm(w)
   const d = w.dive as Dive, { scuba, crew } = w.teams, everyone = [...scuba.cast, ...crew.cast]
@@ -301,7 +323,7 @@ for (const [id, target, code] of [[30, 15, 'CWT'], [1, 30, 'CNF'], [31, 20, 'FIM
   const saved = restoreProfile(fresh(), JSON.parse(text)).logs[0], movie = timeline(saved)
   assert.deepEqual(saved.company, d.company)
   const again = stage(id, target, false, code)
-  again.shoreFloor = w.shoreFloor
+  grounded(again, id, target)
   again.dive.company = { visit: 0, ...saved.company }
   again.teams = diveTeams(again)
   calm(again).teams.update(0)
@@ -349,11 +371,13 @@ const least = (k: string, v: number, tag: string) => { if (!(k in records) || v 
 const most = (k: string, v: number, tag: string) => { if (!(k in records) || v > records[k][0]) records[k] = [v, tag] }
 const disciplines = Object.keys(events).filter(k => !events[k].pool)
 let dives = 0
+const hugging = [0, 0]
 for (const id of teamSites) for (const code of disciplines) {
   const site = sites[id], [lo, hi] = range(code, site.limit)
   // The quicker disciplines and both ends of the range set the limits.
-  for (const target of new Set(code === 'CWT' ? [lo, min(hi, 15), min(hi, 20), min(hi, 30), min(hi, 60), hi] : [lo, hi])) {
-    const { bed, plants } = place(id, target), movie = timeline(publicDemo({ code, site: id, target, system: 'AIDA' }))
+  for (const target of new Set(code === 'CWT' ? [lo, min(hi, 15), min(hi, 20), min(hi, 25), min(hi, 30), min(hi, 60), hi] : [lo, hi])) {
+    if (!reached(id, target)) continue
+    const { bed, roof, plants } = place(id, target), movie = timeline(publicDemo({ code, site: id, target, system: 'AIDA' }))
     const d = new Dive({ code, target, site }), team = lineTeam(id, bed)
     for (const visit of kinds(id)) for (const [phone, plan] of [true, false].map(wide => tour(id, code, target, visit, bed, wide)!).entries()) {
       if (phone && isDeepStrictEqual(plan, tour(id, code, target, visit, bed))) continue
@@ -370,7 +394,13 @@ for (const id of teamSites) for (const code of disciplines) {
         const pod = now > .5 && now < movie.finish ? pilot(d, null, true, c)?.location : null
         for (const p of [a, b]) {
           least('line', hypot(p.x, p.z + .49), tag)
-          least('bed', p.y + bed(p.x, p.z), tag)
+          if (!roof) least('bed', p.y + bed(p.x, p.z), tag)
+          // Close to the bottom all the way, and clear of every rock.
+          else if (now % 1 === 0 && hypot(p.x, p.z) < 13) {
+            const over = p.y + bed(p.x, p.z)
+            least('reef', p.y + roof(p.x, p.z), tag + ' at ' + now); most('above', over, tag + ' at ' + now)
+            hugging[Number(over > .8 && over < 2.4)]++
+          }
           least('shallow', -p.y, tag); most('deep', -p.y, tag)
           if (team) least('float', hypot(p.x - team.x, p.z - team.z), tag)
           if (pod) least('pod', p.distanceTo(pod), tag)
@@ -403,8 +433,11 @@ console.log(dives, 'routes ·', Object.entries(records).map(([k, [v, tag]]) => `
 const limit = (k: string, ok: boolean, message: string) => assert(ok, `${message}: ${records[k][0].toFixed(2)}, ${records[k][1]}`)
 limit('line', records.line[0] > 3.2, 'Scuba divers at the competition line')
 limit('bed', records.bed[0] > 1.6, 'Kneeling on the bottom')
+limit('reef', records.reef[0] > .6, 'Into the rocks')
+limit('above', records.above[0] < 3.8, 'In mid-water')
+assert(hugging[1] / (hugging[0] + hugging[1]) > .85, `One to two metres above the bottom for only ${(100 * hugging[1] / (hugging[0] + hugging[1])).toFixed(0)} %`)
 limit('shallow', records.shallow[0] > 2.4, 'Finning at the surface')
-limit('deep', records.deep[0] < 18, 'Deeper than a recreational dive')
+limit('deep', records.deep[0] < 31, 'Deeper than a recreational dive')
 limit('float', records.float[0] > 3.5, 'Through the other team’s line')
 limit('pod', records.pod[0] > 1.6, 'In front of the tracking camera')
 limit('coral', records.coral[0] > 1.3, 'Crashing into the reef')
@@ -418,11 +451,11 @@ limit('sink', records.sink[0] < .28, 'Dropping too fast')
 
 // Complete motion of a pair, sampled at 30 Hz through the turn. Some of
 // these stop on the way, and the athlete turns back early.
-const tours: [site: number, target: number, visit: number, code?: string, phone?: boolean][] = [[1, 60, 0], [1, 60, 3], [30, 15, 0], [30, 15, 1], [31, 20, 0], [31, 65, 0],
-  [70, 10, 0], [39, 15, 0], [9, 30, 0], [31, 20, 0, 'CWTB'], [31, 25, 0, 'CNF'], [31, 30, 0, 'FIM'],
-  [30, 10, 4], [30, 10, 6], [31, 40, 1], [31, 40, 3], [70, 10, 2], [39, 20, 4], [9, 30, 1], [1, 60, 2], [1, 90, 5], [1, 20, 3],
-  [1, 60, 0, 'CWTB'], [1, 60, 3, 'CWTB'], [30, 15, 0, 'CWTB'], [30, 15, 1, 'CWTB'], [31, 20, 1, 'CWTB'], [31, 40, 1, 'NLT'], [9, 30, 0, 'CWTB'],
-  [1, 60, 0, 'CWT', true], [1, 60, 2, 'FIM', true], [30, 15, 0, 'CWT', true], [30, 10, 1, 'FIM', true], [70, 10, 6, 'CWT', true], [31, 20, 5, 'CWT', true]]
+const tours: [site: number, target: number, visit: number, code?: string, phone?: boolean][] = [[1, 60, 0], [1, 60, 3], [30, 15, way(30, 0)], [30, 15, way(30, 1)], [31, 20, way(31, 0)], [31, 25, way(31, 0)],
+  [70, 10, way(70, 0)], [39, 15, way(39, 0)], [9, 30, 0], [31, 20, way(31, 0), 'CWTB'], [31, 25, way(31, 0), 'CNF'], [31, 25, way(31, 0), 'FIM'],
+  [30, 10, way(30, 2)], [30, 10, way(30, 3)], [31, 25, way(31, 1)], [31, 25, way(31, 2)], [70, 10, way(70, 1)], [39, 20, way(39, 3)], [9, 30, 1], [1, 60, 2], [1, 90, 5], [1, 20, 3],
+  [1, 60, 0, 'CWTB'], [1, 60, 3, 'CWTB'], [30, 15, way(30, 0), 'CWTB'], [30, 15, way(30, 1), 'CWTB'], [31, 20, way(31, 1), 'CWTB'], [31, 25, way(31, 1), 'NLT'], [9, 30, 0, 'CWTB'],
+  [1, 60, 0, 'CWT', true], [1, 60, 2, 'FIM', true], [30, 15, way(30, 0), 'CWT', true], [30, 10, way(30, 1), 'FIM', true], [70, 10, way(70, 2), 'CWT', true], [31, 20, way(31, 3), 'CWT', true]]
 for (const [id, target, visit, code = 'CWT', phone] of tours) {
   const course = new Course(tour(id, code, target, visit, floor(id, target), !phone)!), one = actor(), bones = new Skeleton()
   const last = { root: V(), turn: new T.Quaternion(), pose: stance(), hands: [V(), V()], speed: V() }, guest = V()
@@ -451,7 +484,7 @@ for (const [id, target, visit, code = 'CWT', phone] of tours) {
 }
 // Two dives in a row never bring the same view: as the athlete comes home
 // the next pair faces another way, or is elsewhere.
-for (const id of teamSites) for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of new Set([10, min(20, range(code, sites[id].limit)[1]), range(code, sites[id].limit)[1]])) for (const wide of [true, false]) {
+for (const id of teamSites) for (const code of ['CWT', 'CWTB', 'FIM', 'CNF']) for (const target of new Set([10, min(20, range(code, sites[id].limit)[1]), range(code, sites[id].limit)[1]].filter(target => reached(id, target)))) for (const wide of [true, false]) {
   const views = kinds(id).map(visit => {
     const plan = tour(id, code, target, visit, floor(id, target), wide)!, course = new Course(plan)
     assert.deepEqual(tour(id, code, target, visit, floor(id, target), wide), plan, 'Another route on the same day')
@@ -604,7 +637,7 @@ for (const low of [false, true]) [scubaDiver(low), freediver(low), floats(low)].
 })
 assert(bytes < 330_000, 'Figure takes ' + bytes + ' bytes')
 for (const low of [false, true]) for (const id of teamSites) {
-  const w = company(id, 10, 0, { low })
+  const w = company(id, 10, both(id), { low })
   let draws = 0, triangles = 0
   w.teams.update(0)
   w.scene.traverse((o: any) => {
@@ -646,7 +679,7 @@ assert.equal(rowLength, joints.length * 2 + 10)
 // Everyone under water ends in the same water as the rest of the scene. The
 // rendered check is in qa/browser/depth.ts.
 {
-  const { scuba, crew, gear } = company(30, 15, 0).teams as DiveTeams
+  const { scuba, crew, gear } = company(30, 15, both(30)).teams as DiveTeams
   for (const { material, name } of [scuba!.troupe.mesh, crew!.troupe.mesh, gear!.mesh, scuba!.exhaust.points]) {
     const own = material.fragmentShader.slice(common.length), ends = own.match(/gl_FragColor=vec4\([^;]+/g) ?? []
     assert(ends.length > 0 && ends.every(end => end.includes('(fogMix(c,P),') || end.includes('dusk),1.')), name + ' has a haze of its own')
@@ -689,17 +722,19 @@ assert.equal(rowLength, joints.length * 2 + 10)
 // apart: one buddy may not hide behind the other. Least for each of the four
 // meetings, wide/phone. Bifins are what everyone starts with, and the camera
 // follows them down on the other side of the line. A phone stands well back
-// on the deepest dives.
+// on the deepest dives. Along the coast of California the pair is at the
+// bottom, lower in the picture and shorter on a phone. From the 10 m line at
+// the Cove, eight metres above the reef, only their bubbles come near.
 const views: [site: number, target: number, code: string, seconds: string][] = [
-  [30, 10, 'CWTB', '5.1/2.3 4.7/1.1 5.2/2 4.6/1.5'], [30, 15, 'CWTB', '7/3.2 4.1/1.6 7.2/2.4 3.6/1.8'], [30, 10, 'CWT', '6/1.7 5.9/1.6 6/1.4 5.6/1'],
-  [30, 15, 'CWT', '7.6/1.6 7.6/1.6 7.2/1.6 7.4/1.3'], [30, 10, 'FIM', '2.3/0.6 4.8/0 2/0.7 5.2/0.4'], [30, 15, 'CNF', '3.8/2.3 4.7/2 6/2.4 4.5/1.6'],
-  [31, 10, 'CWTB', '4.3/3.9 3.8/1.6 5.1/2.8 3.5/2.1'], [31, 20, 'CWTB', '3.2/1.9 2.8/1.2 2.9/1.9 3.2/1.9'],
-  [31, 40, 'CWTB', '9.4/1.5 6.2/0.8 4.6/1.5 6.7/0.8'], [31, 10, 'CWT', '5.4/2 6/2 5.9/2.8 6.4/1.8'], [31, 20, 'CWT', '3.8/2 3.7/0.6 4/0.9 2.2/0.8'],
-  [31, 40, 'CWT', '5.2/0.9 3.9/0 6.5/0.5 4.5/0'], [31, 30, 'FIM', '4.8/0.4 3.2/0.3 4.8/0.6 5.1/0.6'],
-  [31, 25, 'CNF', '3.5/1.7 3.6/0.8 4.1/2.1 2.6/0.7'], [31, 40, 'NLT', '5/0.7 6.8/1 3/1.3 5.3/0.7'],
-  [70, 10, 'CWTB', '4.7/3.3 3.7/1.4 5.2/2.4 3.6/1.7'], [70, 10, 'CWT', '5.9/1.7 6/1.5 6/2.2 6.4/1.4'], [70, 10, 'FIM', '5.1/1.8 5.6/1.6 3.4/2 5.8/0.8'],
-  [39, 20, 'CWTB', '5.2/3.6 3.6/2.5 4.8/3.2 4/3.1'], [39, 15, 'CWT', '10.4/3.2 5.2/2.4 6.4/3.4 9.6/2.6'],
-  [39, 20, 'CWT', '6.4/4.4 4.4/1.6 5.6/1.6 4.4/1.2'],
+  [30, 15, 'CWTB', '4.6/0.4 2.8/0.9 3.7/1.4 3.7/0.6'],
+  [30, 15, 'CWT', '3.7/0.8 2.8/0.7 4.4/1.2 3.3/0.9'], [30, 15, 'CNF', '4.4/2.6 6.1/2.2 6.4/2.4 5.5/2.2'],
+  [31, 10, 'CWTB', '5.2/0.7 4.7/0.2 5.2/0.6 5.4/0.2'], [31, 20, 'CWTB', '4/0.9 3.5/0.3 3.5/0.2 4.8/0.1'],
+  [31, 25, 'CWTB', '5/0 6.4/0.5 1/0 6.2/0'], [31, 10, 'CWT', '3.5/0.6 3.4/0.3 3.7/0.5 3.8/0.3'], [31, 20, 'CWT', '3.7/0.2 2.4/0.1 4.1/0.2 5.1/0.2'],
+  [31, 25, 'CWT', '6.3/0.3 7.2/0.1 0.3/0.5 7.7/0.2'], [31, 20, 'FIM', '6.3/6 4.1/0.2 6.7/3.2 4.1/0.2'],
+  [31, 20, 'CNF', '2.4/1.1 2.7/0.9 2.4/1 3.6/1'], [31, 20, 'NLT', '0.2/0 1.3/0.1 0.2/0 0/0.3'],
+  [70, 10, 'CWTB', '5.1/0.4 4.3/0.3 5.1/0.2 4.7/0.1'], [70, 10, 'CWT', '3.6/0.2 4.1/0 4/0 3.9/0.3'], [70, 10, 'FIM', '5.7/1.8 3.6/0.3 6.4/0.5 2.3/0.6'],
+  [39, 20, 'CWTB', '5.9/0.8 6.4/1.1 4.9/0.4 6.9/0.6'], [39, 15, 'CWT', '6.4/4.2 8.4/2.7 6.9/4.2 6.9/1.9'],
+  [39, 20, 'CWT', '4.9/1.2 4.9/0.4 4.4/1.2 4.9/0.3'],
   [9, 10, 'CWTB', '5.2/5.2 5.6/3.2 5.6/4 4.4/3.2'], [9, 30, 'CWTB', '3.2/3.2 3.6/4 6/4 4/4.4'], [9, 10, 'CWT', '6.8/3.9 7.2/2.7 7.6/4.3 7.2/2.4'],
   [9, 30, 'CWT', '4.8/3.6 4.4/0.8 5.6/1.2 4.4/1.8'], [9, 40, 'CWT', '6.4/2.6 6.4/0 5.7/2.7 4/0.3'],
   [1, 10, 'CWTB', '6.4/3.2 7.2/2 8.3/4 3.2/1.6'], [1, 20, 'CWTB', '9.2/3.6 5.4/3.2 7.6/3.4 6.4/2.9'], [1, 60, 'CWTB', '14.4/3 12.2/4.2 9.9/3.1 6/3.6'],
@@ -718,7 +753,7 @@ for (const [id, target, code, seconds] of views) {
     scene.camera.aspect = w / h
     scene.camera.updateProjectionMatrix()
     Object.assign(scene.sea.u, other.sea.u)
-    Object.assign(scene, { scene: other.scene, low: true, shoreFloor: floor(id, target), dive: Object.assign(new Dive({ code, target, site: sites[id] }), { company: { visit: 0 } }) })
+    Object.assign(scene, { scene: other.scene, low: true, shoreFloor: floor(id, target), seabed: floor(id, target), dive: Object.assign(new Dive({ code, target, site: sites[id] }), { company: { visit: way(id, 0) } }) })
     const swimmer = { root: new T.Group(), suit: { uniforms: { waterY: { value: 0 } } }, animate() {}, arms: [0, 1].map(() => ({ fingers: [0, 1, 2].map(() => [{ pos: V() }, { pos: V() }]) })) }
     if (target >= 40) scene.deepSafety = Object.assign(Object.create(DeepSafety.prototype), { diver: swimmer, unit: { handle: new T.Group(), prop: new T.Group() }, bar: V() })
     scene.drone = { root: new T.Group(), lens: new T.Group(), cord: new T.Mesh() }
@@ -823,7 +858,7 @@ for (const id of teamSites) {
 }
 {
   // The towed float gives way, then finds its place again.
-  const w = company(30, 15, 0), { teams } = w
+  const w = company(30, 15, both(30)), { teams } = w
   teams.update(1)
   const at = () => [0, 2].map(i => teams['gear'].data[tackle.marker * 8 + 4 + i])
   const [x, z] = at(), swim: any = w.dive.drift = new SurfaceSwim(w.dive)
@@ -842,7 +877,7 @@ for (const id of teamSites) {
 // Shore divers tow a flag. From the countdown to the last signal it keeps
 // away from both buoys, on a line of a believable length.
 let flag = Infinity
-for (const id of [30, 31, 70]) for (const visit of kinds(id)) for (const target of range('CWT', sites[id].limit)) {
+for (const id of [30, 31, 70]) for (const visit of kinds(id)) for (const target of range('CWT', sites[id].limit).filter(target => reached(id, target))) {
   const w = calm(company(id, target, visit, { low: true })), movie = timeline(publicDemo({ code: 'CWT', site: id, target, system: 'AIDA' }))
   const other = w.teams.crew?.team, name = `${sites[id].name} ${target} m, visit ${visit}`
   let before: number[] | null = null

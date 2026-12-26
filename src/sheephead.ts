@@ -2,6 +2,7 @@
 // and gill margin were measured from two photographs of adult males. The
 // dimorphism and white chin follow Monterey Bay Aquarium's species guide.
 // https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/california-sheephead
+import { visit } from './visitors.ts'
 import * as T from 'three'
 import { common } from './ocean.ts'
 
@@ -579,7 +580,7 @@ export function sheephead(world, levels = [14.51, 12.36, 15.1]) {
   // Independent foraging circuits. Slow at each inspection, dip the snout,
   // then resume cruising. No integration state, so replay seeks are exact.
   return (t: number, depth: number) => {
-    fish.visible = depth > 2
+    fish.visible = depth > 2 && visit(world, 'sheephead') !== null
     if (!fish.visible) return
     for (let i = 0; i < fish.count; i++) {
       const f = t*(.59 + .046*i) + 3.8*i

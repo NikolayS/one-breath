@@ -5,7 +5,11 @@
 import assert from 'node:assert/strict'
 import { luma, pictures, type Shot } from './picture.ts'
 
-const shots: Shot[] = [39, 30].map(site => ({ site, light: 'Low light', code: 'CWT', target: 15, depth: 8, yaw: -.05, pitch: -.78, zoom: 2.2, quality: 'High' }))
+// The pair searches the reef, well below the athlete. At Casino Point they are
+// seen on the way up, with the beam beside the pale sand rather than on it.
+const shots: Shot[] = [
+  { site: 39, light: 'Low light', code: 'CWT', target: 20, depth: 14, up: true, yaw: -.3, pitch: -1, zoom: 1.8, quality: 'High' },
+  { site: 30, light: 'Low light', code: 'CWT', target: 15, depth: 8, yaw: .11, pitch: -1.02, zoom: 2.2, quality: 'High' }]
 const taken = await pictures(shots, [640, 400])
 if (!taken) console.log('NOT RENDERED · Torch beam · no Chromium, see CHROME_BIN')
 else {

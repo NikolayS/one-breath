@@ -78,7 +78,7 @@ export const schools: Record<number, Stock> = {
   46: ['fusilier','damselfish', 87, 5, 7, 12, 22],
   47: ['jack','jack', 540, 5, 7, 9, 11],
   64: ['cichlid','cichlid', 71, 2, 3, 5, 6],
-  70: ['topsmelt','topsmelt', 17, 6, 7, 7, 8],
+  70: ['topsmelt','topsmelt', 12, 6, 7, 7, 8],
   71: ['salema','twoband', 36, 4, 7, 11, 17],
 }
 

@@ -465,7 +465,7 @@ export function playFilm(host, state, log, done, bindSound,
   })
   // Meet the same teams on the water as during the dive. Night dives from
   // before there was company after dark stay as they were.
-  s.company = { visit: 0, night: -1, ...log.company }
+  s.company = { visit: 0, night: -1, ...log.preview && { tour: true }, ...log.company }
   const initial = replayCamera(log.camera ?? (log.broadcast ? 'broadcast' : log.finishPreview && s.pool ? 'chase' : 'side'))
   const copy = { ...state, lighting: log.lighting || state.lighting,
     headTorch: log.headTorch ?? (log.preview ? state.headTorch : true), view: initial.view }
