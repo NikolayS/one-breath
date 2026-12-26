@@ -124,7 +124,8 @@ function cleanProfile(v: Loose) {
   const known = (id: unknown): id is string => gear.some(g => g.id === id)
   const logs = list(v.logs).map(cleanLog).filter(Boolean)
   const profile: Loose = {
-    credits: count(v.credits),
+    // Below zero after two tabs spent the same credits.
+    credits: Math.sign(v.credits as number) * count(Math.abs(v.credits as number)) || 0,
     owned: [...new Set(list(v.owned).filter(known))],
     equipped: slots.map((_, i) => known(list(v.equipped)[i]) ? list(v.equipped)[i] : i + '-0'),
     completed: [...new Set(list(v.completed).filter(id => tour.some(stage => stage.id === id)))],
@@ -156,7 +157,7 @@ function cleanProfile(v: Loose) {
   return profile as PlayerState
 }
 
-export function writeBackup(state: PlayerState, photo: (id: string) => string, rings = 0, now = Date.now()) {
+export function writeBackup(state: PlayerState, photo: (id: string) => string, rings?: number, now = Date.now()) {
   const photos: Record<string, string> = {}
   for (const id of Object.keys(state.surveys || {})) {
     const picture = photo(id)

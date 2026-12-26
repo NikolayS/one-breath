@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { cleanLog, readBackup, writeBackup } from '../src/backup.ts'
 import { damagedKey, keepCopy, key, readSave, restoreProfile, saveProfile } from '../src/profile.ts'
 import { SharedSave, keptKey } from '../src/tabs.ts'
-import { applyRestore, planRestore } from '../src/restore.ts'
+import { applyRestore, markAfterFailure, planRestore } from '../src/restore.ts'
 import { photoKey, readPhoto, savePhoto } from '../src/photos.ts'
 import { buy, extendKit, fresh, loadout } from '../src/equipment.ts'
 import { Dive, events, range } from '../src/engine.ts'
@@ -152,6 +152,8 @@ assert.deepEqual(readSave(null), { saved: {}, damaged: false })
 for (const text of ['{"credits":9', 'null', '[]', '5']) assert.deepEqual(readSave(text), { saved: {}, damaged: true })
 for (const field of ['owned', 'equipped', 'completed', 'logs', 'training', 'audioMix', 'credits', 'site', 'code', 'target']) {
   for (const bad of [null, 'x', {}, -5]) {
+    // Two tabs can overspend, so a debt is a real balance.
+    if (field === 'credits' && bad === -5) continue
     if (field === 'training' || field === 'audioMix') if (bad && typeof bad === 'object') continue
     const { saved, damaged } = readSave(JSON.stringify({ ...base, [field]: bad }))
     assert(damaged, field)
@@ -165,6 +167,9 @@ assert(partial.damaged && partial.saved.logs.length === base.logs.length)
 const intact = readSave(JSON.stringify(base))
 assert(!intact.damaged)
 assert.deepEqual(intact.saved, base)
+const debt = { ...base, credits: -330 }
+assert(!readSave(JSON.stringify(debt)).damaged)
+assert.equal(readBackup(writeBackup(debt, () => '')).profile.credits, -330)
 console.log('PASS · Damaged saves keep readable progress')
 
 // Open tabs join their progress. A restore replaces it instead, and no tab
@@ -188,6 +193,7 @@ assert(two.save.write(two.state))
 // The other tab's second dive still waits behind an open sheet here.
 one.save.read(one.state, true)
 assert.equal(one.save.held.length, 1)
+assert.deepEqual(readBackup(writeBackup(one.save.whole(one.state), () => '')).profile.logs.map(l => l.when), [2, 1])
 const replacement = extendKit(restoreProfile(fresh(), { credits: 77, logs: [dived(9)], restored: 5000, surveys: undefined }))
 for (const k of Object.keys(one.state)) delete one.state[k]
 Object.assign(one.state, structuredClone(replacement))
@@ -198,6 +204,11 @@ assert(one.save.write(one.state))
 assert.deepEqual(progressOf(one.state), [77, [9], 5000], 'Waiting dives came back after a restore')
 two.save.read(two.state, true)
 assert.equal(two.state.logs.length, 2, 'An open scorecard keeps its list')
+// Saving a setting meanwhile must not bring the old dives back either.
+two.state.showFPS = true
+assert(two.save.write(two.state, true))
+assert.deepEqual([...progressOf(JSON.parse(shared.get(key))), JSON.parse(shared.get(key)).showFPS], [77, [9], 5000, true])
+assert.equal(two.state.logs.length, 2)
 two.save.read(two.state)
 assert.deepEqual([...progressOf(two.state), two.state.target], [77, [9], 5000, 25])
 assert.deepEqual(two.state.surveys, {}, 'A free swim in progress needs its album')
@@ -330,5 +341,12 @@ for (const [label, before] of [['smaller', JSON.stringify(original)], ['none', n
   if (before === null) assert.equal(kept, null)
   else assert.deepEqual({ ...JSON.parse(kept), restored: 0 }, { ...JSON.parse(before), restored: 0 })
   assert.equal(readPhoto('1-1'), picture)
+  // A dive saved elsewhere after the failure still reaches the first tab.
+  const local = { ...structuredClone(original), restored: markAfterFailure(storage, 2000, original.restored) }
+  const after = new SharedSave(local, storage.getItem(key), () => storage)
+  storage.setItem = write
+  other.logs.unshift(dived(7))
+  assert(tab.write(other) && after.read(local), label)
+  assert.equal(local.logs.length, 1, label)
 }
 console.log('PASS · Restores announce omissions and leave the old save intact on failure')

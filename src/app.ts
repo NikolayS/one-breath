@@ -44,7 +44,7 @@ import { cups, medals, pots, standings, cupReward } from './cups.ts'
 import { key, restoreProfile, readSave, damagedKey, keepCopy } from './profile.ts'
 import { readBackup, writeBackup, maxBackup } from './backup.ts'
 import { readPhoto } from './photos.ts'
-import { planRestore, applyRestore, rollbackTime } from './restore.ts'
+import { planRestore, applyRestore, markAfterFailure } from './restore.ts'
 import { SharedSave } from './tabs.ts'
 import { asset } from './media.ts'
 import { icon, hydrate } from './icons.ts'
@@ -980,8 +980,14 @@ function download(name: string, text: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
 }
-const downloadBackup = () =>
-  download('One-Breath-' + new Date().toISOString().slice(0, 10) + '.json', writeBackup(state, readPhoto, readRings(localStorage).best))
+// Blocked storage can throw on any access. The backup doesn't depend on it.
+function bestRings() {
+  try { return readRings(localStorage).best } catch {}
+}
+function downloadBackup() {
+  saved.read(state, true)
+  download('One-Breath-' + new Date().toISOString().slice(0, 10) + '.json', writeBackup(saved.whole(state), readPhoto, bestRings()))
+}
 function bindProgress() {
   if (!$('#saveBackup')) return
   $('#saveBackup').onclick = downloadBackup
@@ -1013,14 +1019,16 @@ function preparedRestore({ profile, photos }: Backup) {
   // Other open tabs join their progress with this one's. The mark tells
   // them to follow the restore instead.
   next.restored = Math.max(Date.now(), (state.restored || 0) + 1)
-  return { next, plan: planRestore(localStorage, next, photos) }
+  let plan: ReturnType<typeof planRestore> = null
+  try { plan = planRestore(localStorage, next, photos) } catch {}
+  return { next, plan }
 }
 function confirmRestore(backup: Backup) {
   const { plan } = preparedRestore(backup)
   const omitted = plan && omittedText(plan.omitted)
   const row = (name, p) => '<div class="spread"><b>' + name + '</b><span>' + p.logs.length +
     (p.logs.length === 1 ? ' dive · ' : ' dives · ') + n(p.credits) + ' credits</span></div>'
-  show('restore', 'Restore backup?', '<div class="stack">' + row('Now', state) +
+  show('restore', 'Restore backup?', '<div class="stack">' + row('Now', saved.whole(state)) +
     row(backup.savedAt ? 'Backup · ' + date(backup.savedAt) : 'Backup', backup.profile) +
     (backup.skipped ? '<small class="gold">Unreadable dives left out: ' + backup.skipped + '</small>' : '') +
     (!plan ? '<p class="gold">This browser can’t store the backup. Your progress hasn’t changed.</p>' :
@@ -1040,8 +1048,7 @@ function restoreBackup(backup: Backup, agreed: string) {
   // Another tab may have used the space since the player agreed.
   if (!plan || omittedText(plan.omitted) !== agreed) return confirmRestore(backup)
   if (!applyRestore(localStorage, plan)) {
-    // The save put back carries a newer mark as well.
-    state.restored = rollbackTime(next.restored)
+    state.restored = markAfterFailure(localStorage, next.restored, state.restored)
     return $('#backupNote').textContent = 'This browser couldn’t store the backup. Your progress hasn’t changed.'
   }
   heldSave = ''
@@ -2643,6 +2650,7 @@ function pause(value = true, background = false) {
 }
 function logAbandoned() {
   unfinished.drop()
+  saved.read(state)
   scoreSaved = true
   state.logs.unshift(abandonedLog(dive, state))
   save()

@@ -76,6 +76,11 @@ export class SharedSave {
     this.base = worn(state)
   }
 
+  // The state with the dives that still wait behind an open sheet.
+  whole(state: PlayerState): PlayerState {
+    return { ...state, logs: [...state.logs, ...this.held].sort((a, b) => (b.when || 0) - (a.when || 0)) }
+  }
+
   // Take in what other tabs saved. An open scorecard or replay names its
   // dive by place in the logbook, so `hold` leaves the list for later.
   // Site, event and settings stay with the tab.
@@ -174,7 +179,26 @@ export class SharedSave {
     state.credits = rest + worth(state, [...logs, ...news])
   }
 
+  // A restore that still waits here is the stored progress. Save this tab's
+  // settings and fatigue with it, never the progress it replaced.
+  private writeAround(state: PlayerState) {
+    let next
+    for (const name of [key, keptKey]) try {
+      const saved = JSON.parse(this.store().getItem(name))
+      if (mark(saved) > mark(next || state)) next = saved
+    } catch {}
+    if (!next) return
+    const mixed = { ...state, recovery: moreTired(state.recovery, next.recovery) }
+    for (const k of progress) mixed[k] = next[k]
+    mixed.logs ??= []
+    const kept = saveProfile(mixed, (k, text: string) => this.store().setItem(k, text))
+    this.texts = [null, null]
+    return { kept }
+  }
+
   write(state: PlayerState, hold = false) {
+    const around = hold && this.writeAround(state)
+    if (around) return around.kept
     const shown = state.logs
     this.read(state)
     if (!same(this.base, worn(state))) state.rev = (state.rev || 0) + 1

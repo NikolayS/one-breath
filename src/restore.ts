@@ -91,6 +91,12 @@ export function applyRestore(storage: Storage, { text, photos }: NonNullable<Ret
 // follows a newer mark, so give the original one. A damaged
 // original must stay exactly as it was.
 export const rollbackTime = (restored: number) => restored + 1
+// The mark the save here needs after a failed restore. Without one put back
+// the old mark stands, or saves of other tabs would seem out of date.
+export function markAfterFailure(storage: Storage, attempted: number, old?: number) {
+  const put = readSave(storage.getItem(key)).saved.restored
+  return put === rollbackTime(attempted) ? put : old
+}
 function rollBack(storage: Storage, before: string, text: string) {
   const { saved, damaged } = readSave(before)
   try {

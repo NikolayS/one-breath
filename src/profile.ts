@@ -11,7 +11,8 @@ export const damagedKey = key + '.damaged'
 // each part that still has the right shape and report that some was lost.
 const object = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const shapes: Record<string, (v) => boolean> = {
-  credits: v => Number.isFinite(v) && v >= 0,
+  // Two tabs can spend the same credits, which leaves less than nothing.
+  credits: v => Number.isFinite(v),
   target: v => Number.isFinite(v) && v > 0,
   site: v => Number.isInteger(v) && !!sites[v],
   code: v => Object.hasOwn(events, v),
