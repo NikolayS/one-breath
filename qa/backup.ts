@@ -209,6 +209,10 @@ two.state.showFPS = true
 assert(two.save.write(two.state, true))
 assert.deepEqual([...progressOf(JSON.parse(shared.get(key))), JSON.parse(shared.get(key)).showFPS], [77, [9], 5000, true])
 assert.equal(two.state.logs.length, 2)
+// A backup made now holds the restored progress, not what it replaced.
+const exported = readBackup(writeBackup(two.save.whole(two.state), () => '')).profile
+assert.deepEqual([exported.credits, exported.logs.map(l => l.when)], [77, [9]])
+assert.deepEqual([two.state.logs.length, two.state.restored], [2, undefined])
 two.save.read(two.state)
 assert.deepEqual([...progressOf(two.state), two.state.target], [77, [9], 5000, 25])
 assert.deepEqual(two.state.surveys, {}, 'A free swim in progress needs its album')

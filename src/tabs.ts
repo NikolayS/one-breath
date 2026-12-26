@@ -76,9 +76,13 @@ export class SharedSave {
     this.base = worn(state)
   }
 
-  // The state with the dives that still wait behind an open sheet.
+  // A copy with everything that still waits behind an open sheet, dives of
+  // other tabs as well as a restore. The state on screen stays as it is.
   whole(state: PlayerState): PlayerState {
-    return { ...state, logs: [...state.logs, ...this.held].sort((a, b) => (b.when || 0) - (a.when || 0)) }
+    const copy = { ...state, equipped: [...state.equipped], training: structuredClone(state.training),
+      logs: [...state.logs, ...this.held].sort((a, b) => (b.when || 0) - (a.when || 0)) }
+    new SharedSave(copy, this.texts[0], this.store)
+    return copy
   }
 
   // Take in what other tabs saved. An open scorecard or replay names its
