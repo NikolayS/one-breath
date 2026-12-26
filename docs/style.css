@@ -5835,3 +5835,4 @@ header nav [data-do="shop"].active:after { content:none }
 .progressControls .buttons { display:grid; grid-template-columns:1fr 1fr; gap:10px }
 .progressControls .buttons button { min-width:0; padding-inline:8px }
 #backupNote:empty { display:none }
+#recoveryPage { display:grid; place-items:center; color:inherit; text-decoration:none }

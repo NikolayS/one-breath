@@ -129,7 +129,6 @@ function cleanProfile(v: Loose) {
     owned: [...new Set(list(v.owned).filter(known))],
     equipped: slots.map((_, i) => known(list(v.equipped)[i]) ? list(v.equipped)[i] : i + '-0'),
     completed: [...new Set(list(v.completed).filter(id => tour.some(stage => stage.id === id)))],
-    training: trainingProfile(record(v.training) || {}, logs as Parameters<typeof trainingProfile>[1]),
     logs,
     surveys: Object.fromEntries(Object.entries(subjects(v.surveys, ['stars', 'when', 'depth']))
       .map(([id, mark]) => [id, { ...(mark as Loose), stars: count((mark as Loose).stars, 3) }])),
@@ -141,6 +140,10 @@ function cleanProfile(v: Loose) {
   }
   // Leave these out when missing so the game's defaults apply.
   const optional: Loose = {
+    // The first versions had no training. The game gives such a save a
+    // playable goal, but only if it can still tell.
+    training: record(v.training) || logs.some(l => l.training)
+      ? trainingProfile(record(v.training) || {}, logs as Parameters<typeof trainingProfile>[1]) : undefined,
     tune: numbers(v.tune), recovery: numbers(v.recovery, ['since', 'seconds', 'deficit']),
     system: oneOf(v.system, ['AIDA', 'CMAS']), quality: oneOf(v.quality, ['Auto', 'High', 'Balanced', 'Low']),
     lighting: oneOf(v.lighting, ['Daylight', 'Dusk', 'Low light']),
