@@ -15,6 +15,9 @@ const spareReserve = 10
 // Kept in place of that reserve once the next step was tried and missed.
 // Old cards without a recorded reserve count as 0, which is no miss.
 const missed = -1
+// White cards at the best that left enough for the next step, and the step
+// that was tried from here and failed.
+type Step = { easy: number, failed: number }
 function remember({ best, spare }: { best: Record<string, number>, spare: Record<string, number> }, log: Card) {
   const { code, card } = log
   if (card !== 'white' || !Object.hasOwn(trainingRules, code)) return
@@ -50,7 +53,11 @@ export function trainingProfile(saved?, logs: Card[] = []) {
     // Saves from before this field can recover it from the logbook.
     if (log?.training && (log.result ?? log.target) === best[log.code]) remember({ best, spare }, log)
   }
-  return { xp: bounded(saved?.xp, maxXP), practice, best, spare, lungs: lungSize(saved?.lungs) }
+  const steps: Record<string, Step> = {}
+  for (const [code, { easy, failed }] of Object.entries<Partial<Step>>(saved?.steps || {}))
+    if (Object.hasOwn(best, code)) steps[code] = { easy: bounded(easy, 9), failed: failed > best[code] ? failed : 0 }
+  return { xp: bounded(saved?.xp, maxXP), practice, best, spare, lungs: lungSize(saved?.lungs),
+    ...(Object.keys(steps).length ? { steps } : {}) }
 }
 
 // Game balance. Form is the white-card milestone for the last technique
@@ -152,18 +159,32 @@ export function fitness(profile, code) {
     technique, best, breath, capacity, cost: 100 / (capacity * breath.budget),
   }
 }
+// What the best has to leave for one step more. Going farther costs about as
+// much more as it is longer, and a little has to be left. After a failure at
+// that step it takes clearly more.
+export function nextStep(profile, code, [, max, step]: number[]) {
+  const best = profile?.best?.[code]
+  if (!trainingRules[code].step || !best || best + step > max) return
+  const { easy = 0, failed = 0 }: Partial<Step> = profile.steps?.[code] ?? {}
+  const target = best + step
+  const left = Math.max(spareReserve, Math.ceil(100 - 96 * best / target)) + (failed ? 10 : 0)
+  return { target, left, easy, failed }
+}
 export function goalFor(profile, code, limits: number[]) {
-  const { best, technique, rawGoal } = fitness(profile, code)
+  const { best, technique, rawGoal, carried } = fitness(profile, code)
   // Capacity grows slowly after mastery. Never send a diver back below a
   // proven best, and offer the next step once that best left some reserve.
   const spare = profile.spare?.[code]
-  if ((technique === 1 || spare === missed) && best && trainingRules[code].step) {
+  const next = nextStep(profile, code, limits), enough = next && (spare ?? 0) >= next.left
+  if ((technique === 1 || spare === missed || next?.failed) && best && trainingRules[code].step) {
     // At full technique the conditioning estimate can already be ahead
     // of the best in NLT and STA. Apply the same reserve gate to both.
-    const ready = (spare ?? 0) >= spareReserve
-    return onSlider(best + (ready ? limits[2] : 0), limits)
+    return onSlider(best + (enough ? limits[2] : 0), limits)
   }
-  return onSlider(Math.max(rawGoal, best), limits)
+  // Two comfortable cards open the next step ahead of the estimate. A card
+  // that left too little for it holds the estimate back.
+  const short = spare > 0 && !carried && next && (100 - spare) * next.target / best > 100
+  return onSlider(Math.max(short ? best : rawGoal, enough && next.easy > 1 ? next.target : best), limits)
 }
 function onSlider(rawGoal: number, [min, max, step]: number[]) {
   if (min === max) return min
@@ -186,6 +207,9 @@ export function payShare(profile, code: string, target: number) {
   return Math.max(.1, Math.min(1, target / (known / 2 || target)) ** 2)
 }
 
+// The reserve had nothing to do with these.
+const slipped = (log) => !log.blackout && (log.fillStop || ['eq', 'drift'].includes(log.turned?.by))
+
 // Award a white card once, at settlement. No bonus for draining the reserve.
 export function settleTraining(profile, log, limits) {
   const { code } = log
@@ -197,12 +221,20 @@ export function settleTraining(profile, log, limits) {
     profile.practice[code] = Math.min(practiceCap, (profile.practice[code] || 0) + reward)
     profile.spare ??= {}
     remember(profile, log)
-  } else if (!log.abandoned && before.best && log.target > before.best && trainingRules[code].step &&
-    log.target === goalFor(profile, code, limits) && (log.blackout || log.result < log.target)) {
+    // Count the comfortable cards at the best. A new best starts over.
+    const next = log.target >= before.best && nextStep(profile, code, limits)
+    if (next) {
+      const { easy = 0, failed = 0 }: Partial<Step> = log.target > before.best ? {} : profile.steps?.[code] ?? {}
+      profile.steps = { ...profile.steps, [code]: { easy: Math.min(9, easy + Number(log.energy >= next.left)), failed } }
+    }
+  } else if (!log.abandoned && before.best && log.target >= before.best && trainingRules[code].step && !slipped(log) &&
+    log.target <= goalFor(profile, code, limits) && (log.blackout || log.result < log.target)) {
     // The offered step was out of reach. Go back to the best, and open the
-    // step again once that is repeated. A slip at the surface doesn't count,
-    // nor does a dive that the player left.
+    // step again once that leaves clearly more. A slip at the surface doesn't
+    // count, nor does a missed equalization or a dive that the player left.
+    const failed = log.target > before.best ? log.target : profile.steps?.[code]?.failed ?? 0
     profile.spare = { ...profile.spare, [code]: missed }
+    profile.steps = { ...profile.steps, [code]: { easy: 0, failed } }
   }
   const after = fitness(profile, code)
   return {
@@ -213,6 +245,6 @@ export function settleTraining(profile, log, limits) {
     // A best earned here can open up the other disciplines as well.
     helps: elsewhere.map(([other, was]) => [other, fitness(profile, other).familiar, was] as const)
       .filter(([, now, was]) => now > was).map(([other, now]) => [other, now] as const),
-    next: goalFor(profile, code, limits),
+    next: goalFor(profile, code, limits), opens: nextStep(profile, code, limits),
   }
 }

@@ -223,7 +223,7 @@ const frond =
     // The leaves of a bush face every way and shade each other.
     vec3 lit=(leaf+.22*pigment)*(bush?.46:1.);
     if(dusk>.42)col+=lamp(P)*lit*open;
-    if(torchSource.w>0.)col+=torchIrradiance(P)*lit*1.5;
+    if(torchSource.w>0.)col+=(torchIrradiance(P)*1.5+(dusk>.7?.5*nightTorch(P,v):vec3(0.)))*lit;
     #ifdef DIVE_LIGHTS
     col+=diveLight(P,v)*lit*1.15*open;
     #endif
@@ -389,7 +389,7 @@ const frond =
     }
     vec3 lit=leaf+.22*pigment;
     if(dusk>.42)col+=lamp(P)*lit*(.24+1.05*abs(dot(n,v)))*open;
-    if(torchSource.w>0.)col+=torchIrradiance(P)*lit*1.5;
+    if(torchSource.w>0.)col+=(torchIrradiance(P)*1.5+(dusk>.7?.5*nightTorch(P,v):vec3(0.)))*lit;
     #ifdef DIVE_LIGHTS
     // A torch behind a blade shines through it.
     col+=(diveLight(P,n)*lit+diveLight(P,-n)*pigment*.8)*1.15*open;

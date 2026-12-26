@@ -1,0 +1,37 @@
+import type { Dive } from './engine.ts'
+
+// Long enough to read a line of the trainer and look back at the diver.
+const readable = 2000
+type Line = { title: string, hint: string }
+
+// The way up has three parts: swim, let the water lift, get ready for the
+// surface. Each has one instruction, and none returns once it is left behind.
+export class AscentAdvice {
+  declare dive: Dive
+  declare line: Line
+  declare since: number
+  declare part: number
+  begin(d: Dive) {
+    if (this.dive === d) return
+    this.dive = d
+    this.part = 0
+    this.line = undefined
+  }
+  next(d: Dive): Line {
+    this.begin(d)
+    const { action } = d.e, near = d.d < Math.min(4, .3 * d.target)
+    this.part = Math.max(this.part, near ? 3 : d.liftedHome ? 2 : 0)
+    return this.part === 3 ? { title: 'Final ascent', hint: 'The ' + d.rules.name + ' surface signals come next.' } :
+      this.part === 2 ? { title: 'Release to glide', hint: 'The water lifts your diver from here.' } :
+      { title: 'Swim to the surface', hint: 'Hold Space to ' + action.toLowerCase() + '.' }
+  }
+  // Keep a line until it has been read. Danger doesn't wait, and its
+  // countdown goes on under the same title.
+  hold(d: Dive, line: Line, now: number, danger = false): Line {
+    this.begin(d)
+    const old = this.line
+    if (old && (old.title === line.title ? old.hint === line.hint || !danger : !danger && now - this.since < readable)) return old
+    if (old?.title !== line.title) this.since = now
+    return this.line = line
+  }
+}

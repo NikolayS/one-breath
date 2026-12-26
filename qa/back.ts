@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs'
 import * as routes from '../src/routes.ts'
 import { sites } from '../src/world.ts'
 import { events, range } from '../src/engine.ts'
+import { fresh, needs } from '../src/equipment.ts'
+import { fitness } from '../src/training.ts'
 const { GameHistory, address, route } = routes
 const src = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
 const js = new Bun.Transpiler({ loader: 'ts' })
@@ -132,9 +134,9 @@ console.log('PASS · Back closes the open panel first')
   assert(body, 'The purchase')
   const page = { scrollTop: 40 }
   new Function('page', 'buy', 'save', 'close', 'shop', 'notify', 'gear', 'returnToPage', 'state', 'saved', 'b',
-    'shopSlot', 'shopQuery', 'shopFilter', 'shopBrand', js.transformSync(body[1]),
+    'shopSlot', 'shopQuery', 'shopFilter', 'shopBrand', 'needs', 'fitness', js.transformSync(body[1]),
   )(page, () => true, () => {}, () => { g.sheet.open = false }, () => g.linksHistory.write('#shop'), () => {},
-    [{ id: '1-7', name: 'Monofin' }], () => g.linksHistory.dismiss('#shop'), {}, { read() {} }, '1-7', -2, '', 'All items', '')
+    [{ id: '1-7', name: 'Monofin' }], () => g.linksHistory.dismiss('#shop'), { ...fresh(), code: 'CWT' }, { read() {} }, '1-7', -2, '', 'All items', '', needs, fitness)
   g.settle()
   assert.equal(g.b.location.hash, '#shop')
   g.back()

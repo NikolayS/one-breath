@@ -1,0 +1,67 @@
+// The way up gives one instruction for each part of the water. It stays long
+// enough to read and never takes back what the last one said.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { clock, Dive, events, pretty, snorkelLead, turnAge } from '../src/engine.ts'
+import { strokeControl } from '../src/glide.ts'
+import { fresh, loadout } from '../src/equipment.ts'
+import { trainingProfile } from '../src/training.ts'
+import { sites } from '../src/world.ts'
+const { AscentAdvice } = await import('../src/ascent-advice.ts').catch(() => ({} as any))
+
+// The part of the game that chooses the line on screen, run as it stands.
+const app = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
+const block = app.match(/^  let title = '',\n    hint = ''[\s\S]*?(?=^  const skip = coach)/m)![0]
+const names = ['d', 'e', 'phase', 'pool', 'sta', 'wall', 'plate', 'ready', 'count', 'protocol', 'held', 'stroking', 'lift',
+  'rising', 'turning', 'ears', 'eqWarn', 'highEffort', 'touchHints', 'simRate', 'platePivot', 'advice', 'performance',
+  'stopSwim', 'turnWarning', 'locked', 'gauge', 'cue', 'braced', 'level', 'away', 'turnAge', 'pretty', 'clock', 'snorkelLead', 'learning', 'state']
+const say = new Function(...names, new Bun.Transpiler({ loader: 'ts' }).transformSync(
+  'function line() {' + block + '\nreturn { title, hint }}').replace(/^\s*function line\(\) \{/, '').replace(/\}\s*$/, ''))
+
+type Hand = 'held' | 'pairs' | 'short'
+function ascent(code: string, target: number, hand: Hand, rate = 1, mode = 'Training') {
+  const training = trainingProfile({ xp: 700, practice: { [code]: 300 }, best: { [code]: target } })
+  const d = new Dive({ code, target, site: sites[2], mode, training, perks: loadout(fresh(), events[code], sites[2]).perks }) as any
+  const control = strokeControl(d), advice = AscentAdvice && new AscentAdvice()
+  const lines: { title: string, hint: string, from: number, to: number, d: number }[] = []
+  d.start()
+  let real = 0
+  for (const hz = 60; !d.finished && d.phase !== 'protocol' && real < 400; real += 1 / hz) {
+    if (d.ears > .72) d.equalize()
+    if (d.fillDue) d.chargeFill()
+    if (d.phase === 'plate') d.turn()
+    const [on, off] = hand === 'pairs' ? [1.3, .7] : [.5, 1.1]
+    const held = !d.up || hand === 'held' || real % (on + off) < on
+    d.playRate = rate
+    for (let i = 0; i < rate; i++) control ? control.tick(d, 1 / hz, held) : d.tick(1 / hz, held)
+    if (!d.up) continue
+    const lift = Math.round(d.buoyancy * 10) / 10, turning = d.tag && !d.sled && turnAge(d) < 1.68 && !d.sinking && !d.atBottomStop
+    const { title, hint } = say(d, d.e, d.phase, false, false, false, false, false, false, false, held,
+      d.strokes && d.cycle < d.strokes.until && d.phase === d.strokes.leg, lift,
+      !turning && lift > 0 && (d.lineReleased || d.drive < .18) && d.v < -.05, turning, false, false,
+      d.fitness?.sustained > 0 && d.load > .72, { matches: true }, rate, () => turning, advice, { now: () => real * 1000 },
+      0, false, false, null, null, false, 0, null, turnAge, pretty, clock, snorkelLead, () => false, {})
+    const last = lines.at(-1)
+    if (last?.title === title && last.hint === hint) last.to = real
+    else lines.push({ title, hint, from: real, to: real, d: d.d })
+  }
+  assert(d.phase === 'protocol', code + ' never came up')
+  return lines
+}
+for (const [code, target] of [['CWTB', 15], ['CWTB', 10], ['CWT', 40], ['FIM', 25], ['CNF', 25], ['VWT', 40], ['NLT', 40]] as const)
+  for (const hand of ['pairs', 'held', 'short'] as const) for (const rate of [1, 2]) for (const mode of ['Training', 'Competition']) {
+    const lines = ascent(code, target, hand, rate, mode)
+    const name = [code, target + ' m', hand, rate + '×', mode].join(' ')
+    const all = name + '\n' + lines.map(l => l.from.toFixed(1) + ' ' + l.d.toFixed(1) + ' m · ' + l.title + ' · ' + l.hint).join('\n')
+    if (process.argv.includes('--all') && rate === 1) console.log(all)
+    const spoken = lines.filter(l => l.title)
+    for (const l of lines.slice(0, -1)) assert(!l.title || l.to - l.from > 1.9, 'Too short to read: "' + l.title + '" ' + (l.to - l.from).toFixed(1) + ' s\n' + all)
+    assert(spoken.length <= 5, spoken.length + ' messages\n' + all)
+    assert.equal(new Set(spoken.map(l => l.title)).size, spoken.length, 'A message comes back\n' + all)
+    const eased = spoken.findIndex(l => /release|let go/i.test(l.title + l.hint))
+    if (eased >= 0) for (const l of spoken.slice(eased + 1))
+      assert(!/\b(hold|tap|kick|pull|stroke)\b/i.test(l.title + l.hint), 'Asks for effort after a glide\n' + all)
+    for (const l of spoken) if (/final ascent|surfacing|get ready/i.test(l.title + l.hint)) assert(l.d <= 5, 'Too early at ' + l.d.toFixed(1) + ' m\n' + all)
+    if (mode === 'Training' && rate === 1) assert(spoken.some(l => /final ascent/i.test(l.title)), 'Nothing about the finish\n' + all)
+  }
+console.log('PASS · One readable instruction for each part of the way up')

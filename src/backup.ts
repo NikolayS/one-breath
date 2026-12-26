@@ -42,16 +42,18 @@ const event = (v: unknown) => typeof v === 'string' && Object.hasOwn(events, v)
 function progress(v: unknown) {
   const kept: Loose = numbers(v, ['from', 'level', 'gain', 'xp', 'practice'])
   if (!kept) return undefined
-  const { helps, carried } = record(v)
+  const { helps, carried, opens } = record(v)
   if (Array.isArray(helps)) kept.helps = helps.filter(h => Array.isArray(h) && h.length === 2 && event(h[0]) && finite(h[1]))
   const source = numbers(carried, ['depth', 'best']), from = record(carried)?.from
   if (source && event(from)) kept.carried = { ...source, from }
+  const step = numbers(opens, ['target', 'left', 'easy', 'failed'])
+  if (step) kept.opens = step
   return kept
 }
 
 const flags = ['pb', 'headTorch', 'stamp', 'assist', 'blackout', 'intervention', 'abandoned']
 const amounts = ['points', 'credits', 'when', 'energy', 'entryReserve', 'entryLoad', 'glide', 'eq', 'bonus',
-  'firstPool', 'peakDepth', 'fillDepth', 'mouthfill', 'rest', 'snorkel', 'afterDark', 'share', 'turnForm']
+  'firstPool', 'peakDepth', 'fillDepth', 'fillFrom', 'mouthfill', 'rest', 'snorkel', 'afterDark', 'share', 'turnForm']
 export function cleanLog(v: unknown) {
   const l = record(v)
   if (!l || typeof l.code !== 'string' || !Object.hasOwn(events, l.code) || !sites[l.site as number] || !finite(l.site) ||
@@ -85,6 +87,9 @@ export function cleanLog(v: unknown) {
   // The first films had 11 columns, and replays still accept them.
   const film = rows(l.film, 11, true)
   if (film.length) optional.film = film
+  // Where the points came from. Older dives only have the total.
+  const score = numbers(l.score, ['full', 'faults'], ['tag'])
+  if (typeof score?.tag === 'boolean') optional.score = score
   const by = oneOf(record(l.turned)?.by, ['eq', 'urge', 'warning', 'drift', 'choice']), at = record(l.turned)?.at
   if (by && finite(at) && at >= 0 && at <= 1e4) optional.turned = { by, at }
   const coast = numbers(l.coast, ['metres', 'start', 'end', 'level', 'bonus'])
@@ -138,12 +143,14 @@ function cleanProfile(v: Loose) {
       .filter(([k, x]) => /^[a-z]+$/i.test(k) && typeof x === 'boolean')),
     mode: 'Training', tour: -1,
   }
-  // Leave these out when missing so the game's defaults apply.
+  // Leave these out when missing so the game's defaults apply. Without a list
+  // of earlier gear the game works out which of it keeps its old bonus.
   const optional: Loose = {
     // The first versions had no training. The game gives such a save a
     // playable goal, but only if it can still tell.
     training: record(v.training) || logs.some(l => l.training)
       ? trainingProfile(record(v.training) || {}, logs as Parameters<typeof trainingProfile>[1]) : undefined,
+    earlier: Array.isArray(v.earlier) ? [...new Set(v.earlier.filter(known))] : undefined,
     tune: numbers(v.tune), recovery: numbers(v.recovery, ['since', 'seconds', 'deficit']),
     system: oneOf(v.system, ['AIDA', 'CMAS']), quality: oneOf(v.quality, ['Auto', 'High', 'Balanced', 'Low']),
     lighting: oneOf(v.lighting, ['Daylight', 'Dusk', 'Low light']),

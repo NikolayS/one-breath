@@ -1,3 +1,4 @@
+import { clock } from './engine.ts'
 // Avatar stamina between scored attempts. All coefficients and times are
 // for play, independent of the render clock and simulation speed.
 const cap = 600
@@ -87,3 +88,18 @@ export function restUntil(saved, needed: number, now = Date.now()) {
   const elapsed = Math.max(0, (now - saved.since) / 1000)
   return Math.max(1, Math.ceil(saved.seconds - elapsed - left))
 }
+
+// Far too tired for this target: well below what a repeat asks for. The buoy
+// then puts the rest first, with the time on its button. No countdown in the
+// hint: screen readers announce that line.
+export function restAdvice(saved, logs, code: string, target: number, now = Date.now()) {
+  const { energy } = recoveryAt(saved, now), needed = reserveNeeded(logs, code, target)
+  if (energy >= .6 * needed) return null
+  const wait = restUntil(saved, needed, now), left = clock(wait)
+  return { wait, start: 'Start at ' + energy + '%', rest: 'Rest · ' + left,
+    hint: 'Far too tired. Rest to ' + needed + '%. A photo swim passes the time.' }
+}
+
+// A photo swim is gentle, so half a reserve is always there for it. The rest
+// of the gauge still has to come back from the last dive.
+export const swimReserve = (saved, now = Date.now()) => Math.max(50, recoveryAt(saved, now).energy)

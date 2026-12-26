@@ -62,6 +62,28 @@ export function targetNote(node, profile, code, target, site, choose) {
 
 // After a white card the next goal is the way forward, outside the tour.
 export const onward = (log, free = true) => free && log.card === 'white' && log.training?.next > log.target
+// A failed dive is repeated. Whoever ran out short of a target past the goal
+// goes back to the goal. No failure leads to a longer dive.
+const back = (log, free = true) => free && log.card !== 'white' && log.training?.next < log.target &&
+  (log.blackout || log.result < log.target)
+export function nextDive(log, free = true): [go: string, label: string] {
+  const goal = pretty(log.code, log.training?.next)
+  return onward(log, free) ? ['trainNext', 'Train at ' + goal] : back(log, free) ? ['trainNext', 'Step back to ' + goal] :
+    ['restart', events[log.code].speedEvent ? 'Swim it again' : 'Repeat ' + pretty(log.code, log.target)]
+}
+
+// The first thing a player wants to know: what now, and how much it takes.
+export function nextLine(log, free = true) {
+  const { code, target, training: r } = log
+  if (!r || events[code].speedEvent) return ''
+  const here = pretty(code, target), { opens } = r
+  if (log.card !== 'white') return 'Next: ' + (free ? nextDive(log)[1].toLowerCase() : 'repeat the stage at ' + here) + '.'
+  if (!free) return ''
+  if (r.next > target) return 'Next: ' + pretty(code, r.next) + (target < r.best ? ', your ' + code + ' goal.' :
+    ', or repeat ' + here + ' with more left.')
+  return opens ? 'Next: repeat ' + here + (log.energy < opens.left ? ' with ' + opens.left + '% left' : ' like this once more') +
+    ', or try ' + pretty(code, opens.target) + '.' : ''
+}
 
 export function trainingResult(log, current, button, free = true) {
   const r = log.training
@@ -87,9 +109,10 @@ export function trainingResult(log, current, button, free = true) {
     '<div class="spread"><small>' + (r.best ? mark(log.code, r.best) : '') +
     '</small><small>' + nextLevel + '</small></div>' +
     (current && log.card !== 'white' && !f.max ? '<small>Earn a white card to build endurance.</small>' : '') +
-    (!current || r.next === log.target ? '' :
-      onward(log, free) ? button('restart', 'Repeat ' + pretty(log.code, log.target), 'secondary full') :
-        button('trainNext', 'Train at ' + pretty(log.code, r.next), 'secondary full')) + '</div>'
+    (!current || r.next === log.target ? '' : nextDive(log, free)[0] === 'trainNext' ?
+      button('restart', 'Repeat ' + pretty(log.code, log.target), 'secondary full') :
+      log.card === 'white' || r.next < log.target ?
+        button('trainNext', 'Train at ' + pretty(log.code, r.next), 'secondary full') : '') + '</div>'
 }
 
 function lungPanel(f, button) {

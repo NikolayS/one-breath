@@ -1,7 +1,7 @@
 // Static roots and windfall, built in place in one draw. Sweep rings using a
 // transported frame so the bark follows the grain through each fork.
 import * as T from 'three'
-import { common, farTorch, mesh, randGen, V, vertex } from './ocean.ts'
+import { common, mesh, randGen, V, vertex } from './ocean.ts'
 import { bankRadius, forestSites } from './drift.ts'
 import { smooth } from './engine.ts'
 const { sin, cos, PI } = Math
@@ -270,7 +270,7 @@ export function fallenTrees(parent, sea, low: boolean, random: () => number, gro
   }))
 }
 // Under the cloud a torch is the only light. Stone and wood show warm in it.
-export const saltTorch = farTorch + `
+export const saltTorch = `
 vec3 saltTorch(vec3 paint,vec3 n,vec3 p){
   float under=1.-smoothstep(.02,.30,underCloud(p.y).g);
   return under>0. ? paint*under*(farTorch(n,p,10.)+lamp(p)*vec3(1.5,1.05,.72)) : vec3(0.);
