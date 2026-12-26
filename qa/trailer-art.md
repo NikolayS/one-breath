@@ -1,8 +1,8 @@
 # Shore backgrounds in the California teaser
 
-Checked on 26 December 2026 against [`6d0fabc`](https://github.com/NikolayS/one-breath/commit/6d0fabc). This covers the shores visible in the [teaser](https://www.youtube.com/watch?v=DFadHL1vZQk). It leaves out underwater art, music, lettering and the rest of the game’s art. It records evidence and makes no legal judgement.
+Checked on 26 December 2026 against [`6d0fabc`](https://github.com/NikolayS/one-breath/commit/6d0fabc). This covers the shores visible in the [teaser](https://www.youtube.com/watch?v=DFadHL1vZQk). It leaves out underwater art, music, lettering and the rest of the game’s art. It records evidence only and draws no legal conclusion, for or against.
 
-**The shores come from five image files. The project’s own notes describe all five as output of an image generator, showing real places. No third-party photograph is recorded as one of them. Three things are still missing: the prompt for La Jolla Cove, the name and terms of the generator, and a record of any pictures given to it.**
+**The shores come from five image files. The project’s own notes describe all five as output of an image generator, showing real places. No third-party photograph is recorded as one of them. The repository doesn’t record three things: the prompts for La Jolla Cove, which generator it was, and whether any pictures were given to it.**
 
 ## Which file is in which shot
 
@@ -51,14 +51,13 @@ The prompts ask for a “photograph” or “photo”. That describes the style.
 - The final takes are dated 25 December, 12:48–13:49 PST, after the last of the five files was committed. The files are identical in [`13c93e8`](https://github.com/NikolayS/one-breath/commit/13c93e8), [`dad6607`](https://github.com/NikolayS/one-breath/commit/dad6607) and `6d0fabc`.
 - The film was made from a separate working copy. Its code stamps matched none of the 60 most recent commits tested with the saved camera script, and they do not cover image files. The link between film and files therefore rests on the pictures themselves.
 
-## Still missing
+## Not on record
 
-Only the project owner can supply these:
+The repository doesn’t contain:
 
-- [ ] The name and version of the image generator, the account type, and its terms on the dates above
-- [ ] Both prompts for `la-jolla-cove.webp`, and the first-pass picture
-- [ ] Whether any reference picture was given to the generator, for each of the five files
-- [ ] The original generator output, or its job history, to support the notes
-- [ ] A decision on showing recognisable buildings. The recorded prompts name the Catalina Casino, Scripps Pier, the La Jolla Shores lifeguard station and hotel, and 939 Coast Boulevard. The repository has no permission or review on file for any of them
+- The name, version and terms of the image generator
+- Either prompt for `la-jolla-cove.webp`, or the first-pass picture
+- Whether a reference picture was given to the generator, for any of the five files
+- The original generator output or its job history
 
-Until then, “Confirm the rights to the shore photos” in issue #7 stays open.
+This check doesn’t settle “Confirm the rights to the shore photos” in issue #7.
