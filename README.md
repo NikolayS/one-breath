@@ -1,11 +1,11 @@
-<h1 align="center"><img src="docs/assets/mark.svg" width="32" alt=""> One Breath</h1>
+<h1 align="center"><img src="https://freediver.dev/assets/mark.svg" width="32" alt=""> One Breath</h1>
 
 <p align="center">
   A 3D freediving game for desktop and mobile. Chase a white card or spend the afternoon looking for a sleeping crocodile.
 </p>
 
 <p align="center">
-  <a href="https://freediver.dev/"><img src="screenshots/play.svg" width="226" alt="Play in your browser"></a>
+  <a href="https://freediver.dev/"><img src="https://freediver.dev/screenshots/play.svg" width="226" alt="Play in your browser"></a>
 </p>
 
 <p align="center">
@@ -17,14 +17,14 @@
 </p>
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=DFadHL1vZQk"><img src="screenshots/teaser.webp" width="100%" alt="Watch the One Breath teaser on YouTube: a freediver meets a leopard shark, devil rays, a sea lion and a giant sea bass, takes the tag at 20 m by lamplight and surfaces with a gasp"></a>
+  <a href="https://www.youtube.com/watch?v=DFadHL1vZQk"><img src="https://freediver.dev/screenshots/teaser.webp" width="100%" alt="Watch the One Breath teaser on YouTube: a freediver meets a leopard shark, devil rays, a sea lion and a giant sea bass, takes the tag at 20 m by lamplight and surfaces with a gasp"></a>
 </p>
 
 ## 🫧 Your first 10 metres
 
 [Meet your safety diver at Dean’s Blue Hole](https://freediver.dev/#surface-0?code=CWTB&target=10). The goal is to bring back a tag and earn a white card from the judges.
 
-[![Two divers at the orange One Breath buoy off the white sand of Dean’s Blue Hole in the Bahamas](screenshots/deans-blue-hole.jpg)](https://freediver.dev/#surface-0?code=CWTB&target=10)
+[![Two divers at the orange One Breath buoy off the white sand of Dean’s Blue Hole in the Bahamas](https://freediver.dev/screenshots/deans-blue-hole.jpg)](https://freediver.dev/#surface-0?code=CWTB&target=10)
 
 1. **Take one breath** starts the countdown. Tap **Kick** for one stroke or hold it to swim. Release to glide.
 2. **Equalize** when the gauge turns gold. At the plate, choose **Tag & turn** and swim back up.
@@ -42,48 +42,48 @@ These are in-game captures. Select a picture to open that session.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://freediver.dev/#surface-39?code=CWT&amp;target=10"><img src="screenshots/catalina-day.jpg" alt="Casino Point from the buoy, with the dive flag and stairs below the ballroom"></a>
+      <a href="https://freediver.dev/#surface-39?code=CWT&amp;target=10"><img src="https://freediver.dev/screenshots/catalina-day.jpg" alt="Casino Point from the buoy, with the dive flag and stairs below the ballroom"></a>
       <br><b>Casino Point · Catalina Island</b><br>
       Follow the 10 m line past the bronze memorial or <a href="https://freediver.dev/#surface-39?code=CWT&amp;target=15">try 15 m</a> for a view of the old glass-bottom boat.
     </td>
     <td width="50%" valign="top">
-      <a href="https://freediver.dev/#swim-39?subject=0"><img src="screenshots/catalina-bass.jpg" alt="Giant sea bass crossing in front of the golden kelp at Catalina"></a>
+      <a href="https://freediver.dev/#swim-39?subject=0"><img src="https://freediver.dev/screenshots/catalina-bass.jpg" alt="Giant sea bass crossing in front of the golden kelp at Catalina"></a>
       <br><b>In the kelp · Photo swim</b><br>
       Let the bass turn broadside, release <b>Swim</b> and wait for the ring to fill. Try a <a href="https://freediver.dev/#swim-39?subject=1">sheephead</a> or <a href="https://freediver.dev/#swim-39?subject=2">bat ray</a> next.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://freediver.dev/#surface-2?code=FIM&amp;target=10"><img src="screenshots/angelita.jpg" alt="A diver resting face down, snorkel above the green water at Angelita"></a>
+      <a href="https://freediver.dev/#surface-2?code=FIM&amp;target=10"><img src="https://freediver.dev/screenshots/angelita.jpg" alt="A diver resting face down, snorkel above the green water at Angelita"></a>
       <br><b>Cenote Angelita · Mexico</b><br>
       Tap <b>Snorkel</b> to float face down. Leave the buoy and swim toward the fallen tree. Steve is asleep on the log.
     </td>
     <td width="50%" valign="top">
-      <a href="https://freediver.dev/#surface-30?code=CWTB&amp;target=15"><img src="screenshots/la-jolla-cove.jpg" alt="Light filtering through the kelp beside the competition line at La Jolla Cove"></a>
+      <a href="https://freediver.dev/#surface-30?code=CWTB&amp;target=15"><img src="https://freediver.dev/screenshots/la-jolla-cove.jpg" alt="Light filtering through the kelp beside the competition line at La Jolla Cove"></a>
       <br><b>La Jolla Cove · California</b><br>
       Descend beside the kelp. For a change of scenery, take a camera to <a href="https://freediver.dev/#swim-31">La Jolla Shores</a> and look for leopard sharks over the sand.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <a href="https://freediver.dev/#surface-0?code=CWTB&amp;target=25"><img src="screenshots/bifins.jpg" alt="A diver in long bifins descending a white line beside a school of fish"></a>
+      <a href="https://freediver.dev/#surface-0?code=CWTB&amp;target=25"><img src="https://freediver.dev/screenshots/bifins.jpg" alt="A diver in long bifins descending a white line beside a school of fish"></a>
       <br><b>Dean’s Blue Hole · Bahamas</b><br>
       Feel the change from kicking to freefall. Try a second run with fewer strokes and compare your reserve in the logbook.
     </td>
     <td valign="top">
-      <a href="https://freediver.dev/#setup?site=4&amp;code=DYN&amp;target=100&amp;system=AIDA"><img src="screenshots/monofin.jpg" alt="A monofin swimmer gliding below the lane ropes in the competition pool"></a>
+      <a href="https://freediver.dev/#setup?site=4&amp;code=DYN&amp;target=100&amp;system=AIDA"><img src="https://freediver.dev/screenshots/monofin.jpg" alt="A monofin swimmer gliding below the lane ropes in the competition pool"></a>
       <br><b>Competition pool · 50 m</b><br>
       Push off the wall in a monofin, time the turn and glide into the second length. Try to beat your own 100 m.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <a href="https://freediver.dev/#surface-0?code=CWT&amp;target=80"><img src="screenshots/hood-torch.jpg" alt="Side view of a diver at the buoy with a slim torch pointing forward along the hood"></a>
+      <a href="https://freediver.dev/#surface-0?code=CWT&amp;target=80"><img src="https://freediver.dev/screenshots/hood-torch.jpg" alt="Side view of a diver at the buoy with a slim torch pointing forward along the hood"></a>
       <br><b>At the buoy · Dean’s Blue Hole</b><br>
       Drag to inspect the torch on the hood. Tap <b>First person</b> to look across the float at your safety diver.
     </td>
     <td valign="top">
-      <a href="https://freediver.dev/#ascent?site=0&amp;code=CWT&amp;target=80&amp;system=AIDA&amp;view=first"><img src="screenshots/first-person.jpg" alt="First-person view of the diver reaching for an 80 m tag on the illuminated plate"></a>
+      <a href="https://freediver.dev/#ascent?site=0&amp;code=CWT&amp;target=80&amp;system=AIDA&amp;view=first"><img src="https://freediver.dev/screenshots/first-person.jpg" alt="First-person view of the diver reaching for an 80 m tag on the illuminated plate"></a>
       <br><b>Through the mask · 80 m replay</b><br>
       Tap <b>Turn</b> to pause at the tag. Drag to look around or press <b>V</b> to see the same moment from outside.
     </td>
@@ -94,7 +94,7 @@ These are in-game captures. Select a picture to open that session.
 
 Other divers and animals share the water. They come and go. Off California most dives are quiet, so a sea lion or a leopard shark is something to remember.
 
-[![The lit ballroom at Casino Point across dark water from a diver at the orange buoy](screenshots/catalina-night.jpg)](https://freediver.dev/#setup?site=39&code=CWT&target=15&system=AIDA&light=Night)
+[![The lit ballroom at Casino Point across dark water from a diver at the orange buoy](https://freediver.dev/screenshots/catalina-night.jpg)](https://freediver.dev/#setup?site=39&code=CWT&target=15&system=AIDA&light=Night)
 
 | Choose | Then | Look for |
 | --- | --- | --- |
@@ -153,4 +153,4 @@ The locations are artistic interpretations. The [handbook](HANDBOOK.md#scope-and
 
 One Breath’s original work is source-available under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). This [license](https://github.com/the-shop/mitnc) excludes Anthropic and other parties defined in its terms.
 
-Third-party material retains its own terms. See [Three.js](docs/assets/three.LICENSE.txt), [Manrope](docs/assets/OFL.txt), [MakeHuman](docs/assets/MakeHuman-CC0.txt) and [athlete photo credits](qa/portrait-credits.md).
+Third-party material retains its own terms. See [Three.js](https://freediver.dev/assets/three.LICENSE.txt), [Manrope](https://freediver.dev/assets/OFL.txt), [MakeHuman](https://freediver.dev/assets/MakeHuman-CC0.txt) and [athlete photo credits](qa/portrait-credits.md).

@@ -34,7 +34,7 @@ The [field study checklist](qa/field-study.md) links to the review scenes and ex
 
 | [Dahab · hawksbill over the saddle](https://freediver.dev/#ascent?site=1&code=CWT&target=30&system=AIDA) | [West Bay · spotted eagle ray](https://freediver.dev/#ascent?site=3&code=CWT&target=30&system=AIDA) | [Dean’s · two safety divers](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA) |
 | --- | --- | --- |
-| ![Turtle silhouetted against the light above the diver](screenshots/dahab-hawksbill.jpg) | ![Eagle ray beside the reef wall](screenshots/west-bay-ray.jpg) | ![Scooter pilot and second escort on either side of the line diver](screenshots/deans-safety.jpg) |
+| ![Turtle silhouetted against the light above the diver](https://freediver.dev/screenshots/dahab-hawksbill.jpg) | ![Eagle ray beside the reef wall](https://freediver.dev/screenshots/west-bay-ray.jpg) | ![Scooter pilot and second escort on either side of the line diver](https://freediver.dev/screenshots/deans-safety.jpg) |
 
 Drag the replay slider back to about nine seconds for the reef scenes. At Dean’s, jump to the last 20 seconds and look to the right of the line.
 
@@ -105,7 +105,7 @@ On [deeper open-water dives](https://freediver.dev/#ascent?site=0&code=CWT&targe
 
 The camera follows the diver back through the waterline. Choose the discipline and **Surface protocol** separately in **Dive setup**. These are simplified game profiles. They share the same 15 events and in-game scoring, including exhibitions.
 
-![The diver signals OK while holding the removed mask in the other hand. Both safety swimmers watch from behind.](screenshots/surface-ok.jpg)
+![The diver signals OK while holding the removed mask in the other hand. Both safety swimmers watch from behind.](https://freediver.dev/screenshots/surface-ok.jpg)
 
 In the [Dean’s replay](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA), jump to **Surface** and use **0.5×** to see the mask clear the hood and the strap fold as the hand drops. Drag to see the signal from another angle.
 
@@ -270,7 +270,7 @@ On game depth targets of 35 m or more, two well-timed equalizations unlock one *
 
 - **Charge early** lets you spend your only charge before the game recommends it. Each equalization and further compression use some of the charge, so it can run out before the target.
 - Tap **Charge mouthfill** when it lights up or press **Q**. The logbook shows when and where you charged.
-- A gold **Charge now** shows the [last chance to charge](screenshots/mouthfill.jpg). The cutoff on screen depends on the avatar and the water at this site.
+- A gold **Charge now** shows the [last chance to charge](https://freediver.dev/screenshots/mouthfill.jpg). The cutoff on screen depends on the avatar and the water at this site.
 - The game compares your reserve with what the way up will take. **Turn soon** comes a few seconds before **Turn now**, and either one leaves enough to swim back up. **Turn early** takes priority then. Tap it or press **T** to turn. In a pool the same two steps read **Surface soon** and **Surface now**, and **S** surfaces.
 - A new diver has no practice at holding on. Keep going past **Turn now** and the urge to breathe turns the diver by itself, usually for a yellow card. Letting go of **Kick** and holding it down again goes on, and ends in a blackout on the way up.
 - Equalize when the gauge turns gold. A little early is fine. With the gauge still clear the attempt is wasted and costs a little reserve.
@@ -472,7 +472,7 @@ Encounters, reef geometry and wildlife routes are fictional. Explore is a game m
 
 ## Animation and environment
 
-The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](docs/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `src/assets/swimmer.ts`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc. A [generated skin texture](qa/character-art.md) is fitted to the head. The moving jaw, eyelids, gaze, droplets and reflected scenery come from the animation and shading code.
+The anonymous diver has a 52-bone skeleton and a fitted hooded suit. The model uses [MakeHuman CC0 data](https://freediver.dev/assets/MakeHuman-CC0.txt) from a [pinned MPFB2 revision](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data). The optional `python3 qa/build-diver.py` rebuild requires NumPy and SciPy. The packed runtime mesh ships in `src/assets/swimmer.ts`. Dual quaternion skinning, shoulder corrections and separate finger joints support the reach, arm recovery, mask removal and hand signal. The flexible blade follows a constant-length arc. A [generated skin texture](qa/character-art.md) is fitted to the head. The moving jaw, eyelids, gaze, droplets and reflected scenery come from the animation and shading code.
 
 Each location has a [generated panoramic waterline](qa/surface-art.md). The two swimmers, competition gear, waves, reflections and underwater scenery are rendered with Three.js and custom shaders. A second viewing direction covers the far side of each location. The sky and overhead pool structures extend past the top of the panorama. These are artistic reconstructions.
 
