@@ -2018,8 +2018,8 @@ export class Horizon {
       }))
       this.resolve.frustumCulled = false
       // The pod's solid material is also shared by its housing. Only
-      // the two thin wires need coverage on the single-sample target.
-      for (const tube of [world.cord, world.drone?.cord]) {
+      // the thin wires need coverage on the single-sample target.
+      for (const tube of [world.cord, world.drone?.cord, world.diveLine?.rope]) {
         if (!tube) continue
         const solid = tube.material
         const fine = new T.ShaderMaterial({
@@ -2184,7 +2184,17 @@ export class Horizon {
     const target = r.getRenderTarget()
     this.frameHeight.value = r.domElement.height
     try {
-      for (const cord of this.cords) cord.tube.material = cord.fine
+      for (const cord of this.cords) {
+        if (cord.tube === world.diveLine?.rope) {
+          // At the float the solid tube belongs inside the hand. From
+          // across the water it can miss whole rows on this target.
+          // Keep it solid while it spans more than 4/3 pixels side on.
+          const { x, z } = world.lineGroup.position
+          const span = this.frameHeight.value * eye.projectionMatrix.elements[5] * cord.fine.uniforms.cordRadius.value
+          if (Math.hypot(eye.position.x - x, eye.position.z - z) < .75 * span) continue
+        }
+        cord.tube.material = cord.fine
+      }
       r.setRenderTarget(this.cols)
       r.render(scene, eye)
     } finally {
