@@ -39,6 +39,15 @@ if (islet) assert.equal(strokes.length, 0, label + ' paints the land before the 
 assert(await world.prepare(() => true))
 console.log(`${label}: ${setup} ms of processor time before the driver has its shaders, ${cpu()} ms until the curtain`)
 assert(!world.warmUp, label + ' leaves the warm-up unfinished')
+// One build of a program for each target. A small part without an attribute
+// that others bring is a vertex of another shape, and costs a second one.
+const builds = new Map<string, number>()
+for (const pipeline of work.built) {
+  const key = pipeline.split('|').slice(0, 4).join('|')
+  builds.set(key, (builds.get(key) ?? 0) + 1)
+}
+const twice = [...builds].filter(([, times]) => times > 1).map(([key]) => key)
+assert.deepEqual(twice, [], label + ' builds programs again for parts that lack an attribute')
 
 if (islet) {
   // All of it behind the curtain, a little at a time while shaders link.
