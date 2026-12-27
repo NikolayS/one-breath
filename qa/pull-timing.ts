@@ -139,6 +139,21 @@ for (let i = 1; i < seen.length; i++) assert(seen[i].t - seen[i - 1].t > .1, 'Fl
   control.tapped = d.t - .1
   assert.equal(pullReadout(d, control).label, 'Next pull queued')
 }
+// The answer to a press shows at once, before the hand has closed on the line.
+{
+  const { d, control } = start(40, 'experienced')
+  let shown = 0
+  d.start()
+  for (let i = 0; i < 60 * 20; i++) {
+    const now = pullReadout(d, control)?.label === 'Pull now'
+    if (now) control.press(d)
+    if (now) assert.equal(pullReadout(d, control).label, 'Timed pull', 'A press in time is not acknowledged')
+    shown += +now
+    control.tick(d, 1 / 60, d.t < 5)
+    if (d.phase === 'plate') d.turn()
+  }
+  assert(shown > 2, 'Never asked for a pull')
+}
 // Only free immersion. Everyone else swims as before.
 for (const code of ['CWT', 'CWTB', 'CNF']) {
   const { d, control } = start(20, 'experienced', code)

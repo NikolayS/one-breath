@@ -35,12 +35,15 @@ export const pullEffort = (d: Swimmer) => 1 - easier * timed(d)
 export const pullForce = (d: Swimmer) => 1 + longer * timed(d)
 
 // One line beside the diver: a pull and what the glide before it earned, then the
-// glide, and the moment for the next pull. An early tap says that it waits.
+// glide, and the moment for the next pull. A press shows at once, while the hand
+// is still reaching. An early tap says that it waits.
 export function pullReadout(d: Dive, control: ReturnType<typeof strokeControl>) {
-  const f = d.cycle % .5, drawing = d.drive > .3 && f > .02 && f < .25 && !d.openingStroke && !d.lineReleased
   if (control.waiting(d)) return { label: 'Next pull queued', value: '', lit: false }
-  if (drawing) {
-    const share = timed(d)
+  const f = d.cycle % .5, now = Math.floor(2 * d.cycle + 1e-6)
+  // Tapped, and the hand is on its way to the line or drawing past it.
+  const own = d.cycle < control.until && (d.pullTiming?.pull > now || (d.pullTiming?.pull === now && f < .25))
+  if ((own || (d.drive > .3 && f > .02 && f < .25)) && !d.openingStroke && !d.lineReleased) {
+    const share = own ? d.pullTiming.share : timed(d)
     return share >= wellTimed ? { label: 'Timed pull', value: '−' + Math.round(100 * easier * share) + '% effort', lit: true } :
       { label: 'Pull', value: 'Usual effort', lit: false }
   }
