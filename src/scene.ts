@@ -14,7 +14,7 @@ import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
 import { type Sight, creatures, glimpse, liveFace, recoveringFace, sightline, watchful } from './gaze.ts'
-import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, roundFront, turnTo } from './observer.ts'
+import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, restsAhead, roundFront, shoulderTurn, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
@@ -1415,7 +1415,7 @@ export class DiveScene {
         // diver. Track the last metres by position so a replay seek or
         // a shallow reversal cannot start the approach a second time.
         const released = up ? smooth(sinceTurn / 3.6) : 0
-        const round = up && (ownEyes || !official(d)) ? roundFront(d, depth, sinceTurn, ownEyes) : 0
+        const round = up && (ownEyes || !official(d)) ? roundFront(d, depth, sinceTurn) : 0
         const behind = ownEyes || !official(d) ? 0 : released
         const shelter = smooth((5 - depth) / 4) * behind
         const join = smooth((3.3 - depth) / 3.3) * behind
@@ -1447,12 +1447,12 @@ export class DiveScene {
         let fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
           -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room +
           (d.finnedDepth ? -.27 : .19) * team + .05 * approach - .07 * turnScull + pullClearance
-        if (round) [side, fore] = comeRound(d, round, side, fore, ownEyes)
+        if (round) [side, fore] = comeRound(d, round, side, fore)
         const localSwell = pacificSwell(d.site, side, fore, t)
         const floatY = -.486 + localSwell + .019 * sin(t * 1.9)
         if (s.suit) s.suit.uniforms.waterY.value = localSwell
         const dx = root.position.x - side, dz = root.position.z - fore
-        const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz) + (ownEyes ? 0 : outside.turn * round), smooth(round * 4)) +
+        const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz) + (official(d) ? 0 : shoulderTurn(d) * round), smooth(round * 4)) +
           standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
         const focus = Math.hypot(dx, dz) + .001
         const facing = (dx * sin(yaw) + dz * cos(yaw)) / focus
@@ -1672,14 +1672,15 @@ export class DiveScene {
       const pan = clamp((pose.remove-.844)/.45)
       const back = pan<.15 ? pan*pan/.255 : pan>.85 ? 1-(1-pan)**2/.255 : (pan-.075)/.85
       const peel = surface ? (pool ? smooth((pose.remove-.08)/.70) : smooth((pose.remove-.34)/.44))*(1-back) : 0
-      // By a pool wall the raised hand opens away from the person it is
-      // meant for. Keep enough of the lane across a phone to hold both.
-      const across = pool && sign ? 360/PI*Math.atan(mix(.60,.64,pose.lane.landing)/aspect) : 0
+      // By a pool wall, and with a safety diver out at the buoy, the raised
+      // hand opens away from the person it is meant for. Keep enough of the
+      // water across a phone to hold both.
+      const across = sign && (pool || !official(d)) ? 360/PI*Math.atan((pool ? mix(.60,.64,pose.lane.landing) : .60)/aspect) : 0
       // A lens that turns back round the face opens the view a little to the
       // sides, until it is lifted off.
       const wrap = d.gear.maskModel ? 3.5 * (1 - smooth(pose.remove / .62)) : 0
       const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air) + wrap +
-        10*peel + (pool ? Math.max(0,across-88) : 6*(1-narrow))*sign
+        10*peel + Math.max(pool ? 0 : 6*(1-narrow), across-88)*sign
       if (cam.fov !== fov) {
         cam.fov = fov
         cam.updateProjectionMatrix()
@@ -1823,11 +1824,11 @@ export class DiveScene {
       const earlyView = !pool && !d.sled && !d.tag && up && this.state.view === 0
         ? smooth(atTurn / (.86 + .13 * cnfEntry)) * (1 - smooth((atTurn - 1.1) / 1.75)) * (1 - reveal) : 0
       const earlyAngle = noFins ? .36 + .35 * cnfEntry : d.code === 'CWTB' ? .51 : profile ? mix(-.96, -.15, u) : -.12
-      const base = d.sta && !d.drift ? exchangeBearing(aspect) :
+      const base = d.sta && !d.drift ? exchangeBearing(d, aspect) :
         mix(mix(profileView, earlyAngle, earlyView), pool ? this.poolBearing(water) : PI / 2 - .24, approachView)
         // Training keeps its course until the lens is out of the water. A turn
         // on the way up would leave out the other divers down there.
-        - (pool || official(d) ? this.beside() * water.approach : 0)
+        - (pool || official(d) ? this.beside(water) * water.approach : 0)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
       // Look past the near arm to the open sand, then follow the swimmer up.
@@ -2194,12 +2195,15 @@ export class DiveScene {
     return this.officials?.lead ?? (this.dive.pool ? undefined : this.safety)
   }
   /** How far the finish camera moves round, to look past the shoulder of the
-   * person who is answered and never through them. */
-  beside() {
+   * person who is answered and never through them. In a pool a wide screen
+   * sees the two of them from the same bearing as a phone held upright. */
+  beside(water) {
     const { dive: d } = this
     const wide = this.w > this.h
     if (d.drift || d.sta || d.pool && !wide || !this.answering) return 0
-    return d.pool ? .42 * Math.sign(this.player.root.position.z || 1) : official(d) ? wide ? .82 : .74 : outside.orbit
+    const { position } = this.player.root
+    if (d.pool) return this.rescue || restsAhead(d) ? .42 * Math.sign(position.z || 1) : laneBearing(this, water) - pairBearing(d, position)
+    return official(d) ? wide ? .82 : .74 : outside.orbit
   }
   /** Room beside the athlete on a phone in a pool, for the one who gets the
    * sign. In a rescue the helper is right at their shoulder instead. */
@@ -2244,7 +2248,7 @@ export class DiveScene {
     }
     // Whoever the sign goes to belongs in the picture with the athlete.
     const upright = d.pool && !wide && !d.sta
-    const answered = !d.drift && this.answering && (!d.sta || !wide && official(d)) ?
+    const answered = !d.drift && this.answering && (!d.sta || !wide || !official(d)) ?
       finish * follow * (upright ? this.pairRoom(water) : 1) : 0
     const pair = d.sta && !d.drift ? follow : answered
     if (answered) {
@@ -2281,7 +2285,7 @@ export class DiveScene {
     const dist =
       mix(chase ? 2.72 : 2.07 + .98 * arrival, wide ? 1.78 : 2.05, finish) *
       (wide ? 1 : Math.max(1.2, portraitWidth / cam.aspect)) *
-      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback) * (1 + (answered ? (wide ? (d.pool ? .62 : .45) : d.sta ? .95 : upright ? .7 : .5) : wide ? .84 : .34) * pair)
+      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback) * (1 + (answered ? (wide ? (d.pool ? .62 : .45) : d.sta ? official(d) ? .95 : .6 : upright ? .7 : .5) : wide ? .84 : .34) * pair)
     // Keep the curved seawall and the tower in the same portrait shot.
     const dahab = d.site.id === 1
     const coastAngle = dahab ? .08 : shore ? shoresAngle(d.target, wide) :
@@ -2290,7 +2294,7 @@ export class DiveScene {
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, dahab ? .14 : .19, finish)) +
       (d.drift ? 0 : this.yaw) + 0.74*rest + .8*prone -
       (dahab ? .12 : .346) * arrival - kit * (shore ? 0 : wide ? .13 : .4) * (1 - rest) +
-      (d.pool ? 0 : finish * this.beside())
+      (d.pool ? 0 : finish * this.beside(water))
     // Start at water level. Rise with the recovering swimmer so the
     // lane number and the rail clear the fingers before the OK signal.
     const judgeView = d.pool && !d.sprint && !d.sta ?

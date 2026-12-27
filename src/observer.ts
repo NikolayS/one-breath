@@ -30,32 +30,48 @@ const nextLane = (d: Dive) => official(d) ? 1.98 : 2.12
 // Side on, a shoulder and a sculling hand fit between here and the wall.
 const wallMark = 24.56
 const direction = (d: Dive) => !d.sta && d.laps % 2 ? -1 : 1
+// Square to the athlete, a buddy's arms need more room at the near wall.
+const reach = (d: Dive) => official(d) || direction(d) > 0 ? wallMark : 24.29
 // A little further along the lane than the swimmer, clear of the raised
 // hand. At the far wall that hand comes down across the lane, so there
 // the better place is just behind the shoulder.
 const ahead = (d: Dive, dir = direction(d)) => d.sta ? .75 : dir > 0 ? 1.5 : -1.9
 const beyond = -.32
+// How far a buddy at the end of a length turns their shoulders from the line
+// to the athlete. The lens stands behind them after a way out and across from
+// them after a way back. Either way the hand that answers clears their hood
+// and its circle stays open to the lens, and to the athlete's own eyes.
+const shoulders = (d: Dive) => direction(d) > 0 ? -.8 : 0
 
-// Open water in training, from any camera outside the athlete. On a phone the
-// way round stays close to the line, or the safety swimmer leaves the picture.
-// `turn` brings the shoulders round until the hand that answers clears their
-// own hood. `orbit` is as far as the lens can go before the athlete's hand
-// covers the athlete's cheek.
+// Open water in training. There is one way round and one place to stop, for the
+// athlete's own eyes and for every other camera. It stays close to the line, or
+// the safety swimmer leaves the picture on a phone. They come up `near`, clear
+// of the athlete's last pull, and ease back to their `post` over the first
+// breaths. There both faces and both raised hands fit side by side. `turn`
+// brings the shoulders round until the hand that answers clears their own hood. `orbit` is as far as
+// the lens can go before the athlete's hand covers the athlete's cheek.
 export const outside = {
-  x: .84, z: .52, from: 4.3, over: 3.6, turn: -.55, orbit: .13,
-  bend: [V(-.9, 0, .3), V(.7, 0, .95)],
+  near: { x: .84, z: .52, turn: -.55 }, post: { x: 1, z: .7, turn: -.85 },
+  from: 4.3, over: 3.6, orbit: .125, bend: [V(-.9, 0, .3), V(.7, 0, .95)],
 }
+const easedBack = (d: Dive, k: 'x' | 'z' | 'turn') => mix(outside.near[k], outside.post[k], smooth(onSurface(d) / 1.8))
+/** How far their shoulders are turned from the line to the athlete. */
+export const shoulderTurn = (d: Dive) => easedBack(d, 'turn')
 
 /** Where the person being answered ends up, in metres on the surface. */
-export function station(d: Dive, root: T.Vector3, to = V(), own = true) {
+export function station(d: Dive, root: T.Vector3, to = V()) {
   if (d.pool) {
     if (d.sta && !official(d)) return to.set(holdPost(d).x, 0, holdPost(d).z)
-    const z = root.z + ahead(d)
-    return to.set(nextLane(d), 0, z > wallMark ? root.z + beyond : max(z, -wallMark))
+    const along = root.z + ahead(d)
+    const z = along > wallMark ? root.z + beyond : max(along, -reach(d))
+    // Side by side at a wall, a buddy moves over to the middle of the lane.
+    // The two are then as far apart as anywhere else, for the lens as well.
+    const apart = official(d) ? 0 : Math.sqrt(max(0, 2.6 ** 2 - (z - root.z) ** 2))
+    return to.set(max(nextLane(d), apart), 0, z)
   }
   // Clear of the float, a little over an arm's length from both of them.
-  const cover = floatCover(d.gear)
-  return to.set((own ? 1.53 : outside.x) + (cover?.shiftX || 0), 0, (own ? .48 : outside.z) + (cover?.shiftZ || 0))
+  const cover = floatCover(d.gear), judged = official(d)
+  return to.set((judged ? 1.53 : easedBack(d, 'x')) + (cover?.shiftX || 0), 0, (judged ? .48 : easedBack(d, 'z')) + (cover?.shiftZ || 0))
 }
 
 const onSurface = (d: Dive) => d.surfaceTime + (d.presentation || 0)
@@ -94,7 +110,8 @@ const tips = (rig: Athlete, eye: T.Vector3) => rig.arms[1].fingers.map(finger =>
   return atan2(at.x - eye.x, at.z - eye.z)
 })
 
-const restsAhead = (d: Dive) => !!d.sprint && (d.laps + 1) * 50 < d.target
+/** Between two lengths of a sprint, with nobody to answer yet. */
+export const restsAhead = (d: Dive) => !!d.sprint && (d.laps + 1) * 50 < d.target
 
 /** On a phone held upright the people in a pool keep to lanes far behind the
  * athlete. For the end of the last length the lens makes room for the one who
@@ -147,15 +164,15 @@ export const answerer = (d: Dive, root: T.Vector3, sinceTurn: number, safety?: A
 
 /** How far the escort has come round to the front. The last metres go by
  * depth and by time, whichever is later, so an early turn never rushes it. */
-export const roundFront = (d: Dive, depth: number, sinceTurn: number, own = true) =>
-  smooth(((own ? 6.3 : outside.from) - depth) / (own ? 5.5 : outside.over)) * smooth(sinceTurn / 4.2) * (official(d) ? .75 : 1)
+export const roundFront = (d: Dive, depth: number, sinceTurn: number) =>
+  smooth(((official(d) ? 6.3 : outside.from) - depth) / (official(d) ? 5.5 : outside.over)) * smooth(sinceTurn / 4.2) * (official(d) ? .75 : 1)
 
 // Out past the float, across open water, then in to the station. The curve
 // stays about a metre from the line and further than that from the athlete.
 const bend = [V(-1.15, 0, .95), V(.35, 0, 1.75)]
-export function comeRound(d: Dive, w: number, side: number, fore: number, own = true) {
-  const { x, z } = station(d, at, at, own)
-  const [first, second] = own ? bend : outside.bend
+export function comeRound(d: Dive, w: number, side: number, fore: number) {
+  const { x, z } = station(d, at, at)
+  const [first, second] = official(d) ? bend : outside.bend
   const v = 1 - w
   const a = v * v * v, b = 3 * v * v * w, c = 3 * v * w * w, e = w * w * w
   return [
@@ -221,6 +238,9 @@ function judgeBand(rig: Athlete, sea) {
 const softMin = (a: number, b: number, k: number) => b + (a - b) / 2 - k * log(2 * Math.cosh((a - b) / (2 * k)))
 const softMax = (a: number, b: number, k: number) => -softMin(-a, -b, k)
 
+// Wherever the swimmer stops, close the last gap at a swimmer's pace.
+const settled = (d: Dive) => smooth(onSurface(d) / 3.2)
+
 /** Where the officials are along the pool. One waits a few metres down the
  * next lane, goes along with the swimmer and stops short of a turn. */
 export function laneEscort(d: Dive, root: T.Vector3, air: number) {
@@ -233,25 +253,30 @@ export function laneEscort(d: Dive, root: T.Vector3, air: number) {
   // Let the swimmer catch up on the way in to the far wall.
   const wait = last && dir > 0 && !d.sta ? (ahead(d) - beyond) * smooth((root.z - 21.4) / 3) : 0
   const along = root.z + mix(ahead(d, -dir), ahead(d), swing) - wait
-  const since = onSurface(d)
   let z = along, swim = 0
-  const room = wallMark - (last ? 3 * (1 - smooth((dir * root.z + 17) / 28)) : 3)
+  const room = mix(wallMark - 3, reach(d), last ? smooth((dir * root.z + 17) / 28) : 0)
   if (!d.laps) z = softMax(z, -15, .25)
   z = softMin(softMax(z, -room, .8), room, .8)
   swim = (1 - smooth(abs(z - along) / 1.6)) * (1 - air)
-  // Wherever the swimmer stops, close the last gap at a swimmer's pace.
-  const close = smooth(since / 3.2)
-  z = mix(z, station(d, root, at).z, close)
+  const close = settled(d)
+  const post = station(d, root, at)
+  z = mix(z, post.z, close)
   // An arm's stroke further from the rope until the swimming is done.
-  return { x: nextLane(d) + .27 * (1 - close), z, swim, dir: facing }
+  return { x: mix(nextLane(d) + .27, post.x, close), z, swim, dir: facing }
 }
 
-/** Where the lens stands for the two of them on a phone, as an angle from
- * the x axis. However far along the lane the swimmer stops, the one who
- * answers is the same step to the side of them in the picture. */
+// The lens looks over the judge's other shoulder on the way back, and at a
+// static hold.
+const lensSide = (d: Dive) => d.sta || direction(d) < 0 ? -1 : 1
+
+/** Where the lens stands for the two of them in a pool, as an angle from the
+ * x axis. However far along the lane the swimmer stops, the one who answers
+ * is the same step to the side of them in the picture. It is a longer one
+ * while the hands of both still reach across the water between them. */
 export function pairBearing(d: Dive, root: T.Vector3) {
   const { x, z } = laneEscort(d, root, 1), away = z - root.z
-  return atan2(away, x) - direction(d) * Math.asin(1.3 / Math.hypot(x, away))
+  const step = 1.3 + .35 * (1 - settled(d))
+  return atan2(away, x) - direction(d) * Math.asin(step / Math.hypot(x, away))
 }
 
 // A judge at the line keeps back until the athlete is on the way up.
@@ -270,8 +295,6 @@ export class Officials {
   private readonly judged: boolean
   /** In the judge's hand at the end of an official attempt. */
   card?: T.Mesh & { width: number, height: number }
-  /** Which way the card turns from the athlete's line, toward the lens. */
-  private aside = 1
   private readonly outfits = new Map<Athlete, Outfit>()
   constructor(scene: T.Object3D, sea, d: Dive, light = false) {
     this.scene = scene
@@ -313,13 +336,10 @@ export class Officials {
     if (d.pool) {
       const lane = laneEscort(d, root.position, water.air)
       const near = gather(d, water)
-      // The lens looks over the judge's other shoulder on the way back, and at
-      // a static hold. On a phone held upright it goes by the way the athlete
-      // swims, on a wide screen by the half of the pool they are in.
-      this.aside = d.sta || (far ? direction(d) : root.position.z) < 0 ? -1 : 1
-      if (far && !d.sta && near < .83) {
+      if (far && !d.sta && near < .9) {
         // The lens swings back over these lanes on the way up. By then they
-        // are out of the picture, and stay out until they come in again.
+        // are out of the picture. Once it breaks the surface they are at the
+        // athlete's side, where every other camera has them already.
         if (near > .15 || far === 'chase' && water.air < .6) return this.hide()
         // Behind the shoulder, where the way in to the wall leaves them clear
         // of the distance and the time. For the finish they draw ahead in the
@@ -331,14 +351,7 @@ export class Officials {
         this.swimmer(this.lead, d, t, root, eye, lane.x, lane.z, lane, pose)
         return
       }
-      // Come in to the station from beside the picture, once the lens is
-      // over the water, and never through a wall.
-      if (far && !d.sta) {
-        const b = pairBearing(d, root.position), out = 2.7 * (1 - smooth(.1 * near + onSurface(d) / 2.4))
-        lane.x -= min(0, lane.dir * sin(b)) * out
-        lane.z = clamp(lane.z + lane.dir * cos(b) * out, -wallMark, wallMark)
-      }
-      this.swimmer(this.lead, d, t, root, eye, lane.x, lane.z, lane, pose)
+      this.swimmer(this.lead, d, t, root, eye, lane.x, lane.z, lane, pose, this.judged ? 0 : near)
       if (this.team[1]) {
         // In the lane on the other side of the athlete, a little behind, so
         // nobody is between them and the judge or the lens. Stop short of the
@@ -369,7 +382,7 @@ export class Officials {
     this.pose(rig, d, t, eye, { glance: facing - yaw, attention }, pose)
   }
   private swimmer(rig: Athlete, d: Dive, t: number, athlete: T.Object3D, eye: T.Vector3, x: number, z: number,
-    { swim, dir }: { swim: number, dir: number }, pose) {
+    { swim, dir }: { swim: number, dir: number }, pose, answering = 0) {
     rig.root.visible = true
     // Come upright with the wall still well out of reach, and turn round
     // on the spot before setting off the other way.
@@ -380,7 +393,7 @@ export class Officials {
     // Right beside a wall, turn the chest away to leave the arms room.
     const side = Math.sign(x)
     const open = -.42 * side * Math.sign(z) * smooth((abs(z) - 24.1) / .5)
-    const yaw = mix(facing + open + .05 * sin(t * .58), dir > 0 ? 0 : -PI * side, swim)
+    const yaw = mix(facing + mix(open, shoulders(d), answering) + .05 * sin(t * .58), dir > 0 ? 0 : -PI * side, swim)
     rig.root.position.set(x, mix(-.486 + .017 * sin(t * 1.83), -.13, swim), z)
     rig.root.rotation.set(mix(.036 + .02 * cos(t * 1.31), 1.42, swim), yaw, .04 * sin(t * .93), 'YXZ')
     this.pose(rig, d, t, eye, { glance: (facing - yaw) * (1 - swim), attention: 1 - swim, swim }, pose)
@@ -413,7 +426,7 @@ export class Officials {
     const [thumb, index] = rig.arms[1].fingers
     card.position.lerpVectors(thumb[2].to, index[2].to, .5)
     card.position.y += .40 * card.height * smooth(raise * 2)
-    card.rotation.set(-.12, .62 * this.aside, (1 - raise) * .9)
+    card.rotation.set(-.12, .62 * lensSide(d), (1 - raise) * .9)
     card.material = this.sea.mat(cardColours[d.card] ?? cardColours.white, .9, .7)
   }
 }

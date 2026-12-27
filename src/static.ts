@@ -85,6 +85,9 @@ export function holdView(d: Dive, z: number, deck: number, below: boolean, aspec
     z: clamp(aim.z + reach * cos(rise) * sin(bearing), -24.7, 24.7) }
 }
 
-/** The deck camera looks past the safety diver, so that the sign and the
- * answer share the picture. A phone only has room for the nearer shoulder. */
-export const exchangeBearing = (aspect: number) => mix(1.42, 1.32, ramp(1.25 - aspect, 0, .7))
+/** The deck camera looks past the one who answers, so that the sign and the
+ * answer share the picture. For a judge a phone only has room for the nearer
+ * shoulder. A safety diver raises a hand toward the athlete's own. Look from
+ * far enough round to see one beside the other. */
+export const exchangeBearing = (d: Dive, aspect: number) =>
+  judged(d) ? mix(1.42, 1.32, ramp(1.25 - aspect, 0, .7)) : 1.6
