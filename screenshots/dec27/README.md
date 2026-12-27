@@ -4,6 +4,11 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Dahab underwater framing](framing) | Hood clearance during the approach and turn in landscape and portrait |
+| [Blue Hole shoulder](shoulder) | Follow the growth over the ledge and look back on High and Low |
+| [California sheephead](sheephead) | Forehead, jaw, eye, pectoral colour and fins through a turn |
+| [Hand contact](hands) | Compare the light between the fingertips as the mask and the OK signal move |
+| [Target warning](targets) | Compare the suggested goal on small screens and test a new discipline |
 | [Surface protocol](gaze/) | Eye contact during the sign and nod, eyelids through the first breath, mask and nose clip, first-person and outside controls |
 | [Cove and Casino Point](kelp/) | Separation among the fronds, movement over rock, daylight fish and the same water after dark |
 | [Molokini and Es Vedrà](coast/) | Wash on volcanic rock, both walls and 32 shoreline orbits, place references and the refreshed Es Vedrà cards |

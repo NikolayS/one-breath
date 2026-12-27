@@ -1,0 +1,73 @@
+code,target,where,width,height,title,note,goal,x,y,w,h,buttonW,buttonH,buttonHit,noteH,outside,overflow,overlap,reads
+"CWTB",90,"setup",1366,768,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",440,413,486,68,83,44,true,20,false,false,"",true
+"CWTB",90,"buoy",1366,768,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",406,584,554,64,94,44,true,22,false,false,"",true
+"CWTB",90,"editor",1366,768,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",480,304,406,60,83,44,true,20,false,false,"",true
+"CWTB",90,"setup",390,844,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",40,473,310,78,83,44,true,19,false,false,"",true
+"CWTB",90,"setup",360,740,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",33,386,294,78,83,44,true,19,false,false,"",true
+"CWTB",90,"setup",320,690,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",33,307,254,78,83,44,true,19,false,false,"",true
+"CWTB",90,"setup",844,390,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",165,161,514,68,83,44,true,20,false,false,"",true
+"CWTB",90,"setup",667,375,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",77,153,514,68,83,44,true,20,false,false,"",true
+"CWTB",90,"buoy",390,844,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",10,642,371,86,94,44,true,22,false,false,"",true
+"CWTB",90,"buoy",360,740,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",9,544,342,86,94,44,true,22,false,false,"",true
+"CWTB",90,"buoy",320,690,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",8,497,304,86,94,44,true,22,false,false,"",true
+"CWTB",90,"buoy",844,390,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",145,262,554,64,94,44,true,22,false,false,"",true
+"CWTB",90,"buoy",667,375,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",56,247,554,64,94,44,true,22,false,false,"",true
+"CWTB",90,"editor",390,844,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",38,367,314,74,83,44,true,19,false,false,"",true
+"CWTB",90,"editor",360,740,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",34,262,292,74,83,44,true,19,false,false,"",true
+"CWTB",90,"editor",320,690,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",34,262,252,74,83,44,true,19,false,false,"",true
+"CWTB",90,"editor",844,390,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",56,202,357,54,83,44,true,20,false,false,"",true
+"CWTB",90,"editor",667,375,"Far beyond your 75 m range in CWTB","Higher risk of a blackout.","Use 70 m",39,172,285,69,83,44,true,20,false,false,"",true
+"STA",405,"setup",1366,768,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",440,486,486,68,88,44,true,20,false,false,"",true
+"STA",405,"buoy",1366,768,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",406,584,554,64,102,44,true,22,false,false,"",true
+"STA",405,"editor",1366,768,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",480,296,406,60,88,44,true,20,false,false,"",true
+"STA",405,"setup",390,844,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",40,568,310,78,88,44,true,19,false,false,"",true
+"STA",405,"setup",360,740,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",33,476,294,78,88,44,true,19,false,false,"",true
+"STA",405,"setup",320,690,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",33,350,254,96,88,44,true,37,false,false,"",true
+"STA",405,"setup",844,390,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",165,161,514,68,88,44,true,20,false,false,"",true
+"STA",405,"setup",667,375,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",77,154,514,68,88,44,true,20,false,false,"",true
+"STA",405,"buoy",390,844,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",22,642,347,86,102,44,true,22,false,false,"",true
+"STA",405,"buoy",360,740,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",21,544,318,86,102,44,true,22,false,false,"",true
+"STA",405,"buoy",320,690,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",20,453,280,129,102,44,true,43,false,false,"",true
+"STA",405,"buoy",844,390,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",145,262,554,64,102,44,true,22,false,false,"",true
+"STA",405,"buoy",667,375,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",56,247,554,64,102,44,true,22,false,false,"",true
+"STA",405,"editor",390,844,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",38,339,314,74,88,44,true,19,false,false,"",true
+"STA",405,"editor",360,740,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",34,262,292,74,88,44,true,19,false,false,"",true
+"STA",405,"editor",320,690,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",34,262,252,92,88,44,true,37,false,false,"",true
+"STA",405,"editor",844,390,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",56,213,357,54,88,44,true,20,false,false,"",true
+"STA",405,"editor",667,375,"Far beyond your 06:00 range in STA","Higher risk of a blackout.","Use 05:15",39,170,285,69,88,44,true,20,false,false,"",true
+"CWT",80,"setup",1366,768,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",440,413,486,68,82,44,true,20,false,false,"",true
+"CWT",80,"buoy",1366,768,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",406,584,554,64,94,44,true,22,false,false,"",true
+"CWT",80,"editor",1366,768,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",480,304,406,60,82,44,true,20,false,false,"",true
+"CWT",80,"setup",390,844,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",40,473,310,78,82,44,true,19,false,false,"",true
+"CWT",80,"setup",360,740,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",33,386,294,78,82,44,true,19,false,false,"",true
+"CWT",80,"setup",320,690,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",33,297,254,96,82,44,true,37,false,false,"",true
+"CWT",80,"setup",844,390,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",165,161,514,68,82,44,true,20,false,false,"",true
+"CWT",80,"setup",667,375,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",77,153,514,68,82,44,true,20,false,false,"",true
+"CWT",80,"buoy",390,844,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",10,642,371,86,94,44,true,22,false,false,"",true
+"CWT",80,"buoy",360,740,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",9,522,342,107,94,44,true,43,false,false,"",true
+"CWT",80,"buoy",320,690,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",8,475,304,107,94,44,true,43,false,false,"",true
+"CWT",80,"buoy",844,390,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",145,262,554,64,94,44,true,22,false,false,"",true
+"CWT",80,"buoy",667,375,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",56,247,554,64,94,44,true,22,false,false,"",true
+"CWT",80,"editor",390,844,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",38,346,314,74,82,44,true,19,false,false,"",true
+"CWT",80,"editor",360,740,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",34,262,292,74,82,44,true,19,false,false,"",true
+"CWT",80,"editor",320,690,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",34,262,252,92,82,44,true,37,false,false,"",true
+"CWT",80,"editor",844,390,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",56,202,357,54,82,44,true,20,false,false,"",true
+"CWT",80,"editor",667,375,"Far beyond your 10 m range in CWT","Risk of an early stop or blackout.","Use 10 m",39,144,285,89,82,44,true,40,false,false,"",true
+"CWTB",125,"setup",1366,768,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",440,413,486,68,90,44,true,20,false,false,"",true
+"CWTB",125,"buoy",1366,768,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",406,584,554,64,104,44,true,22,false,false,"",true
+"CWTB",125,"editor",1366,768,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",480,304,406,60,90,44,true,20,false,false,"",true
+"CWTB",125,"setup",390,844,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",40,473,310,78,90,44,true,19,false,false,"",true
+"CWTB",125,"setup",360,740,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",33,386,294,78,90,44,true,19,false,false,"",true
+"CWTB",125,"setup",320,690,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",33,297,254,96,90,44,true,37,false,false,"",true
+"CWTB",125,"setup",844,390,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",165,161,514,68,90,44,true,20,false,false,"",true
+"CWTB",125,"setup",667,375,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",77,153,514,68,90,44,true,20,false,false,"",true
+"CWTB",125,"buoy",390,844,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",10,642,371,86,104,44,true,22,false,false,"",true
+"CWTB",125,"buoy",360,740,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",9,544,342,86,104,44,true,22,false,false,"",true
+"CWTB",125,"buoy",320,690,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",8,475,304,107,104,44,true,43,false,false,"",true
+"CWTB",125,"buoy",844,390,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",145,262,554,64,104,44,true,22,false,false,"",true
+"CWTB",125,"buoy",667,375,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",56,247,554,64,104,44,true,22,false,false,"",true
+"CWTB",125,"editor",390,844,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",38,367,314,74,90,44,true,19,false,false,"",true
+"CWTB",125,"editor",360,740,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",34,262,292,74,90,44,true,19,false,false,"",true
+"CWTB",125,"editor",320,690,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",34,262,252,92,90,44,true,37,false,false,"",true
+"CWTB",125,"editor",844,390,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",56,202,357,54,90,44,true,20,false,false,"",true
+"CWTB",125,"editor",667,375,"Far beyond your 105 m range in CWTB","Higher risk of a blackout.","Use 105 m",39,172,285,69,90,44,true,20,false,false,"",true

@@ -1,0 +1,13 @@
+pose,viewport,quality,view,width,height,frames,before_hood_clips,after_hood_clips,min_hood_top_fraction,max_hood_right_fraction,before_peak_degrees_per_frame,after_peak_degrees_per_frame,changed_lens_positions,changed_aims,matched_images,byte_identical_images
+down,desktop,High,follow,960,540,555,555,0,0.1865,0.7244,2.477,2.595,0,555,21,0
+down,desktop,Low,follow,825,464,555,555,0,0.1865,0.7244,2.477,2.595,0,555,555,0
+down,desktop,Low,first-person,825,464,555,,,,,2.483,2.483,0,0,21,21
+down,phone,High,follow,390,844,555,120,0,0.1885,0.8841,2.479,2.634,0,555,21,0
+down,phone,Low,follow,335,725,555,120,0,0.1885,0.8841,2.479,2.634,0,555,555,0
+down,phone,Low,first-person,335,725,555,,,,,2.483,2.483,0,0,21,21
+down,wide,Low,follow,725,335,555,555,0,0.1860,0.6951,2.477,2.516,0,555,21,0
+up,desktop,Low,follow,825,464,555,0,0,0.4587,0.5999,2.450,2.450,0,0,21,21
+up,desktop,Low,first-person,825,464,555,,,,,2.483,2.483,0,0,21,21
+up,phone,Low,follow,335,725,555,0,0,0.4672,0.7652,2.454,2.454,0,0,21,21
+up,phone,Low,first-person,335,725,555,,,,,2.483,2.483,0,0,21,21
+up,wide,Low,follow,725,335,555,0,0,0.4587,0.5821,2.450,2.450,0,0,21,21
