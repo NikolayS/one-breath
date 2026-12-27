@@ -1,6 +1,7 @@
 // The last pull can close on either side of the stopper. Check the
 // actual mesh through catch and recovery, even when thrust is zero.
 import assert from 'node:assert/strict'
+import { Quaternion } from 'three'
 import { cameraScene } from './camera-scene.ts'
 import { turnRig } from './turn-rig.ts'
 import { V } from '../src/ocean.ts'
@@ -24,6 +25,11 @@ const trials: [number, number, boolean, 'hold' | 'restart' | number, boolean | n
   [31, 10, true, 'hold', false, 3, 1.5],
   [0, 10, true, 'hold', false, 3, 1.25],
   [64, 5, true, 'hold', true, 5, 1],
+  // Fast recovery can throw the unloaded wrist across the next grip.
+  [64, 5, true, 'hold', false, 7, 2],
+  [0, 10, true, 'hold', false, 4, 1],
+  [2, 10, true, 'hold', false, 7, 1.75],
+  [70, 10, true, 'hold', false, 5, 4.75],
   // Here the last tap lands after the arm has started braking.
   [1, 40, true, 2.6, null],
 ]
@@ -34,12 +40,13 @@ for (const [site, target, assist, style, below, suitMm, kg] of trials) {
   if (suitMm && kg != null) kit.tune = { ...kit.tune, suitMm, saltKg: kg, freshKg: kg }
   const d = new Dive({ code: 'FIM', target, site: sites[site], mode: 'Training', assist, training,
     perks: loadout(kit, events.FIM, sites[site]).perks })
-  const label = sites[site].name + ' ' + target + ' m, ' + style
+  const label = sites[site].name + ' ' + target + ' m, ' + style + (suitMm ? ' ' + suitMm + ' mm ' + kg + ' kg' : '')
   const control = strokeControl(d), film = new Film()
   const centre = V(), ball = V(0, .056 - target, 0)
   const frames: { time: number, station: number, tips: ReturnType<typeof rig.draw>['tips'] }[] = []
   let last = -99, coast = 0, loaded = 0, live = 0, braking = 0
   let previous: ReturnType<typeof rig.draw>
+  let previousHands: Quaternion[]
   d.start()
   for (let frame = 0; frame < hz * 90 && !d.finished && !d.up; frame++) {
     if (!assist && d.ears > .68) d.equalize()
@@ -59,8 +66,12 @@ for (const [site, target, assist, style, below, suitMm, kg] of trials) {
     const room = target - d.d
     if (d.phase !== 'down' || room > 2) continue
     const pose = rig.draw(d, d.t)
-    if (previous) for (const i of [0, 1])
+    const hands = w.player.arms.map(arm => arm.end.getWorldQuaternion(new Quaternion()))
+    if (previous) for (const i of [0, 1]) {
       assert(pose.wrists[i].distanceTo(previous.wrists[i]) * hz < 4.5, label + ' wrist jumped')
+      assert(hands[i].angleTo(previousHands[i]) * hz < 4 * Math.PI, label + ' wrist spun faster than 720°/s')
+    }
+    previousHands = hands
     previous = pose
     const station = w.diveLine.station
     const hand = station > target ? 1 : Math.floor(2 * d.cycle) % 2
