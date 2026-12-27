@@ -282,6 +282,7 @@ export class SharedSave {
       l.code === code && l.training && !l.abandoned ? Math.max(when, l.when || 0) : when, 0)
     for (const [code, mark] of Object.entries(other.best)) {
       const was = mine.best[code], left = other.spare[code]
+      const confirmed = Math.max(mine.steps?.[code]?.confirmed ?? was ?? 0, other.steps?.[code]?.confirmed ?? mark)
       if (was === mark) {
         const here = last(logs, code), there = last(theirs.logs, code)
         if (left != null && (there === here ? left > (mine.spare[code] ?? -1) : there > here)) mine.spare[code] = left
@@ -295,6 +296,15 @@ export class SharedSave {
         else mine.spare[code] = left
         if (other.steps?.[code]) mine.steps = { ...mine.steps, [code]: other.steps[code] }
         else delete mine.steps?.[code]
+      }
+      // A larger, unconfirmed best in one tab must never take away the
+      // technique already earned in the other.
+      const step = mine.steps?.[code]
+      if (step?.confirmed != null && step.confirmed < confirmed) {
+        const updated = { ...step }
+        if (confirmed < mine.best[code]) updated.confirmed = confirmed
+        else delete updated.confirmed
+        mine.steps = { ...mine.steps, [code]: updated }
       }
     }
 

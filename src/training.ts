@@ -17,7 +17,9 @@ export const spareReserve = 10
 const missed = -1
 // White cards at the best that left enough for the next step, and the step
 // that was tried from here and failed.
-type Step = { easy: number, failed: number }
+// After a narrow stretch, keep the previous confirmed mark for technique
+// and endurance until the new best has been matched.
+type Step = { easy: number, failed: number, confirmed?: number }
 function remember({ best, spare }: { best: Record<string, number>, spare: Record<string, number> }, log: Card) {
   const { code, card } = log
   if (card !== 'white' || !Object.hasOwn(trainingRules, code)) return
@@ -45,7 +47,18 @@ export function trainingProfile(saved?, logs: Card[] = []) {
   }
   // Migrate existing career cards once. Pre-career films, record demos
   // and uncompleted announcements must not become earned capacity.
-  if (saved && !saved.best) for (const log of dives) if (log?.training) remember({ best, spare }, log)
+  const recorded: Record<string, Partial<Step>> = {}
+  if (saved && !saved.best) for (const log of dives) if (log?.training) {
+    remember({ best, spare }, log)
+    // A dive completed in another tab during restore can arrive as a log
+    // alone. Older cards without this field keep their established gains.
+    const { code } = log
+    if (log.card === 'white' && (log.result ?? log.target) === best[code]) {
+      const { confirmed } = log.training as Partial<Step>
+      if (confirmed == null) delete recorded[code]
+      else recorded[code] = { confirmed }
+    }
+  }
   if (saved?.spare) {
     for (const [code, value] of Object.entries(saved.spare))
       if (Object.hasOwn(best, code)) spare[code] = value === missed ? missed : bounded(value, 100)
@@ -54,8 +67,13 @@ export function trainingProfile(saved?, logs: Card[] = []) {
     if (log?.training && (log.result ?? log.target) === best[log.code]) remember({ best, spare }, log)
   }
   const steps: Record<string, Step> = {}
-  for (const [code, { easy, failed }] of Object.entries<Partial<Step>>(saved?.steps || {}))
-    if (Object.hasOwn(best, code)) steps[code] = { easy: bounded(easy, 9), failed: failed > best[code] ? failed : 0 }
+  for (const [code, step] of Object.entries<Partial<Step>>(saved?.steps || recorded)) {
+    if (!step || !Object.hasOwn(best, code)) continue
+    const { easy, failed, confirmed } = step
+    steps[code] = { easy: bounded(easy, 9), failed: failed > best[code] ? failed : 0 }
+    if (trainingRules[code].step && Number.isFinite(confirmed) && confirmed >= 0 && confirmed < best[code])
+      steps[code].confirmed = confirmed
+  }
   return { xp: bounded(saved?.xp, maxXP), practice, best, spare, lungs: lungSize(saved?.lungs),
     ...(Object.keys(steps).length ? { steps } : {}) }
 }
@@ -121,7 +139,8 @@ export function fitness(profile, code) {
   const best = profile?.best?.[code] ?? 0
   const { start, gain, step, cost, form, limit, specialist = 0, sustained = 0, rushed = 0, deep = 0 } = trainingRules[code]
   const fixed = step === 0
-  const progress = fixed ? 1 : Math.min(1, best / form)
+  const confirmed = profile?.steps?.[code]?.confirmed ?? best
+  const progress = fixed ? 1 : Math.min(1, confirmed / form)
   const technique = practice - Math.max(0, practice - 1/3) * .75 * (1 - progress)
 
   // General conditioning transfers, but most of the usable reserve comes
@@ -132,19 +151,19 @@ export function fitness(profile, code) {
   // What carries over from another discipline counts like a best one step
   // short of it. Technique still starts from nothing here.
   const carried = carriedRange(profile, code)
-  const known = Math.max(best, carried.range - step)
+  const known = Math.max(confirmed, carried.range - step)
   const specific = fixed ? start + gain * practice :
     known > 0 ? Math.max((known + step) * cost * 1.32, (start + gain) * progress) : 0
   // Mastering a stroke used to unlock the entire event budget at once.
   // Earn the last portion through personal bests in this event, up to the
   // penultimate step. Announcing a longer attempt never grants endurance.
-  const mastery = specialist ? Math.min(1, Math.max(0, (best - form) / (limit - step - form))) : 1
+  const mastery = specialist ? Math.min(1, Math.max(0, (confirmed - form) / (limit - step - form))) : 1
   const ceiling = start + gain * (1 - specialist * (1 - mastery))
   const hurry = rushed * (1 - mastery)
   const capacity = Math.min(conditioning, ceiling, Math.max(transfer, specific))
-  // Keep a first goal for transferable fitness. After that each white
-  // card establishes one more step, even once form has reached 100%.
-  const own = Math.max(10, best + step, Math.floor(transfer * .84 / cost / step) * step)
+  // The new best itself is familiar. The step beyond it comes with
+  // confirmation, so a repeat never pays for unfamiliar metres twice.
+  const own = Math.max(10, best, confirmed + step, Math.floor(transfer * .84 / cost / step) * step)
   const familiar = fixed ? 0 : Math.max(own, carried.range)
   // The specialist ceiling must not strand a fully trained avatar one
   // step short of mastery. Keep this inside the same one-PB-step bound.
@@ -160,7 +179,7 @@ export function fitness(profile, code) {
     // Name the source only while it decides the range.
     carried: !fixed && carried.range > own ? carried : undefined,
     endurance: specialist ? Math.round(100 * capacity / (start + gain)) : undefined,
-    technique, best, breath, capacity, cost: 100 / (capacity * breath.budget),
+    technique, best, ...(confirmed < best ? { confirmed } : {}), breath, capacity, cost: 100 / (capacity * breath.budget),
   }
 }
 // What the best has to leave for one step more. Going farther costs about as
@@ -179,6 +198,7 @@ export function goalFor(profile, code, limits: number[]) {
   // Capacity grows slowly after mastery. Never send a diver back below a
   // proven best, and offer the next step once that best left some reserve.
   const spare = profile.spare?.[code]
+  if (profile.steps?.[code]?.confirmed != null) return onSlider(best, limits)
   const next = nextStep(profile, code, limits), enough = next && (spare ?? 0) >= next.left
   if ((technique === 1 || spare === missed || next?.failed) && best && trainingRules[code].step) {
     // At full technique the conditioning estimate can already be ahead
@@ -199,7 +219,10 @@ function onSlider(rawGoal: number, [min, max, step]: number[]) {
 // as the reward reference so a shallow line can't pay elite XP indefinitely.
 export function cardXP(profile, code, target, [min, , step]: number[]) {
   if (trainingRules[code].step === 0) return Math.min(75, 45 + target / 20)
-  const reference = onSlider(fitness(profile, code).rawGoal, [min, Infinity, step])
+  // Price shorter attempts against the whole record. Deferring a training
+  // gain must never make those attempts pay extra.
+  const earned = profile?.steps?.[code]?.confirmed == null ? profile : { ...profile, steps: undefined }
+  const reference = onSlider(fitness(earned, code).rawGoal, [min, Infinity, step])
   return Math.max(5, Math.round(50 * Math.min(1, target / reference)))
 }
 
@@ -240,6 +263,13 @@ export function settleTraining(profile, log, limits) {
       if (log.target > before.best) delete profile.steps[code]
       const next = nextStep(profile, code, [0, limit, step])
       if (next) profile.steps[code] = { easy: Math.min(9, next.easy + Number(log.energy >= next.left)), failed: next.failed }
+      else delete profile.steps[code]
+      // A record and the XP stand. Only defer its full training benefit
+      // for a new, unfamiliar best that left too little for another step.
+      if (log.target > before.familiar && log.energy < (next?.left ?? spareReserve)) {
+        profile.steps[code] ??= { easy: 0, failed: 0 }
+        profile.steps[code].confirmed = before.best
+      }
     }
   } else if (!log.abandoned && before.best && log.target >= before.best && trainingRules[code].step && !slipped(log) &&
     log.target <= goalFor(profile, code, limits) && (log.blackout || log.result < log.target)) {
@@ -248,7 +278,7 @@ export function settleTraining(profile, log, limits) {
     // count, nor does a missed equalization or a dive that the player left.
     const failed = log.target > before.best ? log.target : profile.steps?.[code]?.failed ?? 0
     profile.spare = { ...profile.spare, [code]: missed }
-    profile.steps = { ...profile.steps, [code]: { easy: 0, failed } }
+    profile.steps = { ...profile.steps, [code]: { ...profile.steps?.[code], easy: 0, failed } }
   }
   // A best is no reason to go deeper for a diver who can hardly do less. Hold
   // the next step until that best has been repeated with enough in hand.
@@ -260,6 +290,7 @@ export function settleTraining(profile, log, limits) {
   return {
     from: before.level, level: after.level, gain: after.xp - before.xp, xp: after.xp,
     initial: before.technique, practice: Math.round(100 * after.technique), best: after.best,
+    ...(after.confirmed != null ? { confirmed: after.confirmed } : {}),
     enduranceBefore: before.endurance, endurance: after.endurance,
     rangeBefore: before.familiar, range: after.familiar, carried: after.carried,
     // A best earned here can open up the other disciplines as well.
