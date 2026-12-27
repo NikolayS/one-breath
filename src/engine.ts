@@ -267,7 +267,7 @@ export const mouthfillTarget = 35
 // metre at the surface, and how much each metre grows with depth.
 const climb: Record<string, [metre: number, deeper: number, hurry?: number]> = {
   CWTB: [.335, .0032], CWT: [.297, .0027], FIM: [.30, .0025, .00012], CNF: [.35, .0038, .00019],
-  VWT: [.322, .0029], NLT: [.135, 0], SKA: [.172, 0],
+  VWT: [.322, .0029], NLT: [.17, 0], SKA: [.27, 0],
 }
 // Points in hand at the surface when the last warning is given.
 const spareReturn = 6
@@ -1683,7 +1683,10 @@ export class Dive {
         // depth never incurs another charge or increases the scored result.
         const extra = this.rangeEffort(previous, this.progress)
         const metres = this.fitness && !this.pool ? this.peakDepth - previous : 0
-        const descent = metres > 0 ? metres * (.30 + this.fitness.deep * smooth((previous + metres / 2 - 42) / 64)) : 0
+        // A carried diver spends more time in the water but does less
+        // work per metre. Keep the full cost of waiting for the team.
+        const perMetre = this.code === 'SKA' ? .14 : this.code === 'NLT' ? .23 : .30
+        const descent = metres > 0 ? metres * (perMetre + this.fitness.deep * smooth((previous + metres / 2 - 42) / 64)) : 0
         this.depthCost += descent * this.reserveScale
         const ease = this.turnEase, spent = dt * ease
         this.strainCost += spent * strain * this.reserveScale
@@ -1812,10 +1815,30 @@ export class Dive {
       const impulse = 1 - smooth((this.t - 1.05) / 0.75)
       dv = mix(dv, (1.31 - this.v) * 2.9, impulse)
     }
-    if (this.automatic) dv = (1.93 - this.v) * 2.7
-    if (this.up && (this.code === 'NLT' || this.code === 'SKA')) {
-      const rate = this.code === 'NLT' ? 1.94 : 1.53
-      dv = mix(dv, (-rate - this.v) * 2, power)
+    if (this.automatic) {
+      dv = (1.93 - this.v) * 2.7
+      if (this.hauled) {
+        // The diver takes the rig below the float. Balance its submerged
+        // weight and the diver's changing lift against quadratic drag.
+        const sink = this.code === 'SKA' ? 1.30 : 1.51
+        const fall = sink ** 2 + .38 * this.b - this.v * relative
+        dv = mix(dv, fall, smooth((this.d - 2.8) / 2))
+      }
+    }
+    if (this.up && this.hauled) {
+      // The rider bends the knees on the same cycle as the team haul.
+      // For the sled, ramp lift as the bag unfolds and fills in sled.ts.
+      const stone = this.code === 'SKA'
+      const lift = stone
+        ? (1.10 - .16 * this.load) ** 2 * (1 - .4 * Math.sin(2 * Math.PI * this.cycle))
+        : 1.56 ** 2 * smooth((turnAge(this) - .7) / 1.1)
+      const pull = .38 * this.b - lift - this.v * relative
+      // If the launch was aborted at the float the crew still has
+      // the short line. Hand over to the rig as on the way down.
+      const rig = this.tag ? 1 : smooth((this.turnDepth - 3.5) / 2)
+      const recover = (-(stone ? 1.53 : 1.94) - this.v) * 2
+      const passive = .74 * (this.b - drag)
+      dv = mix(mix(dv, recover, power), mix(passive, pull, power), rig)
     }
     if (this.pool && this.code !== 'DNF') dv += drag * .37 * (1 - power)
     if (this.up && this.earlyTurn && dt > 0 && this.turnDepth - this.d < .85 && turnAge(this) < 1.06 + dt) {

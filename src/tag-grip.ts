@@ -25,7 +25,7 @@ const sides: Record<string, { turn: number, at: [number, number] }> = {
   CWT: { turn: .16, at: [-.006, .046] }, CWTB: { turn: .06, at: [-.006, .046] },
   CNF: { turn: .40, at: [-.008, .044] }, FIM: { turn: .40, at: [-.008, .044] },
   VWT: { turn: .06, at: [-.006, .046] },
-  NLT: { turn: 1.20, at: [-.012, .046] }, SKA: { turn: 1.20, at: [-.012, .046] },
+  NLT: { turn: 1.20, at: [-.014, .041] }, SKA: { turn: 1.20, at: [-.017, .042] },
 }
 const side = (code?: string) => sides[code ?? 'CWT'] ?? sides.CWT
 const basis = (along: T.Vector3, up: T.Vector3) => new T.Quaternion().setFromRotationMatrix(
