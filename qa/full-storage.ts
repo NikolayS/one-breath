@@ -110,8 +110,43 @@ try {
     assert.equal(log.film?.length || 0, tight ? 0 : 600)
     if (!tight) assert.equal(log.trace.length, 112)
   }
+  // Keep both, with a replay on either side. Little room for the second one.
+  const mine = { credits: 1260, ...quiet, logs: [{ ...dive(11, 9000), film, trace }] }
+  for (const free of [8000, 200000]) {
+    const m = await fresh(fill, { save: JSON.stringify(mine), free })
+    await m.goto(origin + '/docs/#settings')
+    await m.locator('#saveBackup').waitFor()
+    const before = await main(m), tight = free < 10000
+    await m.setInputFiles('#backupFile', file)
+    await m.locator('#keepBoth').waitFor()
+    assert.equal(await m.locator('#leftOut').count(), tight ? 1 : 0)
+    if (tight) {
+      assert.match(await m.locator('#leftOut').innerText(), /1 replay.*keep both files/s)
+      assert.equal(await m.locator('#keepBoth').innerText(), 'Keep both without them')
+    }
+    if (process.env.PICTURES) await m.screenshot({ path: process.env.PICTURES + '/keep-both-' + (tight ? 'tight' : 'roomy') + '.png' })
+    // The progress here can still be saved first, with its replay.
+    const [first] = await Promise.all([m.waitForEvent('download'), m.locator('#saveFirst').click()])
+    const original = JSON.parse(readFileSync(await first.path(), 'utf8'))
+    assert.deepEqual(original.profile.logs.map(l => [l.when, l.film.length]), [[9000, 600]])
+    assert.equal(await main(m), before, 'Nothing changes before the player agrees')
+    await m.locator('#keepBoth').click()
+    await m.waitForFunction(() => /together/.test(document.querySelector('#toast').textContent))
+    assert.match(await m.locator('#toast').innerText(), tight ? /without 1 replay/ : /^Your progress is together$/)
+    await m.reload()
+    await m.waitForFunction(() => document.querySelector('#balance').textContent !== '0')
+    const { logs } = JSON.parse(await main(m))
+    assert.deepEqual(logs.map(l => [l.when, l.film?.length || 0]), [[9000, 600], [5000, tight ? 0 : 600]])
+    if (tight) {
+      // The same file again: still no room, and it still says so.
+      await m.goto(origin + '/docs/#settings')
+      await m.setInputFiles('#backupFile', file)
+      assert.match(await m.locator('#leftOut').innerText(), /1 replay/)
+    }
+    await m.context().close()
+  }
   assert.deepEqual(errors, [])
-  console.log('PASS · A restore names what is left out before replacing anything')
+  console.log('PASS · A restore or a join names what is left out before changing anything')
 } finally {
   await browser.close()
 }
