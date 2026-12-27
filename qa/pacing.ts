@@ -86,9 +86,11 @@ for (const code of ['FIM', 'CNF']) {
   assert(first[0].energy - hold.cards.at(-1)!.energy > 5, code + ' stays flat with the button held')
 }
 
-// Technique carries the diver farther. A full streamline keeps the seconds to
-// the 60 m plate from before drag followed technique, so records cannot move.
-for (const [code, plate] of [['CWT', 44.92], ['CWTB', 49.97], ['FIM', 58.33], ['CNF', 52.20]] as const) {
+// Technique carries the diver farther. These are the 60 m held-input
+// regression clocks, not target times for the simulation. The former
+// CWTB 49.97 s included full blade purchase throughout the descent.
+// Check actual intermediate depths independently in bifin-response.ts.
+for (const [code, plate] of [['CWT', 44.92], ['CWTB', 58.41], ['FIM', 58.33], ['CNF', 52.20]] as const) {
   const swim = (practice: number) => {
     const t = eliteProfile(code)
     t.practice[code] = practice

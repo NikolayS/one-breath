@@ -43,17 +43,20 @@ for (const r of validation) {
   assert(r.samples.every(([t,z],i)=>z>0 && z<r.m && t<r.total && t>(r.samples[i-1]?.[0]||0)))
 }
 
+export function sampleDepth(d: ReturnType<typeof trial>['d'], time: number) {
+  const b=d.trace.findIndex(p=>p[0]>=time)
+  if (b>0) {
+    const [t0,z0]=d.trace[b-1], [t1,z1]=d.trace[b]
+    return z0+(z1-z0)*(time-t0)/(t1-t0)
+  }
+  if (d.card==='white' && time>=d.t) return 0
+}
 function checkpoints() {
   console.log('meet\tathlete\tm\tleg\ttime_s\tdepth_m\tprofile\tsim_m\terror_m\tcard')
   for(const r of validation) for(const [label,profile] of Object.entries(profiles)) {
     const {d}=trial(r,profile)
     for(const [time,z] of r.samples) {
-      const b=d.trace.findIndex(p=>p[0]>=time)
-      let value:number
-      if (b>0) {
-        const [t0,z0]=d.trace[b-1], [t1,z1]=d.trace[b]
-        value=z0+(z1-z0)*(time-t0)/(t1-t0)
-      } else if (d.card==='white' && time>=d.t) value=0
+      const value=sampleDepth(d,time)
       const phase=time<=r.down[0] ? 'down' : time>=r.down[1] ? 'up' : 'turn'
       console.log([r.meet,r.athlete,r.m,phase,time,z,label,value?.toFixed(2),
         value==null?'':(value-z).toFixed(2),d.card].join('\t'))

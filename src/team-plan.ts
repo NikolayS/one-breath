@@ -73,7 +73,14 @@ const rates: Record<string, [kick: number, glide: number, home: number]> = {
   VWT: [1.55, 1.55, 1.12], NLT: [1.55, 1.55, 1.52], SKA: [1.36, 1.36, .98],
 }
 const rate = (code: string) => rates[code] ?? rates.CWT
-export const passing = (code: string, depth: number) => min(depth, 18) / rate(code)[0] + max(0, depth - 18) / rate(code)[1] + .2
+// Extra approach time with bifins. The swimmer builds speed slowly and then
+// carries it through the glide. Shift the pair's departure, keeping the
+// distance between stops and their swimming pace independent of the athlete.
+function approach(code: string, d: number) {
+  return code === 'CWTB' ? min(2.6, max(0, .16 * d - .6)) - 2.4 * clamp((d - 20) / 10) : 0
+}
+export const passing = (code: string, depth: number, target = depth) =>
+  min(depth, 18) / rate(code)[0] + max(0, depth - 18) / rate(code)[1] + .2 + approach(code, target)
 // Every athlete slows down over the last sixteen metres, less so where the
 // arms still pull on the rope. The turn itself is unhurried.
 export const climbing = (code: string, from: number, to: number) =>
@@ -125,7 +132,7 @@ const marks: Record<string, Record<string, Mark[]>> = {
     CWT: [[-2.5, -3.15, .7, .4], [-1.9, -1.25, .7, .4], [-3.1, -4.35, .5, .4], [-1.25, -.6, .7]],
     'CWT long': [[-2.5, -3.75, .7, .8], [-1.25, 1.25, .2, .4], [-2.5, -3.15, .2, .8], [-.65, 0, .7, .4]],
     'fins short': [[-1.25, -3.1, .62, .8], [-3.15, 1.25, .7, .8], [0, -2.5, .62, .4], [-1.25, 1.25, .7, .8]],
-    fins: [[-1.25, -2.5, .7], [1.9, 3.75, .5, .4], [-.65, -3.75, .6], [3.1, 5.6, .6, .4]],
+    fins: [[-.8, -2.5, .7], [1.9, 3.75, .5, .4], [-.65, -3.75, .6], [3.1, 5.6, .6, .4]],
     'fins long': [[-.6, -1.25, .45, .4], [1.85, 2.5, .2, .4], [-1.25, -1.9, .2, .4], [1.9, 3.15, .45, .8]],
     'FIM short': [[-1.85, -2.5, .7], [-.65, 1.25, .7], [3.75, -.3, .78, .8], [-1.25, 1.9, .62, .4]],
     FIM: [[-1.9, -5.6, .7, .4], [1.85, 2.9, .7], [4.7, .1, .72], [0, 3.15, .7]],
@@ -136,6 +143,11 @@ const marks: Record<string, Record<string, Mark[]>> = {
   },
   // Along the bottom of California. The share of the depth has no part in it.
   bottom: {
+    // Once the line reaches the canyon lip the athlete can pass much
+    // closer to the pair. Let them turn along the slope towards shore.
+    'CWTB short': [[-3.65, -4.3, 1, .5], [-1.65, -1.1, 1], [-3.55, -4.3, 1, .5], [-2.2, -3.2, 1, .5]],
+    CWTB: [[-3.65, -4.65, 1, .65], [-1.2, -.65, 1, .5], [-4.2, 1.8, 1, .5], [-.2, .8, 1, .5]],
+    'CWTB shelf': [[-2.35, -2.5, 1, .74], [-1.2, 2.35, 1, .74], [-5.05, 1.8, 1, .5], [-1.05, 1.65, 1, .74]],
     'CWT short': [[-3.2, -3.2, 1], [-2.2, -1.2, 1], [-4.2, -5.2, 1, .5], [-1.2, .8, 1]],
     CWT: [[-3.2, -1.2, 1, .5], [-2.2, -4.2, 1], [-5.2, -.2, 1, .5], [-1.2, -.2, 1, .5]],
     'fins short': [[-3.2, -5.2, 1, .5], [-1.2, -.2, 1], [-2.2, -5.2, 1, .5], [-2.2, -3.2, 1, .5]],
@@ -148,7 +160,7 @@ const marks: Record<string, Record<string, Mark[]>> = {
   },
   cove: {
     CWT: [[-4.2, -5.2, 1], [-.2, -3.2, 1], [-2.2, -3.2, 1], [.8, -.2, 1]],
-    fins: [[-4.2, -5.2, 1], [-2.2, -2.2, 1], [-3.2, 4.5, 1], [-.2, -1.2, 1]],
+    fins: [[-4.2, -5.65, 1], [-2.2, -2.2, 1], [-3.2, 4.5, 1], [-.2, -1.2, 1]],
     FIM: [[-5.2, -5.2, 1], [-4.2, -5.2, 1], [4.5, 1.8, 1], [-1.2, -5.2, 1]],
     CNF: [[-5.2, -1.2, 1, .15], [-2.2, -1.2, 1], [-4.2, -2.2, 1], [-5.2, -.2, 1]],
   },
@@ -171,7 +183,7 @@ const upright: Record<string, Record<string, (Mark | undefined)[]>> = {
     CWT: [[3.75, -3.9, .6], , [-2.5, -3.15, .7, .4], [-1.9, -1.3, .7, .8]],
     'CWT long': [[3.15, -3.75, .7, .8], [0, .65, .2, .4], [3.15, -3.75, .2, .8]],
     'fins short': [[0, -1.85, .7, .8]],
-    fins: [, [-3.75, -.65, .7, .4], , [-3.75, -2.5, .7, .8]],
+    fins: [[-1.25, -2.05, .7], [-3.75, -.65, .7, .4], , [-3.75, -2.5, .7, .8]],
     'fins long': [, [1.9, 3.15, .2, .8]],
     'FIM short': [[4.45, -1.76, .71, .8], [-.65, .9, .7, .8], [4.35, -1.5, .78, .4], [-1.25, .65, .7, .4]],
     FIM: [[4.7, 0, .72], [1.85, 2.5, .7], [4.7, 1, .7, .4], [-5, -3.5, .7, .8]],
@@ -179,6 +191,9 @@ const upright: Record<string, Record<string, (Mark | undefined)[]>> = {
     'CNF long': [[-2.5, -3, .75], [0, .65, .7], [-2.5, -3, .65, .2], [0, .65, .6]],
   },
   bottom: {
+    'CWTB short': [[-.2, -1.2, 1], [-.65, .25, 1], [-.85, -1.1, 1], [-1.65, -1.55, 1]],
+    CWTB: [[-1.2, -3.05, 1, .5], [1.15, -1.2, 1, .65], [-.2, -1.2, 1, .5], [1.35, -5.65, 1, .5]],
+    'CWTB shelf': [[-2.1, -2.2, 1, .5], [-.65, -2.1, 1, .65], [-.2, -1.2, 1, .5], [2.7, -5.2, 1, .5]],
     'CWT short': [[-1.2, -2.2, 1], [-.2, -1.2, 1, .5], [-.2, -3.2, 1, .5], [.8, -1.2, 1, .5]],
     CWT: [[-.2, -3.2, 1, .5], [.8, -3.2, 1, .5], [.8, -3.2, 1, .5], [-.2, -3.2, 1]],
     'fins short': [[-.2, -1.2, 1], [-.2, -.2, 1], [-2.2, -.2, 1], [-1.2, -.2, 1]],
@@ -216,7 +231,8 @@ export function tour(site: number, code: string, target: number, visit: number, 
   if (!daytime[site]) return null
   const nth = pairsBefore(site, visit) & 3, opposite = (nth & 1) === 1, reef = site === 1, cove = site === 30
   const where = reef ? 'reef' : cove ? 'cove' : site === 9 ? 'shore' : 'bottom', place = marks[where], size = target < (reef ? 25 : 13) ? ' short' : target < 40 ? '' : ' long'
-  const kind = code in place ? code : 'fins', row = kind + size in place ? kind + size : kind
+  const kind = code in place ? code : 'fins'
+  const row = site === 31 && kind === 'CWTB' && target >= 25 ? 'CWTB shelf' : kind + size in place ? kind + size : kind
   const [down, back, deep, closer = 0] = (!wide && upright[where][row]?.[nth]) || place[row][nth]
   let way: Stop[], first: number, up: number
   if (reef) {
@@ -246,7 +262,7 @@ export function tour(site: number, code: string, target: number, visit: number, 
     }
     // Over a bottom far below the plate, they are in the picture around the turn.
     const level = coastal(site) ? min(h, target) : h
-    first = passing(code, level); up = max(3, level - 1.4)
+    first = passing(code, level, target); up = max(3, level - 1.4)
   }
   if (opposite) way.reverse()
   const expect = passing(code, target) + climbing(code, target, up), between = expect - first

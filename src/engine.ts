@@ -510,7 +510,7 @@ export class Dive {
   // The glide before one pull of a live free immersion, 0..1.
   declare pullTiming?: { pull: number, share: number }
   declare failurePhase: string
-  private homeward?: { energy: number, cost: number, cue: number, plan?: number }
+  private homeward?: { energy: number, cost: number, cue: number, plan?: number, paced?: number }
   declare drifted: boolean
   declare lastAdvance: number
   declare drift?: import('./drift.ts').SurfaceSwim
@@ -707,6 +707,15 @@ export class Dive {
       return (.28 + .72 * load) * (1 - smooth((risen - 2.7) / 5.3))
     }
     return this.finResistance(this.buoyancy) * mix(1, cruisingKick, smooth((risen - 3.5) / 8.5))
+  }
+  // In a flutter, the next blade enters water already moving aft. As
+  // the diver picks up speed there is less purchase and less work per
+  // sweep. A correction after a glide gets fresh water again. Keep the
+  // loaded push out of the turn independent of this descent effect.
+  private get flutterLoad() {
+    if (this.code !== 'CWTB' || this.phase !== 'down') return 1
+    const advance = smooth((this.v - .58) / .63)
+    return 1 - .40 * advance * (1 - smooth(this.freefall))
   }
   // Signed load supported by the spare arm at the tag. On a light rig
   // the arm resists rising. A sled or stone has its own support.
@@ -934,7 +943,7 @@ export class Dive {
   // Reserve it takes to carry on for this many seconds, turn and swim home
   // with the stroke held all the way. A copy of this dive makes the actual
   // return, so the discipline, kit, buoyancy, water and effort so far count.
-  private swimHome(seconds: number) {
+  private swimHome(seconds: number, paceReturn = false) {
     const copy: Dive = Object.assign(new Dive(this.opts), this,
       { trace: [[0, 0, 0, 0]], events: [], energy: 1e3, assist: true, warned: undefined })
     const kicking = this.drive > .5
@@ -944,7 +953,11 @@ export class Dive {
     while (copy.phase !== 'protocol' && !copy.finished) {
       if (copy.phase === 'plate') copy.turn()
       // Finer steps where the lift changes fastest. Good to within a point.
-      copy.tick(copy.d > 25 ? .15 : .1, true)
+      // A second forecast on a practiced line can test the actual
+      // two-on, one-off rhythm from the debrief. Always drive out of
+      // the turn first. Neither forecast changes the real swimmer.
+      const age = copy.t - copy.turnAt
+      copy.tick(copy.d > 25 ? .15 : .1, !paceReturn || !copy.up || age < 3 || age % 3 < 2)
     }
     // A rig that can't lift the diver has its own warnings.
     return copy.phase === 'protocol' ? 1e3 - copy.energy : 0
@@ -965,19 +978,36 @@ export class Dive {
   // first. Everywhere else a rehearsal of the way up decides.
   get lowDescentReserve() {
     if (this.phase !== 'down' || this.d <= .8 || this.braking || this.canQueueTag) return false
-    if (this.energy < 16 || (this.returnCue === 2 && this.target > this.fitness.familiar)) return true
+    if (this.energy < 16) return true
+    if (!this.fitness) return false
+    if (this.returnCue === 2 && this.target > this.fitness.familiar) return true
     const inHand = 5
-    if (this.energy >= this.returnCost + inHand) return false
+    const enough = this.energy >= this.returnCost + inHand
+    // A late response can cross from Turn early into Tag & turn. Price
+    // that branch before it is the only one left. An affordable early
+    // turn doesn't imply enough reserve to finish the extra metres.
+    const closing = this.finnedDepth &&
+      this.target - this.d <= .85 + 2.1 * (this.playRate || 1) * Math.max(.9, this.v)
+    if (enough && !closing) return false
     // Stay quiet while the announced depth and the way back are both within
     // reach. A depth inside the practiced range needs hardly any margin. A
     // practiced diver who coasted down can also pace the return for a little
     // less than holding the stroke, and may plan to spend it all.
     const paced = this.hauled ? 0 : this.technique * (1 - this.load)
     const known = this.target <= this.fitness.familiar
-    if (!paced && !known) return true
+    if (!enough && !paced && !known) return true
     const now = this.homeward
-    now.plan ??= this.swimHome((this.target - this.d) * 2) || Infinity
-    return now.energy < now.plan * (1 - .05 * paced) + (known ? 1 : inHand) * (1 - paced)
+    const reach = (this.target - this.d) * 2
+    now.plan ??= this.swimHome(reach) || Infinity
+    let cost = now.plan * (1 - .05 * paced)
+    if (known && paced && this.code === 'CWTB' && Number.isFinite(now.plan)) {
+      // A fixed percentage misses how much of this return is against
+      // negative buoyancy. Count at most half of the saving. A tired
+      // or inexperienced swimmer is less likely to keep that rhythm.
+      now.paced ??= this.swimHome(reach, true) || Infinity
+      cost = mix(now.plan, Math.min(now.plan, now.paced), .5 * paced)
+    }
+    return now.energy < cost + (known ? 1 : inHand) * (1 - paced)
   }
   // The same for any depth ahead, as a formula. Many of these are asked for
   // in every step, where a rehearsal of the way up would cost too much.
@@ -1509,6 +1539,9 @@ export class Dive {
     // cost off the hand as it leaves the line. Lift and drag still act.
     const motor = ropeTurn ? 0 : grip * openingPower * power * entryRate * (0.45 + 0.55 * pivot)
     let effortPower = motor * (1 + 0.36 * kick)
+    // Thrust is quadratic. Moving the legs still costs effort even
+    // when the blade is only lightly loaded.
+    if (bifins && this.phase === 'down') effortPower *= Math.sqrt(this.flutterLoad)
     if (this.code === 'FIM') {
       // The recovering arm still costs a little effort during the coast.
       effortPower *= (.42 + 1.55 * lineDraw(this)) * pullEffort(this)
@@ -1817,6 +1850,14 @@ export class Dive {
       // Less frontal area in a glide. Quadratic drag still opposes motion,
       // so the last stroke coasts through neutral and lift builds naturally.
       resistance = this.pool ? 0.92 * (1 + (this.lane?.penalty || 0)) : mix(0.48, 1, power)
+      if (this.code === 'CWTB' && this.phase === 'down') {
+        force *= this.flutterLoad
+        // Draw in the arms and trail both fins to coast. Increasing flow
+        // across the two blades eats into the drag saving at higher speeds.
+        // No forward impulse here, and no assistance against buoyancy.
+        const aligned = smooth(this.freefall) * (1 - power) * (1 - smooth((this.v - .65) / .45))
+        resistance -= .14 * aligned
+      }
     }
     // Use the actual velocity, including during a backslide. Merely
     // turning around cannot change the direction of the water's force.

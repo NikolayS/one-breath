@@ -8,6 +8,7 @@ suite([
   'carry-over',
   'proficiency',
   'pacing',
+  'bifin-response',
   'setup-warning',
   'reserve',
   'turn-warning',

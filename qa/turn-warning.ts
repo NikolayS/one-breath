@@ -97,6 +97,12 @@ for (const [n, { site, i }] of venues.entries()) {
 assert(warnings > 300 && least > 3, 'Too little left · ' + least)
 // A second dive too soon, on the 10 m line that a rested beginner finishes.
 // Close to the plate T takes the tag first, which costs more than turning.
+// Sample the transition at single reserve points. At 75 and 76 a revised
+// bifins kick put a 1.5 s reply just inside the automatic tag window.
+for (const hz of [30,60,90,120]) for (let energy = 68; energy <= 82; energy++) {
+  const { d, warned } = dive({ code:'CWTB', target:10, energy, react:1.5, hz })
+  assert(d.card !== 'red', [energy,hz,warned?.d,d.reason].join(' '))
+}
 let tired = 0
 for (const code of ['CWTB', 'CWT', 'FIM', 'CNF']) for (let energy = 30; energy <= 85; energy += 5)
   for (const react of [.5, 1, 1.5]) for (const hz of [30, 90]) {

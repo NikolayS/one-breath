@@ -123,7 +123,7 @@ export function lanyard(parent, sheath) {
     const edge = cover ? cover.outer / 2 : trainingTube[0] + trainingTube[1]
     // As the cuff lifts above a stiff cover, let the hanging span drop
     // past the outer seam before it curves back toward the slider.
-    const shoulder = cover ? 2.08 - .265 * smooth((a.y - .035) / .155) : 1.2
+    const shoulder = cover ? 2.08 - .365 * smooth((a.y - .035) / .155) : 1.2
     // The thighs fold up beside the harness at the plate. Bring the loose
     // span in front of them, on the diver's side of the rope.
     const tucked = Math.max(braced, smooth((turn + .05) / .13)) * (1 - smooth((turn - .45) / .3))

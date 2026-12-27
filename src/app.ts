@@ -2259,8 +2259,11 @@ function drawHud() {
   setText('energy', Math.ceil(d.energy) + '%')
   $('#gas').style.width = d.energy + '%'
   const mark = $('#lastLengthMark')
-  mark.hidden = !d.recover
-  if (d.recover) mark.style.left = clamp(d.raceEffort.lastCost, 0, 100) + '%'
+  const hideMark = !d.recover
+  if (mark.hidden !== hideMark) {
+    mark.hidden = hideMark
+    if (d.recover) mark.style.left = clamp(d.raceEffort.lastCost, 0, 100) + '%'
+  }
   const stopSwim = (phase === 'swim' || sta) && d.returnCue
   const turnWarning = !d.eqLocked && (d.lowDescentReserve || stopSwim === 2)
   $('#gas').style.background = d.energy < 18 ? '#ff9078' : turnWarning || d.energy < 32 ? '#ffda78' : ''
@@ -2339,7 +2342,7 @@ function drawHud() {
         : count
           ? 'Official top in ' + Math.ceil(d.count)
           : d.automatic
-            ? 'Glide'
+            ? d.code === 'SKA' ? 'Stone' : 'Sled'
             : e.action,
   )
   setText('eqKey', pool && !sta ? 'S' : 'E')
