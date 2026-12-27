@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { Quaternion } from 'three'
 import { catchReach } from '../src/immersion.ts'
 import { skin } from './skin.ts'
 import { cameraScene } from './camera-scene.ts'
@@ -651,3 +652,28 @@ for (const hz of [30, 60, 90, 120]) for (const target of [15, 20, 25]) {
 }
 assert(coastCatches >= 20)
 console.log('FIM glides with a new grip after a pause', coastCatches)
+
+// The support palm used to flip toward the hip in a few frames after
+// turning around the rope. Measure world rotation over the release.
+for (const hz of [60, 120]) {
+  const site = sites[1]
+  const dive = new Dive({ code: 'FIM', site, target: 12, assist: true, mode: 'Training',
+    training: eliteProfile('FIM'), perks: loadout(fresh(), events.FIM, site).perks })
+  const control = strokeControl(dive)
+  const previous = new Quaternion(), palm = new Quaternion()
+  let next = 2.2, samples = 0, peak = 0
+  dive.start()
+  for (let frame = 0; frame < 40 * hz && !dive.finished; frame++) {
+    if (dive.phase === 'plate') dive.turn()
+    if (dive.t >= next) { control.press(dive); next += 2 }
+    control.tick(dive, 1 / hz, false)
+    if (!dive.up) continue
+    if (dive.t - dive.turnAt > 2.6) break
+    draw(dive, 1)
+    w.player.arms[1].end.getWorldQuaternion(palm)
+    if (samples++) peak = Math.max(peak, palm.angleTo(previous) * hz * 180 / Math.PI)
+    previous.copy(palm)
+  }
+  assert(samples > hz)
+  assert(peak < 720, `Abrupt FIM palm release at ${hz} Hz, ${peak.toFixed()} degrees per second`)
+}

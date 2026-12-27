@@ -2067,8 +2067,12 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     if (p.pivotPalm) {
       // Roll the thumb towards the head first. Blending directly to
       // the resting palm can flip as the wrist passes a half turn.
-      const guide = frame(fore, Y)
-      palm.slerp(guide, flex(brace, 0, .62)).slerp(lineFrame, flex(brace, .32, 1))
+      // In FIM the elbow folds close to the ribs on the way off the
+      // plate. Bias the thumb out toward the shoulder as the forearm
+      // approaches vertical, giving the palm the full release to unwind.
+      const lift = p.pull && p.up
+      const guide = frame(fore, lift ? V(-.5, 1, .2) : Y)
+      palm.slerp(guide, flex(brace, 0, lift ? .6 : .62)).slerp(lineFrame, flex(brace, lift ? .15 : .32, 1))
     } else {
       // Release thumb rotation before the cable passes behind the hand.
       const follow = upright && !p.pull ? (p.bare ? .31 : .33) : .29
