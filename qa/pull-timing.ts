@@ -19,22 +19,33 @@ const profiles = {
   experienced: eliteProfile('FIM'),
 }
 type Who = keyof typeof profiles
-const start = (target: number, who: Who, code = 'FIM') => {
-  const d = new Dive({ code, target, site: sites[1], assist: true, mode: 'Training', training: structuredClone(profiles[who]),
-    perks: loadout(fresh(), events[code], sites[1]).perks })
+const start = (target: number, who: Who, code = 'FIM', site = 1) => {
+  const d = new Dive({ code, target, site: sites[site], assist: true, mode: 'Training', training: structuredClone(profiles[who]),
+    perks: loadout(fresh(), events[code], sites[site]).perks })
   return { d, control: strokeControl(d) }
 }
-function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, label: string) => void) {
-  const { d, control } = start(target, who)
+function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, label: string) => void, site = 1, turn = target, rate = 1) {
+  const { d, control } = start(target, who, 'FIM', site)
+  d.playRate = rate
+  let asked: number = null, calls = 0
   let next = 2.2, cue = 0, lifted = 0, pulls = 0, glide = 0, speed = 0, frames = 0
   const count = { taps: 0, queued: 0, ignored: 0 }
   d.start()
   for (let i = 0; i < hz * 900 && !d.finished; i++) {
     if (d.fillDue) d.chargeFill()
-    if (d.phase === 'plate') d.turn()
+    if (d.phase === 'plate' || (d.phase === 'down' && d.d > turn)) d.turn()
     if (d.phase === 'protocol') { d.signal(d.protocol); continue }
     const read = pullReadout(d, control)
     assert(!(read?.label === 'Pull now' && d.liftedHome && d.up), 'Asks for a pull while the coach says to glide')
+    // A call on the way up that the water answers first was up long enough to read.
+    if (read?.label !== 'Pull now') {
+      if (asked != null && d.liftedHome) assert(d.t - asked > .49 * rate, target + ' m, ' + who + ', ' + style + ', ' + hz + ' Hz · Pull now flashed for ' +
+        (1000 * (d.t - asked) / rate).toFixed(0) + ' ms before the lift')
+      asked = null
+    } else if (d.up && asked == null) {
+      asked = d.t
+      calls++
+    }
     let press = false
     if (typeof style === 'number') press = d.t >= next
     else if (style === 'cue' && d.t > 2.2) {
@@ -46,6 +57,7 @@ function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, l
     if (press) {
       const { until, tapped } = control
       control.press(d)
+      asked = null
       if (typeof style === 'number') next += style
       count.taps++
       if (control.until === until) count[control.tapped !== tapped ? 'queued' : 'ignored']++
@@ -59,8 +71,8 @@ function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, l
     if (!lifted && d.up && d.finalGlide) lifted = d.t
     see?.(d, read?.label)
   }
-  assert.equal(d.card, 'white', target + ' m, ' + who + ', ' + style + ' · ' + d.reason)
-  return { d, control, time: d.t, lifted, left: d.energy, timed: control.timed, pulls, glide, speed: speed / frames, ...count }
+  assert.equal(d.card, turn < target ? 'yellow' : 'white', target + ' m, ' + who + ', ' + style + ' · ' + d.reason)
+  return { d, control, time: d.t, lifted, left: d.energy, timed: control.timed, calls, pulls, glide, speed: speed / frames, ...count }
 }
 
 const styles: Style[] = ['hold', .3, .6, .9, 1.2, 1.5, 1.8, 2.2, 3, 'cue']
@@ -92,6 +104,19 @@ for (const [target, who, worth] of [[10, 'beginner', 3], [40, 'club', 5], [40, '
   console.log('120 m · experienced · by the cue', deep.time.toFixed(1) + ' s', deep.left.toFixed(1) + '% left ·', deep.timed, 'of', deep.pulls, 'timed')
   assert(deep.left > 5 && deep.timed > 30)
   assert(deep.left < 9, 'Good timing makes an elite dive easy · ' + deep.left.toFixed(1))
+}
+
+// Dives whose glide ripens just as the water takes over, on long and short taps,
+// by the cue, held, after an early turn, and at a faster game speed. One of them
+// asked for a single frame.
+for (const [target, who, style, hz, site, turn, rate] of [
+  [35, 'club', 2, 120, 2], [60, 'experienced', 'cue', 120, 2], [30, 'club', 2.2, 60, 1], [60, 'experienced', 3, 60, 1],
+  [60, 'experienced', 1.3, 60, 2], [35, 'club', .5, 60, 2], [35, 'club', 'hold', 60, 2], [40, 'club', 2.2, 60, 1, 22],
+  [60, 'experienced', 3, 60, 1, 60, 4], [35, 'club', 3, 60, 1, 35, 2], [35, 'experienced', 3, 60, 1, 35, 3],
+] as const) {
+  const { calls } = swim(target, who, style, hz, undefined, site, turn, rate)
+  // A held button and fast taps never glide. Every other way up is still called.
+  assert(style === 'hold' || style === .5 ? !calls : calls > 1, target + ' m, ' + who + ', ' + style + ' · called ' + calls + ' times')
 }
 
 // The clock decides, not the frame rate.
