@@ -1,5 +1,5 @@
 // bun qa/hands.ts
-// The bare hands on the live rig: clear of the thighs as they swing past in the
+// The hands and the support cuff on the live rig: clear of the thighs in the
 // turn at the plate and as the diver comes up for the first breath, and no skin
 // folded through itself while a finger bends.
 import assert from 'node:assert/strict'
@@ -62,6 +62,10 @@ for (const [code, id, target] of [['CWT', 39, 20], ['CWT', 0, 40], ['CWTB', 30, 
     return b.dot(want) < 0 ? area + b.length() / 2 : area
   }, 0)
   const start = demo(code, id, target, {}).film.find(f => f[6] === 2)![0] / 1000, hz = 48
+  // In the finned turn the fingers can be clear while the opposite knee
+  // comes through the sleeve. Keep the sleeve out of the finger-fold check.
+  const sleeve = all.filter(i => name(i) === 'LeftForeArm'), sleeveAt = new Float32Array(3 * sleeve.length)
+  let cuff = 0, cuffAt = 0
   // From the last rest at the hip, six seconds before the surface, until the hand is up with the signal.
   const top = { left: 0, right: 0, when: 0 }
   for (let i = -6 * 24; i < 5 * 24; i++) {
@@ -82,6 +86,13 @@ for (const [code, id, target] of [['CWT', 39, 20], ['CWT', 0, 40], ['CWTB', 30, 
     movie.sample(d, start + i / hz)
     scene.time = start + i / hz
     scene.render(0)
+    if (d.finnedDepth) {
+      skin(suit, sleeve, sleeveAt)
+      for (let k = 0; k < sleeveAt.length; k += 3) {
+        const depth = legs[1].depth(p.fromArray(sleeveAt, k))
+        if (depth > cuff) [cuff, cuffAt] = [depth, i / hz]
+      }
+    }
     for (const hand of hands) {
       skin(suit, hand.list, hand.at)
       let deep = 0
@@ -94,6 +105,7 @@ for (const [code, id, target] of [['CWT', 39, 20], ['CWT', 0, 40], ['CWTB', 30, 
     }
   }
   const label = `${code} ${target} m`
+  if (d.finnedDepth) expect(cuff < .006, `${label}: the left forearm goes ${(1000 * cuff).toFixed(1)} mm into the right thigh at ${cuffAt.toFixed(2)} s`)
   console.log(label, hands.map(h => `${h.side} hand ${(1000 * h.sunk).toFixed(1)} mm into a thigh at ${h.when.toFixed(2)} s, ${h.frames} frames, ${(1e6 * h.folded).toFixed(0)} mm² folded at ${h.fold.toFixed(2)} s`).join(' · '))
   console.log(`${label} at the surface: left hand ${(1000 * top.left).toFixed(1)} mm, right hand ${(1000 * top.right).toFixed(1)} mm into a thigh, deepest at ${top.when.toFixed(2)} s`)
   for (const side of ['left', 'right'] as const) expect(top[side] < .006, `${label}: the ${side} hand goes ${(1000 * top[side]).toFixed(0)} mm into a thigh ${top.when.toFixed(2)} s from the first breath`)
