@@ -171,7 +171,7 @@ export function colony(form: Shape, low: boolean, lean = false) {
     // A plate that widens out of the wall like a bracket. Its back edge is in
     // the stone. The two fans meet on a common outline on lighter meshes.
     // Keep two normals there, but bend both by exactly the same amount.
-    const whole = !low && !lean, sides = lean ? (low ? 7 : 10) : (low ? 10 : 17), wave = 6*rng(), first = position.length/3
+    const whole = !low && !lean, sides = low ? 7 : lean ? 10 : 13, wave = 6*rng(), first = position.length/3
     const rim = (a: number) => 1+.10*sin(2*a+wave)+.09*sin(3*a+2*wave)+(low ? 0 : .07*sin(5*a-wave))
     for (let under = 0; under < 2; under++) for (let k = 0; k < sides; k++) {
       const a = TAU*(k+.16*sin(2.4*k+wave))/sides, w = .92*rim(a)
