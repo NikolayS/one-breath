@@ -455,12 +455,19 @@ function coveFloor(w) {
   const grid = base.geometry.parameters.widthSegments
   const index = x => Math.round((x + 20) * grid / 40)
   const matrix = new T.Matrix4()
-  const point = V()
+  const point = V(), local: T.Matrix4[] = []
   for (let i = 0; i < rocks.count; i++) {
     rocks.getMatrixAt(i, matrix)
     point.setFromMatrixPosition(matrix)
     const k = index(point.z) * (grid + 1) + index(point.x)
     assert(uv.getX(k) < .95, 'contact shadow detached from rock')
+    local.push(matrix.clone().invert())
+  }
+  // Circular shadows used to overlap across open slopes. Strong contact
+  // shade belongs within two radii of a stone, measured in its own axes.
+  for (let k = 0; k < uv.count; k++) if (uv.getX(k) < .65) {
+    assert(local.some(inverse => point.fromBufferAttribute(base.geometry.attributes.position, k)
+      .applyMatrix4(inverse).lengthSq() < 2.5 ** 2), 'open slope in deep contact shade')
   }
   assert.equal(uv.getX(0), 1)
   const stone = rocks.geometry.attributes
