@@ -14,7 +14,7 @@ import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
 import { type Sight, creatures, liveFace, watchful } from './gaze.ts'
-import { Officials, answerer, comeRound, meetEyes, official, regard, reply, roundFront, turnTo } from './observer.ts'
+import { Officials, answerer, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, roundFront, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
@@ -1821,7 +1821,7 @@ export class DiveScene {
         ? smooth(atTurn / (.86 + .13 * cnfEntry)) * (1 - smooth((atTurn - 1.1) / 1.75)) * (1 - reveal) : 0
       const earlyAngle = noFins ? .36 + .35 * cnfEntry : d.code === 'CWTB' ? .51 : profile ? mix(-.96, -.15, u) : -.12
       const base = d.sta && !d.drift ? exchangeBearing(aspect) :
-        mix(mix(profileView, earlyAngle, earlyView), pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
+        mix(mix(profileView, earlyAngle, earlyView), pool ? this.poolBearing(water) : PI / 2 - .24, approachView)
         - this.beside() * water.approach
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
@@ -2179,6 +2179,16 @@ export class DiveScene {
     if (d.drift || d.sta || d.pool && !wide || !d.pool && !official(d) || !this.officials?.lead) return 0
     return d.pool ? .42 * Math.sign(this.player.root.position.z || 1) : wide ? .82 : .74
   }
+  /** Room beside the athlete on a phone in a pool, for the one who gets the
+   * sign. In a rescue the helper is right at their shoulder instead. */
+  pairRoom(water) {
+    if (this.w > this.h || !this.officials?.lead) return 0
+    return gather(this.rescue?.view ?? this.dive, water) * (1 - (this.rescue?.near ?? 0))
+  }
+  poolBearing(water) {
+    const lane = laneBearing(this, water), room = this.pairRoom(water)
+    return room ? mix(lane, pairBearing(this.rescue?.view ?? this.dive, this.player.root.position), room ** 2) : lane
+  }
   surfaceCamera(water, t, target, rest, deckAngle, prone) {
     const { air, approach, shot } = water
     const { camera: cam, dive: d } = this
@@ -2211,11 +2221,13 @@ export class DiveScene {
       center.z += .122 * Math.sign(anchor.z) * edge
     }
     // Whoever the sign goes to belongs in the picture with the athlete.
-    const answered = !d.drift && this.officials?.lead && (d.pool && !wide ? d.sta && official(d) : !d.sta) ? finish * follow : 0
+    const upright = d.pool && !wide && !d.sta
+    const answered = !d.drift && this.officials?.lead && (!d.sta || !wide && official(d)) ?
+      finish * follow * (upright ? this.pairRoom(water) : 1) : 0
     const pair = d.sta && !d.drift ? follow : answered
     if (answered) {
-      const { x, z } = this.officials.lead.root.position
-      const share = (d.pool && wide ? .52 : .40) * answered
+      const { x, z } = upright ? laneEscort(d, anchor, 1) : this.officials.lead.root.position
+      const share = (d.pool && wide ? .52 : upright ? .55 : .40) * answered
       center.x = mix(center.x, x, share)
       center.z = mix(center.z, z, share)
     } else center.x += (wide ? official(d) ? .80 : .40 : .18) * pair
@@ -2247,7 +2259,7 @@ export class DiveScene {
     const dist =
       mix(chase ? 2.72 : 2.07 + .98 * arrival, wide ? 1.78 : 2.05, finish) *
       (wide ? 1 : Math.max(1.2, portraitWidth / cam.aspect)) *
-      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback) * (1 + (answered ? (wide ? (d.pool ? .62 : .45) : d.sta ? .95 : .5) : wide ? .84 : .34) * pair)
+      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback) * (1 + (answered ? (wide ? (d.pool ? .62 : .45) : d.sta ? .95 : upright ? .7 : .5) : wide ? .84 : .34) * pair)
     // Keep the curved seawall and the tower in the same portrait shot.
     const dahab = d.site.id === 1
     const coastAngle = dahab ? .08 : shore ? shoresAngle(d.target, wide) :

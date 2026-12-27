@@ -83,6 +83,13 @@ const tips = (rig: Athlete, eye: T.Vector3) => rig.arms[1].fingers.map(finger =>
   return atan2(at.x - eye.x, at.z - eye.z)
 })
 
+const restsAhead = (d: Dive) => !!d.sprint && (d.laps + 1) * 50 < d.target
+
+/** On a phone held upright the people in a pool keep to lanes far behind the
+ * athlete. For the end of the last length the lens makes room for the one who
+ * gets the sign. Zero until then, one at the surface. */
+export const gather = (d: Dive, water: { rising: number }) => !d.pool || d.sta || d.drift || restsAhead(d) ? 0 : water.rising
+
 /** World yaw of the athlete's gaze from the last metres to the end of the
  * protocol. It settles on the person in front, follows the mask up and out,
  * then comes back to them along with the hand. `half` is the angle from the
@@ -93,7 +100,7 @@ export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: 
   const arriving = heading - (d.pool ? 0 : .25 * narrow)
   // Look for them already as the head comes up for the last time. The
   // breaths between the lengths of a sprint are not addressed to anybody.
-  const resting = d.sprint && (d.laps + 1) * 50 < d.target
+  const resting = restsAhead(d)
   const settle = smooth((onSurface(d) + (resting ? 0 : .8 * rising)) / 1.75)
   const face = beside(atan2(person.x - eye.x, person.z - eye.z), heading)
   const lane = pose.lane
@@ -227,6 +234,14 @@ export function laneEscort(d: Dive, root: T.Vector3, air: number) {
   return { x: nextLane(d) + .27 * (1 - close), z, swim, dir: facing }
 }
 
+/** Where the lens stands for the two of them on a phone, as an angle from
+ * the x axis. However far along the lane the swimmer stops, the one who
+ * answers is the same step to the side of them in the picture. */
+export function pairBearing(d: Dive, root: T.Vector3) {
+  const { x, z } = laneEscort(d, root, 1), away = z - root.z
+  return atan2(away, x) - direction(d) * Math.asin(1.3 / Math.hypot(x, away))
+}
+
 // A judge at the line keeps back until the athlete is on the way up.
 function judgePost(d: Dive, root: T.Vector3, sinceTurn: number) {
   const near = sinceTurn > 0 ? smooth((4.4 - d.depth) / 4) * smooth(sinceTurn / 3.6) : 0
@@ -279,18 +294,31 @@ export class Officials {
   // From outside, a phone held upright has room for one swimmer. `far` moves
   // the others to the lanes behind the athlete, out of the pacer's. The lens
   // that follows the feet looks along those lanes. There they come behind it.
+  // The finish has room for two, so at the end everybody takes their station.
   update(d: Dive, t: number, root: T.Object3D, eye: T.Vector3, water, sinceTurn: number, pose, far?: 'side' | 'chase') {
     if (d.pool) {
       const lane = laneEscort(d, root.position, water.air)
-      if (far && !d.sta) {
-        if (far === 'chase' && water.air < .6) return this.hide()
+      const near = gather(d, water)
+      if (far && !d.sta && near < .83) {
+        // The lens swings back over these lanes on the way up. By then they
+        // are out of the picture, and stay out until they come in again.
+        if (near > .15 || far === 'chase' && water.air < .6) return this.hide()
         // Behind the shoulder, where the way in to the wall leaves them clear
-        // of the distance and the time.
+        // of the distance and the time. For the finish they draw ahead in the
+        // open lane, or drop back before a wall, whichever leaves the frame.
+        const wall = smooth((abs(root.position.z) - 13) / 7)
         lane.x = -4.7
-        lane.z = softMax(lane.z - 2.9 * lane.dir, -22, .4)
+        lane.z = softMax(lane.z - (2.9 + mix(-1.4, 3, wall) * water.approach) * lane.dir, -22, .4)
         if (this.team[1]) this.swimmer(this.team[1], d, t + 2.6, root, eye, -7.2, lane.z, lane, pose)
         this.swimmer(this.lead, d, t, root, eye, lane.x, lane.z, lane, pose)
         return
+      }
+      // Come in to the station from beside the picture, once the lens is
+      // over the water, and never through a wall.
+      if (far && !d.sta) {
+        const b = pairBearing(d, root.position), out = 2.7 * (1 - smooth(.1 * near + onSurface(d) / 2.4))
+        lane.x -= min(0, lane.dir * sin(b)) * out
+        lane.z = clamp(lane.z + lane.dir * cos(b) * out, -wallMark, wallMark)
       }
       this.swimmer(this.lead, d, t, root, eye, lane.x, lane.z, lane, pose)
       if (this.team[1]) {
