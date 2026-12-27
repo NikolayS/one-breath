@@ -266,12 +266,8 @@ const safety =
   '<p class="sub">Breathe normally while playing. The meters and time scale are fictional. Never practice breath-holding in water alone. ' +
   link(links.find(([name]) => name.startsWith('DAN '))[1], 'DAN safety') +
   '</p>'
-function menuView(keep = true) {
-  if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 10 })
-  const venue = sites[state.site]
-  const s = sceneSite(venue, snapshot(venue))
-  $('#wxButton').hidden = !outdoor(s)
-  $('#wxButton').classList.toggle('applied', !!s.weather)
+function warmCoast(s) {
+  if (menu.hidden || screen !== 'home' || state.site !== s.id) return
   // Begin the matching waterline request while the player studies the site.
   // Keep a single prefetch and respect a browser's data-saving preference.
   if (!(navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData && !globalThis.oneBreathFiles) {
@@ -290,6 +286,15 @@ function menuView(keep = true) {
     if (s.id === 40 || s.id === 71) link.removeAttribute('href')
     else link.href = asset('assets/' + coast + '.webp')
   }
+}
+function menuView(keep = true) {
+  if (!sites[state.site] || !events[state.code]) Object.assign(state, { site: 0, code: 'CWTB', target: 10 })
+  const venue = sites[state.site]
+  const s = sceneSite(venue, snapshot(venue))
+  $('#wxButton').hidden = !outdoor(s)
+  $('#wxButton').classList.toggle('applied', !!s.weather)
+  // Let a shared link choose its destination before prefetching.
+  queueMicrotask(() => warmCoast(s))
   pageOf('home', '', s.id)
   photo.style.backgroundImage = 'url(' + asset('assets/' + s.hero + '.webp') + ')'
   photo.classList.toggle('casa', s.feature === 'casa')
@@ -4773,6 +4778,7 @@ window.addEventListener('hashchange', () => {
   if (linksHistory.changed()) followLink()
 })
 if (location.hash) followLink()
+document.documentElement.classList.remove('openingLink')
 if (damagedSave && !heldSave) notify('Part of your save was damaged. Open Settings to restore a backup.')
 if (heldSave && !location.hash) {
   show('damaged', 'Your save is damaged', '<div class="stack progressControls">' + damagedControls() +

@@ -60,6 +60,7 @@ type Case = { name: string, engine: Engine, command: string[], passes: number, o
 const cases: Case[] = [
   ...engines.flatMap(engine => [
     { name: 'audio-return ' + engine, engine, command: ['qa/audio-return.ts', engine], passes: 4 },
+    { name: 'first link ' + engine, engine, command: ['qa/first-link.ts', here, engine], passes: 3 },
     { name: 'two-thumbs ' + engine, engine, command: ['qa/two-thumbs.ts', engine], passes: 7 },
   ]),
   { name: 'webgl-loss', engine: 'chromium', command: ['qa/webgl-loss.ts', here], passes: 6 },
