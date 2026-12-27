@@ -14,7 +14,7 @@ import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
 import { type Sight, creatures, liveFace, sightline, watchful } from './gaze.ts'
-import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, restsAhead, roundFront, turnTo } from './observer.ts'
+import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, restsAhead, roundFront, shoulderTurn, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
@@ -1452,7 +1452,7 @@ export class DiveScene {
         const floatY = -.486 + localSwell + .019 * sin(t * 1.9)
         if (s.suit) s.suit.uniforms.waterY.value = localSwell
         const dx = root.position.x - side, dz = root.position.z - fore
-        const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz) + (official(d) ? 0 : outside.turn * round), smooth(round * 4)) +
+        const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz) + (official(d) ? 0 : shoulderTurn(d) * round), smooth(round * 4)) +
           standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
         const focus = Math.hypot(dx, dz) + .001
         const facing = (dx * sin(yaw) + dz * cos(yaw)) / focus
@@ -1672,14 +1672,15 @@ export class DiveScene {
       const pan = clamp((pose.remove-.844)/.45)
       const back = pan<.15 ? pan*pan/.255 : pan>.85 ? 1-(1-pan)**2/.255 : (pan-.075)/.85
       const peel = surface ? (pool ? smooth((pose.remove-.08)/.70) : smooth((pose.remove-.34)/.44))*(1-back) : 0
-      // By a pool wall the raised hand opens away from the person it is
-      // meant for. Keep enough of the lane across a phone to hold both.
-      const across = pool && sign ? 360/PI*Math.atan(mix(.60,.64,pose.lane.landing)/aspect) : 0
+      // By a pool wall, and with a safety diver out at the buoy, the raised
+      // hand opens away from the person it is meant for. Keep enough of the
+      // water across a phone to hold both.
+      const across = sign && (pool || !official(d)) ? 360/PI*Math.atan((pool ? mix(.60,.64,pose.lane.landing) : .60)/aspect) : 0
       // A lens that turns back round the face opens the view a little to the
       // sides, until it is lifted off.
       const wrap = d.gear.maskModel ? 3.5 * (1 - smooth(pose.remove / .62)) : 0
       const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air) + wrap +
-        10*peel + (pool ? Math.max(0,across-88) : 6*(1-narrow))*sign
+        10*peel + Math.max(pool ? 0 : 6*(1-narrow), across-88)*sign
       if (cam.fov !== fov) {
         cam.fov = fov
         cam.updateProjectionMatrix()

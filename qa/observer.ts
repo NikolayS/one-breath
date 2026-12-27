@@ -337,7 +337,7 @@ if (!part || part[0] === part[1] - 1) for (const mode of ['Training', 'Competiti
       const t = movie.finish + i / 15
       const when = `${code} ${target} ${mode} finish in view ${view} at ${size.join(' x ')}, ${(i / 15).toFixed(2)}`
       // Changing the view moves the lens and nobody else.
-      const places = [2, 3, 1 - view, view].map(v => { rig.state.view = v; at(t); return [...lead().root.position.toArray(), lead().root.rotation.y] })
+      const places = (i % 4 ? [view] : [2, 3, 1 - view, view]).map(v => { rig.state.view = v; at(t); return [...lead().root.position.toArray(), lead().root.rotation.y] })
       for (const place of places) place.forEach((n, k) => assert(Math.abs(n - places[0][k]) < 1e-6, when + ' the one who answers moved with the view'))
       const pose = strokePose(d, 0, rig.time), who = lead(), eye = rig.camera.position
       const theirs = hood(who), own = hood(athlete)

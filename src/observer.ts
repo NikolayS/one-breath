@@ -45,14 +45,18 @@ const shoulders = (d: Dive) => direction(d) > 0 ? -.8 : 0
 
 // Open water in training. There is one way round and one place to stop, for the
 // athlete's own eyes and for every other camera. It stays close to the line, or
-// the safety swimmer leaves the picture on a phone.
-// `turn` brings the shoulders round until the hand that answers clears their
-// own hood. `orbit` is as far as the lens can go before the athlete's hand
-// covers the athlete's cheek.
+// the safety swimmer leaves the picture on a phone. They come up `near`, clear
+// of the athlete's last pull, and ease back to their `post` over the first
+// breaths. There both faces and both raised hands fit side by side. `turn`
+// brings the shoulders round until the hand that answers clears their own hood. `orbit` is as far as
+// the lens can go before the athlete's hand covers the athlete's cheek.
 export const outside = {
-  x: 1.33, z: .68, from: 4.3, over: 3.6, turn: -.92, orbit: .08,
-  bend: [V(-.9, 0, .3), V(.7, 0, .95)],
+  near: { x: .84, z: .52, turn: -.55 }, post: { x: 1, z: .7, turn: -.85 },
+  from: 4.3, over: 3.6, orbit: .125, bend: [V(-.9, 0, .3), V(.7, 0, .95)],
 }
+const easedBack = (d: Dive, k: 'x' | 'z' | 'turn') => mix(outside.near[k], outside.post[k], smooth(onSurface(d) / 1.8))
+/** How far their shoulders are turned from the line to the athlete. */
+export const shoulderTurn = (d: Dive) => easedBack(d, 'turn')
 
 /** Where the person being answered ends up, in metres on the surface. */
 export function station(d: Dive, root: T.Vector3, to = V()) {
@@ -66,8 +70,8 @@ export function station(d: Dive, root: T.Vector3, to = V()) {
     return to.set(max(nextLane(d), apart), 0, z)
   }
   // Clear of the float, a little over an arm's length from both of them.
-  const cover = floatCover(d.gear), { x, z } = official(d) ? { x: 1.53, z: .48 } : outside
-  return to.set(x + (cover?.shiftX || 0), 0, z + (cover?.shiftZ || 0))
+  const cover = floatCover(d.gear), judged = official(d)
+  return to.set((judged ? 1.53 : easedBack(d, 'x')) + (cover?.shiftX || 0), 0, (judged ? .48 : easedBack(d, 'z')) + (cover?.shiftZ || 0))
 }
 
 const onSurface = (d: Dive) => d.surfaceTime + (d.presentation || 0)
