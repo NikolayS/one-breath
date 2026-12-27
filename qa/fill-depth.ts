@@ -101,7 +101,7 @@ assert.equal(whole(80, 10, false, knows(80), .4).fillStop, 'empty')
 assert.equal(whole(80, 'due', false, knows(80), .4).card, 'white')
 // The card gives what was left, and what an early charge cost.
 const line = (from: Fill) => { const d = whole(80, from, false, knows(80)); return chargeLine({ target: 80, result: d.progress, fillStop: d.fillStop, fillFrom: d.fillFrom, fillShort: d.fillShort, fillLeft: d.fillPercent }) }
-assert.match(line(10), /^ · \d+% left at the plate\. Charged from 14 m, about 12% more$/)
+assert.match(line(10), /^ · \d+% left at the plate\. From 14 m, about 12% more\.$/)
 assert.match(line('due'), /^ · 2\d% left at the plate$/)
 assert.equal(line(7), ' · Depleted')
 assert.equal(chargeLine({ target: 80, result: 80 }), '', 'An older dive has no number to give')

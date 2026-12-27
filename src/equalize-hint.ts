@@ -14,7 +14,7 @@ export function chargeLine(l: { fillStop?: string, fillLeft?: number, fillShort?
   if (!Number.isFinite(l.fillLeft)) return ''
   const plate = l.result >= l.target
   return ' · ' + l.fillLeft + '% left at the ' + (plate ? 'plate' : 'turn') +
-    (plate && l.fillShort > 1 && l.fillFrom ? '. Charged from ' + l.fillFrom + ' m, about ' + l.fillShort + '% more' : '')
+    (plate && l.fillShort > 1 && l.fillFrom ? '. From ' + l.fillFrom + ' m, about ' + l.fillShort + '% more.' : '')
 }
 
 // What to do with the pressure gauge, in one line that never contradicts the
