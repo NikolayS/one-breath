@@ -2363,6 +2363,20 @@ button.diveMoment:hover { border-color: var(--aqua); }
 .film .label {
   margin-bottom: 5px;
 }
+.film #returnPace {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 9px;
+  margin: 7px 0 2px;
+  background: #031d30cf;
+  color: #78f6e3;
+  border: 1px solid #78f6e380;
+  border-radius: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.film #returnPace[aria-pressed=true] { background: #12494d; color: white }
 .scrub {
   position: absolute;
   bottom: 4vh;

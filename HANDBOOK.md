@@ -116,7 +116,7 @@ Scoring uses the time of your input. The animation plays to completion even if y
 
 **Points** follow the AIDA rules. A full metre counts one point in depth and half a point in the pool, and five seconds of static count one. What is missing from your announcement comes off at the same rate. A depth dive without its tag loses one more point. An early turn at 14.1 m on a 20 m dive gives 14 − 6 − 1 = 7. The card lists each line.
 
-**See your sign returned.** Press **V** before you surface and stay in first person. In training, the yellow-hooded safety swimmer comes around the float over the last few metres, waits face to face, reads your sign and [gives it back](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.8&pause=1&view=first). In competition, a judge with **JUDGE** across the hood nods once while the safety swimmer stays close. In the pool, your buddy or the judge waits in the next lane. The outside cameras show the same meeting in open water: they look [past the shoulder of the safety swimmer](https://freediver.dev/#ascent?site=0&code=CWT&target=30&system=AIDA&at=70.4&pause=1&view=side) or the judge at your face and your hand.
+**See your sign returned.** Press **V** before you surface and stay in first person. In training, the yellow-hooded safety swimmer comes around the float over the last few metres, waits face to face, reads your sign and [gives it back](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.72&pause=1&view=first). In competition, a judge with **JUDGE** across the hood nods once while the safety swimmer stays close. In the pool, your buddy or the judge waits in the next lane. The outside cameras show the same meeting in open water: they look [past the shoulder of the safety swimmer](https://freediver.dev/#ascent?site=0&code=CWT&target=30&system=AIDA&at=61.29&pause=1&view=side) or the judge at your face and your hand.
 
 [Join the buoy at Dean’s Blue Hole](https://freediver.dev/#surface-0) or [start at Dahab](https://freediver.dev/#surface-1). You can choose **Start at the surface** on any venue in the online field guide. These links select a location just like the destination picker. To keep the current selection, use [your last site](https://freediver.dev/#surface).
 
@@ -154,6 +154,12 @@ Try [10 m at Dean’s Blue Hole](https://freediver.dev/#setup?site=0&code=CWTB&t
 The game matches the site, discipline, target, rules and automatic equalization setting. Change equipment or stroke timing to see how the result varies. The live marker needs a saved replay. Competition dives have no live marker.
 
 For a completed CWT, CWTB, FIM or CNF dive with a tag, **Dive splits** shows the time and reserve spent on the descent, at the plate and on the ascent. Tap any row with a recording to replay that phase. The comparison in [Logbook](https://freediver.dev/#logbook) uses an earlier matching white card. A positive time difference means you took longer. A positive reserve difference means you surfaced with more points left.
+
+## Compare two returns
+
+Open [Dahab at 55 m](https://freediver.dev/#ascent?site=1&code=FIM&target=55&system=AIDA) and tap **Race pace ⇄** under the site name. The preview restarts at the turn with the same diver, equipment, descent and camera. Watch the longer glide between pulls and compare the elapsed times. Playback stays at 1× unless you change it. A [relaxed return](https://freediver.dev/#ascent?site=1&code=FIM&target=55&system=AIDA&pace=relaxed) can be bookmarked with its camera and speed graph.
+
+This control appears on standard CWT, CWTB, FIM and VWT ascent previews from 30 m. A custom hold, delayed departure or early turn keeps its own controls. Your career, PBs and equipment stay unchanged. A longer glide can cost reserve through time spent underwater.
 
 ## Pool starts and turns
 

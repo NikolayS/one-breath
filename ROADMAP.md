@@ -1,5 +1,13 @@
 # One Breath · Make each dive feel different
 
+## 27 December · Two ways back up
+
+[Race pace](https://freediver.dev/#ascent?site=1&code=FIM&target=55&system=AIDA) · [Relaxed pace](https://freediver.dev/#ascent?site=1&code=FIM&target=55&system=AIDA&pace=relaxed) · [CMAS 2×50](https://freediver.dev/#setup?site=4&target=100&code=2%C3%9750&mode=Competition&system=CMAS)
+
+The same diver can take the same line and spend a different amount of time between pulls. Compare both returns at 1×. Shared previews keep one swimmer and kit across targets at the same site. In the pool, a held stroke carries through the turn, fatigue builds across lengths and the final pad ends the three current CMAS speed races in Competition.
+
+The [timing study](qa/competition-study.md) includes the mismatches. The next comparisons need independently logged bifin splits, different swimmers, and separate measurements for the ride and the return in Variable Weight.
+
 ## 25 December · Company in the water
 
 [Dive Casino Point after dark](https://freediver.dev/#setup?site=39&code=CWT&target=15&system=AIDA&light=Low%20light) · [Snorkel at Shark Reef](https://freediver.dev/#float-45) · [Go below the cloud at Angelita](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=47&pause=1)
@@ -11,7 +19,7 @@ These features are in the current build. Visits vary, so some dives are quiet. T
 | Scuba pairs and freediving teams by day | [La Jolla Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=15&system=AIDA&at=20&pause=1), [the Blue Hole](https://freediver.dev/#ascent?site=1&code=CWT&target=20&system=AIDA&at=5&pause=1), [Lighthouse Bay](https://freediver.dev/#ascent?site=9&code=CWT&target=30&system=AIDA&at=12&pause=1), the Shores, Children’s Pool and Casino Point |
 | White and red torches on some nights | The four California sites in **Low light** |
 | Lionfish, morays and reef fish in Egypt | A surface swim at [Sharm El Sheikh](https://freediver.dev/#float-24), [Shark Reef](https://freediver.dev/#float-45) or [the Blue Hole](https://freediver.dev/#float-1), and [Coral garden](https://freediver.dev/#swim-9?subject=3) in Explore |
-| An OK sign returned in first person | [Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.8&pause=1&view=first) and every other site |
+| An OK sign returned in first person | [Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.72&pause=1&view=first) and every other site |
 | Daylight that follows water clarity | [El Pit](https://freediver.dev/#ascent?site=35&code=CWT&target=30&system=AIDA&at=24&pause=1), [the Arch from the line](https://freediver.dev/#ascent?site=1&code=CWT&target=80&system=AIDA&at=80&pause=1) and [Angelita](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33&pause=1) |
 
 **Easier to play and to watch**
@@ -66,7 +74,7 @@ The independent still-frame review put the Shores at 8.3/10 above water and 8.1/
 | OK sign in daylight | [Old highlights](https://freediver.dev/screenshots/daylight-ok-before.jpg) | [New contact and skin](https://freediver.dev/screenshots/daylight-ok.jpg) · [Whole hand](https://freediver.dev/screenshots/daylight-signal.jpg) |
 | Angelita at 28 m | [Flat layer](https://freediver.dev/screenshots/angelita-billows-before.jpg) | [Billows and fallen branches](https://freediver.dev/screenshots/angelita-billows.jpg) · [Torch at the divide](https://freediver.dev/screenshots/angelita-torch.jpg) |
 
-The [surface replay at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=10&system=AIDA&at=22.43&pause=1&view=side) shows the thumb and index closing around an open circle. The close-ups above use the game renderer with a tighter camera. The hood now carries a shadow that lifts with the bands. The hand has softer highlights, curved nail beds and rounded pads. The extra 312 vertices are calculated once when the shared mesh loads.
+The [surface replay at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=10&system=AIDA&at=23.24&pause=1&view=side) shows the thumb and index closing around an open circle. The close-ups above use the game renderer with a tighter camera. The hood now carries a shadow that lifts with the bands. The hand has softer highlights, curved nail beds and rounded pads. The extra 312 vertices are calculated once when the shared mesh loads.
 
 In the [side view at Angelita](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=31.5&pause=1&view=side), watch the cloud curl around the mound. I used [Angelita photos](https://www.cenoteangelita.com/cenote_info.htm) and [Deep Mexico’s site description](https://www.deepmexico.com/es/experiences/angelita-cenote-diving) as references for this interpretation. In [first person](https://freediver.dev/#ascent?site=2&code=CWT&target=40&system=AIDA&at=33.4&pause=1&view=first) the torch catches suspended particles before the branches disappear. The [browser test](qa/browser/cloud.ts) checks that aiming the beam away restores the unlit scene.
 
@@ -86,7 +94,7 @@ The game now saves the selected frame on release, once per gesture. The [replay 
 
 ## 24 December · The view through the mask
 
-Both reviewers spotted [a dark flash](https://freediver.dev/screenshots/lift-flash.jpg) during the [first-person surface protocol](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.2&view=first). The camera was looking straight into the nose pocket as the seal broke. The view now shifts to the eye opposite the hand, keeping [the horizon visible through the wet lens](https://freediver.dev/screenshots/lift-clear.jpg). It returns to centre before the OK sign.
+Both reviewers spotted [a dark flash](https://freediver.dev/screenshots/lift-flash.jpg) during the [first-person surface protocol](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=147.48&view=first). The camera was looking straight into the nose pocket as the seal broke. The view now shifts to the eye opposite the hand, keeping [the horizon visible through the wet lens](https://freediver.dev/screenshots/lift-clear.jpg). It returns to centre before the OK sign.
 
 The [camera test](qa/eyes.ts) follows the sightline through the lens in nine AIDA finishes, including both pool walls and closely spaced inputs. I checked the release in muted WebKit at 320 × 675, 390 × 764 and 844 × 390. The reviewer confirmed the flash was gone. The lower rim still looks angular very close to the eye.
 
@@ -110,11 +118,11 @@ The [browser checks](qa/audio-return.ts) and [clock tests](qa/audio-playback.ts)
 
 ## 24 December · A clear OK at both ends of the pool
 
-At the [100 m finish](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=89&pause=1&view=side), the lane number used to [show through the hand](https://freediver.dev/screenshots/signal-block-before.jpg). Now the camera [rises from the water](https://freediver.dev/screenshots/signal-block.jpg) as the swimmer recovers. The wrist turns with the shoulders at [the opposite wall](https://freediver.dev/screenshots/signal-far.jpg). The starting blocks cast shadows across the tiles, and the backdrop follows the height of the camera above the deck.
+At the [100 m finish](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=79.87&pause=1&view=side), the lane number used to [show through the hand](https://freediver.dev/screenshots/signal-block-before.jpg). Now the camera [rises from the water](https://freediver.dev/screenshots/signal-block.jpg) as the swimmer recovers. The wrist turns with the shoulders at [the opposite wall](https://freediver.dev/screenshots/signal-far.jpg). The starting blocks cast shadows across the tiles, and the backdrop follows the height of the camera above the deck.
 
 In the [pool test](qa/pool-motion.ts), a starting block appeared behind the fingertips or the centre of the circle in 190 of 256 frames. The same 1,280 sightlines now clear the blocks in all 256 frames. The test also checks the spacing of the three raised fingers in 176 [first-person frames](https://freediver.dev/screenshots/signal-pool-first.jpg) at four screen sizes.
 
-An independent reviewer scored readability from the deck 9.3/10, up from 6.5. The higher angle leaves less sky in view. Readability in [first person](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.9&pause=1&view=first) reached 8.5/10. The little finger still sits partly behind the ring finger.
+An independent reviewer scored readability from the deck 9.3/10, up from 6.5. The higher angle leaves less sky in view. Readability in [first person](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=79.77&pause=1&view=first) reached 8.5/10. The little finger still sits partly behind the ring finger.
 
 ## 24 December · Resting a hand on the buoy
 
@@ -335,7 +343,7 @@ I compared 80 frames at 24 fps at each of two sites. The independent reviewer ra
 
 ## 23 December · Taking off the mask
 
-Watch [the lift at La Jolla Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.18&pause=1&view=side) or [the goggles at the pool wall](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.90&pause=1&view=side). Press **H** and zoom in to see the thumb settle against the lower rim. The thumb now meets a different point on each of the four frames. The fingertip follows the bend of the previous joint as the wrist rolls.
+Watch [the lift at La Jolla Cove](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.18&pause=1&view=side) or [the goggles at the pool wall](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=78.77&pause=1&view=side). Press **H** and zoom in to see the thumb settle against the lower rim. The thumb now meets a different point on each of the four frames. The fingertip follows the bend of the previous joint as the wrist rolls.
 
 In [870 frames of mask and goggle removal](qa/lens-film.ts), the largest measured gap between the thumb pad and the lower rim fell from **7.21 mm to 1.62 mm**. The index finger stayed within 1.1 mm of the upper rim. The test measures the surface of the moving fingers against the frame triangles and checks the glass separately.
 
@@ -343,11 +351,11 @@ In [daylight after the lift](https://freediver.dev/#ascent?site=30&code=CWT&targ
 
 ## 23 December · The OK sign up close
 
-[Raise the hand at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) or [watch from the safety diver’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=side). The index finger used to twist 46° at the last joint as the pads met. Now the finger rolls at the base and the next two joints bend in sequence. The outer fingers relax at different angles. The nail beds and creases follow the existing mesh without an extra draw call.
+[Raise the hand at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&pause=1&view=first) or [watch from the safety diver’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&pause=1&view=side). The index finger used to twist 46° at the last joint as the pads met. Now the finger rolls at the base and the next two joints bend in sequence. The outer fingers relax at different angles. The nail beds and creases follow the existing mesh without an extra draw call.
 
 The [surface test](qa/surface.ts) checked 20,160 poses. In 569 frames with the circle closed, the last two index joints stayed below 0.01° of axial twist and the pads stayed in contact. An independent reviewer preferred the fuller fingertips and subtler nails and flagged thin contact in the wide shot. I brought the thumb farther under the index finger and checked the result again in portrait and landscape. The sign reads clearly, though the silhouette at the knuckle still looks angular in close-up.
 
-The first revision made the circle look too narrow from the deck at the end of a 100 m swim. The wrist now turns toward the deck. I extended [the pool camera check](qa/eyes.ts) to bifins and no fins and compared [the near wall](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=45.66&view=side&pause=1) with [the far wall](https://freediver.dev/#finish?site=4&code=DYNB&target=100&system=AIDA&at=95.84&view=side&pause=1). The reviewer could read the signal in all six final frames. The wide replay controls still cover part of the watch.
+The first revision made the circle look too narrow from the deck at the end of a 100 m swim. The wrist now turns toward the deck. I extended [the pool camera check](qa/eyes.ts) to bifins and no fins and compared [the near wall](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=41.22&view=side&pause=1) with [the far wall](https://freediver.dev/#finish?site=4&code=DYNB&target=100&system=AIDA&at=85.40&view=side&pause=1). The reviewer could read the signal in all six final frames. The wide replay controls still cover part of the watch.
 
 ## 23–24 December · Coming back to a dive
 
@@ -450,7 +458,7 @@ An independent reviewer spotted a hand disappearing behind the panel on small ph
 
 [![Following the mask with the eyes as it comes down at the Cove](https://freediver.dev/screenshots/cove-mask.jpg)](https://freediver.dev/#ascent?site=30&code=CWT&target=10&system=AIDA&at=21.72&pause=1)
 
-The lower lids curve under the iris and flatten as the cheeks rise. The wet highlights over the chin fade at a distance. An earlier version lifted the outer corners, making the near eye triangular [in profile at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.43&pause=1). The final version leaves both corners in place. The close-ups used manual zoom and orbit.
+The lower lids curve under the iris and flatten as the cheeks rise. The wet highlights over the chin fade at a distance. An earlier version lifted the outer corners, making the near eye triangular [in profile at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=152.11&pause=1). The final version leaves both corners in place. The close-ups used manual zoom and orbit.
 
 An independent reviewer preferred the final version to the previous release in all five pairs of stills. The difference on a phone was small. The outer corners still look sharp from the side. [Finish checks](qa/finish.ts) cover the timing of both glances, interruption by a signal, delayed mask removal and repeat seeks. The review was muted and did not assess voice delivery.
 
@@ -480,9 +488,9 @@ Pause either public replay and change the camera. The link now keeps the preset,
 
 ## 23 December · The moment the straps let go
 
-[Watch the goggles lift in first person](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=87.25&view=first) or [watch the same movement with a mask at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.6). The lower band slips free first. The rubber bows as the loops pull towards the buckles and then swings with the wrist.
+[Watch the goggles lift in first person](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=78.12&view=first) or [watch the same movement with a mask at Dean’s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=148.88). The lower band slips free first. The rubber bows as the loops pull towards the buckles and then swings with the wrist.
 
-[![The straps dropping below the swimmer’s goggles](https://freediver.dev/screenshots/goggle-loops.jpg)](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.01&pause=1&view=first)
+[![The straps dropping below the swimmer’s goggles](https://freediver.dev/screenshots/goggle-loops.jpg)](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=78.88&pause=1&view=first)
 
 At 87.92 seconds in the 100 m replay, the two loops used to project at 48° and 62° from vertical in portrait. They now sit at 33° and 46°. The [strap test](qa/strap.ts) measures both loops before handover and checks for sharp bends throughout the release. The closest sampled gap to the head torch was 2.8 mm.
 
@@ -490,9 +498,9 @@ An independent reviewer preferred the new shapes in four pool and four open-wate
 
 ## 23 December · Finishing at either end of the pool
 
-[Watch the last few seconds of a 100 m swim](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&view=first) through the swimmer’s eyes. As the goggles lift, the view follows the hand and comes back for the signal. [Try the opposite wall](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=43.5&view=first). Here the hand holding the wall has to let go first. The wrist clears the gutter while the elbow stays inside the lane.
+[Watch the last few seconds of a 100 m swim](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&view=first) through the swimmer’s eyes. As the goggles lift, the view follows the hand and comes back for the signal. [Try the opposite wall](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=39.06&view=first). Here the hand holding the wall has to let go first. The wrist clears the gutter while the elbow stays inside the lane.
 
-| [50 m · Lifting the goggles](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=44.68&pause=1) | [100 m · Showing OK](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=88.66&pause=1) |
+| [50 m · Lifting the goggles](https://freediver.dev/#finish?site=4&code=DYN&target=50&system=AIDA&at=40.24&pause=1) | [100 m · Showing OK](https://freediver.dev/#finish?site=4&code=DYN&target=100&system=AIDA&at=79.53&pause=1) |
 | --- | --- |
 | ![The elbow clears the gutter](https://freediver.dev/screenshots/pool-goggles.jpg) | ![The swimmer turns the palm towards the deck](https://freediver.dev/screenshots/pool-sign.jpg) |
 
@@ -544,7 +552,7 @@ An independent reviewer preferred the more flexed ankles in both paired views. T
 
 ## 23 December · Sand falling at Dean’s Blue Hole
 
-[See the lip on descent](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=10&pause=1) · [Diver's view](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=12&view=first&pause=1) · [Return with the team](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1)
+[See the lip on descent](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=10&pause=1) · [Diver's view](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=12&view=first&pause=1) · [Return with the team](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=130.3&pause=1)
 
 ![Sediment spilling past the ledge to the left of the divers on ascent](https://freediver.dev/screenshots/deans-sandfall.jpg)
 
@@ -647,7 +655,7 @@ In the portrait review the white edge on the water at 0.43 s, the saturated ligh
 
 ## 23 December · The OK signal from both sides
 
-[Watch the hand break the surface](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.06&view=first&pause=1) and [see the same gesture from the judge’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). The thumb and index finger now meet on the way up. The other three fingers open in succession, with a little more bend in the shorter fingers. The heel of the hand rolls into the wrist. A correction to the water refraction removed a second, pointed sleeve edge in the first-person shot.
+[Watch the hand break the surface](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.86&view=first&pause=1) and [see the same gesture from the judge’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&pause=1). The thumb and index finger now meet on the way up. The other three fingers open in succession, with a little more bend in the shorter fingers. The heel of the hand rolls into the wrist. A correction to the water refraction removed a second, pointed sleeve edge in the first-person shot.
 
 | Through the diver’s eyes | From the front |
 | --- | --- |
@@ -659,7 +667,7 @@ I also ran the [first-person entry benchmark](qa/browser/render.ts) on this buil
 
 ## 23 December · The torch and the strap
 
-[Watch the lamp pick out the plate](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=92.12&pause=1) or [follow the loops as the mask comes off](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.58&view=first&pause=1). The forward-facing barrel now sits on a tapered pad shaped to the hood. Two flat bands run continuously between the mask buckles. They clear the torch, fold and hang from the frame. The lanyard by the wrist has a visible braid in place of the bright white line.
+[Watch the lamp pick out the plate](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=81.6&pause=1) or [follow the loops as the mask comes off](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.26&view=first&pause=1). The forward-facing barrel now sits on a tapered pad shaped to the hood. Two flat bands run continuously between the mask buckles. They clear the torch, fold and hang from the frame. The lanyard by the wrist has a visible braid in place of the bright white line.
 
 | At the surface | During removal |
 | --- | --- |
@@ -669,7 +677,7 @@ The [torch test](qa/head-torch.ts) measures the fit against the hood mesh at 305
 
 ## 23 December · Through the wet mask
 
-[Watch the mask come off in first person](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=166.78&view=first&pause=1). The beach, buoy and fingers stay visible through the wet glass as it passes your eyes. From [the judge’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.44&pause=1) the coating still reflects the sky. The thumb braces the lower frame while the index finger hooks over the top. The mask then follows the wrist.
+[Watch the mask come off in first person](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=149.19&view=first&pause=1). The beach, buoy and fingers stay visible through the wet glass as it passes your eyes. From [the judge’s side](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.13&pause=1) the coating still reflects the sky. The thumb braces the lower frame while the index finger hooks over the top. The mask then follows the wrist.
 
 | Behind the glass | The strap falls | The buoy through the lens |
 | --- | --- | --- |
@@ -679,7 +687,7 @@ These are muted browser captures on High. A blind comparison caught a rigid stra
 
 ## 23 December · From limestone to white sand
 
-[Look past the OK signal at Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1). A dark ridge used to cut across the entire beach. The sand now slopes underwater between two limestone shelves. As you orbit, the near rocks move against the cliffs and the wash catches their lower edges. West Bay, Lighthouse Bay and Cabo Pulmo also have submerged beaches shaped to their own views.
+[Look past the OK signal at Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&pause=1). A dark ridge used to cut across the entire beach. The sand now slopes underwater between two limestone shelves. As you orbit, the near rocks move against the cliffs and the wash catches their lower edges. West Bay, Lighthouse Bay and Cabo Pulmo also have submerged beaches shaped to their own views.
 
 | At the buoy, looking left | Looking across the opening | Surface protocol |
 | --- | --- | --- |
@@ -693,7 +701,7 @@ In a blind comparison, a reviewer preferred the broken shelf at all four angles.
 
 Watch the swimmer’s eyes as the mask clears. The lids meet in a curve, the cheeks lift into a brief squint and the gaze settles on the judge. After the reply, the mouth relaxes and the eyes reopen before the replay stops. The face now shades the moving lids separately from the eyes painted into the original skin texture.
 
-| [Mask clears · 167.10 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.1&pause=1) | [Hand signal · 168.22 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [Spoken reply · 169.86 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=169.86&pause=1) |
+| [Goggles clear · 149.99 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=149.99&pause=1) | [Hand signal · 151.10 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&pause=1) | [Spoken reply · 152.04 s](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=152.04&pause=1) |
 | --- | --- | --- |
 | ![Closed lids as the mask lifts away](https://freediver.dev/screenshots/surface-blink.jpg) | ![OK sign with both safety divers visible](https://freediver.dev/screenshots/surface-judge.jpg) | ![The jaw opens for the final vowel](https://freediver.dev/screenshots/surface-voice.jpg) |
 
@@ -775,7 +783,7 @@ Each site linked one additional shader program on first entry in the initial run
 
 ## 23 December · The first seconds back at the buoy
 
-[Lift the mask](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.29&pause=1) · [Watch from inside the mask](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.29&view=first&pause=1) · [See the OK sign in first person](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&view=first&pause=1)
+[Lift the mask](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.05&pause=1) · [Watch from inside the mask](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.05&view=first&pause=1) · [See the OK sign in first person](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&view=first&pause=1)
 
 | [Recovery](https://freediver.dev/screenshots/recovery.jpg) | [First-person signal](https://freediver.dev/screenshots/signal-first.jpg) |
 | --- | --- |
@@ -795,7 +803,7 @@ An independent Codex reviewer compared five unlabelled pairs. They rated first-p
 
 ## 23 December · Mask removal
 
-[Watch the elastic leave the hood](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=167.25&pause=1) · [See the handover](https://freediver.dev/screenshots/mask-lift.jpg) · [Check the OK sign](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1)
+[Watch the elastic leave the hood](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=149.96&pause=1) · [See the handover](https://freediver.dev/screenshots/mask-lift.jpg) · [Check the OK sign](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&pause=1)
 
 An independent comparison favoured the hanging loop in both pairs of stills. Its lower corner still looks angular. The [strap test](qa/strap.ts) samples each band as it passes the head and checks that the rubber stays round under the changing light. The largest step at 60 Hz fell from 43.5 to 36.0 mm for the mask and from 48.3 to 41.8 mm for goggles. The motion follows the replay clock and works when seeking backwards.
 
@@ -828,8 +836,8 @@ The [Arch checks](qa/arch.ts) cover the roof, camera housing and mesh budgets at
 | --- | ---: | ---: | --- |
 | [West Bay](https://freediver.dev/#ascent?site=3&code=CWT&target=30&system=AIDA&at=9.86&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/west-bay-ray.jpg) | [6.5](https://freediver.dev/screenshots/west-bay-ray.jpg) | Shelves meet the wall and shade the water beneath them. A strong green cast takes colour out of the coral. |
 | [Dahab](https://freediver.dev/#ascent?site=1&code=CWT&target=30&system=AIDA&at=9.31&pause=1) | [5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/dahab-hawksbill.jpg) | [5.5](https://freediver.dev/screenshots/dahab-hawksbill.jpg) | Light from above separates the swimmer from the wall. The steep faces still have vertical streaks and haze mutes the turtle. |
-| [Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=150.6&pause=1) | [4.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/deans-safety.jpg) | [6](https://freediver.dev/screenshots/deans-safety.jpg) | The reef darkens into the distance and the escort leans in. The crest looks soft and the pilot’s suit loses colour. |
-| [OK signal](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1) | [5.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/surface-ok.jpg) | [6.5](https://freediver.dev/screenshots/surface-ok.jpg) | The raised wrist follows the forearm through the water. The edge is still sharp and both faces look waxy. [See the same instant from the diver’s eyes.](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=168.22&pause=1&view=first) |
+| [Dean’s Blue Hole](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=130.3&pause=1) | [4.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/deans-safety.jpg) | [6](https://freediver.dev/screenshots/deans-safety.jpg) | The reef darkens into the distance and the escort leans in. The crest looks soft and the pilot’s suit loses colour. |
+| [OK signal](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&pause=1) | [5.5](https://github.com/NikolayS/one-breath/blob/2cc100a4b3949825b10897a3a59cc734c3fa2559/screenshots/surface-ok.jpg) | [6.5](https://freediver.dev/screenshots/surface-ok.jpg) | The raised wrist follows the forearm through the water. The edge is still sharp and both faces look waxy. [See the same instant from the diver’s eyes.](https://freediver.dev/#ascent?site=0&code=CWT&target=80&system=AIDA&at=151.1&pause=1&view=first) |
 
 The phone check caught a faint cable where the escort crosses the line. After scoring we brightened the sheath and fitted a tapered carabiner with an orange locking sleeve. The screenshots include that last change. The [lanyard test](qa/lanyard.ts) checks the gate’s clearance over the depth tape and the cable attachment. The [geometry checks](qa/rock-light.ts) cover all 261 rock attachments across both detail levels at Dean’s.
 
