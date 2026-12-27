@@ -37,11 +37,38 @@ export const playStyle = `
 #hud .command #thrust.off { opacity:.5; box-shadow:none }
 #game #hud#hud.protocol #surfaceSignals { bottom:calc(var(--deckTop) + 18px) }
 #game #hud#hud.protocol #trainer { bottom:calc(var(--deckTop) + 145px) }
-/* On a phone the mouthfill has its own line above the row, near the thumb. */
+/* On a phone the mouthfill has its own line above the row, near the thumb. The
+   hands of a diver on the way down reach almost to that line, so the prompt
+   of a deep dive stands beside them, in the column over Kick. */
 @media (max-width:600px) and (orientation:portrait) {
   #game #hud#hud.filling #mouthfill { top:auto; bottom:calc(var(--deckTop) + 8px); right:12px; left:calc(19px + var(--kick)); width:auto; min-height:48px; font-size:14px }
-  #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer { bottom:calc(var(--deckTop) + 64px) }
-  #game #hud#hud.filling #ruler { top:34% }
+  #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer { left:12px; bottom:calc(var(--deckTop) + 10px); width:var(--kick); padding:0; transform:none; text-align:left; text-wrap:balance;
+    text-shadow:0 1px 3px #001420, 0 0 9px #001420 }
+  #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer b { font-size:16px; line-height:1.2; letter-spacing:-.01em }
+  #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer small { font-size:13px; line-height:1.3 }
+  /* Through the diver's own eyes the hand crosses the left side in the turn. The
+     charge is over by then, so the prompt takes its place on the right. */
+  #game #hud#hud.filling.ownEyes:not(.ready, .count, .protocol):has(#mouthfill[hidden]) #trainer { left:calc(19px + var(--kick)); right:12px; width:auto; max-width:none }
+  #game #hud#hud.filling #ruler { top:max(34%, calc(12% + 160px)) }
+}
+@media (max-width:600px) and (max-height:600px) and (orientation:portrait) {
+  #game #hud#hud.filling #mouthfill { bottom:calc(var(--deckTop) + 6px); min-height:44px }
+}
+/* On a phone a hand, the line and the sun all pass behind the readouts. Each
+   group has a plate, darker while the lens looks through the diver's eyes or
+   up at the light. It reaches over the pulse above and the glide marks below. */
+@media (max-width:600px) and (orientation:portrait) {
+  .instruments, .resource { isolation:isolate }
+  #vitals { z-index:1 }
+  .instruments::before, #hud .resource::before { content:''; position:absolute; z-index:-1; inset:-9px 2px -9px -10px; border-radius:14px;
+    background:#031a2b; opacity:.52; transition:opacity .22s }
+  /* On a narrow phone the left plate ends where the other one begins. */
+  .instruments::before { max-width:calc(100vw - 2*var(--g) - 143px) }
+  #hud .resource::before { inset:-34px -10px -10px -8px }
+  #hud:has(#mouthfill[hidden] + #glideMeter:not([hidden])) .resource::before { bottom:-50px }
+  #hud.facingLight :is(.instruments, .resource)::before { opacity:.76 }
+  #hud.inAir :is(.instruments, .resource)::before { opacity:0 }
+  #ruler span { text-shadow:0 0 3px #001422, 0 1px 5px #001422 }
 }
 @media (max-width:760px) { #hud { --kick:34vw } }
 @media (max-width:600px) { #hud { --kick:124px } }
