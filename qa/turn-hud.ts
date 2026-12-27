@@ -33,7 +33,7 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--disable-speech-api', '--disable-audio-output', '--disable-audio-input',
     '--disable-background-networking', '--enable-unsafe-swiftshader'],
 })
-async function open(width: number, height: number, view: string, code?: string) {
+async function open(width: number, height: number, view: string, code?: string, site = 0, target = 10) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, serviceWorkers: 'block' })
   await context.route('**/*', route => {
@@ -81,12 +81,13 @@ async function open(width: number, height: number, view: string, code?: string) 
       },
       paint: () => new Promise(done => draw(() => setTimeout(done))),
     }
-  }, code ? { assist: true, rate: 1 } : { training: eliteProfile('CWT') })
+  }, code ? { assist: true, rate: 1, ...(target > 10 && { training: eliteProfile(code) }) }
+    : { training: eliteProfile('CWT') })
   const page = await context.newPage(), errors: string[] = []
   page.setDefaultTimeout(60000)
   page.on('pageerror', e => errors.push(e.message))
-  const plan = code ? code + '&target=10' : 'CWT&target=40'
-  await page.goto(origin + '/?silent=1#surface-0?code=' + plan + (view === 'first' ? '&view=first' : ''))
+  const plan = code ? code + '&target=' + target : 'CWT&target=40'
+  await page.goto(origin + '/?silent=1#surface-' + site + '?code=' + plan + (view === 'first' ? '&view=first' : ''))
   await page.waitForFunction(() => document.querySelector<HTMLElement>('#game canvas')?.offsetParent &&
     !document.querySelector('#game .loading') && !document.querySelector<HTMLElement>('#hud')?.inert)
   const wire = await context.newCDPSession(page)
@@ -196,8 +197,9 @@ function ascentFrame() {
   for (let i = 0; i < 4; i++) clock.step()
   const { scene, dive, V } = probe
   const { camera, player: { root, head, arms } } = scene
-  const sample = { phase: dive.phase, depth: dive.d }
   const q = (sel: string) => document.querySelector<HTMLElement>(sel)
+  const sample = { phase: dive.phase, depth: dive.d, canFill: dive.canFill,
+    layers: !!q('#thermocline').getClientRects().length && !!q('#paceInfo').getClientRects().length }
   const controls = ['#thrust', '#eq', '#turn'].map(s => q(s).getBoundingClientRect().toJSON())
   if (!dive.up) return { ...sample, controls, panels: 0, points: [] }
   camera.updateMatrixWorld()
@@ -228,20 +230,25 @@ function ascentFrame() {
   }) }
 }
 
-async function checkAscent(width: number, height: number, code: string) {
-  const name = code + '-' + width + 'x' + height
-  const { context, page, press, lift, errors } = await open(width, height, 'side', code)
+async function checkAscent(width: number, height: number, code: string, site = 0, target = 10) {
+  const name = code + '-' + width + 'x' + height + (site ? '-' + site + '-' + target + 'm' : '')
+  const { context, page, press, lift, errors } = await open(width, height, 'side', code, site, target)
   try {
     await page.addStyleTag({ content: '#hud *, #hud *::before { transition:none !important }' })
     await page.evaluate(() => window['clock'].hold())
     await press(1, '#thrust')
-    const marks = [9.5, 8.1, 4, 1]
-    let finished = false, samples = 0, finish = 0
+    const marks = target > 10 ? [target - .5, target - 8, 14, 4] : [9.5, 8.1, 4, 1]
+    let finished = false, samples = 0, finish = 0, layered = 0
     let fixed: ReturnType<typeof ascentFrame>['controls']
-    for (let i = 0; i < 45 * 15; i++) {
+    for (let i = 0; i < (target > 10 ? 120 : 45) * 15; i++) {
       const r: ReturnType<typeof ascentFrame> = await page.evaluate(ascentFrame)
       if (r.phase === 'protocol') { finished = true; break }
+      if (r.canFill && r.depth >= 25) {
+        await press(2, '#mouthfill')
+        await lift(2)
+      }
       if (r.phase === 'plate' && !fixed) {
+        assert(Math.abs(r.depth - target) < .1, name + ' wrong target')
         fixed = r.controls
         await press(2, '#turn')
         await lift(2)
@@ -255,6 +262,7 @@ async function checkAscent(width: number, height: number, code: string) {
       assert.equal(r.points.length, 3, at + ' missing a hand or mask')
       if (r.depth >= 2) {
         assert.equal(r.panels, 2, at + ' missing instrument backing')
+        if (r.layers) layered++
         samples++
       } else finish++
       r.points.forEach((p, j) => {
@@ -264,6 +272,7 @@ async function checkAscent(width: number, height: number, code: string) {
       })
     }
     await lift(1)
+    if (site) assert(layered > 10, name + ' did not cross the extra instrument rows')
     assert(finished && samples > 70 && finish > 12, name + ' incomplete ascent')
     assert.deepEqual(errors, [])
     console.log(name, samples, 'ascent samples and', finish, 'at the finish')
@@ -279,6 +288,16 @@ try {
     for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 760], [430, 932]]) {
       if (onlyWidth && +onlyWidth !== w) continue
       for (const code of ['CNF', 'FIM', 'CWT', 'CWTB']) await checkAscent(w, h, code)
+      // Short enough for the alternate framing, but the full-width
+      // speed readout still extends over the pulling arm.
+      if (w === 375) await checkAscent(w, 600, 'FIM')
+      // Both Angelita and El Pit add a water label and a thermocline
+      // row to the left panel. Check a full crossing of those layers.
+      if (w === 320) await checkAscent(w, h, 'FIM', 2, 40)
+      if (w === 390) {
+        await checkAscent(w, h, 'CWT', 2, 40)
+        await checkAscent(w, h, 'CWT', 35, 30)
+      }
     }
   }
   for (const view of ['side', 'first']) for (const [width, height] of [[320, 568], [320, 693], [390, 760], [430, 932]]) {
