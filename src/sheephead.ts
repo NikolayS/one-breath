@@ -24,17 +24,17 @@ const rings = [
   [.080, .164, .080, .018, .080, -.128, .092, 1],
   [.155, .165, .155, .015, .155, -.136, .097, 1],
   [.222, .168, .222, .012, .222, -.138, .099, 1],
-  [.290, .179, .279, .006, .283, -.137, .098, 1],
-  [.348, .180, .315, -.002, .338, -.137, .095, 1.05],
-  [.396, .157, .341, -.012, .385, -.138, .091, 1.1],
-  [.425, .121, .359, -.021, .421, -.137, .086, 1.17],
-  [.444, .088, .371, -.030, .450, -.129, .080, 1.25],
-  [.457, .059, .380, -.038, .472, -.115, .073, 1.35],
-  [.473, .033, .387, -.044, .488, -.094, .068, 1.45],
-  [.4835, .015, .391, -.0485, .4965, -.071, .0645, 1.55],
-  [.4835, .0095, .3905, -.050, .4975, -.056, .0595, 1.6],
-  [.4955, .002, .397, -.051, .4985, -.0415, .0615, 1.65],
-  [.4985, -.0105, .400, -.053, .4935, -.0305, .0595, 1.7],
+  [.290, .182, .279, .006, .283, -.135, .098, 1],
+  [.348, .191, .315, -.002, .338, -.131, .097, 1.05],
+  [.398, .172, .341, -.012, .385, -.136, .096, 1.1],
+  [.431, .132, .359, -.021, .418, -.140, .092, 1.17],
+  [.451, .089, .371, -.030, .450, -.136, .085, 1.25],
+  [.462, .060, .380, -.038, .476, -.123, .078, 1.35],
+  [.479, .036, .387, -.044, .492, -.099, .071, 1.45],
+  [.4835, .015, .391, -.0485, .499, -.073, .065, 1.55],
+  [.485, .0095, .3905, -.050, .4975, -.056, .0595, 1.6],
+  [.494, .002, .397, -.051, .499, -.0415, .0615, 1.65],
+  [.499, -.009, .400, -.053, .495, -.0305, .0595, 1.7],
   [.489, -.0165, .401, -.0545, .484, -.0265, .053, 1.7],
   [.445, -.030, .407, -.054, .445, -.030, .030, 1.7],
 ]
@@ -172,11 +172,11 @@ function wrasse(low: boolean, portrait = false) {
       const y = .076-.200*s, x = gill(y)+.030-.037*b
       return [x, y, side*(flank(x, y)-.0015+.0085*b*sin(PI*s)**.6)]
     })
-    // Two pairs of canines show between the lips.
-    if (detail.tooth) for (const [x, y, z, h, r] of [[.4895, -.004, .0085, -.0145, .0034], [.486, -.037, .0135, .0135, .0032]])
+    // The lower pair sits outside the upper pair as the jaw closes.
+    if (detail.tooth) for (const [x, y, z, h, r] of [[.488, -.004, .008, -.017, .0042], [.485, -.041, .0165, .021, .0048]])
       grid(2, detail.tooth, 6, (u, a) => {
-        const w = r*(1-.94*u**1.6)
-        return [x+w*cos(2*PI*a)+.004*u*u, y+h*u, side*z+w*sin(2*PI*a)]
+        const w = r*(1-.85*u*u)
+        return [x+w*cos(2*PI*a)+(.496-x)*u, y+h*u, side*(z+.0015*u)+w*sin(2*PI*a)]
       })
   }
   const geometry = new T.BufferGeometry()
@@ -297,9 +297,9 @@ float fold(float d,float width){d/=width;return bell(d*d);}
 // Relief of the bare head, in body lengths. Jaw muscle behind the mouth, a
 // heavy brow, the bony edge of the cheek and loose folds in the skin.
 float form(vec2 p){
-  float h=.0125*mound(p,vec2(.318,-.050),vec2(.047,.036))+.0085*mound(p,vec2(.366,.093),vec2(.050,.018));
-  h-=.0060*mound(p,vec2(.268,.076),vec2(.022,.042))+.0052*mound(p,vec2(.398,.047),vec2(.030,.012));
-  h+=.0062*mound(p,vec2(.432,.020),vec2(.030,.018));
+  float h=.010*mound(p,vec2(.318,-.050),vec2(.053,.044))+.006*mound(p,vec2(.362,.100),vec2(.055,.030));
+  h-=.004*mound(p,vec2(.268,.076),vec2(.022,.042))+.003*mound(p,vec2(.398,.047),vec2(.030,.022));
+  h+=.004*mound(p,vec2(.432,.020),vec2(.030,.018));
   // Edge of the cheek, from behind the eye around to the jaw.
   vec2 c=(p-vec2(.330,.004))/vec2(1.,1.35);
   float arc=length(c)-.074,back=smoothstep(.010,-.045,p.x-.300);
@@ -329,7 +329,7 @@ void main(){
   float broad=noise(skin*17.),stain=noise(skin*57.),grain=noise(skin*271.);
   float sheen=0.,shade=1.,through=0.;
   // Blue-black skin, never quite uniform.
-  vec3 charcoal=mix(vec3(.030,.074,.102),vec3(.078,.148,.182),.6*broad+.4*stain)*(.88+.24*grain);
+  vec3 charcoal=mix(vec3(.046,.065,.084),vec3(.088,.125,.147),.6*broad+.4*stain)*(.88+.24*grain);
   vec3 rose=mix(vec3(.63,.335,.30),vec3(.50,.235,.215),.5*stain+.5*broad);
   vec3 body;
   // The mesh of the raised flap runs a little past its free margin.
@@ -339,7 +339,7 @@ void main(){
     if(alpha<.06)discard;
   }
   if(kind>5.5&&kind<6.5){
-    body=vec3(.80,.80,.70)*(.72+.28*part.z);
+    body=vec3(.89,.87,.76)*(.82+.22*part.z);
   }else if(kind>4.5&&kind<5.5){
     // Pupil and iris sit below a clear cornea, inside a skin lid.
     vec2 e=(q.xy-vec2(.343,.060))/.0178;
@@ -347,14 +347,14 @@ void main(){
     vec2 deep_=e-gaze*.16+slope*.13*(1.-dot(e,e));
     float r=length(deep_*vec2(.94,1.)),lid=length(e);
     float fibre=noise(vec2(atan(deep_.y,deep_.x)*5.,r*9.));
-    vec3 iris=mix(vec3(.36,.105,.085),vec3(.58,.26,.20),fibre);
-    iris=mix(iris,vec3(.56,.56,.57),smoothstep(.14,.60,-deep_.y-.35*abs(deep_.x))*.7);
-    iris=mix(iris,vec3(.66,.42,.34),smoothstep(.055,.015,abs(r-.385)));
-    iris*=.80-.52*smoothstep(.52,.72,r);
+    vec3 iris=mix(vec3(.46,.135,.115),vec3(.67,.255,.22),fibre);
+    iris=mix(iris,vec3(.69,.68,.65),smoothstep(.14,.60,-deep_.y-.35*abs(deep_.x))*.8);
+    iris=mix(iris,vec3(.78,.52,.44),smoothstep(.068,.015,abs(r-.385)));
+    iris*=1.-.46*smoothstep(.55,.74,r);
     iris=mix(iris,mix(vec3(.022,.095,.122),vec3(.006,.018,.026),smoothstep(.0,.30,r)),smoothstep(.375,.335,r));
-    vec3 socket=mix(charcoal*1.25,vec3(.30,.13,.13),.5*smoothstep(.74,.86,lid)*smoothstep(1.,.90,lid));
-    body=mix(iris,socket,smoothstep(.66,.72,lid));
-    shade=1.-.45*smoothstep(.13,.0,abs(lid-.69));
+    vec3 socket=mix(charcoal*1.25,vec3(.46,.15,.13),.65*smoothstep(.75,.86,lid)*smoothstep(1.,.90,lid));
+    body=mix(iris,socket,smoothstep(.70,.77,lid));
+    shade=1.-.32*smoothstep(.12,.0,abs(lid-.74));
     vec3 cornea=normalize(n+.5*(along*e.x+above*e.y)*step(lid,.7));
     float glint=smoothstep(.93,.985,dot(reflect(-v,cornea),normalize(vec3(-.25,1.,-.15))));
     body+=glint*vec3(.55,.68,.70)*smoothstep(.70,.62,lid);
@@ -388,9 +388,9 @@ void main(){
       float notch=mix(.012+.045*worn*smoothstep(-.17,-.26,q.x),.23,spiny)*(1.-line)+mix(.026*worn,.05*ragged,spiny);
       alpha=1.-smoothstep(.96-notch,1.005-notch,b);
     }else if(kind<3.5){
-      vec3 root=mix(vec3(.66,.29,.21),vec3(.47,.25,.215),stain);
-      vec3 web=mix(vec3(.11,.19,.225),vec3(.37,.53,.58),line*(.55+.7*ragged)*smoothstep(.0,.8,b+.25*s));
-      body=mix(root*(.72+.36*line),web,smoothstep(.12,.55,b+.16*(stain-.5)+.22*(s-.3)));
+      vec3 root=mix(vec3(.78,.32,.28),vec3(.58,.25,.225),stain);
+      vec3 web=mix(vec3(.18,.24,.255),vec3(.44,.57,.60),line*(.55+.7*ragged)*smoothstep(.0,.8,b+.25*s));
+      body=mix(root*(.72+.36*line),web,smoothstep(.12,.72,b+.16*(stain-.5)+.22*(s-.3)));
       body=mix(body,charcoal*1.2,smoothstep(.085,.02,s)*smoothstep(.05,.3,b));
       through=.16+.30*smoothstep(.25,.9,b);
       alpha=mix(1.,.80+.20*line,smoothstep(.35,.75,b));
@@ -430,8 +430,8 @@ void main(){
       // Coral fades into silver-grey low on the flank. Patches of the
       // dark undercoat show through between the pigmented scales.
       float low=smoothstep(.028,-.070,y+.030*(broad-.5)-.35*max(0.,x-.10));
-      vec3 coral=mix(vec3(.930,.345,.255),vec3(.965,.470,.355),.55*stain+.25*(seed-.5)*lattice+.2*grain);
-      coral=mix(coral,vec3(.830,.245,.195),.45*smoothstep(.45,.8,broad)*smoothstep(.0,.1,y));
+      vec3 coral=mix(vec3(.930,.325,.290),vec3(.965,.455,.390),.55*stain+.25*(seed-.5)*lattice+.2*grain);
+      coral=mix(coral,vec3(.830,.235,.230),.45*smoothstep(.45,.8,broad)*smoothstep(.0,.1,y));
       vec3 silver=mix(vec3(.660,.560,.530),vec3(.50,.535,.560),smoothstep(.12,-.05,x+.08*(stain-.5)));
       saddle=mix(coral,silver*(.90+.22*seed*lattice+.1*stain),low);
       float bare=smoothstep(.54,.86,noise(skin*vec2(31.,22.)+7.)*.74+.26*mix(.5,seed,lattice));
@@ -465,8 +465,8 @@ void main(){
       chin*=1.-smoothstep(.02,.3,lining);
       vec3 enamel=mix(vec3(.74,.80,.80),vec3(.90,.905,.88),.35*stain+.65*broad)*(.93+.10*grain);
       // Fine veins and a fold below the lower lip.
-      float fold=y-mouth+.013+.021*sin(37.*clamp(x-.41,0.,.085))+.003*(stain-.5);
-      enamel*=1.-.24*smoothstep(-.012,.0,fold)*smoothstep(.0025,-.001,fold)*smoothstep(.405,.43,x);
+      float fold=y-mouth+.016+.022*sin(37.*clamp(x-.41,0.,.085))+.003*(stain-.5);
+      enamel*=1.-.30*smoothstep(-.014,.0,fold)*smoothstep(.004,-.001,fold)*smoothstep(.405,.43,x);
       enamel=mix(enamel,enamel*vec3(.86,.80,.78),.35*smoothstep(-.075,-.13,y)*broad);
       body=mix(body,enamel,chin);
       // Crease above the lip, from the corner of the mouth to the snout.
@@ -500,8 +500,8 @@ void main(){
       float high=form(at);
       vec2 slope=(vec2(form(at+vec2(.0012,0.)),form(at+vec2(0.,.0012)))-high)/.0012;
       float lump=noise(skin*27.+.3);
-      n=normalize(n-hood*(along*slope.x+above*slope.y)+hood*(along*.20*(lump-noise(skin*27.+vec2(.6,.3)))+
-        above*.20*(lump-noise(skin*27.+vec2(.3,.9)))));
+      n=normalize(n-hood*(along*slope.x+above*slope.y)+hood*(along*.12*(lump-noise(skin*27.+vec2(.6,.3)))+
+        above*.12*(lump-noise(skin*27.+vec2(.3,.9)))));
       // Raised skin is worn paler and the folds between keep their pigment.
       body*=1.+hood*clamp(30.*high,-.30,.36);
     }
@@ -510,7 +510,7 @@ void main(){
     // Fleshy lid and the shadow of the gill cover.
     #ifndef PORTRAIT
       float lid=length(vec2(x,y)-vec2(.343,.060));
-      body=mix(body,vec3(.62,.32,.25),smoothstep(.0135,.0105,lid));
+      body=mix(body,vec3(.76,.23,.17),smoothstep(.015,.0115,lid));
       body=mix(body,vec3(.012,.02,.025),smoothstep(.0075,.0055,lid));
     #else
       shade*=.70+.30*smoothstep(.0165,.024,length(vec2(x,y)-vec2(.343,.060)));
@@ -541,8 +541,14 @@ void main(){
     vec3 open=deep(-v)*1.15+tint*.05;
     col=mix(col,open,through);
   }
-  col*=mix(vec3(.63,.87,.91),vec3(1.),smoothstep(.0,.71,lamp(P)))*(1.-.74*dusk);
+  // The shallow patrol shares the garibaldi's light. Lose the red on
+  // the descent to the deeper Cove circuit, before the path to the eye.
+  vec3 water=mix(vec3(.85,.93,.95),vec3(.63,.87,.91),smoothstep(3.,15.,-P.y));
+  col*=mix(water,vec3(1.),smoothstep(.0,.71,lamp(P)))*(1.-.74*dusk);
   col+=body*shade*lamp(P)*(.35+.65*facing);
+  // Keep the scales visible across a bright caustic on the back.
+  vec3 hot=max(col-.74,0.);
+  col-=hot*hot/(hot+.30);
   gl_FragColor=vec4(fogMix(col,P),alpha);
 }`
 
