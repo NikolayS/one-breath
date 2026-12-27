@@ -1,0 +1,13 @@
+build,run,camera,intervals,median_ms,p99_ms,max_ms,over_16_8_ms
+30215fd,original,first,562,8.3,10.2,67.6,2
+30215fd,original,side,575,8.3,10.2,10.4,0
+30215fd,original-gl-1,first,574,8.3,9.9,10.3,0
+30215fd,original-gl-2,first,574,8.3,9.9,10.1,0
+30215fd,original-gl-3,first,576,8.3,9.9,10.3,0
+a438565,first,first,559,8.3,10.2,75.9,2
+a438565,first,side,575,8.3,10.2,10.4,0
+a438565,repeat-gl,first,576,8.3,10.3,10.4,0
+a438565,repeat-first,first,574,8.3,10.3,10.4,0
+a438565,repeat-trace,first,575,8.3,10.2,10.4,0
+a438565,repeat-pair,first,575,8.3,10.2,10.4,0
+a438565,repeat-pair,side,575,8.3,10.2,10.4,0
