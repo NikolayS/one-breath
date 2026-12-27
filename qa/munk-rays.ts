@@ -1,5 +1,6 @@
 import { munkPass, passingSchool } from '../src/munk-rays.ts'
 // bun qa/munk-rays.ts
+import { visit } from '../src/visitors.ts'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { shoreDepth } from '../src/habitat.ts'
@@ -157,19 +158,55 @@ for (const low of [false,true]) for (const target of [0, 10, 15, 20, 65]) {
   camera.updateMatrixWorld()
   assert(!inView(camera,5))
   const original = school.instanceMatrix.array.slice()
+  const beats = school.geometry.attributes.drive.array.slice()
   update(cycle+22,3)
   assert(!school.visible)
   update(cycle+158,3)
-  assert.deepEqual(school.instanceMatrix.array, original, 'same transit next cycle')
+  const next = school.instanceMatrix.array.slice()
+  assert.notDeepEqual(next, original, 'new course on later visits')
+  assert.notDeepEqual(school.geometry.attributes.drive.array, beats, 'wingbeats vary too')
+  school.getMatrixAt(0,m)
+  const later = new T.Vector3().setFromMatrixPosition(m)
+  camera.position.copy(later).add(new T.Vector3(0,2,0))
+  camera.lookAt(later)
+  camera.updateMatrixWorld()
+  assert(inView(camera,5), 'the second school can still be photographed')
   update(cycle+7,3)
   update(cycle+9,3)
   assert.deepEqual(school.instanceMatrix.array, original, 'replay seeks')
+  assert.deepEqual(school.geometry.attributes.drive.array, beats, 'same beat on rewind')
+  update(cycle+158,3)
+  assert.deepEqual(school.instanceMatrix.array,next,'the same later crossing on replay')
+}
+
+// On the line the dive clock decides when they arrive. Measure the leader at
+// the same point of each visit to rule out a change in arrival time alone.
+{
+  const d={site:{id:31},target:10,code:'CWT',phase:'up',t:25,company:{visit:0}}
+  const w={scene:new T.Scene(),dive:d,sea:{u:{}},low:false}
+  const tick=munkPass(w,d.target)
+  const school=w.scene.getObjectByName(name) as T.InstancedMesh
+  const headings: T.Vector3[]=[]
+  for(let i=0;i<80;i++){
+    d.company.visit=i
+    d.t=25
+    const meeting=visit(w,'rays')
+    if(!meeting) continue
+    d.t-=meeting.now
+    tick(d.t)
+    assert(school.visible)
+    school.getMatrixAt(0,m)
+    const aim=new T.Vector3(1,0,0).transformDirection(m)
+    if(headings.length) assert(aim.dot(headings.at(-1))<-.6, 'school approaching from a new side')
+    headings.push(aim)
+  }
+  assert(headings.length>=6)
 }
 
 // A player may swim straight through them. The rays bank around the lens at
 // their own pace, keep their wings apart and stay between the sand and the air.
 let closest = Infinity, tightest = Infinity, sharpest = 0
-for (const [pass, hz] of [60,30,120,60,24,60,120,30,60,60,30,60].entries()) {
+for (const crossing of [0, 1, 2]) for (const [pass, hz] of [60,30,120,60,24,60,120,30,60,60,30,60].entries()) {
   const sea = Object.create(Sea.prototype), scene = new T.Scene(), v = new T.Vector3()
   sea.mats = new Map()
   sea.u = {}
@@ -180,7 +217,7 @@ for (const [pass, hz] of [60,30,120,60,24,60,120,30,60,60,30,60].entries()) {
     sandHeading: Array.from({ length: 4 }, () => new T.Vector2()) }
   wildlife(world)
   const school = scene.getObjectByName(name) as T.InstancedMesh, { drive } = school.geometry.attributes
-  const meet = 12+7+pass*.6, around = pass*2.399, speed = [.35,1,1.62][pass%3]
+  const meet = 149*crossing+12+7+pass*.6, around = pass*2.399, speed = [.35,1,1.62][pass%3]
   world.swim(meet)
   school.getMatrixAt(pass%5,m)
   const centre = new T.Vector3().setFromMatrixPosition(m)
@@ -237,5 +274,5 @@ assert(sharpest < 190, `a ray spins at ${sharpest.toFixed(0)}°/s`)
   delete school.userData.lead
   assert.deepEqual(flight(22), own, 'the school returns to its own path')
 }
-console.log(`12 swims through the rays, nearest ${closest.toFixed(2)} m, ${tightest.toFixed(2)} m between them, ${sharpest.toFixed(0)}°/s at most`)
+console.log(`36 swims through the rays, nearest ${closest.toFixed(2)} m, ${tightest.toFixed(2)} m between them, ${sharpest.toFixed(0)}°/s at most`)
 console.log('Shores photo and shallow line transits, spacing, scale, budget and replay OK')

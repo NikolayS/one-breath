@@ -1,4 +1,5 @@
 import { visit } from './visitors.ts'
+import { chance } from './team-plan.ts'
 import * as T from 'three'
 import { giveWay } from './fish-motion.ts'
 import { common } from './ocean.ts'
@@ -329,18 +330,36 @@ void main(){
 const spans=[1.16,1.02,1.11,.95,1.06]
 const smooth=(x: number) => { x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x) }
 
+// A later school can follow the shelf from the opposite end. Keep the
+// original crossing for the first encounter. The same passage must survive
+// a seek without relying on the order in which frames were rendered.
+function crossing(n: number, line: boolean) {
+  const course=line ? .27 : .35
+  const reverse=line && n%2!==0
+  return {
+    course: !n ? course : (reverse ? PI : 0) + course + (chance(n,331)-.5)*(line ? .24 : .16),
+    // Cross farther from the rope on the return path. In the shallows,
+    // later passes clear the three survey animals below them.
+    x: line ? -3.67-(reverse ? .76 : 0) : -2.15+(n ? -1.55+1.4*chance(n,335) : 0),
+    lift: !n ? 0 : line ? .44*(chance(n,332)-.5) : 1.26+.22*chance(n,332),
+    bend: !n ? 0 : (line ? 1.9 : .95)*(chance(n,333)-.5),
+    cruise: line || !n ? 1 : .919+.026*chance(n,336),
+    rhythm: !n ? 0 : 2*PI*chance(n,334)
+  }
+}
+
 // The whole school is a function of the clock, so a replay can seek.
 // The turn starts with the leader and travels back through the ranks.
-function formation(t: number, line: boolean, out: T.Vector3[]) {
-  const travel=t-(line?8.45:7), course=line ? .27 : .35
+function formation(t: number, line: boolean, out: T.Vector3[], path: ReturnType<typeof crossing>) {
+  const travel=(t-(line?8.45:7))*path.cruise, course=path.course
   const c=cos(course), s=sin(course)
   for (let i=0; i<spans.length; i++) {
     const rank=(i+1)>>1, side=i%2?1:-1
     const ahead=travel*1.13-rank*1.13+.10*sin(.71*t+i*1.9)
     const drift=.17*sin(.43*t+i*2.31)
-    const across=side*rank*1.14+drift-.74*cos(.385*ahead)+.42
-    out[i].set((line?-3.67:-2.15)+across*c+ahead*s,
-      (line?-2.8-.186*side*rank:-3.99-.234*side*rank)+.15*cos(i*2.9+.51*t)+.158*sin(.42*ahead),
+    const across=side*rank*1.14+drift-.74*cos(.385*ahead+path.bend)+.42
+    out[i].set(path.x+across*c+ahead*s,
+      (line?-2.8-.186*side*rank:-3.99-.234*side*rank)+.15*cos(i*2.9+.51*t)+.158*sin(.42*ahead)+path.lift,
       ahead*c-across*s)
   }
   spread(out)
@@ -389,8 +408,9 @@ export function munkPass(w, target: number) {
   const yielding=w.swimmer && giveWay(w,spans.length,.35)
   // A film may turn and shift the whole flight, to lead it over a diver. Play
   // never does, because its lenses know the path beside the line.
+  let passageNo=0, path=crossing(0,!!target)
   const fly=(t: number, out: T.Vector3[]) => {
-    formation(t,!!target,out)
+    formation(t,!!target,out,path)
     if(school.userData.lead) for(const p of out) p.applyMatrix4(school.userData.lead)
   }
   return (time: number) => {
@@ -399,6 +419,11 @@ export function munkPass(w, target: number) {
     const t=passage.value=met ? 10.5+met.now : time%149-(target===15 ? 24 : 12)
     school.visible=met!==null&&t>0&&t<21
     if(!school.visible) return
+    const n=met ? met.crossing ?? 0 : Math.floor(time/149)
+    if(n!==passageNo) {
+      path=crossing(n,!!target)
+      passageNo=n
+    }
     fly(t,now)
     fly(t+.02,next)
     fly(t+.40,soon)
@@ -407,7 +432,7 @@ export function munkPass(w, target: number) {
     if(met) for(const row of [now,next,soon,later]) for(const p of row) p.x-=.8
     sheet.position.set(0,0,0)
     for(const p of now) sheet.position.addScaledVector(p,1/now.length)
-    sheet.rotation.set(-Math.atan((target?.186:.234)/1.14),(target?.27:.35)-PI/2,0,'YZX')
+    sheet.rotation.set(-Math.atan((target?.186:.234)/1.14),path.course-PI/2,0,'YZX')
     for(let i=0; i<spans.length; i++) next[i].sub(now[i])
     yielding?.begin(t)
     const steered=yielding && now.map((p,i)=>yielding.steer(i,p,next[i].multiplyScalar(5/3),i%2 ? 1 : -1,1.3))
@@ -423,9 +448,9 @@ export function munkPass(w, target: number) {
       const turn=Math.tanh(change*8.2)
       // Followers catch the beat of the ray ahead one rank late and
       // wander a little around it. Hard strokes alternate with glides.
-      const beat=2.86*t+.42*sin(.61*t)-rank*1.02+(i%2 ? .34 : -.2)
+      const beat=2.86*t+path.rhythm+.42*sin(.61*t)-rank*1.02+(i%2 ? .34 : -.2)
         +.42*sin(.37*t+i*2.13)+(i ? 0 : .2)
-      const bout=smooth(.62+.78*sin(.57*t-.46*rank+i*.83+2.35))
+      const bout=smooth(.62+.78*sin(.57*t+path.rhythm-.46*rank+i*.83+2.35))
       const effort=Math.min(1,.36+.62*bout+(steered ? .3*steered[i].drift.length() : 0))
       drive.setXYZW(i,beat,effort,turn,.17*(1-bout))
       pose.position.copy(p)

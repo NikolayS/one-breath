@@ -10,7 +10,7 @@ import { chance, climbing, coastal, passing, sinceTop, wildlifeOn } from './team
 export type Guest = 'sea lion' | 'bull' | 'seal' | 'sharks' | 'rays' | 'squid' | 'bass' | 'sheephead'
 // Seconds from the middle of the visit, the moment on the animal's own route
 // that falls there, and how fast it goes about it.
-export interface Visit { now: number, phase: number, pace: number }
+export interface Visit { now: number, phase: number, pace: number, crossing?: number }
 
 const { abs, tanh, sqrt } = Math
 // Who comes by at each place, in turn.
@@ -55,7 +55,9 @@ export function visit(world, who: Guest): Visit | null | undefined {
   const middle = turn + (level && level < target ? climbing(code, target, level) : 1) + (company.tour ? 0 : 3 * chance(company.visit, 610) - 1.5)
   const now = since - middle, list = moments[who] ?? [0]
   if (abs(now) > (who === 'bass' ? 70 : away)) return null
-  return { now, phase: list[here.nth % list.length], pace: .72 }
+  const result: Visit = { now, phase: list[here.nth % list.length], pace: .72 }
+  if (who === 'rays') result.crossing = Math.floor(here.nth / guests[dive.site.id].length)
+  return result
 }
 
 // An animal that circles does so only while it is here. Before and after, its
