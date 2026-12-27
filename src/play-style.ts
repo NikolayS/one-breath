@@ -42,7 +42,7 @@ export const playStyle = `
    of a deep dive stands beside them, in the column over Kick. */
 @media (max-width:600px) and (orientation:portrait) {
   #game #hud#hud.filling #mouthfill { top:auto; bottom:calc(var(--deckTop) + 8px); right:12px; left:calc(19px + var(--kick)); width:auto; min-height:48px; font-size:14px }
-  #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer { left:12px; bottom:calc(var(--deckTop) + 10px); width:var(--kick); padding:0; transform:none; text-align:left;
+  #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer { left:12px; bottom:calc(var(--deckTop) + 10px); width:var(--kick); padding:0; transform:none; text-align:left; text-wrap:balance;
     text-shadow:0 1px 3px #001420, 0 0 9px #001420 }
   #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer b { font-size:16px; line-height:1.2; letter-spacing:-.01em }
   #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer small { font-size:13px; line-height:1.3 }
@@ -62,6 +62,8 @@ export const playStyle = `
   #vitals { z-index:1 }
   .instruments::before, #hud .resource::before { content:''; position:absolute; z-index:-1; inset:-9px 2px -9px -10px; border-radius:14px;
     background:#031a2b; opacity:.52; transition:opacity .22s }
+  /* On a narrow phone the left plate ends where the other one begins. */
+  .instruments::before { max-width:calc(100vw - 2*var(--g) - 143px) }
   #hud .resource::before { inset:-34px -10px -10px -8px }
   #hud:has(#mouthfill[hidden] + #glideMeter:not([hidden])) .resource::before { bottom:-50px }
   #hud.facingLight :is(.instruments, .resource)::before { opacity:.76 }
