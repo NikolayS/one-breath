@@ -87,7 +87,16 @@ for (const [code, event] of Object.entries(events)) {
     if (t > 1.05 && t < 1.84 && !event.pool) assert(cam.getWorldDirection(V()).y < -0.68, id + ' lost line')
     frames++
   }
-  movie.sample(d, movie.finish + 0.01)
+  // Speed events finish at the submerged pad. Follow the camera through
+  // emergence and keep the player's own face out of view on both sides.
+  if (d.sprint) for (const delay of [-.15, 0, .01, .10, .20, .30]) {
+    movie.sample(d, movie.finish + delay)
+    scene.render(0)
+    assert(!actor.head.visible, code + ' lost first person during the pad touch')
+    if (delay <= .01) assert(cam.position.y < 0, code + ' emerged ahead of pad contact')
+    if (delay >= .20) assert(cam.position.y > .10, code + ' did not rise from the pad')
+  }
+  movie.sample(d, movie.finish + (d.sprint ? .40 : .01))
   scene.render(0)
   assert(cam.position.y > 0.1 && !actor.head.visible, code + ' lost first person at the surface')
   if (code === 'CWT') {

@@ -52,7 +52,10 @@ for (const code of Object.keys(events)) for (const assist of [false, true]) for 
   const see = hud(), seen = new Set<string>(), used = [false, false, false]
   assert(see(d).shown[0])
   d.start()
-  for (let i = 0; i < 60 * 600 && !d.finished; i++) {
+  // Historical 800 m includes 15 recoveries. It can run beyond the
+  // ten-minute limit for the modern 400 m race.
+  const seconds = event.speedEvent === 16 ? 1000 : 600
+  for (let i = 0; i < 60 * seconds && !d.finished; i++) {
     const { shown, off } = see(d)
     if (d.phase === 'protocol') {
       assert(!shown.some(Boolean), code + ' · a swimming button is still there for the signals')
