@@ -3279,6 +3279,11 @@ button.diveMoment:hover { border-color: var(--aqua); }
   font-size: 11px;
   font-weight: 700;
 }
+/* Keep the summit of Es Vedrà clear of the depth and passport mark. */
+.siteTile[data-do="site.71"] .siteDepth {
+  right: auto;
+  left: 9px;
+}
 .siteDepth.stamped {
   color: #032435;
   background: var(--aqua);

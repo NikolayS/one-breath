@@ -13,7 +13,7 @@ import { watchlist } from '../pools.ts'
 
 function photo(id) {
   // The picture travels with the page, enlarged to fill the card.
-  if (id === 71) return [1, 1.2, 40, 0, asset('assets/es-vedra.webp')]
+  if (id === 71) return [1, 1, 37, 10, asset('assets/es-vedra.webp')]
   if (id === 70) return [10, 1, 56, 100]
   if (id === 31) return [9, 1, 68, 50]
   const n = id < 4 || id >= 66 ? 2 : 3
@@ -186,10 +186,8 @@ export function mountGuide(db, recordNotes, images = {}, imageRoot = '..') {
           '% ' +
           y +
           '%;background-size:' +
-          n * 101 +
-          '% ' +
-          n * 101 +
-          '%' + (file ? ';background-image:url(' + file + ')' : '') + '"></div>'
+          (file ? 'cover;background-image:url(' + file + ')' : n * 101 + '% ' + n * 101 + '%') +
+          '"></div>'
         : '') +
       '<section>' + portrait + '<small>' +
       esc(a.place) +

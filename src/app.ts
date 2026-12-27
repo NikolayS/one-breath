@@ -367,7 +367,7 @@ function bg(s) {
     const position = s.id === 39 ? '50% 49%' : s.id === 30 ? '48% 57%' : '68% 50%'
     return 'background:url(' + asset('assets/' + s.hero + '.webp') + ') ' + position + ' / cover no-repeat'
   }
-  if (s.id === 71) return 'background:url(' + asset('assets/es-vedra.webp') + ') 30% 10% / 150% auto no-repeat'
+  if (s.id === 71) return 'background:url(' + asset('assets/es-vedra.webp') + ') 37% 10% / cover no-repeat'
   if (s.id >= 66) {
     const idx = tileIndex(s.id) - 63
     return (
