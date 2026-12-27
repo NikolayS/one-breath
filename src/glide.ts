@@ -1,4 +1,5 @@
 import { kickEnd } from './cnf.ts'
+import { nextPull, timing, wellTimed } from './pull-timing.ts'
 
 // Only live swimmers need a button controller. Replays and opponents already
 // contain their stroke phase. A tap commits one stroke, a long press keeps
@@ -27,6 +28,10 @@ class StrokeControl {
   declare since: number
   // When the next stroke was tapped, if that was before the end of this one.
   declare tapped: number | null
+  // Seconds since the last pull on this leg let go. None before the first.
+  declare rest: number | null
+  // Free-immersion pulls that caught a glide.
+  declare timed: number
 
   constructor(d) {
     this.training = !d.sled && d.opts.mode === 'Training'
@@ -35,13 +40,13 @@ class StrokeControl {
       : d.target <= 20
         ? [1, 2.5, 4.5]
         : [2, 5, Math.min(30, Math.floor(d.target / 2) - 6)]
-    this.best = this.level = this.start = this.end = 0
+    this.best = this.level = this.start = this.end = this.timed = 0
     this.reset()
   }
   reset() {
     this.until = this.distance = 0
     this.armed = false
-    this.leg = this.tapped = null
+    this.leg = this.tapped = this.rest = null
   }
   press(d) {
     // VWT swims back in bifins. Never queue a kick on the sled.
@@ -78,7 +83,26 @@ class StrokeControl {
       this.until = cycle + kickEnd
       return
     }
+    if (d.code === 'FIM') this.time(d, start)
     this.until = start + stroke - carry / d.e.period
+  }
+  // What this pull gets out of the glide before it. A press during a pull never
+  // comes this far, so more taps can't earn more.
+  time(d, cycle: number) {
+    const share = this.rest == null ? 0 : timing(d, this.rest)
+    d.pullTiming = { pull: nextPull(cycle), share }
+    this.rest = 0
+    if (share >= wellTimed) this.timed++
+  }
+  // A press right now would catch the glide. Where the water does the rest of the
+  // way up, nothing asks for another pull.
+  timely(d) {
+    return d.code === 'FIM' && !d.liftedHome && this.rest != null && this.leg === d.phase && d.cycle >= this.until &&
+      !this.turning(d) && !this.wavering(d) && timing(d, this.rest) >= wellTimed
+  }
+  // The early tap that will be answered when this pull is through.
+  waiting(d) {
+    return this.tapped != null && d.t - this.tapped <= early && !this.turning(d)
   }
   turning(d) {
     return d.lineReleased || d.braking || (!d.up && (d.turnPending || d.tagQueued))
@@ -124,6 +148,8 @@ class StrokeControl {
     const cue = d.returnCue
     const active = !this.chain(d) && (held || fromCycle < this.until) && !d.lineReleased
     d.tick(dt, active, held)
+    if (active) this.rest = 0
+    else if (this.rest != null) this.rest += dt
     // The last warning is a new question. An older tap is no answer to it.
     if (d.returnCue === 2 && cue !== 2) this.tapped = null
     // During a freefall recovery the previous stroke can still park
@@ -176,6 +202,7 @@ class StrokeControl {
       end: this.end,
       level: this.level,
       marks: this.marks,
+      timed: d.code === 'FIM' ? this.timed : undefined,
       bonus: this.training && d.card === 'white' ? this.level * 15 : 0,
     }
   }
