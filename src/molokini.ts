@@ -96,7 +96,7 @@ export const molokini: Islet = {
     // own range, so the beds run together as the shore bends away.
     const crest = (x: number) => { const h = rimAt(x); return h <= 0 ? 0 : h+Math.min(1,h/12)*((noise(x/11,11)-.5)*2.6+(noise(x/3.1,19)-.5)*1.3+(noise(x/1.1,23)-.5)*.5) }
     // Beds of ash dip gently along the shore and swell where a gully cuts in.
-    const bed = (x: number, y: number) => y+.05*x+9*noise(x/64,8)+1.7*noise(x/8,y/6)
+    const bed = (x: number, y: number) => y-.158*x+6*noise(x/48,8)+1.1*noise(x/6,y/5)+.4*noise(x/1.3,y/1.1)
     // Hollows that the sea and falling blocks have opened under harder beds.
     const hollow = (x: number, y: number) => {
       let deep = 0
@@ -112,16 +112,20 @@ export const molokini: Islet = {
     paint(true,b => shoreAt(b)?.x ?? 1e4,b => shoreAt(b)?.range ?? 1,crest,(x,y,h) => {
       const level = bed(x,y), joint = 1-(2*noise(x/11+.6*noise(y/9,4),y/40)-1)**2
       // Hard beds stand out as ledges, soft ones wear back beneath them.
-      const hard = noise(x/46+40+.5*noise(x/9,y/3),level/4.3), thin = noise(x/19,level/1.25)
+      const hard = noise(x/17+40+.42*noise(x/9,y/3),level/3.3), thin = noise(x/8,level/1.15)
+      // A joint cuts through several beds. The face crumbles beside it.
+      const crack = ridge(x/4.8+.26*noise(x/3,y/4)+y*.032,y/14+5)
+      const rubble = noise(x/.78,y/.57)
       let d = -.30*y-9*step(.76,1.04,y/Math.max(1,rimAt(x)))
       d += 9*noise(x/27+.5*noise(y/9,2),y/60)+3.2*joint**2*step(.35,.65,noise(x/19,y/14+9))
-      d += 3.3*step(.36,.55,hard)+1.25*step(.38,.60,thin)+2.6*noise(x/6,y/4.4)+.9*noise(x/2.1,y/1.6)
+      d += 1.8*step(.28,.62,hard)+.72*step(.32,.64,thin)+2.4*noise(x/6,y/4.4)+.82*noise(x/2.1,y/1.6)
+      d += .47*rubble-.58*step(.72,1,crack)*step(.38,.74,hard+.27*rubble)
       // Broken water fills the notch that the swell has cut.
       return d-6*hollow(x,y)-(y < 9 ? 3*Math.exp(-(((y-3.2)/1.7)**2))-2.4*wash(x,y) : 0)
     },(x,y,h,out) => {
-      const level = bed(x,y), layer = noise(x/80+4,level/2.3), fine = noise(x/2.2,y/1.5), broad = noise(x/34,y/15+30)
-      const thin = noise(x/30+60,level/.8), light = .60+.40*layer+.24*(thin-.5)+.22*(fine-.5)
-      out[0] = .640*light; out[1] = .530*light; out[2] = .410*light
+      const level = bed(x,y), layer = noise(x/28+4,level/2.3), fine = noise(x/2.2,y/1.5), broad = noise(x/34,y/15+30)
+      const thin = noise(x/12+60,level/.8), light = .60+.34*layer+.20*(thin-.5)+.22*(fine-.5)
+      out[0] = .563*light; out[1] = .437*light; out[2] = .313*light
       // Rusty and grey beds between the tan ones, and dark streaks below them.
       mixInto(out,.50*light,.365*light,.265*light,.62*step(.50,.74,broad))
       mixInto(out,.24,.205,.18,.55*step(.55,.80,noise(x/2.9,y/19+70))*step(.35,.7,broad))
@@ -132,7 +136,7 @@ export const molokini: Islet = {
       if (y > 11.5) return
       // Dark where the swell keeps the foot wet. The beds still show through.
       const damp = y+4.2*(noise(x/23,70)-.5)+2.2*(noise(x/5,75)-.5)+1.1*(noise(x/1.7,y/1.2+75)-.5)
-      mixInto(out,.155,.138,.126,.84*(1-step(2.0,7.6,damp)))
+      mixInto(out,.112,.113,.117,.92*(1-step(1.6,5.8,damp)))
       mixInto(out,.76,.80,.82,.94*wash(x,y))
     },.035,b => shoreAt(b)?.aside ?? 0)
   },

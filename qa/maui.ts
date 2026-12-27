@@ -95,6 +95,42 @@ for (const low of [true, false]) {
   }
 }
 
+// Check the moving wash after lighting, in the diver's view. A ledge with
+// a downward normal used to leave a dark cut in the foam. Watch for a
+// travelling crest against the steady wet face just above it.
+{
+  const look = { site: 40, yaw: -1.13, pitch: .045, zoom: 2.6 }
+  const times = [12, 13.6, 15.2, 16]
+  const shots = (['High', 'Low'] as const).flatMap(quality => times.map(time => ({ ...look, quality, time })))
+  const frames = await pictures(shots, [960, 540])
+  if (!frames) console.log('Maui · no browser, so nobody checked the moving wash')
+  else for (let i = 0; i < frames.length; i += times.length) {
+    const { w, h, fov } = frames[i]
+    const foot = Math.round(h * (.5 - Math.tan(look.pitch) * look.zoom / (2 * Math.tan(fov * Math.PI / 360))))
+    const light = (frame: number, x: number, y: number) => {
+      const k = 4 * (y * w + x), p = frames[frame].pixels
+      return luma([p[k], p[k + 1], p[k + 2]])
+    }
+    let wash = 0, rock = 0, samples = 0, bare = 0, columns = 0
+    for (let j = i; j < i + times.length; j++) for (let x = Math.floor(.1 * w); x < .9 * w; x++) {
+      let peak = 0
+      for (let y = foot; y < foot + .018 * h; y++) {
+        const here = light(j, x, y), above = y + Math.round(.072 * h)
+        peak = Math.max(peak, here)
+        if (j === i) continue
+        wash += Math.abs(here - light(i, x, y))
+        rock += Math.abs(light(j, x, above) - light(i, x, above))
+        samples++
+      }
+      if (peak < 90) bare++
+      columns++
+    }
+    const report = `Maui ${shots[i].quality} · average change in wash ${(wash / samples).toFixed(1)}, stone ${(rock / samples).toFixed(1)}, gaps ${bare}/${columns}`
+    assert(bare < .005 * columns && wash > 9 * samples && rock < 4 * samples, report)
+    console.log(report)
+  }
+}
+
 // Below, the wall runs out of sight both ways. Life covers it: coral heads in
 // the light, black coral in the shade below 30 m, and the fish of Hawaii.
 const { craterReef, craterFish, blackCoralDepth } = await import('../src/molokini-reef.ts')
