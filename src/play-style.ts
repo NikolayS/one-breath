@@ -48,7 +48,7 @@ export const playStyle = `
   #game #hud#hud.filling:not(.ready, .count, .protocol) #trainer small { font-size:13px; line-height:1.3 }
   /* Through the diver's own eyes the hand crosses the left side in the turn. The
      charge is over by then, so the prompt takes its place on the right. */
-  #game #hud#hud.filling.facingLight:not(.ready, .count, .protocol):has(#mouthfill[hidden]) #trainer { left:calc(19px + var(--kick)); right:12px; width:auto; max-width:none }
+  #game #hud#hud.filling.ownEyes:not(.ready, .count, .protocol):has(#mouthfill[hidden]) #trainer { left:calc(19px + var(--kick)); right:12px; width:auto; max-width:none }
   #game #hud#hud.filling #ruler { top:max(34%, calc(12% + 160px)) }
 }
 @media (max-width:600px) and (max-height:600px) and (orientation:portrait) {

@@ -2640,6 +2640,7 @@ function drawHud() {
   $('#hud').classList.toggle('count', count)
   $('#hud').classList.toggle('inAir', !pool && !ready && !count && !protocol && scene?.camera.position.y > 0)
   // The lens looks along its own -Z. Upwards it meets the sun on the water.
+  $('#hud').classList.toggle('ownEyes', scene?.state.view === 2)
   $('#hud').classList.toggle('facingLight', scene?.state.view === 2 || scene?.camera.matrixWorld.elements[9] < -.2)
   game.classList.toggle('above', ready || count || protocol)
   if (!away && (ready || count || protocol))

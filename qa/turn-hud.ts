@@ -202,6 +202,7 @@ try {
     type Seen = Awaited<ReturnType<typeof step>>
     const step = (n = 2) => page.evaluate(look, n) as Promise<ReturnType<typeof look>>
     let beside = Infinity, now: Seen, fixed: Seen, nearest = { gap: Infinity } as Seen, worst = {} as Record<string, [number, string]>
+    let last: { title: string, charge: boolean, left: number }
     const titles = new Set<string>(), lowest = {} as Record<string, Seen>
     const keep = async (label: string) => {
       if (out) await page.screenshot({ path: resolve(out, name + '-' + label + '.jpg'), type: 'jpeg', quality: 80 })
@@ -218,6 +219,11 @@ try {
       const { instruments: i, resource: r } = now.gauges
       if (i && r) check(i[2] <= r[0], name + ': the two groups of readouts meet by ' + (i[2] - r[0]).toFixed(1) + ' px at ' + now.depth.toFixed(1))
       for (const [l, , r, b] of now.trainer) check(l >= 0 && (!now.charge || b <= now.charge[1] || r <= now.charge[0]) && b <= now.thrust[1], name + ': "' + now.title + '" is over a button')
+      // A prompt that stays may not change sides while it is being read.
+      const left = Math.min(...now.trainer.map(r => r[0]))
+      if (now.title && last?.title === now.title && last.charge === !!now.charge)
+        check(Math.abs(left - last.left) < 30, name + ': "' + now.title + '" jumped from ' + last.left.toFixed(0) + ' to ' + left.toFixed(0) + ' px')
+      last = { title: now.title, charge: !!now.charge, left }
       if (now.depth > 3) {
         titles.add(now.title + ' · ' + now.hint + ' [' + now.trainer.length + ' lines]')
         if (now.gap < nearest.gap) nearest = now
