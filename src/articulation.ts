@@ -19,6 +19,7 @@ interface Limb {
   fingers?: Joint[][]
   gripCurl?: readonly number[]
   cant?: number
+  indexEase?: number
   span?: T.Vector3
   palm?: T.Vector3
   bind?: T.Quaternion
@@ -1951,6 +1952,10 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // The last haul can still be under way as the plate comes up. That hand
   // stays closed and runs down the line to its station.
   if (s > 0 && p.pull && p.brace && !p.plant?.age) curl = Math.max(curl, .96 * hold * grip * (1 - peel) * (1 - fingersOff))
+  // The free hand passes the shoulder during a short turn. Let the
+  // fingers trail until the wrist finishes its wait outside the mask.
+  // Otherwise they close on empty water and go through the cable.
+  if (s > 0 && p.reverse?.meets) curl *= 1 - .81 * pulse(p.reverse.age, .9, 1.16, 1.43, 1.565)
   // At the chest the no-fins swimmer is still folding the elbows.
   // Keep the hand in line with the forearm until the fingers point
   // forward, then bring them together in the final extension.
@@ -2152,6 +2157,9 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     catching ? 1.15 * p.reverse.thumb * brace : hold * Math.max(.9 * thumbOff, .4 * freed)
   // While the four fingers ease open, the thumb keeps its loaded shape.
   // It would cross the line on the way to its open pose.
+  // The last pull rolls onto the turning grip. Let the index uncurl
+  // a few degrees before the other fingers and curl last over the line.
+  arm.indexEase = s > 0 && atPlate ? .055 * pulse(reach, .08, .22, .76, .96) : 0
   arm.eased = spent
   arm.hook = closed * (peel - ending)
   fingers(arm, palm, open, curl, unwind ? pinch * p.clipPinch : pinch, ok, high, face, contactAmount, skim, scoop, rim, ropeGrip, bar, openGrip,
@@ -2368,6 +2376,7 @@ function fingers(arm, palm, open, curl, pinch, ok, high, head, contact, skim, sc
         const angle = thumb ? [-.309,.295,.394][k] : [0,.231,.331,.127,.063][i]
         desired.applyAxisAngle(X, -s * angle * load)
       }
+      if (arm.indexEase && index) desired.applyAxisAngle(X, s * arm.indexEase * (k === 0 ? .8 : 1))
       if (arm.cant && !thumb) {
         // On a diagonal grip the line crosses nearer the heel of the hand
         // below each knuckle. Open the index and close the outer fingers.
