@@ -1,4 +1,4 @@
-// bun qa/opening.ts <site> <High|Low|Auto> [view] [mono] [night] [fog] [eyes]
+// bun qa/opening.ts <site> <High|Low|Auto> [view] [mono] [night] [deep] [fog] [eyes]
 // What a first visit asks of the graphics driver, counted without one. The
 // time it takes depends on the computer. These numbers don't.
 import assert from 'node:assert/strict'
@@ -7,6 +7,7 @@ import { Dive, events } from '../src/engine.ts'
 import { fresh, loadout } from '../src/equipment.ts'
 import { demo, timeline } from '../src/film.ts'
 import { outAtNight } from '../src/night-plan.ts'
+import { torchPlan } from '../src/head-torch.ts'
 import { mist } from '../src/mist.ts'
 import { DiveScene } from '../src/scene.ts'
 import { sites } from '../src/world.ts'
@@ -29,7 +30,8 @@ const limits: Record<string, Limits> = {
   '4 High': [20, 37, 42, 141, 20, 1740, .5], '4 Low': [20, 20, 36, 71, 20, 1740, .5],
 }
 const page = phone ? openPage(390, 844, 2) : openPage(1280, 720, 2)
-const pool = id === 4, code = pool ? 'DYN' : 'CWT', target = pool ? 50 : 20, state = { ...fresh(), quality, view, lighting: night ? 'Low light' : 'Daylight' }
+const pool = id === 4, code = pool ? 'DYN' : 'CWT', target = pool ? 50 : more.includes('deep') ? Math.min(60, sites[id].limit) : 20
+const state = { ...fresh(), quality, view, lighting: night ? 'Low light' : 'Daylight' }
 if (mono) {
   state.owned.push('1-7')
   state.equipped[1] = '1-7'
@@ -68,6 +70,15 @@ for (const material of drawn.map(object => object?.material)) {
     if (off && new RegExp(`uniform [^;]*\\b${name}\\b`).test((material?.vertexShader ?? '') + material?.fragmentShader)) asks.add(name)
 }
 assert.deepEqual([...asks], [], label + ' asks for what the place lacks')
+// A fitted torch starts dark. Its beam has to survive the warm-up, while
+// shallow daylight dives with no torch need no live lighting input.
+const fitted = state.headTorch !== false && !!torchPlan(sites[id], target, sea.evening)
+assert.equal(!!world.updateTorch, fitted, label + ' fitted the wrong torch')
+const torch = new Set(drawn.map(o => o.material).filter(m => m?.uniforms?.torchSource === sea.u.torchSource))
+const sources = [...torch].flatMap(m => [m.vertexShader, m.fragmentShader]).filter(s => /\btorchSource\b/.test(s))
+assert(sources.length, label + ' has no torch shaders to check')
+for (const source of sources)
+  assert.equal(/uniform [^;]*\btorchSource\b/.test(source), fitted, label + ' has the wrong head torch program')
 
 // From here on nothing may be left to build, through both crossings of the
 // surface, at the plate and in the protocol. That would freeze the dive.
@@ -96,7 +107,7 @@ if (eyes) {
   assert.equal(world.paneUp.left, 0, 'The drops on the glass are still on their way')
 }
 const reel = timeline({ ...demo(code, id, target, perks), ...(fog && { lens }) })
-let draws = 0, triangles = 0, frames = 0
+let draws = 0, triangles = 0, frames = 0, torchPower = 0
 // People meet at the end, so the limits hold until the answer. Only the pool
 // on High is counted up to the wall, where the water starts to mirror it all.
 const counts = pool && !phone ? reel.finish : reel.end
@@ -106,12 +117,14 @@ for (let t = reel.start; t < reel.end; t += t > -.5 && t < 3 ? .1 : .5) {
   world.time = t - reel.start
   world.render(0)
   frames++
+  torchPower = Math.max(torchPower, sea.u.torchSource.value.w)
   if (work.programs > before.programs || work.pipelines > before.pipelines)
     late.push(`${t.toFixed(1)} s, lens at ${world.camera.position.y.toFixed(1)} m`)
   if (t >= counts) continue
   draws = Math.max(draws, work.draws - before.draws)
   triangles = Math.max(triangles, (work.triangles - before.triangles) / 1000)
 }
+assert.equal(torchPower > 0, fitted, label + ' has the wrong head torch power during the dive')
 const counted: Limits = [opening.programs, opening.pipelines, draws, Math.round(triangles),
   Math.round(work.uploadBytes / 1e6), Math.round(downloaded() / 1024), Math.ceil(work.sentAgain / frames / 102.4) / 10]
 console.log(label, JSON.stringify(counted))

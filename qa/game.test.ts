@@ -92,6 +92,7 @@ suite([
   'opening 2 Low',
   'opening 24 High',
   'opening 24 Low',
+  'opening 24 Auto deep',
   'opening 45 Low night',
   'opening 31 High',
   'opening 31 Low',
