@@ -1,0 +1,29 @@
+bun test v1.3.5 (1e86cebd)
+
+qa/game.test.ts:
+PASS · orbit shark in frame, consecutive 15 Hz samples 27, 30, 38, 31, 26, 28, 36, 25
+PASS · first person shark in frame, consecutive 15 Hz samples 25, 25, 33, 29, 19, 18, 27, 22
+PASS · 15 La Jolla line stations at two quality levels, 360° parallax, survey terrain, offshore swell, kelp, sandstone, seal, sea lion, leopard sharks, pelicans and kayak
+(pass) la-jolla [2332.93ms]
+Cove High · swim 0,-27 m · glass 54, sand 216, average change 0.0
+Cove High · swim -15,-22 m · glass 58, sand 217, average change 3.0
+Cove High · swim 15,-22 m · glass 55, sand 221, average change 2.8
+Cove Low · swim 0,-27 m · glass 54, sand 222, average change 0.0
+Cove Low · swim -15,-22 m · glass 57, sand 221, average change 3.3
+Cove Low · swim 15,-22 m · glass 57, sand 210, average change 3.3
+(pass) cove-lookout [4782.84ms]
+1327 registered contacts at both detail levels, including free swim
+(pass) shores-bed [1299.63ms]
+PASS · 45 regional weather sites, 34 marine models, NOAA, report conversions, offline fallback, expiry and wave bounds
+PASS · CDIP 201 sample flags, stereo water, immersion, rain and propulsion
+PASS · Quiet unmute underwater followed by the next live depth alarm
+PASS · Plate warning, coincident interval, repeat crossings, ascent, seek and Off
+(pass) weather [44.85ms]
+Verified pier, saddle, cenote layers, CORE geometry and hand fit. 47 site studies, 71 sourced venues, 180/196 gear references.
+(pass) field-study [532.20ms]
+
+ 5 pass
+ 166 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 5 tests across 1 file. [9.04s]

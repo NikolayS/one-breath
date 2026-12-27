@@ -10,3 +10,9 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 | [Red Sea and frame timing](reef/) | Reef preservation checks, the first visit, crossing the waterline and steady descent |
 
 The [combined release](https://github.com/NikolayS/one-breath/commit/a0d8c868ec448c0bb07ea23e77032b6b8278f5f2) also includes the separate capture revisions identified in each report. Published copies of the videos use H.264 encoding at their original dimensions, frame counts and frame rates.
+
+## Follow-up comparisons
+
+- [Early turns](turns/) follow the index finger around the rope. Includes full-speed phone views, tag turns and measured clearances.
+- [Cove lookout](lookout/) follows the station and both stairways on a lateral swim. The Shores is a control.
+- [Pressure stops and save imports](simulation/) show the one-tick timing error in synthetic dives and the source of the range on a restored scorecard.

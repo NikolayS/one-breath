@@ -1,0 +1,48 @@
+PASS bun qa/early-turn.ts
+PASS bun qa/plate-turn.ts
+PASS bun qa/unhurried-turns.ts
+PASS bun qa/dive-line.ts
+PASS bun qa/tag-hand.ts
+PASS bun qa/hand-outline.ts
+PASS bun qa/hands.ts
+PASS bun qa/fin-stroke.ts
+PASS bun qa/no-fins-stroke.ts
+PASS bun qa/ascent.ts
+PASS bun qa/rope-clearance.ts
+PASS bun qa/lanyard.ts
+PASS bun qa/monofin.ts
+PASS bun qa/blade-bend.ts
+PASS bun qa/stroke-quality.ts
+PASS bun qa/own-eyes.ts
+PASS bun qa/living-face.ts
+PASS bun qa/eyes.ts
+PASS bun qa/protocol.ts
+PASS bun qa/surface-face.ts
+PASS bun qa/finish.ts
+PASS bun run typecheck
+PASS git diff --check
+PASS QA against original source failed as expected
+AssertionError: CWT at 12 m: releasing hand came within 0.20 mm of the line centre
+PASS 10 complete turns returned identical sampled body and blade metrics before and after
+PASS 4 silent H.264 captures decoded successfully
+PASS 152 of 152 sampled releases beyond 10.5 mm
+
+Early turn {
+  samples: 308,
+  closest: 0.010677504209901179,
+  furthest: 0.011259134296322033,
+  slip: 0.00018209150097441224,
+  peak: 829.8582980809178,
+  elbowSpeed: 3.2023647104967026,
+  wristSpeed: 4.612940454971274,
+}
+CWT max camera °/s, ankle and hand gaps to mask (px) 46.09815856814963 124.6810898362793 32.870684792691
+CWTB max camera °/s, ankle and hand gaps to mask (px) 11.140739189600898 115.50455184401497 21.316748313901133
+CWT replay off by (m) 0.00881092015006669 at 1.7333333333336043
+CWTB replay off by (m) 0.012933014297952015 at 1.7333333333336043
+CNF replay off by (m) 0.007353880241896141 at 1.7333333333336043
+FIM replay off by (m) 0.014329545614731697 at 1.6000000000002501
+PASS · early turn braking, line contact, swing, release, first ascent stroke and replay
+Lanyards · 16246 frames across buoy, turn, sink, stopper, recovery, replay, free swim and pool
+CWT 15 blades · 180 restarts and interventions · seconds to clear 1 m 2.37 3.07
+CWTB 44 blades · 528 restarts and interventions · seconds to clear 1 m 2.77 3.63
