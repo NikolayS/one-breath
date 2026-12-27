@@ -2,7 +2,7 @@
 // both cameras. The prompt stands clear of the diver's hands, the readouts keep
 // their contrast over a hand, the line and the sun, and nothing under a finger
 // moves. Every frame is stepped, so a slow computer sees the same dive.
-// Run with bun qa/turn-hud.ts [side|first] [width] and Playwright installed.
+// Run with bun qa/turn-hud.ts [side|first|ascent] [width] and Playwright installed.
 // EVIDENCE=folder keeps the frames.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -33,7 +33,7 @@ const browser = await chromium.launch({
   args: ['--mute-audio', '--disable-speech-api', '--disable-audio-output', '--disable-audio-input',
     '--disable-background-networking', '--enable-unsafe-swiftshader'],
 })
-async function open(width: number, height: number, view: string) {
+async function open(width: number, height: number, view: string, code?: string) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, serviceWorkers: 'block' })
   await context.route('**/*', route => {
@@ -81,11 +81,12 @@ async function open(width: number, height: number, view: string) {
       },
       paint: () => new Promise(done => draw(() => setTimeout(done))),
     }
-  }, { training: eliteProfile('CWT') })
+  }, code ? { assist: true, rate: 1 } : { training: eliteProfile('CWT') })
   const page = await context.newPage(), errors: string[] = []
   page.setDefaultTimeout(60000)
   page.on('pageerror', e => errors.push(e.message))
-  await page.goto(origin + '/?silent=1#surface-0?code=CWT&target=40' + (view === 'first' ? '&view=first' : ''))
+  const plan = code ? code + '&target=10' : 'CWT&target=40'
+  await page.goto(origin + '/?silent=1#surface-0?code=' + plan + (view === 'first' ? '&view=first' : ''))
   await page.waitForFunction(() => document.querySelector<HTMLElement>('#game canvas')?.offsetParent &&
     !document.querySelector('#game .loading') && !document.querySelector<HTMLElement>('#hud')?.inert)
   const wire = await context.newCDPSession(page)
@@ -187,9 +188,99 @@ async function contrast(page) {
   }, { areas, shot })
 }
 
+// Sample the actual phone layout, including the extra row of the glide meter.
+// A panel's backing is a pseudo-element. Its box can be considerably larger
+// than the text above it, so check both against the mask and palm centres.
+function ascentFrame() {
+  const { clock, probe } = window as any
+  for (let i = 0; i < 4; i++) clock.step()
+  const { scene, dive, V } = probe
+  const { camera, player: { root, head, arms } } = scene
+  const sample = { phase: dive.phase, depth: dive.d }
+  const q = (sel: string) => document.querySelector<HTMLElement>(sel)
+  const controls = ['#thrust', '#eq', '#turn'].map(s => q(s).getBoundingClientRect().toJSON())
+  if (!dive.up) return { ...sample, controls, panels: 0, points: [] }
+  camera.updateMatrixWorld()
+  root.updateMatrixWorld(true)
+  const points = [head.localToWorld(V(0, .1, .04)), ...arms.map(({ fingers }) =>
+    root.localToWorld(fingers[2][0].pos.clone().lerp(fingers[0][2].pos, .5)))]
+  const panels = ['.instruments', '.resource'].flatMap(s => {
+    const node = q(s), style = getComputedStyle(node, '::before')
+    if (!node.getClientRects().length || style.content === 'none' || !+style.opacity) return []
+    const rect = node.getBoundingClientRect()
+    return [new DOMRect(rect.left + parseFloat(style.left), rect.top + parseFloat(style.top),
+      parseFloat(style.width), parseFloat(style.height))]
+  })
+  const labels = [...document.querySelectorAll('#ruler span, #index')].map(node => node.getBoundingClientRect())
+  for (const sel of ['.instruments', '.resource', '#vitals', '#glideMeter', '#mouthfill', '#trainer', '#ruler']) {
+    const node = q(sel)
+    if (!node?.getClientRects().length) continue
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), range = document.createRange()
+    while (walk.nextNode()) {
+      range.selectNodeContents(walk.currentNode)
+      for (const r of range.getClientRects()) if (r.width) labels.push(r)
+    }
+  }
+  return { ...sample, controls, panels: panels.length, points: points.map(point => {
+    const p = point.project(camera), x = innerWidth * (.5 + .5 * p.x), y = innerHeight * (.5 - .5 * p.y)
+    const covers = (r: DOMRect) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+    return { panel: panels.some(covers), text: labels.some(covers), cropped: Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1 }
+  }) }
+}
+
+async function checkAscent(width: number, height: number, code: string) {
+  const name = code + '-' + width + 'x' + height
+  const { context, page, press, lift, errors } = await open(width, height, 'side', code)
+  try {
+    await page.addStyleTag({ content: '#hud *, #hud *::before { transition:none !important }' })
+    await page.evaluate(() => window['clock'].hold())
+    await press(1, '#thrust')
+    const marks = [9.5, 8.1, 4, 1]
+    let finished = false, samples = 0, finish = 0
+    let fixed: ReturnType<typeof ascentFrame>['controls']
+    for (let i = 0; i < 45 * 15; i++) {
+      const r: ReturnType<typeof ascentFrame> = await page.evaluate(ascentFrame)
+      if (r.phase === 'protocol') { finished = true; break }
+      if (r.phase === 'plate' && !fixed) {
+        fixed = r.controls
+        await press(2, '#turn')
+        await lift(2)
+      }
+      if (!fixed) continue
+      assert.deepEqual(r.controls, fixed, name + ' moved a button')
+      if (!r.points.length) continue
+      if (out && r.depth <= marks[0])
+        await page.screenshot({ path: resolve(out, name + '-' + marks.shift() + '.jpg'), type: 'jpeg', quality: 80 })
+      const at = name + ' at ' + r.depth.toFixed(2) + ' m'
+      assert.equal(r.points.length, 3, at + ' missing a hand or mask')
+      if (r.depth >= 2) {
+        assert.equal(r.panels, 2, at + ' missing instrument backing')
+        samples++
+      } else finish++
+      r.points.forEach((p, j) => {
+        const what = at + (j ? ' palm ' + j : ' mask')
+        check(!p.cropped && !p.text, what + ' cropped or behind text')
+        check(!p.panel, what + ' behind an instrument')
+      })
+    }
+    await lift(1)
+    assert(finished && samples > 70 && finish > 12, name + ' incomplete ascent')
+    assert.deepEqual(errors, [])
+    console.log(name, samples, 'ascent samples and', finish, 'at the finish')
+  } finally {
+    await context.close()
+  }
+}
+
 const [onlyView, onlyWidth] = process.argv.slice(2), failures: string[] = []
 const check = (ok: unknown, what: string) => { if (!ok) failures.push(what) }
 try {
+  if (!onlyView || onlyView === 'ascent') {
+    for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 760], [430, 932]]) {
+      if (onlyWidth && +onlyWidth !== w) continue
+      for (const code of ['CNF', 'FIM', 'CWT', 'CWTB']) await checkAscent(w, h, code)
+    }
+  }
   for (const view of ['side', 'first']) for (const [width, height] of [[320, 568], [320, 693], [390, 760], [430, 932]]) {
     if (onlyView && onlyView !== view || onlyWidth && +onlyWidth !== width) continue
     const name = view + '-' + width + 'x' + height
@@ -276,4 +367,4 @@ try {
 }
 const list = [...new Set(failures)]
 assert(!list.length, list.join('\n'))
-console.log('PASS · Prompt, hands, readouts and buttons through an early turn on a phone, both cameras')
+console.log('PASS · Phone instruments, swimmer and touch controls ·', onlyView || 'early turns and ascents')

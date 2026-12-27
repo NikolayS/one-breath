@@ -5,6 +5,7 @@ import { WarmUp, shareInstanced, shareLayout } from './warm-up.ts'
 import { type DiveTeams, diveTeams } from './dive-teams.ts'
 import { NightTeams, nightTeams } from './night-teams.ts'
 import { holdAll } from './pair-view.ts'
+import { ascentView } from './ascent-view.ts'
 import { archView, dahabAxis, splitCliff } from './reef-light.ts'
 import { fault } from './arch.ts'
 import { drawLabel, plateFace, plateTags } from './tags.ts'
@@ -558,6 +559,8 @@ export class DiveScene {
   declare yaw: number
   declare pitch: number
   declare distance: number
+  declare instruments: boolean
+  declare autoAscent?: boolean
   declare alpha: number
   declare kitView: number
   declare budget: FrameBudget
@@ -643,6 +646,8 @@ export class DiveScene {
     this.dive = dive
     this.state = state
     this.host = host
+    // Replays share the same host but have no live instruments.
+    this.instruments = !!host.querySelector?.('#hud')
     this.low = state.quality === 'Low'
     const live = !previous && host.id === 'game'
     this.scene = new T.Scene()
@@ -820,6 +825,7 @@ export class DiveScene {
   reset() {
     this.pitch = this.yaw = 0
     this.distance = 1
+    this.autoAscent = undefined
   }
   // Pass round an animal at the lens. If the way round leads down to the bed
   // or into a boulder, ease back up as far as the detour went.
@@ -1964,6 +1970,24 @@ export class DiveScene {
       // Leave room for the technique comparison panel below the feet.
       if (this.formStudy && !chase && !pool) target.y -= distance * (portrait ? .067 : this.h <= 540 ? .066 : .037)
       if (inset) target.y -= distance * Math.min(.112, (pool ? .19 : .29) * inset)
+      // Keep a manual orbit or pinch already in progress at the turn.
+      // Once underway, gestures act on the new shot without a jump.
+      let widen = 1
+      if (this.instruments && portrait && this.w <= 600 && this.state.view === 0 && !this.framing &&
+          !this.followFin && !d.drift && !surface && (d.finnedDepth || noFins || d.code === 'FIM') &&
+          (up || this.h < 640 && reveal && d.d > 0)) {
+        this.autoAscent ??= !this.yaw && !this.pitch && this.distance === 1
+        if (this.autoAscent) {
+          const fit = ascentView(d, this.h, distance / this.distance, u, reveal, shot)
+          // The escort shot already puts the swimmer to the right.
+          const side = fit.side * (1 - .65 * escort * (1 - approachView))
+          target.y += fit.lift
+          target.x -= side * sin(bearing)
+          target.z += side * cos(bearing)
+          elev -= fit.tilt
+          widen = fit.widen
+        }
+      } else this.autoAscent = undefined
       // A steep chase angle can leave all of Angelita's opaque cloud
       // between the lens and the swimmer. Cross it a metre behind them
       // in depth, above on descent and below on ascent. Ease the height
@@ -2034,6 +2058,12 @@ export class DiveScene {
         cam.updateProjectionMatrix()
       }
       if (this.shoreFloor) camAt.y = Math.max(camAt.y, 0.57 - this.shoreFloor(camAt.x, camAt.z))
+      // Keep the existing boom clear of the walls. Widen the lens
+      // before the waterline camera takes over for the finish.
+      if (widen > 1) {
+        cam.fov = 360 / PI * Math.atan(Math.tan(cam.fov * PI / 360) * widen)
+        cam.updateProjectionMatrix()
+      }
       this.clearReef?.(camAt, target)
       if (d.sta && !d.drift) {
         const { aim, x, y, z } = holdView(d, root.position.z, PI / 2 - deckAngle, this.state.view === 1, aspect, this)

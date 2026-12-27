@@ -61,6 +61,47 @@ for (const mode of ['buoy', 'mask', 'mask descent', 'descent', 'fin', 'pool', 'p
 }
 console.log('Left and right camera drags passed at the buoy, in the pool, underwater and in photos')
 
+// Only the live portrait side camera should make room for the gauges.
+// Respect an orbit chosen before the turn. A first drag afterwards should
+// move from the current shot, without snapping back to replay framing.
+const ascent = timeline(demo('FIM', 0, 10, {}))
+for (const [width, height, view, yaw, pitch, zoom] of [
+  [760, 390, 0, 0, 0, 1], [390, 760, 2, 0, 0, 1], [390, 760, 1, 0, 0, 1],
+  [390, 760, 0, .3, 0, 1], [320, 568, 0, 0, -.1, 1], [320, 568, 0, 0, 0, .8],
+  [320, 568, 0, 0, 0, 1],
+]) {
+  const w = cameraScene(view), { camera } = w
+  const d = w.dive = new Dive({ code: 'FIM', site: sites[0], target: 10 })
+  w.w = w.host.clientWidth = width
+  w.h = w.host.clientHeight = height
+  camera.aspect = width / height
+  camera.updateProjectionMatrix()
+  Object.assign(w, { yaw, pitch, distance: zoom })
+  w.time = ascent.finish - 4
+  ascent.sample(d, w.time)
+  assert(d.up)
+  const shot = () => {
+    w.render(0)
+    return [...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov]
+  }
+  const replay = shot()
+  w.instruments = true
+  const live = shot()
+  if (width > height || view || yaw || pitch || zoom !== 1) assert.deepEqual(live, replay)
+  else {
+    assert.notDeepEqual(live, replay)
+    const mask = () => {
+      camera.updateMatrixWorld()
+      return w.player.head.localToWorld(V(0, .1, .04)).project(camera).multiply(V(width / 2, height / 2, 0))
+    }
+    const before = mask(), facing = camera.quaternion.clone()
+    w.rotate(1, 0)
+    shot()
+    assert(camera.quaternion.angleTo(facing) > .004, 'Ignored the first drag')
+    assert(mask().distanceTo(before) < 2, 'Mask jumped on the first pixel of a drag')
+  }
+}
+
 const ray = new Raycaster()
 const sight = new Box3()
 const direction = V()
