@@ -9,13 +9,32 @@ import { bottom, habitat } from '../src/habitat.ts'
 import { coralGuards } from '../src/coral-guard.ts'
 import { fishSchool } from '../src/fish-school.ts'
 import { Sea } from '../src/ocean.ts'
-import { livingReef } from '../src/living-reef.ts'
+import { colony, livingReef } from '../src/living-reef.ts'
 import type { Shelf } from '../src/plate-coral.ts'
 import { redSeaLife } from '../src/red-sea.ts'
 import { indexed, rockAhead, rockAround, room } from '../src/reef-rock.ts'
 import { Swim } from '../src/survey.ts'
 import { animalAt, reserves, wildlife } from '../src/wildlife.ts'
 import { sites } from '../src/world.ts'
+
+// At the Blue Hole even the cheapest table has a closed outline. Where the
+// rim has two normals, match both its position and the growth factor that
+// moves it in the vertex shader. Every edge must have a reverse edge.
+for (const [low,lean,faces] of [[true,true,14],[false,true,20],[false,false,52]] as const) {
+  const g = colony('shelf',low,lean), { position, growth } = g.attributes
+  assert.equal(g.index!.count,3*faces)
+  const id = (i: number) => [position.getX(i),position.getY(i),position.getZ(i),growth.getX(i)].join('/')
+  const edges = new Set<string>()
+  for (let t=0;t<g.index!.count;t+=3) for (let k=0;k<3;k++) {
+    const a=id(g.index!.getX(t+k)), b=id(g.index!.getX(t+(k+1)%3))
+    assert.notEqual(a,b)
+    if (!edges.delete(b+' '+a)) {
+      assert(!edges.has(a+' '+b),'reversed triangle at the edge of a plate')
+      edges.add(a+' '+b)
+    }
+  }
+  assert.equal(edges.size,0,`open rim on a ${faces}-face plate`)
+}
 
 const { max, min } = Math
 const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x,y,z)
