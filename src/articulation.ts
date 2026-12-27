@@ -1062,6 +1062,15 @@ function frameGrip(body, remove: number) {
   const [thumb, index] = arm.fingers
   const basis = body.heldMask.visible ? body.heldMask.quaternion :
     body.head.quaternion.clone().multiply(body.facegear.quaternion)
+  // The pane shades the fingers as they close over the frame. Work
+  // in the same space as the palm throughout the change of parent.
+  const { frame, maskGrip, gripNormal } = body.suit.uniforms
+  const origin = body.heldMask.visible ? body.heldMask.position :
+    body.facegear.position.clone().applyQuaternion(body.head.quaternion).add(body.head.position)
+  const pane = V(-frame.value.x, frame.value.y, body.kit.optic ? .178 : .181)
+    .sub(body.suit.bones.Head.start).applyQuaternion(basis).add(origin)
+  maskGrip.value.set(pane.x, pane.y, pane.z, weight)
+  gripNormal.value.set(-.31, -.06, 1).normalize().applyQuaternion(basis)
   function aim(joint: Joint, parent: Joint, direction: T.Vector3) {
     const from = joint.unit.clone().applyQuaternion(joint.q)
     const bend = q().slerp(align(from, direction.normalize()), weight)
@@ -2643,6 +2652,7 @@ export function articulate(body, params) {
       held.position.copy(gripPoint).sub(maskContact(body).applyQuaternion(held.quaternion))
     }
     if (remove > .25) frameGrip(body, remove)
+    else body.suit.uniforms.maskGrip.value.w = 0
     if (frame) body.moveStrap(lift, params.torch, slack, frame,
       strapFall(remove, body.root.quaternion, held.quaternion))
   }
