@@ -10,7 +10,7 @@ import { legacySwimKit } from './eyewear.ts'
 import { scoreDive, type Score } from './scoring.ts'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
 import { drawUp, legDrive, reachSpeed } from './plate-turn.ts'
-import { standingCatch } from './immersion.ts'
+import { approachRate, lastCatch, lineDraw, standingCatch } from './immersion.ts'
 import { pullEffort, pullForce } from './pull-timing.ts'
 import { noteWarning, type Warned } from './warnings.ts'
 // Stable indices shared by saved films and profile samples.
@@ -1499,7 +1499,7 @@ export class Dive {
     let effortPower = motor * (1 + 0.36 * kick)
     if (this.code === 'FIM') {
       // The recovering arm still costs a little effort during the coast.
-      effortPower *= (.42 + 1.55 * linePull(this.cycle)) * pullEffort(this)
+      effortPower *= (.42 + 1.55 * lineDraw(this)) * pullEffort(this)
     }
     if (cnf) {
       const exertion = opening ? .47 + .94 * turnKick(elapsed)
@@ -1549,7 +1549,7 @@ export class Dive {
       // while it is still returning. Ease out before the next grip.
       const returning = active ? smooth((f - .225) / .061) * (1 - smooth((f - .418) / .082)) : 1
       const recovery = Math.max(rate, returning * smooth((1 - rate) / .65))
-      const next = this.cycle + dt * recovery * entryRate * pace / this.e.period
+      const next = this.cycle + dt * recovery * entryRate * pace * approachRate(this, f) / this.e.period
       this.cycle = active ? next : Math.min(next, Math.ceil(this.cycle * 2) / 2)
     } else if (!this.settled && noFins) {
       const glide = smooth((fraction - kickEnd) / .052)
@@ -1584,7 +1584,7 @@ export class Dive {
       const first = this.up && previousCycle === this.catchCycle
       const glide = !first ? 0 : this.earlyTurn ? clamp(-this.v * .44 - .107, 0, .28) : clamp(-this.v * .8 - .35, 0, .17)
       const nearer = restart || (previousCycle && previousCycle !== this.catchCycle) ? standingCatch(this) : 0
-      this.plantDepth = this.d - glide + (this.up ? nearer : -nearer)
+      this.plantDepth = this.up ? this.d - glide + nearer : lastCatch(this, this.d - nearer)
     }
     if (this.sta) {
       this.focus = clamp(this.focus + dt * ((held ? 0.17 : -0.093) + 0.046 * Math.sin(this.t * 0.33)))
@@ -1765,7 +1765,7 @@ export class Dive {
     } else if (this.code === 'FIM') {
       // Only the arm drawing past a fixed grip supplies thrust. Through
       // the release, reach and glide the swimmer has just drag and lift.
-      const draw = linePull(this.cycle)
+      const draw = lineDraw(this)
       force = power * thrust ** 2 * 3.82 * draw * pullForce(this)
       resistance = .50 + power * (.28 + .76 * draw)
     } else {

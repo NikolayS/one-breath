@@ -1222,6 +1222,10 @@ export class DiveScene {
         // in world space so bobbing and compression can't slide the grip.
         const gap = Math.max(0, d.target - d.d)
         const station = pose.lineHold != null ? -d.target - .44 : -d.d - .44 - .18 * Math.tanh(gap / .18)
+        // Hold the short catch fixed until the palm can slide into its
+        // turning position. Stop chasing the grip once it is out of reach.
+        if (pose.haul?.plateGrip)
+          pose.braceShift = clamp(station + this.diveLine.station, -.4, .13) * smooth((gap - .012) / .192)
         pose.brace = root.worldToLocal(this.diveLine.sample(-station, V()).add(this.lineGroup.position))
         pose.braceAxis = V(0, -1, 0).applyQuaternion(root.quaternion.clone().invert())
       }

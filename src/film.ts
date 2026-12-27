@@ -130,8 +130,9 @@ function laneDrive(frames, lo, hi, u) {
   return a[4] + delta * smooth(u) +
     u * (1 - u) * ((1 - u) * slope(frames[lo - 1], a) - u * slope(b, frames[hi + 1]))
 }
+// Keep the handover between the last line catch and the tag on tape.
 const nearPlate = (d: Dive) => turnsOnLine(d) &&
-  (d.phase === 'down' ? d.target - d.d < .8 : d.up && d.tag && turnAge(d) < 2.1)
+  (d.phase === 'down' ? d.target - d.d < (d.code === 'FIM' ? 2.25 : .8) : d.up && d.tag && turnAge(d) < 2.1)
 // The first frame on the plate, in seconds. Films never change once saved.
 const contacts = new WeakMap<object, number>()
 function plateContact(frames): number {
