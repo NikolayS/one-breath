@@ -573,16 +573,29 @@ function perimeter(scene, u) {
 export function poolScene(world) {
   const { scene, sea, low } = world
   const tiles = sea.poolMaterial()
-  cube(scene, tiles, middle, -2.56, 0, halfWidth * 2, 0.12, 50)
+  const slabs: T.Mesh[] = [cube(scene, tiles, middle, -2.56, 0, halfWidth * 2, 0.12, 50)]
   for (const s of [-1, 1]) {
-    cube(scene, tiles, middle, -1.25, s * 25.05, halfWidth * 2, 2.5, 0.1)
-    cube(scene, tiles, middle + s * (halfWidth + 0.05), -1.25, 0, 0.1, 2.5, 50)
+    slabs.push(
+      cube(scene, tiles, middle, -1.25, s * 25.05, halfWidth * 2, 2.5, 0.1),
+      cube(scene, tiles, middle + s * (halfWidth + 0.05), -1.25, 0, 0.1, 2.5, 50),
+    )
   }
   const deck = new T.Group()
   scene.add(deck)
   perimeter(deck, sea.u)
   const blocks = startingBlocks(deck, sea.u)
+  const props = deck.children.length
   const fingers = poolRim(deck, sea.u)
+  slabs.push(...(deck.children.slice(props) as T.Mesh[]))
+  // A wall or a deck is as long as the pool, and the sphere around it reaches
+  // into the picture even from behind the lens. Go by the slab itself, again
+  // together with its mirror image.
+  const solids = slabs.map((slab) => {
+    const box = new T.Box3().setFromObject(slab)
+    box.max.y = Math.max(box.max.y, -box.min.y)
+    box.min.y = -box.max.y
+    return { slab, box }
+  })
   const lanes = dividers(scene, sea.u, low)
   const frustum = new T.Frustum(),
     matrix = new T.Matrix4(),
@@ -606,5 +619,6 @@ export function poolScene(world) {
       blocks(camera.position, visible)
     }
     lanes(camera.position, visible)
+    for (const { slab, box } of solids) slab.visible = frustum.intersectsBox(box)
   }
 }
