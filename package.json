@@ -20,7 +20,8 @@
     "motion": "bun test ./qa/motion.test.ts",
     "guide": "bun qa/guide.ts",
     "offline": "bun qa/offline.ts",
-    "check:build": "bun tools/build.ts --check"
+    "check:build": "bun tools/build.ts --check",
+    "check:browser": "bun qa/browser-suite.ts"
   },
   "devDependencies": {
     "@types/bun": "1.3.5",

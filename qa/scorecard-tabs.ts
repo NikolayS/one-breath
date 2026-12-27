@@ -9,7 +9,8 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH 
 const port = Number(process.argv[2] || 5091)
 const origin = 'http://127.0.0.1:' + port
 const browser = await chromium.launch({
-  headless: true, executablePath: process.env.CHROME_BIN, args: ['--mute-audio', '--enable-unsafe-swiftshader'],
+  headless: true, executablePath: process.env.CHROME_BIN,
+  args: ['--mute-audio', '--disable-audio-output', '--disable-speech-api', '--enable-unsafe-swiftshader'],
 })
 try {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 400, height: 300 } })
