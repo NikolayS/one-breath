@@ -38,7 +38,8 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   const filling = 1 - (1 - Math.min(1, time / 1.35)) ** 2
   const heave = (.52 + .8 * strain) * filling * (1 - .8 * ramp(time, 1.4, 1.95) + .45 * ramp(time, 2, 2.65))
   const chest = settled + (heave - settled) * first
-  const gape = (1.3 + .9 * strain) * ramp(time, .02, .2) * (1 - .82 * ramp(time, 1, 1.6) + .3 * ramp(time, 1.95, 2.2) * (1 - ramp(time, 2.5, 2.9)))
+  // The jaw comes up slowly while the ribs still fill, and never stands still.
+  const gape = (1.3 + .9 * strain) * ramp(time, .02, .2) * (1 - .30 * ramp(time, .26, 1.02) - .52 * ramp(time, 1, 1.6) + .3 * ramp(time, 1.95, 2.2) * (1 - ramp(time, 2.5, 2.9)))
   const maskClear = time - mask
   const blinkAt = (t: number) => ramp(t, -.074, .005) * (1 - ramp(t, .036, .179))
   const acknowledged = handOnly ? Math.max(0, time - hand) : voice
@@ -90,6 +91,9 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   // Once the signal is up, the eyes track the judge through the nod.
   // The jaw starts to close before the chest reaches full expansion.
   const judge = ramp(handAge, .055, .24) * (1 - ramp(acknowledged, .74, .90))
+  // What is left of the time belongs to whoever is there.
+  const free = (1 - checkMask) * (1 - judge)
+  const sip = ramp(time, .16, .5) * (1 - ramp(time, .8, 1.35))
   const later = intake * (1 - .68 * ramp(recovery, .51, .98) * ramp(time, .4, 1.12))
   const breathing = (later + (gape - later) * first) * (1 - .62 * focus)
   // Keep the head still when the face seal leaves the nose and let the
@@ -102,5 +106,5 @@ export function resurface(d: { energy?: number, t?: number, pool?: boolean },
   // The corners spread with the final vowel, before the nod is over.
   const release = Math.max(ease, .45 * gasp) + (.25 * ramp(acknowledged, .41, .56) + .75 * ramp(acknowledged, .59, .99)) *
     (.82 - .44 * strain) * (1-.21*turnBack)
-  return { load, strain, drainage, breathing, chest, blink, eyes, eyeDrop, squint, glance, nod, lean, release, acknowledged, judge }
+  return { load, strain, drainage, breathing, chest, blink, eyes, eyeDrop, squint, glance, nod, lean, release, acknowledged, judge, free, sip }
 }

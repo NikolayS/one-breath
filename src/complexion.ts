@@ -523,6 +523,10 @@ vec4 complexion(){
     over1*=min(1.,.0022/max(length(over1),1e-6));
     vec2 spark=q-mix(over1,vec2(-.00170,.00205),dry), pane=abs(spark+vec2(.00012,-.0002)*spark.x/.0006)-mix(vec2(.00072,.00034),vec2(.00036,.00026),dry);
     float catch1=(1.-smoothstep(.00008,.00046+.8*pixel,length(max(pane,0.))))*smoothstep(.1,.9,over);
+    // From farther off it fills whole pixels. Spread the same light over them, or
+    // the iris turns to silver and the eye to a stare.
+    float haze=min(1.,.00082/(.00036+.8*pixel));
+    catch1*=mix(1.,haze*sqrt(haze),dry);
     catch1+=.05*(1.-smoothstep(.0002,.0011+pixel,length(q-vec2(.0021,-.0023))));
     spec+=mix(vec3(.60,.80,.86)*(.45+.55*reach),vec3(.86,.93,1.),dry)*catch1*(1.-.5*within*dry)*(1.-.5*dusk);
     // A lamp beside the lens stands in the wet eye as one hard point.
@@ -533,7 +537,7 @@ vec4 complexion(){
     }
     // The tear film climbs the lower lid and shines along its edge.
     float tear=(1.-smoothstep(.05,.42+.4*pixel*1000.,abs(under-.16)))*(1.-expression.x);
-    spec+=mix(sea,sky,.75)*tear*.34*(.45+.55*noise(vec2(x*820.,1.)));
+    spec+=mix(sea,sky,.75)*tear*.34*mix(1.,.42/(.42+.4*pixel*1000.),dry)*(.45+.55*noise(vec2(x*820.,1.)));
     rough=.35;
     // Shut lids leave no more than the dark line between them.
     float dimmed=1.-.93*smoothstep(.70,1.,expression.x);

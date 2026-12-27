@@ -13,7 +13,7 @@ import { benthos, cliffLight, geology, ledgeShadows, outcropMesh, relief } from 
 import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
-import { type Sight, creatures, liveFace, sightline, watchful } from './gaze.ts'
+import { type Sight, creatures, glimpse, liveFace, recoveringFace, sightline, watchful } from './gaze.ts'
 import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, roundFront, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
@@ -2151,15 +2151,20 @@ export class DiveScene {
   liven(d: Dive, t: number, pose: ReturnType<typeof strokePose>, first: boolean) {
     const { player, safety, deepSafety } = this, mask = player.head.localToWorld(V(0, .096, .155))
     const crew = [safety, deepSafety?.diver].filter(rig => rig?.suit && rig.head && rig.root.visible)
-    if (!first && !pose.finish) {
+    let before: ReturnType<typeof glimpse> | undefined
+    // The first moment in the air starts from what they saw on the way up.
+    const since = d.surfaceTime + (d.presentation || 0), landing = !!pose.finish && since < .08
+    if (!first && (!pose.finish || landing)) {
       const sights: Sight[] = [{ at: player.head.localToWorld(V(.12, -.25, 2)), weight: .8 }]
       const add = (at: T.Vector3, weight: number) => { sights.push({ at, weight }) }
       const waiting = d.phase === 'ready' || d.phase === 'count', way = pose.up ? -1 : 1
       if (!d.pool && !d.drift) {
         const rope = (depth: number) => this.diveLine.sample(depth, V()).add(this.lineGroup.position)
         const near = clamp(1 - (d.target - d.d) / 6), sinceTurn = pose.up ? turnAge(d) : 0
-        add(rope(Math.max(.2, d.d + way * 1.1)), 2.2)
-        add(rope(clamp(d.d + way * 3.4, .2, d.target)), 1.2 + 3 * near * Number(!pose.up))
+        // Over the last metre the line has led them home. The eyes leave it for the people.
+        const led = pose.up ? .1 + .9 * smooth((d.d - 1.1) / 1.6) : 1
+        add(rope(Math.max(.2, d.d + way * 1.1)), 2.2 * led)
+        add(rope(clamp(d.d + way * 3.4, .2, d.target)), (1.2 + 3 * near * Number(!pose.up)) * led)
         // The hand on its way to the tag, and the tag as it comes away.
         const hand = pose.up ? smooth(sinceTurn / .1) * (1 - smooth((sinceTurn - .9) / .4)) : smooth((pose.reach - .25) / .3)
         if (hand) add(player.root.localToWorld(player.arms[0].fingers[1][2].to.clone()), 30 * hand)
@@ -2169,7 +2174,14 @@ export class DiveScene {
         if (far < 9) add(head.localToWorld(V(0, .09, .1)), waiting ? 1.2 : 5 * (1 - far / 9))
       }
       sights.push(...this.creatures?.(mask) ?? [])
-      liveFace(player, d, t, waiting || !!d.drift, sights)
+      if (landing) before = glimpse(player, d, sights)
+      else liveFace(player, d, t, waiting || !!d.drift, sights)
+    }
+    if (!first && pose.finish) {
+      const lead = this.answering, others: Sight[] = [{ at: player.head.localToWorld(V(-.1, -.12, 2)), weight: .9 }]
+      // The safety diver, if it is a judge who gets the sign.
+      if (since > 1.6) for (const rig of crew) if (rig !== lead && rig.root.position.distanceTo(mask) < 5) others.push({ at: rig.head.localToWorld(V(0, .09, .1)), weight: 1.6 })
+      recoveringFace(player, pose.finish, since, lead, others, before)
     }
     if (!(this.officials && d.pool)) crew.forEach((rig, i) => {
       if (rig === safety && !d.drift && pose.up && (first || !official(d) && d.d < outside.from)) return

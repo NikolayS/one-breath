@@ -6,11 +6,13 @@ import { InstancedMesh, Matrix4, Quaternion } from 'three'
 import type { Athlete } from './diver.ts'
 import { type Dive, clamp, mix, pinchAmount, smooth, turnAge } from './engine.ts'
 import { V } from './ocean.ts'
+import type { resurface } from './resurface.ts'
 import { urge } from './static.ts'
 import { finishLoad } from './vitals.ts'
 
 type Point = ReturnType<typeof V>
 export type Sight = { at: Point, weight: number }
+type Finish = ReturnType<typeof resurface>
 
 // The same number for the same moment on every machine.
 function chance(n: number, seed: number) {
@@ -48,11 +50,16 @@ export function sightline(rig: Athlete, at: Point) {
 // The eyes rest on one thing for a third of a second up to two and a half, then
 // jump. The next thing is drawn by its weight among all there is to see.
 const pace = 1.45
-const starts = (k: number, seed: number) => (k + .76 * (chance(k, seed + 7) - .5)) * pace
+const starts = (k: number, seed: number, every = pace) => (k + .76 * (chance(k, seed + 7) - .5)) * every
+// Which rest of the eyes this is, and since when.
+function resting(t: number, seed: number, every = pace) {
+  let k = Math.round(t / every)
+  if (t < starts(k, seed, every)) k--
+  else if (t >= starts(k + 1, seed, every)) k++
+  return { k, age: t - starts(k, seed, every) }
+}
 function gaze(rig: Athlete, t: number, seed: number, sights: Sight[]) {
-  let k = Math.round(t / pace)
-  if (t < starts(k, seed)) k--
-  else if (t >= starts(k + 1, seed)) k++
+  const { k, age } = resting(t, seed)
   const seen = sights.filter(s => s.weight > 0).map(s => ({ ...sightline(rig, s.at), weight: s.weight }))
   for (const s of seen) s.weight *= smooth((s.ahead - .25) / .3)
   const total = seen.reduce((sum, s) => sum + s.weight, 0)
@@ -61,7 +68,7 @@ function gaze(rig: Athlete, t: number, seed: number, sights: Sight[]) {
     const found = seen.find(s => (left -= s.weight) < 0) ?? { aside: 0, down: 0 }
     return { aside: found.aside + .10 * (chance(k, seed + 13) - .5), down: found.down + .12 * (chance(k, seed + 19) - .5) }
   }
-  const from = pick(k - 1), to = pick(k), age = t - starts(k, seed)
+  const from = pick(k - 1), to = pick(k)
   const far = Math.hypot(to.aside - from.aside, to.down - from.down), jump = smooth(age / (.028 + .026 * far))
   // While they rest they still move a little.
   const beat = Math.floor(t / .47), slip = smooth((t / .47 - beat) / .06)
@@ -103,6 +110,39 @@ export function liveFace(rig: Athlete, d: Dive, t: number, waiting: boolean, sig
   // Pressure draws in the cheeks, unless the mouth is full of air for the ears.
   cheek.value += deep * (.16 * pinch - .42 * (1 - smooth(cheek.value * 4)))
 }
+
+// In a face the eyes go from one eye to the other, and now and then to the mouth.
+const features = [[.031, .090], [-.031, .090], [.031, .090], [-.031, .090], [.004, .030]]
+function reading(t: number, seed: number) {
+  const { k, age } = resting(t, seed, .68), jump = smooth(age / .04)
+  const part = (k: number) => features[Math.floor(chance(k, seed + 37) * features.length)]
+  const from = part(k - 1), to = part(k)
+  return { x: mix(from[0], to[0], jump), y: mix(from[1], to[1], jump) }
+}
+
+/** Where the eyes rest, between the errands that the protocol sends them on: with
+ * the person who answers, and for a moment on what else is there. `before` is
+ * where they were when the surface came. */
+export function recoveringFace(rig: Athlete, finish: Finish, t: number, who: Athlete | undefined, others: Sight[], before?: { aside: number, down: number }) {
+  const { expression, focus, rounded } = rig.suit.uniforms, { free, judge, blink, sip } = finish
+  const { x, y } = reading(t, 5)
+  const look = gaze(rig, t, 5, [...who ? [{ at: who.head.localToWorld(V(x, y, .10)), weight: 6 }] : [], ...others])
+  // While the sign is up the eyes hold, and still go over the face they hold.
+  let aside = mix(expression.value.y, look.aside, free) + judge * x, down = mix(focus.value.x, look.down, free) + judge * .4 * (.078 - y)
+  if (before && t < .08) {
+    aside = mix(before.aside, aside, smooth(t / .08))
+    down = mix(before.down, down, smooth(t / .08))
+  }
+  // Tired lids, in bright light. They never go back to wide open.
+  const lull = mix(.09, .17, smooth((t - .9) / 1.2)), shut = Math.max(blink, free * blinks(t, 5, .3), free * look.blink)
+  expression.value.x = lull + (1 - lull) * shut
+  expression.value.y = clamp(aside, -1.25, 1.25)
+  focus.value.x = clamp(down, -1.1, 1.35)
+  // The lips draw together a little round the air that rushes in.
+  rounded.value = Math.max(rounded.value, .34 * sip)
+}
+/** What the eyes of a diver on the way up are on at this moment. */
+export const glimpse = (rig: Athlete, d: Dive, sights: Sight[]) => gaze(rig, d.t, 1, sights)
 
 /** The same for whoever looks after them, with an eye on the athlete. */
 export function watchful(rig: Athlete, t: number, seed: number, athlete: Point, sights: Sight[] = []) {
