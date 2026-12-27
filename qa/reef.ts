@@ -24,17 +24,31 @@ for (const low of [true, false]) {
   assert(fish instanceof T.Mesh && root.children.length === 1)
   const {position, normal, fin}=fish.geometry.attributes
   assert(normal.array.every(Number.isFinite) && position.array.every(Number.isFinite))
-  let crown = 0, chin = 0, teeth = 0, eye = 0
+  let crown = 0, chin = 0, eye = 0
   for (let i=0; i<position.count; i++) {
     const x=position.getX(i), y=position.getY(i), part=fin.getX(i)
     if(part===0 && x>.417) {
       crown=Math.max(crown,y)
       chin=Math.min(chin,y)
     }
-    if (part===6) teeth++
     if (part===5) eye++
   }
-  assert(crown>.08 && chin<-.126 && teeth>0 && eye>0)
+  assert(crown>.08 && chin<-.126 && eye>0)
+  // Check the profile in body lengths before the portrait's uniform scale.
+  // Sample the actual surface between rings as Low uses fewer rings.
+  const face = new T.Mesh(fish.geometry, fish.material)
+  for (const [x, y] of [[.35, .185], [.47, -.12]]) {
+    const ray = new T.Raycaster(vec().set(x, y, .2), vec().set(0, 0, -1))
+    assert(ray.intersectObject(face).length, 'flat forehead or receding jaw')
+  }
+  // Seen from directly ahead both pairs of canines must clear the lips.
+  for (const side of [-1, 1]) {
+    for (const [y, z] of [[-.016, .009], [-.027, .017]]) {
+      const ray = new T.Raycaster(vec().set(.6, y, side*z), vec().set(-1, 0, 0))
+      const hit = ray.intersectObject(face)[0]
+      assert(hit?.face && fin.getX(hit.face.a) === 6, 'hidden canine')
+    }
+  }
   assert(fish.geometry.index.count/3 <= (low ? 1900 : 3000))
   // The face stays full above the lips instead of sloping to a point, and
   // the soft dorsal, anal fin and tail end in swept lobes.
