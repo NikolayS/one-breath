@@ -54,8 +54,23 @@ vec3 isletLand(vec3 sky,float lat,float rise,float lon,float at,vec2 pixel,vec3 
   vec4 shape=textureGrad(outlook,uv,gx,gy)/paint.a;
   vec3 stone=paint.rgb/paint.a;
   #ifdef ISLET_RANGE
-  // A hundred metres off the ash shows its grain, finer than the picture.
   if(view.z>.3){
+    // On the damp foot the pale paint marks the reach of the wash.
+    // A crest runs along the shore, leaving a thinner wash as it drains.
+    // Change its strength in place so the rock never moves with the surge.
+    if(rise<.045){
+      float run=sin(1.48*t+19.*at+3.*noise(vec2(7.*at,.33*t)));
+      float crest=smoothstep(-.60,.90,run+.63*(noise(vec2(49.*at,.84*t))-.5));
+      float froth=noise(vec2(242.*at-.85*t,370.*rise+2.*t));
+      float wet=smoothstep(.24,.56,stone.b)*smoothstep(-.13,-.015,stone.b-stone.r);
+      wet*=1.-smoothstep(.022,.045,rise);
+      float drain=smoothstep(.0,.009,rise+.004*(froth-.5));
+      // The wash faces the sky even when the ledge above it faces down.
+      shape.xyz=mix(shape.xyz,vec3(.50,.71,1.),.62*wet);
+      stone*=1.-wet*(1.-crest)*(.08+.60*drain);
+      stone=mix(stone,vec3(.66,.69,.72),wet*crest*(.23+.57*froth));
+    }
+    // A hundred metres off the ash shows its grain, finer than the picture.
     vec2 grit=vec2(at,rise)*vec2(190.,260.);
     float near=1.-smoothstep(.0012,.006,pixel.y);
     stone*=1.+near*(.34*(noise(grit)-.5)+.30*(noise(grit*2.7+9.)-.5));

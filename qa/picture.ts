@@ -9,6 +9,8 @@ import { bundle, root } from '../tools/bundle.ts'
 export type Shot = {
   site: number, light?: 'Daylight' | 'Dusk' | 'Low light', quality?: 'High' | 'Balanced' | 'Low'
   code?: string, target?: number, torch?: boolean
+  // World time in seconds. The diver stays at the chosen depth while waves move.
+  time?: number
   // Metres below the surface, on the way down or up. Omit it for the buoy.
   depth?: number, up?: boolean
   // Radians. Yaw turns right from the middle of the shore.

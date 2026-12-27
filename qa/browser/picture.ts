@@ -25,7 +25,7 @@ function missing(surface: boolean) {
   return left
 }
 
-async function shoot({ site: id, light = 'Daylight', quality = 'High', code = 'CWT', target = 30, depth, up = false, torch = true, yaw = 0, pitch = 0, zoom = 1 }: Shot) {
+async function shoot({ site: id, light = 'Daylight', quality = 'High', code = 'CWT', target = 30, depth, up = false, torch = true, time = 12, yaw = 0, pitch = 0, zoom = 1 }: Shot) {
   const site = sites[id], line = Math.min(target, site.limit), surface = depth == null
   const wanted = [id, light, quality, code, line, torch].join()
   if (wanted !== open) {
@@ -55,7 +55,7 @@ async function shoot({ site: id, light = 'Daylight', quality = 'High', code = 'C
     }
     film.sample(dive, at)
   }
-  const draw = () => { world.time = 12; world.render(0) }
+  const draw = () => { world.time = time; world.render(0) }
   draw()
   if (wanted !== open) {
     let left = missing(surface), since = performance.now()
