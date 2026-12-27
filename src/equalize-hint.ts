@@ -1,5 +1,22 @@
 import type { Dive } from './engine.ts'
 
+// What a charge is worth, right after it was taken. An early one names its
+// price: how deep it lasts, or how much less of it is left at the target.
+export function chargedHint(d: Pick<Dive, 'fillLasts' | 'fillShort' | 'fillTight' | 'fillFrom' | 'target'>): { title: string, hint: string } {
+  if (!d.fillLasts && d.fillShort < 2) return { title: 'Mouthfill charged', hint: 'Compression and equalization use this charge.' }
+  return { title: 'Mouthfill charged early', hint: d.fillLasts ? 'It lasts to about ' + d.fillLasts + ' m, short of your target.' :
+    d.fillTight ? 'Barely enough for ' + d.target + ' m. Extra equalizations can empty it.' :
+      'About ' + d.fillShort + '% less will be left at ' + d.target + ' m than from ' + d.fillFrom + ' m.' }
+}
+// The same on the card, with what was really left.
+export function chargeLine(l: { fillStop?: string, fillLeft?: number, fillShort?: number, fillFrom?: number, target: number, result: number }) {
+  if (l.fillStop === 'empty') return ' · Depleted'
+  if (!Number.isFinite(l.fillLeft)) return ''
+  const plate = l.result >= l.target
+  return ' · ' + l.fillLeft + '% left at the ' + (plate ? 'plate' : 'turn') +
+    (plate && l.fillShort > 1 && l.fillFrom ? '. Charged from ' + l.fillFrom + ' m, about ' + l.fillShort + '% more' : '')
+}
+
 // What to do with the pressure gauge, in one line that never contradicts the
 // next one. Null leaves the usual prompt in place.
 export function equalizeHint(d: Dive, touch: boolean, rate = 1): { title: string, hint: string } | null {

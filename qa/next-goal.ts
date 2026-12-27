@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { events, pretty, range, saveReserve } from '../src/engine.ts'
+import { diveMoment, repeatNote, startTold, tiredStart } from '../src/debrief.ts'
 import { goalFor, settleTraining, trainingProfile } from '../src/training.ts'
 import * as view from '../src/training-view.ts'
 const lines = await import('../src/at-buoy.ts') as any
@@ -93,6 +94,65 @@ for (const [best, target, over, main] of [
   assert.equal(new Set(all.map(b => b.text)).size, all.length, name + ' offers the same twice')
   assert.equal(f.stage.main[0].text, 'Repeat ' + target + ' m', 'A failed stage is repeated')
 }
+// A finish on fumes asks for the same dive again, whatever an earlier one had
+// left. Every place that names a next dive has to say so.
+for (const [code, best] of [['FIM', 70], ['CWTB', 75], ['CWT', 80], ['CNF', 55]] as const)
+  for (const target of [best, best - 5]) for (const energy of [0, 3, 9]) for (const entryReserve of [100, 75, 50]) {
+    const limits = range(code, 200)
+    const profile = trainingProfile({ xp: 1100, practice: { [code]: 300 }, best: { [code]: best }, spare: { [code]: 40 } })
+    assert.equal(goalFor(profile, code, limits), best + 5)
+    // Down for 20 s and back up in 20 s, so the card has something to compare.
+    const film = Array.from({ length: 42 }, (_, t) => [t * 1000, 5 * target * Math.min(t, 41 - t), 0, 10 * entryReserve - t * (entryReserve - energy) / 4.1,
+      0, 0, t < 20 ? 0 : t === 20 ? 1 : t < 41 ? 2 : 6, 0, 0, 2100, +(t >= 21)])
+    const log = { code, target, result: target, card: 'white', energy, entryReserve, site: 0, film, time: 41, mode: 'Training',
+      system: 'AIDA', reason: 'Tag returned. All surface signals accepted.' } as any
+    log.training = settleTraining(profile, log, limits)
+    const name = code + ' ' + target + ' of ' + best + ' m, ' + entryReserve + '% to ' + energy + '%', { main, rest } = card(log), line = nextLine(log)
+    assert.deepEqual([main.length, main[0].go, main[0].text], [1, 'restart', 'Repeat ' + target + ' m'], name)
+    assert.deepEqual(rest.filter(b => b.go === 'trainNext'), [], name + ' offers something deeper')
+    assert(card(log, 0).rest.every(b => b.go !== 'trainNext'), name + ' offers something deeper on a stage')
+    assert(line.startsWith('Next: repeat ' + target + ' m with ') && line.endsWith(entryReserve < 90 ? 'Rest longer first.' : saveReserve(code)), name + ' · ' + line)
+    // The buoy, Dive setup and the Training screen take their goal from here.
+    if (target === best || entryReserve === 100) {
+      assert.equal(goalFor(profile, code, limits), best, name)
+      assert.equal(goalFor(trainingProfile(JSON.parse(JSON.stringify(profile))), code, limits), best, name + ' after a reload')
+      assert.match(lines.goalLine({ code, target: best, fitness: { best } }, goalFor(profile, code, limits)), /^Matching your/)
+      // One proper dive at the best and the way is open again.
+      settleTraining(profile, { ...log, target: best, result: best, energy: 30, entryReserve: 100 }, limits)
+    }
+    assert.equal(goalFor(profile, code, limits), best + 5, name + ' closes the step for good')
+    // The replay adds facts to that line, not the same advice again.
+    const { note } = diveMoment([log], log)!
+    assert(!/Try releasing|more reserve|Rest longer/.test(note), name + ' · ' + line + ' ' + note)
+  }
+// A shorter dive that ran out after a rest closes the step. One that only
+// started tired, or was left open, does not. Nor does a dive with enough left.
+for (const [over, goal] of [[{}, 80], [{ entryReserve: 60 }, 85], [{ abandoned: true }, 85],
+  [{ card: 'white', blackout: false, result: 60, energy: 30 }, 85], [{ card: 'yellow', blackout: false, energy: 30 }, 85]] as const) {
+  const profile = trainingProfile({ xp: 1100, practice: { CWT: 300 }, best: { CWT: 80 }, spare: { CWT: 40 } })
+  settleTraining(profile, { code: 'CWT', target: 60, result: 45, card: 'red', blackout: true, energy: 0, entryReserve: 100, ...over }, range('CWT', 200))
+  assert.equal(goalFor(profile, 'CWT', range('CWT', 200)), goal, JSON.stringify(over))
+}
+// A logbook without that field is read from the oldest dive to the newest.
+for (const [energies, goal] of [[[3, 40], 80], [[40, 3], 85]] as const) {
+  const logs = energies.map(energy => ({ code: 'CWT', target: 80, result: 80, card: 'white', energy, training: {} }))
+  for (const saved of [{ xp: 1100, practice: { CWT: 300 } }, { xp: 1100, practice: { CWT: 300 }, best: { CWT: 80 } }])
+    assert.equal(goalFor(trainingProfile(saved, logs), 'CWT', range('CWT', 200)), goal, 'Newest first: ' + energies)
+}
+// No sentence and no reserve twice on a card that ended early.
+for (const [entryReserve, by, reason] of [
+  [45, 'warning', 'Early turn • no tag returned.'], [75, 'warning', 'Early turn • no tag returned.'], [100, 'warning', 'Early turn • no tag returned.'],
+  [45, 'urge', 'Your diver had to breathe and turned at 33.1 m. The dive started with 45% reserve.'],
+  [100, 'urge', 'Your diver had to breathe and turned at 33.1 m. ' + saveReserve('CWT')],
+] as const) for (const warned of [[], [[20000, 30, 'turnSoon', 40]]]) {
+  const { log } = failed(80, 80, { result: 33.1, reason, entryReserve, turned: { by, at: 33.1, reserve: 40, cost: 30 }, warned })
+  const text = [tiredStart(log) + log.reason, nextLine(log), diveMoment([log], log)!.note, repeatNote(log, log.training.next),
+    entryReserve < 100 && !startTold(log) ? 'Started this dive with ' + entryReserve + '% reserve.' : ''].join(' ')
+  const said = text.split(/(?<=[.?!])\s+/).filter(Boolean)
+  assert.equal(new Set(said).size, said.length, text)
+  assert.equal(text.split(entryReserve + '% reserve').length, entryReserve < 100 ? 2 : 1, text)
+}
+assert(src.includes('l.entryReserve < 100 && !startTold(l)'), 'The card repeats the reserve at the start')
 assert.match(lines.goalLine({ code: 'CWTB', target: 25, fitness: { best: 25 } }, 25), /^Matching your CWTB/)
 assert(src.includes('goalLine(d, '), 'The buoy does not use the line')
 console.log('PASS · The main button and the buoy lead to the new goal')
