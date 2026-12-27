@@ -4970,12 +4970,16 @@ header nav [data-do="shop"].active:after { content:none }
   color: #cef6f2;
   box-shadow: none;
 }
+/* Show the cue with the new label. Only the press moves, so the glow
+   doesn't repaint the command row throughout the short tag window. */
+#hud #turn {
+  transition: transform .16s;
+}
 #hud.turnWarning #turn {
   color: #281b02;
   border-color: #fff0bc;
   background: #ffda80;
   box-shadow: 0 0 15px #ffcb5e42;
-  transition: transform .16s;
 }
 #hud #mouthfill.low { border-color: #ffcf69; color: #ffda87; }
 #mouthfill.low #fillBar {background: #ffcf69}

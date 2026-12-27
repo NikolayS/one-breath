@@ -162,9 +162,19 @@ try {
   // even for the surface protocol. A second finger does everything else.
   await check('10 m and a white card without lifting the thumb', async () => {
     const s = await open('surface-0?code=CWTB&target=10')
+    // The plate cue has to be legible as soon as the second thumb can act.
+    await s.page.evaluate(() => {
+      const button = document.querySelector<HTMLElement>('#turn')
+      const fades = window['turnFades'] = []
+      button.addEventListener('transitionrun', e => {
+        if (e.target === button && button.classList.contains('alert') && e.propertyName !== 'transform')
+          fades.push(e.propertyName)
+      })
+    })
     await s.press(1, '#thrust')
     let taps = await dive(s, h => h.phase === 'Bottom plate' || h.depth > 9.3)
     assert(taps >= 2, 'The gauge should have asked for at least two equalizations')
+    assert.deepEqual(await s.page.evaluate(() => window['turnFades']), [], 'The tag cue fades in during the turn window')
     await s.tap(2, '#turn')
     taps += await dive(s, h => /Ascent|Turn/.test(h.phase))
     assert((await s.hud()).held, 'The turn took the thumb off Kick')
