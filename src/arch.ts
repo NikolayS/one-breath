@@ -171,8 +171,21 @@ function reefCrest(low, rock) {
     const band=Math.tanh(3.1*fault(.31*x,.87*seam))
     const cap=smooth(fall/.23)*smooth((d-1.3)/2.3)
     const broken=band*(.49+.18*sin(1.35*x))+.31*fault(3.8*x,1.12*d)
-    const ledge=s-.14*lip*sin(x*5+v*53)-broken*cap
-    p.setXYZ(i,x,-d,mix(-ledge,-16.4,base))
+    // The cap breaks into ledges either side of the sandy cut. Corrugate
+    // the brow itself and hollow out a band just below the projection.
+    const ridge=smooth((Math.abs(x)-5.2)/2.1)*(1-smooth((s-10)/3))
+    const notch=fault(.84*x+.43*fall,1.24*s-.36*x)+.44*fault(2.31*x,1.69*s)
+    const high=ridge*(1-smooth((d-1.8)/2.8))
+    const browLine=1.25+.31*sin(1.36*x)+.30*notch
+    const undercut=1-smooth(Math.abs(d-browLine-1.13)/.85)
+    const ledge=s-.14*lip*sin(x*5+v*53)-broken*cap+
+      high*(.58*notch+.57*undercut-.21*(1-smooth(Math.abs(d-browLine)/.61)))
+    const wear=high*(.32*notch+.105*fault(2.1*x,s*3.2))
+    // Keep the highest fragments just below the snorkel camera's corridor.
+    // Blunt a peak where the brow is thin instead of moving the swimmer.
+    const rimDepth=d+wear
+    const eroded=rimDepth+.23*high*(1-smooth((rimDepth-.82)/.63))
+    p.setXYZ(i,x,-eroded,mix(-ledge,-16.4,base))
   }
   cliffLight(g,nx,nz)
   g.computeVertexNormals()
@@ -733,7 +746,7 @@ const limestone = (rim: boolean) =>
     ripple=mix(ripple,.19*sunlight,close*(1.-smoothstep(.50,.88,n.y)));
     // It finds its way everywhere but into a hole. No other stone here is
     // baked darker than a tenth.
-    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day*smoothstep(0.,.10,access);
+    lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day*smoothstep(0.,.10+.56*close,access);
     // A reef viewed into the light reads in silhouette. On a close
     // sideways pass the porous surface and ledges emerge from the shade.
     float backlit=smoothstep(.3,.96,abs(dot(outward,ray)));
