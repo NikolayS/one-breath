@@ -15,11 +15,12 @@ import { cameraScene } from './camera-scene.ts'
 const material = new MeshBasicMaterial()
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 const phone = [390, 764], small = [320, 690], wide = [1280, 720]
-type Case = { code: string, site: number, target: number, mode: string, system: string, early?: number, gear?: object }
+type Case = { code: string, site: number, target: number, mode: string, system: string, early?: number, gear?: object, card?: string }
 
-function stage({ code, site, target, mode, system, gear }: Case) {
+function stage({ code, site, target, mode, system, gear, card }: Case) {
   const log = ascentDemo({ code, site, target, system } as Parameters<typeof ascentDemo>[0])
   Object.assign(log.kit, gear)
+  if (card) Object.assign(log, { mode, card })
   const rig: any = cameraScene(2, log.kit)
   const d = rig.dive = new Dive({ site: sites[site], code, target, perks: log.kit, system, mode })
   const movie = timeline(log)
@@ -288,6 +289,91 @@ if (!part || part[0] === 0) for (const mode of ['Training', 'Competition']) for 
   }
 }
 console.log(outside, 'frames from outside, with the sign and the answer in the picture')
+
+// The end of a pool swim on a phone, held either way. Whoever answers is in the
+// picture from the first breath. Both faces and both hands stay whole and apart
+// from each other, and each circle of thumb and index finger is seen as one. In
+// competition the card can be read past the fingers that hold it.
+const ring = (who: Athlete) => {
+  const [thumb, index] = who.arms[1].fingers
+  return [thumb[0].pos, thumb[1].pos, thumb[2].pos, thumb[2].to, index[2].pos, index[1].pos, index[0].pos].map(p => world(who, p))
+}
+// One when the lens looks straight through the circle, zero from its edge.
+const openness = (who: Athlete, eye: Vector3) => {
+  const loop = ring(who), across = V(), middle = V()
+  loop.forEach((p, i) => { across.add(p.clone().cross(loop[(i + 1) % loop.length])); middle.addScaledVector(p, 1 / loop.length) })
+  return Math.abs(across.normalize().dot(eye.clone().sub(middle).normalize()))
+}
+// The share of the card with a finger between it and the lens.
+const covered = (who: Athlete, card: any, eye: Vector3) => {
+  const bones = who.arms[1].fingers.flatMap(f => f.map((s: any) => [world(who, s.pos), world(who, s.to)]))
+  let hidden = 0
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 13; j++) {
+    const spot = card.localToWorld(V((i / 8 - .5) * card.width, (j / 12 - .5) * card.height)), way = eye.clone().sub(spot).normalize()
+    if (bones.some(([a, b]) => [0, .25, .5, .75, 1].some(k => {
+      const off = a.clone().lerp(b, k).sub(spot), along = off.dot(way)
+      return along > .001 && off.addScaledVector(way, -along).length() < .009
+    }))) hidden++
+  }
+  return hidden / 117
+}
+let finishes = 0, closest = 9, narrowest = 9, hidden = 0
+if (!part || part[0] === part[1] - 1) for (const mode of ['Training', 'Competition']) for (const [code, target] of [['DYN', 50], ['DYN', 75], ['DYN', 100], ['DNF', 75], ['STA', 45]] as const) {
+  const { rig, d, movie, screen, at, lead, athlete } = stage({ code, site: 4, target, mode, system: 'AIDA', card: mode === 'Training' ? undefined : 'white' })
+  const training = mode === 'Training'
+  for (const size of [[390, 760], [760, 390], [320, 690]]) for (const view of [0, 1]) {
+    screen(size)
+    const [w, h] = size, box = (points: Vector3[]): Box => {
+      const seen = points.map(p => p.clone().project(rig.camera)).map(p => V(p.x * w / 2, p.y * h / 2))
+      return { x: limits(seen, 'x'), y: limits(seen, 'y') }
+    }
+    const inside = ({ x, y }: Box) => x[0] > -w / 2 && x[1] < w / 2 && y[0] > -h / 2 && y[1] < h / 2
+    const between = (a: Box, b: Box) => Math.max(a.x[0] - b.x[1], b.x[0] - a.x[1])
+    const apart = (a: Box, b: Box) => between(a, b) > 0 || a.y[0] > b.y[1] || b.y[0] > a.y[1]
+    const hood = (who: Athlete) => box(Array.from({ length: 24 }, (_, i) => i * Math.PI / 12).flatMap(a =>
+      [0, .06, .12, .17].map(y => who.head.localToWorld(V(.1 * Math.sin(a), y, .02 + .11 * Math.cos(a))))))
+    let signs = 0, answers = 0, cards = 0
+    for (let i = 0; movie.finish + i / 15 <= movie.end; i++) {
+      const t = movie.finish + i / 15
+      const when = `${code} ${target} ${mode} finish in view ${view} at ${size.join(' x ')}, ${(i / 15).toFixed(2)}`
+      // Changing the view moves the lens and nobody else.
+      const places = [2, 3, 1 - view, view].map(v => { rig.state.view = v; at(t); return [...lead().root.position.toArray(), lead().root.rotation.y] })
+      for (const place of places) place.forEach((n, k) => assert(Math.abs(n - places[0][k]) < 1e-6, when + ' the one who answers moved with the view'))
+      const pose = strokePose(d, 0, rig.time), who = lead(), eye = rig.camera.position
+      const theirs = hood(who), own = hood(athlete)
+      assert(who.root.visible && inside(theirs), when + ' nobody there to answer')
+      assert(inside(own) && apart(own, theirs), when + ' the two faces do not fit side by side')
+      const raised = pose.signal * (1 - pose.handRelease) > .98
+      if (raised) {
+        const hand = box(fingers(athlete, 1))
+        assert(inside(hand) && between(hand, own) > 0 && apart(hand, theirs), when + ' the sign is cropped or covered')
+        assert(openness(athlete, eye) > .5, when + ' the sign is seen from its edge')
+        signs++
+      }
+      if (training && reply(d) > .98) {
+        const hand = box(fingers(who, 1)), gap = between(hand, theirs) / (theirs.x[1] - theirs.x[0])
+        assert(inside(hand) && apart(hand, own) && (!raised || apart(hand, box(fingers(athlete, 1)))), when + ' the answer is cropped or covered')
+        assert(gap > .6, `${when} the answer is ${gap.toFixed(2)} of a hood away from the hood`)
+        assert(openness(who, eye) > .35, `${when} the answer is seen from its edge, ${openness(who, eye).toFixed(2)}`)
+        closest = Math.min(closest, gap)
+        narrowest = Math.min(narrowest, openness(who, eye))
+        answers++
+      }
+      const card: any = rig.officials.card
+      if (!training && card.visible && Math.abs(card.rotation.z) < .02) {
+        const share = covered(who, card, eye)
+        assert(inside(box([-.5, .5].flatMap(x => [-.5, .5].map(y => card.localToWorld(V(x * card.width, y * card.height)))))), when + ' the card is cropped')
+        assert(share < 1 / 3, `${when} fingers cover ${(share * 100).toFixed(0)}% of the card`)
+        hidden = Math.max(hidden, share)
+        cards++
+      }
+      finishes++
+    }
+    const seen = [code, target, mode, 'in view', view, 'at', w].join(' ')
+    assert(signs > 5 && (training ? answers > 5 : cards > 5), `${seen}: ${signs} signs, ${answers} answers, ${cards} cards`)
+  }
+}
+if (finishes) console.log(finishes, 'frames of a pool finish on a phone. The answer is at least', closest.toFixed(2), 'of a hood clear, its circle', narrowest.toFixed(2), 'open, the card', Math.round((1 - hidden) * 100) + '% clear')
 function tilt(who: Athlete) {
   return Math.asin(V(0, 0, 1).transformDirection(who.head.matrixWorld).y)
 }

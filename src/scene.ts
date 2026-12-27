@@ -1415,7 +1415,7 @@ export class DiveScene {
         // diver. Track the last metres by position so a replay seek or
         // a shallow reversal cannot start the approach a second time.
         const released = up ? smooth(sinceTurn / 3.6) : 0
-        const round = up && (ownEyes || !official(d)) ? roundFront(d, depth, sinceTurn, ownEyes) : 0
+        const round = up && (ownEyes || !official(d)) ? roundFront(d, depth, sinceTurn) : 0
         const behind = ownEyes || !official(d) ? 0 : released
         const shelter = smooth((5 - depth) / 4) * behind
         const join = smooth((3.3 - depth) / 3.3) * behind
@@ -1447,12 +1447,12 @@ export class DiveScene {
         let fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
           -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room +
           (d.finnedDepth ? -.27 : .19) * team + .05 * approach - .07 * turnScull + pullClearance
-        if (round) [side, fore] = comeRound(d, round, side, fore, ownEyes)
+        if (round) [side, fore] = comeRound(d, round, side, fore)
         const localSwell = pacificSwell(d.site, side, fore, t)
         const floatY = -.486 + localSwell + .019 * sin(t * 1.9)
         if (s.suit) s.suit.uniforms.waterY.value = localSwell
         const dx = root.position.x - side, dz = root.position.z - fore
-        const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz) + (ownEyes ? 0 : outside.turn * round), smooth(round * 4)) +
+        const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz) + (official(d) ? 0 : outside.turn * round), smooth(round * 4)) +
           standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
         const focus = Math.hypot(dx, dz) + .001
         const facing = (dx * sin(yaw) + dz * cos(yaw)) / focus
@@ -1823,7 +1823,7 @@ export class DiveScene {
       const earlyView = !pool && !d.sled && !d.tag && up && this.state.view === 0
         ? smooth(atTurn / (.86 + .13 * cnfEntry)) * (1 - smooth((atTurn - 1.1) / 1.75)) * (1 - reveal) : 0
       const earlyAngle = noFins ? .36 + .35 * cnfEntry : d.code === 'CWTB' ? .51 : profile ? mix(-.96, -.15, u) : -.12
-      const base = d.sta && !d.drift ? exchangeBearing(aspect) :
+      const base = d.sta && !d.drift ? exchangeBearing(d, aspect) :
         mix(mix(profileView, earlyAngle, earlyView), pool ? this.poolBearing(water) : PI / 2 - .24, approachView)
         // Training keeps its course until the lens is out of the water. A turn
         // on the way up would leave out the other divers down there.
@@ -2235,7 +2235,7 @@ export class DiveScene {
     }
     // Whoever the sign goes to belongs in the picture with the athlete.
     const upright = d.pool && !wide && !d.sta
-    const answered = !d.drift && this.answering && (!d.sta || !wide && official(d)) ?
+    const answered = !d.drift && this.answering && (!d.sta || !wide || !official(d)) ?
       finish * follow * (upright ? this.pairRoom(water) : 1) : 0
     const pair = d.sta && !d.drift ? follow : answered
     if (answered) {
@@ -2272,7 +2272,7 @@ export class DiveScene {
     const dist =
       mix(chase ? 2.72 : 2.07 + .98 * arrival, wide ? 1.78 : 2.05, finish) *
       (wide ? 1 : Math.max(1.2, portraitWidth / cam.aspect)) *
-      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback) * (1 + (answered ? (wide ? (d.pool ? .62 : .45) : d.sta ? .95 : upright ? .7 : .5) : wide ? .84 : .34) * pair)
+      (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback) * (1 + (answered ? (wide ? (d.pool ? .62 : .45) : d.sta ? official(d) ? .95 : .6 : upright ? .7 : .5) : wide ? .84 : .34) * pair)
     // Keep the curved seawall and the tower in the same portrait shot.
     const dahab = d.site.id === 1
     const coastAngle = dahab ? .08 : shore ? shoresAngle(d.target, wide) :
