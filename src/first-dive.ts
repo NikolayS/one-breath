@@ -33,10 +33,11 @@ export function lesson(d: Dive, touch: boolean): { title: string, hint: string }
   if (d.phase === 'down') {
     if (d.ears > .61 && !d.assist) return say('The gauge is gold', touch ? 'Tap Equalize.' : 'Press E to equalize.')
     if (d.t - d.wastedAt < 1.3) return null
-    if (d.eqCount === 1 && d.t - d.lastEq < 2.2) return say('Well done', 'Do that each time the gauge turns gold.')
+    if (!d.assist && d.eqCount === 1 && d.t - d.lastEq < 2.2) return say('Well done', 'Do that each time the gauge turns gold.')
     return d.d < 3 ? say('Hold ' + swim, 'Swim down the line.') :
       say('Keep holding ' + swim, (d.finnedDepth ? 'The tag is at ' : 'Wait for the tag at ') + d.target + ' m.')
   }
-  return d.d > 4.5 ? say('Hold ' + swim, 'Bring the tag up to the surface.') :
+  // A heavy setup can still sink in the last few metres.
+  return d.d > 4.5 || !d.liftedHome ? say('Hold ' + swim, 'Bring the tag up to the surface.') :
     say('Let go of ' + swim, 'You float up from here. The surface signals come next.')
 }

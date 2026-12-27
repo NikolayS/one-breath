@@ -52,6 +52,34 @@ for (const code of ['CWTB', 'CWT', 'CNF', 'FIM']) for (const touch of [true, fal
   saveProfile(state, (_, text) => { raw = text })
   assert(!learning(restoreProfile(fresh(), JSON.parse(raw))), 'The lesson came back after a reload')
 }
+// Do not assume a fresh-water player with different weights will coast
+// home at the same depth. Cross that threshold using the actual lesson.
+for (const touch of [true, false]) for (const assist of [true, false]) for (const heavy of [true, false]) {
+  const state = fresh(), site = sites[2]
+  const setup = heavy ? { ...state, tune: { suitMm: 1, freshKg: 4, saltKg: 4 } } : state
+  const d = new Dive({ code: 'CWTB', target: 10, site, assist, mode: 'Training',
+    training: state.training, perks: loadout(setup, events.CWTB, site).perks })
+  const controls = strokeControl(d)
+  let praised = false, release = Infinity, through = false
+  d.start()
+  for (let i = 0; i < 90 * 90 && !d.finished; i++) {
+    const tip = lesson(d, touch)
+    if (tip?.title === 'Well done') praised = true
+    if (assist) assert(!/Equalize|gauge turns gold|gauge is gold/i.test(tip?.hint ?? ''))
+    if (d.up && d.d <= 4.5 && d.d >= 4) through = true
+    if (tip?.title.startsWith('Let go') && !Number.isFinite(release)) {
+      assert(d.liftedHome, 'Told to float while the swimmer still needs propulsion')
+      release = d.t + .3
+    }
+    if (!assist && d.ears > .7) d.equalize()
+    if (d.phase === 'plate' && d.atPlateTime > .2) d.turn()
+    if (d.phase === 'protocol') { d.signal(d.protocol); continue }
+    controls.tick(d, 1 / 90, d.t < release)
+  }
+  assert(through && d.card === 'white', 'The Angelita lesson failed: ' + d.reason)
+  assert.equal(praised, !assist, 'Equalization feedback needs to follow player input')
+  if (!heavy) assert(Number.isFinite(release), 'The stock swimmer missed the final glide')
+}
 // Skipping is the same as knowing. Anyone with a white card already knows.
 const veteran = restoreProfile(fresh(), { logs: [{ code: 'CWT', card: 'white', result: 10 }] })
 assert(!learning(veteran), 'A player with a white card is taught again')
