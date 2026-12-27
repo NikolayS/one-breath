@@ -317,12 +317,13 @@ const covered = (who: Athlete, card: any, eye: Vector3) => {
   }
   return hidden / 117
 }
-// The mask is still in the athlete's other hand while the answer is up. Both
-// people drift in the water by a clock of their own, so try the same moments at
-// other points of that drift.
+// The mask is still in the athlete's other hand while the answer is up. It shows
+// between the hood and the hand of whoever answers. Both people drift in the
+// water by a clock of their own, so try the same moments at other points of that
+// drift. In Dahab the lens looks past the pair from a bearing of its own.
 const veiled = (who: Athlete, mask: Group, eye: Vector3) => {
-  const arm = who.arms[1], wrist = world(who, arm.end.position)
-  const rods = [[world(who, arm.mid.pos), wrist, .036], ...arm.fingers.flatMap(f => [
+  const arm = who.arms[1], wrist = world(who, arm.end.position), hood = who.head.localToWorld(V(0, .09, .01))
+  const rods = [[hood, hood, .125], [world(who, arm.mid.pos), wrist, .036], ...arm.fingers.flatMap(f => [
     [wrist, world(who, f[0].pos), .014], ...f.map((s: any) => [world(who, s.pos), world(who, s.to), .009])])] as [Vector3, Vector3, number][]
   let hidden = 0, all = 0
   mask.traverse((part: any) => {
@@ -340,7 +341,7 @@ const veiled = (who: Athlete, mask: Group, eye: Vector3) => {
   return hidden / all
 }
 let held = 0, veil = 0
-if (!part || part[0] === 1 % part[1]) for (const [code, site, target] of [['CWTB', 0, 10], ['FIM', 30, 10], ['CWT', 1, 30]] as const) {
+if (!part || part[0] === 1 % part[1]) for (const [code, site, target] of [['CWTB', 0, 10], ['FIM', 30, 10], ['CWT', 1, 30], ['CWTB', 1, 10]] as const) {
   const { rig, d, movie, screen, at, lead, athlete } = stage({ code, site, target, mode: 'Training', system: 'AIDA' })
   for (const size of [[390, 844], small, wide]) for (const view of [0, 1]) {
     screen(size)
@@ -350,7 +351,7 @@ if (!part || part[0] === 1 % part[1]) for (const [code, site, target] of [['CWTB
       at(t, later)
       if (!athlete.heldMask.visible || reply(d) < .02) continue
       const share = veiled(lead(), athlete.heldMask, rig.camera.position)
-      assert(share < .03, `${code} view ${view} at ${size[0]}, ${(t - movie.finish).toFixed(2)} drifting ${later.toFixed(1)}: the answer hides ${(share * 100).toFixed(0)}% of the mask`)
+      assert(share < .03, `${code} at site ${site}, view ${view} at ${size[0]}, ${(t - movie.finish).toFixed(2)} drifting ${later.toFixed(1)}: the safety diver hides ${(share * 100).toFixed(0)}% of the mask`)
       veil = Math.max(veil, share)
       seen++
     }
@@ -358,7 +359,7 @@ if (!part || part[0] === 1 % part[1]) for (const [code, site, target] of [['CWTB
     held += seen
   }
 }
-console.log(held, 'moments with the mask in hand,', (veil * 100).toFixed(1) + '% of it behind the answer at most')
+console.log(held, 'moments with the mask in hand,', (veil * 100).toFixed(1) + '% of it behind the safety diver at most')
 let finishes = 0, closest = 9, narrowest = 9, hidden = 0
 if (!part || part[0] === part[1] - 1) for (const mode of ['Training', 'Competition']) for (const [code, target] of [['DYN', 50], ['DYN', 75], ['DYN', 100], ['DNF', 75], ['STA', 45]] as const) {
   const { rig, d, movie, screen, at, lead, athlete } = stage({ code, site: 4, target, mode, system: 'AIDA', card: mode === 'Training' ? undefined : 'white' })
