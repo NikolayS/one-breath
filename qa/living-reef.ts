@@ -149,6 +149,49 @@ if (id === 1) {
   const line = outlines(1,-1)
   d.snorkel = 1
   const atBuoy = outlines(1,-1)
+  // In the line and swim views, check where the actual edges cross the
+  // stone. The plate needs a broad seat and less light at the back.
+  const edge = new T.Ray(), along = new T.Vector3(), contact = new T.Vector3()
+  let plates = 0, narrow = 0, broad = 0
+  for (const key of new Set([...line,...atBuoy])) {
+    const stand = w.alive.getObjectById(key)
+    if (!(stand instanceof T.InstancedMesh) || stand.name !== 'Living shelf') continue
+    const { index, attributes: { position, growth } } = stand.geometry
+    const corners = Array.from({ length: position.count },() => new T.Vector3())
+    let tip = 0, heel = -Infinity
+    for (let i = 0; i < position.count; i++) {
+      if (position.getZ(i) > .7) tip = Math.max(tip,growth.getY(i))
+      if (position.getZ(i) < 0) heel = Math.max(heel,growth.getY(i))
+    }
+    assert(heel >= 0 && tip > heel+.25,label+' bright outline against the wall')
+    for (let i = 0; i < stand.count; i++) {
+      stand.getMatrixAt(i,m)
+      at.setFromMatrixPosition(m)
+      const width = along.setFromMatrixColumn(m,0).length(), reach = up.setFromMatrixColumn(m,2).length()
+      plates++
+      if (width < .88*reach) narrow++
+      if (width > 1.12*reach) broad++
+      along.normalize()
+      const nearby = rocks.get(cell(at.x,at.y,at.z)) ?? []
+      corners.forEach((v,j) => v.fromBufferAttribute(position,j).applyMatrix4(m))
+      const seat = .15*width
+      let left = Infinity, right = -Infinity
+      for (let j = 0; j < index!.count && right-left <= seat; j++) {
+        edge.origin.copy(corners[index!.getX(j)])
+        const next = corners[index!.getX(j%3 === 2 ? j-2 : j+1)]
+        const lengthSq = edge.direction.subVectors(next,edge.origin).lengthSq()
+        edge.direction.normalize()
+        for (const [a,b,c] of nearby) {
+          if (!edge.intersectTriangle(a,b,c,false,contact) || contact.distanceToSquared(edge.origin) > lengthSq) continue
+          const x = contact.dot(along)
+          left = min(left,x)
+          right = Math.max(right,x)
+        }
+      }
+      assert(right-left > seat,label+' table barely touches the rock at '+at.toArray())
+    }
+  }
+  assert(min(narrow,broad) > .06*plates,label+' repeated table outline')
   // At the outer edge of a snorkel swim a one-metre stand can be as
   // prominent as a smaller colony nearby. Check all approach bearings.
   let cutouts = 0, heads = 0, roots = 0
