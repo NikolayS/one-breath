@@ -1,6 +1,6 @@
-import { events, pretty, raceClock, range } from './engine.ts'
+import { events, pretty, raceClock, range, saveReserve } from './engine.ts'
 import { paceLibrary } from './competition-times.ts'
-import { fitness, goalFor, cardXP, trainingRules } from './training.ts'
+import { fitness, goalFor, cardXP, spareReserve, trainingRules } from './training.ts'
 import { sites } from './world.ts'
 import { lungSizes, litres } from './breath.ts'
 
@@ -60,8 +60,17 @@ export function targetNote(node, profile, code, target, site, choose) {
   if (button) button.onclick = () => choose(goal)
 }
 
+// The reserve this distance has to leave before a longer dive is worth trying,
+// if the last white card left less. A better card from before keeps the goal,
+// but the same dive again, only longer, would end in a blackout or close to it.
+function tooLittle(log) {
+  const { card, code, target, energy, training: r } = log
+  if (card !== 'white' || !r || events[code].speedEvent) return
+  const left = target < r.best ? spareReserve : r.opens?.left
+  return energy < left ? left : undefined
+}
 // After a white card the next goal is the way forward, outside the tour.
-export const onward = (log, free = true) => free && log.card === 'white' && log.training?.next > log.target
+export const onward = (log, free = true) => free && log.card === 'white' && log.training?.next > log.target && !tooLittle(log)
 // A failed dive is repeated. Whoever ran out short of a target past the goal
 // goes back to the goal. No failure leads to a longer dive.
 const back = (log, free = true) => free && log.card !== 'white' && log.training?.next < log.target &&
@@ -79,10 +88,12 @@ export function nextLine(log, free = true) {
   const here = pretty(code, target), { opens } = r
   if (log.card !== 'white') return 'Next: ' + (free ? nextDive(log)[1].toLowerCase() : 'repeat the stage at ' + here) + '.'
   if (!free) return ''
+  const left = tooLittle(log)
+  if (left) return 'Next: repeat ' + here + ' with ' + left + '% left. ' +
+    (log.entryReserve < 90 ? 'Rest longer first.' : saveReserve(code))
   if (r.next > target) return 'Next: ' + pretty(code, r.next) + (target < r.best ? ', your ' + code + ' goal.' :
     ', or repeat ' + here + ' with more left.')
-  return opens ? 'Next: repeat ' + here + (log.energy < opens.left ? ' with ' + opens.left + '% left' : ' like this once more') +
-    ', or try ' + pretty(code, opens.target) + '.' : ''
+  return opens ? 'Next: repeat ' + here + ' like this once more, or try ' + pretty(code, opens.target) + '.' : ''
 }
 
 export function trainingResult(log, current, button, free = true) {

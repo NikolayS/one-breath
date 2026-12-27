@@ -2,7 +2,7 @@
 // one tap away, and the line at the buoy speaks of the same goal.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { events, pretty, range } from '../src/engine.ts'
+import { events, pretty, range, saveReserve } from '../src/engine.ts'
 import { goalFor, settleTraining, trainingProfile } from '../src/training.ts'
 import * as view from '../src/training-view.ts'
 const lines = await import('../src/at-buoy.ts') as any
@@ -49,8 +49,8 @@ const nextLine = (view as any).nextLine ?? (() => 'nothing')
     const profile = trainingProfile()
     return cards.map(energy => nextLine(dived(profile, code, metres, 'white', energy)))
   }
-  assert.deepEqual(said('CWTB', 10, 30, 45), ['Next: repeat 10 m with 36% left, or try 15 m.', 'Next: 15 m, or repeat 10 m with more left.'])
-  assert.deepEqual(said('DNF', 25, 40, 56, 60), ['Next: repeat 25 m with 52% left, or try 50 m.',
+  assert.deepEqual(said('CWTB', 10, 30, 45), ['Next: repeat 10 m with 36% left. ' + saveReserve('CWTB'), 'Next: 15 m, or repeat 10 m with more left.'])
+  assert.deepEqual(said('DNF', 25, 40, 56, 60), ['Next: repeat 25 m with 52% left. ' + saveReserve('DNF'),
     'Next: repeat 25 m like this once more, or try 50 m.', 'Next: 50 m, or repeat 25 m with more left.'])
 }
 const after = (code: string, best: number, spare: number, over: object, free = true) => {
@@ -59,7 +59,7 @@ const after = (code: string, best: number, spare: number, over: object, free = t
   log.training = settleTraining(profile, log, range(code, 200))
   return nextLine(log, free)
 }
-assert.equal(after('DYN', 200, 5, { energy: 5 }), 'Next: repeat 200 m with 15% left, or try 225 m.')
+assert.equal(after('DYN', 200, 5, { energy: 5 }), 'Next: repeat 200 m with 15% left. ' + saveReserve('DYN'))
 assert.equal(after('CWT', 80, 20, { target: 40, result: 40 }), 'Next: 85 m, your CWT goal.')
 assert.equal(after('CWT', 80, 20, { card: 'yellow', result: 33, fillStop: 'missed' }), 'Next: repeat 80 m.')
 assert.equal(after('CWT', 80, 20, { card: 'red', blackout: true, target: 100, result: 60 }), 'Next: step back to 85 m.')
