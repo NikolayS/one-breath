@@ -320,9 +320,19 @@ export interface DiveOptions {
   breath?: ReturnType<typeof import('./breath.ts').breathProfile>
 }
 
-// Static has no strokes to glide after.
-export const saveReserve = (code: string) => events[code].style === 'static' ?
-  'Keep focus in the middle with short presses.' : 'Glide more to save reserve.'
+// What to do with the swim button to come home with more. The glide down saves
+// the most, the rests on the way up about half as much. Static has no strokes
+// to glide after, a race recovers at the walls, and a lift bag or the haul team
+// only gets slower with a rest.
+export function saveReserve(code: string) {
+  const { action, style, pool, speedEvent } = events[code]
+  if (style === 'static') return 'Keep focus in the middle with short presses.'
+  if (speedEvent) return 'Recover longer at the walls.'
+  if (code === 'NLT' || code === 'SKA') return 'Hold ' + action + ' all the way up. Rests cost reserve here.'
+  if (pool) return 'Let go of ' + action + ' for 1 s in every 3 s to glide.'
+  return code === 'VWT' ? 'On the way up, let go of ' + action + ' for 1 s in every 3 s.' :
+    'Once you sink by yourself, let go of ' + action + '. On the way up, let go for 1 s in every 3 s.'
+}
 export class Dive {
   declare rules: ReturnType<typeof rulesFor>
   declare opts: DiveOptions

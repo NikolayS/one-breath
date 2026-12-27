@@ -11,7 +11,7 @@ type Card = {
   energy?: number, blackout?: boolean
 }
 // Reserve that a personal best must leave before the next step is offered.
-const spareReserve = 10
+export const spareReserve = 10
 // Kept in place of that reserve once the next step was tried and missed.
 // Old cards without a recorded reserve count as 0, which is no miss.
 const missed = -1
@@ -187,7 +187,7 @@ export function goalFor(profile, code, limits: number[]) {
   }
   // Two comfortable cards open the next step ahead of the estimate. A card
   // that left too little for it holds the estimate back.
-  const short = spare > 0 && !carried && next && (100 - spare) * next.target / best > 100
+  const short = spare > 0 && !carried && next && !enough
   return onSlider(Math.max(short ? best : rawGoal, enough && next.easy > 1 ? next.target : best), limits)
 }
 function onSlider(rawGoal: number, [min, max, step]: number[]) {
@@ -225,6 +225,9 @@ export function settleTraining(profile, log, limits) {
     profile.practice[code] = Math.min(practiceCap, (profile.practice[code] || 0) + reward)
     profile.spare ??= {}
     remember(profile, log)
+    // A finish on an empty gauge is known to be too little. Only cards from
+    // before the reserve was recorded keep 0.
+    if (profile.spare[code] === 0 && Number.isFinite(log.energy)) profile.spare[code] = 1
     // Count the comfortable cards at the best. A new best starts over.
     const next = log.target >= before.best && nextStep(profile, code, limits)
     if (next) {

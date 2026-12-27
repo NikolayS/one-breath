@@ -203,7 +203,7 @@ console.log('PASS · Recovery at 60–130 m', waits.join(' / '), 's, blackout', 
   const card = (d, extra = {}) => ({ code: d.code, target: d.target, card: d.card, blackout: d.blackout,
     entryReserve: d.entryReserve, cost: { range: d.rangeCost }, ...extra })
   assert.match(repeatNote(card(novice), 10), /Rest alone won’t be enough for 20 m\. Your CWT goal is 10 m\./)
-  assert.match(repeatNote(card(spent), 130), /Glide more to save reserve/)
+  assert.match(repeatNote(card(spent), 130), /Once you sink by yourself, let go of Kick\. On the way up, let go for 1 s in every 3 s\./)
   assert.equal(repeatNote(card(early), 60), '')
   assert.equal(repeatNote(card(clean[0]), 60), '')
   assert.match(repeatNote(card(novice, { code: '8×50', target: 400 }), 400), /Recover longer at the walls/)

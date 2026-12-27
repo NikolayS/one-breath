@@ -13,6 +13,7 @@ suite([
   'ascent-advice',
   'scorecard',
   'next-step',
+  'pace-tip',
   'calibration',
   'urge',
   'warning --part=0/3',

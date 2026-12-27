@@ -279,7 +279,7 @@ export function diveMoment(logs: Attempt[], dive: Attempt): Moment | undefined {
     return {
       title: used + ' reserve points spent',
       note: glideCue != null ? 'Your longest glide was ' + glide.metres.toFixed(1) +
-        ' m. Can you earn the same card using fewer points?' :
+        ' m. Can you earn the same card with more reserve left?' :
         'Try releasing after a ' + action + ' on the way up. Compare the cost on your next white card.',
       at: glideCue ?? at,
     }
