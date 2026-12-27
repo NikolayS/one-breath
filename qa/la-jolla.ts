@@ -782,13 +782,18 @@ assert.equal(park.path, 'assets/kellogg-park.webp')
 assert.equal(park.horizon * 724, 582)
 assert.equal(bluffs.path, bay.path)
 assert.notEqual(bluffs.strip, bay.strip)
-const wideView = Math.atan(Math.tan(39 * Math.PI / 360) * 16 / 9)
+// The wide ready camera has a narrower vertical field than portrait.
+// Leave 2% of the half-width for the platform corners and the lens tilt.
+const wideView = Math.atan(Math.tan(36 * Math.PI / 360) * 16 / 9 * .98)
 for (let target = 10; target <= 65; target++) {
   const {base, end, shore} = shoresView(target)
   const parkBearing = -Math.atan2(83, shore + 96)
   for (const a of [base, end]) {
     assert(Math.abs(a + shoresAngle(target, false)) < halfView, 'Scripps Pier cropped in portrait')
-    assert(Math.abs(a + shoresAngle(target, true)) < wideView, 'Scripps Pier cropped on desktop')
+    for (const aspect of [1.05, 4/3, 16/10, 16/9, 2]) {
+      const half = Math.atan(Math.tan(36 * Math.PI / 360) * aspect * .98)
+      assert(Math.abs(a + shoresAngle(target, true, aspect)) < half, 'Scripps Pier cropped at aspect ' + aspect)
+    }
   }
   assert(Math.abs(parkBearing + shoresAngle(target, true)) < wideView, 'Shores station cropped')
 }
