@@ -1,0 +1,257 @@
+Discipline,Site ID,Site,First card reserve %,Goal %,Repeat with old tip %,Repeat with revised tip %,Third attempt if needed %,Attempt reaching goal,Repeat points (both)
+CNF,0,Dean’s Blue Hole,14,36,29,37,,2,10
+CNF,1,Blue Hole,12,36,27,36,,2,10
+CNF,2,Cenote Angelita,15,36,29,37,,2,10
+CNF,3,West Bay,11,36,26,35,46,3,10
+CNF,5,Kalamata,13,36,27,36,,2,10
+CNF,6,Soufrière,12,36,27,36,,2,10
+CNF,7,Kaş,11,36,26,35,46,3,10
+CNF,8,Panglao,10,36,25,34,46,3,10
+CNF,9,Lighthouse Bay,12,36,27,36,,2,10
+CNF,10,Camotes Islands,13,36,28,36,,2,10
+CNF,11,Larnaca,13,36,27,36,,2,10
+CNF,12,Laguna de Apoyo,14,36,28,37,,2,10
+CNF,13,San Andrés,10,36,25,34,46,3,10
+CNF,14,Cebu,11,36,26,35,46,3,10
+CNF,15,Y-40 The Deep Joy,15,36,29,37,,2,10
+CNF,16,Deep Dive Dubai,15,36,29,37,,2,10
+CNF,17,Deepspot,15,36,29,37,,2,10
+CNF,18,Nemo 33,15,36,29,37,,2,10
+CNF,19,Lake Garda,14,36,28,37,,2,10
+CNF,20,Lake Taupō,13,36,28,36,,2,10
+CNF,21,Barracuda Lake,15,36,29,37,,2,10
+CNF,22,Villefranche,11,36,26,35,46,3,10
+CNF,23,Limassol,12,36,27,36,,2,10
+CNF,24,Sharm El Sheikh,12,36,27,35,47,3,10
+CNF,25,Bonaire,10,36,25,34,46,3,10
+CNF,26,Tenerife,10,36,25,34,45,3,10
+CNF,27,Dwejra,13,36,28,36,,2,10
+CNF,28,Amed,11,36,26,35,47,3,10
+CNF,29,Koh Tao,12,36,27,36,,2,10
+CNF,30,La Jolla Cove,12,36,27,36,,2,10
+CNF,31,La Jolla Shores,11,36,26,34,46,3,10
+CNF,33,Devil’s Den,15,36,29,37,,2,10
+CNF,34,Spiegel Grove,10,36,25,34,45,3,10
+CNF,35,Cenote El Pit,15,36,29,37,,2,10
+CNF,37,Cenote Zapote,15,36,29,37,,2,10
+CNF,38,Cenote Kin Ha,15,36,29,37,,2,10
+CNF,39,Casino Point,13,36,27,36,,2,10
+CNF,40,Molokini Crater,11,36,26,35,46,3,10
+CNF,41,Kealakekua Bay,12,36,27,36,,2,10
+CNF,42,Great Blue Hole,13,36,27,36,,2,10
+CNF,43,Manta Point,10,36,25,34,46,3,10
+CNF,44,Moalboal,11,36,26,35,46,3,10
+CNF,45,Shark Reef,9,36,24,34,45,3,10
+CNF,46,Blue Corner,8,36,24,33,45,3,10
+CNF,47,Cabo Pulmo,11,36,26,35,46,3,10
+CNF,48,Cygnus C-41,15,36,29,37,,2,10
+CNF,50,X·Water,15,36,29,37,,2,10
+CNF,51,DiveHub 46,15,36,29,37,,2,10
+CNF,52,Deep Station,15,36,29,37,,2,10
+CNF,53,Paradive 35,15,36,29,37,,2,10
+CNF,54,K-26,15,36,29,37,,2,10
+CNF,55,Divecube,15,36,29,37,,2,10
+CNF,56,dive4life,15,36,29,37,,2,10
+CNF,57,NEMO33 Genève,15,36,29,37,,2,10
+CNF,58,YoBuceo,15,36,29,37,,2,10
+CNF,59,Espace Plongée,15,36,29,37,,2,10
+CNF,60,Aqua 92,15,36,29,37,,2,10
+CNF,61,Abysséa,15,36,29,37,,2,10
+CNF,62,Dijon Olympique,15,36,29,37,,2,10
+CNF,63,Conflans,15,36,29,37,,2,10
+CNF,66,Just Diving Shenzhen,15,36,29,37,,2,10
+CNF,67,A30,15,36,29,37,,2,10
+CNF,69,KUNKUN,15,36,29,37,,2,10
+CNF,71,Es Vedrà,10,36,25,34,46,3,10
+FIM,0,Dean’s Blue Hole,31,36,43,47,,2,10
+FIM,1,Blue Hole,30,36,42,46,,2,10
+FIM,2,Cenote Angelita,31,36,43,47,,2,10
+FIM,3,West Bay,29,36,41,45,,2,10
+FIM,5,Kalamata,30,36,42,46,,2,10
+FIM,6,Soufrière,29,36,42,46,,2,10
+FIM,7,Kaş,29,36,41,45,,2,10
+FIM,8,Panglao,28,36,41,44,,2,10
+FIM,9,Lighthouse Bay,29,36,42,46,,2,10
+FIM,10,Camotes Islands,30,36,42,46,,2,10
+FIM,11,Larnaca,30,36,42,46,,2,10
+FIM,12,Laguna de Apoyo,30,36,42,47,,2,10
+FIM,13,San Andrés,28,36,41,44,,2,10
+FIM,14,Cebu,29,36,41,45,,2,10
+FIM,15,Y-40 The Deep Joy,31,36,43,47,,2,10
+FIM,16,Deep Dive Dubai,31,36,43,47,,2,10
+FIM,17,Deepspot,31,36,43,47,,2,10
+FIM,18,Nemo 33,31,36,43,47,,2,10
+FIM,19,Lake Garda,30,36,42,46,,2,10
+FIM,20,Lake Taupō,30,36,42,46,,2,10
+FIM,21,Barracuda Lake,31,36,43,47,,2,10
+FIM,22,Villefranche,29,36,41,45,,2,10
+FIM,23,Limassol,29,36,42,46,,2,10
+FIM,24,Sharm El Sheikh,29,36,42,45,,2,10
+FIM,25,Bonaire,28,36,41,44,,2,10
+FIM,26,Tenerife,28,36,41,44,,2,10
+FIM,27,Dwejra,30,36,42,46,,2,10
+FIM,28,Amed,29,36,42,45,,2,10
+FIM,29,Koh Tao,29,36,42,46,,2,10
+FIM,30,La Jolla Cove,29,36,42,46,,2,10
+FIM,31,La Jolla Shores,28,36,41,44,,2,10
+FIM,33,Devil’s Den,31,36,43,47,,2,10
+FIM,34,Spiegel Grove,28,36,41,44,,2,10
+FIM,35,Cenote El Pit,31,36,43,47,,2,10
+FIM,37,Cenote Zapote,31,36,43,47,,2,10
+FIM,38,Cenote Kin Ha,31,36,43,47,,2,10
+FIM,39,Casino Point,30,36,42,46,,2,10
+FIM,40,Molokini Crater,29,36,41,45,,2,10
+FIM,41,Kealakekua Bay,30,36,42,46,,2,10
+FIM,42,Great Blue Hole,30,36,42,46,,2,10
+FIM,43,Manta Point,28,36,41,44,,2,10
+FIM,44,Moalboal,29,36,41,45,,2,10
+FIM,45,Shark Reef,28,36,41,43,,2,10
+FIM,46,Blue Corner,27,36,40,42,,2,10
+FIM,47,Cabo Pulmo,29,36,41,45,,2,10
+FIM,48,Cygnus C-41,31,36,43,47,,2,10
+FIM,50,X·Water,31,36,43,47,,2,10
+FIM,51,DiveHub 46,31,36,43,47,,2,10
+FIM,52,Deep Station,31,36,43,47,,2,10
+FIM,53,Paradive 35,31,36,43,47,,2,10
+FIM,54,K-26,31,36,43,47,,2,10
+FIM,55,Divecube,31,36,43,47,,2,10
+FIM,56,dive4life,31,36,43,47,,2,10
+FIM,57,NEMO33 Genève,31,36,43,47,,2,10
+FIM,58,YoBuceo,31,36,43,47,,2,10
+FIM,59,Espace Plongée,31,36,43,47,,2,10
+FIM,60,Aqua 92,31,36,43,47,,2,10
+FIM,61,Abysséa,31,36,43,47,,2,10
+FIM,62,Dijon Olympique,31,36,43,47,,2,10
+FIM,63,Conflans,31,36,43,47,,2,10
+FIM,66,Just Diving Shenzhen,31,36,43,47,,2,10
+FIM,67,A30,31,36,43,47,,2,10
+FIM,69,KUNKUN,31,36,43,47,,2,10
+FIM,71,Es Vedrà,28,36,41,44,,2,10
+CWTB,0,Dean’s Blue Hole,26,36,40,45,,2,10
+CWTB,1,Blue Hole,24,36,39,44,,2,10
+CWTB,2,Cenote Angelita,26,36,40,45,,2,10
+CWTB,3,West Bay,23,36,38,43,,2,10
+CWTB,5,Kalamata,25,36,40,44,,2,10
+CWTB,6,Soufrière,24,36,39,44,,2,10
+CWTB,7,Kaş,23,36,39,44,,2,10
+CWTB,8,Panglao,23,36,38,43,,2,10
+CWTB,9,Lighthouse Bay,24,36,39,44,,2,10
+CWTB,10,Camotes Islands,25,36,40,45,,2,10
+CWTB,11,Larnaca,25,36,40,44,,2,10
+CWTB,12,Laguna de Apoyo,25,36,40,45,,2,10
+CWTB,13,San Andrés,23,36,38,43,,2,10
+CWTB,14,Cebu,23,36,39,44,,2,10
+CWTB,15,Y-40 The Deep Joy,26,36,40,45,,2,10
+CWTB,16,Deep Dive Dubai,26,36,40,45,,2,10
+CWTB,17,Deepspot,26,36,40,45,,2,10
+CWTB,18,Nemo 33,26,36,40,45,,2,10
+CWTB,19,Lake Garda,25,36,40,45,,2,10
+CWTB,20,Lake Taupō,25,36,40,44,,2,10
+CWTB,21,Barracuda Lake,26,36,40,45,,2,10
+CWTB,22,Villefranche,24,36,39,44,,2,10
+CWTB,23,Limassol,24,36,39,44,,2,10
+CWTB,24,Sharm El Sheikh,24,36,39,44,,2,10
+CWTB,25,Bonaire,23,36,38,43,,2,10
+CWTB,26,Tenerife,22,36,38,43,,2,10
+CWTB,27,Dwejra,25,36,40,45,,2,10
+CWTB,28,Amed,24,36,39,44,,2,10
+CWTB,29,Koh Tao,24,36,39,44,,2,10
+CWTB,30,La Jolla Cove,24,36,39,44,,2,10
+CWTB,31,La Jolla Shores,23,36,38,43,,2,10
+CWTB,33,Devil’s Den,26,36,40,45,,2,10
+CWTB,34,Spiegel Grove,22,36,38,43,,2,10
+CWTB,35,Cenote El Pit,26,36,40,45,,2,10
+CWTB,37,Cenote Zapote,26,36,40,45,,2,10
+CWTB,38,Cenote Kin Ha,26,36,40,45,,2,10
+CWTB,39,Casino Point,25,36,40,44,,2,10
+CWTB,40,Molokini Crater,24,36,39,44,,2,10
+CWTB,41,Kealakekua Bay,24,36,39,44,,2,10
+CWTB,42,Great Blue Hole,25,36,40,44,,2,10
+CWTB,43,Manta Point,23,36,38,43,,2,10
+CWTB,44,Moalboal,23,36,39,44,,2,10
+CWTB,45,Shark Reef,22,36,38,43,,2,10
+CWTB,46,Blue Corner,21,36,37,42,,2,10
+CWTB,47,Cabo Pulmo,23,36,38,43,,2,10
+CWTB,48,Cygnus C-41,26,36,40,45,,2,10
+CWTB,50,X·Water,26,36,40,45,,2,10
+CWTB,51,DiveHub 46,26,36,40,45,,2,10
+CWTB,52,Deep Station,26,36,40,45,,2,10
+CWTB,53,Paradive 35,26,36,40,45,,2,10
+CWTB,54,K-26,26,36,40,45,,2,10
+CWTB,55,Divecube,26,36,40,45,,2,10
+CWTB,56,dive4life,26,36,40,45,,2,10
+CWTB,57,NEMO33 Genève,26,36,40,45,,2,10
+CWTB,58,YoBuceo,26,36,40,45,,2,10
+CWTB,59,Espace Plongée,26,36,40,45,,2,10
+CWTB,60,Aqua 92,26,36,40,45,,2,10
+CWTB,61,Abysséa,26,36,40,45,,2,10
+CWTB,62,Dijon Olympique,26,36,40,45,,2,10
+CWTB,63,Conflans,26,36,40,45,,2,10
+CWTB,66,Just Diving Shenzhen,26,36,40,45,,2,10
+CWTB,67,A30,26,36,40,45,,2,10
+CWTB,69,KUNKUN,26,36,40,45,,2,10
+CWTB,71,Es Vedrà,23,36,38,43,,2,10
+CWT,0,Dean’s Blue Hole,32,36,45,49,,2,10
+CWT,1,Blue Hole,31,36,44,48,,2,10
+CWT,2,Cenote Angelita,32,36,45,49,,2,10
+CWT,3,West Bay,30,36,43,47,,2,10
+CWT,5,Kalamata,31,36,44,48,,2,10
+CWT,6,Soufrière,31,36,44,48,,2,10
+CWT,7,Kaş,31,36,43,47,,2,10
+CWT,8,Panglao,30,36,43,47,,2,10
+CWT,9,Lighthouse Bay,31,36,44,48,,2,10
+CWT,10,Camotes Islands,32,36,44,48,,2,10
+CWT,11,Larnaca,31,36,44,48,,2,10
+CWT,12,Laguna de Apoyo,32,36,45,48,,2,10
+CWT,13,San Andrés,30,36,43,47,,2,10
+CWT,14,Cebu,31,36,43,47,,2,10
+CWT,15,Y-40 The Deep Joy,32,36,45,49,,2,10
+CWT,16,Deep Dive Dubai,32,36,45,49,,2,10
+CWT,17,Deepspot,32,36,45,49,,2,10
+CWT,18,Nemo 33,32,36,45,49,,2,10
+CWT,19,Lake Garda,32,36,44,48,,2,10
+CWT,20,Lake Taupō,32,36,44,48,,2,10
+CWT,21,Barracuda Lake,32,36,45,49,,2,10
+CWT,22,Villefranche,31,36,44,48,,2,10
+CWT,23,Limassol,31,36,44,48,,2,10
+CWT,24,Sharm El Sheikh,31,36,44,48,,2,10
+CWT,25,Bonaire,30,36,43,47,,2,10
+CWT,26,Tenerife,30,36,43,47,,2,10
+CWT,27,Dwejra,32,36,44,48,,2,10
+CWT,28,Amed,31,36,44,48,,2,10
+CWT,29,Koh Tao,31,36,44,48,,2,10
+CWT,30,La Jolla Cove,31,36,44,48,,2,10
+CWT,31,La Jolla Shores,30,36,43,47,,2,10
+CWT,33,Devil’s Den,32,36,45,49,,2,10
+CWT,34,Spiegel Grove,30,36,43,47,,2,10
+CWT,35,Cenote El Pit,32,36,45,49,,2,10
+CWT,37,Cenote Zapote,32,36,45,49,,2,10
+CWT,38,Cenote Kin Ha,32,36,45,49,,2,10
+CWT,39,Casino Point,31,36,44,48,,2,10
+CWT,40,Molokini Crater,31,36,44,48,,2,10
+CWT,41,Kealakekua Bay,31,36,44,48,,2,10
+CWT,42,Great Blue Hole,31,36,44,48,,2,10
+CWT,43,Manta Point,30,36,43,47,,2,10
+CWT,44,Moalboal,31,36,43,47,,2,10
+CWT,45,Shark Reef,29,36,43,47,,2,10
+CWT,46,Blue Corner,29,36,42,46,,2,10
+CWT,47,Cabo Pulmo,30,36,43,47,,2,10
+CWT,48,Cygnus C-41,32,36,45,49,,2,10
+CWT,50,X·Water,32,36,45,49,,2,10
+CWT,51,DiveHub 46,32,36,45,49,,2,10
+CWT,52,Deep Station,32,36,45,49,,2,10
+CWT,53,Paradive 35,32,36,45,49,,2,10
+CWT,54,K-26,32,36,45,49,,2,10
+CWT,55,Divecube,32,36,45,49,,2,10
+CWT,56,dive4life,32,36,45,49,,2,10
+CWT,57,NEMO33 Genève,32,36,45,49,,2,10
+CWT,58,YoBuceo,32,36,45,49,,2,10
+CWT,59,Espace Plongée,32,36,45,49,,2,10
+CWT,60,Aqua 92,32,36,45,49,,2,10
+CWT,61,Abysséa,32,36,45,49,,2,10
+CWT,62,Dijon Olympique,32,36,45,49,,2,10
+CWT,63,Conflans,32,36,45,49,,2,10
+CWT,66,Just Diving Shenzhen,32,36,45,49,,2,10
+CWT,67,A30,32,36,45,49,,2,10
+CWT,69,KUNKUN,32,36,45,49,,2,10
+CWT,71,Es Vedrà,30,36,43,47,,2,10

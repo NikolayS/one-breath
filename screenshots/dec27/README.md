@@ -4,6 +4,10 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Ascent framing](rise) | Mask and palms between the gauges during a full turn and ascent |
+| [No-fins recovery](recovery) | The fingers pass beside the rope during the first and last strokes |
+| [FIM reaction time](rhythm) | Effort after a 300 ms response at four different game speeds |
+| [Practice cards](coaching) | Shallow lift, repeat results and a free way past a reserve plateau |
 | [Two fingers at the plate](plate) | The first target reading, the turn control and the resulting card |
 | [FIM tap timing](pulls) | Pending, too early or accepted across both browser engines |
 | [Deep training](deep-pull) | An active pull cue with the mouthfill control in view |
