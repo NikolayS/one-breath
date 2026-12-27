@@ -1,0 +1,2821 @@
+{
+  "commits": {
+    "r5": "49bec2e6d0327f0e15efed2511423bd91dce535e",
+    "shade": "bfba3c80e17f0394f7a4e92d850e0e4d76f008ad",
+    "r6": "12ddd5d47d535ae4fcdca3027d5d04127f4a3811"
+  },
+  "game": {
+    "r5": {
+      "bytes": 3684784,
+      "gzip": 1473492
+    },
+    "shade": {
+      "bytes": 3689487,
+      "gzip": 1475206
+    },
+    "r6": {
+      "bytes": 3689793,
+      "gzip": 1475397
+    }
+  },
+  "openingCounts": {
+    "0": [
+      24,
+      24,
+      50,
+      121,
+      29,
+      2222,
+      0.1
+    ],
+    "1": [
+      36,
+      36,
+      78,
+      145,
+      29,
+      2177,
+      1.9
+    ],
+    "2": [
+      30,
+      53,
+      51,
+      126,
+      36,
+      3477,
+      0.1
+    ],
+    "4": [
+      20,
+      20,
+      34,
+      65,
+      20,
+      1740,
+      0.1
+    ],
+    "24": [
+      32,
+      32,
+      76,
+      149,
+      29,
+      2177,
+      0.1
+    ],
+    "31": [
+      27,
+      27,
+      49,
+      123,
+      30,
+      1895,
+      0.1
+    ],
+    "39": [
+      26,
+      26,
+      51,
+      121,
+      38,
+      2618,
+      0.1
+    ],
+    "0-first": [
+      24,
+      24,
+      39,
+      101,
+      29,
+      2222,
+      0.1
+    ]
+  },
+  "openingColumns": [
+    "programs",
+    "pipelines",
+    "peak draws",
+    "peak thousands of triangles",
+    "texture MB",
+    "downloaded file KB",
+    "repeat texture KB per frame"
+  ],
+  "metadata": {
+    "shade": {
+      "width": 335,
+      "height": 725,
+      "programs": [
+        {
+          "attributes": [
+            "position",
+            "normal",
+            "joints",
+            "weights",
+            "detail",
+            "correction",
+            "normalFix",
+            "portraitUV",
+            "smile",
+            "trait",
+            "horizonA",
+            "horizonB"
+          ],
+          "uniforms": 53,
+          "vertexUniforms": 27,
+          "vertexVectorUpperBound": 150,
+          "extra": [
+            {
+              "name": "pads[0]",
+              "type": 35666,
+              "size": 10
+            },
+            {
+              "name": "maskGrip",
+              "type": 35666,
+              "size": 1
+            },
+            {
+              "name": "gripNormal",
+              "type": 35665,
+              "size": 1
+            }
+          ],
+          "attached": true
+        }
+      ],
+      "maxVectors": 1024,
+      "maxAttrs": 16,
+      "vertices": 14114,
+      "indices": 81432,
+      "attributeBytes": 1354944,
+      "indexBytes": 162864,
+      "vertexSourceBytes": 10997,
+      "fragmentSourceBytes": 84258,
+      "views": {
+        "close": {
+          "extent": {
+            "hand": 157,
+            "ndc": [
+              0.401,
+              0.007,
+              0.989
+            ],
+            "head": 143,
+            "camera": 3.847
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "pads[0]": {
+                "bytes": 480,
+                "calls": 3
+              },
+              "maskGrip": {
+                "bytes": 32,
+                "calls": 2
+              },
+              "gripNormal": {
+                "bytes": 24,
+                "calls": 2
+              }
+            },
+            "draws": 28,
+            "triangles": 88828,
+            "newBytes": 536
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              },
+              "maskGrip": {
+                "bytes": 16,
+                "calls": 1
+              },
+              "gripNormal": {
+                "bytes": 12,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 188
+          }
+        },
+        "far": {
+          "extent": {
+            "hand": 16,
+            "ndc": [
+              0.041,
+              -0.053,
+              0.995
+            ],
+            "head": 15,
+            "camera": 9.156
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "pads[0]": {
+                "bytes": 480,
+                "calls": 3
+              },
+              "maskGrip": {
+                "bytes": 32,
+                "calls": 2
+              },
+              "gripNormal": {
+                "bytes": 24,
+                "calls": 2
+              }
+            },
+            "draws": 47,
+            "triangles": 123974,
+            "newBytes": 536
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              },
+              "maskGrip": {
+                "bytes": 16,
+                "calls": 1
+              },
+              "gripNormal": {
+                "bytes": 12,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 188
+          }
+        },
+        "doff": {
+          "extent": {
+            "hand": 106,
+            "ndc": [
+              -0.918,
+              0.138,
+              0.989
+            ],
+            "head": 143,
+            "camera": 3.988
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "pads[0]": {
+                "bytes": 480,
+                "calls": 3
+              },
+              "maskGrip": {
+                "bytes": 32,
+                "calls": 2
+              },
+              "gripNormal": {
+                "bytes": 24,
+                "calls": 2
+              }
+            },
+            "draws": 30,
+            "triangles": 93004,
+            "newBytes": 536
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              },
+              "maskGrip": {
+                "bytes": 16,
+                "calls": 1
+              },
+              "gripNormal": {
+                "bytes": 12,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 188
+          }
+        },
+        "tag": {
+          "extent": {
+            "hand": 219,
+            "ndc": [
+              0.263,
+              -0.203,
+              0.858
+            ],
+            "head": 4905,
+            "camera": 0.237
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              }
+            },
+            "draws": 24,
+            "triangles": 48528,
+            "newBytes": 160
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 160
+          }
+        }
+      }
+    },
+    "r5": {
+      "width": 335,
+      "height": 725,
+      "programs": [
+        {
+          "attributes": [
+            "position",
+            "normal",
+            "joints",
+            "weights",
+            "detail",
+            "correction",
+            "normalFix",
+            "portraitUV",
+            "smile",
+            "trait",
+            "horizonA",
+            "horizonB"
+          ],
+          "uniforms": 50,
+          "vertexUniforms": 24,
+          "vertexVectorUpperBound": 138,
+          "extra": [],
+          "attached": true
+        }
+      ],
+      "maxVectors": 1024,
+      "maxAttrs": 16,
+      "vertices": 14114,
+      "indices": 81432,
+      "attributeBytes": 1354944,
+      "indexBytes": 162864,
+      "vertexSourceBytes": 9795,
+      "fragmentSourceBytes": 81701,
+      "views": {
+        "close": {
+          "extent": {
+            "hand": 157,
+            "ndc": [
+              0.401,
+              0.007,
+              0.989
+            ],
+            "head": 143,
+            "camera": 3.847
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              }
+            },
+            "draws": 28,
+            "triangles": 88828,
+            "newBytes": 0
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 0
+          }
+        },
+        "far": {
+          "extent": {
+            "hand": 16,
+            "ndc": [
+              0.041,
+              -0.053,
+              0.995
+            ],
+            "head": 15,
+            "camera": 9.156
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              }
+            },
+            "draws": 47,
+            "triangles": 123974,
+            "newBytes": 0
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 0
+          }
+        },
+        "doff": {
+          "extent": {
+            "hand": 106,
+            "ndc": [
+              -0.918,
+              0.138,
+              0.989
+            ],
+            "head": 143,
+            "camera": 3.988
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              }
+            },
+            "draws": 30,
+            "triangles": 93004,
+            "newBytes": 0
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 0
+          }
+        },
+        "tag": {
+          "extent": {
+            "hand": 219,
+            "ndc": [
+              0.263,
+              -0.203,
+              0.858
+            ],
+            "head": 4905,
+            "camera": 0.237
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              }
+            },
+            "draws": 24,
+            "triangles": 48528,
+            "newBytes": 0
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 0
+          }
+        }
+      }
+    },
+    "r6": {
+      "width": 335,
+      "height": 725,
+      "programs": [
+        {
+          "attributes": [
+            "position",
+            "normal",
+            "joints",
+            "weights",
+            "detail",
+            "correction",
+            "normalFix",
+            "portraitUV",
+            "smile",
+            "trait",
+            "horizonA",
+            "horizonB"
+          ],
+          "uniforms": 53,
+          "vertexUniforms": 27,
+          "vertexVectorUpperBound": 150,
+          "extra": [
+            {
+              "name": "pads[0]",
+              "type": 35666,
+              "size": 10
+            },
+            {
+              "name": "maskGrip",
+              "type": 35666,
+              "size": 1
+            },
+            {
+              "name": "gripNormal",
+              "type": 35665,
+              "size": 1
+            }
+          ],
+          "attached": true
+        }
+      ],
+      "maxVectors": 1024,
+      "maxAttrs": 16,
+      "vertices": 14114,
+      "indices": 81432,
+      "attributeBytes": 1354944,
+      "indexBytes": 162864,
+      "vertexSourceBytes": 10997,
+      "fragmentSourceBytes": 84258,
+      "views": {
+        "close": {
+          "extent": {
+            "hand": 151,
+            "ndc": [
+              0.401,
+              0.007,
+              0.989
+            ],
+            "head": 143,
+            "camera": 3.847
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "pads[0]": {
+                "bytes": 480,
+                "calls": 3
+              },
+              "maskGrip": {
+                "bytes": 32,
+                "calls": 2
+              },
+              "gripNormal": {
+                "bytes": 24,
+                "calls": 2
+              }
+            },
+            "draws": 28,
+            "triangles": 88828,
+            "newBytes": 536
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              },
+              "maskGrip": {
+                "bytes": 16,
+                "calls": 1
+              },
+              "gripNormal": {
+                "bytes": 12,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 188
+          }
+        },
+        "far": {
+          "extent": {
+            "hand": 15,
+            "ndc": [
+              0.041,
+              -0.053,
+              0.995
+            ],
+            "head": 15,
+            "camera": 9.156
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "pads[0]": {
+                "bytes": 480,
+                "calls": 3
+              },
+              "maskGrip": {
+                "bytes": 32,
+                "calls": 2
+              },
+              "gripNormal": {
+                "bytes": 24,
+                "calls": 2
+              }
+            },
+            "draws": 47,
+            "triangles": 123974,
+            "newBytes": 536
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              },
+              "maskGrip": {
+                "bytes": 16,
+                "calls": 1
+              },
+              "gripNormal": {
+                "bytes": 12,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 188
+          }
+        },
+        "doff": {
+          "extent": {
+            "hand": 106,
+            "ndc": [
+              -0.918,
+              0.138,
+              0.989
+            ],
+            "head": 143,
+            "camera": 3.988
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "dualQ[0]": {
+                "bytes": 2496,
+                "calls": 3
+              },
+              "pads[0]": {
+                "bytes": 480,
+                "calls": 3
+              },
+              "maskGrip": {
+                "bytes": 32,
+                "calls": 2
+              },
+              "gripNormal": {
+                "bytes": 24,
+                "calls": 2
+              }
+            },
+            "draws": 30,
+            "triangles": 93004,
+            "newBytes": 536
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              },
+              "maskGrip": {
+                "bytes": 16,
+                "calls": 1
+              },
+              "gripNormal": {
+                "bytes": 12,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 188
+          }
+        },
+        "tag": {
+          "extent": {
+            "hand": 219,
+            "ndc": [
+              0.263,
+              -0.203,
+              0.858
+            ],
+            "head": 4905,
+            "camera": 0.237
+          },
+          "full": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              }
+            },
+            "draws": 24,
+            "triangles": 48528,
+            "newBytes": 160
+          },
+          "athlete": {
+            "writes": {
+              "realQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "dualQ[0]": {
+                "bytes": 832,
+                "calls": 1
+              },
+              "pads[0]": {
+                "bytes": 160,
+                "calls": 1
+              }
+            },
+            "draws": 1,
+            "triangles": 27144,
+            "newBytes": 160
+          }
+        }
+      }
+    }
+  },
+  "warm": {
+    "close-full": {
+      "r5": {
+        "batchFrames": 12,
+        "medians": [
+          0.7167,
+          0.725,
+          0.7333,
+          0.725,
+          0.725,
+          0.7167,
+          0.7083,
+          0.725
+        ],
+        "n": 72,
+        "median": 0.725,
+        "min": 0.6417,
+        "p95": 0.9583,
+        "max": 1.1
+      },
+      "shade": {
+        "batchFrames": 12,
+        "medians": [
+          0.7,
+          0.7,
+          0.725,
+          0.7083,
+          0.7167,
+          0.7083
+        ],
+        "n": 54,
+        "median": 0.7083,
+        "min": 0.6333,
+        "p95": 0.9,
+        "max": 1.0667
+      },
+      "r6": {
+        "batchFrames": 12,
+        "medians": [
+          0.7667,
+          0.7167,
+          0.7417,
+          0.7,
+          0.7167,
+          0.7167,
+          0.7583,
+          0.6833
+        ],
+        "n": 72,
+        "median": 0.725,
+        "min": 0.6333,
+        "p95": 0.9667,
+        "max": 1.15
+      },
+      "delta": 0
+    },
+    "close-athlete": {
+      "r5": {
+        "batchFrames": 24,
+        "medians": [
+          0.3208,
+          0.3208,
+          0.3208,
+          0.3292,
+          0.35,
+          0.3292,
+          0.325,
+          0.3458
+        ],
+        "n": 72,
+        "median": 0.325,
+        "min": 0.3,
+        "p95": 0.4542,
+        "max": 0.5625
+      },
+      "shade": {
+        "batchFrames": 24,
+        "medians": [
+          0.325,
+          0.3292,
+          0.3292,
+          0.3208,
+          0.3375,
+          0.3292
+        ],
+        "n": 54,
+        "median": 0.3292,
+        "min": 0.3042,
+        "p95": 0.4458,
+        "max": 0.5208
+      },
+      "r6": {
+        "batchFrames": 24,
+        "medians": [
+          0.3208,
+          0.3208,
+          0.3333,
+          0.3333,
+          0.3333,
+          0.3375,
+          0.325,
+          0.325
+        ],
+        "n": 72,
+        "median": 0.3333,
+        "min": 0.3042,
+        "p95": 0.4375,
+        "max": 0.6333
+      },
+      "delta": 0.0083
+    },
+    "far-full": {
+      "r5": {
+        "batchFrames": 12,
+        "medians": [
+          0.55,
+          0.5583,
+          0.5583,
+          0.5667,
+          0.575,
+          0.575,
+          0.5583,
+          0.5667
+        ],
+        "n": 72,
+        "median": 0.5667,
+        "min": 0.525,
+        "p95": 0.6167,
+        "max": 0.6417
+      },
+      "shade": {
+        "batchFrames": 12,
+        "medians": [
+          0.5583,
+          0.5667,
+          0.6417,
+          0.5667,
+          0.575,
+          0.5833
+        ],
+        "n": 54,
+        "median": 0.5708,
+        "min": 0.55,
+        "p95": 0.65,
+        "max": 0.8167
+      },
+      "r6": {
+        "batchFrames": 12,
+        "medians": [
+          0.5583,
+          0.575,
+          0.575,
+          0.5667,
+          0.5583,
+          0.5667,
+          0.5667,
+          0.5583
+        ],
+        "n": 72,
+        "median": 0.5667,
+        "min": 0.5417,
+        "p95": 0.6,
+        "max": 0.6417
+      },
+      "delta": 0
+    },
+    "far-athlete": {
+      "r5": {
+        "batchFrames": 24,
+        "medians": [
+          0.2125,
+          0.2125,
+          0.2125,
+          0.2125,
+          0.2208,
+          0.2125,
+          0.2125,
+          0.2125
+        ],
+        "n": 72,
+        "median": 0.2125,
+        "min": 0.2042,
+        "p95": 0.2208,
+        "max": 0.225
+      },
+      "shade": {
+        "batchFrames": 24,
+        "medians": [
+          0.225,
+          0.2208,
+          0.2208,
+          0.2208,
+          0.2167,
+          0.2208
+        ],
+        "n": 54,
+        "median": 0.2208,
+        "min": 0.2083,
+        "p95": 0.2292,
+        "max": 0.2292
+      },
+      "r6": {
+        "batchFrames": 24,
+        "medians": [
+          0.2167,
+          0.2208,
+          0.2208,
+          0.2208,
+          0.2167,
+          0.2208,
+          0.2167,
+          0.2167
+        ],
+        "n": 72,
+        "median": 0.2208,
+        "min": 0.2083,
+        "p95": 0.225,
+        "max": 0.2292
+      },
+      "delta": 0.0083
+    },
+    "doff-full": {
+      "r5": {
+        "batchFrames": 12,
+        "medians": [
+          0.6333,
+          0.6917,
+          0.6583,
+          0.675,
+          0.6667,
+          0.6333,
+          0.6417,
+          0.6417
+        ],
+        "n": 72,
+        "median": 0.6459,
+        "min": 0.5833,
+        "p95": 0.725,
+        "max": 0.9583
+      },
+      "shade": {
+        "batchFrames": 12,
+        "medians": [
+          0.6917,
+          0.6417,
+          0.6917,
+          0.6333,
+          0.6667,
+          0.6583
+        ],
+        "n": 54,
+        "median": 0.6583,
+        "min": 0.6,
+        "p95": 0.75,
+        "max": 0.7583
+      },
+      "r6": {
+        "batchFrames": 12,
+        "medians": [
+          0.6333,
+          0.6417,
+          0.675,
+          0.6417,
+          0.6417,
+          0.65,
+          0.675,
+          0.6417
+        ],
+        "n": 72,
+        "median": 0.6417,
+        "min": 0.5917,
+        "p95": 0.7333,
+        "max": 0.7833
+      },
+      "delta": -0.0042
+    },
+    "doff-athlete": {
+      "r5": {
+        "batchFrames": 24,
+        "medians": [
+          0.3333,
+          0.3292,
+          0.35,
+          0.3292,
+          0.3292,
+          0.3292,
+          0.3292,
+          0.3292
+        ],
+        "n": 72,
+        "median": 0.3292,
+        "min": 0.3042,
+        "p95": 0.4833,
+        "max": 0.5625
+      },
+      "shade": {
+        "batchFrames": 24,
+        "medians": [
+          0.3375,
+          0.3208,
+          0.3375,
+          0.3333,
+          0.3333,
+          0.3292
+        ],
+        "n": 54,
+        "median": 0.3333,
+        "min": 0.3083,
+        "p95": 0.4583,
+        "max": 0.5208
+      },
+      "r6": {
+        "batchFrames": 24,
+        "medians": [
+          0.3292,
+          0.3292,
+          0.3708,
+          0.3292,
+          0.3125,
+          0.325,
+          0.3542,
+          0.3292
+        ],
+        "n": 72,
+        "median": 0.3333,
+        "min": 0.3042,
+        "p95": 0.5458,
+        "max": 0.6042
+      },
+      "delta": 0.0041
+    },
+    "tag-full": {
+      "r5": {
+        "batchFrames": 12,
+        "medians": [
+          0.475,
+          0.525,
+          0.5083,
+          0.5083,
+          0.5083,
+          0.4917,
+          0.4667,
+          0.475
+        ],
+        "n": 72,
+        "median": 0.4917,
+        "min": 0.4333,
+        "p95": 0.625,
+        "max": 0.6833
+      },
+      "shade": {
+        "batchFrames": 12,
+        "medians": [
+          0.5,
+          0.475,
+          0.5833,
+          0.4833,
+          0.5,
+          0.5083
+        ],
+        "n": 54,
+        "median": 0.5,
+        "min": 0.4417,
+        "p95": 0.6167,
+        "max": 0.65
+      },
+      "r6": {
+        "batchFrames": 12,
+        "medians": [
+          0.475,
+          0.4833,
+          0.5667,
+          0.4833,
+          0.4917,
+          0.475,
+          0.5583,
+          0.4833
+        ],
+        "n": 72,
+        "median": 0.4959,
+        "min": 0.45,
+        "p95": 0.6083,
+        "max": 0.8583
+      },
+      "delta": 0.0042
+    },
+    "tag-athlete": {
+      "r5": {
+        "batchFrames": 24,
+        "medians": [
+          0.2292,
+          0.2292,
+          0.2333,
+          0.2292,
+          0.2333,
+          0.2292,
+          0.225,
+          0.225
+        ],
+        "n": 72,
+        "median": 0.2292,
+        "min": 0.2167,
+        "p95": 0.2625,
+        "max": 0.3042
+      },
+      "shade": {
+        "batchFrames": 24,
+        "medians": [
+          0.2333,
+          0.2292,
+          0.2333,
+          0.25,
+          0.2292,
+          0.2375
+        ],
+        "n": 54,
+        "median": 0.2333,
+        "min": 0.2167,
+        "p95": 0.3042,
+        "max": 0.3167
+      },
+      "r6": {
+        "batchFrames": 24,
+        "medians": [
+          0.2292,
+          0.2292,
+          0.2375,
+          0.2375,
+          0.2417,
+          0.225,
+          0.2292,
+          0.2333
+        ],
+        "n": 72,
+        "median": 0.2333,
+        "min": 0.2125,
+        "p95": 0.2833,
+        "max": 0.3083
+      },
+      "delta": 0.0041
+    }
+  },
+  "tag": [
+    {
+      "job": "open",
+      "tag": "r5",
+      "view": "default",
+      "repeat": "7",
+      "opening": {
+        "ms": 3506,
+        "first": {
+          "n": 359,
+          "median": 8.4,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 271,
+          "lastAsk": 513,
+          "suitAsk": 511,
+          "suitReady": 2590,
+          "lastReady": 2896,
+          "linksReady": 35,
+          "readStart": 3234,
+          "readEnd": 3433
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "tag",
+      "tag": "r5",
+      "view": "first",
+      "repeat": "1",
+      "opening": {
+        "ms": 2227,
+        "first": {
+          "n": 360,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 240,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 8,
+        "crowded": 0,
+        "links": 24,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      },
+      "intervals": {
+        "countdown": {
+          "samples": 121,
+          "median": 8.3,
+          "p99": 10.2,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -310,
+            "afterImmersion": -785,
+            "nextCallbackLag": 1.1
+          }
+        },
+        "entry": {
+          "samples": 278,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 16.7,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 0,
+            "afterImmersion": -475,
+            "nextCallbackLag": 3.2
+          }
+        },
+        "crossing": {
+          "samples": 61,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 256.6,
+            "afterImmersion": -218.4,
+            "nextCallbackLag": 1.6
+          }
+        },
+        "descent": {
+          "samples": 652,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 5.2,
+            "to": 5.2,
+            "afterRelease": 4698.3,
+            "afterImmersion": 4223.3,
+            "nextCallbackLag": 1.5
+          }
+        },
+        "turn": {
+          "samples": 576,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 9.9,
+            "to": 9.9,
+            "afterRelease": 9923.3,
+            "afterImmersion": 9448.3,
+            "nextCallbackLag": 1.5
+          }
+        }
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r6",
+      "view": "default",
+      "repeat": "1",
+      "opening": {
+        "ms": 4431,
+        "first": {
+          "n": 360,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 35,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "tag",
+      "tag": "r6",
+      "view": "first",
+      "repeat": "2",
+      "opening": {
+        "ms": 2158,
+        "first": {
+          "n": 360,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 11,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 24,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      },
+      "intervals": {
+        "countdown": {
+          "samples": 121,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -1068.4,
+            "afterImmersion": -1534.9,
+            "nextCallbackLag": 1.8
+          }
+        },
+        "entry": {
+          "samples": 278,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -193.5,
+            "afterImmersion": -660,
+            "nextCallbackLag": 1
+          }
+        },
+        "crossing": {
+          "samples": 61,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0.7,
+            "to": 0.7,
+            "afterRelease": 556.6,
+            "afterImmersion": 90.1,
+            "nextCallbackLag": 1.7
+          }
+        },
+        "descent": {
+          "samples": 651,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 4.4,
+            "to": 4.4,
+            "afterRelease": 4006.5,
+            "afterImmersion": 3540,
+            "nextCallbackLag": 1.8
+          }
+        },
+        "turn": {
+          "samples": 577,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 10,
+            "to": 10,
+            "afterRelease": 9339.8,
+            "afterImmersion": 8873.3,
+            "nextCallbackLag": 1.7
+          }
+        }
+      }
+    },
+    {
+      "job": "tag",
+      "tag": "r5",
+      "view": "side",
+      "repeat": "1",
+      "opening": {
+        "ms": 2234,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 24,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      },
+      "intervals": {
+        "countdown": {
+          "samples": 121,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -1200,
+            "afterImmersion": -1776.6,
+            "nextCallbackLag": 1.6
+          }
+        },
+        "entry": {
+          "samples": 279,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 0,
+            "afterImmersion": -576.6,
+            "nextCallbackLag": 0.9
+          }
+        },
+        "crossing": {
+          "samples": 61,
+          "median": 8.3,
+          "p99": 10.2,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0.7,
+            "to": 0.7,
+            "afterRelease": 558.4,
+            "afterImmersion": -18.2,
+            "nextCallbackLag": 2.3
+          }
+        },
+        "descent": {
+          "samples": 652,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 5.8,
+            "to": 5.8,
+            "afterRelease": 5300,
+            "afterImmersion": 4723.4,
+            "nextCallbackLag": 1.8
+          }
+        },
+        "turn": {
+          "samples": 577,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 9.8,
+            "to": 9.8,
+            "afterRelease": 10150,
+            "afterImmersion": 9573.4,
+            "nextCallbackLag": 1.9
+          }
+        }
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r5",
+      "view": "default",
+      "repeat": "6",
+      "opening": {
+        "ms": 3343,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 261,
+          "lastAsk": 502,
+          "suitAsk": 500,
+          "suitReady": 2192,
+          "lastReady": 2957,
+          "linksReady": 35,
+          "readStart": 3070,
+          "readEnd": 3266
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r6",
+      "view": "default",
+      "repeat": "7",
+      "opening": {
+        "ms": 3373,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 263,
+          "lastAsk": 511,
+          "suitAsk": 509,
+          "suitReady": 2341,
+          "lastReady": 2341,
+          "linksReady": 35,
+          "readStart": 3289,
+          "readEnd": 3306
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r5",
+      "view": "default",
+      "repeat": "1",
+      "opening": {
+        "ms": 3512,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 242,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "tag",
+      "tag": "r6",
+      "view": "side",
+      "repeat": "1",
+      "opening": {
+        "ms": 2232,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 242,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 24,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      },
+      "intervals": {
+        "countdown": {
+          "samples": 121,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -575.1,
+            "afterImmersion": -1143.4,
+            "nextCallbackLag": 0.9
+          }
+        },
+        "entry": {
+          "samples": 281,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 308.3,
+            "afterImmersion": -260,
+            "nextCallbackLag": 1.7
+          }
+        },
+        "crossing": {
+          "samples": 61,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 308.3,
+            "afterImmersion": -260,
+            "nextCallbackLag": 1.7
+          }
+        },
+        "descent": {
+          "samples": 650,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 4.2,
+            "to": 4.2,
+            "afterRelease": 3808.3,
+            "afterImmersion": 3240,
+            "nextCallbackLag": 2.3
+          }
+        },
+        "turn": {
+          "samples": 577,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 9.6,
+            "to": 9.6,
+            "afterRelease": 8541.6,
+            "afterImmersion": 7973.3,
+            "nextCallbackLag": 2.2
+          }
+        }
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r6",
+      "view": "default",
+      "repeat": "6",
+      "opening": {
+        "ms": 3430,
+        "first": {
+          "n": 360,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 271,
+          "lastAsk": 519,
+          "suitAsk": 517,
+          "suitReady": 2634,
+          "lastReady": 2634,
+          "linksReady": 35,
+          "readStart": 3333,
+          "readEnd": 3350
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r6",
+      "view": "default",
+      "repeat": "5",
+      "opening": {
+        "ms": 3375,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 263,
+          "lastAsk": 517,
+          "suitAsk": 515,
+          "suitReady": 2455,
+          "lastReady": 2456,
+          "linksReady": 35,
+          "readStart": 3288,
+          "readEnd": 3305
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r5",
+      "view": "default",
+      "repeat": "3",
+      "opening": {
+        "ms": 3260,
+        "first": {
+          "n": 360,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.2,
+          "max": 10.3,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 249,
+          "lastAsk": 491,
+          "suitAsk": 489,
+          "suitReady": 2108,
+          "lastReady": 2891,
+          "linksReady": 35,
+          "readStart": 3175,
+          "readEnd": 3191
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r5",
+      "view": "default",
+      "repeat": "2",
+      "opening": {
+        "ms": 3395,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 35,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "tag",
+      "tag": "r6",
+      "view": "side",
+      "repeat": "2",
+      "opening": {
+        "ms": 2204,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0
+        },
+        "under": 8,
+        "crowded": 0,
+        "links": 24,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      },
+      "intervals": {
+        "countdown": {
+          "samples": 121,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -300,
+            "afterImmersion": -875,
+            "nextCallbackLag": 1.5
+          }
+        },
+        "entry": {
+          "samples": 279,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 1,
+            "to": 1,
+            "afterRelease": 833.2,
+            "afterImmersion": 258.2,
+            "nextCallbackLag": 1.5
+          }
+        },
+        "crossing": {
+          "samples": 61,
+          "median": 8.4,
+          "p99": 10.2,
+          "max": 10.2,
+          "overBudget": 0,
+          "worst": {
+            "from": 0.9,
+            "to": 0.9,
+            "afterRelease": 700,
+            "afterImmersion": 125,
+            "nextCallbackLag": 1.6
+          }
+        },
+        "descent": {
+          "samples": 651,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 5.8,
+            "to": 5.8,
+            "afterRelease": 5224.9,
+            "afterImmersion": 4649.9,
+            "nextCallbackLag": 1.2
+          }
+        },
+        "turn": {
+          "samples": 577,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 8.5,
+            "to": 8.5,
+            "afterRelease": 7633.2,
+            "afterImmersion": 7058.2,
+            "nextCallbackLag": 2.1
+          }
+        }
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r6",
+      "view": "default",
+      "repeat": "8",
+      "opening": {
+        "ms": 3416,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 242,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 273,
+          "lastAsk": 520,
+          "suitAsk": 518,
+          "suitReady": 2588,
+          "lastReady": 2588,
+          "linksReady": 35,
+          "readStart": 3328,
+          "readEnd": 3345
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r6",
+      "view": "default",
+      "repeat": "4",
+      "opening": {
+        "ms": 3435,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 242,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 248,
+          "lastAsk": 492,
+          "suitAsk": 490,
+          "suitReady": 2604,
+          "lastReady": 2604,
+          "linksReady": 35,
+          "readStart": 3349,
+          "readEnd": 3365
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r5",
+      "view": "default",
+      "repeat": "5",
+      "opening": {
+        "ms": 3364,
+        "first": {
+          "n": 360,
+          "median": 8.3,
+          "p99": 10.1,
+          "max": 10.3,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 240,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 267,
+          "lastAsk": 519,
+          "suitAsk": 516,
+          "suitReady": 2531,
+          "lastReady": 2531,
+          "linksReady": 35,
+          "readStart": 3264,
+          "readEnd": 3281
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r6",
+      "view": "default",
+      "repeat": "3",
+      "opening": {
+        "ms": 3294,
+        "first": {
+          "n": 360,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 291,
+          "lastAsk": 549,
+          "suitAsk": 547,
+          "suitReady": 2373,
+          "lastReady": 2373,
+          "linksReady": 35,
+          "readStart": 3198,
+          "readEnd": 3214
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "tag",
+      "tag": "r6",
+      "view": "first",
+      "repeat": "1",
+      "opening": {
+        "ms": 2175,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 242,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 24,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      },
+      "intervals": {
+        "countdown": {
+          "samples": 121,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -726.6,
+            "afterImmersion": -1185,
+            "nextCallbackLag": 1.7
+          }
+        },
+        "entry": {
+          "samples": 278,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 140.1,
+            "afterImmersion": -318.3,
+            "nextCallbackLag": 0.8
+          }
+        },
+        "crossing": {
+          "samples": 60,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 340.1,
+            "afterImmersion": -118.3,
+            "nextCallbackLag": 1.6
+          }
+        },
+        "descent": {
+          "samples": 651,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 2.7,
+            "to": 2.8,
+            "afterRelease": 2390,
+            "afterImmersion": 1931.6,
+            "nextCallbackLag": 0.5
+          }
+        },
+        "turn": {
+          "samples": 578,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 9.8,
+            "to": 9.8,
+            "afterRelease": 8756.6,
+            "afterImmersion": 8298.2,
+            "nextCallbackLag": 2
+          }
+        }
+      }
+    },
+    {
+      "job": "tag",
+      "tag": "r5",
+      "view": "side",
+      "repeat": "2",
+      "opening": {
+        "ms": 2204,
+        "first": {
+          "n": 360,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 24,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      },
+      "intervals": {
+        "countdown": {
+          "samples": 121,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -1010,
+            "afterImmersion": -1576.7,
+            "nextCallbackLag": 2.3
+          }
+        },
+        "entry": {
+          "samples": 278,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 1.2,
+            "to": 1.2,
+            "afterRelease": 973.4,
+            "afterImmersion": 406.7,
+            "nextCallbackLag": 1.5
+          }
+        },
+        "crossing": {
+          "samples": 61,
+          "median": 8.3,
+          "p99": 10.2,
+          "max": 10.2,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 456.7,
+            "afterImmersion": -110,
+            "nextCallbackLag": 1.1
+          }
+        },
+        "descent": {
+          "samples": 653,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 2.9,
+            "to": 2.9,
+            "afterRelease": 2490,
+            "afterImmersion": 1923.3,
+            "nextCallbackLag": 1.6
+          }
+        },
+        "turn": {
+          "samples": 577,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 9.5,
+            "to": 9.5,
+            "afterRelease": 8506.7,
+            "afterImmersion": 7940,
+            "nextCallbackLag": 2.2
+          }
+        }
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r5",
+      "view": "default",
+      "repeat": "8",
+      "opening": {
+        "ms": 3376,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 242,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 259,
+          "lastAsk": 518,
+          "suitAsk": 516,
+          "suitReady": 2349,
+          "lastReady": 2349,
+          "linksReady": 35,
+          "readStart": 3288,
+          "readEnd": 3305
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "tag",
+      "tag": "r5",
+      "view": "first",
+      "repeat": "2",
+      "opening": {
+        "ms": 2199,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 7,
+        "crowded": 0,
+        "links": 24,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      },
+      "intervals": {
+        "countdown": {
+          "samples": 121,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.3,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": -575,
+            "afterImmersion": -1041.7,
+            "nextCallbackLag": 1.4
+          }
+        },
+        "entry": {
+          "samples": 277,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 1.2,
+            "to": 1.2,
+            "afterRelease": 966.6,
+            "afterImmersion": 499.9,
+            "nextCallbackLag": 1.9
+          }
+        },
+        "crossing": {
+          "samples": 61,
+          "median": 8.3,
+          "p99": 10.1,
+          "max": 10.2,
+          "overBudget": 0,
+          "worst": {
+            "from": 0,
+            "to": 0,
+            "afterRelease": 333.4,
+            "afterImmersion": -133.3,
+            "nextCallbackLag": 1.9
+          }
+        },
+        "descent": {
+          "samples": 652,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 2.8,
+            "to": 2.8,
+            "afterRelease": 2424.9,
+            "afterImmersion": 1958.2,
+            "nextCallbackLag": 2.4
+          }
+        },
+        "turn": {
+          "samples": 579,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0,
+          "worst": {
+            "from": 8.8,
+            "to": 8.8,
+            "afterRelease": 7929.1,
+            "afterImmersion": 7462.4,
+            "nextCallbackLag": 1.8
+          }
+        }
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r6",
+      "view": "default",
+      "repeat": "2",
+      "opening": {
+        "ms": 3384,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.6,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.5,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    },
+    {
+      "job": "open",
+      "tag": "r5",
+      "view": "default",
+      "repeat": "4",
+      "opening": {
+        "ms": 3395,
+        "first": {
+          "n": 359,
+          "median": 8.3,
+          "p99": 10.3,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "last": {
+          "n": 241,
+          "median": 8.3,
+          "p99": 10.4,
+          "max": 10.4,
+          "overBudget": 0
+        },
+        "under": 6,
+        "crowded": 0,
+        "links": 35,
+        "warm": {
+          "firstAsk": 271,
+          "lastAsk": 519,
+          "suitAsk": 517,
+          "suitReady": 2256,
+          "lastReady": 3002,
+          "linksReady": 35,
+          "readStart": 3120,
+          "readEnd": 3320
+        },
+        "canvas": [
+          335,
+          725
+        ],
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "pass": true
+      }
+    }
+  ]
+}

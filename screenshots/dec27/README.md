@@ -4,6 +4,10 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Free immersion](catch) | Whole early turn, first catch and index finger at the plate |
+| [Signal hand](signal) | Separate finger bends while preserving the contact circle |
+| [Giant sea bass](bass) | Follow both eyes, jaw and pectoral fins as the mouth opens |
+| [Training after a close finish](confirmation) | Retain a new record and confirm part of the gain on a repeat |
 | [Dahab underwater framing](framing) | Hood clearance during the approach and turn in landscape and portrait |
 | [Blue Hole shoulder](shoulder) | Follow the growth over the ledge and look back on High and Low |
 | [California sheephead](sheephead) | Forehead, jaw, eye, pectoral colour and fins through a turn |
