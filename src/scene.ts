@@ -1426,7 +1426,7 @@ export class DiveScene {
         // Roll the safety swimmer face-down alongside the tube, clear
         // of the departing blade. Ease out if the player turns early.
         const leaving = up && d.best <= meeting + 5
-          ? 1 - smooth(sinceTurn / (1.32 + d.best * .62))
+          ? 1 - smooth(sinceTurn / (1.32 + d.best * .54))
           : 0
         const tread = up ? Math.max(air, leaving) : 1
         const watch = !ready && !surface
@@ -1926,7 +1926,7 @@ export class DiveScene {
       // On a short swim the escort is still near the buoy. Keep the
       // athlete centred until the escort starts down towards them.
       const arrival = mono && escort && d.best <= meetAt + 5
-        ? .19 + .81 * smooth((atTurn / (1.32 + d.best * .62) - .38) / .31) : 1
+        ? .19 + .81 * smooth((atTurn / (1.32 + d.best * .54) - .38) / .31) : 1
       if (portrait && mono && passage) {
         const shift = .27 * passage * narrowTeam
         target.x -= shift * sin(bearing)
@@ -1956,7 +1956,7 @@ export class DiveScene {
       // hand in frame and the fin clears the replay controls.
       const slip = !pool && up && d.tag && !chase ? smooth((d.d - d.target) / 1.9) : 0
       target.y += .34 * slip
-      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .76 : mono ? .54 : d.finnedDepth ? .46 : .47, narrowTeam)
+      const teamRoom = mix(d.finnedDepth ? .105 : .14, noFins ? .76 : mono ? .54 : .51, narrowTeam)
       // Make space for the outside fin during the pivot. Ease the
       // camera back to the swimmer once the escort is alongside.
       const passing = this.deepSafety ? smooth((depth - 19.8) / 2.1) * smooth((28 - depth) / 2.7) : 1

@@ -12,9 +12,11 @@ The last column before the source shows a separate sweep of input choices in the
 
 ## Descent and return
 
-Run `bun qa/competition-splits.ts > segments.tsv` to compare six dives with separate descent and return observations. “Post-touch” includes time at the plate. Trubridge’s 116 m comparison holds the tag for the reported five seconds in every run. His 249 s total comes from [the event coverage](https://www.deeperblue.com/nitsch-and-trubridge-two-world-records/). The script links the organizer’s report for each split. One comparison uses a disqualified swim solely to study motion.
+Run `bun qa/competition-splits.ts > segments.tsv` to compare 11 dives with separate descent and return observations. “Post-touch” includes time at the plate. Trubridge’s 116 m comparison holds the tag for the reported five seconds in every run. His 249 s total comes from [the event coverage](https://www.deeperblue.com/nitsch-and-trubridge-two-world-records/). The script links the source of each split. One comparison uses a disqualified swim solely to study motion.
 
 The reference uses the same avatar and discipline presets as the timing study. “Hold” keeps the control down throughout, “longer glide” adds half a second to each glide on return, and “stock belt” restores the avatar’s default saltwater belt while keeping the reference controls. These are separate sensitivity checks. There is no recorded kit or continuous motion track for these swimmers in the model. A near match on total time can mask missed splits in both directions.
+
+The default comparison restores all tuning controls and the middle avatar preset while retaining earned gear and the same input cadence. The six original reports were already known when the comparison was added. Five further checks use the same presets after the sled revision. Ben Noble’s [100 m VWT performance](https://www.deeperblue.com/new-australian-record-in-variable-weight-for-ben-noble/) and Tanya Streeter’s [113 m training dive](https://www.deeperblue.com/world-record-diary-part-ix/) used different rigs. Renee Blundon gives separate timings for [FIM](https://www.freediving.life/blog/56m-free-immersion/) and [two CWT dives](https://www.freediving.life/blog/day-4-ctw/). These three training swims share an athlete. The comparison uses exact reported depths and a plate turn even for early turns. None of these checks reproduces the swimmer’s exact equipment or conditions.
 
 ## No-fins effort
 

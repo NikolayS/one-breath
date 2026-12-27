@@ -17,6 +17,7 @@ suite([
   'pace-tip',
   'practice-card',
   'calibration',
+  'preview-range',
   'speed-apnea',
   'assisted',
   'urge',

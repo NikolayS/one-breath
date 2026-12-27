@@ -491,18 +491,20 @@ console.log('Pool finishes · both walls, mid-lane and static, handover, rewind 
 
 // A visible mesh can still be entirely off screen. Check the actual
 // centre of the moving mask and all five fingers of the raised hand.
-for (const [width,height] of [[390,764],[1280,720]]) {
-  const rig=cameraScene(2)
-  const log=ascentDemo({code:'CWT', site:0,target:80,system:'AIDA'})
+// At Dean's, the specialist removes a clip before the goggles, so the
+// hand sign comes later than in the mask-only preview at Dahab.
+for (const site of [0,1]) for (const [width,height] of [[390,764],[1280,720]]) {
+  const log=ascentDemo({code:'CWT', site,target:80,system:'AIDA'})
+  const rig=cameraScene(2,log.kit)
   const movie=timeline(log)
-  const d=rig.dive=new Dive({site:sites[0],target:80,code:'CWT',perks:log.kit})
+  const d=rig.dive=new Dive({site:sites[site],target:80,code:'CWT',perks:log.kit})
   rig.w=rig.host.clientWidth=width
   rig.h=rig.host.clientHeight=height
   const {camera,player}=rig
   camera.aspect=width/height
   camera.updateProjectionMatrix()
   let masks=0, signs=0
-  for(let i=80;i<210;i++){
+  for(let i=80;i<(log.kit.clip ? 275 : 210);i++){
     const t=movie.finish+i/60
     movie.sample(d,t)
     rig.time=t-movie.start
@@ -523,7 +525,7 @@ for (const [width,height] of [[390,764],[1280,720]]) {
       signs++
     }
   }
-  assert(masks>25 && signs>15)
+  assert(masks>25 && signs>15, sites[site].name+' lift '+masks+' sign '+signs)
 }
 
 // The reaching wrists can be well apart even when the thumb pads are

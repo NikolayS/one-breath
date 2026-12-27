@@ -20,16 +20,28 @@ const samples: Split[] = [
   { name:'Natalia Molchanova', code:'VWT', metres:125, down:89, total:218,
     note:'Historical equipment differs', source:'https://www.deeperblue.com/molchanova-breaks-world-record/' },
   { name:'Annelie Pompe', code:'VWT', metres:126, down:80, total:196,
-    note:'Monofin ascent, game uses bifins', source:'https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/' }
+    note:'Monofin ascent, game uses bifins', source:'https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/' },
+  { name:'Ben Noble', code:'VWT', metres:100, down:60, total:148,
+    note:'Additional historical comparison', source:'https://www.deeperblue.com/new-australian-record-in-variable-weight-for-ben-noble/' },
+  { name:'Tanya Streeter', code:'VWT', metres:113, down:76, total:200,
+    note:'Training, rope pulls on return', source:'https://www.deeperblue.com/world-record-diary-part-ix/' },
+  { name:'Renee Blundon', code:'FIM', metres:56.6, down:74, total:149,
+    note:'Training, early turn', source:'https://www.freediving.life/blog/56m-free-immersion/' },
+  { name:'Renee Blundon', code:'CWT', metres:55.9, down:59, total:113,
+    note:'Training, early turn', source:'https://www.freediving.life/blog/day-4-ctw/' },
+  { name:'Renee Blundon', code:'CWT', metres:58.6, down:60, total:111,
+    note:'Training, monofin', source:'https://www.freediving.life/blog/day-4-ctw/' }
 ]
 if (import.meta.main) {
   const row = (...v:(string|number)[]) => console.log(v.map(x=>typeof x === 'number'? +x.toFixed(2):x).join('\t'))
   row('code','name','m','real_down_s','real_post_touch_s','real_total_s','pace','game_down_s','game_post_touch_s',
     'game_total_s','card','down_error_pct','post_touch_error_pct','total_error_pct','note','source')
-  for (const r of samples) for (const pace of ['reference', 'hold', 'longer glide', 'stock belt']) {
+  for (const r of samples) for (const pace of ['reference', 'hold', 'longer glide', 'stock belt', 'default']) {
     const settings = tuned[r.code]
     const d = play(r.code,r.metres,{ ...settings, tagDelay:r.tag, hold:pace === 'hold',
-      tune:pace === 'stock belt' ? { ...settings.tune, saltKg:stock.saltKg } : settings.tune,
+      lungs:pace === 'default' ? 6.2 : 7,
+      tune:pace === 'default' ? stock :
+        pace === 'stock belt' ? { ...settings.tune, saltKg:stock.saltKg } : settings.tune,
       bursts:pace === 'hold' ? undefined : pace !== 'longer glide' ? settings.bursts :
         [settings.bursts[0],settings.bursts[1]+.5] })
     const up = r.total-r.down, after = d.t-d.plateAt

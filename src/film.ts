@@ -256,21 +256,30 @@ type ReplayPlan = {
 export function publicDemo({ code, site, target, system, delay = 0, hold = 0, early = 0, camera, cueAt, paused = false, graph }: ReplayPlan) {
   const kit = fresh()
   const avatar = eliteProfile(code)
-  const run = () => demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
-    system, avatar, delay, hold, early)
-  let log = run()
-  if (log.blackout || log.intervention) {
+  const pool = !!events[code].pool
+  // Choose once per venue and discipline, independent of the requested
+  // target or delay. Upgrading after a failed attempt made longer dives
+  // faster and even changed the eye gear during the surface protocol.
+  const specialist = pool ? !events[code].speedEvent :
+    sites[site].limit >= (code === 'SKA' ? 80 : 100)
+  if (specialist) {
     // The longest lines can exceed even the elite avatar's stock range.
     // Use the same upgrades and tour bonus available in a full career.
     kit.equipped = slots.map((_, i) => gear.filter(g => g.s === i).sort((a, b) => b.val - a.val)[0].id)
+    // The depth equalization bonus doesn't apply in lanes. Keep the
+    // pool swimmer in swim goggles for the handoff at the wall.
+    if (pool) kit.equipped[2] = '2-0'
     kit.owned = [...kit.equipped]
     kit.completed = tour.map(stage => stage.id)
     avatar.lungs = 7
-    if (code === 'CWT' || code === 'CWTB') kit.tune = { saltKg: 4, freshKg: 2, flex: -1, suitMm: sites[site].temp >= 26 ? 1.5 : 3 }
+    if (code === 'CWT' || code === 'CWTB') {
+      const warm = sites[site].temp >= 26
+      kit.tune = { saltKg: warm ? 3 : 4, freshKg: 2, flex: -1, suitMm: warm ? 1.5 : 3 }
+    }
     if (code === 'CNF') kit.tune = { saltKg: 2.25 }
-    log = run()
   }
-  const pool = !!events[code].pool
+  const log = demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
+    system, avatar, delay, hold, early)
   return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, preview: true, lighting: 'Daylight' }
 }
 export { publicDemo as ascentDemo }
@@ -280,6 +289,9 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
   // Nobody reads the prompts of a demonstration.
   d.warned = undefined
   d.start()
+  // Extend recovery between bursts gradually so a five-metre change
+  // near 100 m doesn't suddenly switch the entire ascent strategy.
+  const recovery = training ? smooth((d.target - 60) / 40) : 0
   let phase = 0,
     inside = 0
   for (let i = 0; i < 105000 && !d.finished && d.phase !== 'protocol'; i++) {
@@ -296,9 +308,9 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
     // An elite preview spends the same reserve as the player. Alternate
     // pushes with coasts on long returns instead of holding to the finish.
     const returning = d.t - d.turnAt - delay
-    const coast = training && d.target >= 100 && returning > 3 && (
-      code === 'CWTB' ? (returning - 3) % 1.9 >= 1.3 :
-      ['CWT', 'FIM', 'VWT'].includes(code) && (returning - 3) % 3.2 >= 2.2)
+    const coast = recovery > 0 && returning > 3 && (
+      code === 'CWTB' ? (returning - 3) % 1.9 >= 1.9 - .6 * recovery :
+      ['CWT', 'FIM', 'VWT'].includes(code) && (returning - 3) % 3.2 >= 3.2 - recovery)
     // With the water lifting, a pull every 2.35 s down to about 5 m, let go early
     // for a longer glide in between. A race opponent keeps its pace.
     const f = d.cycle % .5
