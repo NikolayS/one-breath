@@ -11,7 +11,7 @@ const LARGE = .024, SMALL = .008
 const X = .64
 
 // Order, spacing and proportions of the saddles follow two photographs of
-// local animals. Bars take up a little under half of the ridge. Position and
+// local animals. Bars take up about half the ridge. Position and
 // half width are in model units. Depth down the flank and height up the fin
 // are metres. Then the strength: faint marks also have soft edges. The bar
 // over the gills runs on, forward and down to the slits, wearing to its last
@@ -80,11 +80,11 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
   // Saddles are broad at the ridge, pinched on the shoulder and round at
   // the bottom. Both flanks share the ridge and differ further down.
   for (const [at,half,deep,climb,tone,worn] of saddles) {
-    const centre=(at+.016*(rand()-.5))*X, w=half*X*(.93+.16*rand())
-    const lean=.10*(rand()-.35), phase=40*rand()
+    const centre=(at+.024*(rand()-.5))*X, w=half*X*(.79+.36*rand())
+    const lean=.20*(rand()-.38), phase=40*rand()
     for (const side of [-1,1]) {
-      const depth=deep*(.88+.17*rand()), sway=.012*(rand()-.5), pinch=.07+.15*rand()
-      const skew=.35*(rand()-.5), bulb=.10*rand()
+      const depth=deep*(.88+.17*rand()), sway=.018*(rand()-.5), pinch=.02+.24*rand()
+      const skew=.45*(rand()-.5), bulb=.15*rand()
       const girth=Float32Array.from({length:64},(_,k) =>
         1-pinch*exp(-(((k/42-.46)/.25)**2))+bulb*exp(-(((k/42-.80)/.22)**2)))
       const field = (x: number, s: number) => {
@@ -106,7 +106,7 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
           }
           if (d<-LARGE-.006 || d>LARGE+.006) return stamp(i,d,t)
           const a=wave(x*760+phase,v*760), b=wave(x*2300,v*2300+phase)
-          stamp(i, d+.0085*a*(.35+.65*k)+.0026*b, t)
+          stamp(i, d+.011*a*(.55+.45*k)+.0030*b, t)
         })
       // Pigment thins as it climbs into the soft web of a dorsal fin.
       if (climb && side>0) box(centre-w-pad, centre+w+pad, chart.fin-.02, chart.fin+climb+pad, (i,x,v) => {
@@ -176,8 +176,10 @@ export function drawCoat(individual: number, low: boolean): { data: Uint8Array; 
       if (u>.34 && u<.56 && s>.118 && (s>.152 || rand()<.80)) continue
       if (u<-1 && rand()<.45) continue
       if (u>.56) r*=.80
-      // The root of a dorsal stands on the ridge. A spot there would be cut.
-      if (s<r+.017 && dorsals.some(([front,rear]) => u<front && u>rear)) continue
+      // A dorsal root narrows aft. Let spots fill the gap behind the
+      // thick shoulder of each fin without running under its trailing edge.
+      if (s<r+.014 && dorsals.some(([front,rear]) =>
+        u<front && u>rear && s<r+.006+.008*(u-rear)/(front-rear))) continue
       const fade=u>.64 ? max(.30,1-6*(u-.64)) : 1
       // Packed tight along the ridge, scattered further down.
       place(x, chart.ridge+(signed<0?-s:s), r*(low>.74?.62:1), gap*(.70+.75*min(1,s/.15)), fade*(.80+.20*rand()))

@@ -302,7 +302,7 @@ const fragmentShader=common+diffuseCaustic+`
 varying vec3 P,N,L,F;
 varying float zone,level,down;
 uniform sampler2D coat;
-uniform float breath;
+uniform float breath, marking;
 
 void main(){
   vec3 v=normalize(cameraPosition-P),n=normalize(N);
@@ -332,9 +332,12 @@ void main(){
   float spot=anal?0.:smoothstep(-soft,soft,(skin.g-.5)*.016+.0011*(grain-.5))*skin.b;
   float patchy=cloud-.5;
   vec3 ink=vec3(.182,.162,.116)*(1.+.50*patchy)+.055*grain;
-  // Dark outline, warmer and paler towards the middle of each saddle.
-  float heart=smoothstep(-.0015,.0110-.0030*step(down,.05),inside+.008*patchy);
-  vec3 fill=mix(vec3(.180,.160,.114),vec3(.528,.488,.386)*(1.+.42*patchy),heart*(1.-.22*smoothstep(.02,.11,down)*(1.-smoothstep(.12,.135,down))))+.10*(grain-.5)*(.4+.6*heart);
+  // Dark saddles over the back. Give the larger shark the paler centres
+  // seen on older animals.
+  // https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/leopard-shark
+  float heart=smoothstep(-.0015,.012,inside+.012*patchy);
+  float clearing=(.58+.34*smoothstep(.0,.095,down))*(marking>.5?.68:1.);
+  vec3 fill=mix(vec3(.180,.160,.114),vec3(.525,.482,.395)*(1.+.62*patchy),heart*clearing)+.10*(grain-.5)*(.4+.6*heart);
   fill=mix(fill,vec3(.372,.292,.176)*(1.+.9*patchy),smoothstep(.10,.46,faint));
 
   vec3 base;
