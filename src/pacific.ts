@@ -509,7 +509,7 @@ vec3 nearPixel(vec2 sight,bool cove,bool casa){
 }
 // How much nearer or farther than its own picture each part stands.
 vec4 coastDepths(bool cove,bool casa){
-  if(cove)return vec4(1.04,.80,.72,.58);
+  if(cove)return vec4(.92,.80,.72,.58);
   if(casa)return vec4(1.14,1.,.84,.62);
   return pierView.w/(pierView.w+vec4(38.,104.,420.,2300.));
 }
@@ -517,6 +517,15 @@ vec4 nearCoast(vec3 ray,float lon,vec3 sky,bool cove,bool casa){
   float horizontal=max(.0001,length(ray.xz));
   vec2 forward=ray.xz/horizontal;
   vec4 depths=coastDepths(cove,casa);
+  // Both stairways and the lookout are part of one continuous beach.
+  // The inner .13 radians cover columns 858–1314, past both railings.
+  // Slide the bluffs ahead gradually from there to the points. Keep
+  // their depth difference small so the rock faces don't stretch as
+  // the swimmer moves across the pocket.
+  if(cove){
+    vec2 beach=coastPlane(forward,ray.y/horizontal,lon,coastalEye.xy*depths.y);
+    depths.x=mix(depths.y,depths.x,smoothstep(.13,.57,abs(beach.x)));
+  }
   vec2 size=casa?vec2(1774.,887.):vec2(2172.,724.);
   vec2 cells=cove||!casa?${plate(30)}:${plate(70)};
   // Rows where each of the nearer masks begins.

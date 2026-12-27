@@ -13,6 +13,8 @@ export type Shot = {
   time?: number
   // Metres below the surface, on the way down or up. Omit it for the buoy.
   depth?: number, up?: boolean
+  // Free swim at the surface. X and Z are metres from the float.
+  swim?: [number, number]
   // Radians. Yaw turns right from the middle of the shore.
   yaw?: number, pitch?: number, zoom?: number
 }

@@ -156,6 +156,7 @@ suite([
   'rings',
   'depth-map',
   'la-jolla',
+  'cove-lookout',
   'shores-bed',
   'lily-pond',
   'offshore',

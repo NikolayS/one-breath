@@ -1,6 +1,7 @@
 // The page behind qa/picture.ts. One real scene at a time, seen from the
 // diver's own eyes in any direction, and the pixels that came out of it.
 import type { Mesh, ShaderMaterial, Texture } from 'three'
+import { SurfaceSwim } from '../../src/drift.ts'
 import { Dive, events } from '../../src/engine.ts'
 import { fresh, loadout } from '../../src/equipment.ts'
 import { demo, timeline } from '../../src/film.ts'
@@ -25,9 +26,10 @@ function missing(surface: boolean) {
   return left
 }
 
-async function shoot({ site: id, light = 'Daylight', quality = 'High', code = 'CWT', target = 30, depth, up = false, torch = true, time = 12, yaw = 0, pitch = 0, zoom = 1 }: Shot) {
+async function shoot({ site: id, light = 'Daylight', quality = 'High', code = 'CWT', target = 30, depth, swim, up = false, torch = true, time = 12, yaw = 0, pitch = 0, zoom = 1 }: Shot) {
   const site = sites[id], line = Math.min(target, site.limit), surface = depth == null
-  const wanted = [id, light, quality, code, line, torch].join()
+  if (swim && !surface) throw Error('A free swim requires a surface view')
+  const wanted = [id, light, quality, code, line, torch, !!swim].join()
   if (wanted !== open) {
     world?.dispose()
     const state = Object.assign(fresh(), { quality, view: 2, lighting: light, headTorch: torch })
@@ -40,12 +42,21 @@ async function shoot({ site: id, light = 'Daylight', quality = 'High', code = 'C
   const { camera } = world
   world.framing = { free: true, yaw: 0, pitch: 0, orbit: 0, zoom }
   // Bearings from the middle of the shore, whatever the diver looks at.
-  camera.rotateY = () => (camera.rotation.set(pitch, -yaw, 0, 'YXZ'), camera)
+  const face = () => (camera.rotation.set(pitch, -yaw, 0, 'YXZ'), camera)
+  camera.rotateY = face
   camera.rotateX = () => camera
   if (surface) {
     film.sample(dive, -3)
     dive.phase = 'ready'
     dive.t = dive.d = dive.drive = dive.cycle = 0
+    if (swim) {
+      const [x, z] = swim, heading = Math.PI - yaw
+      const drift = new SurfaceSwim(dive)
+      if (Math.hypot(x, z) > drift.edge(x, z)) throw Error('Outside the swim area at ' + site.name)
+      dive.drift = Object.assign(drift, { x, z, heading, gaze: heading, view: 2, eyes: true, age: time, away: 1 })
+      // driftCamera turns about the vertical after placing the mask.
+      camera.rotateOnWorldAxis = face
+    }
   } else {
     let at = 0, least = Infinity
     for (let t = 0; t < film.finish; t += .1) {

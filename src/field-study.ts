@@ -61,7 +61,7 @@ export const studies: Record<number, [string, string, string][]> = {
   ],
   30: [
     ['A pocket of sand',
-      'Look for a small strip of beach between rock faces. The game uses overlapping headlands to keep the distant buildings behind the cliffs as you swim.',
+      'Face the strip of sand between the cliffs. In the game, the wood-clad lifeguard tower sits beside the left staircase. A second staircase comes down on the right.',
       'https://www.sandiego.gov/lifeguards/beaches/cove'],
     ['Kelp over rock',
       'Kelp is clustered around rocky ground. Watch for small orange garibaldi holding their place among the fronds. The canopy changes in nature and the game fixes its extent.',
@@ -192,7 +192,7 @@ const sightings: Record<number,[string,string,string]> = {
   28: ['A reef on dark stone', 'Yellow-tailed fusiliers pass the plate corals. Turn toward the wall to see stacked growth above the darker volcanic rock.', fusilier],
   29: ['Small groups', 'Blue fusiliers sweep into view between loose groups of barred fish. Each group has a different turning radius in the game.', fusilier],
   30: ['A fish with two wardrobes', 'California sheephead change colour as they mature. Look for a large fish with a dark head and tail and a reddish middle beside smaller, differently marked fish.', 'https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/california-sheephead'],
-  31: ['Look at the sand', 'Tiny feeding structures are easy to miss in the haze. In the game the shallow line has sand dollars and the deeper canyon benches have tube anemones.', 'https://californiadiver.com/taking-a-closer-look-at-la-jolla-shores/'],
+  31: ['Look at the sand', 'Look for tilted sand dollars on the rippled bottom at the shallow lines. On the deeper lines, look for tube anemones on the canyon benches.', 'https://www.lajollafreediveclub.com/map'],
   32: ['Freshwater residents', 'Blue Grotto describes the tilapia in its spring. The game uses a compact group of barred fish high above the platform.', 'https://divebluegrotto.com/tilapia/'],
   33: ['A patch of daylight', 'The open roof puts a small pool of light inside the cavern. In the game a few freshwater fish move across it beneath the skylight.', 'https://devilsden.com/about'],
   34: ['Life on the wreck', 'Use the edge of the deck for scale. The game puts longer jacks near the upper structure and smaller fish in the open water above it.', 'https://floridakeys.com/key-largo/spiegel-grove/'],
