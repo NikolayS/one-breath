@@ -26,7 +26,7 @@ const start = (target: number, who: Who, code = 'FIM') => {
 }
 function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, label: string) => void) {
   const { d, control } = start(target, who)
-  let next = 2.2, cue = 0, pulls = 0, glide = 0, speed = 0, frames = 0
+  let next = 2.2, cue = 0, lifted = 0, pulls = 0, glide = 0, speed = 0, frames = 0
   const count = { taps: 0, queued: 0, ignored: 0 }
   d.start()
   for (let i = 0; i < hz * 900 && !d.finished; i++) {
@@ -34,6 +34,7 @@ function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, l
     if (d.phase === 'plate') d.turn()
     if (d.phase === 'protocol') { d.signal(d.protocol); continue }
     const read = pullReadout(d, control)
+    assert(!(read?.label === 'Pull now' && d.liftedHome && d.up), 'Asks for a pull while the coach says to glide')
     let press = false
     if (typeof style === 'number') press = d.t >= next
     else if (style === 'cue' && d.t > 2.2) {
@@ -54,17 +55,19 @@ function swim(target: number, who: Who, style: Style, hz = 60, see?: (d: Dive, l
     pulls += Math.floor(2 * d.cycle + 1e-6) - before
     if (d.lineGlide) glide += 1 / hz
     if (d.phase === 'down' || d.up) { speed += Math.abs(d.v); frames++ }
+    // From here the coach says to let the water do the rest, which takes longer.
+    if (!lifted && d.up && d.finalGlide) lifted = d.t
     see?.(d, read?.label)
   }
   assert.equal(d.card, 'white', target + ' m, ' + who + ', ' + style + ' · ' + d.reason)
-  return { d, control, time: d.t, left: d.energy, timed: control.timed, pulls, glide, speed: speed / frames, ...count }
+  return { d, control, time: d.t, lifted, left: d.energy, timed: control.timed, pulls, glide, speed: speed / frames, ...count }
 }
 
 const styles: Style[] = ['hold', .3, .6, .9, 1.2, 1.5, 1.8, 2.2, 3, 'cue']
 for (const [target, who, worth] of [[10, 'beginner', 3], [40, 'club', 5], [40, 'experienced', 3.5], [70, 'experienced', 8]] as const) {
   const all = new Map(styles.map(style => [style, swim(target, who, style)]))
   console.log(target + ' m · ' + who)
-  for (const [style, r] of all) console.log(('  ' + style).padEnd(7), r.time.toFixed(1) + ' s', r.left.toFixed(1) + '% left ·', r.pulls, 'pulls,', r.timed, 'timed ·',
+  for (const [style, r] of all) console.log(('  ' + style).padEnd(7), r.time.toFixed(1) + ' s (' + r.lifted.toFixed(1) + ' s to the lift)', r.left.toFixed(1) + '% left ·', r.pulls, 'pulls,', r.timed, 'timed ·',
     r.glide.toFixed(1) + ' s glide ·', r.speed.toFixed(2) + ' m/s ·', r.taps, 'taps,', r.queued, 'queued,', r.ignored, 'ignored')
   const hold = all.get('hold'), cue = all.get('cue')
   assert(hold.timed === 0, 'A held button caught a glide')
@@ -75,8 +78,9 @@ for (const [target, who, worth] of [[10, 'beginner', 3], [40, 'club', 5], [40, '
   }
   for (const gap of [.3, .6, .9, 1.2, 1.5]) assert(cue.left > all.get(gap).left + .75 * worth, target + ' m · tapping every ' + gap + ' s nearly keeps up')
   assert(cue.left > hold.left + worth, target + ' m, ' + who + ' · a glide saves only ' + (cue.left - hold.left).toFixed(1))
-  // It has to be a rhythm and not a wait: about as fast as without the glide.
-  assert(cue.time < 1.06 * hold.time, target + ' m, ' + who + ' · takes ' + (cue.time - hold.time).toFixed(1) + ' s longer')
+  // It has to be a rhythm and not a wait: about as fast as without the glide, up to
+  // where the water carries the diver home.
+  assert(hold.lifted && cue.lifted < 1.06 * hold.lifted, target + ' m, ' + who + ' · the rhythm takes ' + (cue.lifted - hold.lifted).toFixed(1) + ' s longer')
   assert(cue.timed > .3 * cue.pulls, 'Few pulls were timed')
 }
 

@@ -94,9 +94,10 @@ class StrokeControl {
     this.rest = 0
     if (share >= wellTimed) this.timed++
   }
-  // A press right now would catch the glide.
+  // A press right now would catch the glide. Where the water does the rest of the
+  // way up, nothing asks for another pull.
   timely(d) {
-    return d.code === 'FIM' && this.rest != null && this.leg === d.phase && d.cycle >= this.until &&
+    return d.code === 'FIM' && !d.liftedHome && this.rest != null && this.leg === d.phase && d.cycle >= this.until &&
       !this.turning(d) && !this.wavering(d) && timing(d, this.rest) >= wellTimed
   }
   // The early tap that will be answered when this pull is through.
