@@ -2,6 +2,8 @@
 // back: by itself where the phone allows it, otherwise with a visible label and
 // a tap or two. No audio device, browser or network is involved.
 import assert from 'node:assert/strict'
+import { AudioPlayback } from '../src/audio-playback.ts'
+import { AudioSea } from '../src/sound.ts'
 import { Game, type Kind, Phone, type Quirks } from './audio-phone.ts'
 
 const flags = ['quiet', 'late', 'lies', 'relock', 'deaf', 'unsettled', 'abrupt'] as const
@@ -145,6 +147,68 @@ for (const impatient of [false, true]) {
   await game.speaker()
   assert(!game.sound)
 }
+
+// A link can open in a hidden tab and come to the foreground while
+// the scene is still loading, before its own visibility handlers exist.
+for (const event of ['visibilitychange', 'pageshow', 'focus', 'none', 'cancel']) {
+  const phone = new Phone()
+  const playback = new AudioPlayback(() => new AudioSea(), () => {}, phone.window)
+  phone.document.hidden = true
+  playback.wake()
+  await phone.pass(1)
+  assert.equal(phone.outputs.length, 0, 'No audio device before the page is visible')
+  if (event === 'cancel') playback.mute()
+  await phone.back(event === 'none' ? [] : [event === 'cancel' ? 'pageshow' : event], false)
+  await phone.pass(2.4)
+  assert.equal(playback.waiting, event !== 'cancel', 'No recovery prompt after ' + event)
+  await phone.tap()
+  await phone.pass(.3)
+  assert.equal(phone.audible, event !== 'cancel', 'Lost the first tap after ' + event)
+  assert.equal(phone.open.length, Number(event !== 'cancel'))
+  playback.mute()
+}
+
+// A finished dive leaves its result cue and water playing for 1.4 s.
+// The page may go away during that tail, when no scene owns the mixer.
+{
+  const phone = new Phone()
+  const playback = new AudioPlayback(() => new AudioSea(), () => {}, phone.window)
+  await phone.tap('water', () => playback.wake(true))
+  await phone.pass(2)
+  playback.mute(1.4)
+  await phone.pass(.05)
+  assert(phone.audible, 'The scorecard should allow the result cue to finish')
+  await phone.leave(false, .4)
+  assert(!phone.audible, 'The result cue continued after leaving the page')
+  await phone.pass(1)
+  await phone.back(undefined, false)
+  await phone.tap()
+  assert(!phone.audible && !phone.open[0].running, 'Returning to the scorecard restarted the output')
+}
+
+// The mix can change while the original output is stopped. A restore
+// updates the settings in place and may remove a previous switch entirely.
+for (const restore of [false, true]) {
+  const phone = new Phone(), game = new Game(phone, 'swim')
+  await game.start()
+  game.toggle('music')
+  await phone.pass(1)
+  game.pause(true)
+  await phone.pass(5)
+  const output = phone.open[0], stopped = output.currentTime
+  assert(!output.running)
+  if (restore) {
+    delete game.mix.music
+    Object.assign(game.mix, { heartbeat: false, effects: false })
+  } else game.toggle('effects')
+  game.pause(false)
+  assert.equal(output.currentTime, stopped)
+  checkMix(game, 'before the first sample on return')
+  await phone.pass(.5)
+  assert(heard(game) && phone.outputs.length === 1)
+  checkMix(game, 'after the device restarts')
+}
+console.log('PASS · Hidden launches, scorecard fades and channel settings before the first resumed sample')
 
 // Now in any order.
 let steps = 0

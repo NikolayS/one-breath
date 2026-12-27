@@ -122,19 +122,19 @@ export class AudioSea {
     return window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   }
 
-  constructor(mix = {}) {
+  constructor(private readonly mix: Record<string, boolean> = {}) {
     const C = AudioSea.contextType
     if (!C) throw new Error('Web Audio unavailable')
     this.c = new C()
     try {
-      this.connect(mix)
+      this.connect()
     } catch (error) {
       // Browsers limit the number of open contexts. Don't leave one behind.
       void this.c.close().catch(() => {})
       throw error
     }
   }
-  private connect(mix) {
+  private connect() {
     const c = this.c
     const master = (this.master = c.createGain())
     master.gain.value = 0
@@ -143,7 +143,7 @@ export class AudioSea {
     this.channels = { alarm: master }
     for (const name of Object.keys(soundChannels)) {
       const level = c.createGain()
-      level.gain.value = mix[name] === false ? 0 : 1
+      level.gain.value = this.mix[name] === false ? 0 : 1
       level.connect(master)
       this.channels[name] = level
     }
@@ -194,7 +194,8 @@ export class AudioSea {
     this.beat = -1
     this.zone = -1
   }
-  setChannel(name, enabled) {
+  setChannel(name: string, enabled: boolean) {
+    this.mix[name] = enabled
     // Adjust the whole channel, including tails queued before pausing.
     this.channels[name].gain.setTargetAtTime(enabled ? 1 : 0, this.c.currentTime, 0.008)
   }
@@ -202,6 +203,17 @@ export class AudioSea {
   wake(restart = false) {
     const c = this.c
     if (this.active && c.state === 'running' && !this.parked && !restart) return
+    // A restore can change the shared mix while the graph is parked.
+    // A fade set on a stopped clock would leak the first samples on
+    // return. Apply the current switches before starting the device.
+    if (!this.active && this.mix) {
+      const now = c.currentTime
+      for (const name of Object.keys(soundChannels)) {
+        const gain = this.channels[name].gain
+        gain.cancelScheduledValues(now)
+        gain.setValueAtTime(this.mix[name] === false ? 0 : 1, now)
+      }
+    }
     this.resync = true
     this.active = true
     if (restart && c.state === 'running' && !this.parked) this.park().catch(() => {})

@@ -130,7 +130,9 @@ export class AudioPlayback {
   // stops while it plays may not. Fade before stopping.
   private leave() {
     this.left = Math.min(this.left, Date.now())
-    if (this.sea?.active && this.sea.c.state !== 'closed') this.sea.mute()
+    // The scorecard lets the result cue finish after the session ends.
+    // Cut that delayed fade short too, before a hidden page's timers stall.
+    if (this.sea && this.sea.c.state !== 'closed') this.sea.mute()
     this.park(250)
   }
 
@@ -170,7 +172,6 @@ export class AudioPlayback {
   // Say whether a tap led here. iOS only starts a new output from a tap.
   wake(tap = false) {
     const { document } = this.host
-    if (document.hidden) return
     if (!this.session) {
       const { signal } = this.session = new AbortController()
       this.clock = this.sea?.c.currentTime ?? 0
@@ -223,6 +224,9 @@ export class AudioPlayback {
       const timer = this.host.setInterval(() => this.check(), 750)
       signal.addEventListener('abort', () => this.host.clearInterval(timer), { once: true })
     }
+    // A link can open in a background tab. Listen for its return even
+    // while the scene is loading, but leave the device alone until then.
+    if (document.hidden) return this.leave()
     this.start(tap)
   }
 
@@ -244,6 +248,8 @@ export class AudioPlayback {
     // Some returns update audioSession.state without dispatching an event.
     if (this.held && !this.busy) return this.release()
     if (this.busy && !this.held) return this.hold()
+    // The first visible check can be the only sign that the tab is back.
+    if (this.left < Infinity) return this.start()
     if (!sea) return
     // A clock can keep ticking while the master is still parked at zero.
     if (!sea.active) return this.start()
