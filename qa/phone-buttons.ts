@@ -10,6 +10,8 @@ import { broadcastButton, photoButton } from '../src/camera.ts'
 import { icon } from '../src/icons.ts'
 import { playStyle } from '../src/play-style.ts'
 import { route, withGoal } from '../src/routes.ts'
+import { trainingProfile } from '../src/training.ts'
+import { targetNote } from '../src/training-view.ts'
 import { sites } from '../src/world.ts'
 import { browser, tab } from './picture.ts'
 
@@ -29,7 +31,11 @@ const waiting = (html: string) => {
   assert(lost !== html, 'No speaker at the top of a dive')
   return lost.replace('aria-label="Sound"', 'aria-label="Tap to resume sound"')
 }
+// The goal button in the editor used to lose its touch size to #planGoal.
+const goal = { className: '', innerHTML: '', querySelector: () => null }
+targetNote(goal, trainingProfile({ xp: 1100, best: { CWT: 150 } }), 'CWTB', 90, sites[0], () => {})
 const pages: Record<string, string> = {
+  goal: `<dialog open id="sheet" class="surfacePlan"><div id="planGoal" class="${goal.className}">${goal.innerHTML}</div></dialog>`,
   dive: '<section id="game"><div id="hud">' + head(app, `'<div class="diveHead"><div class="row"><img`) + '</div></section>',
   silenced: '<section id="game"><div id="hud">' + waiting(head(app, `'<div class="diveHead"><div class="row"><img`)) + '</div></section>',
   swim: '<section id="game"><div id="hud" class="survey">' + head(survey, `'<div class="diveHead"><div><div class="label">Free swim`) + '</div></section>',
@@ -70,6 +76,12 @@ else {
         await open('home', size)
         const row: string[] = await run(`[...document.querySelectorAll('#destinations button')].filter(e=>e.getClientRects().length).map(e=>e.textContent)`)
         if (!row.includes('Pool') || !row.includes('All sites') || row.length !== 5) faults.push(`home on ${size[0]} px: ` + row.join(', '))
+        await open('goal', size)
+        const fits = await run(`(() => {
+          const note = document.querySelector('#planGoal.danger'), button = note.querySelector('button')
+          return button.offsetHeight >= 44 && button.offsetWidth >= 44 && note.scrollWidth <= note.clientWidth
+        })()`)
+        if (!fits) faults.push(`The goal warning or its button does not fit at ${size[0]} px`)
       }
     })
   } finally { server.stop(true) }
