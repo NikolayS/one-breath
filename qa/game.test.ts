@@ -24,6 +24,7 @@ suite([
   'recovery',
   'tired-start',
   'entry-readout',
+  'frame-windows',
   'breath',
   'races',
   'storage',
