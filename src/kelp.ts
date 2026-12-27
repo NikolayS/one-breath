@@ -16,6 +16,8 @@ const { PI, sin, cos, pow, hypot } = Math
 const tau = 2 * PI
 // Half the width of the pictured fronds and their blades, in metres.
 const clusterWidth = .7
+// How far a pictured frond winds around its stipe, in radians per metre.
+const winding = .3
 
 // The fragment shader cuts the outline of a blade from a slightly larger
 // strip, so a handful of triangles still has a smooth silhouette.
@@ -91,9 +93,16 @@ const surge =
   if(rounded||distant){
     vec3 eye=cameraPosition-p.xyz;
     vec3 across=cross(n,eye);
+    if(hue<-1.5&&hue>-2.5){
+      // A distant frond keeps its own bearing and winds slowly around its
+      // stipe. It never turns after the lens. The fronds of one plant face
+      // different ways, so one is always broad while another is slim.
+      float bearing=${PI.toFixed(4)}*fract(2.*trait.x)+${winding.toFixed(2)}*position.y;
+      across=cross(n,vec3(cos(bearing),0.,sin(bearing)));
+    }
     // Drawing a plant that the haze has swallowed would only cost time. It
     // narrows to nothing over the last tenth of its contrast.
-    float seen=distant?CLUSTER*(1.-smoothstep(1.6,1.95,(length(eye)-1.)*fog*.66)):.04;
+    float seen=distant?CLUSTER*(1.-smoothstep(1.6,1.95,(length(eye)-1.)*fog*CROWN)):.04;
     p.xyz+=across*(uv.y*trait.w*seen/max(.0001,length(across)));
   }else if(hue>-1.)n+=a*.42*cos((1.35+.5*trait.x)*t-5.2*a+phase+p.y*.7)*vec3(-n.y,n.x,.3*n.x);
   // Lateral distance in units of the widest half of the blade. A picture
@@ -127,7 +136,7 @@ const surge =
     #else
     veil.x=foot*smoothstep(8.3,15.4,edge);
     #endif
-    haze.w=mix(1.-exp(-pow(path*fog*.66,1.9)),1.-exp(-pow(path*fog,1.48)),foot);
+    haze.w=mix(1.-exp(-pow(path*fog*CROWN,1.9)),1.-exp(-pow(path*fog,1.48)),foot);
   }
   #endif
   // The sun after the same column of water has taken most of its red.
@@ -189,7 +198,14 @@ const frond =
     float pixel=max(length(dFdx(P)),length(dFdy(P)));
     // Crisp leaves up close, the average cover of a clump far away.
     float crisp=clamp((cut.a-.46)/max(.06,fwidth(cut.a))+.5,0.,1.);
-    float coverage=mix(crisp,min(1.,1.3*cut.a),smoothstep(.005,.016,pixel));
+    // Hold on to the gaps until the leaves are finer than a pixel. The small
+    // picture of Low has larger leaves to begin with, so it can wait longer.
+    #ifdef LEAN
+    vec2 blurred=bush?vec2(.005,.016):vec2(.018,.050);
+    #else
+    vec2 blurred=bush?vec2(.005,.016):vec2(.010,.028);
+    #endif
+    float coverage=mix(crisp,min(1.,1.3*cut.a),smoothstep(blurred.x,blurred.y,pixel));
     if(coverage<.04)discard;
     vec3 eye=cameraPosition-P;
     float range=length(eye);
@@ -977,7 +993,7 @@ export function kelp(w, rng) {
       for (let k = 0; k < bundle; k++) {
         // From the line a plant is a column. More fronds of the same holdfast
         // wind around the first, part on the way up and end at their own height.
-        const more = k >= members, turn = phase + 2.4 * k, part = more ? .24 + .3 * gather() : 0, wind = .24 + .2 * gather()
+        const more = k >= members, turn = phase + 2.4 * k, part = more ? .3 + .42 * gather() : 0, wind = .24 + .2 * gather()
         const reach = more ? .58 + .38 * gather() : k ? .5 + .35 * place() : 1
         const along = (h: number): [number, number] => {
           const out = part * (.3 + .7 * smooth(h / 4))
@@ -995,7 +1011,10 @@ export function kelp(w, rng) {
           return [px, base + h, pz]
         }
         rootY = base
-        const own = more ? gather : place, offset = own(), seed = (k % 2 ? .5 : 0) + .02 + .46 * own()
+        const own = more ? gather : place, offset = own()
+        // The seed also gives the bearing of a frond. Share the half circle
+        // out among the fronds of a plant.
+        const seed = (k % 2 ? .5 : 0) + .02 + .46 * ((tone + (k + .3 * own()) / bundle) % 1)
         for (let i = 0; i <= steps; i++) {
           const h = height * i / steps, p = at(h), q = at(h + .1)
           const span = hypot(q[0] - p[0], .1, q[2] - p[2])
@@ -1128,7 +1147,7 @@ export function kelp(w, rng) {
     // Antialias the outlines cut by the shader with the existing samples.
     alphaToCoverage: true,
     uniforms: { ...sea.u, trainA: train(trains[0]), trainB: train(trains[1]), clusters: { value: frondAtlas(low) }, tissueMap: { value: tissueMap() } },
-    defines: { BOTTOM: bottom.toFixed(1), CLUSTER: clusterWidth.toFixed(2), ...(park ? { AVALON: 1 } : {}), ...(low ? { LEAN: 1 } : {}), ...(w.zone===4 ? {SWIMMING:1} : {}) },
+    defines: { BOTTOM: bottom.toFixed(1), CLUSTER: clusterWidth.toFixed(2), CROWN: (park ? .64 : .52).toFixed(2), ...(park ? { AVALON: 1 } : {}), ...(low ? { LEAN: 1 } : {}), ...(w.zone===4 ? {SWIMMING:1} : {}) },
     vertexShader: surge,
     fragmentShader: frond,
   })

@@ -9,6 +9,7 @@ import { habitat } from '../src/habitat.ts'
 import { landmarks } from '../src/landmarks.ts'
 import { releaseTree } from '../src/scene.ts'
 import { sites } from '../src/world.ts'
+import { shader } from './shader.ts'
 
 // The game sums the caustics as a short series. Trace the same rays the slow
 // way, wave by wave, and compare every texel.
@@ -207,6 +208,47 @@ function checkPictures(world: World) {
   return fronds + rafts / 9 + bushes / 2
 }
 
+// A distant frond is flat. It must stand in the water like the plants around
+// it and not turn after a lens that swims past, and one frond of every plant
+// has to stay broad from wherever it is seen.
+function checkBearings(world: World) {
+  const { geometry: { attributes }, material } = forest(world), { position, blade, uv } = attributes
+  const bend = shader(material.vertexShader, material.defines), unit = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(k => +(i === k)))
+  world.sea.update(3, 6, world.camera)
+  const place = (v: number, eye: T.Vector3): T.Vector3 => V(...bend(material.uniforms, {
+    cameraPosition: eye.toArray(), viewMatrix: unit, modelMatrix: unit, modelViewMatrix: unit, projectionMatrix: unit, rootY: 0,
+    ...Object.fromEntries(Object.entries(attributes).map(([name, a]) => [name, a.itemSize === 1 ? a.getX(v) : Array.from({ length: a.itemSize }, (_, i) => a.getComponent(v, i))])),
+  }).vertex().P as [number, number, number])
+  // The middle row of each strip, in the order of the plants.
+  const strips: number[][] = []
+  for (let i = 0; i < position.count; i += 2) if (blade.getY(i) === -2) {
+    assert(uv.getY(i) < 0 && uv.getY(i + 1) > 0)
+    if (!strips.length || blade.getY(i - 1) !== -2 || blade.getX(i - 1) === 1) strips.push([])
+    strips.at(-1).push(i)
+  }
+  const bundle = world.low ? 3 : 4, shown = Array.from({ length: 12 }, () => [] as number[])
+  assert.equal(strips.length % bundle, 0)
+  let turned = 0
+  strips.forEach((rows, n) => {
+    const row = rows[rows.length >> 1], at = V().fromBufferAttribute(position as T.BufferAttribute, row)
+    const across = shown.map((_, i) => {
+      const eye = at.clone().add(V(4 * Math.cos(i * Math.PI / 6), .5, 4 * Math.sin(i * Math.PI / 6)))
+      return place(row + 1, eye).sub(place(row, eye))
+    })
+    across.forEach((way, i) => {
+      turned = Math.max(turned, way.angleTo(across[0]) * 180 / Math.PI)
+      const view = V(Math.cos(i * Math.PI / 6), 0, Math.sin(i * Math.PI / 6))
+      const broad = way.clone().cross(view).length() / across[0].length()
+      if (n % bundle) shown[i][shown[i].length - 1] = Math.max(shown[i].at(-1), broad)
+      else shown[i].push(broad)
+    })
+  })
+  assert(turned < 1, `a distant frond turns ${turned.toFixed(0)}° with the camera`)
+  const slim = Math.min(...shown.flat())
+  assert(slim > .5, `a distant plant thins out to ${slim.toFixed(2)} of a frond`)
+  return slim
+}
+
 // The leaves cut their outline into the coverage of a pixel. That must not
 // reach the alpha of the canvas, and must not leak into the next object.
 function checkMask(plants: T.Mesh) {
@@ -306,13 +348,14 @@ fine.forEach((share, i) => {
 })
 
 const load = T.TextureLoader.prototype.load
-let beams = Infinity, plants = 0, seen = 0
+let beams = Infinity, plants = 0, seen = 0, slim = 1
 try {
   T.TextureLoader.prototype.load = () => new T.Texture()
   for (const low of [false, true]) for (const [id, target, zone] of [[30, 15], [39, 10], [39, 20], [39, 10, 4]]) {
     const world = build(id, target, low, zone)
     const shade = checkShade(world)
     const count = checkPictures(world)
+    slim = Math.min(slim, checkBearings(world))
     checkMask(forest(world))
     if (target < 20) checkStones(world)
     // Patches of canopy dapple the water further down. The dive itself
@@ -334,4 +377,4 @@ try {
 } finally {
   T.TextureLoader.prototype.load = load
 }
-console.log('PASS · California light ·', seen, 'scenes ·', plants, 'pictured plants rooted · leaves shade their own beams', beams.toFixed(1), 'times more than open water')
+console.log('PASS · California light ·', seen, 'scenes ·', plants, 'pictured plants rooted, none turns with the lens · leaves shade their own beams', beams.toFixed(1), 'times more than open water')

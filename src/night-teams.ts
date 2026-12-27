@@ -63,9 +63,10 @@ const hang = new T.Quaternion(), level = new T.Quaternion(), Y = new T.Vector3(0
 
 // How far beside the pair a phone looks past the athlete, in radians.
 const aside: Record<number, number> = { 30: -.2, 31: .15, 39: -.28, 70: .2 }
-// The water over the sand of the Shores is the greenest of the four, and the
-// lens of a phone stands far back there. A stronger red light still carries.
-const strong: Record<number, number> = { 31: 34 }
+// The water over the sand of the Shores and off the Children's Pool is the
+// greenest of the four, and the lens of a phone stands far back there. A
+// stronger red light still carries.
+const strong: Record<number, number> = { 31: 34, 70: 34 }
 export class NightTeams {
   readonly plan: NightDive
   readonly cast = [actor(), actor()]
