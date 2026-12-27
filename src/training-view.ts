@@ -18,8 +18,9 @@ export function trainingLink(profile, code) {
 }
 
 // Where a range comes from, and what makes it longer.
-export function rangeReason(code: string, f: { familiar: number, best: number, xp?: number,
+export function rangeReason(code: string, f: { familiar: number, best: number, xp?: number, confirmed?: number,
   carried?: ReturnType<typeof fitness>['carried'] }) {
+  if (f.confirmed != null) return 'Match your ' + pretty(code, f.best) + ' best for the full ' + code + ' training gain.'
   const { carried } = f
   const source = carried ? (carried.other ? 'Breath-hold from your ' : 'About ' + (/^[CD]NF$/.test(code) ? 'a third' : 'half') + ' of your ') +
       pretty(carried.from, carried.best) + ' ' + carried.from + ' best' + (carried.other ? ' helps here, but not in full.' : '.') :
@@ -116,7 +117,7 @@ export function trainingResult(log, current, button, free = true) {
       (r.endurance > r.enduranceBefore ? r.enduranceBefore + '% → ' : '') + r.endurance + '%</b></div>' : '') +
     (r.range ? '<div class="spread"><strong>' + log.code + ' range</strong><b class="aqua">' +
       (r.range > r.rangeBefore ? pretty(log.code, r.rangeBefore) + ' → ' : '') + pretty(log.code, r.range) + '</b></div><small>' +
-      rangeReason(log.code, { familiar: r.range, best: r.best, xp: r.xp, carried: r.carried }) +
+      rangeReason(log.code, { familiar: r.range, best: r.best, xp: r.xp, confirmed: r.confirmed, carried: r.carried }) +
       (r.helps?.length ? ' It also gives you ' + r.helps.slice(0, 3).map(([code, range]) => pretty(code, range) + ' in ' + code).join(', ') +
         (r.helps.length > 3 ? ' and more elsewhere.' : '.') : '') +
       '</small>' : '') +
