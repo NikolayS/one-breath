@@ -434,6 +434,8 @@ export class Dive {
   declare drive: number
   entryLoad = 0
   workSeconds = 0
+  rideSeconds = 0
+  assistedSeconds = 0
   declare load: number
   declare stress: number
   declare tension: number
@@ -1629,6 +1631,8 @@ export class Dive {
     } else {
       const previous = this.pool ? this.d : this.peakDepth
       const atWall = this.recover
+      const riding = this.automatic
+      const hauled = this.hauled && this.up
       this.motion(dt, motor, kick)
       if (this.finished) return
       this.raceEffort?.step(dt, this.d - previous, motor, atWall)
@@ -1709,7 +1713,9 @@ export class Dive {
         this.energy -= dt * this.burn
         if (this.recover) this.raceEffort.touch(this.t, this.energy)
         this.watchReserve(dt, this.burn - (dt > 0 ? extra / dt * this.reserveScale : 0))
-        if (!pushing && (this.lineGlide || (power < 0.18 && Math.abs(this.v) > 0.46))) this.glide += dt
+        if (riding) this.rideSeconds += dt
+        else if (hauled) this.assistedSeconds += dt
+        else if (!pushing && (this.lineGlide || (power < 0.18 && Math.abs(this.v) > 0.46))) this.glide += dt
       }
     }
     if (this.energy <= 0) {

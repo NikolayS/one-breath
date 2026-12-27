@@ -5,6 +5,8 @@ import { strokeControl } from '../src/glide.ts'
 import { eliteProfile } from '../src/training.ts'
 import { sites } from '../src/world.ts'
 import { play } from './attempt.ts'
+import { AscentAdvice } from '../src/ascent-advice.ts'
+import { cleanLog } from '../src/backup.ts'
 
 function trace(code: string, beltKg = 3, pause = false, site = sites[0]) {
   const d = new Dive({ code, target: 60, site, training: eliteProfile(code),
@@ -26,7 +28,40 @@ function trace(code: string, beltKg = 3, pause = false, site = sites[0]) {
     else d.tick(1 / 90, held)
   }
   assert.equal(d.card, 'white', code)
+  assert(Math.abs(d.rideSeconds-d.plateAt) < .025)
+  if (d.hauled) {
+    assert.equal(d.glide,0)
+    assert(Math.abs(d.assistedSeconds-(d.t-d.turnAt)) < .025)
+  } else {
+    assert.equal(d.assistedSeconds,0)
+    assert(d.glide <= d.t-d.plateAt+.025)
+  }
   return { down: d.turnAt, up: d.t - d.turnAt, rise, fall, cost: d.timeCost }
+}
+
+// Low ballast and a short line can carry a swimmer home without a kick.
+// Only the powered-off return is a glide. The descent belongs to the rig.
+{
+  const d = new Dive({ code:'VWT', site:sites[0], target:10, assist:true, perks:{ beltKg:0 } })
+  const advice = new AscentAdvice()
+  let lift = false
+  d.start()
+  while (!d.finished && d.t<50) {
+    if (d.phase==='plate') d.turn()
+    if (d.phase==='protocol') d.signal(d.protocol)
+    if (d.up) {
+      const line = advice.next(d,false)
+      assert(!line.title.includes('Release'))
+      if (line.title==='Gliding up') lift = true
+    }
+    d.tick(1/90,false)
+  }
+  assert(lift && d.card==='white' && d.glide>2 && d.rideSeconds>4)
+  assert(d.rideSeconds+d.glide <= d.t+.001)
+  const copy = cleanLog({ code:d.code, target:10, result:10, time:d.t, site:0, card:d.card,
+    glide:d.glide, rideSeconds:d.rideSeconds, assistedSeconds:d.assistedSeconds })
+  assert.equal(copy.rideSeconds,d.rideSeconds)
+  assert.equal(copy.assistedSeconds,0)
 }
 
 const stone = trace('SKA'), bag = trace('NLT')

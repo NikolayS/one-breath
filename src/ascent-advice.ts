@@ -22,12 +22,15 @@ export class AscentAdvice {
   swim(d: Dive, on = '') {
     return d.code === 'FIM' ? 'Tap Space to pull, glide, then tap again.' : 'Hold Space to ' + d.e.action.toLowerCase() + on + '.'
   }
-  next(d: Dive): Line {
+  next(d: Dive, pressing = true): Line {
     this.begin(d)
     const near = d.d < Math.min(4, .3 * d.target)
-    this.part = Math.max(this.part, near ? 3 : d.liftedHome ? 2 : 0)
+    // One cue on entering the lift. Repeated brief strokes must not
+    // alternate between a release prompt and an acknowledgement.
+    if (near) this.part = 3
+    else if (this.part === 0 && d.liftedHome) this.part = pressing ? 1 : 2
     return this.part === 3 ? { title: 'Final ascent', hint: 'The ' + d.rules.name + ' surface signals come next.' } :
-      this.part === 2 ? { title: 'Release to glide', hint: 'The water lifts your diver from here.' } :
+      this.part ? { title: this.part === 2 ? 'Gliding up' : 'Release to glide', hint: 'The water lifts your diver from here.' } :
       { title: 'Swim to the surface', hint: this.swim(d) }
   }
   // Keep a line until it has been read. Danger doesn't wait, and its

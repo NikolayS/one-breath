@@ -2538,12 +2538,12 @@ function drawHud() {
     hint = 'Full effort with no progress. Safety team standing by.'
   } else if (d.energy < 16) {
     title = 'Low reserve'
-    hint = pool ? 'Press S to surface.' : !d.up ? 'Press T to turn early.' : advice.next(d).hint
+    hint = pool ? 'Press S to surface.' : !d.up ? 'Press T to turn early.' : advice.next(d,held).hint
   } else if (d.code === 'SKA' && d.up && d.d > 2.6) {
     title = d.d < 4.5 ? 'Leaving the stone' : turnAge(d) < 2.4 ? 'Catching the rope' : 'Team haul'
     hint = held ? 'Your teammate is pulling the line.' : 'Hold Space to haul the line from the surface.'
   } else if (d.up && d.opts.mode === 'Training') {
-    ({ title, hint } = advice.next(d))
+    ({ title, hint } = advice.next(d,held))
   } else if (pull?.due && !held) {
     // The next distance mark can lie beyond the catch window.
     title = pull.label
@@ -3008,7 +3008,8 @@ function recordDive() {
     entryLoad: Math.round(100 * d.entryLoad),
     time: Math.round(d.t * 100) / 100,
     energy: Math.round(d.energy),
-    glide: Math.round(d.glide),
+    glide: Math.floor(d.glide),
+    ...(d.sled && { rideSeconds: Math.round(d.rideSeconds*10)/10, assistedSeconds: Math.round(d.assistedSeconds*10)/10 }),
     coast,
     eq: d.eqCount,
     blackout: d.blackout,
@@ -3223,7 +3224,10 @@ function resultBody(l, just = false) {
       rulesFor(l.system).name,
       l.score ? '' : l.points + ' points',
       l.eq ? l.eq + ' EQs' + (l.assist ? ' (auto)' : '') : '',
-      l.glide ? l.glide + ' s glide' : '',
+      l.rideSeconds ? l.rideSeconds + ' s ' + (l.code === 'SKA' ? 'stone' : 'sled') : '',
+      l.assistedSeconds ? l.assistedSeconds + ' s ' + (l.code === 'SKA' ? 'team haul' : 'lift bag') : '',
+      // Older sled logs counted the whole ride as gliding.
+      l.glide && (l.rideSeconds != null || !events[l.code]?.show) ? l.glide + ' s glide' : '',
       l.bonus ? l.bonus + ' tour bonus' : '',
     ]
       .filter(Boolean)

@@ -131,8 +131,15 @@ export class SurfacePlan {
     this.aim(this.targets.get(this.current.fitness ? code : units(code)) ?? goal, false)
   }
   wear(slot) {
+    // These shortcuts change dynamic disciplines. A race uses a
+    // monofin too, but inspecting that blade must preserve the event.
+    if (!this.hasFinShortcuts) return
     if (![-1, 0, 1].includes(slot)) return
     this.discipline((this.current.pool ? ['DYNB', 'DYN', 'DNF'] : ['CWTB', 'CWT', 'CNF'])[slot < 0 ? 2 : slot])
+  }
+  get hasFinShortcuts() {
+    const event = events[this.code]
+    return !event.pool || (!event.speedEvent && event.style !== 'static')
   }
   equip(id) {
     if (this.available.some(g => g.s === this.slot && g.id === id)) this.equipped[this.slot] = id
@@ -186,7 +193,7 @@ export function planEditor(plan, ui, commit) {
     '<output for="lineLength" id="planAim"></output><button id="moreDepth" aria-label="Increase target">+</button></div></div>' +
     '<input type="range" id="lineLength" aria-labelledby="planUnits">' +
     '<div class="spread sub" id="planEnds"></div><div id="planGoal" aria-live="polite"></div></div>' +
-    (d.pool ? '<div role="group" aria-label="Fin type" class="finChoice">' +
+    (d.pool ? '<div id="laneStyles" role="group" aria-label="Dynamic disciplines" class="finChoice">' +
     tags.map((name, i) => '<button data-slot="' + (i === 2 ? -1 : i) + '">' + name + '</button>').join('') +
     '</div>' : depthChoices(plan.code)) +
     '<div id="planKit"></div><div id="planFace"></div><div class="planDetails" aria-live="polite">' +
@@ -230,6 +237,7 @@ export function planEditor(plan, ui, commit) {
     Object.assign(slider, { min: lo, max: hi, step })
     slider.hidden = q('planEnds').hidden = lo === hi
     q('planEnds').innerHTML = '<span>' + pretty(plan.code, lo) + '</span><span>' + pretty(plan.code, hi) + '</span>'
+    if (d.pool) q('laneStyles').hidden = !plan.hasFinShortcuts
     for (const b of sheet.querySelectorAll('[data-slot]'))
       b.setAttribute('aria-pressed', String(+b.dataset.slot === plan.slot))
     for (const b of sheet.querySelectorAll('[data-style]'))

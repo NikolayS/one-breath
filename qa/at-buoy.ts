@@ -133,9 +133,17 @@ assert.equal(pool.target, 275)
 pool.discipline('STA')
 assert.equal(pool.target, 120)
 const sta = pool.build().next
-pool.discipline('4×50')
-assert.equal(pool.target, 200)
-pool.wear(0)
+for (const code of ['STA','2×50','4×50','8×50','16×50']) {
+  pool.discipline(code)
+  assert(!pool.hasFinShortcuts)
+  for (const slot of [-1,0,1]) {
+    pool.wear(slot)
+    assert.equal(pool.code,code)
+    assert.equal(pool.target,code === 'STA' ? 120 : parseInt(code)*50)
+  }
+}
+pool.discipline('DYNB')
+assert(pool.hasFinShortcuts)
 assert.equal(pool.target, 350)
 
 const material = new MeshBasicMaterial()
