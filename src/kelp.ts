@@ -551,8 +551,17 @@ function reef(world, rng, bottom, clumps?:number[][]) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(welded.length / 3 * 2), 2))
   geo.setIndex(faces)
   const pos = geo.attributes.position
-  const bulge = (x: number, y: number, z: number) =>
-    1 + 0.17 * sin(x * 6 + y * 4) * cos(z * 5 + x * 3) + 0.06 * cos(y * 9 - x * 4)
+  // Intersect the ray from the centre with bedding and fracture planes,
+  // then weather the edges. The Cove has low, broad shelves. The park
+  // has steeper blocks. Keep the radius under 1.25 for the burial test.
+  const bulge = (x: number, y: number, z: number) => {
+    const joint = cove
+      ? Math.max(1.31 * y + .16 * x - .09 * z, -y, Math.abs(x + .23 * z), Math.abs(z - .06 * x), .88 * x + .71 * z - .24 * y)
+      : Math.max(1.14 * y - .32 * x + .3 * z, -y, Math.abs(1.23 * x + .26 * z - .13 * y),
+          Math.abs(1.28 * z - .06 * x - .13 * y), .87 * x + .98 * z + .51 * y, -.86 * x + .84 * y - .86 * z)
+    const wear = (cove ? .116 : .074) * sin(x * 6 + y * 4) * cos(z * 5 + x * 3) + .057 * cos(y * 9 - x * 4)
+    return 1 / Math.max(.94, joint) + wear
+  }
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i),
       y = pos.getY(i),
@@ -571,8 +580,10 @@ function reef(world, rng, bottom, clumps?:number[][]) {
     }
   }
   const rocks = new T.InstancedMesh(geo, mat, low ? 80 : 190)
-  const pivot = new T.Object3D()
-  // Places on the stones where low algae can hold on, with the slope there.
+  const pivot = new T.Object3D(), inverse = new T.Matrix4(), point = new T.Vector3()
+  // A face centre is safely on rock. A corner with an averaged normal
+  // can leave a tuft above the very edge of a steep fragment.
+  const facet = new T.Triangle(), spacing = low ? 11 : 12
   const perches: { at: T.Vector3, up: T.Vector3, size: number, stone: number }[] = []
   for (let i = 0; i < rocks.count; i++) {
     const az = rng() * tau
@@ -593,9 +604,16 @@ function reef(world, rng, bottom, clumps?:number[][]) {
         size=.39+.16*sin(2.3*i)
       }
     }
-    pivot.position.set(x, height(x, z) - 0.06, z)
-    pivot.scale.set(size, 0.34 * size + 0.35 * rng() * size, size * (0.65 + 0.57 * rng()))
-    pivot.rotation.set(rng() * 0.38, az + 0.6 * rng(), 0.43 * (rng() - 0.5))
+    // Larger slabs at the Cove share a bedding direction. Loose blocks
+    // tip independently of their bearing from the line.
+    const rise = rng(), run = rng(), tilt = rng() - .5, turn = rng(), roll = rng() - .5
+    const slab = cove && size > .57
+    pivot.position.set(x, height(x, z) - .04 - .052 * size, z)
+    const tall = slab ? .29 + .31 * rise : .3 + .59 * rise * rise
+    const wide = slab ? .48 + .55 * run : .37 + .83 * run
+    pivot.scale.set(size, size * tall, size * wide)
+    const heading = slab ? .19 + .55 * turn + (i % 2) * PI : tau * turn
+    pivot.rotation.set((slab ? .3 : 1.52) * tilt, heading, (slab ? .22 : 1.05) * roll, 'YXZ')
     pivot.updateMatrix()
     if (swimming) {
       // The free camera slides over a smoothed bed. Settle a stone whose
@@ -610,24 +628,34 @@ function reef(world, rng, bottom, clumps?:number[][]) {
     }
     rocks.setMatrixAt(i, pivot.matrix)
     if (cove || park) {
-      if (size > .3) for (let k = i % 7; k < pos.count; k += 7) {
-        const at = V3(pos, k).applyMatrix4(pivot.matrix)
-        const up = V3(geo.attributes.normal, k).divide(pivot.scale).normalize().applyQuaternion(pivot.quaternion)
-        if (up.y > .45 && at.y > height(at.x, at.z) + .08) perches.push({ at, up, size, stone: i })
+      if (size > .3) for (let k = 3 * (i % spacing); k < faces.length; k += 3 * spacing) {
+        facet.setFromAttributeAndIndices(pos, faces[k], faces[k + 1], faces[k + 2])
+        const at = facet.getMidpoint(new T.Vector3()).applyMatrix4(pivot.matrix)
+        const up = facet.getNormal(new T.Vector3()).divide(pivot.scale).normalize().applyQuaternion(pivot.quaternion)
+        if (up.y > .45 && at.y > height(at.x, at.z) + .08 && hypot(at.x, at.z + .49) > 1.16) {
+          perches.push({ at, up, size, stone: i })
+        }
       }
-      const step = 40 / count
-      const reach = 1.7 * size + step
+      // A pebble can be smaller than one cell. Feather its shadow over
+      // the grid but keep it fainter than the shadow of a large stone.
+      const step = 40 / count, feather = 1.28 * step
+      const weight = .13 + .32 * smooth(size / .6)
+      const reach = 1.78 * size + feather
+      inverse.copy(pivot.matrix).invert()
       const left = Math.max(0, Math.ceil((x + 20 - reach) / step))
       const top = Math.max(0, Math.ceil((z + 20 - reach) / step))
       for (let row = top; row <= Math.min(count, (z + 20 + reach) / step); row++)
         for (let col = left; col <= Math.min(count, (x + 20 + reach) / step); col++) {
           const k = row * (count + 1) + col
-          const d = hypot(x - p.getX(k), z - p.getZ(k))
-          const contact = smooth((d - .42 * size) / (reach - .42 * size))
-          // A pebble is smaller than a cell of the bed. Its shade must not
-          // spread into a halo as dark as the one under a boulder.
-          const weight = .1 + .43 * smooth(size / .6)
-          shade.setX(k, Math.max(.32, shade.getX(k) * (1 - weight * (1 - contact))))
+          const dx = x - p.getX(k), dz = z - p.getZ(k)
+          const d = Math.sqrt(dx * dx + dz * dz)
+          if (d >= reach) continue
+          // Measure in local radii, then project back onto the bed.
+          // This narrows the shadow where a slope falls away from a slab.
+          const radial = point.fromBufferAttribute(p, k).applyMatrix4(inverse).length()
+          const radius = d / Math.max(.001, radial)
+          const contact = smooth((d - .7 * radius) / (.78 * radius + feather))
+          shade.setX(k, Math.max(.41, shade.getX(k) * (1 - weight * (1 - contact))))
         }
     }
   }
@@ -641,7 +669,8 @@ function reef(world, rng, bottom, clumps?:number[][]) {
     const reach = 1.25 * pivot.matrix.getMaxScaleOnAxis()
     pivot.matrix.invert()
     perches.forEach(({ at, stone }, k) => {
-      if (stone === i || hypot(at.x - x, at.z - z) > reach) return
+      const dx = at.x - x, dz = at.z - z
+      if (stone === i || dx * dx + dz * dz > reach * reach) return
       const q = pivot.position.set(at.x, at.y + .12, at.z).applyMatrix4(pivot.matrix), r = q.length()
       if (r < bulge(q.x / r, q.y / r, q.z / r)) buried.add(k)
     })
