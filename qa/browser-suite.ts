@@ -19,7 +19,7 @@ type Engine = typeof engines[number]
 
 // A child of the suite looks for one browser, so that a missing or stuck one
 // is handled like any other case.
-if (options.probe) {
+if (options.probe) try {
   const engine = options.probe as Engine
   const browsers = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
   const browser = await browsers[engine].launch({
@@ -38,6 +38,10 @@ if (options.probe) {
     await browser.close()
   }
   process.exit(0)
+} catch (error) {
+  // The first line says what is wrong. Playwright adds its whole log.
+  console.log(String(error?.message ?? error).trim().split('\n')[0].slice(0, 240))
+  process.exit(1)
 }
 
 const port = Number(options.port)
@@ -71,7 +75,7 @@ const cases: Case[] = [
 type Child = ReturnType<typeof start>
 const start = (command: string[]) => Bun.spawn([process.execPath, ...command],
   { cwd: root, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' })
-let current: Child | undefined, preview: Child | undefined
+let current: Child | undefined, preview: Child | undefined, closing: Promise<number> | undefined
 // Playwright closes its browser when asked to stop.
 async function stop(child?: Child) {
   if (!child || child.exitCode !== null || child.signalCode !== null) return
@@ -96,6 +100,8 @@ async function run(command: string[], seconds: number, show = true) {
   clearTimeout(timer)
   await Promise.race([reading, Bun.sleep(2000)])
   current = undefined
+  // A signal is stopping the suite and ends it. Don't go on to another case.
+  if (closing) await new Promise(() => {})
   return { output, exit, late, seconds: Math.round((performance.now() - from) / 1000) }
 }
 async function open() {
@@ -117,7 +123,6 @@ async function open() {
 // a stuck case left behind.
 const leftovers = () => Bun.spawnSync(['ps', '-axo', 'pid=,command=']).stdout.toString().split('\n')
   .filter(line => line.includes(folder)).map(line => parseInt(line))
-let closing: Promise<number> | undefined
 const shutdown = () => closing ??= (async () => {
   await stop(current)
   await stop(preview)
@@ -127,7 +132,7 @@ const shutdown = () => closing ??= (async () => {
   rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   return left.length
 })()
-for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]] as const) process.once(signal, async () => {
+for (const [signal, code] of [['SIGHUP', 129], ['SIGINT', 130], ['SIGTERM', 143]] as const) process.once(signal, async () => {
   console.log('\nStopped by ' + signal)
   await shutdown()
   process.exit(code)
@@ -142,9 +147,9 @@ try {
   const missing: Partial<Record<Engine, string>> = {}
   for (const engine of engines) if (chosen.some(c => c.engine === engine)) {
     const { output, exit } = await run(['qa/browser-suite.ts', '--probe', engine], 60, false)
-    const lines = output.trim().split('\n')
-    if (exit === 0) found[engine] = lines[0]
-    else missing[engine] = lines.find(line => /error|cannot|failed|no webgl/i.test(line))?.trim().slice(0, 240) || 'exit code ' + exit
+    const [line] = output.trim().split('\n')
+    if (exit === 0) found[engine] = line
+    else missing[engine] = line || 'exit code ' + exit
     console.log((exit === 0 ? 'FOUND · ' : 'MISSING · ') + engine + ' · ' + (found[engine] ?? missing[engine]))
   }
   const at = chosen.some(c => c.command.includes(here) && !missing[c.engine]) ? await open() : ''

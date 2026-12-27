@@ -523,6 +523,28 @@ Run `bun run typecheck` to check TypeScript in the game, guide, build tools and 
 
 See the [December playtest](qa/realism.md) for specific scenes to try, repeated measurements and limitations.
 
+### Browser suite
+
+`bun run check:browser` runs the optional browser checks as one release check. It starts its own preview, plays every case on the current source and stops what it started. The browsers are headless and muted, and run one at a time. Run `bun run check:build` as well to confirm that the published files match that source.
+
+| Browser | Checks |
+| --- | --- |
+| Chromium and WebKit | `qa/audio-return.ts`, `qa/two-thumbs.ts` |
+| Chromium | `qa/webgl-loss.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, and the 27 scenes of `qa/depth-scenes.ts` |
+
+The suite needs [Playwright](https://playwright.dev/) with both browsers and doesn’t install them. Use `PLAYWRIGHT_PATH`, `CHROME_BIN` and `WEBKIT_BIN` for a custom installation. Each run has its own temporary folder and a free port, so two runs don’t meet.
+
+- `--port 5091` uses that port and fails if it is taken.
+- `--recovery page.html` also saves a file with the built recovery page of the old address. Without it, the report lists this one case as not run.
+- `--evidence folder` keeps the output of each case and a `report.json`.
+- `--only audio-return` runs the cases with that text in their name.
+
+The exit code is 0 only when every required case passed. It is 1 if one failed, a browser or file was missing, or a script reported fewer cases than it has. After adding a case to a script, raise its count in `qa/browser-suite.ts`. A clean run with `--only` ends with 2, because it isn’t a release check.
+
+The report repeats the lines that need watching. The sharpest edge overhead at Amed was 12 on an Apple M5, and 12 is the most the check allows. Look at the scene if it fails there, and don’t raise the limit to pass.
+
+Simulated interruptions and touches can’t replace a phone. Before a release, take a call or switch apps during a dive on a real iPhone and Android phone, listen for the sound to return, and play a dive with two thumbs.
+
 - `bun run test` exercises simulation outcomes, maximum targets, inventory, races, replay positions, local storage, kit trials, cup payouts, reef movement, photography, destination filters, venue geometry and all 71 preview dives. It also exercises every profile and site card, checks reference URL syntax and tests first-stamp and completion payouts. Monofin checks cover blade span, arc length under load, stroke alignment at both ankles and switching gear.
 - `bun run motion` checks the animated mesh for invalid values and frame-to-frame discontinuities across stroke styles, including transitions into surface signaling.
 - With Playwright Chromium installed, run `bun qa/replay-layout.ts` against the files in `docs/`. This optional check uses a muted, isolated browser and blocks external requests. It checks the first-person shortcut at the buoy, nested camera changes in replay, graph controls, touch seeking, reloads and the pool finish. Set `PLAYWRIGHT_PATH` and `CHROME_BIN` for a custom installation.
