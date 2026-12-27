@@ -888,48 +888,61 @@ vec3 air(vec2 uv,vec3 ray,float range){
 // With the eye a hand above the water all of this is a line thinner than a
 // wave. Look at it from the height of a head held up high instead.
 vec3 reefFlat(vec3 c,vec3 ray,vec2 slope,float dist){
- float raise=mix(2.7,1.,smoothstep(.3,1.5,eye.y));
- vec3 spot=eye+ray*dist*raise;
- float r=length(spot.xz);
- if(r<9.||dist<4.)return c;
- vec2 gulf=vec2(-sin(north),cos(north));
- vec2 at=vec2(dot(spot.xz,vec2(gulf.y,-gulf.x)),dot(spot.xz,gulf));
- float turn=atan(at.x,at.y);
- // What one pixel covers along the line of sight.
+ float raise=mix(2.7,1.,smoothstep(.3,1.5,eye.y)), reach=dist*raise;
+ if(reach<10.||dist<4.)return c;
+ vec2 gulf=vec2(-sin(north),cos(north)), heading=normalize(ray.xz);
+ // What one pixel covers along the line of sight. Anything smaller would
+ // turn into level stripes, or glitter as the waves pass.
  float blur=raise*dist*dist/max(.05,eye.y)*2.*length(unproject[1].xyz)/float(textureSize(colorImage,0).y);
- // Buttresses and gullies on every scale, or the edge is a line with a pen.
- float ragged=noise(vec2(9.*turn,4.))-.5, gully=noise(at*.17+3.), crumb=noise(at*vec2(.83,.71)+11.)-.5;
- float inner=18.9+1.3*sin(2.*turn+.6)+.8*sin(5.*turn+1.)+2.2*ragged+1.5*crumb;
+ // Waves in bearing and in the logarithm of the distance, so that they keep
+ // their shape on the screen. Whole turns of the map close behind the head.
+ float lap=atan(ray.x,-ray.z)*.15915494, away=log2(reach);
+ vec4 roll=textureLod(windField,vec2(31.*lap+.045*t,.47*away-.05*t),clamp(log2(65.*blur/reach),1.,4.))-.5;
+ vec4 chop=textureLod(windField,vec2(83.*lap-.06*t,1.3*away+.07*t),clamp(log2(170.*blur/reach),1.,5.))-.5;
+ // This low a sight line meets the back of a crest metres before the trough
+ // behind it. The edge of the reef rises and falls with every wave.
+ vec2 spot=eye.xz+ray.xz*reach*(1.+.46*roll.r+.26*chop.r);
+ vec2 at=vec2(dot(spot,vec2(gulf.y,-gulf.x)),dot(spot,gulf));
+ float r=length(at), turn=atan(at.x,at.y);
+ vec2 way=at/r;
+ float fine=1.-smoothstep(.5,2.2,blur);
+ // Buttresses with gullies between them, and here and there a cut through the
+ // whole lip. They only ever open away from the swimmers.
+ float ragged=noise(way*7.+19.)-.5, groove=noise(way*17.+5.), crumb=(noise(at*vec2(.83,.71)+11.)-.5)*fine;
+ float cut=smoothstep(.57,.74,noise(way*4.3+31.)), broad=noise(at*.17+3.);
+ float inner=19.3+1.1*sin(2.*turn+.6)+.7*sin(5.*turn+1.)+2.4*ragged+1.2*crumb+1.7*groove+2.*cut;
  float front=29.+2.4*sin(.09*at.x+1.)+3.*(noise(vec2(.37*at.x,7.))-.5)+1.7*crumb;
- float soft=.5+.5*blur;
+ float soft=.5+.5*blur, back=r-inner;
  float light=(1.-.58*lowSun())*(1.-.83*nightfall())*(1.-.25*forecast.x);
  // Metres of water over the stone. The rim shelves up from the drop, pools
  // and sand channels cut into the flat, and it sinks away towards the Gulf.
- float rise=smoothstep(inner-1.2-soft,inner+2.6+soft,r),fall=1.-smoothstep(front-3.-soft,front+1.+soft,at.y);
+ float rise=smoothstep(-1.2-soft,3.4+soft,back),fall=1.-smoothstep(front-3.5-soft,front+1.5+soft,at.y);
  float saddle=1.-smoothstep(.10,.24,abs(turn+.55));
- float over=.34+1.9*smoothstep(.50,.82,gully)+1.9*(1.-rise)+2.2*(1.-fall)+4.*saddle;
- float cover=smoothstep(.0,.42,rise)*smoothstep(.0,.42,fall);
- // Pale water before the edge, from the light that the wall throws back.
- c=mix(c,vec3(.07,.36,.46)*light,.38*smoothstep(12.,inner,r)*(1.-cover)*(1.-smoothstep(front-4.,front,at.y)));
+ float over=.26+1.3*smoothstep(.56,.82,broad)+.8*smoothstep(.45,.8,groove)*(1.-smoothstep(1.,5.,back))
+  +2.6*cut*(1.-smoothstep(1.5,5.5,back))+2.1*(1.-rise)+2.2*(1.-fall)+4.*saddle+.5*crumb;
+ float cover=smoothstep(.0,.55,rise)*smoothstep(.0,.42,fall);
  if(cover>.0){
-   // Coral heads in brown patches, with rubble and sand between them.
-   // Those run together where one pixel already looks across several.
-   float heads=.55*noise(at*vec2(.62,.41))+.45*noise(at*vec2(1.9,1.1)+3.);
-   heads=mix(heads,.50+.55*(noise(at*vec2(.19,.15)+7.)-.5),.86*smoothstep(.5,3.4,blur));
-   vec3 bed=mix(vec3(.47,.47,.30),vec3(.70,.74,.54),smoothstep(.30,.56,heads));
-   bed=mix(bed,vec3(.92,.95,.82),.85*smoothstep(.54,.76,heads));
+   // Heads of coral, dull brown and olive, with rubble and a little sand
+   // between them. So flat a view stacks them up into short upright patches.
+   float heads=.34*noise(way*52.+.27*r)+.40*mix(.5,noise(at*vec2(.62,.41)),fine)+.26*broad;
+   vec3 bed=mix(vec3(.45,.39,.25),vec3(.86,.78,.62),smoothstep(.29,.48,heads));
+   bed=mix(bed,vec3(1.,.91,.77),.85*smoothstep(.52,.68,heads));
+   // The ripples overhead gather the sun in a net on whatever lies shallow.
+   float net=textureLod(lightField,at*.13+vec2(.021,-.017)*t,clamp(log2(33.*blur),0.,6.)).b;
+   bed*=1.+.8*(net-.27)*exp(-.6*over);
    // Two ways through the water take the red first. What the water itself
-   // sends back turns the deeper places turquoise, then blue.
-   vec3 kept=exp(-over*vec3(.40,.16,.13));
-   bed=bed*vec3(1.05,.97,.94)*kept+vec3(.05,.35,.48)*(1.-exp(-.75*over));
-   bed=mix(bed,vec3(.06,.34,.48),smoothstep(2.4,5.,over));
-   // Every ripple shows the bed on the side that is turned to the eye and the
-   // sky on the other. Far off the two run together into a sheen.
-   vec2 roll=texture2D(windField,vec2(9.*turn+.05*t,.21*r-.06*t)).rg-.5;
-   float gleam=roll.x+.5*roll.y+1.7*clamp(slope.y,-.12,.16);
-   float sheen=clamp(.21+.95*gleam+.10*smoothstep(30.,70.,dist),.07,.62);
-   bed*=1.02+.35*roll.x;
-   c=mix(c,bed*light,(1.-sheen)*(1.-.30*lowSun())*cover);
+   // sends back is a soft green, and in the deep places only the sea is left.
+   vec3 seen=bed*exp(-over*vec3(.32,.13,.15))+vec3(.05,.25,.29)*(1.-exp(-.9*over));
+   // The faces of the waves that turn to the eye let it look in. The others
+   // mirror the sky, and so does the whole flat the lower the eye is.
+   float tilt=.55*dot(slope,heading)+.42*roll.b+.34*chop.b;
+   float facing=clamp(.25-ray.y+tilt,.02,1.), mirrored=.02+.98*pow(1.-facing,5.);
+   c=mix(c,seen*light,(1.-mirrored)*(1.-.30*lowSun())*cover*(1.-smoothstep(1.9,4.4,over)));
+   // What swell there is spills over the lip and the highest heads in short
+   // torn lines, and leaves the rest of the edge alone.
+   float spill=smoothstep(.05,.45,rise)*(1.-smoothstep(.55,1.,rise))*(1.-cut)*smoothstep(.50,.72,noise(way*11.+vec2(.05,-.04)*t));
+   float lace=smoothstep(-.01,.11,chop.a+.5*roll.a);
+   c=mix(c,vec3(.80,.86,.84)*light,.8*spill*lace*(1.-saddle)/(1.+.25*blur));
  }
  // Small waves trip over the outer edge. They stand up from the water, so
  // meet the sight line above the front, not where it reaches the surface.

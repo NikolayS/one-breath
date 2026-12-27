@@ -719,6 +719,9 @@ const limestone = (rim: boolean) =>
     float exposure=max(.0,dot(n,normalize(vec3(-.47,1.,-.26))));
     float sunlight=smoothstep(.12,.87,exposure);
     float ripple=mix(.09,caustic(P),sunlight);
+    // Close up, the net of light is drawn out down a steep brow all the same.
+    // Leave only the mean of the pattern there.
+    ripple=mix(ripple,.19*sunlight,close*(1.-smoothstep(.50,.88,n.y)));
     // It finds its way everywhere but into a hole. No other stone here is
     // baked darker than a tenth.
     lit+=albedo*vec3(.28,.59,.67)*(1.-smoothstep(4.,48.,-P.y))*(.53+.86*ripple)*day*smoothstep(0.,.10,access);
@@ -816,8 +819,8 @@ const limestone = (rim: boolean) =>
     // rolls off before white, as it does on the walls. Dusk is left as it
     // was, but for the lip that only a swimmer sees.
     float solid=${rim ? `P.y>-${archRimDepth}?${dahabFade}:1.` : '1.'};
-    float peak=max(.62,max(color.r,max(color.g,color.b)));
-    color*=mix(1.,(.62+(peak-.62)/(1.+3.2*(peak-.62)))/peak,close*max(1.-dusk,1.-solid))*(1.-.4*close*dusk*(1.-solid));
+    float peak=max(.46,max(color.r,max(color.g,color.b)));
+    color*=mix(1.,(.46+(peak-.46)/(1.+3.8*(peak-.46)))/peak,close*max(1.-dusk,1.-solid))*(1.-.4*close*dusk*(1.-solid));
     ${rim ? `if(P.y>-${archRimDepth}){
       color=mix(openRay(ray),color,${dahabCover});
     }` : ''}
