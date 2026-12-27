@@ -2062,6 +2062,7 @@ export class DiveScene {
     this.residents?.(t, root.position)
     // From the air nothing of it shows through the surface.
     if (this.alive) this.alive.visible = openingFrame || cam.position.y < -.05
+    if (d.drift) this.arch?.userData.approach?.(this.time)
     if (this.reefFlat) this.reefFlat.top.visible = !!d.drift
     if (this.reefFlat || this.arch) this.sea.u.reefTop.value = d.drift ? d.drift.away : 0
     this.teams?.update(t)
