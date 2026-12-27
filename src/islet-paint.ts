@@ -144,7 +144,7 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
       const bush = step(.46,.64,.50*noise(u/17+3,v/12+90)+.32*noise(u/6.1,v/4.9+5)+.18*grain+.34*(scrub-.5))
       mixInto(out,.225+.09*fine,.240+.07*fine,.150+.04*fine,.88*bush*step(.04,.30,scrub)*step(9,30,y+9*fine))
     }
-    if (y > 34) return
+    if (y > 45) return
     // Spray keeps the foot bare, higher on one headland than on the next. The
     // swell wets an uneven hem below it and breaks on it here and there.
     const bare = 5+23*noise(x/64+17,.5)**1.6, open = noise(x/27+5,2.5)

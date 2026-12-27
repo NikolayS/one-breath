@@ -31,8 +31,8 @@ const rimAt = (x: number) => {
 // the width and the height, in metres.
 const hollows = [[-126,1,17,21],[-72,16,15,7],[34,2,24,17],[86,13,13,7],[140,1,13,16]] as const
 // White water at the foot. The swell washes up a little everywhere and bursts
-// in a few places. It thins out upwards and leaves no holes in itself.
-// The swell reaches the same height all the way up a column of the picture.
+// in a few places. It thins out upwards and leaves no holes in itself. How far
+// it reaches is the same all the way up a column of the picture.
 let washX = NaN, burst = 0, swash = 0
 export function wash(x: number, y: number) {
   if (y > 6.6) return 0
