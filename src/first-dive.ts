@@ -35,7 +35,7 @@ export function lesson(d: Dive, touch: boolean): { title: string, hint: string }
     if (d.t - d.wastedAt < 1.3) return null
     if (d.eqCount === 1 && d.t - d.lastEq < 2.2) return say('Well done', 'Do that each time the gauge turns gold.')
     return d.d < 3 ? say('Hold ' + swim, 'Swim down the line.') :
-      say('Keep holding ' + swim, 'The tag is at ' + d.target + ' m.')
+      say('Keep holding ' + swim, (d.finnedDepth ? 'The tag is at ' : 'Wait for the tag at ') + d.target + ' m.')
   }
   return d.d > 4.5 ? say('Hold ' + swim, 'Bring the tag up to the surface.') :
     say('Let go of ' + swim, 'You float up from here. The surface signals come next.')

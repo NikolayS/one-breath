@@ -227,6 +227,14 @@ export function range(code: string, max = 160): [min: number, max: number, step:
     Math.min(30, Math.floor(max / 5) * 5),
   ]
 }
+// The gauge doubles as the signal to turn. A depth just short of
+// the plate can round up for several frames, even through braking.
+// Reserve the target reading for contact. Never change the physics.
+export function distanceText(d: Pick<Dive, 'pool' | 'sled' | 'd' | 'target' | 'phase' | 'tag'>) {
+  if (!d.pool && !d.sled && !d.tag && d.phase !== 'plate' &&
+      d.d <= d.target && d.d > d.target - .1) return (d.target - .1).toFixed(1)
+  return d.d.toFixed(1)
+}
 export const pretty = (code: string, goal: number) => (code === 'STA' ? clock(goal) : goal + ' m')
 // These profiles change the surface sequence. Discipline availability and
 // scoring remain game rules, including for exhibition and tour events.
@@ -737,6 +745,10 @@ export class Dive {
   }
   get braking() {
     return this.earlyTurn && this.phase === 'down'
+  }
+  get nearingPlate() {
+    return this.phase === 'down' && (this.code === 'FIM' || this.code === 'CNF') &&
+      !this.braking && this.target - this.d <= .85 && this.v > 0 && !this.drifted
   }
   get canQueueTag() {
     return this.finnedDepth && this.phase === 'down' && !this.braking && this.target - this.d <= .85 &&

@@ -153,6 +153,37 @@ assert.equal(taps(one.end + .5).control.timed, 1, 'A glide was not noticed')
 assert.equal(taps(one.end + .5, one.end + .55, one.end + .6).control.timed, 1, 'Duplicate taps counted again')
 console.log('One pull takes ' + one.end.toFixed(2) + ' s. A tap in its last .7 s waits, an earlier one lapses')
 
+// A second tap in the first draw may lapse before the recovering arm
+// comes round. A promise on screen must correspond to a second pull.
+for (const hz of [30, 60, 90, 120]) {
+  for (const delay of [.35, .55, .65, .675, .7, .725, .75, .95, 1.1]) {
+    const { d, control } = start(10, 'beginner', 'FIM', 0)
+    let taps = 0, at = -1, confirmed = 0, missed = 0
+    d.start()
+    while (d.t < 6.7 && !d.finished) {
+      if (!taps && d.t >= 2.2 || taps === 1 && d.t >= 2.2 + delay) {
+        at = d.t
+        taps++
+        control.press(d)
+      }
+      control.tick(d, 1 / hz, d.t - at < .1)
+      const name = pullReadout(d, control)?.label
+      if (name === 'Next pull queued') confirmed++
+      if (name === 'Too early') missed++
+    }
+    const pulls = d.cycle * 2
+    const key = hz + ' Hz, second tap +' + delay + ' s'
+    assert.equal(taps, 2)
+    assert(pulls === 1 || pulls === 2, key)
+    assert.equal(!!confirmed, pulls === 2, 'Queue confirmation disagrees with the pull count at ' + key)
+    assert.equal(!!missed, pulls === 1, 'Missing or misleading early tap feedback at ' + key)
+    // An expired tap yields to the next actionable Pull now cue.
+    assert(Math.max(confirmed, missed) >= .3 * hz, 'Feedback gone too soon at ' + key)
+    if (delay <= .55) assert.equal(pulls, 1, key)
+    if (delay >= .95) assert.equal(pulls, 2, key)
+  }
+}
+
 // What the player reads: the pull, the glide, the moment, and what it earned.
 const seen: { label: string, t: number, d: number }[] = []
 swim(40, 'experienced', 'cue', 60, (d, label = 'Glide') => {
@@ -169,8 +200,9 @@ for (let i = 1; i < seen.length; i++) assert(seen[i].t - seen[i - 1].t > .1, 'Fl
   // The gain ends with the pull. A held button goes on at the usual cost.
   d.cycle = 3.62
   assert.equal(pullReadout(d, control).value, 'Usual effort')
+  control.leg = d.phase
   control.tapped = d.t - .1
-  assert.equal(pullReadout(d, control).label, 'Next pull queued')
+  assert.equal(pullReadout(d, control).label, 'Pull pending')
 }
 // The answer to a press shows at once, before the hand has closed on the line.
 {

@@ -192,6 +192,36 @@ try {
     await s.close()
   })
 
+  await check('FIM shows the pull cue beside the deep-dive controls', async () => {
+    const s = await open('surface-0?code=FIM&target=40', {
+      assist: true, rate: 1, training: eliteProfile('FIM'),
+    })
+    try {
+      await s.tap(1, '#thrust')
+      await s.until('parseFloat(document.querySelector("#value").textContent) >= 2.5')
+      await s.tap(1, '#thrust')
+      // Read the geometry in the same frame as the first prompt.
+      const ready = await s.page.waitForFunction(() => {
+        const q = (id: string) => document.querySelector<HTMLElement>(id)
+        if (q('#glideLabel')?.textContent !== 'Pull now') return false
+        const cue = q('#glideMeter').getBoundingClientRect()
+        const fill = q('#mouthfill').getBoundingClientRect()
+        const collisions = ['.resource', '#ruler', '#trainer', '#thrust', '#mouthfill'].filter(id => {
+          const box = q(id).getBoundingClientRect()
+          return box.top < cue.bottom && box.bottom > cue.top && box.left < cue.right && box.right > cue.left
+        })
+        return {
+          onScreen: cue.width > 0 && cue.height > 0 && cue.right <= innerWidth && cue.top >= 0 && cue.bottom <= innerHeight,
+          fill: fill.width > 0 && fill.height >= 44,
+          collisions,
+        }
+      }, null, { timeout: 15000 })
+      assert.deepEqual(await ready.jsonValue(), { onScreen: true, fill: true, collisions: [] })
+    } finally {
+      await s.close()
+    }
+  })
+
   await check('mouthfill, game speed, pause and early turn beside a held Kick', async () => {
     // A beginner is called back up before the mouthfill is due.
     const s = await open('surface-0?code=CWT&target=60', { training: eliteProfile('CWT') })

@@ -54,6 +54,23 @@ export const playStyle = `
 @media (max-width:600px) and (max-height:600px) and (orientation:portrait) {
   #game #hud#hud.filling #mouthfill { bottom:calc(var(--deckTop) + 6px); min-height:44px }
 }
+/* The deep-dive control occupies the normal glide slot. Keep the FIM
+   timing cue just under the pulse and clear of the ruler. Portrait phones
+   already move Mouthfill down to the thumb, so keep the usual gauge. */
+#hud #mouthfill:not([hidden]) + #glideMeter.pullCue:not([hidden]) { display:block }
+@media (orientation:landscape), (min-width:601px) {
+  #hud #mouthfill:not([hidden]) + #glideMeter.pullCue {
+    left:auto; right:calc(var(--g) + 58px); top:calc(4vh + 106px); bottom:auto;
+    width:max-content; max-width:180px; padding:5px 10px; border-radius:12px; background:#021b2dda;
+  }
+  #mouthfill:not([hidden]) + #glideMeter.pullCue .glideBars { display:none }
+  #mouthfill:not([hidden]) + #glideMeter.pullCue #glideValue:not(:empty) { margin-left:6px }
+}
+@media (max-height:580px) and (orientation:landscape) {
+  #hud #mouthfill:not([hidden]) + #glideMeter.pullCue { top:calc(3vh + 90px) }
+  /* The row starts at 27vw on the shortest landscape phones. */
+  #hud.filling #mouthfill { width:min(140px, calc(27vw - var(--g) - 7px)) }
+}
 /* On a phone a hand, the line and the sun all pass behind the readouts. Each
    group has a plate, darker while the lens looks through the diver's eyes or
    up at the light. It reaches over the pulse above and the glide marks below. */
@@ -65,7 +82,7 @@ export const playStyle = `
   /* On a narrow phone the left plate ends where the other one begins. */
   .instruments::before { max-width:calc(100vw - 2*var(--g) - 143px) }
   #hud .resource::before { inset:-34px -10px -10px -8px }
-  #hud:has(#mouthfill[hidden] + #glideMeter:not([hidden])) .resource::before { bottom:-50px }
+  #hud:has(#mouthfill[hidden] + #glideMeter:not([hidden]), #glideMeter.pullCue:not([hidden])) .resource::before { bottom:-50px }
   #hud.facingLight :is(.instruments, .resource)::before { opacity:.76 }
   #hud.inAir :is(.instruments, .resource)::before { opacity:0 }
   #ruler span { text-shadow:0 0 3px #001422, 0 1px 5px #001422 }

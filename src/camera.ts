@@ -1,5 +1,5 @@
 import { icon } from './icons.ts'
-import { clamp, clock, pretty } from './engine.ts'
+import { clamp, clock, pretty, distanceText } from './engine.ts'
 
 export const broadcastButton =
   '<button class="icon broadcastSwitch" aria-label="Broadcast camera" aria-pressed="false" title="Broadcast camera (B)">' +
@@ -41,7 +41,7 @@ export function broadcastDisplay(scene, film = false) {
     if (!active) return
     write(label, scene.feed)
     if (!film) return
-    write(distance, d.sta ? clock(d.target) : d.d.toFixed(1) + ' m')
+    write(distance, d.sta ? clock(d.target) : distanceText(d) + ' m')
     write(elapsed, clock(d.t))
     const speed = Math.abs(d.v).toFixed(2) + ' m/s'
     const status =
