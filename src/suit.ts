@@ -778,20 +778,31 @@ function softenWrist({position,joints:ids,weights}: typeof streams) {
 }
 // The outer edge of the hand and the root of the thumb are folded sharply where they
 // meet the wrist, and show as corners in the outline. Draw each point there towards its
-// neighbours, and back out by as much as that would shrink the hand.
+// neighbours, and back out by as much as that would shrink the hand. The thumb had such
+// corners at its knuckle and its tip. Its nail keeps its shape.
 function roundHeel({position,joints:ids,index}: typeof streams) {
-  const ease = T.MathUtils.smoothstep, palm = joints.map(([name]) => /(Hand|ForeArm|HandThumb1)$/.test(name))
+  const ease = T.MathUtils.smoothstep, palm = joints.map(([name]) => /(Hand|ForeArm|HandThumb[123])$/.test(name))
+  const thumb = joints.map(([name,[,,,x,y,z]]) => {
+    const nth = +(/HandThumb([123])$/.exec(name)?.[1] ?? 0)
+    return nth && { nth, tip: V(Math.abs(x),y,z).multiplyScalar(.00001) }
+  })
   const first = new Map<number,number>(), twin = new Int32Array(ids.length/4).fill(-1)
   const near = new Map<number,Set<number>>(), pull = new Map<number,number>()
   for (let i=0;i<twin.length;i++) {
     const x=Math.abs(position[3*i])-.51543, y=position[3*i+1]-.15066, z=position[3*i+2]-.22695
-    if (x*x+y*y+z*z > .13**2) continue
+    if (x*x+y*y+z*z > .15**2) continue
     const u=-.5065*x+.5785*y+.6394*z, h=.4279*x-.4752*y+.7689*z
     // Stored as 16 bit integers, so three of them fit in one exact number.
     const key = ((position[3*i]+1)*65536*32767+(position[3*i+1]+1)*32767)*65536+(position[3*i+2]+1)*32767
     if (!first.has(key)) first.set(key,i)
     twin[i] = first.get(key)
-    const share = ease(h,-.03,0)*(u<0 ? ease(-u,.018,.032)*(1-ease(h,.072,.086)) : ease(u,.018,.032)*(1-ease(h,.045,.062)))
+    let share = ease(h,-.03,0)*(u<0 ? ease(-u,.018,.032)*(1-ease(h,.072,.086)) : ease(u,.018,.032)*(1-ease(h,.045,.062)))
+    const digit = thumb[ids[4*i]]
+    if (digit) {
+      // Above the middle of the last joint lies the nail.
+      const nail = digit.nth<3 ? 0 : ease(-.5065*(x+.51543-digit.tip.x)+.5785*(y+.15066-digit.tip.y)+.6394*(z+.22695-digit.tip.z),-.001,.004)
+      share = Math.max(share,.6*ease(u,.02,.034)*(1-.85*nail))
+    }
     if (palm[ids[4*i]] && share) pull.set(twin[i],share), near.has(twin[i]) || near.set(twin[i],new Set())
   }
   for (let i=0;i<index.length;i++) {
@@ -875,7 +886,8 @@ function fitBackPanel(position: Float32Array) {
 // Round long edges once in bind space with a new point halfway, wherever the skin
 // curves away from them by more than `most.from` metres. Sharing the point across
 // neighbouring triangles keeps the skin closed.
-type Rounding = { from: number, reach: number, of: (a: number, b: number, normals: T.BufferAttribute) => boolean }
+type OfEdge<R> = (a: number, b: number, normals: T.BufferAttribute) => R
+type Rounding = { from: number, reach: OfEdge<number>, of: OfEdge<boolean> }
 function roundEdges(body: typeof streams, most: Rounding) {
   const { position, joints: ids, weights, index } = body
   const source = new T.BufferGeometry()
@@ -900,7 +912,7 @@ function roundEdges(body: typeof streams, most: Rounding) {
     // adjustment to preserve clearance under a gripping fingertip.
     offset.copy(n).multiplyScalar(-q.dot(n)).addScaledVector(m,q.dot(m)).multiplyScalar(.125)
     if (offset.lengthSq() < most.from**2 || offset.dot(n) <= 0 || offset.dot(m) <= 0) return 0
-    p.addScaledVector(q,.5).add(offset.clampLength(0,most.reach))
+    p.addScaledVector(q,.5).add(offset.clampLength(0,most.reach(a,b,normals as T.BufferAttribute)))
     const id = position.length/3+copy.length
     extra.push(p.x,p.y,p.z)
     copy.push([a,b])
@@ -944,24 +956,72 @@ function roundEdges(body: typeof streams, most: Rounding) {
   source.dispose()
 }
 // The pads grip things, so their skin stays close to what it was. Both ends follow the
-// same rigid phalanx there.
+// same phalanx there, all but rigidly.
 function roundPads(body: typeof streams) {
   const { joints: ids, weights } = body, tip = joints.map(([name]) => /Hand.*3$/.test(name))
-  roundEdges(body, { from: .00020, reach: .00053,
-    of: (a,b) => tip[ids[4*a]] && ids[4*a]===ids[4*b] && weights[4*a]===255 && weights[4*b]===255 })
+  roundEdges(body, { from: .00036, reach: () => .00053,
+    of: (a,b) => tip[ids[4*a]] && ids[4*a]===ids[4*b] && weights[4*a]>=200 && weights[4*b]>=200 })
+}
+// Many pairs of triangles in the source hands meet along the wrong diagonal: it cuts
+// across the round of a finger or the thumb, where the other one runs along it. Turn
+// those. It takes no point and no triangle, so Low gets it as well.
+function turnDiagonals(body: typeof streams) {
+  const { position, joints: ids, detail, index } = body, hand = joints.map(([name]) => name.includes('Hand'))
+  const own = (i: number) => hand[ids[4*i]] && detail[4*i+1]>127
+  const source = new T.BufferGeometry()
+  source.setAttribute('position', new T.BufferAttribute(position,3))
+  source.setIndex(new T.BufferAttribute(index,1))
+  source.computeVertexNormals()
+  const normals = source.attributes.normal as T.BufferAttribute
+  const q = V(), n = V(), m = V(), at = (i: number) => V().fromArray(position,3*i)
+  // How far the skin stands off the middle of a line between two points.
+  const off = (a: number, b: number) => {
+    q.copy(at(b)).sub(at(a))
+    return n.fromBufferAttribute(normals,a).multiplyScalar(-q.dot(n)).addScaledVector(m.fromBufferAttribute(normals,b),q.dot(m)).length()*.125
+  }
+  const face = (a: number, b: number, c: number) => at(b).sub(at(a)).cross(at(c).sub(at(a)))
+  const key = (a: number, b: number) => a*65536+b, half = new Map<number,number>()
+  for (let i=0;i<index.length;i++) if (own(index[i])) half.set(key(index[i],index[i%3===2 ? i-2 : i+1]),i)
+  for (let pass=0;pass<3;pass++) for (const i of [...half.values()]) {
+    // Triangles a b c and b a d, with the edge a b between them.
+    const f = i-i%3, a = index[i], b = index[f+(i+1)%3], c = index[f+(i+2)%3], j = half.get(key(b,a))
+    if (a>b || j===undefined || half.get(key(a,b))!==i) continue
+    const g = j-j%3, d = index[g+(j+2)%3]
+    if (![b,c,d].every(own) || half.has(key(c,d)) || half.has(key(d,c))) continue
+    const now = off(a,b), then = off(c,d)
+    if (now < .00025 || then > .6*now) continue
+    const one = face(a,d,c), two = face(d,b,c), was = face(a,b,c).normalize().add(face(b,a,d).normalize()).normalize()
+    const long = Math.max(at(c).distanceToSquared(at(d)),at(a).distanceToSquared(at(b)))
+    if (one.dot(was) < .8*one.length() || two.dot(was) < .8*two.length() || Math.min(one.length(),two.length()) < .18*long) continue
+    for (const [x,y] of [[a,b],[b,c],[c,a],[b,a],[a,d],[d,b]]) half.delete(key(x,y))
+    index.set([a,d,c],f)
+    index.set([d,b,c],g)
+    for (const t of [f,g]) for (let k=0;k<3;k++) half.set(key(index[t+k],index[t+(k+1)%3]),t+k)
+  }
+  source.dispose()
+}
+// How far a point of a hand faces away from what the hand holds. The back of the thumb
+// faces across the palm.
+const onThumb = joints.map(([name]) => name.includes('Thumb')), onHand = joints.map(([name]) => name.includes('Hand'))
+function outward({position,joints:ids,detail}: typeof streams, i: number, normals: T.BufferAttribute) {
+  if (!onHand[ids[4*i]] || detail[4*i+1]<=127) return -Infinity
+  const [x,y,z] = onThumb[ids[4*i]] ? [-.5065,.5785,.6394] : [.749,.663,-.007]
+  return normals.getX(i)*Math.sign(position[3*i])*x+normals.getY(i)*y+normals.getZ(i)*z
+}
+// The thumb lies across the tag with its palm side to the lens, and was the coarsest skin
+// of the hand. Round it on every side. What presses on the tag and the rope moves out no
+// farther than the other pads.
+function roundThumb(body: typeof streams, from: number, more: OfEdge<boolean> = () => false) {
+  const { joints: ids, detail } = body, own = (i: number) => onThumb[ids[4*i]] && detail[4*i+1]>127
+  roundEdges(body, { from, of: (a,b,normals) => own(a) && own(b) || more(a,b,normals),
+    reach: (a,b,normals) => Math.min(outward(body,a,normals),outward(body,b,normals)) > -.2 ? .0010 : .00053 })
 }
 // From a hand's breadth the outline of the knuckles, the thumb and the edge of the palm
-// was a row of straight lines. The side that holds the rope and the bar stays as it is.
-// Low has no such lens, and keeps the coarse triangles.
+// was a row of straight lines. Under the fingers and in the palm, where the rope and the
+// bar lie, the skin stays as it is. Low has no such lens, and keeps the coarse triangles.
 function roundHand(body: typeof streams) {
-  const { position, joints: ids, detail } = body, hand = joints.map(([name]) => name.includes('Hand')), thumb = joints.map(([name]) => name.includes('Thumb'))
   body.coarse = body.index
-  // The back of the thumb faces across the palm.
-  const outside = (i: number, normals: T.BufferAttribute) => {
-    const [x,y,z] = thumb[ids[4*i]] ? [-.5065,.5785,.6394] : [.749,.663,-.007]
-    return hand[ids[4*i]] && detail[4*i+1]>127 && normals.getX(i)*Math.sign(position[3*i])*x+normals.getY(i)*y+normals.getZ(i)*z > -.2
-  }
-  roundEdges(body, { from: .00040, reach: .0010, of: (a,b,normals) => outside(a,normals) && outside(b,normals) })
+  roundThumb(body, .00040, (a,b,normals) => outward(body,a,normals) > -.2 && outward(body,b,normals) > -.2)
 }
 // Find every point of the bare hands on its digit, for the folds, cords and
 // knuckles above. The head's light tables are free there. On the way give the
@@ -1037,7 +1097,9 @@ function geometry(low = false) {
     softenWrist(streams)
     roundHeel(streams)
     softenWeb(streams)
+    turnDiagonals(streams)
     roundPads(streams)
+    roundThumb(streams, .00066)
     roundHand(streams)
     mapHands(streams)
     fitBackPanel(streams.position)
