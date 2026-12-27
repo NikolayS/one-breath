@@ -27,11 +27,11 @@ export const tiredStart = (log: { card: string, entryReserve?: number, reason: s
 // Whether the top of the card already gives the reserve at the start.
 export const startTold = (log: { card: string, entryReserve?: number, reason?: string }) =>
   /started with/.test(log.reason ?? '') || !!tiredStart({ ...log, reason: log.reason ?? '' })
-// A diver who ran out after a proper rest would only run out again. Say
-// what else has to change. An empty string leaves the usual countdown.
+// Only a full gauge rules out more recovery. Otherwise keep the
+// countdown visible so the player can see what is still available.
 export function repeatNote(log: { code: string, target: number, blackout?: boolean, entryReserve?: number, training?: { range?: number } },
   goal: number) {
-  if (!log.blackout || (log.entryReserve ?? 100) < 90) return ''
+  if (!log.blackout || (log.entryReserve ?? 100) < 100) return ''
   const event = events[log.code]
   return 'Rest alone won’t be enough for ' + pretty(log.code, log.target) + '. ' +
     (event.speedEvent ? 'Recover longer at the walls.' :
@@ -158,7 +158,7 @@ function stopMoment(dive: Attempt): Moment | undefined {
   const goal = dive.training?.next
   const next = goal < target ? goalLine(code, goal, dive.training.range) :
     // The card gives the reserve at the start by itself.
-    dive.entryReserve < 90 ? 'Rest longer first.' :
+    dive.entryReserve < 100 ? 'Rest longer first.' :
     saveReserve(code)
   const flip = dive.film.find(f => f[6] === 2)
   // Start where the decision did, two seconds before the first warning.

@@ -77,10 +77,18 @@ type Training = ReturnType<typeof trainingProfile>
 // for the current goal. A new best or a miss can change that amount, and
 // at a short site the original card might not have shown the next step.
 export function reserveNeeded(logs, code: string, target: number, training?: Training) {
-  const log = logs.find(l => l.code === code && l.target === target && l.card === 'white')
+  // A personal best attempt can use the last few points. With no best
+  // yet, keep the usual estimate until we have a white card to go on.
+  const best = training?.best?.[code], rule = trainingRules[code]
+  if (best && rule?.step && target > best) return 100
+  const latest = logs.find(l => l.code === code && l.target === target)
+  if (!latest) return 90
+  // A nearly full start already ran out here, possibly on the first
+  // attempt after changing disciplines. Don't suggest that same start.
+  if (latest.blackout && latest.entryReserve >= 90 && latest.entryReserve < 100) return 100
+  const log = latest.card === 'white' ? latest : logs.find(l => l.code === code && l.target === target && l.card === 'white')
   if (!log || !Number.isFinite(log.energy)) return 90
-  const best = training?.best[code], rule = trainingRules[code]
-  const left = best && rule?.step && target <= best
+  const left = best && rule?.step
     ? target < best ? spareReserve : nextStep(training, code, [0, rule.limit, rule.step])?.left
     : undefined
   return Math.min(100, Math.max(0, (log.entryReserve ?? 100) - log.energy) + (left ?? 8))

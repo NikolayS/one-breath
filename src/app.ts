@@ -1916,15 +1916,20 @@ function resultRecovery() {
   if (!gauge) return
   // The gauge keeps filling at the surface, so the button always works.
   const guidance = $('#repeatStatus')
-  const { code, target } = state.logs[0]
+  const log = state.logs[0], { code } = log
+  const advance = onward(log, state.tour < 0)
+  const target = advance ? log.training.next : log.target
+  const label = advance ? 'For ' + pretty(code, target) :
+    log.training.next < target ? 'To retry ' + pretty(code, target) : 'Repeat target'
   const needed = reserveNeeded(state.logs, code, target, state.training)
-  const note = repeatNote(state.logs[0], state.logs[0].training.next)
+  const note = repeatNote(log, log.training.next)
   const update = () => {
     const rest = recoveryAt(state.recovery)
     if (gauge.isConnected) {
       showReserve(gauge, rest)
       const wait = restUntil(state.recovery, needed)
-      const text = note ? note : wait ? 'Repeat target · ' + needed + '% in ' + clock(wait) :
+      const text = note ? note : wait ? label + ' · ' + needed + '% in ' + clock(wait) :
+        advance || log.training.next < target ? label + ' · ' + needed + '% reserve ready' :
         'Repeat target reached · ' + needed + '% reserve'
       if (guidance && guidance.textContent !== text) guidance.textContent = text
       $('[data-do="restSwim"]').hidden = restUntil(state.recovery, needed) < 45

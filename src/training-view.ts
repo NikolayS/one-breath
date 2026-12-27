@@ -89,8 +89,11 @@ export function nextLine(log, free = true) {
   if (log.card !== 'white') return 'Next: ' + (free ? nextDive(log)[1].toLowerCase() : 'repeat the stage at ' + here) + '.'
   if (!free) return ''
   const left = tooLittle(log)
-  if (left) return 'Next: repeat ' + here + ' with ' + left + '% left. ' +
-    (log.entryReserve < 90 ? 'Rest longer first.' : saveReserve(code))
+  if (left) {
+    // Even a nearly full gauge can be short by the deciding few points.
+    const rest = log.entryReserve < 90 || 100 - log.entryReserve + log.energy >= left
+    return 'Next: repeat ' + here + ' with ' + left + '% left. ' + (rest ? 'Rest longer first.' : saveReserve(code))
+  }
   if (r.next > target) return 'Next: ' + pretty(code, r.next) + (target < r.best ? ', your ' + code + ' goal.' :
     ', or repeat ' + here + ' with more left.')
   return opens ? 'Next: repeat ' + here + ' like this once more, or try ' + pretty(code, opens.target) + '.' : ''
