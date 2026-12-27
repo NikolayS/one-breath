@@ -82,6 +82,8 @@ for (const [target, who, worth] of [[10, 'beginner', 3], [40, 'club', 5], [40, '
   // where the water carries the diver home.
   assert(hold.lifted && cue.lifted < 1.06 * hold.lifted, target + ' m, ' + who + ' · the rhythm takes ' + (cue.lifted - hold.lifted).toFixed(1) + ' s longer')
   assert(cue.timed > .3 * cue.pulls, 'Few pulls were timed')
+  // The limit of a diver still has to come from training.
+  if (who === 'club') assert(cue.left < 30, 'Good timing makes a club dive easy · ' + cue.left.toFixed(1))
 }
 
 // Far down as well, where the water carries most of the descent.
@@ -89,6 +91,7 @@ for (const [target, who, worth] of [[10, 'beginner', 3], [40, 'club', 5], [40, '
   const deep = swim(120, 'experienced', 'cue')
   console.log('120 m · experienced · by the cue', deep.time.toFixed(1) + ' s', deep.left.toFixed(1) + '% left ·', deep.timed, 'of', deep.pulls, 'timed')
   assert(deep.left > 5 && deep.timed > 30)
+  assert(deep.left < 9, 'Good timing makes an elite dive easy · ' + deep.left.toFixed(1))
 }
 
 // The clock decides, not the frame rate.

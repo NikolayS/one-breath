@@ -17,13 +17,18 @@ export class AscentAdvice {
     this.part = 0
     this.line = undefined
   }
+  // On the line a rhythm costs less than a held button, and the glide meter asks
+  // for each pull. Everyone else keeps swimming.
+  swim(d: Dive, on = '') {
+    return d.code === 'FIM' ? 'Tap Space to pull, glide, then tap again.' : 'Hold Space to ' + d.e.action.toLowerCase() + on + '.'
+  }
   next(d: Dive): Line {
     this.begin(d)
-    const { action } = d.e, near = d.d < Math.min(4, .3 * d.target)
+    const near = d.d < Math.min(4, .3 * d.target)
     this.part = Math.max(this.part, near ? 3 : d.liftedHome ? 2 : 0)
     return this.part === 3 ? { title: 'Final ascent', hint: 'The ' + d.rules.name + ' surface signals come next.' } :
       this.part === 2 ? { title: 'Release to glide', hint: 'The water lifts your diver from here.' } :
-      { title: 'Swim to the surface', hint: 'Hold Space to ' + action.toLowerCase() + '.' }
+      { title: 'Swim to the surface', hint: this.swim(d) }
   }
   // Keep a line until it has been read. Danger doesn't wait, and its
   // countdown goes on under the same title.

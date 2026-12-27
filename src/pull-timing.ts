@@ -4,9 +4,11 @@ import type { strokeControl } from './glide.ts'
 // A free-immersion pull costs least when the shoulders have rested through a
 // glide and the body is still moving as the next hand closes on the line. A held
 // button and a queued tap go straight into the next pull at the usual cost. There
-// is nothing to lose here, only something to gain.
-export const easier = .3
-const longer = .12
+// is nothing to lose here, only something to gain. Most of what a rhythm saves is
+// the fatigue that fades in the glide. This comes on top and has to stay small, or
+// good timing replaces the training that a deep dive should take.
+export const easier = .2
+const longer = .1
 // From here on the game calls it well timed.
 export const wellTimed = .5
 // Seconds without a pull, on the clock of the dive, and speed along the line.
