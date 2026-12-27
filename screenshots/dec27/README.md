@@ -4,6 +4,7 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Wrist recovery](release-gear) | Check the remaining hand overlaps and unloaded wrist speed in 1,123 paired dives. |
 | [The last pull](grip-lift) | Watch the palm at the stopper in three approaches and check the new plate cue with two thumbs. |
 | [Light from open water](kelp-hands) | Look for the fingers on the line at the Cove and the sweep past the kelp at Casino Point. |
 | [Later ray visits](rays) | Compare three crossings in the same view at La Jolla Shores on High and Low. |
