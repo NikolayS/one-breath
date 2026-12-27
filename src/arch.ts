@@ -768,12 +768,10 @@ const limestone = (rim: boolean) =>
     if(P.y>-32.){
       float upper=1.-smoothstep(5.,32.,-P.y);
       float reef=1.-smoothstep(5.7,16.4,-P.y);
-      // Project the colonies over the lip onto the shelf. A vertical
-      // projection alone dragged streaks all the way across the channel.
+      // Take the mottling from inside the stone. Projected from the sides it
+      // dragged streaks over the lip and all the way across the channel.
       vec3 planes=vec3(dot(n,tangent),n.y,dot(n,outward));
-      vec3 moss=vec3(noise(vec2(along,P.y)*1.69),noise(vec2(across,along)*1.75),
-                     noise(vec2(across,P.y)*1.91));
-      float mottle=dot(moss,planes*planes)+.43*(albedo.g-.24);
+      float mottle=.5+.86*(inStone(vec3(across,P.y,along)*1.75)-.5)+.43*(albedo.g-.24);
       vec3 ochre=mix(vec3(.34,.45,.38),vec3(.79,.48,.25),smoothstep(.32,.67,mottle));
       ochre=mix(ochre,vec3(.81,.37,.22),smoothstep(.71,.95,mottle));
       float trough=across-1.6*sin(.22*along)-.64*sin(.49*along);
@@ -801,7 +799,7 @@ const limestone = (rim: boolean) =>
       float alive=fan<.5 && coral.x<=0.?grownCover(P.y)*(1.-sand):0.;
       if(alive>0.){
         color*=1.-.55*alive;
-        shelf=mix(shelf,mix(.92,.62,close)*reefCrust(vec3(across,P.y,along),planes,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
+        shelf=mix(shelf,mix(.86,.60,close)*reefCrust(vec3(across,P.y,along),planes,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
       }
       // Heads and hollows half a metre wide. In even light the crest was flat.
       if(fan<.5 && coral.x<=0.)shelf*=mix(1.,.34+1.15*smoothstep(.22,.80,mottle),close);

@@ -125,6 +125,14 @@ export function splitCliff(wall: T.Mesh<T.BufferGeometry, T.ShaderMaterial>,
 // What covers old coral rock in the sun off Sinai: small colonies packed side
 // by side, turf and coralline crust. The larger corals stand on it.
 export const reefCrust = `
+#ifdef ARCH_STONE
+// The same patches on every side of a fold. Laid on in flat sheets they were
+// drawn out down the lip, and ended in straight seams where two sheets met.
+float inStone(vec3 p){
+  float k=floor(p.z),f=p.z-k;
+  return mix(noise(p.xy+k*vec2(17.3,9.1)),noise(p.xy+(k+1.)*vec2(17.3,9.1)),f*f*(3.-2.*f));
+}
+#endif
 float grownCover(float y){return 1.-smoothstep(9.,23.,-y);}
 vec3 crustSkin=vec3(-1.);
 vec3 reefCrust(vec3 P,vec3 n,float grain){
@@ -151,7 +159,12 @@ vec3 reefCrust(vec3 P,vec3 n,float grain){
       own=mix(hash(home+1.3),.5,far);
       dome=mix(1.-smoothstep(.02,1.10,best),.52,far);
     }
-    float knob=step_<.28?mix(noise(q*31.),.5,smoothstep(.06,.28,step_)):.5,kind=fract(3.1*texture2D(lightField,q*.021).a+.30*own);
+    float knob=step_<.28?mix(noise(q*31.),.5,smoothstep(.06,.28,step_)):.5,kind;
+    #ifdef ARCH_STONE
+    kind=fract(2.3*inStone(P*.62+4.)+.30*own);
+    #else
+    kind=fract(3.1*texture2D(lightField,q*.021).a+.30*own);
+    #endif
     // One kind creeps in between the knobs of the next. A plain line between
     // two flat colours looked like camouflage paint.
     kind=clamp(kind+.30*(knob-.5)+.16*(dome-.5),0.,1.);
