@@ -1689,8 +1689,10 @@ export class Dive {
         const extra = this.rangeEffort(previous, this.progress)
         const metres = this.fitness && !this.pool ? this.peakDepth - previous : 0
         // A carried diver spends more time in the water but does less
-        // work per metre. Keep the full cost of waiting for the team.
-        const perMetre = this.code === 'SKA' ? .14 : this.code === 'NLT' ? .23 : .30
+        // work per metre. Keep the full elapsed cost, including delays.
+        // VWT saves .034 per metre in work, roughly the extra time
+        // charge at cruising speed compared with the launch.
+        const perMetre = !this.sled ? .30 : this.code === 'VWT' ? .266 : this.code === 'NLT' ? .23 : .14
         const descent = metres > 0 ? metres * (perMetre + this.fitness.deep * smooth((previous + metres / 2 - 42) / 64)) : 0
         this.depthCost += descent * this.reserveScale
         const ease = this.turnEase, spent = dt * ease
@@ -1821,14 +1823,12 @@ export class Dive {
       dv = mix(dv, (1.31 - this.v) * 2.9, impulse)
     }
     if (this.automatic) {
-      dv = (1.93 - this.v) * 2.7
-      if (this.hauled) {
-        // The diver takes the rig below the float. Balance its submerged
-        // weight and the diver's changing lift against quadratic drag.
-        const sink = this.code === 'SKA' ? 1.30 : 1.51
-        const fall = sink ** 2 + .38 * this.b - this.v * relative
-        dv = mix(dv, fall, smooth((this.d - 2.8) / 2))
-      }
+      // Once the hands take the rig, balance its submerged weight and
+      // the rider's changing lift against drag through the current. VWT
+      // trails a pair of bifins, so keeping them aligned matters too.
+      const sink = this.code === 'SKA' ? 1.30 : 1.51
+      const fall = sink ** 2 + .38 * this.b - this.v * relative * (1 + this.looseness)
+      dv = mix((1.93 - this.v) * 2.7, fall, smooth((this.d - 2.8) / 2))
     }
     if (this.up && this.hauled) {
       // The rider bends the knees on the same cycle as the team haul.

@@ -70,7 +70,7 @@ export function sinceTop(d: Pick<Dive, 'phase' | 't' | 'count' | 'surfaceTime' |
 // from complete dives in each discipline.
 const rates: Record<string, [kick: number, glide: number, home: number]> = {
   CWT: [1.18, .72, 1.2], CWTB: [1.02, .72, 1.07], FIM: [.94, .72, .88], CNF: [.94, .74, .96],
-  VWT: [1.86, 1.86, 1.12], NLT: [1.55, 1.55, 1.52], SKA: [1.36, 1.36, .98],
+  VWT: [1.55, 1.55, 1.12], NLT: [1.55, 1.55, 1.52], SKA: [1.36, 1.36, .98],
 }
 const rate = (code: string) => rates[code] ?? rates.CWT
 export const passing = (code: string, depth: number) => min(depth, 18) / rate(code)[0] + max(0, depth - 18) / rate(code)[1] + .2
