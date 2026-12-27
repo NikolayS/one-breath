@@ -60,6 +60,18 @@ for (const target of [10, 15, 20]) for (const low of [true, false]) {
   assert(lid < .019 && lid > .015, 'eye out of scale')
   assert(rays > spines*1.25 && spines > .03, 'soft dorsal should stand above the spines')
   assert(outward > .97*body, 'body is wound inside out')
+  // The two flanks share measurements. A different triangle diagonal on
+  // one side used to hide part of the iris even before the cheek inflated.
+  const face = new T.Mesh(bass.geometry, bass.material)
+  for (const side of [-1, 1]) {
+    const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, 0, -side))
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4
+      ray.ray.origin.set(.3825 + .011 * Math.cos(a), .0545 + .010 * Math.sin(a), side * .2)
+      const hit = ray.intersectObject(face)[0]
+      assert(hit?.face && fin.getX(hit.face.a) === 5, 'iris buried in the cheek')
+    }
+  }
 
   const { turning, travel: swum } = (bass.material as T.ShaderMaterial).uniforms
   let bent = 0, lastBend = NaN, lastSwum = NaN
