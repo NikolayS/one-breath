@@ -6,7 +6,8 @@ import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const port = Number(process.argv[2] || 5091)
 const origin = 'http://127.0.0.1:' + port
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN, args: ['--mute-audio'] })
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN,
+  args: ['--mute-audio', '--disable-audio-output', '--disable-speech-api'] })
 const picture = 'data:image/jpeg;base64,AAAA'
 const dive = (target: number, when: number) => ({
   code: 'CWTB', site: 0, card: 'white', target, result: target, time: 40, points: target, credits: 10, energy: 60,
