@@ -22,6 +22,8 @@ export const crest = 9.2
 // metre below the surface. The bearing of both shoulders, from +Z towards
 // +X, and how far the swim ends short of them.
 const shoulders = [[-1.66, 2.8], [-.31, 3.1]]
+// Where the safety diver waits, across the float from the swimmer.
+const guardAt = { x: -.92, z: -.97 }
 export const logAt = { x: 1.19, z: bankRadius(2) - 1.65 }
 // Three pairs of small wakes left by the outward sweep and the recovery.
 // Keep the release positions in metres so they persist through a turn or stop.
@@ -322,7 +324,11 @@ export class SurfaceSwim {
     // then follow the collar. Parameterize by metres, not angle.
     const f = this.from
     f.r = hypot(this.homeX, this.homeZ + 0.49)
-    const delta = wrap(atan2(this.homeX, this.homeZ + 0.49) - f.angle)
+    let delta = wrap(atan2(this.homeX, this.homeZ + 0.49) - f.angle)
+    // The collar is too narrow for two. Where the safety diver waits on the
+    // shorter side, come home round the other one.
+    const guard = wrap(atan2(guardAt.x, guardAt.z + 0.49) - f.angle)
+    if (guard * delta > 0 && Math.abs(guard) < Math.abs(delta)) delta -= 2 * PI * Math.sign(delta)
     const tangent = Math.acos(clamp(f.r / f.radius))
     f.arc = this.pool ? 0 : Math.sign(delta) * Math.max(0, Math.abs(delta) - tangent)
     f.join = f.angle + delta - f.arc
@@ -435,7 +441,7 @@ export class SurfaceSwim {
             this.z = z + cos(angle) * r
           }
         }
-        avoid(-0.92, -0.97, 0.81)
+        avoid(guardAt.x, guardAt.z, 0.81)
         if (this.neighbours) avoid(this.neighbours.x, this.neighbours.z, this.neighbours.r)
         // Leave room for the outside hand at full reach when circling
         // the buoy. Increase clearance gradually as the swimmer leaves.
@@ -759,10 +765,22 @@ export function driftCamera(world, prone = 0) {
   // Off a shallow reef the lens follows the mask under water, where the
   // swimmer glides over the corals. Seen from one side, so that the blades
   // do not hide what lies ahead.
-  const dip = s.overReef ? prone * k : 0
-  const tall = cam.aspect < .75, beside = a - (tall ? .37 : .56) * dip
-  let x = anchor.x - r * sin(beside) + dz * offset,
-    z = anchor.z - r * cos(beside) - dx * offset
+  // The safety diver's legs hang down beside the float. Follow more closely
+  // until they are out of the way, and come up in good time before the grip.
+  const guard = world.safety?.root.visible ? world.safety.root.position : undefined
+  const tall = cam.aspect < .75, turned = tall ? .37 : .56
+  let dip = s.overReef ? prone * k : 0, boom = r
+  if (dip && s.returning) dip *= 1 - smooth(s.elapsed / 1.4) * (1 - smooth((hypot(anchor.x, anchor.z + .49) - 2) / 2.5))
+  if (dip && guard) {
+    const bx = -sin(a - turned), bz = -cos(a - turned), gx = guard.x - anchor.x, gz = guard.z - anchor.z
+    const behind = gx * bx + gz * bz, miss = Math.abs(gx * bz - gz * bx)
+    const crossing = (1 - smooth((miss - .75) / 1.05)) * smooth(behind / 1.2)
+    boom -= dip * crossing * Math.max(0, r - Math.max(1, behind - .85))
+    dip *= smooth((hypot(behind - boom, miss) - .35) / .35)
+  }
+  const beside = a - turned * dip
+  let x = anchor.x - boom * sin(beside) + dz * offset,
+    z = anchor.z - boom * cos(beside) - dx * offset
   // Nor does the lens float over the shoulders of the Saddle, when the
   // swimmer turns back in front of them.
   if (dip && s.saddle) {
@@ -807,6 +825,11 @@ export function driftCamera(world, prone = 0) {
     mix(cam.position.y, mix(y, under, dip), k),
     d.pool ? mix(z, clamp(z, -24.69, 24.69), k) : z,
   )
+  if (guard) {
+    // Above the water it passes over the hood.
+    const near = 1 - smooth((hypot(cam.position.x - guard.x, cam.position.z - guard.z) - .45) / .85)
+    cam.position.y += (1 - dip) * near * Math.max(0, guard.y + 1.36 - cam.position.y)
+  }
   cam.fov = mix(cam.fov, mix(mix(cam.aspect < 0.75 ? 59 : 48, 72, shoulder), tall ? 76 - 8 * stoop : s.reef ? 62 : 72 - 15 * stoop, dip), k)
   cam.updateProjectionMatrix()
 

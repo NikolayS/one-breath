@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mesh, common, vertex, randGen } from './ocean.ts'
 import { smooth } from './engine.ts'
-import { canopyShade } from './forest-light.ts'
+import { canopyShade, slant } from './forest-light.ts'
 import { coverMap, tissueMap, tissueSlope, tissueSpan } from './kelp-detail.ts'
 import { frondAtlas, frondReach, frondSpan, outline } from './frond-atlas.ts'
 import { coastalDepth } from './bathymetry.ts'
@@ -210,7 +210,7 @@ const frond =
     vec3 above=skylight(surface), under=upwelling(surface);
     float towards=max(0.,dot(-v,vec3(-.5108,.6915,-.5108)));
     vec3 col=leaf*(mix(under,above,.62)*open*open*.74+key*.24*open)
-      +pigment*(mix(above,under,.62)*.8*open+key*.13*(.62+9.*towards*towards*towards*towards));
+      +pigment*(mix(above,under,.62)*.8*open+key*.13*(.62+towards*towards*(3.4+8.*towards*towards)));
     if(bush)col+=leaf*vec3(.46,.46,.40)*open*(1.-smoothstep(.6,2.7,range));
     col=1.42*col/(1.+.66*col);
     float crown=bush?0.:smoothstep(-2.4,-.3,P.y);
@@ -364,7 +364,7 @@ const frond =
     float glow=towards*towards;
     vec3 col=leaf*(mix(under,above,.5+.5*n.y)*open*open*.74+sunlight*max(0.,dot(n,sun))*open*1.02);
     col+=pigment*(mix(above,under,.5+.5*n.y)*.8*open
-      +sunlight*(.24+max(0.,dot(-n,sun)))*(.62+9.*glow*glow)*mix(open,1.,.4));
+      +sunlight*(.24+max(0.,dot(-n,sun)))*(.62+glow*(3.4+8.*glow))*mix(open,1.,.4));
     float shine=max(dot(reflect(-v,n),sun),0.);
     shine*=shine;shine*=shine;shine*=shine;shine*=shine;
     col+=vec3(.55,.76,.70)*shine*.13*surface*open;
@@ -646,6 +646,47 @@ function reef(world, rng, bottom, clumps?:number[][]) {
   return { height, perches: perches.filter((_, k) => !buried.has(k)) }
 }
 
+// Frame the line from both the shore and the seaward side. The front
+// row marks the edge of the clearing, with open lanes between plants
+// into the darker forest behind. Low detail keeps the first eight.
+const stand = [
+  [-4.35, .9], [-4.65, 4.2], [-6.9, -1.1], [-4.4, -3.6], [-7.3, 2.7], [-4.6, 7.3],
+  [-7.1, -5.5], [-6.7, 5.9], [-5, -7.4], [-8.9, .8], [-8.4, 8.5],
+]
+// How the fronds of one plant lean, bow and wind on their way up.
+function habit(plant: number, park: boolean) {
+  const own = randGen(311 + 97 * plant)
+  const phase = own() * tau
+  const flow = 2.5 + 1.1 * (own() - .5)
+  const lean = park ? -.5 + .75 * own() : -1.1 + 1.2 * own()
+  const along = 1.5 * (own() - .5)
+  const bow = .5 + .75 * own()
+  return { phase, flow, lean, along, bow, tone: own() }
+}
+type Habit = ReturnType<typeof habit>
+// Where a frond is, `h` metres above its holdfast in water `full` metres deep.
+function bearing({ phase, lean, along, bow }: Habit, x: number, z: number, h: number, full: number, spread: number): [number, number] {
+  const u = h / full
+  const loose = smooth(h / 1.6) * (.06 + .2 * u)
+  const angle = spread + h * .33
+  return [
+    x + lean * u - .42 * bow * sin(PI * u) + (.24 * (sin(h * .62 + phase) - sin(phase)) + .07 * sin(h * 1.9 + spread * 3)) * smooth(h) + loose * cos(angle),
+    z + along * u + bow * sin(PI * u) * .8 + (.29 * (cos(h * .53 + phase) - cos(phase)) + .08 * sin(h * 1.6 + spread * 5)) * smooth(h) + loose * sin(angle),
+  ]
+}
+// The tall fronds that stand nearest to the line at either level of detail.
+// Each tells how deep its tip is, and where it is at any depth below that, for
+// the animals that live beside it.
+export function frontRow({ site, target }, floor: (x: number, z: number) => number) {
+  const park = site.id === 39
+  const plants = park ? casinoClumps(target, true).map(([x, z], j) => [x, z, Math.floor(j / 3), j % 3]).filter(([, , , member]) => member < 2)
+    : stand.slice(0, 8).map(([x, z], plant) => [x, z, plant, 0])
+  return plants.map(([x, z, plant, member]) => {
+    const own = habit(plant, park), full = floor(x, z) + .41
+    return { away: hypot(x, z), top: member ? .24 * full : 0, at: (depth: number) => bearing(own, x, z, full - depth, full, member * 2.1 + own.phase) }
+  }).sort((a, b) => a.away - b.away)
+}
+
 export function kelp(w, rng) {
   const { sea, scene, low } = w
   const bottom = w.dive.site.max + 3
@@ -770,13 +811,6 @@ export function kelp(w, rng) {
   const holdfasts: { x: number, z: number, plant: number, member: number }[] = []
   if (park) clumps.forEach(([x, z], j) => holdfasts.push({ x, z, plant: Math.floor(j / 3), member: j % 3 }))
   else {
-    // Frame the line from both the shore and the seaward side. The front
-    // row marks the edge of the clearing, with open lanes between plants
-    // into the darker forest behind. Low detail keeps the first eight.
-    const stand = [
-      [-4.35, .9], [-4.65, 4.2], [-6.9, -1.1], [-4.4, -3.6], [-7.3, 2.7], [-4.6, 7.3],
-      [-7.1, -5.5], [-6.7, 5.9], [-5, -7.4], [-8.9, .8], [-8.4, 8.5],
-    ]
     const place = randGen(4882)
     for (let j = 0; j < (low ? 24 : 33); j++) {
       const plant = Math.floor(j / 3), member = j % 3
@@ -797,15 +831,9 @@ export function kelp(w, rng) {
   const fronds: Frond[] = []
   for (const { x, z, plant, member } of holdfasts) {
     const root = ground(x, z) - .41
-    const own = randGen(311 + 97 * plant)
-    const phase = own() * tau
-    const flow = 2.5 + 1.1 * (own() - .5)
-    const lean = park ? -.5 + .75 * own() : -1.1 + 1.2 * own()
-    const along = 1.5 * (own() - .5)
-    const bow = .5 + .75 * own()
-    const tone = own()
+    const own = habit(plant, park), { flow, phase, tone } = own
     const near = hypot(x, z) < 6.4
-    const steps = low ? 5 : near ? 11 : hypot(x, z) < 8.2 ? 6 : 5
+    const steps = low ? 5 : near ? 8 : hypot(x, z) < 8.2 ? 6 : 5
     // Two of the young fronds fork from the base of the first stipe.
     for (let k = 0; k < (member === 0 && !low ? 2 : 1); k++) {
       const surface = member === 0 && !k
@@ -814,14 +842,8 @@ export function kelp(w, rng) {
       const spread = member * 2.1 + k * 1.2 + phase
       const full = -root
       const stem = (a: number) => {
-        const h = height * a, u = h / full
-        const loose = smooth(h / 1.6) * (.06 + .2 * u)
-        const angle = spread + h * .33
-        return [
-          x + lean * u - .42 * bow * sin(PI * u) + (.24 * (sin(h * .62 + phase) - sin(phase)) + .07 * sin(h * 1.9 + spread * 3)) * smooth(h) + loose * cos(angle),
-          root + h,
-          z + along * u + bow * sin(PI * u) * .8 + (.29 * (cos(h * .53 + phase) - cos(phase)) + .08 * sin(h * 1.6 + spread * 5)) * smooth(h) + loose * sin(angle),
-        ]
+        const h = height * a, [sx, sz] = bearing(own, x, z, h, full, spread)
+        return [sx, root + h, sz]
       }
       fronds.push({ stem, height, near, surface, flow, root, main: !k, tone, steps, away: hypot(x, z) })
     }
@@ -932,11 +954,11 @@ export function kelp(w, rng) {
   const clusters: number[][] = []
   if (cove || park) {
     const place = randGen(5113 + w.dive.site.id)
-    const plants = low ? 12 : 22
+    const plants = low ? 14 : 26
     for (let j = 0; j < plants; j++) {
       let x: number, z: number
       if (park) {
-        x = -11.6 - 6.4 * place()
+        x = -(j % 3 ? 11.6 : 9.4) - (j % 3 ? 6.4 : 1.8) * place()
         z = (j / plants - .5) * 29 + 1.6 * (place() - .5)
       } else {
         // Most of them stand inshore. A few close the far side of the bay.
@@ -977,25 +999,31 @@ export function kelp(w, rng) {
         ladder(steps, 2, pictures)
       }
     }
-    // Patches of canopy where the fronds of neighbouring plants meet.
-    const raft = low ? 9 : 17
+    // Patches of canopy where the fronds of neighbouring plants meet. None
+    // drifts between the sun and the first metres of the dive.
+    const raft = low ? 9 : 17, drift = randGen(7331 + w.dive.site.id)
     for (let j = 0; j < raft; j++) {
       let x: number, z: number
       if (park) {
-        x = -6.7 - 7.8 * place()
-        z = (j / raft - .5) * 25 + 2 * (place() - .5)
+        x = -6.7 - 7.8 * drift()
+        z = (j / raft - .5) * 25 + 2 * (drift() - .5)
       } else {
-        const bearing = PI - 1.25 + 2.5 * (j + place()) / raft
-        const r = 6.1 + 7.2 * place()
+        const bearing = PI - 1.25 + 2.5 * (j + drift()) / raft
+        const r = 6.1 + 7.2 * drift()
         x = r * cos(bearing)
         z = r * sin(bearing)
       }
-      const size = 1.3 + .7 * place(), turn = 2.4 + .8 * place()
-      const seed = (j % 2 ? .5 : 0) + .02 + .46 * place(), tone = place()
+      const open = () => {
+        const s = Math.max(0, Math.min(8 * slant[0], (-x - z - .49) / 2))
+        return hypot(x + s, z + .49 + s)
+      }
+      while (open() < 2.6) { x *= 1.04; z *= 1.04 }
+      const size = 1.3 + .7 * drift(), turn = 2.4 + .8 * drift()
+      const seed = (j % 2 ? .5 : 0) + .02 + .46 * drift(), tone = drift()
       rootY = -9
       for (let row = 0; row < 3; row++) for (let col = -1; col <= 1; col++) {
         const u = (row - 1) * size, v = col * size
-        const y = -.012 - .034 * place()
+        const y = -.012 - .034 * drift()
         vertexAt([x + u * cos(turn) - v * sin(turn), y, z + u * sin(turn) + v * cos(turn)], [0, 1, 0], row / 2, col, 0, -3,
           [seed, 1, .1 + .5 * tone, 1])
       }
@@ -1016,15 +1044,18 @@ export function kelp(w, rng) {
         const rest = height - h
         const lower = 1 - smooth((h / height - .1) / .38)
         const missing = sin(h * 1.9 + frond.tone * 21) + .5 * sin(h * 4.3 + frond.flow * 9)
-        if (next() > lower * .42 + .3 * smooth((missing - .7) / .7) || rest < 1.2) list.push({ frond, h })
-        // New blades split from the growing tip and separate with age.
-        h += spacing * (.72 + .56 * next()) * (.36 + .64 * smooth(rest / 1.4))
+        // The columns beside the line are bare at the foot, where divers pass.
+        const kept = next() > lower * .42 + .3 * smooth((missing - .7) / .7) || rest < 1.2
+        if (kept && !(frond.near && h < 3)) list.push({ frond, h })
+        // New blades split from the growing tip and separate with age. The
+        // columns beside the line carry most of the leaves.
+        h += spacing * (frond.near ? .74 : 1.12) * (.72 + .56 * next()) * (.36 + .64 * smooth(rest / 1.4))
       }
     }
     return list
   }
   const cost = (list: { frond: Frond }[]) =>
-    list.reduce((sum, { frond }) => sum + 4 + (frond.steps + 1) * (frond.steps > 8 ? 3 : 2), positions.length / 3)
+    list.reduce((sum, { frond }) => sum + 4 + (frond.steps + 1) * (frond.near && !low ? 3 : 2), positions.length / 3)
   let spacing = .15, list = nodes(spacing)
   while (cost(list) > ceiling) list = nodes(spacing *= 1.05)
   let previous: Frond | undefined, count = 0
