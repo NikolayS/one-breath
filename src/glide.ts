@@ -126,8 +126,9 @@ class StrokeControl {
     }
     // At 3× and 4× a whole glide can pass while the player reads
     // the prompt. Call a fast coast a little earlier at those speeds.
-    const lead = this.training && rate >= 3 && d.phase === 'down' && !active &&
-      this.rest != null && this.rest >= .31 - .09 * (rate - 2) && d.v >= .56 && !d.freefall && !this.turning(d)
+    const lead = this.training && rate >= 3 && !active && this.leg === d.phase && this.rest != null &&
+      this.rest >= .31 - .09 * (rate - 2) && !this.turning(d) && !d.freefall &&
+      (d.up ? d.v <= -.56 && !d.liftedHome : d.phase === 'down' && d.v >= .56)
     if (!lead && !this.ripe(d)) {
       if (!this.response) this.calls = null
       return
@@ -136,17 +137,16 @@ class StrokeControl {
     if (d.up) {
       // A glide only slows down, so the lift is at least this far away.
       this.calls = !d.liftsAt(d.depth + answerable * rate * d.v)
-      if (this.calls && this.training && rate > 1) this.response = reaction + .045
-      return
+    } else {
+      // Leave room for the plate cue. Estimate how far a slowing
+      // diver will coast during the response time, in game seconds.
+      const elapsed = reaction * rate
+      const coast = elapsed * d.v / (1 + .5 * elapsed)
+      // A fast playback can park the arms before a tap gets back. At
+      // buoyancy crossover the coach should let the diver enter freefall.
+      const falling = this.training && rate > 1 && d.buoyancyAt(d.depth + coast) < 0
+      this.calls = !falling && d.target - d.d > .85 + coast && !d.lowDescentReserve
     }
-    // Leave room for the plate cue. Estimate how far a slowing
-    // diver will coast during the response time, in game seconds.
-    const elapsed = reaction * rate
-    const coast = elapsed * d.v / (1 + .5 * elapsed)
-    // A fast playback can park the arms before a tap gets back. At
-    // buoyancy crossover the coach should let the diver enter freefall.
-    const falling = this.training && rate > 1 && d.buoyancyAt(d.depth + coast) < 0
-    this.calls = !falling && d.target - d.d > .85 + coast && !d.lowDescentReserve
     // Up to one more display interval can pass before the first
     // rendered frame, especially on a busy phone.
     if (this.calls && this.training) this.response = reaction + .045

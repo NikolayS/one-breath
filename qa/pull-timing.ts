@@ -192,15 +192,16 @@ for (const site of [0, 1, 2, 31, 46]) for (const rate of [1, 2, 3, 4]) {
 // Follow a full deep line at accelerated speeds, including the last
 // useful catch before freefall and the loaded pulls after the turn.
 // The display clock governs the player's reaction, not the dive clock.
-for (const site of [0, 1, 2, 31]) for (const rate of [1, 2, 3, 4]) for (const hz of [30, 60, 120]) {
-  const { d, control } = start(40, 'experienced', 'FIM', site)
-  const key = sites[site].name + ' ' + rate + '× ' + hz + ' Hz'
+const lines = [[0, 40], [1, 40], [2, 40], [31, 40], [0, 100], [0, 110]]
+for (const [site, target] of lines) for (const rate of [1, 2, 3, 4]) for (const hz of [30, 60, 120]) {
+  const { d, control } = start(target, 'experienced', 'FIM', site)
+  const key = sites[site].name + ' ' + target + ' m ' + rate + '× ' + hz + ' Hz'
   let pressedUntil = -1, answer = -1, elapsed = 0, atPlate = -1, firstUp = -1, down = 0, up = 0
   const tap = (frame: number) => { control.press(d); pressedUntil = frame + hz * .1 }
   d.start()
   while (d.phase === 'count') control.tick(d, 1 / 90, false)
   const diving = () => !d.finished && d.phase !== 'protocol'
-  for (let frame = 0; frame < hz * 200 && diving(); frame++) {
+  for (let frame = 0; frame < hz * 420 && diving(); frame++) {
     if (d.fillDue) d.chargeFill()
     if (d.phase === 'plate') {
       if (atPlate < 0) atPlate = frame
