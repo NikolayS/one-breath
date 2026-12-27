@@ -391,6 +391,43 @@ function versions(open: (disk: Disk) => any, was: number, credits: number, close
 }
 for (const open of [newTab, oldTab, liveTab]) for (const by of [-200, -80, 200]) for (const credits of [1250, 4000])
   for (const closed of [false, true]) for (const oldFirst of [false, true]) versions(open, dear.price + by, credits, closed, oldFirst)
+// Any order in two tabs with two price lists. What was earned is there, as
+// credits or as gear at the price of the purchase that stands.
+// The clock moves on, as two purchases of one item in the same millisecond
+// would count as one.
+let given = 0
+const systemClock = Date.now
+let instant = systemClock()
+Date.now = () => ++instant
+for (const by of [-150, 150]) for (let round = 0; round < 100; round++) {
+  const disk = start(1500), tabs = [newTab(disk), newTab(disk)], paid: Record<string, number> = {}, said: string[] = []
+  const shop = gear.filter(g => g.price > 250 && g.price < 900).slice(0, 14)
+  let earned = 1500, dives = 0
+  for (let step = 0; step < 16; step++, steps++) {
+    const later = pick(2), tab = tabs[later], what = pick(5), g = shop[pick(shop.length)], { price } = g, list = shop.map(x => x.price)
+    said.push(later + ['dive', 'buy', 'buy', 'save', 'look'][what])
+    if (later) for (const [i, x] of shop.entries()) if (i % 3) x.price += by
+    try {
+      if (what === 0) { const pay = 20 + pick(200); earned += pay; dives++; tab.dive(pay); tab.save() }
+      else if (what < 3) {
+        const had = tab.s.owned.includes(g.id)
+        if (buy(tab.s, g.id) && !had) paid[g.id + tab.s.bought[g.id]] = g.price
+        tab.save()
+      } else if (what === 3) tab.save()
+      else tab.look()
+      assert(tab.s.credits >= 0, 'Below zero after ' + said)
+    } finally { shop.forEach((x, i) => x.price = list[i]) }
+    assert.equal(g.price, price)
+  }
+  const { s } = tabs[0]
+  tabs[0].look(); tabs[0].save()
+  given += Object.keys(s.refused || {}).length
+  assert.equal(s.credits + s.owned.reduce((sum, id) => sum + (paid[id + s.bought?.[id]] || 0), 0), earned, 'Two price lists, after ' + said)
+  assert.equal(s.logs.length, dives)
+  assert(s.equipped.every((id: string) => s.owned.includes(id)))
+}
+Date.now = systemClock
+assert(given > 10, 'Hardly any purchase went back: ' + given)
 // The same gear in both, at two prices. One of them was paid, not both.
 for (const by of [-200, 200]) {
   const disk = start(), a = newTab(disk), old = newTab(disk)
