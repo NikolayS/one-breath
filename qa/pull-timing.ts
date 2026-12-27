@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
 import { turnRig } from './turn-rig.ts'
 import { V } from '../src/ocean.ts'
-import { Dive, events } from '../src/engine.ts'
+import { Dive, events, linePull } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
 import { easier, pullReadout } from '../src/pull-timing.ts'
 import { eliteProfile, trainingProfile } from '../src/training.ts'
@@ -20,8 +20,8 @@ const profiles = {
   experienced: eliteProfile('FIM'),
 }
 type Who = keyof typeof profiles
-const start = (target: number, who: Who, code = 'FIM', site = 1) => {
-  const d = new Dive({ code, target, site: sites[site], assist: true, mode: 'Training', training: structuredClone(profiles[who]),
+const start = (target: number, who: Who, code = 'FIM', site = 1, assist = true) => {
+  const d = new Dive({ code, target, site: sites[site], assist, mode: 'Training', training: structuredClone(profiles[who]),
     perks: loadout(fresh(), events[code], sites[site]).perks })
   return { d, control: strokeControl(d) }
 }
@@ -344,5 +344,41 @@ for (const [target, who, style] of [
     assert(Number.isFinite(least) && least > .008, run + ' ' + edge + ' skin to line centre ' + (least * 1000).toFixed(1) + ' mm')
   assert(stopper > .061 && gap.entry < .015 && gap.plate < .015, run + ' missed the line or caught the ball')
   if (who === 'beginner' && style === 'hold') assert(anchored > 4, 'The watch hand skipped the last catch')
+}
+// A two-second glide can put the tag hand on the last draw. Measure
+// both wrists through release as well as the skin at peak line load.
+for (const hz of [60, 90, 120]) for (const assist of [false, true]) {
+  const { d, control } = start(10, 'beginner', 'FIM', 0, assist)
+  const run = 'Last draw at ' + hz + ' Hz, assist ' + assist
+  const centre = V(), ball = V(0, .056 - d.target, 0)
+  let last = -99, held = 0
+  let previous: ReturnType<typeof rig.draw> | undefined
+  d.start()
+  for (let frame = 0; frame < 25 * hz && !d.up && d.phase !== 'plate'; frame++) {
+    if (!assist && d.ears > .68) d.equalize()
+    if (d.t - last > 2.4) {
+      last = d.t
+      control.press(d)
+    }
+    control.tick(d, 1 / hz, d.t - last < .1)
+    const remaining = d.target - d.d
+    if (d.phase !== 'down' || remaining >= 2) continue
+    const current = rig.draw(d, d.t)
+    if (previous) for (const i of [0, 1]) {
+      assert(current.wrists[i].distanceTo(previous.wrists[i]) * hz < 4.5, run + ' wrist jumped')
+    }
+    previous = current
+    let nearest = Infinity
+    for (const point of rig.skinOf('hands')) {
+      nearest = Math.min(nearest, point.distanceTo(w.diveLine.sample(-point.y, centre)))
+      assert(point.distanceTo(ball) > .061, run + ' hit the stopper')
+    }
+    assert(nearest > .008, run + ' fingers through line')
+    if (linePull(d.cycle) > .75 && d.drive > .75 && remaining < 1.6 && remaining > .2) {
+      assert(nearest < .02, run + ' lost the line at ' + d.d.toFixed(2) + ' m')
+      held++
+    }
+  }
+  assert(d.phase === 'plate' && held >= .27 * hz, run + ' missed the last draw')
 }
 console.log('PASS · A glide before the next pull pays, a held button costs what it did, and extra taps do nothing')

@@ -1244,8 +1244,17 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // other hand can finish a draw above the stopper, or go straight to
   // the turn grip below it if the next catch would meet the ball.
   const atPlate = p.pull && !p.up && reach > 0 && !p.reverse
-  const finishDraw = s > 0 ? 1 - p.plateGrip : 0
-  const quit = atPlate ? Math.max(interrupted, clamp((reach - .22 * finishDraw) / .38)) : interrupted
+  const handCycle = (p.f + (s > 0 ? .5 : 0)) % 1
+  // Decide from the planted station. If there is room above the ball,
+  // the tag hand can still carry the last loaded part of the pull.
+  const tagDraw = atPlate && s < 0 && p.plateGrip < .39
+  let quit = interrupted
+  if (atPlate) {
+    const release = tagDraw
+      ? Math.max(flex(reach, .68, .98), flex(handCycle, .247, .39))
+      : clamp((reach - (s > 0 ? .29 * (1 - p.plateGrip) : 0)) / .38)
+    quit = Math.max(quit, release)
+  }
   const freeReach = atPlate ? reach * (1 - grip * (1 - quit)) : reach
   const turnCatch = atPlate && s > 0 ? grip * p.plateGrip : 0
   const thumbOff = flex(quit, 0, .25), fingersOff = flex(quit, .06, .4)
@@ -1255,8 +1264,9 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // An EQ at the end of a coast can otherwise pull bent fingers
   // through the line for a few frames just before the grip sets.
   // At the other end of the pull, finish letting go of it first.
+  // A reach for the plate fades body roll before the hand is free.
   const clearMask = p.lineTrail && s === p.pinchSide && eq
-    ? p.lineTrail * (1 - p.freefall) * smooth(p.power / .65) *
+    ? (atPlate ? 1 : p.lineTrail) * (1 - p.freefall) * smooth(p.power / .65) *
       pulse((p.f + (s < 0 ? .13 : .63)) % 1, .025, .15, .384 + p.carry, .5 + p.carry)
     : 0
   const pinch = clipGrip || (s === p.pinchSide ? eq * (1 - clearMask) * (s < 0 ? 1 - reach : 1) : 0)
@@ -1488,7 +1498,10 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // A hand that lets go backs out along its open fingers and lifts the
     // palm. Only then does it follow the forearm.
     const back = flex(quit, .2, .6), clear = .03 * (back + palmUp)
-    station.add(V(s * (.1065 - .008 * cant + .0774 * back + .52 * clear), 0, -.0165 - .0457 * back + .86 * clear)
+    // Clear the knuckles on the low return as the shoulders rise past the hand.
+    const finish = lowDraw * pulse(handCycle, .19, .26, .28, .33)
+    station.add(V(s * (.1065 + .006 * finish - .008 * cant + .0774 * back + .52 * clear),
+      0, -.0165 + .012 * finish - .0457 * back + .86 * clear)
       .applyAxisAngle(Y, purchase).applyQuaternion(diagonal).applyQuaternion(p.rope.tilt))
     target.lerp(station, hold * lineGrip)
     // Approach from the side of the line, then turn the palm in. On
@@ -1502,6 +1515,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // the hand has started its normal recovery it needs no second sweep.
     const last = arc * p.leaveLine * (1 - flex(p.f % .5, .215, .30))
     target.y -= .028 * hook
+    if (tagDraw) target.y -= .08 * hook * reach
     // Clear the opening fingers on a low release. After a long glide
     // the wrist can already be moving up past the old grip. Give
     // the fingers room to straighten before bringing them back in.
@@ -1944,7 +1958,6 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // Feather the returning palm through the water, relaxing the fingers
   // just before the thumb rotates into the next catch.
   const freePalm = p.lineTrail * (1 - p.freefall) * (1 - pinch) * (1 - brace)
-  const handCycle = (p.f + (s > 0 ? .5 : 0)) % 1
   const recoveryPalm = freePalm ? pulse(handCycle, .58, .744, .827, .985) * freePalm : 0
   // Relax the fingers as they clear the line. Straighten them once
   // the wrist levels out alongside the thigh.
@@ -2175,6 +2188,8 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // It would cross the line on the way to its open pose.
   // The last pull rolls onto the turning grip. Let the index uncurl
   // a few degrees before the other fingers and curl last over the line.
+  // Roll the thumb off before the palm follows the tag.
+  if (tagDraw) arm.leaving += hold * Math.max(.32 * flex(handCycle, .178, .245), .27 * flex(reach, .23, .62))
   arm.indexEase = s > 0 && atPlate ? .055 * pulse(reach, .08, .22, .76, .96) : 0
   arm.eased = spent
   arm.hook = closed * (peel - ending)
@@ -2209,7 +2224,8 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   const extended = p.rideBlend && p.style === 'bi'
   // On a rope pivot guide the hand farther into the lift so that it
   // does not snap back as the elbow begins to fold.
-  const releaseAt = p.plant?.age ? .38 : p.pivotPalm ? .55 : .72
+  // Let the free arm swing into range before pulling the fingertips to the tab.
+  const releaseAt = p.plant?.age ? .38 : p.pivotPalm ? .55 : atPlate ? .85 : .72
   if (tag > releaseAt && p.tab && pass < (extended ? 12 : 4)) {
     const offset = p.tab
       .clone()
