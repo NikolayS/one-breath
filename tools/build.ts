@@ -16,8 +16,14 @@ for (const [key, entry] of Object.entries(entries)) {
   if (!pattern.test(html)) throw Error('No script for ' + key)
   const stylesheet = /href="style\.css(?:\?v=[a-z0-9]+)?"/
   if (!stylesheet.test(html)) throw Error('No stylesheet for ' + key)
-  const updated = html.replace(pattern, 'build/' + key + '.js?v=' + version)
+  let updated = html.replace(pattern, 'build/' + key + '.js?v=' + version)
     .replace(stylesheet, 'href="style.css?v=' + cssVersion + '"')
+  if (key === 'game') {
+    const loader = /<script id="first-view">[^]*?<\/script>/
+    if (!loader.test(updated)) throw Error('Missing first view script in the game')
+    const first = (await bundle('src/first-view.ts')).trim()
+    updated = updated.replace(loader, () => '<script id="first-view">' + first + '</script>')
+  }
   if (check) {
     if (updated !== html || !await output.exists() || await output.text() !== code)
       throw Error('Outdated GitHub Pages files for ' + key + '. Run bun run build.')

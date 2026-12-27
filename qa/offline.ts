@@ -40,6 +40,7 @@ const script = '(' + bootstrap.toString() + ')(' + [art, read('style.css')].map(
 const html = read('index.html')
   .replace('<head>', () => '<head>\n<!-- Original One Breath work\n' + read('../LICENSE') + '\n-->')
   .replace(/<link rel="(?:preload|stylesheet)"[^>]*>\n?/g, '')
+  .replace(/<script id="first-view">[^]*?<\/script>\n?/, '')
   .replaceAll('assets/mark.svg', 'data:image/svg+xml;base64,' + art['assets/mark.svg'][1])
   .replace(/<script type="module" src="build\/game\.js[^"]*"><\/script>/, () => '<script type="module">' + script + '</script>')
 assert(!html.includes('src="build/game.js') && html.split('</script>').length === 2)
