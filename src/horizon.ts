@@ -1691,6 +1691,32 @@ const edgeResolve = `
   }
 `
 
+// How far the rays of the picture that go down reach along a direction above
+// the horizon. They reach furthest at the edge of what is left of the picture
+// under the horizon, and along a straight edge there is only one such place.
+function lowerRays(m: ArrayLike<number>, x: number, y: number, z: number) {
+  let best = -Infinity
+  const edge = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) =>
+    [0, 1, 2].map(k => m[8 + k] + m[12 + k] + i * m[k] + j * m[4 + k]))
+  const under = edge.flatMap((from, i) => {
+    const to = edge[(i + 1) % 4], kept = from[1] <= 0 ? [from] : []
+    if (from[1] <= 0 === to[1] <= 0) return kept
+    const cut = from[1] / (from[1] - to[1])
+    return [...kept, from.map((v, k) => k === 1 ? 0 : v + (to[k] - v) * cut)]
+  })
+  const dot = (p: number[], q: number[]) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], way = [x, y, z]
+  under.forEach((from, i) => {
+    const along = under[(i + 1) % under.length].map((v, k) => v - from[k])
+    const a = dot(way, from), b = dot(way, along), c = dot(from, along)
+    const at = (b * dot(from, from) - a * c) / (a * dot(along, along) - b * c)
+    for (const t of at > 0 && at < 1 ? [0, at] : [0]) {
+      const ray = from.map((v, k) => v + t * along[k])
+      best = Math.max(best, dot(way, ray) / Math.sqrt(dot(ray, ray)))
+    }
+  })
+  return best
+}
+
 // At the waterline read opaque depth for refraction, and reflect just
 // the swimmers, rig and float into a smaller target.
 export class Horizon {
@@ -2144,8 +2170,9 @@ export class Horizon {
     }
     this.dry = w + Math.min(0, axis - extent) > .0015
     plane.set(a, .115, b, this.dry ? 1 : w)
-    // Only downward rays can sample the reflected actors.
-    if (w + Math.hypot(a, b) < -.0015) this.reflect = false
+    // Only downward rays can sample the reflected actors. On the way out the
+    // water may lean up in front of the lens. Then none in the picture is dry.
+    if (w < 0 && w + lowerRays(m, a, .115, b) < -.0015) this.reflect = false
     return true
   }
   useResolve(world) {
