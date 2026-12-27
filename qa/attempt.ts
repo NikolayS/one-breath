@@ -8,6 +8,7 @@ import { sites, tour } from '../src/world.ts'
 // Use the same shop, max tour benefit and largest avatar preset as the
 // reported 130 m result. Don't normalize gear or inject a scoring bonus.
 const kit = fresh()
+const club = fresh()
 kit.completed = tour.map(stage => stage.id)
 kit.credits = 1e6
 for (let i = 0; i < slots.length; i++)
@@ -18,16 +19,22 @@ export type Attempt = {
   pace?: number, lungs?: number, start?: ReturnType<typeof import('../src/recovery.ts').recoveryAt>,
   tune?: typeof kit.tune, bursts?: [drive: number, coast: number]
   tagDelay?: number
+  siteId?: number, system?: 'AIDA' | 'CMAS', equipment?: 'club' | 'upgraded'
+  // Use earlyAt for an announced dive that turned short without a tag.
+  earlyAt?: number
+  waitAtWall?: (d: Dive) => boolean
 }
 export function play(code: string, target: number, {
   best = target, hz = 90, hold = false, rest = 96, pace = .67, lungs = 7, tune, bursts, start, tagDelay = 0,
+  siteId, system, equipment, earlyAt, waitAtWall,
 }: Attempt = {}) {
-  const event = events[code], site = sites[event.pool ? 4 : 0]
+  const event = events[code], site = sites[siteId ?? (event.pool ? 4 : 0)]
+  const bag = equipment === 'club' ? club : kit
   const training = eliteProfile(code)
   if (!event.speedEvent) training.best[code] = best
   training.lungs = lungs
-  const d = new Dive({ code, target, site, training, assist: hz !== 90,
-    mode: hz === 90 ? 'Competition' : 'Training', perks: loadout({ ...kit, tune }, event, site).perks })
+  const d = new Dive({ code, target, site, training, system, assist: hz !== 90,
+    mode: hz === 90 ? 'Competition' : 'Training', perks: loadout({ ...bag, tune }, event, site).perks })
   const controls = strokeControl(d)
   d.start(start)
   let pressed = false
@@ -35,8 +42,9 @@ export function play(code: string, target: number, {
   for (let i = 0; i < hz * 1000 && !d.finished; i++) {
     if (d.fillDue) assert(d.chargeFill())
     if (d.check || (!d.assist && d.ears > .72)) d.equalize()
-    if ((d.phase === 'plate' && d.atPlateTime >= tagDelay) ||
-        (d.phase === 'wall' && (!d.sprint || d.energy > rest))) d.turn()
+    if ((d.phase === 'down' && earlyAt != null && d.d >= earlyAt && !d.braking) ||
+        (d.phase === 'plate' && d.atPlateTime >= tagDelay) ||
+        (d.phase === 'wall' && (!d.sprint || (waitAtWall ? !waitAtWall(d) : d.energy > rest)))) d.turn()
     if (d.phase === 'protocol') d.signal(d.protocol)
     const swim = hold || (d.sta ? d.focus < .5 : d.pool ? !!d.sprint || d.v < d.maxSpeed * pace :
       d.up ? d.d > 6 || d.v > -.38 : d.d < 19 || d.v < .36)

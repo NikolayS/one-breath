@@ -23,8 +23,13 @@ const samples: Split[] = [
     note:'Monofin ascent, game uses bifins', source:'https://www.deeperblue.com/new-world-record-in-variable-weight-for-annelie-pompe/' },
   { name:'Ben Noble', code:'VWT', metres:100, down:60, total:148,
     note:'Additional historical comparison', source:'https://www.deeperblue.com/new-australian-record-in-variable-weight-for-ben-noble/' },
-  { name:'Tanya Streeter', code:'VWT', metres:113, down:76, total:200,
-    note:'Training, rope pulls on return', source:'https://www.deeperblue.com/world-record-diary-part-ix/' },
+  // Same training week. Article IX reports two distinct dives.
+  ...([[101,64,170,'vii'], [105,70,176,'viii'], [109,66,184,'viii'],
+    [113,72,192,'ix'], [117,76,200,'ix']] as const).map(([metres,down,total,part]) => ({
+      name:'Tanya Streeter', code:'VWT', metres, down, total,
+      note:'Training, mixed fin and rope return. Same swimmer and week',
+      source:'https://www.deeperblue.com/world-record-diary-part-' + part + '/'
+    })),
   { name:'Renee Blundon', code:'FIM', metres:56.6, down:74, total:149,
     note:'Training, early turn', source:'https://www.freediving.life/blog/56m-free-immersion/' },
   { name:'Renee Blundon', code:'CWT', metres:55.9, down:59, total:113,
@@ -35,19 +40,22 @@ const samples: Split[] = [
 if (import.meta.main) {
   const row = (...v:(string|number)[]) => console.log(v.map(x=>typeof x === 'number'? +x.toFixed(2):x).join('\t'))
   row('code','name','m','real_down_s','real_post_touch_s','real_total_s','pace','game_down_s','game_post_touch_s',
-    'game_total_s','card','down_error_pct','post_touch_error_pct','total_error_pct','note','source')
-  for (const r of samples) for (const pace of ['reference', 'hold', 'longer glide', 'stock belt', 'default']) {
+    'game_total_s','card','down_error_pct','post_touch_error_pct','total_error_pct','elapsed_s','outcome','note','source')
+  for (const r of samples) for (const pace of ['reference', 'hold', 'longer glide', 'stock belt', 'stock fitting', 'club']) {
     const settings = tuned[r.code]
+    const stockFit = pace === 'stock fitting' || pace === 'club'
     const d = play(r.code,r.metres,{ ...settings, tagDelay:r.tag, hold:pace === 'hold',
-      lungs:pace === 'default' ? 6.2 : 7,
-      tune:pace === 'default' ? stock :
+      equipment:pace === 'club' ? 'club' : 'upgraded',
+      lungs:stockFit ? 6.2 : 7,
+      tune:stockFit ? stock :
         pace === 'stock belt' ? { ...settings.tune, saltKg:stock.saltKg } : settings.tune,
       bursts:pace === 'hold' ? undefined : pace !== 'longer glide' ? settings.bursts :
         [settings.bursts[0],settings.bursts[1]+.5] })
     const up = r.total-r.down, after = d.t-d.plateAt
     const error = (n:number,ref:number) => 100*(n/ref-1)
     const ok = d.card === 'white'
-    row(r.code,r.name,r.metres,r.down,up,r.total,pace,d.plateAt,ok?after:'',ok?d.t:'',d.card,
-      error(d.plateAt,r.down),ok?error(after,up):'',ok?error(d.t,r.total):'',r.note,r.source)
+    row(r.code,r.name,r.metres,r.down,up,r.total,pace,d.plateAt??'',ok?after:'',ok?d.t:'',d.card,
+      d.plateAt != null ? error(d.plateAt,r.down) : '',ok?error(after,up):'',ok?error(d.t,r.total):'',
+      d.t,ok?'finished':d.reason,r.note,r.source)
   }
 }
