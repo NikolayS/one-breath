@@ -2,9 +2,10 @@
 // one tap away, and the line at the buoy speaks of the same goal.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { events, pretty, range, saveReserve } from '../src/engine.ts'
+import { clock, events, pretty, range, saveReserve } from '../src/engine.ts'
 import { diveMoment, repeatNote, startTold, tiredStart } from '../src/debrief.ts'
 import { goalFor, settleTraining, trainingProfile } from '../src/training.ts'
+import { reserveNeeded, restAdvice, restUntil } from '../src/recovery.ts'
 import * as view from '../src/training-view.ts'
 const lines = await import('../src/at-buoy.ts') as any
 const src = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8')
@@ -161,6 +162,87 @@ for (const limit of [15, 200]) {
   assert.deepEqual(profile.steps.FIM, { easy: 1, failed: 0 })
   const deep = range('FIM', 200)
   assert.equal(goalFor(profile, 'FIM', deep), goalFor(trainingProfile(JSON.parse(JSON.stringify(profile))), 'FIM', deep))
+}
+// The repeat countdown and the card should aim for the same reserve.
+// Otherwise following "target reached" sends a beginner back to 10 m
+// with only eight points in hand, however many white cards they earn.
+{
+  const profile = trainingProfile(), code = 'FIM'
+  const first = dived(profile, code, 10, 'white', 31)
+  assert.match(view.nextLine(first), /36% left/)
+  assert.equal(reserveNeeded([first], code, 10, profile), 100)
+  const tired = { ...dived(profile, code, 10, 'white', 19), entryReserve: 78 }
+  assert.equal(reserveNeeded([tired, first], code, 10, profile), 95)
+  const now = 1_800_000_000_000, record = { since: now, seconds: 60, deficit: 82 }
+  const advice = restAdvice(record, [tired, first], code, 10, now, profile)
+  assert.equal(advice.wait, restUntil(record, 95, now))
+  assert.equal(advice.start, 'Start at 18%')
+  assert.match(advice.hint, /Rest to 95%/)
+  assert.equal(restAdvice(record, [tired, first], code, 10, now + advice.wait * 1000, profile), null)
+}
+// A card from a short site can be the cost reference on a longer line.
+// Use today's best and failed step, even when the card predates them.
+{
+  const profile = trainingProfile(), code = 'FIM'
+  const card = { code, site: 30, card: 'white', result: 15, target: 15, energy: 40, entryReserve: 100 }
+  const earlier = { ...card, training: settleTraining(profile, card, range(code, 15)) }
+  assert.equal(earlier.training.opens, undefined)
+  assert.equal(reserveNeeded([earlier], code, 15, profile), 88)
+  const newer = dived(profile, code, 20, 'white', 30)
+  assert.equal(reserveNeeded([newer, earlier], code, 15, profile), 70)
+  assert.equal(reserveNeeded([newer, earlier], code, 20, profile), 94)
+}
+{
+  const profile = trainingProfile({ xp: 1100, practice: { CWT: 300 }, best: { CWT: 80 } })
+  const best = dived(profile, 'CWT', 80, 'white', 28)
+  assert.equal(reserveNeeded([best], 'CWT', 80, profile), 82)
+  const missed = { code: 'CWT', target: 85, result: 73, card: 'yellow', energy: 4 }
+  settleTraining(profile, missed, range('CWT', 200))
+  assert.equal(reserveNeeded([missed, best], 'CWT', 80, profile), 92)
+  assert.equal(reserveNeeded([missed, best], 'CWT', 85, profile), 100)
+}
+// Run the result countdown with a fixed game clock and a minimal gauge.
+// The primary button can offer a longer dive than the one just finished.
+const resultClock = new Bun.Transpiler({ loader: 'ts' }).transformSync(src.match(/^function resultRecovery\(\) \{[\s\S]*?^\}/m)![0])
+function status(log, training, tour = -1, elapsed = 0) {
+  const node = { textContent: '' }, record = { since: 0, seconds: 60, deficit: 80 }
+  new Function('state', '$', 'reserveNeeded', 'repeatNote', 'recoveryAt', 'showReserve', 'restUntil', 'clock', 'clearInterval', 'setInterval',
+    'onward', 'pretty', resultClock + '\nlet recoveryTimer; resultRecovery()')(
+    { logs: [log], training, tour, recovery: record }, id => id === '#repeatStatus' ? node : { isConnected: true },
+    reserveNeeded, repeatNote, () => ({ remaining: 60 - elapsed }), () => {}, (r, n) => restUntil(r, n, elapsed * 1000),
+    clock, () => {}, () => {}, view.onward, pretty)
+  return node.textContent
+}
+{
+  const profile = trainingProfile({ xp: 1100, practice: { CWT: 300 }, best: { CWT: 70 } })
+  const prior = dived(profile, 'CWT', 70, 'white', 30)
+  assert.equal(card(prior).main[0].text, 'Train at 75 m')
+  assert.match(status(prior, profile), /75 m.*100% in 01:00/)
+  assert.match(status(prior, profile, -1, 60), /75 m.*100% reserve ready/)
+  assert.match(status(prior, profile, 0), /Repeat target.*81%/)
+  const red = { code: 'CWT', target: 75, result: 75, card: 'red', blackout: true, energy: 0, entryReserve: 90 }
+  const missed = { ...red, training: settleTraining(profile, red, range('CWT', 200)) }
+  assert.equal(card(missed).main[0].text, 'Step back to 70 m')
+  for (const entryReserve of [90, 95, 99]) {
+    const low = { ...missed, entryReserve }
+    assert.equal(repeatNote(low, 70), '')
+    assert.match(status(low, profile), /retry 75 m.*100% in 01:00/)
+    assert.equal(reserveNeeded([low], 'CWT', 75, trainingProfile()), 100)
+    const same = { ...low, training: { next: 75 }, film: [[0]], time: 60,
+      turned: { by: 'warning', at: 72, reserve: 5, cost: 8 } } as any
+    assert.match(diveMoment([same], same).note, /Rest longer first\./)
+  }
+  assert.match(status({ ...missed, entryReserve: 100 }, profile), /Rest alone won’t be enough/)
+  assert.match(after('CWT', 80, 20, { entryReserve: 90, energy: 3 }), /Rest longer first\.$/)
+  assert(after('CWT', 80, 20, { entryReserve: 99, energy: 3 }).endsWith(saveReserve('CWT')))
+  // Old cards lack a recorded starting reserve. Only a known best in
+  // this discipline calls for a full gauge on the next step.
+  const old = [{ code: 'CWT', target: 70, card: 'white', result: 70, training: {} }]
+  const migrated = trainingProfile({ xp: 450 }, old)
+  assert.equal(reserveNeeded(old, 'CWT', 75, migrated), 100)
+  assert.equal(reserveNeeded(old, 'CWT', 70, migrated), 90)
+  assert.equal(reserveNeeded(old, 'FIM', 35, migrated), 90)
+  assert.equal(reserveNeeded([], '2×50', 100, trainingProfile({ best: { '2×50': 47 } })), 90)
 }
 // A logbook without that field is read from the oldest dive to the newest.
 for (const [energies, goal] of [[[3, 40], 80], [[40, 3], 85]] as const) {
