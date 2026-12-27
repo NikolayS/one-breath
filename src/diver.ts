@@ -498,7 +498,8 @@ function basePose(d, cycle: number, time: number) {
     // separately so the shoulder, wrist and buoy stay in contact.
     chest: d.breath ? breath * (1 + filled * (d.startLitres / 6 - 1)) +
       (1 - air) * (d.lungVolume / 6 - 0.42) * 1.35 : undefined,
-    mouth,
+    // A race clock can stop while the mouth is still under the surface.
+    mouth: water.pad && (d.recover || water.pad.final) ? mouth * smooth((air - .88) / .12) : mouth,
     rounded,
     voice,
     entry: duck

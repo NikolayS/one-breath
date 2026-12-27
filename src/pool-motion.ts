@@ -25,15 +25,16 @@ export function laneStroke(d, water) {
 // Local +Y runs from pelvis to head, local +Z points out of the chest.
 // A roll about Y takes both pockets with the hips, even at full tuck.
 export function laneMotion(d, root, pose, lane, t, water) {
-  const along = clamp(d.d - d.laps * 50, 0, 50)
+  const laps = water.pad?.laps ?? d.laps
+  const along = water.pad ? 50 - water.pad.left : clamp(d.d - laps * 50, 0, 50)
   const left = 50 - along
-  const dir = d.laps % 2 ? -1 : 1
+  const dir = laps % 2 ? -1 : 1
   const start = !d.laps || d.sprint
-  const push = d.pushTime
+  const push = water.pad ? water.depart - water.pad.setup : d.pushTime
   // The knees and ankles open over most of a second. Any faster and the hips
   // shoot off the wall ahead of the recorded speed.
   const drive = start || !d.calm ? push : (push + .1) / 1.7 - .1
-  const age = d.laps ? d.t - d.turnAt : d.t
+  const age = water.pad ? water.depart : d.laps ? d.t - d.turnAt : d.t
   const setup = age - push
   const phase = clamp(age / setup)
   const lift = d.sta ? water.air : water.rising
@@ -67,10 +68,10 @@ export function laneMotion(d, root, pose, lane, t, water) {
   pose.turn = pose.entry = 0
   pose.pose = surface
   pose.glance *= .28
-  const rotation = d.laps * PI - PI * (1 - turn)
+  const rotation = laps * PI - PI * (1 - turn)
   // Let the shoulders turn toward the officials without sweeping the
   // blade sideways. Retrace this stance on a sprint restart.
-  const restart = d.laps && d.sprint
+  const restart = laps && d.sprint
   const shoulderTurn = dir * .56 * (landing * lift - (restart ? first : 0))
   const float = d.sta ? floatPose(d, t, lift, pose.breath) : null
   const heading = rotation + dir * (first * (restart ? PI - finishHeading : wallHeading) +
@@ -118,7 +119,7 @@ export function laneMotion(d, root, pose, lane, t, water) {
   const pad = .034 + .176 * ramp(climb, 0, .32)
   const inverse = distance < 1 || brace ? root.quaternion.clone().invert() : null
   pose.lane = {
-    phase, dir, side, brace, draw, reach, absorb, fold, load, first, push, climb, landing, static: d.sta,
+    pad: water.pad, phase, dir, side, brace, draw, reach, absorb, fold, load, first, push, climb, landing, static: d.sta,
     start, pivot, approach, left, along, heading, edge, shoulderTurn,
     wrist: brace ? root.worldToLocal(V(lane + mix(home ? .536 + (d.sta ? .19 * (wallHeading - facing(d)) : 0) : .435, .238, climb), wristY, edge + side * pad)) : null,
     // Use the wall normal and the level rim, independent of breathing.
@@ -165,7 +166,9 @@ export function seatAtWall(body, pose) {
     let tip = -Infinity
     for (const digit of arm.fingers) tip = Math.max(tip, axis.dot(digit[2].to))
     const press = ramp(a.left, 1.14, .98) * ramp(a.climb, .66, .98)
-    inset += clamp(tip + .004 - inset, -.058, .058) * press
+    // Leave a visible closing gap on a slow coast until the official touch.
+    const clear = a.pad ? .0007 + .22 * a.pad.gap : .004
+    inset += clamp(tip + clear - inset, -.058, .058) * press
   }
   if (a.reach) {
     const tip = body.arms[0].fingers[2][2].to.clone().applyQuaternion(root.quaternion)

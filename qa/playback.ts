@@ -133,6 +133,11 @@ for (const [code, e] of Object.entries(events)) {
   assert.equal(d.t, 0)
   assert.equal(waterline(d).air, 1)
   assert.equal(movie.sample(d, movie.finish), 'Surface protocol')
+  if (d.sprint) {
+    const lift = waterline(d).air
+    assert(lift > .74 && lift < .78, code + ' should meet the pad underwater')
+    movie.sample(d, movie.finish + .4)
+  }
   assert.equal(waterline(d).air, 1)
   assert.equal(movie.sample(d, movie.end), '“I’m OK”')
   assert.equal(d.protocol, 3)
@@ -167,7 +172,13 @@ for (const [code, e] of Object.entries(events)) {
     movie.sample(d, t)
     const h = waterline(d)
     assert(Number.isFinite(h.air) && Math.abs(h.air - prev) < 0.08, code + ' camera jump at ' + t)
-    if (d.recover || d.phase === 'protocol' || t < 0) assert.equal(h.air, 1)
+    if (d.recover || d.phase === 'protocol' || t < 0) {
+      const since = d.recover ? d.wallTime : d.surfaceTime
+      if (d.sprint && t >= 0 && since < .4) {
+        assert(h.air > .74 && h.air <= 1)
+        if (since < .04) assert(h.air < .85, code + ' jumped straight onto the rim')
+      } else assert.equal(h.air, 1)
+    }
     if (d.phase === 'wall' && !d.sprint) assert.equal(h.air, 0)
     prev = h.air
     frames++

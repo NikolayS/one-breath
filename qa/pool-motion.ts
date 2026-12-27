@@ -84,7 +84,9 @@ for (const code of [...codes, 'STA']) {
     return Array.from({ length: joints.count }, (_, i) => i)
       .filter(i => suit.list[joints.getX(i)].name.startsWith(prefix))
   }))
-  for (const t of [-2.8, -1, -.1, movie.finish, movie.finish + .35]) {
+  // Races finish at the submerged pad. The grip on the rim follows.
+  const surfaced = movie.finish + (d.sprint ? .4 : 0)
+  for (const t of [-2.8, -1, -.1, surfaced, surfaced + .35]) {
     sample(t)
     root.updateMatrixWorld(true)
     const side = Number(root.position.z < 0)
@@ -106,7 +108,7 @@ for (const code of [...codes, 'STA']) {
   for (const ratio of [.43, .48]) {
     w.camera.aspect = ratio
     w.w = w.host.clientWidth = ratio * w.h
-    for (const t of [-1, movie.finish + .32]) {
+    for (const t of [-1, surfaced + .32]) {
       sample(t)
       w.camera.updateMatrixWorld()
       const arm = body.arms[Number(root.position.z < 0)]
@@ -130,7 +132,7 @@ for (const code of [...codes, 'STA']) {
     const wall = log.film.find(row => row[7] === lap - 1 && row[6] === 4)
     const turn = log.film.find(row => row[7] === lap)
     assert(wall && turn && wall[0] < turn[0])
-    sample(wall[0] / 1000 + .1)
+    sample(wall[0] / 1000 + (d.sprint ? .4 : .1))
     assert.equal(d.d, 50 * lap)
     if (d.sprint) assert(tip(0).y > .087 && gap(tip(0)) < 0)
     else assert(tip(0).y < -.65 && Math.abs(gap(tip(0))) < .015, code + ' missed touch')
@@ -198,6 +200,10 @@ for (const code of [...codes, 'STA']) {
     const hand = tip(endHand)
     if (hand.y < 0 && Math.abs(gap(hand)) < .025) touched = true
     if (body.head.localToWorld(V(0, .029, .146)).y > .02) assert(touched, code + ' early breath')
+  }
+  if (d.sprint) {
+    assert(tip(endHand).y < 0 && Math.abs(gap(tip(endHand))) < .01)
+    sample(surfaced)
   }
   assert(touched && gap(tip(endHand)) < 0 && tip(endHand).y > .085)
   assert(handAngle(endHand) < 48, code + ' bent wrist on finish')

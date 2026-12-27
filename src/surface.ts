@@ -57,16 +57,45 @@ export function signals(maskAt, signalAt, voiceAt, rules = rulesFor(), clipAt?) 
 // the end first, then holds up the card.
 export const afterword = (mode?: string) => mode && mode !== 'Training' ? 3.6 : 1.31
 
-// Lift the head before the wall, not after the official surface clock starts.
-// The intermediate walls of distance events stay submerged. In speed events
-// the athlete floats between every length and rolls into the next push-off.
+// The last .94 m of the pose curve carries the fingers from the submerged
+// timing pad to the rim. Run that part on time after the touch. A coasting
+// swimmer can take many seconds to travel the last metre of the lane.
+function speedWall(d) {
+  const rise = .39, setup = .86
+  const age = Math.max(0, d.t - d.turnAt)
+  const overlap = d.laps && age < setup && d.wallTouch != null
+    ? clamp(rise - (d.turnAt - d.wallTouch), 0, rise) : 0
+  // An immediate push uses the first part of the existing tuck to finish
+  // rising. The foot plant and the start of extension stay on the clock.
+  const turning = overlap > 0 && age < overlap
+  const u = clamp((age - overlap) / (setup - overlap))
+  const depart = turning ? d.t : overlap
+    ? setup * u + overlap * u * (1 - u) * (1 - 2 * u)
+    : Math.min(d.t, age)
+  const laps = d.laps - Number(turning)
+  const gap = Math.max(0, (laps + 1) * 50 - d.d)
+  const final = d.target - d.d < 1e-6
+  const time = final ? d.surfaceTime + (d.presentation || 0) :
+    turning || (!gap && d.finished && d.wallTouch != null) ? d.t - d.wallTouch :
+    d.recover ? d.wallTime : 0
+  const f = clamp(time / rise)
+  // The fingertips move steadily while they slide up the pad. Ease at
+  // either end without a burst of wrist motion on the edge of the rim.
+  const slide = f < .1 ? 5 * f * f : f > .9 ? .9 - 5 * (1 - f) ** 2 : f - .05
+  const left = gap + .94 * smooth(1 - gap / 5) * (1 - slide / .9)
+  return { left, laps, depart, gap, setup, final }
+}
+
+// Distance swimmers stay submerged on intermediate turns. A speed swimmer
+// can rise to rest at each wall before pushing off again.
 export function waterline(d) {
   const ready = d.phase === 'ready' || d.phase === 'count'
   const returningUp = d.up || d.braking
   // A wrong first signal or none at all still ends the dive up here. The
   // window only runs at the surface.
   const surface = d.phase === 'protocol' || (d.finished && (d.protocol > 0 || d.surfaceTime > 0))
-  const depart = d.sprint ? Math.min(d.t, d.t - d.turnAt) : d.t
+  const pad = d.sprint && !d.drift ? speedWall(d) : null
+  const depart = pad?.depart ?? (d.sprint ? Math.min(d.t, d.t - d.turnAt) : d.t)
   // A static hold starts with the face. The legs float up behind it.
   const entry = d.sta ? 4.4 : d.pool ? 1.48 : 1.94
   const prep = ready ? 1 : surface ? 0 : 1 - smooth(depart / entry)
@@ -74,16 +103,17 @@ export function waterline(d) {
     lift = 1.84
   if (d.pool) {
     const wall = d.sprint ? (d.laps + 1) * 50 : d.target
-    remaining = Math.max(0, wall - (d.sta ? d.t : d.d))
+    remaining = pad?.left ?? Math.max(0, wall - (d.sta ? d.t : d.d))
     lift = d.sta ? 4.2 : d.sprint ? 2.93 : 2.23
   } else if (returningUp) remaining = d.d
   // When the diver turns early, interpolate from the actual entry pose.
   const rotate = returningUp ? smooth(turnAge(d) / 0.64) : 1
-  const amount = surface ? 1 : smooth(1 - remaining / lift) * rotate
+  const surfaced = surface && !pad?.final
+  const amount = surfaced ? 1 : smooth(1 - remaining / lift) * rotate
   const rising = Math.max(amount, d.exitBlend ?? 0)
   const launch = ready ? 1 : 1 - smooth(depart / (entry + .41))
   const entryShot = d.pool && !d.sta ? 1 - smooth(depart / 1.04) : launch
-  const shot = surface ? 1 : Math.max(entryShot, smooth(1 - remaining / (lift + .72)) * rotate, d.exitBlend ?? 0)
+  const shot = surfaced ? 1 : Math.max(entryShot, smooth(1 - remaining / (lift + .72)) * rotate, d.exitBlend ?? 0)
   // Start the camera arc before the athlete lifts their head. A chase
   // view needs more room to come alongside at the end of a pool lane.
   const lane = d.pool ? smooth((10 - remaining) / 8) : 0
@@ -96,7 +126,7 @@ export function waterline(d) {
   const settle = surface ? smooth((d.surfaceTime + (d.presentation || 0)) / 1.25) : 0
   const sideline = early ? (early / approach) * (1 - settle) * smooth((depart - .9) / 1.2) : 0
   const returning = d.emerging != null || ((approach > 0 || rising > 0) && !d.recover)
-  return { ready, surface, prep, rising, shot, approach, launch, sideline, returning, air: Math.max(prep, rising), depart }
+  return { ready, surface, prep, rising, shot, approach, launch, sideline, returning, air: Math.max(prep, rising), depart, pad }
 }
 
 // The descending torso, folded pelvis and legs have different paths.
