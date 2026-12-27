@@ -1867,7 +1867,7 @@ export class DiveScene {
       // around the athlete so the opening comes into view below the
       // hood without cropping the blade or moving a first-person gaze.
       const roof = passage * (1 - smooth((depth - 51) / 9))
-      const elev = chase
+      let elev = chase
         ? pool
           ? 0.14
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
@@ -1942,6 +1942,21 @@ export class DiveScene {
       // Leave room for the technique comparison panel below the feet.
       if (this.formStudy && !chase && !pool) target.y -= distance * (portrait ? .067 : this.h <= 540 ? .066 : .037)
       if (inset) target.y -= distance * Math.min(.112, (pool ? .19 : .29) * inset)
+      // A steep chase angle can leave all of Angelita's opaque cloud
+      // between the lens and the swimmer. Cross it a metre behind them
+      // in depth, above on descent and below on ascent. Ease the height
+      // over a longer path at wider zooms so the lens keeps moving.
+      let chaseScale = 1
+      if (cloud && chase) {
+        const span = Math.max(6, 1.35 * distance)
+        const outside = Math.max(cloud - 2 - depth, depth - cloud - 4, 0)
+        const alongside = smooth(1 - outside / span)
+        if (alongside) {
+          chaseScale = mix(1, .58, alongside)
+          const rise = mix(distance * sin(elev), root.position.y - target.y + mix(1, -1, u), alongside)
+          elev = Math.asin(clamp(rise / (distance * chaseScale), -1, 1))
+        }
+      }
       let camAt = V(distance * cos(bearing) * cos(elev), distance * sin(elev), distance * sin(bearing) * cos(elev)).add(
         target,
       )
@@ -1975,9 +1990,7 @@ export class DiveScene {
         const radius=cloud?bankRadius(2)-3.5:d.site.id===1?6.6:d.site.id===0?5.65:feature==='belize'?6.7
           :d.site.water==='cenote' && feature?(['bells','kinha'].includes(feature)?3.7:4.46):Infinity
         const rail = radius / distance
-        // Whoever follows a diver into the cloud closes up, or loses them.
-        const close = cloud && chase ? smooth((depth - cloud + 7) / 3.5) * (1 - smooth((depth - cloud - 4) / 3)) : 0
-        const bank = Math.min(rail, mix(1, Math.min(1, 2.43 / distance), behind), mix(1, .58, close))
+        const bank = Math.min(rail, mix(1, Math.min(1, 2.43 / distance), behind), chaseScale)
         const scale = Math.min(bank, Math.min(1, wall) - 0.045 * Math.max(0, 1 - Math.abs(wall - 1)/0.18)**2)
         if (scale < 1) {
           camAt.lerp(target,1-scale)

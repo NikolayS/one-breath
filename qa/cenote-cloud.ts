@@ -73,7 +73,7 @@ for (const low of [false, true]) {
   for (const [code, view, width, height, low] of [
     ['CWT', 0, 1512, 861, false], ['CWT', 1, 1512, 861, false], ['FIM', 0, 390, 844, true], ['CNF', 1, 390, 844, true],
   ] as const) {
-    const { layer: { bank } } = build(2, low)
+    const { layer } = build(2, low), { bank } = layer
     const soil = bank.children.find((mesh) => mesh instanceof Mesh && mesh.material.defines?.SUBMERGED_REEF)
     assert(soil, 'Missing bank')
     const bounds = new Box3().setFromObject(soil)
@@ -84,11 +84,12 @@ for (const low of [false, true]) {
     w.low = low
     const d = w.dive = new Dive({ code, target: 40, site: sites[2] })
     const movie = timeline(demo(code, 2, 40, {}))
-    for (let t = 0; t < movie.finish; t += .9) {
+    const previous = new Map<number, number>()
+    for (let t = 0; t < movie.finish; t += view === 1 ? .25 : .9) {
       movie.sample(d, t)
       if (d.d < 19) continue
       w.time = t - movie.start
-      for (const yaw of [0, -.78, .78]) for (const distance of yaw ? [1] : [1, 1.65]) {
+      for (const yaw of [0, -.78, .78]) for (const distance of yaw ? [1] : [.57, 1, 1.65]) {
         w.yaw = yaw
         w.distance = distance
         w.render(0)
@@ -102,6 +103,19 @@ for (const low of [false, true]) {
         // two. It has to come in close before the cloud is between them.
         if (view === 1 && width > height && !yaw && distance === 1 && d.d > profile.cloud - .5 && d.d < profile.cloud + profile.width + 1.4)
           following = Math.max(following, ray.far)
+        // Even a nearby lens can have the whole layer between it and
+        // the diver. Follow both ways, including the longest phone boom.
+        if (view === 1) {
+          const lens = -w.camera.position.y
+          assert(layer.found(lens, -aim.y) > .7,
+            `${code} chase lost the swimmer at ${d.d.toFixed(1)} m, lens at ${lens.toFixed(1)} m, distance ${distance}`)
+          if (!yaw) {
+            const last = previous.get(distance)
+            if (last !== undefined && d.d < d.target - 4)
+              assert((lens - last) * (d.up ? -1 : 1) >= 0, 'Chase camera reversed at ' + d.d.toFixed(1) + ' m')
+            previous.set(distance, lens)
+          }
+        }
         if (!ray.ray.intersectsBox(bounds)) continue
         const hit = ray.intersectObject(soil, false)[0]
         assert(!hit, [code, 'view', view, 'yaw', yaw, 'distance', distance, 'blocked at', d.d.toFixed(1), 'm'].join(' '))
