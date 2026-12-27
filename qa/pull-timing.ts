@@ -243,7 +243,12 @@ assert(roll > 4 && roll < 60, 'Shoulders are rigid or spin')
 // float fall outside the complete pulls above. A centred palm can still
 // thread the rope between two fingers or close through the stopper.
 const rig = turnRig(w, { hands: /Hand/ })
-for (const [target, who, style] of [[10, 'beginner', 'hold'], [10, 'beginner', 'cue'], [35, 'experienced', 'hold']] as const) {
+for (const [target, who, style] of [
+  [10, 'beginner', 'hold'], [10, 'beginner', 'cue'], [35, 'experienced', 'hold'],
+  // A fast ascent can carry the shoulders past the last grip before
+  // the float approach starts. Watch the fingers through that release.
+  [10, 'experienced', 2.4],
+] as const) {
   const centre = V(), ball = V(0, .056 - target, 0)
   const gap = { entry: Infinity, plate: Infinity, float: Infinity }
   let stopper = Infinity, anchored = 0
@@ -252,7 +257,7 @@ for (const [target, who, style] of [[10, 'beginner', 'hold'], [10, 'beginner', '
     let edge: keyof typeof gap
     if (d.phase === 'down' && d.t > 2.2 && d.t < 3) edge = 'entry'
     else if (d.phase === 'down' && remaining < 1.65) edge = 'plate'
-    else if (d.up && d.d < 3.2 && d.d > 1.4) edge = 'float'
+    else if (d.up && d.d < 6.5 && d.d > 1.4) edge = 'float'
     else return
     rig.draw(d, d.t)
     let nearest = Infinity
