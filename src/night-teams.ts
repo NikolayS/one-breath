@@ -63,10 +63,13 @@ const hang = new T.Quaternion(), level = new T.Quaternion(), Y = new T.Vector3(0
 
 // How far beside the pair a phone looks past the athlete, in radians.
 const aside: Record<number, number> = { 30: -.2, 31: .15, 39: -.28, 70: .2 }
+// The water over the sand of the Shores is the greenest of the four, and the
+// lens of a phone stands far back there. A stronger red light still carries.
+const strong: Record<number, number> = { 31: 34 }
 export class NightTeams {
   readonly plan: NightDive
   readonly cast = [actor(), actor()]
-  readonly lamps: Lamp[] = [white, red].map((hue, i) => ({ at: new T.Vector3(), way: new T.Vector3(0, -1, 0), power: i ? 17 : 21, hue, red: !!i }))
+  readonly lamps: Lamp[]
   readonly bones: Skeleton[]
   readonly lights: DiveLights
   readonly troupe: Troupe
@@ -82,6 +85,7 @@ export class NightTeams {
 
   constructor(private world, readonly company: Company, hunting: boolean) {
     const { sea, scene, low, dive } = world, site = dive.site.id, { visit } = company, reef = reefAround(world)
+    this.lamps = [white, red].map((hue, i) => ({ at: new T.Vector3(), way: new T.Vector3(0, -1, 0), power: i ? strong[site] ?? 17 : 21, hue, red: !!i }))
     this.plan = new NightDive(site, dive.code, dive.target, reef, hunting)
     this.looks = looks(site, visit + 3 * (company.night ?? 0), 'scuba', 2).map(look => ({ ...look, camera: false, ponytail: false }))
     this.bones = this.looks.map(look => {
