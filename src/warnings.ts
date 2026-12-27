@@ -4,10 +4,16 @@ import { equalizeHint } from './equalize-hint.ts'
 // The words on screen, on the card and in the replay come from this list. A
 // saved dive keeps the position in it, so only ever add to the end.
 const messages: [level: number, title: string][] = [[0, ''], [1, 'Turn soon'], [1, 'Urge to breathe'], [2, 'Turn now'],
-  [3, 'Blackout ahead'], [1, 'Strong urge to breathe'], [2, 'Surface now']]
+  [3, 'Blackout ahead'], [1, 'Strong urge to breathe'], [2, 'Surface now'],
+  // Prompts that can cover a warning. A replay shows them in its place.
+  [0, 'Equalize'], [0, 'Descent paused'], [0, 'Mouthfill ready'], [0, 'Mouthfill closes'], [0, 'The gauge is gold'],
+  [0, 'Judge check'], [0, 'Too early']]
 export const call = { turnSoon: 1, breathe: 2, turnNow: 3, tooLate: 4, surfaceSoon: 5, surfaceNow: 6 }
 export const titleOf = (message: number) => messages[message]?.[1] ?? ''
 const level = (message: number) => messages[message]?.[0] ?? 0
+export const isWarning = (message: number) => level(message) > 0
+// Some titles go on with a depth or a time. Zero for any other prompt.
+export const promptOf = (title: string) => Math.max(0, messages.findIndex(([, name]) => name && title.startsWith(name)))
 
 // Seconds into the dive, metres (seconds in static), message and reserve.
 export type Warned = [at: number, mark: number, message: number, reserve: number]
@@ -45,4 +51,4 @@ export function cleanWarnings(log: Log): Warned[] | undefined {
 // The call to turn or surface, or the only warning there was.
 export const lastCall = (warned: Warned[]) => warned.find(w => level(w[2]) === 2) ?? warned.at(-1)
 export const warningAt = (warned: Warned[] | undefined, now: number) => warned?.filter(w => w[0] <= now).at(-1)
-export const cueOf = (w: Warned) => Math.min(2, level(w[2]))
+export const cueOf = (message: number) => Math.min(2, level(message))
