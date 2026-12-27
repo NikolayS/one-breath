@@ -127,7 +127,7 @@ const surge =
     #else
     veil.x=foot*smoothstep(8.3,15.4,edge);
     #endif
-    haze.w=mix(haze.w,1.-exp(-pow(path*fog,1.48)),foot);
+    haze.w=mix(1.-exp(-pow(path*fog*.66,1.9)),1.-exp(-pow(path*fog,1.48)),foot);
   }
   #endif
   // The sun after the same column of water has taken most of its red.
@@ -214,7 +214,11 @@ const frond =
     if(bush)col+=leaf*vec3(.46,.46,.40)*open*(1.-smoothstep(.6,2.7,range));
     col=1.42*col/(1.+.66*col);
     float crown=bush?0.:smoothstep(-2.4,-.3,P.y);
-    col*=mix(vec3(1.),mix(vec3(.58,.44,.38),vec3(.46,.34,.17),crown),distantShade(range,crown)*(bush?.35:1.));
+    // With the sun behind it a column is no silhouette. The light comes through
+    // the thin leaves at its sides and leaves its heart dark.
+    float against=bush||raft?0.:smoothstep(.12,.88,towards)*(1.-smoothstep(.1,.6,dusk));
+    col*=mix(vec3(1.),mix(vec3(.58,.44,.38),vec3(.46,.34,.17),crown),distantShade(range,crown)*(bush?.35:1.-.55*against));
+    col+=pigment*key*vec3(1.15,.80,.30)*(1.05*against*(1.-cut.g)*(1.-.75*crown)*smoothstep(5.,10.,range));
     col*=1.-.64*dusk;
     if(P.y>-.145 && cameraPosition.y>0.){
       gl_FragColor=vec4(leaf*.92*(1.-.7*dusk),coverage);
@@ -953,7 +957,7 @@ export function kelp(w, rng) {
   // canopy spreads over both in broken mats.
   const clusters: number[][] = []
   if (cove || park) {
-    const place = randGen(5113 + w.dive.site.id)
+    const place = randGen(5113 + w.dive.site.id), gather = randGen(9241 + w.dive.site.id)
     const plants = low ? 14 : 26
     for (let j = 0; j < plants; j++) {
       let x: number, z: number
@@ -969,32 +973,40 @@ export function kelp(w, rng) {
         z = r * sin(bearing)
       }
       const phase = place() * tau, lean = place() - .5, tone = place()
-      const members = low || place() < .75 ? 1 : 2
-      for (let k = 0; k < members; k++) {
-        const reach = k ? .5 + .35 * place() : 1
-        const along = (h: number): [number, number] => [
-          x + lean * h / 9 + .42 * sin(h * .37 + phase) + .3 * k * cos(phase),
-          z + .4 * cos(h * .31 + phase) + .3 * k * sin(phase),
-        ]
+      const members = low || place() < .75 ? 1 : 2, bundle = low ? 3 : 4
+      for (let k = 0; k < bundle; k++) {
+        // From the line a plant is a column. More fronds of the same holdfast
+        // wind around the first, part on the way up and end at their own height.
+        const more = k >= members, turn = phase + 2.4 * k, part = more ? .24 + .3 * gather() : 0, wind = .24 + .2 * gather()
+        const reach = more ? .58 + .38 * gather() : k ? .5 + .35 * place() : 1
+        const along = (h: number): [number, number] => {
+          const out = part * (.3 + .7 * smooth(h / 4))
+          return [
+            x + lean * h / 9 + .42 * sin(h * .37 + phase) + (more ? out * cos(turn + wind * h) : .3 * k * cos(phase)),
+            z + .4 * cos(h * .31 + phase) + (more ? out * sin(turn + wind * h) : .3 * k * sin(phase)),
+          ]
+        }
         // Look for the bed below the foot, which the bends move off the centre.
         const base = ground(...along(0)) - .3
         const height = -base * reach - .1
-        const steps = Math.ceil(height / 1.5)
+        const steps = Math.ceil(height / (more ? 2.2 : 1.5))
         const at = (h: number) => {
           const [px, pz] = along(h)
           return [px, base + h, pz]
         }
         rootY = base
-        const offset = place(), seed = (k ? .5 : 0) + .02 + .46 * place()
+        const own = more ? gather : place, offset = own(), seed = (k % 2 ? .5 : 0) + .02 + .46 * own()
         for (let i = 0; i <= steps; i++) {
           const h = height * i / steps, p = at(h), q = at(h + .1)
           const span = hypot(q[0] - p[0], .1, q[2] - p[2])
           const axis = [(q[0] - p[0]) / span, .1 / span, (q[2] - p[2]) / span]
           // Fronds taper towards the growing tip and thin out near the rock.
-          const wide = (.4 + .6 * smooth(h / 3.5)) * (k ? 1 - .4 * i / steps : 1)
+          const wide = (.4 + .6 * smooth(h / 3.5)) * (k ? 1 - .4 * i / steps : 1) * (more ? .88 + .12 * sin(1.3 * h + turn) : 1)
           const trait = [seed, .55 + .4 * h / -base, .25 + .5 * tone, wide]
           for (const side of [-frondReach, frondReach]) vertexAt(p, axis, h / frondSpan + offset, side, i === steps ? 1 : 0, -2, trait)
-          if (i) clusters.push([p[0], p[1] - height / steps / 2, p[2], clusterWidth * .7 * height / steps, clusterWidth * wide])
+          // The shade of a plant is that of its first fronds. It stays as
+          // light around the line as before.
+          if (i && !more) clusters.push([p[0], p[1] - height / steps / 2, p[2], clusterWidth * .7 * height / steps, clusterWidth * wide])
         }
         ladder(steps, 2, pictures)
       }

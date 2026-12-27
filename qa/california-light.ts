@@ -197,6 +197,8 @@ function checkPictures(world: World) {
     }
   }
   assert(fronds >= 12 && rafts === 9 * (low ? 9 : 17))
+  // Seen from the line a distant plant is a bundle, not a single thin frond.
+  assert(fronds >= (low ? 3 * 14 : 4 * 26), fronds + ' fronds in the distant forest')
   assert.equal(tips, 2 * fronds, 'a distant frond ends in a straight cut')
   // The deepest park station is a sand flat with few stones.
   assert(bushes / 2 >= (dive.target === 20 ? 10 : low ? 40 : 150), bushes / 2 + ' bushes')
