@@ -15,8 +15,8 @@ function card(log, stage = -1) {
   let html = ''
   const state = { logs: [log], tour: stage }
   const tour = [{ id: 0 }, { id: 1 }]
-  new Function('state', 'tour', 'show', 'upper', 'resultBody', 'btn', 'icon', 'events', 'pretty', 'connectProfile', 'resultRecovery', 'nextDive', code + '\nshowResult()')(
-    state, tour, (_, __, body) => { html = body }, String, l => (view.trainingResult as any)(l, true, btn, stage < 0), btn, () => '', events, pretty, () => {}, () => {}, (view as any).nextDive)
+  new Function('state', 'tour', 'show', 'upper', 'resultBody', 'btn', 'icon', 'events', 'pretty', 'connectProfile', 'resultRecovery', 'nextDive', 'deviceCheck', code + '\nshowResult()')(
+    state, tour, (_, __, body) => { html = body }, String, l => (view.trainingResult as any)(l, true, btn, stage < 0), btn, () => '', events, pretty, () => {}, () => {}, (view as any).nextDive, undefined)
   const buttons = [...html.matchAll(/<button class="([^"]*)" data-do="([^"]*)">([^<]*)/g)].map(([, style, go, text]) => ({ style, go, text }))
   return { main: buttons.filter(b => b.style.includes('primary')), rest: buttons.filter(b => !b.style.includes('primary')) }
 }

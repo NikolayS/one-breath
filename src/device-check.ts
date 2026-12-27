@@ -36,7 +36,7 @@ export class DeviceCheck {
   private pending = false
   private tap = false
 
-  constructor(private start: number, private build?: string | null) {}
+  constructor(private start: number, private build = new URL(import.meta.url).searchParams.get('v')) {}
 
   suspend(hidden: boolean) {
     this.last = this.lastAudio = this.movedAt = -1

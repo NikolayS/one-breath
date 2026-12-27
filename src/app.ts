@@ -1642,7 +1642,7 @@ const steady = () => new Promise<void>(done => {
 })
 async function start(floating = false, firstPerson = false) {
   if (inplay) return
-  if (checkingPhone) deviceCheck = new DeviceCheck(performance.now(), new URL(import.meta.url).searchParams.get('v'))
+  if (checkingPhone) deviceCheck = new DeviceCheck(performance.now())
   close()
   if (floating) share('float', state.site)
   else if (firstPerson || state.view === 2) shareBuoy(false, true)

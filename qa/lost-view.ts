@@ -123,7 +123,7 @@ for (const [name, args] of [['start', []], ['archTrip', []], ['expedition', [0, 
     console: { error() {} }, currentPage: null, screen: 'home', reserves: [{ site: 1 }], notify: text => { sheet ??= { title: 'only a note: ' + text } },
     esc: x => String(x), btn: (what, label) => '<button ' + what + '>' + label, close: () => {}, painted: async () => {},
     $: id => id === '#retryView' && sheet?.body?.includes('retryView') ? button : nothing,
-    show: (_, title, body) => { sheet = { title, body } }, surveyTools: { explore: () => { opened++; refuse() } }, focusBindings: null, cameraControls: null,
+    show: (_, title, body) => { sheet = { title, body } }, checkingPhone: false, surveyTools: { explore: () => { opened++; refuse() } }, focusBindings: null, cameraControls: null,
     load: async () => ({ sharedRenderer: () => { opened++; refuse() }, DiveScene: class { constructor() { opened++; refuse() } }, Film: class {}, exploreArch: () => { opened++; refuse() }, playFilm: () => { opened++; refuse() }, demo: () => ({}) }) }
   const run = new Function('env', 'with (env) {' + trips + '\nreturn ' + name + ' }')(around(known))
   await run(...args)
