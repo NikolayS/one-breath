@@ -7,7 +7,7 @@ import { sites } from '../../src/world.ts'
 
 // Place the same light and dark reference card at two ranges. Measuring
 // their difference isolates light from the card even in brightly lit fog.
-export function cloudCheck() {
+export function cloudCheck(low = false) {
   const renderer = new WebGLRenderer({ antialias: false })
   const w = 240, h = 144
   renderer.setSize(w, h)
@@ -22,7 +22,8 @@ export function cloudCheck() {
     torchAxis: { value: new Vector4(0, 0, -1, 6) },
   }
   const swimmer = new Vector3(0, 0, 99)
-  const world = { scene, camera, renderer, state: { view: 2 }, time: 3, sea: { u }, player: { root: { position: swimmer } } }
+  const world = { scene, camera, renderer, low, state: { view: 2 }, time: 3, sea: { u },
+    player: { root: { position: swimmer } }, dive: { v: 0 } }
   const reports: string[] = []
   const block = new Uint8Array(4 * 48 * 48), frame = new Uint8Array(4 * w * 16)
   // The shaders and the simulation must agree on the light that is left.
@@ -87,9 +88,12 @@ export function cloudCheck() {
   try {
     for (const id of [2, 35, 37]) {
       const profile = waterColumn(id)
-      // Skip the real bank so no geometry can occlude the reference card.
-      const layer = new Strata({ dive: { site: { id: -1 } } }, profile)
+      // Keep Angelita's bank in a separate scene. It shapes the suspension
+      // even here, but no branch or stone may occlude the reference card.
+      const stage = new Scene(), site = sites[id]
+      const layer = new Strata({ dive: { site }, scene: stage, sea: new Sea(stage, site), low }, profile)
       const middle = profile.cloud + profile.width * .5
+      layer.active(middle)
       function measure(depth: number, distance: number, reflectance: number) {
         card.material.color.setScalar(reflectance)
         camera.position.y = card.position.y = -depth
@@ -108,6 +112,14 @@ export function cloudCheck() {
         const near = signal(middle, .4)
         const distant = signal(middle, 4)
         const after = signal(middle + 4, 4)
+        // A nearby line should fade progressively as the diver enters.
+        if (id === 2) {
+          const entry = [-.6, 0, .5, 1].map(offset => signal(profile.cloud + offset, .65))
+          const crossing = 'Angelita · contrast at 65 cm on entry ' + entry.map(v => v.toFixed(1)).join(' / ')
+          if (!(entry[0] > 90 && entry[3] < 15 && entry.every((v, i) => !i || entry[i - 1] - v > 5)))
+            throw Error(crossing)
+          reports.push(crossing)
+        }
         const day = measure(middle, 6, .05)
         u.dusk.value = 1
         const night = measure(middle, 6, .05)
@@ -143,6 +155,20 @@ export function cloudCheck() {
           return total / 48 / 48
         }
         const leak = middleOf(base + 3, profile.cloud - 3, 1) - middleOf(base + 3, profile.cloud - 3, 0)
+        if (id === 2) {
+          // The deepest dimple in the top face used to punch a hole
+          // through the cloud. Check every pixel of the central patch.
+          swimmer.set(0, -profile.cloud - 1.2, 0)
+          world.dive.v = 1.3
+          middleOf(base + 3, profile.cloud - 3, 1)
+          const white = block.slice()
+          middleOf(base + 3, profile.cloud - 3, 0)
+          let peak = 0
+          for (let i = 1; i < block.length; i += 4) peak = Math.max(peak, white[i] - block[i])
+          if (peak > 1) throw Error('Angelita · light through wake ' + peak + ' / 255')
+          world.dive.v = 0
+          swimmer.set(0, 0, 99)
+        }
         const ceiling = [1, 3, 6, 12].map(under => middleOf(base + under, profile.cloud - 3, 0))
         const onto = middleOf(profile.cloud - 2, base + 3, 0)
         card.rotation.x = camera.rotation.x = 0
