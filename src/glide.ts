@@ -112,8 +112,9 @@ class StrokeControl {
     if (share >= wellTimed) this.timed++
   }
   answering(d) {
-    return this.response > 0 && this.leg === 'down' && d.phase === this.leg && d.cycle >= this.until &&
-      !this.turning(d) && !d.nearingPlate && d.v > .06 && (d.freefall || 0) < .12 &&
+    if (!(this.response > 0) || this.leg !== d.phase || d.cycle < this.until || this.turning(d)) return false
+    if (d.up) return d.v < -.06 && !d.liftedHome && !d.sinking && !d.atBottomStop
+    return this.leg === 'down' && !d.nearingPlate && d.v > .06 && (d.freefall || 0) < .12 &&
       !d.eqLocked && d.ears < 1 && !d.returnCue
   }
   updateCall(d, dt: number, active: boolean) {
@@ -135,13 +136,17 @@ class StrokeControl {
     if (d.up) {
       // A glide only slows down, so the lift is at least this far away.
       this.calls = !d.liftsAt(d.depth + answerable * rate * d.v)
+      if (this.calls && this.training && rate > 1) this.response = reaction + .045
       return
     }
     // Leave room for the plate cue. Estimate how far a slowing
     // diver will coast during the response time, in game seconds.
     const elapsed = reaction * rate
     const coast = elapsed * d.v / (1 + .5 * elapsed)
-    this.calls = d.target - d.d > .85 + coast && !d.lowDescentReserve
+    // A fast playback can park the arms before a tap gets back. At
+    // buoyancy crossover the coach should let the diver enter freefall.
+    const falling = this.training && rate > 1 && d.buoyancyAt(d.depth + coast) < 0
+    this.calls = !falling && d.target - d.d > .85 + coast && !d.lowDescentReserve
     // Up to one more display interval can pass before the first
     // rendered frame, especially on a busy phone.
     if (this.calls && this.training) this.response = reaction + .045

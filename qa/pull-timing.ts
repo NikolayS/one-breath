@@ -5,7 +5,8 @@ import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
 import { turnRig } from './turn-rig.ts'
 import { V } from '../src/ocean.ts'
-import { Dive, events, linePull } from '../src/engine.ts'
+import { waterline } from '../src/surface.ts'
+import { Dive, events, linePull, smooth } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
 import { easier, pullReadout } from '../src/pull-timing.ts'
 import { eliteProfile, trainingProfile } from '../src/training.ts'
@@ -186,6 +187,49 @@ for (const site of [0, 1, 2, 31, 46]) for (const rate of [1, 2, 3, 4]) {
     assert(replies, 'No descent cues at ' + key)
     if (delay === .3) assert.equal(d.phase, 'plate', 'Following each cue missed the plate at ' + key)
   }
+}
+
+// Follow a full deep line at accelerated speeds, including the last
+// useful catch before freefall and the loaded pulls after the turn.
+// The display clock governs the player's reaction, not the dive clock.
+for (const site of [0, 1, 2, 31]) for (const rate of [1, 2, 3, 4]) for (const hz of [30, 60, 120]) {
+  const { d, control } = start(40, 'experienced', 'FIM', site)
+  const key = sites[site].name + ' ' + rate + '× ' + hz + ' Hz'
+  let pressedUntil = -1, answer = -1, elapsed = 0, atPlate = -1, firstUp = -1, down = 0, up = 0
+  const tap = (frame: number) => { control.press(d); pressedUntil = frame + hz * .1 }
+  d.start()
+  while (d.phase === 'count') control.tick(d, 1 / 90, false)
+  const diving = () => !d.finished && d.phase !== 'protocol'
+  for (let frame = 0; frame < hz * 200 && diving(); frame++) {
+    if (d.fillDue) d.chargeFill()
+    if (d.phase === 'plate') {
+      if (atPlate < 0) atPlate = frame
+      if (frame - atPlate >= hz * .2) { d.turn(); firstUp = frame }
+    }
+    if (d.t >= 2.2 && pressedUntil < 0) tap(frame)
+    const called = pullReadout(d, control)?.due
+    if (called && answer < 0) answer = frame + Math.round(hz * .3)
+    if (answer >= 0) {
+      assert(called, key + ' prompt expired on ' + d.phase + ' at ' + d.d.toFixed(1))
+      if (frame === answer) {
+        const before = control.timed
+        tap(frame)
+        assert.equal(control.timed, before + 1, key + ' timing credit')
+        if (d.up) up++
+        else down++
+        answer = -1
+      }
+    } else if (pressedUntil >= 0 && frame >= pressedUntil && !d.liftedHome && !d.lineReleased &&
+      (d.phase === 'down' || d.up) && d.cycle >= control.until && ((d.up ? -d.v : d.v) < .46 || firstUp === frame)) tap(frame)
+    const pace = waterline(d).shot > 0 ? 1 : 1 + (rate - 1) * (d.up ? 1 : smooth((d.t - 3.35) / 1.6))
+    d.playRate = pace
+    elapsed += pace / hz
+    while (elapsed >= 1 / 90 && diving()) {
+      control.tick(d, 1 / 90, frame < pressedUntil)
+      elapsed -= 1 / 90
+    }
+  }
+  assert(down && up && d.phase === 'protocol', key + ' missed a leg or the surface')
 }
 
 // A second tap in the first draw may lapse before the recovering arm
