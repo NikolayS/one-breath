@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { settle } from './ocean.ts'
 import type { DiveScene } from './scene.ts'
 
 // The driver links a program once and builds it again for every kind of
@@ -24,6 +25,8 @@ function recipe({ geometry: g, isInstancedMesh }: Drawn & { isInstancedMesh?: bo
   return [name(m.vertexShader ?? m.type), name(m.fragmentShader ?? m.type), JSON.stringify(m.defines), m.side, m.transparent, m.blending,
     m.alphaToCoverage, m.premultipliedAlpha, m.colorWrite, !!isInstancedMesh, name(shape)].join('|')
 }
+const canShareInstances = (m?: T.ShaderMaterial) => m?.vertexShader?.includes('p=instanceMatrix*p') && !m.uniforms.base
+
 // Three.js links a shader twice when it draws single objects and instances.
 // As the only copy of itself, at its own origin, a single one takes the
 // program of the others.
@@ -32,8 +35,7 @@ export function shareInstanced(scene: T.Scene) {
   const shader = (m: T.ShaderMaterial) => [name(m.vertexShader), name(m.fragmentShader), JSON.stringify(m.defines), m.side, m.transparent, m.alphaToCoverage].join('|')
   scene.traverse((object: any) => {
     // Plain parts in one colour are also built during the dive. They keep both.
-    const { vertexShader, uniforms } = object.material ?? {}
-    if (!object.isMesh || !vertexShader?.includes('p=instanceMatrix*p') || uniforms.base) return
+    if (!object.isMesh || !canShareInstances(object.material)) return
     if (object.isInstancedMesh) copied.add(shader(object.material))
     else single.push(object)
   })
@@ -98,6 +100,22 @@ function alone({ object, material }: Job, draw: () => void) {
 export class WarmUp {
   private readonly jobs: Job[] = []
   private readonly port = new T.Vector4()
+
+  // Start linking while the CPU places the Red Sea animals and their coral.
+  // The horizon still has to write the waterline into the rim and the glass.
+  // A single mesh that might become an instance must also wait for its final form.
+  static linkReef({ scene, camera, renderer, sea }: DiveScene) {
+    const requested = new Set<T.ShaderMaterial>()
+    scene.traverse(part => {
+      const { material, isInstancedMesh } = part as T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial>
+      if (part.children.length || !material?.isShaderMaterial || requested.has(material)) return
+      if (material.userData.optical || sea.rimMaterials.has(material)) return
+      if (!isInstancedMesh && canShareInstances(material)) return
+      requested.add(material)
+      settle(material, sea.u)
+      renderer.compile(part, camera)
+    })
+  }
 
   // Everything in the scene, or only what comes to it later.
   constructor(private readonly world: DiveScene, late?: Drawn[], targets?: Job['target'][]) {

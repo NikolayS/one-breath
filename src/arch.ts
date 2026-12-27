@@ -134,6 +134,8 @@ function formation(s, a, skirt, lip, outside, jitter) {
 function reefCrest(low, rock) {
   const nx=low ? 64 : 112, nz=low ? 26 : 49
   const g=new T.PlaneGeometry(1,1,nx,nz)
+  // Limestone samples the world position. Keep the same vertex layout as the arch.
+  g.deleteAttribute('uv')
   const p=g.attributes.position
   for(let i=0;i<p.count;i++){
     const x=p.getX(i)*32

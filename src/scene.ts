@@ -644,6 +644,7 @@ export class DiveScene {
     this.state = state
     this.host = host
     this.low = state.quality === 'Low'
+    const live = !previous && host.id === 'game'
     this.scene = new T.Scene()
     this.camera = new T.PerspectiveCamera(52, 1, 0.022, 160)
     this.renderer = sharedRenderer()
@@ -697,6 +698,7 @@ export class DiveScene {
           splitCliff(formation.wall, formation.rocks)
           this.reefFlat = reefTop(this, formation.wall)
         }
+        if (alive && live) WarmUp.linkReef(this)
         this.residents = redSeaLife(this, formation, this.reefFlat?.flat)
         this.alive = livingReef(this, formation)?.reef
       }
@@ -726,7 +728,6 @@ export class DiveScene {
     if (dive.gear.stowed) this.parked = stowFins(this)
     this.teams = nightTeams(this, previous?.teams) ?? diveTeams(this, previous?.teams)
     this.horizon = new Horizon(this, previous?.horizon)
-    const live = !previous && host.id === 'game'
     if (live) {
       this.opening = true
       host.classList.add('awaitScenery')

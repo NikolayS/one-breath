@@ -39,6 +39,10 @@ if (islet) assert.equal(strokes.length, 0, label + ' paints the land before the 
 assert(await world.prepare(() => true))
 console.log(`${label}: ${setup} ms of processor time before the driver has its shaders, ${cpu()} ms until the curtain`)
 assert(!world.warmUp, label + ' leaves the warm-up unfinished')
+// An early request for a cliff shader before the waterline goes in would
+// link a second version that no draw ever uses.
+const drawn = new Set(work.built.map(key => key.split('|')[0]))
+assert.equal(drawn.size, asked, label + ' links a shader that never draws')
 // One build of a program for each target. A small part without an attribute
 // that others bring is a vertex of another shape, and costs a second one.
 const builds = new Map<string, number>()
@@ -84,6 +88,9 @@ if (world.residents?.rocks) {
   let found = 0, hits = 0
   for (let n = 0; n < 30; n++) {
     const middle = V(16 * (rng() - .5), -1 - 18 * rng(), 3 + 4 * rng()), reach = .6 + 4 * rng(), plain: number[] = []
+    // At Dahab this mesh is the shallow Saddle, outside the Sharm wall's
+    // sampling box. Centre the same random probes on its actual surface.
+    if (id === 1) middle.fromArray(at, 3 * Math.floor(rng() * position.count))
     for (let i = 0; i < index!.count; i += 3) {
       const [a, b, c] = [0, 1, 2].map(k => 3 * index!.getX(i + k))
       if ([middle.x, middle.y, middle.z].some((v, k) => beyond(at[a + k], at[b + k], at[c + k], v, reach))) continue

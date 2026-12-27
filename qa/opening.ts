@@ -6,6 +6,7 @@ import { downloaded, openPage, work } from './counting-gl.ts'
 import { Dive, events } from '../src/engine.ts'
 import { fresh, loadout } from '../src/equipment.ts'
 import { demo, timeline } from '../src/film.ts'
+import { outAtNight } from '../src/night-plan.ts'
 import { mist } from '../src/mist.ts'
 import { DiveScene } from '../src/scene.ts'
 import { sites } from '../src/world.ts'
@@ -20,8 +21,9 @@ const id = Number(place), phone = quality === 'Low', view = Number(more.find(fla
 // program, and hands without corners from close by, 900 triangles for a body.
 type Limits = [programs: number, builds: number, draws: number, triangles: number, pictures: number, files: number, again: number]
 const limits: Record<string, Limits> = {
-  '1 High': [35, 72, 92, 289, 30, 2180, 4], '1 Low': [37, 40, 78, 145, 29, 2180, 2],
+  '1 High': [35, 66, 92, 289, 30, 2180, 4], '1 Low': [36, 36, 78, 145, 29, 2180, 2],
   '2 High': [29, 80, 71, 306, 36, 3480, .5], '2 Low': [30, 55, 52, 130, 36, 3480, .5],
+  '24 High': [31, 58, 91, 270, 30, 2180, .5], '24 Low': [32, 32, 76, 149, 29, 2180, .5],
   '31 High': [28, 54, 73, 251, 30, 1900, 4.5], '31 Low': [30, 31, 54, 129, 30, 1900, 4],
   '39 High': [26, 49, 74, 275, 39, 2620, 3.5], '39 Low': [28, 29, 57, 126, 38, 2620, 3],
   '4 High': [20, 37, 42, 141, 20, 1740, .5], '4 Low': [20, 20, 36, 71, 20, 1740, .5],
@@ -34,7 +36,10 @@ if (mono) {
 }
 const { perks } = loadout(state, events[code]), dive = new Dive({ code, site: sites[id], target, perks })
 const world = new DiveScene(page.host, dive, state)
-if (night) assert(world.sea.diveLights, 'Nobody is out')
+if (night) {
+  assert.equal(world.sea.u.dusk.value, 1, 'Night did not fall')
+  assert.equal(!!world.sea.diveLights, outAtNight(id, 0), 'Wrong night crew for the site')
+}
 await (world as { prepare?(wanted: () => boolean): Promise<boolean> }).prepare?.(() => true)
 // The curtain rises on a picture that is there. Builds that are still queued
 // would hold the first moments at the buoy.
