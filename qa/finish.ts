@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Group, MeshBasicMaterial } from 'three'
+import { Group, MeshBasicMaterial, type ShaderMaterial } from 'three'
 import { Dive } from '../src/engine.ts'
 import { strokePose, Athlete } from '../src/diver.ts'
 import { demo, timeline } from '../src/film.ts'
@@ -8,6 +8,10 @@ import { sites } from '../src/world.ts'
 import { resurface, responseNod } from '../src/resurface.ts'
 import { finishLoad, breathingRate, recoveryPhase } from '../src/vitals.ts'
 import { cameraScene } from './camera-scene.ts'
+import { shader } from './shader.ts'
+import { Officials } from '../src/observer.ts'
+import { globe } from '../src/face.ts'
+import { FLUID, MASK, SWIM } from '../src/eyewear.ts'
 
 const easy = { t: 18, energy: 81, phase: 'protocol' }
 const hard = { t: 181, energy: 6, phase: 'protocol' }
@@ -170,46 +174,50 @@ for (const [code, id] of [['FIM', 2], ['CWTB', 0], ['CNF', 1], ['CWT', 31]] as c
 assert(signals > 50)
 console.log(frames, 'finish frames ·',signals,'OK gestures, breathing, backward seek and escort framing')
 
-// Reconstruct the centre of the two irises from the offsets sent to
-// the shader. The hand can drop and the head can nod while the eyes
-// stay on the person the sign is for. In open-water training that is the safety
-// diver, wherever they really are. Sampling across both walls catches a
-// reversed yaw.
+// Trace each iris axis from the actual eyeball to the person getting the
+// sign. A single ray from the bridge of the nose misses crossed eyes. A
+// fixed direction misses both a judge at the float and a buddy at a wall.
 let fixations = 0, worstGaze = 0
-for (const [id, code, target] of [[30,'CWT',10], [1,'CWT',80], [2,'FIM',25],
-  [4,'DYN',50], [4,'DYN',100], [4,'DNF',75]] as const) {
-  for (const system of ['AIDA','CMAS']) {
-    const d = scene.dive = new Dive({ code, site: sites[id], target, system })
-    const movie = timeline(demo(code, id, target, undefined, system))
-    const atWall = d.pool && target % 50 === 0
-    const turn = atWall ? (target === 50 ? .56 : -.56) : 0
-    const official = V(.095,.044,1).normalize().applyAxisAngle(V(0,1,0), turn)
-    let seen = 0
+const iris = shader((scene.player.suit.mesh.material as ShaderMaterial).fragmentShader)
+const eye = (who: Athlete, side: number) =>
+  who.root.localToWorld(who.suit.bones.Head.point(V(side * globe.x, globe.y, globe.z)))
+for (const [id, code, target, optic] of [
+  [0, 'CWTB', 10, MASK], [0, 'CWTB', 10, FLUID], [30, 'FIM', 10, MASK], [30, 'FIM', 10, FLUID],
+  [30, 'CWT', 10, MASK], [1, 'CWT', 80, MASK], [2, 'FIM', 25, MASK],
+  [4, 'DYN', 50, SWIM], [4, 'DYN', 100, SWIM], [4, 'DNF', 75, SWIM], [4, 'STA', 45, SWIM],
+] as const) {
+  for (const system of ['AIDA', 'CMAS']) for (const mode of ['Training', 'Competition']) {
+    const perks = optic ? { optic, clip: 0x48e0e0 } : {}
+    const rig = cameraScene(0, perks), sea = { ...rig.sea, mat: () => material }
+    const d = rig.dive = new Dive({ code, site: sites[id], target, system, mode, perks })
+    const movie = timeline(demo(code, id, target, perks, system))
+    if (!d.pool) rig.safety = new Athlete(new Group(), sea, {}, true)
+    if (d.pool || mode === 'Competition') rig.officials = new Officials(new Group(), sea, d)
+    const label = [code, target, system, mode, optic ? 'goggles' : 'mask'].join(' ')
+    let seen = 0, worst = 0
     for (let tick = 0; tick < 6 * 60; tick++) {
       const t = movie.finish + tick / 60
       movie.sample(d, t)
-      scene.time = t + 3
-      const pose = strokePose(d, d.filmPhase, scene.time)
+      rig.time = t + 3
+      const pose = strokePose(d, d.filmPhase, rig.time)
       if (pose.signal < .52 || pose.finish.acknowledged > .73) continue
-      scene.render(0)
-      const { player } = scene, { uniforms, bones } = player.suit
-      // Compare the bearing only. The two of them ride the same swell.
-      const guard = player.root.worldToLocal(scene.safety.root.localToWorld(scene.safety.suit.bones.Head.point(V(0, .728, .05))))
-      const own = bones.Head.point(V(0, .728, .124))
-      const bearing = Math.atan2(guard.x - own.x, guard.z - own.z)
-      const recipient = d.pool ? official : V(Math.sin(bearing), .044, Math.cos(bearing)).normalize()
-      const gaze = V(.00355 * uniforms.expression.value.y, -.00293 * uniforms.focus.value.x, .0117)
-        .applyQuaternion(bones.Head.q)
-      const deviation = gaze.angleTo(recipient) * 180 / Math.PI
-      worstGaze = Math.max(worstGaze, deviation)
+      rig.render(0)
+      const { player, answering } = rig
+      const face = eye(answering, 0), axis = iris(player.suit.uniforms)
+      for (const side of [-1, 1]) {
+        const ray = V().fromArray(axis.irisAxis(side)).transformDirection(player.head.matrixWorld)
+        const to = face.clone().sub(eye(player, side))
+        worst = Math.max(worst, ray.angleTo(to) * 180 / Math.PI)
+      }
       seen++
     }
-    assert(seen >= 24, `${code} ${target} ${system} never held the sightline of the person in front`)
-    fixations += seen
+    assert(seen >= 24, label + ' never held the sightline of the person in front')
+    assert(worst < 1.5, label + ' gaze wandered ' + worst.toFixed(2) + '° during the sign or nod')
+    worstGaze = Math.max(worstGaze, worst)
+    fixations += 2 * seen
   }
 }
 console.log(fixations, 'sightline samples · peak error', worstGaze.toFixed(2), 'degrees')
-assert(worstGaze < 1.5, 'Gaze wandered as the hand came down or the head nodded')
 
 // Sample the moving blades, forearms and the two faces during the
 // approach, including a short dive where the escort starts at the buoy.

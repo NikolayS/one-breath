@@ -568,7 +568,13 @@ function upperBody(body, p) {
       0.038 * sin(time * 0.51) - 0.079 * eq - 0.29 * p.bank * p.trim,
     ),
   )
-  if (p.focus) {
+  if (p.focus && p.finish) {
+    // Share the turn with the eyes, without taking the nod out of the
+    // spoken reply. Ease into it with the first breath.
+    const to = p.focus.clone().sub(Head.pos).applyQuaternion(Head.q.clone().invert())
+    const yaw = clamp(.65 * atan2(to.x, to.z), -.4, .4)
+    Head.set(Head.pos, Head.q.multiply(around(Y, yaw * p.attention)))
+  } else if (p.focus) {
     // Both shoulders and the neck have already turned. Follow the
     // athlete with the remaining comfortable range of head movement.
     const axis = Z.clone().applyQuaternion(Head.q)
@@ -594,22 +600,9 @@ function upperBody(body, p) {
   body.suit.uniforms.mouth.value = p.mouth
   body.suit.uniforms.rounded.value = p.rounded
   body.suit.uniforms.relief.value = p.finish?.release ?? smooth((p.voice - 0.62) / 0.44)
-  let eyes = p.finish?.eyes ?? 0, drop = p.finish?.eyeDrop ?? 0
-  if (p.finish?.judge) {
-    // A fixed sightline relative to the station, independent of the
-    // spectator camera. In the pool it turns toward the end of the lane.
-    // Convert the direction into corneal offsets in the moving head frame.
-    const line = V(.095,.044,1).applyAxisAngle(Y, p.lane?.shoulderTurn || 0)
-      .applyQuaternion(Head.q.clone().invert())
-    // Match the 11.7 mm corneal radius and iris travel in suit.ts.
-    const scale = .0117 / Math.max(.6, line.z)
-    const track = .95 * p.finish.judge
-    eyes = mix(eyes, clamp(line.x * scale / .00355, -1.14, 1.14), track)
-    drop = mix(drop, clamp(-line.y * scale / .00293, -.84, .84), track)
-  }
-  body.suit.uniforms.expression.value.set(p.finish?.blink ?? 0, eyes,
+  body.suit.uniforms.expression.value.set(p.finish?.blink ?? 0, p.finish?.eyes ?? 0,
     p.finish?.strain ?? 0, p.finish?.drainage ?? 0)
-  body.suit.uniforms.focus.value.set(drop, p.finish?.squint ?? 0)
+  body.suit.uniforms.focus.value.set(p.finish?.eyeDrop ?? 0, p.finish?.squint ?? 0, 0)
 }
 
 // How much of the no-fins arm stroke one arm still swims. On approach the near

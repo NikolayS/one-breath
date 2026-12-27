@@ -2,10 +2,11 @@
 // eyes rest on, and how calm or strained it is. All of it follows from the clock
 // and the state of the dive, so a replay or a seek shows the same face again.
 import type { Object3D } from 'three'
-import { InstancedMesh, Matrix4, Quaternion } from 'three'
+import { InstancedMesh, Matrix4 } from 'three'
 import type { Athlete } from './diver.ts'
 import { type Dive, clamp, mix, pinchAmount, smooth, turnAge } from './engine.ts'
 import { V } from './ocean.ts'
+import { globe } from './face.ts'
 import type { resurface } from './resurface.ts'
 import { urge } from './static.ts'
 import { finishLoad } from './vitals.ts'
@@ -22,29 +23,39 @@ function chance(n: number, seed: number) {
 }
 
 // Lids fall faster than they rise.
-const lid = (x: number) => smooth(x / .075) * (1 - smooth((x - .11) / .16))
+const reopenAt = .11, reopen = .16
+export const blinkDuration = reopenAt + reopen
+const lid = (x: number) => smooth(x / .075) * (1 - smooth((x - reopenAt) / reopen))
 /** How far the eyes are shut. One blink falls somewhere in every few seconds,
- * some come in pairs and some are half done. `haste` brings on more of them. */
-export function blinks(t: number, seed: number, haste = 0) {
+ * some come in pairs and some are half done. `haste` brings on more of them.
+ * After the dive clock stops, finish only a blink that has already begun. */
+export function blinks(t: number, seed: number, haste = 0, after = 0) {
   let shut = 0
   for (const [span, extra] of [[4.4, 0], [2.7, 40]]) for (let k = Math.floor(t / span) - 1; k <= t / span; k++) {
     if (extra && chance(k, seed + 41) >= haste) continue
     const x = t - (k + .9 * chance(k, seed + extra)) * span
-    shut = Math.max(shut, lid(x) * (chance(k, seed + 3) < .18 ? .7 : 1), chance(k, seed + 5) > .8 ? lid(x - .37) : 0)
+    if (x >= 0) shut = Math.max(shut, lid(x + after) * (chance(k, seed + 3) < .18 ? .7 : 1))
+    if (x >= .37 && chance(k, seed + 5) > .8) shut = Math.max(shut, lid(x + after - .37))
   }
   return shut
 }
 
-const line = V(), turned = new Quaternion()
+const line = V(), centre = V(0, globe.y, globe.z), nearFocus = .4
 /** Turn the eyes of a rig towards a point: aside and down, in units of their
  * travel, and how squarely it lies in front of the face. */
 export function sightline(rig: Athlete, at: Point) {
-  rig.head.localToWorld(line.set(0, .09, .10)).subVectors(at, line).normalize()
-    .applyQuaternion(turned.multiplyQuaternions(rig.root.quaternion, rig.head.quaternion).invert())
+  rig.head.worldToLocal(line.copy(at)).add(rig.suit.bones.Head.start).sub(centre)
+  // Stop increasing convergence once the target is as close as the lifted mask.
+  const convergence = globe.x / Math.max(nearFocus, line.z)
+  line.normalize()
   // Invert the axis of the eye in complexion.ts, which rests five degrees
   // below level, so the pupils end up on the point and not under it.
   const depth = .0806 * Math.max(.6, line.z)
-  return { aside: clamp(line.x / depth / 3.55, -1.25, 1.25), down: clamp((-line.y / depth - 1.05) / 2.93, -1.1, 1.35), ahead: line.z }
+  return {
+    aside: clamp(line.x / depth / 3.55, -1.25, 1.25),
+    down: clamp((-line.y / depth - 1.05) / 2.93, -1.1, 1.35),
+    ahead: line.z, convergence,
+  }
 }
 
 // The eyes rest on one thing for a third of a second up to two and a half, then
@@ -65,8 +76,12 @@ function gaze(rig: Athlete, t: number, seed: number, sights: Sight[]) {
   const total = seen.reduce((sum, s) => sum + s.weight, 0)
   const pick = (k: number) => {
     let left = chance(k, seed + 11) * total
-    const found = seen.find(s => (left -= s.weight) < 0) ?? { aside: 0, down: 0 }
-    return { aside: found.aside + .10 * (chance(k, seed + 13) - .5), down: found.down + .12 * (chance(k, seed + 19) - .5) }
+    const found = seen.find(s => (left -= s.weight) < 0) ?? { aside: 0, down: 0, convergence: 0 }
+    return {
+      aside: found.aside + .10 * (chance(k, seed + 13) - .5),
+      down: found.down + .12 * (chance(k, seed + 19) - .5),
+      convergence: found.convergence,
+    }
   }
   const from = pick(k - 1), to = pick(k)
   const far = Math.hypot(to.aside - from.aside, to.down - from.down), jump = smooth(age / (.028 + .026 * far))
@@ -74,6 +89,7 @@ function gaze(rig: Athlete, t: number, seed: number, sights: Sight[]) {
   const beat = Math.floor(t / .47), slip = smooth((t / .47 - beat) / .06)
   const stir = (n: number) => .045 * (mix(chance(beat - 1, seed + n), chance(beat, seed + n), slip) - .5)
   return {
+    convergence: mix(from.convergence, to.convergence, jump),
     aside: mix(from.aside, to.aside, jump) + stir(23), down: mix(from.down, to.down, jump) + stir(29),
     // A long look across often takes a blink along.
     blink: far > .85 && chance(k, seed + 31) > .6 ? lid(age + .03) : 0,
@@ -82,9 +98,9 @@ function gaze(rig: Athlete, t: number, seed: number, sights: Sight[]) {
 
 /** What an effort of this size shows on the way: nothing on the way down, then
  * the climb, and near its end the pull of the diaphragm. */
-export function mood(d: Dive) {
+export function mood(d: Dive, rising = d.up) {
   const swim = d.pool && !d.sta
-  const since = d.sta ? d.t : swim ? Math.max(0, d.t - 12) : d.up ? Math.max(0, turnAge(d)) : 0
+  const since = d.sta ? d.t : swim ? Math.max(0, d.t - 12) : rising ? Math.max(0, turnAge(d)) : 0
   const climb = d.sta ? smooth((d.t / d.target - .45) / .5) : swim ? smooth((d.d / d.target - .3) / .6) : smooth((since - .5) / 5)
   // Nobody comes up from a dive without feeling the last of it. A hard one adds to that.
   const hard = finishLoad(d), load = hard + (1 - hard) * .42 * climb * smooth(d.t / 42)
@@ -96,15 +112,20 @@ export function mood(d: Dive) {
   return { load, climb, want, pull, calm, deep, drowsy }
 }
 
+function lids(clock: number, blink: number, want: number, pull: number, after = 0) {
+  const squeeze = Math.max(blink, .5 * pull * want) * (1 - smooth(after / reopen))
+  return Math.max(blinks(clock, 1, .8 * want, after), squeeze)
+}
+
 /** Bring the face of the athlete to life until the surface protocol takes it. */
 export function liveFace(rig: Athlete, d: Dive, t: number, waiting: boolean, sights: Sight[]) {
   const { expression, focus, relief, rounded, cheek } = rig.suit.uniforms
   const clock = waiting ? t : d.t, { climb, want, pull, calm, deep, drowsy, load } = mood(d)
   const look = gaze(rig, clock, 1, sights), pinch = waiting || d.pool ? 0 : pinchAmount(d)
   const lull = waiting ? .10 : .13 * drowsy
-  const shut = Math.max(blinks(clock, 1, .8 * want), look.blink, .5 * pull * want)
+  const shut = lids(clock, look.blink, want, pull)
   expression.value.set(lull + (1 - lull) * shut, look.aside, climb * (.10 + .55 * load) + .28 * pull, 0)
-  focus.value.set(look.down, .05 + climb * (.06 + .17 * load) + .22 * pull + .10 * pinch)
+  focus.value.set(look.down, .05 + climb * (.06 + .17 * load) + .22 * pull + .10 * pinch, look.convergence)
   relief.value = waiting ? .16 : calm * (.15 + .10 * drowsy)
   rounded.value = Math.max(rounded.value, climb * .12 + .30 * pull)
   // Pressure draws in the cheeks, unless the mouth is full of air for the ears.
@@ -112,7 +133,7 @@ export function liveFace(rig: Athlete, d: Dive, t: number, waiting: boolean, sig
 }
 
 // In a face the eyes go from one eye to the other, and now and then to the mouth.
-const features = [[.031, .090], [-.031, .090], [.031, .090], [-.031, .090], [.004, .030]]
+const features = [[globe.x, 0], [-globe.x, 0], [globe.x, 0], [-globe.x, 0], [.004, -.06]]
 function reading(t: number, seed: number) {
   const { k, age } = resting(t, seed, .68), jump = smooth(age / .04)
   const part = (k: number) => features[Math.floor(chance(k, seed + 37) * features.length)]
@@ -123,33 +144,52 @@ function reading(t: number, seed: number) {
 /** Where the eyes rest, between the errands that the protocol sends them on: with
  * the person who answers, and for a moment on what else is there. `before` is
  * where they were when the surface came. */
-export function recoveringFace(rig: Athlete, finish: Finish, t: number, who: Athlete | undefined, others: Sight[], before?: { aside: number, down: number }) {
+export function recoveringFace(rig: Athlete, finish: Finish, t: number, who: Athlete | undefined, others: Sight[], before?: ReturnType<typeof glimpse>) {
   const { expression, focus, rounded } = rig.suit.uniforms, { free, judge, blink, sip } = finish
   const { x, y } = reading(t, 5)
-  const look = gaze(rig, t, 5, [...who ? [{ at: who.head.localToWorld(V(x, y, .10)), weight: 6 }] : [], ...others])
-  // While the sign is up the eyes hold, and still go over the face they hold.
-  let aside = mix(expression.value.y, look.aside, free) + judge * x, down = mix(focus.value.x, look.down, free) + judge * .4 * (.078 - y)
+  // Read the face between breaths. During the OK and the nod, keep to a
+  // smaller area between the eyes and follow the actual responder.
+  const span = 1 - .6 * judge
+  const face = who?.head.localToWorld(V(span * x, globe.y + span * y, globe.z).sub(who.suit.bones.Head.start))
+  const look = gaze(rig, t, 5, [...face ? [{ at: face, weight: 6 }] : [], ...others])
+  const hold = face && judge ? sightline(rig, face) : look
+  // The mask takes whichever part of the glance is left over.
+  const mask = 1 - free - judge
+  let aside = free * look.aside + judge * hold.aside + mask * expression.value.y
+  let down = free * look.down + judge * hold.down + mask * focus.value.x
+  let convergence = free * look.convergence + judge * hold.convergence + mask * globe.x / nearFocus
   if (before && t < .08) {
-    aside = mix(before.aside, aside, smooth(t / .08))
-    down = mix(before.down, down, smooth(t / .08))
+    const blend = smooth(t / .08)
+    aside = mix(before.aside, aside, blend)
+    down = mix(before.down, down, blend)
+    convergence = mix(before.convergence, convergence, blend)
   }
   // Tired lids, in bright light. They never go back to wide open.
-  const lull = mix(.08, .13, smooth((t - .9) / 1.2)), shut = Math.max(blink, free * blinks(t, 5, .3), free * look.blink)
+  const lull = mix(.08, .13, smooth((t - .9) / 1.2))
+  const shut = Math.max(before?.blink ?? 0, blink, free * blinks(t, 5, .3), free * look.blink)
   expression.value.x = lull + (1 - lull) * shut
   expression.value.y = clamp(aside, -1.25, 1.25)
   focus.value.x = clamp(down, -1.1, 1.35)
+  focus.value.z = convergence
   // The lips draw together a little round the air that rushes in.
   rounded.value = Math.max(rounded.value, .34 * sip)
 }
 /** What the eyes of a diver on the way up are on at this moment. */
-export const glimpse = (rig: Athlete, d: Dive, sights: Sight[]) => gaze(rig, d.t, 1, sights)
+export function glimpse(rig: Athlete, d: Dive, sights: Sight[], after = 0) {
+  const look = gaze(rig, d.t, 1, sights)
+  // Reconstruct the last effort even after the phase switches to protocol.
+  // The eyes can open at their own pace while the gaze turns to the surface.
+  const { want, pull } = mood(d, true)
+  look.blink = lids(d.t, look.blink, want, pull, after)
+  return look
+}
 
 /** The same for whoever looks after them, with an eye on the athlete. */
 export function watchful(rig: Athlete, t: number, seed: number, athlete: Point, sights: Sight[] = []) {
   const { expression, focus, relief } = rig.suit.uniforms
   const look = gaze(rig, t, seed, [{ at: athlete, weight: 5 }, ...sights])
   expression.value.set(Math.max(.06, blinks(t, seed), look.blink), look.aside, 0, 0)
-  focus.value.set(look.down, .12)
+  focus.value.set(look.down, .12, look.convergence)
   relief.value = .14
 }
 

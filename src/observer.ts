@@ -189,11 +189,11 @@ export const turnTo = (dx: number, dz: number) => atan2(dx, dz) + (dx < 0 ? 2 * 
 const nodAt = (x: number) => smooth((x - .55) / .3) * (1 - smooth((x - .88) / .4))
 /** Turn the eyes the last few degrees, after the neck has done its share. */
 export function meetEyes(rig: Athlete, eye: T.Vector3, t: number, attention = 1, warmth = 0) {
-  const { uniforms } = rig.suit, { aside, down } = sightline(rig, eye)
+  const { uniforms } = rig.suit, { aside, down, convergence } = sightline(rig, eye)
   uniforms.expression.value.x = blinks(t, 7)
   uniforms.expression.value.y = attention * aside
   // Outdoors the lids stay a little narrowed.
-  uniforms.focus.value.set(attention * down, .20)
+  uniforms.focus.value.set(attention * down, .20, attention * convergence)
   uniforms.relief.value = .34 + warmth
 }
 
