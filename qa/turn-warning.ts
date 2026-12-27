@@ -5,6 +5,9 @@ import { fresh, loadout } from '../src/equipment.ts'
 import { goalFor, settleTraining, trainingProfile, trainingRules } from '../src/training.ts'
 import { sites } from '../src/world.ts'
 import { play, tuned } from './attempt.ts'
+import { Film } from '../src/film.ts'
+import { readTrack, shownPrompt } from '../src/film-track.ts'
+import { titleOf } from '../src/warnings.ts'
 
 // Turning on the low reserve warning must bring the diver home, even with
 // the button held all the way. Going on regardless must stay a gamble.
@@ -201,3 +204,37 @@ const racer = trainingProfile({ xp: 1100, practice: { '2×50': 300 }, best: { '2
 settleTraining(racer, { code: '2×50', card: 'red', target: 100, result: 50, blackout: true }, range('2×50'))
 assert.deepEqual(racer, before)
 console.log('PASS · missed steps return to the best and open again once it is repeated')
+
+// 6. The gauge can turn gold right after the first warning. Equalize goes
+// first for a moment, but never over the call to turn, and the diver who then
+// turns still gets home. Keeping all that for the replay changes nothing.
+for (const [code, target, site] of [['CWT', 40, 1], ['FIM', 40, 1], ['DYN', 100, 4]] as const) for (const react of [.5, Infinity]) {
+  const run = (filmed: boolean) => {
+    const d = new Dive({ code, target, site: sites[site], training: trainingProfile(), perks: loadout(fresh(), events[code], sites[site]).perks })
+    const control = strokeControl(d), film = new Film(), shown: { t: number, title: string }[] = []
+    d.start()
+    d.pushedOn = true
+    for (let i = 0; i < 60 * 300 && !d.finished; i++) {
+      if (d.ears > (d.t < 3 ? .45 : .7)) d.equalize()
+      const called = shown.find(o => ['Turn now', 'Surface now'].includes(o.title))
+      if (d.phase === 'plate' || d.phase === 'wall' || (called && d.t - called.t >= react && ['down', 'swim'].includes(d.phase) && !d.braking)) d.turn()
+      if (d.phase === 'protocol') d.signal(d.protocol)
+      control.tick(d, 1 / 60, true)
+      const title = titleOf(shownPrompt(d))
+      if (title !== (shown.at(-1)?.title ?? '')) shown.push({ t: d.t, title })
+      if (d.lowDescentReserve && !d.eqLocked) assert(['Turn now', 'Blackout ahead'].includes(title), code + ' covered the call to turn with ' + title)
+      if (filmed) film.take(d, d.cycle, { state: { view: 2 }, yaw: Math.sin(d.t), pitch: 0 })
+    }
+    assert(d.finished)
+    return { d, film, titles: shown.map(o => o.title).filter(Boolean) }
+  }
+  const { d, film, titles } = run(true), alone = run(false).d, what = code + ' ' + titles.join(' › ')
+  for (const key of ['trace', 't', 'energy', 'card', 'cycle', 'turned', 'reason'] as const) assert.deepEqual(d[key], alone[key], what + ' · ' + key)
+  assert.equal(d.card !== 'red', react < 1, what + ' · ' + d.reason)
+  if (!events[code].pool) assert(titles.join().includes('Urge to breathe,Equalize,Urge to breathe,Turn now'), what)
+  // The list of warnings stays what it was: three steps up, never the gauge.
+  assert.deepEqual(d.warned.map(w => titleOf(w[2])), titles.filter((x, i) => x !== 'Equalize' && titles.indexOf(x) === i), what)
+  const track = readTrack(film.frames)
+  for (const [t, , message] of d.warned) assert(track.prompt(t + .005) === message || d.turned.at - d.progress < .1, what)
+}
+console.log('PASS · Equalize gives way to the call to turn, and a kept replay changes no dive')

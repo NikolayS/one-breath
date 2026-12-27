@@ -19,8 +19,8 @@ export const most = [500, 3000, 600, 100]
 const brief = 1.2, readable = 3
 
 type Lens = { state: { view: number }, yaw: number, pitch: number }
-const packLook = (yaw: number, pitch: number) =>
-  (Math.round(yaw * 100) + 128) * 300 + Math.round(pitch * 100) + 160
+const hundredths = (angle: number, most: number) => Math.round(100 * Math.max(-most, Math.min(most, angle)))
+const packLook = (yaw: number, pitch: number) => (hundredths(yaw, 1.2) + 128) * 300 + hundredths(pitch, 1.35) + 160
 const unpackLook = (value: number) => value ? { yaw: Math.floor(value / 300) / 100 - 1.28, pitch: value % 300 / 100 - 1.6 } : null
 const urges = ['Low', 'Rising', 'Strong']
 
