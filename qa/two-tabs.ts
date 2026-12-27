@@ -281,6 +281,26 @@ for (const asleep of [false, true]) {
   }
 }
 {
+  // The last dive says what the best leaves now, in whichever tab it was made.
+  for (const [before, left, goal] of [[40, 3, 80], [3, 40, 85]]) for (const asleep of [false, true]) {
+    const b = new Browser(), one = b.open(), limits = range('CWT', 200)
+    one.state.training = trainingProfile({ xp: 1100, practice: { CWT: 300 }, best: { CWT: 80 }, spare: { CWT: before } })
+    one.save(); b.settle()
+    const two = b.open()
+    assert.equal(goalFor(two.state.training, 'CWT', limits), before === 40 ? 85 : 80)
+    two.me.awake = !asleep
+    const log = { code: 'CWT', site: 0, target: 80, result: 80, card: 'white', energy: left, entryReserve: 100, time: 150,
+      when: Date.now(), credits: 0, reason: '', mode: 'Training', system: 'AIDA', trace: [] } as any
+    log.training = settleTraining(one.state.training, log, limits)
+    one.state.logs.unshift(log)
+    one.save(); b.settle()
+    two.state.credits++
+    two.wake(); two.save(); b.settle()
+    for (const training of [one.state.training, two.state.training, trainingProfile(b.saved.training)])
+      assert.equal(goalFor(training, 'CWT', limits), goal, before + '% and then ' + left + '% left' + (asleep ? ', asleep' : ''))
+  }
+}
+{
   // A step that failed in one tab is not offered again by the other.
   for (const asleep of [false, true]) {
     const b = new Browser(), one = b.open(), limits = range('DYN', 200)
