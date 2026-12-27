@@ -2,6 +2,24 @@
 
 These 46 performances extend the original 22 pairs reviewed in `src/competition-times.ts`. Distances are pool metres or one-way depth. Seconds cover the whole performance. To compute mean speed, divide pool distance or twice the depth by elapsed seconds. Retain hundredths in timed races. The library excludes the approximate Coales and disputed Törőcsik times. The other 44 extend the library to 66 examples in 14 disciplines. Static apnea has no distance to compare.
 
+## Reproducing the comparison
+
+Run `bun qa/discipline-study.ts > times.tsv`. Each row retains the published result and the simulator’s signed percentage difference. Positive values mean the simulation took longer. All rows use the same specialist from `qa/attempt.ts` at 90 Hz, with the event best set to that distance. Some distances need the test harness because the game offers fixed increments.
+
+The original 16 and later six use the existing `qa/calibration.ts` inputs. The extra nine follow the same settings. The race reference pushes off after reserve passes 65. Historical SKA and NLT use a held return. VWT uses the existing bifin configuration. These groups measure different things and should be reported separately. Race and assisted times informed the model and provide no independent validation.
+
+The last column before the source shows a separate sweep of input choices in the same equipment for each event. For dynamic events, successive runs request another stroke below 28, 30, 45, 50, 60, 75, 80, 90 or 97.5 percent of the avatar’s top speed. For depth events with a self-powered return, successive runs alternate 2.2 seconds of drive with 0.5, 1, 1.75, 2.5, 3.25 or 4 seconds of glide. For races, five runs use a tuned loadout and wait for the game gauge to pass 32, 45, 65, 80 or 95 at the wall. A failed attempt retains the card colour. The fixed comparison never selects a winning input from this sweep.
+
+## Descent and return
+
+Run `bun qa/competition-splits.ts > segments.tsv` to compare six dives with separate descent and return observations. “Post-touch” includes time at the plate. Trubridge’s 116 m comparison holds the tag for the reported five seconds in every run. His 249 s total comes from [the event coverage](https://www.deeperblue.com/nitsch-and-trubridge-two-world-records/). The script links the organizer’s report for each split. One comparison uses a disqualified swim solely to study motion.
+
+The reference uses the same avatar and discipline presets as the timing study. “Hold” keeps the control down throughout, “longer glide” adds half a second to each glide on return, and “stock belt” restores the avatar’s default saltwater belt while keeping the reference controls. These are separate sensitivity checks. There is no recorded kit or continuous motion track for these swimmers in the model. A near match on total time can mask missed splits in both directions.
+
+## No-fins effort
+
+`bun qa/cnf-load.ts > cnf.tsv` tests continuous input at the final CNF career step for all 630 body, suit and belt combinations, then checks paced attempts at four stages and three simulation rates for each avatar. The values are for game balancing only. They cannot predict human performance.
+
 ## Finish rules
 
 The game uses the [2025 CMAS rules, §§1.1.4.8 and 4.2](https://freediveranking.com/assets/CMASPoolRules2025.pdf) for CMAS competition limits of 2, 5 and 10 minutes and final pad contact. The game keeps a shortened countdown and an in-water start. Late finishes earn no points in the game. A meet would rank the athlete last. The [historical 16×50](https://www.fvas.com.ve/wp-content/uploads/2023/03/REGLAMENTO-CMAS-APNEA-INDOOR-2022-ENGLISH.pdf) retains a signal. Other rulesets and training are game variants.

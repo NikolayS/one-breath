@@ -17,9 +17,10 @@ export type Attempt = {
   best?: number, hz?: number, hold?: boolean, rest?: number,
   pace?: number, lungs?: number, start?: ReturnType<typeof import('../src/recovery.ts').recoveryAt>,
   tune?: typeof kit.tune, bursts?: [drive: number, coast: number]
+  tagDelay?: number
 }
 export function play(code: string, target: number, {
-  best = target, hz = 90, hold = false, rest = 96, pace = .67, lungs = 7, tune, bursts, start,
+  best = target, hz = 90, hold = false, rest = 96, pace = .67, lungs = 7, tune, bursts, start, tagDelay = 0,
 }: Attempt = {}) {
   const event = events[code], site = sites[event.pool ? 4 : 0]
   const training = eliteProfile(code)
@@ -34,7 +35,8 @@ export function play(code: string, target: number, {
   for (let i = 0; i < hz * 1000 && !d.finished; i++) {
     if (d.fillDue) assert(d.chargeFill())
     if (d.check || (!d.assist && d.ears > .72)) d.equalize()
-    if (d.phase === 'plate' || (d.phase === 'wall' && (!d.sprint || d.energy > rest))) d.turn()
+    if ((d.phase === 'plate' && d.atPlateTime >= tagDelay) ||
+        (d.phase === 'wall' && (!d.sprint || d.energy > rest))) d.turn()
     if (d.phase === 'protocol') d.signal(d.protocol)
     const swim = hold || (d.sta ? d.focus < .5 : d.pool ? !!d.sprint || d.v < d.maxSpeed * pace :
       d.up ? d.d > 6 || d.v > -.38 : d.d < 19 || d.v < .36)
