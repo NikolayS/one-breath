@@ -61,9 +61,9 @@ export function targetNote(node, profile, code, target, site, choose) {
 }
 
 // The reserve this distance has to leave before a longer dive is worth trying,
-// if the last white card left less. A better card from before keeps the goal,
-// but the same dive again, only longer, would end in a blackout or close to it.
-function tooLittle(log) {
+// if the last white card left less. The same dive again, only longer, would end
+// in a blackout or close to it, however well an earlier one went.
+export function tooLittle(log) {
   const { card, code, target, energy, training: r } = log
   if (card !== 'white' || !r || events[code].speedEvent) return
   const left = target < r.best ? spareReserve : r.opens?.left
@@ -120,7 +120,7 @@ export function trainingResult(log, current, button, free = true) {
     '<div class="spread"><small>' + (r.best ? mark(log.code, r.best) : '') +
     '</small><small>' + nextLevel + '</small></div>' +
     (current && log.card !== 'white' && !f.max ? '<small>Earn a white card to build endurance.</small>' : '') +
-    (!current || r.next === log.target ? '' : nextDive(log, free)[0] === 'trainNext' ?
+    (!current || r.next === log.target || tooLittle(log) ? '' : nextDive(log, free)[0] === 'trainNext' ?
       button('restart', 'Repeat ' + pretty(log.code, log.target), 'secondary full') :
       log.card === 'white' || r.next < log.target ?
         button('trainNext', 'Train at ' + pretty(log.code, r.next), 'secondary full') : '') + '</div>'

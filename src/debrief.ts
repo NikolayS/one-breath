@@ -1,13 +1,14 @@
 import { legStart, legTimes, lengthLabel, previousDive, splitTime, type Splits } from './pace.ts'
 import { clock, events, pretty, rulesFor, saveReserve, type Kit, type Dive } from './engine.ts'
 import { lastCall, titleOf, warningsIn, type Warned } from './warnings.ts'
+import { tooLittle } from './training-view.ts'
 
 type Attempt = {
   code: string, site: number, target: number, card: string, time: number, mode: string,
   system: string, assist?: boolean, legs?: Splits, kit?: Kit, film?: number[][],
   coast?: { start: number, metres: number }, blackout?: boolean, intervention?: boolean,
   fillStop?: string, fillFrom?: number, fillDepth?: number, surface?: { end?: number }, turned?: Dive['turned'], result?: number, training?: { next?: number, range?: number }, entryReserve?: number, weather?: { water?: number },
-  warned?: Warned[], energy?: number
+  warned?: Warned[], energy?: number, reason?: string
 }
 type Section = { at: number, end: number, seconds: number, points: number }
 type Pair = { label: string, index: number, current: Section, previous: Section }
@@ -23,6 +24,9 @@ const goalLine = (code: string, goal: number, range?: number) => 'Your ' + code 
 // Before anything else a card tells a tired diver that the rest was missing.
 export const tiredStart = (log: { card: string, entryReserve?: number, reason: string }) =>
   log.card !== 'white' && log.entryReserve < 60 && !/started/.test(log.reason) ? 'You started tired, with ' + log.entryReserve + '% reserve. ' : ''
+// Whether the top of the card already gives the reserve at the start.
+export const startTold = (log: { card: string, entryReserve?: number, reason?: string }) =>
+  /started with/.test(log.reason ?? '') || !!tiredStart({ ...log, reason: log.reason ?? '' })
 // A diver who ran out after a proper rest would only run out again. Say
 // what else has to change. An empty string leaves the usual countdown.
 export function repeatNote(log: { code: string, target: number, blackout?: boolean, entryReserve?: number, training?: { range?: number } },
@@ -153,7 +157,8 @@ function stopMoment(dive: Attempt): Moment | undefined {
   const event = events[code]
   const goal = dive.training?.next
   const next = goal < target ? goalLine(code, goal, dive.training.range) :
-    dive.entryReserve < 90 ? 'You started with ' + dive.entryReserve + '% reserve. Rest longer first.' :
+    // The card gives the reserve at the start by itself.
+    dive.entryReserve < 90 ? 'Rest longer first.' :
     saveReserve(code)
   const flip = dive.film.find(f => f[6] === 2)
   // Start where the decision did, two seconds before the first warning.
@@ -177,7 +182,9 @@ function stopMoment(dive: Attempt): Moment | undefined {
   if (dive.intervention) return
   if (turned?.by === 'eq') return { title: 'Equalization missed at ' + mark,
     note: 'The gauge filled and your diver turned. Equalize when it turns gold.', at: Math.max(0, turn - 5) }
-  if (turned?.by === 'urge') return { title: 'Your diver had to breathe at ' + mark, note: next, at }
+  // The reason on the card may have given the tip already.
+  if (turned?.by === 'urge') return { title: 'Your diver had to breathe at ' + mark, at,
+    note: dive.reason?.includes(next) ? 'See the ' + (first ? 'first warning' : 'last seconds') + ' before it.' : next }
   if (turned?.by === 'drift') return { title: 'Floated back up from ' + mark,
     note: 'Hold ' + event.action + ' through the first metres. The water stops lifting you deeper down.', at: turn }
   if (dive.card === 'red' && Number.isFinite(dive.surface?.end)) {
@@ -275,11 +282,14 @@ export function diveMoment(logs: Attempt[], dive: Attempt): Moment | undefined {
       return { title, note, at: delta[i] ? cue : glideCue ?? at }
     }
     const used = (cost(split) / 10).toFixed(1)
+    // The line about the next dive already asks for a repeat and says how.
+    const told = !!tooLittle(dive)
     const action = dive.code === 'FIM' ? 'pull' : dive.code === 'CNF' ? 'stroke' : 'kick'
     return {
       title: used + ' reserve points spent',
       note: glideCue != null ? 'Your longest glide was ' + glide.metres.toFixed(1) +
-        ' m. Can you earn the same card with more reserve left?' :
+        ' m.' + (told ? '' : ' Can you earn the same card with more reserve left?') :
+        told ? 'See where the reserve went.' :
         'Try releasing after a ' + action + ' on the way up. Compare the cost on your next white card.',
       at: glideCue ?? at,
     }

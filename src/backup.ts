@@ -54,7 +54,7 @@ function progress(v: unknown) {
 
 const flags = ['pb', 'headTorch', 'stamp', 'assist', 'blackout', 'intervention', 'abandoned']
 const amounts = ['points', 'credits', 'when', 'energy', 'entryReserve', 'entryLoad', 'glide', 'eq', 'bonus',
-  'firstPool', 'peakDepth', 'fillDepth', 'fillFrom', 'mouthfill', 'rest', 'snorkel', 'afterDark', 'share', 'turnForm']
+  'firstPool', 'peakDepth', 'fillDepth', 'fillFrom', 'fillLeft', 'fillShort', 'mouthfill', 'rest', 'snorkel', 'afterDark', 'share', 'turnForm']
 export function cleanLog(v: unknown) {
   const l = record(v)
   if (!l || typeof l.code !== 'string' || !Object.hasOwn(events, l.code) || !sites[l.site as number] || !finite(l.site) ||

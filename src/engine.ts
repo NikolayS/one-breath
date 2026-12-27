@@ -1072,10 +1072,30 @@ export class Dive {
   }
   // How much faster an early charge runs out, and from which log pressure on.
   private get thinDebit() {
-    return this.fillDepth == null ? 0 : earlyDebit * smooth(2.4 * (1 - this.pressureAt(this.fillDepth) / this.fillPressure))
+    return this.fillDepth == null ? 0 : this.thinAt(this.pressureAt(this.fillDepth))
   }
   private get thinFrom() {
     return Math.log(Math.max(enough, smallCharge * this.pressureAt(this.fillDepth)))
+  }
+  private thinAt(pressure: number) {
+    return earlyDebit * smooth(2.4 * (1 - pressure / this.fillPressure))
+  }
+  // What the water alone takes from a charge on the way to the target.
+  private fillUse(from: number) {
+    const goal = this.pressureAt(this.target)
+    return compressionDebit * Math.log(goal / from) +
+      this.thinAt(from) * Math.max(0, Math.log(goal / Math.max(enough, smallCharge * from)))
+  }
+  // Points of the charge that taking it early costs at the target, compared
+  // with a charge from where the button lights up. Equalizing comes on top.
+  get fillShort() {
+    if (this.fillTime == null) return 0
+    const from = this.pressureAt(this.fillDepth), due = this.fillPressure
+    return from < due ? Math.round(100 * (this.fillUse(from) - this.fillUse(due))) : 0
+  }
+  // An early charge that arrives with less than two equalizations in hand.
+  get fillTight() {
+    return this.fillShort > 1 && this.fillUse(this.pressureAt(this.fillDepth)) > .75
   }
   // About how deep an early charge lasts, when that is short of the target.
   // Equalizing on the way takes roughly a quarter of it.

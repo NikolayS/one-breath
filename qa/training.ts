@@ -291,8 +291,9 @@ settleTraining(narrow, card, long)
 assert.equal(goalFor(narrow, 'CWTB', long), 100)
 settleTraining(narrow, { ...card, energy: 25 }, long)
 assert.equal(goalFor(narrow, 'CWTB', long), 105)
+// A finish on fumes takes the step back, although an earlier one left plenty.
 settleTraining(narrow, { ...card, energy: 2 }, long)
-assert.equal(goalFor(narrow, 'CWTB', long), 105)
+assert.equal(goalFor(narrow, 'CWTB', long), 100)
 assert.deepEqual(trainingProfile(JSON.parse(JSON.stringify(narrow))), narrow)
 // Saves from before the reserve was kept recover it from their logbook.
 const { spare, ...earlier } = narrow

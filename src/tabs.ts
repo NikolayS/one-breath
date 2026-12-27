@@ -277,10 +277,14 @@ export class SharedSave {
     for (const code of either(Object.keys(mine.practice), Object.keys(other.practice)))
       mine.practice[code] = Math.min(practiceCap, Math.max(other.practice[code] || 0,
         news.reduce((sum, l: any) => sum + (l.code === code ? learnt(l) : 0), mine.practice[code] || 0)))
+    // Whoever dived last in a discipline knows what its best leaves now.
+    const last = (list, code: string) => list.reduce((when, l) =>
+      l.code === code && l.training && !l.abandoned ? Math.max(when, l.when || 0) : when, 0)
     for (const [code, mark] of Object.entries(other.best)) {
       const was = mine.best[code], left = other.spare[code]
       if (was === mark) {
-        if (left > (mine.spare[code] ?? -1)) mine.spare[code] = left
+        const here = last(logs, code), there = last(theirs.logs, code)
+        if (left != null && (there === here ? left > (mine.spare[code] ?? -1) : there > here)) mine.spare[code] = left
         // A step that failed in either stays failed.
         const [a, b] = [mine.steps?.[code], other.steps?.[code]]
         if (b && (b.failed > (a?.failed ?? 0) || (b.failed === (a?.failed ?? 0) && b.easy > (a?.easy ?? 0))))

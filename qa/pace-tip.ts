@@ -109,7 +109,7 @@ for (const [code, { step, limit }] of Object.entries(trainingRules)) if (step)
       const { opens, next } = log.training, line = nextLine(log), name = code + ' ' + best + ' with ' + energy + '%'
       if (!opens || energy >= opens.left) continue
       cards++
-      if (!earlier) assert.equal(next, best, name + ' moved the goal to ' + next)
+      assert.equal(next, best, name + ' moved the goal to ' + next)
       assert.equal(nextDive(log)[0], 'restart', name)
       assert(line.includes(' with ' + opens.left + '% left. ') && !/or try/.test(line) && !longer(line, code, best), name + ' · ' + line)
     }
@@ -130,6 +130,6 @@ assert.equal(nextLine(card({ entryReserve: 60 })), 'Next: repeat 80 m with 10% l
 assert.equal(nextLine(card({}), false), '')
 // The replay card speaks of reserve, not of the points of the score.
 const film = Array.from({ length: 42 }, (_, t) => [t * 1000, (t <= 20 ? t : 41 - t) * 100, 0, 1000 - t * 10, 0, 0, t < 20 ? 0 : t === 20 ? 1 : t < 41 ? 2 : 6, 0, 0, 2100, +(t >= 21)])
-const glided = { ...card({ target: 20, result: 20 }), mode: 'Training', site: 0, system: 'AIDA', time: 41, film, coast: { start: 5, metres: 3 } }
+const glided = { ...card({ target: 20, result: 20, energy: 59 }), mode: 'Training', site: 0, system: 'AIDA', time: 41, film, coast: { start: 5, metres: 3 } }
 assert.match(diveMoment([glided], glided)!.note, /same card with more reserve left\?$/)
 console.log('PASS · ' + cards + ' cards with too little left ask for a better dive, not a longer one')

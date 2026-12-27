@@ -8,7 +8,7 @@ const bounded = (n, max) => Number.isFinite(n) ? Math.min(max, Math.max(0, Math.
 // use the fastest time (lower is better), never the length of the race.
 type Card = {
   code: string, card: string, training?: unknown, time?: number, t?: number, result?: number, target?: number
-  energy?: number, blackout?: boolean
+  energy?: number, blackout?: boolean, entryReserve?: number
 }
 // Reserve that a personal best must leave before the next step is offered.
 export const spareReserve = 10
@@ -24,15 +24,15 @@ function remember({ best, spare }: { best: Record<string, number>, spare: Record
   const race = trainingRules[code].step === 0
   const mark = race ? log.time ?? log.t : log.result ?? log.target
   if (!Number.isFinite(mark) || mark <= 0) return
-  // Repeating a best with more in hand can still open the next step.
-  if (!race && mark >= (best[code] || 0)) {
-    const left = bounded(log.energy, 100)
-    spare[code] = mark === best[code] ? Math.max(spare[code] || 0, left) : left
-  }
+  // The last dive at the best counts. More in hand can still open the next
+  // step, and a finish on fumes closes it, whatever an earlier one had left.
+  if (!race && mark >= (best[code] || 0)) spare[code] = bounded(log.energy, 100)
   best[code] = race ? Math.min(best[code] ?? Infinity, mark) : Math.max(best[code] || 0, mark)
 }
 
 export function trainingProfile(saved?, logs: Card[] = []) {
+  // The logbook starts with the newest dive. Here the last one has the say.
+  const dives = logs.slice().reverse()
   const practice: Record<string, number> = {}
   const best: Record<string, number> = {}
   const spare: Record<string, number> = {}
@@ -45,11 +45,11 @@ export function trainingProfile(saved?, logs: Card[] = []) {
   }
   // Migrate existing career cards once. Pre-career films, record demos
   // and uncompleted announcements must not become earned capacity.
-  if (saved && !saved.best) for (const log of logs) if (log?.training) remember({ best, spare }, log)
+  if (saved && !saved.best) for (const log of dives) if (log?.training) remember({ best, spare }, log)
   if (saved?.spare) {
     for (const [code, value] of Object.entries(saved.spare))
       if (Object.hasOwn(best, code)) spare[code] = value === missed ? missed : bounded(value, 100)
-  } else if (saved?.best) for (const log of logs) {
+  } else if (saved?.best) for (const log of dives) {
     // Saves from before this field can recover it from the logbook.
     if (log?.training && (log.result ?? log.target) === best[log.code]) remember({ best, spare }, log)
   }
@@ -187,7 +187,7 @@ export function goalFor(profile, code, limits: number[]) {
   }
   // Two comfortable cards open the next step ahead of the estimate. A card
   // that left too little for it holds the estimate back.
-  const short = spare > 0 && !carried && next && !enough
+  const short = spare > 0 && (!carried || spare < spareReserve) && next && !enough
   return onSlider(Math.max(short ? best : rawGoal, enough && next.easy > 1 ? next.target : best), limits)
 }
 function onSlider(rawGoal: number, [min, max, step]: number[]) {
@@ -213,6 +213,10 @@ export function payShare(profile, code: string, target: number) {
 
 // The reserve had nothing to do with these.
 const slipped = (log) => !log.blackout && (log.fillStop || ['eq', 'drift'].includes(log.turned?.by))
+
+// Whether a dive took nearly all that a full reserve holds. A tired start
+// that would have left enough after a rest says nothing about the diver.
+const drained = (log) => (log.entryReserve ?? 100) - (log.blackout ? 0 : log.energy) > 100 - spareReserve
 
 // Award a white card once, at settlement. No bonus for draining the reserve.
 export function settleTraining(profile, log, limits) {
@@ -242,6 +246,12 @@ export function settleTraining(profile, log, limits) {
     const failed = log.target > before.best ? log.target : profile.steps?.[code]?.failed ?? 0
     profile.spare = { ...profile.spare, [code]: missed }
     profile.steps = { ...profile.steps, [code]: { easy: 0, failed } }
+  }
+  // A best is no reason to go deeper for a diver who can hardly do less. Hold
+  // the next step until that best has been repeated with enough in hand.
+  if (!log.abandoned && trainingRules[code].step && log.target < before.best && (reward || log.blackout) && drained(log)) {
+    const had = profile.spare?.[code] ?? 0, left = Math.max(1, log.blackout ? 0 : bounded(log.energy, 100))
+    if (had !== missed) profile.spare = { ...profile.spare, [code]: had ? Math.min(had, left) : left }
   }
   const after = fitness(profile, code)
   return {

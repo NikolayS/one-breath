@@ -25,7 +25,7 @@ import { outdoor, sceneSite, snapshot } from './conditions.ts'
 import { weatherPanel } from './weather-panel.ts'
 import {depthPanel, drawMap} from './bathymetry.ts'
 import { communities } from './communities.ts'
-import { equalizeHint } from './equalize-hint.ts'
+import { chargedHint, chargeLine, equalizeHint } from './equalize-hint.ts'
 import { deck, straySignal } from './dive-deck.ts'
 import { Rescue } from './rescue.ts'
 import { Unfinished, abandonedLog, underWay } from './abandoned.ts'
@@ -41,7 +41,7 @@ import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
 import { easier, pullReadout } from './pull-timing.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock, splitTime, lengthLabel } from './pace.ts'
-import { diveMoment, repeatNote, tiredStart } from './debrief.ts'
+import { diveMoment, repeatNote, startTold, tiredStart } from './debrief.ts'
 import { call, titleOf } from './warnings.ts'
 import { fieldNote, silhouette, dailySubject, dailyBonus, sightingBonus } from './encounters.ts'
 import { cups, medals, pots, standings, cupReward } from './cups.ts'
@@ -2466,9 +2466,8 @@ function drawHud() {
   } else if (cue === 'early' && d.opts.mode === 'Training') {
     title = 'Mouthfill unlocked'
     hint = 'Save your charge until the button lights up. Taken now, it runs out sooner.'
-  } else if (ears && d.fillTime != null && d.t - d.fillTime < (d.fillLasts ? 3 : 1.4)) {
-    title = d.fillLasts ? 'Mouthfill charged early' : 'Mouthfill charged'
-    hint = d.fillLasts ? 'It lasts to about ' + d.fillLasts + ' m, short of your target.' : 'Compression and equalization use this charge.'
+  } else if (ears && d.fillTime != null && d.t - d.fillTime < (d.fillShort > 1 ? 3 : 1.4)) {
+    ({ title, hint } = chargedHint(d))
   } else if (ears && d.fillTime != null && d.mouthfill <= 0.2) {
     title = 'Mouthfill low'
     hint = 'At zero, equalization locks and descent stops.'
@@ -2954,6 +2953,8 @@ function recordDive() {
     fillDepth: d.fillDepth,
     fillStop: d.fillStop,
     fillFrom: d.fillFrom,
+    fillLeft: d.fillTime == null ? undefined : d.fillPercent,
+    fillShort: d.fillShort || undefined,
     turned: d.turned,
     trace: d.trace,
     cost: { time: d.timeCost, sustained: d.sustainedCost, recovered: d.wallCredit,
@@ -3111,7 +3112,7 @@ function resultBody(l, just = false) {
       btn('resultShop', icon('bag', 15) + 'Gear shop', 'resultGear') + '</div>' +
       restGauge('resultReserve') + '<small id="repeatStatus"></small>' +
       btn('restSwim', icon('camera', 16) + 'Photo swim while you rest', 'secondary full', 'hidden') + '</div>' : '') +
-    (l.entryReserve < 100 ? '<small>Started this dive with ' + l.entryReserve + '% reserve' +
+    (l.entryReserve < 100 && !startTold(l) ? '<small>Started this dive with ' + l.entryReserve + '% reserve' +
       (l.entryLoad ? ' and ' + l.entryLoad + '% effort' : '') + '.</small>' : '') +
     splitCard(state.logs, l, icon('play', 13)) +
     competitionPace(l) +
@@ -3136,7 +3137,7 @@ function resultBody(l, just = false) {
     (l.kit?.suitMm ? '<small class="row">' + icon('sliders',16) + esc(kitLabel(l.kit, events[l.code])) + '</small>' : '') +
     (l.mouthfill != null ? '<small class="row aqua">Mouthfill ' +
       (Number.isFinite(l.fillDepth) ? 'charged at ' + l.fillDepth.toFixed(1) + ' m' : 'used') +
-      ' · ' + clock(l.mouthfill) + ' into the dive' + (l.fillStop === 'empty' ? ' · Depleted' : '') + '</small>' :
+      ' · ' + clock(l.mouthfill) + ' into the dive' + chargeLine(l) + '</small>' :
       l.fillStop === 'missed' ? '<small class="row gold">Mouthfill missed · Descent stopped</small>' : '') +
     (l.weather ? '<small class="row">'+icon('weather',16)+
        esc([l.weather.manual ? 'Player estimate' : 'Regional conditions',
