@@ -260,7 +260,7 @@ export function colony(form: Shape, low: boolean, lean = false) {
   return g
 }
 
-const lipRange = 9
+const lipRange = 9, outerLip = 18
 const dry = 'if(mirrorPass>.5&&p.y<-.01) discard;'
 const material = (w) => new T.ShaderMaterial({
   uniforms: w.sea.u,
@@ -270,6 +270,9 @@ const material = (w) => new T.ShaderMaterial({
   defines: { ...(w.zone == null && reefSites.includes(w.dive.site.id) ? { REEF_CREST: 1 } : glare(w)) },
   vertexShader: `
 uniform float t,mirrorPass;
+#ifdef PALE_GROUND
+uniform float reefTop;
+#endif
 uniform sampler2D lightField;
 attribute vec2 growth,bud;
 attribute float kind;
@@ -290,7 +293,10 @@ void main(){
   }
   // On the lip they come up out of the stone as a swimmer comes near. From the
   // line the rim there has gone into the water behind it.
-  if(root.y>-3.5)shape*=1.-smoothstep(5.5,${lipRange}.,distance(cameraPosition,root));
+  if(root.y>-3.5){
+    float reach=mix(${lipRange}.,${outerLip}.,smoothstep(4.,11.,length(cameraPosition.xz)));
+    shape*=1.-smoothstep(.68*reach,reach,distance(cameraPosition,root));
+  }
   #endif
   vec4 at=instanceMatrix*vec4(shape,1.);
   P=at.xyz;
@@ -323,6 +329,12 @@ void main(){
     vec3 rich=own.x<.34?vec3(.660,.200,.230):own.x<.67?vec3(.780,.380,.230):vec3(.600,.310,.450);
     flesh=mix(bright,rich,step(.44,own.y+.55*smoothstep(3.5,9.,-root.y)-.25));
   }
+  #ifdef PALE_GROUND
+  float ledge=reefTop*smoothstep(-12.,-4.,root.y);
+  vec3 chalk=mix(flesh,vec3(.38,.41,.39),.20);
+  flesh=mix(flesh,chalk*mix(.44,.92,smoothstep(.08,.80,G.y)),ledge);
+  G.z*=mix(1.,.72+.24*G.y,ledge);
+  #endif
   // The corners of a coral lie close enough together to carry the moving
   // sunlight, the same patches and ripples as on the rock around it.
   vec2 hit=P.xz+P.y*vec2(.47,.26),uv=(P.xz+P.y*vec2(.37,.23))*.46;
@@ -413,10 +425,15 @@ const steep = (depth: number): Record<Form, number> => {
 }
 export const cover = (depth: number) => smooth((depth-1.2)/2.2)*(.07+.93*(1-smooth((depth-8)/13)))
 
+// The small colonies a swimmer sees along the shallow rim can live
+// above the start of the deeper stands. Leave the very top bare.
+const shelfCover = (depth: number) => smooth((depth-1.05)/.8)
+
 type Glance = { from: T.Vector3, along: T.Vector3 }
-type Ask = { look?: (rng: () => number) => Glance, spot?: (rng: () => number, at: T.Vector3, normal: T.Vector3) => boolean, count: number, sectors: number, sector: (p: T.Vector3) => number, plain: (p: T.Vector3) => number, grow?: number, thicket?: (p: T.Vector3) => number, wall?: boolean, level?: boolean }
+type Ask = { look?: (rng: () => number) => Glance, spot?: (rng: () => number, at: T.Vector3, normal: T.Vector3) => boolean, count: number, sectors: number, sector: (p: T.Vector3) => number, plain: (p: T.Vector3) => number, grow?: number, thicket?: (p: T.Vector3) => number, wall?: boolean, shelf?: boolean }
 function plant(w, rock: number[], ask: Ask, taken: { pos: T.Vector3, reach: number }[], quiet: { pos: T.Vector3, reach: number }[], clear: (p: T.Vector3, reach: number) => boolean) {
   const rng = randGen(877+131*w.dive.site.id+7*(w.zone ?? 9)), list: (Planted & { matrix: T.Matrix4, sector: number, plain: number })[] = []
+  const density = ask.shelf ? shelfCover : cover
   const cells = new Map<number, Planted[]>(), key = (x: number, y: number, z: number) => (floor(x)+64)*16384+(floor(y)+64)*128+floor(z)+64
   const normal = V(), at = V(), x = V(), y = V(), z = V(), out = V()
   for (let i = 0; i < 9*ask.count && list.length < ask.count; i++) {
@@ -429,19 +446,19 @@ function plant(w, rock: number[], ask: Ask, taken: { pos: T.Vector3, reach: numb
     const depth = -at.y, patchy = .55+.45*sin(1.7*at.x+.8*at.y+1.1*at.z)*sin(.9*at.z-1.3*at.y+.6*at.x)
     // Larvae settle where others have. Dense stands, with bare rock between.
     const stands = .28+.98*smooth((patchy-.20)/.46)
-    if (normal.y < -.30 || rng() > cover(depth)*(.45+.55*smooth((normal.y+.3)/.7))*stands) continue
+    if (normal.y < -.30 || rng() > density(depth)*(.45+.55*smooth((normal.y+.3)/.7))*stands) continue
     // Kinds grow in stands a metre or two across.
     const odds = (ask.wall ? steep : share)(depth), stand = sin(127.1*floor(.8*at.x+.4*at.y)+311.7*floor(.8*at.z-.5*at.y)+74.7*floor(.7*at.y))*4375.5, pick = rng() < .55 ? stand-floor(stand) : rng()
     let form: Form = 'finger', sum = 0
     for (const f of forms) { sum += odds[f]; if (pick < sum) { form = f; break } }
     if (form === 'table' && normal.y > .97 && depth > 12) form = ask.wall ? 'finger' : 'head'
     // A bracket has no wall to grow from on level ground, and lay there like a leaf.
-    if (ask.level && form === 'table') form = rng() < .4 ? 'head' : 'finger'
+    if (ask.shelf) form = pick < .57 ? 'finger' : pick < .93 ? 'head' : 'fire'
     // Knolls only where a swimmer can come close enough to know them for corals.
     if (ask.wall && form === 'head' && ask.plain(at)) form = 'finger'
     const [least,most] = span[form]
     // Far from everybody a thicket of many colonies is drawn as one.
-    let size = min(w.low ? 1.3 : 1.2,(least+(most-least)*rng()**1.7)*(ask.grow ?? 1)*(ask.thicket?.(at) ?? 1))
+    let size = min(ask.shelf ? .32 : w.low ? 1.3 : 1.2,(least+(most-least)*rng()**1.7)*(ask.grow ?? 1)*(ask.thicket?.(at) ?? 1))
     if (ask.wall && form === 'table') size = min(size,.95)
     const near = quiet.reduce((d,o) => min(d,o.pos.distanceTo(at)-o.reach),9)
     // Small, low ones where fish pass close to the rock.
@@ -487,12 +504,13 @@ function nearest(meshes: T.Mesh[]) {
 }
 // The faces of a surface between two depths, picked by their size and by how
 // much grows at that depth.
-function faces(meshes: T.Mesh[], deepest: number, keep: (p: T.Vector3) => boolean, front: Float32Array) {
+function faces(meshes: T.Mesh[], deepest: number, keep: (p: T.Vector3) => boolean, front: Float32Array, shelf = false) {
+  const density = shelf ? shelfCover : cover
   const found: number[] = [], sums: number[] = [], a = V(), b = V(), c = V(), n = V()
   let sum = 0
   for (const { geometry: { index, attributes: { position } }, matrixWorld } of meshes) for (let i = 0; i < index!.count; i += 3) {
     const k = index!.getX(i), y = position.getY(k)
-    if (y < deepest || y > -2) continue
+    if (y < deepest || y > (shelf ? -1 : -2)) continue
     a.fromBufferAttribute(position,k).applyMatrix4(matrixWorld)
     if (hypot(a.x,a.z) > front[bearing(a)]+1.1 || !keep(a)) continue
     b.fromBufferAttribute(position,index!.getX(i+1)).applyMatrix4(matrixWorld)
@@ -500,7 +518,7 @@ function faces(meshes: T.Mesh[], deepest: number, keep: (p: T.Vector3) => boolea
     found.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z)
     // Growth favours the open faces that a swimmer sees over the folds.
     n.crossVectors(b.sub(a),c.sub(a))
-    sums.push(sum += (.12*n.length()+.25*abs(n.y)+abs(n.x*a.x+n.z*a.z)/hypot(a.x,a.z))*(.03+cover(-a.y)**1.4))
+    sums.push(sum += (.12*n.length()+.25*abs(n.y)+abs(n.x*a.x+n.z*a.z)/hypot(a.x,a.z))*(.03+density(-a.y)**1.4))
   }
   return (rng: () => number, at: T.Vector3, normal: T.Vector3) => {
     const want = rng()*sum
@@ -535,6 +553,10 @@ function raise(w, list: ReturnType<typeof plant>, sectors: number, swap = 0, lip
     own.forEach((o,i) => mesh.setMatrixAt(i,shape === 'mound' && o.form === 'table' ? m.multiplyMatrices(o.matrix,flat) : o.matrix))
     mesh.name = 'Living '+shape
     mesh.userData.forms = [...new Set(own.map(o => seen(shape,o.form)))]
+    // Detail seen by a swimmer surrounds the whole shaft. Only pack
+    // batches of one kind, so the instanced pigment never changes owner.
+    // Allow for the bent tips, the surge and growth out of the rock.
+    if (swap && !plain && own.length >= 18 && mesh.userData.forms.length === 1) mesh.userData.sceneryMargin = .55
     // After the rock, which hides the far side of every coral.
     mesh.renderOrder = 1
     mesh.computeBoundingSphere()
@@ -549,14 +571,24 @@ function raise(w, list: ReturnType<typeof plant>, sectors: number, swap = 0, lip
   if (lip.length) {
     const edge = new T.Group()
     edge.name = 'Corals on the lip'
-    edge.add(...fields(lip,0))
+    // A smaller group in front can be visible while a whole bank across
+    // the shaft has shrunk to zero. Omit even small batches beyond the
+    // shader's outer limit. Each field here has a single kind of pigment.
+    for (const mesh of fields(lip,0)) {
+      if (mesh.userData.forms.length === 1) {
+        mesh.userData.sceneryMargin = .55
+        mesh.userData.detailRange = outerLip
+      }
+      edge.add(mesh)
+    }
     const lod = new T.LOD().addLevel(new T.Group(),0).addLevel(edge,1e9)
     // Skip this batch only while the vertex shader has shrunk every
     // colony into the rock. The lens can be metres behind the swimmer.
     const eye = V()
     lod.update = camera => {
       eye.setFromMatrixPosition(camera.matrixWorld)
-      edge.visible = swim() && lip.some(o => o.at.distanceToSquared(eye) < lipRange**2)
+      const reach = mix(lipRange,outerLip,smooth((hypot(eye.x,eye.z)-4)/7))
+      edge.visible = swim() && lip.some(o => o.at.distanceToSquared(eye) < reach**2)
       lod.levels[0].object.visible = !edge.visible
     }
     edge.visible = false
@@ -567,7 +599,13 @@ function raise(w, list: ReturnType<typeof plant>, sectors: number, swap = 0, lip
     if (!own.length) continue
     // What a swimmer passes over beyond the Saddle is drawn in full only while
     // somebody is out there. From the line it is the far side of the shaft.
-    const beside = plain && swap ? own.filter(o => o.at.y > -7.5 && hypot(max(0,hypot(o.at.x,o.at.z)-15),o.at.y) < (w.low ? 6.5 : 5.5)) : []
+    const beside = plain && swap ? own.filter(o => {
+      // A Low stand represents several colonies. The large stands beyond
+      // the 15 m swimming radius can still fill much of the view.
+      const range = hypot(max(0,hypot(o.at.x,o.at.z)-15),o.at.y)
+      return (o.at.y > -7.5 && range < (w.low ? 6.5 : 5.5)) ||
+        (w.low && o.at.y > -12 && range < 9.5*o.size)
+    }) : []
     if (plain && !beside.length || !swap) { reef.add(...fields(own,plain)); continue }
     const lod = new T.LOD()
     for (const o of own) lod.position.addScaledVector(o.at,1/own.length)
@@ -638,8 +676,8 @@ export function livingReef(w, formation?: any) {
     list = plant(w,[],ask,taken,quiet,p => p.y < -3.6 && !(low && inner(p)))
     if (low) list.push(...plant(w,[],{ ...ask, count: 330, grow: 1.42, spot: near },taken,quiet,p => p.y < -3.6 && inner(p)))
     // Bare, the lip was one hard ridge to whoever swims along it.
-    const out = faces(rocks as T.Mesh[],-4,p => hypot(p.x,p.z) < 19 && abs(off(p)) < 1.7,new Float32Array(64*64).fill(99))
-    lip = plant(w,[],{ ...ask, count: low ? 60 : 170, grow: 1.1, thicket: undefined, level: true, sector: () => 0, plain: () => 0, spot: out },taken,quiet,(p,reach) => p.y > -3.4 && p.y+.9*reach < -1.5)
+    const out = faces(rocks as T.Mesh[],-4,p => hypot(p.x,p.z) < 21 && abs(off(p)) < 1.52,new Float32Array(64*64).fill(99),true)
+    lip = plant(w,[],{ ...ask, count: low ? 188 : 355, grow: 1.22, thicket: undefined, shelf: true, sector: () => 0, plain: () => 0, spot: out },taken,quiet,(p,reach) => p.y > -3.4 && p.y+1.1*reach < -1.05)
   } else {
     const rock = indexed(rockAround(rocks,V(-2,-11,7),19,placed,true))
     sectors = 3
