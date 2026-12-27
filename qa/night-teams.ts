@@ -301,9 +301,12 @@ for (const [id, target, wide, phone, code = 'CWT'] of views) for (const [w, h, w
   const glance = `${plain.join(', ')} of ${under} s`
   // The clearest water of the four. Both colours reach the line there.
   if (id === 39 && (plain[0] < 6 || plain[1] < 4 || plain[2] < .4 * under)) faint.push(`${name}, ${w > h ? 'wide' : 'phone'}: ${glance}`)
-  // Over the sand of the Shores a phone stands far back in green water. The
-  // red light has to reach it at every line that ends there.
-  if (id === 31 && w < h && target > 10 && plain[1] < 4) faint.push(`${name}, phone: ${glance}`)
+  // Over the sand of the Shores a phone stands far back in green water. Both
+  // lights have to reach it at every line that ends there.
+  if (id === 31 && w < h && target > 10 && (plain[0] < 4 || plain[1] < 4)) faint.push(`${name}, phone: ${glance}`)
+  // Off the Children's Pool the red light used to be plain for half a second.
+  // Nobody can tell in that time who carries it.
+  if (id === 70 && w < h && (plain[0] < 6 || plain[1] < 6)) faint.push(`${name}, phone: ${glance}`)
   if (w > h) glances.push(`${name} ${glance}`); else glances[glances.length - 1] += ` | ${glance}`
 }
 console.log('Light on the water from the buoy, wide | phone: ' + hints.join(', '))
