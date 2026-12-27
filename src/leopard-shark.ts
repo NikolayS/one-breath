@@ -240,7 +240,7 @@ function shape(low: boolean) {
 
 const vertexShader=`
 attribute float part, section, girth;
-uniform float beat, power, trim, turn, forage, breath;
+uniform float beat, power, trim, turn, dihedral, forage, breath;
 varying vec3 P,N,L,F;
 varying float zone, level, down;
 // Integrate the tangent from the shoulders back to each section. Straight
@@ -272,11 +272,23 @@ void main(){
     // edges meet at the tip and move as one there.
     float chord=down*(1.-level*level*level);
     float lag=beat*.52+5.*L.x+1.1*chord;
-    float load=power*span*span*(.70+.30*(1.-chord));
+    // The blade steadies when it changes angle to steer vertically.
+    float load=power*span*span*(.70+.30*(1.-chord))*(1.-abs(dihedral)*front);
     float lift=load*(.034*sin(lag)+.012*sin(beat+2.*chord))+.020*span*span*span;
     p.y+=L.z*a+lift;
     n.z-=(a+5.2*lift*sign(L.z))*n.y;
     n.x+=.16*load*cos(lag)*n.y;
+    // Pair the pectorals about their shoulders. Rotate in metres so the
+    // span stays constant as the tips drop. The rear edge turns farther.
+    if(front>.5){
+      float side=sign(L.z);
+      float tilt=dihedral*smoothstep(.105,.22,abs(L.z))*(1.-.5*chord*(1.-level));
+      float c=cos(tilt), s=sin(tilt);
+      mat2 roll=mat2(c,s,-s,c);
+      vec2 hinge=vec2(.12*side,-.135), scale=vec2(.535*side,.471);
+      p.zy=hinge+roll*((p.zy-hinge)*scale)/scale;
+      n.zy=roll*(n.zy/scale)*scale;
+    }
   }
   // The gill chamber fills and empties, a few millimetres at the most.
   if(part==0.)p.z+=.0032*breath*sign(p.z)*exp(-pow((p.x-.45)/.080,2.)-pow((level+.35)/.45,2.));
@@ -302,7 +314,7 @@ const fragmentShader=common+diffuseCaustic+`
 varying vec3 P,N,L,F;
 varying float zone,level,down;
 uniform sampler2D coat;
-uniform float breath;
+uniform float breath, marking;
 
 void main(){
   vec3 v=normalize(cameraPosition-P),n=normalize(N);
@@ -332,9 +344,12 @@ void main(){
   float spot=anal?0.:smoothstep(-soft,soft,(skin.g-.5)*.016+.0011*(grain-.5))*skin.b;
   float patchy=cloud-.5;
   vec3 ink=vec3(.182,.162,.116)*(1.+.50*patchy)+.055*grain;
-  // Dark outline, warmer and paler towards the middle of each saddle.
-  float heart=smoothstep(-.0015,.0110-.0030*step(down,.05),inside+.008*patchy);
-  vec3 fill=mix(vec3(.180,.160,.114),vec3(.528,.488,.386)*(1.+.42*patchy),heart*(1.-.22*smoothstep(.02,.11,down)*(1.-smoothstep(.12,.135,down))))+.10*(grain-.5)*(.4+.6*heart);
+  // Dark saddles over the back. Give the larger shark the paler centres
+  // seen on older animals.
+  // https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/leopard-shark
+  float heart=smoothstep(-.0015,.012,inside+.012*patchy);
+  float clearing=(.58+.34*smoothstep(.0,.095,down))*(marking>.5?.68:1.);
+  vec3 fill=mix(vec3(.180,.160,.114),vec3(.525,.482,.395)*(1.+.62*patchy),heart*clearing)+.10*(grain-.5)*(.4+.6*heart);
   fill=mix(fill,vec3(.372,.292,.176)*(1.+.9*patchy),smoothstep(.10,.46,faint));
 
   vec3 base;
@@ -536,7 +551,7 @@ function castOffset(x:number,beat:number,power:number,turn:number) {
 
 export function leopardShark(w,body:T.Group,individual=0) {
   const uniforms={...w.sea.u,kind:{value:8},marking:{value:individual},coat:{value:coatMap(individual,w.low)},
-    beat:{value:0},power:{value:0},trim:{value:0},turn:{value:0},forage:{value:0},breath:{value:0}}
+    beat:{value:0},power:{value:0},trim:{value:0},turn:{value:0},dihedral:{value:0},forage:{value:0},breath:{value:0}}
   const skin=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader})
   mesh(body,shape(w.low),skin)
   body.scale.set(.64,.471,.535)
@@ -547,6 +562,13 @@ export function leopardShark(w,body:T.Group,individual=0) {
     uniforms.power.value=.66*pace*(.85+.28*alarm+.17*(1-alarm)*sin(.94*t))
     uniforms.turn.value=-.67*bank
     uniforms.trim.value=-.48*bank+.063*sin(.86*t)
+    // The paired fins slope down more on a rise and flatten on a dive.
+    // Body pitch follows the route on both swims. Limit the change to 15°.
+    // Wilga & Lauder 2000, Fig. 11, https://pubmed.ncbi.nlm.nih.gov/10887066/
+    // A steep nose-up attitude follows the sand bank on the line route.
+    // Tuck the tips back to their usual angle to clear the uphill side.
+    const pitch=body.rotation.z
+    uniforms.dihedral.value=-.26*Math.tanh(9*pitch)*(1-T.MathUtils.smoothstep(pitch,.12,.24))
     // Search the bottom in unhurried spells. A close diver ends the search.
     const search=.5+.5*sin(.47*t+.9)+.22*sin(1.31*t)
     uniforms.forage.value=max(0,min(1,search))*(1-.85*alarm)
