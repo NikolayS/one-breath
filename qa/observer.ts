@@ -131,7 +131,7 @@ for (const [index, o] of cases.entries()) {
   for (const size of [phone, small, wide]) {
     screen(size)
     const label = name + ' at ' + size[0]
-    let previous: Quaternion | null = null, shown = 0, whole = 0, met = 0, answered = 0
+    let previous: Quaternion | null = null, carried = 0, shown = 0, whole = 0, met = 0, answered = 0
     const nod: number[] = []
     for (let i = -130; movie.finish + i / 60 <= movie.end; i++) {
       const pose = at(movie.finish + i / 60)
@@ -161,6 +161,17 @@ for (const [index, o] of cases.entries()) {
       // In view a moment after the first breath, and for the whole sign.
       if (i > 60 && !pose.remove || raised > .98) assert(inside, when + ' face out of frame')
       else if (i > 18 && !pose.remove) assert(head.z < 1 && Math.abs(head.x) < 1, when + ' nobody in view')
+      // At either wall the nose clip can be visible on the rig but off
+      // the side of a phone. See it in the grip before it drops on its cord.
+      if (d.pool && pose.unclip >= .58 && pose.unclip <= .75) {
+        const clip = athlete.clipMount
+        assert(clip?.visible, when + ' clip missing from hand')
+        const p = clip.getWorldPosition(V()).project(camera)
+        assert(Math.abs(p.z) < 1 && Math.max(Math.abs(p.x), Math.abs(p.y)) < .94, when + ' clip out of frame')
+        if (size[0] < size[1] && pose.unclip >= .62 && pose.unclip <= .68)
+          assert(p.y > -.30, when + ' clip behind the protocol prompt')
+        carried++
+      }
       const [handLow, handHigh] = limits(fingers(who, 1), 'y')
       if (raised > .98) {
         const tips = athlete.arms[1].fingers.slice(1).map(f => world(athlete, f[2].to).project(camera))
@@ -187,6 +198,7 @@ for (const [index, o] of cases.entries()) {
         if (own.every(p => Math.abs(p.x) < 1 && Math.abs(p.y) < 1)) answered++
       }
     }
+    if (d.pool && !d.rules.handOnly) assert(carried >= 9, label + ' nose clip removal not seen')
     assert(shown > 15 && met > 60, label + ' protocol not seen')
     assert(whole > 14, label + ' all of the signal seen for ' + whole + ' frames')
     if (judged) assert(Math.max(...nod.slice(66)) - Math.min(...nod.slice(66)) > .16, label + ' the judge did not nod')

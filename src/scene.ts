@@ -14,7 +14,7 @@ import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
 import { type Sight, blinkDuration, creatures, glimpse, liveFace, recoveringFace, watchful } from './gaze.ts'
-import { Officials, answerer, outside, comeRound, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, restsAhead, roundFront, shoulderTurn, turnTo } from './observer.ts'
+import { Officials, answerer, outside, comeRound, faceBearing, gather, laneEscort, meetEyes, official, pairBearing, regard, reply, restsAhead, roundFront, shoulderTurn, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
@@ -1601,8 +1601,11 @@ export class DiveScene {
       // As the skirt breaks its seal, see through the lens opposite
       // the grip. A midpoint camera looks through the nose pocket.
       const unseal = surface ? smooth((pose.remove - .23) / .23) * (1 - smooth((pose.remove - .55) / .25)) : 0
-      const offset = -(pose.pinchSide || 1)*.027*clearEye + .032 * unseal
-      cam.position.copy(body.head.localToWorld(V(offset, .096+.008*clearEye+.009*unseal, .155+.033*clearEye-.004*unseal)))
+      // The free hand changes at opposite walls. Use the other eye as
+      // the fingers close, so the knuckles clear the person across the lane.
+      const pinch = pool && surface ? pose.lane.landing * smooth(pose.unclip / .42) * (1 - smooth((pose.unclip - .54) / .33)) : 0
+      const offset = -(pose.pinchSide || 1)*.027*clearEye + .032 * (unseal + (pose.lane?.side || 0) * pinch)
+      cam.position.copy(body.head.localToWorld(V(offset, .096+.008*clearEye+.009*(unseal+pinch), .155+.033*clearEye-.004*unseal)))
       cam.up.copy(d.sta ? dir : ahead.clone().negate())
       // Leaning over the plate brings it round in front of the face, where the
       // back of the head no longer tells which way is up. The crown does.
@@ -1680,6 +1683,14 @@ export class DiveScene {
       // with the narrow horizontal field on phones held upright.
       const narrow = smooth((1.28 - aspect) / .82)
       const sign = pose.signal * (1 - pose.handRelease)
+      const face = air > 0 && (pool ? !d.drift : up)
+        ? faceBearing(root, cam.position, answerer(d, root.position, sinceTurn, this.safety)) : 0
+      // Glance down as the clip comes off, then leave it to the cord.
+      // Make room for both the grip and the face, even after stopping
+      // short of the wall where the angle between them can be larger.
+      const unclip = pool && surface && !d.drift ? smooth((pose.unclip - .04) / .54) * (1 - smooth((pose.unclip - .72) / .52)) : 0
+      const gap = abs(face - root.rotation.y)
+      const clipFov = unclip ? 360 / PI * Math.atan((Math.tan(gap / 2) + .16) / aspect) : 0
       // The mask moves up and out to the diver's right. Follow part
       // of the arc with the eyes, then let the opposite hand enter
       // the frame. Avoid chasing it all the way down to the water.
@@ -1697,7 +1708,7 @@ export class DiveScene {
       // sides, until it is lifted off.
       const wrap = d.gear.maskModel ? 3.5 * (1 - smooth(pose.remove / .62)) : 0
       const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air) + wrap +
-        10*peel + Math.max(pool ? 0 : 6*(1-narrow), across-88)*sign
+        10*peel + Math.max(pool ? 0 : 6*(1-narrow), across-88)*sign + Math.max(0, clipFov-88)*unclip
       if (cam.fov !== fov) {
         cam.fov = fov
         cam.updateProjectionMatrix()
@@ -1710,7 +1721,7 @@ export class DiveScene {
       if (!pool && up && air > 0) {
         // Lift straight from the resting view to the horizon.
         const swim = cam.quaternion.clone()
-        const yaw = regard(d, root, cam.position, pose, narrow, rising, half, answerer(d, root.position, sinceTurn, this.safety), official(d) ? undefined : this.safety)
+        const yaw = regard(d, root, cam.position, pose, narrow, rising, half, face, official(d) ? undefined : this.safety)
         const follow = .20*peel*(1-smooth((pose.remove-.95)/.21))
         aimPitch(cam, yaw + turned, -.11 - .05*narrow + follow + .045*(1-narrow)*sign - .35*(pose.finish?.nod || 0) - tipped)
         cam.quaternion.slerp(swim, 1 - air)
@@ -1719,9 +1730,9 @@ export class DiveScene {
         // During the pike the neck counter-rotates against the folding
         // torso. Start tracking the descending line before immersion.
         const entry = pool ? 0 : smooth((depart - 0.08) / 1.48)
-        const yaw = pool ? (d.drift ? wallHeading : regard(d, root, cam.position, pose, narrow, rising, half, answerer(d, root.position, sinceTurn), official(d) ? undefined : this.officials?.lead))
+        const yaw = pool ? (d.drift ? wallHeading : regard(d, root, cam.position, pose, narrow, rising, half, face, official(d) ? undefined : this.officials?.lead, unclip))
           : -1.64 * (1 - smooth((depart - 0.02) / 1.26))
-        const pitch = pool ? -.08 - .25 * sin(PI * air) + .36 * peel + .045 * (1-narrow) * sign : -0.108 - 1.796 * entry
+        const pitch = pool ? -.08 - .25 * sin(PI * air) - .33 * unclip + .36 * peel + .045 * (1-narrow) * sign : -0.108 - 1.796 * entry
         const look = d.drift || surface ? 0 : air, level = look * (1 - entry)
         const nod = clamp(this.pitch, -0.36, 0.64)
         // Away from the buoy the gaze lifts from the hands to the horizon.

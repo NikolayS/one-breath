@@ -259,10 +259,11 @@ export class Athlete {
   firstPerson(enabled) {
     this.head.visible = !enabled
     this.suit.uniforms.firstPerson.value = enabled ? 1 : 0
-    // A clip goes with the nose it sits on, until the hand has taken it off.
+    // Hide the clip only while it sits on the nose. A centimetre of travel
+    // this close to the eye would already take it well into the picture.
     if (this.clipMount) {
       const nose = this.suit.bones.Head.point(V(0, .703, .195))
-      this.clipMount.visible = !enabled || nose.distanceTo(this.clipMount.position) > .02
+      this.clipMount.visible = !enabled || nose.distanceTo(this.clipMount.position) > .001
       this.clipCord.visible &&= this.clipMount.visible
     }
     // While the rim is peeling away it is still parented to the hood,

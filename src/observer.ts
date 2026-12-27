@@ -106,6 +106,10 @@ const steady = (x: number) => {
 // The same bearing on the turn of the circle nearest to a swimmer's heading.
 const beside = (angle: number, heading: number) => angle + 2 * PI * Math.round((heading - angle) / (2 * PI))
 
+// Use the same turn of the circle for framing and for looking at the face.
+export const faceBearing = (root: T.Object3D, eye: T.Vector3, person: { x: number, z: number }) =>
+  beside(atan2(person.x - eye.x, person.z - eye.z), root.rotation.y)
+
 const at = V()
 // Bearings of the fingertips, as the hand is right now.
 const tips = (rig: Athlete, eye: T.Vector3) => rig.arms[1].fingers.map(finger => {
@@ -126,14 +130,13 @@ export const gather = (d: Dive, water: { rising: number }) => !d.pool || d.sta |
  * then comes back to them along with the hand. `half` is the angle from the
  * middle of the picture to its side. Only a buddy answers by hand. */
 export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: number, rising: number, half: number,
-  person: { x: number, z: number }, buddy?: Athlete) {
+  face: number, buddy?: Athlete, unclip = 0) {
   const heading = root.rotation.y
   const arriving = heading - (d.pool ? 0 : .25 * narrow)
   // Look for them already as the head comes up for the last time. The
   // breaths between the lengths of a sprint are not addressed to anybody.
   const resting = restsAhead(d)
   const settle = smooth((onSurface(d) + (resting ? 0 : .8 * rising)) / 1.75)
-  const face = beside(atan2(person.x - eye.x, person.z - eye.z), heading)
   const lane = pose.lane
   // About the middle of the raised hand, whichever way the shoulders face.
   const hand = heading + (d.pool ? mix(.55, lane?.side > 0 ? -.03 : .28, lane?.landing || 0) : .64)
@@ -143,6 +146,10 @@ export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: 
   // In competition the safety keeps to the far side of the judge. Look
   // between them, so that both fit on a phone.
   const rest = face - (official(d) ? toward * mix(.05, .15, narrow) : 0)
+  // The clip comes away in front of the chest. A narrow screen needs
+  // almost the midpoint between the hand and the person across the lane.
+  const glance = mix(heading, face, mix(.71, .51, narrow))
+  const restingYaw = mix(mix(arriving, rest, settle), glance, unclip)
   // A wide screen has room for the hand beside the face. On a phone let
   // the two share the frame, the hand taking the larger part.
   const answer = mix(mix(face, hand, .4), (face + hand) / 2 + toward * .08, narrow)
@@ -157,7 +164,7 @@ export function regard(d: Dive, root: T.Object3D, eye: T.Vector3, pose, narrow: 
   // Stay with the hand for as long as it is up, then be with them a little
   // before it is down.
   const shown = steady(age / .55) * (1 - smooth(pose.handRelease / .7))
-  return mix(mix(mix(arriving, rest, settle), mask, lift), sign, shown)
+  return mix(mix(restingYaw, mask, lift), sign, shown)
 }
 
 /** The person to look at, where they are right now. After an early turn or
