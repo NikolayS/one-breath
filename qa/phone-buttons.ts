@@ -1,7 +1,8 @@
 // bun qa/phone-buttons.ts
 // On a phone every button at the top of a dive and of a photo swim is 44 px
 // wide and high, clear of the next one and of the name of the place. What is
-// left out there is on the pause screen. The first row at home has the pool,
+// left out there is on the pause screen. A speaker that lost its device comes
+// back to the top of the dive, because a tap on it brings the sound back. The first row at home has the pool,
 // and Explore names buttons a finger can tap, not keys.
 import assert from 'node:assert/strict'
 import { root } from '../tools/bundle.ts'
@@ -22,8 +23,15 @@ const head = (source: string, from: string) => {
   const text = source.slice(source.indexOf(from)), piece = text.slice(0, text.indexOf("'</div></div>'") + 14)
   return new Function(...Object.keys(names), 'return ' + js(piece))(...Object.values(names)) as string
 }
+// The speaker as soundUI() draws it while the browser holds back the sound.
+const waiting = (html: string) => {
+  const lost = html.replace(/(<button data-do="audioGame" class="icon)("[^>]*>)/, '$1 audioWaiting$2' + icon('resumeSound') + '<span>Resume sound</span>')
+  assert(lost !== html, 'No speaker at the top of a dive')
+  return lost.replace('aria-label="Sound"', 'aria-label="Tap to resume sound"')
+}
 const pages: Record<string, string> = {
   dive: '<section id="game"><div id="hud">' + head(app, `'<div class="diveHead"><div class="row"><img`) + '</div></section>',
+  silenced: '<section id="game"><div id="hud">' + waiting(head(app, `'<div class="diveHead"><div class="row"><img`)) + '</div></section>',
   swim: '<section id="game"><div id="hud" class="survey">' + head(survey, `'<div class="diveHead"><div><div class="label">Free swim`) + '</div></section>',
   home: '<main id="menu"><div id="bottom"><div id="destinations">' + ['Bahamas', 'Egypt', 'Mexico', 'Honduras', 'Pool'].map(n => `<button class="thumb"><span>${n}</span></button>`).join('') +
     '<button class="thumb poolJump"><span>Deep pools</span></button><button class="allSites"><span>All sites</span></button></div></div></main>',
@@ -45,7 +53,7 @@ else {
         await Bun.sleep(150)
         for (let i = 0; i < 100 && !await run('document.readyState==="complete"&&location.pathname==="/' + page + '"').catch(() => false); i++) await Bun.sleep(60)
       }
-      for (const page of ['dive', 'swim']) for (const size of [[390, 844], [360, 740], [320, 690]]) {
+      for (const page of ['dive', 'silenced', 'swim']) for (const size of [[390, 844], [360, 740], [320, 690]]) {
         await open(page, size)
         const { boxes, title } = await run(`(()=>{const box=e=>{const{left,top,right,bottom,width,height}=e.getBoundingClientRect();return{left,top,right,bottom,width,height,name:e.getAttribute('aria-label')||e.title||e.textContent}};
           return{boxes:[...document.querySelectorAll('.diveHead button')].filter(e=>e.getClientRects().length).map(box),title:box(document.querySelector('.diveHead > :first-child'))}})()`)
@@ -55,6 +63,7 @@ else {
           if (b.right > size[0] - 4 || (i && b.left < boxes[i - 1].right + 2)) faults.push(`${at}: ${b.name} runs into its neighbour or the edge`)
         })
         if (title.right > boxes[0].left || title.width < 88) faults.push(`${at}: the name has ${title.width.toFixed(0)} px`)
+        if (page === 'silenced' && !boxes.some((b: any) => b.name === 'Tap to resume sound')) faults.push(at + ': no way to resume the sound')
         if (!boxes.some((b: any) => /pause/i.test(b.name))) faults.push(at + ': no Pause')
       }
       for (const size of [[390, 844], [320, 690]]) {

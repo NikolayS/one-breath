@@ -52,8 +52,21 @@ async function open(hash: string, save = {}) {
   page.setDefaultTimeout(20000)
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  await page.goto(origin + '/?silent=1#' + hash)
-  await page.locator('#game canvas').first().waitFor()
+  // The canvas is there before the dive is. A finger that lands sooner meets
+  // the loading screen and is lost. A busy computer can take a while to open a
+  // dive. That has its own limit, and a failure says what is on the page.
+  const from = performance.now()
+  await page.goto(origin + '/?silent=1#' + hash, { timeout: 60000 })
+  await page.waitForFunction(() => document.querySelector<HTMLElement>('#game canvas')?.offsetParent &&
+    !document.querySelector('#game .loading') && !document.querySelector<HTMLElement>('#hud')?.inert, null, { timeout: 60000 })
+    .catch(async () => {
+      throw Error(hash + ' did not open: ' + JSON.stringify({ errors, ...await page.evaluate(() => ({
+        address: location.hash, canvas: !!document.querySelector('#game canvas'), loading: !!document.querySelector('#game .loading'),
+        inert: document.querySelector<HTMLElement>('#hud')?.inert, dialog: document.querySelector<HTMLElement>('dialog[open]')?.innerText,
+      })) }))
+    })
+  const wait = (performance.now() - from) / 1000
+  if (wait > 10) console.log('SLOW ·', hash, 'took', wait.toFixed(1), 's to open')
 
   // Playwright has no public way to hold two fingers. Chromium takes touch
   // points over CDP and WebKit over its own protocol, with the same message.
@@ -275,10 +288,7 @@ try {
 
   await check('one finger, a mouse and a keyboard still act once', async () => {
     const s = await open('surface-0?code=CWTB&target=30')
-    await s.page.touchscreen.tap(...Object.values(await s.page.evaluate(() => {
-      const box = document.querySelector('#thrust').getBoundingClientRect()
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-    })) as [number, number])
+    await s.page.locator('#thrust').tap()
     await s.until('!document.querySelector("#turn").hidden')
     await s.actions()
     const once = async (how: string, run: () => Promise<unknown>, expected = ['eq']) => {
@@ -302,30 +312,43 @@ try {
     await s.close()
   })
 
-  // A finger on open water isn't on the button that appears beneath it.
+  // Turn early comes up dimmed with the countdown and works from 0.8 m. A
+  // finger that was there before either moment has not asked for a turn.
   await check('a control that appears under a finger waits for its own tap', async () => {
-    const s = await open('surface-0?code=CWTB&target=30')
-    // Kick from the keyboard, so that there is only one finger on the glass.
-    await s.page.keyboard.down('Space')
-    await s.until('document.querySelector("#phase").textContent === "Descent"')
-    // Where Turn early will be, a moment from now.
-    const spot = await s.page.evaluate(() => {
-      const turn = document.querySelector<HTMLElement>('#turn')
-      if (!turn.hidden) throw Error('Turn early is already there')
-      turn.hidden = false
-      const box = turn.getBoundingClientRect()
-      turn.hidden = true
-      return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
-    })
-    await s.press(1, spot)
-    await s.until('!document.querySelector("#turn").hidden')
-    assert(await s.page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('#turn'), spot))
-    await s.actions()
-    await s.lift(1)
-    await s.drawn()
-    assert.deepEqual(await s.actions(), [])
-    assert.equal((await s.hud()).phase, 'Descent')
-    await s.close()
+    for (const from of ['the buoy', 'the countdown']) {
+      const s = await open('surface-0?code=CWTB&target=30')
+      const shown = '!document.querySelector("#turn").hidden', works = shown + ' && !document.querySelector("#turn").disabled'
+      // Where Turn early will be, a moment from now.
+      const spot = await s.page.evaluate(() => {
+        const turn = document.querySelector<HTMLElement>('#turn')
+        if (!turn.hidden) throw Error('Turn early is already there')
+        // Lay the row out as in a dive: Kick, Equalize and Turn, nothing else.
+        const row = [...turn.parentElement.children] as HTMLElement[], before = row.map(e => e.hidden)
+        for (const e of row) e.hidden = !['thrust', 'eq', 'turn'].includes(e.id)
+        const box = turn.getBoundingClientRect()
+        row.forEach((e, i) => { e.hidden = before[i] })
+        return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) }
+      })
+      if (from === 'the buoy') await s.press(1, spot)
+      // Kick from the keyboard, so that there is only one finger on the glass.
+      await s.page.keyboard.down('Space')
+      await s.until(shown)
+      if (from === 'the countdown') {
+        assert(await s.page.evaluate(() => document.querySelector<HTMLButtonElement>('#turn').disabled), 'Turn early works too soon')
+        await s.press(1, '#turn')
+      }
+      await s.until(works)
+      assert(await s.page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y).closest('#turn'), spot), 'The finger is beside Turn early')
+      await s.actions()
+      await s.lift(1)
+      await s.drawn()
+      assert.deepEqual(await s.actions(), [], 'Held since ' + from)
+      assert.equal((await s.hud()).phase, 'Descent')
+      // A tap of its own still turns the diver.
+      await s.tap(1, '#turn')
+      assert.deepEqual(await s.actions(), ['turn'])
+      await s.close()
+    }
   })
 
   // Show OK appears where Kick was. A stroke that ends at the surface must not

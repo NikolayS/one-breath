@@ -1,6 +1,7 @@
 // Optional browser integration test on the current source. Real Web Audio
 // nodes, no audio device.
 // Run with bun qa/audio-return.ts [webkit|chromium] and Playwright installed.
+// Add part of a name below, such as "float" or "wide", to run a single case.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -119,21 +120,48 @@ try {
     document.dispatchEvent(new Event('visibilitychange'))
     window.dispatchEvent(new Event('focus'))
   })
-  for (const hash of ['surface-0?code=CWTB&target=10', 'float-2', 'ascent?site=1&code=CWT&target=80&system=AIDA']) {
+  const phone = { width: 390, height: 800 }, wide = { width: 844, height: 390 }
+  for (const [name, hash, size] of [
+    ['surface', 'surface-0?code=CWTB&target=10', phone],
+    ['wide surface', 'surface-0?code=CWTB&target=10', wide],
+    ['float', 'float-2', phone],
+    ['ascent', 'ascent?site=1&code=CWT&target=80&system=AIDA', phone],
+  ] as const) {
+    if (process.argv[3] && !name.includes(process.argv[3])) continue
+    await page.setViewportSize(size)
+    const water = [Math.round(size.width * 0.487), Math.round(size.height * 0.425)] as const
     // Keep stored mute choices from one case out of the next.
-    await page.goto(origin + '/?test=' + hash.split('?')[0] + '#' + hash)
+    await page.goto(origin + '/?test=' + name.replace(' ', '-') + '#' + hash)
     const speaker = page.locator('#game :is([data-do=audioGame], #playSound)')
+    // The top of a dive has no room for the speaker on a phone, unless the
+    // sound is lost. To mute, the player pauses.
+    const onPause = size === phone && name !== 'ascent'
+    const switchSound = async (on: boolean) => {
+      if (!onPause) return speaker.tap()
+      assert(!await speaker.isVisible(), 'A working speaker takes room from the name of the place')
+      const menu = page.locator('dialog[open] [data-do=resume]')
+      if (!await menu.isVisible()) await page.locator('#hud [data-do=pause]').tap()
+      await menu.waitFor()
+      await page.locator('#audio').tap()
+      assert.equal(await page.locator('#audio').isChecked(), on)
+      assert.equal((await read()).gain, 0, 'The water must wait for Resume')
+      await menu.tap()
+      await menu.waitFor({ state: 'hidden' })
+    }
     await speaker.waitFor()
     const retry = page.getByRole('button', { name: 'Tap to resume sound' })
     await retry.waitFor()
     assert.equal(await retry.textContent(), 'Resume sound')
-    assert(await retry.evaluate(button => {
+    // The instruments are painted once under the loading screen.
+    await page.locator('#game .loading').waitFor({ state: 'detached' })
+    assert.equal(await retry.evaluate(button => {
       const box = button.getBoundingClientRect()
-      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
-    }), 'Recovery must be visible and tappable')
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      return button.contains(top) ? '' : top?.outerHTML.slice(0, 120) ?? 'nothing'
+    }), '', 'Recovery must be visible and tappable')
     assert.equal((await read()).opened, 0)
     await page.evaluate(() => { window['outputTest'].denyOpen = false })
-    if (hash.startsWith('float')) await page.touchscreen.tap(190, 340)
+    if (hash.startsWith('float')) await page.touchscreen.tap(...water)
     else await retry.tap()
     await retry.waitFor({ state: 'hidden' })
     const initial = await read()
@@ -185,7 +213,7 @@ try {
     await retry.tap()
     assert.equal((await read()).gain, 0)
     await page.evaluate(() => { window['outputTest'].denyOpen = false })
-    if (hash.startsWith('surface')) await page.touchscreen.tap(190, 340)
+    if (hash.startsWith('surface')) await page.touchscreen.tap(...water)
     else await retry.tap()
     await retry.waitFor({ state: 'hidden' })
     assert.equal((await read()).opened, 2)
@@ -248,7 +276,7 @@ try {
     const forgotten = await read()
     await page.evaluate(() => { window['outputTest'].call = false })
     if (hash.startsWith('ascent')) await page.keyboard.press('Shift')
-    else await page.touchscreen.tap(190, 340)
+    else await page.touchscreen.tap(...water)
     assert.equal((await read()).state, 'running', 'A tap was turned away')
     assert((await read()).resumes > forgotten.resumes && (await read()).gain > 0)
     await retry.waitFor({ state: 'hidden' })
@@ -307,7 +335,7 @@ try {
       await page.locator('.audioWaiting').waitFor()
       if (hash.startsWith('float')) {
         await page.evaluate(() => { window['outputTest'].blocked = false })
-        await page.touchscreen.tap(190, 340)
+        await page.touchscreen.tap(...water)
       } else {
         await speaker.tap()
         assert.equal((await read()).opened, reopened.opened + 1)
@@ -326,7 +354,7 @@ try {
       assert.equal((await read()).state, 'running')
     }
     if (hash.startsWith('float')) await page.keyboard.press('m')
-    else await speaker.tap()
+    else await switchSound(false)
     assert.equal((await read()).gain, 0)
     const before = await read()
     await switchWindow('closed', false)
@@ -340,14 +368,14 @@ try {
     // request a fresh device explicitly, even on a seemingly healthy page.
     if (hash.startsWith('surface')) await page.locator('[data-do=resume]').tap()
     assert.equal((await read()).gain, 0)
-    await speaker.tap()
+    await switchSound(true)
     assert.equal((await read()).opened, before.opened + 1)
     assert((await read()).gain > 0)
-    await speaker.tap()
+    await switchSound(false)
     assert.equal((await read()).gain, 0)
     await page.evaluate(() => localStorage.clear())
     assert.deepEqual(errors, [])
-    console.log('PASS', engine, hash, before)
+    console.log('PASS', engine, name, hash, before)
   }
   await page.goto(origin + '/?test=paused#ascent?site=1&code=CWT&target=80&system=AIDA&at=139&pause=1')
   await page.getByRole('button', { name: 'Play replay' }).waitFor()
