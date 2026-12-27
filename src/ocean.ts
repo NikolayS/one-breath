@@ -580,6 +580,27 @@ float shelfCaustic(vec3 P){
   +texture2D(lightField,uv*1.4-vec2(t*.019,t*.028),3.2).g*.65;
  return mix(min(caustic(P),1.1),broad,.68);
 }`
+// Where one row of rays lands. `turns` holds the cosines and sines of the five
+// orders at each column, `w` the four weights of each order. Every row is a
+// call of its own, so the engine soon switches to a fast version.
+function landRow(hits: Int32Array, turns: Float64Array, w: Float64Array, cell: Uint16Array, y: number, n: number, k: number, down: number, trace: (x: number, y: number) => void) {
+  const dim = n * k, half = dim / 2, across = n * 2
+  const a1 = w[0], b1 = w[1], c1 = w[2], d1 = w[3], a2 = w[4], b2 = w[5], c2 = w[6], d2 = w[7], a3 = w[8], b3 = w[9], c3 = w[10], d3 = w[11],
+    a4 = w[12], b4 = w[13], c4 = w[14], d4 = w[15], a5 = w[16], b5 = w[17], c5 = w[18], d5 = w[19]
+  for (let x = 0, t = 0; x <= half; x++, t += 10) {
+    const p1 = turns[t], p2 = turns[t + 1], p3 = turns[t + 2], p4 = turns[t + 3], p5 = turns[t + 4]
+    const q1 = turns[t + 5], q2 = turns[t + 6], q3 = turns[t + 7], q4 = turns[t + 8], q5 = turns[t + 9]
+    const ex = a1 * p1 + a2 * p2 + a3 * p3 + a4 * p4 + a5 * p5, ey = b1 * p1 + b2 * p2 + b3 * p3 + b4 * p4 + b5 * p5
+    const ox = c1 * q1 + c2 * q2 + c3 * q3 + c4 * q4 + c5 * q5, oy = d1 * q1 + d2 * q2 + d3 * q3 + d4 * q4 + d5 * q5
+    let u = x / k + ex + ox + across, v = ey + oy + down, i = u | 0, j = v | 0, p = u - i, q = v - j
+    if (p < .001 || p > .999 || q < .001 || q > .999) trace(x, y)
+    else hits[cell[j] * n + cell[i]]++
+    if (!x || x === half) continue
+    u = (dim - x) / k + ex - ox + across; v = ey - oy + down; i = u | 0; j = v | 0; p = u - i; q = v - j
+    if (p < .001 || p > .999 || q < .001 || q > .999) trace(dim - x, y)
+    else hits[cell[j] * n + cell[i]]++
+  }
+}
 // Build a tileable light field by refracting an even sheet of rays through waves.
 // Concentrations near folds produce the curved caustic edges on the suit and reef.
 export function lightMap() {
@@ -592,13 +613,14 @@ export function lightMap() {
   // No wave repeats more than five times across the map, so along one row
   // the whole sum is a short Fourier series. Its even and odd halves give
   // the rays on both sides of the middle at once.
-  const orders = [1, 2, 3, 4, 5], half = dim / 2
-  const turn = (h: number, shift: number) =>
-    Float64Array.from({ length: half + 1 }, (_, x) => Math.sin((Math.PI * 2 * ((h * x) % dim)) / dim + shift))
-  const sine = orders.map(h => turn(h, 0)), cosine = orders.map(h => turn(h, Math.PI / 2))
+  const turns = new Float64Array(10 * (dim / 2 + 1))
+  for (let i = 0; i < turns.length; i++) {
+    const order = i % 10, h = order % 5 + 1, x = Math.floor(i / 10)
+    turns[i] = Math.sin((Math.PI * 2 * ((h * x) % dim)) / dim + (order < 5 ? Math.PI / 2 : 0))
+  }
   const cell = Uint16Array.from({ length: 5 * n }, (_, i) => i % n)
   for (let chan = 0; chan < 2; chan++) {
-    const hits = new Float32Array(n * n)
+    const hits = new Int32Array(n * n)
     const waves: { a: number, b: number, row: Float32Array }[] = []
     for (let i = 0; i < 17; i++) {
       let a = Math.round(rand() * 10 - 5),
@@ -624,13 +646,7 @@ export function lightMap() {
       const i = ((x / k + dx + n * 2) | 0) % n, j = ((y / k + dy + n * 2) | 0) % n
       hits[j * n + i]++
     }
-    function land(x: number, y: number, u: number, v: number) {
-      const i = u | 0, j = v | 0, p = u - i, q = v - j
-      if (p < .001 || p > .999 || q < .001 || q > .999) trace(x, y)
-      else hits[cell[j] * n + cell[i]]++
-    }
-    const even = new Float64Array(2 * half + 2), odd = new Float64Array(2 * half + 2)
-    const terms = new Float64Array(4 * orders.length)
+    const terms = new Float64Array(20)
     for (let y = 0; y < dim; y++) {
       terms.fill(0)
       let level = 0
@@ -646,24 +662,7 @@ export function lightMap() {
           terms[h + 3] += b * way * c
         }
       }
-      even.fill(0)
-      odd.fill(0)
-      for (let h = 0; h < orders.length; h++) {
-        const co = cosine[h], si = sine[h]
-        const a = terms[4 * h], b = terms[4 * h + 1], c = terms[4 * h + 2], d = terms[4 * h + 3]
-        for (let x = 0; x <= half; x++) {
-          even[2 * x] += a * co[x]
-          even[2 * x + 1] += b * co[x]
-          odd[2 * x] += c * si[x]
-          odd[2 * x + 1] += d * si[x]
-        }
-      }
-      const across = n * 2, down = y / k + level + n * 2
-      for (let x = 0; x <= half; x++) {
-        const ex = even[2 * x], ey = even[2 * x + 1], ox = odd[2 * x], oy = odd[2 * x + 1]
-        land(x, y, x / k + ex + ox + across, ey + oy + down)
-        if (x && x < half) land(dim - x, y, (dim - x) / k + ex - ox + across, ey - oy + down)
-      }
+      landRow(hits, turns, terms, cell, y, n, k, y / k + level + n * 2, trace)
     }
     for (let i = 0; i < hits.length; i++)
       pixels[i * 4 + chan] = 255 * clamp((hits[i] / (k * k) - 0.42) * 0.23)
