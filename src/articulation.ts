@@ -1253,9 +1253,15 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   if (atPlate) {
     const { easing } = p
     const letGo = anchor ? .762 : p.shortCatch ? .735 - .035 * easing : .68
-    const release = tagDraw || anchor
+    let release = tagDraw || anchor
       ? Math.max(flex(reach, letGo, .98), flex(handCycle, .247 - .026 * easing, .39))
       : clamp((reach - (s > 0 ? .35 * (1 - p.plateGrip) : 0)) / .38)
+    if ((tagDraw || anchor) && p.shortCatch) {
+      // A loaded upper grip must finish the draw before the tag hand
+      // sweeps across. Let the other palm make room for the ball first.
+      const clear = Math.max(flex(reach, anchor ? .797 : .93, 1), flex(handCycle, .187, .367))
+      release = mix(release, clear, p.tension * (1 - easing) * flex(reach, .64, .76))
+    }
     quit = Math.max(quit, release)
   }
   const freeReach = atPlate ? reach * (1 - grip * (1 - quit)) : reach
@@ -1512,6 +1518,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // release, clear the fingertips before drawing the wrist back.
     const arc = sin(PI * hold) * lineGrip
     const hook = arc * (1 - flex(p.f % .5, .092, .184))
+    target.x += s * .016 * p.tension * hook * (1 - flex(p.f % .5, .02, .046))
     // At entry the shoulders are still coming across from the float.
     // Lead with the wrist so the line passes outside the fingertips.
     const first = p.duck ? (1 - lineGrip) * hook : 0
@@ -1525,11 +1532,12 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       const bend = anchor ? flex(reach, .14, .30) : 1
       const closing = anchor ? 1 - flex(handCycle, .115, .17) : 0
       target.y -= .14 * hook * reach * bend
-      const tuck = anchor ? .015 + (.035 + .12 * reach) * closing : 0
+      const room = .049 + .022 * flex(reach, .51, .67) * (1 - flex(handCycle, .058, .073))
+      const tuck = anchor ? .015 + (.035 - room * p.tension + .12 * reach) * closing : .046 * p.tension * flex(reach, .70, .85)
       target.x += bend * (s * .16 * hook * reach - arc * tuck)
       target.z += .127 * arc * p.easing * (1 - flex(handCycle, .235, .335))
       target.x += s * .032 * arc * p.easing * flex(handCycle, .18, .23)
-      target.z += arc * (anchor ? bend * (.04 - .007 * closing) : .058 * flex(reach, .57, .72))
+      target.z += arc * (anchor ? bend * (.04 - .007 * closing) : (.058 + .022 * p.tension) * flex(reach, .57, .72))
     } else if (tagDraw) target.y -= .08 * hook * reach
     // Clear the opening fingers on a low release. After a long glide
     // the wrist can already be moving up past the old grip. Give
@@ -2521,6 +2529,7 @@ export function articulate(body, params) {
     carry: params.haul?.carry ?? 0,
     effort: params.haul?.effort ?? .5,
     plateGrip: params.haul?.plateGrip ?? 0,
+    tension: params.haul?.tension ?? 0,
     shortCatch: params.haul?.short,
     tone: params.haul?.tone ?? 0,
     haul: 0, follow: 0, stretch: 0, lead: 1,

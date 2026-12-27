@@ -15,17 +15,25 @@ import { sites } from '../src/world.ts'
 
 const w = cameraScene(0), rig = turnRig(w, { right: /^RightHand/, left: /^LeftHand/ })
 const hz = 90
-for (const [site, target, assist, style, below] of [
+const trials: [number, number, boolean, 'hold' | 'restart' | number, boolean | null, number?, number?][] = [
   [3, 40, true, 2.2, false], [2, 40, false, 1.8, false],
   [31, 35, false, 2.2, true], [0, 10, true, 'hold', true],
   [0, 20, true, 'restart', true],
+  // Under lift a coast can run out before the support hand arrives.
+  // Take a grip above the stopper, then leave enough drive to reach it.
+  [31, 10, true, 'hold', false, 3, 1.5],
+  [0, 10, true, 'hold', false, 3, 1.25],
+  [64, 5, true, 'hold', true, 5, 1],
   // Here the last tap lands after the arm has started braking.
   [1, 40, true, 2.6, null],
-] as const) {
-  const training = target === 10 ? trainingProfile() : target === 20
+]
+for (const [site, target, assist, style, below, suitMm, kg] of trials) {
+  const training = target <= 10 ? trainingProfile() : target === 20
     ? trainingProfile({ xp: 500, practice: { FIM: 150 }, best: { FIM: 40 } }) : eliteProfile('FIM')
+  const kit = fresh()
+  if (suitMm && kg != null) kit.tune = { ...kit.tune, suitMm, saltKg: kg, freshKg: kg }
   const d = new Dive({ code: 'FIM', target, site: sites[site], mode: 'Training', assist, training,
-    perks: loadout(fresh(), events.FIM, sites[site]).perks })
+    perks: loadout(kit, events.FIM, sites[site]).perks })
   const label = sites[site].name + ' ' + target + ' m, ' + style
   const control = strokeControl(d), film = new Film()
   const centre = V(), ball = V(0, .056 - target, 0)

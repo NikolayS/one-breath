@@ -38,12 +38,20 @@ export function lastCatch(d: Dive, plant: number) {
   const glide = smooth((d.v - .18) / .26)
   const sink = d.b
   const falling = Math.max(0, sink) * smooth((d.v + .12) / .12)
-  const drift = .66 * d.v + (1 - glide) * (.16 * sink + .24 * falling)
-  // Store the actual station in the same coordinates as an ordinary
-  // catch. No camera history or extra state on the replay is needed.
-  if (room - drift < .62 + .14 * glide)
+  const drift = .66 * d.v + (1 - glide) * (.16 * sink + .09 * Math.max(0, -sink - .36) + .24 * falling)
+  // The arm cannot rely on inertia that the suit will take away first.
+  // Estimate free travel to v = 0 with dv/dt = .74 (sink - resistance v²),
+  // using the unloaded FIM drag at the catch. The engine still integrates
+  // actual lift, drag and current. This only chooses a reachable station.
+  const resistance = .78 * (1 - (d.gear.glide || 0))
+  const coast = sink < 0 ? Math.log1p(resistance * Math.max(0, d.v) ** 2 / -sink) / (1.48 * resistance) : Infinity
+  if (room - drift < .62 + .14 * glide && room - coast < .615)
     return d.target + clamp(.64 - room + Math.min(0, drift), .073, .44) - catchReach
-  return Math.min(plant, d.target - above - catchReach)
+  // With less glide the shoulder won't travel as far while the fingers
+  // close. Shorten the reach as well, keeping that point fixed on replay.
+  const long = smooth((d.target - plant - catchReach - .55) / .16) * smooth((2.45 - room) / .25)
+  const closer = smooth((-d.b - .32) / .28) * Math.max(long, smooth((1.77 - room) / .22))
+  return Math.min(plant - .10 * closer, d.target - above - catchReach)
 }
 
 // The recorded plant distinguishes the two grips, including on a seek.
@@ -53,12 +61,23 @@ function turnCatch(d: Dive) {
 
 // Let the supporting arm arrive before the stroke starts loading it.
 export function approachRate(d: Dive, phase: number) {
-  if (d.up || phase > .11) return 1
   const room = d.target - d.d
-  const wait = turnCatch(d)
-    ? .82 * smooth((room - .64) / Math.max(.08, .36 * d.v))
+  if (d.up || room > 2.45) return 1
+  // Against strong lift give more of the stroke to the planted hand
+  // and less to gliding between pulls. Do not speed up a released arm.
+  const lift = -d.b, support = turnCatch(d)
+  const load = smooth((lift - .34) / .35) * smooth((2.45 - room) / .65) * smooth((d.drive - .5) / .4)
+  const grip = smooth((phase - .09) / .025) * (1 - smooth((phase - .18) / .03))
+  const recovery = smooth((phase - .23) / .06) * (1 - smooth((phase - .4) / .07))
+  const wait = support
+    ? .82 * smooth((room - .64) / Math.max(.08, (.36 + .08 * smooth(lift / .18)) * d.v))
     : .25 * smooth((.93 - room) / .3)
-  return 1 - wait * (1 - smooth((phase - .09) / .02))
+  const pace = 1 - wait * (1 - smooth((phase - .09) / .02)) + load * (.17 * recovery - .21 * grip)
+  // If the pull caught up with the stopper, let the open hand clear it
+  // before recovering. No extra draw during this part of the stroke.
+  const release = support ? 0 : smooth((.68 - room) / .22) * smooth((lift - .24) / .15)
+  const hand = smooth((phase - .22) / .035) * (1 - smooth((phase - .345) / .08))
+  return pace * (1 - .45 * hand * release * smooth((d.v - .47) / .32))
 }
 
 // A short draw unloads as the wrist comes past the shoulder. A turn
@@ -67,7 +86,10 @@ function purchase(d: Dive) {
   const room = d.target - d.d
   if (d.up || d.plantDepth == null || room > 2.1) return 1
   const phase = (d.filmPhase ?? d.cycle) % .5
-  const holding = smooth((d.drive - .44) / .22)
+  // The supporting fingers stay wrapped as the arm unloads. The upper
+  // grip must open sooner to let the hand pass around the stopper.
+  const support = turnCatch(d)
+  const holding = smooth((d.drive - (support ? .31 : .44)) / .22)
   // A long pull can still be unfolding as the free arm reaches for
   // the plate. Do not count the fingers closing or peeling away.
   if (!shortGrip(d.target - d.plantDepth - catchReach)) {
@@ -75,13 +97,21 @@ function purchase(d: Dive) {
     return 1 - smooth((2.1 - room) / .1) * (1 - holding * seated)
   }
   const seated = smooth((phase - .085) / .014) * (1 - smooth((phase - .205) / .015))
-  const working = turnCatch(d) ? smooth((.645 - room) / .07) : smooth((room - .546) / .078)
-  const length = 1 - .46 * smooth((1.21 - room) / .56)
+  // A short grip can still carry the full load, for less distance.
+  const lift = -d.b, strain = smooth((lift - .26) / .18)
+  const working = support ? smooth((.645 - room) / .05)
+    : smooth((room - .546 + .026 * strain) / (.078 - .013 * strain))
+  const load = support ? smooth((lift - .03) / .25) : strain
+  const length = 1 - .46 * smooth((1.21 - room) / .56) * (1 - load)
   // A palm braking the body cannot also pull it forward. Follow the
   // approach speed right down to contact so decelerating does not start
   // a fresh impulse. A slow or stationary diver can still take a grip.
   const approach = Math.min(1, reachSpeed(room) / .62)
-  const brake = smooth((.28 - room) / .09) * smooth((d.v / approach - .15) / .27)
+  const braking = smooth((d.v / approach - .15) / .27)
+  // A buoyant suit already slows the body. Keep pulling up to, but
+  // never past, 80% of the stopping speed when fully opposed.
+  const lifting = smooth((d.v / reachSpeed(room) - .755) / .045)
+  const brake = smooth((.28 - room) / .09) * (braking + (lifting - braking) * load)
   return holding * seated * working * length * (1 - brake)
 }
 
@@ -113,6 +143,8 @@ export function standingCatch(d: Dive) {
 }
 
 export interface Haul {
+  // Extra clearance for the hand working against lift near the stopper.
+  tension: number
   // Short final grip above the stopper.
   short: boolean
   // 0 for a light pull with the water, 1 for a launch or a slow climb.
@@ -147,5 +179,6 @@ export function haul(d: Dive, cycle: number): Haul {
   const reach = .018 * scatter(n, 6) * (d.up ? 1 : smooth((gap - above) / .04))
   // Keep the release close to the end of the draw. A late hand has to
   // cross the moving line to catch up with the shoulder.
-  return { effort, tone, reach, plateGrip, short, carry: .010 + .032 * effort + .002 * scatter(n, 7) }
+  const tension = d.up ? 0 : smooth((-d.b - .24) / .15) * smooth((2.4 - d.target + d.d) / .35)
+  return { effort, tone, reach, plateGrip, short, tension, carry: .010 + .032 * effort + .002 * scatter(n, 7) }
 }
