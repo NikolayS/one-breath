@@ -15,6 +15,7 @@ export class RaceEffort {
   private reserve = 0
   lastCost = 0
   lastLength = 0
+  arrivalReserve = 0
   constructor(private form: number) {}
 
   leave(time: number, energy: number) {
@@ -24,6 +25,7 @@ export class RaceEffort {
   touch(time: number, energy: number) {
     this.touches.push(Math.round(time * 100) / 100)
     this.lastCost = this.reserve - energy
+    this.arrivalReserve = energy
     this.lastLength = time - this.departure
   }
 

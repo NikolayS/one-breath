@@ -2296,8 +2296,9 @@ function drawHud() {
   }
   const braced = plate && !d.sled
   const highEffort = d.up && d.fitness?.sustained > 0 && d.load > .72
-  setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Recovery' : braced ? 'Grip load' : 'Effort')
-  const level = sta ? d.focus : ears ? d.ears : d.recover ? d.energy / 100 :
+  const gain = d.recover ? Math.max(0, d.energy - d.raceEffort.arrivalReserve) : 0
+  setText('barName', sta ? 'Focus' : ears ? 'Equalization' : d.recover ? 'Restored' : braced ? 'Grip load' : 'Effort')
+  const level = sta ? d.focus : ears ? d.ears : d.recover ? gain / Math.max(1, d.entryReserve - d.raceEffort.arrivalReserve) :
     braced ? Math.abs(d.braceLoad) : d.load
   setText(
     'barValue',
@@ -2313,7 +2314,7 @@ function drawHud() {
           : eqWarn
             ? turnWarning ? 'High' : chargeNow ? 'Charge' : 'EQ now'
             : 'Clear'
-        : Math.floor(clamp(level) * 100) + '%',
+        : d.recover ? '+' + Math.round(gain) + ' pts' : Math.floor(clamp(level) * 100) + '%',
   )
   $('#eqMeter').style.width = clamp(level) * 100 + '%'
   $('#eqMeter').style.background = eqStop ? '#ff927c' : eqWarn || highEffort || (sta && !absFocus(d)) ? '#ffcf69' : ''
@@ -2441,7 +2442,7 @@ function drawHud() {
       (late ? ' Waiting costs extra reserve.' : braced && level > .25 ? ' Holding the line costs reserve.' : '')
   } else if (wall) {
     if (d.raceEffort) {
-      const cost = Math.ceil(d.raceEffort.lastCost)
+      const cost = Math.round(d.raceEffort.lastCost)
       title = '50 m in ' + d.raceEffort.lastLength.toFixed(2) + ' s'
       hint = 'Spent ' + cost + ' pts · Wall ' + Math.max(0, d.t - d.wallTouch).toFixed(1) + ' s · ' +
         (d.energy >= d.entryReserve ? 'Recovered. ' : '') + 'Press T to push off.'
@@ -2579,6 +2580,8 @@ function drawHud() {
         : 'Press T only at the wall.'
     }
   }
+  if (d.raceLimit && (wall || phase === 'swim') && d.raceLimit - d.t <= 15)
+    title = (d.raceLimit - d.t).toFixed(1) + ' s to touch the pad'
   if (touchHints.matches) {
     const touchText = (v) =>
       v
