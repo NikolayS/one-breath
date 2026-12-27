@@ -1,0 +1,9 @@
+build,run,cold,view,traced,intervals,median_ms,p99_ms,max_ms,over_16_8
+original,base-tag-cold,True,first,True,575,8.3,10.3,10.4,0
+original,plain-base-warmup,True,first,False,575,8.3,10.3,10.4,0
+candidate,plain-test-cold,True,first,False,575,8.3,10.3,10.4,0
+candidate,plain-test-warm,False,first,False,576,8.3,10.2,10.4,0
+original,plain-base-warm,False,first,False,576,8.3,10.3,10.4,0
+candidate,plain-test-side,True,side,False,575,8.3,10.3,10.4,0
+original,plain-base-side,True,side,False,576,8.3,10.3,10.4,0
+original,plain-base-cold-2,True,first,False,576,8.3,10.3,10.4,0

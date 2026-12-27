@@ -1,0 +1,38 @@
+PASS · Blue Hole · cards out of sight 1 / 255 (0, 16 m, -0.7) · at 2 m 20
+PASS · Dean’s Blue Hole · cards out of sight 1 / 255 (0, 16 m, -0.7) · at 2 m 22
+PASS · Panglao · cards out of sight 1 / 255 (0, 16 m, -0.7) · at 2 m 26
+PASS · Kalamata · cards out of sight 1 / 255 (0, 16 m, -0.7) · at 2 m 27
+PASS · Amed · cards out of sight 1 / 255 (0, 9 m, -0.7) · at 2 m 32
+PASS · Spiegel Grove · cards out of sight 1 / 255 (0, 7 m, -0.7) · at 2 m 31
+PASS · Molokini Crater · cards out of sight 1 / 255 (0, 12 m, -0.7) · at 2 m 27
+PASS · Great Blue Hole · cards out of sight 1 / 255 (0, 16 m, -0.7) · at 2 m 26
+PASS · Laguna de Apoyo · cards out of sight 1 / 255 (0, 16 m, -0.7) · at 2 m 18
+PASS · Lake Garda · cards out of sight 1 / 255 (0, 16 m, -0.7) · at 2 m 13
+PASS · Barracuda Lake · cards out of sight 1 / 255 (0, 6 m, -0.7) · at 2 m 31
+PASS · Devil’s Den · cards out of sight 1 / 255 (0, 5 m, -0.7) · at 2 m 34
+PASS · Cenote El Pit · cards out of sight 1 / 255 (0, 5 m, -0.7) · at 2 m 26
+PASS · Cenote Zapote · cards out of sight 1 / 255 (0, 6 m, -0.7) · at 2 m 26
+PASS · Blue Hole · other divers at the end of sight 2 / 255 (line, 0.9, -52 m) in 56 views · closer by 58
+PASS · Lighthouse Bay · other divers at the end of sight 2 / 255 (line, 0.6, -30 m) in 58 views · closer by 49
+PASS · La Jolla Cove · other divers at the end of sight 1 / 255 (scuba, 0, -16 m) in 56 views · closer by 44
+PASS · La Jolla Shores · other divers at the end of sight 1 / 255 (scuba, -0.7, -6 m) in 75 views · closer by 73
+PASS · Casino Point · other divers at the end of sight 1 / 255 (scuba, 0.9, -47 m) in 62 views · closer by 36
+PASS · Children’s Pool · Offshore · other divers at the end of sight 3 / 255 (line, 0.9, -18 m) in 54 views · closer by 82
+PASS · Blue Hole · sharpest edge overhead at 77 m 6 / 255 · surface out of sight 3 · light overhead 146 to 80, up by 0.0
+PASS · Beyond the Arch · brightest from the line at 62 to 93 m 183, 189, 181, 157, 128 · outside 245 · darker above by 15% · green 0.61 of the blue
+PASS · The Arch · its outline from the line at 62 to 92 m 42, 45, 32, 37 / 255 · from the entrance 72
+PASS · Dean’s Blue Hole · sharpest edge overhead at 77 m 1 / 255 · surface out of sight 2 · dropped at 79 m for 0 · light overhead 148 to 42, up by 0.6
+PASS · Panglao · sharpest edge overhead at 77 m 1 / 255 · surface out of sight 2 · light overhead 133 to 79, up by 0.4
+PASS · Amed · sharpest edge overhead at 43 m 12 / 255 · surface out of sight 2 · light overhead 134 to 69, up by 0.1
+PASS · Lake Garda · sharpest edge overhead at 77 m 1 / 255 · surface out of sight 2 · dropped at 38 m for 0 · light overhead 100 to 10, up by 0.0
+WATCH · Amed · sharpest edge overhead 12 of 12 allowed, 0 to spare
+Site 2 · card contrast above / near / far / below / tracking / beside 127.0 / 49.8 / 0.0 / 127.0 / 39.1 / 0.0 · day / night / lit / away 143.2 / 26.4 / 61.2 / 26.4 · sun through 0.0 · ceiling 1, 3, 6, 12 m below 20.9 / 11.2 / 6.7 / 2.9 · onto / within 127 / 168 · second rise 0.0 · holes 0
+  light curve within 0.5 / 255 of the simulation
+  plate by torch / unlit / torch away 98.1 / 1.0 / 1.0
+Site 35 · card contrast above / near / far / below / tracking / beside 127.0 / 100.3 / 0.0 / 127.0 / 31.1 / 0.0 · day / night / lit / away 159.8 / 29.5 / 41.4 / 29.5 · sun through 63.7 · ceiling 1, 3, 6, 12 m below 78.7 / 67.7 / 45.7 / 21.7 · onto / within 88 / 162 · second rise 0.0 · holes 0
+  light curve within 0.5 / 255 of the simulation
+  plate by torch / unlit / torch away 102.7 / 3.8 / 3.8
+Site 37 · card contrast above / near / far / below / tracking / beside 127.0 / 103.6 / 0.0 / 127.0 / 30.0 / 0.0 · day / night / lit / away 108.2 / 19.9 / 28.4 / 19.9 · sun through 99.1 · ceiling 1, 3, 6, 12 m below 45.9 / 40.6 / 28.0 / 14.6 · onto / within 49 / 120 · second rise 2.0 · holes 0
+  light curve within 0.5 / 255 of the simulation
+  plate by torch / unlit / torch away 109.1 / 6.9 / 6.9
+Complete

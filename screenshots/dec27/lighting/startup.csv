@@ -1,0 +1,17 @@
+batch,scene,round,which_first,original_ms,candidate_ms,candidate_minus_original_ms,original_worst_after_ms,candidate_worst_after_ms,original_shaders,candidate_shaders,original_retry
+1,Sharm,1,original,3994,3987,-7,10.4,10.3,64,64,0
+1,Sharm,2,candidate,4164,4041.3,-122.7,10.4,10.3,64,64,0
+1,Sharm,3,original,4273.3,4133.8,-139.5,10.4,10.4,64,64,0
+1,Sharm,4,candidate,4215.3,4093.4,-121.9,10.3,10.3,64,64,0
+1,Molokini,1,original,3446.6,2866.8,-579.8,10.4,10.4,46,46,0
+1,Molokini,2,candidate,3181.8,2973.1,-208.7,10.4,10.4,46,46,0
+1,Molokini,3,original,3359.2,3066.2,-293.0,10.3,10.4,46,46,0
+1,Molokini,4,candidate,3302.1,3232.7,-69.4,10.3,10.4,46,46,0
+2,Sharm,1,original,4161,4004.5,-156.5,10.4,10.3,64,64,0
+2,Sharm,2,candidate,4318.2,4114.9,-203.3,10.4,10.4,64,64,0
+2,Sharm,3,original,4280.7,4147.7,-133.0,10.3,10.3,64,64,0
+2,Sharm,4,candidate,4116.2,3962.3,-153.9,10.4,10.4,64,64,0
+2,Molokini,1,original,3309.5,3004.7,-304.8,10.4,10.4,46,46,0
+2,Molokini,2,candidate,3262.3,3054.4,-207.9,10.4,10.4,46,46,0
+2,Molokini,3,original,3275.3,3107.8,-167.5,10.4,10.4,46,46,0
+2,Molokini,4,candidate,3308.6,3236.4,-72.2,10.4,10.4,46,46,1

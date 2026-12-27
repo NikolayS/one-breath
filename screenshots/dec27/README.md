@@ -4,6 +4,12 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Free immersion after a glide](glide) | Arm reach on the way up and hand contact near the plate |
+| [Gear shop](studio) | Switch between the four strokes, change to a pool and rotate with reduced motion |
+| [Angelita’s cloud](cloud) | Keep the swimmer visible as the chase camera crosses the layer |
+| [Scripps Pier](pier) | See the working platform in the opening view and pan toward the park |
+| [Leopard sharks](shark) | Compare markings and the bend of the pectoral fins as a shark banks |
+| [First visit](lighting) | Paired start times, rendered views and the 10 m turn |
 | [Free immersion](catch) | Whole early turn, first catch and index finger at the plate |
 | [Signal hand](signal) | Separate finger bends while preserving the contact circle |
 | [Giant sea bass](bass) | Follow both eyes, jaw and pectoral fins as the mouth opens |

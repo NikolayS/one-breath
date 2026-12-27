@@ -1,0 +1,4605 @@
+run,ms_from_turn,depth_m,phase,interval_ms
+base-tag-cold,-1390.0,8.3,Descent,8.3
+base-tag-cold,-1381.7,8.3,Descent,8.3
+base-tag-cold,-1373.3,8.3,Descent,8.4
+base-tag-cold,-1365.1,8.4,Descent,8.2
+base-tag-cold,-1356.7,8.4,Descent,8.4
+base-tag-cold,-1348.4,8.4,Descent,8.3
+base-tag-cold,-1340.0,8.4,Descent,8.4
+base-tag-cold,-1331.7,8.4,Descent,8.3
+base-tag-cold,-1323.3,8.4,Descent,8.4
+base-tag-cold,-1315.0,8.4,Descent,8.3
+base-tag-cold,-1307.3,8.4,Descent,7.7
+base-tag-cold,-1300.0,8.4,Descent,7.3
+base-tag-cold,-1290.5,8.4,Descent,9.5
+base-tag-cold,-1281.7,8.5,Descent,8.8
+base-tag-cold,-1274.8,8.5,Descent,6.9
+base-tag-cold,-1266.7,8.5,Descent,8.1
+base-tag-cold,-1256.3,8.5,Descent,10.4
+base-tag-cold,-1250.0,8.5,Descent,6.3
+base-tag-cold,-1240.0,8.5,Descent,10.0
+base-tag-cold,-1231.7,8.5,Descent,8.3
+base-tag-cold,-1224.2,8.5,Descent,7.5
+base-tag-cold,-1214.7,8.5,Descent,9.5
+base-tag-cold,-1208.4,8.5,Descent,6.3
+base-tag-cold,-1199.3,8.6,Descent,9.1
+base-tag-cold,-1189.8,8.6,Descent,9.5
+base-tag-cold,-1181.7,8.6,Descent,8.1
+base-tag-cold,-1173.3,8.6,Descent,8.4
+base-tag-cold,-1165.0,8.6,Descent,8.3
+base-tag-cold,-1156.7,8.6,Descent,8.3
+base-tag-cold,-1150.0,8.6,Descent,6.7
+base-tag-cold,-1140.0,8.6,Descent,10.0
+base-tag-cold,-1131.7,8.6,Descent,8.3
+base-tag-cold,-1123.4,8.6,Descent,8.3
+base-tag-cold,-1115.0,8.7,Descent,8.4
+base-tag-cold,-1108.3,8.7,Descent,6.7
+base-tag-cold,-1098.1,8.7,Descent,10.2
+base-tag-cold,-1091.7,8.7,Descent,6.4
+base-tag-cold,-1081.7,8.7,Descent,10.0
+base-tag-cold,-1073.3,8.7,Descent,8.4
+base-tag-cold,-1065.0,8.7,Descent,8.3
+base-tag-cold,-1056.7,8.7,Descent,8.3
+base-tag-cold,-1048.4,8.7,Descent,8.3
+base-tag-cold,-1040.5,8.7,Descent,7.9
+base-tag-cold,-1031.6,8.8,Descent,8.9
+base-tag-cold,-1023.3,8.8,Descent,8.3
+base-tag-cold,-1016.6,8.8,Descent,6.7
+base-tag-cold,-1006.4,8.8,Descent,10.2
+base-tag-cold,-998.5,8.8,Descent,7.9
+base-tag-cold,-991.6,8.8,Descent,6.9
+base-tag-cold,-981.6,8.8,Descent,10.0
+base-tag-cold,-973.4,8.8,Descent,8.2
+base-tag-cold,-965.0,8.8,Descent,8.4
+base-tag-cold,-956.7,8.8,Descent,8.3
+base-tag-cold,-948.3,8.9,Descent,8.4
+base-tag-cold,-940.5,8.9,Descent,7.8
+base-tag-cold,-931.6,8.9,Descent,8.9
+base-tag-cold,-924.9,8.9,Descent,6.7
+base-tag-cold,-915.0,8.9,Descent,9.9
+base-tag-cold,-906.7,8.9,Descent,8.3
+base-tag-cold,-898.3,8.9,Descent,8.4
+base-tag-cold,-890.4,8.9,Descent,7.9
+base-tag-cold,-881.7,8.9,Descent,8.7
+base-tag-cold,-873.3,8.9,Descent,8.4
+base-tag-cold,-866.6,9,Descent,6.7
+base-tag-cold,-856.3,9,Descent,10.3
+base-tag-cold,-848.4,9,Descent,7.9
+base-tag-cold,-840.0,9,Descent,8.4
+base-tag-cold,-833.3,9,Descent,6.7
+base-tag-cold,-823.3,9,Descent,10.0
+base-tag-cold,-816.7,9,Descent,6.6
+base-tag-cold,-808.3,9,Descent,8.4
+base-tag-cold,-798.3,9.1,Descent,10.0
+base-tag-cold,-790.2,9.1,Descent,8.1
+base-tag-cold,-781.6,9.1,Descent,8.6
+base-tag-cold,-773.4,9.1,Descent,8.2
+base-tag-cold,-765.0,9.1,Descent,8.4
+base-tag-cold,-756.7,9.1,Descent,8.3
+base-tag-cold,-748.4,9.1,Descent,8.3
+base-tag-cold,-741.3,9.1,Descent,7.1
+base-tag-cold,-733.3,9.1,Descent,8.0
+base-tag-cold,-723.0,9.1,Descent,10.3
+base-tag-cold,-715.1,9.1,Descent,7.9
+base-tag-cold,-706.7,9.1,Descent,8.4
+base-tag-cold,-698.3,9.2,Descent,8.4
+base-tag-cold,-690.0,9.2,Descent,8.3
+base-tag-cold,-681.7,9.2,Descent,8.3
+base-tag-cold,-674.9,9.2,Descent,6.8
+base-tag-cold,-664.7,9.2,Descent,10.2
+base-tag-cold,-657.3,9.2,Descent,7.4
+base-tag-cold,-648.4,9.2,Descent,8.9
+base-tag-cold,-640.0,9.2,Descent,8.4
+base-tag-cold,-631.7,9.3,Descent,8.3
+base-tag-cold,-623.4,9.3,Descent,8.3
+base-tag-cold,-615.0,9.3,Descent,8.4
+base-tag-cold,-606.7,9.3,Descent,8.3
+base-tag-cold,-598.3,9.3,Descent,8.4
+base-tag-cold,-590.0,9.3,Descent,8.3
+base-tag-cold,-583.3,9.3,Descent,6.7
+base-tag-cold,-573.3,9.3,Descent,10.0
+base-tag-cold,-565.0,9.3,Descent,8.3
+base-tag-cold,-558.3,9.3,Descent,6.7
+base-tag-cold,-548.4,9.3,Descent,9.9
+base-tag-cold,-540.0,9.3,Descent,8.4
+base-tag-cold,-531.7,9.4,Descent,8.3
+base-tag-cold,-523.7,9.4,Descent,8.0
+base-tag-cold,-515.0,9.4,Descent,8.7
+base-tag-cold,-506.7,9.4,Descent,8.3
+base-tag-cold,-498.4,9.4,Descent,8.3
+base-tag-cold,-490.0,9.4,Descent,8.4
+base-tag-cold,-481.6,9.4,Descent,8.4
+base-tag-cold,-473.3,9.4,Descent,8.3
+base-tag-cold,-465.0,9.4,Descent,8.3
+base-tag-cold,-458.3,9.4,Descent,6.7
+base-tag-cold,-450.0,9.5,Descent,8.3
+base-tag-cold,-440.0,9.5,Descent,10.0
+base-tag-cold,-431.7,9.5,Descent,8.3
+base-tag-cold,-425.0,9.5,Descent,6.7
+base-tag-cold,-416.7,9.5,Descent,8.3
+base-tag-cold,-407.9,9.5,Descent,8.8
+base-tag-cold,-398.0,9.5,Descent,9.9
+base-tag-cold,-390.1,9.5,Descent,7.9
+base-tag-cold,-381.6,9.5,Descent,8.5
+base-tag-cold,-373.4,9.5,Descent,8.2
+base-tag-cold,-365.0,9.6,Descent,8.4
+base-tag-cold,-356.6,9.6,Descent,8.4
+base-tag-cold,-348.3,9.6,Descent,8.3
+base-tag-cold,-340.0,9.6,Descent,8.3
+base-tag-cold,-331.7,9.6,Descent,8.3
+base-tag-cold,-323.4,9.6,Descent,8.3
+base-tag-cold,-315.0,9.6,Descent,8.4
+base-tag-cold,-306.7,9.6,Descent,8.3
+base-tag-cold,-298.3,9.6,Descent,8.4
+base-tag-cold,-291.6,9.6,Descent,6.7
+base-tag-cold,-281.6,9.6,Descent,10.0
+base-tag-cold,-274.7,9.6,Descent,6.9
+base-tag-cold,-266.4,9.7,Descent,8.3
+base-tag-cold,-256.6,9.7,Descent,9.8
+base-tag-cold,-248.3,9.7,Descent,8.3
+base-tag-cold,-241.7,9.7,Descent,6.6
+base-tag-cold,-232.7,9.7,Descent,9.0
+base-tag-cold,-223.1,9.7,Descent,9.6
+base-tag-cold,-215.0,9.7,Descent,8.1
+base-tag-cold,-206.7,9.7,Descent,8.3
+base-tag-cold,-198.4,9.7,Descent,8.3
+base-tag-cold,-190.0,9.7,Descent,8.4
+base-tag-cold,-181.7,9.7,Descent,8.3
+base-tag-cold,-173.4,9.7,Descent,8.3
+base-tag-cold,-166.4,9.7,Descent,7.0
+base-tag-cold,-156.6,9.7,Descent,9.8
+base-tag-cold,-148.3,9.8,Descent,8.3
+base-tag-cold,-141.6,9.8,Descent,6.7
+base-tag-cold,-131.7,9.8,Descent,9.9
+base-tag-cold,-123.3,9.8,Descent,8.4
+base-tag-cold,-115.0,9.8,Descent,8.3
+base-tag-cold,-106.7,9.8,Descent,8.3
+base-tag-cold,-98.4,9.8,Descent,8.3
+base-tag-cold,-90.0,9.8,Descent,8.4
+base-tag-cold,-83.3,9.8,Descent,6.7
+base-tag-cold,-73.3,9.8,Descent,10.0
+base-tag-cold,-65.0,9.8,Descent,8.3
+base-tag-cold,-56.7,9.8,Descent,8.3
+base-tag-cold,-49.6,9.8,Descent,7.1
+base-tag-cold,-40.0,9.8,Descent,9.6
+base-tag-cold,-32.3,9.8,Descent,7.7
+base-tag-cold,-23.4,9.8,Descent,8.9
+base-tag-cold,-15.0,9.8,Descent,8.4
+base-tag-cold,-6.6,9.8,Descent,8.4
+base-tag-cold,0.0,9.9,Descent,6.6
+base-tag-cold,10.3,9.9,Descent,10.3
+base-tag-cold,18.3,9.9,Descent,8.0
+base-tag-cold,25.0,9.9,Descent,6.7
+base-tag-cold,35.3,9.9,Descent,10.3
+base-tag-cold,43.3,9.9,Descent,8.0
+base-tag-cold,51.7,9.9,Descent,8.4
+base-tag-cold,60.0,9.9,Descent,8.3
+base-tag-cold,68.3,9.9,Descent,8.3
+base-tag-cold,75.0,9.9,Descent,6.7
+base-tag-cold,84.9,9.9,Descent,9.9
+base-tag-cold,93.4,9.9,Descent,8.5
+base-tag-cold,101.7,9.9,Descent,8.3
+base-tag-cold,110.0,9.9,Descent,8.3
+base-tag-cold,118.3,9.9,Descent,8.3
+base-tag-cold,126.7,9.9,Descent,8.4
+base-tag-cold,135.0,9.9,Descent,8.3
+base-tag-cold,143.3,9.9,Descent,8.3
+base-tag-cold,151.6,9.9,Descent,8.3
+base-tag-cold,160.0,9.9,Descent,8.4
+base-tag-cold,168.3,9.9,Descent,8.3
+base-tag-cold,176.7,9.9,Descent,8.4
+base-tag-cold,184.7,9.9,Descent,8.0
+base-tag-cold,193.2,9.9,Descent,8.5
+base-tag-cold,200.0,10,Descent,6.8
+base-tag-cold,208.4,10,Descent,8.4
+base-tag-cold,218.4,10,Descent,10.0
+base-tag-cold,226.6,10,Descent,8.2
+base-tag-cold,235.0,10,Descent,8.4
+base-tag-cold,243.4,10,Descent,8.4
+base-tag-cold,251.7,10,Descent,8.3
+base-tag-cold,260.0,10,Descent,8.3
+base-tag-cold,268.3,10,Descent,8.3
+base-tag-cold,276.7,10,Descent,8.4
+base-tag-cold,283.3,10,Descent,6.6
+base-tag-cold,291.7,10,Descent,8.4
+base-tag-cold,300.0,10,Descent,8.3
+base-tag-cold,310.4,10,Descent,10.4
+base-tag-cold,316.6,10,Descent,6.2
+base-tag-cold,326.7,10,Descent,10.1
+base-tag-cold,333.4,10,Descent,6.7
+base-tag-cold,341.7,10,Descent,8.3
+base-tag-cold,350.0,10,Descent,8.3
+base-tag-cold,360.0,10,Descent,10.0
+base-tag-cold,368.0,10,Descent,8.0
+base-tag-cold,376.7,10,Descent,8.7
+base-tag-cold,384.9,10,Descent,8.2
+base-tag-cold,393.4,10,Descent,8.5
+base-tag-cold,400.1,10,Descent,6.7
+base-tag-cold,408.4,10,Descent,8.3
+base-tag-cold,418.6,10,Descent,10.2
+base-tag-cold,426.6,10,Descent,8.0
+base-tag-cold,435.0,10,Bottom plate,8.4
+base-tag-cold,443.3,10,Bottom plate,8.3
+base-tag-cold,451.7,10,Bottom plate,8.4
+base-tag-cold,460.0,10,Bottom plate,8.3
+base-tag-cold,467.0,10,Bottom plate,7.0
+base-tag-cold,476.9,10,Bottom plate,9.9
+base-tag-cold,484.9,10,Bottom plate,8.0
+base-tag-cold,493.3,10,Bottom plate,8.4
+base-tag-cold,501.6,10,Bottom plate,8.3
+base-tag-cold,510.0,10,Bottom plate,8.4
+base-tag-cold,518.3,10,Bottom plate,8.3
+base-tag-cold,526.7,10,Bottom plate,8.4
+base-tag-cold,534.1,10,Bottom plate,7.4
+base-tag-cold,543.6,10,Turn · tag,9.5
+base-tag-cold,551.0,10,Turn · tag,7.4
+base-tag-cold,560.1,10,Turn · tag,9.1
+base-tag-cold,566.7,10,Turn · tag,6.6
+base-tag-cold,576.8,10,Turn · tag,10.1
+base-tag-cold,584.9,10,Turn · tag,8.1
+base-tag-cold,593.2,10,Turn · tag,8.3
+base-tag-cold,601.7,10,Turn · tag,8.5
+base-tag-cold,609.9,10,Turn · tag,8.2
+base-tag-cold,618.2,10,Turn · tag,8.3
+base-tag-cold,626.6,10,Turn · tag,8.4
+base-tag-cold,633.4,10,Turn · tag,6.8
+base-tag-cold,643.3,10,Turn · tag,9.9
+base-tag-cold,650.0,10,Turn · tag,6.7
+base-tag-cold,658.3,10,Turn · tag,8.3
+base-tag-cold,666.7,10,Turn · tag,8.4
+base-tag-cold,676.7,10,Turn · tag,10.0
+base-tag-cold,683.3,10,Turn · tag,6.6
+base-tag-cold,691.7,10,Turn · tag,8.4
+base-tag-cold,700.1,10,Turn · tag,8.4
+base-tag-cold,710.0,10,Turn · tag,9.9
+base-tag-cold,718.4,10,Turn · tag,8.4
+base-tag-cold,726.7,10,Turn · tag,8.3
+base-tag-cold,735.0,10,Turn · tag,8.3
+base-tag-cold,741.7,10,Turn · tag,6.7
+base-tag-cold,750.0,10,Turn · tag,8.3
+base-tag-cold,760.3,10,Turn · tag,10.3
+base-tag-cold,768.2,10,Turn · tag,7.9
+base-tag-cold,776.7,10,Turn · tag,8.5
+base-tag-cold,785.0,10,Turn · tag,8.3
+base-tag-cold,793.3,10,Turn · tag,8.3
+base-tag-cold,801.7,10,Turn · tag,8.4
+base-tag-cold,810.0,10,Turn · tag,8.3
+base-tag-cold,818.3,10,Turn · tag,8.3
+base-tag-cold,826.6,10,Turn · tag,8.3
+base-tag-cold,835.0,10,Turn · tag,8.4
+base-tag-cold,843.4,10,Turn · tag,8.4
+base-tag-cold,850.0,10,Turn · tag,6.6
+base-tag-cold,859.7,10,Turn · tag,9.7
+base-tag-cold,868.4,10,Turn · tag,8.7
+base-tag-cold,876.6,10,Turn · tag,8.2
+base-tag-cold,883.4,10,Turn · tag,6.8
+base-tag-cold,893.1,10,Turn · tag,9.7
+base-tag-cold,901.7,10,Turn · tag,8.6
+base-tag-cold,910.0,10,Turn · tag,8.3
+base-tag-cold,918.3,10,Turn · tag,8.3
+base-tag-cold,925.7,10,Turn · tag,7.4
+base-tag-cold,934.8,10,Turn · tag,9.1
+base-tag-cold,943.4,10,Turn · tag,8.6
+base-tag-cold,951.5,10,Turn · tag,8.1
+base-tag-cold,958.4,10,Turn · tag,6.9
+base-tag-cold,968.6,10,Turn · tag,10.2
+base-tag-cold,976.3,10,Turn · tag,7.7
+base-tag-cold,985.1,10,Turn · tag,8.8
+base-tag-cold,991.7,10,Turn · tag,6.6
+base-tag-cold,1001.6,10,Turn · tag,9.9
+base-tag-cold,1008.6,10,Turn · tag,7.0
+base-tag-cold,1018.4,10,Turn · tag,9.8
+base-tag-cold,1026.7,9.9,Turn · tag,8.3
+base-tag-cold,1034.7,9.9,Turn · tag,8.0
+base-tag-cold,1043.3,9.9,Turn · tag,8.6
+base-tag-cold,1050.0,9.9,Turn · tag,6.7
+base-tag-cold,1060.4,9.9,Turn · tag,10.4
+base-tag-cold,1066.7,9.9,Turn · tag,6.3
+base-tag-cold,1076.7,9.9,Turn · tag,10.0
+base-tag-cold,1083.3,9.9,Turn · tag,6.6
+base-tag-cold,1093.3,9.9,Turn · tag,10.0
+base-tag-cold,1100.0,9.9,Turn · tag,6.7
+base-tag-cold,1110.0,9.9,Turn · tag,10.0
+base-tag-cold,1118.3,9.9,Turn · tag,8.3
+base-tag-cold,1125.0,9.9,Turn · tag,6.7
+base-tag-cold,1135.3,9.9,Turn · tag,10.3
+base-tag-cold,1143.2,9.9,Turn · tag,7.9
+base-tag-cold,1151.7,9.9,Turn · tag,8.5
+base-tag-cold,1160.0,9.9,Turn · tag,8.3
+base-tag-cold,1168.3,9.9,Turn · tag,8.3
+base-tag-cold,1176.4,9.9,Turn · tag,8.1
+base-tag-cold,1185.1,9.9,Turn · tag,8.7
+base-tag-cold,1193.3,9.9,Turn · tag,8.2
+base-tag-cold,1201.6,9.9,Turn · tag,8.3
+base-tag-cold,1210.0,9.9,Turn · tag,8.4
+base-tag-cold,1218.3,9.9,Turn · tag,8.3
+base-tag-cold,1226.7,9.9,Turn · tag,8.4
+base-tag-cold,1235.0,9.9,Turn · tag,8.3
+base-tag-cold,1243.3,9.9,Turn · tag,8.3
+base-tag-cold,1251.6,9.9,Turn · tag,8.3
+base-tag-cold,1260.0,9.8,Turn · tag,8.4
+base-tag-cold,1268.3,9.8,Turn · tag,8.3
+base-tag-cold,1276.7,9.8,Turn · tag,8.4
+base-tag-cold,1284.9,9.8,Turn · tag,8.2
+base-tag-cold,1293.3,9.8,Turn · tag,8.4
+base-tag-cold,1301.6,9.8,Turn · tag,8.3
+base-tag-cold,1310.0,9.8,Turn · tag,8.4
+base-tag-cold,1318.2,9.8,Turn · tag,8.2
+base-tag-cold,1326.7,9.8,Turn · tag,8.5
+base-tag-cold,1335.0,9.8,Turn · tag,8.3
+base-tag-cold,1343.3,9.8,Turn · tag,8.3
+base-tag-cold,1351.7,9.8,Turn · tag,8.4
+base-tag-cold,1360.0,9.8,Turn · tag,8.3
+base-tag-cold,1368.3,9.8,Turn · tag,8.3
+base-tag-cold,1376.6,9.8,Turn · tag,8.3
+base-tag-cold,1383.4,9.8,Turn · tag,6.8
+base-tag-cold,1393.3,9.8,Turn · tag,9.9
+base-tag-cold,1401.7,9.8,Turn · tag,8.4
+base-tag-cold,1410.0,9.7,Turn · tag,8.3
+base-tag-cold,1416.8,9.7,Turn · tag,6.8
+base-tag-cold,1427.0,9.7,Turn · tag,10.2
+base-tag-cold,1434.9,9.7,Turn · tag,7.9
+base-tag-cold,1441.7,9.7,Turn · tag,6.8
+base-tag-cold,1450.0,9.7,Turn · tag,8.3
+base-tag-cold,1460.3,9.7,Turn · tag,10.3
+base-tag-cold,1466.7,9.7,Turn · tag,6.4
+base-tag-cold,1477.0,9.7,Turn · tag,10.3
+base-tag-cold,1484.9,9.7,Turn · tag,7.9
+base-tag-cold,1493.4,9.7,Turn · tag,8.5
+base-tag-cold,1501.6,9.7,Turn · tag,8.2
+base-tag-cold,1510.0,9.7,Turn · tag,8.4
+base-tag-cold,1518.3,9.7,Turn · tag,8.3
+base-tag-cold,1526.7,9.7,Turn · tag,8.4
+base-tag-cold,1533.6,9.7,Turn · tag,6.9
+base-tag-cold,1543.7,9.7,Turn · tag,10.1
+base-tag-cold,1551.5,9.7,Turn · tag,7.8
+base-tag-cold,1560.0,9.7,Turn · tag,8.5
+base-tag-cold,1568.3,9.6,Turn · tag,8.3
+base-tag-cold,1575.0,9.6,Turn · tag,6.7
+base-tag-cold,1585.0,9.6,Turn · tag,10.0
+base-tag-cold,1593.4,9.6,Turn · tag,8.4
+base-tag-cold,1601.6,9.6,Turn · tag,8.2
+base-tag-cold,1610.0,9.6,Turn · tag,8.4
+base-tag-cold,1618.3,9.6,Turn · tag,8.3
+base-tag-cold,1626.6,9.6,Turn · tag,8.3
+base-tag-cold,1635.0,9.6,Turn · tag,8.4
+base-tag-cold,1643.3,9.6,Turn · tag,8.3
+base-tag-cold,1650.3,9.6,Turn · tag,7.0
+base-tag-cold,1659.9,9.6,Turn · tag,9.6
+base-tag-cold,1668.2,9.6,Turn · tag,8.3
+base-tag-cold,1676.6,9.6,Turn · tag,8.4
+base-tag-cold,1685.0,9.6,Turn · tag,8.4
+base-tag-cold,1693.3,9.6,Turn · tag,8.3
+base-tag-cold,1701.7,9.5,Turn · tag,8.4
+base-tag-cold,1710.0,9.5,Turn · tag,8.3
+base-tag-cold,1716.7,9.5,Turn · tag,6.7
+base-tag-cold,1725.0,9.5,Turn · tag,8.3
+base-tag-cold,1735.4,9.5,Turn · tag,10.4
+base-tag-cold,1743.3,9.5,Turn · tag,7.9
+base-tag-cold,1751.7,9.5,Turn · tag,8.4
+base-tag-cold,1758.4,9.5,Turn · tag,6.7
+base-tag-cold,1768.4,9.5,Turn · tag,10.0
+base-tag-cold,1775.0,9.5,Turn · tag,6.6
+base-tag-cold,1785.0,9.5,Turn · tag,10.0
+base-tag-cold,1793.1,9.5,Turn · tag,8.1
+base-tag-cold,1800.0,9.4,Turn · tag,6.9
+base-tag-cold,1808.4,9.4,Turn · tag,8.4
+base-tag-cold,1818.6,9.4,Turn · tag,10.2
+base-tag-cold,1825.7,9.4,Turn · tag,7.1
+base-tag-cold,1835.3,9.4,Turn · tag,9.6
+base-tag-cold,1843.3,9.4,Turn · tag,8.0
+base-tag-cold,1850.0,9.4,Turn · tag,6.7
+base-tag-cold,1860.3,9.4,Turn · tag,10.3
+base-tag-cold,1868.3,9.4,Turn · tag,8.0
+base-tag-cold,1876.7,9.4,Turn · tag,8.4
+base-tag-cold,1884.9,9.4,Turn · tag,8.2
+base-tag-cold,1893.3,9.4,Turn · tag,8.4
+base-tag-cold,1901.7,9.4,Turn · tag,8.4
+base-tag-cold,1910.0,9.3,Turn · tag,8.3
+base-tag-cold,1918.3,9.3,Turn · tag,8.3
+base-tag-cold,1926.6,9.3,Turn · tag,8.3
+base-tag-cold,1935.0,9.3,Turn · tag,8.4
+base-tag-cold,1943.3,9.3,Turn · tag,8.3
+base-tag-cold,1951.6,9.3,Turn · tag,8.3
+base-tag-cold,1960.0,9.3,Turn · tag,8.4
+base-tag-cold,1968.2,9.3,Turn · tag,8.2
+base-tag-cold,1975.0,9.3,Turn · tag,6.8
+base-tag-cold,1985.3,9.3,Turn · tag,10.3
+base-tag-cold,1993.2,9.3,Turn · tag,7.9
+base-tag-cold,2000.5,9.3,Turn · tag,7.3
+base-tag-cold,2010.2,9.2,Turn · tag,9.7
+base-tag-cold,2016.7,9.2,Turn · tag,6.5
+base-tag-cold,2026.7,9.2,Turn · tag,10.0
+base-tag-cold,2034.9,9.2,Turn · tag,8.2
+base-tag-cold,2043.3,9.2,Turn · tag,8.4
+base-tag-cold,2050.7,9.2,Turn · tag,7.4
+base-tag-cold,2060.2,9.2,Turn · tag,9.5
+base-tag-cold,2068.3,9.2,Turn · tag,8.1
+base-tag-cold,2076.7,9.2,Turn · tag,8.4
+base-tag-cold,2085.0,9.2,Turn · tag,8.3
+base-tag-cold,2091.7,9.2,Turn · tag,6.7
+base-tag-cold,2102.0,9.2,Turn · tag,10.3
+base-tag-cold,2110.0,9.1,Turn · tag,8.0
+base-tag-cold,2116.7,9.1,Turn · tag,6.7
+base-tag-cold,2126.5,9.1,Turn · tag,9.8
+base-tag-cold,2135.0,9.1,Turn · tag,8.5
+base-tag-cold,2143.3,9.1,Turn · tag,8.3
+base-tag-cold,2151.6,9.1,Turn · tag,8.3
+base-tag-cold,2160.0,9.1,Turn · tag,8.4
+base-tag-cold,2166.7,9.1,Turn · tag,6.7
+base-tag-cold,2175.1,9.1,Turn · tag,8.4
+base-tag-cold,2185.3,9.1,Turn · tag,10.2
+base-tag-cold,2193.2,9,Turn · tag,7.9
+base-tag-cold,2201.6,9,Turn · tag,8.4
+base-tag-cold,2210.0,9,Turn · tag,8.4
+base-tag-cold,2217.5,9,Turn · tag,7.5
+base-tag-cold,2226.3,9,Turn · tag,8.8
+base-tag-cold,2234.9,9,Turn · tag,8.6
+base-tag-cold,2243.1,9,Turn · tag,8.2
+base-tag-cold,2250.0,9,Turn · tag,6.9
+base-tag-cold,2260.3,9,Turn · tag,10.3
+base-tag-cold,2268.1,9,Turn · tag,7.8
+base-tag-cold,2276.7,8.9,Turn · tag,8.6
+base-tag-cold,2285.0,8.9,Turn · tag,8.3
+base-tag-cold,2292.2,8.9,Turn · tag,7.2
+base-tag-cold,2301.7,8.9,Turn · tag,9.5
+base-tag-cold,2310.0,8.9,Turn · tag,8.3
+base-tag-cold,2318.3,8.9,Turn · tag,8.3
+base-tag-cold,2325.0,8.9,Turn · tag,6.7
+base-tag-cold,2333.4,8.9,Turn · tag,8.4
+base-tag-cold,2343.4,8.9,Turn · tag,10.0
+base-tag-cold,2351.6,8.9,Turn · tag,8.2
+base-tag-cold,2358.4,8.9,Turn · tag,6.8
+base-tag-cold,2366.7,8.9,Turn · tag,8.3
+base-tag-cold,2376.7,8.8,Turn · tag,10.0
+base-tag-cold,2385.0,8.8,Turn · tag,8.3
+base-tag-cold,2393.3,8.8,Turn · tag,8.3
+base-tag-cold,2401.7,8.8,Turn · tag,8.4
+base-tag-cold,2408.8,8.8,Turn · tag,7.1
+base-tag-cold,2418.4,8.8,Turn · tag,9.6
+base-tag-cold,2426.5,8.8,Turn · tag,8.1
+base-tag-cold,2435.0,8.8,Turn · tag,8.5
+base-tag-cold,2443.3,8.8,Turn · tag,8.3
+base-tag-cold,2451.6,8.8,Turn · tag,8.3
+base-tag-cold,2460.0,8.7,Turn · tag,8.4
+base-tag-cold,2467.1,8.7,Turn · tag,7.1
+base-tag-cold,2475.0,8.7,Turn · tag,7.9
+base-tag-cold,2484.9,8.7,Turn · tag,9.9
+base-tag-cold,2493.3,8.7,Turn · tag,8.4
+base-tag-cold,2500.9,8.7,Turn · tag,7.6
+base-tag-cold,2510.2,8.7,Turn · tag,9.3
+base-tag-cold,2516.7,8.7,Turn · tag,6.5
+base-tag-cold,2525.7,8.6,Turn · tag,9.0
+base-tag-cold,2535.3,8.6,Turn · tag,9.6
+base-tag-cold,2543.3,8.6,Turn · tag,8.0
+base-tag-cold,2551.6,8.6,Turn · tag,8.3
+base-tag-cold,2559.6,8.6,Turn · tag,8.0
+base-tag-cold,2568.4,8.6,Turn · tag,8.8
+base-tag-cold,2576.6,8.6,Turn · tag,8.2
+base-tag-cold,2585.0,8.6,Turn · tag,8.4
+base-tag-cold,2591.6,8.5,Turn · tag,6.6
+base-tag-cold,2600.0,8.5,Turn · tag,8.4
+base-tag-cold,2610.0,8.5,Turn · tag,10.0
+base-tag-cold,2618.3,8.5,Turn · tag,8.3
+base-tag-cold,2626.7,8.5,Turn · tag,8.4
+base-tag-cold,2633.3,8.5,Turn · tag,6.6
+base-tag-cold,2643.4,8.5,Turn · tag,10.1
+base-tag-cold,2651.6,8.5,Turn · tag,8.2
+base-tag-cold,2660.0,8.5,Turn · tag,8.4
+base-tag-cold,2668.3,8.5,Turn · tag,8.3
+base-tag-cold,2676.6,8.4,Turn · tag,8.3
+base-tag-cold,2683.6,8.4,Turn · tag,7.0
+base-tag-cold,2691.7,8.4,Turn · tag,8.1
+base-tag-cold,2701.7,8.4,Turn · tag,10.0
+base-tag-cold,2709.9,8.4,Turn · tag,8.2
+base-tag-cold,2718.3,8.4,Turn · tag,8.4
+base-tag-cold,2726.7,8.4,Turn · tag,8.4
+base-tag-cold,2735.0,8.4,Turn · tag,8.3
+base-tag-cold,2741.7,8.3,Turn · tag,6.7
+base-tag-cold,2750.1,8.3,Turn · tag,8.4
+base-tag-cold,2758.4,8.3,Turn · tag,8.3
+base-tag-cold,2768.3,8.3,Turn · tag,9.9
+base-tag-cold,2776.6,8.3,Turn · tag,8.3
+base-tag-cold,2783.9,8.3,Turn · tag,7.3
+base-tag-cold,2793.4,8.3,Turn · tag,9.5
+base-tag-cold,2801.6,8.3,Turn · tag,8.2
+base-tag-cold,2808.3,8.3,Turn · tag,6.7
+base-tag-cold,2818.3,8.2,Turn · tag,10.0
+base-tag-cold,2826.6,8.2,Turn · tag,8.3
+base-tag-cold,2833.3,8.2,Turn · tag,6.7
+base-tag-cold,2843.7,8.2,Turn · tag,10.4
+base-tag-cold,2851.6,8.2,Turn · tag,7.9
+base-tag-cold,2860.0,8.2,Turn · tag,8.4
+base-tag-cold,2868.3,8.1,Turn · tag,8.3
+base-tag-cold,2875.0,8.1,Turn · tag,6.7
+base-tag-cold,2883.4,8.1,Turn · tag,8.4
+base-tag-cold,2893.4,8.1,Turn · tag,10.0
+base-tag-cold,2901.6,8.1,Turn · tag,8.2
+base-tag-cold,2910.0,8.1,Turn · tag,8.4
+base-tag-cold,2918.3,8.1,Turn · tag,8.3
+base-tag-cold,2926.7,8.1,Turn · tag,8.4
+base-tag-cold,2935.0,8.1,Turn · tag,8.3
+base-tag-cold,2943.3,8.1,Turn · tag,8.3
+base-tag-cold,2951.6,8,Turn · tag,8.3
+base-tag-cold,2960.0,8,Turn · tag,8.4
+base-tag-cold,2968.3,8,Turn · tag,8.3
+base-tag-cold,2976.6,8,Turn · tag,8.3
+base-tag-cold,2984.9,8,Turn · tag,8.3
+base-tag-cold,2993.3,8,Turn · tag,8.4
+base-tag-cold,3001.6,8,Ascent · tag,8.3
+base-tag-cold,3008.4,8,Ascent · tag,6.8
+base-tag-cold,3018.3,7.9,Ascent · tag,9.9
+base-tag-cold,3026.5,7.9,Ascent · tag,8.2
+base-tag-cold,3033.3,7.9,Ascent · tag,6.8
+base-tag-cold,3043.6,7.9,Ascent · tag,10.3
+base-tag-cold,3051.5,7.9,Ascent · tag,7.9
+base-tag-cold,3060.0,7.9,Ascent · tag,8.5
+base-tag-cold,3068.3,7.9,Ascent · tag,8.3
+base-tag-cold,3076.6,7.9,Ascent · tag,8.3
+base-tag-cold,3085.0,7.8,Ascent · tag,8.4
+base-tag-cold,3093.4,7.8,Ascent · tag,8.4
+base-tag-cold,3101.7,7.8,Ascent · tag,8.3
+base-tag-cold,3110.0,7.8,Ascent · tag,8.3
+base-tag-cold,3118.4,7.8,Ascent · tag,8.4
+base-tag-cold,3125.0,7.8,Ascent · tag,6.6
+base-tag-cold,3135.3,7.8,Ascent · tag,10.3
+base-tag-cold,3143.2,7.8,Ascent · tag,7.9
+base-tag-cold,3151.6,7.7,Ascent · tag,8.4
+base-tag-cold,3160.0,7.7,Ascent · tag,8.4
+base-tag-cold,3168.3,7.7,Ascent · tag,8.3
+base-tag-cold,3176.6,7.7,Ascent · tag,8.3
+base-tag-cold,3185.0,7.7,Ascent · tag,8.4
+base-tag-cold,3191.7,7.7,Ascent · tag,6.7
+base-tag-cold,3200.0,7.7,Ascent · tag,8.3
+base-tag-cold,3208.4,7.7,Ascent · tag,8.4
+base-tag-cold,3218.3,7.7,Ascent · tag,9.9
+base-tag-cold,3226.6,7.7,Ascent · tag,8.3
+base-tag-cold,3233.4,7.6,Ascent · tag,6.8
+base-tag-cold,3241.7,7.6,Ascent · tag,8.3
+base-tag-cold,3251.6,7.6,Ascent · tag,9.9
+base-tag-cold,3258.3,7.6,Ascent · tag,6.7
+base-tag-cold,3266.7,7.6,Ascent · tag,8.4
+base-tag-cold,3275.0,7.6,Ascent · tag,8.3
+base-tag-cold,3284.9,7.6,Ascent · tag,9.9
+base-tag-cold,3293.3,7.6,Ascent · tag,8.4
+base-tag-cold,3301.6,7.5,Ascent · tag,8.3
+base-tag-cold,3310.0,7.5,Ascent · tag,8.4
+base-tag-cold,3318.3,7.5,Ascent · tag,8.3
+base-tag-cold,3326.6,7.5,Ascent · tag,8.3
+base-tag-cold,3335.0,7.5,Ascent · tag,8.4
+base-tag-cold,3343.3,7.5,Ascent · tag,8.3
+base-tag-cold,3351.6,7.5,Ascent · tag,8.3
+base-tag-cold,3359.7,7.5,Ascent · tag,8.1
+base-tag-cold,3368.4,7.4,Ascent · tag,8.7
+base-tag-cold,3376.6,7.4,Ascent · tag,8.2
+base-tag-cold,3384.9,7.4,Ascent · tag,8.3
+base-tag-cold,3393.4,7.4,Ascent · tag,8.5
+plain-base-warmup,-1390.1,8.3,Descent,8.3
+plain-base-warmup,-1381.7,8.3,Descent,8.4
+plain-base-warmup,-1373.4,8.3,Descent,8.3
+plain-base-warmup,-1365.1,8.3,Descent,8.3
+plain-base-warmup,-1356.7,8.3,Descent,8.4
+plain-base-warmup,-1349.4,8.4,Descent,7.3
+plain-base-warmup,-1340.1,8.4,Descent,9.3
+plain-base-warmup,-1331.8,8.4,Descent,8.3
+plain-base-warmup,-1323.4,8.4,Descent,8.4
+plain-base-warmup,-1315.1,8.4,Descent,8.3
+plain-base-warmup,-1308.4,8.4,Descent,6.7
+plain-base-warmup,-1300.0,8.4,Descent,8.4
+plain-base-warmup,-1290.1,8.4,Descent,9.9
+plain-base-warmup,-1281.7,8.4,Descent,8.4
+plain-base-warmup,-1274.4,8.4,Descent,7.3
+plain-base-warmup,-1265.1,8.5,Descent,9.3
+plain-base-warmup,-1256.8,8.5,Descent,8.3
+plain-base-warmup,-1248.3,8.5,Descent,8.5
+plain-base-warmup,-1240.2,8.5,Descent,8.1
+plain-base-warmup,-1231.7,8.5,Descent,8.5
+plain-base-warmup,-1223.4,8.5,Descent,8.3
+plain-base-warmup,-1216.7,8.5,Descent,6.7
+plain-base-warmup,-1206.7,8.5,Descent,10
+plain-base-warmup,-1198.4,8.5,Descent,8.3
+plain-base-warmup,-1190.0,8.5,Descent,8.4
+plain-base-warmup,-1181.7,8.6,Descent,8.3
+plain-base-warmup,-1173.4,8.6,Descent,8.3
+plain-base-warmup,-1165.1,8.6,Descent,8.3
+plain-base-warmup,-1156.7,8.6,Descent,8.4
+plain-base-warmup,-1148.4,8.6,Descent,8.3
+plain-base-warmup,-1141.5,8.6,Descent,6.9
+plain-base-warmup,-1133.3,8.6,Descent,8.2
+plain-base-warmup,-1123.0,8.6,Descent,10.3
+plain-base-warmup,-1115.2,8.6,Descent,7.8
+plain-base-warmup,-1106.7,8.6,Descent,8.5
+plain-base-warmup,-1098.4,8.7,Descent,8.3
+plain-base-warmup,-1091.4,8.7,Descent,7.0
+plain-base-warmup,-1083.4,8.7,Descent,8.0
+plain-base-warmup,-1073.4,8.7,Descent,10.0
+plain-base-warmup,-1066.7,8.7,Descent,6.7
+plain-base-warmup,-1056.4,8.7,Descent,10.3
+plain-base-warmup,-1050.0,8.7,Descent,6.4
+plain-base-warmup,-1040.1,8.7,Descent,9.9
+plain-base-warmup,-1031.7,8.8,Descent,8.4
+plain-base-warmup,-1023.4,8.8,Descent,8.3
+plain-base-warmup,-1016.3,8.8,Descent,7.1
+plain-base-warmup,-1008.0,8.8,Descent,8.3
+plain-base-warmup,-999.1,8.8,Descent,8.9
+plain-base-warmup,-990.0,8.8,Descent,9.1
+plain-base-warmup,-983.4,8.8,Descent,6.6
+plain-base-warmup,-973.2,8.8,Descent,10.2
+plain-base-warmup,-965.1,8.8,Descent,8.1
+plain-base-warmup,-958.2,8.8,Descent,6.9
+plain-base-warmup,-950.0,8.8,Descent,8.2
+plain-base-warmup,-941.7,8.8,Descent,8.3
+plain-base-warmup,-931.9,8.9,Descent,9.8
+plain-base-warmup,-923.3,8.9,Descent,8.6
+plain-base-warmup,-915.1,8.9,Descent,8.2
+plain-base-warmup,-908.3,8.9,Descent,6.8
+plain-base-warmup,-898.2,8.9,Descent,10.1
+plain-base-warmup,-891.7,8.9,Descent,6.5
+plain-base-warmup,-881.4,8.9,Descent,10.3
+plain-base-warmup,-873.5,8.9,Descent,7.9
+plain-base-warmup,-865.0,9,Descent,8.5
+plain-base-warmup,-856.7,9,Descent,8.3
+plain-base-warmup,-850.1,9,Descent,6.6
+plain-base-warmup,-841.7,9,Descent,8.4
+plain-base-warmup,-833.1,9,Descent,8.6
+plain-base-warmup,-824.7,9,Descent,8.4
+plain-base-warmup,-814.7,9,Descent,10
+plain-base-warmup,-806.8,9,Descent,7.9
+plain-base-warmup,-798.4,9,Descent,8.4
+plain-base-warmup,-791.7,9.1,Descent,6.7
+plain-base-warmup,-781.7,9.1,Descent,10
+plain-base-warmup,-773.4,9.1,Descent,8.3
+plain-base-warmup,-765.1,9.1,Descent,8.3
+plain-base-warmup,-757.0,9.1,Descent,8.1
+plain-base-warmup,-748.3,9.1,Descent,8.7
+plain-base-warmup,-741.7,9.1,Descent,6.6
+plain-base-warmup,-731.4,9.1,Descent,10.3
+plain-base-warmup,-723.5,9.1,Descent,7.9
+plain-base-warmup,-715.1,9.1,Descent,8.4
+plain-base-warmup,-706.9,9.1,Descent,8.2
+plain-base-warmup,-698.5,9.1,Descent,8.4
+plain-base-warmup,-690.1,9.2,Descent,8.4
+plain-base-warmup,-682.8,9.2,Descent,7.3
+plain-base-warmup,-673.5,9.2,Descent,9.3
+plain-base-warmup,-665.0,9.2,Descent,8.5
+plain-base-warmup,-656.7,9.2,Descent,8.3
+plain-base-warmup,-648.4,9.2,Descent,8.3
+plain-base-warmup,-640.0,9.2,Descent,8.4
+plain-base-warmup,-632.7,9.2,Descent,7.3
+plain-base-warmup,-625.0,9.3,Descent,7.7
+plain-base-warmup,-614.7,9.3,Descent,10.3
+plain-base-warmup,-606.8,9.3,Descent,7.9
+plain-base-warmup,-598.4,9.3,Descent,8.4
+plain-base-warmup,-591.7,9.3,Descent,6.7
+plain-base-warmup,-582.6,9.3,Descent,9.1
+plain-base-warmup,-573.2,9.3,Descent,9.4
+plain-base-warmup,-565.1,9.3,Descent,8.1
+plain-base-warmup,-556.7,9.3,Descent,8.4
+plain-base-warmup,-548.4,9.3,Descent,8.3
+plain-base-warmup,-540.1,9.3,Descent,8.3
+plain-base-warmup,-531.7,9.3,Descent,8.4
+plain-base-warmup,-523.4,9.4,Descent,8.3
+plain-base-warmup,-516.2,9.4,Descent,7.2
+plain-base-warmup,-506.5,9.4,Descent,9.7
+plain-base-warmup,-498.5,9.4,Descent,8.0
+plain-base-warmup,-491.4,9.4,Descent,7.1
+plain-base-warmup,-481.8,9.4,Descent,9.6
+plain-base-warmup,-473.9,9.4,Descent,7.9
+plain-base-warmup,-465.0,9.4,Descent,8.9
+plain-base-warmup,-456.8,9.4,Descent,8.2
+plain-base-warmup,-448.4,9.4,Descent,8.4
+plain-base-warmup,-441.8,9.5,Descent,6.6
+plain-base-warmup,-431.7,9.5,Descent,10.1
+plain-base-warmup,-424.8,9.5,Descent,6.9
+plain-base-warmup,-414.7,9.5,Descent,10.1
+plain-base-warmup,-407.7,9.5,Descent,7
+plain-base-warmup,-398.4,9.5,Descent,9.3
+plain-base-warmup,-390.1,9.5,Descent,8.3
+plain-base-warmup,-383.4,9.5,Descent,6.7
+plain-base-warmup,-373.4,9.5,Descent,10.0
+plain-base-warmup,-365.2,9.5,Descent,8.2
+plain-base-warmup,-356.7,9.6,Descent,8.5
+plain-base-warmup,-348.4,9.6,Descent,8.3
+plain-base-warmup,-340.1,9.6,Descent,8.3
+plain-base-warmup,-331.8,9.6,Descent,8.3
+plain-base-warmup,-323.5,9.6,Descent,8.3
+plain-base-warmup,-316.3,9.6,Descent,7.2
+plain-base-warmup,-306.4,9.6,Descent,9.9
+plain-base-warmup,-298.5,9.6,Descent,7.9
+plain-base-warmup,-290.1,9.6,Descent,8.4
+plain-base-warmup,-282.9,9.6,Descent,7.2
+plain-base-warmup,-273.4,9.6,Descent,9.5
+plain-base-warmup,-266.2,9.6,Descent,7.2
+plain-base-warmup,-258.4,9.7,Descent,7.8
+plain-base-warmup,-248.1,9.7,Descent,10.3
+plain-base-warmup,-240.1,9.7,Descent,8.0
+plain-base-warmup,-233.4,9.7,Descent,6.7
+plain-base-warmup,-223.1,9.7,Descent,10.3
+plain-base-warmup,-215.1,9.7,Descent,8.0
+plain-base-warmup,-206.9,9.7,Descent,8.2
+plain-base-warmup,-198.4,9.7,Descent,8.5
+plain-base-warmup,-190.1,9.7,Descent,8.3
+plain-base-warmup,-181.8,9.7,Descent,8.3
+plain-base-warmup,-174.0,9.7,Descent,7.8
+plain-base-warmup,-166.6,9.7,Descent,7.4
+plain-base-warmup,-156.7,9.7,Descent,9.9
+plain-base-warmup,-148.4,9.7,Descent,8.3
+plain-base-warmup,-141.3,9.8,Descent,7.1
+plain-base-warmup,-132.0,9.8,Descent,9.3
+plain-base-warmup,-123.3,9.8,Descent,8.7
+plain-base-warmup,-116.8,9.8,Descent,6.5
+plain-base-warmup,-108.3,9.8,Descent,8.5
+plain-base-warmup,-98.0,9.8,Descent,10.3
+plain-base-warmup,-91.3,9.8,Descent,6.7
+plain-base-warmup,-82.5,9.8,Descent,8.8
+plain-base-warmup,-73.2,9.8,Descent,9.3
+plain-base-warmup,-65.2,9.8,Descent,8.0
+plain-base-warmup,-56.7,9.8,Descent,8.5
+plain-base-warmup,-48.4,9.8,Descent,8.3
+plain-base-warmup,-41.8,9.8,Descent,6.6
+plain-base-warmup,-33.4,9.8,Descent,8.4
+plain-base-warmup,-25.1,9.8,Descent,8.3
+plain-base-warmup,-15.2,9.8,Descent,9.9
+plain-base-warmup,-6.7,9.8,Descent,8.5
+plain-base-warmup,0.0,9.9,Descent,6.7
+plain-base-warmup,9.9,9.9,Descent,9.9
+plain-base-warmup,16.6,9.9,Descent,6.7
+plain-base-warmup,26.6,9.9,Descent,10.0
+plain-base-warmup,34.2,9.9,Descent,7.6
+plain-base-warmup,43.3,9.9,Descent,9.1
+plain-base-warmup,51.6,9.9,Descent,8.3
+plain-base-warmup,59.9,9.9,Descent,8.3
+plain-base-warmup,68.3,9.9,Descent,8.4
+plain-base-warmup,75.0,9.9,Descent,6.7
+plain-base-warmup,85.2,9.9,Descent,10.2
+plain-base-warmup,93.2,9.9,Descent,8.0
+plain-base-warmup,101.6,9.9,Descent,8.4
+plain-base-warmup,109.9,9.9,Descent,8.3
+plain-base-warmup,116.9,9.9,Descent,7.0
+plain-base-warmup,127.0,9.9,Descent,10.1
+plain-base-warmup,134.9,9.9,Descent,7.9
+plain-base-warmup,141.9,9.9,Descent,7.0
+plain-base-warmup,151.9,9.9,Descent,10.0
+plain-base-warmup,158.6,9.9,Descent,6.7
+plain-base-warmup,168.6,9.9,Descent,10.0
+plain-base-warmup,175.8,9.9,Descent,7.2
+plain-base-warmup,185.1,9.9,Descent,9.3
+plain-base-warmup,193.3,9.9,Descent,8.2
+plain-base-warmup,201.6,10,Descent,8.3
+plain-base-warmup,209.9,10,Descent,8.3
+plain-base-warmup,218.2,10,Descent,8.3
+plain-base-warmup,226.3,10,Descent,8.1
+plain-base-warmup,235.0,10,Descent,8.7
+plain-base-warmup,243.2,10,Descent,8.2
+plain-base-warmup,251.6,10,Descent,8.4
+plain-base-warmup,258.6,10,Descent,7.0
+plain-base-warmup,268.3,10,Descent,9.7
+plain-base-warmup,276.0,10,Descent,7.7
+plain-base-warmup,284.8,10,Descent,8.8
+plain-base-warmup,293.3,10,Descent,8.5
+plain-base-warmup,301.6,10,Descent,8.3
+plain-base-warmup,309.9,10,Descent,8.3
+plain-base-warmup,316.7,10,Descent,6.8
+plain-base-warmup,326.9,10,Descent,10.2
+plain-base-warmup,334.5,10,Descent,7.6
+plain-base-warmup,343.2,10,Descent,8.7
+plain-base-warmup,351.6,10,Descent,8.4
+plain-base-warmup,359.9,10,Descent,8.3
+plain-base-warmup,368.3,10,Descent,8.4
+plain-base-warmup,376.6,10,Descent,8.3
+plain-base-warmup,383.3,10,Descent,6.7
+plain-base-warmup,392.5,10,Descent,9.2
+plain-base-warmup,401.6,10,Descent,9.1
+plain-base-warmup,409.9,10,Descent,8.3
+plain-base-warmup,418.2,10,Descent,8.3
+plain-base-warmup,426.6,10,Descent,8.4
+plain-base-warmup,435.0,10,Descent,8.4
+plain-base-warmup,443.3,10,Bottom plate,8.3
+plain-base-warmup,451.5,10,Bottom plate,8.2
+plain-base-warmup,459.0,10,Bottom plate,7.5
+plain-base-warmup,467.8,10,Bottom plate,8.8
+plain-base-warmup,476.6,10,Bottom plate,8.8
+plain-base-warmup,484.2,10,Bottom plate,7.6
+plain-base-warmup,493.5,10,Bottom plate,9.3
+plain-base-warmup,501.6,10,Bottom plate,8.1
+plain-base-warmup,509.9,10,Bottom plate,8.3
+plain-base-warmup,518.2,10,Bottom plate,8.3
+plain-base-warmup,526.6,10,Bottom plate,8.4
+plain-base-warmup,534.2,10,Bottom plate,7.6
+plain-base-warmup,543.4,10,Bottom plate,9.2
+plain-base-warmup,550.5,10,Bottom plate,7.1
+plain-base-warmup,560.0,10,Turn · tag,9.5
+plain-base-warmup,566.8,10,Turn · tag,6.8
+plain-base-warmup,576.9,10,Turn · tag,10.1
+plain-base-warmup,584.9,10,Turn · tag,8.0
+plain-base-warmup,593.3,10,Turn · tag,8.4
+plain-base-warmup,601.3,10,Turn · tag,8
+plain-base-warmup,610.0,10,Turn · tag,8.7
+plain-base-warmup,617.1,10,Turn · tag,7.1
+plain-base-warmup,624.9,10,Turn · tag,7.8
+plain-base-warmup,635.0,10,Turn · tag,10.1
+plain-base-warmup,642.1,10,Turn · tag,7.1
+plain-base-warmup,650.4,10,Turn · tag,8.3
+plain-base-warmup,659.7,10,Turn · tag,9.3
+plain-base-warmup,668.3,10,Turn · tag,8.6
+plain-base-warmup,676.6,10,Turn · tag,8.3
+plain-base-warmup,684.9,10,Turn · tag,8.3
+plain-base-warmup,692.0,10,Turn · tag,7.1
+plain-base-warmup,701.6,10,Turn · tag,9.6
+plain-base-warmup,710.0,10,Turn · tag,8.4
+plain-base-warmup,718.2,10,Turn · tag,8.2
+plain-base-warmup,726.6,10,Turn · tag,8.4
+plain-base-warmup,733.3,10,Turn · tag,6.7
+plain-base-warmup,741.6,10,Turn · tag,8.3
+plain-base-warmup,750.2,10,Turn · tag,8.6
+plain-base-warmup,758.5,10,Turn · tag,8.3
+plain-base-warmup,766.8,10,Turn · tag,8.3
+plain-base-warmup,775.8,10,Turn · tag,9.0
+plain-base-warmup,783.3,10,Turn · tag,7.5
+plain-base-warmup,791.7,10,Turn · tag,8.4
+plain-base-warmup,801.6,10,Turn · tag,9.9
+plain-base-warmup,809.9,10,Turn · tag,8.3
+plain-base-warmup,818.3,10,Turn · tag,8.4
+plain-base-warmup,825.7,10,Turn · tag,7.4
+plain-base-warmup,834.2,10,Turn · tag,8.5
+plain-base-warmup,843.4,10,Turn · tag,9.2
+plain-base-warmup,851.6,10,Turn · tag,8.2
+plain-base-warmup,859.9,10,Turn · tag,8.3
+plain-base-warmup,868.3,10,Turn · tag,8.4
+plain-base-warmup,875.0,10,Turn · tag,6.7
+plain-base-warmup,884.6,10,Turn · tag,9.6
+plain-base-warmup,893.4,10,Turn · tag,8.8
+plain-base-warmup,901.5,10,Turn · tag,8.1
+plain-base-warmup,909.9,10,Turn · tag,8.4
+plain-base-warmup,918.3,10,Turn · tag,8.4
+plain-base-warmup,924.9,10,Turn · tag,6.6
+plain-base-warmup,933.3,10,Turn · tag,8.4
+plain-base-warmup,943.7,10,Turn · tag,10.4
+plain-base-warmup,951.5,10,Turn · tag,7.8
+plain-base-warmup,959.8,10,Turn · tag,8.3
+plain-base-warmup,967.3,10,Turn · tag,7.5
+plain-base-warmup,975.8,10,Turn · tag,8.5
+plain-base-warmup,985.0,10,Turn · tag,9.2
+plain-base-warmup,993.2,10,Turn · tag,8.2
+plain-base-warmup,999.9,10,Turn · tag,6.7
+plain-base-warmup,1008.3,10,Turn · tag,8.4
+plain-base-warmup,1018.3,10,Turn · tag,10
+plain-base-warmup,1026.6,10,Turn · tag,8.3
+plain-base-warmup,1033.3,10,Turn · tag,6.7
+plain-base-warmup,1043.3,9.9,Turn · tag,10
+plain-base-warmup,1050.8,9.9,Turn · tag,7.5
+plain-base-warmup,1060.1,9.9,Turn · tag,9.3
+plain-base-warmup,1067.3,9.9,Turn · tag,7.2
+plain-base-warmup,1076.9,9.9,Turn · tag,9.6
+plain-base-warmup,1084.4,9.9,Turn · tag,7.5
+plain-base-warmup,1092.7,9.9,Turn · tag,8.3
+plain-base-warmup,1100.0,9.9,Turn · tag,7.3
+plain-base-warmup,1108.3,9.9,Turn · tag,8.3
+plain-base-warmup,1118.6,9.9,Turn · tag,10.3
+plain-base-warmup,1126.5,9.9,Turn · tag,7.9
+plain-base-warmup,1133.5,9.9,Turn · tag,7.0
+plain-base-warmup,1143.6,9.9,Turn · tag,10.1
+plain-base-warmup,1151.4,9.9,Turn · tag,7.8
+plain-base-warmup,1160.0,9.9,Turn · tag,8.6
+plain-base-warmup,1167.3,9.9,Turn · tag,7.3
+plain-base-warmup,1176.9,9.9,Turn · tag,9.6
+plain-base-warmup,1184.8,9.9,Turn · tag,7.9
+plain-base-warmup,1191.6,9.9,Turn · tag,6.8
+plain-base-warmup,1199.9,9.9,Turn · tag,8.3
+plain-base-warmup,1208.3,9.9,Turn · tag,8.4
+plain-base-warmup,1218.6,9.9,Turn · tag,10.3
+plain-base-warmup,1226.5,9.9,Turn · tag,7.9
+plain-base-warmup,1234.9,9.9,Turn · tag,8.4
+plain-base-warmup,1243.3,9.9,Turn · tag,8.4
+plain-base-warmup,1249.9,9.9,Turn · tag,6.6
+plain-base-warmup,1260.3,9.9,Turn · tag,10.4
+plain-base-warmup,1268.2,9.8,Turn · tag,7.9
+plain-base-warmup,1274.9,9.8,Turn · tag,6.7
+plain-base-warmup,1285.0,9.8,Turn · tag,10.1
+plain-base-warmup,1293.3,9.8,Turn · tag,8.3
+plain-base-warmup,1301.6,9.8,Turn · tag,8.3
+plain-base-warmup,1308.3,9.8,Turn · tag,6.7
+plain-base-warmup,1318.3,9.8,Turn · tag,10
+plain-base-warmup,1326.6,9.8,Turn · tag,8.3
+plain-base-warmup,1334.1,9.8,Turn · tag,7.5
+plain-base-warmup,1342.1,9.8,Turn · tag,8.0
+plain-base-warmup,1350.8,9.8,Turn · tag,8.7
+plain-base-warmup,1359.7,9.8,Turn · tag,8.9
+plain-base-warmup,1366.6,9.8,Turn · tag,6.9
+plain-base-warmup,1375.4,9.8,Turn · tag,8.8
+plain-base-warmup,1385.2,9.8,Turn · tag,9.8
+plain-base-warmup,1393.2,9.8,Turn · tag,8.0
+plain-base-warmup,1399.9,9.8,Turn · tag,6.7
+plain-base-warmup,1410.3,9.8,Turn · tag,10.4
+plain-base-warmup,1416.6,9.8,Turn · tag,6.3
+plain-base-warmup,1426.9,9.7,Turn · tag,10.3
+plain-base-warmup,1434.9,9.7,Turn · tag,8.0
+plain-base-warmup,1443.3,9.7,Turn · tag,8.4
+plain-base-warmup,1451.5,9.7,Turn · tag,8.2
+plain-base-warmup,1460.0,9.7,Turn · tag,8.5
+plain-base-warmup,1467.9,9.7,Turn · tag,7.9
+plain-base-warmup,1476.6,9.7,Turn · tag,8.7
+plain-base-warmup,1483.9,9.7,Turn · tag,7.3
+plain-base-warmup,1493.3,9.7,Turn · tag,9.4
+plain-base-warmup,1501.6,9.7,Turn · tag,8.3
+plain-base-warmup,1510.0,9.7,Turn · tag,8.4
+plain-base-warmup,1517.2,9.7,Turn · tag,7.2
+plain-base-warmup,1526.1,9.7,Turn · tag,8.9
+plain-base-warmup,1534.5,9.7,Turn · tag,8.4
+plain-base-warmup,1543.4,9.7,Turn · tag,8.9
+plain-base-warmup,1551.6,9.7,Turn · tag,8.2
+plain-base-warmup,1559.9,9.7,Turn · tag,8.3
+plain-base-warmup,1566.7,9.7,Turn · tag,6.8
+plain-base-warmup,1576.6,9.6,Turn · tag,9.9
+plain-base-warmup,1584.9,9.6,Turn · tag,8.3
+plain-base-warmup,1591.7,9.6,Turn · tag,6.8
+plain-base-warmup,1601.9,9.6,Turn · tag,10.2
+plain-base-warmup,1608.3,9.6,Turn · tag,6.4
+plain-base-warmup,1618.3,9.6,Turn · tag,10
+plain-base-warmup,1625.9,9.6,Turn · tag,7.6
+plain-base-warmup,1634.6,9.6,Turn · tag,8.7
+plain-base-warmup,1643.2,9.6,Turn · tag,8.6
+plain-base-warmup,1649.9,9.6,Turn · tag,6.7
+plain-base-warmup,1658.7,9.6,Turn · tag,8.8
+plain-base-warmup,1666.7,9.6,Turn · tag,8.0
+plain-base-warmup,1676.0,9.6,Turn · tag,9.3
+plain-base-warmup,1683.3,9.6,Turn · tag,7.3
+plain-base-warmup,1693.4,9.6,Turn · tag,10.1
+plain-base-warmup,1700.1,9.6,Turn · tag,6.7
+plain-base-warmup,1709.1,9.5,Turn · tag,9.0
+plain-base-warmup,1717.1,9.5,Turn · tag,8.0
+plain-base-warmup,1725.2,9.5,Turn · tag,8.1
+plain-base-warmup,1734.9,9.5,Turn · tag,9.7
+plain-base-warmup,1743.3,9.5,Turn · tag,8.4
+plain-base-warmup,1750.5,9.5,Turn · tag,7.2
+plain-base-warmup,1759.7,9.5,Turn · tag,9.2
+plain-base-warmup,1766.6,9.5,Turn · tag,6.9
+plain-base-warmup,1776.4,9.5,Turn · tag,9.8
+plain-base-warmup,1783.3,9.5,Turn · tag,6.9
+plain-base-warmup,1793.3,9.5,Turn · tag,10
+plain-base-warmup,1800.0,9.5,Turn · tag,6.7
+plain-base-warmup,1810.0,9.4,Turn · tag,10.0
+plain-base-warmup,1818.2,9.4,Turn · tag,8.2
+plain-base-warmup,1826.6,9.4,Turn · tag,8.4
+plain-base-warmup,1833.3,9.4,Turn · tag,6.7
+plain-base-warmup,1843.6,9.4,Turn · tag,10.3
+plain-base-warmup,1851.5,9.4,Turn · tag,7.9
+plain-base-warmup,1859.0,9.4,Turn · tag,7.5
+plain-base-warmup,1867.7,9.4,Turn · tag,8.7
+plain-base-warmup,1876.8,9.4,Turn · tag,9.1
+plain-base-warmup,1883.3,9.4,Turn · tag,6.5
+plain-base-warmup,1893.3,9.4,Turn · tag,10
+plain-base-warmup,1899.9,9.4,Turn · tag,6.6
+plain-base-warmup,1910.3,9.4,Turn · tag,10.4
+plain-base-warmup,1917.2,9.4,Turn · tag,6.9
+plain-base-warmup,1925.5,9.3,Turn · tag,8.3
+plain-base-warmup,1933.4,9.3,Turn · tag,7.9
+plain-base-warmup,1943.2,9.3,Turn · tag,9.8
+plain-base-warmup,1951.6,9.3,Turn · tag,8.4
+plain-base-warmup,1959.9,9.3,Turn · tag,8.3
+plain-base-warmup,1967.2,9.3,Turn · tag,7.3
+plain-base-warmup,1976.4,9.3,Turn · tag,9.2
+plain-base-warmup,1984.9,9.3,Turn · tag,8.5
+plain-base-warmup,1993.2,9.3,Turn · tag,8.3
+plain-base-warmup,2001.6,9.3,Turn · tag,8.4
+plain-base-warmup,2010.0,9.3,Turn · tag,8.4
+plain-base-warmup,2017.8,9.3,Turn · tag,7.8
+plain-base-warmup,2024.9,9.3,Turn · tag,7.1
+plain-base-warmup,2034.0,9.2,Turn · tag,9.1
+plain-base-warmup,2043.2,9.2,Turn · tag,9.2
+plain-base-warmup,2050.0,9.2,Turn · tag,6.8
+plain-base-warmup,2060.1,9.2,Turn · tag,10.1
+plain-base-warmup,2068.2,9.2,Turn · tag,8.1
+plain-base-warmup,2076.6,9.2,Turn · tag,8.4
+plain-base-warmup,2083.3,9.2,Turn · tag,6.7
+plain-base-warmup,2093.6,9.2,Turn · tag,10.3
+plain-base-warmup,2101.5,9.2,Turn · tag,7.9
+plain-base-warmup,2110.0,9.2,Turn · tag,8.5
+plain-base-warmup,2118.2,9.1,Turn · tag,8.2
+plain-base-warmup,2125.6,9.1,Turn · tag,7.4
+plain-base-warmup,2134.5,9.1,Turn · tag,8.9
+plain-base-warmup,2143.2,9.1,Turn · tag,8.7
+plain-base-warmup,2150.8,9.1,Turn · tag,7.6
+plain-base-warmup,2160.1,9.1,Turn · tag,9.3
+plain-base-warmup,2168.2,9.1,Turn · tag,8.1
+plain-base-warmup,2175.5,9.1,Turn · tag,7.3
+plain-base-warmup,2184.1,9.1,Turn · tag,8.6
+plain-base-warmup,2193.5,9.1,Turn · tag,9.4
+plain-base-warmup,2201.6,9,Turn · tag,8.1
+plain-base-warmup,2210.0,9,Turn · tag,8.4
+plain-base-warmup,2217.1,9,Turn · tag,7.1
+plain-base-warmup,2226.9,9,Turn · tag,9.8
+plain-base-warmup,2234.9,9,Turn · tag,8.0
+plain-base-warmup,2242.5,9,Turn · tag,7.6
+plain-base-warmup,2250.9,9,Turn · tag,8.4
+plain-base-warmup,2260.0,9,Turn · tag,9.1
+plain-base-warmup,2267.7,9,Turn · tag,7.7
+plain-base-warmup,2276.7,9,Turn · tag,9.0
+plain-base-warmup,2283.3,9,Turn · tag,6.6
+plain-base-warmup,2293.3,9,Turn · tag,10
+plain-base-warmup,2301.6,8.9,Turn · tag,8.3
+plain-base-warmup,2310.0,8.9,Turn · tag,8.4
+plain-base-warmup,2317.7,8.9,Turn · tag,7.7
+plain-base-warmup,2326.6,8.9,Turn · tag,8.9
+plain-base-warmup,2334.9,8.9,Turn · tag,8.3
+plain-base-warmup,2341.6,8.9,Turn · tag,6.7
+plain-base-warmup,2350.6,8.9,Turn · tag,9.0
+plain-base-warmup,2359.9,8.9,Turn · tag,9.3
+plain-base-warmup,2368.2,8.9,Turn · tag,8.3
+plain-base-warmup,2375.2,8.9,Turn · tag,7.0
+plain-base-warmup,2384.9,8.8,Turn · tag,9.7
+plain-base-warmup,2393.3,8.8,Turn · tag,8.4
+plain-base-warmup,2400.3,8.8,Turn · tag,7
+plain-base-warmup,2408.3,8.8,Turn · tag,8
+plain-base-warmup,2417.8,8.8,Turn · tag,9.5
+plain-base-warmup,2424.9,8.8,Turn · tag,7.1
+plain-base-warmup,2433.5,8.8,Turn · tag,8.6
+plain-base-warmup,2441.7,8.8,Turn · tag,8.2
+plain-base-warmup,2450.7,8.8,Turn · tag,9.0
+plain-base-warmup,2460.1,8.8,Turn · tag,9.4
+plain-base-warmup,2468.2,8.7,Turn · tag,8.1
+plain-base-warmup,2474.9,8.7,Turn · tag,6.7
+plain-base-warmup,2484.0,8.7,Turn · tag,9.1
+plain-base-warmup,2492.9,8.7,Turn · tag,8.9
+plain-base-warmup,2501.7,8.7,Turn · tag,8.8
+plain-base-warmup,2509.9,8.7,Turn · tag,8.2
+plain-base-warmup,2518.3,8.7,Turn · tag,8.4
+plain-base-warmup,2526.6,8.7,Turn · tag,8.3
+plain-base-warmup,2534.9,8.6,Turn · tag,8.3
+plain-base-warmup,2543.2,8.6,Turn · tag,8.3
+plain-base-warmup,2551.5,8.6,Turn · tag,8.3
+plain-base-warmup,2560.0,8.6,Turn · tag,8.5
+plain-base-warmup,2567.0,8.6,Turn · tag,7.0
+plain-base-warmup,2576.6,8.6,Turn · tag,9.6
+plain-base-warmup,2584.9,8.6,Turn · tag,8.3
+plain-base-warmup,2591.9,8.6,Turn · tag,7.0
+plain-base-warmup,2601.0,8.5,Turn · tag,9.1
+plain-base-warmup,2610.1,8.5,Turn · tag,9.1
+plain-base-warmup,2618.2,8.5,Turn · tag,8.1
+plain-base-warmup,2626.6,8.5,Turn · tag,8.4
+plain-base-warmup,2634.9,8.5,Turn · tag,8.3
+plain-base-warmup,2643.3,8.5,Turn · tag,8.4
+plain-base-warmup,2651.6,8.5,Turn · tag,8.3
+plain-base-warmup,2658.9,8.5,Turn · tag,7.3
+plain-base-warmup,2668.3,8.5,Turn · tag,9.4
+plain-base-warmup,2676.6,8.5,Turn · tag,8.3
+plain-base-warmup,2684.9,8.4,Turn · tag,8.3
+plain-base-warmup,2693.3,8.4,Turn · tag,8.4
+plain-base-warmup,2701.6,8.4,Turn · tag,8.3
+plain-base-warmup,2709.9,8.4,Turn · tag,8.3
+plain-base-warmup,2717.8,8.4,Turn · tag,7.9
+plain-base-warmup,2726.6,8.4,Turn · tag,8.8
+plain-base-warmup,2735.0,8.4,Turn · tag,8.4
+plain-base-warmup,2743.3,8.4,Turn · tag,8.3
+plain-base-warmup,2750.6,8.3,Turn · tag,7.3
+plain-base-warmup,2760.2,8.3,Turn · tag,9.6
+plain-base-warmup,2768.2,8.3,Turn · tag,8.0
+plain-base-warmup,2776.6,8.3,Turn · tag,8.4
+plain-base-warmup,2784.9,8.3,Turn · tag,8.3
+plain-base-warmup,2793.3,8.3,Turn · tag,8.4
+plain-base-warmup,2800.3,8.3,Turn · tag,7
+plain-base-warmup,2808.3,8.3,Turn · tag,8
+plain-base-warmup,2816.6,8.2,Turn · tag,8.3
+plain-base-warmup,2827.0,8.2,Turn · tag,10.4
+plain-base-warmup,2834.8,8.2,Turn · tag,7.8
+plain-base-warmup,2843.3,8.2,Turn · tag,8.5
+plain-base-warmup,2850.9,8.2,Turn · tag,7.6
+plain-base-warmup,2859.0,8.2,Turn · tag,8.1
+plain-base-warmup,2868.5,8.2,Turn · tag,9.5
+plain-base-warmup,2876.5,8.2,Turn · tag,8.0
+plain-base-warmup,2884.9,8.1,Turn · tag,8.4
+plain-base-warmup,2893.3,8.1,Turn · tag,8.4
+plain-base-warmup,2901.6,8.1,Turn · tag,8.3
+plain-base-warmup,2909.2,8.1,Turn · tag,7.6
+plain-base-warmup,2918.4,8.1,Turn · tag,9.2
+plain-base-warmup,2926.5,8.1,Turn · tag,8.1
+plain-base-warmup,2934.3,8.1,Turn · tag,7.8
+plain-base-warmup,2943.1,8.1,Turn · tag,8.8
+plain-base-warmup,2950.0,8.1,Turn · tag,6.9
+plain-base-warmup,2960.0,8.1,Turn · tag,10.0
+plain-base-warmup,2968.3,8,Turn · tag,8.3
+plain-base-warmup,2976.6,8,Turn · tag,8.3
+plain-base-warmup,2984.9,8,Turn · tag,8.3
+plain-base-warmup,2991.7,8,Turn · tag,6.8
+plain-base-warmup,3002.0,8,Ascent · tag,10.3
+plain-base-warmup,3009.8,8,Ascent · tag,7.8
+plain-base-warmup,3018.3,8,Ascent · tag,8.5
+plain-base-warmup,3026.6,8,Ascent · tag,8.3
+plain-base-warmup,3034.9,7.9,Ascent · tag,8.3
+plain-base-warmup,3043.3,7.9,Ascent · tag,8.4
+plain-base-warmup,3051.6,7.9,Ascent · tag,8.3
+plain-base-warmup,3059.9,7.9,Ascent · tag,8.3
+plain-base-warmup,3068.2,7.9,Ascent · tag,8.3
+plain-base-warmup,3075.0,7.9,Ascent · tag,6.8
+plain-base-warmup,3084.5,7.9,Ascent · tag,9.5
+plain-base-warmup,3093.3,7.9,Ascent · tag,8.8
+plain-base-warmup,3101.5,7.8,Ascent · tag,8.2
+plain-base-warmup,3108.3,7.8,Ascent · tag,6.8
+plain-base-warmup,3118.2,7.8,Ascent · tag,9.9
+plain-base-warmup,3124.9,7.8,Ascent · tag,6.7
+plain-base-warmup,3135.2,7.8,Ascent · tag,10.3
+plain-base-warmup,3143.2,7.8,Ascent · tag,8.0
+plain-base-warmup,3151.6,7.8,Ascent · tag,8.4
+plain-base-warmup,3159.9,7.8,Ascent · tag,8.3
+plain-base-warmup,3167.3,7.7,Ascent · tag,7.4
+plain-base-warmup,3176.8,7.7,Ascent · tag,9.5
+plain-base-warmup,3184.8,7.7,Ascent · tag,8.0
+plain-base-warmup,3193.2,7.7,Ascent · tag,8.4
+plain-base-warmup,3201.6,7.7,Ascent · tag,8.4
+plain-base-warmup,3209.9,7.7,Ascent · tag,8.3
+plain-base-warmup,3218.1,7.7,Ascent · tag,8.2
+plain-base-warmup,3225.5,7.7,Ascent · tag,7.4
+plain-base-warmup,3234.5,7.6,Ascent · tag,9.0
+plain-base-warmup,3243.4,7.6,Ascent · tag,8.9
+plain-base-warmup,3251.5,7.6,Ascent · tag,8.1
+plain-base-warmup,3258.5,7.6,Ascent · tag,7.0
+plain-base-warmup,3268.2,7.6,Ascent · tag,9.7
+plain-base-warmup,3276.4,7.6,Ascent · tag,8.2
+plain-base-warmup,3284.6,7.6,Ascent · tag,8.2
+plain-base-warmup,3293.3,7.6,Ascent · tag,8.7
+plain-base-warmup,3301.6,7.5,Ascent · tag,8.3
+plain-base-warmup,3310.0,7.5,Ascent · tag,8.4
+plain-base-warmup,3316.8,7.5,Ascent · tag,6.8
+plain-base-warmup,3326.6,7.5,Ascent · tag,9.8
+plain-base-warmup,3334.2,7.5,Ascent · tag,7.6
+plain-base-warmup,3343.2,7.5,Ascent · tag,9.0
+plain-base-warmup,3351.6,7.5,Ascent · tag,8.4
+plain-base-warmup,3359.9,7.5,Ascent · tag,8.3
+plain-base-warmup,3368.3,7.5,Ascent · tag,8.4
+plain-base-warmup,3376.6,7.5,Ascent · tag,8.3
+plain-base-warmup,3384.9,7.4,Ascent · tag,8.3
+plain-base-warmup,3393.2,7.4,Ascent · tag,8.3
+plain-test-cold,-1391.7,8.3,Descent,6.7
+plain-test-cold,-1381.7,8.3,Descent,10.0
+plain-test-cold,-1373.9,8.3,Descent,7.8
+plain-test-cold,-1364.9,8.4,Descent,9.0
+plain-test-cold,-1356.8,8.4,Descent,8.1
+plain-test-cold,-1348.4,8.4,Descent,8.4
+plain-test-cold,-1340.0,8.4,Descent,8.4
+plain-test-cold,-1331.7,8.4,Descent,8.3
+plain-test-cold,-1324.0,8.4,Descent,7.7
+plain-test-cold,-1315.4,8.4,Descent,8.6
+plain-test-cold,-1308.3,8.4,Descent,7.1
+plain-test-cold,-1298.0,8.4,Descent,10.3
+plain-test-cold,-1291.0,8.4,Descent,7.0
+plain-test-cold,-1281.4,8.5,Descent,9.6
+plain-test-cold,-1273.4,8.5,Descent,8.0
+plain-test-cold,-1265.0,8.5,Descent,8.4
+plain-test-cold,-1258.3,8.5,Descent,6.7
+plain-test-cold,-1248.4,8.5,Descent,9.9
+plain-test-cold,-1240.0,8.5,Descent,8.4
+plain-test-cold,-1232.4,8.5,Descent,7.6
+plain-test-cold,-1223.6,8.5,Descent,8.8
+plain-test-cold,-1215.0,8.5,Descent,8.6
+plain-test-cold,-1206.8,8.5,Descent,8.2
+plain-test-cold,-1198.4,8.6,Descent,8.4
+plain-test-cold,-1191.7,8.6,Descent,6.7
+plain-test-cold,-1181.7,8.6,Descent,10.0
+plain-test-cold,-1173.4,8.6,Descent,8.3
+plain-test-cold,-1165.0,8.6,Descent,8.4
+plain-test-cold,-1156.7,8.6,Descent,8.3
+plain-test-cold,-1148.4,8.6,Descent,8.3
+plain-test-cold,-1140.1,8.6,Descent,8.3
+plain-test-cold,-1131.7,8.6,Descent,8.4
+plain-test-cold,-1123.4,8.6,Descent,8.3
+plain-test-cold,-1115.0,8.7,Descent,8.4
+plain-test-cold,-1106.7,8.7,Descent,8.3
+plain-test-cold,-1098.3,8.7,Descent,8.4
+plain-test-cold,-1090.1,8.7,Descent,8.2
+plain-test-cold,-1081.6,8.7,Descent,8.5
+plain-test-cold,-1073.4,8.7,Descent,8.2
+plain-test-cold,-1065.0,8.7,Descent,8.4
+plain-test-cold,-1058.4,8.7,Descent,6.6
+plain-test-cold,-1048.5,8.7,Descent,9.9
+plain-test-cold,-1040.1,8.7,Descent,8.4
+plain-test-cold,-1032.4,8.8,Descent,7.7
+plain-test-cold,-1023.6,8.8,Descent,8.8
+plain-test-cold,-1015.0,8.8,Descent,8.6
+plain-test-cold,-1008.1,8.8,Descent,6.9
+plain-test-cold,-999.8,8.8,Descent,8.3
+plain-test-cold,-989.7,8.8,Descent,10.1
+plain-test-cold,-982.9,8.8,Descent,6.8
+plain-test-cold,-973.4,8.8,Descent,9.5
+plain-test-cold,-965.1,8.8,Descent,8.3
+plain-test-cold,-958.0,8.8,Descent,7.1
+plain-test-cold,-948.3,8.9,Descent,9.7
+plain-test-cold,-941.7,8.9,Descent,6.6
+plain-test-cold,-933.0,8.9,Descent,8.7
+plain-test-cold,-923.9,8.9,Descent,9.1
+plain-test-cold,-915.0,8.9,Descent,8.9
+plain-test-cold,-906.7,8.9,Descent,8.3
+plain-test-cold,-899.7,8.9,Descent,7.0
+plain-test-cold,-891.0,8.9,Descent,8.7
+plain-test-cold,-881.5,8.9,Descent,9.5
+plain-test-cold,-873.4,8.9,Descent,8.1
+plain-test-cold,-865.0,9,Descent,8.4
+plain-test-cold,-856.6,9,Descent,8.4
+plain-test-cold,-848.4,9,Descent,8.2
+plain-test-cold,-841.7,9,Descent,6.7
+plain-test-cold,-831.4,9,Descent,10.3
+plain-test-cold,-823.5,9,Descent,7.9
+plain-test-cold,-815.0,9,Descent,8.5
+plain-test-cold,-806.7,9,Descent,8.3
+plain-test-cold,-798.4,9.1,Descent,8.3
+plain-test-cold,-791.7,9.1,Descent,6.7
+plain-test-cold,-781.3,9.1,Descent,10.4
+plain-test-cold,-773.5,9.1,Descent,7.8
+plain-test-cold,-765.0,9.1,Descent,8.5
+plain-test-cold,-757.6,9.1,Descent,7.4
+plain-test-cold,-749.9,9.1,Descent,7.7
+plain-test-cold,-739.7,9.1,Descent,10.2
+plain-test-cold,-731.8,9.1,Descent,7.9
+plain-test-cold,-723.3,9.1,Descent,8.5
+plain-test-cold,-716.7,9.1,Descent,6.6
+plain-test-cold,-708.3,9.1,Descent,8.4
+plain-test-cold,-698.0,9.2,Descent,10.3
+plain-test-cold,-690.1,9.2,Descent,7.9
+plain-test-cold,-681.7,9.2,Descent,8.4
+plain-test-cold,-675.0,9.2,Descent,6.7
+plain-test-cold,-664.7,9.2,Descent,10.3
+plain-test-cold,-657.3,9.2,Descent,7.4
+plain-test-cold,-649.3,9.2,Descent,8.0
+plain-test-cold,-639.8,9.2,Descent,9.5
+plain-test-cold,-631.8,9.3,Descent,8.0
+plain-test-cold,-623.4,9.3,Descent,8.4
+plain-test-cold,-615.0,9.3,Descent,8.4
+plain-test-cold,-606.7,9.3,Descent,8.3
+plain-test-cold,-598.4,9.3,Descent,8.3
+plain-test-cold,-591.0,9.3,Descent,7.4
+plain-test-cold,-581.7,9.3,Descent,9.3
+plain-test-cold,-573.4,9.3,Descent,8.3
+plain-test-cold,-565.1,9.3,Descent,8.3
+plain-test-cold,-556.8,9.3,Descent,8.3
+plain-test-cold,-548.4,9.3,Descent,8.4
+plain-test-cold,-540.1,9.3,Descent,8.3
+plain-test-cold,-533.3,9.4,Descent,6.8
+plain-test-cold,-524.6,9.4,Descent,8.7
+plain-test-cold,-516.7,9.4,Descent,7.9
+plain-test-cold,-506.3,9.4,Descent,10.4
+plain-test-cold,-498.5,9.4,Descent,7.8
+plain-test-cold,-490.1,9.4,Descent,8.4
+plain-test-cold,-481.8,9.4,Descent,8.3
+plain-test-cold,-473.4,9.4,Descent,8.4
+plain-test-cold,-465.1,9.4,Descent,8.3
+plain-test-cold,-456.7,9.4,Descent,8.4
+plain-test-cold,-448.4,9.5,Descent,8.3
+plain-test-cold,-440.1,9.5,Descent,8.3
+plain-test-cold,-431.7,9.5,Descent,8.4
+plain-test-cold,-423.4,9.5,Descent,8.3
+plain-test-cold,-416.7,9.5,Descent,6.7
+plain-test-cold,-408.4,9.5,Descent,8.3
+plain-test-cold,-398.4,9.5,Descent,10.0
+plain-test-cold,-390.0,9.5,Descent,8.4
+plain-test-cold,-381.7,9.5,Descent,8.3
+plain-test-cold,-373.3,9.5,Descent,8.4
+plain-test-cold,-365.1,9.6,Descent,8.2
+plain-test-cold,-356.7,9.6,Descent,8.4
+plain-test-cold,-348.4,9.6,Descent,8.3
+plain-test-cold,-340.1,9.6,Descent,8.3
+plain-test-cold,-331.7,9.6,Descent,8.4
+plain-test-cold,-323.3,9.6,Descent,8.4
+plain-test-cold,-315.1,9.6,Descent,8.2
+plain-test-cold,-306.7,9.6,Descent,8.4
+plain-test-cold,-298.4,9.6,Descent,8.3
+plain-test-cold,-290.8,9.6,Descent,7.6
+plain-test-cold,-281.7,9.6,Descent,9.1
+plain-test-cold,-273.4,9.6,Descent,8.3
+plain-test-cold,-265.1,9.7,Descent,8.3
+plain-test-cold,-256.7,9.7,Descent,8.4
+plain-test-cold,-249.6,9.7,Descent,7.1
+plain-test-cold,-240.2,9.7,Descent,9.4
+plain-test-cold,-231.8,9.7,Descent,8.4
+plain-test-cold,-223.4,9.7,Descent,8.4
+plain-test-cold,-216.7,9.7,Descent,6.7
+plain-test-cold,-206.7,9.7,Descent,10.0
+plain-test-cold,-200.0,9.7,Descent,6.7
+plain-test-cold,-190.1,9.7,Descent,9.9
+plain-test-cold,-181.7,9.7,Descent,8.4
+plain-test-cold,-173.4,9.7,Descent,8.3
+plain-test-cold,-165.0,9.7,Descent,8.4
+plain-test-cold,-156.7,9.7,Descent,8.3
+plain-test-cold,-148.4,9.8,Descent,8.3
+plain-test-cold,-140.0,9.8,Descent,8.4
+plain-test-cold,-132.4,9.8,Descent,7.6
+plain-test-cold,-123.7,9.8,Descent,8.7
+plain-test-cold,-115.2,9.8,Descent,8.5
+plain-test-cold,-106.7,9.8,Descent,8.5
+plain-test-cold,-100.0,9.8,Descent,6.7
+plain-test-cold,-90.1,9.8,Descent,9.9
+plain-test-cold,-81.7,9.8,Descent,8.4
+plain-test-cold,-73.4,9.8,Descent,8.3
+plain-test-cold,-65.1,9.8,Descent,8.3
+plain-test-cold,-57.6,9.8,Descent,7.5
+plain-test-cold,-48.2,9.8,Descent,9.4
+plain-test-cold,-40.1,9.8,Descent,8.1
+plain-test-cold,-32.7,9.8,Descent,7.4
+plain-test-cold,-23.6,9.8,Descent,9.1
+plain-test-cold,-15.8,9.8,Descent,7.8
+plain-test-cold,-6.5,9.8,Descent,9.3
+plain-test-cold,0.0,9.9,Descent,6.5
+plain-test-cold,8.4,9.9,Descent,8.4
+plain-test-cold,16.7,9.9,Descent,8.3
+plain-test-cold,26.6,9.9,Descent,9.9
+plain-test-cold,35.0,9.9,Descent,8.4
+plain-test-cold,43.2,9.9,Descent,8.2
+plain-test-cold,51.6,9.9,Descent,8.4
+plain-test-cold,58.3,9.9,Descent,6.7
+plain-test-cold,68.6,9.9,Descent,10.3
+plain-test-cold,75.0,9.9,Descent,6.4
+plain-test-cold,85.2,9.9,Descent,10.2
+plain-test-cold,93.3,9.9,Descent,8.1
+plain-test-cold,101.7,9.9,Descent,8.4
+plain-test-cold,109.9,9.9,Descent,8.2
+plain-test-cold,118.3,9.9,Descent,8.4
+plain-test-cold,125.7,9.9,Descent,7.4
+plain-test-cold,135.2,9.9,Descent,9.5
+plain-test-cold,143.2,9.9,Descent,8.0
+plain-test-cold,151.6,9.9,Descent,8.4
+plain-test-cold,160.0,9.9,Descent,8.4
+plain-test-cold,167.7,9.9,Descent,7.7
+plain-test-cold,176.7,9.9,Descent,9.0
+plain-test-cold,185.0,9.9,Descent,8.3
+plain-test-cold,193.3,9.9,Descent,8.3
+plain-test-cold,201.6,10,Descent,8.3
+plain-test-cold,208.3,10,Descent,6.7
+plain-test-cold,218.4,10,Descent,10.1
+plain-test-cold,226.6,10,Descent,8.2
+plain-test-cold,233.3,10,Descent,6.7
+plain-test-cold,243.6,10,Descent,10.3
+plain-test-cold,251.6,10,Descent,8.0
+plain-test-cold,260.0,10,Descent,8.4
+plain-test-cold,268.3,10,Descent,8.3
+plain-test-cold,276.6,10,Descent,8.3
+plain-test-cold,285.0,10,Descent,8.4
+plain-test-cold,291.9,10,Descent,6.9
+plain-test-cold,301.7,10,Descent,9.8
+plain-test-cold,309.9,10,Descent,8.2
+plain-test-cold,316.6,10,Descent,6.7
+plain-test-cold,326.6,10,Descent,10.0
+plain-test-cold,334.9,10,Descent,8.3
+plain-test-cold,343.3,10,Descent,8.4
+plain-test-cold,351.7,10,Descent,8.4
+plain-test-cold,359.9,10,Descent,8.2
+plain-test-cold,366.7,10,Descent,6.8
+plain-test-cold,375.0,10,Descent,8.3
+plain-test-cold,383.3,10,Descent,8.3
+plain-test-cold,393.6,10,Descent,10.3
+plain-test-cold,401.5,10,Descent,7.9
+plain-test-cold,410.0,10,Descent,8.5
+plain-test-cold,418.3,10,Descent,8.3
+plain-test-cold,426.4,10,Descent,8.1
+plain-test-cold,433.3,10,Bottom plate,6.9
+plain-test-cold,443.6,10,Bottom plate,10.3
+plain-test-cold,451.5,10,Bottom plate,7.9
+plain-test-cold,458.9,10,Bottom plate,7.4
+plain-test-cold,468.3,10,Bottom plate,9.4
+plain-test-cold,476.6,10,Bottom plate,8.3
+plain-test-cold,484.9,10,Bottom plate,8.3
+plain-test-cold,493.3,10,Bottom plate,8.4
+plain-test-cold,501.6,10,Bottom plate,8.3
+plain-test-cold,510.0,10,Bottom plate,8.4
+plain-test-cold,518.3,10,Bottom plate,8.3
+plain-test-cold,525.0,10,Bottom plate,6.7
+plain-test-cold,533.3,10,Bottom plate,8.3
+plain-test-cold,543.6,10,Turn · tag,10.3
+plain-test-cold,550.2,10,Turn · tag,6.6
+plain-test-cold,560.3,10,Turn · tag,10.1
+plain-test-cold,568.2,10,Turn · tag,7.9
+plain-test-cold,575.8,10,Turn · tag,7.6
+plain-test-cold,584.8,10,Turn · tag,9
+plain-test-cold,593.3,10,Turn · tag,8.5
+plain-test-cold,601.6,10,Turn · tag,8.3
+plain-test-cold,609.2,10,Turn · tag,7.6
+plain-test-cold,616.6,10,Turn · tag,7.4
+plain-test-cold,626.6,10,Turn · tag,10.0
+plain-test-cold,635.0,10,Turn · tag,8.4
+plain-test-cold,643.3,10,Turn · tag,8.3
+plain-test-cold,650.5,10,Turn · tag,7.2
+plain-test-cold,660.0,10,Turn · tag,9.5
+plain-test-cold,668.3,10,Turn · tag,8.3
+plain-test-cold,676.6,10,Turn · tag,8.3
+plain-test-cold,684.9,10,Turn · tag,8.3
+plain-test-cold,691.9,10,Turn · tag,7.0
+plain-test-cold,700.7,10,Turn · tag,8.8
+plain-test-cold,708.3,10,Turn · tag,7.6
+plain-test-cold,718.6,10,Turn · tag,10.3
+plain-test-cold,726.6,10,Turn · tag,8.0
+plain-test-cold,735.0,10,Turn · tag,8.4
+plain-test-cold,742.5,10,Turn · tag,7.5
+plain-test-cold,750.3,10,Turn · tag,7.8
+plain-test-cold,759.9,10,Turn · tag,9.6
+plain-test-cold,766.6,10,Turn · tag,6.7
+plain-test-cold,776.6,10,Turn · tag,10.0
+plain-test-cold,784.9,10,Turn · tag,8.3
+plain-test-cold,792.3,10,Turn · tag,7.4
+plain-test-cold,800.2,10,Turn · tag,7.9
+plain-test-cold,810.0,10,Turn · tag,9.8
+plain-test-cold,818.3,10,Turn · tag,8.3
+plain-test-cold,826.6,10,Turn · tag,8.3
+plain-test-cold,833.3,10,Turn · tag,6.7
+plain-test-cold,841.7,10,Turn · tag,8.4
+plain-test-cold,851.6,10,Turn · tag,9.9
+plain-test-cold,858.3,10,Turn · tag,6.7
+plain-test-cold,868.6,10,Turn · tag,10.3
+plain-test-cold,876.5,10,Turn · tag,7.9
+plain-test-cold,885.0,10,Turn · tag,8.5
+plain-test-cold,893.3,10,Turn · tag,8.3
+plain-test-cold,901.7,10,Turn · tag,8.4
+plain-test-cold,910.0,10,Turn · tag,8.3
+plain-test-cold,917.5,10,Turn · tag,7.5
+plain-test-cold,926.7,10,Turn · tag,9.2
+plain-test-cold,934.0,10,Turn · tag,7.3
+plain-test-cold,943.5,10,Turn · tag,9.5
+plain-test-cold,950.5,10,Turn · tag,7.0
+plain-test-cold,960.0,10,Turn · tag,9.5
+plain-test-cold,967.0,10,Turn · tag,7.0
+plain-test-cold,975.0,10,Turn · tag,8.0
+plain-test-cold,985.2,10,Turn · tag,10.2
+plain-test-cold,993.2,10,Turn · tag,8.0
+plain-test-cold,1001.7,10,Turn · tag,8.5
+plain-test-cold,1009.9,10,Turn · tag,8.2
+plain-test-cold,1018.3,10,Turn · tag,8.4
+plain-test-cold,1026.6,9.9,Turn · tag,8.3
+plain-test-cold,1034.9,9.9,Turn · tag,8.3
+plain-test-cold,1043.3,9.9,Turn · tag,8.4
+plain-test-cold,1050.0,9.9,Turn · tag,6.7
+plain-test-cold,1060.3,9.9,Turn · tag,10.3
+plain-test-cold,1067.0,9.9,Turn · tag,6.7
+plain-test-cold,1076.9,9.9,Turn · tag,9.9
+plain-test-cold,1084.1,9.9,Turn · tag,7.2
+plain-test-cold,1092.9,9.9,Turn · tag,8.8
+plain-test-cold,1101.0,9.9,Turn · tag,8.1
+plain-test-cold,1108.9,9.9,Turn · tag,7.9
+plain-test-cold,1118.5,9.9,Turn · tag,9.6
+plain-test-cold,1126.5,9.9,Turn · tag,8.0
+plain-test-cold,1135.0,9.9,Turn · tag,8.5
+plain-test-cold,1143.3,9.9,Turn · tag,8.3
+plain-test-cold,1151.0,9.9,Turn · tag,7.7
+plain-test-cold,1158.4,9.9,Turn · tag,7.4
+plain-test-cold,1168.6,9.9,Turn · tag,10.2
+plain-test-cold,1176.0,9.9,Turn · tag,7.4
+plain-test-cold,1183.9,9.9,Turn · tag,7.9
+plain-test-cold,1192.2,9.9,Turn · tag,8.3
+plain-test-cold,1200.6,9.9,Turn · tag,8.4
+plain-test-cold,1210.1,9.9,Turn · tag,9.5
+plain-test-cold,1218.3,9.9,Turn · tag,8.2
+plain-test-cold,1226.7,9.9,Turn · tag,8.4
+plain-test-cold,1235.0,9.9,Turn · tag,8.3
+plain-test-cold,1241.8,9.9,Turn · tag,6.8
+plain-test-cold,1251.9,9.9,Turn · tag,10.1
+plain-test-cold,1259.8,9.8,Turn · tag,7.9
+plain-test-cold,1266.9,9.8,Turn · tag,7.1
+plain-test-cold,1275.3,9.8,Turn · tag,8.4
+plain-test-cold,1284.0,9.8,Turn · tag,8.7
+plain-test-cold,1293.3,9.8,Turn · tag,9.3
+plain-test-cold,1301.6,9.8,Turn · tag,8.3
+plain-test-cold,1309.9,9.8,Turn · tag,8.3
+plain-test-cold,1317.5,9.8,Turn · tag,7.6
+plain-test-cold,1325.0,9.8,Turn · tag,7.5
+plain-test-cold,1334.9,9.8,Turn · tag,9.9
+plain-test-cold,1341.6,9.8,Turn · tag,6.7
+plain-test-cold,1351.5,9.8,Turn · tag,9.9
+plain-test-cold,1359.9,9.8,Turn · tag,8.4
+plain-test-cold,1368.3,9.8,Turn · tag,8.4
+plain-test-cold,1375.0,9.8,Turn · tag,6.7
+plain-test-cold,1384.1,9.8,Turn · tag,9.1
+plain-test-cold,1392.9,9.8,Turn · tag,8.8
+plain-test-cold,1401.6,9.8,Turn · tag,8.7
+plain-test-cold,1409.9,9.8,Turn · tag,8.3
+plain-test-cold,1416.6,9.8,Turn · tag,6.7
+plain-test-cold,1426.7,9.7,Turn · tag,10.1
+plain-test-cold,1434.9,9.7,Turn · tag,8.2
+plain-test-cold,1442.3,9.7,Turn · tag,7.4
+plain-test-cold,1450.7,9.7,Turn · tag,8.4
+plain-test-cold,1458.3,9.7,Turn · tag,7.6
+plain-test-cold,1468.0,9.7,Turn · tag,9.7
+plain-test-cold,1475.8,9.7,Turn · tag,7.8
+plain-test-cold,1483.3,9.7,Turn · tag,7.5
+plain-test-cold,1493.3,9.7,Turn · tag,10.0
+plain-test-cold,1500.4,9.7,Turn · tag,7.1
+plain-test-cold,1508.9,9.7,Turn · tag,8.5
+plain-test-cold,1518.2,9.7,Turn · tag,9.3
+plain-test-cold,1526.4,9.7,Turn · tag,8.2
+plain-test-cold,1533.3,9.7,Turn · tag,6.9
+plain-test-cold,1543.3,9.7,Turn · tag,10.0
+plain-test-cold,1551.6,9.7,Turn · tag,8.3
+plain-test-cold,1559.9,9.6,Turn · tag,8.3
+plain-test-cold,1566.7,9.6,Turn · tag,6.8
+plain-test-cold,1577.0,9.6,Turn · tag,10.3
+plain-test-cold,1584.9,9.6,Turn · tag,7.9
+plain-test-cold,1593.3,9.6,Turn · tag,8.4
+plain-test-cold,1600.0,9.6,Turn · tag,6.7
+plain-test-cold,1609.9,9.6,Turn · tag,9.9
+plain-test-cold,1617.1,9.6,Turn · tag,7.2
+plain-test-cold,1625.7,9.6,Turn · tag,8.6
+plain-test-cold,1635.1,9.6,Turn · tag,9.4
+plain-test-cold,1643.3,9.6,Turn · tag,8.2
+plain-test-cold,1651.6,9.6,Turn · tag,8.3
+plain-test-cold,1660.0,9.6,Turn · tag,8.4
+plain-test-cold,1666.7,9.6,Turn · tag,6.7
+plain-test-cold,1675.0,9.6,Turn · tag,8.3
+plain-test-cold,1685.3,9.6,Turn · tag,10.3
+plain-test-cold,1692.8,9.5,Turn · tag,7.5
+plain-test-cold,1701.7,9.5,Turn · tag,8.9
+plain-test-cold,1710.0,9.5,Turn · tag,8.3
+plain-test-cold,1718.2,9.5,Turn · tag,8.2
+plain-test-cold,1725.8,9.5,Turn · tag,7.6
+plain-test-cold,1734.9,9.5,Turn · tag,9.1
+plain-test-cold,1743.3,9.5,Turn · tag,8.4
+plain-test-cold,1750.2,9.5,Turn · tag,6.9
+plain-test-cold,1758.3,9.5,Turn · tag,8.1
+plain-test-cold,1768.3,9.5,Turn · tag,10.0
+plain-test-cold,1775.5,9.5,Turn · tag,7.2
+plain-test-cold,1783.3,9.5,Turn · tag,7.8
+plain-test-cold,1793.6,9.5,Turn · tag,10.3
+plain-test-cold,1801.5,9.5,Turn · tag,7.9
+plain-test-cold,1809.9,9.4,Turn · tag,8.4
+plain-test-cold,1818.3,9.4,Turn · tag,8.4
+plain-test-cold,1825.5,9.4,Turn · tag,7.2
+plain-test-cold,1835.3,9.4,Turn · tag,9.8
+plain-test-cold,1843.2,9.4,Turn · tag,7.9
+plain-test-cold,1851.7,9.4,Turn · tag,8.5
+plain-test-cold,1860.0,9.4,Turn · tag,8.3
+plain-test-cold,1868.3,9.4,Turn · tag,8.3
+plain-test-cold,1875.0,9.4,Turn · tag,6.7
+plain-test-cold,1885.3,9.4,Turn · tag,10.3
+plain-test-cold,1893.3,9.4,Turn · tag,8.0
+plain-test-cold,1901.7,9.4,Turn · tag,8.4
+plain-test-cold,1908.5,9.4,Turn · tag,6.8
+plain-test-cold,1916.6,9.4,Turn · tag,8.1
+plain-test-cold,1924.9,9.3,Turn · tag,8.3
+plain-test-cold,1933.3,9.3,Turn · tag,8.4
+plain-test-cold,1943.2,9.3,Turn · tag,9.9
+plain-test-cold,1949.9,9.3,Turn · tag,6.7
+plain-test-cold,1959.9,9.3,Turn · tag,10.0
+plain-test-cold,1968.3,9.3,Turn · tag,8.4
+plain-test-cold,1976.7,9.3,Turn · tag,8.4
+plain-test-cold,1984.1,9.3,Turn · tag,7.4
+plain-test-cold,1992.8,9.3,Turn · tag,8.7
+plain-test-cold,2001.7,9.3,Turn · tag,8.9
+plain-test-cold,2010.0,9.2,Turn · tag,8.3
+plain-test-cold,2018.3,9.2,Turn · tag,8.3
+plain-test-cold,2026.6,9.2,Turn · tag,8.3
+plain-test-cold,2034.9,9.2,Turn · tag,8.3
+plain-test-cold,2043.3,9.2,Turn · tag,8.4
+plain-test-cold,2051.7,9.2,Turn · tag,8.4
+plain-test-cold,2058.9,9.2,Turn · tag,7.2
+plain-test-cold,2068.3,9.2,Turn · tag,9.4
+plain-test-cold,2076.6,9.2,Turn · tag,8.3
+plain-test-cold,2085.0,9.2,Turn · tag,8.4
+plain-test-cold,2093.3,9.2,Turn · tag,8.3
+plain-test-cold,2101.6,9.2,Turn · tag,8.3
+plain-test-cold,2110.0,9.1,Turn · tag,8.4
+plain-test-cold,2118.2,9.1,Turn · tag,8.2
+plain-test-cold,2126.6,9.1,Turn · tag,8.4
+plain-test-cold,2134.8,9.1,Turn · tag,8.2
+plain-test-cold,2143.3,9.1,Turn · tag,8.5
+plain-test-cold,2151.6,9.1,Turn · tag,8.3
+plain-test-cold,2160.0,9.1,Turn · tag,8.4
+plain-test-cold,2166.7,9.1,Turn · tag,6.7
+plain-test-cold,2175.0,9.1,Turn · tag,8.3
+plain-test-cold,2183.3,9.1,Turn · tag,8.3
+plain-test-cold,2191.6,9,Turn · tag,8.3
+plain-test-cold,2200.0,9,Turn · tag,8.4
+plain-test-cold,2209.8,9,Turn · tag,9.8
+plain-test-cold,2216.7,9,Turn · tag,6.9
+plain-test-cold,2225.0,9,Turn · tag,8.3
+plain-test-cold,2235.3,9,Turn · tag,10.3
+plain-test-cold,2242.5,9,Turn · tag,7.2
+plain-test-cold,2251.6,9,Turn · tag,9.1
+plain-test-cold,2260.0,9,Turn · tag,8.4
+plain-test-cold,2266.6,9,Turn · tag,6.6
+plain-test-cold,2277.0,8.9,Turn · tag,10.4
+plain-test-cold,2284.9,8.9,Turn · tag,7.9
+plain-test-cold,2293.3,8.9,Turn · tag,8.4
+plain-test-cold,2301.6,8.9,Turn · tag,8.3
+plain-test-cold,2310.0,8.9,Turn · tag,8.4
+plain-test-cold,2318.3,8.9,Turn · tag,8.3
+plain-test-cold,2325.1,8.9,Turn · tag,6.8
+plain-test-cold,2333.3,8.9,Turn · tag,8.2
+plain-test-cold,2343.6,8.9,Turn · tag,10.3
+plain-test-cold,2351.6,8.9,Turn · tag,8.0
+plain-test-cold,2360.0,8.9,Turn · tag,8.4
+plain-test-cold,2368.3,8.9,Turn · tag,8.3
+plain-test-cold,2376.7,8.8,Turn · tag,8.4
+plain-test-cold,2383.4,8.8,Turn · tag,6.7
+plain-test-cold,2393.3,8.8,Turn · tag,9.9
+plain-test-cold,2401.5,8.8,Turn · tag,8.2
+plain-test-cold,2408.3,8.8,Turn · tag,6.8
+plain-test-cold,2418.3,8.8,Turn · tag,10.0
+plain-test-cold,2426.7,8.8,Turn · tag,8.4
+plain-test-cold,2434.0,8.8,Turn · tag,7.3
+plain-test-cold,2442.4,8.8,Turn · tag,8.4
+plain-test-cold,2451.9,8.8,Turn · tag,9.5
+plain-test-cold,2459.9,8.7,Turn · tag,8.0
+plain-test-cold,2468.3,8.7,Turn · tag,8.4
+plain-test-cold,2476.6,8.7,Turn · tag,8.3
+plain-test-cold,2484.9,8.7,Turn · tag,8.3
+plain-test-cold,2493.3,8.7,Turn · tag,8.4
+plain-test-cold,2500.0,8.7,Turn · tag,6.7
+plain-test-cold,2509.9,8.7,Turn · tag,9.9
+plain-test-cold,2518.3,8.7,Turn · tag,8.4
+plain-test-cold,2526.6,8.6,Turn · tag,8.3
+plain-test-cold,2535.0,8.6,Turn · tag,8.4
+plain-test-cold,2543.3,8.6,Turn · tag,8.3
+plain-test-cold,2550.6,8.6,Turn · tag,7.3
+plain-test-cold,2560.2,8.6,Turn · tag,9.6
+plain-test-cold,2568.3,8.6,Turn · tag,8.1
+plain-test-cold,2576.7,8.6,Turn · tag,8.4
+plain-test-cold,2583.3,8.6,Turn · tag,6.6
+plain-test-cold,2593.3,8.5,Turn · tag,10.0
+plain-test-cold,2601.7,8.5,Turn · tag,8.4
+plain-test-cold,2608.6,8.5,Turn · tag,6.9
+plain-test-cold,2618.6,8.5,Turn · tag,10.0
+plain-test-cold,2626.5,8.5,Turn · tag,7.9
+plain-test-cold,2633.5,8.5,Turn · tag,7.0
+plain-test-cold,2642.2,8.5,Turn · tag,8.7
+plain-test-cold,2650.7,8.5,Turn · tag,8.5
+plain-test-cold,2658.3,8.5,Turn · tag,7.6
+plain-test-cold,2668.2,8.5,Turn · tag,9.9
+plain-test-cold,2675.0,8.4,Turn · tag,6.8
+plain-test-cold,2685.2,8.4,Turn · tag,10.2
+plain-test-cold,2692.2,8.4,Turn · tag,7.0
+plain-test-cold,2700.4,8.4,Turn · tag,8.2
+plain-test-cold,2710.3,8.4,Turn · tag,9.9
+plain-test-cold,2717.6,8.4,Turn · tag,7.3
+plain-test-cold,2726.3,8.4,Turn · tag,8.7
+plain-test-cold,2735.0,8.4,Turn · tag,8.7
+plain-test-cold,2741.7,8.3,Turn · tag,6.7
+plain-test-cold,2751.6,8.3,Turn · tag,9.9
+plain-test-cold,2759.9,8.3,Turn · tag,8.3
+plain-test-cold,2768.3,8.3,Turn · tag,8.4
+plain-test-cold,2776.6,8.3,Turn · tag,8.3
+plain-test-cold,2784.5,8.3,Turn · tag,7.9
+plain-test-cold,2793.4,8.3,Turn · tag,8.9
+plain-test-cold,2801.6,8.3,Turn · tag,8.2
+plain-test-cold,2810.0,8.2,Turn · tag,8.4
+plain-test-cold,2816.7,8.2,Turn · tag,6.7
+plain-test-cold,2826.9,8.2,Turn · tag,10.2
+plain-test-cold,2834.9,8.2,Turn · tag,8.0
+plain-test-cold,2841.9,8.2,Turn · tag,7.0
+plain-test-cold,2850.7,8.2,Turn · tag,8.8
+plain-test-cold,2860.0,8.2,Turn · tag,9.3
+plain-test-cold,2868.3,8.2,Turn · tag,8.3
+plain-test-cold,2875.2,8.1,Turn · tag,6.9
+plain-test-cold,2885.3,8.1,Turn · tag,10.1
+plain-test-cold,2892.7,8.1,Turn · tag,7.4
+plain-test-cold,2900.6,8.1,Turn · tag,7.9
+plain-test-cold,2910.2,8.1,Turn · tag,9.6
+plain-test-cold,2918.2,8.1,Turn · tag,8.0
+plain-test-cold,2926.6,8.1,Turn · tag,8.4
+plain-test-cold,2935.0,8.1,Turn · tag,8.4
+plain-test-cold,2943.3,8.1,Turn · tag,8.3
+plain-test-cold,2951.5,8.1,Turn · tag,8.2
+plain-test-cold,2960.0,8,Turn · tag,8.5
+plain-test-cold,2968.3,8,Turn · tag,8.3
+plain-test-cold,2976.7,8,Turn · tag,8.4
+plain-test-cold,2984.9,8,Turn · tag,8.2
+plain-test-cold,2993.3,8,Ascent · tag,8.4
+plain-test-cold,3001.6,8,Ascent · tag,8.3
+plain-test-cold,3009.9,8,Ascent · tag,8.3
+plain-test-cold,3018.3,8,Ascent · tag,8.4
+plain-test-cold,3026.6,7.9,Ascent · tag,8.3
+plain-test-cold,3034.9,7.9,Ascent · tag,8.3
+plain-test-cold,3042.0,7.9,Ascent · tag,7.1
+plain-test-cold,3050.0,7.9,Ascent · tag,8.0
+plain-test-cold,3059.8,7.9,Ascent · tag,9.8
+plain-test-cold,3066.7,7.9,Ascent · tag,6.9
+plain-test-cold,3076.7,7.8,Ascent · tag,10.0
+plain-test-cold,3083.3,7.8,Ascent · tag,6.6
+plain-test-cold,3093.2,7.8,Ascent · tag,9.9
+plain-test-cold,3100.0,7.8,Ascent · tag,6.8
+plain-test-cold,3110.3,7.8,Ascent · tag,10.3
+plain-test-cold,3118.2,7.8,Ascent · tag,7.9
+plain-test-cold,3126.6,7.8,Ascent · tag,8.4
+plain-test-cold,3134.9,7.8,Ascent · tag,8.3
+plain-test-cold,3143.3,7.8,Ascent · tag,8.4
+plain-test-cold,3151.6,7.8,Ascent · tag,8.3
+plain-test-cold,3159.9,7.7,Ascent · tag,8.3
+plain-test-cold,3168.2,7.7,Ascent · tag,8.3
+plain-test-cold,3176.6,7.7,Ascent · tag,8.4
+plain-test-cold,3184.9,7.7,Ascent · tag,8.3
+plain-test-cold,3193.3,7.7,Ascent · tag,8.4
+plain-test-cold,3201.7,7.7,Ascent · tag,8.4
+plain-test-cold,3210.0,7.7,Ascent · tag,8.3
+plain-test-cold,3218.0,7.7,Ascent · tag,8.0
+plain-test-cold,3226.6,7.6,Ascent · tag,8.6
+plain-test-cold,3234.9,7.6,Ascent · tag,8.3
+plain-test-cold,3241.6,7.6,Ascent · tag,6.7
+plain-test-cold,3250.6,7.6,Ascent · tag,9.0
+plain-test-cold,3260.0,7.6,Ascent · tag,9.4
+plain-test-cold,3268.2,7.6,Ascent · tag,8.2
+plain-test-cold,3275.0,7.6,Ascent · tag,6.8
+plain-test-cold,3284.9,7.6,Ascent · tag,9.9
+plain-test-cold,3291.9,7.5,Ascent · tag,7.0
+plain-test-cold,3301.6,7.5,Ascent · tag,9.7
+plain-test-cold,3309.5,7.5,Ascent · tag,7.9
+plain-test-cold,3318.4,7.5,Ascent · tag,8.9
+plain-test-cold,3325.0,7.5,Ascent · tag,6.6
+plain-test-cold,3334.9,7.5,Ascent · tag,9.9
+plain-test-cold,3343.3,7.5,Ascent · tag,8.4
+plain-test-cold,3351.6,7.5,Ascent · tag,8.3
+plain-test-cold,3359.9,7.5,Ascent · tag,8.3
+plain-test-cold,3368.3,7.5,Ascent · tag,8.4
+plain-test-cold,3376.6,7.4,Ascent · tag,8.3
+plain-test-cold,3385.0,7.4,Ascent · tag,8.4
+plain-test-cold,3393.3,7.4,Ascent · tag,8.3
+plain-test-warm,-1392.1,8.3,Descent,7.7
+plain-test-warm,-1384.3,8.3,Descent,7.8
+plain-test-warm,-1375.1,8.3,Descent,9.2
+plain-test-warm,-1366.7,8.3,Descent,8.4
+plain-test-warm,-1360.1,8.4,Descent,6.6
+plain-test-warm,-1349.8,8.4,Descent,10.3
+plain-test-warm,-1341.8,8.4,Descent,8.0
+plain-test-warm,-1333.4,8.4,Descent,8.4
+plain-test-warm,-1326.6,8.4,Descent,6.8
+plain-test-warm,-1317.9,8.4,Descent,8.7
+plain-test-warm,-1308.1,8.4,Descent,9.8
+plain-test-warm,-1300.1,8.4,Descent,8.0
+plain-test-warm,-1291.7,8.5,Descent,8.4
+plain-test-warm,-1283.4,8.5,Descent,8.3
+plain-test-warm,-1275.6,8.5,Descent,7.8
+plain-test-warm,-1266.6,8.5,Descent,9.0
+plain-test-warm,-1258.4,8.5,Descent,8.2
+plain-test-warm,-1250.1,8.5,Descent,8.3
+plain-test-warm,-1242.4,8.5,Descent,7.7
+plain-test-warm,-1233.7,8.5,Descent,8.7
+plain-test-warm,-1225.0,8.5,Descent,8.7
+plain-test-warm,-1216.7,8.5,Descent,8.3
+plain-test-warm,-1208.4,8.5,Descent,8.3
+plain-test-warm,-1201.7,8.5,Descent,6.7
+plain-test-warm,-1191.7,8.6,Descent,10.0
+plain-test-warm,-1183.4,8.6,Descent,8.3
+plain-test-warm,-1175.0,8.6,Descent,8.4
+plain-test-warm,-1166.7,8.6,Descent,8.3
+plain-test-warm,-1160.0,8.6,Descent,6.7
+plain-test-warm,-1151.7,8.6,Descent,8.3
+plain-test-warm,-1141.7,8.6,Descent,10.0
+plain-test-warm,-1133.7,8.6,Descent,8.0
+plain-test-warm,-1125.0,8.7,Descent,8.7
+plain-test-warm,-1118.0,8.7,Descent,7.0
+plain-test-warm,-1108.1,8.7,Descent,9.9
+plain-test-warm,-1100.8,8.7,Descent,7.3
+plain-test-warm,-1091.7,8.7,Descent,9.1
+plain-test-warm,-1083.3,8.7,Descent,8.4
+plain-test-warm,-1076.0,8.7,Descent,7.3
+plain-test-warm,-1066.7,8.7,Descent,9.3
+plain-test-warm,-1058.6,8.7,Descent,8.1
+plain-test-warm,-1050.5,8.7,Descent,8.1
+plain-test-warm,-1041.7,8.8,Descent,8.8
+plain-test-warm,-1033.3,8.8,Descent,8.4
+plain-test-warm,-1026.7,8.8,Descent,6.6
+plain-test-warm,-1018.4,8.8,Descent,8.3
+plain-test-warm,-1008.4,8.8,Descent,10
+plain-test-warm,-1000.2,8.8,Descent,8.2
+plain-test-warm,-993.3,8.8,Descent,6.9
+plain-test-warm,-983.0,8.8,Descent,10.3
+plain-test-warm,-976.6,8.8,Descent,6.4
+plain-test-warm,-966.4,8.8,Descent,10.2
+plain-test-warm,-958.5,8.8,Descent,7.9
+plain-test-warm,-950.4,8.8,Descent,8.1
+plain-test-warm,-941.6,8.9,Descent,8.8
+plain-test-warm,-933.4,8.9,Descent,8.2
+plain-test-warm,-925.0,8.9,Descent,8.4
+plain-test-warm,-916.7,8.9,Descent,8.3
+plain-test-warm,-908.5,8.9,Descent,8.2
+plain-test-warm,-900.3,8.9,Descent,8.2
+plain-test-warm,-891.6,8.9,Descent,8.7
+plain-test-warm,-883.4,8.9,Descent,8.2
+plain-test-warm,-876.5,9,Descent,6.9
+plain-test-warm,-867.7,9,Descent,8.8
+plain-test-warm,-858.4,9,Descent,9.3
+plain-test-warm,-850.0,9,Descent,8.4
+plain-test-warm,-843.3,9,Descent,6.7
+plain-test-warm,-834.1,9,Descent,9.2
+plain-test-warm,-825.3,9,Descent,8.8
+plain-test-warm,-816.7,9,Descent,8.6
+plain-test-warm,-808.4,9,Descent,8.3
+plain-test-warm,-800.7,9,Descent,7.7
+plain-test-warm,-791.5,9.1,Descent,9.2
+plain-test-warm,-783.5,9.1,Descent,8.0
+plain-test-warm,-775.0,9.1,Descent,8.5
+plain-test-warm,-767.7,9.1,Descent,7.3
+plain-test-warm,-758.5,9.1,Descent,9.2
+plain-test-warm,-750.1,9.1,Descent,8.4
+plain-test-warm,-741.9,9.1,Descent,8.2
+plain-test-warm,-733.4,9.1,Descent,8.5
+plain-test-warm,-725.0,9.1,Descent,8.4
+plain-test-warm,-716.8,9.1,Descent,8.2
+plain-test-warm,-709.4,9.2,Descent,7.4
+plain-test-warm,-700.0,9.2,Descent,9.4
+plain-test-warm,-692.8,9.2,Descent,7.2
+plain-test-warm,-683.1,9.2,Descent,9.7
+plain-test-warm,-675.6,9.2,Descent,7.5
+plain-test-warm,-666.7,9.2,Descent,8.9
+plain-test-warm,-658.5,9.2,Descent,8.2
+plain-test-warm,-650.0,9.2,Descent,8.5
+plain-test-warm,-643.2,9.2,Descent,6.8
+plain-test-warm,-635.0,9.2,Descent,8.2
+plain-test-warm,-625.7,9.3,Descent,9.3
+plain-test-warm,-618.4,9.3,Descent,7.3
+plain-test-warm,-608.4,9.3,Descent,10
+plain-test-warm,-600.1,9.3,Descent,8.3
+plain-test-warm,-591.7,9.3,Descent,8.4
+plain-test-warm,-583.4,9.3,Descent,8.3
+plain-test-warm,-575.1,9.3,Descent,8.3
+plain-test-warm,-566.7,9.3,Descent,8.4
+plain-test-warm,-560.0,9.3,Descent,6.7
+plain-test-warm,-550.6,9.3,Descent,9.4
+plain-test-warm,-541.7,9.4,Descent,8.9
+plain-test-warm,-535.0,9.4,Descent,6.7
+plain-test-warm,-525.0,9.4,Descent,10.0
+plain-test-warm,-516.7,9.4,Descent,8.3
+plain-test-warm,-508.4,9.4,Descent,8.3
+plain-test-warm,-500.1,9.4,Descent,8.3
+plain-test-warm,-491.7,9.4,Descent,8.4
+plain-test-warm,-483.4,9.4,Descent,8.3
+plain-test-warm,-476.7,9.4,Descent,6.7
+plain-test-warm,-466.7,9.4,Descent,10.0
+plain-test-warm,-459.4,9.4,Descent,7.3
+plain-test-warm,-449.8,9.4,Descent,9.6
+plain-test-warm,-441.7,9.5,Descent,8.1
+plain-test-warm,-433.4,9.5,Descent,8.3
+plain-test-warm,-425.0,9.5,Descent,8.4
+plain-test-warm,-416.7,9.5,Descent,8.3
+plain-test-warm,-409.8,9.5,Descent,6.9
+plain-test-warm,-401.7,9.5,Descent,8.1
+plain-test-warm,-393.0,9.5,Descent,8.7
+plain-test-warm,-384.1,9.5,Descent,8.9
+plain-test-warm,-375.1,9.5,Descent,9.0
+plain-test-warm,-366.7,9.5,Descent,8.4
+plain-test-warm,-358.4,9.6,Descent,8.3
+plain-test-warm,-350.0,9.6,Descent,8.4
+plain-test-warm,-343.4,9.6,Descent,6.6
+plain-test-warm,-333.4,9.6,Descent,10
+plain-test-warm,-326.4,9.6,Descent,7
+plain-test-warm,-316.8,9.6,Descent,9.6
+plain-test-warm,-308.5,9.6,Descent,8.3
+plain-test-warm,-300.0,9.6,Descent,8.5
+plain-test-warm,-291.7,9.6,Descent,8.3
+plain-test-warm,-283.8,9.6,Descent,7.9
+plain-test-warm,-275.0,9.6,Descent,8.8
+plain-test-warm,-266.7,9.6,Descent,8.3
+plain-test-warm,-259.0,9.7,Descent,7.7
+plain-test-warm,-250.6,9.7,Descent,8.4
+plain-test-warm,-243.4,9.7,Descent,7.2
+plain-test-warm,-233.1,9.7,Descent,10.3
+plain-test-warm,-225.1,9.7,Descent,8.0
+plain-test-warm,-216.7,9.7,Descent,8.4
+plain-test-warm,-210.0,9.7,Descent,6.7
+plain-test-warm,-200.1,9.7,Descent,9.9
+plain-test-warm,-191.7,9.7,Descent,8.4
+plain-test-warm,-183.4,9.7,Descent,8.3
+plain-test-warm,-176.8,9.7,Descent,6.6
+plain-test-warm,-166.4,9.7,Descent,10.4
+plain-test-warm,-158.5,9.7,Descent,7.9
+plain-test-warm,-150.0,9.8,Descent,8.5
+plain-test-warm,-141.7,9.8,Descent,8.3
+plain-test-warm,-133.4,9.8,Descent,8.3
+plain-test-warm,-125.2,9.8,Descent,8.2
+plain-test-warm,-118.4,9.8,Descent,6.8
+plain-test-warm,-108.0,9.8,Descent,10.4
+plain-test-warm,-101.8,9.8,Descent,6.2
+plain-test-warm,-91.4,9.8,Descent,10.4
+plain-test-warm,-83.5,9.8,Descent,7.9
+plain-test-warm,-75.1,9.8,Descent,8.4
+plain-test-warm,-66.7,9.8,Descent,8.4
+plain-test-warm,-58.4,9.8,Descent,8.3
+plain-test-warm,-50.0,9.8,Descent,8.4
+plain-test-warm,-41.7,9.8,Descent,8.3
+plain-test-warm,-33.3,9.8,Descent,8.4
+plain-test-warm,-25.0,9.8,Descent,8.3
+plain-test-warm,-17.1,9.8,Descent,7.9
+plain-test-warm,-8.3,9.8,Descent,8.8
+plain-test-warm,0.0,9.9,Descent,8.3
+plain-test-warm,8.3,9.9,Descent,8.3
+plain-test-warm,16.6,9.9,Descent,8.3
+plain-test-warm,24.5,9.9,Descent,7.9
+plain-test-warm,33.4,9.9,Descent,8.9
+plain-test-warm,41.6,9.9,Descent,8.2
+plain-test-warm,50.0,9.9,Descent,8.4
+plain-test-warm,56.9,9.9,Descent,6.9
+plain-test-warm,67.0,9.9,Descent,10.1
+plain-test-warm,74.1,9.9,Descent,7.1
+plain-test-warm,83.3,9.9,Descent,9.2
+plain-test-warm,91.6,9.9,Descent,8.3
+plain-test-warm,100.0,9.9,Descent,8.4
+plain-test-warm,108.2,9.9,Descent,8.2
+plain-test-warm,115.6,9.9,Descent,7.4
+plain-test-warm,124.3,9.9,Descent,8.7
+plain-test-warm,133.4,9.9,Descent,9.1
+plain-test-warm,141.6,9.9,Descent,8.2
+plain-test-warm,148.5,9.9,Descent,6.9
+plain-test-warm,158.4,9.9,Descent,9.9
+plain-test-warm,166.5,9.9,Descent,8.1
+plain-test-warm,174.0,9.9,Descent,7.5
+plain-test-warm,183.5,9.9,Descent,9.5
+plain-test-warm,191.1,9.9,Descent,7.6
+plain-test-warm,200.0,10,Descent,8.9
+plain-test-warm,208.2,10,Descent,8.2
+plain-test-warm,216.6,10,Descent,8.4
+plain-test-warm,225.0,10,Descent,8.4
+plain-test-warm,233.3,10,Descent,8.3
+plain-test-warm,241.6,10,Descent,8.3
+plain-test-warm,250.0,10,Descent,8.4
+plain-test-warm,258.2,10,Descent,8.2
+plain-test-warm,266.6,10,Descent,8.4
+plain-test-warm,273.6,10,Descent,7
+plain-test-warm,282.5,10,Descent,8.9
+plain-test-warm,291.2,10,Descent,8.7
+plain-test-warm,299.9,10,Descent,8.7
+plain-test-warm,308.3,10,Descent,8.4
+plain-test-warm,316.7,10,Descent,8.4
+plain-test-warm,324.9,10,Descent,8.2
+plain-test-warm,333.3,10,Descent,8.4
+plain-test-warm,341.6,10,Descent,8.3
+plain-test-warm,349.9,10,Descent,8.3
+plain-test-warm,358.3,10,Descent,8.4
+plain-test-warm,366.6,10,Descent,8.3
+plain-test-warm,374.9,10,Descent,8.3
+plain-test-warm,383.3,10,Descent,8.4
+plain-test-warm,391.6,10,Descent,8.3
+plain-test-warm,399.8,10,Descent,8.2
+plain-test-warm,408.3,10,Descent,8.5
+plain-test-warm,416.6,10,Descent,8.3
+plain-test-warm,425.0,10,Descent,8.4
+plain-test-warm,433.3,10,Bottom plate,8.3
+plain-test-warm,441.0,10,Bottom plate,7.7
+plain-test-warm,449.9,10,Bottom plate,8.9
+plain-test-warm,458.3,10,Bottom plate,8.4
+plain-test-warm,466.6,10,Bottom plate,8.3
+plain-test-warm,474.9,10,Bottom plate,8.3
+plain-test-warm,483.3,10,Bottom plate,8.4
+plain-test-warm,491.5,10,Bottom plate,8.2
+plain-test-warm,499.9,10,Bottom plate,8.4
+plain-test-warm,508.3,10,Bottom plate,8.4
+plain-test-warm,516.6,10,Bottom plate,8.3
+plain-test-warm,524.4,10,Bottom plate,7.8
+plain-test-warm,533.2,10,Bottom plate,8.8
+plain-test-warm,541.6,10,Bottom plate,8.4
+plain-test-warm,549.9,10,Turn · tag,8.3
+plain-test-warm,558.3,10,Turn · tag,8.4
+plain-test-warm,565.1,10,Turn · tag,6.8
+plain-test-warm,575.0,10,Turn · tag,9.9
+plain-test-warm,583.3,10,Turn · tag,8.3
+plain-test-warm,591.7,10,Turn · tag,8.4
+plain-test-warm,600.0,10,Turn · tag,8.3
+plain-test-warm,608.3,10,Turn · tag,8.3
+plain-test-warm,616.6,10,Turn · tag,8.3
+plain-test-warm,624.9,10,Turn · tag,8.3
+plain-test-warm,633.0,10,Turn · tag,8.1
+plain-test-warm,641.6,10,Turn · tag,8.6
+plain-test-warm,649.9,10,Turn · tag,8.3
+plain-test-warm,658.3,10,Turn · tag,8.4
+plain-test-warm,666.6,10,Turn · tag,8.3
+plain-test-warm,674.3,10,Turn · tag,7.7
+plain-test-warm,683.2,10,Turn · tag,8.9
+plain-test-warm,691.6,10,Turn · tag,8.4
+plain-test-warm,699.9,10,Turn · tag,8.3
+plain-test-warm,708.2,10,Turn · tag,8.3
+plain-test-warm,716.6,10,Turn · tag,8.4
+plain-test-warm,724.9,10,Turn · tag,8.3
+plain-test-warm,732.8,10,Turn · tag,7.9
+plain-test-warm,741.6,10,Turn · tag,8.8
+plain-test-warm,750.0,10,Turn · tag,8.4
+plain-test-warm,758.3,10,Turn · tag,8.3
+plain-test-warm,766.6,10,Turn · tag,8.3
+plain-test-warm,774.9,10,Turn · tag,8.3
+plain-test-warm,783.3,10,Turn · tag,8.4
+plain-test-warm,791.6,10,Turn · tag,8.3
+plain-test-warm,799.9,10,Turn · tag,8.3
+plain-test-warm,808.3,10,Turn · tag,8.4
+plain-test-warm,816.6,10,Turn · tag,8.3
+plain-test-warm,824.0,10,Turn · tag,7.4
+plain-test-warm,831.8,10,Turn · tag,7.8
+plain-test-warm,841.6,10,Turn · tag,9.8
+plain-test-warm,850.0,10,Turn · tag,8.4
+plain-test-warm,858.3,10,Turn · tag,8.3
+plain-test-warm,866.3,10,Turn · tag,8.0
+plain-test-warm,874.2,10,Turn · tag,7.9
+plain-test-warm,883.5,10,Turn · tag,9.3
+plain-test-warm,891.6,10,Turn · tag,8.1
+plain-test-warm,900.0,10,Turn · tag,8.4
+plain-test-warm,907.7,10,Turn · tag,7.7
+plain-test-warm,916.6,10,Turn · tag,8.9
+plain-test-warm,925.0,10,Turn · tag,8.4
+plain-test-warm,933.3,10,Turn · tag,8.3
+plain-test-warm,941.6,10,Turn · tag,8.3
+plain-test-warm,948.6,10,Turn · tag,7
+plain-test-warm,958.2,10,Turn · tag,9.6
+plain-test-warm,966.1,10,Turn · tag,7.9
+plain-test-warm,975.0,10,Turn · tag,8.9
+plain-test-warm,983.3,10,Turn · tag,8.3
+plain-test-warm,991.6,10,Turn · tag,8.3
+plain-test-warm,999.1,10,Turn · tag,7.5
+plain-test-warm,1008.5,10,Turn · tag,9.4
+plain-test-warm,1016.5,10,Turn · tag,8.0
+plain-test-warm,1024.9,10,Turn · tag,8.4
+plain-test-warm,1033.3,9.9,Turn · tag,8.4
+plain-test-warm,1041.6,9.9,Turn · tag,8.3
+plain-test-warm,1050.0,9.9,Turn · tag,8.4
+plain-test-warm,1057.4,9.9,Turn · tag,7.4
+plain-test-warm,1066.8,9.9,Turn · tag,9.4
+plain-test-warm,1074.9,9.9,Turn · tag,8.1
+plain-test-warm,1083.3,9.9,Turn · tag,8.4
+plain-test-warm,1090.9,9.9,Turn · tag,7.6
+plain-test-warm,1100.2,9.9,Turn · tag,9.3
+plain-test-warm,1107.6,9.9,Turn · tag,7.4
+plain-test-warm,1116.6,9.9,Turn · tag,9
+plain-test-warm,1125.0,9.9,Turn · tag,8.4
+plain-test-warm,1132.6,9.9,Turn · tag,7.6
+plain-test-warm,1141.6,9.9,Turn · tag,9
+plain-test-warm,1148.6,9.9,Turn · tag,7
+plain-test-warm,1158.6,9.9,Turn · tag,10
+plain-test-warm,1166.5,9.9,Turn · tag,7.9
+plain-test-warm,1174.0,9.9,Turn · tag,7.5
+plain-test-warm,1183.3,9.9,Turn · tag,9.3
+plain-test-warm,1190.6,9.9,Turn · tag,7.3
+plain-test-warm,1199.2,9.9,Turn · tag,8.6
+plain-test-warm,1208.4,9.9,Turn · tag,9.2
+plain-test-warm,1216.5,9.9,Turn · tag,8.1
+plain-test-warm,1225.0,9.9,Turn · tag,8.5
+plain-test-warm,1233.3,9.9,Turn · tag,8.3
+plain-test-warm,1241.6,9.9,Turn · tag,8.3
+plain-test-warm,1250.0,9.8,Turn · tag,8.4
+plain-test-warm,1258.3,9.8,Turn · tag,8.3
+plain-test-warm,1266.6,9.8,Turn · tag,8.3
+plain-test-warm,1274.9,9.8,Turn · tag,8.3
+plain-test-warm,1283.3,9.8,Turn · tag,8.4
+plain-test-warm,1291.6,9.8,Turn · tag,8.3
+plain-test-warm,1299.9,9.8,Turn · tag,8.3
+plain-test-warm,1308.3,9.8,Turn · tag,8.4
+plain-test-warm,1316.6,9.8,Turn · tag,8.3
+plain-test-warm,1324.9,9.8,Turn · tag,8.3
+plain-test-warm,1333.2,9.8,Turn · tag,8.3
+plain-test-warm,1341.6,9.8,Turn · tag,8.4
+plain-test-warm,1350.0,9.8,Turn · tag,8.4
+plain-test-warm,1358.2,9.8,Turn · tag,8.2
+plain-test-warm,1366.6,9.8,Turn · tag,8.4
+plain-test-warm,1374.9,9.8,Turn · tag,8.3
+plain-test-warm,1382.3,9.8,Turn · tag,7.4
+plain-test-warm,1391.8,9.8,Turn · tag,9.5
+plain-test-warm,1399.8,9.8,Turn · tag,8.0
+plain-test-warm,1408.1,9.8,Turn · tag,8.3
+plain-test-warm,1416.6,9.7,Turn · tag,8.5
+plain-test-warm,1424.9,9.7,Turn · tag,8.3
+plain-test-warm,1433.3,9.7,Turn · tag,8.4
+plain-test-warm,1441.1,9.7,Turn · tag,7.8
+plain-test-warm,1450.1,9.7,Turn · tag,9.0
+plain-test-warm,1458.2,9.7,Turn · tag,8.1
+plain-test-warm,1466.7,9.7,Turn · tag,8.5
+plain-test-warm,1474.9,9.7,Turn · tag,8.2
+plain-test-warm,1483.3,9.7,Turn · tag,8.4
+plain-test-warm,1491.6,9.7,Turn · tag,8.3
+plain-test-warm,1500.0,9.7,Turn · tag,8.4
+plain-test-warm,1508.3,9.7,Turn · tag,8.3
+plain-test-warm,1516.6,9.7,Turn · tag,8.3
+plain-test-warm,1524.9,9.7,Turn · tag,8.3
+plain-test-warm,1533.3,9.7,Turn · tag,8.4
+plain-test-warm,1541.6,9.7,Turn · tag,8.3
+plain-test-warm,1549.9,9.7,Turn · tag,8.3
+plain-test-warm,1558.3,9.7,Turn · tag,8.4
+plain-test-warm,1566.6,9.6,Turn · tag,8.3
+plain-test-warm,1574.9,9.6,Turn · tag,8.3
+plain-test-warm,1583.3,9.6,Turn · tag,8.4
+plain-test-warm,1591.6,9.6,Turn · tag,8.3
+plain-test-warm,1599.9,9.6,Turn · tag,8.3
+plain-test-warm,1608.3,9.6,Turn · tag,8.4
+plain-test-warm,1616.6,9.6,Turn · tag,8.3
+plain-test-warm,1624.9,9.6,Turn · tag,8.3
+plain-test-warm,1633.3,9.6,Turn · tag,8.4
+plain-test-warm,1641.6,9.6,Turn · tag,8.3
+plain-test-warm,1650.0,9.6,Turn · tag,8.4
+plain-test-warm,1658.3,9.6,Turn · tag,8.3
+plain-test-warm,1666.5,9.6,Turn · tag,8.2
+plain-test-warm,1674.9,9.6,Turn · tag,8.4
+plain-test-warm,1683.3,9.6,Turn · tag,8.4
+plain-test-warm,1691.6,9.6,Turn · tag,8.3
+plain-test-warm,1699.9,9.5,Turn · tag,8.3
+plain-test-warm,1708.2,9.5,Turn · tag,8.3
+plain-test-warm,1716.6,9.5,Turn · tag,8.4
+plain-test-warm,1723.6,9.5,Turn · tag,7
+plain-test-warm,1732.3,9.5,Turn · tag,8.7
+plain-test-warm,1741.9,9.5,Turn · tag,9.6
+plain-test-warm,1749.9,9.5,Turn · tag,8.0
+plain-test-warm,1758.3,9.5,Turn · tag,8.4
+plain-test-warm,1766.6,9.5,Turn · tag,8.3
+plain-test-warm,1773.4,9.5,Turn · tag,6.8
+plain-test-warm,1783.6,9.5,Turn · tag,10.2
+plain-test-warm,1791.5,9.5,Turn · tag,7.9
+plain-test-warm,1800.0,9.4,Turn · tag,8.5
+plain-test-warm,1808.3,9.4,Turn · tag,8.3
+plain-test-warm,1816.6,9.4,Turn · tag,8.3
+plain-test-warm,1823.6,9.4,Turn · tag,7
+plain-test-warm,1833.3,9.4,Turn · tag,9.7
+plain-test-warm,1840.2,9.4,Turn · tag,6.9
+plain-test-warm,1850.3,9.4,Turn · tag,10.1
+plain-test-warm,1858.2,9.4,Turn · tag,7.9
+plain-test-warm,1866.6,9.4,Turn · tag,8.4
+plain-test-warm,1875.0,9.4,Turn · tag,8.4
+plain-test-warm,1883.3,9.4,Turn · tag,8.3
+plain-test-warm,1891.7,9.4,Turn · tag,8.4
+plain-test-warm,1899.5,9.4,Turn · tag,7.8
+plain-test-warm,1908.3,9.4,Turn · tag,8.8
+plain-test-warm,1916.6,9.3,Turn · tag,8.3
+plain-test-warm,1924.9,9.3,Turn · tag,8.3
+plain-test-warm,1933.2,9.3,Turn · tag,8.3
+plain-test-warm,1941.6,9.3,Turn · tag,8.4
+plain-test-warm,1948.6,9.3,Turn · tag,7
+plain-test-warm,1958.6,9.3,Turn · tag,10
+plain-test-warm,1965.7,9.3,Turn · tag,7.1
+plain-test-warm,1973.4,9.3,Turn · tag,7.7
+plain-test-warm,1983.2,9.3,Turn · tag,9.8
+plain-test-warm,1991.6,9.3,Turn · tag,8.4
+plain-test-warm,1999.9,9.3,Turn · tag,8.3
+plain-test-warm,2008.2,9.3,Turn · tag,8.3
+plain-test-warm,2016.6,9.2,Turn · tag,8.4
+plain-test-warm,2025.0,9.2,Turn · tag,8.4
+plain-test-warm,2033.2,9.2,Turn · tag,8.2
+plain-test-warm,2040.6,9.2,Turn · tag,7.4
+plain-test-warm,2049.5,9.2,Turn · tag,8.9
+plain-test-warm,2058.4,9.2,Turn · tag,8.9
+plain-test-warm,2066.5,9.2,Turn · tag,8.1
+plain-test-warm,2074.9,9.2,Turn · tag,8.4
+plain-test-warm,2083.2,9.2,Turn · tag,8.3
+plain-test-warm,2091.6,9.2,Turn · tag,8.4
+plain-test-warm,2100.0,9.1,Turn · tag,8.4
+plain-test-warm,2108.3,9.1,Turn · tag,8.3
+plain-test-warm,2116.6,9.1,Turn · tag,8.3
+plain-test-warm,2124.9,9.1,Turn · tag,8.3
+plain-test-warm,2133.4,9.1,Turn · tag,8.5
+plain-test-warm,2141.7,9.1,Turn · tag,8.3
+plain-test-warm,2149.9,9.1,Turn · tag,8.2
+plain-test-warm,2157.9,9.1,Turn · tag,8.0
+plain-test-warm,2166.6,9.1,Turn · tag,8.7
+plain-test-warm,2174.9,9.1,Turn · tag,8.3
+plain-test-warm,2183.2,9.1,Turn · tag,8.3
+plain-test-warm,2191.6,9.1,Turn · tag,8.4
+plain-test-warm,2199.9,9,Turn · tag,8.3
+plain-test-warm,2208.3,9,Turn · tag,8.4
+plain-test-warm,2216.6,9,Turn · tag,8.3
+plain-test-warm,2225.0,9,Turn · tag,8.4
+plain-test-warm,2233.3,9,Turn · tag,8.3
+plain-test-warm,2241.6,9,Turn · tag,8.3
+plain-test-warm,2249.9,9,Turn · tag,8.3
+plain-test-warm,2258.2,9,Turn · tag,8.3
+plain-test-warm,2266.3,9,Turn · tag,8.1
+plain-test-warm,2274.2,9,Turn · tag,7.9
+plain-test-warm,2283.4,8.9,Turn · tag,9.2
+plain-test-warm,2291.5,8.9,Turn · tag,8.1
+plain-test-warm,2299.9,8.9,Turn · tag,8.4
+plain-test-warm,2308.3,8.9,Turn · tag,8.4
+plain-test-warm,2316.6,8.9,Turn · tag,8.3
+plain-test-warm,2324.9,8.9,Turn · tag,8.3
+plain-test-warm,2333.2,8.9,Turn · tag,8.3
+plain-test-warm,2341.6,8.9,Turn · tag,8.4
+plain-test-warm,2349.9,8.9,Turn · tag,8.3
+plain-test-warm,2358.2,8.9,Turn · tag,8.3
+plain-test-warm,2365.4,8.8,Turn · tag,7.2
+plain-test-warm,2374.7,8.8,Turn · tag,9.3
+plain-test-warm,2383.2,8.8,Turn · tag,8.5
+plain-test-warm,2391.7,8.8,Turn · tag,8.5
+plain-test-warm,2400.0,8.8,Turn · tag,8.3
+plain-test-warm,2406.6,8.8,Turn · tag,6.6
+plain-test-warm,2416.6,8.8,Turn · tag,10
+plain-test-warm,2424.1,8.8,Turn · tag,7.5
+plain-test-warm,2433.2,8.8,Turn · tag,9.1
+plain-test-warm,2441.6,8.8,Turn · tag,8.4
+plain-test-warm,2450.0,8.7,Turn · tag,8.4
+plain-test-warm,2458.3,8.7,Turn · tag,8.3
+plain-test-warm,2466.6,8.7,Turn · tag,8.3
+plain-test-warm,2474.9,8.7,Turn · tag,8.3
+plain-test-warm,2481.6,8.7,Turn · tag,6.7
+plain-test-warm,2491.6,8.7,Turn · tag,10
+plain-test-warm,2499.9,8.7,Turn · tag,8.3
+plain-test-warm,2508.3,8.7,Turn · tag,8.4
+plain-test-warm,2516.6,8.7,Turn · tag,8.3
+plain-test-warm,2524.9,8.7,Turn · tag,8.3
+plain-test-warm,2532.5,8.6,Turn · tag,7.6
+plain-test-warm,2541.6,8.6,Turn · tag,9.1
+plain-test-warm,2550.0,8.6,Turn · tag,8.4
+plain-test-warm,2558.3,8.6,Turn · tag,8.3
+plain-test-warm,2566.6,8.6,Turn · tag,8.3
+plain-test-warm,2575.0,8.6,Turn · tag,8.4
+plain-test-warm,2583.3,8.6,Turn · tag,8.3
+plain-test-warm,2591.6,8.6,Turn · tag,8.3
+plain-test-warm,2599.9,8.5,Turn · tag,8.3
+plain-test-warm,2608.3,8.5,Turn · tag,8.4
+plain-test-warm,2616.6,8.5,Turn · tag,8.3
+plain-test-warm,2624.9,8.5,Turn · tag,8.3
+plain-test-warm,2633.3,8.5,Turn · tag,8.4
+plain-test-warm,2640.8,8.5,Turn · tag,7.5
+plain-test-warm,2650.1,8.5,Turn · tag,9.3
+plain-test-warm,2658.2,8.5,Turn · tag,8.1
+plain-test-warm,2666.6,8.4,Turn · tag,8.4
+plain-test-warm,2674.1,8.4,Turn · tag,7.5
+plain-test-warm,2683.5,8.4,Turn · tag,9.4
+plain-test-warm,2691.6,8.4,Turn · tag,8.1
+plain-test-warm,2698.7,8.4,Turn · tag,7.1
+plain-test-warm,2708.6,8.4,Turn · tag,9.9
+plain-test-warm,2716.5,8.4,Turn · tag,7.9
+plain-test-warm,2724.9,8.4,Turn · tag,8.4
+plain-test-warm,2733.3,8.3,Turn · tag,8.4
+plain-test-warm,2741.7,8.3,Turn · tag,8.4
+plain-test-warm,2749.9,8.3,Turn · tag,8.2
+plain-test-warm,2758.3,8.3,Turn · tag,8.4
+plain-test-warm,2766.7,8.3,Turn · tag,8.4
+plain-test-warm,2775.0,8.3,Turn · tag,8.3
+plain-test-warm,2783.3,8.3,Turn · tag,8.3
+plain-test-warm,2791.6,8.3,Turn · tag,8.3
+plain-test-warm,2800.0,8.2,Turn · tag,8.4
+plain-test-warm,2808.2,8.2,Turn · tag,8.2
+plain-test-warm,2816.6,8.2,Turn · tag,8.4
+plain-test-warm,2823.6,8.2,Turn · tag,7
+plain-test-warm,2833.6,8.2,Turn · tag,10
+plain-test-warm,2841.5,8.2,Turn · tag,7.9
+plain-test-warm,2850.0,8.2,Turn · tag,8.5
+plain-test-warm,2858.2,8.2,Turn · tag,8.2
+plain-test-warm,2866.7,8.1,Turn · tag,8.5
+plain-test-warm,2874.9,8.1,Turn · tag,8.2
+plain-test-warm,2883.3,8.1,Turn · tag,8.4
+plain-test-warm,2891.6,8.1,Turn · tag,8.3
+plain-test-warm,2900.0,8.1,Turn · tag,8.4
+plain-test-warm,2908.2,8.1,Turn · tag,8.2
+plain-test-warm,2916.6,8.1,Turn · tag,8.4
+plain-test-warm,2924.9,8.1,Turn · tag,8.3
+plain-test-warm,2933.2,8.1,Turn · tag,8.3
+plain-test-warm,2941.6,8.1,Turn · tag,8.4
+plain-test-warm,2950.0,8,Turn · tag,8.4
+plain-test-warm,2958.3,8,Turn · tag,8.3
+plain-test-warm,2966.6,8,Turn · tag,8.3
+plain-test-warm,2974.9,8,Turn · tag,8.3
+plain-test-warm,2983.3,8,Turn · tag,8.4
+plain-test-warm,2991.7,8,Turn · tag,8.4
+plain-test-warm,2999.9,8,Ascent · tag,8.2
+plain-test-warm,3007.6,8,Ascent · tag,7.7
+plain-test-warm,3016.8,7.9,Ascent · tag,9.2
+plain-test-warm,3024.9,7.9,Ascent · tag,8.1
+plain-test-warm,3033.3,7.9,Ascent · tag,8.4
+plain-test-warm,3041.6,7.9,Ascent · tag,8.3
+plain-test-warm,3050.0,7.9,Ascent · tag,8.4
+plain-test-warm,3058.2,7.9,Ascent · tag,8.2
+plain-test-warm,3066.7,7.9,Ascent · tag,8.5
+plain-test-warm,3074.9,7.9,Ascent · tag,8.2
+plain-test-warm,3083.3,7.8,Ascent · tag,8.4
+plain-test-warm,3091.6,7.8,Ascent · tag,8.3
+plain-test-warm,3099.9,7.8,Ascent · tag,8.3
+plain-test-warm,3108.3,7.8,Ascent · tag,8.4
+plain-test-warm,3116.6,7.8,Ascent · tag,8.3
+plain-test-warm,3124.9,7.8,Ascent · tag,8.3
+plain-test-warm,3133.3,7.8,Ascent · tag,8.4
+plain-test-warm,3141.6,7.8,Ascent · tag,8.3
+plain-test-warm,3148.7,7.7,Ascent · tag,7.1
+plain-test-warm,3158.3,7.7,Ascent · tag,9.6
+plain-test-warm,3166.6,7.7,Ascent · tag,8.3
+plain-test-warm,3175.0,7.7,Ascent · tag,8.4
+plain-test-warm,3183.2,7.7,Ascent · tag,8.2
+plain-test-warm,3190.7,7.7,Ascent · tag,7.5
+plain-test-warm,3199.4,7.7,Ascent · tag,8.7
+plain-test-warm,3208.4,7.7,Ascent · tag,9.0
+plain-test-warm,3216.6,7.7,Ascent · tag,8.2
+plain-test-warm,3225.0,7.7,Ascent · tag,8.4
+plain-test-warm,3231.9,7.6,Ascent · tag,6.9
+plain-test-warm,3241.6,7.6,Ascent · tag,9.7
+plain-test-warm,3249.9,7.6,Ascent · tag,8.3
+plain-test-warm,3258.3,7.6,Ascent · tag,8.4
+plain-test-warm,3266.6,7.6,Ascent · tag,8.3
+plain-test-warm,3275.0,7.6,Ascent · tag,8.4
+plain-test-warm,3283.3,7.6,Ascent · tag,8.3
+plain-test-warm,3291.6,7.6,Ascent · tag,8.3
+plain-test-warm,3299.9,7.5,Ascent · tag,8.3
+plain-test-warm,3307.7,7.5,Ascent · tag,7.8
+plain-test-warm,3316.8,7.5,Ascent · tag,9.1
+plain-test-warm,3324.9,7.5,Ascent · tag,8.1
+plain-test-warm,3333.3,7.5,Ascent · tag,8.4
+plain-test-warm,3340.5,7.5,Ascent · tag,7.2
+plain-test-warm,3350.0,7.5,Ascent · tag,9.5
+plain-test-warm,3358.2,7.5,Ascent · tag,8.2
+plain-test-warm,3366.7,7.4,Ascent · tag,8.5
+plain-test-warm,3374.2,7.4,Ascent · tag,7.5
+plain-test-warm,3383.3,7.4,Ascent · tag,9.1
+plain-test-warm,3391.6,7.4,Ascent · tag,8.3
+plain-test-warm,3399.9,7.4,Ascent · tag,8.3
+plain-base-warm,-1392.6,8.3,Descent,7.3
+plain-base-warm,-1384.5,8.3,Descent,8.1
+plain-base-warm,-1376.2,8.3,Descent,8.3
+plain-base-warm,-1368.3,8.3,Descent,7.9
+plain-base-warm,-1358.9,8.3,Descent,9.4
+plain-base-warm,-1349.9,8.4,Descent,9.0
+plain-base-warm,-1341.7,8.4,Descent,8.2
+plain-base-warm,-1334.6,8.4,Descent,7.1
+plain-base-warm,-1324.9,8.4,Descent,9.7
+plain-base-warm,-1316.6,8.4,Descent,8.3
+plain-base-warm,-1309.9,8.4,Descent,6.7
+plain-base-warm,-1299.7,8.4,Descent,10.2
+plain-base-warm,-1292.0,8.4,Descent,7.7
+plain-base-warm,-1283.6,8.4,Descent,8.4
+plain-base-warm,-1274.9,8.4,Descent,8.7
+plain-base-warm,-1267.9,8.5,Descent,7.0
+plain-base-warm,-1259.8,8.5,Descent,8.1
+plain-base-warm,-1249.7,8.5,Descent,10.1
+plain-base-warm,-1241.9,8.5,Descent,7.8
+plain-base-warm,-1233.6,8.5,Descent,8.3
+plain-base-warm,-1226.6,8.5,Descent,7.0
+plain-base-warm,-1216.5,8.5,Descent,10.1
+plain-base-warm,-1208.3,8.5,Descent,8.2
+plain-base-warm,-1199.9,8.5,Descent,8.4
+plain-base-warm,-1192.0,8.5,Descent,7.9
+plain-base-warm,-1183.2,8.6,Descent,8.8
+plain-base-warm,-1174.9,8.6,Descent,8.3
+plain-base-warm,-1166.7,8.6,Descent,8.2
+plain-base-warm,-1158.7,8.6,Descent,8.0
+plain-base-warm,-1150.7,8.6,Descent,8.0
+plain-base-warm,-1141.4,8.6,Descent,9.3
+plain-base-warm,-1133.9,8.6,Descent,7.5
+plain-base-warm,-1125.1,8.6,Descent,8.8
+plain-base-warm,-1116.6,8.7,Descent,8.5
+plain-base-warm,-1108.3,8.7,Descent,8.3
+plain-base-warm,-1100.0,8.7,Descent,8.3
+plain-base-warm,-1091.7,8.7,Descent,8.3
+plain-base-warm,-1084.1,8.7,Descent,7.6
+plain-base-warm,-1075.3,8.7,Descent,8.8
+plain-base-warm,-1066.7,8.7,Descent,8.6
+plain-base-warm,-1058.3,8.7,Descent,8.4
+plain-base-warm,-1050.0,8.7,Descent,8.3
+plain-base-warm,-1041.9,8.7,Descent,8.1
+plain-base-warm,-1033.3,8.8,Descent,8.6
+plain-base-warm,-1025.0,8.8,Descent,8.3
+plain-base-warm,-1016.6,8.8,Descent,8.4
+plain-base-warm,-1008.6,8.8,Descent,8.0
+plain-base-warm,-1000.0,8.8,Descent,8.6
+plain-base-warm,-992.8,8.8,Descent,7.2
+plain-base-warm,-983.0,8.8,Descent,9.8
+plain-base-warm,-975.0,8.8,Descent,8.0
+plain-base-warm,-968.2,8.8,Descent,6.8
+plain-base-warm,-958.7,8.8,Descent,9.5
+plain-base-warm,-951.6,8.8,Descent,7.1
+plain-base-warm,-941.3,8.9,Descent,10.3
+plain-base-warm,-934.5,8.9,Descent,6.8
+plain-base-warm,-925.0,8.9,Descent,9.5
+plain-base-warm,-918.1,8.9,Descent,6.9
+plain-base-warm,-908.2,8.9,Descent,9.9
+plain-base-warm,-900.0,8.9,Descent,8.2
+plain-base-warm,-893.2,8.9,Descent,6.8
+plain-base-warm,-884.4,8.9,Descent,8.8
+plain-base-warm,-875.1,8.9,Descent,9.3
+plain-base-warm,-866.8,8.9,Descent,8.3
+plain-base-warm,-858.3,9,Descent,8.5
+plain-base-warm,-850.0,9,Descent,8.3
+plain-base-warm,-843.1,9,Descent,6.9
+plain-base-warm,-834.6,9,Descent,8.5
+plain-base-warm,-825.5,9,Descent,9.1
+plain-base-warm,-816.7,9,Descent,8.8
+plain-base-warm,-808.3,9,Descent,8.4
+plain-base-warm,-800.9,9,Descent,7.4
+plain-base-warm,-791.7,9.1,Descent,9.2
+plain-base-warm,-785.0,9.1,Descent,6.7
+plain-base-warm,-775.0,9.1,Descent,10.0
+plain-base-warm,-766.9,9.1,Descent,8.1
+plain-base-warm,-759.5,9.1,Descent,7.4
+plain-base-warm,-751.1,9.1,Descent,8.4
+plain-base-warm,-741.6,9.1,Descent,9.5
+plain-base-warm,-733.3,9.1,Descent,8.3
+plain-base-warm,-725.0,9.1,Descent,8.3
+plain-base-warm,-717.6,9.1,Descent,7.4
+plain-base-warm,-708.1,9.1,Descent,9.5
+plain-base-warm,-700.4,9.1,Descent,7.7
+plain-base-warm,-691.9,9.2,Descent,8.5
+plain-base-warm,-683.2,9.2,Descent,8.7
+plain-base-warm,-676.0,9.2,Descent,7.2
+plain-base-warm,-666.6,9.2,Descent,9.4
+plain-base-warm,-658.3,9.2,Descent,8.3
+plain-base-warm,-650.0,9.2,Descent,8.3
+plain-base-warm,-643.3,9.2,Descent,6.7
+plain-base-warm,-633.5,9.2,Descent,9.8
+plain-base-warm,-624.9,9.3,Descent,8.6
+plain-base-warm,-616.6,9.3,Descent,8.3
+plain-base-warm,-608.3,9.3,Descent,8.3
+plain-base-warm,-599.9,9.3,Descent,8.4
+plain-base-warm,-591.6,9.3,Descent,8.3
+plain-base-warm,-584.9,9.3,Descent,6.7
+plain-base-warm,-576.6,9.3,Descent,8.3
+plain-base-warm,-566.6,9.3,Descent,10.0
+plain-base-warm,-558.3,9.3,Descent,8.3
+plain-base-warm,-551.6,9.3,Descent,6.7
+plain-base-warm,-541.2,9.3,Descent,10.4
+plain-base-warm,-534.9,9.3,Descent,6.3
+plain-base-warm,-525.3,9.4,Descent,9.6
+plain-base-warm,-516.7,9.4,Descent,8.6
+plain-base-warm,-509.9,9.4,Descent,6.8
+plain-base-warm,-501.6,9.4,Descent,8.3
+plain-base-warm,-492.6,9.4,Descent,9.0
+plain-base-warm,-483.3,9.4,Descent,9.3
+plain-base-warm,-476.5,9.4,Descent,6.8
+plain-base-warm,-466.3,9.4,Descent,10.2
+plain-base-warm,-458.4,9.4,Descent,7.9
+plain-base-warm,-449.9,9.4,Descent,8.5
+plain-base-warm,-442.0,9.5,Descent,7.9
+plain-base-warm,-433.4,9.5,Descent,8.6
+plain-base-warm,-425.0,9.5,Descent,8.4
+plain-base-warm,-418.3,9.5,Descent,6.7
+plain-base-warm,-408.3,9.5,Descent,10.0
+plain-base-warm,-400.0,9.5,Descent,8.3
+plain-base-warm,-392.6,9.5,Descent,7.4
+plain-base-warm,-383.5,9.5,Descent,9.1
+plain-base-warm,-376.6,9.5,Descent,6.9
+plain-base-warm,-366.6,9.5,Descent,10.0
+plain-base-warm,-359.6,9.6,Descent,7.0
+plain-base-warm,-350.8,9.6,Descent,8.8
+plain-base-warm,-341.4,9.6,Descent,9.4
+plain-base-warm,-334.5,9.6,Descent,6.9
+plain-base-warm,-326.6,9.6,Descent,7.9
+plain-base-warm,-316.3,9.6,Descent,10.3
+plain-base-warm,-308.9,9.6,Descent,7.4
+plain-base-warm,-299.8,9.6,Descent,9.1
+plain-base-warm,-292.4,9.6,Descent,7.4
+plain-base-warm,-283.2,9.6,Descent,9.2
+plain-base-warm,-275.7,9.6,Descent,7.5
+plain-base-warm,-268.2,9.6,Descent,7.5
+plain-base-warm,-258.9,9.6,Descent,9.3
+plain-base-warm,-249.8,9.7,Descent,9.1
+plain-base-warm,-241.7,9.7,Descent,8.1
+plain-base-warm,-233.3,9.7,Descent,8.4
+plain-base-warm,-225.2,9.7,Descent,8.1
+plain-base-warm,-218.2,9.7,Descent,7
+plain-base-warm,-209.6,9.7,Descent,8.6
+plain-base-warm,-201.5,9.7,Descent,8.1
+plain-base-warm,-191.3,9.7,Descent,10.2
+plain-base-warm,-183.4,9.7,Descent,7.9
+plain-base-warm,-175.0,9.7,Descent,8.4
+plain-base-warm,-166.7,9.7,Descent,8.3
+plain-base-warm,-158.3,9.7,Descent,8.4
+plain-base-warm,-150.0,9.7,Descent,8.3
+plain-base-warm,-143.3,9.7,Descent,6.7
+plain-base-warm,-134.9,9.8,Descent,8.4
+plain-base-warm,-124.9,9.8,Descent,10.0
+plain-base-warm,-116.6,9.8,Descent,8.3
+plain-base-warm,-108.3,9.8,Descent,8.3
+plain-base-warm,-100.0,9.8,Descent,8.3
+plain-base-warm,-92.2,9.8,Descent,7.8
+plain-base-warm,-83.3,9.8,Descent,8.9
+plain-base-warm,-74.9,9.8,Descent,8.4
+plain-base-warm,-68.2,9.8,Descent,6.7
+plain-base-warm,-58.3,9.8,Descent,9.9
+plain-base-warm,-51.7,9.8,Descent,6.6
+plain-base-warm,-43.3,9.8,Descent,8.4
+plain-base-warm,-34.1,9.8,Descent,9.2
+plain-base-warm,-26.6,9.8,Descent,7.5
+plain-base-warm,-16.6,9.8,Descent,10.0
+plain-base-warm,-8.3,9.8,Descent,8.3
+plain-base-warm,0.0,9.9,Descent,8.3
+plain-base-warm,8.4,9.9,Descent,8.4
+plain-base-warm,15.1,9.9,Descent,6.7
+plain-base-warm,25.4,9.9,Descent,10.3
+plain-base-warm,31.7,9.9,Descent,6.3
+plain-base-warm,40.4,9.9,Descent,8.7
+plain-base-warm,50.4,9.9,Descent,10.0
+plain-base-warm,58.3,9.9,Descent,7.9
+plain-base-warm,66.7,9.9,Descent,8.4
+plain-base-warm,75.0,9.9,Descent,8.3
+plain-base-warm,83.4,9.9,Descent,8.4
+plain-base-warm,91.8,9.9,Descent,8.4
+plain-base-warm,100.0,9.9,Descent,8.2
+plain-base-warm,108.4,9.9,Descent,8.4
+plain-base-warm,115.6,9.9,Descent,7.2
+plain-base-warm,125.0,9.9,Descent,9.4
+plain-base-warm,132.9,9.9,Descent,7.9
+plain-base-warm,141.8,9.9,Descent,8.9
+plain-base-warm,150.0,9.9,Descent,8.2
+plain-base-warm,158.4,9.9,Descent,8.4
+plain-base-warm,165.7,9.9,Descent,7.3
+plain-base-warm,173.4,9.9,Descent,7.7
+plain-base-warm,181.7,9.9,Descent,8.3
+plain-base-warm,192.1,9.9,Descent,10.4
+plain-base-warm,199.9,10,Descent,7.8
+plain-base-warm,208.4,10,Descent,8.5
+plain-base-warm,216.7,10,Descent,8.3
+plain-base-warm,223.4,10,Descent,6.7
+plain-base-warm,233.3,10,Descent,9.9
+plain-base-warm,241.0,10,Descent,7.7
+plain-base-warm,248.4,10,Descent,7.4
+plain-base-warm,258.7,10,Descent,10.3
+plain-base-warm,265.0,10,Descent,6.3
+plain-base-warm,273.4,10,Descent,8.4
+plain-base-warm,283.4,10,Descent,10.0
+plain-base-warm,291.5,10,Descent,8.1
+plain-base-warm,300.1,10,Descent,8.6
+plain-base-warm,306.7,10,Descent,6.6
+plain-base-warm,315.1,10,Descent,8.4
+plain-base-warm,324.4,10,Descent,9.3
+plain-base-warm,333.4,10,Descent,9.0
+plain-base-warm,341.7,10,Descent,8.3
+plain-base-warm,350.0,10,Descent,8.3
+plain-base-warm,358.3,10,Descent,8.3
+plain-base-warm,365.1,10,Descent,6.8
+plain-base-warm,373.8,10,Descent,8.7
+plain-base-warm,383.7,10,Descent,9.9
+plain-base-warm,391.6,10,Descent,7.9
+plain-base-warm,400.1,10,Descent,8.5
+plain-base-warm,408.3,10,Descent,8.2
+plain-base-warm,416.7,10,Descent,8.4
+plain-base-warm,425.1,10,Descent,8.4
+plain-base-warm,433.3,10,Descent,8.2
+plain-base-warm,440.1,10,Bottom plate,6.8
+plain-base-warm,450.2,10,Bottom plate,10.1
+plain-base-warm,458.4,10,Bottom plate,8.2
+plain-base-warm,466.7,10,Bottom plate,8.3
+plain-base-warm,475.0,10,Bottom plate,8.3
+plain-base-warm,483.4,10,Bottom plate,8.4
+plain-base-warm,491.7,10,Bottom plate,8.3
+plain-base-warm,499.9,10,Bottom plate,8.2
+plain-base-warm,506.8,10,Bottom plate,6.9
+plain-base-warm,515.2,10,Bottom plate,8.4
+plain-base-warm,525.0,10,Bottom plate,9.8
+plain-base-warm,532.1,10,Bottom plate,7.1
+plain-base-warm,540.9,10,Bottom plate,8.8
+plain-base-warm,548.4,10,Bottom plate,7.5
+plain-base-warm,558.4,10,Turn · tag,10.0
+plain-base-warm,566.7,10,Turn · tag,8.3
+plain-base-warm,575.0,10,Turn · tag,8.3
+plain-base-warm,582.5,10,Turn · tag,7.5
+plain-base-warm,591.9,10,Turn · tag,9.4
+plain-base-warm,600.0,10,Turn · tag,8.1
+plain-base-warm,606.8,10,Turn · tag,6.8
+plain-base-warm,616.7,10,Turn · tag,9.9
+plain-base-warm,625.0,10,Turn · tag,8.3
+plain-base-warm,633.4,10,Turn · tag,8.4
+plain-base-warm,641.7,10,Turn · tag,8.3
+plain-base-warm,650.0,10,Turn · tag,8.3
+plain-base-warm,658.4,10,Turn · tag,8.4
+plain-base-warm,665.1,10,Turn · tag,6.7
+plain-base-warm,673.9,10,Turn · tag,8.8
+plain-base-warm,682.6,10,Turn · tag,8.7
+plain-base-warm,690.1,10,Turn · tag,7.5
+plain-base-warm,700.1,10,Turn · tag,10.0
+plain-base-warm,708.3,10,Turn · tag,8.2
+plain-base-warm,716.7,10,Turn · tag,8.4
+plain-base-warm,724.1,10,Turn · tag,7.4
+plain-base-warm,732.8,10,Turn · tag,8.7
+plain-base-warm,740.0,10,Turn · tag,7.2
+plain-base-warm,750.0,10,Turn · tag,10.0
+plain-base-warm,758.3,10,Turn · tag,8.3
+plain-base-warm,766.7,10,Turn · tag,8.4
+plain-base-warm,775.1,10,Turn · tag,8.4
+plain-base-warm,783.4,10,Turn · tag,8.3
+plain-base-warm,790.4,10,Turn · tag,7.0
+plain-base-warm,800.0,10,Turn · tag,9.6
+plain-base-warm,808.2,10,Turn · tag,8.2
+plain-base-warm,815.7,10,Turn · tag,7.5
+plain-base-warm,824.9,10,Turn · tag,9.2
+plain-base-warm,832.7,10,Turn · tag,7.8
+plain-base-warm,841.9,10,Turn · tag,9.2
+plain-base-warm,849.5,10,Turn · tag,7.6
+plain-base-warm,858.5,10,Turn · tag,9.0
+plain-base-warm,866.0,10,Turn · tag,7.5
+plain-base-warm,875.2,10,Turn · tag,9.2
+plain-base-warm,883.4,10,Turn · tag,8.2
+plain-base-warm,891.7,10,Turn · tag,8.3
+plain-base-warm,900.0,10,Turn · tag,8.3
+plain-base-warm,908.3,10,Turn · tag,8.3
+plain-base-warm,916.7,10,Turn · tag,8.4
+plain-base-warm,924.4,10,Turn · tag,7.7
+plain-base-warm,933.4,10,Turn · tag,9.0
+plain-base-warm,941.7,10,Turn · tag,8.3
+plain-base-warm,950.1,10,Turn · tag,8.4
+plain-base-warm,957.0,10,Turn · tag,6.9
+plain-base-warm,965.1,10,Turn · tag,8.1
+plain-base-warm,975.1,10,Turn · tag,10.0
+plain-base-warm,982.0,10,Turn · tag,6.9
+plain-base-warm,992.0,10,Turn · tag,10.0
+plain-base-warm,1000.0,10,Turn · tag,8.0
+plain-base-warm,1008.4,10,Turn · tag,8.4
+plain-base-warm,1016.7,10,Turn · tag,8.3
+plain-base-warm,1024.2,10,Turn · tag,7.5
+plain-base-warm,1033.6,9.9,Turn · tag,9.4
+plain-base-warm,1041.7,9.9,Turn · tag,8.1
+plain-base-warm,1049.4,9.9,Turn · tag,7.7
+plain-base-warm,1057.0,9.9,Turn · tag,7.6
+plain-base-warm,1065.1,9.9,Turn · tag,8.1
+plain-base-warm,1073.4,9.9,Turn · tag,8.3
+plain-base-warm,1083.0,9.9,Turn · tag,9.6
+plain-base-warm,1091.7,9.9,Turn · tag,8.7
+plain-base-warm,1100.0,9.9,Turn · tag,8.3
+plain-base-warm,1108.3,9.9,Turn · tag,8.3
+plain-base-warm,1115.1,9.9,Turn · tag,6.8
+plain-base-warm,1125.0,9.9,Turn · tag,9.9
+plain-base-warm,1133.4,9.9,Turn · tag,8.4
+plain-base-warm,1141.7,9.9,Turn · tag,8.3
+plain-base-warm,1148.4,9.9,Turn · tag,6.7
+plain-base-warm,1158.3,9.9,Turn · tag,9.9
+plain-base-warm,1166.8,9.9,Turn · tag,8.5
+plain-base-warm,1173.4,9.9,Turn · tag,6.6
+plain-base-warm,1183.4,9.9,Turn · tag,10.0
+plain-base-warm,1190.0,9.9,Turn · tag,6.6
+plain-base-warm,1199.6,9.9,Turn · tag,9.6
+plain-base-warm,1208.4,9.9,Turn · tag,8.8
+plain-base-warm,1216.6,9.9,Turn · tag,8.2
+plain-base-warm,1223.5,9.9,Turn · tag,6.9
+plain-base-warm,1233.4,9.9,Turn · tag,9.9
+plain-base-warm,1241.7,9.9,Turn · tag,8.3
+plain-base-warm,1250.1,9.8,Turn · tag,8.4
+plain-base-warm,1258.4,9.8,Turn · tag,8.3
+plain-base-warm,1266.7,9.8,Turn · tag,8.3
+plain-base-warm,1274.5,9.8,Turn · tag,7.8
+plain-base-warm,1282.5,9.8,Turn · tag,8.0
+plain-base-warm,1291.7,9.8,Turn · tag,9.2
+plain-base-warm,1298.4,9.8,Turn · tag,6.7
+plain-base-warm,1308.3,9.8,Turn · tag,9.9
+plain-base-warm,1316.0,9.8,Turn · tag,7.7
+plain-base-warm,1323.7,9.8,Turn · tag,7.7
+plain-base-warm,1333.7,9.8,Turn · tag,10.0
+plain-base-warm,1340.0,9.8,Turn · tag,6.3
+plain-base-warm,1348.9,9.8,Turn · tag,8.9
+plain-base-warm,1358.4,9.8,Turn · tag,9.5
+plain-base-warm,1366.7,9.8,Turn · tag,8.3
+plain-base-warm,1374.9,9.8,Turn · tag,8.2
+plain-base-warm,1382.9,9.8,Turn · tag,8.0
+plain-base-warm,1391.7,9.8,Turn · tag,8.8
+plain-base-warm,1400.0,9.8,Turn · tag,8.3
+plain-base-warm,1408.1,9.8,Turn · tag,8.1
+plain-base-warm,1416.8,9.7,Turn · tag,8.7
+plain-base-warm,1424.8,9.7,Turn · tag,8
+plain-base-warm,1433.5,9.7,Turn · tag,8.7
+plain-base-warm,1441.1,9.7,Turn · tag,7.6
+plain-base-warm,1448.9,9.7,Turn · tag,7.8
+plain-base-warm,1458.4,9.7,Turn · tag,9.5
+plain-base-warm,1466.7,9.7,Turn · tag,8.3
+plain-base-warm,1475.1,9.7,Turn · tag,8.4
+plain-base-warm,1483.3,9.7,Turn · tag,8.2
+plain-base-warm,1491.7,9.7,Turn · tag,8.4
+plain-base-warm,1498.5,9.7,Turn · tag,6.8
+plain-base-warm,1508.7,9.7,Turn · tag,10.2
+plain-base-warm,1516.1,9.7,Turn · tag,7.4
+plain-base-warm,1525.2,9.7,Turn · tag,9.1
+plain-base-warm,1533.3,9.7,Turn · tag,8.1
+plain-base-warm,1540.9,9.7,Turn · tag,7.6
+plain-base-warm,1550.2,9.7,Turn · tag,9.3
+plain-base-warm,1558.3,9.7,Turn · tag,8.1
+plain-base-warm,1566.7,9.6,Turn · tag,8.4
+plain-base-warm,1575.0,9.6,Turn · tag,8.3
+plain-base-warm,1583.4,9.6,Turn · tag,8.4
+plain-base-warm,1591.7,9.6,Turn · tag,8.3
+plain-base-warm,1600.0,9.6,Turn · tag,8.3
+plain-base-warm,1608.1,9.6,Turn · tag,8.1
+plain-base-warm,1616.8,9.6,Turn · tag,8.7
+plain-base-warm,1623.4,9.6,Turn · tag,6.6
+plain-base-warm,1633.4,9.6,Turn · tag,10.0
+plain-base-warm,1641.6,9.6,Turn · tag,8.2
+plain-base-warm,1649.7,9.6,Turn · tag,8.1
+plain-base-warm,1658.3,9.6,Turn · tag,8.6
+plain-base-warm,1665.5,9.6,Turn · tag,7.2
+plain-base-warm,1675.4,9.6,Turn · tag,9.9
+plain-base-warm,1682.1,9.6,Turn · tag,6.7
+plain-base-warm,1690.9,9.6,Turn · tag,8.8
+plain-base-warm,1700.3,9.5,Turn · tag,9.4
+plain-base-warm,1708.3,9.5,Turn · tag,8.0
+plain-base-warm,1716.7,9.5,Turn · tag,8.4
+plain-base-warm,1725.0,9.5,Turn · tag,8.3
+plain-base-warm,1731.7,9.5,Turn · tag,6.7
+plain-base-warm,1740.9,9.5,Turn · tag,9.2
+plain-base-warm,1748.3,9.5,Turn · tag,7.4
+plain-base-warm,1758.7,9.5,Turn · tag,10.4
+plain-base-warm,1766.5,9.5,Turn · tag,7.8
+plain-base-warm,1775.1,9.5,Turn · tag,8.6
+plain-base-warm,1783.4,9.5,Turn · tag,8.3
+plain-base-warm,1791.7,9.5,Turn · tag,8.3
+plain-base-warm,1798.4,9.5,Turn · tag,6.7
+plain-base-warm,1807.9,9.5,Turn · tag,9.5
+plain-base-warm,1816.8,9.4,Turn · tag,8.9
+plain-base-warm,1825.0,9.4,Turn · tag,8.2
+plain-base-warm,1831.7,9.4,Turn · tag,6.7
+plain-base-warm,1841.2,9.4,Turn · tag,9.5
+plain-base-warm,1848.3,9.4,Turn · tag,7.1
+plain-base-warm,1858.5,9.4,Turn · tag,10.2
+plain-base-warm,1865.1,9.4,Turn · tag,6.6
+plain-base-warm,1875.3,9.4,Turn · tag,10.2
+plain-base-warm,1883.3,9.4,Turn · tag,8.0
+plain-base-warm,1891.3,9.4,Turn · tag,8.0
+plain-base-warm,1899.9,9.4,Turn · tag,8.6
+plain-base-warm,1908.4,9.4,Turn · tag,8.5
+plain-base-warm,1916.6,9.4,Turn · tag,8.2
+plain-base-warm,1925.0,9.3,Turn · tag,8.4
+plain-base-warm,1933.4,9.3,Turn · tag,8.4
+plain-base-warm,1940.8,9.3,Turn · tag,7.4
+plain-base-warm,1949.4,9.3,Turn · tag,8.6
+plain-base-warm,1958.3,9.3,Turn · tag,8.9
+plain-base-warm,1966.7,9.3,Turn · tag,8.4
+plain-base-warm,1975.1,9.3,Turn · tag,8.4
+plain-base-warm,1981.7,9.3,Turn · tag,6.6
+plain-base-warm,1992.0,9.3,Turn · tag,10.3
+plain-base-warm,1999.9,9.3,Turn · tag,7.9
+plain-base-warm,2008.4,9.3,Turn · tag,8.5
+plain-base-warm,2016.7,9.3,Turn · tag,8.3
+plain-base-warm,2025.0,9.2,Turn · tag,8.3
+plain-base-warm,2033.4,9.2,Turn · tag,8.4
+plain-base-warm,2041.7,9.2,Turn · tag,8.3
+plain-base-warm,2049.8,9.2,Turn · tag,8.1
+plain-base-warm,2057.7,9.2,Turn · tag,7.9
+plain-base-warm,2066.9,9.2,Turn · tag,9.2
+plain-base-warm,2073.6,9.2,Turn · tag,6.7
+plain-base-warm,2083.6,9.2,Turn · tag,10.0
+plain-base-warm,2091.6,9.2,Turn · tag,8.0
+plain-base-warm,2100.1,9.2,Turn · tag,8.5
+plain-base-warm,2108.0,9.1,Turn · tag,7.9
+plain-base-warm,2116.7,9.1,Turn · tag,8.7
+plain-base-warm,2125.0,9.1,Turn · tag,8.3
+plain-base-warm,2131.7,9.1,Turn · tag,6.7
+plain-base-warm,2140.1,9.1,Turn · tag,8.4
+plain-base-warm,2150.1,9.1,Turn · tag,10.0
+plain-base-warm,2158.3,9.1,Turn · tag,8.2
+plain-base-warm,2165.1,9.1,Turn · tag,6.8
+plain-base-warm,2175.1,9.1,Turn · tag,10.0
+plain-base-warm,2183.4,9.1,Turn · tag,8.3
+plain-base-warm,2191.7,9.1,Turn · tag,8.3
+plain-base-warm,2200.1,9.1,Turn · tag,8.4
+plain-base-warm,2207.0,9,Turn · tag,6.9
+plain-base-warm,2216.7,9,Turn · tag,9.7
+plain-base-warm,2225.0,9,Turn · tag,8.3
+plain-base-warm,2233.3,9,Turn · tag,8.3
+plain-base-warm,2240.0,9,Turn · tag,6.7
+plain-base-warm,2250.4,9,Turn · tag,10.4
+plain-base-warm,2258.3,9,Turn · tag,7.9
+plain-base-warm,2265.5,9,Turn · tag,7.2
+plain-base-warm,2275.0,9,Turn · tag,9.5
+plain-base-warm,2283.3,9,Turn · tag,8.3
+plain-base-warm,2290.1,8.9,Turn · tag,6.8
+plain-base-warm,2300.0,8.9,Turn · tag,9.9
+plain-base-warm,2308.4,8.9,Turn · tag,8.4
+plain-base-warm,2316.7,8.9,Turn · tag,8.3
+plain-base-warm,2324.9,8.9,Turn · tag,8.2
+plain-base-warm,2333.3,8.9,Turn · tag,8.4
+plain-base-warm,2341.7,8.9,Turn · tag,8.4
+plain-base-warm,2350.0,8.9,Turn · tag,8.3
+plain-base-warm,2356.7,8.9,Turn · tag,6.7
+plain-base-warm,2366.8,8.9,Turn · tag,10.1
+plain-base-warm,2373.4,8.8,Turn · tag,6.6
+plain-base-warm,2383.7,8.8,Turn · tag,10.3
+plain-base-warm,2391.7,8.8,Turn · tag,8.0
+plain-base-warm,2400.0,8.8,Turn · tag,8.3
+plain-base-warm,2407.2,8.8,Turn · tag,7.2
+plain-base-warm,2415.4,8.8,Turn · tag,8.2
+plain-base-warm,2425.1,8.8,Turn · tag,9.7
+plain-base-warm,2433.4,8.8,Turn · tag,8.3
+plain-base-warm,2441.7,8.8,Turn · tag,8.3
+plain-base-warm,2450.1,8.8,Turn · tag,8.4
+plain-base-warm,2458.3,8.7,Turn · tag,8.2
+plain-base-warm,2465.1,8.7,Turn · tag,6.8
+plain-base-warm,2475.3,8.7,Turn · tag,10.2
+plain-base-warm,2483.3,8.7,Turn · tag,8.0
+plain-base-warm,2491.7,8.7,Turn · tag,8.4
+plain-base-warm,2500.1,8.7,Turn · tag,8.4
+plain-base-warm,2506.7,8.7,Turn · tag,6.6
+plain-base-warm,2517.1,8.7,Turn · tag,10.4
+plain-base-warm,2524.9,8.7,Turn · tag,7.8
+plain-base-warm,2533.4,8.7,Turn · tag,8.5
+plain-base-warm,2541.7,8.6,Turn · tag,8.3
+plain-base-warm,2549.2,8.6,Turn · tag,7.5
+plain-base-warm,2558.5,8.6,Turn · tag,9.3
+plain-base-warm,2566.7,8.6,Turn · tag,8.2
+plain-base-warm,2575.0,8.6,Turn · tag,8.3
+plain-base-warm,2583.1,8.6,Turn · tag,8.1
+plain-base-warm,2591.7,8.6,Turn · tag,8.6
+plain-base-warm,2600.1,8.6,Turn · tag,8.4
+plain-base-warm,2608.4,8.5,Turn · tag,8.3
+plain-base-warm,2616.7,8.5,Turn · tag,8.3
+plain-base-warm,2625.0,8.5,Turn · tag,8.3
+plain-base-warm,2633.1,8.5,Turn · tag,8.1
+plain-base-warm,2641.7,8.5,Turn · tag,8.6
+plain-base-warm,2650.0,8.5,Turn · tag,8.3
+plain-base-warm,2658.4,8.5,Turn · tag,8.4
+plain-base-warm,2665.0,8.5,Turn · tag,6.6
+plain-base-warm,2675.0,8.4,Turn · tag,10.0
+plain-base-warm,2683.4,8.4,Turn · tag,8.4
+plain-base-warm,2691.7,8.4,Turn · tag,8.3
+plain-base-warm,2700.0,8.4,Turn · tag,8.3
+plain-base-warm,2707.8,8.4,Turn · tag,7.8
+plain-base-warm,2715.4,8.4,Turn · tag,7.6
+plain-base-warm,2725.1,8.4,Turn · tag,9.7
+plain-base-warm,2733.4,8.4,Turn · tag,8.3
+plain-base-warm,2740.3,8.3,Turn · tag,6.9
+plain-base-warm,2750.0,8.3,Turn · tag,9.7
+plain-base-warm,2758.3,8.3,Turn · tag,8.3
+plain-base-warm,2765.1,8.3,Turn · tag,6.8
+plain-base-warm,2775.4,8.3,Turn · tag,10.3
+plain-base-warm,2783.2,8.3,Turn · tag,7.8
+plain-base-warm,2790.5,8.3,Turn · tag,7.3
+plain-base-warm,2800.0,8.3,Turn · tag,9.5
+plain-base-warm,2808.4,8.2,Turn · tag,8.4
+plain-base-warm,2815.5,8.2,Turn · tag,7.1
+plain-base-warm,2825.3,8.2,Turn · tag,9.8
+plain-base-warm,2833.3,8.2,Turn · tag,8.0
+plain-base-warm,2841.7,8.2,Turn · tag,8.4
+plain-base-warm,2850.0,8.2,Turn · tag,8.3
+plain-base-warm,2858.4,8.2,Turn · tag,8.4
+plain-base-warm,2866.7,8.2,Turn · tag,8.3
+plain-base-warm,2875.0,8.1,Turn · tag,8.3
+plain-base-warm,2882.2,8.1,Turn · tag,7.2
+plain-base-warm,2890.6,8.1,Turn · tag,8.4
+plain-base-warm,2899.9,8.1,Turn · tag,9.3
+plain-base-warm,2908.2,8.1,Turn · tag,8.3
+plain-base-warm,2916.7,8.1,Turn · tag,8.5
+plain-base-warm,2925.0,8.1,Turn · tag,8.3
+plain-base-warm,2933.4,8.1,Turn · tag,8.4
+plain-base-warm,2941.6,8.1,Turn · tag,8.2
+plain-base-warm,2950.0,8.1,Turn · tag,8.4
+plain-base-warm,2958.3,8,Turn · tag,8.3
+plain-base-warm,2965.4,8,Turn · tag,7.1
+plain-base-warm,2974.5,8,Turn · tag,9.1
+plain-base-warm,2982.0,8,Turn · tag,7.5
+plain-base-warm,2992.0,8,Turn · tag,10.0
+plain-base-warm,2998.3,8,Turn · tag,6.3
+plain-base-warm,3008.7,8,Ascent · tag,10.4
+plain-base-warm,3016.6,8,Ascent · tag,7.9
+plain-base-warm,3023.4,8,Ascent · tag,6.8
+plain-base-warm,3031.8,7.9,Ascent · tag,8.4
+plain-base-warm,3040.4,7.9,Ascent · tag,8.6
+plain-base-warm,3050.4,7.9,Ascent · tag,10.0
+plain-base-warm,3058.3,7.9,Ascent · tag,7.9
+plain-base-warm,3066.7,7.9,Ascent · tag,8.4
+plain-base-warm,3075.0,7.9,Ascent · tag,8.3
+plain-base-warm,3082.1,7.9,Ascent · tag,7.1
+plain-base-warm,3091.7,7.9,Ascent · tag,9.6
+plain-base-warm,3099.6,7.8,Ascent · tag,7.9
+plain-base-warm,3108.3,7.8,Ascent · tag,8.7
+plain-base-warm,3116.7,7.8,Ascent · tag,8.4
+plain-base-warm,3123.4,7.8,Ascent · tag,6.7
+plain-base-warm,3133.3,7.8,Ascent · tag,9.9
+plain-base-warm,3141.7,7.8,Ascent · tag,8.4
+plain-base-warm,3150.0,7.8,Ascent · tag,8.3
+plain-base-warm,3158.4,7.8,Ascent · tag,8.4
+plain-base-warm,3166.7,7.7,Ascent · tag,8.3
+plain-base-warm,3175.0,7.7,Ascent · tag,8.3
+plain-base-warm,3183.4,7.7,Ascent · tag,8.4
+plain-base-warm,3191.7,7.7,Ascent · tag,8.3
+plain-base-warm,3200.0,7.7,Ascent · tag,8.3
+plain-base-warm,3208.4,7.7,Ascent · tag,8.4
+plain-base-warm,3215.0,7.7,Ascent · tag,6.6
+plain-base-warm,3225.0,7.7,Ascent · tag,10.0
+plain-base-warm,3232.1,7.6,Ascent · tag,7.1
+plain-base-warm,3240.8,7.6,Ascent · tag,8.7
+plain-base-warm,3250.3,7.6,Ascent · tag,9.5
+plain-base-warm,3258.3,7.6,Ascent · tag,8.0
+plain-base-warm,3266.7,7.6,Ascent · tag,8.4
+plain-base-warm,3275.0,7.6,Ascent · tag,8.3
+plain-base-warm,3281.8,7.6,Ascent · tag,6.8
+plain-base-warm,3291.7,7.6,Ascent · tag,9.9
+plain-base-warm,3299.3,7.5,Ascent · tag,7.6
+plain-base-warm,3308.6,7.5,Ascent · tag,9.3
+plain-base-warm,3316.7,7.5,Ascent · tag,8.1
+plain-base-warm,3325.1,7.5,Ascent · tag,8.4
+plain-base-warm,3333.3,7.5,Ascent · tag,8.2
+plain-base-warm,3341.7,7.5,Ascent · tag,8.4
+plain-base-warm,3348.7,7.5,Ascent · tag,7.0
+plain-base-warm,3358.7,7.5,Ascent · tag,10.0
+plain-base-warm,3366.6,7.5,Ascent · tag,7.9
+plain-base-warm,3375.1,7.5,Ascent · tag,8.5
+plain-base-warm,3383.4,7.4,Ascent · tag,8.3
+plain-base-warm,3391.7,7.4,Ascent · tag,8.3
+plain-base-warm,3400.0,7.4,Ascent · tag,8.3
+plain-test-side,-1383.4,8.3,Descent,8.3
+plain-test-side,-1375.1,8.3,Descent,8.3
+plain-test-side,-1367.1,8.3,Descent,8.0
+plain-test-side,-1358.3,8.4,Descent,8.8
+plain-test-side,-1350.0,8.4,Descent,8.3
+plain-test-side,-1341.6,8.4,Descent,8.4
+plain-test-side,-1333.3,8.4,Descent,8.3
+plain-test-side,-1325.0,8.4,Descent,8.3
+plain-test-side,-1316.7,8.4,Descent,8.3
+plain-test-side,-1308.4,8.4,Descent,8.3
+plain-test-side,-1300.0,8.4,Descent,8.4
+plain-test-side,-1292.1,8.4,Descent,7.9
+plain-test-side,-1283.4,8.4,Descent,8.7
+plain-test-side,-1275.1,8.5,Descent,8.3
+plain-test-side,-1266.7,8.5,Descent,8.4
+plain-test-side,-1258.4,8.5,Descent,8.3
+plain-test-side,-1250.0,8.5,Descent,8.4
+plain-test-side,-1241.8,8.5,Descent,8.2
+plain-test-side,-1234.2,8.5,Descent,7.6
+plain-test-side,-1225.0,8.5,Descent,9.2
+plain-test-side,-1216.6,8.5,Descent,8.4
+plain-test-side,-1208.3,8.5,Descent,8.3
+plain-test-side,-1200.0,8.5,Descent,8.3
+plain-test-side,-1191.7,8.6,Descent,8.3
+plain-test-side,-1183.4,8.6,Descent,8.3
+plain-test-side,-1175.0,8.6,Descent,8.4
+plain-test-side,-1166.7,8.6,Descent,8.3
+plain-test-side,-1158.3,8.6,Descent,8.4
+plain-test-side,-1150.1,8.6,Descent,8.2
+plain-test-side,-1141.7,8.6,Descent,8.4
+plain-test-side,-1133.4,8.6,Descent,8.3
+plain-test-side,-1125.0,8.6,Descent,8.4
+plain-test-side,-1116.7,8.6,Descent,8.3
+plain-test-side,-1108.3,8.7,Descent,8.4
+plain-test-side,-1100.0,8.7,Descent,8.3
+plain-test-side,-1091.7,8.7,Descent,8.3
+plain-test-side,-1083.3,8.7,Descent,8.4
+plain-test-side,-1075.0,8.7,Descent,8.3
+plain-test-side,-1066.7,8.7,Descent,8.3
+plain-test-side,-1058.3,8.7,Descent,8.4
+plain-test-side,-1050.0,8.7,Descent,8.3
+plain-test-side,-1043.0,8.7,Descent,7.0
+plain-test-side,-1033.0,8.7,Descent,10.0
+plain-test-side,-1025.1,8.8,Descent,7.9
+plain-test-side,-1016.6,8.8,Descent,8.5
+plain-test-side,-1009.6,8.8,Descent,7.0
+plain-test-side,-1000.3,8.8,Descent,9.3
+plain-test-side,-991.6,8.8,Descent,8.7
+plain-test-side,-983.4,8.8,Descent,8.2
+plain-test-side,-975.0,8.8,Descent,8.4
+plain-test-side,-966.6,8.8,Descent,8.4
+plain-test-side,-958.3,8.8,Descent,8.3
+plain-test-side,-950.0,8.8,Descent,8.3
+plain-test-side,-941.7,8.9,Descent,8.3
+plain-test-side,-933.8,8.9,Descent,7.9
+plain-test-side,-925.0,8.9,Descent,8.8
+plain-test-side,-916.9,8.9,Descent,8.1
+plain-test-side,-908.3,8.9,Descent,8.6
+plain-test-side,-900.1,8.9,Descent,8.2
+plain-test-side,-891.7,8.9,Descent,8.4
+plain-test-side,-883.5,8.9,Descent,8.2
+plain-test-side,-875.0,8.9,Descent,8.5
+plain-test-side,-866.7,8.9,Descent,8.3
+plain-test-side,-859.4,9,Descent,7.3
+plain-test-side,-850.0,9,Descent,9.4
+plain-test-side,-841.6,9,Descent,8.4
+plain-test-side,-833.3,9,Descent,8.3
+plain-test-side,-825.0,9,Descent,8.3
+plain-test-side,-816.6,9,Descent,8.4
+plain-test-side,-808.4,9,Descent,8.2
+plain-test-side,-800.1,9,Descent,8.3
+plain-test-side,-791.6,9.1,Descent,8.5
+plain-test-side,-783.3,9.1,Descent,8.3
+plain-test-side,-775.0,9.1,Descent,8.3
+plain-test-side,-768.2,9.1,Descent,6.8
+plain-test-side,-758.0,9.1,Descent,10.2
+plain-test-side,-750.8,9.1,Descent,7.2
+plain-test-side,-741.7,9.1,Descent,9.1
+plain-test-side,-733.4,9.1,Descent,8.3
+plain-test-side,-725.0,9.1,Descent,8.4
+plain-test-side,-716.7,9.1,Descent,8.3
+plain-test-side,-708.4,9.1,Descent,8.3
+plain-test-side,-700.9,9.1,Descent,7.5
+plain-test-side,-691.4,9.2,Descent,9.5
+plain-test-side,-683.4,9.2,Descent,8.0
+plain-test-side,-675.0,9.2,Descent,8.4
+plain-test-side,-666.7,9.2,Descent,8.3
+plain-test-side,-658.3,9.2,Descent,8.4
+plain-test-side,-651.3,9.2,Descent,7.0
+plain-test-side,-641.7,9.2,Descent,9.6
+plain-test-side,-634.6,9.2,Descent,7.1
+plain-test-side,-625.0,9.3,Descent,9.6
+plain-test-side,-616.6,9.3,Descent,8.4
+plain-test-side,-608.3,9.3,Descent,8.3
+plain-test-side,-600.0,9.3,Descent,8.3
+plain-test-side,-591.6,9.3,Descent,8.4
+plain-test-side,-584.3,9.3,Descent,7.3
+plain-test-side,-575.0,9.3,Descent,9.3
+plain-test-side,-566.7,9.3,Descent,8.3
+plain-test-side,-558.3,9.3,Descent,8.4
+plain-test-side,-549.9,9.3,Descent,8.4
+plain-test-side,-541.7,9.3,Descent,8.2
+plain-test-side,-533.3,9.3,Descent,8.4
+plain-test-side,-525.0,9.4,Descent,8.3
+plain-test-side,-516.6,9.4,Descent,8.4
+plain-test-side,-508.3,9.4,Descent,8.3
+plain-test-side,-500.1,9.4,Descent,8.2
+plain-test-side,-491.9,9.4,Descent,8.2
+plain-test-side,-484.8,9.4,Descent,7.1
+plain-test-side,-475.3,9.4,Descent,9.5
+plain-test-side,-466.6,9.4,Descent,8.7
+plain-test-side,-458.4,9.4,Descent,8.2
+plain-test-side,-450.0,9.4,Descent,8.4
+plain-test-side,-441.7,9.5,Descent,8.3
+plain-test-side,-433.3,9.5,Descent,8.4
+plain-test-side,-425.8,9.5,Descent,7.5
+plain-test-side,-416.7,9.5,Descent,9.1
+plain-test-side,-408.5,9.5,Descent,8.2
+plain-test-side,-399.9,9.5,Descent,8.6
+plain-test-side,-391.7,9.5,Descent,8.2
+plain-test-side,-383.3,9.5,Descent,8.4
+plain-test-side,-376.4,9.5,Descent,6.9
+plain-test-side,-366.3,9.5,Descent,10.1
+plain-test-side,-358.4,9.6,Descent,7.9
+plain-test-side,-350.0,9.6,Descent,8.4
+plain-test-side,-341.8,9.6,Descent,8.2
+plain-test-side,-333.3,9.6,Descent,8.5
+plain-test-side,-325.9,9.6,Descent,7.4
+plain-test-side,-318.3,9.6,Descent,7.6
+plain-test-side,-310.0,9.6,Descent,8.3
+plain-test-side,-299.7,9.6,Descent,10.3
+plain-test-side,-293.3,9.6,Descent,6.4
+plain-test-side,-283.3,9.6,Descent,10.0
+plain-test-side,-276.2,9.6,Descent,7.1
+plain-test-side,-266.5,9.6,Descent,9.7
+plain-test-side,-258.5,9.7,Descent,8
+plain-test-side,-250.0,9.7,Descent,8.5
+plain-test-side,-243.4,9.7,Descent,6.6
+plain-test-side,-234.6,9.7,Descent,8.8
+plain-test-side,-226.6,9.7,Descent,8.0
+plain-test-side,-218.3,9.7,Descent,8.3
+plain-test-side,-208.4,9.7,Descent,9.9
+plain-test-side,-201.6,9.7,Descent,6.8
+plain-test-side,-191.4,9.7,Descent,10.2
+plain-test-side,-184.6,9.7,Descent,6.8
+plain-test-side,-174.7,9.7,Descent,9.9
+plain-test-side,-166.7,9.7,Descent,8.0
+plain-test-side,-159.3,9.7,Descent,7.4
+plain-test-side,-149.8,9.7,Descent,9.5
+plain-test-side,-143.3,9.8,Descent,6.5
+plain-test-side,-133.0,9.8,Descent,10.3
+plain-test-side,-125.1,9.8,Descent,7.9
+plain-test-side,-117.2,9.8,Descent,7.9
+plain-test-side,-108.4,9.8,Descent,8.8
+plain-test-side,-101.6,9.8,Descent,6.8
+plain-test-side,-91.4,9.8,Descent,10.2
+plain-test-side,-84.5,9.8,Descent,6.9
+plain-test-side,-74.7,9.8,Descent,9.8
+plain-test-side,-68.3,9.8,Descent,6.4
+plain-test-side,-60.0,9.8,Descent,8.3
+plain-test-side,-51.7,9.8,Descent,8.3
+plain-test-side,-41.7,9.8,Descent,10.0
+plain-test-side,-33.4,9.8,Descent,8.3
+plain-test-side,-25.0,9.8,Descent,8.4
+plain-test-side,-16.7,9.8,Descent,8.3
+plain-test-side,-8.4,9.8,Descent,8.3
+plain-test-side,0.0,9.9,Descent,8.4
+plain-test-side,7.4,9.9,Descent,7.4
+plain-test-side,16.2,9.9,Descent,8.8
+plain-test-side,25.2,9.9,Descent,9.0
+plain-test-side,33.3,9.9,Descent,8.1
+plain-test-side,41.7,9.9,Descent,8.4
+plain-test-side,50.0,9.9,Descent,8.3
+plain-test-side,57.5,9.9,Descent,7.5
+plain-test-side,66.7,9.9,Descent,9.2
+plain-test-side,74.2,9.9,Descent,7.5
+plain-test-side,83.4,9.9,Descent,9.2
+plain-test-side,91.7,9.9,Descent,8.3
+plain-test-side,100.0,9.9,Descent,8.3
+plain-test-side,106.6,9.9,Descent,6.6
+plain-test-side,117.0,9.9,Descent,10.4
+plain-test-side,123.3,9.9,Descent,6.3
+plain-test-side,133.3,9.9,Descent,10.0
+plain-test-side,141.7,9.9,Descent,8.4
+plain-test-side,150.0,9.9,Descent,8.3
+plain-test-side,158.3,9.9,Descent,8.3
+plain-test-side,166.7,9.9,Descent,8.4
+plain-test-side,175.1,9.9,Descent,8.4
+plain-test-side,183.3,9.9,Descent,8.2
+plain-test-side,191.6,9.9,Descent,8.3
+plain-test-side,200.0,10,Descent,8.4
+plain-test-side,208.3,10,Descent,8.3
+plain-test-side,216.7,10,Descent,8.4
+plain-test-side,225.0,10,Descent,8.3
+plain-test-side,233.4,10,Descent,8.4
+plain-test-side,241.6,10,Descent,8.2
+plain-test-side,250.0,10,Descent,8.4
+plain-test-side,258.3,10,Descent,8.3
+plain-test-side,266.7,10,Descent,8.4
+plain-test-side,275.0,10,Descent,8.3
+plain-test-side,283.4,10,Descent,8.4
+plain-test-side,291.6,10,Descent,8.2
+plain-test-side,300.0,10,Descent,8.4
+plain-test-side,308.3,10,Descent,8.3
+plain-test-side,315.0,10,Descent,6.7
+plain-test-side,324.1,10,Descent,9.1
+plain-test-side,331.7,10,Descent,7.6
+plain-test-side,341.4,10,Descent,9.7
+plain-test-side,350.0,10,Descent,8.6
+plain-test-side,356.7,10,Descent,6.7
+plain-test-side,366.8,10,Descent,10.1
+plain-test-side,373.5,10,Descent,6.7
+plain-test-side,383.2,10,Descent,9.7
+plain-test-side,391.7,10,Descent,8.5
+plain-test-side,398.3,10,Descent,6.6
+plain-test-side,407.0,10,Descent,8.7
+plain-test-side,416.7,10,Descent,9.7
+plain-test-side,424.9,10,Descent,8.2
+plain-test-side,432.1,10,Descent,7.2
+plain-test-side,442.0,10,Bottom plate,9.9
+plain-test-side,449.9,10,Bottom plate,7.9
+plain-test-side,458.1,10,Bottom plate,8.2
+plain-test-side,466.7,10,Bottom plate,8.6
+plain-test-side,473.4,10,Bottom plate,6.7
+plain-test-side,481.6,10,Bottom plate,8.2
+plain-test-side,490.0,10,Bottom plate,8.4
+plain-test-side,500.0,10,Bottom plate,10.0
+plain-test-side,508.4,10,Bottom plate,8.4
+plain-test-side,516.7,10,Bottom plate,8.3
+plain-test-side,525.0,10,Bottom plate,8.3
+plain-test-side,533.3,10,Bottom plate,8.3
+plain-test-side,541.7,10,Bottom plate,8.4
+plain-test-side,549.9,10,Bottom plate,8.2
+plain-test-side,558.3,10,Turn · tag,8.4
+plain-test-side,566.6,10,Turn · tag,8.3
+plain-test-side,574.9,10,Turn · tag,8.3
+plain-test-side,582.9,10,Turn · tag,8.0
+plain-test-side,591.7,10,Turn · tag,8.8
+plain-test-side,600.0,10,Turn · tag,8.3
+plain-test-side,608.4,10,Turn · tag,8.4
+plain-test-side,616.7,10,Turn · tag,8.3
+plain-test-side,623.7,10,Turn · tag,7.0
+plain-test-side,631.9,10,Turn · tag,8.2
+plain-test-side,641.7,10,Turn · tag,9.8
+plain-test-side,648.5,10,Turn · tag,6.8
+plain-test-side,658.3,10,Turn · tag,9.8
+plain-test-side,666.7,10,Turn · tag,8.4
+plain-test-side,675.0,10,Turn · tag,8.3
+plain-test-side,683.3,10,Turn · tag,8.3
+plain-test-side,691.7,10,Turn · tag,8.4
+plain-test-side,698.8,10,Turn · tag,7.1
+plain-test-side,708.4,10,Turn · tag,9.6
+plain-test-side,716.7,10,Turn · tag,8.3
+plain-test-side,725.0,10,Turn · tag,8.3
+plain-test-side,733.3,10,Turn · tag,8.3
+plain-test-side,740.0,10,Turn · tag,6.7
+plain-test-side,750.3,10,Turn · tag,10.3
+plain-test-side,756.7,10,Turn · tag,6.4
+plain-test-side,766.6,10,Turn · tag,9.9
+plain-test-side,773.4,10,Turn · tag,6.8
+plain-test-side,783.3,10,Turn · tag,9.9
+plain-test-side,790.0,10,Turn · tag,6.7
+plain-test-side,799.8,10,Turn · tag,9.8
+plain-test-side,806.7,10,Turn · tag,6.9
+plain-test-side,816.6,10,Turn · tag,9.9
+plain-test-side,825.0,10,Turn · tag,8.4
+plain-test-side,832.6,10,Turn · tag,7.6
+plain-test-side,841.8,10,Turn · tag,9.2
+plain-test-side,850.0,10,Turn · tag,8.2
+plain-test-side,858.3,10,Turn · tag,8.3
+plain-test-side,866.6,10,Turn · tag,8.3
+plain-test-side,875.0,10,Turn · tag,8.4
+plain-test-side,883.4,10,Turn · tag,8.4
+plain-test-side,891.7,10,Turn · tag,8.3
+plain-test-side,899.1,10,Turn · tag,7.4
+plain-test-side,908.5,10,Turn · tag,9.4
+plain-test-side,916.6,10,Turn · tag,8.1
+plain-test-side,925.0,10,Turn · tag,8.4
+plain-test-side,931.8,10,Turn · tag,6.8
+plain-test-side,941.8,10,Turn · tag,10.0
+plain-test-side,949.9,10,Turn · tag,8.1
+plain-test-side,958.3,10,Turn · tag,8.4
+plain-test-side,966.7,10,Turn · tag,8.4
+plain-test-side,973.3,10,Turn · tag,6.6
+plain-test-side,981.7,10,Turn · tag,8.4
+plain-test-side,991.6,10,Turn · tag,9.9
+plain-test-side,1000.0,10,Turn · tag,8.4
+plain-test-side,1008.3,10,Turn · tag,8.3
+plain-test-side,1016.7,10,Turn · tag,8.4
+plain-test-side,1025.0,10,Turn · tag,8.3
+plain-test-side,1031.6,10,Turn · tag,6.6
+plain-test-side,1041.7,9.9,Turn · tag,10.1
+plain-test-side,1050.0,9.9,Turn · tag,8.3
+plain-test-side,1058.4,9.9,Turn · tag,8.4
+plain-test-side,1066.7,9.9,Turn · tag,8.3
+plain-test-side,1075.0,9.9,Turn · tag,8.3
+plain-test-side,1082.5,9.9,Turn · tag,7.5
+plain-test-side,1091.9,9.9,Turn · tag,9.4
+plain-test-side,1099.9,9.9,Turn · tag,8.0
+plain-test-side,1108.3,9.9,Turn · tag,8.4
+plain-test-side,1116.7,9.9,Turn · tag,8.4
+plain-test-side,1125.0,9.9,Turn · tag,8.3
+plain-test-side,1132.5,9.9,Turn · tag,7.5
+plain-test-side,1141.9,9.9,Turn · tag,9.4
+plain-test-side,1149.9,9.9,Turn · tag,8.0
+plain-test-side,1156.7,9.9,Turn · tag,6.8
+plain-test-side,1167.0,9.9,Turn · tag,10.3
+plain-test-side,1173.3,9.9,Turn · tag,6.3
+plain-test-side,1183.5,9.9,Turn · tag,10.2
+plain-test-side,1191.6,9.9,Turn · tag,8.1
+plain-test-side,1200.0,9.9,Turn · tag,8.4
+plain-test-side,1208.3,9.9,Turn · tag,8.3
+plain-test-side,1216.7,9.9,Turn · tag,8.4
+plain-test-side,1225.0,9.9,Turn · tag,8.3
+plain-test-side,1231.7,9.9,Turn · tag,6.7
+plain-test-side,1242.0,9.9,Turn · tag,10.3
+plain-test-side,1249.9,9.9,Turn · tag,7.9
+plain-test-side,1256.7,9.9,Turn · tag,6.8
+plain-test-side,1267.0,9.8,Turn · tag,10.3
+plain-test-side,1274.9,9.8,Turn · tag,7.9
+plain-test-side,1281.9,9.8,Turn · tag,7.0
+plain-test-side,1291.9,9.8,Turn · tag,10.0
+plain-test-side,1298.9,9.8,Turn · tag,7.0
+plain-test-side,1308.1,9.8,Turn · tag,9.2
+plain-test-side,1316.7,9.8,Turn · tag,8.6
+plain-test-side,1325.0,9.8,Turn · tag,8.3
+plain-test-side,1332.3,9.8,Turn · tag,7.3
+plain-test-side,1340.0,9.8,Turn · tag,7.7
+plain-test-side,1350.1,9.8,Turn · tag,10.1
+plain-test-side,1358.3,9.8,Turn · tag,8.2
+plain-test-side,1365.1,9.8,Turn · tag,6.8
+plain-test-side,1374.9,9.8,Turn · tag,9.8
+plain-test-side,1381.7,9.8,Turn · tag,6.8
+plain-test-side,1391.9,9.8,Turn · tag,10.2
+plain-test-side,1399.9,9.8,Turn · tag,8.0
+plain-test-side,1408.1,9.8,Turn · tag,8.2
+plain-test-side,1416.6,9.8,Turn · tag,8.5
+plain-test-side,1423.4,9.7,Turn · tag,6.8
+plain-test-side,1433.4,9.7,Turn · tag,10.0
+plain-test-side,1441.6,9.7,Turn · tag,8.2
+plain-test-side,1448.4,9.7,Turn · tag,6.8
+plain-test-side,1458.3,9.7,Turn · tag,9.9
+plain-test-side,1466.6,9.7,Turn · tag,8.3
+plain-test-side,1474.1,9.7,Turn · tag,7.5
+plain-test-side,1483.5,9.7,Turn · tag,9.4
+plain-test-side,1490.0,9.7,Turn · tag,6.5
+plain-test-side,1500.3,9.7,Turn · tag,10.3
+plain-test-side,1508.2,9.7,Turn · tag,7.9
+plain-test-side,1516.7,9.7,Turn · tag,8.5
+plain-test-side,1523.3,9.7,Turn · tag,6.6
+plain-test-side,1533.3,9.7,Turn · tag,10.0
+plain-test-side,1541.0,9.7,Turn · tag,7.7
+plain-test-side,1550.2,9.7,Turn · tag,9.2
+plain-test-side,1558.3,9.7,Turn · tag,8.1
+plain-test-side,1565.0,9.7,Turn · tag,6.7
+plain-test-side,1575.3,9.6,Turn · tag,10.3
+plain-test-side,1583.3,9.6,Turn · tag,8.0
+plain-test-side,1591.7,9.6,Turn · tag,8.4
+plain-test-side,1600.0,9.6,Turn · tag,8.3
+plain-test-side,1607.1,9.6,Turn · tag,7.1
+plain-test-side,1615.4,9.6,Turn · tag,8.3
+plain-test-side,1625.3,9.6,Turn · tag,9.9
+plain-test-side,1631.6,9.6,Turn · tag,6.3
+plain-test-side,1641.7,9.6,Turn · tag,10.1
+plain-test-side,1650.0,9.6,Turn · tag,8.3
+plain-test-side,1658.4,9.6,Turn · tag,8.4
+plain-test-side,1666.7,9.6,Turn · tag,8.3
+plain-test-side,1674.9,9.6,Turn · tag,8.2
+plain-test-side,1682.8,9.6,Turn · tag,7.9
+plain-test-side,1690.2,9.6,Turn · tag,7.4
+plain-test-side,1700.0,9.6,Turn · tag,9.8
+plain-test-side,1706.7,9.5,Turn · tag,6.7
+plain-test-side,1715.0,9.5,Turn · tag,8.3
+plain-test-side,1725.3,9.5,Turn · tag,10.3
+plain-test-side,1733.3,9.5,Turn · tag,8.0
+plain-test-side,1741.7,9.5,Turn · tag,8.4
+plain-test-side,1749.8,9.5,Turn · tag,8.1
+plain-test-side,1757.5,9.5,Turn · tag,7.7
+plain-test-side,1766.5,9.5,Turn · tag,9
+plain-test-side,1774.9,9.5,Turn · tag,8.4
+plain-test-side,1783.3,9.5,Turn · tag,8.4
+plain-test-side,1791.7,9.5,Turn · tag,8.4
+plain-test-side,1800.0,9.5,Turn · tag,8.3
+plain-test-side,1808.3,9.4,Turn · tag,8.3
+plain-test-side,1815.4,9.4,Turn · tag,7.1
+plain-test-side,1824.7,9.4,Turn · tag,9.3
+plain-test-side,1833.3,9.4,Turn · tag,8.6
+plain-test-side,1841.1,9.4,Turn · tag,7.8
+plain-test-side,1850.0,9.4,Turn · tag,8.9
+plain-test-side,1857.1,9.4,Turn · tag,7.1
+plain-test-side,1865.7,9.4,Turn · tag,8.6
+plain-test-side,1874.9,9.4,Turn · tag,9.2
+plain-test-side,1881.7,9.4,Turn · tag,6.8
+plain-test-side,1891.3,9.4,Turn · tag,9.6
+plain-test-side,1900.0,9.4,Turn · tag,8.7
+plain-test-side,1906.7,9.4,Turn · tag,6.7
+plain-test-side,1916.1,9.4,Turn · tag,9.4
+plain-test-side,1925.1,9.3,Turn · tag,9.0
+plain-test-side,1933.3,9.3,Turn · tag,8.2
+plain-test-side,1941.7,9.3,Turn · tag,8.4
+plain-test-side,1950.0,9.3,Turn · tag,8.3
+plain-test-side,1957.6,9.3,Turn · tag,7.6
+plain-test-side,1966.8,9.3,Turn · tag,9.2
+plain-test-side,1974.9,9.3,Turn · tag,8.1
+plain-test-side,1983.3,9.3,Turn · tag,8.4
+plain-test-side,1990.0,9.3,Turn · tag,6.7
+plain-test-side,2000.3,9.3,Turn · tag,10.3
+plain-test-side,2007.5,9.3,Turn · tag,7.2
+plain-test-side,2015.2,9.3,Turn · tag,7.7
+plain-test-side,2025.1,9.2,Turn · tag,9.9
+plain-test-side,2033.3,9.2,Turn · tag,8.2
+plain-test-side,2041.6,9.2,Turn · tag,8.3
+plain-test-side,2049.9,9.2,Turn · tag,8.3
+plain-test-side,2058.3,9.2,Turn · tag,8.4
+plain-test-side,2066.7,9.2,Turn · tag,8.4
+plain-test-side,2075.0,9.2,Turn · tag,8.3
+plain-test-side,2083.3,9.2,Turn · tag,8.3
+plain-test-side,2091.6,9.2,Turn · tag,8.3
+plain-test-side,2099.1,9.2,Turn · tag,7.5
+plain-test-side,2108.6,9.1,Turn · tag,9.5
+plain-test-side,2115.4,9.1,Turn · tag,6.8
+plain-test-side,2125.3,9.1,Turn · tag,9.9
+plain-test-side,2133.3,9.1,Turn · tag,8.0
+plain-test-side,2141.1,9.1,Turn · tag,7.8
+plain-test-side,2150.1,9.1,Turn · tag,9.0
+plain-test-side,2158.3,9.1,Turn · tag,8.2
+plain-test-side,2166.6,9.1,Turn · tag,8.3
+plain-test-side,2175.0,9.1,Turn · tag,8.4
+plain-test-side,2183.3,9.1,Turn · tag,8.3
+plain-test-side,2191.7,9.1,Turn · tag,8.4
+plain-test-side,2200.0,9.1,Turn · tag,8.3
+plain-test-side,2208.4,9,Turn · tag,8.4
+plain-test-side,2215.0,9,Turn · tag,6.6
+plain-test-side,2225.4,9,Turn · tag,10.4
+plain-test-side,2232.7,9,Turn · tag,7.3
+plain-test-side,2240.4,9,Turn · tag,7.7
+plain-test-side,2250.0,9,Turn · tag,9.6
+plain-test-side,2256.7,9,Turn · tag,6.7
+plain-test-side,2267.0,9,Turn · tag,10.3
+plain-test-side,2274.9,9,Turn · tag,7.9
+plain-test-side,2283.4,9,Turn · tag,8.5
+plain-test-side,2290.4,8.9,Turn · tag,7.0
+plain-test-side,2298.9,8.9,Turn · tag,8.5
+plain-test-side,2308.4,8.9,Turn · tag,9.5
+plain-test-side,2316.6,8.9,Turn · tag,8.2
+plain-test-side,2325.0,8.9,Turn · tag,8.4
+plain-test-side,2333.4,8.9,Turn · tag,8.4
+plain-test-side,2340.2,8.9,Turn · tag,6.8
+plain-test-side,2350.4,8.9,Turn · tag,10.2
+plain-test-side,2358.3,8.9,Turn · tag,7.9
+plain-test-side,2366.7,8.9,Turn · tag,8.4
+plain-test-side,2375.0,8.8,Turn · tag,8.3
+plain-test-side,2383.3,8.8,Turn · tag,8.3
+plain-test-side,2391.6,8.8,Turn · tag,8.3
+plain-test-side,2398.4,8.8,Turn · tag,6.8
+plain-test-side,2406.7,8.8,Turn · tag,8.3
+plain-test-side,2417.0,8.8,Turn · tag,10.3
+plain-test-side,2424.6,8.8,Turn · tag,7.6
+plain-test-side,2433.3,8.8,Turn · tag,8.7
+plain-test-side,2440.0,8.8,Turn · tag,6.7
+plain-test-side,2450.0,8.8,Turn · tag,10.0
+plain-test-side,2458.3,8.7,Turn · tag,8.3
+plain-test-side,2466.1,8.7,Turn · tag,7.8
+plain-test-side,2475.1,8.7,Turn · tag,9.0
+plain-test-side,2483.3,8.7,Turn · tag,8.2
+plain-test-side,2491.6,8.7,Turn · tag,8.3
+plain-test-side,2498.3,8.7,Turn · tag,6.7
+plain-test-side,2508.3,8.7,Turn · tag,10.0
+plain-test-side,2516.6,8.7,Turn · tag,8.3
+plain-test-side,2523.3,8.7,Turn · tag,6.7
+plain-test-side,2533.4,8.7,Turn · tag,10.1
+plain-test-side,2540.8,8.6,Turn · tag,7.4
+plain-test-side,2549.9,8.6,Turn · tag,9.1
+plain-test-side,2557.9,8.6,Turn · tag,8.0
+plain-test-side,2566.7,8.6,Turn · tag,8.8
+plain-test-side,2575.0,8.6,Turn · tag,8.3
+plain-test-side,2583.3,8.6,Turn · tag,8.3
+plain-test-side,2591.6,8.6,Turn · tag,8.3
+plain-test-side,2598.3,8.6,Turn · tag,6.7
+plain-test-side,2608.7,8.5,Turn · tag,10.4
+plain-test-side,2616.6,8.5,Turn · tag,7.9
+plain-test-side,2624.6,8.5,Turn · tag,8.0
+plain-test-side,2633.2,8.5,Turn · tag,8.6
+plain-test-side,2640.0,8.5,Turn · tag,6.8
+plain-test-side,2650.0,8.5,Turn · tag,10.0
+plain-test-side,2656.7,8.5,Turn · tag,6.7
+plain-test-side,2666.7,8.5,Turn · tag,10.0
+plain-test-side,2675.0,8.4,Turn · tag,8.3
+plain-test-side,2683.3,8.4,Turn · tag,8.3
+plain-test-side,2691.6,8.4,Turn · tag,8.3
+plain-test-side,2698.3,8.4,Turn · tag,6.7
+plain-test-side,2708.7,8.4,Turn · tag,10.4
+plain-test-side,2716.5,8.4,Turn · tag,7.8
+plain-test-side,2725.0,8.4,Turn · tag,8.5
+plain-test-side,2733.3,8.4,Turn · tag,8.3
+plain-test-side,2741.6,8.3,Turn · tag,8.3
+plain-test-side,2750.0,8.3,Turn · tag,8.4
+plain-test-side,2758.3,8.3,Turn · tag,8.3
+plain-test-side,2766.7,8.3,Turn · tag,8.4
+plain-test-side,2774.9,8.3,Turn · tag,8.2
+plain-test-side,2782.2,8.3,Turn · tag,7.3
+plain-test-side,2791.9,8.3,Turn · tag,9.7
+plain-test-side,2799.9,8.3,Turn · tag,8.0
+plain-test-side,2808.3,8.2,Turn · tag,8.4
+plain-test-side,2816.6,8.2,Turn · tag,8.3
+plain-test-side,2825.0,8.2,Turn · tag,8.4
+plain-test-side,2832.1,8.2,Turn · tag,7.1
+plain-test-side,2841.6,8.2,Turn · tag,9.5
+plain-test-side,2850.0,8.2,Turn · tag,8.4
+plain-test-side,2856.6,8.2,Turn · tag,6.6
+plain-test-side,2865.4,8.2,Turn · tag,8.8
+plain-test-side,2873.3,8.1,Turn · tag,7.9
+plain-test-side,2883.7,8.1,Turn · tag,10.4
+plain-test-side,2891.5,8.1,Turn · tag,7.8
+plain-test-side,2900.0,8.1,Turn · tag,8.5
+plain-test-side,2908.3,8.1,Turn · tag,8.3
+plain-test-side,2916.7,8.1,Turn · tag,8.4
+plain-test-side,2924.3,8.1,Turn · tag,7.6
+plain-test-side,2933.5,8.1,Turn · tag,9.2
+plain-test-side,2941.3,8.1,Turn · tag,7.8
+plain-test-side,2950.1,8.1,Turn · tag,8.8
+plain-test-side,2958.2,8,Turn · tag,8.1
+plain-test-side,2966.7,8,Turn · tag,8.5
+plain-test-side,2974.3,8,Turn · tag,7.6
+plain-test-side,2983.3,8,Turn · tag,9.0
+plain-test-side,2990.0,8,Turn · tag,6.7
+plain-test-side,2998.3,8,Turn · tag,8.3
+plain-test-side,3008.7,8,Ascent · tag,10.4
+plain-test-side,3016.6,8,Ascent · tag,7.9
+plain-test-side,3025.0,7.9,Ascent · tag,8.4
+plain-test-side,3033.3,7.9,Ascent · tag,8.3
+plain-test-side,3041.7,7.9,Ascent · tag,8.4
+plain-test-side,3050.0,7.9,Ascent · tag,8.3
+plain-test-side,3058.3,7.9,Ascent · tag,8.3
+plain-test-side,3066.6,7.9,Ascent · tag,8.3
+plain-test-side,3075.0,7.9,Ascent · tag,8.4
+plain-test-side,3083.3,7.9,Ascent · tag,8.3
+plain-test-side,3091.7,7.8,Ascent · tag,8.4
+plain-test-side,3099.9,7.8,Ascent · tag,8.2
+plain-test-side,3108.3,7.8,Ascent · tag,8.4
+plain-test-side,3115.4,7.8,Ascent · tag,7.1
+plain-test-side,3125.0,7.8,Ascent · tag,9.6
+plain-test-side,3133.3,7.8,Ascent · tag,8.3
+plain-test-side,3141.3,7.8,Ascent · tag,8.0
+plain-test-side,3150.1,7.8,Ascent · tag,8.8
+plain-test-side,3158.3,7.7,Ascent · tag,8.2
+plain-test-side,3166.6,7.7,Ascent · tag,8.3
+plain-test-side,3175.0,7.7,Ascent · tag,8.4
+plain-test-side,3183.0,7.7,Ascent · tag,8.0
+plain-test-side,3191.7,7.7,Ascent · tag,8.7
+plain-test-side,3200.0,7.7,Ascent · tag,8.3
+plain-test-side,3208.3,7.7,Ascent · tag,8.3
+plain-test-side,3215.5,7.7,Ascent · tag,7.2
+plain-test-side,3225.0,7.7,Ascent · tag,9.5
+plain-test-side,3233.3,7.7,Ascent · tag,8.3
+plain-test-side,3241.6,7.6,Ascent · tag,8.3
+plain-test-side,3250.0,7.6,Ascent · tag,8.4
+plain-test-side,3258.3,7.6,Ascent · tag,8.3
+plain-test-side,3266.7,7.6,Ascent · tag,8.4
+plain-test-side,3275.0,7.6,Ascent · tag,8.3
+plain-test-side,3283.3,7.6,Ascent · tag,8.3
+plain-test-side,3291.7,7.6,Ascent · tag,8.4
+plain-test-side,3299.1,7.6,Ascent · tag,7.4
+plain-test-side,3308.5,7.5,Ascent · tag,9.4
+plain-test-side,3315.4,7.5,Ascent · tag,6.9
+plain-test-side,3325.3,7.5,Ascent · tag,9.9
+plain-test-side,3333.2,7.5,Ascent · tag,7.9
+plain-test-side,3341.6,7.5,Ascent · tag,8.4
+plain-test-side,3348.4,7.5,Ascent · tag,6.8
+plain-test-side,3358.3,7.5,Ascent · tag,9.9
+plain-test-side,3365.3,7.5,Ascent · tag,7.0
+plain-test-side,3374.1,7.4,Ascent · tag,8.8
+plain-test-side,3383.2,7.4,Ascent · tag,9.1
+plain-test-side,3391.6,7.4,Ascent · tag,8.4
+plain-test-side,3398.3,7.4,Ascent · tag,6.7
+plain-base-side,-1391.8,8.3,Descent,7.9
+plain-base-side,-1383.3,8.3,Descent,8.5
+plain-base-side,-1375.5,8.3,Descent,7.8
+plain-base-side,-1366.7,8.3,Descent,8.8
+plain-base-side,-1358.3,8.4,Descent,8.4
+plain-base-side,-1351.6,8.4,Descent,6.7
+plain-base-side,-1343.3,8.4,Descent,8.3
+plain-base-side,-1333,8.4,Descent,10.3
+plain-base-side,-1326.2,8.4,Descent,6.8
+plain-base-side,-1316.8,8.4,Descent,9.4
+plain-base-side,-1308.3,8.4,Descent,8.5
+plain-base-side,-1301.5,8.4,Descent,6.8
+plain-base-side,-1293.3,8.4,Descent,8.2
+plain-base-side,-1283.9,8.4,Descent,9.4
+plain-base-side,-1276.7,8.5,Descent,7.2
+plain-base-side,-1266.4,8.5,Descent,10.3
+plain-base-side,-1260,8.5,Descent,6.4
+plain-base-side,-1249.9,8.5,Descent,10.1
+plain-base-side,-1242.9,8.5,Descent,7.0
+plain-base-side,-1233.3,8.5,Descent,9.6
+plain-base-side,-1226.4,8.5,Descent,6.9
+plain-base-side,-1216.8,8.5,Descent,9.6
+plain-base-side,-1208.9,8.5,Descent,7.9
+plain-base-side,-1201.7,8.5,Descent,7.2
+plain-base-side,-1191.7,8.6,Descent,10.0
+plain-base-side,-1184.9,8.6,Descent,6.8
+plain-base-side,-1175,8.6,Descent,9.9
+plain-base-side,-1166.7,8.6,Descent,8.3
+plain-base-side,-1159.3,8.6,Descent,7.4
+plain-base-side,-1151.6,8.6,Descent,7.7
+plain-base-side,-1143.3,8.6,Descent,8.3
+plain-base-side,-1134,8.6,Descent,9.3
+plain-base-side,-1125.2,8.6,Descent,8.8
+plain-base-side,-1118,8.6,Descent,7.2
+plain-base-side,-1108.1,8.7,Descent,9.9
+plain-base-side,-1101.5,8.7,Descent,6.6
+plain-base-side,-1093.3,8.7,Descent,8.2
+plain-base-side,-1085,8.7,Descent,8.3
+plain-base-side,-1075,8.7,Descent,10
+plain-base-side,-1066.9,8.7,Descent,8.1
+plain-base-side,-1060,8.7,Descent,6.9
+plain-base-side,-1049.7,8.7,Descent,10.3
+plain-base-side,-1041.8,8.7,Descent,7.9
+plain-base-side,-1033.4,8.8,Descent,8.4
+plain-base-side,-1026.3,8.8,Descent,7.1
+plain-base-side,-1016.4,8.8,Descent,9.9
+plain-base-side,-1008.5,8.8,Descent,7.9
+plain-base-side,-1001.2,8.8,Descent,7.3
+plain-base-side,-991.4,8.8,Descent,9.8
+plain-base-side,-983.4,8.8,Descent,8.0
+plain-base-side,-975.5,8.8,Descent,7.9
+plain-base-side,-966.5,8.8,Descent,9.0
+plain-base-side,-958.4,8.8,Descent,8.1
+plain-base-side,-950.1,8.9,Descent,8.3
+plain-base-side,-941.7,8.9,Descent,8.4
+plain-base-side,-934.7,8.9,Descent,7.0
+plain-base-side,-926,8.9,Descent,8.7
+plain-base-side,-916.4,8.9,Descent,9.6
+plain-base-side,-908.4,8.9,Descent,8.0
+plain-base-side,-900,8.9,Descent,8.4
+plain-base-side,-891.7,8.9,Descent,8.3
+plain-base-side,-883.3,8.9,Descent,8.4
+plain-base-side,-875,8.9,Descent,8.3
+plain-base-side,-866.7,9,Descent,8.3
+plain-base-side,-858.3,9,Descent,8.4
+plain-base-side,-851.6,9,Descent,6.7
+plain-base-side,-841.6,9,Descent,10.0
+plain-base-side,-833.3,9,Descent,8.3
+plain-base-side,-825,9,Descent,8.3
+plain-base-side,-816.7,9,Descent,8.3
+plain-base-side,-808.3,9,Descent,8.4
+plain-base-side,-800,9,Descent,8.3
+plain-base-side,-793.3,9,Descent,6.7
+plain-base-side,-783,9.1,Descent,10.3
+plain-base-side,-775.1,9.1,Descent,7.9
+plain-base-side,-766.7,9.1,Descent,8.4
+plain-base-side,-758.3,9.1,Descent,8.4
+plain-base-side,-750,9.1,Descent,8.3
+plain-base-side,-741.7,9.1,Descent,8.3
+plain-base-side,-733.3,9.1,Descent,8.4
+plain-base-side,-726,9.1,Descent,7.3
+plain-base-side,-718.1,9.1,Descent,7.9
+plain-base-side,-708.3,9.1,Descent,9.8
+plain-base-side,-700.3,9.2,Descent,8.0
+plain-base-side,-691.6,9.2,Descent,8.7
+plain-base-side,-683.4,9.2,Descent,8.2
+plain-base-side,-675,9.2,Descent,8.4
+plain-base-side,-668.3,9.2,Descent,6.7
+plain-base-side,-658.4,9.2,Descent,9.9
+plain-base-side,-650,9.2,Descent,8.4
+plain-base-side,-642.9,9.2,Descent,7.1
+plain-base-side,-633.3,9.2,Descent,9.6
+plain-base-side,-625.3,9.2,Descent,8.0
+plain-base-side,-616.6,9.3,Descent,8.7
+plain-base-side,-608.7,9.3,Descent,7.9
+plain-base-side,-599.9,9.3,Descent,8.8
+plain-base-side,-592.5,9.3,Descent,7.4
+plain-base-side,-584.2,9.3,Descent,8.3
+plain-base-side,-575.1,9.3,Descent,9.1
+plain-base-side,-566.7,9.3,Descent,8.4
+plain-base-side,-558.4,9.3,Descent,8.3
+plain-base-side,-551.6,9.3,Descent,6.8
+plain-base-side,-541.9,9.3,Descent,9.7
+plain-base-side,-533.3,9.4,Descent,8.6
+plain-base-side,-526.6,9.4,Descent,6.7
+plain-base-side,-516.4,9.4,Descent,10.2
+plain-base-side,-508.5,9.4,Descent,7.9
+plain-base-side,-500.7,9.4,Descent,7.8
+plain-base-side,-491.9,9.4,Descent,8.8
+plain-base-side,-484.9,9.4,Descent,7.0
+plain-base-side,-474.6,9.4,Descent,10.3
+plain-base-side,-466.8,9.4,Descent,7.8
+plain-base-side,-460,9.4,Descent,6.8
+plain-base-side,-450,9.5,Descent,10
+plain-base-side,-442.7,9.5,Descent,7.3
+plain-base-side,-435,9.5,Descent,7.7
+plain-base-side,-426.6,9.5,Descent,8.4
+plain-base-side,-416.4,9.5,Descent,10.2
+plain-base-side,-409.1,9.5,Descent,7.3
+plain-base-side,-400.4,9.5,Descent,8.7
+plain-base-side,-392.4,9.5,Descent,8.0
+plain-base-side,-384.2,9.5,Descent,8.2
+plain-base-side,-375.1,9.5,Descent,9.1
+plain-base-side,-366.7,9.5,Descent,8.4
+plain-base-side,-359.9,9.5,Descent,6.8
+plain-base-side,-349.7,9.6,Descent,10.2
+plain-base-side,-341.7,9.6,Descent,8.0
+plain-base-side,-333.3,9.6,Descent,8.4
+plain-base-side,-325.1,9.6,Descent,8.2
+plain-base-side,-318.3,9.6,Descent,6.8
+plain-base-side,-308,9.6,Descent,10.3
+plain-base-side,-300.9,9.6,Descent,7.1
+plain-base-side,-291.4,9.6,Descent,9.5
+plain-base-side,-284.3,9.6,Descent,7.1
+plain-base-side,-275,9.6,Descent,9.3
+plain-base-side,-267.8,9.6,Descent,7.2
+plain-base-side,-259.5,9.6,Descent,8.3
+plain-base-side,-250,9.7,Descent,9.5
+plain-base-side,-241.7,9.7,Descent,8.3
+plain-base-side,-233.3,9.7,Descent,8.4
+plain-base-side,-224.9,9.7,Descent,8.4
+plain-base-side,-216.6,9.7,Descent,8.3
+plain-base-side,-208.4,9.7,Descent,8.2
+plain-base-side,-200,9.7,Descent,8.4
+plain-base-side,-191.7,9.7,Descent,8.3
+plain-base-side,-184.2,9.7,Descent,7.5
+plain-base-side,-174.8,9.7,Descent,9.4
+plain-base-side,-166.7,9.7,Descent,8.1
+plain-base-side,-158.4,9.7,Descent,8.3
+plain-base-side,-150,9.8,Descent,8.4
+plain-base-side,-141.7,9.8,Descent,8.3
+plain-base-side,-133.3,9.8,Descent,8.4
+plain-base-side,-126.6,9.8,Descent,6.7
+plain-base-side,-116.7,9.8,Descent,9.9
+plain-base-side,-108.3,9.8,Descent,8.4
+plain-base-side,-100.1,9.8,Descent,8.2
+plain-base-side,-92,9.8,Descent,8.1
+plain-base-side,-84,9.8,Descent,8
+plain-base-side,-75.9,9.8,Descent,8.1
+plain-base-side,-66.4,9.8,Descent,9.5
+plain-base-side,-58.4,9.8,Descent,8.0
+plain-base-side,-50,9.8,Descent,8.4
+plain-base-side,-41.7,9.8,Descent,8.3
+plain-base-side,-33.3,9.8,Descent,8.4
+plain-base-side,-25,9.8,Descent,8.3
+plain-base-side,-16.6,9.8,Descent,8.4
+plain-base-side,-8.8,9.8,Descent,7.8
+plain-base-side,0,9.9,Descent,8.8
+plain-base-side,7.9,9.9,Descent,7.9
+plain-base-side,16.7,9.9,Descent,8.8
+plain-base-side,23.4,9.9,Descent,6.7
+plain-base-side,33.4,9.9,Descent,10.0
+plain-base-side,41.7,9.9,Descent,8.3
+plain-base-side,50,9.9,Descent,8.3
+plain-base-side,58.2,9.9,Descent,8.2
+plain-base-side,66.7,9.9,Descent,8.5
+plain-base-side,74.9,9.9,Descent,8.2
+plain-base-side,83.3,9.9,Descent,8.4
+plain-base-side,90.3,9.9,Descent,7.0
+plain-base-side,99.2,9.9,Descent,8.9
+plain-base-side,107.4,9.9,Descent,8.2
+plain-base-side,116.6,9.9,Descent,9.2
+plain-base-side,124.4,9.9,Descent,7.8
+plain-base-side,133.4,9.9,Descent,9.0
+plain-base-side,141.6,9.9,Descent,8.2
+plain-base-side,149.8,9.9,Descent,8.2
+plain-base-side,157.6,9.9,Descent,7.8
+plain-base-side,166.8,9.9,Descent,9.2
+plain-base-side,173.3,9.9,Descent,6.5
+plain-base-side,181.6,9.9,Descent,8.3
+plain-base-side,190.9,9.9,Descent,9.3
+plain-base-side,199.4,9.9,Descent,8.5
+plain-base-side,208.5,10,Descent,9.1
+plain-base-side,216.7,10,Descent,8.2
+plain-base-side,225,10,Descent,8.3
+plain-base-side,233.3,10,Descent,8.3
+plain-base-side,241.7,10,Descent,8.4
+plain-base-side,250,10,Descent,8.3
+plain-base-side,257.9,10,Descent,7.9
+plain-base-side,266.7,10,Descent,8.8
+plain-base-side,275,10,Descent,8.3
+plain-base-side,283.4,10,Descent,8.4
+plain-base-side,290.3,10,Descent,6.9
+plain-base-side,300.3,10,Descent,10.0
+plain-base-side,306.7,10,Descent,6.4
+plain-base-side,315,10,Descent,8.3
+plain-base-side,323.5,10,Descent,8.5
+plain-base-side,333.7,10,Descent,10.2
+plain-base-side,340.3,10,Descent,6.6
+plain-base-side,349.4,10,Descent,9.1
+plain-base-side,357.6,10,Descent,8.2
+plain-base-side,366.9,10,Descent,9.3
+plain-base-side,375,10,Descent,8.1
+plain-base-side,383.4,10,Descent,8.4
+plain-base-side,390.3,10,Descent,6.9
+plain-base-side,400.3,10,Descent,10.0
+plain-base-side,407.9,10,Descent,7.6
+plain-base-side,416.8,10,Descent,8.9
+plain-base-side,425,10,Descent,8.2
+plain-base-side,432.7,10,Descent,7.7
+plain-base-side,440.5,10,Bottom plate,7.8
+plain-base-side,449.1,10,Bottom plate,8.6
+plain-base-side,458.5,10,Bottom plate,9.4
+plain-base-side,466.6,10,Bottom plate,8.1
+plain-base-side,475.1,10,Bottom plate,8.5
+plain-base-side,483.3,10,Bottom plate,8.2
+plain-base-side,490.8,10,Bottom plate,7.5
+plain-base-side,498.4,10,Bottom plate,7.6
+plain-base-side,506.7,10,Bottom plate,8.3
+plain-base-side,517,10,Bottom plate,10.3
+plain-base-side,524.9,10,Bottom plate,7.9
+plain-base-side,533.4,10,Bottom plate,8.5
+plain-base-side,540.7,10,Bottom plate,7.3
+plain-base-side,549,10,Turn · tag,8.3
+plain-base-side,556.7,10,Turn · tag,7.7
+plain-base-side,565.5,10,Turn · tag,8.8
+plain-base-side,573.4,10,Turn · tag,7.9
+plain-base-side,581.7,10,Turn · tag,8.3
+plain-base-side,591.4,10,Turn · tag,9.7
+plain-base-side,598.4,10,Turn · tag,7.0
+plain-base-side,608.3,10,Turn · tag,9.9
+plain-base-side,616.7,10,Turn · tag,8.4
+plain-base-side,624.1,10,Turn · tag,7.4
+plain-base-side,632,10,Turn · tag,7.9
+plain-base-side,640.6,10,Turn · tag,8.6
+plain-base-side,650,10,Turn · tag,9.4
+plain-base-side,656.7,10,Turn · tag,6.7
+plain-base-side,666.8,10,Turn · tag,10.1
+plain-base-side,674.9,10,Turn · tag,8.1
+plain-base-side,683.4,10,Turn · tag,8.5
+plain-base-side,691.5,10,Turn · tag,8.1
+plain-base-side,700,10,Turn · tag,8.5
+plain-base-side,708.3,10,Turn · tag,8.3
+plain-base-side,715,10,Turn · tag,6.7
+plain-base-side,724.4,10,Turn · tag,9.4
+plain-base-side,731.7,10,Turn · tag,7.3
+plain-base-side,740.2,10,Turn · tag,8.5
+plain-base-side,750,10,Turn · tag,9.8
+plain-base-side,758.1,10,Turn · tag,8.1
+plain-base-side,766.7,10,Turn · tag,8.6
+plain-base-side,773.3,10,Turn · tag,6.6
+plain-base-side,783.6,10,Turn · tag,10.3
+plain-base-side,791.6,10,Turn · tag,8.0
+plain-base-side,799.6,10,Turn · tag,8.0
+plain-base-side,806.7,10,Turn · tag,7.1
+plain-base-side,815,10,Turn · tag,8.3
+plain-base-side,825.4,10,Turn · tag,10.4
+plain-base-side,833.3,10,Turn · tag,7.9
+plain-base-side,841.4,10,Turn · tag,8.1
+plain-base-side,850.1,10,Turn · tag,8.7
+plain-base-side,858.3,10,Turn · tag,8.2
+plain-base-side,866.6,10,Turn · tag,8.3
+plain-base-side,875,10,Turn · tag,8.4
+plain-base-side,883.2,10,Turn · tag,8.2
+plain-base-side,890.3,10,Turn · tag,7.1
+plain-base-side,900.3,10,Turn · tag,10.0
+plain-base-side,908.2,10,Turn · tag,7.9
+plain-base-side,915,10,Turn · tag,6.8
+plain-base-side,925,10,Turn · tag,10
+plain-base-side,933.3,10,Turn · tag,8.3
+plain-base-side,941.5,10,Turn · tag,8.2
+plain-base-side,948.3,10,Turn · tag,6.8
+plain-base-side,958.3,10,Turn · tag,10.0
+plain-base-side,965,10,Turn · tag,6.7
+plain-base-side,975.1,10,Turn · tag,10.1
+plain-base-side,983.3,10,Turn · tag,8.2
+plain-base-side,990,10,Turn · tag,6.7
+plain-base-side,1000,10,Turn · tag,10
+plain-base-side,1008.4,10,Turn · tag,8.4
+plain-base-side,1015.4,10,Turn · tag,7.0
+plain-base-side,1025,10,Turn · tag,9.6
+plain-base-side,1031.7,9.9,Turn · tag,6.7
+plain-base-side,1040,9.9,Turn · tag,8.3
+plain-base-side,1048.4,9.9,Turn · tag,8.4
+plain-base-side,1057.5,9.9,Turn · tag,9.1
+plain-base-side,1066.9,9.9,Turn · tag,9.4
+plain-base-side,1074.4,9.9,Turn · tag,7.5
+plain-base-side,1083.5,9.9,Turn · tag,9.1
+plain-base-side,1091.5,9.9,Turn · tag,8.0
+plain-base-side,1098.4,9.9,Turn · tag,6.9
+plain-base-side,1108.6,9.9,Turn · tag,10.2
+plain-base-side,1116.6,9.9,Turn · tag,8.0
+plain-base-side,1123.8,9.9,Turn · tag,7.2
+plain-base-side,1133.6,9.9,Turn · tag,9.8
+plain-base-side,1141,9.9,Turn · tag,7.4
+plain-base-side,1150.2,9.9,Turn · tag,9.2
+plain-base-side,1157.4,9.9,Turn · tag,7.2
+plain-base-side,1166.7,9.9,Turn · tag,9.3
+plain-base-side,1175,9.9,Turn · tag,8.3
+plain-base-side,1181.8,9.9,Turn · tag,6.8
+plain-base-side,1191.2,9.9,Turn · tag,9.4
+plain-base-side,1200.1,9.9,Turn · tag,8.9
+plain-base-side,1208.3,9.9,Turn · tag,8.2
+plain-base-side,1216.7,9.9,Turn · tag,8.4
+plain-base-side,1225,9.9,Turn · tag,8.3
+plain-base-side,1233.3,9.9,Turn · tag,8.3
+plain-base-side,1240.4,9.9,Turn · tag,7.1
+plain-base-side,1249.2,9.9,Turn · tag,8.8
+plain-base-side,1256.7,9.8,Turn · tag,7.5
+plain-base-side,1265.9,9.8,Turn · tag,9.2
+plain-base-side,1275.2,9.8,Turn · tag,9.3
+plain-base-side,1283.3,9.8,Turn · tag,8.1
+plain-base-side,1291.7,9.8,Turn · tag,8.4
+plain-base-side,1298.5,9.8,Turn · tag,6.8
+plain-base-side,1308.7,9.8,Turn · tag,10.2
+plain-base-side,1315,9.8,Turn · tag,6.3
+plain-base-side,1323.8,9.8,Turn · tag,8.8
+plain-base-side,1333.3,9.8,Turn · tag,9.5
+plain-base-side,1340.1,9.8,Turn · tag,6.8
+plain-base-side,1350,9.8,Turn · tag,9.9
+plain-base-side,1358.3,9.8,Turn · tag,8.3
+plain-base-side,1366.6,9.8,Turn · tag,8.3
+plain-base-side,1373.3,9.8,Turn · tag,6.7
+plain-base-side,1383.3,9.8,Turn · tag,10.0
+plain-base-side,1390.2,9.8,Turn · tag,6.9
+plain-base-side,1400,9.8,Turn · tag,9.8
+plain-base-side,1408.3,9.8,Turn · tag,8.3
+plain-base-side,1416.7,9.8,Turn · tag,8.4
+plain-base-side,1425,9.7,Turn · tag,8.3
+plain-base-side,1433.4,9.7,Turn · tag,8.4
+plain-base-side,1440,9.7,Turn · tag,6.6
+plain-base-side,1450,9.7,Turn · tag,10
+plain-base-side,1457.8,9.7,Turn · tag,7.8
+plain-base-side,1466.7,9.7,Turn · tag,8.9
+plain-base-side,1475,9.7,Turn · tag,8.3
+plain-base-side,1481.7,9.7,Turn · tag,6.7
+plain-base-side,1490,9.7,Turn · tag,8.3
+plain-base-side,1500.1,9.7,Turn · tag,10.1
+plain-base-side,1508.3,9.7,Turn · tag,8.2
+plain-base-side,1516.7,9.7,Turn · tag,8.4
+plain-base-side,1524.2,9.7,Turn · tag,7.5
+plain-base-side,1533,9.7,Turn · tag,8.8
+plain-base-side,1541.6,9.7,Turn · tag,8.6
+plain-base-side,1549.4,9.7,Turn · tag,7.8
+plain-base-side,1558.4,9.7,Turn · tag,9.0
+plain-base-side,1565.1,9.7,Turn · tag,6.7
+plain-base-side,1574.5,9.6,Turn · tag,9.4
+plain-base-side,1583.3,9.6,Turn · tag,8.8
+plain-base-side,1591.6,9.6,Turn · tag,8.3
+plain-base-side,1600,9.6,Turn · tag,8.4
+plain-base-side,1608.3,9.6,Turn · tag,8.3
+plain-base-side,1616.7,9.6,Turn · tag,8.4
+plain-base-side,1624.4,9.6,Turn · tag,7.7
+plain-base-side,1633.2,9.6,Turn · tag,8.8
+plain-base-side,1641.7,9.6,Turn · tag,8.5
+plain-base-side,1649.5,9.6,Turn · tag,7.8
+plain-base-side,1658.5,9.6,Turn · tag,9.0
+plain-base-side,1666.6,9.6,Turn · tag,8.1
+plain-base-side,1675,9.6,Turn · tag,8.4
+plain-base-side,1681.8,9.6,Turn · tag,6.8
+plain-base-side,1690,9.6,Turn · tag,8.2
+plain-base-side,1698.3,9.6,Turn · tag,8.3
+plain-base-side,1708.3,9.5,Turn · tag,10.0
+plain-base-side,1716.3,9.5,Turn · tag,8.0
+plain-base-side,1724.9,9.5,Turn · tag,8.6
+plain-base-side,1733.4,9.5,Turn · tag,8.5
+plain-base-side,1741.6,9.5,Turn · tag,8.2
+plain-base-side,1748.4,9.5,Turn · tag,6.8
+plain-base-side,1756.7,9.5,Turn · tag,8.3
+plain-base-side,1767,9.5,Turn · tag,10.3
+plain-base-side,1774.3,9.5,Turn · tag,7.3
+plain-base-side,1783.5,9.5,Turn · tag,9.2
+plain-base-side,1791.6,9.5,Turn · tag,8.1
+plain-base-side,1798.4,9.5,Turn · tag,6.8
+plain-base-side,1808.7,9.4,Turn · tag,10.3
+plain-base-side,1816.5,9.4,Turn · tag,7.8
+plain-base-side,1823.6,9.4,Turn · tag,7.1
+plain-base-side,1832.1,9.4,Turn · tag,8.5
+plain-base-side,1840,9.4,Turn · tag,7.9
+plain-base-side,1850.2,9.4,Turn · tag,10.2
+plain-base-side,1858.3,9.4,Turn · tag,8.1
+plain-base-side,1865.8,9.4,Turn · tag,7.5
+plain-base-side,1873.3,9.4,Turn · tag,7.5
+plain-base-side,1883.6,9.4,Turn · tag,10.3
+plain-base-side,1890.1,9.4,Turn · tag,6.5
+plain-base-side,1899,9.4,Turn · tag,8.9
+plain-base-side,1908.2,9.4,Turn · tag,9.2
+plain-base-side,1916.7,9.3,Turn · tag,8.5
+plain-base-side,1925,9.3,Turn · tag,8.3
+plain-base-side,1932.6,9.3,Turn · tag,7.6
+plain-base-side,1941.9,9.3,Turn · tag,9.3
+plain-base-side,1948.3,9.3,Turn · tag,6.4
+plain-base-side,1958,9.3,Turn · tag,9.7
+plain-base-side,1965.8,9.3,Turn · tag,7.8
+plain-base-side,1974.5,9.3,Turn · tag,8.7
+plain-base-side,1983.5,9.3,Turn · tag,9.0
+plain-base-side,1991.6,9.3,Turn · tag,8.1
+plain-base-side,2000,9.3,Turn · tag,8.4
+plain-base-side,2008.3,9.3,Turn · tag,8.3
+plain-base-side,2015.7,9.2,Turn · tag,7.4
+plain-base-side,2025.2,9.2,Turn · tag,9.5
+plain-base-side,2033,9.2,Turn · tag,7.8
+plain-base-side,2041.7,9.2,Turn · tag,8.7
+plain-base-side,2050,9.2,Turn · tag,8.3
+plain-base-side,2057.2,9.2,Turn · tag,7.2
+plain-base-side,2065.1,9.2,Turn · tag,7.9
+plain-base-side,2075.3,9.2,Turn · tag,10.2
+plain-base-side,2083.2,9.2,Turn · tag,7.9
+plain-base-side,2091.7,9.2,Turn · tag,8.5
+plain-base-side,2100,9.2,Turn · tag,8.3
+plain-base-side,2108.3,9.2,Turn · tag,8.3
+plain-base-side,2115.1,9.1,Turn · tag,6.8
+plain-base-side,2124.4,9.1,Turn · tag,9.3
+plain-base-side,2132.4,9.1,Turn · tag,8.0
+plain-base-side,2141.3,9.1,Turn · tag,8.9
+plain-base-side,2150.1,9.1,Turn · tag,8.8
+plain-base-side,2156.7,9.1,Turn · tag,6.6
+plain-base-side,2165.3,9.1,Turn · tag,8.6
+plain-base-side,2173.3,9.1,Turn · tag,8.0
+plain-base-side,2182.4,9.1,Turn · tag,9.1
+plain-base-side,2191.2,9.1,Turn · tag,8.8
+plain-base-side,2200,9,Turn · tag,8.8
+plain-base-side,2207.6,9,Turn · tag,7.6
+plain-base-side,2215.4,9,Turn · tag,7.8
+plain-base-side,2224.2,9,Turn · tag,8.8
+plain-base-side,2233.5,9,Turn · tag,9.3
+plain-base-side,2240.7,9,Turn · tag,7.2
+plain-base-side,2249.7,9,Turn · tag,9.0
+plain-base-side,2257.8,9,Turn · tag,8.1
+plain-base-side,2265.1,9,Turn · tag,7.3
+plain-base-side,2275.3,9,Turn · tag,10.2
+plain-base-side,2283.3,8.9,Turn · tag,8.0
+plain-base-side,2290.8,8.9,Turn · tag,7.5
+plain-base-side,2299.9,8.9,Turn · tag,9.1
+plain-base-side,2308.3,8.9,Turn · tag,8.4
+plain-base-side,2315.5,8.9,Turn · tag,7.2
+plain-base-side,2324.5,8.9,Turn · tag,9.0
+plain-base-side,2333.4,8.9,Turn · tag,8.9
+plain-base-side,2340,8.9,Turn · tag,6.6
+plain-base-side,2348.4,8.9,Turn · tag,8.4
+plain-base-side,2357.1,8.9,Turn · tag,8.7
+plain-base-side,2365.2,8.9,Turn · tag,8.1
+plain-base-side,2374,8.9,Turn · tag,8.8
+plain-base-side,2382.7,8.8,Turn · tag,8.7
+plain-base-side,2391.3,8.8,Turn · tag,8.6
+plain-base-side,2400,8.8,Turn · tag,8.7
+plain-base-side,2408.3,8.8,Turn · tag,8.3
+plain-base-side,2415.8,8.8,Turn · tag,7.5
+plain-base-side,2423.9,8.8,Turn · tag,8.1
+plain-base-side,2433.6,8.8,Turn · tag,9.7
+plain-base-side,2441.6,8.8,Turn · tag,8.0
+plain-base-side,2450,8.7,Turn · tag,8.4
+plain-base-side,2458.4,8.7,Turn · tag,8.4
+plain-base-side,2465.1,8.7,Turn · tag,6.7
+plain-base-side,2475,8.7,Turn · tag,9.9
+plain-base-side,2483.3,8.7,Turn · tag,8.3
+plain-base-side,2490.3,8.7,Turn · tag,7.0
+plain-base-side,2500,8.7,Turn · tag,9.7
+plain-base-side,2508.3,8.7,Turn · tag,8.3
+plain-base-side,2516.3,8.7,Turn · tag,8.0
+plain-base-side,2525,8.7,Turn · tag,8.7
+plain-base-side,2533.3,8.6,Turn · tag,8.3
+plain-base-side,2541.6,8.6,Turn · tag,8.3
+plain-base-side,2550,8.6,Turn · tag,8.4
+plain-base-side,2558.3,8.6,Turn · tag,8.3
+plain-base-side,2566.6,8.6,Turn · tag,8.3
+plain-base-side,2574.9,8.6,Turn · tag,8.3
+plain-base-side,2583.3,8.6,Turn · tag,8.4
+plain-base-side,2591.7,8.6,Turn · tag,8.4
+plain-base-side,2598.4,8.5,Turn · tag,6.7
+plain-base-side,2608.1,8.5,Turn · tag,9.7
+plain-base-side,2616.7,8.5,Turn · tag,8.6
+plain-base-side,2624.9,8.5,Turn · tag,8.2
+plain-base-side,2632.1,8.5,Turn · tag,7.2
+plain-base-side,2641.7,8.5,Turn · tag,9.6
+plain-base-side,2650,8.5,Turn · tag,8.3
+plain-base-side,2656.7,8.5,Turn · tag,6.7
+plain-base-side,2667,8.5,Turn · tag,10.3
+plain-base-side,2675,8.5,Turn · tag,8
+plain-base-side,2682.6,8.4,Turn · tag,7.6
+plain-base-side,2690.1,8.4,Turn · tag,7.5
+plain-base-side,2700,8.4,Turn · tag,9.9
+plain-base-side,2707,8.4,Turn · tag,7
+plain-base-side,2715.2,8.4,Turn · tag,8.2
+plain-base-side,2723.6,8.4,Turn · tag,8.4
+plain-base-side,2733.6,8.4,Turn · tag,10.0
+plain-base-side,2740.1,8.4,Turn · tag,6.5
+plain-base-side,2750.4,8.3,Turn · tag,10.3
+plain-base-side,2758.2,8.3,Turn · tag,7.8
+plain-base-side,2765.5,8.3,Turn · tag,7.3
+plain-base-side,2773.5,8.3,Turn · tag,8.0
+plain-base-side,2782,8.3,Turn · tag,8.5
+plain-base-side,2791.7,8.3,Turn · tag,9.7
+plain-base-side,2800,8.3,Turn · tag,8.3
+plain-base-side,2808.4,8.3,Turn · tag,8.4
+plain-base-side,2816.6,8.2,Turn · tag,8.2
+plain-base-side,2823.4,8.2,Turn · tag,6.8
+plain-base-side,2831.7,8.2,Turn · tag,8.3
+plain-base-side,2841,8.2,Turn · tag,9.3
+plain-base-side,2849.9,8.2,Turn · tag,8.9
+plain-base-side,2858.3,8.2,Turn · tag,8.4
+plain-base-side,2866.6,8.2,Turn · tag,8.3
+plain-base-side,2875,8.2,Turn · tag,8.4
+plain-base-side,2881.9,8.1,Turn · tag,6.9
+plain-base-side,2891.6,8.1,Turn · tag,9.7
+plain-base-side,2898.4,8.1,Turn · tag,6.8
+plain-base-side,2908.3,8.1,Turn · tag,9.9
+plain-base-side,2916.4,8.1,Turn · tag,8.1
+plain-base-side,2923.4,8.1,Turn · tag,7.0
+plain-base-side,2933.3,8.1,Turn · tag,9.9
+plain-base-side,2941,8.1,Turn · tag,7.7
+plain-base-side,2950.2,8,Turn · tag,9.2
+plain-base-side,2958.3,8,Turn · tag,8.1
+plain-base-side,2965.3,8,Turn · tag,7.0
+plain-base-side,2973.4,8,Turn · tag,8.1
+plain-base-side,2982.8,8,Turn · tag,9.4
+plain-base-side,2991.2,8,Turn · tag,8.4
+plain-base-side,2999.5,8,Ascent · tag,8.3
+plain-base-side,3006.7,8,Ascent · tag,7.2
+plain-base-side,3016.7,7.9,Ascent · tag,10.0
+plain-base-side,3024.1,7.9,Ascent · tag,7.4
+plain-base-side,3032.4,7.9,Ascent · tag,8.3
+plain-base-side,3040.3,7.9,Ascent · tag,7.9
+plain-base-side,3049.9,7.9,Ascent · tag,9.6
+plain-base-side,3058.4,7.9,Ascent · tag,8.5
+plain-base-side,3065,7.9,Ascent · tag,6.6
+plain-base-side,3075.3,7.9,Ascent · tag,10.3
+plain-base-side,3083.3,7.8,Ascent · tag,8.0
+plain-base-side,3091.7,7.8,Ascent · tag,8.4
+plain-base-side,3100,7.8,Ascent · tag,8.3
+plain-base-side,3108.4,7.8,Ascent · tag,8.4
+plain-base-side,3116.7,7.8,Ascent · tag,8.3
+plain-base-side,3124.9,7.8,Ascent · tag,8.2
+plain-base-side,3133.4,7.8,Ascent · tag,8.5
+plain-base-side,3140.1,7.8,Ascent · tag,6.7
+plain-base-side,3150.2,7.7,Ascent · tag,10.1
+plain-base-side,3156.6,7.7,Ascent · tag,6.4
+plain-base-side,3166.7,7.7,Ascent · tag,10.1
+plain-base-side,3175,7.7,Ascent · tag,8.3
+plain-base-side,3183.4,7.7,Ascent · tag,8.4
+plain-base-side,3190.4,7.7,Ascent · tag,7.0
+plain-base-side,3200.3,7.7,Ascent · tag,9.9
+plain-base-side,3208.2,7.7,Ascent · tag,7.9
+plain-base-side,3215.1,7.7,Ascent · tag,6.9
+plain-base-side,3225.2,7.7,Ascent · tag,10.1
+plain-base-side,3231.7,7.7,Ascent · tag,6.5
+plain-base-side,3240.7,7.6,Ascent · tag,9.0
+plain-base-side,3250,7.6,Ascent · tag,9.3
+plain-base-side,3258,7.6,Ascent · tag,8
+plain-base-side,3266.7,7.6,Ascent · tag,8.7
+plain-base-side,3274.9,7.6,Ascent · tag,8.2
+plain-base-side,3283.3,7.6,Ascent · tag,8.4
+plain-base-side,3290.5,7.6,Ascent · tag,7.2
+plain-base-side,3300.3,7.6,Ascent · tag,9.8
+plain-base-side,3307.9,7.5,Ascent · tag,7.6
+plain-base-side,3316.7,7.5,Ascent · tag,8.8
+plain-base-side,3324.9,7.5,Ascent · tag,8.2
+plain-base-side,3333.3,7.5,Ascent · tag,8.4
+plain-base-side,3341.6,7.5,Ascent · tag,8.3
+plain-base-side,3350,7.5,Ascent · tag,8.4
+plain-base-side,3358.3,7.5,Ascent · tag,8.3
+plain-base-side,3365.1,7.5,Ascent · tag,6.8
+plain-base-side,3375,7.4,Ascent · tag,9.9
+plain-base-side,3383.3,7.4,Ascent · tag,8.3
+plain-base-side,3391.6,7.4,Ascent · tag,8.3
+plain-base-side,3400,7.4,Ascent · tag,8.4
+plain-base-cold-2,-1391.3,8.3,Descent,7.7
+plain-base-cold-2,-1382.1,8.3,Descent,9.2
+plain-base-cold-2,-1374.0,8.3,Descent,8.1
+plain-base-cold-2,-1365.5,8.3,Descent,8.5
+plain-base-cold-2,-1357.3,8.4,Descent,8.2
+plain-base-cold-2,-1349.0,8.4,Descent,8.3
+plain-base-cold-2,-1340.6,8.4,Descent,8.4
+plain-base-cold-2,-1332.2,8.4,Descent,8.4
+plain-base-cold-2,-1324.0,8.4,Descent,8.2
+plain-base-cold-2,-1315.6,8.4,Descent,8.4
+plain-base-cold-2,-1307.3,8.4,Descent,8.3
+plain-base-cold-2,-1299.0,8.4,Descent,8.3
+plain-base-cold-2,-1290.6,8.4,Descent,8.4
+plain-base-cold-2,-1282.2,8.4,Descent,8.4
+plain-base-cold-2,-1274.0,8.5,Descent,8.2
+plain-base-cold-2,-1265.6,8.5,Descent,8.4
+plain-base-cold-2,-1257.3,8.5,Descent,8.3
+plain-base-cold-2,-1248.9,8.5,Descent,8.4
+plain-base-cold-2,-1240.7,8.5,Descent,8.2
+plain-base-cold-2,-1232.2,8.5,Descent,8.5
+plain-base-cold-2,-1223.9,8.5,Descent,8.3
+plain-base-cold-2,-1215.6,8.5,Descent,8.3
+plain-base-cold-2,-1207.3,8.5,Descent,8.3
+plain-base-cold-2,-1198.9,8.5,Descent,8.4
+plain-base-cold-2,-1190.6,8.6,Descent,8.3
+plain-base-cold-2,-1182.2,8.6,Descent,8.4
+plain-base-cold-2,-1175.2,8.6,Descent,7.0
+plain-base-cold-2,-1165.3,8.6,Descent,9.9
+plain-base-cold-2,-1157.4,8.6,Descent,7.9
+plain-base-cold-2,-1148.9,8.6,Descent,8.5
+plain-base-cold-2,-1141.5,8.6,Descent,7.4
+plain-base-cold-2,-1132.2,8.6,Descent,9.3
+plain-base-cold-2,-1125.0,8.6,Descent,7.2
+plain-base-cold-2,-1115.4,8.6,Descent,9.6
+plain-base-cold-2,-1108.6,8.7,Descent,6.8
+plain-base-cold-2,-1098.6,8.7,Descent,10.0
+plain-base-cold-2,-1091.1,8.7,Descent,7.5
+plain-base-cold-2,-1082.2,8.7,Descent,8.9
+plain-base-cold-2,-1073.9,8.7,Descent,8.3
+plain-base-cold-2,-1065.6,8.7,Descent,8.3
+plain-base-cold-2,-1057.7,8.7,Descent,7.9
+plain-base-cold-2,-1048.8,8.7,Descent,8.9
+plain-base-cold-2,-1040.6,8.7,Descent,8.2
+plain-base-cold-2,-1033.5,8.7,Descent,7.1
+plain-base-cold-2,-1025.5,8.8,Descent,8.0
+plain-base-cold-2,-1016.5,8.8,Descent,9.0
+plain-base-cold-2,-1008.9,8.8,Descent,7.6
+plain-base-cold-2,-998.8,8.8,Descent,10.1
+plain-base-cold-2,-990.7,8.8,Descent,8.1
+plain-base-cold-2,-982.2,8.8,Descent,8.5
+plain-base-cold-2,-974.4,8.8,Descent,7.8
+plain-base-cold-2,-965.5,8.8,Descent,8.9
+plain-base-cold-2,-957.3,8.8,Descent,8.2
+plain-base-cold-2,-948.9,8.8,Descent,8.4
+plain-base-cold-2,-940.6,8.9,Descent,8.3
+plain-base-cold-2,-933.1,8.9,Descent,7.5
+plain-base-cold-2,-923.7,8.9,Descent,9.4
+plain-base-cold-2,-915.6,8.9,Descent,8.1
+plain-base-cold-2,-908.7,8.9,Descent,6.9
+plain-base-cold-2,-898.9,8.9,Descent,9.8
+plain-base-cold-2,-890.6,8.9,Descent,8.3
+plain-base-cold-2,-883.3,8.9,Descent,7.3
+plain-base-cold-2,-874.8,8.9,Descent,8.5
+plain-base-cold-2,-866.4,8.9,Descent,8.4
+plain-base-cold-2,-857.3,9,Descent,9.1
+plain-base-cold-2,-848.9,9,Descent,8.4
+plain-base-cold-2,-840.6,9,Descent,8.3
+plain-base-cold-2,-833.2,9,Descent,7.4
+plain-base-cold-2,-823.8,9,Descent,9.4
+plain-base-cold-2,-815.7,9,Descent,8.1
+plain-base-cold-2,-807.2,9,Descent,8.5
+plain-base-cold-2,-800.4,9,Descent,6.8
+plain-base-cold-2,-790.6,9.1,Descent,9.8
+plain-base-cold-2,-783.2,9.1,Descent,7.4
+plain-base-cold-2,-774.5,9.1,Descent,8.7
+plain-base-cold-2,-766.5,9.1,Descent,8.0
+plain-base-cold-2,-757.0,9.1,Descent,9.5
+plain-base-cold-2,-750.6,9.1,Descent,6.4
+plain-base-cold-2,-740.2,9.1,Descent,10.4
+plain-base-cold-2,-733.3,9.1,Descent,6.9
+plain-base-cold-2,-723.6,9.1,Descent,9.7
+plain-base-cold-2,-715.7,9.1,Descent,7.9
+plain-base-cold-2,-707.6,9.1,Descent,8.1
+plain-base-cold-2,-699.5,9.1,Descent,8.1
+plain-base-cold-2,-690.4,9.2,Descent,9.1
+plain-base-cold-2,-683.9,9.2,Descent,6.5
+plain-base-cold-2,-673.6,9.2,Descent,10.3
+plain-base-cold-2,-667.2,9.2,Descent,6.4
+plain-base-cold-2,-656.9,9.2,Descent,10.3
+plain-base-cold-2,-649.5,9.2,Descent,7.4
+plain-base-cold-2,-640.6,9.2,Descent,8.9
+plain-base-cold-2,-633.3,9.2,Descent,7.3
+plain-base-cold-2,-623.9,9.3,Descent,9.4
+plain-base-cold-2,-615.6,9.3,Descent,8.3
+plain-base-cold-2,-607.3,9.3,Descent,8.3
+plain-base-cold-2,-599.0,9.3,Descent,8.3
+plain-base-cold-2,-590.6,9.3,Descent,8.4
+plain-base-cold-2,-583.7,9.3,Descent,6.9
+plain-base-cold-2,-573.9,9.3,Descent,9.8
+plain-base-cold-2,-566.8,9.3,Descent,7.1
+plain-base-cold-2,-556.9,9.3,Descent,9.9
+plain-base-cold-2,-549.4,9.3,Descent,7.5
+plain-base-cold-2,-540.6,9.3,Descent,8.8
+plain-base-cold-2,-532.3,9.3,Descent,8.3
+plain-base-cold-2,-524.0,9.4,Descent,8.3
+plain-base-cold-2,-515.6,9.4,Descent,8.4
+plain-base-cold-2,-507.3,9.4,Descent,8.3
+plain-base-cold-2,-499.7,9.4,Descent,7.6
+plain-base-cold-2,-490.6,9.4,Descent,9.1
+plain-base-cold-2,-482.2,9.4,Descent,8.4
+plain-base-cold-2,-474.2,9.4,Descent,8.0
+plain-base-cold-2,-467.1,9.4,Descent,7.1
+plain-base-cold-2,-456.9,9.4,Descent,10.2
+plain-base-cold-2,-449.1,9.4,Descent,7.8
+plain-base-cold-2,-440.6,9.5,Descent,8.5
+plain-base-cold-2,-432.2,9.5,Descent,8.4
+plain-base-cold-2,-424.3,9.5,Descent,7.9
+plain-base-cold-2,-417.1,9.5,Descent,7.2
+plain-base-cold-2,-408.2,9.5,Descent,8.9
+plain-base-cold-2,-398.8,9.5,Descent,9.4
+plain-base-cold-2,-390.6,9.5,Descent,8.2
+plain-base-cold-2,-382.2,9.5,Descent,8.4
+plain-base-cold-2,-374.0,9.5,Descent,8.2
+plain-base-cold-2,-365.6,9.5,Descent,8.4
+plain-base-cold-2,-358.1,9.6,Descent,7.5
+plain-base-cold-2,-350.3,9.6,Descent,7.8
+plain-base-cold-2,-341.5,9.6,Descent,8.8
+plain-base-cold-2,-332.3,9.6,Descent,9.2
+plain-base-cold-2,-323.9,9.6,Descent,8.4
+plain-base-cold-2,-315.6,9.6,Descent,8.3
+plain-base-cold-2,-307.3,9.6,Descent,8.3
+plain-base-cold-2,-299.7,9.6,Descent,7.6
+plain-base-cold-2,-291.2,9.6,Descent,8.5
+plain-base-cold-2,-282.1,9.6,Descent,9.1
+plain-base-cold-2,-274.2,9.6,Descent,7.9
+plain-base-cold-2,-265.5,9.6,Descent,8.7
+plain-base-cold-2,-257.3,9.7,Descent,8.2
+plain-base-cold-2,-250.5,9.7,Descent,6.8
+plain-base-cold-2,-240.6,9.7,Descent,9.9
+plain-base-cold-2,-233.0,9.7,Descent,7.6
+plain-base-cold-2,-223.8,9.7,Descent,9.2
+plain-base-cold-2,-217.1,9.7,Descent,6.7
+plain-base-cold-2,-208.9,9.7,Descent,8.2
+plain-base-cold-2,-200.1,9.7,Descent,8.8
+plain-base-cold-2,-190.3,9.7,Descent,9.8
+plain-base-cold-2,-182.3,9.7,Descent,8.0
+plain-base-cold-2,-174.0,9.7,Descent,8.3
+plain-base-cold-2,-165.9,9.7,Descent,8.1
+plain-base-cold-2,-158.9,9.7,Descent,7.0
+plain-base-cold-2,-150.3,9.7,Descent,8.6
+plain-base-cold-2,-140.4,9.7,Descent,9.9
+plain-base-cold-2,-132.5,9.8,Descent,7.9
+plain-base-cold-2,-123.8,9.8,Descent,8.7
+plain-base-cold-2,-117.3,9.8,Descent,6.5
+plain-base-cold-2,-108.5,9.8,Descent,8.8
+plain-base-cold-2,-98.8,9.8,Descent,9.7
+plain-base-cold-2,-90.9,9.8,Descent,7.9
+plain-base-cold-2,-82.2,9.8,Descent,8.7
+plain-base-cold-2,-74.4,9.8,Descent,7.8
+plain-base-cold-2,-66.9,9.8,Descent,7.5
+plain-base-cold-2,-58.5,9.8,Descent,8.4
+plain-base-cold-2,-48.6,9.8,Descent,9.9
+plain-base-cold-2,-41.1,9.8,Descent,7.5
+plain-base-cold-2,-32.1,9.8,Descent,9.0
+plain-base-cold-2,-23.9,9.8,Descent,8.2
+plain-base-cold-2,-16.8,9.8,Descent,7.1
+plain-base-cold-2,-6.9,9.8,Descent,9.9
+plain-base-cold-2,0.0,9.9,Descent,6.9
+plain-base-cold-2,9.6,9.9,Descent,9.6
+plain-base-cold-2,16.1,9.9,Descent,6.5
+plain-base-cold-2,26.4,9.9,Descent,10.3
+plain-base-cold-2,34.3,9.9,Descent,7.9
+plain-base-cold-2,41.1,9.9,Descent,6.8
+plain-base-cold-2,51.4,9.9,Descent,10.3
+plain-base-cold-2,59.3,9.9,Descent,7.9
+plain-base-cold-2,67.1,9.9,Descent,7.8
+plain-base-cold-2,75.1,9.9,Descent,8.0
+plain-base-cold-2,84.4,9.9,Descent,9.3
+plain-base-cold-2,92.6,9.9,Descent,8.2
+plain-base-cold-2,100.3,9.9,Descent,7.7
+plain-base-cold-2,108.2,9.9,Descent,7.9
+plain-base-cold-2,117.9,9.9,Descent,9.7
+plain-base-cold-2,126.0,9.9,Descent,8.1
+plain-base-cold-2,133.9,9.9,Descent,7.9
+plain-base-cold-2,142.8,9.9,Descent,8.9
+plain-base-cold-2,149.9,9.9,Descent,7.1
+plain-base-cold-2,159.6,9.9,Descent,9.7
+plain-base-cold-2,166.6,9.9,Descent,7.0
+plain-base-cold-2,176.3,9.9,Descent,9.7
+plain-base-cold-2,184.1,9.9,Descent,7.8
+plain-base-cold-2,192.8,9.9,Descent,8.7
+plain-base-cold-2,200.8,10,Descent,8.0
+plain-base-cold-2,208.1,10,Descent,7.3
+plain-base-cold-2,218.1,10,Descent,10.0
+plain-base-cold-2,225.1,10,Descent,7.0
+plain-base-cold-2,233.2,10,Descent,8.1
+plain-base-cold-2,242.6,10,Descent,9.4
+plain-base-cold-2,250.4,10,Descent,7.8
+plain-base-cold-2,259.5,10,Descent,9.1
+plain-base-cold-2,267.7,10,Descent,8.2
+plain-base-cold-2,275.9,10,Descent,8.2
+plain-base-cold-2,283.8,10,Descent,7.9
+plain-base-cold-2,291.6,10,Descent,7.8
+plain-base-cold-2,300.1,10,Descent,8.5
+plain-base-cold-2,309.6,10,Descent,9.5
+plain-base-cold-2,317.7,10,Descent,8.1
+plain-base-cold-2,326.1,10,Descent,8.4
+plain-base-cold-2,333.6,10,Descent,7.5
+plain-base-cold-2,342.7,10,Descent,9.1
+plain-base-cold-2,351.0,10,Descent,8.3
+plain-base-cold-2,358.7,10,Descent,7.7
+plain-base-cold-2,367.7,10,Descent,9.0
+plain-base-cold-2,376.0,10,Descent,8.3
+plain-base-cold-2,384.4,10,Descent,8.4
+plain-base-cold-2,391.7,10,Descent,7.3
+plain-base-cold-2,401.0,10,Descent,9.3
+plain-base-cold-2,409.4,10,Descent,8.4
+plain-base-cold-2,417.7,10,Descent,8.3
+plain-base-cold-2,426.1,10,Descent,8.4
+plain-base-cold-2,434.3,10,Descent,8.2
+plain-base-cold-2,442.8,10,Bottom plate,8.5
+plain-base-cold-2,451.0,10,Bottom plate,8.2
+plain-base-cold-2,458.7,10,Bottom plate,7.7
+plain-base-cold-2,467.9,10,Bottom plate,9.2
+plain-base-cold-2,475.0,10,Bottom plate,7.1
+plain-base-cold-2,484.4,10,Bottom plate,9.4
+plain-base-cold-2,491.1,10,Bottom plate,6.7
+plain-base-cold-2,501.4,10,Bottom plate,10.3
+plain-base-cold-2,508.1,10,Bottom plate,6.7
+plain-base-cold-2,517.8,10,Bottom plate,9.7
+plain-base-cold-2,524.4,10,Bottom plate,6.6
+plain-base-cold-2,534.8,10,Bottom plate,10.4
+plain-base-cold-2,542.7,10,Bottom plate,7.9
+plain-base-cold-2,551.1,10,Bottom plate,8.4
+plain-base-cold-2,559.4,10,Turn · tag,8.3
+plain-base-cold-2,566.9,10,Turn · tag,7.5
+plain-base-cold-2,576.3,10,Turn · tag,9.4
+plain-base-cold-2,584.3,10,Turn · tag,8
+plain-base-cold-2,592.8,10,Turn · tag,8.5
+plain-base-cold-2,601.0,10,Turn · tag,8.2
+plain-base-cold-2,609.3,10,Turn · tag,8.3
+plain-base-cold-2,617.7,10,Turn · tag,8.4
+plain-base-cold-2,625.9,10,Turn · tag,8.2
+plain-base-cold-2,632.9,10,Turn · tag,7.0
+plain-base-cold-2,642.8,10,Turn · tag,9.9
+plain-base-cold-2,651.0,10,Turn · tag,8.2
+plain-base-cold-2,659.1,10,Turn · tag,8.1
+plain-base-cold-2,667.8,10,Turn · tag,8.7
+plain-base-cold-2,675.5,10,Turn · tag,7.7
+plain-base-cold-2,683.4,10,Turn · tag,7.9
+plain-base-cold-2,693.0,10,Turn · tag,9.6
+plain-base-cold-2,701.0,10,Turn · tag,8.0
+plain-base-cold-2,709.4,10,Turn · tag,8.4
+plain-base-cold-2,717.7,10,Turn · tag,8.3
+plain-base-cold-2,726.1,10,Turn · tag,8.4
+plain-base-cold-2,734.4,10,Turn · tag,8.3
+plain-base-cold-2,741.1,10,Turn · tag,6.7
+plain-base-cold-2,751.1,10,Turn · tag,10.0
+plain-base-cold-2,759.3,10,Turn · tag,8.2
+plain-base-cold-2,767.7,10,Turn · tag,8.4
+plain-base-cold-2,775.1,10,Turn · tag,7.4
+plain-base-cold-2,784.4,10,Turn · tag,9.3
+plain-base-cold-2,792.7,10,Turn · tag,8.3
+plain-base-cold-2,801.0,10,Turn · tag,8.3
+plain-base-cold-2,808.8,10,Turn · tag,7.8
+plain-base-cold-2,817.0,10,Turn · tag,8.2
+plain-base-cold-2,826.1,10,Turn · tag,9.1
+plain-base-cold-2,834.4,10,Turn · tag,8.3
+plain-base-cold-2,841.7,10,Turn · tag,7.3
+plain-base-cold-2,851.0,10,Turn · tag,9.3
+plain-base-cold-2,859.4,10,Turn · tag,8.4
+plain-base-cold-2,867.8,10,Turn · tag,8.4
+plain-base-cold-2,876.1,10,Turn · tag,8.3
+plain-base-cold-2,883.1,10,Turn · tag,7.0
+plain-base-cold-2,892.7,10,Turn · tag,9.6
+plain-base-cold-2,901.1,10,Turn · tag,8.4
+plain-base-cold-2,909.4,10,Turn · tag,8.3
+plain-base-cold-2,917.7,10,Turn · tag,8.3
+plain-base-cold-2,926.0,10,Turn · tag,8.3
+plain-base-cold-2,934.4,10,Turn · tag,8.4
+plain-base-cold-2,942.7,10,Turn · tag,8.3
+plain-base-cold-2,949.9,10,Turn · tag,7.2
+plain-base-cold-2,959.7,10,Turn · tag,9.8
+plain-base-cold-2,966.9,10,Turn · tag,7.2
+plain-base-cold-2,976.3,10,Turn · tag,9.4
+plain-base-cold-2,984.3,10,Turn · tag,8
+plain-base-cold-2,992.7,10,Turn · tag,8.4
+plain-base-cold-2,999.4,10,Turn · tag,6.7
+plain-base-cold-2,1008.9,10,Turn · tag,9.5
+plain-base-cold-2,1017.1,10,Turn · tag,8.2
+plain-base-cold-2,1025.9,10,Turn · tag,8.8
+plain-base-cold-2,1034.5,10,Turn · tag,8.6
+plain-base-cold-2,1042.7,9.9,Turn · tag,8.2
+plain-base-cold-2,1051.0,9.9,Turn · tag,8.3
+plain-base-cold-2,1058.1,9.9,Turn · tag,7.1
+plain-base-cold-2,1067.8,9.9,Turn · tag,9.7
+plain-base-cold-2,1074.6,9.9,Turn · tag,6.8
+plain-base-cold-2,1084.4,9.9,Turn · tag,9.8
+plain-base-cold-2,1092.7,9.9,Turn · tag,8.3
+plain-base-cold-2,1101.1,9.9,Turn · tag,8.4
+plain-base-cold-2,1109.3,9.9,Turn · tag,8.2
+plain-base-cold-2,1117.7,9.9,Turn · tag,8.4
+plain-base-cold-2,1125.2,9.9,Turn · tag,7.5
+plain-base-cold-2,1134.5,9.9,Turn · tag,9.3
+plain-base-cold-2,1142.7,9.9,Turn · tag,8.2
+plain-base-cold-2,1150.5,9.9,Turn · tag,7.8
+plain-base-cold-2,1159.5,9.9,Turn · tag,9.0
+plain-base-cold-2,1167.7,9.9,Turn · tag,8.2
+plain-base-cold-2,1176.1,9.9,Turn · tag,8.4
+plain-base-cold-2,1184.4,9.9,Turn · tag,8.3
+plain-base-cold-2,1192.7,9.9,Turn · tag,8.3
+plain-base-cold-2,1200.2,9.9,Turn · tag,7.5
+plain-base-cold-2,1209.7,9.9,Turn · tag,9.5
+plain-base-cold-2,1217.3,9.9,Turn · tag,7.6
+plain-base-cold-2,1226.2,9.9,Turn · tag,8.9
+plain-base-cold-2,1234.1,9.9,Turn · tag,7.9
+plain-base-cold-2,1242.8,9.9,Turn · tag,8.7
+plain-base-cold-2,1251.0,9.9,Turn · tag,8.2
+plain-base-cold-2,1259.4,9.8,Turn · tag,8.4
+plain-base-cold-2,1267.7,9.8,Turn · tag,8.3
+plain-base-cold-2,1274.8,9.8,Turn · tag,7.1
+plain-base-cold-2,1284.4,9.8,Turn · tag,9.6
+plain-base-cold-2,1292.7,9.8,Turn · tag,8.3
+plain-base-cold-2,1301.1,9.8,Turn · tag,8.4
+plain-base-cold-2,1309.4,9.8,Turn · tag,8.3
+plain-base-cold-2,1316.5,9.8,Turn · tag,7.1
+plain-base-cold-2,1326.2,9.8,Turn · tag,9.7
+plain-base-cold-2,1334.4,9.8,Turn · tag,8.2
+plain-base-cold-2,1342.8,9.8,Turn · tag,8.4
+plain-base-cold-2,1351.0,9.8,Turn · tag,8.2
+plain-base-cold-2,1358.2,9.8,Turn · tag,7.2
+plain-base-cold-2,1366.5,9.8,Turn · tag,8.3
+plain-base-cold-2,1376.4,9.8,Turn · tag,9.9
+plain-base-cold-2,1384.3,9.8,Turn · tag,7.9
+plain-base-cold-2,1392.7,9.8,Turn · tag,8.4
+plain-base-cold-2,1401.0,9.8,Turn · tag,8.3
+plain-base-cold-2,1409.4,9.8,Turn · tag,8.4
+plain-base-cold-2,1417.7,9.8,Turn · tag,8.3
+plain-base-cold-2,1426.1,9.7,Turn · tag,8.4
+plain-base-cold-2,1434.4,9.7,Turn · tag,8.3
+plain-base-cold-2,1441.1,9.7,Turn · tag,6.7
+plain-base-cold-2,1451.4,9.7,Turn · tag,10.3
+plain-base-cold-2,1458.5,9.7,Turn · tag,7.1
+plain-base-cold-2,1466.9,9.7,Turn · tag,8.4
+plain-base-cold-2,1476.2,9.7,Turn · tag,9.3
+plain-base-cold-2,1483.6,9.7,Turn · tag,7.4
+plain-base-cold-2,1492.7,9.7,Turn · tag,9.1
+plain-base-cold-2,1499.4,9.7,Turn · tag,6.7
+plain-base-cold-2,1508.1,9.7,Turn · tag,8.7
+plain-base-cold-2,1518.0,9.7,Turn · tag,9.9
+plain-base-cold-2,1526.0,9.7,Turn · tag,8.0
+plain-base-cold-2,1534.4,9.7,Turn · tag,8.4
+plain-base-cold-2,1542.3,9.7,Turn · tag,7.9
+plain-base-cold-2,1551.1,9.7,Turn · tag,8.8
+plain-base-cold-2,1559.4,9.7,Turn · tag,8.3
+plain-base-cold-2,1567.7,9.7,Turn · tag,8.3
+plain-base-cold-2,1576.1,9.6,Turn · tag,8.4
+plain-base-cold-2,1583.6,9.6,Turn · tag,7.5
+plain-base-cold-2,1592.9,9.6,Turn · tag,9.3
+plain-base-cold-2,1601.0,9.6,Turn · tag,8.1
+plain-base-cold-2,1609.4,9.6,Turn · tag,8.4
+plain-base-cold-2,1617.7,9.6,Turn · tag,8.3
+plain-base-cold-2,1625.7,9.6,Turn · tag,8.0
+plain-base-cold-2,1634.5,9.6,Turn · tag,8.8
+plain-base-cold-2,1641.6,9.6,Turn · tag,7.1
+plain-base-cold-2,1650.9,9.6,Turn · tag,9.3
+plain-base-cold-2,1658.2,9.6,Turn · tag,7.3
+plain-base-cold-2,1668.1,9.6,Turn · tag,9.9
+plain-base-cold-2,1676.0,9.6,Turn · tag,7.9
+plain-base-cold-2,1684.3,9.6,Turn · tag,8.3
+plain-base-cold-2,1691.5,9.6,Turn · tag,7.2
+plain-base-cold-2,1701.2,9.6,Turn · tag,9.7
+plain-base-cold-2,1707.8,9.5,Turn · tag,6.6
+plain-base-cold-2,1718.1,9.5,Turn · tag,10.3
+plain-base-cold-2,1726.0,9.5,Turn · tag,7.9
+plain-base-cold-2,1734.4,9.5,Turn · tag,8.4
+plain-base-cold-2,1742.7,9.5,Turn · tag,8.3
+plain-base-cold-2,1751.1,9.5,Turn · tag,8.4
+plain-base-cold-2,1759.4,9.5,Turn · tag,8.3
+plain-base-cold-2,1767.5,9.5,Turn · tag,8.1
+plain-base-cold-2,1774.6,9.5,Turn · tag,7.1
+plain-base-cold-2,1784.4,9.5,Turn · tag,9.8
+plain-base-cold-2,1792.4,9.5,Turn · tag,8.0
+plain-base-cold-2,1801.1,9.5,Turn · tag,8.7
+plain-base-cold-2,1809.3,9.4,Turn · tag,8.2
+plain-base-cold-2,1817.5,9.4,Turn · tag,8.2
+plain-base-cold-2,1825.9,9.4,Turn · tag,8.4
+plain-base-cold-2,1833.2,9.4,Turn · tag,7.3
+plain-base-cold-2,1842.0,9.4,Turn · tag,8.8
+plain-base-cold-2,1850.7,9.4,Turn · tag,8.7
+plain-base-cold-2,1859.3,9.4,Turn · tag,8.6
+plain-base-cold-2,1867.6,9.4,Turn · tag,8.3
+plain-base-cold-2,1875.7,9.4,Turn · tag,8.1
+plain-base-cold-2,1882.7,9.4,Turn · tag,7.0
+plain-base-cold-2,1893.0,9.4,Turn · tag,10.3
+plain-base-cold-2,1901.0,9.4,Turn · tag,8.0
+plain-base-cold-2,1908.7,9.4,Turn · tag,7.7
+plain-base-cold-2,1917.5,9.4,Turn · tag,8.8
+plain-base-cold-2,1926.1,9.3,Turn · tag,8.6
+plain-base-cold-2,1932.8,9.3,Turn · tag,6.7
+plain-base-cold-2,1941.1,9.3,Turn · tag,8.3
+plain-base-cold-2,1951.1,9.3,Turn · tag,10.0
+plain-base-cold-2,1959.4,9.3,Turn · tag,8.3
+plain-base-cold-2,1967.4,9.3,Turn · tag,8.0
+plain-base-cold-2,1976.2,9.3,Turn · tag,8.8
+plain-base-cold-2,1984.4,9.3,Turn · tag,8.2
+plain-base-cold-2,1991.5,9.3,Turn · tag,7.1
+plain-base-cold-2,2000.3,9.3,Turn · tag,8.8
+plain-base-cold-2,2009.4,9.3,Turn · tag,9.1
+plain-base-cold-2,2017.8,9.3,Turn · tag,8.4
+plain-base-cold-2,2026.1,9.2,Turn · tag,8.3
+plain-base-cold-2,2034.4,9.2,Turn · tag,8.3
+plain-base-cold-2,2041.1,9.2,Turn · tag,6.7
+plain-base-cold-2,2049.4,9.2,Turn · tag,8.3
+plain-base-cold-2,2059.8,9.2,Turn · tag,10.4
+plain-base-cold-2,2067.7,9.2,Turn · tag,7.9
+plain-base-cold-2,2076.0,9.2,Turn · tag,8.3
+plain-base-cold-2,2084.4,9.2,Turn · tag,8.4
+plain-base-cold-2,2092.7,9.2,Turn · tag,8.3
+plain-base-cold-2,2100.2,9.2,Turn · tag,7.5
+plain-base-cold-2,2109.4,9.1,Turn · tag,9.2
+plain-base-cold-2,2117.7,9.1,Turn · tag,8.3
+plain-base-cold-2,2125.0,9.1,Turn · tag,7.3
+plain-base-cold-2,2132.9,9.1,Turn · tag,7.9
+plain-base-cold-2,2143.0,9.1,Turn · tag,10.1
+plain-base-cold-2,2150.4,9.1,Turn · tag,7.4
+plain-base-cold-2,2159.6,9.1,Turn · tag,9.2
+plain-base-cold-2,2167.7,9.1,Turn · tag,8.1
+plain-base-cold-2,2176.1,9.1,Turn · tag,8.4
+plain-base-cold-2,2184.4,9.1,Turn · tag,8.3
+plain-base-cold-2,2192.7,9.1,Turn · tag,8.3
+plain-base-cold-2,2200.0,9.1,Turn · tag,7.3
+plain-base-cold-2,2207.8,9,Turn · tag,7.8
+plain-base-cold-2,2217.8,9,Turn · tag,10.0
+plain-base-cold-2,2224.4,9,Turn · tag,6.6
+plain-base-cold-2,2232.8,9,Turn · tag,8.4
+plain-base-cold-2,2241.1,9,Turn · tag,8.3
+plain-base-cold-2,2249.4,9,Turn · tag,8.3
+plain-base-cold-2,2257.7,9,Turn · tag,8.3
+plain-base-cold-2,2268.0,9,Turn · tag,10.3
+plain-base-cold-2,2274.9,9,Turn · tag,6.9
+plain-base-cold-2,2284.4,9,Turn · tag,9.5
+plain-base-cold-2,2292.7,8.9,Turn · tag,8.3
+plain-base-cold-2,2301.0,8.9,Turn · tag,8.3
+plain-base-cold-2,2308.2,8.9,Turn · tag,7.2
+plain-base-cold-2,2316.9,8.9,Turn · tag,8.7
+plain-base-cold-2,2326.3,8.9,Turn · tag,9.4
+plain-base-cold-2,2334.3,8.9,Turn · tag,8
+plain-base-cold-2,2342.7,8.9,Turn · tag,8.4
+plain-base-cold-2,2349.5,8.9,Turn · tag,6.8
+plain-base-cold-2,2359.0,8.9,Turn · tag,9.5
+plain-base-cold-2,2367.0,8.9,Turn · tag,8.0
+plain-base-cold-2,2376.2,8.8,Turn · tag,9.2
+plain-base-cold-2,2383.2,8.8,Turn · tag,7.0
+plain-base-cold-2,2393.0,8.8,Turn · tag,9.8
+plain-base-cold-2,2400.0,8.8,Turn · tag,7.0
+plain-base-cold-2,2407.8,8.8,Turn · tag,7.8
+plain-base-cold-2,2417.2,8.8,Turn · tag,9.4
+plain-base-cold-2,2425.4,8.8,Turn · tag,8.2
+plain-base-cold-2,2434.4,8.8,Turn · tag,9.0
+plain-base-cold-2,2442.8,8.8,Turn · tag,8.4
+plain-base-cold-2,2451.1,8.8,Turn · tag,8.3
+plain-base-cold-2,2459.4,8.8,Turn · tag,8.3
+plain-base-cold-2,2466.9,8.7,Turn · tag,7.5
+plain-base-cold-2,2475.7,8.7,Turn · tag,8.8
+plain-base-cold-2,2484.5,8.7,Turn · tag,8.8
+plain-base-cold-2,2492.7,8.7,Turn · tag,8.2
+plain-base-cold-2,2501.1,8.7,Turn · tag,8.4
+plain-base-cold-2,2508.4,8.7,Turn · tag,7.3
+plain-base-cold-2,2517.2,8.7,Turn · tag,8.8
+plain-base-cold-2,2526.1,8.7,Turn · tag,8.9
+plain-base-cold-2,2534.4,8.6,Turn · tag,8.3
+plain-base-cold-2,2542.8,8.6,Turn · tag,8.4
+plain-base-cold-2,2550.8,8.6,Turn · tag,8.0
+plain-base-cold-2,2559.4,8.6,Turn · tag,8.6
+plain-base-cold-2,2567.8,8.6,Turn · tag,8.4
+plain-base-cold-2,2574.5,8.6,Turn · tag,6.7
+plain-base-cold-2,2583.4,8.6,Turn · tag,8.9
+plain-base-cold-2,2592.9,8.6,Turn · tag,9.5
+plain-base-cold-2,2601.0,8.5,Turn · tag,8.1
+plain-base-cold-2,2609.4,8.5,Turn · tag,8.4
+plain-base-cold-2,2616.1,8.5,Turn · tag,6.7
+plain-base-cold-2,2626.4,8.5,Turn · tag,10.3
+plain-base-cold-2,2634.3,8.5,Turn · tag,7.9
+plain-base-cold-2,2642.7,8.5,Turn · tag,8.4
+plain-base-cold-2,2651.1,8.5,Turn · tag,8.4
+plain-base-cold-2,2659.4,8.5,Turn · tag,8.3
+plain-base-cold-2,2666.2,8.5,Turn · tag,6.8
+plain-base-cold-2,2676.4,8.5,Turn · tag,10.2
+plain-base-cold-2,2684.1,8.4,Turn · tag,7.7
+plain-base-cold-2,2692.8,8.4,Turn · tag,8.7
+plain-base-cold-2,2701.0,8.4,Turn · tag,8.2
+plain-base-cold-2,2708.3,8.4,Turn · tag,7.3
+plain-base-cold-2,2718.0,8.4,Turn · tag,9.7
+plain-base-cold-2,2724.4,8.4,Turn · tag,6.4
+plain-base-cold-2,2734.3,8.4,Turn · tag,9.9
+plain-base-cold-2,2742.7,8.4,Turn · tag,8.4
+plain-base-cold-2,2749.4,8.3,Turn · tag,6.7
+plain-base-cold-2,2759.7,8.3,Turn · tag,10.3
+plain-base-cold-2,2766.8,8.3,Turn · tag,7.1
+plain-base-cold-2,2776.2,8.3,Turn · tag,9.4
+plain-base-cold-2,2784.3,8.3,Turn · tag,8.1
+plain-base-cold-2,2791.3,8.3,Turn · tag,7
+plain-base-cold-2,2801.2,8.3,Turn · tag,9.9
+plain-base-cold-2,2809.4,8.3,Turn · tag,8.2
+plain-base-cold-2,2817.8,8.2,Turn · tag,8.4
+plain-base-cold-2,2824.4,8.2,Turn · tag,6.6
+plain-base-cold-2,2833.9,8.2,Turn · tag,9.5
+plain-base-cold-2,2842.9,8.2,Turn · tag,9.0
+plain-base-cold-2,2850.2,8.2,Turn · tag,7.3
+plain-base-cold-2,2859.6,8.2,Turn · tag,9.4
+plain-base-cold-2,2867.6,8.2,Turn · tag,8.0
+plain-base-cold-2,2875.1,8.2,Turn · tag,7.5
+plain-base-cold-2,2884.6,8.1,Turn · tag,9.5
+plain-base-cold-2,2891.1,8.1,Turn · tag,6.5
+plain-base-cold-2,2901.4,8.1,Turn · tag,10.3
+plain-base-cold-2,2909.4,8.1,Turn · tag,8.0
+plain-base-cold-2,2917.8,8.1,Turn · tag,8.4
+plain-base-cold-2,2926.1,8.1,Turn · tag,8.3
+plain-base-cold-2,2932.7,8.1,Turn · tag,6.6
+plain-base-cold-2,2941.9,8.1,Turn · tag,9.2
+plain-base-cold-2,2949.5,8.1,Turn · tag,7.6
+plain-base-cold-2,2959.8,8,Turn · tag,10.3
+plain-base-cold-2,2967.7,8,Turn · tag,7.9
+plain-base-cold-2,2975.6,8,Turn · tag,7.9
+plain-base-cold-2,2984.3,8,Turn · tag,8.7
+plain-base-cold-2,2991.1,8,Turn · tag,6.8
+plain-base-cold-2,3001.1,8,Turn · tag,10.0
+plain-base-cold-2,3009.4,8,Ascent · tag,8.3
+plain-base-cold-2,3017.7,8,Ascent · tag,8.3
+plain-base-cold-2,3026.0,7.9,Ascent · tag,8.3
+plain-base-cold-2,3034.2,7.9,Ascent · tag,8.2
+plain-base-cold-2,3042.8,7.9,Ascent · tag,8.6
+plain-base-cold-2,3051.0,7.9,Ascent · tag,8.2
+plain-base-cold-2,3059.4,7.9,Ascent · tag,8.4
+plain-base-cold-2,3067.7,7.9,Ascent · tag,8.3
+plain-base-cold-2,3075.9,7.9,Ascent · tag,8.2
+plain-base-cold-2,3084.1,7.9,Ascent · tag,8.2
+plain-base-cold-2,3091.1,7.8,Ascent · tag,7.0
+plain-base-cold-2,3101.4,7.8,Ascent · tag,10.3
+plain-base-cold-2,3109.4,7.8,Ascent · tag,8.0
+plain-base-cold-2,3117.7,7.8,Ascent · tag,8.3
+plain-base-cold-2,3126.0,7.8,Ascent · tag,8.3
+plain-base-cold-2,3133.6,7.8,Ascent · tag,7.6
+plain-base-cold-2,3143.0,7.8,Ascent · tag,9.4
+plain-base-cold-2,3149.4,7.8,Ascent · tag,6.4
+plain-base-cold-2,3159.3,7.7,Ascent · tag,9.9
+plain-base-cold-2,3167.8,7.7,Ascent · tag,8.5
+plain-base-cold-2,3174.4,7.7,Ascent · tag,6.6
+plain-base-cold-2,3183.9,7.7,Ascent · tag,9.5
+plain-base-cold-2,3192.9,7.7,Ascent · tag,9.0
+plain-base-cold-2,3199.7,7.7,Ascent · tag,6.8
+plain-base-cold-2,3209.4,7.7,Ascent · tag,9.7
+plain-base-cold-2,3217.6,7.7,Ascent · tag,8.2
+plain-base-cold-2,3226.0,7.7,Ascent · tag,8.4
+plain-base-cold-2,3233.5,7.7,Ascent · tag,7.5
+plain-base-cold-2,3241.1,7.6,Ascent · tag,7.6
+plain-base-cold-2,3250.9,7.6,Ascent · tag,9.8
+plain-base-cold-2,3259.5,7.6,Ascent · tag,8.6
+plain-base-cold-2,3267.8,7.6,Ascent · tag,8.3
+plain-base-cold-2,3274.9,7.6,Ascent · tag,7.1
+plain-base-cold-2,3282.7,7.6,Ascent · tag,7.8
+plain-base-cold-2,3292.5,7.6,Ascent · tag,9.8
+plain-base-cold-2,3299.4,7.6,Ascent · tag,6.9
+plain-base-cold-2,3307.7,7.5,Ascent · tag,8.3
+plain-base-cold-2,3316.0,7.5,Ascent · tag,8.3
+plain-base-cold-2,3326.4,7.5,Ascent · tag,10.4
+plain-base-cold-2,3333.7,7.5,Ascent · tag,7.3
+plain-base-cold-2,3342.8,7.5,Ascent · tag,9.1
+plain-base-cold-2,3349.4,7.5,Ascent · tag,6.6
+plain-base-cold-2,3357.7,7.5,Ascent · tag,8.3
+plain-base-cold-2,3366.1,7.5,Ascent · tag,8.4
+plain-base-cold-2,3374.4,7.5,Ascent · tag,8.3
+plain-base-cold-2,3383.1,7.4,Ascent · tag,8.7
+plain-base-cold-2,3393.0,7.4,Ascent · tag,9.9
+plain-base-cold-2,3399.7,7.4,Ascent · tag,6.7
