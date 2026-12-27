@@ -11,9 +11,9 @@ import { animalSize, shoreAnimals, wildlife } from '../src/wildlife.ts'
 const { sin, cos, exp, max, abs, sign } = Math
 const step = T.MathUtils.smoothstep
 // The deformation in the vertex program, for one rest vertex in body space.
-// It is a copy by hand, checked against the GPU to a thousandth of a
-// millimetre. `program` below fails when the shader moves on without it.
-const program = '97bfe1bfab73'
+// This hand copy matched the GPU within .001 mm at the pectorals and
+// .01 mm overall in spot checks. `program` catches changes to the shader.
+const program = '3232548cb61a'
 export function pose(g: T.BufferGeometry, u: Record<string,{value:number}>, i: number, out: T.Vector3) {
   const { position, part, section, girth } = g.attributes
   const [beat,power,trim,turn,forage,breath] = ['beat','power','trim','turn','forage','breath'].map(k=>u[k].value)
@@ -25,8 +25,14 @@ export function pose(g: T.BufferGeometry, u: Record<string,{value:number}>, i: n
   }
   if (kind===2) {
     const span=step(abs(z),.10,.47), a=trim*step(abs(z),.117,.46)*(x>=-.1?1:0), chord=girth.getX(i)*(1-level**3)
-    const load=power*span*span*(.70+.30*(1-chord))
+    const load=power*span*span*(.70+.30*(1-chord))*(x>=-.1 ? 1-abs(u.dihedral.value) : 1)
     py+=z*a+load*(.034*sin(beat*.52+5*x+1.1*chord)+.012*sin(beat+2*chord))+.020*span**3
+    if (x>=-.1) {
+      const angle=u.dihedral.value*step(abs(z),.105,.22)*(1-.5*chord*(1-level))
+      const width=(abs(pz)-.12)*.535, height=(py+.135)*.471
+      pz=sign(z)*(.12+(width*cos(angle)-height*sin(angle))/.535)
+      py=-.135+(width*sin(angle)+height*cos(angle))/.471
+    }
   }
   if (kind===0) pz+=.0032*breath*sign(pz)*exp(-(((x-.45)/.080)**2)-((level+.35)/.45)**2)
   const angle=(at: number) => {
@@ -181,12 +187,32 @@ for (const low of [true, false]) {
   assert(tip.length>4)
   let flare=0
   const v=new T.Vector3(), motion=skin.material.uniforms as Record<string,{value:number}>
-  for (let t=0;t<9;t+=.11) {
+  for (const pitch of [-.15,0,.15]) for (let t=0;t<9;t+=.11) {
+    root.rotation.z=pitch
     swim(t,.1*sin(t))
     const heights=tip.map(i=>pose(g,motion,i,v).y*.471)
     flare=Math.max(flare,Math.max(...heights)-Math.min(...heights))
   }
   assert(flare<.012, `pectoral tip flares ${(flare*100).toFixed(1)} cm`)
+
+  // Both tips pitch down on a rise and flatten on a dive. The paired
+  // fins hinge at the shoulder, keeping the same reach. Hold the rest
+  // of the stroke fixed to distinguish this from a simple bank.
+  const stroke=(pitch: number) => {
+    root.rotation.z=pitch
+    swim(5,0)
+    const result: T.Vector3[]=[]
+    for (let i=0;i<position.count;i++)
+      if (part.getX(i)===2 && position.getX(i)>-.1 && section.getX(i)===1)
+        result.push(pose(g,motion,i,new T.Vector3()).multiply(root.scale))
+    return result
+  }
+  const rise=stroke(.15), sink=stroke(-.15), level=stroke(0)
+  assert(level.some(p=>p.z<0) && level.some(p=>p.z>0))
+  for (const [i,p] of level.entries()) {
+    assert(rise[i].y<p.y-.03 && sink[i].y>p.y+.03)
+    assert(abs(rise[i].z)<abs(p.z) && abs(sink[i].z)>abs(p.z))
+  }
 
   const values = () => ['beat','power','turn','trim'].map(key=>skin.material.uniforms[key].value)
   swim(5,.18)
