@@ -857,7 +857,9 @@ export class DiveScene {
     }
     const water = waterline(d)
     const { ready, surface, rising, air, shot, depart } = water
-    const pose = strokePose(d, 0, t)
+    // The hand and the line both choose a station from this stroke, including in replay.
+    this.alpha = d.drift?.cycle ?? d.filmPhase ?? d.cycle
+    const pose = strokePose(d, this.alpha, t)
     pose.torch = !!this.updateTorch
     const reverse = pose.reverse
     const slipped = smooth(d.t / 2.13),
@@ -1311,8 +1313,6 @@ export class DiveScene {
       }
     }
     pose.glance *= 1 - .84 * prone
-    this.alpha = d.drift?.cycle ?? d.filmPhase ?? d.cycle
-    pose.cycle = this.alpha
     if (d.tag && d.up && d.e.lanyard === 'waist') {
       pose.harnessClearance = smooth((d.d - d.target + 1.4) / .7)
       pose.stopperClearance = smooth((d.d - d.target + .68) / .55)
