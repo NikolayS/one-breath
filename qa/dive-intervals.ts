@@ -52,3 +52,36 @@ export function splitDive(frames: DiveFrame[], tag: number) {
     turn: segment(tag - 1400, tag + 3400),
   }
 }
+
+export interface TagFrame {
+  t: number
+  callback: number
+  depth: number
+  phase: string
+  cue: boolean
+}
+
+// Preserve the original tag sample set. Both endpoints must lie in the
+// 4.8 s window. Keep the animation timestamp and the actual callback clock
+// separate. A delayed callback can be followed by one that catches up.
+export function tagWindow(rows: TagFrame[], turn: number, trace?: { markUs: number, mark: number, paintsUs: number[] }) {
+  const round = (n: number) => +n.toFixed(2)
+  const cue = rows.find(r => r.t <= turn && r.cue)
+  const samples = rows.filter(r => r.t >= turn - 1400 && r.t <= turn + 3400)
+  const intervals = samples.slice(1).map((r, i) => {
+    const prev = samples[i]
+    assert(r.t > prev.t && r.callback >= prev.callback, 'Tag clocks moved backwards')
+    const ms = round(r.t - prev.t), callbackGap = round(r.callback - prev.callback)
+    return {
+      from: prev.depth, to: r.depth, phase: r.phase,
+      ms, endMs: round(r.t - turn), afterCueMs: cue ? round(r.t - cue.t) : null,
+      callbackGap, callbackLag: round(r.callback - r.t), delayed: ms > 16.8 || callbackGap > 16.8,
+    }
+  })
+  // Tracing uses monotonic microseconds. The mark at the first 9.2 m HUD
+  // sample ties that clock to performance.now(). It can precede the label.
+  const paintMs = trace?.markUs ? trace.paintsUs
+    .filter(t => t >= trace.markUs - 40000 && t < trace.markUs + 220000)
+    .map(t => round((t - trace.markUs) / 1000 + trace.mark - turn)).sort((a, b) => a - b) : null
+  return { cueMs: cue ? round(cue.t - turn) : null, markMs: trace?.mark ? round(trace.mark - turn) : null, paintMs, intervals }
+}

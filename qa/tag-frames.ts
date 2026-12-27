@@ -1,14 +1,16 @@
-// bun qa/tag-frames.ts [--paint] [--cold] [--side] [--entry] [--high] [--site=24]
+// bun qa/tag-frames.ts [--intervals] [--paint] [--cold] [--side] [--entry] [--high] [--site=24]
 // Play the built site at 1×. The stepped camera tests cannot measure stalls.
 // Run one camera per invocation to keep the first sample. Tracing can affect
 // timings. Compare the same flags, window size and hardware across builds.
+// --intervals prints the full turn window. End, cue, mark and paint times are in
+// milliseconds relative to the animation timestamp of the Turn input.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { resolve, sep } from 'node:path'
 import { key } from '../src/profile.ts'
 import { sites } from '../src/world.ts'
 import { root } from '../tools/bundle.ts'
-import { splitDive, type DiveFrame } from './dive-intervals.ts'
+import { splitDive, tagWindow, type DiveFrame, type TagFrame } from './dive-intervals.ts'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const paint = Bun.argv.includes('--paint'), cold = Bun.argv.includes('--cold'), side = Bun.argv.includes('--side')
@@ -89,49 +91,49 @@ try {
     })
     await cdp.send('Tracing.start', { categories: 'devtools.timeline,blink.user_timing,disabled-by-default-devtools.timeline.invalidationTracking', transferMode: 'ReportEvents' })
   }
-  type Frame = { t: number, depth: number, phase: string }
-  const { rows, at } = await page.evaluate(() => new Promise<{ rows: Frame[], at: number }>((done, reject) => {
+  type Run = { rows: TagFrame[], at: number, markAt: number }
+  const { rows, at, markAt } = await page.evaluate(() => new Promise<Run>((done, reject) => {
     const value = document.querySelector('#value'), phase = document.querySelector('#phase'), start = performance.now()
-    const rows: Frame[] = []
-    let at = 0, marked = false
+    const label = document.querySelector('#turnLabel')
+    const rows: TagFrame[] = []
+    let at = 0, markAt = 0
     function step(t: number) {
-      const depth = parseFloat(value.textContent)
-      if (!marked && depth >= 9.2) {
-        performance.mark('tag-window')
-        marked = true
-      }
-      rows.push({ t, depth, phase: phase.textContent })
+      const callback = performance.now(), depth = parseFloat(value.textContent)
+      if (!markAt && depth >= 9.2) markAt = performance.mark('tag-window').startTime
+      rows.push({ t, callback, depth, phase: phase.textContent, cue: label.textContent === 'Tag & turn' })
       if (!at && (depth >= 9.9 || phase.textContent === 'Bottom plate')) {
         at = t
         document.querySelector<HTMLButtonElement>('#turn').click()
       }
-      if (at && t - at > 4550) return done({ rows, at })
+      if (at && t - at > 4550) return done({ rows, at, markAt })
       if (t - start > 22000) return reject(Error('Did not complete the turn'))
       requestAnimationFrame(step)
     }
     requestAnimationFrame(step)
-  })) as { rows: Frame[], at: number }
+  })) as Run
   await page.keyboard.up('Space')
   if (cdp) {
     const finished = new Promise(resolve => cdp.once('Tracing.tracingComplete', resolve))
     await cdp.send('Tracing.end')
     await finished
-    const count = paints.filter(t => t >= mark - 40000 && t < mark + 220000).length
-    console.log('Control row paints in 260 ms', mark && count ? count : 'unavailable')
   }
   assert.deepEqual(errors, [])
   if (entry) {
     const frames = await page.evaluate(() => (window as typeof window & { finishIntervals(): DiveFrame[] }).finishIntervals())
     console.log('Dive intervals (ms)', JSON.stringify(splitDive(frames, at)))
   }
-  const samples = rows.filter(r => r.t >= at - 1400 && r.t <= at + 3400)
-  assert(samples.length > 2 && samples.some(r => r.phase.includes('tag')) && rows.at(-1).depth < 9.3, 'Missed the tag or ascent')
-  const intervals = samples.slice(1).map((r, i) => ({ ms: +(r.t - samples[i].t).toFixed(2), from: samples[i].depth, to: r.depth, phase: r.phase }))
+  const timing = tagWindow(rows, at, { markUs: mark, mark: markAt, paintsUs: paints })
+  const { intervals, cueMs, paintMs } = timing
+  if (paint) console.log('Control row paints in 260 ms', paintMs?.length ?? 'unavailable')
+  if (Bun.argv.includes('--intervals')) console.log('Tag intervals (ms)', JSON.stringify(timing))
+  assert(intervals.length > 1 && intervals.some(r => r.phase.includes('tag')) && rows.at(-1).depth < 9.3, 'Missed the tag or ascent')
   const sorted = intervals.map(r => r.ms).sort((a, b) => a - b)
   const q = (p: number) => sorted[Math.round((sorted.length - 1) * p)]
   const slow = intervals.filter(r => r.ms > 16.8)
   console.log({ samples: sorted.length, median: q(.5), p99: q(.99), max: q(1), slow: slow.length })
-  if (slow.length) console.log('Intervals over 16.8 ms, first 10', slow.slice(0, 10))
+  console.log('Tag cue (ms)', cueMs, 'largest callback gap (ms)', Math.max(...intervals.map(r => r.callbackGap)))
+  const delayed = intervals.filter(r => r.delayed)
+  if (delayed.length) console.log('Animation or callback intervals over 16.8 ms, first 10', delayed.slice(0, 10))
 } finally {
   await browser.close()
 }
