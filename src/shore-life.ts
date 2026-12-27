@@ -114,7 +114,7 @@ export function shoresColonies(w, target: number) {
   }
   if (target <= 15) return sandDollars(w, floor, !!target)
   // The Shores canyon has tube anemones in the sediment between gorgonians.
-  // https://californiadiver.com/taking-a-closer-look-at-la-jolla-shores/
+  // https://www.lajollafreediveclub.com/map (North Wall)
   const rng = randGen(17914)
   const material = new T.ShaderMaterial({
     side: T.DoubleSide,
