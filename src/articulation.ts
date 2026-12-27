@@ -245,6 +245,13 @@ function lowerBody(body, p) {
       // thighs open first and the heels follow them down.
       hip += (mono ? .50 : bare ? .74 : .78) * p.plant.fold
       knee += (mono ? .20 : bare ? .35 : .85) * p.plant.fold
+      // As the supporting arm crosses the lap, leave room under its cuff.
+      // Open the hip and knee together to keep the shin and blade aligned.
+      if (mono || (style === 'bi' && s < 0)) {
+        const room = (mono ? .035 : .16) * pulse(p.plant.age, .48, .72, 1.06, 1.32)
+        hip -= room
+        knee -= room
+      }
     }
     if (p.reverse) {
       // The hips fold first. Long blades trail the heels through the
