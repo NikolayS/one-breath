@@ -1637,6 +1637,13 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       target.y += .17 * release
       target.z += .06 * release
       target.addScaledVector(V(-.15, .02, -.03), exit * pulse(brace, .01, .20, .38, .69))
+      // As the shoulder rises above the grip, the wrist bends towards
+      // the index finger. Allow for the angle before lifting away.
+      const { feed, back, lift } = p.reverse
+      if (feed || back || lift) {
+        const slide = feed * flex(dir.dot(p.braceAxis), .58, .81) - back
+        target.add(V(0, slide, -lift).applyQuaternion(lineFrame))
+      }
       pole.lerp(bend, p.pull && p.reverse.turned ? flex(brace, 0, .4) : brace)
     } else if (p.brace && !catching) {
       // Lay the thumb edge along the line. Offset the heel of the palm
@@ -1836,7 +1843,9 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // used to fold the elbow through the ribs and snap it back out.
     // Let the elbow lead a single arc into the first upward reach.
     // Let go upright in FIM, the hand is at the hip already and needs no arc.
-    const free = p.pull && p.reverse.turned ? 0 : pulse(unload, 0, .107, .24, .44)
+    // A higher shoulder needs more time to draw the wrist away.
+    const lead = p.reverse.turned ? .14 : .107
+    const free = p.pull && p.reverse.turned ? 0 : pulse(unload, 0, lead, .24, .44)
     const upper = offLine.upper(unload / .44), lower = offLine.lower(unload / .44)
     d.applyQuaternion(q().slerp(align(d, upper), free))
     fore.applyQuaternion(q().slerp(align(fore, lower), free))
@@ -2005,7 +2014,8 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       palm.slerp(guide, flex(brace, 0, .62)).slerp(lineFrame, flex(brace, .32, 1))
     } else {
       // Release thumb rotation before the cable passes behind the hand.
-      const weight = unload > 0 ? 1 - smooth(unload / .29) : flex(brace, catching ? .08 : .28, 1)
+      const follow = upright && !p.pull ? (p.bare ? .31 : .33) : .29
+      const weight = unload > 0 ? 1 - smooth(unload / follow) : flex(brace, catching ? .08 : .28, 1)
       if (unload > 0 && upright > 0) palm.slerp(frame(fore, V(1, 0, 0)), upright * flex(weight, 0, .5))
       palm.slerp(lineFrame, mix(weight, flex(weight, .3, 1), upright))
     }
