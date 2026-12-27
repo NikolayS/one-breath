@@ -6,7 +6,7 @@ import { clock, Dive, events, pretty, snorkelLead, turnAge } from '../src/engine
 import { pullReadout } from '../src/pull-timing.ts'
 import { strokeControl } from '../src/glide.ts'
 import { fresh, loadout } from '../src/equipment.ts'
-import { trainingProfile } from '../src/training.ts'
+import { eliteProfile, trainingProfile } from '../src/training.ts'
 import { sites } from '../src/world.ts'
 const { AscentAdvice } = await import('../src/ascent-advice.ts').catch(() => ({} as any))
 
@@ -89,5 +89,40 @@ for (const touch of [true, false]) {
   }
   assert.equal(line('FIM', 'Competition', { turnAt: 20 }).title, tap)
   assert.equal(line('CWT', 'Competition', { turnAt: 20 }).title, touch ? 'Hold Kick' : 'Hold Space to kick')
+}
+// In the Cove dive a distance goal flashed between a timed catch and
+// the next pull request. Follow four requests, then ignore one to coast.
+{
+  const site = sites[30], code = 'FIM'
+  const d = new Dive({code, site, target: 15, training: eliteProfile(code), mode: 'Training', assist: true,
+    perks: loadout(fresh(), events.FIM, site).perks})
+  const control = d.strokes = strokeControl(d)
+  d.start()
+  let taps = 0, due = 0, heldTo = 0, coast = false
+  for (let i = 0; i < 90 * 20 && !d.finished; i++) {
+    const held = d.t < heldTo
+    control.tick(d, 1/90, held)
+    if (d.phase !== 'down' || d.t < 2.2) continue
+    const reading = pullReadout(d, control)
+    const {title, hint} = say(d, d.e, d.phase, false, false, false, false, false, false, false,
+      held, d.cycle < control.until, d.buoyancy, false, false, true, false, false, {matches:true}, 1,
+      () => false, null, {now: () => d.t*1000}, 0, false, false, null, null, false, 0, null,
+      turnAge, pretty, clock, snorkelLead, () => false, {}, reading)
+    if (hint.startsWith('Next glide mark')) {
+      assert.equal(taps, 5, 'glide goal interrupted the pull sequence')
+      coast = true
+      break
+    }
+    if (!taps || (due && d.t >= due)) {
+      control.press(d)
+      taps++
+      due = 0
+      heldTo = d.t + .13
+    } else if (reading?.due && !due && taps < 5) {
+      assert.equal(title, 'Pull now')
+      due = d.t + .28
+    }
+  }
+  assert(coast, 'bring the goal back on a sustained glide')
 }
 console.log('PASS · One readable instruction for each part of the way up')
