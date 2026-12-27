@@ -1,0 +1,11 @@
+engine,version,interval_setting_ms,between_touches_ms,phase,depth,prompt,duration_ms
+chromium,before,425,451,Descent,2.7 m,Next pull queued,699
+chromium,before,900,967,Descent,3.1 m,Next pull queued,475
+chromium,after,425,449,Descent,2.7 m,Pull pending,717
+chromium,after,425,449,Descent,3.3 m,Too early,517
+chromium,after,900,925,Descent,3.0 m,Pull pending,523
+chromium,after,900,925,Descent,3.6 m,Next pull queued,502
+webkit,after,425,431,Descent,2.7 m,Pull pending,698
+webkit,after,425,431,Descent,3.3 m,Too early,519
+webkit,after,900,900,Descent,3.0 m,Pull pending,551
+webkit,after,900,900,Descent,3.6 m,Next pull queued,517

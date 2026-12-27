@@ -1,0 +1,9 @@
+engine,version,code,width,first_10m_phase,first_10m_turn_label,first_10m_ms,turn_press_ms,post_turn_phase
+chromium,before,CNF,390,Descent,Turn early,14188,14289,Early turn
+chromium,before,FIM,320,Descent,Turn early,14244,14318,Early turn
+chromium,after,CWT,390,Bottom plate,Tag & turn,12397,12481,Turn · tag
+chromium,after,CWTB,390,Bottom plate,Tag & turn,13449,13541,Turn · tag
+chromium,after,CNF,390,Bottom plate,Tag & turn,14396,14489,Turn · tag
+chromium,after,FIM,320,Bottom plate,Tag & turn,14510,14577,Turn · tag
+webkit,after,CNF,390,Bottom plate,Tag & turn,14381,14427,Turn · tag
+webkit,after,FIM,320,Bottom plate,Tag & turn,14512,14548,Turn · tag

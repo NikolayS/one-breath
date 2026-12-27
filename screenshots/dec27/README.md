@@ -4,6 +4,10 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Two fingers at the plate](plate) | The first target reading, the turn control and the resulting card |
+| [FIM tap timing](pulls) | Pending, too early or accepted across both browser engines |
+| [Deep training](deep-pull) | An active pull cue with the mouthfill control in view |
+| [Open water finish](signals) | Separate nose clip and goggles, with the official and buddy visible |
 | [Opening shared dives](links) | Artwork requests for ten routes in Chromium and WebKit |
 | [The hand leaving the plate](turn) | Four frame rates, three camera views and the path of the wrist |
 | [Looking down at the nose clip](clip) | First-person finishes at both pool walls |
