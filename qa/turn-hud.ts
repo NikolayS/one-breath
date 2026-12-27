@@ -197,7 +197,16 @@ try {
     const { context, page, errors, press, lift } = await open(width, height, view)
     // Transitions run on the real clock, and would lag behind the stepped one.
     await page.addStyleTag({ content: '#hud *, #hud *::before { transition:none !important }' })
-    await page.evaluate(() => window['clock'].hold())
+    await page.evaluate(() => {
+      window['clock'].hold()
+      // A button may change state during a turn. It shouldn't write the
+      // same accessibility or visibility state to the DOM on every frame.
+      window['controlWrites'] = 0
+      new MutationObserver(records => { window['controlWrites'] += records.length })
+        .observe(document.querySelector('#hud'), {
+          subtree: true, attributeFilter: ['hidden', 'disabled', 'aria-pressed'],
+        })
+    })
     await press(1, '#thrust')
     type Seen = Awaited<ReturnType<typeof step>>
     const step = (n = 2) => page.evaluate(look, n) as Promise<ReturnType<typeof look>>
@@ -247,6 +256,8 @@ try {
       do { now = await step(); watch() } while (now.turned < 0 || now.t - now.turned < age * now.pace)
       await keep('turn-' + age.toFixed(2))
     }
+    const writes = await page.evaluate(() => window['controlWrites'])
+    check(writes < 40, name + ': ' + writes + ' control state writes during the turn')
     const actions = await page.evaluate(() => window['actions'].splice(0))
     check(actions.filter(a => a === 'turn').length === 1 && actions.length === 1, name + ': actions ' + actions)
     check(now.up && now.held, name + ': no ascent on the held kick')

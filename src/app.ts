@@ -2089,12 +2089,19 @@ function loop(ts) {
   hudPhase = dive.phase
   frame = requestAnimationFrame(loop)
 }
+// The HUD is drawn many times a second. Rewriting hidden, disabled or
+// aria-pressed, even with the same value, can notify attribute observers.
+// Forced toggleAttribute only mutates when the attribute changes.
+function setPressed(button: Element, pressed: boolean) {
+  const value = String(pressed)
+  if (button.getAttribute('aria-pressed') !== value) button.setAttribute('aria-pressed', value)
+}
 function glideMeter(d) {
   const g = d.strokes
   if (!g?.training) return
   const meter = $('#glideMeter')
   const show = ['up', 'down', 'swim'].includes(d.phase) && d.t > 2.2 && !platePivot(d)
-  meter.hidden = !show
+  meter.toggleAttribute('hidden', !show)
   if (!show) return
   const moving = g.distance > 0
   const reading = moving ? g.distance : g.best
@@ -2120,19 +2127,19 @@ function drawVitals(d) {
   const breaths = breathingRate(d, scene.time)
   const holding = breaths == null && d.phase !== 'count'
   setText('bpm', Math.round(d.bpm) + '')
-  $('#inhaleVolume').hidden = d.phase !== 'count'
+  $('#inhaleVolume').toggleAttribute('hidden', d.phase !== 'count')
   if (d.phase === 'count') setText('inhaleText', litres(d.lungVolume) + ' / ' + d.breath.capacity.toFixed(1) + ' L')
-  $('#airReadout').hidden = !holding
+  $('#airReadout').toggleAttribute('hidden', !holding)
   if (holding) {
     setText('litres', litres(d.lungVolume))
     setText('urge', urgeLabel(d.urge))
     $('#urge').classList.toggle('gold', d.urge >= 0.72)
   }
-  $('#lungs').hidden = breaths == null
+  $('#lungs').toggleAttribute('hidden', breaths == null)
   if (breaths != null) setText('breaths', breaths + '')
-  $('#strain').hidden = !holding
-  $('#burn').hidden = !holding
-  $('#costRate').hidden = !holding
+  $('#strain').toggleAttribute('hidden', !holding)
+  $('#burn').toggleAttribute('hidden', !holding)
+  $('#costRate').toggleAttribute('hidden', !holding)
   if (holding) {
     setText('strain', stateLabel(d))
     const cost = '−' + d.burn.toFixed(2) + '/s'
@@ -2202,7 +2209,7 @@ function drawHud() {
     setText('buoyancy', forceLabel(lift) + ' N' + (lift > 0 ? ' ↑' : lift < 0 ? ' ↓' : ''))
     $('#buoyancy').classList.toggle('positive', lift > 0)
     $('#buoyancy').classList.toggle('negative', lift < 0)
-    $('#thermocline').hidden = !d.inThermocline
+    $('#thermocline').toggleAttribute('hidden', !d.inThermocline)
     $('#waterReadout').classList.toggle('warm', d.thermal?.change > 0)
     setText('paceInfo', layerName(d.site, d.depth))
   }
@@ -2223,7 +2230,7 @@ function drawHud() {
   } else if (pool) setText('paceInfo', '')
   setText('rate', (protocol || count ? 1 : simRate) + '×')
   const rateButton = $('#rate').parentElement
-  if (rateButton.disabled !== (protocol || count)) rateButton.disabled = protocol || count
+  rateButton.toggleAttribute('disabled', protocol || count)
   const value = sta ? clock(d.t) : (d.entering ? 0 : d.d).toFixed(1) + '<small> m</small>'
   if ($('#value').innerHTML !== value) $('#value').innerHTML = value
   setText('energy', Math.ceil(d.energy) + '%')
@@ -2234,14 +2241,14 @@ function drawHud() {
   $('#index').style.top = clamp((sta ? d.t : d.d) / d.target) * 100 + '%'
   if (d.pacer) {
     const marker = $('#paceMarkerTick')
-    marker.hidden = ready || count || protocol
+    marker.toggleAttribute('hidden', ready || count || protocol)
     if (!marker.hidden) {
       const sample = paceAt(d.pacer, d.t)
       marker.style.top = clamp(sample.depth / d.target) * 100 + '%'
       if (marker.textContent !== sample.label) marker.textContent = sample.label
     }
   }
-  $('#secondaryGauge').hidden = protocol || ready || count
+  $('#secondaryGauge').toggleAttribute('hidden', protocol || ready || count)
   const ears = phase === 'down' && !d.braking
   const charge = $('#mouthfill')
   const locked = d.eqLocked
@@ -2251,10 +2258,10 @@ function drawHud() {
   const chargeNow = !turnWarning && (cue === 'ready' || cue === 'closing')
   const closing = chargeNow && cue === 'closing'
   const fillAction = closing ? 'Charge now' : cue === 'early' ? 'Charge early' : 'Charge mouthfill'
-  charge.hidden = !d.deepEvent || !ears
+  charge.toggleAttribute('hidden', !d.deepEvent || !ears)
   if (!charge.hidden) {
     const used = d.fillTime != null
-    charge.disabled = !cue
+    charge.toggleAttribute('disabled', !cue)
     charge.classList.toggle('available', chargeNow)
     charge.classList.toggle('closing', closing)
     charge.classList.toggle('empty', locked)
@@ -2324,32 +2331,33 @@ function drawHud() {
     lens.title = lensLabel + ' (C)'
     lens.innerHTML = icon(away && !away.eyes ? 'eye' : 'camera')
   }
-  lens.hidden = !!away?.returning
-  $('#detach').hidden = !ready
+  lens.toggleAttribute('hidden', !!away?.returning)
+  $('#detach').toggleAttribute('hidden', !ready)
   const cruise = $('#cruise')
-  cruise.hidden = !away || away.returning
+  cruise.toggleAttribute('hidden', !away || !!away.returning)
   if (!cruise.hidden) {
-    cruise.setAttribute('aria-pressed', String(away.cruise))
+    setPressed(cruise, away.cruise)
     setText('cruiseLabel', away.cruise ? 'Stop' : 'Cruise')
   }
-  $('#snorkel').hidden = !ready || (pool && !away) || !!away?.returning
-  $('#snorkel').setAttribute('aria-pressed', String(!!d.snorkeling))
+  $('#snorkel').toggleAttribute('hidden', !ready || (pool && !away) || !!away?.returning)
+  setPressed($('#snorkel'), !!d.snorkeling)
   setText('snorkelLabel', d.snorkeling ? 'Head up' : 'Snorkel')
-  $('#rest').hidden = !ready || !!away || (pool && !tired)
-  $('#rest').setAttribute('aria-pressed', String(!!d.reclining))
+  $('#rest').toggleAttribute('hidden', !ready || !!away || (pool && !tired))
+  setPressed($('#rest'), !!d.reclining)
   setText('restLabel', tired ? tired.rest : d.reclining ? 'Sit up' : 'Recline')
-  $('#detach').disabled = !!away?.returning
+  $('#detach').toggleAttribute('disabled', !!away?.returning)
   setText('floatLabel', away ? (away.returning ? 'Returning…' : pool ? 'Back to start' : 'Back to buoy') : pool ? 'Free swim' : 'Leave buoy')
   // Fixed places through the whole dive. What can't be used now is only dimmed.
   const usable = deck(d)
-  push.hidden = away ? !!away.returning : protocol
+  push.toggleAttribute('hidden', away ? !!away.returning : protocol)
   push.classList.toggle('off', !!usable && !usable.kick)
   const inhale = $('#inhale')
-  inhale.hidden = !count
+  inhale.toggleAttribute('hidden', !count)
   if (count) inhale.firstElementChild.style.transform = 'scaleX(' + smooth(1 - d.count / 2.56) + ')'
-  eq.hidden = turn.hidden = !usable
-  eq.disabled = !usable?.eq
-  turn.disabled = !usable?.turn
+  eq.toggleAttribute('hidden', !usable)
+  turn.toggleAttribute('hidden', !usable)
+  eq.toggleAttribute('disabled', !usable?.eq)
+  turn.toggleAttribute('disabled', !usable?.turn)
   const surfaceWarning = turnWarning && pool && !sta
   eq.classList.toggle('alert', !eq.disabled && (surfaceWarning || (!turnWarning && !chargeNow && (eqWarn || d.check > 0))))
   turn.classList.toggle('alert', plate || d.canQueueTag || wall || locked || (turnWarning && !surfaceWarning))
@@ -2383,7 +2391,7 @@ function drawHud() {
     hint = d.rules.handOnly ? 'Show ' + (d.opts.mode === 'Training' ? 'your safety buddy' : 'the judge') + ' the OK hand signal.' :
       [d.gear.clip ? (d.clipAt == null ? 'Remove the nose clip.' : 'Lift off the goggles.') : 'Remove your diver’s mask.',
         'Give the OK hand signal.', 'Confirm with “I’m OK”.'][d.protocol]
-    $('#surfaceSignals').hidden = false
+    $('#surfaceSignals').toggleAttribute('hidden', false)
     if (!$('#signalTime'))
       $('#surfaceSignals').innerHTML =
         '<strong id="signalTime"></strong><div class="signalButtons">' +
@@ -2396,7 +2404,7 @@ function drawHud() {
     $('#surfaceSignals')
       .querySelectorAll('button')
       .forEach((b, i) => {
-        b.disabled = i < d.protocol
+        b.toggleAttribute('disabled', i < d.protocol)
         b.classList.toggle('alert', d.protocol === i)
       })
   } else if (d.tagQueued || (d.canQueueTag && !eqWarn)) {
