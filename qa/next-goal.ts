@@ -133,6 +133,35 @@ for (const [over, goal] of [[{}, 80], [{ entryReserve: 60 }, 85], [{ abandoned: 
   settleTraining(profile, { code: 'CWT', target: 60, result: 45, card: 'red', blackout: true, energy: 0, entryReserve: 100, ...over }, range('CWT', 200))
   assert.equal(goalFor(profile, 'CWT', range('CWT', 200)), goal, JSON.stringify(over))
 }
+// At the Cove the slider ends at 15 m. On a longer line only the cards
+// at that best count, even when both were earned at the short site.
+{
+  const profile = trainingProfile(), cove = range('FIM', 15), deep = range('FIM', 200)
+  for (const energy of [30, 40, 50]) dived(profile, 'FIM', 10, 'white', energy)
+  assert.equal(profile.steps.FIM.easy, 2)
+  const card = { code: 'FIM', card: 'white', target: 15, result: 15, energy: 30 }
+  const first = settleTraining(profile, card, cove)
+  assert.equal(first.next, 15)
+  assert.equal(first.opens, undefined)
+  assert.equal(goalFor(profile, 'FIM', deep), 15, 'Two easy 10 m cards counted at the new 15 m best')
+  assert.deepEqual(profile.steps.FIM, { easy: 1, failed: 0 })
+  settleTraining(profile, { ...card, energy: 43 }, cove)
+  assert.equal(profile.steps.FIM.easy, 2)
+  assert.equal(goalFor(profile, 'FIM', deep), 20)
+}
+// A previously missed step is behind us as soon as that best is earned.
+// The next recommendation must agree before and after reloading the save.
+for (const limit of [15, 200]) {
+  const profile = trainingProfile()
+  for (const energy of [30, 40, 50]) dived(profile, 'FIM', 10, 'white', energy)
+  settleTraining(profile, { code: 'FIM', card: 'yellow', target: 15, result: 12, energy: 3 }, range('FIM', limit))
+  assert.equal(profile.steps.FIM.failed, 15)
+  dived(profile, 'FIM', 10, 'white', 56)
+  settleTraining(profile, { code: 'FIM', card: 'white', target: 15, result: 15, energy: 31 }, range('FIM', limit))
+  assert.deepEqual(profile.steps.FIM, { easy: 1, failed: 0 })
+  const deep = range('FIM', 200)
+  assert.equal(goalFor(profile, 'FIM', deep), goalFor(trainingProfile(JSON.parse(JSON.stringify(profile))), 'FIM', deep))
+}
 // A logbook without that field is read from the oldest dive to the newest.
 for (const [energies, goal] of [[[3, 40], 80], [[40, 3], 85]] as const) {
   const logs = energies.map(energy => ({ code: 'CWT', target: 80, result: 80, card: 'white', energy, training: {} }))
