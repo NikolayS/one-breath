@@ -61,6 +61,25 @@ function checkAtlas(low: boolean) {
     for (let x = left; x < left + box; x++)
       if (cover(x, 0) > .9 && data[4 * x + 2] > 200)
         assert(Math.max(cover(x - 1, n - 1), cover(x, n - 1), cover(x + 1, n - 1)) > .3, 'broken stipe')
+    // At the heart of a strip leave room to see the next frond through
+    // this one. Counting the empty border would hide a solid column.
+    const core = share(left + 3 * box / 8, left + 5 * box / 8, 0, n)
+    assert(core < .46, `the core of frond ${column} is ${Math.round(100 * core)}% full at ${n}px`)
+    // At the shader's cut every blade must still join the stipe, including
+    // those crossing the repeat at the top or bottom of the texture.
+    const tissue = new Set<number>()
+    for (let y = 0; y < n; y++) for (let x = left; x < left + box; x++)
+      if (cover(x, y) > .46) tissue.add(n * y + x)
+    const visit = [tissue.values().next().value]
+    while (visit.length) {
+      const at = visit.pop()
+      if (!tissue.delete(at)) continue
+      for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+        const neighbour = (at + n * n + y * n + x) % (n * n)
+        if (tissue.has(neighbour)) visit.push(neighbour)
+      }
+    }
+    assert.equal(tissue.size, 0, 'detached blades in the frond texture')
     found.push(share(left, left + box, 0, n))
   }
   assert.equal(share(n / 2, n / 2 + 2, 0, n / 2) + share(n - 2, n, 0, n / 2) + share(n / 2, n, 0, 2) + share(n / 2, n, n / 2 - 2, n / 2), 0)
@@ -157,11 +176,11 @@ function checkShade(world: World) {
 // Pictures of plants have to stay where they pass for the real thing.
 function checkPictures(world: World) {
   const { scene, shoreFloor, low, dive } = world
-  const { position: p, blade, trait } = forest(world).geometry.attributes
+  const { position: p, blade, trait, uv } = forest(world).geometry.attributes
   const ground = scene.children.filter(o => o instanceof T.InstancedMesh || o === scene.children.find(c => c instanceof T.Mesh && c.geometry instanceof T.PlaneGeometry))
   const park = dive.site.id === 39
   const at = V(), next = V(), ray = new T.Raycaster(V(), V(0, -1, 0))
-  let fronds = 0, tips = 0, rafts = 0, bushes = 0, nearest = Infinity, looked = 0, covered = 0
+  let fronds = 0, tips = 0, rafts = 0, fans = 0, bushes = 0, nearest = Infinity, looked = 0, covered = 0
   for (let i = 0; i < p.count; i++) {
     const hue = blade.getY(i)
     if (hue >= -1) continue
@@ -170,9 +189,10 @@ function checkPictures(world: World) {
     if (hue === -2) {
       nearest = Math.min(nearest, line - .7 * trait.getW(i))
       assert(at.y < -.08, 'a distant frond stands out of the water')
+      assert(uv.getX(i) >= 0 && uv.getX(i) < 1, 'a frond overflows its packed texture coordinates')
       // The last row of a strip narrows to the growing tip.
       if (blade.getX(i)) {
-        assert(at.y > p.getY(i - 2) && !(blade.getY(i + 2) === -2 && p.getY(i + 2) > at.y), 'a tip below the top of its frond')
+        assert(at.y > p.getY(i - 3) && !(blade.getY(i + 3) === -2 && p.getY(i + 3) > at.y), 'a tip below the top of its frond')
         tips++
       }
       if (blade.getY(i - 1) !== -2 || p.getY(i - 1) > at.y + 1) {
@@ -184,12 +204,16 @@ function checkPictures(world: World) {
       rafts++
     } else {
       assert.equal(hue, -4)
-      if (blade.getX(i)) continue
+      if (blade.getX(i) || uv.getY(i) > 0) continue
       next.fromBufferAttribute(p, i + 2)
       const tall = next.distanceTo(at)
       assert(tall > .08 && tall < .75, 'low algae ' + tall + ' m tall')
       assert(!(park && Math.abs(at.x) < 2) && line > 1.05, 'algae below the plate')
-      if (bushes++ % 6) continue
+      if (fans++ % 2) {
+        assert(at.distanceTo(next.fromBufferAttribute(p, i - 4)) < 1e-5, 'two fans without a shared foot')
+        continue
+      }
+      if (bushes++ % 3) continue
       ray.ray.origin.set(at.x, at.y + 3, at.z)
       const [hit] = ray.intersectObjects(ground, false)
       assert(hit && hit.point.y > at.y - .001, 'algae above the stone')
@@ -200,52 +224,92 @@ function checkPictures(world: World) {
   assert(fronds >= 12 && rafts === 9 * (low ? 9 : 17))
   // Seen from the line a distant plant is a bundle, not a single thin frond.
   assert(fronds >= (low ? 3 * 14 : 4 * 26), fronds + ' fronds in the distant forest')
-  assert.equal(tips, 2 * fronds, 'a distant frond ends in a straight cut')
+  assert.equal(tips, 3 * fronds, 'a distant frond ends in a straight cut')
   // The deepest park station is a sand flat with few stones.
-  assert(bushes / 2 >= (dive.target === 20 ? 10 : low ? 40 : 150), bushes / 2 + ' bushes')
+  assert.equal(fans, 2 * bushes)
+  assert(bushes >= (dive.target === 20 ? 10 : low ? 40 : 150), bushes + ' bushes')
   assert(covered <= looked * .1, `${covered} of ${looked} bushes inside a stone`)
-  assert(nearest > 8, 'a flat picture within reach of the camera: ' + nearest)
-  return fronds + rafts / 9 + bushes / 2
+  assert(nearest > 8, 'a pictured frond within reach of the line: ' + nearest)
+  return fronds + rafts / 9 + bushes
 }
 
-// A distant frond is flat. It must stand in the water like the plants around
-// it and not turn after a lens that swims past, and one frond of every plant
-// has to stay broad from wherever it is seen.
+// The float begins on the actual polyline, even on the sharp bends where
+// a smooth interpolation of the stipe would leave a gap.
+function checkFloats(world: World) {
+  const { position, blade, rootY, trait, uv } = forest(world).geometry.attributes
+  const stems = new Map<number, T.Line3[]>()
+  const point = (i: number) => V().fromBufferAttribute(position as T.BufferAttribute, i)
+  const nearest = V()
+  let floats = 0
+  for (let i = 0; i < position.count; i++) {
+    const hue = blade.getY(i)
+    if (hue < 0 || trait.getX(i) || uv.getY(i) > 0) continue
+    const root = rootY.getX(i)
+    if (hue > 3 || (hue > 1 && hue < 2)) {
+      if (uv.getX(i)) continue
+      const at = point(i)
+      assert(stems.get(root)?.some(line => line.closestPointToPoint(at, true, nearest).distanceTo(at) < .00001),
+        'a float detached from the stipe at ' + at.toArray())
+      floats++
+    } else if (uv.getX(i) < 1) {
+      if (!stems.has(root)) stems.set(root, [])
+      stems.get(root).push(new T.Line3(point(i), point(i + 2)))
+    }
+  }
+  assert(floats > 100)
+}
+
+// Orbit the folded fronds and both fans of a bush. At least one member
+// of a plant should stay broad from every bearing.
 function checkBearings(world: World) {
   const { geometry: { attributes }, material } = forest(world), { position, blade, uv } = attributes
   const bend = shader(material.vertexShader, material.defines), unit = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(k => +(i === k)))
   world.sea.update(3, 6, world.camera)
   const place = (v: number, eye: T.Vector3): T.Vector3 => V(...bend(material.uniforms, {
-    cameraPosition: eye.toArray(), viewMatrix: unit, modelMatrix: unit, modelViewMatrix: unit, projectionMatrix: unit, rootY: 0,
+    cameraPosition: eye.toArray(), viewMatrix: unit, modelMatrix: unit, modelViewMatrix: unit, projectionMatrix: unit,
     ...Object.fromEntries(Object.entries(attributes).map(([name, a]) => [name, a.itemSize === 1 ? a.getX(v) : Array.from({ length: a.itemSize }, (_, i) => a.getComponent(v, i))])),
   }).vertex().P as [number, number, number])
   // The middle row of each strip, in the order of the plants.
-  const strips: number[][] = []
-  for (let i = 0; i < position.count; i += 2) if (blade.getY(i) === -2) {
-    assert(uv.getY(i) < 0 && uv.getY(i + 1) > 0)
+  const strips: number[][] = [], fans: number[] = []
+  for (let i = 0; i < position.count; i++) {
+    if (uv.getY(i) >= 0) continue
+    if (blade.getY(i) === -4 && !blade.getX(i)) fans.push(i)
+    if (blade.getY(i) !== -2) continue
+    assert(uv.getY(i + 1) === 0 && uv.getY(i + 2) > 0)
     if (!strips.length || blade.getY(i - 1) !== -2 || blade.getX(i - 1) === 1) strips.push([])
     strips.at(-1).push(i)
   }
   const bundle = world.low ? 3 : 4, shown = Array.from({ length: 12 }, () => [] as number[])
   assert.equal(strips.length % bundle, 0)
   let turned = 0
-  strips.forEach((rows, n) => {
-    const row = rows[rows.length >> 1], at = V().fromBufferAttribute(position as T.BufferAttribute, row)
+  function measure(row: number, n: number, count: number) {
+    const at = V().fromBufferAttribute(position as T.BufferAttribute, row)
+    const bush = blade.getY(row) === -4
     const across = shown.map((_, i) => {
       const eye = at.clone().add(V(4 * Math.cos(i * Math.PI / 6), .5, 4 * Math.sin(i * Math.PI / 6)))
-      return place(row + 1, eye).sub(place(row, eye))
+      const left = place(row, eye), right = place(row + (bush ? 1 : 2), eye)
+      const middle = left.clone().lerp(right, .5)
+      if (bush) assert(middle.distanceTo(at) < 1e-5, 'rock algae slide in the surge')
+      else if (!i) assert(middle.distanceTo(place(row + 1, eye)) > .12 * left.distanceTo(right), 'flat frond')
+      return right.sub(left)
     })
     across.forEach((way, i) => {
       turned = Math.max(turned, way.angleTo(across[0]) * 180 / Math.PI)
       const view = V(Math.cos(i * Math.PI / 6), 0, Math.sin(i * Math.PI / 6))
       const broad = way.clone().cross(view).length() / across[0].length()
-      if (n % bundle) shown[i][shown[i].length - 1] = Math.max(shown[i].at(-1), broad)
+      if (n % count) shown[i][shown[i].length - 1] = Math.max(shown[i].at(-1), broad)
       else shown[i].push(broad)
     })
-  })
-  assert(turned < 1, `a distant frond turns ${turned.toFixed(0)}° with the camera`)
+  }
+  strips.forEach((rows, n) => measure(rows[rows.length >> 1], n, bundle))
+  // Orbit every sixth bush, including both of its crossed fans.
+  for (let i = 0; i < fans.length; i += 12) {
+    measure(fans[i], 0, 2)
+    measure(fans[i + 1], 1, 2)
+  }
+  assert(turned < 1, `a plant turns ${turned.toFixed(0)}° with the camera`)
   const slim = Math.min(...shown.flat())
-  assert(slim > .5, `a distant plant thins out to ${slim.toFixed(2)} of a frond`)
+  assert(slim > .5, `a plant thins out to ${slim.toFixed(2)} of a frond`)
   return slim
 }
 
@@ -355,6 +419,7 @@ try {
     const world = build(id, target, low, zone)
     const shade = checkShade(world)
     const count = checkPictures(world)
+    checkFloats(world)
     slim = Math.min(slim, checkBearings(world))
     checkMask(forest(world))
     if (target < 20) checkStones(world)
