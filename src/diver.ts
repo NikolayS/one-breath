@@ -332,6 +332,9 @@ interface PoseTargets {
   turnGrip?: T.Vector3
   brace?: T.Vector3
   braceAxis?: T.Vector3
+  // How far the wrist rolls to keep the circle of an OK sign open to someone
+  // the shoulders are turned away from.
+  signalRoll?: number
   pivotPalm?: T.Vector3
   pivotPole?: T.Vector3
   anchor?: T.Vector3

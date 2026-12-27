@@ -340,7 +340,7 @@ const veiled = (who: Athlete, mask: Group, eye: Vector3) => {
   })
   return hidden / all
 }
-let held = 0, veil = 0
+let held = 0, veil = 0, facing = 1
 if (!part || part[0] === 1 % part[1]) for (const [code, site, target] of [['CWTB', 0, 10], ['FIM', 30, 10], ['CWT', 1, 30], ['CWTB', 1, 10]] as const) {
   const { rig, d, movie, screen, at, lead, athlete } = stage({ code, site, target, mode: 'Training', system: 'AIDA' })
   for (const size of [[390, 844], small, wide]) for (const view of [0, 1]) {
@@ -353,13 +353,18 @@ if (!part || part[0] === 1 % part[1]) for (const [code, site, target] of [['CWTB
       const share = veiled(lead(), athlete.heldMask, rig.camera.position)
       assert(share < .03, `${code} at site ${site}, view ${view} at ${size[0]}, ${(t - movie.finish).toFixed(2)} drifting ${later.toFixed(1)}: the safety diver hides ${(share * 100).toFixed(0)}% of the mask`)
       veil = Math.max(veil, share)
+      if (reply(d) > .98) for (const [whose, eye, least] of [['the lens', rig.camera.position, .7], ['the athlete', eyes(athlete), .75]] as const) {
+        const open = openness(lead(), eye)
+        assert(open > least, `${code} at site ${site}, view ${view} at ${size[0]}, ${(t - movie.finish).toFixed(2)} drifting ${later.toFixed(1)}: the answer is ${open.toFixed(2)} open to ${whose}`)
+        facing = Math.min(facing, open)
+      }
       seen++
     }
     assert(seen > 40, [code, view, size[0], seen].join(' ') + ' the mask and the answer were not seen together')
     held += seen
   }
 }
-console.log(held, 'moments with the mask in hand,', (veil * 100).toFixed(1) + '% of it behind the safety diver at most')
+console.log(held, 'moments with the mask in hand,', (veil * 100).toFixed(1) + '% of it behind the safety diver at most, the circle', facing.toFixed(2), 'open')
 let finishes = 0, closest = 9, narrowest = 9, hidden = 0
 if (!part || part[0] === part[1] - 1) for (const mode of ['Training', 'Competition']) for (const [code, target] of [['DYN', 50], ['DYN', 75], ['DYN', 100], ['DNF', 75], ['STA', 45]] as const) {
   const { rig, d, movie, screen, at, lead, athlete } = stage({ code, site: 4, target, mode, system: 'AIDA', card: mode === 'Training' ? undefined : 'white' })

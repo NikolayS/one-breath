@@ -1509,6 +1509,7 @@ export class DiveScene {
           balance: standing,
           acknowledge: watching ? 0 : pose.finish?.acknowledged ?? 0,
           signal: answering,
+          signalRoll: watching ? 0 : outside.roll,
           pose: up ? Math.max(tread, smooth(1 - depth / 3.2)) : tread,
           breath: 0.34 * tread * sin(t * 1.28),
         })
