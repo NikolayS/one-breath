@@ -3,3 +3,195 @@ rate	key	venue	metric	previous	current
 60	64_7_1.25_held	TODI	deep	0	1
 60	70_5_1_held	Children’s Pool · Offshore	deep	0	1
 60	70_7_3.25_held	Children’s Pool · Offshore	deep	0	1
+120	0_1_0.25_held	Dean’s Blue Hole	spin	588.9882751	902.7679332
+120	0_1.5_0.75_held	Dean’s Blue Hole	spin	550.3389749	899.2077201
+120	0_2_1_held	Dean’s Blue Hole	spin	468.1300692	784.6817612
+120	0_2_1.25_held	Dean’s Blue Hole	spin	585.8395359	910.0161859
+120	0_2_1.5_held	Dean’s Blue Hole	spin	572.3338167	886.1892129
+120	0_2.5_1.5_held	Dean’s Blue Hole	spin	465.1830876	782.3871116
+120	0_3_2_held	Dean’s Blue Hole	spin	470.2657364	796.9804891
+120	0_3_2.25_held	Dean’s Blue Hole	spin	507.2021662	728.1394923
+120	0_3.5_0.25_held	Dean’s Blue Hole	spin	650.3630593	937.3536779
+120	0_4_0.75_held	Dean’s Blue Hole	spin	609.8602106	780.4009104
+120	0_6_2.75_held	Dean’s Blue Hole	spin	397.3240808	755.1652409
+120	0_6_3_held	Dean’s Blue Hole	spin	687.417536	779.7591744
+120	0_7_4_held	Dean’s Blue Hole	spin	567.0753644	928.4790806
+120	2_6_1_held	Cenote Angelita	spin	586.8277429	760.6385944
+120	2_7_2_held	Cenote Angelita	spin	516.5518183	778.0547512
+120	31_1_0.25_held	La Jolla Shores	spin	477.5219679	797.0333049
+120	31_1_0.5_held	La Jolla Shores	spin	575.295969	909.185179
+120	31_1_0.75_held	La Jolla Shores	spin	527.4680726	769.7825651
+120	31_1.5_0.75_held	La Jolla Shores	spin	477.6126092	806.8530071
+120	31_2_1.25_held	La Jolla Shores	spin	474.9149819	807.8227425
+120	31_2_1.5_held	La Jolla Shores	spin	475.3103782	745.9805923
+120	31_2.5_1.75_held	La Jolla Shores	spin	499.4968393	819.3869106
+120	31_3_0_held	La Jolla Shores	spin	684.9054034	785.581924
+120	31_3_2.5_held	La Jolla Shores	spin	660.5319113	777.8759859
+120	31_3.5_2.75_held	La Jolla Shores	spin	525.7125642	730.1030496
+120	31_4_1_held	La Jolla Shores	spin	610.2949961	936.6537807
+120	31_6_2.25_held	La Jolla Shores	spin	605.2069942	915.2044136
+120	31_6_3_held	La Jolla Shores	spin	435.6026362	774.357603
+120	31_6_3.25_held	La Jolla Shores	spin	688.3117068	919.8704745
+120	31_7_3.25_held	La Jolla Shores	deep	0	1
+120	64_1_0_held	TODI	spin	443.2183306	792.0107079
+120	64_2_0.75_held	TODI	spin	448.2264193	789.9306023
+120	64_3_1.5_held	TODI	spin	449.4060245	762.6379305
+120	64_3_1.75_held	TODI	spin	445.2651223	752.3237694
+120	64_3.5_1.75_held	TODI	spin	437.0763393	767.4773683
+120	64_4_2_held	TODI	spin	450.6939071	742.3546188
+120	64_4_2.5_held	TODI	spin	447.8800534	774.7193062
+120	64_5_3.25_held	TODI	spin	441.5266202	767.1206847
+120	64_6_4_held	TODI	spin	436.7197764	747.9100611
+120	64_7_0.5_held	TODI	spin	659.3780788	850.6641749
+120	64_7_1.25_held	TODI	deep	0	1
+120	64_7_5_held	TODI	spin	447.0966705	734.7839818
+120	3_1_0.25_held	West Bay	spin	475.0693904	797.5342486
+120	3_1_0.5_held	West Bay	spin	569.7228246	914.0608545
+120	3_1_0.75_held	West Bay	spin	520.3224706	769.319508
+120	3_1.5_0.75_held	West Bay	spin	474.4701147	803.9702204
+120	3_2_1.25_held	West Bay	spin	480.5113856	816.9420783
+120	3_2_1.5_held	West Bay	spin	464.2276463	742.1735103
+120	3_2.5_1.75_held	West Bay	spin	488.9659794	820.2661204
+120	3_3_0_held	West Bay	spin	714.2759883	782.7023908
+120	3_3_2.5_held	West Bay	spin	652.8412907	772.5794886
+120	3_3.5_0.25_held	West Bay	spin	553.0019659	751.1089403
+120	3_3.5_2.75_held	West Bay	spin	516.6938383	725.7735843
+120	3_4_1_held	West Bay	spin	610.3013451	932.9325472
+120	3_6_3_held	West Bay	spin	579.3587544	804.5478669
+120	70_1_0.25_held	Children’s Pool · Offshore	spin	482.5184216	827.2624767
+120	70_1_0.5_held	Children’s Pool · Offshore	spin	537.6288603	915.6151475
+120	70_1_0.75_held	Children’s Pool · Offshore	spin	537.6818342	765.0176303
+120	70_1.5_1_held	Children’s Pool · Offshore	spin	623.0657906	933.4593822
+120	70_2.5_1.75_held	Children’s Pool · Offshore	spin	481.2120864	841.1056371
+120	70_2.5_2_held	Children’s Pool · Offshore	spin	655.2299969	848.2150418
+120	70_3_2.5_held	Children’s Pool · Offshore	spin	628.0790247	754.4811525
+120	70_3.5_2.75_held	Children’s Pool · Offshore	spin	524.4947316	742.8314546
+120	70_4_1_held	Children’s Pool · Offshore	spin	604.6011826	783.31289
+120	70_5_1_held	Children’s Pool · Offshore	deep	0	1
+120	70_5_2_held	Children’s Pool · Offshore	spin	638.9984263	924.4119177
+120	70_6_2.25_held	Children’s Pool · Offshore	spin	619.5354342	902.495138
+120	70_7_3.25_held	Children’s Pool · Offshore	deep	0	1
+90	0_1_0_held	Dean’s Blue Hole	spin	469.9031496	775.4062251
+90	0_1_0.25_held	Dean’s Blue Hole	spin	605.6433309	893.5084233
+90	0_1_0.5_held	Dean’s Blue Hole	spin	588.7717442	932.8325393
+90	0_1.5_0.5_held	Dean’s Blue Hole	spin	463.195186	775.46662
+90	0_1.5_0.75_held	Dean’s Blue Hole	spin	571.3471667	894.7910919
+90	0_1.5_1_held	Dean’s Blue Hole	spin	659.9662751	927.9194932
+90	0_2_1_held	Dean’s Blue Hole	spin	463.5808537	773.4469651
+90	0_2_1.25_held	Dean’s Blue Hole	spin	604.4681636	902.846397
+90	0_2_1.5_held	Dean’s Blue Hole	spin	597.2936264	888.9721434
+90	0_2.5_1.5_held	Dean’s Blue Hole	spin	465.0133418	775.4276732
+90	0_2.5_1.75_held	Dean’s Blue Hole	spin	586.8590971	903.4243163
+90	0_2.5_2_held	Dean’s Blue Hole	spin	607.6277509	812.3604455
+90	0_3_2_held	Dean’s Blue Hole	spin	464.5037307	788.4963269
+90	0_3_2.25_held	Dean’s Blue Hole	spin	639.1586179	872.1824278
+90	0_3.5_0.25_held	Dean’s Blue Hole	spin	668.7943486	928.3079457
+90	0_3.5_2.5_held	Dean’s Blue Hole	spin	463.9609722	771.7536788
+90	0_3.5_2.75_held	Dean’s Blue Hole	spin	654.2600649	812.6087767
+90	0_4_0.75_held	Dean’s Blue Hole	spin	658.7919937	923.6884156
+90	0_4_3_held	Dean’s Blue Hole	spin	472.5265603	736.9080296
+90	0_4_3.25_held	Dean’s Blue Hole	spin	646.168685	733.320371
+90	0_5_1.75_held	Dean’s Blue Hole	spin	607.9588175	871.5205473
+90	0_5_2_held	Dean’s Blue Hole	spin	703.9364699	790.0366675
+90	0_6_2.75_held	Dean’s Blue Hole	spin	395.9716011	743.9936009
+90	0_6_3_held	Dean’s Blue Hole	spin	646.4477728	929.6335342
+90	0_7_4_held	Dean’s Blue Hole	spin	576.6794855	930.3900784
+90	2_2.5_0_held	Cenote Angelita	spin	627.6704313	772.7962529
+90	2_5_0_held	Cenote Angelita	spin	637.7143355	870.7908238
+90	2_6_0_held	Cenote Angelita	spin	630.0887337	876.986409
+90	2_6_1_held	Cenote Angelita	spin	587.0360854	909.033989
+90	2_7_2_held	Cenote Angelita	spin	630.6566611	924.8428228
+90	31_1_0.25_held	La Jolla Shores	spin	473.4990969	784.4012584
+90	31_1_0.5_held	La Jolla Shores	spin	594.8571663	903.098841
+90	31_1_0.75_held	La Jolla Shores	spin	660.7640715	913.2636675
+90	31_1.5_0.75_held	La Jolla Shores	spin	476.3882524	800.7563598
+90	31_1.5_1_held	La Jolla Shores	spin	564.9616967	912.3776502
+90	31_1.5_1.25_held	La Jolla Shores	spin	655.8384761	860.7142457
+90	31_2_1.25_held	La Jolla Shores	spin	469.5900843	801.0725587
+90	31_2_1.5_held	La Jolla Shores	spin	607.5609135	897.3564194
+90	31_2_1.75_held	La Jolla Shores	spin	628.1436159	775.2536998
+90	31_2.5_1.75_held	La Jolla Shores	spin	510.5772518	805.5378079
+90	31_2.5_2_held	La Jolla Shores	spin	609.4469739	832.0328028
+90	31_3_0_held	La Jolla Shores	spin	662.0405023	935.3030799
+90	31_3_2.25_held	La Jolla Shores	spin	520.7853854	767.2999022
+90	31_3_2.5_held	La Jolla Shores	spin	678.9562548	785.9262579
+90	31_3.5_0.5_held	La Jolla Shores	spin	623.3764112	934.1958008
+90	31_3.5_2.75_held	La Jolla Shores	spin	538.3976847	727.6558668
+90	31_4_1_held	La Jolla Shores	spin	616.6573981	934.8745434
+90	31_5_2_held	La Jolla Shores	spin	603.9798208	879.700441
+90	31_6_2.25_held	La Jolla Shores	spin	604.3129608	918.8332791
+90	31_6_3_held	La Jolla Shores	spin	441.8469388	757.2537949
+90	31_6_3.25_held	La Jolla Shores	spin	636.4614137	916.4948218
+90	31_7_4.25_held	La Jolla Shores	spin	633.6449148	934.9752793
+90	64_1_0_held	TODI	spin	453.3159448	781.354954
+90	64_1.5_0_held	TODI	spin	451.2967714	762.0535008
+90	64_1.5_0.25_held	TODI	spin	439.9015051	773.4433083
+90	64_1.5_0.5_held	TODI	spin	479.9641686	746.5343566
+90	64_2_0.5_held	TODI	spin	442.683307	722.0419742
+90	64_2_0.75_held	TODI	spin	458.2702725	774.301353
+90	64_2.5_1_held	TODI	spin	440.7178223	735.5159058
+90	64_2.5_1.25_held	TODI	spin	481.3793138	753.8598726
+90	64_3_1.25_held	TODI	spin	446.6822668	736.423466
+90	64_3_1.5_held	TODI	spin	455.9373477	742.4130919
+90	64_3_1.75_held	TODI	spin	453.7361237	747.459191
+90	64_3.5_1.75_held	TODI	spin	439.8626281	751.9231925
+90	64_3.5_2_held	TODI	spin	475.1313512	739.4898472
+90	64_4_2_held	TODI	spin	450.7749568	728.3330013
+90	64_4_2.25_held	TODI	spin	436.4450977	762.8747981
+90	64_4_2.5_held	TODI	spin	453.6765196	764.9929862
+90	64_5_3.25_held	TODI	spin	438.6703635	752.4165494
+90	64_6_0.5_held	TODI	deep	0	1
+90	64_6_4_held	TODI	spin	436.0001239	727.7347651
+90	64_7_0.25_held	TODI	spin	675.6936081	839.3320098
+90	64_7_0.5_held	TODI	spin	659.7046355	841.9251334
+90	64_7_4.75_held	TODI	spin	419.743387	733.8600447
+90	64_7_5_held	TODI	spin	441.0794596	727.3718442
+90	3_1_0.25_held	West Bay	spin	469.9782767	786.8617361
+90	3_1_0.5_held	West Bay	spin	591.1480174	909.8415368
+90	3_1_0.75_held	West Bay	spin	652.359303	914.2280265
+90	3_1.5_0.75_held	West Bay	spin	474.9231319	799.5470606
+90	3_1.5_1_held	West Bay	spin	557.9358113	915.2756217
+90	3_1.5_1.25_held	West Bay	spin	649.0669017	860.2025247
+90	3_2_1.25_held	West Bay	spin	472.2687054	812.2765773
+90	3_2_1.5_held	West Bay	spin	595.9936917	894.6263389
+90	3_2_1.75_held	West Bay	spin	616.4445734	767.045988
+90	3_2.5_1_held	West Bay	peakSpeed	4.4966472	4.5055062
+90	3_2.5_1.75_held	West Bay	spin	501.5123982	808.2145782
+90	3_2.5_2_held	West Bay	spin	598.5433588	826.6107113
+90	3_3_0_held	West Bay	spin	676.5083484	933.7192826
+90	3_3_2.25_held	West Bay	spin	544.4217434	794.2694442
+90	3_3_2.5_held	West Bay	spin	671.9553238	781.5306534
+90	3_3.5_0.25_held	West Bay	spin	552.9110627	735.9716528
+90	3_3.5_0.5_held	West Bay	spin	610.9833834	933.5101544
+90	3_3.5_2.75_held	West Bay	spin	530.5879958	724.7883136
+90	3_4_1_held	West Bay	spin	608.9600634	932.8555157
+90	3_5_2_held	West Bay	spin	602.4575971	893.9724159
+90	3_6_3_held	West Bay	spin	577.2010765	792.0516912
+90	3_6_3.25_held	West Bay	spin	672.9737543	909.3166366
+90	3_7_4.25_held	West Bay	spin	623.8626807	935.052202
+90	70_1_0.25_held	Children’s Pool · Offshore	spin	479.747662	823.3843672
+90	70_1_0.5_held	Children’s Pool · Offshore	spin	564.2352836	916.4366259
+90	70_1_0.75_held	Children’s Pool · Offshore	spin	623.8901917	913.6519583
+90	70_1.5_0.75_held	Children’s Pool · Offshore	spin	498.4901523	810.31449
+90	70_1.5_1_held	Children’s Pool · Offshore	spin	641.9842676	926.0402429
+90	70_1.5_1.25_held	Children’s Pool · Offshore	spin	623.4825452	853.5485214
+90	70_2_1.25_held	Children’s Pool · Offshore	spin	505.4972982	808.4690637
+90	70_2_1.5_held	Children’s Pool · Offshore	spin	665.5994352	896.1286802
+90	70_2_1.75_held	Children’s Pool · Offshore	spin	581.3137636	741.667522
+90	70_2.5_1.75_held	Children’s Pool · Offshore	spin	499.1556589	834.7975944
+90	70_2.5_2_held	Children’s Pool · Offshore	spin	672.116668	847.6013296
+90	70_2.5_3.75_held	Children’s Pool · Offshore	stop	0	1
+90	70_3_2.25_held	Children’s Pool · Offshore	spin	532.0369528	804.9403735
+90	70_3_2.5_held	Children’s Pool · Offshore	spin	649.4682645	766.2673983
+90	70_3.5_0.25_held	Children’s Pool · Offshore	spin	594.4141262	789.9463386
+90	70_3.5_0.5_held	Children’s Pool · Offshore	spin	643.5212847	932.1056174
+90	70_3.5_2.75_held	Children’s Pool · Offshore	spin	543.614458	747.4301187
+90	70_4_0_held	Children’s Pool · Offshore	spin	642.9655257	924.5371487
+90	70_4_1_held	Children’s Pool · Offshore	spin	663.7924417	929.0911159
+90	70_5_1_held	Children’s Pool · Offshore	deep	0	1
+90	70_5_2_held	Children’s Pool · Offshore	spin	654.0072017	912.4189124
+90	70_6_2.25_held	Children’s Pool · Offshore	spin	619.8595113	901.3479327
+90	70_6_3_held	Children’s Pool · Offshore	spin	583.5040526	835.7110285
+90	70_7_3.25_held	Children’s Pool · Offshore	spin	577.7151084	758.7173014
+90	70_7_3.25_held	Children’s Pool · Offshore	deep	0	1
+90	70_7_4.25_held	Children’s Pool · Offshore	spin	597.8558162	936.2310385

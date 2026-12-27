@@ -4,6 +4,7 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Turning short of the tag](early-turn) | A local experiment removed a sudden jump but introduced new crossings. |
 | [Left wrist at TODI](wrist) | Compare the open palm, then check how the projected hand clears the stopper in replay. |
 | [Wrist recovery](release-gear) | Check the remaining hand overlaps and unloaded wrist speed in 1,123 paired dives. |
 | [The last pull](grip-lift) | Watch the palm at the stopper in three approaches and check the new plate cue with two thumbs. |
