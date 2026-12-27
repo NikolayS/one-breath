@@ -180,6 +180,9 @@ float solid(vec3 p){
  vec2 layers=texture2D(speckle,(i.zy+f.zy+i.x*vec2(37.,17.)+.5)/64.).rg;
  return mix(layers.x,layers.y,f.x);
 }
+// Every octave turns against the last. Rows of the grid never add up, and no
+// face of the rock lies along them.
+const mat3 turned=mat3(0.,.8,.6,-.8,.36,-.48,-.6,-.48,.64);
 `
 export function speckle() {
   const rng = randGen(6407), n = 64, one = Array.from({ length: n*n }, () => Math.floor(256*rng())), two = new Uint8Array(2*n*n)
@@ -227,16 +230,24 @@ export const rockLight = `
     substrate=mix(vec3(.25,.154,.124),vec3(.81,.67,.46),smoothstep(.22,.65,mottled));
     substrate=mix(substrate,vec3(.64,.196,.26),smoothstep(.49,.73,wash)*lit*(1.-top));
   #elif defined(BED_TUFF) || defined(BED_PALE)
-    // Rock under a crowded skin.
-    vec3 q=vec3(P.x,P.y*1.45+.10*P.z,P.z*.85);
-    float coarse=noise(q.zy*.8+q.x*vec2(.3,.4)), mid=solid(q*2.9+3.), fine=solid(q*7.7+11.);
+    // Rock under a crowded skin. One sheet of noise smears over every face
+    // that it cuts at a slant, so two of them share the broad forms, which
+    // need a smooth slope. The rest is solid and has no direction.
+    vec3 q=turned*P, r=turned*q;
+    float coarse=.5+.74*(noise(q.xy*.92)+noise(q.yz*.92+17.)-1.);
+    float mid=solid(r*3.1+3.), fine=solid(turned*r*7.9+.3*mid+11.);
+    wash=solid(r*.61+29.);
+    mottled=.48*wash+.52*grain+.21*top;
     // Colours follow the shape of the rock itself. The tilt below comes in
     // blocks of four pixels, which would show at their edges.
     float level=smoothstep(-.55,.75,n.y+.4*(grain-.36));
     float relief=.46*coarse+.24*mid+.10*fine+.03*grain;
     vec3 px=dFdx(P), py=dFdy(P), ax=cross(py,n), ay=cross(n,px);
     float area=dot(px,ax), reach=1.-smoothstep(9.,26.,length(cameraPosition-P));
-    n=normalize(abs(area)*n-reach*sign(area)*(dFdx(relief)*ax+dFdy(relief)*ay)+.0000001);
+    // On the rim of a fold the footprint of a pixel runs away and draws a line.
+    reach*=smoothstep(.03,.30,abs(dot(n,normalize(cameraPosition-P))));
+    vec3 tilt=reach*sign(area)*(dFdx(relief)*ax+dFdy(relief)*ay)/max(.0000001,abs(area));
+    n=normalize(n-tilt*min(1.,2.4/max(.001,length(tilt))));
     top=smoothstep(-.55,.75,n.y+.4*(grain-.36));
     lit=1.-smoothstep(4.,105.,-P.y);
     float patchy=fract(coarse*2.7+.15*mid), film=.55*(1.-coarse)+.45*mid;

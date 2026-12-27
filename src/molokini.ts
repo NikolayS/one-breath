@@ -30,6 +30,18 @@ const rimAt = (x: number) => {
 // Overhangs that the sea and falling blocks have opened: middle, foot, half
 // the width and the height, in metres.
 const hollows = [[-126,1,17,21],[-72,16,15,7],[34,2,24,17],[86,13,13,7],[140,1,13,16]] as const
+// White water at the foot. The swell washes up a little everywhere and bursts
+// in a few places. It thins out upwards and leaves no holes in itself.
+// The swell reaches the same height all the way up a column of the picture.
+let washX = NaN, burst = 0, swash = 0
+export function wash(x: number, y: number) {
+  if (y > 6.6) return 0
+  if (x !== washX) { washX = x; burst = step(.60,.88,noise(x/9+.3,91.5)); swash = .30+.85*noise(x/17,70.5)+1.7*burst }
+  const reach = swash
+  if (y > 2.3*reach) return 0
+  const fray = .46*noise(x/2.1,y/1.5+3)+.33*noise(x/.9+7,y/.62+8)+.21*noise(x/.45+5,y/.33+21)
+  return (1-step(.10,1.30,y/reach+1.5*(fray-.5)))*(.46+.40*step(.28,.66,fray)+.14*burst)
+}
 // Metres along the rim and above the sea: two unequal humps, a saddle and
 // ends that fall into the water.
 export const rim: Outline = [
@@ -64,9 +76,11 @@ export const molokini: Islet = {
       mixInto(out,.25,.29,.18,.55*step(.40,.75,fine))
       // Trade-wind cumulus rests against the middle of the slope: a level
       // base in shade, and rounded heads of very different heights.
-      const heap = noise(x/95+3,2), top = .040+.034*step(.34,.92,heap)*(.40+.42*noise(x/27,9)+.30*noise(x/10,17)+.16*noise(x/4,23))
-      const body = step(.034,.041,high+.007*noise(x/30,31))*(1-step(top-.0035,top+.001,high+.004*(noise(x/6,y/4)-.5)))*step(.30,.46,heap)
-      const white = .70+.30*step(.036,.060,high+.012*(noise(x/9,y/6+12)-.5))
+      if (high < .010 || high > .115) return
+      const heap = noise(x/95+3,2)+.42*(noise(x/31,37)-.5), drift = .020*(noise(x/140+8,13)-.42)
+      const level = high-drift, top = .038+.040*step(.34,.95,heap)*(.30+.52*noise(x/27,9)+.34*noise(x/10,17)+.16*noise(x/4,23))
+      const body = step(.031,.043,level+.010*noise(x/22,31)+.004*noise(x/6,y/3+31))*(1-step(top-.0050,top+.001,level+.005*(noise(x/6,y/4)-.5)))*step(.32,.56,heap+.16*(noise(x/12,y/7+44)-.5))
+      const white = .70+.30*step(.036,.060,level+.012*(noise(x/9,y/6+12)-.5))
       mixInto(out,.97*white,.98*white,white,.90*body)
     }
     // Ravines spread out from the summit.
@@ -102,7 +116,8 @@ export const molokini: Islet = {
       let d = -.30*y-9*step(.76,1.04,y/Math.max(1,rimAt(x)))
       d += 9*noise(x/27+.5*noise(y/9,2),y/60)+3.2*joint**2*step(.35,.65,noise(x/19,y/14+9))
       d += 3.3*step(.36,.55,hard)+1.25*step(.38,.60,thin)+2.6*noise(x/6,y/4.4)+.9*noise(x/2.1,y/1.6)
-      return d-6*hollow(x,y)-3*Math.exp(-(((y-3.2)/1.7)**2))
+      // Broken water fills the notch that the swell has cut.
+      return d-6*hollow(x,y)-(y < 9 ? 3*Math.exp(-(((y-3.2)/1.7)**2))-2.4*wash(x,y) : 0)
     },(x,y,h,out) => {
       const level = bed(x,y), layer = noise(x/80+4,level/2.3), fine = noise(x/2.2,y/1.5), broad = noise(x/34,y/15+30)
       const thin = noise(x/30+60,level/.8), light = .60+.40*layer+.24*(thin-.5)+.22*(fine-.5)
@@ -114,10 +129,11 @@ export const molokini: Islet = {
       // Dry grass and a little shrub on the shoulder.
       const grass = step(.52,.70,.5*noise(x/9,y/5+50)+.5*noise(x/3,y/2)+.60*(y/Math.max(1,h)-.80))
       mixInto(out,.44+.10*fine,.385+.08*fine,.26+.04*fine,.60*grass)
-      // Black where the swell keeps the foot wet, and foam that breaks on it.
-      const splash = y+3*(noise(x/12,70)-.5)+1.2*(noise(x/2.4,75)-.5)
-      mixInto(out,.105,.095,.090,.92*(1-step(3.4,6.4,splash)))
-      mixInto(out,.90,.93,.95,.85*(1-step(.2,1.5,splash+2.6*noise(x/9,5)-.9))*step(.25,.55,noise(x/1.6,y/.6)))
+      if (y > 11.5) return
+      // Dark where the swell keeps the foot wet. The beds still show through.
+      const damp = y+4.2*(noise(x/23,70)-.5)+2.2*(noise(x/5,75)-.5)+1.1*(noise(x/1.7,y/1.2+75)-.5)
+      mixInto(out,.155,.138,.126,.84*(1-step(2.0,7.6,damp)))
+      mixInto(out,.76,.80,.82,.94*wash(x,y))
     },.035,b => shoreAt(b)?.aside ?? 0)
   },
 }
