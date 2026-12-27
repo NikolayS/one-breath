@@ -329,6 +329,17 @@ assert(!click(ok), 'A button appeared under a finger and took it for a tap')
 press(1, water, { clientX: 16 })
 lift(1, water, 16)
 assert(click(ok))
+// A single-finger surface tap works without a following native click,
+// while a platform that synthesizes one never clears two items at once.
+press(2, ok)
+assert.equal(ok.acts,0)
+lift(2, ok)
+assert.deepEqual(acts(),[0,0,0,1])
+assert(!click(ok))
+press(2, ok)
+lift(2, ok, 95)
+assert(!click(ok))
+assert.deepEqual(acts(),[0,0,0,0])
 // A replay shows its hidden controls and takes the same tap for them.
 press(1, water)
 lift(1, camera)

@@ -130,7 +130,12 @@ export function bindTaps(timed: string, signals: string, page: Document = docume
     tap.at = performance.now()
     const { down, button } = tap
     // Kick and Swim have already claimed their own press.
-    if (!button || tap.settled || !tap.shared || down.defaultPrevented) return
+    if (!button || tap.settled || down.defaultPrevented) return
+    // WebKit may omit the click immediately after the stroke finger
+    // lifts. Commit a deliberate signal on release, even for one finger.
+    // Consume any subsequent native click, including after a drag away.
+    if (button.matches(signals)) tap.settled = true
+    else if (!tap.shared) return
     const under = buttonAt(page.elementFromPoint(e.clientX, e.clientY))
     // Lifting elsewhere is a change of mind, or half of a pinch.
     if (!same(button, under) || under.disabled || Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > 24) return

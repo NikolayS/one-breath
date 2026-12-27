@@ -2738,7 +2738,7 @@ function pause(value = true, background = false) {
         (touchHints.matches ? btn('airNow', icon('broadcast', 18) + 'Broadcast camera', 'secondary') : '') +
         audioControls() +
         (deviceCheck?.report() ?? '') +
-        quickHelp(touchHints.matches) + safety +
+        quickHelp(touchHints.matches, dive) + safety +
         '</div>',
     )
     bindAudioControls()

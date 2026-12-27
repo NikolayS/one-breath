@@ -1,4 +1,5 @@
 import type { Dive } from './engine.ts'
+import { nextSignal } from './finish-steps.ts'
 
 // A new player learns during the first dives. One line at a time, when it is
 // needed, until the first white card or a tap on Skip tips.
@@ -17,12 +18,7 @@ export function lesson(d: Dive, touch: boolean): { title: string, hint: string }
   if (d.phase === 'ready') return say('Take one breath',
     'Swim down the line to ' + d.target + ' m, take the tag and bring it back up.')
   if (d.phase === 'count') return say('Final breath', 'Your diver holds it. You keep breathing.')
-  if (d.phase === 'protocol') {
-    const steps = d.rules.handOnly ? ['Show OK'] : [d.gear.clip ? 'Nose clip, then goggles' : 'Remove mask', 'Show OK', 'Say “I’m OK”']
-    const step = Math.min(d.protocol, steps.length - 1)
-    return say('Signal ' + (step + 1) + ' of ' + steps.length, touch ? 'Tap ' + steps[step] + '.' :
-      'Press ' + (step + 1) + ' · ' + steps[step] + '.')
-  }
+  if (d.phase === 'protocol') return nextSignal(d,touch)
   if (d.ears >= 1 || d.returnCue || d.braking || d.earlyTurn || d.sinking || d.lineReleased || d.atBottomStop ||
       d.eqLocked || d.canFill || d.stalled > 2.5 || (d.up && !d.tag) || d.tagQueued) return null
   // After a tired start the way back can be in doubt before the running

@@ -1,18 +1,22 @@
 // How to play in one screen or two. The rest is learned in the water, and the
 // handbook has the detail. Say what this device can do and nothing else.
+import type { Dive } from './engine.ts'
+import { finishSteps, signalList } from './finish-steps.ts'
 type Rows = [string, string][]
 const steps = (touch: boolean): Rows => touch ? [
   ['Start', 'Tap Take one breath.'],
   ['Kick', 'Hold it to swim. Let go to glide and save reserve.'],
   ['Gauge', 'Tap Equalize each time it turns gold.'],
   ['Turn', 'Tap Tag & turn at the plate, then swim up.'],
-  ['Finish', 'Tap the gold button until “I’m OK”.'],
+  ['Finish', 'Tap each gold button. With a clip, tap Nose clip, then Goggles.'],
   ['Pool', 'Tap Turn at the wall, or Surface to come up.'],
 ] : [
   ['Space', 'Start, then hold to swim. Let go to glide and save reserve.'],
   ['E', 'Equalize each time the gauge turns gold.'],
   ['T', 'Take the tag and turn at the plate. Then swim up.'],
-  ['1 2 3', 'Mask off, OK sign, “I’m OK” at the surface.'],
+  ['1 2 3', 'AIDA with mask. Remove mask, show OK, say “I’m OK”.'],
+  ['1 1 2 3', 'AIDA with goggles. Remove nose clip, then goggles. Show OK and say “I’m OK”.'],
+  ['1', 'CMAS. Show OK. Timed competition races end at the pad.'],
   ['S T', 'In the pool, S surfaces. T only turns at the wall.'],
 ]
 const words: Rows = [
@@ -20,8 +24,8 @@ const words: Rows = [
   ['Reserve', 'What your diver has left. At zero the dive ends in a blackout.'],
   ['Range', 'How far your diver can go in a discipline. White cards extend it.'],
   ['Goal', 'The next dive to try. It is always inside your range.'],
-  ['AIDA', 'Finish rules: mask, OK sign and “I’m OK” within 15 s.'],
-  ['CMAS', 'Finish rules: one OK sign within 20 s.'],
+  ['AIDA', 'Clear face gear, show OK and say “I’m OK” within 15 s.'],
+  ['CMAS', 'One OK sign within 20 s. Timed competition races end at the pad.'],
 ]
 const disciplines: Rows = [
   ['CWTB', 'Two fins, down and up along the line.'],
@@ -60,6 +64,33 @@ export function howToPlay(touch: boolean, button: (action: string, label: string
 }
 export const moreHelp = (touch: boolean) =>
   '<details><summary>More controls and gauges</summary>' + rows(more(touch)) + '</details>'
-// The pause sheet only needs the controls.
-export const quickHelp = (touch: boolean) =>
-  '<div class="stack howTo">' + rows(steps(touch)) + moreHelp(touch) + '</div>'
+function diveControls(touch:boolean, d:Dive):Rows {
+  const pad = d.raceLimit > 0
+  const hand = d.rules.handOnly, clip = !!d.gear.clip
+  const key = (label:string, binding:string) => touch ? label : binding
+  const intro:Rows = [[key('Start','Space'), 'Take one breath. Only your diver holds it.']]
+  if (d.sta) intro.push(
+    [key('Focus','Space'), 'Keep the dot near the middle with short presses.'],
+    [key('Respond','E'), 'Answer each check.'],
+    [key('Surface','S'), 'End the hold.'])
+  else if (d.pool) intro.push(
+    [key(d.e.action,'Space'), 'Hold to swim. Release to glide.'],
+    [key(d.sprint ? 'Push off' : 'Turn','T'), d.sprint ?
+      'Push off at the wall. Rest restores reserve while the clock keeps running.' :
+      'Turn at the wall to keep swimming.'],
+    [key('Surface','S'), 'End the swim early.'])
+  else {
+    intro.push([key(d.e.action,'Space'), d.sled ?
+      'Ride down. Hold ' + (touch ? d.e.action : 'Space') + ' after the turn to come back up.' :
+      'Hold to ' + (d.code === 'FIM' ? 'pull along the line' : 'swim') + '. Release to glide.'])
+    if (!d.assist) intro.push([key('Equalize','E'), 'Equalize when the gauge turns gold.'])
+    if (d.deepEvent) intro.push([key('Mouthfill','Q'), 'Charge when it lights up, before the window closes.'])
+    intro.push([key('Turn','T'), 'Take the tag at the plate or turn early without it.'])
+  }
+  intro.push(pad ? ['Finish','Touch the final timing pad. No surface signals.'] :
+    [key('Finish',finishSteps(hand,clip).map(x=>x.key).join(' ')), signalList(hand,clip) + ' ' + d.rules.seconds + ' s.'])
+  return intro
+}
+
+export const quickHelp = (touch: boolean, d:Dive) =>
+  '<div class="stack howTo">' + rows(diveControls(touch,d)) + moreHelp(touch) + '</div>'

@@ -2,6 +2,7 @@ import { legStart, legTimes, lengthLabel, previousDive, sameSetup, splitTime, ty
 import { clock, events, pretty, rulesFor, saveReserve, type Kit, type Dive } from './engine.ts'
 import { lastCall, titleOf, warningsIn, type Warned } from './warnings.ts'
 import { tooLittle } from './training-view.ts'
+import { signalList } from './finish-steps.ts'
 
 type Attempt = {
   code: string, site: number, target: number, card: string, time: number, mode: string,
@@ -189,8 +190,9 @@ function stopMoment(dive: Attempt): Moment | undefined {
     const rules = rulesFor(dive.system)
     const late = dive.surface.end <= 0
     return { title: late ? 'Signals out of time' : 'Signals out of order', at: Math.max(0, time - 2),
-      note: late ? 'You have ' + rules.seconds + ' s at the surface. Press the gold button each time.' :
-        'Mask off, OK sign, then “I’m OK”. The next button is gold.' }
+      note: (late ? 'You have ' + rules.seconds + ' s. ' : '') +
+        signalList(rules.handOnly, !!dive.kit?.clip || (!dive.kit?.optic && !!event.pool)) +
+        ' The next button is gold.' }
   }
   if (!turned) return
   if (turned.by === 'warning') {

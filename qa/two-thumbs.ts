@@ -7,6 +7,8 @@ import { createRequire } from 'node:module'
 import { resolve, sep } from 'node:path'
 import { bundle, entries } from '../tools/bundle.ts'
 import { eliteProfile } from '../src/training.ts'
+import { fresh } from '../src/equipment.ts'
+import { clubGoggles } from '../src/eyewear.ts'
 
 const browsers = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const engine = process.argv[2] || 'chromium'
@@ -190,6 +192,32 @@ try {
     const { card, result, eq } = await s.log()
     assert.deepEqual({ card, result, eq }, { card: 'white', result: 10, eq: taps })
     await s.close()
+  })
+
+  await check('clip then goggles on the same surface button', async () => {
+    const bag = fresh()
+    bag.equipped[2] = clubGoggles
+    const s = await open('surface-0?code=CWTB&target=10', { equipped:bag.equipped, owned:bag.owned })
+    try {
+      await s.press(1,'#thrust')
+      await dive(s,h=>h.phase==='Bottom plate' || h.depth>9.3)
+      await s.tap(2,'#turn')
+      await dive(s,h=>h.judged)
+      await s.lift(1)
+      for (const [step,button] of [0,0,1,2].entries()) {
+        await s.page.waitForFunction(i=>document.querySelector('#trainer b')?.textContent === 'Signal '+(i+1)+' of 4',step,{ timeout:2400 })
+          .catch(async () => { throw Error('Step ' + step + ' · ' + (await s.page.locator('body').innerText()).slice(-480) +
+            ' · ' + (await s.actions()).join(', ')) })
+        const label = ['Nose clip','Goggles','Show OK','Say “I’m OK”'][step]
+        const active = s.page.locator('.signalButtons button.alert')
+        assert((await active.textContent()).includes(label))
+        assert((await s.page.locator('#trainer').innerText()).includes(label))
+        assert.equal((await s.hud()).signal,button)
+        await s.tap(2,'.signalButtons button.alert')
+      }
+      await s.until('document.querySelector("dialog[open] h2")')
+      assert.equal((await s.log()).card,'white')
+    } finally { await s.close() }
   })
 
   await check('FIM against lift keeps the thumb on Pull until the tag', async () => {
