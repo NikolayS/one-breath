@@ -211,12 +211,17 @@ try {
           return box.top < cue.bottom && box.bottom > cue.top && box.left < cue.right && box.right > cue.left
         })
         return {
+          coach: q('#trainer b')?.innerText,
+          instruction: q('#trainer small')?.innerText,
           onScreen: cue.width > 0 && cue.height > 0 && cue.right <= innerWidth && cue.top >= 0 && cue.bottom <= innerHeight,
           fill: fill.width > 0 && fill.height >= 44,
           collisions,
         }
       }, null, { timeout: 15000 })
-      assert.deepEqual(await ready.jsonValue(), { onScreen: true, fill: true, collisions: [] })
+      assert.deepEqual(await ready.jsonValue(), {
+        coach: 'Pull now', instruction: 'Tap Pull once, then glide.',
+        onScreen: true, fill: true, collisions: [],
+      })
     } finally {
       await s.close()
     }

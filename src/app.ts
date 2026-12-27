@@ -2135,6 +2135,7 @@ function glideMeter(d) {
     const width = Math.round(amount * 100) + '%'
     if (bars[i].style.getPropertyValue('--fill') !== width) bars[i].style.setProperty('--fill', width)
   }
+  return pull
 }
 function platePivot(d: Dive) {
   return d.up && d.tag && !d.sled && turnAge(d) < 1.68 && !d.sinking && !d.atBottomStop
@@ -2210,7 +2211,7 @@ function drawHud() {
   }
   setText('phase', d.earlyTurn && turnAge(d) < 1.26 ? 'Early turn' : phaseNames[phase])
   drawVitals(d)
-  glideMeter(d)
+  const pull = glideMeter(d)
   setText('timer', d.sprint ? raceClock(d.t) : clock(d.t))
   setText('velocity', speed + ' m/s' + (d.sinking ? ' ↓' : ''))
   setText(
@@ -2527,6 +2528,10 @@ function drawHud() {
     hint = held ? 'Your teammate is pulling the line.' : 'Hold Space to haul the line from the surface.'
   } else if (d.up && d.opts.mode === 'Training') {
     ({ title, hint } = advice.next(d))
+  } else if (pull?.due && !held) {
+    // The next distance mark can lie beyond the catch window.
+    title = pull.label
+    hint = 'Tap Space to pull once, then glide.'
   } else if (!held && !stroking && !d.automatic && !rising && (d.up ? -d.v : d.v) < 0.3) {
     title = (d.code === 'FIM' ? 'Tap' : 'Hold') + ' Space to ' + e.action.toLowerCase()
     hint = pool

@@ -54,5 +54,5 @@ export function pullReadout(d: Dive, control: ReturnType<typeof strokeControl>) 
     return share >= wellTimed ? { label: 'Timed pull', value: '−' + Math.round(100 * easier * share) + '% effort', lit: true } :
       { label: 'Pull', value: 'Usual effort', lit: false }
   }
-  if (control.timely(d)) return { label: 'Pull now', value: control.distance.toFixed(1) + ' m', lit: true }
+  if (control.timely(d)) return { label: 'Pull now', value: control.distance.toFixed(1) + ' m', lit: true, due: true }
 }
