@@ -804,7 +804,12 @@ const limestone = (rim: boolean) =>
         shelf=mix(shelf,mix(.86,.60,close)*reefCrust(vec3(across,P.y,along),planes,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
       }
       // Heads and hollows half a metre wide. In even light the crest was flat.
-      if(fan<.5 && coral.x<=0.)shelf*=mix(1.,.34+1.15*smoothstep(.22,.80,mottle),close);
+      if(fan<.5 && coral.x<=0.){
+        float broken=.12+1.23*smoothstep(.28,.77,mottle);
+        float port=smoothstep(7.,19.,abs(across));
+        vec3 dim=mix(vec3(.72,.83,.91),vec3(.21,.40,.58),port);
+        shelf*=mix(vec3(1.),dim*broken,close);
+      }
       color+=shelf*sqrt(trans)*reef*1.46;
       vec3 water=deep(ray)*day;
       vec3 veil=water*(.83+.17*up)+vec3(.003,.017,.031)*day;
@@ -822,6 +827,7 @@ const limestone = (rim: boolean) =>
       float dapples=ripple*exp(min(0.,P.y)*.073)*(.13+.87*smoothstep(-.09,.71,n.y));
       vec3 col=albedo*mix(vec3(.49,.89,.91),tint,.25)*(.66+.39*n.y+.21*n.x)*(.79+1.48*dapples);
       ${rockLight}
+      col*=mix(vec3(1.),vec3(.33,.48,.61),close*smoothstep(-10.,-3.,P.y));
       color=mix(color,fogMix(col*access*(1.-.86*fade)*settled,P),wing);
     }
     // Whatever is left of the far rim goes with the clear water before it.

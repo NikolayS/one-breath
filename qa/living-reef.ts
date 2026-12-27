@@ -149,6 +149,27 @@ if (id === 1) {
   const line = outlines(1,-1)
   d.snorkel = 1
   const atBuoy = outlines(1,-1)
+  // At the outer edge of a snorkel swim a one-metre stand can be as
+  // prominent as a smaller colony nearby. Check all approach bearings.
+  let cutouts = 0, heads = 0
+  for (const key of atBuoy) {
+    const stand = w.alive.getObjectById(key)
+    if (!(stand instanceof T.InstancedMesh) || stand.name !== 'Living bush') continue
+    for (let i = 0; i < stand.count; i++) {
+      stand.getMatrixAt(i,m)
+      at.setFromMatrixPosition(m)
+      const size = up.setFromMatrixColumn(m,0).length()
+      const nearest = Math.hypot(Math.max(0,Math.hypot(at.x,at.z)-15),at.y)
+      if (low && at.y > -11.9 && nearest < 9.4*size) cutouts++
+    }
+  }
+  for (const stand of lip.children) for (let i = 0; i < stand.count; i++) {
+    stand.getMatrixAt(i,m)
+    if (m.elements[13] > -2.15) heads++
+  }
+  console.log('  close cutouts',cutouts,'· shallow roots',heads)
+  assert.equal(cutouts,0,label+' flat stands beside the swimmer')
+  assert(heads >= 24,label+' bare upper ledge')
   const swim = d.drift = new SurfaceSwim(d)
   assert.deepEqual(outlines(1,-1),atBuoy,label+' changes shape on leaving the buoy face down')
   swim.x = 0
@@ -160,6 +181,25 @@ if (id === 1) {
   // Close enough for the shader to reveal them, the lip colonies still draw.
   outlines(0,13)
   assert(lip.visible,label+' lost the lip on approach')
+  // Look across the lip and restore a wide overhead view. Packed
+  // batches can only move roots if all use the same pigment.
+  const batches = lip.children as T.InstancedMesh[]
+  const restored = batches.map(stand => stand.instanceMatrix.array.slice())
+  for (const stand of batches) {
+    const kind = stand.geometry.attributes.kind.array
+    if (stand.userData.sceneryMargin !== undefined)
+      assert.equal(new Set(kind).size,1,label+' changes pigment while culling the lip')
+  }
+  camera.position.set(1.32,-.46,10.56)
+  camera.lookAt(1.73,-.88,11.37)
+  w.frameScenery(camera)
+  const visible = batches.reduce((n,stand) => n+stand.count,0)
+  assert(visible > 0 && visible < restored.reduce((n,a) => n+a.length/16,0),label+' drew all or none of the lip')
+  w.frameScenery(over)
+  for (const [i,stand] of batches.entries()) {
+    assert.equal(stand.count,restored[i].length/16,label+' lost a root')
+    assert.deepEqual(stand.instanceMatrix.array,restored[i],label+' altered roots after the orbit')
+  }
   d.drift = null
   assert.deepEqual(outlines(1,-1),atBuoy,label+' changes shape on returning face down')
   d.snorkel = 0
