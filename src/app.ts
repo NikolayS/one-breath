@@ -39,6 +39,7 @@ import { lobsterSeason, nightNote, nightSites } from './night-plan.ts'
 import { night, nightAward, nightCard } from './night-dives.ts'
 import { competitionPace } from './competition-times.ts'
 import { strokeControl } from './glide.ts'
+import { easier, pullReadout } from './pull-timing.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock, splitTime, lengthLabel } from './pace.ts'
 import { diveMoment, repeatNote, tiredStart } from './debrief.ts'
 import { call, titleOf } from './warnings.ts'
@@ -2094,9 +2095,10 @@ function glideMeter(d) {
   const moving = g.distance > 0
   const reading = moving ? g.distance : g.best
   const target = g.marks[g.level] ?? g.marks[2]
-  setText('glideLabel', moving ? 'Glide' : g.best ? 'Best glide' : 'Glide goal')
-  setText('glideValue', (reading ? (Math.floor(reading * 10) / 10).toFixed(1) : target) + ' m')
-  meter.classList.toggle('coasting', moving)
+  const pull = d.code === 'FIM' ? pullReadout(d, g) : undefined
+  setText('glideLabel', pull?.label ?? (moving ? 'Glide' : g.best ? 'Best glide' : 'Glide goal'))
+  setText('glideValue', pull?.value ?? (reading ? (Math.floor(reading * 10) / 10).toFixed(1) : target) + ' m')
+  meter.classList.toggle('coasting', pull?.lit ?? moving)
   meter.classList.toggle('complete', g.level === 3)
   const bars = meter.lastElementChild.children
   for (let i = 0; i < 3; i++) {
@@ -2367,7 +2369,7 @@ function drawHud() {
             (d.assist ? '' : ' Tap E to equalize.') +
             ' Take the tag at the plate.'
           : (d.code === 'CNF' ? 'Tap Stroke for a pull and kick. Hold to repeat.' :
-            d.code === 'FIM' ? 'Tap Pull for one long pull and glide. Hold to alternate hands.' :
+            d.code === 'FIM' ? 'Tap Pull, glide, then tap again while you still move. Or just hold.' :
             'After the countdown, tap or hold to swim.') + (d.assist ? '' : ' Tap E to equalize.')
   } else if (count) {
     title = d.count <= 2.56 ? 'Final breath' : d.snorkel && d.count <= snorkelLead(d.snorkel) ? 'Lift head · release snorkel' : 'Surface preparation'
@@ -3050,6 +3052,8 @@ function glideResult(l) {
       )
       .join('') +
     '</div>' +
+    (g.timed == null ? '' : '<small>' + (g.timed ? 'Well-timed pulls · ' + g.timed + '. Each took up to ' + Math.round(100 * easier) + '% less effort.' :
+      'Let go of Pull, glide, and pull again while you still move. That pull takes less effort.') + '</small>') +
     (again
       ? btn('glideReplay.' + state.logs.indexOf(l), icon('play', 15) + 'Replay glide', 'secondary full')
       : '<small>Build speed and release the swim control. Coast without a stroke to reach the first mark.</small>') +

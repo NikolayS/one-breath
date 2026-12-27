@@ -11,6 +11,7 @@ import { scoreDive, type Score } from './scoring.ts'
 import { cnfPull, frogKick, cnfRecovery, kickEnd, openAt, turnKick, opposingLoad, glideRate } from './cnf.ts'
 import { drawUp, legDrive, reachSpeed } from './plate-turn.ts'
 import { standingCatch } from './immersion.ts'
+import { pullEffort, pullForce } from './pull-timing.ts'
 import { noteWarning, type Warned } from './warnings.ts'
 // Stable indices shared by saved films and profile samples.
 export const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
@@ -493,6 +494,8 @@ export class Dive {
   declare armMomentum: number
   declare armDrive: number
   declare plantDepth: number
+  // The glide before one pull of a live free immersion, 0..1.
+  declare pullTiming?: { pull: number, share: number }
   declare failurePhase: string
   private homeward?: { energy: number, cost: number, cue: number, plan?: number }
   declare drifted: boolean
@@ -1461,7 +1464,7 @@ export class Dive {
     let effortPower = motor * (1 + 0.36 * kick)
     if (this.code === 'FIM') {
       // The recovering arm still costs a little effort during the coast.
-      effortPower *= .42 + 1.55 * linePull(this.cycle)
+      effortPower *= (.42 + 1.55 * linePull(this.cycle)) * pullEffort(this)
     }
     if (cnf) {
       const exertion = opening ? .47 + .94 * turnKick(elapsed)
@@ -1724,7 +1727,7 @@ export class Dive {
       // Only the arm drawing past a fixed grip supplies thrust. Through
       // the release, reach and glide the swimmer has just drag and lift.
       const draw = linePull(this.cycle)
-      force = power * thrust ** 2 * 3.82 * draw
+      force = power * thrust ** 2 * 3.82 * draw * pullForce(this)
       resistance = .50 + power * (.28 + .76 * draw)
     } else {
       const phi = this.cycle * 2 * Math.PI
