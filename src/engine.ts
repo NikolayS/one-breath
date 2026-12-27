@@ -984,7 +984,7 @@ export class Dive {
     const [metre, deeper, hurry = 0] = climb[this.code]
     // Efficient gear saves on strokes, about half of the bill.
     return this.reserveScale * (1 + (this.site.current || 0) * .25) * (1 - .45 * (this.gear.eff || 0)) *
-      (.3 + depth * (metre + deeper * depth + hurry * this.fitness.hurry * depth ** 2) *
+      (.3 + depth * (metre + deeper * depth + hurry * this.fitness.sustained * depth ** 2) *
         (1 + .18 * (1 - this.technique) + .6 * this.looseness))
   }
   // The pool keeps its own drag, set by the lane, and a hauled diver doesn't
@@ -1663,7 +1663,12 @@ export class Dive {
           : (0.245 * effort * this.e.cost * (1 + this.load * 0.55) + 0.044 * effort ** 2)
         // A loaded fin costs more to keep driving. This follows the
         // existing effort gauge and decays while the avatar coasts.
-        const overwork = (this.fitness?.sustained ?? 0) * effort * this.load ** 2
+        // Moving the arms and legs out of streamline at speed exposes
+        // more area to the flow. Charge the extra loaded work above
+        // cruising speed. A fast passive descent adds no stroke cost.
+        const dragWork = cnf && this.fitness && this.load > .55
+          ? .20 * smooth((this.load - .55) / .45) * Math.max(0, this.v ** 2 - 1) : 0
+        const overwork = ((this.fitness?.sustained ?? 0) + dragWork) * effort * this.load ** 2
         const stroke = work * (1 - this.technique * 0.2) + overwork +
           (this.raceEffort ? this.raceEffort.surge * effort ** 2 : 0)
         const cold = clamp((23 - this.temperature) / 8)

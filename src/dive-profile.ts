@@ -148,7 +148,7 @@ export function reserveBreakdown(code: string, cost?: Costs) {
     [code === 'STA' ? 'Time &amp; focus' : 'Time underwater', cost.time, '#ffdb84'],
     ['Depth cost', cost.depth, '#52f4dc'],
     [cost.time ? 'Movement' : 'Reserve spent on strokes', cost.work - sustained, '#85a9ff'],
-    ['Sustained kicking', sustained, '#cca8ff'],
+    [code === 'CNF' ? 'Sustained strokes' : code === 'FIM' ? 'Sustained pulling' : 'Sustained kicking', sustained, '#cca8ff'],
     ['Beyond your ' + code + ' range', cost.range, '#ff927c'],
     ['Line grip' + duration(cost.atPlate), cost.grip, '#b0daef'],
     ['Deep delay' + duration(cost.delay), cost.deep, '#f591c0'],

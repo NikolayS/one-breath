@@ -17,6 +17,18 @@ for (const hz of [30, 90, 120]) {
 
 // Full technique still leaves a discipline-specific range. The same
 // inputs that succeed at an earned PB must fail on an oversized jump.
+// At full mastery, a continuous pull-kick cycle must still load the
+// swimmer. Keep the same practiced profile, equipment and starting reserve.
+for (const tune of [tuned.CNF.tune, { suitMm: 1, saltKg: .5 }, { suitMm: 1, saltKg: 1 }]) {
+  for (const lungs of [5.4, 6.2, 7]) {
+    const setup = { best: 105, tune, lungs }
+    const forced = play('CNF', 110, { ...setup, hold:true })
+    const paced = play('CNF', 110, { ...tuned.CNF, ...setup })
+    assert(forced.card === 'red' && forced.sustainedCost > paced.sustainedCost)
+    assert.equal(paced.card, 'white')
+    assert(paced.energy > 0 && paced.energy < 15 && paced.sustainedCost > 0)
+  }
+}
 const attempts = { CWT: 130, CWTB: 125, CNF: 100, FIM: 125, NLT: 200, SKA: 90, VWT: 150,
   DYN: 300, DYNB: 275, DNF: 225, STA: 600 }
 for (const [code, target] of Object.entries(attempts)) {

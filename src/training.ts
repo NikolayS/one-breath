@@ -88,14 +88,14 @@ type TrainingRule = {
   start: number, gain: number, step: number, cost: number, form: number, limit: number,
   sustained?: number, rushed?: number, deep?: number, specialist?: number
 }
-// Sustained is the extra cost of driving a loaded fin. Rushed is the same for
-// the line and for bare hands and feet. It follows the fatigue that a glide
-// lets go, so pacing hardly pays it, and a specialist has learned to avoid it.
+// A glide lets fatigue subside. Rushed movement wastes less as technique
+// improves. Sustaining high effort still costs a specialist, including
+// when a bare-handed swimmer loads another pull without a glide.
 export const trainingRules: Record<string, TrainingRule> = {
   CWT:  { ...depth, cost: 1.15, form: 85, limit: 150, gain: 119, sustained: .115, deep: .16, specialist: .24 },
   CWTB: { ...depth, cost: 1.21, form: 80, limit: 150, gain: 121, sustained: .105, deep: .05, specialist: .23 },
   FIM:  { ...depth, cost: 1.31, form: 75, limit: 140, gain: 119, rushed: .25, specialist: .22 },
-  CNF:  { ...depth, cost: 1.59, form: 60, limit: 110, gain: 121, rushed: .24, deep: .33, specialist: .27 },
+  CNF:  { ...depth, cost: 1.59, form: 60, limit: 110, gain: 121, sustained: .025, rushed: .215, deep: .33, specialist: .27 },
   VWT:  { ...depth, cost: 1.11, form: 90, limit: 170, sustained: .075, specialist: .24 },
   NLT:  { ...depth, cost: .61, form: 150, limit: 200, gain: 97 },
   SKA:  { ...depth, cost: .62, form: 75, limit: 90, gain: 39 },
