@@ -1,6 +1,6 @@
 # Shore backgrounds in the California teaser
 
-Checked on 26 December 2026. This covers the shores visible in two films:
+Updated 27 December 2026. The new [California · Pacific inventory](california-pacific.md) covers a separate private, silent edit. It accounts for the full 2,016 frames without the five unresolved backgrounds. The inventory below covers the two earlier films.
 
 - **California 3**, the [published teaser](https://www.youtube.com/watch?v=DFadHL1vZQk), checked against [`6d0fabc`](https://github.com/NikolayS/one-breath/commit/6d0fabc)
 - **California 7**, a local recut that is not published, checked against [`9351d52`](https://github.com/NikolayS/one-breath/commit/9351d52)
@@ -108,7 +108,7 @@ California 7 does not yet meet the condition in issue #23: each background needs
 
 **1. Complete the record.** For each file, the person who made it adds the generator’s name and version, the date, the terms that applied then, and yes or no for reference pictures. A yes also needs the source and permission for each picture. La Jolla Cove needs a note on both passes. Private prompts and account details stay out of the repository. A file with a complete record can stay in the film.
 
-**2. Refilm or leave out.** This applies to every file still unresolved. Sound and captions are copied from California 3, so each replacement has to keep the length of its slot. None of these takes exists yet.
+**2. Refilm or leave out.** This applies to every file still unresolved. In the original proposal, sound and captions come from California 3, so each replacement has to keep the length of its slot. These slot-by-slot replacements refer to version 7. Pacific uses a different sequence, with its own captions.
 
 | Shot | Slot | Clears | Replacement |
 | --- | --- | --- | --- |
