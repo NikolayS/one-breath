@@ -4,6 +4,9 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Light from open water](kelp-hands) | Look for the fingers on the line at the Cove and the sweep past the kelp at Casino Point. |
+| [Later ray visits](rays) | Compare three crossings in the same view at La Jolla Shores on High and Low. |
+| [Before the tag](tag-time) | Compare two frame clocks at Dean’s and the old and new highlight on the turn button. |
 | [First lesson and FIM timings](coach) | See both prompts at the same instant. Follow the first lesson to the surface in 108 simulated setups. |
 | [Cenote ascents](portrait) | Watch both grips clear the water labels at Angelita. Compare the monofin size in the narrow shaft at Zapote. |
 | [Dahab coral shelves](tables) | Follow the shaded bases along the wall from the swimmer’s view. Compare the shape of the growing edges on both detail settings. |

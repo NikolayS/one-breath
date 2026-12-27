@@ -1,0 +1,10 @@
+run,build,css,mode,camera,start_ms,end_ms,start_from_cue_ms,end_from_cue_ms,depth_start_m,depth_end_m,phase,animation_ms,callback_gap_ms,callback_lag_ms
+run03,a438565,a438565,plain,first,-649.90,-584.90,41.60,106.60,9.2,9.3,Descent,65.00,73.60,9.10
+run03,a438565,a438565,plain,first,-584.90,-516.60,106.60,174.90,9.3,9.4,Descent,68.30,65.00,5.80
+run03,a438565,a438565,plain,first,692.10,750.10,1383.60,1441.60,10,10,Turn · tag,58.00,63.00,5.50
+run14,a438565,a438565,plain,first,-650.00,-566.70,40.00,123.30,9.2,9.3,Descent,83.30,89.40,6.60
+run14,a438565,a438565,plain,first,-566.70,-498.40,123.30,191.60,9.3,9.4,Descent,68.30,65.70,4.00
+run14,a438565,a438565,plain,first,693.60,758.30,1383.60,1448.30,10,10,Turn · tag,64.70,67.40,3.60
+run29,a438565,a438565,css-plain,first,-658.20,-591.50,42.40,109.10,9.2,9.3,Descent,66.70,67.90,2.10
+run29,a438565,a438565,css-plain,first,-591.50,-533.10,109.10,167.50,9.3,9.4,Descent,58.40,64.90,8.60
+run29,a438565,a438565,css-plain,first,683.30,741.80,1383.90,1442.40,10,10,Turn · tag,58.50,62.60,4.70

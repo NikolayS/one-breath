@@ -1,0 +1,239 @@
+run,build,css,mode,from_input_ms,from_cue_ms,event,element,value
+run15,a438565,a438565,observe,-695.80,3.90,dom,turnLabel,/Tag & turn
+run15,a438565,a438565,observe,-695.80,3.90,dom,turn,secondary alert/TTag & turn
+run15,a438565,a438565,observe,-684.30,15.40,transitionrun,turn,background-color
+run15,a438565,a438565,observe,-684.30,15.40,transitionrun,turn,border-bottom-color
+run15,a438565,a438565,observe,-684.30,15.40,transitionrun,turn,border-left-color
+run15,a438565,a438565,observe,-684.30,15.40,transitionrun,turn,border-right-color
+run15,a438565,a438565,observe,-684.30,15.40,transitionrun,turn,border-top-color
+run15,a438565,a438565,observe,-684.30,15.40,transitionrun,turn,box-shadow
+run15,a438565,a438565,observe,-684.30,15.40,transitionrun,turn,color
+run15,a438565,a438565,observe,-524.50,175.20,transitionend,turn,background-color
+run15,a438565,a438565,observe,-524.50,175.20,transitionend,turn,border-bottom-color
+run15,a438565,a438565,observe,-524.50,175.20,transitionend,turn,border-left-color
+run15,a438565,a438565,observe,-524.50,175.20,transitionend,turn,border-right-color
+run15,a438565,a438565,observe,-524.50,175.20,transitionend,turn,border-top-color
+run15,a438565,a438565,observe,-524.50,175.20,transitionend,turn,box-shadow
+run15,a438565,a438565,observe,-524.50,175.20,transitionend,turn,color
+run15,a438565,a438565,observe,16.10,715.80,dom,turnLabel,/Turn queued
+run15,a438565,a438565,observe,552.80,1252.50,dom,turnLabel,/Turn early
+run15,a438565,a438565,observe,552.80,1252.50,dom,turn,secondary/TTurn early
+run15,a438565,a438565,observe,556.90,1256.60,transitionrun,turn,background-color
+run15,a438565,a438565,observe,556.90,1256.60,transitionrun,turn,border-bottom-color
+run15,a438565,a438565,observe,556.90,1256.60,transitionrun,turn,border-left-color
+run15,a438565,a438565,observe,556.90,1256.60,transitionrun,turn,border-right-color
+run15,a438565,a438565,observe,556.90,1256.60,transitionrun,turn,border-top-color
+run15,a438565,a438565,observe,556.90,1256.60,transitionrun,turn,box-shadow
+run15,a438565,a438565,observe,556.90,1256.60,transitionrun,turn,color
+run15,a438565,a438565,observe,708.80,1408.50,transitionend,turn,background-color
+run15,a438565,a438565,observe,708.80,1408.50,transitionend,turn,border-bottom-color
+run15,a438565,a438565,observe,708.80,1408.50,transitionend,turn,border-left-color
+run15,a438565,a438565,observe,708.80,1408.50,transitionend,turn,border-right-color
+run15,a438565,a438565,observe,708.80,1408.50,transitionend,turn,border-top-color
+run15,a438565,a438565,observe,708.90,1408.60,transitionend,turn,box-shadow
+run15,a438565,a438565,observe,708.90,1408.60,transitionend,turn,color
+run16,ade656d,ade656d,observe,-688.30,3.60,dom,turnLabel,/Tag & turn
+run16,ade656d,ade656d,observe,-688.30,3.60,dom,turn,secondary alert/TTag & turn
+run16,ade656d,ade656d,observe,28.60,720.50,dom,turnLabel,/Turn queued
+run16,ade656d,ade656d,observe,561.60,1253.50,dom,turnLabel,/Turn early
+run16,ade656d,ade656d,observe,561.60,1253.50,dom,turn,secondary/TTurn early
+run17,b7a4725,b7a4725,state,-696.00,3.30,dom,turnLabel,/Tag & turn
+run17,b7a4725,b7a4725,state,-696.00,3.30,dom,turn,secondary alert/TTag & turn
+run17,b7a4725,b7a4725,state,20.60,719.90,dom,turnLabel,/Turn queued
+run17,b7a4725,b7a4725,state,564.00,1263.30,dom,turnLabel,/Turn early
+run17,b7a4725,b7a4725,state,564.00,1263.30,dom,turn,secondary/TTurn early
+run18,ade656d,ade656d,state,-697.30,4.30,dom,turnLabel,/Tag & turn
+run18,ade656d,ade656d,state,-697.30,4.30,dom,turn,secondary alert/TTag & turn
+run18,ade656d,ade656d,state,19.80,721.40,dom,turnLabel,/Turn queued
+run18,ade656d,ade656d,state,561.90,1263.50,dom,turnLabel,/Turn early
+run18,ade656d,ade656d,state,561.90,1263.50,dom,turn,secondary/TTurn early
+run19,a438565,a438565,state,-705.60,1.10,dom,turnLabel,/Tag & turn
+run19,a438565,a438565,state,-705.60,1.10,dom,turn,secondary alert/TTag & turn
+run19,a438565,a438565,state,-689.60,17.10,transitionrun,turn,background-color
+run19,a438565,a438565,state,-689.60,17.10,transitionrun,turn,border-bottom-color
+run19,a438565,a438565,state,-689.60,17.10,transitionrun,turn,border-left-color
+run19,a438565,a438565,state,-689.60,17.10,transitionrun,turn,border-right-color
+run19,a438565,a438565,state,-689.60,17.10,transitionrun,turn,border-top-color
+run19,a438565,a438565,state,-689.60,17.10,transitionrun,turn,box-shadow
+run19,a438565,a438565,state,-689.50,17.20,transitionrun,turn,color
+run19,a438565,a438565,state,-539.70,167.00,transitionend,turn,background-color
+run19,a438565,a438565,state,-539.60,167.10,transitionend,turn,border-bottom-color
+run19,a438565,a438565,state,-539.60,167.10,transitionend,turn,border-left-color
+run19,a438565,a438565,state,-539.60,167.10,transitionend,turn,border-right-color
+run19,a438565,a438565,state,-539.60,167.10,transitionend,turn,border-top-color
+run19,a438565,a438565,state,-539.60,167.10,transitionend,turn,box-shadow
+run19,a438565,a438565,state,-539.60,167.10,transitionend,turn,color
+run19,a438565,a438565,state,21.70,728.40,dom,turnLabel,/Turn queued
+run19,a438565,a438565,state,553.90,1260.60,dom,turnLabel,/Turn early
+run19,a438565,a438565,state,553.90,1260.60,dom,turn,secondary/TTurn early
+run19,a438565,a438565,state,560.40,1267.10,transitionrun,turn,background-color
+run19,a438565,a438565,state,560.40,1267.10,transitionrun,turn,border-bottom-color
+run19,a438565,a438565,state,560.40,1267.10,transitionrun,turn,border-left-color
+run19,a438565,a438565,state,560.40,1267.10,transitionrun,turn,border-right-color
+run19,a438565,a438565,state,560.40,1267.10,transitionrun,turn,border-top-color
+run19,a438565,a438565,state,560.40,1267.10,transitionrun,turn,box-shadow
+run19,a438565,a438565,state,560.40,1267.10,transitionrun,turn,color
+run19,a438565,a438565,state,717.10,1423.80,transitionend,turn,background-color
+run19,a438565,a438565,state,717.10,1423.80,transitionend,turn,border-bottom-color
+run19,a438565,a438565,state,717.10,1423.80,transitionend,turn,border-left-color
+run19,a438565,a438565,state,717.10,1423.80,transitionend,turn,border-right-color
+run19,a438565,a438565,state,717.10,1423.80,transitionend,turn,border-top-color
+run19,a438565,a438565,state,717.10,1423.80,transitionend,turn,box-shadow
+run19,a438565,a438565,state,717.10,1423.80,transitionend,turn,color
+run20,b7a4725,b7a4725,state,-706.60,3.60,dom,turnLabel,/Tag & turn
+run20,b7a4725,b7a4725,state,-706.60,3.60,dom,turn,secondary alert/TTag & turn
+run20,b7a4725,b7a4725,state,19.60,729.80,dom,turnLabel,/Turn queued
+run20,b7a4725,b7a4725,state,554.60,1264.80,dom,turnLabel,/Turn early
+run20,b7a4725,b7a4725,state,554.60,1264.80,dom,turn,secondary/TTurn early
+run33,a438565,ade656d,css-observe,-708.80,1.60,dom,turnLabel,/Tag & turn
+run33,a438565,ade656d,css-observe,-708.80,1.60,dom,turn,secondary alert/TTag & turn
+run33,a438565,ade656d,css-observe,18.10,728.50,dom,turnLabel,/Turn queued
+run33,a438565,ade656d,css-observe,534.30,1244.70,dom,turnLabel,/Turn early
+run33,a438565,ade656d,css-observe,534.30,1244.70,dom,turn,secondary/TTurn early
+run34,a438565,a438565,css-observe,-679.70,2.10,dom,turnLabel,/Tag & turn
+run34,a438565,a438565,css-observe,-679.70,2.10,dom,turn,secondary alert/TTag & turn
+run34,a438565,a438565,css-observe,-665.20,16.60,transitionrun,turn,background-color
+run34,a438565,a438565,css-observe,-665.20,16.60,transitionrun,turn,border-bottom-color
+run34,a438565,a438565,css-observe,-665.20,16.60,transitionrun,turn,border-left-color
+run34,a438565,a438565,css-observe,-665.20,16.60,transitionrun,turn,border-right-color
+run34,a438565,a438565,css-observe,-665.20,16.60,transitionrun,turn,border-top-color
+run34,a438565,a438565,css-observe,-665.20,16.60,transitionrun,turn,box-shadow
+run34,a438565,a438565,css-observe,-665.20,16.60,transitionrun,turn,color
+run34,a438565,a438565,css-observe,-506.50,175.30,transitionend,turn,background-color
+run34,a438565,a438565,css-observe,-506.50,175.30,transitionend,turn,border-bottom-color
+run34,a438565,a438565,css-observe,-506.50,175.30,transitionend,turn,border-left-color
+run34,a438565,a438565,css-observe,-506.50,175.30,transitionend,turn,border-right-color
+run34,a438565,a438565,css-observe,-506.50,175.30,transitionend,turn,border-top-color
+run34,a438565,a438565,css-observe,-506.50,175.30,transitionend,turn,box-shadow
+run34,a438565,a438565,css-observe,-506.50,175.30,transitionend,turn,color
+run34,a438565,a438565,css-observe,18.40,700.20,dom,turnLabel,/Turn queued
+run34,a438565,a438565,css-observe,562.50,1244.30,dom,turnLabel,/Turn early
+run34,a438565,a438565,css-observe,562.50,1244.30,dom,turn,secondary/TTurn early
+run34,a438565,a438565,css-observe,568.60,1250.40,transitionrun,turn,background-color
+run34,a438565,a438565,css-observe,568.60,1250.40,transitionrun,turn,border-bottom-color
+run34,a438565,a438565,css-observe,568.60,1250.40,transitionrun,turn,border-left-color
+run34,a438565,a438565,css-observe,568.60,1250.40,transitionrun,turn,border-right-color
+run34,a438565,a438565,css-observe,568.60,1250.40,transitionrun,turn,border-top-color
+run34,a438565,a438565,css-observe,568.60,1250.40,transitionrun,turn,box-shadow
+run34,a438565,a438565,css-observe,568.60,1250.40,transitionrun,turn,color
+run34,a438565,a438565,css-observe,726.10,1407.90,transitionend,turn,background-color
+run34,a438565,a438565,css-observe,726.10,1407.90,transitionend,turn,border-bottom-color
+run34,a438565,a438565,css-observe,726.20,1408.00,transitionend,turn,border-left-color
+run34,a438565,a438565,css-observe,726.20,1408.00,transitionend,turn,border-right-color
+run34,a438565,a438565,css-observe,726.20,1408.00,transitionend,turn,border-top-color
+run34,a438565,a438565,css-observe,726.20,1408.00,transitionend,turn,box-shadow
+run34,a438565,a438565,css-observe,726.20,1408.00,transitionend,turn,color
+run35,a438565,a438565,css-observe,-697.90,1.90,dom,turnLabel,/Tag & turn
+run35,a438565,a438565,css-observe,-697.90,1.90,dom,turn,secondary alert/TTag & turn
+run35,a438565,a438565,css-observe,-683.50,16.30,transitionrun,turn,background-color
+run35,a438565,a438565,css-observe,-683.50,16.30,transitionrun,turn,border-bottom-color
+run35,a438565,a438565,css-observe,-683.50,16.30,transitionrun,turn,border-left-color
+run35,a438565,a438565,css-observe,-683.50,16.30,transitionrun,turn,border-right-color
+run35,a438565,a438565,css-observe,-683.50,16.30,transitionrun,turn,border-top-color
+run35,a438565,a438565,css-observe,-683.50,16.30,transitionrun,turn,box-shadow
+run35,a438565,a438565,css-observe,-683.50,16.30,transitionrun,turn,color
+run35,a438565,a438565,css-observe,-525.10,174.70,transitionend,turn,background-color
+run35,a438565,a438565,css-observe,-525.00,174.80,transitionend,turn,border-bottom-color
+run35,a438565,a438565,css-observe,-525.00,174.80,transitionend,turn,border-left-color
+run35,a438565,a438565,css-observe,-525.00,174.80,transitionend,turn,border-right-color
+run35,a438565,a438565,css-observe,-525.00,174.80,transitionend,turn,border-top-color
+run35,a438565,a438565,css-observe,-525.00,174.80,transitionend,turn,box-shadow
+run35,a438565,a438565,css-observe,-525.00,174.80,transitionend,turn,color
+run35,a438565,a438565,css-observe,16.60,716.40,dom,turnLabel,/Turn queued
+run35,a438565,a438565,css-observe,544.60,1244.40,dom,turnLabel,/Turn early
+run35,a438565,a438565,css-observe,544.60,1244.40,dom,turn,secondary/TTurn early
+run35,a438565,a438565,css-observe,550.60,1250.40,transitionrun,turn,background-color
+run35,a438565,a438565,css-observe,550.60,1250.40,transitionrun,turn,border-bottom-color
+run35,a438565,a438565,css-observe,550.60,1250.40,transitionrun,turn,border-left-color
+run35,a438565,a438565,css-observe,550.60,1250.40,transitionrun,turn,border-right-color
+run35,a438565,a438565,css-observe,550.60,1250.40,transitionrun,turn,border-top-color
+run35,a438565,a438565,css-observe,550.60,1250.40,transitionrun,turn,box-shadow
+run35,a438565,a438565,css-observe,550.60,1250.40,transitionrun,turn,color
+run35,a438565,a438565,css-observe,708.00,1407.80,transitionend,turn,background-color
+run35,a438565,a438565,css-observe,708.00,1407.80,transitionend,turn,border-bottom-color
+run35,a438565,a438565,css-observe,708.00,1407.80,transitionend,turn,border-left-color
+run35,a438565,a438565,css-observe,708.00,1407.80,transitionend,turn,border-right-color
+run35,a438565,a438565,css-observe,708.00,1407.80,transitionend,turn,border-top-color
+run35,a438565,a438565,css-observe,708.00,1407.80,transitionend,turn,box-shadow
+run35,a438565,a438565,css-observe,708.00,1407.80,transitionend,turn,color
+run36,a438565,ade656d,css-observe,-697.70,2.00,dom,turnLabel,/Tag & turn
+run36,a438565,ade656d,css-observe,-697.70,2.00,dom,turn,secondary alert/TTag & turn
+run36,a438565,ade656d,css-observe,17.10,716.80,dom,turnLabel,/Turn queued
+run36,a438565,ade656d,css-observe,552.60,1252.30,dom,turnLabel,/Turn early
+run36,a438565,ade656d,css-observe,552.60,1252.30,dom,turn,secondary/TTurn early
+run37,a438565,a438565,css-state,-706.30,1.50,dom,turnLabel,/Tag & turn
+run37,a438565,a438565,css-state,-706.30,1.50,dom,turn,secondary alert/TTag & turn
+run37,a438565,a438565,css-state,-690.60,17.20,transitionrun,turn,background-color
+run37,a438565,a438565,css-state,-690.60,17.20,transitionrun,turn,border-bottom-color
+run37,a438565,a438565,css-state,-690.60,17.20,transitionrun,turn,border-left-color
+run37,a438565,a438565,css-state,-690.60,17.20,transitionrun,turn,border-right-color
+run37,a438565,a438565,css-state,-690.60,17.20,transitionrun,turn,border-top-color
+run37,a438565,a438565,css-state,-690.60,17.20,transitionrun,turn,box-shadow
+run37,a438565,a438565,css-state,-690.60,17.20,transitionrun,turn,color
+run37,a438565,a438565,css-state,-531.50,176.30,transitionend,turn,background-color
+run37,a438565,a438565,css-state,-531.40,176.40,transitionend,turn,border-bottom-color
+run37,a438565,a438565,css-state,-531.40,176.40,transitionend,turn,border-left-color
+run37,a438565,a438565,css-state,-531.40,176.40,transitionend,turn,border-right-color
+run37,a438565,a438565,css-state,-531.40,176.40,transitionend,turn,border-top-color
+run37,a438565,a438565,css-state,-531.40,176.40,transitionend,turn,box-shadow
+run37,a438565,a438565,css-state,-531.40,176.40,transitionend,turn,color
+run37,a438565,a438565,css-state,18.20,726.00,dom,turnLabel,/Turn queued
+run37,a438565,a438565,css-state,553.10,1260.90,dom,turnLabel,/Turn early
+run37,a438565,a438565,css-state,553.10,1260.90,dom,turn,secondary/TTurn early
+run37,a438565,a438565,css-state,560.30,1268.10,transitionrun,turn,background-color
+run37,a438565,a438565,css-state,560.30,1268.10,transitionrun,turn,border-bottom-color
+run37,a438565,a438565,css-state,560.30,1268.10,transitionrun,turn,border-left-color
+run37,a438565,a438565,css-state,560.30,1268.10,transitionrun,turn,border-right-color
+run37,a438565,a438565,css-state,560.30,1268.10,transitionrun,turn,border-top-color
+run37,a438565,a438565,css-state,560.30,1268.10,transitionrun,turn,box-shadow
+run37,a438565,a438565,css-state,560.30,1268.10,transitionrun,turn,color
+run37,a438565,a438565,css-state,710.30,1418.10,transitionend,turn,background-color
+run37,a438565,a438565,css-state,710.30,1418.10,transitionend,turn,border-bottom-color
+run37,a438565,a438565,css-state,710.30,1418.10,transitionend,turn,border-left-color
+run37,a438565,a438565,css-state,710.30,1418.10,transitionend,turn,border-right-color
+run37,a438565,a438565,css-state,710.30,1418.10,transitionend,turn,border-top-color
+run37,a438565,a438565,css-state,710.30,1418.10,transitionend,turn,box-shadow
+run37,a438565,a438565,css-state,710.30,1418.10,transitionend,turn,color
+run38,a438565,ade656d,css-state,-697.80,2.10,dom,turnLabel,/Tag & turn
+run38,a438565,ade656d,css-state,-697.80,2.10,dom,turn,secondary alert/TTag & turn
+run38,a438565,ade656d,css-state,18.10,718.00,dom,turnLabel,/Turn queued
+run38,a438565,ade656d,css-state,560.40,1260.30,dom,turnLabel,/Turn early
+run38,a438565,ade656d,css-state,560.40,1260.30,dom,turn,secondary/TTurn early
+run39,a438565,ade656d,css-state,-706.70,1.50,dom,turnLabel,/Tag & turn
+run39,a438565,ade656d,css-state,-706.70,1.50,dom,turn,secondary alert/TTag & turn
+run39,a438565,ade656d,css-state,19.70,727.90,dom,turnLabel,/Turn queued
+run39,a438565,ade656d,css-state,546.50,1254.70,dom,turnLabel,/Turn early
+run39,a438565,ade656d,css-state,546.50,1254.70,dom,turn,secondary/TTurn early
+run40,a438565,a438565,css-state,-706.90,1.70,dom,turnLabel,/Tag & turn
+run40,a438565,a438565,css-state,-706.90,1.70,dom,turn,secondary alert/TTag & turn
+run40,a438565,a438565,css-state,-692.30,16.30,transitionrun,turn,background-color
+run40,a438565,a438565,css-state,-692.30,16.30,transitionrun,turn,border-bottom-color
+run40,a438565,a438565,css-state,-692.30,16.30,transitionrun,turn,border-left-color
+run40,a438565,a438565,css-state,-692.30,16.30,transitionrun,turn,border-right-color
+run40,a438565,a438565,css-state,-692.30,16.30,transitionrun,turn,border-top-color
+run40,a438565,a438565,css-state,-692.20,16.40,transitionrun,turn,box-shadow
+run40,a438565,a438565,css-state,-692.20,16.40,transitionrun,turn,color
+run40,a438565,a438565,css-state,-532.90,175.70,transitionend,turn,background-color
+run40,a438565,a438565,css-state,-532.90,175.70,transitionend,turn,border-bottom-color
+run40,a438565,a438565,css-state,-532.90,175.70,transitionend,turn,border-left-color
+run40,a438565,a438565,css-state,-532.90,175.70,transitionend,turn,border-right-color
+run40,a438565,a438565,css-state,-532.90,175.70,transitionend,turn,border-top-color
+run40,a438565,a438565,css-state,-532.90,175.70,transitionend,turn,box-shadow
+run40,a438565,a438565,css-state,-532.90,175.70,transitionend,turn,color
+run40,a438565,a438565,css-state,16.90,725.50,dom,turnLabel,/Turn queued
+run40,a438565,a438565,css-state,553.00,1261.60,dom,turnLabel,/Turn early
+run40,a438565,a438565,css-state,553.00,1261.60,dom,turn,secondary/TTurn early
+run40,a438565,a438565,css-state,558.70,1267.30,transitionrun,turn,background-color
+run40,a438565,a438565,css-state,558.70,1267.30,transitionrun,turn,border-bottom-color
+run40,a438565,a438565,css-state,558.70,1267.30,transitionrun,turn,border-left-color
+run40,a438565,a438565,css-state,558.70,1267.30,transitionrun,turn,border-right-color
+run40,a438565,a438565,css-state,558.70,1267.30,transitionrun,turn,border-top-color
+run40,a438565,a438565,css-state,558.70,1267.30,transitionrun,turn,box-shadow
+run40,a438565,a438565,css-state,558.70,1267.30,transitionrun,turn,color
+run40,a438565,a438565,css-state,716.60,1425.20,transitionend,turn,background-color
+run40,a438565,a438565,css-state,716.60,1425.20,transitionend,turn,border-bottom-color
+run40,a438565,a438565,css-state,716.60,1425.20,transitionend,turn,border-left-color
+run40,a438565,a438565,css-state,716.60,1425.20,transitionend,turn,border-right-color
+run40,a438565,a438565,css-state,716.60,1425.20,transitionend,turn,border-top-color
+run40,a438565,a438565,css-state,716.60,1425.20,transitionend,turn,box-shadow
+run40,a438565,a438565,css-state,716.60,1425.20,transitionend,turn,color
