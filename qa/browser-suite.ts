@@ -69,9 +69,9 @@ const cases: Case[] = [
   { name: 'full-storage', engine: 'chromium', command: ['qa/full-storage.ts', here], passes: 3 },
   { name: 'scorecard', engine: 'chromium', command: ['qa/scorecard-tabs.ts', here], passes: 2 },
   { name: 'old-address', engine: 'chromium', command: ['qa/old-address.ts'], passes: 5 },
-  // Four phones each. The one line comes last, and only if every dive was clean.
-  // Both cameras together take over ten minutes without a GPU.
-  ...['side', 'first'].map((view): Case => ({ name: 'turn-hud ' + view, engine: 'chromium', command: ['qa/turn-hud.ts', view], passes: 1 })),
+  // Four early turns per camera, then five phones across four depth events.
+  // Each group reports one line only after every dive passes.
+  ...['side', 'first', 'ascent'].map((group): Case => ({ name: 'turn-hud ' + group, engine: 'chromium', command: ['qa/turn-hud.ts', group], passes: 1 })),
   { name: 'depth', engine: 'chromium', command: ['qa/depth-scenes.ts', here], passes: 27 },
   // The page lives in another repository. Once named, it is required.
   { name: 'recovery page', engine: 'chromium', command: ['qa/old-address.ts', resolve(options.recovery ?? '')], passes: 6,
