@@ -650,6 +650,7 @@ function stroke(arm, p) {
     quit = 0,
     spent = 0,
     freed = 0,
+    lowDraw = 0,
     palmUp = 0,
     open = 0,
     sweep = 0
@@ -694,7 +695,12 @@ function stroke(arm, p) {
     // As the last pull unloads, ease the fingers off before the
     // shoulder moves out toward the buoy.
     const loading = p.lineTrail * (1 - flex(pullPhase, .19, .23))
-    grip = close * smooth((travel + .12 + .015 * loading) / .256) * (1 - flex(p.arrival, .116, .362)) *
+    // Buoyancy can carry the rising swimmer past the hand in a few
+    // frames. Start to open at the same point but follow the grip
+    // farther down the ribs until the arm starts its recovery.
+    lowDraw = ascending ? 1 - flex(pullPhase, .15, .34) : 0
+    const follow = .18 * lowDraw
+    grip = close * smooth((travel + .12 + .015 * loading + follow) / (.256 + follow)) * (1 - flex(p.arrival, .116, .362)) *
       mix(smooth((power - 0.19) / 0.5), 1 - flex(slack, .35, 1), easing)
     // The first pull off the plate brings the shoulder level with the hand
     // early in the stroke. Ease the fingers open as the arm runs out of line.
@@ -1029,7 +1035,7 @@ function stroke(arm, p) {
   }
   grip *= 1 - smooth(pose)
   open += pose * 0.39
-  return { hand, stretch, grip, quit, spent, freed, palmUp, open, sweep }
+  return { hand, stretch, grip, quit, spent, freed, lowDraw, palmUp, open, sweep }
 }
 
 // Centre of the bent index joint. Allow for the pad between the bone
@@ -1223,7 +1229,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   const { side: s, hi, mid, lo, shoulder } = arm
   const { Head, Spine2 } = body.suit.bones
   const { pose, remove, signal, eq, turn, reach, time, pool, entry } = p
-  const { hand, stretch, grip, quit: interrupted, spent, freed, palmUp, open, sweep } = stroke(arm, p)
+  const { hand, stretch, grip, quit: interrupted, spent, freed, lowDraw, palmUp, open, sweep } = stroke(arm, p)
   // The tag hand has to open before it can reach across the rope. The
   // other hand can finish a draw above the stopper, or go straight to
   // the turn grip below it if the next catch would meet the ball.
@@ -1281,8 +1287,12 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     const plant = grip * p.lineTrail * (1 - pinch) * (1 - brace)
     const depth = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : .55
     const draw = plant * (1 - flex(depth, .555, .86))
-    shift.z -= .039 * draw
-    shift.y += .024 * plant - .033 * draw
+    // Let the rising swimmer's shoulder follow the hand down and
+    // forward. Otherwise the arm runs out of reach and drags the
+    // fingertips back through the cable.
+    const drop = .04 * draw * lowDraw * (1 - flex(depth, .03, .44))
+    shift.z += drop - .039 * draw
+    shift.y += .024 * plant - .033 * draw - drop
     // The blade gives toward the hand as it takes the weight, before the
     // back starts to draw the shoulder down against it.
     shift.y += .021 * plant * p.effort * pulse(p.f % .5, .03, .09, .10, .19)
@@ -1445,6 +1455,9 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   const cant = arm.cant = hold && p.rope
     ? .34 * flex(p.rope.axis.y * p.rope.offset + p.rope.point.y, .52, .98) * (1 - square) : 0
   const diagonal = around(V(-.508, 0, -s * .86).applyAxisAngle(Y, purchase), cant)
+  // Give the returning wrist room in front of the shoulder before
+  // blending in the grip. Folding right onto it flips the elbow.
+  if (lowDraw && freed) target.z += .03 * lowDraw * freed * (1 - flex(target.distanceTo(origin), .12, .32))
   if (hold > 0 && p.rope) {
     const { point, axis, offset } = p.rope
     const station = point.clone().addScaledVector(axis, offset)
@@ -1466,8 +1479,12 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // At the float, clear the cable before crossing to the buoy. Once
     // the hand has started its normal recovery it needs no second sweep.
     const last = arc * p.leaveLine * (1 - flex(p.f % .5, .215, .30))
-    target.x += s * (.059 * arc + .022 * hook + .62 * first + .22 * last)
     target.y -= .028 * hook
+    // Clear the opening fingers on a low release. After a long glide
+    // the wrist can already be moving up past the old grip. Give
+    // the fingers room to straighten before bringing them back in.
+    const wide = lowDraw * freed * (.022 + .06 * flex(target.y - station.y, .15, .42))
+    target.x += s * ((.059 + wide) * arc + .022 * hook + .62 * first + .22 * last)
     // Once the thumb is clear, lead the open hand back inside the
     // line. A symmetric arc swings the wrist back across the rope.
     const inside = flex(p.f % .5, .224 + p.carry, .303 + p.carry)
