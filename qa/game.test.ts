@@ -164,6 +164,7 @@ suite([
   'depth-map',
   'la-jolla',
   'cove-lookout',
+  'casa-wall',
   'shores-bed',
   'lily-pond',
   'offshore',

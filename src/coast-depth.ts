@@ -1,7 +1,7 @@
 import * as T from 'three'
 
-// The San Diego shoreline paintings are single pictures. Separate each one
-// into four distances so the bluff, the beach, the park and the hillside
+// The San Diego shoreline paintings are single pictures. Separate the Cove
+// and Shores into four distances so the bluff, beach, park and hillside
 // slide and cover one another as the swimmer moves. The outlines below are
 // in the pixels of the original artwork. They are rasterized at load, into
 // one small texture, and never touch the picture files.
@@ -42,7 +42,8 @@ const park: Shape[] = [
     [602,400],[700,350],[762,392],[800,420],[1000,391],[1100,386],[1250,342],[1400,351],[1530,342],[1624,236],[1690,232],[1742,300],[1862,332],
     [1872,262],[1960,252],[2006,300],[2012,362],[2100,351],[2172,350],[2172,540]] },
 ]
-// Rows are measured from the top of the third strip in the older atlas.
+// Casa Beach keeps one continuous projection. These masks control surf,
+// haze and lights. Rows start at the third strip in the older atlas.
 const casa: Shape[] = [
   { near: 0, area: [[850,192],[856,155],[1043,138],[1252,112],[1461,79],[1668,79],[1700,274],[1290,274],[1000,196]] },
   { near: 1, area: [[0,274],[0,200],[150,152],[330,129],[660,127],[1000,150],[1340,200],[1340,274]] },

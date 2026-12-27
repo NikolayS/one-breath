@@ -486,16 +486,51 @@ vec4 scrippsPier(vec3 ray,float lon,vec3 sky,float pixel){
   return c;
 }
 
+// At Casa Beach the sand, tower and curving wall share one continuous
+// picture. Reprojecting the wall on every layer leaves a second tip behind
+// whenever the swimmer looks past the first. Intersect an oblique plane
+// through the beach instead. The right end projects toward the swimmer,
+// and the distant town keeps its own radius.
+vec4 casaCoast(vec3 ray,vec3 sky){
+  vec2 eye=coastalEye.xy;
+  vec2 facing=vec2(sin(north),-cos(north));
+  vec2 across=vec2(-facing.y,facing.x);
+  // In units of 248 m. Match the centre at 1 and the tip near 1/1.14.
+  vec2 normal=facing+.70*across;
+  float toward=dot(ray.xz,normal);
+  if(toward<.01)return vec4(0.);
+  float t=(1.-dot(eye,normal))/toward;
+  vec2 hit=eye+t*ray.xz;
+  float angle=atan(dot(hit,across),dot(hit,facing));
+  float rise=t*ray.y/length(hit);
+  float u=.5+angle/.54;
+  float h=rise*1774./.54;
+  float datum=mix(814.,837.,smoothstep(.04,.45,u)*(1.-smoothstep(.93,.955,u)));
+  vec2 p=vec2(u*1774.,datum-h),size=vec2(1774.,887.);
+  vec2 gx=dFdx(p)/size,gy=dFdy(p)/size;
+  if(u<.012||u>.986||p.y<612.||h< -3.)return vec4(0.);
+  vec3 face=textureGrad(coast,vec2(u,1.-p.y/size.y),gx*vec2(.72,-.72),gy*vec2(.72,-.72)).rgb;
+  float cover=smoothstep(.012,.022,u)*(1.-smoothstep(.97,.986,u));
+  float key=smoothstep(.115,.22,face.b-face.r)*smoothstep(.032,.093,face.b-face.g)*smoothstep(4.,33.,h);
+  // At the tip the black rails cross empty blue sky. Keep subpixel
+  // rails in proportion to the light they block in the painting.
+  float rail=smoothstep(1556.,1578.,p.x)*(1.-smoothstep(724.,730.,p.y));
+  key=mix(key,clamp((face.b-.10)/.77,0.,1.),rail);
+  face=mix(face,vec3(.08,.09,.115),rail);
+  cover*=1.-key;
+  cover*=smoothstep(.0,12.,p.y-615.+noise(vec2(u*437.,h*.28))*5.)*smoothstep(-3.,.25,h);
+  // The nested masks still separate surf, daylight haze and lamps.
+  vec3 mask=smoothstep(vec3(.32),vec3(.68),texture2D(leaves,vec2(p.x,p.y-612.)*${plate(70)}).rgb);
+  float air=.16-dot(mask,vec3(.04,.03,.06));
+  vec3 lamps=(1.-mask.g)*homeLight(face,p,vec2(15.,17.),.5,mask.b);
+  face=landLight(breaker(face,angle,rise,mask.g,smoothstep(.39,.57,u)))+lamps;
+  return vec4(cover*mix(face,sky,air*(1.-.4*nightfall())),cover);
+}
+
 // Foreground pictures. The park faces eastward rays, north of the training
 // line. Moving out to the canyon makes the same beach recede. Returns the
 // picture coordinate and the height above the surf in the same units.
-vec3 nearPixel(vec2 sight,bool cove,bool casa){
-  if(casa){
-    float u=.5+sight.x/.54;
-    float h=sight.y*1774./.54;
-    float datum=mix(814.,837.,smoothstep(.04,.45,u)*(1.-smoothstep(.93,.955,u)));
-    return vec3(u*1774.,datum-h,h);
-  }
+vec3 nearPixel(vec2 sight,bool cove){
   if(cove){
     // Keep both ends of the beach at sea level. The photographed
     // waterline rises by 12 px where the two shelves recede.
@@ -514,15 +549,14 @@ vec3 nearPixel(vec2 sight,bool cove,bool casa){
   return vec3(x,724.*nearShore.y-h*(1.+shoulder*smoothstep(101.,290.,h)),h);
 }
 // How much nearer or farther than its own picture each part stands.
-vec4 coastDepths(bool cove,bool casa){
+vec4 coastDepths(bool cove){
   if(cove)return vec4(.92,.80,.72,.58);
-  if(casa)return vec4(1.14,1.,.84,.62);
   return pierView.w/(pierView.w+vec4(38.,104.,420.,2300.));
 }
-vec4 nearCoast(vec3 ray,float lon,vec3 sky,bool cove,bool casa){
+vec4 nearCoast(vec3 ray,float lon,vec3 sky,bool cove){
   float horizontal=max(.0001,length(ray.xz));
   vec2 forward=ray.xz/horizontal;
-  vec4 depths=coastDepths(cove,casa);
+  vec4 depths=coastDepths(cove);
   // Both stairways and the lookout are part of one continuous beach.
   // The inner .13 radians cover columns 858–1314, past both railings.
   // Slide the bluffs ahead gradually from there to the points. Keep
@@ -532,27 +566,27 @@ vec4 nearCoast(vec3 ray,float lon,vec3 sky,bool cove,bool casa){
     vec2 beach=coastPlane(forward,ray.y/horizontal,lon,coastalEye.xy*depths.y);
     depths.x=mix(depths.y,depths.x,smoothstep(.13,.57,abs(beach.x)));
   }
-  vec2 size=casa?vec2(1774.,887.):vec2(2172.,724.);
-  vec2 cells=cove||!casa?${plate(30)}:${plate(70)};
+  vec2 size=vec2(2172.,724.);
+  vec2 cells=${plate(30)};
   // Rows where each of the nearer masks begins.
-  vec3 crest=cove?vec3(366.,384.,216.):casa?vec3(688.,736.,612.):vec3(480.,204.,228.);
+  vec3 crest=cove?vec3(366.,384.,216.):vec3(480.,204.,228.);
   vec3 sum=vec3(0.);
   float left=1.,night=smoothstep(.38,.84,dusk);
   for(int i=0;i<4;i++){
     float depth=i==0?depths.x:i==1?depths.y:i==2?depths.z:depths.w;
     vec2 sight=coastPlane(forward,ray.y/horizontal,lon,coastalEye.xy*depth);
-    vec3 p=nearPixel(sight,cove,casa);
+    vec3 p=nearPixel(sight,cove);
     vec2 gx=dFdx(p.xy)/size,gy=dFdy(p.xy)/size;
     if(left<.01)break;
-    if(p.x<2.||p.x>size.x-2.||p.y<(casa?612.:2.)||p.y>size.y-3.||p.z<-4.)continue;
+    if(p.x<2.||p.x>size.x-2.||p.y<2.||p.y>size.y-3.||p.z<-4.)continue;
     if(i<3&&p.y<(i==0?crest.x:i==1?crest.y:crest.z))continue;
     if(i==1&&cove&&(p.x<920.||p.x>1300.))continue;
     float cover=1.,thin=0.;
     // Only the park has scenery to look for behind its palms.
-    if(i<3||!(cove||casa)){
-      vec2 q=vec2(p.x,casa?p.y-612.:p.y);
+    if(i<3||!cove){
+      vec2 q=p.xy;
       vec4 matte=texture2D(leaves,q*cells);
-      if(!(cove||casa)){
+      if(!cove){
         // Displacements must not blend with their neighbours.
         float move=texelFetch(leaves,ivec2(q/${matteStep.toFixed(1)}),0).a-.50196;
         thin=smoothstep(.001,.008,abs(move));
@@ -582,15 +616,6 @@ vec4 nearCoast(vec3 ray,float lon,vec3 sky,bool cove,bool casa){
       if(i==3)lamps=homeLight(face,p.xy,vec2(13.,19.5),.40,step(300.,p.y));
       else if(i==1&&p.y<430.)lamps=homeLight(face,p.xy,vec2(22.,30.),.9,1.);
       if(i==2&&night>0.)lamps+=night*windows(p.xy+vec2(0.,9.),58.,.62,1.)*step(368.,p.y)*step(p.y,404.);
-    }else if(casa){
-      float u=p.x/1774.;
-      cover*=smoothstep(.012,.022,u)*(1.-smoothstep(.97,.986,u));
-      cover*=1.-smoothstep(.115,.22,blue)*smoothstep(.032,.093,cyan)*smoothstep(4.,33.,h);
-      cover*=smoothstep(.0,12.,p.y-615.+noise(vec2(u*437.,h*.28))*5.);
-      cover*=smoothstep(-3.,.25,h);
-      rock=smoothstep(.39,.57,u);
-      air=i==0?.03:i==1?.07:i==2?.10:.16;
-      if(i>=2)lamps=homeLight(face,p.xy,vec2(15.,17.),.5,i==2?1.:0.);
     }else{
       // Join over the treetops rather than fading the lookout, the
       // hotel arches or the palms into the distant panorama.
@@ -711,7 +736,7 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
   // The tallest palms and hills, seen from the nearest point of this eye.
   float top=cove?.166:casa?.070:.215;
   if(loaded>.5&&rise*(1.-1.14*length(coastalEye.xy))<top){
-    vec4 face=nearCoast(ray,bearing,sky,cove,casa);
+    vec4 face=casa?casaCoast(ray,sky):nearCoast(ray,bearing,sky,cove);
     c=c*(1.-face.a)+face.rgb;
   }
   return c;
