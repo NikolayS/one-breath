@@ -2543,7 +2543,9 @@ function drawHud() {
     if (d.canTrimKick || d.trimKick) {
       title = d.trimKick ? 'Short kick' : 'Freefall'
       hint = d.trimKick ? 'Hold Stroke to resume full strokes.' : 'Tap Stroke for a short kick. Hold for full strokes.'
-    } else if (d.strokes && d.strokes.distance > 0.05) {
+    } else if (!pull && d.strokes && d.strokes.distance > 0.05) {
+      // At the FIM catch, glide distance still includes the previous
+      // coast until the hand takes the load. The pull meter leads it.
       const g = d.strokes
       title = pool ? 'Gliding' :
         d.b > 0.08 && !d.lineGlide ? 'Freefall' : 'Gliding down'

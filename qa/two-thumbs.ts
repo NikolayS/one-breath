@@ -222,6 +222,13 @@ try {
         coach: 'Pull now', instruction: 'Tap Pull once, then glide.',
         onScreen: true, fill: true, collisions: [],
       })
+      await s.tap(1, '#thrust')
+      const catchFrame = await s.page.evaluate(() => ({
+        label: document.querySelector('#glideLabel')?.textContent,
+        coach: document.querySelector('#trainer')?.textContent,
+      }))
+      assert.equal(catchFrame.label, 'Timed pull')
+      assert.doesNotMatch(catchFrame.coach, /Pull now|Next glide mark/)
     } finally {
       await s.close()
     }
