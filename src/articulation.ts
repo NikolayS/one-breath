@@ -1340,6 +1340,18 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   shoulder.to.add(shift)
   const origin = shoulder.to
   const target = Spine2.point(hand)
+  // The right hand passes the rope leaving and rejoining the float.
+  // Narrow the first outsweep as the body rolls. On return, tuck the
+  // wrist only through the pull, releasing it before the thumb passes
+  // the hood. Work after chest rotation but before solving the elbow.
+  if (p.frog && !pool && s < 0 && (p.duck || p.arrival)) {
+    const beside = p.duck ? 4 * p.duck.exit * (1 - p.duck.exit) * p.duck.blend
+      : pulse(p.arrival, .01, .12, .29, .44) * pulse(p.f, .045, .13, .46, .55)
+    if (p.duck) target.x += .055 * beside * sweep
+    // Ease into the last 8 cm of forward reach to leave room for the fingers.
+    const over = Math.max(0, target.z - (p.duck ? .33 : .17))
+    target.z -= beside * over * over / (over + .08)
+  }
   const pole = V(s * (1.06 + 0.35 * sweep), -0.39 - 0.31 * pinch, -0.21 + 0.38 * pinch - 0.49 * sweep)
   if (p.frog && !p.lane?.pivot) {
     // Lead the catch with a high elbow. On the return, fold behind
