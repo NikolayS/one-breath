@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { Group, MeshBasicMaterial, Quaternion, Vector3 } from 'three'
 import { Athlete, strokePose } from '../src/diver.ts'
 import { Dive } from '../src/engine.ts'
+import { FLUID } from '../src/eyewear.ts'
 import { ascentDemo, timeline } from '../src/film.ts'
 import { floatCover, tubeRadii } from '../src/float-fit.ts'
 import { Officials, official, reply } from '../src/observer.ts'
@@ -239,6 +240,34 @@ for (const [index, o] of cases.entries()) {
     now().forEach((n, i) => assert(Math.abs(n - before[i]) < .01, `${name} view ${view} jumped as the ${wrong ? 'wrong signal' : 'window'} ended it`))
   }
   rig.state.view = 2
+}
+
+// At the buoy the first-person view must keep the grip above the prompt
+// without losing either face. On a short landscape screen the prompt is
+// hidden but the countdown sits just below the middle of the picture.
+if (!part || part[0] === 2 % part[1]) for (const mode of ['Training', 'Competition']) {
+  const { rig, movie, screen, at, team, athlete } = stage({
+    code: 'FIM', site: 30, target: 10, mode, system: 'AIDA', gear: { optic: FLUID, clip: 0x48e0e0 },
+  })
+  for (const [w, h] of [small, [320, 568], [390, 844], [740, 360]]) {
+    screen([w, h])
+    let seen = 0
+    for (let i = 0; i < 120; i++) {
+      const pose = at(movie.finish + i / 60)
+      if (pose.unclip < .60 || pose.unclip > .69) continue
+      const label = `FIM ${mode} ${w}×${h} at ${pose.unclip.toFixed(2)}`
+      assert(athlete.clipMount?.visible, label + ' clip missing from hand')
+      const grip = athlete.clipMount.getWorldPosition(V()).project(rig.camera)
+      assert(Math.abs(grip.z) < 1 && Math.abs(grip.x) < .9 && grip.y < .8 && grip.y > (h <= 568 ? 0 : -.2),
+        label + ' clip outside the clear area')
+      for (const who of team()) {
+        const face = eyes(who).project(rig.camera)
+        assert(Math.abs(face.z) < 1 && Math.abs(face.x) < .96 && Math.abs(face.y) < .8, label + ' face lost while looking down')
+      }
+      seen++
+    }
+    assert(seen >= 5, 'open-water clip removal missing')
+  }
 }
 
 // From outside, the sign still goes to somebody. In open-water training that is

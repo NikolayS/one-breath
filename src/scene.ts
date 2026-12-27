@@ -1688,9 +1688,14 @@ export class DiveScene {
       // Glance down as the clip comes off, then leave it to the cord.
       // Make room for both the grip and the face, even after stopping
       // short of the wall where the angle between them can be larger.
-      const unclip = pool && surface && !d.drift ? smooth((pose.unclip - .04) / .54) * (1 - smooth((pose.unclip - .72) / .52)) : 0
+      const unclip = surface && !d.drift ? smooth((pose.unclip - .04) / .54) * (1 - smooth((pose.unclip - .72) / .52)) : 0
       const gap = abs(face - root.rotation.y)
-      const clipFov = unclip ? 360 / PI * Math.atan((Math.tan(gap / 2) + .16) / aspect) : 0
+      const clipFov = pool && unclip ? 360 / PI * Math.atan((Math.tan(gap / 2) + .16) / aspect) : 0
+      // With goggles at the buoy the clip otherwise drops behind the
+      // protocol text. Short screens need a deeper glance. Let the lens
+      // open with it so both faces still clear the top of the picture.
+      const compact = !pool && unclip ? smooth((860 - this.h) / 280) : 0
+      const room = pool ? Math.max(0, clipFov - 88) : 7 * narrow + mix(24, 20, narrow) * compact ** 2
       // The mask moves up and out to the diver's right. Follow part
       // of the arc with the eyes, then let the opposite hand enter
       // the frame. Avoid chasing it all the way down to the water.
@@ -1708,7 +1713,7 @@ export class DiveScene {
       // sides, until it is lifted off.
       const wrap = d.gear.maskModel ? 3.5 * (1 - smooth(pose.remove / .62)) : 0
       const fov = mix(83, 65 + (6 + 17 * narrow) * rising, air) + wrap +
-        10*peel + Math.max(pool ? 0 : 6*(1-narrow), across-88)*sign + Math.max(0, clipFov-88)*unclip
+        10*peel + Math.max(pool ? 0 : 6*(1-narrow), across-88)*sign + room*unclip
       if (cam.fov !== fov) {
         cam.fov = fov
         cam.updateProjectionMatrix()
@@ -1722,8 +1727,10 @@ export class DiveScene {
         // Lift straight from the resting view to the horizon.
         const swim = cam.quaternion.clone()
         const yaw = regard(d, root, cam.position, pose, narrow, rising, half, face, official(d) ? undefined : this.safety)
-        const follow = .20*peel*(1-smooth((pose.remove-.95)/.21))
-        aimPitch(cam, yaw + turned, -.11 - .05*narrow + follow + .045*(1-narrow)*sign - .35*(pose.finish?.nod || 0) - tipped)
+        // In landscape keep the safety clear of the instruments on the right.
+        const glance = mix(yaw, root.rotation.y, .75 * (1 - narrow) * compact ** 2 * unclip)
+        const follow = .20*peel*(1-smooth((pose.remove-.95)/.21)) - (.32 + .25*compact)*unclip
+        aimPitch(cam, glance + turned, -.11 - .05*narrow + follow + .045*(1-narrow)*sign - .35*(pose.finish?.nod || 0) - tipped)
         cam.quaternion.slerp(swim, 1 - air)
       } else if (air > 0 || (!pool && !up && depart < 1.94)) {
         const swim = cam.quaternion.clone()
