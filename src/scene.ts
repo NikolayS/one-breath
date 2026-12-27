@@ -1978,7 +1978,7 @@ export class DiveScene {
           (up || this.h < 640 && reveal && d.d > 0)) {
         this.autoAscent ??= !this.yaw && !this.pitch && this.distance === 1
         if (this.autoAscent) {
-          const fit = ascentView(d, this.h, distance / this.distance, u, reveal, shot)
+          const fit = ascentView(d, this.w, this.h, distance / this.distance, u, reveal, shot)
           // The escort shot already puts the swimmer to the right.
           const side = fit.side * (1 - .65 * escort * (1 - approachView))
           target.y += fit.lift

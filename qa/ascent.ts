@@ -215,19 +215,25 @@ console.log('PASS ·', frames, 'turn and ascent frames · minimum fin clearance'
 // The long bifins swept 21% past the right edge at La Jolla Shores.
 const portrait = cameraScene(0)
 const { camera, player } = portrait
-let edge = 0, poses = 0
-for (const code of ['CWT', 'CWTB']) for (const [id, target] of [[1, 90], [2, 40], [31, 10]]) {
+let edge = 0, poses = 0, gap = Infinity
+for (const code of ['CWT', 'CWTB']) for (const [id, target] of [[1, 90], [2, 40], [31, 10], [37, 35]]) {
+  // Zapote's wall puts the lens close to the foot. Follow the tip
+  // until the last 5 m, when the camera moves in for the finish.
+  const live = portrait.instruments = id === 37
   const d = portrait.dive = new Dive({ site: sites[id], code, target })
   const tape = demo(code, id, target, {}, 'AIDA')
   const movie = timeline(tape)
   const turn = tape.film.find(row => row[6] === 2)[0] / 1000
   for (const [width, height] of [[390, 812], [320, 568], [375, 600], [428, 925], [720, 940]]) {
+    if (live && width > 600) continue
     portrait.w = portrait.host.clientWidth = width
     portrait.h = portrait.host.clientHeight = height
     camera.aspect = width / height
     camera.updateProjectionMatrix()
-    for (let f = -25; f < 110; f++) {
+    const end = live ? (movie.finish - turn) * 60 : 110
+    for (let f = -25; f < end; f += live ? 8 : 1) {
       movie.sample(d, turn + f / 60)
+      if (live && d.d < 5) break
       portrait.time = d.t
       portrait.render(0)
       camera.updateMatrixWorld()
@@ -238,13 +244,16 @@ for (const code of ['CWT', 'CWTB']) for (const [id, target] of [[1, 90], [2, 40]
         for (let i = 0; i < p.count; i++) {
           point.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).project(camera)
           edge = Math.max(edge, Math.abs(point.x))
+          if (live) gap = Math.min(gap, .94 * height - 52 - (1 - point.y) * height / 2)
         }
       }
     }
   }
 }
 assert(edge < .94, 'Fin clipped by the tracking camera')
-console.log('PASS ·', poses, 'portrait turn frames · edge clearance', (50 * (1 - edge)).toFixed(1) + '% of width')
+assert(Number.isFinite(gap) && gap > 0, 'Fin behind ascent controls at Zapote')
+console.log('PASS ·', poses, 'portrait frames · edge clearance', (50 * (1 - edge)).toFixed(1) + '% of width',
+  '· Zapote controls', gap.toFixed(1), 'px')
 
 // A blade can stay entirely on screen and still look like a wire.
 // Sum projected triangle areas on one skin of the deforming wing.
