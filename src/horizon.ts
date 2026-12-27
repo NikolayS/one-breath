@@ -906,10 +906,11 @@ vec3 reefFlat(vec3 c,vec3 ray,vec2 slope,float dist){
  float r=length(at), turn=atan(at.x,at.y);
  vec2 way=at/r;
  float fine=1.-smoothstep(.5,2.2,blur);
- // Buttresses with gullies between them, and here and there a cut through the
- // whole lip. They only ever open away from the swimmers.
+ // Buttresses with gullies between them, and here and there one of these cuts
+ // through the whole lip. A cut as wide as the noise that picks the place took
+ // eight metres of the rim away. They only ever open away from the swimmers.
  float ragged=noise(way*7.+19.)-.5, groove=noise(way*17.+5.), crumb=(noise(at*vec2(.83,.71)+11.)-.5)*fine;
- float cut=smoothstep(.57,.74,noise(way*4.3+31.)), broad=noise(at*.17+3.);
+ float cut=smoothstep(.57,.74,noise(way*4.3+31.))*smoothstep(.55,.80,groove), broad=noise(at*.17+3.);
  float inner=19.3+1.1*sin(2.*turn+.6)+.7*sin(5.*turn+1.)+2.4*ragged+1.2*crumb+1.7*groove+2.*cut;
  float front=29.+2.4*sin(.09*at.x+1.)+3.*(noise(vec2(.37*at.x,7.))-.5)+1.7*crumb;
  float soft=.5+.5*blur, back=r-inner;
