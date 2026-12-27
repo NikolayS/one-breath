@@ -1,0 +1,3 @@
+release	rate	runs	white	frames	high	high_miss	draw	draw_miss	line_min_mm	stop_min_mm	line_lt8_ticks	line_load_ticks	line_lt8_cases	stop_lt60_ticks	stop_load_ticks	stop_lt60_cases	peak_m_s	over_4.5	peak_deg_s	over_720	spin_ticks	spin_powered
+c5c0f4f	60	1123	1123	195324	25563	68	47665	0	2.9596754	45.7032768	70	42	14	29	0	19	5.3117883	26	937.7963647	89	209	0
+d34647f	60	1123	1123	195324	25563	1	47665	0	6.0238252	58.8420691	54	24	14	8	0	7	4.7126155	7	721.9517462	1	1	0

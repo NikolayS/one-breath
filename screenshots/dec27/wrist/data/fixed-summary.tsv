@@ -1,0 +1,4 @@
+set	runs	white	frames	high	high_miss	draw	draw_miss	line_min_mm	stop_min_mm	line_lt8_ticks	line_load_ticks	line_lt8_cases	stop_lt60_ticks	stop_load_ticks	stop_lt60_cases	peak_m_s	over_4.5	peak_deg_s	over_720	spin_ticks	spin_powered
+ce2efda	1123	1123	278564	33823	16838	113304	38545	0.2160149	54.3993478	417	385	76	23	0	11	6.5830352	33	880.7862781	89	227	0
+abf565b	1123	1123	293281	38334	97	71451	0	7.3312954	49.093995	9	7	4	14	0	6	6.999451	34	933.0395543	106	332	0
+163333c	1123	1123	293281	38334	0	71451	0	8.0020688	60.7988925	0	0	0	0	0	0	4.4599744	0	715.2538289	0	0	0
