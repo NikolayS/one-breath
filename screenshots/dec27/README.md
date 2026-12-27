@@ -4,6 +4,10 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Last FIM draw](last-grip) | Open fingers, load and release at ¼ speed, with per-frame distances |
+| [No-fins hood clearance](hood) | Thumb path beside the mask and hood in CNF and DNF |
+| [Angelita wake](wake) | The cloud from above and below, with the swimmer passing through |
+| [La Jolla sand dollars](sand) | Current-shaped groups and smaller shadows against the rippled bottom |
 | [Ascent framing](rise) | Mask and palms between the gauges during a full turn and ascent |
 | [No-fins recovery](recovery) | The fingers pass beside the rope during the first and last strokes |
 | [FIM reaction time](rhythm) | Effort after a 300 ms response at four different game speeds |

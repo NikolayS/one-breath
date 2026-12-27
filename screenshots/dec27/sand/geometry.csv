@@ -1,0 +1,13 @@
+state,quality,mode,individuals,triangles,median_gap_mm,closer_than_15mm_percent,shadow_texel_mm
+before,Low,survey,250,10500,94,2,125
+before,Low,10,82,4920,38,27,31.25
+before,Low,15,82,4920,38,27,31.25
+before,High,survey,590,64900,32,24,62.5
+before,High,10,128,10752,33,35,15.625
+before,High,15,128,10752,33,35,15.625
+after,Low,survey,250,9000,7,70,37.5
+after,Low,10,82,4428,6,73,27.34375
+after,Low,15,82,4428,6,73,27.34375
+after,High,survey,590,53100,6,74,18.75
+after,High,10,128,9984,5,73,13.671875
+after,High,15,128,9984,5,73,13.671875
