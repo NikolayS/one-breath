@@ -4,6 +4,8 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Cenote ascents](portrait) | Watch both grips clear the water labels at Angelita. Compare the monofin size in the narrow shaft at Zapote. |
+| [Dahab coral shelves](tables) | Follow the shaded bases along the wall from the swimmer’s view. Compare the shape of the growing edges on both detail settings. |
 | [Last FIM draw](last-grip) | Open fingers, load and release at ¼ speed, with per-frame distances |
 | [No-fins hood clearance](hood) | Thumb path beside the mask and hood in CNF and DNF |
 | [Angelita wake](wake) | The cloud from above and below, with the swimmer passing through |
