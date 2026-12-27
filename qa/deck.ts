@@ -16,7 +16,15 @@ const js = new Bun.Transpiler({ loader: 'ts' })
 // Everything between the names of the three buttons and the first prompt.
 const row = app.match(/^  const eq = \$\('#eq'\),[\s\S]*?(?=^  let title = '',)/m)?.[0]
 assert(row, 'The row of buttons')
+const pressed = app.match(/^function setPressed\([\s\S]*?^}/m)?.[0]
+assert(pressed, 'The pressed state of the buoy controls')
 const node = (id: string) => Object.assign({ id, hidden: false, disabled: false, title: '', innerHTML: '', off: false, firstElementChild: { style: {} } }, {
+  toggleAttribute(k: string, force: boolean) {
+    assert(k === 'hidden' || k === 'disabled')
+    assert.equal(typeof force, 'boolean', 'The control state must be explicit')
+    this[k] = force
+    return force
+  },
   attributes: {} as Record<string, string>, classList: { toggle(name, on) { if (name === 'off') this.owner.off = on }, owner: null as any },
   setAttribute(k, v) { this.attributes[k] = v }, getAttribute(k) { return this.attributes[k] ?? null } })
 const rested = fresh()
@@ -24,7 +32,7 @@ function hud() {
   const nodes = new Map<string, any>()
   const $ = (id: string) => { if (!nodes.has(id)) { const n = node(id); n.classList.owner = n; nodes.set(id, n) } return nodes.get(id) }
   const names = ['$', 'd', 'e', 'sta', 'pool', 'ready', 'count', 'protocol', 'plate', 'wall', 'ears', 'locked', 'turnWarning', 'chargeNow', 'eqWarn', 'setText', 'icon', 'smooth', 'deckOf', 'restAdvice', 'state']
-  const run = new Function(...names, js.transformSync(row.replace(/\bdeck\(d\)/g, 'deckOf(d)')))
+  const run = new Function(...names, js.transformSync(pressed + '\n' + row.replace(/\bdeck\(d\)/g, 'deckOf(d)')))
   const labels: Record<string, string> = {}
   return (d: any) => {
     const ears = d.phase === 'down' && !d.braking

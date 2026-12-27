@@ -1916,15 +1916,20 @@ function resultRecovery() {
   if (!gauge) return
   // The gauge keeps filling at the surface, so the button always works.
   const guidance = $('#repeatStatus')
-  const { code, target } = state.logs[0]
-  const needed = reserveNeeded(state.logs, code, target)
-  const note = repeatNote(state.logs[0], state.logs[0].training.next)
+  const log = state.logs[0], { code } = log
+  const advance = onward(log, state.tour < 0)
+  const target = advance ? log.training.next : log.target
+  const label = advance ? 'For ' + pretty(code, target) :
+    log.training.next < target ? 'To retry ' + pretty(code, target) : 'Repeat target'
+  const needed = reserveNeeded(state.logs, code, target, state.training)
+  const note = repeatNote(log, log.training.next)
   const update = () => {
     const rest = recoveryAt(state.recovery)
     if (gauge.isConnected) {
       showReserve(gauge, rest)
       const wait = restUntil(state.recovery, needed)
-      const text = note ? note : wait ? 'Repeat target · ' + needed + '% in ' + clock(wait) :
+      const text = note ? note : wait ? label + ' · ' + needed + '% in ' + clock(wait) :
+        advance || log.training.next < target ? label + ' · ' + needed + '% reserve ready' :
         'Repeat target reached · ' + needed + '% reserve'
       if (guidance && guidance.textContent !== text) guidance.textContent = text
       $('[data-do="restSwim"]').hidden = restUntil(state.recovery, needed) < 45
@@ -2300,7 +2305,8 @@ function drawHud() {
     push = $('#thrust')
   const stroking = d.strokes && d.cycle < d.strokes.until && d.phase === d.strokes.leg
   push.classList.toggle('stroking', !!stroking)
-  const away = d.drift, tired = ready && !away && restAdvice(state.recovery, state.logs, d.code, d.target)
+  const away = d.drift
+  const tired = ready && !away && restAdvice(state.recovery, state.logs, d.code, d.target, Date.now(), state.training)
   $('#hud').classList.toggle('tired', !!tired)
   setText(
     'act',
@@ -2567,8 +2573,7 @@ function drawHud() {
     // A full-rest practice goal is misleading during a short surface
     // interval, especially after switching to another event at the buoy.
     if (d.energy < 100) {
-      const advice = restAdvice(state.recovery, state.logs, d.code, d.target)
-      hint = advice ? advice.hint : d.energy < 35 ? 'Low reserve · Your diver is still recovering.' :
+      hint = tired ? tired.hint : d.energy < 35 ? 'Low reserve · Your diver is still recovering.' :
         'Recovering · Starting now uses the reserve shown above.'
     } else if (d.fitness?.best && !d.sprint && d.target >= d.fitness.best) {
       hint = goalLine(d, trainingGoal(state.training, d.code, d.site))
@@ -2616,13 +2621,13 @@ function drawHud() {
         : metres + (pool ? ' m from start' : ' m from buoy'))
   }
   if (ready && d.snorkeling && !away) hint = 'Floating face down. Your diver will sit up before the final breath.'
+  const needed = ready ? reserveNeeded(state.logs, d.code, d.target, state.training) : 0
   if (ready && !away) {
     // No countdown here. This line is announced by screen readers.
-    const needed = reserveNeeded(state.logs, d.code, d.target)
     if (d.energy < needed && !tired) hint = 'Low reserve for ' + pretty(d.code, d.target) + '. Rest until it reaches ' + needed + '%.'
   }
   // A new player gets one line at a time instead, until it works out once.
-  const rested = !ready || d.energy >= reserveNeeded(state.logs, d.code, d.target)
+  const rested = !ready || d.energy >= needed
   const coach = !away && !d.snorkeling && rested && learning(state) ? lesson(d, touchHints.matches) : null
   if (coach) {
     title = coach.title

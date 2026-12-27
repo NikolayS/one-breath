@@ -3,6 +3,7 @@ import * as T from 'three'
 import { sceneryView } from '../src/visibility.ts'
 import { lightMap } from '../src/ocean.ts'
 import { Horizon } from '../src/horizon.ts'
+import { DiveLine } from '../src/dive-line.ts'
 import { Strata } from '../src/strata.ts'
 import { waterColumn } from '../src/layers.ts'
 import { lensHeight } from '../src/wave-optics.ts'
@@ -218,8 +219,13 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   const pending = []
   const solid = new T.ShaderMaterial()
   const cord = new T.Mesh(new T.CylinderGeometry(.0037, .0037), solid)
+  const diveLine = new DiveLine(10), lineGroup = new T.Group()
+  lineGroup.position.z = -.49
+  diveLine.mount(lineGroup, solid)
+  const rope = lineGroup.children[0] as T.Mesh<T.CylinderGeometry, T.ShaderMaterial>
+  let drawnLine = solid
   const world = {
-    state: { quality }, budget: { scale: 1 }, capturing: false, cord,
+    state: { quality }, budget: { scale: 1 }, capturing: false, cord, diveLine, lineGroup,
     low, scene, camera, renderer: undefined, time: 0, dive: { site: sites[31], target: 10 },
     player: {
       root: new T.Group(), suit: { uniforms: { waterY: { value: .04 } } },
@@ -335,6 +341,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
       if (object === scene && eye === camera) {
         assert.equal(active, horizon.cols)
         assert.equal(u.mirrorPass.value, 0)
+        drawnLine = rope.material
         passes.push('colour')
       }
       if (object === scene && eye === horizon.cam) {
@@ -351,6 +358,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
         resolves++
         assert.equal(active, null)
         assert.equal(cord.material, solid)
+        assert.equal(rope.material, solid)
         assert.equal(horizon.resolve.material.uniforms.image.value, horizon.cols.texture)
       }
       if (object === scene && active === horizon.cols && cord.material !== solid) {
@@ -424,6 +432,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
     const ceiling = world.sea.top.position.y
     passes.length = 0
     horizon.render(world)
+    assert.equal(drawnLine, solid, 'The waterline needs opaque depth')
     assert.deepEqual(passes, horizon.reflect ? ['colour','reflection','composite'] : ['colour','composite'])
     assert.equal(world.sea.top.position.y, ceiling, 'split shot moved the underwater ceiling')
   }
@@ -521,6 +530,28 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
     assert.equal(cord.material, solid)
     assert.equal(horizon.cols.width, 812)
     assert.equal(horizon.cols.height, 390)
+    // Looking back from the Saddle, 21 mm of rope covers less than
+    // half a pixel. A single sample drops long stretches of the line.
+    const previous = camera.clone()
+    camera.position.set(0, -2, 15)
+    camera.fov = 72
+    camera.zoom = 1
+    camera.updateProjectionMatrix()
+    horizon.submerged(world)
+    assert.equal(drawnLine.defines.FINE_CORD, 1, 'Missing distant dive line coverage')
+    assert.equal(drawnLine.uniforms.cordRadius.value, .0105)
+    assert.equal(drawnLine.uniforms.frameHeight.value, 390)
+    assert(drawnLine.depthTest && !drawnLine.depthWrite && drawnLine.transparent)
+    camera.zoom = 5
+    camera.updateProjectionMatrix()
+    horizon.submerged(world)
+    assert.equal(drawnLine, solid, 'Ignoring the camera zoom changed the rope width')
+    camera.zoom = 1
+    camera.updateProjectionMatrix()
+    camera.position.z = 1
+    horizon.submerged(world)
+    assert.equal(drawnLine, solid, 'Padding reached the grip')
+    camera.copy(previous)
   }
   camera.position.y = 2
   assert(horizon.expose(world) && horizon.dry)
@@ -535,6 +566,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   horizon.resolve?.material.addEventListener('dispose', () => disposed++)
   horizon.dispose()
   assert.equal(disposed, 1 + Number(supportsResolve))
+  rope.geometry.dispose()
   cord.geometry.dispose()
   solid.dispose()
 }

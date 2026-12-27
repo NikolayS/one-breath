@@ -232,11 +232,14 @@ export function settleTraining(profile, log, limits) {
     // A finish on an empty gauge is known to be too little. Only cards from
     // before the reserve was recorded keep 0.
     if (profile.spare[code] === 0 && Number.isFinite(log.energy)) profile.spare[code] = 1
-    // Count the comfortable cards at the best. A new best starts over.
-    const next = log.target >= before.best && nextStep(profile, code, limits)
-    if (next) {
-      const { easy = 0, failed = 0 }: Partial<Step> = log.target > before.best ? {} : profile.steps?.[code] ?? {}
-      profile.steps = { ...profile.steps, [code]: { easy: Math.min(9, easy + Number(log.energy >= next.left)), failed } }
+    // Count cards at the best even if the next step needs a longer line.
+    // A new best clears the old miss before we check the reserve it left.
+    const { limit, step } = trainingRules[code]
+    if (step && log.target >= before.best) {
+      profile.steps = { ...profile.steps }
+      if (log.target > before.best) delete profile.steps[code]
+      const next = nextStep(profile, code, [0, limit, step])
+      if (next) profile.steps[code] = { easy: Math.min(9, next.easy + Number(log.energy >= next.left)), failed: next.failed }
     }
   } else if (!log.abandoned && before.best && log.target >= before.best && trainingRules[code].step && !slipped(log) &&
     log.target <= goalFor(profile, code, limits) && (log.blackout || log.result < log.target)) {

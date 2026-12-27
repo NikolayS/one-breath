@@ -699,7 +699,7 @@ let lightField
 export const vertex = `
  varying vec3 P,N;varying vec2 vUv;
  #ifdef FINE_CORD
- uniform float cordRadius,frameHeight;
+ uniform float cordRadius,frameHeight,pattern;
  varying vec2 braid;
  #endif
  #ifdef CLIFF_LIGHT
@@ -740,11 +740,20 @@ export const vertex = `
    // Its centre and physical radius stay fixed for lighting and coverage.
    float pixel=max(.00001,-2.*(viewMatrix*vec4(P,1.)).z/(projectionMatrix[1][1]*frameHeight));
    float padded=1.16*(cordRadius+.55*pixel);
+   vec3 physical=P;
    P+=N*(padded-cordRadius);
    braid=vec2(pixel,padded);
  #endif
  vUv=uv;
  gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+ #ifdef FINE_CORD
+   // Keep the padded outline behind the tape on the competition line.
+   if(pattern==2.&&gl_Position.w>0.){
+     vec4 core=projectionMatrix*viewMatrix*vec4(physical,1.);
+     gl_Position.xy*=core.w/gl_Position.w;
+     gl_Position.zw=core.zw;
+   }
+ #endif
  }`
 const bodyFragment =
   common +

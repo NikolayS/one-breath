@@ -29,7 +29,8 @@ const rimAt = (x: number) => {
 }
 // Overhangs that the sea and falling blocks have opened: middle, foot, half
 // the width and the height, in metres.
-const hollows = [[-126,1,17,21],[-72,16,15,7],[34,2,24,17],[86,13,13,7],[140,1,13,16]] as const
+const hollows = [[-126,1,17,21],[-72,16,15,7],[34,2,24,17],[86,13,13,7],[140,1,13,16]].map(([at,foot,wide,tall]) =>
+  ({ at, foot, wide, tall, left: at-1.4*wide, right: at+1.4*wide }))
 // White water at the foot. The swell washes up a little everywhere and bursts
 // in a few places. It thins out upwards and leaves no holes in itself. How far
 // it reaches is the same all the way up a column of the picture.
@@ -100,9 +101,12 @@ export const molokini: Islet = {
     // Hollows that the sea and falling blocks have opened under harder beds.
     const hollow = (x: number, y: number) => {
       let deep = 0
-      for (const [at, foot, wide, tall] of hollows) {
+      for (const cut of hollows) {
+        // Most of the face falls outside this arch, even at the foot.
+        if (x < cut.left || x > cut.right) continue
+        const { at, foot, wide, tall } = cut
         const u = (x-at)/wide, v = (y-foot)/tall
-        if (u < -1.4 || u > 1.4 || v > 1.4) continue
+        if (v > 1.4) continue
         // A broken arch: steep under the roof, fading out over the rubble.
         const edge = u*u+Math.max(0,v)**2.4+.80*(noise(x/8,y/3+at)-.5)+.22*(noise(x/2.4,y/1.1)-.5)
         deep = Math.max(deep,(1-step(.42,1.05,edge))*step(-.9,.45,v))

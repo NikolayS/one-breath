@@ -191,7 +191,7 @@ const sightings: Record<number,[string,string,string]> = {
   27: ['Stepped limestone', 'Look across the edge of the shelf to see broken layers of limestone behind two groups of Mediterranean fish. This is a simplified open line scene.', 'https://gozoaquasports.com/dive-site/blue-hole/'],
   28: ['A reef on dark stone', 'Yellow-tailed fusiliers pass the plate corals. Turn toward the wall to see stacked growth above the darker volcanic rock.', fusilier],
   29: ['Small groups', 'Blue fusiliers sweep into view between loose groups of barred fish. Each group has a different turning radius in the game.', fusilier],
-  30: ['A fish with two wardrobes', 'California sheephead change colour as they mature. Look for a large fish with a dark head and tail and a reddish middle beside smaller, differently marked fish.', 'https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/california-sheephead'],
+  30: ['How to spot a sheephead', 'Look for a white chin. A male California sheephead has a pink band between its black head and tail. Females are peach to pink.', 'https://www.aquariumofpacific.org/onlinelearningcenter/species/california_sheephead'],
   31: ['Look at the sand', 'Look for tilted sand dollars on the rippled bottom at the shallow lines. On the deeper lines, look for tube anemones on the canyon benches.', 'https://www.lajollafreediveclub.com/map'],
   32: ['Freshwater residents', 'Blue Grotto describes the tilapia in its spring. The game uses a compact group of barred fish high above the platform.', 'https://divebluegrotto.com/tilapia/'],
   33: ['A patch of daylight', 'The open roof puts a small pool of light inside the cavern. In the game a few freshwater fish move across it beneath the skylight.', 'https://devilsden.com/about'],
