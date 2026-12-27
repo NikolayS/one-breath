@@ -8,6 +8,7 @@
 import * as T from 'three'
 import { common, randGen, V, vec } from './ocean.ts'
 import { fishSchool } from './fish-school.ts'
+import { solidNoise, speckle } from './seascape.ts'
 
 const { sin, cos, min, max, abs, tanh, exp, floor, PI } = Math
 const smooth = (x: number) => { const u = min(1,max(0,x)); return u*u*(3-2*u) }
@@ -75,7 +76,7 @@ const mixTo = (a: number, b: number, k: number) => a+(b-a)*k
 // surge, fans hardly move. The lamp brings back the red that the sea takes.
 export function growth(sea, name: string) {
   const material = new T.ShaderMaterial({
-    uniforms: sea.u, side: T.DoubleSide, defines: { [name]: 1 },
+    uniforms: name === 'CORAL' ? { ...sea.u, speckle: { value: speckle() } } : sea.u, side: T.DoubleSide, defines: { [name]: 1 },
     vertexShader: `
     uniform float t;
     attribute vec3 pigment;
@@ -93,15 +94,14 @@ export function growth(sea, name: string) {
       #endif
       gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
     }`,
-    fragmentShader: common+`
+    fragmentShader: common+(name === 'CORAL' ? solidNoise : '')+`
     varying vec3 P,N,albedo;
     void main(){
       vec3 n=normalize(N);
       #ifdef CORAL
       // Knobs and polyps, finer than the mesh. They fade before they shimmer.
-      vec2 q=vec2(P.z+.6*P.x,P.y+.5*P.x-.3*P.z);
       float near=1.-smoothstep(9.,22.,distance(P,cameraPosition));
-      float knob=near>0.?noise(q*24.):.5, pit=mix(.55,knob,near);
+      float knob=near>0.?solid(turned*P*24.):.5, pit=mix(.55,knob,near);
       vec3 px=dFdx(P), py=dFdy(P), ax=cross(py,n), ay=cross(n,px);
       float area=dot(px,ax);
       n=normalize(abs(area)*n-.040*near*sign(area)*(dFdx(knob)*ax+dFdy(knob)*ay)+.0000001);

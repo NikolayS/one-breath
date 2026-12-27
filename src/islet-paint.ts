@@ -138,10 +138,19 @@ export function canvas(low: boolean, windows: readonly [Window, Window]) {
     out[0] = .665*light; out[1] = .622*light; out[2] = .565*light
     mixInto(out,.66*light,.50*light,.36*light,.62*step(.52,.80,noise(x/60+80,y/48+11))*(1-dry*.4))
     mixInto(out,.33,.33,.33,.42*step(.60,.86,run)*step(.35,.7,broad))
-    const bush = step(.50,.62,.62*noise(x/17+3,y/11+90)+.38*noise(x/6.1,y/4.6+5)+.34*(scrub-.5))
-    mixInto(out,.225+.09*fine,.240+.07*fine,.150+.04*fine,.88*bush*step(.04,.30,scrub)*step(9,30,y+9*fine))
-    mixInto(out,.74,.70,.62,.62*(1-step(5,17,y+9*(fine-.5))))
-    mixInto(out,.16,.15,.14,.75*(1-step(1.2,4,y)))
+    if (scrub > .04) {
+      // Bend the grid of the noise, or the bushes stand in square patches.
+      const u = x+10*(fine-.5), v = y+9*(run-.5)
+      const bush = step(.46,.64,.50*noise(u/17+3,v/12+90)+.32*noise(u/6.1,v/4.9+5)+.18*grain+.34*(scrub-.5))
+      mixInto(out,.225+.09*fine,.240+.07*fine,.150+.04*fine,.88*bush*step(.04,.30,scrub)*step(9,30,y+9*fine))
+    }
+    if (y > 45) return
+    // Spray keeps the foot bare, higher on one headland than on the next. The
+    // swell wets an uneven hem below it and breaks on it here and there.
+    const bare = 5+23*noise(x/64+17,.5)**1.6, open = noise(x/27+5,2.5)
+    mixInto(out,.70,.665,.60,(.20+.40*open)*(1-step(.35,1.25,(y+11*(fine-.5)+5*(grain-.5))/bare)))
+    mixInto(out,.23,.215,.195,(.34+.44*noise(x/19+2,7.5))*(1-step(.6,1.8+4.6*open,y+2.4*(grain-.5))))
+    mixInto(out,.72,.76,.78,.62*step(.56,.82,noise(x/12+31,9.5))*(1-step(.4,3.4,y+2.6*(noise(x/3.6,y/2+12)-.5))))
   }
   return { width, height, colour, form, paint, work, limestone, mixInto }
 }
