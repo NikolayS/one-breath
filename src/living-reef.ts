@@ -6,6 +6,7 @@
 // https://commons.wikimedia.org/wiki/File:Millepora_dichotoma_463.JPG
 import * as T from 'three'
 import { smooth } from './engine.ts'
+import { snorkelPose } from './surface.ts'
 import { reefSites } from './drift.ts'
 import { bottom } from './habitat.ts'
 import { common, group, randGen, V } from './ocean.ts'
@@ -259,6 +260,7 @@ export function colony(form: Shape, low: boolean, lean = false) {
   return g
 }
 
+const lipRange = 9
 const dry = 'if(mirrorPass>.5&&p.y<-.01) discard;'
 const material = (w) => new T.ShaderMaterial({
   uniforms: w.sea.u,
@@ -288,7 +290,7 @@ void main(){
   }
   // On the lip they come up out of the stone as a swimmer comes near. From the
   // line the rim there has gone into the water behind it.
-  if(root.y>-3.5)shape*=1.-smoothstep(5.5,9.,distance(cameraPosition,root));
+  if(root.y>-3.5)shape*=1.-smoothstep(5.5,${lipRange}.,distance(cameraPosition,root));
   #endif
   vec4 at=instanceMatrix*vec4(shape,1.);
   P=at.xyz;
@@ -541,14 +543,22 @@ function raise(w, list: ReturnType<typeof plant>, sectors: number, swap = 0, lip
   // Which shape stands for a form at this distance.
   const shape = (form: Form, plain: number): Shape => swap ? form === 'table' ? 'shelf' : form === 'head' && !(plain && w.low) ? 'knoll' : !plain && !(w.low && form === 'fire') ? form === 'finger' ? 'stag' : form : form === 'fire' ? 'net' : 'bush' : !plain ? form : w.low ? 'mound' : form === 'fire' || form === 'table' ? form : form === 'finger' && plain === 1 ? 'tuft' : 'mound'
   const fields = (own: ReturnType<typeof plant>, plain: number) => [...new Set(own.map(o => shape(o.form,plain)))].map(one => field(own.filter(o => shape(o.form,plain) === one),one,plain))
-  // Somebody has left the buoy and may come close to the rim.
-  const swim = () => w.dive.drift && hypot(w.dive.drift.x,w.dive.drift.z) > 5
+  // Keep the same silhouettes throughout a swim, including a face-down
+  // release and return at the buoy. Only a line dive needs the lighter reef.
+  const swim = () => !!(w.dive.drift || w.dive.snorkel && snorkelPose(w.dive).prone)
   if (lip.length) {
     const edge = new T.Group()
     edge.name = 'Corals on the lip'
     edge.add(...fields(lip,0))
     const lod = new T.LOD().addLevel(new T.Group(),0).addLevel(edge,1e9)
-    lod.update = () => { lod.levels[0].object.visible = !(edge.visible = !!swim()) }
+    // Skip this batch only while the vertex shader has shrunk every
+    // colony into the rock. The lens can be metres behind the swimmer.
+    const eye = V()
+    lod.update = camera => {
+      eye.setFromMatrixPosition(camera.matrixWorld)
+      edge.visible = swim() && lip.some(o => o.at.distanceToSquared(eye) < lipRange**2)
+      lod.levels[0].object.visible = !edge.visible
+    }
     edge.visible = false
     reef.add(lod)
   }
@@ -562,7 +572,7 @@ function raise(w, list: ReturnType<typeof plant>, sectors: number, swap = 0, lip
     const lod = new T.LOD()
     for (const o of own) lod.position.addScaledVector(o.at,1/own.length)
     lod.update = camera => {
-      lod.levels[1].distance = plain ? swim() ? 99 : 0 : swim() ? 13 : swap
+      lod.levels[1].distance = swim() ? 99 : plain ? 0 : swap
       T.LOD.prototype.update.call(lod,camera)
     }
     for (const [level,distance] of [[0,0],[plain || (w.low ? 3 : 1),plain ? 0 : swap]]) {
