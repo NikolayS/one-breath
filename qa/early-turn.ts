@@ -5,17 +5,15 @@ import { strokeControl } from '../src/glide.ts'
 import { V } from '../src/ocean.ts'
 import { sites } from '../src/world.ts'
 import { cameraScene } from './camera-scene.ts'
-import { skin } from './skin.ts'
 import { turnRig } from './turn-rig.ts'
 
 const scene = cameraScene(0)
 const body = scene.player
 const arm = body.arms[0]
-const { suit } = body
-const { joints } = suit.mesh.geometry.attributes
-const hand = Array.from({ length: joints.count }, (_, i) => i)
-  .filter(i => suit.list[joints.getX(i)].name.startsWith('RightHand'))
-const vertices = new Float32Array(hand.length * 3), point = V(), axis = V()
+const lineRadius = .0105
+const { draw, gap, fromLine, replay, shock } = turnRig(scene, {
+  hand: /^RightHand/, arm: /^Right(Hand|ForeArm)/, hands: /Hand/, body: /Leg|Foot|Toe|Hips|Spine|Head/,
+})
 let closest = Infinity, furthest = 0, slip = 0, peak = 0, samples = 0
 let elbowSpeed = 0, wristSpeed = 0
 function releaseMotion(hz: number) {
@@ -44,14 +42,9 @@ function grip() {
   slip = Math.max(slip, palm.distanceTo(cable))
   // Check the actual animated hand too. A mirrored palm can look
   // correct against the centreline while gripping empty water.
-  skin(suit, hand, vertices)
-  let gap = Infinity
-  for (let i = 0; i < vertices.length; i += 3) {
-    point.fromArray(vertices, i).applyMatrix4(body.root.matrixWorld).sub(scene.lineGroup.position)
-    gap = Math.min(gap, point.distanceTo(scene.diveLine.sample(-point.y, axis)))
-  }
-  closest = Math.min(closest, gap)
-  furthest = Math.max(furthest, gap)
+  const distance = gap('hand')
+  closest = Math.min(closest, distance)
+  furthest = Math.max(furthest, distance)
   samples++
   assert(fore.y > Math.cos(.36), 'wrist folded over the grip')
   return palm
@@ -75,13 +68,17 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
     control.press(d)
     let prev, powered = false
     const measure = releaseMotion(hz)
+    let release = Infinity
     for (let i = 0; i < 2.1 * d.turnPace * hz; i++) {
       const elapsed = (d.t - time) / d.turnPace
       if (hz === 90) {
         scene.time = d.t
         scene.render(0)
         if (elapsed > .5 && elapsed < .69) grip()
-        if (elapsed >= .69 && elapsed <= 1.13) measure()
+        // The index can enter the line when the wrist bends. The last
+        // three fingers can then cross it together as the arm lifts away.
+        if (elapsed >= .86 && elapsed <= 1.45) release = Math.min(release, gap('hand'))
+        if (elapsed >= .69 && elapsed <= 1.36) measure()
         if (elapsed > .84 && elapsed < .88) assert(Math.abs(body.root.rotation.x + Math.PI / 2) < .25)
         if (prev) peak = Math.max(peak, arm.lo.q.angleTo(prev) * hz * 180 / Math.PI)
         prev = arm.lo.q.clone()
@@ -94,6 +91,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
       else assert(d.up && d.v <= 0)
       if (elapsed > 1.4 && d.drive > .25) powered = true
     }
+    if (hz === 90) assert(release > lineRadius, `${code} at ${at} m: releasing hand came within ${(1000 * release).toFixed(2)} mm of the line centre`)
     assert(d.up && !d.tag && !d.intervention && d.d < start)
     assert(d.turnDepth === d.best && d.best > start && d.best <= start + incoming * .17 + .0001)
     assert(powered && !control.queued, code + ' lost a tap while braking')
@@ -123,13 +121,13 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) {
   // At the release the old pole solve crossed the torso in two
   // frames. A smooth wrist alone doesn't guarantee a smooth elbow.
   const measure = releaseMotion(240)
-  for (let i = 0; i <= 106 * pace; i++) {
+  for (let i = 0; i <= (1.36 - .69) * pace * 240; i++) {
     seek(turn + .69 * pace + i / 240)
     measure()
   }
 }
 console.log('Early turn', { samples, closest, furthest, slip, peak, elbowSpeed, wristSpeed })
-assert(elbowSpeed < 5 && wristSpeed < 6, 'Arm reversed abruptly on release')
+assert(elbowSpeed < 5 && wristSpeed < 5, 'Arm reversed abruptly on release')
 assert(samples > 200 && closest > .009 && furthest < .013, 'Loaded fingers missed or crossed the line')
 assert(slip < .002, 'Palm left the cable during the catch')
 assert(peak < 920, 'Wrist snapped on release')
@@ -187,15 +185,14 @@ for (const [code, site, target, early] of [
 }
 // Short of the plate everything hangs off one hand. The hips have to keep moving
 // past it, and once it opens the whole arm has to come away from the rope.
-const strand = scene.cord.geometry.attributes.position
+const strand = scene.cord.geometry.attributes.position, point = V()
 const cord = (ring: number) => V().fromBufferAttribute(strand, ring * 7).lerp(point.fromBufferAttribute(strand, ring * 7 + 3), .5)
-const { draw, gap, fromLine, replay, shock } = turnRig(scene, { arm: /^Right(Hand|ForeArm)/, hands: /Hand/, body: /Leg|Foot|Toe|Hips|Spine|Head/ })
 for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) {
   const log = ascentDemo({ code, site: 0, target: 40, system: 'AIDA', early: at })
   const movie = timeline(log), turn = log.film.find(f => f[9] > 0)[9] / 100
   const d = new Dive({ code, site: sites[0], target: 40 }), hz = 90, name = `${code} ${at} m`
   let last, start, held = 0, sunk = 0, still = Infinity, spin = 0, near = Infinity, clear = Infinity, next = Infinity, thrown = 0, flick = 0
-  let loop, whip = 0, arched = -Infinity
+  let loop, whip = 0, arched = -Infinity, release = Infinity
   const closed: Record<string, number> = {}, open: Record<string, number> = {}, throwOf = shock(hz), flickOf = shock(hz)
   movie.sample(d, turn)
   const pace = d.turnPace
@@ -222,6 +219,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) 
         closed[key] ??= parts[key]
         if (parts[key] > closed[key] + .015) open[key] ??= age
       }
+      release = Math.min(release, parts.palm)
       if (open.palm) clear = Math.min(clear, parts.palm)
     }
     if (age > 1.5 && age < 2) next = Math.min(next, gap('hands'))
@@ -233,7 +231,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) 
     if (age > 1.8) arched = Math.max(arched, slack.y)
     loop = slack
   }
-  console.log(name, { held, sunk, still, spin, thrown, flick, near, clear, next, whip, arched, ...open })
+  console.log(name, { held, sunk, still, spin, thrown, flick, near, release, clear, next, whip, arched, ...open })
   assert(held > .36, name + ': let go before the hips had passed the hand')
   assert(open.thumb < open.fingers && open.fingers < open.palm, name + ': the hand let go in the wrong order')
   assert(sunk > .33 && still > .4 / pace, name + ': the body stopped before it turned')
@@ -241,6 +239,7 @@ for (const code of ['CWT', 'CWTB', 'CNF', 'FIM']) for (const at of [6, 12, 24]) 
   // The hand snaps shut on the line over three frames. A finger that flips
   // in a single one is thrown half as hard again.
   assert(flick < 600, name + ': a finger skipped a frame')
+  assert(release > lineRadius, name + ': the releasing arm went through the rope')
   assert(near > .13 && clear > .022, name + ': a leg or the free arm went through the rope')
   assert(next > .009, name + ': the first pull closed through the rope')
   assert(whip < 2.5, name + ': the lanyard jumped at ' + whip + ' m/s')

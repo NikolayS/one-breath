@@ -164,16 +164,28 @@ export function midwaterTurn(d: Pick<Dive, 'earlyTurn' | 'sled' | 't' | 'turnAt'
   const age = turnAge(d)
   // The hand stays until the chest is up and the head well above it. Without
   // fins to take over it stays a little longer, for the other one to come in.
-  const wait = d.code === 'FIM' && d.turnPace! > 1 ? .1 : 0
+  const upright = (d.turnPace ?? 1) > 1
+  const pull = upright && d.code === 'FIM'
+  const wait = pull ? .1 : 0
   const unload = Math.max(0, age - 1.09 - wait) * .65
+  // Open the hand just before the elbow leads it overhead. In free
+  // immersion the wrist stays low for the next pull.
+  const handAge = age - wait
+  const release = handAge + (upright && !pull ? .035 : 0)
+  // The wrist bends as the shoulder climbs past the grip. Give the
+  // index finger room to straighten, then follow the hand back out.
+  const feed = upright ? (pull ? .006 : .013) * pulse(handAge, .9, .99, 1.02, 1.11) : 0
+  const back = upright ? (pull ? .025 : .07) * pulse(handAge, 1.04, 1.16, 1.2, 1.4) : 0
   return {
     age,
     unload,
     // How upright the body is by the time this hand opens.
-    turned: (d.turnPace ?? 1) > 1 ? 1 : 0,
+    turned: upright ? 1 : 0,
     // The thumb opens, then the fingers, and only then does the palm lift off.
-    thumb: smooth((age - .99 - wait) / .1),
-    loosen: smooth((age - 1.02 - wait) / .1),
+    thumb: smooth((release - .99) / .1),
+    loosen: smooth((release - 1.02) / .1),
+    feed, back,
+    lift: upright ? (pull ? .028 : .065) * pulse(handAge, .98, 1.15, 1.2, 1.4) : 0,
     rotation: smooth(age / 1.74),
     withdraw: smooth(age / .26),
     // The hand, its pull on the line, and how firmly it tethers the shoulder.
@@ -183,9 +195,9 @@ export function midwaterTurn(d: Pick<Dive, 'earlyTurn' | 'sled' | 't' | 'turnAt'
     // How far the hips have dropped below where a dead stop would leave them.
     swing: smooth((age - .08) / .8) * (1 - smooth((age - 1.16) / 1.05)),
     curl: .92 * smooth((age - .03) / .54) * (1 - smooth((age - .78) / .7)),
-    heels: (d.turnPace! > 1 ? .85 : 1) * smooth((age - .28) / .61) * (1 - smooth((age - 1) / .62)),
+    heels: (upright ? .85 : 1) * smooth((age - .28) / .61) * (1 - smooth((age - 1) / .62)),
     // In FIM the free hand closes on the rope while the body still comes round.
-    meets: d.code === 'FIM' && (d.turnPace ?? 1) > 1 ? smooth((age - .9) / .3) : 0,
+    meets: pull ? smooth((age - .9) / .3) : 0,
     trail: smooth((age - .83) / .68) * (1 - smooth((age - 1.56) / .54)),
     // Around the line: out to the side of it, the feet clear, and across.
     clear: smooth((age - .02) / .85) * (1 - smooth((age - 1.04) / .72)),
