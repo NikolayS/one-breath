@@ -14,7 +14,7 @@ export const frondSpan = 5.6
 export const frondReach = .86
 
 // Draw whole clusters of blades into one small texture. Plants too far
-// away to resolve a leaf then cost a strip with two edges. The left half
+// away to resolve a leaf then cost one folded strip. The left half
 // holds two tall fronds that repeat along the stipe. The right half holds a
 // patch of the floating canopy and, above it, four bushes of low algae.
 //   R light on the blade, G thickness, B stipe and floats, A coverage
@@ -75,10 +75,11 @@ function draw(n: number) {
       length *= min(1, (n / 8 * .97 * frondReach - 1.5 - from) / far)
     }
     const steps = Math.ceil(length * metre / .9)
-    // The float sits between the stipe and the blade.
+    // Keep a continuous stroke through the float and blade base even
+    // on Low, where a real stipe is narrower than a texel.
     const nose = .06 * metre
     for (let r = 0; r < nose; r += .5) {
-      const half = .016 * metre * sin(PI * pow((r + .5) / nose, 1.4)) + .3
+      const half = max(.6, .016 * metre * sin(PI * pow((r + .5) / nose, 1.4)) + .3)
       for (let k = -half - 1; k <= half + 1; k += .5)
         pen(x + cos(angle) * r, y + sin(angle) * r, angle, k, half, .9, .35, 1)
     }
@@ -87,12 +88,15 @@ function draw(n: number) {
     for (let j = 0; j <= steps; j++) {
       const a = j / steps
       const way = heading(a)
-      // Narrower where the blade turns its edge to the camera.
-      const half = .5 * width * metre * outline(a) * (.72 + .28 * sin(a * 5 * ripple + phase))
+      // Narrower edge-on. Stop a taper below one pixel across so isolated
+      // texels at the tip cannot become detached specks on a swim past.
+      const half = max(a < .2 ? .6 : 0, .5 * width * metre * outline(a) * (.72 + .28 * sin(a * 5 * ripple + phase)))
+      if (wraps && a > .6 && half < .5) break
       const fold = .22 * cos(way + 1.1) / max(1, half), base = tone * (.84 + .12 * sin(a * 23 + phase))
+      const thickness = .45 + .3 * (1 - a) + .48 * (.7 - tone)
       for (let k = -half - 1; k <= half + 1; k += .6) {
         const vein = .24 * (1 - min(1, 5 * Math.abs(k) / max(1, half)))
-        pen(x, y, way, k, half, base + tone * (fold * k - vein), .45 + .3 * (1 - a), 0)
+        pen(x, y, way, k, half, base + tone * (fold * k - vein), thickness, 0)
       }
       x += cos(way) * length * metre / steps
       y += sin(way) * length * metre / steps
@@ -104,19 +108,24 @@ function draw(n: number) {
     const stem = (y: number) => middle + .07 * metre * sin(y / n * 2 * PI) + .03 * metre * sin(y / n * 6 * PI + column)
     // The first picture is a mature plant, the second a younger one.
     const twist = (y: number, k: number) => stem(y) + (k ? (.04 + .07 * k) * metre * cos(y / n * 4 * PI + 2 * k + column) : 0)
-    for (let y = 0; y < n; y++) for (let k = 0; k < 4 - 2 * column; k++) {
+    // Several strips already wind around each other in the water. Give
+    // the older one a companion stipe and leave the younger one single.
+    const stipes = 2 - column
+    for (let y = 0; y < n; y++) for (let k = 0; k < stipes; k++) {
       const x = twist(y, k)
       dab(x, y, 1, .42, .9, 1)
       dab(x + 1, y, x % 1, .42, .9, 1)
     }
-    const count = column ? 56 : 92
+    const count = column ? 41 : 57
     for (let i = 0; i < count; i++) {
-      const y = n * (i + .7 * random()) / count
+      // Make room between tufts, keeping the same spacing at the seam.
+      const u = (i + .8 * random()) / count
+      const y = n * (u + .021 * sin(8 * PI * u) + .019 * sin((4 + 2 * column) * PI * u))
       const side = i % 2 ? 1 : -1
       // Seen end on, some blades look short. Atlas rows run up the plant.
-      const reach = (.36 + .64 * pow(random(), .6)) * .56
+      const reach = (.36 + .64 * pow(random(), .6)) * .7
       const lift = random() < .34 ? .1 + .6 * random() : -.2 - .95 * random()
-      leaf(twist(y, i % (4 - 2 * column)), y, side > 0 ? lift : PI - lift, reach, .07 + .045 * random(), side * -(.35 + .9 * random()), .4 + .6 * random())
+      leaf(twist(y, (i >> 1) % stipes), y, side > 0 ? lift : PI - lift, reach, .07 + .045 * random(), side * -(.35 + .9 * random()), .4 + .6 * random())
     }
   }
   {

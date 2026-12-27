@@ -18,6 +18,9 @@ const tau = 2 * PI
 const clusterWidth = .7
 // How far a pictured frond winds around its stipe, in radians per metre.
 const winding = .3
+// Even the longest frond and its initial offset fit in eight repeats.
+// Pack the UVs as signed shorts to pay for a root height at every vertex.
+const repeats = 8
 
 // The fragment shader cuts the outline of a blade from a slightly larger
 // strip, so a handful of triangles still has a smooth silhouette.
@@ -36,9 +39,7 @@ const surge =
   // Seed, exposure, age and width. A seed of zero marks a round stipe or
   // bladder. Its normal holds the axis and the strip turns to the lens.
   attribute vec4 trait;
-  #ifdef AVALON
-    attribute float rootY;
-  #endif
+  attribute float rootY;
   varying float hue,lateral;
   varying vec4 tissue;
   // Light and haze change over metres, not across a blade. Evaluate them
@@ -71,11 +72,8 @@ const surge =
   float crossFlow=.24*sin(.55*t+p.y*.38+p.x*.31-.7*lag);
   float phase=6.283*trait.x;
   float bend=sin((1.35+.5*trait.x)*t-5.2*a+phase+p.y*.7);
-  #ifdef AVALON
+  // Anchor the plant to its own rock, including high ledges at the Cove.
   float height=smoothstep(rootY+.63,rootY+5.4,p.y);
-  #else
-  float height=smoothstep(-BOTTOM,-BOTTOM+6.,p.y);
-  #endif
   p.x+=drag*height;
   p.z+=crossFlow*height;
   // The tip stays at the end of the same length of tissue. It swings
@@ -93,11 +91,12 @@ const surge =
   if(rounded||distant){
     vec3 eye=cameraPosition-p.xyz;
     vec3 across=cross(n,eye);
-    if(hue<-1.5&&hue>-2.5){
-      // A distant frond keeps its own bearing and winds slowly around its
-      // stipe. It never turns after the lens. The fronds of one plant face
-      // different ways, so one is always broad while another is slim.
-      float bearing=${PI.toFixed(4)}*fract(2.*trait.x)+${winding.toFixed(2)}*position.y;
+    if(distant){
+      // A folded frond has leaves on two bearings, so it keeps some
+      // breadth even seen end on. Two fans of rock algae cross at the
+      // foot. Neither turns after the lens.
+      float bearing=hue<-3.5?${PI.toFixed(4)}*fract(4.*trait.x)
+        :${PI.toFixed(4)}*fract(2.*trait.x)+${winding.toFixed(2)}*position.y+.54*uv.y;
       across=cross(n,vec3(cos(bearing),0.,sin(bearing)));
     }
     // Drawing a plant that the haze has swallowed would only cost time. It
@@ -192,23 +191,26 @@ const frond =
       // frond would end in a straight cut, like the picture it comes from.
       float slim=1.-.9*lateral*lateral*lateral;
       look=raft?vec2(.75+.245*mirror*vUv.y,.5*clamp(seed>.5?vUv.x:1.-vUv.x,.006,.994))
-        :vec2(.25*(floor(seed*2.)+.5+.485*clamp(mirror*vUv.y/slim,-1.,1.)),vUv.x);
+        :vec2(.25*(floor(seed*2.)+.5+.485*clamp(mirror*vUv.y/slim,-1.,1.)),vUv.x*${repeats.toFixed(1)});
     }
     vec4 cut=texture2D(clusters,look);
     float pixel=max(length(dFdx(P)),length(dFdy(P)));
     // Crisp leaves up close, the average cover of a clump far away.
     float crisp=clamp((cut.a-.46)/max(.06,fwidth(cut.a))+.5,0.,1.);
-    // Hold on to the gaps until the leaves are finer than a pixel. The small
-    // picture of Low has larger leaves to begin with, so it can wait longer.
+    // Hold on to the gaps until the leaves are finer than a pixel. On Low
+    // the coarser texture can wait longer before blending the leaves.
     #ifdef LEAN
     vec2 blurred=bush?vec2(.005,.016):vec2(.018,.050);
     #else
     vec2 blurred=bush?vec2(.005,.016):vec2(.010,.028);
     #endif
-    float coverage=mix(crisp,min(1.,1.3*cut.a),smoothstep(blurred.x,blurred.y,pixel));
-    if(coverage<.04)discard;
+    // Preserve the holes where several fronds overlap in projection.
+    float average=bush||raft?min(1.,1.3*cut.a):cut.a;
+    float coverage=mix(crisp,average,smoothstep(blurred.x,blurred.y,pixel));
     vec3 eye=cameraPosition-P;
     float range=length(eye);
+    if(!bush&&!raft)coverage*=smoothstep(.38,.86,range);
+    if(coverage<.04)discard;
     vec3 v=eye/range;
     float surface=veil.w, open=tissue.y;
     vec3 leaf, pigment;
@@ -219,9 +221,16 @@ const frond =
       leaf*=(.62+1.1*cut.r)*(.72+.56*tissue.z);
       pigment=leaf*.55;
     }else{
+      // A photo swim can reach the outer plants. Keep the fine ridges and
+      // worn patches on the leaves as the broader picture fills the lens.
+      if(!raft&&range<3.5){
+        vec4 skin=texture2D(tissueMap,look*vec2(${tissueSpan.map(v => (frondSpan / v).toFixed(2))})+seed);
+        float fold=(skin.b-.6)*.76-(skin.a-.5)*.6;
+        cut.r*=1.+fold*(1.-smoothstep(.7,3.5,range));
+      }
       leaf=mix(vec3(.33,.20,.07),vec3(.50,.37,.105),clamp(.25+.5*tissue.z,0.,1.))*(1.5*cut.r);
-      leaf=mix(leaf,vec3(.52,.34,.10),.7*cut.b);
-      pigment=mix(vec3(.62,.38,.06),vec3(.36,.22,.03),cut.g)*mix(1.,.45,cut.b)*(.3+cut.r);
+      leaf=mix(leaf,vec3(.32,.20,.075),.85*cut.b);
+      pigment=mix(vec3(.62,.38,.06),vec3(.36,.22,.03),cut.g)*mix(1.,.22,cut.b)*(.3+cut.r);
     }
     vec3 above=skylight(surface), under=upwelling(surface);
     float towards=max(0.,dot(-v,vec3(-.5108,.6915,-.5108)));
@@ -739,9 +748,9 @@ export function kelp(w, rng) {
     positions.push(p[0], p[1], p[2])
     normals.push(n[0], n[1], n[2], 0)
     traits.push(trait[0], trait[1], trait[2], trait[3])
-    uv.push(a, side)
+    uv.push(Math.round(32767 * a), Math.round(32767 * side))
     blade.push(free, hue)
-    if (park) roots.push(rootY)
+    roots.push(rootY)
   }
   function ladder(steps: number, columns = 2, into = indices) {
     const i = positions.length / 3 - columns * (steps + 1)
@@ -763,6 +772,17 @@ export function kelp(w, rng) {
       vertexAt(p, axis, a, 1, 0, hue, trait)
     }
     ladder(steps)
+  }
+  // Anchor each float to a rendered segment. Between samples the smooth
+  // curve can miss that segment by a whole stipe diameter.
+  function stipe(...shape: Parameters<typeof round>) {
+    const start = positions.length, steps = shape[0]
+    round(...shape)
+    return (u: number) => {
+      const row = Math.min(steps - 1, Math.floor(u * steps)), along = u * steps - row
+      const offset = start + row * 6 // two sides of the strip
+      return [0, 1, 2].map(k => positions[offset + k] * (1 - along) + positions[offset + k + 6] * along)
+    }
   }
   interface Leaf {
     base: number[], length: number, width: number, hue: number, seed: number, age: number
@@ -817,7 +837,7 @@ export function kelp(w, rng) {
         positions.length = start
         normals.length = traits.length = n * 4
         uv.length = blade.length = n * 2
-        if (park) roots.length = n
+        roots.length = n
         return false
       }
     }
@@ -870,9 +890,9 @@ export function kelp(w, rng) {
   }
   // Work outwards from the line, where the cameras are.
   fronds.sort((a, b) => a.away - b.away)
-  for (const { stem, height, root, main } of fronds) {
-    rootY = root
-    round(Math.ceil(height * 2.2), main ? .56 : .54, .74, a => .0074 - .003 * a, stem)
+  for (const frond of fronds) {
+    rootY = frond.root
+    frond.stem = stipe(Math.ceil(frond.height * 2.2), frond.main ? .56 : .54, .74, a => .0074 - .003 * a, frond.stem)
   }
   // Giant kelp turns along the surface once it reaches daylight. Values
   // over 2 in the hue channel identify floating blades.
@@ -886,11 +906,11 @@ export function kelp(w, rng) {
       const curve = .24 * sin(6.1 * a) + .17 * a * sin(4 * a + tone * tau)
       return [startX + length * a * dx + curve * dz, -.15 + .139 * smooth(a * 5), startZ + length * a * dz - curve * dx]
     }
-    round(low ? 9 : 14, 2.42, .95, a => .006 - .003 * a, tip)
+    const branch = stipe(low ? 9 : 14, 2.42, .95, a => .006 - .003 * a, tip)
     const count = Math.round(length * (low ? 5.4 : 8))
     for (let i = 0; i < count; i++) {
       const u = .06 + .94 * i / count
-      const [X, Y, Z] = tip(u)
+      const [X, Y, Z] = branch(u)
       const side = i % 2 ? 1 : -1
       const heading = azimuth + side * (.5 + .75 * random())
       const bx = cos(heading) * .055, bz = sin(heading) * .055
@@ -939,12 +959,19 @@ export function kelp(w, rng) {
       const { at, up, size } = spots[Math.floor((j + next()) * spots.length / bushes)]
       const kind = Math.floor(4 * next()), tall = (.15 + .25 * next() * next() + .06 * next()) * Math.min(1.3, .75 + .45 * size)
       const axis = up.clone().multiplyScalar(.5).add(new T.Vector3(.3 * (next() - .5), .8, .3 * (next() - .5))).normalize()
-      const trait = [(kind + .04 + .92 * next()) / 4, .55 + .35 * next(), next(), tall * (.95 + .5 * next()) / 2 / clusterWidth]
+      const turn = next(), light = .55 + .35 * next(), tone = next(), wide = tall * (.95 + .5 * next()) / 2 / clusterWidth
       rootY = at.y
-      for (const a of [0, 1]) for (const side of [-1, 1])
-        vertexAt([at.x + axis.x * (tall * a - .02), at.y + axis.y * (tall * a - .02), at.z + axis.z * (tall * a - .02)],
-          axis.toArray(), a, side, a, -4, trait)
-      ladder(1, 2, pictures)
+      // The fractional part of the seed sets the bearing within a half
+      // circle. The shorter fan crosses the first almost at right angles.
+      for (const k of [0, 1]) {
+        const seed = (kind + .02 + .96 * ((turn + .5 * k) % 1)) / 4
+        const trait = [seed, light, tone, wide * (k ? .76 : .92)]
+        for (const a of [0, 1]) {
+          const p = at.clone().addScaledVector(axis, tall * (k ? .86 : 1) * a - .02).toArray()
+          for (const side of [-1, 1]) vertexAt(p, axis.toArray(), a, side, a, -4, trait)
+        }
+        ladder(1, 2, pictures)
+      }
     }
   }
   // One stiff blade of a sea palm. It has no float, arches over and hangs.
@@ -969,7 +996,7 @@ export function kelp(w, rng) {
   }
 
   // The forest goes on behind the plants that are modelled blade by blade.
-  // There a whole frond is one strip that turns to the lens. The floating
+  // There a whole frond is one strip winding up the stipe. The floating
   // canopy spreads over both in broken mats.
   const clusters: number[][] = []
   if (cove || park) {
@@ -1012,6 +1039,7 @@ export function kelp(w, rng) {
         }
         rootY = base
         const own = more ? gather : place, offset = own()
+        const spanY = frondSpan * (1 + .14 * sin(turn + phase))
         // The seed also gives the bearing of a frond. Share the half circle
         // out among the fronds of a plant.
         const seed = (k % 2 ? .5 : 0) + .02 + .46 * ((tone + (k + .3 * own()) / bundle) % 1)
@@ -1022,12 +1050,12 @@ export function kelp(w, rng) {
           // Fronds taper towards the growing tip and thin out near the rock.
           const wide = (.4 + .6 * smooth(h / 3.5)) * (k ? 1 - .4 * i / steps : 1) * (more ? .88 + .12 * sin(1.3 * h + turn) : 1)
           const trait = [seed, .55 + .4 * h / -base, .25 + .5 * tone, wide]
-          for (const side of [-frondReach, frondReach]) vertexAt(p, axis, h / frondSpan + offset, side, i === steps ? 1 : 0, -2, trait)
+          for (const side of [-frondReach, 0, frondReach]) vertexAt(p, axis, (h / spanY + offset) / repeats, side, i === steps ? 1 : 0, -2, trait)
           // The shade of a plant is that of its first fronds. It stays as
           // light around the line as before.
           if (i && !more) clusters.push([p[0], p[1] - height / steps / 2, p[2], clusterWidth * .7 * height / steps, clusterWidth * wide])
         }
-        ladder(steps, 2, pictures)
+        ladder(steps, 3, pictures)
       }
     }
     // Patches of canopy where the fronds of neighbouring plants meet. None
@@ -1126,17 +1154,17 @@ export function kelp(w, rng) {
       positions.length = 3 * start
       normals.length = traits.length = 4 * start
       uv.length = blade.length = 2 * start
-      if (park) roots.length = start
+      roots.length = start
       indices.length = faces
     }
   }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geo.setAttribute('normal', new T.Int8BufferAttribute(normals.map(n => Math.round(127 * Math.max(-1, Math.min(1, n)))), 4, true))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geo.setAttribute('uv', new T.Int16BufferAttribute(uv, 2, true))
   geo.setAttribute('blade', new T.Float32BufferAttribute(blade, 2))
   geo.setAttribute('trait', new T.Uint8BufferAttribute(traits.map(n => Math.round(255 * Math.max(0, Math.min(1, n)))), 4, true))
-  if (park) geo.setAttribute('rootY', new T.Float32BufferAttribute(roots, 1))
+  geo.setAttribute('rootY', new T.Float32BufferAttribute(roots, 1))
   // Nearer leaves are drawn first and hide much of what stands behind them.
   geo.setIndex([...indices, ...pictures])
   if (cove || park) w.canopyShade = canopyShade(geo, bottom, low, clusters)
@@ -1147,7 +1175,7 @@ export function kelp(w, rng) {
     // Antialias the outlines cut by the shader with the existing samples.
     alphaToCoverage: true,
     uniforms: { ...sea.u, trainA: train(trains[0]), trainB: train(trains[1]), clusters: { value: frondAtlas(low) }, tissueMap: { value: tissueMap() } },
-    defines: { BOTTOM: bottom.toFixed(1), CLUSTER: clusterWidth.toFixed(2), CROWN: (park ? .64 : .52).toFixed(2), ...(park ? { AVALON: 1 } : {}), ...(low ? { LEAN: 1 } : {}), ...(w.zone===4 ? {SWIMMING:1} : {}) },
+    defines: { CLUSTER: clusterWidth.toFixed(2), CROWN: (park ? .64 : .52).toFixed(2), ...(park ? { AVALON: 1 } : {}), ...(low ? { LEAN: 1 } : {}), ...(w.zone===4 ? {SWIMMING:1} : {}) },
     vertexShader: surge,
     fragmentShader: frond,
   })
