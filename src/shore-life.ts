@@ -1,47 +1,68 @@
 // La Jolla Shores. Colonies share a single draw and remain fixed to the
 // same bottom as the animal paths and camera.
 import * as T from 'three'
-import { common, randGen, vertex, V } from './ocean.ts'
+import { common, diffuseCaustic, randGen, vertex, V } from './ocean.ts'
 import { smooth } from './engine.ts'
 
 const { PI, sin, cos } = Math
 const tau = 2 * PI
 
+const surveyPatches = [
+  [-1.9,-1.3], [-4.2,1.68], [-8.35,-1.44],
+  [-6.4,4.5], [-8.1,-6.3], [-12.2,-8.4],
+]
+
 function sandDollars(w, floor, line = false) {
   const rng = randGen(3400)
-  const shell = line ? new T.SphereGeometry(1, w.low ? 10 : 14, 4)
-    : new T.SphereGeometry(1, w.low ? 7 : 11, w.low ? 4 : 6)
-  const position = shell.attributes.position
+  // Spend the close photo view's triangles along the rim of the thin disc.
+  const sides = w.low ? 9 : line ? 13 : 15
+  const shell = new T.SphereGeometry(1, sides, w.low && !line ? 3 : 4)
+  const { position, normal, uv } = shell.attributes
   for (let i = 0; i < position.count; i++) {
-    shell.attributes.uv.setXY(i, position.getX(i), position.getZ(i))
-    position.setY(i, position.getY(i) * 0.142)
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+    const rim = Math.abs(y) < .6
+    const radius = Math.hypot(x,z)
+    const width = radius < .01 ? 0 : (rim ? 1 : .887)/radius
+    uv.setXY(i, x*width, z*width)
+    position.setXYZ(i, x*width, y*.138, z*width)
+    const outward = rim ? 1 : .29
+    normal.setXYZ(i, x*outward, y, z*outward)
   }
-  shell.computeVertexNormals()
   const skin = new T.ShaderMaterial({
     uniforms: w.sea.u,
-    vertexShader: 'varying float age,height;\n' + vertex.replace('p=instanceMatrix*p;', `
+    defines: { PACIFIC_BED: 1 },
+    vertexShader: 'varying float tone,height;\n' + vertex.replace('p=instanceMatrix*p;', `
       p=instanceMatrix*p;
-      age=.5+.5*sin(instanceMatrix[3].x*19.+instanceMatrix[3].z*39.);
-      height=p.y-instanceMatrix[3].y;`),
+      float size=length(instanceMatrix[0].xyz);
+      // A slightly thicker coat catches more light. Keep this attribute
+      // with the shell even when the camera culls and reorders instances.
+      tone=clamp(4.*(length(instanceMatrix[1].xyz)/size-.75),0.,1.);
+      height=(p.y-instanceMatrix[3].y)/size;`),
     fragmentShader:
-      common +
+      common + diffuseCaustic +
       `
     varying vec3 P,N;
-    varying float age,height;
+    varying float tone,height;
     varying vec2 vUv;
     void main(){
-      // Five paired grooves on the upper side of the test.
+      // The living animal's short grey-purple spines soften the five
+      // petals. Let that fine detail disappear as a disc gets smaller.
       vec2 q=vUv+vec2(.0,.12);
       float r=length(q);
-      float a=atan(q.y,q.x)*5.;
-      float groove=abs(cos(a)-.22-r*.71);
-      float star=(1.-smoothstep(.04,.32,groove))*(1.-smoothstep(.52,.76,r))*smoothstep(.03,.1,r);
-      float pore=noise(P.xz*326.);
-      // Living colonies are dark violet-brown, with fine spines.
-      vec3 shell=mix(vec3(.329,.255,.301),vec3(.56,.464,.401),age);
-      vec3 c=shell*(.87+.28*pore+.38*star+.11*height/.045);
-      c*=.92+.20*abs(N.y)+.51*caustic(P);
-      c*=.61+.39*smoothstep(-.004,.014,height);
+      // cos(5a) directly from cos(a), avoiding two trigonometric calls.
+      float u=q.x/max(.0001,r);
+      float petals=u*(u*u*(16.*u*u-20.)+5.);
+      float groove=abs(petals-.30-r*.83);
+      float detail=1.-smoothstep(.077,.38,length(fwidth(vUv)));
+      float star=(1.-smoothstep(.065,.35,groove))*(1.-smoothstep(.68,.78,r))*smoothstep(.03,.21,r);
+      float grain=noise(vUv*17.+tone);
+      vec3 shell=mix(vec3(.251,.212,.267),vec3(.388,.37,.331),tone*tone);
+      vec3 c=shell*(.96+detail*(.32*star+.25*(grain-.5))+.12*height);
+      float sand=1.-smoothstep(.0,.31,height+.1*(grain-.5));
+      c=mix(c,vec3(.40,.45,.30),detail*sand*.42*smoothstep(.46,.87,grain));
+      float light=max(0.,dot(N,vec3(.45,.85,.28)));
+      c*=.79+.38*light+.45*shelfCaustic(P);
+      c*=.5+.50*smoothstep(.015,.43,height);
       gl_FragColor=vec4(fogMix(c*(1.-.74*dusk),P),1.);
     }`,
   })
@@ -52,48 +73,45 @@ function sandDollars(w, floor, line = false) {
   const p = new T.Object3D()
   const patches = line ? [
     [-1.41, -1.14], [.47, -1.63], [1.8, .61], [-2.1, 1.25],
-  ] : [
-    [-1.9, -1.3],
-    [-4.2, 1.68],
-    [-8.35, -1.44],
-    [-6.4, 4.5],
-    [-8.1, -6.3],
-    [-12.2, -8.4],
-  ]
-  // Neighbours tilt into the current, leaving their upper edges exposed.
-  // Keep their bases apart where two curved lines of shells converge.
+  ] : surveyPatches
+  // Start small pockets on the sand and settle most animals next to
+  // an existing one. Equal areas of the shelf can be busy or bare.
+  // The first part of the same seeded sequence forms the Low bed.
   const patchesPlaced = patches.map(() => [] as [number,number,number][])
-  for (let i = 0; i < field.count; i++) {
+  const up = V(0,1,0), slope = V(), bank = new T.Quaternion()
+  let placed = 0
+  for (let i = 0; i < count; i++) {
     const [cx, cz] = patches[i % patches.length]
     const occupied = patchesPlaced[i % patches.length]
-    const a = 2.399963 * i
-    const r = Math.sqrt(i / field.count)
-    let x = cx + (line ? .82 : 1.31) * r * cos(a) + 0.09 * rng()
-    let z = cz + (line ? .41 : .55) * r * sin(a) + 0.14 * rng()
-    if (line) {
-      // Collect along curved drift lines. Leave a few scattered outliers.
-      x += .16 * sin(5 * x + cz)
-      z += .14 * sin(4 * x + cx) + .09 * cos(7 * z + cx)
+    const size = .024 + .021 * Math.sqrt(rng())
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const a = tau * rng()
+      const neighbour = occupied.length && rng() < .86 ? occupied[Math.floor(rng()*occupied.length)] : null
+      const gap = neighbour ? size + neighbour[2] + .043 * rng() ** 2 : 0
+      const x = neighbour ? neighbour[0] + gap*cos(a) : cx + (line ? .68 : 1.12)*rng()*cos(a)
+      const z = neighbour ? neighbour[1] + gap*sin(a) : cz + (line ? .45 : .69)*rng()*sin(a)
+      if ((x-cx)**2 + (z-cz)**2 > (line ? .89 : 1.41)**2) continue
+      if (occupied.some(([px,pz,r]) => (x-px)**2 + (z-pz)**2 < (size+r)**2)) continue
+      occupied.push([x,z,size])
+      // Tilt across the local flow. Leave a few low along the margins,
+      // with the edge buried against the slope of the rendered sand.
+      const d = floor(x,z)
+      slope.set(floor(x+size,z)-floor(x-size,z), 2*size, floor(x,z+size)-floor(x,z-size)).normalize()
+      const flow = .36 + .47*sin(1.05*x-.65*z) + .21*cos(2.85*z+x)
+      const tilt = !neighbour && rng() < .73 ? .14 + .49*rng() : .58 + .87*rng()
+      // A flatter animal has less vertical reach to bury in the sand.
+      const limit = .49*sin(tilt)
+      const exposure = T.MathUtils.clamp(.14*sin(5.1*x+3.3*z) + .23*rng() - .09,-limit,limit)
+      p.position.set(x, -d + size*exposure, z)
+      p.scale.set(size, size*(.75+.25*rng()), size*.955)
+      p.rotation.set(tilt, flow + .47*(rng()-.5), .24*(rng()-.5), 'YXZ')
+      p.quaternion.premultiply(bank.setFromUnitVectors(up,slope))
+      p.updateMatrix()
+      field.setMatrixAt(placed++, p.matrix)
+      break
     }
-    const size = line ? .024 + rng() * .027 : .027 + rng() * .024
-    const originX=x, originZ=z
-    for(let attempt=0; attempt<24; attempt++) {
-      if (!occupied.some(([px,pz,r]) => (x-px)**2 + (z-pz)**2 < (size+r)**2)) break
-      const reach = .064*Math.sqrt(attempt+1)
-      x=originX+reach*cos(a+2.4*attempt)
-      z=originZ+reach*sin(a+2.4*attempt)
-    }
-    occupied.push([x,z,size])
-    // Living sand dollars face the current. Small shifts in the sand
-    // partly bury some, and others rest flatter against a ripple.
-    const ripple = sin(6.7*x+z*4.3+.47*cos(10*z))
-    const exposure = line ? .07 + .18 * cos(3 * x + z) : .035 + .194*ripple
-    p.position.set(x, -floor(x, z) + size * exposure, z)
-    p.scale.set(size, size, size * 0.92)
-    p.rotation.set((line ? .44 + .92 * rng() : .47 + .59*rng() + .235*ripple), .04 + .51*rng() + .41*cos(2.6*x-z), rng()*.29-.14, 'YXZ')
-    p.updateMatrix()
-    field.setMatrixAt(i, p.matrix)
   }
+  field.count = placed
   w.scene.add(field)
 }
 
@@ -170,24 +188,56 @@ export function shoresColonies(w, target: number) {
 // transforms. One filtered lookup resolves roots and half-buried discs
 // even when the sand grid has a spacing of almost seventy centimetres.
 export function colonyShadows(w, target: number) {
-  const span = !target ? 32 : target > 15 ? 20 : 8
+  // Photo swim patches each get a 3.2 m tile in the same small map.
+  // Each four-vector stores a centre in world XZ and in texture UV.
+  const span = !target ? 9.6 : target > 15 ? 20 : 7
+  const centre = new T.Vector4(0,0,.5,.5)
+  const tiles = target ? [] : surveyPatches.map(([x,z],i) => new T.Vector4(x,z,(i%3+.5)/3,i<3 ? .25 : .75))
+  function nearest(x: number, z: number) {
+    let index = 0, best = Infinity
+    for (let i=0; i<tiles.length; i++) {
+      const d = (x-tiles[i].x)**2 + (z-tiles[i].y)**2
+      if (d < best) {
+        best = d
+        index = i
+      }
+    }
+    return index
+  }
+  if (!target) {
+    // Reuse the sand vertices' spare UVs. Around each colony all three
+    // corners select the same tile, so only bare sand changes tiles.
+    const { position, uv } = w.bed.geometry.attributes
+    for (let i=0; i<position.count; i++) uv.setX(i,nearest(position.getX(i),position.getZ(i)))
+    w.bed.material.uniforms.sandPatches = { value: tiles }
+    w.bed.material.defines.SAND_PATCHES = tiles.length
+  }
   const n = w.low ? 256 : 512
   const pixels = new Uint8Array(n*n).fill(255)
   const transform = new T.Matrix4()
   const anchor = V()
-  for (const [name, size] of [['Sand dollar bed', 1.8], ['Tube anemones', .13], ['Canyon sea fans', .23]] as const) {
+  for (const [name, size] of [['Sand dollar bed', 1.76], ['Tube anemones', .13], ['Canyon sea fans', .23]] as const) {
     const group = w.scene.getObjectByName(name)
     if (!group) continue
+    const shell = name === 'Sand dollar bed'
     for (let i=0; i<group.count; i++) {
       group.getMatrixAt(i, transform)
       anchor.setFromMatrixPosition(transform)
-      const r = Math.max(1.5, size * transform.getMaxScaleOnAxis() * n/span)
-      const cx = n*(.5+anchor.x/span) - .5 + .21*r
-      const cz = n*(.5+anchor.z/span) - .5 + .11*r
+      const tile = target ? centre : tiles[nearest(anchor.x,anchor.z)]
+      const scale = transform.getMaxScaleOnAxis()
+      const r = Math.max(shell ? 1.05 : 1.5, size*scale*n/span)
+      // A nearly vertical disc casts a thin contact, while an animal
+      // lying flatter shades the sand under its exposed upper half.
+      const e = transform.elements
+      const cx = n*(tile.z+(anchor.x-tile.x)/span) - .5 + (shell ? .05 - .17*e[8]/scale : .21)*r
+      const cz = n*(tile.w+(anchor.z-tile.y)/span) - .5 + (shell ? .02 - .17*e[10]/scale : .11)*r
+      const width = shell ? Math.max(1/r,.46+.54*Math.abs(e[5])/scale) : 1
+      const narrow = (1/(width*width) - 1) / (scale*scale)
       for (let z=Math.max(0,Math.ceil(cz-r)); z<=cz+r && z<n; z++) {
         for (let x=Math.max(0,Math.ceil(cx-r)); x<=cx+r && x<n; x++) {
-          const d = ((x-cx)**2 + (z-cz)**2)/(r*r)
-          if (d<1) pixels[z*n+x] = Math.min(pixels[z*n+x], 255-123*(1-d)**2)
+          const across = (x-cx)*e[2] - (z-cz)*e[0]
+          const d = ((x-cx)**2 + (z-cz)**2 + narrow*across*across)/(r*r)
+          if (d<1) pixels[z*n+x] = Math.min(pixels[z*n+x], 255-(shell ? 198 : 123)*(1-d)**2)
         }
       }
     }
