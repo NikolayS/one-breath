@@ -217,9 +217,11 @@ vec3 bankTint(vec3 p,float reach){
 // have stays a uniform, so that places of a kind still share their programs.
 // The hour stays for a whole scene, and by day nobody pays for the evening.
 // Only a cloud makes a dusk of its own on the way down.
-const switches = { dusk: 'float', isPool: 'float', kelpForest: 'float', sandyShelf: 'float', siltDepth: 'float', shroud: 'vec4', skyOpening: 'vec3' }
-export function settle(material, water) {
+const switches = { dusk: 'float', isPool: 'float', kelpForest: 'float', sandyShelf: 'float', siltDepth: 'float', shroud: 'vec4', skyOpening: 'vec3', torchSource: 'vec4' }
+export function settle(material, water, torch = true) {
   for (const [name, type] of Object.entries(switches)) {
+    // A fitted torch is also dark here. Only a missing torch stays off.
+    if (name === 'torchSource' && torch) continue
     const { value } = water[name]
     if (material.uniforms?.[name] !== water[name] || name === 'dusk' && water.shroud.value.w || (type === 'float' ? value : value.w ?? value.x)) continue
     const declared = new RegExp(`uniform ${type} ([\\w, ]*\\b)?${name}\\b([\\w, ]*);`), none = type === 'float' ? '0.' : type + '(0.)'

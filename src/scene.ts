@@ -652,6 +652,7 @@ export class DiveScene {
     this.sea = new Sea(this.scene, dive.site)
     this.sea.u.closeUp.value = Number(!this.low)
     if (!dive.pool) this.sea.evening = this.sea.u.dusk.value = ambientDusk(dive.site, state.lighting)
+    const lamp = dive.pool || state.headTorch === false ? null : torchPlan(dive.site, dive.target, this.sea.u.dusk.value)
     this.labels = []
     this.time = 0
     this.yaw = 0
@@ -698,7 +699,7 @@ export class DiveScene {
           splitCliff(formation.wall, formation.rocks)
           this.reefFlat = reefTop(this, formation.wall)
         }
-        if (alive && live) WarmUp.linkReef(this)
+        if (alive && live) WarmUp.linkReef(this, !!lamp)
         this.residents = redSeaLife(this, formation, this.reefFlat?.flat)
         this.alive = livingReef(this, formation)?.reef
       }
@@ -719,8 +720,7 @@ export class DiveScene {
     this.escortMatrix = new T.Matrix4()
     plankton(this)
     this.player = new Athlete(this.scene, this.sea, dive.gear)
-    if (!dive.pool && state.headTorch !== false) this.updateTorch = fitTorch(this.player.head, this.sea,
-      torchPlan(dive.site, dive.target, this.sea.u.dusk.value))
+    if (lamp) this.updateTorch = fitTorch(this.player.head, this.sea, lamp)
     if (!dive.pool) {
       this.returnTag = mesh(this.player.root, this.tag.geometry, this.tag.material)
       this.returnTag.rotation.x = 0.23
@@ -736,7 +736,7 @@ export class DiveScene {
     this.bubbles = entryCloud(this)
     this.spray = surfaceSpray(this)
     // Some parts are only built during the dive.
-    this.sea.settled = material => settle(material, this.sea.u)
+    this.sea.settled = material => settle(material, this.sea.u, !!lamp)
     this.scene.traverse(({ material }: any) => material?.isShaderMaterial && this.sea.settled(material))
     this.horizon.materials.forEach(this.sea.settled)
     shareInstanced(this.scene)

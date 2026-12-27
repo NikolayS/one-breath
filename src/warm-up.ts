@@ -104,7 +104,7 @@ export class WarmUp {
   // Start linking while the CPU places the Red Sea animals and their coral.
   // The horizon still has to write the waterline into the rim and the glass.
   // A single mesh that might become an instance must also wait for its final form.
-  static linkReef({ scene, camera, renderer, sea }: DiveScene) {
+  static linkReef({ scene, camera, renderer, sea }: DiveScene, torch: boolean) {
     const requested = new Set<T.ShaderMaterial>()
     scene.traverse(part => {
       const { material, isInstancedMesh } = part as T.InstancedMesh<T.BufferGeometry, T.ShaderMaterial>
@@ -112,7 +112,7 @@ export class WarmUp {
       if (material.userData.optical || sea.rimMaterials.has(material)) return
       if (!isInstancedMesh && canShareInstances(material)) return
       requested.add(material)
-      settle(material, sea.u)
+      settle(material, sea.u, torch)
       renderer.compile(part, camera)
     })
   }
