@@ -56,6 +56,10 @@ for (const [code, target] of [['CWTB', 15], ['CWTB', 10], ['CWT', 40], ['FIM', 2
     const name = [code, target + ' m', hand, rate + '×', mode].join(' ')
     const all = name + '\n' + lines.map(l => l.from.toFixed(1) + ' ' + l.d.toFixed(1) + ' m · ' + l.title + ' · ' + l.hint).join('\n')
     if (process.argv.includes('--all') && rate === 1) console.log(all)
+    if (code === 'NLT') {
+      assert(!all.includes('Swim to the surface'), all)
+      assert(lines.some(l => l.title === 'Lift bag' && l.hint === 'Hold Lift for a faster ascent.'), all)
+    }
     const spoken = lines.filter(l => l.title)
     for (const l of lines.slice(0, -1)) assert(!l.title || l.to - l.from > 1.9, 'Too short to read: "' + l.title + '" ' + (l.to - l.from).toFixed(1) + ' s\n' + all)
     assert(spoken.length <= 5, spoken.length + ' messages\n' + all)
@@ -83,6 +87,8 @@ for (const touch of [true, false]) {
       { matches: touch }, 1, () => false, new AscentAdvice(), { now: () => 0 }, 0, false, false, null, null, false, 0, null,
       turnAge, pretty, clock, snorkelLead, () => false, {})
   }
+  for (const mode of ['Training', 'Competition'])
+    assert.equal(line('NLT', mode, {}).hint, touch ? 'Hold Lift for a faster ascent.' : 'Hold Space to lift faster.')
   for (const mode of ['Training', 'Competition']) for (const extra of [{ gaveInAt: 38 }, { fillStop: 'empty', tag: false }]) {
     assert.equal(line('FIM', mode, extra).hint, tap + ', glide, then tap again.', JSON.stringify(extra))
     assert(line('CWT', mode, extra).hint.startsWith(touch ? 'Hold Kick ' : 'Hold Space to kick '), 'Fins lost their prompt')

@@ -20,6 +20,8 @@ export class AscentAdvice {
   // On the line a rhythm costs less than a held button, and the glide meter asks
   // for each pull. Everyone else keeps swimming.
   swim(d: Dive, on = '') {
+    if (d.code === 'NLT') return 'Hold Space to lift faster.'
+    if (d.code === 'SKA') return 'Hold Space to haul the line from the surface.'
     return d.code === 'FIM' ? 'Tap Space to pull, glide, then tap again.' : 'Hold Space to ' + d.e.action.toLowerCase() + on + '.'
   }
   next(d: Dive, pressing = true): Line {
@@ -30,6 +32,8 @@ export class AscentAdvice {
     if (near) this.part = 3
     else if (this.part === 0 && d.liftedHome) this.part = pressing ? 1 : 2
     return this.part === 3 ? { title: 'Final ascent', hint: 'The ' + d.rules.name + ' surface signals come next.' } :
+      d.code === 'NLT' ? { title: 'Lift bag', hint: this.swim(d) } :
+      d.code === 'SKA' ? { title: 'Team haul', hint: this.swim(d) } :
       this.part ? { title: this.part === 2 ? 'Gliding up' : 'Release to glide', hint: 'The water lifts your diver from here.' } :
       { title: 'Swim to the surface', hint: this.swim(d) }
   }

@@ -2194,7 +2194,7 @@ function drawHud() {
     speed = Number(Math.abs(d.v)).toFixed(2)
   const lift = Math.round(d.buoyancy * 10) / 10
   const turning = platePivot(d)
-  const rising = d.up && !turning && lift > 0 && (d.lineReleased || d.drive < 0.18) && d.v < -0.05
+  const rising = d.up && !d.hauled && !turning && lift > 0 && (d.lineReleased || d.drive < 0.18) && d.v < -0.05
   const phaseNames = {
     ready: pool ? 'At the wall' : 'On the line',
     count: 'Official top',
@@ -2207,7 +2207,8 @@ function drawHud() {
           : 'Descent',
     plate: 'Bottom plate',
     up: d.atBottomStop ? (d.rig.onFloor ? d.rig.stop : 'Lanyard taut') :
-      d.sinking ? 'Sinking' : turning ? 'Turn · tag' : rising ? 'Buoyant glide' : d.tag ? 'Ascent · tag' : 'Ascent',
+      d.sinking ? 'Sinking' : turning ? 'Turn · tag' : d.code === 'NLT' ? 'Lift bag ascent' :
+      d.code === 'SKA' ? 'Team haul' : rising ? 'Buoyant glide' : d.tag ? 'Ascent · tag' : 'Ascent',
     swim: 'Length ' + (d.laps + 1),
     wall: d.sprint ? 'Recovery' : 'Wall turn',
     static: 'Static',
@@ -2542,7 +2543,7 @@ function drawHud() {
   } else if (d.code === 'SKA' && d.up && d.d > 2.6) {
     title = d.d < 4.5 ? 'Leaving the stone' : turnAge(d) < 2.4 ? 'Catching the rope' : 'Team haul'
     hint = held ? 'Your teammate is pulling the line.' : 'Hold Space to haul the line from the surface.'
-  } else if (d.up && d.opts.mode === 'Training') {
+  } else if (d.up && (d.opts.mode === 'Training' || d.hauled)) {
     ({ title, hint } = advice.next(d,held))
   } else if (pull?.due && !held) {
     // The next distance mark can lie beyond the catch window.
@@ -2585,6 +2586,7 @@ function drawHud() {
   if (touchHints.matches) {
     const touchText = (v) =>
       v
+        .replace('Hold Space to lift faster.', 'Hold Lift for a faster ascent.')
         .replace(/(Hold|Tap) Space to (kick|pull|stroke|sprint|swim|lift|haul)/i, '$1 ' + e.action)
         .replace('Hold Space to raise focus', 'Hold Focus to raise the gauge')
         .replace('Release Space', 'Release Focus')
