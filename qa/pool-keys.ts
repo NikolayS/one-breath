@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Dive } from '../src/engine.ts'
+import { strokeControl } from '../src/glide.ts'
 import { sites } from '../src/world.ts'
 import { trainingProfile } from '../src/training.ts'
 import { deck } from '../src/dive-deck.ts'
@@ -41,6 +42,35 @@ for (const [event, target] of [['DYN', 150], ['DYNB', 100], ['DNF', 100], ['2×5
   s.press('KeyS'); assert.equal(s.d.phase, 'wall')
   s.press('KeyT'); assert.notEqual(s.d.phase, 'wall', event + ' · T did not turn')
 }
+// The HUD says “First stroke queued” when the swim control is held
+// through the turn. The player can let go during the tuck.
+for (const event of ['DNF', 'DYN', 'DYNB']) for (const wait of [0, 27]) {
+  const run = (input: 'hold' | 'release' | 'tap' | 'coast') => {
+    const { d, press, tap } = swimmer(event, 100, 0)
+    const stroke = d.strokes = strokeControl(d)!
+    for (let i = 0; i < 90 * 100 && d.phase !== 'wall'; i++) stroke.tick(d, 1 / 90, true)
+    assert.equal(d.phase, 'wall')
+    for (let i = 0; i < wait; i++) stroke.tick(d, 1 / 90, true)
+    if (wait) tap('turn')
+    else press('KeyT')
+    const start = d.cycle
+    if (input === 'tap') stroke.press(d)
+    for (let i = 0; i < 7 * 90; i++) {
+      stroke.tick(d, 1 / 90, input === 'hold' || (input === 'release' && i < 16))
+      if (d.pushTime < .56) {
+        assert.equal(d.cycle, start, event + ' spent the first stroke during the turn')
+        assert.equal(stroke.until > d.cycle, input !== 'coast', event + ' lost the queue during the tuck')
+      }
+    }
+    return { cycles: d.cycle - start, distance: d.d, reserve: d.energy }
+  }
+  const released = run('release')
+  assert.deepEqual(released, run('tap'), event + ' released hold should give one stroke')
+  assert(released.cycles >= 1 && released.cycles < 1.3, event + ' should glide after one stroke')
+  assert.equal(run('coast').cycles, 0, event + ' replayed a stroke from the previous length')
+  assert(run('hold').cycles > 1.5, event + ' should keep swimming while held')
+}
+console.log('PASS · pool turn holds, taps, releases and coasts')
 // Static has no wall. Both keys end it, and E still answers the judge.
 for (const key of ['KeyS', 'KeyT']) { const s = swimmer('STA', 120, 20); s.press(key); assert.equal(s.d.emerging, 0, 'STA ' + key) }
 { const s = swimmer('STA', 120, 26); assert(s.d.check > 0); s.press('KeyE'); assert.equal(s.d.check, 0); assert(s.d.emerging == null) }

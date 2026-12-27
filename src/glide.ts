@@ -200,9 +200,10 @@ class StrokeControl {
         this.tapped = null
       }
     }
-    // Carry a held swim control across a tag just like a press during
-    // the turn. Releasing before the first catch still earns one stroke.
-    if (held && d.openingStroke && this.leg !== d.phase) this.press(d)
+    // A hold through a tag or wall turn queues the same first stroke
+    // as a fresh tap. Letting go in the tuck still earns that stroke.
+    const pushingOff = d.phase === 'swim' && d.laps > 0 && d.pushTime < 0
+    if (held && this.leg !== d.phase && (d.openingStroke || pushingOff)) this.press(d)
     if (this.leg !== d.phase) this.reset()
     const phase = (this.leg = d.phase)
     const from = d.d
@@ -211,6 +212,9 @@ class StrokeControl {
     const cue = d.returnCue
     const active = !this.chain(d, held) && (held || fromCycle < this.until) && !d.lineReleased
     d.tick(dt, active, held)
+    // The player can turn before another simulation step at the wall.
+    // Invalidate the old length even if both ticks start in 'swim'.
+    if (phase === 'swim' && d.phase === 'wall') this.leg = null
     if (active) this.rest = 0
     else if (this.rest != null) this.rest += dt
     this.updateCall(d, dt, active)
