@@ -4,6 +4,11 @@ These comparisons use game footage and synthetic saves. The clips are silent. Do
 
 | Check | What to look for |
 | --- | --- |
+| [Opening shared dives](links) | Artwork requests for ten routes in Chromium and WebKit |
+| [The hand leaving the plate](turn) | Four frame rates, three camera views and the path of the wrist |
+| [Looking down at the nose clip](clip) | First-person finishes at both pool walls |
+| [One continuous seawall](pierwall) | Approach and swim past Children’s Pool on both graphics settings |
+| [File transfer and scene setup](setup/review.md) | Cold, preloaded and return visits, plus the first eight metres |
 | [Free immersion after a glide](glide) | Arm reach on the way up and hand contact near the plate |
 | [Gear shop](studio) | Switch between the four strokes, change to a pool and rotate with reduced motion |
 | [Angelita’s cloud](cloud) | Keep the swimmer visible as the chase camera crosses the layer |

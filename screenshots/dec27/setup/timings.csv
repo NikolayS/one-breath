@@ -1,0 +1,19 @@
+site,quality,cache,pairs,quiet_complete,peak_load,ready_base,ready_test,ready_paired_delta,ready_faster,ready_ranges_apart,callback_base,callback_test,callback_paired_delta,callback_faster,callback_ranges_apart,graphics_base,graphics_test,graphics_paired_delta,graphics_faster,graphics_ranges_apart
+Sharm,High,fresh,4,True,4.341,3975.9,3803.85,-153.65,4,False,3982.6,3809.0,-154.45,4,False,3792.85,3619.35,-158.75,4,False
+Sharm,High,return,4,True,4.341,672.8,656.4,-4.15,3,False,681.95,664.7,-3.7,3,False,594.95,576.65,-1.35,2,False
+Molokini,High,fresh,4,True,4.176,2825.0,2777.75,-69.15,3,False,2832.65,2785.85,-68.65,3,False,2648.25,2593.7,-60.95,3,False
+Molokini,High,return,4,True,4.176,689.2,661.35,-17.55,3,False,698.4,669.55,-18.65,3,False,609.3,583.75,-13.25,3,False
+Es Vedrà,High,fresh,4,True,4.411,2815.65,2812.55,-0.45,2,False,2823.95,2820.4,-0.35,2,False,2640.55,2637.05,-7.2,2,False
+Es Vedrà,High,return,4,True,4.411,638.1,623.85,-8.05,3,False,646.7,632.2,-8.35,3,False,557.3,547.55,-6.4,3,False
+Sharm,Low,fresh,4,True,4.458,3036.9,2666.05,-406.35,3,False,3045.2,2673.95,-406.8,3,False,2860.45,2489.85,-424.9,3,False
+Sharm,Low,return,4,True,4.458,581.25,577.25,-15.1,3,False,589.6,585.45,-15.35,3,False,500.45,494.95,-15.85,3,False
+Molokini,Low,fresh,4,True,4.176,2576.0,2494.3,-111.3,3,False,2584.5,2502.7,-111.2,3,False,2415.3,2322.65,-109.05,3,False
+Molokini,Low,return,4,True,4.176,545.05,546.5,2.15,2,False,553.55,555.2,2.0,2,False,466.25,471.15,4.25,2,False
+Es Vedrà,Low,fresh,4,True,4.305,2668.4,2382.5,-73.0,3,False,2677.55,2390.75,-72.95,3,False,2492.8,2190.7,-86.95,3,False
+Es Vedrà,Low,return,4,True,4.305,533.85,537.2,0.5,2,False,542.15,545.5,0.6,2,False,451.65,456.85,0.6,2,False
+Sharm,High,primed,4,True,4.424,4041.65,3900.95,-141.95,4,False,4049.55,3908.95,-142.0,4,False,3841.8,3719.35,-125.65,4,False
+Molokini,High,primed,4,True,4.514,2834.1,2768.75,-83.6,3,False,2842.2,2776.85,-83.3,3,False,2661.9,2578.65,-94.3,3,False
+Es Vedrà,High,primed,4,True,4.553,2808.95,2741.65,-32.05,3,False,2817.3,2749.75,-33.0,3,False,2616.95,2568.4,-27.75,3,False
+Sharm,Low,primed,4,True,4.424,2732.35,2660.8,-56.25,4,False,2741.5,2668.65,-57.5,4,False,2554.0,2478.55,-56.2,4,False
+Molokini,Low,primed,4,True,4.385,2385.55,2318.3,-67.25,3,False,2393.9,2327.4,-66.5,3,False,2217.35,2142.4,-74.95,3,False
+Es Vedrà,Low,primed,4,True,4.553,2359.5,2148.05,-211.45,3,False,2368.5,2155.85,-212.65,3,False,2173.5,1963.7,-209.8,3,False

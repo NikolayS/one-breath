@@ -1,0 +1,25 @@
+Before · assertions suppressed to record all frames
+
+Casa Beach High · swim 15,-22 m · wall ends 4, warm columns 17,18,16,15
+Casa Beach High · swim -15,-22 m · wall ends 1, warm columns 14
+Casa Beach High · swim 14,-28 m · wall ends 4, warm columns 20,17,17,15
+Casa Beach High · swim 0,-32 m · wall ends 1, warm columns 20
+Casa Beach High · swim 0,-6 m · wall ends 1, warm columns 7
+Casa Beach Low · swim 15,-22 m · wall ends 4, warm columns 15,15,14,13
+Casa Beach Low · swim -15,-22 m · wall ends 1, warm columns 12
+Casa Beach Low · swim 14,-28 m · wall ends 4, warm columns 17,18,15,13
+Casa Beach Low · swim 0,-32 m · wall ends 1, warm columns 18
+Casa Beach Low · swim 0,-6 m · wall ends 1, warm columns 10
+
+After · assertions enabled
+
+Casa Beach High · swim 15,-22 m · wall ends 1, warm columns 14
+Casa Beach High · swim -15,-22 m · wall ends 1, warm columns 15
+Casa Beach High · swim 14,-28 m · wall ends 1, warm columns 17
+Casa Beach High · swim 0,-32 m · wall ends 1, warm columns 24
+Casa Beach High · swim 0,-6 m · wall ends 1, warm columns 7
+Casa Beach Low · swim 15,-22 m · wall ends 1, warm columns 13
+Casa Beach Low · swim -15,-22 m · wall ends 1, warm columns 14
+Casa Beach Low · swim 14,-28 m · wall ends 1, warm columns 15
+Casa Beach Low · swim 0,-32 m · wall ends 1, warm columns 20
+Casa Beach Low · swim 0,-6 m · wall ends 1, warm columns 9
