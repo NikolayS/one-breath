@@ -123,6 +123,9 @@ export class DiveLine {
     const at = clamp((this.station - .5) / (end - .5))
     const envelopeAtHand = 4 * at * (1 - at)
     const gap = pull ? .026 * Math.sin(time * .64) - sign * sway * envelopeAtHand : 0
+    // The open hand reaches the line before the fingers wrap it. Start
+    // the tension wave at grip closure, slightly later on the ascent.
+    const catchPhase = d.up ? .089 : .084
     const pressure = pull * (.46 + .59 * demand)
     const across = side * (.052 - .031 * through) + .24 * bow * envelopeAtHand
     const inward = .112 + .62 * gap
@@ -146,7 +149,7 @@ export class DiveLine {
         const r = Math.max(0, Math.abs(along) - .10)
         const taut = smooth(.5 + along * 1.25) * demand
         const f = phase - r * (.024 - .012 * taut)
-        const rise = smooth((f - .039) / (.081 - .018 * demand))
+        const rise = smooth((f - catchPhase) / (.055 - .012 * demand))
         const draw = rise * (1 - smooth((f - .185) / (.076 + .024 * demand)))
         const free = .249 + (shape?.carry ?? 0)
         const rebound = smooth((f - free) / .07) * (1 - smooth((f - free - .07) / .11))

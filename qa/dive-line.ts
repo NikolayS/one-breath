@@ -64,6 +64,12 @@ assert(idle.equals(catchAt(.49)), 'Line still under load at the next catch')
     const depth = dir > 0 ? 8 : 30
     const sample = (gap: number, cycle = .15) => bend(depth, .6, dir < 0, cycle, gap)
     assert(sample(1.6 * dir).length() > 1.3 * sample(-1.6 * dir).length(), 'Identical rope spans')
+    // Both hands approach an unloaded line. The bend builds once the
+    // fingers close around it, with water and slider drag still present.
+    for (const hand of [0, .5]) {
+      assert(sample(0, hand + .08).length() < .001, 'The line moved before the catch')
+      assert(sample(0, hand + .125).length() > .035, 'No tension through the draw')
+    }
     const loaded = sample(0)
     assert(loaded.x < 0 && sample(0, .65).x > 0, 'Same shoulder on consecutive pulls')
     assert(sample(0, .33).z * dir < 0 && sample(0, .49).length() === 0)
