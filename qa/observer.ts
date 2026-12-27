@@ -1,5 +1,6 @@
 // Somebody has to be there for the OK signal. Follow the people around the
 // athlete through their own eyes, from the way up to the end of the protocol.
+// Then watch the same sign from outside, on a phone and on a wide screen.
 import assert from 'node:assert/strict'
 import { Group, MeshBasicMaterial, Quaternion, Vector3 } from 'three'
 import { Athlete, strokePose } from '../src/diver.ts'
@@ -226,6 +227,67 @@ for (const [index, o] of cases.entries()) {
   }
   rig.state.view = 2
 }
+
+// From outside, the sign still goes to somebody. In open-water training that is
+// the safety diver, face to face, and in competition it is the judge. The lens
+// looks past them at the athlete's face and hand, and at the hand that answers.
+const eyesOn = (who: Athlete, at: Vector3) => {
+  const ahead = V(0, 0, 1).transformDirection(who.head.matrixWorld), to = at.clone().sub(eyes(who))
+  const off = Math.atan2(ahead.x, ahead.z) - Math.atan2(to.x, to.z)
+  return Math.abs(Math.atan2(Math.sin(off), Math.cos(off)))
+}
+type Box = { x: number[], y: number[] }
+let outside = 0
+if (!part || part[0] === 0) for (const mode of ['Training', 'Competition']) for (const o of [
+  { code: 'CWT', site: 0, target: 30, system: 'AIDA' }, { code: 'CWT', site: 1, target: 60, system: 'CMAS' },
+  { code: 'CWTB', site: 0, target: 10, system: 'AIDA' }, { code: 'CNF', site: 1, target: 30, system: 'AIDA' },
+  { code: 'FIM', site: 1, target: 30, system: 'CMAS', gear: { buoyModel: 2 } },
+]) {
+  const { rig, d, movie, screen, at, lead, athlete } = stage({ ...o, mode })
+  const training = mode === 'Training'
+  rig.state.view = 0
+  for (const size of [phone, small, wide]) {
+    screen(size)
+    const [w, h] = size, box = (points: Vector3[]): Box => {
+      const seen = points.map(p => p.clone().project(rig.camera)).map(p => V(p.x * w / 2, p.y * h / 2))
+      return { x: limits(seen, 'x'), y: limits(seen, 'y') }
+    }
+    const inside = ({ x, y }: Box) => x[0] > -w / 2 && x[1] < w / 2 && y[0] > -h / 2 && y[1] < h / 2
+    const apart = (a: Box, b: Box) => a.x[0] > b.x[1] || b.x[0] > a.x[1] || a.y[0] > b.y[1] || b.y[0] > a.y[1]
+    const face = (who: Athlete) => box([-.05, .05].flatMap(x => [.03, .14].map(y => who.head.localToWorld(V(x, y, .1)))))
+    const hood = (who: Athlete) => box(Array.from({ length: 24 }, (_, i) => i * Math.PI / 12).flatMap(a =>
+      [.04, .12].map(y => who.head.localToWorld(V(.095 * Math.sin(a), y, .02 + .11 * Math.cos(a))))))
+    let signs = 0, answers = 0
+    for (let i = 0; movie.finish + i / 30 <= movie.end; i++) {
+      const pose = at(movie.finish + i / 30), who = lead()
+      const when = `${[o.code, o.target, mode, o.system].join(' ')} from outside at ${w}, ${(i / 30).toFixed(2)}`
+      if (pose.signal * (1 - pose.handRelease) > .98) {
+        // In front of the chest, not behind the back.
+        const before = athlete.root.worldToLocal(eyes(who))
+        assert(before.z > 1.2 && Math.abs(before.x) < .6, when + ' signs with nobody in front')
+        if (training) {
+          assert(eyesOn(athlete, eyes(who)) < .3 && eyesOn(who, eyes(athlete)) < .16, when + ' they do not face each other')
+          const own = face(athlete), hand = box(fingers(athlete, 1)), other = hood(who)
+          assert(inside(own) && inside(hand), when + ' the face or the sign is cropped')
+          assert(apart(own, hand), when + ' the hand hides the face')
+          assert(apart(own, other) && apart(hand, other), when + ' the safety diver is in the way')
+          const n = V(0, 0, 1).transformDirection(athlete.head.matrixWorld)
+          assert(n.dot(rig.camera.position.clone().sub(eyes(athlete)).normalize()) > .85, when + ' the athlete is in profile')
+        }
+        signs++
+      }
+      if (training && reply(d) > .98) {
+        const hand = box(fingers(who, 1))
+        assert(inside(hand) && apart(hand, hood(who)), when + ' the answer comes out from behind a hood')
+        assert(apart(hand, face(athlete)), when + ' the answer hides the athlete')
+        answers++
+      }
+      outside++
+    }
+    assert(signs > 5 && (!training || answers > 5), [o.code, mode, w, signs, answers].join(' ') + ' the sign was not seen')
+  }
+}
+console.log(outside, 'frames from outside, with the sign and the answer in the picture')
 function tilt(who: Athlete) {
   return Math.asin(V(0, 0, 1).transformDirection(who.head.matrixWorld).y)
 }

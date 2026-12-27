@@ -1,11 +1,12 @@
-// Who the athlete answers at the surface, seen through their own eyes.
+// Who the athlete answers at the surface.
 //
-// The cameras outside the athlete already stand in the judge's place, so
-// this staging belongs to first person alone. In training the safety swimmer
-// comes round the open side of the float and waits face to face. In an
-// official attempt a judge takes that place, hands off, and the safety stays
-// close by. Positions and glances follow the dive clock. A replay seek has
-// no earlier frame to catch up with.
+// In training the safety swimmer comes round the open side of the float and
+// waits face to face. In an official attempt a judge takes that place, hands
+// off, and the safety stays close by. Seen from outside, the safety swimmer
+// stops square to the athlete's chest, so that the lens can look past their
+// shoulder at the face and the hand that are meant for them. Positions and
+// glances follow the dive clock. A replay seek has no earlier frame to catch
+// up with.
 import * as T from 'three'
 import { Outfit } from './companion.ts'
 import { Athlete } from './diver.ts'
@@ -35,8 +36,18 @@ const direction = (d: Dive) => !d.sta && d.laps % 2 ? -1 : 1
 const ahead = (d: Dive, dir = direction(d)) => d.sta ? .75 : dir > 0 ? 1.5 : -1.9
 const beyond = -.32
 
+// Open water in training, from any camera outside the athlete. On a phone the
+// way round stays close to the line, or the safety swimmer leaves the picture.
+// `turn` brings the shoulders round until the hand that answers clears their
+// own hood. `orbit` is as far as the lens can go before the athlete's hand
+// covers the athlete's cheek.
+export const outside = {
+  x: .84, z: .52, from: 4.3, over: 3.6, turn: -.55, orbit: .13,
+  bend: [V(-.9, 0, .3), V(.7, 0, .95)],
+}
+
 /** Where the person being answered ends up, in metres on the surface. */
-export function station(d: Dive, root: T.Vector3, to = V()) {
+export function station(d: Dive, root: T.Vector3, to = V(), own = true) {
   if (d.pool) {
     if (d.sta && !official(d)) return to.set(holdPost(d).x, 0, holdPost(d).z)
     const z = root.z + ahead(d)
@@ -44,7 +55,7 @@ export function station(d: Dive, root: T.Vector3, to = V()) {
   }
   // Clear of the float, a little over an arm's length from both of them.
   const cover = floatCover(d.gear)
-  return to.set(1.53 + (cover?.shiftX || 0), 0, .48 + (cover?.shiftZ || 0))
+  return to.set((own ? 1.53 : outside.x) + (cover?.shiftX || 0), 0, (own ? .48 : outside.z) + (cover?.shiftZ || 0))
 }
 
 const onSurface = (d: Dive) => d.surfaceTime + (d.presentation || 0)
@@ -129,19 +140,20 @@ export const answerer = (d: Dive, root: T.Vector3, sinceTurn: number, safety?: A
 
 /** How far the escort has come round to the front. The last metres go by
  * depth and by time, whichever is later, so an early turn never rushes it. */
-export const roundFront = (d: Dive, depth: number, sinceTurn: number) =>
-  smooth((6.3 - depth) / 5.5) * smooth(sinceTurn / 4.2) * (official(d) ? .75 : 1)
+export const roundFront = (d: Dive, depth: number, sinceTurn: number, own = true) =>
+  smooth(((own ? 6.3 : outside.from) - depth) / (own ? 5.5 : outside.over)) * smooth(sinceTurn / 4.2) * (official(d) ? .75 : 1)
 
 // Out past the float, across open water, then in to the station. The curve
 // stays about a metre from the line and further than that from the athlete.
 const bend = [V(-1.15, 0, .95), V(.35, 0, 1.75)]
-export function comeRound(d: Dive, w: number, side: number, fore: number) {
-  const { x, z } = station(d, at, at)
+export function comeRound(d: Dive, w: number, side: number, fore: number, own = true) {
+  const { x, z } = station(d, at, at, own)
+  const [first, second] = own ? bend : outside.bend
   const v = 1 - w
   const a = v * v * v, b = 3 * v * v * w, c = 3 * v * w * w, e = w * w * w
   return [
-    a * side + b * bend[0].x + c * bend[1].x + e * x,
-    a * fore + b * bend[0].z + c * bend[1].z + e * z,
+    a * side + b * first.x + c * second.x + e * x,
+    a * fore + b * first.z + c * second.z + e * z,
   ]
 }
 /** Bearing toward the athlete, without a seam along the escort's way round. */

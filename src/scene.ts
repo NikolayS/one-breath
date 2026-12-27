@@ -13,8 +13,8 @@ import { benthos, cliffLight, geology, ledgeShadows, outcropMesh, relief } from 
 import { littoral } from './littoral.ts'
 import { DeepSafety, scooterTeam } from './safety.ts'
 import { enough, sharpness, thin } from './companion.ts'
-import { type Sight, creatures, liveFace, watchful } from './gaze.ts'
-import { Officials, answerer, comeRound, meetEyes, official, regard, reply, roundFront, turnTo } from './observer.ts'
+import { type Sight, creatures, liveFace, sightline, watchful } from './gaze.ts'
+import { Officials, answerer, outside, comeRound, meetEyes, official, regard, reply, roundFront, turnTo } from './observer.ts'
 import { shoal } from './shoal.ts'
 import { rootCurtain } from './deadwood.ts'
 import { Strata } from './strata.ts'
@@ -1326,8 +1326,8 @@ export class DiveScene {
     if (d.drift) floatHead(body, pose, pacificSwell(d.site, root.position.x, root.position.z, t))
     // The surface protocol and its final gesture use the selected camera.
     const first = d.drift ? d.drift.eyes : this.state.view === 2 && !this.rescue
-    // Through the athlete's eyes there is somebody to answer. The other
-    // cameras already look back from the judge's place.
+    // Through the athlete's eyes the person they answer stands a little to
+    // the side, to leave room for the hand.
     const ownEyes = first && !d.drift
     const sinceTurn = up ? atTurn + (surface ? d.surfaceTime + (d.presentation || 0) : 0) : 0
     root.visible = true
@@ -1415,8 +1415,8 @@ export class DiveScene {
         // diver. Track the last metres by position so a replay seek or
         // a shallow reversal cannot start the approach a second time.
         const released = up ? smooth(sinceTurn / 3.6) : 0
-        const round = ownEyes && up ? roundFront(d, depth, sinceTurn) : 0
-        const behind = ownEyes ? 0 : released
+        const round = up && (ownEyes || !official(d)) ? roundFront(d, depth, sinceTurn, ownEyes) : 0
+        const behind = ownEyes || !official(d) ? 0 : released
         const shelter = smooth((5 - depth) / 4) * behind
         const join = smooth((3.3 - depth) / 3.3) * behind
         // The catch and the breaststroke both need room for an open
@@ -1447,12 +1447,12 @@ export class DiveScene {
         let fore = mix(mix(-.47 + .07 * cos(t), -.97, tread) - .82 * watch,
           -2.31 + .27 * join, shelter) + .043 * standing * sin(t * .94 - .53) - room +
           (d.finnedDepth ? -.27 : .19) * team + .05 * approach - .07 * turnScull + pullClearance
-        if (round) [side, fore] = comeRound(d, round, side, fore)
+        if (round) [side, fore] = comeRound(d, round, side, fore, ownEyes)
         const localSwell = pacificSwell(d.site, side, fore, t)
         const floatY = -.486 + localSwell + .019 * sin(t * 1.9)
         if (s.suit) s.suit.uniforms.waterY.value = localSwell
         const dx = root.position.x - side, dz = root.position.z - fore
-        const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz), smooth(round * 4)) +
+        const yaw = mix(1.08 - .32 * watch - .45 * join, turnTo(dx, dz) + (ownEyes ? 0 : outside.turn * round), smooth(round * 4)) +
           standing * (.054 * sin(sweep - .93) + .085 * sin(.58 * t))
         const focus = Math.hypot(dx, dz) + .001
         const facing = (dx * sin(yaw) + dz * cos(yaw)) / focus
@@ -1509,6 +1509,9 @@ export class DiveScene {
           breath: 0.34 * tread * sin(t * 1.28),
         })
         if (round && s.suit) meetEyes(s, body.head.localToWorld(V(0, .096, .155)), t, round, .7 * answering)
+        // The athlete looks at them too, not at the lens, while the sign is up.
+        if (!ownEyes && !official(d) && pose.finish && s.suit)
+          body.suit.uniforms.expression.value.y = mix(pose.finish.eyes, sightline(body, s.head.localToWorld(V(0, .09, .1))).aside, .95 * pose.finish.judge)
       }
     }
     // In a pool the one who stood beside the athlete is the one who helps.
@@ -1822,7 +1825,9 @@ export class DiveScene {
       const earlyAngle = noFins ? .36 + .35 * cnfEntry : d.code === 'CWTB' ? .51 : profile ? mix(-.96, -.15, u) : -.12
       const base = d.sta && !d.drift ? exchangeBearing(aspect) :
         mix(mix(profileView, earlyAngle, earlyView), pool ? laneBearing(this, water) : PI / 2 - .24, approachView)
-        - this.beside() * water.approach
+        // Training keeps its course until the lens is out of the water. A turn
+        // on the way up would leave out the other divers down there.
+        - (pool || official(d) ? this.beside() * water.approach : 0)
       if (pool) deckAngle = PI / 2 - base
       const passage = !chase && !d.sled ? archView(d.site.id, depth, d.target, up ? atTurn : 0) : 0
       // Look past the near arm to the open sand, then follow the swimmer up.
@@ -2167,17 +2172,22 @@ export class DiveScene {
       liveFace(player, d, t, waiting || !!d.drift, sights)
     }
     if (!(this.officials && d.pool)) crew.forEach((rig, i) => {
-      if (rig === safety && first && !d.drift && pose.up) return
+      if (rig === safety && !d.drift && pose.up && (first || !official(d) && d.d < outside.from)) return
       watchful(rig, t, 3 + 2 * i, mask, [{ at: rig.head.localToWorld(V(.3, -.3, 2)), weight: .9 }])
     })
+  }
+  /** The person the sign goes to: a judge in competition, or else the safety
+   * diver. In a pool they are both among the officials. */
+  get answering(): Athlete | undefined {
+    return this.officials?.lead ?? (this.dive.pool ? undefined : this.safety)
   }
   /** How far the finish camera moves round, to look past the shoulder of the
    * person who is answered and never through them. */
   beside() {
     const { dive: d } = this
     const wide = this.w > this.h
-    if (d.drift || d.sta || d.pool && !wide || !d.pool && !official(d) || !this.officials?.lead) return 0
-    return d.pool ? .42 * Math.sign(this.player.root.position.z || 1) : wide ? .82 : .74
+    if (d.drift || d.sta || d.pool && !wide || !this.answering) return 0
+    return d.pool ? .42 * Math.sign(this.player.root.position.z || 1) : official(d) ? wide ? .82 : .74 : outside.orbit
   }
   surfaceCamera(water, t, target, rest, deckAngle, prone) {
     const { air, approach, shot } = water
@@ -2211,10 +2221,10 @@ export class DiveScene {
       center.z += .122 * Math.sign(anchor.z) * edge
     }
     // Whoever the sign goes to belongs in the picture with the athlete.
-    const answered = !d.drift && this.officials?.lead && (d.pool && !wide ? d.sta && official(d) : !d.sta) ? finish * follow : 0
+    const answered = !d.drift && this.answering && (d.pool && !wide ? d.sta && official(d) : !d.sta) ? finish * follow : 0
     const pair = d.sta && !d.drift ? follow : answered
     if (answered) {
-      const { x, z } = this.officials.lead.root.position
+      const { x, z } = this.answering.root.position
       const share = (d.pool && wide ? .52 : .40) * answered
       center.x = mix(center.x, x, share)
       center.z = mix(center.z, z, share)
