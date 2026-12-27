@@ -7,6 +7,7 @@ suite([
   'free-immersion',
   'animation 110',
   'surface',
+  'surface-face',
   'eyes',
   'level-horizon',
   'float',
