@@ -1,4 +1,4 @@
-import { legStart, legTimes, lengthLabel, previousDive, splitTime, type Splits } from './pace.ts'
+import { legStart, legTimes, lengthLabel, previousDive, sameSetup, splitTime, type Splits } from './pace.ts'
 import { clock, events, pretty, rulesFor, saveReserve, type Kit, type Dive } from './engine.ts'
 import { lastCall, titleOf, warningsIn, type Warned } from './warnings.ts'
 import { tooLittle } from './training-view.ts'
@@ -15,8 +15,6 @@ type Pair = { label: string, index: number, current: Section, previous: Section 
 type Moment = { title: string, note: string, at: number, pair?: Pair, length?: number }
 const legs = ['descent', 'turn', 'ascent']
 const cost = (l: Splits) => l.spent.reduce((sum, pts) => sum + pts, 0)
-const effects: (keyof Kit)[] = ['speed', 'eff', 'eq', 'glide', 'suitMm', 'beltKg', 'neckKg',
-  'neoprene', 'trim', 'flex', 'optic']
 
 // A goal and a range are different numbers. Say how they belong together.
 const goalLine = (code: string, goal: number, range?: number) => 'Your ' + code + ' goal is ' + pretty(code, goal) +
@@ -260,8 +258,7 @@ export function diveMoment(logs: Attempt[], dive: Attempt): Moment | undefined {
   }
   if (split && dive.mode === 'Training') {
     const prev = previousDive(logs, dive, logs.indexOf(dive))
-    const sameKit = prev && prev.mode === dive.mode && prev.kit && dive.kit && prev.weather?.water === dive.weather?.water &&
-      !!prev.kit.clip === !!dive.kit.clip && effects.every(k => prev.kit[k] === dive.kit[k])
+    const sameKit = prev && sameSetup(prev, dive)
     if (split.wait) return poolMoment(dive, split, sameKit ? prev : undefined, logs.indexOf(prev)) ?? glideMoment
     const at = Math.max(0, split.ms[0] / 1000 - 1.7)
     if (sameKit) {
