@@ -16,3 +16,8 @@ The [combined release](https://github.com/NikolayS/one-breath/commit/a0d8c868ec4
 - [Early turns](turns/) follow the index finger around the rope. Includes full-speed phone views, tag turns and measured clearances.
 - [Cove lookout](lookout/) follows the station and both stairways on a lateral swim. The Shores is a control.
 - [Pressure stops and save imports](simulation/) show the one-tick timing error in synthetic dives and the source of the range on a restored scorecard.
+
+## Browser and audio checks
+
+- [Waterline and 10 m turns](intervals/) show which delays repeated and the cost of rewriting control states.
+- [Interrupted playback](playback/) covers opening a hidden link, reloading muted, changing the mix and leaving the scorecard. All sound checks used simulation or offline rendering.

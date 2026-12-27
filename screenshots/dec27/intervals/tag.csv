@@ -1,0 +1,13 @@
+trial,view,shaders,frames,median ms,p99 ms,max ms,over 16.8 ms
+1,first,cold,575,8.3,10.3,10.4,0
+2,side,warm allowed,575,8.3,10.3,10.4,0
+3,first,warm allowed,575,8.3,10.3,10.4,0
+4,side,cold,575,8.3,10.4,10.4,0
+5,first,cold,574,8.3,10.3,10.4,0
+6,side,warm allowed,575,8.3,10.3,10.3,0
+7,first,warm allowed,575,8.3,10.3,10.4,0
+8,side,cold,575,8.3,10.3,10.4,0
+9,first,cold,575,8.3,10.3,10.4,0
+10,side,warm allowed,575,8.3,10.3,10.4,0
+11,first,warm allowed,576,8.3,10.3,10.4,0
+12,side,cold,576,8.3,10.3,10.4,0

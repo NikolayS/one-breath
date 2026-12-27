@@ -1,0 +1,67 @@
+before · hidden · AssertionError: No recovery prompt after visibilitychange
+before · score · AssertionError: The result cue continued after leaving the page
+before · channel · AssertionError: effects · before the first sample on return
+before · restore · AssertionError: heartbeat · before the first sample on return
+after · hidden · PASS
+after · score · PASS
+after · channel · PASS
+after · restore · PASS
+
+before · simulated visible result, then page hidden
+fade 0 hidden 0.5 s {"level":0.000055215933062352546,"running":true,"active":false}
+fade 0 hidden 1.25 s {"level":9.514199590680753e-8,"running":false,"active":false}
+fade 0 back in menus {"level":9.514199590680753e-8,"running":false,"active":false}
+fade 1.4 hidden 0.5 s {"level":0.4899999998092422,"running":true,"active":true}
+fade 1.4 hidden 1.25 s {"level":0.48999999998967736,"running":false,"active":false}
+fade 1.4 back in menus {"level":0.48999999998967736,"running":false,"active":false}
+
+after · simulated visible result, then page hidden
+fade 0 hidden 0.5 s {"level":0.000055215933062352546,"running":true,"active":false}
+fade 0 hidden 1.25 s {"level":9.514199590680753e-8,"running":false,"active":false}
+fade 0 back in menus {"level":9.514199590680753e-8,"running":false,"active":false}
+fade 1.4 hidden 0.5 s {"level":0.000055215933062352546,"running":true,"active":false}
+fade 1.4 hidden 1.25 s {"level":9.514199590680753e-8,"running":false,"active":false}
+fade 1.4 back in menus {"level":9.514199590680753e-8,"running":false,"active":false}
+
+bun qa/audio-lifecycle.ts
+PASS · 6768 returns · 3838 without a tap · the rest within 2 · longest unexplained silence 2.20 s
+PASS · Hidden launches, scorecard fades and channel settings before the first resumed sample
+PASS · 5760 random switches, calls, taps, mutes and channel changes, never lost, doubled or heard while muted
+
+bun qa/audio-playback.ts
+PASS · Visible switches, 12 background returns, failed opens, frozen clocks, interrupted and closed contexts, late callbacks, stale calls, parked devices and mute
+
+bun qa/storage.ts
+PASS · Sound and real-time defaults, legacy saves, explicit mute and speed preferences
+PASS · Purchase persistence, five storage capacities and blocked storage
+
+bun qa/bring.ts
+PASS · Two careers join with one start, every dive, photo and purchase once
+PASS · The same file can come twice, with no debt and no free gear
+PASS · A photo of the first versions and the price of gear count once, however often a file comes
+PASS · A save of the first published version comes over
+PASS · Another open tab joins, and a dive it saves meanwhile stays
+PASS · Replays of either side stay, also when an older tab writes over the save
+PASS · A failed join and a mere look both leave everything in place
+PASS · With little room, what is left out is what the player was told, 31 times
+
+bun qa/weather.ts
+PASS · 45 regional weather sites, 34 marine models, NOAA, report conversions, offline fallback, expiry and wave bounds
+PASS · CDIP 201 sample flags, stereo water, immersion, rain and propulsion
+PASS · Quiet unmute underwater followed by the next live depth alarm
+PASS · Plate warning, coincident interval, repeat crossings, ascent, seek and Off
+
+bun qa/audio-return.ts webkit
+PASS webkit surface surface-0?code=CWTB&target=10
+PASS webkit wide surface surface-0?code=CWTB&target=10
+PASS webkit float float-2
+PASS webkit ascent ascent?site=1&code=CWT&target=80&system=AIDA
+
+bun qa/audio-return.ts chromium
+PASS chromium surface surface-0?code=CWTB&target=10
+PASS chromium wide surface surface-0?code=CWTB&target=10
+PASS chromium float float-2
+PASS chromium ascent ascent?site=1&code=CWT&target=80&system=AIDA
+
+PASS bun run typecheck
+PASS git diff --cached --check
