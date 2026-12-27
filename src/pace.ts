@@ -1,6 +1,8 @@
+import type { Kit } from './engine.ts'
+
 // Phase boundaries and depth samples come from the same film as the replay.
 // Keep the summary small enough to survive eviction of the full recording.
-const depthEvents = ['CWT', 'CWTB', 'FIM', 'CNF']
+export const depthEvents = ['CWT', 'CWTB', 'FIM', 'CNF']
 const dynamicEvents = ['DYN', 'DYNB', 'DNF']
 export type Splits = {
   ms: number[]
@@ -75,6 +77,16 @@ export function legTimes(log): Splits | null {
     ms: [plate[0], turn - plate[0], end[0] - turn],
     spent: [entry - plate[3], plate[3] - left, left - end[3]],
   }
+}
+
+// A change of suit colour can be ignored. A change that affects the
+// reserve matters both to the replay comparison and to the practice tip.
+type Setup = { mode: string, kit?: Kit, weather?: { water?: number } }
+const effects: (keyof Kit)[] = ['speed', 'eff', 'eq', 'glide', 'suitMm', 'beltKg', 'neckKg',
+  'neoprene', 'trim', 'flex', 'optic']
+export function sameSetup(a: Setup, b: Setup) {
+  return a.mode === b.mode && a.kit && b.kit && a.weather?.water === b.weather?.water &&
+    !!a.kit.clip === !!b.kit.clip && effects.every(k => a.kit[k] === b.kit[k])
 }
 
 export function previousDive(logs, plan, before = -1, needFilm = false) {

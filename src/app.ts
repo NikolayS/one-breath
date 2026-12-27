@@ -3130,7 +3130,7 @@ function resultBody(l, just = false) {
     '<p>' +
     tiredStart(l) + l.reason +
     '</p>' +
-    (just ? '<p class="nextLine">' + nextLine(l, state.tour < 0) + '</p>' : '') +
+    (just ? '<p class="nextLine">' + nextLine(l, state.tour < 0, state.logs) + '</p>' : '') +
     '<div class="readings">' +
     [
       ['Result', pretty(l.code, l.result)],

@@ -15,6 +15,7 @@ suite([
   'scorecard',
   'next-step',
   'pace-tip',
+  'practice-card',
   'calibration',
   'urge',
   'warning --part=0/3',

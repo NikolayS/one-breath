@@ -1,6 +1,7 @@
 import { events, pretty, raceClock, range, saveReserve } from './engine.ts'
 import { paceLibrary } from './competition-times.ts'
-import { fitness, goalFor, cardXP, spareReserve, trainingRules } from './training.ts'
+import { fitness, goalFor, cardXP, maxXP, spareReserve, trainingRules } from './training.ts'
+import { depthEvents, sameSetup } from './pace.ts'
 import { sites } from './world.ts'
 import { lungSizes, litres } from './breath.ts'
 
@@ -82,8 +83,36 @@ export function nextDive(log, free = true): [go: string, label: string] {
     ['restart', events[log.code].speedEvent ? 'Swim it again' : 'Repeat ' + pretty(log.code, log.target)]
 }
 
+// Three consecutive cards with the same displayed reserve, on the same
+// setup. History is newest first. Never look ahead of the card being read.
+function plateau(log, history) {
+  const at = history.indexOf(log)
+  if (at < 0 || at + 3 > history.length) return false
+  return history.slice(at, at + 3).every(l =>
+    l.card === 'white' && l.code === log.code && l.target === log.target && l.site === log.site &&
+    l.system === log.system && l.assist === log.assist && l.breath?.start === log.breath?.start && sameSetup(l, log) &&
+    l.entryReserve === 100 && !l.entryLoad && l.energy === log.energy &&
+    l.training?.xp === maxXP && l.training.practice === 100 && l.training.best === log.target &&
+    l.training.next === log.target && l.training.confirmed == null)
+}
+
+// The trace records signed lift in tenths of a newton, including the tag.
+// A shallow target can have upward lift throughout. Go by this dive, since
+// both the site and the avatar's kit can move the start of freefall.
+function liftedThroughout(log) {
+  const trace: number[][] = log.trace
+  return trace?.some(r => r[1] === log.target) && trace.every(r => r[9] > 0)
+}
+
+function liftTip(log) {
+  const action = events[log.code].action
+  const stop = log.mode === 'Training' ? 'at “Release to glide” on ascent' : 'as your diver starts rising'
+  return log.code === 'FIM' ? 'At 1×, tap Pull every 2 s. Stop ' + stop + '.' :
+    'Hold ' + action + ' through the turn. Let go ' + stop + '.'
+}
+
 // The first thing a player wants to know: what now, and how much it takes.
-export function nextLine(log, free = true) {
+export function nextLine(log, free = true, history = []) {
   const { code, target, training: r } = log
   if (!r || events[code].speedEvent) return ''
   const here = pretty(code, target), { opens } = r
@@ -93,6 +122,11 @@ export function nextLine(log, free = true) {
   if (left) {
     // Even a nearly full gauge can be short by the deciding few points.
     const rest = log.entryReserve < 90 || 100 - log.entryReserve + log.energy >= left
+    if (!rest && depthEvents.includes(code)) {
+      if (plateau(log, history)) return 'Next: repeat ' + here + '. Three dives ended at ' + log.energy +
+        '%. Aim for ' + left + '% left with a free adjustment in Gear shop → Tune kit.'
+      if (liftedThroughout(log)) return 'Next: repeat ' + here + '. Work toward ' + left + '% left. ' + liftTip(log)
+    }
     return 'Next: repeat ' + here + ' with ' + left + '% left. ' + (rest ? 'Rest longer first.' : saveReserve(code))
   }
   if (r.next > target) return 'Next: ' + pretty(code, r.next) + (target < r.best ? ', your ' + code + ' goal.' :
