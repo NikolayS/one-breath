@@ -540,9 +540,11 @@ export function livingReef(w, formation?: any) {
     rocks = [formation!.wall,...formation!.wall.children,...['Saddle','Refracting rim','Arch limestone'].map(n => w.arch.getObjectByName(n)),...rocks]
   }
   let list: ReturnType<typeof plant>, sectors = 1
+  // The residents have already moved most of the rock into the world.
+  const placed: Map<string, Float32Array> = life?.placed ?? new Map()
   if (zone === 1) {
     // Both banks of the channel, and the bommies on them.
-    const rock = indexed(rockAround(rocks,V(0,-8,0),23,new Map()))
+    const rock = indexed(rockAround(rocks,V(0,-8,0),23,placed))
     sectors = 6
     // The turtle, the shark and the ray keep the water they swim through.
     const paths = rounds(zone)
@@ -562,13 +564,15 @@ export function livingReef(w, formation?: any) {
     list = plant(w,[],ask,taken,quiet,p => p.y < -3.6 && !(low && inner(p)))
     if (low) list.push(...plant(w,[],{ ...ask, count: 330, grow: 1.42, spot: near },taken,quiet,p => p.y < -3.6 && inner(p)))
   } else {
-    const rock = indexed(rockAround(rocks,V(-2,-11,7),19,new Map(),true))
+    const rock = indexed(rockAround(rocks,V(-2,-11,7),19,placed,true))
     sectors = 3
     list = plant(w,rock,{ count: low ? 460 : 1350, sectors, sector: p => min(2,max(0,floor((p.x+15)/10))), plain: p => hypot(p.x,p.z) > (low ? 6.4 : 5.2) || p.y < -18 ? low || abs(p.x) > 9 ? 2 : 1 : 0, grow: low ? 1.6 : 1.46,
       look: rng => { const x = 29*(rng()-.5), y = -1.4-22*rng()**1.8; return { from: V(x,y+2,1.5), along: V(.3*(rng()-.5),-.25-.5*rng(),1).normalize() } } },taken,quiet,
       // Nothing reaches over the camera's rail.
       (p,reach) => p.z-1.1*reach > 3.75 && p.y+reach < -.9)
   }
+  // Nobody else asks. The corners don't have to stay for the whole dive.
+  placed.clear()
   const reef = raise(w,list,sectors,site.id === 1 && zone == null ? 8 : 0)
   return { reef, colonies: list as Planted[] }
 }

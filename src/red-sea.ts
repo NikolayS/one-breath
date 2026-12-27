@@ -129,9 +129,9 @@ function seats(w, rocks: T.Object3D[], twigs: T.InstancedMesh[], placed: Map<str
 }
 
 // The rock and the open water round the home of the smaller fish.
-function ground(w, rocks: T.Object3D[], plates: T.Object3D | undefined, h: Home, taken: Ground['taken']): Ground {
+function ground(w, rocks: T.Object3D[], plates: T.Object3D | undefined, h: Home, taken: Ground['taken'], placed: Map<string, Float32Array>): Ground {
   const { site } = w.dive, photo = w.zone != null, hole = site.id === 1 && !photo, sand = site.id === 9 && !photo
-  const heading = sand ? Math.atan2(-h.x,-.49-h.z!) : hole ? dahabAxis : PI, placed = new Map<string, Float32Array>()
+  const heading = sand ? Math.atan2(-h.x,-.49-h.z!) : hole ? dahabAxis : PI
   const out = V(sin(heading),0,cos(heading)), side = V(out.z,0,-out.x), into = out.clone().negate()
   // Metres from the line to the rock face, and to the camera's rail.
   const far = hole ? 10 : photo ? 3.6 : h.pair ? 6.6 : 5, at = sand ? V(h.x,h.depth-w.shoreFloor(h.x,h.z),h.z) :
@@ -236,7 +236,7 @@ export function redSeaLife(w, reefFace?: { wall: T.Mesh, rocks: T.InstancedMesh 
     const out = V(sin(heading),0,cos(heading))
     sights.push({ key: 'lionfish', name: 'Red Sea lionfish', home: at, pos, front: at.clone().addScaledVector(out,.35), out, size: c.length, length: c.length })
   }
-  const life = reefLife(w,reef.homes.map(h => ({ home: h, ground: ground(w,flat ? [...rocks,flat] : rocks,plates,h,taken) })))
+  const life = reefLife(w,reef.homes.map(h => ({ home: h, ground: ground(w,flat ? [...rocks,flat] : rocks,plates,h,taken,placed) })))
   if (life) refuges.push(...life.refuges)
   // Past the range of the water nothing here can be seen, so skip it.
   const middle = V(), range = w.dive.site.vis+6
@@ -272,7 +272,7 @@ export function redSeaLife(w, reefFace?: { wall: T.Mesh, rocks: T.InstancedMesh 
     home.visible = middle.distanceTo(diver) < range
     if (home.visible) for (const step of act) step(t,diver)
     life?.step(t,diver)
-  }, { refuges, portraits, sights: [...life?.sights ?? [],...sights], colonies: life?.colonies ?? [], taken, rocks })
+  }, { refuges, portraits, sights: [...life?.sights ?? [],...sights], colonies: life?.colonies ?? [], taken, rocks, placed })
 }
 
 // The moray rests on the sill with its head in the light. Every few breaths

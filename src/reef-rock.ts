@@ -33,7 +33,7 @@ function boxesOf(at: Float32Array, index: T.BufferAttribute | null, count: numbe
 // Boulders have broad faces, so their corners alone would miss them. One is
 // moved into the world once and `placed` keeps it for the next resident.
 // `worn` takes the bite out of a boulder that its shader takes, for corals
-// that have to stand on the stone as it is drawn.
+// that have to stand on the stone as it is drawn. Both kinds share `placed`.
 export function rockAround(rocks: T.Object3D[], middle: T.Vector3, reach: number, placed: Map<string, Float32Array>, worn = false) {
   const found: number[] = [], m = new T.Matrix4(), full = new T.Matrix4(), p = V()
   const read = (key: string, { index, attributes: { position } }: T.BufferGeometry, matrix: T.Matrix4, boulder?: T.Matrix4) => {
@@ -41,10 +41,15 @@ export function rockAround(rocks: T.Object3D[], middle: T.Vector3, reach: number
     if (!at) {
       placed.set(key,at = new Float32Array(3*position.count))
       const seam = boulder ? .72*boulder.elements[12]+1.03*boulder.elements[13]+.84*boulder.elements[14] : 0
-      for (let i = 0; i < position.count; i++) {
-        p.fromBufferAttribute(position,i)
-        if (boulder) p.multiplyScalar(.937+.063*Math.sin(seam+2.3*p.x+3.2*p.y-2*p.z))
-        p.applyMatrix4(matrix).toArray(at,3*i)
+      // Tens of thousands of corners, so without a vector for each of them.
+      const e = matrix.elements
+      for (let i = 0, k = 0; i < position.count; i++, k += 3) {
+        let x = position.getX(i), y = position.getY(i), z = position.getZ(i)
+        if (boulder) { const bite = .937+.063*Math.sin(seam+2.3*x+3.2*y-2*z); x *= bite; y *= bite; z *= bite }
+        const w = 1/(e[3]*x+e[7]*y+e[11]*z+e[15])
+        at[k] = (e[0]*x+e[4]*y+e[8]*z+e[12])*w
+        at[k+1] = (e[1]*x+e[5]*y+e[9]*z+e[13])*w
+        at[k+2] = (e[2]*x+e[6]*y+e[10]*z+e[14])*w
       }
     }
     const count = index ? index.count : position.count, box = boxesOf(at,index,count)
@@ -69,7 +74,7 @@ export function rockAround(rocks: T.Object3D[], middle: T.Vector3, reach: number
     for (let i = 0; i < rock.count; i++) {
       rock.getMatrixAt(i,m)
       full.multiplyMatrices(rock.matrixWorld,m)
-      if (p.copy(center).applyMatrix4(full).distanceTo(middle) < 1.74*reach+radius*full.getMaxScaleOnAxis()) read(rock.uuid+i,rock.geometry,full,cut ? m : undefined)
+      if (p.copy(center).applyMatrix4(full).distanceTo(middle) < 1.74*reach+radius*full.getMaxScaleOnAxis()) read(rock.uuid+i+(cut ? ' worn' : ''),rock.geometry,full,cut ? m : undefined)
     }
   }
   return found
