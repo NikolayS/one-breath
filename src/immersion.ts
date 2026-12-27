@@ -69,5 +69,7 @@ export function haul(d: Dive, cycle: number): Haul {
   // would move a loaded hand from above the ball to below it.
   const gap = d.target - (plant + catchReach + reach)
   const plateGrip = d.up ? 0 : 1 - smooth((gap - .18) / .2)
-  return { effort, tone, reach, plateGrip, carry: .014 + .034 * effort + .006 * scatter(n, 7) }
+  // Keep the release close to the end of the draw. A late hand has to
+  // cross the moving line to catch up with the shoulder.
+  return { effort, tone, reach, plateGrip, carry: .010 + .032 * effort + .002 * scatter(n, 7) }
 }

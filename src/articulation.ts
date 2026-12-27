@@ -1498,10 +1498,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // A hand that lets go backs out along its open fingers and lifts the
     // palm. Only then does it follow the forearm.
     const back = flex(quit, .2, .6), clear = .03 * (back + palmUp)
-    // Clear the knuckles on the low return as the shoulders rise past the hand.
-    const finish = lowDraw * pulse(handCycle, .19, .26, .28, .33)
-    station.add(V(s * (.1065 + .006 * finish - .008 * cant + .0774 * back + .52 * clear),
-      0, -.0165 + .012 * finish - .0457 * back + .86 * clear)
+    station.add(V(s * (.1065 - .008 * cant + .0774 * back + .52 * clear), 0, -.0165 - .0457 * back + .86 * clear)
       .applyAxisAngle(Y, purchase).applyQuaternion(diagonal).applyQuaternion(p.rope.tilt))
     target.lerp(station, hold * lineGrip)
     // Approach from the side of the line, then turn the palm in. On
