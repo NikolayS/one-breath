@@ -759,6 +759,13 @@ function stroke(arm, p) {
     // palms settle together when both elbows have finished extending.
     if (p.frog) {
       path.x += s * .02 * p.frog.slide
+      // The right hand stacks closest to the face. As the stroke
+      // narrows with practice, carry that thumb around the temple.
+      if (s < 0) {
+        const room = .022 * (1 - p.learning) * p.frog.slide
+        path.x -= room
+        path.z += room
+      }
       // Separate the stacked hands in depth before turning the palms
       // out. Leave a small gap in streamline, even at full extension.
       const gap = .022 * pulse(f, .522, .584, .645, .723) -

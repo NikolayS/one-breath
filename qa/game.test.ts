@@ -140,6 +140,7 @@ suite([
   'cwt',
   'cnf',
   'cnf-rope',
+  'no-fins-hood',
   'arch',
   'rim-back',
   'protocol',
