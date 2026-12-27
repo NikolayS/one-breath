@@ -1,8 +1,30 @@
-// CMAS international pool rules 2025 §§1.1.4.8, 4.2.2–3.
+// CMAS international pool rules 2025 §§1.1.4.8, 4.1.3.2, 4.2.1–3.
 // The historical 16×50 keeps the older wall start and signal.
 export function raceLimit(lengths: number, mode: string, system: string) {
   if (mode !== 'Competition' || system !== 'CMAS') return 0
   return lengths === 2 ? 120 : lengths === 4 ? 300 : lengths === 8 ? 600 : 0
+}
+
+// Seconds from the horn. The first length includes the reaction and
+// jump. Leave the other lengths on the recovery and wall push clocks.
+export const block = { react: .17, release: .57, entry: 1.01, kick: 1.49, level: 1.78 }
+
+// Distance along the lane, including the horizontal part of the flight.
+// Integrate both changes of speed so the takeoff and the water entry
+// land at the same places on every display and after a replay seek.
+export function blockRun(time: number) {
+  time = Math.min(time, block.kick)
+  const span = block.release - block.react
+  const peak = 4, loss = peak - 2.68
+  const u = Math.max(0, Math.min(1, (time - block.react) / span))
+  const wet = block.kick - block.entry
+  const w = Math.max(0, Math.min(1, (time - block.entry) / wet))
+  const speed = (f: number) => f * f * (3 - 2 * f)
+  const travel = (f: number) => f ** 3 * (1 - .5 * f)
+  return {
+    d: peak * (span * travel(u) + Math.max(0, time - block.release)) - loss * wet * travel(w),
+    v: peak * speed(u) - loss * speed(w),
+  }
 }
 
 // A sprint taxes two different reserves. Load from a kick fades during

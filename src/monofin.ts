@@ -193,6 +193,7 @@ function combine(root, moving, front, back) {
 // buttresses stay rigid while the exposed blade beyond them bends.
 export const ankleY = 0.045,
   ankleZ = -0.061
+export const pocketSlope = (variant: number) => Math.tan((wings[variant]?.angle ?? (variant === 5 ? 22 : 30)) * PI / 180)
 export function pocket(root, side, mat, worn, variant, cx = side * .067) {
   const rubber = mat(wings[variant]?.pocket ?? (variant === 1 ? 0xe56425 : 0x15181d), 0.71, 0.045),
     lining = mat(0x090b10, 0.18, 0.01)
@@ -200,7 +201,7 @@ export function pocket(root, side, mat, worn, variant, cx = side * .067) {
   // Rotate about the same ankle centre. The rig uses that point to
   // keep both feet seated through the oscillation and the bottom turn.
   const wing = wings[variant]
-  const slope = Math.tan((wing?.angle ?? (variant === 5 ? 22 : 30)) * PI / 180)
+  const slope = pocketSlope(variant)
   const rise = (y) => -0.092 + ankleY * Math.tan(PI / 6) + (y - ankleY) * slope
   function upper(t, u, inside = 0) {
     const a = 2 * PI * u

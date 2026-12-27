@@ -32,6 +32,7 @@ import { DiveLine } from './dive-line.ts'
 import { carabiner, lanyard, settleRig } from './lanyard.ts'
 import { waterline, snorkelPose, clearSurface } from './surface.ts'
 import { laneMotion, seatAtWall, wallHeading } from './pool-motion.ts'
+import { blockCamera } from './block-start.ts'
 import { EyeMist } from './eye-mist.ts'
 import { exchangeBearing, holdView, settling } from './static.ts'
 import { Horizon, pacificSwell } from './horizon.ts'
@@ -886,6 +887,10 @@ export class DiveScene {
       laneMotion(d, root, pose, 0, t, water)
       if (this.rival) {
         const g = d.race.at(d.t + (surface ? d.surfaceTime : 0))
+        if (ready && g.blockStart) {
+          g.phase = d.phase
+          g.count = d.count
+        }
         const rival = this.rival.root
         const other = strokePose(g, g.filmPhase, t + 3)
         laneMotion(g, rival, other, -2.5, t + 3, waterline(g))
@@ -1590,7 +1595,9 @@ export class DiveScene {
         .add(target)
       // Follow the blade through the surface on entry. Clamping the lens
       // below water here used to frame an air-borne fin as submerged.
-      if (!pool && d.phase === 'down' && d.t < 2.9) {
+      if (water.jumping) {
+        cam.position.y = mix(Math.max(.24, target.y + .35), Math.min(-.075, cam.position.y), smooth((depart - 1.21) / .27))
+      } else if (!pool && d.phase === 'down' && d.t < 2.9) {
         const entry = smooth((d.t - 0.9) / 0.26)
         const breach = smooth((target.y + 0.55 + 0.1 * smooth((d.t - 1.5) / 0.3)) / 0.59) * entry
         cam.position.y = mix(Math.min(-0.075, cam.position.y), Math.max(0.26, target.y + 0.16), breach)
@@ -1733,7 +1740,14 @@ export class DiveScene {
       const above = surface && !d.drift ? (pool ? 1 : smooth(d.surfaceTime / .22)) : 0
       const turned = clamp(this.yaw, -1.04, 1.04) * above, tipped = clamp(this.pitch, -.52, .65) * above
       const half = Math.atan(Math.tan(fov * PI / 360) * aspect)
-      if (!pool && up && air > 0) {
+      if (water.jumping && air > 0) {
+        const swim = cam.quaternion.clone()
+        // Look down the lane while set. Pick up the leading wrists as
+        // they pass the face, then follow them through the surface.
+        const pitch = -.47 + .38 * smooth((depart - .22) / .48) - .56 * smooth((depart - .61) / .48)
+        aimPitch(cam, this.yaw, pitch - clamp(this.pitch, -.52, .65))
+        cam.quaternion.slerp(swim, 1 - air)
+      } else if (!pool && up && air > 0) {
         // Lift straight from the resting view to the horizon.
         const swim = cam.quaternion.clone()
         const yaw = regard(d, root, cam.position, pose, narrow, rising, half, face, official(d) ? undefined : this.safety)
@@ -1843,7 +1857,10 @@ export class DiveScene {
       const approachView = water.approach
       const nearEnd = pool ? smooth((Math.abs(root.position.z) - 19) / 4) : 0
       const deckView = mix(az, -.27 * Math.sign(root.position.z), nearEnd)
-      const start = pool ? mix(deckView, (d.laps % 2 ? -1 : 1) * .32, water.launch)
+      // Coming off a block the chase lens is already behind the fins.
+      // The usual wall arc would swing back across a lane divider.
+      const behind = d.blockStart && !d.laps && !d.drift && !approachView && chase
+      const start = behind ? az : pool ? mix(deckView, (d.laps % 2 ? -1 : 1) * .32, water.launch)
         : profile ? mix(az, diveBearing + autoArc, smooth((d.t - 1.45) / 1.23)) : az
       // Start the side view before the two silhouettes meet. Keep
       // manual orbits relative to this bearing through the handover.
@@ -1901,12 +1918,13 @@ export class DiveScene {
       const roof = passage * (1 - smooth((depth - 51) / 9))
       let elev = chase
         ? pool
-          ? 0.14
+          ? behind ? mix(.14 * Math.min(1, aspect), .14, smooth((d.d - 5) / 3)) : .14
           : mix(mix(0.81, -0.81, u), -0.08, approachView)
         : this.pitch + (pool ? -0.102 : -0.15 - 0.082 * (1 - slipped)) +
           ([31,70].includes(d.site.id) ? 0.75 : 0.28) * approach + 0.52*island + (.27 + .32*profile) * shelf -
           .52 * plateView - .11 * showTag * reveal - .12 * sideSled + .35 * roof + overFins + (acrossLine ? -.09 : .19 + .21 * cnfEntry) * earlyView
       target.y += pool ? -0.2 : -0.23 + 0.22 * smooth(d.d / 2.5) * (1 - 2 * u)
+      if (behind && portrait) target.z -= .42 * (1 - smooth((d.d - 4.7) / 2.2))
       // The scooter bow rides above both sets of fingertips on ascent.
       // Open the view before the first rendezvous, easing out as it peels away.
       const formation = this.deepSafety && up && this.state.view === 0
@@ -2076,7 +2094,8 @@ export class DiveScene {
       }
       cam.position.copy(camAt)
       cam.lookAt(target)
-      if (shot > 0 && !this.followFin) this.surfaceCamera(water, t, target, rest, deckAngle, prone)
+      if (water.jumping) blockCamera(this, target)
+      else if (shot > 0 && !this.followFin) this.surfaceCamera(water, t, target, rest, deckAngle, prone)
       // Make room for the animals last. The way to and from the surface
       // would otherwise lead the lens back to them.
       const boom = cam.position.distanceTo(target)

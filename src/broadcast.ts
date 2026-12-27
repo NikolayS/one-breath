@@ -4,6 +4,7 @@ import { turnAge, clamp, mix, smooth } from './engine.ts'
 import { V, group, cyl, ell, cube, connect } from './ocean.ts'
 import { batch } from './hardware.ts'
 import { wallHeading } from './pool-motion.ts'
+import { blockCamera } from './block-start.ts'
 import { displacement } from './swell.ts'
 import { hasCliff } from './visibility.ts'
 import type { Athlete } from './diver.ts'
@@ -198,6 +199,10 @@ export function broadcastShot(world, path, water) {
   const { ready, surface, depart, rising } = water
   const pool = d.pool
   const pos = player.root.position
+  if (water.jumping && depart < 1.21) {
+    world.feed = 'Deck cam'
+    return blockCamera(world, V(), true)
+  }
   // Waiting for the depth gauge alone kept the cut underwater for
   // several frames after the swimmer's mask had cleared the surface.
   const finish = surface || rising > .836 || d.recover ||
@@ -229,6 +234,7 @@ export function broadcastShot(world, path, water) {
     const level = -1.19
     cam.position.set(3.68, level - 0.07, z)
     focus.set(0, level, z)
+    if (water.jumping) focus.y = mix(-.48, level, smooth((depart - 1.21) / .48))
     // The safety diver stands on the near side of a static hold.
     if (d.sta) {
       cam.position.set(-3.1, -.72, z + 1.7)

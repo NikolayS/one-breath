@@ -16,6 +16,7 @@ suite([
   'broadcast',
   'entry',
   'pool-motion',
+  'block-start',
   'speed-contact',
   'static-float',
   'same-people --part=0/2',

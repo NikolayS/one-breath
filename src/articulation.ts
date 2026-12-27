@@ -36,6 +36,7 @@ import { ankleY, ankleZ, Monofin } from './monofin.ts'
 import { surfaceStroke } from './surface-stroke.ts'
 import { frogPose } from './cnf.ts'
 import { finStroke } from './fin-stroke.ts'
+import { blockLegs } from './block-start.ts'
 import type { TagCarry } from './plate-turn.ts'
 import { hold as tagHold, inHand, palmOn, pinch as tagPinch, take } from './tag-grip.ts'
 const { cos, sin, PI, sqrt, atan2 } = Math,
@@ -299,7 +300,13 @@ function lowerBody(body, p) {
     // Ease into a straight leg without snapping or hyperextending the knee.
     if (trail) knee = .025 + .016 * Math.log1p(Math.exp((knee - .025) / .016))
     const a = p.lane
-    if (a) {
+    const start = a?.jump
+    const jump = start?.leave ? blockLegs(start, hi.length * cos(.055), mid.length * .999,
+      body.kit.finVariant ?? body.kit.finModel) : null
+    if (jump) {
+      hip = mix(hip, jump.hip, start.leave)
+      knee = mix(knee, jump.knee, start.leave)
+    } else if (a) {
       // The knees lead the pivot. Bring the heels up behind the pelvis,
       // then extend against the wall before the blade trails the ankles.
       const fold = a.fold * (1 - a.load)
@@ -353,7 +360,8 @@ function lowerBody(body, p) {
     // Let the blades follow the hips while the chest turns toward
     // the athlete. The outer ankle responds slightly later.
     const feather = tow * (.17 + .056 * sin(.83 * time - 1.27 - .55 * s))
-    if (a && !a.static) pitch = mix(pitch, bare ? .99 : 1.54,
+    if (jump) pitch = mix(pitch, jump.pitch, start.leave)
+    else if (a && !a.static && !start) pitch = mix(pitch, bare ? .99 : 1.54,
       flex(a.phase, a.start ? .2 : .54, .83) * (1 - flex(a.push, .12, .65)))
     const yaw = mono || bifins ? s * trimKick * (.071 + .038 * sin(ph - 1.3)) : s * (0.03 + 0.95 * sweep + .92 * (frog?.toe || 0))
     const ankle = xyz(
@@ -445,6 +453,10 @@ function lowerBody(body, p) {
       sway = turn + .42 * p.gather - .63 * p.fold + coast * .106 * sin(1.72 * time - 1.83) - drag
     if (p.idle) [phase, force, sway] = loosen(p, body.monoRoot, phase, force, sway,
       .4 * (p.drift * (1 - p.trim) + .38 * p.balance) * (1 - power), p.paddle - 2.11, .77 * time - .69)
+    if (p.lane?.jump) {
+      const { fly } = p.lane.jump
+      sway -= 1.26 * pulse(fly, 0, .16, .21, .48) - .32 * pulse(fly, .35, .49, .53, .82)
+    }
     body.mono.flex(phase, force, sway, !!p.idle)
   }
 }
@@ -521,14 +533,16 @@ function upperBody(body, p) {
   // The waist gives a beat after each kick tilts the pelvis. It takes up
   // the travel of the hips, so the neck and hands stay on the line.
   const ripple = (lag, gain) => beat * gain * cos(2 * phi - lag)
+  // Round the back over the knees while the hands take the lip.
+  const crouch = p.lane?.jump?.crouch || 0
   Spine.child(Hips, xyz(pitch(.73, .423, .409) * .78 - lift * .29 + .053 * trail - .065 * tuck +
-    ripple(1.5, .098) - .13 * p.haul, yaw * .25 + .52 * swivel, .017 * beat * sin(phi - .5) + .09 * p.stretch))
+    ripple(1.5, .098) - .13 * p.haul - .19 * crouch, yaw * .25 + .52 * swivel, .017 * beat * sin(phi - .5) + .09 * p.stretch))
   Spine1.child(Spine, xyz(pitch(1.19, .303, .288) - lift * .65 + .048 * tuck + .028 * p.settle +
-    ripple(1.75, .104), yaw * .7 + .16 * swivel, -.008 * beat * sin(phi - .7) - .25 * p.stretch))
+    ripple(1.75, .104) - .072 * crouch, yaw * .7 + .16 * swivel, -.008 * beat * sin(phi - .7) - .25 * p.stretch))
   Spine2.child(
     Spine1,
     xyz(
-      pitch(1.48, .098, .128) - lift + .026 * tuck + (p.finish?.lean ?? 0) + .062 * p.settle,
+      pitch(1.48, .098, .128) - lift + .026 * tuck + (p.finish?.lean ?? 0) + .062 * p.settle + .166 * crouch,
       yaw,
       -lean - .22 * p.shoulderRoll - .03 * p.stretch - support * (0.048 - 0.104 * p.breath) -
         .071 * p.supportLoad,
@@ -1033,6 +1047,7 @@ function stroke(arm, p) {
       stretch = mix(stretch, 1, a.reach)
     }
     if (s === a.side) stretch *= 1 - a.brace
+    if (a.jump) stretch *= a.jump.arms
   }
   // Raise the bar clear of the face before letting thrust load both shoulders.
   if (p.scooter) {
@@ -1923,6 +1938,14 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     elbowGuide.lerp(V(s * .33, -.95, .29), flex(p.lane.climb, .04, .92))
     pole.lerp(elbowGuide, deck)
   }
+  const launch = p.lane?.jump
+  if (launch?.wrist) {
+    const lift = sin(PI * launch.arms)
+    target.lerp(launch.wrist.clone().multiply(V(s, 1, 1)), 1 - launch.arms)
+    target.x += s * .135 * lift
+    target.z += .165 * lift
+    pole.lerp(V(s * .54, -.87, -.22), 1 - launch.arms)
+  }
   if (aside) target.add(aside)
   // Smoothly saturate the reach and leave a few degrees of elbow flex.
   const u = target.sub(origin)
@@ -2026,6 +2049,12 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // forward, then bring them together in the final extension.
   const feather = p.frog ? pulse(p.f, .379, .521, .615, .72) * pulling(p, s) : 0
   const point = fore.clone().lerp(V(-s * 0.052, 1, 0.027), p.scooter ? 0 : high * (.78 - .32 * feather))
+  if (launch?.wrist) {
+    // The first knuckles clear the rubber, the last two hook the lip.
+    const rest = 1 - smooth(launch.arms / .36)
+    point.lerp(V(-s * .04, .50, 1), rest)
+    curl += .19 * rest
+  }
   const paddle = p.balance * (!p.scooter && (p.safety || s > 0) ? 1 - Math.max(pinch, ok) : 0)
   if (paddle) point.lerp(V(s * .26 * sin(p.paddle), -.07, 1), .34 * paddle)
   if (p.drift) point.lerp(V(s * 0.18 * sin(2.83 * time), -0.072, 1), 0.39 * (1 - p.trim) * p.drift)
@@ -2061,6 +2090,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // pole onto the wrist. The projection could flip through 180° in recovery.
   // A stowed tag hand lies with its thumb along the ribs in every rig.
   let twist = -s * (1 - high) * (1 - pose) * mix(p.bare ? 0.5 : p.pull ? 1.12 : 1.3, .5, s < 0 && p.plant?.stow || 0)
+  if (launch) twist *= launch.arms
   if (paddle) twist += s * paddle * .38 * cos(p.paddle + (s < 0 ? .67 : 0) + .23)
   // Set the palms outwards during the catch. On recovery turn
   // the hands edge-on beside the ribs before sliding them forward.

@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three'
 import { turnAge, clamp, smooth, rulesFor, snorkelLead, snorkelRelease } from './engine.ts'
+import { block } from './speed-apnea.ts'
 
 // Sight line from the mouth to the camera. Keep the lens above the
 // float or safety diver only when the orbit crosses behind them.
@@ -95,10 +96,11 @@ export function waterline(d) {
   // window only runs at the surface.
   const surface = d.phase === 'protocol' || (d.finished && (d.protocol > 0 || d.surfaceTime > 0))
   const pad = d.sprint && !d.drift ? speedWall(d) : null
+  const jumping = d.blockStart && !d.drift && !d.laps && d.t < block.level
   const depart = pad?.depart ?? (d.sprint ? Math.min(d.t, d.t - d.turnAt) : d.t)
   // A static hold starts with the face. The legs float up behind it.
   const entry = d.sta ? 4.4 : d.pool ? 1.48 : 1.94
-  const prep = ready ? 1 : surface ? 0 : 1 - smooth(depart / entry)
+  const prep = ready ? 1 : surface ? 0 : jumping ? 1 - smooth((d.t - .82) / .55) : 1 - smooth(depart / entry)
   let remaining = Infinity,
     lift = 1.84
   if (d.pool) {
@@ -112,7 +114,8 @@ export function waterline(d) {
   const amount = surfaced ? 1 : smooth(1 - remaining / lift) * rotate
   const rising = Math.max(amount, d.exitBlend ?? 0)
   const launch = ready ? 1 : 1 - smooth(depart / (entry + .41))
-  const entryShot = d.pool && !d.sta ? 1 - smooth(depart / 1.04) : launch
+  const entryShot = jumping ? 1 - smooth((d.t - .74) / 1.04) :
+    d.pool && !d.sta ? 1 - smooth(depart / 1.04) : launch
   const shot = surfaced ? 1 : Math.max(entryShot, smooth(1 - remaining / (lift + .72)) * rotate, d.exitBlend ?? 0)
   // Start the camera arc before the athlete lifts their head. A chase
   // view needs more room to come alongside at the end of a pool lane.
@@ -126,7 +129,7 @@ export function waterline(d) {
   const settle = surface ? smooth((d.surfaceTime + (d.presentation || 0)) / 1.25) : 0
   const sideline = early ? (early / approach) * (1 - settle) * smooth((depart - .9) / 1.2) : 0
   const returning = d.emerging != null || ((approach > 0 || rising > 0) && !d.recover)
-  return { ready, surface, prep, rising, shot, approach, launch, sideline, returning, air: Math.max(prep, rising), depart, pad }
+  return { ready, surface, prep, rising, shot, approach, launch, sideline, returning, air: Math.max(prep, rising), depart, pad, jumping }
 }
 
 // The descending torso, folded pelvis and legs have different paths.

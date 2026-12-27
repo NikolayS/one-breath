@@ -43,7 +43,7 @@ Renee Blundon gives timings for [FIM](https://www.freediving.life/blog/56m-free-
 
 ## Finish rules
 
-The game uses the [2025 CMAS rules, §§1.1.4.8 and 4.2](https://freediveranking.com/assets/CMASPoolRules2025.pdf) for CMAS competition limits of 2, 5 and 10 minutes and final pad contact. The game keeps a shortened countdown and an in-water start. Late finishes earn no points in the game. A meet would rank the athlete last. The [historical 16×50](https://www.fvas.com.ve/wp-content/uploads/2023/03/REGLAMENTO-CMAS-APNEA-INDOOR-2022-ENGLISH.pdf) retains a signal. Other rulesets and training are game variants.
+In CMAS Competition the 2×50, 4×50 and 8×50 use a block start, a clock running from the horn to the last pad touch, and limits of 2, 5 and 10 minutes. Compare [CMAS pool rules, 2026, §§1.1.4.8 and 4.2](https://www.cmas.org/document/2026,-cmas-freediving-international-rules-pool-competitions-en/download.html) with [the 2025 edition](https://freediveranking.com/assets/CMASPoolRules2025.pdf#page=18). The game condenses the minute of preparation to five seconds, launches automatically and gives no points for a late finish. The official 2026 results classify a late finish as a disqualification. Training, the [historical 16×50](https://www.fvas.com.ve/wp-content/uploads/2023/03/REGLAMENTO-CMAS-APNEA-INDOOR-2022-ENGLISH.pdf), older recordings and other rulesets keep the wall start.
 
 ## Pool races
 

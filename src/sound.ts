@@ -2,11 +2,13 @@ import { asset } from './media.ts'
 import { seaState } from './swell.ts'
 import { turnAge, firstDrawAt, linePull, pinchAmount, smooth } from './engine.ts'
 import { catchDemand, gripWeight } from './immersion.ts'
+import { block } from './speed-apnea.ts'
 
 // Acoustic perspective follows the same swell components as the camera.
 // Endpoints in the Arch and old replays sometimes have no site attached.
 export function waterSound(d, clock?) {
-  const air = ['ready', 'count', 'protocol', 'done'].includes(d.phase)
+  const air = ['ready', 'count', 'protocol', 'done'].includes(d.phase) ||
+    !!d.blockStart && d.t < block.entry + .06
   if (!air) {
     // Only soften the water bed. Depth alarms and action cues stay clear.
     const haze = d.haze || 0
@@ -302,7 +304,7 @@ export class AudioSea {
     src.start(t)
     src.stop(t + 2.25)
   }
-  tone(freq = 0.5, to = 60, len = 0.1, volume = 0.13, delay = 0, channel = 'effects') {
+  tone(freq = 0.5, to = 60, len = 0.1, volume = 0.13, delay = 0, channel = 'effects', sustain = 0) {
     const c = this.c
     if (!c) return
     const t = c.currentTime + delay,
@@ -312,6 +314,7 @@ export class AudioSea {
     o.frequency.exponentialRampToValueAtTime(to, t + len)
     g.gain.setValueAtTime(0.00001, t)
     g.gain.exponentialRampToValueAtTime(volume, t + 0.017)
+    if (sustain) g.gain.setValueAtTime(volume, t + sustain)
     g.gain.exponentialRampToValueAtTime(0.00001, t + len)
     o.connect(g)
     g.connect(this.channels[channel])
@@ -356,6 +359,10 @@ export class AudioSea {
     }
     if (id === 'tick') this.tone(660, 660, 0.24)
     if (id === 'top') this.tone(988, 988, 0.68)
+    if (id === 'horn') {
+      this.tone(730, 730, .45, .08, 0, 'effects', .32)
+      this.tone(1460, 1460, .41, .032, 0, 'effects', .31)
+    }
     if (id === 'surface') {
       this.wash(0.63, 3500, 270, 1.24)
       for (let i = 0; i < 14; i++)
@@ -383,7 +390,7 @@ export class AudioSea {
       this.zone = null
       this.plateWarned = false
       this.beat = seek ? strokeSound(d).step : -1
-      this.swept = seek && d.t > 0
+      this.swept = seek && d.t > (d.blockStart ? block.entry : 0)
       this.breath = seek && d.phase === 'count' && d.count <= 2.42
       this.signal = seek ? d.protocol : 0
       this.nextWash = this.nextRain = this.nextMix = -1
@@ -435,7 +442,7 @@ export class AudioSea {
       this.signal = d.protocol
       if (d.protocol === 1) this.wash(0.31, 3900, 1100, 0.47, 0.22)
     }
-    if (d.t && !this.swept && !d.sta) {
+    if (d.t > (d.blockStart ? block.entry : 0) && !this.swept && !d.sta) {
       this.wash(0.42, 1950, 150, 1.18)
       this.swept = true
     }

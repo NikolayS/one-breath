@@ -1,6 +1,7 @@
 import { clamp, mix, smooth } from './engine.ts'
 import { V } from './ocean.ts'
 import { facing, floatPose } from './static.ts'
+import { blockOffset, blockPose } from './block-start.ts'
 
 const { PI, sin, cos, abs } = Math
 const ramp = (v, a, b) => smooth((v - a) / (b - a))
@@ -17,7 +18,7 @@ export function laneStroke(d, water) {
   // Complete the no-fins recovery before reaching for the timing pad.
   const landing = finish && d.code === 'DNF' ? ramp(left, 3.3, 1.85) : 0
   const lift = d.sta ? water.air : water.rising
-  const power = ramp(d.pushTime, .57, .86) * (1 - approach) * (1 - lift) * (1 - landing)
+  const power = d.lanePower * (1 - approach) * (1 - lift) * (1 - landing)
   return { approach, finish, power }
 }
 
@@ -94,7 +95,8 @@ export function laneMotion(d, root, pose, lane, t, water) {
   // Ease out the feet-to-pelvis offset after release and bring the leading
   // hand to the actual wall as the distance counter reaches the next 50.
   const exit = d.e.style === 'bi' ? 1.48 : d.e.style === 'mono' ? 1.35 : .91
-  const trailing = mix(.60, exit, ramp(drive, -.10, .62)) * (1 - ramp(along, 1, 9))
+  const trailing = d.blockStart && !d.laps && !d.drift ? blockOffset(along) :
+    mix(.60, exit, ramp(drive, -.10, .62)) * (1 - ramp(along, 1, 9))
   const lead = mix(1.228, finishInset, lift)
   let z = along - 25 + trailing - lead * ramp(left, 8, 1.3)
   if (finish) z = mix(z, 25 - finishInset - .52 * left, ramp(left, 4.6, .96))
@@ -105,6 +107,17 @@ export function laneMotion(d, root, pose, lane, t, water) {
   if (float) z = -25 + float.away
   const x = float ? lane + float.side : lane + .042 * sin(t) * (1 - poised) * (1 - surface) * (1 - approach)
     - dir * .165 * sin(turn * PI)
+  if (water.jumping) {
+    const jump = blockPose(d, level, pitch)
+    pose.lane = { jump, heading: 0, side, landing: 0, shoulderTurn: 0, first: 0,
+      phase: 0, load: 0, brace: 0, draw: 0, fold: 0, reach: 0, pivot: 0, absorb: 0 }
+    pose.pose = pose.glance = 0
+    pose.flow *= 1 - jump.leave
+    pose.tuckHead = -.25 * jump.crouch
+    root.position.set(mix(x, lane, jump.leave), jump.y, jump.z)
+    root.rotation.set(jump.angle, 0, 0, 'YXZ')
+    return
+  }
   root.position.set(x, float?.y ?? y, dir * z)
   // Keep the pelvis by the wall. A small lean away from the rim gives
   // the support shoulder room to rise with the incoming breath.
@@ -154,7 +167,7 @@ export function finExtent(body, side) {
 export function seatAtWall(body, pose) {
   const a = pose.lane
   const root = body.root
-  if (!a || pose.drift || abs(root.position.z) < 22.6) return
+  if (!a || a.jump || pose.drift || abs(root.position.z) < 22.6) return
   const side = Math.sign(root.position.z)
   let inset = 25 - side * root.position.z
   const feet = finExtent(body, side)

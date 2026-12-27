@@ -13,7 +13,7 @@ import { drawUp, legDrive, reachSpeed } from './plate-turn.ts'
 import { approachRate, lastCatch, lineDraw, standingCatch } from './immersion.ts'
 import { pullEffort, pullForce } from './pull-timing.ts'
 import { noteWarning, type Warned } from './warnings.ts'
-import { RaceEffort, raceLimit } from './speed-apnea.ts'
+import { block, blockRun, RaceEffort, raceLimit } from './speed-apnea.ts'
 // Stable indices shared by saved films and profile samples.
 export const phases = ['down', 'plate', 'up', 'swim', 'wall', 'static', 'protocol', 'done']
 const bottomTimeout = 6
@@ -395,6 +395,7 @@ export class Dive {
   declare sprint: number
   declare raceEffort?: RaceEffort
   readonly raceLimit: number
+  blockStart: boolean
   declare sled: boolean
   declare gear: Kit
   declare site: DiveSite
@@ -556,6 +557,7 @@ export class Dive {
     this.sta = code === 'STA'
     this.sprint = this.e.speedEvent || 0
     this.raceLimit = raceLimit(this.sprint, mode, this.rules.name)
+    this.blockStart = !!this.raceLimit
     if (this.sprint) this.raceEffort = new RaceEffort(this.form)
     this.sled = ['SKA', 'VWT', 'NLT'].includes(code)
     // Pool ghosts and recordings made before goggles were separate items.
@@ -637,6 +639,8 @@ export class Dive {
     this.lastPower = 0
   }
   get depth() {
+    if (this.blockStart && this.t < block.kick)
+      return laneDepth * smooth((this.t - block.entry - .05) / (block.kick - block.entry - .05))
     return this.pool ? (this.sta ? 0 : laneDepth) : this.d
   }
   get saltLine() {
@@ -847,9 +851,14 @@ export class Dive {
   // Zero is the start of leg extension, after the roll and tuck.
   // Keep this clock independent of render rate, camera and stroke input.
   get pushTime() {
+    if (this.blockStart && !this.laps) return this.t - block.react
     const turn = this.laps && !this.sprint
     const setup = turn ? (this.e.style === 'bare' ? this.calm ? 1.5 : .84 : this.calm ? 1.75 : 1.03) : .86
     return this.t - (this.laps ? this.turnAt : 0) - setup
+  }
+  get lanePower() {
+    if (this.blockStart && !this.laps) return smooth((this.t - block.kick) / (block.level - block.kick))
+    return smooth((this.pushTime - .57) / .29)
   }
   get maxSpeed() {
     return this.speedAtLoad(this.load)
@@ -1422,7 +1431,7 @@ export class Dive {
         this.raceEffort?.leave(0, this.energy)
         this.v = this.pool ? 0 : 1.15
         this.recordPoint()
-        this.cue('top')
+        this.cue(this.blockStart ? 'horn' : 'top')
       } else if (Math.ceil(this.count) !== last) this.cue('tick')
       return
     }
@@ -1529,7 +1538,7 @@ export class Dive {
     // The first FIM draw must wait for the hand to close around the
     // line. Fin strokes can already start as the legs clear the float.
     const catchAt = this.code === 'FIM' ? 2.13 : 1.75
-    const entryRate = this.pool && !this.sta ? smooth((this.pushTime - .57) / .29)
+    const entryRate = this.pool && !this.sta ? this.lanePower
       : !this.sled && this.phase === 'down' ? smooth((this.t - catchAt) / 0.48) : 1
     // The tuck carries momentum from the hand turn. Full fin thrust
     // arrives with the first visible sweep, after the knees open.
@@ -1794,7 +1803,13 @@ export class Dive {
       if (u === 1 || this.eqLocked || this.pressureLoad(Math.log(this.pressure)) >= 1) this.beginAscent()
       return
     }
-    if (this.phase === 'swim' && this.pushTime - dt < .4) {
+    if (this.blockStart && !this.laps && this.t - dt < block.kick) {
+      const start = blockRun(this.t)
+      this.d = start.d
+      this.v = start.v
+      if (this.t <= block.kick) return
+      dt = this.t - block.kick
+    } else if (this.phase === 'swim' && this.pushTime - dt < .4) {
       // No distance on the clock during the pivot. Integrate the actual
       // extension curve so a short tap can't fire the swimmer off the wall.
       const u = clamp(this.pushTime / .4)

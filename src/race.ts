@@ -18,7 +18,7 @@ function speedOpponent(d: Dive, pro: boolean) {
   }
   const swimmer = pro ? eliteProfile(d.code) : trainingProfile()
   return demo(d.code, d.site.id, d.target, loadout(kit, d.e, d.site).perks,
-    d.rules.name, swimmer, 0, 0, undefined, { recoverTo: pro ? 65 : 80 })
+    d.rules.name, swimmer, 0, 0, undefined, { recoverTo: pro ? 65 : 80 }, 'stock', d.opts.mode)
 }
 export function fastest(logs, code, target) {
   return logs

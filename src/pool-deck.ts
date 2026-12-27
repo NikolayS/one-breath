@@ -152,9 +152,18 @@ function startingBlocks(scene, u) {
       common +
       `
     uniform sampler2D badges;
+    uniform vec3 laneA,laneB;
     varying vec3 P,N;
     varying vec4 finishType;
     varying vec2 vUv;
+    // Two pockets share a sole. As the hips pass the lip, the heels
+    // peel away first and the contact patch rolls onto the toes.
+    float contact(vec3 hips){
+      if(hips.y<1.||hips.z>-24.44||P.z>-25.) return 0.;
+      float roll=smoothstep(-25.3,-24.53,hips.z);
+      vec2 p=vec2(abs(P.x-hips.x)-.067,P.z+25.106-.085*roll)/vec2(.104,.166-.072*roll);
+      return .58*exp(-1.22*dot(p,p))*(1.-smoothstep(-24.62,-24.44,hips.z));
+    }
     void main(){
       vec3 n=normalize(N),eye=normalize(cameraPosition-P);
       vec3 v=reflect(-eye,n),sun=normalize(vec3(-.48,1.,.31));
@@ -176,6 +185,7 @@ function startingBlocks(scene, u) {
       }else if(kind>1.5){
         float grain=hash(floor(P.xz*968.));
         paint+=.10*(grain-.5)*clamp(1.5-length(P-cameraPosition)*.36,0.,1.);
+        shade*=1.-contact(laneA)-contact(laneB);
         sheen=.07;
       }else if(kind>.5){
         // Brushed steel reflects the pool underfoot, the bright verge of

@@ -9,7 +9,7 @@ import { afterword, signals, waterline } from './surface.ts'
 import { watchPlay } from './play-focus.ts'
 import { turnAge, Dive, phases, events, clamp, mix, smooth, clock, raceClock, rulesFor, replayLead } from './engine.ts'
 import { splitClock } from './pace.ts'
-import { raceLimit } from './speed-apnea.ts'
+import { block, blockRun, raceLimit } from './speed-apnea.ts'
 import { sites, tour } from './world.ts'
 import { fresh, loadout, gear, slots } from './equipment.ts'
 import { sceneSite } from './conditions.ts'
@@ -21,6 +21,11 @@ import { cameraName, replayCamera, type ReplayCamera } from './replay-camera.ts'
 import { bindSpeedTrace, frameIndex, type SpeedGraph } from './speed-curve.ts'
 import { cueOf, noteWarning, titleOf, warningAt, warningsIn } from './warnings.ts'
 import { FilmTrack, readTrack } from './film-track.ts'
+// Column 20 records FIM pull strength. In speed races it was unused.
+// Older saves with the same discipline and system started at the wall.
+const fromBlock = (code: string, frames: number[][]) =>
+  frames[0][20] === 1 && !!raceLimit(events[code]?.speedEvent, 'Competition', 'CMAS')
+
 // A compact keyframe every fifth of a game second, plus each state transition.
 // Positions, rig state and exact stroke phase are retained independently of FPS.
 export class Film {
@@ -65,6 +70,7 @@ export class Film {
       (!d.earlyTurn || time - prev[0] < 62) &&
       // The catch, the pivot and the push all happen within a second or so.
       (!nearPlate(d) || time - prev[0] < 62) &&
+      (!d.blockStart || d.t > block.kick || time - prev[0] < 44) &&
       // Positive buoyancy changes the tempo through the last draw.
       // Capture the release before the reaching arm coasts past it.
       (!lastPull || time - prev[0] < 65) &&
@@ -103,6 +109,7 @@ export class Film {
             ...(d.eqLocked ? [1] : []),
           ]),
     ])
+    if (!prev && d.blockStart) this.frames[0][20] = 1
     // A relaxed shoulder keeps moving after the rope unloads. Save the
     // separate pull strength only when it differs from arm momentum.
     if (d.code === 'FIM' && p !== 6) {
@@ -169,6 +176,12 @@ export function inspect(s, frames, second) {
   s.t = second
   s.d = arrival(a, b, frac) / 100
   s.v = at(2) / 100
+  s.blockStart = fromBlock(s.code, frames)
+  if (s.blockStart && second < block.kick) {
+    const start = blockRun(second)
+    s.d = start.d
+    s.v = start.v
+  }
   s.energy = at(3) / 10
   // A surface keyframe in older saves reset drive to zero in a single
   // sample. Preserve the incoming momentum for the last stroke.
@@ -283,13 +296,15 @@ export function publicDemo({ code, site, target, system, delay = 0, hold = 0, ea
   }
   relaxed = relaxed && paceComparison(code, target)
   const log = demo(code, site, target, loadout(kit, events[code], sites[site]).perks,
-    system, avatar, delay, hold, early, false, relaxed ? 'relaxed' : specialist ? 'specialist' : 'stock')
+    system, avatar, delay, hold, early, false, relaxed ? 'relaxed' : specialist ? 'specialist' : 'stock', 'Competition')
   return { ...log, ascentPreview: !pool, finishPreview: pool, delay, hold, early, camera, cueAt, paused, graph, relaxed, preview: true, lighting: 'Daylight' }
 }
 export { publicDemo as ascentDemo }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number,
-  race: boolean | { recoverTo: number } = false, pace: 'stock' | 'specialist' | 'relaxed' = 'stock') {
-  const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
+  race: boolean | { recoverTo: number } = false, pace: 'stock' | 'specialist' | 'relaxed' = 'stock', mode = 'Training') {
+  const pad = raceLimit(events[code].speedEvent, mode, system)
+  const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training,
+    mode: pad ? 'Competition' : 'Training' })
   const taps = pace === 'relaxed' ? strokeControl(d) : null
   let driving = false
   // A faster catch in the fully equipped preview keeps the hand near
@@ -350,6 +365,7 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
     film.take(d, phase)
   }
   return { code, site, target, system: d.rules.name, kit: perks, intervention: d.intervention, blackout: d.blackout,
+    ...(d.blockStart ? { mode: d.opts.mode } : {}),
     film: film.frames, trace: d.trace, time: d.t, form: d.form, turnForm: d.turnForm, demo: true, breath: d.breath }
 }
 // Keep race time separate from the preparation and post-dive sequences.
@@ -357,7 +373,12 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
 export function timeline(log) {
   const finish = log.film.at(-1)[0] / 1000
   const hasSurface = log.film.at(-1)[6] === 6 && !log.tryFin
-  const start = log.tryFloat ? -12 : log.tryFin ? 0 : -replayLead(log)
+  const jump = fromBlock(log.code, log.film)
+  const padFinish = jump && hasSurface && log.film.at(-1)[1] >= 100 * log.target
+  // An early Surface freezes the race while the diver rises. Replaying
+  // that rise over the last second of a short race can put it in flight.
+  const surfaced = jump && hasSurface && !padFinish ? finish + .95 : finish
+  const start = log.tryFloat ? -12 : log.tryFin ? 0 : -replayLead(jump ? { mode:'Competition' } : log)
   const rules = rulesFor(log.system)
   const { seconds, handOnly } = rules
   const wearsClip = !!log.kit?.clip || events[log.code]?.pool
@@ -378,7 +399,7 @@ export function timeline(log) {
   // The latest sample: the prompt, a warning too brief to read, and the
   // player's own input. Null where the log doesn't say.
   const seen = { prompt: 0, missed: '', input: null as { held: boolean | null, urge: string } | null, look: null as ReturnType<typeof track.look> }
-  const end = finish + (completed ? lastAction + afterword(log.mode) : stamps ? stop : hasSurface ? 0.69 : 0)
+  const end = surfaced + (completed ? lastAction + afterword(log.mode) : stamps ? stop : hasSurface ? 0.69 : 0)
   function sample(d, now) {
     d.rules = rules
     d.card = log.card
@@ -412,7 +433,7 @@ export function timeline(log) {
     }
     const last = log.film.at(-1)
     const early = hasSurface && d.pool && (d.sta ? finish : last[1] / 100) + 0.01 < d.target
-    d.exitBlend = early ? smooth(1 - (finish - now) / 0.95) : 0
+    d.exitBlend = early ? smooth(1 - (surfaced - now) / 0.95) : 0
     d.deadline = seconds
     d.presentation = d.protocol = 0
     d.rest = log.rest || 0
@@ -427,7 +448,7 @@ export function timeline(log) {
       d.energy = log.entryReserve ?? 100
       d.phase = 'count'
       d.count = -now
-      return d.count > 2.56 ? 'Preparation' : 'Final breath'
+      return d.count <= 2.56 ? 'Final breath' : jump ? 'On the block' : 'Preparation'
     }
     // Exactly what was on screen, in either direction. Earlier films only have
     // the start of each warning: show it until the turn, the plate or the
@@ -444,7 +465,11 @@ export function timeline(log) {
       seen.prompt = warning[2]
     d.returnCue = cueOf(seen.prompt)
     if (now < finish || !hasSurface) return ''
-    const elapsed = now - finish
+    if (now < surfaced) {
+      d.phase = 'swim'
+      return 'Surfacing'
+    }
+    const elapsed = now - surfaced
     d.phase = 'protocol'
     d.deadline = seconds - Math.min(elapsed, stop)
     d.presentation = Math.max(0, elapsed - stop)
@@ -460,6 +485,7 @@ export function timeline(log) {
       }
       if (spoken && elapsed >= stop) d.protocol = 3
     }
+    if (padFinish) return 'Pad touch'
     return elapsed >= action.voice
       ? '“I’m OK”'
       : elapsed >= action.sign
@@ -473,7 +499,7 @@ export function timeline(log) {
   // can fall just before the first frame that actually shows the tag.
   const cues = []
   for (let t = start + 1; t < 0; t++) cues.push([t, 'tick'])
-  cues.push([0, 'top'])
+  cues.push([0, jump ? 'horn' : 'top'])
   let previous
   for (const frame of log.film) {
     const t = frame[0] / 1000
@@ -486,7 +512,7 @@ export function timeline(log) {
     if (frame[9] > 0 && frame[9] !== previous?.[9]) cues.push([t, frame[10] ? 'tag' : 'turn'])
     previous = frame
   }
-  if (hasSurface) cues.push([finish, 'surface'])
+  if (hasSurface) cues.push([surfaced, 'surface'])
   if (spoken) cues.push([finish + action.voice, 'voice'])
   function effects(audio, from, to) {
     for (const [t, id] of cues) {
@@ -497,7 +523,7 @@ export function timeline(log) {
       }
     }
   }
-  return { start, finish, end, sample, hasSurface, effects, warned, seen }
+  return { start, finish, end, sample, hasSurface, padFinish, surfaced, effects, warned, seen }
 }
 
 // Compare the same phase in one live rig. Equipment, camera, timing,
@@ -591,7 +617,7 @@ export function playFilm(host, state, log, done, bindSound,
     glance = to
   }
   const lengthCue = Number.isFinite(log.cue?.contact)
-  const loggedTime = !log.preview && log.card && (log.race || s.sprint
+  const loggedTime = track.padFinish ? raceClock(log.time ?? finish) : !log.preview && log.card && (log.race || s.sprint
     ? raceClock(log.time) : splitClock(log) ?? clock(log.time))
   const start = study?.start ?? track.start, duration = study?.end ?? track.end
   const hasSurface = !study && track.hasSurface
@@ -685,7 +711,7 @@ export function playFilm(host, state, log, done, bindSound,
       '×</button><button id="keyframe" class="chip">' +
         (study ? 'Restart' : lengthCue ? (atTime ? 'Wall' : 'Start') : s.pool ? 'Midpoint' : 'Turn') +
       '</button>' +
-      (hasSurface ? '<button class="chip" id="surfaceAt">Surface</button>' : '') +
+      (hasSurface ? '<button class="chip" id="surfaceAt">' + (track.padFinish ? 'Finish' : 'Surface') + '</button>' : '') +
       '</div><div id="stamp"></div></div></div></div>',
   )
   const get = (x) => host.querySelector(x),
@@ -910,7 +936,7 @@ export function playFilm(host, state, log, done, bindSound,
   get('#run').onclick = toggle
   if (hasSurface) get('#surfaceAt').onclick = () => {
     if(scene.followFin) follow(false)
-    seek(finish)
+    seek(track.surfaced)
   }
   if (study) {
     const buttons = host.querySelectorAll('[data-form]')
@@ -1052,7 +1078,9 @@ export function playFilm(host, state, log, done, bindSound,
     update(
       '#filmStat',
       study ? 'Form preview' : now < 0
-        ? 'Top in ' + Math.ceil(-now) + ' s'
+        ? (s.blockStart ? 'Horn in ' : 'Top in ') + Math.ceil(-now) + ' s'
+        : s.blockStart && now < block.kick ? now < block.entry ? 'Go · Block start' : 'Streamline'
+        : track.padFinish && now >= finish ? 'Clock stopped'
         : s.phase === 'protocol' && (log.surface || log.demo)
           ? s.rules.name + ' · ' + s.surfaceTime.toFixed(1) + ' s at surface'
           : (log.blackout || log.intervention) && now >= duration - 0.18
@@ -1081,7 +1109,8 @@ export function playFilm(host, state, log, done, bindSound,
       ? '.' + Math.floor(10 * (now - origin)) % 10 : ''
     // The logged swim excludes preparation and the surface protocol.
     // Keep both in the scrubber while the readout matches the judged time.
-    const elapsed = now < 0 ? '−' + clock(Math.ceil(-now)) : now >= finish ? loggedTime : clock(now) + tenths
+    const elapsed = now < 0 ? '−' + clock(Math.ceil(-now)) : now >= finish ? loggedTime :
+      s.blockStart ? raceClock(now) : clock(now) + tenths
     update('#stamp', loggedTime ? elapsed + ' / ' + loggedTime :
       clock(now - origin) + tenths + ' / ' + clock(duration - origin))
     graph?.setTime(now, copy.view === 3)

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { randGen } from './ocean.ts'
 import { breach, burst, heading, runoff } from './breach.ts'
 import { drainCapacity, maskDrainage } from './drainage.ts'
+import { block } from './speed-apnea.ts'
 
 // Only shade the small disturbed patch under the contact. Subdividing
 // the whole optical surface for the kick makes the expensive sky and
@@ -70,12 +71,23 @@ function entryFilm(world) {
     film.position.set(x, .012, z)
   }
 }
+// Both racers enter from the blocks on the same clock. A replay
+// recorded at the wall has no jump, even when the player does.
+function secondEntry(world, particles: T.Points | T.Mesh) {
+  if (!world.rival || !world.dive.blockStart || !world.dive.race.ghost.blockStart) return
+  const other = particles.clone()
+  other.frustumCulled = false
+  other.position.x = -2.5
+  other.scale.x = -1
+  particles.add(other)
+  return other
+}
 // A short plume of air entrained by the entry, wall kick or break at the surface.
 // Fixed seeds allow the particles to be reconstructed when scrubbing a replay.
 export function entryCloud(world) {
   const film = entryFilm(world)
   const n = world.low ? 65 : 173,
-    count = world.dive?.pool ? n : 3 * n,
+    count = world.dive?.pool && !world.dive.blockStart ? n : 3 * n,
     points = new Float32Array(count * 3),
     rng = randGen(251)
   for (let i = 0; i < count; i++) {
@@ -104,7 +116,17 @@ export function entryCloud(world) {
      float dt=age-r.y*.72;
      float age01=clamp(dt/2.6,0.,1.);
      vec3 p=vec3(r.x*(.18+age01*.43),-.13-.84*r.y,r.z*(.22+age01*.39));
-     if(kind>2.5){
+     if(kind>3.5){
+       // Air follows the hands into the lane. The shoulders and blade
+       // open up wider pockets behind them, each a little closer in.
+       dt=age-.39*r.y;
+       float sink=max(0.,dt), wake=1.-exp(-4.6*sink);
+       float width=.09+.12*smoothstep(.06,.28,r.y)+.12*smoothstep(.69,1.,r.y);
+       p.x=(width+.17*sink)*r.x;
+       p.y=-.045-wake*(.46+.54*rad);
+       p.z=3.34-.31*r.y-.96*smoothstep(.52,1.,r.y)+wake*(.63+.32*rad)+(.16+.19*sink)*r.z;
+       age01=sink/1.42;
+     }else if(kind>2.5){
        // Air pulled under by the hands, then a separate narrow wake
        // shed by the foot pockets and the two edges of the blade.
        float pass=step(.32,r.y);
@@ -139,7 +161,9 @@ export function entryCloud(world) {
      gl_Position=projectionMatrix*eye;
      gl_PointSize=clamp((.007+.023*rad*rad)*size/max(.22,-eye.z),1.,24.);
      amp=smoothstep(.0,.09,dt)*(1.-smoothstep(.78,1.,age01))*(1.-smoothstep(-.16,.02,p.y))*(.46+.38*rad);
-     if(kind>2.5){
+     if(kind>3.5){
+       amp*=1.-smoothstep(.45,1.36,dt);
+     }else if(kind>2.5){
        float shoulderWake=1.-step(.32,r.y);
        amp*=mix(.72,1.04,shoulderWake)*(1.-smoothstep(.42,1.13,dt));
        gl_PointSize*=mix(.69,.96,shoulderWake);
@@ -163,26 +187,29 @@ export function entryCloud(world) {
   })
   const plume = new T.Points(geo, mat)
   plume.frustumCulled = false
+  const rival = secondEntry(world, plume)
   world.scene.add(plume)
   return (d) => {
     film?.(d)
     const atSurface = d.phase === 'protocol'
     const push = d.pool && !atSurface
-    const time = atSurface ? d.surfaceTime : push ? d.pushTime : d.t
+    const jump = push && d.blockStart && !d.laps && !d.drift
+    if (rival) rival.visible = jump
+    const time = atSurface ? d.surfaceTime : jump ? d.t - block.entry : push ? d.pushTime : d.t
     plume.visible = world.state.motion && !d.sta && time > 0 && time < (push ? 2 : 3.32)
     if (!plume.visible) return
     uniforms.age.value = time
     const entry = d.phase === 'down' && !d.sled
-    geo.setDrawRange(0, entry ? count : n)
-    uniforms.kind.value = entry ? 3 : push ? d.laps && !d.sprint ? 2 : 1 : 0
+    geo.setDrawRange(0, entry || jump ? count : n)
+    uniforms.kind.value = jump ? 4 : entry ? 3 : push ? d.laps && !d.sprint ? 2 : 1 : 0
     uniforms.size.value = world.renderer.domElement.height
     const root = world.player.root
     plume.position.set(
       atSurface ? root.position.x : d.pool || entry ? 0 : 0.44,
       0,
-      atSurface ? root.position.z : d.pool ? (d.laps % 2 ? 24.83 : -24.83) : entry ? 0 : -0.63,
+      atSurface ? root.position.z : jump ? -25 : d.pool ? (d.laps % 2 ? 24.83 : -24.83) : entry ? 0 : -0.63,
     )
-    plume.rotation.y = d.pool && d.laps % 2 === 0 ? Math.PI : 0
+    plume.rotation.y = d.pool && !jump && d.laps % 2 === 0 ? Math.PI : 0
   }
 }
 
@@ -373,7 +400,7 @@ export function surfaceSpray(world) {
         gl_Position=projectionMatrix*view;
         float s=fract(position.y*173.);
         gloss=.32+.62*s;
-        gl_PointSize=clamp(scale*(.0026+.0066*s*s)/max(.33,-view.z),1.,8.);
+        gl_PointSize=clamp(max(1.,strength)*scale*(.0026+.0066*s*s)/max(.33,-view.z),1.,8.);
         if(lift>0.){
           // Torn water: mostly fine, a few heavy drops, drawn out by their speed.
           aspect=1.15+.5*speed;
@@ -408,9 +435,11 @@ export function surfaceSpray(world) {
   // the depth of the spray. Draw it after the submerged film and air on
   // both the setup pass and the first splash. Keep opaque depth testing.
   drops.renderOrder = 10
+  const rival = secondEntry(world, drops)
   world.scene.add(drops)
   // Low keeps to the foam and the drops.
   const sheet = world.low ? null : tornSheet(uniforms.light, uniforms.way), glass = world.low ? null : lensDrops(uniforms.light)
+  const secondSheet = sheet && secondEntry(world, sheet)
   for (const extra of [sheet, glass]) if (extra) {
     extra.frustumCulled = extra.visible = false
     extra.renderOrder = extra === glass ? 900 : 9
@@ -425,6 +454,8 @@ export function surfaceSpray(world) {
     world.paneDrops = glass
   }
   return (d, depart, surface, remove: number) => {
+    if (rival) rival.visible = false
+    if (secondSheet) secondSheet.visible = false
     if (sheet) sheet.visible = false
     if (glass) glass.visible = false
     const pouring = surface && world.state.motion && world.camera.position.y > -.15 && remove > .5 && remove < 1.53
@@ -487,7 +518,8 @@ export function surfaceSpray(world) {
     }
     uniforms.lift.value = 0
     const returning = d.up || surface
-    const time = returning ? -1 : depart - (d.pool ? 0.18 : 0.27)
+    const jump = d.blockStart && !d.laps && !d.drift
+    const time = returning ? -1 : depart - (jump ? block.entry : d.pool ? .18 : .27)
     const on = world.state.motion && world.camera.position.y > -0.15 && time >= 0 && time < 1.34
     drops.visible = on && time < 0.614
     hit.w = 0
@@ -495,9 +527,24 @@ export function surfaceSpray(world) {
     if (!on) return
     // World-space impact at the point of immersion. Do not follow the
     // athlete once underwater or the wave travels with the hips.
-    const z = d.pool ? (d.laps % 2 ? 1 : -1) * (d.sta ? 24.12 : 24.30) : 0.149
+    const z = jump ? -21.72 : d.pool ? (d.laps % 2 ? 1 : -1) * (d.sta ? 24.12 : 24.30) : 0.149
     drops.position.set(d.pool ? 0 : 0.935, 0, z)
-    const energy = d.sta ? 0.46 : 1
+    if (jump) {
+      material.depthWrite = true
+      if (rival) rival.visible = true
+      // A short crown rolls out when the shoulders follow the hands.
+      if (sheet && world.state.view !== 2 && time > .045 && time < .345) {
+        sheet.visible = true
+        if (secondSheet) secondSheet.visible = true
+        sheet.position.copy(drops.position)
+        const u = sheet.material.uniforms
+        u.age.value = time - .045
+        u.lift.value = 1.76
+        u.way.value.set(0, .42)
+        u.seed.value = 1.64
+      }
+    }
+    const energy = jump ? 1.48 : d.sta ? 0.46 : 1
     hit.set(
       drops.position.x,
       z,

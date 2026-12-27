@@ -39,7 +39,7 @@ import { ambientDusk, torchPlan } from './head-torch.ts'
 import { lobsterSeason, nightNote, nightSites } from './night-plan.ts'
 import { night, nightAward, nightCard } from './night-dives.ts'
 import { competitionPace } from './competition-times.ts'
-import { raceCard, raceLengths, raceLimit } from './speed-apnea.ts'
+import { block, raceCard, raceLengths, raceLimit } from './speed-apnea.ts'
 import { strokeControl } from './glide.ts'
 import { easier, pullReadout } from './pull-timing.ts'
 import { legTimes, legStart, previousDive, paceAt, splitCard, splitClock, splitTime, lengthLabel } from './pace.ts'
@@ -1736,7 +1736,7 @@ async function start(floating = false, firstPerson = false) {
       btn('fill', '<span id="fillText"></span><i id="fillBar"></i>', 'secondary', 'id="mouthfill" aria-keyshortcuts="Q" hidden') +
       '<div id="glideMeter" hidden><div><strong id="glideLabel">Glide</strong><span id="glideValue"></span></div><div class="glideBars"><i></i><i></i><i></i></div></div>' +
       '<div id="ruler"><div id="index"></div></div>' +
-      '<div id="prepState"><span></span><b>Surface preparation</b><time>00:00</time>' +
+      '<div id="prepState"><span></span><b id="prepLabel">Surface preparation</b><time>00:00</time>' +
       btn('firstView', icon('eye', 17) + '<strong id="firstLabel">First person</strong>', 'firstView',
         'aria-keyshortcuts="V" title="Toggle first person (V)"') + '</div>' +
       '<div id="trainer" aria-live="polite"></div><div id="inhale" hidden><i></i></div><div class="command">' +
@@ -1983,7 +1983,7 @@ function loop(ts) {
     }
   }
   const atSurface = dive.phase === 'ready' || dive.phase === 'count' || dive.phase === 'protocol'
-  const { shot, returning } = waterline(dive)
+  const { shot, returning, jumping } = waterline(dive)
   const entry = !dive.finished && shot > 0
   // Start lining up the judging view while there is still time to
   // travel a short arc. Waiting until the lift whips the camera around.
@@ -1992,7 +1992,9 @@ function loop(ts) {
   } else cameraControls.settleGaze(dt)
   const ramp = !dive.pool && !dive.up && !dive.sled ? smooth((dive.t-3.35)/1.6) : 1
   const pace = atSurface || entry ? 1 : 1+(simRate-1)*ramp
-  if (dive.emerging != null) {
+  // Accept an early Surface during the jump. Finish entering the water
+  // before the diver can turn up again.
+  if (dive.emerging != null && !jumping) {
     // Finish the rise before starting the independent judging clock.
     dive.emerging += dt
     dive.exitBlend = smooth(dive.emerging / 0.95)
@@ -2046,13 +2048,15 @@ function loop(ts) {
     if (dive.strokes) dive.strokes.tick(dive, tick, held)
     else dive.tick(tick, held)
     // A plate or wall touch may fit entirely between two display frames.
-    if (before !== dive.phase || dive.earlyTurn || (dive.pool && !dive.sta && dive.pushTime < .9))
+    if (before !== dive.phase || dive.earlyTurn || (dive.pool && !dive.sta && dive.pushTime < .9) ||
+      (dive.blockStart && dive.t <= block.kick))
       film.take(dive, dive.cycle)
     acc -= tick
     if (dive.phase === 'protocol' && before !== dive.phase) {
       powerUp()
       acc = 0
     }
+    if (jumping && dive.emerging != null && dive.t >= block.level) break
   }
   // Lift the head out before the judging clock, as for a player's own stop.
   if (dive.gaveInAt != null) surfaceNow()
@@ -2065,8 +2069,10 @@ function loop(ts) {
       playback.mute()
       $('#hud').hidden=true
       const message = dive.blackout ? 'Blackout' : 'Dive stopped'
+      const response = scene.rescue.onBlock ? 'The attempt ends on the starting block.' :
+        'The safety diver brings ' + (dive.sta || dive.pool ? 'your diver to the air' : 'your diver up') + '.'
       game.insertAdjacentHTML('beforeend','<div id="intervention" role="status"><div><b>' +
-        message + '</b><span>The safety diver brings ' + (dive.sta || dive.pool ? 'your diver to the air' : 'your diver up') + '.</span></div></div>')
+        message + '</b><span>' + response + '</span></div></div>')
     }
     scene.rescue.step(dt)
     if (!scene.rescue.done) {
@@ -2196,8 +2202,8 @@ function drawHud() {
   const turning = platePivot(d)
   const rising = d.up && !d.hauled && !turning && lift > 0 && (d.lineReleased || d.drive < 0.18) && d.v < -0.05
   const phaseNames = {
-    ready: pool ? 'At the wall' : 'On the line',
-    count: 'Official top',
+    ready: d.blockStart && !d.drift ? 'On the block' : pool ? 'At the wall' : 'On the line',
+    count: d.blockStart ? 'Start horn' : 'Official top',
     down: d.automatic
       ? 'Sled descent'
       : d.entering ? 'Duck dive' : d.b > 0.08 && d.v > 0.4 && d.drive < 0.16
@@ -2236,7 +2242,8 @@ function drawHud() {
     $('#waterReadout').classList.toggle('warm', d.thermal?.change > 0)
     setText('paceInfo', layerName(d.site, d.depth))
   }
-  if (pool) setText('laneTrim', d.lane && d.phase === 'swim'
+  const launching = d.blockStart && phase === 'swim' && d.t < block.kick
+  if (pool) setText('laneTrim', d.lane && d.phase === 'swim' && !launching
     ? pitchLabel(d.lane.pitch) + ' · ' + forceLabel(lift) + ' N' : '')
   if (d.race) {
     const delta = d.d - d.race.ghost.d
@@ -2277,7 +2284,7 @@ function drawHud() {
       if (marker.textContent !== sample.label) marker.textContent = sample.label
     }
   }
-  $('#secondaryGauge').toggleAttribute('hidden', protocol || ready || count)
+  $('#secondaryGauge').toggleAttribute('hidden', protocol || ready || count || launching)
   const ears = phase === 'down' && !d.braking
   const charge = $('#mouthfill')
   const locked = d.eqLocked
@@ -2340,7 +2347,7 @@ function drawHud() {
       : ready
         ? tired ? tired.start : 'Take one breath'
         : count
-          ? 'Official top in ' + Math.ceil(d.count)
+          ? (d.blockStart ? 'Horn in ' : 'Official top in ') + Math.ceil(d.count)
           : d.automatic
             ? d.code === 'SKA' ? 'Stone' : 'Sled'
             : e.action,
@@ -2397,6 +2404,7 @@ function drawHud() {
   if (ready) {
     const counter = $('#prepState time'),
       elapsed = clock(scene.time)
+    setText('prepLabel', d.blockStart && !away ? 'On the block' : 'Surface preparation')
     setText('firstLabel', scene.state.view === 2 ? views[scene.outsideView] + ' camera' : 'First person')
     if (counter.textContent !== elapsed) counter.textContent = elapsed
     title = e.name + ' · ' + pretty(d.code, d.target)
@@ -2415,7 +2423,8 @@ function drawHud() {
             d.code === 'FIM' ? 'Tap Pull, glide, then tap again while you still move. Or just hold.' :
             'After the countdown, tap or hold to swim.') + (d.assist ? '' : ' Tap E to equalize.')
   } else if (count) {
-    title = d.count <= 2.56 ? 'Final breath' : d.snorkel && d.count <= snorkelLead(d.snorkel) ? 'Lift head · release snorkel' : 'Surface preparation'
+    title = d.count <= 2.56 ? 'Final breath' : d.blockStart ? 'On the block' :
+      d.snorkel && d.count <= snorkelLead(d.snorkel) ? 'Lift head · release snorkel' : 'Surface preparation'
     hint = d.strokes?.queued ? 'First stroke queued' : 'Breathe normally. Only your diver holds their breath.'
   } else if (protocol) {
     title = d.rules.name + ' · Surface protocol'
@@ -2457,6 +2466,9 @@ function drawHud() {
       title = 'Wall turn'
       hint = 'Press T for the next length.'
     }
+  } else if (launching || (d.blockStart && d.emerging != null)) {
+    title = d.emerging != null ? 'Surfacing after entry' : d.t < block.entry ? 'Go · Block start' : 'Streamline'
+    hint = d.emerging != null ? '' : 'Hold Space to sprint.'
   } else if (phase === 'swim' && d.pushTime < .86) {
     title = d.pushTime < 0 ? (d.laps && !d.sprint ? 'Tuck and pivot' : 'Set at the wall')
       : d.pushTime < .4 ? 'Push off' : 'Glide'
@@ -2621,7 +2633,7 @@ function drawHud() {
         (d.sprint ? ' Recover, then tap Push off.' : d.target > 50 ? ' Tap Turn at the wall.' : '')
   }
   if (ready && !away) {
-    if (d.raceLimit) hint = 'Finish at the pad by ' + clock(d.raceLimit) + '. Recover at each wall, then push off.'
+    if (d.raceLimit) hint = 'Your diver starts on the horn. Touch the final pad by ' + clock(d.raceLimit) + '.'
     // A full-rest practice goal is misleading during a short surface
     // interval, especially after switching to another event at the buoy.
     if (d.energy < 100) {
@@ -4197,7 +4209,8 @@ async function review(log, previewSite: boolean | string = false, siteId = state
           ? previewTarget(place)
           : state.target
     const kit = loaner ? withItem(gear.find((g) => g.id === '1-7')) : fin ? withItem(fin) : state
-    const item = log || demo(code, siteId, target, loadout(kit, events[code], place).perks, state.system)
+    const item = log || demo(code, siteId, target, loadout(kit, events[code], place).perks, state.system,
+      undefined, 0, 0, undefined, false, 'stock', state.mode)
     if (!log && !fin) item.weather = snapshot(place)
     if (broadcast) item.broadcast = true
     if (fin?.s === 10) item.tryFloat = fin.name

@@ -68,7 +68,8 @@ function diveControls(touch:boolean, d:Dive):Rows {
   const pad = d.raceLimit > 0
   const hand = d.rules.handOnly, clip = !!d.gear.clip
   const key = (label:string, binding:string) => touch ? label : binding
-  const intro:Rows = [[key('Start','Space'), 'Take one breath. Only your diver holds it.']]
+  const intro:Rows = [[key('Start','Space'), d.blockStart ?
+    'Start the countdown. Your diver leaves the block on the horn.' : 'Take one breath. Only your diver holds it.']]
   if (d.sta) intro.push(
     [key('Focus','Space'), 'Keep the dot near the middle with short presses.'],
     [key('Respond','E'), 'Answer each check.'],

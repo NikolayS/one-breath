@@ -2216,8 +2216,15 @@ export class Horizon {
       h = r.domElement.height
     this.cols.setSize(w, h)
     this.mirror.setSize(Math.max(1, Math.floor(w * 0.45)), Math.max(1, Math.floor(h * 0.45)))
-    const nearby = (actor) =>
-      actor?.root.visible ? T.MathUtils.smoothstep(actor.root.position.y, -0.93, -0.49) : 0
+    const nearby = (actor) => {
+      if (!actor?.root.visible) return 0
+      const y = actor.root.position.y
+      const near = T.MathUtils.smoothstep(y, -.93, -.49)
+      // During a block start the hands cut the water first. Keep the
+      // breathing ripples off the surface until the torso follows.
+      const jump = actor === player ? world.dive.blockStart : actor === world.rival && world.dive.race?.ghost.blockStart
+      return jump ? near * (1 - T.MathUtils.smoothstep(y, .04, .32)) : near
+    }
     const [lead, second] = world.officials?.team || []
     const escort = world.safety || (lead?.root.visible ? lead : world.rival)
     if (escort) u.escort.value.set(escort.root.position.x, escort.root.position.z)
