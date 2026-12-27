@@ -3,6 +3,7 @@
 // too early costs nothing and earns nothing.
 import assert from 'node:assert/strict'
 import { cameraScene } from './camera-scene.ts'
+import { turnRig } from './turn-rig.ts'
 import { V } from '../src/ocean.ts'
 import { Dive, events } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
@@ -237,4 +238,39 @@ console.log(whole.length + ' timed pulls · slip ' + (1000 * slip).toFixed(0) + 
 assert(slip < .012 && off < .012, 'The hand slid along the line')
 assert(reach > .44 && knee < 45, 'Short pull or a kick')
 assert(roll > 4 && roll < 60, 'Shoulders are rigid or spin')
+
+// The first catch, the handover at the plate and the release at the
+// float fall outside the complete pulls above. A centred palm can still
+// thread the rope between two fingers or close through the stopper.
+const rig = turnRig(w, { hands: /Hand/ })
+for (const [target, who, style] of [[10, 'beginner', 'hold'], [10, 'beginner', 'cue'], [35, 'experienced', 'hold']] as const) {
+  const centre = V(), ball = V(0, .056 - target, 0)
+  const gap = { entry: Infinity, plate: Infinity, float: Infinity }
+  let stopper = Infinity, anchored = 0
+  swim(target, who, style, 60, d => {
+    const remaining = target - d.d
+    let edge: keyof typeof gap
+    if (d.phase === 'down' && d.t > 2.2 && d.t < 3) edge = 'entry'
+    else if (d.phase === 'down' && remaining < 1.65) edge = 'plate'
+    else if (d.up && d.d < 3.2 && d.d > 1.4) edge = 'float'
+    else return
+    rig.draw(d, d.t)
+    let nearest = Infinity
+    for (const p of rig.skinOf('hands')) {
+      nearest = Math.min(nearest, p.distanceTo(w.diveLine.sample(-p.y, centre)))
+      if (edge === 'plate') stopper = Math.min(stopper, p.distanceTo(ball))
+    }
+    gap[edge] = Math.min(gap[edge], nearest)
+    if (edge === 'plate' && remaining > .22 && remaining < .5) {
+      const { fingers } = w.player.arms[1]
+      const palm = fingers[2][0].pos.clone().lerp(fingers[0][2].pos, .5)
+      if (rig.fromLine(palm) < .012) anchored++
+    }
+  })
+  const run = target + ' m ' + who + ' ' + style
+  for (const [edge, least] of Object.entries(gap))
+    assert(Number.isFinite(least) && least > .008, run + ' ' + edge + ' skin to line centre ' + (least * 1000).toFixed(1) + ' mm')
+  assert(stopper > .061 && gap.entry < .015 && gap.plate < .015, run + ' missed the line or caught the ball')
+  if (who === 'beginner' && style === 'hold') assert(anchored > 4, 'The watch hand skipped the last catch')
+}
 console.log('PASS · A glide before the next pull pays, a held button costs what it did, and extra taps do nothing')

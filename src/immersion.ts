@@ -49,6 +49,8 @@ export interface Haul {
   carry: number
   // Repeatable variation of this pull, -1..1.
   tone: number
+  // Blend into the turn grip when the catch would land at the stopper.
+  plateGrip: number
 }
 
 // Shape one pull from its number and the depth it was planted at. Both
@@ -62,5 +64,10 @@ export function haul(d: Dive, cycle: number): Haul {
   const lift = d.buoyancyAt(plant)
   const against = smooth(((d.up ? -lift : lift) + 6) / 30)
   const effort = clamp(1 - (1 - against) * (1 - .8 * launch) + .11 * tone)
-  return { effort, tone, reach: .018 * scatter(n, 6), carry: .014 + .034 * effort + .006 * scatter(n, 7) }
+  const reach = .018 * scatter(n, 6)
+  // Decide at the catch. Rechecking the swimmer's depth during the draw
+  // would move a loaded hand from above the ball to below it.
+  const gap = d.target - (plant + catchReach + reach)
+  const plateGrip = d.up ? 0 : 1 - smooth((gap - .18) / .2)
+  return { effort, tone, reach, plateGrip, carry: .014 + .034 * effort + .006 * scatter(n, 7) }
 }
