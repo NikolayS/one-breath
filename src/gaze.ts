@@ -134,7 +134,7 @@ export function recoveringFace(rig: Athlete, finish: Finish, t: number, who: Ath
     down = mix(before.down, down, smooth(t / .08))
   }
   // Tired lids, in bright light. They never go back to wide open.
-  const lull = mix(.09, .17, smooth((t - .9) / 1.2)), shut = Math.max(blink, free * blinks(t, 5, .3), free * look.blink)
+  const lull = mix(.08, .13, smooth((t - .9) / 1.2)), shut = Math.max(blink, free * blinks(t, 5, .3), free * look.blink)
   expression.value.x = lull + (1 - lull) * shut
   expression.value.y = clamp(aside, -1.25, 1.25)
   focus.value.x = clamp(down, -1.1, 1.35)

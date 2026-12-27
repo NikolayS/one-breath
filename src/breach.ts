@@ -2,7 +2,7 @@
 // the crown of the hood breaks the surface, drives the splash, the rings, the
 // water that runs off and the shine that dries. It follows from the state of the
 // dive, so a replay or a seek finds every drop in its place.
-import { Vector3, type Vector4 } from 'three'
+import { type Vector2, Vector3, type Vector4 } from 'three'
 import { drainFlight } from './drainage.ts'
 import type { Athlete } from './diver.ts'
 import type { Dive } from './engine.ts'
@@ -22,6 +22,13 @@ export function breach(d: Dive) {
   if (d.exitBlend > 0) return { age: rise * d.exitBlend, speed }
   const left = d.sta ? Infinity : d.pool ? d.target - d.d : d.up ? d.d : Infinity
   return left < crown ? { age: (crown - left) / speed, speed } : null
+}
+
+/** Which way over the water the break throws it, and how much of it: along the lane
+ * at the speed of the swimmer, or a little ahead of the chest on the line. */
+export function heading(d: Dive, way: Vector2) {
+  if (d.sta) return way.set(0, 0)
+  return d.pool ? way.set(0, Math.ceil(Math.min(d.d, d.target) / 50 - .001) % 2 ? .7 : -.7) : way.set(-.14, .5)
 }
 
 /** No two breaks are alike. Drawn from the dive itself, so a replay has the same one. */

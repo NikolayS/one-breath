@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { randGen } from './ocean.ts'
-import { breach, burst, runoff } from './breach.ts'
+import { breach, burst, heading, runoff } from './breach.ts'
 import { drainCapacity, maskDrainage } from './drainage.ts'
 
 // Only shade the small disturbed patch under the contact. Subdividing
@@ -186,10 +186,11 @@ export function entryCloud(world) {
   }
 }
 
-// The hood lifts a dome of water. It tears open at the top, what is left stands for
-// a moment as a ragged crown and falls. The shoulders bring up a second, lower one.
-function tornSheet(light: T.IUniform) {
-  const around = 72, rows = 12, at: number[] = [], index: number[] = []
+// The hood comes up through a film that clings to it and tears at once. What it threw
+// aside stands for a moment as ragged fingers, highest and farthest out where the
+// movement goes, and falls. The shoulders bring up a second, lower lot.
+function tornSheet(light: T.IUniform, way: T.IUniform<T.Vector2>) {
+  const around = 144, rows = 9, at: number[] = [], index: number[] = []
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= around; i++) at.push(i / around, j / rows, 0)
   for (let j = 0; j < rows; j++) for (let i = 0; i < around; i++) {
     const a = j * (around + 1) + i, b = a + around + 1
@@ -199,30 +200,37 @@ function tornSheet(light: T.IUniform) {
   geometry.setAttribute('position', new T.Float32BufferAttribute(at, 3))
   geometry.setIndex(index)
   return new T.Mesh(geometry, new T.ShaderMaterial({
-    uniforms: { age: { value: 0 }, lift: { value: 1 }, seed: { value: 0 }, light },
+    uniforms: { age: { value: 0 }, lift: { value: 1 }, seed: { value: 0 }, light, way },
     side: T.DoubleSide,
     vertexShader: `
       uniform float age,lift,seed;
-      varying vec3 sheet;
+      uniform vec2 way;
+      varying vec4 sheet;
       varying float tall;
       void main(){
-        float a=6.2831853*position.x, up=1.-position.y, late=step(.30,age), dt=age-.30*late;
-        float finger=.5+.27*sin(5.*a+seed)+.23*sin(11.*a-1.7*seed+2.*late);
-        float open=late>.5?1.:smoothstep(.03,.12,dt);
-        // Over the crown, just ahead of it.
+        float up=1.-position.y, late=step(.30,age), dt=age-.30*late, turn=seed+2.6*late;
+        float a=6.2831853*position.x;
+        float finger=.46+.23*sin(4.*a+turn)+.19*sin(7.*a-1.7*turn)+.12*sin(13.*a+2.9*turn);
+        // The sides of a finger draw together towards its tip.
+        a+=.075*up*(.92*cos(4.*a+turn)+1.33*cos(7.*a-1.7*turn)+1.56*cos(13.*a+2.9*turn));
+        float along=way.x*cos(a)+way.y*sin(a), power=1.+.85*along;
+        float open=late>.5?1.:smoothstep(.015,.075,dt);
+        // Over the hood itself, no more than a finger's breadth away from it.
         float over=1.5708*position.y;
-        vec2 dome=vec2(.015+.135*sin(over),(.035+.05*lift+1.05*lift*dt)*cos(over));
-        float rise=max(0.,lift*mix(.62+.75*finger,.42+.55*finger,late)*dt-4.4*dt*dt)+.02*(1.-smoothstep(.0,.25,dt));
-        vec2 crown=vec2(mix(.135,.20,late)+dt*lift*(.30+.35*finger)+up*up*(.03+.22*dt),rise*up);
+        vec2 dome=vec2(.010+.106*sin(over),(.018+.03*lift+.62*lift*dt)*cos(over));
+        float rise=max(0.,lift*power*mix(.46+.78*finger,.36+.80*finger,late)*dt-4.4*dt*dt);
+        vec2 crown=vec2(mix(.120,.195,late)+dt*lift*(.20+.52*finger)*power+up*up*(.012+.30*dt*finger),rise*up);
         vec2 p=mix(dome,crown,open);
-        p.x*=1.+.07*sin(3.*a+2.3*seed);
-        sheet=vec3(position.x,position.y,dt);
+        p.x*=1.+.06*sin(3.*a+2.3*seed);
+        sheet=vec4(position.x,position.y,dt,finger+.30*along);
         tall=rise;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x*cos(a),p.y,p.x*sin(a),1.);
+        // The tips run on with the swimmer.
+        vec2 drift=way*lift*dt*.42*up;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p.x*cos(a)+drift.x,p.y,p.x*sin(a)+drift.y,1.);
       }`,
     fragmentShader: `
       uniform float light,seed;
-      varying vec3 sheet;
+      varying vec4 sheet;
       varying float tall;
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float noise(vec2 p,float wrap){
@@ -232,13 +240,15 @@ function tornSheet(light: T.IUniform) {
       }
       void main(){
         float up=1.-sheet.y, dt=sheet.z;
-        // Threads drawn out by the fall, holes between them that grow from the top.
-        float n=.55*noise(vec2(sheet.x*26.,sheet.y*2.6-5.*dt),26.)+.30*noise(vec2(sheet.x*64.,sheet.y*6.-9.*dt),64.)+.15*noise(vec2(sheet.x*150.,sheet.y*17.),150.);
-        float torn=smoothstep(.015,.20,dt)*(.36+.42*up)+.42*smoothstep(.16,.42,dt);
-        if(n<torn||tall<.004)discard;
-        float edge=1.-smoothstep(.0,.13,n-torn);
-        vec3 c=mix(vec3(.20,.42,.46),vec3(.62,.80,.86),smoothstep(.25,.75,n)*.8+.2*up);
-        c=mix(c,vec3(.93,.97,.98),max(edge*.85,step(.80,noise(vec2(sheet.x*210.,sheet.y*26.-14.*dt),210.))));
+        // Threads drawn out along the flight, down to the size of a drop.
+        float n=.30*noise(vec2(sheet.x*34.,sheet.y*1.7-4.*dt),34.)+.40*noise(vec2(sheet.x*118.,sheet.y*3.4-6.*dt),118.)+.30*noise(vec2(sheet.x*260.,sheet.y*11.-11.*dt),260.);
+        // Open from the first moment, most between the fingers and at their tips.
+        float torn=.33+smoothstep(.01,.10,dt)*(.09+.17*up)+.24*smoothstep(.10,.36,dt)+.34*(.5-min(.72,sheet.w))*(.35+up);
+        if(n<torn||tall<.003)discard;
+        float edge=1.-smoothstep(0.,.11,n-torn);
+        // Clear water shows the sea through it. Only its torn rim is white.
+        vec3 c=mix(vec3(.15,.33,.39),vec3(.58,.75,.81),smoothstep(.34,.72,n)*.7+.3*up);
+        c=mix(c,vec3(.88,.95,.97),edge*(.34+.5*up));
         gl_FragColor=vec4(light*c,1.);
       }`,
   }))
@@ -311,6 +321,7 @@ export function surfaceSpray(world) {
     scale: { value: 720 },
     strength: { value: 1 },
     lift: { value: 0 },
+    way: { value: new T.Vector2() },
     light: { value: 1 - world.sea.u.dusk.value * 0.63 },
   }
   const material = new T.ShaderMaterial({
@@ -319,6 +330,7 @@ export function surfaceSpray(world) {
     depthWrite: false,
     vertexShader: `
       uniform float age,strength,scale,lift;
+      uniform vec2 way;
       attribute vec2 bead;
       varying float gloss,aspect;
       void main(){
@@ -337,6 +349,7 @@ export function surfaceSpray(world) {
         float speed=position.z;
         float r=.082+.113*position.y+dt*(.28+.69*speed);
         float height=dt*(strength*(.56+1.17*speed)-4.905*dt);
+        vec2 ahead=vec2(0.);
         if(lift>0.){
           // The hood brings up a collar of water that breaks off its sides. The
           // shoulders follow with a second, wider and lower one.
@@ -346,10 +359,13 @@ export function surfaceSpray(world) {
           theta=(finger+.5+.55*(fract(position.x*120.)-.5))*.5236+late;
           speed=mix(own,speed,.42);
           dt=age-mix(.01+.09*own+.05*part,.30+.16*own+.06*part,late);
-          r=mix(.092,.17+.05*own,late)+dt*lift*(.16+.66*speed*speed);
-          height=dt*(lift*mix(.70+1.12*speed*speed,.46+.86*speed,late)-4.905*dt);
+          // Most of it goes where the swimmer goes, and goes on that way.
+          float power=1.+.62*(way.x*cos(theta)+way.y*sin(theta));
+          r=mix(.092,.17+.05*own,late)+dt*lift*(.16+.66*speed*speed)*power;
+          height=dt*(lift*mix(.70+1.12*speed*speed,.46+.86*speed,late)*mix(1.,power,.5)-4.905*dt);
+          ahead=way*lift*dt*(.12+.40*speed);
         }
-        vec3 p=vec3(r*cos(theta),height,r*sin(theta));
+        vec3 p=vec3(r*cos(theta)+ahead.x,height,r*sin(theta)+ahead.y);
         vec4 view=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*view;
         float s=fract(position.y*173.);
@@ -391,7 +407,7 @@ export function surfaceSpray(world) {
   drops.renderOrder = 10
   world.scene.add(drops)
   // Low keeps to the foam and the drops.
-  const sheet = world.low ? null : tornSheet(uniforms.light), glass = world.low ? null : lensDrops(uniforms.light)
+  const sheet = world.low ? null : tornSheet(uniforms.light, uniforms.way), glass = world.low ? null : lensDrops(uniforms.light)
   for (const extra of [sheet, glass]) if (extra) {
     extra.frustumCulled = extra.visible = false
     extra.renderOrder = extra === glass ? 900 : 9
@@ -442,6 +458,7 @@ export function surfaceSpray(world) {
       // Below zero tells the water that somebody came up here, and how fast.
       hit.set(drops.position.x, drops.position.z, age, -Math.min(1.2, .22 + .62 * speed) * (1 - T.MathUtils.smoothstep(age, 1.4, 4.4)))
       uniforms.age.value = age
+      heading(d, uniforms.way.value)
       uniforms.lift.value = Math.min(1.35, .30 + .58 * speed)
       uniforms.scale.value = world.renderer.domElement.height
       world.burst = burst(d)

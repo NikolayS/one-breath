@@ -2178,7 +2178,7 @@ export class DiveScene {
       else liveFace(player, d, t, waiting || !!d.drift, sights)
     }
     if (!first && pose.finish) {
-      const lead = this.answering, others: Sight[] = [{ at: player.head.localToWorld(V(-.1, -.12, 2)), weight: .9 }]
+      const lead = this.answering?.head ? this.answering : undefined, others: Sight[] = [{ at: player.head.localToWorld(V(-.1, -.12, 2)), weight: .9 }]
       // The safety diver, if it is a judge who gets the sign.
       if (since > 1.6) for (const rig of crew) if (rig !== lead && rig.root.position.distanceTo(mask) < 5) others.push({ at: rig.head.localToWorld(V(0, .09, .1)), weight: 1.6 })
       recoveringFace(player, pose.finish, since, lead, others, before)
