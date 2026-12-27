@@ -47,7 +47,7 @@ async function run() {
     return
   }
   if (params.get('suite') === 'cloud') {
-    text.textContent = cloudCheck() + '\nComplete'
+    text.textContent = cloudCheck(quality === 'Low') + '\nComplete'
     return
   }
   if (params.get('suite') === 'depth') {

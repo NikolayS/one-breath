@@ -333,16 +333,17 @@ float halo(vec3 dir,float s0,float fall,float lift,float above,float below){
 float level(float blur,float scale){return log2(max(1.,scale*blur));}
 void main(){
  vec3 dir=normalize((rays*vec4(at*2.-1.,1.,1.)).xyz);
- float cloud=layers.y, thick=layers.z, swell=min(1.,.5*thick);
+ float basin=island.z, cloud=layers.y, thick=layers.z, swell=min(1.,.5*thick);
  vec2 drift=vec2(.0023,-.0014)*t;
  // Metres below the mean top of the suspension, at the lens and per metre.
  float s0=-eye.y-cloud, fall=-dir.y;
  float slope=fall<0.?min(fall,-.0004):max(fall,.0004);
  // The march needs headroom for the column behind an ascending swimmer.
- float lid=1.3*swell+.75*max(0.,wake.z);
+ float lid=1.3*swell+.75*max(0.,wake.z)+.4*basin;
  float a=(-lid-s0)/slope, b=(thick+3.2-s0)/slope;
  float near=max(0.,min(a,b)), far=min(max(a,b),32.);
  float clear=1., lum=0., torch=0., weight=0., where=0., square=0., deepest=0.;
+ float pockets=0., under=basin*smoothstep(thick-.6,thick+.8,s0);
  float grazing=texel/max(.09,abs(fall));
  // Clear water between the lamp and either face of the cloud.
  float above=max(0.,torchSource.y+cloud), below=max(0.,-torchSource.y-cloud-thick);
@@ -352,7 +353,7 @@ void main(){
    float room=(far-near)*.0625, span=(far-near)*pow(1.+room*room*room*room,-.25);
    // Within the haze the first metre holds nearly all of the light.
    float within=smoothstep(-1.6,.3,s0)*smoothstep(thick+3.2,thick+1.,s0);
-   float lift=0., previous=near, s=s0+fall*near, here=0.;
+   float lift=0., previous=near, s=s0+fall*near, here=0., base=0.;
    for(int i=0;i<=STEPS;i++){
      float q=float(i)/float(STEPS);
      float next=near+span*mix(q*mix(.12,1.,q),q*mix(.03,1.,q*q),within);
@@ -364,21 +365,32 @@ void main(){
      vec4 small=textureLod(silk,turn*p.xz*.197-1.9*drift+.085*(broad.xy-.5)+.020*end,level(blur,50.));
      // The bank lifts the water that laps against it, and the swimmer
      // draws a column through the layer.
-     float shore=island.z*(1.-smoothstep(1.1,4.4,length(p.xz-island.xy)));
+     float shore=basin*(1.-smoothstep(1.1,4.4,length(p.xz-island.xy)));
      vec2 away=p.xz-wake.xy;
      float there=swell*(1.12*(broad.x-.5)+.50*(small.x-.5)+shore*(.16+.5*(small.y-.5)));
+     // In the broad basin tufts of suspension drift up the flanks of
+     // the mound. The underside hangs in different folds from the top.
+     float tuft=smoothstep(.30,.86,small.y+basin*(.06+.45*(broad.y-small.y)));
+     there+=shore*(.15+.31*tuft);
      // Round the column off below that lid, or the march slices it flat.
      float rise=wake.z*exp(-dot(away,away)*wake.w)*(.55+.9*small.y);
      float head=max(.05,lid-.12-there);
      there+=rise>0.?rise*head/(rise+head):rise;
+     // In a trough, or under a descending diver, push both faces down.
+     // Compressing more than 25 cm can leave a window through to the sun.
+     float skirt=.35*there;
+     skirt=mix(skirt,max(skirt+.84*(tuft-.5),-.25-there),basin);
      if(i>0){
        float A=s+here+.2, B=end+there+.2;
-       float mass=mean(A,B,1.3)-mean(s-.35*here-thick+.3,end-.35*there-thick+.3,1.);
+       float upper=mean(A,B,1.3);
+       float mass=upper-mean(s-base-thick+.3,end-skirt-thick+.3,1.);
        // Loose haze above the dense water softens every silhouette. Below
        // it the water clears over the next three metres.
        float thin=min(1.,mean(s-thick,end-thick,3.));
-       mass=max(0.,mass)*1.12+(.10*mean(A+1.15,B+1.15,1.7)*smoothstep(.30,.86,small.y)
-         +.13*mean(A,B,1.3)*(.55+.9*small.y))*(1.-thin);
+       float high=.10*tuft+(.2*basin+.36*shore)*tuft*tuft;
+       float low=mix(.13*(.55+.9*small.y),.036+.21*tuft*tuft,basin);
+       float loft=mean(A+1.15-basin*.51*here,B+1.15-basin*.51*there,1.7);
+       mass=max(0.,mass)*1.12+(high*loft+low*upper)*(1.-thin);
        float gone=clear*(1.-exp(-layers.w*1.62*mass*len));
        // Light the segment one free path beyond the point of entry.
        float cross=clamp(-A/(abs(B-A)<.004?.004:B-A),0.,1.);
@@ -394,6 +406,7 @@ void main(){
        float level=max(0.,mix(s,end,u));
        lum+=gone*cloudGreen(mix(inside,level,smoothstep(.4,1.5,level)))*(.72+.28*smoothstep(0.,.9,inside))
          *(1.-.62*smoothstep(shaftSize.x,shaftSize.y,length(lit.xz)));
+       pockets+=gone*tuft;
        if(torchSource.w>0.){
          float into=.02+(below>0.?max(0.,thick-inside):inside);
          torch+=gone*swallowed(lit,into/(into+above+below));
@@ -409,6 +422,7 @@ void main(){
      previous=next;
      s=end;
      here=there;
+     base=skirt;
    }
    if(torchSource.w>0.&&within>0.)torch=mix(torch,halo(dir,s0,fall,lift,above,below),within);
  }
@@ -418,18 +432,32 @@ void main(){
  if(weight>.004){
    // Shade the resolved surface once. The slope of the stirred sheet turns
    // its folds toward the light, and pools of sun wander over the top.
-   vec3 q=eye+dir*where;
-   // Close to the lens the eye averages over one free path of haze.
-   float blur=max(mix(.34,.05,smoothstep(1.5,10.,where)),where*grazing);
+   // At close range sample one free path ahead of the lens. Without
+   // this the whole field dwindles to a single colour on entry.
+   vec3 q=eye+dir*max(where,.70*basin);
+   float blur=mix(.34,.05,smoothstep(1.5,10.,where));
+   if(basin>0.)blur=mix(.16,.07,smoothstep(.45,3.55,where));
+   blur=max(blur,where*grazing);
    vec4 broad=textureLod(silk,q.xz*.068+drift,level(blur,17.4));
    vec4 small=textureLod(silk,turn*q.xz*.197-1.9*drift+.085*(broad.xy-.5)+.020*(-q.y-cloud),level(blur,50.));
-   vec4 curl=textureLod(silk,q.xz*.47+.11*(small.xy-.5)+3.1*drift,level(blur,120.));
+   vec4 curl=textureLod(silk,q.xz*.47+.11*(small.xy-.5)+3.1*drift+basin*vec2(.12,-.38)*(-q.y-cloud),level(blur,120.));
    float sun=textureLod(silk,(q.xz+q.y*key)*.031+vec2(-.0016,.0023)*t,1.).x;
    float relief=dot(broad.zw-.5,key)*.62+dot((small.zw-.5)*turn,key)*.36+dot(curl.zw-.5,key)*.16;
    float wisps=.30*(broad.y-.5)+.46*(small.y-.5)+.34*(curl.y-.5);
    // The folds of the base churn in the last of the light.
    float folds=mix(exp(-.4*deepest),1.3,smoothstep(thick,thick+1.5,s0));
-   lum*=max(.15,.90+(relief+wisps)*folds)*(.74+.62*smoothstep(.28,.76,sun));
+   lum*=max(.15,.90+(relief+wisps)*folds*mix(1.,.6-.26*under,basin))*(.74+.62*smoothstep(.28,.76,sun));
+   if(basin>0.){
+     // A dense fold reflects the lamp but lets less daylight through.
+     // Average it along the ray, or the lamp picks out false rings as
+     // the nearest fold passes the lens.
+     float density=pockets*inv, view=smoothstep(.15,1.5,where);
+     float diffuse=.76+.31*density;
+     float brown=1.+2.5*(1.-density);
+     float nearby=1.-smoothstep(2.8,7.5,where);
+     lum*=mix(1.,mix(diffuse,brown,under),view*nearby);
+     torch*=mix(1.+.4*wisps,.64+1.66*density,view);
+   }
  }
  // The march stops at the last hundredth. Do not let the sun through it.
  float cover=min(1.,(1.-clear)*1.0125);
@@ -550,9 +578,10 @@ void main(){
  // They only add the light of the column below the opening, and not all at
  // once on the frame that first draws the cloud.
  veil*=mix(.30*(1.-gloom)*smoothstep(0.,1.,column),1.,basin);
- // Every surface has already met its share of daylight and of the lamps.
- // Nothing here may brighten the water below the cloud.
- c=c*(1.-.35*basin*(1.-exp(-.05*reach))*(1.-under)*arrive)+veil;
+ // Keep the outline that a following camera can see near the cloud.
+ // Reduce the veil over the suit without opening up the water behind it.
+ float close=basin*figure*(1.-smoothstep(3.,8.,abs(s0-.5*thick)));
+ c=c*(1.-.35*basin*(1.-exp(-.05*reach))*(1.-under)*arrive)+veil*(1.-.32*close);
  float left=mist.x*mist.x*2.;
  // Relief shades the folds. Only the way down through the sulfur stains
  // what is left of the light.
@@ -569,6 +598,9 @@ void main(){
  if(video>0.){
    float cone=dot(dir,lampAxis);
    float pool=video*(.58*smoothstep(.78,.968,cone)+.42*smoothstep(.903,.998,cone));
+   // The camera light still picks out the nearby suit against the dark
+   // underside. Its return crosses the same cloud as the original colour.
+   c+=close*pool*.85*c*(1.-c);
    lit+=mix(vec3(.060,.052,.034),vec3(.34,.45,.44)*(.35+.5*left),smoothstep(.04,.6,left))
      *pool*smoothstep(.1,2.2,where)*(1.-smoothstep(5.,13.,where))/(1.+.05*where*where);
    // The clear water on the way there scatters as much as it does elsewhere.
