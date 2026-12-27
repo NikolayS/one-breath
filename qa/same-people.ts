@@ -87,6 +87,10 @@ for (const [index, mode] of ['Training', 'Competition'].entries()) for (const [c
         const hood = one.head.localToWorld(V(0, .08, 0)).project(rig.camera), brim = one.head.localToWorld(V(0, .2, 0)).project(rig.camera)
         const past = edges.filter(p => Math.hypot((p.x - hood.x) * w, (p.y - hood.y) * h) > Math.abs(brim.y - hood.y) * h).length
         if (clear && past > 1) shown++
+        // Once it is up, its face is turned to the lens and not its edge.
+        const middle = card.getWorldPosition(V()), front = V(0, 0, 1).transformDirection(card.matrixWorld)
+        if (Math.abs(card.rotation.z) < .05)
+          check(Math.abs(front.dot(rig.camera.position.clone().sub(middle).normalize())) > .6, `${name}: the card is edge-on in view ${view}`)
       }
       check(seen > 6, `${name}: nobody in view ${view} for the sign`)
       if (mode === 'Training') check(answered > 6, `${name}: no answer to the sign in view ${view}`)
