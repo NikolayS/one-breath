@@ -49,8 +49,9 @@ if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Not a port
 const root = resolve(import.meta.dir, '..')
 // Browser profiles and downloads go here too, and nothing else ever does.
 const folder = mkdtempSync(join(tmpdir(), 'ob-qa-'))
-// The checks that call Bun by name have to get this one.
-const env = { ...process.env, TMPDIR: folder, PATH: dirname(process.execPath) + delimiter + process.env.PATH, QA_CAPTURE: undefined }
+// The checks that call Bun by name have to get this one. None of them keeps pictures.
+const env = { ...process.env, TMPDIR: folder, PATH: dirname(process.execPath) + delimiter + process.env.PATH,
+  QA_CAPTURE: undefined, PICTURES: undefined, EVIDENCE: undefined }
 
 // "passes" is the number of cases a script has to report. A script that ends
 // early or loses a case doesn't count as passed.
@@ -65,10 +66,12 @@ const cases: Case[] = [
   { name: 'two tabs', engine: 'chromium', command: ['qa/tabs.ts', here], passes: 3 },
   { name: 'full-storage', engine: 'chromium', command: ['qa/full-storage.ts', here], passes: 3 },
   { name: 'scorecard', engine: 'chromium', command: ['qa/scorecard-tabs.ts', here], passes: 2 },
-  { name: 'old-address', engine: 'chromium', command: ['qa/old-address.ts'], passes: 4 },
+  { name: 'old-address', engine: 'chromium', command: ['qa/old-address.ts'], passes: 5 },
+  // One line for all eight dives: two cameras on four phones. It comes last, and only if each was clean.
+  { name: 'turn-hud', engine: 'chromium', command: ['qa/turn-hud.ts'], passes: 1 },
   { name: 'depth', engine: 'chromium', command: ['qa/depth-scenes.ts', here], passes: 27 },
   // The page lives in another repository. Once named, it is required.
-  { name: 'recovery page', engine: 'chromium', command: ['qa/old-address.ts', resolve(options.recovery ?? '')], passes: 5,
+  { name: 'recovery page', engine: 'chromium', command: ['qa/old-address.ts', resolve(options.recovery ?? '')], passes: 6,
     ...(!options.recovery && { optional: 'no --recovery page given' }) },
 ]
 

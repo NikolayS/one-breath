@@ -124,6 +124,7 @@ suite([
   'how-to-play',
   'address',
   'glide',
+  'pull-timing',
   'balance',
   'at-buoy',
   'lanyard',

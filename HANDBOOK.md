@@ -530,7 +530,7 @@ See the [December playtest](qa/realism.md) for specific scenes to try, repeated 
 | Browser | Checks |
 | --- | --- |
 | Chromium and WebKit | `qa/audio-return.ts`, `qa/two-thumbs.ts` |
-| Chromium | `qa/webgl-loss.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, and the 27 scenes of `qa/depth-scenes.ts` |
+| Chromium | `qa/webgl-loss.ts`, `qa/tabs.ts`, `qa/full-storage.ts`, `qa/scorecard-tabs.ts`, `qa/old-address.ts` with a file it writes itself, the eight dives of `qa/turn-hud.ts`, and the 27 scenes of `qa/depth-scenes.ts` |
 
 The suite needs [Playwright](https://playwright.dev/) with both browsers and doesn’t install them. Use `PLAYWRIGHT_PATH`, `CHROME_BIN` and `WEBKIT_BIN` for a custom installation. Each run has its own temporary folder and a free port, so two runs don’t meet.
 
@@ -552,6 +552,8 @@ Simulated interruptions and touches can’t replace a phone. Before a release, t
 - `bun qa/clear-water.ts` compares clear sea by day with [measured losses of light](https://doi.org/10.1364/AO.20.000177), and looks at the sun and the rock at Dahab and Dean’s.
 - `bun qa/opening.ts 1 High` opens a site and plays a whole dive on a graphics context that only counts. It fails if a place needs more programs, builds, draw calls, triangles or bytes than its limit, leaves a shader for the dive, or builds the pool, kelp, cloud or evening into the shaders of a place or hour without them. Add `2 mono` for another camera or the monofin. The numbers don’t depend on the computer.
 - With Playwright installed, run `bun qa/two-thumbs.ts chromium` or `bun qa/two-thumbs.ts webkit` to play with real touch points. One thumb stays on **Kick** while a second finger equalizes, turns, pauses and gives the surface signals. It is muted and offline too, and `WEBKIT_BIN` sets a custom WebKit executable.
+- With Playwright installed, `bun qa/turn-hud.ts` plays an early turn on four phone sizes in both cameras. The prompt has to stay clear of the hands, the readouts need a contrast of 4.5 against the water behind them, and no button may move under a finger. Add `first 320` for one camera and width. It bundles the current source and needs no server.
+- `bun qa/pull-timing.ts` checks free immersion. A glide before the next pull has to save more reserve than fast tapping, and holding **Pull** stays as it was.
 - `bun qa/first-picture.ts` opens a dive in a muted Chromium that has never seen its shaders. The instruments have to be painted behind the loading screen and not while the driver builds the dive, and no frame may take more than 33 ms in the first three seconds.
 - `bun qa/first-visit.ts 40 High` does without a graphics chip. Molokini and Es Vedrà have to be painted behind the loading screen while the driver links the shaders, and the short cuts through the rock off Sharm have to find what a full search finds. To time the whole wait in a real browser, name the site: `bun qa/first-picture.ts 40`.
 - `bun qa/two-tabs.ts` and `bun qa/old-tab.ts` play two tabs on one save, one of them from an older version. `bun qa/abandoned.ts` leaves dives in every way a browser allows.
