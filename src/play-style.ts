@@ -4,8 +4,8 @@
 export const playStyle = `
 .targetNote.danger, .riskLine { background:#5a1f1ccc; border:1px solid #ff9a86 }
 .targetNote.danger b, .targetNote.danger span small, .riskLine b, .riskLine small { color:#ffd9cf }
-.targetNote.danger button, .riskLine button { background:#ffda80; border-color:#fff0bc; color:#281b02; flex:none; height:44px }
-.targetNote.danger button:hover, .riskLine button:hover { background:#ffe7a6 }
+.targetNote.danger button, #planGoal.danger button, .riskLine button { background:#ffda80; border-color:#fff0bc; color:#281b02; flex:none; height:44px }
+.targetNote.danger button:hover, #planGoal.danger button:hover, .riskLine button:hover { background:#ffe7a6 }
 #trainer .riskLine { display:inline-flex; align-items:center; justify-content:space-between; gap:14px; margin-top:8px;
   width:min(100%,554px); padding:8px 8px 8px 14px; border-radius:14px; text-align:left; pointer-events:auto }
 #trainer .riskLine b { font-size:16px; letter-spacing:0 }
