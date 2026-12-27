@@ -2302,7 +2302,7 @@ export class DiveScene {
       (d.drift ? 1 : clamp(this.distance, 0.75, 1.86)) * (1 + kit * pullback) * (1 + (answered ? (wide ? (d.pool ? .62 : .45) : d.sta ? official(d) ? .95 : .6 : upright ? .7 : .5) : wide ? .84 : .34) * pair)
     // Keep the curved seawall and the tower in the same portrait shot.
     const dahab = d.site.id === 1
-    const coastAngle = dahab ? .08 : shore ? shoresAngle(d.target, wide) :
+    const coastAngle = dahab ? .08 : shore ? shoresAngle(d.target, wide, cam.aspect) :
       casino ? (wide ? .127 : .018) : d.site.id === 70 && !wide ? 0.026 : 0.236
     const orbit =
       (d.pool ? deckAngle : mix(chase ? -.68 : coastAngle, dahab ? .14 : .19, finish)) +

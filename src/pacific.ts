@@ -387,10 +387,14 @@ vec3 breaker(vec3 c,float lon,float lat,float shore,float rock){
 // Scripps Pier from its two surveyed ends: 1,084 feet of level deck on
 // paired piles, with the pump house at the seaward end. Solve the crossings
 // along each ray, so the far row slides behind the near one.
+// Filter a strip in metres. A narrow pile can cover parts of two pixels.
+float pierStrip(float x,float lo,float hi,float blur){
+  float w=max(.02,blur);
+  return max(0.,min(min(1.,(hi-lo)/w),.5+min(x-lo,hi-x)/w));
+}
 float pierSpan(float along,float reach,float bay,float blur){
   float d=abs(fract(along/bay+.5)-.5)*bay;
-  float w=max(blur,.02);
-  return clamp((reach-d)/w+.5,0.,1.)*min(1.,2.2*reach/w);
+  return pierStrip(d,-reach,reach,blur);
 }
 vec4 scrippsPier(vec3 ray,float lon,vec3 sky,float pixel){
   vec2 eye=coastalEye.xy*pierView.w;
@@ -402,12 +406,18 @@ vec4 scrippsPier(vec3 ray,float lon,vec3 sky,float pixel){
   float slope=ray.y/flat_;
   float dn=dot(d,across), da=dot(d,axis), n0=dot(tip,across), a0=dot(tip,axis);
   if(abs(dn)<.004)dn=dn<0.?-.004:.004;
-  const float W=3.4;
+  // UCSD Shore Stations gives a 22.5 ft deck, 46 ft at its head and
+  // 88 ft clear ahead of the pump house. Distances below in metres.
+  // https://oceaninformatics.ucsd.edu/datazoo/catalogs/ccelter/datasets/15
+  const float bay=10.15;
+  float station=n0*da/dn-a0;
+  bool head=station<5.*bay;
+  float W=head?7.01:3.43;
   float s0=(n0-W*sign(dn))/dn, s1=(n0+W*sign(dn))/dn;
   if(s1<1.)return vec4(0.);
   s0=max(s0,.5);
   // Clear of the roof and of both ends.
-  if(slope*s0>16.)return vec4(0.);
+  if(slope*s0>23.)return vec4(0.);
   if(max(s0*da,s1*da)-a0<-6.||min(s0*da,s1*da)-a0>len+6.)return vec4(0.);
   float blur=pixel*s0, wide=blur/max(.05,abs(dn));
   float near=s0*da-a0, far=s1*da-a0;
@@ -416,51 +426,47 @@ vec4 scrippsPier(vec3 ray,float lon,vec3 sky,float pixel){
   float face=mix(.80+.17*dn*sign(across.y),.93,lowSun());
   vec3 concrete=vec3(.72,.70,.65)*face;
   vec4 c=vec4(0.);
-  // Pump house and its wider platform.
-  vec3 o=vec3(-a0,-n0,0.), v=vec3(da,dn,slope);
-  vec3 inv=1./(sign(v)*max(abs(v),vec3(.0001))+vec3(equal(v,vec3(0.)))*.0001);
-  vec3 lo=(vec3(2.,-5.2,10.3)-o)*inv, hi=(vec3(16.,5.2,15.2)-o)*inv;
-  vec3 enter=min(lo,hi), leave=max(lo,hi);
-  float hit=max(max(enter.x,enter.y),enter.z), out_=min(min(leave.x,leave.y),leave.z);
-  if(hit<out_&&hit>1.){
-    vec3 p=o+v*hit;
-    bool end=hit==enter.x;
-    float across_=end?p.y:p.x;
-    float pane=pierSpan(across_+1.1,.72,2.3,blur)*smoothstep(12.0-blur,12.0+blur,p.z)*(1.-smoothstep(13.5-blur,13.5+blur,p.z));
-    float roof=smoothstep(14.75-blur,14.75+blur,p.z);
-    vec3 wall=vec3(.90,.89,.85)*(end?.93:.80);
-    wall=mix(wall,vec3(.42,.36,.32),roof*.7);
-    wall=landLight(mix(wall,vec3(.17,.22,.26),.8*pane));
+  // Seen from the south, the lab stands behind a low equipment shed
+  // and the open working deck. The two launch booms project seaward.
+  if(head&&h0>9.){
+    float x=station-5.*da/abs(dn);
+    float lab=pierStrip(x,26.82,41.,wide)*pierStrip(h0,10.,14.4,blur);
+    float shed=pierStrip(x,2.,8.,wide)*pierStrip(h0,10.,12.75,blur);
+    float pane=pierSpan(x+.4,.84,2.5,wide)*pierStrip(h0,11.2,13.5,blur);
+    float cabin=max(lab,shed);
+    vec3 wall=landLight(mix(vec3(.85,.84,.80),vec3(.14,.20,.24),pane));
     wall+=vec3(1.,.69,.34)*pane*.8*smoothstep(.38,.84,dusk);
-    c=vec4(wall,1.);
+    float steel=pierStrip(x,11.,32.,wide)*pierStrip(h0,14.7,15.38,blur);
+    steel=max(steel,pierStrip(x,11.5,11.86,wide)*pierStrip(h0,10.,15.,blur));
+    steel=max(steel,pierStrip(x,33.,33.38,wide)*pierStrip(h0,14.,21.8,blur));
+    steel=max(steel,pierStrip(x,3.8,4.12,wide)*pierStrip(h0,12.,16.85,blur));
+    c=vec4(mix(wall*cabin,landLight(vec3(.24,.26,.29)),steel),mix(cabin,1.,steel));
   }
-  float inside=smoothstep(-wide,wide,near)*(1.-smoothstep(len-wide,len+wide,near));
-  float head=smoothstep(-2.-wide,-2.+wide,near)*(1.-smoothstep(18.-wide,18.+wide,near));
-  float on=max(inside,head);
-  if(c.a<1.&&(on>0.||(far>-2.&&far<len))){
-    float deck=smoothstep(9.05-blur,9.05+blur,h0)*(1.-smoothstep(10.35-blur,10.35+blur,h0))*on;
-    float rail=smoothstep(10.35-blur,10.35+blur,h0)*(1.-smoothstep(11.45-blur,11.45+blur,h0))*on;
-    float posts=max(pierSpan(near,.05,2.1,wide),clamp((.07-abs(h0-11.4))/blur+.5,0.,1.)*min(1.,.15/blur));
-    rail*=max(posts,min(.32,.09+.15*clamp(blur*6.,0.,1.)));
-    float under=step(h0,9.05)*step(9.05,h1)*step(-2.,min(near,far))*step(max(near,far),len);
-    const float bay=10.15;
-    float cap=smoothstep(8.2-blur,8.2+blur,h0)*step(h0,9.05);
-    float bents=max(pierSpan(near,.34,bay,wide),cap*pierSpan(near,.60,bay,wide));
-    float back=max(pierSpan(far,.34,bay,wide),step(8.2,h1)*pierSpan(far,.60,bay,wide));
+  float on=pierStrip(near,0.,len,wide);
+  if(c.a<1.&&(on>0.||(far>0.&&far<len))){
+    float deck=pierStrip(h0,9.05,10.21,blur)*on;
+    float rail=pierStrip(h0,10.21,11.35,blur)*on;
+    float posts=pierSpan(near,.06,2.1,wide);
+    rail*=max(posts,.32);
+    // The underside spans only a fraction of a pixel at this range.
+    float under=pierStrip(9.05,h0,h1,blur)*on;
+    float cap=pierStrip(h0,8.1,9.05,blur)*pierSpan(near-1.,1.25,bay,wide);
+    float legs=max(cap,pierSpan(near-1.,.39,bay,wide)*pierStrip(h0,0.,9.05,blur))*on;
+    float back=pierSpan(far-1.,.39,bay,wide)*pierStrip(h1,0.,9.05,blur)*pierStrip(far,0.,len,wide);
+    if(head){
+      // Two extra rows of piles under the broad head.
+      back=max(back,max(pierSpan(mix(near,far,.33)-1.,.39,bay,wide),
+                        pierSpan(mix(near,far,.67)-1.,.39,bay,wide))*pierStrip(h0,0.,9.05,blur)*on);
+    }
+    // Preserve partial coverage where the rows cross on the screen.
+    float piles=mix(.8*back,1.,legs);
     float wet=1.-smoothstep(1.2,2.5,h0);
-    vec3 pile=mix(concrete*mix(.50,.74,lowSun()),vec3(.16,.155,.13),.72*wet);
-    float legs=bents*step(0.,h0)*step(h0,9.05)*on;
-    float farLegs=back*step(0.,h1)*step(h1,9.05)*step(-2.,far)*step(far,len);
-    vec3 paint=landLight(concrete*.38);
-    float cover=.62*farLegs;
-    paint=mix(paint,landLight(vec3(.20,.20,.195)+.07*back),under);
-    cover=max(cover,under);
-    paint=mix(paint,landLight(pile),legs);
-    cover=max(cover,legs);
-    paint=mix(paint,landLight(concrete*(h0>10.0?1.10:.93)),deck);
-    cover=max(cover,deck);
-    paint=mix(paint,landLight(vec3(.66,.66,.64)),step(cover,.01));
-    cover=max(cover,rail);
+    vec3 pile=mix(concrete*mix(.41,.74,lowSun()),vec3(.13,.12,.10),.76*wet);
+    float cover=mix(piles,1.,under);
+    vec3 paint=landLight(mix(pile,vec3(.16,.16,.15),under))*cover;
+    float rim=deck+rail;
+    paint+=landLight(concrete*(h0>10.0?1.12:.93))*rim*(1.-cover);
+    cover=mix(cover,1.,rim);
     float n=smoothstep(.38,.84,dusk);
     if(n>0.){
       // A lamp over every third bent, and its pool of light on the deck.
@@ -468,10 +474,10 @@ vec4 scrippsPier(vec3 ray,float lon,vec3 sky,float pixel){
       float r=dot(bulb,bulb)/(.16+3.*blur*blur);
       float glow=(exp(-r)+.10*exp(-r*.05))*on;
       paint+=vec3(.30,.19,.09)*n*deck;
-      c.rgb+=(1.-c.a)*(paint*cover+vec3(1.,.77,.47)*n*glow*min(1.,.7/max(.4,blur)));
+      c.rgb+=(1.-c.a)*(paint+vec3(1.,.77,.47)*n*glow*min(1.,.7/max(.4,blur)));
       c.a+=(1.-c.a)*cover;
     }else{
-      c.rgb+=(1.-c.a)*paint*cover;
+      c.rgb+=(1.-c.a)*paint;
       c.a+=(1.-c.a)*cover;
     }
   }
@@ -698,7 +704,7 @@ vec3 pacificSky(vec3 ray,float lon,float lat){
     }
   }
   if(coastMask>0.)c=mix(c,landLight(breaker(vec3(.55),lon,lat,coastMask,0.))+(c-landLight(vec3(.55))),step(lat,.03)*step(-.016,lat));
-  if(atShores()&&offshore>.5&&rise>-.001&&rise<.4){
+  if(atShores()&&offshore>.5&&rise>-.001&&rise<.06){
     vec4 deck=scrippsPier(ray,bearing,sky,pixel);
     c=c*(1.-deck.a)+deck.rgb;
   }

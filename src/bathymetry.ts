@@ -84,8 +84,14 @@ export function shoresView(target) {
 
 // Frame both landmarks on a wide screen. In portrait keep the whole
 // pier visible at every line station, including the closest one.
-export function shoresAngle(target: number, wide: boolean) {
-  return -shoresView(target).base + (wide ? -.27 : .115)
+export function shoresAngle(target: number, wide: boolean, aspect = 16 / 9) {
+  const { base, end } = shoresView(target)
+  if (!wide) return -base + .115
+  // The 36° vertical ready view sees 30° to either side at 16:9.
+  // Leave the head of the pier just inside the left edge and the
+  // lookout on the right. Narrower frames follow the pier.
+  const half = Math.atan(Math.tan(Math.PI / 10) * aspect)
+  return -end - Math.min(.503, half - .020)
 }
 
 export function depthPanel(id, target) {
