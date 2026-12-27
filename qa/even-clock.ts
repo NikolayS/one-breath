@@ -76,7 +76,19 @@ function play({ code, site, target, hz, early, clip, sink = Infinity }: Take, ev
           assert.equal(d.cycle, control.cycle, 'An arm pull that never happened')
         }
         // The hand on the rope and its hold change together.
-        if (control.plantDepth !== plant) assert.equal(d.cycle, control.cycle, 'A new hold in the old hand')
+        if (control.plantDepth !== plant) {
+          const continuous = even && plant != null && d.phase === 'down' && !d.up &&
+            control.cycle - before <= .1 && Math.floor(2 * before) < Math.floor(2 * control.cycle)
+          if (continuous) {
+            const phase = before + (control.cycle - before) * left / tick
+            assert(Math.abs(d.cycle - phase) < 1e-9, 'Grip advanced ahead of display time')
+            const old = Math.floor(phase * 2 + 1e-6) < Math.floor(control.cycle * 2)
+            assert.equal(d.plantDepth, old ? plant : control.plantDepth, 'Hand and hold disagree')
+          } else {
+            assert.equal(d.cycle, control.cycle, 'A new hold in the old hand')
+            assert.equal(d.plantDepth, control.plantDepth)
+          }
+        }
         seen = d.t
         deadline = d.deadline
         was = d.phase
@@ -108,6 +120,25 @@ const [old, next] = [9, 0].map((depth) => {
 clock.note(old)
 old.tick(tick, true)
 clock.draw(next, 0, () => assert.equal(next.d, 0, 'A restart shows the previous dive'))
+
+// A single grip change between steps. At the halfway point the incoming
+// hand owns its new station. Before that the outgoing hand keeps its own.
+{
+  const swimmer = new Dive({ code: 'FIM', site: sites[31], target: 10 })
+  Object.assign(swimmer, { phase: 'down', cycle: 2.496, plantDepth: 7.05, d: 8.2, t: 9 })
+  clock.note(swimmer)
+  Object.assign(swimmer, { cycle: 2.504, plantDepth: 8.1, d: 8.21, t: 9 + tick })
+  const exact = everything(swimmer)
+  for (const [portion, step, grip] of [[0, 2.496, 7.05], [.25, 2.498, 7.05], [.5, 2.5, 8.1], [.75, 2.502, 8.1]]) {
+    clock.draw(swimmer, tick * portion, () => {
+      assert(Math.abs(swimmer.cycle - step) < 1e-9)
+      assert.equal(swimmer.plantDepth, grip)
+    })
+    assert.equal(everything(swimmer), exact)
+  }
+  assert.throws(() => clock.draw(swimmer, 0, () => { throw new Error('Interrupted picture') }), /Interrupted picture/)
+  assert.equal(everything(swimmer), exact, 'Drawing must restore the actual hold even after a failed frame')
+}
 
 // Rules and time alone: every discipline at common display rates.
 let pictures = 0, odd = 0, skips = 0

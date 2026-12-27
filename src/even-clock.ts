@@ -41,9 +41,21 @@ export class EvenClock {
     // Never before a gesture has begun. The judge's clock runs down.
     dive.t = Math.max(dive.t, dive.turnAt, dive.lastEq, dive.fillTime ?? 0)
     for (const at of [dive.clipAt, dive.maskAt, dive.signalAt]) if (at != null) dive.deadline = Math.min(dive.deadline, at)
-    // A hand has moved on to its new hold, or the stroke has skipped its pull.
-    if (this.hold !== dive.plantDepth || Math.abs(exact.cycle - from.cycle) > .1) dive.cycle = exact.cycle
-    picture()
-    for (const key of drawn) if (exact[key] != null) dive[key] = exact[key]
+    // At a continuous change of hands, show the station belonging to
+    // the pictured half-cycle. Snapping to the latest hold a tick early
+    // doubles the apparent wrist speed and then freezes it for one frame.
+    const plant = dive.plantDepth
+    const changed = this.hold !== plant
+    const skip = Math.abs(exact.cycle - from.cycle) > .1
+    if (changed && !skip && this.hold != null && this.phase === 'down' && !dive.up &&
+        Math.floor(2 * from.cycle) < Math.floor(2 * exact.cycle)) {
+      if (Math.floor(2 * dive.cycle + 1e-6) < Math.floor(2 * exact.cycle)) dive.plantDepth = this.hold
+    } else if (changed || skip) dive.cycle = exact.cycle
+    try {
+      picture()
+    } finally {
+      if (changed) dive.plantDepth = plant
+      for (const key of drawn) if (exact[key] != null) dive[key] = exact[key]
+    }
   }
 }
