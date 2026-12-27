@@ -456,7 +456,7 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
   // Roll, pitch and zoom change which part of the housing is visible.
   // Compare against individual world rays before omitting a whole pass.
   const direction = new T.Vector3()
-  let wet = 0, split = 0, dry = 0, mirrorOff = 0
+  let wet = 0, split = 0, dry = 0, mirrorOff = 0, spared = 0
   const sea = horizon.uniforms
   for (let frame = 0; frame < 240; frame++) {
     u.t.value = frame * .113
@@ -491,8 +491,19 @@ for (const quality of ['Low', 'Balanced', 'Auto', 'High']) {
       if (horizon.dry) assert(ray > .00149, 'Clipped an underwater ray')
       if (!low && !horizon.reflect && direction.y < 0) assert(ray < -.00149, 'Missing reflected swimmer')
     }
+    if (low || !inAir || horizon.dry) continue
+    // On the way out the swimmers are not drawn twice for rays beside the picture.
+    // Neighbours on this grid are less than 5 mm apart on the housing.
+    let highest = -Infinity
+    for (let i = -40; i <= 40; i++) for (let j = -40; j <= 40; j++) {
+      direction.set(i / 40, j / 40, .2).unproject(camera).sub(camera.position).normalize()
+      if (direction.y <= 0) highest = Math.max(highest, distance + .115 * (direction.y - (direction.x*dx + direction.z*dz) / span))
+    }
+    if (!horizon.reflect) assert(highest < -.00149, 'Missing reflected swimmer')
+    if (distance < 0 && highest < -.0065) assert(!horizon.reflect, 'Mirrors swimmers that no ray can reach')
+    if (!horizon.reflect && distance + .115 * Math.hypot(dx, dz) / span >= -.0015) spared++
   }
-  assert(Math.min(wet, split, dry) > 8 && (low || mirrorOff > 0))
+  assert(Math.min(wet, split, dry) > 8 && (low || Math.min(mirrorOff, spared) > 0))
   // A wet seek after a dry frame must restore the submerged ceiling.
   camera.position.y = -2
   assert.equal(horizon.expose(world), false)
