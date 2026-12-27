@@ -1872,11 +1872,14 @@ export class Dive {
       return
     }
     if (this.phase === 'down' && this.deepEvent) {
-      // Resolve depletion at the new position before handing out a tag
-      // or accepting keyboard input between two simulation ticks.
+      // Resolve the pressure at the new position before accepting input.
+      // At an ordinary stop E must clear the gauge before Q can charge.
+      // A missed or depleted charge locks both controls.
       this.d = Math.min(this.target, this.d)
-      if (this.fillTime != null) this.spendFill(Math.log(this.pressure))
-      if (this.eqLocked) {
+      const pressure = Math.log(this.pressure)
+      if (this.fillTime != null) this.spendFill(pressure)
+      if (this.pressureLoad(pressure) >= 1) {
+        this.tagQueued = false
         this.v = 0
         this.ears = 1
         this.best = Math.max(this.best, this.d)

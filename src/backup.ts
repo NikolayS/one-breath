@@ -45,8 +45,13 @@ function progress(v: unknown) {
   if (!kept) return undefined
   const { helps, carried, opens } = record(v)
   if (Array.isArray(helps)) kept.helps = helps.filter(h => Array.isArray(h) && h.length === 2 && event(h[0]) && finite(h[1]))
-  const source = numbers(carried, ['depth', 'best']), from = record(carried)?.from
-  if (source && event(from)) kept.carried = { ...source, from }
+  // Early scorecards recorded only the depth carried from another event.
+  const source = record(carried)
+  if (source && event(source.from) && finite(source.best)) {
+    const { from, best, range, other, depth } = source
+    if (finite(range)) kept.carried = { from, best, range, other: other === true }
+    else if (finite(depth)) kept.carried = { from, best, depth }
+  }
   const step = numbers(opens, ['target', 'left', 'easy', 'failed'])
   if (step) kept.opens = step
   return kept
