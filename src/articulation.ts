@@ -1262,7 +1262,9 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       const clear = Math.max(flex(reach, anchor ? .797 : .93, 1), flex(handCycle, .187, .367))
       release = mix(release, clear, p.tension * (1 - easing) * flex(reach, .64, .76))
     }
-    quit = Math.max(quit, release)
+    // The swimmer can enter tag range halfway through a release.
+    // Blend the new path in instead of snapping the wrist to it.
+    quit = Math.max(quit, release * flex(reach, 0, .024))
   }
   const freeReach = atPlate ? reach * (1 - grip * (1 - quit)) : reach
   // The support arm can take weight on either half-cycle. The other
@@ -1300,7 +1302,10 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     ? grip * (1 - flex(p.f, .21, .29)) * (1 - pinch) * (1 - tag) * (1 - flex(p.reverse.heels, .2, .7))
     : 0
   const rideGrip = p.stoneRide ? flex(p.stoneRide.catch, s < 0 ? 0 : .19, s < 0 ? .86 : 1) : 0
-  const supportReach = p.lineHold ?? mix(freeReach, 1, turnCatch * flex(reach, .34, .74))
+  // As the glide stalls, lead the brace with the palm so the fingers
+  // stay around the line while the body changes direction.
+  const earlier = .027 * (1 - flex(p.flow, .02, .14)) * (1 - flex(reach, .642, .69))
+  const supportReach = p.lineHold ?? mix(freeReach, 1, turnCatch * flex(reach, .34, .74 - earlier))
   const brace = Math.max(rideGrip, s < 0 ? catching || 0 : supportReach * (1 - (p.reverse?.hand || 0))) * (1 - pinch)
   const high = mix(stretch, 0.63, tag) * (1 - brace) * (1 - pinch) * (1 - doff) * (1 - ok)
   body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
@@ -1319,6 +1324,8 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // cable bows toward the athlete, without displacing the grip.
     const plant = grip * p.lineTrail * (1 - pinch) * (1 - brace)
     const depth = p.rope ? p.rope.axis.y * p.rope.offset + p.rope.point.y : .55
+    // Give a high catch the last centimetre of shoulder travel.
+    shift.y += .013 * plant * (p.shortCatch ? 1 : p.tension) * flex(depth, .78, .95)
     const draw = plant * (1 - flex(depth, .555, .86))
     // Let the rising swimmer's shoulder follow the hand down and
     // forward. Otherwise the arm runs out of reach and drags the
@@ -1532,7 +1539,10 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
       const bend = anchor ? flex(reach, .14, .30) : 1
       const closing = anchor ? 1 - flex(handCycle, .115, .17) : 0
       target.y -= .14 * hook * reach * bend
-      const room = .049 + .022 * flex(reach, .51, .67) * (1 - flex(handCycle, .058, .073))
+      const room = .049 + (.025 + .015 * flex(reach, .51, .67)) * (1 - flex(handCycle, .054, .073))
+      if (anchor) target.x += arc * closing * (.022 * pulse(handCycle, .012, .035, .04, .065) * (1 - flex(reach, .33, .49)) -
+        .005 * flex(handCycle, .065, .075) * flex(reach, .52, .68))
+      else target.z += .004 * arc * flex(handCycle, .178, .23) * flex(p.flow, .52, .75)
       const tuck = anchor ? .015 + (.035 - room * p.tension + .12 * reach) * closing : .046 * p.tension * flex(reach, .70, .85)
       target.x += bend * (s * .16 * hook * reach - arc * tuck)
       target.z += .127 * arc * p.easing * (1 - flex(handCycle, .235, .335))
@@ -2055,6 +2065,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // A last-instant half turn at the rope looks like a wrist flick.
     const ahead = (p.f + (s < 0 ? .12 : .62)) % 1
     twist -= s * (.53 * recoveryPalm + .57 * returning)
+    if (s > 0 && p.tension) twist -= .72 * pulse(p.f, .33, .487, .488, .537) * p.tension
     twist -= s * .94 * pulse(ahead, 0, .116, .178, .225) * p.lineTrail *
       (1 - p.freefall) * (1 - pinch) * (1 - brace)
   }
@@ -2721,7 +2732,17 @@ export function articulate(body, params) {
     body.facegear.position.set(frame.x,frame.y,frame.z)
     body.facegear.rotation.y = frame.yaw
   }
-  for (const arm of body.arms) arms(body, arm, p)
+  // Ease the returning arm through the tightest part of its arc. Its
+  // phase rejoins the stroke before the next catch. The planted hand
+  // and the line keep their original timing.
+  for (const arm of body.arms) {
+    const f = p.f % .5
+    if (p.tension && !p.plateGrip && f > .25 && (arm.side > 0) === (p.f > .5)) {
+      const ease = arm.side > 0 && !p.shortCatch ? -.022 * pulse(f, .313, .418, .43, .498)
+        : -.014 * pulse(f, arm.side > 0 ? .253 : .28, .389, .422, .498)
+      arms(body, arm, { ...p, f: p.f + ease * p.tension })
+    } else arms(body, arm, p)
+  }
   if (body.heldMask) {
     const held = body.heldMask
     held.visible = !mask && remove >= 0.86
