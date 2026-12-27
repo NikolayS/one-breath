@@ -55,7 +55,7 @@ import { icon, hydrate } from './icons.ts'
 import { turnAge, events, clock, raceClock, range, pretty, clamp, smooth, Dive, rulesFor, mouthfillTarget, snorkelLead } from './engine.ts'
 import { sites, tour, guide, links, wisdom } from './world.ts'
 import { shortcuts, matchesSite, searchKey, tileIndex, previewTarget } from './destinations.ts'
-import { slots, gear, bonus, gain, needs, loadout, fresh, buy, extendKit, applies, studioTiles } from './equipment.ts'
+import { slots, gear, bonus, gain, needs, loadout, fresh, buy, extendKit, noteSpent, applies, studioTiles } from './equipment.ts'
 import { facePreview, lensStyle, sphera } from './eyewear.ts'
 import { spheraTile } from './assets/sphera-tile.ts'
 import { brands, brandNotes } from './brands.ts'
@@ -1052,6 +1052,8 @@ function preparedRestore(backup: Backup, join = false) {
     // Other open tabs join their progress with this one's. The mark tells
     // them to follow the restore instead.
     next.restored = Math.max(Date.now(), (state.restored || 0) + 1)
+    // Now, so that the plan has room for it.
+    noteSpent(next)
   }
   let plan: ReturnType<typeof planRestore> = null
   try { plan = planRestore(localStorage, next, photos) } catch {}

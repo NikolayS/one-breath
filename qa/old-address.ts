@@ -11,7 +11,7 @@ import { resolve, sep } from 'node:path'
 import { bundle, entries } from '../tools/bundle.ts'
 import { recoveryLive, recoveryPage } from '../src/bring.ts'
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
+const { chromium, devices } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 const [pageFile, pictures] = process.argv.slice(2)
 const root = resolve(import.meta.dir, '../docs'), game = 'https://freediver.dev'
 const source = await bundle(entries.game, false)
@@ -24,8 +24,8 @@ const browser = await chromium.launch({ headless: true, executablePath: process.
   args: ['--mute-audio', '--disable-audio-output', '--disable-speech-api', '--disable-background-networking',
     '--enable-unsafe-swiftshader', '--host-resolver-rules=MAP * ~NOTFOUND'] })
 const errors: string[] = [], asked: string[] = []
-async function visitor(live = true) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', acceptDownloads: true })
+async function visitor(live = true, device = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...device, serviceWorkers: 'block', acceptDownloads: true })
   await context.route('**/*', route => {
     const request = route.request(), u = new URL(request.url())
     asked.push(request.method() + ' ' + u.origin + u.pathname + u.search)
@@ -153,6 +153,10 @@ try {
     for (const page of [a, b]) await balance(page, '1,460')
     assert.match(await a.locator('#toast').innerText(), /^Your progress is together$/)
     const save = await stored(a)
+    // One star paid 90 then. The mark notes it, and it never pays again.
+    assert.deepEqual([Object.keys(save.surveys), save.surveys['0-0'].stars, save.surveys['0-0'].paid ?? 90], [['0-0'], 1, 90])
+    if (round === 'twice') assert.equal(save.surveys['0-0'].paid, 90)
+    assert.equal(await a.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('abyss.survey.')).length), 1)
     assert.deepEqual(save.logs.map(l => l.when), [9000, 300, 200], round)
     assert.deepEqual([save.showFPS, save.equipped[1], save.sound], [true, '1-1', false])
     assert.deepEqual(await a.evaluate(() => [localStorage.getItem('abyss.survey.v1.0-0'), JSON.parse(localStorage.getItem('one-breath-rings'))]),
@@ -160,6 +164,20 @@ try {
     await a.goto(game + '/#settings')
   }
   console.log('PASS · Both saves come together in every open tab, also the second time')
+
+  // A backup of all of it, restored, and then the first file a third time.
+  await a.reload()
+  const [all] = await Promise.all([a.waitForEvent('download'), a.locator('#saveBackup').click()])
+  await a.setInputFiles('#backupFile', upload(readFileSync(await all.path())))
+  await a.locator('#restoreNow').click()
+  await a.waitForFunction(() => /^Progress restored$/.test(document.querySelector('#toast').textContent))
+  await a.goto(game + '/#settings')
+  await a.reload()
+  await a.setInputFiles('#backupFile', upload(file))
+  await a.locator('#keepBoth').click()
+  for (const page of [a, b]) await balance(page, '1,460')
+  assert.deepEqual([(await stored(a)).surveys['0-0'].paid, (await stored(a)).logs.length], [90, 3])
+  await a.goto(game + '/#settings')
 
   // Replacing is a separate choice, and puts back exactly the first file.
   await a.reload()
@@ -169,6 +187,34 @@ try {
   assert.deepEqual((await stored(a)).logs.map(l => l.when), [9000])
   await on.context.close()
   console.log('PASS · The file saved first brings the earlier progress back')
+
+  // The screen, touch and browser name of an iPhone, though not its Files app.
+  // A tap opens the picker, which offers files that end in .json.
+  const { defaultBrowserType: _, ...iphone } = devices['iPhone 14']
+  const phone = await visitor(true, iphone)
+  await phone.seed(plain, { [key]: JSON.stringify(here) })
+  const p = await phone.open(game + '/#settings')
+  for (const way of ['settings', 'bring']) {
+    if (way === 'bring') { await p.goto(game + '/#settings'); await p.reload(); await p.locator('#bringProgress').tap() }
+    const pick = p.locator('#openBackup')
+    await pick.scrollIntoViewIfNeeded()
+    const box = await pick.boundingBox()
+    assert(box.height >= 44 && box.x >= 0 && box.x + box.width <= iphone.viewport.width, 'Hard to tap: ' + JSON.stringify(box))
+    const [picker] = await Promise.all([p.waitForEvent('filechooser'), pick.tap()])
+    assert(!picker.isMultiple())
+    assert.deepEqual((await picker.element().getAttribute('accept')).split(','), ['.json', 'application/json'])
+    // Closing the picker without a file changes nothing. Files may give no type.
+    await picker.setFiles([])
+    const [again] = await Promise.all([p.waitForEvent('filechooser'), pick.tap()])
+    await again.setFiles({ name: 'One-Breath-old-address.json', mimeType: '', buffer: file })
+    await p.locator('#keepBoth').waitFor()
+    await shot(p, 'iphone-' + way)
+    await p.locator('#keepBoth').tap()
+    await balance(p, '1,460')
+    assert.equal((await stored(p)).logs.length, 3)
+  }
+  await phone.context.close()
+  console.log('PASS · The file picker opens by touch at the size of an iPhone, and takes the file twice')
 
   if (html) {
     const lost = await visitor()

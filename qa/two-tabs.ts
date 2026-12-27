@@ -263,6 +263,33 @@ for (const asleep of [false, true]) {
   }
 }
 {
+  // The tabs come from two versions that ask different prices, and each buys
+  // before it hears of the other. What was paid counts in both of them.
+  const first = gear.find(g => g.price > 700 && g.price <= 1000), second = gear.find(g => g.s !== first.s && g.price > 700 && g.price <= 1000)
+  const dear = [first, second], today = first.price
+  for (const by of [-200, 200]) for (const credits of [1250, 4000]) {
+    const b = new Browser(), one = b.open(), at = (price: number, work: () => void) => { first.price = price; try { work() } finally { first.price = today } }
+    one.state.credits = credits; one.save(); b.settle()
+    const two = b.open()
+    two.me.awake = false
+    at(today + by, () => one.press('buy', first.id))
+    // The second one sold before the first save reached it.
+    const late = b.data
+    b.data = new Map([...late].map(([k, v]) => [k, k === key ? JSON.stringify({ ...JSON.parse(v), credits, owned: fresh().owned, equipped: fresh().equipped, bought: {}, spent: {} }) : v]))
+    b.data.delete(keptKey)
+    two.press('buy', second.id)
+    b.data.set(keptKey, late.get(keptKey))
+    two.wake(); b.settle(); two.save(); b.settle(); one.save(); b.settle()
+    const both = credits > 2000, right = credits - today - by - (both ? second.price : 0)
+    for (const s of [b.saved, one.state, two.state, b.open().state]) {
+      assert.equal(s.credits, right, 'Paid ' + (today + by) + ' for what costs ' + today)
+      assert.deepEqual(dear.map(g => s.owned.includes(g.id)), [true, both])
+      assert.deepEqual(dear.map(g => s.equipped[g.s] === g.id), [true, both], 'What went back is still worn')
+    }
+    if (!both) assert.match(two.me.said + one.me.said, /returned/, 'The player is told')
+  }
+}
+{
   // A tab of the live version writes over a restore, both the save and its
   // copy, while an idle new tab watches. The tab puts it back by itself.
   const b = new Browser(), live = b.open()

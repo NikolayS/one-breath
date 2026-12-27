@@ -172,6 +172,8 @@ export type PlayerState = ReturnType<typeof defaults> & {
   // already spent the credits. See settle() in tabs.ts.
   bought?: Record<string, number>
   refused?: Record<string, number>
+  // What gear cost when it was bought. Prices may change between versions.
+  spent?: Record<string, number>
   archVisited?: boolean
   tune?: Partial<ReturnType<typeof tuning>>
   podium?: Record<string, number>
@@ -213,6 +215,18 @@ function defaults() {
     motion: true,
   }
 }
+const byId = new Map(gear.map(g => [g.id, g]))
+export const noted = (state: Pick<PlayerState, 'spent'>, id: string) => {
+  const spent = state.spent?.[id]
+  return Number.isFinite(spent) && spent >= 0 ? spent : undefined
+}
+export const cost = (state: Pick<PlayerState, 'spent'>, id: string) => noted(state, id) ?? byId.get(id)?.price ?? 0
+// Note today's price for gear from before prices were noted, so that a later
+// change of the price doesn't change the balance.
+export function noteSpent(state: PlayerState) {
+  state.spent = Object.fromEntries(state.owned.filter(id => cost(state, id)).map(id => [id, cost(state, id)]))
+  return state
+}
 export function buy(state, id) {
   const g = gear.find((x) => x.id === id)
   if (!g) return false
@@ -222,6 +236,7 @@ export function buy(state, id) {
     state.owned.push(id)
     // Later than a refusal of the same item, or it would go back again.
     state.bought = { ...state.bought, [id]: Math.max(Date.now(), (state.refused?.[id] || 0) + 1) }
+    state.spent = { ...state.spent, [id]: g.price }
   }
   state.equipped[g.s] = id
   return true

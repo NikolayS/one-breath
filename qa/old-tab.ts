@@ -16,6 +16,7 @@ import { keepPhoto } from '../src/survey.ts'
 import { sites, tour } from '../src/world.ts'
 
 let clock = 1.8e12
+const names = () => [key, olderKey, keptKey]
 class Disk {
   data = new Map<string, string>()
   room = Infinity
@@ -343,6 +344,149 @@ assert(refusals > 50, 'Hardly any purchase was contested: ' + refusals)
     item.price = now
     assert.equal(newTab(disk).s.credits, 3080 - price, 'A new price changed the balance')
   } finally { item.price = price }
+}
+// Versions with two prices for the same gear, and a purchase in each. What was
+// paid counts, whether the older tab noted the price or not, and whether or
+// not a new tab was open. The balance and what is worn agree in every tab.
+const at = <T>(item: typeof dear, now: number, work: () => T) => { const { price } = item; item.price = now; try { return work() } finally { item.price = price } }
+function versions(open: (disk: Disk) => any, was: number, credits: number, closed: boolean, oldFirst: boolean) {
+  const how = [open.name, was, credits, closed, oldFirst].join(' '), disk = start(credits), old = open(disk)
+  let a = newTab(disk)
+  const sell = () => {
+    // The tab reads nothing before it sells, as if it had slept.
+    assert(at(dear, was, () => open === newTab ? buy(old.s, dear.id) : old.buy(dear.id))); if (open !== newTab) delete old.s.spent }
+  // The game notes the time, which decides whose purchase stands.
+  const real = Date.now
+  let now = real()
+  Date.now = () => now += 1000
+  try {
+    if (oldFirst) sell()
+    assert(a.buy(other.id)); a.save()
+    if (!oldFirst) sell()
+  } finally { Date.now = real }
+  at(dear, was, () => saveProfile(old.s, disk.setItem))
+  if (closed) a = newTab(disk)
+  a.look(); a.save()
+  const check = (s: any, when: string) => {
+    const bill = (s.owned.includes(dear.id) ? was : 0) + (s.owned.includes(other.id) ? other.price : 0)
+    assert.equal(s.credits, credits - bill, when + ' ' + how)
+    assert(s.credits >= 0 && s.equipped.every((id: string) => s.owned.includes(id)), 'Wears gear that went back ' + how)
+    assert.equal(s.owned.includes(dear.id) && s.owned.includes(other.id), credits >= was + other.price, 'What the credits cover ' + how)
+    return bill
+  }
+  assert(check(a.s, 'After both bought') > 0)
+  // The older tab comes back and saves all it knows once more, twice.
+  for (let i = 0; i < 2; i++) {
+    at(dear, was, () => saveProfile(old.s, disk.setItem))
+    a.look(); a.save()
+    check(a.s, 'The older tab again'); check(disk.saved, 'In the save')
+    check(newTab(disk).s, 'At the next visit')
+  }
+  if (open === newTab) {
+    at(dear, was, () => { old.look(); old.save() })
+    check(old.s, 'In the older tab')
+    a.look()
+    assert.deepEqual([a.s.owned.toSorted(), a.s.equipped, a.s.credits], [old.s.owned.toSorted(), old.s.equipped, old.s.credits], 'Both tabs agree ' + how)
+  }
+}
+for (const open of [newTab, oldTab, liveTab]) for (const by of [-200, -80, 200]) for (const credits of [1250, 4000])
+  for (const closed of [false, true]) for (const oldFirst of [false, true]) versions(open, dear.price + by, credits, closed, oldFirst)
+// Any order in two tabs with two price lists. What was earned is there, as
+// credits or as gear at the price of the purchase that stands.
+// The clock moves on, as two purchases of one item in the same millisecond
+// would count as one.
+let given = 0
+const systemClock = Date.now
+let instant = systemClock()
+Date.now = () => ++instant
+for (const by of [-150, 150]) for (let round = 0; round < 100; round++) {
+  const disk = start(1500), tabs = [newTab(disk), newTab(disk)], paid: Record<string, number> = {}, said: string[] = []
+  const shop = gear.filter(g => g.price > 250 && g.price < 900).slice(0, 14)
+  let earned = 1500, dives = 0
+  for (let step = 0; step < 16; step++, steps++) {
+    const later = pick(2), tab = tabs[later], what = pick(5), g = shop[pick(shop.length)], { price } = g, list = shop.map(x => x.price)
+    said.push(later + ['dive', 'buy', 'buy', 'save', 'look'][what])
+    if (later) for (const [i, x] of shop.entries()) if (i % 3) x.price += by
+    try {
+      if (what === 0) { const pay = 20 + pick(200); earned += pay; dives++; tab.dive(pay); tab.save() }
+      else if (what < 3) {
+        const had = tab.s.owned.includes(g.id)
+        if (buy(tab.s, g.id) && !had) paid[g.id + tab.s.bought[g.id]] = g.price
+        tab.save()
+      } else if (what === 3) tab.save()
+      else tab.look()
+      assert(tab.s.credits >= 0, 'Below zero after ' + said)
+    } finally { shop.forEach((x, i) => x.price = list[i]) }
+    assert.equal(g.price, price)
+  }
+  const { s } = tabs[0]
+  tabs[0].look(); tabs[0].save()
+  given += Object.keys(s.refused || {}).length
+  assert.equal(s.credits + s.owned.reduce((sum, id) => sum + (paid[id + s.bought?.[id]] || 0), 0), earned, 'Two price lists, after ' + said)
+  assert.equal(s.logs.length, dives)
+  assert(s.equipped.every((id: string) => s.owned.includes(id)))
+}
+Date.now = systemClock
+assert(given > 10, 'Hardly any purchase went back: ' + given)
+// The same gear in both, at two prices. One of them was paid, not both.
+for (const by of [-200, 200]) {
+  const disk = start(), a = newTab(disk), old = newTab(disk)
+  assert(a.buy(dear.id)); a.save()
+  // It never read the save again before it sold.
+  assert(at(dear, dear.price + by, () => buy(old.s, dear.id)))
+  at(dear, dear.price + by, () => old.save())
+  for (let i = 0; i < 2; i++) { a.look(); a.save(); old.look(); old.save() }
+  assert.equal(a.s.credits + a.s.spent[dear.id], 3000, 'Paid once')
+  assert([dear.price, dear.price + by].includes(a.s.spent[dear.id]))
+  assert.deepEqual([old.s.credits, disk.saved.credits], [a.s.credits, a.s.credits])
+}
+// Gear from before prices were noted gets today's price once. No later price
+// changes the balance, also when an old tab writes over the save.
+{
+  const disk = start(3000 - dear.price), item = dear
+  disk.setItem(key, JSON.stringify({ ...disk.saved, owned: [item.id] }))
+  const old = liveTab(disk), a = newTab(disk)
+  a.save()
+  assert.deepEqual(disk.saved.spent, { [item.id]: item.price })
+  for (const now of [item.price - 300, item.price + 300, 0]) at(item, now, () => {
+    old.save()
+    const b = newTab(disk)
+    b.dive(10); b.save(); b.look()
+    assert.equal(b.s.credits + b.s.spent[item.id], 3000 + 10 * b.s.logs.length, 'A new price for old gear: ' + now)
+  })
+}
+// More days of sightings in one tab are no other price.
+{
+  const disk = start(), old = oldTab(disk), a = newTab(disk)
+  for (const day of [9000, 9001, 9002]) a.spot('0-1', day)
+  a.save(); old.spot('0-1', 9002); assert(old.buy(dear.id)); old.save(); a.look(); a.save()
+  same(disk, a, 3000 + 40 + 3 * 80 - dear.price, 0, 'Days of sightings')
+  assert.equal(a.s.spent[dear.id], dear.price)
+}
+// No tab of this version is open, and two older ones save different dives.
+// Each writes only what it knows. What the last one lacks is still there if
+// this version had seen it, or if the other left its own copy. Otherwise it is
+// written over for good, unless that tab is still open and saves again.
+for (const [first, second, left] of [[oldTab, oldTab, 1], [oldTab, liveTab, 1], [liveTab, oldTab, 2], [liveTab, liveTab, 1]] as const) for (const swap of [false, true]) {
+  const how = [first.name, second.name, swap].join(' '), disk = start(), before = newTab(disk)
+  before.dive(100, { code: 'CNF' }); before.save()
+  const pair = [first(disk), second(disk)], order = swap ? pair.toReversed() : pair
+  const [one, two] = [pair[0], pair[1]].map((tab, i) => tab.dive(10 + i, { code: 'FIM', target: 11 + i }))
+  for (const tab of order) tab.save()
+  const there = names().map(name => JSON.parse(disk.getItem(name) || '{"logs":[]}').logs.map(l => l.when)).flat()
+  const next = newTab(disk), whens = next.s.logs.map(l => l.when)
+  assert.deepEqual(whens.toSorted(), [...new Set(there)].toSorted(), 'A record that was still there is missing: ' + how)
+  // Whoever saved last is there, and so is the dive of this version.
+  assert(whens.includes((order[1] === pair[0] ? one : two).when) && whens.includes(before.s.logs[0].when), how)
+  // The dive of the first is there only by its own copy.
+  const copied = [first, second][swap ? 1 : 0] === liveTab && [first, second][swap ? 0 : 1] === oldTab
+  assert.equal(whens.length, copied ? 3 : 2, how)
+  if (!swap) assert.equal(whens.length, 1 + left)
+  assert.equal(next.s.credits, 3100 + (whens.includes(one.when) ? 10 : 0) + (whens.includes(two.when) ? 11 : 0), 'Credits follow the dives: ' + how)
+  // The first tab was still open after all, and a click there brings it back.
+  next.save(); order[0].save(); next.look(); next.save()
+  same(disk, next, 3121, 3, 'Both older tabs saved again: ' + how)
+  assert.equal(newTab(disk).s.logs.length, 3)
 }
 // Little room: the copy goes before a replay does, and never adds credits.
 {

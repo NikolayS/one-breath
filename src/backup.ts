@@ -4,7 +4,7 @@
 // one metre at a time, so limit those too. Nothing here touches storage or the DOM.
 import { events, clamp } from './engine.ts'
 import { sites, tour } from './world.ts'
-import { gear, slots } from './equipment.ts'
+import { gear, noted, slots } from './equipment.ts'
 import { trainingProfile } from './training.ts'
 import { isPhoto } from './photos.ts'
 import { cleanWarnings } from './warnings.ts'
@@ -165,6 +165,9 @@ function cleanProfile(v: Loose) {
     race: oneOf(v.race, ['Solo', 'Club pace', 'Pro pace', 'My fastest replay']),
     view: [0, 1, 2, 3].includes(v.view as number) ? v.view : undefined,
   }
+  // What each item cost. Older files don't have it.
+  const spent = record(v.spent) as Record<string, number>, priced = (profile.owned as string[]).filter(id => noted({ spent }, id) !== undefined)
+  if (priced.length) optional.spent = Object.fromEntries(priced.map(id => [id, count(spent[id])]))
   for (const k of ['rate', 'alarm', 'surveyDay']) if (finite(v[k])) optional[k] = v[k]
   for (const k of ['sound', 'headTorch', 'soundChosen', 'rateChosen', 'showFPS', 'paceMarker', 'assist', 'motion', 'contrast', 'archVisited', 'guided'])
     if (typeof v[k] === 'boolean') optional[k] = v[k]

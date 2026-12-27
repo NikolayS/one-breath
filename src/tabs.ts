@@ -4,7 +4,7 @@
 import { copies, key, keepCopy, keptKey, olderKey, replaysKey, restoreProfile, saveProfile, trims, trimLogs } from './profile.ts'
 import { dropReplaced } from './photos.ts'
 import { rollbackTime } from './restore.ts'
-import { extendKit, fresh, gear, keepsGain } from './equipment.ts'
+import { cost, extendKit, fresh, gear, keepsGain, noted, noteSpent } from './equipment.ts'
 import { cardXP, trainingProfile, trainingRules, maxXP, practiceCap } from './training.ts'
 import { moreTired } from './recovery.ts'
 import { range } from './engine.ts'
@@ -30,7 +30,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const either = (a: string[] = [], b: string[] = []) => [...new Set([...a, ...b])]
 // A restored backup replaces progress instead of joining it.
 const progress = ['credits', 'owned', 'earlier', 'equipped', 'tune', 'completed', 'logs', 'training', 'surveys', 'sightings',
-  'surveyDay', 'archVisited', 'podium', 'guided', 'rev', 'restored', 'bought', 'refused']
+  'surveyDay', 'archVisited', 'podium', 'guided', 'rev', 'restored', 'bought', 'refused', 'spent']
 const mark = (s) => s?.restored || 0
 // Per name, keep the entry that wins against the other tab's.
 function best(a: Marks | undefined, b: Marks | undefined, wins: (x, y) => boolean) {
@@ -41,6 +41,7 @@ function best(a: Marks | undefined, b: Marks | undefined, wins: (x, y) => boolea
 }
 export const logId = (l) => [l.when, l.code, l.target, l.card, l.time].join()
 const price = (id: string) => gear.find(g => g.id === id)?.price || 0
+const when = (s: PlayerState, id: string) => s.bought?.[id] || 0
 const lean = (l) => ({ ...l, film: undefined, trace: [] })
 // What the logbook lists and what pays, for when even that has little room.
 const briefly = ['when', 'code', 'target', 'card', 'time', 'site', 'result', 'points', 'credits', 'bonus', 'firstPool',
@@ -68,8 +69,41 @@ function worth(s: PlayerState, logs: any[] = s.logs) {
   for (const rank of Object.values(s.podium || {})) for (const pot of pots.slice(0, rank)) sum += pot
   sum += sightingBonus * Object.keys(s.sightings || {}).length
   for (const photo of Object.values(s.surveys || {})) sum += paidFor(photo)
-  for (const id of s.owned) sum -= gear.find(g => g.id === id)?.price || 0
+  for (const id of s.owned) sum -= cost(s, id)
   return sum
+}
+
+// Settle what each side paid for its gear, before the balances are compared.
+// One purchase has one price, whichever tab noted it. A tab of a version that
+// notes no price may have paid another one than today's. Its balance tells.
+// `ahead` is what the balance of `a` had left before all records, less the same of `b`.
+function agree(a: PlayerState, b: PlayerState, ahead: () => number) {
+  const open = [[], []]
+  for (const [i, s] of [a, b].entries()) {
+    const other = i ? a : b, spent = {}
+    for (const id of s.owned) {
+      const once = other.owned.includes(id) && when(s, id) === when(other, id)
+      const known = [noted(s, id), once ? noted(other, id) : undefined].filter(x => x !== undefined)
+      spent[id] = known.length ? Math.min(...known) : price(id)
+      if (!known.length && !once && price(id)) open[i].push(id)
+    }
+    // Not into the save it came from, which may still be shown.
+    s.spent = spent
+  }
+  if (!open[0].length === !open[1].length) return
+  const s = open[0].length ? a : b, ids = open[0].length ? open[0] : open[1]
+  const extra = open[0].length ? -ahead() : ahead(), days = Math.abs((a.surveyDay || 0) - (b.surveyDay || 0))
+  // Only the last day of the daily sightings is known. Those before it pay
+  // the same each, and are no sign of another price.
+  if (!Number.isFinite(extra) || !extra || days > 1 || ((a.surveyDay || b.surveyDay) && extra % dailyBonus === 0)) return
+  const total = ids.reduce((sum, id) => sum + price(id), 0)
+  if (Math.abs(extra) > total / 2) return
+  let left = extra
+  for (const [i, id] of ids.entries()) {
+    const share = i === ids.length - 1 ? left : Math.round(extra * price(id) / total)
+    s.spent[id] += share
+    left -= share
+  }
 }
 
 export class SharedSave {
@@ -90,6 +124,7 @@ export class SharedSave {
     this.texts = { [key]: text }
     this.read(state)
     this.fill(state)
+    noteSpent(state)
     // The version before let two tabs spend the same credits.
     if (state.credits < 0) this.settle(state)
   }
@@ -98,6 +133,7 @@ export class SharedSave {
   restart(state: PlayerState) {
     this.held = []
     this.base = worn(state)
+    noteSpent(state)
   }
 
   // A copy with everything that still waits behind an open sheet, dives of
@@ -199,9 +235,13 @@ export class SharedSave {
     // What no record explains is the start and the daily sightings. Only the
     // last day is known, and whoever has a later one was paid for it as well.
     const day = state.surveyDay || 0, theirDay = theirs.surveyDay || 0
-    const rest = Math.max(
-      state.credits - worth(state, logs) + (theirDay > day ? dailyBonus : 0),
-      theirs.credits - worth(theirs) + (day > theirDay ? dailyBonus : 0))
+    const left = () => [state.credits - worth(state, logs) + (theirDay > day ? dailyBonus : 0),
+      theirs.credits - worth(theirs) + (day > theirDay ? dailyBonus : 0)]
+    agree(state, theirs, () => { const [here, there] = left(); return here - there })
+    const rest = Math.max(...left())
+    // Of two purchases of the same gear the later counts, as in `bought`.
+    const spent = { ...theirs.spent, ...Object.fromEntries(Object.entries(state.spent).filter(([id]) =>
+      !theirs.owned.includes(id) || when(state, id) >= when(theirs, id))) }
 
     // An older tab still wears what it wore weeks ago. Its new gear counts.
     const ahead = (theirs.rev || 0) - (state.rev || 0), { base } = this
@@ -254,6 +294,7 @@ export class SharedSave {
       }
     }
 
+    state.spent = spent
     this.held.push(...news)
     state.credits = rest + worth(state, [...logs, ...news])
     const later = (x, y) => x >= y
@@ -270,14 +311,14 @@ export class SharedSave {
   private settle(state: PlayerState, had = { owned: state.owned, equipped: state.equipped }, other = had.owned, first = had.owned) {
     const { bought = {}, refused = {} } = state
     const rank = (id: string) => bought[id] ?? (had.owned.includes(id) && other.includes(id) ? 0 : first.includes(id) ? 1e15 : 2e15)
-    const paid = state.owned.filter(price), back = new Set(paid.filter(id => refused[id] >= (bought[id] || 0)))
+    const paid = state.owned.filter(id => cost(state, id)), back = new Set(paid.filter(id => refused[id] >= (bought[id] || 0)))
     let left = state.credits
-    for (const id of back) left += price(id)
+    for (const id of back) left += cost(state, id)
     if (left < 0) {
       const wanted = paid.filter(id => !back.has(id)).sort((a, b) => rank(a) - rank(b))
-      for (const id of wanted) left += price(id)
+      for (const id of wanted) left += cost(state, id)
       for (const id of wanted) {
-        if (price(id) <= left) { left -= price(id); continue }
+        if (cost(state, id) <= left) { left -= cost(state, id); continue }
         back.add(id)
         state.refused = { ...state.refused, [id]: Math.max(Date.now(), bought[id] || 0) }
         if (!had.owned.includes(id)) this.returned.push(id)
@@ -288,6 +329,7 @@ export class SharedSave {
     this.returned.push(...had.owned.filter(id => back.has(id)))
     state.credits = left
     state.owned = state.owned.filter(id => !back.has(id))
+    noteSpent(state)
     state.equipped = state.equipped.map((id, i) => [id, had.equipped[i]].find(x => state.owned.includes(x)) ?? i + '-0')
   }
 
