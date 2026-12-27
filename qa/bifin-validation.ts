@@ -51,9 +51,9 @@ export function sampleDepth(d: ReturnType<typeof trial>['d'], time: number) {
   }
   if (d.card==='white' && time>=d.t) return 0
 }
-function checkpoints() {
+function checkpoints(rows: typeof validation) {
   console.log('meet\tathlete\tm\tleg\ttime_s\tdepth_m\tprofile\tsim_m\terror_m\tcard')
-  for(const r of validation) for(const [label,profile] of Object.entries(profiles)) {
+  for(const r of rows) for(const [label,profile] of Object.entries(profiles)) {
     const {d}=trial(r,profile)
     for(const [time,z] of r.samples) {
       const value=sampleDepth(d,time)
@@ -64,7 +64,23 @@ function checkpoints() {
   }
 }
 if (import.meta.main) {
-  if(process.argv.includes('--points')) checkpoints()
-  else if(process.argv.includes('--preview')) pairedReturns(validation)
-  else runTrials(validation)
+  const file = process.argv.find(s=>s.startsWith('--field='))?.slice(8)
+  const rows: typeof validation = file ? JSON.parse(await Bun.file(file).text()) : validation
+  if (file) {
+    const substitute = Number(process.argv.find(s=>s.startsWith('--proxy='))?.slice(8))
+    const seen = new Set([...bifinSwims,...validation].map(s=>s.athlete))
+    for (const r of rows) {
+      if (r.site == null) {
+        assert(Number.isInteger(substitute), 'Specify --proxy=<site> for a meet without a game location')
+        r.site = substitute
+      }
+      assert(r.athlete && !seen.has(r.athlete),r.athlete)
+      seen.add(r.athlete)
+      assert(r.outcome==='plate' && r.m>0 && r.down[0]>0 && r.down[0]<=r.down[1] && r.down[1]<r.total)
+      assert(r.samples.length && r.samples.every(([t,z],i)=>z>=0 && z<=r.m && t<r.total && t>(r.samples[i-1]?.[0]||0)))
+    }
+  }
+  if(process.argv.includes('--points')) checkpoints(rows)
+  else if(process.argv.includes('--preview')) pairedReturns(rows)
+  else runTrials(rows)
 }
