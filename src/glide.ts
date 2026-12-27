@@ -14,6 +14,7 @@ export function strokeControl(d) {
 const early = .7
 // Seconds on the screen that a call for a pull needs to be read and answered.
 const answerable = .5
+const reaction = .38
 
 class StrokeControl {
   declare training: boolean
@@ -39,6 +40,9 @@ class StrokeControl {
   // Whether this glide calls for a pull. Settled once, as the moment comes, so
   // the call can't flash up just before the water takes over. None until then.
   declare calls: boolean | null
+  // Screen time still available to answer a training prompt. A glide's
+  // natural reward can vanish in less than one human reaction time.
+  declare response: number
 
   constructor(d) {
     this.training = !d.sled && d.opts.mode === 'Training'
@@ -55,6 +59,7 @@ class StrokeControl {
     this.armed = false
     this.leg = this.tapped = this.rest = this.calls = null
     this.pullReply = null
+    this.response = 0
   }
   press(d) {
     // VWT swims back in bifins. Never queue a kick on the sled.
@@ -98,14 +103,52 @@ class StrokeControl {
   // What this pull gets out of the glide before it. A press during a pull never
   // comes this far, so more taps can't earn more.
   time(d, cycle: number) {
-    const share = this.rest == null ? 0 : timing(d, this.rest)
+    const natural = this.rest == null ? 0 : timing(d, this.rest)
+    // An answer earns the minimum timed credit, never a perfect glide.
+    const share = this.answering(d) ? Math.max(natural, wellTimed) : natural
+    this.response = 0
     d.pullTiming = { pull: nextPull(cycle), share }
     this.rest = 0
     if (share >= wellTimed) this.timed++
   }
+  answering(d) {
+    return this.response > 0 && this.leg === 'down' && d.phase === this.leg && d.cycle >= this.until &&
+      !this.turning(d) && !d.nearingPlate && d.v > .06 && (d.freefall || 0) < .12 &&
+      !d.eqLocked && d.ears < 1 && !d.returnCue
+  }
+  updateCall(d, dt: number, active: boolean) {
+    if (d.code !== 'FIM') return
+    const rate = d.playRate || 1
+    if (this.response > 0) {
+      this.response -= dt / rate
+      if (active || !this.answering(d)) this.response = 0
+    }
+    // At 3× and 4× a whole glide can pass while the player reads
+    // the prompt. Call a fast coast a little earlier at those speeds.
+    const lead = this.training && rate >= 3 && d.phase === 'down' && !active &&
+      this.rest != null && this.rest >= .31 - .09 * (rate - 2) && d.v >= .56 && !d.freefall && !this.turning(d)
+    if (!lead && !this.ripe(d)) {
+      if (!this.response) this.calls = null
+      return
+    }
+    if (this.calls != null) return
+    if (d.up) {
+      // A glide only slows down, so the lift is at least this far away.
+      this.calls = !d.liftsAt(d.depth + answerable * rate * d.v)
+      return
+    }
+    // Leave room for the plate cue. Estimate how far a slowing
+    // diver will coast during the response time, in game seconds.
+    const elapsed = reaction * rate
+    const coast = elapsed * d.v / (1 + .5 * elapsed)
+    this.calls = d.target - d.d > .85 + coast && !d.lowDescentReserve
+    // Up to one more display interval can pass before the first
+    // rendered frame, especially on a busy phone.
+    if (this.calls && this.training) this.response = reaction + .045
+  }
   // A press right now would catch the glide, and there is time to ask for it.
   timely(d) {
-    return !!this.calls && this.ripe(d)
+    return !!this.calls && (this.ripe(d) || this.answering(d))
   }
   // Where the water does the rest of the way up, nothing asks for another pull.
   ripe(d) {
@@ -165,9 +208,7 @@ class StrokeControl {
     d.tick(dt, active, held)
     if (active) this.rest = 0
     else if (this.rest != null) this.rest += dt
-    if (!this.ripe(d)) this.calls = null
-    // A glide only slows down, so the lift is at least this far away.
-    else this.calls ??= !d.up || !d.liftsAt(d.depth + answerable * (d.playRate || 1) * d.v)
+    this.updateCall(d, dt, active)
     // The last warning is a new question. An older tap is no answer to it.
     if (d.returnCue === 2 && cue !== 2) this.tapped = null
     // During a freefall recovery the previous stroke can still park
@@ -198,7 +239,9 @@ class StrokeControl {
     // No credit for the automatic entry, drifting back, pressure stops,
     // waiting on the plate, or counting the same glide across a wall.
     if (distance < dt * 0.29 || d.ears >= 1) {
-      this.reset()
+      // Stop adding glide metres. A cue already on screen can still be
+      // answered while there is some forward motion.
+      if (!this.answering(d)) this.reset()
       return
     }
     if (!this.distance) this.since = d.t - dt
