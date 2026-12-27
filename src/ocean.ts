@@ -1244,6 +1244,26 @@ export class Sea {
        albedo=mix(albedo,ledges*(.35+1.5*ledges.g),.66*remote);
      }
      #endif
+     #if defined(BED_REEF) && !defined(COVE_FLOOR)
+     #ifdef LIVING_ROCK
+     // The crust keeps to the face of the rock, whatever its pores do.
+     if(grownCover(P.y)>0.)reefCrust(P,n,0.);
+     #endif
+     // Pits and ridges in the stone turn away from the light or towards it.
+     // Without them a face is one flat patch, and white in the sun.
+     // Smooth lumps a hand wide with smaller ones on them. The picture of the
+     // stone itself is too fine for this and glitters from pixel to pixel.
+     vec3 side=abs(n);
+     vec2 pore=side.y>max(side.x,side.z)?P.xz:side.x>side.z?P.zy:P.xy;
+     float pits=1.-smoothstep(4.,13.,length(P-cameraPosition));
+     float height=pits>0.?.066*noise(pore*7.3+2.)+.024*noise(pore*21.+5.):0.;
+     vec3 reliefX=dFdx(P),reliefY=dFdy(P),slopeX=cross(reliefY,n),slopeY=cross(n,reliefX);
+     float cell=dot(reliefX,slopeX);
+     vec3 pitted=pits*sign(cell)*(dFdx(height)*slopeX+dFdy(height)*slopeY)/max(.0000001,abs(cell));
+     pitted*=1./(1.+1.3*length(pitted));
+     n=normalize(n-pitted);
+     facing=normalize(facing-pitted);
+     #endif
      float diffuse=.66+.39*n.y+.21*n.x;
      vec3 paint=mix(vec3(.49,.89,.91),tint,.25);
      #ifdef SAND_BANK
@@ -1328,8 +1348,24 @@ export class Sea {
      blend=0.;
      #endif
      #endif
-     // The eye that has settled on clear water finds the pale rock in it.
-     vec3 rock=fogMix(col*(1.-.86*fade)*(1.-3.*min(0.,waterStain.x)),P);
+     col*=1.-.86*fade;
+     // The eye that has settled on clear water finds the pale rock in it. It
+     // opens for the dim faces and in the blue further down, and hardly at all
+     // for stone that lies in the sun. What is left above the range of the
+     // display rolls off, with the gain that fogMix adds to everything. The
+     // water takes the red and some of the green on the way from a wall some
+     // metres off, so weigh each colour by what arrives.
+     float settled=-min(0.,waterStain.x);
+     if(settled>0.){
+       float away=smoothstep(1.,7.,length(P-cameraPosition));
+       vec3 arrives=vec3(1.-.55*away,1.-.16*away,1.),share=col*arrives;
+       float strong=max(share.r,max(share.g,share.b));
+       col*=1.+settled*mix(.8,3.,smoothstep(5.,14.,-P.y))/(1.+3.4*strong*strong);
+       share=col*arrives;
+       float seen=(1.+settled)*max(share.r,max(share.g,share.b)),over=max(0.,seen-.68),room=mix(.27,.78,away);
+       col*=mix(1.,(seen-over+over/(1.+over/room))/max(seen,.001),min(1.,4.*settled));
+     }
+     vec3 rock=fogMix(col,P);
      #ifdef COVE_FLOOR
      if(blend>0.)rock=mix(rock,underwater(viewRay),blend);
      #elif !defined(SUBMERGED_REEF)

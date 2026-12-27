@@ -894,25 +894,39 @@ vec3 reefFlat(vec3 c,vec3 ray,vec2 slope,float dist){
  float turn=atan(at.x,at.y);
  // What one pixel covers along the line of sight.
  float blur=raise*dist*dist/max(.05,eye.y)*2.*length(unproject[1].xyz)/float(textureSize(colorImage,0).y);
- float inner=18.7+1.3*sin(2.*turn+.6)+.8*sin(5.*turn+1.)+1.8*(noise(vec2(9.*turn,4.))-.5);
- float front=29.+2.4*sin(.09*at.x+1.)+3.*(noise(vec2(.37*at.x,7.))-.5);
- float soft=.45+.5*blur;
- float cover=smoothstep(inner-soft,inner+soft,r)*(1.-smoothstep(front-soft,front+soft,at.y));
+ // Buttresses and gullies on every scale, or the edge is a line with a pen.
+ float ragged=noise(vec2(9.*turn,4.))-.5, gully=noise(at*.17+3.), crumb=noise(at*vec2(.83,.71)+11.)-.5;
+ float inner=18.9+1.3*sin(2.*turn+.6)+.8*sin(5.*turn+1.)+2.2*ragged+1.5*crumb;
+ float front=29.+2.4*sin(.09*at.x+1.)+3.*(noise(vec2(.37*at.x,7.))-.5)+1.7*crumb;
+ float soft=.5+.5*blur;
  float light=(1.-.58*lowSun())*(1.-.83*nightfall())*(1.-.25*forecast.x);
- // The pale edge already lights the water in front of it.
- c=mix(c,vec3(.10,.44,.50)*light,.42*smoothstep(10.,inner,r)*(1.-cover)*(1.-smoothstep(front-4.,front,at.y)));
+ // Metres of water over the stone. The rim shelves up from the drop, pools
+ // and sand channels cut into the flat, and it sinks away towards the Gulf.
+ float rise=smoothstep(inner-1.2-soft,inner+2.6+soft,r),fall=1.-smoothstep(front-3.-soft,front+1.+soft,at.y);
+ float saddle=1.-smoothstep(.10,.24,abs(turn+.55));
+ float over=.34+1.9*smoothstep(.50,.82,gully)+1.9*(1.-rise)+2.2*(1.-fall)+4.*saddle;
+ float cover=smoothstep(.0,.42,rise)*smoothstep(.0,.42,fall);
+ // Pale water before the edge, from the light that the wall throws back.
+ c=mix(c,vec3(.07,.36,.46)*light,.38*smoothstep(12.,inner,r)*(1.-cover)*(1.-smoothstep(front-4.,front,at.y)));
  if(cover>.0){
    // Coral heads in brown patches, with rubble and sand between them.
-   float heads=.6*noise(at*vec2(.62,.41))+.4*noise(at*vec2(1.9,1.1)+3.);
-   vec3 bed=mix(vec3(.49,.53,.40),vec3(.43,.71,.65),smoothstep(.30,.58,heads));
-   bed=mix(bed,vec3(.62,.83,.75),.8*smoothstep(.56,.74,heads));
-   float lip=1.-smoothstep(.4,3.4,min(r-inner,front-at.y));
-   bed=mix(bed,vec3(.72,.90,.82),.55*lip);
-   bed=mix(bed,vec3(.09,.42,.52),.8*(1.-smoothstep(.10,.24,abs(turn+.55))));
-   // The ripples still carry the sky, or the flat turns into a lawn.
-   float gleam=texture2D(windField,vec2(9.*turn+.05*t,.21*r-.06*t)).g-.5;
-   bed*=1.14+.55*gleam+.9*clamp(slope.y,-.12,.16);
-   c=mix(c,bed*light,(.80-.75*max(0.,gleam))*(1.-.38*lowSun())*cover);
+   // Those run together where one pixel already looks across several.
+   float heads=.55*noise(at*vec2(.62,.41))+.45*noise(at*vec2(1.9,1.1)+3.);
+   heads=mix(heads,.50+.55*(noise(at*vec2(.19,.15)+7.)-.5),.86*smoothstep(.5,3.4,blur));
+   vec3 bed=mix(vec3(.47,.47,.30),vec3(.70,.74,.54),smoothstep(.30,.56,heads));
+   bed=mix(bed,vec3(.92,.95,.82),.85*smoothstep(.54,.76,heads));
+   // Two ways through the water take the red first. What the water itself
+   // sends back turns the deeper places turquoise, then blue.
+   vec3 kept=exp(-over*vec3(.40,.16,.13));
+   bed=bed*vec3(1.05,.97,.94)*kept+vec3(.05,.35,.48)*(1.-exp(-.75*over));
+   bed=mix(bed,vec3(.06,.34,.48),smoothstep(2.4,5.,over));
+   // Every ripple shows the bed on the side that is turned to the eye and the
+   // sky on the other. Far off the two run together into a sheen.
+   vec2 roll=texture2D(windField,vec2(9.*turn+.05*t,.21*r-.06*t)).rg-.5;
+   float gleam=roll.x+.5*roll.y+1.7*clamp(slope.y,-.12,.16);
+   float sheen=clamp(.21+.95*gleam+.10*smoothstep(30.,70.,dist),.07,.62);
+   bed*=1.02+.35*roll.x;
+   c=mix(c,bed*light,(1.-sheen)*(1.-.30*lowSun())*cover);
  }
  // Small waves trip over the outer edge. They stand up from the water, so
  // meet the sight line above the front, not where it reaches the surface.
