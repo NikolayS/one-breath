@@ -89,6 +89,32 @@ function sand(w, uniforms) {
   })
   w.bed = mesh(w.scene, surface, bottomMat)
 }
+// Three.js gives every triangle corners of its own, which lights a boulder
+// like cut glass. Share them and let the light run round its edges. A sixth of
+// the corners is left to transform. `worn` blocks have broad lumps, the others
+// keep the outline that the plate corals on them were fitted to.
+function weathered(ball: T.IcosahedronGeometry, worn: boolean) {
+  const { position } = ball.attributes, known = new Map<string, number>(), points: number[] = [], faces: number[] = []
+  for (let i = 0; i < position.count; i++) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)], key = [x, y, z].map(v => Math.round(1e4 * v)).join()
+    let at = known.get(key)
+    if (at == null) {
+      known.set(key, at = points.length / 3)
+      const f = 0.96 + 0.07 * sin(x * 7 - y * 8) + (worn
+        ? 0.11 * sin(x * 3.1 + z * 1.7 + 0.6) * cos(y * 3.7 + z * 2.3) + 0.04 * cos(z * 9 + x * 5)
+        : 0.14 * sin(x * 11 + z * 4) * cos(y * 15 + z * 7))
+      points.push(x * f, y * f, z * f)
+    }
+    faces.push(at)
+  }
+  ball.deleteAttribute('uv')
+  ball.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  ball.deleteAttribute('normal')
+  ball.setIndex(faces)
+  ball.computeVertexNormals()
+  ball.computeBoundingSphere()
+  return ball
+}
 function formation(w) {
   const { sea, scene, low, zone } = w
   const rng = randGen(4438 + zone * 991)
@@ -109,6 +135,14 @@ function formation(w) {
     ob.scale.set(sx, sy, sz)
     ob.updateMatrix()
     store.push(ob.matrix.clone())
+  }
+  // On the Egyptian banks a boulder belongs to the reef. Let it sink back into
+  // a steep face, or it sticks out like a ball on a wall.
+  const settle = (x: number, z: number, h: number) => {
+    if (zone !== 1) return [x, z]
+    const dx = bottom(x + 0.6, z, zone) - bottom(x - 0.6, z, zone), dz = bottom(x, z + 0.6, zone) - bottom(x, z - 0.6, zone)
+    const fall = Math.hypot(dx, dz) / 1.2, back = 0.52 * h * smooth((fall - 0.35) / 1.1) / Math.max(0.001, 1.2 * fall)
+    return [x - dx * back, z - dz * back]
   }
   // Plate corals grow on the boulder that was laid last. Each colony takes a
   // fixed number of draws, so everything after it keeps its place.
@@ -139,12 +173,12 @@ function formation(w) {
     const x = 70 * (rng() - 0.5),
       z = (rng() < 0.5 ? -1 : 1) * (4.5 + 21 * rng()) - 2.1 * sin(x * 0.24 + zone)
     const y = -bottom(x, z, zone)
-    const h = 0.28 + 1.28 * rng() ** 2
+    const h = 0.28 + 1.28 * rng() ** 2, [sx, sz] = settle(x, z, h)
     lay(
       stone,
-      x,
+      sx,
       y - 0.04,
-      z,
+      sz,
       h * (0.86 + rng()),
       h * 0.76,
       h * (0.76 + rng()),
@@ -186,8 +220,8 @@ function formation(w) {
     const side = j % 2 ? 1 : -1
     const z = side * (lip + (rng() - 0.55) * 2.68) - 2.2 * sin(x * 0.24 + zone)
     const y = -bottom(x, z, zone)
-    const h = 0.26 + rng() * 0.61
-    lay(stone, x, y, z, h * 1.17, h * 0.84, h, rng() * PI, 0.22, 0)
+    const h = 0.26 + rng() * 0.61, [sx, sz] = settle(x, z, h)
+    lay(stone, sx, y, sz, h * 1.17, h * 0.84, h, rng() * PI, 0.22, 0)
     const theta = rng() * PI
     if (j % 3 === 0) {
       const shade = Math.floor(rng() * 5)
@@ -244,20 +278,11 @@ function formation(w) {
     obj.computeBoundingSphere()
     scene.add(obj)
   }
-  const rock = new T.IcosahedronGeometry(1, low ? 1 : 2),
-    p = rock.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i),
-      f = 0.96 + 0.14 * sin(x * 11 + z * 4) * cos(y * 15 + z * 7) + 0.07 * sin(x * 7 - y * 8)
-    p.setXYZ(i, x * f, y * f, z * f)
-  }
-  rock.computeVertexNormals()
+  const rock = weathered(new T.IcosahedronGeometry(1, low ? 1 : 2), zone === 1)
   batch(rock, hard, stone)
   // They face the water over the channel and down the slope of the bank.
   if (colonies.length) plateCorals(w, {
-    stone: rock, rocks: stone, colonies,
+    stone: rock.toNonIndexed(), rocks: stone, colonies,
     taken: rounds(zone),
     ground: (x, z) => -bottom(x, z, zone),
     open: (x, z) => V(

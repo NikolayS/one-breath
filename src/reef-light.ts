@@ -130,8 +130,11 @@ vec3 crustSkin=vec3(-1.);
 vec3 reefCrust(vec3 P,vec3 n,float grain){
   // Where two rocks blend, both ask for the same place.
   if(crustSkin.x<0.){
-    vec3 a=abs(n);
-    vec2 q=a.y>.74?P.xz:a.x>a.z?P.zy:P.xy;
+    // The corners of a coarse crest share a normal that none of its faces has.
+    vec3 fold=normalize(cross(dFdx(P),dFdy(P))),a=abs(mix(n,dot(fold,n)<0.?-fold:fold,.8));
+    // Look along the axis that the face is turned to most. A slope that was
+    // still projected from the side drew every colony out into a stripe.
+    vec2 q=a.y>max(a.x,a.z)?P.xz:a.x>a.z?P.zy:P.xy;
     q+=.10*sin(q.yx*2.9+1.3*sin(q*1.7));
     vec2 g=q*3.1;
     float step_=max(length(dFdx(g)),length(dFdy(g))),far=smoothstep(.05,.34,step_),dome=.52,own=.5;
@@ -148,10 +151,16 @@ vec3 reefCrust(vec3 P,vec3 n,float grain){
       own=mix(hash(home+1.3),.5,far);
       dome=mix(1.-smoothstep(.02,1.10,best),.52,far);
     }
-    float kind=fract(3.1*texture2D(lightField,q*.021).a+.30*own),knob=step_<.28?mix(noise(q*31.),.5,smoothstep(.06,.28,step_)):.5;
+    float knob=step_<.28?mix(noise(q*31.),.5,smoothstep(.06,.28,step_)):.5,kind=fract(3.1*texture2D(lightField,q*.021).a+.30*own);
+    // One kind creeps in between the knobs of the next. A plain line between
+    // two flat colours looked like camouflage paint.
+    kind=clamp(kind+.30*(knob-.5)+.16*(dome-.5),0.,1.);
+    vec3 turf=mix(vec3(.44,.38,.28),vec3(.55,.49,.39),own);
     vec3 s=kind<.40?mix(vec3(.50,.37,.21),vec3(.66,.54,.35),own):kind<.60?mix(vec3(.37,.34,.18),vec3(.47,.45,.27),own):
       kind<.76?mix(vec3(.50,.27,.27),vec3(.60,.40,.38),own):mix(vec3(.38,.33,.34),vec3(.50,.44,.44),own);
-    s*=mix(vec3(1.30,1.,.82),vec3(1.),smoothstep(4.5,15.,-P.y));
+    // A thin film of turf ties the kinds together.
+    s=mix(s,turf,.42)*(.86+.28*noise(q*7.3+4.));
+    s*=mix(vec3(1.22,1.,.86),vec3(1.),smoothstep(4.5,15.,-P.y));
     crustSkin=s*(.36+.82*dome)*(.52+.96*knob);
   }
   return crustSkin*(.70+.72*grain);

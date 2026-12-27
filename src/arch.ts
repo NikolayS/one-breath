@@ -115,9 +115,16 @@ function formation(s, a, skirt, lip, outside, jitter) {
       exposed * (.82 * terrace - .18 * jitter))
   }
   if (Y < -18) return V(X, Y, -Z)
+  // What the hole-side wall has to spare above its crest bends back into a
+  // shelf. Flattened in place it stood up beside the saddle as a bare blade.
+  const under = .72 + .17 * fold
+  if (outside < 0) {
+    const spare = Math.max(0, Y + saddleDepth(X, Z) + under)
+    Z += 15 * Math.tanh(.74 * spare / 15)
+  }
   // Roll the two walls under the saddle. Clamping them to its exact
   // height left overlapping triangles facing in opposite directions.
-  const crest = -saddleDepth(X, Z) - .72 - .17 * fold
+  const crest = -saddleDepth(X, Z) - under
   const height = crest - 1.15 * Math.log1p(Math.exp((crest - Y) / 1.15))
   return V(X, height, -Z)
 }
@@ -131,20 +138,28 @@ function reefCrest(low, rock) {
   for(let i=0;i<p.count;i++){
     const x=p.getX(i)*32
     // Concentrate the rows on the eroded front and back, where the
-    // profile changes quickly. The broad, shallow shelf needs fewer.
+    // profile changes quickly. The broad, shallow shelf needs fewer, and
+    // most of those within reach of a swimmer who comes over the edge.
     const u=p.getY(i)+.5
-    const v = u < .42 ? u * .11/.42 : u < .86 ? .11 + (u-.42)*.76/.44 : .87 + (u-.86)*.13/.14
+    // The cap bends over into the drop within a metre and a half. A
+    // straight fall from the first row on left an edge like a cut board.
+    // Rows follow that curve, so none of the faces below it grows taller.
+    const brow=.15, sag=Math.hypot(1,brow)-brow
+    const v = u < .42 ? .11*(1-Math.sqrt(((1-u/.42)*sag+brow)**2-brow*brow)) : u < .86 ? .11 + .76*((u-.42)/.44)**1.5 : .87 + (u-.86)*.13/.14
     // Map the descent almost linearly to the front rows. A cubic here
     // spread the lowest triangles over several metres of bare rock.
     const lip=1-smooth(v/.11)
     const fall=clamp(1-v/.11)
     const channel=.38*x+.63*fault(.33*x,.31+fall*2)
-    const edge=9.6-.024*x*x+1.08*fault(channel,2+fall*1.76)+.34*fault(x*1.62,3+2.4*fall)
+    // A swimmer turns close above the shoulders, so their brow stands back.
+    const back=.4*(1-fall)*smooth((Math.abs(x)-6.4)/1.8)
+    const edge=9.6+back-.024*x*x+1.08*fault(channel,2+fall*1.76)+.34*fault(x*1.62,3+2.4*fall)
     // Tuck the low edge into the deeper wall. The player can look up
     // beneath the saddle as well as down through the notch.
     const base=smooth((fall-.73)/.27)
     const s=mix(edge,44+x*x*.023,smooth(v))
-    const front=fall*(9.95+.54*fault(x*.68,v*29))+.3*lip
+    const bent=(Math.hypot(fall,brow)-brow)/sag
+    const front=bent*(9.95+.54*fault(x*.68,v*29))+.3*lip
     const end=smooth((v-.87)/.13)
     const flank=smooth((Math.abs(x)-12.4+.55*fault(.6*x,.44*s))/3.4)
     const d=saddleDepth(x,s)+front+8*end**3+4.8*flank**2
@@ -362,7 +377,7 @@ function saddleShelves(surface: T.PlaneGeometry, material: T.ShaderMaterial, low
     if (z < -12 || z > -4 || y > -archRimDepth-.58 || y < -14.5 || Math.abs(x)>12) continue
     const patch = fault(x*.71+.52*y,.92*y-.21*x)
     const light = smooth((y+12.8)/6.3)
-    if (rng() > (.12+.52*patch)*(.34+.82*light)*(low ? 1 : .54)) continue
+    if (rng() > (.12+.52*patch)*(.34+.82*light)*(low ? .92 : .51)) continue
     const scale = .081+.52*rng()**2.4
     // Only the broadest plates need an open space to grow. Fill in
     // their neighbours with lower mounds instead of identical tiers.
@@ -774,7 +789,7 @@ const limestone = (rim: boolean) =>
       float alive=fan<.5 && coral.x<=0.?grownCover(P.y)*(1.-sand):0.;
       if(alive>0.){
         color*=1.-.55*alive;
-        shelf=mix(shelf,.92*reefCrust(P,n,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
+        shelf=mix(shelf,mix(.92,.62,close)*reefCrust(P,n,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
       }
       color+=shelf*sqrt(trans)*reef*1.46;
       vec3 water=deep(ray)*day;
@@ -801,8 +816,8 @@ const limestone = (rim: boolean) =>
     // rolls off before white, as it does on the walls. Dusk is left as it
     // was, but for the lip that only a swimmer sees.
     float solid=${rim ? `P.y>-${archRimDepth}?${dahabFade}:1.` : '1.'};
-    float peak=max(.72,max(color.r,max(color.g,color.b)));
-    color*=mix(1.,(.72+(peak-.72)/(1.+2.3*(peak-.72)))/peak,close*max(1.-dusk,1.-solid))*(1.-.4*close*dusk*(1.-solid));
+    float peak=max(.62,max(color.r,max(color.g,color.b)));
+    color*=mix(1.,(.62+(peak-.62)/(1.+3.2*(peak-.62)))/peak,close*max(1.-dusk,1.-solid))*(1.-.4*close*dusk*(1.-solid));
     ${rim ? `if(P.y>-${archRimDepth}){
       color=mix(openRay(ray),color,${dahabCover});
     }` : ''}
