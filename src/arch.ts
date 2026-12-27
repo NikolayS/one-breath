@@ -666,7 +666,10 @@ const limestone = (rim: boolean) =>
     // fragment discard here so hidden stretches can fail depth early.
     vec3 ray=normalize(P-cameraPosition);
     float range=distance(P,cameraPosition);
-    float close=reefTop*step(cameraPosition.y,0.)*(1.-smoothstep(3.4,7.,range));
+    // A swimmer who has left the buoy sees the crest from the side, all along
+    // the saddle. With a limit of seven metres it turned white beyond that,
+    // and its top faded out. This is 0 in every view from the line.
+    float close=reefTop*step(cameraPosition.y,0.)*(1.-smoothstep(12.,26.,range));
     vec3 n=normalize(N);
     // At a folded ledge the smoothed vertex normal can point behind
     // the face. Flipping it per pixel paints a bright seam on the lip.
@@ -793,11 +796,15 @@ const limestone = (rim: boolean) =>
       vec3 bed=mix(albedo+.083,vec3(.37+.11*mottle),sand*.88);
       vec3 shelf=bed*ochre*(sky+direct)*access*day;
       // Living cover right across the rock, and only sand in the channel.
+      // Lay it on in the frame of the saddle, which stands at an angle to the
+      // world. From there a sloping brow is seen askew and drawn out in bands.
       float alive=fan<.5 && coral.x<=0.?grownCover(P.y)*(1.-sand):0.;
       if(alive>0.){
         color*=1.-.55*alive;
-        shelf=mix(shelf,mix(.92,.62,close)*reefCrust(P,n,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
+        shelf=mix(shelf,mix(.92,.62,close)*reefCrust(vec3(across,P.y,along),planes,albedo.g)*vec3(1.04,1.,.90)*(.40+.45*up+.62*direct)*access*day/max(reef,.25),alive);
       }
+      // Heads and hollows half a metre wide. In even light the crest was flat.
+      if(fan<.5 && coral.x<=0.)shelf*=mix(1.,.34+1.15*smoothstep(.22,.80,mottle),close);
       color+=shelf*sqrt(trans)*reef*1.46;
       vec3 water=deep(ray)*day;
       vec3 veil=water*(.83+.17*up)+vec3(.003,.017,.031)*day;
@@ -826,7 +833,10 @@ const limestone = (rim: boolean) =>
     float peak=max(.46,max(color.r,max(color.g,color.b)));
     color*=mix(1.,(.46+(peak-.46)/(1.+3.8*(peak-.46)))/peak,close*max(1.-dusk,1.-solid))*(1.-.4*close*dusk*(1.-solid));
     ${rim ? `if(P.y>-${archRimDepth}){
-      color=mix(openRay(ray),color,${dahabCover});
+      // Where the crest turns edge on it goes into the water behind it. The
+      // few long edges of the mesh stood out there like a cut board.
+      float turned=smoothstep(3.,10.,range)*(1.-smoothstep(.02,.34,abs(dot(n,ray))));
+      color=mix(openRay(ray),color,${dahabCover}*(1.-close*turned));
     }` : ''}
     gl_FragColor=vec4(color,1.);
   }
