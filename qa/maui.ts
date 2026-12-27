@@ -61,6 +61,40 @@ for (const low of [true, false]) {
   assert(colour.some((v, i) => i % 4 === 3 && v === 255) && colour.some((v, i) => i % 4 === 3 && v === 0))
 }
 
+// White water washes up along the whole foot of the rim. It thins out upwards,
+// and no dark hole or torn block of white stands in it.
+{
+  const { wash, shoreAt } = await import('../src/molokini.ts')
+  let least = 1, tallest = 0
+  for (let x = -230; x < 230; x += .5) {
+    least = Math.min(least, Math.max(wash(x, .05), wash(x, .25), wash(x, .45)))
+    for (let y = 0; y < 9; y += .25) if (wash(x, y) > .3) tallest = Math.max(tallest, y)
+  }
+  assert(least > .10, `The white water breaks off at the foot, ${least.toFixed(2)}`)
+  assert(tallest > 1 && tallest < 5, `The white water reaches ${tallest} m`)
+  for (const low of [true, false]) {
+    const { front: { from, to, lift } } = islets[40], { width, height: rows, colour } = islets[40].picture(low), ahead = Math.round(rows * split)
+    const light = (i: number, j: number) => { const k = 4 * (j * width + i); return luma([colour[k], colour[k + 1], colour[k + 2]]) }
+    let columns = 0, holes = 0, bare = 0
+    for (let i = 0; i < width; i++) {
+      const shore = shoreAt(from + (to - from) * (i + .5) / width)
+      if (!shore || Math.abs(shore.x) > 200) continue
+      columns++
+      // Between the sea and the top of the white water, look for a dark gap.
+      const metres = (j: number) => ((j + .5) / ahead * (lift + foot) - foot) * shore.range, white: number[] = []
+      let peak = 0
+      for (let j = 0; j < ahead && metres(j) < 5; j++) if (metres(j) > 0) {
+        peak = Math.max(peak, light(i, j))
+        if (light(i, j) > 165) white.push(j)
+      }
+      if (peak < 90) bare++
+      for (let n = 1; n < white.length; n++) for (let j = white[n - 1] + 1; j < white[n]; j++) if (light(i, j) < 60) { holes++; n = white.length; break }
+    }
+    assert(columns > (low ? 500 : 1000) && holes < .005 * columns, `${holes} of ${columns} columns have a dark hole in the white water`)
+    assert(bare < .01 * columns, `${bare} of ${columns} columns have no white water`)
+  }
+}
+
 // Below, the wall runs out of sight both ways. Life covers it: coral heads in
 // the light, black coral in the shade below 30 m, and the fish of Hawaii.
 const { craterReef, craterFish, blackCoralDepth } = await import('../src/molokini-reef.ts')

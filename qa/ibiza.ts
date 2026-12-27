@@ -126,6 +126,26 @@ if (seen) for (const p of seen) {
   assert(down < 1.15 * along, `Beds drawn as lines: ${(down / along).toFixed(2)}`)
 } else console.log('Es Vedrà · no browser, so nobody looked at the rock')
 
+// Close by, the crust on the rock has no grain. Noise squashed along the axes
+// of the world once drew it as rows of dashes. In every small patch, compare
+// the light across and down: 1 is pure stripes, 0 has no direction.
+const near = await pictures([{ site: 71, depth: 14, yaw: -1.9, zoom: 2.6 }], [960, 540])
+if (near) {
+  const [{ w, h, pixels }] = near, found: number[] = [], cell = 24
+  const light = (x: number, y: number) => { const i = 4 * (y * w + x); return luma([pixels[i], pixels[i + 1], pixels[i + 2]]) }
+  for (let top = Math.round(.05 * h); top + cell < .68 * h; top += cell) for (let left = 20; left + cell < .62 * w; left += cell) {
+    let xx = 0, yy = 0, xy = 0
+    for (let y = top; y < top + cell; y++) for (let x = left; x < left + cell; x++) {
+      const across = light(x + 1, y) - light(x - 1, y), up = light(x, y + 1) - light(x, y - 1)
+      xx += across * across; yy += up * up; xy += across * up
+    }
+    // Haze and smooth patches say nothing about the crust.
+    if (xx + yy > 8 * cell * cell) found.push(Math.hypot(xx - yy, 2 * xy) / (xx + yy))
+  }
+  const middle = found.sort((a, b) => a - b)[found.length >> 1]
+  assert(found.length > 100 && middle < .42, `The crust runs in rows: ${middle?.toFixed(2)} in ${found.length} patches`)
+}
+
 // Brown algae in the light, sponges in the shade and a cloud of damselfish.
 const { shoalGrowth } = await import('../src/vedra-growth.ts')
 for (const low of [true, false]) {
