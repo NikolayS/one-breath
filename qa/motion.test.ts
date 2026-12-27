@@ -5,6 +5,7 @@ suite([
   'blade-bend',
   'no-fins-stroke',
   'free-immersion',
+  'fim-contact',
   'animation 110',
   'surface',
   'surface-face',

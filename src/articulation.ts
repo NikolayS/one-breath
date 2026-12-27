@@ -1254,17 +1254,30 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   const handCycle = (p.f + (s > 0 ? .5 : 0)) % 1
   // Decide from the planted station. If there is room above the ball,
   // the tag hand can still carry the last loaded part of the pull.
-  const tagDraw = atPlate && s < 0 && p.plateGrip < .39
+  const tagDraw = atPlate && s < 0 && !p.plateGrip
+  const anchor = atPlate && s > 0 && p.shortCatch
   let quit = interrupted
   if (atPlate) {
-    const release = tagDraw
-      ? Math.max(flex(reach, .68, .98), flex(handCycle, .247, .39))
-      : clamp((reach - (s > 0 ? .29 * (1 - p.plateGrip) : 0)) / .38)
+    const { easing } = p
+    const letGo = anchor ? .762 : p.shortCatch ? .735 - .035 * easing : .68
+    let release = tagDraw || anchor
+      ? Math.max(flex(reach, letGo, .98), flex(handCycle, .247 - .026 * easing, .39))
+      : clamp((reach - (s > 0 ? .35 * (1 - p.plateGrip) : 0)) / .38)
+    if ((tagDraw || anchor) && p.shortCatch) {
+      // A loaded upper grip must finish the draw before the tag hand
+      // sweeps across. Let the other palm make room for the ball first.
+      const clear = Math.max(flex(reach, anchor ? .797 : .93, 1), flex(handCycle, .187, .367))
+      release = mix(release, clear, p.tension * (1 - easing) * flex(reach, .64, .76))
+    }
     quit = Math.max(quit, release)
   }
   const freeReach = atPlate ? reach * (1 - grip * (1 - quit)) : reach
-  const turnCatch = atPlate && s > 0 ? grip * p.plateGrip : 0
-  const thumbOff = flex(quit, 0, .25), fingersOff = flex(quit, .06, .4)
+  // The support arm can take weight on either half-cycle. The other
+  // wrist is already on its way to the tag.
+  const turnCatch = atPlate && s > 0 && p.plateGrip
+    ? Math.max(grip, pulse(p.f % .5, 0, .09, .215 + p.carry, .375 + p.carry) * smooth((p.power - .19) / .5))
+    : 0
+  const thumbOff = flex(quit, 0, .25), fingersOff = anchor ? flex(quit, 0, .19) : flex(quit, .06, .4)
   const clipGrip = s > 0 && p.tubePoint ? p.grasp : s === p.clipSide ? p.clipGrip : 0
   const contactPoint = p.tubePoint || p.clipPoint
   // Clear the mask before curling the same hand around the cable.
@@ -1294,7 +1307,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     ? grip * (1 - flex(p.f, .21, .29)) * (1 - pinch) * (1 - tag) * (1 - flex(p.reverse.heels, .2, .7))
     : 0
   const rideGrip = p.stoneRide ? flex(p.stoneRide.catch, s < 0 ? 0 : .19, s < 0 ? .86 : 1) : 0
-  const supportReach = p.lineHold ?? mix(freeReach, 1, turnCatch * flex(reach, .34, .75))
+  const supportReach = p.lineHold ?? mix(freeReach, 1, turnCatch * flex(reach, .34, .74))
   const brace = Math.max(rideGrip, s < 0 ? catching || 0 : supportReach * (1 - (p.reverse?.hand || 0))) * (1 - pinch)
   const high = mix(stretch, 0.63, tag) * (1 - brace) * (1 - pinch) * (1 - doff) * (1 - ok)
   body.suit.uniforms.reach.value.setComponent(s < 0 ? 0 : 1, high * high)
@@ -1512,6 +1525,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // release, clear the fingertips before drawing the wrist back.
     const arc = sin(PI * hold) * lineGrip
     const hook = arc * (1 - flex(p.f % .5, .092, .184))
+    target.x += s * .016 * p.tension * hook * (1 - flex(p.f % .5, .02, .046))
     // At entry the shoulders are still coming across from the float.
     // Lead with the wrist so the line passes outside the fingertips.
     const first = p.duck ? (1 - lineGrip) * hook : 0
@@ -1519,7 +1533,19 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
     // the hand has started its normal recovery it needs no second sweep.
     const last = arc * p.leaveLine * (1 - flex(p.f % .5, .215, .30))
     target.y -= .028 * hook
-    if (tagDraw) target.y -= .08 * hook * reach
+    if (atPlate && p.shortCatch) {
+      // The wrist rounds the ball from the side. Allow the fingers
+      // to uncurl before reaching down to the brace or over to the tag.
+      const bend = anchor ? flex(reach, .14, .30) : 1
+      const closing = anchor ? 1 - flex(handCycle, .115, .17) : 0
+      target.y -= .14 * hook * reach * bend
+      const room = .049 + .022 * flex(reach, .51, .67) * (1 - flex(handCycle, .058, .073))
+      const tuck = anchor ? .015 + (.035 - room * p.tension + .12 * reach) * closing : .046 * p.tension * flex(reach, .70, .85)
+      target.x += bend * (s * .16 * hook * reach - arc * tuck)
+      target.z += .127 * arc * p.easing * (1 - flex(handCycle, .235, .335))
+      target.x += s * .032 * arc * p.easing * flex(handCycle, .18, .23)
+      target.z += arc * (anchor ? bend * (.04 - .007 * closing) : (.058 + .022 * p.tension) * flex(reach, .57, .72))
+    } else if (tagDraw) target.y -= .08 * hook * reach
     // Clear the opening fingers on a low release. After a long glide
     // the wrist can already be moving up past the old grip. Give
     // the fingers room to straighten before bringing them back in.
@@ -1732,7 +1758,7 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
         // Pass beside the stopper, then catch just below it as the
         // body draws level. The turn takes the same hand from here.
         target.x += .055 * pulse(brace, 0, .12, .3, .54) * (1 - hold)
-        target.addScaledVector(p.braceAxis, .15 * pulse(reach, .32, .52, .58, .82) * turnCatch)
+        target.addScaledVector(p.braceAxis, p.braceShift * turnCatch)
       }
       // Come in beside the line with an open hand and close on it from the
       // swimmer's side. Going straight to or from the grip sweeps the
@@ -2231,10 +2257,14 @@ function arms(body, arm, p, correction = null, pass = 0, aside: T.Vector3 | null
   // Let the free arm swing into range before pulling the fingertips to the tab.
   const releaseAt = p.plant?.age ? .38 : p.pivotPalm ? .55 : atPlate ? .85 : .72
   if (tag > releaseAt && p.tab && pass < (extended ? 12 : 4)) {
+    const ease = smooth((tag - releaseAt) / (1 - releaseAt))
+    // Spread the final correction over all four passes. A hand leaving
+    // a short draw has farther to travel across the cable.
+    const gain = atPlate && p.shortCatch ? 1 - (1 - .995 * ease) ** .25 : .74 * ease
     const offset = p.tab
       .clone()
       .sub(inGrip(palm).add(wrist))
-      .multiplyScalar(.74 * smooth((tag - releaseAt) / (1 - releaseAt)) * (1 - (p.reverse?.withdraw || 0)))
+      .multiplyScalar(gain * (1 - (p.reverse?.withdraw || 0)))
     if (pass >= 4) offset.multiplyScalar(smooth((tag - .77) / .23) ** 4)
     if (correction) offset.add(correction)
     return arms(body, arm, p, offset, pass + 1, aside, tries)
@@ -2506,6 +2536,8 @@ export function articulate(body, params) {
     carry: params.haul?.carry ?? 0,
     effort: params.haul?.effort ?? .5,
     plateGrip: params.haul?.plateGrip ?? 0,
+    tension: params.haul?.tension ?? 0,
+    shortCatch: params.haul?.short,
     tone: params.haul?.tone ?? 0,
     haul: 0, follow: 0, stretch: 0, lead: 1,
     kick: params.kick || 0,
@@ -2533,6 +2565,7 @@ export function articulate(body, params) {
     brace: params.brace,
     turnGrip: params.turnGrip,
     braceAxis: params.braceAxis,
+    braceShift: params.braceShift ?? 0,
     pivotPalm: params.pivotPalm,
     pivotPole: params.pivotPole,
     lineHold: params.lineHold,
