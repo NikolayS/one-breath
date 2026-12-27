@@ -1,0 +1,37 @@
+Local branch at cafc571 with revised src/kelp.ts and new regression coverage in qa/la-jolla.ts.
+Run bun run typecheck, then bun qa/<name>.ts for each test below.
+Tests marked integrated ran against a0d8c86 with the revised reef code loaded by an isolated local harness.
+The La Jolla regression ran against the original geometry first and failed on excess shade over an open slope.
+
+PASS types
+PASS garibaldi-home
+PASS la-jolla
+PASS california-light
+PASS california-benthos
+PASS catalina-bed
+PASS catalina-life
+PASS casino-point
+PASS garibaldi
+PASS pinnipeds
+PASS visibility
+PASS rock-light
+PASS lens-clearance
+PASS shores-bed
+PASS integrated-la-jolla
+PASS integrated-california-light
+PASS integrated-catalina-bed
+PASS integrated-garibaldi-home
+
+Extra test of all small algae anchors using current plant geometry at both detail levels.
+Each row gives site, line depth, Low setting, root count and number obscured by adjacent stones.
+The fourth and eighth rows are the free camera survey at Casino Point.
+
+30 15 false 280 8
+39 10 false 168 2
+39 20 false 38 0
+39 10 false 169 2
+30 15 true 63 1
+39 10 true 48 1
+39 20 true 14 0
+39 10 true 48 1
+PASS · California light · 8 scenes · 1516 pictured plants rooted, none turns with the lens · leaves shade their own beams 7.1 times more than open water

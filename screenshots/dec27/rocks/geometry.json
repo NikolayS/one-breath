@@ -1,0 +1,554 @@
+[
+ {
+  "id": 30,
+  "target": 15,
+  "zone": 0,
+  "quality": "High",
+  "revision": "shipped",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 69,
+  "relativeHeight": [
+   0.3748,
+   0.5186,
+   0.6546
+  ],
+  "relativeWidth": [
+   0.679,
+   0.9429,
+   1.1486
+  ],
+  "tiltDegrees": [
+   3.7018,
+   11.483,
+   20.1294
+  ],
+  "otherPlantVertices": 58895,
+  "bedPoints": 17689,
+  "distantSlopeVertices": 13664,
+  "excessShadow": 29,
+  "strongShadow": 2536
+ },
+ {
+  "id": 30,
+  "target": 15,
+  "zone": 0,
+  "quality": "High",
+  "revision": "revised",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 69,
+  "relativeHeight": [
+   0.3208,
+   0.4482,
+   0.5686
+  ],
+  "relativeWidth": [
+   0.508,
+   0.7626,
+   0.9611
+  ],
+  "tiltDegrees": [
+   2.5054,
+   5.9039,
+   8.2903
+  ],
+  "otherPlantVertices": 58895,
+  "bedPoints": 17689,
+  "distantSlopeVertices": 14017,
+  "excessShadow": 0,
+  "strongShadow": 1592
+ },
+ {
+  "id": 39,
+  "target": 10,
+  "zone": 0,
+  "quality": "High",
+  "revision": "shipped",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 50,
+  "relativeHeight": [
+   0.3717,
+   0.4906,
+   0.6705
+  ],
+  "relativeWidth": [
+   0.7324,
+   0.9962,
+   1.1852
+  ],
+  "tiltDegrees": [
+   6.1226,
+   12.3086,
+   21.5295
+  ],
+  "otherPlantVertices": 37020,
+  "bedPoints": 11881
+ },
+ {
+  "id": 39,
+  "target": 10,
+  "zone": 0,
+  "quality": "High",
+  "revision": "revised",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 50,
+  "relativeHeight": [
+   0.3048,
+   0.4093,
+   0.8262
+  ],
+  "relativeWidth": [
+   0.49,
+   0.8741,
+   1.1493
+  ],
+  "tiltDegrees": [
+   12.1652,
+   27.0495,
+   43.3201
+  ],
+  "otherPlantVertices": 37020,
+  "bedPoints": 11881
+ },
+ {
+  "id": 39,
+  "target": 15,
+  "zone": 0,
+  "quality": "High",
+  "revision": "shipped",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 32,
+  "relativeHeight": [
+   0.3663,
+   0.4929,
+   0.6705
+  ],
+  "relativeWidth": [
+   0.7172,
+   0.9962,
+   1.1345
+  ],
+  "tiltDegrees": [
+   3.7777,
+   12.3086,
+   19.7151
+  ],
+  "otherPlantVertices": 37187,
+  "bedPoints": 11881
+ },
+ {
+  "id": 39,
+  "target": 15,
+  "zone": 0,
+  "quality": "High",
+  "revision": "revised",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 32,
+  "relativeHeight": [
+   0.3033,
+   0.4125,
+   0.8262
+  ],
+  "relativeWidth": [
+   0.4679,
+   0.8741,
+   1.0754
+  ],
+  "tiltDegrees": [
+   16.7947,
+   27.6386,
+   41.8456
+  ],
+  "otherPlantVertices": 37187,
+  "bedPoints": 11881
+ },
+ {
+  "id": 39,
+  "target": 20,
+  "zone": 0,
+  "quality": "High",
+  "revision": "shipped",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 2,
+  "relativeHeight": [
+   0.452,
+   0.452,
+   0.452
+  ],
+  "relativeWidth": [
+   0.7324,
+   0.7324,
+   0.7324
+  ],
+  "tiltDegrees": [
+   10.617,
+   10.617,
+   10.617
+  ],
+  "otherPlantVertices": 59640,
+  "bedPoints": 11881
+ },
+ {
+  "id": 39,
+  "target": 20,
+  "zone": 0,
+  "quality": "High",
+  "revision": "revised",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 2,
+  "relativeHeight": [
+   0.3604,
+   0.3604,
+   0.3604
+  ],
+  "relativeWidth": [
+   0.49,
+   0.49,
+   0.49
+  ],
+  "tiltDegrees": [
+   22.0976,
+   22.0976,
+   22.0976
+  ],
+  "otherPlantVertices": 59640,
+  "bedPoints": 11881
+ },
+ {
+  "id": 39,
+  "target": 10,
+  "zone": 4,
+  "quality": "High",
+  "revision": "shipped",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 50,
+  "relativeHeight": [
+   0.3717,
+   0.4906,
+   0.6705
+  ],
+  "relativeWidth": [
+   0.7324,
+   0.9962,
+   1.1852
+  ],
+  "tiltDegrees": [
+   6.1226,
+   12.3086,
+   21.5295
+  ],
+  "otherPlantVertices": 37020,
+  "bedPoints": 18769
+ },
+ {
+  "id": 39,
+  "target": 10,
+  "zone": 4,
+  "quality": "High",
+  "revision": "revised",
+  "stones": 190,
+  "triangles": 34200,
+  "large": 50,
+  "relativeHeight": [
+   0.3048,
+   0.4093,
+   0.8262
+  ],
+  "relativeWidth": [
+   0.49,
+   0.8741,
+   1.1493
+  ],
+  "tiltDegrees": [
+   12.1652,
+   27.0495,
+   43.3201
+  ],
+  "otherPlantVertices": 37020,
+  "bedPoints": 18769
+ },
+ {
+  "id": 30,
+  "target": 15,
+  "zone": 0,
+  "quality": "Low",
+  "revision": "shipped",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 28,
+  "relativeHeight": [
+   0.3649,
+   0.4665,
+   0.6372
+  ],
+  "relativeWidth": [
+   0.6642,
+   0.9419,
+   1.1106
+  ],
+  "tiltDegrees": [
+   3.4628,
+   10.3345,
+   22.2537
+  ],
+  "otherPlantVertices": 24804,
+  "bedPoints": 5929,
+  "distantSlopeVertices": 5027,
+  "excessShadow": 3,
+  "strongShadow": 479
+ },
+ {
+  "id": 30,
+  "target": 15,
+  "zone": 0,
+  "quality": "Low",
+  "revision": "revised",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 28,
+  "relativeHeight": [
+   0.3121,
+   0.4021,
+   0.5532
+  ],
+  "relativeWidth": [
+   0.4937,
+   0.7617,
+   0.9244
+  ],
+  "tiltDegrees": [
+   3.9153,
+   6.9176,
+   8.3114
+  ],
+  "otherPlantVertices": 24804,
+  "bedPoints": 5929,
+  "distantSlopeVertices": 5129,
+  "excessShadow": 0,
+  "strongShadow": 302
+ },
+ {
+  "id": 39,
+  "target": 10,
+  "zone": 0,
+  "quality": "Low",
+  "revision": "shipped",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 22,
+  "relativeHeight": [
+   0.3852,
+   0.4946,
+   0.6161
+  ],
+  "relativeWidth": [
+   0.7172,
+   0.9726,
+   1.0866
+  ],
+  "tiltDegrees": [
+   5.5492,
+   12.3525,
+   21.8034
+  ],
+  "otherPlantVertices": 14911,
+  "bedPoints": 5041
+ },
+ {
+  "id": 39,
+  "target": 10,
+  "zone": 0,
+  "quality": "Low",
+  "revision": "revised",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 22,
+  "relativeHeight": [
+   0.3099,
+   0.4151,
+   0.6672
+  ],
+  "relativeWidth": [
+   0.4679,
+   0.8397,
+   1.0057
+  ],
+  "tiltDegrees": [
+   14.0757,
+   28.796,
+   41.6259
+  ],
+  "otherPlantVertices": 14911,
+  "bedPoints": 5041
+ },
+ {
+  "id": 39,
+  "target": 15,
+  "zone": 0,
+  "quality": "Low",
+  "revision": "shipped",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 18,
+  "relativeHeight": [
+   0.3818,
+   0.4946,
+   0.6765
+  ],
+  "relativeWidth": [
+   0.7129,
+   0.9728,
+   1.0866
+  ],
+  "tiltDegrees": [
+   1.7817,
+   10.617,
+   19.7151
+  ],
+  "otherPlantVertices": 14679,
+  "bedPoints": 5041
+ },
+ {
+  "id": 39,
+  "target": 15,
+  "zone": 0,
+  "quality": "Low",
+  "revision": "revised",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 18,
+  "relativeHeight": [
+   0.3084,
+   0.4151,
+   0.8453
+  ],
+  "relativeWidth": [
+   0.4616,
+   0.8401,
+   1.0057
+  ],
+  "tiltDegrees": [
+   12.9884,
+   28.0959,
+   41.6259
+  ],
+  "otherPlantVertices": 14679,
+  "bedPoints": 5041
+ },
+ {
+  "id": 39,
+  "target": 20,
+  "zone": 0,
+  "quality": "Low",
+  "revision": "shipped",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 2,
+  "relativeHeight": [
+   0.452,
+   0.452,
+   0.452
+  ],
+  "relativeWidth": [
+   0.7324,
+   0.7324,
+   0.7324
+  ],
+  "tiltDegrees": [
+   10.617,
+   10.617,
+   10.617
+  ],
+  "otherPlantVertices": 20123,
+  "bedPoints": 5041
+ },
+ {
+  "id": 39,
+  "target": 20,
+  "zone": 0,
+  "quality": "Low",
+  "revision": "revised",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 2,
+  "relativeHeight": [
+   0.3604,
+   0.3604,
+   0.3604
+  ],
+  "relativeWidth": [
+   0.49,
+   0.49,
+   0.49
+  ],
+  "tiltDegrees": [
+   22.0976,
+   22.0976,
+   22.0976
+  ],
+  "otherPlantVertices": 20123,
+  "bedPoints": 5041
+ },
+ {
+  "id": 39,
+  "target": 10,
+  "zone": 4,
+  "quality": "Low",
+  "revision": "shipped",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 22,
+  "relativeHeight": [
+   0.3852,
+   0.4946,
+   0.6161
+  ],
+  "relativeWidth": [
+   0.7172,
+   0.9726,
+   1.0866
+  ],
+  "tiltDegrees": [
+   5.5492,
+   12.3525,
+   21.8034
+  ],
+  "otherPlantVertices": 14911,
+  "bedPoints": 7921
+ },
+ {
+  "id": 39,
+  "target": 10,
+  "zone": 4,
+  "quality": "Low",
+  "revision": "revised",
+  "stones": 80,
+  "triangles": 6400,
+  "large": 22,
+  "relativeHeight": [
+   0.3099,
+   0.4151,
+   0.6672
+  ],
+  "relativeWidth": [
+   0.4679,
+   0.8397,
+   1.0057
+  ],
+  "tiltDegrees": [
+   14.0757,
+   28.796,
+   41.6259
+  ],
+  "otherPlantVertices": 14911,
+  "bedPoints": 7921
+ }
+]

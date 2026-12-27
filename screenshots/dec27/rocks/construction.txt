@@ -1,0 +1,17 @@
+One-time construction, milliseconds. Five warmups followed by 40 paired measurements for each scene.
+Site 30 is La Jolla Cove at 15 m. Site 39 is Casino Point at 10 m.
+The first array gives the 25th, 50th and 75th percentile times before the change.
+The second gives those percentiles for the revised code. The final number is the median of paired differences.
+
+30 Low 40 [
+  [ 5.221, 6.438, 7.512 ], [ 5.518, 6.725, 8.303 ]
+] paired median difference 0.125
+30 High 40 [
+  [ 16.38, 17.744, 20.056 ], [ 14.289, 16.003, 18.521 ]
+] paired median difference -2.521
+39 Low 40 [
+  [ 7.167, 7.984, 8.561 ], [ 7.442, 8.411, 10.144 ]
+] paired median difference 0.64
+39 High 40 [
+  [ 16.901, 18.053, 19.635 ], [ 15.643, 17.228, 19.156 ]
+] paired median difference -1.126

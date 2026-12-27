@@ -21,3 +21,14 @@ The [combined release](https://github.com/NikolayS/one-breath/commit/a0d8c868ec4
 
 - [Waterline and 10 m turns](intervals/) show which delays repeated and the cost of rewriting control states.
 - [Interrupted playback](playback/) covers opening a hidden link, reloading muted, changing the mix and leaving the scorecard. All sound checks used simulation or offline rendering.
+
+## Swimming and the line
+
+- [Above the Saddle](crest/) follows a snorkel swim past the outer edge of the Blue Hole. Includes 555 paired measurements and a turn back toward the buoy.
+- [California rock and kelp](rocks/) compares the shallow ledges at La Jolla Cove and the larger tilted blocks at Casino Point. La Jolla Shores is the sandy control.
+- [Free immersion](fim/) follows the hands from entry through the last pull, the plate and arrival at the buoy.
+
+## First visit and field guide
+
+- [Painting the island](painting/) compares the memory used at Molokini and Es Vedrà on the first visit and checks the resulting coastline.
+- [Conditions and references](conditions/) checks the camera page, weather and buoy data, regional guides and public links.

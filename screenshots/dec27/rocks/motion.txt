@@ -1,0 +1,13 @@
+Adjacent-frame changes in the mask turn, 48 frames per shot at 24 fps.
+Luminance was analysed at 320 × 180 after capture.
+Each row gives site, quality, version, start and end depth, then minimum, median and maximum mean absolute changes (0–255).
+Site 30 is La Jolla Cove. Site 39 is Casino Point.
+
+30 High before-motion 12.0 14.54 [3.1  4.07 5.64]
+30 High after-motion 12.0 14.54 [3.13 4.08 5.49]
+30 Low before-motion 12.0 14.54 [2.7  3.55 5.73]
+30 Low after-motion 12.0 14.54 [2.7  3.53 5.36]
+39 High before-motion 7.97 9.98 [3.33 4.19 5.57]
+39 High after-motion 7.97 9.98 [3.35 3.96 5.33]
+39 Low before-motion 7.97 9.98 [2.31 3.32 4.88]
+39 Low after-motion 7.97 9.98 [2.27 3.3  4.72]
