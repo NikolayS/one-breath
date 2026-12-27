@@ -831,6 +831,10 @@ export function driftCamera(world, prone = 0) {
     cam.position.y += (1 - dip) * near * Math.max(0, guard.y + 1.36 - cam.position.y)
   }
   cam.fov = mix(cam.fov, mix(mix(cam.aspect < 0.75 ? 59 : 48, 72, shoulder), tall ? 76 - 8 * stoop : s.reef ? 62 : 72 - 15 * stoop, dip), k)
+  // When the Saddle pushes the boom in, widen the view without moving
+  // the lens back into the cliff.
+  const gap = dip ? hypot(anchor.x - cam.position.x, anchor.z - cam.position.z) : 0
+  if (dip && s.saddle) cam.fov += 24 * dip * smooth((boom - gap) / 1.5)
   cam.updateProjectionMatrix()
 
   const lead = mix(mix(0.83 + 0.38 * close, 0.49, tight) + .21 * shoulder - .84 * prone, 2.3, dip)
@@ -854,11 +858,28 @@ export function driftCamera(world, prone = 0) {
     )
   if (dip) {
     goal.add(drawn).multiplyScalar(1 / (1 + pull))
-    // Not so far down that the swimmer leaves the picture, other than right
-    // above the animal.
-    const eye = cam.position, half = cam.fov * PI / 360 + .02 + .30 * near + .13 * stoop
-    const steep = Math.tan(half - atan2(anchor.y - eye.y, hypot(anchor.x - eye.x, anchor.z - eye.z)))
-    goal.y = mix(goal.y, Math.max(goal.y, eye.y - steep * hypot(goal.x - eye.x, goal.z - eye.z)), dip)
+    const eye = cam.position, half = cam.fov * PI / 360
+    const distance = hypot(goal.x - eye.x, goal.z - eye.z)
+    let edge = half + .02, rise = anchor.y - eye.y, along = gap
+    if (s.saddle) {
+      // Looking down into the Blue Hole can put the mask above the frame.
+      // Limit the angle away from the neck, easing into the turn as the
+      // lens comes in from the side. A portrait screen has less room.
+      const across = atan2(anchor.x - eye.x, anchor.z - eye.z)
+      const heading = atan2(goal.x - eye.x, goal.z - eye.z)
+      const height = Math.tan(half), room = Math.atan(.64 * height * cam.aspect)
+      const turn = room * Math.tanh(wrap(heading - across) / room)
+      goal.x = mix(goal.x, eye.x + distance * sin(across + turn), dip)
+      goal.z = mix(goal.z, eye.z + distance * cos(across + turn), dip)
+      // Keep the hood in the upper quarter without following each bob
+      // of the head or the lift of the lens over the safety diver.
+      rise = .04 - under
+      along = gap * cos(turn)
+      edge = Math.atan(.55 * height)
+    }
+    // Give a resident just below the swimmer more of the picture.
+    const steep = Math.tan(edge + .30 * near + .13 * stoop - atan2(rise, along))
+    goal.y = mix(goal.y, Math.max(goal.y, eye.y - steep * distance), dip)
   }
   goal.y -= pitch * (0.47 - 0.33 * tight)
   cam.lookAt(aim.lerp(goal, k))
