@@ -17,7 +17,7 @@ const stopper = .25
 export class DiveLine {
   private x: Float32Array
   private z: Float32Array
-  private tube?: T.CylinderGeometry
+  rope?: T.Mesh<T.CylinderGeometry>
   private spiral?: { position: T.BufferAttribute, rest: T.TypedArray }
   private readonly steps: number
   private bands: { marks: T.InstancedMesh, depths: number[] }[] = []
@@ -40,14 +40,13 @@ export class DiveLine {
   mount(parent: T.Group, material: T.Material) {
     const steps = this.x.length - 1
     const tube = new T.CylinderGeometry(radius, radius, steps / density, sides, steps, true)
-    this.tube = tube
     tube.translate(0, -steps / (2 * density), 0)
     const { position, normal } = tube.attributes as Record<string, T.BufferAttribute>
     position.setUsage(T.DynamicDrawUsage)
     normal.setUsage(T.DynamicDrawUsage)
-    const rope = new T.Mesh(tube, material)
-    rope.frustumCulled = false
-    parent.add(rope)
+    this.rope = new T.Mesh(tube, material)
+    this.rope.frustumCulled = false
+    parent.add(this.rope)
   }
 
   wrap(parent: T.Group, material: T.Material, flexible: boolean) {
@@ -223,9 +222,9 @@ export class DiveLine {
   }
 
   draw() {
-    if (!this.tube) return
+    if (!this.rope) return
     const n = this.steps
-    const { position, normal } = this.tube.attributes as Record<string, T.BufferAttribute>
+    const { position, normal } = this.rope.geometry.attributes as Record<string, T.BufferAttribute>
     // Ring X/Z coordinates and normals repeat around the first, fixed ring.
     for (let i = density / 2; i <= n; i++) {
       const dx = (this.x[i + 1] - this.x[i - 1]) * density / 2
