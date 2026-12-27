@@ -1731,7 +1731,7 @@ async function start(floating = false, firstPerson = false) {
           '<div>Buoyancy <b id="buoyancy"></b></div><strong id="thermocline" hidden>Thermocline</strong></div>') +
       '<div id="airReadout"><span>Air <b id="litres"></b></span><span>CO₂ urge <b id="urge"></b></span></div>' +
       '<div id="paceInfo"></div></div>' +
-      '<div class="resource"><div class="spread"><b>Reserve</b><b id="costRate"></b><b id="energy"></b></div><div class="bar"><i id="gas"></i></div>' +
+      '<div class="resource"><div class="spread"><b>Reserve</b><b id="costRate"></b><b id="energy"></b></div><div class="bar reserveBar"><i id="gas"></i><span id="lastLengthMark" hidden></span></div>' +
       '<div id="secondaryGauge"><div class="spread"><b id="barName">Pressure</b><b id="barValue"></b></div><div class="bar"><i id="eqMeter"></i></div></div></div>' +
       btn('fill', '<span id="fillText"></span><i id="fillBar"></i>', 'secondary', 'id="mouthfill" aria-keyshortcuts="Q" hidden') +
       '<div id="glideMeter" hidden><div><strong id="glideLabel">Glide</strong><span id="glideValue"></span></div><div class="glideBars"><i></i><i></i><i></i></div></div>' +
@@ -2258,6 +2258,9 @@ function drawHud() {
   if ($('#value').innerHTML !== value) $('#value').innerHTML = value
   setText('energy', Math.ceil(d.energy) + '%')
   $('#gas').style.width = d.energy + '%'
+  const mark = $('#lastLengthMark')
+  mark.hidden = !d.recover
+  if (d.recover) mark.style.left = clamp(d.raceEffort.lastCost, 0, 100) + '%'
   const stopSwim = (phase === 'swim' || sta) && d.returnCue
   const turnWarning = !d.eqLocked && (d.lowDescentReserve || stopSwim === 2)
   $('#gas').style.background = d.energy < 18 ? '#ff9078' : turnWarning || d.energy < 32 ? '#ffda78' : ''
@@ -2445,8 +2448,8 @@ function drawHud() {
     if (d.raceEffort) {
       const cost = Math.round(d.raceEffort.lastCost)
       title = '50 m in ' + d.raceEffort.lastLength.toFixed(2) + ' s'
-      hint = 'Spent ' + cost + ' pts · Wall ' + Math.max(0, d.t - d.wallTouch).toFixed(1) + ' s · ' +
-        (d.energy >= d.entryReserve ? 'Recovered. ' : '') + 'Press T to push off.'
+      hint = 'Spent ' + cost + ' pts last length · ' + Math.ceil(d.energy) + ' now · Wall ' +
+        Math.max(0, d.t - d.wallTouch).toFixed(1) + ' s. Press T to push off.'
     } else {
       title = 'Wall turn'
       hint = 'Press T for the next length.'

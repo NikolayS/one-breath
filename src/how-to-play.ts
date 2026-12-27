@@ -76,13 +76,16 @@ function diveControls(touch:boolean, d:Dive):Rows {
   else if (d.pool) intro.push(
     [key(d.e.action,'Space'), 'Hold to swim. Release to glide.'],
     [key(d.sprint ? 'Push off' : 'Turn','T'), d.sprint ?
-      'Push off at the wall. Rest restores reserve while the clock keeps running.' :
+      'Rest restores reserve while the clock runs. The white mark shows the last length’s cost. The next can cost more.' :
       'Turn at the wall to keep swimming.'],
     [key('Surface','S'), 'End the swim early.'])
   else {
-    intro.push([key(d.e.action,'Space'), d.sled ?
-      'Ride down. Hold ' + (touch ? d.e.action : 'Space') + ' after the turn to come back up.' :
-      'Hold to ' + (d.code === 'FIM' ? 'pull along the line' : 'swim') + '. Release to glide.'])
+    intro.push([key(d.e.action,'Space'),
+      d.code === 'NLT' ? 'Turn to release the bag. Hold for a faster lift.' :
+      d.code === 'SKA' ? 'Ride the stone down. Hold to haul the line from the surface.' :
+      d.code === 'VWT' ? 'Ride the sled down. Kick after the turn to swim back.' :
+      d.code === 'FIM' ? 'Tap once for a long pull. Let the diver glide before the next catch.' :
+      'Hold to swim. Release to glide.'])
     if (!d.assist) intro.push([key('Equalize','E'), 'Equalize when the gauge turns gold.'])
     if (d.deepEvent) intro.push([key('Mouthfill','Q'), 'Charge when it lights up, before the window closes.'])
     intro.push([key('Turn','T'), 'Take the tag at the plate or turn early without it.'])

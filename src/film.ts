@@ -288,7 +288,7 @@ export function publicDemo({ code, site, target, system, delay = 0, hold = 0, ea
 }
 export { publicDemo as ascentDemo }
 export function demo(code, site, target, perks?, system?, training?, delay = 0, hold = 0, reverseAt?: number,
-  race = false, pace: 'stock' | 'specialist' | 'relaxed' = 'stock') {
+  race: boolean | { recoverTo: number } = false, pace: 'stock' | 'specialist' | 'relaxed' = 'stock') {
   const d = new Dive({ site: sites[site], target, code, assist: false, perks, system, training })
   const taps = pace === 'relaxed' ? strokeControl(d) : null
   let driving = false
@@ -313,7 +313,8 @@ export function demo(code, site, target, perks?, system?, training?, delay = 0, 
       // Long enough to close two fingers on the tag, no longer. The hips are
       // still drifting over the hand when it comes away.
       const pause = turnsOnLine(d) ? d.finnedDepth ? .24 : .58 : d.finnedDepth ? .14 : .98
-      if (inside > (hold || pause) && (!d.sprint || d.energy > 65)) d.turn()
+      const rest = typeof race === 'object' ? race.recoverTo : 65
+      if (inside > (hold || pause) && (!d.sprint || d.energy > rest)) d.turn()
     } else inside = 0
     // An elite preview spends the same reserve as the player. Alternate
     // pushes with coasts on long returns instead of holding to the finish.

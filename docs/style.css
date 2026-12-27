@@ -1366,6 +1366,15 @@ input::placeholder {
   overflow: hidden;
   margin-top: 8px;
 }
+.reserveBar { position: relative; }
+#lastLengthMark {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  transform: translateX(-50%);
+  background: #fff;
+  box-shadow: 0 0 0 1px #072338;
+}
 .bar i {
   height: 100%;
   display: block;
