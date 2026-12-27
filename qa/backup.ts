@@ -10,7 +10,8 @@ import { Dive, events, range } from '../src/engine.ts'
 import { strokeControl } from '../src/glide.ts'
 import { Film } from '../src/film.ts'
 import { legTimes } from '../src/pace.ts'
-import { settleTraining } from '../src/training.ts'
+import { settleTraining, trainingProfile } from '../src/training.ts'
+import { rangeReason } from '../src/training-view.ts'
 import { afterDive } from '../src/recovery.ts'
 import { sites } from '../src/world.ts'
 import { bonusPhotos } from '../src/survey.ts'
@@ -96,6 +97,23 @@ const collected = readBackup(writeBackup(collector, () => picture))
 assert.deepEqual([Object.keys(collected.profile.surveys), collected.photos.map(([id]) => id)], [subjects, subjects])
 console.log('PASS · Backup round trip for ' + player.logs.length + ' disciplines, gear, training and photos')
 
+// A short first dive in another event still credits the best that opened
+// its range. Preserve that explanation for depth, pool and static cards.
+for (const [code, target] of [['FIM', 10], ['DYN', 25], ['STA', 30]] as const) {
+  const state = fresh()
+  state.training = trainingProfile({ xp: 1100, practice: { CWT: 300 }, best: { CWT: 80 } })
+  const log = { code, target, result: target, site: events[code].pool ? 4 : 0, card: 'white', energy: 70, time: 30 }
+  const training = settleTraining(state.training, log, range(code))
+  state.logs = [{ ...log, training }]
+  const restored = readBackup(writeBackup(state, () => '')).profile.logs[0].training
+  assert.equal(training.carried?.other, code !== 'FIM')
+  assert.deepEqual(restored.carried, training.carried, code + ' lost its range source')
+  const reason = t => rangeReason(code, { ...t, familiar: t.range })
+  assert.match(reason(restored), /80 m CWT best/)
+  assert.equal(reason(restored), reason(training))
+}
+console.log('PASS · Imported scorecards keep the source of their range')
+
 // A setting or dive field added later would vanish from backups unnoticed.
 const settings = readBackup(writeBackup({ ...fresh(), race: 'Solo' }, () => '')).profile
 for (const k of Object.keys(fresh())) assert(k in settings, 'Backups drop the setting ' + k)
@@ -124,6 +142,15 @@ for (const k of Object.keys(base)) {
   assert.equal(result.photos.length, 0)
 }
 const good = base.logs.find(l => l.code === 'CWT')
+// Older files stored depth only, before pool and static bests could help.
+const sourceOf = carried => {
+  const log = cleanLog({ ...good, training: { ...good.training, carried } })
+  return (log.training as { carried?: unknown }).carried
+}
+const legacy = { depth: 40, from: 'CWTB', best: 80 }
+assert.deepEqual(sourceOf(legacy), legacy)
+for (const bad of [{ range: 40, from: evil, best: 80 }, { range: evil, from: 'FIM', best: 80 }, { ...legacy, best: evil }])
+  assert.equal(sourceOf(bad), undefined)
 let hostile = 0
 for (const k of Object.keys(good)) for (const bad of [evil, null, 1e999, -1, {}, [], [[evil]], [[1]], { [evil]: 1 }, { name: evil }]) {
   const log = cleanLog(json({ ...good, [k]: bad }))
